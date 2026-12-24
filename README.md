@@ -1,1 +1,54 @@
-# GTA-Dubai
+# Drive Dubai
+
+Learn to drive in Dubai on its real road network. You steer a car through the whole emirate in 3D, follow lane guidance, meet traffic, and get a review that shows each mistake and how to fix it.
+
+The map holds 24,387 km of road, built from open data. Nothing on it is invented. Where the source has no lane count or speed limit, the game estimates it and says so on screen.
+
+**This is a learning game. It is not an official RTA product, and its practice test is not an RTA test. All traffic is simulated.**
+
+## Start
+
+```
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. Pick the mission "Al Karama to Burj Khalifa".
+
+| Key | Action |
+|---|---|
+| Arrows or WASD | Steer, accelerate, brake |
+| Q, E | Indicators |
+| N | Seat belt |
+| C | Next camera |
+| M, Esc | Map, pause |
+
+You change every key in the settings. A gamepad, a wheel and touch work too.
+
+Add `?auto&m=karama-burj` to the address to watch the car drive the mission by itself.
+
+## Commands
+
+| Command | Result |
+|---|---|
+| `npm test` | Tests for routes, physics, traffic, saves, models, server |
+| `npm run build`, then `npm run e2e` | The full drive in a real browser |
+| `npm run desktop` | Desktop app from `dist/` |
+| `npm run server` | Optional server for accounts and map corrections |
+| `python pipeline/update.py check` | Asks for newer map data |
+
+You need Node 22 or later. Android and iOS builds need Node 24. The map pipeline needs Python 3.13.
+
+## Documents
+
+Start with [Product vision](docs/PRODUCT_VISION.md), [Architecture](docs/ARCHITECTURE.md) and [Known limitations](docs/KNOWN_LIMITATIONS.md).
+
+- Map: [Sources](docs/MAP_DATA_SOURCES.md), [Licences](docs/MAP_LICENSING.md), [Pipeline](docs/GIS_PIPELINE.md), [Validation per district](docs/MAP_VALIDATION.md), [World generation](docs/WORLD_GENERATION.md)
+- Driving: [Lane intelligence](docs/LANE_INTELLIGENCE.md), [Navigation](docs/NAVIGATION.md), [Physics](docs/VEHICLE_PHYSICS.md), [Traffic](docs/TRAFFIC_SIMULATION.md), [UAE rules](docs/UAE_DRIVING_RULES.md)
+- Game: [Gameplay](docs/GAMEPLAY.md), [Missions](docs/MISSIONS.md), [Design system](docs/DESIGN_SYSTEM.md), [Visual reference](docs/VISUAL_REFERENCE.md)
+- Engineering: [Technology decisions](docs/TECHNOLOGY_DECISIONS.md), [Performance](docs/PERFORMANCE.md), [Testing](docs/TESTING.md), [Deployment](docs/DEPLOYMENT.md), [API](docs/API_SPECIFICATION.md), [Database](docs/DATABASE_SCHEMA.md), [Costs](docs/INFRASTRUCTURE_COSTS.md)
+- Plan: [Roadmap](docs/ROADMAP.md), [Changelog](docs/CHANGELOG.md)
+
+## Licences
+
+Map data © OpenStreetMap contributors (ODbL) and Overture Maps Foundation. Ground colour contains modified Copernicus Sentinel data 2026. Models and textures were made for this project.

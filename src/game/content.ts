@@ -38,7 +38,7 @@ export const JOURNEYS: Mission[] = [
   M('karama-dic', 'journey', 'Al Karama to Dubai Internet City', P.karama, P.dic, 3, 1700, 'The office run. Try it until you need no guidance.', ['Join and leave the highway cleanly', 'Keep right except to pass'], ['Lane drops', 'Fast traffic on the left']),
   M('marina-gv', 'journey', 'Dubai Marina to Global Village', P.marina, P.gv, 4, 1900, 'An evening drive inland across the big highways.', ['Follow road numbers', 'Use low beam after sunset'], ['Dark ramps', 'Event traffic'], { time: 18.5 }),
   M('dubai-hatta', 'journey', 'Dubai to Hatta', P.festival, P.hatta, 6, 5200, 'More than 100 km across the desert to the mountains. The road leaves the emirate for a while, as it does in real life.', ['Hold your focus on long straights', 'Slow for each roundabout and town', 'Follow the changing limits'], ['Trucks', 'Camels and sand near the road in real life', 'Long bends in the hills'], { density: 'light' }),
-  M('mosque-sail', 'journey', 'Jumeirah coast road', P.jmosque, P.sail, 1, 800, 'A slower drive along the coast to Burj Al Arab.', ['Stop smoothly at signals', 'Watch for people crossing'], ['Crossings', 'Cars that turn across you']),
+  M('mosque-sail', 'journey', 'Jumeirah coast road', P.jmosque, P.sail, 1, 800, 'A slower drive along the coast to Burj Al Arab.', ['Stop smoothly at signals', 'Watch for people crossing'], ['Crossings', 'Cars that turn across you'], { via: [P.mercato, P.kite] }),
   M('mirdif-expo', 'journey', 'Mirdif to Expo City', P.mirdif, P.expo, 5, 2400, 'Cross the whole city on the outer highways.', ['Hold the limit for 40 minutes', 'Pick exits by number'], ['Trucks', 'Wind and sand'], { weather: 'dust' }),
 ];
 
