@@ -2,13 +2,13 @@ import type { CarSpec, Density, Mission, Mode, PlacePoint, PropertySpec, SkillKe
 
 /** Prices are game prices. They keep the order of the real market, not its level. */
 export const CARS: CarSpec[] = [
-  { id: 'mina', name: 'Mina', category: 'compact', price: 38000, power: 105, mass: 1090, topSpeed: 178, zeroTo100: 11.6, drive: 'fwd', blurb: 'Small, light and easy to park in Deira.' },
-  { id: 'sahra', name: 'Sahra 2.5', category: 'sedan', price: 92000, power: 188, mass: 1500, topSpeed: 209, zeroTo100: 8.4, drive: 'fwd', blurb: 'A calm mid-size sedan. The size and pace most people here commute in.' },
-  { id: 'jabal', name: 'Jabal', category: 'pickup', price: 128000, power: 268, mass: 2250, topSpeed: 178, zeroTo100: 9.6, drive: 'awd', blurb: 'Long and heavy. It teaches you to plan your braking.' },
-  { id: 'wadi', name: 'Wadi', category: 'suv', price: 165000, power: 282, mass: 2150, topSpeed: 200, zeroTo100: 8.1, drive: 'awd', blurb: 'High seat, clear view, more body roll.' },
+  { id: 'mina', name: 'Mina', category: 'compact', price: 38000, power: 105, mass: 1090, topSpeed: 178, zeroTo100: 11.1, drive: 'fwd', blurb: 'Small, light and easy to park in Deira.' },
+  { id: 'sahra', name: 'Sahra 2.5', category: 'sedan', price: 92000, power: 188, mass: 1500, topSpeed: 209, zeroTo100: 8.3, drive: 'fwd', blurb: 'A calm mid-size sedan. The size and pace most people here commute in.' },
+  { id: 'jabal', name: 'Jabal', category: 'pickup', price: 128000, power: 268, mass: 2250, topSpeed: 178, zeroTo100: 8.7, drive: 'awd', blurb: 'Long and heavy. It teaches you to plan your braking.' },
+  { id: 'wadi', name: 'Wadi', category: 'suv', price: 165000, power: 282, mass: 2150, topSpeed: 200, zeroTo100: 8.3, drive: 'awd', blurb: 'High seat, clear view, more body roll.' },
   { id: 'barq', name: 'Barq', category: 'ev', price: 178000, power: 346, mass: 2000, topSpeed: 196, zeroTo100: 5.3, drive: 'awd', blurb: 'Instant torque and strong lift-off braking.' },
-  { id: 'noor', name: 'Noor', category: 'luxury', price: 390000, power: 429, mass: 2050, topSpeed: 245, zeroTo100: 5.2, drive: 'rwd', blurb: 'Quiet at 120. Watch the speed, you will not feel it.' },
-  { id: 'saqr', name: 'Saqr', category: 'sports', price: 520000, power: 523, mass: 1480, topSpeed: 305, zeroTo100: 3.6, drive: 'rwd', blurb: 'Fast and low. The limit is the same for you.' },
+  { id: 'noor', name: 'Noor', category: 'luxury', price: 390000, power: 429, mass: 2050, topSpeed: 245, zeroTo100: 6.2, drive: 'rwd', blurb: 'Quiet at 120. Watch the speed, you will not feel it.' },
+  { id: 'saqr', name: 'Saqr', category: 'sports', price: 520000, power: 523, mass: 1480, topSpeed: 305, zeroTo100: 4.3, drive: 'rwd', blurb: 'Fast and low. The limit is the same for you.' },
 ];
 
 const pl = (name: string, ar: string, x: number, y: number, kind: string, district: string): PlacePoint => ({ name, ar, x, y, kind, district });

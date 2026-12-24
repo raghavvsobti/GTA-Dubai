@@ -4,18 +4,18 @@ import type { Edge } from './types';
 export interface VehicleSpec {
   id: string; mass: number; wheelbase: number; track: number; length: number; width: number; cgh: number; /** share of weight on the front axle */ front: number;
   wheelR: number; powerKw: number; torque: number; redline: number; gears: number[]; final: number; drive: 'fwd' | 'rwd' | 'awd'; ev?: boolean;
-  brake: number; grip: number; cda: number; maxSteer: number; spring: number; damper: number;
+  brake: number; grip: number; cda: number; maxSteer: number; spring: number; damper: number; /** driveline share that reaches the road */ eff: number; /** electronic limit, km/h */ vmax: number;
 }
-const base = { cgh: .54, gears: [3.9, 2.35, 1.6, 1.18, .92, .73], final: 3.9, brake: 1.02, grip: 1.0, maxSteer: .61, spring: 26000, damper: 2600, redline: 6400, wheelR: .33, track: 1.58 };
+const base = { cgh: .54, gears: [3.9, 2.35, 1.6, 1.18, .92, .73], final: 3.9, brake: 1.02, grip: 1.0, maxSteer: .61, spring: 26000, damper: 2600, redline: 6400, wheelR: .33, track: 1.58, eff: .9 };
 /** sahra follows the published class of a 2.5 l mid-size sedan: about 140 kW, 1500 kg, front drive. */
 export const SPECS: Record<string, VehicleSpec> = {
-  mina: { ...base, id: 'mina', mass: 1090, wheelbase: 2.52, length: 3.95, width: 1.72, front: .62, powerKw: 78, torque: 142, drive: 'fwd', cda: .66, grip: .95, wheelR: .30, track: 1.49 },
-  sahra: { ...base, id: 'sahra', mass: 1500, wheelbase: 2.82, length: 4.9, width: 1.85, front: .60, powerKw: 140, torque: 244, drive: 'fwd', cda: .60 },
-  wadi: { ...base, id: 'wadi', mass: 2150, wheelbase: 2.85, length: 4.95, width: 1.98, front: .54, powerKw: 210, torque: 400, drive: 'awd', cda: .95, cgh: .72, grip: .94, wheelR: .39, track: 1.66, spring: 32000 },
-  noor: { ...base, id: 'noor', mass: 2050, wheelbase: 3.2, length: 5.3, width: 1.92, front: .53, powerKw: 320, torque: 520, drive: 'rwd', cda: .62, grip: 1.05, wheelR: .36, spring: 24000 },
-  saqr: { ...base, id: 'saqr', mass: 1480, wheelbase: 2.5, length: 4.5, width: 1.93, front: .44, powerKw: 390, torque: 560, drive: 'rwd', cda: .62, grip: 1.2, cgh: .46, wheelR: .35, redline: 7600, spring: 42000, damper: 4200, brake: 1.15 },
-  jabal: { ...base, id: 'jabal', mass: 2250, wheelbase: 3.25, length: 5.4, width: 1.95, front: .57, powerKw: 200, torque: 480, drive: 'awd', cda: 1.05, cgh: .78, grip: .9, wheelR: .4, track: 1.66, redline: 5200, spring: 34000 },
-  barq: { ...base, id: 'barq', mass: 2000, wheelbase: 2.9, length: 4.75, width: 1.92, front: .49, powerKw: 258, torque: 490, drive: 'awd', cda: .58, cgh: .46, ev: true, gears: [1], final: 9.0, redline: 16000, wheelR: .35 },
+  mina: { ...base, id: 'mina', eff: 0.74, vmax: 178, mass: 1090, wheelbase: 2.52, length: 3.95, width: 1.72, front: .62, powerKw: 78, torque: 142, drive: 'fwd', cda: .66, grip: .95, wheelR: .30, track: 1.49 },
+  sahra: { ...base, id: 'sahra', eff: 0.87, vmax: 209, mass: 1500, wheelbase: 2.82, length: 4.9, width: 1.85, front: .60, powerKw: 140, torque: 244, drive: 'fwd', cda: .60 },
+  wadi: { ...base, id: 'wadi', eff: 0.75, vmax: 200, mass: 2150, wheelbase: 2.85, length: 4.95, width: 1.98, front: .54, powerKw: 210, torque: 400, drive: 'awd', cda: .95, cgh: .72, grip: .94, wheelR: .39, track: 1.66, spring: 32000 },
+  noor: { ...base, id: 'noor', eff: 0.95, vmax: 245, mass: 2050, wheelbase: 3.2, length: 5.3, width: 1.92, front: .53, powerKw: 320, torque: 520, drive: 'rwd', cda: .62, grip: 1.05, wheelR: .36, spring: 24000 },
+  saqr: { ...base, id: 'saqr', eff: 0.95, vmax: 305, mass: 1480, wheelbase: 2.5, length: 4.5, width: 1.93, front: .44, powerKw: 390, torque: 560, drive: 'rwd', cda: .62, grip: 1.2, cgh: .46, wheelR: .35, redline: 7600, spring: 42000, damper: 4200, brake: 1.15 },
+  jabal: { ...base, id: 'jabal', eff: 0.72, vmax: 178, mass: 2250, wheelbase: 3.25, length: 5.4, width: 1.95, front: .57, powerKw: 200, torque: 480, drive: 'awd', cda: 1.05, cgh: .78, grip: .9, wheelR: .4, track: 1.66, redline: 5200, spring: 34000 },
+  barq: { ...base, id: 'barq', eff: 0.9, vmax: 196, mass: 2000, wheelbase: 2.9, length: 4.75, width: 1.92, front: .49, powerKw: 258, torque: 490, drive: 'awd', cda: .58, cgh: .46, ev: true, gears: [1], final: 9.0, redline: 16000, wheelR: .35 },
 };
 
 export interface Controls { steer: number; throttle: number; brake: number; handbrake: boolean }
@@ -27,7 +27,7 @@ const G = 9.81;
 export class Vehicle {
   x = 0; y = 0; z = 0; heading = 0; vx = 0; vy = 0; yaw = 0; vz = 0;
   pitch = 0; roll = 0; private pv = 0; private rv = 0;
-  steer = 0; rpm = 800; /** -1 reverse, 0 neutral, 1.. */ gear = 1; manual = false; private shiftT = 0; spin = 0; slip = 0;
+  steer = 0; rpm = 800; /** -1 reverse, 0 neutral, 1.. */ gear = 1; manual = false; private shiftT = 0; spin = 0; slip = 0; esc = false;
   ax = 0; ay = 0; wheels = [0, 0, 0, 0]; edge: Edge | null = null; paved = true; offWheels = 0; onDeck = false; airborne = false;
   contacts: Contact[] = []; damage = 0; private hold = 0; assists: Assists = { abs: true, tc: true, steer: true };
   constructor(public spec: VehicleSpec, private world: World) {}
@@ -64,7 +64,7 @@ export class Vehicle {
     const idle = s.ev ? 0 : 780; const want = Math.max(idle + c.throttle * (s.ev ? 0 : 1300) * Math.exp(-Math.abs(vw) / 4), wheelRpm * ratio); this.rpm += (Math.min(want, s.redline * 1.03) - this.rpm) * Math.min(1, dt * 12); if (this.gear === 0) this.rpm += (idle + c.throttle * (s.redline - idle) - this.rpm) * Math.min(1, dt * 5);
     this.shiftT = Math.max(0, this.shiftT - dt); if (!this.manual) this.autoShift(c, wheelRpm);
     const x = this.rpm / s.redline, curve = s.ev ? 1 : .62 + .9 * x - .55 * x * x - .25 * Math.max(0, x - .85), peak = s.powerKw * 1000 / Math.max(this.rpm / 9.549, 1);
-    let drive = this.gear === 0 || this.shiftT > 0 ? 0 : Math.min(s.torque * curve, peak) * c.throttle * ratio * .9 / s.wheelR * (this.gear < 0 ? -1 : 1); if (this.rpm > s.redline) drive = 0;
+    let drive = this.gear === 0 || this.shiftT > 0 ? 0 : Math.min(s.torque * curve, peak) * c.throttle * ratio * s.eff / s.wheelR * (this.gear < 0 ? -1 : 1); if (this.rpm > s.redline) drive = 0; if (vw > 0) drive *= Math.min(1, Math.max(0, (s.vmax + 1 - vw * 3.6) / 3));
     if (!s.ev && this.gear === 1 && !c.brake && !this.manual && c.throttle < .05 && this.vx < 1.8) drive += m * .28; // idle creep
     if (this.gear < 0 && !c.brake && c.throttle < .05 && this.vx > -1.4 && !this.manual) drive -= m * .25;
     const engBrake = c.throttle < .03 && Math.abs(vw) > 1 ? -Math.sign(vw) * m * (s.ev ? .9 : .22 + .10 * Math.min(ratio / 8, 1.4)) : 0;
@@ -81,16 +81,19 @@ export class Vehicle {
 
     // Lateral tyre forces with a friction ellipse
     const spd = Math.max(Math.abs(vw), .6), sg = vw >= 0 ? 1 : -1, af = Math.atan2(this.vy + a * this.yaw, spd) - this.steer * sg, ar = Math.atan2(this.vy - b * this.yaw, spd);
-    const tyre = (al: number, N: number, mu_: number, B: number) => -mu_ * N * Math.sin(1.42 * Math.atan(B * al));
+    const tyre = (al: number, N: number, mu_: number, B: number) => -mu_ * N * Math.sin((this.assists.tc ? 1.2 : 1.42) * Math.atan(B * al));
     const ef = Math.sqrt(Math.max(.05, 1 - (Fxf / cf) ** 2)), er = Math.sqrt(Math.max(.05, 1 - (Fxr / cr) ** 2));
-    const Fyf = tyre(af, Nf, mu * (lockF ? .3 : 1), 9.5) * ef, Fyr = tyre(ar, Nr, mu * (lockR ? .45 : 1), 11) * er; this.slip = Math.max(0, Math.max(Math.abs(af), Math.abs(ar)) - .12);
+    const Fyf = tyre(af, Nf, mu * (lockF ? .3 : .94), 9.5) * ef, Fyr = tyre(ar, Nr, mu * (lockR ? .45 : 1), 11) * er; this.slip = Math.max(0, Math.max(Math.abs(af), Math.abs(ar)) - .12);
     const drag = .5 * 1.17 * s.cda * vw * Math.abs(vw), roll = Math.sign(vw) * Math.min(1, Math.abs(vw)) * m * G * (off >= 3 ? .075 : .012), grade = m * G * Math.sin(gp);
     const cs = Math.cos(this.steer), sn = Math.sin(this.steer); let fx = Fxf * cs - Fyf * sn + Fxr - drag - roll - grade, fy = Fyf * cs + Fxf * sn + Fyr; if (this.airborne) { fx = -drag; fy = 0; }
     const Iz = m * a * b * 1.12, AX = fx / m, AY = fy / m;
     // Below walking pace tyre slip is ill-defined: blend to a rolling kinematic model.
     const bl = Math.min(1, Math.max(0, (Math.abs(vw) - 1.5) / 3)), vx0 = this.vx;
     this.vx += (AX + this.vy * this.yaw * bl) * dt; const ky = this.vx * Math.tan(this.steer) / L;
-    this.vy = (this.vy + (AY - vx0 * this.yaw) * dt) * bl + ky * b * (1 - bl); this.yaw = (this.yaw + (a * (Fyf * cs + Fxf * sn) - b * Fyr) / Iz * dt) * bl + ky * (1 - bl);
+    this.vy = (this.vy + (AY - vx0 * this.yaw) * dt) * bl + ky * b * (1 - bl);
+    // Stability control brakes single wheels when the car turns faster than its tyres carry.
+    let mz = a * (Fyf * cs + Fxf * sn) - b * Fyr; const lim = .92 * mu * G / Math.max(vw, 3); this.esc = this.assists.tc && vw > 5 && !c.handbrake && (Math.abs(this.yaw) > lim || Math.abs(ar) > .14); if (this.esc) { const ex = this.yaw - clamp(this.yaw, lim); mz -= clamp(ex * Iz * 9 - Math.sign(ar) * Math.max(0, Math.abs(ar) - .14) * Iz * 20, m * mu * G * s.track * .32); this.vx -= Math.min(1.8 * dt, this.vx * .1); }
+    this.yaw = (this.yaw + mz / Iz * dt) * bl + ky * (1 - bl);
     // Brakes and tyres hold a stopped car on a slope.
     const holding = (c.brake > .05 || c.handbrake) && Math.abs(this.vx) < .35 && Math.abs(vx0) < .5; if (holding || (c.brake > .05 && Math.sign(this.vx) !== Math.sign(vx0) && vx0 !== 0)) { this.vx = 0; this.vy = 0; this.yaw = 0; }
     this.ax += ((this.vx - vx0) / dt - this.ax) * Math.min(1, dt * 14); this.ay += (this.vx * this.yaw - this.ay) * Math.min(1, dt * 14);

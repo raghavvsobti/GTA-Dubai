@@ -1,0 +1,13 @@
+appId: ae.drivedubai.app
+productName: Drive Dubai
+copyright: Map data © OpenStreetMap contributors, Overture Maps Foundation
+directories: { output: release, buildResources: public/icons }
+files: ["dist/**", "!dist/admin/**", "electron/**", "package.json", "!node_modules/**"]
+asar: false
+icon: public/icons/icon-1024.png
+publish: null
+linux: { target: [AppImage], category: Game, executableName: drive-dubai }
+win: { target: [nsis, zip] }
+nsis: { oneClick: false, allowToChangeInstallationDirectory: true }
+mac: { target: [dmg, zip], category: public.app-category.education, identity: null }
+artifactName: drive-dubai-${version}-${os}-${arch}.${ext}

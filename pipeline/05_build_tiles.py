@@ -12,7 +12,8 @@ from geo import Terrain, enc_heights, load_region, to_local
 
 T0 = time.time()
 def log(*a): print(f"[{time.time()-T0:5.1f}s]", *a, flush=True)
-OUT = ROOT / "public" / "world"
+from config import WORLD
+OUT = WORLD
 ONEWAY, LINK, BRIDGE, TUNNEL, ROUNDABOUT, PRIVATE, TOLL, UNPAVED, COVERED = (1 << i for i in range(9))
 # Ground kinds. Client palette uses the same order.
 G = dict(water=0, green=1, sand=2, paved=3, residential=4, industrial=5, airport=6, pitch=7, farm=8, construction=9, rock=10, parking=11, scrub=12, golf=13)

@@ -2,7 +2,7 @@
 import gzip, json, pickle
 import numpy as np, pyarrow.parquet as pq, shapely
 from PIL import Image, ImageDraw, ImageFilter
-from config import RAW, BUILD, ROOT
+from config import WORLD, RAW, BUILD, ROOT
 from geo import Terrain, to_local
 
 X0, Y0, X1, Y1, PX = -66000, -70000, 93000, 15000, 50
@@ -28,8 +28,8 @@ def main():
         if e["c"] <= 3: d.line([((x - X0) / PX, H - (y - Y0) / PX) for x, y in e["P"]], fill="#6c6a68", width=1)
     t = pq.read_table(RAW / "water.parquet", columns=["geometry"]); q = to_local(shapely.from_wkb(t["geometry"].to_numpy(zero_copy_only=False)))
     for x in q[shapely.get_dimensions(q) == 2]: poly(x, "#2d6873")
-    im.filter(ImageFilter.GaussianBlur(.5)).save(ROOT / "public" / "world" / "far.webp", quality=82)
+    im.filter(ImageFilter.GaussianBlur(.5)).save(WORLD / "far.webp", quality=82)
     k = 40; z = np.round(h[::k, ::k]).astype(int)
-    (ROOT / "public" / "world" / "far.json.gz").write_bytes(gzip.compress(json.dumps(dict(x0=X0, y0=Y0, w=X1 - X0, h=Y1 - Y0, step=k * 25, cols=z.shape[1], rows=z.shape[0], z=z.ravel().tolist()), separators=(",", ":")).encode(), 9, mtime=0))
-    print("far", W, H, (ROOT / "public" / "world" / "far.webp").stat().st_size // 1024, "KB")
+    (WORLD / "far.json.gz").write_bytes(gzip.compress(json.dumps(dict(x0=X0, y0=Y0, w=X1 - X0, h=Y1 - Y0, step=k * 25, cols=z.shape[1], rows=z.shape[0], z=z.ravel().tolist()), separators=(",", ":")).encode(), 9, mtime=0))
+    print("far", W, H, (WORLD / "far.webp").stat().st_size // 1024, "KB")
 if __name__ == "__main__": main()

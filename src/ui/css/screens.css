@@ -95,3 +95,6 @@
 }
 @media (min-width: 641px) and (max-width: 1000px) and (min-height: 700px) { .bay { padding: 0 0 50dvh; } .bay .sheet { width: 100%; top: auto; height: 50dvh; } .gantry-signs { flex-wrap: wrap; } .gantry-sign { flex-basis: 18rem; } .dest { font-size: 1rem !important; gap: .625rem; padding-inline: .625rem !important; } .plate { flex: 1 1 100%; } .results { grid-template-columns: 1fr 1fr; } .briefing { grid-template: 34% 1fr / 1fr; } .briefing .map { order: 0; } }
 @media (min-width: 2000px) { .gantry-signs { justify-content: center; } }
+
+/* The second language steps aside when a sign is too narrow for both. */
+.gantry-sign { container-type: inline-size; } @container (max-width: 25rem) { .gantry-sign .dest .bi-b { display: none; } }

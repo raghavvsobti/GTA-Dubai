@@ -26,3 +26,5 @@ PROJ = (
     "+ellps=WGS84 +units=m +no_defs"
 )
 TILE = 1000.0  # metres
+# Where a build writes. update.py points this at a staging folder.
+WORLD = Path(os.environ.get("DD_WORLD", ROOT / "public" / "world"))

@@ -1,6 +1,5 @@
-import re
 """Global files: routing graph, names, searchable places, districts, manifest."""
-import collections, datetime, gzip, json, math, pickle, struct
+import collections, datetime, gzip, json, math, pickle, re, struct
 import numpy as np, pyarrow.parquet as pq, shapely
 from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import connected_components
@@ -8,7 +7,8 @@ from scipy.spatial import cKDTree
 from config import RAW, BUILD, ROOT, TILE, OVERTURE_RELEASE, PLANET_FILE, ORIGIN_LON, ORIGIN_LAT, PROJ
 from geo import load_region, to_local
 
-OUT = ROOT / "public" / "world"
+from config import WORLD
+OUT = WORLD
 def names_of(n):
     cm = dict((n or {}).get("common") or []); pr = (n or {}).get("primary") or ""
     arabic = any("\u0600" <= c <= "\u06ff" for c in pr)
@@ -54,6 +54,7 @@ def main():
                         signs=[[a_, b_, n_, [x for x, _ in l]] for a_, b_, n_, l in net["signs"]]), ensure_ascii=False, separators=(",", ":")).encode()
     h += b" " * (-(len(h) + 4) % 8)
     z = gzip.compress(struct.pack("<I", len(h)) + h + b"".join(body), 9, mtime=0); (OUT / "graph.bin.gz").write_bytes(z); print("graph", len(z) // 1024, "KB", n, "nodes", m, "edges")
+    (OUT / "landmarks.json").write_bytes((ROOT / "data" / "landmarks.json").read_bytes())
     dump("names.json.gz", net["names"])
 
     # Districts

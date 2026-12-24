@@ -1,0 +1,1 @@
+{ "appId": "ae.drivedubai.app", "appName": "Drive Dubai", "webDir": "dist-mobile", "backgroundColor": "#0f1a1c", "android": { "allowMixedContent": false }, "ios": { "contentInset": "never", "scrollEnabled": false } }
