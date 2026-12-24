@@ -142,7 +142,7 @@ export class RoadGraph {
         return this.finish(arcs.reverse(), from.s, arc === goalF ? to.s : this.arcLen(arc) - to.s);
       }
       first = false;
-      const n = this.arcEnd(arc), c0 = g[arc], out = this.outArcs(n), hin = this.headingEnd(arc), many = out.length > 2;
+      const n = this.arcEnd(arc), c0 = g[arc], out = this.outArcs(n), hin = this.headingEnd(arc), many = out.length > (out.includes(arc ^ 1) ? 2 : 1), red = this.redAt(arc);
       for (let i = 0; i < out.length; i++) {
         const o = out[i];
         const uturn = (o ^ 1) === arc;
@@ -152,9 +152,9 @@ export class RoadGraph {
         if (uturn) t += 60;
         else if (many || this.sig[n]) {
           const d = Math.abs(wrap(this.headingStart(o) - hin));
-          if (d > 2.4) t += 25; else if (d > .7) t += 5;
+          if (d > 2.1 && this.arcLanes(arc) < 2 && this.arcLanes(o) < 2) t += 150; /* no car makes a hairpin between two single lanes */ else if (d > 2.4) t += 25; else if (d > .7) t += 5;
         }
-        if (this.sig[n]) t += 14;
+        t += red;
         push(o, c0 + t, arc);
       }
     }
@@ -165,7 +165,7 @@ export class RoadGraph {
     let length = 0, time = 0; const line: number[] = [], tolls: string[] = [];
     arcs.forEach((arc, i) => {
       const e = arc >> 1, L = this.arcLen(arc), s0 = i ? 0 : startS, s1 = i === arcs.length - 1 ? endS : L, l = Math.max(0, s1 - s0);
-      length += l; time += l / (this.speed[e] * SPEED_F[this.cls[e]] / 3.6) + (this.sig[this.arcEnd(arc)] && i < arcs.length - 1 ? 14 : 0);
+      length += l; time += l / (this.speed[e] * SPEED_F[this.cls[e]] / 3.6) + (i < arcs.length - 1 ? this.redAt(arc) : 0);
       const tl = this.tolls.get(e); if (tl && !tolls.includes(tl)) tolls.push(tl);
       const p = this.poly(arc); let s = 0;
       for (let k = 0; k < p.length; k += 2) {
@@ -191,6 +191,27 @@ export class RoadGraph {
     return out;
   }
 
+  /** Average wait at the end of an arc. The nodes inside one wide junction share one signal, so the wait counts once. */
+  private redAt(arc: number) { return !this.sig[this.arcEnd(arc)] || this.sig[this.arcEnd(arc ^ 1)] && this.len[arc >> 1] < 4500 ? 0 : 14; }
+  /** Points every 15 m along an arc and its straightest continuation, up to 120 m. */
+  private lead(arc: number): number[] {
+    const out: number[] = []; let need = 15, run = 0;
+    for (let hop = 0; hop < 8 && need <= 120; hop++) {
+      const p = this.poly(arc); for (let i = 2; i < p.length; i += 2) { const dx = p[i] - p[i - 2], dy = p[i + 1] - p[i - 1], l = Math.hypot(dx, dy); while (l && need <= 120 && need <= run + l) { const t = (need - run) / l; out.push(p[i - 2] + dx * t, p[i - 1] + dy * t); need += 15; } run += l; }
+      const h = this.headingEnd(arc), nx = this.outArcs(this.arcEnd(arc)).filter(o => (o ^ 1) !== arc).sort((a, b) => Math.abs(wrap(this.headingStart(a) - h)) - Math.abs(wrap(this.headingStart(b) - h)))[0]; if (nx === undefined) break; arc = nx;
+    }
+    return out;
+  }
+  /** Does `a` leave to the right of `b`? Mapped ramps often start parallel or lean the wrong way, so this looks where they go and not at the first metre. */
+  rightOf(a: number, b: number): boolean {
+    const p = this.lead(a), q = this.lead(b), h = this.headingStart(b), c = Math.cos(h), s = Math.sin(h); let side = 0;
+    for (let i = 0; i < Math.min(p.length, q.length); i += 2) { side = (p[i + 1] - q[i + 1]) * c - (p[i] - q[i]) * s; if (Math.abs(side) > 6) break; }
+    return Math.abs(side) > .5 ? side < 0 : wrap(this.headingStart(a) - this.headingStart(b)) < 0;
+  }
+  /** The same start point, facing the way that leads out sooner. For a parked car on a two-way street. */
+  leaving(from: Snap, to: Snap, opt: RouteOptions = {}): Snap {
+    if (this.flags[from.edge] & EF.ONEWAY) return from; const back: Snap = { ...from, dir: -from.dir as Dir, s: this.len[from.edge] / 100 - from.s }, a = this.route(from, to, opt), b = this.route(back, to, opt); return b && (!a || a.arcs[1] === (a.arcs[0] ^ 1) || b.time < a.time - 3) ? back : from;
+  }
   /** Route through intermediate stops. */
   routeVia(points: Snap[], opt: RouteOptions = {}): Route | null {
     let acc: Route | null = null;

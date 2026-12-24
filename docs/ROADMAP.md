@@ -6,7 +6,7 @@
 |---|---|---|---|
 | 1 Map | All of Dubai from open data | Checks pass, 97 % connected | Done |
 | 2 Drive | Car, traffic, signals, rules | Physics and traffic tests pass | Done |
-| 3 Guide | Search, routes, lane guidance, reroute | Ten journeys route legally | Done |
+| 3 Guide | Search, routes, lane guidance, reroute | All 12 journeys drive to the end | Done |
 | 4 First demonstration | Al Karama to Burj Khalifa with a review | The browser test arrives and shows the results | Done |
 | 5 Game | Modes, missions, life, progress, saves | Profile and content tests pass | Done |
 | 6 Look | PBR, 4K textures, Draco models, landmarks | Models and materials on screen | Done, no real GPU test |

@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const arg = (n, d) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : d; }, out = arg('--out', 'test-results'), only = arg('--only', '').split(',').filter(Boolean), PORT = +arg('--port', 4391), URL_ = `http://localhost:${PORT}/index.html`; mkdirSync(out, { recursive: true });
 const srv = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--port', String(PORT), '--strictPort', '--bypass-lock'], { stdio: ['ignore', 'pipe', 'inherit'] }); process.on('exit', () => srv.kill());
-await new Promise((ok, no) => { srv.stdout.on('data', d => String(d).includes('Local:') && ok()); srv.on('exit', c => no(new Error('the preview server stopped, code ' + c))); });
+await new Promise((ok, no) => { setTimeout(() => no(new Error('the preview server gave no address in 60 s')), 60000).unref(); srv.stdout.on('data', d => String(d).includes('Local') && ok()); /* CI output has colour codes inside "Local:" */ srv.on('exit', c => no(new Error('the preview server stopped, code ' + c))); });
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), fails = [];
 const screen = (p, s, ms = 60000) => p.waitForFunction(s => window.game && s.includes(window.game.screen.value), s, { timeout: ms });
 const check = (ok, what) => { console.log(ok ? '  ok  ' : '  FAIL', what); if (!ok) fails.push(what); };

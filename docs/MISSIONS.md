@@ -4,18 +4,18 @@ Content lives in `src/game/content.ts`. Routes come from the map at run time, so
 
 | Mission | From | To | Route | Free flow | Junctions | Salik gates | Level |
 |---|---|---|--:|--:|--:|---|--:|
-| Al Karama to Burj Khalifa | Al Karama | Burj Khalifa | 9.0 km | 12 min | 22 | none | 1 |
+| Al Karama to Burj Khalifa | Al Karama | Burj Khalifa | 8.2 km | 11 min | 19 | none | 1 |
 | BurJuman to Dubai Mall | BurJuman | Dubai Mall | 8.6 km | 12 min | 16 | none | 1 |
-| Al Mankhool to Airport Terminal 1 | Al Mankhool | Dubai International Airport Terminal 1 | 12.6 km | 14 min | 18 | Al Garhoud Bridge | 2 |
+| Al Mankhool to Airport Terminal 1 | Al Mankhool | Dubai International Airport Terminal 1 | 8.4 km | 12 min | 15 | Al Maktoum Bridge | 2 |
 | Deira City Centre to Dubai Marina | Deira City Centre | Dubai Marina Mall | 32.0 km | 31 min | 11 | Al Garhoud Bridge, Al Safa North, Al Safa South, Al Barsha | 3 |
-| Business Bay to JBR | Business Bay Metro Station | The Walk JBR | 24.0 km | 22 min | 22 | Al Safa North, Al Safa South, Al Barsha | 3 |
-| Mall of the Emirates to Palm Jumeirah | Mall of the Emirates | Atlantis The Palm | 16.2 km | 23 min | 27 | none | 2 |
-| International City to Downtown Dubai | International City | Dubai Mall | 19.5 km | 23 min | 20 | none | 3 |
-| Al Karama to Dubai Internet City | Al Karama | Dubai Internet City Metro Station | 23.5 km | 21 min | 17 | Al Safa North, Al Safa South, Al Barsha | 3 |
+| Business Bay to JBR | Business Bay Metro Station | The Walk JBR | 23.7 km | 22 min | 18 | Al Safa North, Al Safa South, Al Barsha | 3 |
+| Mall of the Emirates to Palm Jumeirah | Mall of the Emirates | Atlantis The Palm | 16.3 km | 23 min | 27 | none | 2 |
+| International City to Downtown Dubai | International City | Dubai Mall | 19.6 km | 23 min | 19 | none | 3 |
+| Al Karama to Dubai Internet City | Al Karama | Dubai Internet City Metro Station | 22.7 km | 20 min | 14 | Al Safa North, Al Safa South, Al Barsha | 3 |
 | Dubai Marina to Global Village | Dubai Marina Mall | Global Village | 23.9 km | 33 min | 19 | none | 4 |
 | Dubai to Hatta | Dubai Festival City Mall | Hatta Heritage Village | 124.8 km | 84 min | 45 | none | 6 |
-| Jumeirah coast road | Jumeirah Mosque, Mercato, Kite Beach | Burj Al Arab | 16.0 km | 31 min | see map | none | 1 |
-| Mirdif to Expo City | Mirdif City Centre | Expo City Dubai | 55.7 km | 50 min | 44 | none | 5 |
+| Jumeirah coast road | Jumeirah Mosque, by Jumeira Street | Burj Al Arab | 14.6 km | 26 min | 5 | none | 1 |
+| Mirdif to Expo City | Mirdif City Centre | Expo City Dubai | 55.7 km | 51 min | 41 | none | 5 |
 
 ### Driving school
 

@@ -19,7 +19,7 @@ export const SPECS: Record<string, VehicleSpec> = {
 };
 
 export interface Controls { steer: number; throttle: number; brake: number; handbrake: boolean }
-export interface Contact { kind: 'building' | 'barrier' | 'vehicle' | 'object'; speed: number; x: number; y: number }
+export interface Contact { kind: 'building' | 'barrier' | 'vehicle' | 'object'; speed: number; x: number; y: number; /** the other driver caused it */ other?: boolean }
 export interface Assists { abs: boolean; tc: boolean; steer: boolean }
 
 const G = 9.81;
@@ -146,7 +146,7 @@ export class Vehicle {
     }
     // Roads under buildings stay open, corners of covered roads included.
     if (this.edge && this.offWheels < 2) return;
-    for (const e of W.edgesNear(this.x, this.y)) if (e.flags & 256) { const p = W.project(e, this.x, this.y); if (Math.abs(p.lat) < e.hw + 2 && p.over < 2) return; }
+    for (const e of W.edgesNear(this.x, this.y)) { const p = W.project(e, this.x, this.y); if (Math.abs(p.lat) > e.hw + 2.5 || p.over > 2.5) continue; if (e.flags & 256) return; const q = W.at(e, 1, Math.min(e.len, Math.max(0, p.s)), 0); if (W.buildingsNear(q.x, q.y).some(({ t, b }) => inside(b.rings[0], q.x - t.ox, q.y - t.oy))) return; }
     for (const { t, b } of W.buildingsNear(this.x, this.y)) {
       const lx = this.x - t.ox, ly = this.y - t.oy, R = this.spec.length / 2 + .2; if (lx < b.minx - R || lx > b.maxx + R || ly < b.miny - R || ly > b.maxy + R || this.z > t.h[0] + b.h + 20) continue;
       const r = b.rings[0]; let bd = Infinity, bx = 0, by = 0, bnx = 0, bny = 0;

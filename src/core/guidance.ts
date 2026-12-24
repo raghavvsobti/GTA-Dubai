@@ -58,10 +58,10 @@ export function buildManeuvers(g: RoadGraph, r: Route): Maneuver[] {
     const isExit = g.flags[eb] & EF.LINK && !(g.flags[ea] & EF.LINK) && g.cls[ea] <= 4;
     // "Right" is clockwise, so a negative angle in an east-north frame.
     if ((A ^ 1) === B || abs > 2.6) kind = 'uturn';
-    else if (isExit && abs < .9) kind = t < alt.t ? 'exit_right' : 'exit_left';
+    else if (isExit && abs < .9) kind = g.rightOf(B, alt.o) ? 'exit_right' : 'exit_left';
     else if (abs < .55 && Math.abs(alt.t) < .55 && Math.abs(t - alt.t) < .9 && g.cls[alt.o >> 1] <= Math.max(g.cls[eb], 4)) {
       const contin = !(g.flags[alt.o >> 1] & EF.LINK && !(g.flags[eb] & EF.LINK)) || g.name[ea] !== g.name[eb];
-      if (contin || g.flags[alt.o >> 1] & EF.LINK) kind = t < alt.t ? 'keep_right' : 'keep_left';
+      if (contin || g.flags[alt.o >> 1] & EF.LINK) kind = g.rightOf(B, alt.o) ? 'keep_right' : 'keep_left';
       if (kind && !(g.flags[eb] & EF.LINK) && g.flags[alt.o >> 1] & EF.LINK) kind = 'straight';
     } else if (abs >= .45) {
       const R = t < 0; kind = abs < .85 ? (R ? 'slight_right' : 'slight_left') : abs < 2.1 ? (R ? 'right' : 'left') : (R ? 'sharp_right' : 'sharp_left');

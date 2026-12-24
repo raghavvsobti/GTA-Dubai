@@ -17,7 +17,9 @@
 
 `tests/sim.test.ts` runs busy traffic for three minutes and checks: every value stays a number, cars do not drive through each other, no jam lasts for ever, no car passes a red light. Two cars that brush each other at a tight turn are tolerated, up to two pairs in three minutes.
 
-`tests/drive.test.ts` drives two whole journeys through normal traffic.
+`tests/drive.test.ts` drives two whole journeys through normal traffic. `npm run test:missions` drives all twelve.
+
+Each car also looks 1.8 seconds ahead along its own path and yours. It brakes when the two would meet. A sudden cut-in, used to train hazard awareness, needs at least 2.6 seconds of room.
 
 ## Limits
 

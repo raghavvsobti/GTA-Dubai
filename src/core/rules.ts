@@ -22,6 +22,8 @@ const COST: Record<string, [SkillKey, number]> = {
   speeding: ['speed', 14], minimum_speed: ['speed', 5], school_zone: ['speed', 16], red_light: ['signals', 60], stop_sign: ['signals', 30], wrong_way: ['lane', 45], solid_line_cross: ['lane', 10], no_indicator: ['indicator', 0], tailgating: ['following', 14], shoulder_driving: ['lane', 22], hard_shoulder: ['lane', 12], off_road: ['lane', 12],
   pedestrian_failure: ['hazard', 45], yellow_box: ['signals', 14], illegal_u_turn: ['route', 25], wrong_turn_lane: ['lane', 14], collision: ['hazard', 40], harsh_braking: ['braking', 9], sudden_swerve: ['steering', 12], roundabout_lane: ['lane', 12], emergency_yield: ['hazard', 25], seatbelt: ['hazard', 10], lights_at_night: ['hazard', 8], bus_lane: ['lane', 10], parking: ['parking', 15],
 };
+/** Faults a crash by someone else pushes you into. */
+const PUSHED = new Set(['harsh_braking', 'sudden_swerve', 'solid_line_cross', 'no_indicator', 'wrong_way', 'parking']);
 const CRITICAL = new Set(['red_light', 'wrong_way', 'collision', 'pedestrian_failure']);
 
 /** Watches one drive. Uses only simulation state and map data, so the same drive always gives the same result. */
@@ -33,13 +35,18 @@ export class Monitor {
   schools: { x: number; y: number }[] = [];
   constructor(private w: World, private g: RoadGraph, private tr: Traffic) {}
 
+  private laneWas: number | null = null; private movedT = -99; private shoved = -99;
+  /** No lane change and no priority fault in the last seconds. */
+  clean(s: number) { if (this.t - this.movedT < Math.min(s, 3)) return false; return !['red_light', 'wrong_way', 'illegal_u_turn', 'solid_line_cross', 'sudden_swerve', 'wrong_turn_lane'].some(k => this.t - (this.cd.get(k) ?? -99) < s); }
+
   private sustained(k: string, on: boolean, dt: number, need: number) { const v = on ? (this.hold.get(k) ?? 0) + dt : 0; this.hold.set(k, v); return v >= need; }
 
   update(i: MonitorInput): Finding[] {
     const out: Finding[] = [], { dt, car, pos } = i, v = Math.abs(car.vx), kmh = v * 3.6; this.t += dt; this.dist += v * dt;
-    const add = (det: string, detail: string, cool = 8, estimated = false, severity?: Finding['severity']) => { if ((this.cd.get(det) ?? -99) > this.t - cool) return; this.cd.set(det, this.t); out.push({ det, detail, estimated, severity }); this.record(det, detail, i, estimated, severity); };
+    const add = (det: string, detail: string, cool = 8, estimated = false, severity?: Finding['severity']) => { if (this.t < this.shoved && PUSHED.has(det)) return; if ((this.cd.get(det) ?? -99) > this.t - cool) return; this.cd.set(det, this.t); out.push({ det, detail, estimated, severity }); this.record(det, detail, i, estimated, severity); };
     if (i.ind === 'left' || i.ind === 'right') this.indAt[i.ind] = this.t; if (i.mirror) this.mirAt[i.mirror] = this.t;
-    for (const c of car.contacts) if (c.speed > ((ruleFor('collision')?.simulator_params.impact_speed_kmh ?? 3) / 3.6)) add('collision', `${c.kind} at ${Math.round(c.speed * 3.6)} km/h`, 3, false, c.speed > 2 ? 'critical' : 'major'); car.contacts.length = 0;
+    if (pos?.lane !== this.laneWas) { if (this.laneWas !== null && pos && pos.edge === this.prev?.edge) this.movedT = this.t; this.laneWas = pos?.lane ?? null; }
+    for (const c of car.contacts) if (c.other) this.shoved = this.t + 4; else if (c.speed > ((ruleFor('collision')?.simulator_params.impact_speed_kmh ?? 3) / 3.6)) add('collision', `${c.kind} at ${Math.round(c.speed * 3.6)} km/h`, 3, false, c.speed > 2 ? 'critical' : 'major'); car.contacts.length = 0;
 
     if (pos) {
       const e = pos.edge, est = !!(e.cf & CF.SPEED), school = kmh > 32 && e.cls >= 4 && this.schools.some(s => Math.hypot(s.x - car.x, s.y - car.y) < 110), lim = e.speed, over = kmh - lim;
@@ -53,7 +60,7 @@ export class Monitor {
       const lead = this.lead(pos, 90); if (lead && v > 8) { const h = lead.gap / v; this.ex.follow += dt; if (h > 1.7) this.ex.followOk += dt; if (this.sustained('tg', h < 1.15 && lead.v < v + 3, dt, 3)) add('tailgating', `${h.toFixed(1)} s behind the car ahead`, 12, false, h < .6 ? 'critical' : 'major'); } else this.hold.set('tg', 0);
 
       // Signals: crossing the line on red
-      const L = this.tr.lightFor(e, pos.dir); const front = pos.s + car.spec.length / 2; if (L) { const id = e.id + '_' + pos.dir, before = front < L.s - .2; if (before) this.lineArmed.set(id, true); else if (this.lineArmed.get(id) && v > .8) { this.lineArmed.set(id, false); this.ex.sig++; if (L.state === 'red') add('red_light', 'Crossed the stop line on red', 4); } }
+      const L = this.tr.lightFor(e, pos.dir); const front = pos.s + car.spec.length / 2; let held = false; if (!L && e.len - pos.s < 45) for (const q of this.w.next(e, pos.dir)) { const l = this.tr.lightFor(q.edge, q.dir); if (!l) continue; if (l.state !== 'green') held = true; if (l.s < 8 && e.len - front > -l.s) this.lineArmed.set(q.edge.id + '_' + q.dir, true); /* the stop line sits at the very start of the next piece */ } if (L) { const id = e.id + '_' + pos.dir, before = front < L.s - .2; if (before) this.lineArmed.set(id, true); else if (this.lineArmed.get(id) && v > .8) { this.lineArmed.set(id, false); this.ex.sig++; if (L.state === 'red') add('red_light', 'Crossed the stop line on red', 4); } }
       const st = this.w.tiles.get(e.tile)?.stops.find(s => s.edge === e.id && s.kind === 'stop'); if (st) { const d = e.len - pos.s; if (d < 18) { if (v < .4) this.hold.set('st', 1); } if (d < 2.5 && !this.hold.get('st') && v > 2) add('stop_sign', 'Did not stop fully', 20); } else this.hold.set('st', 0);
 
       const p = this.prev;
@@ -68,8 +75,8 @@ export class Monitor {
       // A car straddles several road pieces inside a junction. Judge the turn once it is clearly on the new road.
       if (!this.settled) this.settled = pos; else if (this.settled.edge === e) this.settled = pos; else if (pos.s > Math.min(7, e.len * .6) || pos.dir !== this.settled.dir && pos.s > 7) { this.transition(this.settled, pos, v, add); this.settled = pos; }
       const cx = this.w.tiles.get(e.tile)?.crossings; if (cx && v > 2.5) for (const c of cx) if (c.edge === e.id) { const s = pos.dir === 1 ? c.s : e.len - c.s, d = s - pos.s; if (d < 1.5 && d > -2 && this.tr.peds.some(q => q.cross === c && q.waitT < 0 && Math.abs((pos.dir === 1 ? q.lat : -q.lat) - pos.lat) < 5)) add('pedestrian_failure', 'A person was on the crossing', 6); }
-      const box = [...this.w.tiles.values()].some(t => t.signals.some(s => Math.hypot(s.x - car.x, s.y - car.y) < s.r * .55)); if (this.sustained('yb', box && v < .3 && !L, dt, 3)) add('yellow_box', 'Stopped inside the junction', 20);
-      if (v < .3 && e.cls <= 3 && !L && !lead && this.sustained('pk', true, dt, 14)) add('parking', 'Stopped in a live lane', 45); if (v > .5) this.hold.set('pk', 0);
+      const box = [...this.w.tiles.values()].some(t => t.signals.some(s => Math.hypot(s.x - car.x, s.y - car.y) < s.r * .55)); if (this.sustained('yb', box && v < .3 && !L && !this.tr.peds.some(q => q.cross && q.waitT < 0 && Math.hypot(q.x - car.x, q.y - car.y) < 14), dt, 3)) add('yellow_box', 'Stopped inside the junction', 20);
+      if (v < .3 && e.cls <= 3 && !L && !held && !lead && !this.tr.peds.some(q => q.cross && q.waitT < 0 && Math.hypot(q.x - car.x, q.y - car.y) < 25) && this.sustained('pk', true, dt, 14)) add('parking', 'Stopped in a live lane', 45); if (v > .5) this.hold.set('pk', 0);
       this.prev = pos;
     } else if (this.sustained('or', car.offWheels >= 2 && v > 3, dt, .8) && !i.practice) add('off_road', 'Left the road', 15);
     if (car.offWheels < 2) this.hold.set('or', 0);
@@ -88,9 +95,9 @@ export class Monitor {
     const node = p.dir === 1 ? p.edge.b : p.edge.a, out = n.dir === 1 ? n.edge.a : n.edge.b; if (node !== out) return;
     const A = p.edge.id * 2 + (p.dir === 1 ? 0 : 1), B = n.edge.id * 2 + (n.dir === 1 ? 0 : 1), t = angle(this.g.headingStart(B) - this.g.headingEnd(A)), many = (this.w.nodes.get(node)?.length ?? 0) > 2;
     if (this.g.banned(A, B)) add('illegal_u_turn', Math.abs(t) > 2.2 ? 'This U-turn is not allowed' : 'This turn is not allowed', 6);
-    if (!many) return; const alt = Array.from(this.g.outArcs(node)).filter(o => o !== B && (o ^ 1) !== A).map(o => angle(this.g.headingStart(o) - this.g.headingEnd(A))).sort((a, b) => Math.abs(a) - Math.abs(b))[0] ?? 0, side = t < -.5 ? 'right' : t > .5 ? 'left' : null, ring = p.edge.flags & EF.ROUNDABOUT, into = n.edge.flags & EF.ROUNDABOUT, exit = n.edge.flags & EF.LINK && !(p.edge.flags & EF.LINK) && p.edge.cls <= 3;
+    if (!many) return; const alt = Array.from(this.g.outArcs(node)).filter(o => o !== B && (o ^ 1) !== A).sort((a, b) => Math.abs(angle(this.g.headingStart(a) - this.g.headingEnd(A))) - Math.abs(angle(this.g.headingStart(b) - this.g.headingEnd(A))))[0], side = t < -.5 ? 'right' : t > .5 ? 'left' : null, ring = p.edge.flags & EF.ROUNDABOUT, into = n.edge.flags & EF.ROUNDABOUT, exit = n.edge.flags & EF.LINK && !(p.edge.flags & EF.LINK) && p.edge.cls <= 3;
     if (ring && !into) { this.ex.changes++; if (this.t - this.indAt.right < 5) this.ex.indicated++; else add('no_indicator', 'Left the roundabout without signalling', 5); if (p.lanes >= 2 && p.lane === 0) add('roundabout_lane', 'Left the roundabout from the inner lane', 10); }
-    else if (!ring && !into && v > 1 && (side || exit)) { const k = side ?? (t < alt ? 'right' : 'left'); this.ex.changes++; if (this.t - this.indAt[k] < 5) this.ex.indicated++; else add('no_indicator', exit ? 'Took the exit without signalling' : `Turned ${k} without signalling`, 5); }
+    else if (!ring && !into && v > 1 && (side || exit)) { const k = side ?? ((alt === undefined ? t < 0 : this.g.rightOf(B, alt)) ? 'right' : 'left'); this.ex.changes++; if (this.t - this.indAt[k] < 5) this.ex.indicated++; else add('no_indicator', exit ? 'Took the exit without signalling' : `Turned ${k} without signalling`, 5); }
     const ar = p.dir === 1 ? p.edge.turnF : p.edge.turnB; if (ar && side && p.lane >= 0 && ar.length === p.lanes && ar[p.lane].length && !ar[p.lane].some(m => m.includes(side) || m === 'reverse')) add('wrong_turn_lane', `Turned ${side} from a lane marked for another direction`, 6);
   }
 

@@ -1,6 +1,7 @@
 import { EF, type Dir, type Edge, type LanePos, type SignalController, type Crossing } from './types';
 import { angle, laneCentre, type World } from './world';
 import { light } from './signals';
+import { boxHit } from './vehicle';
 
 export type Kind = 'sedan' | 'suv' | 'hatch' | 'pickup' | 'van' | 'taxi' | 'bus' | 'truck' | 'motorcycle' | 'delivery' | 'police' | 'ambulance' | 'cyclist';
 export const DIMS: Record<Kind, [len: number, wid: number]> = { sedan: [4.8, 1.84], suv: [4.95, 1.98], hatch: [4.0, 1.74], pickup: [5.35, 1.95], van: [5.2, 1.95], taxi: [4.85, 1.84], bus: [12, 2.55], truck: [8.6, 2.5], motorcycle: [2.1, .8], delivery: [2.1, .85], police: [4.95, 1.98], ambulance: [6, 2.1], cyclist: [1.8, .6] };
@@ -10,7 +11,7 @@ export interface Agent {
   id: number; kind: Kind; colour: number; edge: Edge; dir: Dir; s: number; lane: number; lat: number; v: number; a: number; len: number; wid: number;
   next: { edge: Edge; dir: Dir; turn: number } | null; target: number; changing: number; wait: number; cool: number;
   /** driver: speed factor, headway s, max accel, politeness */ f: number; T: number; am: number; sloppy: boolean;
-  x: number; y: number; z: number; h: number; pitch: number; rx: number; ry: number; braking: boolean; ind: -1 | 0 | 1; siren: boolean; hold: number; crashed: number;
+  x: number; y: number; z: number; h: number; pitch: number; rx: number; ry: number; braking: boolean; ind: -1 | 0 | 1; siren: boolean; hold: number; crashed: number; /** when it last moved across other lanes */ cut: number; /** seconds left of pulling right to pass a stopped oncoming car */ squeeze: number;
 }
 export interface Ped { x: number; y: number; z: number; h: number; variant: number; v: number; phase: number; cross: Crossing | null; e: Edge; lat: number; to: number; s: number; dir: 1 | -1; waitT: number }
 export interface PlayerState { pos: LanePos | null; x: number; y: number; z: number; v: number; h: number; len: number; wid: number; ind: -1 | 0 | 1 }
@@ -58,7 +59,7 @@ export class Traffic {
     const [len, wid] = DIMS[kind], heavy = kind === 'truck' || kind === 'bus', slowKind = heavy || kind === 'cyclist' || kind === 'delivery'; const lane = slowKind ? n - 1 : Math.floor(this.rnd() * n), s = 5 + this.rnd() * (e.len - 10), pose = this.w.at(e, dir, s, laneCentre(e, dir, lane)), d = Math.hypot(pose.x - p.x, pose.y - p.y); if (d < min * .8 || d > this.radius) return null;
     for (const o of this.lanes.get(key(e, dir)) ?? []) if (o.lane === lane && Math.abs(o.s - s) < len / 2 + o.len / 2 + 9) return null; for (const o of this.near(pose.x, pose.y)) if (Math.hypot(o.x - pose.x, o.y - pose.y) < 8) return null;
     const f = heavy ? .78 : kind === 'cyclist' ? .3 : kind === 'delivery' ? .85 : .88 + this.rnd() * .2; const v = Math.min(this.limit(e) * f, kind === 'cyclist' ? 5 : 99) * (this.density === 'jam' ? .3 : this.density === 'peak' ? .6 : .85);
-    const a: Agent = { id: ++this.seq, kind, colour: paint(this.rnd()), edge: e, dir, s, lane, lat: laneCentre(e, dir, lane), v, a: 0, len, wid, next: null, target: lane, changing: 0, wait: 0, cool: 2 + this.rnd() * 5, f, T: .95 + this.rnd() * .7, am: heavy ? .9 : kind === 'cyclist' ? .6 : 1.6 + this.rnd() * .9, sloppy: this.rnd() < .12, x: pose.x, y: pose.y, z: pose.z, h: pose.h, pitch: 0, rx: pose.x - Math.cos(pose.h) * len * .6, ry: pose.y - Math.sin(pose.h) * len * .6, braking: false, ind: 0, siren: false, hold: 0, crashed: 0 };
+    const a: Agent = { id: ++this.seq, kind, colour: paint(this.rnd()), edge: e, dir, s, lane, lat: laneCentre(e, dir, lane), v, a: 0, len, wid, next: null, target: lane, changing: 0, wait: 0, cool: 2 + this.rnd() * 5, f, T: .95 + this.rnd() * .7, am: heavy ? .9 : kind === 'cyclist' ? .6 : 1.6 + this.rnd() * .9, sloppy: this.rnd() < .12, x: pose.x, y: pose.y, z: pose.z, h: pose.h, pitch: 0, rx: pose.x - Math.cos(pose.h) * len * .6, ry: pose.y - Math.sin(pose.h) * len * .6, braking: false, ind: 0, siren: false, hold: 0, crashed: 0, cut: -99, squeeze: 0 };
     this.plan(a); this.agents.push(a); const lk = key(e, dir), l = this.lanes.get(lk) ?? this.lanes.set(lk, []).get(lk)!; l.push(a); l.sort((q, w) => q.s - w.s); const g = gk(a.x, a.y); (this.grid.get(g) ?? this.grid.set(g, []).get(g)!).push(a); return a;
   }
   private limit(e: Edge) { return Math.max(e.speed, 20) / 3.6 * (e.flags & EF.ROUNDABOUT ? .6 : e.cls >= 5 ? .8 : 1); }
@@ -67,7 +68,7 @@ export class Traffic {
   private plan(a: Agent) {
     const o = this.w.next(a.edge, a.dir).filter(q => !(q.edge.flags & EF.PRIVATE) && q.edge.cls <= 8 && Math.abs(q.turn) < 2.7); const n = lanesOf(a.edge, a.dir);
     if (!o.length) { a.next = this.w.next(a.edge, a.dir)[0] ?? null; a.target = a.lane; return; }
-    let sum = 0; const wt = o.map(q => { let k = [10, 9, 8, 6, 4, 1.2, .5, 1, .12][q.edge.cls] * Math.exp(-Math.abs(q.turn) * .9); if (q.edge.name >= 0 && q.edge.name === a.edge.name) k *= 3; if (q.edge.flags & EF.LINK && !(a.edge.flags & EF.LINK)) k *= a.lane >= n - 1 ? .9 : .12; sum += k; return k; }); let u = this.rnd() * sum, k = 0; while ((u -= wt[k]) > 0 && k < o.length - 1) k++;
+    let sum = 0; const wt = o.map(q => { let k = [10, 9, 8, 6, 4, 1.2, .5, 1, .12][q.edge.cls] * Math.exp(-Math.abs(q.turn) * .9); if (q.edge.name >= 0 && q.edge.name === a.edge.name) k *= 3; if (q.edge.flags & EF.LINK && !(a.edge.flags & EF.LINK)) k *= a.lane >= n - 1 ? .9 : .12; if (o.length > 1 && n > 1 && a.edge.len - a.s < 60 && (q.turn < -.5 && a.lane < n - 1 || q.turn > .5 && a.lane > 0)) k *= .01; sum += k; return k; }); let u = this.rnd() * sum, k = 0; while ((u -= wt[k]) > 0 && k < o.length - 1) k++;
     a.next = o[k]; const t = a.next.turn, others = o.length > 1; a.target = a.lane;
     const ln = a.dir === 1 ? a.edge.turnF : a.edge.turnB, side = t < -.35 ? 'right' : t > .35 ? 'left' : 'through';
     if (ln && others) { const ok = ln.map((l, i) => l.some(m => m.includes(side)) ? i : -1).filter(i => i >= 0); if (ok.length && !ok.includes(a.lane)) a.target = ok.reduce((p, q) => Math.abs(q - a.lane) < Math.abs(p - a.lane) ? q : p); }
@@ -103,17 +104,18 @@ export class Traffic {
     for (const q of this.peds) if (q.cross && q.e === e && q.waitT < 0) { const cs = a.dir === 1 ? q.cross.s : L - q.cross.s, d = cs - a.s - half - 3; if (d > -1 && d < 40 && d > a.v * a.v / 9) stop = Math.min(stop, d); }
     if (stop < Infinity) acc = Math.min(acc, a.am + idm(Math.max(stop + 1.6, .3), 0));
     // Anything physically in front, whatever lane it belongs to
-    const ch = Math.cos(a.h), sh = Math.sin(a.h); const block = (x: number, y: number, z: number, v: number, h: number, l: number, wd: number, me: boolean) => { const dx = x - a.x, dy = y - a.y, f = dx * ch + dy * sh, s = -dx * sh + dy * ch; if (f < half || f > 9 + a.v * .9 || Math.abs(z - a.z) > 3) return; const cr = Math.abs(Math.sin(h - a.h)); if (Math.abs(s) < (a.wid + wd) / 2 + .15 + cr * l * .35) { if (!me && cr > .5 && a.wait > 5 && v < .4) return; acc = Math.min(acc, a.am + idm(f - half - (l / 2 * (1 - cr) + wd / 2 * cr), Math.max(0, v * Math.cos(h - a.h)))); } };
+    const ch = Math.cos(a.h), sh = Math.sin(a.h); const block = (x: number, y: number, z: number, v: number, h: number, l: number, wd: number, me: boolean) => { const dx = x - a.x, dy = y - a.y, f = dx * ch + dy * sh, s = -dx * sh + dy * ch; if (f < half || f > 9 + a.v * .9 || Math.abs(z - a.z) > 3) return; const cr = Math.abs(Math.sin(h - a.h)); if (me && v < .5 && a.wait > 3 && f < half + 8 && Math.cos(h - a.h) < -.7) { a.squeeze = 6; if (Math.abs(s) > (a.wid + wd) / 2 - .15) return; } if (Math.abs(s) < (a.wid + wd) / 2 + .15 + cr * l * .35) { if (!me && cr > .5 && a.wait > 5 && v < .4) return; acc = Math.min(acc, a.am + idm(f - half - (l / 2 * (1 - cr) + wd / 2 * cr), Math.max(0, v * Math.cos(h - a.h)))); } };
     for (const o of this.near(a.x, a.y)) if (o !== a) block(o.x, o.y, o.z, o.v, o.h, o.len, o.wid, false); block(p.x, p.y, p.z, p.v, p.h, p.len, p.wid, true);
+    const near = this.conflict(a, p, half); if (near < Infinity) { acc = Math.min(acc, -a.v * a.v / (2 * Math.max(.4, a.v * near - 1.2)) - .5); }
     if (a.hold > 0) { a.hold -= dt; acc = Math.min(acc, -5.5); } if (a.crashed > 0) { a.crashed -= dt; acc = -6; }
     acc = Math.max(-8, Math.min(a.am, acc)); a.a += (acc - a.a) * Math.min(1, dt * 6); a.v = Math.max(0, a.v + a.a * dt); if (a.v < .05 && acc < 0) a.v = 0; a.braking = a.a < -.6 || a.v < .1; a.wait = a.v < .4 ? a.wait + dt : 0;
     this.changeLane(a, dt, p, lead, v0);
     a.s += a.v * dt;
     if (a.s >= L) {
       if (!a.next) { a.crashed = 0; a.x = 1e9; return; }
-      const nx = a.next, x = a.x + 0, pl = mapLane(a.lane, lanesOf(e, a.dir), lanesOf(nx.edge, nx.dir), nx.turn), prev = w.at(e, a.dir, L, a.lat); a.edge = nx.edge; a.dir = nx.dir; a.s -= L; void x; a.lane = pl; const pr = w.project(nx.edge, prev.x, prev.y), lt = nx.dir === 1 ? pr.lat : -pr.lat; a.lat = Math.abs(lt) < nx.edge.hw + 4 && Math.abs(nx.turn) < .6 ? lt : laneCentre(nx.edge, nx.dir, pl); a.changing = 0; a.ind = 0; this.plan(a);
+      const nx = a.next, x = a.x + 0, pl = mapLane(a.lane, lanesOf(e, a.dir), lanesOf(nx.edge, nx.dir), nx.turn), prev = w.at(e, a.dir, L, a.lat); a.edge = nx.edge; a.dir = nx.dir; a.s -= L; void x; a.lane = pl; const pr = w.project(nx.edge, prev.x, prev.y), lt = nx.dir === 1 ? pr.lat : -pr.lat; a.lat = Math.abs(lt) < nx.edge.hw + 4 && Math.abs(nx.turn) < .6 ? lt : laneCentre(nx.edge, nx.dir, pl); a.changing = 0; a.ind = 0; if (Math.abs(nx.turn) > .4) a.cut = this.t; this.plan(a);
     }
-    const goal = laneCentre(a.edge, a.dir, a.lane), g = goal - a.lat, mv = Math.max(.25, Math.min(1.5, a.v * .16)) * dt; a.lat += Math.abs(g) < mv ? g : Math.sign(g) * mv; if (Math.abs(goal - a.lat) < .1) a.changing = 0;
+    if (a.squeeze > 0) a.squeeze -= dt; const goal = laneCentre(a.edge, a.dir, a.lane) + (a.squeeze > 0 ? 1.3 : 0) + (a.changing ? 0 : this.joinShift(a)), g = goal - a.lat, mv = Math.max(.25, Math.min(1.5, a.v * .16)) * dt; a.lat += Math.abs(g) < mv ? g : Math.sign(g) * mv; if (Math.abs(goal - a.lat) < .1) a.changing = 0;
     if (!a.changing) a.ind = a.next && a.edge.len - a.s < 55 && (Math.abs(a.next.turn) > .5 || (a.next.edge.flags & EF.LINK && !(a.edge.flags & EF.LINK))) && !a.sloppy ? (a.next.turn < 0 ? 1 : -1) : 0;
     // The rear axle trails the front point, which gives smooth headings through corners.
     const q = w.at(a.edge, a.dir, a.s, a.lat), wb = a.len * .6, fx = q.x + Math.cos(q.h) * wb * .5, fy = q.y + Math.sin(q.h) * wb * .5; let dx = fx - a.rx, dy = fy - a.ry; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l; if (l > wb * 2.2) { a.rx = q.x - Math.cos(q.h) * wb * .5; a.ry = q.y - Math.sin(q.h) * wb * .5; a.h = q.h; } else { a.rx = fx - dx * wb; a.ry = fy - dy * wb; a.h = Math.atan2(dy, dx); }
@@ -121,16 +123,34 @@ export class Traffic {
     if (a.wait > 45 && Math.hypot(a.x - p.x, a.y - p.y) > 150) a.x = 1e9;
   }
 
+  /** Seconds until this car would drive into the player's path, looking 1.8 s ahead along both paths. A player who follows or leads in the same lane is left to the gap keeping. */
+  private conflict(a: Agent, p: PlayerState, half: number): number {
+    const dx = p.x - a.x, dy = p.y - a.y; if (a.v < .3 && a.wait < .1 || Math.abs(p.z - a.z) > 3 || dx * dx + dy * dy > 55 * 55 || a.wait > 5 && p.v < .4) return Infinity;
+    const c = Math.cos(a.h), s = Math.sin(a.h), f = dx * c + dy * s, w = Math.abs(-dx * s + dy * c), same = Math.abs(angle(p.h - a.h)) < .5; if (f < -half && w < 1.6 || same && w < 1.2 || f < -half - p.len / 2 && a.v > p.v) return Infinity;
+    const e = a.edge, nx = a.next, pe = p.pos && p.pos.dir ? p.pos : null, ch = Math.cos(p.h), sh = Math.sin(p.h), nl = nx ? mapLane(a.lane, lanesOf(e, a.dir), lanesOf(nx.edge, nx.dir), nx.turn) : 0, v = Math.max(a.v, 1.5);
+    for (let t = .3; t < 1.9; t += .3) {
+      const u = a.s + v * t, q = u <= e.len || !nx ? this.w.at(e, a.dir, Math.min(u, e.len), a.lat + Math.max(-1.5 * t, Math.min(1.5 * t, laneCentre(e, a.dir, a.lane) - a.lat))) : this.w.at(nx.edge, nx.dir, Math.min(u - e.len, nx.edge.len), laneCentre(nx.edge, nx.dir, nl));
+      const g = pe && pe.s + p.v * t < pe.edge.len && Math.abs(angle(p.h - this.w.at(pe.edge, pe.dir, pe.s, 0).h)) < .15 ? this.w.at(pe.edge, pe.dir, pe.s + p.v * t, pe.lat) : { x: p.x + ch * p.v * t, y: p.y + sh * p.v * t, h: p.h };
+      if (boxHit(q.x, q.y, q.h, a.len, a.wid + .3, g.x, g.y, g.h, p.len + .6, p.wid + .3)) return t;
+    }
+    return Infinity;
+  }
+
+  /** Metres to the right that line a car up with its lane on the next edge, where a one-way leg joins a two-way street. */
+  private joinShift(a: Agent): number {
+    const n = a.next; if (!n || a.edge.len - a.s > 16 || Math.abs(n.turn) > .6) return 0; const nl = mapLane(a.lane, lanesOf(a.edge, a.dir), lanesOf(n.edge, n.dir), n.turn), c = laneCentre(a.edge, a.dir, a.lane), q = this.w.at(a.edge, a.dir, a.edge.len, c), t = this.w.at(n.edge, n.dir, .5, laneCentre(n.edge, n.dir, nl)), d = (t.x - q.x) * Math.sin(q.h) - (t.y - q.y) * Math.cos(q.h); return Math.abs(d) < 2.6 ? d : 0;
+  }
+
   private changeLane(a: Agent, dt: number, p: PlayerState, lead: { gap: number; v: number } | null, v0: number) {
     a.cool -= dt; if (a.changing || a.cool > 0) return; const n = lanesOf(a.edge, a.dir), left = a.edge.len - a.s; let to = a.lane;
     if (a.target !== a.lane && a.target < n) to = a.lane + Math.sign(a.target - a.lane); else if (lead && lead.v < v0 * .75 && lead.gap < 45 && left > 90 && n > 1 && a.kind !== 'bus' && a.kind !== 'truck') { const c = [a.lane - 1, a.lane + 1].filter(l => l >= 0 && l < n); let bg = lead.gap + 12; for (const l of c) { const q = this.ahead(a.edge, a.dir, l, a.s, a, null, p, 90), g = q ? q.gap : 90; if (g > bg) { bg = g; to = l; } } }
     // Player proximity can trigger a deliberate mistake, used to train hazard awareness.
-    const dp = p.pos && p.pos.edge === a.edge && p.pos.dir === a.dir ? a.s - p.pos.s : 0; let bad = false; if (to === a.lane && this.mistakes > 0 && dp > 9 && dp < 26 && p.v > 9 && p.pos!.lane >= 0 && Math.abs(p.pos!.lane - a.lane) === 1 && this.rnd() < this.mistakes * dt * .06) { to = p.pos!.lane; bad = true; }
+    const dp = p.pos && p.pos.edge === a.edge && p.pos.dir === a.dir ? a.s - p.pos.s : 0; let bad = false; if (to === a.lane && this.mistakes > 0 && dp > 9 && dp < 30 && p.v > 9 && dp - a.len > (p.v - a.v) * 2.6 && a.v > 5 && p.pos!.lane >= 0 && Math.abs(p.pos!.lane - a.lane) === 1 && this.rnd() < this.mistakes * dt * .06) { to = p.pos!.lane; bad = true; }
     if (to === a.lane && p.pos?.lane === a.lane && dp > 14 && dp < 40 && a.v > 9 && this.rnd() < this.mistakes * dt * .02) { a.hold = 1.1; this.events.push({ kind: 'hard_brake', agent: a, t: this.t }); a.cool = 25; return; }
     if (to === a.lane) return;
     if (!bad) { const f = this.ahead(a.edge, a.dir, to, a.s - a.len, a, null, p, 60); if (f && f.gap < a.len / 2 + 2 + Math.max(0, a.v - f.v) * 2 + a.v * .5) return; for (const o of this.lanes.get(key(a.edge, a.dir)) ?? []) if (o !== a && o.lane === to && o.s <= a.s && a.s - o.s < (a.len + o.len) / 2 + 3 + Math.max(0, o.v - a.v) * 3 + o.v * .5) return; const q = p.pos; if (q && q.edge === a.edge && q.dir === a.dir && q.lane === to && q.s <= a.s + 2 && a.s - q.s < (a.len + p.len) / 2 + 4 + Math.max(0, p.v - a.v) * 3 + p.v * .7) return; }
     else this.events.push({ kind: left < 120 ? 'late_exit' : 'cut_in', agent: a, t: this.t });
-    a.ind = bad || a.sloppy ? 0 : to > a.lane ? 1 : -1; a.lane = to; a.changing = 1; a.cool = bad ? 20 : 4 + this.rnd() * 6;
+    a.ind = bad || a.sloppy ? 0 : to > a.lane ? 1 : -1; a.lane = to; a.changing = 1; a.cut = this.t; a.cool = bad ? 20 : 4 + this.rnd() * 6;
   }
 
   private boxFull(a: Agent) { if (!a.next) return false; for (const o of this.lanes.get(key(a.next.edge, a.next.dir)) ?? []) if (o.s < a.len + 6 && o.v < 1) return true; return false; }

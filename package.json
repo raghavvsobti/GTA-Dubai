@@ -9,6 +9,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --port 4173",
     "test": "vitest run",
+    "test:missions": "node tests/missions/run.mjs",
     "typecheck": "tsc --noEmit",
     "desktop": "electron electron/main.cjs",
     "dist": "electron-builder",

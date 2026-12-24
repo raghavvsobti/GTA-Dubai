@@ -39,7 +39,7 @@ export class Drive {
   /** Put the car in the correct lane at a road position, facing the legal direction. */
   placeAt(s: Snap, lane = 99): boolean {
     const e = this.o.world.edges.get(s.edge); if (!e) return false; const n = s.dir === 1 ? e.lf : e.lb; if (!n) return false;
-    const k = Math.min(lane, n - 1), left = -(e.lf + e.lb) * e.lw / 2 + (s.dir === 1 ? e.lb : e.lf) * e.lw, p = this.o.world.at(e, s.dir, Math.max(1, Math.min(e.len - 1, s.s * e.len / Math.max(this.o.graph.arcLen(s.edge * 2), .1))), left + (k + .5) * e.lw);
+    const k = Math.min(lane, n - 1), left = -(e.lf + e.lb) * e.lw / 2 + (s.dir === 1 ? e.lb : e.lf) * e.lw, p = this.o.world.at(e, s.dir, Math.max(1, Math.min(Math.max(e.len / 2, e.len - 9), s.s * e.len / Math.max(this.o.graph.arcLen(s.edge * 2), .1))), left + (k + .5) * e.lw);
     this.car.place(p.x, p.y, p.h, p.z); this.locate(); return true;
   }
   locate() { const c = this.car, prev = this.pos; this.pos = this.o.world.locate(c.x, c.y, c.z, c.heading, prev?.edge.id, this.near); }
@@ -57,12 +57,19 @@ export class Drive {
     while (this.sAcc >= SIM) { this.sAcc -= SIM; this.tick(SIM, raw, env); }
   }
 
+  /** Fault in a crash with traffic. You are clear when you stood still, or when you held your lane and the other car ran into your rear or moved across in front of you. */
+  private rammed: { a: Agent; t: number } | null = null;
+  private notYours(a: Agent, toward: number) {
+    const c = this.car, dx = a.x - c.x, dy = a.y - c.y, f = dx * Math.cos(c.heading) + dy * Math.sin(c.heading); if (this.rammed && this.rammed.a === a && this.t - this.rammed.t < 5) return true; if (Math.abs(c.vx) < .5 && toward > .5) return true;
+    if (c.vx < 0 || !this.pos || !this.monitor.clean(6)) return false; return f < -c.spec.length * .3 && toward > 0 || this.traffic.time - a.cut < 3.5 && toward > .3;
+  }
   private collide() {
     const c = this.car, s = c.spec;
     for (const a of this.traffic.near(c.x, c.y)) {
       if (Math.abs(a.z - c.z) > 2.2 || Math.hypot(a.x - c.x, a.y - c.y) > (a.len + s.length) / 2 + .5) continue;
       const q = boxHit(c.x, c.y, c.heading, s.length, s.width, a.x, a.y, a.h, a.len, a.wid); if (!q) continue;
       const vn = (Math.cos(a.h) * q.nx + Math.sin(a.h) * q.ny) * a.v, hit = c.hit(q.nx, q.ny, q.d + .005, c.x - q.nx * s.width / 2, c.y - q.ny * s.width / 2, 'vehicle', vn, .1);
+      if (hit > .8 && this.notYours(a, vn)) { c.contacts[c.contacts.length - 1].other = true; if (this.rammed?.a !== a) this.events.push({ t: 'tip', key: 'other_driver_hit' }); this.rammed = { a, t: this.t }; }
       if (hit > .5) { a.crashed = Math.max(a.crashed, 3 + hit); a.v *= .4; this.events.push({ t: 'impact', speed: hit, kind: 'vehicle' }); }
     }
     for (const q of this.o.parked ?? []) { const b = boxHit(c.x, c.y, c.heading, s.length, s.width, q.x, q.y, q.h, 4.6, 1.82); if (b) { const v = c.hit(b.nx, b.ny, b.d + .005, c.x - b.nx * s.width / 2, c.y - b.ny * s.width / 2, 'vehicle'); if (v > .5) this.events.push({ t: 'impact', speed: v, kind: 'vehicle' }); } }

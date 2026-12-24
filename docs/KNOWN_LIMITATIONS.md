@@ -28,6 +28,8 @@
 - The voice depends on the voices of your device.
 - Replay shows the moment around a mistake. It has no timeline.
 - Computer cars do not crash into each other and do not park.
+- Fault in a crash is an estimate. The game clears you when you stood still, held your lane, or got hit from behind. The police decide with more facts.
+- The test driver makes mistakes. See `TESTING.md`.
 - No multiplayer and no walking, by your decision.
 
 ## Platforms and server
