@@ -11,9 +11,10 @@ const once = <T>(f: () => Promise<T>) => { let p: Promise<T> | null = null; retu
 async function bin(path: string): Promise<ArrayBuffer> { const r = await fetch(ROOT + path); if (!r.ok) throw new Error(`${path} is missing`); return r.arrayBuffer(); }
 const json = async (path: string) => JSON.parse(new TextDecoder().decode(await gunzip(await bin(path))));
 
-export const manifest = once(async () => JSON.parse(new TextDecoder().decode(await bin('manifest.json'))) as Manifest);
-/** After a new map build the version changes, so the browser may keep each file for good. */
-const version = async () => { try { return `?v=${encodeURIComponent((await manifest()).map_version)}`; } catch { return ''; } };
+const head = once(async () => { const r = await fetch(`${ROOT}manifest.json`, { cache: 'no-cache' }); if (!r.ok) throw new Error('manifest.json is missing'); return { m: await r.json() as Manifest, tag: r.headers.get('etag') ?? r.headers.get('last-modified') ?? '' }; });
+export const manifest = async () => (await head()).m;
+/** The browser may keep a file for good while v stays the same. Two builds on one day share a map version, so the file tag goes in as well. */
+const version = async () => { try { const { m, tag } = await head(); return `?v=${encodeURIComponent(`${m.map_version}-${tag.replace(/[^\w]/g, '')}`)}`; } catch { return ''; } };
 export const graph = once(async () => { const v = await version(); return RoadGraph.load(p => bin(p + v)); });
 export const names = once(async () => json(`names.json.gz${await version()}`) as Promise<NameRow[]>);
 export const coverage = once(async () => json(`coverage.json.gz${await version()}`) as Promise<Coverage[]>);

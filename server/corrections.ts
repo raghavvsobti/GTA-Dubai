@@ -47,7 +47,7 @@ export function checkCorrection(c: unknown): string[] {
   };
   if (!text(c.reason, 5, 1000)) err.push('reason is required, 5 to 1000 characters.');
   if (!text(c.evidence, 5, 1000)) err.push('evidence is required, 5 to 1000 characters.');
-  else if (BLOCKED.test(c.evidence)) err.push('evidence names a map provider that we may not copy from. See docs/MAP_LICENSING.md.');
+  else if (BLOCKED.test(c.evidence)) err.push('The evidence names a map provider that we may not copy from. See docs/MAP_LICENSING.md.');
   if (c.all !== undefined && typeof c.all !== 'boolean') err.push('all must be true or false.');
   if (op === 'landmark' || op === 'sign') point('near');
   else {

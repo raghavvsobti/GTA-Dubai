@@ -11,5 +11,5 @@ export default defineConfig({
   plugins: [preact()],
   cacheDir: 'node_modules/.vite-admin',
   server: { port: 5293, strictPort: true, proxy: { '/api': process.env.DD_API ?? 'http://127.0.0.1:8787' } },
-  build: { target: 'es2022', outDir: 'dist-admin', rollupOptions: { input: { admin: 'admin/index.html' } } },
+  build: { target: 'es2022', outDir: 'dist-admin', copyPublicDir: false, rollupOptions: { input: { admin: 'admin/index.html' } } },
 });
