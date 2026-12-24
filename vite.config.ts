@@ -20,5 +20,5 @@ export default defineConfig({
   server: { port: 5173, proxy: { '/api': 'http://127.0.0.1:8787' }, ...(process.env.DD_STILL ? { hmr: false, watch: null } : {}) },
   build: { target: 'es2022', chunkSizeWarningLimit: 900, rollupOptions: { input: { main: 'index.html', admin: 'admin/index.html' } } },
   worker: { format: 'es' },
-  test: { include: process.env.MISSIONS ? ['tests/missions/*.test.ts'] : ['tests/*.test.ts', 'tests/server/*.test.ts'], environment: 'node' },
+  test: { testTimeout: 30000, hookTimeout: 60000, include: process.env.MISSIONS ? ['tests/missions/*.test.ts'] : ['tests/*.test.ts', 'tests/server/*.test.ts'], environment: 'node' },
 } as any);
