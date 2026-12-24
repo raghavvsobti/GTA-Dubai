@@ -81,11 +81,11 @@ export function buildTile(t: Tile, detail: number): TileMeshes {
     const st = stations(e, t, 14), W = e.hw, base = road.count, unp = e.flags & EF.UNPAVED ? 1 : 0;
     // Lower classes sit a hair lower so a main road covers a side road at the junction.
     const lift = .03 - e.cls * .003 - (e.flags & EF.LINK ? .002 : 0);
-    const lit = e.cls <= 7 && !(e.flags & (EF.TUNNEL | EF.UNPAVED)) ? (e.id * 7 % 20) + 6 : -1;
+    const lit = e.cls <= 8 && !(e.flags & (EF.TUNNEL | EF.UNPAVED)) ? (e.id * 7 % 20) + 6 : -1;
     const zAt = (q: Station, lat: number) => { const c = terrainAt(t, q.x, q.y), w = Math.min(1, Math.abs(q.o) / .5), x = q.x + q.ty * lat, y = q.y - q.tx * lat; return (w >= 1 ? c : c * w + terrainAt(t, x, y) * (1 - w)) + q.o + lift; };
     const paint = paints(e) ? 1 : 0, flags = (e.flags & EF.ONEWAY ? 1 : 0) + (paint ? 2 : 0) + (unp ? 4 : 0) + (e.cls <= 1 ? 8 : 0) + (sigEdge.has(e.id + '_1') ? 16 : 0) + (sigEdge.has(e.id + '_-1') ? 32 : 0) + (e.flags & EF.TUNNEL ? 64 : 0) + (e.cls >= 8 ? 128 : 0);
     for (const q of st) for (const lat of [-W, W]) {
-      const L = lat * q.k;
+      const L = lat * q.k + Math.sign(lat) * .05; // The overlap closes hairlines between neighbours.
       road.v(q.x + q.ty * L, zAt(q, L), -(q.y - q.tx * L), 0, 1, 0, { aRoad: [lat, q.s, e.len, W], aLane: [e.lf, e.lb, e.lw, flags], aMisc: [e.trimA, e.trimB, lit, e.id % 97] });
     }
     for (let i = 0; i < st.length - 1; i++) { const a = base + i * 2; road.quad(a, a + 1, a + 3, a + 2); }

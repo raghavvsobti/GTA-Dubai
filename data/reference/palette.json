@@ -1,0 +1,184 @@
+{
+ "units": "sRGB 0 to 1 unless a key says linear",
+ "photos_measured": 2875,
+ "note": "The photo files carry no EXIF, so the sun height is not known. Sky groups are sorted by colour, not by clock.",
+ "sky": {
+  "day_clear": {
+   "photos": 679,
+   "top": [
+    0.463,
+    0.62,
+    0.792
+   ],
+   "horizon": [
+    0.591,
+    0.697,
+    0.786
+   ]
+  },
+  "day_hazy": {
+   "photos": 370,
+   "top": [
+    0.816,
+    0.835,
+    0.851
+   ],
+   "horizon": [
+    0.801,
+    0.8,
+    0.786
+   ]
+  },
+  "low_sun": {
+   "photos": 51,
+   "top": [
+    0.682,
+    0.569,
+    0.412
+   ],
+   "horizon": [
+    0.713,
+    0.555,
+    0.361
+   ]
+  },
+  "night": {
+   "photos": 158,
+   "top": [
+    0.027,
+    0.031,
+    0.039
+   ],
+   "horizon": [
+    0.08,
+    0.079,
+    0.076
+   ]
+  }
+ },
+ "horizon_to_top_saturation": 0.574,
+ "road": {
+  "photos": 133,
+  "paint_to_asphalt_linear": 2.74,
+  "quartiles": [
+   2.182,
+   3.865
+  ],
+  "asphalt_tint_linear": [
+   1.0,
+   1.018,
+   0.979
+  ]
+ },
+ "facades": {
+  "photos": 652,
+  "clusters": [
+   {
+    "srgb": [
+     0.352,
+     0.352,
+     0.335
+    ],
+    "share": 0.176
+   },
+   {
+    "srgb": [
+     0.564,
+     0.603,
+     0.612
+    ],
+    "share": 0.145
+   },
+   {
+    "srgb": [
+     0.422,
+     0.46,
+     0.477
+    ],
+    "share": 0.138
+   },
+   {
+    "srgb": [
+     0.193,
+     0.241,
+     0.265
+    ],
+    "share": 0.118
+   },
+   {
+    "srgb": [
+     0.743,
+     0.744,
+     0.719
+    ],
+    "share": 0.116
+   },
+   {
+    "srgb": [
+     0.564,
+     0.478,
+     0.39
+    ],
+    "share": 0.091
+   },
+   {
+    "srgb": [
+     0.293,
+     0.235,
+     0.172
+    ],
+    "share": 0.083
+   },
+   {
+    "srgb": [
+     0.899,
+     0.893,
+     0.853
+    ],
+    "share": 0.075
+   },
+   {
+    "srgb": [
+     0.751,
+     0.645,
+     0.512
+    ],
+    "share": 0.058
+   }
+  ]
+ },
+ "reflectance_linear": {
+  "source": "Contains modified Copernicus Sentinel data 2026",
+  "asphalt_motorway": [
+   0.116,
+   0.108,
+   0.096
+  ],
+  "samples": 68234,
+  "sand_pale": [
+   0.324,
+   0.271,
+   0.216
+  ],
+  "sand_inland": [
+   0.359,
+   0.269,
+   0.191
+  ],
+  "sand_red": [
+   0.301,
+   0.177,
+   0.111
+  ],
+  "gravel_hatta": [
+   0.138,
+   0.107,
+   0.081
+  ],
+  "sea": [
+   0.019,
+   0.041,
+   0.051
+  ]
+ }
+}

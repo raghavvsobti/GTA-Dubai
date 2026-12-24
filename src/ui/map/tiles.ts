@@ -96,7 +96,7 @@ export class RoadTiles {
   /** Draws the view. Returns false while tiles are still missing, so the caller asks for another frame. */
   draw(ctx: CanvasRenderingContext2D, cam: Cam, w: number, h: number, dpr: number, budget = 7): boolean {
     const until = performance.now() + budget;
-    this.index(until);
+    this.index(Math.max(until, performance.now() + 8));
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = MAP.ground; ctx.fillRect(0, 0, w * dpr, h * dpr);
     const s = cam.k * dpr, z = Math.max(MIN_Z, Math.min(MAX_Z, Math.round(Math.log2(s)))), size = PX / 2 ** z;
     const r = cam.rot ? Math.hypot(w, h) / 2 / cam.k : 0, hw = r || w / 2 / cam.k, hh = r || h / 2 / cam.k;

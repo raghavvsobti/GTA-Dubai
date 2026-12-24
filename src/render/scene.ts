@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import type { Weather } from '../game/api';
 import type { Tile } from '../core/types';
+import { packed } from '../core/paths';
 import { World } from '../core/world';
-import { env, makeMaterials, type Materials } from './materials';
+import { applySky, env, makeMaterials, skyMaterial, skyState, type Materials } from './materials';
 import type { Geo, TileMeshes } from './mesh';
 
 export interface Tier { name: 'low' | 'medium' | 'high' | 'ultra'; pixel: number; radius: number; shadow: number; shadowR: number; splat: number; detail: number; aniso: number; props: number; traffic: number; mirrors: boolean; msaa: boolean }
@@ -34,7 +35,7 @@ export class Scene3 {
 
   constructor(canvas: HTMLCanvasElement, tiles: string[], private base: string, tier: Tier) {
     this.tier = tier; this.have = new Set(tiles);
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: tier.msaa, powerPreference: 'high-performance', reversedDepthBuffer: true } as THREE.WebGLRendererParameters);
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, /* Post owns multisampling */ powerPreference: 'high-performance', reversedDepthBuffer: true } as THREE.WebGLRendererParameters);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = .92; this.renderer.shadowMap.enabled = tier.shadow > 0; this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.info.autoReset = false;
     this.mats = makeMaterials(tier.name === 'low' ? 1 : 2); if (this.mats.decal.map) this.mats.decal.map.anisotropy = tier.aniso;
@@ -55,28 +56,21 @@ export class Scene3 {
   }
   resize() { const c = this.renderer.domElement, w = c.clientWidth || innerWidth, h = c.clientHeight || innerHeight; this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); }
 
-  /** Solar position for Dubai at the March equinox. Good enough for light and shade. */
+  /** Solar position for Dubai at the March equinox. Good enough for light and shade. Colours and exposure come from skyState. */
   setSky(hour: number, weather: Weather, force = false) {
     this.hour = hour; const key = `${Math.round(hour * 12)}${weather}`; if (key === this.envKey && !force) return; this.envKey = key; this.weather = weather;
     const H = (hour - 12.35) / 12 * Math.PI, lat = 25.2 * Math.PI / 180, el = Math.asin(Math.cos(lat) * Math.cos(H)), az = Math.atan2(-Math.sin(H), -Math.sin(lat) * Math.cos(H));
     // az from north, clockwise; east = +x, north = -z
     this.sunDir.set(Math.cos(el) * Math.sin(az), Math.sin(el), -Math.cos(el) * Math.cos(az));
-    const deg = el * 180 / Math.PI, night = 1 - THREE.MathUtils.smoothstep(deg, -6, 7); env.uNight.value = night;
-    const W = { clear: [.00011, 5, 1], haze: [.00034, 11, .82], fog: [.0062, 14, .35], rain: [.0011, 14, .38], dust: [.0021, 18, .55], sandstorm: [.0115, 20, .32] }[weather];
-    env.uWet.value = weather === 'rain' ? 1 : 0; env.uDust.value = weather === 'dust' ? .6 : weather === 'sandstorm' ? 1 : 0;
-    const u = this.sky.material.uniforms; u.rayleigh.value = THREE.MathUtils.lerp(1.3, 2.6, THREE.MathUtils.clamp(1 - deg / 25, 0, 1)); u.mieCoefficient.value = .004 + (W[1] - 5) * .0006; u.mieDirectionalG.value = .8; u.sunPosition.value.copy(this.sunDir); if (u.showSunDisc) u.showSunDisc.value = W[2] > .5 ? 1 : 0;
-    if (u.cloudCoverage) { u.cloudCoverage.value = weather === 'rain' ? .8 : weather === 'clear' ? .22 : .35; u.cloudDensity.value = weather === 'rain' ? .8 : .35; }
-    const day = THREE.MathUtils.smoothstep(deg, -3, 14), warm = THREE.MathUtils.clamp(1 - deg / 28, 0, 1);
-    const moon = night > .85; this.sun.color.setRGB(1, 1 - .42 * warm * day, 1 - .72 * warm * day); if (moon) this.sun.color.setRGB(.55, .66, 1);
-    this.sun.intensity = moon ? .16 * W[2] : 4.1 * day * W[2]; if (moon) this.sunDir.set(.4, .8, .35).normalize();
-    this.hemi.intensity = THREE.MathUtils.lerp(.10, .55, day); this.hemi.color.setRGB(.72, .82, 1); this.hemi.groundColor.setRGB(.55, .47, .36);
-    const dusty = weather === 'dust' || weather === 'sandstorm', f = new THREE.Color().setRGB(dusty ? .78 : .70, dusty ? .58 : .77, dusty ? .36 : .83, THREE.SRGBColorSpace).lerp(new THREE.Color(.95, .60, .36), dusty ? 0 : warm * .45 * day);
-    if (weather === 'rain') f.setRGB(.42, .46, .5); f.multiplyScalar(THREE.MathUtils.lerp(.022, 1, day)); f.r += .012 * night; f.g += .009 * night; f.b += .012 * night;
-    const fog = this.scene.fog as THREE.FogExp2; fog.density = W[0]; fog.color.copy(f);
-    this.stars.material.opacity = night * W[2] * .8; const thick = W[0] > .0009; this.sky.visible = !thick; this.scene.background = thick || night > .97 ? f.clone().multiplyScalar(night > .97 && !thick ? .55 : 1) : null; if (night > .97) this.sky.visible = false;
-    this.renderer.toneMappingExposure = THREE.MathUtils.lerp(1.25, .62, day);
-    this.envScene.clear(); if (this.sky.visible) { const s = this.sky.clone(); this.envScene.add(s); this.envScene.background = null; } else this.envScene.background = f;
-    const rt = this.pm.fromScene(this.envScene, 0, .1, 13000); this.envRT?.dispose(); this.envRT = rt; this.scene.environment = rt.texture; this.scene.environmentIntensity = night > .97 ? 1.2 : THREE.MathUtils.lerp(.5, .42, day);
+    const k = skyState(el * 180 / Math.PI, weather), night = k.night, moon = night > .85;
+    env.uNight.value = night; env.uWet.value = weather === 'rain' ? 1 : 0; env.uDust.value = weather === 'dust' ? .6 : weather === 'sandstorm' ? 1 : 0; env.uSunDir.value.copy(this.sunDir);
+    if (!this.sky.userData.dubai) { this.sky.userData.dubai = true; this.sky.material.dispose(); this.sky.material = skyMaterial(); this.sky.geometry.dispose(); (this.sky as THREE.Mesh).geometry = new THREE.IcosahedronGeometry(1, 5); this.sky.renderOrder = -10; this.sky.frustumCulled = false; const r = new THREE.Mesh(this.sky.geometry, skyMaterial(true)); r.scale.setScalar(12000); r.frustumCulled = false; this.envScene.add(r); }
+    applySky(k, this.sunDir);
+    this.sun.color.copy(k.sun); this.sun.intensity = k.sunI; if (moon) { this.sun.color.setRGB(.55, .66, 1); this.sun.intensity = .10 * k.clear; this.sunDir.set(.4, .8, .35).normalize(); }
+    this.hemi.intensity = 0; // The reflection sky holds all ambient light, warm ground bounce included.
+    const fog = this.scene.fog as THREE.FogExp2; fog.density = k.fog; fog.color.copy(k.horizon); this.scene.background = null; this.sky.visible = true; this.stars.material.opacity = k.clear > .5 ? night * .8 : 0;
+    this.renderer.toneMappingExposure = k.exposure;
+    const rt = this.pm.fromScene(this.envScene, 0, .1, 13000); this.envRT?.dispose(); this.envRT = rt; this.scene.environment = rt.texture; this.scene.environmentIntensity = 1;
   }
 
   setFar(o: THREE.Object3D) { this.far = o; this.scene.add(o); }
@@ -97,14 +91,14 @@ export class Scene3 {
     for (const [k, l] of this.loaded) if (!keep.has(k)) { const cx = l.tile.ox + 500 - x, cy = l.tile.oy + 500 - y; if (Math.hypot(cx, cy) > R + 1500) this.drop(k); }
     const q = this.queue.shift(); if (q) this.upload(q.tile, q.mesh);
     this.stats.tiles = this.loaded.size; this.stats.pending = this.pending.size + this.queue.length;
-    const c = this.sun, S = this.tier.shadowR; const tx = x - this.ox + Math.sign(ax) * Math.min(Math.abs(ax) * .25, S * .4), tz = -(y - this.oy) - Math.sign(ay) * Math.min(Math.abs(ay) * .25, S * .4), snap = S * 2 / Math.max(this.tier.shadow, 512) * 4;
+    const c = this.sun, S = this.tier.shadowR; const tx = x - this.ox + Math.sign(ax) * Math.min(Math.abs(ax) * .25, S * .4), tz = -(y - this.oy) - Math.sign(ay) * Math.min(Math.abs(ay) * .25, S * .4), snap = Math.max(S, 60) * 2 / Math.max(this.tier.shadow, 512) * 4;
     c.target.position.set(Math.round(tx / snap) * snap, this.world.terrain(x, y), Math.round(tz / snap) * snap); c.position.copy(c.target.position).addScaledVector(this.sunDir, 420); c.target.updateMatrixWorld();
     this.sky.position.copy(this.camera.position); this.stars.position.copy(this.camera.position);
   }
   ready(x: number, y: number, r = 350) { for (let i = Math.floor((x - r) / 1000); i <= Math.floor((x + r) / 1000); i++) for (let j = Math.floor((y - r) / 1000); j <= Math.floor((y + r) / 1000); j++) { const k = `${i}_${j}`; if (this.have.has(k) && !this.loaded.has(k)) return false; } return true; }
   get failing() { return this.stats.failed; }
 
-  private request(key: string, w: number) { const id = ++this.seq; this.pending.set(key, id); this.byId.set(id, key); this.load[w]++; this.workers[w].postMessage({ id, url: new URL(`${this.base}t/${key}.json.gz`, location.href).href, detail: this.tier.detail, splat: this.tier.splat }); }
+  private request(key: string, w: number) { const id = ++this.seq; this.pending.set(key, id); this.byId.set(id, key); this.load[w]++; this.workers[w].postMessage({ id, url: new URL(packed(`${this.base}t/${key}.json.gz`), location.href).href, detail: this.tier.detail, splat: this.tier.splat }); }
   private receive(w: number, m: any) {
     this.load[w]--; const key = this.byId.get(m.id)!; this.byId.delete(m.id); this.pending.delete(key);
     if (m.error) { this.stats.failed++; console.warn('tile', key, m.error); this.retry.set(key, performance.now() + 4000); return; }
