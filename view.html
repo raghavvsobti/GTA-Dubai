@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><style>html,body,canvas{margin:0;width:100%;height:100%;display:block;overflow:hidden}</style><canvas id="c"></canvas>
+<script type="module">
+import { Scene3, TIERS } from './src/render/scene.ts';
+const q = new URLSearchParams(location.search), n = (k, d) => +(q.get(k) ?? d);
+const man = await (await fetch('./world/manifest.json')).json();
+const s = new Scene3(document.getElementById('c'), man.tiles, './world/', TIERS[q.get('t') ?? 'high']); window.s = s;
+s.setSky(n('hour', 10), q.get('w') ?? 'clear', true);
+const x = n('x', 150), y = n('y', 100), h = n('h', 0) * Math.PI / 180, up = n('up', 6), look = n('look', -5) * Math.PI / 180;
+s.ox = Math.round(x / 500) * 500; s.oy = Math.round(y / 500) * 500;
+const step = () => { s.update(x, y, 0, 0, .016); if (s.ready(x, y, n('r', 1200)) && !s.stats.pending) { const g = s.world.terrain(x, y); s.p(x, y, g + up, s.camera.position); s.camera.rotation.set(look, h - Math.PI / 2, 0, 'YXZ'); s.render(); window.done = (window.done ?? 0) + 1; if (window.done > 2) return; } requestAnimationFrame(step); }; step();
+</script>

@@ -16,6 +16,12 @@ def load_boundary():
 class Terrain:
     def __init__(self):
         z = np.load(BUILD / "dem.npz"); self.h = z["h"]; self.x0 = float(z["x0"]); self.y0 = float(z["y0"]); self.s = float(z["step"])
-    def grid(self, tx, ty):
-        n = int(TILE / self.s); i = int((tx * TILE - self.x0) / self.s); j = int((ty * TILE - self.y0) / self.s)
-        return self.h[j:j + n + 1, i:i + n + 1]
+    def grid(self, tx, ty, m=0):
+        n = int(TILE / self.s); i = int((tx * TILE - self.x0) / self.s) - m; j = int((ty * TILE - self.y0) / self.s) - m; w = n + 1 + 2 * m
+        I = np.clip(np.arange(i, i + w), 0, self.h.shape[1] - 1); J = np.clip(np.arange(j, j + w), 0, self.h.shape[0] - 1)
+        return self.h[np.ix_(J, I)]
+
+def enc_heights(H):
+    """Decimetre heights: row starts are coded against the row above, the rest against the left neighbour."""
+    d = np.round(H * 10).astype(int); r = np.hstack([d[:, :1], np.diff(d, axis=1)]); r[1:, 0] = np.diff(d[:, 0])
+    return r.ravel().tolist()

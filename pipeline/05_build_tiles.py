@@ -3,12 +3,12 @@
 A tile holds everything the client needs near the car: lanes, kerbs, ground
 cover, buildings, signs, signals and street objects. Meshes are generated on
 the device, so tiles stay small and quality can scale per device."""
-import collections, gzip, json, math, pickle, shutil, sys, time
-from multiprocessing import Pool
+import collections, gc, gzip, json, math, pickle, shutil, sys, time
+from multiprocessing import get_context
 import numpy as np, pyarrow.parquet as pq, shapely
 from scipy.spatial import cKDTree
 from config import RAW, BUILD, ROOT, TILE
-from geo import Terrain, load_boundary, to_local
+from geo import Terrain, enc_heights, load_boundary, to_local
 
 T0 = time.time()
 def log(*a): print(f"[{time.time()-T0:5.1f}s]", *a, flush=True)
@@ -107,11 +107,13 @@ def prep_buildings(region, net, landmarks):
         if h: parts[x["building_id"]].append((shapely.buffer(q, 0), h, x["min_height"] or (x["min_floor"] or 0) * 3.6, x["roof_shape"], x["roof_height"] or 0))
     return out, parts
 
-def init(*a):
+def prepare(shared):
+    """Runs once in the parent. Workers inherit the data through fork, so memory is shared."""
     global S
-    S = pickle.load(open(BUILD / "tiles_shared.pkl", "rb"))
+    S = shared
     S["etree"] = shapely.STRtree(S["elines"]); S["gtree"] = shapely.STRtree(S["ground_g"]); S["wtree"] = shapely.STRtree(S["water_g"])
     S["ter"] = Terrain(); shapely.prepare(S["region"])
+    for k in ("etree", "gtree", "wtree"): S[k].query(shapely.box(0, 0, 1, 1))
 
 def ribbon(line, hw): return shapely.buffer(line, hw, cap_style="flat", join_style="mitre", mitre_limit=1.5)
 
@@ -120,8 +122,7 @@ def tile(t):
     box = shapely.box(ox, oy, ox + TILE, oy + TILE); big = shapely.box(ox - 40, oy - 40, ox + TILE + 40, oy + TILE + 40)
     E, S_ = S["E"], S
     H = S["ter"].grid(tx, ty); n = H.shape[0] - 1; cs = TILE / n
-    hd = np.round(H * 10).astype(int); hrow = np.hstack([hd[:, :1], np.diff(hd, axis=1)]); hrow[1:, 0] = np.diff(hd[:, 0])
-    out = dict(v=1, t=[tx, ty], h=hrow.ravel().tolist(), hn=n + 1)
+    out = dict(v=1, t=[tx, ty], h=enc_heights(S["ter"].grid(tx, ty, HM)), hn=n + 1, hm=HM)
     near = S["etree"].query(big, predicate="intersects")
     gr, urban, major, trench, any_r = [], [], [], [], []
     for i in near:
@@ -270,10 +271,11 @@ def tile(t):
     out["rl"] = [[k, enc_line(l, ox, oy)] for k, l in S["rail"].get(t, ())]
     raw = json.dumps(out, separators=(",", ":"), ensure_ascii=False).encode()
     d = OUT / "t"; f = d / f"{tx}_{ty}.json.gz"
-    f.write_bytes(gzip.compress(raw, 9, mtime=0))
+    z = gzip.compress(raw, 9, mtime=0); tmp = f.with_suffix(".tmp"); tmp.write_bytes(z); tmp.replace(f)
     return tx, ty, len(raw), f.stat().st_size, len(el), len(bl), S_drop[0]
 
 S_drop = [0]
+HM = 8  # height margin, cells
 def near_heading(S, x, y):
     i = S["etree"].nearest(shapely.Point(x, y)); l = S["elines"][i]; p = l.interpolate(l.project(shapely.Point(x, y)))
     return math.atan2(p.y - y, p.x - x)
@@ -363,17 +365,22 @@ def main():
     shared = dict(E=E, nxy=nxy, hw=hw, elines=elines, by_tile=dict(by_tile), inc=dict(inc), jn=dict(jn), trim=trim, B=B, parts=dict(parts), b_tile=dict(b_tile), ground_g=np.array(gg, object), ground_k=gk,
                   ground_a=[x.area for x in gg], water_g=np.array(wg, object), water_z=wz, trees=bucket([(p.x, p.y) for p in tg]), lamps=bucket(lamps), lamp_kd=cKDTree(lamps) if lamps else None,
                   bus=bucket(net["pts"]["bus_stop"]), rail=dict(rail), ctl=dict(ctl), signs=dict(signs), stops=dict(stops), cross=dict(cross), region=region)
-    pickle.dump(shared, open(BUILD / "tiles_shared.pkl", "wb"))
     pickle.dump(etile, open(BUILD / "etile.pkl", "wb"))
     x0, y0, x1, y1 = region.bounds
     T = [(x, y) for x in range(int(x0 // TILE), int(x1 // TILE) + 1) for y in range(int(y0 // TILE), int(y1 // TILE) + 1)]
     T = [t for t in T if region.intersects(shapely.box(t[0] * TILE, t[1] * TILE, (t[0] + 1) * TILE, (t[1] + 1) * TILE)) or t in by_tile]
-    if len(sys.argv) > 1: a = [int(v) for v in sys.argv[1].split(",")]; T = [t for t in T if a[0] <= t[0] <= a[2] and a[1] <= t[1] <= a[3]]
-    else: shutil.rmtree(OUT / "t", ignore_errors=True)
+    win = [v for v in sys.argv[1:] if "," in v]; resume = "--resume" in sys.argv
+    if win: a = [int(v) for v in win[0].split(",")]; T = [t for t in T if a[0] <= t[0] <= a[2] and a[1] <= t[1] <= a[3]]
+    elif not resume: shutil.rmtree(OUT / "t", ignore_errors=True)
     (OUT / "t").mkdir(parents=True, exist_ok=True)
     T.sort(key=lambda t: -len(by_tile.get(t, ())) - len(b_tile.get(t, ())))
-    log("tiles", len(T)); st = []
-    with Pool(4, initializer=init) as p:
+    st = []
+    if resume:
+        done = [t for t in T if (OUT / "t" / f"{t[0]}_{t[1]}.json.gz").exists()]
+        st = [(*t, 0, (OUT / "t" / f"{t[0]}_{t[1]}.json.gz").stat().st_size, len(by_tile.get(t, ())), len(b_tile.get(t, ())), 0) for t in done]
+        T = [t for t in T if t not in set(done)]
+    log("tiles", len(T)); prepare(shared); gc.collect(); gc.freeze()
+    with get_context("fork").Pool(4) as p:
         for i, r in enumerate(p.imap_unordered(tile, T, chunksize=2)):
             st.append(r)
             if i % 500 == 0: log(i, r)

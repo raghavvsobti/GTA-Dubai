@@ -1,0 +1,116 @@
+import type { SayContext } from '../i18n';
+
+const ui = {
+  app: 'Drive Dubai', tagline: 'Learn the real roads before you drive them',
+  // common
+  back: 'Back', close: 'Close', cancel: 'Cancel', save: 'Save', delete: 'Delete', next: 'Next', retry: 'Try again', on: 'On', off: 'Off', start: 'Start', level: 'Level {n}',
+  u_km: '{n} km', u_m: '{n} m', u_min: '{n} min', u_h: '{h} h {m} min', u_sec: '{n} s', u_aed: 'AED {n}', u_kmh: '{n} km/h', kmh: 'km/h', u_mb: '{n} MB', u_xp: '{n} XP',
+  attribution: '© OpenStreetMap contributors, Overture Maps Foundation',
+  // loading, error
+  loading: 'Loading', load_wait: 'Preparing the roads', error_title: 'The game could not continue', error_help: 'Try again. If it keeps happening, open settings and export your save first.', open_menu: 'Main menu',
+  rotate: 'Turn your phone sideways to drive',
+  // onboarding
+  ob_step: 'Step {n} of {of}', ob_hello: 'Choose your language', ob_name: 'What should we call you?', ob_name_ph: 'Your name', ob_controls: 'How will you drive?', ob_exp: 'How well do you know driving in Dubai?',
+  exp_new: 'I am learning to drive', exp_new_d: 'Quiet traffic and full coaching', exp_some: 'I drive, but Dubai is new', exp_some_d: 'Normal traffic and full coaching', exp_local: 'I drive here often', exp_local_d: 'Normal traffic, coaching only on mistakes',
+  ob_notice: 'Before you start', ob_notice_1: 'This is a training aid. RTA and Dubai Police do not endorse it, and it does not replace driving lessons.', ob_notice_2: 'Roads change. Always follow the real signs, signals and police directions.', ob_notice_3: 'Some lanes and speed limits are estimates. The game marks them every time.', ob_agree: 'I understand, start driving',
+  // menu
+  m_drive: 'Drive', m_life: 'Your Dubai', m_map: 'Choose a destination', m_free: 'Drive freely', m_missions: 'Missions', m_commute: 'Learn my commute', m_school: 'Driving school', m_garage: 'Garage', m_showroom: 'Car showroom', m_homes: 'Homes', m_progress: 'Progress', m_settings: 'Settings',
+  m_up_next: 'Up next', m_first: 'Take your first lesson', m_next_commute: 'Practise {name}', m_next_mission: 'Try {name}', m_streak: '{n} day streak',
+  // map
+  map: 'Map', search_ph: 'Search a place or road', saved: 'Saved', recent: 'Recent', no_results: 'No place matches "{q}". Try a district or a road name.', no_saved: 'Tap any place on the map to save it here.',
+  from: 'From', to: 'To', stop_n: 'Stop {n}', my_position: 'My position', pick_dest: 'Tap the map or search for a destination', set_from: 'Start here', set_to: 'Drive here', add_stop: 'Add a stop', save_place: 'Save place', place_saved: 'Place saved', remove: 'Remove', drive_from_here: 'Start driving here',
+  opt_tolls: 'Avoid tolls', opt_highways: 'Avoid highways', opt_prefer: 'Prefer highways', route_n: 'Route {n}', route_best: 'Fastest', no_tolls: 'No tolls', tolls: 'Salik: {names}', no_route: 'No route reaches this place by public road. Move the pin closer to a road.', via_one: 'Routes with stops show one option.',
+  preview: 'Preview', start_drive: 'Start driving', save_commute: 'Save as commute', commute_name: 'Name this commute', commute_saved: 'Commute saved', how: 'How do you want to drive it?', coverage: 'Map coverage', zoom_in: 'Zoom in', zoom_out: 'Zoom out', centre: 'Show my position', gulf: 'Arabian Gulf',
+  cov_intro: 'The ring shows the share of road length with mapped lanes. The rest are estimates.', cov_unverified: 'Not checked on the road', cov_partial: 'Partly checked', cov_verified: 'Checked on the road', cov_lanes: '{n}% lanes mapped', cov_speed: '{n}% speed limits mapped', cov_none: 'Coverage data is not available yet.', cov_all: 'No district has been checked on the road yet.', cov_some: '{n} districts have been checked on the road.',
+  // modes
+  mode_free: 'Free drive', mode_navigate: 'With guidance', mode_commute: 'Commute practice', mode_school: 'Lesson', mode_assessment: 'Assessment', mode_mission: 'Mission', mode_memory: 'From memory', mode_hazard: 'Hazard practice', mode_parking: 'Parking practice', mode_explore: 'Explore',
+  mode_navigate_d: 'Voice and signs for every turn', mode_memory_d: 'No guidance. Test what you know', mode_assessment_d: 'Guidance on, scored strictly',
+  // missions
+  missions: 'Missions', commutes: 'Commutes', all: 'All', kind_journey: 'Journeys', kind_lesson: 'Lessons', kind_assessment: 'Assessments', kind_hazard: 'Hazards', kind_parking: 'Parking', kind_daily: 'Daily', kind_weekly: 'Weekly',
+  needs_level: 'Opens at level {n}', done_n: 'Done {n} times', not_done: 'Not driven yet', no_missions: 'No missions here yet. Pick another type.', reward: 'Reward',
+  brief: 'Briefing', b_learn: 'You will practise', b_junctions: 'Key junctions', b_signs: 'Signs to expect', b_hazards: 'Watch for', b_lanes: 'Lane data', b_lanes_d: '{n}% of the lanes on this route are mapped. The rest are estimates, and the game marks them.', b_loading: 'Working out the route', b_failed: 'This route could not be prepared. Choose another mission.', b_no_junctions: 'No turns. Stay on this road.', lane_use: 'Use lane {n}', lane_any: 'Any lane', lane_n_from: '{n} from the left',
+  // commutes
+  c_intro: 'Practise one journey until you know it. Guidance fades as you learn the route.', c_empty: 'No commutes yet. Plan a route on the map, then choose Save as commute.', c_plan: 'Plan a commute', c_familiar: 'Familiarity', c_runs: '{n} runs', c_best: 'Best score {n}', c_new: 'Not driven yet', c_drive: 'Drive it', c_memory: 'From memory', c_f0: 'New to you', c_f1: 'Getting there', c_f2: 'You know most of it', c_f3: 'You know this road',
+  // school
+  school: 'Driving school', school_d: 'Short lessons on real Dubai junctions. Start with the first one you have not passed.',
+  // garage
+  garage: 'Garage', in_use: 'In use', use_car: 'Use this car', colour: 'Colour', repair: 'Repair', no_damage: 'No damage', damage: 'Damage', odometer: 'Driven', repaired: 'Car repaired', g_empty: 'You do not own a car yet.', power: 'Power', u_hp: '{n} hp', mass: 'Weight', u_kg: '{n} kg', top_speed: 'Top speed', zero100: '0 to 100', drivetrain: 'Drive', drive_fwd: 'Front wheel', drive_rwd: 'Rear wheel', drive_awd: 'All wheel', parked_n: '{n} of {of} parking spaces used',
+  col_white: 'White', col_silver: 'Silver', col_black: 'Black', col_sand: 'Sand', col_teal: 'Creek green', col_blue: 'Gulf blue', col_red: 'Red', col_amber: 'Amber',
+  cat_compact: 'Compact', cat_sedan: 'Sedan', cat_suv: 'SUV', cat_luxury: 'Luxury', cat_sports: 'Sports', cat_pickup: 'Pickup', cat_ev: 'Electric',
+  showroom: 'Car showroom', buy_for: 'Buy for {p}', owned: 'Owned', short_by: 'You need {p} more', bought_car: 'The car is in your garage', buy_failed: 'The purchase did not go through. Check your balance and parking spaces.', balance: 'Balance',
+  // property
+  homes: 'Homes', your_home: 'Your home', set_home: 'Make this home', rent_out: 'Earns {p} a day when it is not your home', garage_n: 'Parking for {n}', bought_home: 'The home is yours', home_studio: 'Studio', home_apartment: 'Apartment', home_townhouse: 'Townhouse', home_villa: 'Villa', home_penthouse: 'Penthouse',
+  // progress
+  progress: 'Progress', p_skills: 'Skills', p_places: 'Places', p_awards: 'Achievements', p_history: 'Journeys', p_total: '{n} driven', p_no_skill: 'Not measured yet', p_districts: 'Districts driven', p_roads: 'Roads you know best', p_no_places: 'Drive anywhere and the districts you visit appear here.', p_no_awards: 'Finish a journey without a fault to earn your first achievement.', p_no_history: 'Your journeys appear here after your first drive.', p_unfinished: 'Not finished', p_streak: 'Driving days in a row',
+  skill_lane: 'Lane position', skill_speed: 'Speed', skill_indicator: 'Indicators', skill_route: 'Following the route', skill_following: 'Safe distance', skill_mirrors: 'Mirrors', skill_signals: 'Signals and signs', skill_braking: 'Smooth braking', skill_steering: 'Smooth steering', skill_hazard: 'Hazards', skill_parking: 'Parking',
+  // settings
+  settings: 'Settings', s_general: 'General', s_driving: 'Driving', s_controls: 'Controls', s_offline: 'Offline maps', s_account: 'Account and save', s_data: 'Map data',
+  s_lang: 'Language', s_voice: 'Voice guidance', s_volume: 'Sound', s_music: 'Music', s_text: 'Text size', s_contrast: 'High contrast', s_cb: 'Colour-blind shapes', s_cb_d: 'Adds patterns wherever colour carries meaning', s_motion: 'Reduce motion', s_quality: 'Graphics', s_fps: 'Frame limit', fps_0: 'None', fps_30: '30', fps_60: '60',
+  quality_auto: 'Auto', quality_low: 'Low', quality_medium: 'Medium', quality_high: 'High', quality_ultra: 'Ultra',
+  s_camera: 'Camera', cam_cockpit: 'Driver seat', cam_chase: 'Behind', cam_bonnet: 'Bonnet', cam_bumper: 'Bumper', cam_top: 'Above', cam_free: 'Free', s_units: 'Units', s_gearbox: 'Gearbox', gear_auto: 'Automatic', gear_manual: 'Manual',
+  s_density: 'Traffic', density_empty: 'Empty', density_light: 'Light', density_normal: 'Normal', density_peak: 'Busy', density_jam: 'Jam', s_weather: 'Weather', weather_clear: 'Clear', weather_haze: 'Haze', weather_fog: 'Fog', weather_rain: 'Rain', weather_dust: 'Dust', weather_sandstorm: 'Sandstorm', s_time: 'Time of day', s_flow: 'Time passes', s_coach: 'Instructor', coach_full: 'Full', coach_errors: 'Mistakes only', coach_off: 'Off', s_minimap: 'Small map', minimap_north: 'North up', minimap_heading: 'Direction up', s_abs: 'Anti-lock brakes', s_tc: 'Traction control', s_steer_assist: 'Steering help',
+  s_input: 'Input', input_auto: 'Auto', input_keyboard: 'Keyboard', input_touch: 'Touch', input_gamepad: 'Controller', input_wheel: 'Steering wheel', input_tilt: 'Tilt', s_sens: 'Steering sensitivity', s_dead: 'Steering dead zone', s_tilt: 'Tilt range', u_deg: '{n}°', s_touch: 'Touch steering', touch_wheel: 'Wheel', touch_buttons: 'Buttons', touch_tilt: 'Tilt', s_swap: 'Pedals on the left', s_scale: 'Touch control size', s_keys: 'Keys', s_keys_d: 'Choose a control, then press the new key.', press_key: 'Press a key', key_used: '{key} moved from {action}',
+  act_throttle: 'Accelerate', act_brake: 'Brake, reverse', act_left: 'Steer left', act_right: 'Steer right', act_handbrake: 'Handbrake', act_indicatorLeft: 'Left indicator', act_indicatorRight: 'Right indicator', act_hazard: 'Hazard lights', act_lights: 'Headlights', act_highBeam: 'High beam', act_wipers: 'Wipers', act_horn: 'Horn', act_camera: 'Change camera', act_lookBack: 'Look back', act_mirrorLeft: 'Left mirror', act_mirrorRight: 'Right mirror', act_gearUp: 'Gear up', act_gearDown: 'Gear down', act_seatbelt: 'Seat belt', act_pause: 'Pause', act_map: 'Open map', act_reset: 'Put car back on road',
+  off_d: 'Download a district to drive there without a connection.', off_get: 'Download', off_have: 'Downloaded', off_part: '{n}% downloaded', off_none: 'No map regions are available to download.',
+  acc_guest: 'You are playing as a guest. Your save stays on this device.', acc_as: 'Signed in as {user}', acc_last: 'Last sync {when}', acc_never: 'Not synced yet', acc_user: 'User name', acc_pass: 'Password', acc_in: 'Sign in', acc_new: 'Create account', acc_out: 'Sign out', acc_sync: 'Sync now', acc_busy: 'Syncing', acc_offline: 'You can keep driving. Your progress stays on this device.',
+  save_export: 'Export save', save_import: 'Import save', save_done: 'Save file downloaded', import_ok: 'Save imported', import_bad: 'That file is not a Drive Dubai save.', wipe: 'Delete all progress', wipe_ask: 'This deletes your profile, cars and homes on this device.', wipe_do: 'Delete everything',
+  d_sources: 'Sources', d_known: 'Known limits', d_version: 'Map version {v}', d_no_manifest: 'Map details load with the world.', d_notice: 'Training aid. Not endorsed by RTA or Dubai Police.',
+  report: 'Report a map error', rep_d: 'The report includes your current position on the map.', rep_kind: 'What is wrong?', rep_road: 'Road shape', rep_lanes: 'Lanes', rep_speed: 'Speed limit', rep_turn: 'Turn or access', rep_name: 'Name', rep_note: 'What did you see?', rep_send: 'Send report', rep_done: 'Report saved. Thank you.',
+  // hud
+  from_memory: 'From memory', off_route: 'New route coming', toward: 'Toward {places}', exit_ref: 'Exit {ref}', exit_only: 'Exit only', lanes_mapped: 'Mapped lanes', lanes_est: 'Estimated lanes', then: 'Then', est: 'Est.', limit: 'Limit', over_by: '{n} over', your_lane: 'Your lane', lane_good: 'Right lane for the route', move_l: 'Move left {n}', move_r: 'Move right {n}', arrive_at: 'Arrive {time}', score: 'Score',
+  sig_red: 'Red', sig_amber: 'Amber', sig_green: 'Green', belt: 'Belt off', belt_on: 'Belt on', handbrake: 'Handbrake', lights_low: 'Low beam', lights_high: 'High beam', park_in: 'In the bay. Hold still', park_dist: 'Bay {d}', park_angle: 'Angle {n}°', wheel: 'Steering wheel', gas: 'Go', brake: 'Brake', tilt_allow: 'Allow tilt steering',
+  mv_depart: 'Set off', mv_straight: 'Go straight', mv_slight_right: 'Bear right', mv_right: 'Turn right', mv_sharp_right: 'Sharp right', mv_slight_left: 'Bear left', mv_left: 'Turn left', mv_sharp_left: 'Sharp left', mv_uturn: 'U-turn', mv_exit_right: 'Exit right', mv_exit_left: 'Exit left', mv_keep_right: 'Keep right', mv_keep_left: 'Keep left', mv_roundabout: 'Roundabout', mv_roundabout_n: 'Roundabout, exit {n}', mv_merge: 'Merge', mv_arrive: 'Arrive',
+  tone_info: 'Tip', tone_warn: 'Careful', tone_bad: 'Mistake', tone_good: 'Good',
+  // pause
+  paused: 'Paused', resume: 'Resume', restart: 'Restart', put_back: 'Put car back on road', end_drive: 'Finish drive', controls: 'Controls',
+  // results
+  results: 'Your drive', r_done: 'Journey complete', r_stopped: 'Journey not finished', r_grade: 'Grade', r_overall: 'Overall', r_skills: 'Skills', r_not_measured: 'Not measured', r_mistakes: 'What to fix', r_none: 'No mistakes recorded.', r_good: 'What went well', r_practice: 'Practise next', r_why: 'Why it matters', r_fix: 'Do this instead', r_law: 'What the law says', r_law_d: 'Separate from your score.', r_fine: 'Fine {p}', r_points: '{n} black points', r_no_amount: 'No amount listed', r_times: '{n} times', r_replay: 'Watch replay', r_again: 'Drive it again', r_continue: 'Continue', r_critical: 'Failed on a critical mistake', r_earned: 'Earned', r_level_up: 'You reached level {n}', r_award: 'New achievement',
+  sev_critical: 'Critical', sev_major: 'Major', sev_minor: 'Minor', ver_verified_primary: 'Checked against the official page', ver_verified_secondary: 'From press reports, not the official page', ver_other: 'Not verified',
+  // replay
+  replay: 'Replay', r_exit: 'Back to results',
+};
+
+const dist = (m: number) => m >= 1000 ? `${+(m / 1000).toFixed(1)} kilometre${m === 1000 ? '' : 's'}` : `${m} metres`;
+const nth = (n: number) => ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth'][n] ?? `number ${n}`;
+const act = (kind: string, c: SayContext): string => {
+  const side = kind.endsWith('right') ? 'right' : 'left', onto = c.road ? ` onto ${c.road}` : '', toward = c.road ? ` toward ${c.road}` : '';
+  switch (kind) {
+    case 'right': case 'left': return `turn ${side}${onto}`;
+    case 'slight_right': case 'slight_left': return `bear ${side}${onto}`;
+    case 'sharp_right': case 'sharp_left': return `take the sharp ${side}${onto}`;
+    case 'keep_right': case 'keep_left': return `keep ${side}${toward}`;
+    case 'exit_right': case 'exit_left': return `${c.ref ? `take exit ${c.ref}` : 'take the exit'} on the ${side}${toward}`;
+    case 'uturn': return 'make a U-turn';
+    case 'roundabout': return `take the ${nth(c.exit)} exit at the roundabout${onto}`;
+    case 'depart': return `start driving${onto}`;
+    default: return `continue straight${onto}`;
+  }
+};
+const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+
+export default {
+  name: 'English', dir: 'ltr' as const, locale: 'en-AE', voice: 'en-GB', companion: 'ar', ui,
+  say(key: string, c: SayContext): string {
+    if (key.startsWith('in_')) return `In ${dist(c.m)}, ${act(key.slice(3), c)}.`;
+    if (key.startsWith('now_')) return `${cap(act(key.slice(4), c))} now.`;
+    switch (key) {
+      case 'move_right': case 'move_left': {
+        const s = key === 'move_right' ? 'right' : 'left', n = c.n === 1 ? `one lane to the ${s}` : `${c.n} lanes to the ${s}`;
+        return c.est ? `Lane data here is an estimate. You will probably need to move ${n}. Check the signs.` : `Move ${n} when it is safe.`;
+      }
+      case 'exit_only': return 'This lane leaves the road. Change lanes if you want to stay on.';
+      case 'too_late': return 'It is too late to change lanes. Stay calm and continue. We will find a new route.';
+      case 'merge': return 'Match the traffic speed and merge when there is a gap.';
+      case 'arrive_soon': return `Your destination is ${dist(c.m)} ahead.`;
+      case 'reroute': return 'We have a new route. Keep driving.';
+      case 'arrived': return 'You have arrived.';
+      default: return '';
+    }
+  },
+  coach: {
+    speeding: 'Ease off. You are above the limit.', red_light: 'Stop at the line when the light is red.', no_indicator: 'Indicate before you move across.', tailgating: 'You are too close. Leave more space.', solid_line_cross: 'Do not cross a solid line.', wrong_way: 'You are facing traffic. Stop and turn around safely.',
+    shoulder_driving: 'The shoulder is for emergencies. Move back to a lane.', off_road: 'You have left the road. Slow down and steer back.', pedestrian_failure: 'Give way to people on the crossing.', yellow_box: 'Keep the yellow box clear. Enter only when your exit is free.', illegal_u_turn: 'You cannot make a U-turn here. Use the next opening.', stop_sign: 'Come to a full stop at the stop sign.',
+    harsh_braking: 'Brake earlier and more gently.', sudden_swerve: 'Steer smoothly. Check first, then move.', roundabout_lane: 'Choose your lane before the roundabout.', wrong_turn_lane: 'This lane does not go your way. Follow its arrow.', collision: 'Stop. Check that everyone is safe.', emergency_yield: 'An emergency vehicle is behind you. Move over and let it pass.',
+    seatbelt: 'Fasten your seat belt.', lights_at_night: 'It is dark. Turn on your headlights.', parking: 'Line up slowly and stay inside the bay.', school_zone: 'School zone. Slow down and watch for children.', minimum_speed: 'You are slow for this lane. Move right or keep up.', bus_lane: 'This lane is for buses and taxis. Move out.', salik_gate: 'Salik toll gate ahead.', mirror_check: 'Check your mirrors before you move.',
+  } as Record<string, string>,
+};

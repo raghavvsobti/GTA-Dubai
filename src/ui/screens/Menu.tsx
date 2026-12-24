@@ -1,0 +1,37 @@
+import type { Key } from '../i18n';
+import type { Screen } from '../../game/api';
+import { useStore, useUi } from '../ctx';
+import { Icon, type IconName } from '../icons';
+import { Bi, Btn } from '../parts';
+
+type Item = [key: Key, ic: IconName, screen: Screen | 'free', tab?: string];
+const DRIVE: Item[] = [['m_map', 'pin', 'map'], ['m_free', 'free', 'free'], ['m_missions', 'flag', 'missions'], ['m_commute', 'commute', 'missions', 'commutes'], ['m_school', 'school', 'school']];
+const LIFE: Item[] = [['m_garage', 'garage', 'garage'], ['m_showroom', 'showroom', 'showroom'], ['m_homes', 'home', 'property'], ['m_progress', 'progress', 'progress'], ['m_settings', 'settings', 'settings']];
+
+/** The main menu is an overhead gantry: direction signs across the road the player is about to drive. */
+export function Menu() {
+  const { api, tr, open, fmt } = useUi(), p = useStore(api.profile);
+  const panel = (title: Key, items: Item[]) => <nav class="sign hang gantry-sign" aria-label={tr(title)}>
+    {items.map(([k, ic, to, tab]) => <button key={k} class="dest" onClick={() => to === 'free' ? void api.startFree() : open(to, tab)}><Icon n={ic} size={22} /><Bi k={k} /></button>)}
+  </nav>;
+  return <main class="gantry"><div class="gantry-beam" aria-hidden="true" />
+    <div class="gantry-signs">
+      {panel('m_drive', DRIVE)}{panel('m_life', LIFE)}
+      <section class="hang plate" aria-label={tr('app')}>
+        <h1><Bi k="app" /></h1>
+        <div class="plate-who"><b>{p.name}</b><span>{fmt.money(p.money)}</span></div>
+        <div class="plate-level"><span>{tr('level', { n: p.level })}</span><span>{tr('u_xp', { n: fmt.num(p.xp) })}</span>{p.streak.days > 1 && <span>{tr('m_streak', { n: p.streak.days })}</span>}</div>
+        <UpNext />
+      </section>
+    </div>
+  </main>;
+}
+
+/** One suggestion: the first lesson, then the least familiar commute, then an open mission. */
+function UpNext() {
+  const { api, tr, open } = useUi(), p = useStore(api.profile);
+  const lesson = api.lessons.find(l => !p.missionsDone[l.id]), commute = [...p.commutes].sort((a, b) => a.familiarity - b.familiarity)[0], mission = api.missions.find(m => !p.missionsDone[m.id] && m.level <= p.level);
+  const [text, go] = !p.history.length && lesson ? [tr('m_first'), () => open('school', lesson.id)] : commute && commute.familiarity < 80 ? [tr('m_next_commute', { name: commute.name }), () => void api.start({ mode: 'commute', commute: commute.id, from: commute.from, to: commute.to })]
+    : mission ? [tr('m_next_mission', { name: mission.title }), () => open('missions', mission.id)] : [tr('m_free'), () => void api.startFree()];
+  return <Btn look="go" class="up-next" onClick={go}><small>{tr('m_up_next')}</small>{text}</Btn>;
+}

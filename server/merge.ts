@@ -1,0 +1,63 @@
+/** Three-way merge of player profiles. No Node imports: the game client uses this file as well.
+ *  base is the last profile both sides agreed on, or null when nobody knows it.
+ *  The result does not depend on the order of a and b, and earned progress never goes down. */
+import type { Commute, OwnedCar, PlacePoint, Profile } from '../src/game/api';
+
+const HISTORY = 200, RECENT = 20;
+const time = (s: string | undefined) => { const t = Date.parse(s ?? ''); return Number.isNaN(t) ? 0 : t; };
+const canon = (v: unknown): string => Array.isArray(v) ? `[${v.map(canon).join()}]`
+  : v !== null && typeof v === 'object' ? `{${Object.keys(v).sort().map(k => `${JSON.stringify(k)}:${canon((v as Record<string, unknown>)[k])}`).join()}}` : JSON.stringify(v) ?? 'null';
+const max = (a: number | undefined, b: number | undefined) => Math.max(a ?? 0, b ?? 0);
+
+/** Newest string timestamp, with a stable answer when two spellings mean the same instant. */
+const later = (a = '', b = '') => time(a) !== time(b) ? (time(a) > time(b) ? a : b) : a > b ? a : b;
+const earlier = (a: string, b: string) => time(a) !== time(b) ? (time(a) < time(b) ? a : b) : a < b ? a : b;
+
+function records<T>(a: Record<string, T> = {}, b: Record<string, T> = {}, pick: (x: T, y: T) => T): Record<string, T> {
+  const keys = [...new Set([...Object.keys(a), ...Object.keys(b)])].sort();
+  return Object.fromEntries(keys.map(k => [k, !Object.hasOwn(a, k) ? b[k] : !Object.hasOwn(b, k) ? a[k] : pick(a[k], b[k])]));
+}
+/** Items of w first, then the items only l has. */
+function union<T>(w: T[] = [], l: T[] = [], key: (t: T) => string, both: (w: T, l: T) => T = x => x): T[] {
+  const m = new Map<string, T>();
+  for (const t of w) if (!m.has(key(t))) m.set(key(t), t);
+  for (const t of new Map(l.map(t => [key(t), t] as const)).values()) { const q = m.get(key(t)); m.set(key(t), q === undefined ? t : both(q, t)); }
+  return [...m.values()];
+}
+const placeKey = (p: PlacePoint) => `${p.name}|${Math.round(p.x)}|${Math.round(p.y)}`;
+
+/** Cars have no id. The n-th car of a model on one side is the n-th on the other, up to the number both sides started with. */
+function cars(base: OwnedCar[] | null, w: OwnedCar[] = [], l: OwnedCar[] = []): OwnedCar[] {
+  const bySpec = (list: OwnedCar[]) => { const m = new Map<string, OwnedCar[]>(); for (const c of list) m.set(c.spec, [...m.get(c.spec) ?? [], c]); return m; };
+  const L = bySpec(l), B = base && bySpec(base), seen = new Map<string, number>(), used = new Map<string, number>(), out: OwnedCar[] = [];
+  for (const c of w) {
+    const i = seen.get(c.spec) ?? 0, mate = i < (B ? B.get(c.spec)?.length ?? 0 : Infinity) ? L.get(c.spec)?.[i] : undefined;
+    seen.set(c.spec, i + 1);
+    if (mate) { used.set(c.spec, i + 1); out.push({ ...c, odometer: max(c.odometer, mate.odometer) }); } else out.push(c);
+  }
+  for (const [spec, list] of L) out.push(...list.slice(used.get(spec) ?? 0));
+  return out;
+}
+
+export function mergeProfiles(base: Profile | null, a: Profile, b: Profile): Profile {
+  const ca = canon(a), cb = canon(b);
+  if (ca === cb) return a;
+  const aWins = time(a.updated) !== time(b.updated) ? time(a.updated) > time(b.updated) : ca > cb;
+  const [w, l] = aWins ? [a, b] : [b, a];
+  const commute = (x: Commute, y: Commute): Commute => ({ ...x, runs: max(x.runs, y.runs), familiarity: max(x.familiarity, y.familiarity), best: max(x.best, y.best) });
+  return {
+    ...l, ...w,
+    created: earlier(a.created, b.created), updated: later(a.updated, b.updated), rev: max(a.rev, b.rev),
+    xp: max(a.xp, b.xp), level: max(a.level, b.level), distance: max(a.distance, b.distance),
+    // Both sides spent and earned from the same starting balance.
+    money: base ? Math.max(0, a.money + b.money - base.money) : w.money,
+    cars: cars(base && (base.cars ?? []), w.cars, l.cars), activeCar: w.activeCar,
+    properties: union(w.properties, l.properties, String), home: w.home ?? l.home ?? null,
+    commutes: union(w.commutes, l.commutes, c => c.id, commute), saved: union(w.saved, l.saved, placeKey), recent: union(w.recent, l.recent, placeKey).slice(0, RECENT),
+    history: union(w.history, l.history, h => h.id).sort((x, y) => time(y.date) - time(x.date) || (x.id < y.id ? 1 : x.id > y.id ? -1 : 0)).slice(0, HISTORY),
+    achievements: records(a.achievements, b.achievements, earlier), missionsDone: records(a.missionsDone, b.missionsDone, max),
+    districts: records(a.districts, b.districts, max), roads: records(a.roads, b.roads, max),
+    streak: { days: max(a.streak?.days, b.streak?.days), last: later(a.streak?.last, b.streak?.last) },
+    discovered: union(w.discovered, l.discovered, String), lastRentDay: later(a.lastRentDay, b.lastRentDay),
+  };
+}

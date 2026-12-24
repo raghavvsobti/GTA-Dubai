@@ -14,11 +14,13 @@
   "dependencies": {
     "@fontsource-variable/readex-pro": "^5.3.1",
     "@fontsource/mukta": "^5.3.1",
+    "earcut": "^3.3.0",
     "preact": "^11.3.0",
     "three": "^0.188.0"
   },
   "devDependencies": {
     "@preact/preset-vite": "^2.10.6",
+    "@types/earcut": "^3.0.0",
     "@types/node": "^26.6.12",
     "@types/three": "^0.188.0",
     "typescript": "^7.1.2",

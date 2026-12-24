@@ -1,0 +1,39 @@
+import { useEffect, useMemo, useRef } from 'preact/hooks';
+import type { CoverageRow } from '../../game/api';
+import { useSize, useUi } from '../ctx';
+import { Icon } from '../icons';
+import { useCoverage } from './coverage';
+import { MapEngine, type Insets, type Pin } from './view';
+
+export const COVERAGE_MARK: Record<string, string> = { unverified: '?', partial: '/', verified: '✓' };
+const NONE: Insets = { l: 40, t: 50, r: 40, b: 30 };
+
+interface Props {
+  routes?: { line: ArrayLike<number>; main: boolean }[]; pins?: Pin[]; coverage?: boolean; still?: boolean; label: string;
+  /** points to show. The camera moves when focusKey changes */ focus?: ArrayLike<number>; focusKey?: string; inset?: Insets; maxK?: number;
+  onTap?: (x: number, y: number) => void; locate?: () => ArrayLike<number>;
+}
+
+/** Road map drawn from the routing graph. */
+export function MapView({ routes = [], pins = [], coverage = false, still = false, label, focus, focusKey = '', inset = NONE, maxK, onTap, locate }: Props) {
+  const { api, lang, settings, tr } = useUi(), [box, size] = useSize<HTMLDivElement>(), canvas = useRef<HTMLCanvasElement>(null), engine = useRef<MapEngine | null>(null), districts = useCoverage(), fitted = useRef('');
+  const g = api.graph;
+  useEffect(() => { if (!g || !canvas.current) return; const e = engine.current = new MapEngine(canvas.current, g, !still); return () => { e.dispose(); engine.current = null; }; }, [g, still]);
+  useEffect(() => { engine.current?.resize(size.w, size.h); }, [size, g]);
+  const layer = useMemo(() => ({ lang, districts, coverage, routes, pins, gulf: tr('gulf'), statusMark: (r: CoverageRow) => COVERAGE_MARK[r.status] ?? '?' }), [lang, districts, coverage, routes, pins]);
+  useEffect(() => { engine.current?.setLayer(layer); }, [layer, g]);
+  useEffect(() => { const e = engine.current; if (e) { e.onTap = onTap ?? null; e.still = settings.reduceMotion; } });
+  useEffect(() => {
+    if (!focus?.length || !size.w || !engine.current) return;
+    const id = `${focusKey}/${size.w}x${size.h}`; if (fitted.current === id) return;
+    engine.current.fit(focus, inset, fitted.current ? 550 : 0, maxK); fitted.current = id;
+  }, [focusKey, size, g, focus]);
+  return <div class="map" ref={box}>
+    <canvas ref={canvas} tabIndex={still ? -1 : 0} role={still ? 'img' : 'application'} aria-label={label} />
+    {!still && <div class="map-tools">
+      {locate && <button class="tool" aria-label={tr('centre')} onClick={() => engine.current?.fit(locate(), inset, 550, .35)}><Icon n="locate" /></button>}
+      <button class="tool" aria-label={tr('zoom_in')} onClick={() => engine.current?.zoomBy(1.8)}><Icon n="plus" /></button>
+      <button class="tool" aria-label={tr('zoom_out')} onClick={() => engine.current?.zoomBy(1 / 1.8)}><Icon n="minus" /></button>
+    </div>}
+  </div>;
+}

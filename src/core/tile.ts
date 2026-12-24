@@ -32,17 +32,17 @@ export function decodeEdge(r: any[], ox: number, oy: number, tile: string): Edge
 
 export function decodeTile(j: any, size = 1000): Tile {
   const [tx, ty] = j.t, ox = tx * size, oy = ty * size, hn: number = j.hn, key = `${tx}_${ty}`;
-  const h = new Float32Array(hn * hn);
-  for (let r = 0; r < hn; r++) {
-    let v = r ? h[(r - 1) * hn] * 10 + j.h[r * hn] : j.h[0];
-    h[r * hn] = v / 10;
-    for (let c = 1; c < hn; c++) { v += j.h[r * hn + c]; h[r * hn + c] = v / 10; }
+  const hm: number = j.hm ?? 0, w = hn + 2 * hm, h = new Float32Array(w * w);
+  for (let r = 0; r < w; r++) {
+    let v = r ? Math.round(h[(r - 1) * w] * 10) + j.h[r * w] : j.h[0];
+    h[r * w] = v / 10;
+    for (let c = 1; c < w; c++) { v += j.h[r * w + c]; h[r * w + c] = v / 10; }
   }
   const pts = (a?: number[][]): PointObj[] => (a ?? []).map(p => ({ x: ox + p[0] / 10, y: oy + p[1] / 10, h: p[2] / 100, o: p[3] / 10, k: p[4] }));
   let skip: Uint8Array | null = null;
   if (j.sk) { skip = new Uint8Array((hn - 1) * (hn - 1)); let i = 0; for (const d of j.sk) { i += d; skip[i] = 1; } }
   return {
-    key, tx, ty, ox, oy, hn, h,
+    key, tx, ty, ox, oy, hn, hm, h,
     edges: j.e.map((e: any[]) => decodeEdge(e, ox, oy, key)),
     buildings: j.b.map((b: any[]) => {
       const rs = rings(b.slice(5), 10), o = rs[0];

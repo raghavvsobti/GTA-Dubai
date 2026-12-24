@@ -1,0 +1,163 @@
+import type { World } from './world';
+import type { Edge } from './types';
+
+export interface VehicleSpec {
+  id: string; mass: number; wheelbase: number; track: number; length: number; width: number; cgh: number; /** share of weight on the front axle */ front: number;
+  wheelR: number; powerKw: number; torque: number; redline: number; gears: number[]; final: number; drive: 'fwd' | 'rwd' | 'awd'; ev?: boolean;
+  brake: number; grip: number; cda: number; maxSteer: number; spring: number; damper: number;
+}
+const base = { cgh: .54, gears: [3.9, 2.35, 1.6, 1.18, .92, .73], final: 3.9, brake: 1.02, grip: 1.0, maxSteer: .61, spring: 26000, damper: 2600, redline: 6400, wheelR: .33, track: 1.58 };
+/** sahra follows the published class of a 2.5 l mid-size sedan: about 140 kW, 1500 kg, front drive. */
+export const SPECS: Record<string, VehicleSpec> = {
+  mina: { ...base, id: 'mina', mass: 1090, wheelbase: 2.52, length: 3.95, width: 1.72, front: .62, powerKw: 78, torque: 142, drive: 'fwd', cda: .66, grip: .95, wheelR: .30, track: 1.49 },
+  sahra: { ...base, id: 'sahra', mass: 1500, wheelbase: 2.82, length: 4.9, width: 1.85, front: .60, powerKw: 140, torque: 244, drive: 'fwd', cda: .60 },
+  wadi: { ...base, id: 'wadi', mass: 2150, wheelbase: 2.85, length: 4.95, width: 1.98, front: .54, powerKw: 210, torque: 400, drive: 'awd', cda: .95, cgh: .72, grip: .94, wheelR: .39, track: 1.66, spring: 32000 },
+  noor: { ...base, id: 'noor', mass: 2050, wheelbase: 3.2, length: 5.3, width: 1.92, front: .53, powerKw: 320, torque: 520, drive: 'rwd', cda: .62, grip: 1.05, wheelR: .36, spring: 24000 },
+  saqr: { ...base, id: 'saqr', mass: 1480, wheelbase: 2.5, length: 4.5, width: 1.93, front: .44, powerKw: 390, torque: 560, drive: 'rwd', cda: .62, grip: 1.2, cgh: .46, wheelR: .35, redline: 7600, spring: 42000, damper: 4200, brake: 1.15 },
+  jabal: { ...base, id: 'jabal', mass: 2250, wheelbase: 3.25, length: 5.4, width: 1.95, front: .57, powerKw: 200, torque: 480, drive: 'awd', cda: 1.05, cgh: .78, grip: .9, wheelR: .4, track: 1.66, redline: 5200, spring: 34000 },
+  barq: { ...base, id: 'barq', mass: 2000, wheelbase: 2.9, length: 4.75, width: 1.92, front: .49, powerKw: 258, torque: 490, drive: 'awd', cda: .58, cgh: .46, ev: true, gears: [1], final: 9.0, redline: 16000, wheelR: .35 },
+};
+
+export interface Controls { steer: number; throttle: number; brake: number; handbrake: boolean }
+export interface Contact { kind: 'building' | 'barrier' | 'vehicle' | 'object'; speed: number; x: number; y: number }
+export interface Assists { abs: boolean; tc: boolean; steer: boolean }
+
+const G = 9.81;
+/** Load-sensitive bicycle model with four suspension points. Heading is counter-clockwise from east. */
+export class Vehicle {
+  x = 0; y = 0; z = 0; heading = 0; vx = 0; vy = 0; yaw = 0; vz = 0;
+  pitch = 0; roll = 0; private pv = 0; private rv = 0;
+  steer = 0; rpm = 800; /** -1 reverse, 0 neutral, 1.. */ gear = 1; manual = false; private shiftT = 0; spin = 0; slip = 0;
+  ax = 0; ay = 0; wheels = [0, 0, 0, 0]; edge: Edge | null = null; paved = true; offWheels = 0; onDeck = false; airborne = false;
+  contacts: Contact[] = []; damage = 0; private hold = 0; assists: Assists = { abs: true, tc: true, steer: true };
+  constructor(public spec: VehicleSpec, private world: World) {}
+  get speed() { return Math.hypot(this.vx, this.vy); }
+  get kmh() { return Math.abs(this.vx) * 3.6; }
+
+  place(x: number, y: number, heading: number, z?: number) {
+    this.x = x; this.y = y; this.heading = heading; this.z = this.world.surface(x, y, z ?? 1e4 > 0 ? (z ?? this.world.terrain(x, y)) + .5 : 0).z;
+    this.vx = this.vy = this.yaw = this.vz = this.pitch = this.roll = this.pv = this.rv = 0; this.gear = 1; this.contacts.length = 0;
+  }
+
+  step(dt: number, c: Controls, wet: number) {
+    const s = this.spec, W = this.world, m = s.mass, L = s.wheelbase, a = L * (1 - s.front), b = L * s.front;
+    // Steering: rate limited, and the lock narrows with speed like a real driver's hands.
+    const lock = this.assists.steer ? s.maxSteer / (1 + (this.speed / 15) ** 1.7) + .012 : s.maxSteer, target = -c.steer * lock, rate = (this.assists.steer ? 1.5 : 2.6) * dt; this.steer += Math.max(-rate, Math.min(rate, target - this.steer));
+    const ch = Math.cos(this.heading), sh = Math.sin(this.heading);
+    // Wheel contact heights
+    let off = 0, hz = 0; this.onDeck = false;
+    for (let i = 0; i < 4; i++) {
+      const fx = i < 2 ? a : -b, lat = (i % 2 ? -1 : 1) * s.track / 2, wx = this.x + ch * fx - sh * lat, wy = this.y + sh * fx + ch * lat, q = W.surface(wx, wy, this.z);
+      this.wheels[i] = q.z; hz += q.z / 4; if (!q.edge) off++; if (q.deck) this.onDeck = true; if (i === 0) this.edge = q.edge;
+    }
+    this.offWheels = off; this.paved = off < 3;
+    const mu = s.grip * (off >= 3 ? .58 : this.edge && this.edge.flags & 128 ? .68 : 1.0) * (1 - .30 * wet * (off < 3 ? 1 : 0));
+    // Ride height and attitude
+    const zErr = hz - this.z; this.airborne = zErr < -.35;
+    if (this.airborne) { this.vz -= G * dt; this.z += this.vz * dt; } else { const k = Math.min(1, dt * 26); this.vz = zErr * k / dt; this.z += Math.max(-.9, Math.min(.9, zErr)) * k; }
+    const gp = Math.atan2((this.wheels[0] + this.wheels[1] - this.wheels[2] - this.wheels[3]) / 2, L), gr = Math.atan2((this.wheels[1] + this.wheels[3] - this.wheels[0] - this.wheels[2]) / 2, s.track);
+    const kp = s.spring * 4 / m, cd = s.damper * 4 / m;
+    this.pv += ((gp + this.ax * s.cgh / (L * kp) * 1.5 - this.pitch) * kp - this.pv * cd) * dt; this.pitch += this.pv * dt; this.rv += ((gr + this.ay * s.cgh / (s.track * kp) * 1.6 - this.roll) * kp - this.rv * cd) * dt; this.roll += this.rv * dt;
+
+    // Engine and gearbox
+    const vw = this.vx, ratio = this.gear === 0 ? 0 : (this.gear < 0 ? s.gears[0] * .95 : s.gears[Math.min(this.gear, s.gears.length) - 1]) * s.final, wheelRpm = Math.abs(vw) / s.wheelR * 9.549;
+    const idle = s.ev ? 0 : 780; const want = Math.max(idle + c.throttle * (s.ev ? 0 : 1300) * Math.exp(-Math.abs(vw) / 4), wheelRpm * ratio); this.rpm += (Math.min(want, s.redline * 1.03) - this.rpm) * Math.min(1, dt * 12); if (this.gear === 0) this.rpm += (idle + c.throttle * (s.redline - idle) - this.rpm) * Math.min(1, dt * 5);
+    this.shiftT = Math.max(0, this.shiftT - dt); if (!this.manual) this.autoShift(c, wheelRpm);
+    const x = this.rpm / s.redline, curve = s.ev ? 1 : .62 + .9 * x - .55 * x * x - .25 * Math.max(0, x - .85), peak = s.powerKw * 1000 / Math.max(this.rpm / 9.549, 1);
+    let drive = this.gear === 0 || this.shiftT > 0 ? 0 : Math.min(s.torque * curve, peak) * c.throttle * ratio * .9 / s.wheelR * (this.gear < 0 ? -1 : 1); if (this.rpm > s.redline) drive = 0;
+    if (!s.ev && this.gear === 1 && !c.brake && !this.manual && c.throttle < .05 && this.vx < 1.8) drive += m * .28; // idle creep
+    if (this.gear < 0 && !c.brake && c.throttle < .05 && this.vx > -1.4 && !this.manual) drive -= m * .25;
+    const engBrake = c.throttle < .03 && Math.abs(vw) > 1 ? -Math.sign(vw) * m * (s.ev ? .9 : .22 + .10 * Math.min(ratio / 8, 1.4)) : 0;
+
+    // Axle loads with longitudinal transfer
+    const dF = this.ax * m * s.cgh / L, Nf = Math.max(200, m * G * s.front - dF), Nr = Math.max(200, m * G * (1 - s.front) + dF);
+    const sf = s.drive === 'fwd' ? 1 : s.drive === 'awd' ? .45 : 0; let Fxf = drive * sf + engBrake * sf, Fxr = drive * (1 - sf) + engBrake * (1 - sf);
+    const cf = mu * Nf, cr = mu * Nr; this.spin = Math.max(Math.abs(Fxf) - cf, Math.abs(Fxr) - cr, 0) / (m * 2);
+    if (this.assists.tc) { Fxf = clamp(Fxf, cf * .9); Fxr = clamp(Fxr, cr * .9); } else { if (Math.abs(Fxf) > cf) Fxf = Math.sign(Fxf) * cf * .82; if (Math.abs(Fxr) > cr) Fxr = Math.sign(Fxr) * cr * .82; }
+    const dirv = Math.abs(vw) > .08 ? Math.sign(vw) : 0; let Bf = c.brake * s.brake * m * G * .68, Br = c.brake * s.brake * m * G * .32; let lockR = false, lockF = false;
+    if (this.assists.abs) { Bf = Math.min(Bf, cf * .96); Br = Math.min(Br, cr * .92); } else { if (Bf > cf) { Bf = cf * .78; lockF = true; } if (Br > cr) { Br = cr * .78; lockR = true; } }
+    if (c.handbrake) { Br = Math.max(Br, cr * .8); lockR = Math.abs(vw) > 2; }
+    Fxf -= dirv * Bf; Fxr -= dirv * Br;
+
+    // Lateral tyre forces with a friction ellipse
+    const spd = Math.max(Math.abs(vw), .6), sg = vw >= 0 ? 1 : -1, af = Math.atan2(this.vy + a * this.yaw, spd) - this.steer * sg, ar = Math.atan2(this.vy - b * this.yaw, spd);
+    const tyre = (al: number, N: number, mu_: number, B: number) => -mu_ * N * Math.sin(1.42 * Math.atan(B * al));
+    const ef = Math.sqrt(Math.max(.05, 1 - (Fxf / cf) ** 2)), er = Math.sqrt(Math.max(.05, 1 - (Fxr / cr) ** 2));
+    const Fyf = tyre(af, Nf, mu * (lockF ? .3 : 1), 9.5) * ef, Fyr = tyre(ar, Nr, mu * (lockR ? .45 : 1), 11) * er; this.slip = Math.max(0, Math.max(Math.abs(af), Math.abs(ar)) - .12);
+    const drag = .5 * 1.17 * s.cda * vw * Math.abs(vw), roll = Math.sign(vw) * Math.min(1, Math.abs(vw)) * m * G * (off >= 3 ? .075 : .012), grade = m * G * Math.sin(gp);
+    const cs = Math.cos(this.steer), sn = Math.sin(this.steer); let fx = Fxf * cs - Fyf * sn + Fxr - drag - roll - grade, fy = Fyf * cs + Fxf * sn + Fyr; if (this.airborne) { fx = -drag; fy = 0; }
+    const Iz = m * a * b * 1.12, AX = fx / m, AY = fy / m;
+    // Below walking pace tyre slip is ill-defined: blend to a rolling kinematic model.
+    const bl = Math.min(1, Math.max(0, (Math.abs(vw) - 1.5) / 3)), vx0 = this.vx;
+    this.vx += (AX + this.vy * this.yaw * bl) * dt; const ky = this.vx * Math.tan(this.steer) / L;
+    this.vy = (this.vy + (AY - vx0 * this.yaw) * dt) * bl + ky * b * (1 - bl); this.yaw = (this.yaw + (a * (Fyf * cs + Fxf * sn) - b * Fyr) / Iz * dt) * bl + ky * (1 - bl);
+    // Brakes and tyres hold a stopped car on a slope.
+    const holding = (c.brake > .05 || c.handbrake) && Math.abs(this.vx) < .35 && Math.abs(vx0) < .5; if (holding || (c.brake > .05 && Math.sign(this.vx) !== Math.sign(vx0) && vx0 !== 0)) { this.vx = 0; this.vy = 0; this.yaw = 0; }
+    this.ax += ((this.vx - vx0) / dt - this.ax) * Math.min(1, dt * 14); this.ay += (this.vx * this.yaw - this.ay) * Math.min(1, dt * 14);
+    this.heading += this.yaw * dt; if (this.heading > Math.PI) this.heading -= 2 * Math.PI; else if (this.heading < -Math.PI) this.heading += 2 * Math.PI;
+    const c2 = Math.cos(this.heading), s2 = Math.sin(this.heading); this.x += (c2 * this.vx - s2 * this.vy) * dt; this.y += (s2 * this.vx + c2 * this.vy) * dt;
+    this.collideWorld();
+  }
+
+  private autoShift(c: Controls, wr: number) {
+    const s = this.spec, n = s.gears.length;
+    // Brake at standstill, held for a moment, selects reverse; throttle selects drive.
+    if (this.gear < 0) return;
+    if (s.ev) { this.gear = 1; return; }
+    if (this.gear === 0) return;
+    const up = s.redline * (.34 + .56 * c.throttle ** 1.3), dn = s.redline * (.17 + .34 * c.throttle ** 1.5), at = (g: number) => wr * s.gears[g - 1] * s.final;
+    if (this.shiftT <= 0) { if (this.gear < n && at(this.gear) > up) { this.gear++; this.shiftT = .16; } else if (this.gear > 1 && at(this.gear) < dn && at(this.gear - 1) < s.redline * .92) { this.gear--; this.shiftT = .12; } }
+  }
+  /** Drive selector for automatics: returns true when the request is accepted. */
+  select(g: -1 | 0 | 1) { if (Math.abs(this.vx) > 1.6 && g !== 0) return false; this.gear = g; return true; }
+  shift(d: 1 | -1) { const g = this.gear + d; if (g < -1 || g > this.spec.gears.length || (g < 0 && this.vx > 1.6) || (g > 0 && this.vx < -1.6)) return; this.gear = g; this.shiftT = .1; }
+  /** Pedal logic for one-axis input: brake held at rest engages reverse. */
+  autoReverse(c: Controls, dt: number): Controls {
+    if (this.manual) return c;
+    if (this.gear >= 0) { this.hold = c.brake > .5 && this.speed < .3 && c.throttle < .1 ? this.hold + dt : 0; if (this.hold > .55) { this.select(-1); this.hold = 0; } return c; }
+    if (c.throttle > .2 && this.vx > -.4) { this.select(1); return c; }
+    return { ...c, throttle: c.brake, brake: c.throttle };
+  }
+
+  corners(pad = 0): [number, number][] {
+    const s = this.spec, c = Math.cos(this.heading), n = Math.sin(this.heading), l = s.length / 2 + pad, w = s.width / 2 + pad; return [[l, w], [l, -w], [-l, -w], [-l, w]].map(([f, t]) => [this.x + c * f - n * t, this.y + n * f + c * t]);
+  }
+
+  /** Push out along n and remove the closing speed. Returns the impact speed. */
+  hit(nx: number, ny: number, depth: number, px: number, py: number, kind: Contact['kind'], ov = 0, bounce = .18): number {
+    this.x += nx * depth; this.y += ny * depth;
+    const c = Math.cos(this.heading), s = Math.sin(this.heading); let wx = c * this.vx - s * this.vy, wy = s * this.vx + c * this.vy; const rx = px - this.x, ry = py - this.y, cvx = wx - this.yaw * ry, cvy = wy + this.yaw * rx, vn = cvx * nx + cvy * ny - ov;
+    if (vn >= 0) return 0; const m = this.spec.mass, I = m * 1.9, rn = rx * ny - ry * nx, j = -(1 + bounce) * vn / (1 / m + rn * rn / I), tx = -ny, ty = nx, vt = cvx * tx + cvy * ty, jt = -Math.sign(vt) * Math.min(Math.abs(vt) * m * .3, j * .35);
+    wx += (nx * j + tx * jt) / m; wy += (ny * j + ty * jt) / m; this.yaw += (rn * j + (rx * ty - ry * tx) * jt) / I * .7; this.yaw = clamp(this.yaw, 4); this.vx = c * wx + s * wy; this.vy = -s * wx + c * wy;
+    const v = -vn; if (v > .8) { this.contacts.push({ kind, speed: v, x: px, y: py }); this.damage = Math.min(1, this.damage + Math.max(0, v - 1.5) ** 1.5 / 160); } return v;
+  }
+
+  private collideWorld() {
+    const W = this.world, C = this.corners();
+    for (const [px, py] of C) {
+      // Parapets: leaving a deck or a cutting sideways means hitting its wall.
+      const q = W.surface(px, py, this.z + .4);
+      if (Math.abs(q.z - this.z) > 1.3 && this.edge) {
+        const e = this.edge, p = W.project(e, this.x, this.y), over = Math.abs(W.project(e, px, py).lat) - e.hw; if (over > 0 && over < 3) { const sd = Math.sign(p.lat) || 1, nx = -Math.sin(p.h) * sd, ny = Math.cos(p.h) * sd; this.hit(nx, ny, over + .01, px, py, 'barrier'); }
+      }
+    }
+    if (this.edge && this.offWheels < 2) return; // Roads under buildings stay open.
+    for (const { t, b } of W.buildingsNear(this.x, this.y)) {
+      const lx = this.x - t.ox, ly = this.y - t.oy, R = this.spec.length / 2 + .2; if (lx < b.minx - R || lx > b.maxx + R || ly < b.miny - R || ly > b.maxy + R || this.z > t.h[0] + b.h + 20) continue;
+      const r = b.rings[0]; let bd = Infinity, bx = 0, by = 0, bnx = 0, bny = 0;
+      for (const [cx, cy] of C) { const x = cx - t.ox, y = cy - t.oy; if (!inside(r, x, y)) continue; let d = Infinity, nx = 0, ny = 0; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) { const dx = r[i] - r[j], dy = r[i + 1] - r[j + 1], u = Math.max(0, Math.min(1, ((x - r[j]) * dx + (y - r[j + 1]) * dy) / (dx * dx + dy * dy || 1))), ex = r[j] + dx * u - x, ey = r[j + 1] + dy * u - y, q = Math.hypot(ex, ey); if (q < d) { d = q; nx = ex / (q || 1); ny = ey / (q || 1); } } if (d < bd) { bd = d; bx = cx; by = cy; bnx = nx; bny = ny; } }
+      // Building corners poking into the car
+      if (bd === Infinity) { const c = Math.cos(this.heading), s = Math.sin(this.heading), hl = this.spec.length / 2, hw = this.spec.width / 2; for (let i = 0; i < r.length; i += 2) { const dx = r[i] - lx, dy = r[i + 1] - ly, f = dx * c + dy * s, w = -dx * s + dy * c; if (Math.abs(f) < hl && Math.abs(w) < hw) { const a = hl - Math.abs(f), k = hw - Math.abs(w); bx = r[i] + t.ox; by = r[i + 1] + t.oy; if (a < k) { const g = -Math.sign(f); bnx = c * g; bny = s * g; bd = a; } else { const g = -Math.sign(w); bnx = -s * g; bny = c * g; bd = k; } break; } } }
+      if (bd < 3) this.hit(bnx, bny, bd + .01, bx, by, 'building');
+    }
+  }
+}
+const clamp = (v: number, m: number) => Math.max(-m, Math.min(m, v));
+export function inside(r: ArrayLike<number>, x: number, y: number) { let c = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > y !== r[j + 1] > y && x < (r[j] - r[i]) * (y - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; return c; }
+
+/** Separating axis test for two car boxes. Returns the push direction for A. */
+export function boxHit(ax: number, ay: number, ah: number, al: number, aw: number, bx: number, by: number, bh: number, bl: number, bw: number): { nx: number; ny: number; d: number } | null {
+  const dx = ax - bx, dy = ay - by; let best = Infinity, nx = 0, ny = 0;
+  for (const h of [ah, ah + Math.PI / 2, bh, bh + Math.PI / 2]) { const ux = Math.cos(h), uy = Math.sin(h), ra = al / 2 * Math.abs(Math.cos(ah - h)) + aw / 2 * Math.abs(Math.sin(ah - h)), rb = bl / 2 * Math.abs(Math.cos(bh - h)) + bw / 2 * Math.abs(Math.sin(bh - h)), p = dx * ux + dy * uy, o = ra + rb - Math.abs(p); if (o <= 0) return null; if (o < best) { best = o; const s = Math.sign(p) || 1; nx = ux * s; ny = uy * s; } }
+  return { nx, ny, d: best };
+}

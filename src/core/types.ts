@@ -36,7 +36,8 @@ export interface BuildingPart { h: number; mh: number; kind: number; roof: numbe
 
 export interface Tile {
   key: string; tx: number; ty: number; ox: number; oy: number;
-  hn: number; h: Float32Array;
+  /** height grid: hn vertices per side plus hm margin cells, so roads that leave the tile still drape */
+  hn: number; hm: number; h: Float32Array;
   edges: Edge[]; buildings: Building[]; parts: BuildingPart[];
   /** polygons are local metres relative to ox, oy: [outer, ...holes] */
   fillets: Float32Array[][]; sidewalks: Float32Array[][]; medians: Float32Array[][];
