@@ -1,0 +1,15 @@
+{
+  "note": "Positions and footprints come from OpenStreetMap building polygons (ODbL). x/y are local metres from the world origin. rot is the footprint long axis in degrees.",
+  "landmarks": [
+    {"id": "burj_khalifa", "name": "Burj Khalifa", "ar": "برج خليفة", "hi": "बुर्ज ख़लीफ़ा", "x": -2604.7, "y": -5294.0, "rot": -126.1, "size": [159, 139], "height": 828, "clear": 60},
+    {"id": "museum_future", "name": "Museum of the Future", "ar": "متحف المستقبل", "hi": "भविष्य का संग्रहालय", "x": -1831, "y": -2868, "rot": 58, "size": [103, 60], "height": 77, "clear": 40},
+    {"id": "dubai_frame", "name": "Dubai Frame", "ar": "برواز دبي", "hi": "दुबई फ़्रेम", "x": 37.1, "y": -1057.0, "rot": 158.6, "size": [92.5, 19], "height": 150, "clear": 30},
+    {"id": "burj_al_arab", "name": "Burj Al Arab", "ar": "برج العرب", "hi": "बुर्ज अल अरब", "x": -11561.0, "y": -11481.9, "rot": 120.0, "size": [104.9, 71.2], "height": 321, "clear": 40},
+    {"id": "atlantis", "name": "Atlantis The Palm", "ar": "أتلانتس", "hi": "अटलांटिस", "x": -18446.1, "y": -12676.1, "rot": -129.1, "size": [265.3, 124.2], "height": 90, "clear": 30},
+    {"id": "ain_dubai", "name": "Ain Dubai", "ar": "عين دبي", "hi": "ऐन दुबई", "x": -17776.9, "y": -18260.6, "rot": 101.4, "size": [241.8, 12.2], "height": 250, "clear": 40},
+    {"id": "emirates_office", "name": "Emirates Office Tower", "ar": "برج مكاتب الإمارات", "hi": "एमिरेट्स ऑफ़िस टावर", "x": -1776.0, "y": -3037.2, "rot": -62.4, "size": [53.8, 46.7], "height": 355, "clear": 18},
+    {"id": "emirates_hotel", "name": "Jumeirah Emirates Towers", "ar": "جميرا أبراج الإمارات", "hi": "जुमेरा एमिरेट्स टावर्स", "x": -1649.3, "y": -3033.2, "rot": 120.6, "size": [53.8, 46.7], "height": 309, "clear": 18},
+    {"id": "cayan", "name": "Cayan Tower", "ar": "برج كيان", "hi": "कायान टावर", "x": -15619.0, "y": -17510.7, "rot": -129.6, "size": [40.0, 36.9], "height": 306, "clear": 18},
+    {"id": "jumeirah_beach", "name": "Jumeirah Beach Hotel", "ar": "فندق شاطئ جميرا", "hi": "जुमेरा बीच होटल", "x": -11018.2, "y": -11452.9, "rot": 62.9, "size": [284.7, 47.9], "height": 104, "clear": 30}
+  ]
+}

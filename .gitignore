@@ -1,0 +1,14 @@
+node_modules/
+dist/
+release/
+.cache/
+*.log
+.DS_Store
+__pycache__/
+test-results/
+server/data/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/app/src/main/assets/public/

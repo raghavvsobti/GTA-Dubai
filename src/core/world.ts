@@ -1,0 +1,156 @@
+import { EF, type Edge, type LanePos, type Tile, type Dir, type Building } from './types';
+
+const CELL = 50, TILE = 1000;
+const ck = (i: number, j: number) => (i + 4096) * 8192 + (j + 4096);
+
+/** Index of the tiles near the player. Answers height, lane and collision queries. */
+export class World {
+  tiles = new Map<string, Tile>();
+  edges = new Map<number, Edge>();
+  nodes = new Map<number, Edge[]>();
+  private cells = new Map<number, Edge[]>();
+  private bcells = new Map<number, { t: Tile; b: Building }[]>();
+
+  add(t: Tile) {
+    if (this.tiles.has(t.key)) return;
+    this.tiles.set(t.key, t);
+    for (const e of t.edges) {
+      this.edges.set(e.id, e);
+      for (const n of e.a === e.b ? [e.a] : [e.a, e.b]) (this.nodes.get(n) ?? this.nodes.set(n, []).get(n)!).push(e);
+      this.eachCell(e, k => { (this.cells.get(k) ?? this.cells.set(k, []).get(k)!).push(e); });
+    }
+    for (const b of t.buildings) if (b.mh < 3 && b.kind !== 11) {
+      for (let i = Math.floor((t.ox + b.minx) / CELL); i <= Math.floor((t.ox + b.maxx) / CELL); i++)
+        for (let j = Math.floor((t.oy + b.miny) / CELL); j <= Math.floor((t.oy + b.maxy) / CELL); j++) {
+          const k = ck(i, j); (this.bcells.get(k) ?? this.bcells.set(k, []).get(k)!).push({ t, b });
+        }
+    }
+  }
+
+  remove(key: string) {
+    const t = this.tiles.get(key); if (!t) return;
+    this.tiles.delete(key);
+    for (const e of t.edges) {
+      this.edges.delete(e.id);
+      for (const n of [e.a, e.b]) { const l = this.nodes.get(n)?.filter(q => q !== e); if (l?.length) this.nodes.set(n, l); else this.nodes.delete(n); }
+      this.eachCell(e, k => { const l = this.cells.get(k)?.filter(q => q !== e); if (l?.length) this.cells.set(k, l); else this.cells.delete(k); });
+    }
+    for (const [k, l] of this.bcells) { const m = l.filter(q => q.t !== t); if (m.length !== l.length) m.length ? this.bcells.set(k, m) : this.bcells.delete(k); }
+  }
+
+  private eachCell(e: Edge, f: (k: number) => void) {
+    const seen = new Set<number>(), pad = e.hw + 2;
+    for (let i = 1; i < e.x.length; i++) {
+      const x0 = Math.min(e.x[i], e.x[i - 1]) - pad, x1 = Math.max(e.x[i], e.x[i - 1]) + pad, y0 = Math.min(e.y[i], e.y[i - 1]) - pad, y1 = Math.max(e.y[i], e.y[i - 1]) + pad;
+      for (let a = Math.floor(x0 / CELL); a <= Math.floor(x1 / CELL); a++) for (let b = Math.floor(y0 / CELL); b <= Math.floor(y1 / CELL); b++) {
+        const k = ck(a, b); if (!seen.has(k)) { seen.add(k); f(k); }
+      }
+    }
+  }
+
+  edgesNear(x: number, y: number): Edge[] { return this.cells.get(ck(Math.floor(x / CELL), Math.floor(y / CELL))) ?? []; }
+  buildingsNear(x: number, y: number) { return this.bcells.get(ck(Math.floor(x / CELL), Math.floor(y / CELL))) ?? []; }
+
+  terrain(x: number, y: number): number {
+    const t = this.tiles.get(`${Math.floor(x / TILE)}_${Math.floor(y / TILE)}`);
+    return t ? terrainAt(t, x - t.ox, y - t.oy) : 2;
+  }
+
+  /** Closest point on an edge: station from node a, signed offset (right of a→b is positive), segment, distance beyond the ends. */
+  project(e: Edge, x: number, y: number) {
+    let best = Infinity, bi = 1, bt = 0;
+    for (let i = 1; i < e.x.length; i++) {
+      const ax = e.x[i - 1], ay = e.y[i - 1], dx = e.x[i] - ax, dy = e.y[i] - ay, l2 = dx * dx + dy * dy || 1e-9;
+      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l2));
+      const d = (ax + dx * t - x) ** 2 + (ay + dy * t - y) ** 2;
+      if (d < best) { best = d; bi = i; bt = t; }
+    }
+    const dx = e.x[bi] - e.x[bi - 1], dy = e.y[bi] - e.y[bi - 1], l = Math.hypot(dx, dy) || 1e-6;
+    const px = e.x[bi - 1] + dx * bt, py = e.y[bi - 1] + dy * bt;
+    const along = ((x - px) * dx + (y - py) * dy) / l, lat = ((x - px) * dy - (y - py) * dx) / l;
+    return { s: e.s[bi - 1] + l * bt, lat, over: Math.abs(along), i: bi, t: bt, h: Math.atan2(dy, dx), o: e.o[bi - 1] + (e.o[bi] - e.o[bi - 1]) * bt, d: Math.sqrt(best) };
+  }
+
+  /** Road surface under a point. zRef picks the right deck where roads stack. */
+  surface(x: number, y: number, zRef: number): { z: number; edge: Edge | null; paved: boolean; deck: boolean; edgeDist: number } {
+    const tz = this.terrain(x, y);
+    let bz = -Infinity, be: Edge | null = null, deck = false, ed = 0;
+    for (const e of this.edgesNear(x, y)) {
+      const p = this.project(e, x, y);
+      if (Math.abs(p.lat) > e.hw + .3 || p.over > .6) continue;
+      const w = Math.min(1, Math.abs(p.o) / .5), z = w >= 1 ? this.centreZ(e, p.i, p.t) : tz + p.o;
+      if (z > zRef + 1.6) continue;
+      if (z > bz + .02 || (z > bz - .02 && be && e.cls < be.cls)) { bz = Math.max(bz, z); be = e; deck = Math.abs(p.o) > .6; ed = e.hw - Math.abs(p.lat); }
+    }
+    if (be) return { z: bz, edge: be, paved: !(be.flags & EF.UNPAVED), deck, edgeDist: ed };
+    return { z: tz, edge: null, paved: false, deck: false, edgeDist: 0 };
+  }
+
+  centreZ(e: Edge, i: number, t: number) {
+    const x = e.x[i - 1] + (e.x[i] - e.x[i - 1]) * t, y = e.y[i - 1] + (e.y[i] - e.y[i - 1]) * t;
+    return this.terrain(x, y) + e.o[i - 1] + (e.o[i] - e.o[i - 1]) * t;
+  }
+
+  /** Best lane match for a car. Heading and height break ties between stacked or crossing roads. */
+  locate(x: number, y: number, z: number, heading: number, prefer?: number): LanePos | null {
+    let best: LanePos | null = null, bc = Infinity;
+    const tz = this.terrain(x, y);
+    for (const e of this.edgesNear(x, y)) {
+      const p = this.project(e, x, y);
+      if (Math.abs(p.lat) > e.hw + 1.2 || p.over > 1.5) continue;
+      if (Math.abs(tz + p.o - z) > 3) continue;
+      let dh = angle(heading - p.h);
+      let dir: Dir = 1;
+      if (e.flags & EF.ONEWAY) dir = 1;
+      else dir = Math.abs(dh) <= Math.PI / 2 ? 1 : -1;
+      const latT = dir === 1 ? p.lat : -p.lat; if (dir === -1) dh = angle(dh + Math.PI);
+      const cost = Math.abs(p.lat) / e.hw + Math.min(Math.abs(dh), Math.PI - Math.abs(dh)) * 2.2 + (Math.abs(dh) > 2 ? .25 : 0) + e.cls * .03 + (e.id === prefer ? -.35 : 0) + p.over * .4;
+      if (cost < bc) { bc = cost; best = this.lanePos(e, dir, dir === 1 ? p.s : e.len - p.s, latT, dh); }
+    }
+    return best;
+  }
+
+  lanePos(e: Edge, dir: Dir, s: number, lat: number, dh: number): LanePos {
+    const lanes = dir === 1 ? e.lf : e.lb, left = laneLeft(e, dir), k = Math.floor((lat - left) / e.lw);
+    const lane = k >= 0 && k < lanes ? k : -1;
+    return { edge: e, dir, s, lat, lane, lanes, laneOff: lane < 0 ? 0 : lat - (left + (lane + .5) * e.lw), dh };
+  }
+
+  /** World pose of a lane point. */
+  at(e: Edge, dir: Dir, s: number, lat: number): { x: number; y: number; z: number; h: number; o: number } {
+    let q = dir === 1 ? s : e.len - s; q = Math.max(0, Math.min(e.len, q));
+    let lo = 1, hi = e.s.length - 1;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (e.s[m] < q) lo = m + 1; else hi = m; }
+    const i = lo, d = e.s[i] - e.s[i - 1] || 1e-6, t = (q - e.s[i - 1]) / d, dx = (e.x[i] - e.x[i - 1]) / d, dy = (e.y[i] - e.y[i - 1]) / d;
+    const L = dir === 1 ? lat : -lat, x = e.x[i - 1] + (e.x[i] - e.x[i - 1]) * t + dy * L, y = e.y[i - 1] + (e.y[i] - e.y[i - 1]) * t - dx * L;
+    const o = e.o[i - 1] + (e.o[i] - e.o[i - 1]) * t;
+    return { x, y, z: this.terrain(x, y) + o, h: Math.atan2(dy, dx) + (dir === 1 ? 0 : Math.PI), o };
+  }
+
+  /** Legal continuations from the end of an edge. */
+  next(e: Edge, dir: Dir): { edge: Edge; dir: Dir; turn: number }[] {
+    const n = dir === 1 ? e.b : e.a, h = dir === 1 ? endH(e, true) : endH(e, false) + Math.PI, out: { edge: Edge; dir: Dir; turn: number }[] = [];
+    for (const q of this.nodes.get(n) ?? []) {
+      if (q.a === n && !(q === e && dir === -1)) out.push({ edge: q, dir: 1, turn: angle(endH(q, false) - h) });
+      if (q.b === n && !(q.flags & EF.ONEWAY) && !(q === e && dir === 1)) out.push({ edge: q, dir: -1, turn: angle(endH(q, true) + Math.PI - h) });
+    }
+    return out;
+  }
+}
+
+/** Lateral position of the left border of the first lane, seen in the travel direction. */
+export function laneLeft(e: Edge, dir: Dir): number {
+  const total = (e.lf + e.lb) * e.lw;
+  // Right-hand traffic: opposite lanes lie to the left.
+  return dir === 1 ? -total / 2 + e.lb * e.lw : -total / 2 + e.lf * e.lw;
+}
+export const laneCentre = (e: Edge, dir: Dir, lane: number) => laneLeft(e, dir) + (lane + .5) * e.lw;
+export const endH = (e: Edge, end: boolean) => { const n = e.x.length; const i = end ? n - 1 : 1; return Math.atan2(e.y[i] - e.y[i - 1], e.x[i] - e.x[i - 1]); };
+export const angle = (a: number) => { a = (a + Math.PI) % (2 * Math.PI); return a < 0 ? a + Math.PI : a - Math.PI; };
+
+export function terrainAt(t: Tile, lx: number, ly: number): number {
+  const n = t.hn - 1, c = TILE / n, u = Math.max(0, Math.min(n - 1e-6, lx / c)), v = Math.max(0, Math.min(n - 1e-6, ly / c)), i = u | 0, j = v | 0, fu = u - i, fv = v - j;
+  const h = t.h, w = t.hn, a = h[j * w + i], b = h[j * w + i + 1], d = h[(j + 1) * w + i], e = h[(j + 1) * w + i + 1];
+  // Same diagonal as the terrain mesh, so wheels touch what you see.
+  return fu >= fv ? a + (b - a) * fu + (e - b) * fv : a + (d - a) * fv + (e - d) * fu;
+}
