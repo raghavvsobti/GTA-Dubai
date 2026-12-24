@@ -12,7 +12,7 @@ export interface Bench { app: App; cfg: Config; base: string; dir: string; clock
 
 /** A real server on a free port with its own folder and clock. */
 export async function bench(change: Partial<Config> = {}): Promise<Bench> {
-  const dir = mkdtempSync(join(tmpdir(), 'dd-test-')), clock = { t: Date.parse('2026-12-24T10:00:00Z') };
+  const dir = mkdtempSync(join(tmpdir(), 'dd-test-')), clock = { t: Date.now() };
   for (const d of ['dist/admin', 'dist/assets', 'world/t', 'overrides']) mkdirSync(join(dir, d), { recursive: true });
   writeFileSync(join(dir, 'dist/index.html'), '<!doctype html>game'); writeFileSync(join(dir, 'dist/admin/index.html'), '<!doctype html>admin');
   writeFileSync(join(dir, 'secret.txt'), 'secret'); writeFileSync(join(dir, 'dist/.env'), 'secret');

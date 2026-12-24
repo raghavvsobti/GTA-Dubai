@@ -69,7 +69,8 @@ describe('static files', () => {
 
 describe('corrections', () => {
   it('goes from draft to published to rolled back, with a full audit trail', async () => {
-    const o = (await api('POST', 'overrides', { correction: speedFix() }, editor)).body; expect(o).toMatchObject({ state: 'draft', rev: 1, body: { op: 'edge.set', author: 'editor1', date: '2026-12-24' } });
+    const today = new Date(b.clock.t).toISOString().slice(0, 10);
+    const o = (await api('POST', 'overrides', { correction: speedFix() }, editor)).body; expect(o).toMatchObject({ state: 'draft', rev: 1, body: { op: 'edge.set', author: 'editor1', date: today } });
     expect((await api('POST', 'publish', { reason: 'too early' })).body.error.code).toBe('nothing_to_do');
     expect((await api('PATCH', `overrides/${o.id}`, { rev: 1, state: 'approved', reason: 'looks right' }, editor)).status).toBe(403);
     const e = await api('PUT', `overrides/${o.id}`, { rev: 1, correction: speedFix({ set: { speed: 90 } }), reason: 'better photo' }, editor); expect(e.body).toMatchObject({ rev: 2, body: { id: o.id, author: 'editor1', set: { speed: 90 } } });
@@ -81,7 +82,7 @@ describe('corrections', () => {
     b.clock.t = Math.max(b.clock.t, Date.now()) + 1000;
     const p = await api('POST', 'publish', { reason: 'first batch' }); expect(p.status).toBe(201); expect(p.body.release).toMatchObject({ kind: 'publish', count: 1, by: 'admin1' });
     expect(p.body.rebuild).toEqual(['cd pipeline', 'python3 04_build_network.py', 'python3 05_build_tiles.py -1,-1,1,1', 'python3 05_build_tiles.py --resume', 'python3 06_build_index.py']);
-    expect(b.corrections()).toEqual([{ id: o.id, ...speedFix({ set: { speed: 90 } }), author: 'editor1', date: '2026-12-24' }]); expect(readdirSync(join(b.dir, 'overrides'))).toEqual(['corrections.json']);
+    expect(b.corrections()).toEqual([{ id: o.id, ...speedFix({ set: { speed: 90 } }), author: 'editor1', date: today }]); expect(readdirSync(join(b.dir, 'overrides'))).toEqual(['corrections.json']);
     expect((await api('PUT', `overrides/${o.id}`, { rev: 4, correction: speedFix(), reason: 'edit live' }, editor)).body.error.code).toBe('state'); expect((await api('DELETE', `overrides/${o.id}`, { rev: 4, reason: 'delete live' })).body.error.code).toBe('state');
 
     const two = (await api('POST', 'overrides', { correction: { ...speedFix(), op: 'edge.close', set: undefined } }, editor)).body; await api('PATCH', `overrides/${two.id}`, { rev: 1, state: 'approved', reason: 'road is shut' });
