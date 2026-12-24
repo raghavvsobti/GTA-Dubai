@@ -11,7 +11,7 @@ export interface Agent {
   id: number; kind: Kind; colour: number; edge: Edge; dir: Dir; s: number; lane: number; lat: number; v: number; a: number; len: number; wid: number;
   next: { edge: Edge; dir: Dir; turn: number } | null; target: number; changing: number; wait: number; cool: number;
   /** driver: speed factor, headway s, max accel, politeness */ f: number; T: number; am: number; sloppy: boolean;
-  x: number; y: number; z: number; h: number; pitch: number; rx: number; ry: number; braking: boolean; ind: -1 | 0 | 1; siren: boolean; hold: number; crashed: number; /** when it last moved across other lanes */ cut: number; /** seconds left of pulling right to pass a stopped oncoming car */ squeeze: number;
+  x: number; y: number; z: number; h: number; pitch: number; rx: number; ry: number; braking: boolean; ind: -1 | 0 | 1; siren: boolean; hold: number; crashed: number; /** when it last moved across other lanes */ cut: number; /** seconds left of pulling right to pass a stopped oncoming car */ /** seconds left of passing a stopped car, and how tight */ slip: number; tight: number; squeeze: number;
 }
 export interface Ped { x: number; y: number; z: number; h: number; variant: number; v: number; phase: number; cross: Crossing | null; e: Edge; lat: number; to: number; s: number; dir: 1 | -1; waitT: number }
 export interface PlayerState { pos: LanePos | null; x: number; y: number; z: number; v: number; h: number; len: number; wid: number; ind: -1 | 0 | 1 }
@@ -59,7 +59,7 @@ export class Traffic {
     const [len, wid] = DIMS[kind], heavy = kind === 'truck' || kind === 'bus', slowKind = heavy || kind === 'cyclist' || kind === 'delivery'; const lane = slowKind ? n - 1 : Math.floor(this.rnd() * n), s = 5 + this.rnd() * (e.len - 10), pose = this.w.at(e, dir, s, laneCentre(e, dir, lane)), d = Math.hypot(pose.x - p.x, pose.y - p.y); if (d < min * .8 || d > this.radius) return null;
     for (const o of this.lanes.get(key(e, dir)) ?? []) if (o.lane === lane && Math.abs(o.s - s) < len / 2 + o.len / 2 + 9) return null; for (const o of this.near(pose.x, pose.y)) if (Math.hypot(o.x - pose.x, o.y - pose.y) < 8) return null;
     const f = heavy ? .78 : kind === 'cyclist' ? .3 : kind === 'delivery' ? .85 : .88 + this.rnd() * .2; const v = Math.min(this.limit(e) * f, kind === 'cyclist' ? 5 : 99) * (this.density === 'jam' ? .3 : this.density === 'peak' ? .6 : .85);
-    const a: Agent = { id: ++this.seq, kind, colour: paint(this.rnd()), edge: e, dir, s, lane, lat: laneCentre(e, dir, lane), v, a: 0, len, wid, next: null, target: lane, changing: 0, wait: 0, cool: 2 + this.rnd() * 5, f, T: .95 + this.rnd() * .7, am: heavy ? .9 : kind === 'cyclist' ? .6 : 1.6 + this.rnd() * .9, sloppy: this.rnd() < .12, x: pose.x, y: pose.y, z: pose.z, h: pose.h, pitch: 0, rx: pose.x - Math.cos(pose.h) * len * .6, ry: pose.y - Math.sin(pose.h) * len * .6, braking: false, ind: 0, siren: false, hold: 0, crashed: 0, cut: -99, squeeze: 0 };
+    const a: Agent = { id: ++this.seq, kind, colour: paint(this.rnd()), edge: e, dir, s, lane, lat: laneCentre(e, dir, lane), v, a: 0, len, wid, next: null, target: lane, changing: 0, wait: 0, cool: 2 + this.rnd() * 5, f, T: .95 + this.rnd() * .7, am: heavy ? .9 : kind === 'cyclist' ? .6 : 1.6 + this.rnd() * .9, sloppy: this.rnd() < .12, x: pose.x, y: pose.y, z: pose.z, h: pose.h, pitch: 0, rx: pose.x - Math.cos(pose.h) * len * .6, ry: pose.y - Math.sin(pose.h) * len * .6, braking: false, ind: 0, siren: false, hold: 0, crashed: 0, cut: -99, slip: 0, tight: 0, squeeze: 0 };
     this.plan(a); this.agents.push(a); const lk = key(e, dir), l = this.lanes.get(lk) ?? this.lanes.set(lk, []).get(lk)!; l.push(a); l.sort((q, w) => q.s - w.s); const g = gk(a.x, a.y); (this.grid.get(g) ?? this.grid.set(g, []).get(g)!).push(a); return a;
   }
   private limit(e: Edge) { return Math.max(e.speed, 20) / 3.6 * (e.flags & EF.ROUNDABOUT ? .6 : e.cls >= 5 ? .8 : 1); }
@@ -104,7 +104,7 @@ export class Traffic {
     for (const q of this.peds) if (q.cross && q.e === e && q.waitT < 0) { const cs = a.dir === 1 ? q.cross.s : L - q.cross.s, d = cs - a.s - half - 3; if (d > -1 && d < 40 && d > a.v * a.v / 9) stop = Math.min(stop, d); }
     if (stop < Infinity) acc = Math.min(acc, a.am + idm(Math.max(stop + 1.6, .3), 0));
     // Anything physically in front, whatever lane it belongs to
-    const ch = Math.cos(a.h), sh = Math.sin(a.h); const block = (x: number, y: number, z: number, v: number, h: number, l: number, wd: number, me: boolean) => { const dx = x - a.x, dy = y - a.y, f = dx * ch + dy * sh, s = -dx * sh + dy * ch; if (f < half || f > 9 + a.v * .9 || Math.abs(z - a.z) > 3) return; const cr = Math.abs(Math.sin(h - a.h)); if (me && v < .5 && a.wait > 3 && f < half + 8 && Math.cos(h - a.h) < -.7) { a.squeeze = 6; if (Math.abs(s) > (a.wid + wd) / 2 - .15) return; } if (Math.abs(s) < (a.wid + wd) / 2 + .15 + cr * l * .35) { if (!me && cr > .5 && a.wait > 5 && v < .4) return; acc = Math.min(acc, a.am + idm(f - half - (l / 2 * (1 - cr) + wd / 2 * cr), Math.max(0, v * Math.cos(h - a.h)))); } };
+    const ch = Math.cos(a.h), sh = Math.sin(a.h); const block = (x: number, y: number, z: number, v: number, h: number, l: number, wd: number, me: boolean) => { const dx = x - a.x, dy = y - a.y, f = dx * ch + dy * sh, s = -dx * sh + dy * ch; if (f < half || f > 9 + a.v * .9 || Math.abs(z - a.z) > 3) return; const cr = Math.abs(Math.sin(h - a.h)); if (me && v < .5 && a.wait > 3 && f < half + 8 && Math.cos(h - a.h) < -.7) { a.squeeze = 6; if (Math.abs(s) > (a.wid + wd) / 2 - .15) return; } if (v < .4 && (a.wait > (me ? 4 : 12) || a.slip > 0) && this.fits(a, x, y, h, l, wd, me)) { if (a.slip <= 0) { a.slip = 5; a.tight = me || a.wait <= 25 ? 0 : a.wait > 40 ? .7 : .35; } return; } if (Math.abs(s) < (a.wid + wd) / 2 + .15 + cr * l * .35) { if (!me && cr > .5 && a.wait > 5 && v < .4) return; acc = Math.min(acc, a.am + idm(f - half - (l / 2 * (1 - cr) + wd / 2 * cr), Math.max(0, v * Math.cos(h - a.h)))); } };
     for (const o of this.near(a.x, a.y)) if (o !== a) block(o.x, o.y, o.z, o.v, o.h, o.len, o.wid, false); block(p.x, p.y, p.z, p.v, p.h, p.len, p.wid, true);
     const near = this.conflict(a, p, half); if (near < Infinity) { acc = Math.min(acc, -a.v * a.v / (2 * Math.max(.4, a.v * near - 1.2)) - .5); }
     if (a.hold > 0) { a.hold -= dt; acc = Math.min(acc, -5.5); } if (a.crashed > 0) { a.crashed -= dt; acc = -6; }
@@ -115,7 +115,7 @@ export class Traffic {
       if (!a.next) { a.crashed = 0; a.x = 1e9; return; }
       const nx = a.next, x = a.x + 0, pl = mapLane(a.lane, lanesOf(e, a.dir), lanesOf(nx.edge, nx.dir), nx.turn), prev = w.at(e, a.dir, L, a.lat); a.edge = nx.edge; a.dir = nx.dir; a.s -= L; void x; a.lane = pl; const pr = w.project(nx.edge, prev.x, prev.y), lt = nx.dir === 1 ? pr.lat : -pr.lat; a.lat = Math.abs(lt) < nx.edge.hw + 4 && Math.abs(nx.turn) < .6 ? lt : laneCentre(nx.edge, nx.dir, pl); a.changing = 0; a.ind = 0; if (Math.abs(nx.turn) > .4) a.cut = this.t; this.plan(a);
     }
-    if (a.squeeze > 0) a.squeeze -= dt; const goal = laneCentre(a.edge, a.dir, a.lane) + (a.squeeze > 0 ? 1.3 : 0) + (a.changing ? 0 : this.joinShift(a)), g = goal - a.lat, mv = Math.max(.25, Math.min(1.5, a.v * .16)) * dt; a.lat += Math.abs(g) < mv ? g : Math.sign(g) * mv; if (Math.abs(goal - a.lat) < .1) a.changing = 0;
+    if (a.squeeze > 0) a.squeeze -= dt; if (a.slip > 0) a.slip -= dt; const goal = laneCentre(a.edge, a.dir, a.lane) + (a.squeeze > 0 ? 1.3 : 0) + (a.changing ? 0 : this.joinShift(a)), g = goal - a.lat, mv = Math.max(.25, Math.min(1.5, a.v * .16)) * dt; a.lat += Math.abs(g) < mv ? g : Math.sign(g) * mv; if (Math.abs(goal - a.lat) < .1) a.changing = 0;
     if (!a.changing) a.ind = a.next && a.edge.len - a.s < 55 && (Math.abs(a.next.turn) > .5 || (a.next.edge.flags & EF.LINK && !(a.edge.flags & EF.LINK))) && !a.sloppy ? (a.next.turn < 0 ? 1 : -1) : 0;
     // The rear axle trails the front point, which gives smooth headings through corners.
     const q = w.at(a.edge, a.dir, a.s, a.lat), wb = a.len * .6, fx = q.x + Math.cos(q.h) * wb * .5, fy = q.y + Math.sin(q.h) * wb * .5; let dx = fx - a.rx, dy = fy - a.ry; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l; if (l > wb * 2.2) { a.rx = q.x - Math.cos(q.h) * wb * .5; a.ry = q.y - Math.sin(q.h) * wb * .5; a.h = q.h; } else { a.rx = fx - dx * wb; a.ry = fy - dy * wb; a.h = Math.atan2(dy, dx); }
@@ -123,16 +123,24 @@ export class Traffic {
     if (a.wait > 45 && Math.hypot(a.x - p.x, a.y - p.y) > 150) a.x = 1e9;
   }
 
+  /** Room to pass a stopped car along the planned path. After a long stand-off drivers accept a tighter gap. */
+  private fits(a: Agent, x: number, y: number, h: number, l: number, wd: number, me: boolean): boolean {
+    const tight = me ? 0 : a.wait > 40 || a.slip > 0 && a.tight > .5 ? .7 : a.wait > 25 || a.slip > 0 && a.tight > 0 ? .35 : 0, n = a.next, nl = n ? mapLane(a.lane, lanesOf(a.edge, a.dir), lanesOf(n.edge, n.dir), n.turn) : 0;
+    for (let d = .5; d < 9; d += .7) { const u = a.s + d, q = u <= a.edge.len || !n ? this.w.at(a.edge, a.dir, Math.min(u, a.edge.len), a.lat) : this.w.at(n.edge, n.dir, Math.min(u - a.edge.len, n.edge.len), laneCentre(n.edge, n.dir, nl)); if (boxHit(q.x, q.y, q.h, a.len - tight, a.wid + .1 - tight, x, y, h, l - tight, wd + .1 - tight)) return false; } return true;
+  }
   /** Seconds until this car would drive into the player's path, looking 1.8 s ahead along both paths. A player who follows or leads in the same lane is left to the gap keeping. */
   private conflict(a: Agent, p: PlayerState, half: number): number {
     const dx = p.x - a.x, dy = p.y - a.y; if (a.v < .3 && a.wait < .1 || Math.abs(p.z - a.z) > 3 || dx * dx + dy * dy > 55 * 55 || a.wait > 5 && p.v < .4) return Infinity;
-    const c = Math.cos(a.h), s = Math.sin(a.h), f = dx * c + dy * s, w = Math.abs(-dx * s + dy * c), same = Math.abs(angle(p.h - a.h)) < .5; if (f < -half && w < 1.6 || same && w < 1.2 || f < -half - p.len / 2 && a.v > p.v) return Infinity;
-    const e = a.edge, nx = a.next, pe = p.pos && p.pos.dir ? p.pos : null, ch = Math.cos(p.h), sh = Math.sin(p.h), nl = nx ? mapLane(a.lane, lanesOf(e, a.dir), lanesOf(nx.edge, nx.dir), nx.turn) : 0, v = Math.max(a.v, 1.5);
-    for (let t = .3; t < 1.9; t += .3) {
-      const u = a.s + v * t, q = u <= e.len || !nx ? this.w.at(e, a.dir, Math.min(u, e.len), a.lat + Math.max(-1.5 * t, Math.min(1.5 * t, laneCentre(e, a.dir, a.lane) - a.lat))) : this.w.at(nx.edge, nx.dir, Math.min(u - e.len, nx.edge.len), laneCentre(nx.edge, nx.dir, nl));
-      const g = pe && pe.s + p.v * t < pe.edge.len && Math.abs(angle(p.h - this.w.at(pe.edge, pe.dir, pe.s, 0).h)) < .15 ? this.w.at(pe.edge, pe.dir, pe.s + p.v * t, pe.lat) : { x: p.x + ch * p.v * t, y: p.y + sh * p.v * t, h: p.h };
-      if (boxHit(q.x, q.y, q.h, a.len, a.wid + .3, g.x, g.y, g.h, p.len + .6, p.wid + .3)) return t;
+    if (p.v < .4 && a.v < 3 && (a.x - p.x) * Math.cos(p.h) + (a.y - p.y) * Math.sin(p.h) > 2) return Infinity; // it is already ahead of a player who stands still
+    const c = Math.cos(a.h), s = Math.sin(a.h), f = dx * c + dy * s, w = Math.abs(-dx * s + dy * c), same = Math.abs(angle(p.h - a.h)) < .5; if (f < -half && w < 1.6 || same && (w < 1.2 || f < -half - 1.5) || f < -half - p.len / 2 && a.v > p.v) return Infinity;
+    const shift = a.changing ? 0 : this.joinShift(a); if (Math.abs(shift) > .8) a.cut = this.t; const e = a.edge, nx = a.next, pe = p.pos && p.pos.dir ? p.pos : null, ch = Math.cos(p.h), sh = Math.sin(p.h), nl = nx ? mapLane(a.lane, lanesOf(e, a.dir), lanesOf(nx.edge, nx.dir), nx.turn) : 0, v = Math.max(a.v, 1.5);
+    const mine: { x: number; y: number; h: number }[] = [], yours: typeof mine = [];
+    for (let t = .3; t < 2.6; t += .3) {
+      const u = a.s + v * t; mine.push(u <= e.len || !nx ? this.w.at(e, a.dir, Math.min(u, e.len), a.lat + Math.max(-1.5 * t, Math.min(1.5 * t, laneCentre(e, a.dir, a.lane) + shift - a.lat))) : this.w.at(nx.edge, nx.dir, Math.min(u - e.len, nx.edge.len), laneCentre(nx.edge, nx.dir, nl)));
+      yours.push(pe && pe.s + p.v * t < pe.edge.len && Math.abs(angle(p.h - this.w.at(pe.edge, pe.dir, pe.s, 0).h)) < .15 ? this.w.at(pe.edge, pe.dir, pe.s + p.v * t, pe.lat) : { x: p.x + ch * p.v * t, y: p.y + sh * p.v * t, h: p.h });
     }
+    // The one who reaches the shared space clearly first goes first.
+    for (let i = 0; i < 6; i++) for (let j = 0; j < yours.length; j++) if (boxHit(mine[i].x, mine[i].y, mine[i].h, a.len, a.wid + .3, yours[j].x, yours[j].y, yours[j].h, p.len + .6, p.wid + .3)) { if (p.v > 1 && j - i >= 4) return Infinity; if (j <= i + 3) return (i + 1) * .3; break; }
     return Infinity;
   }
 

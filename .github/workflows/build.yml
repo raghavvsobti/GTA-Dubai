@@ -26,7 +26,7 @@ jobs:
   browser:
     needs: web
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -36,7 +36,7 @@ jobs:
         with: { name: web, path: dist }
       - run: npm i --no-save playwright@1 && npx playwright install --with-deps chromium
       - run: node tests/e2e/drive.mjs --out e2e
-        timeout-minutes: 15
+        timeout-minutes: 25
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: e2e, path: e2e, if-no-files-found: ignore }
@@ -107,7 +107,7 @@ jobs:
         run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - name: Start the app on an emulator
         uses: reactivecircus/android-emulator-runner@v2
-        with: { api-level: 34, arch: x86_64, target: google_apis, profile: pixel_7, ram-size: 4096M, disable-animations: true, emulator-options: '-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim', script: bash tests/e2e/android.sh }
+        with: { api-level: 34, arch: x86_64, target: google_apis, profile: pixel_7, cores: 4, ram-size: 4096M, heap-size: 512M, disable-animations: true, emulator-options: '-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim', script: bash tests/e2e/android.sh }
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: android-smoke, path: android-smoke, if-no-files-found: ignore }

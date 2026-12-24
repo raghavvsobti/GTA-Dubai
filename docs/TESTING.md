@@ -15,7 +15,7 @@
 | `journeys.test.ts` | The ten required journeys have legal routes: no gap, no wrong way, no banned turn. Lane advice, exits, tolls, rerouting |
 | `sim.test.ts` | Car physics against the showroom, braking, no spin, signals, three minutes of busy traffic, same seed gives same drive |
 | `drive.test.ts` | Two whole journeys with physics, traffic, guidance and rules on the real map, from start to arrival |
-| `missions/all.test.ts` | Slow. Drives all 12 journeys from start to arrival with live traffic. Run `npm run test:missions`, about 100 seconds |
+| `missions/all.test.ts` | Slow. Drives all 12 journeys from start to arrival with simulated traffic, then Al Karama to Burj Khalifa with eight more traffic patterns. Run `npm run test:missions`, about 150 seconds on four cores |
 | `profile.test.ts` | Saves, broken saves, full disk, rewards, levels, rule sources, all three languages complete |
 | `perf.test.ts` | Meshing, lookup and routing time, and no leftover data after a tile leaves |
 | `models.test.ts`, `props.test.ts` | Every model: size, parts, triangle budget, lamps, fallback |
@@ -27,17 +27,18 @@
 | Check | Result |
 |---|---|
 | Game and model tests | 216 passed |
-| Browser test | All four parts passed. The car drove 8.2 km and arrived. Score 95, grade A |
+| Browser test | All five parts passed. The car drove 8.2 km and arrived. Score 95, grade A |
 | Al Karama to Burj Khalifa, headless | Arrived, 0 reroutes |
 | BurJuman to Dubai Mall, headless | Arrived, 0 reroutes |
 | All 12 journeys, headless | 12 of 12 arrived, the 124.8 km drive to Hatta included |
-| Test driver scores | Six grade A, one grade B, five Fail. See below |
+| Al Karama to Burj Khalifa, eight more traffic patterns | 8 of 8 arrived |
+| Test driver scores, 20 drives | 17 grade A, one B, one C, one Fail. See below |
 | Map release test | Passed |
 | Map validation | 10 of 10 |
 
 The autopilot drives in these tests. It presses the same pedals you do. In the browser test time runs up to 16 times faster, with the same simulation steps.
 
-The test driver is not perfect. In five journeys it made one serious mistake: it touched a car at 10 to 19 km/h, clipped a kerb after a missed turn, or moved into an occupied lane. The game scored these as it scores you. The journeys are Al Mankhool to Airport, Business Bay to JBR, International City to Downtown, Dubai to Hatta and Mirdif to Expo City. Results go to `test-results/missions.txt`.
+The test driver is not perfect. In 20 drives it touched another car twice, at 4 and 13 km/h, and a barrier once at 5 km/h. One of these ended in a Fail. In four drives it stopped inside a junction while it waited for a gap. The Hatta drive scored 80, mostly for slow driving in the left lane. The game scored these as it scores you.
 
 ## Faults these drives found, now fixed
 

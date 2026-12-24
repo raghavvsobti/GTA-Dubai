@@ -1,10 +1,12 @@
 import { light } from '../core/signals';
 import { laneCentre, angle } from '../core/world';
 import { EF, type Dir, type Edge } from '../core/types';
-import type { Controls } from '../core/vehicle';
+import { boxHit, type Controls } from '../core/vehicle';
 import type { Drive } from './drive';
 
 /** Drives the route like a careful person. Used by tests and by the watch-a-demo mode. It presses the same pedals the player does. */
+/** Stops a car that rolls backwards. In reverse gear the pedals swap, see Vehicle.autoReverse. */
+const HALT: Controls = { steer: 0, throttle: 1, brake: 0, handbrake: false };
 export class Autopilot {
   private lane = -1; private hold = 0; private ind: 'off' | 'left' | 'right' = 'off'; private stopSeen = 0; private pi = 0; private on = -1;
   constructor(private d: Drive) {}
@@ -14,7 +16,7 @@ export class Autopilot {
     const N = nav.now, arcs = nav.route.arcs, E = (a: number) => { const e = w.edges.get(a >> 1); return e ? { e, dir: (a & 1 ? -1 : 1) as Dir } : null; };
     const k = Math.max(0, N.arcIndex), here = E(arcs[k]); if (!here || here.e !== p.edge) { if (nav.now.offRoute) return this.back(v); return this.steerTo(w.at(p.edge, p.dir, p.s + 6 + v * .6, laneCentre(p.edge, p.dir, Math.max(0, p.lane))), v, 6); }
 
-    if (c.gear < 0) { this.rev = 0; if (!c.select(1)) return { steer: 0, throttle: 0, brake: 1, handbrake: false }; }
+    if (c.gear < 0 && this.backing <= 0) { this.rev = 0; if (!c.select(1)) return HALT; }
 
     // Lane choice: follow the advice, then line up with the next road.
     const n = p.lanes; if (p.edge.id !== this.on || this.lane < 0 || this.lane >= n) { this.on = p.edge.id; this.lane = Math.max(0, Math.min(n - 1, p.lane < 0 ? (p.lat > 0 ? n - 1 : 0) : p.lane)); }
@@ -23,16 +25,16 @@ export class Autopilot {
     this.hold -= dt; let slot = Infinity; const left = p.edge.len - p.s;
     if (want !== this.lane && this.hold <= 0 && Math.abs(p.laneOff) < .5) {
       const right = want > this.lane; this.want(right ? 'right' : 'left'); d.mirror = right ? 1 : -1; this.stopSeen += dt;
-      if (this.stopSeen > (siren ? 1 : 1.4) && this.clear(want, v)) { this.lane = want; this.hold = 3.2; this.stopSeen = 0; } else if (this.stopSeen > 1.4 && N.dist < 650) slot = this.beside(want, v, N.dist < 45 ? 1 : 5);
+      if (this.stopSeen > (siren ? 1 : 1.4) && this.clear(want, v)) { this.lane = want; this.hold = 3.2; this.stopSeen = 0; } else if (this.stopSeen > 1.4 && N.dist < 650) slot = this.beside(want, v, N.dist < 85 ? 1 : 5);
     } else if (this.hold <= 0) { this.stopSeen = 0; d.mirror = 0; const nx1 = arcs[k + 1] === undefined ? null : E(arcs[k + 1]), jt = nx1 && left < Math.max(40, v * 4) && (w.nodes.get(p.dir === 1 ? p.edge.b : p.edge.a)?.length ?? 0) > 2 ? angle(w.at(nx1.e, nx1.dir, 1, 0).h - w.at(p.edge, p.dir, p.edge.len - 1, 0).h) : 0, turn = Math.abs(jt) > .45 ? (jt < 0 ? 'right' : 'left') : m && N.dist < Math.max(45, v * 5) && m.kind !== 'arrive' && m.kind !== 'straight' ? /right/.test(m.kind) ? 'right' : /left|uturn/.test(m.kind) ? 'left' : m.kind === 'roundabout' ? (m.angle < -.8 ? 'right' : m.angle > .8 ? 'left' : 'off') : 'off' : 'off'; if (p.edge.flags & EF.ROUNDABOUT) this.want(this.leaving(arcs, k, E) && left < 30 ? 'right' : this.ind); else this.want(turn); }
 
     // Target speed: limits, bends and turns on the next 250 m.
-    let vt = p.edge.speed / 3.6 * .95; const cap = (vm: number, dist: number, dec = 1.6) => { vt = Math.min(vt, Math.sqrt(vm * vm + 2 * dec * Math.max(0, dist))); }; let s = -p.s, lane = this.lane, ce: { e: Edge; dir: Dir } | null = here; const pts: { x: number; y: number }[] = [], look = 3 + v * .9;
+    let vt = p.edge.speed / 3.6 * .95; const cap = (vm: number, dist: number, dec = 1.6) => { vt = Math.min(vt, Math.sqrt(vm * vm + 2 * dec * Math.max(0, dist))); }; let s = -p.s, lane = this.lane, ce: { e: Edge; dir: Dir } | null = here; const pts: { x: number; y: number; h: number }[] = [], look = 3 + v * .9;
     let lh = c.heading, first = true;
     for (let i = k; i < arcs.length && s < 260 && ce; i++) {
       const L = ce.e.len; if (i > k) cap(ce.e.speed / 3.6 * .95 * (ce.e.flags & EF.ROUNDABOUT ? .6 : 1), s);
       for (let q = Math.max(0, -s); q <= L; q += 4) { const o = w.at(ce.e, ce.dir, q, laneCentre(ce.e, ce.dir, Math.min(lane, Math.max(0, (ce.dir === 1 ? ce.e.lf : ce.e.lb) - 1)))), D = s + q; if (!first) { const dh = Math.abs(angle(o.h - lh)); if (dh > .02) cap(Math.max(2.6, Math.sqrt(2.3 * Math.max(5, 6 / dh))), D - 2); } first = false; lh = o.h; if (D >= 0 && D < look + 14) pts.push(o); }
-      const sg = d.traffic.signalFor(ce.e, ce.dir); if (sg) { const l = light(sg.c, sg.phase, d.traffic.time), ds = s + sg.s - c.spec.length / 2 - 1.6; if (ds > -1.7 && (l.state === 'red' || (l.state === 'amber' && ds > v * v / 6) || (l.state === 'green' && l.left < 1.2 && ds > v * 3))) cap(0, ds - .6, 1.8); }
+      const sg = d.traffic.signalFor(ce.e, ce.dir); if (sg) { const l = light(sg.c, sg.phase, d.traffic.time), ds = s + sg.s - c.spec.length / 2 - 1.6; if (ds > -1.7 && (l.state === 'red' || (l.state === 'amber' && (ds > v * v / 6 || this.stopping.has(ce.e.id))) || (l.state === 'green' && l.left < 1.2 && ds > v * 3))) { cap(0, ds - .6, 1.8); if (l.state !== 'green') this.stopping.add(ce.e.id); } else if (l.state === 'green') this.stopping.delete(ce.e.id); }
       const st = w.tiles.get(ce.e.tile)?.stops.find(q => q.edge === ce!.e.id && q.kind === 'stop'); if (st && !this.done.has(ce.e.id)) { const ds = s + L - 4 - c.spec.length / 2; if (ds > -2) { cap(0, ds, 2); if (ds < 1.6 && v < .25) this.done.add(ce.e.id); } }
       for (const cr of w.tiles.get(ce.e.tile)?.crossings ?? []) if (cr.edge === ce.e.id) { const at = ce.dir === 1 ? cr.s : L - cr.s, ds = s + at - c.spec.length / 2 - 3.5; if (ds > -3.4 && ds < 60 && d.traffic.peds.some(q => q.cross === cr && q.waitT < 0)) cap(0, Math.max(ds, 0), 2.2); }
       const nx = arcs[i + 1] === undefined ? null : E(arcs[i + 1]); if (nx) { const nl = Math.max(1, nx.dir === 1 ? nx.e.lf : nx.e.lb), cl = Math.max(1, ce.dir === 1 ? ce.e.lf : ce.e.lb), o0 = w.at(ce.e, ce.dir, L, laneCentre(ce.e, ce.dir, Math.min(lane, cl - 1))); let bl = 0, bd = 1e9; for (let j = 0; j < nl; j++) { const q = w.at(nx.e, nx.dir, Math.min(nx.e.len, 6), laneCentre(nx.e, nx.dir, j)), dd = Math.hypot(q.x - o0.x, q.y - o0.y); if (dd < bd) { bd = dd; bl = j; } } lane = bl; }
@@ -41,6 +43,11 @@ export class Autopilot {
     vt = Math.min(vt, slot);
     if (!pts.length) return { steer: 0, throttle: 0, brake: .4, handbrake: false }; if (N.remaining < 200) cap(1.2, N.remaining - 14, 1.4);
     if (this.mustWait(here, left, v, arcs, k)) cap(0, left - 3 - c.spec.length / 2, 2);
+    // In the wrong lane at the turn: stop and let the lane beside you clear, never cut across it.
+    if (want !== this.lane && m && N.dist < 32 && N.goodNow?.[this.lane] === false && !this.clear(want, v) && this.queued < 12) { cap(0, N.dist - 9, 2.4); if (v < .4) this.queued += 1 / 30; } else if (v > 2) this.queued = 0;
+    // Paths that cross yours in the next seconds
+    const pace = Math.max(v, 2.5); for (let j = 1; j < pts.length; j++) { const D = j * 4, t = D / pace; if (t > 3) break; if (d.traffic.agents.some(a => { const dx = a.x - c.x, dy = a.y - c.y; if (Math.abs(dx) + Math.abs(dy) > 45 || Math.abs(a.z - c.z) > 3) return false; const f = dx * Math.cos(c.heading) + dy * Math.sin(c.heading), l = -dx * Math.sin(c.heading) + dy * Math.cos(c.heading); if (f < 0 && Math.abs(l) < 2.2 || f < -c.spec.length) return false; const u = a.v < .3 ? 0 : a.v * t; return !!boxHit(pts[j].x, pts[j].y, pts[j].h, c.spec.length, c.spec.width + .3, a.x + Math.cos(a.h) * u, a.y + Math.sin(a.h) * u, a.h, a.len, a.wid); })) { cap(0, D - 5, 2.6); if (v < .4) this.jam += 1 / 30; break; } }
+    if (v > .6 && c.gear > 0) this.jam = 0; const out = this.unjam(pts); if (out) return out;
     // Traffic ahead
     const hx = Math.cos(c.heading), hy = Math.sin(c.heading); for (const a of d.traffic.agents) { const dx = a.x - c.x, dy = a.y - c.y, f = dx * hx + dy * hy; if (f < 0 || f > 12 + v * 4 || Math.abs(a.z - c.z) > 3) continue; const u = f / Math.max(look, 1), aim = pts[Math.min(pts.length - 1, Math.floor(f / 4))], off = aim ? Math.abs((a.x - aim.x) * -hy + (a.y - aim.y) * hx) : Math.abs(-dx * hy + dy * hx); void u; const cr = Math.abs(Math.sin(a.h - c.heading)); if (off > (a.wid + c.spec.width) / 2 + .35 + cr * a.len * .4) continue; const gap = f - (a.len * (1 - cr) + a.wid * cr) / 2 - c.spec.length / 2 - 2.6 - v * 1.75, va = Math.max(0, a.v * Math.cos(a.h - c.heading)); vt = Math.min(vt, gap > 0 ? Math.sqrt(va * va + 2 * 1.9 * gap) : Math.max(0, va + gap * .35)); }
     let i = 0; while (i < pts.length - 1 && Math.hypot(pts[i].x - c.x, pts[i].y - c.y) < look) i++; return this.steerTo(pts[i], v, vt);
@@ -49,9 +56,34 @@ export class Autopilot {
   private back(v: number): Controls {
     const c = this.d.car, l = this.d.nav!.route.line; let b = 0, bd = 1e18; for (let i = 0; i < l.length; i += 2) { const q = (l[i] - c.x) ** 2 + (l[i + 1] - c.y) ** 2; if (q < bd) { bd = q; b = i; } }
     let k = b, run = 0; while (k + 3 < l.length && run < 9) { run += Math.hypot(l[k + 2] - l[k], l[k + 3] - l[k + 1]); k += 2; } const q = { x: l[k], y: l[k + 1] }, a = angle(Math.atan2(q.y - c.y, q.x - c.x) - c.heading);
-    this.lost = Math.abs(c.vx) < .3 ? this.lost + 1 / 30 : Math.max(0, this.lost - 1 / 60); if (this.lost > 3) this.rev = 3; if (this.rev > 0) { this.rev -= 1 / 30; this.lost = 0; if (c.gear >= 0 && !c.select(-1)) return { steer: 0, throttle: 0, brake: 1, handbrake: false }; return { steer: a > 0 ? 1 : -1, throttle: v < 2 && c.vx > -2 ? .3 : 0, brake: 0, handbrake: false }; }
-    if (c.gear < 0 && !c.select(1)) return { steer: 0, throttle: 0, brake: 1, handbrake: false }; return this.steerTo(q, v, 2.4);
+    this.lost = Math.abs(c.vx) < .3 ? this.lost + 1 / 30 : Math.max(0, this.lost - 1 / 60); if (this.lost > 3) this.rev = 3; if (this.rev > 0) { this.rev -= 1 / 30; this.lost = 0; if (c.gear >= 0 && !c.select(-1)) return { steer: 0, throttle: 0, brake: 1, handbrake: false }; return { steer: a > 0 ? 1 : -1, throttle: 0, brake: c.vx > -2 ? .3 : 0, handbrake: false }; }
+    if (c.gear < 0 && !c.select(1)) return HALT; return this.steerTo(q, v, 2.4);
   }
+  /** Two cars wait for each other: back up a little when the road behind is free, then let the other one go. */
+  private unjam(pts: { x: number; y: number }[]): Controls | null {
+    const c = this.d.car; if ((this.jam > 4 || this.creep > 0) && this.backing <= 0) {
+      const way = this.swept(pts); if (way) { this.creep = this.jam > 4 ? 3 : this.creep - 1 / 30; this.jam = Math.min(this.jam, 4.01); if (c.gear < 0 && !c.select(1)) return HALT; return this.steerTo(way, Math.abs(c.vx), 1.6); } this.creep = 0;
+    }
+    if (this.jam < 5 && this.backing <= 0) return null; if (this.backing <= 0) { this.backing = 2.6; this.jam = 0; }
+    this.backing -= 1 / 30; const ch = Math.cos(c.heading), sh = Math.sin(c.heading), busy = this.d.traffic.agents.some(a => { const dx = a.x - c.x, dy = a.y - c.y, f = dx * ch + dy * sh; return f < 0 && f > -9 && Math.abs(-dx * sh + dy * ch) < 2 && Math.abs(a.z - c.z) < 3; });
+    if (busy) { this.backing = 0; return null; } if (c.gear >= 0 && !c.select(-1)) return { steer: 0, throttle: 0, brake: 1, handbrake: false }; return this.backing > .8 ? { steer: 0, throttle: 0, brake: c.vx > -1.6 ? .25 : 0, handbrake: false } : HALT;
+  }
+  /** The point to steer at when the car, from where it stands now, clears every other car at walking pace. */
+  private swept(lane: { x: number; y: number }[]): { x: number; y: number } | null {
+    for (const right of [0, .8]) { const h = this.d.car.heading, q = this.sweep(right ? lane.map(p => ({ x: p.x + Math.sin(h) * right, y: p.y - Math.cos(h) * right })) : lane); if (q) return q; } return null; // the right side of the lane is still your lane
+  }
+  private sweep(pts: { x: number; y: number }[]): { x: number; y: number } | null {
+    const c = this.d.car, near = this.d.traffic.agents.filter(a => Math.hypot(a.x - c.x, a.y - c.y) < 16 && Math.abs(a.z - c.z) < 3); if (near.some(a => a.v > 1)) return null;
+    const aim = (x: number, y: number) => pts.find(p => Math.hypot(p.x - x, p.y - y) > 5 && (p.x - x) * Math.cos(c.heading) + (p.y - y) * Math.sin(c.heading) > -2) ?? null;
+    const first = aim(c.x, c.y); if (!first) return null;
+    // Turn now, or roll straight on first and then turn.
+    for (const on of [0, 1.5, 3, 4.5, 6]) { let x = c.x, y = c.y, h = c.heading, ok = true; for (let u = 0; u < 5 + on && ok; u += .5) { const q = aim(x, y) ?? first, a = Math.atan2(q.y - y, q.x - x) - h, k = u < on ? 0 : Math.max(-1 / 5.5, Math.min(1 / 5.5, 2 * Math.sin(a) / Math.max(5, Math.hypot(q.x - x, q.y - y)))); h += k * .5; x += Math.cos(h) * .5; y += Math.sin(h) * .5; if (near.some(n => boxHit(x, y, h, c.spec.length + .2, c.spec.width + .15, n.x, n.y, n.h, n.len, n.wid))) ok = false; }
+      if (ok) return on ? { x: c.x + Math.cos(c.heading) * 6, y: c.y + Math.sin(c.heading) * 6 } : first; }
+    return null;
+  }
+  /** Road pieces where it chose to stop on amber. It sticks to that choice. */
+  private stopping = new Set<number>();
+  private creep = 0; private queued = 0; private jam = 0; private backing = 0;
   private lost = 0; private rev = 0;
   private done = new Set<number>();
   private leaving(arcs: number[], k: number, E: (a: number) => { e: Edge } | null) { const q = arcs[k + 1] === undefined ? null : E(arcs[k + 1]); return !!q && !(q.e.flags & EF.ROUNDABOUT); }

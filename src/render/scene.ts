@@ -89,7 +89,8 @@ export class Scene3 {
     for (const [, k] of want) if (!this.loaded.has(k) && !this.pending.has(k) && (this.retry.get(k) ?? 0) < performance.now()) { const w = this.load.indexOf(Math.min(...this.load)); if (this.load[w] >= 2) break; this.request(k, w); }
     const keep = new Set(want.map(w => w[1]));
     for (const [k, l] of this.loaded) if (!keep.has(k)) { const cx = l.tile.ox + 500 - x, cy = l.tile.oy + 500 - y; if (Math.hypot(cx, cy) > R + 1500) this.drop(k); }
-    const q = this.queue.shift(); if (q) this.upload(q.tile, q.mesh);
+    // Nearest tile first, one per frame. When the car stands on a missing tile, upload all that is here.
+    const far = (t: Tile) => Math.hypot(t.ox + 500 - x, t.oy + 500 - y); do { let n = 0; for (let i = 1; i < this.queue.length; i++) if (far(this.queue[i].tile) < far(this.queue[n].tile)) n = i; const q = this.queue.splice(n, 1)[0]; if (q) this.upload(q.tile, q.mesh); } while (this.queue.length && !this.ready(x, y, 60));
     this.stats.tiles = this.loaded.size; this.stats.pending = this.pending.size + this.queue.length;
     const c = this.sun, S = this.tier.shadowR; const tx = x - this.ox + Math.sign(ax) * Math.min(Math.abs(ax) * .25, S * .4), tz = -(y - this.oy) - Math.sign(ay) * Math.min(Math.abs(ay) * .25, S * .4), snap = Math.max(S, 60) * 2 / Math.max(this.tier.shadow, 512) * 4;
     c.target.position.set(Math.round(tx / snap) * snap, this.world.terrain(x, y), Math.round(tz / snap) * snap); c.position.copy(c.target.position).addScaledVector(this.sunDir, 420); c.target.updateMatrixWorld();

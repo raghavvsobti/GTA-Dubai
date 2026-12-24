@@ -3,7 +3,8 @@ const { app, BrowserWindow, protocol, net, session, shell, Menu } = require('ele
 const ROOT = path.join(__dirname, '..', 'dist'), SMOKE = process.argv.includes('--smoke');
 protocol.registerSchemesAsPrivileged([{ scheme: 'dd', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, codeCache: true } }]);
 app.commandLine.appendSwitch('force_high_performance_gpu'); app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
-if (SMOKE) { app.commandLine.appendSwitch('use-angle', 'swiftshader'); app.commandLine.appendSwitch('enable-unsafe-swiftshader'); app.commandLine.appendSwitch('ignore-gpu-blocklist'); }
+// The software renderer does not start on Apple chips. macOS always has Metal, so it needs no switch.
+if (SMOKE && process.platform !== 'darwin') { app.commandLine.appendSwitch('use-angle', 'swiftshader'); app.commandLine.appendSwitch('enable-unsafe-swiftshader'); app.commandLine.appendSwitch('ignore-gpu-blocklist'); }
 if (!app.requestSingleInstanceLock() && !SMOKE) app.quit();
 let win = null; app.on('second-instance', () => { win?.restore(); win?.focus(); });
 app.whenReady().then(() => {
