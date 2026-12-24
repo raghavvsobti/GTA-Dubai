@@ -150,6 +150,11 @@ export class Traffic {
 
   private emergency(p: PlayerState) { for (let i = 0; i < 30; i++) { const q = p.pos; if (!q || q.edge.cls > 4) return; const a = this.spawn(p, 120, 'ambulance'); if (!a) continue; const back = (a.x - p.x) * Math.cos(p.h) + (a.y - p.y) * Math.sin(p.h); if (back > -40 || Math.abs(angle(a.h - p.h)) > 1) { this.agents.splice(this.agents.indexOf(a), 1); continue; } a.siren = true; a.colour = 0xffffff; a.am = 2.6; this.events.push({ kind: 'emergency', agent: a, t: this.t }); return; } }
 
+  /** Nobody steps out in front of a driver who has no room to stop calmly. A driver with room must give way. */
+  private tooClose(q: Ped, p: PlayerState) {
+    const near = (e: Edge, d: Dir, s: number, v: number) => { if (e !== q.e || v < .8) return false; const r = (d === 1 ? q.s : e.len - q.s) - s; return r > -3 && r < v * 1.6 + v * v / 5 + 5; };
+    return !!p.pos && near(p.pos.edge, p.pos.dir, p.pos.s, p.v) || this.agents.some(a => near(a.edge, a.dir, a.s, a.v)) || !!p.pos && p.pos.edge !== q.e && p.v > .8 && Math.hypot(q.x - p.x, q.y - p.y) < p.v * 1.6 + p.v * p.v / 5 + 5;
+  }
   private walk(dt: number, p: PlayerState) {
     const cap = this.density === 'empty' ? 6 : 34; this.peds = this.peds.filter(q => Math.hypot(q.x - p.x, q.y - p.y) < 210 && this.w.edges.get(q.e.id) === q.e);
     if (this.peds.length < cap && this.rnd() < .5) {
@@ -158,7 +163,7 @@ export class Traffic {
     }
     for (const q of this.peds) {
       if (q.cross) {
-        if (q.waitT >= 0) { q.waitT -= dt; if (q.waitT < 0) { let ok = true; for (const d of [1, -1] as Dir[]) { const l = this.lightFor(q.e, d); if (l && l.state !== 'red') ok = false; if (l && l.left < q.e.hw * 2 / q.v) ok = false; } if (!ok) q.waitT = .6; } }
+        if (q.waitT >= 0) { q.waitT -= dt; if (q.waitT < 0) { let ok = true; for (const d of [1, -1] as Dir[]) { const l = this.lightFor(q.e, d); if (l && l.state !== 'red') ok = false; if (l && l.left < q.e.hw * 2 / q.v) ok = false; } if (ok && this.tooClose(q, p)) ok = false; if (!ok) q.waitT = .6; } }
         else { const dlt = q.to - q.lat; q.lat += Math.sign(dlt) * q.v * dt; q.phase += q.v * dt * 4.4; if (Math.abs(dlt) < .1) { q.cross = null; } }
       } else { q.s += q.dir * q.v * dt; q.phase += q.v * dt * 4.4; if (q.s < 1 || q.s > q.e.len - 1) { q.dir = -q.dir as 1 | -1; q.s = Math.max(1, Math.min(q.e.len - 1, q.s)); } }
       const o = this.w.at(q.e, 1, q.s, q.lat); q.x = o.x; q.y = o.y; q.z = o.z + (Math.abs(q.lat) > q.e.hw ? .15 : 0); q.h = q.cross ? o.h - Math.sign(q.to - q.lat || 1) * Math.PI / 2 : q.dir === 1 ? o.h : o.h + Math.PI;

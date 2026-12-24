@@ -9,6 +9,7 @@ import { coachText, dict, speak } from '../ui/i18n';
 import { Actors } from '../render/actors';
 import { codeLibrary } from '../render/library';
 import { loadCar } from '../render/models/load';
+import { Post } from '../render/post';
 import { CameraRig, CarRig, Particles, type Pose } from '../render/rig';
 import { Scene3, TIERS, type Tier } from '../render/scene';
 import type { Action, CoverageRow, GameApi, Hud, JourneyResult, Mission, MissionPreview, Mode, PlacePoint, Profile, Screen, Settings, SkillKey } from './api';
@@ -36,7 +37,7 @@ export class Game implements GameApi {
   graph: RoadGraph | null = null; manifest: any = null; cars = CARS; properties = PROPERTIES; lessons = LESSONS; missions: Mission[] = [...JOURNEYS, ...ASSESSMENTS, ...HAZARDS, ...PARKING, ...timed()]; offline!: GameApi['offline']; sync: GameApi['sync'];
   private s3!: Scene3; private actors!: Actors; private rig!: CarRig; private cam!: CameraRig; private rain!: Particles; private places!: Places; private audio = new Audio(); private input!: Input; private hasProfile: boolean;
   private drive: Drive | null = null; private auto: Autopilot | null = null; private opts: StartOptions | null = null; private mission: Mission | null = null; private lastRun: { path: number[]; frames: number[]; t: number; o: StartOptions } | null = null; private rp: { from: number; to: number; at: number } | null = null; private hour = 12; private wet = 0; private horn = false; private stg: { spec: string; colour: string; cx: number; cy: number } | null = null; private focus = { x: P.burj.x + 60, y: P.burj.y - 190 }; private stagePose: Pose | null = null;
-  private tierName: Tier['name'] = 'medium'; private fpsT = 0; private fpsN = 0; private low = 0; private high = 0; private raised = false; private last = 0; private hudT = 0; private tripT = 0; private coachId = 0; private speaking = 0; private noticeT = 0; private seenPlaces = new Set<string>(); private bayMesh: THREE.Group | null = null; private carWant = ''; private carLoad: Promise<void> | null = null; private dead = false; private post: { render(dt: number): void; resize(): void; setTier?(t: Tier): void } | null = null;
+  private tierName: Tier['name'] = 'medium'; private fpsT = 0; private fpsN = 0; private low = 0; private high = 0; private raised = false; private last = 0; private hudT = 0; private tripT = 0; private coachId = 0; private speaking = 0; private noticeT = 0; private seenPlaces = new Set<string>(); private bayMesh: THREE.Group | null = null; private carWant = ''; private carLoad: Promise<void> | null = null; private dead = false; private post: Post | null = null;
   private base = 'world/';
 
   constructor(private canvas: HTMLCanvasElement) {
@@ -49,7 +50,7 @@ export class Game implements GameApi {
   async boot() {
     try {
       const step = (stage: string, pct: number) => this.loading.set({ stage, pct }); step('map', 5); this.manifest = await (await fetch(this.base + 'manifest.json', { cache: 'no-cache' })).json(); step('roads', 15); const [graph, idx] = await Promise.all([RoadGraph.load(p => this.bin(p)), this.json<{ places: any[]; districts: any[] }>('places.json.gz')]); this.graph = graph; for (const g of this.manifest.salik) for (const e of g.edges) graph.tolls.set(e, g.name); step('places', 45); this.places = new Places(idx.places, idx.districts, graph);
-      this.offline = makeOffline(this.manifest.tiles, this.manifest.bytes, this.base, this.manifest.map_version); this.tierName = this.pickTier(); this.s3 = new Scene3(this.canvas, this.manifest.tiles, this.base, TIERS[this.tierName]); this.canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.fail('The graphics context was lost. Reload to continue. Your drive is saved.'); });
+      this.offline = makeOffline(this.manifest.tiles, this.manifest.bytes, this.base, this.manifest.map_version); this.tierName = this.pickTier(); this.s3 = new Scene3(this.canvas, this.manifest.tiles, this.base, TIERS[this.tierName]); this.post = new Post(this.s3.renderer, this.s3.scene, this.s3.camera, TIERS[this.tierName]); this.canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.fail('The graphics context was lost. Reload to continue. Your drive is saved.'); });
       this.actors = new Actors(this.s3, codeLibrary()); this.rig = new CarRig(this.s3); this.cam = new CameraRig(this.s3); this.rain = new Particles(this.s3); this.input = new Input(() => this.settings.value, (a, d) => this.action(a, d), () => this.screen.value === 'driving'); step('graphics', 60); void this.extras();
       addEventListener('resize', () => this.resize()); for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, () => this.audio.unlock(), { passive: true }); document.addEventListener('visibilitychange', () => { if (document.hidden) { this.persistTrip(); if (this.screen.value === 'driving') this.pause(); } }); addEventListener('pagehide', () => this.persistTrip());
       this.applySettings(); this.hour = 17.2; this.s3.setSky(this.hour, 'clear', true); const c = this.car(); await this.putCar(c.spec, c.colour); const f = this.focus; this.s3.update(f.x, f.y, 0, 0, .016); this.last = performance.now(); requestAnimationFrame(t => this.frame(t)); await this.waitTiles(f.x, f.y, 60, 98); step('ready', 100); this.hud.mapReady = true; this.daily();
@@ -71,14 +72,14 @@ export class Game implements GameApi {
     const q = query.get('q') ?? this.settings.value.quality; if (q in TIERS) return q as Tier['name']; const gl = document.createElement('canvas').getContext('webgl2'); if (!gl) throw new Error('This device does not support WebGL 2.'); const d = gl.getExtension('WEBGL_debug_renderer_info'), n = String(d ? gl.getParameter(d.UNMASKED_RENDERER_WEBGL) : ''); gl.getExtension('WEBGL_lose_context')?.loseContext(); const phone = matchMedia('(pointer: coarse)').matches;
     if (/swiftshader|llvmpipe|software|basic render/i.test(n)) return 'low'; if (phone) return /Apple|Adreno \(TM\) [678]|Mali-G[67]\d/i.test(n) ? 'medium' : 'low'; return /RTX|RX [67]|Apple M|Arc/i.test(n) ? 'high' : 'medium';
   }
-  private setTier(n: Tier['name']) { if (n === this.tierName) return; this.tierName = n; this.s3.applyTier(TIERS[n]); this.post?.setTier?.(TIERS[n]); if (this.drive) this.drive.traffic.max = this.maxTraffic(); }
+  private setTier(n: Tier['name']) { if (n === this.tierName) return; this.tierName = n; this.s3.applyTier(TIERS[n]); this.post?.setTier(TIERS[n]); if (this.drive) this.drive.traffic.max = this.maxTraffic(); }
   private maxTraffic() { return Math.round(TIERS[this.tierName].traffic * MAX_TRAFFIC[this.mission?.density ?? this.settings.value.density]); }
   private applySettings() { const s = this.settings.value; this.audio.set(s.volume, s.music); if (!this.s3) return; if (s.quality !== 'auto' && !query.has('q')) this.setTier(s.quality); this.cam.reduce = s.reduceMotion; this.cam.mode = s.camera; if (this.drive) { this.drive.car.assists = { ...s.assists }; this.drive.car.manual = s.transmission === 'manual' && !this.drive.car.spec.ev; this.drive.traffic.density = this.mission?.density ?? s.density; this.drive.traffic.max = this.maxTraffic(); } if (!this.drive || !this.opts || this.mission?.time === undefined) { if (this.drive && Math.abs(this.setHour - s.time) > .01) { this.hour = s.time; this.setHour = s.time; } } this.weather(); }
   private setHour = -1;
   private weather() { const w = this.wx(); this.wet = w === 'rain' ? 1 : 0; this.s3.setSky(this.hour, w); }
   private wx() { return this.drive ? this.mission?.weather ?? this.settings.value.weather : 'clear'; }
   private autoQuality(fps: number) { if (this.settings.value.quality !== 'auto' || query.has('q') || this.settings.value.fpsCap || document.hidden) return; const o = ['low', 'medium', 'high', 'ultra'] as const, i = o.indexOf(this.tierName); this.low = fps < 33 ? this.low + 1 : 0; this.high = fps > 57 ? this.high + 1 : 0; if (this.low >= 4 && i > 0) { this.low = 0; this.raised = true; this.setTier(o[i - 1]); } else if (this.high >= 20 && i < 2 && !this.raised) { this.high = 0; this.setTier(o[i + 1]); } }
-  private resize() { this.s3?.resize(); this.post?.resize(); }
+  private resize() { if (!this.s3) return; this.s3.resize(); const c = this.canvas; this.post?.resize(c.clientWidth || innerWidth, c.clientHeight || innerHeight); }
 
   // Car and stage --------------------------------------------------------------------------------------------------
   private car() { const p = this.profile.value; return p.cars[p.activeCar] ?? p.cars[0]; }

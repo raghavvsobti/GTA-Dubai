@@ -5,7 +5,7 @@
  * Arches, windows, lamps, grilles and shut lines are then cut out of that skin with signed distance functions,
  * so every part follows the curvature of the body and keeps its smooth normals.
  */
-import { Buf, Curve, Prim, Sty, V2, V3, clamp, curve, latheZ, mix, outline, rbox, sdPoly, sphere, sstep, tube, box, T, along, xf, surf, lin } from './geo';
+import { exporting, Buf, Curve, Prim, Sty, V2, V3, clamp, curve, latheZ, mix, outline, rbox, sdPoly, sphere, sstep, tube, box, T, along, xf, surf, lin } from './geo';
 
 export interface Vert { x: number; y: number; z: number; nx: number; ny: number; nz: number; s: number; v: number; af: number; ar: number }
 export interface Skin { v: Vert[]; t: number[] }
@@ -91,7 +91,7 @@ export class Surface {
     const p = v <= 1 ? this.wall(s, this.rowY(s, v)) : this.upper(s, v); if (m < 0) p[2] = -p[2]; return p;
   }
   point(s: number, v: number): Vert {
-    const p = this.raw(s, v); let sn = s, vn = v; const lim = v > 1 ? 0.03 : 0; sn = clamp(sn, this.sR + lim, this.sF - lim); vn = Math.max(v, 0.012);
+    const p = this.raw(s, v); let sn = s, vn = v; const lim = v > 1 ? s > 0 || this.d.deck ? 0.22 : 0.1 : 0; sn = clamp(sn, this.sR + lim, this.sF - lim); vn = Math.max(v, 0.012);
     const es = 0.012, ev = v > 1 ? 0.01 : 0.012; let a = this.raw(sn - es, vn), b = this.raw(sn + es, vn), c = this.raw(sn, vn - ev), e = this.raw(sn, vn + ev);
     const crs = (): V3 => { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], wx = e[0] - c[0], wy = e[1] - c[1], wz = e[2] - c[2]; return [uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx]; };
     let n = crs(), l = Math.hypot(...n);
@@ -99,6 +99,10 @@ export class Surface {
     if (l < 1e-9) { a = this.raw(sn - es * 3, vn); b = this.raw(sn + es * 3, vn); c = this.raw(sn, vn - ev * 3); e = this.raw(sn, vn + ev * 3); n = crs(); l = Math.hypot(...n) || 1; }
     const q: Vert = { x: p[0], y: p[1], z: Math.max(0, p[2]), nx: n[0] / l, ny: n[1] / l, nz: n[2] / l, s, v, af: 0, ar: 0 };
     if (v >= 2 || s >= this.sF || s <= this.sR) { q.z = 0; q.nz = 0; const h = Math.hypot(q.nx, q.ny) || 1; q.nx /= h; q.ny /= h; }
+    // the upper skin closes to a point at the nose: run its normals into those of the wall instead of the folded tip
+    if (v > 1 && s > this.sF - 0.25) { const w = this.point(s, 1), t = sstep(1, 1.7, v), k = (1 - t) * sstep(this.sF - 0.25, this.sF - 0.12, s); q.nx = mix(q.nx, w.nx, k); q.ny = mix(q.ny, w.ny, k); q.nz = mix(q.nz, w.nz, k); const h = Math.hypot(q.nx, q.ny, q.nz) || 1; q.nx /= h; q.ny /= h; q.nz /= h; }
+    // top edge of a square tailgate: a plain rounding from the wall to the flat cap
+    if (v > 1 && this.d.deck && this.d.cR - this.sR < 0.4 && s < this.d.cR) { const w = this.point(s, 1), t = sstep(1, 1.35, v); q.nx = w.nx * (1 - t); q.ny = Math.max(w.ny, 0) * (1 - t) + t; q.nz = w.nz * (1 - t); const h = Math.hypot(q.nx, q.ny, q.nz) || 1; q.nx /= h; q.ny /= h; q.nz /= h; }
     q.af = this.af(s); q.ar = this.Ltot - q.af; return q;
   }
   /** Wall point in unrolled coordinates: arc distance from the nose (or tail) and height, pushed out by `off`. */
@@ -185,8 +189,37 @@ function compact(k: Skin): Skin {
   }
   return { v, t };
 }
+/** Collapse interior vertices that sit on nearly flat neighbourhoods. Open edges stay untouched, so parts still meet exactly. */
+export function simplify(k: Skin, tol = 0.0014, ang = 0.993, maxLen = 0.22): Skin {
+  const n = k.v.length, T3 = k.t.length / 3, t = k.t.slice(), dead = new Uint8Array(T3), vt: number[][] = Array.from({ length: n }, () => []), edge = new Map<number, number>();
+  for (let i = 0; i < T3; i++) for (let q = 0; q < 3; q++) { const a = t[i * 3 + q], b = t[i * 3 + (q + 1) % 3]; vt[a].push(i); const e = a < b ? a * n + b : b * n + a; edge.set(e, (edge.get(e) ?? 0) + 1); }
+  const lock = new Uint8Array(n); for (const [e, c] of edge) if (c !== 2) { lock[Math.floor(e / n)] = 1; lock[e % n] = 1; }
+  const L = (a: Vert, b: Vert) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+  const cand: [number, number][] = []; for (let a = 0; a < n; a++) if (!lock[a]) { let m = 9; for (const i of vt[a]) for (let q = 0; q < 3; q++) if (t[i * 3 + q] !== a) m = Math.min(m, L(k.v[a], k.v[t[i * 3 + q]])); cand.push([m, a]); } cand.sort((p, q) => p[0] - q[0]);
+  const N = (a: Vert, b: Vert, c: Vert): V3 => { const ux = b.x - a.x, uy = b.y - a.y, uz = b.z - a.z, wx = c.x - a.x, wy = c.y - a.y, wz = c.z - a.z, x = uy * wz - uz * wy, y = uz * wx - ux * wz, z = ux * wy - uy * wx, l = Math.hypot(x, y, z); return l < 1e-10 ? [0, 0, 0] : [x / l, y / l, z / l]; };
+  for (let pass = 0; pass < 2; pass++) for (const [, a] of cand) {
+    if (lock[a]) continue; const A = k.v[a], tr = vt[a].filter(i => !dead[i]), nb = new Set<number>(); for (const i of tr) for (let q = 0; q < 3; q++) if (t[i * 3 + q] !== a) nb.add(t[i * 3 + q]); let best = -1, bs = 1e9;
+    for (const b of nb) {
+      const B = k.v[b]; if (A.nx * B.nx + A.ny * B.ny + A.nz * B.nz < ang) continue; if (Math.abs((A.x - B.x) * (A.nx + B.nx) + (A.y - B.y) * (A.ny + B.ny) + (A.z - B.z) * (A.nz + B.nz)) / 2 > tol * 1.5) continue;
+      let ok = true, sc = 0, sh = 0; const bn = new Set<number>(); for (const i of vt[b]) if (!dead[i]) for (let q = 0; q < 3; q++) bn.add(t[i * 3 + q]); for (const c of nb) if (bn.has(c) && c !== b) sh++; if (sh > 2) continue;
+      for (const i of tr) { const id = [t[i * 3], t[i * 3 + 1], t[i * 3 + 2]]; if (id.includes(b)) continue; const o = id.map(q => k.v[q]), nn = N(...(id.map(q => q === a ? B : k.v[q]) as [Vert, Vert, Vert])), on = N(o[0], o[1], o[2]); if (nn[0] * on[0] + nn[1] * on[1] + nn[2] * on[2] < 0.985 || Math.abs(nn[0] * (A.x - B.x) + nn[1] * (A.y - B.y) + nn[2] * (A.z - B.z)) > tol) { ok = false; break; } for (const q of o) if (q !== A) sc = Math.max(sc, L(q, B)); }
+      if (ok && sc < maxLen && sc < bs) { bs = sc; best = b; }
+    }
+    if (best < 0) continue; lock[a] = 1;
+    for (const i of tr) { let has = false; for (let q = 0; q < 3; q++) if (t[i * 3 + q] === best) has = true; if (has) dead[i] = 1; else { for (let q = 0; q < 3; q++) if (t[i * 3 + q] === a) t[i * 3 + q] = best; vt[best].push(i); } }
+  }
+  const o: number[] = []; for (let i = 0; i < T3; i++) if (!dead[i]) o.push(t[i * 3], t[i * 3 + 1], t[i * 3 + 2]); return compact({ v: k.v, t: o });
+}
 export function join(a: Skin, b: Skin): Skin { const n = a.v.length; return { v: a.v.concat(b.v), t: a.t.concat(b.t.map(q => q + n)) }; }
+/** Merge coincident vertices so rejoined pieces share edges again. */
+export function weld(k: Skin): Skin {
+  const m = new Map<string, number>(), v: Vert[] = [], id = k.v.map(q => { const h = `${Math.round(q.x * 1e5)},${Math.round(q.y * 1e5)},${Math.round(q.z * 1e5)}`; let i = m.get(h); if (i === undefined) { i = v.length; v.push(q); m.set(h, i); } return i; }), t: number[] = [];
+  for (let i = 0; i < k.t.length; i += 3) { const a = id[k.t[i]], b = id[k.t[i + 1]], c = id[k.t[i + 2]]; if (a !== b && b !== c && a !== c) t.push(a, b, c); } return { v, t };
+}
+/** Overrides the flattening tolerance while a traffic body is built: [distance, normal cosine, longest edge]. */
+export const coarse: { tol: [number, number, number] | null } = { tol: null };
 export function prim(k: Skin, off = 0, flip = false): Prim {
+  if (coarse.tol && k.t.length > 24) k = simplify(k, ...coarse.tol); else if (k.t.length > 120) k = exporting.on ? simplify(k, 0.0009, 0.9965, 0.16) : simplify(k);
   const g: Prim = { p: [], n: [], i: [] }, s = flip ? -1 : 1; for (const q of k.v) { g.p.push(q.x + q.nx * off, q.y + q.ny * off, q.z + (q.z === 0 ? 0 : q.nz * off)); g.n.push(q.nx * s, q.ny * s, q.nz * s); }
   if (flip) for (let i = 0; i < k.t.length; i += 3) g.i.push(k.t[i], k.t[i + 2], k.t[i + 1]); else g.i = k.t.slice(); return g;
 }
@@ -203,6 +236,16 @@ export function rim(k: Skin, d0: number, d1: number, out = false, dir?: (q: Vert
     g.p.push(...a, ...b, ...c, ...f); for (let q = 0; q < 4; q++) g.n.push(n[0] / l, n[1] / l, n[2] / l); g.i.push(base, base + 1, base + 2, base, base + 2, base + 3);
   }
   return g;
+}
+/** Rolled panel edge: a small radius down from the skin and a return flange, so shut lines are real gaps. */
+export function rollEdges(k: Skin, r: number, depth: number, keep: (a: Vert, b: Vert) => boolean): [Prim, Prim] {
+  const N = k.v.length, e = new Map<number, [number, number] | null>(), dir = new Map<number, V3>(), es: [number, number][] = [], g: Prim = { p: [], n: [], i: [] };
+  for (let t = 0; t < k.t.length; t += 3) for (let q = 0; q < 3; q++) { const a = k.t[t + q], b = k.t[t + (q + 1) % 3]; if (e.get(b * N + a)) e.set(b * N + a, null); else e.set(a * N + b, [a, b]); }
+  for (const h of e.values()) { if (!h) continue; const A = k.v[h[0]], B = k.v[h[1]]; if ((A.z < 1e-6 && B.z < 1e-6) || !keep(A, B)) continue; es.push(h); const x = B.x - A.x, y = B.y - A.y, z = B.z - A.z, l = Math.hypot(x, y, z) || 1; for (const i of h) { const q = k.v[i], o = dir.get(i) ?? [0, 0, 0]; o[0] += (y * q.nz - z * q.ny) / l; o[1] += (z * q.nx - x * q.nz) / l; o[2] += (x * q.ny - y * q.nx) / l; dir.set(i, o); } }
+  const fl: number[] = [], id = new Map<number, number>(); const put = (i: number) => { let b = id.get(i); if (b !== undefined) return b; b = g.p.length / 3; id.set(i, b); const q = k.v[i], o = dir.get(i)!, l = Math.hypot(...o) || 1, O: V3 = [o[0] / l, o[1] / l, o[2] / l];
+    for (const [out, down, no, nn] of [[0, 0, 0, 1], [r, r, 0.9, 0.43], [r, depth, 1, 0]]) { g.p.push(q.x + O[0] * out - q.nx * down, q.y + O[1] * out - q.ny * down, q.z + O[2] * out - q.nz * down); g.n.push(O[0] * no + q.nx * nn, O[1] * no + q.ny * nn, O[2] * no + q.nz * nn); } return b; };
+  for (const [a, b] of es) { const A = put(a), B = put(b); g.i.push(A, A + 1, B, B, A + 1, B + 1); fl.push(A + 1, A + 2, B + 1, B + 1, A + 2, B + 2); }
+  return [g, { p: g.p, n: g.n, i: fl }];
 }
 export const smax = (a: number, b: number, k: number) => { const h = clamp(0.5 + 0.5 * (a - b) / k, 0, 1); return mix(b, a, h) + k * h * (1 - h); };
 

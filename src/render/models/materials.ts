@@ -1,16 +1,25 @@
 import * as THREE from 'three';
 
-/** Opaque trim: vertex colour with per vertex roughness and metalness, so chrome, rubber and plastic share one draw call. */
-export function patchRM(m: THREE.MeshStandardMaterial): void {
+const AO_CHUNK = `float ambientOcclusion = vORM.x; reflectedLight.indirectDiffuse *= ambientOcclusion;
+#if defined( USE_CLEARCOAT )
+	clearcoatSpecularIndirect *= ambientOcclusion;
+#endif
+#if defined( USE_ENVMAP ) && defined( STANDARD )
+	float dotNVao = saturate( dot( geometryNormal, geometryViewDir ) ); reflectedLight.indirectSpecular *= computeSpecularOcclusion( dotNVao, ambientOcclusion, material.roughness );
+#endif`;
+/** Vertex colour plus `aORM` (baked occlusion, roughness, metalness), so chrome, rubber, leather and plastic share one draw call. */
+export function patchORM(m: THREE.MeshStandardMaterial, rm = true): void {
   m.onBeforeCompile = s => {
-    s.vertexShader = 'attribute vec2 aRM; varying vec2 vRM;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vRM = aRM;');
-    s.fragmentShader = 'varying vec2 vRM;\n' + s.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vRM.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vRM.y;');
+    s.vertexShader = 'attribute vec3 aORM; varying vec3 vORM;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vORM = aORM;');
+    let f = 'varying vec3 vORM;\n' + s.fragmentShader.replace('#include <aomap_fragment>', AO_CHUNK);
+    if (rm) f = f.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vORM.y;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vORM.z;');
+    s.fragmentShader = f;
   };
-  m.customProgramCacheKey = () => 'ddRM'; m.userData.rm = true;
+  m.customProgramCacheKey = () => 'ddORM' + rm; m.userData.rm = true;
 }
-export function trimMaterial(): THREE.MeshStandardMaterial { const m = new THREE.MeshStandardMaterial({ vertexColors: true }); patchRM(m); return m; }
+export function trimMaterial(): THREE.MeshStandardMaterial { const m = new THREE.MeshStandardMaterial({ vertexColors: true }); patchORM(m); return m; }
 export function paintMaterial(colour: string, metal = 0.55, rough = 0.38): THREE.MeshPhysicalMaterial {
-  return new THREE.MeshPhysicalMaterial({ color: new THREE.Color(colour), metalness: metal, roughness: rough, clearcoat: 1, clearcoatRoughness: 0.035, envMapIntensity: 1 });
+  const m = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(colour), metalness: metal, roughness: rough, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1 }); patchORM(m, false); return m;
 }
 /** Tinted panes and clear lamp covers: reflections stay at full strength whatever the tint. */
 export function glassMaterial(): THREE.MeshPhysicalMaterial {

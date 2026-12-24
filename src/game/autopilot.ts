@@ -17,10 +17,10 @@ export class Autopilot {
     // Lane choice: follow the advice, then line up with the next road.
     const n = p.lanes; if (p.edge.id !== this.on || this.lane < 0 || this.lane >= n) { this.on = p.edge.id; this.lane = Math.max(0, Math.min(n - 1, p.lane < 0 ? (p.lat > 0 ? n - 1 : 0) : p.lane)); }
     const m = N.next; let want = this.lane; if (m && N.goodNow && N.goodNow[this.lane] === false && N.dist < Math.max(600, v * 45)) { let b = 99; N.goodNow.forEach((g, i) => { if (g && Math.abs(i - this.lane) < Math.abs(b - this.lane)) b = i; }); if (b !== 99) want = this.lane + Math.sign(b - this.lane); }
-    this.hold -= dt; const left = p.edge.len - p.s;
+    this.hold -= dt; let slot = Infinity; const left = p.edge.len - p.s;
     if (want !== this.lane && this.hold <= 0 && Math.abs(p.laneOff) < .5) {
       const right = want > this.lane; this.want(right ? 'right' : 'left'); d.mirror = right ? 1 : -1; this.stopSeen += dt;
-      if (this.stopSeen > 1.4 && this.clear(want, v)) { this.lane = want; this.hold = 3.2; this.stopSeen = 0; }
+      if (this.stopSeen > 1.4 && this.clear(want, v)) { this.lane = want; this.hold = 3.2; this.stopSeen = 0; } else if (this.stopSeen > 1.4 && N.dist < 650) slot = this.beside(want, v);
     } else if (this.hold <= 0) { this.stopSeen = 0; d.mirror = 0; const nx1 = arcs[k + 1] === undefined ? null : E(arcs[k + 1]), jt = nx1 && left < Math.max(40, v * 4) && (w.nodes.get(p.dir === 1 ? p.edge.b : p.edge.a)?.length ?? 0) > 2 ? angle(w.at(nx1.e, nx1.dir, 1, 0).h - w.at(p.edge, p.dir, p.edge.len - 1, 0).h) : 0, turn = Math.abs(jt) > .45 ? (jt < 0 ? 'right' : 'left') : m && N.dist < Math.max(45, v * 5) && m.kind !== 'arrive' && m.kind !== 'straight' ? /right/.test(m.kind) ? 'right' : /left|uturn/.test(m.kind) ? 'left' : m.kind === 'roundabout' ? (m.angle < -.8 ? 'right' : m.angle > .8 ? 'left' : 'off') : 'off' : 'off'; if (p.edge.flags & EF.ROUNDABOUT) this.want(this.leaving(arcs, k, E) && left < 30 ? 'right' : this.ind); else this.want(turn); }
 
     // Target speed: limits, bends and turns on the next 250 m.
@@ -35,6 +35,7 @@ export class Autopilot {
       const nx = arcs[i + 1] === undefined ? null : E(arcs[i + 1]); if (nx) { const nl = Math.max(1, nx.dir === 1 ? nx.e.lf : nx.e.lb), cl = Math.max(1, ce.dir === 1 ? ce.e.lf : ce.e.lb), o0 = w.at(ce.e, ce.dir, L, laneCentre(ce.e, ce.dir, Math.min(lane, cl - 1))); let bl = 0, bd = 1e9; for (let j = 0; j < nl; j++) { const q = w.at(nx.e, nx.dir, Math.min(nx.e.len, 6), laneCentre(nx.e, nx.dir, j)), dd = Math.hypot(q.x - o0.x, q.y - o0.y); if (dd < bd) { bd = dd; bl = j; } } lane = bl; }
       s += L; ce = nx;
     }
+    vt = Math.min(vt, slot);
     if (!pts.length) return { steer: 0, throttle: 0, brake: .4, handbrake: false }; if (N.remaining < 200) cap(1.2, N.remaining - 14, 1.4);
     if (this.mustWait(here, left, v, arcs, k)) cap(0, left - 3 - c.spec.length / 2, 2);
     // Traffic ahead
@@ -45,6 +46,8 @@ export class Autopilot {
   private leaving(arcs: number[], k: number, E: (a: number) => { e: Edge } | null) { const q = arcs[k + 1] === undefined ? null : E(arcs[k + 1]); return !!q && !(q.e.flags & EF.ROUNDABOUT); }
   private want(i: 'off' | 'left' | 'right') { if (this.ind !== i) { this.ind = i; } if (this.d.ind !== i) { this.d.ind = 'off'; if (i !== 'off') this.d.indicate(i); } }
   private clear(l: number, v: number) { const p = this.d.pos!; const y = laneCentre(p.edge, p.dir, l), c = this.d.car, hx = Math.cos(c.heading), hy = Math.sin(c.heading), side = y - p.lat; for (const a of this.d.traffic.agents) { const dx = a.x - c.x, dy = a.y - c.y, f = dx * hx + dy * hy, r = dx * hy - dy * hx; if (Math.abs(r - side) > 2.2 || Math.abs(a.z - c.z) > 3) continue; if (f > 0 ? f < 9 + v * .9 + Math.max(0, v - a.v) * 2.5 : -f < 9 + a.v * .7 + Math.max(0, a.v - v) * 3.5) return false; } return true; }
+  /** Speed that lets the car in the wanted lane pull ahead, so a gap opens. */
+  private beside(l: number, v: number) { const p = this.d.pos!; let b = Infinity; for (const a of this.d.traffic.agents) if (a.edge === p.edge && a.dir === p.dir && a.lane === l && Math.abs(a.s - p.s) < 14 + v) b = Math.min(b, Math.max(5, a.v - 3)); return b; }
   /** Priority at junctions without lights. */
   private mustWait(h: { e: Edge; dir: Dir }, left: number, v: number, arcs: number[], k: number): boolean {
     if (left > Math.max(25, v * 4) || this.d.traffic.signalFor(h.e, h.dir) || h.e.flags & EF.ROUNDABOUT) return false; const w = this.d.o.world, node = h.dir === 1 ? h.e.b : h.e.a, l = w.nodes.get(node); if (!l || l.length < 3) return false; const nx = arcs[k + 1] === undefined ? null : w.edges.get(arcs[k + 1] >> 1); if (!nx) return false;

@@ -4,7 +4,9 @@ import * as THREE from 'three';
 export type V3 = [number, number, number];
 export type V2 = [number, number];
 /** Surface style of a batch of triangles: linear colour, roughness, metalness, part id, alpha, swing. */
-export interface Sty { c: number | V3; r?: number; m?: number; p?: number; a?: number; e?: number }
+export interface Sty { c: number | V3; r?: number; m?: number; p?: number; a?: number; /** Extra float: hand set occlusion on cars, animation weight on people. */ e?: number; /** Blender finishing: > 0 bevel hard edges by this many metres, -1 subdivide. */ f?: number }
+/** Switched on by art/export.mjs: geometry then carries `aFin` (finishing hint) and `aIsl` (source part id), and builders use more detail. */
+export const exporting = { on: false };
 export interface Prim { p: number[]; n: number[]; i: number[]; uv?: number[] }
 
 const tmpColor = new THREE.Color();
@@ -22,7 +24,7 @@ export function rng(seed: number) { let s = seed >>> 0 || 1; return () => { s = 
 
 /** Growable merged mesh: one of these becomes one draw call. */
 export class Buf {
-  p: number[] = []; n: number[] = []; c: number[] = []; rm: number[] = []; part: number[] = []; ex: number[] = []; i: number[] = [];
+  p: number[] = []; n: number[] = []; c: number[] = []; rm: number[] = []; part: number[] = []; ex: number[] = []; fin: number[] = []; isl: number[] = []; islN = 0; i: number[] = [];
   get tris() { return this.i.length / 3; }
   get verts() { return this.p.length / 3; }
 
@@ -38,8 +40,9 @@ export class Buf {
         const NX = nm[0] * nx + nm[3] * ny + nm[6] * nz, NY = nm[1] * nx + nm[4] * ny + nm[7] * nz, NZ = nm[2] * nx + nm[5] * ny + nm[8] * nz;
         const l = Math.hypot(NX, NY, NZ) || 1; x = X; y = Y; z = Z; nx = NX / l; ny = NY / l; nz = NZ / l;
       }
-      this.p.push(x, y, z); this.n.push(nx, ny, nz); this.c.push(col[0], col[1], col[2], a); this.rm.push(r, me); this.part.push(pt); this.ex.push(e);
+      this.p.push(x, y, z); this.n.push(nx, ny, nz); this.c.push(col[0], col[1], col[2], a); this.rm.push(r, me); this.part.push(pt); this.ex.push(e); this.fin.push(s.f ?? 0); this.isl.push(this.islN);
     }
+    this.islN++;
     for (let k = 0; k < g.i.length; k += 3) {
       if (flip) this.i.push(base + g.i[k], base + g.i[k + 2], base + g.i[k + 1]);
       else this.i.push(base + g.i[k], base + g.i[k + 1], base + g.i[k + 2]);
@@ -53,16 +56,17 @@ export class Buf {
     return this.add(g, s, f);
   }
   append(b: Buf, m?: THREE.Matrix4): this {
-    const from = this.p.length / 3;
+    const from = this.p.length / 3, i0 = this.islN;
     this.add({ p: b.p, n: b.n, i: b.i }, { c: 0 }, m);
     for (let k = 0; k < b.verts; k++) {
       const o = (from + k) * 4; for (let q = 0; q < 4; q++) this.c[o + q] = b.c[k * 4 + q];
       this.rm[(from + k) * 2] = b.rm[k * 2]; this.rm[(from + k) * 2 + 1] = b.rm[k * 2 + 1];
-      this.part[from + k] = b.part[k]; this.ex[from + k] = b.ex[k];
+      this.part[from + k] = b.part[k]; this.ex[from + k] = b.ex[k]; this.fin[from + k] = b.fin[k]; this.isl[from + k] = i0 + b.isl[k];
     }
+    this.islN = i0 + b.islN;
     return this;
   }
-  /** Vertex colour is rgb (or rgba), `aRM` = roughness/metalness, `aPart` = part id, plus an optional extra float. */
+  /** Vertex colour is rgb (or rgba), `aORM` = occlusion/roughness/metalness, `aPart` = part id, plus an optional extra float. */
   geo(o: { alpha?: boolean; rm?: boolean; part?: boolean; extra?: string } = {}): THREE.BufferGeometry {
     const g = new THREE.BufferGeometry(); const nv = this.verts;
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.p), 3));
@@ -72,7 +76,8 @@ export class Buf {
       const c = new Float32Array(nv * 3); for (let k = 0; k < nv; k++) { c[k * 3] = this.c[k * 4]; c[k * 3 + 1] = this.c[k * 4 + 1]; c[k * 3 + 2] = this.c[k * 4 + 2]; }
       g.setAttribute('color', new THREE.BufferAttribute(c, 3));
     }
-    if (o.rm) g.setAttribute('aRM', new THREE.BufferAttribute(new Float32Array(this.rm), 2));
+    if (o.rm) { const q = new Float32Array(nv * 3); for (let k = 0; k < nv; k++) { q[k * 3] = 1 - this.ex[k]; q[k * 3 + 1] = this.rm[k * 2]; q[k * 3 + 2] = this.rm[k * 2 + 1]; } g.setAttribute('aORM', new THREE.BufferAttribute(q, 3)); }
+    if (exporting.on) { g.setAttribute('aFin', new THREE.BufferAttribute(new Float32Array(this.fin), 1)); g.setAttribute('aIsl', new THREE.BufferAttribute(new Float32Array(this.isl), 1)); }
     if (o.part) g.setAttribute('aPart', new THREE.BufferAttribute(new Float32Array(this.part), 1));
     if (o.extra) g.setAttribute(o.extra, new THREE.BufferAttribute(new Float32Array(this.ex), 1));
     g.setIndex(nv > 65535 ? new THREE.BufferAttribute(new Uint32Array(this.i), 1) : new THREE.BufferAttribute(new Uint16Array(this.i), 1));

@@ -1,0 +1,74 @@
+[
+ {
+  "id": "barq",
+  "blender": 5523140,
+  "packed": 3725520,
+  "draco": 472692,
+  "tris": 111618,
+  "calls": 22
+ },
+ {
+  "id": "jabal",
+  "blender": 5614200,
+  "packed": 3782716,
+  "draco": 462132,
+  "tris": 112884,
+  "calls": 22
+ },
+ {
+  "id": "mina",
+  "blender": 5915528,
+  "packed": 3957652,
+  "draco": 504240,
+  "tris": 111438,
+  "calls": 22
+ },
+ {
+  "id": "noor",
+  "blender": 5658752,
+  "packed": 3777200,
+  "draco": 483420,
+  "tris": 114514,
+  "calls": 22
+ },
+ {
+  "id": "people",
+  "blender": 112932,
+  "packed": 86588,
+  "draco": 19060,
+  "tris": 2240,
+  "calls": 4
+ },
+ {
+  "id": "sahra",
+  "blender": 5504660,
+  "packed": 3670776,
+  "draco": 484324,
+  "tris": 115567,
+  "calls": 22
+ },
+ {
+  "id": "saqr",
+  "blender": 5523528,
+  "packed": 3662348,
+  "draco": 470332,
+  "tris": 102782,
+  "calls": 22
+ },
+ {
+  "id": "traffic",
+  "blender": 4133020,
+  "packed": 3189692,
+  "draco": 409000,
+  "tris": 61232,
+  "calls": 39
+ },
+ {
+  "id": "wadi",
+  "blender": 5833540,
+  "packed": 3888856,
+  "draco": 502064,
+  "tris": 119064,
+  "calls": 22
+ }
+]
