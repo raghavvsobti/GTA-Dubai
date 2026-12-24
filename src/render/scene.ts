@@ -86,7 +86,7 @@ export class Scene3 {
       if (d < R) want.push([d, k, i, j]);
     }
     want.sort((a, b) => a[0] - b[0]);
-    for (const [, k] of want) if (!this.loaded.has(k) && !this.pending.has(k) && (this.retry.get(k) ?? 0) < performance.now()) { const w = this.load.indexOf(Math.min(...this.load)); if (this.load[w] >= 2) break; this.request(k, w); }
+    const waiting = new Set(this.queue.map(q => q.tile.key)); for (const [, k] of want) if (!this.loaded.has(k) && !this.pending.has(k) && !waiting.has(k) && (this.retry.get(k) ?? 0) < performance.now()) { const w = this.load.indexOf(Math.min(...this.load)); if (this.load[w] >= 2) break; this.request(k, w); }
     const keep = new Set(want.map(w => w[1]));
     for (const [k, l] of this.loaded) if (!keep.has(k)) { const cx = l.tile.ox + 500 - x, cy = l.tile.oy + 500 - y; if (Math.hypot(cx, cy) > R + 1500) this.drop(k); }
     // Nearest tile first, one per frame. When the car stands on a missing tile, upload all that is here.
