@@ -15,6 +15,6 @@ export function formatter(lang: Lang): Formatter {
     money: n => t('u_aed', lang, { n: num(n) }),
     clock: s => { const m = Math.floor(((s % 86400) + 86400) % 86400 / 60); return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; },
     date: iso => { const d = new Date(iso); return isNaN(+d) ? iso : d.toLocaleDateString(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); },
-    list: items => new Intl.ListFormat(locale, { type: 'conjunction', style: 'narrow' }).format(items),
+    list: items => items.join(lang === 'ar' ? '، ' : ', '),
   };
 }

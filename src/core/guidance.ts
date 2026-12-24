@@ -20,6 +20,8 @@ export interface GuidanceNow {
   next: Maneuver | null; after: Maneuver | null; dist: number; remaining: number; eta: number; offRoute: boolean;
   /** lane changes needed: negative = left, positive = right */
   shift: number; shiftUrgent: boolean; progress: number; arcIndex: number;
+  /** lanes of the current road that lead to the next decision, or null when any lane will do */
+  goodNow: boolean[] | null;
 }
 export type Phrase = { key: string; p?: Record<string, string | number> };
 
@@ -122,10 +124,17 @@ function roundaboutLanes(g: RoadGraph, A: number, angle: number): LaneAdvice | n
   return { count: n, good, arrows: null, exitOnly: good.map(() => false), trust: 'inferred' };
 }
 
+/** The road often gains or loses lanes before the decision point. Count from the side of the turn, because new lanes appear there. */
+export function carryLanes(L: LaneAdvice, n: number, kind: ManeuverKind): boolean[] | null {
+  if (n < 1 || L.good.every(Boolean)) return null; if (L.count === n) return L.good;
+  const right = /right/.test(kind), left = /left|uturn/.test(kind); if (!right && !left) return null;
+  const k = Math.max(1, Math.min(n, L.good.filter(Boolean).length - Math.max(0, L.count - n))); return Array.from({ length: n }, (_, i) => right ? i >= n - k : i < k);
+}
+
 /** Follows a car along a route and decides what to say and when. */
 export class Navigator {
   readonly maneuvers: Maneuver[]; private starts: number[]; private idx = 0; private said = new Set<string>(); private offT = 0;
-  now: GuidanceNow = { next: null, after: null, dist: 0, remaining: 0, eta: 0, offRoute: false, shift: 0, shiftUrgent: false, progress: 0, arcIndex: 0 };
+  now: GuidanceNow = { next: null, after: null, dist: 0, remaining: 0, eta: 0, offRoute: false, shift: 0, shiftUrgent: false, progress: 0, arcIndex: 0, goodNow: null };
   constructor(readonly g: RoadGraph, readonly route: Route) {
     this.maneuvers = buildManeuvers(g, route);
     let s = -route.startS; this.starts = route.arcs.map(a => { const v = s; s += g.arcLen(a); return v; });
@@ -147,10 +156,8 @@ export class Navigator {
     N.next = m; N.after = mi >= 0 ? this.maneuvers[mi + 1] ?? null : null; N.dist = m ? m.at - pos : 0; N.shift = 0; N.shiftUrgent = false;
     if (!m || hit < 0) return { say, missed };
     const d = N.dist, L = m.lanes;
-    // Compare lanes only when the car's road has the same lane count as the decision point.
-    if (L && lane >= 0 && L.count === this.g.arcLanes(this.route.arcs[this.idx]) && !L.good[lane]) {
-      let b = 99; L.good.forEach((ok, i) => { if (ok && Math.abs(i - lane) < Math.abs(b)) b = i - lane; }); if (b !== 99) N.shift = b;
-    }
+    const n = this.g.arcLanes(this.route.arcs[this.idx]); N.goodNow = L ? carryLanes(L, n, m.kind) : null;
+    if (N.goodNow && lane >= 0 && lane < n && !N.goodNow[lane]) { let b = 99; N.goodNow.forEach((ok, i) => { if (ok && Math.abs(i - lane) < Math.abs(b)) b = i - lane; }); if (b !== 99) N.shift = b; }
     // One calm lane change needs about 7 s, more in dense traffic.
     const need = Math.abs(N.shift) * Math.max(v, 8) * (6 + density * 5), prep = Math.max(v * 22, 160) + need;
     N.shiftUrgent = N.shift !== 0 && d < need * 1.15 + v * 3;
@@ -160,8 +167,8 @@ export class Navigator {
     if (m.kind === 'merge') { if (d < Math.max(v * 9, 90)) once('mg', { key: 'merge', p: dp }); return { say, missed }; }
     if (d < prep && d > v * 9) {
       if (m.kind !== 'straight') once('prep', { ...base, key: 'in_' + m.kind });
-      if (N.shift && L && L.trust !== 'unknown') once('lane', { key: N.shift > 0 ? 'move_right' : 'move_left', p: { n: Math.abs(N.shift), est: L.trust === 'mapped' ? 0 : 1 } });
-      else if (L && L.exitOnly[lane] && !L.good[lane]) once('xo', { key: 'exit_only' });
+      if (N.shift && L && L.trust !== 'unknown') once('lane', { key: N.shift > 0 ? 'move_right' : 'move_left', p: { n: Math.abs(N.shift), est: L.trust === 'mapped' && L.count === n ? 0 : 1 } });
+      else if (L && L.count === n && L.exitOnly[lane] && !L.good[lane]) once('xo', { key: 'exit_only' });
     }
     if (d < Math.max(v * 5.5, 35)) {
       if (N.shift && N.shiftUrgent && Math.abs(N.shift) > 0 && d < v * 3.2) once('late', { key: 'too_late', p: {} });

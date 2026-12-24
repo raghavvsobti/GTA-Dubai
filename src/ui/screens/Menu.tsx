@@ -2,6 +2,7 @@ import type { Key } from '../i18n';
 import type { Screen } from '../../game/api';
 import { useStore, useUi } from '../ctx';
 import { Icon, type IconName } from '../icons';
+import { Stage } from '../Orbit';
 import { Bi, Btn } from '../parts';
 
 type Item = [key: Key, ic: IconName, screen: Screen | 'free', tab?: string];
@@ -10,7 +11,7 @@ const LIFE: Item[] = [['m_garage', 'garage', 'garage'], ['m_showroom', 'showroom
 
 /** The main menu is an overhead gantry: direction signs across the road the player is about to drive. */
 export function Menu() {
-  const { api, tr, open, fmt } = useUi(), p = useStore(api.profile);
+  const { api, tr, open, fmt } = useUi(), p = useStore(api.profile), own = p.cars[p.activeCar], car = own && api.cars.find(c => c.id === own.spec);
   const panel = (title: Key, items: Item[]) => <nav class="sign hang gantry-sign" aria-label={tr(title)}>
     {items.map(([k, ic, to, tab]) => <button key={k} class="dest" onClick={() => to === 'free' ? void api.startFree() : open(to, tab)}><Icon n={ic} size={22} /><Bi k={k} /></button>)}
   </nav>;
@@ -24,6 +25,7 @@ export function Menu() {
         <UpNext />
       </section>
     </div>
+    {own && car && <Stage car={car} colour={own.colour} cls="gantry-view" />}
   </main>;
 }
 

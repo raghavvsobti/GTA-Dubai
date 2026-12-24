@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import type { InputKind, Lang, Settings } from '../../game/api';
 import { useStore, useUi } from '../ctx';
 import { dict, languages } from '../i18n';
-import { Bi, Btn } from '../parts';
+import { Bi, Btn, Credit } from '../parts';
 import { Icon, type IconName } from '../icons';
 import { Scene } from '../Scene';
 
@@ -12,7 +12,7 @@ export function Loading() {
     <div class="splash-sign sign hang"><h1><Bi k="app" /></h1><p>{tr('tagline')}</p>
       <div class="splash-load" role="progressbar" aria-valuenow={Math.round(p)} aria-valuemin={0} aria-valuemax={100} aria-label={tr('loading')}><span>{stage || tr('load_wait')}</span><b>{fmt.num(p)}%</b></div>
     </div>
-    <p class="credit">{tr('attribution')}</p>
+    <Credit />
   </main>;
 }
 
@@ -43,7 +43,7 @@ export function Onboarding() {
         {step === 1 && <><h2>{tr('ob_hello')}</h2><div class="choices choices-row" role="radiogroup" aria-label={tr('ob_hello')}>{languages.map((l: Lang) => <span key={l} lang={l}>{choice(l === lang, () => api.settings.patch({ lang: l }), dict(l).name)}</span>)}</div>
           <label class="text-field"><h2>{tr('ob_name')}</h2><input required maxLength={24} autocomplete="nickname" placeholder={tr('ob_name_ph')} value={name} onInput={e => setName(e.currentTarget.value)} /></label></>}
         {step === 2 && <><h2>{tr('ob_exp')}</h2><div class="choices" role="radiogroup" aria-label={tr('ob_exp')}>{(['new', 'some', 'local'] as const).map(x => choice(x === exp, () => setExp(x), tr(`exp_${x}`), tr(`exp_${x}_d`)))}</div>
-          <h2>{tr('ob_controls')}</h2><div class="choices choices-row choices-4" role="radiogroup" aria-label={tr('ob_controls')}>{INPUTS.map(i => choice(i.id === dev, () => setDev(i.id), tr(`input_${i.id}`)))}</div></>}
+          <h2>{tr('ob_controls')}</h2><div class="choices choices-row choices-4" role="radiogroup" aria-label={tr('ob_controls')}>{INPUTS.map(i => choice(i.id === dev, () => setDev(i.id), tr(`input_${i.id}`), undefined, i.ic))}</div></>}
         {step === 3 && <ul class="notice"><li><Icon n="shield" /><p>{tr('ob_notice_1')}</p></li><li><Icon n="road" /><p>{tr('ob_notice_2')}</p></li><li><Icon n="info" /><p>{tr('ob_notice_3')}</p></li></ul>}
       </div>
       <footer class="sheet-foot">{step > 1 && <Btn onClick={() => setStep(step - 1)}>{tr('back')}</Btn>}<Btn look="go" type="submit">{tr(step === 3 ? 'ob_agree' : 'next')}</Btn></footer>

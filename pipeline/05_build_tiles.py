@@ -378,7 +378,7 @@ def main():
     T = [t for t in T if region.intersects(shapely.box(t[0] * TILE, t[1] * TILE, (t[0] + 1) * TILE, (t[1] + 1) * TILE)) or t in by_tile]
     win = [v for v in sys.argv[1:] if "," in v]; resume = "--resume" in sys.argv
     if win: a = [int(v) for v in win[0].split(",")]; T = [t for t in T if a[0] <= t[0] <= a[2] and a[1] <= t[1] <= a[3]]
-    elif not resume: shutil.rmtree(OUT / "t", ignore_errors=True)
+    elif not resume and "--keep" not in sys.argv: shutil.rmtree(OUT / "t", ignore_errors=True)
     (OUT / "t").mkdir(parents=True, exist_ok=True)
     T.sort(key=lambda t: -len(by_tile.get(t, ())) - len(b_tile.get(t, ())))
     st = []

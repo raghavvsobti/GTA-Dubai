@@ -32,7 +32,7 @@ export function Missions() {
   const kinds = [...new Set(api.missions.map(m => m.kind))], list = api.missions.filter(m => kind === 'all' || m.kind === kind);
   return <Sheet title={view} side={<Tabs label={tr('missions')} value={view} onPick={setView} items={[{ id: 'missions', label: tr('missions') }, { id: 'commutes', label: tr('commutes') }]} />}>
     {view === 'commutes' ? <Commutes /> : <>
-      <div class="toggles">{(['all', ...kinds] as const).map(k => <button key={k} class="toggle" aria-pressed={k === kind} onClick={() => setKind(k)}><Icon n="check" size={16} />{tr(k === 'all' ? 'all' : `kind_${k}`)}</button>)}</div>
+      <div class="toggles">{(['all', ...kinds] as const).map(k => <button key={k} class="toggle" aria-pressed={k === kind} onClick={() => setKind(k)}>{k === kind && <Icon n="check" size={16} />}{tr(k === 'all' ? 'all' : `kind_${k}`)}</button>)}</div>
       {list.length ? <div class="rows">{list.map(m => <MissionRow key={m.id} m={m} busy={brief.busy === m.id} onPick={() => brief.load(m.id)} />)}</div> : <Empty ic="flag">{tr('no_missions')}</Empty>}
     </>}
   </Sheet>;

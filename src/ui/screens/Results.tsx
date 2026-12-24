@@ -4,7 +4,7 @@ import { useStore, useUi } from '../ctx';
 import { Icon } from '../icons';
 import { MapView } from '../map/MapView';
 import type { Pin } from '../map/view';
-import { Bar, Bi, Btn } from '../parts';
+import { Bar, Bi, Btn, Credit, Points } from '../parts';
 import { SKILLS } from './Progress';
 
 export function Results() {
@@ -25,24 +25,24 @@ export function Results() {
       <footer class="sheet-foot"><Btn ic="restart" onClick={() => api.restart()}>{tr('r_again')}</Btn><Btn look="go" onClick={() => api.go('menu')} data-back>{tr('r_continue')}</Btn></footer>
     </section>
     <section class="review">
-      {r.path.length > 3 && api.graph && <div class="review-map"><MapView still label={tr('results')} routes={routes} pins={pins} focus={r.path} focusKey={r.id} inset={{ l: 30, r: 30, t: 50, b: 25 }} /></div>}
+      {r.path.length > 3 && api.graph && <div class="review-map"><MapView still label={tr('results')} routes={routes} pins={pins} focus={r.path} focusKey={r.id} inset={{ l: 30, r: 30, t: 50, b: 25 }} /><Credit /></div>}
       <div class="sheet-body">
         <h2>{tr('r_mistakes')}</h2>
         {r.incidents.length ? <ol class="faults">{r.incidents.map((i, n) => <Fault key={n} i={i} n={n} open={at === n} onOpen={() => setAt(at === n ? -1 : n)} />)}</ol> : <p>{tr('r_none')}</p>}
-        {r.good.length > 0 && <><h2>{tr('r_good')}</h2><ul class="ticks">{r.good.map(g => <li key={g}><Icon n="check" size={18} />{g}</li>)}</ul></>}
-        {r.practice.length > 0 && <><h2>{tr('r_practice')}</h2><ul class="ticks">{r.practice.map(g => <li key={g}><Icon n="restart" size={18} />{g}</li>)}</ul></>}
+        {r.good.length > 0 && <><h2>{tr('r_good')}</h2><Points ic="check" items={r.good} /></>}
+        {r.practice.length > 0 && <><h2>{tr('r_practice')}</h2><Points ic="restart" items={r.practice} /></>}
       </div>
     </section>
   </main>;
 }
 
 function Fault({ i, n, open, onOpen }: { i: Incident; n: number; open: boolean; onOpen: () => void }) {
-  const { api, tr, fmt } = useUi(), p = i.penalty, ver = p?.verification === 'verified_primary' || p?.verification === 'verified_secondary' ? p.verification : 'other';
+  const { watch, tr, fmt } = useUi(), p = i.penalty, ver = p?.verification === 'verified_primary' || p?.verification === 'verified_secondary' ? p.verification : 'other';
   return <li class={`fault fault-${i.severity}`}>
     <button class="fault-head" aria-expanded={open} onClick={onOpen}><span class="fault-n">{n + 1}</span><span class="row-main"><b>{i.title}</b><small>{i.road}{i.count > 1 && `, ${tr('r_times', { n: i.count })}`}</small></span><span class="sev">{tr(`sev_${i.severity}`)}</span><Icon n="down" size={20} /></button>
     {open && <div class="fault-body"><p>{i.detail}</p>
       <dl><dt>{tr('r_why')}</dt><dd>{i.why}</dd><dt>{tr('r_fix')}</dt><dd>{i.fix}</dd></dl>
-      <Btn ic="film" onClick={() => api.replay(n)}>{tr('r_replay')}</Btn>
+      <Btn ic="film" onClick={() => watch(n)}>{tr('r_replay')}</Btn>
       {p && <div class="law"><h3>{tr('r_law')}</h3><small>{tr('r_law_d')}</small><p>{[p.fine === null ? tr('r_no_amount') : tr('r_fine', { p: fmt.money(p.fine) }), p.points ? tr('r_points', { n: p.points }) : ''].filter(Boolean).join(', ')}</p>{p.note && <p>{p.note}</p>}<small class="ver"><Icon n={ver === 'verified_primary' ? 'check' : 'info'} size={16} />{tr(`ver_${ver}`)}</small></div>}
     </div>}
   </li>;

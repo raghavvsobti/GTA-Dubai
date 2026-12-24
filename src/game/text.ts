@@ -1,0 +1,17 @@
+import type { Lang } from './api';
+
+/** Lines the simulation needs beyond the interface dictionaries. */
+const T = {
+  limit_down: ['The limit is {n} now. Ease off.', 'الحد الآن {n}. خفف السرعة.', 'अब सीमा {n} है। रफ़्तार घटाएँ।'],
+  limit_ahead: ['The next road has a limit of {n}. Slow down in time.', 'حد الطريق التالي {n}. خفف مبكرًا.', 'अगली सड़क की सीमा {n} है। समय पर धीमे हों।'],
+  roundabout_ahead: ['Roundabout ahead. Slow down and give way to the left.', 'دوار أمامك. خفف وأعط الأولوية لمن على يسارك.', 'आगे गोलचक्कर है। धीमे हों और बाईं ओर वालों को रास्ता दें।'],
+  hazard_ok: ['Good reaction. You saw it in {n} seconds.', 'رد فعل جيد خلال {n} ثانية.', 'अच्छी प्रतिक्रिया। आपने {n} सेकंड में देख लिया।'],
+  hazard_late: ['You reacted late. Look further ahead and cover the brake.', 'تأخر رد فعلك. انظر أبعد وجهز قدمك على المكبح.', 'प्रतिक्रिया देर से आई। दूर तक देखें और ब्रेक के लिए तैयार रहें।'],
+  drive_to: ['Drive to {n}', 'توجه إلى {n}', '{n} तक जाएँ'], park: ['Park inside the bay', 'أوقف السيارة داخل الموقف', 'गाड़ी जगह के अंदर खड़ी करें'], free: ['Drive where you like', 'قد حيث تشاء', 'जहाँ चाहें चलाएँ'], stop_here: ['You are here. Stop at the side.', 'وصلت. توقف على الجانب.', 'आप पहुँच गए। किनारे रुकें।'],
+  toll: ['Salik gate: {n}', 'بوابة سالك: {n}', 'सालिक गेट: {n}'], belt: ['Fasten your belt with {n} before you move', 'اربط حزام الأمان بالزر {n} قبل التحرك', 'चलने से पहले {n} दबाकर बेल्ट बाँधें'], recovered: ['We restored your last drive.', 'استعدنا رحلتك الأخيرة.', 'आपकी पिछली ड्राइव वापस आ गई।'],
+  streaming: ['Loading the road ahead', 'جار تحميل الطريق', 'आगे की सड़क लोड हो रही है'], rent: ['Rent received: AED {n}', 'وصل الإيجار: {n} درهم', 'किराया मिला: AED {n}'], tow: ['Your car is badly damaged. Repair it in the garage.', 'سيارتك متضررة. أصلحها في الكراج.', 'गाड़ी को काफ़ी नुकसान हुआ है। गैराज में ठीक कराएँ।'],
+  new_place: ['New place: {n}', 'مكان جديد: {n}', 'नई जगह: {n}'], trip_lost: ['The route is not available from here.', 'لا يوجد مسار من هنا.', 'यहाँ से रास्ता उपलब्ध नहीं है।'], cruise_demo: ['The car is driving itself. Press any pedal to take over.', 'السيارة تقود نفسها. اضغط أي دواسة لتتولى القيادة.', 'गाड़ी खुद चल रही है। चलाने के लिए कोई पेडल दबाएँ।'],
+} as const;
+export type TextKey = keyof typeof T;
+export const say = (k: TextKey, lang: Lang, p: Record<string, string | number> = {}) => T[k][{ en: 0, ar: 1, hi: 2 }[lang]].replace(/\{(\w+)\}/g, (_, q) => String(p[q] ?? ''));
+export const hasText = (k: string): k is TextKey => k in T;

@@ -80,6 +80,7 @@ export class MapEngine {
     if (!this.pointers.size && Math.hypot(this.vel.x, this.vel.y) > .02) {
       this.cam.x -= this.vel.x * 16 / cam.k; this.cam.y += this.vel.y * 16 / cam.k; this.vel.x *= .93; this.vel.y *= .93; moving = true;
     }
+    const b = this.tiles.bounds; this.cam.x = Math.max(b.x0, Math.min(b.x1, this.cam.x)); this.cam.y = Math.max(b.y0, Math.min(b.y1, this.cam.y));
     if (moving || this.pointers.size) this.movedAt = now;
     const done = this.tiles.draw(this.ctx, this.cam, this.w, this.h, this.dpr);
     const c = this.labelCam;

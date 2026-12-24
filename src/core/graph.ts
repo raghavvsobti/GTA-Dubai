@@ -52,8 +52,7 @@ export class RoadGraph {
     this.adjO = c; this.adjE = new Uint32Array(c[this.n]); const p = c.slice();
     for (let e = 0; e < this.m; e++) { if (this.flags[e] & EF.CLOSED) continue; this.adjE[p[this.a[e]]++] = e * 2; if (!(this.flags[e] & EF.ONEWAY)) this.adjE[p[this.b[e]]++] = e * 2 + 1; }
     for (let e = 0; e < this.m; e++) {
-      const x0 = Math.min(this.nx[this.a[e]], this.nx[this.b[e]]) / 5000 | 0;
-      const k = this.gk(Math.floor((this.nx[this.a[e]] + this.nx[this.b[e]]) / 2 / 4000), Math.floor((this.ny[this.a[e]] + this.ny[this.b[e]]) / 2 / 4000)); void x0;
+      const k = this.gk(Math.floor((this.nx[this.a[e]] + this.nx[this.b[e]]) / 2 / 4000), Math.floor((this.ny[this.a[e]] + this.ny[this.b[e]]) / 2 / 4000));
       (this.grid.get(k) ?? this.grid.set(k, []).get(k)!).push(e);
     }
     this.g = new Float64Array(this.m * 2); this.from = new Int32Array(this.m * 2); this.stamp = new Uint32Array(this.m * 2);

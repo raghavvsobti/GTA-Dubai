@@ -5,7 +5,7 @@ const LAMPS = Array.from({ length: 9 }, (_, i) => 1 / (1 + i * .62));
 export function Scene({ dashes = 0 }: { /** how much of the lane line is lit, 0 to 1 */ dashes?: number }) {
   const lane = (off: number, lit: boolean) => Array.from({ length: 11 }, (_, i) => {
     const a = 1 / (1 + i * .55), b = 1 / (1 + i * .55 + .24), x = (t: number, d: number) => 800 + (off + d) * 1500 * t, y = (t: number) => 560 + 420 * t;
-    return <path key={`${off}${i}`} fill={lit && (11 - i) / 11 <= dashes ? '#f5a623' : '#e9eee8'} opacity={lit || !dashes ? .95 : .55} d={`M${x(a, -.006)} ${y(a)}L${x(b, -.006)} ${y(b)}L${x(b, .006)} ${y(b)}L${x(a, .006)} ${y(a)}Z`} />;
+    return <path key={`${off}${i}`} fill={lit && (i + 1) / 11 <= dashes ? '#f5a623' : '#e9eee8'} opacity={lit || !dashes ? .95 : .55} d={`M${x(a, -.006)} ${y(a)}L${x(b, -.006)} ${y(b)}L${x(b, .006)} ${y(b)}L${x(a, .006)} ${y(a)}Z`} />;
   });
   return <svg class="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     <defs>

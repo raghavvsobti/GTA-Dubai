@@ -1,0 +1,31 @@
+import type { Action, PlacePoint, Profile, Settings } from './api';
+import { HOME_DEFAULT } from './content';
+
+const KEY = { profile: 'dd.profile', settings: 'dd.settings', base: 'dd.base', trip: 'dd.trip', acct: 'dd.account', bak: 'dd.profile.bak' };
+export interface Trip { at: number; o: { mode: string; mission?: string; commute?: string; from?: PlacePoint | null; to?: PlacePoint; bay?: boolean }; x: number; y: number; z: number; h: number; t: number; belt: boolean; lights: 'off' | 'low' | 'high' }
+export interface Account { token: string; user: string; rev: number; last: string }
+
+export const KEYS: Record<Action, string[]> = { throttle: ['KeyW', 'ArrowUp'], brake: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], handbrake: ['Space'], indicatorLeft: ['KeyQ'], indicatorRight: ['KeyE'], hazard: ['KeyX'], lights: ['KeyL'], highBeam: ['KeyK'], wipers: ['KeyP'], horn: ['KeyH'], camera: ['KeyC'], lookBack: ['KeyB'], mirrorLeft: ['KeyZ'], mirrorRight: ['KeyV'], gearUp: ['KeyR'], gearDown: ['KeyF'], seatbelt: ['KeyN'], pause: ['Escape'], map: ['KeyM'], reset: ['Backspace'] };
+export const defaultSettings = (): Settings => { const l = (typeof navigator !== 'undefined' ? navigator.language : 'en').slice(0, 2); return { lang: l === 'ar' || l === 'hi' ? l : 'en', voice: true, volume: .7, music: .25, units: 'kmh', quality: 'auto', fpsCap: 0, textScale: 1, colourblind: false, reduceMotion: typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches, highContrast: false, camera: 'chase', transmission: 'auto', input: 'auto', steerSensitivity: 1, steerDeadzone: .06, tiltRange: 30, touchLayout: 'wheel', touchSwap: false, touchScale: 1, keys: structuredClone(KEYS), density: 'normal', weather: 'clear', time: 16.5, timeFlow: true, coach: 'full', minimap: 'heading', assists: { abs: true, tc: true, steer: true } }; };
+export const newProfile = (name: string): Profile => { const now = new Date().toISOString(); return { id: crypto.randomUUID?.() ?? String(Math.random()).slice(2), name: name.trim().slice(0, 24) || 'Driver', created: now, updated: now, rev: 0, xp: 0, level: 1, money: 6000, cars: [{ spec: 'sahra', colour: '#d9dadb', odometer: 0, damage: 0 }], activeCar: 0, properties: ['karama'], home: 'karama', commutes: [], saved: [HOME_DEFAULT], recent: [], history: [], achievements: {}, skills: { lane: 0, speed: 0, indicator: 0, route: 0, following: 0, mirrors: 0, signals: 0, braking: 0, steering: 0, hazard: 0, parking: 0 }, districts: {}, roads: {}, streak: { days: 0, last: '' }, missionsDone: {}, distance: 0, discovered: [], lastRentDay: '' }; };
+
+const obj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+/** Accepts only a save with the right shape, and fills in fields that older versions lack. */
+export function readProfile(raw: string | null): Profile | null {
+  if (!raw) return null; let v: unknown; try { v = JSON.parse(raw); } catch { return null; } if (obj(v) && obj(v.profile)) v = v.profile; if (!obj(v) || typeof v.name !== 'string' || typeof v.id !== 'string') return null;
+  const d = newProfile(v.name), o = { ...d } as unknown as Record<string, unknown>; for (const k of Object.keys(d) as (keyof Profile)[]) { const w = v[k]; if (w === undefined || w === null) continue; const q = d[k]; if (Array.isArray(q) ? Array.isArray(w) : obj(q) ? obj(w) : typeof q === typeof w || (typeof q === 'number' && Number.isFinite(w))) o[k] = obj(q) && obj(w) ? { ...q, ...w } : w; }
+  const p = o as unknown as Profile; p.home = typeof v.home === 'string' ? v.home : 'karama'; p.cars = p.cars.filter(c => obj(c) && typeof c.spec === 'string'); if (!p.cars.length) p.cars = d.cars; p.activeCar = Math.max(0, Math.min(p.cars.length - 1, p.activeCar | 0)); for (const k of ['xp', 'money', 'distance'] as const) if (!Number.isFinite(p[k]) || p[k] < 0) p[k] = d[k]; return p;
+}
+const get = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
+const set = (k: string, v: string | null) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); return true; } catch { return false; } };
+export const save = {
+  read: readProfile,
+  profile: () => readProfile(get(KEY.profile)) ?? readProfile(get(KEY.bak)),
+  /** The last good copy stays as a backup, so a cut write never loses the save. */
+  setProfile(p: Profile) { const old = get(KEY.profile); if (old && readProfile(old)) set(KEY.bak, old); return set(KEY.profile, JSON.stringify(p)); },
+  settings(): Settings { const d = defaultSettings(); try { const v = JSON.parse(get(KEY.settings) ?? '{}'); return { ...d, ...v, keys: { ...d.keys, ...v.keys }, assists: { ...d.assists, ...v.assists } }; } catch { return d; } }, setSettings: (s: Settings) => set(KEY.settings, JSON.stringify(s)),
+  trip(): Trip | null { try { const t = JSON.parse(get(KEY.trip) ?? 'null') as Trip | null; return t && Date.now() - t.at < 864e5 && Number.isFinite(t.x) ? t : null; } catch { return null; } }, setTrip: (t: Trip | null) => set(KEY.trip, t && JSON.stringify(t)),
+  base: () => readProfile(get(KEY.base)), setBase: (p: Profile | null) => set(KEY.base, p && JSON.stringify(p)),
+  account(): Account | null { try { return JSON.parse(get(KEY.acct) ?? 'null'); } catch { return null; } }, setAccount: (a: Account | null) => set(KEY.acct, a && JSON.stringify(a)),
+  wipe() { for (const k of Object.values(KEY)) if (k !== KEY.settings) set(k, null); },
+};

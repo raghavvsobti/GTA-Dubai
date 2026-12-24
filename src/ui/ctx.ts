@@ -9,9 +9,10 @@ export interface UiCtx {
   api: GameApi; lang: Lang; settings: Settings; fmt: Formatter; input: InputKind;
   tr(key: Key, p?: Params): string;
   /** the same string in the second sign language */ tr2(key: Key, p?: Params): string;
-  /** previous screen, so Back returns there */ back(): void;
+  /** returns to the previous screen */ back(): void;
   /** goes to a screen, with an optional tab to open first */ open(s: Screen, tab?: string): void;
   tab: string; toast(text: string): void;
+  /** plays the replay of one mistake */ watch(incident: number): void;
 }
 export const Ctx = createContext<UiCtx>(null as unknown as UiCtx);
 export const useUi = () => useContext(Ctx);
@@ -46,6 +47,15 @@ export function useHud<T extends string | number | boolean>(pick: (h: Hud) => T)
   const [v, set] = useState(() => pick(api.hud)), last = useRef(v);
   useEffect(() => onFrame(() => { const n = cur.current(api.hud); if (n !== last.current) { last.current = n; set(() => n); } }), [api]);
   return v;
+}
+
+const twins = new WeakMap<object, Map<string, string>>();
+/** Splits a road name into the player's language and the other sign language. Some mapped roads carry only one of them. A name with several translations gets none, so no sign shows a wrong road. */
+export function useRoadNames(): (road: string) => [name: string, second: string] {
+  const { api, lang } = useUi(), g = api.graph;
+  let m = g ? twins.get(g) : undefined;
+  if (g && !m) { m = new Map(); const pair = (a: string, b: string) => { m!.set(a, m!.has(a) && m!.get(a) !== b ? '' : b); }; for (const [en, ar] of g.names) if (en && ar) { pair(en, ar); pair(ar, en); } twins.set(g, m); }
+  return road => { const other = m?.get(road) ?? '', arabic = /[\u0600-\u06ff]/.test(road); return other && arabic !== (lang === 'ar') ? [other, road] : [road, other]; };
 }
 
 /** Active input device. Auto follows the last device the player touched. */

@@ -1,13 +1,13 @@
-{ "note": "Names and roads come from the Salik list in data/rules. Positions are approximate: placed by hand on the named road, then snapped by the pipeline. Verify each one before treating it as exact.",
+{ "note": "Names and roads come from the Salik list in data/rules. Positions are approximate: placed on the named road or bridge in OpenStreetMap, then snapped by the pipeline. x and y are world metres. Verify each one before treating it as exact.",
   "gates": [
-    {"name": "Al Garhoud Bridge", "road": ["Sheikh Rashid Road"], "lon": 55.3395, "lat": 25.2322},
-    {"name": "Al Maktoum Bridge", "road": ["Umm Hurair Road", "Al Maktoum Bridge"], "lon": 55.3187, "lat": 25.2503},
-    {"name": "Business Bay Crossing", "road": ["Al Khail Road", "Business Bay Crossing", "Ras Al Khor Road"], "lon": 55.3283, "lat": 25.2075},
-    {"name": "Airport Tunnel", "road": ["Beirut Street", "Airport Tunnel"], "lon": 55.3745, "lat": 25.2560},
-    {"name": "Al Mamzar South", "road": ["Al Ittihad Road", "Al Ittihad Street"], "lon": 55.3440, "lat": 25.2790},
-    {"name": "Al Mamzar North", "road": ["Al Ittihad Road", "Al Ittihad Street"], "lon": 55.3530, "lat": 25.2895},
-    {"name": "Al Safa North", "road": ["Sheikh Zayed Road"], "lon": 55.2553, "lat": 25.1905},
-    {"name": "Al Safa South", "road": ["Sheikh Zayed Road"], "lon": 55.2370, "lat": 25.1690},
-    {"name": "Al Barsha", "road": ["Sheikh Zayed Road"], "lon": 55.1965, "lat": 25.1150},
-    {"name": "Jebel Ali", "road": ["Sheikh Zayed Road"], "lon": 55.1180, "lat": 25.0440}
+    {"name": "Al Garhoud Bridge", "match": "القرهود|طريق الشيخ راشد", "x": 3980, "y": -1500},
+    {"name": "Al Maktoum Bridge", "match": "جسر آل مكتوم", "x": 1884, "y": 587},
+    {"name": "Business Bay Crossing", "match": "Business Bay Crossing|معبر الخليج", "x": 4900, "y": -1900},
+    {"name": "Airport Tunnel", "match": "D62", "tunnel": true, "x": 8700, "y": 300},
+    {"name": "Al Mamzar South", "match": "Al Ittihad Road", "x": 4900, "y": 3300},
+    {"name": "Al Mamzar North", "match": "Al Ittihad Road", "x": 5900, "y": 4900},
+    {"name": "Al Safa North", "match": "Sheikh Zayed Road|شارع الشيخ زايد", "x": -4505, "y": -6037},
+    {"name": "Al Safa South", "match": "Sheikh Zayed Road|شارع الشيخ زايد", "x": -6351, "y": -8417},
+    {"name": "Al Barsha", "match": "Sheikh Zayed Road|شارع الشيخ زايد", "x": -10439, "y": -14397},
+    {"name": "Jebel Ali", "match": "Sheikh Zayed Road|شارع الشيخ زايد", "x": -18366, "y": -22253}
   ] }

@@ -6,7 +6,7 @@ import { Icon } from '../icons';
 import { COVERAGE_MARK, MapView } from '../map/MapView';
 import { useCoverage } from '../map/coverage';
 import type { Pin } from '../map/view';
-import { Bi, Btn, Empty, Seg } from '../parts';
+import { Bi, Btn, Credit, Empty, Seg } from '../parts';
 import { Briefing } from './Briefing';
 
 type Slot = 'from' | 'to' | 'stop';
@@ -52,7 +52,7 @@ export function MapScreen() {
   ], [from, to, via, picked]);
   const focus = route ? route.line : picked ? [picked.x, picked.y] : to ? [to.x, to.y] : [car.x - 5000, car.y - 3500, car.x + 5000, car.y + 3500];
   const focusKey = route ? `r${sel}${route.length}` : to ? `t${to.x}` : 'car';
-  const inset = tall ? { l: 30, r: 30, t: 80, b: size.h * .52 } : { l: Math.min(430, size.w * .45), r: 80, t: 60, b: 50 };
+  const inset = tall ? { l: 30, r: 30, t: 80, b: size.h * .56 } : { l: Math.min(430, size.w * .45), r: 80, t: 60, b: 50 };
   const start = () => void api.start({ mode, from, to: to!, route });
 
   if (brief && route && to) return <Briefing preview={api.previewTrip(from, to, route, mode)} onBack={() => setBrief(false)} onStart={start} />;
@@ -76,18 +76,18 @@ export function MapScreen() {
                 {(list === 'saved' ? profile.saved : profile.recent).length ? <PlaceList items={list === 'saved' ? profile.saved : profile.recent} onPick={p => place(p, slot)} /> : list === 'saved' && <Empty ic="star">{tr('no_saved')}</Empty>}</>}
           </>}
           {to && slot === 'to' && <>
-            <div class="toggles">{(['avoidTolls', 'avoidHighways', 'preferHighways'] as const).map((k, i) => <button key={k} class="toggle" aria-pressed={!!opt[k]} onClick={() => setOpt({ ...opt, [k]: !opt[k], ...(k === 'avoidHighways' ? { preferHighways: false } : k === 'preferHighways' ? { avoidHighways: false } : {}) })}><Icon n="check" size={16} />{tr((['opt_tolls', 'opt_highways', 'opt_prefer'] as const)[i])}</button>)}<button class="toggle" aria-pressed={false} onClick={() => setSlot('stop')}><Icon n="plus" size={16} />{tr('add_stop')}</button></div>
             {busy || !routes ? <p class="hint">{tr('b_loading')}</p> : !routes.length ? <Empty ic="road">{tr('no_route')}</Empty> : <div role="radiogroup" aria-label={tr('preview')} class="routes">
               {routes.map((r, i) => <button key={i} class="route" role="radio" aria-checked={i === sel} onClick={() => setSel(i)}><b>{fmt.time(r.time)}</b><span>{fmt.dist(r.length)}</span><small>{i === 0 ? tr('route_best') : tr('route_n', { n: i + 1 })}</small><small>{r.tolls.length ? tr('tolls', { names: fmt.list(r.tolls) }) : tr('no_tolls')}</small></button>)}
               {via.length > 0 && <p class="hint">{tr('via_one')}</p>}
             </div>}
+            <div class="toggles">{(['avoidTolls', 'avoidHighways', 'preferHighways'] as const).map((k, i) => <button key={k} class="toggle" aria-pressed={!!opt[k]} onClick={() => setOpt({ ...opt, [k]: !opt[k], ...(k === 'avoidHighways' ? { preferHighways: false } : k === 'preferHighways' ? { avoidHighways: false } : {}) })}>{opt[k] && <Icon n="check" size={16} />}{tr((['opt_tolls', 'opt_highways', 'opt_prefer'] as const)[i])}</button>)}<button class="toggle" onClick={() => setSlot('stop')}><Icon n="plus" size={16} />{tr('add_stop')}</button></div>
             {route && <><h2>{tr('how')}</h2><div class="modes" role="radiogroup" aria-label={tr('how')}>{TRIP_MODES.map(m => <button key={m} class="mode" role="radio" aria-checked={m === mode} onClick={() => setMode(m)}><b>{tr(`mode_${m}`)}</b><small>{tr(`mode_${m}_d`)}</small></button>)}</div>
               {naming === null ? <Btn ic="commute" look="quiet" onClick={() => setNaming('')}>{tr('save_commute')}</Btn> : <form class="inline-form" onSubmit={e => { e.preventDefault(); api.saveCommute(naming.trim(), from ?? api.describe(car.x, car.y), to); setNaming(null); toast(tr('commute_saved')); if (tab === 'commute') open('missions', 'commutes'); }}><input required autoFocus maxLength={30} placeholder={tr('commute_name')} aria-label={tr('commute_name')} value={naming} onInput={e => setNaming(e.currentTarget.value)} /><Btn type="submit">{tr('save')}</Btn></form>}</>}
           </>}
         </>}
       </div>
       {route && !picked && !cover && slot === 'to' && <footer class="sheet-foot"><Btn ic="road" onClick={() => setBrief(true)}>{tr('preview')}</Btn><Btn look="go" ic="play" onClick={start}>{tr('start_drive')}</Btn></footer>}
-      <p class="credit">{tr('attribution')}</p>
+      <Credit />
     </section>
   </main>;
 }

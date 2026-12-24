@@ -1,3 +1,4 @@
+import re
 """Global files: routing graph, names, searchable places, districts, manifest."""
 import collections, datetime, gzip, json, math, pickle, struct
 import numpy as np, pyarrow.parquet as pq, shapely
@@ -88,6 +89,33 @@ def main():
         pl[((en or ar).lower(), int(q.x // 300), int(q.y // 300))] = [en or ar, ar, round(q.x), round(q.y), x["class"], s, "osm_building"]
     lm = json.loads((ROOT / "data" / "landmarks.json").read_text())["landmarks"]
     for l in lm: pl[(l["name"].lower(), 0, 0)] = [l["name"], l["ar"], round(l["x"]), round(l["y"]), "landmark", 10, "osm_building"]
+    # Stations and car parks from OpenStreetMap infrastructure.
+    it = pq.read_table(RAW / "infrastructure.parquet", columns=["names", "class", "geometry"], filters=[("class", "in", ["subway_station", "bus_station", "parking", "ferry_terminal"])])
+    g = to_local(shapely.from_wkb(it["geometry"].to_numpy(zero_copy_only=False)))
+    for x, p in zip(it.drop(["geometry"]).to_pylist(), g):
+        if not x["names"] or not region.contains(p.centroid): continue
+        en, ar = names_of(x["names"]); q = p.centroid; metro = x["class"] == "subway_station"
+        if en or ar: pl[((en or ar).lower(), int(q.x // 300), int(q.y // 300))] = [(en or ar) + (" Metro Station" if metro and en and "station" not in en.lower() else ""), ar, round(q.x), round(q.y), "metro_station" if metro else x["class"], 9 if metro else 4, "osm_infrastructure"]
+    # User-submitted points often carry a famous name in the wrong place. Checked destinations win.
+    dest = json.loads((ROOT / "data" / "destinations.json").read_text())["destinations"]; lm_xy = [(l["name"].lower(), l["x"], l["y"]) for l in lm]; dropped = 0
+    norm = lambda s: re.sub(r"[^a-z0-9\u0600-\u06ff ]+", " ", re.sub(r"\b(dubai|uae|u a e|united arab emirates|the|mall|دبي)\b", " ", s.lower())).split()
+    for k, v in list(pl.items()):
+        n = v[0].lower()
+        if v[6] == "osm_building" and v[4] == "landmark": continue
+        far = lambda x, y, r: math.hypot(v[2] - x, v[3] - y) > r
+        bad = any(re.search(q["match"], n) and (far(q["x"], q["y"], q["clear"]) or v[6] == "overture_places") for q in dest) and v[6] != "osm_building"
+        bad = bad or (v[6] == "overture_places" and any(a in n for a, x, y in lm_xy if far(x, y, 900)))
+        if bad: del pl[k]; dropped += 1
+    # The same name kilometres apart: keep an OpenStreetMap position when there is one, else drop all but the first.
+    same = collections.defaultdict(list)
+    for k, v in pl.items(): same[" ".join(norm(v[0]))].append(k)
+    for ks in same.values():
+        osm = [k for k in ks if pl[k][6] != "overture_places"]; meta = [k for k in ks if pl[k][6] == "overture_places"]
+        for k in (meta if osm else meta[1:]):
+            r = pl[(osm or meta)[0]]
+            if math.hypot(pl[k][2] - r[2], pl[k][3] - r[3]) > 700: del pl[k]; dropped += 1
+    for q in dest: pl[(q["name"].lower(), 1, 1)] = [q["name"], q["ar"], q["x"], q["y"], q["kind"], 10, "checked"]
+    print("places dropped as misplaced", dropped)
     P = sorted(pl.values(), key=lambda p: -p[5])
     for p in P: p.append(int(kd.query((p[2], p[3]))[1]))
     print("places", len(P)); dump("places.json.gz", dict(districts=ds, places=P))
@@ -104,15 +132,21 @@ def main():
     dump("coverage.json.gz", [dict(d=ds[i][0], ar=ds[i][1], x=ds[i][2], y=ds[i][3], status="unverified", **{k: round(v, 1) for k, v in c.items()}) for i, c in sorted(cov.items())])
     tot = collections.Counter()
     for c in cov.values(): tot.update(c)
-    from pyproj import Transformer
-    tr = Transformer.from_crs(4326, PROJ, always_xy=True); gates = []
-    nm = [(" ".join(x)).lower() for x in net["names"]]
+    gates = []; nm = [" / ".join(x) for x in net["names"]]
     for q in json.loads((ROOT / "data" / "salik_gates.json").read_text())["gates"]:
-        x, y = tr.transform(q["lon"], q["lat"]); c = [e for e in E if e["c"] <= 3 and not e["f"] & 2 and e["n"] >= 0 and any(r.lower() in nm[e["n"]] for r in q["road"]) and np.hypot(*(e["P"] - (x, y)).T).min() < 900]
+        x, y = q["x"], q["y"]; c = [e for e in E if e["c"] <= 3 and (q.get("tunnel") or not e["f"] & 2) and (not q.get("tunnel") or e["f"] & 8) and e["n"] >= 0 and re.search(q["match"], nm[e["n"]]) and np.hypot(*(e["P"] - (x, y)).T).min() < 1500]
         if not c: print("gate not matched", q["name"]); continue
         ln = {e["id"]: shapely.LineString(e["P"]) for e in c}; e0 = min(c, key=lambda e: ln[e["id"]].distance(shapely.Point(x, y))); l0 = ln[e0["id"]]; s = l0.project(shapely.Point(x, y)); p = l0.interpolate(s); a = l0.interpolate(max(0, s - 3)); b = l0.interpolate(min(l0.length, s + 3)); h = math.atan2(b.y - a.y, b.x - a.x)
         cut = shapely.LineString([(p.x - math.sin(h) * 60, p.y + math.cos(h) * 60), (p.x + math.sin(h) * 60, p.y - math.cos(h) * 60)])
-        hit = [i for i, l in ln.items() if l.intersects(cut)]; gates.append(dict(name=q["name"], x=round(p.x, 1), y=round(p.y, 1), h=round(h, 3), edges=[int(i) for i in hit], moved=round(p.distance(shapely.Point(x, y))), approximate=True)); print("gate", q["name"], hit, gates[-1]["moved"], "m")
+        # Both carriageways pay, including one with no name in the source.
+        hit = []
+        for e in E:
+            if e["c"] > 2 or e["f"] & 2 or bool(e["f"] & 8) != bool(e0["f"] & 8) or np.hypot(*(e["P"] - (p.x, p.y)).T).min() > 900: continue
+            l = shapely.LineString(e["P"]); z = l.intersection(cut)
+            if z.is_empty: continue
+            t = l.project(z.centroid); u, w = l.interpolate(max(0, t - 2)), l.interpolate(min(l.length, t + 2))
+            if abs(math.cos(math.atan2(w.y - u.y, w.x - u.x) - h)) > .85: hit.append(e["id"])
+        gates.append(dict(name=q["name"], x=round(p.x, 1), y=round(p.y, 1), h=round(h, 3), edges=[int(i) for i in hit], moved=round(p.distance(shapely.Point(x, y))), approximate=True)); print("gate", q["name"], hit, gates[-1]["moved"], "m")
     man = dict(salik=gates, map_version=f"{datetime.date.today():%Y.%m.%d}", schema=1, tile=TILE, origin=[ORIGIN_LON, ORIGIN_LAT], proj=PROJ, imported=str(datetime.date.today()),
                sources=[dict(name="Overture Maps", version=OVERTURE_RELEASE, licence="ODbL-1.0 (transportation, buildings, base, divisions), CDLA-Permissive-2.0 (places)"), dict(name="OpenStreetMap planet", version=PLANET_FILE, licence="ODbL-1.0"), dict(name="AWS Terrain Tiles", version="z12", licence="see docs/MAP_LICENSING.md")],
                attribution="© OpenStreetMap contributors, Overture Maps Foundation", validation="automated", coverage={k: round(v) for k, v in tot.items()}, tiles=sorted(f"{s[0]}_{s[1]}" for s in st), bytes=sum(s[3] for s in st),

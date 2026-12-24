@@ -1,0 +1,98 @@
+import { useMemo, useRef } from 'preact/hooks';
+import type { CameraMode } from '../../game/api';
+import { useHud, useRoadNames, useUi } from '../ctx';
+import { Icon, ManeuverIcon } from '../icons';
+import { LaneStrip } from '../parts';
+import { Minimap } from './Minimap';
+import { Touch } from './Touch';
+
+const CAMERAS: CameraMode[] = ['cockpit', 'chase', 'bonnet', 'bumper', 'top'];
+/** Rounds a distance the way road signs do, so the number does not flicker. */
+const step = (d: number) => d > 950 ? Math.round(d / 100) * 100 : d > 200 ? Math.round(d / 50) * 50 : Math.max(0, Math.round(d / 10) * 10);
+
+export function Hud() {
+  const { api, tr, input, settings } = useUi(), touch = input === 'touch' || input === 'tilt';
+  return <main class={`hud ${touch ? 'hud-touch' : ''} ${settings.touchSwap ? 'hud-swap' : ''}`}>
+    <Gantry />
+    <div class="hud-map"><Minimap /><Where /></div>
+    <div class="hud-end"><div class="hud-top"><Score /><button class="tool" aria-label={tr('act_camera')} onClick={() => { const c = CAMERAS[(CAMERAS.indexOf(api.settings.value.camera) + 1) % CAMERAS.length]; api.setCamera(c); }}><Icon n="camera" /></button><button class="tool" aria-label={tr('act_pause')} data-back onClick={() => api.pause()}><Icon n="pause" /></button></div><Task /><Signal /></div>
+    <div class="hud-low"><Parking /><Voice /><Cluster /></div>
+    {touch && <Touch />}
+  </main>;
+}
+
+/** The next decision, built like the sign over the road. */
+function Gantry() {
+  const { api, tr, fmt, lang } = useUi(), nav = () => api.hud.nav;
+  const state = useHud(h => !h.nav ? 'none' : h.nav.hidden ? 'hidden' : h.nav.offRoute ? 'off' : 'on'), kind = useHud(h => h.nav?.kind ?? 'straight'), dist = useHud(h => step(h.nav?.dist ?? 0)), road = useHud(h => h.nav?.road ?? ''), exitNo = useHud(h => h.nav?.exitNo ?? 0), ref = useHud(h => h.nav?.ref ?? ''), after = useHud(h => h.nav?.after ?? '');
+  const toward = useHud(h => h.nav?.toward.join('|') ?? ''), lanesKey = useHud(h => { const l = h.nav?.lanes; return l ? `${l.count}${l.good.join()}${l.exitOnly.join()}${l.trust}${l.arrows?.join('/') ?? ''}` : ''; }), own = useHud(h => h.nav?.lanes && h.nav.lanes.count === h.lanes ? h.own : -1);
+  const shift = useHud(h => h.nav?.shift ?? 0), urgent = useHud(h => !!h.nav?.shiftUrgent), remaining = useHud(h => h.nav ? step(h.nav.remaining) : 0), eta = useHud(h => h.nav ? Math.max(1, Math.round(h.nav.eta / 60)) : 0);
+  const lanes = useMemo(() => nav()?.lanes ?? null, [lanesKey]), [name, second] = useRoadNames()(road);
+  if (state === 'none') return null;
+  if (state !== 'on') return <section class="gantry-nav hang sign nav-plain"><Icon n={state === 'hidden' ? 'lock' : 'restart'} size={22} /><b>{tr(state === 'hidden' ? 'from_memory' : 'off_route')}</b></section>;
+  const showLanes = lanes && lanes.count > 1 && dist < 1600;
+  return <section class="gantry-nav hang" aria-live="polite">
+    {ref && <div class="exit-tab">{tr('exit_ref', { ref })}</div>}
+    <div class="sign nav-sign">
+      <ManeuverIcon kind={kind} size={56} />
+      <div class="nav-text"><div class="nav-dist">{fmt.dist(dist)}</div>
+        <div class="nav-road"><b>{name || (exitNo ? tr('mv_roundabout_n', { n: exitNo }) : tr(`mv_${kind}`))}</b>{second && <span lang={lang === 'ar' ? 'en' : 'ar'} dir={lang === 'ar' ? 'ltr' : 'rtl'}>{second}</span>}</div>
+        {kind === 'roundabout' && road && exitNo > 0 && <small>{tr('mv_roundabout_n', { n: exitNo })}</small>}{toward && <small>{tr('toward', { places: fmt.list(toward.split('|').slice(0, 3)) })}</small>}</div>
+      {after && after !== 'arrive' && dist < 400 && <div class="nav-after"><small>{tr('then')}</small><ManeuverIcon kind={after} size={26} /></div>}
+    </div>
+    {showLanes && <div class={`nav-lanes ${urgent ? 'nav-urgent' : ''}`}><LaneStrip lanes={lanes} own={own} /><div class="nav-lane-text"><b>{shift ? tr(shift < 0 ? 'move_l' : 'move_r', { n: Math.abs(shift) }) : own >= 0 && lanes.exitOnly[own] ? tr('exit_only') : ''}</b><small class={lanes.trust === 'mapped' ? 'trust' : 'trust trust-est'}>{tr(lanes.trust === 'mapped' ? 'lanes_mapped' : 'lanes_est')}</small></div></div>}
+    <div class="nav-rest"><span>{fmt.dist(remaining)}</span><span>{fmt.time(eta * 60)}</span></div>
+  </section>;
+}
+
+function Where() {
+  const road = useRoadNames()(useHud(h => h.road))[0], district = useHud(h => h.district), ref = useHud(h => h.roadRef);
+  return <div class="where"><b>{ref && <span class="ref" dir="ltr">{ref}</span>}<span>{road}</span></b><small>{district}</small></div>;
+}
+
+function Score() {
+  const { tr, fmt } = useUi(), score = useHud(h => Math.round(h.score)), graded = useHud(h => h.score >= 0);
+  return graded ? <div class="score"><small>{tr('score')}</small><b>{fmt.num(score)}</b></div> : null;
+}
+
+/** Speed, limit and the lamps a driver checks on a real dashboard. */
+function Cluster() {
+  const { tr } = useUi(), speed = useHud(h => Math.round(Math.abs(h.speed))), limit = useHud(h => h.limit), est = useHud(h => h.limitEstimated), gear = useHud(h => h.gear), over = speed - limit > 2 ? speed - limit : 0;
+  const ind = useHud(h => h.indicator), blink = useHud(h => h.blink), lights = useHud(h => h.lights), belt = useHud(h => h.seatbelt), hand = useHud(h => h.handbrake);
+  const lamp = (side: 'left' | 'right') => <span class={`turn turn-${side} ${(ind === side || ind === 'hazard') && blink ? 'turn-on' : ''}`} aria-label={ind === side ? tr(side === 'left' ? 'act_indicatorLeft' : 'act_indicatorRight') : undefined}><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d={side === 'left' ? 'M1 10L10 2v5h9v6h-9v5z' : 'M19 10L10 2v5H1v6h9v5z'} fill="currentColor" /></svg></span>;
+  return <section class={`cluster ${limit && over > 0 ? 'cluster-over' : ''}`} dir="ltr">
+    {lamp('left')}
+    <div class="speed"><b>{speed}</b><small>{limit && over > 0 ? tr('over_by', { n: over }) : tr('kmh')}</small></div>
+    {limit > 0 && <div class={`limit ${est ? 'limit-est' : ''}`} aria-label={`${tr('limit')} ${limit}${est ? `, ${tr('est')}` : ''}`}><b>{limit}</b>{est && <small>{tr('est')}</small>}</div>}
+    <div class="gear" aria-label={tr('s_gearbox')}><b>{gear}</b></div>
+    <div class="lamps">{lights !== 'off' && <span class={`lamp lamp-${lights}`} aria-label={tr(`lights_${lights}`)}><Icon n={lights} size={20} /></span>}{hand && <span class="lamp lamp-bad" aria-label={tr('handbrake')}><Icon n="handbrake" size={20} /></span>}{!belt && <span class="lamp lamp-bad" aria-label={tr('belt')}><Icon n="belt" size={20} /></span>}</div>
+    {lamp('right')}
+  </section>;
+}
+
+const VOICE_MS = 6500;
+/** The newest instructor line. The game may drop it early, and it never stays longer than VOICE_MS. */
+function Voice() {
+  const { api, tr } = useUi(), seen = useRef({ id: -1, at: 0 }), id = useHud(h => {
+    const c = h.coach[h.coach.length - 1], s = seen.current; if (!c) return -1;
+    if (c.id !== s.id) seen.current = { id: c.id, at: performance.now() }; else if (performance.now() - s.at > VOICE_MS) return -1;
+    return c.id;
+  }), notice = useHud(h => h.notice), c = api.hud.coach.find(x => x.id === id);
+  if (!c && !notice) return null;
+  return <div class={`voice voice-${c?.tone ?? 'info'}`} role="status" key={c?.id ?? notice}><Icon n={!c || c.tone === 'info' ? 'info' : c.tone === 'good' ? 'check' : c.tone === 'warn' ? 'hazard' : 'close'} size={22} /><p>{c && <b>{tr(`tone_${c.tone}`)}</b>} {c?.text ?? notice}</p></div>;
+}
+
+function Task() { const text = useHud(h => h.objective); return text ? <div class="task"><Icon n="flag" size={18} /><span>{text}</span></div> : null; }
+
+function Signal() {
+  const { tr, fmt } = useUi(), state = useHud(h => h.signal && h.signal.dist < 160 ? h.signal.state : ''), dist = useHud(h => h.signal ? step(h.signal.dist) : 0);
+  if (!state) return null;
+  return <div class={`signal signal-${state}`} role="status"><span class="signal-head"><i /><i /><i /></span><span><b>{tr(`sig_${state}`)}</b><small>{fmt.dist(dist)}</small></span></div>;
+}
+
+function Parking() {
+  const { tr, fmt } = useUi(), on = useHud(h => !!h.parking), inside = useHud(h => !!h.parking?.inside), dist = useHud(h => Math.round((h.parking?.dist ?? 0) * 10) / 10), angle = useHud(h => Math.round(h.parking?.angle ?? 0)), hold = useHud(h => Math.round((h.parking?.hold ?? 0) * 20) * 5);
+  if (!on) return null;
+  return <section class={`parking ${inside ? 'parking-in' : ''}`} role="status"><svg viewBox="0 0 80 80" width="80" height="80" aria-hidden="true"><path d="M20 70V10h40v60" fill="none" stroke="currentColor" stroke-width="3" /><g transform={`translate(${40 + Math.max(-14, Math.min(14, dist * 3)) * (inside ? 0 : 1)} 40) rotate(${angle})`}><rect x="-12" y="-22" width="24" height="44" rx="6" class="parking-car" /><path d="M-7-10h14" stroke="#0b2a33" stroke-width="4" /></g></svg>
+    <div>{inside ? <><b>{tr('park_in')}</b><span class="bar"><i style={{ width: `${hold}%` }} /></span></> : <><b>{dist < 100 ? tr('park_dist', { d: tr('u_m', { n: fmt.num(dist, 1) }) }) : tr('park_dist', { d: fmt.dist(dist) })}</b><small>{tr('park_angle', { n: angle })}</small></>}</div></section>;
+}

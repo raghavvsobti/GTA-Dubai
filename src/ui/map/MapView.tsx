@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'preact/hooks';
 import type { CoverageRow } from '../../game/api';
 import { useSize, useUi } from '../ctx';
+import { dict } from '../i18n';
 import { Icon } from '../icons';
 import { useCoverage } from './coverage';
 import { MapEngine, type Insets, type Pin } from './view';
@@ -10,14 +11,14 @@ const NONE: Insets = { l: 40, t: 50, r: 40, b: 30 };
 
 interface Props {
   routes?: { line: ArrayLike<number>; main: boolean }[]; pins?: Pin[]; coverage?: boolean; still?: boolean; label: string;
-  /** points to show. The camera moves when focusKey changes */ focus?: ArrayLike<number>; focusKey?: string; inset?: Insets; maxK?: number;
+  /** points to show. The camera moves when focusKey changes */ focus?: ArrayLike<number>; focusKey?: string; /** l is the side where lines of text start */ inset?: Insets; maxK?: number;
   onTap?: (x: number, y: number) => void; locate?: () => ArrayLike<number>;
 }
 
 /** Road map drawn from the routing graph. */
-export function MapView({ routes = [], pins = [], coverage = false, still = false, label, focus, focusKey = '', inset = NONE, maxK, onTap, locate }: Props) {
+export function MapView({ routes = [], pins = [], coverage = false, still = false, label, focus, focusKey = '', inset: logical = NONE, maxK, onTap, locate }: Props) {
   const { api, lang, settings, tr } = useUi(), [box, size] = useSize<HTMLDivElement>(), canvas = useRef<HTMLCanvasElement>(null), engine = useRef<MapEngine | null>(null), districts = useCoverage(), fitted = useRef('');
-  const g = api.graph;
+  const g = api.graph, inset = dict(lang).dir === 'rtl' ? { ...logical, l: logical.r, r: logical.l } : logical;
   useEffect(() => { if (!g || !canvas.current) return; const e = engine.current = new MapEngine(canvas.current, g, !still); return () => { e.dispose(); engine.current = null; }; }, [g, still]);
   useEffect(() => { engine.current?.resize(size.w, size.h); }, [size, g]);
   const layer = useMemo(() => ({ lang, districts, coverage, routes, pins, gulf: tr('gulf'), statusMark: (r: CoverageRow) => COVERAGE_MARK[r.status] ?? '?' }), [lang, districts, coverage, routes, pins]);

@@ -15,11 +15,11 @@ export function Btn({ look = 'plain', ic, children, class: cls = '', ...rest }: 
   return <button type="button" class={`btn btn-${look} ${cls}`} {...rest}>{ic && <Icon n={ic} size={20} />}{children && <span>{children}</span>}</button>;
 }
 
-interface SheetProps { title: Key; children: ComponentChildren; wide?: boolean; foot?: ComponentChildren; side?: ComponentChildren; onBack?: () => void; note?: ComponentChildren }
+interface SheetProps { title: Key; children: ComponentChildren; foot?: ComponentChildren; side?: ComponentChildren; onBack?: () => void; note?: ComponentChildren }
 /** A screen: a sign on top, a daylight panel below it, the live scene beside it. */
-export function Sheet({ title, children, wide, foot, side, onBack, note }: SheetProps) {
+export function Sheet({ title, children, foot, side, onBack, note }: SheetProps) {
   const { back, tr } = useUi();
-  return <main class={`sheet ${wide ? 'sheet-wide' : ''}`}>
+  return <main class="sheet">
     <header class="sheet-sign sign"><button class="sign-back" aria-label={tr('back')} onClick={onBack ?? back} data-back><Icon n="back" flip /></button><h1><Bi k={title} /></h1>{note && <div class="sheet-note">{note}</div>}</header>
     {side}
     <div class="sheet-body">{children}</div>
@@ -51,6 +51,11 @@ export function Slide({ label, value, min, max, step, show, onPick }: { label: s
 export function Bar({ value, tone }: { value: number | null; tone?: 'low' }) {
   return <span class={`bar ${value === null ? 'bar-none' : ''} ${tone ? `bar-${tone}` : ''}`}><i style={{ width: `${value ?? 0}%` }} /></span>;
 }
+
+/** Short points. Mission text may be in another language than the interface, so each line sets its own direction. */
+export const Points = ({ ic, items }: { ic: IconName; items: string[] }) => <ul class="ticks">{items.map(x => <li key={x}><Icon n={ic} size={18} /><span dir="auto">{x}</span></li>)}</ul>;
+/** Map data credit, required by the licences on every map view. */
+export function Credit() { const { tr } = useUi(); return <p class="credit" dir="ltr">{tr('attribution')}</p>; }
 
 export const Empty = ({ ic, children, action }: { ic: IconName; children: ComponentChildren; action?: ComponentChildren }) => <div class="empty"><Icon n={ic} size={36} /><p>{children}</p>{action}</div>;
 

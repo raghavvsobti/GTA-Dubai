@@ -1,0 +1,221 @@
+import * as THREE from 'three';
+import { RoadGraph, type Route, type RouteOptions, type Snap } from '../core/graph';
+import { buildManeuvers, type Phrase } from '../core/guidance';
+import { light } from '../core/signals';
+import { Store } from '../core/store';
+import { gunzip } from '../core/tile';
+import { coachText, dict, speak } from '../ui/i18n';
+import { Actors } from '../render/actors';
+import { codeLibrary } from '../render/library';
+import { loadCar } from '../render/models/load';
+import { CameraRig, CarRig, Particles, type Pose } from '../render/rig';
+import { Scene3, TIERS, type Tier } from '../render/scene';
+import type { Action, CoverageRow, GameApi, Hud, JourneyResult, Mission, MissionPreview, Mode, PlacePoint, Profile, Screen, Settings, SkillKey } from './api';
+import { Audio } from './audio';
+import { Autopilot } from './autopilot';
+import { findBay } from './bays';
+import { ACHIEVEMENTS, ASSESSMENTS, CARS, GOOD, HAZARDS, JOURNEYS, LESSONS, P, PARKING, PROPERTIES, TRAINS, dayKey, levelFor, rewardFor, timed, type BayKind } from './content';
+import { bayState, Drive, FRAME, type DriveEvent } from './drive';
+import { Input } from './input';
+import { makeOffline } from './offline';
+import { Places } from './places';
+import { newProfile, save, type Trip } from './save';
+import { makeSync } from './sync';
+import { hasText, say } from './text';
+
+type StartOptions = Parameters<GameApi['start']>[0];
+const MAX_TRAFFIC = { empty: 0, light: .35, normal: .7, peak: 1, jam: 1.25 };
+export const query = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
+
+export class Game implements GameApi {
+  hud: Hud = { speed: 0, limit: 0, limitEstimated: false, gear: 'D', rpm: 0, manual: false, steer: 0, throttle: 0, brake: 0, handbrake: false, indicator: 'off', blink: false, lights: 'off', wipers: false, seatbelt: false, road: '', roadRef: '', nextRoad: '', district: '', x: P.karama.x, y: P.karama.y, heading: 0, lanes: 0, own: -1, lanesEstimated: false, nav: null, score: 100, coach: [], signal: null, parking: null, objective: '', clock: 12, fps: 60, damage: 0, money: 0, traffic: [], mapReady: false, notice: '' };
+  screen = new Store<Screen>('loading'); settings = new Store<Settings>(save.settings()); profile: Store<Profile>; loading = new Store({ stage: 'map', pct: 0 }); result = new Store<JourneyResult | null>(null); preview = new Store<MissionPreview | null>(null); activeRoute = new Store<Route | null>(null); error = new Store('');
+  graph: RoadGraph | null = null; manifest: any = null; cars = CARS; properties = PROPERTIES; lessons = LESSONS; missions: Mission[] = [...JOURNEYS, ...ASSESSMENTS, ...HAZARDS, ...PARKING, ...timed()]; offline!: GameApi['offline']; sync: GameApi['sync'];
+  private s3!: Scene3; private actors!: Actors; private rig!: CarRig; private cam!: CameraRig; private rain!: Particles; private places!: Places; private audio = new Audio(); private input!: Input; private hasProfile: boolean;
+  private drive: Drive | null = null; private auto: Autopilot | null = null; private opts: StartOptions | null = null; private mission: Mission | null = null; private lastRun: { path: number[]; frames: number[]; t: number; o: StartOptions } | null = null; private rp: { from: number; to: number; at: number } | null = null; private hour = 12; private wet = 0; private horn = false; private stg: { spec: string; colour: string; cx: number; cy: number } | null = null; private focus = { x: P.burj.x + 60, y: P.burj.y - 190 }; private stagePose: Pose | null = null;
+  private tierName: Tier['name'] = 'medium'; private fpsT = 0; private fpsN = 0; private low = 0; private high = 0; private raised = false; private last = 0; private hudT = 0; private tripT = 0; private coachId = 0; private speaking = 0; private noticeT = 0; private seenPlaces = new Set<string>(); private bayMesh: THREE.Group | null = null; private carWant = ''; private carLoad: Promise<void> | null = null; private dead = false; private post: { render(dt: number): void; resize(): void; setTier?(t: Tier): void } | null = null;
+  private base = 'world/';
+
+  constructor(private canvas: HTMLCanvasElement) {
+    const p = save.profile(); this.hasProfile = !!p; this.profile = new Store(p ?? newProfile('Driver')); this.profile.subscribe(v => { if (this.hasProfile) save.setProfile(v); }); this.settings.subscribe(s => { save.setSettings(s); this.applySettings(); });
+    this.sync = makeSync(this.profile, q => { this.hasProfile = true; this.profile.set(q); });
+  }
+  private async bin(p: string) { const r = await fetch(this.base + p); if (!r.ok || r.headers.get('content-type')?.includes('html')) throw new Error(`Map file missing: ${p}`); return r.arrayBuffer(); }
+  private async json<T>(p: string): Promise<T> { return JSON.parse(new TextDecoder().decode(await gunzip(await this.bin(p)))); }
+
+  async boot() {
+    try {
+      const step = (stage: string, pct: number) => this.loading.set({ stage, pct }); step('map', 5); this.manifest = await (await fetch(this.base + 'manifest.json', { cache: 'no-cache' })).json(); step('roads', 15); const [graph, idx] = await Promise.all([RoadGraph.load(p => this.bin(p)), this.json<{ places: any[]; districts: any[] }>('places.json.gz')]); this.graph = graph; for (const g of this.manifest.salik) for (const e of g.edges) graph.tolls.set(e, g.name); step('places', 45); this.places = new Places(idx.places, idx.districts, graph);
+      this.offline = makeOffline(this.manifest.tiles, this.manifest.bytes, this.base, this.manifest.map_version); this.tierName = this.pickTier(); this.s3 = new Scene3(this.canvas, this.manifest.tiles, this.base, TIERS[this.tierName]); this.canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.fail('The graphics context was lost. Reload to continue. Your drive is saved.'); });
+      this.actors = new Actors(this.s3, codeLibrary()); this.rig = new CarRig(this.s3); this.cam = new CameraRig(this.s3); this.rain = new Particles(this.s3); this.input = new Input(() => this.settings.value, (a, d) => this.action(a, d), () => this.screen.value === 'driving'); step('graphics', 60); void this.extras();
+      addEventListener('resize', () => this.resize()); for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, () => this.audio.unlock(), { passive: true }); document.addEventListener('visibilitychange', () => { if (document.hidden) { this.persistTrip(); if (this.screen.value === 'driving') this.pause(); } }); addEventListener('pagehide', () => this.persistTrip());
+      this.applySettings(); this.hour = 17.2; this.s3.setSky(this.hour, 'clear', true); const c = this.car(); await this.putCar(c.spec, c.colour); const f = this.focus; this.s3.update(f.x, f.y, 0, 0, .016); this.last = performance.now(); requestAnimationFrame(t => this.frame(t)); await this.waitTiles(f.x, f.y, 60, 98); step('ready', 100); this.hud.mapReady = true; this.daily();
+      const t = save.trip(); if (t && this.hasProfile && !query.has('fresh')) { try { await this.recover(t); return; } catch (e) { console.warn('trip not restored', e); save.setTrip(null); } } this.screen.set(this.hasProfile ? 'menu' : 'onboarding');
+    } catch (e) { console.error(e); this.fail(e instanceof Error ? e.message : String(e)); }
+  }
+  /** Models, skyline and the far map arrive after the first picture. Each one is optional. */
+  private async extras() {
+    try { const f = await this.json<{ x0: number; y0: number; w: number; h: number; step: number; cols: number; rows: number; z: number[] }>('far.json.gz'); const { farTerrain } = await import('../render/far'); this.s3.setFar(farTerrain(f, this.base + 'far.webp', this.s3)); } catch (e) { console.warn('far terrain', e); }
+    try { this.actors.setSkyline(await this.json<number[][]>('skyline.json.gz'), new THREE.MeshStandardMaterial({ roughness: .55, metalness: .15 })); } catch (e) { console.warn('skyline', e); }
+  }
+  private fail(m: string) { if (this.dead) return; this.dead = true; this.persistTrip(); this.error.set(m); this.screen.set('error'); }
+  private async waitTiles(x: number, y: number, a: number, b: number, r = 350) { const t0 = performance.now(); let p = a; while (!this.s3.ready(x, y, r)) { if (performance.now() - t0 > 45000) throw new Error('The map around you did not load. Check your connection.'); p = Math.min(b, p + 1.5); this.loading.set({ stage: 'streets', pct: Math.round(p) }); await new Promise(q => setTimeout(q, 120)); } }
+
+  // Settings and quality ------------------------------------------------------------------------------------------
+  private pickTier(): Tier['name'] {
+    const q = query.get('q') ?? this.settings.value.quality; if (q in TIERS) return q as Tier['name']; const gl = document.createElement('canvas').getContext('webgl2'); if (!gl) throw new Error('This device does not support WebGL 2.'); const d = gl.getExtension('WEBGL_debug_renderer_info'), n = String(d ? gl.getParameter(d.UNMASKED_RENDERER_WEBGL) : ''); gl.getExtension('WEBGL_lose_context')?.loseContext(); const phone = matchMedia('(pointer: coarse)').matches;
+    if (/swiftshader|llvmpipe|software|basic render/i.test(n)) return 'low'; if (phone) return /Apple|Adreno \(TM\) [678]|Mali-G[67]\d/i.test(n) ? 'medium' : 'low'; return /RTX|RX [67]|Apple M|Arc/i.test(n) ? 'high' : 'medium';
+  }
+  private setTier(n: Tier['name']) { if (n === this.tierName) return; this.tierName = n; this.s3.applyTier(TIERS[n]); this.post?.setTier?.(TIERS[n]); if (this.drive) this.drive.traffic.max = this.maxTraffic(); }
+  private maxTraffic() { return Math.round(TIERS[this.tierName].traffic * MAX_TRAFFIC[this.mission?.density ?? this.settings.value.density]); }
+  private applySettings() { const s = this.settings.value; this.audio.set(s.volume, s.music); if (!this.s3) return; if (s.quality !== 'auto' && !query.has('q')) this.setTier(s.quality); this.cam.reduce = s.reduceMotion; this.cam.mode = s.camera; if (this.drive) { this.drive.car.assists = { ...s.assists }; this.drive.car.manual = s.transmission === 'manual' && !this.drive.car.spec.ev; this.drive.traffic.density = this.mission?.density ?? s.density; this.drive.traffic.max = this.maxTraffic(); } if (!this.drive || !this.opts || this.mission?.time === undefined) { if (this.drive && Math.abs(this.setHour - s.time) > .01) { this.hour = s.time; this.setHour = s.time; } } this.weather(); }
+  private setHour = -1;
+  private weather() { const w = this.wx(); this.wet = w === 'rain' ? 1 : 0; this.s3.setSky(this.hour, w); }
+  private wx() { return this.drive ? this.mission?.weather ?? this.settings.value.weather : 'clear'; }
+  private autoQuality(fps: number) { if (this.settings.value.quality !== 'auto' || query.has('q') || this.settings.value.fpsCap || document.hidden) return; const o = ['low', 'medium', 'high', 'ultra'] as const, i = o.indexOf(this.tierName); this.low = fps < 33 ? this.low + 1 : 0; this.high = fps > 57 ? this.high + 1 : 0; if (this.low >= 4 && i > 0) { this.low = 0; this.raised = true; this.setTier(o[i - 1]); } else if (this.high >= 20 && i < 2 && !this.raised) { this.high = 0; this.setTier(o[i + 1]); } }
+  private resize() { this.s3?.resize(); this.post?.resize(); }
+
+  // Car and stage --------------------------------------------------------------------------------------------------
+  private car() { const p = this.profile.value; return p.cars[p.activeCar] ?? p.cars[0]; }
+  private putCar(id: string, colour: string): Promise<void> { const k = id + colour; if (this.carWant === k && this.carLoad) return this.carLoad; this.carWant = k; this.carLoad = loadCar(id, colour).then(m => { if (this.carWant === k) this.rig.set(m, id, colour); }); return this.carLoad; }
+  stage(spec: string | null, colour = '#d9dadb', cx = .5, cy = .5) { if (!spec) { this.stg = null; const c = this.car(); if (this.s3) void this.putCar(c.spec, c.colour); return; } if (!this.stg) { this.cam?.arc(-.75, .16, 7.4); } this.stg = { spec, colour, cx, cy }; if (this.s3) void this.putCar(spec, colour); }
+  orbit(dx: number, dy: number, zoom = 0) { this.cam?.orbit(dx, dy, zoom); }
+  setCamera(c: Settings['camera']) { this.settings.patch({ camera: c }); if (c === 'free') this.cam.arc(this.drive ? this.drive.car.heading : 0, .25, 9); this.cam.reset(); }
+
+  // Trips -----------------------------------------------------------------------------------------------------------
+  go(s: Screen) { if (s === 'driving' && !this.drive) return; this.audio.mute(s !== 'driving'); if (s !== 'driving') this.input?.release(); if (this.screen.value === 'replay' && s !== 'replay') this.rp = null; if (['menu', 'garage', 'showroom', 'property'].includes(s) && this.drive) this.leave(); this.screen.set(s); }
+  createProfile(name: string) { this.hasProfile = true; this.profile.set(newProfile(name)); this.daily(); this.screen.set('menu'); }
+  search(q: string, limit = 10) { return this.places?.search(q, limit, this.hud) ?? []; }
+  describe(x: number, y: number) { return this.places.describe(x, y); }
+  private home(): PlacePoint { const h = PROPERTIES.find(p => p.id === this.profile.value.home) ?? PROPERTIES[0]; return { name: h.name, x: h.x, y: h.y, kind: 'home', district: h.district }; }
+  private here(): PlacePoint { return this.drive ? { ...this.places.describe(this.drive.car.x, this.drive.car.y) } : this.home(); }
+  private snaps(l: PlacePoint[]) { const g = this.graph!, car = this.drive?.car; return l.map((p, i) => i === 0 && car && Math.hypot(p.x - car.x, p.y - car.y) < 1 ? g.snap(p.x, p.y, { heading: car.heading }) : g.snap(p.x, p.y)); }
+  plan(from: PlacePoint | null, to: PlacePoint, via: PlacePoint[], opt: RouteOptions): Route[] { const g = this.graph; if (!g) return []; const s = this.snaps([from ?? this.here(), ...via, to]); if (s.some(q => !q)) return []; if (via.length) { const r = g.routeVia(s as Snap[], opt); return r ? [r] : []; } return g.routes(s[0]!, s[1]!, opt); }
+  private find(id?: string) { return id ? [...this.missions, ...this.lessons].find(m => m.id === id) ?? null : null; }
+  private brief(m: Mission, r: Route): MissionPreview { const mv = buildManeuvers(this.graph!, r), k = mv.filter(q => q.lanes); return { mission: m, route: r, maneuvers: mv, signs: [...new Set(mv.flatMap(q => q.toward))].slice(0, 12), lanesMappedShare: k.length ? k.filter(q => q.lanes!.trust === 'mapped').length / k.length : 0 }; }
+  async previewMission(id: string) { const m = this.find(id); if (!m) return null; const r = this.plan(m.from, m.to, m.via ?? [], {})[0] ?? (m.kind === 'parking' ? this.stub(m.from) : null); if (!r) return null; const p = this.brief(m, r); this.preview.set(p); this.activeRoute.set(r); return p; }
+  private stub(p: PlacePoint): Route { return { arcs: [], length: 0, time: 0, tolls: [], startS: 0, endS: 0, line: new Float32Array([p.x, p.y, p.x, p.y]) } as Route; }
+  previewTrip(from: PlacePoint | null, to: PlacePoint, route: Route, mode: Mode): MissionPreview { const f = from ?? this.here(), p = this.brief({ id: 'trip', kind: 'journey', title: to.name, mode, from: f, to, brief: '', objectives: [], hazards: [], reward: 0, level: 1 }, route); this.preview.set(p); this.activeRoute.set(route); return p; }
+
+  async start(o: StartOptions) {
+    const g = this.graph!, com = o.commute ? this.profile.value.commutes.find(c => c.id === o.commute) : null, m = this.find(o.mission); if (com) o = { ...o, from: com.from, to: com.to, mode: 'commute' }; if (m) o = { ...o, mode: m.mode, from: m.from, to: m.to }; const from = o.from ?? this.here(), to = o.to ?? null; this.leave(); this.mission = m; this.screen.set('loading'); this.loading.set({ stage: 'route', pct: 10 });
+    try {
+      const parking = m?.kind === 'parking', route = parking || !to ? null : o.route ?? this.plan(from, to, m?.via ?? [], {})[0] ?? null; if (to && !parking && !route) throw new Error(say('trip_lost', this.settings.value.lang)); const a = g.snap(from.x, from.y); if (!a) throw new Error(say('trip_lost', this.settings.value.lang));
+      let start: Snap = a; if (route) { const arc = route.arcs[0]; start = { ...a, edge: arc >> 1, dir: arc & 1 ? -1 : 1, s: route.startS }; const poly = g.poly(arc); start.x = poly[0]; start.y = poly[1]; if (Math.hypot(poly[0] - a.x, poly[1] - a.y) > 1500) start = a; }
+      this.focus = { x: a.x, y: a.y }; this.cam.reset(); await this.waitTiles(a.x, a.y, 15, 92, 300); const c = this.car(); await this.putCar(c.spec, c.colour); const site = parking ? findBay(this.s3.world, a.x, a.y, (m as Mission & { bay: BayKind }).bay) : null; if (parking && !site) throw new Error('No free space for this bay here.');
+      const dest = route && to ? g.snap(to.x, to.y) : null; this.drive = new Drive({ world: this.s3.world, graph: g, car: c.spec, mode: o.mode, mission: m, route, dest: dest ? { x: dest.x, y: dest.y } : null, via: m?.via, density: m?.density ?? this.settings.value.density, maxTraffic: this.maxTraffic(), seed: (Date.now() / 1000) | 0, bay: site?.bay ?? null, parked: site?.neighbours, practice: o.mode === 'school' }); const d = this.drive; d.car.damage = c.damage / 100;
+      if (!(site ? d.placeAt({ ...a, edge: site.edge.id, dir: 1, s: Math.max(3, site.s - 26) * g.arcLen(site.edge.id * 2) / Math.max(site.edge.len, .1) }) : d.placeAt(start) || d.placeAt(a))) throw new Error(say('trip_lost', this.settings.value.lang)); d.fill(); if (site) this.showBay(site);
+      this.opts = { ...o, from, to: to ?? undefined, route: undefined }; this.activeRoute.set(route); this.hour = m?.time ?? this.settings.value.time; this.setHour = this.settings.value.time; if (this.dark()) d.lights = 'low'; this.applySettings(); this.auto = query.has('auto') ? new Autopilot(d) : null; this.hud.coach = []; this.seenPlaces.clear(); this.hud.objective = parking ? say('park', this.lang) : to ? say('drive_to', this.lang, { n: this.lang === 'ar' ? to.ar ?? to.name : to.name }) : say('free', this.lang); if (to) this.remember(to); if (!this.auto) this.note(say('belt', this.lang, { n: this.key('seatbelt') }), 9); else this.note(say('cruise_demo', this.lang), 6); this.tripT = 0; this.go('driving');
+    } catch (e) { console.error(e); this.leave(); this.screen.set('menu'); this.note(e instanceof Error ? e.message : String(e), 8); }
+  }
+  async startFree(at?: PlacePoint) { await this.start({ mode: 'free', from: at ?? this.home() }); }
+  private get lang() { return this.settings.value.lang; }
+  private key(a: Action) { return (this.settings.value.keys[a]?.[0] ?? '').replace(/^Key|^Digit/, ''); }
+  private dark() { return this.hour < 6.4 || this.hour > 18.1; }
+  private remember(p: PlacePoint) { const r = [p, ...this.profile.value.recent.filter(q => q.name !== p.name || Math.hypot(q.x - p.x, q.y - p.y) > 200)].slice(0, 12); this.profile.patch({ recent: r }); }
+  private leave() { this.drive = null; this.auto = null; this.mission = null; this.opts = null; this.activeRoute.set(null); this.rp = null; save.setTrip(null); if (this.bayMesh) { this.s3.scene.remove(this.bayMesh); this.bayMesh = null; } this.hud.nav = null; this.hud.signal = null; this.hud.parking = null; this.hud.coach = []; this.hud.traffic = []; this.hour = 17.2; this.stagePose = null; this.weather(); this.audio.mute(true); if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel(); }
+  resume() { if (this.drive && !this.drive.arrived) this.go('driving'); } pause() { if (this.screen.value !== 'driving') return; this.persistTrip(); this.go('paused'); if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel(); }
+  restart() { const o = this.opts ?? this.lastRun?.o; if (o) void this.start(o); } endDrive() { if (this.drive) this.finish(false, 'ended'); }
+  resetCar() { const d = this.drive; if (!d) return; const s = this.graph!.snap(d.car.x, d.car.y, { heading: d.car.heading }); if (s) { d.placeAt(s); this.cam.reset(); } this.go('driving'); }
+
+  private persistTrip() { const d = this.drive; if (!d || d.arrived || !this.opts) return; const c = d.car, { route: _r, ...o } = this.opts; void _r; save.setTrip({ at: Date.now(), o, x: c.x, y: c.y, z: c.z, h: c.heading, t: d.t, belt: d.belt, lights: d.lights }); }
+  private async recover(t: Trip) { await this.start({ ...t.o, mode: t.o.mode as Mode, from: t.o.mission || !t.o.to ? { name: '', x: t.x, y: t.y, kind: 'point' } : { name: '', x: t.x, y: t.y, kind: 'point' } }); const d = this.drive; if (!d) throw new Error('no drive'); if (Math.hypot(d.car.x - t.x, d.car.y - t.y) > 60) { this.focus = { x: t.x, y: t.y }; await this.waitTiles(t.x, t.y, 20, 95); } d.car.place(t.x, t.y, t.h, t.z); d.belt = t.belt; d.lights = t.lights; d.locate(); if (d.o.dest) d.replan(); this.pause(); this.note(say('recovered', this.lang), 8); }
+
+  /** Closes a trip: score, money, skills, mastery, history. */
+  private finish(done: boolean, reason: string) {
+    const d = this.drive; if (!d) return; const mon = d.monitor, sk = mon.skills(), ov = mon.overall(sk), km = mon.dist / 1000, crit = !!ov.critical, m = this.mission, o = this.opts!, p = this.profile.value, rw = rewardFor(m, ov.score, crit, km, done && (o.mode !== 'free')), used = (Object.keys(sk) as SkillKey[]).filter(k => sk[k] !== null);
+    const skills = { ...p.skills }; if (km > .3 || m?.kind === 'parking') for (const k of used) skills[k] = Math.round(skills[k] ? skills[k] * .7 + sk[k]! * .3 : sk[k]!); const weak = used.filter(k => sk[k]! < 80).sort((a, b) => sk[a]! - sk[b]!).slice(0, 3), good = used.filter(k => sk[k]! >= 90).slice(0, 4).map(k => GOOD[k]);
+    const districts = { ...p.districts }, roads = { ...p.roads }; for (let i = 0; i < d.path.length; i += 2) { const n = this.places.district(d.path[i], d.path[i + 1]); if (n) districts[n] = Math.round((districts[n] ?? 0) + 12); } for (const [n, l] of d.roads) if (n >= 0) { const k = this.graph!.names[n]?.[0]; if (k) roads[k] = Math.round((roads[k] ?? 0) + l); }
+    const today = dayKey(), y = dayKey(new Date(Date.now() - 864e5)), counts = km > .5 || done, streak = !counts || p.streak.last === today ? p.streak : { days: p.streak.last === y ? p.streak.days + 1 : 1, last: today }, total = p.distance + mon.dist, ach: string[] = [], achievements = { ...p.achievements }, clean = !mon.incidents.length; for (const a of ACHIEVEMENTS) if (!achievements[a.name] && a.test({ score: ov.score, clean, km, total, mission: m?.id ?? null, night: this.dark(), mode: o.mode, streak: streak.days, districts: Object.keys(districts).length, money: p.money, props: p.properties.length, reroutes: d.reroutes, completed: done })) { achievements[a.name] = new Date().toISOString(); ach.push(a.name); }
+    const repeat = m && ['daily', 'weekly'].includes(m.kind) && p.missionsDone[m.id]; if (repeat) rw.money = 0; const res: JourneyResult = { id: crypto.randomUUID?.() ?? String(Date.now()), mission: m ?? (o.to ? { id: 'trip', kind: 'journey', title: o.to.name, mode: o.mode, from: o.from ?? this.home(), to: o.to, brief: '', objectives: [], hazards: [], reward: 0, level: 1 } : null), mode: o.mode, completed: done, reason, distance: Math.round(mon.dist), time: Math.round(d.t), skills: sk, overall: ov.score, grade: ov.grade, criticalFail: ov.critical, good, incidents: mon.incidents, practice: [...new Set(weak.map(k => TRAINS[k]))].map(id => this.find(id)?.title ?? id), xp: rw.xp, reward: rw.money, achievements: ach, path: d.path, levelUp: levelFor(p.xp + rw.xp) > levelFor(p.xp), date: new Date().toISOString() };
+    const commutes = p.commutes.map(c => c.id === o.commute && done ? { ...c, runs: c.runs + 1, best: Math.max(c.best, ov.score), familiarity: Math.max(0, Math.min(100, Math.round(c.familiarity + (d.reroutes ? 2 : 13) * ov.score / 100 - (d.reroutes > 2 ? 8 : 0)))) } : c), cars = p.cars.map((c, i) => i === p.activeCar ? { ...c, odometer: Math.round(c.odometer + mon.dist), damage: Math.round(d.car.damage * 100) } : c); const { path: _p, ...hist } = res; void _p;
+    this.lastRun = { path: d.path, frames: d.frames, t: d.t, o }; this.profile.patch({ skills, districts, roads, streak, distance: total, achievements, commutes, cars, xp: p.xp + rw.xp, level: levelFor(p.xp + rw.xp), money: p.money + rw.money, history: [hist, ...p.history].slice(0, 200), missionsDone: done && m ? { ...p.missionsDone, [m.id]: (p.missionsDone[m.id] ?? 0) + 1 } : p.missionsDone, discovered: [...new Set([...p.discovered, ...this.seenPlaces])], updated: new Date().toISOString() });
+    save.setTrip(null); d.done = true; this.result.set(res); this.go('results'); this.audio.chime(done && !crit); if (this.sync.state.value.mode === 'account') void this.sync.now();
+  }
+  replay(i: number) { const r = this.lastRun, inc = this.result.value?.incidents[i]; if (!r || !inc || !r.frames.length) return; const n = r.frames.length / FRAME, at = n - (r.t - inc.t) * 10; this.rp = { from: Math.max(0, at - 60), to: Math.min(n - 2, at + 35), at: Math.max(0, at - 60) }; this.cam.arc(-.5, .35, 14); const k = Math.floor(this.rp.at) * FRAME; this.focus = { x: r.frames[k], y: r.frames[k + 1] }; this.screen.set('replay'); }
+
+  // Actions ---------------------------------------------------------------------------------------------------------
+  touch(v: { steer?: number; throttle?: number; brake?: number }) { this.input?.setTouch(v); }
+  action(a: Action, down: boolean) {
+    if (a === 'pause') { if (down) this.screen.value === 'driving' ? this.pause() : this.screen.value === 'paused' && this.resume(); return; } const d = this.drive; if (!d || this.screen.value !== 'driving') return; this.input.held[down ? 'add' : 'delete'](a);
+    if (a === 'horn') this.horn = down; if (a === 'lookBack') this.cam.back = down; if (a === 'mirrorLeft' || a === 'mirrorRight') { d.mirror = down ? a === 'mirrorLeft' ? -1 : 1 : 0; this.cam.look = this.cam.mode === 'cockpit' || this.cam.mode === 'chase' ? down ? a === 'mirrorLeft' ? -.75 : .75 : 0 : 0; } if (!down) return;
+    if (this.auto && (a === 'throttle' || a === 'brake')) { this.auto = null; d.ind = 'off'; }
+    switch (a) {
+      case 'indicatorLeft': d.indicate('left'); break; case 'indicatorRight': d.indicate('right'); break; case 'hazard': d.indicate('hazard'); break; case 'lights': d.lights = d.lights === 'off' ? 'low' : 'off'; break; case 'highBeam': d.lights = d.lights === 'high' ? 'low' : 'high'; break; case 'wipers': d.wipers = !d.wipers; break; case 'seatbelt': d.belt = !d.belt; this.audio.tick(700, .05, .05); break;
+      case 'camera': { const l = ['chase', 'cockpit', 'bonnet', 'bumper', 'top', 'free'] as const; this.setCamera(l[(l.indexOf(this.settings.value.camera) + 1) % l.length]); break; } case 'gearUp': if (d.car.manual) d.car.shift(1); else d.car.select(1); break; case 'gearDown': if (d.car.manual) d.car.shift(-1); else d.car.select(-1); break; case 'map': this.persistTrip(); this.go('map'); break; case 'reset': this.resetCar(); break;
+    }
+  }
+
+  // Money -----------------------------------------------------------------------------------------------------------
+  buyCar(spec: string, colour: string) { const c = CARS.find(q => q.id === spec), p = this.profile.value; if (!c || p.money < c.price || p.cars.length >= this.slots()) return false; this.profile.patch({ money: p.money - c.price, cars: [...p.cars, { spec, colour, odometer: 0, damage: 0 }], activeCar: p.cars.length, updated: new Date().toISOString() }); return true; }
+  private slots() { return Math.max(2, PROPERTIES.filter(q => this.profile.value.properties.includes(q.id)).reduce((n, q) => n + q.garage, 0) + 1); }
+  selectCar(i: number) { if (this.profile.value.cars[i]) this.profile.patch({ activeCar: i }); }
+  paintCar(i: number, colour: string) { this.profile.patch({ cars: this.profile.value.cars.map((c, k) => k === i ? { ...c, colour } : c) }); }
+  repairCar(i: number) { const p = this.profile.value, c = p.cars[i], s = CARS.find(q => q.id === c?.spec); if (!c || !s) return 0; const cost = Math.round((150 + s.price * .0012 * c.damage) * (c.damage > 0 ? 1 : 0)); if (cost > p.money) return -1; this.profile.patch({ money: p.money - cost, cars: p.cars.map((q, k) => k === i ? { ...q, damage: 0 } : q) }); return cost; }
+  buyProperty(id: string) { const h = PROPERTIES.find(q => q.id === id), p = this.profile.value; if (!h || p.money < h.price || p.properties.includes(id)) return false; this.profile.patch({ money: p.money - h.price, properties: [...p.properties, id], updated: new Date().toISOString() }); return true; }
+  setHome(id: string) { if (this.profile.value.properties.includes(id)) this.profile.patch({ home: id }); }
+  /** Rent arrives once a day for homes you own and do not live in, for seven missed days at most. */
+  private daily() { const p = this.profile.value, t = dayKey(); if (!this.hasProfile || p.lastRentDay === t) return; const days = p.lastRentDay ? Math.min(7, Math.round((Date.parse(t) - Date.parse(p.lastRentDay)) / 864e5)) : 0, sum = days * PROPERTIES.filter(h => p.properties.includes(h.id) && h.id !== p.home).reduce((n, h) => n + h.rent, 0); this.profile.patch({ lastRentDay: t, money: p.money + Math.max(0, sum) }); if (sum > 0) this.note(say('rent', this.lang, { n: sum }), 8); }
+  saveCommute(name: string, from: PlacePoint, to: PlacePoint) { this.profile.patch({ commutes: [...this.profile.value.commutes, { id: crypto.randomUUID?.() ?? String(Date.now()), name, from, to, runs: 0, familiarity: 0, best: 0 }] }); }
+  deleteCommute(id: string) { this.profile.patch({ commutes: this.profile.value.commutes.filter(c => c.id !== id) }); }
+  savePlace(p: PlacePoint) { const s = this.profile.value.saved, i = s.findIndex(q => q.name === p.name && Math.hypot(q.x - p.x, q.y - p.y) < 100); this.profile.patch({ saved: i >= 0 ? s.filter((_, k) => k !== i) : [p, ...s] }); }
+  reportMapError(kind: string, note: string) { void import('./report').then(r => r.report({ kind, note, x: this.hud.x, y: this.hud.y, src: this.drive?.pos?.edge.src, map: this.manifest?.map_version })).then(ok => this.note(ok ? 'Report sent.' : 'Report stored on this device. It goes out when a server is reachable.', 5)); }
+  coverage() { return this.json<CoverageRow[]>('coverage.json.gz'); }
+  exportSave() { return JSON.stringify({ app: 'drive-dubai', v: 1, profile: this.profile.value }); }
+  importSave(s: string) { const p = save.read(s); if (!p) return false; this.hasProfile = true; this.profile.set({ ...p, updated: new Date().toISOString() }); return true; }
+  wipe() { this.leave(); save.wipe(); this.hasProfile = false; this.profile.set(newProfile('Driver')); this.screen.set('onboarding'); }
+
+  // Voice and instructor ----------------------------------------------------------------------------------------------
+  private note(t: string, s: number) { this.hud.notice = t; this.noticeT = s; }
+  private voice(text: string, urgent = false) { const s = this.settings.value; if (!s.voice || !text || typeof speechSynthesis === 'undefined' || this.screen.value !== 'driving') return; if (speechSynthesis.speaking) { if (!urgent) { if (performance.now() - this.speaking < 6000) return; } speechSynthesis.cancel(); } const u = new SpeechSynthesisUtterance(text), D = dict(s.lang), v = speechSynthesis.getVoices().find(q => q.lang.replace('_', '-').toLowerCase().startsWith(D.voice.slice(0, 2).toLowerCase())); u.lang = D.voice; if (v) u.voice = v; u.volume = Math.min(1, s.volume + .2); u.rate = 1.03; this.speaking = performance.now(); speechSynthesis.speak(u); }
+  private coach(tone: 'info' | 'warn' | 'bad' | 'good', text: string, rule?: string, secs = 6) { if (!text) return; const now = performance.now() / 1000; this.hud.coach = [...this.hud.coach.filter(c => c.until > now && c.text !== text).slice(-2), { id: ++this.coachId, tone, text, rule, until: now + secs }]; }
+  private familiar() { const o = this.opts; return o?.commute ? this.profile.value.commutes.find(c => c.id === o.commute)?.familiarity ?? 0 : 0; }
+  /** Guidance fades as you learn a commute, and stays off in memory mode. A wrong turn brings it back. */
+  private hidden(): boolean { const d = this.drive; if (!d || !d.nav || d.nav.now.offRoute) return false; return this.opts?.mode === 'memory' || this.familiar() >= 85; }
+  private events(list: DriveEvent[]) {
+    const s = this.settings.value, L = s.lang, d = this.drive!; for (const e of list) {
+      if (e.t === 'say') { const k = (e.phrase as Phrase).key; if (this.hidden() && !['reroute', 'arrived', 'arrive_soon', 'too_late'].includes(k)) continue; if (this.familiar() >= 55 && k.startsWith('in_')) continue; this.voice(speak(e.phrase, L, this.graph!), k.startsWith('now_')); }
+      else if (e.t === 'finding') { const cr = e.f.severity === 'critical'; if (s.coach === 'off' && !cr) continue; const t = coachText(e.f.det, L) ?? e.f.detail; this.coach(e.f.severity === 'minor' ? 'warn' : 'bad', t, e.f.det); if (s.coach === 'full') this.voice(t); }
+      else if (e.t === 'tip') { if (s.coach !== 'full' || this.opts?.mode === 'assessment') continue; const t = hasText(e.key) ? say(e.key, L, e.p) : coachText(e.key, L, e.p) ?? ''; this.coach('info', t); this.voice(t); }
+      else if (e.t === 'hazard') { if (s.coach !== 'off') this.coach(e.ok ? 'good' : 'warn', e.ok ? say('hazard_ok', L, { n: e.time.toFixed(1) }) : say('hazard_late', L)); }
+      else if (e.t === 'reroute') { this.activeRoute.set(e.route); this.voice(speak({ key: 'reroute' }, L, this.graph!), true); } else if (e.t === 'noroute') this.note(say('trip_lost', L), 5);
+      else if (e.t === 'toll') this.note(say('toll', L, { n: e.gate }), 5); else if (e.t === 'impact') { this.audio.crash(e.speed); this.cam.bump(e.speed); if (d.car.damage > .85) this.note(say('tow', L), 8); } else if (e.t === 'arrived') { this.voice(speak({ key: 'arrived' }, L, this.graph!), true); this.finish(true, 'arrived'); return; }
+    }
+  }
+
+  // Frame -------------------------------------------------------------------------------------------------------------
+  private frame(now: number) {
+    if (this.dead) return; requestAnimationFrame(t => this.frame(t)); const cap = this.settings.value.fpsCap; if (cap && now - this.last < 1000 / cap - 2) return; const dt = Math.min(.1, (now - this.last) / 1000); this.last = now; if (dt <= 0) return;
+    try { this.tick(dt, now); } catch (e) { console.error(e); this.fail(e instanceof Error ? e.message : String(e)); }
+  }
+  private tick(dt: number, now: number) {
+    const scr = this.screen.value, d = this.drive, S = this.s3, blink = now % 700 < 350; this.fpsN++; this.fpsT += dt; if (this.fpsT > 1) { this.hud.fps = Math.round(this.fpsN / this.fpsT); if (scr === 'driving') this.autoQuality(this.hud.fps); this.fpsN = this.fpsT = 0; } if (this.noticeT > 0 && (this.noticeT -= dt) <= 0) this.hud.notice = '';
+    if (d && scr === 'driving') {
+      const ready = S.ready(d.car.x, d.car.y, 60); if (ready) { const raw = this.auto ? this.auto.controls(dt) : this.input.read(dt, d.car.speed); d.step(dt, raw, { wet: this.wet, night: this.dark() }); if (this.hud.notice === say('streaming', this.lang)) this.hud.notice = ''; } else this.note(say('streaming', this.lang), 1);
+      if (this.settings.value.timeFlow) { this.hour = (this.hour + dt / 360) % 24; } this.weather(); const ev = d.events.splice(0); if (ev.length) this.events(ev); if ((this.tripT -= dt) < 0) { this.tripT = 5; this.persistTrip(); }
+    }
+    if (this.drive) { const c = this.drive.car; this.rig.pose({ x: c.x, y: c.y, z: c.z, h: c.heading, pitch: 0, roll: 0, steer: c.steer }, scr === 'driving' ? c.vx : 0, dt); this.rig.ground(c); this.rig.lamps(this.drive, blink, dt); this.focus = { x: c.x, y: c.y }; const h = c.heading, v = c.vx * 7; if (scr === 'paused' || scr === 'results') { const t = this.rig.holder.position.clone(); t.y += .9; this.cam.auto = .05; this.cam.arcRotate(t, h, dt, 0, 0, c.z); } else { this.cam.auto = 0; this.cam.update(this.rig, Math.abs(c.vx), dt); } S.update(c.x, c.y, Math.cos(h) * v, Math.sin(h) * v, dt); }
+    if (this.rp && this.lastRun) this.play(dt); else if (!this.drive) this.showStage(dt);
+    const f = this.focus; this.actors.update(this.rp ? null : this.drive?.traffic ?? null, f.x, f.y, dt); this.rain.update(this.wx(), dt, this.dark() ? 1 : 0); for (const n of this.nights) n.value = this.nightLevel(); if (this.drive && scr === 'driving') { this.audio.update(this.drive, this.cam.mode === 'cockpit', this.horn, blink, this.wx()); this.fillHud(this.drive, blink, dt); }
+    this.rig.renderMirrors(scr === 'driving' && this.cam.mode === 'cockpit'); if (this.bayMesh) this.s3.p(this.bayMesh.userData.x, this.bayMesh.userData.y, this.bayMesh.userData.z, this.bayMesh.position); if (this.post) this.post.render(dt); else S.render();
+  }
+  private nights: { value: number }[] = []; private nightLevel() { const h = this.hour; return h > 18.4 || h < 5.9 ? 1 : h > 17.8 ? (h - 17.8) / .6 : h < 6.4 ? (6.4 - h) / .5 : 0; }
+  /** Menu, garage and showroom: the car on a real street in Downtown, seen through the arc-rotate camera. */
+  private showStage(dt: number) {
+    const S = this.s3, f = this.focus; if (this.screen.value !== 'loading') { if (!this.stagePose) { this.focus = { x: P.burj.x + 60, y: P.burj.y - 190 }; if (S.ready(this.focus.x, this.focus.y, 40)) { let b: { x: number; y: number; z: number; h: number } | null = null, bd = 1e9; for (const e of S.world.edges.values()) { if (e.cls < 3 || e.cls > 7 || e.len < 40 || e.o.some(v => Math.abs(v) > .2)) continue; const p = S.world.at(e, 1, e.len / 2, e.hw * .45), q = Math.hypot(p.x - this.focus.x, p.y - this.focus.y); if (q < bd) { bd = q; b = p; } } if (b) { this.stagePose = { x: b.x, y: b.y, z: S.world.surface(b.x, b.y, b.z).z, h: b.h, pitch: 0, roll: 0, steer: .18 }; this.focus = { x: b.x, y: b.y }; this.cam.arc(-.75, .16, 7.4); } } } }
+    S.update(this.focus.x, this.focus.y, 0, 0, dt); void f; const p = this.stagePose; this.rig.holder.visible = !!p; if (!p) { S.camera.position.set(0, 60, 0); return; } this.rig.pose(p, 0, dt); this.rig.lamps(null, false, dt); const t = this.rig.holder.position.clone(); t.y += .7; this.cam.auto = this.stg && !this.settings.value.reduceMotion ? .12 : .05; const g = this.stg; this.cam.arcRotate(t, p.h, dt, g ? g.cx - .5 : 0, g ? g.cy - .5 : 0, p.z);
+  }
+  private play(dt: number) { const r = this.rp!, F = this.lastRun!.frames; r.at += dt * 10; if (r.at >= r.to) r.at = r.from; const i = Math.floor(r.at), u = r.at - i, a = i * FRAME, b = a + FRAME, mix = (k: number) => F[a + k] + (F[b + k] - F[a + k]) * u; let dh = F[b + 3] - F[a + 3]; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); const p: Pose = { x: mix(0), y: mix(1), z: mix(2), h: F[a + 3] + dh * u, pitch: mix(4), roll: 0, steer: mix(6) }, v = Math.hypot(F[b] - F[a], F[b + 1] - F[a + 1]) * 10; this.focus = { x: p.x, y: p.y }; this.s3.update(p.x, p.y, 0, 0, dt); this.rig.pose(p, v, dt); const t = this.rig.holder.position.clone(); t.y += .8; this.cam.auto = 0; this.cam.arcRotate(t, p.h, dt, 0, 0, p.z); }
+
+  private fillHud(d: Drive, blink: boolean, dt: number) {
+    const h = this.hud, c = d.car, p = d.pos, g = this.graph!, L = this.lang; h.speed = c.kmh; h.rpm = c.rpm; h.manual = c.manual; h.gear = c.gear < 0 ? 'R' : c.gear === 0 ? 'N' : c.manual ? String(c.gear) : 'D'; h.steer = -c.steer / c.spec.maxSteer; h.throttle = d.last.throttle; h.brake = d.last.brake; h.handbrake = d.last.handbrake; h.indicator = d.ind; h.blink = blink; h.lights = d.lights; h.wipers = d.wipers; h.seatbelt = d.belt; h.x = c.x; h.y = c.y; h.heading = c.heading; h.clock = this.hour; h.damage = Math.round(c.damage * 100); h.money = this.profile.value.money; h.parking = d.bay ? (({ dist, angle, inside }) => ({ dist, angle, inside, hold: d.holdT }))(bayState(d.bay, c.x, c.y, c.heading, c.spec.length, c.spec.width)) : null;
+    if ((this.hudT -= dt) > 0) return; this.hudT = .1; if (p) { const e = p.edge; h.limit = e.speed; h.limitEstimated = !!(e.cf & 2); h.road = g.roadName(e.id, L); h.roadRef = g.roadRef(e.id); h.lanes = p.lanes; h.own = p.lane; h.lanesEstimated = !!(e.cf & 1); const s = d.traffic.signalFor(e, p.dir), l = s && light(s.c, s.phase, d.traffic.time), q = s ? s.s - p.s : -1; h.signal = l && q > -2 && q < 160 ? { state: l.state, dist: Math.max(0, q) } : null; } else { h.own = -1; h.signal = null; }
+    h.score = d.monitor.overall().score; h.traffic = d.traffic.agents.map(a => ({ x: a.x, y: a.y, h: a.h })); const now = performance.now() / 1000; if (h.coach.some(q => q.until < now)) h.coach = h.coach.filter(q => q.until >= now); const dn = this.places.district(c.x, c.y); h.district = L === 'ar' ? this.places.districtAr(dn) : dn;
+    const n = d.nav?.now, m = n?.next; h.nav = n && m ? { kind: m.kind, dist: n.dist, exitNo: m.exitNo, ref: m.ref, toward: m.toward, road: g.roadName(m.road, L), lanes: m.lanes, shift: n.shift, shiftUrgent: n.shiftUrgent, after: n.after?.kind ?? null, remaining: n.remaining, eta: n.eta, offRoute: n.offRoute, hidden: this.hidden() } : null; h.nextRoad = h.nav?.road ?? '';
+    for (const k in P) { const q = P[k as keyof typeof P]; if (q.kind !== 'district' && Math.hypot(q.x - c.x, q.y - c.y) < 420 && !this.seenPlaces.has(q.name)) { this.seenPlaces.add(q.name); if (!this.profile.value.discovered.includes(q.name)) this.note(say('new_place', L, { n: L === 'ar' ? q.ar ?? q.name : q.name }), 4); } }
+  }
+  private showBay(s: NonNullable<ReturnType<typeof findBay>>) { const g = new THREE.Group(), w = this.s3.world, b = s.bay, z = w.surface(b.x, b.y, w.terrain(b.x, b.y)).z + .04, line = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .6, polygonOffset: true, polygonOffsetFactor: -4 }), pad = new THREE.MeshStandardMaterial({ color: 0x3a3c3e, roughness: .95 }); const slab = (q: { x: number; y: number; h: number }, target: boolean) => { const o = new THREE.Group(); o.position.set(q.x - b.x, 0, -(q.y - b.y)); o.rotation.y = q.h; const f = new THREE.Mesh(new THREE.BoxGeometry(b.l, .06, b.w), pad); f.position.y = -.04; f.receiveShadow = true; o.add(f); for (const k of [-1, 1]) { const l = new THREE.Mesh(new THREE.BoxGeometry(b.l, .02, .1), line); l.position.set(0, .005, k * b.w / 2); o.add(l); } const e = new THREE.Mesh(new THREE.BoxGeometry(.1, .02, b.w), line); e.position.set(b.l / 2, .005, 0); o.add(e); if (target) { const t = new THREE.Mesh(new THREE.BoxGeometry(b.l * .7, .01, b.w * .5), new THREE.MeshStandardMaterial({ color: 0x1fa37a, transparent: true, opacity: .45 })); t.position.y = .01; o.add(t); } g.add(o); }; slab(b, true); for (const n of s.neighbours) { slab(n, false); void loadCar(['mina', 'wadi', 'sahra'][Math.abs(Math.round(n.x)) % 3], '#8d9396').then(m => { m.root.position.set(n.x - b.x, 0, -(n.y - b.y)); m.root.rotation.y = n.h; g.add(m.root); }); } g.userData = { x: b.x, y: b.y, z }; this.bayMesh = g; this.s3.scene.add(g); }
+  /** Read by the browser tests and the ?debug overlay. */
+  get debug() { return { drive: this.drive, scene: this.s3, tier: this.tierName, actors: this.actors, cam: this.cam, info: this.s3?.renderer.info.render }; }
+  setNights(n: { value: number }[]) { this.nights = n; } get sceneRef() { return this.s3; }
+}

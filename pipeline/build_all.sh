@@ -8,6 +8,7 @@ run 1 pbf_index.py
 run 2 02_fetch_osm_tags.py
 run 3 03_fetch_dem.py
 run 4 04_build_network.py
+run 4 04b_align_lanes.py
 run 5 05_build_tiles.py
 run 6 06_build_index.py
 run 7 07_build_far.py

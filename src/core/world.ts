@@ -72,15 +72,18 @@ export class World {
   }
 
   /** Road surface under a point. zRef picks the right deck where roads stack. */
-  surface(x: number, y: number, zRef: number): { z: number; edge: Edge | null; paved: boolean; deck: boolean; edgeDist: number } {
+  surface(x: number, y: number, zRef: number, on?: Edge | null): { z: number; edge: Edge | null; paved: boolean; deck: boolean; edgeDist: number } {
     const tz = this.terrain(x, y);
-    let bz = -Infinity, be: Edge | null = null, deck = false, ed = 0;
+    let bz = 0, bc = Infinity, be: Edge | null = null, deck = false, ed = 0;
     for (const e of this.edgesNear(x, y)) {
       const p = this.project(e, x, y);
-      if (Math.abs(p.lat) > e.hw + .3 || p.over > .6) continue;
+      // Narrow raised ramps are wider at their corners than their lane width says.
+      const pad = e.hw < 3 && Math.abs(p.o) > .6 && (p.s < 9 || p.s > e.len - 9) ? 2.4 : .3;
+      if (Math.abs(p.lat) > e.hw + pad || p.over > (pad > 1 ? 2.4 : .6)) continue;
       const w = Math.min(1, Math.abs(p.o) / .5), z = w >= 1 ? this.centreZ(e, p.i, p.t) : tz + p.o;
       if (z > zRef + 1.6) continue;
-      if (z > bz + .02 || (z > bz - .02 && be && e.cls < be.cls)) { bz = Math.max(bz, z); be = e; deck = Math.abs(p.o) > .6; ed = e.hw - Math.abs(p.lat); }
+      // Stay on the surface you are on. Where two start level, the one you are centred on wins.
+      const c = Math.abs(z - zRef) + .45 * Math.min(1.2, Math.abs(p.lat) / e.hw) - (e === on ? .1 : 0); if (c < bc) { bc = c; bz = z; be = e; deck = Math.abs(p.o) > .6; ed = e.hw - Math.abs(p.lat); }
     }
     if (be) return { z: bz, edge: be, paved: !(be.flags & EF.UNPAVED), deck, edgeDist: ed };
     return { z: tz, edge: null, paved: false, deck: false, edgeDist: 0 };
@@ -92,7 +95,7 @@ export class World {
   }
 
   /** Best lane match for a car. Heading and height break ties between stacked or crossing roads. */
-  locate(x: number, y: number, z: number, heading: number, prefer?: number): LanePos | null {
+  locate(x: number, y: number, z: number, heading: number, prefer?: number, route?: Set<number>): LanePos | null {
     let best: LanePos | null = null, bc = Infinity;
     const tz = this.terrain(x, y);
     for (const e of this.edgesNear(x, y)) {
@@ -104,7 +107,7 @@ export class World {
       if (e.flags & EF.ONEWAY) dir = 1;
       else dir = Math.abs(dh) <= Math.PI / 2 ? 1 : -1;
       const latT = dir === 1 ? p.lat : -p.lat; if (dir === -1) dh = angle(dh + Math.PI);
-      const cost = Math.abs(p.lat) / e.hw + Math.min(Math.abs(dh), Math.PI - Math.abs(dh)) * 2.2 + (Math.abs(dh) > 2 ? .25 : 0) + e.cls * .03 + (e.id === prefer ? -.35 : 0) + p.over * .4;
+      const cost = Math.abs(p.lat) / e.hw + Math.min(Math.abs(dh), Math.PI - Math.abs(dh)) * 2.2 + (Math.abs(dh) > 2 ? .25 : 0) + e.cls * .03 + (e.id === prefer ? -.35 : 0) + (route?.has(e.id * 2 + (dir === 1 ? 0 : 1)) ? (Math.abs(p.lat) < e.hw + .2 && p.over < .5 ? -1.2 : -.3) : 0) + p.over * .4;
       if (cost < bc) { bc = cost; best = this.lanePos(e, dir, dir === 1 ? p.s : e.len - p.s, latT, dh); }
     }
     return best;

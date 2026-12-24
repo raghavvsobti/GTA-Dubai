@@ -69,3 +69,11 @@ export async function gunzip(buf: ArrayBuffer | Uint8Array): Promise<ArrayBuffer
   if (u[0] !== 0x1f || u[1] !== 0x8b) return u.slice().buffer;
   return new Response(new Blob([u as BlobPart]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }
+
+/** Lamps and palms come from a different source than the lanes. Drop the ones that would stand on the road. */
+export function clearRoads(t: Tile): Tile {
+  const cells = new Map<number, Edge[]>(), k = (i: number, j: number) => i * 1000 + j;
+  for (const e of t.edges) { const s = new Set<number>(); for (let i = 1; i < e.x.length; i++) for (let a = Math.floor((Math.min(e.x[i], e.x[i - 1]) - t.ox - e.hw) / 50); a <= Math.floor((Math.max(e.x[i], e.x[i - 1]) - t.ox + e.hw) / 50); a++) for (let b = Math.floor((Math.min(e.y[i], e.y[i - 1]) - t.oy - e.hw) / 50); b <= Math.floor((Math.max(e.y[i], e.y[i - 1]) - t.oy + e.hw) / 50); b++) s.add(k(a, b)); for (const c of s) (cells.get(c) ?? cells.set(c, []).get(c)!).push(e); }
+  const ok = (p: { x: number; y: number; o: number }, pad: number) => { const x = p.x + t.ox, y = p.y + t.oy; for (const e of cells.get(k(Math.floor(p.x / 50), Math.floor(p.y / 50))) ?? []) for (let i = 1; i < e.x.length; i++) { const dx = e.x[i] - e.x[i - 1], dy = e.y[i] - e.y[i - 1], u = Math.max(0, Math.min(1, ((x - e.x[i - 1]) * dx + (y - e.y[i - 1]) * dy) / (dx * dx + dy * dy || 1))); if (Math.hypot(e.x[i - 1] + dx * u - x, e.y[i - 1] + dy * u - y) < e.hw + pad && Math.abs(e.o[i - 1] + (e.o[i] - e.o[i - 1]) * u - p.o) < 2.5) return false; } return true; };
+  t.lamps = t.lamps.filter(p => ok(p, .25)); t.palms = t.palms.filter(p => ok(p, .5)); t.bus = t.bus.filter(p => ok(p, .3)); return t;
+}

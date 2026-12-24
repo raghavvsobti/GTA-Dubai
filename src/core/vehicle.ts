@@ -47,7 +47,7 @@ export class Vehicle {
     // Wheel contact heights
     let off = 0, hz = 0; this.onDeck = false;
     for (let i = 0; i < 4; i++) {
-      const fx = i < 2 ? a : -b, lat = (i % 2 ? -1 : 1) * s.track / 2, wx = this.x + ch * fx - sh * lat, wy = this.y + sh * fx + ch * lat, q = W.surface(wx, wy, this.z);
+      const fx = i < 2 ? a : -b, lat = (i % 2 ? -1 : 1) * s.track / 2, wx = this.x + ch * fx - sh * lat, wy = this.y + sh * fx + ch * lat, q = W.surface(wx, wy, this.z, this.edge);
       this.wheels[i] = q.z; hz += q.z / 4; if (!q.edge) off++; if (q.deck) this.onDeck = true; if (i === 0) this.edge = q.edge;
     }
     this.offWheels = off; this.paved = off < 3;
@@ -136,12 +136,14 @@ export class Vehicle {
     const W = this.world, C = this.corners();
     for (const [px, py] of C) {
       // Parapets: leaving a deck or a cutting sideways means hitting its wall.
-      const q = W.surface(px, py, this.z + .4);
+      const q = W.surface(px, py, this.z, this.edge);
       if (Math.abs(q.z - this.z) > 1.3 && this.edge) {
-        const e = this.edge, p = W.project(e, this.x, this.y), over = Math.abs(W.project(e, px, py).lat) - e.hw; if (over > 0 && over < 3) { const sd = Math.sign(p.lat) || 1, nx = -Math.sin(p.h) * sd, ny = Math.cos(p.h) * sd; this.hit(nx, ny, over + .01, px, py, 'barrier'); }
+        const e = this.edge, p = W.project(e, this.x, this.y), over = Math.abs(W.project(e, px, py).lat) - e.hw; if (over > (e.hw < 3 && (p.s < 9 || p.s > e.len - 9) ? 2.4 : 0) && over < 3) { const sd = Math.sign(p.lat) || 1, nx = -Math.sin(p.h) * sd, ny = Math.cos(p.h) * sd; this.hit(nx, ny, over + .01, px, py, 'barrier'); }
       }
     }
-    if (this.edge && this.offWheels < 2) return; // Roads under buildings stay open.
+    // Roads under buildings stay open, corners of covered roads included.
+    if (this.edge && this.offWheels < 2) return;
+    for (const e of W.edgesNear(this.x, this.y)) if (e.flags & 256) { const p = W.project(e, this.x, this.y); if (Math.abs(p.lat) < e.hw + 2 && p.over < 2) return; }
     for (const { t, b } of W.buildingsNear(this.x, this.y)) {
       const lx = this.x - t.ox, ly = this.y - t.oy, R = this.spec.length / 2 + .2; if (lx < b.minx - R || lx > b.maxx + R || ly < b.miny - R || ly > b.maxy + R || this.z > t.h[0] + b.h + 20) continue;
       const r = b.rings[0]; let bd = Infinity, bx = 0, by = 0, bnx = 0, bny = 0;
