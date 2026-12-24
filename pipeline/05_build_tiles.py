@@ -8,7 +8,7 @@ from multiprocessing import get_context
 import numpy as np, pyarrow.parquet as pq, shapely
 from scipy.spatial import cKDTree
 from config import RAW, BUILD, ROOT, TILE
-from geo import Terrain, enc_heights, load_boundary, to_local
+from geo import Terrain, enc_heights, load_region, to_local
 
 T0 = time.time()
 def log(*a): print(f"[{time.time()-T0:5.1f}s]", *a, flush=True)
@@ -288,7 +288,7 @@ def clip_line(P, n, d):
 
 def main():
     net = pickle.load(open(BUILD / "net.pkl", "rb")); E = net["E"]; nxy = net["node_xy"]
-    region = load_boundary().buffer(400); shapely.prepare(region)
+    region = load_region(); shapely.prepare(region)
     landmarks = json.loads((ROOT / "data" / "landmarks.json").read_text())["landmarks"]
     hw = np.array([e["lw"] * sum(e["l"]) / 2 + (2.2 if e["c"] < 2 and not e["f"] & LINK else 1.0 if e["c"] < 2 or e["f"] & LINK else .35 if e["c"] < 8 else 0.1) for e in E])
     for e, h in zip(E, hw): e["hw"] = h
@@ -319,7 +319,14 @@ def main():
             trim[i][0 if e["a"] == n else 1] = int(round(min(need, 40) * 10))
     log("junctions", sum(map(len, jn.values())))
     B, parts = prep_buildings(region, net, landmarks)
-    b_tile = collections.defaultdict(list)
+    b_tile = collections.defaultdict(list); sky = []
+    for g, h, mh, k, inf, ml, bid, pr, lm, nm in B:
+        if h < 55 or mh > 5 or lm: continue
+        c = shapely.get_coordinates(shapely.oriented_envelope(g))
+        if len(c) < 4: continue
+        a, b = c[1] - c[0], c[2] - c[1]; m = c[:4].mean(0)
+        sky.append([round(m[0]), round(m[1]), round(float(np.hypot(*a))), round(float(np.hypot(*b))), round(math.atan2(a[1], a[0]) * 100), round(h), int(bid[:6], 16) % 65536])
+    OUT.mkdir(parents=True, exist_ok=True); (OUT / "skyline.json.gz").write_bytes(gzip.compress(json.dumps(sky, separators=(",", ":")).encode(), 9, mtime=0)); log("skyline", len(sky))
     for i, b in enumerate(B): c = b[0].centroid; b_tile[tof(c.x, c.y)].append(i)
     gg, gk = [], []
     def add(layer, mp, extra=()):

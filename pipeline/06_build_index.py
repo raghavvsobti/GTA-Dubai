@@ -5,7 +5,7 @@ from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 from config import RAW, BUILD, ROOT, TILE, OVERTURE_RELEASE, PLANET_FILE, ORIGIN_LON, ORIGIN_LAT, PROJ
-from geo import load_boundary, to_local
+from geo import load_region, to_local
 
 OUT = ROOT / "public" / "world"
 def names_of(n):
@@ -17,7 +17,7 @@ def dump(name, obj):
 
 def main():
     net = pickle.load(open(BUILD / "net.pkl", "rb")); E = net["E"]; nxy = net["node_xy"]; etile = pickle.load(open(BUILD / "etile.pkl", "rb"))
-    region = load_boundary().buffer(400); shapely.prepare(region)
+    region = load_region(); shapely.prepare(region)
     m = len(E); n = len(nxy)
     a = np.array([e["a"] for e in E], "<u4"); b = np.array([e["b"] for e in E], "<u4"); f = np.array([e["f"] for e in E], "<u2")
     two = (f & 1) == 0
@@ -104,7 +104,16 @@ def main():
     dump("coverage.json.gz", [dict(d=ds[i][0], ar=ds[i][1], x=ds[i][2], y=ds[i][3], status="unverified", **{k: round(v, 1) for k, v in c.items()}) for i, c in sorted(cov.items())])
     tot = collections.Counter()
     for c in cov.values(): tot.update(c)
-    man = dict(map_version=f"{datetime.date.today():%Y.%m.%d}", schema=1, tile=TILE, origin=[ORIGIN_LON, ORIGIN_LAT], proj=PROJ, imported=str(datetime.date.today()),
+    from pyproj import Transformer
+    tr = Transformer.from_crs(4326, PROJ, always_xy=True); gates = []
+    nm = [(" ".join(x)).lower() for x in net["names"]]
+    for q in json.loads((ROOT / "data" / "salik_gates.json").read_text())["gates"]:
+        x, y = tr.transform(q["lon"], q["lat"]); c = [e for e in E if e["c"] <= 3 and not e["f"] & 2 and e["n"] >= 0 and any(r.lower() in nm[e["n"]] for r in q["road"]) and np.hypot(*(e["P"] - (x, y)).T).min() < 900]
+        if not c: print("gate not matched", q["name"]); continue
+        ln = {e["id"]: shapely.LineString(e["P"]) for e in c}; e0 = min(c, key=lambda e: ln[e["id"]].distance(shapely.Point(x, y))); l0 = ln[e0["id"]]; s = l0.project(shapely.Point(x, y)); p = l0.interpolate(s); a = l0.interpolate(max(0, s - 3)); b = l0.interpolate(min(l0.length, s + 3)); h = math.atan2(b.y - a.y, b.x - a.x)
+        cut = shapely.LineString([(p.x - math.sin(h) * 60, p.y + math.cos(h) * 60), (p.x + math.sin(h) * 60, p.y - math.cos(h) * 60)])
+        hit = [i for i, l in ln.items() if l.intersects(cut)]; gates.append(dict(name=q["name"], x=round(p.x, 1), y=round(p.y, 1), h=round(h, 3), edges=[int(i) for i in hit], moved=round(p.distance(shapely.Point(x, y))), approximate=True)); print("gate", q["name"], hit, gates[-1]["moved"], "m")
+    man = dict(salik=gates, map_version=f"{datetime.date.today():%Y.%m.%d}", schema=1, tile=TILE, origin=[ORIGIN_LON, ORIGIN_LAT], proj=PROJ, imported=str(datetime.date.today()),
                sources=[dict(name="Overture Maps", version=OVERTURE_RELEASE, licence="ODbL-1.0 (transportation, buildings, base, divisions), CDLA-Permissive-2.0 (places)"), dict(name="OpenStreetMap planet", version=PLANET_FILE, licence="ODbL-1.0"), dict(name="AWS Terrain Tiles", version="z12", licence="see docs/MAP_LICENSING.md")],
                attribution="© OpenStreetMap contributors, Overture Maps Foundation", validation="automated", coverage={k: round(v) for k, v in tot.items()}, tiles=sorted(f"{s[0]}_{s[1]}" for s in st), bytes=sum(s[3] for s in st),
                known=["Bridge and tunnel heights are estimated from layer order.", "Lane counts without an OSM tag are estimated from road class.", "Signal timing is simulated.", "Building heights without a tag are estimated from neighbours."])

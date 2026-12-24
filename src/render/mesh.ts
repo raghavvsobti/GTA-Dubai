@@ -1,6 +1,7 @@
 import earcut from 'earcut';
 import { EF, type Edge, type Tile, type Building } from '../core/types';
 import { laneCentre, terrainAt } from '../core/world';
+import { paints } from '../core/mesh-paint';
 
 /** Plain buffers. Built in a worker, uploaded on the main thread. x east, y up, z south, relative to the tile corner. */
 export interface Geo { pos: Float32Array; nor?: Float32Array; idx: Uint32Array; attrs: Record<string, { size: number; data: Float32Array }>; box: [number, number, number, number, number, number] }
@@ -67,9 +68,6 @@ function stations(e: Edge, t: Tile, step: number): Station[] {
   return out;
 }
 const norm = (x: number, y: number): [number, number] => { const l = Math.hypot(x, y) || 1; return [x / l, y / l]; };
-
-/** Signals, crossings and trims decide where paint stops. Shared by the renderer and the rules engine. */
-export const paints = (e: Edge) => e.cls <= 4 || (e.cls <= 7 && !(e.cf & 1) && e.lf + e.lb > 1);
 
 export function buildTile(t: Tile, detail: number): TileMeshes {
   const H = new HeightField(t);

@@ -72,7 +72,7 @@ def smooth(P, a, b):
     return np.array(out), np.array(src)
 
 def main():
-    dubai = load_boundary(); region = dubai.buffer(400); shapely.prepare(region)
+    dubai = load_boundary()
     ter = Terrain()
     osm = {}
     with open(RAW / "osm_ways.jsonl") as f:
@@ -83,6 +83,8 @@ def main():
             "access_restrictions", "speed_limits", "prohibited_transitions", "width_rules", "destinations", "routes", "sources", "geometry"]
     tb = pq.read_table(RAW / "segment.parquet", columns=cols, filters=[("subtype", "=", "road"), ("class", "in", CLASSES)])
     geoms = to_local(shapely.from_wkb(tb["geometry"].to_numpy(zero_copy_only=False)))
+    region = shapely.union(dubai.buffer(400), corridor(tb, geoms)); shapely.prepare(region)
+    (BUILD / "region.wkb").write_bytes(shapely.to_wkb(region))
     keep = np.nonzero(shapely.intersects(region, geoms))[0]
     rows = tb.take(keep).to_pylist(); geoms = geoms[keep]
     log("segments in emirate", len(rows))
@@ -319,6 +321,34 @@ def main():
         if not e["cf"] & CF_SPEED: stat["km_speed_tagged"] += L
         if e["tl"] or e["tb"]: stat["km_turn_lanes"] += L
     log("done", {k: round(v) for k, v in stat.items()}, "crossings", len(crossings), "stops", len(stops))
+
+def corridor(tb, geoms):
+    """Hatta is an exclave. Real drivers cross other emirates to reach it, so the
+    main road there is imported too. Oman is excluded: it needs a border crossing."""
+    from scipy.sparse import csr_matrix
+    from scipy.sparse.csgraph import dijkstra
+    d = pq.read_table(RAW / "division_area.parquet", filters=[("country", "=", "OM")])
+    oman = shapely.union_all(shapely.make_valid(to_local(shapely.from_wkb(d["geometry"].to_numpy(zero_copy_only=False)))))
+    cls = tb["class"].to_pylist(); con = tb["connectors"].to_pylist(); acc = tb["access_restrictions"].to_pylist()
+    out = shapely.intersects(oman, geoms); ids = {}; R, C, V, S = [], [], [], []
+    for i, c in enumerate(cls):
+        if CI[c] > 4 or out[i] or not con[i]: continue
+        ow = any(a["access_type"] == "denied" and (a["when"] or {}).get("heading") == "backward" and not (a["when"] or {}).get("mode") for a in acc[i] or [])
+        k = [ids.setdefault(q["connector_id"], len(ids)) for q in sorted(con[i], key=lambda q: q["at"])]; at = sorted(q["at"] for q in con[i]); L = geoms[i].length
+        for a, b, s0, s1 in zip(k, k[1:], at, at[1:]):
+            w = max((s1 - s0) * L, .1) * (1 + CI[c] * .15); R.append(a); C.append(b); V.append(w); S.append(i)
+            if not ow: R.append(b); C.append(a); V.append(w); S.append(i)
+    n = len(ids); G = csr_matrix((V, (R, C)), shape=(n, n)); pos = np.zeros((n, 2))
+    seg_of = {}
+    for a, b, s in zip(R, C, S): seg_of[(a, b)] = s
+    for a, b, s in zip(R, C, S): p = shapely.get_coordinates(geoms[s]); pos[a] = p[0] if np.hypot(*p[0]) else p[-1]
+    near = lambda x, y: int(np.argmin(np.hypot(pos[:, 0] - x, pos[:, 1] - y)))
+    parts = []
+    for a, b in ((near(5000, -9000), near(82700, -49500)), (near(82700, -49500), near(5000, -9000))):
+        dist, prev = dijkstra(G, indices=a, return_predecessors=True); q = b
+        if not np.isfinite(dist[b]): log("no corridor path"); continue
+        while q != a: p = prev[q]; parts.append(geoms[seg_of[(p, q)]]); q = p
+    log("corridor segments", len(parts)); return shapely.union_all(shapely.buffer(np.array(parts, object), 350)) if parts else shapely.Polygon()
 
 def load_overrides():
     from config import ROOT

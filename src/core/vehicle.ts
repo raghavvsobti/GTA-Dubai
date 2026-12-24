@@ -35,7 +35,7 @@ export class Vehicle {
   get kmh() { return Math.abs(this.vx) * 3.6; }
 
   place(x: number, y: number, heading: number, z?: number) {
-    this.x = x; this.y = y; this.heading = heading; this.z = this.world.surface(x, y, z ?? 1e4 > 0 ? (z ?? this.world.terrain(x, y)) + .5 : 0).z;
+    this.x = x; this.y = y; this.heading = heading; this.z = this.world.surface(x, y, z ?? this.world.terrain(x, y)).z;
     this.vx = this.vy = this.yaw = this.vz = this.pitch = this.roll = this.pv = this.rv = 0; this.gear = 1; this.contacts.length = 0;
   }
 
@@ -57,7 +57,7 @@ export class Vehicle {
     if (this.airborne) { this.vz -= G * dt; this.z += this.vz * dt; } else { const k = Math.min(1, dt * 26); this.vz = zErr * k / dt; this.z += Math.max(-.9, Math.min(.9, zErr)) * k; }
     const gp = Math.atan2((this.wheels[0] + this.wheels[1] - this.wheels[2] - this.wheels[3]) / 2, L), gr = Math.atan2((this.wheels[1] + this.wheels[3] - this.wheels[0] - this.wheels[2]) / 2, s.track);
     const kp = s.spring * 4 / m, cd = s.damper * 4 / m;
-    this.pv += ((gp + this.ax * s.cgh / (L * kp) * 1.5 - this.pitch) * kp - this.pv * cd) * dt; this.pitch += this.pv * dt; this.rv += ((gr + this.ay * s.cgh / (s.track * kp) * 1.6 - this.roll) * kp - this.rv * cd) * dt; this.roll += this.rv * dt;
+    this.pv += ((gp + this.ax * s.cgh / (L * kp) * 1.5 - this.pitch) * kp - this.pv * cd) * dt; this.pitch += this.pv * dt; this.rv += ((gr - this.ay * s.cgh / (s.track * kp) * 1.6 - this.roll) * kp - this.rv * cd) * dt; this.roll += this.rv * dt;
 
     // Engine and gearbox
     const vw = this.vx, ratio = this.gear === 0 ? 0 : (this.gear < 0 ? s.gears[0] * .95 : s.gears[Math.min(this.gear, s.gears.length) - 1]) * s.final, wheelRpm = Math.abs(vw) / s.wheelR * 9.549;

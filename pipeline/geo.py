@@ -13,6 +13,10 @@ def load_boundary():
     t = pq.read_table(RAW / "division_area.parquet", filters=[("region", "=", "AE-DU"), ("subtype", "=", "region"), ("is_land", "=", True)])
     return shapely.make_valid(to_local(shapely.from_wkb(t["geometry"][0].as_py())))
 
+def load_region():
+    """Emirate plus the transit corridor to the Hatta exclave, written by step 04."""
+    return shapely.from_wkb((BUILD / "region.wkb").read_bytes())
+
 class Terrain:
     def __init__(self):
         z = np.load(BUILD / "dem.npz"); self.h = z["h"]; self.x0 = float(z["x0"]); self.y0 = float(z["y0"]); self.s = float(z["step"])
