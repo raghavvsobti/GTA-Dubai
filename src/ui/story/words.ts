@@ -28,7 +28,7 @@ const WORDS = {
   failed: T('This try did not count. Take a break, then go again.', 'هذه المحاولة لم تُحتسب. خذ استراحة ثم حاول من جديد.', 'यह कोशिश नहीं गिनी गई। थोड़ा रुकें, फिर शुरू करें।'),
   again: T('Try again', 'محاولة جديدة', 'फिर कोशिश करें'),
 
-  go_card: T('Continue', 'متابعة', 'जारी रखें'), go_scene: T('Go there', 'الذهاب إلى هناك', 'वहाँ जाएँ'), go_call: T('Call back', 'معاودة الاتصال', 'वापस कॉल करें'), go_chat: T('Read message', 'قراءة الرسالة', 'मैसेज पढ़ें'),
+  go_card: T('Continue', 'متابعة', 'जारी रखें'), go_scene: T('Go there', 'الذهاب إلى هناك', 'वहाँ जाएँ'), go_task: T('Go there', 'الذهاب إلى هناك', 'वहाँ जाएँ'), go_call: T('Call back', 'معاودة الاتصال', 'वापस कॉल करें'), go_chat: T('Read message', 'قراءة الرسالة', 'मैसेज पढ़ें'),
   go_choice: T('Choose', 'الاختيار', 'चुनें'), go_ride: T('Get in the car', 'ركوب السيارة', 'गाड़ी में बैठें'), go_drive: T('Start driving', 'بدء القيادة', 'गाड़ी चलाएँ'), go_exam: T('Start road test', 'بدء اختبار الطريق', 'रोड टेस्ट शुरू करें'),
   go_practice: T('Practise theory', 'التدرب على النظري', 'थ्योरी का अभ्यास करें'), go_theory: T('Start theory test', 'بدء الاختبار النظري', 'थ्योरी टेस्ट शुरू करें'), go_yard: T('Practise in the yard', 'التدرب في الساحة', 'यार्ड में अभ्यास करें'), go_yardtest: T('Start yard test', 'بدء اختبار الساحة', 'यार्ड टेस्ट शुरू करें'),
 
