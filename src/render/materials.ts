@@ -189,13 +189,14 @@ bool bit(float f,float b){return mod(floor(f/b+.001),2.)>.5;}`,
   }, 'walk');
 
   const wall = patched({ roughness: .85, side: THREE.DoubleSide }, {
-    sets: ['concrete', 'plaster'],
+    sets: ['concrete', 'plaster', 'pavers'],
     vert: 'attribute vec2 aWall;varying vec2 vA;varying vec3 vLoc;\n', vertMain: 'vA=aWall;vLoc=position;', frag: 'varying vec2 vA;varying vec3 vLoc;',
     color: /* glsl */`{ vec3 N=normalize(vWN),Ta=abs(N.y)>.7?vec3(1.,0.,0.):normalize(vec3(N.z,0.,-N.x)),Bi=abs(N.y)>.7?vec3(0.,0.,-1.):vec3(0.,1.,0.); vec2 k=vec2(dot(vLoc,Ta),abs(N.y)>.7?vLoc.z:-vLoc.y); at(k); TX t; vec3 c; float j=0.;
  if(vA.x>.5&&vA.x<1.5){ t=${T('plaster', 'k')}; vec2 g=k/vec2(1.5,1.5);g.x+=.5*mod(floor(g.y),2.);vec2 q=abs(fract(g)-.5),a=fwidth(g);float m=max(smoothstep(.5-.012-a.x,.5-.004,q.x),smoothstep(.5-.012-a.y,.5-.004,q.y));j=m*min(1.,.02/max(max(a.x,a.y),.02)); c=t.c*vec3(.46,.37,.265)*(.92+.16*h21(floor(g))); }
+ else if(vA.x>1.5&&vA.x<2.5&&!gl_FrontFacing){ vec2 p=abs(N.y)>.7?vW.xz:k; at(p); t=${T('pavers', 'p')}; c=t.c*vec3(.37,.315,.25)*(.86+.28*wn(p,.09)); } /* a tunnel seen from outside */
  else { t=${T('concrete', 'k')}; c=t.c*vec3(.40,.375,.33); if(vA.x>1.5&&vA.x<2.5){ vec2 g=k/vec2(1.2,.6),q=abs(fract(g)-.5),a=fwidth(g); j=.6*max(smoothstep(.492-a.x,.5,q.x)*min(1.,.016/a.x),smoothstep(.485-a.y,.5,q.y)*min(1.,.03/a.y)); c=mix(vec3(.62,.61,.57),t.c*.5,.25); t.n.z=.35; } if(vA.x>2.5) c*=vec3(.82,.80,.74); }
  use(t); gB=Ta*t.n.x+Bi*t.n.y; c*=1.-.45*j; diffuseColor.rgb=mix(c,vec3(.36,.28,.20),uDust*.25)*(1.-.25*uWet); }`,
-    emissive: 'if(vA.x>1.5&&vA.x<2.5) totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.86,.66)*.34; else totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.74,.44)*.08*uNight;',
+    emissive: 'if(vA.x>1.5&&vA.x<2.5&&gl_FrontFacing) totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.86,.66)*.34; else totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.74,.44)*.08*uNight;',
   }, 'wall');
 
   const water = patched({ color: 0xffffff, roughness: .08, metalness: 0 }, {
@@ -247,7 +248,7 @@ bool bit(float f,float b){return mod(floor(f/b+.001),2.)>.5;}`,
 #endif
  vec2 q; vec4 R=hajar(vW,S,slope,fw,gf,q); Tl+=q*rock; vec3 k=R.rgb*mix(vec3(1.),b.c,.8); c=mix(c,k,rock); t=mx(t,b,rock); t.n.z=mix(t.n.z,.94,rock); Hr=R.a; }
  if(gr>.01){ TX b=${T('grass', 'p')}; float k=clamp(gr+(b.n.w-.62)*2.*gr*(1.-gr)-(1.-sward(p,0.))*.75*gr,0.,1.); c=mix(c,b.c*mix(vec3(.074,.094,.039),S,.45)*(.82+.36*wn(p,.05))*turf(p),k); t=mx(t,b,k); }
- if(grey>.01){ TX b=${T('concrete', 'p')}; vec2 g=abs(fract(p/2.5)-.5),w=max((abs(gDx)+abs(gDy))/2.5,vec2(1e-4)); float j=max(smoothstep(.494-w.x,.5,g.x)*min(1.,.012/w.x),smoothstep(.494-w.y,.5,g.y)*min(1.,.012/w.y)); float k=grey*smoothstep(.12,.24,wn(p,.13)*.6+wn(p,1.1)*.4+.06); c=mix(c,b.c*S*(1.-.3*j),k); t=mx(t,b,k); }
+ if(grey>.01){ TX b=${T('concrete', 'p')}; float yd=step(.52,h21(floor(vW.xz/140.)+3.)); vec2 sz=mix(vec2(2.5),vec2(1.2,.6),yd),pg=p/sz; pg.x+=.5*yd*mod(floor(pg.y),2.); vec2 cell=floor(pg),g=abs(fract(pg)-.5),w=max((abs(gDx)+abs(gDy))/sz,vec2(1e-4)); float tn=1.-smoothstep(.25,.9,max(w.x,w.y)); float j=max(smoothstep(.494-w.x,.5,g.x)*min(1.,.012/w.x),smoothstep(.494-w.y,.5,g.y)*min(1.,.012/w.y)); float k=grey*smoothstep(.12,.24,wn(p,.13)*.6+wn(p,1.1)*.4+.06); c=mix(c,b.c*S*(1.-.42*j)*mix(1.,.86+.28*h21(cell+7.),tn*yd)*mix(1.,.80,yd*step(.86,fract(p.y/9.6))),k); t=mx(t,b,k); }
  float big=wn(p,.018),mid=wn(p,.11); c*=(.86+.28*big)*(.90+.20*mid);
  use(t); gB=flatB(t.n.xy)*mix(1.,.45,grey)+N-vWN+(relief(Hs,N,dX,dY)*wild+relief(Hr,N,dX,dY)*rock)*(1.-smoothstep(3.,10.,gf))+vec3(Tl.x,0.,Tl.y); c=mix(c,vec3(.36,.275,.19)*a.c,uDust*.35*(1.-gr*.5)); diffuseColor.rgb=c*(1.-.40*uWet); gRough=mix(gRough,.5,uWet*.7); }`,
       emissive: 'totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.74,.44)*.05*uNight;',

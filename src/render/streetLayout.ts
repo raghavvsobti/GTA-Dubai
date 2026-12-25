@@ -182,6 +182,14 @@ export function layoutStreet(t: Tile, green: Green | null, detail = 1): Street {
         }
       }
     }
+    // Forecourts of blocks and offices that the satellite sees as paving: planters or benches in a row on some streets, and palms between them where the picture holds a trace of green. Representative, not surveyed.
+    for (const e of t.edges) {
+      if (detail < 1 || e.cls < 2 || e.cls > 7 || e.len < 40 || e.flags & (EF.TUNNEL | EF.COVERED | EF.BRIDGE | EF.LINK | EF.ROUNDABOUT | EF.UNPAVED)) continue; const sort = Math.abs(Math.sin(e.id * 7.31)) * 43758 % 1; if (sort < .4) continue;
+      for (const side of [1, -1] as const) { if (side < 0 && e.flags & EF.ONEWAY) continue; const gap = 11 + Math.floor(sort * 4);
+        for (let s = 9, n = 0; s < e.len - 9; s += gap / 2, n++) { const p = by(e, side, s, e.hw + 5.6), k = ground(p.x, p.y); if (Math.abs(p.o) > .3 || k === G.SAND || k === G.SCRUB || k === G.ROCK || k === G.PARKING || m.get(p.x, p.y) & (M.WALK | M.PARK)) continue; const w = place(p.x, p.y); if (w !== 'blocks' && w !== 'old') continue;
+          if (n % 2) thing(sort < .7 ? Item.PLANTER : Item.BENCH, p.x, p.y, p.h, 1.8, 1.2); else if (w === 'blocks' && Math.max(lush(p.x, p.y), lush(p.x + 9, p.y), lush(p.x - 9, p.y), lush(p.x, p.y + 9), lush(p.x, p.y - 9)) > .002) tree(sort < .8 ? Item.DATE_PALM : Item.NEEM, p.x, p.y, .85 + rnd() * .2); }
+      }
+    }
     // Parks, gardens, groves and desert.
     for (let j = 0; j < 166; j++) for (let i = 0; i < 166; i++) {
       const x = (i + rnd()) * 6, y = (j + rnd()) * 6, g = lush(x, y), u = rnd(), v = rnd(); if (g < .07) continue; const k = ground(x, y), home = k === G.HOMES || k === 0 && t.buildings.length > 150, desert = k === G.SAND || k === G.SCRUB || k === G.ROCK || !k && !home, park = k === G.GREEN || k === G.GOLF;

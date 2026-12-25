@@ -97,6 +97,7 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
 
   function structure(e: Edge, st: Station[], W: number, zAt: (q: Station, l: number) => number) {
     const tun = !!(e.flags & (EF.TUNNEL | EF.COVERED)), hR = 5.6;
+    /** A tunnel roof stays under the ground above it where 4.5 m of air remain. */ const roofAt = (z: number, x: number, y: number) => Math.max(z + 4.5, Math.min(z + hR, terrainAt(t, x, y) - .15));
     for (const side of [-1, 1]) {
       for (let i = 0; i < st.length - 1; i++) {
         const a = st[i], b = st[i + 1], up = Math.max(a.o, b.o), dn = Math.min(a.o, b.o);
@@ -112,7 +113,7 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
         };
         const ox0 = x0 + nx * th, oy0 = y0 - nz * th, ox1 = x1 + nx * th, oy1 = y1 - nz * th; void k;
         if (dn <= -.3 && (tun || up <= .3)) {
-          const top0 = tun ? z0 + hR : g0 + .9, top1 = tun ? z1 + hR : g1 + .9;
+          const top0 = tun ? roofAt(z0, x0, y0) : g0 + .9, top1 = tun ? roofAt(z1, x1, y1) : g1 + .9;
           face(x0, y0, x1, y1, z0 - .1, z1 - .1, top0, top1, -1, tun ? 2 : 1);
           if (!tun) { face(ox0, oy0, ox1, oy1, g0 - .3, g1 - .3, top0, top1, 1, 1); cap(x0, y0, x1, y1, ox0, oy0, ox1, oy1, top0, top1, side, a.s); }
         } else if (up >= .3) {
@@ -126,7 +127,7 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
       const a = st[i], b = st[i + 1], deck = Math.min(a.o, b.o) > 3; if (!deck && !tun) continue;
       if (tun && !deck && Math.max(a.o, b.o) > -2) continue;
       const v = wall.count, off = deck ? -1.3 : hR, ny = -1;
-      for (const [q, s] of [[a, -1], [a, 1], [b, 1], [b, -1]] as [Station, number][]) { const L = s * (W + .35) * q.k; wall.v(q.x + q.ty * L, zAt(q, 0) + off, -(q.y - q.tx * L), 0, ny, 0, { aWall: [deck ? 0 : 2, q.s] }); }
+      for (const [q, s] of [[a, -1], [a, 1], [b, 1], [b, -1]] as [Station, number][]) { const L = s * (W + .35) * q.k, X = q.x + q.ty * L, Y = q.y - q.tx * L, z = zAt(q, 0); wall.v(X, deck ? z + off : roofAt(z, X, Y), -Y, 0, ny, 0, { aWall: [deck ? 0 : 2, q.s] }); }
       wall.quad(v, v + 3, v + 2, v + 1);
     }
     // Piers under long decks

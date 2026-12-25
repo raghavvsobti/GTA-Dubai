@@ -71,17 +71,24 @@ export class Scene3 {
     if (!this.sky.userData.dubai) { this.sky.userData.dubai = true; this.sky.material.dispose(); this.sky.material = skyMaterial(); this.sky.geometry.dispose(); (this.sky as THREE.Mesh).geometry = new THREE.IcosahedronGeometry(1, 5); this.sky.renderOrder = -10; this.sky.frustumCulled = false; const r = new THREE.Mesh(this.sky.geometry, skyMaterial(true)); r.scale.setScalar(12000); r.frustumCulled = false; this.envScene.add(r); }
     applySky(k, this.sunDir);
     this.sun.set(k.sun, k.sunI); if (moon) { this.sun.set(new THREE.Color(.55, .66, 1), .10 * k.clear); this.sunDir.set(.4, .8, .35).normalize(); }
-    this.hemi.intensity = 0; // The reflection sky holds all ambient light, warm ground bounce included.
+    // The reflection sky holds all ambient light by day, warm ground bounce included. streetLight adds the lamps at night.
     const fog = this.scene.fog as THREE.FogExp2; fog.density = k.fog; fog.color.copy(k.horizon); this.scene.background = null; this.sky.visible = true; this.stars.material.opacity = k.clear > .5 ? night * .8 : 0;
     this.renderer.toneMappingExposure = k.exposure;
     const rt = this.pm.fromScene(this.envScene, 0, .1, 13000); this.envRT?.dispose(); this.envRT = rt; this.scene.environment = rt.texture; this.scene.environmentIntensity = 1.28 - .28 * night;
   }
 
+  /** Street lamps around the car light people, cars, trees and plots from above. Out in the desert the night stays dark. */
+  private lampAt = 0; private lampN = 0;
+  private streetLight(x: number, y: number, dt: number) {
+    const night = env.uNight.value; if (night < .02) { this.hemi.intensity = 0; return; }
+    if ((this.lampAt -= dt) <= 0) { this.lampAt = .6; let n = 0; for (const { tile: t } of this.loaded.values()) { if (Math.abs(t.ox + 500 - x) > 640 || Math.abs(t.oy + 500 - y) > 640) continue; for (const l of t.lamps) if (Math.abs(l.x + t.ox - x) < 130 && Math.abs(l.y + t.oy - y) < 130) n++; } this.lampN = Math.min(1, n / 7); }
+    const want = night * .62 * this.lampN; this.hemi.color.setRGB(1, .80, .56); this.hemi.groundColor.setRGB(.34, .26, .18); this.hemi.intensity += (want - this.hemi.intensity) * Math.min(1, dt * 1.5);
+  }
   setFar(o: THREE.Object3D) { this.far = o; this.scene.add(o); }
 
   /** Pick tiles, upload at most one per frame, keep the origin near the focus. ahead = look-ahead vector in metres. */
   update(x: number, y: number, ax: number, ay: number, dt: number) {
-    env.uTime.value += dt;
+    env.uTime.value += dt; this.streetLight(x, y, dt);
     if (Math.hypot(x - this.ox, y - this.oy) > 1500) this.rebase(x, y);
     const R = this.tier.radius, want: [number, string, number, number][] = [], px = x + ax, py = y + ay;
     for (let i = Math.floor((x - R - 600) / 1000); i <= Math.floor((x + R + 600) / 1000); i++) for (let j = Math.floor((y - R - 600) / 1000); j <= Math.floor((y + R + 600) / 1000); j++) {

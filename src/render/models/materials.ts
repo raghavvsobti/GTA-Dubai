@@ -19,7 +19,7 @@ export function patchORM(m: THREE.MeshStandardMaterial, rm = true): void {
   };
   m.customProgramCacheKey = () => 'ddORM' + rm; m.userData.rm = true;
 }
-export function trimMaterial(): THREE.MeshStandardMaterial { const m = new THREE.MeshStandardMaterial({ vertexColors: true }); patchORM(m); return m; }
+export function trimMaterial(): THREE.MeshStandardMaterial { const m = new THREE.MeshStandardMaterial({ vertexColors: true, shadowSide: THREE.DoubleSide }); patchORM(m); return m; }
 export function paintMaterial(colour: string, metal = 0.55, rough = 0.38): THREE.MeshPhysicalMaterial {
   const m = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(colour), metalness: metal, roughness: rough, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1 }); patchORM(m, false); return m;
 }
