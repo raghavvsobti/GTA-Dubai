@@ -696,7 +696,7 @@ def skydive(m, L):
 XZ = lambda t: 171.5 + (17 - 171.5) * t - 15 * 4 * t * (1 - t) * .55
 def xline(m, L):
     S = 469; k = (40, 20, 10)[L]; st_, wh = st(0x2f3438, .5, .5), st(0xf0f0ee, .5)
-    for y in (-1.1, 1.1): m.add(tube([(-S + 2 * S * t, y, XZ(t)) for t in np.linspace(0, 1, k + 1)], .045 if L == 0 else .09 if L == 1 else .18, 3, False, False), st_, angle=100, solid=False)
+    for y in (-1.1, 1.1): m.add(tube([(-S + 2 * S * t, y, XZ(t)) for t in np.linspace(0, 1, k + 1)], .08 if L == 0 else .15 if L == 1 else .28, 3, False, False), st_, angle=100, solid=False)
     bx(m, (-S - 3.5, 0, 168.3), (9, 9, .5), st_); [bar(m, (-S - 6, s * 3.6, 168.3), (-S - 1.5, s * 2.0, 175.6), .25, wh, 6) for s in (-1, 1)]; bx(m, (-S - 1.5, 0, 175.6), (.6, 5.2, .7), wh); [bar(m, (-S - 1.5, s * 1.1, 175.4), (-S, s * 1.1, 171.5), .08, st_, 4) for s in (-1, 1)]
     if L < 2: [bar(m, (-S - 7.6 + 8.2 * a, s * 4.4, 168.4), (-S - 7.6 + 8.2 * a, s * 4.4, 169.6), .05, STEEL, 4) for s in (-1, 1) for a in (0, .33, .66, 1)]; [bx(m, (-S - 3.5, s * 4.4, 169.6), (8.4, .07, .07), STEEL) for s in (-1, 1)]; bx(m, (-S - 6, 0, 171.4), (3, 7, .15), st(0x1f8f8a, .6)); [bar(m, (-S - 7.3 + q, s * 3.3, 168.5), (-S - 7.3 + q, s * 3.3, 171.4), .07, STEEL, 4) for s in (-1, 1) for q in (0, 2.6)]
     for s in (-1, 1):  # landing deck on legs
