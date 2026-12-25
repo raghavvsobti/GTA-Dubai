@@ -21,6 +21,7 @@ export interface PlacePoint { name: string; ar?: string; x: number; y: number; k
 export interface Coach { id: number; tone: 'info' | 'warn' | 'bad' | 'good'; text: string; rule?: string; until: number }
 
 /** Updated in place every frame. Read it from requestAnimationFrame, do not subscribe. */
+export interface YardOutcome { passed: boolean; score: number; reasons: string[]; tasks: { title: string; passed: boolean; score: number; faults: string[] }[] }
 export interface Hud {
   speed: number; limit: number; limitEstimated: boolean; gear: string; rpm: number; manual: boolean;
   steer: number; throttle: number; brake: number; handbrake: boolean;
@@ -35,7 +36,7 @@ export interface Hud {
   };
   score: number; coach: Coach[]; signal: null | { state: 'red' | 'amber' | 'green'; dist: number };
   parking: null | { dist: number; angle: number; inside: boolean; hold: number };
-  /** what the yard says, null elsewhere */ yard: null | { task: YardTask; title: string; text: string; tries: number; score: number; test: boolean };
+  /** what the yard says, null elsewhere */ yard: null | { task: YardTask; title: string; text: string; tries: number; score: number; test: boolean; /** the yard is not on the real map, no official product */ note?: string; at?: number; of?: number; /** seconds */ left?: number; /** km/h to reach, 0 = none */ speed?: number; result?: YardOutcome | null };
   /** somebody else drives */ ride: boolean;
   objective: string; clock: number; fps: number; damage: number; money: number;
   traffic: { x: number; y: number; h: number }[];
