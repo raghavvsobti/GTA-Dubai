@@ -75,12 +75,12 @@ export async function mountStory(root: HTMLElement, api: GameApi, q: URLSearchPa
   root.classList.add('dd'); const part = q.get('story')!, script = q.has('real') ? SCRIPT : SAMPLE, story = sampleStory(q.get('at') ?? script.beats[0].id, undefined, script), name = q.get('name') ?? 'Meera'; if (q.has('failed')) { story.failed = true; story.refresh(); }
   if (q.has('play')) await story.play(); if (q.has('answer')) story.answer(); for (let i = +(q.get('line') ?? 0); i > 0; i--) story.next(); if (q.has('pick')) story.choose(q.get('pick')!);
   api.profile.set({ ...api.profile.value, name }); Object.assign(window, { story });
-  // The whole interface with this story in it: ?story=app&at=lesson-lanes&real&screen=driving&talk
+  // The whole interface with this story in it: ?story=app&at=lesson-lanes&real&screen=driving&talkreal&screen=driving&talk, plus &ring for a ringing call
   if (part === 'app') {
     const st = story.view.value.state; Object.assign(api, { story, licensed: () => story.licence === 'full', skipScene() {} }); api.profile.patch({ story: st, ...(story.licence === 'full' ? {} : { cars: [], history: [], commutes: [], level: 1, xp: 0, money: 8200 }) });
     const to = (q.get('screen') ?? 'menu') as Parameters<GameApi['go']>[0]; mountUI(root, api); api.screen.set(to); if (to !== 'driving') return; (api as unknown as { drive(on: boolean): void }).drive(true); const b = story.beat, l = b && 'lines' in b ? b.lines?.[+(q.get('talk') || 0)] : null, r = b?.t === 'ride';
     Object.assign(api.hud, { ride: r, ...(b?.t === 'yard' ? { nav: null, yard: { task: 'parallel', title: { en: 'Parallel parking', ar: 'الوقوف الموازي', hi: 'पैरेलल पार्किंग' }[api.settings.value.lang], text: { en: 'Drive past the free bay and stop beside the front car. Then reverse in.', ar: 'تجاوز الموقف الفارغ وتوقف بجانب السيارة الأمامية. ثم ارجع إلى الخلف.', hi: 'ख़ाली जगह से आगे जाकर अगली गाड़ी के पास रुकें। फिर पीछे जाकर पार्क करें।' }[api.settings.value.lang], tries: 0, score: 92, test: b.test, at: 2, of: 5, left: 24 } } : {}) });
-    if (l && q.has('talk')) story.view.set({ ...story.view.value, call: { from: l.who, ringing: false, line: l } }); return;
+    if (l && q.has('talk')) story.view.set({ ...story.view.value, call: { from: l.who, ringing: q.has('ring'), line: q.has('ring') ? null : l } }); return;
   }
   const Bench = () => {
     const settings = useStore(api.settings), input = useInput(settings.input), view = useStore(story.view), [look, setLook] = useState<Look>(LOOK), [free, setFree] = useState({ x: 0, y: 0, w: 1, h: 1 }), { lang } = settings; document.documentElement.lang = lang; document.documentElement.style.setProperty('--text-scale', String(settings.textScale));
