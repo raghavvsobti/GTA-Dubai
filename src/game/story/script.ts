@@ -481,7 +481,7 @@ const CITY: Beat[] = [
     leena('It feels slow. And safe.', 'تبدو القيادة هادئة وآمنة.', 'धीमा लगता है। और सुरक्षित भी।')],
     retry: T('Leena: "So good drivers repeat things too? I like this. Again, please."', 'لينا: "إذن حتى من لديه خبرة يعيد؟ هذا يريحني. مرة أخرى من فضلك."', 'लीना: "यानी अनुभवी लोग भी दोहराते हैं? यह अच्छा लगा। फिर से, प्लीज़।"') },
   { id: 'handover', chapter: 'city', day: 160, t: 'scene', at: SP.school, hour: 16.4, title: T('Next learner', 'متعلمة جديدة', 'अगली विद्यार्थी'), goal: T('Bring Leena to Salma.', 'عرّف لينا على سلمى.', 'लीना को सलमा से मिलाएँ।'),
-    cast: [{ who: 'hero', pose: 'talk', right: .9, ahead: -.7, turn: 0 }, { who: 'hr', pose: 'listen', right: 0, ahead: -.7, turn: 0 }, { who: 'instructor', pose: 'clipboard', right: 0, ahead: .7, turn: 180 }], lines: [
+    cast: [{ who: 'hero', pose: 'talk', right: .7, ahead: 0, turn: 90 }, { who: 'hr', pose: 'listen', right: .1, ahead: .75, turn: 170 }, { who: 'instructor', pose: 'clipboard', right: -.7, ahead: 0, turn: -90 }], lines: [
     salma('{name}. You parked inside the lines. I saw it from my window.', '{name}. أوقفت السيارة داخل الخطوط. رأيت ذلك من نافذتي.', '{name}। गाड़ी लाइनों के अंदर खड़ी की। मैंने खिड़की से देखा।'),
     me('Salma, this is Leena. She starts from zero.', 'سلمى، هذه لينا. ستبدأ من البداية.', 'सलमा, ये लीना हैं। शुरू से सीखना है।'),
     salma('Zero is good. Zero has no bad habits. Flat shoes, excellent.', 'البداية جيدة، فلا عادات سيئة. وحذاء مسطح، ممتاز.', 'शुरू से अच्छा है। कोई ग़लत आदत नहीं। सपाट जूते, बहुत बढ़िया।'),
