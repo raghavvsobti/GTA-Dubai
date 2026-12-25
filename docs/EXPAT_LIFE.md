@@ -6,12 +6,12 @@ Plan and interfaces for the life part of the story. The story itself is in [STOR
 
 | Part | Story day | What the player does |
 |---|---|---|
-| Paper trail | 2 to 8 | Contract, medical test, result, fingerprints. Each step happens in a room, with the hands of the player |
-| Partition | 9 to 97 | A bed behind a thin wall in a shared flat. Rent is small, so money goes home and into the licence |
+| Paper trail | 2 to 6 | Contract, medical test, result, fingerprints. Each step happens in a room, with the hands of the player |
+| Partition | 9 to 109 | A bed behind a thin wall in a shared flat. Rent is small, so money goes home and into the licence |
 | Visa and Emirates ID | 31 to 32 | The visa is approved, the card is ready, the player collects it. The Emirates ID opens the traffic file |
-| Out of the partition | after the licence | Inspectors check the shared flat. The wall has no permit. The player needs a studio, and has the money from work and missions |
-| The ladder | after the story | Studio, one bedroom, two bedrooms, then a townhouse, a villa or a penthouse |
-| The city at night, the desert by day | after the licence | A club night, a desert safari, a dinner on a dhow, the view from the top, a beach club |
+| Out of the partition | 101 to 111 | Inspectors check the shared flat. The wall has no permit. The player needs a studio, and has the money from work and missions |
+| The ladder | from day 111 | Studio, one bedroom, two bedrooms, then a townhouse, a villa or a penthouse |
+| The city at night, the desert by day | 104 and 115, then as often as the player likes | A club night, a desert safari, a dinner on a dhow, the view from the top, a beach club |
 
 Order of the papers: entry permit, contract, medical test, result, fingerprints and photo, visa, Emirates ID.
 
@@ -47,9 +47,17 @@ Prices are a month in the game. They follow the yearly figures above, divided by
 | 3 | `marina-one` | One bedroom, Dubai Marina | 8,600 | `onebed` |
 | 4 | `jvc-two` | Two bedrooms, Jumeirah Village Circle | 9,400 | `twobed` |
 | 4 | `marina-two` | Two bedrooms, Dubai Marina, 40th floor | 13,100 | `twobed` |
-| 5 | the villa, townhouse and penthouse of `PROPERTIES` | to buy | | `penthouse` |
+| 5 | `mirdif`, `bay`, `marina`, `jumeirah`, `palm`, `downtown` of `PROPERTIES` | to buy | | `penthouse` |
 
-To move, the player pays the first month and a deposit of five percent of the year, and must keep two more months of rent in the account. The deposit of the old home comes back. After the story one drive is one day. Every 30 days the wage comes in and rent and food go out. Money never falls below zero: who cannot pay twice moves one step down, with a friendly call from Arjun.
+The five small homes of older versions are no longer for sale. Who owns one keeps it.
+
+To move, the player pays the first month and a deposit of five percent of the year, and must keep two more months of rent in the account. The deposit of the old home comes back. The wage is 8,500, after the raise 10,000. Food, phone and metro cost 1,700, a car 900 more. After the story one drive is one day. Every 30 days the wage comes in and rent and food go out. Money never falls below zero: who cannot pay twice moves one step down, with a friendly call from Arjun.
+
+An average player drives one own mission between two drives of the story. `tests/life.test.ts` plays this: the first studio after 8 drives with a licence, one bedroom after 16, two bedrooms after 26. Who drives only the story needs 4, 10 to 13 and 23 to 26, because more wages lie between the drives.
+
+Two devices: every month and every bought home has a key in `LifeState.months`, so a merge counts it once. When both devices moved, the newer home stays and the other move costs nothing.
+
+Older saves: a player before the first commute gets the partition of the same district and the difference back. Everybody else keeps the home.
 
 ## Going out
 
@@ -74,6 +82,8 @@ Rules for the content:
 - A `scene` beat with `room` plays in that room, not on the street. `right` and `ahead` of the cast count from the mark of the room.
 - A new beat `task` is a scene with things to do: `steps`, each with `do`: `press` (one tap), `hold` (keep pressed for `sec` seconds), `fingers` (four fingers, then the thumb), `look` (hold still for a photo), `sign`. Each step has a line of the person in the room. Every step also works with one key or one tap, and without any time limit.
 - `src/render/rooms.ts` exports `class Room { static open(id: RoomId, scene, tier): Promise<Room>; mark: {x,y,z,h}; act(step: string): void; step(dt): void; close(): void }`.
+- `Base.month`, `Base.when` and `home` of an option: see STORY.md.
+- `Story.visit()` plays an evening out beside the story. The price goes out at its end. The menu ends it without a price.
 - `src/game/life.ts` owns homes to rent, months and outings: plain functions on `LifeState`, no DOM, no three.js.
 - `Profile.life?: LifeState` goes into the save file and the cloud.
 
