@@ -15,12 +15,15 @@ export type LandmarkId = typeof LANDMARK_IDS[number];
 /** What data/landmarks.json and data/sights/*.json say about a model. `group` names the file in ./sights with its facades and moving parts. */
 export interface LandmarkRow { id: string; x: number; y: number; rot: number; size?: number[]; height?: number; group?: string; base?: number; /** several rows share one file: landmarks_<model>.glb */ model?: string }
 /** One file per group in ./sights. `glsl` adds facades: `else if (kind == N) { ... }` branches that write diffuseColor.rgb, fRough, fMetal, fEmit and fTilt.
+ *  Glass with rooms behind it: `diffuseColor.rgb = mix(diffuseColor.rgb, glaze(...), share)`. uTimeL holds the seconds.
  *  `extra` puts moving or special parts under the model and returns a function that runs each frame while the place is near: t in seconds, night 0 to 1. */
 export interface SightGroup { glsl?: string; extra?(id: string, root: THREE.Object3D): void | ((t: number, night: number) => void) }
 const GROUPS = import.meta.glob<{ default: SightGroup }>('./sights/*.ts');
 export async function sightGroup(name?: string): Promise<SightGroup> { const f = name && GROUPS[`./sights/${name}.ts`]; return f ? (await f()).default : {}; }
 /** 0 by day, 1 at night: lit windows, the museum script, the sail and the wheel lights. */
 export const nightUniform = { value: 0 };
+/** Seconds, for light shows. A material sets it when it draws. */
+const timeUniform = { value: 0 };
 /** Distance at which mid and far take over, as multiples of the largest dimension. */
 export const LOD_STEPS = [2.2, 8] as const;
 
@@ -30,10 +33,34 @@ const vec4 FAC[16] = vec4[16]( vec4( 1.0 ), vec4( 3.4, 1.45, 0.20, 0.17 ), vec4(
   vec4( 3.9, 1.5, 0.07, 0.05 ), vec4( 4.4, 1.6, 0.04, 0.05 ), vec4( 3.9, 1.28, 0.14, 0.24 ), vec4( 1.0 ), vec4( 3.8, 3.8, 0.58, 0.55 ), vec4( 3.7, 3.2, 0.30, 0.06 ), vec4( 4.1, 1.4, 0.10, 0.06 ), vec4( 3.6, 2.5, 0.46, 0.50 ) );
 const vec3 GLS[16] = vec3[16]( vec3( 0.0 ), vec3( 0.27, 0.34, 0.41 ), vec3( 0.20, 0.26, 0.32 ), vec3( 0.07, 0.09, 0.11 ), vec3( 0.06, 0.07, 0.08 ), vec3( 0.07, 0.20, 0.32 ), vec3( 0.07, 0.13, 0.18 ), vec3( 0.13, 0.21, 0.25 ),
   vec3( 0.03, 0.17, 0.33 ), vec3( 0.17, 0.135, 0.11 ), vec3( 0.055, 0.075, 0.095 ), vec3( 0.0 ), vec3( 0.05, 0.06, 0.07 ), vec3( 0.06, 0.10, 0.13 ), vec3( 0.06, 0.12, 0.19 ), vec3( 0.07, 0.09, 0.10 ) );
+// What a facade branch writes: roughness, metalness, light at night, tilt of the normal in view space, share of glass and how much that glass mirrors.
+float fRough, fMetal, fGlass; vec3 fEmit, fTilt, fF0;
+// Wall axes in view space (along, up) and the view ray into the building (along, up, inwards).
+vec3 gT, gU, gRay;
+uniform float uTimeL;
 float h21( vec2 p ) { p = fract( p * vec2( 0.1031, 0.1137 ) ); p += dot( p, p.yx + 33.33 ); return fract( ( p.x + p.y ) * p.y * 7.13 ); }
 // share of the pixel covered by the first w of every unit cell: a box filter, so far facades settle to an even tone
 float cover( float x, float w, float fw ) { float a = x - fw * 0.5, b = x + fw * 0.5; return clamp( ( floor( b ) * w + min( fract( b ), w ) - floor( a ) * w - min( fract( a ), w ) ) / fw, 0.0, 1.0 ); }
 float seg( vec2 p, vec2 a, vec2 b ) { p -= a; b -= a; return length( p - b * clamp( dot( p, b ) / dot( b, b ), 0.0, 1.0 ) ); }
+/** Coated glass with a room behind it. p: metres from the lower left corner of the room's window, s: size of that window, id: the room, tint: what the coating mirrors straight on (0 to 1),
+ *  lamp: light at night, 0 is a dark room, a: share of the pixel that is glass, far: 1 where the panes melt into one tone. Returns the colour by day, sets fGlass, fF0, fTilt and fEmit. */
+vec3 glaze( vec2 p, vec2 s, vec2 id, vec2 pane, vec3 tint, float lamp, float a, float far ) {
+  float r = h21( id + 3.7 ), r2 = h21( id + 91.0 ), q = h21( pane + 17.0 ), q2 = h21( pane + 53.0 ); fGlass = a; fF0 = tint * mix( 0.86 + 0.28 * q, 1.0, far );
+  // every pane hangs a little out of line and bulges, so the mirrored sky breaks at the joints
+  vec2 k = ( vec2( q, q2 ) - 0.5 ) * 0.026 + 0.006 * sin( p.yx * vec2( 1.9, 2.6 ) + 6.3 * q ); fTilt = ( gT * k.x + gU * k.y ) * ( 1.0 - far ) * a;
+  vec3 day = vec3( 0.030, 0.032, 0.034 ), glow = mix( vec3( 1.0, 0.70, 0.40 ), vec3( 0.86, 0.90, 1.0 ), step( 0.72, r2 ) * ( 1.0 - far ) ); float l = 0.42;
+  if ( far < 0.98 ) {
+    float drop = step( r2, 0.42 ) * ( 0.18 + 0.72 * fract( q * 5.0 + r ) ) * s.y; vec3 d, w; float g;
+    if ( s.y - p.y < drop ) { w = vec3( 0.30, 0.29, 0.265 ) * ( 0.86 + 0.14 * cos( p.y * 52.0 ) * ( 1.0 - smoothstep( 0.02, 0.06, fwidth( p.y ) ) ) ) * 0.42; g = 0.34; } // a blind, more or less down
+    else { // follow the view ray to the ceiling, the floor, a side wall or the back
+      float D = 5.0 + 3.0 * r, tz = D / gRay.z, ty = ( gRay.y > 0.0 ? s.y - p.y : -p.y ) / ( gRay.y + ( gRay.y > 0.0 ? 1e-3 : -1e-3 ) ), tx = ( gRay.x > 0.0 ? s.x - p.x : -p.x ) / ( gRay.x + ( gRay.x > 0.0 ? 1e-3 : -1e-3 ) ), t = min( tz, min( tx, ty ) );
+      d = vec3( p, 0.0 ) + gRay * t; float in_ = 1.0 - 0.72 * d.z / D; vec3 c = mix( vec3( 0.30, 0.27, 0.23 ), vec3( 0.20, 0.23, 0.25 ), r );
+      if ( t == ty ) { bool up = gRay.y > 0.0; float lm = up ? step( abs( fract( d.x / 1.8 ) - 0.5 ), 0.17 ) * step( abs( fract( d.z / 1.7 ) - 0.5 ), 0.17 ) : 0.0; w = up ? vec3( 0.34 ) : c * 0.45; g = up ? 0.55 + 2.4 * lm : 0.30; }
+      else { w = c; g = 0.62 - 0.30 * d.z / D; }
+      w *= 0.30 * in_; }
+    day = mix( w, day, far ); l = mix( g, l, far ); }
+  fEmit = glow * lamp * l * a; return day * ( 0.5 + 0.5 * vORM.x );
+}
 // flowing strokes, hooks and diamonds. An invented pattern, it spells nothing.
 float strokes( vec2 p ) {
   float d = 1e3; vec2 q = vec2( p.x + 1.2 * sin( p.y * 0.21 ), p.y + 1.5 * sin( p.x * 0.11 ) + 0.5 * sin( p.x * 0.31 + p.y * 0.2 ) );
@@ -50,15 +77,16 @@ float strokes( vec2 p ) {
 }
 `;
 const PATTERN = /* glsl */`
-float fRough = vORM.y, fMetal = vORM.z; vec3 fEmit = vec3( 0.0 ), fTilt = vec3( 0.0 ); int kind = int( vKind + 0.5 );
-if ( kind >= 1 && kind <= 7 || kind >= 14 && kind != 17 ) {
+fRough = vORM.y; fMetal = vORM.z; fGlass = 0.0; fEmit = fTilt = vec3( 0.0 ); fF0 = vec3( 0.04 ); int kind = int( vKind + 0.5 );
+{ vec3 V = normalize( vViewPosition ), N = normalize( vNormal ); gU = normalize( viewMatrix[ 1 ].xyz ); gT = normalize( cross( gU, N ) + vec3( 1e-4 ) ); gRay = vec3( - dot( V, gT ), - dot( V, gU ), max( abs( dot( V, N ) ), 0.08 ) ); }
+if ( kind >= 1 && kind <= 7 || kind >= 14 && kind <= 21 && kind != 17 ) {
   int q = kind > 7 ? kind - 6 : kind; bool mirror = kind <= 2 || kind == 7 || kind == 14 || kind == 15 || kind == 16 || kind == 19 || kind == 20; vec4 f = FAC[q]; vec2 g = vec2( vWall.x / f.y, vWall.z / f.x ), w = max( fwidth( g ) * 1.1, vec2( 1e-4 ) ); vec2 id = floor( g );
   float solid = 1.0 - ( 1.0 - cover( g.x, f.w, w.x ) ) * ( 1.0 - cover( g.y, f.z, w.y ) ), far = smoothstep( 0.45, 1.3, max( w.x, w.y ) );
   float r = mix( h21( id + float( kind ) * 7.0 ), 0.5, far ), r2 = mix( h21( id + 91.0 ), 0.5, far ), lit = mix( step( 0.64, h21( floor( id / vec2( mirror ? 3.0 : 1.0, 1.0 ) ) + 13.0 ) ) * ( 0.35 + 0.65 * r ), 0.25, far );
-  vec3 glass = GLS[q] * ( 0.72 + 0.56 * r ) * ( 0.45 + 0.55 * vORM.x ); diffuseColor.rgb = mix( glass, diffuseColor.rgb, solid );
-  fRough = mix( mirror ? 0.13 : 0.08, fRough, solid ); fMetal = mix( mirror ? 0.40 : 0.15, fMetal, solid );
-  fTilt = ( vec3( r, r2, fract( r * 7.3 + r2 ) ) - 0.5 ) * 0.035 * ( 1.0 - far ) * ( 1.0 - solid );
-  fEmit = mix( vec3( 1.0, 0.70, 0.40 ), vec3( 0.86, 0.90, 1.0 ), step( 0.72, r2 ) * ( 1.0 - far ) ) * lit * ( 1.0 - solid ) * ( kind > 13 ? 0.42 : 0.75 );
+  vec2 room = floor( id / vec2( mirror ? 3.0 : 1.0, 1.0 ) ), size = vec2( f.y * ( mirror ? 3.0 : 1.0 ), f.x * ( 1.0 - f.z ) ), p = vec2( vWall.x - room.x * size.x, clamp( vWall.z - ( id.y + f.z ) * f.x, 0.0, size.y ) );
+  vec3 tint = mirror ? 0.16 + GLS[q] * vec3( 0.95, 1.0, 1.06 ) : 0.07 + GLS[q] * 0.8; if ( kind == 15 ) tint = vec3( 0.12, 0.11, 0.10 );
+  vec3 day = glaze( p, size, room, id, tint, lit * ( kind > 13 ? 1.1 : 1.9 ), 1.0 - solid, far ); diffuseColor.rgb = mix( day, diffuseColor.rgb, solid );
+  fRough = mix( mirror ? 0.07 : 0.05, fRough, solid ); fMetal *= solid;
   if ( kind == 15 ) fEmit = vec3( 1.0, 0.52, 0.20 ) * ( 1.0 - solid ) * ( 0.09 + 0.12 * r + 0.24 * ( 1.0 - smoothstep( 3.0, 8.0, vWall.z ) ) + 0.12 * step( fract( vWall.z / 4.4 ), 0.3 ) ); // a hall that glows from inside, its floors brighter
 } else if ( kind == 8 ) { // sail: fabric panels, lit from inside
   vec2 g = vWall.xy / vec2( 9.0, 1.0 ), w = max( fwidth( g ), vec2( 1e-4 ) ); float rib = cover( g.y + 0.06, 0.12, w.y ), s = max( rib, 0.5 * cover( g.x, 0.03, w.x ) );
@@ -87,17 +115,18 @@ export function landmarkMaterial(group = '', glsl = ''): THREE.Material {
   const old = mats.get(group); if (old) return old;
   const m = new THREE.MeshStandardMaterial({ vertexColors: true }); m.name = 'landmarks' + (group && '_' + group); mats.set(group, m);
   m.onBeforeCompile = s => {
-    s.uniforms.uNightL = nightUniform;
+    s.uniforms.uNightL = nightUniform; s.uniforms.uTimeL = timeUniform;
     s.vertexShader = 'attribute vec3 aORM; attribute float aKind; attribute vec2 aWall; varying vec3 vORM; varying float vKind; varying vec3 vWall;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vORM = aORM; vKind = aKind; vWall = vec3( aWall, position.y );');
     s.fragmentShader = 'uniform float uNightL; varying vec3 vORM; varying float vKind; varying vec3 vWall;\n' + FACADES + s.fragmentShader
       .replace('#include <roughnessmap_fragment>', PATTERN.trimEnd() + '\n' + glsl + '\nfloat roughnessFactor = fRough;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = fMetal;')
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor = mix( material.specularColor, fF0, fGlass ); material.specularColorBlended = mix( material.specularColorBlended, fF0, fGlass );')
       .replace('#include <normal_fragment_maps>', 'normal = normalize( normal + fTilt );').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += fEmit * uNightL;')
       .replace('#include <aomap_fragment>', `
       #if defined( USE_ENVMAP ) && defined( STANDARD )
         reflectedLight.indirectSpecular *= computeSpecularOcclusion( saturate( dot( geometryNormal, geometryViewDir ) ), vORM.x, material.roughness );
       #endif`);
   };
-  m.customProgramCacheKey = () => 'ddLandmarks' + group; return m;
+  m.customProgramCacheKey = () => 'ddLandmarks' + group; m.onBeforeRender = () => { timeUniform.value = performance.now() / 1000 % 3600; }; return m;
 }
 
 // ---------------------------------------------------------------- fallback
