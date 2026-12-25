@@ -5,6 +5,7 @@ import random, sys
 from rooms_kit import *
 import rooms_kit as KIT
 from rooms_kit import _add, _M
+from outings_guests import guest
 def mat(*a, **k): return KIT.mat(*a, **{**({'max': 2048} if k.get('set') not in (None, 'oak', 'vinyl', 'tile_floor') else {}), **k})  # these sets end at 2048
 WHAT = sys.argv[1]; R = random.Random(11); WARM = lin(0xffa860); RAD = math.radians
 U = lambda a, r=1.: (r * math.cos(a), r * math.sin(a))  # angle in radians
@@ -14,7 +15,7 @@ D = lambda a, r=1.: U(RAD(a), r)  # angle in degrees
 def glow(p, watt, col=WARM, soft=.04):
     d = bpy.data.lights.new('p', 'POINT'); d.energy = watt; d.color = col[:3]; d.shadow_soft_size = soft; o = bpy.data.objects.new('p', d); o.matrix_world = _M[-1] @ Matrix.Translation(p); SC.collection.objects.link(o); o['only'] = ''; LIGHTS.append(o)
 COUNT = [0]
-def who(x, y, turn, pose, seed, z=0): person(COUNT[0], x, y, z, turn, pose, seed); COUNT[0] += 1
+def who(x, y, turn, pose, seed, z=0): person(COUNT[0], x, y, z, turn, pose, guest(seed)); COUNT[0] += 1
 def mesh(m, V, Fc, uv=None, light=1.):
     me = bpy.data.meshes.new('m'); me.from_pydata([tuple(v) for v in V], [], Fc); me.update(); return _add(me, m, uv=uv or [(V[q][0], V[q][1]) for f in Fc for q in f], light=light)
 def cloth_round(m, x, y, z, r, drop, seg=72, n=5):
@@ -53,7 +54,7 @@ mat('teak', 0x7a4f2f, .38, set='oak', macro=.4); mat('teak_dark', 0x4a2d1b, .42,
 mat('emit_flame', 0xffb060, power=9); mat('emit_bulb', 0xffc98a, power=9); mat('emit_line', 0xffb56a, power=3.2); mat('linen', 0xe6dfd0, .9, set='fabric', size=.8, two=True); mat('leaf', 0x3f5a26, .55, two=True); mat('bark', 0x5c4734, .95, set='fabric', size=.5, bump=1.6); mat('stem', 0x6b7a3a, .6)
 
 if WHAT == 'dhow':
-    mat('hull', 0x5a3620, .40, set='oak', size=1.6, macro=.5); mat('white', 0xd9d2c2, .5, set='paint'); mat('blue', 0x1e4a63, .5, set='paint'); mat('cushion', 0x7a1f1c, .9, set='fabric'); mat('sadu', 0xffffff, .95, pic='sadu', max=2048); mat('food1', 0xb5752e, .6); mat('food2', 0x6d8c33, .6); mat('food3', 0xc9b487, .8); mat('emit_window', 0xffb872, power=1.6); mat('floor2', 0x6a4529, .32, set='oak', macro=.45)
+    mat('hull', 0x80624a, .40, set='oak', size=1.6, macro=.5); mat('white', 0xd9d2c2, .5, set='paint'); mat('blue', 0x1e4a63, .5, set='paint'); mat('cushion', 0x7a1f1c, .9, set='fabric'); mat('sadu', 0xffffff, .95, pic='sadu', max=2048); mat('food1', 0xb5752e, .6); mat('food2', 0x6d8c33, .6); mat('food3', 0xc9b487, .8); mat('emit_window', 0xffb872, power=1.6); mat('floor2', 0x92765a, .34, set='oak', macro=.45)
     BEAM, WL = 2.9, -3.35  # x forward, the upper deck at 0
     half = lambda x: BEAM * (max(0., 1 - ((x - 1) / 10.8) ** 2.4) ** .5 if x > 1 else 1 - .20 * max(0, (-x - 6) / 5) ** 2)
     Z = lambda x: -.70 + 1.5 * max(0, (x - 2) / 10) ** 2 + .75 * max(0, (-x - 5) / 6) ** 1.6  # top edge of the hull
@@ -88,7 +89,7 @@ if WHAT == 'dhow':
     tube('teak', [(5.2, 0, 5.9), (0, 0, 6.6), (-3.6, 0, 7.0)], [.05, .06, .03], 12, light=.4)
     def bulbs(a, b, sag, step=.42):
         L = math.dist(a, b); f = lambda t: tuple(a[k] + (b[k] - a[k]) * t - (sag * 4 * t * (1 - t) if k == 2 else 0) for k in range(3)); tube('dark', [f(i / 20) for i in range(21)], .005, 5, light=.15); n = int(L / step)
-        for i in range(1, n): x, y, z = f(i / n); cyl('dark', x, y, z - .035, .010, .035, 8, b=.002, light=.15); lathe('emit_bulb', x, y, [(.006, 0), (.020, .016), (.023, .032), (.012, .052), (.008, .058)], 10, z - .09); i % 2 and glow((x, y, z - .12), 6, WARM, .03)
+        for i in range(1, n): x, y, z = f(i / n); cyl('dark', x, y, z - .035, .010, .035, 8, b=.002, light=.15); lathe('emit_bulb', x, y, [(.006, 0), (.020, .016), (.023, .032), (.012, .052), (.008, .058)], 10, z - .09); i % 2 and glow((x, y, z - .12), 17, WARM, .03)
     posts = [(7.0, 1.95), (3.6, 2.5), (0, 2.5), (-3.6, 2.5), (-7.6, 2.35)]
     for s in (-1, 1):
         for x, y in posts: tube('teak', [(x, s * y, 0), (x, s * y, 2.55)], .035, 12, light=.6)
@@ -115,7 +116,7 @@ if WHAT == 'dhow':
     for q in range(3): lathe('brass', -8.1, .35 + q * .55, [(.14, 0), (.16, .01), (.19, .11), (.195, .115), (.11, .17), (.02, .21), (.03, .235), (0, .245)], 36, .87)
     for x, y in ((7.35, 0), (-8.5, -1.8)): lathe('brass', x, y, [(.10, 0), (.11, .02), (.02, .05), (.02, .9), (.09, .93), (.10, .95)], 24); lathe('glass_ware', x, y, [(.09, 0), (.11, .10), (.07, .24)], 24, .95); lathe('emit_flame', x, y, [(.002, 0), (.016, .03), (.012, .07), (.001, .13)], 14, .98); glow((x, y, 1.3), 26)
     cam('a', (-4.75, -.55, 1.62), (2.2, 1.0, 1.15), 50); cam('d', (3.7, .35, 1.75), (-4.2, .4, 1.0), 52); cam('e', (9.5, 14.5, .9), (.3, 0, .3), 40); cam('b', (-1.28, .72, 1.28), (-2.28, 1.72, 1.12), 34); cam('c', (-2.10, .72, 1.28), (-1.12, 1.72, 1.12), 34)
-    finish('dhow', box=(-60, -60, -3.3, 60, 60, 60), mark=(-1.7, 1.72, 0, 0), range=3., exposure=.98, bloom=.8, env=1.1, key=dict(dir=[.15, -.35, .9], color=[1., .68, .40], power=1.5), light=('night',), probe=(-1.7, 0, 1.5), world=(.004, .006, .013))
+    finish('dhow', box=(-60, -60, -3.3, 60, 60, 60), mark=(-1.7, 1.72, 0, 0), range=3., exposure=1.08, bloom=.7, env=1.3, key=dict(dir=[.12, -.75, .58], color=[1., .74, .50], power=2.6), light=('night',), probe=(-1.7, 0, 1.5), world=(.007, .010, .020))
 
 elif WHAT == 'skydeck':
     mat('floor', 0x2a2a2c, .14, set='quartz', macro=.3, mirror=1); mat('core', 0x8b857a, .55, set='paint'); mat('stone', 0x3b3733, .4, set='quartz'); mat('glass_front', 0xa9bcc6, .02, alpha=.06); mat('cushion', 0x5b5147, .9, set='fabric'); mat('white', 0xd8d6cf, .35); mat('steel_dark', 0x33363a, .34, 1.)
@@ -152,7 +153,7 @@ elif WHAT == 'skydeck':
     finish('skydeck', box=(-8, -3.3, 0, 8, 8.2, H), mark=(mx, my, 0, 105), range=2.6, exposure=.96, bloom=.45, env=1.0, key=dict(dir=[-.2, .55, .75], color=[1., .82, .66], power=1.3), light=('night',), probe=(0, 1.5, 1.7), world=(.055, .085, .17))
 
 else:
-    mat('deck', 0xb39a78, .55, set='oak', size=1.4, macro=.5); mat('cushion', 0xe9e2d2, .9, set='fabric'); mat('stripe', 0x2f6f86, .9, set='fabric'); mat('towel', 0xd9845a, .95, set='fabric'); mat('pool', 0x2e8f9e, .03, mirror=1); mat('white', 0xe9e6de, .5, set='paint'); mat('pot', 0xc9bfae, .7, set='paint'); mat('canvas', 0xf0eadc, .9, set='fabric', size=1.2, two=True); mat('bar_top', 0xdad5ca, .25, set='quartz')
+    mat('deck', 0x97806a, .62, set='oak', size=1.6, macro=.6); mat('cushion', 0xe9e2d2, .9, set='fabric'); mat('stripe', 0x2f6f86, .9, set='fabric'); mat('towel', 0xd9845a, .95, set='fabric'); mat('pool', 0x2e8f9e, .03, mirror=1); mat('white', 0xe9e6de, .5, set='paint'); mat('pot', 0xc9bfae, .7, set='paint'); mat('canvas', 0xf0eadc, .9, set='fabric', size=1.2, two=True); mat('bar_top', 0xdad5ca, .25, set='quartz')
     # +y looks to the sea and the Burj Al Arab, the sun of 16:12 stands to the right of it
     h = RAD(129.7); S = (-.8456, -.227, .483); sx, sy = S[0] * math.cos(h) + S[1] * math.sin(h), -S[0] * math.sin(h) + S[1] * math.cos(h); sun((-sx, -sy, -S[2]), 4.6, (1., .80, .58), .6)
     X, Y0, Y1 = 10.5, -6.5, 6.2; px0, px1, py0, py1 = -2.6, 6.6, 1.5, 5.2
@@ -188,9 +189,9 @@ else:
     # place of the cast: a low sofa corner, a juice bar behind it
     def sofa(x, y, turn, w):
         with at(x, y, 0, turn):
-            box('teak', 0, 0, .10, w, .86, .10, r=.02); k = round(w / .8)
+            box('teak', 0, 0, .06, w, .86, .10, r=.02); k = round(w / .8)
             for a in (-1, 1): cushion('stripe' if a < 0 else 'towel', a * (w / 2 - .28), -.20, .42, .42, .14, .40, .07, .04, 8); [box('teak', a * (w / 2 - .1), b * .34, 0, .07, .07, .1, r=.01) for b in (-1, 1)]
-            for i in range(k): cushion('cushion', -w / 2 + (i + .5) * w / k, .05, .20, w / k - .015, .74, .20, .06, .02, 10); cushion('cushion', -w / 2 + (i + .5) * w / k, -.36, .36, w / k - .03, .18, .42, .08, .03, 9)
+            for i in range(k): cushion('cushion', -w / 2 + (i + .5) * w / k, .03, .15, w / k - .015, .74, .19, .06, .012, 10); cushion('cushion', -w / 2 + (i + .5) * w / k, -.36, .36, w / k - .03, .18, .42, .08, .03, 9)
     sofa(-3.2, -3.9, 0, 2.4); sofa(-5.3, -2.3, -90, 1.6)
     with at(-3.5, -2.45):
         cyl('teak', 0, 0, .28, .48, .04, 48, b=.012); lathe('pot', 0, 0, [(.05, 0), (.11, .02), (.16, .07), (.15, .07), (.09, .025), (0, .022)], 36, .32)
@@ -209,6 +210,9 @@ else:
         for k in range(13): lathe(('pot', 'white', 'stripe')[k % 3], -1.8 + k * .3, -1.55, [(.05, 0), (.075, .03), (.07, .12), (.035, .18), (.04, .22), (0, .22)], 22, 1.335 + .45 * (k % 2))
         for a in (-1.5, -.5, .5, 1.5): cyl('teak', a, .95, .70, .17, .035, 28, b=.01); [tube('steel', [(a + .12 * math.cos(q), .95 + .12 * math.sin(q), .70), (a + .20 * math.cos(q), .95 + .20 * math.sin(q), 0)], .011, 8, light=.4) for q in (.8, 2.4, 3.9, 5.5)]
     for k, (x, y, hh) in enumerate(((-6.6, -4.2, 4.3), (-1.0, -5.4, 5.2), (2.6, -5.6, 3.9), (9.7, -1.0, 4.8), (-9.8, .2, 5.0), (-9.6, 5.4, 3.7), (7.6, 5.5, 4.4), (9.9, -5.8, 4.4))): lathe('pot', x, y, [(.34, 0), (.38, .04), (.46, .50), (.48, .54), (.43, .54), (.41, .46), (0, .46)], 40); palm(x, y, .42, hh, 70 + k, .55, 19, 2.1)
+    # low green in a long trough closes the deck to the road
+    for x, w in ((-6.2, 7.0), (2.0, 5.4)): box('white', x, -6.22, 0, w, .46, .44, r=.03); box('pot', x, -6.22, .40, w - .1, .36, .045, r=.01)
+    for k in range(17): x = -9.4 + k * .84; (x < -2.6 or x > -.6) and x < 4.5 and palm(x + R.uniform(-.1, .1), -6.22, .44, R.uniform(.10, .22), 300 + k, .4, 9, R.uniform(.75, 1.05))
     # rope rail to the beach
     for a, b in (((-X + .1, Y1 - .12), (px0 - 1, Y1 - .12)), ((px1 + .8, Y1 - .12), (X - .1, Y1 - .12)), ((-X + .1, Y0), (-X + .1, Y1 - .12)), ((X - .1, Y0), (X - .1, Y1 - .12))):
         n = max(1, round(math.dist(a, b) / 1.6)); q = lambda t: (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
@@ -218,5 +222,5 @@ else:
     s = 700
     for x, y in (beds[0], beds[2], beds[3]): s += 13; who(x, y + .10, 90, 'lounge', s, .02)
     for x, y, t, p in ((4.7, -3.45, -92, 'bar'), (5.7, -3.3, 200, 'bar'), (6.8, -5.45, 90, 'stand'), (-5.0, -2.1, 0, 'sit'), (2.3, .75, 92, 'photo'), (3.1, .8, 100, 'stand'), (7.5, -.6, 150, 'talk'), (6.7, -.2, -30, 'listen'), (-8.9, -3.4, 60, 'text')): s += 11; who(x, y, t, p, s)
-    cam('a', (-1.05, -5.0, 1.72), (-2.2, 3.2, 1.05), 54); cam('d', (-8.6, -1.6, 1.62), (1.6, 6.4, 1.35), 52); cam('e', (4.2, .75, 1.35), (.9, 9.5, 1.25), 50); cam('b', (-2.95, -1.75, 1.30), (-3.75, -3.72, 1.02), 38); cam('c', (-3.7, -1.55, 1.30), (-2.72, -3.72, 1.02), 38)
-    finish('beachclub', box=(-60, -60, 0, 60, 60, 60), mark=(-3.2, -3.80, 0, 90), range=5., exposure=.80, bloom=.05, env=1.0, key=dict(dir=[sx, sy, .483], color=[1., .80, .58], power=4.2), light=('day',), probe=(0, 0, 1.6), world=(.42, .52, .70))
+    cam('a', (-2.35, -5.75, 1.84), (-1.85, 3.5, .92), 54); cam('d', (-8.6, -1.6, 1.62), (1.6, 6.4, 1.35), 52); cam('e', (4.2, .75, 1.35), (.9, 9.5, 1.25), 50); cam('b', (-2.95, -1.75, 1.30), (-3.75, -3.72, 1.02), 38); cam('c', (-3.7, -1.55, 1.30), (-2.72, -3.72, 1.02), 38)
+    finish('beachclub', box=(-60, -60, 0, 60, 60, 60), mark=(-3.2, -3.80, 0, 90), range=5., exposure=.76, bloom=.05, env=1.0, key=dict(dir=[sx, sy, .483], color=[1., .80, .58], power=4.2), light=('day',), probe=(0, 0, 1.6), world=(.42, .52, .70))

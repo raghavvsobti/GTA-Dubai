@@ -33,8 +33,7 @@ def main(path, step=1.9):
         elif k == 'eyes': col = np.tile(lin(0x120b07), (len(V), 1)); s = np.ones(len(V))
         elif k == 'halter': col = np.where((np.arange(len(V)) // 8 % 3 == 0)[:, None], lin(0xd9c7a2), lin(0x7d1720)); s = np.ones(len(V))
         else:
-            # woven stripes across the back, a dark hem at the lower edge
-            u = np.abs(V[:, 2] + 5) if k == 'rug' else np.abs(V[:, 0]); q = (np.floor(u / 2.6).astype(int)) % 7; P = np.array([lin(h) for h in (0x7b1420, 0x7b1420, 0x141018, 0xd8c39a, 0x7b1420, 0x9a5a1d, 0x141018)] if k == 'rug' else [lin(h) for h in (0x1b2440, 0x1b2440, 0xb98a3a, 0x7b1420, 0x1b2440, 0x1b2440, 0xd8c39a)]); col = P[q] * (1 + .25 * A.fbm(V * .6)[:, None]); s = .55 + .45 * np.clip((V[:, 1] - 118) / 14, 0, 1)
+            col = np.ones((len(V), 3)); s = .55 + .45 * np.clip((V[:, 1] - 118) / 14, 0, 1)  # the woven stripes are drawn in the game
         c4 = np.clip(np.column_stack([col, s]), 0, 1)
         if k in TRIS: i, T = fewer(V, T, TRIS[k]); V, N, c4 = V[i], N[i], c4[i]
         parts.append((k, V, N, c4, T))
@@ -45,8 +44,8 @@ def main(path, step=1.9):
     for s in (-1, 1):
         for i in range(13): z = -43 + i * 6.2; X.append((('gold', 'red', 'cream')[i % 3], A._tube([(s * 29.5, 125, z), (s * 31, 120, z), (s * 31.5, 113, z)], 1.15, 6)))
     C = dict(wood=lin(0x4a2c17), gold=lin(0xb9812b), red=lin(0x8c1a24), cream=lin(0xd8c8a4)); parts += [('trim', V, normals(V, T), np.tile(np.r_[C[k], .85], (len(V), 1)), T) for k, (V, T) in X]
-    J = dict(front=A.STAND['F'], back=A.STAND['H']); P, Nn, Co, I, n = [], [], [], [], 0
-    for k, V, N, c4, T in parts: P.append(V); Nn.append(N); Co.append(c4); I.append(T + n); n += len(V)
+    J = dict(front=A.STAND['F'], back=A.STAND['H']); P, Nn, Co, I, n, cloth = [], [], [], [], 0, {}
+    for k, V, N, c4, T in parts: cloth.update({k: [n, len(V)]} if k in ('rug', 'pad') else {}); P.append(V); Nn.append(N); Co.append(c4); I.append(T + n); n += len(V)
     P = np.vstack(P) * .01; Nn = np.vstack(Nn); Co = np.vstack(Co); I = np.vstack(I); Q = np.column_stack([P[:, 2], P[:, 1], P[:, 0]]).astype(F); M = np.column_stack([Nn[:, 2], Nn[:, 1], Nn[:, 0]]); I = I[:, ::-1]
     # left of the camel is x of the clay, here z points right
     Q[:, 2] *= -1; M[:, 2] *= -1; I = I[:, ::-1]; a = Q[I[:, 0]]; f = np.cross(Q[I[:, 1]] - a, Q[I[:, 2]] - a); flip = np.sum(f * M[I[:, 0]]) < 0; I = I[:, ::-1] if flip else I
@@ -54,6 +53,6 @@ def main(path, step=1.9):
     blob, views = b'', []
     for d, tgt in ((np.column_stack([np.round((Q - lo) / (hi - lo) * 65535), np.zeros(len(Q))]).astype(np.uint16), 34962), (nb, 34962), (cb, 34962), (it, 34963)): raw = d.tobytes(); v = dict(buffer=0, byteOffset=len(blob), byteLength=len(raw), target=tgt); v.update(dict(byteStride=d.shape[1] * d.itemsize) if tgt == 34962 else {}); views.append(v); blob += raw + b'\0' * (-len(raw) % 4)
     acc = [dict(bufferView=0, componentType=5123, normalized=True, count=len(Q), type='VEC3', min=[0, 0, 0], max=[65535] * 3), dict(bufferView=1, componentType=5120, normalized=True, count=len(Q), type='VEC3'), dict(bufferView=2, componentType=5121, normalized=True, count=len(Q), type='VEC4'), dict(bufferView=3, componentType=5123 if it.itemsize == 2 else 5125, count=it.size, type='SCALAR')]
-    js = dict(asset=dict(version='2.0'), extensionsUsed=['KHR_mesh_quantization'], extensionsRequired=['KHR_mesh_quantization'], scene=0, scenes=[dict(nodes=[0])], nodes=[dict(mesh=0, name='camel', translation=lo.tolist(), scale=(hi - lo).tolist(), extras=dict(joints={k: [[z * .01, y * .01, x * .01] for x, y, z in v] for k, v in J.items()}, seat=[-.02, (top - 2) * .01, 0], mouth=[float(b['mouth'][2]) * .01, float(b['mouth'][1]) * .01, 0]))], meshes=[dict(primitives=[dict(attributes=dict(POSITION=0, NORMAL=1, COLOR_0=2), indices=3)])], accessors=acc, bufferViews=views, buffers=[dict(byteLength=len(blob))])
+    js = dict(asset=dict(version='2.0'), extensionsUsed=['KHR_mesh_quantization'], extensionsRequired=['KHR_mesh_quantization'], scene=0, scenes=[dict(nodes=[0])], nodes=[dict(mesh=0, name='camel', translation=lo.tolist(), scale=(hi - lo).tolist(), extras=dict(cloth=cloth, joints={k: [[z * .01, y * .01, x * .01] for x, y, z in v] for k, v in J.items()}, seat=[-.02, (top - 2) * .01, 0], mouth=[float(b['mouth'][2]) * .01, float(b['mouth'][1]) * .01, 0]))], meshes=[dict(primitives=[dict(attributes=dict(POSITION=0, NORMAL=1, COLOR_0=2), indices=3)])], accessors=acc, bufferViews=views, buffers=[dict(byteLength=len(blob))])
     j = json.dumps(js, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4); open(path, 'wb').write(struct.pack('<4sIIII', b'glTF', 2, 28 + len(j) + len(blob), len(j), 0x4E4F534A) + j + struct.pack('<II', len(blob), 0x004E4942) + blob); print(len(Q), 'points', len(I), 'triangles', round((len(blob) + len(j)) / 1024), 'KB', 'flip', flip)
 if __name__ == '__main__': main(sys.argv[1])

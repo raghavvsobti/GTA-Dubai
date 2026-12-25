@@ -9,7 +9,7 @@ F = np.float32
 srgb = lambda x: np.where(x < .0031308, 12.92 * x, 1.055 * np.maximum(x, 1e-9) ** (1 / 2.4) - .055)
 def out(root, name, a, sizes=(2048, 1024), linear=True):
     im = Image.fromarray((np.clip(srgb(a) if linear else a, 0, 1) * 255 + np.random.default_rng(3).random(a.shape)).clip(0, 255).astype('uint8'))
-    for folder, w in zip(('4096', '2048', '1024'), (sizes[0], sizes[min(1, len(sizes) - 1)] if len(sizes) > 1 else sizes[0], sizes[-1])): os.makedirs(f'{root}/{folder}', exist_ok=True); im.resize((w, round(im.height * w / im.width)), Image.LANCZOS).save(f'{root}/{folder}/{name}.webp', quality=88 if w > 1024 else 82, method=6)
+    for folder, w in zip(('4096', '2048', '1024'), (sizes[0], sizes[min(1, len(sizes) - 1)] if len(sizes) > 1 else sizes[0], sizes[-1])): os.makedirs(f'{root}/{folder}', exist_ok=True); im.resize((w, round(im.height * w / im.width)), Image.LANCZOS).save(f'{root}/{folder}/{name}.webp', quality=88 if w > 1024 else 72, method=6)
 def hexc(h): c = np.array([h >> 16 & 255, h >> 8 & 255, h & 255]) / 255; return np.where(c < .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
 def weave(idx, pal, scale, seed=1):
     """A small plan of colour numbers becomes cloth: one cell is one knot with thread light, dirt and uneven dye."""

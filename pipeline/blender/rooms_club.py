@@ -4,6 +4,7 @@ The dance floor (screen_floor), the rings, the heads of the lamps and the beams 
 import random
 from rooms_kit import *
 import rooms_kit as KIT
+from outings_guests import guest
 R = random.Random(7)
 mat('floor', 0x17161b, .20, set='quartz', macro=.3, mirror=1); mat('dark', 0x131317, .62, set='paint', macro=.3); mat('ceil', 0x0d0d11, .8, set='paint'); mat('wood', 0x4a2f20, .42, set='oak'); mat('brass', 0xb08a4a, .28, 1.); mat('steel', 0x2c2e34, .38, .9); mat('black', 0x0d0e11, .45); mat('rubber', 0x101114, .85)
 mat('leather', 0x3a1420, .42, set='leather'); mat('velvet', 0x1c2b3f, .85, set='fabric'); mat('top', 0x26262c, .16, set='quartz'); mat('carpet', 0x1a171d, .95, set='fabric', size=1.2); mat('glass_wall', 0x9fb4c4, .03, alpha=.05); mat('glass_ware', 0xdfeaf0, .04, alpha=.22)
@@ -143,7 +144,7 @@ for x, y in ((-4.25, -2.4), (2.3, -3.2)):
 # ---- people of the house
 i = 0
 def who(x, y, turn, pose, seed):
-    global i; person(i, x, y, 0, turn, pose, seed); i += 1
+    global i; person(i, x, y, 0, turn, pose, guest(seed)); i += 1
 who(0, 5.12, -90, 'dj', 305); EMPTIES[-1].location.z = .20
 who(6.95, -1.3, 180, 'bar', 212)
 G = [(x, y) for y in (-.75, .15, 1.05, 1.95, 2.8) for x in (-2.6, -1.55, -.5, .55, 1.6, 2.65)]; R.shuffle(G)

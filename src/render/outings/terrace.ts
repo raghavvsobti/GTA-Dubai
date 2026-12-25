@@ -25,7 +25,7 @@ export class Terrace extends RoomStage implements LiveStage {
     const h = id === 'dhow' ? course(0).h : TERRACES[id].h, room = await Room.open(id as unknown as RoomId, o.s, tier, o.hour, { map: o.s.scene.environment, turn: h }); room.scene.background = null; return new Terrace(id, room, o);
   }
   private constructor(readonly id: TerraceId, room: Room, private o: LiveOptions) {
-    super(o.s, room, o.cast, o.members, o.look); this.back = { scene: o.s.scene, camera: o.s.camera.clone() }; this.wides = ['a', 'd', 'e'].flatMap(k => room.shots.get(k) ?? []); this.where(0); if (id === 'dhow') this.wake();
+    super(o.s, room, o.cast, o.members, o.look); this.back = { scene: o.s.scene, camera: o.s.camera.clone() }; this.wides = ['a', 'd', 'e'].flatMap(k => room.shots.get(k) ?? []); this.where(0); o.s.fine = id === 'dhow' ? .55 : id === 'skydeck' ? -1 : .4; if (id === 'dhow') this.wake();
   }
   view() {}
   /** Wide pictures change: over the deck, along the rail, from outside. */
@@ -49,6 +49,6 @@ float side=exp(-max(0.,z-w)*2.6)*smoothstep(12.2,8.,x)*step(-10.5,x),arm=exp(-po
 float f=smoothstep(.42,.80,t+side*.34+tail*.12-.05)*(side*.9+arm*.35+tail*.55),r=length(vec2(max(0.,abs(x)-9.),max(0.,z-w)));vec3 warm=vec3(1.,.60,.26)*exp(-r*.55)*(.05+.16*pow(n(vec2(q.x*.9,q.y*3.3)),2.));gl_FragColor=vec4(vec3(.34,.37,.42)*f+warm,clamp(f*.8+exp(-r*.6)*.22,0.,1.));}`, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
     this.foam = new THREE.Mesh(g, m); this.foam.renderOrder = 1; this.room.scene.add(this.foam);
   }
-  override close() { this.foam?.geometry.dispose(); (this.foam?.material as THREE.Material | undefined)?.dispose(); super.close(); }
+  override close() { this.o.s.fine = 1; this.foam?.geometry.dispose(); (this.foam?.material as THREE.Material | undefined)?.dispose(); super.close(); }
 }
 const P = new THREE.Vector3(), O = new THREE.Vector3(), Q = new THREE.Quaternion(), M = new THREE.Quaternion(), E = new THREE.Euler();

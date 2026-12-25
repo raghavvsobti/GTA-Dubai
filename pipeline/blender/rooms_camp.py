@@ -6,11 +6,12 @@ from rooms_kit import *
 import rooms_kit as KIT
 from rooms_kit import _add
 import outings_animals as A
+from outings_guests import guest
 def mat(*a, **k): return KIT.mat(*a, **{**({'max': 2048} if k.get('set') not in (None, 'oak', 'vinyl', 'tile_floor') else {}), **k})  # these sets end at 2048
 R = random.Random(4); N = np.random.default_rng(4)
 mat('sand', 0xb98a5c, .95, set='sand', macro=.3, bump=1.3); mat('hair', 0x211a18, .95, set='fabric', size=.9); mat('band', 0xcbbd9c, .95, set='fabric', size=.9); mat('red', 0x6e1a1c, .92, set='fabric'); mat('blue', 0x22344e, .92, set='fabric'); mat('ochre', 0x9a5f2a, .92, set='fabric'); mat('cream', 0xc9b894, .92, set='fabric')
-mat('rug_sadu', 0xffffff, .96, pic='sadu', max=4096); mat('rug_star', 0xffffff, .96, pic='carpet', max=4096); mat('wood', 0x5e3d24, .55, set='oak'); mat('pole', 0x6b4c31, .7, set='oak'); mat('brass', 0xb98f46, .25, 1.); mat('iron', 0x1b1b1d, .55, .7); mat('rope', 0x9c8560, .95); mat('stone', 0x6d6257, .92, set='paint', size=.6, bump=2.); mat('char', 0x15110f, .95); mat('china', 0xeae4d6, .25); mat('date', 0x3a1a0e, .35); mat('meat', 0x7a3a1c, .5); mat('green', 0x4a6a24, .6)
-mat('fur', 0xa9804f, .92, set='fabric', size=.35, bump=.8); mat('fur_white', 0xc7ae88, .92, set='fabric', size=.35, bump=.8); mat('eye', 0x0b0705, .08); mat('feather', 0x8d7760, .7, set='fabric', size=.12, bump=.5); mat('hood', 0x6a2414, .4, set='leather', size=.2)
+mat('rug_sadu', 0xffffff, .96, pic='sadu', max=4096); mat('rug_star', 0xffffff, .96, pic='carpet', max=4096); mat('wood', 0x5e3d24, .55, set='oak'); mat('pole', 0x6b4c31, .7, set='oak'); mat('brass', 0xb98f46, .25, 1.); mat('iron', 0x1b1b1d, .55, .7); mat('rope', 0x9c8560, .95); mat('stone', 0x6d6257, .92, set='sand', size=.9, bump=1.6); mat('char', 0x15110f, .95); mat('china', 0xeae4d6, .25); mat('date', 0x3a1a0e, .35); mat('meat', 0x7a3a1c, .5); mat('green', 0x4a6a24, .6)
+mat('fur', 0xa9804f, .92, set='fabric', size=.35, bump=.8); mat('fur_white', 0xc7ae88, .92, set='fabric', size=.35, bump=.8); mat('eye', 0x0b0705, .08); mat('feather', 0x8d7760, .7, set='fabric', size=.12, bump=.5); mat('hood', 0x6a2414, .4)
 mat('emit_flame', 0xffb060, power=7); mat('emit_bulb', 0xffc98a, power=9); mat('emit_ember', 0xff5a1c, power=3); mat('glass_pane', 0xffe9c8, .05, alpha=.10); mat('view_night', 0xffffff, power=1., pic='camp_view', max=4096)
 WARM = lin(0xffa050)
 
@@ -168,7 +169,7 @@ with at(-4.7, -4.9, 0, 60):
 # ---- people of the camp
 i = 0
 def who(x, y, turn, pose, seed):
-    global i; person(i, x, y, 0, turn, pose, seed); i += 1
+    global i; person(i, x, y, 0, turn, pose, guest(seed)); i += 1
 for s in (-1, 1):
     for k, (dx, p) in enumerate(((-.62, 'floor'), (.1, 'floortalk'), (.72, 'floor'))): t = math.radians(68 * -s + 90); who(s * 4.5 + dx * math.cos(math.radians(-s * 68)), -1.42 + dx * math.sin(math.radians(-s * 68)), math.degrees(t), p, 201 + k * 9 + s * 31)
     t = 180 - s * 42; e = math.radians(t)
