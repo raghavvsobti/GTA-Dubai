@@ -37,7 +37,7 @@ export function fromLook(l: Look): Person {
 }
 const L = (o: Partial<Look>): Look => ({ body: 'a', skin: 3, hair: 1, hairColour: 0, beard: 0, outfit: 0, colour: 1, glasses: false, ...o });
 /** The people with a name. Their clothes match the portraits of the interface. No real person, company or authority. */
-const NAMED: Record<Exclude<Who, 'hero' | 'system'>, () => Person> = {
+export const NAMED: Record<Exclude<Who, 'hero' | 'system'>, () => Person> = {
   friend: () => ({ ...fromLook(L({ beard: 2 })), wear: [['bib_tee', 0xf4f5f0, 'knit'], ['over', CLOTH[4], 'cotton'], ['jeans', 0x2c4468, 'denim'], ['sneaker', WHITE, 'leather']], face: { wide: .5, heavy: .35 }, tall: 1.01 }),
   hr: () => ({ ...fromLook(L({ body: 'b', skin: 2, hair: 3, hairColour: 1, outfit: 4, colour: 2 })), face: { long: .35, nose: -.4 } }),
   agent: () => ({ ...fromLook(L({ skin: 1, hairColour: 1, beard: 1, outfit: 4, colour: 5 })), face: { long: .5, nose: .6, wide: -.4 }, tall: 1.03 }),
@@ -177,8 +177,12 @@ export class Figure {
   /** 0 = all details, 1 = for a figure in the distance. */
   setLevel(l: 0 | 1) { if (l === this.level) return; this.level = l; for (const o of this.near) o.visible = !l; for (const o of this.far) o.visible = !!l; }
   private play(c: string, fade = .4) { if (c === this.clip) return; const a = this.b.rig[this.p.body].clips.get(c); if (!a) return; this.clip = c; const n = this.mixer.clipAction(a); n.reset(); n.time = c === 'handshake' || c === 'wave' ? 0 : this.rnd() * a.duration; n.setEffectiveWeight(1).setEffectiveTimeScale(c === 'walk' ? 1 : .94 + this.rnd() * .12).play(); if (this.act) this.act.crossFadeTo(n, fade, false); this.act = n; }
-  setPose(p: Pose, chair = true) { this.pose = p; const want = ({ phone: ['phone'], text: ['phone'], clipboard: ['clipboard', 'pen'], luggage: ['luggage'], sit: chair ? ['chair'] : [] } as Partial<Record<Pose, string[]>>)[p] ?? []; for (const q of this.props) q.o.removeFromParent(); this.props = want.map(name => ({ name, o: this.hold(name, p) })); this.clipFor(); }
-  private clipFor() { const p = this.pose; this.play(p === 'talk' || p === 'stand' || p === 'listen' ? (this.speaks ? 'talk' : p === 'talk' ? 'stand' : p) : p); }
+  /** Plays a clip by its name, without a chair or a phone, until the next setPose. at = seconds to start from, speed for dances that follow a beat. */
+  motion(name: string, fade = .3, at?: number, speed = 1) { for (const q of this.props) q.o.removeFromParent(); this.props = []; this.fixed = true; this.play(name, fade); if (at !== undefined && this.act) { this.act.time = at % this.act.getClip().duration; this.act.setEffectiveTimeScale(speed); } } private fixed = false;
+  /** Puts a thing into a hand or on another bone. */
+  hang(bone: string, o: THREE.Object3D) { this.bones[bone].add(o); return o; }
+  setPose(p: Pose, chair = true) { this.pose = p; this.fixed = false; const want = ({ phone: ['phone'], text: ['phone'], clipboard: ['clipboard', 'pen'], luggage: ['luggage'], sit: chair ? ['chair'] : [] } as Partial<Record<Pose, string[]>>)[p] ?? []; for (const q of this.props) q.o.removeFromParent(); this.props = want.map(name => ({ name, o: this.hold(name, p) })); this.clipFor(); }
+  private clipFor() { if (this.fixed) return; const p = this.pose; this.play(p === 'talk' || p === 'stand' || p === 'listen' ? (this.speaks ? 'talk' : p === 'talk' ? 'stand' : p) : p); }
   private hold(name: string, p: Pose) {
     const o = PROPS[name](), g = new THREE.Group(), b = this.p.body === 'a' ? 1 : .9; g.add(o);
     if (name === 'chair') { this.root.add(g); g.scale.setScalar(1 / (this.p.tall ?? 1)); return g; } if (name === 'luggage') { this.root.add(g); g.position.set(-.292 * b, 0, .02); g.scale.setScalar(b * .97); return g; }
@@ -222,6 +226,12 @@ export class Cast {
     if (same) { this.list = this.list.map(q => { if (q.m.who !== 'hero') return q; q.f.dispose(); return this.add(q.m, look); }); return; } this.list = members.map(m => this.add(m, look)); this.update(0, null, 0);
   }
   private add(m: CastMember, look: Look): Placed { const p = m.who === 'hero' || m.who === 'system' ? fromLook(look) : m.who === 'extra' ? fromSeed(m.seed ?? 1, m.pose) : NAMED[m.who](), f = new Figure(this.bank!, m.who, p, (m.seed ?? 0) * 3 + m.who.length * 11 + (m.who.charCodeAt(0) || 1)); f.setPose(m.pose, !this.seats); this.parent.add(f.root); return { f, m, r: m.right, a: m.ahead, turn: m.turn * Math.PI / 180 }; }
+  /** Adds clips from another file to the skeletons, see src/render/outings/clips.ts. */
+  addClips(c: Record<Body, Map<string, THREE.AnimationClip>>) { if (this.bank) for (const b of ['a', 'b'] as const) for (const [k, v] of c[b]) this.bank.rig[b].clips.set(k, v); }
+  /** A single person outside a scene. The caller moves it, calls update() and dispose() of the figure. */
+  person(p: Person, seed = 1, who: Who | 'extra' = 'extra'): Figure { if (!this.bank) throw new Error('load() first'); const f = new Figure(this.bank, who, p, seed); this.parent.add(f.root); return f; }
+  /** The light on faces at night, in render space. */
+  faces(dir: THREE.Vector3, colour: THREE.Color) { lamp.uKeyDir.value.copy(dir).normalize(); lamp.uKey.value.copy(colour); }
   pose(who: Who, pose: Pose) { for (const q of this.list) if (q.m.who === who) q.f.setPose(pose, !this.seats); }
   /** true = the place has real seats, so nobody brings a chair */ seats = false;
   /** Tells the people where the camera is, in map coordinates. */ watch(eye: V) { this.eye = eye; }
