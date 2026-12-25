@@ -16,22 +16,29 @@ await serve(); const browser = await chromium.launch({ args: ['--use-angle=swift
 const PASS = 'three plain words 7', NEXT = 'another long word 8', button = (p, name) => p.getByRole('button', { name, exact: true });
 /** Three pictures a second. Two 3D games on a software renderer leave no time for anything else. */
 const slow = p => p.addInitScript(() => { window.requestAnimationFrame = f => setTimeout(() => f(performance.now()), 330); window.cancelAnimationFrame = clearTimeout; });
-async function device(o = {}) {
-  const c = await browser.newContext({ viewport: { width: 420, height: 800 }, serviceWorkers: 'block', acceptDownloads: true, ...o }), p = await c.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); await slow(p); await p.goto(URL_ + '?test&q=low'); await at(p, 'onboarding'); return p;
+async function device({ real, ...o } = {}) {
+  const c = await browser.newContext({ viewport: { width: 420, height: 800 }, serviceWorkers: 'block', acceptDownloads: true, ...o }), p = await c.newPage(); p.setDefaultTimeout(240000); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); await slow(p); await p.goto(URL_ + '?test&q=low'); await at(p, 'onboarding'); if (!real) await flat(p); return p;
 }
-const at = (p, ...s) => p.waitForFunction(s => window.game && s.includes(game.screen.value), s, { timeout: 180000 });
-const synced = p => p.waitForFunction(() => game.sync.state.value.save === 'saved', null, { timeout: 60000 });
+/** Story screens without their 3D street, to keep the test short. The part scene looks at the real ones. */
+const flat = p => p.evaluate(() => { game.showStory = async k => game.go(k === 'scene' || k === 'create' ? 'menu' : k); });
+const at = (p, ...s) => p.waitForFunction(s => window.game && s.includes(game.screen.value), s, { timeout: 400000 });
+const synced = p => p.waitForFunction(() => game.sync.state.value.save === 'saved', null, { timeout: 240000 });
 const look = p => p.evaluate(() => { const q = game.profile.value; return { name: q.name, cars: q.cars.length, beat: q.story?.beat ?? null, done: Object.keys(q.story?.done ?? {}).length, money: q.money }; });
-/** Finishes the next n steps of the story, as its screens do at the end of a step. The 3D scenes in between take minutes on a software renderer, drive.mjs looks at them. */
+/** Finishes the next n steps of the story, as its screens do at the end of a step. */
 const play = async (p, n) => { for (let i = 0; i < n; i++) { const was = (await look(p)).beat; await p.evaluate(() => game.story.finish(false)); if ((await look(p)).beat === was) throw new Error('the story stands still at ' + was); } await p.evaluate(() => game.go('menu')); };
 async function form(p, user, pass, code) { if (code) await p.getByRole('textbox', { name: 'Recovery code' }).fill(code); await p.locator('input[name=username]').fill(user); await p.locator('.acc-field input[autocomplete$=password]').last().fill(pass); await p.locator('.acc-form button[type=submit]').click(); }
 async function takeCode(p) { const code = await p.locator('.acc-code').innerText(); check(/^([0-9A-Z]{5}-){3}[0-9A-Z]{5}$/.test(code), 'a recovery code shows'); check(await button(p, 'Continue').isDisabled(), 'the player confirms before it goes away'); const [f] = await Promise.all([p.waitForEvent('download'), button(p, 'Download').click()]); check(readFileSync(await f.path(), 'utf8').includes(code), 'the file holds the code'); await p.getByRole('checkbox', { name: 'I saved it' }).check(); await button(p, 'Continue').click(); return code; }
-async function register(p, user, name) { await button(p, 'Create account').click(); await form(p, user, PASS); const code = await takeCode(p); await p.locator('.ob-body input').first().fill(name); for (let i = 0; i < 4; i++) await p.locator('footer button[type=submit]').click(); await p.waitForFunction(() => game.story.state && game.screen.value !== 'loading', null, { timeout: 300000 }); return code; }
+async function register(p, user, name) { await button(p, 'Create account').click(); await form(p, user, PASS); const code = await takeCode(p); await p.locator('.ob-body input').first().fill(name); for (let i = 0; i < 4; i++) await p.locator('footer button[type=submit]').click(); await p.waitForFunction(() => game.story.state && game.screen.value !== 'loading', null, { timeout: 240000 }); return code; }
 async function signIn(p, user, pass = PASS) { await button(p, 'Sign in').click(); await form(p, user, pass); }
 const account = async p => { await p.evaluate(() => game.go('settings')); await p.locator('.tabs button').nth(4).click(); await p.locator('.acc-panel').waitFor(); };
 const logOut = async p => { await account(p); await p.locator('.acc-panel > .acts').getByRole('button', { name: 'Log out' }).click(); await at(p, 'onboarding'); };
 
 const tests = {
+  /** The real 3D street of a story scene, under the Content-Security-Policy of the server. */
+  async scene() {
+    const p = await device({ real: true }); await button(p, 'Play without an account').click(); await p.evaluate(() => game.createProfile('Asha', true)); await at(p, 'create'); check(true, 'the 3D street behind the first story screen loads'); await p.screenshot({ path: `${out}/scene-create.png` });
+    await p.evaluate(async () => { while (game.story.beat.t !== 'scene') game.story.finish(false); await game.story.play(); }); await at(p, 'scene'); await p.waitForTimeout(3000); check(await p.evaluate(() => !!game.scene), 'a story scene opens with its people'); await p.screenshot({ path: `${out}/scene.png` }); check(!p.errs.length, 'no errors ' + p.errs.slice(0, 2));
+  },
   async story() {
     const a = await device(); await a.screenshot({ path: `${out}/account-first.png` }); const code = await register(a, 'asha', 'Asha'); await play(a, 3); const s = await look(a); check(s.done === 3, `device A played three steps and stands at ${s.beat}`); await synced(a);
     const b = await device(); await signIn(b, 'asha'); await at(b, 'menu'); const t = await look(b); check(JSON.stringify(t) === JSON.stringify(s), `device B stands at the same step ${t.beat} with the same money`); check(await b.evaluate(() => game.story.beat.id) === s.beat, 'the story engine of device B goes on there');
@@ -40,7 +47,7 @@ const tests = {
     const [x, y] = await Promise.all([a, b].map(p => p.evaluate(() => [game.profile.value.money, game.profile.value.properties.includes('marina')]))); check(x[0] === y[0] && x[1] && y[1] && x[0] === (await look(b)).money, `both devices at once lose nothing (${x})`);
     await logOut(a); check(await a.evaluate(() => Object.keys(localStorage).filter(k => k !== 'dd.settings').length) === 0, 'after the log out only the settings stay on device A'); check(await button(a, 'Create account').isVisible(), 'the account screen is back'); await signIn(a, 'asha', 'wrong words 123'); check(await a.getByRole('alert').innerText() === 'The username or the password is wrong.', 'a wrong password gets one plain answer');
     await button(a, 'Forgot password').click(); await form(a, 'asha', NEXT, code); const again = await takeCode(a); check(again !== code, 'recovery gives a new code'); await at(a, 'menu'); { const r = await look(a); check(r.done === 4 && r.cars === 0, 'recovery brings the story back, still without a car'); }
-    await play(b, 1); await b.waitForFunction(() => game.sync.state.value.save === 'expired', null, { timeout: 60000 }); const e = await look(b); check(e.done === 5, 'the signed-out device keeps its progress'); await account(b); await b.screenshot({ path: `${out}/account-expired.png` }); await form(b, 'asha', NEXT); await synced(b); await a.evaluate(() => game.sync.now()); check((await look(a)).done === 5, 'after the new sign in that progress is in the account'); check(![...a.errs, ...b.errs].length, 'no errors ' + [...a.errs, ...b.errs].slice(0, 2));
+    await play(b, 1); await b.waitForFunction(() => game.sync.state.value.save === 'expired', null, { timeout: 240000 }); const e = await look(b); check(e.done === 5, 'the signed-out device keeps its progress'); await account(b); await b.screenshot({ path: `${out}/account-expired.png` }); await form(b, 'asha', NEXT); await synced(b); await a.evaluate(() => game.sync.now()); check((await look(a)).done === 5, 'after the new sign in that progress is in the account'); check(![...a.errs, ...b.errs].length, 'no errors ' + [...a.errs, ...b.errs].slice(0, 2));
   },
   async guest() {
     const a = await device(); await register(a, 'ravi', 'Ravi'); await play(a, 2); await synced(a);
@@ -49,7 +56,7 @@ const tests = {
     await g.evaluate(() => game.wipe()); await at(g, 'onboarding'); await a.evaluate(() => game.sync.now()); check((await look(a)).name === 'Ravi', 'deleting the progress on one device leaves the account alone');
   },
   async offline() {
-    const a = await device(); await register(a, 'meera', 'Meera'); await play(a, 1); await synced(a); await a.context().setOffline(true); await play(a, 2); await a.waitForFunction(() => game.sync.state.value.save === 'offline', null, { timeout: 60000 }); check(true, 'without a connection the game says that the progress stays on the device');
+    const a = await device(); await register(a, 'meera', 'Meera'); await play(a, 1); await synced(a); await a.context().setOffline(true); await play(a, 2); await a.waitForFunction(() => game.sync.state.value.save === 'offline', null, { timeout: 240000 }); check(true, 'without a connection the game says that the progress stays on the device');
     await account(a); check((await a.locator('.acc-mark').innerText()).includes('Kept on this device'), 'the settings say so'); await a.locator('.acc-panel > .acts').getByRole('button', { name: 'Log out' }).click(); await button(a, 'Log out and lose it').waitFor(); await a.screenshot({ path: `${out}/account-offline.png` }); check((await look(a)).done === 3, 'the log out warns and keeps everything'); await button(a, 'Cancel').click();
     await a.context().setOffline(false); await synced(a); const b = await device(); await signIn(b, 'meera'); await at(b, 'menu'); check((await look(b)).done === 3, 'when the connection returns the account gets the rest by itself'); check(!a.errs.length, 'no errors ' + a.errs.slice(0, 2));
   },
