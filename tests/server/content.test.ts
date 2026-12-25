@@ -97,7 +97,7 @@ describe('corrections', () => {
     const r = (await api('GET', 'releases')).body; expect(r.corrections.map((q: any) => q.kind)).toEqual(['rollback', 'rollback', 'rollback', 'publish', 'publish', 'baseline']); expect(r.map[0]).toMatchObject({ version: '2026.12.24', current: true, tiles: 1, known: ['Test map'] });
   });
   it('hands approved landmarks and signs to the map build', async () => {
-    const q = await bench();
+    const q = await bench(); q.clock.t = Math.max(q.clock.t, Date.now()) + 1000; // the map file is older than the corrections
     try {
       const t = await q.user('admin1', 'admin'), go = (m: string, p: string, body?: unknown) => q.call(m, `/api/v1/${p}`, body, t), base = { near: [55.3, 25.245], reason: 'missing on the map', evidence: 'Site visit' };
       const landmark = { op: 'landmark', ...base, landmark: { action: 'place', name: 'Clock Tower', name_ar: 'برج الساعة', rot: 20, size: [12, 12], height: 24 } }, sign = { op: 'sign', ...base, src: 'w5@1', to_src: 'w6', sign: { action: 'place', kind: 'direction', heading: 90, value: 'Al Karama; E11' } }, draft = { op: 'sign', ...base, sign: { action: 'place', kind: 'stop', heading: 90 } };
