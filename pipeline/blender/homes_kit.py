@@ -241,7 +241,7 @@ def tv(w=1.24, z=0, stand=True, screen='screen_tv'):
     if stand: [tube('dark', smooth_path([(s * w * .32, -.11, z - .055), (s * w * .32, 0, z + .005), (s * w * .32, .11, z - .055)], 4), .007, 8) for s in (-1, 1)]
 def throw(m, P, w, turn=0, seed=0, fold=.012):
     """Blanket laid over furniture along the way P of (y, z), seen from the side. It hangs in soft folds where it falls."""
-    Q = smooth_path([(0, *p) for p in P], 7); L = [0]; r = random.Random(seed); a = [(r.uniform(.8, 2.6), r.uniform(0, 6), r.uniform(.4, 1)) for _ in range(5)]
+    Q = [Vector(p) for p in smooth_path([(0, *p) for p in P], 7)]; L = [0]; r = random.Random(seed); a = [(r.uniform(.8, 2.6), r.uniform(0, 6), r.uniform(.4, 1)) for _ in range(5)]
     for i in range(1, len(Q)): L.append(L[-1] + (Q[i] - Q[i - 1]).length)
     def f(u, v):
         t = v * L[-1]; i = min(max(1, next((k for k, l in enumerate(L) if l >= t), len(L) - 1)), len(L) - 1); g = (t - L[i - 1]) / (L[i] - L[i - 1]); p = Q[i - 1].lerp(Q[i], g); d = (Q[i] - Q[i - 1]).normalized(); n = Vector((0, d.z, -d.y)); n = n if n.z > 0 or (abs(n.z) < .3 and n.y < 0) else -n
