@@ -12,6 +12,13 @@ import { dress } from './props';
 export const LANDMARK_IDS = ['burj_khalifa', 'museum_future', 'dubai_frame', 'burj_al_arab', 'atlantis', 'ain_dubai', 'emirates_office', 'emirates_hotel', 'cayan', 'jumeirah_beach',
   'dwtc', 'difc_gate', 'index_tower', 'address_downtown', 'address_sky_view', 'dubai_opera', 'jw_marquis', 'rose_rayhaan', 'princess_tower', 'deira_clocktower'] as const;
 export type LandmarkId = typeof LANDMARK_IDS[number];
+/** What data/landmarks.json and data/sights/*.json say about a model. `group` names the file in ./sights with its facades and moving parts. */
+export interface LandmarkRow { id: string; x: number; y: number; rot: number; size?: number[]; height?: number; group?: string; base?: number }
+/** One file per group in ./sights. `glsl` adds facades: `else if (kind == N) { ... }` branches that write diffuseColor.rgb, fRough, fMetal, fEmit and fTilt.
+ *  `extra` puts moving or special parts under the model and returns a function that runs each frame while the place is near: t in seconds, night 0 to 1. */
+export interface SightGroup { glsl?: string; extra?(id: string, root: THREE.Object3D): void | ((t: number, night: number) => void) }
+const GROUPS = import.meta.glob<{ default: SightGroup }>('./sights/*.ts');
+export async function sightGroup(name?: string): Promise<SightGroup> { const f = name && GROUPS[`./sights/${name}.ts`]; return f ? (await f()).default : {}; }
 /** 0 by day, 1 at night: lit windows, the museum script, the sail and the wheel lights. */
 export const nightUniform = { value: 0 };
 /** Distance at which mid and far take over, as multiples of the largest dimension. */
@@ -74,22 +81,23 @@ else if ( kind == 13 ) { // concrete lattice with round openings in front of dar
   vec2 g = vec2( vWall.x / 2.4, vWall.z / 1.8 ), w = max( fwidth( g ), vec2( 1e-4 ) ); diffuseColor.rgb *= 1.0 - 0.28 * max( cover( g.x, 0.015, w.x ), cover( g.y, 0.02, w.y ) );
 }
 `;
-let mat: THREE.MeshStandardMaterial | null = null;
-export function landmarkMaterial(): THREE.Material {
-  if (mat) return mat;
-  const m = mat = new THREE.MeshStandardMaterial({ vertexColors: true }); m.name = 'landmarks';
+const mats = new Map<string, THREE.MeshStandardMaterial>();
+/** One material per group: each program holds the shared facades and its own. */
+export function landmarkMaterial(group = '', glsl = ''): THREE.Material {
+  const old = mats.get(group); if (old) return old;
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true }); m.name = 'landmarks' + (group && '_' + group); mats.set(group, m);
   m.onBeforeCompile = s => {
     s.uniforms.uNightL = nightUniform;
     s.vertexShader = 'attribute vec3 aORM; attribute float aKind; attribute vec2 aWall; varying vec3 vORM; varying float vKind; varying vec3 vWall;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vORM = aORM; vKind = aKind; vWall = vec3( aWall, position.y );');
     s.fragmentShader = 'uniform float uNightL; varying vec3 vORM; varying float vKind; varying vec3 vWall;\n' + FACADES + s.fragmentShader
-      .replace('#include <roughnessmap_fragment>', PATTERN + 'float roughnessFactor = fRough;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = fMetal;')
+      .replace('#include <roughnessmap_fragment>', PATTERN.trimEnd() + '\n' + glsl + '\nfloat roughnessFactor = fRough;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = fMetal;')
       .replace('#include <normal_fragment_maps>', 'normal = normalize( normal + fTilt );').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += fEmit * uNightL;')
       .replace('#include <aomap_fragment>', `
       #if defined( USE_ENVMAP ) && defined( STANDARD )
         reflectedLight.indirectSpecular *= computeSpecularOcclusion( saturate( dot( geometryNormal, geometryViewDir ) ), vORM.x, material.roughness );
       #endif`);
   };
-  m.customProgramCacheKey = () => 'ddLandmarks'; return m;
+  m.customProgramCacheKey = () => 'ddLandmarks' + group; return m;
 }
 
 // ---------------------------------------------------------------- fallback
@@ -116,24 +124,25 @@ const ROWS: Record<LandmarkId, Row[]> = {
   princess_tower: [['b', 0, 170, 0, 38, 340, 36, 0xc6c4c0, 21], ['c', 0, 360, 0, 35, 40, 35, 0xb9c1c4, 7], ['c', 0, 396, 0, 3, 36, 3, 0xc9a55c, 0]],
   deira_clocktower: [['c', 0, .5, 0, 29.6, 1, 22.8, 0xd8c9a6, 17], ['b', 0, 6, 0, 6, 11, 6, W, 17], ['b', 0, 13, 0, 3.4, 4, 3.4, W, 17], ['c', 0, 17.5, 0, 1.4, 5, 1.4, W, 17]],
 };
-function fallback(id: LandmarkId): THREE.BufferGeometry {
-  return mergeGeometries(ROWS[id].map(([k, x, y, z, sx, sy, sz, c, kind]) => {
+function fallback(id: string, l?: LandmarkRow): THREE.BufferGeometry {
+  const h = l?.height ?? 8, rows: Row[] = ROWS[id as LandmarkId] ?? [['b', 0, h / 2, 0, l?.size?.[0] ?? 20, h, l?.size?.[1] ?? 20, B, 12]];
+  return mergeGeometries(rows.map(([k, x, y, z, sx, sy, sz, c, kind]) => {
     const g = (k === 'b' ? new THREE.BoxGeometry(sx, sy, sz) : new THREE.CylinderGeometry(.5, .5, 1, 10).scale(sx, sy, sz)).translate(x, y, z), p = g.attributes.position, n = g.attributes.normal, w = new Float32Array(p.count * 2);
     dress(g, c, .45, kind ? .3 : 0, 0).deleteAttribute('aGlow'); for (let i = 0; i < p.count; i++) { w[i * 2] = Math.abs(n.getX(i)) > .7 ? p.getZ(i) : p.getX(i); w[i * 2 + 1] = p.getY(i); }
     g.setAttribute('aWall', new THREE.BufferAttribute(w, 2)); g.setAttribute('aKind', new THREE.BufferAttribute(Float32Array.from({ length: p.count }, (_, i) => Math.abs(n.getY(i)) > .7 ? 0 : kind), 1)); return g;
   }))!;
 }
-function toLOD(id: string, geos: THREE.BufferGeometry[]): THREE.LOD {
+function toLOD(id: string, geos: THREE.BufferGeometry[], mat = landmarkMaterial()): THREE.LOD {
   const l = new THREE.LOD(), s = geos[0]; l.name = id; s.computeBoundingBox(); const d = s.boundingBox!.getSize(new THREE.Vector3()), size = Math.max(d.x, d.y, d.z);
-  geos.forEach((g, i) => { const m = new THREE.Mesh(g, landmarkMaterial()); m.name = `${id}_${['near', 'mid', 'far'][i]}`; m.castShadow = m.receiveShadow = true; g.computeBoundingSphere(); l.addLevel(m, i ? size * LOD_STEPS[i - 1] : 0, .04); }); return l;
+  geos.forEach((g, i) => { const m = new THREE.Mesh(g, mat); m.name = `${id}_${['near', 'mid', 'far'][i]}`; m.castShadow = m.receiveShadow = true; g.computeBoundingSphere(); l.addLevel(m, i ? size * LOD_STEPS[i - 1] : 0, .04); }); return l;
 }
 /** The small stand-in, one level, same attributes and material. */
-export function fallbackLandmark(id: LandmarkId): THREE.LOD { return toLOD(id, [fallback(id)]); }
+export function fallbackLandmark(id: string, row?: LandmarkRow): THREE.LOD { return toLOD(id, [fallback(id, row)]); }
 
 const files = new Map<string, Promise<THREE.BufferGeometry[]>>();
 /** Every call returns a new LOD. Geometry and material are shared. */
-export async function loadLandmark(id: string): Promise<THREE.LOD> {
-  if (!(LANDMARK_IDS as readonly string[]).includes(id)) throw new Error(`unknown landmark "${id}"`);
+export async function loadLandmark(id: string, row?: LandmarkRow): Promise<THREE.LOD> {
+  if (!row && !(LANDMARK_IDS as readonly string[]).includes(id)) throw new Error(`unknown landmark "${id}"`);
   let f = files.get(id);
   if (!f) {
     const base = (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? './';
@@ -143,5 +152,5 @@ export async function loadLandmark(id: string): Promise<THREE.LOD> {
       return ['near', 'mid', 'far'].map(n => { const g = got[n]; if (!g) throw new Error(`landmarks_${id}.glb has no "${n}"`); return g; });
     }); files.set(id, f); f.catch(() => files.delete(id));
   }
-  try { return toLOD(id, await f); } catch (e) { console.warn(`[landmarks] ${id} not used, simple shape instead:`, e); return fallbackLandmark(id as LandmarkId); }
+  try { const g = await sightGroup(row?.group); return toLOD(id, await f, landmarkMaterial(g.glsl ? row!.group : '', g.glsl)); } catch (e) { console.warn(`[landmarks] ${id} not used, simple shape instead:`, e); return fallbackLandmark(id, row); }
 }

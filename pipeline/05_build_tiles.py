@@ -72,7 +72,8 @@ def prep_buildings(region, net, landmarks):
     lk = np.full(len(r), "", object)
     a, b = lt.query(shapely.points(xy), predicate="within")
     for i, k in zip(a, b): lk[i] = luc[k]
-    lms = [(m["id"], shapely.union_all([shapely.Point(p).buffer(m.get("clear", 30)) for p in [(m["x"], m["y"]), *m.get("clear_at", [])]])) for m in landmarks]
+    # Source buildings give way inside circles of radius `clear` (0 keeps all) and inside the outlines of `clear_poly`.
+    lms = [(m["id"], shapely.union_all([shapely.Point(p).buffer(m.get("clear", 30)) for p in [(m["x"], m["y"]), *m.get("clear_at", [])]] + [shapely.make_valid(shapely.Polygon(q)) for q in m.get("clear_poly", [])])) for m in landmarks]
     out = []
     for i, x in enumerate(r):
         if x["is_underground"] or area[i] < 12: continue
@@ -321,7 +322,7 @@ def clip_line(P, n, d):
 def main():
     net = pickle.load(open(BUILD / "net.pkl", "rb")); E = net["E"]; nxy = net["node_xy"]
     region = load_region(); shapely.prepare(region)
-    models = json.loads((ROOT / "data" / "landmarks.json").read_text())["landmarks"]
+    models = overrides.models()
     landmarks, added, _ = overrides.landmarks(models, overrides.load("landmark"))
     hw = np.array([e["lw"] * sum(e["l"]) / 2 + (2.2 if e["c"] < 2 and not e["f"] & LINK else 1.0 if e["c"] < 2 or e["f"] & LINK else .35 if e["c"] < 8 else 0.1) for e in E])
     for e, h in zip(E, hw): e["hw"] = h

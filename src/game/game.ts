@@ -15,7 +15,7 @@ import { addSatellite } from '../render/materials';
 import { Post } from '../render/post';
 import { setTextures, textureUrls } from '../render/textures';
 import { Probe } from '../render/probe';
-import { BIG_SHADOW } from '../render/sun';
+import type { LandmarkRow } from '../render/models/landmarks';
 import { CameraRig, CarRig, Particles, type Pose } from '../render/rig';
 import { Scene3, TIERS, type Tier } from '../render/scene';
 import type { Action, CoverageRow, GameApi, Hud, JourneyResult, Mission, MissionPreview, Mode, PlacePoint, Profile, Screen, Settings, SkillKey } from './api';
@@ -79,7 +79,7 @@ export class Game implements GameApi {
   /** Models, skyline and the far map arrive after the first picture. Each one is optional. */
   private async extras() {
     try { const { blendLibrary } = await import('../render/blend'), l = await blendLibrary(); this.actors.setLibrary(l); this.nights = [...l.night, ...this.nights]; } catch (e) { console.warn('models', e); }
-    try { const { loadLandmark, nightUniform } = await import('../render/models/landmarks'); this.nights = [...this.nights, nightUniform]; const d = await (await fetch(this.base + 'landmarks.json')).json() as { landmarks: { id: string; x: number; y: number; rot: number }[] }; await Promise.all(d.landmarks.map(async m => { const o = await loadLandmark(m.id); o.traverse(q => { if (q.castShadow) q.layers.enable(BIG_SHADOW); }); this.actors.addLandmark(o, m.x, m.y, m.rot); })); } catch (e) { console.warn('landmarks', e); }
+    try { const { nightUniform } = await import('../render/models/landmarks'); this.nights = [...this.nights, nightUniform]; const d = await (await fetch(this.base + 'landmarks.json')).json() as { landmarks: LandmarkRow[] }; await this.actors.sights.set(d.landmarks); } catch (e) { console.warn('landmarks', e); }
     try { const f = await this.json<{ x0: number; y0: number; w: number; h: number; step: number; cols: number; rows: number; z: number[] }>('far.json.gz'); const { farTerrain } = await import('../render/far'); this.s3.setFar(farTerrain(f, this.base + 'far.webp', this.s3)); } catch (e) { console.warn('far terrain', e); }
     try { this.actors.setSkyline(await this.json<number[][]>('skyline.json.gz'), new THREE.MeshStandardMaterial({ roughness: .55, metalness: .15 })); } catch (e) { console.warn('skyline', e); }
   }

@@ -139,8 +139,8 @@ def main():
     h += b" " * (-(len(h) + 4) % 8)
     z = gzip.compress(struct.pack("<I", len(h)) + h + b"".join(body), 9, mtime=0); (OUT / "graph.bin.gz").write_bytes(z); print("graph", len(z) // 1024, "KB", n, "nodes", m, "edges")
     # Landmarks. The game loads a 3D model for each row of "landmarks". Corrections can add ones without a model.
-    raw = (ROOT / "data" / "landmarks.json").read_bytes(); fixes = overrides.load("landmark"); lm, added, gone = overrides.landmarks(json.loads(raw)["landmarks"], fixes)
-    (OUT / "landmarks.json").write_bytes(json.dumps({**json.loads(raw), "landmarks": lm, "added": added}, ensure_ascii=False, indent=1).encode() if fixes else raw)
+    note = json.loads((ROOT / "data" / "landmarks.json").read_text(encoding="utf8"))["note"]; lm, added, gone = overrides.landmarks(overrides.models(), overrides.load("landmark"))
+    (OUT / "landmarks.json").write_bytes(json.dumps({"note": note, "landmarks": lm, "added": added}, ensure_ascii=False, indent=1).encode())
     dump("names.json.gz", net["names"])
 
     # Districts

@@ -141,6 +141,12 @@ def apply_signs(E, inc, bans, signs, stops, rows):
             posts = [r for r in posts if r not in near]
     return signs, stops, posts, stale
 
+def models():
+    """Every row with a 3D model: data/landmarks.json and the "landmarks" of each data/sights/<group>.json."""
+    rows = json.loads((ROOT / "data" / "landmarks.json").read_text(encoding="utf8"))["landmarks"]
+    for f in sorted((ROOT / "data" / "sights").glob("*.json")): rows += [dict(m, group=f.stem) for m in json.loads(f.read_text(encoding="utf8")).get("landmarks", [])]
+    return rows
+
 def landmarks(models, rows):
     """models: rows of data/landmarks.json, each with a 3D model in the game. Returns the models to use, new landmarks
     without a model, and removals that no landmark matches: those may still name a searchable place."""

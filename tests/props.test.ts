@@ -40,8 +40,9 @@ describe('props.glb', async () => {
   });
 });
 describe('landmarks', () => {
-  const data = JSON.parse(readFileSync(new URL('../data/landmarks.json', import.meta.url), 'utf8')).landmarks as { id: string; name: string; ar: string; hi: string; size: number[]; height: number }[];
-  test('every landmark has a model', () => { expect(data.map(l => l.id).sort()).toEqual([...LANDMARK_IDS].sort()); expect(readdirSync(dir).filter(f => f.startsWith('landmarks_'))).toHaveLength(data.length); });
+  type Row = { id: string; name: string; ar: string; hi: string; size: number[]; height: number };
+  const rows = (u: string) => (JSON.parse(readFileSync(new URL(u, import.meta.url), 'utf8')).landmarks ?? []) as Row[], sights = readdirSync(new URL('../data/sights/', import.meta.url)).filter(f => f.endsWith('.json')), first = rows('../data/landmarks.json'), data = [...first, ...sights.flatMap(f => rows('../data/sights/' + f))];
+  test('every landmark has a model', () => { expect(first.map(l => l.id).sort()).toEqual([...LANDMARK_IDS].sort()); expect(new Set(data.map(l => l.id)).size).toBe(data.length); expect(readdirSync(dir).filter(f => f.startsWith('landmarks_')).map(f => f.slice(10, -4)).sort()).toEqual(data.map(l => l.id).sort()); expect(readdirSync(dir).filter(f => f.startsWith('landmarks_'))).toHaveLength(data.length); });
   test('every landmark has an English, an Arabic and a Hindi name', () => { for (const l of data) { expect(l.name, l.id).toMatch(/[A-Z]/); expect(l.ar, l.id).toMatch(/[\u0600-\u06ff]/); expect(l.hi, l.id).toMatch(/[\u0900-\u097f]/); } });
   test.each(data)('$id', async l => {
     const file = `${dir}landmarks_${l.id}.glb`, got = prims(await io.read(file)); expect(statSync(file).size).toBeLessThan(600 * 1024);
