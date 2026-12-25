@@ -1,0 +1,208 @@
+import { BAY, CAR, CAR_KINDS, ITEM, Item, outline, sortRows, type Street } from '../core/parked';
+import { DIMS } from '../core/traffic';
+import { EF, type Building, type Edge, type Tile } from '../core/types';
+import { terrainAt } from '../core/world';
+import { baseOf } from './mesh';
+
+/** Measured greenery of one tile: 128 by 128 values from 0 to 255, row 0 is the north edge. */
+export type Green = Uint8Array;
+const S = 2, W = 1000 * S;
+const enum M { ROAD = 1, HOUSE = 2, WATER = 4, WALK = 8, MEDIAN = 16, PARK = 32, USED = 64 }
+const G = { GREEN: 1, SAND: 2, PAVED: 3, HOMES: 4, INDUSTRY: 5, AIRPORT: 6, PITCH: 7, FARM: 8, SITE: 9, ROCK: 10, PARKING: 11, SCRUB: 12, GOLF: 13 };
+
+/** The tile as a picture with half a metre per pixel. Each bit says what covers the ground. */
+class Mask {
+  d = new Uint8Array(W * W); private xs: number[] = [];
+  get(x: number, y: number) { const i = Math.floor(x * S), j = Math.floor(y * S); return i < 0 || j < 0 || i >= W || j >= W ? 0 : this.d[j * W + i]; }
+  or(rings: ArrayLike<number>[], b: number) {
+    const d = this.d; let y0 = 1e9, y1 = -1e9; for (const r of rings) for (let i = 1; i < r.length; i += 2) { y0 = Math.min(y0, r[i]); y1 = Math.max(y1, r[i]); }
+    for (let j = Math.max(0, Math.floor(y0 * S)); j <= Math.min(W - 1, Math.floor(y1 * S)); j++) {
+      const y = (j + .5) / S, xs = this.xs; xs.length = 0; for (const r of rings) for (let i = 0, k = r.length - 2; i < r.length; k = i, i += 2) if (r[i + 1] > y !== r[k + 1] > y) xs.push(r[i] + (y - r[i + 1]) / (r[k + 1] - r[i + 1]) * (r[k] - r[i]));
+      if (xs.length > 2) xs.sort((a, b) => a - b); else if (xs.length === 2 && xs[0] > xs[1]) xs.reverse(); for (let q = 0; q + 1 < xs.length; q += 2) for (let i = j * W + Math.max(0, Math.ceil(xs[q] * S - .5)), e = j * W + Math.min(W - 1, Math.floor(xs[q + 1] * S - .5)); i <= e; i++) d[i] |= b;
+    }
+  }
+  box(x: number, y: number, h: number, l: number, w: number, b: number) { const c = Math.cos(h) / 2, s = Math.sin(h) / 2; this.or([[x + c * l - s * w, y + s * l + c * w, x - c * l - s * w, y - s * l + c * w, x - c * l + s * w, y - s * l - c * w, x + c * l + s * w, y + s * l - c * w]], b); }
+  disc(x: number, y: number, r: number, b: number) { for (let j = Math.max(0, Math.floor((y - r) * S)); j <= Math.min(W - 1, Math.floor((y + r) * S)); j++) { const q = r * r - ((j + .5) / S - y) ** 2; if (q <= 0) continue; const k = Math.sqrt(q); for (let i = Math.max(0, Math.round((x - k) * S)); i < Math.min(W, Math.round((x + k) * S)); i++) this.d[j * W + i] |= b; } }
+  /** True when none of the bits lie within r. */
+  free(x: number, y: number, r: number, b: number) { const q = Math.max(.45, r / 2); for (let v = -r; v <= r + .01; v += q) for (let u = -r; u <= r + .01; u += q) if (this.get(x + u, y + v) & b) return false; return true; }
+}
+
+/** The same tile gives the same numbers on every device. */
+const random = (key: string) => { let a = 2166136261; for (let i = 0; i < key.length; i++) a = Math.imul(a ^ key.charCodeAt(i), 16777619); return () => { a |= 0; a = a + 0x6d2b79f5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+const pick = (u: number, w: readonly number[]) => { let s = 0; for (const v of w) s += v; u *= s; for (let i = 0; i < w.length; i++) if ((u -= w[i]) < 0) return i; return w.length - 1; };
+/** Share of guessed greenery by land use, used only when the measured picture cannot be read. */
+const GUESS = [0, .5, 0, .06, .12, 0, .04, .35, .5, 0, 0, 0, .15, .6];
+/** sedan, suv, hatch, pickup, van, taxi */ const MIX = [38, 38, 8, 8, 5, 2], WORK = [28, 22, 6, 18, 24, 1];
+/** Index into the paint list in streetPaint order: white, pearl, silver, grey, dark grey, black, then the rare colours. */
+const PAINT = [34, 12, 14, 9, 8, 13, 2.5, 2, 2, 1.5];
+const MAX_ITEMS = 5200, MAX_CARS = 2600;
+type Side = 1 | -1;
+
+/**
+ * Lays out what stands still in one tile: parked cars with their bays, plants, and street furniture.
+ * Plants follow the measured greenery. Mapped trees always stand where the map has them. The rest is representative: plausible for the place, not surveyed.
+ */
+export function layoutStreet(t: Tile, green: Green | null, detail = 1): Street {
+  const rnd = random('street' + t.key), m = new Mask(), cars: number[][] = [], bays: number[][] = [], items: number[][] = [], roofed: number[][] = [], ox = t.ox, oy = t.oy, kinds = new Uint8Array(250 * 250);
+  const ter = (x: number, y: number) => terrainAt(t, x, y), lay = (x: number, y: number) => { const q = m.get(x, y); return ter(x, y) + (q & (M.WALK | M.MEDIAN) ? .15 : q & M.ROAD ? .02 : -.12); };
+
+  // What covers the ground ------------------------------------------------------------------------------------------
+  for (const g of t.ground) { if (g.k === G.PARKING) m.or(g.rings, M.PARK); coarse(kinds, g.rings, g.k); }
+  for (const s of t.sidewalks) m.or(s, M.WALK); for (const s of t.medians) m.or(s, M.MEDIAN); for (const w of t.water) m.or(w.rings, M.WATER);
+  for (const e of t.edges) for (let i = 1; i < e.x.length; i++) { const dx = e.x[i] - e.x[i - 1], dy = e.y[i] - e.y[i - 1]; if (Math.max(e.o[i], e.o[i - 1]) < -3 && e.flags & (EF.TUNNEL | EF.COVERED)) continue; m.box((e.x[i] + e.x[i - 1]) / 2 - ox, (e.y[i] + e.y[i - 1]) / 2 - oy, Math.atan2(dy, dx), Math.hypot(dx, dy) + .6, e.hw * 2, M.ROAD); }
+  for (const f of t.fillets) m.or(f, M.ROAD);
+  for (const b of t.buildings) m.or([b.rings[0]], M.HOUSE); for (const p of t.parts) m.or([p.rings[0]], M.HOUSE);
+
+  // Junctions, crossings, signals, bus stops and overhead signs need room ----------------------------------------------
+  const nodes = new Map<number, { e: Edge; x: number; y: number }[]>(), byId = new Map<number, Edge>();
+  for (const e of t.edges) { byId.set(e.id, e); const n = e.x.length - 1; for (const [k, i] of [[e.a, 0], [e.b, n]] as const) (nodes.get(k) ?? nodes.set(k, []).get(k)!).push({ e, x: e.x[i] - ox, y: e.y[i] - oy }); }
+  /** Keep-out areas: x, y, radius, and what they keep out: 1 cars, 2 trees, 4 low things. */
+  const zones = new Map<number, [number, number, number, number][]>(), zone = (x: number, y: number, r: number, k: number) => { for (let i = Math.floor((x - r) / 40); i <= Math.floor((x + r) / 40); i++) for (let j = Math.floor((y - r) / 40); j <= Math.floor((y + r) / 40); j++) { const q = i * 1000 + j; (zones.get(q) ?? zones.set(q, []).get(q)!).push([x, y, r, k]); } };
+  const kept = (x: number, y: number, k: number) => zones.get(Math.floor(x / 40) * 1000 + Math.floor(y / 40))?.some(z => z[3] & k && (z[0] - x) ** 2 + (z[1] - y) ** 2 < z[2] ** 2) ?? false;
+  for (const l of nodes.values()) if (l.length > 2) { const hw = Math.max(...l.map(q => q.e.hw)), big = l.some(q => q.e.cls < 8); zone(l[0].x, l[0].y, big ? hw + 8 : 8.5, 1); zone(l[0].x, l[0].y, big ? hw + 7 : hw + 2.5, 2); zone(l[0].x, l[0].y, big ? hw + 3.5 : hw + 1, 4); }
+  const at = (e: Edge, dir: number, s: number, lat: number) => { let q = dir > 0 ? s : e.len - s; q = Math.max(0, Math.min(e.len, q)); let i = 1; while (i < e.s.length - 1 && e.s[i] < q) i++; const d = e.s[i] - e.s[i - 1] || 1e-6, u = (q - e.s[i - 1]) / d, dx = (e.x[i] - e.x[i - 1]) / d, dy = (e.y[i] - e.y[i - 1]) / d, L = lat * dir; return { x: e.x[i - 1] + dx * d * u + dy * L - ox, y: e.y[i - 1] + dy * d * u - dx * L - oy, h: Math.atan2(dy, dx) + (dir > 0 ? 0 : Math.PI), o: e.o[i - 1] + (e.o[i] - e.o[i - 1]) * u }; };
+  /** A point beside the road, s counted from node a on both sides. */
+  const by = (e: Edge, side: Side, s: number, lat: number) => at(e, side, side > 0 ? s : e.len - s, lat);
+  for (const c of t.crossings) { const e = byId.get(c.edge); if (!e) continue; for (let l = -e.hw - 4; l <= e.hw + 4.1; l += 4) { const p = at(e, 1, c.s, l); zone(p.x, p.y, 6.5, 1); zone(p.x, p.y, 5, 2); zone(p.x, p.y, 2.2, 4); } }
+  for (const c of t.signals) for (const a of c.ap) { const e = byId.get(a.edge); if (e) for (let s = a.s - 44; s < a.s + 4; s += 6) if (s > 0) { const p = at(e, a.dir, s, e.hw + 2); zone(p.x, p.y, 5, 1 | 2); if (s > a.s - 7) zone(p.x, p.y, 2.5, 4); const q = at(e, a.dir, s, -e.hw - 2); if (s > a.s - 24) zone(q.x, q.y, 4, 2); } }
+  for (const s of t.stops) { const e = byId.get(s.edge); if (e) for (let q = e.len - 26; q < e.len - 2; q += 6) if (q > 0) { const p = at(e, 1, q, e.hw + 2); zone(p.x, p.y, 5, 1 | 2); } }
+  for (const b of t.signs) { const e = byId.get(b.from); if (!e || e.cls > 4) continue; const dir = e.b === b.node ? 1 : -1, s0 = Math.max(2, e.len - (e.cls < 2 ? 90 : 35)); for (let s = s0 - 70; s < s0 + 5; s += 6) if (s > 0) for (const l of [e.hw + 2, -e.hw - 2]) { const p = at(e, dir, s, l); zone(p.x, p.y, 5, 2); } for (const l of [e.hw + .8, -e.hw - .8]) { const p = at(e, dir, s0, l); zone(p.x, p.y, 4, 1 | 4); } }
+  for (const b of t.bus) { zone(b.x, b.y, 14, 1 | 2); zone(b.x, b.y, 3.4, 4); } for (const l of t.lamps) { zone(l.x, l.y, 1.5, 1 | 4); zone(l.x, l.y, 3, 2); } for (const p of t.palms) zone(p.x, p.y, 1.6, 1);
+
+  /** The mask is half a metre coarse. Cars park closer to the lane than that, so they are measured against the road itself. */
+  const segs = new Map<number, number[][]>(); for (const e of t.edges) for (let i = 1; i < e.x.length; i++) { if (Math.max(e.o[i], e.o[i - 1]) < -3 && e.flags & (EF.TUNNEL | EF.COVERED)) continue; const q = [e.x[i - 1] - ox, e.y[i - 1] - oy, e.x[i] - ox, e.y[i] - oy, e.hw], r = e.hw + 1; for (let a = Math.floor((Math.min(q[0], q[2]) - r) / 25); a <= Math.floor((Math.max(q[0], q[2]) + r) / 25); a++) for (let b = Math.floor((Math.min(q[1], q[3]) - r) / 25); b <= Math.floor((Math.max(q[1], q[3]) + r) / 25); b++) { const k = a * 1000 + b; (segs.get(k) ?? segs.set(k, []).get(k)!).push(q); } }
+  const offRoad = (x: number, y: number, r: number) => { for (const q of segs.get(Math.floor(x / 25) * 1000 + Math.floor(y / 25)) ?? []) { const dx = q[2] - q[0], dy = q[3] - q[1], u = Math.max(0, Math.min(1, ((x - q[0]) * dx + (y - q[1]) * dy) / (dx * dx + dy * dy || 1))); if ((q[0] + dx * u - x) ** 2 + (q[1] + dy * u - y) ** 2 < (q[4] + r) ** 2) return false; } return true; };
+
+  // Surroundings ----------------------------------------------------------------------------------------------------
+  const houses = new Map<number, Building[]>(); for (const b of t.buildings) for (let i = Math.floor(b.minx / 40) - 1; i <= Math.floor(b.maxx / 40) + 1; i++) for (let j = Math.floor(b.miny / 40) - 1; j <= Math.floor(b.maxy / 40) + 1; j++) { const k = i * 1000 + j; (houses.get(k) ?? houses.set(k, []).get(k)!).push(b); }
+  /** What kind of street is it here? */
+  const place = (x: number, y: number): 'villas' | 'blocks' | 'works' | 'open' => { let v = 0, b = 0, w = 0; for (const q of houses.get(Math.floor(x / 40) * 1000 + Math.floor(y / 40)) ?? []) if (Math.hypot(Math.max(q.minx - x, 0, x - q.maxx), Math.max(q.miny - y, 0, y - q.maxy)) < 32) { if (q.kind === 3) w++; else if (q.h > 10.5 || q.kind === 2 || q.kind === 4 || q.kind === 6) b++; else if (q.h > 3.5) v++; } return w && w >= b ? 'works' : b && b * 2 >= v ? 'blocks' : v ? 'villas' : 'open'; };
+  const ground = (x: number, y: number) => kinds[Math.max(0, Math.min(249, Math.floor(y / 4))) * 250 + Math.max(0, Math.min(249, Math.floor(x / 4)))];
+  const lush = green ? (x: number, y: number) => { const u = Math.max(0, Math.min(126.999, x * .127)), v = Math.max(0, Math.min(126.999, (1000 - y) * .127)), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * 128 + i; return ((green[k] * (1 - a) + green[k + 1] * a) * (1 - b) + (green[k + 128] * (1 - a) + green[k + 129] * a) * b) / 255; } : (x: number, y: number) => m.get(x, y) & M.MEDIAN ? .4 : GUESS[ground(x, y)];
+
+  parkCars(); mapped(); furnish(); plant(); roofs(); awnings();
+  // Near a road first, so a very green tile loses plants in the middle of a park and not on the street.
+  if (items.length > MAX_ITEMS) items.length = MAX_ITEMS; return { cars: sortRows(cars, CAR), bays: sortRows(bays, BAY), items: sortRows([...items, ...roofed], ITEM), green: green ? 'measured' : 'land use' };
+
+  // Cars ------------------------------------------------------------------------------------------------------------
+  function slot(x: number, y: number, h: number, l: number, w: number, own: number): boolean {
+    if (x < 3 || y < 3 || x > 997 || y > 997) return false; let lo = 1e9, hi = -1e9;
+    return outline(x, y, h, l + .7, w + .5, (px, py) => !(m.get(px, py) & M.HOUSE)) && outline(x, y, h, l, w, (px, py) => { const z = ter(px, py); lo = Math.min(lo, z); hi = Math.max(hi, z); const q = m.get(px, py); return !(q & (M.ROAD | M.HOUSE | M.WATER | M.MEDIAN | M.USED)) && !kept(px, py, 1) && hi - lo < .45 && offRoad(px, py, .06) && (!own || !!(q & own)); });
+  }
+  /** The marked ground reaches from the lane to the back of the bay, so it covers the pavement strip that the map puts there. */
+  function bay(x: number, y: number, h: number, w: number, l: number, lift: number) { const c = Math.cos(h) / 2, s = Math.sin(h) / 2, a = ter(x + c * l, y + s * l), b = ter(x - c * l, y - s * l), q = ter(x - s * w, y + c * w), r = ter(x + s * w, y - c * w); bays.push([x, y, (a + b) / 2 + lift, h, Math.atan2(a - b, l), Math.atan2(r - q, w), w, l]); }
+  /** lift null stands on whatever is there: half on the pavement, half on the sand. */
+  function car(x: number, y: number, h: number, lift: number | null, k = pick(rnd(), MIX)) {
+    if (cars.length >= MAX_CARS) return; const l = DIMS[CAR_KINDS[k]][0] / 2 - .9, c = Math.cos(h) * l, s = Math.sin(h) * l, z = (a: number, b: number) => lift === null ? lay(a, b) : ter(a, b) + lift, zf = z(x + c, y + s), zb = z(x - c, y - s);
+    cars.push([x, y, (zf + zb) / 2, h, Math.atan2(zf - zb, l * 2), k, pick(rnd(), PAINT)]);
+  }
+  function put(x: number, y: number, h: number, L: number, lift: number | null, mix = MIX) { const k = pick(rnd(), mix), room = (L - DIMS[CAR_KINDS[k]][0]) / 2 - .05, g = (rnd() - .5) * .22, q = Math.max(-room, Math.min(room, (rnd() - .6) * .4)), c = Math.cos(h), s = Math.sin(h); car(x + c * q - s * g, y + s * q + c * g, h + (rnd() < .72 ? 0 : Math.PI) + (rnd() - .5) * .036, lift, k); }
+  /** A row beside a road, cars at right angles to the lane. */
+  function row(e: Edge, side: Side, s0: number, s1: number, painted: boolean, fill: number, w: number, mix = MIX) {
+    const L = 5.5; for (let s = s0 + w / 2; s < s1 - w / 2; s += w) {
+      if (cars.length >= MAX_CARS) return; const p = by(e, side, s, e.hw + .12 + L / 2), h = p.h - Math.PI / 2; if (Math.abs(p.o) > .25 || !slot(p.x, p.y, h, L - .1, w - .15, 0)) continue;
+      m.box(p.x, p.y, h, L, w, M.USED); if (painted) bay(p.x, p.y, h, w, L, .165); if (rnd() < fill) put(p.x, p.y, h, L, painted ? .17 : null, mix);
+    }
+  }
+  function parkCars() {
+    const quiet = (e: Edge) => !(e.flags & (EF.TUNNEL | EF.BRIDGE | EF.ROUNDABOUT | EF.COVERED | EF.LINK | EF.UNPAVED)) && e.len > 16;
+    // Service lanes inside car parks and between apartment blocks.
+    for (const e of t.edges) if (e.cls === 8 && quiet(e)) for (const side of [1, -1] as const) {
+      const park = [.2, .5, .8].some(u => { const q = by(e, side, e.len * u, e.hw + 3); return !!(m.get(q.x, q.y) & M.PARK); }), p = by(e, side, e.len / 2, e.hw + 3), w = park ? 'park' : place(p.x, p.y), u = rnd(); if (w === 'villas' || w === 'open' || !park && u > .72) continue;
+      row(e, side, 1, e.len - 1, w !== 'works', park ? .74 : .82, 2.6, w === 'works' ? WORK : MIX);
+    }
+    // Quiet streets. Blocks: marked bays where a whole car fits beside the lane, or a line along the kerb. Works: cars on the sand. Villas: a few cars along the kerb.
+    for (const e of t.edges) if (e.cls >= 5 && e.cls <= 7 && e.speed <= 60 && quiet(e) && !(e.flags & EF.PRIVATE)) for (const side of [1, -1] as const) for (let a = 0; a < e.len - 12; a += 46) {
+      const b = Math.min(e.len, a + 46), p = by(e, side, (a + b) / 2, e.hw + 4), w = place(p.x, p.y), u = rnd(); if (w === 'open') continue;
+      if (w === 'works' && u < .7 || w === 'blocks' && u < .5) row(e, side, a, b, w === 'blocks', w === 'works' ? .7 : .85, w === 'works' ? 2.75 : 2.6, w === 'works' ? WORK : MIX);
+      const fill = w === 'villas' ? .24 : w === 'blocks' ? .72 : .25; for (let s = a + 3.2; s < b - 3; s += 6.1) { const q = by(e, side, s, e.hw + 1.28); if (rnd() > fill || Math.abs(q.o) > .25 || !slot(q.x, q.y, q.h, 5.5, 2.1, 0)) continue; m.box(q.x, q.y, q.h, 5.9, 2.2, M.USED); const f = (rnd() - .5) * .3; car(q.x + f * Math.cos(q.h), q.y + f * Math.sin(q.h), q.h + (rnd() - .5) * .036 + (rnd() < .15 ? Math.PI : 0), .15); }
+    }
+    // Mapped car parks without mapped lanes: rows along the longest side, with lanes of 6.4 m between pairs.
+    for (const g of t.ground) if (g.k === G.PARKING) {
+      const r = g.rings[0]; let bl = 0, h = 0; for (let i = 0, k = r.length - 2; i < r.length; k = i, i += 2) { const l = Math.hypot(r[i] - r[k], r[i + 1] - r[k + 1]); if (l > bl) { bl = l; h = Math.atan2(r[i + 1] - r[k + 1], r[i] - r[k]); } }
+      const c = Math.cos(h), s = Math.sin(h); let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (let i = 0; i < r.length; i += 2) { const u = r[i] * c + r[i + 1] * s, v = -r[i] * s + r[i + 1] * c; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
+      const H = v1 - v0, spot = (u: number, v: number, th: number, l: number, w: number) => { const x = u * c - v * s, y = u * s + v * c; if (cars.length >= MAX_CARS || !slot(x, y, h + th, l - .3, w - .3, M.PARK)) return; m.box(x, y, h + th, l, w, M.USED); bay(x, y, h + th, w, l, .03); if (rnd() < .7) put(x, y, h + th, l, .035); };
+      if (H < 4.4) { for (let u = u0 + 3.2; u < u1 - 3; u += 6.2) spot(u, (v0 + v1) / 2, 0, 5.9, Math.min(2.4, H - .1)); continue; }
+      const rows: number[] = []; if (H < 11) rows.push((v0 + v1) / 2); else for (let v = v0 + 2.9; v < v1 - 2.4; v += 17.4) { rows.push(v); if (v + 11.7 < v1 - 2.4) rows.push(v + 11.7); }
+      rows.forEach((v, i) => { for (let u = u0 + 1.4; u < u1 - 1.2; u += 2.6) spot(u, v, i % 2 ? -Math.PI / 2 : Math.PI / 2, 5.4, 2.6); });
+    }
+  }
+
+  // Plants ----------------------------------------------------------------------------------------------------------
+  function add(type: number, x: number, y: number, h: number, scale: number, z = lay(x, y)) { items.push([x, y, z, h, scale, type, rnd()]); }
+  function tree(type: number, x: number, y: number, scale: number, r = 1.1): boolean {
+    if (x < 1 || y < 1 || x > 999 || y > 999 || !offRoad(x, y, .5) || !m.free(x, y, r, M.ROAD | M.HOUSE | M.WATER | M.USED) || kept(x, y, 2)) return false;
+    if (!m.free(x, y, (type === Item.DATE_PALM ? 2.4 : 2) * scale, M.HOUSE)) return false; add(type, x, y, rnd() * 6.283, scale); m.disc(x, y, 1.3, M.USED); return true;
+  }
+  function low(type: number, x: number, y: number, h: number, scale: number, l: number, w: number) { if (x < 1 || y < 1 || x > 999 || y > 999 || kept(x, y, 4) || !offRoad(x, y, .4) || !outline(x, y, h, l * scale, w * scale, (a, b) => !(m.get(a, b) & (M.ROAD | M.HOUSE | M.WATER | M.USED | M.PARK)))) return false; add(type, x, y, h, scale); m.box(x, y, h, l * scale - .1, w * scale, M.USED); return true; }
+  /** Mapped trees. The map gives no species. In the city most of them are palms. */
+  function mapped() { for (const p of t.palms) { if (p.o < 1 && !offRoad(p.x, p.y, .25)) continue; const v = ((p.x * 13.7 + p.y * 3.1) % 1 + 1) % 1, palm = p.k !== 1 || v < .62; add(palm ? v < .16 ? Item.WASHINGTONIA : Item.DATE_PALM : v < .8 ? Item.NEEM : Item.GHAF, p.x, p.y, p.h + p.x * 7, .82 + v * .3, lay(p.x, p.y) + p.o); m.disc(p.x, p.y, 1.8, M.USED); } }
+  function plant() {
+    // Rows along the roads and in the medians, where the satellite sees green.
+    for (const e of t.edges) {
+      if (e.cls === 9 || e.flags & (EF.TUNNEL | EF.COVERED | EF.BRIDGE) || e.len < 10) continue; const main = e.cls <= 4, one = !!(e.flags & EF.ONEWAY);
+      for (const side of [1, -1] as const) {
+        const mid = side < 0 && one && main, kind = rnd(), palms = main ? kind < .72 : kind < .3, wash = kind < .2, gap = (palms ? 9 : 11) + Math.floor(rnd() * 3); let run = 0;
+        for (let s = 5 + rnd() * 4; s < e.len - 4; s += 2) {
+          const base = mid ? e.hw + 1.9 : e.cls < 2 ? e.hw + 4.5 : e.cls === 8 ? e.hw + 1.1 : e.hw + 1.9, p = by(e, side, s, base); if (Math.abs(p.o) > .4) continue; const g = Math.max(lush(p.x, p.y), lush(p.x + Math.sin(p.h) * 5, p.y - Math.cos(p.h) * 5)); if (g < .05) continue;
+          if (mid && !(m.get(p.x, p.y) & M.MEDIAN)) continue;
+          if ((run -= 2) <= 0 && rnd() < .4 + g) run = tree(palms ? wash ? Item.WASHINGTONIA : Item.DATE_PALM : kind < .86 ? Item.NEEM : Item.GHAF, p.x, p.y, .8 + rnd() * .35, .7) ? gap : 2;
+          // Clipped hedges and flower beds in long runs, as the city plants them on main roads.
+          const sort = Math.abs(Math.sin(e.id * 12.9 + Math.floor(s / 24) * 78.2)) * 43758 % 1; if (g < .2 || !main && sort < .5) continue;
+          for (const d of mid ? [-1.15, 1.2] : [0]) { const q = by(e, side, s, mid ? base + d : e.cls < 2 ? e.hw + 3 : e.hw + 3.6); if (mid && !(m.get(q.x, q.y) & M.MEDIAN)) continue; if (sort < .46) low(Item.HEDGE, q.x, q.y, q.h, 1, 1.9, .8); else if (sort < (main ? .84 : .62)) low(Item.FLOWERS, q.x, q.y, q.h, 1, 1.9, .9); else if (rnd() < .5) low(Item.SHRUB, q.x, q.y, q.h, .8 + rnd() * .4, 1, 1); }
+        }
+      }
+    }
+    // Parks, gardens, groves and desert.
+    for (let j = 0; j < 166; j++) for (let i = 0; i < 166; i++) {
+      const x = (i + rnd()) * 6, y = (j + rnd()) * 6, g = lush(x, y), u = rnd(), v = rnd(); if (g < .07) continue; const k = ground(x, y), home = k === G.HOMES || k === 0 && t.buildings.length > 150, desert = k === G.SAND || k === G.SCRUB || k === G.ROCK || !k && !home, park = k === G.GREEN || k === G.GOLF;
+      const share = k === G.PITCH ? .03 : park ? .17 : k === G.FARM ? .55 : desert ? .3 : home ? .42 : .34, small = share + (park ? .1 : .4);
+      if (u < g * share) tree(desert ? v < .85 ? Item.GHAF : Item.DATE_PALM : k === G.FARM ? v < .85 ? Item.DATE_PALM : Item.NEEM : v < .4 ? Item.DATE_PALM : v < .5 ? Item.WASHINGTONIA : v < .86 ? Item.NEEM : Item.GHAF, x, y, .72 + rnd() * .5, .9);
+      else if (u < g * small) low(home && v < .5 ? Item.BOUGAINVILLEA : Item.SHRUB, x, y, rnd() * 6.28, .7 + rnd() * .6, 1.1, 1.1);
+    }
+  }
+
+  // Street furniture ------------------------------------------------------------------------------------------------
+  function thing(type: number, x: number, y: number, h: number, l = .6, w = .6, scale = 1): boolean { if (x < 1 || y < 1 || x > 999 || y > 999 || kept(x, y, 4) || !offRoad(x, y, .3) || !outline(x, y, h, l, w, (a, b) => !(m.get(a, b) & (M.ROAD | M.HOUSE | M.WATER | M.USED)))) return false; add(type, x, y, h, scale); m.box(x, y, h, l + .4, w + .4, M.USED); return true; }
+  function furnish() {
+    for (const c of t.crossings) { const e = byId.get(c.edge); if (!e || e.cls > 6 || e.cls < 2 || rnd() > .6) continue; for (const sd of [1, -1] as const) for (const q of [-4.4, -3.1, 3.1, 4.4]) { const p = by(e, sd, c.s + q, e.hw + .45); if (m.get(p.x, p.y) & M.WALK && !(m.get(p.x, p.y) & M.HOUSE) && offRoad(p.x, p.y, .15)) add(Item.BOLLARD, p.x, p.y, p.h, 1); } }
+    for (const e of t.edges) {
+      if (e.cls < 2 || e.cls > 7 || e.len < 24 || e.flags & (EF.TUNNEL | EF.COVERED | EF.BRIDGE | EF.LINK | EF.UNPAVED)) continue;
+      for (const side of [1, -1] as const) { if (side < 0 && e.flags & EF.ONEWAY) continue;
+        for (let s = 10 + rnd() * 40; s < e.len - 8; s += 26 + rnd() * 40) {
+          const p = by(e, side, s, e.hw + 2.05); if (Math.abs(p.o) > .3 || !(m.get(p.x, p.y) & M.WALK)) continue; const w = place(p.x, p.y), u = rnd(), far = by(e, side, s, e.hw + 2.35); if (w === 'open' && u > .25) continue;
+          if (w === 'villas') { if (u < .22) thing(Item.FEEDER, far.x, far.y, far.h, 1.3, .5); else if (u < .5) thing(Item.BIN, p.x, p.y, p.h, .7, .7); }
+          else if (u < .3) thing(Item.BIN, p.x, p.y, p.h); else if (u < .46) thing(Item.BENCH, far.x, far.y, far.h, 1.8, .7); else if (u < .6) thing(Item.FEEDER, far.x, far.y, far.h, 1.3, .5);
+          else if (w === 'blocks') for (let k = 0; k < 3; k++) { const q = by(e, side, s + k * 2.6, e.hw + 2); if (k * 2.6 + s < e.len - 6) thing(Item.PLANTER, q.x, q.y, q.h, 1.2, 1.2); }
+        } }
+    }
+    // One ticket machine for each group of painted bays.
+    let last = [-99, -99]; for (const b of bays) if (Math.hypot(b[0] - last[0], b[1] - last[1]) > 55) { const c = Math.cos(b[3]), s = Math.sin(b[3]), d = b[7] / 2 + .7; if (thing(Item.METER, b[0] + c * d, b[1] + s * d, b[3] - Math.PI / 2, .4, .4) || thing(Item.METER, b[0] - c * d, b[1] - s * d, b[3] + Math.PI / 2, .4, .4)) last = b; }
+    // Building sites: water-filled barriers and cones along the side that faces a road.
+    let site = 0; for (const g of t.ground) if (g.k === G.SITE) { const r = g.rings[0]; for (let i = 0, k = r.length - 2; i < r.length; k = i, i += 2) { const l = Math.hypot(r[i] - r[k], r[i + 1] - r[k + 1]), h = Math.atan2(r[i + 1] - r[k + 1], r[i] - r[k]); for (let s = 1; s < l && site < 420; s += 2.06) { const x = r[k] + Math.cos(h) * s, y = r[k + 1] + Math.sin(h) * s; let road = false; for (let a = 0; a < 8 && !road; a++) road = !!(m.get(x + Math.cos(a * .785) * 11, y + Math.sin(a * .785) * 11) & (M.ROAD | M.WALK)); if (road && thing(Item.BARRIER, x, y, h, 1.6, .4)) { site++; if (rnd() < .08) thing(Item.CONE, x + Math.sin(h) * 1.2, y - Math.cos(h) * 1.2, h, .4, .4); } } } }
+    // Street name signs where two named streets meet.
+    for (const l of nodes.values()) { const q = l.filter(k => k.e.name >= 0 && k.e.cls >= 4 && k.e.cls < 8); if (l.length < 3 || new Set(q.map(k => k.e.name)).size < 2) continue; const k = q[0], e = k.e, s = e.a === q[0].e.a && Math.hypot(e.x[0] - ox - k.x, e.y[0] - oy - k.y) < 1 ? Math.max(...l.map(z => z.e.hw)) + 2.6 : e.len - Math.max(...l.map(z => z.e.hw)) - 2.6; if (s < 2 || s > e.len - 2) continue; const p = by(e, 1, s, e.hw + 1.6); if (m.get(p.x, p.y) & M.WALK && !(m.get(p.x, p.y) & (M.ROAD | M.USED | M.HOUSE))) { add(Item.NAME_SIGN, p.x, p.y, p.h, 1); items[items.length - 1][6] = e.name; } }
+  }
+
+  // Roofs: chillers, water tanks and satellite dishes near the edge, where the street sees them ----------------------
+  function roofs() {
+    if (detail < 1) return; for (const b of t.buildings) {
+      if (b.h < 5 || b.h > 46 || b.mh > 1 || b.kind === 9 || b.kind === 11 || b.kind === 5 || b.kind === 10 || b.flags & 4 || roofed.length > 1600) continue; const r = b.rings[0], z = baseOf(b, t) + b.h, n = b.kind === 1 || b.h < 10 ? 1 : 2 + (b.seed % 3); let cx = 0, cy = 0; for (let i = 0; i < r.length; i += 2) { cx += r[i]; cy += r[i + 1]; } cx /= r.length / 2; cy /= r.length / 2;
+      for (let k = 0; k < n * 2; k++) { const i = Math.floor(rnd() * r.length / 2) * 2, j = (i + 2) % r.length, u = .2 + rnd() * .6, x0 = r[i] + (r[j] - r[i]) * u, y0 = r[i + 1] + (r[j + 1] - r[i + 1]) * u, l = Math.hypot(r[j] - r[i], r[j + 1] - r[i + 1]) || 1, d = Math.hypot(cx - x0, cy - y0) || 1, type = k === 0 ? Item.TANK : k % 3 === 1 ? Item.DISH : Item.AC, inset = type === Item.DISH ? .8 : 2.6; if (d < inset + 1.5 || l < 5) continue; const x = x0 + (cx - x0) / d * inset, y = y0 + (cy - y0) / d * inset, s = type === Item.AC ? 1.2 : .6; let ok = true; for (const a of [-1, 1]) for (const q of [-1, 1]) ok &&= !!(m.get(x + a * s, y + q * s) & M.HOUSE); if (ok) roofed.push([x, y, z, Math.atan2(r[j + 1] - r[i + 1], r[j] - r[i]), type === Item.AC ? .75 : 1, type, rnd()]); }
+    }
+  }
+  /** Shop awnings on the ground floor of apartment and office blocks, where the wall faces a street. */
+  function awnings() {
+    if (detail < 1) return; for (const b of t.buildings) {
+      if (b.h < 8 || b.mh > 1 || b.kind > 4 && b.kind !== 0 || b.kind === 1 || b.kind === 3 || b.flags & 4 || roofed.length > 2600 || rnd() < .25) continue; const r = b.rings[0]; let a = 0; for (let i = 0, k = r.length - 2; i < r.length; k = i, i += 2) a += r[k] * r[i + 1] - r[i] * r[k + 1]; const sg = a > 0 ? 1 : -1, tint = rnd();
+      for (let i = 0; i < r.length; i += 2) { const j = (i + 2) % r.length, dx = r[j] - r[i], dy = r[j + 1] - r[i + 1], l = Math.hypot(dx, dy); if (l < 9) continue; const nx = dy / l * sg, ny = -dx / l * sg, mx = (r[i] + r[j]) / 2, my = (r[i + 1] + r[j + 1]) / 2; let road = false; for (let q = 3; q <= 15 && !road; q += 2) road = !!(m.get(mx + nx * q, my + ny * q) & M.ROAD); if (!road) continue;
+        const n = Math.floor((l - 3) / 5.2); for (let k = 0; k < n; k++) { if (rnd() < .42) continue; const u = (l / 2 + (k - (n - 1) / 2) * 5.2) / l, x = r[i] + dx * u, y = r[i + 1] + dy * u; if (x < 2 || y < 2 || x > 998 || y > 998 || m.get(x + nx * .8, y + ny * .8) & (M.HOUSE | M.ROAD) || m.get(x + nx * 1.6, y + ny * 1.6) & (M.HOUSE | M.ROAD)) continue; roofed.push([x + nx * .03, y + ny * .03, ter(x + nx, y + ny) + .15, Math.atan2(ny, nx), 1, Item.AWNING, rnd() < .5 ? tint : rnd()]); } }
+    }
+  }
+}
+
+/** Land use on a 4 m grid. */
+function coarse(d: Uint8Array, rings: ArrayLike<number>[], k: number) {
+  let y0 = 1e9, y1 = -1e9; for (let i = 1; i < rings[0].length; i += 2) { y0 = Math.min(y0, rings[0][i]); y1 = Math.max(y1, rings[0][i]); }
+  for (let j = Math.max(0, Math.floor(y0 / 4)); j <= Math.min(249, Math.floor(y1 / 4)); j++) { const y = j * 4 + 2, xs: number[] = []; for (const r of rings) for (let i = 0, q = r.length - 2; i < r.length; q = i, i += 2) if (r[i + 1] > y !== r[q + 1] > y) xs.push(r[i] + (y - r[i + 1]) / (r[q + 1] - r[i + 1]) * (r[q] - r[i])); xs.sort((a, b) => a - b); for (let q = 0; q + 1 < xs.length; q += 2) for (let i = Math.max(0, Math.ceil(xs[q] / 4 - .5)); i <= Math.min(249, Math.floor(xs[q + 1] / 4 - .5)); i++) d[j * 250 + i] = k; }
+}

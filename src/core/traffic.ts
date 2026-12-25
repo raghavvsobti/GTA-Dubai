@@ -184,7 +184,7 @@ export class Traffic {
     return !!p.pos && near(p.pos.edge, p.pos.dir, p.pos.s, p.v) || this.agents.some(a => near(a.edge, a.dir, a.s, a.v)) || !!p.pos && p.pos.edge !== q.e && p.v > .8 && Math.hypot(q.x - p.x, q.y - p.y) < p.v * 1.6 + p.v * p.v / 5 + 5;
   }
   private walk(dt: number, p: PlayerState) {
-    const cap = this.density === 'empty' ? 6 : 34; this.peds = this.peds.filter(q => Math.hypot(q.x - p.x, q.y - p.y) < 210 && this.w.edges.get(q.e.id) === q.e);
+    const cap = this.density === 'empty' ? 6 : 34; this.peds = this.peds.filter(q => q.v > 0 && Math.hypot(q.x - p.x, q.y - p.y) < 210 && this.w.edges.get(q.e.id) === q.e);
     if (this.peds.length < cap && this.rnd() < .5) {
       const a = this.rnd() * 6.283, r = 35 + this.rnd() * 140, x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r, es = this.w.edgesNear(x, y).filter(e => e.cls >= 2 && e.cls <= 7 && !e.o.some(v => Math.abs(v) > .4) && !(e.flags & (EF.TUNNEL | EF.LINK)));
       if (es.length) { const e = es[Math.floor(this.rnd() * es.length)]; let c: Crossing | null = null; if (this.rnd() < .45) for (const t of this.w.tiles.values()) { const l = t.key === e.tile ? t.crossings.filter(k => k.edge === e.id) : []; if (l.length) c = l[0]; } const sd = this.rnd() < .5 ? 1 : -1, s = c ? c.s : this.rnd() * e.len; if (Math.abs((c ? 1 : 0) + e.hw) > 0) this.peds.push({ x: 0, y: 0, z: 0, h: 0, variant: Math.floor(this.rnd() * 4), v: 1.1 + this.rnd() * .5, phase: this.rnd() * 6, cross: c, e, lat: sd * (e.hw + 1.4), to: c ? -sd * (e.hw + 1.4) : 0, s, dir: this.rnd() < .5 ? 1 : -1, waitT: c ? 1 + this.rnd() * 6 : -1 }); }
@@ -194,7 +194,7 @@ export class Traffic {
         if (q.waitT >= 0) { q.waitT -= dt; if (q.waitT < 0) { let ok = true; for (const d of [1, -1] as Dir[]) { const l = this.lightFor(q.e, d); if (l && l.state !== 'red') ok = false; if (l && l.left < q.e.hw * 2 / q.v) ok = false; } if (ok && this.tooClose(q, p)) ok = false; if (!ok) q.waitT = .6; } }
         else { const dlt = q.to - q.lat; q.lat += Math.sign(dlt) * q.v * dt; q.phase += q.v * dt * 4.4; if (Math.abs(dlt) < .1) { q.cross = null; } }
       } else { q.s += q.dir * q.v * dt; q.phase += q.v * dt * 4.4; if (q.s < 1 || q.s > q.e.len - 1) { q.dir = -q.dir as 1 | -1; q.s = Math.max(1, Math.min(q.e.len - 1, q.s)); } }
-      const o = this.w.at(q.e, 1, q.s, q.lat); q.x = o.x; q.y = o.y; q.z = o.z + (Math.abs(q.lat) > q.e.hw ? .15 : 0); q.h = q.cross ? o.h - Math.sign(q.to - q.lat || 1) * Math.PI / 2 : q.dir === 1 ? o.h : o.h + Math.PI;
+      const o = this.w.at(q.e, 1, q.s, q.lat); if (!q.cross && q.x && this.w.parked.blocked(o.x, o.y)) { q.s -= q.dir * q.v * dt * 2; q.dir = -q.dir as 1 | -1; if (this.w.parked.blocked(q.x, q.y, .1)) q.v = 0; continue; } q.x = o.x; q.y = o.y; q.z = o.z + (Math.abs(q.lat) > q.e.hw ? .15 : 0); q.h = q.cross ? o.h - Math.sign(q.to - q.lat || 1) * Math.PI / 2 : q.dir === 1 ? o.h : o.h + Math.PI;
     }
   }
 }

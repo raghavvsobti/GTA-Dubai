@@ -28,6 +28,7 @@ export interface Edge {
 export interface SignalApproach { edge: number; dir: Dir; s: number; phase: number }
 export interface SignalController { id: number; x: number; y: number; r: number; phases: number; ap: SignalApproach[] }
 export interface SignBoard { from: number; to: number; node: number; labels: string[]; kinds: string[]; exit: string }
+/** a sign from a reviewed correction. heading is the travel direction of the drivers who read it */ export interface RoadPost { x: number; y: number; heading: number; kind: string; text: string; edge: number }
 export interface StopPoint { edge: number; s: number; kind: 'stop' | 'give_way' }
 export interface Crossing { edge: number; s: number; kind: string }
 export interface PointObj { x: number; y: number; h: number; o: number; k: number }
@@ -44,8 +45,9 @@ export interface Tile {
   ground: { k: number; rings: Float32Array[] }[]; water: { z: number; rings: Float32Array[] }[];
   skip: Uint8Array | null; patch: Float32Array[][];
   lamps: PointObj[]; palms: PointObj[]; bus: PointObj[];
-  signals: SignalController[]; signs: SignBoard[]; stops: StopPoint[]; crossings: Crossing[];
+  signals: SignalController[]; signs: SignBoard[]; posts?: RoadPost[]; stops: StopPoint[]; crossings: Crossing[];
   rails: { k: number; line: Float32Array }[];
+  /** parked cars, plants and street furniture, laid out by src/render/streetLayout.ts */ street?: import('./parked').Street;
 }
 
 export interface Pose { x: number; y: number; z: number; heading: number }

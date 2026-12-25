@@ -1,0 +1,83 @@
+import { DIMS, type Kind } from './traffic';
+import type { Edge, Tile } from './types';
+import { boxHit, inside } from './vehicle';
+
+/** Everything that stands still beside the road. The tile worker lays it out (src/render/streetLayout.ts), this file answers questions about it. */
+export const enum Item { DATE_PALM, WASHINGTONIA, GHAF, NEEM, BOUGAINVILLEA, HEDGE, SHRUB, FLOWERS, BIN, BENCH, FEEDER, BOLLARD, METER, CONE, BARRIER, PLANTER, AC, TANK, DISH, NAME_SIGN, AWNING, COUNT }
+/** Radius in metres that a car can hit, 0 when it only brushes leaves or when the thing is on a roof. */
+export const SOLID: readonly number[] = [.32, .26, .2, .22, 0, 0, 0, 0, .28, .4, .45, .1, .16, 0, .4, .5, 0, 0, 0, .06, 0];
+export const CAR_KINDS: readonly Kind[] = ['sedan', 'suv', 'hatch', 'pickup', 'van', 'taxi'];
+/** Numbers per car: x, y, z, heading, pitch, kind, colour. Per bay: x, y, z, heading, pitch, roll, width, length. Per item: x, y, z, heading, scale, type, seed. x and y are metres from the tile corner. */
+export const CAR = 7, BAY = 8, ITEM = 7;
+/** Rows are sorted by a 50 m grid of 20 by 20 cells. at[c] to at[c + 1] are the rows of cell c. */
+export interface Rows { n: number; d: Float32Array; at: Uint32Array; /** 1 = taken away: another tile has a road or a house there, or the player needs the space */ off: Uint8Array }
+export interface Street { cars: Rows; bays: Rows; items: Rows; /** what the plants follow: measured from satellite, or guessed from land use */ green: 'measured' | 'land use' }
+export interface ParkedCar { x: number; y: number; z: number; h: number; pitch: number; kind: Kind; colour: number; len: number; wid: number }
+
+const N = 20, C = 50;
+export const cellOf = (x: number, y: number) => Math.max(0, Math.min(N - 1, Math.floor(y / C))) * N + Math.max(0, Math.min(N - 1, Math.floor(x / C)));
+export function sortRows(l: number[][], stride: number): Rows {
+  const n = l.length, at = new Uint32Array(N * N + 1), d = new Float32Array(n * stride); for (const r of l) at[cellOf(r[0], r[1]) + 1]++; for (let i = 0; i < N * N; i++) at[i + 1] += at[i];
+  const k = at.slice(); for (const r of l) d.set(r, k[cellOf(r[0], r[1])]++ * stride); return { n, d, at, off: new Uint8Array(n) };
+}
+
+/** Distance from a point to the middle line of a road. */
+function toEdge(e: Edge, x: number, y: number) {
+  let b = Infinity; for (let i = 1; i < e.x.length; i++) { const ax = e.x[i - 1], ay = e.y[i - 1], dx = e.x[i] - ax, dy = e.y[i] - ay, u = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1))), q = (ax + dx * u - x) ** 2 + (ay + dy * u - y) ** 2; if (q < b) b = q; } return Math.sqrt(b);
+}
+/** The outline of a car as points, so a corner can never reach into a lane. */
+export function outline(x: number, y: number, h: number, l: number, w: number, f: (x: number, y: number) => boolean): boolean {
+  const c = Math.cos(h), s = Math.sin(h); for (const a of [-1, -.5, 0, .5, 1]) for (const b of [-1, 0, 1]) if (!f(x + c * a * l / 2 - s * b * w / 2, y + s * a * l / 2 + c * b * w / 2)) return false; return true;
+}
+
+export interface Ground { tiles: Map<string, Tile>; edgesNear(x: number, y: number): Edge[]; buildingsNear(x: number, y: number): { t: Tile; b: { rings: Float32Array[] } }[] }
+/** Index of still things in the loaded tiles. A tile knows only its own roads, so each new tile is checked against its neighbours, both ways. */
+export class Parked {
+  /** goes up when anything changes, so the renderer knows when to look again */ rev = 0;
+  private clear: { x: number; y: number; r: number }[] = [];
+  constructor(private w: Ground) {}
+
+  add(t: Tile) {
+    this.rev++; if (t.street) { const s = t.street; for (let c = 0; c < N * N; c++) this.check(t, s, c, true); for (const q of this.clear) this.wipe(t, q.x, q.y, q.r); }
+    // Roads and houses of this tile that reach into a tile that is already here.
+    const out = new Set<number>(), mark = (x0: number, y0: number, x1: number, y1: number) => { if (x0 >= t.ox && y0 >= t.oy && x1 < t.ox + 1000 && y1 < t.oy + 1000) return; for (let i = Math.floor(x0 / C); i <= Math.floor(x1 / C); i++) for (let j = Math.floor(y0 / C); j <= Math.floor(y1 / C); j++) if (Math.floor(i / N) !== t.tx || Math.floor(j / N) !== t.ty) out.add(i * 100003 + j); };
+    for (const e of t.edges) { const p = e.hw + 4; for (let i = 1; i < e.x.length; i++) mark(Math.min(e.x[i], e.x[i - 1]) - p, Math.min(e.y[i], e.y[i - 1]) - p, Math.max(e.x[i], e.x[i - 1]) + p, Math.max(e.y[i], e.y[i - 1]) + p); }
+    for (const b of t.buildings) mark(t.ox + b.minx - 3, t.oy + b.miny - 3, t.ox + b.maxx + 3, t.oy + b.maxy + 3);
+    for (const k of out) { const j = ((k % 100003) + 100003) % 100003, jj = j > 50000 ? j - 100003 : j, i = Math.round((k - jj) / 100003), q = this.w.tiles.get(`${Math.floor(i / N)}_${Math.floor(jj / N)}`); if (q?.street) this.check(q, q.street, (jj - q.ty * N) * N + i - q.tx * N, false); }
+  }
+  remove() { this.rev++; }
+
+  /** Hides what stands on the road or in a house of another tile. */
+  private check(t: Tile, s: Street, c: number, edge: boolean) {
+    const W = this.w, x0 = t.ox + (c % N) * C, y0 = t.oy + Math.floor(c / N) * C; if (edge && !this.foreign(t, x0, y0)) return;
+    const road = (x: number, y: number, r: number) => W.edgesNear(x, y).some(e => e.tile !== t.key && toEdge(e, x, y) < e.hw + r), house = (x: number, y: number) => W.buildingsNear(x, y).some(q => q.t !== t && inside(q.b.rings[0], x - q.t.ox, y - q.t.oy)), ok = (r: number) => (x: number, y: number) => !road(x, y, r) && !house(x, y);
+    const roof = (k: number) => k >= Item.AC && k <= Item.DISH || k === Item.AWNING, each = (q: Rows, n: number, good: (d: Float32Array, o: number, x: number, y: number) => boolean) => { for (let i = q.at[c]; i < q.at[c + 1]; i++) if (!(q.off[i] & 1) && !good(q.d, i * n, t.ox + q.d[i * n], t.oy + q.d[i * n + 1])) { q.off[i] |= 1; this.rev++; } };
+    each(s.cars, CAR, (d, o, x, y) => outline(x, y, d[o + 3], ...DIMS[CAR_KINDS[d[o + 5]]], ok(.12)));
+    each(s.bays, BAY, (d, o, x, y) => outline(x, y, d[o + 3], d[o + 7] - .4, d[o + 6], ok(-.1)));
+    each(s.items, ITEM, (d, o, x, y) => roof(d[o + 5]) || ok(.3)(x, y));
+  }
+  private foreign(t: Tile, x: number, y: number) { for (const a of [1, 25, 49]) for (const b of [1, 25, 49]) if (this.w.edgesNear(x + a, y + b).some(e => e.tile !== t.key) || this.w.buildingsNear(x + a, y + b).some(q => q.t !== t)) return true; return false; }
+
+  /** Takes everything away inside a circle, for a practice bay or a start position. It stays away until release. */
+  keepClear(x: number, y: number, r: number) { if (this.clear.some(q => q.r >= r && Math.hypot(q.x - x, q.y - y) < 1)) return; this.clear.push({ x, y, r }); for (const t of this.w.tiles.values()) this.wipe(t, x, y, r); this.rev++; }
+  private wipe(t: Tile, x: number, y: number, r: number) { const s = t.street; if (!s || x < t.ox - r - 4 || y < t.oy - r - 4 || x > t.ox + 1004 + r || y > t.oy + 1004 + r) return; for (const [q, n, p] of [[s.cars, CAR, 2.4], [s.bays, BAY, 2.4], [s.items, ITEM, .4]] as const) for (let i = 0; i < q.n; i++) if (!(q.off[i] & 1) && Math.hypot(t.ox + q.d[i * n] - x, t.oy + q.d[i * n + 1] - y) < r + p) q.off[i] |= 2; }
+  /** Gives back what keepClear took. */
+  release() { if (!this.clear.length) return; this.clear = []; for (const t of this.w.tiles.values()) if (t.street) for (const q of [t.street.cars, t.street.bays, t.street.items]) for (let i = 0; i < q.n; i++) q.off[i] &= 1; this.rev++; }
+
+  /** Calls f for every row within reach of a point. Cells decide, so f also sees rows a little further away. */
+  each(what: 'cars' | 'bays' | 'items', x: number, y: number, r: number, f: (t: Tile, d: Float32Array, o: number) => void) {
+    const n = what === 'cars' ? CAR : what === 'bays' ? BAY : ITEM;
+    for (let tx = Math.floor((x - r) / 1000); tx <= Math.floor((x + r) / 1000); tx++) for (let ty = Math.floor((y - r) / 1000); ty <= Math.floor((y + r) / 1000); ty++) {
+      const t = this.w.tiles.get(`${tx}_${ty}`), q = t?.street?.[what]; if (!t || !q?.n) continue; const a = (v: number) => Math.max(0, Math.min(N - 1, Math.floor(v / C)));
+      for (let j = a(y - r - t.oy); j <= a(y + r - t.oy); j++) for (let c = j * N + a(x - r - t.ox); c <= j * N + a(x + r - t.ox); c++) for (let i = q.at[c]; i < q.at[c + 1]; i++) if (!q.off[i]) f(t, q.d, i * n);
+    }
+  }
+  /** Parked cars whose middle is within r of a point. */
+  cars(x: number, y: number, r: number): ParkedCar[] {
+    const l: ParkedCar[] = []; this.each('cars', x, y, r, (t, d, o) => { const px = t.ox + d[o], py = t.oy + d[o + 1]; if (Math.hypot(px - x, py - y) > r) return; const kind = CAR_KINDS[d[o + 5]], [len, wid] = DIMS[kind]; l.push({ x: px, y: py, z: d[o + 2], h: d[o + 3], pitch: d[o + 4], kind, colour: d[o + 6], len, wid }); }); return l;
+  }
+  /** Trunks, bins and posts a car can hit. */
+  posts(x: number, y: number, r: number): { x: number; y: number; z: number; r: number }[] { const l: { x: number; y: number; z: number; r: number }[] = []; this.each('items', x, y, r, (t, d, o) => { const s = SOLID[d[o + 5]]; if (!s) return; const px = t.ox + d[o], py = t.oy + d[o + 1]; if (Math.abs(px - x) < r && Math.abs(py - y) < r) l.push({ x: px, y: py, z: d[o + 2], r: s * Math.min(1.3, d[o + 4]) }); }); return l; }
+  /** Does a person at this point stand inside a parked car? */
+  blocked(x: number, y: number, pad = .35) { return this.cars(x, y, 3.6).some(c => !!boxHit(x, y, 0, pad * 2, pad * 2, c.x, c.y, c.h, c.len, c.wid)); }
+}

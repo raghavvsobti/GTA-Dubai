@@ -1,3 +1,4 @@
+import { Parked } from './parked';
 import { EF, type Edge, type LanePos, type Tile, type Dir, type Building } from './types';
 
 const CELL = 50, TILE = 1000;
@@ -8,6 +9,7 @@ export class World {
   tiles = new Map<string, Tile>();
   edges = new Map<number, Edge>();
   nodes = new Map<number, Edge[]>();
+  /** what stands still beside the roads */ parked = new Parked(this);
   private cells = new Map<number, Edge[]>();
   private bcells = new Map<number, { t: Tile; b: Building }[]>();
 
@@ -25,6 +27,7 @@ export class World {
           const k = ck(i, j); (this.bcells.get(k) ?? this.bcells.set(k, []).get(k)!).push({ t, b });
         }
     }
+    this.parked.add(t);
   }
 
   remove(key: string) {
@@ -36,6 +39,7 @@ export class World {
       this.eachCell(e, k => { const l = this.cells.get(k)?.filter(q => q !== e); if (l?.length) this.cells.set(k, l); else this.cells.delete(k); });
     }
     for (const [k, l] of this.bcells) { const m = l.filter(q => q.t !== t); if (m.length !== l.length) m.length ? this.bcells.set(k, m) : this.bcells.delete(k); }
+    this.parked.remove();
   }
 
   private eachCell(e: Edge, f: (k: number) => void) {
