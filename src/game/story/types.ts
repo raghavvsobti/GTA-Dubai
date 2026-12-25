@@ -24,6 +24,8 @@ interface Base {
   title: Text; /** what the player has to do now, one short sentence */ goal: Text;
   /** money that comes in (positive) or goes out (negative) when the beat is done, in AED */ money?: number;
   /** a document the player owns after this beat */ gives?: 'visa' | 'eid' | 'contract' | 'learner' | 'licence' | 'car';
+  /** A month ends here: the wage comes in, the rent of the home and the living costs go out. src/game/life.ts counts them. */ month?: boolean;
+  /** The beat plays only when the player chose one of these options in an earlier choice. */ when?: { choice: string; is: string[] };
 }
 /** A person in a 3D scene. right and ahead are metres from the spot, turn is in degrees from the heading of the spot. */
 export interface CastMember { who: Who | 'extra'; pose: Pose; right: number; ahead: number; turn: number; /** look of an extra, any number */ seed?: number }
@@ -41,7 +43,7 @@ export type Beat = Base & (
   /** A chat on the phone. */
   | { t: 'chat'; from: Who; lines: Line[] }
   /** The player decides. Options that change the game carry an effect. */
-  | { t: 'choice'; from: Who; ask: Text; options: { id: string; text: Text; note?: Text; money?: number; home?: string; reply?: Line[] }[] }
+  | { t: 'choice'; from: Who; ask: Text; options: { id: string; text: Text; note?: Text; money?: number; /** a home to rent, from HOMES in src/game/life.ts. Its first month and deposit are in money */ home?: string; reply?: Line[] }[] }
   /** Somebody else drives and the player looks out of the window. lines play along the way. */
   | { t: 'ride'; mission: string; lines: Line[] }
   /** The player drives. pass = lowest score that counts, 0 = arriving is enough. lines play along the way as a call or as the voice of the person beside you. */
@@ -72,7 +74,9 @@ export interface TestScore { tries: number; best: number; passed: boolean }
 export interface StoryView {
   /** null = the player skipped the story and has a licence */ state: StoryState | null;
   beat: Beat | null; chapter: Chapter | null; /** 0..1 */ progress: number;
-  /** line on show in a scene or a running call, -1 before the first */ line: number;
+  /** line on show in a scene or a running call, -1 before the first. In a task the number of the step that waits */ line: number;
+  /** the hands of the player did the waiting step of a task, next() goes on */ acted: boolean;
+  /** id of the outing that plays, '' in the story */ visit: string;
   /** the last try of the waiting drive, yard run or test did not count */ failed: boolean;
   /** a call that rings or runs, also during a drive */ call: null | { from: Who; ringing: boolean; line: Line | null };
 }
@@ -83,7 +87,9 @@ export interface StoryApi {
   setLook(look: Look): void;
   /** Plays the waiting beat: opens the scene, the call, the test or the drive. */ play(): Promise<void>;
   /** Next line of a scene, call or chat. After the last line the beat is done. */ next(): void;
-  /** Goes to the end of a scene at once. */ skipScene(): void;
+  /** The step of a task that waits for the player. */ step(): Step | null;
+  /** The player starts to do a step. The room answers with its machine. next() goes on to the following step. */ act(step: string): void;
+  /** Goes to the end of a scene or a task at once. */ skipScene(): void;
   answer(): void; hangUp(): void;
   choose(option: string): void;
   /** The result of the theory test, 0..100. */ theory(score: number, passed: boolean): void;

@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { Story, type Host } from '../src/game/story/engine';
 import { LOOK, type Beat, type Script, type StoryState, type Text } from '../src/game/story/types';
 import { mergeProfiles } from '../server/merge';
@@ -33,6 +33,23 @@ describe('story', () => {
   });
   test('the person beside you talks along the way, one line at a time', async () => {
     const { y } = setup(); y.view.value.state!.beat = 'road'; await y.play(); y.rewind(); const seen: string[] = []; for (let i = 0; i <= 600; i++) { y.tick(.1, i / 600); const l = y.view.value.call?.line?.text.en; if (l && seen.at(-1) !== l) seen.push(l); } expect(seen).toEqual(['left', 'right']);
+  });
+  test('a task goes step by step, hands first, and a skip ends it', async () => {
+    const step = (id: string, d: string) => ({ id, do: d, text: T(id), say: L('before')[0], after: L('after')[0] }), room = { t: 'task', at: { name: '', x: 0, y: 0, kind: 'point' }, room: 'blood-room', hour: 9, cast: [], steps: [step('arm', 'press'), step('press', 'hold')] };
+    let s: StoryState | null = null; const log: string[] = [], y = new Story({ ...script, beats: [base('medical', room), base('again', room), base('end', { t: 'card', text: T('.') })] as Beat[] }, { load: () => s, save: q => { s = q; }, show: (k, b) => { log.push(`${k}:${b?.id}`); }, act: k => { log.push(`act:${k}`); }, drive: async () => {} });
+    y.begin(LOOK); expect(y.step()).toBeNull(); y.next(); expect(y.view.value.beat!.id).toBe('medical'); await y.play(); expect(log.at(-1)).toBe('scene:medical'); expect([y.view.value.line, y.step()!.id, y.view.value.acted]).toEqual([0, 'arm', false]);
+    y.act('press'); expect(y.view.value.acted).toBe(false); y.act('arm'); y.act('arm'); expect(log.filter(l => l === 'act:arm')).toHaveLength(1); expect(y.view.value.acted).toBe(true); y.next(); expect([y.view.value.line, y.step()!.id, y.view.value.acted]).toEqual([1, 'press', false]);
+    y.next(); expect(y.view.value.beat!.id).toBe('again'); expect(y.flows).toBe(true); expect(y.view.value.line).toBe(0); y.skipScene(); expect(Object.keys(s!.done)).toEqual(['medical', 'again']); expect(y.view.value.beat!.id).toBe('end');
+  });
+  test('a beat with a condition plays only after its option', async () => {
+    for (const [pick, want] of [['x', 'wet'], ['y', 'dry']]) { let s: StoryState | null = null; const y = new Story({ ...script, beats: [beats[3], base('wet', { t: 'card', text: T('.'), when: { choice: 'flat', is: ['x'] } }), base('dry', { t: 'card', text: T('.') })] as Beat[] }, { load: () => s, save: q => { s = q; }, show: () => {}, drive: async () => {} }); y.begin(LOOK); await y.play(); y.choose(pick); y.skipScene(); while (y.view.value.beat!.id === 'flat') y.next(); expect(y.view.value.beat!.id).toBe(want); }
+  });
+  test('a choice that was paid before a reload is not paid twice', async () => { const { y, purse, state } = setup(); state().beat = 'flat'; await y.play(); y.choose('x'); expect(purse.money).toBe(5500); await y.play(); y.choose('x'); expect(purse.money).toBe(5500); await y.play(); y.choose('y'); expect(purse.money).toBe(6000); });
+  test('an outing plays beside the story and pays only at its end', async () => {
+    const { y, log, state } = setup(), out = [base('go', { t: 'drive', mission: 's-club', pass: 0, lines: L('a'), when: { choice: 'way', is: ['drive'] } }), base('cab', { t: 'ride', mission: 's-club', lines: L('a'), when: { choice: 'way', is: ['taxi'] } }), base('floor', { t: 'scene', at: { name: '', x: 0, y: 0, kind: 'point' }, room: 'club', hour: 22, cast: [], lines: L('b') })] as Beat[], end = vi.fn(), before = JSON.stringify(state());
+    await y.visit('club', out, end, { way: 'taxi' }); expect(log.at(-1)).toBe('drive:cab'); expect(y.view.value.visit).toBe('club'); expect(y.result(DONE)).toBe(true); expect(y.view.value.beat!.id).toBe('floor'); y.leaveVisit(); expect(end).not.toHaveBeenCalled(); expect(y.view.value.beat!.id).toBe('land');
+    await y.visit('club', out, end, { way: 'drive' }); expect(y.result({ ...DONE, completed: false })).toBe(false); expect(y.view.value.failed).toBe(true); await y.play(); y.result(DONE); await y.play(); y.next(); expect(end).toHaveBeenCalledExactlyOnceWith({ choices: { way: 'drive' }, money: 0 }); expect(log.at(-1)).toBe('menu:'); expect(y.view.value.visit).toBe(''); expect(JSON.stringify(state())).toBe(before);
+    const skipped = setup(); skipped.y.skip(); await skipped.y.visit('club', out, end, { way: 'taxi' }); skipped.y.result(DONE); await skipped.y.play(); skipped.y.next(); expect(end).toHaveBeenCalledTimes(2);
   });
   test('hanging up keeps the call open', async () => { const { y, log } = setup(); await y.play(); y.next(); y.next(); y.hangUp(); expect(log.at(-1)).toBe('menu:null'.replace('null', '')); expect(y.view.value.beat!.id).toBe('ring'); expect(y.view.value.call).toBeNull(); });
   test('a player without a story has a licence', () => { const { y } = setup(); y.skip(); expect(y.licence).toBe('full'); expect(y.view.value.state).toBeNull(); });
