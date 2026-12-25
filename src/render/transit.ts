@@ -155,7 +155,7 @@ function trainMaterial(night: { value: number }) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vO,vL;varying float vP,vT;uniform float uN;int TP;')
       .replace('#include <roughnessmap_fragment>', 'TP=int(vP+.5);float roughnessFactor=vO.y;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vO.z;')
       // Behind the windows the saloon is lit all day: ceiling lamps above, dark seats and people below.
-      .replace('#include <emissivemap_fragment>', 'if(TP==2){float up=smoothstep(1.7,2.7,vL.y),who=step(.45,fract(sin(floor(vL.x*1.7)*12.9+floor(vL.z)*7.)*43758.5));vec3 room=mix(vec3(.10,.16,.24),vec3(1.,.93,.80),up)*(1.-.45*who*(1.-up));totalEmissiveRadiance+=room*mix(.05,.95,uN);}if(TP==3)totalEmissiveRadiance+=mix(vec3(1.,.96,.88)*mix(.5,4.,uN),vec3(1.,.03,.02)*mix(.4,2.2,uN),vT);if(TP==9)totalEmissiveRadiance+=vColor*mix(.5,1.5,uN);')
+      .replace('#include <emissivemap_fragment>', 'if(TP==2){float up=smoothstep(1.7,2.7,vL.y),who=step(.45,fract(sin(floor(vL.x*1.7)*12.9+floor(vL.z)*7.)*43758.5));vec3 room=mix(vec3(.10,.16,.24),vec3(1.,.93,.80),up)*(1.-.45*who*(1.-up));totalEmissiveRadiance+=room*mix(.05,.95,uN);}if(TP==3)totalEmissiveRadiance+=mix(vec3(1.,.96,.88)*mix(.5,4.,uN),vec3(1.,.03,.02)*mix(.4,2.2,uN),vT);if(TP==9)totalEmissiveRadiance+=vColor.rgb*mix(.5,1.5,uN);')
       .replace('#include <aomap_fragment>', '#if defined( USE_ENVMAP ) && defined( STANDARD )\nreflectedLight.indirectSpecular *= computeSpecularOcclusion( saturate( dot( geometryNormal, geometryViewDir ) ), vO.x, material.roughness );\n#endif');
   }; return m;
 }
