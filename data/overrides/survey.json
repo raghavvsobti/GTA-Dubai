@@ -1025,5 +1025,100 @@
     "date": "2026-12-25",
     "reason": "RTA added two lanes over five kilometres of Emirates Road, from Sharjah towards Wadi Al Amardi. RTA does not state start and end. These 4.1 kilometres are our own placement: the part between the Sharjah border and the Al Amardi Street exit that every five kilometre section covers.",
     "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/opening-two-new-lanes-on-the-emirates-road-on-30-august-2026 , RTA, 27 August 2026: \"open a 5-kilometre expansion of Emirates Road on 30th August, adding two new lanes for traffic flowing from the Emirate of Sharjah towards Wadi Al Amardi Area ... increasing the number of lanes from 6 to 8\""
+  },
+  {
+    "id": "sheikh-rashid-underpass-4-1",
+    "op": "edge.set",
+    "src": "w634995677@10",
+    "near": [
+      55.298609,
+      25.238068
+    ],
+    "set": {
+      "lanes": [
+        4,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "The map had no lane tag here and the count was estimated as four. The pictures confirm four lanes before, at and after the underpass, so the count is no longer an estimate.",
+    "evidence": "https://kartaview.org/details/7434841/1255 , KartaView picture 1744054953 of 2023-06-17, CC BY-SA 4.0: three rows of lane lines between the two yellow edge lines, four lanes ; https://kartaview.org/details/7434841/1260 , KartaView picture 1744055033 of 2023-06-17, CC BY-SA 4.0: the same count at the start of the underpass ; https://kartaview.org/details/7434841/1278 , KartaView picture 1744055321 of 2023-06-17, CC BY-SA 4.0: the same count after the underpass"
+  },
+  {
+    "id": "sheikh-rashid-underpass-4-2",
+    "op": "edge.set",
+    "src": "w634995677@10",
+    "near": [
+      55.296844,
+      25.238936
+    ],
+    "set": {
+      "lanes": [
+        4,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "The map had no lane tag here and the count was estimated as four. The pictures confirm four lanes before, at and after the underpass, so the count is no longer an estimate.",
+    "evidence": "https://kartaview.org/details/7434841/1255 , KartaView picture 1744054953 of 2023-06-17, CC BY-SA 4.0: three rows of lane lines between the two yellow edge lines, four lanes ; https://kartaview.org/details/7434841/1260 , KartaView picture 1744055033 of 2023-06-17, CC BY-SA 4.0: the same count at the start of the underpass ; https://kartaview.org/details/7434841/1278 , KartaView picture 1744055321 of 2023-06-17, CC BY-SA 4.0: the same count after the underpass"
+  },
+  {
+    "id": "sheikh-rashid-underpass-4-3",
+    "op": "edge.set",
+    "src": "w634995673@8",
+    "near": [
+      55.295386,
+      25.239665
+    ],
+    "set": {
+      "lanes": [
+        4,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "The map had no lane tag here and the count was estimated as four. The pictures confirm four lanes before, at and after the underpass, so the count is no longer an estimate.",
+    "evidence": "https://kartaview.org/details/7434841/1255 , KartaView picture 1744054953 of 2023-06-17, CC BY-SA 4.0: three rows of lane lines between the two yellow edge lines, four lanes ; https://kartaview.org/details/7434841/1260 , KartaView picture 1744055033 of 2023-06-17, CC BY-SA 4.0: the same count at the start of the underpass ; https://kartaview.org/details/7434841/1278 , KartaView picture 1744055321 of 2023-06-17, CC BY-SA 4.0: the same count after the underpass"
+  },
+  {
+    "id": "sheikh-rashid-underpass-4-4",
+    "op": "edge.set",
+    "src": "w480067228@19",
+    "near": [
+      55.29388,
+      25.240584
+    ],
+    "set": {
+      "lanes": [
+        4,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "The map had no lane tag here and the count was estimated as four. The pictures confirm four lanes before, at and after the underpass, so the count is no longer an estimate.",
+    "evidence": "https://kartaview.org/details/7434841/1255 , KartaView picture 1744054953 of 2023-06-17, CC BY-SA 4.0: three rows of lane lines between the two yellow edge lines, four lanes ; https://kartaview.org/details/7434841/1260 , KartaView picture 1744055033 of 2023-06-17, CC BY-SA 4.0: the same count at the start of the underpass ; https://kartaview.org/details/7434841/1278 , KartaView picture 1744055321 of 2023-06-17, CC BY-SA 4.0: the same count after the underpass"
+  },
+  {
+    "id": "sheikh-rashid-underpass-4-5",
+    "op": "edge.set",
+    "src": "w480067228@19",
+    "near": [
+      55.291892,
+      25.241655
+    ],
+    "set": {
+      "lanes": [
+        4,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "The map had no lane tag here and the count was estimated as four. The pictures confirm four lanes before, at and after the underpass, so the count is no longer an estimate.",
+    "evidence": "https://kartaview.org/details/7434841/1255 , KartaView picture 1744054953 of 2023-06-17, CC BY-SA 4.0: three rows of lane lines between the two yellow edge lines, four lanes ; https://kartaview.org/details/7434841/1260 , KartaView picture 1744055033 of 2023-06-17, CC BY-SA 4.0: the same count at the start of the underpass ; https://kartaview.org/details/7434841/1278 , KartaView picture 1744055321 of 2023-06-17, CC BY-SA 4.0: the same count after the underpass"
   }
 ]
