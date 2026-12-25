@@ -8,9 +8,9 @@ import type { Scene3 } from './scene';
 
 /** Facade kinds of ./models/sights/metro.ts: 0 plain, 110 gold panels, 114 glass with a lit hall, 115 viaduct concrete. */
 const K = { plain: 0, gold: 110, glass: 114, conc: 115, lamp: 11 } as const;
-const col = (h: number) => new THREE.Color(h).toArray() as [number, number, number], CONC = col(0xd3ccbd), DARK = col(0x6d675e), STEEL = col(0x8c8f90), WHITE = col(0xdfe0dc), GOLD = col(0xb98f4a), GLASS = col(0x8e9a9c), BED = col(0xa39c8f), LAMP = col(0xfff0d2), RAILC = col(0x9b9da0);
+const col = (h: number) => new THREE.Color(h).toArray() as [number, number, number], CONC = col(0xd3ccbd), DARK = col(0x6d675e), STEEL = col(0x8c8f90), WHITE = col(0xdfe0dc), GOLD = col(0xb98f4a), GLASS = col(0x8e9a9c), BED = col(0xa39c8f), SLAB = col(0x8b8a86), LAMP = col(0xfff0d2), RAILC = col(0x9b9da0);
 type V3 = [number, number, number]; type Style = [colour: V3, rough: number, metal: number, kind: number];
-const S = { conc: [CONC, .86, 0, K.conc], floor: [DARK, .95, 0, K.plain], bed: [BED, .92, 0, K.plain], steel: [STEEL, .4, .7, K.plain], rail: [RAILC, .3, .85, K.plain], white: [WHITE, .42, .25, K.plain], gold: [GOLD, .34, .72, K.gold], glass: [GLASS, .4, .4, K.glass], lamp: [LAMP, .3, 0, K.lamp] } satisfies Record<string, Style>;
+const S = { conc: [CONC, .86, 0, K.conc], floor: [DARK, .95, 0, K.plain], bed: [BED, .92, 0, K.plain], slab: [SLAB, .9, 0, K.plain], steel: [STEEL, .4, .7, K.plain], rail: [RAILC, .3, .85, K.plain], white: [WHITE, .42, .25, K.plain], gold: [GOLD, .34, .72, K.gold], glass: [GLASS, .4, .4, K.glass], lamp: [LAMP, .3, 0, K.lamp] } satisfies Record<string, Style>;
 
 /** Collects quads with the attributes of the landmark material. Scene axes: x east, y up, z south. */
 class Mesher {
@@ -35,7 +35,8 @@ function sweep(m: Mesher, N: Node[], ox: number, oy: number, prof: (n: Node) => 
     if (last) for (let i = 0; i < r.length - (close ? 0 : 1); i++) { const j = (i + 1) % r.length; m.quad(last[i], r[i], r[j], last[j], s, ls, n.s, arc[i], arc[j] || arc[i] + 1); } last = r; ls = n.s;
   }
 }
-const strip = (o0: number, o1: number, h: number) => (): [number, number][] => [[o1, h], [o0, h]];
+/** Flat band. From right to left it looks up, from left to right it looks down. */
+const strip = (o0: number, o1: number, h: number) => (): [number, number][] => [[o0, h], [o1, h]];
 
 /** Half width of the girder. */
 const half = (w: number) => w ? w / 2 + 2.15 : 2.75;
@@ -54,7 +55,7 @@ function girder(m: Mesher, N: Node[], ox: number, oy: number, near: boolean) {
 /** The frame over the track where it goes below the ground, over the last 6 m of the ramp. */
 function portal(m: Mesher, n: Node, dir: number, ox: number, oy: number) { const H = half(n.w) + .5, h = Math.atan2(-n.lx, n.ly), M = new THREE.Matrix4().makeRotationY(h), back = dir * 3; M.setPosition(n.x + n.ly * back - ox, n.g + .3, -(n.y - n.lx * back - oy)); m.box(M, 6, 2.8, H * 2, S.conc); }
 function beam(m: Mesher, N: Node[], ox: number, oy: number) { for (const e of N[0].w ? [1, -1] : [0]) sweep(m, N, ox, oy, n => { const c = e * n.w / 2; return [[c + .42, 0], [c - .42, 0], [c - .42, -.4], [c - .3, -.6], [c - .3, -1.1], [c - .42, -1.3], [c - .42, -1.5], [c + .42, -1.5], [c + .42, -1.3], [c + .3, -1.1], [c + .3, -.6], [c + .42, -.4]]; }, S.conc, true); }
-function street(m: Mesher, N: Node[], ox: number, oy: number) { sweep(m, N, ox, oy, strip(-1.45, 1.45, .035), S.bed); for (const r of [-.75, .75]) { sweep(m, N, ox, oy, strip(r - .09, r + .09, .042), S.floor); sweep(m, N, ox, oy, strip(r - .035, r + .035, .05), S.rail); } }
+function street(m: Mesher, N: Node[], ox: number, oy: number) { sweep(m, N, ox, oy, strip(-1.45, 1.45, .055), S.slab); for (const r of [-.75, .75]) { sweep(m, N, ox, oy, strip(r - .09, r + .09, .065), S.floor); sweep(m, N, ox, oy, strip(r - .035, r + .035, .08), S.rail); } }
 /** Glazed walkway with a truss, a flat roof and a light line. */
 function walkway(m: Mesher, N: Node[], ox: number, oy: number) {
   const W = 2.1, T = 3.3; sweep(m, N, ox, oy, () => [[W + .15, -.6], [W + .15, .5], [-W - .15, .5], [-W - .15, -.6]].reverse() as [number, number][], S.white); sweep(m, N, ox, oy, strip(W + .15, -W - .15, -.6), S.conc); sweep(m, N, ox, oy, () => [[W + .35, T], [W + .35, T + .3], [0, T + .52], [-W - .35, T + .3], [-W - .35, T]].reverse() as [number, number][], S.white); sweep(m, N, ox, oy, strip(W + .35, -W - .35, T), S.white);
