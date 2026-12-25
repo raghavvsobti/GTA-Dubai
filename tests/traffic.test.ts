@@ -53,6 +53,18 @@ describe('what drives and walks here', async () => {
     const run = async () => { const s = await scene(260, 900); step(s.tr, s.p, 900); return [s.tr.agents.map(a => [a.id, a.x, a.y, a.h]), s.tr.peds.map(q => [q.x, q.y, q.h])]; };
     expect(await run()).toEqual(await run());
   }, 120000);
+  test('a car turns through a corner without a jump', async () => {
+    const { tr, p } = await scene(460, 330, CARS, 0), far: string[] = []; let turns = 0; step(tr, p, 60);
+    for (let i = 0; i < 1800; i++) { const was = tr.agents.filter(a => !a.tow).map(a => ({ a, x: a.x, y: a.y, e: a.edge })); tr.step(1 / 30, p); for (const { a, x, y, e } of was) { if (a.edge !== e) turns++; const d = Math.hypot(a.x - x, a.y - y); if (d > a.v / 30 + 1.3 && d < 200) far.push(`${a.kind} ${d.toFixed(1)} m on ${e.id}`); } }
+    expect(turns).toBeGreaterThan(300); expect(far).toEqual([]);
+  }, 120000);
+  test('whoever waits at a give way line gets a turn, however busy the road is', async () => {
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const { tr, w, p } = await scene(460, 330, CARS, 0, false, seed); tr.density = 'jam'; const e = w.edges.get(190399)!, on = [190368, 190367, 190174].map(id => ({ edge: w.edges.get(id)!, dir: -1 as const, turn: id === 190368 ? -1.5 : 0 })), s = e.len - tr.ways.hold(e, 1) - 2.7, q = w.at(e, 1, s, laneCentre(e, 1, 0));
+      Object.assign(p, { ...q, pos: w.lanePos(e, 1, s, laneCentre(e, 1, 0), 0) }); step(tr, p, 900); let wait = 0; while (wait < 60 && !tr.way(e, 1, 0, on, e.len - s, p, wait)!.free) { tr.step(1 / 30, p); wait += 1 / 30; } expect(wait, `seed ${seed}`).toBeLessThan(20);
+      expect(Math.max(...tr.agents.filter(a => a.claims[0] && !a.claims[0].sig && a.claims[0].start - a.odo < 3).map(a => a.wait), 0)).toBeLessThan(60);
+    }
+  }, 240000);
   test('130 cars and 150 people take less than 1.5 ms of work a step', async () => {
     const s = await scene(260, 900, Math.round(130 / .62), 150); step(s.tr, s.p, 300); const c = process.cpuUsage(); step(s.tr, s.p, 1800); const u = process.cpuUsage(c); expect(s.tr.agents.length).toBeGreaterThan(120); expect((u.user + u.system) / 1000 / 1800).toBeLessThan(1.5);
   }, 120000);

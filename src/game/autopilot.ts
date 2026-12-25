@@ -10,7 +10,7 @@ import type { Drive } from './drive';
 /** Stops a car that rolls backwards. In reverse gear the pedals swap, see Vehicle.autoReverse. */
 const HALT: Controls = { steer: 0, throttle: 1, brake: 0, handbrake: false };
 export class Autopilot {
-  private lane = -1; private hold = 0; private ind: 'off' | 'left' | 'right' = 'off'; private stopSeen = 0; private pi = 0; private on = -1;
+  private lane = -1; private lanes = 0; private hold = 0; private ind: 'off' | 'left' | 'right' = 'off'; private stopSeen = 0; private pi = 0; private on = -1;
   constructor(private d: Drive) {}
 
   controls(dt: number): Controls {
@@ -22,7 +22,7 @@ export class Autopilot {
 
     const arcs = this.missed(nav.route.arcs, k, v) ?? nav.route.arcs, on = arcs !== nav.route.arcs;
     // Lane choice: follow the advice, then line up with the next road.
-    const n = p.lanes; if (p.edge.id !== this.on || this.lane < 0 || this.lane >= n) { this.on = p.edge.id; this.lane = Math.max(0, Math.min(n - 1, p.lane < 0 ? (p.lat > 0 ? n - 1 : 0) : p.lane)); }
+    const n = p.lanes; if (p.edge.id !== this.on || this.lane < 0 || this.lane >= n) { const keep = this.hold > 0 && this.lane >= 0 && this.lane < n && n === this.lanes && Math.abs(this.lane - p.lane) === 1; /* a lane change goes on over the joint of two roads */ this.on = p.edge.id; this.lanes = n; if (!keep) this.lane = Math.max(0, Math.min(n - 1, p.lane < 0 ? (p.lat > 0 ? n - 1 : 0) : p.lane)); }
     const m = N.next; let want = this.lane; if (m && !on && N.goodNow && N.goodNow[this.lane] === false && N.dist < Math.max(600, v * 45)) { let b = 99; N.goodNow.forEach((g, i) => { if (g && Math.abs(i - this.lane) < Math.abs(b - this.lane)) b = i; }); if (b !== 99) want = this.lane + Math.sign(b - this.lane); }
     const siren = d.traffic.agents.some(a => { if (!a.siren || a.edge !== p.edge || a.dir !== p.dir || a.lane !== this.lane) return false; const b = p.s - a.s; return b > 0 && b < 90; }); if (siren) { const o = [this.lane + 1, this.lane - 1].filter(l => l >= 0 && l < n); want = o.find(l => this.clear(l, v)) ?? o[0] ?? want; }
     // Free road to the car in front of the bonnet. Pulling out needs room, or the corner hits it.
@@ -30,7 +30,7 @@ export class Autopilot {
     this.hold -= dt; let slot = Infinity; const left = p.edge.len - p.s;
     if (want !== this.lane && this.hold <= 0 && Math.abs(p.laneOff) < .5) {
       const right = want > this.lane; this.want(right ? 'right' : 'left'); d.mirror = right ? 1 : -1; this.stopSeen += dt;
-      if (this.stopSeen > (siren ? 1 : 1.4) && (gap > 6 || lv > v + 1) && this.clear(want, v)) { this.lane = want; this.hold = 3.2; this.stopSeen = 0; } else if (this.stopSeen > 1.4 && N.dist < 650) slot = this.beside(want, v, N.dist < 85 ? 1 : 5);
+      if (this.stopSeen > (siren ? 1 : 1.4) && (gap > 6 || lv > v + 1) && this.clear(want, v, m && !siren ? Math.max(.55, Math.min(1, N.dist / 500)) : 1)) { this.lane = want; this.hold = 3.2; this.stopSeen = 0; } else if (this.stopSeen > 1.4 && N.dist < 650) slot = this.beside(want, v, N.dist < 85 ? 1 : 5);
     } else if (this.hold <= 0) { this.stopSeen = 0; d.mirror = 0; const nx1 = arcs[k + 1] === undefined ? null : E(arcs[k + 1]), jt = nx1 && left < Math.max(40, v * 4) && (w.nodes.get(p.dir === 1 ? p.edge.b : p.edge.a)?.length ?? 0) > 2 ? angle(w.at(nx1.e, nx1.dir, 1, 0).h - w.at(p.edge, p.dir, p.edge.len - 1, 0).h) : 0, turn = on ? 'off' : Math.abs(jt) > .45 ? (jt < 0 ? 'right' : 'left') : m && N.dist < Math.max(45, v * 5) && m.kind !== 'arrive' && m.kind !== 'straight' ? /right/.test(m.kind) ? 'right' : /left|uturn/.test(m.kind) ? 'left' : m.kind === 'roundabout' ? (m.angle < -.8 ? 'right' : m.angle > .8 ? 'left' : 'off') : 'off' : 'off'; if (p.edge.flags & EF.ROUNDABOUT) this.want(this.leaving(arcs, k, E) && left < 30 ? 'right' : this.ind); else this.want(turn); }
 
     // Target speed: limits, bends and turns on the next 250 m.
@@ -134,7 +134,7 @@ export class Autopilot {
   private done = new Set<number>();
   private leaving(arcs: number[], k: number, E: (a: number) => { e: Edge } | null) { const q = arcs[k + 1] === undefined ? null : E(arcs[k + 1]); return !!q && !(q.e.flags & EF.ROUNDABOUT); }
   private want(i: 'off' | 'left' | 'right') { if (this.ind !== i) { this.ind = i; } if (this.d.ind !== i) { this.d.ind = 'off'; if (i !== 'off') this.d.indicate(i); } }
-  private clear(l: number, v: number) { const p = this.d.pos!; const y = laneCentre(p.edge, p.dir, l), c = this.d.car, hx = Math.cos(c.heading), hy = Math.sin(c.heading), side = y - p.lat; for (const a of this.d.traffic.agents) { const dx = a.x - c.x, dy = a.y - c.y, f = dx * hx + dy * hy, r = dx * hy - dy * hx; if (Math.abs(r - side) > 2.2 || Math.abs(a.z - c.z) > 3) continue; if (f > 0 ? f < 9 + v * .9 + Math.max(0, v - a.v) * 2.5 : -f < 8 + a.v * .5 + Math.max(0, a.v - v) * 2.6) return false; } return true; }
+  private clear(l: number, v: number, ease = 1) { const p = this.d.pos!; const y = laneCentre(p.edge, p.dir, l), c = this.d.car, hx = Math.cos(c.heading), hy = Math.sin(c.heading), side = y - p.lat; for (const a of this.d.traffic.agents) { const dx = a.x - c.x, dy = a.y - c.y, f = dx * hx + dy * hy, r = dx * hy - dy * hx; if (Math.abs(r - side) > 2.2 || Math.abs(a.z - c.z) > 3) continue; if (f > 0 ? f < 6 + (3 + v * .9) * ease + Math.max(0, v - a.v) * 2.5 : -f < 6 + (2 + a.v * .5) * ease + Math.max(0, a.v - v) * 2.6) return false; } return true; }
   /** Speed that lets the car in the wanted lane pull ahead, so a gap opens. */
   private beside(l: number, v: number, least = 5) { const p = this.d.pos!; let b = Infinity; for (const a of this.d.traffic.agents) if (a.edge === p.edge && a.dir === p.dir && a.lane === l && Math.abs(a.s - p.s) < 14 + v) b = Math.min(b, Math.max(least, a.v - 3)); return b; }
   /** Priority at junctions without lights. */
