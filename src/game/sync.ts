@@ -1,7 +1,8 @@
-import { mergeProfiles } from '../../server/merge';
+import { mergeProfiles, type Pay } from '../../server/merge';
 import { Store } from '../core/store';
 import type { GameApi, Profile } from './api';
 import { readProfile, save, type Account } from './save';
+import { SCRIPT } from './story/script';
 
 /** none = guest. saved = the account holds everything. saving = on its way. offline = kept on this device, tries again by itself. expired = kept on this device until the player signs in again. */
 export type SaveState = 'none' | 'saved' | 'saving' | 'offline' | 'expired';
@@ -42,6 +43,7 @@ const flat = (p: object) => JSON.stringify({ ...p, rev: 0 });
 const mark = (p: object) => { const s = flat(p); let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } return `${s.length}-${(a >>> 0).toString(36)}-${(b >>> 0).toString(36)}`; };
 const progress = (p: Profile): Progress => ({ name: p.name, level: p.level, beats: Object.keys(p.story?.done ?? {}).length, drives: p.history.length, money: p.money, updated: p.updated });
 const played = (p: Profile) => p.xp > 0 || p.history.length > 0 || Object.keys(p.story?.done ?? {}).length > 0;
+const pay: Pay = (id, choice) => { const b = SCRIPT.beats.find(q => q.id === id); return (b?.money ?? 0) + (b?.t === 'choice' ? b.options.find(q => q.id === choice)?.money ?? 0 : 0); };
 const EMPTY: SyncState = { mode: 'guest', user: '', last: '', busy: false, error: '', save: 'none', wait: 0, code: '', ask: null };
 
 /** Account and cloud save against our own server. Without a server the game keeps everything on the device and says so.
@@ -83,7 +85,7 @@ export function makeSync(profile: Store<Profile>, apply: (p: Profile) => void, r
     if (!theirs) setBase(null); // The save on the server is gone. The next round writes ours.
     else if (!has() || !dirty()) { put(theirs); setBase(theirs); }
     else if (acct!.sent?.includes(mark(s.profile))) setBase(theirs); // Our own save. Only its answer got lost.
-    else { put(mergeProfiles(base, theirs, profile.value)); setBase(theirs); }
+    else { put(mergeProfiles(base, theirs, profile.value, pay)); setBase(theirs); }
     keep({ ...acct!, rev: s.rev, sent: [] });
   }
   async function round(last: boolean): Promise<boolean> {

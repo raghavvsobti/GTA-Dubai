@@ -40,6 +40,10 @@ describe('mergeProfiles', () => {
     expect(m.history).toHaveLength(200); expect(m.history[0].id).toBe('b149'); expect(new Set(m.history.map(h => h.id)).size).toBe(200);
   });
   it('is stable when the two sides have the same timestamp', () => { const m = both(null, profile({ name: 'A', home: 'x' }), profile({ name: 'B' })); expect(m.home).toBe('x'); });
+  it('keeps the first car of the story, once', () => {
+    const c = { spec: 'sunny', colour: '#fff', odometer: 0, damage: 0 }, base = profile({ cars: [] }), old = profile({ cars: [], xp: 1, updated: '2026-12-20T00:00:00Z' });
+    expect(both(base, profile({ cars: [c] }), old).cars).toEqual([c]); expect(both(base, profile({ cars: [{ ...c, odometer: 7 }] }), profile({ cars: [c], xp: 1 })).cars).toEqual([{ ...c, odometer: 7 }]); expect(both(base, old, profile({ cars: [] })).cars).toEqual([]);
+  });
   it('keeps both sides of fields it does not know', () => {
     const old = { updated: '2026-12-01T00:00:00Z' }, m: any = both(profile(), { ...profile({ ...old, xp: 1 }), visited: ['frame', 'opera'], seen: { a: '2026-12-02', b: '2026-12-05' }, colour: 'red' }, { ...profile(), visited: ['opera', 'burj'], seen: { a: '2026-12-01' }, only: ['x'], colour: 'blue' });
     expect([...m.visited].sort()).toEqual(['burj', 'frame', 'opera']); expect(m.seen).toEqual({ a: '2026-12-01', b: '2026-12-05' }); expect(m.only).toEqual(['x']); expect(m.colour).toBe('blue');

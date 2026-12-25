@@ -11,22 +11,24 @@ const tmp = mkdtempSync(join(tmpdir(), 'dd-acc-')); let srv;
 async function serve() { srv = spawn(process.execPath, ['server/main.ts'], { stdio: ['ignore', 'pipe', 'inherit'], env: { ...process.env, DD_PORT: String(PORT), DD_DB: join(tmp, 'test.db'), DD_DIST: arg('--dist', 'dist'), DD_LOG: '0' } }); await new Promise((ok, no) => { srv.stdout.on('data', d => String(d).includes('server on') && ok()); srv.on('exit', c => no(new Error('the server stopped, code ' + c))); }); }
 const halt = () => new Promise(ok => { srv.removeAllListeners('exit'); srv.on('exit', ok); srv.kill(); });
 process.on('exit', () => { srv?.kill(); rmSync(tmp, { recursive: true, force: true }); });
-await serve(); const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), fails = [], check = (ok, what) => { console.log(ok ? '  ok  ' : '  FAIL', what); if (!ok) fails.push(what); };
+await serve(); const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), fails = [], T0 = Date.now(), check = (ok, what) => { console.log(ok ? '  ok  ' : '  FAIL', what, `(${Math.round((Date.now() - T0) / 1000)} s)`); if (!ok) fails.push(what); };
 
 const PASS = 'three plain words 7', NEXT = 'another long word 8', button = (p, name) => p.getByRole('button', { name, exact: true });
+/** Three pictures a second. Two 3D games on a software renderer leave no time for anything else. */
+const slow = p => p.addInitScript(() => { window.requestAnimationFrame = f => setTimeout(() => f(performance.now()), 330); window.cancelAnimationFrame = clearTimeout; });
 async function device(o = {}) {
-  const c = await browser.newContext({ viewport: { width: 420, height: 800 }, serviceWorkers: 'block', acceptDownloads: true, ...o }), p = await c.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); await p.goto(URL_ + '?test&q=low'); await at(p, 'onboarding'); return p;
+  const c = await browser.newContext({ viewport: { width: 420, height: 800 }, serviceWorkers: 'block', acceptDownloads: true, ...o }), p = await c.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); await slow(p); await p.goto(URL_ + '?test&q=low'); await at(p, 'onboarding'); return p;
 }
 const at = (p, ...s) => p.waitForFunction(s => window.game && s.includes(game.screen.value), s, { timeout: 180000 });
 const synced = p => p.waitForFunction(() => game.sync.state.value.save === 'saved', null, { timeout: 60000 });
-const look = p => p.evaluate(() => { const q = game.profile.value; return { name: q.name, beat: q.story?.beat ?? null, done: Object.keys(q.story?.done ?? {}).length, money: q.money }; });
-/** Plays the next n steps of the story through the engine, as the story screens do. */
-const play = async (p, n) => { for (let i = 0; i < n; i++) { const was = (await look(p)).beat; await p.evaluate(() => game.story.play()); await p.evaluate(was => { const s = game.story; for (let k = 0; k < 40 && s.beat?.id === was; k++) { s.answer(); s.skipScene(); if (s.beat?.id === was) s.next(); } }, was); if ((await look(p)).beat === was) throw new Error('the story stands still at ' + was); } await p.evaluate(() => game.go('menu')); };
+const look = p => p.evaluate(() => { const q = game.profile.value; return { name: q.name, cars: q.cars.length, beat: q.story?.beat ?? null, done: Object.keys(q.story?.done ?? {}).length, money: q.money }; });
+/** Finishes the next n steps of the story, as its screens do at the end of a step. The 3D scenes in between take minutes on a software renderer, drive.mjs looks at them. */
+const play = async (p, n) => { for (let i = 0; i < n; i++) { const was = (await look(p)).beat; await p.evaluate(() => game.story.finish(false)); if ((await look(p)).beat === was) throw new Error('the story stands still at ' + was); } await p.evaluate(() => game.go('menu')); };
 async function form(p, user, pass, code) { if (code) await p.getByRole('textbox', { name: 'Recovery code' }).fill(code); await p.locator('input[name=username]').fill(user); await p.locator('.acc-field input[autocomplete$=password]').last().fill(pass); await p.locator('.acc-form button[type=submit]').click(); }
 async function takeCode(p) { const code = await p.locator('.acc-code').innerText(); check(/^([0-9A-Z]{5}-){3}[0-9A-Z]{5}$/.test(code), 'a recovery code shows'); check(await button(p, 'Continue').isDisabled(), 'the player confirms before it goes away'); const [f] = await Promise.all([p.waitForEvent('download'), button(p, 'Download').click()]); check(readFileSync(await f.path(), 'utf8').includes(code), 'the file holds the code'); await p.getByRole('checkbox', { name: 'I saved it' }).check(); await button(p, 'Continue').click(); return code; }
-async function register(p, user, name) { await button(p, 'Create account').click(); await form(p, user, PASS); const code = await takeCode(p); await p.locator('.ob-body input').first().fill(name); for (let i = 0; i < 4; i++) await p.locator('footer button[type=submit]').click(); await p.waitForFunction(() => game.story.state, null, { timeout: 60000 }); return code; }
+async function register(p, user, name) { await button(p, 'Create account').click(); await form(p, user, PASS); const code = await takeCode(p); await p.locator('.ob-body input').first().fill(name); for (let i = 0; i < 4; i++) await p.locator('footer button[type=submit]').click(); await p.waitForFunction(() => game.story.state && game.screen.value !== 'loading', null, { timeout: 300000 }); return code; }
 async function signIn(p, user, pass = PASS) { await button(p, 'Sign in').click(); await form(p, user, pass); }
-const account = async p => { await p.evaluate(() => game.go('settings')); await button(p, 'Account').click(); await p.locator('.acc-panel').waitFor(); };
+const account = async p => { await p.evaluate(() => game.go('settings')); await p.locator('.tabs button').nth(4).click(); await p.locator('.acc-panel').waitFor(); };
 const logOut = async p => { await account(p); await p.locator('.acc-panel > .acts').getByRole('button', { name: 'Log out' }).click(); await at(p, 'onboarding'); };
 
 const tests = {
@@ -37,7 +39,7 @@ const tests = {
     await a.evaluate(() => game.profile.patch({ money: game.profile.value.money + 250, updated: new Date().toISOString() })); await b.evaluate(() => game.profile.patch({ properties: [...game.profile.value.properties, 'marina'], updated: new Date().toISOString() })); await synced(a); await synced(b); await a.evaluate(() => game.sync.now()); await b.evaluate(() => game.sync.now()); await a.evaluate(() => game.sync.now());
     const [x, y] = await Promise.all([a, b].map(p => p.evaluate(() => [game.profile.value.money, game.profile.value.properties.includes('marina')]))); check(x[0] === y[0] && x[1] && y[1] && x[0] === (await look(b)).money, `both devices at once lose nothing (${x})`);
     await logOut(a); check(await a.evaluate(() => Object.keys(localStorage).filter(k => k !== 'dd.settings').length) === 0, 'after the log out only the settings stay on device A'); check(await button(a, 'Create account').isVisible(), 'the account screen is back'); await signIn(a, 'asha', 'wrong words 123'); check(await a.getByRole('alert').innerText() === 'The username or the password is wrong.', 'a wrong password gets one plain answer');
-    await button(a, 'Forgot password').click(); await form(a, 'asha', NEXT, code); const again = await takeCode(a); check(again !== code, 'recovery gives a new code'); await at(a, 'menu'); check((await look(a)).done === 4, 'recovery brings the story back');
+    await button(a, 'Forgot password').click(); await form(a, 'asha', NEXT, code); const again = await takeCode(a); check(again !== code, 'recovery gives a new code'); await at(a, 'menu'); { const r = await look(a); check(r.done === 4 && r.cars === 0, 'recovery brings the story back, still without a car'); }
     await play(b, 1); await b.waitForFunction(() => game.sync.state.value.save === 'expired', null, { timeout: 60000 }); const e = await look(b); check(e.done === 5, 'the signed-out device keeps its progress'); await account(b); await b.screenshot({ path: `${out}/account-expired.png` }); await form(b, 'asha', NEXT); await synced(b); await a.evaluate(() => game.sync.now()); check((await look(a)).done === 5, 'after the new sign in that progress is in the account'); check(![...a.errs, ...b.errs].length, 'no errors ' + [...a.errs, ...b.errs].slice(0, 2));
   },
   async guest() {
@@ -52,7 +54,7 @@ const tests = {
     await a.context().setOffline(false); await synced(a); const b = await device(); await signIn(b, 'meera'); await at(b, 'menu'); check((await look(b)).done === 3, 'when the connection returns the account gets the rest by itself'); check(!a.errs.length, 'no errors ' + a.errs.slice(0, 2));
   },
   async down() {
-    await halt(); const c = await browser.newContext({ viewport: { width: 420, height: 800 }, serviceWorkers: 'block' }), p = await c.newPage(); await serve(); await p.route('**/api/**', r => r.abort()); await p.goto(URL_ + '?test&q=low'); await at(p, 'onboarding'); await p.getByText('The account server does not answer.').waitFor(); await p.screenshot({ path: `${out}/account-down.png` }); check(true, 'a missing server is named');
+    await halt(); const c = await browser.newContext({ viewport: { width: 420, height: 800 }, serviceWorkers: 'block' }), p = await c.newPage(); await slow(p); await serve(); await p.route('**/api/**', r => r.abort()); await p.goto(URL_ + '?test&q=low'); await at(p, 'onboarding'); await p.getByText('The account server does not answer.').waitFor(); await p.screenshot({ path: `${out}/account-down.png` }); check(true, 'a missing server is named');
     await button(p, 'Play without an account').click(); check(await p.locator('.ob-body input').first().isVisible(), 'the game goes on without it'); await p.unroute('**/api/**');
   },
 };

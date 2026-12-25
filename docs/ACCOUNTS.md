@@ -60,7 +60,7 @@ The counters lie in the database, so they hold across all server instances. A se
 
 ## Known limits
 
-- Two devices that finish the same story step without a connection both get its money. The join counts both.
+- Two devices finish the same step without a connection: the join counts the money of the step once, and the first car once. The reward of a drive that both drove counts twice.
 - When the answer to a save gets lost and another device saves before the first one tries again, money from that one save counts twice.
 - A place or commute that one device deleted returns when the other device still has it.
 - The token lies in the storage of the browser, not in a cookie. A script that runs on the page reads it. The Content-Security-Policy allows only scripts of our own site.

@@ -32,9 +32,10 @@ const placeKey = (p: PlacePoint) => `${p.name}|${Math.round(p.x)}|${Math.round(p
 function cars(base0: OwnedCar[] | null, w0: OwnedCar[] = [], l0: OwnedCar[] = []): OwnedCar[] {
   const now = (list: OwnedCar[]) => list.map(c => ({ ...c, spec: carId(c.spec) })), base = base0 && now(base0), w = now(w0), l = now(l0);
   const bySpec = (list: OwnedCar[]) => { const m = new Map<string, OwnedCar[]>(); for (const c of list) m.set(c.spec, [...m.get(c.spec) ?? [], c]); return m; };
-  const L = bySpec(l), B = base && bySpec(base), seen = new Map<string, number>(), used = new Map<string, number>(), out: OwnedCar[] = [];
+  // Without a car at the start, the story gave the first one to both.
+  const L = bySpec(l), B = base && bySpec(base), gift = base && !base.length && w[0]?.spec === l[0]?.spec ? w[0]?.spec : '', pairs = (spec: string) => B ? Math.max(B.get(spec)?.length ?? 0, spec === gift ? 1 : 0) : Infinity, seen = new Map<string, number>(), used = new Map<string, number>(), out: OwnedCar[] = [];
   for (const c of w) {
-    const i = seen.get(c.spec) ?? 0, mate = i < (B ? B.get(c.spec)?.length ?? 0 : Infinity) ? L.get(c.spec)?.[i] : undefined;
+    const i = seen.get(c.spec) ?? 0, mate = i < pairs(c.spec) ? L.get(c.spec)?.[i] : undefined;
     seen.set(c.spec, i + 1);
     if (mate) { used.set(c.spec, i + 1); out.push({ ...c, odometer: max(c.odometer, mate.odometer) }); } else out.push(c);
   }
@@ -56,18 +57,22 @@ function others(w: object, l: object): object {
   return out;
 }
 
-export function mergeProfiles(base: Profile | null, a: Profile, b: Profile): Profile {
+/** Money of a finished story step, with the answer the player gave there. */
+export type Pay = (beat: string, choice?: string) => number;
+/** With pay, a step that both sides finished since base counts its money once. */
+export function mergeProfiles(base: Profile | null, a: Profile, b: Profile, pay: Pay = () => 0): Profile {
   const ca = canon(a), cb = canon(b);
   if (ca === cb) return a;
   const aWins = time(a.updated) !== time(b.updated) ? time(a.updated) > time(b.updated) : ca > cb;
   const [w, l] = aWins ? [a, b] : [b, a];
   const commute = (x: Commute, y: Commute): Commute => ({ ...x, runs: max(x.runs, y.runs), familiarity: max(x.familiarity, y.familiarity), best: max(x.best, y.best) });
+  const twice = Object.keys(w.story?.done ?? {}).filter(k => l.story?.done[k] && !base?.story?.done[k]).reduce((n, k) => n + pay(k, l.story!.choices[k]), 0);
   return {
     ...l, ...w, ...others(w, l),
     created: earlier(a.created, b.created), updated: later(a.updated, b.updated), rev: max(a.rev, b.rev),
     xp: max(a.xp, b.xp), level: max(a.level, b.level), distance: max(a.distance, b.distance),
     // Both sides spent and earned from the same starting balance.
-    money: base ? Math.max(0, a.money + b.money - base.money) : w.money,
+    money: base ? Math.max(0, a.money + b.money - base.money - twice) : w.money,
     cars: cars(base && (base.cars ?? []), w.cars, l.cars), activeCar: w.activeCar,
     properties: union(w.properties, l.properties, String), home: w.home ?? l.home ?? null,
     commutes: union(w.commutes, l.commutes, c => c.id, commute), saved: union(w.saved, l.saved, placeKey), recent: union(w.recent, l.recent, placeKey).slice(0, RECENT),
