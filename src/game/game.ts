@@ -145,7 +145,7 @@ export class Game implements GameApi {
 
   // Trips -----------------------------------------------------------------------------------------------------------
   go(s: Screen) { if (s === 'driving' && !this.drive) return; this.audio.mute(s !== 'driving'); if (s !== 'driving') this.input?.release(); if (this.screen.value === 'replay' && s !== 'replay') this.rp = false; if (['menu', 'garage', 'showroom', 'property'].includes(s)) { if (this.drive) this.leave(); this.closeStage(); } this.screen.set(s); }
-  createProfile(name: string, story = false) { this.hasProfile = true; this.profile.set(newProfile(name)); this.daily(); if (story) { this.story.begin(LOOK); void this.showStory('create', null); } else { this.story.refresh(); this.screen.set('menu'); } }
+  createProfile(name: string, story = false) { this.hasProfile = true; this.profile.set({ ...newProfile(name), ...(story ? { properties: [] } : {}) }); this.daily(); if (story) { this.story.begin(LOOK); void this.showStory('create', null); } else { this.story.refresh(); this.screen.set('menu'); } }
   search(q: string, limit = 10) { return this.places?.search(q, limit, this.hud) ?? []; }
   describe(x: number, y: number) { return this.places.describe(x, y); }
   districtName(n: string) { return this.lang === 'ar' && this.places ? this.places.districtAr(n) : n; }
