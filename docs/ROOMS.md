@@ -49,6 +49,10 @@ finish('studio', box=(-3, -2, 0, 3, 2, 2.8), mark=(0, 0, 0, 90), light=('day', '
 
 Shapes: `box`, `slab`, `round_rect`, `rings`, `lathe`, `cyl`, `path` with `tube`, `cushion`, `card`, `wall`. Light: `lamp`, `area`, `spot`, `sun`, each with `only='day'` or `'night'`. All keep a radius on their edges and get their texture place in metres.
 
+Rows of thin things, such as wood slats or blinds, go into `gang()`, with `cell()` before each piece. The row then shares one smooth piece of the light map. Without it each slat gets a few texels of its own and looks blotchy.
+
+Things that move go into `moving(name)`, and `swing(name, step, keys)` moves them when that step starts. `moving(name, air=.3)` is for things that are hidden at first: they hang higher while the light is baked, so they leave no dark spot.
+
 ## Rules for a model
 
 Units are metres, z is up, the floor is z = 0. The game uses the same x, y and z.
