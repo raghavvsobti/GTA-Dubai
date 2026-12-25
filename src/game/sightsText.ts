@@ -8,7 +8,7 @@ export const inLang = (t: Text, l: Lang, p: Record<string, string | number> = {}
 export const SAY = {
   seen: T('New place: {n}. {i} of {of} seen', 'مكان جديد: {n}. رأيت {i} من {of}', 'नई जगह: {n}. {of} में से {i} देखीं'),
   award: T('{n} is complete. Reward: AED {m}', 'اكتملت مجموعة {n}. المكافأة: {m} درهم', '{n} पूरा हुआ। इनाम: AED {m}'),
-  stop: T('Next stop: {n}. {i} of {of}', 'المحطة التالية: {n}. {i} من {of}', 'अगला पड़ाव: {n}. {of} में से {i}'),
+  stop: T('Stop {i}/{of}: {n}', 'المحطة {i}/{of}: {n}', 'पड़ाव {i}/{of}: {n}'),
 };
 
 /** Rewards for groups of places. They count places, never speed or time. `of` = numbers of the list, `any` = this many places of any kind. */

@@ -9,13 +9,13 @@ import { join, resolve } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 const load = createRequire((process.env.NODE_PATH ?? '.').split(':')[0] + '/x.js'), { chromium } = load('playwright');
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : process.argv[i + 1]; }, flag = k => process.argv.includes('--' + k);
-const ROOT = resolve(arg('root', join(import.meta.dirname, '..'))), OUT = resolve(import.meta.dirname, '../public/assets/sights'), port = +arg('port', 5209), big = arg('big', ''), W = 1280, H = 800;
+const ROOT = resolve(arg('root', join(import.meta.dirname, '..'))), OUT = resolve(import.meta.dirname, '../public/assets/sights'), port = +arg('port', 5209), big = arg('big', ''), W = big ? 1280 : 960, H = W / 1.6;
 const read = f => JSON.parse(readFileSync(join(ROOT, f), 'utf8')), views = read('data/sights/list.json').views ?? {}, name = n => join(OUT, String(n).padStart(3, '0') + '.webp');
 const only = arg('only', '').split(',').filter(Boolean).flatMap(q => { const [a, b = a] = q.split('-').map(Number); return Array.from({ length: b - a + 1 }, (_, i) => a + i); });
 const list = read('public/world/sights.json').places.filter(s => (!only.length || only.includes(s.n)) && !(flag('new') && existsSync(name(s.n)))); if (!list.length) { console.log('nothing to do'); process.exit(0); }
 mkdirSync(OUT, { recursive: true }); if (big) mkdirSync(big, { recursive: true });
 
-const up = await fetch(`http://localhost:${port}/index.html`).then(r => r.ok, () => false), vite = up ? null : spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--port', String(port), '--strictPort'], { cwd: ROOT, env: { ...process.env, DD_STILL: '1' }, stdio: 'ignore' }), stop = () => { vite?.kill(); }; process.on('exit', stop);
+const up = await fetch(`http://localhost:${port}/index.html`).then(r => r.ok, () => false), vite = up ? null : spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--port', String(port), '--strictPort', '--bypass-lock'], { cwd: ROOT, env: { ...process.env, DD_STILL: '1' }, stdio: 'ignore' }), stop = () => { vite?.kill(); }; process.on('exit', stop);
 for (let i = 0; !up && i < 100; i++) { if (await fetch(`http://localhost:${port}/index.html`).then(r => r.ok, () => false)) break; await new Promise(q => setTimeout(q, 200)); }
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: W, height: H } }), pack = await b.newPage(); p.setDefaultTimeout(240000); p.on('pageerror', e => console.log('PAGE ERROR', e.message.slice(0, 300)));
 

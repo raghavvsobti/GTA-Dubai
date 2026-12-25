@@ -23,7 +23,7 @@ The end point lies on a public road above ground that connects both ways, at lea
 Only while you drive yourself, and after the first 150 m of a drive. One of these is enough:
 
 1. **Stop.** The car stands for 3 seconds within 250 m of the place. Side streets, car parks and the edge of a main road count. The lanes of a main road and highways do not.
-2. **Pass.** The place is ahead of you, in range and in clear view for 2.5 seconds, and you drive between 8 km/h and the limit (3 km/h of tolerance). The range is 150 m for a small house and up to 800 m for a tall tower. Buildings in between hide it. Above the limit the time starts again.
+2. **Pass.** The place is ahead of you, in range and in clear view for 2.5 seconds, and you drive between 8 km/h and the limit (3 km/h of tolerance). The range is 150 m for a small house and up to 800 m for a tall tower. Buildings in between hide it, except when you pass within 40 m. Above the limit the time starts again.
 3. **Arrive.** A drive with guidance to the place ends there.
 
 Speed brings no reward. The numbers are in `RULE` in `src/game/sights.ts`.
