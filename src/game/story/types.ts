@@ -5,7 +5,8 @@ export type Text = Record<Lang, string>;
 /** hero = the player. friend = Arjun, who has lived here for six years. flatmate = Joel, who sleeps behind the thin wall. guide = Saif, who drives in the desert. system = a text without a sender, such as an SMS from an authority in the game. */
 export type Who = 'hero' | 'friend' | 'hr' | 'agent' | 'instructor' | 'examiner' | 'clerk' | 'driver' | 'family' | 'flatmate' | 'guide' | 'system';
 export type Licence = 'none' | 'learner' | 'full';
-export type Pose = 'stand' | 'talk' | 'listen' | 'phone' | 'text' | 'wave' | 'walk' | 'sit' | 'clipboard' | 'handshake' | 'luggage' | 'cheer';
+export type Pose = 'stand' | 'talk' | 'listen' | 'phone' | 'text' | 'wave' | 'walk' | 'sit' | 'clipboard' | 'handshake' | 'luggage' | 'cheer'
+  /** only in the club, the camp and on an outing: clips of public/assets/models/outings_clips.bin */ | 'floor' | 'floortalk' | 'cup' | 'pour' | 'photo' | 'bar' | 'dj' | 'dance1' | 'dance2' | 'dance3' | 'dance4' | 'crouch' | 'saddle' | 'lounge';
 
 /** How the player looks. Every combination is free. */
 export interface Look { body: 'a' | 'b'; skin: 0 | 1 | 2 | 3 | 4 | 5; hair: 0 | 1 | 2 | 3 | 4 | 5; hairColour: 0 | 1 | 2 | 3; beard: 0 | 1 | 2; outfit: 0 | 1 | 2 | 3 | 4 | 5; colour: 0 | 1 | 2 | 3 | 4 | 5; glasses: boolean }

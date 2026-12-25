@@ -57,6 +57,9 @@ def pose(name, body, t, T):
         for n, g in (('L', 1), ('R', -1)): K = b.world('shin' + n)[1]; b.arm(n, K + np.array([g * -7., 9., -7.]) * k, [g * .9, .1, -.5], [g * .1, -.35, .9], [-g * .2, -.95, -.1], (24, 28), (18, 22), (2, 6))
         if name == 'floortalk': o = wave(t, T, 2); b.arm('R', Q(-20 + 4 * o, 62 + 6 * wave(t, T, 3, .1), 30 + 3 * o), [-.8, -.6, -.3], [.1, .35, 1], [.5, .8, .1], (20, 22), (10, 12), (0, 6)); b.set('head', ax(X, -2 + 3 * wave(t, T, 3)) @ ax(Y, 9 * wave(t, T, 1, .2)))
         if name == 'cup': q = ease(np.clip(1.6 * np.sin(2 * np.pi * t / T) - .35, 0, 1)); R, P = b.world('head'); m = P + R @ (np.array([-2.5, -3.5, 14.]) * k); lo = Q(-12, 47, 31); b.arm('R', lo + (m - lo) * q, [-.8, -.6, -.2], [.55, .25, .8], [.75, .1, -.65], (40, 46), (30, 36), (20, 24)); b.set('head', ax(X, -4 - 5 * q))
+    if name == 'lounge':  # on a sunbed, the back leans at 40 degrees
+        b.move = np.array([0, 44. - 97 * k, -18.]); b.set('hips', ax(X, -52)); b.set('spine', ax(X, 6 + .8 * br)); b.set('chest', ax(X, 5)); b.set('neck', ax(X, 14)); b.set('head', ax(X, 14 + 2 * s) @ ax(Y, 14 * s)); b.leg('L', np.array([12., 42., 74. * k]), 22, -50); b.leg('R', np.array([-10., 42., 56. * k]), 8, 0, pole=[-.1, 1, .2])
+        C, P = b.world('chest'); b.arm('R', P + C @ (np.array([-31., -34, 12.]) * k), [-.9, -.3, -.4], [.1, -.6, .8], [.3, -.9, -.2], (22, 26), (16, 20), (2, 8)); b.arm('L', P + C @ (np.array([15., -30, 21.]) * k), [.9, -.2, -.4], [-.75, -.4, .5], [-.1, -.8, -.6], (24, 28), (18, 22), (2, 8))
     if name == 'pour':  # bends over the tray: the pot in the left hand, the cup in the right, as it is done in the Gulf
         base(b, t, T, .4, 0); q = ease(np.clip(1.4 * np.sin(2 * np.pi * t / T) + .3, 0, 1)); b.set('hips', ax(X, 14)); b.set('spine', ax(X, 10)); b.set('chest', ax(X, 8)); b.set('neck', ax(X, 6)); b.set('head', ax(X, 6 + s)); b.move += [0, -3, -6]
         for n, g in (('L', 1), ('R', -1)): b.leg(n, b.rest('foot' + n) + np.array([g * 2, 0, 5. * g]), 9)
@@ -70,7 +73,7 @@ def pose(name, body, t, T):
     return b
 
 
-CLIPS = dict(dance1=4., dance2=4., dance3=4., dance4=4., dj=8., drive=6., saddle=2.4, crouch=4., floor=6., floortalk=6., cup=9., pour=6., photo=5., bar=9., lead=1.24)
+CLIPS = dict(dance1=4., dance2=4., dance3=4., dance4=4., dj=8., drive=6., saddle=2.4, crouch=4., floor=6., floortalk=6., cup=9., pour=6., photo=5., bar=9., lead=1.24, lounge=7.)
 
 
 def main(out):

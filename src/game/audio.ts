@@ -1,5 +1,6 @@
 import type { Drive } from './drive';
 import type { Weather } from './api';
+import { type Air, Ambience } from './ambience';
 
 /** All sound is synthesised on the device. There are no sample files. */
 export class Audio {
@@ -21,7 +22,9 @@ export class Audio {
     this.horn = c.createGain(); this.horn.gain.value = 0; for (const h of [420, 525]) { const o = c.createOscillator(); o.type = 'square'; o.frequency.value = h; const l = c.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = 1800; o.connect(l); l.connect(this.horn); o.start(); } this.horn.connect(this.fx);
     { const o = c.createOscillator(), gg = c.createGain(), p = c.createStereoPanner(); o.type = 'triangle'; gg.gain.value = 0; o.connect(gg); gg.connect(p); p.connect(this.fx); o.start(); this.siren = { g: gg, o, p }; }
   }
-  set(vol: number, music: number) { this.vol = vol; this.music = music; if (this.c) { this.out.gain.setTargetAtTime(vol, this.c.currentTime, .05); this.mus.gain.setTargetAtTime(music * .35, this.c.currentTime, .2); } }
+  set(vol: number, music: number) { this.vol = vol; this.music = music; if (this.c) { this.out.gain.setTargetAtTime(vol, this.c.currentTime, .05); this.mus.gain.setTargetAtTime(music * .35, this.c.currentTime, .2); this.amb?.level(music); } }
+  /** Music and air of an outing. null = silence. */
+  stage(kind: Air | null) { if (!this.c || !kind && !this.amb) return; this.amb ??= new Ambience(this.c, this.out); this.amb.level(this.music); this.amb.play(kind); } amb: Ambience | null = null;
   mute(on: boolean) { if (this.c) this.fx.gain.setTargetAtTime(on ? 0 : 1, this.c.currentTime, .08); }
 
   update(d: Drive, inside: boolean, horn: boolean, blink: boolean, weather: Weather) {
