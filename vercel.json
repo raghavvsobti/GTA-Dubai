@@ -4,6 +4,7 @@
   "installCommand": "ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci --no-audit --no-fund",
   "buildCommand": "npx vite build && npx vite build -c server/vite.config.ts",
   "outputDirectory": "dist",
+  "ignoreCommand": "if git log -1 --format=%B | grep -qF '[deploy]'; then exit 1; else exit 0; fi",
   "regions": ["fra1"],
   "functions": { "api/index.js": { "maxDuration": 30 } },
   "rewrites": [{ "source": "/api/(.*)", "destination": "/api/index" }],
