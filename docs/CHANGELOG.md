@@ -7,7 +7,7 @@ First playable version.
 - Map of the whole emirate: 24,387 km of road in 4,896 tiles, with a trust mark on every lane count and limit.
 - Routing, lane guidance, exits, roundabouts, Salik gates and rerouting.
 - Seven cars, 13 kinds of traffic, people, signals and sirens.
-- 40 rules with sources, a coach, a scored review and replay.
+- 41 rules with sources, a coach, a scored review and replay.
 - 12 journeys, 11 lessons, 4 tests, 4 hazard drives, 6 parking lessons, daily and weekly drives.
 - Wallet, cars, homes and rent.
 - English, Arabic and Hindi.

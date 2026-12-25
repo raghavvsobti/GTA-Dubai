@@ -309,6 +309,8 @@ export default {
   'A belt keeps you in the seat in a crash. Fasten yours and check everyone before you move.': 'يثبّتك الحزام في مقعدك عند الحادث. اربط حزامك وتأكد من الجميع قبل أن تتحرك.',
   'Leave spaces for people of determination free': 'اترك مواقف أصحاب الهمم خالية',
   'Some people cannot use any other space. Keep it free, even for a minute.': 'لا يستطيع بعض الناس استخدام أي موقف آخر. اتركه خالياً، حتى لدقيقة واحدة.',
+  'Do not stop in a live lane': 'لا تتوقف في مسار تسير فيه السيارات',
+  'Drivers behind do not expect a stopped car. Drive on to a safe place, then stop.': 'لا يتوقع السائقون خلفك سيارة متوقفة. تابع إلى مكان آمن ثم توقف.',
   'Stop for a school bus with its STOP sign out': 'توقف للحافلة المدرسية عندما تُخرج لوحة قف',
   'Children may run across the road without looking. Stop well back and wait until the sign folds in.': 'قد يركض الأطفال عبر الطريق دون أن ينظروا. توقف بعيداً وانتظر حتى تُطوى اللوحة.',
   'Give way to emergency vehicles': 'أعطِ الأولوية لمركبات الطوارئ',

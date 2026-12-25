@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const file = process.argv[2] ?? fileURLToPath(new URL('../data/rules/uae-dubai.v1.json', import.meta.url));
 
 const CATEGORIES = 'speed lane signal stop giveway roundabout indicator following pedestrian overtaking shoulder phone seatbelt parking school emergency bus_lane yellow_box u_turn solid_line reckless wrong_way salik'.split(' ');
-const DETECTORS = 'speeding minimum_speed red_light stop_sign wrong_way solid_line_cross no_indicator tailgating shoulder_driving off_road pedestrian_failure yellow_box illegal_u_turn bus_lane wrong_turn_lane collision harsh_braking roundabout_lane emergency_yield seatbelt phone hard_shoulder school_zone parking salik_gate sudden_swerve lights_at_night'.split(' ');
+const DETECTORS = 'speeding minimum_speed red_light stop_sign wrong_way solid_line_cross no_indicator tailgating shoulder_driving off_road pedestrian_failure yellow_box illegal_u_turn bus_lane wrong_turn_lane collision harsh_braking roundabout_lane emergency_yield seatbelt phone hard_shoulder school_zone parking live_lane_stop salik_gate sudden_swerve lights_at_night'.split(' ');
 const JURISDICTIONS = ['AE', 'AE-DU'];
 const SEVERITIES = ['critical', 'major', 'minor'];
 const VERIFICATIONS = ['verified_primary', 'verified_secondary', 'unverified'];

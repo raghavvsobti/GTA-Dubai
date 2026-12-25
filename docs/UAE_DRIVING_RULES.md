@@ -1,6 +1,6 @@
 # UAE and Dubai driving rules
 
-Compiled 25 December 2026, version 1.1.0.
+Compiled 25 December 2026, version 1.2.0.
 
 This file and the game are for education. They are not legal advice. Laws and fines change. Check Dubai Police, RTA or the UAE Legislation portal before you rely on any rule here.
 
@@ -55,7 +55,7 @@ The file is `data/rules/uae-dubai.v1.json`. Run `node scripts/validate-rules.mjs
 
 ## What the verification levels mean here
 
-`verified_primary` means that we opened the official page on 25 December 2026 and it states the value. 38 of 40 rules and 29 of 30 penalties have this level. `verified_secondary` means that we saw the value only in the press or in a search excerpt.
+`verified_primary` means that we opened the official page on 25 December 2026 and it states the value. 39 of 41 rules and 30 of 31 penalties have this level. `verified_secondary` means that we saw the value only in the press or in a search excerpt.
 
 The level of a penalty covers its numbers. A sentence in its note can have a weaker source. Notes that name Administrative Resolution No. 1 of 2024 do.
 
@@ -108,6 +108,7 @@ Primary means `verified_primary`. Secondary means `verified_secondary`. The sour
 | PRK-001 | Leave spaces for people of determination free | Primary | AED 1,000, 6 points | Primary | [Dubai Police](https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations) | Not stated |
 | PRK-002 | Do not stop on a pedestrian crossing | Primary | AED 500, 0 points | Primary | [Dubai Police](https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations) | Not stated |
 | PRK-003 | Do not stop on bridges or in tunnels | Primary | None recorded | None | [Ministry of Interior](https://moi.gov.ae/content/media/2tnoajyc/legqw2e.pdf) | Not stated |
+| PRK-004 | Do not stop in a live lane | Primary | AED 1,000, 6 points | Primary | [Dubai Police](https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations) | Not stated |
 | SCH-001 | Stop for a school bus with its STOP sign out | Primary | AED 1,000, 10 points | Primary | [Dubai Police](https://www.dubaipolice.gov.ae/app/home/media/news/news-details?id=nc10w660vj5oqj1dj9nx4eul) | Not stated |
 | SCH-002 | Slow down near schools | Primary | None recorded | None | [Roads and Transport Authority](https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/rta-and-dubai-police-update-the-speed-management-system-to-enhance-road-safety) | 2027-03-01 |
 | EMG-001 | Give way to emergency vehicles | Primary | AED 3,000, 6 points, 30 days impound | Primary | [Dubai Police](https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations) | Not stated |

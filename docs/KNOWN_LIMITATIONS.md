@@ -18,7 +18,7 @@
 
 ## Rules and law
 
-- 38 of 40 rules and 29 of 30 penalties were checked on official pages on 25 December 2026. The rest have secondary sources: STP-001, RND-002, and the impound days in SHO-002.
+- 39 of 41 rules and 30 of 31 penalties were checked on official pages on 25 December 2026. The rest have secondary sources: STP-001, RND-002, and the impound days in SHO-002.
 - Many rules cite the regulation of 1997. Cabinet Resolution No. 174 of 2026 replaces it on 1 January 2027. We could not open the new text. Compare the rules with it after that date.
 - Official sources disagree on some values, such as the bus lane fine and the points for driving too slowly. `docs/UAE_DRIVING_RULES.md` lists each conflict and our choice.
 - Salik prices with VAT, the peak hours and the gate list rest on secondary sources.

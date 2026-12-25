@@ -1,8 +1,8 @@
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
   "jurisdiction_default": "AE-DU",
   "compiled": "2026-12-25",
-  "verification_method": "On 2026-12-25 we opened official pages and compared the rule text and the amounts. 38 of 40 rules and 29 of 30 penalties are verified_primary: the page was open and states the value. The quote, the address and the date are in verification_note. The main sources are the Dubai Police violations table, the federal fines table on u.ae, Federal Decree-Law No. 14 of 2024 and Ministerial Resolution No. 130 of 1997 on moi.gov.ae, and RTA pages. uaelegislation.gov.ae and salik.ae answered 403, and dlp.dubai.gov.ae closed the connection. Values that rest on them stay verified_secondary. A dash in an official table is recorded as 0 points. It is recorded as null impound days, because Dubai has separate impound rules. The level of a penalty covers its numbers, not every sentence in its note.",
+  "verification_method": "On 2026-12-25 we opened official pages and compared the rule text and the amounts. 39 of 41 rules and 30 of 31 penalties are verified_primary: the page was open and states the value. The quote, the address and the date are in verification_note. The main sources are the Dubai Police violations table, the federal fines table on u.ae, Federal Decree-Law No. 14 of 2024 and Ministerial Resolution No. 130 of 1997 on moi.gov.ae, and RTA pages. uaelegislation.gov.ae and salik.ae answered 403, and dlp.dubai.gov.ae closed the connection. Values that rest on them stay verified_secondary. A dash in an official table is recorded as 0 points. It is recorded as null impound days, because Dubai has separate impound rules. The level of a penalty covers its numbers, not every sentence in its note.",
   "rules": [
     {
       "id": "SPD-001",
@@ -930,6 +930,39 @@
       "penalty": null,
       "severity": "major",
       "explanation": "There is no room to pass a stopped car there. Drive on to a safe place, or use hazard lights if you break down."
+    },
+    {
+      "id": "PRK-004",
+      "category": "parking",
+      "title": "Do not stop in a live lane",
+      "description": "Do not stop on the road without a good reason. Stops for signals, queues, people and emergencies are not violations.",
+      "jurisdiction": "AE",
+      "source": {
+        "title": "Black Points of Traffic Violations",
+        "url": "https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations",
+        "publisher": "Dubai Police",
+        "primary": true
+      },
+      "effective_date": null,
+      "last_verified": "2026-12-25",
+      "verification": "verified_primary",
+      "evidence": "official_page_opened",
+      "verification_note": "Table entry: \"Stopping on the road for no reason. | 1000 | 6 | -\" (https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations, opened 2026-12-25). Item 56 of the federal table on u.ae gives the same amounts for \"Stopping in the middle of the road without a justified reason\". Article 5 of Federal Decree-Law No. 14 of 2024 has the duty: \"Do not stop randomly on the Road in a way that disrupts traffic or poses a danger to road users.\" The 14 seconds are our own setting. No official text gives a time.",
+      "detector": "live_lane_stop",
+      "params": {},
+      "simulator_params": {
+        "stopped_seconds": 14
+      },
+      "penalty": {
+        "fine_aed": 1000,
+        "black_points": 6,
+        "impound_days": null,
+        "note": "",
+        "source_url": "https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations",
+        "verification": "verified_primary"
+      },
+      "severity": "major",
+      "explanation": "Drivers behind do not expect a stopped car. Drive on to a safe place, then stop."
     },
     {
       "id": "SCH-001",

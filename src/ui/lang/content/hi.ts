@@ -309,6 +309,8 @@ export default {
   'A belt keeps you in the seat in a crash. Fasten yours and check everyone before you move.': 'टक्कर में बेल्ट आपको सीट पर रोके रखती है। अपनी बेल्ट लगाएँ और चलने से पहले सबकी जाँच करें।',
   'Leave spaces for people of determination free': 'People of determination (दिव्यांग) की जगह खाली छोड़ें',
   'Some people cannot use any other space. Keep it free, even for a minute.': 'कुछ लोग कोई दूसरी जगह इस्तेमाल नहीं कर सकते। एक मिनट के लिए भी इसे न घेरें।',
+  'Do not stop in a live lane': 'चलती लेन में न रुकें',
+  'Drivers behind do not expect a stopped car. Drive on to a safe place, then stop.': 'पीछे के ड्राइवर रुकी हुई गाड़ी की उम्मीद नहीं करते। किसी सुरक्षित जगह तक आगे बढ़ें, फिर रुकें।',
   'Stop for a school bus with its STOP sign out': 'STOP का निशान खुला हो तो स्कूल बस के लिए रुकें',
   'Children may run across the road without looking. Stop well back and wait until the sign folds in.': 'बच्चे बिना देखे सड़क पर दौड़ सकते हैं। काफ़ी पीछे रुकें और निशान बंद होने तक इंतज़ार करें।',
   'Give way to emergency vehicles': 'आपात वाहनों को रास्ता दें',
