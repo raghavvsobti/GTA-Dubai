@@ -130,9 +130,9 @@ const D = (id: string, title: string, from: PlacePoint, to: PlacePoint, brief: s
 /** The drives of the evenings. They pay nothing. */
 export const OUTING_MISSIONS: Mission[] = [
   D('o-club', 'Evening drive to the roof club', P.wtc, SP.club, 'Arjun and Leena wait on the roof. Tonight you drink juice.', ['Low beam on', 'No alcohol before or during the drive', 'Stop for people at crossings'], ['Saturday evening traffic'], 21.5),
-  D('o-dhow', 'To the dhow in the Marina', P.moe, OP.dhow, 'The boat leaves at eight. Joel sits beside you.', ['Low beam on', 'Choose the lane for the Marina early'], ['One-way streets around the water'], 19.4),
+  D('o-dhow', 'To the dhow in the Marina', SP.ring, OP.dhow, 'The boat leaves at eight. Joel sits beside you.', ['Low beam on', 'Choose the lane for the Marina early'], ['One-way streets around the water'], 19.4),
   D('o-skydeck', 'To the deck above Downtown', P.safa, OP.deck, 'Leena booked the blue hour, the time after sunset.', ['Keep a two second gap', 'Look out for people on foot'], ['Many people near the fountain'], 17.6),
-  D('o-beachclub', 'An afternoon at the beach club', P.moe, OP.beach, 'Towels, a ball and Arjun are in the car. The sea waits in Umm Suqeim.', ['Keep to 40 in the side streets', 'Look out for bicycles'], ['Low sun in your eyes'], 15.4),
+  D('o-beachclub', 'An afternoon at the beach club', P.safa, OP.beach, 'Towels, a ball and Arjun are in the car. The sea waits in Umm Suqeim.', ['Keep to 40 in the side streets', 'Look out for bicycles'], ['Low sun in your eyes'], 15.4),
 ];
 
 /** Arabic and Hindi for the English texts of the drives and the names of the places. */
