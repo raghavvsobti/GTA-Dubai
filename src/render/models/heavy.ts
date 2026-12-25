@@ -12,11 +12,22 @@ const LIT: Sty = { c: 0xf6c81c, r: 0.4, p: 9 }, BLUE: Sty = { c: 0x2448ff, r: 0.
 /** Roof colours of the taxi operators, and pink for the ladies' taxi. Instance colours of `taxi_camry` and `taxi_van`. */
 export const TAXI_ROOF = [0xb3121b, 0x1c7a45, 0xe0701f, 0xe9bd1b, 0x5b2f86, 0xe86fa4];
 
+/** Splits edges longer than d, so a flat shape follows a curved panel. */
+function finer(g: { p: number[]; i: number[] }, d: number) {
+  const p = [...g.p]; let t = [...g.i]; for (let more = true; more;) {
+    more = false; const o: number[] = [], mid = new Map<string, number>(), len = (a: number, b: number) => Math.hypot(p[a * 2] - p[b * 2], p[a * 2 + 1] - p[b * 2 + 1]), half = (a: number, b: number) => { if (len(a, b) <= d) return -1; const q = a < b ? `${a}_${b}` : `${b}_${a}`; let m = mid.get(q); if (m === undefined) { m = p.length / 2; p.push((p[a * 2] + p[b * 2]) / 2, (p[a * 2 + 1] + p[b * 2 + 1]) / 2); mid.set(q, m); } return m; };
+    for (let j = 0; j < t.length; j += 3) {
+      let [a, b, c] = [t[j], t[j + 1], t[j + 2]]; const L = [len(a, b), len(b, c), len(c, a)], k = L.indexOf(Math.max(...L)); if (k === 1) [a, b, c] = [b, c, a]; else if (k === 2) [a, b, c] = [c, a, b];
+      const x = half(a, b), y = half(b, c), z = half(c, a); if (x < 0) { o.push(a, b, c); continue; } more = true; // the longest edge splits first, the others wait or split along
+      if (y >= 0 && z >= 0) o.push(a, x, z, x, b, y, z, y, c, x, y, z); else if (y >= 0) o.push(a, x, c, x, b, y, x, y, c); else if (z >= 0) o.push(x, b, c, a, x, z, x, c, z); else o.push(a, x, c, x, b, c);
+    } t = o;
+  } return { p, i: t };
+}
 /** A word on the skin of the car, h high, middle at a (x on the sides, z on the ends) and y. */
-function word(k: Kit, w: Word, h: number, on: Where, a: number, y: number, s: Sty) {
-  const g = letters[w][k.hi ? 'hi' : 'lo'], o: Prim = { p: [], n: [], i: g.i };
+function word(k: Kit, w: Word, h: number, on: Where, a: number, y: number, s: Sty, lift = k.hi ? 0.004 : 0.02, step = 0) {
+  const l = letters[w][k.hi ? 'hi' : 'lo'], g = step ? finer(l, step / h) : l, o: Prim = { p: [], n: [], i: g.i };
   for (let i = 0; i < g.p.length; i += 2) {
-    const u = g.p[i] * h, v = y + g.p[i + 1] * h, e = on === 'left' ? -1 : 1, lift = k.hi ? 0.004 : 0.02;
+    const u = g.p[i] * h, v = y + g.p[i + 1] * h, e = on === 'left' ? -1 : 1;
     if (on === 'left' || on === 'right') { const q = k.S.on('side', a + e * u, v); o.p.push(q.x + q.nx * lift, q.y + q.ny * lift, e * (q.z + q.nz * lift)); o.n.push(q.nx, q.ny, e * q.nz); }
     else { const z = on === 'front' ? a - u : a + u, q = k.S.on(on, Math.abs(z), v), f = z < 0 ? -1 : 1; o.p.push(q.x + q.nx * lift, q.y + q.ny * lift, f * (q.z + q.nz * lift)); o.n.push(q.nx, q.ny, f * q.nz); }
   }
@@ -59,7 +70,9 @@ function defence(): CarDef {
 /** Small white saloon of the driving school. The full model gets its roof box in the game (learner.ts), so only the traffic version carries one here. */
 function school(): CarDef {
   return dress('corolla', '04102', { paintSty: WHITE, bars: [{ on: 'side', pts: [[0.98, 0.5], [-0.85, 0.52]], w: 0.06, h: 0.004, sty: YELLOW }] }, k => {
-    const plateL = (on: Where, a: number, y: number, h: number) => { const e2 = k.hi ? 0.003 : 0.011, s = h * 0.72, p = (u: number, v: number): V3 => { const e = on === 'left' ? -1 : 1, q = on === 'front' || on === 'rear' ? k.S.on(on, Math.abs(a + u), y + v) : k.S.on('side', a + u, y + v), f = on === 'front' || on === 'rear' ? (a + u < 0 ? -1 : 1) : e; return [q.x + q.nx * e2, q.y + q.ny * e2, f * (q.z + q.nz * e2)]; }; const c: V3[] = [p(-s, -s), p(s, -s), p(s, s), p(-s, s)], flip = on === 'left' || on === 'front'; k.once.add(flip ? quad(c[1], c[0], c[3], c[2]) : quad(c[0], c[1], c[2], c[3]), { c: 0xffffff, r: 0.4 }); word(k, 'L', h, on, a, y - h / 2, RED); };
+    const plateL = (on: Where, a: number, y: number, h: number) => { const e2 = k.hi ? 0.005 : 0.011, s = h * 0.72, p = (u: number, v: number): V3 => { const e = on === 'left' ? -1 : 1, q = on === 'front' || on === 'rear' ? k.S.on(on, Math.abs(a + u), y + v) : k.S.on('side', a + u, y + v), f = on === 'front' || on === 'rear' ? (a + u < 0 ? -1 : 1) : e; return [q.x + q.nx * e2, q.y + q.ny * e2, f * (q.z + q.nz * e2)]; }; const flip = on === 'left' || on === 'front', n = k.hi ? 6 : 1, at = (i: number) => s * (2 * i / n - 1);
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const c: V3[] = [p(at(i), at(j)), p(at(i + 1), at(j)), p(at(i + 1), at(j + 1)), p(at(i), at(j + 1))]; k.once.add(flip ? quad(c[1], c[0], c[3], c[2]) : quad(c[0], c[1], c[2], c[3]), { c: 0xffffff, r: 0.4 }); }
+      if (k.hi) word(k, 'L', h, on, a, y - h / 2, RED, 0.012, 0.03); else word(k, 'L', h, on, a, y - h / 2, RED); };
     plateL('right', 0.42, 0.7, 0.2); plateL('left', 0.42, 0.7, 0.2); plateL('rear', 0.5, 0.88, 0.13); plateL('front', 0.42, 0.7, 0.11);
     if (k.hi) return; const x = -0.1, y = k.d.roofY(x), h = 0.2; k.once.add(box(0.24, h, 0.92), LIT, T(x, y + 0.02 + h / 2, 0)); board(k.once, k, 'LEARNER', 0.1, [x + 0.123, y + 0.075, 0], 'f', INK); board(k.once, k, 'LEARNER', 0.1, [x - 0.123, y + 0.075, 0], 'b', INK);
   });
