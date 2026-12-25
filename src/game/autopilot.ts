@@ -22,10 +22,12 @@ export class Autopilot {
     const n = p.lanes; if (p.edge.id !== this.on || this.lane < 0 || this.lane >= n) { this.on = p.edge.id; this.lane = Math.max(0, Math.min(n - 1, p.lane < 0 ? (p.lat > 0 ? n - 1 : 0) : p.lane)); }
     const m = N.next; let want = this.lane; if (m && N.goodNow && N.goodNow[this.lane] === false && N.dist < Math.max(600, v * 45)) { let b = 99; N.goodNow.forEach((g, i) => { if (g && Math.abs(i - this.lane) < Math.abs(b - this.lane)) b = i; }); if (b !== 99) want = this.lane + Math.sign(b - this.lane); }
     const siren = d.traffic.agents.some(a => { if (!a.siren || a.edge !== p.edge || a.dir !== p.dir || a.lane !== this.lane) return false; const b = p.s - a.s; return b > 0 && b < 90; }); if (siren) { const o = [this.lane + 1, this.lane - 1].filter(l => l >= 0 && l < n); want = o.find(l => this.clear(l, v)) ?? o[0] ?? want; }
+    // Free road to the car in front of the bonnet. Pulling out needs room, or the corner hits it.
+    let gap = 99, lv = 0; const hc = Math.cos(c.heading), hs = Math.sin(c.heading); for (const a of d.traffic.agents) { const dx = a.x - c.x, dy = a.y - c.y; if (Math.abs(dx) + Math.abs(dy) > 45 || Math.abs(a.z - c.z) > 3) continue; const f = dx * hc + dy * hs, l = dy * hc - dx * hs, q = f - (a.len + c.spec.length) / 2; if (f > 0 && Math.abs(l) < (a.wid + c.spec.width) / 2 + .15 && Math.abs(angle(a.h - c.heading)) < .8 && q < gap) { gap = q; lv = a.v; } }
     this.hold -= dt; let slot = Infinity; const left = p.edge.len - p.s;
     if (want !== this.lane && this.hold <= 0 && Math.abs(p.laneOff) < .5) {
       const right = want > this.lane; this.want(right ? 'right' : 'left'); d.mirror = right ? 1 : -1; this.stopSeen += dt;
-      if (this.stopSeen > (siren ? 1 : 1.4) && this.clear(want, v)) { this.lane = want; this.hold = 3.2; this.stopSeen = 0; } else if (this.stopSeen > 1.4 && N.dist < 650) slot = this.beside(want, v, N.dist < 85 ? 1 : 5);
+      if (this.stopSeen > (siren ? 1 : 1.4) && (gap > 6 || lv > v + 1) && this.clear(want, v)) { this.lane = want; this.hold = 3.2; this.stopSeen = 0; } else if (this.stopSeen > 1.4 && N.dist < 650) slot = this.beside(want, v, N.dist < 85 ? 1 : 5);
     } else if (this.hold <= 0) { this.stopSeen = 0; d.mirror = 0; const nx1 = arcs[k + 1] === undefined ? null : E(arcs[k + 1]), jt = nx1 && left < Math.max(40, v * 4) && (w.nodes.get(p.dir === 1 ? p.edge.b : p.edge.a)?.length ?? 0) > 2 ? angle(w.at(nx1.e, nx1.dir, 1, 0).h - w.at(p.edge, p.dir, p.edge.len - 1, 0).h) : 0, turn = Math.abs(jt) > .45 ? (jt < 0 ? 'right' : 'left') : m && N.dist < Math.max(45, v * 5) && m.kind !== 'arrive' && m.kind !== 'straight' ? /right/.test(m.kind) ? 'right' : /left|uturn/.test(m.kind) ? 'left' : m.kind === 'roundabout' ? (m.angle < -.8 ? 'right' : m.angle > .8 ? 'left' : 'off') : 'off' : 'off'; if (p.edge.flags & EF.ROUNDABOUT) this.want(this.leaving(arcs, k, E) && left < 30 ? 'right' : this.ind); else this.want(turn); }
 
     // Target speed: limits, bends and turns on the next 250 m.
@@ -41,6 +43,7 @@ export class Autopilot {
       s += L; ce = nx;
     }
     vt = Math.min(vt, slot);
+    if (gap < 40 && (this.hold > 0 || want !== this.lane)) cap(lv, gap - (this.hold > 0 ? 1.5 : 7), 2);
     if (!pts.length) return { steer: 0, throttle: 0, brake: .4, handbrake: false }; if (N.remaining < 200) cap(1.2, N.remaining - 14, 1.4);
     if (this.mustWait(here, left, v, arcs, k)) cap(0, left - 3 - c.spec.length / 2, 2);
     // In the wrong lane at the turn: stop and let the lane beside you clear, never cut across it.
