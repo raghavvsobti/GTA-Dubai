@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { light } from '../core/signals';
 import type { Agent, Kind, Traffic } from '../core/traffic';
-import { EF, type Edge, type Tile } from '../core/types';
+import type { Tile } from '../core/types';
 import type { Library, PropKey } from './library';
 import type { Scene3 } from './scene';
 import { Lawn } from './lawn';
 import { LimitSigns } from './limitSigns';
+import { Gantries } from './gantries';
 import { Salik } from './salik';
 import { Street } from './street';
 
@@ -18,10 +19,10 @@ interface Set { near: THREE.InstancedMesh; far: THREE.InstancedMesh; lampN: THRE
 export class Actors {
   private group = new THREE.Group(); private cars = new Map<Kind, Set>(); private peds: THREE.InstancedMesh[] = []; private props = new Map<PropKey, { near: THREE.InstancedMesh; far: THREE.InstancedMesh }>(); private sig!: THREE.InstancedMesh; private sigState!: THREE.InstancedBufferAttribute; private sigs: { x: number; y: number; z: number; h: number; c: any; phase: number }[] = [];
   private dirty = true; private px = 1e9; private py = 0; private skyline: THREE.InstancedMesh | null = null; private skyData: number[][] = []; private signs = new Map<string, THREE.Group>(); private landmarks: { o: THREE.Object3D; x: number; y: number; z: number }[] = [];
-  /** plants, parked cars, bays and furniture */ readonly street: Street; readonly lawn: Lawn;
+  /** plants, parked cars, bays and furniture */ readonly street: Street; readonly lawn: Lawn; /** direction boards */ readonly guides: Gantries;
   /** speed limit boards */ readonly limits: LimitSigns;
   /** toll gates */ readonly salik: Salik;
-  constructor(private s: Scene3, private lib: Library, private seed = 1) { this.street = new Street(s); this.lawn = new Lawn(s); this.limits = new LimitSigns(s); this.salik = new Salik(s); s.scene.add(this.group); s.onTile.push(() => { this.dirty = true; }); s.onDrop.push(k => { this.dirty = true; void k; }); s.onRebase.push(() => { this.dirty = true; for (const l of this.landmarks) s.p(l.x, l.y, l.z, l.o.position); this.sky(); }); this.build(); }
+  constructor(private s: Scene3, private lib: Library, private seed = 1) { this.street = new Street(s); this.lawn = new Lawn(s); this.guides = new Gantries(s, () => this.street.names, () => this.salik['sites']); this.limits = new LimitSigns(s); this.salik = new Salik(s); s.scene.add(this.group); s.onTile.push(() => { this.dirty = true; }); s.onDrop.push(k => { this.dirty = true; void k; }); s.onRebase.push(() => { this.dirty = true; for (const l of this.landmarks) s.p(l.x, l.y, l.z, l.o.position); this.sky(); }); this.build(); }
 
   setLibrary(l: Library) { if (l.source === 'glb') void this.street.load('./').then(() => { this.dirty = true; }, e => console.warn('street models not used', e)); this.group.clear(); this.cars.clear(); this.props.clear(); this.peds = []; this.lib = l; this.build(); this.dirty = true; if (this.skyline) this.group.add(this.skyline); for (const q of this.landmarks) this.group.add(q.o); for (const g of this.signs.values()) this.group.add(g); }
   private build() {
@@ -38,7 +39,7 @@ export class Actors {
   private mat(x: number, y: number, z: number, h: number, pitch = 0, roll = 0) { E.set(roll, h, pitch); return M.compose(this.s.p(x, y, z, V), Q.setFromEuler(E), ONE); }
 
   update(tr: Traffic | null, camX: number, camY: number, dt: number) {
-    void dt; this.street.update(); this.lawn.update(); this.limits.update(); this.salik.update(camX, camY); if (this.dirty || Math.hypot(camX - this.px, camY - this.py) > 40) { this.dirty = false; this.px = camX; this.py = camY; this.place(camX, camY); this.sky(); }
+    void dt; this.street.update(); this.lawn.update(); this.guides.update(camX, camY); this.limits.update(); this.salik.update(camX, camY); if (this.dirty || Math.hypot(camX - this.px, camY - this.py) > 40) { this.dirty = false; this.px = camX; this.py = camY; this.place(camX, camY); this.sky(); }
     const n = new Map<Kind, [number, number]>(), blink = performance.now() % 700 < 350 ? 1 : 0, night = this.lib.night[0]?.value ?? 0;
     for (const a of tr?.agents ?? []) {
       const s = this.cars.get(a.kind)!, c = n.get(a.kind) ?? n.set(a.kind, [0, 0]).get(a.kind)!, d = Math.hypot(a.x - camX, a.y - camY), near = d < 85 && c[0] < s.near.instanceMatrix.count, o = near ? s.near : s.far, i = near ? c[0]++ : c[1]++; if (i >= o.instanceMatrix.count) continue;
@@ -60,28 +61,15 @@ export class Actors {
     this.boards(cx, cy);
   }
 
-  /** Overhead direction boards and signs from reviewed corrections. Text comes from mapped signs. The board position is ours: real gantry positions are not in the data. */
+  /** Signs from reviewed corrections. The direction boards are in gantries.ts. */
   private boards(cx: number, cy: number) {
     const w = this.s.world, want = new Set<string>();
-    for (const t of w.tiles.values()) for (const b of t.signs) {
-      const e = w.edges.get(b.from), to = w.edges.get(b.to); if (!e || !to || e.cls > 4 || e.flags & EF.TUNNEL || !b.labels.length) continue; const dir = e.b === b.node ? 1 : -1, s = Math.max(2, e.len - (e.cls < 2 ? 90 : 35)), p = w.at(e, dir as 1 | -1, s, 0), d = Math.hypot(p.x - cx, p.y - cy); if (d > 520) continue;
-      const key = `${b.from}_${b.to}`; want.add(key); let g = this.signs.get(key); if (!g) { if (this.signs.size > 26) continue; g = this.board(b, e, to); const o = w.at(e, dir as 1 | -1, s, 0); g.userData.at = [o.x, o.y, w.surface(o.x, o.y, o.z).z, o.h]; g.rotation.y = o.h; this.signs.set(key, g); this.group.add(g); } const a = g.userData.at; this.s.p(a[0], a[1], a[2], g.position);
-    }
     for (const t of w.tiles.values()) for (const q of t.posts ?? []) {
       if (Math.hypot(q.x - cx, q.y - cy) > 260) continue; const key = `p${q.x}_${q.y}_${q.kind}`; want.add(key); let g = this.signs.get(key);
       if (!g) { if (this.signs.size > 40) continue; g = signPost(q.kind, q.text); g.userData.at = [q.x, q.y, w.surface(q.x, q.y, w.terrain(q.x, q.y)).z]; g.rotation.y = q.heading; this.signs.set(key, g); this.group.add(g); } const a = g.userData.at; this.s.p(a[0], a[1], a[2], g.position);
     }
     for (const [k, g] of this.signs) if (!want.has(k)) { this.group.remove(g); g.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); const q = m.material as THREE.MeshStandardMaterial; q.map?.dispose(); q.dispose(); } }); this.signs.delete(k); }
   }
-  private board(b: Tile['signs'][0], e: Edge, to: Edge) {
-    const W = 512, H = 256, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d')!, hi = e.cls < 2 || to.cls < 2; x.fillStyle = hi ? '#0b5d3b' : '#0f4c8a'; x.fillRect(0, 0, W, H); x.strokeStyle = '#fff'; x.lineWidth = 6; x.strokeRect(9, 9, W - 18, H - 18); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
-    const isAr = (s: string) => /[\u0600-\u06ff]/.test(s), L = [...new Set(b.labels)].slice(0, 4), step = (H - 40) / Math.max(L.length, 2); L.forEach((s, i) => { let f = Math.min(54, step * .7); const font = () => { x.font = `600 ${f}px "Readex Pro Variable", Arial, sans-serif`; }; font(); while (x.measureText(s).width > W - 60 && f > 16) { f -= 2; font(); } x.direction = isAr(s) ? 'rtl' : 'ltr'; x.fillText(s, W / 2, 20 + step * (i + .5)); });
-    if (b.exit) { x.fillStyle = '#ffd400'; x.fillRect(W - 130, 0, 130, 46); x.fillStyle = '#111'; x.font = '700 30px Arial'; x.fillText(b.exit, W - 65, 24); }
-    const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; const g = new THREE.Group(), pole = new THREE.MeshStandardMaterial({ color: 0x8b9297, roughness: .5, metalness: .6 }), half = e.hw + .8, right = to.x.length > 1 && Math.abs(e.hw) > 0 ? this.side(e, to, b.node) : 0;
-    const face = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 2.8), new THREE.MeshStandardMaterial({ map: tx, roughness: .45, emissive: 0xffffff, emissiveMap: tx, emissiveIntensity: .12 })); face.rotation.y = -Math.PI / 2; face.position.set(-.12, 7.6, right * Math.max(0, half - 3.6)); const back = new THREE.Mesh(new THREE.BoxGeometry(.08, 2.8, 5.6), pole); back.position.set(0, 7.6, face.position.z); g.add(face, back);
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(.28, .28, half * 2), pole); arm.position.y = 9.1; const p1 = new THREE.Mesh(new THREE.BoxGeometry(.32, 9.2, .32), pole), p2 = p1.clone(); p1.position.set(0, 4.6, half); p2.position.set(0, 4.6, -half); p1.castShadow = p2.castShadow = back.castShadow = true; g.add(arm, p1, p2); return g;
-  }
-  private side(e: Edge, to: Edge, node: number) { const end = e.b === node, n = e.x.length, h = end ? Math.atan2(e.y[n - 1] - e.y[n - 2], e.x[n - 1] - e.x[n - 2]) : Math.atan2(e.y[0] - e.y[1], e.x[0] - e.x[1]), s = to.a === node, m = to.x.length, k = Math.min(m - 1, 4), q = s ? Math.atan2(to.y[k] - to.y[0], to.x[k] - to.x[0]) : Math.atan2(to.y[m - 1 - k] - to.y[m - 1], to.x[m - 1 - k] - to.x[m - 1]), d = Math.atan2(Math.sin(q - h), Math.cos(q - h)); return d < -.04 ? 1 : d > .04 ? -1 : 0; }
 }
 const C = new THREE.Color(); export type { Agent };
 
