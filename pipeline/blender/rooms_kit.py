@@ -69,13 +69,13 @@ _K = [0, 0]
 @contextmanager
 def gang(axis='x'):
     """Many equal thin things in one row along axis: slats, flutes, blinds, keys. Their light goes side by side into one smooth piece of the light map, not into hundreds of slivers.
-    Call step() before each thing."""
+    Call cell() before each thing."""
     old = _K[:]; gang.count = getattr(gang, 'count', 0) + 1; _K[:] = [gang.count, 0]
     try: yield
     finally: _K[:] = old
 
 
-def step(): _K[1] += 1
+def cell(): _K[1] += 1
 
 
 def swing(name, clip, keys): MOVES.append((name, clip, keys)); return name
