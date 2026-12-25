@@ -1,7 +1,8 @@
 import type { Dict, SayContext } from '../i18n';
 import base from './content/ar';
 import { STORY_WORDS } from '../../game/story/missions';
-const content = { ...STORY_WORDS.ar, ...base };
+import { OUTING_WORDS } from '../../game/story/outings';
+const content = { ...OUTING_WORDS.ar, ...STORY_WORDS.ar, ...base };
 
 const ui: Dict['ui'] = {
   app: 'قُد في دبي', tagline: 'تعلّم الطرق الحقيقية قبل أن تقودها',

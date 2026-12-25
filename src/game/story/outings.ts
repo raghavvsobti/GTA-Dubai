@@ -1,8 +1,140 @@
-import type { Mission } from '../api';
+import type { Mission, PlacePoint } from '../api';
+import { P } from '../content';
 import type { OutingId } from '../life';
-import type { Beat } from './types';
+import { SP } from './missions';
+import type { Beat, CastMember, Line, Pose, Step, Text, Who } from './types';
 
-/** Evenings out that the player repeats. They play beside the story, src/game/life.ts holds price and rules. */
-export const OUTING_BEATS: Partial<Record<OutingId, Beat[]>> = {};
-export const OUTING_MISSIONS: Mission[] = [];
-export const OUTING_WORDS: { ar: Record<string, string>; hi: Record<string, string> } = { ar: {}, hi: {} };
+/** Evenings out that the player repeats. They play beside the story, src/game/life.ts holds price and rules. The rules for lines are in docs/STORY.md. */
+const T = (en: string, ar: string, hi: string): Text => ({ en, ar, hi });
+const as = (who: Who) => (en: string, ar: string, hi: string): Line => ({ who, text: T(en, ar, hi) });
+const me = as('hero'), arjun = as('friend'), leena = as('hr'), joel = as('flatmate'), saif = as('guide');
+const pl = (name: string, ar: string, x: number, y: number, kind: string, district: string): PlacePoint => ({ name, ar, x, y, kind, district });
+/** Places of the evenings. The desert and the beach stand where their stages are, src/render/outings. */
+export const OP = {
+  dunes: pl('Dunes near Al Lahbab', 'كثبان قرب لهباب', 29000, -26800, 'nature', 'Lahbab'), dhow: pl('Dhow pier, Dubai Marina', 'رصيف الداو، دبي مارينا', -16400, -18480, 'marina', 'Dubai Marina'),
+  deck: pl('View deck, Downtown', 'منصة المشاهدة، وسط المدينة', -2605, -5294, 'landmark', 'Downtown Dubai'), beach: pl('Beach club, Umm Suqeim', 'نادي الشاطئ، أم سقيم', -10690, -10830, 'beach', 'Umm Suqeim'),
+};
+const member = (who: Who, pose: Pose, right: number, ahead: number, turn: number): CastMember => ({ who, pose, right, ahead, turn });
+const pair = (who: Who, hero: Pose = 'listen', pose: Pose = 'talk', third: CastMember[] = []) => [member('hero', hero, .6, 0, 90), member(who, pose, -.6, 0, -90), ...third];
+/** On chairs: across a table, or side by side. */
+const table = (who: Who) => [member('hero', 'sit', 0, -.7, 0), member(who, 'sit', 0, .7, 180)], sofa = (who: Who) => [member('hero', 'sit', .55, 0, 18), member(who, 'sit', -.55, 0, -18)];
+const step = (id: string, d: Step['do'], text: Text, say?: Line, after?: Line, sec?: number): Step => ({ id, do: d, text, ...(sec ? { sec } : {}), ...(say ? { say } : {}), ...(after ? { after } : {}) });
+const base = (id: string, title: Text, goal: Text) => ({ id, chapter: 'city', day: 1, title, goal });
+const drives = { choice: 'way', is: ['drive'] }, rides = { choice: 'way', is: ['taxi'] };
+const again = T('The car stopped too early. Take a breath, the evening waits for you.', 'توقفت السيارة قبل الوصول. خذ نفساً، المساء ينتظرك.', 'गाड़ी पहले ही रुक गई। एक साँस लें, शाम आपका इंतज़ार करेगी।');
+const cab = (id: string, line: Text): Beat => ({ ...base(id, T('Taxi', 'سيارة أجرة', 'टैक्सी'), T('Leave the car at home.', 'اترك السيارة في البيت.', 'गाड़ी घर पर छोड़ें।')), t: 'card', when: rides, text: line });
+const end = (id: string, text: Text): Beat => ({ ...base(id, T('Home', 'إلى البيت', 'घर'), T('The evening is over.', 'انتهى المساء.', 'शाम पूरी हुई।')), t: 'card', text });
+
+export const OUTING_BEATS: Partial<Record<OutingId, Beat[]>> = {
+  safari: [
+    { ...base('o-safari-call', T('Saif is downstairs', 'سيف في الأسفل', 'सैफ़ नीचे हैं'), T('Answer the guide.', 'أجب المرشد.', 'गाइड का फ़ोन उठाएँ।')), t: 'call', from: 'guide', lines: [
+      saif('Saif here. White car, in front of your door. Bring water and closed shoes.', 'معك سيف. سيارة بيضاء أمام بابك. أحضر ماء وحذاء مغلقاً.', 'सैफ़ बोल रहा हूँ। सफ़ेद गाड़ी, आपके दरवाज़े पर। पानी और बंद जूते ले आइए।'),
+      me('Shoes are on. Joel comes too, he brings bread.', 'الحذاء جاهز. جويل معنا أيضاً ومعه خبز.', 'जूते तैयार हैं। जोएल भी आ रहे हैं, रोटी के साथ।'),
+      saif('Bread is good. Two more cars wait at the sand. We never go in alone.', 'الخبز جيد. سيارتان تنتظران عند الرمل. لا ندخل وحدنا أبداً.', 'रोटी अच्छी बात है। रेत के पास दो गाड़ियाँ और हैं। हम कभी अकेले अंदर नहीं जाते।')] },
+    { ...base('o-safari-air', T('At the edge of the sand', 'عند حافة الرمل', 'रेत के किनारे'), T('Help Saif to get the car ready.', 'ساعد سيف في تجهيز السيارة.', 'गाड़ी तैयार करने में सैफ़ की मदद करें।')), t: 'task', at: OP.dunes, live: 'dune-edge', hour: 16.4, cast: pair('guide', 'listen', 'talk', [member('flatmate', 'stand', .9, -.9, 0)]), steps: [
+      step('air', 'hold', T('Let the air out', 'أخرج الهواء', 'हवा निकालें'), saif('From 35 down to 15. Hold the valve and count with me.', 'من 35 إلى 15. اضغط على الصمام وعدّ معي.', '35 से 15 तक। वॉल्व दबाए रखें और मेरे साथ गिनें।'), saif('Good. Now the tyre has a big foot. On the road back we fill it again.', 'جيد. صار للإطار قدم كبيرة. ونملؤه من جديد قبل طريق العودة.', 'बढ़िया। अब टायर का पैर बड़ा हो गया। वापसी की सड़क से पहले फिर भरेंगे।'), 3),
+      step('bag', 'press', T('Put the rubbish bag in the car', 'ضع كيس القمامة في السيارة', 'कचरे का थैला गाड़ी में रखें'), saif('This bag comes back full. Camels eat plastic, and it kills them.', 'هذا الكيس يعود ممتلئاً. الجمال تأكل البلاستيك فيقتلها.', 'यह थैला भरकर लौटता है। ऊँट प्लास्टिक खा लेते हैं और मर जाते हैं।'), joel('My bread has a paper bag. Even the camel is safe.', 'خبزي في كيس من الورق. حتى الجمل في أمان.', 'मेरी रोटी काग़ज़ के थैले में है। ऊँट भी सुरक्षित।')),
+      step('belt', 'press', T('Fasten the belt', 'اربط الحزام', 'बेल्ट बाँधें'), saif('Belts on, all three. No belt, no dune.', 'الأحزمة للجميع. لا حزام، لا كثبان.', 'तीनों बेल्ट बाँधें। बेल्ट नहीं तो टीला नहीं।'), saif('Now hold the grip over the door, not the driver.', 'والآن أمسك المقبض فوق الباب، لا السائق.', 'अब दरवाज़े के ऊपर वाला हैंडल पकड़ें, ड्राइवर को नहीं।'))] },
+    { ...base('o-safari-ride', T('Over the dunes', 'فوق الكثبان', 'टीलों के ऊपर'), T('Ride over the dunes with Saif.', 'اركب مع سيف فوق الكثبان.', 'सैफ़ के साथ टीलों पर सवारी करें।')), t: 'scene', at: OP.dunes, live: 'dune-ride', hour: 17.1, cast: pair('guide', 'listen', 'talk', [member('flatmate', 'sit', .9, -.9, 0)]), lines: [
+      saif('One car in front, one behind. The first one looks for the way, the last one counts us.', 'سيارة أمامنا وأخرى خلفنا. الأولى تبحث عن الطريق، والأخيرة تعدّنا.', 'एक गाड़ी आगे, एक पीछे। पहली रास्ता देखती है, आख़िरी हमें गिनती है।'),
+      me('And what do you look at?', 'وأنت، إلى ماذا تنظر؟', 'और आप क्या देखते हैं?'),
+      saif('The light. A dune with no shadow fools you every time.', 'إلى الضوء. الكثيب الذي بلا ظل هو الذي يخدعك.', 'रोशनी। जिस टीले की छाया न हो, वही धोखा देता है।'),
+      joel('My stomach went left. We went right.', 'معدتي ذهبت يساراً ونحن ذهبنا يميناً.', 'मेरा पेट बाएँ गया, हम दाएँ।'),
+      saif('See the small tracks? A fox. We keep to our own line and leave its home alone.', 'هل ترى الآثار الصغيرة؟ ثعلب. نبقى على خطنا ونترك بيته بسلام.', 'छोटे निशान दिख रहे हैं? लोमड़ी। हम अपनी लकीर पर रहते हैं, उसका घर नहीं छेड़ते।'),
+      me('It is like Sheikh Zayed Road, only the road moves too.', 'كأننا في شارع الشيخ زايد، لكن الشارع يتحرك أيضاً.', 'बिल्कुल Sheikh Zayed Road जैसा, बस यहाँ सड़क भी चलती है।'),
+      saif('Up there we stop. In ten minutes the sun does the talking.', 'سنتوقف هناك في الأعلى. بعد عشر دقائق تتكلم الشمس.', 'ऊपर रुकेंगे। दस मिनट में सूरज बोलेगा।')] },
+    { ...base('o-safari-crest', T('On the ridge', 'على القمة', 'चोटी पर'), T('Take a picture of the sunset.', 'التقط صورة للغروب.', 'सूर्यास्त की तस्वीर लें।')), t: 'task', at: OP.dunes, live: 'dune-crest', hour: 17.85, cast: pair('guide', 'listen', 'talk', [member('flatmate', 'stand', .9, -.9, 0)]), steps: [
+      step('photo', 'look', T('Hold the phone still', 'ثبّت الهاتف', 'फ़ोन स्थिर रखें'), joel('Take one for my mother. She thinks I live in a bakery.', 'التقط واحدة لأمي. تظن أنني أعيش في المخبز.', 'एक तस्वीर मेरी माँ के लिए। उन्हें लगता है मैं बेकरी में रहता हूँ।'), me('Sun, sand, Joel, bread. All of it is in.', 'الشمس والرمل وجويل والخبز. كل شيء في الصورة.', 'सूरज, रेत, जोएल, रोटी। सब आ गया।'), 2),
+      step('sand', 'press', T('Feel the sand', 'المس الرمل', 'रेत छूकर देखें'), saif('Put your hand in. Warm on top, cold below. The desert packs for the night.', 'أدخل يدك. دافئ في الأعلى وبارد في الأسفل. الصحراء تستعد لليل.', 'हाथ अंदर डालिए। ऊपर गर्म, नीचे ठंडी। रेगिस्तान रात की तैयारी करता है।'), me('Then we follow the fire. I smell dinner.', 'إذن نتبع النار. رائحة العشاء وصلت.', 'तो आग की ओर चलें। खाने की ख़ुशबू आ रही है।'))] },
+    { ...base('o-safari-camp', T('Fire and coffee', 'نار وقهوة', 'आग और क़हवा'), T('Drink a cup of Arabic coffee.', 'اشرب فنجان قهوة عربية.', 'अरबी क़हवे का एक प्याला पिएँ।')), t: 'task', at: OP.dunes, live: 'camp', hour: 19.4, cast: [member('hero', 'floor', .55, .25, 12), member('guide', 'floortalk', -.55, .25, -12)], steps: [
+      step('cup', 'press', T('Take the cup with the right hand', 'خذ الفنجان باليد اليمنى', 'प्याला दाएँ हाथ से लें'), saif('Coffee with cardamom. The cup is small, so nobody has to hurry.', 'قهوة بالهيل. الفنجان صغير حتى لا يستعجل أحد.', 'इलायची वाला क़हवा। प्याला छोटा है, ताकि किसी को जल्दी न हो।'), me('It tastes like a garden with a cookbook.', 'طعمها كحديقة تعرف الطبخ.', 'स्वाद ऐसा, जैसे कोई बग़ीचा खाना बनाना जानता हो।')),
+      step('shake', 'press', T('Shake the empty cup', 'هز الفنجان الفارغ', 'ख़ाली प्याला हिलाएँ'), saif('Shake the cup when you have enough. If not, we pour until sunrise.', 'هز الفنجان عندما تكتفي. وإلا نصب لك حتى الشروق.', 'बस हो जाए तो प्याला हिला दीजिए। नहीं तो सुबह तक भरते रहेंगे।'), saif('The falcon on the stand has worked all afternoon. She rests now, so do we.', 'الصقر على الحامل عمل طوال العصر. يرتاح الآن ونحن أيضاً.', 'अड्डे पर बैठी बाज़ ने पूरी दोपहर काम किया। अब वह आराम करेगी, और हम भी।')),
+      step('stars', 'press', T('Look up at the stars', 'انظر إلى النجوم', 'तारों को देखें'), me('In the city I counted four stars. Here I stop at two hundred.', 'في المدينة عددت أربع نجوم. هنا أتوقف عند مئتين.', 'शहर में चार तारे गिने थे। यहाँ दो सौ पर गिनती बंद।'), saif('They were there all the time. You only had to turn off the lamps.', 'كانت هناك طوال الوقت. كان عليك فقط أن تطفئ المصابيح.', 'वे हमेशा वहीं थे। बस बत्तियाँ बुझानी थीं।'))] },
+    end('o-safari-end', T('The tyres are full again, the rubbish bag too. Saif drops you at your door. There is sand in your shoes for a week.', 'امتلأت الإطارات من جديد، وكيس القمامة أيضاً. يوصلك سيف إلى بابك. ويبقى الرمل في حذائك أسبوعاً.', 'टायर फिर भरे हैं, कचरे का थैला भी। सैफ़ आपको दरवाज़े तक छोड़ते हैं। जूतों में हफ़्ते भर रेत रहेगी।')),
+  ],
+  club: [
+    { ...base('o-club-drive', T('To the music', 'إلى الموسيقى', 'संगीत की ओर'), T('Drive to the roof club in Business Bay.', 'قُد إلى نادي السطح في الخليج التجاري.', 'Business Bay के रूफ़ क्लब तक गाड़ी ले जाएँ।')), t: 'drive', when: drives, mission: 'o-club', pass: 0, retry: again, lines: [
+      arjun('You drive, so your glass holds juice tonight. The limit at the wheel is zero, no small sip.', 'أنت تقود، إذن كأسك عصير الليلة. الحد خلف المقود صفر، ولا رشفة صغيرة.', 'गाड़ी तुम्हारे हाथ में है, तो आज गिलास में जूस। सीमा शून्य है, एक घूँट भी नहीं।'),
+      arjun('The law says AED 20,000 to 100,000, prison, or both. Mango costs 25.', 'القانون يقول من 20,000 إلى 100,000 درهم، أو السجن، أو كلاهما. والمانجو بـ 25.', 'क़ानून कहता है 20,000 से 100,000 दिरहम, जेल, या दोनों। आम का जूस 25 का है।'),
+      arjun('There is the building. Slow down for the car park, the ramp is steep.', 'هذا هو المبنى. خفف السرعة عند الموقف، فالمنحدر حاد.', 'वह रही इमारत। पार्किंग से पहले धीरे, ढलान खड़ी है।')] },
+    cab('o-club-taxi', T('The car key hangs on its hook. The taxi waits, and it is booked for the way back too.', 'مفتاح السيارة معلّق في مكانه. سيارة الأجرة تنتظر، وهي محجوزة للعودة أيضاً.', 'गाड़ी की चाबी खूँटी पर है। टैक्सी नीचे खड़ी है, और वापसी के लिए भी बुक है।')),
+    { ...base('o-club-in', T('Above the city', 'فوق المدينة', 'शहर के ऊपर'), T('Find Arjun and Leena on the roof.', 'ابحث عن أرجون ولينا على السطح.', 'छत पर अर्जुन और लीना को ढूँढें।')), t: 'scene', at: SP.club, room: 'club', hour: 22.2, cast: pair('friend', 'listen', 'talk', [member('hr', 'listen', .9, -.9, 0)]), lines: [
+      arjun('You made it. Look at the window first, then at the prices.', 'وصلت أخيراً. انظر إلى النافذة أولاً ثم إلى الأسعار.', 'आ ही गए। पहले खिड़की देखो, फिर क़ीमतें।'),
+      me('The Burj wears its evening lights. I feel underdressed.', 'البرج يرتدي أضواء السهرة. أشعر أن ملابسي بسيطة.', 'बुर्ज ने शाम की रोशनी पहनी है। अपने कपड़े फीके लग रहे हैं।'),
+      leena('The bar has eleven juices. I planned the evening: mango at ten, mint at eleven.', 'في البار أحد عشر عصيراً. خططت للسهرة: مانجو في العاشرة ونعناع في الحادية عشرة.', 'बार में ग्यारह तरह के जूस हैं। मेरी योजना: दस बजे आम, ग्यारह बजे पुदीना।'),
+      arjun('She made a table for it. With colours.', 'صنعت جدولاً لذلك. وبالألوان.', 'इन्होंने इसकी तालिका बनाई है। रंगों के साथ।'),
+      leena('And the last line says how everybody gets home. Keys and glasses never mix.', 'والسطر الأخير يقول كيف يعود كل واحد إلى بيته. المفاتيح والكؤوس لا تجتمع.', 'और आख़िरी पंक्ति में लिखा है कि कौन घर कैसे जाएगा। चाबी और जाम कभी साथ नहीं।'),
+      me('One question. What do people here do with their arms?', 'سؤال واحد. ماذا يفعل الناس هنا بأذرعهم؟', 'एक सवाल। यहाँ लोग अपने हाथों का क्या करते हैं?')] },
+    { ...base('o-club-dance', T('On the floor', 'على حلبة الرقص', 'डांस फ़्लोर पर'), T('Dance until the song ends.', 'ارقص حتى تنتهي الأغنية.', 'गाना ख़त्म होने तक नाचें।')), t: 'scene', at: SP.club, room: 'club', hour: 22.8, cast: [member('hero', 'dance2', .7, .1, 70), member('friend', 'dance1', -.7, .1, -70), member('hr', 'dance3', .1, 1.1, 180)], lines: [
+      arjun('Left, right, and now pretend you look for a parking space.', 'يسار، يمين، والآن كأنك تبحث عن موقف.', 'बाएँ, दाएँ, और अब ऐसे जैसे पार्किंग ढूँढ रहे हो।'),
+      me('This one I practised for months.', 'هذه الحركة تدربت عليها أشهراً.', 'इसका अभ्यास तो महीनों से है।'),
+      leena('The panels under us light up in time. I counted, they are never late.', 'المربعات تحتنا تضيء مع الإيقاع. راقبتها، لا تتأخر أبداً.', 'नीचे के पैनल ताल पर जलते हैं। मैंने गिना है, कभी देर नहीं करते।'),
+      arjun('Leena, tonight you are not in the office.', 'لينا، الليلة لست في المكتب.', 'लीना, आज रात आप दफ़्तर में नहीं हैं।'),
+      leena('The office never had a floor like this. One more song, then water, then home.', 'لم تكن في المكتب أرضية كهذه. أغنية أخرى، ثم ماء، ثم البيت.', 'दफ़्तर में ऐसा फ़र्श कभी था ही नहीं। एक गाना और, फिर पानी, फिर घर।')] },
+    { ...end('o-club-home', T('You drive home with clear eyes and a taste of mango. Behind you, the taxis stand in a long row.', 'تعود بسيارتك بعينين صافيتين وطعم المانجو. وخلفك صف طويل من سيارات الأجرة.', 'साफ़ आँखों और आम के स्वाद के साथ घर की ड्राइव। पीछे टैक्सियों की लंबी क़तार खड़ी है।')), when: drives },
+    { ...end('o-club-back', T('The taxi brings you home. Your car stays shut until noon tomorrow. The rule hangs on the fridge, written by Leena.', 'سيارة الأجرة توصلك إلى البيت. وسيارتك تبقى مغلقة حتى ظهر الغد. القاعدة معلقة على الثلاجة بخط لينا.', 'टैक्सी आपको घर पहुँचाती है। आपकी गाड़ी कल दोपहर तक बंद रहेगी। नियम फ़्रिज पर लगा है, लीना की लिखावट में।')), when: rides },
+  ],
+  dhow: [
+    { ...base('o-dhow-drive', T('To the pier', 'إلى الرصيف', 'घाट की ओर'), T('Drive to the dhow pier in Dubai Marina.', 'قُد إلى رصيف الداو في دبي مارينا.', 'Dubai Marina के ढो घाट तक गाड़ी ले जाएँ।')), t: 'drive', when: drives, mission: 'o-dhow', pass: 0, retry: again, lines: [
+      joel('The boat leaves at eight. I start work at four, so we eat fast and look slowly.', 'القارب يغادر في الثامنة. عملي يبدأ في الرابعة، لذلك نأكل بسرعة وننظر ببطء.', 'नाव आठ बजे निकलती है। मेरा काम चार बजे शुरू होता है, तो खाएँगे जल्दी और देखेंगे धीरे।'),
+      joel('Marina streets go one way around the water. Miss the exit and we see everything twice.', 'شوارع المارينا باتجاه واحد حول الماء. إن فاتنا المخرج رأينا كل شيء مرتين.', 'Marina की सड़कें पानी के चारों ओर एक तरफ़ा हैं। निकास छूटा तो सब कुछ दो बार दिखेगा।'),
+      joel('I see lamps on the water. Park here, I smell the grill.', 'أرى مصابيح على الماء. اركن هنا، رائحة الشواء وصلت.', 'पानी पर बत्तियाँ दिख रही हैं। यहीं पार्क करो, ग्रिल की ख़ुशबू आ रही है।')] },
+    cab('o-dhow-taxi', T('Joel shares the taxi and the rest of a warm loaf. The boat waits at the pier.', 'جويل يشاركك سيارة الأجرة وبقية رغيف دافئ. والقارب ينتظر عند الرصيف.', 'जोएल टैक्सी भी बाँटते हैं और गर्म रोटी भी। नाव घाट पर खड़ी है।')),
+    { ...base('o-dhow-deck', T('Between the towers', 'بين الأبراج', 'टावरों के बीच'), T('Have dinner on the upper deck.', 'تناول العشاء على السطح العلوي.', 'ऊपर के डेक पर खाना खाएँ।')), t: 'scene', at: OP.dhow, live: 'dhow', hour: 20.2, cast: table('flatmate'), lines: [
+      joel('Behind our thin wall I heard your alarm. Here I hear only water.', 'خلف جدارنا الرقيق كنت أسمع منبهك. هنا لا أسمع إلا الماء.', 'उस पतली दीवार के पीछे तुम्हारा अलार्म सुनाई देता था। यहाँ सिर्फ़ पानी।'),
+      me('And I heard yours. At four in the morning.', 'وأنا كنت أسمع منبهك. في الرابعة صباحاً.', 'और यहाँ तक तुम्हारा। सुबह चार बजे वाला।'),
+      joel('Look up. Every lit window is somebody who still washes the dishes.', 'انظر إلى الأعلى. كل نافذة مضاءة شخص ما زال يغسل الصحون.', 'ऊपर देखो। हर जलती खिड़की में कोई अब भी बर्तन धो रहा है।'),
+      me('The boat turns so slowly, the towers seem to dance.', 'القارب يدور ببطء حتى تبدو الأبراج كأنها ترقص.', 'नाव इतनी धीरे घूमती है कि टावर नाचते लगते हैं।'),
+      joel('My grandfather built boats like this one, all of wood. He said a boat has to creak, or it sleeps.', 'كان جدي يبني قوارب كهذا، كلها من الخشب. كان يقول إن القارب الذي لا يصرّ نائم.', 'मेरे दादा ऐसी ही लकड़ी की नावें बनाते थे। कहते थे, नाव चरमराए नहीं तो सो रही है।'),
+      me('Then this one is wide awake. Is the bread yours?', 'إذن هذا القارب يقظ جداً. هل الخبز من صنعك؟', 'तो यह पूरी तरह जागी हुई है। यह रोटी तुम्हारी है?'),
+      joel('Everybody on this deck eats my bread, and nobody knows it. I call this a good evening.', 'كل من على هذا السطح يأكل خبزي ولا يعرف ذلك. هذا مساء جميل.', 'इस डेक पर सब मेरी रोटी खा रहे हैं, और किसी को पता नहीं। अच्छी शाम इसी को कहते हैं।')] },
+    end('o-dhow-end', T('The boat ties up. Joel waves to the cook, and the cook waves back with a loaf.', 'يرسو القارب. يلوّح جويل للطباخ، ويرد الطباخ ملوّحاً برغيف.', 'नाव किनारे लगती है। जोएल रसोइए को हाथ हिलाते हैं, और रसोइया रोटी हिलाकर जवाब देता है।')),
+  ],
+  skydeck: [
+    { ...base('o-skydeck-drive', T('To Downtown', 'إلى وسط المدينة', 'Downtown की ओर'), T('Drive to the view deck in Downtown.', 'قُد إلى منصة المشاهدة في وسط المدينة.', 'Downtown के व्यू डेक तक गाड़ी ले जाएँ।')), t: 'drive', when: drives, mission: 'o-skydeck', pass: 0, retry: again, lines: [
+      leena('We go up for the blue hour. The sun is gone and the lamps wake up.', 'نصعد في الساعة الزرقاء. الشمس غابت والمصابيح تستيقظ.', 'हम नीले पहर में ऊपर जाएँगे। सूरज जा चुका है और बत्तियाँ जाग रही हैं।'),
+      leena('Many people on foot near the fountain. Slow, and look at both sides of each crossing.', 'مشاة كثيرون قرب النافورة. تمهل وانظر إلى جانبي كل معبر.', 'फव्वारे के पास बहुत लोग पैदल हैं। धीरे चलिए, हर क्रॉसिंग पर दोनों ओर देखिए।'),
+      leena('Here we are. The lift is faster than any car, and it has no speed cameras.', 'وصلنا. المصعد أسرع من أي سيارة، ولا رادارات فيه.', 'पहुँच गए। लिफ़्ट हर कार से तेज़ है, और उसमें कोई स्पीड कैमरा नहीं।')] },
+    cab('o-skydeck-taxi', T('The taxi stops in front of the tower. You lean back to see its top and lose your cap.', 'تتوقف سيارة الأجرة أمام البرج. تميل إلى الخلف لترى قمته فتسقط قبعتك.', 'टैक्सी टावर के सामने रुकती है। चोटी देखने के लिए सिर पीछे जाता है, और टोपी गिर जाती है।')),
+    { ...base('o-skydeck-view', T('The blue hour', 'الساعة الزرقاء', 'नीला पहर'), T('Look at the city from above.', 'شاهد المدينة من الأعلى.', 'शहर को ऊपर से देखें।')), t: 'task', at: OP.deck, live: 'skydeck', hour: 18.35, cast: pair('hr'), steps: [
+      step('telescope', 'hold', T('Turn the telescope', 'أدر المنظار', 'दूरबीन घुमाएँ'), leena('See the thin line of light? It is my metro. Nine years, and I never saw it whole.', 'ذلك الخط الرفيع من الضوء هو مترو كل يوم. تسع سنوات ولم أره كاملاً.', 'रोशनी की वह पतली लकीर मेरी मेट्रो है। नौ साल में उसे पूरा कभी नहीं देखा।'), me('Found it. And next to it Sheikh Zayed Road, twelve lanes and no horn up here.', 'وجدته. وبجانبه شارع الشيخ زايد، اثنا عشر مساراً ولا بوق يصل إلى هنا.', 'मिल गई। और बगल में Sheikh Zayed Road, बारह लेन, और यहाँ एक भी हॉर्न नहीं।'), 2),
+      step('home', 'press', T('Look for your home', 'ابحث عن بيتك', 'अपना घर ढूँढें'), leena('Now find your own window.', 'والآن ابحث عن نافذتك.', 'अब अपनी खिड़की ढूँढिए।'), me('Behind the park, left of the crane. I left the lamp on for the plant.', 'خلف الحديقة، يسار الرافعة. تركت المصباح مضاءً من أجل النبتة.', 'पार्क के पीछे, क्रेन के बाईं ओर। पौधे के लिए बत्ती जलती छोड़ी है।')),
+      step('photo', 'look', T('Hold still for the picture', 'اثبت للصورة', 'तस्वीर के लिए स्थिर रहें'), leena('One picture for the office. Straight face, please, it is for the wall.', 'صورة للمكتب. بوجه جاد من فضلك، ستُعلّق على الجدار.', 'एक तस्वीर दफ़्तर के लिए। गंभीर चेहरा रखिए, दीवार पर लगेगी।'), leena('You blinked. We keep it. Everybody on the wall blinks.', 'أغمضت عينيك. سنحتفظ بها. كل من على ذلك الجدار مغمض العينين.', 'आँखें बंद आईं। यही रखेंगे। उस दीवार पर सबकी आँखें बंद हैं।'), 2)] },
+    end('o-skydeck-end', T('Your ears pop on the way down. The city is loud again, and now you know its shape.', 'تنسد أذناك في طريق النزول. تعود المدينة صاخبة، لكنك صرت تعرف شكلها.', 'नीचे आते हुए कान बंद हो जाते हैं। शहर फिर शोर करता है, पर अब उसका आकार मालूम है।')),
+  ],
+  beachclub: [
+    { ...base('o-beach-drive', T('To the sea', 'إلى البحر', 'समुद्र की ओर'), T('Drive to the beach club in Umm Suqeim.', 'قُد إلى نادي الشاطئ في أم سقيم.', 'Umm Suqeim के बीच क्लब तक गाड़ी ले जाएँ।')), t: 'drive', when: drives, mission: 'o-beachclub', pass: 0, retry: again, lines: [
+      arjun('Sunglasses on. The low sun sits right at the end of every street.', 'ضع النظارة الشمسية. الشمس المنخفضة تجلس في نهاية كل شارع.', 'धूप का चश्मा लगाओ। ढलता सूरज हर गली के आख़िर में बैठा है।'),
+      arjun('School buses and bicycles here. Forty means forty.', 'حافلات مدرسية ودراجات هنا. أربعون تعني أربعين.', 'यहाँ स्कूल बसें और साइकिलें हैं। चालीस मतलब चालीस।'),
+      arjun('Leave nothing on the seats. In this heat even a lipstick turns into soup.', 'لا تترك شيئاً على المقاعد. في هذا الحر يصبح أحمر الشفاه حساء.', 'सीट पर कुछ मत छोड़ना। इस गर्मी में लिपस्टिक भी सूप बन जाती है।')] },
+    cab('o-beach-taxi', T('The driver smiles at your towel, your ball and your second towel. The sea is ten minutes away.', 'يبتسم السائق لمنشفتك وكرتك ومنشفتك الثانية. البحر على بعد عشر دقائق.', 'ड्राइवर आपका तौलिया, गेंद और दूसरा तौलिया देखकर मुस्कुराता है। समुद्र दस मिनट दूर है।')),
+    { ...base('o-beach-sofa', T('Feet up', 'استرخاء', 'आराम का समय'), T('Do nothing for an afternoon.', 'لا تفعل شيئاً طوال العصر.', 'एक दोपहर कुछ न करें।')), t: 'scene', at: OP.beach, live: 'beachclub', hour: 16.2, cast: sofa('friend'), lines: [
+      arjun('The sail over there is a hotel. One night costs more than my first car.', 'ذلك الشراع هناك فندق. ليلة واحدة فيه أغلى من سيارتي الأولى.', 'वह पाल जैसी चीज़ एक होटल है। एक रात मेरी पहली गाड़ी से महँगी है।'),
+      me('I bought your car. So I know the price.', 'أنا اشتريت سيارتك، لذلك أعرف السعر.', 'तुम्हारी गाड़ी ख़रीदी तो इधर ही आई है। दाम मालूम है।'),
+      arjun('No, you bought my second one. The first had a door made of tape.', 'تلك كانت الثانية. الأولى كان بابها من الشريط اللاصق.', 'वह दूसरी थी। पहली का दरवाज़ा टेप का बना था।'),
+      me('Sun cream first. Fifty, and again after two hours.', 'واقي الشمس أولاً. خمسون، ومرة أخرى بعد ساعتين.', 'पहले सनस्क्रीन। पचास वाली, और दो घंटे बाद फिर।'),
+      arjun('And water. The sun here works harder than both of us.', 'والماء. الشمس هنا تعمل أكثر منا نحن الاثنين.', 'और पानी। यहाँ सूरज हम दोनों से ज़्यादा काम करता है।'),
+      me('In my first week I looked at the sea from a bus. Now it looks at me.', 'في أسبوعي الأول رأيت البحر من الحافلة. الآن هو يراني.', 'पहले हफ़्ते में समुद्र बस की खिड़की से दिखा था। अब वह इधर देख रहा है।'),
+      arjun('Swim where the flag is green and the lifeguard sits. Last one in buys the juice.', 'اسبح حيث العلم أخضر والمنقذ في مكانه. الأخير يدفع ثمن العصير.', 'वहीं तैरना जहाँ झंडा हरा हो और लाइफ़गार्ड बैठा हो। जो आख़िर में पहुँचे, जूस उसी का।')] },
+    end('o-beach-end', T('Salt on the skin, sand in the car, and Arjun pays for the juice.', 'ملح على الجلد، ورمل في السيارة، وأرجون يدفع ثمن العصير.', 'त्वचा पर नमक, गाड़ी में रेत, और जूस के पैसे अर्जुन के।')),
+  ],
+};
+
+const D = (id: string, title: string, from: PlacePoint, to: PlacePoint, brief: string, objectives: string[], hazards: string[], time: number): Mission => ({ id, kind: 'journey', title, from, to, level: 1, reward: 0, brief, objectives, hazards, mode: 'mission', time, density: 'normal' });
+/** The drives of the evenings. They pay nothing. */
+export const OUTING_MISSIONS: Mission[] = [
+  D('o-club', 'Evening drive to the roof club', P.wtc, SP.club, 'Arjun and Leena wait on the roof. Tonight you drink juice.', ['Low beam on', 'No alcohol before or during the drive', 'Stop for people at crossings'], ['Saturday evening traffic'], 21.5),
+  D('o-dhow', 'To the dhow in the Marina', P.moe, OP.dhow, 'The boat leaves at eight. Joel sits beside you.', ['Low beam on', 'Choose the lane for the Marina early'], ['One-way streets around the water'], 19.4),
+  D('o-skydeck', 'To the deck above Downtown', P.safa, OP.deck, 'Leena booked the blue hour, the time after sunset.', ['Keep a two second gap', 'Look out for people on foot'], ['Many people near the fountain'], 17.6),
+  D('o-beachclub', 'An afternoon at the beach club', P.moe, OP.beach, 'Towels, a ball and Arjun are in the car. The sea waits in Umm Suqeim.', ['Keep to 40 in the side streets', 'Look out for bicycles'], ['Low sun in your eyes'], 15.4),
+];
+
+/** Arabic and Hindi for the English texts of the drives and the names of the places. */
+const W: [en: string, ar: string, hi: string][] = [
+  ['Dunes near Al Lahbab', 'كثبان قرب لهباب', 'Al Lahbab के पास टीले'], ['Dhow pier, Dubai Marina', 'رصيف الداو، دبي مارينا', 'ढो घाट, Dubai Marina'], ['View deck, Downtown', 'منصة المشاهدة، وسط المدينة', 'व्यू डेक, Downtown'], ['Beach club, Umm Suqeim', 'نادي الشاطئ، أم سقيم', 'बीच क्लब, Umm Suqeim'],
+  ['Evening drive to the roof club', 'مساءً إلى نادي السطح', 'शाम को रूफ़ क्लब तक'], ['Arjun and Leena wait on the roof. Tonight you drink juice.', 'أرجون ولينا ينتظران على السطح. الليلة تشرب العصير.', 'अर्जुन और लीना छत पर हैं। आज रात आप जूस पिएँगे।'], ['Stop for people at crossings', 'توقف للمشاة عند المعابر', 'क्रॉसिंग पर लोगों के लिए रुकें'], ['No alcohol before or during the drive', 'لا كحول قبل القيادة أو أثناءها', 'ड्राइव से पहले या बीच में शराब नहीं'], ['Saturday evening traffic', 'زحام مساء السبت', 'शनिवार शाम का ट्रैफ़िक'],
+  ['To the dhow in the Marina', 'إلى الداو في المارينا', 'Marina में ढो तक'], ['The boat leaves at eight. Joel sits beside you.', 'القارب يغادر في الثامنة. جويل يجلس بجانبك.', 'नाव आठ बजे निकलती है। जोएल आपके बगल में बैठे हैं।'], ['Choose the lane for the Marina early', 'اختر مسار المارينا مبكراً', 'Marina की लेन पहले से चुनें'], ['One-way streets around the water', 'شوارع باتجاه واحد حول الماء', 'पानी के चारों ओर एक तरफ़ा सड़कें'],
+  ['To the deck above Downtown', 'إلى المنصة فوق وسط المدينة', 'Downtown के ऊपर डेक तक'], ['Leena booked the blue hour, the time after sunset.', 'حجزت لينا الساعة الزرقاء، بعد الغروب.', 'लीना ने नीला पहर बुक किया है, सूर्यास्त के बाद का समय।'], ['Look out for people on foot', 'انتبه للمشاة', 'पैदल लोगों पर ध्यान दें'], ['Many people near the fountain', 'مشاة كثيرون قرب النافورة', 'फव्वारे के पास बहुत लोग'],
+  ['An afternoon at the beach club', 'عصر في نادي الشاطئ', 'बीच क्लब में एक दोपहर'], ['Towels, a ball and Arjun are in the car. The sea waits in Umm Suqeim.', 'المناشف والكرة وأرجون في السيارة. البحر ينتظر في أم سقيم.', 'तौलिये, गेंद और अर्जुन गाड़ी में हैं। समुद्र Umm Suqeim में है।'], ['Keep to 40 in the side streets', 'التزم بسرعة 40 في الشوارع الجانبية', 'छोटी सड़कों पर 40 की रफ़्तार रखें'], ['Look out for bicycles', 'انتبه للدراجات', 'साइकिलों पर ध्यान दें'], ['Low sun in your eyes', 'شمس منخفضة في عينيك', 'आँखों में ढलता सूरज'], ['Low beam on', 'شغّل الضوء المنخفض', 'लो बीम चालू करें'], ['Keep a two second gap', 'اترك مسافة ثانيتين', 'दो सेकंड की दूरी रखें'],
+];
+export const OUTING_WORDS: { ar: Record<string, string>; hi: Record<string, string> } = { ar: Object.fromEntries(W.map(w => [w[0], w[1]])), hi: Object.fromEntries(W.map(w => [w[0], w[2]])) };
