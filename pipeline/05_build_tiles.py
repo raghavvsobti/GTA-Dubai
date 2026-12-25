@@ -74,6 +74,8 @@ def prep_buildings(region, net, landmarks):
     for i, k in zip(a, b): lk[i] = luc[k]
     # Source buildings give way inside circles of radius `clear` (0 keeps all) and inside the outlines of `clear_poly`.
     lms = [(m["id"], shapely.union_all([shapely.Point(p).buffer(m.get("clear", 30)) for p in [(m["x"], m["y"]), *m.get("clear_at", [])]] + [shapely.make_valid(shapely.Polygon(q)) for q in m.get("clear_poly", [])])) for m in landmarks]
+    q, m = shapely.STRtree(shapely.points(xy)).query([z for _, z in lms], predicate="contains"); in_lm = {}
+    for a, b in sorted(zip(q.tolist(), m.tolist())): in_lm[b] = lms[a][0]
     out = []
     for i, x in enumerate(r):
         if x["is_underground"] or area[i] < 12: continue
@@ -97,9 +99,7 @@ def prep_buildings(region, net, landmarks):
             h *= 1 + ((int(x["id"][:6], 16) % 17) - 8) / 100
         if k is None: k = 1 if h < 11 and area[i] < 620 else 0 if h < 90 else 2
         nm = x["names"]
-        lm = ""
-        for lid, z in lms:
-            if z.contains(shapely.Point(xy[i])): lm = lid
+        lm = in_lm.get(i, "")
         ds = x["sources"][0]["dataset"]
         out.append((g[i], h, x["min_height"] or 0, k, inferred, ds != "OpenStreetMap", x["id"], bool(x["has_parts"]), lm, (nm or {}).get("primary") if h > 60 else None))
     pt = pq.read_table(RAW / "building_part.parquet", columns=["building_id", "height", "min_height", "num_floors", "min_floor", "roof_shape", "roof_height", "is_underground", "geometry"])
