@@ -2,12 +2,13 @@
  *  The UI never touches three.js or the world. The game never touches the DOM outside its canvas. */
 import type { Store } from '../core/store';
 import type { RoadGraph, Route, RouteOptions } from '../core/graph';
+import type { StoryApi, StoryState, StoryView, YardTask } from './story/types';
 import type { LaneAdvice, Maneuver, ManeuverKind } from '../core/guidance';
 
 export type Lang = 'en' | 'ar' | 'hi';
 export type Screen =
   | 'loading' | 'onboarding' | 'menu' | 'map' | 'missions' | 'garage' | 'showroom' | 'property' | 'school' | 'progress'
-  | 'settings' | 'driving' | 'paused' | 'results' | 'replay' | 'error';
+  | 'create' | 'scene' | 'card' | 'phone' | 'theory' | 'settings' | 'driving' | 'paused' | 'results' | 'replay' | 'error';
 export type Mode = 'free' | 'navigate' | 'commute' | 'school' | 'assessment' | 'mission' | 'memory' | 'hazard' | 'parking' | 'explore';
 export type CameraMode = 'cockpit' | 'chase' | 'bonnet' | 'bumper' | 'top' | 'free';
 export type Weather = 'clear' | 'haze' | 'fog' | 'rain' | 'dust' | 'sandstorm';
@@ -33,6 +34,8 @@ export interface Hud {
   };
   score: number; coach: Coach[]; signal: null | { state: 'red' | 'amber' | 'green'; dist: number };
   parking: null | { dist: number; angle: number; inside: boolean; hold: number };
+  /** what the yard says, null elsewhere */ yard: null | { task: YardTask; title: string; text: string; tries: number; score: number; test: boolean };
+  /** somebody else drives */ ride: boolean;
   objective: string; clock: number; fps: number; damage: number; money: number;
   traffic: { x: number; y: number; h: number }[];
   mapReady: boolean; notice: string;
@@ -53,6 +56,7 @@ export interface JourneyResult {
   /** null = not measured on this trip */
   skills: Record<SkillKey, number | null>; overall: number; grade: 'A' | 'B' | 'C' | 'D' | 'Fail'; criticalFail: string | null;
   good: string[]; incidents: Incident[]; practice: string[]; xp: number; reward: number; achievements: string[]; path: number[]; levelUp: boolean; date: string;
+  /** set when the drive belonged to the story */ story?: { beat: string; passed: boolean };
 }
 
 /** The recording of the last drive. The game updates it in place. Times are seconds from its first moment. */
@@ -70,6 +74,7 @@ export interface Profile {
   commutes: Commute[]; saved: PlacePoint[]; recent: PlacePoint[]; history: Omit<JourneyResult, 'path'>[]; achievements: Record<string, string>;
   skills: Record<SkillKey, number>; districts: Record<string, number>; roads: Record<string, number>; streak: { days: number; last: string }; missionsDone: Record<string, number>;
   distance: number; discovered: string[]; lastRentDay: string;
+  /** null = no story, full licence. Saves from before the story have none. */ story?: StoryState | null;
 }
 export interface Settings {
   lang: Lang; voice: boolean; volume: number; music: number; units: 'kmh'; quality: Quality; fpsCap: 0 | 30 | 60; textScale: number; colourblind: boolean; reduceMotion: boolean; highContrast: boolean;
@@ -97,7 +102,10 @@ export interface GameApi {
   readonly manifest: { map_version: string; attribution: string; known: string[]; sources: { name: string; version: string; licence: string }[] } | null;
 
   go(s: Screen): void;
-  createProfile(name: string): void;
+  /** story = begin with the character creator and the arrival in Dubai. Without it the player has a licence at once. */
+  createProfile(name: string, story?: boolean): void;
+  readonly story: StoryApi & { readonly view: Store<StoryView> };
+  /** Everything that needs a licence: free drives, missions, commutes, the garage. */ readonly licensed: () => boolean;
   search(q: string, limit?: number): PlacePoint[];
   /** A district in the player's language. Takes its English name. */
   districtName(name: string): string;
@@ -107,7 +115,7 @@ export interface GameApi {
   plan(from: PlacePoint | null, to: PlacePoint, via: PlacePoint[], opt: RouteOptions): Route[];
   previewMission(id: string): Promise<MissionPreview | null>;
   previewTrip(from: PlacePoint | null, to: PlacePoint, route: Route, mode: Mode): MissionPreview;
-  start(o: { mode: Mode; mission?: string; from?: PlacePoint | null; to?: PlacePoint; route?: Route; commute?: string }): Promise<void>;
+  start(o: { mode: Mode; mission?: string; from?: PlacePoint | null; to?: PlacePoint; route?: Route; commute?: string; /** the waiting part of the story */ story?: boolean }): Promise<void>;
   startFree(at?: PlacePoint): Promise<void>;
   resume(): void; pause(): void; endDrive(): void; restart(): void; resetCar(): void;
   readonly clip: Clip;

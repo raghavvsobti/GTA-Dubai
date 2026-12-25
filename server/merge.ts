@@ -2,6 +2,7 @@
  *  base is the last profile both sides agreed on, or null when nobody knows it.
  *  The result does not depend on the order of a and b, and earned progress never goes down. */
 import type { Commute, OwnedCar, PlacePoint, Profile } from '../src/game/api';
+import type { StoryState } from '../src/game/story/types';
 
 const HISTORY = 200, RECENT = 20;
 const time = (s: string | undefined) => { const t = Date.parse(s ?? ''); return Number.isNaN(t) ? 0 : t; };
@@ -39,6 +40,12 @@ function cars(base: OwnedCar[] | null, w: OwnedCar[] = [], l: OwnedCar[] = []): 
   return out;
 }
 
+/** The side that is further in the story wins. A player who left the story on one device has left it on both. */
+function story(base: StoryState | null, w: StoryState | null, l: StoryState | null): StoryState | null {
+  if (!w || !l) return base ? null : w ?? l; const n = (s: StoryState) => Object.keys(s.done).length, [a, b] = n(l) > n(w) ? [l, w] : [w, l], best = (k: 'theory' | 'yard' | 'road') => ({ tries: max(a.tests[k].tries, b.tests[k].tries), best: max(a.tests[k].best, b.tests[k].best), passed: a.tests[k].passed || b.tests[k].passed });
+  return { ...b, ...a, done: records(a.done, b.done, earlier), choices: { ...b.choices, ...a.choices }, tests: { theory: best('theory'), yard: best('yard'), road: best('road') } };
+}
+
 export function mergeProfiles(base: Profile | null, a: Profile, b: Profile): Profile {
   const ca = canon(a), cb = canon(b);
   if (ca === cb) return a;
@@ -58,6 +65,6 @@ export function mergeProfiles(base: Profile | null, a: Profile, b: Profile): Pro
     achievements: records(a.achievements, b.achievements, earlier), missionsDone: records(a.missionsDone, b.missionsDone, max),
     districts: records(a.districts, b.districts, max), roads: records(a.roads, b.roads, max),
     streak: { days: max(a.streak?.days, b.streak?.days), last: later(a.streak?.last, b.streak?.last) },
-    discovered: union(w.discovered, l.discovered, String), lastRentDay: later(a.lastRentDay, b.lastRentDay),
+    discovered: union(w.discovered, l.discovered, String), lastRentDay: later(a.lastRentDay, b.lastRentDay), story: story(base?.story ?? null, w.story ?? null, l.story ?? null),
   };
 }

@@ -66,6 +66,7 @@ export interface StoryView {
   /** null = the player skipped the story and has a licence */ state: StoryState | null;
   beat: Beat | null; chapter: Chapter | null; /** 0..1 */ progress: number;
   /** line on show in a scene or a running call, -1 before the first */ line: number;
+  /** the last try of the waiting drive, yard run or test did not count */ failed: boolean;
   /** a call that rings or runs, also during a drive */ call: null | { from: Who; ringing: boolean; line: Line | null };
 }
 export interface StoryApi {

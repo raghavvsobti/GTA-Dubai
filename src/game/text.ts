@@ -21,6 +21,7 @@ const T = {
   road_roundabout: ['Roundabout at {n}', 'دوار عند {n}', '{n} पर गोल चक्कर'], road_roundabout0: ['Roundabout', 'دوار', 'गोल चक्कर'], road_service: ['Service road near {n}', 'طريق خدمة قرب {n}', '{n} के पास सर्विस रोड'], road_service0: ['Service road', 'طريق خدمة', 'सर्विस रोड'],
   road_street: ['Unnamed street near {n}', 'شارع بلا اسم قرب {n}', '{n} के पास बिना नाम की सड़क'], road_street0: ['Unnamed street', 'شارع بلا اسم', 'बिना नाम की सड़क'], road_track: ['Track near {n}', 'درب قرب {n}', '{n} के पास कच्चा रास्ता'], road_track0: ['Track', 'درب', 'कच्चा रास्ता'],
   belt_touch: ['Fasten your belt before you move', 'اربط حزام الأمان قبل التحرك', 'चलने से पहले बेल्ट बाँधें'],
+  need_licence: ['You have no licence yet. Follow the story to the road test.', 'ليست لديك رخصة بعد. تابع القصة حتى اختبار الطريق.', 'आपके पास अभी लाइसेंस नहीं है। कहानी में रोड टेस्ट तक आगे बढ़ें।'],
   road_off: ['Off the road, near {n}', 'خارج الطريق، قرب {n}', 'सड़क से बाहर, {n} के पास'],
 } as const;
 export type TextKey = keyof typeof T;

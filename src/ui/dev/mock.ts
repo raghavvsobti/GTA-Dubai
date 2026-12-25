@@ -1,4 +1,5 @@
 /** Fake game for interface work. Real road graph when it is built, believable player data around it. */
+import { Story } from '../../game/story/engine';
 import { RoadGraph, type Route, type Snap } from '../../core/graph';
 import { buildManeuvers, Navigator } from '../../core/guidance';
 import { Store } from '../../core/store';
@@ -64,7 +65,7 @@ export async function createMock(lang: Lang): Promise<GameApi & { drive(on: bool
   const plan = (a: PlacePoint, b: PlacePoint, via: PlacePoint[] = [], opt = {}): Route[] => { const s = [a, ...via, b].map(snap); if (!g || s.some(x => !x)) return []; if (via.length) { const r = g.routeVia(s as Snap[], opt); return r ? [r] : []; } return g.routes(s[0]!, s[1]!, opt); };
   const main = plan(KARAMA, BURJ)[0] ?? null, path = main ? Array.from(main.line) : [], nav = g && main ? new Navigator(g, main) : null;
   const preview = (m: Mission, route: Route): MissionPreview => { const mv = g ? buildManeuvers(g, route) : []; const known = mv.filter(x => x.lanes); return { mission: m, route, maneuvers: mv, signs: [...new Set(mv.flatMap(x => x.toward))], lanesMappedShare: known.length ? known.filter(x => x.lanes!.trust === 'mapped').length / known.length : 0 }; };
-  const screen = new Store<Screen>('menu'), prof = new Store(profile(path)), hud: Hud = { speed: 74, limit: 80, limitEstimated: false, gear: 'D', rpm: 2100, manual: false, steer: 0, throttle: 0, brake: 0, handbrake: false, indicator: 'right', blink: true, lights: 'low', wipers: false, seatbelt: true, road: 'Sheikh Zayed Road', roadNamed: true, roadRef: 'E 11', nextRoad: '', district: 'Trade Centre', x: KARAMA.x, y: KARAMA.y, heading: 1, lanes: 5, own: 2, lanesEstimated: false, nav: null, score: 92, coach: [], signal: null, parking: null, objective: '', clock: 17.5, fps: 60, damage: 0, money: 0, traffic: [], mapReady: true, notice: '' };
+  const screen = new Store<Screen>('menu'), prof = new Store(profile(path)), hud: Hud = { speed: 74, limit: 80, limitEstimated: false, gear: 'D', rpm: 2100, manual: false, steer: 0, throttle: 0, brake: 0, handbrake: false, yard: null, ride: false, indicator: 'right', blink: true, lights: 'low', wipers: false, seatbelt: true, road: 'Sheikh Zayed Road', roadNamed: true, roadRef: 'E 11', nextRoad: '', district: 'Trade Centre', x: KARAMA.x, y: KARAMA.y, heading: 1, lanes: 5, own: 2, lanesEstimated: false, nav: null, score: 92, coach: [], signal: null, parking: null, objective: '', clock: 17.5, fps: 60, damage: 0, money: 0, traffic: [], mapReady: true, notice: '' };
   const near = (x: number, y: number): PlacePoint => { const s = g?.snap(x, y), d = index?.districts.reduce((a, b) => Math.hypot(a[2] - x, a[3] - y) < Math.hypot(b[2] - x, b[3] - y) ? a : b); return { name: s && g ? g.roadName(s.edge) || 'Unnamed road' : 'Map point', ar: s && g ? g.roadName(s.edge, 'ar') : undefined, x, y, kind: 'point', district: d?.[0] ?? '' }; };
   const go = (s: Screen) => screen.set(s), log = (...a: unknown[]) => console.info('[mock]', ...a);
 
@@ -88,7 +89,7 @@ export async function createMock(lang: Lang): Promise<GameApi & { drive(on: bool
   const api: GameApi & { drive(on: boolean): void; stand: Store<Stand | null> } = {
     hud, screen, profile: prof, settings: new Store(settings(lang)), loading: new Store({ stage: '', pct: 62 }), result: new Store<JourneyResult | null>(result(path)), preview: new Store<MissionPreview | null>(null), activeRoute: new Store<Route | null>(main), error: new Store('The graphics context was lost.'),
     graph, cars: CARS, properties: HOMES, missions: MISSIONS, lessons: LESSONS, manifest, go, drive: on => { driving = on; },
-    createProfile: name => prof.patch({ name }),
+    createProfile: name => prof.patch({ name }), story: new Story({ chapters: [], beats: [] }, { load: () => null, save: () => {}, show: () => {}, drive: async () => {} }), licensed: () => true,
     search: (q, limit = 10) => { const k = q.toLowerCase(), hit = (index?.places ?? []).filter(p => p[0].toLowerCase().includes(k) || p[1].includes(q)).slice(0, limit).map(p => place(p[0], p[1], p[2], p[3], index!.districts[p[7]]?.[0] ?? '', p[4])); return hit.length ? hit : PLACES.filter(p => p.name.toLowerCase().includes(k) || p.ar!.includes(q)); },
     describe: near, districtName: n => api.settings.value.lang === 'ar' ? index?.districts.find(d => d[0] === n)?.[1] || n : n, plan: (from, to, via, opt) => plan(from ?? { ...KARAMA, x: hud.x, y: hud.y }, to, via, opt),
     previewMission: async id => { const m = [...MISSIONS, ...LESSONS].find(x => x.id === id), r = m && plan(m.from, m.to, m.via)[0]; return m && r ? preview(m, r) : null; },
