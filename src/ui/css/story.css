@@ -158,5 +158,5 @@
   .dd .st-bar-do { grid-template-columns: auto minmax(0, 1fr); min-height: 38vh; } .st-bar-do .st-says:first-child { grid-column: 1 / -1; } .st-hands { grid-column: 1 / -1; margin-top: 1rem; width: 100%; } .st-hands > .btn { width: 100%; max-width: none; } .st-hold { max-width: none; } .st-desk { padding: 0; background: none; box-shadow: none; } .st-finder { width: min(10rem, 28vh); } .st-glass { max-width: 24rem; width: 100%; justify-self: center; } .st-task .st-bar-top .st-dashes { width: 24vw; }
 }
 @media (max-height: 480px) {
-  .st-desk { width: 18rem; margin-top: -9rem; gap: .375rem; padding: .5rem; } .st-desk .btn { min-height: 44px; } .st-finder { width: 8rem; } .dd .st-ring { width: 6rem; height: 6rem; } .st-hold { max-width: 21rem; gap: .875rem; }
+  .st-desk { width: 18rem; margin-top: -9rem; gap: .375rem; padding: .5rem; } .st-desk .btn { min-height: 44px; } .st-finder { width: 8rem; } .dd .st-ring { width: 6rem; height: 6rem; } .st-hold { max-width: 42vw; gap: .875rem; }
 }

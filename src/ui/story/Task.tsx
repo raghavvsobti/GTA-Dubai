@@ -3,6 +3,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
 import type { Look, Step, StoryView } from '../../game/story/types';
 import { useUi } from '../ctx';
 import { Icon } from '../icons';
+import { Orbit } from '../Orbit';
 import { Bust, Face } from './Face';
 import { pieces } from './logic';
 import { Aloud, Dashes, Glyph, useAdvance, useFocus, useReveal, useStill, useWord, Words } from './parts';
@@ -15,6 +16,7 @@ export function TaskScene({ view, name, onAct, onNext, onSkipScene }: TaskSceneP
   useEffect(() => { if (!sure) return; const id = setTimeout(() => setSure(false), 4000); return () => clearTimeout(id); }, [sure]);
   if (!beat || !step) return null;
   return <main class="st-scene st-task" aria-label={say(beat.title, lang, name)}>
+    {(beat.room || beat.live) && <Orbit cls="st-look" />}
     <header class="st-bar st-bar-top">
       <div class="st-where"><b>{place(beat.at)}</b><small>{t('day', { n: fmt.num(beat.day) })}</small></div>
       <Dashes n={all.length} at={i + 1} label={t('step_of', { n: fmt.num(i + 1), of: fmt.num(all.length) })} />

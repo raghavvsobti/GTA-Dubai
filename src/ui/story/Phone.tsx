@@ -98,7 +98,7 @@ function Wallet(p: PhoneProps) {
   const { script, view, name } = p, { fmt } = useUi(), t = useWord(), all = wallet(script, view.state), have = all.filter(d => d.day !== null), [open, setOpen] = useState<Doc | null>(have.at(-1)?.id ?? null);
   return <><p class="st-hint">{t('wallet', { n: fmt.num(have.length), of: fmt.num(all.length) })}</p>
     <div class="st-wallet">{have.map(d => <button key={d.id} type="button" aria-expanded={d.id === open} onClick={() => setOpen(d.id)}><DocCard doc={d.id} name={name} look={view.state?.look} day={d.day} /></button>)}</div>
-    <div class="st-slots">{all.filter(d => d.day === null).map(d => <DocSlot key={d.id} doc={d.id} />)}</div><Papers {...p} /></>;
+    <Papers {...p} /><div class="st-slots">{all.filter(d => d.day === null).map(d => <DocSlot key={d.id} doc={d.id} />)}</div></>;
 }
 
 const Mark = ({ s, n }: { s: Status; n?: string }) => <span class={`st-mark-${s}`} aria-hidden="true">{s === 'done' ? <Icon n="check" size={18} /> : n}</span>;
