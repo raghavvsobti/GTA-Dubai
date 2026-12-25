@@ -18,7 +18,8 @@ export class El {
   get text(): string { return this.nodeType === 3 ? this.data : this.childNodes.map(c => c.text).join(''); }
   all(f: (e: El) => boolean): El[] { return this.childNodes.flatMap(c => c.nodeType === 1 ? [...f(c) ? [c] : [], ...c.all(f)] : []); }
   cls() { return ` ${this.attrs.class ?? (this as unknown as { className?: string }).className ?? ''} `; }
-  click() { let stop = false, at: El | null = this; const e = { type: 'click', target: this, stopPropagation() { stop = true; }, preventDefault() {} }; while (at && !stop) { at.on.click?.call(at, e); at = at.parentNode; } }
+  /** Like in a browser, a click has a place. */
+  click() { let stop = false, at: El | null = this; const e = { type: 'click', target: this, clientX: 0, clientY: 0, stopPropagation() { stop = true; }, preventDefault() {} }; while (at && !stop) { at.on.click?.call(at, e); at = at.parentNode; } }
 }
 export const doc = { activeElement: null as El | null, body: null as unknown as El, createElement: (n: string) => new El(n), createElementNS: (ns: string, n: string) => new El(n, 1, ns), createTextNode: (s: string) => { const e = new El('#text', 3); e.data = String(s); return e; }, addEventListener() {}, removeEventListener() {} };
 

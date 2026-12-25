@@ -48,6 +48,10 @@ describe('components', () => {
     btn(r, 'Skip').click(); expect(skip).not.toHaveBeenCalled(); await settle(); btn(r, 'Skip').click(); expect(skip).toHaveBeenCalledTimes(1);
     btn(r, 'Past lines').click(); await settle(); expect(r.all(e => e.attrs.role === 'dialog')).toHaveLength(1); r.childNodes[0].click(); expect(next).toHaveBeenCalledTimes(4);
   });
+  test('a drag looks around, only a tap goes on', async () => {
+    const s = sampleStory(); await s.play(); const next = vi.fn(), r = await show(h(StoryScene, { view: s.view.value, name: 'Meera', onNext: next, onSkipScene() {} })), scene = r.childNodes[0], at = (k: string, x: number, y: number) => scene.on[k].call(scene, { type: k, target: scene, clientX: x, clientY: y, stopPropagation() {}, preventDefault() {} });
+    at('pointerdown', 200, 100); at('click', 260, 104); expect(next).not.toHaveBeenCalled(); at('pointerdown', 200, 100); at('click', 203, 102); expect(next).toHaveBeenCalledTimes(1);
+  });
   test('the first press shows the whole line, the second goes on', async () => { const s = sampleStory(); await s.play(); const next = vi.fn(), r = await show(h(StoryScene, { view: s.view.value, name: 'Meera', onNext: next, onSkipScene() {} }), 'en', false); btn(r, 'Next').click(); expect(next).not.toHaveBeenCalled(); await settle(); expect(r.all(e => has(e, 'st-rest'))[0].text).toBe(''); btn(r, 'Next').click(); expect(next).toHaveBeenCalledTimes(1); });
   test('the card names the day', async () => { const next = vi.fn(), b = SAMPLE.beats.find(x => x.t === 'card')!, r = await show(h(StoryCard, { beat: b as never, onNext: next }), 'hi'); expect(r.text).toContain('एक महीने बाद'); expect(r.text).toContain('दिन 32'); btn(r, 'जारी').click(); expect(next).toHaveBeenCalledTimes(1); });
 
