@@ -231,7 +231,7 @@ export class YardPilot {
   }
   private wait = 0; private push = 0;
 }
-/** Rounds the corners of a line. */
+/** Rounds the corners of a line. The last two legs run straight on, so the bend before them takes a whole leg. */
 function round(p: [number, number][], r: number): [number, number][] {
-  const o: [number, number][] = [p[0]]; for (let i = 1; i < p.length - 1; i++) { const [ax, ay] = p[i - 1], [bx, by] = p[i], [cx, cy] = p[i + 1], l1 = Math.hypot(ax - bx, ay - by), l2 = Math.hypot(cx - bx, cy - by), ux = (ax - bx) / l1, uy = (ay - by) / l1, wx = (cx - bx) / l2, wy = (cy - by) / l2, q = Math.min(r, l1 * .49, l2 * .49); if (Math.abs(ux * wy - uy * wx) < .3 || !l1 || !l2) { o.push(p[i]); continue; } for (let k = 0; k <= 10; k++) { const u = k / 10, a = (1 - u) ** 2 * q, b = u ** 2 * q; o.push([bx + ux * a + wx * b, by + uy * a + wy * b]); } } o.push(p[p.length - 1]); return o;
+  const o: [number, number][] = [p[0]]; for (let i = 1; i < p.length - 1; i++) { const [ax, ay] = p[i - 1], [bx, by] = p[i], [cx, cy] = p[i + 1], l1 = Math.hypot(ax - bx, ay - by), l2 = Math.hypot(cx - bx, cy - by), ux = (ax - bx) / l1, uy = (ay - by) / l1, wx = (cx - bx) / l2, wy = (cy - by) / l2, q = Math.min(r, l1 * .49, l2 * (i === p.length - 3 ? .98 : .49)); if (Math.abs(ux * wy - uy * wx) < .3 || !l1 || !l2) { o.push(p[i]); continue; } for (let k = 0; k <= 10; k++) { const u = k / 10, a = (1 - u) ** 2 * q, b = u ** 2 * q; o.push([bx + ux * a + wx * b, by + uy * a + wy * b]); } } o.push(p[p.length - 1]); return o;
 }
