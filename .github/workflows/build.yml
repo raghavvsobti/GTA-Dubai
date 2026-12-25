@@ -53,6 +53,33 @@ jobs:
         if: always()
         with: { name: e2e, path: e2e, if-no-files-found: ignore }
 
+  # Sign up, sign in on a second device and the shared story, against a real PostgreSQL that lives only as long as this job.
+  accounts:
+    needs: web
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_HOST_AUTH_METHOD: trust, POSTGRES_DB: dd }
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env: { DB: 'postgres://postgres@localhost:5432/dd?sslmode=disable' }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - uses: actions/download-artifact@v5
+        with: { name: web, path: dist }
+      - run: npm i --no-save $PLAYWRIGHT && npx playwright install --with-deps chromium
+      - run: DATABASE_URL=$DB node tests/e2e/accounts.mjs --out e2e
+        timeout-minutes: 25
+      - run: DD_TEST_POSTGRES=$DB npx vitest run tests/server
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: accounts, path: e2e, if-no-files-found: ignore }
+
   # Start screen, short drive and replay in the other two engines. WebKit runs on macOS, the closest a runner gets to Safari.
   engines:
     needs: web
