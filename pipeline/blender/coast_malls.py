@@ -17,8 +17,6 @@ def vault(m, a, b, w, z, rise, L, style=VAULT, frame=GREEN, base=1.2, wall_=CRM)
     for s, r in ((0, 1), (l, -1)): m.add(([P(s, q) for q in A], [tuple(range(N))[::r]]), style, solid=False, uv=[[(arc[i], rise * sin(A[i])) for i in range(N)[::r]]])
     if L == 0:
         for i in range(0, seg + 1): m.add(tube([P(l * i / seg, q, .12) for q in A[::1]], .16, 4), frame, angle=60, solid=False)
-    elif L == 1:
-        for s in (0, l): m.add(tube([P(s, q, .12) for q in A], .22, 3), frame, angle=60, solid=False)
 def star(m, c, n, z, r, L, col, ring_=GOLDL):
     """A round window with an eight-pointed star of tiles."""
     if L == 2: return
@@ -50,7 +48,7 @@ def mall_emirates(m, L, D, to, r):
     # blind niches along the walls
     for a, b, l, t, n in spans(M, lambda a, b, n: not park.distance(Point(((a[0] + b[0]) / 2, (a[1] + b[1]) / 2))) < 3, 9):
         if L == 2: break
-        k = int(l / (8.5 if L == 0 else 13))
+        k = int(l / (8.5 if L == 0 else 24))
         for i in range(k):
             c = on(a, t, (i + .5) * l / k); arch(m, c, n, 4.2, 9.4, 1.9, ROSED if (i % 3) else BLUET, CRMF if L == 0 else None, 7.2, d=.4, band=.45, k=(4, 2)[L])
             if L == 0 and i % 2 == 0: doors(m, c, n, 5.6, 3.6, 1)
@@ -65,7 +63,7 @@ def mall_emirates(m, L, D, to, r):
     # gates: a tall arch with a star window between towers with a band of blue tiles
     for i, (x, y, big) in enumerate(((-10086, -13874, 1), (-9900, -13848, 1), (-9672, -13968, 1), (-9980, -13862, 0), (-10195, -13924, 0))):
         c, t, n, l = nearest(M, *to(x, y)); an = math.atan2(t[1], t[0]); w, h = (27, 27) if big else (17, 23); body(m, turned(on(c, n, .5), an, w, 5.5), -.5, h, ROSE, GREYR, 1, CRMF, L); f = on(c, n, 3.25)
-        arch(m, f, n, w * .52, h * .42, h * .23, GLASSF, CRMF if L < 2 else None, d=1.0, band=1.2, k=(10, 5, 2)[L], kind='round'); star(m, f, n, h - 4.6, 2.3 if big else 1.7, L, (0xc8452f, 0xe0a53a, 0x2f7fa8, 0x3b8f6a)); canopy(m, f, n, w * .6, 4.5, 4.4, GREEN, L, 4)
+        arch(m, f, n, w * .52, h * .38, h * .20, GLASSF, CRMF if L < 2 else None, d=1.0, band=1.2, k=(10, 5, 2)[L], kind='round'); star(m, f, n, h - 4.6, 2.3 if big else 1.7, L, (0xc8452f, 0xe0a53a, 0x2f7fa8, 0x3b8f6a)); canopy(m, f, n, w * .6, 4.5, 4.4, GREEN, L, 4)
         if L == 0:
             for s in np.linspace(-.24, .24, 5): m.add(box((*on(on(f, n, .16), t, s * w), h * .24), (.16, .2, h * .48), an), GREEN, solid=False)
             for z in (4.6, h * .3, h * .42): m.add(box((*on(f, n, .16), z), (w * .5, .2, .18), an), GREEN, solid=False)
@@ -299,7 +297,7 @@ def hills_mall(m, L, D, to, r):
         c, t, n, l = nearest(P, *to(x, y)); n = v; t = (-n[1], n[0]); an = math.atan2(t[1], t[0]); e = on(c, n, 2); B = turned(e, an, w, 12); skin(m, [at(B, -.5), at(B, 27)], GLASSF, cap1=WHF, angle=20); f = on(e, n, 6)
         m.add(box((*on(e, n, 2), 27.6), (w + 5, 18, 1.4), an), WHF, solid=False); canopy(m, f, n, w * .8, 9, 6.6, WHF, L, 4, .8)
         if L == 0: [m.add(box((*on(on(f, n, .1), t, s), 13.5), (.3, .5, 27), an), BRZ, solid=False) for s in np.linspace(-w / 2, w / 2, int(w / 3) + 1)]; m.add(box((*on(e, n, 11), 26.85), (w + 4.4, .12, .12), an), LIT, solid=False)
-        if w > 28: sign(m, 'DUBAI HILLS MALL', on(f, n, 4), n, 28.5, 2.3, LITW, L, 'Sans-Bold', o=.3, width=w); sign(m, 'دبي هيلز مول', on(f, n, .2), n, 21.5, 2.1, LITW, L, 'Sans-Bold', True, o=.5)
+        if w > 28: sign(m, 'DUBAI HILLS MALL', on(f, n, .2), n, 23.6, 1.9, LITW, L, 'Sans-Bold', o=.5, width=w - 4); sign(m, 'دبي هيلز مول', on(f, n, .2), n, 20.6, 1.9, LITW, L, 'Sans-Bold', True, o=.5)
     # the Storm coaster: a launch shaft through the roof with the track around it
     c = to(-5862, -15993); q = turned(c, a, 13, 13); REDT = st(0xd23a2c, .4, .2); STG = st(0x5b6770, .5, .5)
     body(m, turned(c, a, 46, 40), 23, 30, st(0x4d5a66, .5, .3, 12), st(0x8d9296, .8), .8, BRZ, L)

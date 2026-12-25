@@ -92,17 +92,30 @@ def spots(m, L, D, wood=False):
 
 
 def kite_beach(m, L, D, to, r):
-    shore(m, L, D); track(m, L, D); spots(m, L, D); P = np.array(D['_shore']); k = D['_kiosk'][len(D['_kiosk']) // 2]; a = k[2]; u = OUT(a); v = (-u[1], u[0]); c = (k[0] + u[0] * 9 + v[0] * 2, k[1] + u[1] * 9 + v[1] * 2); letters(m, 'KITE BEACH', c[0], c[1], a, 2.0, st(0x18a0b8, .4, 0, 17), L)
+    shore(m, L, D); track(m, L, D); huts(m, L, D); spots(m, L, D); P = np.array(D['_shore']); k = D['_kiosk'][len(D['_kiosk']) // 2]; a = k[2]; u = OUT(a); v = (-u[1], u[0]); c = (k[0] + u[0] * 9 + v[0] * 2, k[1] + u[1] * 9 + v[1] * 2); letters(m, 'KITE BEACH', c[0], c[1], a, 2.0, st(0x18a0b8, .4, 0, 17), L)
     for i, s in enumerate((-8, 8)): q = (c[0] + v[0] * s * 1.3, c[1] + v[1] * s * 1.3); mast(m, *q, 9, L, (YEL, TEAL)[i])
 
 
 def public_beach(m, L, D, to, r):
-    shore(m, L, D); track(m, L, D); spots(m, L, D, True); k = D['_kiosk'][len(D['_kiosk']) // 2]; a = k[2]; u = OUT(a); v = (-u[1], u[0]); c = (k[0] + v[0] * 12, k[1] + v[1] * 12)
+    shore(m, L, D); track(m, L, D); huts(m, L, D); spots(m, L, D, True); k = D['_kiosk'][len(D['_kiosk']) // 2]; a = k[2]; u = OUT(a); v = (-u[1], u[0]); c = (k[0] + v[0] * 12, k[1] + v[1] * 12)
     # gate over the sand path: two posts, a beam with the name, a reed roof
     for s in (-4.2, 4.2): m.add(box((c[0] + v[0] * s, c[1] + v[1] * s, 2.4), (.6, .6, 4.8), a), WHI, solid=False)
     m.add(box((*c, 5.0), (.8, 10.4, .9), a), TIM, solid=False); f = (c[0] + u[0] * .41, c[1] + u[1] * .41)
     for w in (u, (-u[0], -u[1])): sign(m, 'JUMEIRAH PUBLIC BEACH', (c[0] + w[0] * .4, c[1] + w[1] * .4), w, 4.78, .46, WHI, L, 'Sans-Bold', o=.06, width=9.8)
     for i, s in enumerate((-6, 6)): mast(m, c[0] + v[0] * s, c[1] + v[1] * s, 8, L, (YEL, RED_)[i])
+
+
+def huts(m, L, D, h=4.4):
+    """Low houses on the sand: showers, clubs, shops. White or sand walls, a flat roof with an edge, awnings over doors and windows."""
+    for i, k in enumerate(sorted(k for k in D if k[0] == 'h' and k[1:].isdigit())):
+        P = ccw(D[k]); z = h + (i * 7 % 4) * .3; T = [TIM, TEAL, WHI, NAVY][i % 4]; body(m, P if L < 2 else outer(shapely.simplify(Polygon(P), 2)), -.3, z, [WHIL, st(0xe3cfae, .9, 0, 75), st(0xf0e2c6, .9, 0, 75)][i % 3], st(0xd9d0bf, .9), .5, None, L)
+        if L == 2: continue
+        if L == 0: ledge(m, P, z - .35, .35, .35, T)
+        for a, b, l, t, n in edges(P) if L == 0 else ():
+            if l < 4: continue
+            an = math.atan2(t[1], t[0]); c = int(l / 4)
+            for j in range(c):
+                p = on(a, t, (j + .5) * l / c); door = j % 3 == 0; m.add(box((*on(p, n, .03), 1.25 if door else 1.75), (1.5 if door else 2.0, .14, 2.5 if door else 1.3), an), GLASSF, solid=False); m.add(box((*on(p, n, .6), 2.8), (2.6, 1.2, .1), an), T, solid=False)
 
 
 def club(m, L, P, i, seaward, h):
@@ -124,7 +137,7 @@ def club(m, L, P, i, seaward, h):
 
 
 def j1_beach(m, L, D, to, r):
-    shore(m, L, D); spots(m, L, D); sea = to(-4430, -1880)
+    shore(m, L, D); huts(m, L, D); spots(m, L, D); sea = to(-4430, -1880)
     for i in range(14):
         P = D[f'c{i}']; c = centre(P); s = (sea[0] - c[0], sea[1] - c[1]); d = math.hypot(*s); club(m, L, P, i, (s[0] / d, s[1] / d), [7.5, 6.4, 6.8, 5.2, 5.4, 5.6, 6.6, 6.2, 5.4, 6.0, 6.4, 6.2, 5.6, 6.4][i])
     c = to(-4392, -2137); a = DEG(-34); u = OUT(a); v = (-u[1], u[0]) # the entrance on the road side
@@ -136,7 +149,7 @@ def j1_beach(m, L, D, to, r):
 
 def la_mer(m, L, D, to, r):
     """The part that is closed: the north beach with its letters, shut kiosks, and a hoarding round the old water park."""
-    shore(m, L, D); spots(m, L, D); P = np.array(D['_shore']); i = int(len(P) * .42); t = P[i + 1] - P[i]; t /= np.linalg.norm(t); n = (t[1], -t[0]); c = (P[i][0] - n[0] * 34, P[i][1] - n[1] * 34); letters(m, 'LA MER', c[0], c[1], math.atan2(n[1], n[0]), 3.0, st(0xf2efe7, .5, 0, 17), L)
+    shore(m, L, D); huts(m, L, D); spots(m, L, D); P = np.array(D['_shore']); i = int(len(P) * .42); t = P[i + 1] - P[i]; t /= np.linalg.norm(t); n = (t[1], -t[0]); c = (P[i][0] - n[0] * 34, P[i][1] - n[1] * 34); letters(m, 'LA MER', c[0], c[1], math.atan2(n[1], n[0]), 3.0, st(0xf2efe7, .5, 0, 17), L)
     H = [to(*p) for p in ((-4478, -1740), (-4492, -1660), (-4470, -1590), (-4412, -1552), (-4352, -1562), (-4322, -1622), (-4306, -1688), (-4338, -1712), (-4400, -1722))]; board = st(0xe9e6de, .7); band = TEAL
     for a, b in zip(H, H[1:] + H[:1]):
         l = math.dist(a, b); an = math.atan2(b[1] - a[1], b[0] - a[0]); mid = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); m.add(box((*mid, 1.2), (l, .12, 2.4), an), board, solid=False); L < 2 and m.add(box((*mid, 2.15), (l + .02, .16, .3), an), band, solid=False)
