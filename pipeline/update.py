@@ -52,6 +52,18 @@ def diff(a=None, b=None):
              districts={k: [round(x, 2) for x in v] for k, v in sorted(per.items(), key=lambda q: -sum(q[1]))[:60] if sum(v) > .05})
     print(json.dumps(r, indent=1, ensure_ascii=False)); return r
 
+def steep(world, limit=None):
+    """How many roads change their height faster than the limit, and the steepest grade. Heights over the ground, from the tiles."""
+    from grade import LIMIT
+    limit = limit or LIMIT; seen, n, top = set(), 0, 0.
+    for f in sorted((world / "t").glob("*.json.gz")):
+        for e in read(f)["e"]:
+            if e[0] in seen or not e[13]: continue
+            seen.add(e[0]); P = np.cumsum(np.array(e[12]).reshape(-1, 2), 0) / 50; o = np.cumsum(e[13]) / 50
+            # Tiles store steps of 2 cm, so two rounded heights may differ by that much more.
+            g = float((np.maximum(np.abs(np.diff(o)) - .021, 0) / np.maximum(np.hypot(*np.diff(P, axis=0).T), .5)).max(initial=0)); n += g > limit; top = max(top, g)
+    return n, top
+
 def validate(world=None, base=None):
     w = Path(world or LIVE); m = json.loads((w / "manifest.json").read_text()); h, A = graph(w); bad = []
     def need(ok, what): print("ok  " if ok else "FAIL", what); ok or bad.append(what)
@@ -68,6 +80,8 @@ def validate(world=None, base=None):
             for e in read(w / "t" / f"{t}.json.gz")["e"]: seen[e[0]] = True; wrong += e[1] != A["a"][e[0]] or e[2] != A["b"][e[0]]
         except Exception as x: wrong += 1; print(t, x)
     need(wrong == 0, f"tiles and graph agree on {int(seen.sum())} sampled roads")
+    from grade import LIMIT
+    n, top = steep(w); need(n == 0, f"no road changes its height faster than a ramp of {LIMIT:.0%} ({n} do, steepest {top:.1%})")
     if base and (Path(base) / "manifest.json").exists():
         o = json.loads((Path(base) / "manifest.json").read_text())["coverage"]
         for k in ("km", "km_main", "km_connected"): need(cov[k] > o[k] * .98, f"{k}: {o[k]} to {cov[k]} (a drop over 2 % stops a release)")

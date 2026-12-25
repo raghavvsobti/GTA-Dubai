@@ -8,6 +8,7 @@ import numpy as np, pyarrow.parquet as pq, shapely
 import overrides
 from config import RAW, BUILD
 from geo import Terrain, load_boundary, to_local
+from grade import LIMIT, ease
 
 T0 = time.time()
 def log(*a): print(f"[{time.time()-T0:5.1f}s]", *a, flush=True)
@@ -293,7 +294,7 @@ def main():
     dead = drop_dead_arrows(E)
     n, stale = overrides.apply_edges(E, overrides.load("edge.set", "edge.close"), name_list); log("corrections applied to", n, "edges")
     fill_from_neighbours(E, dead)
-    solve_elevation(E, node_xy, ter, dubai)
+    over = solve_elevation(E, node_xy, ter, dubai)
 
     inc = collections.defaultdict(list)
     for e in E: inc[e["a"]].append(e["id"]); inc[e["b"]].append(e["id"])
@@ -359,7 +360,7 @@ def main():
         if lines[j].distance(p) < 1.5 and E[j]["c"] < 9:
             crossings.append((j, float(lines[j].project(p)), t.get("crossing", ""), t.get("crossing:markings", "") or t.get("crossing_ref", "")))
     pts = {k: [(x, y) for x, y, *_ in feats[k]] for k in ("street_lamp", "bus_stop")}
-    pickle.dump(dict(E=E, node_xy=node_xy, names=name_list, bans=bans, signs=signs, exits=exits, controllers=controllers,
+    pickle.dump(dict(E=E, node_xy=node_xy, over=over, names=name_list, bans=bans, signs=signs, exits=exits, controllers=controllers,
                      stops=stops, posts=posts, crossings=crossings, pts=pts, classes=CLASSES), open(BUILD / "net.pkl", "wb"))
     stat = collections.Counter()
     for e in E:
@@ -616,6 +617,7 @@ def solve_elevation(E, node_xy, ter, dubai):
         n = (W.dot(s) / np.maximum(deg, 1e-9)) * .5 + s * .5
         s = np.where(act & ~hard, n, s)
     s[np.abs(s) < .03] = 0
+    before = s; s = ease(s, G); log("heights eased to a grade of", LIMIT, "at", int((np.abs(s - before) > .02).sum()), "points")
     bad = 0
     for u, l, x, y in X:
         if s[at(u, x, y, 1)[0]] - s[at(l, x, y, 1)[0]] < 4.5: bad += 1
@@ -623,6 +625,8 @@ def solve_elevation(E, node_xy, ter, dubai):
     for e, ids in zip(E, vid):
         e["o"] = s[ids]
         if np.abs(e["o"]).max() > .05 or e["lev"]: e["cf"] |= CF_ELEV
+    # Where a road passes over another one: (upper, lower, x, y). The next step must not take that height away.
+    return X
 
 def build_signals(E, nxy, inc, pts, tree, lines, kd):
     """Cluster signal nodes into junction controllers with one phase per approach

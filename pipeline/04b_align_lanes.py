@@ -7,7 +7,8 @@ Lane counts decide the distance. Topology, ids and the far end stay the same."""
 import pickle, math, collections, sys
 import numpy as np, shapely
 from config import BUILD
-ONEWAY, LINK, ROUND = 1, 2, 16; REACH = 170.0
+from grade import RAMP, fit
+ONEWAY, LINK, TUNNEL, ROUND = 1, 2, 8, 16; REACH = 170.0
 
 def main():
     net = pickle.load(open(BUILD / "net.pkl", "rb")); E = net["E"]; nxy = net["node_xy"]
@@ -98,6 +99,14 @@ def main():
             if s0 < Lm and q != c[-1]: far = (e["b"] if q >= 0 else e["a"]) if fwd else (e["a"] if q >= 0 else e["b"]); nxy[far] = Q[-1] if not flip else Q[0]
     # A ramp stays level with the road beside it until the two are clear of each other.
     half = lambda e: e["lw"] * lanes(e) / 2 + (1.6 if e["c"] < 2 and not e["f"] & LINK else .6); flat_n = steep = 0
+    over = collections.defaultdict(list)
+    for u, l, x, y in net.get("over", ()): over[u].append((x, y, half(E[l]) + 6, 0)); over[l].append((x, y, half(E[u]) + 6, 1))
+    def held(c, X):
+        """Which points of a chain lie on a crossing as the upper road, and which as the lower road or in a tunnel."""
+        m = [np.zeros(len(X), bool), np.concatenate([np.full(len(pts(q)), bool(ed(q)["f"] & TUNNEL and ed(q)["lev"] < 0)) for q in c])]
+        for q in c:
+            for x, y, r, k in over.get(ed(q)["id"], ()): d = np.hypot(X[:, 0] - x, X[:, 1] - y); m[k] |= d <= max(r, d.min() + .01)
+        return m
     for c, fwd, ln, o in levels:
         rp = np.vstack([pts(q) if fwd else pts(q)[::-1] for q in o]); ro = np.concatenate([(ed(q)["o"] if q >= 0 else ed(q)["o"][::-1])[:: 1 if fwd else -1] for q in o]); ref = shapely.LineString(rp); rc = np.r_[0, np.cumsum(np.hypot(*np.diff(rp, axis=0).T))]
         S, X, O, W, s0 = [], [], [], [], 0.
@@ -110,9 +119,11 @@ def main():
         k = len(lap) - 1 if lap.all() else int(np.argmin(lap)) - 1
         if np.abs(O[:k + 1] - mo[:k + 1]).max() < .25: continue
         if k >= len(S) - 2: steep += 1; continue
-        rest = max(S[-1] - S[k], 1); g = max(.085, abs(O[-1] - mo[k]) / rest)
-        if g > .17: steep += 1; continue
-        N = np.where(np.arange(len(S)) <= k, mo, np.clip(O, mo[k] - g * (S - S[k]), mo[k] + g * (S - S[k]))); N[-1] = O[-1]; j = 0; flat_n += 1
+        want = np.where(np.arange(len(S)) <= k, mo, np.clip(O, mo[k] - RAMP * np.maximum(S - S[k], 0), mo[k] + RAMP * np.maximum(S - S[k], 0)))
+        # Three places keep their height: both ends, a tunnel that would rise, and a crossing that would lose its clear height.
+        up, low = held(c, X); hold = (low & (want > O + .3)) | (up & (want < O - .3)); hold[[0, -1]] = True; N = fit(S, want, hold, O)
+        if N is None: steep += 1; continue
+        j = 0; flat_n += 1
         for q in c:
             e = ed(q)
             if e["id"] not in keep: keep[e["id"]] = (e["P"].copy(), e["o"].copy())
