@@ -11,6 +11,7 @@ import { Gantries } from './gantries';
 import { Salik } from './salik';
 import { Sights } from './sights';
 import { Street } from './street';
+import { Transit } from './transit';
 
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YZX'), V = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1), HIDE = new THREE.Matrix4().makeScale(0, 0, 0);
 const inst = (g: THREE.BufferGeometry, m: THREE.Material, n: number, cast: boolean) => { const o = new THREE.InstancedMesh(g, m, n); o.count = 0; o.frustumCulled = false; o.castShadow = cast; o.receiveShadow = cast; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); return o; };
@@ -21,8 +22,8 @@ export class Actors {
   private dirty = true; private px = 1e9; private py = 0; private skyline: THREE.InstancedMesh | null = null; private skyData: number[][] = []; private signs = new Map<string, THREE.Group>();
   /** plants, bays and furniture */ readonly street: Street; /** every vehicle, moving or parked */ readonly fleet: Fleet; readonly lawn: Lawn; /** direction boards */ readonly guides: Gantries;
   /** speed limit boards */ readonly limits: LimitSigns;
-  /** toll gates */ readonly salik: Salik; /** landmarks and other places with their own model */ readonly sights: Sights;
-  constructor(private s: Scene3, private lib: Library, private seed = 1) { this.street = new Street(s); this.fleet = new Fleet(s); this.lawn = new Lawn(s); this.guides = new Gantries(s, () => this.street.names, () => this.salik['sites']); this.limits = new LimitSigns(s); this.salik = new Salik(s); this.sights = new Sights(s); this.group.add(this.sights.group); s.scene.add(this.group); s.onTile.push(() => { this.dirty = true; }); s.onDrop.push(k => { this.dirty = true; void k; }); s.onRebase.push(() => { this.dirty = true; this.sky(); }); this.build(); }
+  /** toll gates */ readonly salik: Salik; /** landmarks and other places with their own model */ readonly sights: Sights; /** metro, tram and monorail */ readonly transit: Transit;
+  constructor(private s: Scene3, private lib: Library, private seed = 1) { this.street = new Street(s); this.fleet = new Fleet(s); this.lawn = new Lawn(s); this.guides = new Gantries(s, () => this.street.names, () => this.salik['sites']); this.limits = new LimitSigns(s); this.salik = new Salik(s); this.sights = new Sights(s); this.transit = new Transit(s); this.group.add(this.sights.group); s.scene.add(this.group); s.onTile.push(() => { this.dirty = true; }); s.onDrop.push(k => { this.dirty = true; void k; }); s.onRebase.push(() => { this.dirty = true; this.sky(); }); this.build(); }
 
   setLibrary(l: Library) { if (l.source === 'glb') void this.fleet.load().catch(e => console.warn('vehicles not used', e)); if (l.source === 'glb') void this.street.load('./').then(() => { this.dirty = true; }, e => console.warn('street models not used', e)); this.group.clear(); this.props.clear(); this.peds = []; this.lib = l; this.build(); this.dirty = true; if (this.skyline) this.group.add(this.skyline); this.group.add(this.sights.group); for (const g of this.signs.values()) this.group.add(g); }
   private build() {
@@ -39,7 +40,7 @@ export class Actors {
 
   update(tr: Traffic | null, camX: number, camY: number, dt: number) {
     this.sights.update(camX, camY, dt, this.lib.night[0]?.value ?? 0); this.street.update(); this.lawn.update(); this.guides.update(camX, camY); this.limits.update(); this.salik.update(camX, camY); if (this.dirty || Math.hypot(camX - this.px, camY - this.py) > 40) { this.dirty = false; this.px = camX; this.py = camY; this.place(camX, camY); this.sky(); }
-    this.fleet.update(tr?.agents ?? [], camX, camY, this.lib.night[0]?.value ?? 0);
+    this.fleet.update(tr?.agents ?? [], camX, camY, this.lib.night[0]?.value ?? 0); this.transit.update(camX, camY, dt, this.s.hour, this.lib.night[0]?.value ?? 0);
     const pc = [0, 0, 0, 0]; for (const p of tr?.peds ?? []) { const v = p.variant % 4, o = this.peds[v], i = pc[v]; if (i >= 48) continue; pc[v]++; o.setMatrixAt(i, this.mat(p.x, p.y, p.z, p.h)); (o.geometry.attributes.aPhase as THREE.InstancedBufferAttribute).setX(i, p.v > .1 ? p.phase : 0); } this.peds.forEach((o, i) => { o.count = pc[i]; o.instanceMatrix.needsUpdate = true; o.geometry.attributes.aPhase.needsUpdate = true; });
     if (tr) { this.sigs.forEach((q, i) => { const l = light(q.c, q.phase, tr.time).state; this.sigState.setX(i, l === 'red' ? 1 : l === 'amber' ? 2 : 3); }); this.sigState.needsUpdate = true; }
   }
