@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { beforeAll, describe, expect, test } from 'vitest';
 import type { RoadGraph } from '../src/core/graph';
@@ -88,6 +88,15 @@ describe('the other places', () => {
   });
   test('every motion of the outings is in the file, for both bodies', () => { const b = readFileSync(new URL('../public/assets/models/outings_clips.bin', import.meta.url)), c = readClips(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer); for (const k of ['a', 'b'] as const) for (const n of CLIP_NAMES) expect(c[k].has(n), `${n} ${k}`).toBe(true); expect(CLIP_NAMES.filter(n => n.startsWith('dance')).length).toBeGreaterThanOrEqual(3); });
   test('the light of the club never flashes', () => { for (const calm of [false, true]) { expect(flashes(Array.from({ length: 4 }, (_, i) => i % 2), 4)).toBeGreaterThan(1); const floor = flashOf(calm); expect(floor, `calm ${calm}`).toBeLessThan(calm ? 1 : 3); } expect(beat.calm).toBe(false); });
+});
+describe('size of the places', () => {
+  /** Files one place loads on a tier: its model, its light map, and the pictures its materials name in the model. */
+  const load = (id: string, side: number) => {
+    const A = 'public/assets/', b = readFileSync(`${A}models/room_${id}.glb`), j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()) as { nodes: { name?: string; extras?: { side?: number; light?: string[] } }[]; materials: { extras?: { set?: string; pic?: string; max?: number } }[] }, m = j.nodes.find(n => n.name === 'mark')!.extras!, out = new Set([`${A}models/room_${id}.glb`, `${A}models/outings_clips.bin`, `${A}rooms/${Math.min(side, m.side ?? 4096)}/${id}_${m.light![0]}.webp`]);
+    for (const { extras: e } of j.materials) { if (e?.set) for (const k of ['albedo', 'nra']) out.add(`${A}rooms/${Math.min(side, e.max ?? 4096)}/${e.set}_${k}.ktx2`); if (e?.pic) out.add(`${A}rooms/${Math.min(side, e.max ?? 2048)}/${e.pic}.webp`); } return [...out];
+  };
+  test.each(['club', 'camp', 'dhow', 'skydeck', 'beachclub'])('%s stays under 12 MB on high and 3 MB on low, and every file is there', id => { for (const [side, max] of [[4096, 12], [1024, 3]]) { const f = load(id, side); for (const q of f) expect(existsSync(q), q).toBe(true); expect(f.reduce((n, q) => n + statSync(q).size, 0) / 1048576, `${id} at ${side}`).toBeLessThan(max); } });
+  test('the camel and the motions are small', () => { expect((statSync('public/assets/models/outing_camel.glb').size + statSync('public/assets/models/outings_clips.bin').size) / 1048576).toBeLessThan(1); });
 });
 /** Worst number of flashes in one second, over the whole floor and on each panel, in the first two minutes. */
 function flashOf(calm: boolean) { const R = 60, S = 120 * R, all = new Float64Array(S); let worst = 0; for (let i = 0; i < COLS; i++) for (let j = 0; j < ROWS; j++) { const v = Array.from({ length: S }, (_, k) => lum(panel(i, j, k / R, calm))); v.forEach((x, k) => all[k] += x / (COLS * ROWS)); if ((i + j) % 5 === 0) worst = Math.max(worst, flashes(v, R)); } return Math.max(worst, flashes([...all], R)); }

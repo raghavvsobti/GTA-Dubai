@@ -119,23 +119,23 @@ if WHAT == 'dhow':
     finish('dhow', box=(-60, -60, -3.3, 60, 60, 60), mark=(-1.7, 1.72, 0, 0), range=3., exposure=1.08, bloom=.7, env=1.3, key=dict(dir=[.12, -.75, .58], color=[1., .74, .50], power=2.6), light=('night',), probe=(-1.7, 0, 1.5), world=(.007, .010, .020))
 
 elif WHAT == 'skydeck':
-    mat('floor', 0x2a2a2c, .14, set='quartz', macro=.3, mirror=1); mat('core', 0x8b857a, .55, set='paint'); mat('stone', 0x3b3733, .4, set='quartz'); mat('glass_front', 0xa9bcc6, .02, alpha=.06); mat('cushion', 0x5b5147, .9, set='fabric'); mat('white', 0xd8d6cf, .35); mat('steel_dark', 0x33363a, .34, 1.)
+    mat('floor', 0x4b4742, .14, set='quartz', macro=.3, mirror=1); mat('core', 0x8b857a, .55, set='paint'); mat('stone', 0x6d655c, .4, set='quartz'); mat('glass_front', 0xa9bcc6, .02, alpha=.06); mat('cushion', 0x5b5147, .9, set='fabric'); mat('white', 0xd8d6cf, .35); mat('steel_dark', 0x33363a, .34, 1.)
     RR, H, A0, A1 = 8.2, 4.6, -24, 204; arc = lambda r, a0=A0, a1=A1, n=64: [D(a0 + (a1 - a0) * i / n, r) for i in range(n + 1)]; YB = RR * math.sin(RAD(A0)); E = arc(RR + .25); x0, x1 = E[-1][0], E[0][0]
     slab('floor', E, -.10, .10, r=0, uv='world', light=1.2); slab('white', arc(RR + .5), -.42, .32, r=.05); slab('core', E, H, .14, r=0, uv='world', light=.6); slab('white', arc(RR + .55), H + .14, .3, r=.06, light=.3); wall('core', (x0, YB), (x1, YB), H, holes=[(x1 - x0 - 5.0, x1 - x0 - 3.0, 0, 2.5)], light=.8)
     for k in range(int((x1 - x0) / .16)):
         x = x0 + .08 + k * .16
         if x < x1 - 5.1 or x > x1 - 2.9: box('teak_dark', x, YB + .035, .12, .06, .05, 3.0, r=.01, seg=1, light=.4)
-    box('emit_line', (x0 + x1) / 2, YB + .06, 3.18, x1 - x0 - .3, .03, .03, r=0); area(((x0 + x1) / 2, YB + .16, 3.24), (x1 - x0 - .4, .10), 9, WARM, turn=(RAD(200), 0, 0)); box('dark', x1 - 4.0, YB - 1.0, 0, 2.2, .05, 2.6, r=0); box('emit_line', x1 - 4.0, YB - .6, 2.44, 1.8, .06, .03, r=0); area((x1 - 4., YB - .5, 2.4), (1.8, .8), 1.6, WARM)
+    box('emit_line', (x0 + x1) / 2, YB + .06, 3.18, x1 - x0 - .3, .03, .03, r=0); area(((x0 + x1) / 2, YB + .16, 3.24), (x1 - x0 - .4, .10), 34, WARM, turn=(RAD(200), 0, 0)); box('dark', x1 - 4.0, YB - 1.0, 0, 2.2, .05, 2.6, r=0); box('emit_line', x1 - 4.0, YB - .6, 2.44, 1.8, .06, .03, r=0); area((x1 - 4., YB - .5, 2.4), (1.8, .8), 1.6, WARM)
     n = 17; ang = [A0 + (A1 - A0) * i / n for i in range(n + 1)]
     for i, a in enumerate(ang):
         with at(0, 0, 0, a): box('steel_dark', RR, 0, 0, .12, .045, H, r=.008)
         if i < n: p, q = D(a, RR), D(ang[i + 1], RR); card('glass_front', [(*q, 0), (*p, 0), (*p, H), (*q, H)])
         x, y = D(a, RR - .28); tube('steel', [(x, y, 1.05), (x * 1.034, y * 1.034, 1.0)], .010, 8, light=.4)
     tube('steel', [(*p, 1.06) for p in arc(RR - .28)], .024, 14); tube('emit_line', [(*p, .03) for p in arc(RR - .16)], .010, 6)
-    for a in range(A0 + 6, A1, 12): area((*D(a, RR - .2), .10), (.05, 1.6), 5, WARM, turn=(pi, 0, RAD(a)))
+    for a in range(A0 + 6, A1, 12): area((*D(a, RR - .2), .10), (.05, 1.6), 12, WARM, turn=(pi, 0, RAD(a)))
     slab('core', arc(RR - 1.3, A0 + 14, A1 - 14), H - .32, .32, r=.02, uv='world'); tube('emit_line', [(*p, H - .30) for p in arc(RR - 1.27, A0 + 14, A1 - 14)], .013, 6)
-    for a in range(A0 + 18, A1 - 14, 12): area((*D(a, RR - .9), H - .20), (.06, 1.5), 7, WARM, turn=(pi, 0, RAD(a)))
-    for a in range(0, 181, 30): x, y = D(a, 4.4); y = y * .9 + .3; cyl('dark', x, y, H - .37, .055, .05, 20); lathe('emit_bulb', x, y, [(0, 0), (.040, .001), (.040, .004)], 20, H - .375); spot((x, y, H - .39), (x, y, 0), 60, 58, WARM, .03)
+    for a in range(A0 + 18, A1 - 14, 12): area((*D(a, RR - .9), H - .20), (.06, 1.5), 22, WARM, turn=(pi, 0, RAD(a)))
+    for a in range(0, 181, 30): x, y = D(a, 4.4); y = y * .9 + .3; cyl('dark', x, y, H - .37, .055, .05, 20); lathe('emit_bulb', x, y, [(0, 0), (.040, .001), (.040, .004)], 20, H - .375); spot((x, y, H - .39), (x, y, 0), 260, 72, WARM, .03)
     def telescope(a, r=RR - .85, tilt=-14):
         with at(*D(a, r), 0, a):
             lathe('steel_dark', 0, 0, [(.20, 0), (.205, .02), (.07, .06), (.055, .12), (.050, 1.12), (.075, 1.16), (.075, 1.22), (.05, 1.24)], 32); box('steel_dark', 0, 0, 1.24, .07, .16, .22, r=.02); c, s = math.cos(RAD(tilt)), math.sin(RAD(tilt)); T = lambda p: (c * p, 0, 1.42 + s * p)
@@ -150,7 +150,7 @@ elif WHAT == 'skydeck':
     for a, r, p, s in ((44, 6.7, 'photo', 511), (80, 7.0, 'stand', 523), (86, 6.95, 'listen', 547), (134, 6.9, 'photo', 561), (142, 6.6, 'stand', 571), (8, 6.8, 'stand', 583), (171, 6.7, 'text', 597), (-6, 6.4, 'photo', 611)): who(*D(a, r), a + (60 if p == 'listen' else 12), p, s)
     who(-.55, .72, 90, 'sit', 633); who(.35, .72, 95, 'sit', 647); who(4.1, -2.4, 140, 'talk', 655); who(3.4, -1.7, -40, 'listen', 667); mx, my = D(105, 6.35)
     cam('a', (2.7, -1.75, 1.70), (-1.9, 6.4, 1.20), 56); cam('d', (-5.6, 1.4, 1.62), (1.9, 7.8, 1.25), 54); cam('e', (.2, 5.4, 1.75), (-.8, 9.4, .55), 62); cam('b', (mx + .95, my - 1.35, 1.62), (mx + .1, my + .05, 1.50), 36); cam('c', (mx - 1.10, my - 1.25, 1.62), (mx - .1, my + .05, 1.50), 36)
-    finish('skydeck', box=(-8, -3.3, 0, 8, 8.2, H), mark=(mx, my, 0, 105), range=2.6, exposure=.96, bloom=.45, env=1.0, key=dict(dir=[-.2, .55, .75], color=[1., .82, .66], power=1.3), light=('night',), probe=(0, 1.5, 1.7), world=(.055, .085, .17))
+    finish('skydeck', box=(-8, -3.3, 0, 8, 8.2, H), mark=(mx, my, 0, 105), range=2.6, exposure=.96, bloom=.45, env=1.0, key=dict(dir=[-.25, -.45, .80], color=[1., .84, .68], power=2.4), light=('night',), probe=(0, 1.5, 1.7), world=(.055, .085, .17))
 
 else:
     mat('deck', 0x97806a, .62, set='oak', size=1.6, macro=.6); mat('cushion', 0xe9e2d2, .9, set='fabric'); mat('stripe', 0x2f6f86, .9, set='fabric'); mat('towel', 0xd9845a, .95, set='fabric'); mat('pool', 0x2e8f9e, .03, mirror=1); mat('white', 0xe9e6de, .5, set='paint'); mat('pot', 0xc9bfae, .7, set='paint'); mat('canvas', 0xf0eadc, .9, set='fabric', size=1.2, two=True); mat('bar_top', 0xdad5ca, .25, set='quartz')
