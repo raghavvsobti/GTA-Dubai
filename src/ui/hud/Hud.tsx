@@ -16,7 +16,7 @@ export function Hud() {
     <Gantry />
     <div class="hud-map"><Minimap /><Where /></div>
     <div class="hud-end"><div class="hud-top"><Score /><button class="tool" aria-label={tr('act_camera')} onClick={() => { const c = CAMERAS[(CAMERAS.indexOf(api.settings.value.camera) + 1) % CAMERAS.length]; api.setCamera(c); }}><Icon n="camera" /></button><button class="tool" aria-label={tr('act_pause')} data-back onClick={() => api.pause()}><Icon n="pause" /></button></div><Task /><Signal /></div>
-    <div class="hud-low"><Parking /><Voice /><Cluster /></div>
+    <div class="hud-low"><Parking /><Voice /><Road /><Cluster /></div>
     {touch && <Touch />}
   </main>;
 }
@@ -45,9 +45,13 @@ function Gantry() {
   </section>;
 }
 
-function Where() {
-  const road = useRoadNames()(useHud(h => h.road))[0], district = useHud(h => h.district), ref = useHud(h => h.roadRef);
-  return <div class="where"><b>{ref && <span class="ref" dir="ltr">{ref}</span>}<span>{road}</span></b><small>{district}</small></div>;
+function Where() { const district = useHud(h => h.district); return <div class="where"><b><span>{district}</span></b></div>; }
+
+/** The road you are on, always on screen, built like a Dubai street sign. A road without a name on the map gets a plain plate with a description. */
+function Road() {
+  const { lang } = useUi(), raw = useHud(h => h.road), named = useHud(h => h.roadNamed), ref = useHud(h => h.roadRef), [road, second] = useRoadNames()(raw), other = lang === 'ar' ? 'en' : 'ar';
+  if (!road) return null;
+  return <section key={raw} class={`road-plate ${named ? '' : 'road-plain'}`} aria-live="polite">{ref && ref !== road && <span class="ref" dir="ltr">{ref}</span>}<b>{road}</b>{named && second && <span lang={other} dir={other === 'ar' ? 'rtl' : 'ltr'}>{second}</span>}</section>;
 }
 
 function Score() {

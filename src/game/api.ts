@@ -23,7 +23,7 @@ export interface Hud {
   speed: number; limit: number; limitEstimated: boolean; gear: string; rpm: number; manual: boolean;
   steer: number; throttle: number; brake: number; handbrake: boolean;
   indicator: 'off' | 'left' | 'right' | 'hazard'; blink: boolean; lights: 'off' | 'low' | 'high'; wipers: boolean; seatbelt: boolean;
-  road: string; roadRef: string; nextRoad: string; district: string;
+  road: string; /** the map has a name for this road */ roadNamed: boolean; roadRef: string; nextRoad: string; district: string;
   x: number; y: number; heading: number;
   /** lanes of the current road, left to right; own = index or -1; estimated = not mapped */
   lanes: number; own: number; lanesEstimated: boolean;
