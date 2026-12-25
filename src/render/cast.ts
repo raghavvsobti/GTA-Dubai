@@ -1,5 +1,6 @@
 /** The people of the story: figures that are put together from parts, move with clips, blink, speak and look at each other. Models: pipeline/blender/people.sh, notes: docs/CHARACTERS.md. */
 import * as THREE from 'three';
+import { beat } from './outings/lights';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -50,13 +51,16 @@ export const NAMED: Record<Exclude<Who, 'hero' | 'system'>, () => Person> = {
   guide: () => ({ ...fromLook(L({ skin: 2, hair: 0, beard: 2, outfit: 2, colour: 5 })), face: { long: .3, nose: .4 }, tall: 1.02 }),
 };
 const rng = (s: number) => () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+/** Poses of an evening out: nobody comes in work clothes. */
+const OUT: Pose[] = ['dance1', 'dance2', 'dance3', 'dance4', 'dj', 'bar', 'floor', 'floortalk', 'cup', 'photo', 'lounge'];
 /** A passer-by. The same seed gives the same person. */
 export function fromSeed(seed: number, pose: Pose = 'stand'): Person {
+  const out = OUT.includes(pose), party = out && pose !== 'floor' && pose !== 'floortalk' && pose !== 'cup';
   const r = rng(seed * 7919 + 13), pick = <T>(a: readonly T[]) => a[Math.floor(r() * a.length)], n = () => r() * 2 - 1, k = r(), face = { wide: n(), long: n() * .8, nose: n(), heavy: r() < .4 ? r() : 0 }, tall = 1 + n() * .035;
   const skin = pick(SKIN), dark = r() < .86 ? pick([HAIR[0], HAIR[0], 0x241a16]) : HAIR[3];
-  if (k < .17 && pose !== 'cheer') return { body: 'a', skin: SKIN[2 + Math.floor(r() * 2)], hair: null, hairColour: HAIR[0], stubble: 1, beard: true, stache: true, wear: [['kandura', 0xf2f1ec, 'cotton'], ['ghutra', 0xf2f1ec, 'cotton'], ['agal', 0x101114, 'wool'], ['trousers', WHITE, 'cotton'], ['formal', 0x6b4427, 'leather']], face, tall };
-  if (k < .31) return { body: 'b', skin: SKIN[1 + Math.floor(r() * 3)], hair: null, hairColour: HAIR[0], wear: [['kandura', 0x1a1a1f, 'silk'], ['scarf', 0x1a1a1f, 'silk'], ['trousers', BLACK, 'cotton'], ['formal', BLACK, 'leather']], face, tall };
-  if (k < .43 && pose !== 'luggage') { const c = pick([0x2e5f96, 0x3a6ea5, 0x55606a]); return { body: 'a', skin: SKIN[3 + Math.floor(r() * 3)], hair: 'crop', hairColour: HAIR[0], stubble: r(), stache: r() < .5, wear: [['shirt', c, 'cotton'], ['trousers', c, 'cotton'], ['vest', r() < .5 ? 0xd8e31d : 0xf26a1b, 'vest'], ['helmet', pick([0xf2c21b, 0xf0f0ec, 0x2a66b0]), 'rubber'], ['formal', 0x4a3524, 'leather']], face, tall }; }
+  if (k < .17 && pose !== 'cheer' && !party) return { body: 'a', skin: SKIN[2 + Math.floor(r() * 2)], hair: null, hairColour: HAIR[0], stubble: 1, beard: true, stache: true, wear: [['kandura', 0xf2f1ec, 'cotton'], ['ghutra', 0xf2f1ec, 'cotton'], ['agal', 0x101114, 'wool'], ['trousers', WHITE, 'cotton'], ['formal', 0x6b4427, 'leather']], face, tall };
+  if (k < .31 && !party) return { body: 'b', skin: SKIN[1 + Math.floor(r() * 3)], hair: null, hairColour: HAIR[0], wear: [['kandura', 0x1a1a1f, 'silk'], ['scarf', 0x1a1a1f, 'silk'], ['trousers', BLACK, 'cotton'], ['formal', BLACK, 'leather']], face, tall };
+  if (k < .43 && pose !== 'luggage' && !out) { const c = pick([0x2e5f96, 0x3a6ea5, 0x55606a]); return { body: 'a', skin: SKIN[3 + Math.floor(r() * 3)], hair: 'crop', hairColour: HAIR[0], stubble: r(), stache: r() < .5, wear: [['shirt', c, 'cotton'], ['trousers', c, 'cotton'], ['vest', r() < .5 ? 0xd8e31d : 0xf26a1b, 'vest'], ['helmet', pick([0xf2c21b, 0xf0f0ec, 0x2a66b0]), 'rubber'], ['formal', 0x4a3524, 'leather']], face, tall }; }
   const body = r() < .55 ? 'a' : 'b', o = pick(pose === 'luggage' ? [1, 5, 2] : [0, 0, 1, 1, 2, 4, 5, 3]), c = pick([...CLOTH, 0x7d97b5, 0x9c4f63, 0xb7b9b4, 0x3d4b45]);
   return { body, skin, hair: body === 'a' ? pick(['crop', 'crop', 'side', 'side', 'curly']) : pick(['long', 'long', 'bun', 'curly']), hairColour: r() < .12 && skin === SKIN[0] ? HAIR[2] : dark, stubble: body === 'a' ? r() : 0, beard: body === 'a' && r() < .25, stache: body === 'a' && r() < .4, glasses: r() < .22, wear: outfit(o, c, body), arms: o === 1 || o === 2, face, tall };
 }
@@ -135,10 +139,14 @@ const lens = () => cached('lens', () => new THREE.MeshStandardMaterial({ color: 
 // ---- things in the hand -----------------------------------------------------------------------------------------
 const boxes = new Map<string, THREE.BufferGeometry>();
 function block(w: number, h: number, d: number, r: number, m: THREE.Material, x = 0, y = 0, z = 0) { const k = [w, h, d, r].join(); let g = boxes.get(k); if (!g) boxes.set(k, g = new RoundedBoxGeometry(w, h, d, 2, r)); const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; return o; }
+const turned = (p: [number, number][], m: THREE.Material) => { const k = 't' + p.join(); let g = boxes.get(k); if (!g) boxes.set(k, g = new THREE.LatheGeometry(p.map(q => new THREE.Vector2(...q)), 24)); const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; return o; };
 const all = (...o: THREE.Object3D[]) => { const g = new THREE.Group(); g.add(...o); return g; };
 const PROPS: Record<string, () => THREE.Group> = {
   phone: () => all(block(.0085, .152, .073, .004, plain(0x16181c, .3)), block(.001, .142, .066, .0004, plain(0x6f8fa0, .15, 0, .35), .0045)),
   clipboard: () => all(block(.005, .315, .23, .002, plain(0x5a3d26, .6)), block(.003, .29, .208, .001, plain(0xf3f2ec, .85), .004, -.006), block(.012, .022, .085, .003, plain(0xb9bdc1, .3, .9), .006, .146), ...[0, 1, 2, 3, 4, 5].map(i => block(.001, .004, i % 3 === 2 ? .1 : .16, .0004, plain(0x8a9094, .9), .0062, .1 - i * .034, i % 3 === 2 ? .03 : 0))),
+  glass: () => all(turned([[0, -.045], [.026, -.045], [.034, .055], [.031, .055], [.025, -.036], [0, -.036]], plain(0xc9dbe2, .06, .1)), turned([[0, -.035], [.0245, -.035], [.0285, .028], [0, .028]], plain(0xe0801e, .15))),
+  finjan: () => all(turned([[0, -.02], [.013, -.02], [.028, .024], [.026, .024], [.012, -.014], [0, -.014]], plain(0xece6d8, .2))),
+  pot: () => all(turned([[0, -.10], [.058, -.10], [.074, -.075], [.050, -.01], [.032, .02], [.052, .062], [.038, .078], [.012, .11], [.001, .135]], plain(0xb98f46, .24, 1)), ...[[.055, .035, .045, .03], [.085, .045, .04, .022], [.115, .038, .035, .014]].map(([z, y, l, w]) => block(w, .018, l, .006, plain(0xb98f46, .24, 1), 0, y, z))),
   pen: () => all(block(.007, .135, .007, .003, plain(0x1d3f78, .35))),
   luggage: () => all(block(.27, .60, .42, .045, plain(0x24506a, .42), 0, .38, 0), ...[-.12, -.04, .04, .12].map(z => block(.284, .52, .018, .006, plain(0x1c3f54, .5), 0, .38, z)), ...[-.1, .1].map(z => block(.012, .30, .014, .004, plain(0xb9bdc1, .3, .9), -.05, .78, z)), block(.026, .026, .235, .011, plain(0x17181b, .6), -.05, .925, 0), ...[-.1, .1].flatMap(x => [-.16, .16].map(z => block(.03, .06, .05, .014, plain(0x17181b, .7), x, .034, z)))),
   chair: () => all(block(.46, .035, .44, .014, plain(0xa9784a, .6), 0, .452, -.02), block(.44, .20, .022, .01, plain(0xa9784a, .6), 0, .80, -.25), ...[-.2, .2].flatMap(x => [block(.024, .45, .024, .008, plain(0x2a2d31, .5, .6), x, .225, .17), block(.024, .90, .024, .008, plain(0x2a2d31, .5, .6), x, .45, -.235)])),
@@ -148,7 +156,7 @@ const PROPS: Record<string, () => THREE.Group> = {
 const q0 = new THREE.Quaternion(), e0 = new THREE.Euler(0, 0, 0, 'YXZ'), v0 = new THREE.Vector3(), HANDY = 22 * Math.PI / 180;
 const TILE = .5, clamp = THREE.MathUtils.clamp, ease = (a: number, b: number, k: number, dt: number) => a + (b - a) * (1 - Math.exp(-k * dt));
 /** Clip per pose, and how much the head follows what goes on: 1 = freely. */
-const FREE: Record<Pose, number> = { stand: 1, talk: 1, listen: 1, phone: .5, text: .12, wave: 1, walk: .3, sit: .9, clipboard: .55, handshake: 1, luggage: 1, cheer: .5 };
+const FREE: Partial<Record<Pose, number>> = { floor: .8, floortalk: .9, cup: .4, pour: .15, bar: .7, lounge: .5, stand: 1, talk: 1, listen: 1, phone: .5, text: .12, wave: 1, walk: .3, sit: .9, clipboard: .55, handshake: 1, luggage: 1, cheer: .5 };
 export class Figure {
   readonly root = new THREE.Group(); pose: Pose = 'stand'; /** where to look, in render space */ readonly look = new THREE.Vector3(); looks = false; speaks = false; readonly height: number;
   private bones: Record<string, THREE.Bone> = {}; private mixer: THREE.AnimationMixer; private act: THREE.AnimationAction | null = null; private clip = ''; private near: THREE.Object3D[] = []; private far: THREE.Object3D[] = []; private skel: THREE.Skeleton; private base: [THREE.Object3D, THREE.Quaternion][] = []; private morphs: { m: THREE.Mesh; i: Record<string, number> }[] = []; private props: { name: string; o: THREE.Object3D }[] = [];
@@ -176,27 +184,28 @@ export class Figure {
   private shape(k: string, v: number) { for (const { m, i } of this.morphs) if (k in i) m.morphTargetInfluences![i[k]] = v; }
   /** 0 = all details, 1 = for a figure in the distance. */
   setLevel(l: 0 | 1) { if (l === this.level) return; this.level = l; for (const o of this.near) o.visible = !l; for (const o of this.far) o.visible = !!l; }
-  private play(c: string, fade = .4) { if (c === this.clip) return; const a = this.b.rig[this.p.body].clips.get(c); if (!a) return; this.clip = c; const n = this.mixer.clipAction(a); n.reset(); n.time = c === 'handshake' || c === 'wave' ? 0 : this.rnd() * a.duration; n.setEffectiveWeight(1).setEffectiveTimeScale(c === 'walk' ? 1 : .94 + this.rnd() * .12).play(); if (this.act) this.act.crossFadeTo(n, fade, false); this.act = n; }
+  private play(c: string, fade = .4) { if (c === this.clip) return; const a = this.b.rig[this.p.body].clips.get(c); if (!a) return; this.clip = c; const n = this.mixer.clipAction(a); n.reset(); n.time = c === 'handshake' || c === 'wave' ? 0 : this.rnd() * a.duration; this.lag = /^(dance|dj)/.test(c) ? Math.floor(this.rnd() * 4) : -1; n.setEffectiveWeight(1).setEffectiveTimeScale(c === 'walk' || this.lag >= 0 ? 1 : .94 + this.rnd() * .12).play(); if (this.act) this.act.crossFadeTo(n, fade, false); this.act = n; }
   /** Plays a clip by its name, without a chair or a phone, until the next setPose. at = seconds to start from, speed for dances that follow a beat. */
   motion(name: string, fade = .3, at?: number, speed = 1) { for (const q of this.props) q.o.removeFromParent(); this.props = []; this.fixed = true; this.play(name, fade); if (at !== undefined && this.act) { this.act.time = at % this.act.getClip().duration; this.act.setEffectiveTimeScale(speed); } } private fixed = false;
   /** Puts a thing into a hand or on another bone. */
   hang(bone: string, o: THREE.Object3D) { this.bones[bone].add(o); return o; }
-  setPose(p: Pose, chair = true) { this.pose = p; this.fixed = false; const want = ({ phone: ['phone'], text: ['phone'], clipboard: ['clipboard', 'pen'], luggage: ['luggage'], sit: chair ? ['chair'] : [] } as Partial<Record<Pose, string[]>>)[p] ?? []; for (const q of this.props) q.o.removeFromParent(); this.props = want.map(name => ({ name, o: this.hold(name, p) })); this.clipFor(); }
+  setPose(p: Pose, chair = true) { this.pose = p; this.fixed = false; const want = ({ phone: ['phone'], text: ['phone'], clipboard: ['clipboard', 'pen'], luggage: ['luggage'], sit: chair ? ['chair'] : [], bar: ['glass'], cup: ['finjan'], pour: ['pot', 'finjan'], photo: ['phone'] } as Partial<Record<Pose, string[]>>)[p] ?? []; for (const q of this.props) q.o.removeFromParent(); this.props = want.map(name => ({ name, o: this.hold(name, p) })); this.clipFor(); }
+  /** Seconds behind the first dancer, whole bars. -1 = this clip has no beat */ private lag = -1;
   private clipFor() { if (this.fixed) return; const p = this.pose; this.play(p === 'talk' || p === 'stand' || p === 'listen' ? (this.speaks ? 'talk' : p === 'talk' ? 'stand' : p) : p); }
   private hold(name: string, p: Pose) {
     const o = PROPS[name](), g = new THREE.Group(), b = this.p.body === 'a' ? 1 : .9; g.add(o);
     if (name === 'chair') { this.root.add(g); g.scale.setScalar(1 / (this.p.tall ?? 1)); return g; } if (name === 'luggage') { this.root.add(g); g.position.set(-.292 * b, 0, .02); g.scale.setScalar(b * .97); return g; }
-    const left = name === 'clipboard', s = left ? -1 : 1; this.bones[left ? 'handL' : 'handR'].add(g); g.rotation.z = left ? HANDY : -HANDY; g.scale.setScalar(b);
-    if (name === 'phone') { o.position.set(s * .030, -.082, .008); o.rotation.set(p === 'phone' ? -.35 : -.5, p === 'phone' ? Math.PI : 0, 0); } else if (name === 'pen') { o.position.set(.028, -.082, .045); o.rotation.set(1.05, 0, .55); } else { o.position.set(-.024, -.115, .04); o.rotation.set(1.25, Math.PI, 0); }
+    const left = name === 'clipboard' || name === 'pot', s = left ? -1 : 1; this.bones[left ? 'handL' : 'handR'].add(g); g.rotation.z = left ? HANDY : -HANDY; g.scale.setScalar(b);
+    if (name === 'glass' || name === 'finjan' || name === 'pot') { o.position.set(s * .040, -.085, name === 'pot' ? .02 : 0); o.rotation.x = s * Math.PI / 2; if (name === 'pot') { o.rotation.set(-Math.PI / 2 - .35, 0, 0); o.position.set(-.075, -.10, .03); } } else if (name === 'phone') { o.position.set(s * .030, -.082, .008); o.rotation.set(p === 'phone' ? -.35 : -.5, p === 'phone' ? Math.PI : 0, 0); } else if (name === 'pen') { o.position.set(.028, -.082, .045); o.rotation.set(1.05, 0, .55); } else { o.position.set(-.024, -.115, .04); o.rotation.set(1.25, Math.PI, 0); }
     return g;
   }
   /** World place of the eyes, in the space of the parent. */
   eyeAt(o: THREE.Vector3) { return this.bones.head.getWorldPosition(o).add(v0.set(0, .064, 0)); }
   update(dt: number, still = false) {
-    this.t += dt; if (this.speaks !== this.spoke) { this.spoke = this.speaks; this.clipFor(); } for (const [o, q] of this.base) o.quaternion.copy(q); this.mixer.update(dt); for (const [o, q] of this.base) q.copy(o.quaternion); if (still) return;
+    this.t += dt; if (this.speaks !== this.spoke) { this.spoke = this.speaks; this.clipFor(); } for (const [o, q] of this.base) o.quaternion.copy(q); if (this.lag >= 0 && this.act) this.act.time = (beat.t + this.lag + 99 * this.act.getClip().duration - dt) % this.act.getClip().duration; this.mixer.update(dt); for (const [o, q] of this.base) q.copy(o.quaternion); if (still) return;
     // look at the target with neck, head and eyes
     let y = 0, p = 0; if (this.looks) { this.root.updateWorldMatrix(true, false); this.bones.head.getWorldPosition(v0); const s = v0.y + .07; v0.copy(this.look).sub(v0); const up = this.look.y - s; const a = this.root.getWorldQuaternion(q0).invert(); v0.y = 0; v0.applyQuaternion(a); const d = Math.hypot(v0.x, v0.z); y = Math.atan2(v0.x, v0.z); p = -Math.atan2(up, Math.max(.3, d)); if (Math.abs(y) > 2.2) y = p = 0; }
-    const f = FREE[this.pose]; const wy = clamp(y, -1.1, 1.1) * f, wp = clamp(p, -.4, .4) * f; this.yaw = ease(this.yaw, wy, 4.5, dt); this.pitch = ease(this.pitch, wp, 4.5, dt);
+    const f = (FREE[this.pose] ?? 0); const wy = clamp(y, -1.1, 1.1) * f, wp = clamp(p, -.4, .4) * f; this.yaw = ease(this.yaw, wy, 4.5, dt); this.pitch = ease(this.pitch, wp, 4.5, dt);
     this.turn('neck', this.yaw * .38, this.pitch * .4); this.turn('head', this.yaw * .5, this.pitch * .55 + (this.speaks ? Math.sin(this.t * 2.3) * .025 + this.open * .03 : 0));
     const D = this.dart; if ((D[0] -= dt) < 0) { D[0] = .5 + this.rnd() * 2.2; D[1] = (this.rnd() - .5) * (this.rnd() < .2 ? .5 : .1); D[2] = (this.rnd() - .5) * .08; }
     let ey = 0, ep = 0; if (this.looks && f > .2 && y) { this.bones.head.updateWorldMatrix(true, false); this.bones.head.worldToLocal(v0.copy(this.look)); v0.y -= .064; v0.z -= .08; ey = Math.atan2(v0.x, Math.max(.05, v0.z)); ep = -Math.atan2(v0.y, Math.max(.3, Math.hypot(v0.x, v0.z))); }
