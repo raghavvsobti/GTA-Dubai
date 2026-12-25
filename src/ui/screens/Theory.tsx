@@ -19,7 +19,7 @@ type W = readonly [en: string, ar: string, hi: string];
 const U = {
   test: ['Theory test', 'اختبار المعرفة النظري', 'थ्योरी टेस्ट'], practice: ['Theory practice', 'تدريب نظري', 'थ्योरी अभ्यास'],
   official: ['This is a practice test of this game. It is not an official RTA test.', 'هذا اختبار تدريبي في هذه اللعبة وليس اختبارًا رسميًا من هيئة الطرق والمواصلات.', 'यह इस गेम का अभ्यास टेस्ट है। यह RTA का आधिकारिक टेस्ट नहीं है।'],
-  p1: ['Part 1: {n} questions', 'الجزء 1: {n} سؤالًا', 'भाग 1: {n} प्रश्न'], p1d: ['You have {n} minutes. The clock stops when you leave this page. You go back and change answers as you like.', 'لديك {n} دقيقة. يتوقف الوقت عندما تغادر هذه الصفحة. يمكنك الرجوع وتغيير إجاباتك.', 'आपके पास {n} मिनट हैं। पेज छोड़ने पर घड़ी रुकती है। आप वापस जाकर जवाब बदल सकते हैं।'],
+  p1: ['Part 1: {n} questions', 'الجزء 1: {n} سؤالًا', 'भाग 1: {n} प्रश्न'], p1d: ['You have {n} minutes. The clock stops when you leave this page. You are free to go back and change answers.', 'لديك {n} دقيقة. يتوقف الوقت عندما تغادر هذه الصفحة. يمكنك الرجوع وتغيير إجاباتك.', 'आपके पास {n} मिनट हैं। पेज छोड़ने पर घड़ी रुकती है। आप वापस जाकर जवाब बदल सकते हैं।'],
   p2: ['Part 2: {n} hazard clips', 'الجزء 2: {n} مقاطع عن المخاطر', 'भाग 2: ख़तरे की {n} क्लिप'], p2d: ['You look through the windscreen. Press once when a hazard starts to develop.', 'تنظر من الزجاج الأمامي. اضغط مرة واحدة عندما يبدأ خطر بالظهور.', 'आप विंडस्क्रीन से देखते हैं। ख़तरा शुरू होते ही एक बार दबाएँ।'],
   pass: ['To pass', 'للنجاح', 'पास होने के लिए'], passd: ['{n} of {m} marks, and a reaction in time on every clip.', '{n} من {m} علامة مع رد فعل في الوقت المناسب في كل مقطع.', '{m} में से {n} अंक, और हर क्लिप पर समय पर प्रतिक्रिया।'],
   start: ['Start the test', 'ابدأ الاختبار', 'टेस्ट शुरू करें'], mixed: ['{n} mixed questions', '{n} أسئلة متنوعة', '{n} मिले-जुले प्रश्न'], mixedd: ['Every answer comes with a short reason.', 'مع كل إجابة سبب قصير.', 'हर जवाब के साथ छोटा कारण मिलता है।'], clips: ['{n} hazard clips', '{n} مقاطع عن المخاطر', 'ख़तरे की {n} क्लिप'], clipsd: ['Learn when to press.', 'تعلم متى تضغط.', 'सीखें कि कब दबाना है।'], bytopic: ['One topic', 'موضوع واحد', 'एक विषय'],
@@ -85,7 +85,7 @@ export function Theory({ kind, onDone, onBack }: { kind: 'practice' | 'test'; on
     main = <Outcome test={test} round={round} answers={answers} marks={marks} r={result} />;
     foot = test ? <Btn look="go" onClick={finish}>{say('done')}</Btn> : <>{weak.length > 0 && <Btn onClick={() => practise(weak)}>{say('weak')}</Btn>}<Btn ic="restart" onClick={() => setPhase('home')}>{say('again')}</Btn><Btn look="go" onClick={() => onDone(result.score, result.passed)}>{say('done')}</Btn></>;
   }
-  return <main class={`sheet theory th-${phase}`}>
+  return <main class={`sheet theory at-${phase}`}>
     <header class="sheet-sign sign"><button class="sign-back" aria-label={say('back')} onClick={back} data-back><Icon n="back" flip /></button><h1><span class="bi"><span class="bi-a">{pick(title, lang)}</span><span class="bi-b" lang={other} dir={dict(other).dir}>{pick(title, other)}</span></span></h1>
       {running && <div class={`sheet-note th-clock ${urgent ? 'th-urgent' : ''}`} role="timer" aria-label={`${say('left')} ${fmt.timer(left)}`}><Icon n="clock" size={18} /><b>{fmt.timer(left)}</b></div>}</header>
     <div class="sheet-body" ref={body}>{ask && <div class="th-leave" role="alertdialog" aria-label={say('leave')}><h2>{say('leave')}</h2><p>{say('leaved')}</p><div class="acts"><Btn look="go" onClick={() => setAsk(false)}>{say('stay')}</Btn><Btn look="danger" onClick={onBack}>{say('go')}</Btn></div></div>}
@@ -139,7 +139,7 @@ function Clips({ test, clips, seed, note, paused, onDone }: { test: boolean; cli
   const score = (m: number) => { const all = [...marks, m]; setMarks(all); if (test) next(all); else setStep('after'); };
   if (!c) return <section class="th-clipintro" ref={box}><h2 tabIndex={-1} data-first>{say('p2', { n: fmt.num(clips.length) })}</h2>{note && <p class="state"><Icon n="clock" />{note}</p>}<p>{say('p2d')}</p>
     <h3>{say('how')}</h3><Seg label={say('how')} value={way} onPick={setWay} items={[{ id: 'video', label: say('video') }, { id: 'words', label: say('words') }]} /><p>{say(way === 'video' ? 'videod' : 'wordsd')}</p>{way === 'video' && still && <p>{say('stepsd')}</p>}
-    <Btn look="go" ic="play" onClick={() => setI(0)}>{say('next')}</Btn></section>;
+    <Btn look="go" onClick={() => setI(0)}>{say('next')}</Btn></section>;
   const head = <p class="th-n"><span>{say('clip', { n: fmt.num(i + 1), m: fmt.num(clips.length) })}</span></p>, got = marks[i] ?? 0, to = c.to + (still ? 1 : 0);
   if (way === 'words') {
     const order = orders[i], done = step === 'after';
