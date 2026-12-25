@@ -3,8 +3,10 @@
 Flames, sparks and the flicker of the light come from src/render/roomActs.ts."""
 import random
 from rooms_kit import *
+import rooms_kit as KIT
 from rooms_kit import _add
 import outings_animals as A
+def mat(*a, **k): return KIT.mat(*a, **{**({'max': 2048} if k.get('set') not in (None, 'oak', 'vinyl', 'tile_floor') else {}), **k})  # these sets end at 2048
 R = random.Random(4); N = np.random.default_rng(4)
 mat('sand', 0xb98a5c, .95, set='sand', macro=.3, bump=1.3); mat('hair', 0x211a18, .95, set='fabric', size=.9); mat('band', 0xcbbd9c, .95, set='fabric', size=.9); mat('red', 0x6e1a1c, .92, set='fabric'); mat('blue', 0x22344e, .92, set='fabric'); mat('ochre', 0x9a5f2a, .92, set='fabric'); mat('cream', 0xc9b894, .92, set='fabric')
 mat('rug_sadu', 0xffffff, .96, pic='sadu', max=4096); mat('rug_star', 0xffffff, .96, pic='carpet', max=4096); mat('wood', 0x5e3d24, .55, set='oak'); mat('pole', 0x6b4c31, .7, set='oak'); mat('brass', 0xb98f46, .25, 1.); mat('iron', 0x1b1b1d, .55, .7); mat('rope', 0x9c8560, .95); mat('stone', 0x6d6257, .92, set='paint', size=.6, bump=2.); mat('char', 0x15110f, .95); mat('china', 0xeae4d6, .25); mat('date', 0x3a1a0e, .35); mat('meat', 0x7a3a1c, .5); mat('green', 0x4a6a24, .6)
@@ -49,7 +51,7 @@ for i in range(26): a, r = R.uniform(0, 6.28), R.uniform(0, .30); cushion('emit_
 def glow(p, watt, col, soft=.05):
     d = bpy.data.lights.new('p', 'POINT'); d.energy = watt; d.color = col; d.shadow_soft_size = soft; o = bpy.data.objects.new('p', d); from rooms_kit import _M; o.matrix_world = _M[-1] @ Matrix.Translation(p); SC.collection.objects.link(o); o['only'] = ''; LIGHTS.append(o)
 for z, w in ((.45, 420), (.85, 260)): glow((0, 0, z), w, (1., .40, .11), .16)
-sun((.45, -.55, -.62), .030, (.55, .68, 1.), 1.5, only=None)
+sun((.45, -.55, -.62), .085, (.55, .68, 1.), 1.5, only=None)
 
 # ---- carpets, cushions, tables
 def rug(m, x, y, w, d, turn, z=.012):
@@ -173,4 +175,4 @@ for s in (-1, 1):
     for k, (dx, p) in enumerate(((-.7, 'cup' if s < 0 else 'floor'), (.35, 'floortalk'))): who(s * 3.32 + dx * math.cos(e), 3.70 + dx * math.sin(e), t + 90, p, 251 + k * 13 + s * 17)
 who(-1.02, -2.62, -62, 'pour', 312); who(-7.25, -.45, -16, 'listen', 331); who(-5.15, -5.35, 40, 'stand', 9 + 340); who(6.35, .55, -20, 'stand', 352); who(-2.3, 10.75, -90, 'floor', 361); who(-3.3, 10.75, -80, 'floortalk', 372); who(2.9, 10.75, -95, 'floor', 383)
 cam('a', (2.6, -7.6, 1.75), (-.35, -1.2, .95), 46); cam('b', (.35, -2.35, 1.0), (-.55, -4.3, .82), 34); cam('c', (-.75, -5.05, 1.05), (.75, -3.6, .78), 36)
-finish('camp', box=(-30, -30, 0, 30, 30, 26), mark=(0, -4.62, .13, 90), range=2.4, exposure=1.15, bloom=.75, env=1.0, key=dict(dir=[0, .8, .42], color=[1., .50, .20], power=2.2), light=('night',), probe=(0, -1.6, 1.4), world=(.0022, .0035, .009))
+finish('camp', box=(-30, -30, 0, 30, 30, 26), mark=(0, -4.62, .13, 90), range=2.4, exposure=1.15, bloom=.75, env=1.0, key=dict(dir=[0, .8, .42], color=[1., .50, .20], power=2.2), light=('night',), probe=(0, -1.6, 1.4), world=(.0045, .0066, .0145))

@@ -459,7 +459,7 @@ const CAR: Beat[] = [
     arjun('Exit, lane, building. The building is the one with the music.', 'المخرج، المسار، المبنى. المبنى هو الذي تأتي منه الموسيقى.', 'निकास, लेन, इमारत। इमारत वही है जहाँ से संगीत आ रहा है।')],
     retry: T('Arjun: "The music plays all night. We start again, and we arrive in one piece."', 'أرجون: "الموسيقى مستمرة طوال الليل. نعيد من البداية ونصل بسلام."', 'अर्जुन: "संगीत पूरी रात चलेगा। फिर से शुरू करते हैं, और सही सलामत पहुँचते हैं।"') },
   { id: 'club-night', chapter: 'car', day: 104, t: 'scene', at: SP.club, room: 'club', hour: 22, title: T('Night on the roof', 'ليلة على السطح', 'छत पर एक रात'), goal: T('Dance with Arjun above the city.', 'ارقص مع أرجون فوق المدينة.', 'शहर के ऊपर अर्जुन के साथ नाचें।'),
-    cast: pair('friend', 'talk', 'listen', [{ who: 'hr', pose: 'wave', right: .9, ahead: -.9, turn: 0 }]), lines: [
+    cast: pair('friend', 'talk', 'listen', [{ who: 'hr', pose: 'dance3', right: 0, ahead: 1, turn: 180 }]), lines: [
     arjun('Your car key stays in my pocket tonight. House rule of every good friend.', 'مفتاح سيارتك في جيبي الليلة. هذه قاعدة كل صديق جيد.', 'आज रात तुम्हारी गाड़ी की चाबी मेरी जेब में। हर अच्छे दोस्त का नियम।'),
     me('Wait. Is this Leena?', 'لحظة. هل هذه لينا؟', 'रुको। यह लीना हैं क्या?'),
     leena('Nobody at the office hears about this. I dance every Saturday.', 'لا أحد في المكتب يعرف. أرقص كل سبت.', 'दफ़्तर में किसी को पता न चले। मैं हर शनिवार नाचती हूँ।'),
@@ -526,7 +526,7 @@ const CAR: Beat[] = [
     arjun('It was forty seconds.', 'كانت أربعين ثانية.', 'चालीस सेकंड हुए थे।'),
     saif('Forty is good. Most people from the city stop at ten.', 'أربعون جيدة. معظم أهل المدينة يتوقفون عند عشر.', 'चालीस अच्छा है। शहर के ज़्यादातर लोग दस पर रुक जाते हैं।')] },
   { id: 'safari-camp', chapter: 'car', day: 115, t: 'scene', at: SP.desert, live: 'camp', hour: 19.3, money: -220, title: T('Under the stars', 'تحت النجوم', 'तारों के नीचे'), goal: T('Eat dinner in the camp.', 'تناول العشاء في المخيم.', 'कैंप में खाना खाएँ।'),
-    cast: pair('guide', 'talk', 'listen', [{ who: 'friend', pose: 'listen', right: .9, ahead: -.9, turn: 0 }]), lines: [
+    cast: [{ who: 'hero', pose: 'floor', right: .55, ahead: .25, turn: 12 }, { who: 'guide', pose: 'floortalk', right: -.55, ahead: .25, turn: -12 }, { who: 'friend', pose: 'floor', right: -1.6, ahead: .7, turn: -40 }], lines: [
     saif('Coffee first, then dinner. A guest here never has an empty cup.', 'القهوة أولاً ثم العشاء. فنجان الضيف هنا لا يبقى فارغاً.', 'पहले कॉफ़ी, फिर खाना। यहाँ मेहमान का प्याला ख़ाली नहीं रहता।'),
     arjun('The camel looked at me like Salma on day one.', 'نظر إلي الجمل كما نظرت إلي سلمى في اليوم الأول.', 'ऊँट ने मुझे वैसे ही देखा जैसे पहले दिन सलमा ने।'),
     me('How do you find the way at night?', 'كيف تجد الطريق ليلاً؟', 'रात में रास्ता कैसे मिलता है?'),

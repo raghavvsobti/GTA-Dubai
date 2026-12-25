@@ -15,7 +15,7 @@ export function wire(st: LiveStage, post: Post) { const t = st as Partial<import
 let desert: Desert | null = null, last: LiveId | '' = '', bin = 0;
 export async function openLive(id: LiveId, o: LiveOptions, tier: Tier['name'] = 'high'): Promise<LiveStage> {
   if (id === 'dhow' || id === 'skydeck' || id === 'beachclub') { await learn(o.cast); const { Terrace } = await import('./terrace'); return Terrace.open(id, o, tier); }
-  await learn(o.cast); clearTimeout(bin); const { Desert, DesertStage } = await import('./desert'); desert ??= await Desert.open(o.s); const S = new DesertStage(id, desert, o, last === 'dune-crest' ? 2 : 1), close = S.close.bind(S); last = id;
+  await learn(o.cast); clearTimeout(bin); const { Desert, DesertStage } = await import('./desert'); desert ??= await Desert.open(o.s); const S: LiveStage = id === 'camel' ? await (await import('./camel')).CamelStage.open(desert, o, new URL(`${import.meta.env.BASE_URL}assets/models/outing_camel.glb`, document.baseURI).href) : new DesertStage(id, desert, o, last === 'dune-crest' ? 2 : 1), close = S.close.bind(S); last = id;
   // The desert stays for a moment, so the next part of the trip opens at once.
   S.close = () => { close(); clearTimeout(bin); bin = window.setTimeout(() => { desert?.dispose(); desert = null; }, 8000); }; return S;
 }

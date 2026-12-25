@@ -3,7 +3,9 @@
 The game draws the real city first and this model over it, src/render/outings/terrace.ts. Boat, deck and beach are invented."""
 import random, sys
 from rooms_kit import *
+import rooms_kit as KIT
 from rooms_kit import _add, _M
+def mat(*a, **k): return KIT.mat(*a, **{**({'max': 2048} if k.get('set') not in (None, 'oak', 'vinyl', 'tile_floor') else {}), **k})  # these sets end at 2048
 WHAT = sys.argv[1]; R = random.Random(11); WARM = lin(0xffa860); RAD = math.radians
 U = lambda a, r=1.: (r * math.cos(a), r * math.sin(a))  # angle in radians
 D = lambda a, r=1.: U(RAD(a), r)  # angle in degrees

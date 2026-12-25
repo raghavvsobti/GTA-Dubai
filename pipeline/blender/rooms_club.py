@@ -3,11 +3,12 @@
 The dance floor (screen_floor), the rings, the heads of the lamps and the beams move in src/render/roomActs.ts."""
 import random
 from rooms_kit import *
+import rooms_kit as KIT
 R = random.Random(7)
 mat('floor', 0x17161b, .20, set='quartz', macro=.3, mirror=1); mat('dark', 0x131317, .62, set='paint', macro=.3); mat('ceil', 0x0d0d11, .8, set='paint'); mat('wood', 0x4a2f20, .42, set='oak'); mat('brass', 0xb08a4a, .28, 1.); mat('steel', 0x2c2e34, .38, .9); mat('black', 0x0d0e11, .45); mat('rubber', 0x101114, .85)
 mat('leather', 0x3a1420, .42, set='leather'); mat('velvet', 0x1c2b3f, .85, set='fabric'); mat('top', 0x26262c, .16, set='quartz'); mat('carpet', 0x1a171d, .95, set='fabric', size=1.2); mat('glass_wall', 0x9fb4c4, .03, alpha=.05); mat('glass_ware', 0xdfeaf0, .04, alpha=.22)
 for n, c in dict(amber=0x8a4a12, green=0x1d4a30, clear=0x7b95a0, blue=0x1c3a72, red=0x6b1420).items(): mat('btl_' + n, c, .08)
-mat('emit_shelf', 0xffb56a, power=2.6); mat('emit_bar', 0xff9a48, power=6); mat('emit_lamp', 0xffc387, power=7); mat('emit_line', 0x7c5cff, power=5); mat('emit_ring', 0xffffff, power=4); mat('emit_dj', 0x46d5ff, power=5); mat('emit_dot', 0xffd9a8, power=9); mat('screen_floor', 0xffffff, power=1); mat('screen_deck', 0xffffff, power=1); mat('view_night', 0xffffff, power=1., pic='club_view', max=4096)
+mat('emit_shelf', 0xffa04a, power=1.25); mat('emit_bar', 0xff9a48, power=6); mat('emit_lamp', 0xffb566, power=2.6); mat('emit_line', 0x7c5cff, power=5); mat('emit_ring', 0xffffff, power=4); mat('emit_dj', 0x46d5ff, power=5); mat('emit_dot', 0xffd9a8, power=9); mat('screen_floor', 0xffffff, power=1); mat('screen_deck', 0xffffff, power=1); mat('view_night', 0xffffff, power=1., pic='club_view', max=4096)
 X, Y, H = 8., 6., 4.4; FX, FY0, FY1 = 3.2, -1.4, 3.4  # dance floor
 
 # ---- shell
@@ -23,8 +24,11 @@ def slats(a, b, z0, z1, gap=.115, out=(0, 0)):
 slats((-X + .06, -5.9), (-X + .06, 5.9), 1.15, 3.7); slats((-7.9, -Y + .06), (4.2, -Y + .06), 1.15, 3.7); slats((6.7, -Y + .06), (7.9, -Y + .06), .02, 3.7)
 for a, b in (((-X + .03, 0), (.02, 11.8)), ): box('brass', a[0], a[1], 3.72, .05, 11.9, .03, r=.004); box('emit_line', a[0] + .015, a[1], 3.775, .02, 11.8, .018, r=0)
 box('brass', -1.9, -Y + .03, 3.72, 12.2, .05, .03, r=.004); box('emit_line', -1.9, -Y + .045, 3.775, 12.1, .02, .018, r=0)
-for x0, d in ((-X + .10, 'y'), ): area((x0, 0, 3.84), (.08, 11.6), 9, lin(0x7c5cff), only=None, turn=(0, pi, 0))
-area((-1.9, -Y + .10, 3.84), (12, .08), 9, lin(0x7c5cff), turn=(0, pi, 0))
+for x0, d in ((-X + .10, 'y'), ): area((x0, 0, 3.84), (.08, 11.6), 22, lin(0x7c5cff), only=None, turn=(0, pi, 0))
+area((-1.9, -Y + .10, 3.84), (12, .08), 22, lin(0x7c5cff), turn=(0, pi, 0))
+# small lamps at the foot of the slats throw warm light up the wall
+for k in range(6): y = -5 + k * 2; box('brass', -X + .30, y, .0, .10, .22, .05, r=.006); area((-X + .26, y, .07), (.06, .18), 26, lin(0xff8a4a), turn=(math.radians(180), math.radians(-14), 0))
+for k in range(5): x = -6.4 + k * 2.4; box('brass', x, -Y + .30, .0, .22, .10, .05, r=.006); area((x, -Y + .26, .07), (.18, .06), 26, lin(0xff8a4a), turn=(math.radians(194), 0, 0))
 # glass front to the city
 for i in range(9): x = -X + i * 2; box('steel', min(max(x, -X + .05), X - .05), Y - .06, 0, .07, .14, H, r=.008)
 for z, h in ((0, .08), (1.05, .05), (3.55, .06), (H - .12, .12)): box('steel', 0, Y - .06, z, 2 * X, .10, h, r=.006)
@@ -33,6 +37,7 @@ card('glass_wall', [(X, Y - .06, 0), (-X, Y - .06, 0), (-X, Y - .06, H), (X, Y -
 def view():
     a = [math.radians(22.5 + 135 * i / 48) for i in range(49)]; r = 46; me = bpy.data.meshes.new('v'); V = [(-math.cos(t) * r, math.sin(t) * r - 6, z) for z in (1.5 - r * math.tan(math.radians(24)), 1.5 + r * math.tan(math.radians(16))) for t in a]; F_ = [(i, i + 1, i + 50, i + 49) for i in range(48)]; me.from_pydata(V, [], F_); me.update(); _add(me, 'view_night', uv=[c for i in range(48) for c in ((i / 48, 0), ((i + 1) / 48, 0), ((i + 1) / 48, 1), (i / 48, 1))])
 from rooms_kit import _add
+def mat(*a, **k): return KIT.mat(*a, **{**({'max': 2048} if k.get('set') not in (None, 'oak', 'vinyl', 'tile_floor') else {}), **k})  # these sets end at 2048
 view(); area((0, Y - .3, 2.4), (15, 3.4), .16, (.55, .65, 1.), turn=(math.radians(-90), 0, 0))
 
 # ---- dance floor: 12 x 9 panels with thin steel between them
@@ -147,5 +152,6 @@ for y, t, s in ((-3.0, 10, 11), (.05, -15, 24), (.98, 20, 37)): who(5.42, y, t, 
 for x, y, t, s in ((-7.35, 2.55, 0, 52), (-7.32, 1.9, 10, 63), (-7.35, -.5, 0, 74), (-6.85, -1.25, 70, 81), (-3.6, -5.35, 90, 92), (-4.4, -5.0, 30, 98), (-.7, -5.35, 95, 113)): who(x, y, t, 'sit', s)
 who(-4.62, -2.1, -45, 'listen', 121); who(-3.95, -1.95, -120, 'talk', 133)
 
-cam('a', (4.75, -5.35, 1.78), (-.55, 3.2, 1.35), 50); cam('b', (1.42, -2.35, 1.62), (2.95, -3.45, 1.50), 34); cam('c', (3.72, -4.62, 1.62), (1.75, -2.9, 1.50), 36)
-finish('club', box=(-X, -Y, 0, X, Y, H), mark=(2.95, -3.4, 0, 150), range=3., exposure=1.05, bloom=.85, env=1.15, key=dict(dir=[-.25, .7, .75], color=[1., .72, .86], power=1.9), light=('night',), probe=(0, -.6, 1.7), world=(.004, .005, .010))
+# the talk stands south of the dance floor: every face has the floor or the city behind it
+cam('a', (4.75, -5.35, 1.78), (-.55, 3.2, 1.35), 50); cam('b', (.78, -3.68, 1.60), (1.97, -2.36, 1.52), 33); cam('c', (1.92, -3.68, 1.60), (.73, -2.36, 1.52), 33); cam('third', (1.48, -3.86, 1.62), (1.36, -1.42, 1.46), 30)
+finish('club', box=(-X, -Y, 0, X, Y, H), mark=(1.35, -2.35, 0, 90), range=3., exposure=1.05, bloom=.85, env=1.15, key=dict(dir=[-.25, .7, .75], color=[1., .72, .86], power=1.9), light=('night',), probe=(0, -.6, 1.7), world=(.004, .005, .010))

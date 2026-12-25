@@ -70,13 +70,15 @@ export class RoomStage implements Show {
   readonly traffic = null; free: Show['free'] = null; private want: RoomShot; private who: Who | null = null; private cut = 0; private t = 0; private hands = ''; private yaw = 0; private pitch = 0; private yawT = 0; private pitchT = 0; private zoom = 1; private zoomT = 1; private light: number; private all: CastMember[];
   constructor(private s: Scene3, readonly room: Room, private cast: CastLike | null, members: CastMember[], look: Look) {
     this.light = s.renderer.toneMappingExposure; const m = room.mark; this.want = this.shot('a'); room.cue = step => this.grip(step, false);
-    this.all = [...members, ...(cast ? room.extras.map(e => ({ who: 'extra' as const, pose: e.pose, ...this.local(e), seed: e.seed })) : [])];
+    // A full floor is for strong devices. The others see the people next to the talk.
+    const most = room.tier === 'low' ? 14 : room.tier === 'medium' ? 24 : 99, near = (e: { x: number; y: number }) => Math.hypot(e.x - m.x, e.y - m.y), others = room.extras.length > most ? [...room.extras].sort((p, q) => near(p) - near(q)).slice(0, most) : room.extras;
+    this.all = [...members, ...(cast ? others.map(e => ({ who: 'extra' as const, pose: e.pose, ...this.local(e), seed: e.seed })) : [])];
     if (cast) { cast.seats = true; cast.set(this.all, m, look); this.soles(); }
   }
   private shot(n: string): RoomShot { return this.room.shots.get(n) ?? this.room.shots.get('a') ?? { eye: [0, 0, 1.6], aim: [1, 0, 1.4], fov: 50 }; }
   dress(look: Look) { this.cast?.set(this.all, this.room.mark, look); }
   /** The first picture is wide. Then the camera shows who speaks, and the whole room again now and then. */
-  speak(who: Who | null) { if (!who || who === this.who && this.cut) return; this.who = who; const i = this.cut++; if (!this.hands) this.want = this.shot(i === 0 || i % 4 === 3 || who === 'system' ? 'a' : who === 'hero' ? 'b' : 'c'); }
+  speak(who: Who | null) { if (!who || who === this.who && this.cut) return; this.who = who; const i = this.cut++; if (!this.hands) this.want = this.shot(i === 0 || i % 4 === 3 || who === 'system' ? 'a' : who === 'hero' ? 'b' : this.all[2]?.who === who && this.room.shots.has('third') ? 'third' : 'c'); }
   /** The player does something: the machine moves, and a close picture shows it when the room has one. */
   act(step: string) {
     const r = this.room, c = this.cast, goes = r.goes.filter(g => g.step === step); r.act(step);
