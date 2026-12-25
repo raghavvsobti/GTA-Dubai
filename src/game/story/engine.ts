@@ -4,7 +4,7 @@ import type { Beat, Licence, Line, Look, Script, Step, StoryApi, StoryState, Sto
 /** What the story needs from the game. */
 export interface Host {
   load(): StoryState | null;
-  /** Saves the state together with money, a new home and the first car. */ save(s: StoryState | null, o?: { money?: number; home?: string; car?: boolean; /** id of a beat that ends a month */ month?: string; /** the last beat is done */ end?: boolean }): void;
+  /** Saves the state together with money, a new home and the first car. */ save(s: StoryState | null, o?: { money?: number; home?: string; car?: boolean; /** the player answered before and answers once more */ again?: boolean; /** id of a beat that ends a month */ month?: string; /** the last beat is done */ end?: boolean }): void;
   /** Shows a beat that needs the 3D city or an own screen. phone = calls, chats and choices. */ show(k: 'scene' | 'card' | 'phone' | 'theory' | 'menu', b: Beat | null): Promise<void> | void;
   /** The hands of the player do a step in a room. */ act?(step: string): void;
   /** ride = somebody else drives. */ drive(b: Extract<Beat, { t: 'drive' | 'ride' | 'yard' }>): Promise<void>;
@@ -30,7 +30,7 @@ export class Story implements StoryApi {
   get beat(): Beat | null { if (this.trip) return this.trip.beats[this.trip.i]; const s = this.state; return s ? this.script.beats.find(b => b.id === s.beat) ?? null : null; }
   get licence(): Licence { return this.state?.licence ?? 'full'; }
   /** Calls after a change of the profile from outside, such as a loaded save. */
-  get flows() { const b = this.beat; return !!b && FLOWS.has(b.t); }
+  get flows() { const b = this.beat; return !!b && (!!this.trip || FLOWS.has(b.t)); }
   refresh() { this.view.set(this.make()); }
   private make(): StoryView {
     const state = this.state, beat = this.beat, L = this.trip?.beats ?? this.script.beats, i = beat ? L.indexOf(beat) : L.length, driving = this.side.i >= 0, lines = talk(beat);
@@ -73,7 +73,7 @@ export class Story implements StoryApi {
   choose(id: string) {
     const b = this.beat, s = this.state; if (b?.t !== 'choice' || this.picked) return; const o = b.options.find(q => q.id === id); if (!o) return;
     if (this.trip) { this.trip.choices[b.id] = id; this.trip.money += o.money ?? 0; } else if (s) { // Paid, then the page closed before the answer: the first choice comes back before the new one counts.
-      const was = b.options.find(q => q.id === s.choices[b.id])?.money ?? 0; this.host.save({ ...s, choices: { ...s.choices, [b.id]: id } }, { money: (o.money ?? 0) - was, home: o.home });
+      const was = b.options.find(q => q.id === s.choices[b.id])?.money ?? 0; this.host.save({ ...s, choices: { ...s.choices, [b.id]: id } }, { money: (o.money ?? 0) - was, home: o.home, ...(s.choices[b.id] ? { again: true } : {}) });
     } else return; this.picked = { id, reply: o.reply ?? [] }; this.at = 0; if (!this.picked.reply.length) this.finish(); else this.refresh();
   }
   theory(value: number, passed: boolean) {
@@ -111,7 +111,7 @@ export class Story implements StoryApi {
   private along(t: NonNullable<Story['trip']>, flow: boolean) {
     do t.i++; while (t.i < t.beats.length && !fits(t.beats[t.i], t.choices)); const n = t.beats[t.i] ?? null; this.reset(); this.said = 0; if (!n) { this.trip = null; t.end({ choices: t.choices, money: t.money }); } this.refresh(); this.onward(n, flow);
   }
-  private onward(n: Beat | null, flow: boolean) { if (!flow) return; if (n && FLOWS.has(n.t)) void this.play(); else void this.host.show('menu', n); }
+  private onward(n: Beat | null, flow: boolean) { if (!flow) return; if (n && (this.trip || FLOWS.has(n.t))) void this.play(); else void this.host.show('menu', n); }
 }
 /** Seconds a line stays on show during a drive: enough to read it twice. */
 export const reading = (l: Line) => Math.max(4, Math.min(11, 1.8 + Math.max(...Object.values(l.text).map(t => t.length)) * .075));

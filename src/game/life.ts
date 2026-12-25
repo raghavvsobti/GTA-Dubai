@@ -19,8 +19,8 @@ export interface LifeState {
   /** rented home, '' = no rent: an own home, or the hotel of the first days */ home: string; /** the owner of the rented home holds it */ deposit: number;
   /** finished drives since the licence. After the story one drive is one day */ drives: number;
   /** value of drives on the last day of the story, -1 while it runs */ from: number;
-  /** month -> money that went in or out with it. A month is in here once, so nothing counts it twice */ months: Record<string, number>;
-  /** money that came back from moves, less what they cost */ moved: number;
+  /** month -> money that went in or out with it, also `buy-` and the id of a bought home. Each is in here once, so nothing counts it twice */ months: Record<string, number>;
+  /** money that came back from moves between rented homes, less what they cost */ moved: number;
   /** months in a row without enough money */ late: number;
   /** outing -> number of visits */ out: Record<string, number>; /** outing -> value of drives at the last visit */ seen: Record<string, number>;
   note: MonthNote | null;
@@ -100,12 +100,12 @@ export const mayMove = (p: Profile) => !p.story || p.story.licence === 'full' &&
 export function moveTo(p: Profile, id: string): Profile | null {
   const h = homes().find(q => q.id === id), l = lifeOf(p); if (!h) return p.properties.includes(id) ? homeAgain(p, id) : null; const c = moveCost(p, id), own = h.step === 5;
   if (c.short || !mayMove(p) || (own ? !l.home && p.home === id : l.home === id)) return null;
-  return { ...p, money: p.money - c.pay, properties: own && !p.properties.includes(id) ? [...p.properties, id] : p.properties, home: own ? id : null, life: { ...l, home: own ? '' : id, deposit: c.deposit, moved: l.moved - c.pay, late: 0 } };
+  return { ...p, money: p.money - c.pay, properties: own && !p.properties.includes(id) ? [...p.properties, id] : p.properties, home: own ? id : null, life: { ...l, home: own ? '' : id, deposit: c.deposit, moved: l.moved - c.pay + (own ? c.first : 0), late: 0, months: own && c.first ? { ...l.months, [`buy-${id}`]: -c.first } : l.months } };
 }
 /** Back into a home the player owns. The deposit of the rented one comes back. */
 export const homeAgain = (p: Profile, id: string): Profile | null => { if (!p.properties.includes(id)) return null; const l = lifeOf(p); return { ...p, home: id, money: p.money + l.deposit, life: { ...l, home: '', deposit: 0, moved: l.moved + l.deposit, late: 0 } }; };
-/** The story gives a home. Its option already took the money, the deposit is part of it. */
-export const housed = (p: Profile, id: string): Profile => { const h = homeOf(id); return h ? { ...p, home: null, life: { ...lifeOf(p), home: id, deposit: depositFor(h) } } : p; };
+/** The story gives a home. Its option already took the first month and the deposit. The deposit of the old home comes back, but not a second time when the player answers `again` after a reload. */
+export function housed(p: Profile, id: string, again = false): Profile { const h = homeOf(id), l = lifeOf(p); if (!h) return p; const back = again ? 0 : l.deposit; return { ...p, money: p.money + back, home: null, life: { ...l, home: id, deposit: depositFor(h), moved: l.moved + back } }; }
 
 /** Average reward of the missions that are open now, for a good but not perfect drive. */
 export function missionPay(p: Profile) { const open = [...JOURNEYS, ...ASSESSMENTS, ...HAZARDS].filter(m => m.level <= p.level); return Math.round(open.reduce((n, m) => n + m.reward, 0) / Math.max(1, open.length) * .9 / 10) * 10; }
@@ -124,5 +124,6 @@ const OLD: Record<string, [string, number]> = { karama: ['part-karama', 5600], d
 export function migrate(p: Profile): Profile {
   if (p.life) return p; const s = p.story, life = lifeOf(p); if (!s || !running(p) || s.done.commute) return { ...p, life };
   const was = s.choices['first-home'], h = homeOf(OLD[was]?.[0] ?? ''); if (!h) return { ...p, home: null, properties: [], life };
-  return { ...p, money: p.money + OLD[was][1] - h.rent - depositFor(h), home: null, properties: p.properties.filter(q => q !== was), life: { ...life, home: h.id, deposit: depositFor(h) } };
+  const back = OLD[was][1] - h.rent - depositFor(h);
+  return { ...p, money: p.money + back, home: null, properties: p.properties.filter(q => q !== was), life: { ...life, home: h.id, deposit: depositFor(h), months: { 'first-home': back } } };
 }

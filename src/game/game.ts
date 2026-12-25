@@ -74,7 +74,7 @@ export class Game implements GameApi {
     this.story = new Story(SCRIPT, { load: () => this.profile.value.story ?? null, show: (k, b) => this.showStory(k, b), act: step => { if (this.scene instanceof RoomStage) this.scene.act(step); }, drive: b => this.start({ mode: b.t === 'yard' ? 'parking' : 'navigate', mission: b.t === 'yard' ? undefined : b.mission, story: true }),
       save: (s, o = {}) => {
         const q = this.profile.value; let n: Profile = { ...q, story: s, money: Math.max(0, q.money + (o.money ?? 0)), ...(o.car || !s && !q.cars.length ? { cars: [...q.cars, { ...(o.car ? FIRST_CAR : FRIEND_CAR) }], activeCar: q.cars.length } : {}), updated: new Date().toISOString() };
-        if (o.home) n = housed(n, o.home); if (o.month) n = payMonth(n, o.month); if (o.end || !s) n = settled(n); if (!s && !n.life!.home && !n.properties.length) n = { ...n, properties: ['karama'], home: 'karama' }; this.profile.set(n);
+        if (o.home) n = housed(n, o.home, o.again); if (o.month) n = payMonth(n, o.month); if (o.end || !s) n = settled(n); if (!s && !n.life!.home && !n.properties.length) n = { ...n, properties: ['karama'], home: 'karama' }; this.profile.set(n);
       } });
     this.story.view.subscribe(() => this.lines()); this.life.state.set(lifeOf(this.profile.value)); this.profile.subscribe(p => { const l = lifeOf(p); if (l !== this.life.state.value) this.life.state.set(l); });
     this.sync = makeSync(this.profile, q => {
@@ -180,7 +180,7 @@ export class Game implements GameApi {
   private showScene(dt: number) { const S = this.s3, f = this.focus, l = this.screen.value === 'create' ? this.story.state?.look : null, k = l ? JSON.stringify(l) : ''; if (l && k !== this.dressed) { this.dressed = k; this.scene!.dress(l); } this.rig.holder.visible = false; if (!this.scene!.room) S.update(f.x, f.y, 0, 0, dt); this.scene!.step(dt, this.nightLevel(), this.settings.value.reduceMotion); }
 
   // Trips -----------------------------------------------------------------------------------------------------------
-  go(s: Screen) { if (s === 'driving' && !this.drive) return; this.audio.mute(s !== 'driving'); if (s !== 'driving') this.input?.release(); if (this.screen.value === 'replay' && s !== 'replay') this.rp = false; if (['menu', 'garage', 'showroom', 'property'].includes(s)) { if (this.drive) this.leave(); this.closeStage(); } this.screen.set(s); }
+  go(s: Screen) { if (s === 'driving' && !this.drive) return; if (s === 'menu') this.story.leaveVisit(); this.audio.mute(s !== 'driving'); if (s !== 'driving') this.input?.release(); if (this.screen.value === 'replay' && s !== 'replay') this.rp = false; if (['menu', 'garage', 'showroom', 'property'].includes(s)) { if (this.drive) this.leave(); this.closeStage(); } this.screen.set(s); }
   createProfile(name: string, story = false) { this.hasProfile = true; this.profile.set({ ...newProfile(name), ...(story ? { properties: [], home: null, cars: [], life: newLife(-1) } : {}) }); this.daily(); if (story) { this.story.begin(LOOK); void this.showStory('create', null); } else { this.story.refresh(); this.screen.set('menu'); } }
   openLook() { void this.showStory('create', null); }
   frameHero(free: { x: number; y: number; w: number; h: number }) { this.heroFree = free; if (this.scene && this.screen.value === 'create') this.scene.free = free; } private heroFree: Show['free'] = null; private dressed = '';
@@ -231,7 +231,7 @@ export class Game implements GameApi {
   restart() { const o = this.opts ?? this.lastRun; if (o?.story) void this.story.play(); else if (o) void this.start(o); } endDrive() { if (this.yard) this.endYard(); else if (this.drive) this.finish(false, 'ended'); }
   resetCar() { const d = this.drive; if (!d) return; if (this.yard) { this.yard.retry(); this.go('driving'); return; } const s = this.graph!.snap(d.car.x, d.car.y, { heading: d.car.heading }); if (s) { d.placeAt(s); this.cam.reset(); } this.go('driving'); }
 
-  private persistTrip() { const d = this.drive; if (!d || d.arrived || !this.opts || this.yard) return; const c = d.car, { route: _r, ...o } = this.opts; void _r; save.setTrip({ at: Date.now(), o, x: c.x, y: c.y, z: c.z, h: c.heading, t: d.t, belt: d.belt, lights: d.lights }); }
+  private persistTrip() { const d = this.drive; if (!d || d.arrived || !this.opts || this.yard || this.story.view.value.visit) return; const c = d.car, { route: _r, ...o } = this.opts; void _r; save.setTrip({ at: Date.now(), o, x: c.x, y: c.y, z: c.z, h: c.heading, t: d.t, belt: d.belt, lights: d.lights }); }
   private async recover(t: Trip) { await this.start({ ...t.o, mode: t.o.mode as Mode, from: t.o.mission || !t.o.to ? { name: '', x: t.x, y: t.y, kind: 'point' } : { name: '', x: t.x, y: t.y, kind: 'point' } }); const d = this.drive; if (!d) throw new Error('no drive'); if (Math.hypot(d.car.x - t.x, d.car.y - t.y) > 60) { this.focus = { x: t.x, y: t.y }; await this.waitTiles(t.x, t.y, 20, 95); } d.car.place(t.x, t.y, t.h, t.z); d.belt = t.belt; d.lights = t.lights; d.locate(); if (d.o.dest) d.replan(); this.pause(); this.note(say('recovered', this.lang), 8); }
 
   /** Closes a trip: score, money, skills, mastery, history. */
@@ -270,7 +270,7 @@ export class Game implements GameApi {
   selectCar(i: number) { if (this.profile.value.cars[i]) this.profile.patch({ activeCar: i }); }
   paintCar(i: number, colour: string) { this.profile.patch({ cars: this.profile.value.cars.map((c, k) => k === i ? { ...c, colour } : c) }); }
   repairCar(i: number) { const p = this.profile.value, c = p.cars[i], s = CARS.find(q => q.id === c?.spec); if (!c || !s) return 0; const cost = Math.round((150 + s.price * .0012 * c.damage) * (c.damage > 0 ? 1 : 0)); if (cost > p.money) return -1; this.profile.patch({ money: p.money - cost, cars: p.cars.map((q, k) => k === i ? { ...q, damage: 0 } : q) }); return cost; }
-  buyProperty(id: string) { const h = FOR_SALE.find(q => q.id === id), p = this.profile.value; if (!h || p.money < h.price! || p.properties.includes(id)) return false; this.profile.patch({ money: p.money - h.price!, properties: [...p.properties, id], updated: new Date().toISOString() }); return true; }
+  buyProperty(id: string) { const h = FOR_SALE.find(q => q.id === id), p = this.profile.value; if (!h || p.money < h.price! || p.properties.includes(id)) return false; this.profile.patch({ money: p.money - h.price!, properties: [...p.properties, id], life: { ...lifeOf(p), months: { ...lifeOf(p).months, [`buy-${id}`]: -h.price! } }, updated: new Date().toISOString() }); return true; }
   setHome(id: string) { const n = homeAgain(this.profile.value, id); if (n) this.profile.set({ ...n, updated: new Date().toISOString() }); }
   /** Homes to rent, months and evenings out: the rules are in life.ts. */
   readonly life: GameApi['life'] = {
