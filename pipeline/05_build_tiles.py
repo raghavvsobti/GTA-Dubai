@@ -433,6 +433,9 @@ def main():
         for i, r in enumerate(p.imap_unordered(tile, T, chunksize=2)):
             st.append(r)
             if i % 500 == 0: log(i, r)
+    # A partial build keeps the figures of the tiles it did not touch: the index counts the whole map.
+    if (win or "--sights" in sys.argv) and (BUILD / "tile_stats.pkl").exists():
+        new = {r[:2] for r in st}; st += [r for r in pickle.load(open(BUILD / "tile_stats.pkl", "rb")) if tuple(r[:2]) not in new]
     pickle.dump(st, open(BUILD / "tile_stats.pkl", "wb"))
     log("written", len(st), "tiles", round(sum(r[3] for r in st) / 1e6, 1), "MB; largest", max(r[3] for r in st) // 1024, "KB")
 
