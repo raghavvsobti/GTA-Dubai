@@ -8,7 +8,7 @@
 - The map has no direction for some stop and give-way points on two-way roads. The game gives them to the drivers who reach the nearer end of the road.
 - On 13 km of dual carriageway the two directions overlap by more than one lane. The mapped lane count needs more room than the mapped centre lines give. Oncoming cars can touch your side there.
 - 24 pieces of road, mostly desert tracks, lie past the edge of the map. No route uses them.
-- Bridge and tunnel heights come from layer order.
+- Bridge and tunnel heights come from layer order. Only the bridges in `data/bridges.json` follow a published clearance.
 - Building heights without a map value are estimated. Roof shapes and facades are plausible, not real.
 - Recent road changes appear only after someone maps them in OpenStreetMap.
 - Signal timing is simulated.
