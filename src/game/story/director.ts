@@ -13,15 +13,21 @@ export interface CastLike {
 type Shot = ReturnType<CastLike['shot']>;
 
 /** A free piece of pavement beside a real street, close to a point. h points along the street. */
-export function findSpot(w: World, x: number, y: number, room = 2.6): (Spot & { z: number }) | null {
+export function findSpot(w: World, x: number, y: number, room = 1.5): (Spot & { z: number }) | null {
   let best: (Spot & { z: number }) | null = null, bd = 260; const seen = new Set<Edge>();
   for (const e of w.edges.values()) {
     if (e.cls < 2 || e.cls > 7 || e.len < 25 || e.flags & (EF.TUNNEL | EF.BRIDGE | EF.LINK | EF.ROUNDABOUT | EF.COVERED) || e.o.some(v => Math.abs(v) > .4) || seen.has(e)) continue; if (Math.hypot(e.x[0] - x, e.y[0] - y) > bd + e.len) continue;
     for (let s = 10; s < e.len - 10; s += 6) for (const side of [1, -1]) {
-      const p = w.at(e, 1, s, side * (e.hw + room)), d = Math.hypot(p.x - x, p.y - y); if (d >= bd || !clear(w, p.x, p.y, room, e)) continue; bd = d; best = { x: p.x, y: p.y, z: w.terrain(p.x, p.y) + .15, h: p.h + (side === 1 ? 0 : Math.PI) };
+      const p = w.at(e, 1, s, side * (e.hw + room)), d = Math.hypot(p.x - x, p.y - y); if (d >= bd || !clear(w, p.x, p.y, room, e) || !open(w, p.x, p.y, p.h)) continue; bd = d; best = { x: p.x, y: p.y, z: w.terrain(p.x, p.y) + .15, h: p.h + (side === 1 ? 0 : Math.PI) };
     }
   }
   return best;
+}
+/** No lamp, tree or bin between the people and the camera, which stands up to 8 m along the pavement. */
+function open(w: World, x: number, y: number, h: number) {
+  const c = Math.cos(h), s = Math.sin(h), hit = (px: number, py: number) => { const dx = px - x, dy = py - y; return Math.abs(dx * c + dy * s) < 8 && Math.abs(dy * c - dx * s) < 1.7; };
+  for (const t of w.tiles.values()) { if (x < t.ox - 20 || y < t.oy - 20 || x > t.ox + 1020 || y > t.oy + 1020) continue; if (t.lamps.some(q => hit(q.x + t.ox, q.y + t.oy)) || t.palms.some(q => hit(q.x + t.ox, q.y + t.oy))) return false; const q = t.street?.items; if (q) for (let i = 0; i < q.n; i++) if (!q.off[i] && hit(q.d[i * 7] + t.ox, q.d[i * 7 + 1] + t.oy)) return false; }
+  return true;
 }
 function clear(w: World, x: number, y: number, r: number, own: Edge) {
   for (let a = 0; a < 8; a++) for (const k of [.5, 1]) {
