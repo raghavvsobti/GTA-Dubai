@@ -17,11 +17,11 @@ function useBriefing() {
 }
 
 function MissionRow({ m, busy, onPick }: { m: Mission; busy: boolean; onPick: () => void }) {
-  const { api, tr, mission, fmt } = useUi(), p = useStore(api.profile), name = usePlaceName(), done = p.missionsDone[m.id] ?? 0, locked = m.level > p.level;
+  const { api, tr, mission, fmt } = useUi(), p = useStore(api.profile), name = usePlaceName(), done = p.missionsDone[m.id] ?? 0, paper = !api.licensed(), locked = paper || m.level > p.level;
   return <button class="row mission" disabled={locked} aria-busy={busy} onClick={onPick}>
     <Icon n={locked ? 'lock' : KIND_ICON[m.kind]} />
     <span class="row-main"><b>{mission(m).title}</b><span class="leg"><span>{name(m.from)}</span><Icon n="chevron" size={14} flip /><span>{name(m.to)}</span></span></span>
-    <span class="row-end"><b>{fmt.money(m.reward)}</b><small>{busy ? tr('b_loading') : locked ? tr('needs_level', { n: m.level }) : done ? tr('done_n', { n: done }) : tr('not_done')}</small></span>
+    <span class="row-end"><b>{fmt.money(m.reward)}</b><small>{busy ? tr('b_loading') : paper ? tr('needs_licence') : locked ? tr('needs_level', { n: m.level }) : done ? tr('done_n', { n: done }) : tr('not_done')}</small></span>
   </button>;
 }
 

@@ -18,11 +18,11 @@ export function Results() {
         <div><h1><Bi k={r.completed ? 'r_done' : 'r_stopped'} /></h1><p>{r.criticalFail ? `${tr('r_critical')}: ${tx(r.criticalFail)}` : r.mission ? mission(r.mission).title : tr(`mode_${r.mode}`)}</p><p class="verdict-facts"><span>{tr('r_overall')} {fmt.num(r.overall)}</span><span>{fmt.dist(r.distance)}</span><span>{fmt.time(r.time)}</span></p></div>
       </header>
       <div class="sheet-body">
-        <div class="earned"><b>{tr('u_xp', { n: fmt.num(r.xp) })}</b><b>{fmt.money(r.reward)}</b>{r.levelUp && <span class="award"><Icon n="star" size={18} />{tr('r_level_up', { n: profile.level })}</span>}{r.achievements.map(a => <span key={a} class="award"><Icon n="shield" size={18} />{tr('r_award')}: {tx(a)}</span>)}</div>
+        <div class="earned">{r.story && <span class={`award ${r.story.passed ? '' : 'award-no'}`}><Icon n={r.story.passed ? 'check' : 'restart'} size={18} />{tr(r.story.passed ? 'st_pass' : 'st_fail')}</span>}<b>{tr('u_xp', { n: fmt.num(r.xp) })}</b><b>{fmt.money(r.reward)}</b>{r.levelUp && <span class="award"><Icon n="star" size={18} />{tr('r_level_up', { n: profile.level })}</span>}{r.achievements.map(a => <span key={a} class="award"><Icon n="shield" size={18} />{tr('r_award')}: {tx(a)}</span>)}</div>
         <h2>{tr('r_skills')}</h2>
         <ul class="ranked">{SKILLS.map(k => { const v = r.skills[k]; return <li key={k}><span>{tr(`skill_${k}`)}</span><Bar value={v} tone={v !== null && v < 60 ? 'low' : undefined} /><b>{v === null ? <small>{tr('r_not_measured')}</small> : fmt.num(v)}</b></li>; })}</ul>
       </div>
-      <footer class="sheet-foot"><Btn ic="restart" onClick={() => api.restart()}>{tr('r_again')}</Btn><Btn look="go" onClick={() => api.go('menu')} data-back>{tr('r_continue')}</Btn></footer>
+      <footer class="sheet-foot">{r.story ? <><Btn onClick={() => api.go('menu')} data-back>{tr('open_menu')}</Btn><Btn look="go" ic={r.story.passed ? 'check' : 'restart'} onClick={() => { const b = api.story.view.value.beat; if (r.story!.passed && b && 'drive ride yard theory'.includes(b.t)) api.go('phone'); else void api.story.play(); }}>{tr(r.story.passed ? 'st_go' : 'st_again')}</Btn></> : <><Btn ic="restart" onClick={() => api.restart()}>{tr('r_again')}</Btn><Btn look="go" onClick={() => api.go('menu')} data-back>{tr('r_continue')}</Btn></>}</footer>
     </section>
     <section class="review">
       {r.path.length > 3 && api.graph && <div class="review-map"><MapView still label={tr('results')} routes={routes} pins={pins} focus={r.path} focusKey={r.id} inset={{ l: 30, r: 30, t: 50, b: 25 }} /><Credit /></div>}
