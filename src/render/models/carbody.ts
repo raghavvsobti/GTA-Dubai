@@ -27,7 +27,7 @@ export interface BodySpec {
   sCowl: number; sDeck: number;
   bow: Curve; hood: Curve; deck?: Curve;
   beltIn: number; beltUp: number;
-  railY: Curve; railZ: Curve; roofY: Curve;
+  /** Length of nose and tail where the shut lines stay without a rolled edge, to save triangles. */ plainEnds?: number; railY: Curve; railZ: Curve; roofY: Curve;
   glassBulge: number; roofBulge: number; hoodP: number; deckP: number; z2F: number; z2R: number;
   bumps?: Bump[]; /** Relief of the bonnet by (x, z). */ hoodF?: (x: number, z: number) => number; /** Flat width of the wheel arch flare and the fall behind it. */ flareW?: number; flareS?: number; /** 2 is a round arch, more makes it square. */ archP?: number;
 }

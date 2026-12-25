@@ -43,7 +43,7 @@ import { hasText, say, type TextKey } from './text';
 
 type StartOptions = Parameters<GameApi['start']>[0];
 /** Cars of other people: a taxi and the car of the driving institute. */
-const TAXI = { spec: 'camry', colour: '#d9c79c', damage: 0 }, SCHOOL_CAR = { spec: 'corolla', colour: '#f4f4f2', damage: 0 };
+const TAXI = { spec: 'taxi_camry', colour: '#c4161c', damage: 0 }, SCHOOL_CAR = { spec: 'school_car', colour: '#f4f4f2', damage: 0 };
 /** Before the first own car, drives with a licence use the friend's car. The first own car is used and has a dent. */
 const FRIEND_CAR = { spec: 'corolla', colour: '#d9dadb', odometer: 0, damage: 0 }, FIRST_CAR = { spec: 'sunny', colour: '#7c8a94', odometer: 96400e3, damage: 18 };
 export const query = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);

@@ -40,6 +40,8 @@ export function buildCar(id: string, colour: string): CarModel {
   const paint = sym(P.paint), trim = sym(P.trim).append(P.once), lens = sym(P.lens), glass = sym(P.glass), head = sym(P.head), tail = sym(P.tail), brake = sym(P.brake), rev = sym(P.rev);
   // details are already symmetrical, so they go straight into the mirrored buffers
   const det = addDetails({ ...sh, parts: { ...P, paint, trim } }, d, st), right = P.ind, left = new Buf().append(P.ind, FLIP);
+  // a livery without vehicle colour still needs a paint mesh: a small block hidden under the floor
+  if (!paint.verts) paint.add(box(0.02, 0.02, 0.02), { c: 0xffffff, r: 0.3, p: 1 }, T(0, d.low(0) + 0.05, 0));
   const mesh = (b: Buf, m: THREE.Material, parent: THREE.Object3D, name: string) => { const q = new THREE.Mesh(b.geo({ alpha: m.userData.alpha, rm: m.userData.rm }), m); q.name = name; parent.add(q); return q; };
   for (const x of [d.xF, d.xR]) buildCaliper(trim, x, d.wheelR, d.zWheel - 0.05, st.wheel.rim * 0.62, st.caliper ?? 0x5a5d61);
   const tm = PH(true); mesh(paint, tm, body, 'paint'); mesh(trim, tm, body, 'trim');

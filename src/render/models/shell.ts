@@ -48,7 +48,7 @@ export function lodFor(d: BodySpec, hi: boolean): Lod {
   const { V_SILL: a, V_CRS: b, V_CHR: c, V_B: B, V_R: R } = VROW;
   if (hi && exporting.on) {
     const rows: number[] = [], key = [0, a - 0.012, a + 0.012, b - 0.012, b + 0.012, c - 0.008, c + 0.008, 0.97, 1.0, 1.03, 1.13, 1.16, 1.56, 1.6, 1.64, 2], n = [3, 1, 3, 1, 5, 1, 5, 1, 1, 2, 1, 7, 2, 2, 6]; key.slice(1).forEach((q, i) => { for (let j = 0; j < n[i]; j++) rows.push(mix(key[i], q, j / n[i])); }); rows.push(2);
-    return { hi, stations: stations(d, 0.07, 16, [d.sCowl, d.sCowl + 0.012, d.sCowl - 0.012, d.sDeck, d.sDeck - 0.016, d.sDeck + 0.016]), rows, cut: 0.055, seg: 40 };
+    return { hi, stations: stations(d, d.L > 5.6 ? 0.1 : 0.07, d.L > 5.6 ? 13 : 16, [d.sCowl, d.sCowl + 0.012, d.sCowl - 0.012, d.sDeck, d.sDeck - 0.016, d.sDeck + 0.016]), rows, cut: d.L > 5.6 ? 0.08 : 0.055, seg: 40 };
   }
   if (hi) {
     const rows = [0, 0.08, a - 0.012, a + 0.012, 0.25, b - 0.012, b + 0.012, 0.44, 0.54, 0.62, c - 0.008, c + 0.008, 0.76, 0.85, 0.93, 0.975, 1.0, 1.04, 1.09, 1.13, 1.16, 1.25, 1.38, 1.51, 1.56, 1.59, 1.62, 1.66, 1.74, 1.84, 2];
@@ -204,7 +204,7 @@ export function buildShell(d: BodySpec, st: Style, lod: Lod): Shell {
   { const s0 = S.sAt(tailTip[0] - 0.03, true), y0 = Math.min(tailTip[1] - 0.04, st.tgBottom), x0 = S.wall(s0, y0)[0], x1 = d.xR - d.archR * 0.72, y1 = d.wheelR + d.archR * 0.7; groove(q => q.y - mix(y0, y1, (q.x - x0) / (x1 - x0)), 0.005, q => q.v > 1 ? 1 : Math.max(x0 - q.x, q.x - x1 - 0.05)); }
   for (const b of st.bands ?? []) { const [c, o] = split(k, b.f); k = o; on(b.sty).add(prim(c), b.sty); }
   on(skin).add(prim(k), skin);
-  if (hi && exporting.on) { const [ro, fl] = rollEdges(k, 0.0013, 0.012, (p, q) => p.y > d.sill(p.s) * 0.9 && q.y > d.sill(q.s) * 0.9 && !(nearArch(p) && nearArch(q))); on(skin).add(ro, { ...skin, e: 0.3 }).add(fl, { ...skin, e: 1 }); }
+  if (hi && exporting.on) { const [ro, fl] = rollEdges(k, 0.0013, 0.012, (p, q) => (!d.plainEnds || Math.abs(p.x) < d.L / 2 - d.plainEnds || p.y > 1.05) && p.y > d.sill(p.s) * 0.9 && q.y > d.sill(q.s) * 0.9 && !(nearArch(p) && nearArch(q))); on(skin).add(ro, { ...skin, e: 0.3 }).add(fl, { ...skin, e: 1 }); }
 
   for (const B of st.bars ?? []) if (hi || !B.fine) (B.paint ? on(skin) : P.trim).add(strip(S, B, hi), B.paint ? skin : B.sty ?? ST.chrome);
   st.extra?.({ paint: P.paint, trim: P.trim, glass: P.glass, once: P.once, S, d, hi, ex: exporting.on });

@@ -49,9 +49,9 @@ export default () => car('gclass', {
       k.once.add(latheZ([[R - 0.012, 0], [R, 0.02], [R, 0.17], [R - 0.012, 0.19], [R - 0.03, 0.197]], k.hi ? 48 : 16, 40), CHROME, c); k.paint.add(latheZ([[R - 0.03, 0.194], [R - 0.05, 0.2], [0.12, 0.206], [0, 0.207]], k.hi ? 48 : 16, 60), { c: 0xffffff, r: 0.3, m: 0, p: 1 }, c); k.once.add(latheZ([[0.05, 0.2], [0.05, 0.212], [0, 0.213]], k.hi ? 20 : 8, 40), SATIN, c);
       // indicator pods on the wings, door hinges, side pipes and running board
       side(rbox(0.13, 0.05, 0.07, 0.018), { c: 0xe8a33a, r: 0.12 }, T(1.93, 1.262, 0.79)); side(rbox(0.17, 0.02, 0.09, 0.008), BLACK, T(1.93, 1.238, 0.79));
-      side(rbox(1.95, 0.045, 0.16, 0.018), BLACK, T(0.25, 0.4, 0.86)); side(rbox(1.7, 0.012, 0.1, 0.004), SATIN, T(0.25, 0.425, 0.87));
+      side(rbox(1.95, 0.045, 0.16, 0.018), BLACK, T(0.25, 0.4, 0.86)); if (k.hi) side(rbox(1.7, 0.012, 0.1, 0.004), SATIN, T(0.25, 0.425, 0.87));
       if (k.hi) for (const [hx, hy] of [[0.95, 1.1], [0.95, 0.75], [-0.1, 1.1], [-0.1, 0.75]]) side(rbox(0.05, 0.07, 0.03, 0.01), { c: 0xffffff, r: 0.3, m: 0, p: 1 }, T(hx, hy, k.S.on('side', hx, hy).z + 0.008), true);
-      for (const dz of [0, 0.085]) side(xf(latheZ([[0.032, -0.2], [0.036, 0], [0.03, 0.002], [0.028, -0.15], [0, -0.15]], k.hi ? 20 : 8), T(0, 0, 0, 0, 0, 0)), CHROME, T(-0.86 + dz, 0.4, 0.93));
+      if (k.hi) for (const dz of [0, 0.085]) side(xf(latheZ([[0.032, -0.2], [0.036, 0], [0.03, 0.002], [0.028, -0.15], [0, -0.15]], k.hi ? 20 : 8), T(0, 0, 0, 0, 0, 0)), CHROME, T(-0.86 + dz, 0.4, 0.93));
     },
   },
   cabin: { eye: [0.16, 1.55, -0.4], dashX: 0.72, trim: 0x232326, seat: 0x7a2a22, accent: 0x8c342a, floor: 0.6, rearX: -0.72 }, plate: '00063',

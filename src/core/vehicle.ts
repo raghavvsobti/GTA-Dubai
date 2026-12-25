@@ -20,8 +20,8 @@ function spec(m: Row): VehicleSpec {
     spring: sport ? 40000 : big ? 40000 : tall ? 32000 : m.mass > 1900 ? 30000 : base.spring, damper: sport ? 4000 : big ? 3800 : tall ? 3000 : base.damper, redline: m.ev ? 16000 : sport ? 7400 : big || m.kind === 'pickup' ? 5800 : base.redline, final: base.final, ...(m.ev ? { ev: true, gears: [1], final: 9 } : {}) };
 }
 export const SPECS: Record<string, VehicleSpec> = Object.fromEntries((cars.models as Row[]).map(m => [m.id, spec(m)]));
-// Old saves and stories name cars that are gone. The names still answer, and a list of all cars does not show them.
-for (const [old, id] of Object.entries(OLD_CARS)) Object.defineProperty(SPECS, old, { value: SPECS[id] });
+// Old saves name cars that are gone, and the taxi and the school car drive like the private car below the livery. These names answer, and a list of all cars does not show them.
+for (const [old, id] of Object.entries({ ...OLD_CARS, taxi_camry: 'camry', school_car: 'corolla' })) Object.defineProperty(SPECS, old, { value: SPECS[id] });
 
 export interface Controls { steer: number; throttle: number; brake: number; handbrake: boolean }
 export interface Contact { kind: 'building' | 'barrier' | 'vehicle' | 'object'; speed: number; x: number; y: number; /** the other driver caused it */ other?: boolean }
