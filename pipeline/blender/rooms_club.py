@@ -5,6 +5,7 @@ import random
 from rooms_kit import *
 import rooms_kit as KIT
 from outings_guests import guest
+def mat(*a, **k): return KIT.mat(*a, **{**({'max': 2048} if k.get('set') not in (None, 'oak', 'vinyl', 'tile_floor') else {}), **k})  # these sets end at 2048
 R = random.Random(7)
 mat('floor', 0x17161b, .20, set='quartz', macro=.3, mirror=1); mat('dark', 0x131317, .62, set='paint', macro=.3); mat('ceil', 0x0d0d11, .8, set='paint'); mat('wood', 0x4a2f20, .42, set='oak'); mat('brass', 0xb08a4a, .28, 1.); mat('steel', 0x2c2e34, .38, .9); mat('black', 0x0d0e11, .45); mat('rubber', 0x101114, .85)
 mat('leather', 0x3a1420, .42, set='leather'); mat('velvet', 0x1c2b3f, .85, set='fabric'); mat('top', 0x26262c, .16, set='quartz'); mat('carpet', 0x1a171d, .95, set='fabric', size=1.2); mat('glass_wall', 0x9fb4c4, .03, alpha=.05); mat('glass_ware', 0xdfeaf0, .04, alpha=.22)
@@ -38,7 +39,6 @@ card('glass_wall', [(X, Y - .06, 0), (-X, Y - .06, 0), (-X, Y - .06, H), (X, Y -
 def view():
     a = [math.radians(22.5 + 135 * i / 48) for i in range(49)]; r = 46; me = bpy.data.meshes.new('v'); V = [(-math.cos(t) * r, math.sin(t) * r - 6, z) for z in (1.5 - r * math.tan(math.radians(24)), 1.5 + r * math.tan(math.radians(16))) for t in a]; F_ = [(i, i + 1, i + 50, i + 49) for i in range(48)]; me.from_pydata(V, [], F_); me.update(); _add(me, 'view_night', uv=[c for i in range(48) for c in ((i / 48, 0), ((i + 1) / 48, 0), ((i + 1) / 48, 1), (i / 48, 1))])
 from rooms_kit import _add
-def mat(*a, **k): return KIT.mat(*a, **{**({'max': 2048} if k.get('set') not in (None, 'oak', 'vinyl', 'tile_floor') else {}), **k})  # these sets end at 2048
 view(); area((0, Y - .3, 2.4), (15, 3.4), .16, (.55, .65, 1.), turn=(math.radians(-90), 0, 0))
 
 # ---- dance floor: 12 x 9 panels with thin steel between them
