@@ -1,0 +1,7 @@
+[
+  {"id": "canal-szr", "name": "Sheikh Zayed Road over the Dubai Water Canal", "box": [-4900, -6900, -4100, -6050], "clear": 8.5, "status": "secondary", "src": "https://www.khaleejtimes.com/uae/dubai-water-canal-facts-and-figures-every-uae-resident-should-be-proud-of", "note": "Read as search excerpt, 25 December 2026: crossings of the canal stand 8.5 m above the water."},
+  {"id": "canal-wasl", "name": "Al Wasl Road over the Dubai Water Canal", "road": "Al Wasl", "clear": 8.5, "status": "secondary", "src": "https://www.emirates247.com/news/dubai-water-canal-yachts-through-jumeirah-2015-03-14-1.584089", "note": "Read as search excerpt: bridges on Al Wasl and Jumeirah Roads at a height of 8.5 m."},
+  {"id": "canal-jumeirah", "name": "Jumeirah Street over the Dubai Water Canal", "road": "Jumeira Street", "clear": 8.5, "status": "secondary", "src": "https://www.emirates247.com/news/dubai-water-canal-yachts-through-jumeirah-2015-03-14-1.584089", "note": "As above."},
+  {"id": "infinity", "name": "Infinity Bridge", "road": "Infinity Bridge", "clear": 15.5, "status": "secondary", "src": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/AllProjects/ongoing-project-details/al-shindagha-corridor-improvement-project", "note": "Read as search excerpt: 15.5 m above sea level, a channel 75 m wide."},
+  {"id": "garhoud", "name": "Al Garhoud Bridge", "road": "Al Garhoud Bridge", "clear": 16, "status": "secondary", "src": "https://en.wikipedia.org/wiki/Al_Garhoud_Bridge", "note": "Read as search excerpt: clearance below 16 m."}
+]
