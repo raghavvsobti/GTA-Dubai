@@ -42,7 +42,7 @@ A seen place is an entry `sight:<number>` in `profile.discovered`. The server an
 NODE_PATH=$(npm root -g) node tools/sightPhotos.mjs --new
 ```
 
-`--only 1,5,10-20` picks places, `--rows` shows models that are not in the built map yet, `--big <folder>` keeps large PNG files. The camera looks for a road with a clear view. Set `views` in `list.json` when its choice is poor.
+`--only 1,5,10-20` picks places, `--rows` is only for models that are not in the built map yet, `--big <folder>` keeps large PNG files. The camera looks for a road with a clear view. Set `views` in `list.json` when its choice is poor: `cam` is x, y and metres above the ground, `at` is the point the camera looks at, `hour` is the time of day (16 when absent). `--cams <file>` with `--big <folder>` takes free views for a close check.
 
 ## Tests
 
