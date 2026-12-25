@@ -1,4 +1,5 @@
-import { DIMS, type Kind } from './traffic';
+import { MODELS, pickModel } from './models';
+import type { Kind } from './traffic';
 import type { Edge, Tile } from './types';
 import { boxHit, inside } from './vehicle';
 
@@ -6,15 +7,18 @@ import { boxHit, inside } from './vehicle';
 export const enum Item { DATE_PALM, WASHINGTONIA, GHAF, NEEM, BOUGAINVILLEA, HEDGE, SHRUB, FLOWERS, BIN, BENCH, FEEDER, BOLLARD, METER, CONE, BARRIER, PLANTER, AC, TANK, DISH, NAME_SIGN, AWNING, COUNT }
 /** Radius in metres that a car can hit, 0 when it only brushes leaves or when the thing is on a roof. */
 export const SOLID: readonly number[] = [.32, .26, .2, .22, 0, 0, 0, 0, .28, .4, .45, .1, .16, 0, .4, .5, 0, 0, 0, .06, 0];
+/** What parks beside a road, in the order of the mixes in streetLayout.ts. */
 export const CAR_KINDS: readonly Kind[] = ['sedan', 'suv', 'hatch', 'pickup', 'van', 'taxi'];
-/** Numbers per car: x, y, z, heading, pitch, kind, colour. Per bay: x, y, z, heading, pitch, roll, width, length. Per item: x, y, z, heading, scale, type, seed. x and y are metres from the tile corner. */
+/** A model of that kind that is no longer than max metres. The same seed gives the same model. */
+export function parkModel(kind: number, seed: number, max: number): number { let i = 0; for (let k = 0; k < 9; k++) { i = pickModel(CAR_KINDS[kind], seed + k * 7919); if (MODELS[i].len <= max) return i; } return MODELS.findIndex(m => m.id === 'corolla'); }
+/** Numbers per car: x, y, z, heading, pitch, model (index into MODELS), colour. Per bay: x, y, z, heading, pitch, roll, width, length. Per item: x, y, z, heading, scale, type, seed. x and y are metres from the tile corner. */
 export const CAR = 7, BAY = 8, ITEM = 7;
 /** Rows are sorted by a 50 m grid of 20 by 20 cells. at[c] to at[c + 1] are the rows of cell c. */
 export interface Rows { n: number; d: Float32Array; at: Uint32Array; /** 1 = taken away: another tile has a road or a house there, or the player needs the space */ off: Uint8Array }
 export interface Street { cars: Rows; bays: Rows; items: Rows; /** what the plants follow: measured from satellite, or guessed from land use */ green: 'measured' | 'land use';
   /** where grass grows, one value per metre, row 0 at the south edge: 0 none, 1 lawn at ground level, 2 on a raised median */ lawn: Uint8Array }
 export const LAWN = 1000;
-export interface ParkedCar { x: number; y: number; z: number; h: number; pitch: number; kind: Kind; colour: number; len: number; wid: number }
+export interface ParkedCar { x: number; y: number; z: number; h: number; pitch: number; kind: Kind; /** index into MODELS */ model: number; colour: number; len: number; wid: number }
 
 const N = 20, C = 50;
 export const cellOf = (x: number, y: number) => Math.max(0, Math.min(N - 1, Math.floor(y / C))) * N + Math.max(0, Math.min(N - 1, Math.floor(x / C)));
@@ -54,7 +58,7 @@ export class Parked {
     const W = this.w, x0 = t.ox + (c % N) * C, y0 = t.oy + Math.floor(c / N) * C; if (edge && !this.foreign(t, x0, y0)) return;
     const road = (x: number, y: number, r: number) => W.edgesNear(x, y).some(e => e.tile !== t.key && toEdge(e, x, y) < e.hw + r), house = (x: number, y: number) => W.buildingsNear(x, y).some(q => q.t !== t && inside(q.b.rings[0], x - q.t.ox, y - q.t.oy)), ok = (r: number) => (x: number, y: number) => !road(x, y, r) && !house(x, y);
     const roof = (k: number) => k >= Item.AC && k <= Item.DISH || k === Item.AWNING, each = (q: Rows, n: number, good: (d: Float32Array, o: number, x: number, y: number) => boolean) => { for (let i = q.at[c]; i < q.at[c + 1]; i++) if (!(q.off[i] & 1) && !good(q.d, i * n, t.ox + q.d[i * n], t.oy + q.d[i * n + 1])) { q.off[i] |= 1; this.rev++; } };
-    each(s.cars, CAR, (d, o, x, y) => outline(x, y, d[o + 3], ...DIMS[CAR_KINDS[d[o + 5]]], ok(.12)));
+    each(s.cars, CAR, (d, o, x, y) => outline(x, y, d[o + 3], MODELS[d[o + 5]].len, MODELS[d[o + 5]].wid, ok(.12)));
     each(s.bays, BAY, (d, o, x, y) => outline(x, y, d[o + 3], d[o + 7] - .4, d[o + 6], ok(-.1)));
     each(s.items, ITEM, (d, o, x, y) => roof(d[o + 5]) || ok(.3)(x, y));
   }
@@ -76,7 +80,7 @@ export class Parked {
   }
   /** Parked cars whose middle is within r of a point. */
   cars(x: number, y: number, r: number): ParkedCar[] {
-    const l: ParkedCar[] = []; this.each('cars', x, y, r, (t, d, o) => { const px = t.ox + d[o], py = t.oy + d[o + 1]; if (Math.hypot(px - x, py - y) > r) return; const kind = CAR_KINDS[d[o + 5]], [len, wid] = DIMS[kind]; l.push({ x: px, y: py, z: d[o + 2], h: d[o + 3], pitch: d[o + 4], kind, colour: d[o + 6], len, wid }); }); return l;
+    const l: ParkedCar[] = []; this.each('cars', x, y, r, (t, d, o) => { const px = t.ox + d[o], py = t.oy + d[o + 1]; if (Math.hypot(px - x, py - y) > r) return; const model = d[o + 5], { kind, len, wid } = MODELS[model]; l.push({ x: px, y: py, z: d[o + 2], h: d[o + 3], pitch: d[o + 4], kind, model, colour: d[o + 6], len, wid }); }); return l;
   }
   /** Trunks, bins and posts a car can hit. */
   posts(x: number, y: number, r: number): { x: number; y: number; z: number; r: number }[] { const l: { x: number; y: number; z: number; r: number }[] = []; this.each('items', x, y, r, (t, d, o) => { const s = SOLID[d[o + 5]]; if (!s) return; const px = t.ox + d[o], py = t.oy + d[o + 1]; if (Math.abs(px - x) < r && Math.abs(py - y) < r) l.push({ x: px, y: py, z: d[o + 2], r: s * Math.min(1.3, d[o + 4]) }); }); return l; }

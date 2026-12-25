@@ -66,18 +66,17 @@ export function Account({ start = 'welcome', onDone, onGuest }: { start?: Step; 
 }
 
 // Questions on top of every screen ------------------------------------------------------------------------------------
-function Side({ title, p }: { title: string; p: Progress | null }) {
+const Facts = ({ p }: { p: Progress | null }) => {
   const w = useWords(), { fmt } = useUi();
-  return <div class="acc-side"><h2>{title}</h2>{p ? <><b dir="auto">{p.name}</b><span>{w('level', { n: fmt.num(p.level) })}</span><span>{w('beats', { n: fmt.num(p.beats) })}</span><span>{w('drives', { n: fmt.num(p.drives) })}</span><span>{fmt.money(p.money)}</span><small>{w('saved_at', { when: fmt.date(p.updated) })}</small></> : <span>{w('none')}</span>}</div>;
-}
+  return <span class="acc-facts">{p ? <><span dir="auto"><strong>{p.name}</strong></span><span>{w('level', { n: fmt.num(p.level) })}</span><span>{w('beats', { n: fmt.num(p.beats) })}</span><span>{w('drives', { n: fmt.num(p.drives) })}</span><span>{fmt.money(p.money)}</span><span>{w('saved_at', { when: fmt.date(p.updated) })}</span></> : <span>{w('none')}</span>}</span>;
+};
 function Ask({ id }: { id: string }) {
   const w = useWords(), [sync, s] = useSync(), [pick, setPick] = useState<'account' | 'device' | null>(null), [busy, setBusy] = useState(false), a = s.ask!;
   const answer = (k: typeof pick) => { setBusy(true); void sync.choose(k).finally(() => setBusy(false)); };
-  const option = (k: 'account' | 'device', title: string, sub: string) => <button type="button" class="choice" role="radio" aria-checked={pick === k} onClick={() => setPick(k)}><span><b>{title}</b><small>{sub}</small></span><Icon n="check" size={20} /></button>;
+  const option = (k: 'account' | 'device', title: string, sub: string, p: Progress | null) => <button type="button" class="choice" role="radio" aria-checked={pick === k} onClick={() => setPick(k)}><span><b>{title}</b><Facts p={p} /><small>{sub}</small></span><Icon n="check" size={20} /></button>;
   return <Card id={id} title={w('ask')} foot={<><Btn look="quiet" data-back disabled={busy} onClick={() => answer(null)}>{w('ask_out')}</Btn><Btn look="go" disabled={!pick || busy} onClick={() => answer(pick)}>{w(busy ? 'busy' : 'next')}</Btn></>}>
     <p>{w('ask_d', { user: a.user })}</p>{a.owner && <p class="problem"><Icon n="hazard" size={20} /><span>{w('ask_other', { owner: a.owner })}</span></p>}
-    <div class="acc-sides"><Side title={w('in_acc')} p={a.account} /><Side title={w('on_dev')} p={a.device} /></div>
-    <div class="choices acc-choices" role="radiogroup" aria-labelledby={id}>{option('account', w(a.account ? 'ask_acc' : 'ask_empty'), w('ask_acc_d'))}{option('device', w('ask_dev'), w(a.account ? 'ask_dev_d' : 'ask_dev_empty_d'))}</div>
+    <div class="choices acc-choices" role="radiogroup" aria-labelledby={id}>{option('account', w(a.account ? 'ask_acc' : 'ask_empty'), w('ask_acc_d'), a.account)}{option('device', w('ask_dev'), w(a.account ? 'ask_dev_d' : 'ask_dev_empty_d'), a.device)}</div>
   </Card>;
 }
 function Code({ id }: { id: string }) {

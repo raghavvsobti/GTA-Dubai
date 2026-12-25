@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Rebuild cars, traffic and people (landmarks and props: art/props.sh): TypeScript builders -> Blender -> Draco.
 #   art/build.sh            everything
-#   art/build.sh sahra      only the named files
+#   art/build.sh patrol     only the named files
 # BLENDER_PYTHON must point at a Python that can `import bpy` (pip install bpy).
 set -euo pipefail
 cd "$(dirname "$0")/.."

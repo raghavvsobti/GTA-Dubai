@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
-import { BAY, CAR, CAR_KINDS, ITEM, Item, outline, type Rows } from '../src/core/parked';
-import { DIMS, Traffic } from '../src/core/traffic';
+import { MODELS } from '../src/core/models';
+import { BAY, CAR, ITEM, Item, outline, type Rows } from '../src/core/parked';
+import { Traffic } from '../src/core/traffic';
 import { EF, type Edge, type Tile } from '../src/core/types';
 import { boxHit, inside } from '../src/core/vehicle';
 import { World } from '../src/core/world';
@@ -14,6 +15,8 @@ const real = (e: Edge) => !(e.flags & (EF.TUNNEL | EF.COVERED) && e.o.some(v => 
 function each(r: Rows, n: number, f: (d: Float32Array, o: number, i: number) => void) { for (let i = 0; i < r.n; i++) f(r.d, i * n, i); }
 /** Distance from the middle line, along the whole road. */
 const dist = (e: Edge, x: number, y: number) => { let b = 1e9; for (let i = 1; i < e.x.length; i++) { const ax = e.x[i - 1], ay = e.y[i - 1], dx = e.x[i] - ax, dy = e.y[i] - ay, u = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1))); b = Math.min(b, Math.hypot(ax + dx * u - x, ay + dy * u - y)); } return b; };
+/** Length and width of the model that stands there. */
+const size = (i: number) => [MODELS[i].len, MODELS[i].wid];
 const home = (w: World, t: Tile, x: number, y: number) => w.buildingsNear(x, y).some(({ b }) => inside(b.rings[0], x - t.ox, y - t.oy));
 
 test('parked cars stand clear of lanes, junctions, crossings, houses and each other', async () => {
@@ -22,13 +25,13 @@ test('parked cars stand clear of lanes, junctions, crossings, houses and each ot
     const nodes = new Map<number, { n: number; x: number; y: number }>(); for (const e of t.edges) for (const [id, i] of [[e.a, 0], [e.b, e.x.length - 1]]) { const q = nodes.get(id) ?? nodes.set(id, { n: 0, x: e.x[i], y: e.y[i] }).get(id)!; q.n++; } const junctions = [...nodes.values()].filter(q => q.n > 2), byId = new Map(t.edges.map(e => [e.id, e]));
     const cross = t.crossings.map(c => { const e = byId.get(c.edge)!, p = w.at(e, 1, c.s, 0); return { ...p, hw: e.hw }; }), all: number[][] = [];
     each(s.cars, CAR, (d, o) => {
-      const x = t.ox + d[o], y = t.oy + d[o + 1], [l, wd] = DIMS[CAR_KINDS[d[o + 5]]], roads = near(x, y, 4);
+      const x = t.ox + d[o], y = t.oy + d[o + 1], [l, wd] = size(d[o + 5]), roads = near(x, y, 4);
       expect(outline(x, y, d[o + 3], l, wd, (px, py) => roads.every(e => dist(e, px, py) > e.hw - .02)), `${k} car in a lane at ${x.toFixed(1)} ${y.toFixed(1)}`).toBe(true);
       expect(outline(x, y, d[o + 3], l, wd, (px, py) => !home(w, t, px, py)), `${k} car in a house at ${x.toFixed(1)} ${y.toFixed(1)}`).toBe(true);
       expect(Math.min(1e9, ...junctions.map(j => Math.hypot(j.x - x, j.y - y))), `${k} car at a junction`).toBeGreaterThan(8); expect(Math.min(1e9, ...cross.map(c => Math.hypot(c.x - x, c.y - y))), `${k} car on a crossing`).toBeGreaterThan(5);
       all.push([x, y, d[o + 3], l, wd]);
     });
-    all.sort((a, b) => a[0] - b[0]); for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length && all[j][0] - all[i][0] < 5.6; j++) if (Math.abs(all[j][1] - all[i][1]) < 5.6) { const a = all[i], b = all[j]; if (boxHit(a[0], a[1], a[2], a[3] - .1, a[4] - .1, b[0], b[1], b[2], b[3] - .1, b[4] - .1)) expect.fail(`${k} two cars in one place at ${a[0].toFixed(1)} ${a[1].toFixed(1)}`); }
+    all.sort((a, b) => a[0] - b[0]); for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length && all[j][0] - all[i][0] < 6.2; j++) if (Math.abs(all[j][1] - all[i][1]) < 6.2) { const a = all[i], b = all[j]; if (boxHit(a[0], a[1], a[2], a[3] - .1, a[4] - .1, b[0], b[1], b[2], b[3] - .1, b[4] - .1)) expect.fail(`${k} two cars in one place at ${a[0].toFixed(1)} ${a[1].toFixed(1)}`); }
   }
 });
 
@@ -53,7 +56,7 @@ test('the same tile gives the same street, and greenery decides how much grows',
 
 test('cars also stay off the roads of the next tile, in any loading order', async () => {
   const keys = ['0_0', '0_1', '1_0', '1_1']; for (const order of [keys, [...keys].reverse()]) {
-    const w = await loadWorld(order); let n = 0; for (const t of w.tiles.values()) w.parked.each('cars', t.ox + 500, t.oy + 500, 499, (q, d, o) => { if (q !== t) return; n++; const x = t.ox + d[o], y = t.oy + d[o + 1], [l, wd] = DIMS[CAR_KINDS[d[o + 5]]]; expect(outline(x, y, d[o + 3], l, wd, (px, py) => w.edgesNear(px, py).every(e => !real(e) || dist(e, px, py) > e.hw - .02)), `${t.key} ${x} ${y}`).toBe(true); }); expect(n).toBeGreaterThan(1500);
+    const w = await loadWorld(order); let n = 0; for (const t of w.tiles.values()) w.parked.each('cars', t.ox + 500, t.oy + 500, 499, (q, d, o) => { if (q !== t) return; n++; const x = t.ox + d[o], y = t.oy + d[o + 1], [l, wd] = size(d[o + 5]); expect(outline(x, y, d[o + 3], l, wd, (px, py) => w.edgesNear(px, py).every(e => !real(e) || dist(e, px, py) > e.hw - .02)), `${t.key} ${x} ${y}`).toBe(true); }); expect(n).toBeGreaterThan(1500);
   }
 });
 

@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import { buildCar } from './vehicles';
 import { Buf, triCount } from './geo';
-import { loadCar, loadPeds, loadTraffic } from './load';
-import { pedestrianGeometry, pedestrianMaterial, trafficGeometry, trafficMaterial, type TrafficKind } from './traffic';
+import { loadCar, loadPeds, loadShape, type CarShape } from './load';
+import { pedestrianGeometry, pedestrianMaterial } from './traffic';
 
 const W = 1400, H = 900;
 const canvas = document.createElement('canvas'); document.body.append(canvas);
@@ -25,19 +25,17 @@ const ground = new THREE.Mesh(new THREE.CircleGeometry(400, 48).rotateX(-Math.PI
 let cur: THREE.Object3D | null = null; let info: object = {}; let car: ReturnType<typeof buildCar> | null = null;
 export interface View { az: number; el: number; d: number; t?: number[]; fov?: number; pos?: number[]; look?: number[] }
 const stat = (ms: number) => { const by: Record<string, number> = {}; car!.root.traverse(o => { const g = (o as THREE.Mesh).geometry; if (g) by[o.name] = g.index!.count / 3; }); info = { ms: Math.round(ms), ...triCount(car!.root), by }; return car!.root; };
-function trafficRow(id: string, get: (k: TrafficKind) => { near: THREE.BufferGeometry; mid: THREE.BufferGeometry; far: THREE.BufferGeometry }): THREE.Object3D {
-  const g = new THREE.Group(), [ks, lv, hex] = id.split('@'), by: Record<string, number> = {}, mat = trafficMaterial(); let x = 0;
-  for (const k of ks.split(',') as TrafficKind[]) { const m = get(k), q = m[(lv || 'near') as 'near'], im = new THREE.InstancedMesh(q.clone(), mat, 1); im.setMatrixAt(0, new THREE.Matrix4().makeTranslation(0, 0, x)); x += k === 'bus' || k === 'truck' ? 4 : 3; im.setColorAt(0, new THREE.Color('#' + (hex || '9fb4c4'))); im.geometry.setAttribute('aLamp', new THREE.InstancedBufferAttribute(new Float32Array([0, 0, 0, 0.3]), 4)); im.geometry.setAttribute('aSpin', new THREE.InstancedBufferAttribute(new Float32Array([0.4]), 1)); im.castShadow = true; im.frustumCulled = false; g.add(im); by[k] = [m.near, m.mid, m.far].map(e => e.index!.count / 3).join('/') as unknown as number; }
-  info = { by }; return g;
+function row(id: string, shapes: CarShape[]): THREE.Object3D {
+  const g = new THREE.Group(), [ks, lv] = id.split('@'), by: Record<string, number> = {}, mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .4 }); ks.split(',').forEach((k, i) => { const q = shapes[i][(lv || 'mid') as 'mid'], m = new THREE.Mesh(q, mat); m.position.z = i * 2.6; by[k] = q.index!.count / 3; g.add(m); }); info = { by }; return g;
 }
 function pedRow(l: THREE.BufferGeometry[]): THREE.Object3D {
   const g = new THREE.Group(), mat = pedestrianMaterial(), by: Record<string, number> = {}; l.forEach((q, i) => { by[i] = q.index!.count / 3; const c = q.clone(), im = new THREE.InstancedMesh(c, mat, 2); for (const j of [0, 1]) im.setMatrixAt(j, new THREE.Matrix4().makeTranslation(j * -1.3, 0, (i - 1.5) * 0.95)); c.setAttribute('aPhase', new THREE.InstancedBufferAttribute(new Float32Array([0, 1.1]), 1)); im.castShadow = true; im.frustumCulled = false; g.add(im); }); info = { by }; return g;
 }
 const registry: Record<string, (id: string) => THREE.Object3D | Promise<THREE.Object3D>> = {
   glb: async id => { const [a, c] = id.split('@'), t0 = performance.now(); car = await loadCar(a, c ? '#' + c : '#8e1f26'); return stat(performance.now() - t0); },
-  // traffic:sedan@near@hex, or traffic:all; gtraffic reads the GLB
-  traffic: id => trafficRow(id, k => trafficGeometry(k)),
-  gtraffic: async id => { const l = await loadTraffic(); return trafficRow(id, k => l[k]); },
+  // traffic:patrol,mini@mid builds here; gtraffic reads the GLB
+  traffic: async id => { const { carLods } = await import('./lods'), { REAL } = await import('./cars'); return row(id, id.split('@')[0].split(',').map(k => carLods(REAL[k]()))); },
+  gtraffic: async id => row(id, await Promise.all(id.split('@')[0].split(',').map(loadShape))),
   ped: () => pedRow([0, 1, 2, 3].map(v => pedestrianGeometry(v as 0))),
   gped: async () => pedRow(await loadPeds()),
   car: id => { const [a, c] = id.split('@'); const t0 = performance.now(); car = buildCar(a, c ? '#' + c : '#8e1f26'); return stat(performance.now() - t0); },

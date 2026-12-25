@@ -16,8 +16,9 @@ export type LandmarkId = typeof LANDMARK_IDS[number];
 export interface LandmarkRow { id: string; x: number; y: number; rot: number; size?: number[]; height?: number; group?: string; base?: number; /** several rows share one file: landmarks_<model>.glb */ model?: string }
 /** One file per group in ./sights. `glsl` adds facades: `else if (kind == N) { ... }` branches that write diffuseColor.rgb, fRough, fMetal, fEmit and fTilt.
  *  Glass with rooms behind it: `diffuseColor.rgb = mix(diffuseColor.rgb, glaze(...), share)`. uTimeL holds the seconds.
+ *  `head` holds declarations and functions for these branches, `uniforms` their values.
  *  `extra` puts moving or special parts under the model and returns a function that runs each frame while the place is near: t in seconds, night 0 to 1. */
-export interface SightGroup { glsl?: string; extra?(id: string, root: THREE.Object3D): void | ((t: number, night: number) => void) }
+export interface SightGroup { glsl?: string; head?: string; uniforms?(): Record<string, THREE.IUniform>; extra?(id: string, root: THREE.Object3D): void | ((t: number, night: number) => void) }
 const GROUPS = import.meta.glob<{ default: SightGroup }>('./sights/*.ts');
 export async function sightGroup(name?: string): Promise<SightGroup> { const f = name && GROUPS[`./sights/${name}.ts`]; return f ? (await f()).default : {}; }
 /** 0 by day, 1 at night: lit windows, the museum script, the sail and the wheel lights. */
@@ -111,13 +112,13 @@ else if ( kind == 13 ) { // concrete lattice with round openings in front of dar
 `;
 const mats = new Map<string, THREE.MeshStandardMaterial>();
 /** One material per group: each program holds the shared facades and its own. */
-export function landmarkMaterial(group = '', glsl = ''): THREE.Material {
+export function landmarkMaterial(group = '', { glsl = '', head = '', uniforms }: SightGroup = {}): THREE.Material {
   const old = mats.get(group); if (old) return old;
   const m = new THREE.MeshStandardMaterial({ vertexColors: true }); m.name = 'landmarks' + (group && '_' + group); mats.set(group, m);
   m.onBeforeCompile = s => {
-    s.uniforms.uNightL = nightUniform; s.uniforms.uTimeL = timeUniform;
+    s.uniforms.uNightL = nightUniform; s.uniforms.uTimeL = timeUniform; Object.assign(s.uniforms, uniforms?.());
     s.vertexShader = 'attribute vec3 aORM; attribute float aKind; attribute vec2 aWall; varying vec3 vORM; varying float vKind; varying vec3 vWall;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vORM = aORM; vKind = aKind; vWall = vec3( aWall, position.y );');
-    s.fragmentShader = 'uniform float uNightL; varying vec3 vORM; varying float vKind; varying vec3 vWall;\n' + FACADES + s.fragmentShader
+    s.fragmentShader = 'uniform float uNightL; varying vec3 vORM; varying float vKind; varying vec3 vWall;\n' + FACADES + head + '\n' + s.fragmentShader
       .replace('#include <roughnessmap_fragment>', PATTERN.trimEnd() + '\n' + glsl + '\nfloat roughnessFactor = fRough;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = fMetal;')
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor = mix( material.specularColor, fF0, fGlass ); material.specularColorBlended = mix( material.specularColorBlended, fF0, fGlass );')
       .replace('#include <normal_fragment_maps>', 'normal = normalize( normal + fTilt );').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += fEmit * uNightL;')
@@ -181,5 +182,5 @@ export async function loadLandmark(id: string, row?: LandmarkRow): Promise<THREE
       return ['near', 'mid', 'far'].map(n => { const g = got[n]; if (!g) throw new Error(`landmarks_${model}.glb has no "${n}"`); return g; });
     }); files.set(model, f); f.catch(() => files.delete(model));
   }
-  try { const g = await sightGroup(row?.group); return toLOD(id, await f, landmarkMaterial(g.glsl ? row!.group : '', g.glsl)); } catch (e) { console.warn(`[landmarks] ${id} not used, simple shape instead:`, e); return fallbackLandmark(id, row); }
+  try { const g = await sightGroup(row?.group); return toLOD(id, await f, landmarkMaterial(g.glsl ? row!.group : '', g)); } catch (e) { console.warn(`[landmarks] ${id} not used, simple shape instead:`, e); return fallbackLandmark(id, row); }
 }

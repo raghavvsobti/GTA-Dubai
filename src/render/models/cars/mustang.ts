@@ -37,7 +37,7 @@ export default () => car('mustang', {
     ],
     handles: [[-0.42, 0.82, 0]], sillBlack: 0.06, plateF: 0.415, plateR: 0.55, mirror: [0.46, 0.99, 0.91], exhaust: [0.56, 0.29], fin: -1.0, caliper: 0xb3261c, fast: true,
     wheel: { spokes: 5, pair: 2, width: 0.045, tip: 0.034, dish: 0.035, rim: 0.246, dark: true },
-    extra: k => { const y = (x: number) => k.S.d.hood(x) + 0.018; if (k.hi) k.trim.addSym(rbox(0.22, 0.014, 0.1, 0.005), BLACK, T(1.38, y(1.38) - 0.003, 0.27, 0, -0.12, -0.06)); k.paint.add(rbox(0.12, 0.026, 1.4, 0.012), { c: 0xffffff, r: 0.3, m: 0, p: 1 }, T(-2.26, 1.1, 0, 0, 0, -0.1)); k.trim.addSym(rbox(0.05, 0.05, 0.06, 0.01), BLACK, T(-2.24, 1.075, 0.5)); },
+    extra: k => { const y = (x: number) => k.S.d.hood(x) + 0.018; if (k.hi) k.trim.add(rbox(0.22, 0.014, 0.1, 0.005), BLACK, T(1.38, y(1.38) - 0.003, 0.27, 0, -0.12, -0.06)); k.paint.add(rbox(0.12, 0.026, 1.4, 0.012), { c: 0xffffff, r: 0.3, m: 0, p: 1 }, T(-2.26, 1.1, 0, 0, 0, -0.1)); k.trim.add(rbox(0.05, 0.05, 0.06, 0.01), BLACK, T(-2.24, 1.075, 0.5)); },
   },
   cabin: { eye: [-0.28, 1.09, -0.37], dashX: 0.42, trim: 0x1f1f21, seat: 0x1c1d20, accent: 0x5a1f1a, sporty: true, rear: 'bench', rearX: -1.02 }, plate: '00550',
 });

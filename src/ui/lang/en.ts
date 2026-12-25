@@ -43,7 +43,7 @@ const ui = {
   garage: 'Garage', in_use: 'In use', use_car: 'Use this car', colour: 'Colour', repair: 'Repair', no_damage: 'No damage', damage: 'Damage', odometer: 'Driven', repaired: 'Car repaired', g_empty: 'You do not own a car yet.', power: 'Power', u_hp: '{n} hp', mass: 'Weight', u_kg: '{n} kg', top_speed: 'Top speed', zero100: '0 to 100', drivetrain: 'Drive', drive_fwd: 'Front wheel', drive_rwd: 'Rear wheel', drive_awd: 'All wheel', parked_n: '{n} of {of} parking spaces used',
   col_white: 'White', col_silver: 'Silver', col_black: 'Black', col_sand: 'Sand', col_teal: 'Creek green', col_blue: 'Gulf blue', col_red: 'Red', col_amber: 'Amber',
   cat_compact: 'Compact', cat_sedan: 'Sedan', cat_suv: 'SUV', cat_luxury: 'Luxury', cat_sports: 'Sports', cat_pickup: 'Pickup', cat_ev: 'Electric',
-  showroom: 'Car showroom', buy_for: 'Buy for {p}', owned: 'Owned', short_by: 'You need {p} more', bought_car: 'The car is in your garage', buy_failed: 'The purchase did not go through. Check your balance and parking spaces.', balance: 'Balance',
+  showroom: 'Car showroom', car_names: 'The names say which real car stood as the model. This game has no link to the makers, and they did not check it.', buy_for: 'Buy for {p}', owned: 'Owned', short_by: 'You need {p} more', bought_car: 'The car is in your garage', buy_failed: 'The purchase did not go through. Check your balance and parking spaces.', balance: 'Balance',
   // property
   homes: 'Homes', your_home: 'Your home', set_home: 'Make this home', rent_out: 'Earns {p} a day when it is not your home', garage_n: 'Parking for {n}', bought_home: 'The home is yours', home_studio: 'Studio', home_apartment: 'Apartment', home_townhouse: 'Townhouse', home_villa: 'Villa', home_penthouse: 'Penthouse',
   // progress

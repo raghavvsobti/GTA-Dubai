@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CameraMode, Weather } from '../game/api';
 import { inside, type Vehicle } from '../core/vehicle';
 import type { Drive } from '../game/drive';
-import type { CarModel } from './models/vehicles';
+import type { CarModel } from './models/assemble';
 import type { Scene3 } from './scene';
 
 export interface Pose { x: number; y: number; z: number; h: number; pitch: number; roll: number; steer: number }

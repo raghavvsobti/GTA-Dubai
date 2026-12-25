@@ -36,7 +36,7 @@ export default () => car('camry', {
       { on: 'rear', pts: [[0, 0.905], [0.6, 0.915]], w: 0.035, h: 0.012, sty: CHROME },
       { on: 'front', pts: [[0.63, 0.51], [0.79, 0.32], [0.84, 0.21]], w: 0.014, h: 0.008, sty: CHROME, fine: true },
     ],
-    handles: [[-0.03, 0.835, 0], [-1.0, 0.875, 0]], plateF: 0.38, plateR: 0.78, mirror: [0.76, 0.97, 0.9], exhaust: [0.6, 0.31], fin: -1.05,
+    handles: [[-0.03, 0.835, 0], [-1.0, 0.875, 0]], plateF: 0.38, plateR: 0.78, mirror: [0.76, 0.97, 0.9], exhaust: [0.6, 0.35], fin: -1.05,
     wheel: { spokes: 5, pair: 2, width: 0.05, tip: 0.032, dish: 0.03, rim: 0.222 },
   },
   cabin: { eye: [-0.12, 1.16, -0.37], dashX: 0.62, trim: 0x2d2a28, seat: 0x2a2725, accent: 0x3a3532, rearX: -0.88 }, plate: '00417',

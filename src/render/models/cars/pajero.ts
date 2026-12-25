@@ -41,8 +41,8 @@ export default () => car('pajero', {
     wheel: { spokes: 6, pair: 1, width: 0.08, tip: 0.055, dish: 0.03, rim: 0.236 },
     extra: k => {
       const x = k.S.on('rear', 0.02, 1.02).x - 0.01, R = 0.375, c = T(x, 1.0, 0.04, 0, -Math.PI / 2 + 0.06, 0), n = k.hi ? 48 : 16, P = { c: 0xffffff, r: 0.3, m: 0, p: 1 };
-      k.trim.add(latheZ([[R - 0.012, 0], [R + 0.005, 0.03], [R + 0.005, 0.19], [R - 0.02, 0.21]], n, 40), { c: 0x0d0d0e, r: 0.92 }, c); k.paint.add(latheZ([[R - 0.02, 0.208], [R - 0.045, 0.222], [R * 0.62, 0.232], [R * 0.6, 0.222], [0.1, 0.228], [0, 0.23]], n, 40), P, c);
-      k.trim.addSym(rbox(1.75, 0.05, 0.17, 0.02), BLACK, T(0.1, 0.39, 0.87)); k.trim.addSym(rbox(1.6, 0.012, 0.11, 0.004), SATIN, T(0.1, 0.417, 0.88));
+      k.once.add(latheZ([[R - 0.012, 0], [R + 0.005, 0.03], [R + 0.005, 0.19], [R - 0.02, 0.21]], n, 40), { c: 0x0d0d0e, r: 0.92 }, c); k.paint.add(latheZ([[R - 0.02, 0.208], [R - 0.045, 0.222], [R * 0.62, 0.232], [R * 0.6, 0.222], [0.1, 0.228], [0, 0.23]], n, 40), P, c);
+      k.trim.add(rbox(1.75, 0.05, 0.17, 0.02), BLACK, T(0.1, 0.39, 0.87)); k.trim.add(rbox(1.6, 0.012, 0.11, 0.004), SATIN, T(0.1, 0.417, 0.88));
     },
   },
   cabin: { eye: [-0.02, 1.47, -0.38], dashX: 0.7, trim: 0x3a3632, seat: 0x8a7a64, accent: 0x9a8a72, floor: 0.5, rearX: -0.86 }, plate: '00531',

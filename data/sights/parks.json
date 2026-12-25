@@ -1,0 +1,542 @@
+{
+ "note": "Parks, pavilions and the race track. Positions and outlines: Overture 2026 with OpenStreetMap shapes. Heights without a note come from the map or from official texts named in the sights rows.",
+ "landmarks": [
+  {
+   "id": "hindu_temple",
+   "name": "Hindu Temple, Jebel Ali",
+   "ar": "المعبد الهندوسي، جبل علي",
+   "hi": "हिंदू मंदिर, जेबेल अली",
+   "x": -18867.7,
+   "y": -24144.4,
+   "rot": 51.7,
+   "size": [
+    50.8,
+    55.5
+   ],
+   "height": 35.5,
+   "clear": 18,
+   "height_note": "No published height found. 35 m to the finial of the middle spire is an estimate from the two floors on photos."
+  },
+  {
+   "id": "wasl_plaza",
+   "name": "Al Wasl Plaza",
+   "ar": "ساحة الوصل",
+   "hi": "अल वस्ल प्लाज़ा",
+   "x": -15073.1,
+   "y": -31468.2,
+   "rot": 0,
+   "size": [
+    130,
+    130
+   ],
+   "height": 67.5,
+   "clear": 60
+  },
+  {
+   "id": "alif",
+   "name": "Alif, the Mobility Pavilion",
+   "ar": "ألف، جناح التنقل",
+   "hi": "अलिफ़, मोबिलिटी पवेलियन",
+   "x": -15430.9,
+   "y": -31830.9,
+   "rot": 0,
+   "size": [
+    106,
+    108
+   ],
+   "height": 30,
+   "clear": 30
+  },
+  {
+   "id": "uae_pavilion",
+   "name": "UAE Pavilion",
+   "ar": "جناح الإمارات",
+   "hi": "यूएई पवेलियन",
+   "x": -14935,
+   "y": -31430,
+   "rot": 0,
+   "size": [
+    125,
+    85
+   ],
+   "height": 25,
+   "clear": 62,
+   "height_note": "25 m from the map."
+  },
+  {
+   "id": "terra",
+   "name": "Terra, the Sustainability Pavilion",
+   "ar": "تيرّا، جناح الاستدامة",
+   "hi": "टेरा, सस्टेनेबिलिटी पवेलियन",
+   "x": -14686,
+   "y": -31689,
+   "rot": -8,
+   "size": [
+    215,
+    190
+   ],
+   "height": 23.7,
+   "clear": 112,
+   "height_note": "Canopy 135 m wide in official texts. The height of about 24 m is an estimate from photos."
+  },
+  {
+   "id": "expo_portal",
+   "name": "Expo City entry portal",
+   "ar": "بوابة مدينة إكسبو",
+   "hi": "एक्सपो सिटी प्रवेश पोर्टल",
+   "x": -14930,
+   "y": -31937,
+   "rot": 0,
+   "size": [
+    31.5,
+    21.5
+   ],
+   "height": 21,
+   "clear": 0,
+   "height_note": "21 m high and 30 m wide in official texts (Asif Khan, architect). The map does not show the portals: this position north of the south gate is a guess on free ground."
+  },
+  {
+   "id": "motiongate",
+   "name": "Motiongate Dubai",
+   "ar": "موشنجيت دبي",
+   "hi": "मोशनगेट दुबई",
+   "x": -29855,
+   "y": -35920,
+   "rot": 72,
+   "size": [
+    94,
+    72
+   ],
+   "height": 26,
+   "clear": 0
+  },
+  {
+   "id": "motiongate_hall",
+   "name": "Motiongate studio hall",
+   "ar": "قاعة استوديوهات موشنجيت",
+   "hi": "मोशनगेट स्टूडियो हॉल",
+   "x": -30152.9,
+   "y": -35752.3,
+   "rot": 20,
+   "size": [
+    220,
+    283
+   ],
+   "height": 22.4,
+   "clear": 30
+  },
+  {
+   "id": "legoland_dubai",
+   "name": "Legoland Dubai",
+   "ar": "ليغولاند دبي",
+   "hi": "लेगोलैंड दुबई",
+   "x": -29275,
+   "y": -36092,
+   "rot": -95,
+   "size": [
+    115,
+    136
+   ],
+   "height": 16.8,
+   "clear": 0
+  },
+  {
+   "id": "legoland_miniland",
+   "name": "Legoland Miniland hall",
+   "ar": "قاعة ميني لاند في ليغولاند",
+   "hi": "लेगोलैंड मिनीलैंड हॉल",
+   "x": -29145.7,
+   "y": -36135.9,
+   "rot": 0,
+   "size": [
+    99,
+    99
+   ],
+   "height": 27,
+   "clear": 30
+  },
+  {
+   "id": "legoland_castle",
+   "name": "Legoland castle",
+   "ar": "قلعة ليغولاند",
+   "hi": "लेगोलैंड का किला",
+   "x": -29030.1,
+   "y": -36251,
+   "rot": 8,
+   "size": [
+    75,
+    47
+   ],
+   "height": 39.4,
+   "clear": 25
+  },
+  {
+   "id": "legoland_hotel",
+   "name": "Legoland Hotel",
+   "ar": "فندق ليغولاند",
+   "hi": "लेगोलैंड होटल",
+   "x": -29352.6,
+   "y": -36221.9,
+   "rot": 0,
+   "size": [
+    121,
+    83
+   ],
+   "height": 20.8,
+   "clear": 30
+  },
+  {
+   "id": "legoland_water_park",
+   "name": "Legoland Water Park",
+   "ar": "ليغولاند ووتر بارك",
+   "hi": "लेगोलैंड वॉटर पार्क",
+   "x": -29150,
+   "y": -35895,
+   "rot": 0,
+   "size": [
+    257,
+    117
+   ],
+   "height": 18.6,
+   "clear": 0
+  },
+  {
+   "id": "real_madrid_world",
+   "name": "Real Madrid World",
+   "ar": "عالم ريال مدريد",
+   "hi": "रियल मैड्रिड वर्ल्ड",
+   "x": -29343,
+   "y": -35860,
+   "rot": -36,
+   "size": [
+    121,
+    72
+   ],
+   "height": 15.7,
+   "clear": 0,
+   "height_note": "No height found. About 15 m for the entrance front is an estimate."
+  },
+  {
+   "id": "real_madrid_coaster",
+   "name": "Hala Madrid wooden coaster",
+   "ar": "أفعوانية هلا مدريد الخشبية",
+   "hi": "हला मैड्रिड लकड़ी का रोलर कोस्टर",
+   "x": -29470,
+   "y": -35580,
+   "rot": 0,
+   "size": [
+    98,
+    177
+   ],
+   "height": 34.5,
+   "clear": 0,
+   "height_note": "34.4 m is the lowest published value (RCDB). Hills after the first drop are estimates."
+  },
+  {
+   "id": "real_madrid_flyer",
+   "name": "Stars Flyer",
+   "ar": "ستارز فلاير",
+   "hi": "स्टार्स फ़्लायर",
+   "x": -29403.7,
+   "y": -35675.5,
+   "rot": 0,
+   "size": [
+    15,
+    15
+   ],
+   "height": 140,
+   "clear": 9,
+   "height_note": "140 m in the press. The position is inferred from a round plaza on the map."
+  },
+  {
+   "id": "riverland_dubai",
+   "name": "The World of Riverland",
+   "ar": "عالم ريفرلاند",
+   "hi": "द वर्ल्ड ऑफ़ रिवरलैंड",
+   "x": -29522,
+   "y": -36263,
+   "rot": 0,
+   "size": [
+    119,
+    164
+   ],
+   "height": 23.5,
+   "clear": 0,
+   "height_note": "No height found. Two to three floors with a roof is an estimate."
+  },
+  {
+   "id": "img_worlds",
+   "name": "IMG Worlds of Adventure",
+   "ar": "آي إم جي عالم من المغامرات",
+   "hi": "आईएमजी वर्ल्ड्स ऑफ़ एडवेंचर",
+   "x": 1850.7,
+   "y": -18123.2,
+   "rot": 108,
+   "size": [
+    427,
+    420
+   ],
+   "height": 25.3,
+   "clear": 130,
+   "height_note": "The hall is 20 m on the map. One listing gives 41 m inside. The round entrance is an estimate."
+  },
+  {
+   "id": "gv_gate",
+   "name": "Global Village, Gate of the World",
+   "ar": "القرية العالمية، بوابة العالم",
+   "hi": "ग्लोबल विलेज, गेट ऑफ़ द वर्ल्ड",
+   "x": 851,
+   "y": -19205,
+   "rot": 135,
+   "size": [
+    113,
+    57
+   ],
+   "height": 27,
+   "clear": 0,
+   "height_note": "No height found, estimate."
+  },
+  {
+   "id": "gv_landmarks",
+   "name": "Global Village, street of landmarks",
+   "ar": "القرية العالمية، شارع المعالم",
+   "hi": "ग्लोबल विलेज, स्मारकों की सड़क",
+   "x": 808,
+   "y": -19278,
+   "rot": 237,
+   "size": [
+    66,
+    49
+   ],
+   "height": 23,
+   "clear": 0,
+   "height_note": "No height found, estimate."
+  },
+  {
+   "id": "gv_wheel",
+   "name": "Global Village wheel",
+   "ar": "عجلة القرية العالمية",
+   "hi": "ग्लोबल विलेज का बड़ा झूला",
+   "x": 606.4,
+   "y": -19852,
+   "rot": 100,
+   "size": [
+    53,
+    21
+   ],
+   "height": 60,
+   "clear": 14,
+   "height_note": "60 m on the official site. The position is inferred from a round fence of 29 m on the map."
+  },
+  {
+   "id": "autodrome",
+   "name": "Dubai Autodrome pits",
+   "ar": "مرآب دبي أوتودروم",
+   "hi": "दुबई ऑटोड्रोम पिट",
+   "x": -6270.5,
+   "y": -21838,
+   "rot": -3,
+   "size": [
+    277,
+    56
+   ],
+   "height": 25,
+   "clear": 0,
+   "height_note": "No height found, estimate."
+  },
+  {
+   "id": "autodrome_stand",
+   "name": "Dubai Autodrome grandstand",
+   "ar": "مدرج دبي أوتودروم",
+   "hi": "दुबई ऑटोड्रोम दर्शक दीर्घा",
+   "x": -6153.6,
+   "y": -21917.2,
+   "rot": 176.4,
+   "size": [
+    184,
+    30
+   ],
+   "height": 19.9,
+   "clear": 0,
+   "height_note": "About 20 m from the length of its shadow in Sentinel-2, estimate."
+  },
+  {
+   "id": "autodrome_track",
+   "name": "Dubai Autodrome track",
+   "ar": "حلبة دبي أوتودروم",
+   "hi": "दुबई ऑटोड्रोम ट्रैक",
+   "x": -6200,
+   "y": -21600,
+   "rot": 0,
+   "size": [
+    1363,
+    640
+   ],
+   "height": 11.2,
+   "clear": 0,
+   "height_note": "Height of the start gantry over the ground at the middle of the track."
+  }
+ ],
+ "sights": [
+  {
+   "n": 41,
+   "id": "hindu_temple",
+   "name": "Hindu Temple, Jebel Ali",
+   "ar": "المعبد الهندوسي، جبل علي",
+   "hi": "हिंदू मंदिर, जेबेल अली",
+   "x": -18849,
+   "y": -24158,
+   "kind": "temple",
+   "model": "hindu_temple",
+   "inside": null,
+   "status": "unverified",
+   "status_src": "Opened on 5 October 2022: https://www.thenationalnews.com/uae/heritage/2022/10/04/dubai-hindu-temple-official-opening-prayer-timings-and-bookings. No source for its hours in 2026 was read. Read 2026-12-25.",
+   "src": "OpenStreetMap shape through Overture Maps",
+   "look": "A white temple with nine spires and carved stone screens on every side."
+  },
+  {
+   "n": 45,
+   "id": "expo_city",
+   "name": "Expo City Dubai (Al Wasl Plaza)",
+   "ar": "مدينة إكسبو دبي (ساحة الوصل)",
+   "hi": "एक्सपो सिटी दुबई (अल वस्ल प्लाज़ा)",
+   "x": -15073,
+   "y": -31400,
+   "kind": "landmark",
+   "model": "wasl_plaza",
+   "inside": null,
+   "status": "open",
+   "status_src": "Winter City runs in Al Wasl Plaza from 11 to 31 December 2026: https://dubai.platinumlist.net/event-tickets/winter-city. Read 2026-12-25.",
+   "src": "OpenStreetMap shape through Overture Maps. Terra is placed from Sentinel-2, the entry portal is a guess",
+   "look": "A steel dome 130 m wide with ring patterns, and light pictures inside it at night."
+  },
+  {
+   "n": 46,
+   "id": "motiongate",
+   "name": "Motiongate Dubai",
+   "ar": "موشنجيت دبي",
+   "hi": "मोशनगेट दुबई",
+   "x": -29860,
+   "y": -35945,
+   "kind": "park",
+   "model": "motiongate",
+   "inside": null,
+   "status": "open",
+   "status_src": "Dubai Parks and Resorts opened again on 7 October 2026 after more than six months: https://www.khaleejtimes.com/uae/dubai-parks-resorts-reopen-after-summer-break.  Read 2026-12-25.",
+   "src": "OpenStreetMap shape through Overture Maps",
+   "look": "The gate of a film park, shaped like a large film reel."
+  },
+  {
+   "n": 47,
+   "id": "legoland_dubai",
+   "name": "Legoland Dubai",
+   "ar": "ليغولاند دبي",
+   "hi": "लेगोलैंड दुबई",
+   "x": -29338,
+   "y": -36097,
+   "kind": "park",
+   "model": "legoland_dubai",
+   "inside": null,
+   "status": "open",
+   "status_src": "Dubai Parks and Resorts opened again on 7 October 2026 after more than six months: https://www.khaleejtimes.com/uae/dubai-parks-resorts-reopen-after-summer-break. Legoland: https://www.legoland.com/dubai/about-us/press/press-releases/new-season-of-family-adventures-on-7-october/. Read 2026-12-25.",
+   "src": "OpenStreetMap shape through Overture Maps",
+   "look": "A gate, shops, a castle and a hotel that look as if they were built from giant toy bricks."
+  },
+  {
+   "n": 48,
+   "id": "legoland_water_park",
+   "name": "Legoland Water Park",
+   "ar": "ليغولاند ووتر بارك",
+   "hi": "लेगोलैंड वॉटर पार्क",
+   "x": -29040,
+   "y": -35843,
+   "kind": "park",
+   "model": "legoland_water_park",
+   "inside": null,
+   "status": "open",
+   "status_src": "Dubai Parks and Resorts opened again on 7 October 2026 after more than six months: https://www.khaleejtimes.com/uae/dubai-parks-resorts-reopen-after-summer-break. Legoland names the water park rides of the new season: https://www.legoland.com/dubai/about-us/press/press-releases/new-season-of-family-adventures-on-7-october/. Read 2026-12-25.",
+   "src": "OpenStreetMap shape through Overture Maps. The course of the slides is a guess",
+   "look": "Water slides in bright colours that wind down from stair towers."
+  },
+  {
+   "n": 49,
+   "id": "real_madrid_world",
+   "name": "Real Madrid World",
+   "ar": "عالم ريال مدريد",
+   "hi": "रियल मैड्रिड वर्ल्ड",
+   "x": -29352,
+   "y": -35874,
+   "kind": "park",
+   "model": "real_madrid_world",
+   "inside": null,
+   "status": "open",
+   "status_src": "Opened again on 7 October 2026: https://www.realmadrid.com/en-US/news/club/madridistas/real-madrid-world-reabre-sus-puertas-el-7-de-octubre-02-10-2026. Read 2026-12-25.",
+   "src": "OpenStreetMap shape through Overture Maps. The course of the wooden coaster is on the map, the place of the swing ride is a guess",
+   "look": "A football park with a wooden roller coaster and a swing ride 140 m high."
+  },
+  {
+   "n": 50,
+   "id": "riverland_dubai",
+   "name": "Riverland Dubai",
+   "ar": "ريفرلاند دبي",
+   "hi": "रिवरलैंड दुबई",
+   "x": -29514,
+   "y": -36343,
+   "kind": "district",
+   "model": "riverland_dubai",
+   "inside": null,
+   "status": "open",
+   "status_src": "Dubai Parks and Resorts opened again on 7 October 2026 after more than six months: https://www.khaleejtimes.com/uae/dubai-parks-resorts-reopen-after-summer-break. The World of Riverland is in the same report. Read 2026-12-25.",
+   "src": "OpenStreetMap shape through Overture Maps",
+   "look": "A street like an old French village along a small river."
+  },
+  {
+   "n": 51,
+   "id": "img_worlds",
+   "name": "IMG Worlds of Adventure",
+   "ar": "آي إم جي عالم من المغامرات",
+   "hi": "आईएमजी वर्ल्ड्स ऑफ़ एडवेंचर",
+   "x": 2010,
+   "y": -17990,
+   "kind": "park",
+   "model": "img_worlds",
+   "inside": null,
+   "status": "open",
+   "status_src": "A summer programme ran from 1 June to 6 September 2026: https://dubai.platinumlist.net/aed/event-tickets/img-worlds-of-adventure. Read 2026-12-25.",
+   "src": "OpenStreetMap shape through Overture Maps",
+   "look": "A white hall as large as 14 football pitches, with a round entrance in bright colours."
+  },
+  {
+   "n": 52,
+   "id": "global_village",
+   "name": "Global Village",
+   "ar": "القرية العالمية",
+   "hi": "ग्लोबल विलेज",
+   "x": 870,
+   "y": -19180,
+   "kind": "park",
+   "model": "gv_gate",
+   "inside": null,
+   "status": "open",
+   "status_src": "Open in season, from October to May. Season 31 began on 14 October 2026 and runs to May 2027: https://www.khaleejtimes.com/uae/dubai-global-village-open-october-14-season-31. Read 2026-12-25.",
+   "src": "OpenStreetMap shape through Overture Maps. The place of the big wheel is a guess from a round fence",
+   "look": "A colourful gate with towers from many countries, small copies of famous buildings and a big wheel."
+  },
+  {
+   "n": 99,
+   "id": "dubai_autodrome",
+   "name": "Dubai Autodrome",
+   "ar": "دبي أوتودروم",
+   "hi": "दुबई ऑटोड्रोम",
+   "x": -6190,
+   "y": -21955,
+   "kind": "stadium",
+   "model": "autodrome",
+   "inside": null,
+   "status": "unverified",
+   "status_src": "The 24 hour race was held here in January 2026: https://www.24hseries.com/news/dominant-one-two-michelin-24h-dubai-finish-for-team-wrt-and-bmw-seals-middle-east-title. The race of January 2027 moved to South Africa: https://www.planetf1.com/news/24h-dubai-relocated-f1-2026-qatar-abu-dhabi. No source for the state in December 2026 was read. Read 2026-12-25.",
+   "src": "OpenStreetMap shape through Overture Maps. The course of the track is read from Sentinel-2",
+   "look": "A race track with pits and a long grandstand. The track is not a public road."
+  }
+ ]
+}

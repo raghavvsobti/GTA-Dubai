@@ -4,7 +4,7 @@ Cars, traffic and people start as TypeScript in `src/render/models`, are finishe
 
 ```
 BLENDER_PYTHON=/path/to/venv/bin/python art/build.sh          # cars, traffic, people
-BLENDER_PYTHON=/path/to/venv/bin/python art/build.sh sahra    # one file
+BLENDER_PYTHON=/path/to/venv/bin/python art/build.sh patrol   # one file
 ```
 
 To rebuild every model, run `art/build.sh` and then `BLENDER_PY=/path/to/venv/bin/python bash art/props.sh`.

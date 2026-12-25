@@ -10,7 +10,7 @@ export default () => car('gclass', {
   tail: [[0.42, 0.2], [0.5, 0.13], [0.62, 0.12], [0.74, 0.125], [0.78, 0.165, 1], [1.1, 0.17], [1.5, 0.18], [1.78, 0.2], [1.83, 0.22]],
   cowl: 0.98, bow: [[2.43, 0], [1.6, 0], [0.98, 0.03], [0.6, 0.03], [0.2, 0], [-2.43, 0]],
   hood: [[2.32, 1.215], [2.27, 1.235], [2.1, 1.245], [1.6, 1.258], [0.98, 1.27]],
-  railY: [[0.98, 1.24], [0.84, 1.44], [0.72, 1.62], [0.62, 1.74], [0.45, 1.82], [0, 1.835], [-1.5, 1.835], [-2.43, 1.83]],
+  railY: [[0.98, 1.24], [0.84, 1.44], [0.72, 1.62], [0.62, 1.755], [0.45, 1.85], [0, 1.885], [-1.8, 1.885], [-2.25, 1.875], [-2.43, 1.84]],
   railZ: [[0.98, 0.76], [0.7, 0.735], [0.4, 0.725], [-2.43, 0.72]],
   roof: [[0.98, 1.27], [0.84, 1.48], [0.72, 1.665], [0.62, 1.79], [0.48, 1.875], [0.3, 1.92], [0, 1.945], [-0.8, 1.957], [-1.8, 1.945], [-2.25, 1.92], [-2.43, 1.87]],
   insShl: [[2.43, 0.03], [0, 0.03], [-2.26, 0.035], [-2.3, 0.05], [-2.35, 0.12], [-2.43, 0.13]], slShl: [[2.43, 0.3], [0, 0.3], [-2.05, 0.3], [-2.43, 0.25]], taper: [0.03, 0.03],
@@ -43,10 +43,10 @@ export default () => car('gclass', {
     handles: [[0.12, 1.085, 0], [-1.0, 1.085, 0]], sillBlack: 0.2, plateF: 0.54, plateR: 0.62, mirror: [0.72, 1.26, 0.94], roofRails: false,
     wheel: { spokes: 5, pair: 2, width: 0.05, tip: 0.045, dish: 0.03, rim: 0.265, dark: true }, caliper: 0xb3261c,
     extra: k => {
-      const side = (g: ReturnType<typeof rbox>, sty: typeof BLACK, m: ReturnType<typeof T>, paint = false) => (paint ? k.paint : k.trim).addSym(g, sty, m);
+      const side = (g: ReturnType<typeof rbox>, sty: typeof BLACK, m: ReturnType<typeof T>, paint = false) => (paint ? k.paint : k.trim).add(g, sty, m);
       // spare wheel in its round steel cover, off centre as on the car
       const x = k.S.on('rear', 0.02, 1.08).x - 0.02, R = 0.375, c = T(x, 1.09, 0, 0, -Math.PI / 2, 0);
-      k.trim.add(latheZ([[R - 0.012, 0], [R, 0.02], [R, 0.17], [R - 0.012, 0.19], [R - 0.03, 0.197]], k.hi ? 48 : 16, 40), CHROME, c); k.paint.add(latheZ([[R - 0.03, 0.194], [R - 0.05, 0.2], [0.12, 0.206], [0, 0.207]], k.hi ? 48 : 16, 60), { c: 0xffffff, r: 0.3, m: 0, p: 1 }, c); k.trim.add(latheZ([[0.05, 0.2], [0.05, 0.212], [0, 0.213]], k.hi ? 20 : 8, 40), SATIN, c);
+      k.once.add(latheZ([[R - 0.012, 0], [R, 0.02], [R, 0.17], [R - 0.012, 0.19], [R - 0.03, 0.197]], k.hi ? 48 : 16, 40), CHROME, c); k.paint.add(latheZ([[R - 0.03, 0.194], [R - 0.05, 0.2], [0.12, 0.206], [0, 0.207]], k.hi ? 48 : 16, 60), { c: 0xffffff, r: 0.3, m: 0, p: 1 }, c); k.once.add(latheZ([[0.05, 0.2], [0.05, 0.212], [0, 0.213]], k.hi ? 20 : 8, 40), SATIN, c);
       // indicator pods on the wings, door hinges, side pipes and running board
       side(rbox(0.13, 0.05, 0.07, 0.018), { c: 0xe8a33a, r: 0.12 }, T(1.93, 1.262, 0.79)); side(rbox(0.17, 0.02, 0.09, 0.008), BLACK, T(1.93, 1.238, 0.79));
       side(rbox(1.95, 0.045, 0.16, 0.018), BLACK, T(0.25, 0.4, 0.86)); side(rbox(1.7, 0.012, 0.1, 0.004), SATIN, T(0.25, 0.425, 0.87));

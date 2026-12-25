@@ -1,15 +1,35 @@
+import vehicles from '../../data/vehicles.json';
+import { nameOf } from '../core/models';
 import type { CarSpec, Density, Mission, Mode, PlacePoint, PropertySpec, SkillKey, Weather } from './api';
 
-/** Prices are game prices. They keep the order of the real market, not its level. */
-export const CARS: CarSpec[] = [
-  { id: 'mina', name: 'Mina', category: 'compact', price: 38000, power: 105, mass: 1090, topSpeed: 178, zeroTo100: 11.1, drive: 'fwd', blurb: 'Small, light and easy to park in Deira.' },
-  { id: 'sahra', name: 'Sahra 2.5', category: 'sedan', price: 92000, power: 188, mass: 1500, topSpeed: 209, zeroTo100: 8.3, drive: 'fwd', blurb: 'A calm mid-size sedan. The size and pace most people here commute in.' },
-  { id: 'jabal', name: 'Jabal', category: 'pickup', price: 128000, power: 268, mass: 2250, topSpeed: 178, zeroTo100: 8.7, drive: 'awd', blurb: 'Long and heavy. It teaches you to plan your braking.' },
-  { id: 'wadi', name: 'Wadi', category: 'suv', price: 165000, power: 282, mass: 2150, topSpeed: 200, zeroTo100: 8.3, drive: 'awd', blurb: 'High seat, clear view, more body roll.' },
-  { id: 'barq', name: 'Barq', category: 'ev', price: 178000, power: 346, mass: 2000, topSpeed: 196, zeroTo100: 5.3, drive: 'awd', blurb: 'Instant torque and strong lift-off braking.' },
-  { id: 'noor', name: 'Noor', category: 'luxury', price: 390000, power: 429, mass: 2050, topSpeed: 245, zeroTo100: 6.2, drive: 'rwd', blurb: 'Quiet at 120. Watch the speed, you will not feel it.' },
-  { id: 'saqr', name: 'Saqr', category: 'sports', price: 520000, power: 523, mass: 1480, topSpeed: 305, zeroTo100: 4.3, drive: 'rwd', blurb: 'Fast and low. The limit is the same for you.' },
-];
+/** One line about each car. Everything else about it is in data/vehicles.json. */
+const ABOUT: Record<string, string> = {
+  sunny: 'Low price, low running cost. A good first car.',
+  mini: 'Short and light. It fits the small bays in Deira.',
+  corolla: 'Calm and light to steer. Clear view to all sides.',
+  civic: 'Low seat, quick steering. Hold your distance.',
+  camry: 'The mid-size sedan that most taxis here use.',
+  tucson: 'A family SUV with a high seat and short overhangs.',
+  sportage: 'A family SUV. Check the wide rear pillar before you change lane.',
+  pajero: 'A used off-roader with the spare wheel on the door.',
+  hilux: 'Long and heavy. It teaches you to plan your braking.',
+  jetour: 'A square, wide SUV. Leave space at the sides.',
+  fortuner: 'Seven seats on a truck frame. High seat, more body roll.',
+  modely: 'Instant torque and strong lift-off braking.',
+  f150: 'Almost six metres long. Choose your parking space with care.',
+  mustang: 'Rear drive and a long bonnet. Press the pedal gently in the rain.',
+  yukon: 'Over five metres and two metres wide. Watch the lane edges.',
+  patrol: 'Strong and heavy. It needs more road to stop than you expect.',
+  lc300: 'Built for sand, at home on Sheikh Zayed Road.',
+  x5: 'Quick for its size. The speed limit stays the same.',
+  p911: 'Fast and low. The limit is the same for you.',
+  lx600: 'Soft ride, tall body. Turn in slowly.',
+  sclass: 'Quiet at 120. Watch the speed, you will not feel it.',
+  rangerover: 'A quiet cabin with a high seat. Watch the speed.',
+  gclass: 'Flat glass, square corners, a lot of power. Brake early.',
+};
+/** The showroom, cheapest first. Prices in dirhams, near the UAE list price of the real car. */
+export const CARS: CarSpec[] = vehicles.models.map(m => ({ id: m.id, name: nameOf(m), category: m.category as CarSpec['category'], price: m.price, power: m.hp, mass: m.mass, topSpeed: m.topSpeed, zeroTo100: m.zeroTo100, drive: m.drive as CarSpec['drive'], blurb: ABOUT[m.id] })).sort((a, b) => a.price - b.price);
 
 const pl = (name: string, ar: string, x: number, y: number, kind: string, district: string): PlacePoint => ({ name, ar, x, y, kind, district });
 /** Positions match data/destinations.json and data/landmarks.json. The router snaps each one to a public road. */

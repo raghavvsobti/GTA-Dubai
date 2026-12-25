@@ -1,41 +1,15 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { DIMS, type Kind } from '../core/traffic';
 
 export interface Lods { near: THREE.BufferGeometry; mid?: THREE.BufferGeometry; far: THREE.BufferGeometry }
 export type PropKey = 'palm' | 'lamp' | 'lampShort' | 'signal' | 'busStop';
-export interface Library { traffic: Record<Kind, Lods>; trafficMat: THREE.Material; peds: THREE.BufferGeometry[]; pedMat: THREE.Material; props: Record<PropKey, Lods>; propMat: THREE.Material; signalLamps: { y: number; x: number; z: number }[]; landmark?: (id: string) => Promise<THREE.Object3D>; night: { value: number }[]; source: 'glb' | 'code' }
+export interface Library { peds: THREE.BufferGeometry[]; pedMat: THREE.Material; props: Record<PropKey, Lods>; propMat: THREE.Material; signalLamps: { y: number; x: number; z: number }[]; landmark?: (id: string) => Promise<THREE.Object3D>; night: { value: number }[]; source: 'glb' | 'code' }
 
 const box = (l: number, h: number, w: number, x: number, y: number, z = 0) => new THREE.BoxGeometry(l, h, w).translate(x, y, z);
 /** Colour, part id and roughness/metalness on each vertex, so one draw call covers one kind. */
 const paint = (g: THREE.BufferGeometry, c: number, part = 0, glow = 0, r = .7, m = 0) => { const n = g.attributes.position.count, k = new THREE.Color(c), a = new Float32Array(n * 3); for (let i = 0; i < n; i++) k.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.setAttribute('aPart', new THREE.BufferAttribute(new Float32Array(n).fill(part), 1)); g.setAttribute('aGlow', new THREE.BufferAttribute(new Float32Array(n).fill(glow), 1)); const o = new Float32Array(n * 2); for (let i = 0; i < n; i++) { o[i * 2] = r; o[i * 2 + 1] = m; } g.setAttribute('aORM', new THREE.BufferAttribute(o, 2)); g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; };
 const merge = (l: THREE.BufferGeometry[]) => mergeGeometries(l)!;
 
-function carGeo(k: Kind): Lods {
-  const [L, W] = DIMS[k], H = { sedan: 1.45, suv: 1.78, hatch: 1.48, pickup: 1.85, van: 2.1, taxi: 1.47, bus: 3.1, truck: 3.3, motorcycle: 1.5, delivery: 1.6, police: 1.8, ambulance: 2.5, cyclist: 1.6 }[k], g: THREE.BufferGeometry[] = [], wheel = (x: number, z: number, r: number, w = .22) => paint(new THREE.CylinderGeometry(r, r, w, 12).rotateX(Math.PI / 2).translate(x, r, z), 0x161718, 7);
-  if (k === 'motorcycle' || k === 'delivery' || k === 'cyclist') { g.push(wheel(L * .34, 0, .31, .12), wheel(-L * .34, 0, .31, .12), paint(box(L * .55, .28, .24, 0, .62), 0xffffff, 1), paint(box(.28, .6, .42, -.12, 1.12), 0x33404a), paint(new THREE.SphereGeometry(.15, 8, 6).translate(-.02, 1.56, 0), 0xe8e8e8)); if (k === 'delivery') g.push(paint(box(.46, .46, .46, -.66, 1.05), 0xe07a1f)); }
-  else {
-    const r = k === 'bus' || k === 'truck' ? .5 : k === 'suv' || k === 'pickup' || k === 'police' ? .38 : .33, bx = L / 2 - (k === 'bus' ? 2.6 : L * .19), belt = Math.min(H * .62, 1.05) + (k === 'bus' ? .35 : 0), col = k === 'taxi' ? 0xe9dcc0 : 0xffffff, part = k === 'taxi' || k === 'police' || k === 'ambulance' ? 0 : 1;
-    const taper = (q: THREE.BufferGeometry, y0: number, a: number, b: number) => { const p = q.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > y0) { p.setZ(i, p.getZ(i) * b); p.setX(i, p.getX(i) * a); } q.computeVertexNormals(); return q; };
-    g.push(paint(taper(new THREE.BoxGeometry(L, belt - .26, W, 6, 2, 2).translate(0, .26 + (belt - .26) / 2, 0), belt - .1, .97, .95), col, part, 0, .35, .3)); const big = k === 'bus' || k === 'van' || k === 'ambulance' || k === 'truck', cl = big ? L * .94 : k === 'pickup' ? L * .42 : k === 'sedan' || k === 'taxi' ? L * .56 : L * .68, cx = big ? 0 : k === 'pickup' ? L * .06 : -L * .06;
-    if (k === 'truck') { g.push(paint(box(L * .68, 2.5, W, -L * .15, belt + 1.2), 0xf2f0ea, 0), paint(box(L * .2, 1.4, W * .95, L * .39, belt + .6), 0xffffff, 1), paint(box(.04, .7, W * .85, L * .49, belt + .75), 0x10161a, 2)); }
-    else { g.push(paint(taper(box(cl, H - belt, W * .93, cx, belt + (H - belt) / 2), H - .1, big ? .98 : .74, big ? .95 : .82), 0x10161a, 2, 0, .08, .1), paint(taper(box(cl * (big ? .97 : .72), .05, W * (big ? .9 : .76), cx * .9, H + .01), 9, 1, 1), k === 'taxi' ? 0xb3201c : col, k === 'taxi' ? 0 : part)); }
-    for (const x of [bx, -bx]) for (const z of [W / 2 - .12, -W / 2 + .12]) g.push(wheel(x, z, r)); const ly = Math.min(belt - .28, .85);
-    for (const s of [1, -1]) { g.push(paint(box(.06, .14, W * .22, L / 2, ly, s * W * .36), 0xffffff, 3), paint(box(.06, .16, W * .22, -L / 2, ly + .05, s * W * .36), 0xc01010, 4)); for (const x of [L / 2 + .005, -L / 2 - .005]) g.push(paint(box(.06, .07, W * .1, x, ly - .12, s * W * .42), 0xff9010, s < 0 ? 5 : 6)); } if (k === 'police' || k === 'ambulance') g.push(paint(box(.3, .12, W * .6, cx, H + .1), 0x2040ff, 8));
-    if (k === 'police') g.push(paint(box(L * .7, .18, W + .02, 0, belt * .7), 0x0a6a3a));
-  }
-  const near = merge(g), far = merge([paint(box(L, H * .55, W, 0, H * .36), k === 'taxi' ? 0xe9dcc0 : 0xffffff, k === 'taxi' ? 0 : 1), paint(box(L * .55, H * .36, W * .85, -L * .04, H * .8), 0x10161a, 2), paint(box(.05, .15, W * .8, L / 2, .7), 0xffffff, 3), paint(box(.05, .15, W * .8, -L / 2, .75), 0xc01010, 4)]); return { near, far };
-}
-
-export function trafficMat() {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .1 }); m.customProgramCacheKey = () => 'dd-traffic';
-  m.onBeforeCompile = s => {
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aPart; attribute vec4 aLamp; varying float vPart; varying vec4 vLamp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPart=aPart; vLamp=aLamp;')
-      .replace('#include <color_vertex>', 'vColor = vec4(1.0); vColor.rgb = color.rgb;\n#ifdef USE_INSTANCING_COLOR\n if (abs(aPart-1.0)<0.5) vColor.rgb *= instanceColor.rgb;\n#endif');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vPart; varying vec4 vLamp;').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nfloat P=floor(vPart+.5); if(P==1.) roughnessFactor=.32; if(P==2.) roughnessFactor=.06; if(P==7.) roughnessFactor=.85;')
-      .replace('#include <emissivemap_fragment>', 'if(P==3.) totalEmissiveRadiance+=vec3(1.,.95,.85)*vLamp.w*6.; if(P==4.) totalEmissiveRadiance+=vec3(1.,.04,.02)*(vLamp.w*.7+vLamp.x*5.); if(P==5.) totalEmissiveRadiance+=vec3(1.,.42,.02)*vLamp.y*6.; if(P==6.) totalEmissiveRadiance+=vec3(1.,.42,.02)*vLamp.z*6.; if(P==8.) totalEmissiveRadiance+=vec3(.1,.25,1.)*max(vLamp.y,vLamp.z)*8.;');
-  }; return m;
-}
 export function propMat(glow: { value: number }) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .75, side: THREE.DoubleSide }); m.customProgramCacheKey = () => 'dd-prop';
   m.onBeforeCompile = s => { s.uniforms.uGlow = glow; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aGlow; attribute float aState; varying float vGlow; varying float vState;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow=aGlow; vState=aState;');
@@ -50,6 +24,6 @@ function shelter(): Lods { const n = merge([paint(box(4.2, .12, 1.9, 0, 2.6), 0x
 
 /** Simple shapes built in code. The Blender library replaces them when it loads. */
 export function codeLibrary(): Library {
-  const glow = { value: 0 }, t = {} as Library['traffic']; for (const k of Object.keys(DIMS) as Kind[]) t[k] = carGeo(k);
-  const pm = propMat(glow); return { traffic: t, trafficMat: trafficMat(), peds: [0, 1, 2, 3].map(ped), pedMat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85 }), props: { palm: palm(), lamp: lamp(10), lampShort: lamp(6), signal: signal(), busStop: shelter() }, propMat: pm, signalLamps: HEAD, night: [glow], source: 'code' };
+  const glow = { value: 0 };
+  const pm = propMat(glow); return { peds: [0, 1, 2, 3].map(ped), pedMat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85 }), props: { palm: palm(), lamp: lamp(10), lampShort: lamp(6), signal: signal(), busStop: shelter() }, propMat: pm, signalLamps: HEAD, night: [glow], source: 'code' };
 }

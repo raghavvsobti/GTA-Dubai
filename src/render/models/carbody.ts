@@ -282,10 +282,10 @@ export const ST = {
   liner: { c: 0x050506, r: 1 } as Sty,
 };
 export interface Parts {
-  paint: Buf; trim: Buf; glass: Buf; lens: Buf; inner: Buf;
+  paint: Buf; trim: Buf; once: Buf; glass: Buf; lens: Buf; inner: Buf;
   head: Buf; tail: Buf; brake: Buf; ind: Buf; rev: Buf; // ind holds the right hand side only (+z)
 }
-export const newParts = (): Parts => ({ paint: new Buf(), trim: new Buf(), glass: new Buf(), lens: new Buf(), inner: new Buf(), head: new Buf(), tail: new Buf(), brake: new Buf(), ind: new Buf(), rev: new Buf() });
+export const newParts = (): Parts => ({ paint: new Buf(), trim: new Buf(), once: new Buf(), glass: new Buf(), lens: new Buf(), inner: new Buf(), head: new Buf(), tail: new Buf(), brake: new Buf(), ind: new Buf(), rev: new Buf() });
 export { curve, outline, sdPoly, rbox, sphere, tube, box, T, along, xf, latheZ, surf, lin };
 export const VROW = { V_LOW, V_SILL, V_CRS, V_CHR, V_B, V_R };
 export type { V2 };

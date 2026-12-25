@@ -5,7 +5,7 @@ import { ST, type BodySpec, type Bump } from '../carbody';
 import { slot, type Bar, type LampFn, type LampStyle, type Poly, type Style, type WheelStyle } from '../shell';
 import type { CabinSpec } from '../interior';
 
-export interface CarDef { body: BodySpec; style: Style; cabin: CabinSpec; plate: string }
+export interface CarDef { body: BodySpec; style: Style; cabin: CabinSpec; plate: string; /** Width over the arches, without mirrors. */ wid: number }
 export { ST, T, box, curve, latheZ, mix, rbox, slot, xf };
 export type { Bar, Bump, LampFn, Poly, Style, V2, V3, WheelStyle };
 export const CHROME = ST.chrome, SATIN = ST.satin, BLACK = ST.black, GLOSS = ST.gloss, DARK = ST.dark;
@@ -44,7 +44,7 @@ export function car(id: string, b: Car): CarDef {
   const nz = (z: number) => { let x = h; for (let i = 0; i < 60; i++) { const s = h - (h - body.cF) * i / 60; x = s; const u = (h - s) / (h - body.cF) * Math.PI / 2; if (Math.pow(Math.pow(Math.cos(u), body.nF) + Math.pow(Math.sin(u), body.nF), -1 / body.nF) * Math.sin(u) * (W - 0.05) >= z) break; } const p = z / (W - 0.05), k = Math.pow(1 - Math.min(0.999, Math.pow(p, body.nF)), 1 / body.nF); return body.cF + (h - (b.nose[b.nose.length - 1][1]) - 0.02 - body.cF) * k; };
   const style: Style = { hoodFront: nz, hoodSide: curve([[h, W - 0.17], [xF, W - 0.11], [b.cowl - 0.2, W - 0.13]]), doors, sillBlack: 0.05, ...st };
   const cabin: CabinSpec = { dashTop: body.hood(b.cowl) - 0.035, floor: g + 0.12, rear: 'bench', rearX: b.cabin.eye[0] - 0.83, trim: 0x2c2c2e, seat: 0x232427, accent: 0x34353a, ...b.cabin };
-  return { body, style, plate: b.plate, cabin };
+  return { body, style, plate: b.plate, cabin, wid: q.wid };
 }
 
 /** Lamp outline drawn as light: a tube of width w that follows the edge. */

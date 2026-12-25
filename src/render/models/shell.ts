@@ -20,7 +20,7 @@ export interface Style {
   /** Raised strips along a line on the skin: chrome, mouldings, grille frames. `one` keeps it from being mirrored. */ bars?: Bar[]; /** Parts of their own: side steps, spare wheel, winglets. */ extra?: (b: Kit) => void; noStep?: boolean;
 }
 export interface Bar { on: 'side' | 'front' | 'rear'; pts: V2[]; w: number | V2; h: number; sty?: Sty; paint?: boolean; /** only on the full model */ fine?: boolean; round?: number }
-export interface Kit { paint: Buf; trim: Buf; glass: Buf; S: Surface; d: BodySpec; hi: boolean; /** full export detail */ ex: boolean }
+export interface Kit { paint: Buf; trim: Buf; glass: Buf; /** Parts for the whole car. The other buffers get a mirror image. */ once: Buf; S: Surface; d: BodySpec; hi: boolean; /** full export detail */ ex: boolean }
 /** Lofts a bevelled strip along a line drawn in side, front or rear view. */
 export function strip(S: Surface, B: Bar, hi: boolean): Prim {
   const pts = B.round && hi ? outline2(B.pts, B.round) : B.pts, path: V2[] = [], step = hi ? 0.05 : 0.3; for (let i = 0; i + 1 < pts.length; i++) { const [p, q] = [pts[i], pts[i + 1]], n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / step)); for (let j = 0; j < n; j++) path.push([mix(p[0], q[0], j / n), mix(p[1], q[1], j / n)]); } path.push(pts[pts.length - 1]);
@@ -74,6 +74,8 @@ function partition(k: Skin, f: Fn): [Skin, Skin] {
 
 export function buildShell(d: BodySpec, st: Style, lod: Lod): Shell {
   const S = new Surface(d), P = newParts(), hi = lod.hi;
+  // a livery colour (no part 1) must not take the colour of the vehicle, so it goes to the trim
+  const on = (q: Sty) => q.p === 1 ? P.paint : P.trim, skin = st.paintSty ?? ST.paint;
   let k = S.grid(lod.stations, lod.rows);
   const ref = (f: Fn, len = lod.cut, passes = 2) => { if (hi || lod.fine) k = refine(S, k, f, lod.fine ? Math.max(len === lod.cut ? 0 : len, lod.fine) : len, passes); };
   const cutOut = (f: Fn, len?: number): Skin => { ref(f, len); const [i, o] = split(k, f); k = o; return i; };
@@ -96,7 +98,7 @@ export function buildShell(d: BodySpec, st: Style, lod: Lod): Shell {
     const [, o] = split(k, f); k = o; if (lipW) { const [lip, rest] = split(k, q => f(q) - lipW); arch.push(lip); void rest; } else arch.push(k);
   }
   const nearArch = (q: Vert) => Math.min(Math.abs(archD(d, q.x, q.y, d.xF)), Math.abs(archD(d, q.x, q.y, d.xR))) < 0.004;
-  for (const a of arch) P[st.cladding || !hi ? 'trim' : 'paint'].add(rim(a, 0, 1, true, () => [0, 0, hi ? -0.022 : -0.06], (a1, b1) => nearArch(a1) && nearArch(b1) && (st.cladding ? true : a1.y > d.sill(a1.s))), st.cladding || !hi ? ST.black : ST.paint);
+  for (const a of arch) (st.cladding || !hi ? P.trim : on(skin)).add(rim(a, 0, 1, true, () => [0, 0, hi ? -0.022 : -0.06], (a1, b1) => nearArch(a1) && nearArch(b1) && (st.cladding ? true : a1.y > d.sill(a1.s))), st.cladding || !hi ? ST.black : skin);
   for (const xa of [d.xF, d.xR]) {
     const zo = S.wall(xa, d.wheelR + d.archR)[2] - 0.02, zi = d.zWheel - d.tyreW * 0.5 - 0.1, r = d.archR * ((d.archP ?? 2) > 2 ? 1.1 : 1) + 0.012;
     P.trim.add(latheZ([[r, zo], [r, zi], [0.05, zi]], hi ? 24 : 8, 40, -0.3, Math.PI + 0.3), ST.liner, T(xa, d.wheelR, 0));
@@ -200,12 +202,12 @@ export function buildShell(d: BodySpec, st: Style, lod: Lod): Shell {
   const headTip = st.head.poly.reduce((a, b) => a[0] > b[0] ? a : b), tailTip = st.tail.poly.reduce((a, b) => a[0] > b[0] ? a : b);
   { const [a0, y0] = st.seamF ?? [headTip[0] - 0.16, headTip[1] - 0.09], x0 = S.wall(S.sAt(a0), y0)[0], x1 = d.xF + d.archR * 0.8, y1 = d.wheelR + d.archR * 0.6; groove(q => q.y - mix(y0, y1, (x0 - q.x) / (x0 - x1)), 0.005, q => q.v > 1 ? 1 : Math.max(q.x - x0, x1 - 0.05 - q.x)); }
   { const s0 = S.sAt(tailTip[0] - 0.03, true), y0 = Math.min(tailTip[1] - 0.04, st.tgBottom), x0 = S.wall(s0, y0)[0], x1 = d.xR - d.archR * 0.72, y1 = d.wheelR + d.archR * 0.7; groove(q => q.y - mix(y0, y1, (q.x - x0) / (x1 - x0)), 0.005, q => q.v > 1 ? 1 : Math.max(x0 - q.x, q.x - x1 - 0.05)); }
-  for (const b of st.bands ?? []) { const [c, o] = split(k, b.f); k = o; P.trim.add(prim(c), b.sty); }
-  P.paint.add(prim(k), st.paintSty ?? ST.paint);
-  if (hi && exporting.on) { const [ro, fl] = rollEdges(k, 0.0013, 0.012, (p, q) => p.y > d.sill(p.s) * 0.9 && q.y > d.sill(q.s) * 0.9 && !(nearArch(p) && nearArch(q))); P.paint.add(ro, { ...ST.paint, e: 0.3 }).add(fl, { ...ST.paint, e: 1 }); }
+  for (const b of st.bands ?? []) { const [c, o] = split(k, b.f); k = o; on(b.sty).add(prim(c), b.sty); }
+  on(skin).add(prim(k), skin);
+  if (hi && exporting.on) { const [ro, fl] = rollEdges(k, 0.0013, 0.012, (p, q) => p.y > d.sill(p.s) * 0.9 && q.y > d.sill(q.s) * 0.9 && !(nearArch(p) && nearArch(q))); on(skin).add(ro, { ...skin, e: 0.3 }).add(fl, { ...skin, e: 1 }); }
 
-  for (const B of st.bars ?? []) if (hi || !B.fine) (B.paint ? P.paint : P.trim).add(strip(S, B, hi), B.paint ? st.paintSty ?? ST.paint : B.sty ?? ST.chrome);
-  st.extra?.({ paint: P.paint, trim: P.trim, glass: P.glass, S, d, hi, ex: exporting.on });
+  for (const B of st.bars ?? []) if (hi || !B.fine) (B.paint ? on(skin) : P.trim).add(strip(S, B, hi), B.paint ? skin : B.sty ?? ST.chrome);
+  st.extra?.({ paint: P.paint, trim: P.trim, glass: P.glass, once: P.once, S, d, hi, ex: exporting.on });
   // --- underbody
   { const x0 = -d.L / 2 + 0.3, x1 = d.L / 2 - 0.25, y = d.low(0) + 0.03, seg = (a: number, b: number, w: number) => { P.trim.add(box(b - a, 0.05, w * 2), ST.under, T((a + b) / 2, y, 0)); };
     const r = d.archR + 0.03; seg(x0, x1, d.zWheel - d.tyreW * 0.5 - 0.12); seg(d.xR + r, d.xF - r, d.plan(0) - 0.09); seg(x0 + 0.08, d.xR - r, 0.7); seg(d.xF + r, x1 - 0.1, 0.68);
@@ -220,12 +222,12 @@ function latheRing(r0: number, r1: number, h: number): Prim { // ring about +y
 
 /** Bright bits bolted on to the shell: handles, mirrors, antenna, exhausts, spoiler, roof rails, plate frames. */
 export function addDetails(sh: Shell, d: BodySpec, st: Style): { mirrorAt: V3; mirrorSize: V2; plateF: { pos: V3; tilt: number }; plateR: { pos: V3; tilt: number } } {
-  const { parts: P, S } = sh;
+  const { parts: P, S } = sh, skin = st.paintSty ?? ST.paint, coat = skin.p === 1 ? P.paint : P.trim;
   for (const [x, y] of st.handles) {
     const z = S.skin(x, y)[2], zf = S.skin(x + 0.1, y)[2], zr = S.skin(x - 0.1, y)[2], yaw = Math.atan2(zr - zf, 0.2), slope = Math.atan2(S.skin(x, y - 0.02)[2] - S.skin(x, y + 0.02)[2], 0.04), m = T(x, y, z, 0, 0, 0).multiply(T(0, 0, 0, -slope, -yaw * -1, 0));
     P.trim.addSym(xf(sphere(1, 10, 5), T(0.03, -0.004, -0.004, 0, 0, 0, 0.062, 0.027, 0.006)), ST.gap, m);
-    if (st.handleFlush) P.paint.addSym(rbox(0.2, 0.024, 0.012, 0.006, 1), ST.paint, m.clone().multiply(T(0, 0, 0.004)));
-    else P.paint.addSym(loft([[-0.115, 0.006, 0.0], [-0.1, 0.011, 0.016], [-0.05, 0.013, 0.026], [0.04, 0.013, 0.027], [0.09, 0.0125, 0.02], [0.112, 0.008, 0.002]].map(([a, h, o]) => ring(8).map(([c, s]) => [a, c * h, o + s * 0.007] as V3)), { flip: true }), ST.paint, m);
+    if (st.handleFlush) coat.addSym(rbox(0.2, 0.024, 0.012, 0.006, 1), skin, m.clone().multiply(T(0, 0, 0.004)));
+    else coat.addSym(loft([[-0.115, 0.006, 0.0], [-0.1, 0.011, 0.016], [-0.05, 0.013, 0.026], [0.04, 0.013, 0.027], [0.09, 0.0125, 0.02], [0.112, 0.008, 0.002]].map(([a, h, o]) => ring(8).map(([c, s]) => [a, c * h, o + s * 0.007] as V3)), { flip: true }), skin, m);
   }
   // door mirrors
   const [mx, my, mz] = st.mirror;
@@ -235,14 +237,14 @@ export function addDetails(sh: Shell, d: BodySpec, st: Style): { mirrorAt: V3; m
     const back = (x: number, z: number, sx: number, sy: number, end: boolean) => { if (sx >= 0) return x; const pl = -0.036 - 0.155 * (z - 0.098), e = Math.abs(sy); return end || (e >= 0.86 && e < 0.975) ? pl - 0.004 : e < 0.86 ? pl + 0.014 : x; };
     const arc = (a0: number, a1: number, n: number) => prof.map(([z, a, h, dx, dy], ri) => Array.from({ length: n + 1 }, (_, i) => { const t = mix(a0, a1, i / n) * Math.PI / 180, c = Math.cos(t), s = Math.sin(t), sx = Math.sign(c) * Math.pow(Math.abs(c), 0.75), sy = Math.sign(s) * Math.pow(Math.abs(s), 0.75); return [back((sx > 0 ? sx * a * 1.15 : sx * a * 0.42) + dx, z, sx, sy, ri === 0 || ri === prof.length - 1), sy * h + dy, z] as V3; }));
     const q = exporting.on ? 2 : 1, m = T(mx, my, mz), up = arc(-22, 140, 9 * q), dn = arc(140, 338, 9 * q), tip = (r: V3[][], e: number): Prim => { const l = r[e], g: Prim = { p: [], n: [], i: [] }, k = e ? 1 : -1, c = l.reduce((o, v) => [o[0] + v[0] / l.length, o[1] + v[1] / l.length, v[2]] as V3, [0, 0, 0] as V3); for (const v of [[prof[e][3], c[1] * 0 + prof[e][4], l[0][2]] as V3, ...l]) { g.p.push(...v); g.n.push(0, 0, k); } for (let i = 1; i < l.length; i++) if (e) g.i.push(0, i, i + 1); else g.i.push(0, i + 1, i); return g; };
-    for (const [r, b, sty] of [[up, P.paint, ST.paint], [dn, P.trim, ST.gloss]] as [V3[][], Buf, Sty][]) { b.addSym(surf(r, { flip: true }), sty, m); b.addSym(tip(r, r.length - 1), sty, m); b.addSym(tip(r, 0), sty, m); }
+    for (const [r, b, sty] of [[up, coat, skin], [dn, P.trim, ST.gloss]] as [V3[][], Buf, Sty][]) { b.addSym(surf(r, { flip: true }), sty, m); b.addSym(tip(r, r.length - 1), sty, m); b.addSym(tip(r, 0), sty, m); }
     // foot
     const zb = S.skin(mx + 0.03, d.shl(mx) - 0.01)[2]; P.trim.addSym(loft([[zb - 0.05, my - 0.055, 0.075, 0.016], [zb + 0.01, my - 0.052, 0.062, 0.014], [mz + 0.05, my - 0.04, 0.046, 0.014], [mz + 0.09, my - 0.03, 0.03, 0.012]].map(([z, y, a, h]) => ring(8).map(([c, s]) => [mx + 0.02 + c * a, y + s * h, z] as V3)), { flip: true }), ST.gloss);
     P.ind.add(rbox(0.016, 0.008, 0.1, 0.003), AMB, T(mx + 0.078, my - 0.006, mz + 0.1, 0, 0.12, 0));
   }
-  if (st.fin) { const x = st.fin, y = S.knots(x)[3][1]; P.paint.add(loft([[0.09, 0.004, 0.03], [0.04, 0.02, 0.028], [-0.02, 0.045, 0.02], [-0.06, 0.055, 0.012], [-0.085, 0.03, 0.006]].map(([a, h, w]) => [[x + a, y - 0.012, -w], [x + a, y + h * 0.6, -w * 0.6], [x + a, y + h, 0], [x + a, y + h * 0.6, w * 0.6], [x + a, y - 0.012, w]] as V3[]), { deg: 50 }), ST.paint); }
+  if (st.fin) { const x = st.fin, y = S.knots(x)[3][1]; coat.add(loft([[0.09, 0.004, 0.03], [0.04, 0.02, 0.028], [-0.02, 0.045, 0.02], [-0.06, 0.055, 0.012], [-0.085, 0.03, 0.006]].map(([a, h, w]) => [[x + a, y - 0.012, -w], [x + a, y + h * 0.6, -w * 0.6], [x + a, y + h, 0], [x + a, y + h * 0.6, w * 0.6], [x + a, y - 0.012, w]] as V3[]), { deg: 50 }), skin); }
   if (st.roofRails) { const pts: V3[] = []; for (let i = 0; i <= 14; i++) { const s = mix(st.wsTop - 0.18, d.cR + 0.3, i / 14), K = S.knots(s)[2], e = Math.min(i, 14 - i); pts.push([K[0], K[1] + (e === 0 ? -0.005 : e === 1 ? 0.028 : 0.042), K[2] - 0.035]); } P.trim.addSym(tube(pts, 0.013, 8, false, true, 1.3), ST.satin); }
-  if (st.exhaust) { const [z, y] = st.exhaust, x = d.tail(y) + 0.045; P.trim.addSym(xf(latheZ([[0.04, -0.12], [0.043, 0], [0.04, 0.006], [0.036, 0.002], [0.034, -0.1], [0.0, -0.1]], exporting.on ? 32 : 18), T(0, 0, 0, 0, -Math.PI / 2, 0, 1, 1, 1)), ST.chrome, T(x, y, z, 0, 0, 0, 1, 0.7, 1.35)); }
+  if (st.exhaust) { const [z, y] = st.exhaust, x = S.at(z - 0.05, y, 0, true)[0] - 0.004; P.trim.addSym(xf(latheZ([[0.04, -0.12], [0.043, 0], [0.04, 0.006], [0.036, 0.002], [0.034, -0.1], [0.0, -0.1]], exporting.on ? 32 : 18), T(0, 0, 0, 0, -Math.PI / 2, 0, 1, 1, 1)), ST.chrome, T(x, y, z, 0, 0, 0, 1, 0.7, 1.35)); }
   const pf = (y: number, rear: boolean) => { const q = S.vat(0.001, y, rear), a = S.at(0.001, y - 0.05, 0, rear), b = S.at(0.001, y + 0.05, 0, rear), z = S.at(0.25, y, 0, rear); const x = (rear ? Math.max : Math.max)(rear ? -Math.min(a[0], b[0], q.x) : Math.max(a[0], b[0], q.x)); void z; return { pos: [rear ? -x - 0.012 : x + 0.012, y, 0] as V3, tilt: Math.atan2(b[0] - a[0], 0.1) }; };
   const F = pf(st.plateF, false), R = pf(st.plateR, true);
   for (const [q, s] of [[F, 1], [R, -1]] as const) P.trim.add(rbox(0.022, 0.125, 0.535, 0.006), ST.black, T(q.pos[0] - 0.011 * s, q.pos[1], 0, 0, 0, -q.tilt));

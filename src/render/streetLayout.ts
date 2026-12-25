@@ -1,4 +1,5 @@
-import { BAY, CAR, CAR_KINDS, ITEM, Item, LAWN, outline, sortRows, type Street } from '../core/parked';
+import { MODELS } from '../core/models';
+import { BAY, CAR, ITEM, Item, LAWN, outline, parkModel, sortRows, type Street } from '../core/parked';
 import { DIMS } from '../core/traffic';
 import { EF, type Building, type Edge, type Tile } from '../core/types';
 import { boxHit, inside } from '../core/vehicle';
@@ -113,11 +114,12 @@ export function layoutStreet(t: Tile, green: Green | null, detail = 1): Street {
   /** The marked ground reaches from the lane to the back of the bay, so it covers the pavement strip that the map puts there. */
   function bay(x: number, y: number, h: number, w: number, l: number, lift: number) { const c = Math.cos(h) / 2, s = Math.sin(h) / 2, a = ter(x + c * l, y + s * l), b = ter(x - c * l, y - s * l), q = ter(x - s * w, y + c * w), r = ter(x + s * w, y - c * w); bays.push([x, y, (a + b) / 2 + lift, h, Math.atan2(a - b, l), Math.atan2(r - q, w), w, l]); }
   /** lift null stands on whatever is there: half on the pavement, half on the sand. */
-  function car(x: number, y: number, h: number, lift: number | null, k = pick(rnd(), MIX)) {
-    if (cars.length >= MAX_CARS) return; const l = DIMS[CAR_KINDS[k]][0] / 2 - .9, c = Math.cos(h) * l, s = Math.sin(h) * l, z = (a: number, b: number) => lift === null ? lay(a, b) : ter(a, b) + lift, zf = z(x + c, y + s), zb = z(x - c, y - s);
+  function model(x: number, y: number, k: number, max: number) { return parkModel(k, Math.round(x * 97 + y * 8191), max); }
+  function car(x: number, y: number, h: number, lift: number | null, k = model(x, y, pick(rnd(), MIX), 5.45)) {
+    if (cars.length >= MAX_CARS) return; const l = MODELS[k].len / 2 - .9, c = Math.cos(h) * l, s = Math.sin(h) * l, z = (a: number, b: number) => lift === null ? lay(a, b) : ter(a, b) + lift, zf = z(x + c, y + s), zb = z(x - c, y - s);
     cars.push([x, y, (zf + zb) / 2, h, Math.atan2(zf - zb, l * 2), k, pick(rnd(), PAINT)]);
   }
-  function put(x: number, y: number, h: number, L: number, lift: number | null, mix = MIX) { const k = pick(rnd(), mix), room = (L - DIMS[CAR_KINDS[k]][0]) / 2 - .05, g = (rnd() - .5) * .22, q = Math.max(-room, Math.min(room, (rnd() - .6) * .4)), c = Math.cos(h), s = Math.sin(h); car(x + c * q - s * g, y + s * q + c * g, h + (rnd() < .72 ? 0 : Math.PI) + (rnd() - .5) * .036, lift, k); }
+  function put(x: number, y: number, h: number, L: number, lift: number | null, mix = MIX) { const k = model(x, y, pick(rnd(), mix), L - .06), room = Math.max(0, (L - MODELS[k].len) / 2 - .05), g = (rnd() - .5) * .22, q = Math.max(-room, Math.min(room, (rnd() - .6) * .4)), c = Math.cos(h), s = Math.sin(h); car(x + c * q - s * g, y + s * q + c * g, h + (rnd() < .72 ? 0 : Math.PI) + (rnd() - .5) * .036, lift, k); }
   /** A row beside a road, cars at right angles to the lane. */
   function row(e: Edge, side: Side, s0: number, s1: number, painted: boolean, fill: number, w: number, mix = MIX) {
     const L = 5.5; for (let s = s0 + w / 2; s < s1 - w / 2; s += w) {

@@ -61,6 +61,7 @@ The counters lie in the database, so they hold across all server instances. A se
 ## Known limits
 
 - Two devices that finish the same story step without a connection both get its money. The join counts both.
+- When the answer to a save gets lost and another device saves before the first one tries again, money from that one save counts twice.
 - A place or commute that one device deleted returns when the other device still has it.
 - The token lies in the storage of the browser, not in a cookie. A script that runs on the page reads it. The Content-Security-Policy allows only scripts of our own site.
 - Packed apps have another origin than the server. Build them with `VITE_API=https://your-site/api/v1` and allow `dd://app` (desktop), `https://localhost` (Android) and `capacitor://localhost` (iOS) in `DD_CORS_ORIGINS`. The server tests cover the origin check. No packed app has signed in yet.

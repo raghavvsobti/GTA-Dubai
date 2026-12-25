@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { light } from '../core/signals';
-import type { Agent, Kind, Traffic } from '../core/traffic';
+import type { Agent, Traffic } from '../core/traffic';
 import type { Tile } from '../core/types';
 import type { Library, PropKey } from './library';
+import { Fleet } from './fleet';
 import type { Scene3 } from './scene';
 import { Lawn } from './lawn';
 import { LimitSigns } from './limitSigns';
@@ -11,23 +12,21 @@ import { Salik } from './salik';
 import { Sights } from './sights';
 import { Street } from './street';
 
-const PAINTS = [0xf4f4f2, 0xf4f4f2, 0xe8e8e6, 0x1b1c1e, 0x2a2d30, 0x9aa0a4, 0xb9bcbd, 0x5c6165, 0x7a1417, 0x1d3557, 0x6b5b45, 0x274b3b].map(c => new THREE.Color(c));
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YZX'), V = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1), HIDE = new THREE.Matrix4().makeScale(0, 0, 0);
 const inst = (g: THREE.BufferGeometry, m: THREE.Material, n: number, cast: boolean) => { const o = new THREE.InstancedMesh(g, m, n); o.count = 0; o.frustumCulled = false; o.castShadow = cast; o.receiveShadow = cast; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); return o; };
-interface Set { near: THREE.InstancedMesh; far: THREE.InstancedMesh; lampN: THREE.InstancedBufferAttribute; lampF: THREE.InstancedBufferAttribute }
 
 /** Moving things and street furniture, drawn with instancing. Positions come from the simulation, never from here. */
 export class Actors {
-  private group = new THREE.Group(); private cars = new Map<Kind, Set>(); private peds: THREE.InstancedMesh[] = []; private props = new Map<PropKey, { near: THREE.InstancedMesh; far: THREE.InstancedMesh }>(); private sig!: THREE.InstancedMesh; private sigState!: THREE.InstancedBufferAttribute; private sigs: { x: number; y: number; z: number; h: number; c: any; phase: number }[] = [];
+  private group = new THREE.Group(); private peds: THREE.InstancedMesh[] = []; private props = new Map<PropKey, { near: THREE.InstancedMesh; far: THREE.InstancedMesh }>(); private sig!: THREE.InstancedMesh; private sigState!: THREE.InstancedBufferAttribute; private sigs: { x: number; y: number; z: number; h: number; c: any; phase: number }[] = [];
   private dirty = true; private px = 1e9; private py = 0; private skyline: THREE.InstancedMesh | null = null; private skyData: number[][] = []; private signs = new Map<string, THREE.Group>();
-  /** plants, parked cars, bays and furniture */ readonly street: Street; readonly lawn: Lawn; /** direction boards */ readonly guides: Gantries;
+  /** plants, bays and furniture */ readonly street: Street; /** every vehicle, moving or parked */ readonly fleet: Fleet; readonly lawn: Lawn; /** direction boards */ readonly guides: Gantries;
   /** speed limit boards */ readonly limits: LimitSigns;
   /** toll gates */ readonly salik: Salik; /** landmarks and other places with their own model */ readonly sights: Sights;
-  constructor(private s: Scene3, private lib: Library, private seed = 1) { this.street = new Street(s); this.lawn = new Lawn(s); this.guides = new Gantries(s, () => this.street.names, () => this.salik['sites']); this.limits = new LimitSigns(s); this.salik = new Salik(s); this.sights = new Sights(s); this.group.add(this.sights.group); s.scene.add(this.group); s.onTile.push(() => { this.dirty = true; }); s.onDrop.push(k => { this.dirty = true; void k; }); s.onRebase.push(() => { this.dirty = true; this.sky(); }); this.build(); }
+  constructor(private s: Scene3, private lib: Library, private seed = 1) { this.street = new Street(s); this.fleet = new Fleet(s); this.lawn = new Lawn(s); this.guides = new Gantries(s, () => this.street.names, () => this.salik['sites']); this.limits = new LimitSigns(s); this.salik = new Salik(s); this.sights = new Sights(s); this.group.add(this.sights.group); s.scene.add(this.group); s.onTile.push(() => { this.dirty = true; }); s.onDrop.push(k => { this.dirty = true; void k; }); s.onRebase.push(() => { this.dirty = true; this.sky(); }); this.build(); }
 
-  setLibrary(l: Library) { if (l.source === 'glb') void this.street.load('./').then(() => { this.dirty = true; }, e => console.warn('street models not used', e)); this.group.clear(); this.cars.clear(); this.props.clear(); this.peds = []; this.lib = l; this.build(); this.dirty = true; if (this.skyline) this.group.add(this.skyline); this.group.add(this.sights.group); for (const g of this.signs.values()) this.group.add(g); }
+  setLibrary(l: Library) { if (l.source === 'glb') void this.fleet.load().catch(e => console.warn('vehicles not used', e)); if (l.source === 'glb') void this.street.load('./').then(() => { this.dirty = true; }, e => console.warn('street models not used', e)); this.group.clear(); this.props.clear(); this.peds = []; this.lib = l; this.build(); this.dirty = true; if (this.skyline) this.group.add(this.skyline); this.group.add(this.sights.group); for (const g of this.signs.values()) this.group.add(g); }
   private build() {
-    const L = this.lib, near = 40, far = 110; for (const k of Object.keys(L.traffic) as Kind[]) { const g = L.traffic[k], lamp = (n: number, q: THREE.BufferGeometry) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); a.setUsage(THREE.DynamicDrawUsage); const c = q.clone(); c.setAttribute('aLamp', a); return [c, a] as const; }, [gn, ln] = lamp(near, g.near), [gf, lf] = lamp(far, g.mid ?? g.far), a = inst(gn, L.trafficMat, near, true), b = inst(gf, L.trafficMat, far, false); this.group.add(a, b); this.cars.set(k, { near: a, far: b, lampN: ln, lampF: lf }); }
+    const L = this.lib;
     this.peds = L.peds.map(g => { const c = g.clone(); c.setAttribute('aPhase', new THREE.InstancedBufferAttribute(new Float32Array(48), 1)); const o = inst(c, L.pedMat, 48, true); this.group.add(o); return o; });
     const cap = this.s.tier.props; for (const k of ['palm', 'lamp', 'lampShort', 'busStop'] as PropKey[]) { const g = L.props[k], st = (q: THREE.BufferGeometry, n: number) => { const c = q.clone(); c.setAttribute('aState', new THREE.InstancedBufferAttribute(new Float32Array(n), 1)); return c; }, a = inst(st(g.near, cap), L.propMat, cap, true), b = inst(st(g.far, cap * 4), L.propMat, cap * 4, false); this.group.add(a, b); this.props.set(k, { near: a, far: b }); }
     const g = L.props.signal.near.clone(); this.sigState = new THREE.InstancedBufferAttribute(new Float32Array(160), 1); this.sigState.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aState', this.sigState); this.sig = inst(g, L.propMat, 160, true); this.group.add(this.sig);
@@ -40,12 +39,7 @@ export class Actors {
 
   update(tr: Traffic | null, camX: number, camY: number, dt: number) {
     this.sights.update(camX, camY, dt, this.lib.night[0]?.value ?? 0); this.street.update(); this.lawn.update(); this.guides.update(camX, camY); this.limits.update(); this.salik.update(camX, camY); if (this.dirty || Math.hypot(camX - this.px, camY - this.py) > 40) { this.dirty = false; this.px = camX; this.py = camY; this.place(camX, camY); this.sky(); }
-    const n = new Map<Kind, [number, number]>(), blink = performance.now() % 700 < 350 ? 1 : 0, night = this.lib.night[0]?.value ?? 0;
-    for (const a of tr?.agents ?? []) {
-      const s = this.cars.get(a.kind)!, c = n.get(a.kind) ?? n.set(a.kind, [0, 0]).get(a.kind)!, d = Math.hypot(a.x - camX, a.y - camY), near = d < 85 && c[0] < s.near.instanceMatrix.count, o = near ? s.near : s.far, i = near ? c[0]++ : c[1]++; if (i >= o.instanceMatrix.count) continue;
-      o.setMatrixAt(i, this.mat(a.x, a.y, a.z, a.h, a.pitch)); o.setColorAt(i, PAINTS[a.colour % PAINTS.length]); const hz = a.crashed > 0 || a.siren ? 1 : 0; (near ? s.lampN : s.lampF).setXYZW(i, a.braking ? 1 : 0, (a.ind === -1 || hz) && blink ? 1 : 0, (a.ind === 1 || hz) && (a.siren ? !blink : blink) ? 1 : 0, Math.max(.05, night));
-    }
-    for (const [k, s] of this.cars) { const c = n.get(k) ?? [0, 0]; for (const [o, l, m] of [[s.near, s.lampN, c[0]], [s.far, s.lampF, c[1]]] as const) { o.count = Math.min(m, o.instanceMatrix.count); if (o.count) { o.instanceMatrix.needsUpdate = true; l.needsUpdate = true; if (o.instanceColor) o.instanceColor.needsUpdate = true; } } }
+    this.fleet.update(tr?.agents ?? [], camX, camY, this.lib.night[0]?.value ?? 0);
     const pc = [0, 0, 0, 0]; for (const p of tr?.peds ?? []) { const v = p.variant % 4, o = this.peds[v], i = pc[v]; if (i >= 48) continue; pc[v]++; o.setMatrixAt(i, this.mat(p.x, p.y, p.z, p.h)); (o.geometry.attributes.aPhase as THREE.InstancedBufferAttribute).setX(i, p.v > .1 ? p.phase : 0); } this.peds.forEach((o, i) => { o.count = pc[i]; o.instanceMatrix.needsUpdate = true; o.geometry.attributes.aPhase.needsUpdate = true; });
     if (tr) { this.sigs.forEach((q, i) => { const l = light(q.c, q.phase, tr.time).state; this.sigState.setX(i, l === 'red' ? 1 : l === 'amber' ? 2 : 3); }); this.sigState.needsUpdate = true; }
   }

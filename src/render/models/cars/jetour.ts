@@ -41,8 +41,8 @@ export default () => car('jetour', {
     handles: [[0.05, 1.05, 0], [-1.0, 1.055, 0]], handleFlush: true, sillBlack: 0.14, cladding: 0.075, plateF: 0.6, plateR: 0.7, mirror: [0.72, 1.25, 0.97], roofRails: true, fin: -1.8,
     wheel: { spokes: 5, pair: 2, width: 0.055, tip: 0.045, dish: 0.028, rim: 0.243, dark: true },
     extra: k => { // storage box on the tailgate and running boards
-      const x = k.S.on('rear', 0.02, 1.02).x, n = k.hi ? 2 : 0; k.trim.add(rbox(0.16, 0.44, 0.62, 0.045, n || 1), BLACK, T(x - 0.07, 1.02, 0)); k.paint.add(rbox(0.03, 0.36, 0.54, 0.014, n || 1), { c: 0xffffff, r: 0.3, m: 0, p: 1 }, T(x - 0.15, 1.02, 0));
-      k.trim.addSym(rbox(1.8, 0.05, 0.16, 0.02), BLACK, T(0.05, 0.37, 0.92)); k.trim.addSym(rbox(1.6, 0.012, 0.1, 0.004), DARK, T(0.05, 0.397, 0.93));
+      const x = k.S.on('rear', 0.02, 1.02).x, n = k.hi ? 2 : 0; k.once.add(rbox(0.16, 0.44, 0.62, 0.045, n || 1), BLACK, T(x - 0.07, 1.02, 0)); k.paint.add(rbox(0.03, 0.36, 0.54, 0.014, n || 1), { c: 0xffffff, r: 0.3, m: 0, p: 1 }, T(x - 0.15, 1.02, 0));
+      k.trim.add(rbox(1.8, 0.05, 0.16, 0.02), BLACK, T(0.05, 0.37, 0.92)); k.trim.add(rbox(1.6, 0.012, 0.1, 0.004), DARK, T(0.05, 0.397, 0.93));
     },
   },
   cabin: { eye: [0.02, 1.47, -0.42], dashX: 0.7, trim: 0x2c2c2e, seat: 0x5a4a3c, accent: 0x6e5a48, floor: 0.45, rearX: -0.84 }, plate: '00208',

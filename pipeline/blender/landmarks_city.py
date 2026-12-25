@@ -1,4 +1,4 @@
-"""Ten more Dubai landmarks in true size. The kit and the first ten models are in art/blender/landmarks.py.
+"""Ten more Dubai landmarks in true size. The kit is in art/blender/landmarks.py, the first ten are in sights_icons.py.
 
   python pipeline/blender/landmarks_city.py <outDir> [ids...]     writes <outDir>/landmarks_<id>.glb with nodes near, mid, far
 
@@ -276,6 +276,15 @@ def sky_view(m, L):
     skin(m, [at(scale(B, .55), 193.2), at(scale(B, .86), 194.6), at(B, 197.2)], white, cap0=white, angle=50); shell(m, i_, 197.2, 216.5, dark, angle=50); [slab(m, B if k < 2 else off(B, .8), z, z + 1.3, band) for k, z in enumerate((202.2, 208.0, 214.6))]
     ledge(m, off(B, .8), 215.9, 1.5, .1, st(0xb7c6cc, .12, .25));
     if L < 2: slab(m, round_([(-10, 14), (8, 4), (22, -8), (18, -12), (0, -3), (-14, 6)], 24 if L == 0 else 12), 215.9, 216.3, st(0x2f9fb4, .06, .1), False); shell(m, scale(B, .45), 215.9, 219.6, dark, white, angle=50)
+    if L < 2:  # Sky Views: the glass slide on the outside of the bridge, one floor down, and the edge walk with its hoops
+        p, q = Vector((19.0, -19.6)), Vector((5.5, -12.6)); d = (q - p).normalized(); o = Vector((-d.y, d.x)); o = o if o.y < 0 else -o; tube_, steel_ = st(0xcfe3ea, .06, .1, 7), st(0xdfe4e6, .3, .7); zz = lambda t: 214.4 - 4.2 * t; k = 10 if L == 0 else 4
+        for a, b, sty in ((1.0, 2.4, tube_),):
+            V = [(*(p.lerp(q, i / k) + o * w), zz(i / k) + h) for i in range(k + 1) for w, h in ((a, 0), (b, 0), (b, 1.5), (a, 1.5))]; m.add((V, [(4 * i + j, 4 * i + (j + 1) % 4, 4 * i + 4 + (j + 1) % 4, 4 * i + 4 + j) for i in range(k) for j in range(4)]), sty, angle=20, solid=False)
+        for i in range(k + 1): c = p.lerp(q, i / k); [bar(m, (*(c + o * u), zz(i / k) + h), (*(c + o * v), zz(i / k) + g), .07, steel_, 4) for u, h, v, g in ((.9, 0, 2.5, 0), (2.5, 0, 2.5, 1.6), (.9, 1.6, 2.5, 1.6))] if L == 0 else None
+        for t, e in ((0, 1.9), (1, -.3)): c = p.lerp(q, t) + o * .9; slab(m, ccw([tuple(c + d * a + o * b) for a, b in ((-1.5, -1.2), (1.5, -1.2), (1.5, 1.8), (-1.5, 1.8))]), zz(t) - .3, zz(t) + 2.0, st(0xf0eee9, .35, .1))
+        W_ = off(B, 2.6); slab(m, W_, 219.0 - 3.1, 219.0 - 2.8, band); n_ = len(W_)
+        for i in range(0, n_, 2) if L == 0 else (): a, b = Vector(W_[i]), Vector(i_[i]); a = a.lerp(b, .08); bar(m, (*a, 216.2), (*a, 219.4), .09, steel_, 4); bar(m, (*a, 219.4), (*b, 219.8), .07, steel_, 4)
+        if L == 0: Q_ = off(B, 2.3); [bar(m, (*Q_[i], 219.4), (*Q_[(i + 1) % n_], 219.4), .07, steel_, 4) for i in range(n_)]
     tip = [(60, -30), (69.6, -40.8), (88.3, -43.7), (93.5, -42), (95, -39.5), (92.5, -34.5), (84.7, -27.4), (70, -17)]; T = ccw(round_(tip, (30, 18, 8)[L], 1)); skin(m, [at(scale(T, .7), 209.6), at(scale(T, .95), 211), at(T, 212.4)], white, cap0=white, angle=50); shell(m, off(T, -.9), 212.4, 217, dark, angle=50); slab(m, off(T, .5), 217, 218.6, band); ledge(m, off(T, .4), 218.6, 1.5, .1, st(0xb7c6cc, .12, .25))
 
 

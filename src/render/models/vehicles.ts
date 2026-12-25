@@ -12,37 +12,15 @@ import * as THREE from 'three';
 import { Buf, T, V2, V3, box, flat, mix, outline, rbox, tube } from './geo';
 import { addDetails, buildCaliper, buildShell, buildWheel, lodFor } from './shell';
 import { buildCabin } from './interior';
-import { CARS } from './specs';
-import { glassMaterial, lampMaterial, paintMaterial, trimMaterial } from './materials';
-import { plateTexture, screenTexture } from './textures';
+import { REAL } from './cars';
+import { HEAVY } from './heavy';
+import { assemble, type CarModel } from './assemble';
 
-export interface CarModel {
-  root: THREE.Group; body: THREE.Object3D; wheels: THREE.Object3D[]; steeringWheel: THREE.Object3D; interior: THREE.Object3D;
-  mirrors: { left: THREE.Mesh; right: THREE.Mesh; centre: THREE.Mesh };
-  lights: { head: THREE.Mesh[]; tail: THREE.Mesh[]; brake: THREE.Mesh[]; left: THREE.Mesh[]; right: THREE.Mesh[]; reverse: THREE.Mesh[] };
-  wipers: THREE.Object3D[]; eye: THREE.Vector3; bonnetCam: THREE.Vector3; bumperCam: THREE.Vector3;
-  dims: { length: number; width: number; height: number; wheelbase: number; track: number; wheelRadius: number };
-}
-export const CAR_IDS = Object.keys(CARS);
+export type { CarModel };
+export const CAR_IDS = Object.keys(REAL);
 
 // Placeholder materials: only their flags matter while the tree is built, `assemble` puts the real ones on.
 const PH = (rm: boolean, alpha = false) => { const m = new THREE.MeshBasicMaterial(); m.userData = { rm, alpha }; return m; };
-const LAMPS = { head: [0xffffff, 0.9], tail: [0xff1408, 0.25], brake: [0xff1006, 0.05], left: [0xff8a10, 0.05], right: [0xff8a10, 0.05], reverse: [0xffffff, 0.05] } as const;
-
-/** Give a car tree (built here or read from a GLB) its materials and hand out the parts the game drives. */
-export function assemble(root: THREE.Group, colour: string): CarModel {
-  const u = root.userData as { plate: string; fast: boolean; eye: V3; bonnetCam: V3; bumperCam: V3; dims: CarModel['dims'] }, get = <T extends THREE.Object3D = THREE.Object3D>(n: string) => { const o = root.getObjectByName(n); if (!o) throw new Error(`car node missing: ${n}`); return o as T; };
-  const tm = trimMaterial(), paint = get<THREE.Mesh>('paint'), glass = get<THREE.Mesh>('glass'), interior = get('interior');
-  paint.material = paintMaterial(colour); paint.castShadow = true; glass.material = glassMaterial(); glass.renderOrder = 5;
-  for (const n of ['trim', 'cabin', 'steeringWheel', 'wiperBlade0', 'wiperBlade1', 'wheelFL', 'wheelFR', 'wheelRL', 'wheelRR']) { const m = get<THREE.Mesh>(n); m.material = tm; m.castShadow = n === 'trim' || n.startsWith('wheel'); }
-  const lights = Object.fromEntries(Object.entries(LAMPS).map(([k, [c, off]]) => { const m = get<THREE.Mesh>(k); m.material = lampMaterial(c, off); return [k, [m]]; })) as unknown as CarModel['lights'];
-  get<THREE.Mesh>('plates').material = new THREE.MeshStandardMaterial({ map: plateTexture(u.plate), roughness: 0.45 });
-  const s = screenTexture(u.fast ? 320 : 240); get<THREE.Mesh>('screens').material = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.25, emissive: 0xffffff, emissiveMap: s?.texture ?? null, emissiveIntensity: s ? 0.85 : 0 }); interior.userData.screens = s;
-  const mirrors = { left: get<THREE.Mesh>('mirrorLeft'), right: get<THREE.Mesh>('mirrorRight'), centre: get<THREE.Mesh>('mirrorCentre') }; for (const m of Object.values(mirrors)) m.material = new THREE.MeshStandardMaterial({ color: 0xcfd6db, metalness: 1, roughness: 0.03 });
-  const wheels = ['wheelFL', 'wheelFR', 'wheelRL', 'wheelRR'].map(n => { const w = get(n); w.rotation.order = 'YXZ'; return w; }), vec = (v: V3) => new THREE.Vector3(...v);
-  return { root, body: get('body'), wheels, steeringWheel: get('steering'), interior, mirrors, lights, wipers: [get('wiper0'), get('wiper1')], eye: vec(u.eye), bonnetCam: vec(u.bonnetCam), bumperCam: vec(u.bumperCam), dims: u.dims };
-}
-
 const FLIP = new THREE.Matrix4().makeScale(1, 1, -1);
 const sym = (b: Buf) => new Buf().append(b).append(b, FLIP);
 
@@ -57,9 +35,9 @@ function mirrorMesh(poly: V2[], at: V3, aim: THREE.Vector3, name: string): THREE
 }
 
 export function buildCar(id: string, colour: string): CarModel {
-  const def = (CARS[id] ?? CARS.sahra)(), d = def.body, st = def.style, cab = def.cabin, sh = buildShell(d, st, lodFor(d, true)), P = sh.parts;
+  const def = (REAL[id] ?? HEAVY[id] ?? REAL.camry)(), d = def.body, st = def.style, cab = def.cabin, sh = buildShell(d, st, lodFor(d, true)), P = sh.parts;
   const root = new THREE.Group(), body = new THREE.Group(), interior = new THREE.Group(); root.name = id; body.name = 'body'; interior.name = 'interior'; root.add(body); body.add(interior);
-  const paint = sym(P.paint), trim = sym(P.trim), lens = sym(P.lens), glass = sym(P.glass), head = sym(P.head), tail = sym(P.tail), brake = sym(P.brake), rev = sym(P.rev);
+  const paint = sym(P.paint), trim = sym(P.trim).append(P.once), lens = sym(P.lens), glass = sym(P.glass), head = sym(P.head), tail = sym(P.tail), brake = sym(P.brake), rev = sym(P.rev);
   // details are already symmetrical, so they go straight into the mirrored buffers
   const det = addDetails({ ...sh, parts: { ...P, paint, trim } }, d, st), right = P.ind, left = new Buf().append(P.ind, FLIP);
   const mesh = (b: Buf, m: THREE.Material, parent: THREE.Object3D, name: string) => { const q = new THREE.Mesh(b.geo({ alpha: m.userData.alpha, rm: m.userData.rm }), m); q.name = name; parent.add(q); return q; };
@@ -98,6 +76,6 @@ export function buildCar(id: string, colour: string): CarModel {
     mesh(bf, tm, inner, 'wiperBlade' + wi);
   }
   const hx = d.sCowl + 0.35;
-  root.userData = { plate: def.plate, fast: !!st.fast, eye: cab.eye, bonnetCam: [hx, d.hood(hx) + 0.28, 0], bumperCam: [d.L / 2 + 0.05, 0.62, 0], dims: { length: d.L, width: d.plan(d.xF) * 2, height: d.H, wheelbase: d.xF - d.xR, track: d.zWheel * 2, wheelRadius: d.wheelR } };
+  root.userData = { plate: def.plate, fast: !!st.fast, eye: cab.eye, bonnetCam: [hx, d.hood(hx) + 0.28, 0], bumperCam: [d.L / 2 + 0.05, 0.62, 0], dims: { length: d.L, width: def.wid, height: d.H, wheelbase: d.xF - d.xR, track: d.zWheel * 2, wheelRadius: d.wheelR } };
   return assemble(root, colour);
 }

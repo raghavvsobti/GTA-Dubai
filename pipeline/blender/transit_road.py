@@ -6,7 +6,7 @@ transit.sh joins the files to public/assets/models/traffic_heavy.glb. Sizes, sou
 """
 import importlib, json
 from transit_body import *
-ALL = {}
+ALL = {}; HERE = os.path.dirname(os.path.abspath(__file__)) # the star import brings the folder of another script
 for mod in ('transit_buses', 'transit_trucks', 'transit_bikes'):
     if os.path.exists(os.path.join(HERE, mod + '.py')): ALL.update(importlib.import_module(mod).ALL)
 

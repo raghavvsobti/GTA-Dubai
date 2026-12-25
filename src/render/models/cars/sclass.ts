@@ -37,7 +37,7 @@ export default () => car('sclass', {
       { on: 'rear', pts: [[0, 0.255], [0.86, 0.26]], w: 0.014, h: 0.01, sty: CHROME },
       { on: 'side', pts: [[1.1, 0.33], [-1.05, 0.345]], w: 0.014, h: 0.008, sty: CHROME },
     ],
-    handles: [[0.08, 0.88, 0], [-1.22, 0.885, 0]], handleFlush: true, plateF: 0.33, plateR: 0.6, mirror: [0.88, 1.03, 0.96], exhaust: [0.62, 0.31], fin: -1.15,
+    handles: [[0.08, 0.88, 0], [-1.22, 0.885, 0]], handleFlush: true, plateF: 0.33, plateR: 0.6, mirror: [0.88, 1.03, 0.96], exhaust: [0.62, 0.35], fin: -1.15,
     wheel: { spokes: 10, pair: 1, width: 0.05, tip: 0.038, dish: 0.028, rim: 0.241 },
   },
   cabin: { eye: [0.02, 1.18, -0.39], dashX: 0.78, trim: 0x3a2a20, seat: 0xc4ae92, accent: 0xa58d6e, rearX: -1.12 }, plate: '00223',

@@ -5,8 +5,9 @@
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
-import { pedestrianGeometry, trafficDims, trafficGeometry, TRAFFIC_KINDS, type PedVariant, type TrafficKind, type TrafficModel } from './traffic';
-import { assemble, buildCar, type CarModel } from './vehicles';
+import { carId } from '../../core/models';
+import { assemble, type CarModel } from './assemble';
+import { pedestrianGeometry, type PedVariant } from './traffic';
 
 const base = () => (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? './';
 let shared: GLTFLoader | null = null;
@@ -25,22 +26,22 @@ function restore(g: THREE.BufferGeometry): void {
   for (const from of Object.keys(g.attributes)) if (from[0] === '_') { const to = from === '_orm' ? 'aORM' : 'a' + from[1].toUpperCase() + from.slice(2); g.setAttribute(to, g.attributes[from]); g.deleteAttribute(from); }
 }
 
-export async function loadCar(id: string, colour: string): Promise<CarModel> {
-  try {
+/** A car for the player. An id from an old save gives the car that took its place. */
+export async function loadCar(old: string, colour: string): Promise<CarModel> {
+  const id = carId(old); try {
     const scene = (await loadModelFile(id)).scene, src = scene.getObjectByName(id); if (!src) throw new Error(`no node ${id}`);
     return assemble(src.clone(true) as THREE.Group, colour); // geometry is shared between clones, materials are new
-  } catch (e) { console.warn(`[models] ${id}.glb not used, building in code:`, e); return buildCar(id, colour); }
+  } catch (e) { console.warn(`[models] ${id}.glb not used, building in code:`, e); return (await import('./vehicles')).buildCar(id, colour); }
 }
 
 /** Geometry of a named mesh in a library file. */
 export function libraryGeometry(g: GLTF, name: string): THREE.BufferGeometry { const m = g.scene.getObjectByName(name) as THREE.Mesh | undefined; if (!m?.geometry) throw new Error(`no mesh ${name}`); return m.geometry; }
 
-let traffic: Promise<Record<TrafficKind, TrafficModel>> | null = null;
-/** All traffic at three levels of detail. Use with trafficMaterial() and InstancedMesh. */
-export function loadTraffic(): Promise<Record<TrafficKind, TrafficModel>> {
-  return traffic ??= loadModelFile('traffic').then(g => Object.fromEntries(TRAFFIC_KINDS.map(k => [k, { near: libraryGeometry(g, k + '_near'), mid: libraryGeometry(g, k + '_mid'), far: libraryGeometry(g, k + '_far'), dims: trafficDims(k) }])))
-    .catch(e => { console.warn('[models] traffic.glb not used, building in code:', e); return Object.fromEntries(TRAFFIC_KINDS.map(k => [k, trafficGeometry(k)])); }) as Promise<Record<TrafficKind, TrafficModel>>;
-}
+export interface CarShape { near: THREE.BufferGeometry; mid: THREE.BufferGeometry; far: THREE.BufferGeometry; glass: THREE.BufferGeometry }
+/** The light versions of one private car, for scenery. The road itself uses fleet.ts. */
+export async function loadShape(id: string): Promise<CarShape> { const g = await loadModelFile('traffic_cars'), q = (l: string) => libraryGeometry(g, `${id}_${l}`); return { near: q('near'), mid: q('mid'), far: q('far'), glass: q('glass') }; }
+/** One car for each body type. */
+export async function loadTraffic(): Promise<Record<'sedan' | 'suv' | 'hatch' | 'pickup', CarShape>> { const [sedan, suv, hatch, pickup] = await Promise.all(['corolla', 'lc300', 'mini', 'hilux'].map(loadShape)); return { sedan, suv, hatch, pickup }; }
 let peds: Promise<THREE.BufferGeometry[]> | null = null;
 /** Pedestrians by variant index: kandura, abaya, office wear, site worker. */
 export function loadPeds(): Promise<THREE.BufferGeometry[]> {

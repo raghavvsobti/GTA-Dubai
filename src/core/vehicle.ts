@@ -1,3 +1,5 @@
+import cars from '../../data/vehicles.json';
+import { OLD_CARS } from './carIds';
 import type { World } from './world';
 import type { Edge } from './types';
 
@@ -7,16 +9,19 @@ export interface VehicleSpec {
   brake: number; grip: number; cda: number; maxSteer: number; spring: number; damper: number; /** driveline share that reaches the road */ eff: number; /** electronic limit, km/h */ vmax: number;
 }
 const base = { cgh: .54, gears: [3.9, 2.35, 1.6, 1.18, .92, .73], final: 3.9, brake: 1.02, grip: 1.0, maxSteer: .61, spring: 26000, damper: 2600, redline: 6400, wheelR: .33, track: 1.58, eff: .9 };
-/** sahra follows the published class of a 2.5 l mid-size sedan: about 140 kW, 1500 kg, front drive. */
-export const SPECS: Record<string, VehicleSpec> = {
-  mina: { ...base, id: 'mina', eff: 0.74, vmax: 178, mass: 1090, wheelbase: 2.52, length: 3.95, width: 1.72, front: .62, powerKw: 78, torque: 142, drive: 'fwd', cda: .66, grip: .95, wheelR: .30, track: 1.49 },
-  sahra: { ...base, id: 'sahra', eff: 0.87, vmax: 209, mass: 1500, wheelbase: 2.82, length: 4.9, width: 1.85, front: .60, powerKw: 140, torque: 244, drive: 'fwd', cda: .60 },
-  wadi: { ...base, id: 'wadi', eff: 0.75, vmax: 200, mass: 2150, wheelbase: 2.85, length: 4.95, width: 1.98, front: .54, powerKw: 210, torque: 400, drive: 'awd', cda: .95, cgh: .72, grip: .94, wheelR: .39, track: 1.66, spring: 32000 },
-  noor: { ...base, id: 'noor', eff: 0.95, vmax: 245, mass: 2050, wheelbase: 3.2, length: 5.3, width: 1.92, front: .53, powerKw: 320, torque: 520, drive: 'rwd', cda: .62, grip: 1.05, wheelR: .36, spring: 24000 },
-  saqr: { ...base, id: 'saqr', eff: 0.95, vmax: 305, mass: 1480, wheelbase: 2.5, length: 4.5, width: 1.93, front: .44, powerKw: 390, torque: 560, drive: 'rwd', cda: .62, grip: 1.2, cgh: .46, wheelR: .35, redline: 7600, spring: 42000, damper: 4200, brake: 1.15 },
-  jabal: { ...base, id: 'jabal', eff: 0.72, vmax: 178, mass: 2250, wheelbase: 3.25, length: 5.4, width: 1.95, front: .57, powerKw: 200, torque: 480, drive: 'awd', cda: 1.05, cgh: .78, grip: .9, wheelR: .4, track: 1.66, redline: 5200, spring: 34000 },
-  barq: { ...base, id: 'barq', eff: 0.9, vmax: 196, mass: 2000, wheelbase: 2.9, length: 4.75, width: 1.92, front: .49, powerKw: 258, torque: 490, drive: 'awd', cda: .58, cgh: .46, ev: true, gears: [1], final: 9.0, redline: 16000, wheelR: .35 },
-};
+/** Share of the engine's push that reaches the road, set so that each car needs its published time to 100 km/h: tests/sim.test.ts checks it. */
+const EFF: Record<string, number> = { sunny: 0.76, mini: 0.88, corolla: 0.86, civic: 0.86, camry: 0.88, tucson: 0.76, sportage: 0.76, hilux: 0.68, pajero: 0.74, fortuner: 0.69, jetour: 0.66, f150: 0.67, mustang: 1.6, modely: 0.94, yukon: 0.76, patrol: 0.88, lc300: 0.71, x5: 0.99, lx600: 0.74, sclass: 0.92, p911: 0.96, rangerover: 1, gclass: 0.92 };
+type Row = (typeof cars.models)[number] & { ev?: boolean };
+/** Size, weight, power and drive come from data/vehicles.json. Weight share, height of the mass, grip and springs follow the body type. */
+function spec(m: Row): VehicleSpec {
+  const tall = m.kind === 'suv' || m.kind === 'pickup', sport = m.category === 'sports', big = m.mass > 2300;
+  return { ...base, id: m.id, mass: m.mass, wheelbase: m.wheelbase, track: m.track, length: m.len, width: m.wid, wheelR: m.wheelR, powerKw: Math.round(m.hp * .7355), torque: m.torque, drive: m.drive as VehicleSpec['drive'], cda: m.cda, vmax: m.topSpeed - 1, eff: EFF[m.id] ?? .85,
+    front: m.id === 'p911' ? .40 : m.ev ? .49 : m.drive === 'fwd' ? .61 : m.kind === 'pickup' ? .57 : .53, cgh: m.ev ? .5 : sport ? .47 : m.kind === 'pickup' ? .75 : m.h > 1.8 ? .73 : tall ? .64 : .54, grip: m.id === 'mustang' ? 1.3 : sport ? 1.18 : m.h > 1.8 ? .94 : m.category === 'luxury' ? 1.05 : tall ? .98 : 1, brake: sport ? 1.15 : base.brake,
+    spring: sport ? 40000 : big ? 40000 : tall ? 32000 : m.mass > 1900 ? 30000 : base.spring, damper: sport ? 4000 : big ? 3800 : tall ? 3000 : base.damper, redline: m.ev ? 16000 : sport ? 7400 : big || m.kind === 'pickup' ? 5800 : base.redline, final: base.final, ...(m.ev ? { ev: true, gears: [1], final: 9 } : {}) };
+}
+export const SPECS: Record<string, VehicleSpec> = Object.fromEntries((cars.models as Row[]).map(m => [m.id, spec(m)]));
+// Old saves and stories name cars that are gone. The names still answer, and a list of all cars does not show them.
+for (const [old, id] of Object.entries(OLD_CARS)) Object.defineProperty(SPECS, old, { value: SPECS[id] });
 
 export interface Controls { steer: number; throttle: number; brake: number; handbrake: boolean }
 export interface Contact { kind: 'building' | 'barrier' | 'vehicle' | 'object'; speed: number; x: number; y: number; /** the other driver caused it */ other?: boolean }

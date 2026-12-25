@@ -94,6 +94,33 @@ export function thingMaterial(): THREE.MeshStandardMaterial {
 }
 
 /** Parked cars use the traffic models with lamps off. The seed decides how dusty a car is: some have stood for weeks. */
+/**
+ * Every vehicle, moving or parked. aPart: 0 fixed colour, 1 paint, 2 glass, 3 headlamp, 4 rear lamp, 5 and 6 left and right indicator, 7 wheel (turns about aHub), 8 beacon, 9 lit face, 10 driver.
+ * One texel of state per instance: bits (brake 1, left 2, right 4, siren 8, or -1 for a parked car), light 0 to 1, metres driven.
+ */
+export function fleetMaterial(state: THREE.DataTexture): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, envMapIntensity: 1.5 }), V = 'attribute vec3 aORM;attribute float aPart;attribute vec2 aHub;uniform sampler2D tState;varying vec3 vO;varying vec4 vI;flat varying vec3 vS;flat varying float vP;\n';
+  return build(m, 'dd-fleet', V, 'varying vec3 vO;varying vec4 vI;flat varying vec3 vS;flat varying float vP;\nfloat bit(float n){return mod(floor(vS.x/n),2.);}\n', {
+    '=color_vertex': `${INST}vO=aORM;vP=floor(aPart+.5);{int k=int(getIndirectIndex(gl_DrawID));vS=texelFetch(tState,ivec2(k%64,k/64),0).xyz;}vColor=vec4(color.rgb*(vP==1.?vI.rgb:vec3(1.)),1.);`,
+    beginnormal_vertex: 'float wA=0.;if(vP==7.&&vS.x>=0.){wA=-vS.z/max(aHub.y,.1);objectNormal.xy=mat2(cos(wA),sin(wA),-sin(wA),cos(wA))*objectNormal.xy;}',
+    begin_vertex: 'if(vP==7.&&vS.x>=0.)transformed.xy=aHub+mat2(cos(wA),sin(wA),-sin(wA),cos(wA))*(transformed.xy-aHub);if(vP==10.&&vS.x<0.)transformed=vec3(0.,.4,0.);',
+  }, {
+    color_fragment: `float dirt;{vec3 w=inverseTransformDirection(normalize(vNormal),viewMatrix);dirt=clamp(vI.a*vI.a*vI.a*vI.a*(.12+.45*smoothstep(.2,.95,w.y))+uDust*.4,0.,.75)*(.6+.4*n1(vW.xz*3.+vW.y*2.))*(1.-.7*uWet);if(vS.x>=0.)dirt*=.5;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.40,.32,.22),dirt*.62);}`,
+    roughnessmap_fragment: 'roughnessFactor=mix(vP==1.?.17:min(vO.y,max(.2,vO.y*.75)),.7,dirt*.8);', metalnessmap_fragment: 'metalnessFactor=vO.z*(1.-dirt);', aomap_fragment: 'reflectedLight.indirectDiffuse*=vO.x;reflectedLight.indirectSpecular*=vO.x*vO.x;',
+    emissivemap_fragment: /* glsl */`${LAMPS.replace('.13', '.055')}if(vP==9.)totalEmissiveRadiance+=vColor.rgb*(.15+1.6*uNight);
+if(vS.x>=0.&&vP>2.5&&vP<8.5){float e=vS.y;if(vP==3.)totalEmissiveRadiance+=(vColor.r-vColor.b>.3?vColor.rgb:vColor.rgb*vec3(1.,.95,.86))*(.08+e*3.5);
+else if(vP==4.)totalEmissiveRadiance+=vec3(1.,.05,.03)*(.25+vColor.r)*(.08+e*.7+bit(1.)*3.2);
+else if(vP==5.)totalEmissiveRadiance+=vec3(1.,.42,.03)*bit(2.)*3.5;else if(vP==6.)totalEmissiveRadiance+=vec3(1.,.42,.03)*bit(4.)*3.5;
+else if(vP==8.){float ph=uTime*3.2+(vColor.r>vColor.b?.5:0.);totalEmissiveRadiance+=pow(vColor.rgb,vec3(.8))*(.15+bit(8.)*5.*step(fract(ph),.45)*step(.4,fract(ph*4.)));}}`,
+  }, { tState: { value: state } });
+}
+/** Panes of the near vehicles. The windscreen is clear, the other panes are tinted, as most cars here have them. */
+export function fleetGlass(): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ color: 0x06080a, roughness: .04, metalness: 0, transparent: true, depthWrite: false, envMapIntensity: 1.7 });
+  return build(m, 'dd-fleet-glass', 'varying float vC;\n', 'varying float vC;\n', { beginnormal_vertex: 'vC=smoothstep(.2,.35,objectNormal.x);' }, { color_fragment: 'diffuseColor.a=mix(.62,.2,vC);{float f=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),4.);diffuseColor.a=mix(diffuseColor.a,.92,f*.8);}' });
+}
+
+/** Painted and dusty things in a batch with aORM and aPart. */
 export function parkedMaterial(): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, envMapIntensity: 1.6 });
   return build(m, 'dd-parked', 'attribute vec3 aORM;attribute float aPart;varying vec3 vO;varying vec4 vI;\n', 'varying vec3 vO;varying vec4 vI;\n', { '=color_vertex': `${INST}vO=aORM;vColor=vec4(color.rgb*(abs(aPart-1.)<.5?vI.rgb:vec3(1.)),1.);` }, {

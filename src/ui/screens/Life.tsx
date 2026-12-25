@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'preact/hooks';
+import { REAL_NAMES } from '../../core/models';
 import type { CarSpec, PropertySpec } from '../../game/api';
 import { useStore, useUi } from '../ctx';
 import type { Key } from '../i18n';
@@ -48,6 +49,7 @@ export function Showroom() {
   return <Bay car={car} colour={colour} onPaint={setColour}><Sheet title="showroom" note={<Balance />} foot={short > 0 ? <span class="state">{tr('short_by', { p: fmt.money(short) })}</span> : <Btn look="go" onClick={buy}>{tr('buy_for', { p: fmt.money(car.price) })}</Btn>}>
     <p>{tx(car.blurb)}</p><Specs car={car} />
     <div class="rows">{cars.map(c => <button key={c.id} class="row car-row" aria-pressed={c.id === id} onClick={() => setId(c.id)}><CarArt category={c.category} colour={c.id === id ? colour : '#b9c4c2'} /><span class="row-main"><b>{tx(c.name)}</b><small>{tr(`cat_${c.category}`)}</small></span><span class="row-end"><b>{fmt.money(c.price)}</b>{p.cars.some(o => o.spec === c.id) && <small>{tr('owned')}</small>}</span></button>)}</div>
+    {REAL_NAMES && <p class="hint">{tr('car_names')}</p>}
   </Sheet></Bay>;
 }
 

@@ -4,8 +4,9 @@ import * as THREE from 'three';
 function canvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] | null {
   if (typeof document === 'undefined') return null; const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); return g ? [c, g] : null;
 }
-/** Fictional plate: leading zeros are never issued, so it cannot match a real car. */
-export function plateTexture(num: string, code = 'DD'): THREE.Texture | null {
+const CODES = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+/** Long private plate of Dubai: code letter, the name of the emirate in two scripts, number. The letter follows from the number. Real private plates do not start with a zero as far as we know, so none of these should match a car. */
+export function plateTexture(num: string, code = CODES[(+num * 7 + 3) % 26]): THREE.Texture | null {
   const q = canvas(512, 112); if (!q) return null; const [c, g] = q;
   g.fillStyle = '#f3f3ef'; g.fillRect(0, 0, 512, 112); g.strokeStyle = '#15161a'; g.lineWidth = 5; g.beginPath(); g.roundRect(5, 5, 502, 102, 10); g.stroke();
   g.fillStyle = '#14151a'; g.textBaseline = 'middle'; g.textAlign = 'center'; g.font = '700 74px "DIN Condensed", "Arial Narrow", Arial, sans-serif'; g.fillText(code, 82, 60); g.fillText(num.split('').join(' '), 352, 60);

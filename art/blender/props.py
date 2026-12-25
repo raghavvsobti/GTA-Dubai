@@ -87,6 +87,7 @@ class Model:
     def _raw(s, V, F, style, col, nrm, uv):
         vi = np.array([i for f in F for k in range(1, len(f) - 1) for i in (f[0], f[k], f[k + 1])]); n = len(vi); a = {'color': np.tile(np.float32(style[:3]), (n, 1)), 'orm': np.tile(np.float32([1, style[3], style[4]]), (n, 1)), 'part': np.full((n, 1), style[5], np.float32), 'uv': np.zeros((n, 2), np.float32)}
         if col is not None: a['color'] = np.asarray(col, np.float32)[vi]
+        if uv is not None: a['uv'] = np.float32([uv[i][j] for i, f in enumerate(F) for k in range(1, len(f) - 1) for j in (0, k, k + 1)])
         s.out.append((np.asarray(V, np.float32)[vi], np.asarray(nrm, np.float32)[vi], a))
 
     def _flush(s, items, bevel, seg, angle):

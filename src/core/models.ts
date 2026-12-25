@@ -9,6 +9,8 @@ export const MODELS = [...cars.models, ...heavy.models] as unknown as Model[];
 export const REAL_NAMES: boolean = cars.realNames;
 export const nameOf = (m: { make: string; model: string; neutral: string }) => REAL_NAMES ? `${m.make} ${m.model}` : m.neutral;
 
+export { carId } from './carIds';
+
 const byKind = new Map<Kind, number[]>(); MODELS.forEach((m, i) => { const l = byKind.get(m.kind); if (l) l.push(i); else byKind.set(m.kind, [i]); });
 /** Index into MODELS, weighted by share, always the same for one seed. -1 when a kind has no model. */
 export function pickModel(kind: Kind, seed: number, cls?: number): number {

@@ -2,6 +2,7 @@
  *  base is the last profile both sides agreed on, or null when nobody knows it.
  *  The result does not depend on the order of a and b, and earned progress never goes down. */
 import type { Commute, OwnedCar, PlacePoint, Profile } from '../src/game/api';
+import { carId } from '../src/core/carIds';
 import type { StoryState } from '../src/game/story/types';
 
 const HISTORY = 200, RECENT = 20;
@@ -27,8 +28,9 @@ function union<T>(w: T[] = [], l: T[] = [], key: (t: T) => string, both: (w: T, 
 }
 const placeKey = (p: PlacePoint) => `${p.name}|${Math.round(p.x)}|${Math.round(p.y)}`;
 
-/** Cars have no id. The n-th car of a model on one side is the n-th on the other, up to the number both sides started with. */
-function cars(base: OwnedCar[] | null, w: OwnedCar[] = [], l: OwnedCar[] = []): OwnedCar[] {
+/** Cars have no id. The n-th car of a model on one side is the n-th on the other, up to the number both sides started with. An id of an older version counts as the car that took its place. */
+function cars(base0: OwnedCar[] | null, w0: OwnedCar[] = [], l0: OwnedCar[] = []): OwnedCar[] {
+  const now = (list: OwnedCar[]) => list.map(c => ({ ...c, spec: carId(c.spec) })), base = base0 && now(base0), w = now(w0), l = now(l0);
   const bySpec = (list: OwnedCar[]) => { const m = new Map<string, OwnedCar[]>(); for (const c of list) m.set(c.spec, [...m.get(c.spec) ?? [], c]); return m; };
   const L = bySpec(l), B = base && bySpec(base), seen = new Map<string, number>(), used = new Map<string, number>(), out: OwnedCar[] = [];
   for (const c of w) {

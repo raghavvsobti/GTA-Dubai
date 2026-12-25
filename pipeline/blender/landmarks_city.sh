@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Rebuild the landmarks of landmarks_city.py: Blender, then packing and Draco. No downloads. The first ten have art/props.sh.
+# Rebuild the landmarks of landmarks_city.py: Blender, then packing and Draco. No downloads. The first ten have sights_icons.sh.
 #   BLENDER_PY=<python with bpy> bash pipeline/blender/landmarks_city.sh [ids...]
 set -euo pipefail
 cd "$(dirname "$0")/../.."; PY="${BLENDER_PY:-python3}"; T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT; mkdir -p "$T/raw" "$T/out"

@@ -19,7 +19,7 @@ A worker reads a tile, unzips it and builds these meshes: ground, water, road, p
 
 Street lamps, signals, signs, palms, bus stops and barriers are instances. One draw call covers all lamps. Twenty landmarks have their own model:
 
-- `art/blender/landmarks.py` builds Burj Khalifa, Burj Al Arab, Museum of the Future, Dubai Frame, Atlantis, Ain Dubai, Emirates Towers (two), Cayan Tower and Jumeirah Beach Hotel.
+- `pipeline/blender/sights_icons.py` builds Burj Khalifa, Burj Al Arab, Museum of the Future, Dubai Frame, Atlantis, Ain Dubai, Emirates Towers (two), Cayan Tower and Jumeirah Beach Hotel.
 - `pipeline/blender/landmarks_city.py` builds Dubai World Trade Centre, The Gate, Index Tower, Address Downtown, Address Sky View, Dubai Opera, JW Marriott Marquis, Rose Rayhaan, Princess Tower and Deira Clocktower. Run `landmarks_city.sh` in the same folder.
 
 `data/landmarks.json` holds the place, the size and the height of each one. `height_note` says when the height is not from the map. Source buildings within `clear` metres of the place, or of a point in `clear_at`, are not drawn. Their outlines still stop cars.

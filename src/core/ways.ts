@@ -8,7 +8,7 @@ export interface Move { hops: Step[]; turn: number; /** lanes that allow it */ o
 /** Road ends that share one crossing area. Cars enter it only when their whole way through is free. */
 export interface Zone { id: number; nodes: Set<number>; ring: boolean; best: number }
 /** The path of a car body through a zone, one pose per metre, from the hold line until its tail is out. */
-export interface Way { id: number; zone: Zone; from: number; n: number; x: Float32Array; y: Float32Array; z: number; h: Float32Array; /** how far before the end of the first road the front holds */ hold: number; len: number; wid: number; /** the lane it leaves into */ out: Step; lane: number; /** metres until the front is on the last road */ outAt: number; rank: number; turn: number; hops: Step[] }
+export interface Way { id: number; /** the part behind the hinge of a vehicle that bends */ rear: { x: Float32Array; y: Float32Array; h: Float32Array; len: number } | null; zone: Zone; from: number; n: number; x: Float32Array; y: Float32Array; z: number; h: Float32Array; /** how far before the end of the first road the front holds */ hold: number; len: number; wid: number; /** the lane it leaves into */ out: Step; lane: number; /** metres until the front is on the last road */ outAt: number; rank: number; turn: number; hops: Step[] }
 export interface Signal { c: SignalController; phase: number; s: number }
 export interface Join { edge: Edge; dir: Dir; lane: number; len: number; first: boolean }
 export interface Clash { a0: number; a1: number; b0: number; b1: number }
@@ -17,6 +17,8 @@ export const key = (e: Edge, d: Dir) => e.id * 2 + (d === 1 ? 0 : 1);
 export const lanesOf = (e: Edge, d: Dir) => Math.max(1, d === 1 ? e.lf : e.lb);
 export const rank = (e: Edge) => e.flags & EF.ROUNDABOUT ? -1 : e.cls + (e.flags & EF.LINK ? .5 : 0);
 const real = (e: Edge) => e.cls <= 7 && !(e.flags & EF.PRIVATE);
+/** Sizes that share a worked out way through a junction: length, width, length behind the hinge. */
+const SIZES: [number, number, number][] = [[2.5, .95, 0], [5.4, 2, 0], [7.2, 2.2, 0], [9.6, 2.5, 0], [13.1, 2.55, 0], [99, 2.55, 0], [4.5, 2.55, 12.1], [10.4, 2.55, 7.6]];
 const endNode = (e: Edge, d: Dir) => d === 1 ? e.b : e.a;
 
 /** What the road network allows: turns, lanes and the shared area of each junction. Everything is worked out once, when a car first asks. */
@@ -30,7 +32,7 @@ export class Ways {
     const T = this.w.tiles, had = this.tiles; let same = had.size === T.size; if (same) for (const [k, t] of T) if (had.get(k) !== t) { same = false; break; } if (same) return false;
     const go: Tile[] = []; for (const [k, t] of had) if (T.get(k) !== t) go.push(t); for (const [k, t] of T) if (had.get(k) !== t) go.push(t); this.tiles = new Map(T);
     this.sg.clear(); this.hub.clear(); for (const t of T.values()) for (const c of t.signals) for (const q of c.ap) { const e = this.w.edges.get(q.edge); if (e) { this.sg.set(q.edge * 2 + (q.dir === 1 ? 0 : 1), { c, phase: q.phase, s: q.s }); this.hub.set(endNode(e, q.dir), c); } }
-    const drop = (e: Edge) => { for (const k of [e.id * 2, e.id * 2 + 1]) { this.su.delete(k); this.pr.delete(k); this.mv.delete(k); this.hd.delete(k); } }, node = (n: number, deep: number) => { for (const m of this.zo.get(n)?.nodes ?? [n]) { this.zo.delete(m); for (const e of this.w.nodes.get(m) ?? []) { drop(e); if (deep) node(e.a === m ? e.b : e.a, deep - 1); } } };
+    const drop = (e: Edge) => { for (const k of [e.id * 2, e.id * 2 + 1]) { this.su.delete(k); this.pr.delete(k); this.mv.delete(k); this.hd.delete(k); this.as.delete(k); } }, node = (n: number, deep: number) => { for (const m of this.zo.get(n)?.nodes ?? [n]) { this.zo.delete(m); for (const e of this.w.nodes.get(m) ?? []) { drop(e); if (deep) node(e.a === m ? e.b : e.a, deep - 1); } } };
     if (this.zo.size || this.su.size) for (const t of go) for (const e of t.edges) { drop(e); for (const n of [e.a, e.b]) if (this.zo.has(n) || this.w.nodes.get(n)?.some(q => q.tile !== e.tile)) node(n, 1); }
     this.wy.clear(); this.cl.clear(); this.jn.clear(); this.ow.clear(); return true;
   }
@@ -111,6 +113,17 @@ export class Ways {
     return l;
   }
 
+  /** How far the lane beside the median keeps to the right, where the map draws the road that comes the other way too close. */
+  aside(e: Edge, d: Dir, l: number, s: number): number {
+    if (l > 1 || e.flags & EF.ROUNDABOUT) return 0; const k = key(e, d); let t = this.as.get(k); if (t === undefined) {
+      t = null; const n = Math.max(1, Math.ceil(e.len / 6)); for (let i = 0; i <= n; i++) {
+        const q = this.w.at(e, d, e.len * i / n, laneCentre(e, d, 0)); let need = 0; for (const o of this.w.edgesNear(q.x, q.y)) { if (o === e || !real(o)) continue; const p = this.w.project(o, q.x, q.y); if (Math.abs(p.lat) > o.hw + 2 || p.s < .5 || p.s > o.len - .5) continue; for (const od of o.flags & EF.ONEWAY ? [1 as Dir] : [1 as Dir, -1 as Dir]) { const h = this.w.at(o, od, od === 1 ? p.s : o.len - p.s, 0); if (Math.cos(h.h - q.h) > -.9 || Math.abs(h.z - q.z) > 2.5) continue; const lat = od === 1 ? p.lat : -p.lat, D = Math.abs(lat - laneCentre(o, od, 0)); if (D < 2.5) need = Math.max(need, (2.5 - D) / 2 + (lat < laneCentre(o, od, 0) ? 0 : D)); } }
+        if (need > .05) (t ??= new Float32Array(n + 1))[i] = Math.min(1.3, need);
+      } this.as.set(k, t);
+    }
+    if (!t) return 0; const u = Math.max(0, Math.min(1, s / e.len)) * (t.length - 1), i = Math.floor(u), m = t[i] + ((t[i + 1] ?? t[i]) - t[i]) * (u - i); return l ? m * .6 : m;
+  }
+  private as = new Map<number, Float32Array | null>();
   /** The part of a lane that no road beside it touches, from and to in metres. Roads that split or join share ground for a while; cars neither appear nor change lanes there. */
   own(e: Edge, d: Dir, l: number): [from: number, to: number] {
     const k = key(e, d) * 8 + l, was = this.ow.get(k); if (was) return was; let from = 0, to = e.len;
@@ -127,23 +140,26 @@ export class Ways {
   }
   private line(e: Edge, d: Dir) { const s = this.signal(e, d); let w = e.hw; for (const q of this.succ(e, d)) if (Math.abs(q.turn) > .5) w = Math.max(w, q.edge.hw); return Math.min(e.len * .7, s ? e.len - s.s + 1 : Math.min(12, Math.max(1.5, d === 1 ? e.trimB : e.trimA, w * .7))); }
 
-  way(e: Edge, d: Dir, lane: number, m: Step[], z: Zone, hold: number, len: number, wid: number): Way {
-    const heavy = len > 9 ? 2 : len > 6.2 ? 1 : len < 3 ? 3 : 0; let id = heavy + ':' + (key(e, d) * 8 + lane) + '>'; for (const s of m) id += key(s.edge, s.dir) + '>'; const was = this.wy.get(id); if (was) return was;
-    [len, wid] = [[5.4, 2], [8.6, 2.5], [12, 2.55], [2.1, .85]][heavy]; const X: number[] = [], Y: number[] = [], H: number[] = [], wb = len * .6, D = .5; let ce = e, cd = d, cl = lane, i = 0, s = e.len - hold - len / 2 - 4, run = -4, lat = laneCentre(e, d, lane), outAt = 1e9, end = 1e9, rx = 0, ry = 0, first = true, z0 = 0;
+  way(e: Edge, d: Dir, lane: number, m: Step[], z: Zone, hold: number, len: number, wid: number, tail = 0): Way {
+    const heavy = tail ? len > 7 ? 7 : 6 : SIZES.findIndex(q => len <= q[0]); let id = heavy + ':' + (key(e, d) * 8 + lane) + '>'; for (const s of m) id += key(s.edge, s.dir) + '>'; const was = this.wy.get(id); if (was) return was;
+    [len, wid, tail] = SIZES[heavy]; const X: number[] = [], Y: number[] = [], H: number[] = [], X2: number[] = [], Y2: number[] = [], H2: number[] = [], K = tail * .75, back = { x: 0, y: 0, x1: 0, y1: 0, h: 0 }, wb = len * .6, D = .5; let ce = e, cd = d, cl = lane, i = 0, s = e.len - hold - len / 2 - 4, run = -4, lat = laneCentre(e, d, lane), outAt = 1e9, end = 1e9, rx = 0, ry = 0, first = true, z0 = 0;
     while (run <= end && run < 160) {
-      if (s > ce.len) { const nx = m[i]; if (!nx) break; const q = this.w.at(ce, cd, ce.len, lat), nl = this.hop(ce, cd, cl, nx), p = this.w.project(nx.edge, q.x, q.y), lt = nx.dir === 1 ? p.lat : -p.lat; s -= ce.len; ce = nx.edge; cd = nx.dir; cl = nl; lat = Math.abs(lt) < ce.hw + 4 && Math.abs(nx.turn) < .6 ? lt : laneCentre(ce, cd, cl); i++; if (i === m.length) { outAt = run - len / 2; end = run - s + len + 2; } }
-      const goal = laneCentre(ce, cd, cl) + (ce.len - s < 16 ? this.shift(ce, cd, cl, m[i] ?? null) : 0), g = goal - lat; lat += Math.abs(g) < .16 * D ? g : Math.sign(g) * .16 * D;
+      if (s > ce.len) { const nx = m[i]; if (!nx) break; const q = this.w.at(ce, cd, ce.len, lat), nl = this.hop(ce, cd, cl, nx), p = this.w.project(nx.edge, q.x, q.y), lt = nx.dir === 1 ? p.lat : -p.lat; s -= ce.len; ce = nx.edge; cd = nx.dir; cl = nl; lat = Math.abs(lt) < ce.hw + 4 && Math.abs(nx.turn) < .6 ? lt : laneCentre(ce, cd, cl); i++; if (i === m.length) { outAt = run - len / 2; end = run - s + len + tail + 2; } }
+      const goal = laneCentre(ce, cd, cl) + this.aside(ce, cd, cl, s) + (ce.len - s < 16 ? this.shift(ce, cd, cl, m[i] ?? null) : 0), g = goal - lat; lat += Math.abs(g) < .16 * D ? g : Math.sign(g) * .16 * D;
       const q = this.w.at(ce, cd, s, lat), fx = q.x + Math.cos(q.h) * wb * .5, fy = q.y + Math.sin(q.h) * wb * .5; if (first) { rx = q.x - Math.cos(q.h) * wb * .5; ry = q.y - Math.sin(q.h) * wb * .5; first = false; z0 = q.z; }
       let dx = fx - rx, dy = fy - ry; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l; if (l > wb * 2.2) { rx = q.x - Math.cos(q.h) * wb * .5; ry = q.y - Math.sin(q.h) * wb * .5; dx = Math.cos(q.h); dy = Math.sin(q.h); } else { rx = fx - dx * wb; ry = fy - dy * wb; }
+      if (tail) { const cx = (fx + rx) / 2 - dx * len / 2, cy = (fy + ry) / 2 - dy * len / 2; if (run < -3.9) { back.x = cx - dx * K; back.y = cy - dy * K; } const h = Math.atan2(cy - back.y, cx - back.x); back.x = cx - Math.cos(h) * K; back.y = cy - Math.sin(h) * K; back.x1 = cx - Math.cos(h) * tail / 2; back.y1 = cy - Math.sin(h) * tail / 2; back.h = h; }
+      if (tail && run >= 0 && Number.isInteger(run)) { X2.push(back.x1); Y2.push(back.y1); H2.push(back.h); }
       if (run >= 0 && Number.isInteger(run)) { X.push((fx + rx) / 2); Y.push((fy + ry) / 2); H.push(Math.atan2(dy, dx)); } s += D; run += D;
     }
-    const w: Way = { id: ++this.seq, zone: z, from: key(e, d) * 8 + lane, n: X.length, x: Float32Array.from(X), y: Float32Array.from(Y), z: z0, h: Float32Array.from(H), hold, len, wid, out: m.at(-1)!, lane: cl, outAt, rank: rank(e), turn: angle(H.length ? H.at(-1)! - H[0] : 0), hops: m }; this.wy.set(id, w); return w;
+    const w: Way = { id: ++this.seq, rear: tail ? { x: Float32Array.from(X2), y: Float32Array.from(Y2), h: Float32Array.from(H2), len: tail } : null, zone: z, from: key(e, d) * 8 + lane, n: X.length, x: Float32Array.from(X), y: Float32Array.from(Y), z: z0, h: Float32Array.from(H), hold, len, wid, out: m.at(-1)!, lane: cl, outAt, rank: rank(e), turn: angle(H.length ? H.at(-1)! - H[0] : 0), hops: m }; this.wy.set(id, w); return w;
   }
   /** Where two ways through a junction touch, in metres along each. null when both cars fit at once. */
   clash(a: Way, b: Way): Clash | null {
     if (a.id > b.id) { const r = this.clash(b, a); return r && { a0: r.b0, a1: r.b1, b0: r.a0, b1: r.a1 }; }
-    const k = a.id * 1048576 + b.id, was = this.cl.get(k); if (was !== undefined) return was; const R = Math.hypot(a.len + b.len, a.wid + b.wid) / 2 + .2; let c: Clash | null = null;
-    for (let i = 0; i < a.n; i++) for (let j = 0; j < b.n; j++) { const dx = a.x[i] - b.x[j], dy = a.y[i] - b.y[j], q = dx * dx + dy * dy; if (q > R * R) { j += Math.max(0, Math.floor(Math.sqrt(q) - R - .5)); continue; } if (c && i >= c.a0 && i <= c.a1 && j >= c.b0 && j <= c.b1) continue; if (boxHit(a.x[i], a.y[i], a.h[i], a.len, a.wid + .15, b.x[j], b.y[j], b.h[j], b.len, b.wid + .15)) c = c ? { a0: Math.min(c.a0, i), a1: Math.max(c.a1, i), b0: Math.min(c.b0, j), b1: Math.max(c.b1, j) } : { a0: i, a1: i, b0: j, b1: j }; }
+    const k = a.id * 1048576 + b.id, was = this.cl.get(k); if (was !== undefined) return was; let c: Clash | null = null;
+    for (const p of a.rear ? [a, a.rear] : [a]) for (const q of b.rear ? [b, b.rear] : [b]) { const R = Math.hypot(p.len + q.len, a.wid + b.wid) / 2 + .2;
+      for (let i = 0; i < a.n; i++) for (let j = 0; j < b.n; j++) { const dx = p.x[i] - q.x[j], dy = p.y[i] - q.y[j], D = dx * dx + dy * dy; if (D > R * R) { j += Math.max(0, Math.floor(Math.sqrt(D) - R - .5)); continue; } if (c && i >= c.a0 && i <= c.a1 && j >= c.b0 && j <= c.b1) continue; if (boxHit(p.x[i], p.y[i], p.h[i], p.len, a.wid + .15, q.x[j], q.y[j], q.h[j], q.len, b.wid + .15)) c = c ? { a0: Math.min(c.a0, i), a1: Math.max(c.a1, i), b0: Math.min(c.b0, j), b1: Math.max(c.b1, j) } : { a0: i, a1: i, b0: j, b1: j }; } }
     this.cl.set(k, c); return c;
   }
 }
