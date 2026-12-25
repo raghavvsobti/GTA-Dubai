@@ -59,7 +59,7 @@ No manual correction was needed or possible. We found no outside evidence that i
 
 ## Test drives
 
-The test driver arrives in all nine traffic patterns without a new route. Grades: 7 A, 2 B, no Fail. With the first map: 6 A, 1 B, 2 Fail. The mission pattern itself gives 96, grade A.
+The test driver arrives in all nine traffic patterns without a new route. All nine get grade A, with scores from 93 to 96. The mission pattern itself gives 94.
 
 ## Photos
 
