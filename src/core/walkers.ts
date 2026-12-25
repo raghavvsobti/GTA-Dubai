@@ -43,7 +43,7 @@ export class Walkers {
   private add(p: { x: number; y: number; h: number }, start: boolean) {
     // After the first moment nobody appears within 95 m in front of you.
     const a = this.rnd() < .5 ? p.h + (this.rnd() - .5) * 1.8 : this.rnd() * 6.283, m = !start && Math.cos(a - p.h) > .2 ? 95 : 25, r = m + this.rnd() * (165 - m), x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r; if (this.rnd() > crowd(x, y) + .15) return; const es = this.w.edgesNear(x, y).filter(e => this.foot(e)); if (!es.length) return;
-    const e = es[Math.floor(this.rnd() * es.length)], sd = this.rnd() < .5 ? 1 : -1, i = Math.floor(this.rnd() * e.len / STEP), o = this.strip(e, sd, i), own = (this.rnd() - .5) * .5, v = 1.1 + this.rnd() * .5, dir = this.rnd() < .5 ? 1 : -1, variant = Math.floor(this.rnd() * 4), phase = this.rnd() * 6; if (!o || !this.strip(e, sd, i + dir)) return;
+    const e = es[Math.floor(this.rnd() * es.length)], sd = this.rnd() < .5 ? 1 : -1, i = Math.floor(this.rnd() * e.len / STEP), o = this.strip(e, sd, i), own = (this.rnd() - .5) * .5, v = 1.1 + this.rnd() * .5, dir = this.rnd() < .5 ? 1 : -1, variant = Math.floor(this.rnd() * 10), phase = this.rnd() * 6; if (!o || !this.strip(e, sd, i + dir)) return;
     const lat = sd * (e.hw + o + own), q = this.w.at(e, 1, i * STEP, lat), d = Math.hypot(q.x - p.x, q.y - p.y); if (d < 12 || !start && d < 90 && (q.x - p.x) * Math.cos(p.h) + (q.y - p.y) * Math.sin(p.h) > 0) return;
     this.peds.push({ x: q.x, y: q.y, z: q.z + .15, h: dir === 1 ? q.h : q.h + Math.PI, variant, v, phase, cross: null, e, lat, to: 0, s: i * STEP, dir, waitT: -1, last: null, own });
   }

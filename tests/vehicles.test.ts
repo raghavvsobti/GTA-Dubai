@@ -24,6 +24,7 @@ describe('the list of cars', () => {
 });
 describe('old saves', () => {
   test('every old car has a new one, and its name still finds its physics', () => { for (const [old, id] of Object.entries(OLD_CARS)) { expect(ids).toContain(id); expect(ids).not.toContain(old); expect(carId(old)).toBe(id); expect(SPECS[old]).toBe(SPECS[id]); } expect(carId('patrol')).toBe('patrol'); });
+  test('taxi and school car drive like the car below the livery', () => { expect(SPECS.taxi_camry).toBe(SPECS.camry); expect(SPECS.school_car).toBe(SPECS.corolla); });
   test('a save keeps its cars with colour, distance and damage', () => {
     const raw = { ...newProfile('Test'), cars: [{ spec: 'sahra', colour: '#111111', odometer: 5000, damage: 7 }, { spec: 'saqr', colour: '#222222', odometer: 1, damage: 0 }], activeCar: 1 }, p = readProfile(JSON.stringify(raw))!;
     expect(p.cars).toEqual([{ spec: 'camry', colour: '#111111', odometer: 5000, damage: 7 }, { spec: 'p911', colour: '#222222', odometer: 1, damage: 0 }]); expect(p.activeCar).toBe(1); expect(CARS.some(c => c.id === newProfile('Test').cars[0].spec)).toBe(true);

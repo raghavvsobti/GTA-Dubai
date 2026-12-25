@@ -71,17 +71,25 @@ export class Scene3 {
     if (!this.sky.userData.dubai) { this.sky.userData.dubai = true; this.sky.material.dispose(); this.sky.material = skyMaterial(); this.sky.geometry.dispose(); (this.sky as THREE.Mesh).geometry = new THREE.IcosahedronGeometry(1, 5); this.sky.renderOrder = -10; this.sky.frustumCulled = false; const r = new THREE.Mesh(this.sky.geometry, skyMaterial(true)); r.scale.setScalar(12000); r.frustumCulled = false; this.envScene.add(r); }
     applySky(k, this.sunDir);
     this.sun.set(k.sun, k.sunI); if (moon) { this.sun.set(new THREE.Color(.55, .66, 1), .10 * k.clear); this.sunDir.set(.4, .8, .35).normalize(); }
-    this.hemi.intensity = 0; // The reflection sky holds all ambient light, warm ground bounce included.
+    // The reflection sky holds all ambient light by day, warm ground bounce included. streetLight adds the lamps at night.
     const fog = this.scene.fog as THREE.FogExp2; fog.density = k.fog; fog.color.copy(k.horizon); this.scene.background = null; this.sky.visible = true; this.stars.material.opacity = k.clear > .5 ? night * .8 : 0;
     this.renderer.toneMappingExposure = k.exposure;
     const rt = this.pm.fromScene(this.envScene, 0, .1, 13000); this.envRT?.dispose(); this.envRT = rt; this.scene.environment = rt.texture; this.scene.environmentIntensity = 1.28 - .28 * night;
   }
 
+  /** Street lamps around the car light people, cars, trees and plots from above. Out in the desert the night stays dark. */
+  private lampAt = 0; private lampN = 0;
+  private streetLight(x: number, y: number, dt: number) {
+    const night = env.uNight.value; if (night < .02) { this.hemi.intensity = 0; return; }
+    if ((this.lampAt -= dt) <= 0) { this.lampAt = .6; let n = 0; for (const { tile: t } of this.loaded.values()) { if (Math.abs(t.ox + 500 - x) > 640 || Math.abs(t.oy + 500 - y) > 640) continue; for (const l of t.lamps) if (Math.abs(l.x + t.ox - x) < 130 && Math.abs(l.y + t.oy - y) < 130) n++; } this.lampN = Math.min(1, n / 7); }
+    const want = night * .62 * this.lampN; this.hemi.color.setRGB(1, .80, .56); this.hemi.groundColor.setRGB(.34, .26, .18); this.hemi.intensity += (want - this.hemi.intensity) * Math.min(1, dt * 1.5);
+  }
   setFar(o: THREE.Object3D) { this.far = o; this.scene.add(o); }
 
   /** Pick tiles, upload at most one per frame, keep the origin near the focus. ahead = look-ahead vector in metres. */
+  /** Share of the distance for balconies and other small parts. Less than 0: none, for a deck far above the street. */ fine = 1;
   update(x: number, y: number, ax: number, ay: number, dt: number) {
-    env.uTime.value += dt;
+    env.uTime.value += dt; this.streetLight(x, y, dt);
     if (Math.hypot(x - this.ox, y - this.oy) > 1500) this.rebase(x, y);
     const R = this.tier.radius, want: [number, string, number, number][] = [], px = x + ax, py = y + ay;
     for (let i = Math.floor((x - R - 600) / 1000); i <= Math.floor((x + R + 600) / 1000); i++) for (let j = Math.floor((y - R - 600) / 1000); j <= Math.floor((y + R + 600) / 1000); j++) {
@@ -96,7 +104,7 @@ export class Scene3 {
     // Nearest tile first, one per frame. When the car stands on a missing tile, upload all that is here.
     const far = (t: Tile) => Math.hypot(t.ox + 500 - x, t.oy + 500 - y); do { let n = 0; for (let i = 1; i < this.queue.length; i++) if (far(this.queue[i].tile) < far(this.queue[n].tile)) n = i; const q = this.queue.splice(n, 1)[0]; if (q) this.upload(q.tile, q.mesh); } while (this.queue.length && !this.ready(x, y, 60));
     this.stats.tiles = this.loaded.size; this.stats.pending = this.pending.size + this.queue.length;
-    for (const l of this.loaded.values()) for (const c of l.cells) { const b = c.boundingSphere!.center; c.visible = Math.hypot(b.x + l.tile.ox - x, b.z - l.tile.oy + y) < this.tier.balcony + 125; }
+    for (const l of this.loaded.values()) for (const c of l.cells) { const b = c.boundingSphere!.center; c.visible = Math.hypot(b.x + l.tile.ox - x, b.z - l.tile.oy + y) < (this.fine < 0 ? -999 : this.tier.balcony * this.fine) + 125; }
     this.camera.getWorldDirection(D); this.sun.update(V.set(x - this.ox, this.world.terrain(x, y), -(y - this.oy)), D.x * 40, D.z * 40, this.sunDir);
     this.sky.position.copy(this.camera.position); this.stars.position.copy(this.camera.position);
   }

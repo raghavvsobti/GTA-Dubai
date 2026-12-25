@@ -4,12 +4,20 @@ import type { Text, Who } from '../../game/story/types';
 const T = (en: string, ar: string, hi: string): Text => ({ en, ar, hi });
 
 const WORDS = {
+  step_of: T('Step {n} of {of}', 'الخطوة {n} من {of}', 'कदम {n}, कुल {of}'),
+  hold_how: T('Press and hold, or tap once.', 'اضغط مع الاستمرار، أو انقر مرة واحدة.', 'दबाकर रखें, या एक बार टैप करें।'), hold_on: T('Good. Stay like this.', 'جيد. ابقَ هكذا.', 'अच्छा। ऐसे ही रहें।'), hold_rest: T('Take your time. Press again to go on.', 'خذ وقتك. اضغط مرة أخرى للمتابعة.', 'आराम से। आगे बढ़ने के लिए फिर दबाएँ।'),
+  fin_how: T('Touch the glass with four fingers, or use the button.', 'ضع أربع أصابع على الزجاج، أو استخدم الزر.', 'चार उँगलियाँ काँच पर रखें, या बटन दबाएँ।'), fin_n: T('Fingers on the glass: {n} of 4', 'الأصابع على الزجاج: {n} من 4', 'काँच पर उँगलियाँ: 4 में से {n}'), fin_check: T('The glass reads your prints.', 'يقرأ الجهاز بصماتك.', 'मशीन आपके निशान पढ़ रही है।'),
+  fin_now: T('Now the thumb.', 'الآن الإبهام.', 'अब अँगूठा।'), fin_thumb: T('Put the thumb down', 'ضع الإبهام', 'अँगूठा रखें'),
+  look_how: T('Look at the camera and hold still.', 'انظر إلى الكاميرا ولا تتحرك.', 'कैमरे की ओर देखें और स्थिर रहें।'), look_now: T('Hold still', 'لا تتحرك', 'स्थिर रहें'), look_done: T('The photo is good.', 'الصورة جيدة.', 'फ़ोटो अच्छी है।'),
+  sign_how: T('Sign on the line with your finger, or use the button.', 'وقّع على الخط بإصبعك، أو استخدم الزر.', 'लाइन पर उँगली से साइन करें, या बटन दबाएँ।'), sign_clear: T('Clear', 'مسح', 'मिटाएँ'), sign_here: T('Signature', 'التوقيع', 'हस्ताक्षर'), sign_take: T('Hand it over', 'سلّم الورقة', 'काग़ज़ दें'),
+  papers: T('Your papers', 'أوراقك', 'आपके काग़ज़'), p_contract: T('Work contract', 'عقد العمل', 'नौकरी का अनुबंध'), p_medical: T('Medical test', 'الفحص الطبي', 'मेडिकल टेस्ट'), p_result: T('Test result', 'نتيجة الفحص', 'टेस्ट का नतीजा'), p_prints: T('Fingerprints and photo', 'البصمات والصورة', 'उँगलियों के निशान और फ़ोटो'), p_visa: T('Residence visa', 'تأشيرة الإقامة', 'रेज़िडेंस वीज़ा'), p_eid: T('Emirates ID', 'الهوية الإماراتية', 'एमिरेट्स आईडी'),
   day: T('Day {n}', 'اليوم {n}', 'दिन {n}'),
   you: T('You', 'أنت', 'आप'),
   next: T('Next', 'التالي', 'आगे'),
   cont: T('Continue', 'متابعة', 'जारी रखें'),
   close: T('Close', 'إغلاق', 'बंद करें'),
   back: T('Back', 'رجوع', 'वापस'),
+  seat: T('Change view', 'غيّر زاوية الرؤية', 'नज़ारा बदलें'),
   skip: T('Skip', 'تخطي', 'छोड़ें'), skip_scene: T('Skip the scene', 'تخطي المشهد', 'दृश्य छोड़ें'),
   skip_sure: T('Skip all lines?', 'تخطي كل الجمل؟', 'सब छोड़ें?'),
   log: T('Past lines', 'الجمل السابقة', 'पिछली बातें'),
@@ -28,7 +36,7 @@ const WORDS = {
   failed: T('This try did not count. Take a break, then go again.', 'هذه المحاولة لم تُحتسب. خذ استراحة ثم حاول من جديد.', 'यह कोशिश नहीं गिनी गई। थोड़ा रुकें, फिर शुरू करें।'),
   again: T('Try again', 'محاولة جديدة', 'फिर कोशिश करें'),
 
-  go_card: T('Continue', 'متابعة', 'जारी रखें'), go_scene: T('Go there', 'الذهاب إلى هناك', 'वहाँ जाएँ'), go_call: T('Call back', 'معاودة الاتصال', 'वापस कॉल करें'), go_chat: T('Read message', 'قراءة الرسالة', 'मैसेज पढ़ें'),
+  go_card: T('Continue', 'متابعة', 'जारी रखें'), go_scene: T('Go there', 'الذهاب إلى هناك', 'वहाँ जाएँ'), go_task: T('Go there', 'الذهاب إلى هناك', 'वहाँ जाएँ'), go_call: T('Call back', 'معاودة الاتصال', 'वापस कॉल करें'), go_chat: T('Read message', 'قراءة الرسالة', 'मैसेज पढ़ें'),
   go_choice: T('Choose', 'الاختيار', 'चुनें'), go_ride: T('Get in the car', 'ركوب السيارة', 'गाड़ी में बैठें'), go_drive: T('Start driving', 'بدء القيادة', 'गाड़ी चलाएँ'), go_exam: T('Start road test', 'بدء اختبار الطريق', 'रोड टेस्ट शुरू करें'),
   go_practice: T('Practise theory', 'التدرب على النظري', 'थ्योरी का अभ्यास करें'), go_theory: T('Start theory test', 'بدء الاختبار النظري', 'थ्योरी टेस्ट शुरू करें'), go_yard: T('Practise in the yard', 'التدرب في الساحة', 'यार्ड में अभ्यास करें'), go_yardtest: T('Start yard test', 'بدء اختبار الساحة', 'यार्ड टेस्ट शुरू करें'),
 
@@ -98,6 +106,8 @@ export const people: Record<Exclude<Who, 'hero'>, { name: Text; role: Text }> = 
   clerk: { name: T('Service desk', 'مكتب الخدمة', 'सेवा डेस्क'), role: T('Customer service', 'خدمة العملاء', 'ग्राहक सेवा') },
   driver: { name: T('Driver', 'السائق', 'ड्राइवर'), role: T('Taxi', 'سيارة أجرة', 'टैक्सी') },
   family: { name: T('Ma', 'أمي', 'माँ'), role: T('Home in India', 'البيت في الهند', 'भारत में घर') },
+  flatmate: { name: T('Joel', 'جويل', 'जोएल'), role: T('Behind the thin wall', 'خلف الجدار الرقيق', 'पतली दीवार के उस पार') },
+  guide: { name: T('Saif', 'سيف', 'सैफ़'), role: T('Desert guide', 'مرشد الصحراء', 'रेगिस्तान का गाइड') },
   system: { name: T('Text service', 'خدمة الرسائل', 'एसएमएस सेवा'), role: T('Automatic message', 'رسالة آلية', 'अपने-आप आया मैसेज') },
 };
 export const nameOf = (who: Who, lang: Lang, hero = '') => who === 'hero' ? hero || w('you', lang) : people[who].name[lang];

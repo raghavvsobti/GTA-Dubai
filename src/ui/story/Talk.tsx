@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Beat, StoryView } from '../../game/story/types';
 import { useStore, useUi } from '../ctx';
 import { Icon } from '../icons';
+import { Orbit } from '../Orbit';
 import { Face } from './Face';
 import { Shot } from './Docs';
 import { pieces } from './logic';
@@ -11,14 +12,16 @@ import { nameOf, say } from './words';
 export interface StorySceneProps { view: StoryView; name: string; onNext(): void; onSkipScene(): void; /** the drawn portrait beside the text, true by default */ faces?: boolean }
 /** Dialogue over the live city. The bars hold every control, so the middle of the picture stays free. */
 export function StoryScene({ view, name, onNext, onSkipScene, faces = true }: StorySceneProps) {
-  const { lang, place, fmt } = useUi(), t = useWord(), still = useStill(), beat = view.beat?.t === 'scene' ? view.beat : null, lines = beat?.lines ?? [], i = Math.max(0, Math.min(view.line, lines.length - 1)), line = lines[i], text = line ? say(line.text, lang, name) : '';
+  const { lang, place, fmt, api } = useUi(), t = useWord(), from = useRef({ x: 0, y: 0 }), still = useStill(), beat = view.beat?.t === 'scene' ? view.beat : null, lines = beat?.lines ?? [], i = Math.max(0, Math.min(view.line, lines.length - 1)), line = lines[i], text = line ? say(line.text, lang, name) : '';
   const list = useMemo(() => pieces(text), [text]), key = `${beat?.id}/${i}/${lang}`, [shown, all] = useReveal(list, key, still), [log, setLog] = useState(false), [sure, setSure] = useState(false), main = useFocus<HTMLButtonElement>(log);
   const next = () => { if (log) return; if (shown < list.length) all(); else onNext(); }; useAdvance(next);
   useEffect(() => { if (!sure) return; const id = setTimeout(() => setSure(false), 4000); return () => clearTimeout(id); }, [sure]);
   if (!beat || !line) return null; const who = nameOf(line.who, lang, name), look = view.state?.look;
-  return <main class="st-scene" aria-label={say(beat.title, lang, name)} onClick={next}>
+  return <main class="st-scene" aria-label={say(beat.title, lang, name)} onPointerDown={e => { from.current = { x: e.clientX, y: e.clientY }; }} onClick={e => { if (Math.hypot(e.clientX - from.current.x, e.clientY - from.current.y) < 9) next(); }}>
+    {(beat.live || beat.room) && <Orbit cls="st-look" />}
     <header class="st-bar st-bar-top" onClick={e => e.stopPropagation()}>
       <div class="st-where"><b>{place(beat.at)}</b><small>{t('day', { n: fmt.num(beat.day) })}</small></div>
+      {beat.live === 'dune-ride' && api.seat && <button type="button" class="btn st-ghost" onClick={() => api.seat?.()}><span>{t('seat')}</span></button>}
       <button type="button" class="btn st-ghost" onClick={() => setLog(true)} aria-label={t('log')}><Glyph n="log" /></button>
       <button type="button" class="btn st-ghost" data-back={log ? undefined : true} aria-label={t(sure ? 'skip_sure' : 'skip_scene')} onClick={() => sure ? onSkipScene() : setSure(true)}><span>{t(sure ? 'skip_sure' : 'skip')}</span></button>
     </header>

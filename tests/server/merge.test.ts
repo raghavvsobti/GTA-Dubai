@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { mergeProfiles } from '../../server/merge';
+import { housed, lived, moveTo, newLife, payMonth, settled, wentOut } from '../../src/game/life';
 import { profile } from './helpers';
 
 const both = (base: any, a: any, b: any) => { const x = mergeProfiles(base, a, b), y = mergeProfiles(base, b, a); expect(y).toEqual(x); return x; };
@@ -40,6 +41,10 @@ describe('mergeProfiles', () => {
     expect(m.history).toHaveLength(200); expect(m.history[0].id).toBe('b149'); expect(new Set(m.history.map(h => h.id)).size).toBe(200);
   });
   it('is stable when the two sides have the same timestamp', () => { const m = both(null, profile({ name: 'A', home: 'x' }), profile({ name: 'B' })); expect(m.home).toBe('x'); });
+  it('keeps the first car of the story, once', () => {
+    const c = { spec: 'sunny', colour: '#fff', odometer: 0, damage: 0 }, base = profile({ cars: [] }), old = profile({ cars: [], xp: 1, updated: '2026-12-20T00:00:00Z' });
+    expect(both(base, profile({ cars: [c] }), old).cars).toEqual([c]); expect(both(base, profile({ cars: [{ ...c, odometer: 7 }] }), profile({ cars: [c], xp: 1 })).cars).toEqual([{ ...c, odometer: 7 }]); expect(both(base, old, profile({ cars: [] })).cars).toEqual([]);
+  });
   it('keeps both sides of fields it does not know', () => {
     const old = { updated: '2026-12-01T00:00:00Z' }, m: any = both(profile(), { ...profile({ ...old, xp: 1 }), visited: ['frame', 'opera'], seen: { a: '2026-12-02', b: '2026-12-05' }, colour: 'red' }, { ...profile(), visited: ['opera', 'burj'], seen: { a: '2026-12-01' }, only: ['x'], colour: 'blue' });
     expect([...m.visited].sort()).toEqual(['burj', 'frame', 'opera']); expect(m.seen).toEqual({ a: '2026-12-01', b: '2026-12-05' }); expect(m.only).toEqual(['x']); expect(m.colour).toBe('blue');
@@ -48,4 +53,27 @@ describe('mergeProfiles', () => {
     const a = profile({ missionsDone: JSON.parse('{"__proto__":5}') }), b = profile({ xp: 1 }), s = JSON.stringify([a, b]);
     const m = both(null, a, b); expect(JSON.stringify([a, b])).toBe(s); expect(Object.hasOwn(m.missionsDone, '__proto__')).toBe(true); expect(({} as any).polluted).toBeUndefined();
   });
+});
+
+describe('homes, months and evenings out on two devices', () => {
+  const mix = (b: any, x: any, y: any): any => both(b, x, y);
+  const later = '2026-12-12T00:00:00Z', at = (o: object) => profile({ home: null, properties: [], cars: [], money: 60000, life: newLife(0), ...o }) as any, upd = (p: any) => ({ ...p, updated: later });
+  const base = moveTo(at({}), 'deira')!;
+  it('a month that both devices counted pays once', () => { const a = payMonth(base, 'm1', 1), m = mix(base, a, upd(payMonth(base, 'm1', 1))); expect(a.money).not.toBe(base.money); expect(m.money).toBe(a.money); expect(Object.keys(m.life.months)).toEqual(['m1']); });
+  it('a month of one device counts, also beside a mission of the other', () => { const a = payMonth(base, 'm1', 1), m = mix(base, a, upd({ ...base, money: base.money + 500 })); expect(m.money).toBe(a.money + 500); expect(m.life.months.m1).toBe(a.money - base.money); });
+  it('the same move on both devices costs once', () => { const a = moveTo(base, 'jvc-one')!, m = mix(base, a, upd(moveTo(base, 'jvc-one')!)); expect(m.life.home).toBe('jvc-one'); expect(m.money).toBe(a.money); });
+  it('two different moves: the newer home stays, the other move costs nothing', () => { const a = moveTo(base, 'jvc-one')!, b = upd(moveTo(base, 'jvc-studio')!), m = mix(base, a, b); expect(m.life).toMatchObject({ home: 'jvc-studio', deposit: b.life.deposit }); expect(m.money).toBe(b.money); expect(m.home).toBeNull(); });
+  it('the move of one device survives a newer save of the other', () => { const a = moveTo(base, 'jvc-one')!, m = mix(base, a, upd({ ...base, xp: 900 })); expect(m.life).toMatchObject({ home: 'jvc-one', deposit: a.life!.deposit }); expect(m.money).toBe(a.money); });
+  it('a villa that both devices bought costs once, two different ones cost both', () => {
+    const rich = at({ money: 5e7 }), a = moveTo(rich, 'palm')!, b = upd(moveTo(rich, 'palm')!), c = upd(moveTo(rich, 'jumeirah')!), m = mix(rich, a, b), n = mix(rich, a, c);
+    expect(m).toMatchObject({ money: a.money, home: 'palm', properties: ['palm'] }); expect(n.money).toBe(a.money + c.money - rich.money); expect([...n.properties].sort()).toEqual(['jumeirah', 'palm']); expect(n.home).toBe('jumeirah');
+  });
+  it('a home of the story: the old deposit comes back once', () => { const old = housed(at({}), 'part-karama'), s = housed(old, 'deira'); expect(s.money - old.money).toBe(960); expect(mix(old, s, upd(housed(old, 'deira'))).money).toBe(s.money); });
+  it('drives and evenings add up, and no month is paid twice after the merge', () => {
+    let a: any = base, b: any = base; for (let i = 0; i < 20; i++) a = lived(a); for (let i = 0; i < 15; i++) b = lived(b); b = upd(wentOut(b, 'dhow')); a = wentOut(a, 'dhow');
+    const m = mix(base, a, b); expect(m.life.drives).toBe(35); expect(m.life.out.dhow).toBe(2); const next = lived(m); expect(Object.keys(next.life!.months)).toEqual(['m1']); expect(Object.keys(lived(next).life!.months)).toEqual(['m1']);
+  });
+  it('the end of the story on one device holds', () => { const s = at({ life: newLife(-1) }), m = mix(s, settled(lived(s)), upd(lived(s))); expect(m.life.from).toBeGreaterThanOrEqual(0); expect(m.life.from).toBeLessThanOrEqual(m.life.drives); });
+  it('a save without life keeps the home of the other side', () => { const { life: _, ...old } = base as any, m = mix(old, base, upd(old)); expect(m.life).toEqual(base.life); expect(m.home).toBeNull(); });
+  it('without a base the newer side counts, home and money together', () => { const m = mix(null, moveTo(base, 'jvc-one'), upd(base)); expect(m.money).toBe(base.money); expect(m.life.home).toBe('deira'); });
 });

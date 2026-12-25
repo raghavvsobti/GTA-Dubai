@@ -1,3 +1,4 @@
+import { useState } from 'preact/hooks';
 import { SaveMark } from './Account';
 import type { Key } from '../i18n';
 import type { Screen } from '../../game/api';
@@ -9,16 +10,16 @@ import { StoryPlate } from '../story';
 
 type Item = [key: Key, ic: IconName, screen: Screen | 'free', tab?: string];
 const DRIVE: Item[] = [['m_map', 'pin', 'map'], ['p_places', 'camera', 'places'], ['m_free', 'free', 'free'], ['m_missions', 'flag', 'missions'], ['m_commute', 'commute', 'missions', 'commutes'], ['m_school', 'school', 'school']];
-const LIFE: Item[] = [['m_garage', 'garage', 'garage'], ['m_showroom', 'showroom', 'showroom'], ['m_homes', 'home', 'property'], ['m_progress', 'progress', 'progress'], ['m_settings', 'settings', 'settings']];
+const LIFE: Item[] = [['m_garage', 'garage', 'garage'], ['m_showroom', 'showroom', 'showroom'], ['m_homes', 'home', 'property'], ['m_goout', 'star', 'out'], ['m_progress', 'progress', 'progress'], ['m_settings', 'settings', 'settings']];
 
 /** Closed until the licence comes. */
 const LOCKED = new Set<Key>(['m_map', 'p_places', 'm_free', 'm_missions', 'm_commute', 'm_school', 'm_showroom']);
 
 /** The main menu is an overhead gantry: direction signs across the road the player is about to drive. */
 export function Menu() {
-  const { api, tr, open, fmt } = useUi(), p = useStore(api.profile), v = useStore(api.story.view), told = !!v.state && !!v.beat, shut = !api.licensed(), own = p.cars[p.activeCar], car = own && api.cars.find(c => c.id === own.spec);
+  const { api, tr, open, fmt } = useUi(), p = useStore(api.profile), v = useStore(api.story.view), told = !!v.state && !!v.beat, shut = !api.licensed(), own = p.cars[p.activeCar], car = own && api.cars.find(c => c.id === own.spec), [why, setWhy] = useState<Key | null>(null);
   const panel = (title: Key, items: Item[]) => <nav class="sign hang gantry-sign" aria-label={tr(title)}>
-    {items.map(([k, ic, to, tab]) => <button key={k} class="dest" disabled={shut && LOCKED.has(k)} title={shut && LOCKED.has(k) ? tr('needs_licence') : undefined} onClick={() => to === 'free' ? void api.startFree() : open(to, tab)}><Icon n={shut && LOCKED.has(k) ? 'lock' : ic} size={22} /><Bi k={k} />{shut && LOCKED.has(k) && <span class="sr">{tr('needs_licence')}</span>}</button>)}
+    {items.map(([k, ic, to, tab]) => <><button key={k} class="dest" aria-disabled={shut && LOCKED.has(k)} title={shut && LOCKED.has(k) ? tr('needs_licence') : undefined} onClick={() => shut && LOCKED.has(k) ? setWhy(k) : to === 'free' ? void api.startFree() : open(to, tab)}><Icon n={shut && LOCKED.has(k) ? 'lock' : ic} size={22} /><Bi k={k} />{shut && LOCKED.has(k) && <span class="sr">{tr('needs_licence')}</span>}</button>{why === k && <p class="dest-why" role="status">{tr('needs_licence')}</p>}</>)}
   </nav>;
   return <main class="gantry"><div class="gantry-beam" aria-hidden="true" />
     <div class="gantry-signs">

@@ -10,16 +10,18 @@ import { Ctx, makeText, useInput, useStore, type UiCtx } from '../ctx';
 import { Hud } from '../hud/Hud';
 import { dict } from '../i18n';
 import { mountUI } from '../index';
+import { Homes, MonthNote, Out } from '../life';
+import { newLife } from '../../game/life';
 import { Bi } from '../parts';
 import { Icon } from '../icons';
 import { Scene } from '../Scene';
-import { CallBar, CallScreen, CreateHero, Face, LicenceMoment, Phone, RideBar, StoryCard, StoryPlate, StoryScene, YardPanel } from '../story';
+import { CallBar, CallScreen, CreateHero, Face, LicenceMoment, Phone, RideBar, StoryCard, StoryPlate, StoryScene, TaskScene, YardPanel } from '../story';
 import { CAST } from '../story/Face';
 import { nameOf } from '../story/words';
 
 const T = (en: string, ar: string, hi: string): Text => ({ en, ar, hi });
 const at: PlacePoint = { name: 'Dubai International Airport', ar: 'مطار دبي الدولي', x: 5000, y: 1000, kind: 'landmark', district: 'Al Garhoud' };
-const learn = { chapter: 'learn' };
+const learn = { chapter: 'learn' }, MED = { chapter: 'home', day: 32, at: { ...at, name: 'Medical centre', ar: 'المركز الطبي', hi: 'मेडिकल सेंटर', district: 'Al Karama' }, hour: 10, cast: [] };
 export const SAMPLE: Script = {
   chapters: [
     { id: 'land', title: T('First day', 'اليوم الأول', 'पहला दिन'), place: T('Dubai Airport and Deira', 'مطار دبي وديرة', 'दुबई एयरपोर्ट और देरा') },
@@ -45,6 +47,14 @@ export const SAMPLE: Script = {
       { id: 'karama', text: T('Karama studio', 'استوديو في الكرامة', 'करामा का स्टूडियो'), note: T('Close to Arjun and the metro.', 'قريب من أرجون والمترو.', 'अर्जुन और मेट्रो के पास।'), money: -9000, home: 'karama', reply: [{ who: 'friend', text: T('Good choice. Now we are neighbours. Dinner is on me.', 'اختيار جيد. صرنا جيرانًا. العشاء على حسابي.', 'अच्छा चुनाव। अब हम पड़ोसी हैं। खाना मेरी तरफ़ से।'), photo: 'keys' }] },
       { id: 'jlt', text: T('Lake view flat', 'شقة تطل على البحيرة', 'झील वाला फ़्लैट'), note: T('Two rooms, long way to work.', 'غرفتان، والعمل بعيد.', 'दो कमरे, काम दूर।'), money: -26000, home: 'jlt' }] },
     { id: 'card-month', t: 'card', chapter: 'home', day: 32, title: T('One month later', 'بعد شهر', 'एक महीने बाद'), goal: T('Continue.', 'تابع.', 'जारी रखें।'), text: T('One month later', 'بعد شهر واحد', 'एक महीने बाद') },
+    { id: 'medical', t: 'task', room: 'medical-hall', ...MED, title: T('Medical test', 'الفحص الطبي', 'मेडिकल टेस्ट'), goal: T('Do the medical test for your visa.', 'أجرِ الفحص الطبي لتأشيرتك.', 'वीज़ा के लिए मेडिकल टेस्ट कराएँ।'), steps: [
+      { id: 'ticket', do: 'press', text: T('Take a ticket', 'خذ تذكرة', 'टिकट लें'), say: { who: 'clerk', text: T('Good morning. Take a ticket and sit down, please. It goes fast today.', 'صباح الخير. خذ تذكرة وتفضل بالجلوس. الدور سريع اليوم.', 'सुप्रभात। टिकट लें और बैठ जाएँ। आज काम जल्दी हो रहा है।') }, after: { who: 'clerk', text: T('Number forty two. Room three, please.', 'الرقم اثنان وأربعون. الغرفة الثالثة من فضلك.', 'नंबर बयालीस। कमरा तीन में जाएँ।') } },
+      { id: 'xray', do: 'hold', sec: 3, text: T('Hold your breath', 'احبس نفسك', 'साँस रोकें'), say: { who: 'clerk', text: T('Stand close to the plate. Breathe in, and hold it until I say stop.', 'قف قريباً من اللوحة. خذ نفساً واحبسه حتى أقول لك توقف.', 'प्लेट के पास खड़े हों। साँस लें, और मेरे कहने तक रोकें।') }, after: { who: 'clerk', text: T('Breathe out. That was all.', 'أخرج النفس. انتهينا.', 'साँस छोड़ें। बस हो गया।') } }] },
+    { id: 'result-medical', t: 'chat', from: 'system', chapter: 'home', day: 32, title: T('Test result', 'نتيجة الفحص', 'टेस्ट का नतीजा'), goal: T('Read your result.', 'اقرأ نتيجتك.', 'अपना नतीजा पढ़ें।'), lines: [{ who: 'system', text: T('Medical fitness: fit.', 'اللياقة الطبية: لائق.', 'मेडिकल फ़िटनेस: फ़िट।') }] },
+    { id: 'biometrics', t: 'task', room: 'id-counter', ...MED, title: T('Fingerprints and photo', 'البصمات والصورة', 'उँगलियों के निशान और फ़ोटो'), goal: T('Give your fingerprints for the Emirates ID.', 'سجّل بصماتك للهوية الإماراتية.', 'एमिरेट्स आईडी के लिए उँगलियों के निशान दें।'), steps: [
+      { id: 'fingers', do: 'fingers', text: T('Put four fingers on the glass', 'ضع أربع أصابع على الزجاج', 'चार उँगलियाँ काँच पर रखें'), say: { who: 'clerk', text: T('Your right hand first. Four fingers together, flat on the glass.', 'اليد اليمنى أولاً. أربع أصابع معاً، مسطحة على الزجاج.', 'पहले दायाँ हाथ। चारों उँगलियाँ एक साथ, काँच पर सीधी।') } },
+      { id: 'photo', do: 'look', text: T('Take the photo', 'التقط الصورة', 'फ़ोटो लें'), say: { who: 'clerk', text: T('Now the photo. Look here, please.', 'الآن الصورة. انظر إلى هنا من فضلك.', 'अब फ़ोटो। यहाँ देखें।') } },
+      { id: 'sign', do: 'sign', text: T('Sign the form', 'وقّع الاستمارة', 'फ़ॉर्म पर साइन करें'), say: { who: 'clerk', text: T('One signature, and we are done.', 'توقيع واحد وننتهي.', 'एक साइन, और काम पूरा।') } }] },
     { id: 'chat-visa', t: 'chat', from: 'hr', chapter: 'home', day: 32, title: T('Your visa', 'تأشيرتك', 'आपका वीज़ा'), goal: T('Read the news about your visa.', 'اقرأ خبر تأشيرتك.', 'अपने वीज़ा की ख़बर पढ़ें।'), gives: 'visa', money: 4000, lines: [
       { who: 'hr', text: T('Good news, {name}. Your residence visa is ready.', 'خبر سار {name}. تأشيرة إقامتك جاهزة.', 'अच्छी ख़बर, {name}। आपका रेज़िडेंस वीज़ा तैयार है।'), photo: 'visa' }, { who: 'hr', text: T('Your salary is in your account too.', 'وراتبك في حسابك أيضًا.', 'आपका वेतन भी खाते में आ गया है।') },
       { who: 'hero', text: T('This is the best message of the month.', 'هذه أفضل رسالة في الشهر.', 'यह इस महीने का सबसे अच्छा मैसेज है।') }, { who: 'hr', text: T('Your Emirates ID follows this week.', 'تصل هويتك الإماراتية هذا الأسبوع.', 'आपकी एमिरेट्स आईडी इसी हफ़्ते आएगी।') }] },
@@ -74,7 +84,7 @@ export async function mountStory(root: HTMLElement, api: GameApi, q: URLSearchPa
   if (world) render(h(Scene, { dashes: 0 }), world);
   root.classList.add('dd'); const part = q.get('story')!, script = q.has('real') ? SCRIPT : SAMPLE, story = sampleStory(q.get('at') ?? script.beats[0].id, undefined, script), name = q.get('name') ?? 'Meera'; if (q.has('failed')) { story.failed = true; story.refresh(); }
   if (q.has('play')) await story.play(); if (q.has('answer')) story.answer(); for (let i = +(q.get('line') ?? 0); i > 0; i--) story.next(); if (q.has('pick')) story.choose(q.get('pick')!);
-  api.profile.set({ ...api.profile.value, name }); Object.assign(window, { story });
+  api.profile.set({ ...api.profile.value, name, ...(q.has('home') ? { home: null, properties: q.has('own') ? ['deira', 'marina'] : [], money: +(q.get('money') ?? 14200), life: { ...newLife(), home: q.get('home')!, deposit: 780, out: { safari: 2 }, seen: { safari: 0 } } } : {}) }); Object.assign(window, { story });
   // The whole interface with this story in it: ?story=app&at=lesson-lanes&real&screen=driving&talkreal&screen=driving&talk, plus &ring for a ringing call
   if (part === 'app') {
     const st = story.view.value.state; Object.assign(api, { story, licensed: () => story.licence === 'full', skipScene() {} }); api.profile.patch({ story: st, ...(story.licence === 'full' ? {} : { cars: [], history: [], commutes: [], level: 1, xp: 0, money: 8200 }) });
@@ -88,6 +98,8 @@ export async function mountStory(root: HTMLElement, api: GameApi, q: URLSearchPa
     const ui = useMemo<UiCtx>(() => ({ api, settings, input, tab: '', ...makeText(lang as Lang, api), toast: console.info, watch() {}, open() {}, back() {} }), [settings, input]), log = (x: string) => () => { console.info(x); root.dataset.last = x; };
     const phone = { view, script, name, onPlay: () => void story.play(), onNext: () => story.next(), onChoose: (o: string) => story.choose(o), onRead: (b: string) => story.read(b), onClose: log('close'), onAnswer: () => story.answer(), onHangUp: () => story.hangUp() }, line = SAMPLE.beats.find(b => b.id === 'lesson-1')! as Extract<Script['beats'][number], { t: 'drive' }>;
     const parts: Record<string, () => ComponentChildren> = {
+      task: () => h(TaskScene, { view, name, onAct: x => story.act(x), onNext: () => story.next(), onSkipScene: () => story.skipScene() }), homes: () => h(Homes, {}), out: () => h(Out, {}),
+      month: () => h(MonthNote, { note: { n: 3, wage: 8500, rent: 4500, food: 2600, rest: 1400, balance: 12750, ...(q.has('late') ? { rest: -900, wage: 6200, late: true, balance: 0 } : {}), ...(q.has('down') ? { movedTo: T('Partition', 'غرفة مقسّمة', 'पार्टीशन') } : {}) }, onClose: log('close') }),
       scene: () => h(StoryScene, { view, name, onNext: () => story.next(), onSkipScene: log('skip') }), card: () => view.beat?.t === 'card' && h(StoryCard, { beat: view.beat, onNext: log('next') }), phone: () => h(Phone, phone),
       call: () => h(CallScreen, { who: 'friend', ringing: q.has('ring'), line: q.has('ring') ? null : (SAMPLE.beats[3] as { lines: typeof line.lines }).lines![0], name, onAnswer: log('answer'), onHangUp: log('hang'), onNext: log('next') }),
       callbar: () => [h(Hud, {}), h(CallBar, { who: q.has('friend') ? 'friend' : 'instructor', ringing: q.has('ring'), line: line.lines![0], name, onAnswer: log('answer'), onHangUp: log('hang') })], ride: () => [h(Hud, {}), h(RideBar, { onSkip: log('skip') })],

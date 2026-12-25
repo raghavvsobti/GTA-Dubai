@@ -18,7 +18,7 @@ const LAMPS = { head: [0xffffff, 0.9], tail: [0xff1408, 0.25], brake: [0xff1006,
 export function assemble(root: THREE.Group, colour: string): CarModel {
   const u = root.userData as { plate: string; fast: boolean; eye: V3; bonnetCam: V3; bumperCam: V3; dims: CarModel['dims'] }, get = <T extends THREE.Object3D = THREE.Object3D>(n: string) => { const o = root.getObjectByName(n); if (!o) throw new Error(`car node missing: ${n}`); return o as T; };
   const tm = trimMaterial(), paint = get<THREE.Mesh>('paint'), glass = get<THREE.Mesh>('glass'), interior = get('interior');
-  paint.material = paintMaterial(colour); paint.castShadow = true; glass.material = glassMaterial(); glass.renderOrder = 5;
+  paint.material = paintMaterial(colour); paint.castShadow = true; (paint.material as THREE.Material).shadowSide = THREE.DoubleSide; /* the shell is open below, light must not pass between bumper and floor */ glass.material = glassMaterial(); glass.renderOrder = 5;
   for (const n of ['trim', 'cabin', 'steeringWheel', 'wiperBlade0', 'wiperBlade1', 'wheelFL', 'wheelFR', 'wheelRL', 'wheelRR']) { const m = get<THREE.Mesh>(n); m.material = tm; m.castShadow = n === 'trim' || n.startsWith('wheel'); }
   const lights = Object.fromEntries(Object.entries(LAMPS).map(([k, [c, off]]) => { const m = get<THREE.Mesh>(k); m.material = lampMaterial(c, off); return [k, [m]]; })) as unknown as CarModel['lights'];
   get<THREE.Mesh>('plates').material = new THREE.MeshStandardMaterial({ map: plateTexture(u.plate), roughness: 0.45 });

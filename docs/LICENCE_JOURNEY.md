@@ -23,7 +23,7 @@ What an Indian resident does today to get a light vehicle licence in Dubai, and 
 | Rent | Deposit about 5% of the yearly rent without furniture, 10% with. An agent usually takes 5% | [Gulf News, 11 extra costs](https://gulfnews.com/living-in-uae/housing/dubai-rental-costs-ejari-dewa-deposits-moving-fees-1.500296020) | 2026-12-25 | verified_secondary |
 | Studio rent per month | Deira 2,800 to 3,500. International City 2,300 to 2,800. Karama listings 42,000 to 58,000 a year | [Gulf News 2025](https://gulfnews.com/business/property/where-to-find-affordable-housing-studio-rentals-in-the-uae-experts-reveal-top-picks-for-bachelors-and-newcomers-in-2025-1.500187915), [Property Finder](https://www.propertyfinder.ae/en/rent/dubai/studio-properties-for-rent-al-karama.html) | 2026-12-25 | unverified |
 | Ejari | AED 177.75 online, about AED 220 at a counter. Issued in one or two days | [Dubizzle](https://www.dubizzle.com/blog/property/ejari-dubai), [Bayut](https://www.bayut.com/mybayut/how-to-register-ejari-complete-guide) | 2026-12-25 | verified_secondary |
-| Ejari without Emirates ID | **Sources disagree.** Most say the ID is needed. One says a passport and entry permit are sometimes accepted. The story signs with the passport and registers after the ID arrives | [Engel & Völkers](https://www.engelvoelkers.com/ae/en/resources/rent-an-apartment-without-residency-in-dubai), [Gigwise](https://www.gigwise.com/?p=47630) | 2026-12-25 | unverified |
+| Ejari without Emirates ID | **Sources disagree.** Most say the ID is needed. One says a passport and entry permit are sometimes accepted. The story registers the first Ejari with the studio, long after the ID arrived | [Engel & Völkers](https://www.engelvoelkers.com/ae/en/resources/rent-an-apartment-without-residency-in-dubai), [Gigwise](https://www.gigwise.com/?p=47630) | 2026-12-25 | unverified |
 | Airport taxi | The meter starts at AED 25, then about AED 1.75 per km | [Dubai Taxi](https://dubaitaxi.ae/en/our-services/airport-taxi) | 2026-12-25 | verified_secondary |
 | nol Silver card | AED 25 with AED 19 credit | [Emirates 24/7](https://www.emirates247.com/uae-guide/dubai-nol-card-guide-2026-which-card-should-you-get-how-much-does-it-cost-and-where-can-you-use-it/6390) | 2026-12-25 | verified_secondary |
 
@@ -75,4 +75,5 @@ What an Indian resident does today to get a light vehicle licence in Dubai, and 
 - The road test asks for 75 points of the score of this game. The game has its own way to count, so 75 here is not 75 there.
 - "The price includes the first try of each test" follows the uaeinform guide.
 - The wage of AED 8,500, the start money of AED 3,000 and the monthly rest are invented.
+- The player signs no Ejari for the partition. The first one comes with the studio on day 110.
 - Water and power are part of the rent, so the DEWA deposit (AED 2,000 for a flat) does not appear.

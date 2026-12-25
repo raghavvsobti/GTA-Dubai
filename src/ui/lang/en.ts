@@ -19,7 +19,7 @@ const ui = {
   exp_new: 'I am learning to drive', exp_new_d: 'Quiet traffic and full coaching', exp_some: 'I drive, but Dubai is new', exp_some_d: 'Normal traffic and full coaching', exp_local: 'I drive here often', exp_local_d: 'Normal traffic, coaching only on mistakes',
   ob_notice: 'Before you start', ob_notice_1: 'This is a training aid. RTA and Dubai Police do not endorse it, and it does not replace driving lessons.', ob_notice_2: 'Roads change. Always follow the real signs, signals and police directions.', ob_notice_3: 'Some lanes and speed limits are estimates. The game marks them every time.', ob_agree: 'I understand, start driving',
   // menu
-  m_drive: 'Drive', m_life: 'Your Dubai', m_map: 'Choose a destination', m_free: 'Drive freely', m_missions: 'Missions', m_commute: 'Learn my commute', m_school: 'Driving school', m_garage: 'Garage', m_showroom: 'Car showroom', m_homes: 'Homes', m_progress: 'Progress', m_settings: 'Settings',
+  m_drive: 'Drive', m_life: 'Your Dubai', m_map: 'Choose a destination', m_free: 'Drive freely', m_missions: 'Missions', m_commute: 'Learn my commute', m_school: 'Driving school', m_garage: 'Garage', m_showroom: 'Car showroom', m_goout: 'Going out', m_homes: 'Homes', m_progress: 'Progress', m_settings: 'Settings',
   m_up_next: 'Up next', m_first: 'Take your first lesson', m_next_commute: 'Practise {name}', m_next_mission: 'Try {name}', m_streak: '{n} day streak',
   // map
   map: 'Map', search_ph: 'Search a place or road', saved: 'Saved', recent: 'Recent', no_results: 'No place matches "{q}". Try a district or a road name.', no_saved: 'Tap any place on the map to save it here.',

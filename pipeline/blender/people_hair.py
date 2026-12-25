@@ -1,8 +1,8 @@
 """Hair, beards, lashes, eyes, glasses and headwear for people.py. Head space: cm, origin between the eyes. Hair is a dark cap under cards that follow the skull. Crop, beard and moustache are thin shells, cut out by a picture of dots."""
 import numpy as np
 import people_bl as bl
-from people_parts import ER, EYE, head, lids, rot, slit, smooth
-from people_sculpt import Clay, grad, sample, spline
+from people_face import ER, EYE, head, lids, slit, smooth
+from people_sculpt import Clay, grad, rot, sample, spline
 
 
 class Skull:
@@ -15,14 +15,19 @@ class Skull:
         return p
 
 
-EDGE = np.array([[0, 6.3], [.35, 6.5], [.62, 6.0], [.85, 4.4], [1.0, 2.4], [1.14, .4], [1.22, -2.0], [1.32, -2.3], [1.42, 1.0], [1.62, 2.1], [1.85, .9], [2.05, -2.2], [2.35, -5.4], [2.7, -6.9], [3.2, -7.3]])
+EDGE = np.array([[0, 6.3], [.35, 6.5], [.62, 6.0], [.85, 4.4], [1.0, 2.4], [1.14, .4], [1.22, -2.0], [1.32, -2.3], [1.42, 1.0], [1.62, 2.1], [1.85, .9], [2.05, -1.4], [2.35, -3.7], [2.7, -4.8], [3.2, -5.0]])
 def scalp(P): return P[..., 1] - np.interp(np.arctan2(np.abs(P[..., 0]), P[..., 2] + 8.5), EDGE[:, 0], EDGE[:, 1])
+
+
+def comb(P):
+    """Way of short hair: from the crown forward and down."""
+    d = P - np.array([.6, 9.6, -13.5]); w = d - np.array([0, 1, 0]) * 0; w[:, 2] += 3.5 * smooth(-6, 4, P[:, 1]); w[:, 1] -= 2.5; return w / np.maximum(np.linalg.norm(w, axis=1, keepdims=True), 1e-9)
 
 
 def beard_zone(P, kind='full'):
     """Over 0 where the beard grows, about in cm from its edge."""
-    x, y, z = np.abs(P[..., 0]), P[..., 1], P[..., 2]; cheek = np.interp(x, [0, 2.6, 3.4, 4.6, 5.6, 6.6, 8], [-5.35, -5.7, -6.0, -5.4, -4.2, -1.6, 1.0]); neck = np.interp(x, [0, 3, 6, 8], [-12.6, -11.6, -8.4, -5.0]) ; cy, _ = slit(P[..., 0]); q = np.minimum(cheek - y, y - neck); lip = np.maximum((x / 2.75) ** 2 + np.where(y > cy, (y - cy) / 1.02, (cy - y) / 1.28) ** 2, 0); q = np.minimum(q, (np.sqrt(lip) - 1) * 1.2); q = np.minimum(q, (z + 8.0) * 1.0 + np.clip(y + 3, 0, 4) * .5); soul = np.where((y < cy) & (x < 1.9), np.minimum(q, (np.abs(x - 1.25) - .42) * np.where(y > -8.75, 1, -99) + np.where(y > -8.75, 0, 200)), q)
-    if kind == 'stache': return np.minimum(np.minimum(-5.40 - .16 * x - y, y - (cy + .52 - .42 * smooth(1.8, 3.1, x))), 3.15 - x)
+    x, y, z = np.abs(P[..., 0]), P[..., 1], P[..., 2]; cheek = np.where(x > 2.6, np.interp(z, [-9.5, -7.4, -5.6, -3.8, -2, -.6, .6], [1.2, .2, -2.3, -4.3, -5.5, -6.0, -5.7]), -5.5); neck = np.interp(x, [0, 3, 6, 8], [-12.6, -11.6, -8.4, -5.0]) ; cy, _ = slit(P[..., 0]); q = np.minimum(cheek - y, y - neck); lip = np.maximum((x / 2.75) ** 2 + np.where(y > cy, (y - cy) / 1.02, (cy - y) / 1.28) ** 2, 0); q = np.minimum(q, (np.sqrt(lip) - 1) * 1.2); q = np.minimum(q, np.where(z < -6.6, 7.35 - x, 9)); q = np.minimum(q, (z + 8.2) * 1.0 + np.clip(y + 3, 0, 4) * .5); soul = np.where((y < cy) & (x < 1.9), np.minimum(q, (np.abs(x - 1.25) - .42) * np.where(y > -8.75, 1, -99) + np.where(y > -8.75, 0, 200)), q)
+    if kind == 'stache': return np.minimum(np.minimum(-5.40 - .16 * x - y, y - (cy + .52 - .42 * smooth(1.8, 3.1, x))), np.minimum(3.15 - x, z + 4))
     return soul
 
 
@@ -82,7 +87,7 @@ def style(name, sk):
     """Cards of one style, near and far."""
     out = []
     for far in (0, 1):
-        c = Cards(); K = dict(side=(330, 95), curly=(400, 110), long=(250, 80), bun=(250, 80))[name][far]; R, r = roots(sk, K, 7); wide = 1.0 if not far else 1.75
+        c = Cards(); K = dict(side=(290, 95), curly=(400, 110), long=(195, 80), bun=(215, 80))[name][far]; R, r = roots(sk, K, 7); wide = 1.0 if not far else 1.75
         for p in R:
             n = sk.out(p[None])[0]; a = np.arctan2(abs(p[0]), p[2] + 8.5); top = smooth(6.0, 9.3, p[1] + .0 * p[2]); sd = 1. if p[0] > 3.2 else -1.; j = r.normal(0, .16, 3); cell = 'straight'; z01 = smooth(-15, -1, p[2]); W = 0.
             if name == 'side':

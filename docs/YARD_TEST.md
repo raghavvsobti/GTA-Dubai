@@ -37,7 +37,7 @@ No source gave bay sizes, the slope of the hill, the stopping distance or the po
 | Time for hill and brake | 120 s and 90 s | our own |
 | Hill | 13 % slope, 1.3 m high, stop at most 1.5 m before the line, handbrake for 2 s | our own |
 | Roll back | more than 30 cm costs 2 points, more than 50 cm fails | our own. The unverified pages fail at 30 cm |
-| Emergency brake | 40 km/h, a call at a random place, reaction within 1 s, stop within 20 m (26 m in rain) | our own. **The handbook says 20 to 30 km/h** |
+| Emergency brake | 30 km/h, a call at a random place, reaction within 1 s, stop within 14 m (18 m in rain) | speed: the handbook excerpt says 20 to 30 km/h. The rest is our own |
 | Plot | 90 x 55 m | our own |
 
 All values are constants at the top of `src/game/yard.ts` (`RULE`, `LIMIT`, `MOVES`, `FAULTS`, `layoutYard`). `RULE.brakeKmh` sets the speed of the emergency brake.
@@ -47,8 +47,8 @@ All values are constants at the top of `src/game/yard.ts` (`RULE`, `LIMIT`, `MOV
 | Points | Fault |
 | --- | --- |
 | 1 | no look in the mirror before moving off, no signal before the turn to the bay, one correction too many |
-| 2 | no seat belt, a wheel on a line, roll back over 30 cm, brakes before the call, reaction after more than 1 s, over 50 km/h |
-| 4 | cone, kerb or wall, time, roll back over 50 cm, no stop at the hill line, stopping distance, 40 km/h not reached, left the area, wrong way round in the bay |
+| 2 | no seat belt, a wheel on a line, roll back over 30 cm, brakes before the call, reaction after more than 1 s, over 40 km/h |
+| 4 | cone, kerb or wall, time, roll back over 50 cm, no stop at the hill line, stopping distance, 30 km/h not reached, left the area, wrong way round in the bay |
 
 A test runs every task in a row without help lines. The first failed manoeuvre ends it. In practice a failed try starts again from the blue box after three seconds, and the ground shows the way: white dashes forward, yellow dashes in reverse.
 

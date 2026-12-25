@@ -134,7 +134,7 @@ export function AccountPanel() {
   const leave = () => void sync.signOut().then(ok => setLose(!ok));
   return <section class="acc-panel"><p><b>{w('as', { user: s.user })}</b></p><SaveMark />
     {s.save === 'offline' && <p class="hint">{w('s_offline_d')}</p>}{s.last && <p class="hint">{w('last', { when: fmt.date(s.last) })}</p>}
-    {out ? <><Fault /><Entry step={step === 'forgot' ? 'forgot' : 'in'} go={x => setStep(x === 'forgot' ? x : 'in')} user={s.user} key={s.user} /></> : !lose && <><div class="acts"><Btn ic="restart" disabled={s.save === 'saving'} onClick={() => void sync.now()}>{w('now')}</Btn><Btn ic="exit" disabled={s.busy} onClick={leave}>{w(s.busy ? 'busy' : 'out')}</Btn></div><p class="hint">{w('out_d')}</p></>}
+    {out ? <Entry step={step === 'forgot' ? 'forgot' : 'in'} go={x => setStep(x === 'forgot' ? x : 'in')} user={s.user} key={s.user} /> : !lose && <><div class="acts"><Btn ic="restart" disabled={s.save === 'saving'} onClick={() => void sync.now()}>{w('now')}</Btn><Btn ic="exit" disabled={s.busy} onClick={leave}>{w(s.busy ? 'busy' : 'out')}</Btn></div><p class="hint">{w('out_d')}</p></>}
     {out && !lose && <Btn look="quiet" ic="trash" onClick={() => setLose(true)}>{w('out_clear')}</Btn>}
     {lose && <div class="problem" role="alert"><p>{w(out ? 'out_ask_exp' : 'out_ask')}</p><div class="acts">{!out && <Btn onClick={leave} disabled={s.busy}>{w('retry')}</Btn>}<Btn look="danger" onClick={() => void sync.signOut(true)}>{w(out ? 'out_clear' : 'out_any')}</Btn><Btn look="quiet" onClick={() => setLose(false)}>{w('cancel')}</Btn></div></div>}
     {!out && <Tools />}

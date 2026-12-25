@@ -9,6 +9,7 @@
 | `03_fetch_dem.py` | Bare earth height field from AWS Terrain Tiles |
 | `04_build_network.py` | The drivable network: nodes, edges, lanes, limits, signals, signs, turn bans |
 | `04b_align_lanes.py` | Ramps start at the outer lane and stay level with it until they are clear of it |
+| `04c_bridge_heights.py` | Bridges listed in `data/bridges.json` rise to their published clearance over the water, and their ramps follow at 4.5 % |
 | `05_build_tiles.py` | 4,900 tiles of 1 km |
 | `06_build_index.py` | Routing graph, names, places, districts, Salik gates, manifest |
 | `07_build_far.py`, `08_satellite.py` | Horizon ground and Sentinel-2 ground colour |

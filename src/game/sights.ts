@@ -66,7 +66,7 @@ export class Blocks {
 
 /** What the rule needs to know about the car. cls and lane come from the road under it, null beside the roads. */
 export interface Passer { x: number; y: number; z: number; heading: number; /** m/s */ v: number; /** km/h, 0 when unknown */ limit: number; road: { cls: number; lane: number } | null }
-export const RULE = { /** seconds the car stands */ stop: 3, /** metres to the place when you stop */ near: 250, /** seconds the place is in view while you pass */ pass: 2.5, /** km/h over the limit that still count as normal */ over: 3, /** km/h under which nothing counts as passing */ slow: 8, /** metres driven before anything counts */ first: 150, /** half of the view ahead, radians */ view: 1.2 };
+export const RULE = { /** seconds the car stands */ stop: 3, /** metres to the place when you stop */ near: 250, /** seconds the place is in view while you pass */ pass: 2.5, /** km/h over the limit that still count as normal */ over: 3, /** km/h under which nothing counts as passing */ slow: 8, /** metres driven before anything counts */ first: 150, /** half of the view ahead, radians */ view: 1.2, /** metres: this close, the houses of an old quarter hide nothing */ beside: 40 };
 
 /** Decides when a place counts as seen. Two ways: stop near it where stopping is allowed, or pass it within its range, ahead of you, with a clear view, at or under the limit.
  *  Speed never helps: above the limit the time in view starts again. */
@@ -82,7 +82,7 @@ export class SightRule {
     for (const s of this.list) {
       if (seen.has(s.n) || Math.abs(s.x - c.x) > 6000 || Math.abs(s.y - c.y) > 6000) continue; const d = gap(s, c.x, c.y);
       if (stop && d < RULE.near) { out.push(s); continue; }
-      const a = Math.atan2(s.y - c.y, s.x - c.x) - c.heading, by = calm && d < sightRange(s) && Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < RULE.view && (!w || clearView(this.blocks.ground(w, s, sightRange(s) + s.r), c.x, c.y, c.z + 1.4, s)); if (!by) { this.held.delete(s.n); continue; }
+      const a = Math.atan2(s.y - c.y, s.x - c.x) - c.heading, by = calm && (d < RULE.beside || d < sightRange(s) && Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < RULE.view && (!w || clearView(this.blocks.ground(w, s, sightRange(s) + s.r), c.x, c.y, c.z + 1.4, s))); if (!by) { this.held.delete(s.n); continue; }
       const q = (this.held.get(s.n) ?? 0) + t; if (q < RULE.pass) this.held.set(s.n, q); else { this.held.delete(s.n); out.push(s); }
     }
     return out;
@@ -100,7 +100,7 @@ export class ArcCamera {
   constructor(readonly s: Sight) {}
   /** aspect = width / height of the picture, fov in degrees from top to bottom */
   aim(w: Pick<World, 'terrain' | 'buildingsNear'>, aspect: number, fov: number) {
-    const s = this.s, t = Math.tan(fov * Math.PI / 360), h = t * Math.min(1.6, aspect), v = t * .72; this.asp = aspect; this.dist = Math.max(45, Math.min(1500, Math.max(s.h * .62 / v, s.r * 1.05 / h) + s.r * .35)); const home = Math.atan2(s.ay - s.y, s.ax - s.x), N = 36;
+    const s = this.s, t = Math.tan(fov * Math.PI / 360), h = t * Math.min(1.6, aspect), v = t * .64; this.asp = aspect; this.dist = Math.max(45, Math.min(1500, Math.max(s.h * .62 / v, s.r * 1.05 / h) + s.r * .35)); const home = Math.atan2(s.ay - s.y, s.ax - s.x), N = 36;
     for (this.el = s.h > 120 ? .16 : s.h > 40 ? .28 : .42; ; this.el += .12) {
       const ok = Array.from({ length: N }, (_, i) => this.free(w, i / N * Math.PI * 2)); if (ok.every(Boolean)) { this.az = home; this.half = Math.PI; break; }
       let best = 0, mid = 0, bd = 9; for (let i = 0; i < N; i++) { if (!ok[i] || ok[(i + N - 1) % N]) continue; let n = 0; while (ok[(i + n) % N]) n++; const m = (i + (n - 1) / 2) / N * Math.PI * 2, d = Math.abs(Math.atan2(Math.sin(m - home), Math.cos(m - home))); if (n > best + 2 || n > best - 3 && d < bd && n > 5) { best = n; mid = m; bd = d; } }

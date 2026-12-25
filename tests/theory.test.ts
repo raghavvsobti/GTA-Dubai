@@ -4,7 +4,7 @@ import { actorAt, CLIPS, egoAt, inSpan, LANE, SIZE, type Clip } from '../src/gam
 import { describe as inWords } from '../src/game/theory/describe';
 import { Clock, drawClips, drawPaper, drawPractice, grade, isRight, QUOTA, scoreHazard, TEST, TOPICS } from '../src/game/theory/engine';
 import { QUESTIONS } from '../src/game/theory/questions';
-import { ruleLevel, SOURCES, sourceOf } from '../src/game/theory/sources';
+import { levelOf, sourceOf } from '../src/game/theory/sources';
 import { STRINGS } from '../src/ui/screens/Theory';
 import { SIGNS } from '../src/ui/signs/Sign';
 
@@ -18,9 +18,18 @@ describe('question bank', () => {
   test('has at least 120 questions with unique ids', () => { expect(QUESTIONS.length).toBeGreaterThanOrEqual(120); expect(new Set(QUESTIONS.map(q => q.id)).size).toBe(QUESTIONS.length); for (const l of LANGS) expect(new Set(QUESTIONS.map(q => q.ask[l] + JSON.stringify(q.pic ?? ''))).size).toBe(QUESTIONS.length); });
   test('is complete and clean in three languages', () => expect(QUESTIONS.flatMap(q => [q.ask, ...q.options, q.why].flatMap(t => faults(q.id, t)))).toEqual([]));
   test('offers 3 or 4 different options, so only one is right', () => { for (const q of QUESTIONS) { expect([3, 4], q.id).toContain(q.options.length); for (const l of LANGS) expect(new Set(q.options.map(o => o[l].trim())).size, `${q.id} ${l}`).toBe(q.options.length); } });
-  test('names a source for every answer and uses no unverified rule', () => { for (const q of QUESTIONS) { const s = sourceOf(q.ref); expect(s, q.id).toBeTruthy(); expect(s!.url, q.id).toMatch(/^https:\/\//); if (!(q.ref in SOURCES)) expect(ruleLevel(q.ref), `${q.id} ${q.ref}`).toMatch(/^verified_/); } });
+  test('names a source for every answer and uses no unverified rule', () => { for (const q of QUESTIONS) { const s = sourceOf(q.ref); expect(s, q.id).toBeTruthy(); expect(s!.url, q.id).toMatch(/^https:\/\//); expect(levelOf(q.ref), `${q.id} ${q.ref}`).toMatch(/^verified_/); } });
   test('shows only signs we have drawn, and describes every picture', () => { expect(SIGNS.length).toBeGreaterThanOrEqual(30); for (const q of QUESTIONS) if (q.pic) { if (q.pic.t === 'sign') expect(SIGNS, q.id).toContain(q.pic.id); for (const l of LANGS) expect(inWords(q.pic, l), `${q.id} ${l}`).toMatch(SCRIPT[l]); } });
   test('has enough questions for two different papers per topic', () => { for (const t of TOPICS) expect(QUESTIONS.filter(q => q.topic === t).length, t).toBeGreaterThanOrEqual(QUOTA[t] * 2); });
+});
+
+/** Letters without the marks above and below them, close to what a reader sees. */
+const width = (s: string) => [...s].filter(c => !/\p{M}/u.test(c)).length;
+/** Share of right answers as long as the longest option, and as short as the shortest. A tie counts. options[0] is right. */
+const tell = (sets: Text[][], l: typeof LANGS[number]) => { const n = sets.map(o => o.map(t => width(t[l]))), part = (f: (r: number, w: number[]) => boolean) => n.filter(([r, ...w]) => f(r, w)).length / n.length; return { longest: part((r, w) => r >= Math.max(...w)), shortest: part((r, w) => r <= Math.min(...w)) }; };
+test.each(LANGS)('the length of an option does not give the right answer away: %s', l => {
+  const q = tell(QUESTIONS.map(x => x.options), l), c = tell(CLIPS.map(x => x.ask), l);
+  expect(q.longest).toBeLessThanOrEqual(.35); expect(q.shortest).toBeGreaterThanOrEqual(.2); expect(q.shortest).toBeLessThanOrEqual(.45); expect(c.longest).toBeLessThanOrEqual(.35);
 });
 
 describe('texts of the screen', () => {

@@ -1,7 +1,8 @@
 import type { Dict, SayContext } from '../i18n';
 import base from './content/ar';
 import { STORY_WORDS } from '../../game/story/missions';
-const content = { ...STORY_WORDS.ar, ...base };
+import { OUTING_WORDS } from '../../game/story/outings';
+const content = { ...OUTING_WORDS.ar, ...STORY_WORDS.ar, ...base };
 
 const ui: Dict['ui'] = {
   app: 'قُد في دبي', tagline: 'تعلّم الطرق الحقيقية قبل أن تقودها',
@@ -16,7 +17,7 @@ const ui: Dict['ui'] = {
   ob_step: 'الخطوة {n} من {of}', ob_hello: 'اختر لغتك', ob_name: 'بماذا نناديك؟', ob_name_ph: 'اسمك', ob_controls: 'كيف ستقود؟', ob_exp: 'ما مدى معرفتك بالقيادة في دبي؟',
   exp_new: 'أتعلّم القيادة', exp_new_d: 'حركة هادئة وتوجيه كامل', exp_some: 'أقود، لكن دبي جديدة عليّ', exp_some_d: 'حركة عادية وتوجيه كامل', exp_local: 'أقود هنا كثيراً', exp_local_d: 'حركة عادية وتوجيه عند الخطأ فقط',
   ob_notice: 'قبل أن تبدأ', ob_notice_1: 'هذه أداة تدريب. لم تعتمدها هيئة الطرق والمواصلات ولا شرطة دبي، ولا تغني عن دروس القيادة.', ob_notice_2: 'الطرق تتغيّر. اتبع دائماً اللوحات والإشارات وتعليمات الشرطة على الطريق.', ob_notice_3: 'بعض المسارات وحدود السرعة تقديرية. تضع اللعبة علامة عليها كل مرة.', ob_agree: 'فهمت، ابدأ القيادة',
-  m_drive: 'القيادة', m_life: 'حياتك في دبي', m_map: 'اختر وجهة', m_free: 'قيادة حرة', m_missions: 'المهام', m_commute: 'طريقي اليومي', m_school: 'مدرسة القيادة', m_garage: 'المرآب', m_showroom: 'معرض السيارات', m_homes: 'المنازل', m_progress: 'التقدّم', m_settings: 'الإعدادات',
+  m_drive: 'القيادة', m_life: 'حياتك في دبي', m_map: 'اختر وجهة', m_free: 'قيادة حرة', m_missions: 'المهام', m_commute: 'طريقي اليومي', m_school: 'مدرسة القيادة', m_garage: 'المرآب', m_showroom: 'معرض السيارات', m_goout: 'الخروج', m_homes: 'المنازل', m_progress: 'التقدّم', m_settings: 'الإعدادات',
   m_up_next: 'التالي', m_first: 'خذ درسك الأول', m_next_commute: 'تدرّب على {name}', m_next_mission: 'جرّب {name}', m_streak: 'أيام متتالية: {n}',
   map: 'الخريطة', search_ph: 'ابحث عن مكان أو طريق', saved: 'المحفوظة', recent: 'الأخيرة', no_results: 'لا يوجد مكان يطابق "{q}". جرّب اسم منطقة أو طريق.', no_saved: 'اضغط على أي مكان في الخريطة لحفظه هنا.',
   from: 'من', to: 'إلى', stop_n: 'توقّف {n}', my_position: 'موقعي', pick_dest: 'اضغط على الخريطة أو ابحث عن وجهة', set_from: 'ابدأ من هنا', set_to: 'قُد إلى هنا', add_stop: 'أضف توقّفاً', save_place: 'احفظ المكان', place_saved: 'حُفظ المكان', remove: 'إزالة', drive_from_here: 'ابدأ القيادة هنا',

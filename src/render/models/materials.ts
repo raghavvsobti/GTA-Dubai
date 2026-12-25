@@ -10,14 +10,16 @@ const AO_CHUNK = `float ambientOcclusion = vORM.x; reflectedLight.indirectDiffus
 /** Vertex colour plus `aORM` (baked occlusion, roughness, metalness), so chrome, rubber, leather and plastic share one draw call. */
 export function patchORM(m: THREE.MeshStandardMaterial, rm = true): void {
   m.onBeforeCompile = s => {
-    s.vertexShader = 'attribute vec3 aORM; varying vec3 vORM;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vORM = aORM;');
-    let f = 'varying vec3 vORM;\n' + s.fragmentShader.replace('#include <aomap_fragment>', AO_CHUNK);
+    s.vertexShader = 'attribute vec3 aORM; varying vec3 vORM;' + (rm ? '\n' : ' varying float vEnd;\n') + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vORM = aORM;' + (rm ? '' : ' vEnd = smoothstep( 1.5, 1.7, abs( position.x ) );'));
+    let f = (rm ? '' : 'varying float vEnd; ') + 'varying vec3 vORM;\n' + s.fragmentShader.replace('#include <aomap_fragment>', AO_CHUNK);
+    // the walls of the door gaps lie in the shade of their own panel; nose and tail keep their light
+    if (!rm) f = f.replace('float ambientOcclusion = vORM.x;', 'float ambientOcclusion = vORM.x, lit = max( smoothstep( .45, .68, vORM.x ), vEnd ); reflectedLight.directDiffuse *= lit; reflectedLight.directSpecular *= lit;\n#ifdef USE_CLEARCOAT\n clearcoatSpecularDirect *= lit;\n#endif\n');
     if (rm) f = f.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vORM.y;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vORM.z;');
     s.fragmentShader = f;
   };
   m.customProgramCacheKey = () => 'ddORM' + rm; m.userData.rm = true;
 }
-export function trimMaterial(): THREE.MeshStandardMaterial { const m = new THREE.MeshStandardMaterial({ vertexColors: true }); patchORM(m); return m; }
+export function trimMaterial(): THREE.MeshStandardMaterial { const m = new THREE.MeshStandardMaterial({ vertexColors: true, shadowSide: THREE.DoubleSide }); patchORM(m); return m; }
 export function paintMaterial(colour: string, metal = 0.55, rough = 0.38): THREE.MeshPhysicalMaterial {
   const m = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(colour), metalness: metal, roughness: rough, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1 }); patchORM(m, false); return m;
 }

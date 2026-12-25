@@ -97,6 +97,7 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
 
   function structure(e: Edge, st: Station[], W: number, zAt: (q: Station, l: number) => number) {
     const tun = !!(e.flags & (EF.TUNNEL | EF.COVERED)), hR = 5.6;
+    /** A tunnel roof stays under the ground above it where 4.5 m of air remain. */ const roofAt = (z: number, x: number, y: number) => Math.max(z + 4.5, Math.min(z + hR, terrainAt(t, x, y) - .15));
     for (const side of [-1, 1]) {
       for (let i = 0; i < st.length - 1; i++) {
         const a = st[i], b = st[i + 1], up = Math.max(a.o, b.o), dn = Math.min(a.o, b.o);
@@ -112,7 +113,7 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
         };
         const ox0 = x0 + nx * th, oy0 = y0 - nz * th, ox1 = x1 + nx * th, oy1 = y1 - nz * th; void k;
         if (dn <= -.3 && (tun || up <= .3)) {
-          const top0 = tun ? z0 + hR : g0 + .9, top1 = tun ? z1 + hR : g1 + .9;
+          const top0 = tun ? roofAt(z0, x0, y0) : g0 + .9, top1 = tun ? roofAt(z1, x1, y1) : g1 + .9;
           face(x0, y0, x1, y1, z0 - .1, z1 - .1, top0, top1, -1, tun ? 2 : 1);
           if (!tun) { face(ox0, oy0, ox1, oy1, g0 - .3, g1 - .3, top0, top1, 1, 1); cap(x0, y0, x1, y1, ox0, oy0, ox1, oy1, top0, top1, side, a.s); }
         } else if (up >= .3) {
@@ -126,7 +127,7 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
       const a = st[i], b = st[i + 1], deck = Math.min(a.o, b.o) > 3; if (!deck && !tun) continue;
       if (tun && !deck && Math.max(a.o, b.o) > -2) continue;
       const v = wall.count, off = deck ? -1.3 : hR, ny = -1;
-      for (const [q, s] of [[a, -1], [a, 1], [b, 1], [b, -1]] as [Station, number][]) { const L = s * (W + .35) * q.k; wall.v(q.x + q.ty * L, zAt(q, 0) + off, -(q.y - q.tx * L), 0, ny, 0, { aWall: [deck ? 0 : 2, q.s] }); }
+      for (const [q, s] of [[a, -1], [a, 1], [b, 1], [b, -1]] as [Station, number][]) { const L = s * (W + .35) * q.k, X = q.x + q.ty * L, Y = q.y - q.tx * L, z = zAt(q, 0); wall.v(X, deck ? z + off : roofAt(z, X, Y), -Y, 0, ny, 0, { aWall: [deck ? 0 : 2, q.s] }); }
       wall.quad(v, v + 3, v + 2, v + 1);
     }
     // Piers under long decks
@@ -196,10 +197,10 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
   for (const m of t.medians) slab(m, 1, KERB, true);
 
   // Terrain
-  const ground = new Builder({ uv: 2 }), n = t.hn - 1, cs = 1000 / n, G = (x: number, y: number) => terrainAt(t, x, y) - GROUND_DROP;
-  for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const x = i * cs, y = j * cs, nx = terrainAt(t, x - cs, y) - terrainAt(t, x + cs, y), ny = terrainAt(t, x, y - cs) - terrainAt(t, x, y + cs), l = Math.hypot(nx, ny, 2 * cs); ground.v(x, G(x, y), -y, nx / l, 2 * cs / l, -ny / l, { uv: [i / n, j / n] }); }
+  const ground = new Builder({ uv: 2, aOpen: 1 }), open = openLand(t), n = t.hn - 1, cs = 1000 / n, G = (x: number, y: number) => terrainAt(t, x, y) - GROUND_DROP;
+  for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const x = i * cs, y = j * cs, nx = terrainAt(t, x - cs, y) - terrainAt(t, x + cs, y), ny = terrainAt(t, x, y - cs) - terrainAt(t, x, y + cs), l = Math.hypot(nx, ny, 2 * cs); ground.v(x, G(x, y), -y, nx / l, 2 * cs / l, -ny / l, { uv: [i / n, j / n], aOpen: [open(x, y)] }); }
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { if (t.skip?.[j * n + i]) continue; const a = j * (n + 1) + i, b = a + 1, c = a + n + 2, d = a + n + 1; ground.i.push(a, b, c, a, c, d); }
-  for (const p of t.patch) { const { o, h } = flatten(p), tri = earcut(o, h), b = ground.count; for (let i = 0; i < o.length; i += 2) ground.v(o[i], G(o[i], o[i + 1]), -o[i + 1], 0, 1, 0, { uv: [o[i] / 1000, o[i + 1] / 1000] }); const s = area2(p[0]) > 0; for (let i = 0; i < tri.length; i += 3) s ? ground.i.push(b + tri[i], b + tri[i + 1], b + tri[i + 2]) : ground.i.push(b + tri[i], b + tri[i + 2], b + tri[i + 1]); }
+  for (const p of t.patch) { const { o, h } = flatten(p), tri = earcut(o, h), b = ground.count; for (let i = 0; i < o.length; i += 2) ground.v(o[i], G(o[i], o[i + 1]), -o[i + 1], 0, 1, 0, { uv: [o[i] / 1000, o[i + 1] / 1000], aOpen: [open(o[i], o[i + 1])] }); const s = area2(p[0]) > 0; for (let i = 0; i < tri.length; i += 3) s ? ground.i.push(b + tri[i], b + tri[i + 1], b + tri[i + 2]) : ground.i.push(b + tri[i], b + tri[i + 2], b + tri[i + 1]); }
   fixWinding(ground);
 
   const water = new Builder({ aW: 1 });
@@ -207,7 +208,7 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
     const { o, h } = flatten(w.rings), tri = earcut(o, h), b = water.count; for (let i = 0; i < o.length; i += 2) water.v(o[i], w.z, -o[i + 1], 0, 1, 0, { aW: [0] }); for (const i of tri) water.i.push(b + i);
     for (let ri = 0; ri < w.rings.length; ri++) { const r = w.rings[ri]; for (let i = 0; i < r.length; i += 2) { const c = (i + 2) % r.length, x0 = r[i], y0 = r[i + 1], x1 = r[c], y1 = r[c + 1];
       if ((x0 < .2 && x1 < .2) || (y0 < .2 && y1 < .2) || (x0 > 999.8 && x1 > 999.8) || (y0 > 999.8 && y1 > 999.8)) continue;
-      const d = norm(x1 - x0, y1 - y0), v = wall.count, at = { aWall: [3, 0] }; wall.v(x0, w.z - .6, -y0, -d[1], 0, -d[0], at); wall.v(x1, w.z - .6, -y1, -d[1], 0, -d[0], at); wall.v(x1, G(x1, y1), -y1, -d[1], 0, -d[0], at); wall.v(x0, G(x0, y0), -y0, -d[1], 0, -d[0], at); wall.i.push(v, v + 1, v + 2, v, v + 2, v + 3, v, v + 2, v + 1, v, v + 3, v + 2); } }
+      const d = norm(x1 - x0, y1 - y0), v = wall.count, at = { aWall: [3, w.z] }; wall.v(x0, w.z - .6, -y0, -d[1], 0, -d[0], at); wall.v(x1, w.z - .6, -y1, -d[1], 0, -d[0], at); wall.v(x1, G(x1, y1), -y1, -d[1], 0, -d[0], at); wall.v(x0, G(x0, y0), -y0, -d[1], 0, -d[0], at); wall.i.push(v, v + 1, v + 2, v, v + 2, v + 3, v, v + 2, v + 1, v, v + 3, v + 2); } }
   }
   fixWinding(water);
 
@@ -220,8 +221,17 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
     const c = [0, 0, 0]; let n = 0; const add = (x: number, y: number) => { const u = Math.max(0, Math.min(127, Math.round(x * .127))), v = Math.max(0, Math.min(127, Math.round((1000 - y) * .127))), k = (v * 128 + u) * 4; for (let d = 0; d < 3; d++) c[d] += lin(seen[k + d]); n++; };
     for (let i = 1; i < 6; i++) for (let j = 1; j < 6; j++) { const x = x0 + (x1 - x0) * i / 6, y = y0 + (y1 - y0) * j / 6; if (inPoly(r, x, y)) add(x, y); } if (!n) add((x0 + x1) / 2, (y0 + y1) / 2); return c.map(v => Math.max(.02, v / n));
   };
-  const extrude = (b: Builder, rings: Float32Array[], z0: number, z1: number, kind: number, seed: number, roof: number, rh: number, inferred: number) => {
-    const hgt = z1 - z0, aRoof = roofOf(rings[0]), bal = detail > 0 ? balconies(kind, seed / 65536, hgt) : null;
+  /** Top and back of the parapet along one wall, with a mitre at both corners. The normals lean over the outer edge, so the edge catches the light like a bevel. */
+  const coping = (b: Builder, r: Float32Array, a: number, c: number, ccw: boolean, nx: number, nz: number, l: number, zt: number, z1: number, hgt: number, kind: number, seed: number, inferred: number, aRoof: number[]) => {
+    const n = r.length, W = .26, at = { aFace: [0, 0, l, hgt], aB: [kind, seed / 65536, inferred, 2], aRoof }, end = (i: number, step: number): [number, number] => { // inner corner: the point W inside of both walls
+      const q = (i + step * (ccw ? 2 : n - 2) + n) % n, dx = r[q] - r[i], dy = r[q + 1] - r[i + 1], k = Math.hypot(dx, dy) || 1, mx = step > 0 ? dy / k : -dy / k, my = step > 0 ? -dx / k : dx / k, ox = nx, oy = -nz, d = 1 + mx * ox + my * oy, f = W / Math.max(.35, d); return [r[i] - (mx + ox) * f, r[i + 1] - (my + oy) * f]; };
+    const p = end(a, -1), q = end(c, 1), v = b.count, row = (P: ArrayLike<number>, i: number, Q: ArrayLike<number>, j: number, z: number, o: number, up: number) => { const f = 1 / Math.hypot(o, up); b.v(P[i], z, -P[i + 1], nx * o * f, up * f, nz * o * f, at); b.v(Q[j], z, -Q[j + 1], nx * o * f, up * f, nz * o * f, at); };
+    row(r, a, r, c, zt, .8, 1); row(p, 0, q, 0, zt + .03, -.25, 1); row(p, 0, q, 0, zt - .04, -1, .2); row(p, 0, q, 0, z1, -1, 0); b.quad(v, v + 1, v + 3, v + 2); b.quad(v + 4, v + 5, v + 7, v + 6);
+  };
+  /** Height of the wall above the roof. Mosques, warehouses, sheds and small huts have none. bare: something stands on this roof. */
+  const parapet = (r: Float32Array, kind: number, hgt: number, bare: boolean) => { if (detail < 1 || bare || hgt < 3 || kind === 3 || kind === 5 || kind === 10) return 0; const a = Math.abs(area2(r)) / 2; return a < 45 ? 0 : hgt > 60 ? 1.5 : .95; };
+  const extrude = (b: Builder, rings: Float32Array[], z0: number, z1: number, kind: number, seed: number, roof: number, rh: number, inferred: number, bare = false) => {
+    const hgt = z1 - z0, para = roof && rh > .2 ? 0 : parapet(rings[0], kind, hgt, bare), zt = z1 + para, aRoof = roofOf(rings[0]), bal = detail > 0 ? balconies(kind, seed / 65536, hgt) : null;
     for (let ri = 0; ri < rings.length; ri++) {
       const r = rings[ri], ccw = area2(r) > 0 === (ri === 0); let u = 0;
       for (let i = 0; i < r.length; i += 2) {
@@ -229,7 +239,7 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
         const x0 = r[a], y0 = r[a + 1], x1 = r[c], y1 = r[c + 1], l = Math.hypot(x1 - x0, y1 - y0); if (l < .05) continue;
         const nx = (y1 - y0) / l, nz = (x1 - x0) / l, v = b.count;
         const V = (x: number, y: number, z: number, U: number) => b.v(x, z, -y, nx, 0, nz, { aFace: [U, z - z0, l, hgt], aB: [kind, seed / 65536, inferred, 0], aRoof });
-        V(x0, y0, z0 - 1, 0); V(x1, y1, z0 - 1, l); V(x1, y1, z1, l); V(x0, y0, z1, 0); b.quad(v, v + 1, v + 2, v + 3); u += l; if (bal) out.wall(bal, x0, y0, x1, y1, l, z0, hgt);
+        V(x0, y0, z0 - 1, 0); V(x1, y1, z0 - 1, l); V(x1, y1, zt, l); V(x0, y0, zt, 0); b.quad(v, v + 1, v + 2, v + 3); if (para && l > .5) coping(b, r, a, c, ccw, nx, nz, l, zt, z1, hgt, kind, seed, inferred, aRoof); u += l; if (bal) out.wall(bal, x0, y0, x1, y1, l, z0, hgt);
       }
     }
     const o0 = rings[0];
@@ -247,9 +257,9 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
   for (const b of t.buildings) {
     if (b.kind === 9 || b.flags & 4) continue;
     if (detail < 1 && b.h < 6 && (b.maxx - b.minx) * (b.maxy - b.miny) < 120) continue;
-    const g = baseOf(b, t); extrude(q4(b.minx, b.miny), b.rings, g + b.mh, g + b.h, b.kind, b.seed, 0, 0, b.flags & 1);
+    const g = baseOf(b, t); extrude(q4(b.minx, b.miny), b.rings, g + b.mh, g + b.h, b.kind, b.seed, 0, 0, (b.flags & 1) + (b.mh > 1.5 ? 2 : 0));
   }
-  for (const p of t.parts) { const g = terrainAt(t, p.rings[0][0], p.rings[0][1]); extrude(q4(p.rings[0][0], p.rings[0][1]), p.rings, g + p.mh, g + p.h - (p.roof ? p.rh : 0), p.kind, 4000 + Math.round(p.h * 7) % 9000, p.roof, p.rh, 0); }
+  for (const p of t.parts) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let i = 0; i < p.rings[0].length; i += 2) { x0 = Math.min(x0, p.rings[0][i]); x1 = Math.max(x1, p.rings[0][i]); y0 = Math.min(y0, p.rings[0][i + 1]); y1 = Math.max(y1, p.rings[0][i + 1]); } const g = terrainAt(t, p.rings[0][0], p.rings[0][1]); extrude(q4(p.rings[0][0], p.rings[0][1]), p.rings, g + p.mh, g + p.h - (p.roof ? p.rh : 0), p.kind, 4000 + Math.round(p.h * 7) % 9000, p.roof, p.rh, p.mh > 1.5 ? 2 : 0, t.parts.some(q => q !== p && q.h > p.h + 1 && q.mh < p.h + 1 && q.rings[0][0] > x0 - 2 && q.rings[0][0] < x1 + 2 && q.rings[0][1] > y0 - 2 && q.rings[0][1] < y1 + 2)); }
 
   return { ground: ground.done(), water: water.done(), road: road.done(), walk: walk.done(), wall: wall.done(), decal: decal.done(), buildings: B.map(b => b.done()).filter((b): b is Geo => !!b), balconies: out.done(), splat: null };
 }
@@ -263,6 +273,13 @@ export function balconies(kind: number, s: number, H: number): BalStyle | null {
   if ((kind === 2 && (H > 16 || r4 > .55)) || (kind === 6 && H > 50 && r4 > .3) || (H > 85 && r4 > .38)) return null; const tower = H > 42, style = tower ? .2 + .55 * r2 : r2; if (style < .3 || style > .8) return null;
   const c = r3 < .24 ? [.62, .60, .545] : r3 < .52 ? [.58, .50, .385] : r3 < .74 ? [.55, .44, .315] : r3 < .9 ? [.50, .485, .455] : [.46, .315, .235];
   return { s, bay: mixN(2.9, 4.1, r1), min: tower ? .25 : .45, fh: kind === 4 ? 4.8 : 3.3, type: r3 < .4 ? 0 : r3 < .75 ? 1 : 2, rgb: c.map(v => v * (.88 + .2 * r1) * 1.05) };
+}
+/** Places of the outdoor units on the walls, the same choice as in facade.ts. The function returned takes the wall length and calls back with the metres along the wall and the height. */
+export function wallUnits(kind: number, s: number, H: number): ((L: number, f: (u: number, h: number) => void) => void) | null {
+  if (kind === 1 || kind === 3 || kind === 5 || kind === 8 || kind === 10 || kind >= 12 || H < 6 || H >= 27) return null; const r1 = fr(s * 17.31), r2 = fr(s * 91.7), r4 = fr(s * 733.7); if (kind === 2 && (H > 16 || r4 > .55)) return null;
+  const fh = kind === 4 ? 4.8 : 3.3, bay = mixN(2.9, 4.1, r1), style = H > 26 && r2 < .3 ? .86 : r2, few = mixN(.3, .92, fr(s * 29.3)); if (style >= .8) return null;
+  const bal = (i: number, w: number) => style >= .3 && fr(i * .618034 + fr(s * 97)) >= .45 && w >= 2.4;
+  return (L, f) => { const n = Math.max(1, Math.floor(L / bay + .3)), w = L / n; for (let i = 1; i < n; i++) if (!bal(i, w) && !bal(i - 1, w)) for (let l = 1; l < Math.floor(H / fh) - 1 && l * fh + fh < H - 1; l++) if (fr(i * .618034 * 1.7 + l * .7548777 + fr(s * 53)) >= few) f(i * w, l * fh + .41 * fh - .33); };
 }
 class BalconyList {
   private cells = new Map<number, { m: number[]; c: number[]; t: number[]; lo: number; hi: number }>(); private grid = new Map<number, Building[]>();
@@ -281,6 +298,15 @@ class BalconyList {
 }
 
 export const baseOf = (b: Building, t: Tile) => Math.min(terrainAt(t, b.minx, b.miny), terrainAt(t, b.maxx, b.maxy), terrainAt(t, (b.minx + b.maxx) / 2, (b.miny + b.maxy) / 2));
+
+/** 1 on open land, 0 beside buildings and roads, with a wide soft border. The ground shader keeps wind ripples and dunes for open land. */
+function openLand(t: Tile) {
+  const N = 40, S = 1000 / N, W = N + 1, f = new Float32Array(W * W).fill(t.buildings.length > 120 ? 0 : 1), ease = (a: number, b: number, d: number) => { d = Math.max(0, Math.min(1, (d - a) / (b - a))); return d * d * (3 - 2 * d); };
+  const near = (x0: number, y0: number, x1: number, y1: number, r: number, v: (x: number, y: number) => number) => { for (let j = Math.max(0, Math.ceil((y0 - r) / S)); j <= Math.min(N, (y1 + r) / S); j++) for (let i = Math.max(0, Math.ceil((x0 - r) / S)); i <= Math.min(N, (x1 + r) / S); i++) { const k = j * W + i; if (f[k]) f[k] = Math.min(f[k], v(i * S, j * S)); } };
+  for (const b of t.buildings) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const r = b.rings[0]; for (let i = 0; i < r.length; i += 2) { x0 = Math.min(x0, r[i]); x1 = Math.max(x1, r[i]); y0 = Math.min(y0, r[i + 1]); y1 = Math.max(y1, r[i + 1]); } near(x0, y0, x1, y1, 170, (x, y) => ease(25, 170, Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1)))); }
+  for (const e of t.edges) for (let i = 1; i < e.x.length; i++) { const ax = e.x[i - 1] - t.ox, ay = e.y[i - 1] - t.oy, dx = e.x[i] - t.ox - ax, dy = e.y[i] - t.oy - ay, l = dx * dx + dy * dy || 1e-9; near(Math.min(ax, ax + dx), Math.min(ay, ay + dy), Math.max(ax, ax + dx), Math.max(ay, ay + dy), e.hw + 90, (x, y) => { const k = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l)); return ease(8, 90, Math.hypot(ax + dx * k - x, ay + dy * k - y) - e.hw); }); }
+  return (x: number, y: number) => { const u = Math.max(0, Math.min(N - .001, x / S)), v = Math.max(0, Math.min(N - .001, y / S)), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * W + i; return (f[k] * (1 - a) + f[k + 1] * a) * (1 - b) + (f[k + W] * (1 - a) + f[k + W + 1] * a) * b; };
+}
 
 function fixWinding(b: Builder) {
   for (let i = 0; i < b.i.length; i += 3) { const [p, q, r] = [b.i[i] * 3, b.i[i + 1] * 3, b.i[i + 2] * 3], P = b.p; const cr = (P[q + 2] - P[p + 2]) * (P[r] - P[p]) - (P[q] - P[p]) * (P[r + 2] - P[p + 2]); if (cr < 0) { const s = b.i[i + 1]; b.i[i + 1] = b.i[i + 2]; b.i[i + 2] = s; } }

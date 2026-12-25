@@ -8,7 +8,7 @@ import { carLods } from './lods';
 import { pedestrianGeometry, type PedVariant } from './traffic';
 
 export interface MeshDump { attrs: Record<string, { size: number; data: Float32Array }>; index: Uint32Array }
-export interface NodeDump { name: string; parent: number; matrix: number[]; extras?: object; mesh?: MeshDump; /** Collapse to about this many triangles before finishing; seams between parts stay closed. */ target?: number; /** Largest error of that collapse, relative to the size of the mesh. */ maxError?: number }
+export interface NodeDump { name: string; parent: number; matrix: number[]; extras?: object; mesh?: MeshDump; /** Collapse to about this many triangles before finishing; seams between parts stay closed. */ target?: number; /** Largest error of that collapse, relative to the size of the mesh. */ maxError?: number; /** Weight of the normals in that collapse. */ hold?: number }
 export interface AssetDump { id: string; kind: 'car' | 'set'; nodes: NodeDump[]; /** Occlusion ray length in metres, 0.7 by default. */ aoDistance?: number; /** Ground plane under the model while baking, on by default. */ ground?: boolean }
 
 export function dumpTree(root: THREE.Object3D): NodeDump[] {
@@ -31,7 +31,7 @@ export function dumpCar(id: string): AssetDump {
   exporting.on = true; try {
     const nodes = dumpTree(buildCar(id, '#ffffff').root), size = (n: NodeDump) => (n.mesh ? n.mesh.index.length / 3 : 0), over = nodes.reduce((s, n) => s + size(n), 0) - (CAR_BUDGET - BLENDER_EXTRA);
     // the caps on the error keep small loose parts such as door mirrors from being collapsed away
-    if (over > 0) for (const [name, share, maxError] of [['trim', 0.55, 0.0006], ['paint', 0.45, 0.0014]] as const) { const n = nodes.find(q => q.name === name)!; n.target = Math.round(size(n) - over * share); n.maxError = maxError; }
+    if (over > 0) for (const [name, share, maxError] of (nodes.some(n => n.name === 'paint' && size(n) > 15_000) ? [['trim', 0.55, over > 17_000 ? 0.0025 : 0.0006], ['paint', 0.45, over > 17_000 ? 0.0035 : 0.0014]] : /* a livery: the body is in the trim */ [['trim', 1, 0.0014]]) as [string, number, number][]) { const n = nodes.find(q => q.name === name)!; n.target = Math.round(size(n) - (over + (over > 17_000 ? 10_000 : 0)) * share); n.maxError = maxError; if (over > 17_000) n.hold = 0.2; }
     return { id, kind: 'car', nodes };
   } finally { exporting.on = false; }
 }

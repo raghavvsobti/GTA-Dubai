@@ -3,14 +3,15 @@
 import type { SyncApi } from './sync';
 import type { Store } from '../core/store';
 import type { RoadGraph, Route, RouteOptions } from '../core/graph';
-import type { StoryApi, StoryState, StoryView, YardTask } from './story/types';
+import type { RoomId, StoryApi, StoryState, StoryView, YardTask } from './story/types';
 import type { SightsApi } from './sights';
+import type { LifeState, Way } from './life';
 import type { LaneAdvice, Maneuver, ManeuverKind } from '../core/guidance';
 
 export type Lang = 'en' | 'ar' | 'hi';
 export type Screen =
   | 'loading' | 'onboarding' | 'menu' | 'map' | 'missions' | 'places' | 'garage' | 'showroom' | 'property' | 'school' | 'progress'
-  | 'create' | 'scene' | 'card' | 'phone' | 'theory' | 'settings' | 'driving' | 'paused' | 'results' | 'replay' | 'error';
+  | 'out' | 'create' | 'scene' | 'card' | 'phone' | 'theory' | 'settings' | 'driving' | 'paused' | 'results' | 'replay' | 'error';
 export type Mode = 'free' | 'navigate' | 'commute' | 'school' | 'assessment' | 'mission' | 'memory' | 'hazard' | 'parking' | 'explore';
 export type CameraMode = 'cockpit' | 'chase' | 'bonnet' | 'bumper' | 'top' | 'free';
 export type Weather = 'clear' | 'haze' | 'fog' | 'rain' | 'dust' | 'sandstorm';
@@ -78,6 +79,7 @@ export interface Profile {
   skills: Record<SkillKey, number>; districts: Record<string, number>; roads: Record<string, number>; streak: { days: number; last: string }; missionsDone: Record<string, number>;
   distance: number; discovered: string[]; lastRentDay: string;
   /** null = no story, full licence. Saves from before the story have none. */ story?: StoryState | null;
+  /** rented home, months and evenings out. home is null while the player rents. Older saves get it in readProfile */ life?: LifeState;
 }
 export interface Settings {
   lang: Lang; voice: boolean; volume: number; music: number; units: 'kmh'; quality: Quality; fpsCap: 0 | 30 | 60; textScale: number; colourblind: boolean; reduceMotion: boolean; highContrast: boolean;
@@ -135,10 +137,21 @@ export interface GameApi {
   setCamera(c: CameraMode): void;
   /** Show a real 3D car behind a see-through part of the screen (garage, showroom, menu). null hides it. cx, cy = centre of the clear area, 0..1 of the window. */
   stage(spec: string | null, colour?: string, cx?: number, cy?: number): void;
+  /** Live look into the 3D model of a home, for screens without a car. null closes it. orbit() turns the view. cx, cy as in stage(). */
+  room(id: RoomId | null, cx?: number, cy?: number): void;
   /** Arc-rotate camera: drag in CSS pixels, zoom in wheel or pinch steps (positive = closer). Works on the stage, in replay, when paused and in the outside views. */
   orbit(dx: number, dy: number, zoom?: number): void;
+  /** On the desert ride: from the seat to a camera outside and back. */
+  seat?(): void;
   buyCar(spec: string, colour: string): boolean; selectCar(index: number): void; paintCar(index: number, colour: string): void; repairCar(index: number): number;
   buyProperty(id: string): boolean; setHome(id: string): void;
+  /** Homes to rent, months and evenings out. The rules are plain functions in life.ts. */
+  readonly life: {
+    readonly state: Store<LifeState>;
+    /** Rents a home, buys one of step 5 or goes back to an own one. false = moveCost() or mayMove() says why. */ move(id: string): boolean;
+    /** Starts an evening out. It plays like a part of the story. false = outings() says why. */ go(outing: string, way?: Way): boolean;
+    /** The player read the note about the last month. */ closeNote(): void;
+  };
   saveCommute(name: string, from: PlacePoint, to: PlacePoint): void; deleteCommute(id: string): void;
   savePlace(p: PlacePoint): void; reportMapError(kind: string, note: string): void;
   coverage(): Promise<CoverageRow[]>;

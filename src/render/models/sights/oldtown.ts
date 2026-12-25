@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { SightGroup } from '../landmarks';
 import { dress } from '../props';
+import { wakeOf } from '../../water';
 
 const glsl = /* glsl */`
 else if ( kind == 40 ) { // plaster: soft patches, streaks under the edge, lamps on the ground at night
@@ -35,7 +36,7 @@ else if ( kind == 40 ) { // plaster: soft patches, streaks under the edge, lamps
   vec3 goods = diffuseColor.rgb; diffuseColor.rgb = mix( vec3( 0.10, 0.075, 0.05 ), goods * ( 0.55 + 0.75 * r + 0.8 * glint ), item ) + edge * 0.25; fRough = 0.16; fMetal = 0.55 * item * fMetal;
   vec3 lightC = diffuseColor.rgb * vec3( 1.0, 0.90, 0.68 ); totalEmissiveRadiance += lightC * 0.55; fEmit = lightC * 1.0;
 } else if ( kind == 45 ) { // bolts of cloth and scarves side by side
-  vec2 p = vWall.xy; float x = p.x / 0.23, w = fwidth( x ), far = smoothstep( 0.35, 1.2, w ), i = floor( x ), r = h21( vec2( i, floor( p.y / 1.15 ) ) ), s = fract( x ) - 0.5; vec3 c = 0.5 + 0.5 * cos( 6.2832 * ( r * 1.7 + vec3( 0.02, 0.36, 0.62 ) ) ); c = mix( c, vec3( 0.95, 0.90, 0.80 ), step( 0.80, fract( r * 9.0 ) ) );
+  vec2 p = vWall.xy; float x = p.x / 0.23, w = fwidth( x ), far = smoothstep( 0.35, 1.2, w ), i = floor( x ), r = h21( vec2( i, floor( p.y / 1.15 ) ) ), s = fract( x ) - 0.5; vec3 c = 0.5 + 0.5 * cos( 6.2832 * ( r * 1.7 + vec3( 0.02, 0.36, 0.62 ) ) ); c = mix( vec3( dot( c, vec3( 0.3, 0.55, 0.15 ) ) ) * vec3( 1.05, 0.92, 0.80 ), c, 0.52 ) * 0.82; c = mix( c, vec3( 0.86, 0.80, 0.70 ), step( 0.80, fract( r * 9.0 ) ) );
   float hem = mix( step( 0.86, fract( p.y / 0.38 + r ) ) * step( 0.5, fract( r * 5.0 ) ), 0.07, smoothstep( 0.05, 0.2, fwidth( p.y ) ) ); c = mix( c, vec3( 0.95, 0.72, 0.25 ), hem ); c = mix( c * c * ( 1.0 - 1.3 * s * s ), vec3( 0.36, 0.22, 0.18 ), far ); diffuseColor.rgb *= c * 1.25; fRough = 0.7;
   vec3 lightC = diffuseColor.rgb * vec3( 1.0, 0.82, 0.58 ); totalEmissiveRadiance += lightC * 0.12; fEmit = lightC * 0.95;
 } else if ( kind == 46 ) { // Persian tiles: vines and rosettes on blue, bands with turquoise lattice
@@ -105,7 +106,7 @@ function ferries(id: string, root: THREE.Object3D): (t: number, night: number) =
       const k = (t + i * period / R.boats) % period, back = k >= period / 2, h = back ? k - period / 2 : k, go = h < trip, u = go ? ease(h / trip) : 1, s = back ? 1 - u : u, f = Math.min(N - 1e-3, Math.max(0, s * N)), j = Math.floor(f), w = f - j, a = j * 3, turn = go ? 0 : THREE.MathUtils.smoothstep(h - trip, WAIT * .35, WAIT), v = go ? Math.min(1, Math.min(h, trip - h) / 12) : 0;
       let yaw = at[a + 2] * (1 - w) + at[a + 5] * w; const lane = 4.5 * (back ? -1 : 1) * (1 - 2 * turn), base = yaw, nx = Math.sin(base), nz = Math.cos(base); if (back) yaw += Math.PI; yaw += turn * Math.PI;
       p.set(at[a] * (1 - w) + at[a + 3] * w + nx * lane, WATER + .04 + .05 * Math.sin(t * 1.1 + i * 2.1), at[a + 1] * (1 - w) + at[a + 4] * w + nz * lane); E.set(.025 * Math.sin(t * .9 + i), yaw, .012 * Math.sin(t * 1.3 + i * 3) + .02 * v); Q.setFromEuler(E); S.set(1, 1, 1); boats[i % kinds].setMatrixAt(Math.floor(i / kinds), M.compose(p, Q, S));
-      p.y = WATER + .03; E.set(0, yaw, 0); S.set(v || 1e-4, 1, v || 1e-4); foam.setMatrixAt(i, M.compose(p, Q.setFromEuler(E), S));
+      p.y = WATER + .03; E.set(0, yaw, 0); { const own = wakeOf(id + i, root, p.x, p.z, yaw, v * SPEED) || !v ? 1e-4 : v; S.set(own, 1, own); } foam.setMatrixAt(i, M.compose(p, Q.setFromEuler(E), S));
     }
     for (const b of boats) b.instanceMatrix.needsUpdate = true; foam.instanceMatrix.needsUpdate = true;
   };

@@ -17,3 +17,4 @@
 .acc-inner { display: grid; gap: .75rem; padding: .25rem .25rem 1rem; } .acc-inner .btn { justify-self: start; }
 @media (max-height: 480px) { .acc-card { width: min(44rem, calc(100% - 1.5rem)); } .acc-card .ob-sign { padding-block: .375rem; } .acc-card h1 { font-size: 1.125rem; } .acc-card .sheet-foot { padding-block: .375rem; } .acc-card .stack { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 420px) { .acc-card .sheet-foot { padding-inline: .75rem; gap: .375rem; } .acc-card .sheet-foot .btn { flex: 1 1 auto; padding-inline: .625rem !important; } }
+:is(.acc-card, .acc-panel) .btn, .dd .acc-eye, .dd :is(.acc-card, .acc-panel) .acc-field input, .acc-card .seg button { min-height: max(3rem, 48px); }

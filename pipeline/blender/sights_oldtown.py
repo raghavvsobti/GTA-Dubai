@@ -667,8 +667,8 @@ def lane(key, F): P = FT['souk'][key]['mid']; pts = [F(p[:2]) for p in P]; zs = 
 
 def gold_souk(m, L, F):
     """Roofed lane between lit jewellery windows; the timber gate stands at the west end."""
-    q = Q(m); P, H, zg = lane('gold_souk', F); S = (st(0x5a3320, .7), st(0x6b3e26, .7, 0, WOOD), st(0x8a5a3a, .8, 0, WOOD), st(0xd8cdb2, .5, 0, PL), st(0x4a2c1c, .7, 0, LAT)); P1, H1 = P[2:-1], [min(3.75, h - .22) for h in H[2:-1]]
-    arcade(q, P1, H1, 5.0, S, L, zg, 5.2); t = P[1][0] - P[0][0], P[1][1] - P[0][1]; a = math.atan2(t[1], t[0]) - pi / 2; portal(q, P[1], a, 7.0, L, zg(P[1]), 'DUBAI CITY OF GOLD', 'gold')
+    q = Q(m); P, H, zg = lane('gold_souk', F); S = (st(0x5a3320, .7), st(0x6b3e26, .7, 0, WOOD), st(0x8a5a3a, .8, 0, WOOD), st(0xd8cdb2, .5, 0, PL), st(0x4a2c1c, .7, 0, LAT)); P1, H1 = P[3:-1], [min(3.75, h - .22) for h in H[3:-1]]
+    arcade(q, P1, H1, 5.0, S, L, zg, 5.2); t = P[2][0] - P[1][0], P[2][1] - P[1][1]; a = math.atan2(t[1], t[0]) - pi / 2; portal(q, P[2], a, 5.9, L, zg(P[2]), 'DUBAI CITY OF GOLD', 'gold')
     fronts(q, 'gold_souk', F, L, GOODS['gold'], st(0x3a2417, .5), (st(0x2a1a12, .5), st(0x5b1f1a, .5), st(0x1d2c26, .5), st(0x6b4a22, .4, .5)), ('GOLD', 'JEWELLERS', 'GOLD & DIAMONDS', '22K GOLD', 'PEARLS', 'SILVER'))
     if L == 0:  # benches in the middle of the lane
         for i in range(4, len(P) - 4, 5): d = Vector(P[i + 1]) - Vector(P[i]); q.box((*P[i], zg(P[i]) - .1), (2.2, .6, .55), math.atan2(d.y, d.x), st(0x6e4a30, .7, 0, WOOD))
@@ -747,7 +747,7 @@ def al_seef_marina(m, L, F):
 SHIN = [palette(0xd3b594, 0xe0c8a8), palette(0xdcc3a0, 0xe8d6b8), palette(0xe6dfd0, 0xf0ebdf), palette(0xc8a884, 0xd8be9c)]
 for p_ in SHIN: p_['awn'] = [0xd8caa8]
 def shin(b, A, r, big):
-    lod = [0, 1, 2] if A > big else [1, 2, 2] if A > big * .35 else [1, 2, 2 if A > 58 else 3]
+    lod = [0, 1, 2] if A > big else [1, 2, 2] if A > big * .35 else [1, 2, 2 if A > 32 else 3]
     return dict(pal=r.choice((0, 0, 1, 1, 3)), h=7.8 + r.random() * .5 if A > 230 or r.random() < .3 else 4.2 + r.random() * .5, tpl=1 if A > 180 and r.random() < .7 else 0, para=r.choice((1, 2)) if A > 150 else 0, tower=(1 if A > 230 else 0) + (A > 900), ts=3.4 + r.random() * .8, th=6 + r.random(), lod=lod, dens=.8)
 def shin_part(keys, seed, big, sel, extra=None):
     def f(m, L, F):

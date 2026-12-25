@@ -74,6 +74,8 @@ def prep_buildings(region, net, landmarks):
     for i, k in zip(a, b): lk[i] = luc[k]
     # Source buildings give way inside circles of radius `clear` (0 keeps all) and inside the outlines of `clear_poly`.
     lms = [(m["id"], shapely.union_all([shapely.Point(p).buffer(m.get("clear", 30)) for p in [(m["x"], m["y"]), *m.get("clear_at", [])]] + [shapely.make_valid(shapely.Polygon(q)) for q in m.get("clear_poly", [])])) for m in landmarks]
+    q, m = shapely.STRtree(shapely.points(xy)).query([z for _, z in lms], predicate="contains"); in_lm = {}
+    for a, b in sorted(zip(q.tolist(), m.tolist())): in_lm[b] = lms[a][0]
     out = []
     for i, x in enumerate(r):
         if x["is_underground"] or area[i] < 12: continue
@@ -97,9 +99,7 @@ def prep_buildings(region, net, landmarks):
             h *= 1 + ((int(x["id"][:6], 16) % 17) - 8) / 100
         if k is None: k = 1 if h < 11 and area[i] < 620 else 0 if h < 90 else 2
         nm = x["names"]
-        lm = ""
-        for lid, z in lms:
-            if z.contains(shapely.Point(xy[i])): lm = lid
+        lm = in_lm.get(i, "")
         ds = x["sources"][0]["dataset"]
         out.append((g[i], h, x["min_height"] or 0, k, inferred, ds != "OpenStreetMap", x["id"], bool(x["has_parts"]), lm, (nm or {}).get("primary") if h > 60 else None))
     pt = pq.read_table(RAW / "building_part.parquet", columns=["building_id", "height", "min_height", "num_floors", "min_floor", "roof_shape", "roof_height", "is_underground", "geometry"])
@@ -413,9 +413,15 @@ def main():
     T = [(x, y) for x in range(int(x0 // TILE), int(x1 // TILE) + 1) for y in range(int(y0 // TILE), int(y1 // TILE) + 1)]
     # A road can end in a tile just outside the emirate. That tile gets a file too, up to the edge of the map.
     T = [t for t in T if region.intersects(shapely.box(t[0] * TILE, t[1] * TILE, (t[0] + 1) * TILE, (t[1] + 1) * TILE))]; T += sorted(t for t in by_tile.keys() - set(T) if in_box(*t))
-    win = [v for v in sys.argv[1:] if "," in v]; resume = "--resume" in sys.argv
+    win = [v for v in sys.argv[1:] if "," in v and "--only" not in sys.argv]; resume = "--resume" in sys.argv
     # A landmark can move away from its source position, so a window build always includes the tiles of all models.
     if win: a = [int(v) for v in win[0].split(",")]; home = {tof(m["x"], m["y"]) for m in models}; T = [t for t in T if a[0] <= t[0] <= a[2] and a[1] <= t[1] <= a[3] or t in home]
+    # New or moved models change only the tiles near the areas they clear. 250 m covers buildings that reach into such an area.
+    elif "--sights" in sys.argv:
+        near = shapely.union_all([shapely.Point(p).buffer(m.get("clear", 30) + 250) for m in models for p in [(m["x"], m["y"]), *m.get("clear_at", [])]] + [shapely.make_valid(shapely.Polygon(q)).buffer(250) for m in models for q in m.get("clear_poly", [])]); shapely.prepare(near)
+        T = [t for t in T if near.intersects(shapely.box(t[0] * TILE, t[1] * TILE, (t[0] + 1) * TILE, (t[1] + 1) * TILE))]
+    # Single squares: --only "3,-2;4,-1".
+    elif "--only" in sys.argv: want = {tuple(map(int, v.split(","))) for v in sys.argv[sys.argv.index("--only") + 1].split(";")}; T = [t for t in T if t in want]
     elif not resume and "--keep" not in sys.argv: shutil.rmtree(OUT / "t", ignore_errors=True)
     (OUT / "t").mkdir(parents=True, exist_ok=True)
     T.sort(key=lambda t: -len(by_tile.get(t, ())) - len(b_tile.get(t, ())))
@@ -429,6 +435,9 @@ def main():
         for i, r in enumerate(p.imap_unordered(tile, T, chunksize=2)):
             st.append(r)
             if i % 500 == 0: log(i, r)
+    # A partial build keeps the figures of the tiles it did not touch: the index counts the whole map.
+    if (win or "--sights" in sys.argv or "--only" in sys.argv) and (BUILD / "tile_stats.pkl").exists():
+        new = {r[:2] for r in st}; st += [r for r in pickle.load(open(BUILD / "tile_stats.pkl", "rb")) if tuple(r[:2]) not in new]
     pickle.dump(st, open(BUILD / "tile_stats.pkl", "wb"))
     log("written", len(st), "tiles", round(sum(r[3] for r in st) / 1e6, 1), "MB; largest", max(r[3] for r in st) // 1024, "KB")
 

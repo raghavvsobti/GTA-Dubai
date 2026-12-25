@@ -27,7 +27,7 @@ Open the Actions tab on GitHub, pick the newest `build` run and download the art
 2. `npm run build`
 3. Upload `dist/` to any static host.
 
-The folder holds about 255 MB in 14,900 files. The host needs HTTPS, or the offline mode stays off. Serve `.gz` tiles as plain files, without a `Content-Encoding` header. Let the browser keep files under `assets/` for a year. Let it check `index.html` and `sw.js` on each visit.
+The folder holds about 280 MB in 15,100 files. The host needs HTTPS, or the offline mode stays off. Serve `.gz` tiles as plain files, without a `Content-Encoding` header. Let the browser keep files under `assets/` for a year. Let it check `index.html` and `sw.js` on each visit.
 
 Free hosts limit file count and traffic. Read `INFRASTRUCTURE_COSTS.md` before you pick one.
 
@@ -51,7 +51,7 @@ Nobody has deployed this yet. `vercel build` ran on a part of the map and packed
 
 Without `DATABASE_URL` the game still works. The account screen then says that this server has no accounts and offers to play without one.
 
-Import from Git, do not upload with the command line tool. The tool takes at most 15,000 source files, and 100 MB on the free plan. The repository has about 15,250 files, the build output about 14,900 files and 255 MB. [Vercel names no upper limit for the files of a build](https://vercel.com/docs/limits).
+Import from Git, do not upload with the command line tool. The tool takes at most 15,000 source files, and 100 MB on the free plan. The repository has about 15,650 files, the build output about 15,100 files and 280 MB. [Vercel names no upper limit for the files of a build](https://vercel.com/docs/limits).
 
 Not available on Vercel: publish and rollback of map corrections, and uploads of driving rules. They need files on a disk and answer 501. Do them on a local server and commit the file.
 
@@ -132,3 +132,7 @@ A real iPhone needs an Apple account for signing. The App Store needs the paid p
 - Write a privacy policy and terms.
 - Keep the credits screen. The OpenStreetMap licence requires it.
 - Never suggest a link to the RTA or the police.
+
+## Texture decoder and the Content-Security-Policy
+
+The policy forbids code built from strings. The KTX2 decoder of three.js needs such code, so `public/assets/textures/basis/` holds a changed copy. After an update of three, run `node tools/basis.mjs` and `npx vitest run tests/basis.test.ts`. Do not add `'unsafe-eval'` to the policy. `vite preview` sends the headers of `vercel.json`, so tests on it meet the same policy.

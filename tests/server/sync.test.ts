@@ -53,6 +53,13 @@ describe('one player, several devices', () => {
     for (const d of [a, c]) { expect(d.beats).toBe(4); expect(d.profile.value.money).toBe(start + 200); expect(d.profile.value.properties).toContain('marina'); expect(d.sync.state.value.save).toBe('saved'); }
     expect({ ...a.profile.value, rev: 0 }).toEqual({ ...c.profile.value, rev: 0 }); const calls = net.calls.length; await a.sync.now(); await c.sync.now(); expect(net.calls.slice(calls)).toEqual(['GET /save', 'GET /save']);
   });
+  it('a merge keeps the story and the first car, and pays each step once', async () => {
+    const { user, a, c } = await pair(), k = (d: D, ids: string[], extra: Partial<Profile> = {}) => d.change({ story: { ...story(0), beat: 'z', done: Object.fromEntries(ids.map(i => [i, '2026-12-01T00:00:00Z'])) } as unknown as Profile['story'], ...extra }), car = [{ spec: 'sunny', colour: '#fff', odometer: 0, damage: 0 }];
+    k(a, ['dubai'], { cars: [], money: 9000 }); await a.sync.now(); await c.sync.now(); expect(c.profile.value.cars).toEqual([]);
+    k(a, ['dubai', 'first-car'], { cars: car, money: 2000 }); k(c, ['dubai', 'first-car', 'nol'], { cars: car, money: 1975 }); await a.sync.now(); await c.sync.now(); await a.sync.now();
+    for (const p of [a.profile.value, c.profile.value, (await stored(user)).profile]) { expect(p.cars).toEqual(car); expect(p.money).toBe(1975); expect(Object.keys(p.story!.done).sort()).toEqual(['dubai', 'first-car', 'nol']); }
+    k(a, ['dubai', 'first-car', 'nol', 'medical']); await a.sync.now(); expect(await a.sync.signOut()).toBe(true); expect(await signIn(a, user)).toBe(true); expect(a.profile.value.cars).toEqual(car); expect(Object.keys(a.profile.value.story!.done)).toHaveLength(4);
+  });
   it('counts money once when the answer to a save gets lost', async () => {
     const { a, c } = await pair(), start = a.profile.value.money; net.lose = 'PUT /save'; a.change({ money: start + 200 }); await a.sync.now(); expect(a.sync.state.value.save).toBe('offline');
     a.change({ money: start + 300 }); net.lose = 'PUT /save'; await a.sync.now(); a.change({ money: start + 350 }); await a.sync.now(); expect(a.sync.state.value.save).toBe('saved'); expect(a.profile.value.money).toBe(start + 350); await c.sync.now(); expect(c.profile.value.money).toBe(start + 350);

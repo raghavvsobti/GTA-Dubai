@@ -20,7 +20,7 @@ Map version 2026.12.25b. Automated checks: passed. Sources: Overture Maps 2026-1
 
 ## Known limits
 
-- Bridge and tunnel heights are estimated from layer order.
+- Bridge and tunnel heights are estimated from layer order. Five crossings over the canal and the creek follow a published clearance, see `data/bridges.json`.
 - Lane counts without an OSM tag are estimated from road class.
 - Signal timing is simulated.
 - Building heights without a tag are estimated from neighbours.

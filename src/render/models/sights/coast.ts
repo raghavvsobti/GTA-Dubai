@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { plantDepth, plantMaterial } from '../../streetMat';
 import { landmarkMaterial, type SightGroup } from '../landmarks';
 import { gltfLoader } from '../load';
+import { wakeOf } from '../../water';
 import PLACED from './coast.json';
 
 const glsl = /* glsl */`
@@ -126,7 +127,7 @@ function boats(root: THREE.Object3D, paths: number[][][]): Tick {
   const len = paths.map(p => { const d = [0]; for (let i = 1; i < p.length; i++) d.push(d[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); return d; }), at = (k: number, s: number) => { const d = len[k], p = paths[k], v = Math.max(0, Math.min(d[d.length - 1], s)); let i = 1; while (i < d.length - 1 && d[i] < v) i++; const f = (v - d[i - 1]) / (d[i] - d[i - 1] || 1); return [p[i - 1][0] + (p[i][0] - p[i - 1][0]) * f, p[i - 1][1] + (p[i][1] - p[i - 1][1]) * f]; };
   const tick: Tick = t => { // each end takes 12 seconds: slow down, turn round, go back
     paths.forEach((_, k) => { const l = len[k][len[k].length - 1], go = l / 1.3, T = 2 * (go + 12), c = (t + k * 37) % T, back = c > T / 2, q = back ? c - T / 2 : c, f = Math.min(1, q / go), s = back ? l * (1 - f) : l * f, a = at(k, s - 1.5), b = at(k, s + 1.5), turn = Math.max(0, Math.min(1, (q - go) / 12)), h = Math.atan2(b[1] - a[1], b[0] - a[0]) + (back ? Math.PI : 0) + Math.PI * turn * turn * (3 - 2 * turn);
-      m.setMatrixAt(k, M.compose(P.set((a[0] + b[0]) / 2, -1.36 + .025 * Math.sin(t * 1.3 + k), -(a[1] + b[1]) / 2), Q.setFromEuler(E.set(.018 * Math.sin(t * 1.1 + k * 2), h, 0, 'YXZ')), ONE)); }); m.instanceMatrix.needsUpdate = true; }; tick(0, 0); return tick;
+      m.setMatrixAt(k, M.compose(P.set((a[0] + b[0]) / 2, -1.36 + .025 * Math.sin(t * 1.3 + k), -(a[1] + b[1]) / 2), Q.setFromEuler(E.set(.018 * Math.sin(t * 1.1 + k * 2), h, 0, 'YXZ')), ONE)); wakeOf('resort' + k, root, P.x, P.z, h, f < 1 ? 1.3 : 0); }); m.instanceMatrix.needsUpdate = true; }; tick(0, 0); return tick;
 }
 
 function extra(id: string, root: THREE.Object3D): void | Tick {

@@ -6,7 +6,7 @@ import { CLIPS, type Clip } from '../../game/theory/clips';
 import { describe } from '../../game/theory/describe';
 import { Clock, drawClips, drawPaper, drawPractice, grade, isRight, random, scoreHazard, shuffle, SHARE, TEST, TOPICS, type Item, type Question, type Topic } from '../../game/theory/engine';
 import { QUESTIONS } from '../../game/theory/questions';
-import { CHECKED, ruleLevel, sourceOf } from '../../game/theory/sources';
+import { CHECKED, levelOf, sourceOf } from '../../game/theory/sources';
 import { useFrame, useUi } from '../ctx';
 import { dict } from '../i18n';
 import { Icon, type IconName } from '../icons';
@@ -125,7 +125,7 @@ function Options({ texts, right, answer, reveal, label, onPick }: { texts: strin
   return <div class="th-options" role="radiogroup" aria-label={label}>{texts.map((s, i) => { const good = reveal && i === right, bad = reveal && i === answer && i !== right; return <button key={i} role="radio" aria-checked={i === answer} aria-disabled={reveal} class={`choice th-option ${good ? 'th-good' : bad ? 'th-bad' : ''}`} onClick={() => onPick(i)}><kbd aria-hidden="true">{fmt.num(i + 1)}</kbd><span>{s}{(good || bad) && <small>{say(good ? 'isright' : 'yours')}</small>}</span>{good ? <Icon n="check" /> : bad ? <Icon n="close" /> : null}</button>; })}</div>;
 }
 function Source({ refId }: { refId: string }) {
-  const { say, lang } = useWords(), s = sourceOf(refId); if (!s) return null; const [a, b] = say(ruleLevel(refId) === 'verified_primary' ? 'src1' : 'src2', { s: '\n', d: new Date(CHECKED).toLocaleDateString(dict(lang).locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) }).split('\n');
+  const { say, lang } = useWords(), s = sourceOf(refId); if (!s) return null; const [a, b] = say(levelOf(refId) === 'verified_primary' ? 'src1' : 'src2', { s: '\n', d: new Date(CHECKED).toLocaleDateString(dict(lang).locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) }).split('\n');
   return <small class="th-src">{a}<bdi lang="en" dir="ltr">{s.by}</bdi>{b}</small>;
 }
 

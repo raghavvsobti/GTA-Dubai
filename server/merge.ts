@@ -3,6 +3,7 @@
  *  The result does not depend on the order of a and b, and earned progress never goes down. */
 import type { Commute, OwnedCar, PlacePoint, Profile } from '../src/game/api';
 import { carId } from '../src/core/carIds';
+import type { LifeState } from '../src/game/life';
 import type { StoryState } from '../src/game/story/types';
 
 const HISTORY = 200, RECENT = 20;
@@ -32,9 +33,10 @@ const placeKey = (p: PlacePoint) => `${p.name}|${Math.round(p.x)}|${Math.round(p
 function cars(base0: OwnedCar[] | null, w0: OwnedCar[] = [], l0: OwnedCar[] = []): OwnedCar[] {
   const now = (list: OwnedCar[]) => list.map(c => ({ ...c, spec: carId(c.spec) })), base = base0 && now(base0), w = now(w0), l = now(l0);
   const bySpec = (list: OwnedCar[]) => { const m = new Map<string, OwnedCar[]>(); for (const c of list) m.set(c.spec, [...m.get(c.spec) ?? [], c]); return m; };
-  const L = bySpec(l), B = base && bySpec(base), seen = new Map<string, number>(), used = new Map<string, number>(), out: OwnedCar[] = [];
+  // Without a car at the start, the story gave the first one to both.
+  const L = bySpec(l), B = base && bySpec(base), gift = base && !base.length && w[0]?.spec === l[0]?.spec ? w[0]?.spec : '', pairs = (spec: string) => B ? Math.max(B.get(spec)?.length ?? 0, spec === gift ? 1 : 0) : Infinity, seen = new Map<string, number>(), used = new Map<string, number>(), out: OwnedCar[] = [];
   for (const c of w) {
-    const i = seen.get(c.spec) ?? 0, mate = i < (B ? B.get(c.spec)?.length ?? 0 : Infinity) ? L.get(c.spec)?.[i] : undefined;
+    const i = seen.get(c.spec) ?? 0, mate = i < pairs(c.spec) ? L.get(c.spec)?.[i] : undefined;
     seen.set(c.spec, i + 1);
     if (mate) { used.set(c.spec, i + 1); out.push({ ...c, odometer: max(c.odometer, mate.odometer) }); } else out.push(c);
   }
@@ -48,28 +50,43 @@ function story(base: StoryState | null, w: StoryState | null, l: StoryState | nu
   return { ...b, ...a, done: records(a.done, b.done, earlier), choices: { ...b.choices, ...a.choices }, tests: { theory: best('theory'), yard: best('yard'), road: best('road') } };
 }
 
+/** The rented home, its deposit and the own home belong together, so they come from one side. paid = money that both sides moved for the same thing: the months both counted, and the move of the side whose home does not stay. */
+function life(base: Profile | null, w: Profile, l: Profile): { life?: LifeState; home: string | null; paid: number } {
+  const a = w.life, b = l.life; if (!a || !b) return { ...(a ?? b ? { life: a ?? b } : {}), home: a || !b ? w.home ?? (b ? null : l.home) ?? null : l.home, paid: 0 };
+  // Without a base the money of the newer side counts, so its months count as well.
+  if (!base) return { life: { ...a, out: records(a.out, b.out, max) }, home: w.home ?? null, paid: 0 };
+  const o = base.life, sum = (x = 0, y = 0, z = 0) => Math.max(x, y, x + y - z), moved = (p: Profile) => p.life!.home !== (o?.home ?? '') || (p.home ?? null) !== (base.home ?? null) || p.life!.moved !== (o?.moved ?? 0), mw = moved(w), ml = moved(l), t = ml && !mw ? l : w;
+  const drives = sum(a.drives, b.drives, o?.drives), again = Object.keys(b.months).filter(k => Object.hasOwn(a.months, k) && !(o && Object.hasOwn(o.months, k))).reduce((n, k) => n + b.months[k], 0), counts = (x: Record<string, number>, y: Record<string, number>, z: Record<string, number> = {}) => Object.fromEntries([...new Set([...Object.keys(x), ...Object.keys(y)])].sort().map(k => [k, sum(x[k], y[k], z[k])]));
+  return { life: { ...a, home: t.life!.home, deposit: t.life!.deposit, late: t.life!.late, moved: t.life!.moved, drives, from: Math.min(drives, Math.max(a.from, b.from)), months: records(b.months, a.months, (_, y) => y), out: counts(a.out, b.out, o?.out), seen: records(a.seen, b.seen, max) }, home: t.home ?? null, paid: again + (mw && ml ? b.moved - (o?.moved ?? 0) : 0) };
+}
+
 /** Fields this file has no own rule for, such as sets a later version adds: a list of ids or a record of dates keeps what both sides have. */
-const KNOWN = new Set(['id', 'name', 'created', 'updated', 'rev', 'xp', 'level', 'money', 'cars', 'activeCar', 'properties', 'home', 'commutes', 'saved', 'recent', 'history', 'achievements', 'skills', 'districts', 'roads', 'streak', 'missionsDone', 'distance', 'discovered', 'lastRentDay', 'story']);
+const KNOWN = new Set(['id', 'name', 'created', 'updated', 'rev', 'xp', 'level', 'money', 'cars', 'activeCar', 'properties', 'home', 'commutes', 'saved', 'recent', 'history', 'achievements', 'skills', 'districts', 'roads', 'streak', 'missionsDone', 'distance', 'discovered', 'lastRentDay', 'story', 'life']);
 function others(w: object, l: object): object {
   const out: Record<string, unknown> = {}, words = (v: unknown): v is string[] => Array.isArray(v) && v.every(t => typeof t === 'string'), dates = (v: unknown): v is Record<string, string> => v !== null && typeof v === 'object' && !Array.isArray(v) && Object.values(v).every(t => typeof t === 'string');
   for (const [k, a] of Object.entries(w)) { const b = (l as Record<string, unknown>)[k]; if (KNOWN.has(k) || b === undefined) continue; if (words(a) && words(b)) out[k] = union(a, b, String); else if (dates(a) && dates(b)) out[k] = records(a, b, earlier); }
   return out;
 }
 
-export function mergeProfiles(base: Profile | null, a: Profile, b: Profile): Profile {
+/** Money of a finished story step, with the answer the player gave there. */
+export type Pay = (beat: string, choice?: string) => number;
+/** With pay, a step that both sides finished since base counts its money once. */
+export function mergeProfiles(base: Profile | null, a: Profile, b: Profile, pay: Pay = () => 0): Profile {
   const ca = canon(a), cb = canon(b);
   if (ca === cb) return a;
   const aWins = time(a.updated) !== time(b.updated) ? time(a.updated) > time(b.updated) : ca > cb;
   const [w, l] = aWins ? [a, b] : [b, a];
   const commute = (x: Commute, y: Commute): Commute => ({ ...x, runs: max(x.runs, y.runs), familiarity: max(x.familiarity, y.familiarity), best: max(x.best, y.best) });
+  const twice = Object.keys(w.story?.done ?? {}).filter(k => l.story?.done[k] && !base?.story?.done[k]).reduce((n, k) => n + pay(k, l.story!.choices[k]), 0);
+  const home = life(base, w, l);
   return {
-    ...l, ...w, ...others(w, l),
+    ...l, ...w, ...others(w, l), ...(home.life ? { life: home.life } : {}),
     created: earlier(a.created, b.created), updated: later(a.updated, b.updated), rev: max(a.rev, b.rev),
     xp: max(a.xp, b.xp), level: max(a.level, b.level), distance: max(a.distance, b.distance),
     // Both sides spent and earned from the same starting balance.
-    money: base ? Math.max(0, a.money + b.money - base.money) : w.money,
+    money: base ? Math.max(0, a.money + b.money - base.money - twice - home.paid) : w.money,
     cars: cars(base && (base.cars ?? []), w.cars, l.cars), activeCar: w.activeCar,
-    properties: union(w.properties, l.properties, String), home: w.home ?? l.home ?? null,
+    properties: union(w.properties, l.properties, String), home: home.home,
     commutes: union(w.commutes, l.commutes, c => c.id, commute), saved: union(w.saved, l.saved, placeKey), recent: union(w.recent, l.recent, placeKey).slice(0, RECENT),
     history: union(w.history, l.history, h => h.id).sort((x, y) => time(y.date) - time(x.date) || (x.id < y.id ? 1 : x.id > y.id ? -1 : 0)).slice(0, HISTORY),
     achievements: records(a.achievements, b.achievements, earlier), missionsDone: records(a.missionsDone, b.missionsDone, max),

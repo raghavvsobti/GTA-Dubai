@@ -105,4 +105,4 @@
 /* The second language steps aside when a sign is too narrow for both. */
 .gantry-sign { container-type: inline-size; } @container (max-width: 25rem) { .gantry-sign .dest .bi-b { display: none; } } @container (max-width: 16.5rem) { .gantry-sign .dest { font-size: 1.0625rem !important; gap: .75rem; padding-inline: .5rem !important; white-space: normal; text-align: start; line-height: 1.25; } }
 
-.dest:disabled { opacity: .55; cursor: not-allowed; } .story-rows { margin-top: 1rem; }
+.dest[aria-disabled='true'] { cursor: not-allowed; } .dest[aria-disabled='true']:not(:hover, :focus, :focus-visible) > * { opacity: .55; } .dest-why { margin: 0; padding: .5rem .875rem; font-size: 1rem; line-height: 1.35; } .story-rows { margin-top: 1rem; }

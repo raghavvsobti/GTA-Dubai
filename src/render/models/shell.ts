@@ -20,7 +20,7 @@ export interface Style {
   /** Raised strips along a line on the skin: chrome, mouldings, grille frames. `one` keeps it from being mirrored. */ bars?: Bar[]; /** Parts of their own: side steps, spare wheel, winglets. */ extra?: (b: Kit) => void; noStep?: boolean;
 }
 export interface Bar { on: 'side' | 'front' | 'rear'; pts: V2[]; w: number | V2; h: number; sty?: Sty; paint?: boolean; /** only on the full model */ fine?: boolean; round?: number }
-export interface Kit { paint: Buf; trim: Buf; glass: Buf; /** Parts for the whole car. The other buffers get a mirror image. */ once: Buf; S: Surface; d: BodySpec; hi: boolean; /** full export detail */ ex: boolean }
+export interface Kit { paint: Buf; trim: Buf; glass: Buf; /** Parts for the whole car. The other buffers get a mirror image. */ once: Buf; S: Surface; d: BodySpec; hi: boolean; /** full export detail */ ex: boolean; /** middle level of the traffic: as few parts as possible */ mid: boolean }
 /** Lofts a bevelled strip along a line drawn in side, front or rear view. */
 export function strip(S: Surface, B: Bar, hi: boolean): Prim {
   const pts = B.round && hi ? outline2(B.pts, B.round) : B.pts, path: V2[] = [], step = hi ? 0.05 : 0.3; for (let i = 0; i + 1 < pts.length; i++) { const [p, q] = [pts[i], pts[i + 1]], n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / step)); for (let j = 0; j < n; j++) path.push([mix(p[0], q[0], j / n), mix(p[1], q[1], j / n)]); } path.push(pts[pts.length - 1]);
@@ -48,7 +48,7 @@ export function lodFor(d: BodySpec, hi: boolean): Lod {
   const { V_SILL: a, V_CRS: b, V_CHR: c, V_B: B, V_R: R } = VROW;
   if (hi && exporting.on) {
     const rows: number[] = [], key = [0, a - 0.012, a + 0.012, b - 0.012, b + 0.012, c - 0.008, c + 0.008, 0.97, 1.0, 1.03, 1.13, 1.16, 1.56, 1.6, 1.64, 2], n = [3, 1, 3, 1, 5, 1, 5, 1, 1, 2, 1, 7, 2, 2, 6]; key.slice(1).forEach((q, i) => { for (let j = 0; j < n[i]; j++) rows.push(mix(key[i], q, j / n[i])); }); rows.push(2);
-    return { hi, stations: stations(d, 0.07, 16, [d.sCowl, d.sCowl + 0.012, d.sCowl - 0.012, d.sDeck, d.sDeck - 0.016, d.sDeck + 0.016]), rows, cut: 0.055, seg: 40 };
+    return { hi, stations: stations(d, d.L > 5.6 ? 0.1 : 0.07, d.L > 5.6 ? 13 : 16, [d.sCowl, d.sCowl + 0.012, d.sCowl - 0.012, d.sDeck, d.sDeck - 0.016, d.sDeck + 0.016]), rows, cut: d.L > 5.6 ? 0.08 : 0.055, seg: 40 };
   }
   if (hi) {
     const rows = [0, 0.08, a - 0.012, a + 0.012, 0.25, b - 0.012, b + 0.012, 0.44, 0.54, 0.62, c - 0.008, c + 0.008, 0.76, 0.85, 0.93, 0.975, 1.0, 1.04, 1.09, 1.13, 1.16, 1.25, 1.38, 1.51, 1.56, 1.59, 1.62, 1.66, 1.74, 1.84, 2];
@@ -204,10 +204,10 @@ export function buildShell(d: BodySpec, st: Style, lod: Lod): Shell {
   { const s0 = S.sAt(tailTip[0] - 0.03, true), y0 = Math.min(tailTip[1] - 0.04, st.tgBottom), x0 = S.wall(s0, y0)[0], x1 = d.xR - d.archR * 0.72, y1 = d.wheelR + d.archR * 0.7; groove(q => q.y - mix(y0, y1, (q.x - x0) / (x1 - x0)), 0.005, q => q.v > 1 ? 1 : Math.max(x0 - q.x, q.x - x1 - 0.05)); }
   for (const b of st.bands ?? []) { const [c, o] = split(k, b.f); k = o; on(b.sty).add(prim(c), b.sty); }
   on(skin).add(prim(k), skin);
-  if (hi && exporting.on) { const [ro, fl] = rollEdges(k, 0.0013, 0.012, (p, q) => p.y > d.sill(p.s) * 0.9 && q.y > d.sill(q.s) * 0.9 && !(nearArch(p) && nearArch(q))); on(skin).add(ro, { ...skin, e: 0.3 }).add(fl, { ...skin, e: 1 }); }
+  if (hi && exporting.on) { const [ro, fl] = rollEdges(k, 0.0013, 0.012, (p, q) => (!d.plainEnds || Math.abs(p.x) < d.L / 2 - d.plainEnds || p.y > 1.05) && p.y > d.sill(p.s) * 0.9 && q.y > d.sill(q.s) * 0.9 && !(nearArch(p) && nearArch(q))); on(skin).add(ro, { ...skin, e: 0.3 }).add(fl, { ...skin, e: 1 }); }
 
   for (const B of st.bars ?? []) if (hi || !B.fine) (B.paint ? on(skin) : P.trim).add(strip(S, B, hi), B.paint ? skin : B.sty ?? ST.chrome);
-  st.extra?.({ paint: P.paint, trim: P.trim, glass: P.glass, once: P.once, S, d, hi, ex: exporting.on });
+  st.extra?.({ paint: P.paint, trim: P.trim, glass: P.glass, once: P.once, S, d, hi, ex: exporting.on, mid: !hi && (lod.fine ?? 0) > 0.1 });
   // --- underbody
   { const x0 = -d.L / 2 + 0.3, x1 = d.L / 2 - 0.25, y = d.low(0) + 0.03, seg = (a: number, b: number, w: number) => { P.trim.add(box(b - a, 0.05, w * 2), ST.under, T((a + b) / 2, y, 0)); };
     const r = d.archR + 0.03; seg(x0, x1, d.zWheel - d.tyreW * 0.5 - 0.12); seg(d.xR + r, d.xF - r, d.plan(0) - 0.09); seg(x0 + 0.08, d.xR - r, 0.7); seg(d.xF + r, x1 - 0.1, 0.68);

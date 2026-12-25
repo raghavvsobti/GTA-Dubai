@@ -46,3 +46,10 @@
 
 .yard-result { z-index: 3; top: 50%; left: 50%; translate: -50% -50%; width: min(30rem, calc(100vw - 1.5rem)); max-height: calc(100dvh - 1.5rem); overflow: auto; pointer-events: auto; display: grid; gap: .75rem; padding: 1.25rem; border-radius: var(--r); background: var(--haze); color: var(--ink); } .yard-result h2 { display: flex; align-items: center; gap: .625rem; font-size: 1.5rem; }
 .yard-result ul { display: grid; gap: .5rem; } .yard-result li { display: grid; grid-template-columns: 1fr auto; gap: 0 1rem; padding-block: .375rem; border-block-start: 1px solid rgb(11 42 51 / .18); } .yard-result li small { grid-column: 1 / -1; } .yard-result li.yard-no > b { font-weight: 700; text-decoration: underline 2px; text-underline-offset: .2em; }
+/* Large text on a low screen: one line for each name, so the coach message keeps clear of the direction sign. */
+@media (max-height: 480px) {
+  .dd[data-large='true'] .nav-sign { padding-block: .25rem; line-height: 1.2; } .dd[data-large='true'] .nav-dist { font-size: 1.125rem; } .dd[data-large='true'] .nav-sign .mv { width: 2.25rem; height: 2.25rem; }
+  .dd[data-large='true'] .nav-road > span, .dd[data-large='true'] .nav-after, .dd[data-large='true'] .nav-rest, .dd[data-large='true'] .road-plate > span:not(.ref) { display: none; }
+  .dd[data-large='true'] .nav-road b, .dd[data-large='true'] .road-plate b { display: block; font-size: .9375rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; } .dd[data-large='true'] .road-plate { flex-wrap: nowrap; padding-block: .125rem; }
+  .dd[data-large='true'] .voice { font-size: .8125rem; padding-block: .125rem; line-height: 1.2; } .dd[data-large='true'] .gantry-nav { min-width: 0; max-width: 40vw; top: .5rem; } .dd[data-large='true'] .cluster { min-height: 3rem; } .dd[data-large='true'] .hud-touch .hud-low, .dd[data-large='true'] .hud-touch .road-plate { max-width: 35vw; } .dd[data-large='true'] .hud-touch .cluster { gap: .375rem; padding-inline: .5rem; } .dd[data-large='true'] .hud-touch .road-plate b { white-space: normal; font-size: .875rem; line-height: 1.15; }
+}

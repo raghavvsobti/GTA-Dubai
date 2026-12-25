@@ -3,9 +3,11 @@ import { LAWN } from '../core/parked';
 import type { Scene3 } from './scene';
 
 /** Metres round the camera with real blades. Further out the ground picture shows the turf alone. */
-const REACH: Partial<Record<Scene3['tier']['name'], [reach: number, tufts: number]>> = { high: [26, 16000], ultra: [36, 34000] };
+const REACH: Partial<Record<Scene3['tier']['name'], [reach: number, tufts: number]>> = { medium: [16, 7000], high: [30, 22000], ultra: [42, 48000] };
 /** Metres between tufts, metres of travel before it looks again, spare metres for the time the work takes, milliseconds per frame. */
-const GAP = .24, STEP = 5, LEAD = 9, BUDGET = 1;
+const GAP = .15, DENSE = 6.5, STEP = 5, LEAD = 9, BUDGET = 1;
+/** Every place has a tuft up to DENSE metres. Beyond that ever fewer stay, and the shader makes their blades wider, so the lawn looks as thick as before. */
+const cutAt = (h: number, far: number) => Math.min(far, DENSE * Math.max(.02, h) ** -.62);
 /** The same spot always gives the same number. */
 const hash = (i: number, j: number) => { let h = Math.imul(i, 374761393) + Math.imul(j, 668265263) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
 
@@ -38,7 +40,7 @@ export class Lawn {
     // A median beside a ramp rises with it, as in mesh.ts. One answer per two metres is enough.
     const seen = new Map<number, number>(), ramp = (X: number, Y: number) => { const k = Math.floor(X / 2) * 1e6 + Math.floor(Y / 2); let o = seen.get(k); if (o === undefined) { o = 0; let best = 12; for (const e of w.edgesNear(X, Y)) if (e.o.some(v => Math.abs(v) > .02)) { const q = w.project(e, X, Y), r = Math.max(0, Math.abs(q.lat) - e.hw) + q.over; if (r < best && Math.abs(q.o) < 1.6) { best = r; o = q.o; } } o *= 1 - best / 12; seen.set(k, o); } return o; };
     const i0 = Math.round(x / GAP), j0 = Math.round(y / GAP), N = Math.ceil(far / GAP), put = (i: number, j: number) => {
-      const h = hash(i, j), d = Math.hypot(i - i0, j - j0) * GAP, cut = 13 + (R - 13) * h; if (d > cut + LEAD || n >= this.cap) return; const k = hash(j, i + 7), q = hash(i + 31, j + 17), X = (i + k - .5) * GAP, Y = (j + q - .5) * GAP, tx = Math.floor(X / 1000), ty = Math.floor(Y / 1000), t = w.tiles.get(`${tx}_${ty}`), kind = t?.street?.lawn[Math.floor(Y - ty * 1000) * LAWN + Math.floor(X - tx * 1000)]; if (!kind) return;
+      const h = hash(i, j), d = Math.hypot(i - i0, j - j0) * GAP, cut = cutAt(h, R); if (d > cut + LEAD || n >= this.cap) return; const k = hash(j, i + 7), q = hash(i + 31, j + 17), X = (i + k - .5) * GAP, Y = (j + q - .5) * GAP, tx = Math.floor(X / 1000), ty = Math.floor(Y / 1000), t = w.tiles.get(`${tx}_${ty}`), kind = t?.street?.lawn[Math.floor(Y - ty * 1000) * LAWN + Math.floor(X - tx * 1000)]; if (!kind) return;
       a[n * 4] = X - s.ox; a[n * 4 + 1] = w.terrain(X, Y) + (kind === 2 ? .17 + ramp(X, Y) : -.11); a[n * 4 + 2] = s.oy - Y; a[n * 4 + 3] = q * 6.283; b[n * 2] = Math.min(.999, k) + kind - 1; b[n * 2 + 1] = cut; n++;
     };
     put(i0, j0); for (let r = 1; r <= N && n < this.cap; r++) { for (let u = -r; u < r; u++) { put(i0 + u, j0 - r); put(i0 + r, j0 + u); put(i0 - u, j0 + r); put(i0 - r, j0 - u); } yield; }
@@ -46,8 +48,11 @@ export class Lawn {
   }
 }
 
-/** Nine blades of three points each, 6 to 11 cm high, inside a circle of 17 cm. */
+/** Fourteen bent blades of five points, 6 to 13 cm high, inside a circle of 15 cm. aSide is half the width of the blade at that point. */
 function tuft() {
-  const pos: number[] = [], nor: number[] = [], up: number[] = []; for (let i = 0; i < 9; i++) { const a = i * 2.4, r = .17 * Math.sqrt((i + .5) / 9), x = Math.cos(a) * r, z = Math.sin(a) * r, f = a * 1.7, w = .008 + .003 * (i % 3), h = .06 + .05 * ((i * 5 % 9) / 8), l = .02 + .02 * (i % 2); pos.push(x + Math.cos(f) * w, 0, z + Math.sin(f) * w, x - Math.cos(f) * w, 0, z - Math.sin(f) * w, x - Math.sin(f) * l, h, z + Math.cos(f) * l); for (let k = 0; k < 3; k++) { nor.push(0, 1, 0); up.push(k === 2 ? 1 : 0); } }
-  const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(nor), 3)); g.setAttribute('aUp', new THREE.BufferAttribute(new Float32Array(up), 1)); return g;
+  const pos: number[] = [], nor: number[] = [], up: number[] = [], side: number[] = [], face: number[] = [], ix: number[] = []; for (let i = 0; i < 14; i++) {
+    const a = i * 2.4, r = .15 * Math.sqrt((i + .5) / 14), x = Math.cos(a) * r, z = Math.sin(a) * r, f = a * 1.7, w = .0026 + .001 * (i % 3), h = .055 + .075 * ((i * 5 % 14) / 13) ** 1.6, l = h * (.25 + .5 * ((i * 9 % 14) / 13)), b = i * 5;
+    for (const [t, k] of [[0, 1], [0, -1], [.5, 1], [.5, -1], [1, 0]]) { const q = l * t * t; pos.push(x - Math.sin(f) * q, h * t * (1 - .18 * t), z + Math.cos(f) * q); side.push(Math.cos(f) * w * k * (1 - .25 * t), Math.sin(f) * w * k * (1 - .25 * t)); nor.push(0, 1, 0); face.push(Math.sin(f), -Math.cos(f)); up.push(t); } ix.push(b, b + 1, b + 2, b + 2, b + 1, b + 3, b + 2, b + 3, b + 4);
+  }
+  const g = new THREE.InstancedBufferGeometry(), set = (n: string, v: number[], k: number) => g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(v), k)); set('position', pos, 3); set('normal', nor, 3); set('aUp', up, 1); set('aSide', side, 2); set('aFace', face, 2); g.setIndex(ix); return g;
 }

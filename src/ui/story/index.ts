@@ -7,3 +7,4 @@ export { CreateHero } from './Hero';
 export { LicenceMoment, RideBar, YardPanel } from './Moments';
 export { Phone } from './Phone';
 export { StoryCard, StoryScene } from './Talk';
+export { TaskScene } from './Task';

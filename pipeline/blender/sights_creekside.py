@@ -245,11 +245,11 @@ def wafi_mall(m, L):
                 for k in range(1, 4): p0, p1 = a_.lerp(ap, k / 4), b_.lerp(ap, k / 4); path(m, [p0, p1], .12, st(0xd8d0b8, .5, .3), 4)
                 for k, col in enumerate((0x2a6fb0, 0xc23a2a, 0xd9a733, 0x2d8a5b)[:4 if L == 0 else 2]): s0, s1 = .16 + .16 * k, .30 + .16 * k; W_ = .5 * (1 - s0); V = [mid.lerp(ap, s0) + (b_ - a_) * d * W_ + nn * .4 for d in (-.5, .5)] + [mid.lerp(ap, s1) + (b_ - a_) * d * W_ * .84 + nn * .4 for d in (.5, -.5)]; m.add(([tuple(v) for v in V], [(0, 1, 2, 3)]), st(col, .2, 0, 15), solid=False)
     # temple gates: towards the inner road in the north (with AYA inside), and towards the southern crossing
-    for q, w, hh, sg in (((1905, -1748), 34, 19, 'WAFI CITY'), ((1862, -1645), 24, 17, 'AYA UNIVERSE'), ((2020, -1799), 26, 16, 'WAFI MALL')):
+    for q, w, hh, sg in (((1951, -1630.3), 31, 19, 'WAFI CITY'), ((1869, -1631), 24, 17, 'AYA UNIVERSE'), ((2020, -1799), 26, 16, 'WAFI MALL')):
         e = side(body, R(*q)); p = Vector(R(*q)); s = min(e[4] - w / 2, max(w / 2, (p - e[0]).dot(e[2]))) if e[4] > w else e[4] / 2; c = e[0] + e[2] * s + e[3] * 1.2; a = math.atan2(e[2].y, e[2].x); pylon_gate(m, c, a, w, hh, L, sg)
         f = math.atan2(e[3].y, e[3].x)
         if L < 2 and w > 25: [colossus(m, *(c + e[2] * d + e[3] * 5.2), f, 9.2 if k else 12, k, L) for d, k in ((-w * .33, 0), (w * .33, 1))] if L == 0 or w > 30 else None
-        if w > 30: [obelisk_small(m, *(c + e[2] * d + e[3] * 6.5), 17, L, a) for d in (-w * .62, w * .62)]
+        if w > 30: [obelisk_small(m, *(c + e[2] * d + e[3] * 6.5), 17, L, a) for d in (-w * .56, w * .56)]
     if L == 0: gear(m, body, h, 26, 3)
 
 
