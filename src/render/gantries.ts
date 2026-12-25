@@ -142,5 +142,5 @@ export class Gantries {
     }
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = this.s.tier.aniso; const o = new THREE.Mesh(b.geometry(), material(t)); o.castShadow = true; o.receiveShadow = true; o.rotation.y = g.h; this.s.p(g.x, g.y, g.z, o.position); this.group.add(o); return o;
   }
-  private exit(c: Ctx, n: string, w: number, h: number, k: number, t: Theme) { frame(c, w, h, k * .8, t); const px = h * .7; put(c, 'EXIT', w * .05 + h * .1, h * .52, px, w * .34, 'left', 600); put(c, n, w * .53, h * .52, px * 1.15, w * .24, 'center', 700); put(c, 'مخرج', w * .95 - h * .1, h * .48, px, w * .3, 'right', 600); }
+  private exit(c: Ctx, n: string, w: number, h: number, k: number, t: Theme) { frame(c, w, h, k * .8, t); const px = h * .7; put(c, 'EXIT', w * .05 + h * .1, h * .52, px, w * .32, 'left', 600); put(c, n, w * .515, h * .52, px * 1.15, w * .2, 'center', 700); put(c, 'مخرج', w * .95 - h * .1, h * .48, px, w * .27, 'right', 600); }
 }

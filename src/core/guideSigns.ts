@@ -36,8 +36,8 @@ const WAYS: Record<string, string> = { North: 'شمال', South: 'جنوب', Eas
 export const wayAr = (w: string) => WAYS[w] ?? '';
 /** Split a mapped label into its text and the compass word in brackets. */
 export function splitWay(s: string): [string, string] { const m = /\s*\((north|south|east|west)\)\s*/i.exec(s); return m ? [(s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length)).trim(), m[1][0].toUpperCase() + m[1].slice(1).toLowerCase()] : [s.trim(), '']; }
-/** RTA boards write St, Rd and Sh. */
-export const short = (s: string) => s.replace(/\bStreet\b/g, 'St').replace(/\bRoad\b/g, 'Rd').replace(/\bSheikh\b/g, 'Sh').replace(/\bBoulevard\b/g, 'Blvd').replace(/\s+/g, ' ').trim();
+/** RTA boards write St, Rd and Sh. "Terminal 1 3" in the map means two terminals. */
+export const short = (s: string) => s.replace(/\bStreet\b/g, 'St').replace(/\bRoad\b/g, 'Rd').replace(/\bSheikh\b/g, 'Sh').replace(/\bBoulevard\b/g, 'Blvd').replace(/(\d) (?=\d+(\D|$))/g, '$1, ').replace(/\s+/g, ' ').trim();
 export function parseRef(s: string): Ref | null { const [t, way] = splitWay(s), m = /^([A-Z]{1,2})\s?-?(\d{1,4})$/.exec(t); return m ? { net: m[1], num: m[2], way } : null; }
 const arabic = (s: string) => /[\u0600-\u06ff]/.test(s), dicts = new WeakMap<object, { ar: Map<string, string>; ref: Map<string, string>; n: number }>();
 /** Arabic names and numbers of all roads by English name. */
