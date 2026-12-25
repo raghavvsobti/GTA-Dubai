@@ -63,12 +63,27 @@ def moving(name, pivot=(0, 0, 0)):
     finally: _G[0] = None
 
 
+_K = [0, 0]
+
+
+@contextmanager
+def gang(axis='x'):
+    """Many equal thin things in one row along axis: slats, flutes, blinds, keys. Their light goes side by side into one smooth piece of the light map, not into hundreds of slivers.
+    Call step() before each thing."""
+    old = _K[:]; gang.count = getattr(gang, 'count', 0) + 1; _K[:] = [gang.count, 0]
+    try: yield
+    finally: _K[:] = old
+
+
+def step(): _K[1] += 1
+
+
 def swing(name, clip, keys): MOVES.append((name, clip, keys)); return name
 
 
 def _add(mesh, m, keep=None, light=1., uv=None):
     if _G[0] and not keep: keep = f'{_G[0]}_{m}'
-    o = bpy.data.objects.new(keep or f'p{len(PARTS)}', mesh); SC.collection.objects.link(o); mesh.materials.append(bpy.data.materials[m]); o.matrix_world = _M[-1].copy(); o['keep'] = keep or ''; o['group'] = _G[0] or ''; o['light'] = light; PARTS.append(o)
+    o = bpy.data.objects.new(keep or f'p{len(PARTS)}', mesh); SC.collection.objects.link(o); mesh.materials.append(bpy.data.materials[m]); o.matrix_world = _M[-1].copy(); o['keep'] = keep or ''; o['group'] = _G[0] or ''; o['gang'] = _K[0]; o['cell'] = _K[1]; o['light'] = light; PARTS.append(o)
     if uv is not None: l = mesh.uv_layers.new(name='UVMap'); l.data.foreach_set('uv', np.asarray(uv, F).ravel())
     return o
 
@@ -219,9 +234,17 @@ def hand(step, side, p, fingers, palm, who='hero'):
     return empty(f'hand_{step}_{who}_{side}', *p, step=step, side=side, who=who, fingers=[float(v) for v in fingers], palm=[float(v) for v in palm])
 
 
+def gaze(step, who, p):
+    """While this step runs, a person looks at p, for example into a lens."""
+    return empty(f'gaze_{step}_{who}', *p, step=step, who=who)
+
+
 def go(step, who, x, y, turn, pose='stand'):
     """When this step starts, a person stands or sits here."""
     return empty(f'go_{step}_{who}', x, y, 0, turn, step=step, who=who, pose=pose)
+
+
+REST = {}
 
 
 def move(o, clip, keys, loop=False):
@@ -229,7 +252,7 @@ def move(o, clip, keys, loop=False):
     base = o.matrix_world.copy(); o.rotation_mode = 'XYZ'; a = bpy.data.actions.new(clip); o.animation_data_create(); o.animation_data.action = a
     for t, k in keys:
         q = base @ Matrix.Translation(k.get('location', (0, 0, 0))) @ (Matrix.Rotation(k.get('rotation_euler', (0, 0, 0))[2], 4, 'Z') @ Matrix.Rotation(k.get('rotation_euler', (0, 0, 0))[1], 4, 'Y') @ Matrix.Rotation(k.get('rotation_euler', (0, 0, 0))[0], 4, 'X')); o.location = q.translation; o.rotation_euler = q.to_euler('XYZ', o.rotation_euler); o.keyframe_insert('location', frame=t * 24); o.keyframe_insert('rotation_euler', frame=t * 24)
-    tr = o.animation_data.nla_tracks.new(); tr.name = clip; tr.strips.new(clip, 0, a); o.animation_data.action = None; o.matrix_world = base; o['_move'] = 1
+    tr = o.animation_data.nla_tracks.new(); tr.name = clip; st = tr.strips.new(clip, 0, a); st.extrapolation = 'NOTHING'; o.animation_data.action = None; o.matrix_world = base; REST[o.name] = base
 
 
 # ---- finish ------------------------------------------------------------------------------------------------------------
@@ -247,7 +270,19 @@ def _join(obs, name):
     for o in obs:
         me = o.data; n = len(me.vertices); co = np.empty(n * 3, F); me.vertices.foreach_get('co', co); M = np.array(o.matrix_world, F); V.append(co.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3]); l = np.empty(len(me.loops), np.int32); me.loops.foreach_get('vertex_index', l); L.append(l + off); off += n; t = np.empty(len(me.polygons), np.int32); me.polygons.foreach_get('loop_total', t); S.append(t); u = np.empty(len(me.loops) * 2, F); me.uv_layers['UVMap'].data.foreach_get('uv', u); U.append(u); LW.append(np.full(n, o['light'], F))
     V, L, S = np.concatenate(V), np.concatenate(L), np.concatenate(S); me = bpy.data.meshes.new(name); me.vertices.add(len(V)); me.vertices.foreach_set('co', V.ravel()); me.loops.add(len(L)); me.loops.foreach_set('vertex_index', L); me.polygons.add(len(S)); me.polygons.foreach_set('loop_start', np.concatenate([[0], np.cumsum(S)[:-1]]).astype(np.int32)); me.update(calc_edges=True); me.validate()
-    me.uv_layers.new(name='UVMap').data.foreach_set('uv', np.concatenate(U)); a = me.attributes.new('lw', 'FLOAT', 'POINT'); a.data.foreach_set('value', np.concatenate(LW)); me.materials.append(obs[0].data.materials[0]); o = bpy.data.objects.new(name, me); SC.collection.objects.link(o); return o
+    me.uv_layers.new(name='UVMap').data.foreach_set('uv', np.concatenate(U)); a = me.attributes.new('lw', 'FLOAT', 'POINT'); a.data.foreach_set('value', np.concatenate(LW)); c, d = _cells(obs); me.attributes.new('cell', 'FLOAT_VECTOR', 'CORNER').data.foreach_set('vector', c.ravel()); me.attributes.new('gang', 'INT', 'FACE').data.foreach_set('value', d); me.materials.append(obs[0].data.materials[0]); o = bpy.data.objects.new(name, me); SC.collection.objects.link(o); return o
+
+
+def _cells(obs):
+    """For each loop of these parts (x, y inside the cell, cell) and for each face the piece of the light map: gang * 6 + side it looks to, 0 = own place."""
+    C, D = [], []
+    for o in obs:
+        me = o.data; nl, nf = len(me.loops), len(me.polygons)
+        if not o['gang']: C.append(np.zeros((nl, 3), F)); D.append(np.zeros(nf, np.int32)); continue
+        co = np.empty(len(me.vertices) * 3, F); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3); vi = np.empty(nl, np.int32); me.loops.foreach_get('vertex_index', vi); pn = np.empty(nf * 3, F); me.polygons.foreach_get('normal', pn); pn = pn.reshape(-1, 3); tot = np.empty(nf, np.int32); me.polygons.foreach_get('loop_total', tot); a = np.abs(pn).argmax(1); side = a * 2 + (pn[np.arange(nf), a] > 0); lo, e = co.min(0), np.ptp(co, axis=0) + 1e-9; q = ((co - lo) / e)[vi]; la = np.repeat(a, tot); c = np.empty((nl, 3), F); c[:, 2] = o['cell']
+        for k in range(3): u, v = [j for j in range(3) if j != k]; u, v = (u, v) if e[u] <= e[v] else (v, u); m = la == k; c[m, 0] = q[m, u]; c[m, 1] = q[m, v]
+        C.append(c); D.append((o['gang'] * 6 + side).astype(np.int32))
+    return np.concatenate(C), np.concatenate(D)
 
 
 def _smooth(o, angle=38):
@@ -308,7 +343,31 @@ def _weights(me, near):
     from scipy.sparse import coo_matrix
     from scipy.sparse.csgraph import connected_components
     n = len(me.vertices); e = np.empty(len(me.edges) * 2, np.int32); me.edges.foreach_get('vertices', e); e = e.reshape(-1, 2); k, lab = connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), (n, n)), False); t = np.empty(len(me.polygons), np.int32); me.polygons.foreach_get('loop_start', t); v = np.empty(len(me.loops), np.int32); me.loops.foreach_get('vertex_index', v); d = np.full(k, 1e9); np.minimum.at(d, lab[v[t]], near)
-    return np.where(d > 1e8, .22, np.clip(3.2 / np.maximum(d, .1), .5, 1.7))[lab].astype(F)
+    co = np.empty(n * 3, F); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3); lo = np.full((k, 3), 1e9); hi = -lo; np.minimum.at(lo, lab, co); np.maximum.at(hi, lab, co); size = np.linalg.norm(hi - lo, axis=1)
+    return (np.where(d > 1e8, .22, np.clip(3.2 / np.maximum(d, .1), .5, 1.7)) * np.clip(size / .25, .4, 1) * np.where(size > 3, 1.5, 1))[lab].astype(F)
+
+
+def _stand_ins(B, obs, near):
+    """Hides the faces of all gangs from the unwrap and puts one plain rectangle for each piece in their place. The returned function gives the faces their part of the rectangle."""
+    me = B.data; C, D = [], []
+    for o in obs:
+        nl, nf = len(o.data.loops), len(o.data.polygons)
+        if 'gang' in o.data.attributes: c = np.empty(nl * 3, F); o.data.attributes['cell'].data.foreach_get('vector', c); d = np.empty(nf, np.int32); o.data.attributes['gang'].data.foreach_get('value', d)
+        else: c = np.zeros(nl * 3, F); d = np.zeros(nf, np.int32)
+        C.append(c.reshape(-1, 3)); D.append(d)
+    C, D = np.concatenate(C), np.concatenate(D); nf, nl = len(D), len(C); ids = [int(k) for k in np.unique(D) if k]
+    if not ids: return lambda uv: None
+    tot = np.empty(nf, np.int32); me.polygons.foreach_get('loop_total', tot); L = np.repeat(D, tot); area = np.empty(nf, F); me.polygons.foreach_get('area', area); vi = np.empty(nl, np.int32); me.loops.foreach_get('vertex_index', vi); co = np.empty(len(me.vertices) * 3, F); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3); bm = bmesh.new(); bm.from_mesh(me); rec = {}; slot = {k: n for n, k in enumerate(ids)}
+    for k in ids:
+        l = L == k; cells = C[l, 2]; lo, n = cells.min(), int(cells.max() - cells.min()) + 1; one = l & (C[:, 2] == cells[0]); long = max(np.ptp(co[vi[one]], axis=0).max(), .01); w = area[D == k].sum() / long * .55; h = long * .55; d = near[D == k].min(); f = .4 if d > 1e8 else np.clip(3.2 / max(d, .1), .6, 1.5); w, h = w * f, h * f; o = Vector((slot[k] * 50., 9000., 0)); bm.faces.new([bm.verts.new(o + Vector(q)) for q in ((0, 0, 0), (w, 0, 0), (w, h, 0), (0, h, 0))]); rec[k] = (l, lo, n)
+    bm.to_mesh(me); bm.free(); me.update(); hide = np.concatenate([D > 0, np.zeros(len(ids), bool)]); me.polygons.foreach_set('hide', hide); me.attributes['.hide_vert'].data.foreach_set('value', np.zeros(len(me.vertices), bool)) if '.hide_vert' in me.attributes else None
+
+    def put(uv):
+        q = uv.reshape(-1, 2)
+        for j, k in enumerate(ids):
+            l, lo, n = rec[k]; a, b, _, d = q[nl + j * 4:nl + j * 4 + 4]; x = (C[l, 2] - lo + .08 + .84 * C[l, 0]) / n; q[:nl][l] = a + (b - a) * x[:, None] + (d - a) * C[l, 1:2]; q[nl + j * 4:nl + j * 4 + 4] = a
+        me.polygons.foreach_set('hide', np.zeros(len(me.polygons), bool))
+    return put
 
 
 def finish(rid, box, mark, range=4., exposure=1., bloom=0., env=1., key=None, light=('day',), side=None, spp=None, probe=None, world=(0, 0, 0), bounces=5):
@@ -330,9 +389,9 @@ def finish(rid, box, mark, range=4., exposure=1., bloom=0., env=1., key=None, li
     eyes = [tuple(o.matrix_world.translation) for o in EMPTIES if o.name.startswith('cam_')]; near, gone = _cull(solid, box, eyes); solid, near = zip(*[(o, d) for o, d in zip(solid, near) if len(o.data.polygons)]); solid = list(solid); done = [o for o in done if len(o.data.polygons)]; near = np.concatenate(near); log(gone, 'faces nobody sees are gone')
     # one unwrap for all, larger where light weight is larger
     for o in done: o.data['_l'] = 0
-    B = _join_bake(solid); log('unwrap'); _only(B); co = np.empty(len(B.data.vertices) * 3, F); B.data.vertices.foreach_get('co', co); w = np.empty(len(B.data.vertices), F); B.data.attributes['lw'].data.foreach_get('value', w); w *= _weights(B.data, near); big = co.reshape(-1, 3) * w[:, None]; B.data.vertices.foreach_set('co', big.ravel()); B.data.uv_layers.active = B.data.uv_layers['light']
+    B = _join_bake(solid); log('unwrap'); _only(B); co = np.empty(len(B.data.vertices) * 3, F); B.data.vertices.foreach_get('co', co); G = _stand_ins(B, solid, near); near = np.concatenate([near, np.full(len(B.data.polygons) - len(near), 3.2)]); co = np.empty(len(B.data.vertices) * 3, F); B.data.vertices.foreach_get('co', co); w = np.empty(len(B.data.vertices), F); B.data.attributes['lw'].data.foreach_get('value', w); w *= _weights(B.data, near); w[co.reshape(-1, 3)[:, 1] > 8000] = 1; big = co.reshape(-1, 3) * w[:, None]; B.data.vertices.foreach_set('co', big.ravel()); B.data.uv_layers.active = B.data.uv_layers['light']
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(62), margin_method='FRACTION', island_margin=2.2 / side, area_weight=0., rotate_method='AXIS_ALIGNED', scale_to_bounds=False); bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(rotate=False, margin_method='FRACTION', margin=2.2 / side, shape_method='AABB'); bpy.ops.object.mode_set(mode='OBJECT'); B.data.vertices.foreach_set('co', co); B.data.update()
-    uv = np.empty(len(B.data.loops) * 2, F); B.data.uv_layers['light'].data.foreach_get('uv', uv); uv = np.clip(uv, 0, 1); i = 0
+    uv = np.empty(len(B.data.loops) * 2, F); B.data.uv_layers['light'].data.foreach_get('uv', uv); uv = np.clip(uv, 0, 1); G(uv); B.data.uv_layers['light'].data.foreach_set('uv', uv); i = 0
     for o in done:
         l = o.data.uv_layers.new(name='light'); n = len(o.data.loops) * 2
         if o in solid: l.data.foreach_set('uv', uv[i:i + n]); i += n
@@ -353,13 +412,15 @@ def finish(rid, box, mark, range=4., exposure=1., bloom=0., env=1., key=None, li
     bpy.data.objects.remove(B)
     # file
     for o in done:
-        for a in [a.name for a in o.data.attributes if a.name in ('lw',)]: o.data.attributes.remove(o.data.attributes[a])
+        for a in [a.name for a in o.data.attributes if a.name in ('lw', 'cell', 'gang')]: o.data.attributes.remove(o.data.attributes[a])
         for k in [k for k in o.keys()]: del o[k]
         o.hide_render = False
         if '_l' in o.data: del o.data['_l']
     for m in bpy.data.materials:
         for k in ('_kind', '_grain'):
             if k in m: del m[k]
+    SC.frame_set(-20)
+    for n, m in REST.items(): bpy.data.objects[n].matrix_world = m  # the file shows things as they stand before the first step
     _only(*done, *EMPTIES); raw = f'{OUT}/{rid}_raw.glb'; bpy.ops.export_scene.gltf(filepath=raw, export_format='GLB', use_selection=True, export_extras=True, export_apply=False, export_yup=True, export_materials='EXPORT', export_image_format='NONE', export_cameras=False, export_lights=False, export_animations=True, export_animation_mode='NLA_TRACKS', export_merge_animation='NLA_TRACK', export_normals=True, export_tangents=False, export_attributes=False)
     import shutil; os.makedirs(f'{ASSETS}/models', exist_ok=True)
     tmp = f'{ROOT}/.rooms_pack_{rid}.mjs'; shutil.copy(f'{ROOT}/pipeline/blender/rooms_pack.mjs', tmp)

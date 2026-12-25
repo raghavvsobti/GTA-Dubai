@@ -108,6 +108,7 @@ export class Room {
   readonly night: boolean; /** material name -> material, for scripts that change light */ readonly mats = new Map<string, THREE.Material>(); key!: THREE.DirectionalLight;
   /** where hands go while a step runs */ readonly grips: (Grip & { step: string; side: 'L' | 'R'; who: Who })[] = [];
   /** a screen asks the stage to move the hands for a part of a step */ cue: ((step: string) => void) | null = null;
+  /** what people look at while a step runs */ readonly gazes: { step: string; who: Who; to: THREE.Vector3 }[] = [];
   /** where people go when a step starts */ readonly goes: { step: string; who: Who; x: number; y: number; h: number; pose: Pose }[] = [];
   private tex: THREE.Texture[] = []; private rts: { dispose(): void }[] = []; private mixer: THREE.AnimationMixer | null = null; private clips = new Map<string, THREE.AnimationAction>(); private script: RoomScript | null = null; private open = true; private floors: THREE.Mesh[] = [];
   private mirror: THREE.WebGLRenderTarget | null = null; private eye2 = new THREE.PerspectiveCamera(); private root: THREE.Group | null = null; private u: Shared = { uBoxA: { value: new THREE.Vector3() }, uBoxB: { value: new THREE.Vector3() }, uProbe: { value: new THREE.Vector3() }, uLamp: { value: new THREE.Vector3() }, uMirror: { value: null }, uMirrorOn: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uFeet: { value: Array.from({ length: FEET }, () => new THREE.Vector4()) }, uDim: { value: 1 } };
@@ -125,6 +126,7 @@ export class Room {
       const n = o.name, d = o.userData; if (!this.nodes.has(n)) this.nodes.set(n, o); if (n === 'mark') { const p = at(o); this.mark = { x: p[0], y: p[1], z: p[2], h: turn(o) }; this.info = { range: 4, exposure: 1, bloom: 0, env: 1, light: ['day'], key: { dir: [.3, .2, 1], color: [1, 1, 1], power: 1 }, ...d } as MarkInfo; }
       else if (n.startsWith('cam_')) this.shots.set(n.slice(4), { eye: at(o), aim: d.aim, fov: d.fov ?? 50 }); else if (n.startsWith('extra_')) { const p = at(o); this.extras.push({ x: p[0], y: p[1], z: p[2], h: turn(o), pose: d.pose ?? 'stand', seed: d.seed ?? 1 }); }
       else if (n.startsWith('go_')) { const p = at(o); this.goes.push({ step: d.step, who: d.who, x: p[0], y: p[1], h: turn(o), pose: d.pose }); }
+      else if (n.startsWith('gaze_')) this.gazes.push({ step: d.step, who: d.who, to: o.getWorldPosition(new THREE.Vector3()) });
       else if (n.startsWith('hand_')) { const v = (q: V) => new THREE.Vector3(q[0], q[2], -q[1]).normalize(); this.grips.push({ step: d.step, side: d.side, who: d.who ?? 'hero', to: o.getWorldPosition(new THREE.Vector3()), fingers: v(d.fingers), palm: v(d.palm) }); }
     });
     if (!this.info?.box) throw new Error(`room ${this.id}: the node mark or its box is missing`); const b = this.info.box; this.size = [b[3] - b[0], b[4] - b[1], b[5] - b[2]]; this.u.uBoxA.value.set(b[0], b[2], -b[4]); this.u.uBoxB.value.set(b[3], b[5], -b[1]);

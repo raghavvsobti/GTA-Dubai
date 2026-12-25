@@ -265,6 +265,7 @@ export class Cast {
   /** true = the place has real seats, so nobody brings a chair */ seats = false;
   /** Tells the people where the camera is, in map coordinates. */ watch(eye: V) { this.eye = eye; }
   /** A hand of a person goes to a place, in render space. null lets it go. */ reach(who: Who, side: 'L' | 'R', g: Grip | null) { for (const q of this.list) if (q.m.who === who) q.f.reach(side, g); }
+  private stares = new Map<string, THREE.Vector3>(); /** A person looks at a place, in render space, for example into a lens. null = at people again. */ stare(who: Who, at: THREE.Vector3 | null) { if (at) this.stares.set(who, at); else this.stares.delete(who); }
   /** Place between the eyes of a person, in render space. */ head(who: Who, out: THREE.Vector3) { const q = this.list.find(k => k.m.who === who); if (!q) return false; q.f.eyeAt(out); return true; }
   /** A person for the character screen. update() of this class moves it. */
   figure(look: Look): THREE.Object3D { if (!this.bank) throw new Error('load() first'); const f = new Figure(this.bank, 'hero', fromLook(look), 5); this.loose.push(f); f.root.userData.dispose = () => { f.dispose(); this.loose = this.loose.filter(q => q !== f); }; return f.root; }
@@ -278,7 +279,7 @@ export class Cast {
       const p = this.map(r, a, 0), o = q.f.root; this.place(p[0], p[1], p[2], o.position); o.rotation.y = this.at.h + t + Math.PI / 2; const far = Math.hypot(p[0] - this.eye[0], p[1] - this.eye[1]); q.f.setLevel(q.m.who === 'extra' && far > 4.5 ? 1 : 0);
       // the speaker looks at the one who spoke before, all others at the speaker
       const to = q === talker ? main.find(k => k !== q && k.m.who === this.other) ?? main.find(k => k !== q) : q.m.who === 'extra' ? undefined : talker ?? main.find(k => k !== q); q.f.speaks = q === talker; q.f.looks = !!to || (main.length === 1 && q === main[0]); if (to) to.f.eyeAt(q.f.look); else if (q.f.looks) { this.place(this.eye[0], this.eye[1], this.eye[2], q.f.look); }
-      q.f.update(dt);
+      const g = this.stares.get(q.m.who); if (g) { q.f.looks = true; q.f.look.copy(g); } q.f.update(dt);
     }
     for (const f of this.loose) f.update(dt); const c = this.at, dx = this.eye[0] - c.x, dy = this.eye[1] - c.y, n = Math.hypot(dx, dy) || 1; lamp.uKeyDir.value.set(dx / n * .7 - dy / n * .35, .85, -(dy / n) * .7 - dx / n * .35).normalize(); lamp.uKey.value.setRGB(1, .78, .54).multiplyScalar(night * LAMP);
   }
@@ -298,7 +299,7 @@ export class Cast {
     }
     this.eye = e; return { eye: e, aim };
   }
-  clear() { for (const q of this.list) q.f.dispose(); this.list = []; this.key = ''; this.other = this.lastSpoke = null; }
+  clear() { for (const q of this.list) q.f.dispose(); this.list = []; this.stares.clear(); this.key = ''; this.other = this.lastSpoke = null; }
   dispose() { this.clear(); for (const f of this.loose) f.dispose(); this.loose = []; for (const m of mats.values()) m.dispose(); mats.clear(); for (const g of boxes.values()) g.dispose(); boxes.clear(); if (this.bank) { for (const g of this.bank.geo.values()) g.dispose(); for (const t of this.bank.tex.values()) { t.map?.dispose(); t.normal?.dispose(); } } this.bank = null; bank = null; }
   /** For tests: triangles and draw calls of what stands in the scene. */
   count() { let tris = 0, calls = 0; for (const q of [...this.list.map(k => k.f), ...this.loose]) q.root.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh && m.visible) { calls++; tris += (m.geometry.index?.count ?? 0) / 3; } }); return { tris, calls, people: this.list.length + this.loose.length, night: this.night }; }

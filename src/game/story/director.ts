@@ -11,7 +11,7 @@ import type { Beat, CastMember, Look, Spot, Who } from './types';
 export interface CastLike {
   load(): Promise<void>; set(m: CastMember[], spot: { x: number; y: number; z: number; h: number }, look: Look): void; update(dt: number, speaking: Who | null, night: number): void;
   shot(kind: 'wide' | 'two' | 'close', who?: Who): { eye: [number, number, number]; aim: [number, number, number] }; clear(): void;
-  /** for rooms */ seats?: boolean; reach?(who: Who, side: 'L' | 'R', g: Grip | null): void; go?(who: Who, right: number, ahead: number, turn: number, pose: CastMember['pose']): void; watch?(eye: [number, number, number]): void;
+  /** for rooms */ seats?: boolean; reach?(who: Who, side: 'L' | 'R', g: Grip | null): void; stare?(who: Who, at: Grip['to'] | null): void; go?(who: Who, right: number, ahead: number, turn: number, pose: CastMember['pose']): void; watch?(eye: [number, number, number]): void;
 }
 type Shot = ReturnType<CastLike['shot']>;
 
@@ -81,7 +81,7 @@ export class RoomStage implements Show {
   speak(who: Who | null) { if (!who || who === this.who && this.cut) return; this.who = who; const i = this.cut++; if (!this.hands) this.want = this.shot(i === 0 || i % 4 === 3 || who === 'system' ? 'a' : who === 'hero' ? 'b' : this.all[2]?.who === who && this.room.shots.has('third') ? 'third' : 'c'); }
   /** The player does something: the machine moves, and a close picture shows it when the room has one. */
   act(step: string) {
-    const r = this.room, c = this.cast, goes = r.goes.filter(g => g.step === step); r.act(step);
+    const r = this.room, c = this.cast, goes = r.goes.filter(g => g.step === step); r.act(step); for (const who of ['hero', 'clerk'] as const) c?.stare?.(who, r.gazes.find(g => g.step === step && g.who === who)?.to ?? null);
     this.grip(step, goes.length > 0);
     for (const g of goes) { const q = this.local(g); c?.go?.(g.who, q.right, q.ahead, q.turn, g.pose); this.all = this.all.map(m => m.who === g.who ? { ...m, ...q, pose: g.pose } : m); } if (goes.length) this.soles();
     if (r.shots.has(step)) { this.hands = step; this.want = this.shot(step); }
