@@ -1,5 +1,6 @@
 /** Contract between the simulation (src/game) and the interface (src/ui).
  *  The UI never touches three.js or the world. The game never touches the DOM outside its canvas. */
+import type { SyncApi } from './sync';
 import type { Store } from '../core/store';
 import type { RoadGraph, Route, RouteOptions } from '../core/graph';
 import type { StoryApi, StoryState, StoryView, YardTask } from './story/types';
@@ -137,6 +138,6 @@ export interface GameApi {
   savePlace(p: PlacePoint): void; reportMapError(kind: string, note: string): void;
   coverage(): Promise<CoverageRow[]>;
   offline: { regions: Store<{ id: string; name: string; tiles: number; mb: number; have: number }[]>; download(id: string): Promise<void>; remove(id: string): Promise<void> };
-  sync: { state: Store<{ mode: 'guest' | 'account'; user: string; last: string; busy: boolean; error: string }>; signIn(user: string, pass: string, create: boolean): Promise<boolean>; signOut(): void; now(): Promise<void> };
+  /** account and cloud save */ sync: SyncApi;
   exportSave(): string; importSave(json: string): boolean; wipe(): void;
 }

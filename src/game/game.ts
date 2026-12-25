@@ -60,7 +60,10 @@ export class Game implements GameApi {
     this.story = new Story(SCRIPT, { load: () => this.profile.value.story ?? null, show: (k, b) => this.showStory(k, b), drive: b => this.start({ mode: b.t === 'yard' ? 'parking' : 'navigate', mission: b.t === 'yard' ? undefined : b.mission, story: true }),
       save: (s, o = {}) => { const q = this.profile.value, home = o.home ?? q.home; this.profile.set({ ...q, story: s, money: Math.max(0, q.money + (o.money ?? 0)), home, properties: home && !q.properties.includes(home) ? [...q.properties, home] : q.properties, updated: new Date().toISOString() }); } });
     this.story.view.subscribe(() => this.lines());
-    this.sync = makeSync(this.profile, q => { this.hasProfile = true; this.profile.set(q); this.story.refresh(); });
+    this.sync = makeSync(this.profile, q => {
+      const other = q.id !== this.profile.value.id || !this.hasProfile, beat = this.story.beat?.id; this.hasProfile = true; this.profile.set(q); this.story.refresh();
+      if (this.drive && other || beat !== this.story.beat?.id && ['scene', 'card', 'phone', 'theory'].includes(this.screen.value) || this.screen.value === 'onboarding') this.go('menu');
+    }, undefined, { leave: () => this.wipe() });
   }
   private async bin(p: string) { const r = await fetch(packed(this.base + p)); if (!r.ok || r.headers.get('content-type')?.includes('html')) { console.error('map file missing', p); throw new Error(say('map_missing', this.settings.value.lang)); } return r.arrayBuffer(); }
   private async json<T>(p: string): Promise<T> { return JSON.parse(new TextDecoder().decode(await gunzip(await this.bin(p)))); }
