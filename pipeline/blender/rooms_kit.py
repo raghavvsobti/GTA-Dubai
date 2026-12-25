@@ -25,6 +25,11 @@ def lin(h):
 
 
 # ---- materials -------------------------------------------------------------------------------------------------------
+def biggest(set):
+    """The largest size of this tiling set in the game, some sets need no more than 1024."""
+    d = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../public/assets/rooms'); return next((n for n in (4096, 2048) if os.path.exists(f'{d}/{n}/{set}_albedo.ktx2')), 1024)
+
+
 def mat(name, col, rough=.5, metal=0., set=None, size=None, bump=1., macro=0., mirror=0, alpha=1., power=1., pic=None, max=None, flat=0, two=False):
     """col = 0xRRGGBB, the mean colour you want to see. set = tiling set, size = metres per tile when it differs from the set.
     Names decide the kind: glass*, emit*, view*, screen* and _day / _night, see docs/ROOMS.md. two = seen from both sides, for leaves and cloth."""
@@ -34,6 +39,7 @@ def mat(name, col, rough=.5, metal=0., set=None, size=None, bump=1., macro=0., m
     m.use_backface_culling = not two; p = {}
     if set:
         s = SETS.get(set, dict(size=1, mean=[.5] * 3, rough=.5)); p = dict(set=set, size=size or s['size'], mean=s['mean'], rough=s['rough'], bump=bump, macro=macro)
+    if set: n = biggest(set); max = n if not max or n < max else max
     for k, v in dict(mirror=mirror, pic=pic, max=max, flat=flat).items():
         if v: p[k] = v
     if glow: p['power'] = power
@@ -52,13 +58,14 @@ def at(x=0, y=0, z=0, turn=0, tilt=None):
     finally: _M.pop()
 
 
-_G = [None]; PIVOT = {}; MOVES = []
+_G = [None]; AIR = {}; PIVOT = {}; MOVES = []
 
 
 @contextmanager
-def moving(name, pivot=(0, 0, 0)):
-    """Everything inside moves as one thing, see swing(). pivot = the point it turns around, in the current place."""
-    PIVOT[name] = _M[-1] @ Vector(pivot); _G[0] = name
+def moving(name, pivot=(0, 0, 0), air=0.):
+    """Everything inside moves as one thing, see swing(). pivot = the point it turns around, in the current place.
+    air: things that are hidden at first hang this much higher while light is baked, so they leave no dark spot."""
+    AIR[name] = air; PIVOT[name] = _M[-1] @ Vector(pivot); _G[0] = name
     try: yield
     finally: _G[0] = None
 
@@ -380,7 +387,7 @@ def finish(rid, box, mark, range=4., exposure=1., bloom=0., env=1., key=None, li
     groups = {}; [groups.setdefault(o['keep'] or o.data.materials[0].name, []).append(o) for o in PARTS]; done = []
     for n, obs in groups.items():
         if obs[0]['group']:
-            g, k = obs[0]['group'], obs[0]['keep']; o = _join(obs, k); [bpy.data.objects.remove(q) for q in obs]; o['keep'] = k; o['light'] = 1.; o.data.transform(Matrix.Translation(-PIVOT[g])); o.matrix_world = Matrix.Translation(PIVOT[g]); done.append(o); [move(o, c, q) for m, c, q in MOVES if m == g]
+            g, k = obs[0]['group'], obs[0]['keep']; o = _join(obs, k); [bpy.data.objects.remove(q) for q in obs]; o['keep'] = k; o['group'] = g; o['light'] = 1.; o.data.transform(Matrix.Translation(-PIVOT[g])); o.matrix_world = Matrix.Translation(PIVOT[g]); done.append(o); [move(o, c, q) for m, c, q in MOVES if m == g]
         elif obs[0]['keep']: o = obs[0]; a = o.data.attributes.new('lw', 'FLOAT', 'POINT'); a.data.foreach_set('value', np.full(len(o.data.vertices), o['light'], F)); done.append(o)
         else: o = _join(obs, n); [bpy.data.objects.remove(q) for q in obs]; done.append(o)
         if done[-1].data.materials[0]['_kind'] != 'glow': _smooth(done[-1])
@@ -433,7 +440,7 @@ def _join_bake(obs):
     """All meshes with a light map as one, slots per material, loops in the order of obs."""
     V, L, S, MI, LW = [], [], [], [], []; off = 0; names = []
     for o in obs:
-        me = o.data; n = len(me.vertices); co = np.empty(n * 3, F); me.vertices.foreach_get('co', co); M = np.array(o.matrix_world, F); V.append(co.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3]); l = np.empty(len(me.loops), np.int32); me.loops.foreach_get('vertex_index', l); L.append(l + off); off += n; t = np.empty(len(me.polygons), np.int32); me.polygons.foreach_get('loop_total', t); S.append(t); w = np.empty(n, F); me.attributes['lw'].data.foreach_get('value', w); LW.append(w); m = me.materials[0]
+        me = o.data; n = len(me.vertices); co = np.empty(n * 3, F); me.vertices.foreach_get('co', co); M = np.array(o.matrix_world, F); V.append(co.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3] + np.array([0, 0, AIR.get(o.get('group', ''), 0.)], F)); l = np.empty(len(me.loops), np.int32); me.loops.foreach_get('vertex_index', l); L.append(l + off); off += n; t = np.empty(len(me.polygons), np.int32); me.polygons.foreach_get('loop_total', t); S.append(t); w = np.empty(n, F); me.attributes['lw'].data.foreach_get('value', w); LW.append(w); m = me.materials[0]
         if m.name not in names: names.append(m.name)
         MI.append(np.full(len(t), names.index(m.name), np.int32))
     V, L, S = np.concatenate(V), np.concatenate(L), np.concatenate(S); me = bpy.data.meshes.new('bake'); [me.materials.append(bpy.data.materials[n]) for n in names]; me.vertices.add(len(V)); me.vertices.foreach_set('co', V.ravel()); me.loops.add(len(L)); me.loops.foreach_set('vertex_index', L); me.polygons.add(len(S)); me.polygons.foreach_set('loop_start', np.concatenate([[0], np.cumsum(S)[:-1]]).astype(np.int32)); me.polygons.foreach_set('material_index', np.concatenate(MI)); me.update(calc_edges=True); me.polygons.foreach_set('use_smooth', np.ones(len(S), bool)); me.set_sharp_from_angle(angle=math.radians(38)); me.uv_layers.new(name='light'); me.attributes.new('lw', 'FLOAT', 'POINT').data.foreach_set('value', np.concatenate(LW)); o = bpy.data.objects.new('bake', me); SC.collection.objects.link(o); return o
