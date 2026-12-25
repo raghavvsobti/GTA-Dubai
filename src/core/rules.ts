@@ -65,7 +65,9 @@ export class Monitor {
 
       const p = this.prev;
       if (p && p.edge === e && p.dir === pos.dir) {
-        if (p.lane >= 0 && pos.lane >= 0 && p.lane !== pos.lane && v > 3 && e.cls <= 7) {
+        // Inside a junction no line is painted, so there is no lane to leave.
+        const [t0, t1] = pos.dir === 1 ? [e.trimA, e.trimB] : [e.trimB, e.trimA], lined = pos.s > t0 && pos.s < e.len - t1;
+        if (lined && p.lane >= 0 && pos.lane >= 0 && p.lane !== pos.lane && v > 3 && e.cls <= 7) {
           const right = pos.lane > p.lane, k = right ? 'right' : 'left', ok = this.t - this.indAt[k] < 2.5; this.ex.changes++; if (ok) this.ex.indicated++; if (this.t - this.mirAt[right ? 1 : -1] < 6) this.ex.mirrored++;
           if (!ok) add('no_indicator', `Moved ${k} without signalling`, 5);
           if (L && L.s - front < 30 && L.s > front && paints(e)) add('solid_line_cross', 'Changed lane just before the signal', 10, true, 'minor');
