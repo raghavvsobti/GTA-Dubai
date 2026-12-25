@@ -1,0 +1,249 @@
+[
+  {
+    "id": "szr-umm-al-sheif-7-1",
+    "op": "edge.set",
+    "src": "w500282585@29",
+    "near": [
+      55.228712,
+      25.156587
+    ],
+    "set": {
+      "lanes": [
+        7,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "RTA widened Sheikh Zayed Road from six to seven lanes before the exit to Umm Al Sheif Street, for traffic from Abu Dhabi. RTA states 700 metres and the exit. The section from the last merge to the exit, 576 metres, is our own placement.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/completion-of-700-metre-expansion-on-sheikh-zayed-road , RTA, 9 September 2025: \"completed a 700-metre road widening on Sheikh Zayed Road for traffic near to Umm Al Sheif Street exit. The upgrade expanded the lanes from six to seven\""
+  },
+  {
+    "id": "szr-umm-al-sheif-7-2",
+    "op": "edge.set",
+    "src": "w500282585@29",
+    "near": [
+      55.230222,
+      25.158793
+    ],
+    "set": {
+      "lanes": [
+        7,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "RTA widened Sheikh Zayed Road from six to seven lanes before the exit to Umm Al Sheif Street, for traffic from Abu Dhabi. RTA states 700 metres and the exit. The section from the last merge to the exit, 576 metres, is our own placement.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/completion-of-700-metre-expansion-on-sheikh-zayed-road , RTA, 9 September 2025: \"completed a 700-metre road widening on Sheikh Zayed Road for traffic near to Umm Al Sheif Street exit. The upgrade expanded the lanes from six to seven\""
+  },
+  {
+    "id": "szr-burj-khalifa-7-1",
+    "op": "edge.set",
+    "src": "w497732382@24",
+    "near": [
+      55.267158,
+      25.199432
+    ],
+    "set": {
+      "lanes": [
+        7,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "RTA widened Sheikh Zayed Road from six to seven lanes near Burj Khalifa/Dubai Mall Metro Station, for traffic from Abu Dhabi towards the Trade Centre. RTA states two kilometres, the station and the direction. The section from the station to the split 2.1 kilometres later is our own placement. Pictures of 2021 to 2023 show five lanes at the station and seven after the service road joins.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/traffic-expansion-on-sheikh-zayed-road-near-burj-khalifa-dubai-mall-metro-station , RTA, 10 August 2026: \"completed a 2-kilometre widening on Sheikh Zayed Road by adding a new lane for traffic coming from Abu Dhabi, near Burj Khalifa/Dubai Mall Metro Station and heading towards World Trade Centre Intersection. The widening increases the number of lanes from six to seven\""
+  },
+  {
+    "id": "szr-burj-khalifa-7-2",
+    "op": "edge.set",
+    "src": "w497732382@24",
+    "near": [
+      55.26874,
+      25.201648
+    ],
+    "set": {
+      "lanes": [
+        7,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "RTA widened Sheikh Zayed Road from six to seven lanes near Burj Khalifa/Dubai Mall Metro Station, for traffic from Abu Dhabi towards the Trade Centre. RTA states two kilometres, the station and the direction. The section from the station to the split 2.1 kilometres later is our own placement. Pictures of 2021 to 2023 show five lanes at the station and seven after the service road joins.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/traffic-expansion-on-sheikh-zayed-road-near-burj-khalifa-dubai-mall-metro-station , RTA, 10 August 2026: \"completed a 2-kilometre widening on Sheikh Zayed Road by adding a new lane for traffic coming from Abu Dhabi, near Burj Khalifa/Dubai Mall Metro Station and heading towards World Trade Centre Intersection. The widening increases the number of lanes from six to seven\""
+  },
+  {
+    "id": "szr-burj-khalifa-7-3",
+    "op": "edge.set",
+    "src": "w497732382@24",
+    "near": [
+      55.270278,
+      25.203891
+    ],
+    "set": {
+      "lanes": [
+        7,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "RTA widened Sheikh Zayed Road from six to seven lanes near Burj Khalifa/Dubai Mall Metro Station, for traffic from Abu Dhabi towards the Trade Centre. RTA states two kilometres, the station and the direction. The section from the station to the split 2.1 kilometres later is our own placement. Pictures of 2021 to 2023 show five lanes at the station and seven after the service road joins.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/traffic-expansion-on-sheikh-zayed-road-near-burj-khalifa-dubai-mall-metro-station , RTA, 10 August 2026: \"completed a 2-kilometre widening on Sheikh Zayed Road by adding a new lane for traffic coming from Abu Dhabi, near Burj Khalifa/Dubai Mall Metro Station and heading towards World Trade Centre Intersection. The widening increases the number of lanes from six to seven\""
+  },
+  {
+    "id": "szr-burj-khalifa-7-4",
+    "op": "edge.set",
+    "src": "w497732382@24",
+    "near": [
+      55.271817,
+      25.206133
+    ],
+    "set": {
+      "lanes": [
+        7,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "RTA widened Sheikh Zayed Road from six to seven lanes near Burj Khalifa/Dubai Mall Metro Station, for traffic from Abu Dhabi towards the Trade Centre. RTA states two kilometres, the station and the direction. The section from the station to the split 2.1 kilometres later is our own placement. Pictures of 2021 to 2023 show five lanes at the station and seven after the service road joins.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/traffic-expansion-on-sheikh-zayed-road-near-burj-khalifa-dubai-mall-metro-station , RTA, 10 August 2026: \"completed a 2-kilometre widening on Sheikh Zayed Road by adding a new lane for traffic coming from Abu Dhabi, near Burj Khalifa/Dubai Mall Metro Station and heading towards World Trade Centre Intersection. The widening increases the number of lanes from six to seven\""
+  },
+  {
+    "id": "szr-burj-khalifa-7-5",
+    "op": "edge.set",
+    "src": "w497732382@24",
+    "near": [
+      55.273355,
+      25.208375
+    ],
+    "set": {
+      "lanes": [
+        7,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "RTA widened Sheikh Zayed Road from six to seven lanes near Burj Khalifa/Dubai Mall Metro Station, for traffic from Abu Dhabi towards the Trade Centre. RTA states two kilometres, the station and the direction. The section from the station to the split 2.1 kilometres later is our own placement. Pictures of 2021 to 2023 show five lanes at the station and seven after the service road joins.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/traffic-expansion-on-sheikh-zayed-road-near-burj-khalifa-dubai-mall-metro-station , RTA, 10 August 2026: \"completed a 2-kilometre widening on Sheikh Zayed Road by adding a new lane for traffic coming from Abu Dhabi, near Burj Khalifa/Dubai Mall Metro Station and heading towards World Trade Centre Intersection. The widening increases the number of lanes from six to seven\""
+  },
+  {
+    "id": "szr-burj-khalifa-7-6",
+    "op": "edge.set",
+    "src": "w497739678@15",
+    "near": [
+      55.27465,
+      25.210226
+    ],
+    "set": {
+      "lanes": [
+        7,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "RTA widened Sheikh Zayed Road from six to seven lanes near Burj Khalifa/Dubai Mall Metro Station, for traffic from Abu Dhabi towards the Trade Centre. RTA states two kilometres, the station and the direction. The section from the station to the split 2.1 kilometres later is our own placement. Pictures of 2021 to 2023 show five lanes at the station and seven after the service road joins.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/traffic-expansion-on-sheikh-zayed-road-near-burj-khalifa-dubai-mall-metro-station , RTA, 10 August 2026: \"completed a 2-kilometre widening on Sheikh Zayed Road by adding a new lane for traffic coming from Abu Dhabi, near Burj Khalifa/Dubai Mall Metro Station and heading towards World Trade Centre Intersection. The widening increases the number of lanes from six to seven\""
+  },
+  {
+    "id": "szr-burj-khalifa-7-7",
+    "op": "edge.set",
+    "src": "w497739678@15",
+    "near": [
+      55.275672,
+      25.211701
+    ],
+    "set": {
+      "lanes": [
+        7,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "RTA widened Sheikh Zayed Road from six to seven lanes near Burj Khalifa/Dubai Mall Metro Station, for traffic from Abu Dhabi towards the Trade Centre. RTA states two kilometres, the station and the direction. The section from the station to the split 2.1 kilometres later is our own placement. Pictures of 2021 to 2023 show five lanes at the station and seven after the service road joins.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/traffic-expansion-on-sheikh-zayed-road-near-burj-khalifa-dubai-mall-metro-station , RTA, 10 August 2026: \"completed a 2-kilometre widening on Sheikh Zayed Road by adding a new lane for traffic coming from Abu Dhabi, near Burj Khalifa/Dubai Mall Metro Station and heading towards World Trade Centre Intersection. The widening increases the number of lanes from six to seven\""
+  },
+  {
+    "id": "szr-burj-khalifa-7-8",
+    "op": "edge.set",
+    "src": "w497739680@16",
+    "near": [
+      55.276801,
+      25.213362
+    ],
+    "set": {
+      "lanes": [
+        7,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "RTA widened Sheikh Zayed Road from six to seven lanes near Burj Khalifa/Dubai Mall Metro Station, for traffic from Abu Dhabi towards the Trade Centre. RTA states two kilometres, the station and the direction. The section from the station to the split 2.1 kilometres later is our own placement. Pictures of 2021 to 2023 show five lanes at the station and seven after the service road joins.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/traffic-expansion-on-sheikh-zayed-road-near-burj-khalifa-dubai-mall-metro-station , RTA, 10 August 2026: \"completed a 2-kilometre widening on Sheikh Zayed Road by adding a new lane for traffic coming from Abu Dhabi, near Burj Khalifa/Dubai Mall Metro Station and heading towards World Trade Centre Intersection. The widening increases the number of lanes from six to seven\""
+  },
+  {
+    "id": "szr-before-2nd-december-7-1",
+    "op": "edge.set",
+    "src": "w497743992@15",
+    "near": [
+      55.283125,
+      25.222608
+    ],
+    "set": {
+      "lanes": [
+        7,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "The five lanes in the map were an estimate. After the ramp from Trade Centre Street joins, seven lanes run to the exit for 2nd December Street.",
+    "evidence": "https://kartaview.org/details/3432077/359 , KartaView picture 1242686937 of 2021-02-22, CC BY-SA 4.0: six rows of lane lines between the two edge lines, seven lanes ; https://kartaview.org/details/8094857/685 , KartaView picture 1834525273 of 2023-10-28, CC BY-SA 4.0: the same count 250 metres later"
+  },
+  {
+    "id": "szr-before-2nd-december-7-2",
+    "op": "edge.set",
+    "src": "w497743992@15",
+    "near": [
+      55.284167,
+      25.224135
+    ],
+    "set": {
+      "lanes": [
+        7,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "The five lanes in the map were an estimate. After the ramp from Trade Centre Street joins, seven lanes run to the exit for 2nd December Street.",
+    "evidence": "https://kartaview.org/details/3432077/359 , KartaView picture 1242686937 of 2021-02-22, CC BY-SA 4.0: six rows of lane lines between the two edge lines, seven lanes ; https://kartaview.org/details/8094857/685 , KartaView picture 1834525273 of 2023-10-28, CC BY-SA 4.0: the same count 250 metres later"
+  },
+  {
+    "id": "szr-abu-dhabi-border-4",
+    "op": "edge.set",
+    "src": "w439405717@14",
+    "near": [
+      54.956253,
+      24.909846
+    ],
+    "set": {
+      "lanes": [
+        4,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "The four lanes in the map were an estimate. A picture confirms them.",
+    "evidence": "https://kartaview.org/details/3849729/244 , KartaView picture 1377960081 of 2020-02-20, CC BY-SA 4.0: three rows of lane lines between the two yellow edge lines, four lanes"
+  }
+]
