@@ -21,6 +21,7 @@ export function checkProfile(p: unknown): string[] {
   for (const k of ['xp', 'level', 'money', 'distance']) if (!num(p[k], 0, 1e12)) err.push(`profile.${k} must be a number of 0 or more.`);
   for (const k of ['cars', 'properties', 'commutes', 'saved', 'recent', 'history', 'discovered']) if (!Array.isArray(p[k])) err.push(`profile.${k} must be a list.`);
   for (const k of ['achievements', 'skills', 'districts', 'roads', 'missionsDone', 'streak']) if (!isObj(p[k])) err.push(`profile.${k} must be an object.`);
+  if (p.story != null && !(isObj(p.story) && typeof p.story.beat === 'string' && isObj(p.story.done))) err.push('profile.story must be a story or null.');
   return err;
 }
 

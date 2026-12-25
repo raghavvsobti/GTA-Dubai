@@ -40,7 +40,7 @@ export function sendJson(res: ServerResponse, status: number, body: unknown) {
   res.writeHead(status); res.end(b ?? undefined);
 }
 
-/** Fixed windows kept in memory. One process, so no shared store is needed. */
+/** Fixed windows in the memory of one process, against floods. Limits that protect accounts live in the database. */
 export class RateLimiter {
   private m = new Map<string, { n: number; until: number }>();
   private now: () => number;

@@ -109,8 +109,7 @@ describe('corrections', () => {
     } finally { await q.stop(); }
   });
   it('cannot change the audit table', async () => {
-    const { DatabaseSync } = await import('node:sqlite'), d = new DatabaseSync(b.cfg.db);
-    expect(() => d.exec(`UPDATE audit SET reason = 'x'`)).toThrow(/append-only/); expect(() => d.exec('DELETE FROM audit')).toThrow(/append-only/); d.close();
+    await expect(b.sql(`UPDATE audit SET reason = 'x'`)).rejects.toThrow(/append-only/); await expect(b.sql('DELETE FROM audit')).rejects.toThrow(/append-only/);
   });
   it('keeps hand-written corrections and reports hand edits', async () => {
     const q = await bench();

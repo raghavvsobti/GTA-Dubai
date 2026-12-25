@@ -22,8 +22,7 @@ describe('accounts', () => {
     expect(x.status).toBe(401); expect(y.status).toBe(401); expect(x.body).toEqual(y.body);
   });
   it('stores no password and no token in clear text', async () => {
-    const t = await b.user('mona'), { readFileSync, existsSync } = await import('node:fs');
-    const raw = [b.cfg.db, `${b.cfg.db}-wal`].filter(f => existsSync(f)).map(f => readFileSync(f, 'latin1')).join('');
+    const t = await b.user('mona'), raw = await b.dump();
     expect(raw).toContain('mona'); expect(raw).not.toContain(PASS); expect(raw).not.toContain(t);
   });
   it('ends a session when it expires', async () => {

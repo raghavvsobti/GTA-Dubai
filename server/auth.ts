@@ -25,3 +25,19 @@ export function passwordProblem(v: unknown, name: string): string | null {
   if (new Set(v).size < 4) return 'The password repeats too few characters.';
   return null;
 }
+
+/** 20 letters and digits without I, L, O and U: 100 bits, so a fast hash is enough to store it. */
+const ABC = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+export const newRecovery = () => { const s = Array.from(randomBytes(20), b => ABC[b & 31]).join(''); return s.match(/.{5}/g)!.join('-'); };
+/** Forgives small letters, missing hyphens and letters that look like digits. */
+export const cleanRecovery = (v: unknown): string => typeof v === 'string' && v.length <= 100 ? v.toUpperCase().replace(/[^0-9A-Z]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1') : '';
+export const hashRecovery = (code: string) => hashToken(`recovery:${cleanRecovery(code)}`);
+export const sameHash = (a: string, b: string) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && timingSafeEqual(x, y); };
+
+/** A coarse name for the list of signed-in devices, such as "Chrome, Windows". No version and no model. */
+export function deviceName(agent: string | undefined): string {
+  const a = agent ?? '', pick = (l: [RegExp, string][]) => l.find(([r]) => r.test(a))?.[1];
+  const app = pick([[/Electron/, 'Drive Dubai'], [/Edg/, 'Edge'], [/OPR|Opera/, 'Opera'], [/SamsungBrowser/, 'Samsung Internet'], [/Firefox|FxiOS/, 'Firefox'], [/Chrome|CriOS/, 'Chrome'], [/Safari/, 'Safari']]);
+  const os = pick([[/iPhone/, 'iPhone'], [/iPad/, 'iPad'], [/Android/, 'Android'], [/Windows/, 'Windows'], [/CrOS/, 'ChromeOS'], [/Mac OS X/, 'Mac'], [/Linux/, 'Linux']]);
+  return [app, os].filter(Boolean).join(', ');
+}

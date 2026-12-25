@@ -1,9 +1,13 @@
-/** What the API needs from a database. storage-sqlite.ts implements it today. schema.postgres.sql holds the PostGIS tables for a later version.
- *  Every method is one atomic step, so a networked database can use one transaction per call. */
+/** What the API needs from a database. storage-sql.ts holds the logic, storage-sqlite.ts and storage-postgres.ts the two databases.
+ *  Every method is one atomic step. */
 import type { Correction, CorrectionInput } from '#corrections';
 
 export type Role = 'player' | 'editor' | 'admin';
 export interface User { id: string; name: string; role: Role; created: string }
+/** hash is the password, recovery the hash of the recovery code. Older accounts have none. */
+export interface Login { user: User; hash: string; recovery: string | null }
+/** device is a coarse label such as "Chrome, Windows". */
+export interface Session { id: string; device: string; created: string; expires: string }
 export interface Save { rev: number; updated: string; profile: unknown }
 export type OverrideState = 'draft' | 'approved' | 'rejected' | 'published';
 export interface OverrideRow { id: string; state: OverrideState; rev: number; authorId: string | null; created: string; updated: string; body: Correction }
@@ -25,18 +29,30 @@ export type Result<T> = { ok: true; value: T } | { ok: false; why: Refusal };
 export interface CorrectionsFile { read(): Correction[]; write(list: Correction[]): void }
 
 export interface Storage {
-  createUser(u: User, hash: string): Promise<boolean>;
-  findLogin(name: string): Promise<{ user: User; hash: string } | null>;
+  createUser(u: User, hash: string, recovery?: string | null): Promise<boolean>;
+  findLogin(name: string): Promise<Login | null>;
+  /** Ends all sessions except keep, a token hash. With recovery it works only while the stored code is still the old one. */
+  setPassword(userId: string, hash: string, o?: { keep?: string; recovery?: { was: string; now: string } }): Promise<boolean>;
+  setRecovery(userId: string, recovery: string): Promise<void>;
   setRole(name: string, role: Role): Promise<boolean>;
   countAdmins(): Promise<number>;
   /** Removes the account, saves, sessions and reports. */
   deleteUser(id: string): Promise<void>;
-  exportUser(id: string): Promise<{ save: Save | null; reports: Report[]; sessions: { created: string; expires: string }[] }>;
-  addSession(tokenHash: string, userId: string, created: string, expires: string): Promise<void>;
+  exportUser(id: string): Promise<{ save: Save | null; reports: Report[]; sessions: Omit<Session, 'id'>[] }>;
+  /** Keeps the newest 20 sessions of an account. */
+  addSession(s: Session & { tokenHash: string; userId: string }): Promise<void>;
+  listSessions(userId: string, tokenHash: string, now: string): Promise<(Session & { current: boolean })[]>;
+  endSession(userId: string, id: string): Promise<boolean>;
+  /** Ends all sessions but one. Returns how many. */
+  endSessions(userId: string, keepTokenHash: string): Promise<number>;
   sessionUser(tokenHash: string, now: string): Promise<User | null>;
   dropSession(tokenHash: string): Promise<void>;
-  /** Deletes expired sessions and metric samples older than the given day. */
+  /** Deletes expired sessions, ended limits and metric samples older than the given day. */
   prune(now: string, metricsBefore: string): Promise<void>;
+
+  /** Counts one try. Returns 0 while the key is within its limit, else the seconds to wait. All server instances share the count. */
+  take(key: string, max: number, windowMs: number, now: number): Promise<number>;
+  clearLimit(key: string): Promise<void>;
 
   getSave(userId: string): Promise<Save | null>;
   /** Writes only when the stored revision equals baseRev. Returns the new save, or the stored one on conflict. */
@@ -78,7 +94,7 @@ export interface Storage {
   metricsSince(day: string, limit: number): Promise<Metric[]>;
 
   audit(q: { entity?: string; entityId?: string; before?: number; limit: number }): Promise<AuditRow[]>;
-  close(): void;
+  close(): Promise<void>;
 }
 
 /** Allowed moves. Content edits are allowed in every state but published, and always return the row to draft. */
