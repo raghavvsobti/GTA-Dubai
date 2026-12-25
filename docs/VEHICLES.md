@@ -72,6 +72,8 @@ Known differences:
 3. `src/render/models/lods.ts` builds the car for traffic and parking: near (9,000 triangles at most, with driver and glass), mid (1,600), far (250).
 4. `art/build.sh <id>` or `art/build.sh traffic_cars` finishes the meshes in Blender and writes `public/assets/models`.
 
+The taxi and the school car that the story uses are the Camry and the Corolla with a livery, `src/render/models/heavy.ts`.
+
 `src/render/fleet.ts` draws all moving and parked vehicles in one batch, and the glass of the near ones in a second. `share` in the data file sets how often a model appears. `paint` sets its colours.
 
 ## Number plates

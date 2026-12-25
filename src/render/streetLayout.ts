@@ -1,6 +1,5 @@
 import { MODELS } from '../core/models';
 import { BAY, CAR, ITEM, Item, LAWN, outline, parkModel, sortRows, type Street } from '../core/parked';
-import { DIMS } from '../core/traffic';
 import { EF, type Building, type Edge, type Tile } from '../core/types';
 import { boxHit, inside } from '../core/vehicle';
 import { terrainAt } from '../core/world';
