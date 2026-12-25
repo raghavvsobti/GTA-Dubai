@@ -25,20 +25,20 @@ def lin(h):
 
 
 # ---- materials -------------------------------------------------------------------------------------------------------
-def mat(name, col, rough=.5, metal=0., set=None, size=None, bump=1., macro=0., mirror=0, alpha=1., power=1., pic=None, max=None, flat=0):
+def mat(name, col, rough=.5, metal=0., set=None, size=None, bump=1., macro=0., mirror=0, alpha=1., power=1., pic=None, max=None, flat=0, two=False):
     """col = 0xRRGGBB, the mean colour you want to see. set = tiling set, size = metres per tile when it differs from the set.
-    Names decide the kind: glass*, emit*, view*, screen* and _day / _night, see docs/ROOMS.md."""
+    Names decide the kind: glass*, emit*, view*, screen* and _day / _night, see docs/ROOMS.md. two = seen from both sides, for leaves and cloth."""
     m = bpy.data.materials.new(name); c = lin(col) if isinstance(col, int) else list(col); m.use_nodes = True; t = m.node_tree; b = t.nodes.get('Principled BSDF') or t.nodes.new('ShaderNodeBsdfPrincipled')
     glow = name.startswith(('emit', 'view', 'screen')); b.inputs['Base Color'].default_value = (*c, 1); b.inputs['Roughness'].default_value = rough; b.inputs['Metallic'].default_value = metal; b.inputs['Alpha'].default_value = alpha
     if name.startswith('glass'): m.surface_render_method = 'BLENDED'
-    p = {}
+    m.use_backface_culling = not two; p = {}
     if set:
         s = SETS.get(set, dict(size=1, mean=[.5] * 3, rough=.5)); p = dict(set=set, size=size or s['size'], mean=s['mean'], rough=s['rough'], bump=bump, macro=macro)
     for k, v in dict(mirror=mirror, pic=pic, max=max, flat=flat).items():
         if v: p[k] = v
     if glow: p['power'] = power
     for k, v in p.items(): m[k] = v
-    MATS[name] = m; m['_kind'] = 'glow' if glow else 'glass' if name.startswith('glass') else 'solid'; m['_grain'] = 1 if set in ('oak', 'walnut', 'metal') else 0; return name
+    MATS[name] = m; m['_kind'] = 'glow' if glow else 'glass' if name.startswith('glass') else 'solid'; m['_grain'] = 1 if set in ('oak', 'walnut', 'metal_brushed') else 0; return name
 
 
 # ---- places ----------------------------------------------------------------------------------------------------------
@@ -52,8 +52,23 @@ def at(x=0, y=0, z=0, turn=0, tilt=None):
     finally: _M.pop()
 
 
+_G = [None]; PIVOT = {}; MOVES = []
+
+
+@contextmanager
+def moving(name, pivot=(0, 0, 0)):
+    """Everything inside moves as one thing, see swing(). pivot = the point it turns around, in the current place."""
+    PIVOT[name] = _M[-1] @ Vector(pivot); _G[0] = name
+    try: yield
+    finally: _G[0] = None
+
+
+def swing(name, clip, keys): MOVES.append((name, clip, keys)); return name
+
+
 def _add(mesh, m, keep=None, light=1., uv=None):
-    o = bpy.data.objects.new(keep or f'p{len(PARTS)}', mesh); SC.collection.objects.link(o); mesh.materials.append(bpy.data.materials[m]); o.matrix_world = _M[-1].copy(); o['keep'] = keep or ''; o['light'] = light; PARTS.append(o)
+    if _G[0] and not keep: keep = f'{_G[0]}_{m}'
+    o = bpy.data.objects.new(keep or f'p{len(PARTS)}', mesh); SC.collection.objects.link(o); mesh.materials.append(bpy.data.materials[m]); o.matrix_world = _M[-1].copy(); o['keep'] = keep or ''; o['group'] = _G[0] or ''; o['light'] = light; PARTS.append(o)
     if uv is not None: l = mesh.uv_layers.new(name='UVMap'); l.data.foreach_set('uv', np.asarray(uv, F).ravel())
     return o
 
@@ -199,6 +214,16 @@ def cam(name, eye, aim, fov=48): return empty('cam_' + name, *eye, aim=[float(v)
 def person(i, x, y, z=0, turn=0, pose='sit', seed=1): return empty(f'extra_{i}', x, y, z, turn, pose=pose, seed=seed)
 
 
+def hand(step, side, p, fingers, palm, who='hero'):
+    """While this step runs, the wrist of a person goes to p. fingers = where they point, palm = where the palm looks, in room directions."""
+    return empty(f'hand_{step}_{who}_{side}', *p, step=step, side=side, who=who, fingers=[float(v) for v in fingers], palm=[float(v) for v in palm])
+
+
+def go(step, who, x, y, turn, pose='stand'):
+    """When this step starts, a person stands or sits here."""
+    return empty(f'go_{step}_{who}', x, y, 0, turn, step=step, who=who, pose=pose)
+
+
 def move(o, clip, keys, loop=False):
     """Animates a part made with keep=. keys = [(second, {location: (x, y, z), rotation_euler: (..)})], both relative to where it stands."""
     base = o.matrix_world.copy(); o.rotation_mode = 'XYZ'; a = bpy.data.actions.new(clip); o.animation_data_create(); o.animation_data.action = a
@@ -234,27 +259,78 @@ def _denoise(img, mask):
     i = nd.distance_transform_edt(~mask, return_distances=False, return_indices=True); fill = lambda a: a[i[0], i[1]]; img = np.ascontiguousarray(fill(img)).astype(F)
     try:
         import pyoidn as oidn
-        d = oidn.Device(); d.commit(); f = oidn.Filter(d, 'RTLightmap'); out = np.zeros_like(img); f.set_image('color', img, oidn.Format.FLOAT3); f.set_image('output', out, oidn.Format.FLOAT3); f.commit(); f.execute(); e = d.get_error(); assert not e or not e[0], e
-        return fill(np.array(out))
-    except ImportError: print('no pyoidn, the light map keeps its noise'); return img
+        d = oidn.Device(); d.commit(); f = oidn.Filter(d, oidn.OIDN_FILTER_TYPE_RT_LIGHTMAP); out = np.zeros_like(img); f.set_image(oidn.OIDN_IMAGE_COLOR, img, oidn.OIDN_FORMAT_FLOAT3); f.set_image(oidn.OIDN_IMAGE_OUTPUT, out, oidn.OIDN_FORMAT_FLOAT3); f.commit(); f.execute(); assert out.any(), 'the noise filter gave nothing'
+        return fill(out)
+    except ImportError:
+        if not DRAFT: raise
+        print('no pyoidn (it needs cffi), THE LIGHT MAP KEEPS ITS NOISE'); return img
 
 
-def finish(rid, box, mark, range=4., exposure=1., bloom=0., env=1., key=None, light=('day',), side=None, spp=None, probe=None, world=(0, 0, 0), bounces=6):
+def _faces(obs):
+    """All triangles of these objects in the room: corners (n, 3, 3), normals, object and polygon of each."""
+    T, O, P = [], [], []
+    for i, o in enumerate(obs):
+        me = o.data; me.calc_loop_triangles(); n = len(me.loop_triangles); v = np.empty(n * 3, np.int32); me.loop_triangles.foreach_get('vertices', v); p = np.empty(n, np.int32); me.loop_triangles.foreach_get('polygon_index', p); co = np.empty(len(me.vertices) * 3, F); me.vertices.foreach_get('co', co); M = np.array(o.matrix_world, F); T.append((co.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3])[v].reshape(-1, 3, 3)); O.append(np.full(n, i)); P.append(p)
+    return np.concatenate(T), np.concatenate(O), np.concatenate(P)
+
+
+def _cull(obs, box, eyes):
+    """Takes away faces that nobody in the room can see: undersides, backs of walls, what stands in a box. Returns for each object the distance to the nearest camera that sees each face, 1e9 = none."""
+    from mathutils.bvhtree import BVHTree
+    T, O, P = _faces(obs); c = T.mean(1); N = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); area = np.linalg.norm(N, axis=1); N /= area[:, None] + 1e-12; tree = BVHTree.FromPolygons(T.reshape(-1, 3).tolist(), np.arange(len(T) * 3).reshape(-1, 3).tolist()); g = np.random.default_rng(4); b = np.array(box, float); air = []
+    while len(air) < 70:
+        p = b[:3] + (b[3:] - b[:3]) * g.random(3); p[2] = b[2] + (b[5] - b[2]) * g.random() ** 1.5
+        if tree.find_nearest(Vector(p))[3] > .06: air.append(p)
+    see = np.full(len(T), 1e9); seen = np.zeros(len(T), bool); W = [(1 / 3,) * 3, (.9, .05, .05), (.05, .9, .05), (.05, .05, .9)]; more = [(.5, .45, .05), (.05, .5, .45), (.45, .05, .5), (.7, .15, .15), (.15, .7, .15), (.15, .15, .7)]
+    def look(p, idx, cam):
+        d = p - c[idx]; ok = idx[(d * N[idx]).sum(1) > -.02 - np.sqrt(area[idx])]; q = Vector(p)
+        for i in ok:
+            for w in W + (more if area[i] > .05 else []):
+                a = Vector((w[0] * T[i, 0] + w[1] * T[i, 1] + w[2] * T[i, 2]).tolist()); v = q - a; L = v.length
+                if v.dot(Vector(N[i].tolist())) <= 0: continue
+                if tree.ray_cast(a + v * (.0015 / L), v / L, L - .002)[0] is None:
+                    seen[i] = True
+                    if cam: see[i] = min(see[i], L)
+                    break
+    for e in eyes: look(np.array(e, float), np.arange(len(T)), True)
+    for p in air: look(p, np.flatnonzero(~seen), False)
+    out = []; gone = 0
+    for k, o in enumerate(obs):
+        s = O == k; n = len(o.data.polygons); vis = np.zeros(n, bool); np.logical_or.at(vis, P[s], seen[s]); d = np.full(n, 1e9); np.minimum.at(d, P[s], see[s])
+        if o.data.materials[0].use_backface_culling and not o.get('keep') and not vis.all():
+            bm = bmesh.new(); bm.from_mesh(o.data); bm.faces.ensure_lookup_table(); dead = [f for f, v in zip(bm.faces, vis) if not v]; gone += len(dead); bmesh.ops.delete(bm, geom=dead, context='FACES'); bm.to_mesh(o.data); bm.free(); o.data.update(); d = d[vis]
+        out.append(d)
+    return out, gone
+
+
+def _weights(me, near):
+    """Light weight for each connected piece: more texels close to a camera, few where no camera looks."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    n = len(me.vertices); e = np.empty(len(me.edges) * 2, np.int32); me.edges.foreach_get('vertices', e); e = e.reshape(-1, 2); k, lab = connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), (n, n)), False); t = np.empty(len(me.polygons), np.int32); me.polygons.foreach_get('loop_start', t); v = np.empty(len(me.loops), np.int32); me.loops.foreach_get('vertex_index', v); d = np.full(k, 1e9); np.minimum.at(d, lab[v[t]], near)
+    return np.where(d > 1e8, .22, np.clip(3.2 / np.maximum(d, .1), .5, 1.7))[lab].astype(F)
+
+
+def finish(rid, box, mark, range=4., exposure=1., bloom=0., env=1., key=None, light=('day',), side=None, spp=None, probe=None, world=(0, 0, 0), bounces=5):
     """Bakes the light, writes room_<id>.glb and the light maps. box = (x0, y0, z0, x1, y1, z1) inside. mark = (x, y, z, turn in degrees)."""
     from PIL import Image
-    t0 = time.time(); log = lambda *a: print(f'[{time.time() - t0:5.0f}s]', *a, flush=True); side = side or (1024 if DRAFT else 4096); spp = spp or (24 if DRAFT else 64)
+    t0 = time.time(); log = lambda *a: print(f'[{time.time() - t0:5.0f}s]', *a, flush=True); side = side or (1024 if DRAFT else 2048); spp = spp or int(os.environ.get('SPP', 24 if DRAFT else 48))
     key = key or dict(dir=[.25, .15, 1.], color=[1., .98, .95], power=1.2)
-    empty('mark', *mark[:3], turn=mark[3], box=[float(v) for v in box], range=float(range), exposure=float(exposure), bloom=float(bloom), env=float(env), key=dict(dir=[float(v) for v in key['dir']], color=[float(v) for v in key['color']], power=float(key['power'])), light=list(light), **({'probe': [float(v) for v in probe]} if probe else {}))
+    empty('mark', *mark[:3], turn=mark[3], box=[float(v) for v in box], range=float(range), exposure=float(exposure), bloom=float(bloom), env=float(env), key=dict(dir=[float(v) for v in key['dir']], color=[float(v) for v in key['color']], power=float(key['power'])), light=list(light), side=side, **({'probe': [float(v) for v in probe]} if probe else {}))
     # static parts with the same material become one mesh
     groups = {}; [groups.setdefault(o['keep'] or o.data.materials[0].name, []).append(o) for o in PARTS]; done = []
     for n, obs in groups.items():
-        if obs[0]['keep']: o = obs[0]; a = o.data.attributes.new('lw', 'FLOAT', 'POINT'); a.data.foreach_set('value', np.full(len(o.data.vertices), o['light'], F)); done.append(o)
+        if obs[0]['group']:
+            g, k = obs[0]['group'], obs[0]['keep']; o = _join(obs, k); [bpy.data.objects.remove(q) for q in obs]; o['keep'] = k; o['light'] = 1.; o.data.transform(Matrix.Translation(-PIVOT[g])); o.matrix_world = Matrix.Translation(PIVOT[g]); done.append(o); [move(o, c, q) for m, c, q in MOVES if m == g]
+        elif obs[0]['keep']: o = obs[0]; a = o.data.attributes.new('lw', 'FLOAT', 'POINT'); a.data.foreach_set('value', np.full(len(o.data.vertices), o['light'], F)); done.append(o)
         else: o = _join(obs, n); [bpy.data.objects.remove(q) for q in obs]; done.append(o)
         if done[-1].data.materials[0]['_kind'] != 'glow': _smooth(done[-1])
     solid = [o for o in done if o.data.materials[0]['_kind'] == 'solid' and not o.data.materials[0].get('flat')]; log(len(done), 'meshes', sum(len(o.data.loops) - 2 * len(o.data.polygons) for o in done), 'triangles')
+    # nobody sees the back of a wall, and light weight follows the cameras
+    eyes = [tuple(o.matrix_world.translation) for o in EMPTIES if o.name.startswith('cam_')]; near, gone = _cull(solid, box, eyes); solid, near = zip(*[(o, d) for o, d in zip(solid, near) if len(o.data.polygons)]); solid = list(solid); done = [o for o in done if len(o.data.polygons)]; near = np.concatenate(near); log(gone, 'faces nobody sees are gone')
     # one unwrap for all, larger where light weight is larger
     for o in done: o.data['_l'] = 0
-    B = _join_bake(solid); log('unwrap'); _only(B); co = np.empty(len(B.data.vertices) * 3, F); B.data.vertices.foreach_get('co', co); w = np.empty(len(B.data.vertices), F); B.data.attributes['lw'].data.foreach_get('value', w); big = co.reshape(-1, 3) * w[:, None]; B.data.vertices.foreach_set('co', big.ravel()); B.data.uv_layers.active = B.data.uv_layers['light']
+    B = _join_bake(solid); log('unwrap'); _only(B); co = np.empty(len(B.data.vertices) * 3, F); B.data.vertices.foreach_get('co', co); w = np.empty(len(B.data.vertices), F); B.data.attributes['lw'].data.foreach_get('value', w); w *= _weights(B.data, near); big = co.reshape(-1, 3) * w[:, None]; B.data.vertices.foreach_set('co', big.ravel()); B.data.uv_layers.active = B.data.uv_layers['light']
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(62), margin_method='FRACTION', island_margin=2.2 / side, area_weight=0., rotate_method='AXIS_ALIGNED', scale_to_bounds=False); bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(rotate=False, margin_method='FRACTION', margin=2.2 / side, shape_method='AABB'); bpy.ops.object.mode_set(mode='OBJECT'); B.data.vertices.foreach_set('co', co); B.data.update()
     uv = np.empty(len(B.data.loops) * 2, F); B.data.uv_layers['light'].data.foreach_get('uv', uv); uv = np.clip(uv, 0, 1); i = 0
     for o in done:
@@ -269,9 +345,9 @@ def finish(rid, box, mark, range=4., exposure=1., bloom=0., env=1., key=None, li
         t = m.node_tree; n = t.nodes.new('ShaderNodeTexImage'); n.image = im; n.name = '_bake'; t.nodes.active = n; p = t.nodes['Principled BSDF']; m['_metal'] = p.inputs['Metallic'].default_value; p.inputs['Metallic'].default_value = 0
     for when in light:
         for o in LIGHTS: o.hide_render = bool(o['only']) and o['only'] != when
-        im.pixels.foreach_set(np.zeros(side * side * 4, F)); _only(B); log('bake', when, side, spp); bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, margin=2, margin_type='ADJACENT_FACES', use_clear=True, uv_layer='light'); px = np.empty(side * side * 4, F); im.pixels.foreach_get(px); px = px.reshape(side, side, 4)[::-1]; a = _denoise(px[..., :3], px[..., 3] > .5); np.save(f'{OUT}/{rid}_{when}.npy', a); log('light', when, 'mean', a[px[..., 3] > .5].mean(), '99%', np.percentile(a, 99))
+        im.pixels.foreach_set(np.zeros(side * side * 4, F)); _only(B); log('bake', when, side, spp); bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, margin=2, margin_type='ADJACENT_FACES', use_clear=True, uv_layer='light'); px = np.empty(side * side * 4, F); im.pixels.foreach_get(px); px = px.reshape(side, side, 4)[::-1]; np.save(f'{OUT}/{rid}_{when}_raw.npy', px.astype(np.float16)); a = _denoise(px[..., :3], px[..., 3] > .5); np.save(f'{OUT}/{rid}_{when}.npy', a); log('light', when, 'mean', a[px[..., 3] > .5].mean(), '99%', np.percentile(a, 99))
         x = np.clip(a / range, 0, 1); x = np.where(x < .0031308, 12.92 * x, 1.055 * np.maximum(x, 1e-9) ** (1 / 2.4) - .055); noise = np.random.default_rng(1)
-        for n in (4096, 2048, 1024):
+        for n in [n for n in (4096, 2048, 1024) if n <= side]:
             d = f'{ASSETS}/rooms/{n}'; os.makedirs(d, exist_ok=True); y = x if n == side else np.stack([np.asarray(Image.fromarray(x[..., k].astype(F), 'F').resize((n, n), Image.BOX if n < side else Image.BICUBIC)) for k in (0, 1, 2)], -1); Image.fromarray((np.clip(y + (noise.random(y.shape) - .5) / 400, 0, 1) * 255 + .5).astype('uint8')).save(f'{d}/{rid}_{when}.webp', quality=93 if n > 1024 else 88, method=6)
     for m in {s.material for s in B.material_slots}: t = m.node_tree; t.nodes.remove(t.nodes['_bake']); t.nodes['Principled BSDF'].inputs['Metallic'].default_value = m['_metal']; del m['_metal']
     bpy.data.objects.remove(B)
