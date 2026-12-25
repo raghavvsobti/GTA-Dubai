@@ -73,7 +73,7 @@ const WORDS = {
 
   lic_title: T('You passed', 'نجحت', 'आप पास हो गए'), lic_text: T('{name}, your driving licence is here. From now on you drive on your own.', '{name}، وصلت رخصة قيادتك. من الآن تقود وحدك.', '{name}, आपका ड्राइविंग लाइसेंस आ गया है। अब आप अकेले गाड़ी चलाते हैं।'), lic_go: T('Take the car keys', 'استلام مفاتيح السيارة', 'गाड़ी की चाबी लें'),
 
-  yard: T('Training yard', 'ساحة التدريب', 'ट्रेनिंग यार्ड'), yard_test: T('Yard test', 'اختبار الساحة', 'यार्ड टेस्ट'), yard_help: T('Practice. You have more tries.', 'تدريب. لديك محاولات أخرى.', 'अभ्यास। आपके पास और कोशिशें हैं।'), yard_strict: T('Test. One failed task ends it.', 'اختبار. مهمة فاشلة واحدة تنهيه.', 'टेस्ट। एक काम असफल होने पर यह ख़त्म होता है।'), task_of: T('Task {n} of {of}', 'المهمة {n} من {of}', 'काम {n}, कुल {of}'), try_n: T('Try {n}', 'المحاولة {n}', 'कोशिश {n}'), points: T('{n} points', '{n} نقطة', '{n} अंक'),
+  yard: T('Training yard', 'ساحة التدريب', 'ट्रेनिंग यार्ड'), yard_test: T('Yard test', 'اختبار الساحة', 'यार्ड टेस्ट'), yard_help: T('You have more tries.', 'لديك محاولات أخرى.', 'आपके पास और कोशिशें हैं।'), yard_strict: T('One failed task ends it.', 'مهمة فاشلة واحدة تنهيه.', 'एक काम असफल होने पर यह ख़त्म होता है।'), task_of: T('Task {n} of {of}', 'المهمة {n} من {of}', 'काम {n}, कुल {of}'), try_n: T('Try {n}', 'المحاولة {n}', 'कोशिश {n}'), points: T('{n} points', '{n} نقطة', '{n} अंक'),
   left: T('{t} left', 'المتبقي {t}', '{t} बाकी'), reach: T('Reach {n}', 'الوصول إلى {n}', '{n} तक पहुँचें'),
   ride: T('You are a passenger', 'أنت راكب', 'आप यात्री हैं'), ride_skip: T('Skip the ride', 'تخطي الرحلة', 'सफ़र छोड़ें'),
 } satisfies Record<string, Text>;
