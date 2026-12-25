@@ -25,7 +25,7 @@ One room may load 12 MB on high and 3 MB on low, shapes, light map and pictures 
 ```
 export OUT=<work folder>          # raw files
 ROOMS_Q=draft python pipeline/blender/rooms_medical.py medical-hall     # light map 1024, 24 samples
-ROOMS_Q=final python pipeline/blender/rooms_medical.py medical-hall     # light map 4096, 64 samples
+ROOMS_Q=final python pipeline/blender/rooms_medical.py medical-hall     # light map 2048, 48 samples
 ```
 
 Python needs `bpy`, `numpy`, `scipy`, `pillow` and `pyoidn`. Without `pyoidn` the light map stays noisy. `ASSETS` sends the results to another folder, so tries do not touch the game.
@@ -59,6 +59,8 @@ Units are metres, z is up, the floor is z = 0. The game uses the same x, y and z
 | `cam_a`, `cam_b`, `cam_c` | empties at the eye: wide, face of the player, face of the other person. Properties `aim` [x, y, z] and `fov`, vertical degrees on 16:9 |
 | `cam_<step>` | optional close picture while the player does this step |
 | `extra_<n>` | a person who belongs to the room. +x is where they look. Properties `pose` and `seed` |
+| `go_...` | a person takes this place and pose when a step starts, made with `go(step, who, x, y, turn, pose)` |
+| `hand_...` | a hand goes there while a step runs, made with `hand(step, side, p, fingers, palm, who)` in the kit. p is the wrist |
 | `act_<step>` | animation clip, plays once on `act('<step>')` |
 | `loop_<name>` | animation clip that always runs |
 

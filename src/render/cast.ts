@@ -157,6 +157,11 @@ const q0 = new THREE.Quaternion(), e0 = new THREE.Euler(0, 0, 0, 'YXZ'), v0 = ne
 const TILE = .5, clamp = THREE.MathUtils.clamp, ease = (a: number, b: number, k: number, dt: number) => a + (b - a) * (1 - Math.exp(-k * dt));
 /** Clip per pose, and how much the head follows what goes on: 1 = freely. */
 const FREE: Partial<Record<Pose, number>> = { floor: .8, floortalk: .9, cup: .4, pour: .15, bar: .7, lounge: .5, stand: 1, talk: 1, listen: 1, phone: .5, text: .12, wave: 1, walk: .3, sit: .9, clipboard: .55, handshake: 1, luggage: 1, cheer: .5 };
+/** A hand that goes to a place, for example onto a scanner. Vectors in the space of the parent, y up. fingers = where they point, palm = where the palm looks. */
+export interface Grip { to: THREE.Vector3; fingers: THREE.Vector3; palm: THREE.Vector3 }
+const m0 = new THREE.Matrix4(), m1 = new THREE.Matrix4(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), q3 = new THREE.Quaternion(), A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), D3 = new THREE.Vector3(), E3 = new THREE.Vector3(), H3 = new THREE.Vector3();
+/** Turn that takes the axes x = fingers, y = palm of a hand into the world. */
+const frameOf = (f: THREE.Vector3, p: THREE.Vector3, out: THREE.Matrix4) => { const x = f.clone().normalize(), z = x.clone().cross(p).normalize(); return out.makeBasis(x, z.clone().cross(x), z); };
 export class Figure {
   readonly root = new THREE.Group(); pose: Pose = 'stand'; /** where to look, in render space */ readonly look = new THREE.Vector3(); looks = false; speaks = false; readonly height: number;
   private bones: Record<string, THREE.Bone> = {}; private mixer: THREE.AnimationMixer; private act: THREE.AnimationAction | null = null; private clip = ''; private near: THREE.Object3D[] = []; private far: THREE.Object3D[] = []; private skel: THREE.Skeleton; private base: [THREE.Object3D, THREE.Quaternion][] = []; private morphs: { m: THREE.Mesh; i: Record<string, number> }[] = []; private props: { name: string; o: THREE.Object3D }[] = [];
@@ -210,6 +215,7 @@ export class Figure {
     const D = this.dart; if ((D[0] -= dt) < 0) { D[0] = .5 + this.rnd() * 2.2; D[1] = (this.rnd() - .5) * (this.rnd() < .2 ? .5 : .1); D[2] = (this.rnd() - .5) * .08; }
     let ey = 0, ep = 0; if (this.looks && f > .2 && y) { this.bones.head.updateWorldMatrix(true, false); this.bones.head.worldToLocal(v0.copy(this.look)); v0.y -= .064; v0.z -= .08; ey = Math.atan2(v0.x, Math.max(.05, v0.z)); ep = -Math.atan2(v0.y, Math.max(.3, Math.hypot(v0.x, v0.z))); }
     this.eyeY = ease(this.eyeY, clamp(ey + D[1], -.5, .5), 28, dt); this.eyeP = ease(this.eyeP, clamp(ep + D[2] + (this.pose === 'text' ? .28 : 0), -.3, .4), 28, dt); for (const n of ['eyeL', 'eyeR']) this.bones[n].quaternion.setFromEuler(e0.set(this.eyeP, this.eyeY, 0));
+    this.grab('L', dt); this.grab('R', dt);
     // blink, mouth, brows
     this.blinkAt -= dt; if (this.blinkAt < -.17) this.blinkAt = this.rnd() < .12 ? .12 : 1.6 + this.rnd() * 3.8; const u = this.blinkAt < 0 ? 1 - Math.abs(-this.blinkAt / .085 - 1) : 0, lid = clamp(u * 1.3, 0, 1); this.shape('blink', Math.max(lid, clamp(this.eyeP * 1.1, 0, .4)));
     const S = this.syl; if (this.speaks) { this.say += dt * (4.4 + S[1] * 2.6); if (this.say > 1) { this.say %= 1; const gap = this.rnd() < .13; S[0] = gap ? 0 : .35 + this.rnd() * .65; S[1] = this.rnd(); S[2] = this.rnd(); } } else S[0] = 0;
@@ -217,6 +223,19 @@ export class Figure {
     this.shape('open', this.pose === 'cheer' ? Math.max(this.open, .45) : this.open); this.shape('round', this.round); this.shape('smile', this.smile); this.shape('brow', this.brow);
   }
   private spoke = false;
+  private grips: Partial<Record<'L' | 'R', { g: Grip; k: number; want: number }>> = {};
+  /** Moves a hand to a place and keeps it there. null lets it go. */
+  reach(side: 'L' | 'R', g: Grip | null) { const o = this.grips[side]; if (g) this.grips[side] = { g, k: o?.k ?? 0, want: 1 }; else if (o) o.want = 0; }
+  /** Two bones and a wrist: the elbow stays on its side, the hand turns as the grip says. */
+  private grab(side: 'L' | 'R', dt: number) {
+    const o = this.grips[side]; if (!o) return; o.k = o.want > o.k ? Math.min(1, o.k + dt * 1.25) : Math.max(0, o.k - dt * 1.4); if (!o.k) { delete this.grips[side]; return; } const u = o.k * o.k * (3 - 2 * o.k), { ['arm' + side]: a, ['fore' + side]: f, ['twist' + side]: t, ['hand' + side]: h } = this.bones;
+    this.root.updateWorldMatrix(true, true); a.getWorldPosition(A); f.getWorldPosition(B); h.getWorldPosition(C); D3.copy(C).lerp(o.g.to, u); if (u < 1) D3.y += Math.sin(u * Math.PI) * .05; const l1 = A.distanceTo(B), l2 = B.distanceTo(C); E3.copy(D3).sub(A); let d = E3.length(); E3.divideScalar(d); d = Math.min(d, (l1 + l2) * .995); D3.copy(A).addScaledVector(E3, d);
+    // elbow: on the circle around the line from shoulder to hand, down and a little outside
+    H3.set(side === 'L' ? .55 : -.55, -1, -.25).applyQuaternion(this.root.getWorldQuaternion(q0)); H3.addScaledVector(E3, -H3.dot(E3)).normalize(); const x = (l1 * l1 - l2 * l2 + d * d) / (2 * d), r = Math.sqrt(Math.max(0, l1 * l1 - x * x)), el = A.clone().addScaledVector(E3, x).addScaledVector(H3, r); q3.setFromUnitVectors(B.clone().sub(A).normalize(), el.clone().sub(A).normalize()); a.getWorldQuaternion(q1).premultiply(q3); a.quaternion.copy(a.parent!.getWorldQuaternion(q2).invert().multiply(q1));
+    a.updateWorldMatrix(false, true); h.getWorldPosition(C); f.getWorldPosition(B); q3.setFromUnitVectors(C.sub(B).normalize(), D3.clone().sub(B).normalize()); f.getWorldQuaternion(q1).premultiply(q3); f.quaternion.copy(f.parent!.getWorldQuaternion(q2).invert().multiply(q1)); f.updateWorldMatrix(false, true);
+    // wrist: the forearm bone takes a part of the roll, so the skin does not wring
+    const s = side === 'L' ? 1 : -1, c0 = Math.cos(HANDY), s0 = Math.sin(HANDY), rest = frameOf(new THREE.Vector3(s * s0, -c0, 0), new THREE.Vector3(-s * c0, -s0, 0), m0).invert(), want = q3.setFromRotationMatrix(frameOf(o.g.fingers, o.g.palm, m1).multiply(rest)).clone(); t.quaternion.identity(); t.updateWorldMatrix(false, true); const loc = t.getWorldQuaternion(q1).invert().multiply(want), ax = h.position.clone().normalize(), p = ax.dot(v0.set(loc.x, loc.y, loc.z)), roll = 2 * Math.atan2(p, loc.w), rr = Math.atan2(Math.sin(roll), Math.cos(roll)); t.quaternion.setFromAxisAngle(ax, rr * .6 * u); h.quaternion.slerp(q2.copy(t.quaternion).invert().multiply(loc), u);
+  }
   private turn(b: string, y: number, p: number) { this.bones[b].quaternion.premultiply(q0.setFromEuler(e0.set(p, y, 0))); }
   dispose() { this.root.removeFromParent(); this.mixer.stopAllAction(); this.mixer.uncacheRoot(this.root); this.skel.dispose(); }
 }
@@ -242,8 +261,10 @@ export class Cast {
   /** The light on faces at night, in render space. */
   faces(dir: THREE.Vector3, colour: THREE.Color) { lamp.uKeyDir.value.copy(dir).normalize(); lamp.uKey.value.copy(colour); }
   pose(who: Who, pose: Pose) { for (const q of this.list) if (q.m.who === who) q.f.setPose(pose, !this.seats); }
+  /** A person takes another place and pose, for example sits down. */ go(who: Who, right: number, ahead: number, turn: number, pose: Pose) { for (const q of this.list) if (q.m.who === who) { q.m = { ...q.m, right, ahead, turn, pose }; q.r = right; q.a = ahead; q.turn = turn * Math.PI / 180; q.f.setPose(pose, !this.seats); } }
   /** true = the place has real seats, so nobody brings a chair */ seats = false;
   /** Tells the people where the camera is, in map coordinates. */ watch(eye: V) { this.eye = eye; }
+  /** A hand of a person goes to a place, in render space. null lets it go. */ reach(who: Who, side: 'L' | 'R', g: Grip | null) { for (const q of this.list) if (q.m.who === who) q.f.reach(side, g); }
   /** Place between the eyes of a person, in render space. */ head(who: Who, out: THREE.Vector3) { const q = this.list.find(k => k.m.who === who); if (!q) return false; q.f.eyeAt(out); return true; }
   /** A person for the character screen. update() of this class moves it. */
   figure(look: Look): THREE.Object3D { if (!this.bank) throw new Error('load() first'); const f = new Figure(this.bank, 'hero', fromLook(look), 5); this.loose.push(f); f.root.userData.dispose = () => { f.dispose(); this.loose = this.loose.filter(q => q !== f); }; return f.root; }

@@ -1,9 +1,10 @@
 /** Rooms of the story: a clinic, a flat, a club. A room is a scene of its own, so the city sleeps while it is open. Rules for the models: docs/ROOMS.md. */
 import * as THREE from 'three';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
-import type { RoomId } from '../game/story/types';
+import type { Pose, RoomId, Who } from '../game/story/types';
 import { gltfLoader } from './models/load';
 import type { Scene3, Tier } from './scene';
+import type { Grip } from './cast';
 import type { RoomScript } from './roomActs';
 
 type V = [number, number, number];
@@ -12,7 +13,7 @@ export interface Mark { x: number; y: number; z: number; h: number }
 export interface RoomShot { eye: V; aim: V; /** vertical degrees on a 16:9 screen */ fov: number }
 export interface RoomExtra { x: number; y: number; z: number; h: number; pose: 'sit' | 'stand' | 'text' | 'phone' | 'listen'; seed: number }
 /** Custom properties of the node `mark`. */
-interface MarkInfo { box: number[]; range: number; exposure: number; bloom: number; env: number; key: { dir: V; color: V; power: number }; light: ('day' | 'night')[]; probe?: V }
+interface MarkInfo { box: number[]; range: number; exposure: number; bloom: number; env: number; key: { dir: V; color: V; power: number }; light: ('day' | 'night')[]; /** side of the light map as baked */ side?: number; probe?: V }
 interface MatInfo { set?: string; size?: number; mean?: V; rough?: number; bump?: number; macro?: number; max?: number; mirror?: number; pic?: string; power?: number; flat?: number }
 
 export const ROOM_TEX: Record<Tier['name'], number> = { low: 1024, medium: 2048, high: 4096, ultra: 4096 };
@@ -103,6 +104,9 @@ export interface Panel { canvas: HTMLCanvasElement; g: CanvasRenderingContext2D;
 export class Room {
   readonly scene = new THREE.Scene(); mark: Mark = { x: 0, y: 0, z: 0, h: 0 }; readonly shots = new Map<string, RoomShot>(); readonly extras: RoomExtra[] = []; readonly nodes = new Map<string, THREE.Object3D>(); info!: MarkInfo; /** width, depth, height */ size: V = [0, 0, 0];
   readonly night: boolean; /** material name -> material, for scripts that change light */ readonly mats = new Map<string, THREE.Material>(); key!: THREE.DirectionalLight;
+  /** where hands go while a step runs */ readonly grips: (Grip & { step: string; side: 'L' | 'R'; who: Who })[] = [];
+  /** a screen asks the stage to move the hands for a part of a step */ cue: ((step: string) => void) | null = null;
+  /** where people go when a step starts */ readonly goes: { step: string; who: Who; x: number; y: number; h: number; pose: Pose }[] = [];
   private tex: THREE.Texture[] = []; private rts: { dispose(): void }[] = []; private mixer: THREE.AnimationMixer | null = null; private clips = new Map<string, THREE.AnimationAction>(); private script: RoomScript | null = null; private open = true; private floors: THREE.Mesh[] = [];
   private mirror: THREE.WebGLRenderTarget | null = null; private eye2 = new THREE.PerspectiveCamera(); private root: THREE.Group | null = null; private u: Shared = { uBoxA: { value: new THREE.Vector3() }, uBoxB: { value: new THREE.Vector3() }, uProbe: { value: new THREE.Vector3() }, uLamp: { value: new THREE.Vector3() }, uMirror: { value: null }, uMirrorOn: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uFeet: { value: Array.from({ length: FEET }, () => new THREE.Vector4()) }, uDim: { value: 1 } };
   /** brightness of the baked light, 1 = as built */ get dim() { return this.u.uDim.value; } set dim(v: number) { this.u.uDim.value = v; }
@@ -116,8 +120,10 @@ export class Room {
     const g = await gltfLoader().loadAsync(file(`models/room_${this.id}.glb`)), root = this.root = g.scene, R = this.s3.renderer; root.updateMatrixWorld(true); this.scene.add(root); this.scene.background = new THREE.Color(0);
     const P = new THREE.Vector3(), X = new THREE.Vector3(), at = (o: THREE.Object3D): V => { o.getWorldPosition(P); return [P.x, -P.z, P.y]; }, turn = (o: THREE.Object3D) => { X.set(1, 0, 0).transformDirection(o.matrixWorld); return Math.atan2(-X.z, X.x); };
     root.traverse(o => {
-      const n = o.name, d = o.userData; if (!(o as THREE.Mesh).isMesh) this.nodes.set(n, o); if (n === 'mark') { const p = at(o); this.mark = { x: p[0], y: p[1], z: p[2], h: turn(o) }; this.info = { range: 4, exposure: 1, bloom: 0, env: 1, light: ['day'], key: { dir: [.3, .2, 1], color: [1, 1, 1], power: 1 }, ...d } as MarkInfo; }
+      const n = o.name, d = o.userData; if (!this.nodes.has(n)) this.nodes.set(n, o); if (n === 'mark') { const p = at(o); this.mark = { x: p[0], y: p[1], z: p[2], h: turn(o) }; this.info = { range: 4, exposure: 1, bloom: 0, env: 1, light: ['day'], key: { dir: [.3, .2, 1], color: [1, 1, 1], power: 1 }, ...d } as MarkInfo; }
       else if (n.startsWith('cam_')) this.shots.set(n.slice(4), { eye: at(o), aim: d.aim, fov: d.fov ?? 50 }); else if (n.startsWith('extra_')) { const p = at(o); this.extras.push({ x: p[0], y: p[1], z: p[2], h: turn(o), pose: d.pose ?? 'stand', seed: d.seed ?? 1 }); }
+      else if (n.startsWith('go_')) { const p = at(o); this.goes.push({ step: d.step, who: d.who, x: p[0], y: p[1], h: turn(o), pose: d.pose }); }
+      else if (n.startsWith('hand_')) { const v = (q: V) => new THREE.Vector3(q[0], q[2], -q[1]).normalize(); this.grips.push({ step: d.step, side: d.side, who: d.who ?? 'hero', to: o.getWorldPosition(new THREE.Vector3()), fingers: v(d.fingers), palm: v(d.palm) }); }
     });
     if (!this.info?.box) throw new Error(`room ${this.id}: the node mark or its box is missing`); const b = this.info.box; this.size = [b[3] - b[0], b[4] - b[1], b[5] - b[2]]; this.u.uBoxA.value.set(b[0], b[2], -b[4]); this.u.uBoxB.value.set(b[3], b[5], -b[1]);
     const c = this.info.probe ?? [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, Math.min(b[2] + 1.6, b[5])]; this.u.uProbe.value.set(c[0], c[2], -c[1]); this.u.uLamp.value.set((b[0] + b[3]) / 2, b[5] + 1.5, -(b[1] + b[4]) / 2);
@@ -132,7 +138,7 @@ export class Room {
     const R = this.s3.renderer, T = this.tier, wait: Promise<unknown>[] = [], sets = new Map<string, Promise<THREE.Texture>>(), any = R.capabilities.getMaxAnisotropy(), full = T === 'high' || T === 'ultra', aniso = Math.min(any, { low: 2, medium: 4, high: 8, ultra: 16 }[T]);
     const packed = (set: string, kind: 'albedo' | 'nra', max: number) => { const n = Math.min(ROOM_TEX[T], max), k = `rooms/${n}/${set}_${kind}.ktx2`; let p = sets.get(k); if (!p) sets.set(k, p = unpacker(R).loadAsync(file(k)).then(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.colorSpace = kind === 'albedo' ? THREE.SRGBColorSpace : THREE.NoColorSpace; this.tex.push(t); return t; })); return p; };
     const picture = (f: string) => new THREE.TextureLoader().loadAsync(file(f)).then(t => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; this.tex.push(t); return t; });
-    const now = this.info.light.includes(this.night ? 'night' : 'day') ? this.night ? 'night' : 'day' : this.info.light[0], light = await picture(`rooms/${ROOM_TEX[T]}/${this.id}_${now}.webp`); light.channel = 1; light.generateMipmaps = false; light.minFilter = THREE.LinearFilter; light.anisotropy = 1;
+    const now = this.info.light.includes(this.night ? 'night' : 'day') ? this.night ? 'night' : 'day' : this.info.light[0], light = await picture(`rooms/${Math.min(ROOM_TEX[T], this.info.side ?? 4096)}/${this.id}_${now}.webp`); light.channel = 1; light.generateMipmaps = false; light.minFilter = THREE.LinearFilter; light.anisotropy = 1;
     const made = new Map<THREE.Material, THREE.Material | null>(), make = (src: THREE.MeshStandardMaterial): THREE.Material | null => {
       const n = src.name, i = src.userData as MatInfo, col = src.color.clone(); if (/_(day|night)/.test(n) && !n.includes('_' + now)) return null;
       if (n.startsWith('emit') || n.startsWith('view') || n.startsWith('screen')) { const m = new THREE.MeshBasicMaterial({ color: col.multiplyScalar(i.power ?? 1), side: n.startsWith('view') ? THREE.DoubleSide : THREE.FrontSide }); if (i.pic) wait.push(picture(`rooms/${Math.min(ROOM_TEX[T], i.max ?? 2048)}/${i.pic}.webp`).then(t => { m.map = t; })); return m; }

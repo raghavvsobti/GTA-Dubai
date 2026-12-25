@@ -2,6 +2,7 @@ import { EF, type Edge } from '../../core/types';
 import { Traffic } from '../../core/traffic';
 import { inside } from '../../core/vehicle';
 import type { World } from '../../core/world';
+import type { Grip } from '../../render/cast';
 import type { Room, RoomShot } from '../../render/rooms';
 import type { Scene3 } from '../../render/scene';
 import type { Beat, CastMember, Look, Spot, Who } from './types';
@@ -10,7 +11,7 @@ import type { Beat, CastMember, Look, Spot, Who } from './types';
 export interface CastLike {
   load(): Promise<void>; set(m: CastMember[], spot: { x: number; y: number; z: number; h: number }, look: Look): void; update(dt: number, speaking: Who | null, night: number): void;
   shot(kind: 'wide' | 'two' | 'close', who?: Who): { eye: [number, number, number]; aim: [number, number, number] }; clear(): void;
-  /** for rooms */ seats?: boolean; watch?(eye: [number, number, number]): void;
+  /** for rooms */ seats?: boolean; reach?(who: Who, side: 'L' | 'R', g: Grip | null): void; go?(who: Who, right: number, ahead: number, turn: number, pose: CastMember['pose']): void; watch?(eye: [number, number, number]): void;
 }
 type Shot = ReturnType<CastLike['shot']>;
 
@@ -68,16 +69,31 @@ const deg = Math.PI / 180;
 export class RoomStage implements Show {
   readonly traffic = null; free: Show['free'] = null; private want: RoomShot; private who: Who | null = null; private cut = 0; private t = 0; private hands = ''; private yaw = 0; private pitch = 0; private yawT = 0; private pitchT = 0; private zoom = 1; private zoomT = 1; private light: number; private all: CastMember[];
   constructor(private s: Scene3, readonly room: Room, private cast: CastLike | null, members: CastMember[], look: Look) {
-    this.light = s.renderer.toneMappingExposure; const m = room.mark, c = Math.cos(m.h), n = Math.sin(m.h); this.want = this.shot('a');
-    this.all = [...members, ...(cast ? room.extras.map(e => { const dx = e.x - m.x, dy = e.y - m.y; return { who: 'extra' as const, pose: e.pose, right: dx * n - dy * c, ahead: dx * c + dy * n, turn: (e.h - m.h) / deg, seed: e.seed }; }) : [])];
-    if (cast) { cast.seats = true; cast.set(this.all, m, look); const near = this.all.filter(q => q.pose !== 'sit'); room.feet(near.slice(0, 8).map(q => ({ x: m.x + c * q.ahead + n * q.right, y: m.z, z: -(m.y + n * q.ahead - c * q.right) }))); }
+    this.light = s.renderer.toneMappingExposure; const m = room.mark; this.want = this.shot('a'); room.cue = step => this.grip(step, false);
+    this.all = [...members, ...(cast ? room.extras.map(e => ({ who: 'extra' as const, pose: e.pose, ...this.local(e), seed: e.seed })) : [])];
+    if (cast) { cast.seats = true; cast.set(this.all, m, look); this.soles(); }
   }
   private shot(n: string): RoomShot { return this.room.shots.get(n) ?? this.room.shots.get('a') ?? { eye: [0, 0, 1.6], aim: [1, 0, 1.4], fov: 50 }; }
   dress(look: Look) { this.cast?.set(this.all, this.room.mark, look); }
   /** The first picture is wide. Then the camera shows who speaks, and the whole room again now and then. */
   speak(who: Who | null) { if (!who || who === this.who && this.cut) return; this.who = who; const i = this.cut++; if (!this.hands) this.want = this.shot(i === 0 || i % 4 === 3 || who === 'system' ? 'a' : who === 'hero' ? 'b' : 'c'); }
   /** The player does something: the machine moves, and a close picture shows it when the room has one. */
-  act(step: string) { this.room.act(step); if (this.room.shots.has(step)) { this.hands = step; this.want = this.shot(step); } }
+  act(step: string) {
+    const r = this.room, c = this.cast, goes = r.goes.filter(g => g.step === step); r.act(step);
+    this.grip(step, goes.length > 0);
+    for (const g of goes) { const q = this.local(g); c?.go?.(g.who, q.right, q.ahead, q.turn, g.pose); this.all = this.all.map(m => m.who === g.who ? { ...m, ...q, pose: g.pose } : m); } if (goes.length) this.soles();
+    if (r.shots.has(step)) { this.hands = step; this.want = this.shot(step); }
+  }
+  /** A place of the room as the cast wants it: right, ahead and turn from the mark. */
+  private local(p: { x: number; y: number; h: number }) { const m = this.room.mark, c = Math.cos(m.h), n = Math.sin(m.h), dx = p.x - m.x, dy = p.y - m.y; return { right: dx * n - dy * c, ahead: dx * c + dy * n, turn: (p.h - m.h) / deg }; }
+  /** Dark spots under the feet of those who stand near. */
+  private soles() { const m = this.room.mark, c = Math.cos(m.h), n = Math.sin(m.h); this.room.feet(this.all.filter(q => q.pose !== 'sit').slice(0, 8).map(q => ({ x: m.x + c * q.ahead + n * q.right, y: m.z, z: -(m.y + n * q.ahead - c * q.right) }))); }
+  private held: Room['grips'] = [];
+  /** Hands go where the step needs them, and back when the next step does not. */
+  private grip(step: string, moved: boolean) {
+    const c = this.cast, now = this.room.grips.filter(g => g.step === step); if (!now.length && !moved && step.startsWith((this.held[0]?.step ?? ' ').split('-')[0])) return;
+    for (const g of this.held) if (!now.some(n => n.who === g.who && n.side === g.side)) c?.reach?.(g.who, g.side, null); for (const g of now) c?.reach?.(g.who, g.side, g); this.held = now;
+  }
   /** The step is over, the next line picks the camera. */
   rest() { this.hands = ''; }
   /** Looking around with a finger, in the preview of a home. */
