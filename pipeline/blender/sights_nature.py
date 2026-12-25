@@ -204,8 +204,8 @@ Q1 = 93.2
 def qudra(m, L, s):
     w = Q1 - s.z; lake = [r for r in s.rows('water', ('pond',)) if r[1] and r[1].endswith('1')][0][3]; O, H = lake[0], lake[1:]; box_ = (-300, -440, 295, 190)
     inb = lambda p: box_[0] < p[0] < box_[2] and box_[1] < p[1] < box_[3]
-    bank(m, s, O, w, L, 8, 4.5, seed=2, stones=.5, step=(7, 20, 60)[L])
-    for i, h in enumerate(H): island(m, s, h, w, L, i)
+    bank(m, s, O, w, L, seed=2, stones=.5, step=(7, 20, 60)[L])
+    for i, h in enumerate(H): bank(m, s, h, w, L, (6, 16, 60)[L], 20 + i, .3, True)
     q = np.random.default_rng(3); E = even(O, 7.0, True); k = 0
     for i, p in enumerate(E):  # reed belts and shrubs on the shore
         if n2(p[0] * .02, p[1] * .02, 4) < .5: continue
@@ -230,19 +230,14 @@ def qudra(m, L, s):
     for i in range((6, 4, 0)[L]): p = Vector(sorted(e, key=lambda e_: math.dist(e_, c))[4 + i * 4]); p += (p - Vector(centre(O))).normalized() * 10; picnic(m, tuple(p), s, L, i) if s.road(*p) > 3 else None; firepit(m, (p.x + 3, p.y + 1), s.g(p.x + 3, p.y + 1), .7, L, i) if i % 2 and s.road(p.x + 3, p.y + 1) > 2 else None
 
 
-def island(m, s, h, w, L, seed):
-    """A low sandy island: the outline of the map with a soft top and a bank below the water."""
-    P = ccw(even(h, (6.0, 16, 45)[L], True)) if len(h) > 3 else ccw(h)
-    if len(P) < 4: return
-    o, r = off(P, 3.0) if len(P) > 5 else P, off(P, -.0); c = centre(P); z = max(s.g(*c), w + .8); R = [[(*p, w - .8) for p in o], [(*p, w + .15) for p in P], [(*(Vector(p).lerp(Vector(c), .25)), (w + z) / 2 + .15) for p in P], [(*(Vector(p).lerp(Vector(c), .6)), z + .2) for p in P], [(*(Vector(p).lerp(Vector(c), .98)), z + .35) for p in P]]; V, F = loft(R, False, True); co = [tuple(x * (.5 if v[2] < w + .3 else .9) for x in s.soil(v[0], v[1])) if v[2] < w + .3 else lin(0xb99a70) for v in V]; m.add((V, F), SAND, angle=80, solid=False, col=co, uv=[[(V[i][0], V[i][1]) for i in f] for f in F])
-
-
 LOVE = 102.6
 @sight('love_lake', 'love', 10565, -45060, 0, name='Love Lake', ar='بحيرة الحب', hi='लव लेक', clear=0, height_note='Height of the heart frame at the lookout, an estimate from photos.')
 def love(m, L, s):
-    w = LOVE - s.z; O, *H = [r for r in s.rows('water', ('water',), 'poly')][0][3]; bank(m, s, O, w, L, 5.5, 3.2, seed=5, stones=.7, step=(4.5, 14, 75)[L])
+    w = LOVE - s.z; O, *H = [r for r in s.rows('water', ('water',), 'poly')][0][3]; bank(m, s, O, w, L, seed=5, stones=.7, step=(4.5, 14, 95)[L])
     q = np.random.default_rng(8)
-    for i, h in enumerate(H): P = ccw(h); inner(m, s, P, w, L, i)
+    for i, h in enumerate(H):
+        bank(m, s, h, w, L, (4.5, 14, 95)[L], 30 + i, .4, True)
+        if L < 2: [reeds(m, p, w - .1, 1.4, 7, L, k + 400, 1.8) for k, p in enumerate(even(h, (4.5, 14)[L], True)) if n2(p[0] * .03, p[1] * .03, 6) > .56]
     E = even(O, 7.0, True); C = Vector(centre(O))
     for i, p in enumerate(E):
         if n2(p[0] * .025, p[1] * .025, 2) > .50 and s.road(*p) > 1.2: reeds(m, p, w - .1, 1.6, 8, L, i, 1.9) if L < 2 or i % 8 == 0 else None
@@ -263,16 +258,6 @@ def love(m, L, s):
     for i in range((12, 7, 3)[L]):
         p = Vector(E[(i * 13 + 4) % len(E)]).lerp(C, .06); [bird(m, (p.x + 1.4 * j, p.y + .6 * j, w), i * .9 + j * .3, L, 'swan', 1.0) for j in (0, 1)] if inside(O, *p) and not any(inside(h, *p) for h in H) else None
     for i, (x, y) in enumerate(((10470, -45040), (10452, -45078), (10520, -45120))): p = s.L((x, y)); picnic(m, p, s, L, i) if L < 2 and s.road(*p) > 2 and not inside(O, *p) else None
-
-
-def inner(m, s, P, w, L, seed):
-    """Bank of the land inside a lake ring: out into the water, not into the land."""
-    Q = even(P, (4.5, 14, 75)[L], True); n = len(Q); A, B, C, D = [], [], [], []
-    for i, p in enumerate(Q):
-        a, b = Vector(Q[i - 1]), Vector(Q[(i + 1) % n]); t = (b - a).normalized(); nn = Vector((t.y, -t.x)); k = n2(i * .35, seed + 30) - .5; p = Vector(p); e = p - nn * 5.5 * (.8 + .7 * k); g = p - nn * 3.0; A.append((*(p + nn * 3.2 * (.8 + .8 * k)), w - .75)); B.append((*(p + nn * .35 * k), w + .10 + .16 * k)); C.append((*g, w + (s.g(*g) - w) * .72)); D.append((*e, s.g(*e) - .2))
-    A, B, C, D = [x + x[:1] for x in (A, B, C, D)]; cc = lambda R, f: [tuple(v * f for v in s.soil(x, y)) for x, y, _ in R]
-    for R, S_, f, g in ((A, B, .28, .55), (B, C, .55, .97), (C, D, .97, 1.0)): strip(m, R, S_, SAND, col=cc(R, f) + cc(S_, g))
-    if L < 2: [reeds(m, p, w - .1, 1.4, 7, L, i + 400, 1.8) for i, p in enumerate(Q) if n2(p[0] * .03, p[1] * .03, 6) > .56]
 
 
 # ---------------------------------------------------------------- 89 Dubai Desert Conservation Reserve
@@ -377,10 +362,10 @@ def dam(m, L, s):
     R = [(P, hw) for c, hw, P, o in s.roads()]; D = [r[3][0] for r in s.rows('infrastructure', ('dam',), 'poly')][0]; D = ccw(D); top = s.L((82517, -50935)); TX, TY = s.L((82517, -50858)), s.L((82517, -50976)); g = s.g; w = LAKE - s.z
     chute = [s.L(p) for p in ((82500, -50852), (82534, -50852), (82534, -50980), (82500, -50980))]
     # riprap on both faces: a rough skin a little above the terrain, over the outline of the dam and the slope under it
-    x0, y0, x1, y1 = -225, -165, 135, 160; st_ = (5.0, 11.0, 40.0)[L]; nx, ny = round((x1 - x0) / st_), round((y1 - y0) / st_); q = np.random.default_rng(2); V, K, C = [], [], []; axis = [s.L(p) for p in ((82268, -50707), (82310, -50820), (82355, -50895), (82380, -50910), (82470, -50965), (82500, -50978))]
+    x0, y0, x1, y1 = -225, -165, 135, 160; st_ = (5.0, 11.0, 40.0)[L]; nx, ny = round((x1 - x0) / st_), round((y1 - y0) / st_); q = np.random.default_rng(2); V, K, C = [], [], []; W = lake_of(s); W = W[::3]; axis = [s.L(p) for p in ((82268, -50707), (82310, -50820), (82355, -50895), (82380, -50910), (82470, -50965), (82500, -50978))]
     for j in range(ny + 1):
         for i in range(nx + 1):
-            x, y = x0 + (x1 - x0) * i / nx, y0 + (y1 - y0) * j / ny; e = edge(axis, x, y, False); r = s.road(x, y); k = smooth(74, 50, e) * smooth(12, 8.5, g(x, y)) * smooth(1.6, 6, r) * (0 if inside(chute, x, y) else smooth(0, 3, edge(chute, x, y))); V.append((x, y, g(x, y) - .35 + k * (.60 + .5 * n2(x * .22, y * .22, 3)))); K.append(k); C.append(mix(s.soil(x, y), mul(lin(0x75665b), .78 + .5 * n2(x * .05, y * .05, 1)), .2 + .7 * k))
+            x, y = x0 + (x1 - x0) * i / nx, y0 + (y1 - y0) * j / ny; e = edge(axis, x, y, False); r = s.road(x, y); k = smooth(74, 50, e) * smooth(12, 8.5, g(x, y)) * smooth(1.6, 6, r) * (0 if inside(W, x, y) else smooth(1, 6, edge(W, x, y))) * (0 if inside(chute, x, y) else smooth(0, 3, edge(chute, x, y))); V.append((x, y, g(x, y) - .35 + k * (.60 + .5 * n2(x * .22, y * .22, 3)))); K.append(k); C.append(mix(s.soil(x, y), mul(lin(0x75665b), .78 + .5 * n2(x * .05, y * .05, 1)), .2 + .7 * k))
     wd = nx + 1; F = [f for j in range(ny) for i in range(nx) for f in [(j * wd + i, j * wd + i + 1, (j + 1) * wd + i + 1, (j + 1) * wd + i)] if max(K[a] for a in f) > .02]; surf(m, V, F, RIP, col=C, angle=30)
     if L < 2:
         for i in range((520, 150)[L]):
@@ -402,9 +387,9 @@ def dam(m, L, s):
     zt, zb = 418.0 - s.z, 399.5 - s.z; xl, xr = s.L((82531, 0))[0], s.L((82503, 0))[0]; l = math.hypot(TX[1] - top[1], zt - zb); P = lambda u, v, o=0.0: (xl + (xr - xl) * u, TX[1] + (top[1] - TX[1]) * v, zb + (zt - zb) * v + o); nv = (10, 4, 2)[L]
     sheet(m, lambda u, v: P(u, v), (4, 2, 1)[L], nv, st(0xffffff, .34, 0, 93), uv=lambda u, v: (u * 28, v * 80))
     m.add(([P(0, 1), P(1, 1), (xr, TY[1], zt), (xl, TY[1], zt)], [(0, 1, 2, 3)]), CONC, solid=False)
-    m.add(([(xl, TX[1], zb), (xl, TX[1] + 13, zb), (xr, TX[1] + 13, zb), (xr, TX[1], zb)], [(0, 1, 2, 3)]), CONC, solid=False); m.add(box(((xl + xr) / 2, TX[1] + 13, zb - 2.7), (30, .6, 6.0)), CONC)
+    m.add(([(xl, TX[1], zb), (xl, TX[1] + 13, zb), (xr, TX[1] + 13, zb), (xr, TX[1], zb)], [(0, 1, 2, 3)]), CONC, solid=False); m.add(box(((xl + xr) / 2, TX[1] + 13, zb - 2.85), (30, .6, 6.0)), CONC)
     for x, k in ((xl, 1), (xr, -1)):
-        o = x + k * .5; A = [(TX[1] + 13, zb - 5.5, zb + 1.5), (TX[1], zb - 5.5, zb + 2.4), (top[1], zt - 7, zt + 2.2), (TY[1], zt - 5, zt + 2.2)]
+        o = x + k * .5; A = [(TX[1] + 13, zb - 5.5, zb + .5), (TX[1], zb - 5.5, zb + .8), (top[1], zt - 7, zt + 1.0), (TY[1], zt - 5, zt + 1.0)]
         for (ya, la, ha), (yb, lb, hb) in zip(A, A[1:]): Va = [(o + d, y, h) for y, lo, hi in ((ya, la, ha), (yb, lb, hb)) for d, h in ((-.5, lo), (-.5, hi), (.5, hi), (.5, lo))]; m.add((Va, [(0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (0, 1, 2, 3), (7, 6, 5, 4)]), CONC, angle=20, solid=False)
     for i in range((5, 3, 0)[L]): x = xl + (xr - xl) * (i + .5) / 5; m.add(box((x, top[1] - 1.5, zt + .7), (.7, 2.4, 1.6)), CONC, .06 if L == 0 else 0)
     if L < 2:  # pool and boulders at the foot, a place to stand for the picture
@@ -422,7 +407,7 @@ def shore(m, s, P, w, L, area):
     P = ccw(P); Q = even(P, (5.0, 17, 80)[L], True); n = len(Q); run = []; rows = (7, 5, 3)[L]
     def flush():
         if len(run) < 2: return
-        V = [v for c in run for v in c]; C = [tuple(np.array(mix(lin(0x55473d), lin(0x8b745c), n2(v[0] * .05, v[1] * .05, v[2] * .06))) * (1.0 if v[2] > w + 1.2 else 1.5 if v[2] > w + .25 else .45)) for v in V]; F = [t for i in range(len(run) - 1) for j in range(rows - 1) for a, b, c, d in [(i * rows + j, i * rows + j + 1, (i + 1) * rows + j + 1, (i + 1) * rows + j)] for t in ((a, b, c), (a, c, d))]; surf(m, V, F, ROCK, col=C, angle=26, uv=[(v[0] + v[2] * .4, v[1] + v[2] * .8) for v in V])
+        V = [v for c in run for v in c]; C = [tuple(np.array(mix(lin(0x55473d), lin(0x8b745c), n2(v[0] * .05, v[1] * .05, v[2] * .06))) * (1.0 if v[2] > w + 1.2 else 1.5 if v[2] > w + .25 else .45)) for v in V]; F = [t for i in range(len(run) - 1) for j in range(rows - 1) for a, b, c, d in [(i * rows + j, i * rows + j + 1, (i + 1) * rows + j + 1, (i + 1) * rows + j)] for t in ((a, c, b), (a, d, c))]; surf(m, V, F, ROCK, col=C, angle=26, uv=[(v[0] + v[2] * .4, v[1] + v[2] * .8) for v in V])
     for i in range(n + 1):
         p = Vector(Q[i % n]); a, b = Vector(Q[(i - 1) % n]), Vector(Q[(i + 1) % n]); t = (b - a).normalized(); nn = Vector((t.y, -t.x))
         if not (area[0] < p.x < area[2] and area[1] < p.y < area[3]): flush(); run = []; continue

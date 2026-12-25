@@ -347,20 +347,20 @@ def dunes(m, s, area, L, H=6.0, wave=62.0, wind=0.6, step=(4.0, 9.0, 30.0), seed
     surf(m, V, F, st(0xffffff, .96, 0, 90), col=C, angle=80); return lambda x, y: s.g(x, y)
 
 
-def bank(m, s, P, water, L, out=7.0, deep=4.0, col=None, step=None, seed=0, stones=0.0, keep=.6, closed=True, rise=.0):
-    """Shore of a pond: from the open ground down into the water, so no straight edge shows. water: height in the frame. P runs round the water."""
-    P = ccw([tuple(p) for p in P]); Q = even(P, step or (3.0, 9.0, 40.0)[L], closed); n = len(Q); A = []; B = []; C = []; D = []; q = np.random.default_rng(seed); ca = []
+def bank(m, s, P, water, L, step=None, seed=0, stones=0.0, land_inside=False):
+    """Shore of a pond: a sandy slope from the edge of the terrain down into the water, so no upright cut shows. water: its height in the frame.
+    P runs round the water, or round an island with land_inside."""
+    Q = even(ccw([tuple(p) for p in P]), step or (3.0, 9.0, 40.0)[L], True); n = len(Q); R = [[] for _ in range(5)]; q = np.random.default_rng(seed); side = 1 if land_inside else -1; gap = set(); sty = st(0xffffff, .95, 0, 90)
     for i, p in enumerate(Q):
-        a, b = Vector(Q[i - 1] if closed or i else Q[0]), Vector(Q[(i + 1) % n] if closed or i < n - 1 else Q[-1]); t = (b - a).normalized(); nn = Vector((t.y, -t.x)); w = n2(i * .35, seed) - .5; o = out * (.8 + .7 * w); p = Vector(p)
-        r = min(s.road(*(p + nn * o)), s.road(*p)); o = max(.4, min(o, o + r - keep)); e = p + nn * o; c = p + nn * .35 * w; d = p - nn * deep * (.8 + w * .8)
-        A.append((*e, s.g(*e) - .2)); k = p + nn * o * .55; B.append((*k, water + (s.g(*k) - water) * .72 + rise * .5)); C.append((*c, water + .10 + .16 * w)); D.append((*d, water - .75))
-    gap = {i for i, p in enumerate(Q) if s.road(*p) < .35 or s.road(*A[i][:2]) < .1}; gap |= {len(Q)} if 0 in gap else set()
-    if closed: A, B, C, D = [x + x[:1] for x in (A, B, C, D)]
-    cc = lambda R, f: [tuple(v * f for v in (col or s.soil(x, y))) for x, y, _ in R]; sty = st(0xffffff, .95, 0, 90)
-    for R, S_, f, g in ((A, B, 1.0, .97), (B, C, .97, .55), (C, D, .55, .28)): strip(m, R, S_, sty, col=cc(R, f) + cc(S_, g), gap=gap)
+        t = (Vector(Q[(i + 1) % n]) - Vector(Q[i - 1])).normalized(); nn = Vector((t.y, -t.x)) * side; p = Vector(p); g = s.g(*p); h = max(.3, g - water); w = n2(i * .35, seed) - .5; k = max(2.6, h * 1.9) * (1 + .7 * w); o = p - nn * 1.4
+        if s.road(*p) < .1: gap.add(i)
+        for row, v, z in zip(R, (o, p - nn * .1, p + nn * k * .4, p + nn * k, p + nn * (k + 2.4)), (s.g(*o) - .3, g + .05, water + h * .42 + .15 * w, water + .04, water - .9)): row.append((v.x, v.y, z))
+    if 0 in gap: gap.add(n)
+    R = [x + x[:1] for x in R]; cc = lambda row, f: [tuple(v * f for v in s.soil(x, y)) for x, y, _ in row]; F = (1.0, .98, .86, .56, .26)
+    for j in range(4): (A, fa), (B, fb) = ((R[j], F[j]), (R[j + 1], F[j + 1])) if not land_inside else ((R[j + 1], F[j + 1]), (R[j], F[j])); strip(m, A, B, sty, col=cc(A, fa) + cc(B, fb), uv=[(x, y) for x, y, _ in A + B], gap=gap)
     if stones and L < 2:
         for i in range(0, n, 1 if L == 0 else 4):
-            for _ in range(int(stones) + (q.random() < stones % 1)): t = float(q.random()); x, y, z = Vector(C[i]).lerp(Vector(B[i]), t * .8); x, y = x + float(q.uniform(-1, 1)), y + float(q.uniform(-1, 1)); s.road(x, y) > .9 and stone(m, (x, y, z), float(q.uniform(.18, .55)), st(0x8f8474, .9), int(q.integers(1e6)), rich=False)
+            for _ in range(int(stones) + (q.random() < stones % 1)): x, y, z = Vector(R[2][i]).lerp(Vector(R[3][i]), float(q.random())); s.road(x, y) > .9 and stone(m, (x, y, z), float(q.uniform(.18, .55)), st(0x8f8474, .9), int(q.integers(1e6)), rich=False)
 
 
 def reeds(m, c, z, r, n, L, seed=0, h=2.2):
