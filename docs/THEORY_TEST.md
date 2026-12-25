@@ -1,6 +1,6 @@
 # Theory test
 
-The theory test in the game is a practice test of this game. It is no official RTA test and no copy of one. The screen says so on every page of the test except while a clip runs. We wrote every question ourselves. No question comes from an official or commercial question bank.
+The theory test in the game is a practice test of this game. It is no official RTA test and no copy of one. The screen says so on every page of the test except in the clip part. We wrote every question ourselves. No question comes from an official or commercial question bank.
 
 ## Levels
 
