@@ -226,7 +226,7 @@ def wafi_mall(m, L):
     A = 'wafi_mall'; body = loc('wafi_body', A, (.6, 3, 8)[L]); R = lambda x, y: here(A, (x, y)); S = st(0xdac7a0, .85, 0, 52); h = 14
     if L < 2:
         for a, b, t, n, l in edges(body):
-            wall(m, a, b, 0, h, S)
+            wall(m, a, b, -.5, h, S)
             if l > 9:  # battered buttresses and tall slit windows
                 k = max(1, int(l / 9)); 
                 for i in range(k):
@@ -385,9 +385,9 @@ def harbour_point(m, L):
         P = loc(k, A); hs = [0, 7, 13, 19, 25, 30]
         for i in range(5 if L < 2 else 1):
             z0, z1 = (hs[i], hs[i + 1]) if L < 2 else (0, 30); Q = off(P, -.4 * i); shell(m, Q, z0, z1, st(0xc9c4b8, .5, 0, 53) if i == 0 and L < 2 else st(0xd9d4c8, .55, .1, 19), ROOF2 if i == 4 or L == 2 else None)
-            if L < 2: ledge(m, Q, z1 - .9, 1.3 if i < 4 else 2.1, 1.5 - .15 * i, band)
+            if L < 2: ledge(m, Q, z1 - .9, 1.3 if i < 4 else 2.1, 1.1 - .1 * i, band)
         if L < 2:
-            fins(m, off(P, 1.0), 6.5 if L == 0 else 19, 0, 6.2, .5, .8, st(0xd8cfbd, .7, 0, 17)); Q = off(P, -4); C = centre(Q); 
+            fins(m, off(P, -.3), 6.5 if L == 0 else 19, 0, 6.2, .5, .8, st(0xd8cfbd, .7, 0, 17)); Q = off(P, -4); C = centre(Q); 
             for i in range(9 if L == 0 else 4):  # pool deck with planting and shades
                 a = Vector(Q[i % len(Q)]).lerp(Vector(Q[(i + 1) % len(Q)]), .25 + .5 * ((i * 5) % 3) / 2); 
                 if i % 3 == 0: bx(m, (*a, 32.2), (6, 4, .25), band); [bar(m, (a.x + p, a.y + q, 30), (a.x + p, a.y + q, 32.2), .1, band, 5) for p in (-2.6, 2.6) for q in (-1.6, 1.6)]
@@ -477,7 +477,7 @@ def dfc_hotels(m, L):
         for z in np.arange(5, 77, 3.8 if L == 0 else 11.4): ledge(m, Q, z, 1.15 if L == 0 else 3, 1.25, st(0xebe5d8, .6))
         c = centre(loc('crowne', A)); shell(m, off(P, -4.5), 77, 80, st(0xd9d2c2, .6), ROOF2); gear(m, off(P, -5), 77, 3, 4)
     if L == 0:
-        t = Vector(rot((1, 0), a)); f = W((-4, -bow(-4) - .9)); text(m, 'INTERCONTINENTAL', (*f, 88), 3.6, lamp(0xf6f4ea), a, .3); gear(m, off(loc('festival_tower', A), -5), 115, 0, 8); gear(m, [(C[0] + q[0], C[1] + q[1]) for q in ell(34, 34, 16)], 17, 0, 3)
+        gear(m, off(loc('festival_tower', A), -5), 115, 0, 8); gear(m, [(C[0] + q[0], C[1] + q[1]) for q in ell(34, 34, 16)], 17, 0, 3)
         for i in range(24): b = 2 * pi * i / 24; bx(m, (C[0] + 39.6 * cos(b), C[1] + 39.6 * sin(b), 4), (.6, .5, 8), band, b)
 
 
@@ -544,16 +544,16 @@ def eaves(m, c, a, w, d, z, h, L, tile=st(0x2f7a55, .35), up=1.4, ridge=st(0xd9a
         R.append(pts)
     skin(m, R, tile, angle=40, cap1=ridge); m.add((R[0], [tuple(range(len(R[0]) - 1, -1, -1))]), st(0x8e2a1f, .6), solid=False)
     if L < 2:
-        path(m, [T(x, 0, z + h + dz) for x, dz in ((-(w - d) / 2 - .7, 1.1), (-(w - d) / 2 + .3, .25), (0, .15), ((w - d) / 2 - .3, .25), ((w - d) / 2 + .7, 1.1))], .24, ridge, 5)
+        (w - d > 1) and path(m, [T(x, 0, z + h + dz) for x, dz in ((-(w - d) / 2 - .7, 1.1), (-(w - d) / 2 + .3, .25), (0, .15), ((w - d) / 2 - .3, .25), ((w - d) / 2 + .7, 1.1))], .24, ridge, 5)
         for q in range(4): path(m, [(p[0], p[1], p[2] + .1) for p in (r[q * g] for r in R)], .17, ridge, 4)
 
 
 def dragon_mart(m, L):
     """The long hall whose outline curls like a dragon: low walls with red columns, green ribbed roofs, Chinese gates at the head and on the north side."""
-    A = 'dragon_mart'; P = loc('dragon1', A, (.8, 3, 12)[L]); w = st(0xe6dcc6, .75, 0, 12); red = st(0xa5281c, .5); green = st(0x3c7d5e, .5); h = 9
+    A = 'dragon_mart'; P = loc('dragon1', A, (.8, 4, 15)[L]); w = st(0xe6dcc6, .75, 0, 12); red = st(0xa5281c, .5); green = st(0x3c7d5e, .5); h = 9
     if L < 2:
         for i, (a, b, t, n, l) in enumerate(edges(P)):
-            wall(m, a, b, 0, h, w); k = max(1, int(l / 7.5)); an = math.atan2(t.y, t.x)
+            wall(m, a, b, 0, h, w); k = max(1, int(l / (7.5 if L == 0 else 15))); an = math.atan2(t.y, t.x)
             if l > 6:
                 for j in range(k):
                     q = a + t * (j + .5) * l / k
@@ -564,11 +564,11 @@ def dragon_mart(m, L):
     else: shell(m, P, 0, h + .8, w, green)
     # raised roofs over each bulge of the body, and the round hall in the head
     XS = [(11400, -7745, 38), (11415, -7830, 36), (11545, -7845, 32), (11625, -7842, 34), (11708, -7843, 34), (11790, -7842, 34), (11872, -7842, 32), (11960, -7882, 34), (12040, -7922, 34), (12115, -7960, 34), (12185, -8000, 34), (12258, -8036, 32), (12340, -8036, 34), (12412, -8058, 28)]
-    g = (24, 12, 6)[L]
+    g = (24, 8, 5)[L]
     for i, (x, y, r) in enumerate(XS):
         c = here(A, (x, y)); m.add(lathe([(r, h), (r * .96, h + 1.8), (r * .62, h + 4.0), (r * .3, h + 4.9), (r * .3, h + 6.2), (.4, h + 8.2)], g, c, False, True), st(0x3f8463 if i % 2 else 0x4b8f6c, .5), angle=25, solid=False)
         if L == 0: [path(m, [(c[0] + q * r * cos(b), c[1] + q * r * sin(b), h + z) for q, z in ((1, .1), (.96, 1.9), (.62, 4.1), (.3, 5.0))], .2, st(0x2f6a4e, .5), 4) for b in (2 * pi * j / 12 for j in range(12))]
-    for (x, y), W_, sg, k in (((11352, -7704), 30, 'DRAGON MART', 1.0), ((11440, -7697), 24, 'DRAGON MART', .85), ((11602, -7806), 20, None, .7), ((11850, -7806), 20, None, .7)):  # gates
+    for (x, y), W_, sg, k in (((11352, -7704), 30, 'DRAGON MART', 1.0), ((11440, -7697), 24, 'DRAGON MART', .85), ((11662, -7806), 20, None, .7), ((11850, -7806), 20, None, .7)):  # gates
         e = side(P, here(A, (x, y))); c = (e[0] + e[1]) / 2 + e[3] * 1.5; a = math.atan2(e[2].y, e[2].x); T = lambda u, v: c + e[2] * u + e[3] * v
         bx(m, (*T(0, -.6), 6), (W_, 2.4, 12), red, a); bx(m, (*T(0, .66), 3.0), (W_ * .5, .15, 6.0), st(0x4a4038, .2, .2, 53), a)
         if L < 2:
@@ -611,7 +611,7 @@ def dragon_globe(m, L):
     if L < 2:
         m.add(loft([sec(*q) for q in ((.3, .4, -.5, -.3), (1.4, .3, -.72, -.55), (2.5, .2, -.55, -.45))]), red, angle=60)
         for s in (-1, 1):
-            m.add(lathe([(.02, 0), (.24, .12), (.24, .3), (.02, .42)], 7), red) if False else None; V, F_ = lathe([(.03, -.24), (.2, -.12), (.2, .12), (.03, .24)], 8 if L == 0 else 5); m.add(([T(1.05 + x, s * (.72 + y * .6), .82 + z) for x, y, z in V], F_), st(0xf7f2df, .2, 0, 11), angle=70); path(m, [T(-.1, s * .5, .9), T(-1.0, s * .85, 1.9), T(-2.1, s * .8, 2.3), T(-2.7, s * 1.1, 3.0)], [.2, .15, .1, .03], st(0xf0e2b8, .4), 6 if L == 0 else 4); path(m, [T(-1.1, s * .84, 1.95), T(-1.5, s * 1.4, 2.7)], [.11, .02], st(0xf0e2b8, .4), 4)
+            m.add(lathe([(.02, 0), (.24, .12), (.24, .3), (.02, .42)], 7), red) if False else None; V, F_ = lathe([(.03, -.24), (.2, -.12), (.2, .12), (.03, .24)], 8 if L == 0 else 5); m.add(([T(1.05 + x, s * (.72 + y * .6), .82 + z) for x, y, z in V], F_), st(0xf7f2df, .2, 0, 11), angle=70); path(m, [T(-.1, s * .5, .9), T(-1.0, s * .85, 1.45), T(-2.1, s * .9, 1.6), T(-2.9, s * 1.4, 1.7)], [.2, .15, .1, .03], st(0xf0e2b8, .4), 6 if L == 0 else 4); path(m, [T(-1.1, s * .84, 1.45), T(-1.5, s * 1.6, 1.7)], [.11, .02], st(0xf0e2b8, .4), 4)
             path(m, [T(2.7, s * .5, .3), T(3.5, s * 1.3, .5), T(3.3, s * 2.0, 1.2), T(3.9, s * 2.5, 1.7)], [.09, .07, .05, .02], red, 4)
             for q in range(6 if L == 0 else 3): f = .9 + q * (.32 if L == 0 else .6); bar(m, T(f, s * .5, .05), T(f, s * .46, -.32), .08, st(0xfaf6e6, .4), 4, .01); bar(m, T(f, s * .4, -.85), T(f, s * .38, -.52), .07, st(0xfaf6e6, .4), 4, .01)
             for q in range(5 if L == 0 else 2): a = q * .3; path(m, [T(-.1, s * .75, .3 - a), T(-1.0, s * 1.25, .5 - a * 1.4), T(-1.7, s * 1.2, .2 - a * 1.7)], [.2, .14, .02], red, 4)
@@ -661,7 +661,7 @@ def safari_gate(m, L):
         for e in (p, q):
             for k in (-1.1, 1.1): bar(m, (e[0] + k, e[1], -.6), (e[0] + k * .8, e[1], 8.6), .36, LOG, 10 if L == 0 else 5, .28)
         c = (Vector(p) + Vector(q)) / 2; [bx(m, (c.x + k, c.y, 6.7), (d.length + 3, .5, .5), LOG, an) for k in (-1, 1)]; thatch(m, [(c.x + u, c.y + v) for u, v in ((-1.6, -d.length / 2 - .6), (1.6, -d.length / 2 - .6), (1.6, d.length / 2 + .6), (-1.6, d.length / 2 + .6))], 8.4, 2.6, L, .9)
-        if L == 0: bx(m, (c.x - 1.35, c.y, 7.55), (.2, 11.6, 1.25), st(0x5b3d26, .8, 0, 59)); text(m, 'DUBAI SAFARI PARK', (c.x - 1.46, c.y, 7.2), .78, st(0xf3e3b8, .5, 0, 11), -pi / 2, .08); bar(m, (c.x + 1.6, c.y - 6, .9), (c.x + 1.6, c.y + 2, .95), .08, st(0xd8412f, .4), 6)
+        if L == 0: bx(m, (c.x - 1.35, c.y, 7.55), (.2, 11.6, 1.25), st(0x5b3d26, .8, 0, 59)); text(m, 'DUBAI SAFARI PARK', (c.x - 1.46, c.y, 7.2), .78, st(0xf3e3b8, .5, 0, 11), -pi / 2, .08); None
     # rock wall along the road in the west, with the name
     R = np.random.default_rng(4); K = (26, 13, 5)[L]; W_ = [Q(14916.5 + 3.0 * i / K + 1.2 * sin(i * .9), -7722 - 30 * i / K) for i in range(K + 1)]; hgt = [2.6 + 1.2 * sin(pi * i / K) + float(R.uniform(-.5, .6)) for i in range(K + 1)]
     m.add(loft([[(x + dx * (1 + .3 * ((i * 7) % 3 - 1)), y, z if z < 1 else hgt[i] * z / 3) for i, (x, y) in enumerate(W_)] for dx, z in ((-1.4, -.6), (-1.2, 1.3), (-.6, 2.4), (.1, 3), (.8, 2.2), (1.4, -.6))][::-1], False, False, False), ROCK, angle=24, solid=False)
@@ -677,7 +677,7 @@ def safari_dome(m, L):
     for i in range(n // 2 if L < 2 else 4): a = pi * i / (n // 2 if L < 2 else 4); path(m, [(q(abs(f)) * (1 if f > 0 else -1) * cos(a), q(abs(f)) * (1 if f > 0 else -1) * sin(a), z(abs(f))) for f in np.linspace(-1, 1, 2 * K + 1)], .16 if L < 2 else .3, STEEL2, 6 if L == 0 else 3)
     for f in (np.linspace(.12, .9, 9) if L == 0 else (.3, .6, .85) if L == 1 else (.6,)): path(m, [(q(f) * cos(2 * pi * i / n), q(f) * sin(2 * pi * i / n), z(f)) for i in range(n + 1)], .05 if L == 0 else .12, net, 3)
     m.add(lathe([(r + .5, -.8), (r + .5, 1.3), (r - .1, 1.4), (r - .1, -.2)], n, (0, 0), False, False), st(0xb08a5c, .95, 0, 52), angle=30, solid=False); bx(m, (-r - 1.6, 0, 1.7), (4, 4.2, 3.6), LOG); thatch(m, [(-r - 3.6, -2.1), (-r + .4, -2.1), (-r + .4, 2.1), (-r - 3.6, 2.1)], 3.6, 1.8, L, .7)
-    if L < 2: doors(m, (-r - 3.6, 0), (0, -1), 2.4, 2.4, 2); [bush(m, 8 * cos(a) * f, 8 * sin(a) * f, -.2, 2.4 - f, 3 + 5 * (i % 3) * f, st(0x4f7038, .95, 0, 59), 7, 3, i) for i, (a, f) in enumerate(((.3, 1), (1.6, .8), (2.7, 1.1), (4, .9), (5.3, 1.1), (0, .1)))]; m.add(lathe([(3.4, .05), (.1, .05)], 12, (3, -4), False, True), WATER, solid=False)
+    if L < 2: doors(m, (-r - 3.6, 0), (0, -1), 2.4, 2.4, 2); [bush(m, 8 * cos(a) * f, 8 * sin(a) * f, -.2, 2.4 - f, 3 + 2.2 * (i % 3) * f, st(0x4f7038, .95, 0, 59), 7, 3, i) for i, (a, f) in enumerate(((.3, 1), (1.6, .8), (2.7, 1.1), (4, .9), (5.3, 1.1), (0, .1)))]; m.add(lathe([(3.4, .05), (.1, .05)], 12, (3, -4), False, True), WATER, solid=False)
 
 
 def crocodile(m, x, y, z, a, l, L, style=st(0x5f6b45, .7, 0, 55)):
@@ -711,7 +711,7 @@ def crocodile_park(m, L):
         doors(m, (c[0], y1), (-1, 0), 12, 3.2, 6); wall(m, (c[0] + 24, y1 + .06), (c[0] + 9, y1 + .06), 1.0, 3.8, SHOP); wall(m, (c[0] - 9, y1 + .06), (c[0] - 24, y1 + .06), 1.0, 3.8, SHOP)
         for x in np.arange(x0 + 1, x1, 2.6 if L == 0 else 7.8): bx(m, (x, y1 + .1, 4.4), (1.3, .2, .8), st(0x7a4a2c, .9), 0) if abs(x - c[0]) > 7 else None  # pierced frieze in earth red
         text(m, 'DUBAI CROCODILE PARK', (c[0], y1 + 3.75, hz(c[0]) - 1.75), 1.25, lamp(0xffe6b0), pi, .15) if L == 0 else None
-    bx(m, (c[0] - 19, y1 + 6.6 - .6, .2), (13, 3.6, 1.2), ROCK, .05, .15 if L == 0 else 0); crocodile(m, c[0] - 19, y1 + 6.0, .8, .06, 11.5, L)
+    bx(m, (x0 - 10, c[1] + 3, .2), (13, 3.6, 1.2), ROCK, .05, .15 if L == 0 else 0); crocodile(m, x0 - 10, c[1] + 3, .8, .06, 11.5, L)
     # exhibit halls of the map outline: aquarium and museum, and the long curved kiosk in the west
     for k, h, r in (('croc_aquarium', 5.6, 3.6), ('croc_museum', 6.0, 3.2), ('croc_west', 3.4, 1.6)):
         Q = loc(k, A, (.8, 2, 4)[L]); O = round_(Q, (28, 14, 8)[L], 2); shell(m, O, -1.6, h, st(0xb98f5e, .9, 0, 12), ROOF2, 50); C = centre(O)
@@ -765,7 +765,7 @@ def rak_hide(m, L):
     for cx, cy, r, c in ((1212, -5742, 13, 16), (1252, -5748, 11, 13), (1188, -5760, 8, 9), (1286, -5752, 13, 14), (1230, -5722, 9, 9), (1222, -5836, 12, 14), (1262, -5842, 10, 9)):
         for i in range(c if L == 0 else c // 2 if L == 1 else c // 5):
             a, q = R.uniform(0, 6.3), r * R.uniform(0, 1) ** .5; k += 1; flamingo(m, *Q(cx + q * cos(a) * 1.6, cy + q * sin(a) * .6), W0 + .18, R.uniform(0, 6.3), L, R.uniform() < .55, k)
-    for i, p in enumerate(PLAN['mangrove_a'][::(1, 2, 3)[L]]): mangrove(m, *here(A, p), 3.4 + 2.0 * ((i * 37) % 10) / 10, 3.2 + 2.2 * ((i * 53) % 10) / 10, L, i)
+    for i, p in enumerate(PLAN['mangrove_a'][::(1, 2, 4)[L]]): mangrove(m, *here(A, p), 3.4 + 2.0 * ((i * 37) % 10) / 10, 3.2 + 2.2 * ((i * 53) % 10) / 10, L, i)
     for i in range(16 if L == 0 else 6 if L == 1 else 0): x = 1118 + i * (7 if L == 0 else 18); bush(m, *Q(x, -5814.5 + (x - 1100) * .165 + (9.0 if i % 2 else -5.6 - (i % 3))), -.2, .9, .8, st(0x7b8250, .95, 0, 59), 6, 2, i)
     if L < 2: bx(m, (*Q(1100, -5804.3), 1.3), (.12, 1.7, 1.2), st(0x5a4632, .8)); [bar(m, (Q(1100, 0)[0], Q(0, -5804.3 + d)[1], 0), (Q(1100, 0)[0], Q(0, -5804.3 + d)[1], 1.9), .06, LOG, 5) for d in (-.8, .8)]
 
@@ -774,7 +774,7 @@ def rak_south(m, L):
     """Second visitor point beside Ras Al Khor Road: a hide at the pond, two sheds with sun roofs, mangroves up to the lagoon."""
     A = 'rak_south'; Q = lambda x, y: here(A, (x, y)); hide(m, Q(2925.7, -6531), pi / 2, 4.8, 5.0, 2.6, L, .35); hide(m, Q(2937.8, -6535.1), pi / 2, 12, 6, 2.8, L, .2)
     for (x, y), w, d in (((2932.1, -6560.4), 5.4, 4.6), ((2945.1, -6550), 8.5, 5.5), ((2949.4, -6556.7), 5.7, 7.3)): bx(m, (*Q(x, y), 1.4), (w, d, 2.8), st(0xc9b48c, .9, 0, 12)); bx(m, (*Q(x, y), 2.95), (w + 1.4, d + 1.4, .2), WOOD); bx(m, (*Q(x - w / 2 - .02, y), 1.2), (.08, 1.1, 2.2), LOG); bx(m, (*Q(x, y - d / 2 - .02), 1.7), (w * .5, .08, .8), st(0x33414a, .15, .2, 7)) if L < 2 else None
-    for i, p in enumerate(PLAN['mangrove_b'][::(1, 2, 3)[L]]): mangrove(m, *here(A, p), 3.6 + 2.6 * ((i * 37) % 10) / 10, 3.4 + 2.6 * ((i * 53) % 10) / 10, L, i + 300)
+    for i, p in enumerate(PLAN['mangrove_b'][::(1, 2, 4)[L]]): mangrove(m, *here(A, p), 3.6 + 2.6 * ((i * 37) % 10) / 10, 3.4 + 2.6 * ((i * 53) % 10) / 10, L, i + 300)
     R = np.random.default_rng(3)
     for i in range(22 if L == 0 else 10 if L == 1 else 4): flamingo(m, *Q(R.uniform(2904, 2925), R.uniform(-6522, -6486)), -1.4 + .18, R.uniform(0, 6.3), L, i % 2 == 0, i)
 
@@ -838,7 +838,7 @@ def creek_gate(m, L):
         for i in range(n): F += [(i, i + 1, k + i + 1, k + i), (2 * k + i + 1, 2 * k + i, 3 * k + i, 3 * k + i + 1), (i + 1, i, 2 * k + i, 2 * k + i + 1), (k + i, k + i + 1, 3 * k + i + 1, 3 * k + i)]
         m.add((V, F), w, angle=30, solid=True)
         if L == 0: [text(m, 'CREEK PARK', (s * .56, c, 8.0), .85, st(0x2c6d58, .5, 0, 11), s * pi / 2, .1) for s in (-1, 1)]
-    for y in ((Y[0] - 5.4, Y[-1] + 5.4) if L < 2 else ()):
+    for y in (Y[0] - 5.4, Y[-1] + 5.4):
         q = [(x, y + d) for x, d in ((-2.2, -2), (2.2, -2), (2.2, 2), (-2.2, 2))]; shell(m, q, 0, 3.0, w); eaves(m, (0, y), 0, 6.2, 5.6, 3.0, 1.7, L, tile=g, up=0, ridge=g); bx(m, (-2.24, y, 1.7), (.1, 2.4, 1.2), st(0x33414a, .15, .2, 53)); bx(m, (-.0, y + (2.9 if y > 0 else -2.9), .55), (1.0, 1.4, 1.1), STEEL2)
 
 
@@ -872,10 +872,10 @@ def quran_cave(m, L):
     V, F = loft(rings, False, True); cols = [rk[(i // n) % 3][:3] for i in range(len(V))]
     F = [f for f in F if not (len(f) == 4 and all(V[q][0] < -9 and abs(V[q][1]) < 3.6 and V[q][2] < 4.4 for q in f))]; m.add((V, F), rk[0], angle=22, solid=False, col=cols)
     # mouth: a short tunnel with warm light
-    a = [(-16.5 if L < 2 else -16, 3.3 * cos(t), .1 + 4.1 * sin(t)) for t in np.linspace(0, pi, (12, 8, 5)[L])]; b = [(-6, y * .7, z * .8) for _, y, z in a]; m.add(loft([a, b], False, False, False), st(0x7a5636, .95, 0, 17), solid=True, angle=50); m.add(both((b, [tuple(range(len(b)))])), st(0x3a4c66, .5, 0, 57), solid=False); m.add(loft([a, [(x + .4, y * 1.35, z * 1.3) for x, y, z in a]], False, False, False), rk[1], angle=40)
+    a = [(-16.5 if L < 2 else -16, 3.3 * cos(t), .1 + 4.1 * sin(t)) for t in np.linspace(0, pi, (12, 8, 5)[L])]; b = [(-6, y * .7, z * .8) for _, y, z in a]; m.add(loft([a, b], False, False, False), st(0x7a5636, .95, 0, 17), solid=True, angle=50); m.add(both((b, [tuple(range(len(b)))])), st(0x3a4c66, .5, 0, 57), solid=False); m.add(loft([a, [(x + .4, y * 1.75, z * 1.55) for x, y, z in a]], False, False, False), rk[1], angle=40)
     if L < 2:
         for i in range(12 if L == 0 else 5): t = 2 * pi * i / 12; m.add(lathe([(1.5, -.4), (1.3, .7), (.6, 1.3)], 6, (18.2 * cos(t), 14.4 * sin(t))), rk[i % 3], angle=20, solid=False) if abs(t - pi) > .5 else None
-        text(m, 'CAVE OF MIRACLES', (-16.9, 0, 5.75), .8, lamp(0xffdc96), -pi / 2, .12) if L == 0 else None; [palm2(m, 14 * cos(t), 17 * sin(t), 6.5, L, i) for i, t in enumerate((.7, 1.5, 4.5, 5.4))]
+        text(m, 'CAVE OF MIRACLES', (-17.3, 0, 5.0), .8, lamp(0xffdc96), -pi / 2, .12) if L == 0 else None; [palm2(m, 14 * cos(t), 17 * sin(t), 6.5, L, i) for i, t in enumerate((.7, 1.5, 4.5, 5.4))]
 
 
 def quran_gate(m, L):
@@ -898,13 +898,19 @@ def quran_gate(m, L):
             for i in range(6): a = 2 * pi * i / 6; e = (c[0] + 3.2 * cos(a), c[1] + 3.2 * sin(a), 7.0); path(m, [(*c, 4.9), e], [.16, .08], w, 5); t = Vector((-sin(a), cos(a), 0)); o = Vector((cos(a), sin(a), .25)); q = Vector(e); V = [q - o * 1.4 - t * .5, q - o * .2 - t * 1.0, q + o * 1.5, q - o * .2 + t * 1.0, q - o * 1.4 + t * .5]; m.add(both((V, [(0, 1, 2, 3, 4)])), st(0x1a2a44, .15, .4), solid=False)
 
 
+def lay(o, T):
+    """Follow a slope along x."""
+    v = np.empty(len(o.data.vertices) * 3); o.data.vertices.foreach_get('co', v); v[2::3] += np.interp(v[::3], [t[0] for t in T], [t[1] for t in T]); o.data.vertices.foreach_set('co', v); o.data.update(); bpy.context.view_layer.update()
+
+
 CREEK = dict(meydan=meydan, raffles_wafi=raffles, wafi_mall=wafi_mall, sofitel_obelisk=sofitel_obelisk, mbr_library=library, jameel_arts=jameel, dch_harbour_point=harbour_point, dch_viewing_point=viewing_point, deep_dive=deep_dive, dfc_hotels=dfc_hotels, dfc_mall=dfc_mall, dfc_imagine=imagine, dragon_mart=dragon_mart, dragon_globe=dragon_globe, safari_gate=safari_gate, safari_dome=safari_dome, crocodile_park=crocodile_park,
              rak_hide=rak_hide, rak_south=rak_south, childrens_city=childrens_city, creek_cable=creek_cable, creek_park_gate=creek_gate, quran_glass=quran_glass, quran_cave=quran_cave, quran_gate=quran_gate)
+LAY = dict(dragon_mart=[(-600 + 60 * i, z - 16) for i, z in enumerate((11.4, 11.5, 11.8, 12.0, 12.5, 13.0, 13.6, 14.2, 14.8, 15.4, 16.0, 16.5, 17.0, 17.4, 17.7, 18.0, 18.4, 18.6, 18.8, 19.1, 19.3))])  # ground along x from the terrain of the game, for a building of 1.2 km on a slope
 SMALL = {}  # size of the baked shade in metres and of the ground under it, where the default for towers is too coarse
 
 if __name__ == '__main__':
     out, *ids = sys.argv[1:]; os.makedirs(out, exist_ok=True); bpy.ops.preferences.addon_enable(module='io_scene_gltf2')
     for i in ids or CREEK:
         t0 = time.time(); reset(); n = []; r = ROW[i]; big = max(r['size'])
-        for L, name in enumerate(('near', 'mid', 'far')): m = Model(); CREEK[i](m, L); o, t = to_object(name, m, max(3, min(22, big / 6)), (40, 40, 64)[L], i not in SMALL, .5, True, max(4, big / 30)); n.append(t); d = o.dimensions; v = np.array([q[:] for q in o.bound_box]); n.append(f'{d.x:.1f}x{d.y:.1f}x{v[:, 2].max():.2f} from {v[:, 2].min():.1f}')
+        for L, name in enumerate(('near', 'mid', 'far')): m = Model(); CREEK[i](m, L); o, t = to_object(name, m, max(3, min(22, big / 6)), (40, 40, 64)[L], i not in SMALL, .5, True, max(4, big / 30)); n.append(t); i in LAY and lay(o, LAY[i]); d = o.dimensions; v = np.array([q[:] for q in o.bound_box]); n.append(f'{d.x:.1f}x{d.y:.1f}x{v[:, 2].max():.2f} from {v[:, 2].min():.1f}')
         export(os.path.join(out, f'landmarks_{i}.glb')); print(f'[creekside] {i:18s} near {n[0]} ({n[1]}) mid {n[2]} ({n[3]}) far {n[4]} ({n[5]})  {time.time() - t0:.1f}s', flush=True)
