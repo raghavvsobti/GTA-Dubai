@@ -46,6 +46,14 @@ function story(base: StoryState | null, w: StoryState | null, l: StoryState | nu
   return { ...b, ...a, done: records(a.done, b.done, earlier), choices: { ...b.choices, ...a.choices }, tests: { theory: best('theory'), yard: best('yard'), road: best('road') } };
 }
 
+/** Fields this file has no own rule for, such as sets a later version adds: a list of ids or a record of dates keeps what both sides have. */
+const KNOWN = new Set(['id', 'name', 'created', 'updated', 'rev', 'xp', 'level', 'money', 'cars', 'activeCar', 'properties', 'home', 'commutes', 'saved', 'recent', 'history', 'achievements', 'skills', 'districts', 'roads', 'streak', 'missionsDone', 'distance', 'discovered', 'lastRentDay', 'story']);
+function others(w: object, l: object): object {
+  const out: Record<string, unknown> = {}, words = (v: unknown): v is string[] => Array.isArray(v) && v.every(t => typeof t === 'string'), dates = (v: unknown): v is Record<string, string> => v !== null && typeof v === 'object' && !Array.isArray(v) && Object.values(v).every(t => typeof t === 'string');
+  for (const [k, a] of Object.entries(w)) { const b = (l as Record<string, unknown>)[k]; if (KNOWN.has(k) || b === undefined) continue; if (words(a) && words(b)) out[k] = union(a, b, String); else if (dates(a) && dates(b)) out[k] = records(a, b, earlier); }
+  return out;
+}
+
 export function mergeProfiles(base: Profile | null, a: Profile, b: Profile): Profile {
   const ca = canon(a), cb = canon(b);
   if (ca === cb) return a;
@@ -53,7 +61,7 @@ export function mergeProfiles(base: Profile | null, a: Profile, b: Profile): Pro
   const [w, l] = aWins ? [a, b] : [b, a];
   const commute = (x: Commute, y: Commute): Commute => ({ ...x, runs: max(x.runs, y.runs), familiarity: max(x.familiarity, y.familiarity), best: max(x.best, y.best) });
   return {
-    ...l, ...w,
+    ...l, ...w, ...others(w, l),
     created: earlier(a.created, b.created), updated: later(a.updated, b.updated), rev: max(a.rev, b.rev),
     xp: max(a.xp, b.xp), level: max(a.level, b.level), distance: max(a.distance, b.distance),
     // Both sides spent and earned from the same starting balance.

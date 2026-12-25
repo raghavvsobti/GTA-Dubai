@@ -40,6 +40,10 @@ describe('mergeProfiles', () => {
     expect(m.history).toHaveLength(200); expect(m.history[0].id).toBe('b149'); expect(new Set(m.history.map(h => h.id)).size).toBe(200);
   });
   it('is stable when the two sides have the same timestamp', () => { const m = both(null, profile({ name: 'A', home: 'x' }), profile({ name: 'B' })); expect(m.home).toBe('x'); });
+  it('keeps both sides of fields it does not know', () => {
+    const old = { updated: '2026-12-01T00:00:00Z' }, m: any = both(profile(), { ...profile({ ...old, xp: 1 }), visited: ['frame', 'opera'], seen: { a: '2026-12-02', b: '2026-12-05' }, colour: 'red' }, { ...profile(), visited: ['opera', 'burj'], seen: { a: '2026-12-01' }, only: ['x'], colour: 'blue' });
+    expect([...m.visited].sort()).toEqual(['burj', 'frame', 'opera']); expect(m.seen).toEqual({ a: '2026-12-01', b: '2026-12-05' }); expect(m.only).toEqual(['x']); expect(m.colour).toBe('blue');
+  });
   it('does not change its inputs and handles odd keys', () => {
     const a = profile({ missionsDone: JSON.parse('{"__proto__":5}') }), b = profile({ xp: 1 }), s = JSON.stringify([a, b]);
     const m = both(null, a, b); expect(JSON.stringify([a, b])).toBe(s); expect(Object.hasOwn(m.missionsDone, '__proto__')).toBe(true); expect(({} as any).polluted).toBeUndefined();

@@ -180,4 +180,4 @@ export function makeSync(profile: Store<Profile>, apply: (p: Profile) => void, r
     async download() { const r = await form(() => call('GET', '/account/export')); return r && JSON.stringify(r.data, null, 2); },
   } satisfies SyncApi as SyncApi & GameApi['sync'];
 }
-export const apiRoot = () => (import.meta.env?.VITE_API as string | undefined) || '/api/v1';
+export const apiRoot = () => (import.meta as { env?: Record<string, string> }).env?.VITE_API || '/api/v1';

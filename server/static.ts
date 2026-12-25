@@ -28,7 +28,7 @@ export async function sendFile(req: IncomingMessage, res: ServerResponse, root: 
   // realpath follows links, so a link that leaves the folder fails here.
   if (!st.isFile() || !file.startsWith(base + sep)) return false;
   const etag = `"${st.size.toString(36)}-${Math.floor(st.mtimeMs).toString(36)}"`;
-  const hashed = /^assets$/.test(segments[0] ?? '') && /-[\w-]{8,}\.\w+$/.test(file);
+  const hashed = segments.length === 2 && segments[0] === 'assets' && /-[\w-]{8,}\.\w+$/.test(file);
   res.setHeader('ETag', etag);
   res.setHeader('Cache-Control', hashed || versioned ? 'public, max-age=31536000, immutable' : 'no-cache');
   res.setHeader('Accept-Ranges', 'none');
