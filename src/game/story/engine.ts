@@ -48,7 +48,8 @@ export class Story implements StoryApi {
   /** Home again before the end. Nothing is paid, the story waits where it was. */
   leaveVisit() { if (!this.trip) return; this.trip = null; this.reset(); this.refresh(); }
   step(): Step | null { const b = this.beat; return b?.t === 'task' && this.at >= 0 ? b.steps[this.at] ?? null : null; }
-  act(id: string) { if (this.step()?.id !== id || this.acted) return; this.acted = true; this.host.act?.(id); this.refresh(); }
+  /** A part of a step, such as fingers-2, reaches the room and does not end the step. */
+  act(id: string) { const k = this.step()?.id; if (k && id !== k && id.startsWith(k + '-')) { this.host.act?.(id); return; } if (this.step()?.id !== id || this.acted) return; this.acted = true; this.host.act?.(id); this.refresh(); }
 
   async play() {
     const b = this.beat; if (!b) return this.host.show('menu', null); this.reset();

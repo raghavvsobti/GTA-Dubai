@@ -5,12 +5,13 @@ import type { Store } from '../core/store';
 import type { RoadGraph, Route, RouteOptions } from '../core/graph';
 import type { RoomId, StoryApi, StoryState, StoryView, YardTask } from './story/types';
 import type { SightsApi } from './sights';
+import type { LifeState, Way } from './life';
 import type { LaneAdvice, Maneuver, ManeuverKind } from '../core/guidance';
 
 export type Lang = 'en' | 'ar' | 'hi';
 export type Screen =
   | 'loading' | 'onboarding' | 'menu' | 'map' | 'missions' | 'places' | 'garage' | 'showroom' | 'property' | 'school' | 'progress'
-  | 'create' | 'scene' | 'card' | 'phone' | 'theory' | 'settings' | 'driving' | 'paused' | 'results' | 'replay' | 'error';
+  | 'out' | 'create' | 'scene' | 'card' | 'phone' | 'theory' | 'settings' | 'driving' | 'paused' | 'results' | 'replay' | 'error';
 export type Mode = 'free' | 'navigate' | 'commute' | 'school' | 'assessment' | 'mission' | 'memory' | 'hazard' | 'parking' | 'explore';
 export type CameraMode = 'cockpit' | 'chase' | 'bonnet' | 'bumper' | 'top' | 'free';
 export type Weather = 'clear' | 'haze' | 'fog' | 'rain' | 'dust' | 'sandstorm';
@@ -78,6 +79,7 @@ export interface Profile {
   skills: Record<SkillKey, number>; districts: Record<string, number>; roads: Record<string, number>; streak: { days: number; last: string }; missionsDone: Record<string, number>;
   distance: number; discovered: string[]; lastRentDay: string;
   /** null = no story, full licence. Saves from before the story have none. */ story?: StoryState | null;
+  /** rented home, months and evenings out. home is null while the player rents. Older saves get it in readProfile */ life?: LifeState;
 }
 export interface Settings {
   lang: Lang; voice: boolean; volume: number; music: number; units: 'kmh'; quality: Quality; fpsCap: 0 | 30 | 60; textScale: number; colourblind: boolean; reduceMotion: boolean; highContrast: boolean;
@@ -141,6 +143,13 @@ export interface GameApi {
   orbit(dx: number, dy: number, zoom?: number): void;
   buyCar(spec: string, colour: string): boolean; selectCar(index: number): void; paintCar(index: number, colour: string): void; repairCar(index: number): number;
   buyProperty(id: string): boolean; setHome(id: string): void;
+  /** Homes to rent, months and evenings out. The rules are plain functions in life.ts. */
+  readonly life: {
+    readonly state: Store<LifeState>;
+    /** Rents a home, buys one of step 5 or goes back to an own one. false = moveCost() or mayMove() says why. */ move(id: string): boolean;
+    /** Starts an evening out. It plays like a part of the story. false = outings() says why. */ go(outing: string, way?: Way): boolean;
+    /** The player read the note about the last month. */ closeNote(): void;
+  };
   saveCommute(name: string, from: PlacePoint, to: PlacePoint): void; deleteCommute(id: string): void;
   savePlace(p: PlacePoint): void; reportMapError(kind: string, note: string): void;
   coverage(): Promise<CoverageRow[]>;

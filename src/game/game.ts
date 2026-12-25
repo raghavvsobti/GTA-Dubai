@@ -25,11 +25,13 @@ import { findBay } from './bays';
 import { ACHIEVEMENTS, ASSESSMENTS, CARS, GOOD, HAZARDS, JOURNEYS, LESSONS, P, PARKING, PROPERTIES, TRAINS, dayKey, levelFor, rewardFor, timed, type BayKind } from './content';
 import { bayState, Drive, type DriveEvent } from './drive';
 import { Input } from './input';
+import { FOR_SALE, homeAgain, homeOf, housed, lifeOf, lived, mayGo, moveTo, newLife, payMonth, settled, wentOut, type LifeState, type Way } from './life';
 import { makeOffline } from './offline';
 import { Tape } from './replay';
 import { findSpot, RoomStage, Stage, type CastLike, type Show } from './story/director';
 import { Story } from './story/engine';
 import { STORY_MISSIONS } from './story/missions';
+import { OUTING_BEATS, OUTING_MISSIONS } from './story/outings';
 import { SCRIPT } from './story/script';
 import { LOOK, type Beat, type CastMember, type Line, type Look, type RoomId } from './story/types';
 import { Places } from './places';
@@ -70,8 +72,11 @@ export class Game implements GameApi {
   constructor(private canvas: HTMLCanvasElement) {
     const p = save.profile(); this.hasProfile = !!p; this.profile = new Store(p ?? newProfile('Driver')); this.profile.subscribe(v => { if (this.hasProfile) save.setProfile(v); }); this.settings.subscribe(s => { save.setSettings(s); this.applySettings(); });
     this.story = new Story(SCRIPT, { load: () => this.profile.value.story ?? null, show: (k, b) => this.showStory(k, b), act: step => { if (this.scene instanceof RoomStage) this.scene.act(step); }, drive: b => this.start({ mode: b.t === 'yard' ? 'parking' : 'navigate', mission: b.t === 'yard' ? undefined : b.mission, story: true }),
-      save: (s, o = {}) => { const q = this.profile.value, home = o.home ?? q.home; this.profile.set({ ...q, story: s, money: Math.max(0, q.money + (o.money ?? 0)), home, properties: home && !q.properties.includes(home) ? [...q.properties, home] : q.properties, ...(o.car || !s && !q.cars.length ? { cars: [...q.cars, { ...(o.car ? FIRST_CAR : FRIEND_CAR) }], activeCar: q.cars.length } : {}), updated: new Date().toISOString() }); } });
-    this.story.view.subscribe(() => this.lines());
+      save: (s, o = {}) => {
+        const q = this.profile.value; let n: Profile = { ...q, story: s, money: Math.max(0, q.money + (o.money ?? 0)), ...(o.car || !s && !q.cars.length ? { cars: [...q.cars, { ...(o.car ? FIRST_CAR : FRIEND_CAR) }], activeCar: q.cars.length } : {}), updated: new Date().toISOString() };
+        if (o.home) n = housed(n, o.home); if (o.month) n = payMonth(n, o.month); if (o.end || !s) n = settled(n); if (!s && !n.life!.home && !n.properties.length) n = { ...n, properties: ['karama'], home: 'karama' }; this.profile.set(n);
+      } });
+    this.story.view.subscribe(() => this.lines()); this.life.state.set(lifeOf(this.profile.value)); this.profile.subscribe(p => { const l = lifeOf(p); if (l !== this.life.state.value) this.life.state.set(l); });
     this.sync = makeSync(this.profile, q => {
       const other = q.id !== this.profile.value.id || !this.hasProfile, beat = this.story.beat?.id; this.hasProfile = true; this.profile.set(q); this.story.refresh();
       if (this.drive && other || beat !== this.story.beat?.id && ['scene', 'card', 'phone', 'theory'].includes(this.screen.value) || this.screen.value === 'onboarding') this.go('menu');
@@ -176,17 +181,17 @@ export class Game implements GameApi {
 
   // Trips -----------------------------------------------------------------------------------------------------------
   go(s: Screen) { if (s === 'driving' && !this.drive) return; this.audio.mute(s !== 'driving'); if (s !== 'driving') this.input?.release(); if (this.screen.value === 'replay' && s !== 'replay') this.rp = false; if (['menu', 'garage', 'showroom', 'property'].includes(s)) { if (this.drive) this.leave(); this.closeStage(); } this.screen.set(s); }
-  createProfile(name: string, story = false) { this.hasProfile = true; this.profile.set({ ...newProfile(name), ...(story ? { properties: [], cars: [] } : {}) }); this.daily(); if (story) { this.story.begin(LOOK); void this.showStory('create', null); } else { this.story.refresh(); this.screen.set('menu'); } }
+  createProfile(name: string, story = false) { this.hasProfile = true; this.profile.set({ ...newProfile(name), ...(story ? { properties: [], home: null, cars: [], life: newLife(-1) } : {}) }); this.daily(); if (story) { this.story.begin(LOOK); void this.showStory('create', null); } else { this.story.refresh(); this.screen.set('menu'); } }
   openLook() { void this.showStory('create', null); }
   frameHero(free: { x: number; y: number; w: number; h: number }) { this.heroFree = free; if (this.scene && this.screen.value === 'create') this.scene.free = free; } private heroFree: Show['free'] = null; private dressed = '';
   search(q: string, limit = 10) { return this.places?.search(q, limit, this.hud) ?? []; }
   describe(x: number, y: number) { return this.places.describe(x, y); }
   districtName(n: string) { return this.lang === 'ar' && this.places ? this.places.districtAr(n) : n; }
-  private home(): PlacePoint { const h = PROPERTIES.find(p => p.id === this.profile.value.home) ?? PROPERTIES[0]; return { name: h.name, x: h.x, y: h.y, kind: 'home', district: h.district }; }
+  private home(): PlacePoint { const r = homeOf(lifeOf(this.profile.value).home); if (r) return { name: r.name.en, ar: r.name.ar, hi: r.name.hi, x: r.x, y: r.y, kind: 'home', district: r.district }; const h = PROPERTIES.find(p => p.id === this.profile.value.home) ?? PROPERTIES[0]; return { name: h.name, x: h.x, y: h.y, kind: 'home', district: h.district }; }
   private here(): PlacePoint { return this.drive ? { ...this.places.describe(this.drive.car.x, this.drive.car.y) } : this.home(); }
   private snaps(l: PlacePoint[]) { const g = this.graph!, car = this.drive?.car; return l.map((p, i) => i === 0 && car && Math.hypot(p.x - car.x, p.y - car.y) < 1 ? g.snap(p.x, p.y, { heading: car.heading }) : g.snap(p.x, p.y)); }
   plan(from: PlacePoint | null, to: PlacePoint, via: PlacePoint[], opt: RouteOptions): Route[] { const g = this.graph; if (!g) return []; const s = this.snaps([from ?? this.here(), ...via, to]); if (s.some(q => !q)) return []; if (!this.drive) s[0] = g.leaving(s[0]!, s[1]!, opt); if (via.length) { const r = g.routeVia(s as Snap[], opt); return r ? [r] : []; } return g.routes(s[0]!, s[1]!, opt); }
-  private find(id?: string) { return id ? [...this.missions, ...this.lessons, ...STORY_MISSIONS].find(m => m.id === id) ?? null : null; }
+  private find(id?: string) { return id ? [...this.missions, ...this.lessons, ...STORY_MISSIONS, ...OUTING_MISSIONS].find(m => m.id === id) ?? null : null; }
   private brief(m: Mission, r: Route): MissionPreview { const mv = buildManeuvers(this.graph!, r), k = mv.filter(q => q.lanes); return { mission: m, route: r, maneuvers: mv, signs: [...new Set(mv.flatMap(q => q.toward))].slice(0, 12), lanesMappedShare: k.length ? k.filter(q => q.lanes!.trust === 'mapped').length / k.length : 0 }; }
   async previewMission(id: string) { const m = this.find(id); if (!m) return null; const r = this.plan(m.from, m.to, m.via ?? [], {})[0] ?? (m.kind === 'parking' ? this.stub(m.from) : null); if (!r) return null; const p = this.brief(m, r); this.preview.set(p); this.activeRoute.set(r); return p; }
   private stub(p: PlacePoint): Route { return { arcs: [], length: 0, time: 0, tolls: [], startS: 0, endS: 0, line: new Float32Array([p.x, p.y, p.x, p.y]) } as Route; }
@@ -238,7 +243,7 @@ export class Game implements GameApi {
     const today = dayKey(), y = dayKey(new Date(Date.now() - 864e5)), counts = km > .5 || done, streak = !counts || p.streak.last === today ? p.streak : { days: p.streak.last === y ? p.streak.days + 1 : 1, last: today }, total = p.distance + mon.dist, ach: string[] = [], achievements = { ...p.achievements }, clean = !mon.incidents.length; for (const a of ACHIEVEMENTS) if (!achievements[a.name] && a.test({ score: ov.score, clean, km, total, mission: m?.id ?? null, night: this.dark(), mode: o.mode, streak: streak.days, districts: Object.keys(districts).length, money: p.money, props: p.properties.length, reroutes: d.reroutes, completed: done })) { achievements[a.name] = new Date().toISOString(); ach.push(a.name); }
     const repeat = m && ['daily', 'weekly'].includes(m.kind) && p.missionsDone[m.id]; if (repeat) rw.money = 0; const res: JourneyResult = { id: crypto.randomUUID?.() ?? String(Date.now()), mission: m ?? (o.to ? { id: 'trip', kind: 'journey', title: o.to.name, mode: o.mode, from: o.from ?? this.home(), to: o.to, brief: '', objectives: [], hazards: [], reward: 0, level: 1 } : null), mode: o.mode, completed: done, reason, distance: Math.round(mon.dist), time: Math.round(d.t), skills: sk, overall: ov.score, grade: ov.grade, criticalFail: ov.critical, good, incidents: mon.incidents, practice: [...new Set(weak.map(k => TRAINS[k]))].map(id => this.find(id)?.title ?? id), xp: rw.xp, reward: rw.money, achievements: ach, path: d.path, levelUp: levelFor(p.xp + rw.xp) > levelFor(p.xp), date: new Date().toISOString() };
     const commutes = p.commutes.map(c => c.id === o.commute && done ? { ...c, runs: c.runs + 1, best: Math.max(c.best, ov.score), familiarity: Math.max(0, Math.min(100, Math.round(c.familiarity + (d.reroutes ? 2 : 13) * ov.score / 100 - (d.reroutes > 2 ? 8 : 0)))) } : c), cars = p.cars.map((c, i) => i === p.activeCar && !this.lent ? { ...c, odometer: Math.round(c.odometer + mon.dist), damage: Math.round(d.car.damage * 100) } : c); const { path: _p, ...hist } = res; void _p;
-    this.lastRun = o; this.tape.load(d.frames, d.t, mon.incidents); this.profile.patch({ skills, districts, roads, streak, distance: total, achievements, commutes, cars, xp: p.xp + rw.xp, level: levelFor(p.xp + rw.xp), money: p.money + rw.money, history: [hist, ...p.history].slice(0, 200), missionsDone: done && m ? { ...p.missionsDone, [m.id]: (p.missionsDone[m.id] ?? 0) + 1 } : p.missionsDone, discovered: [...new Set([...p.discovered, ...this.seenPlaces])], updated: new Date().toISOString() });
+    this.lastRun = o; this.tape.load(d.frames, d.t, mon.incidents); this.profile.patch({ skills, districts, roads, streak, distance: total, achievements, commutes, cars, xp: p.xp + rw.xp, level: levelFor(p.xp + rw.xp), money: p.money + rw.money, history: [hist, ...p.history].slice(0, 200), missionsDone: done && m ? { ...p.missionsDone, [m.id]: (p.missionsDone[m.id] ?? 0) + 1 } : p.missionsDone, discovered: [...new Set([...p.discovered, ...this.seenPlaces])], updated: new Date().toISOString() }); if (counts && this.licensed()) this.profile.set(lived(this.profile.value));
     if (this.inStory) { const id = this.story.beat?.id ?? ''; res.story = { beat: id, passed: this.story.result({ completed: done, score: ov.score, critical: crit, km, min: d.t / 60 }) }; }
     save.setTrip(null); d.done = true; this.result.set(res); this.go('results'); this.audio.chime(done && !crit); if (this.sync.state.value.mode === 'account') void this.sync.now();
   }
@@ -261,12 +266,19 @@ export class Game implements GameApi {
 
   // Money -----------------------------------------------------------------------------------------------------------
   buyCar(spec: string, colour: string) { const c = CARS.find(q => q.id === spec), p = this.profile.value; if (!c || p.money < c.price || p.cars.length >= this.slots()) return false; this.profile.patch({ money: p.money - c.price, cars: [...p.cars, { spec, colour, odometer: 0, damage: 0 }], activeCar: p.cars.length, updated: new Date().toISOString() }); return true; }
-  private slots() { return Math.max(2, PROPERTIES.filter(q => this.profile.value.properties.includes(q.id)).reduce((n, q) => n + q.garage, 0) + 1); }
+  private slots() { return Math.max(2, PROPERTIES.filter(q => this.profile.value.properties.includes(q.id)).reduce((n, q) => n + q.garage, 0) + 1 + (homeOf(lifeOf(this.profile.value).home)?.garage ?? 0)); }
   selectCar(i: number) { if (this.profile.value.cars[i]) this.profile.patch({ activeCar: i }); }
   paintCar(i: number, colour: string) { this.profile.patch({ cars: this.profile.value.cars.map((c, k) => k === i ? { ...c, colour } : c) }); }
   repairCar(i: number) { const p = this.profile.value, c = p.cars[i], s = CARS.find(q => q.id === c?.spec); if (!c || !s) return 0; const cost = Math.round((150 + s.price * .0012 * c.damage) * (c.damage > 0 ? 1 : 0)); if (cost > p.money) return -1; this.profile.patch({ money: p.money - cost, cars: p.cars.map((q, k) => k === i ? { ...q, damage: 0 } : q) }); return cost; }
-  buyProperty(id: string) { const h = PROPERTIES.find(q => q.id === id), p = this.profile.value; if (!h || p.money < h.price || p.properties.includes(id)) return false; this.profile.patch({ money: p.money - h.price, properties: [...p.properties, id], updated: new Date().toISOString() }); return true; }
-  setHome(id: string) { if (this.profile.value.properties.includes(id)) this.profile.patch({ home: id }); }
+  buyProperty(id: string) { const h = FOR_SALE.find(q => q.id === id), p = this.profile.value; if (!h || p.money < h.price! || p.properties.includes(id)) return false; this.profile.patch({ money: p.money - h.price!, properties: [...p.properties, id], updated: new Date().toISOString() }); return true; }
+  setHome(id: string) { const n = homeAgain(this.profile.value, id); if (n) this.profile.set({ ...n, updated: new Date().toISOString() }); }
+  /** Homes to rent, months and evenings out: the rules are in life.ts. */
+  readonly life: GameApi['life'] = {
+    state: new Store<LifeState>(newLife()),
+    move: id => { const n = moveTo(this.profile.value, id); if (n) this.profile.set({ ...n, updated: new Date().toISOString() }); return !!n; },
+    go: (id, way: Way = 'drive') => { const beats = OUTING_BEATS[id as keyof typeof OUTING_BEATS]; if (!beats || this.drive || !mayGo(this.profile.value, id, way)) return false; void this.story.visit(id, beats, () => { const p = wentOut(this.profile.value, id, way); this.profile.set({ ...p, updated: new Date().toISOString() }); }, { way }); return true; },
+    closeNote: () => { const l = lifeOf(this.profile.value); if (l.note) this.profile.patch({ life: { ...l, note: null } }); },
+  };
   /** Rent arrives once a day for homes you own and do not live in, for seven missed days at most. */
   private daily() { const p = this.profile.value, t = dayKey(); if (!this.hasProfile || p.lastRentDay === t) return; const days = p.lastRentDay ? Math.min(7, Math.round((Date.parse(t) - Date.parse(p.lastRentDay)) / 864e5)) : 0, sum = days * PROPERTIES.filter(h => p.properties.includes(h.id) && h.id !== p.home).reduce((n, h) => n + h.rent, 0); this.profile.patch({ lastRentDay: t, money: p.money + Math.max(0, sum) }); if (sum > 0) this.note(say('rent', this.lang, { n: sum }), 8); }
   saveCommute(name: string, from: PlacePoint, to: PlacePoint) { this.profile.patch({ commutes: [...this.profile.value.commutes, { id: crypto.randomUUID?.() ?? String(Date.now()), name, from, to, runs: 0, familiarity: 0, best: 0 }] }); }
