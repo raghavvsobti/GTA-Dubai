@@ -43,6 +43,8 @@ import { hasText, say, type TextKey } from './text';
 type StartOptions = Parameters<GameApi['start']>[0];
 /** Cars of other people: a taxi and the car of the driving institute. */
 const TAXI = { spec: 'sahra', colour: '#d9c79c', damage: 0 }, SCHOOL_CAR = { spec: 'mina', colour: '#f4f4f2', damage: 0 };
+/** Before the first own car, drives with a licence use the friend's car. The first own car is used and has a dent. */
+const FRIEND_CAR = { spec: 'sahra', colour: '#d9dadb', odometer: 0, damage: 0 }, FIRST_CAR = { spec: 'sahra', colour: '#7c8a94', odometer: 96400e3, damage: 18 };
 export const query = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
 /** Test aid: simulation steps per frame. Play always uses one. */
 const WARP = query.has('test') ? Math.max(1, Math.min(20, +(query.get('warp') ?? 1) || 1)) : 1;
@@ -61,7 +63,7 @@ export class Game implements GameApi {
   constructor(private canvas: HTMLCanvasElement) {
     const p = save.profile(); this.hasProfile = !!p; this.profile = new Store(p ?? newProfile('Driver')); this.profile.subscribe(v => { if (this.hasProfile) save.setProfile(v); }); this.settings.subscribe(s => { save.setSettings(s); this.applySettings(); });
     this.story = new Story(SCRIPT, { load: () => this.profile.value.story ?? null, show: (k, b) => this.showStory(k, b), drive: b => this.start({ mode: b.t === 'yard' ? 'parking' : 'navigate', mission: b.t === 'yard' ? undefined : b.mission, story: true }),
-      save: (s, o = {}) => { const q = this.profile.value, home = o.home ?? q.home; this.profile.set({ ...q, story: s, money: Math.max(0, q.money + (o.money ?? 0)), home, properties: home && !q.properties.includes(home) ? [...q.properties, home] : q.properties, updated: new Date().toISOString() }); } });
+      save: (s, o = {}) => { const q = this.profile.value, home = o.home ?? q.home; this.profile.set({ ...q, story: s, money: Math.max(0, q.money + (o.money ?? 0)), home, properties: home && !q.properties.includes(home) ? [...q.properties, home] : q.properties, ...(o.car || !s && !q.cars.length ? { cars: [...q.cars, { ...(o.car ? FIRST_CAR : FRIEND_CAR) }], activeCar: q.cars.length } : {}), updated: new Date().toISOString() }); } });
     this.story.view.subscribe(() => this.lines());
     this.sync = makeSync(this.profile, q => {
       const other = q.id !== this.profile.value.id || !this.hasProfile, beat = this.story.beat?.id; this.hasProfile = true; this.profile.set(q); this.story.refresh();
@@ -116,7 +118,7 @@ export class Game implements GameApi {
   private resize() { if (!this.s3) return; this.s3.resize(); const c = this.canvas; this.post?.resize(c.clientWidth || innerWidth, c.clientHeight || innerHeight); }
 
   // Car and stage --------------------------------------------------------------------------------------------------
-  private car() { const p = this.profile.value; return p.cars[p.activeCar] ?? p.cars[0]; }
+  private car() { const p = this.profile.value; return p.cars[p.activeCar] ?? p.cars[0] ?? FRIEND_CAR; }
   private putCar(id: string, colour: string): Promise<void> { const k = id + colour; if (this.carWant === k && this.carLoad) return this.carLoad; this.carWant = k; this.carLoad = loadCar(id, colour).then(m => { if (this.carWant === k) this.rig.set(m, id, colour); }); return this.carLoad; }
   stage(spec: string | null, colour = '#d9dadb', cx = .5, cy = .5) { if (!spec) { this.stg = null; const c = this.car(); if (this.s3) void this.putCar(c.spec, c.colour); return; } if (!this.stg) { this.cam?.arc(-.75, .16, 7.4); } this.stg = { spec, colour, cx, cy }; if (this.s3) void this.putCar(spec, colour); }
   orbit(dx: number, dy: number, zoom = 0) { this.cam?.orbit(dx, dy, zoom); }
@@ -151,7 +153,7 @@ export class Game implements GameApi {
 
   // Trips -----------------------------------------------------------------------------------------------------------
   go(s: Screen) { if (s === 'driving' && !this.drive) return; this.audio.mute(s !== 'driving'); if (s !== 'driving') this.input?.release(); if (this.screen.value === 'replay' && s !== 'replay') this.rp = false; if (['menu', 'garage', 'showroom', 'property'].includes(s)) { if (this.drive) this.leave(); this.closeStage(); } this.screen.set(s); }
-  createProfile(name: string, story = false) { this.hasProfile = true; this.profile.set({ ...newProfile(name), ...(story ? { properties: [] } : {}) }); this.daily(); if (story) { this.story.begin(LOOK); void this.showStory('create', null); } else { this.story.refresh(); this.screen.set('menu'); } }
+  createProfile(name: string, story = false) { this.hasProfile = true; this.profile.set({ ...newProfile(name), ...(story ? { properties: [], cars: [] } : {}) }); this.daily(); if (story) { this.story.begin(LOOK); void this.showStory('create', null); } else { this.story.refresh(); this.screen.set('menu'); } }
   openLook() { void this.showStory('create', null); }
   frameHero(free: { x: number; y: number; w: number; h: number }) { this.heroFree = free; if (this.scene && this.screen.value === 'create') this.scene.free = free; } private heroFree: Stage['free'] = null; private dressed = '';
   search(q: string, limit = 10) { return this.places?.search(q, limit, this.hud) ?? []; }
@@ -174,7 +176,7 @@ export class Game implements GameApi {
     try {
       const parking = m?.kind === 'parking', route = parking || !to ? null : o.route ?? this.plan(from, to, m?.via ?? [], {})[0] ?? null; if (to && !parking && !route) throw new Error(say('trip_lost', this.settings.value.lang)); const a = g.snap(from.x, from.y); if (!a) throw new Error(say('trip_lost', this.settings.value.lang));
       let start: Snap = a; if (route) { const arc = route.arcs[0]; start = { ...a, edge: arc >> 1, dir: arc & 1 ? -1 : 1, s: route.startS }; const poly = g.poly(arc); start.x = poly[0]; start.y = poly[1]; if (Math.hypot(poly[0] - a.x, poly[1] - a.y) > 1500) start = a; }
-      this.focus = { x: a.x, y: a.y }; this.cam.reset(); await this.waitTiles(a.x, a.y, 15, 92, 300); const c = beat?.t === 'ride' ? TAXI : beat && !this.licensed() ? SCHOOL_CAR : this.car(); this.lent = c === TAXI || c === SCHOOL_CAR; await this.putCar(c.spec, c.colour); const site = parking ? findBay(this.s3.world, a.x, a.y, (m as Mission & { bay: BayKind }).bay) : null; if (parking && !site) throw new Error(say('no_bay', this.settings.value.lang));
+      this.focus = { x: a.x, y: a.y }; this.cam.reset(); await this.waitTiles(a.x, a.y, 15, 92, 300); const c = beat?.t === 'ride' ? TAXI : beat && !this.licensed() ? SCHOOL_CAR : this.car(); this.lent = c === TAXI || c === SCHOOL_CAR || c === FRIEND_CAR; await this.putCar(c.spec, c.colour); const site = parking ? findBay(this.s3.world, a.x, a.y, (m as Mission & { bay: BayKind }).bay) : null; if (parking && !site) throw new Error(say('no_bay', this.settings.value.lang));
       const dest = route && to ? g.snap(to.x, to.y) : null; this.drive = new Drive({ world: this.s3.world, graph: g, car: c.spec, mode: o.mode, mission: m, route, dest: dest ? { x: dest.x, y: dest.y } : null, via: m?.via, density: inYard ? 'light' : m?.density ?? this.settings.value.density, maxTraffic: this.maxTraffic(), seed: (Date.now() / 1000) | 0, bay: site?.bay ?? null, parked: site?.neighbours, practice: o.mode === 'school' || !!inYard }); const d = this.drive; d.car.damage = c.damage / 100; d.traffic.people = TIERS[this.tierName].people;
       if (!(site ? d.placeAt({ ...a, edge: site.edge.id, dir: 1, s: Math.max(3, site.s - 26) * g.arcLen(site.edge.id * 2) / Math.max(site.edge.len, .1) }) : d.placeAt(start) || d.placeAt(a))) throw new Error(say('trip_lost', this.settings.value.lang)); d.fill(); if (site) this.showBay(site);
       if (inYard) { this.yard = new YardRun({ world: this.s3.world, drive: d, tasks: inYard.tasks, test: inYard.test, seed: (Date.now() / 1000) | 0 }); this.yardView = new YardView(this.s3, this.yard); this.cam.reset(); } if (c === SCHOOL_CAR && this.rig.model) this.kit = learnerKit(this.rig.model.root, this.rig.model.dims);
