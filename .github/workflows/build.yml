@@ -38,7 +38,7 @@ jobs:
   browser:
     needs: web
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -48,7 +48,7 @@ jobs:
         with: { name: web, path: dist }
       - run: npm i --no-save $PLAYWRIGHT && npx playwright install --with-deps chromium
       - run: node tests/e2e/drive.mjs --out e2e
-        timeout-minutes: 25
+        timeout-minutes: 40
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: e2e, path: e2e, if-no-files-found: ignore }

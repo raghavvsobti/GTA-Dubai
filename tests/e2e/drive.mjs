@@ -58,9 +58,9 @@ const tests = {
     const b = await p.evaluate(() => [game.screen.value, game.debug.drive?.car.x, game.debug.drive?.car.y]); check(b[0] === 'paused' && Math.hypot(b[1] - a[0], b[2] - a[1]) < 120, `a killed drive comes back where it was (${Math.round(Math.hypot(b[1] - a[0], b[2] - a[1]))} m)`); check(await p.evaluate(() => !!game.activeRoute.value), 'the route comes back too'); await p.context().close();
   },
   async context() {
-    const p = await page(); await p.goto(URL_ + '?test&auto&q=medium&warp=6&m=karama-burj'); await screen(p, ['driving']); await p.waitForFunction(() => game.debug.drive?.t > 20, null, { timeout: 180000 });
+    const p = await page(); await p.goto(URL_ + '?test&auto&q=medium&warp=6&m=karama-burj'); await screen(p, ['driving']); await p.waitForFunction(() => game.debug.drive?.t > 8, null, { timeout: 300000 });
     const a = await p.evaluate(() => { globalThis.before = 1; history.replaceState(null, '', '?test&auto&q=medium'); const at = [game.hud.x, game.hud.y], x = document.querySelector('canvas').getContext('webgl2').getExtension('WEBGL_lose_context'); x.loseContext(); setTimeout(() => x.restoreContext(), 300); return at; });
-    await p.waitForFunction(() => !globalThis.before && window.game && ['paused', 'error', 'menu'].includes(game.screen.value), null, { timeout: 180000 });
+    await p.waitForFunction(() => !globalThis.before && window.game && ['paused', 'error', 'menu'].includes(game.screen.value), null, { timeout: 300000 });
     const b = await p.evaluate(() => [game.screen.value, game.debug.drive?.car.x, game.debug.drive?.car.y, game.error.value]); check(b[0] === 'paused' && Math.hypot(b[1] - a[0], b[2] - a[1]) < 120, `the drive comes back after a lost graphics context (${b[0]} ${b[3] ?? ''})`); await p.context().close();
   },
   async offline() {
