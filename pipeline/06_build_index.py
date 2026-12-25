@@ -1,5 +1,5 @@
 """Global files: routing graph, names, searchable places, districts, manifest."""
-import collections, datetime, gzip, json, math, pickle, re, struct
+import collections, datetime, gzip, json, math, pickle, re, struct, sys
 import numpy as np, pyarrow.parquet as pq, shapely
 from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import connected_components
@@ -30,6 +30,72 @@ def correct_places(pl, marks, gone):
         for k in hit: del pl[k]
         if not hit and not g["landmark"]: stale.append((g["o"], "no landmark or place with this name near this point"))
     overrides.record_stale("index", stale)
+
+def salik(net):
+    """Toll gates: one gantry per direction, the roads below it, and the boards before it. Input is data/salik_gates.json."""
+    E = net["E"]; nm = [" / ".join(x) for x in net["names"]]; rows = json.loads((ROOT / "data" / "salik_gates.json").read_text())["gates"]
+    line = {}; ln = lambda i: line.setdefault(i, shapely.LineString(E[i]["P"])); half = lambda e: sum(e["l"]) * e["lw"] / 2 + .6; box = np.array([[*e["P"].min(0), *e["P"].max(0)] for e in E])
+    near = lambda x, y, r: np.flatnonzero((box[:, 0] < x + r) & (box[:, 2] > x - r) & (box[:, 1] < y + r) & (box[:, 3] > y - r))
+    def head(i, s): l = ln(i); a, b = l.interpolate(max(0, s - 3)), l.interpolate(min(l.length, s + 3)); return math.atan2(b.y - a.y, b.x - a.x)
+    def height(i, s): P = E[i]["P"]; return float(np.interp(s, np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))], E[i]["o"]))
+    road = lambda e: e["f"] & 1 and not e.get("closed"); trunk = lambda i, m: road(E[i]) and E[i]["c"] <= 2 and not E[i]["f"] & 2 and (E[i]["n"] < 0 or re.search(m, nm[E[i]["n"]]))
+    into = collections.defaultdict(list); out = collections.defaultdict(list)
+    for i, e in enumerate(E):
+        if e["c"] <= 6: into[e["b"]].append(i); out[e["a"]].append(i)
+    out_rows = []
+    for q in rows:
+        gantries, boards, moved = [], [], 0
+        for t in q["gantries"]:
+            pt = shapely.Point(t["x"], t["y"]); want = math.radians(90 - t["bearing"])
+            c = [i for i in near(t["x"], t["y"], 300) if trunk(i, q["match"]) and E[i]["n"] >= 0 and math.cos(head(i, ln(i).project(pt)) - want) > .7]
+            if not c: raise SystemExit(f"Salik gate {q['name']}: no road of that name in direction {t['bearing']} within 300 m")
+            i0 = min(c, key=lambda i: ln(i).distance(pt)); l0 = ln(i0); s0 = min(max(l0.project(pt), min(4, l0.length / 2)), l0.length - min(4, l0.length / 2)); p = l0.interpolate(s0); h = head(i0, s0); o0 = height(i0, s0); moved = max(moved, p.distance(pt)); rx, ry = math.sin(h), -math.cos(h)
+            cut = shapely.LineString([(p.x - rx * 60, p.y - ry * 60), (p.x + rx * 60, p.y + ry * 60)]); hit = []
+            for i in near(p.x, p.y, 65):
+                e = E[i]
+                # The main road and the lanes beside it that OpenStreetMap marks as toll road. Service roads are not marked.
+                if e["c"] > 3 or not road(e) or i != i0 and not e["f"] & 64: continue
+                z = ln(i).intersection(cut)
+                if z.is_empty: continue
+                z = z.centroid; s = ln(i).project(z)
+                if math.cos(head(i, s) - h) > .85 and abs(height(i, s) - o0) < 2.5: hit.append(((z.x - p.x) * rx + (z.y - p.y) * ry, i, s))
+            hit.sort(); k = next(j for j, r in enumerate(hit) if r[1] == i0); lo = hi = k; gap = lambda a, b: hit[b][0] - hit[a][0] - half(E[hit[a][1]]) - half(E[hit[b][1]])
+            while lo and gap(lo - 1, lo) < t.get("gap", 10): lo -= 1
+            while hi + 1 < len(hit) and gap(hi, hi + 1) < t.get("gap", 10): hi += 1
+            hit = hit[lo:hi + 1]; gantries.append(dict(x=round(p.x, 1), y=round(p.y, 1), h=round(h, 4), edges=[[int(i), 1, round(s, 1)] for _, i, s in hit], toward=t["toward"], confidence=t["confidence"]))
+            # Boards 500 m and 1 km before the gate, and at the last exit that leads away from it. A tunnel, a slip road or the start of the road ends the walk.
+            under = {i for _, i, _ in hit}; i, s, d, seen, left = i0, s0, 0., set(), [500, 1000]; last = None
+            while i is not None and i not in seen and left:
+                seen.add(i)
+                while left and d + s >= left[0]:
+                    at = s - (left[0] - d)
+                    if not E[i]["f"] & 8: boards.append(dict(edge=int(i), dir=1, s=round(at, 1), ahead=left[0]))
+                    left.pop(0)
+                d += s; n = E[i]["a"]; prev = [j for j in into[n] if trunk(j, q["match"]) and j not in under]
+                away = [j for j in out[n] if j != i and E[j]["f"] & 2 and road(E[j])]
+                if last is None and prev and d > 120 and any(leaves(j, out, E, under) for j in away): last = (max(prev, key=lambda j: sum(E[j]["l"])), d)
+                i = max(prev, key=lambda j: (math.cos(head(j, ln(j).length) - head(i, 0)) > .9, sum(E[j]["l"]))) if prev else None; s = ln(i).length if i is not None else 0
+            if last and not any(abs(b["ahead"] - last[1] - 160) < 130 for b in boards[-2:]):
+                j, L = last[0], ln(last[0]).length
+                if L > 60 and not E[j]["f"] & 8: boards.append(dict(edge=int(j), dir=1, s=round(max(8, L - 160), 1), ahead=0))
+        g = gantries[0]; out_rows.append(dict(name=q["name"], x=g["x"], y=g["y"], h=g["h"], edges=sorted({e[0] for t in gantries for e in t["edges"]}), moved=round(moved), approximate=any(t["confidence"] == "low" for t in q["gantries"]), gantries=gantries, boards=boards))
+        for t in gantries: print("gate", q["name"], "to", t["toward"], [(e[0], E[e[0]]["l"][0], "slip" if E[e[0]]["f"] & 2 else "main") for e in t["edges"]], t["confidence"])
+        print("   boards", [b["ahead"] for b in boards], "moved", round(moved), "m")
+    return out_rows
+
+def leaves(j, out, E, under, depth=12):
+    """Does this slip road reach another road without passing the gate?"""
+    seen, todo = {j}, [(j, 0)]
+    while todo:
+        i, k = todo.pop()
+        if i in under: return False
+        if not E[i]["f"] & 2 and i != j: return True
+        if k < depth: todo += [(n, k + 1) for n in out[E[i]["b"]] if n not in seen and not seen.add(n)]
+    return False
+
+def patch_salik():
+    """Writes only the toll gates into the manifest of the committed map: python 06_build_index.py --salik"""
+    p = OUT / "manifest.json"; man = json.loads(p.read_text()); man["salik"] = salik(pickle.load(open(BUILD / "net.pkl", "rb"))); p.write_text(json.dumps(man, ensure_ascii=False))
 
 def main():
     net = pickle.load(open(BUILD / "net.pkl", "rb")); E = net["E"]; nxy = net["node_xy"]; etile = pickle.load(open(BUILD / "etile.pkl", "rb"))
@@ -153,21 +219,7 @@ def main():
     dump("coverage.json.gz", [dict(d=ds[i][0], ar=ds[i][1], x=ds[i][2], y=ds[i][3], status="unverified", **{k: round(v, 1) for k, v in c.items()}) for i, c in sorted(cov.items())])
     tot = collections.Counter()
     for c in cov.values(): tot.update(c)
-    gates = []; nm = [" / ".join(x) for x in net["names"]]
-    for q in json.loads((ROOT / "data" / "salik_gates.json").read_text())["gates"]:
-        x, y = q["x"], q["y"]; c = [e for e in E if e["c"] <= 3 and (q.get("tunnel") or not e["f"] & 2) and (not q.get("tunnel") or e["f"] & 8) and e["n"] >= 0 and re.search(q["match"], nm[e["n"]]) and np.hypot(*(e["P"] - (x, y)).T).min() < 1500]
-        if not c: print("gate not matched", q["name"]); continue
-        ln = {e["id"]: shapely.LineString(e["P"]) for e in c}; e0 = min(c, key=lambda e: ln[e["id"]].distance(shapely.Point(x, y))); l0 = ln[e0["id"]]; s = l0.project(shapely.Point(x, y)); p = l0.interpolate(s); a = l0.interpolate(max(0, s - 3)); b = l0.interpolate(min(l0.length, s + 3)); h = math.atan2(b.y - a.y, b.x - a.x)
-        cut = shapely.LineString([(p.x - math.sin(h) * 60, p.y + math.cos(h) * 60), (p.x + math.sin(h) * 60, p.y - math.cos(h) * 60)])
-        # Both carriageways pay, including one with no name in the source.
-        hit = []
-        for e in E:
-            if e["c"] > 2 or e["f"] & 2 or bool(e["f"] & 8) != bool(e0["f"] & 8) or np.hypot(*(e["P"] - (p.x, p.y)).T).min() > 900: continue
-            l = shapely.LineString(e["P"]); z = l.intersection(cut)
-            if z.is_empty: continue
-            t = l.project(z.centroid); u, w = l.interpolate(max(0, t - 2)), l.interpolate(min(l.length, t + 2))
-            if abs(math.cos(math.atan2(w.y - u.y, w.x - u.x) - h)) > .85: hit.append(e["id"])
-        gates.append(dict(name=q["name"], x=round(p.x, 1), y=round(p.y, 1), h=round(h, 3), edges=[int(i) for i in hit], moved=round(p.distance(shapely.Point(x, y))), approximate=True)); print("gate", q["name"], hit, gates[-1]["moved"], "m")
+    gates = salik(net)
     man = dict(salik=gates, map_version=f"{datetime.date.today():%Y.%m.%d}", schema=1, tile=TILE, origin=[ORIGIN_LON, ORIGIN_LAT], proj=PROJ, imported=str(datetime.date.today()),
                sources=[dict(name="Overture Maps", version=OVERTURE_RELEASE, licence="ODbL-1.0 (transportation, buildings, base, divisions), CDLA-Permissive-2.0 (places)"), dict(name="OpenStreetMap planet", version=PLANET_FILE, licence="ODbL-1.0"), dict(name="AWS Terrain Tiles", version="z12", licence="see docs/MAP_LICENSING.md")],
                attribution="© OpenStreetMap contributors, Overture Maps Foundation. Contains modified Copernicus Sentinel data 2026", validation="automated", coverage={k: round(v) for k, v in tot.items()}, tiles=sorted(f"{s[0]}_{s[1]}" for s in st), bytes=sum(s[3] for s in st),
@@ -175,4 +227,4 @@ def main():
     (OUT / "manifest.json").write_text(json.dumps(man, ensure_ascii=False)); print({k: round(v) for k, v in tot.items()})
 
 if __name__ == "__main__":
-    main()
+    patch_salik() if "--salik" in sys.argv else main()

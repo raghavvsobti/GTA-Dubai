@@ -11,7 +11,7 @@ Routes come from the map at run time, so a map update changes them. The table sh
 | Al Mankhool to Airport Terminal 1 | Al Mankhool | Dubai International Airport Terminal 1 | 8.4 km | 12 min | 15 | Al Maktoum Bridge | 2 |
 | Deira City Centre to Dubai Marina | Deira City Centre | Dubai Marina Mall | 32.0 km | 31 min | 11 | Al Garhoud Bridge, Al Safa North, Al Safa South, Al Barsha | 3 |
 | Business Bay to JBR | Business Bay Metro Station | The Walk JBR | 23.7 km | 22 min | 18 | Al Safa North, Al Safa South, Al Barsha | 3 |
-| Mall of the Emirates to Palm Jumeirah | Mall of the Emirates | Atlantis The Palm | 16.3 km | 23 min | 27 | none | 2 |
+| Mall of the Emirates to Palm Jumeirah | Mall of the Emirates | Atlantis The Palm | 16.3 km | 23 min | 27 | Al Barsha | 2 |
 | International City to Downtown Dubai | International City | Dubai Mall | 19.6 km | 23 min | 19 | none | 3 |
 | Al Karama to Dubai Internet City | Al Karama | Dubai Internet City Metro Station | 22.7 km | 20 min | 14 | Al Safa North, Al Safa South, Al Barsha | 3 |
 | Dubai Marina to Global Village | Dubai Marina Mall | Global Village | 23.9 km | 33 min | 19 | none | 4 |

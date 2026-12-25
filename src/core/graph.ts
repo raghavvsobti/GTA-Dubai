@@ -1,5 +1,6 @@
 import { EF, type Dir } from './types';
 import { gunzip } from './tile';
+import type { Gantry, Gate } from './salik';
 
 export type NameRow = [en: string, ar: string, ref: string];
 export interface RouteOptions { avoidTolls?: boolean; avoidHighways?: boolean; preferHighways?: boolean }
@@ -31,11 +32,15 @@ export class RoadGraph {
   private g!: Float64Array; private from!: Int32Array; private stamp!: Uint32Array; private run = 0;
   /** toll edge → gate name */
   tolls = new Map<number, string>();
+  gantries: Gantry[] = []; /** arc → metres from its start to the gantry */ gantryAt = new Map<number, number>();
 
   static async load(fetchBin: (path: string) => Promise<ArrayBuffer>): Promise<RoadGraph> {
     const [gb, nb] = await Promise.all([fetchBin('graph.bin.gz').then(gunzip), fetchBin('names.json.gz').then(gunzip)]);
     const g = new RoadGraph(); g.parse(gb); g.names = JSON.parse(new TextDecoder().decode(nb)); return g;
   }
+
+  /** Rows of "salik" in manifest.json. */
+  setSalik(gates: Gate[]) { this.tolls.clear(); this.gantries = []; this.gantryAt.clear(); for (const g of gates) { for (const e of g.edges) this.tolls.set(e, g.name); for (const q of g.gantries ?? []) { this.gantries.push({ ...q, gate: g.name }); for (const [e, dir, s] of q.edges) this.gantryAt.set(e * 2 + (dir === 1 ? 0 : 1), s); } } }
 
   parse(buf: ArrayBuffer) {
     const hl = new DataView(buf).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl))), base = 4 + hl;
@@ -166,7 +171,7 @@ export class RoadGraph {
     arcs.forEach((arc, i) => {
       const e = arc >> 1, L = this.arcLen(arc), s0 = i ? 0 : startS, s1 = i === arcs.length - 1 ? endS : L, l = Math.max(0, s1 - s0);
       length += l; time += l / (this.speed[e] * SPEED_F[this.cls[e]] / 3.6) + (i < arcs.length - 1 ? this.redAt(arc) : 0);
-      const tl = this.tolls.get(e); if (tl && !tolls.includes(tl)) tolls.push(tl);
+      const tl = this.tolls.get(e), at = this.gantryAt.get(arc) ?? s0; if (tl && at >= s0 && at <= s1 && !tolls.includes(tl)) tolls.push(tl);
       const p = this.poly(arc); let s = 0;
       for (let k = 0; k < p.length; k += 2) {
         const sl = k ? Math.hypot(p[k] - p[k - 2], p[k + 1] - p[k - 1]) : 0, sp = s; s += sl;

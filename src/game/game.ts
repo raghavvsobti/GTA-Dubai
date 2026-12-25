@@ -3,6 +3,7 @@ import { roadLabel } from '../core/roadLabel';
 import { RoadGraph, type Route, type RouteOptions, type Snap } from '../core/graph';
 import { buildManeuvers, type Phrase } from '../core/guidance';
 import { light } from '../core/signals';
+import { tollPrice } from '../core/salik';
 import { packed } from '../core/paths';
 import { Store } from '../core/store';
 import { gunzip } from '../core/tile';
@@ -58,9 +59,9 @@ export class Game implements GameApi {
   async boot() {
     try {
       if (typeof DecompressionStream === 'undefined') throw new Error(say('old_browser', this.lang));
-      const step = (stage: string, pct: number) => this.loading.set({ stage, pct }); step('map', 5); this.manifest = await (await fetch(this.base + 'manifest.json', { cache: 'no-cache' })).json(); step('roads', 15); const [graph, idx] = await Promise.all([RoadGraph.load(p => this.bin(p)), this.json<{ places: any[]; districts: any[] }>('places.json.gz')]); this.graph = graph; for (const g of this.manifest.salik) for (const e of g.edges) graph.tolls.set(e, g.name); step('places', 45); this.places = new Places(idx.places, idx.districts, graph);
+      const step = (stage: string, pct: number) => this.loading.set({ stage, pct }); step('map', 5); this.manifest = await (await fetch(this.base + 'manifest.json', { cache: 'no-cache' })).json(); step('roads', 15); const [graph, idx] = await Promise.all([RoadGraph.load(p => this.bin(p)), this.json<{ places: any[]; districts: any[] }>('places.json.gz')]); this.graph = graph; graph.setSalik(this.manifest.salik); step('places', 45); this.places = new Places(idx.places, idx.districts, graph);
       this.offline = makeOffline(this.manifest.tiles, this.manifest.bytes, this.base, this.manifest.map_version, () => textureUrls(this.tierName)); this.tierName = this.pickTier(); try { this.s3 = new Scene3(this.canvas, this.manifest.tiles, this.base, TIERS[this.tierName]); } catch (e) { throw /webgl/i.test(String(e)) ? new Error(say('no_webgl', this.settings.value.lang)) : e; } this.s3.onTile.push((t, g) => addSatellite(g, t.key, this.base)); void setTextures(this.s3.renderer, this.tierName, './assets/textures/'); this.post = new Post(this.s3.renderer, this.s3.scene, this.s3.camera, TIERS[this.tierName]); this.canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.contextLost(); });
-      this.actors = new Actors(this.s3, codeLibrary()); this.actors.street.names = graph.names; this.rig = new CarRig(this.s3); this.cam = new CameraRig(this.s3); this.rain = new Particles(this.s3); this.input = new Input(() => this.settings.value, (a, d) => this.action(a, d), () => this.screen.value === 'driving'); step('graphics', 60); void this.extras();
+      this.actors = new Actors(this.s3, codeLibrary()); this.actors.street.names = graph.names; this.actors.salik.setGates(this.manifest.salik, graph); this.rig = new CarRig(this.s3); this.cam = new CameraRig(this.s3); this.rain = new Particles(this.s3); this.input = new Input(() => this.settings.value, (a, d) => this.action(a, d), () => this.screen.value === 'driving'); step('graphics', 60); void this.extras();
       addEventListener('resize', () => this.resize()); for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, () => this.audio.unlock(), { passive: true }); document.addEventListener('visibilitychange', () => { if (document.hidden) { this.persistTrip(); if (this.screen.value === 'driving') this.pause(); } }); addEventListener('pagehide', () => this.persistTrip());
       this.applySettings(); this.hour = 17.2; this.s3.setSky(this.hour, 'clear', true); const c = this.car(); await this.putCar(c.spec, c.colour); const f = this.focus; this.s3.update(f.x, f.y, 0, 0, .016); this.last = performance.now(); requestAnimationFrame(t => this.frame(t)); await this.waitTiles(f.x, f.y, 60, 98); step('ready', 100); this.hud.mapReady = true; this.daily();
       const t = save.trip(); if (t && this.hasProfile && !query.has('fresh')) { try { await this.recover(t); return; } catch (e) { console.warn('trip not restored', e); save.setTrip(null); } } this.screen.set(this.hasProfile ? 'menu' : 'onboarding');
@@ -205,7 +206,7 @@ export class Game implements GameApi {
       else if (e.t === 'tip') { if (s.coach !== 'full' || this.opts?.mode === 'assessment') continue; const t = hasText(e.key) ? say(e.key, L, e.p) : coachText(e.key, L, e.p) ?? ''; this.coach('info', t); this.voice(t); }
       else if (e.t === 'hazard') { if (s.coach !== 'off') this.coach(e.ok ? 'good' : 'warn', e.ok ? say('hazard_ok', L, { n: e.time.toFixed(1) }) : say('hazard_late', L)); }
       else if (e.t === 'reroute') { this.activeRoute.set(e.route); this.voice(speak({ key: 'reroute' }, L, this.graph!), true); } else if (e.t === 'noroute') this.note(say('trip_lost', L), 5);
-      else if (e.t === 'toll') this.note(say('toll', L, { n: tx(e.gate, L) }), 5); else if (e.t === 'impact') { this.audio.crash(e.speed); this.cam.bump(e.speed); if (d.car.damage > .85) this.note(say('tow', L), 8); } else if (e.t === 'arrived') { this.voice(speak({ key: 'arrived' }, L, this.graph!), true); this.finish(true, 'arrived'); return; }
+      else if (e.t === 'toll') { const p = tollPrice(this.hour); this.note(say(e.paid ? 'toll_pair' : p ? 'toll' : 'toll_free', L, { n: tx(e.gate, L), p: p.toFixed(2) }), 6); } else if (e.t === 'impact') { this.audio.crash(e.speed); this.cam.bump(e.speed); if (d.car.damage > .85) this.note(say('tow', L), 8); } else if (e.t === 'arrived') { this.voice(speak({ key: 'arrived' }, L, this.graph!), true); this.finish(true, 'arrived'); return; }
     }
   }
 

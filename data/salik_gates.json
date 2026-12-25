@@ -1,13 +1,101 @@
-{ "note": "Names and roads come from the Salik list in data/rules. Positions are approximate: placed on the named road or bridge in OpenStreetMap, then snapped by the pipeline. x and y are world metres. Verify each one before treating it as exact.",
-  "gates": [
-    {"name": "Al Garhoud Bridge", "match": "القرهود|طريق الشيخ راشد", "x": 3980, "y": -1500},
-    {"name": "Al Maktoum Bridge", "match": "جسر آل مكتوم", "x": 1884, "y": 587},
-    {"name": "Business Bay Crossing", "match": "Business Bay Crossing|معبر الخليج", "x": 4900, "y": -1900},
-    {"name": "Airport Tunnel", "match": "D62", "tunnel": true, "x": 8700, "y": 300},
-    {"name": "Al Mamzar South", "match": "Al Ittihad Road", "x": 4900, "y": 3300},
-    {"name": "Al Mamzar North", "match": "Al Ittihad Road", "x": 5900, "y": 4900},
-    {"name": "Al Safa North", "match": "Sheikh Zayed Road|شارع الشيخ زايد", "x": -4505, "y": -6037},
-    {"name": "Al Safa South", "match": "Sheikh Zayed Road|شارع الشيخ زايد", "x": -6351, "y": -8417},
-    {"name": "Al Barsha", "match": "Sheikh Zayed Road|شارع الشيخ زايد", "x": -10439, "y": -14397},
-    {"name": "Jebel Ali", "match": "Sheikh Zayed Road|شارع الشيخ زايد", "x": -18366, "y": -22253}
-  ] }
+{
+ "note": "Ten gates, both directions each. List checked on 25 December 2026: the Salik page names these ten, no source names an eleventh. x and y are world metres (pipeline/config.py), bearing is degrees clockwise from north. confidence: high = the gate is drawn on the map, medium = a text with landmarks, low = only the toll stretch is known, which marks the gate as approximate. gap is the widest strip between two roads that one gantry still spans, 10 m when absent. pipeline/06_build_index.py finds the roads below and writes them to the manifest.",
+ "sources": [
+  "https://www.openstreetmap.org (planet file of 21 December 2026 for the points, Overture Maps 2026-12-16 for the outlines)",
+  "https://www.salik.ae/en/about/how-it-works",
+  "https://www.khaleejtimes.com/uae/transport/dubai-10th-salik-toll-gate-now-up-to-be-operational-in-november",
+  "https://mediaoffice.ae/en/news/2024/november/01-11/salik-gates"
+ ],
+ "gates": [
+  {
+   "name": "Al Garhoud Bridge",
+   "match": "القرهود|Garhoud|Sheikh Rashid Road",
+   "note": "At the Bur Dubai end of the bridge. An older information point with the name of the gate (node 1422783297) lies 600 m away at the Deira end. It is not used.",
+   "gantries": [
+    {"toward": "Deira", "x": 3600.0, "y": -1587.6, "bearing": 43, "confidence": "high", "source": "OpenStreetMap highway=toll_gantry, node 4444444077, and the outline of the gate over this carriageway, way 447277603"},
+    {"toward": "Bur Dubai", "x": 3582.3, "y": -1552.6, "bearing": 221, "confidence": "high", "source": "OpenStreetMap highway=toll_gantry, node 4444444078, and the outline of the gate over this carriageway, way 447277604"}
+   ]
+  },
+  {
+   "name": "Al Maktoum Bridge",
+   "match": "جسر آل مكتوم|أم حرير|أم هرير",
+   "note": "At the Deira end of the bridge. The two gates stand 115 m apart.",
+   "gantries": [
+    {"toward": "Deira", "x": 2242.4, "y": 888.3, "bearing": 38, "confidence": "high", "source": "OpenStreetMap highway=toll_gantry, node 31220998"},
+    {"toward": "Bur Dubai", "x": 2287.3, "y": 996.1, "bearing": 215, "confidence": "high", "source": "OpenStreetMap highway=toll_gantry, node 92537810"}
+   ]
+  },
+  {
+   "name": "Business Bay Crossing",
+   "match": "Business Bay Crossing|معبر الخليج|Al Khail Road",
+   "note": "",
+   "gantries": [
+    {"toward": "Deira", "x": 4170.8, "y": -2339.3, "bearing": 51, "confidence": "high", "source": "OpenStreetMap highway=toll_gantry, node 12402919912"},
+    {"toward": "Business Bay", "x": 4162.3, "y": -2296.4, "bearing": 232, "confidence": "high", "source": "OpenStreetMap highway=toll_gantry, node 12402919913"}
+   ]
+  },
+  {
+   "name": "Airport Tunnel",
+   "match": "Beirut Street|Airport Tunnel",
+   "note": "North of the tunnel, on Beirut Street.",
+   "gantries": [
+    {"toward": "Al Rashidiya", "x": 8773.0, "y": 471.7, "bearing": 185, "confidence": "high", "source": "OpenStreetMap highway=toll_gantry, node 4444485257, and the outline of the gate over this carriageway, way 447283064"},
+    {"toward": "Al Qusais", "x": 8792.5, "y": 452.7, "bearing": 5, "confidence": "high", "source": "OpenStreetMap highway=toll_gantry, node 4444485256, and the outline of the gate over this carriageway, way 447283065"}
+   ]
+  },
+  {
+   "name": "Al Mamzar South",
+   "match": "Al Ittihad Road",
+   "note": "Towards Dubai the lanes beside the main road have a point of their own (node 2144990185).",
+   "gantries": [
+    {"toward": "Sharjah", "x": 5970.5, "y": 4509.2, "bearing": 14, "confidence": "high", "source": "OpenStreetMap highway=toll_gantry, node 2825011873"},
+    {"toward": "Dubai", "x": 5950.7, "y": 4558.2, "bearing": 191, "confidence": "high", "source": "OpenStreetMap highway=toll_gantry, node 4449802563", "gap": 16}
+   ]
+  },
+  {
+   "name": "Al Mamzar North",
+   "match": "Al Ittihad Road",
+   "note": "",
+   "gantries": [
+    {"toward": "Sharjah", "x": 6172.9, "y": 5666.8, "bearing": 12, "confidence": "high", "source": "OpenStreetMap highway=toll_gantry, node 4449802564, and the outline of the gate over this carriageway, way 463300664"},
+    {"toward": "Dubai", "x": 6197.8, "y": 5841.9, "bearing": 204, "confidence": "high", "source": "OpenStreetMap highway=toll_gantry, node 91463351, and the outline of the gate over this carriageway, way 463300661"}
+   ]
+  },
+  {
+   "name": "Al Safa North",
+   "match": "Sheikh Zayed Road|شارع الشيخ زايد",
+   "note": "The names of the two points call the Abu Dhabi side Al Safa South. The gate of that name, open since November 2024, is the one 2.3 km further on.",
+   "gantries": [
+    {"toward": "Sharjah", "x": -3830.5, "y": -5704.1, "bearing": 40, "confidence": "high", "source": "OpenStreetMap highway=toll_gantry, node 1151486380, and the outline of the gate over this carriageway, way 1366362172"},
+    {"toward": "Abu Dhabi", "x": -3838.7, "y": -5667.9, "bearing": 220, "confidence": "high", "source": "OpenStreetMap highway=toll_gantry, node 1061530398, and the outline of the gate over this carriageway, way 1366362171"}
+   ]
+  },
+  {
+   "name": "Al Safa South",
+   "match": "Sheikh Zayed Road|شارع الشيخ زايد",
+   "note": "Khaleej Times, 2024, gives the same place in words: towards Sharjah between United Arab Bank and Pupil of Fate Motors, towards Abu Dhabi after the canal bridge, in front of Medcare Orthopaedics and Spine Hospital.",
+   "gantries": [
+    {"toward": "Sharjah", "x": -5417.1, "y": -7591.4, "bearing": 40, "confidence": "high", "source": "OpenStreetMap highway=toll_gantry, node 12402919909"},
+    {"toward": "Abu Dhabi", "x": -5287.0, "y": -7388.6, "bearing": 220, "confidence": "high", "source": "OpenStreetMap highway=toll_gantry, node 12402919910", "gap": 16}
+   ]
+  },
+  {
+   "name": "Al Barsha",
+   "match": "Sheikh Zayed Road|شارع الشيخ زايد",
+   "note": "Between the stations Insurance Market and Mall of the Emirates.",
+   "gantries": [
+    {"toward": "Sharjah", "x": -10902.1, "y": -14311.0, "bearing": 51, "confidence": "high", "source": "OpenStreetMap highway=toll_gantry, node 90100362, and the outline of the gate over this carriageway, way 1366367311"},
+    {"toward": "Abu Dhabi", "x": -10830.3, "y": -14216.9, "bearing": 233, "confidence": "high", "source": "OpenStreetMap highway=toll_gantry, node 8672533187, and the outline of the gate over this carriageway, way 1366367310"}
+   ]
+  },
+  {
+   "name": "Jebel Ali",
+   "match": "Sheikh Zayed Road|شارع الشيخ زايد",
+   "note": "Next to the station Energy.",
+   "gantries": [
+    {"toward": "Sharjah", "x": -20022.7, "y": -24037.7, "bearing": 26, "confidence": "high", "source": "OpenStreetMap highway=toll_gantry, node 90578880, and the outline of the gate over this carriageway, way 1366369397"},
+    {"toward": "Abu Dhabi", "x": -20056.2, "y": -24031.6, "bearing": 206, "confidence": "high", "source": "OpenStreetMap highway=toll_gantry, node 7347129295, and the outline of the gate over this carriageway, way 1366369398"}
+   ]
+  }
+ ]
+}
