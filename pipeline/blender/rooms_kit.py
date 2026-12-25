@@ -409,7 +409,7 @@ def finish(rid, box, mark, range=4., exposure=1., bloom=0., env=1., key=None, li
         k = o.data.materials[0]['_kind']; o.hide_render = k == 'solid' and o in solid or k != 'solid'
     for m in {s.material for s in B.material_slots}:
         t = m.node_tree; n = t.nodes.new('ShaderNodeTexImage'); n.image = im; n.name = '_bake'; t.nodes.active = n; p = t.nodes['Principled BSDF']; m['_metal'] = p.inputs['Metallic'].default_value; p.inputs['Metallic'].default_value = 0
-    for when in light:
+    for when in [w for w in light if w not in os.environ.get('SKIP', '').split(',')]:  # SKIP=day after a build that stopped half way, the raw light is still in OUT
         for o in LIGHTS: o.hide_render = bool(o['only']) and o['only'] != when
         im.pixels.foreach_set(np.zeros(side * side * 4, F)); _only(B); log('bake', when, side, spp); bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, margin=2, margin_type='ADJACENT_FACES', use_clear=True, uv_layer='light'); px = np.empty(side * side * 4, F); im.pixels.foreach_get(px); px = px.reshape(side, side, 4)[::-1]; np.save(f'{OUT}/{rid}_{when}_raw.npy', px.astype(np.float16)); a = _denoise(px[..., :3], px[..., 3] > .5); np.save(f'{OUT}/{rid}_{when}.npy', a); log('light', when, 'mean', a[px[..., 3] > .5].mean(), '99%', np.percentile(a, 99))
         x = np.clip(a / range, 0, 1); x = np.where(x < .0031308, 12.92 * x, 1.055 * np.maximum(x, 1e-9) ** (1 / 2.4) - .055); noise = np.random.default_rng(1)
