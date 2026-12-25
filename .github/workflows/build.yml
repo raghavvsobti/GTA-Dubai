@@ -17,13 +17,23 @@ jobs:
         with: { node-version: 24, cache: npm }
       - run: npm ci
       - run: npm run typecheck
-      - run: npm test
       - run: npx vite build
       - run: node tools/mobile.mjs
       - uses: actions/upload-artifact@v4
         with: { name: web, path: dist, retention-days: 14 }
       - uses: actions/upload-artifact@v4
         with: { name: mobile-web, path: dist-mobile, retention-days: 3 }
+
+  # The unit tests have their own job, so a red test does not hide what the browsers and the apps would show.
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm test
 
   browser:
     needs: web
