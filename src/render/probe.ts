@@ -1,0 +1,21 @@
+import * as THREE from 'three';
+
+/** Live reflections: a small cube picture of the street around the car, one side at a time, filtered for rough and smooth paint. */
+export class Probe {
+  private rt = new THREE.WebGLCubeRenderTarget(160, { type: THREE.HalfFloatType, generateMipmaps: false }); private cam = new THREE.CubeCamera(.4, 420, this.rt); private pm: THREE.PMREMGenerator; private out: THREE.WebGLRenderTarget | null = null; private side = 0; private n = 0; private primed = false; private mats: THREE.MeshStandardMaterial[] = []; private owner: THREE.Object3D | null = null;
+  constructor(private r: THREE.WebGLRenderer, private scene: THREE.Scene) { this.pm = new THREE.PMREMGenerator(r); this.cam.coordinateSystem = r.coordinateSystem; this.cam.updateCoordinateSystem(); }
+  /** Collects paint, glass and trim of the car. The cabin keeps the open sky light. */
+  private bind(car: THREE.Object3D, skip: THREE.Object3D | null) {
+    this.owner = car; this.mats = []; const walk = (o: THREE.Object3D) => { if (o === skip) return; const m = (o as THREE.Mesh).material; for (const q of Array.isArray(m) ? m : m ? [m] : []) if ((q as THREE.MeshStandardMaterial).isMeshStandardMaterial && !this.mats.includes(q as THREE.MeshStandardMaterial)) this.mats.push(q as THREE.MeshStandardMaterial); o.children.forEach(walk); }; walk(car);
+  }
+  /** every is the number of frames between two sides. */
+  update(car: THREE.Object3D, skip: THREE.Object3D | null, height: number, every: number) {
+    if (this.owner !== car) this.bind(car, skip); if (this.primed && this.n++ % every) return; const r = this.r, sh = r.shadowMap.autoUpdate, tone = r.toneMapping, old = r.getRenderTarget(), vis = car.visible, clear = r.autoClear;
+    car.getWorldPosition(this.cam.position); this.cam.position.y += height; this.cam.updateMatrixWorld(true); car.visible = false; r.shadowMap.autoUpdate = false; r.toneMapping = THREE.NoToneMapping; r.autoClear = true;
+    do { r.setRenderTarget(this.rt, this.side); r.render(this.scene, this.cam.children[this.side] as THREE.Camera); this.side = (this.side + 1) % 6; } while (!this.primed && this.side);
+    if (!this.side) { this.primed = true; this.out = this.pm.fromCubemap(this.rt.texture, this.out as never); for (const m of this.mats) if (m.envMap !== this.out.texture) { m.envMap = this.out.texture; m.needsUpdate = true; } }
+    car.visible = vis; r.shadowMap.autoUpdate = sh; r.toneMapping = tone; r.autoClear = clear; r.setRenderTarget(old);
+  }
+  release() { for (const m of this.mats) { m.envMap = null; m.needsUpdate = true; } this.owner = null; this.mats = []; }
+  dispose() { this.release(); this.rt.dispose(); this.out?.dispose(); this.pm.dispose(); }
+}

@@ -11,6 +11,8 @@ A worker reads a tile, unzips it and builds these meshes: ground, water, road, p
 - Bridges get beams, columns and barriers. Tunnels get walls, a roof and lights.
 - Buildings use the real footprint. The height comes from the map, or from neighbours when the map has none.
 - Facades come from a shader with 11 types: villa, block, glass tower, warehouse, mosque and so on. Shop signs show letter-like strokes and no real brand.
+- Balconies are real geometry near you: slab, railing and sides. The builder skips walls with a neighbour in front. Farther away the shader draws them.
+- Roof colour is the satellite colour of that roof, averaged over the footprint. Small roofs mix with the ground beside them, because one pixel is 10 m wide.
 - Ground colour comes from satellite images at 10 m, mixed with detailed sand, grass and paver textures.
 
 ## Objects
@@ -30,6 +32,6 @@ Beyond the radius you see a skyline of simple boxes and a horizon image. The bro
 
 ## Limits
 
-- Roof shapes, facade colours and shop positions are plausible, not surveyed.
+- Roof shapes, facade patterns, balcony positions and shop positions are plausible, not surveyed.
 - Bridge height comes from layer order. OSM has almost no measured heights here.
 - Parking areas inside malls are simplified.

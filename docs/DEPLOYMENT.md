@@ -12,10 +12,10 @@ A platform counts as **tested** only when its packaged build started and drove t
 | Windows x64 | installer and zip | yes | Tested: starts and drives | no |
 | macOS, Apple chip | dmg and zip, unsigned | yes | Tested: starts and drives. Intel Macs are not tested | no |
 | Android | debug APK, unsigned AAB | yes | Tested on an Android 14 emulator: starts and drives | no |
-| iOS and iPadOS | simulator app | yes | **Not proven yet.** The app opened on an iPhone 17 Pro simulator, then lost its graphics context. The game now recovers from this. The repeat waits for a free Mac | no |
+| iOS and iPadOS | simulator app | yes | **Start screen only.** The app installs, opens and shows its start screen on an iPhone 17 Pro simulator. No test has driven a car on iOS yet | no |
 | Web, Safari and Firefox | same files | yes | not tested | no |
 
-Runs: GitHub Actions `51717054241` for web, Linux, Windows, macOS and Android, 25 December 2026. `51667814375` for iOS, 24 December 2026. All runs used a software renderer, so they say nothing about frame rate.
+Runs: GitHub Actions `51717054241` for all platforms, 25 December 2026. All runs used a software renderer, so they say nothing about frame rate.
 
 ## Get the builds
 

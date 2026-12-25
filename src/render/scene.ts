@@ -1,21 +1,26 @@
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Weather } from '../game/api';
 import type { Tile } from '../core/types';
 import { packed } from '../core/paths';
 import { World } from '../core/world';
 import { applySky, env, makeMaterials, skyMaterial, skyState, type Materials } from './materials';
 import type { Geo, TileMeshes } from './mesh';
+import { BIG_SHADOW, Sun } from './sun';
 
-export interface Tier { name: 'low' | 'medium' | 'high' | 'ultra'; pixel: number; radius: number; shadow: number; shadowR: number; splat: number; detail: number; aniso: number; props: number; traffic: number; mirrors: boolean; msaa: boolean }
+export interface Tier { name: 'low' | 'medium' | 'high' | 'ultra'; pixel: number; radius: number; shadow: number; splat: number; detail: number; aniso: number; props: number; traffic: number; mirrors: boolean; balcony: number; msaa: boolean }
 export const TIERS: Record<Tier['name'], Tier> = {
-  low: { name: 'low', pixel: .8, radius: 900, shadow: 0, shadowR: 0, splat: 256, detail: 0, aniso: 2, props: 220, traffic: 24, mirrors: false, msaa: false },
-  medium: { name: 'medium', pixel: 1, radius: 1300, shadow: 1024, shadowR: 70, splat: 512, detail: 1, aniso: 4, props: 420, traffic: 48, mirrors: false, msaa: true },
-  high: { name: 'high', pixel: 1.5, radius: 1900, shadow: 2048, shadowR: 110, splat: 512, detail: 1, aniso: 8, props: 700, traffic: 80, mirrors: true, msaa: true },
-  ultra: { name: 'ultra', pixel: 2, radius: 2600, shadow: 4096, shadowR: 160, splat: 1024, detail: 1, aniso: 16, props: 1000, traffic: 110, mirrors: true, msaa: true },
+  low: { name: 'low', pixel: .8, radius: 900, shadow: 0, splat: 256, detail: 0, aniso: 2, props: 220, traffic: 24, mirrors: false, balcony: -999, msaa: false },
+  medium: { name: 'medium', pixel: 1, radius: 1300, shadow: 1024, splat: 512, detail: 1, aniso: 4, props: 420, traffic: 48, mirrors: false, balcony: 130, msaa: true },
+  high: { name: 'high', pixel: 1.5, radius: 1900, shadow: 2048, splat: 512, detail: 1, aniso: 8, props: 700, traffic: 80, mirrors: true, balcony: 300, msaa: true },
+  ultra: { name: 'ultra', pixel: 2, radius: 2600, shadow: 4096, splat: 1024, detail: 1, aniso: 16, props: 1000, traffic: 110, mirrors: true, balcony: 480, msaa: true },
 };
 
-interface Loaded { group: THREE.Group; tile: Tile; mats: THREE.Material[]; geos: THREE.BufferGeometry[]; tex: THREE.Texture[]; dynamic: THREE.Object3D[] }
+const V = new THREE.Vector3(), D = new THREE.Vector3();
+interface Loaded { group: THREE.Group; tile: Tile; mats: THREE.Material[]; geos: THREE.BufferGeometry[]; tex: THREE.Texture[]; dynamic: THREE.Object3D[]; cells: THREE.InstancedMesh[] }
+/** One balcony, one metre wide: floor slab, front railing and two sides. */
+let balcony: THREE.BufferGeometry | null = null; const balconyGeo = () => balcony ??= mergeGeometries([new THREE.BoxGeometry(1, .17, 1.12).translate(0, .085, .56), new THREE.BoxGeometry(1, .93, .05).translate(0, .635, 1.095), new THREE.BoxGeometry(.012, .93, 1.07).translate(-.494, .635, .535), new THREE.BoxGeometry(.012, .93, 1.07).translate(.494, .635, .535)])!;
 export type TileHook = (t: Tile, g: THREE.Group) => void;
 
 /** Streams tiles around a focus point and owns light, sky and weather. World space is offset by a floating origin. */
@@ -27,7 +32,7 @@ export class Scene3 {
   readonly root = new THREE.Group();
   onTile: TileHook[] = []; onDrop: ((key: string) => void)[] = [];
   readonly stats = { tileMs: [] as number[], tiles: 0, pending: 0, failed: 0 };
-  private sky = new Sky(); private sun = new THREE.DirectionalLight(0xffffff, 3); private hemi = new THREE.HemisphereLight(0xbfd6ea, 0xb09a78, .6);
+  private sky = new Sky(); private sun: Sun; private hemi = new THREE.HemisphereLight(0xbfd6ea, 0xb09a78, .6);
   private pm: THREE.PMREMGenerator; private envRT: THREE.WebGLRenderTarget | null = null; private envScene = new THREE.Scene(); private stars: THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>;
   private loaded = new Map<string, Loaded>(); private pending = new Map<string, number>(); private queue: { tile: Tile; mesh: TileMeshes }[] = []; private workers: Worker[] = []; private load: number[] = []; private seq = 0; private byId = new Map<number, string>();
   private have: Set<string>; private retry = new Map<string, number>(); private far: THREE.Object3D | null = null;
@@ -40,7 +45,7 @@ export class Scene3 {
     this.renderer.info.autoReset = false;
     this.mats = makeMaterials(tier.name === 'low' ? 1 : 2); if (this.mats.decal.map) this.mats.decal.map.anisotropy = tier.aniso;
     this.pm = new THREE.PMREMGenerator(this.renderer);
-    this.sky.scale.setScalar(12000); this.scene.add(this.sky, this.sun, this.sun.target, this.hemi, this.root);
+    this.sky.scale.setScalar(12000); this.sun = new Sun(this.scene); this.scene.add(this.sky, this.hemi, this.root);
     const sp = new Float32Array(900 * 3); for (let i = 0; i < 900; i++) { const a = i * 2.39996, y = .05 + (i / 900) * .95, r = Math.sqrt(1 - y * y); sp.set([Math.cos(a) * r * 9000, y * 9000, Math.sin(a) * r * 9000], i * 3); }
     this.stars = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(sp, 3)), new THREE.PointsMaterial({ color: 0xcfd8ff, size: 1.6, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false })); this.stars.frustumCulled = false; this.scene.add(this.stars);
     this.scene.fog = new THREE.FogExp2(0xc8d2d8, .00018);
@@ -50,8 +55,7 @@ export class Scene3 {
   }
 
   applyTier(t: Tier) {
-    this.tier = t; this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, t.pixel)); this.renderer.shadowMap.enabled = t.shadow > 0; this.sun.castShadow = t.shadow > 0;
-    if (t.shadow) { const s = this.sun.shadow; if (s.mapSize.x !== t.shadow) { s.mapSize.set(t.shadow, t.shadow); s.map?.dispose(); s.map = null; } const c = s.camera; c.left = c.bottom = -t.shadowR; c.right = c.top = t.shadowR; c.near = 10; c.far = 900; c.updateProjectionMatrix(); s.bias = -.0004; s.normalBias = .06; }
+    this.tier = t; this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, t.pixel)); this.renderer.shadowMap.enabled = t.shadow > 0; this.sun.tier(t.shadow);
     env.uFar.value = t.radius; this.resize();
   }
   resize() { const c = this.renderer.domElement, w = c.clientWidth || innerWidth, h = c.clientHeight || innerHeight; this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); }
@@ -66,11 +70,11 @@ export class Scene3 {
     env.uNight.value = night; env.uWet.value = weather === 'rain' ? 1 : 0; env.uDust.value = weather === 'dust' ? .6 : weather === 'sandstorm' ? 1 : 0; env.uSunDir.value.copy(this.sunDir);
     if (!this.sky.userData.dubai) { this.sky.userData.dubai = true; this.sky.material.dispose(); this.sky.material = skyMaterial(); this.sky.geometry.dispose(); (this.sky as THREE.Mesh).geometry = new THREE.IcosahedronGeometry(1, 5); this.sky.renderOrder = -10; this.sky.frustumCulled = false; const r = new THREE.Mesh(this.sky.geometry, skyMaterial(true)); r.scale.setScalar(12000); r.frustumCulled = false; this.envScene.add(r); }
     applySky(k, this.sunDir);
-    this.sun.color.copy(k.sun); this.sun.intensity = k.sunI; if (moon) { this.sun.color.setRGB(.55, .66, 1); this.sun.intensity = .10 * k.clear; this.sunDir.set(.4, .8, .35).normalize(); }
+    this.sun.set(k.sun, k.sunI); if (moon) { this.sun.set(new THREE.Color(.55, .66, 1), .10 * k.clear); this.sunDir.set(.4, .8, .35).normalize(); }
     this.hemi.intensity = 0; // The reflection sky holds all ambient light, warm ground bounce included.
     const fog = this.scene.fog as THREE.FogExp2; fog.density = k.fog; fog.color.copy(k.horizon); this.scene.background = null; this.sky.visible = true; this.stars.material.opacity = k.clear > .5 ? night * .8 : 0;
     this.renderer.toneMappingExposure = k.exposure;
-    const rt = this.pm.fromScene(this.envScene, 0, .1, 13000); this.envRT?.dispose(); this.envRT = rt; this.scene.environment = rt.texture; this.scene.environmentIntensity = 1;
+    const rt = this.pm.fromScene(this.envScene, 0, .1, 13000); this.envRT?.dispose(); this.envRT = rt; this.scene.environment = rt.texture; this.scene.environmentIntensity = 1.28 - .28 * night;
   }
 
   setFar(o: THREE.Object3D) { this.far = o; this.scene.add(o); }
@@ -92,14 +96,14 @@ export class Scene3 {
     // Nearest tile first, one per frame. When the car stands on a missing tile, upload all that is here.
     const far = (t: Tile) => Math.hypot(t.ox + 500 - x, t.oy + 500 - y); do { let n = 0; for (let i = 1; i < this.queue.length; i++) if (far(this.queue[i].tile) < far(this.queue[n].tile)) n = i; const q = this.queue.splice(n, 1)[0]; if (q) this.upload(q.tile, q.mesh); } while (this.queue.length && !this.ready(x, y, 60));
     this.stats.tiles = this.loaded.size; this.stats.pending = this.pending.size + this.queue.length;
-    const c = this.sun, S = this.tier.shadowR; const tx = x - this.ox + Math.sign(ax) * Math.min(Math.abs(ax) * .25, S * .4), tz = -(y - this.oy) - Math.sign(ay) * Math.min(Math.abs(ay) * .25, S * .4), snap = Math.max(S, 60) * 2 / Math.max(this.tier.shadow, 512) * 4;
-    c.target.position.set(Math.round(tx / snap) * snap, this.world.terrain(x, y), Math.round(tz / snap) * snap); c.position.copy(c.target.position).addScaledVector(this.sunDir, 420); c.target.updateMatrixWorld();
+    for (const l of this.loaded.values()) for (const c of l.cells) { const b = c.boundingSphere!.center; c.visible = Math.hypot(b.x + l.tile.ox - x, b.z - l.tile.oy + y) < this.tier.balcony + 125; }
+    this.camera.getWorldDirection(D); this.sun.update(V.set(x - this.ox, this.world.terrain(x, y), -(y - this.oy)), D.x * 40, D.z * 40, this.sunDir);
     this.sky.position.copy(this.camera.position); this.stars.position.copy(this.camera.position);
   }
   ready(x: number, y: number, r = 350) { for (let i = Math.floor((x - r) / 1000); i <= Math.floor((x + r) / 1000); i++) for (let j = Math.floor((y - r) / 1000); j <= Math.floor((y + r) / 1000); j++) { const k = `${i}_${j}`; if (this.have.has(k) && !this.loaded.has(k)) return false; } return true; }
   get failing() { return this.stats.failed; }
 
-  private request(key: string, w: number) { const id = ++this.seq; this.pending.set(key, id); this.byId.set(id, key); this.load[w]++; this.workers[w].postMessage({ id, url: new URL(packed(`${this.base}t/${key}.json.gz`), location.href).href, detail: this.tier.detail, splat: this.tier.splat }); }
+  private request(key: string, w: number) { const id = ++this.seq; this.pending.set(key, id); this.byId.set(id, key); this.load[w]++; this.workers[w].postMessage({ id, url: new URL(packed(`${this.base}t/${key}.json.gz`), location.href).href, city: new URL(`${this.base}city/${key}.webp`, location.href).href, detail: this.tier.detail, splat: this.tier.splat }); }
   private receive(w: number, m: any) {
     this.load[w]--; const key = this.byId.get(m.id)!; this.byId.delete(m.id); this.pending.delete(key);
     if (m.error) { this.stats.failed++; console.warn('tile', key, m.error); this.retry.set(key, performance.now() + 4000); return; }
@@ -112,16 +116,17 @@ export class Scene3 {
   }
   private upload(t: Tile, m: TileMeshes) {
     if (this.loaded.has(t.key)) return;
-    const group = new THREE.Group(), L: Loaded = { group, tile: t, mats: [], geos: [], tex: [], dynamic: [] };
-    const add = (g: Geo | null, mat: THREE.Material, cast: boolean, recv: boolean, order = 0) => { if (!g) return; const b = this.geo(g), o = new THREE.Mesh(b, mat); o.castShadow = cast; o.receiveShadow = recv; o.renderOrder = order; o.matrixAutoUpdate = false; group.add(o); L.geos.push(b); };
+    const group = new THREE.Group(), L: Loaded = { group, tile: t, mats: [], geos: [], tex: [], dynamic: [], cells: [] };
+    const add = (g: Geo | null, mat: THREE.Material, cast: boolean, recv: boolean, order = 0) => { if (!g) return; const b = this.geo(g), o = new THREE.Mesh(b, mat); o.castShadow = cast; o.receiveShadow = recv; if (cast) o.layers.enable(BIG_SHADOW); o.renderOrder = order; o.matrixAutoUpdate = false; group.add(o); L.geos.push(b); };
     let tex: THREE.Texture | null = null; if (m.splat) { tex = new THREE.Texture(m.splat as any); tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = this.tier.aniso; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.needsUpdate = true; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.repeat.set(1, -1); tex.offset.set(0, 1); L.tex.push(tex); }
     const gm = this.mats.ground(tex); if (!tex) gm.color.set(0xc4a679); L.mats.push(gm);
     add(m.ground, gm, false, true); add(m.water, this.mats.water, false, true); add(m.walk, this.mats.walk, false, true); add(m.road, this.mats.road, false, true, 1); add(m.decal, this.mats.decal, false, true, 2); add(m.wall, this.mats.wall, true, true); for (const b of m.buildings) add(b, this.mats.building, true, true);
-    group.position.set(t.ox - this.ox, 0, -(t.oy - this.oy)); this.root.add(group); this.loaded.set(t.key, L); for (const f of this.onTile) f(t, group);
+    for (const c of m.balconies) { const g = balconyGeo().clone(); g.setAttribute('aT', new THREE.InstancedBufferAttribute(c.t, 1)); const o = new THREE.InstancedMesh(g, this.mats.balcony, c.t.length); o.instanceMatrix = new THREE.InstancedBufferAttribute(c.m, 16); o.instanceColor = new THREE.InstancedBufferAttribute(c.c, 3); o.boundingSphere = new THREE.Sphere(new THREE.Vector3(c.x, c.y, c.z), c.r); o.castShadow = o.receiveShadow = true; o.matrixAutoUpdate = false; o.visible = false; group.add(o); L.cells.push(o); L.geos.push(g); }
+    group.position.set(t.ox - this.ox, 0, -(t.oy - this.oy)); this.root.add(group); this.sun.touch(); this.loaded.set(t.key, L); for (const f of this.onTile) f(t, group);
   }
   private drop(k: string) { const l = this.loaded.get(k)!; for (const f of this.onDrop) f(k); this.root.remove(l.group); l.geos.forEach(g => g.dispose()); l.mats.forEach(m => m.dispose()); l.tex.forEach(t => { (t.image as ImageBitmap)?.close?.(); t.dispose(); }); this.loaded.delete(k); this.world.remove(k); }
   onRebase: ((dx: number, dy: number) => void)[] = [];
-  private rebase(x: number, y: number) { const nx = Math.round(x / 500) * 500, ny = Math.round(y / 500) * 500, dx = nx - this.ox, dy = ny - this.oy; this.ox = nx; this.oy = ny; for (const l of this.loaded.values()) l.group.position.set(l.tile.ox - nx, 0, -(l.tile.oy - ny)); if (this.far) this.far.position.set(-nx, 0, ny); this.camera.position.x -= dx; this.camera.position.z += dy; for (const f of this.onRebase) f(dx, dy); }
+  private rebase(x: number, y: number) { this.sun.touch(); const nx = Math.round(x / 500) * 500, ny = Math.round(y / 500) * 500, dx = nx - this.ox, dy = ny - this.oy; this.ox = nx; this.oy = ny; for (const l of this.loaded.values()) l.group.position.set(l.tile.ox - nx, 0, -(l.tile.oy - ny)); if (this.far) this.far.position.set(-nx, 0, ny); this.camera.position.x -= dx; this.camera.position.z += dy; for (const f of this.onRebase) f(dx, dy); }
   /** World metres to render space. */
   p(x: number, y: number, z: number, out = new THREE.Vector3()) { return out.set(x - this.ox, z, -(y - this.oy)); }
   render() { this.renderer.info.reset(); this.renderer.render(this.scene, this.camera); }

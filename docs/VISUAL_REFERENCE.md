@@ -9,6 +9,7 @@ The ground colour comes from Sentinel-2 L2A scenes, bands B04, B03 and B02, at 1
 Attribution to show in the game credits: Contains modified Copernicus Sentinel data 2026.
 
 - `public/world/sat/<tile>.webp` holds one picture of 128 by 128 pixels for each map tile. There are 4,896 files. Together they are 6.5 MB. The largest is 2.6 KB.
+- `public/world/city/<tile>.webp` holds a second picture for each tile, made by `pipeline/11_satellite_city.py`. The top half keeps the true surface colour with roofs. The bottom half holds the share of green plants, from the near infrared band. All files together are 6.1 MB. The satellite found 152 square km of green.
 - Roofs, roads and water are masked out and filled from the open ground near them. The game draws its own roofs and roads.
 - `public/world/far.webp` is the horizon picture. It is 3180 by 1700 pixels and 362 KB. It keeps roofs and roads. Open sea far from land is set to one colour, because each scene has its own sun glint.
 

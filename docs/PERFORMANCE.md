@@ -25,6 +25,9 @@ On 4 shared CPU cores, Node 22, no GPU. `PERF=out.json npx vitest run tests/perf
 - Workers unzip and mesh. The main thread uploads one tile per frame.
 - The game drops tiles behind you and frees their memory. A test checks both.
 - Models are Draco files with three detail levels for traffic. Textures are KTX2 and stay compressed on the graphics card.
+- The sun has three shadow rings: 24 m, 105 m and 620 m wide around you. The near ring redraws each frame, the middle one every second frame, the wide one every 14 frames. Only buildings, walls and landmarks draw into the wide ring.
+- Balconies are instances in cells of 250 m. The game draws them up to 130 m (medium), 300 m (high) or 480 m (ultra). The low tier has none.
+- Car paint mirrors the street on high and ultra. The game redraws one side of the reflection cube at a time.
 - Mirrors draw one per frame, in turn, and only in the cockpit.
 - The game lowers the tier when frames take too long, and raises it once when there is room.
 
