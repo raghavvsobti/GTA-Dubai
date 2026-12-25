@@ -54,20 +54,20 @@ const HAJAR = 50;
 const RELIEF = /* glsl */`
 float ridge(float n){return 1.-abs(2.*n-1.);}
 vec3 relief(float h,vec3 n,vec3 a,vec3 b){vec3 r=cross(b,n),q=cross(n,a);float d=dot(a,r);vec3 t=(dFdx(h)*r+dFdy(h)*q)*sign(d)/max(abs(d),1e-7);return -t*min(1.,1.1/max(length(t),1e-4));}
-// long dunes across the north-west wind: a slow rise and a steep lee side. x is the height, y the change of the colour
-vec2 dune(vec2 p,float fw){float a=wn(p,.012),b=wn(p,.05),u=dot(p,vec2(.016,.012))+a*2.6+b*.45,s=fract(u),e=.10+fwidth(u),w=smoothstep(0.,.72,s)*(1.-smoothstep(.76-e,1.,s)),k=smoothstep(.25,.7,a+.3*b)*(1.-smoothstep(3.,14.,fw));
- float h=w*5.2*k,c=(w-.5)*.14*k;
+// Shamal dunes. The wind comes from the northwest, so sand moves towards (.77,.64) here and every crest lies across it: a long soft rise, a shorter slip face. One dune is 64 m, a low swell on it 14 m. x is the height, y the change of the colour
+vec2 dune(vec2 p,float fw){float a=wn(p,.008),b=wn(p,.028),s=fract(dot(p,vec2(.012,.010))+a*.45+b*.06),w=s<.66?s/.66:(1.-s)/.34,k=(.35+.65*smoothstep(.2,.7,wn(p+140.,.01)))*(1.-smoothstep(6.,22.,fw));w=w*w*(3.-2.*w);
+ float h=w*6.2*k,c=(w-.5)*.13*k;
 #if QUALITY>1
- float v=dot(p,vec2(.082,.036))+b*3.+wn(p,.17)*.7,g=fract(v),z=smoothstep(0.,.7,g)*(1.-smoothstep(.72,1.,g)),m=1.-smoothstep(.6,2.5,fw);h+=z*.55*m*(.3+.7*b);c+=(z-.5)*.05*m;
+ float v=fract(dot(p,vec2(.054,.044))+a*2.+b*.3),z=v<.62?v/.62:(1.-v)/.38;z=z*z*(3.-2.*z);h+=z*.5*(.2+.8*b)*(1.-smoothstep(1.2,4.5,fw));
 #endif
  return vec2(h,c);}
 // broken stones: tilt of the face, width of the joint, random number of the stone
 vec4 stones(vec2 p,vec2 f){vec2 P=500.*f;float d1=9.,d2=9.;p*=f;vec2 i=floor(p),g=p-i,id=i;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(x,y),c=mod(i+o,P),v=o+.08+.84*vec2(h21(c+3.),h21(c+71.))-g;float e=dot(v,v);if(e<d1){d2=d1;d1=e;id=c;}else d2=min(d2,e);}return vec4(vec2(h21(id+17.),h21(id+5.))-.5,sqrt(d2)-sqrt(d1),h21(id+41.));}
 // rock of the Hajar: gullies, tilted beds on steep faces, split blocks with dark varnish, and pale scree in the gullies and at the foot. rgb is the colour, a the height, T the tilt of the blocks
-vec4 hajar(vec3 w,vec3 S,float slope,float fw,float gf,out vec2 T){vec2 q=w.xz+w.y*vec2(.55,-.4);float a=wn(q,.02),b=rn(q,.09,1.),c=rn(q,.51,-1.),g=ridge(rn(q,.04,-1.)),r=ridge(b);T=vec2(0.);
+vec4 hajar(vec3 w,vec3 S,float slope,float fw,float gf,out vec2 T){vec2 q=w.xz+w.y*vec2(.55,-.4);float a=mix(.5,wn(q,.02),1.-smoothstep(20.,70.,fw)),b=rn(q,.09,1.),c=rn(q,.51,-1.),g=ridge(rn(q,.04,-1.)),r=ridge(b);T=vec2(0.);
  float m0=1.-smoothstep(6.,20.,fw),m1=1.-smoothstep(1.,4.,fw),m2=1.-smoothstep(.3,1.2,fw),m3=1.-smoothstep(.05,.22,fw);
  float L=(w.y+b*6.+a*9.+c*1.6)*.22+dot(w.xz,vec2(.08,.05)),i=floor(L),bed=.5-.5*cos(6.2832*(L-i)),tone=mix(h21(vec2(mod(i,5.),3.7)),h21(vec2(mod(i+1.,5.),3.7)),smoothstep(.7,1.,L-i)),scree=smoothstep(.56,.26,g*.6+r*.4+.25*(c-.5))*smoothstep(.95,.45,slope),steep=smoothstep(.25,.7,slope);
- vec3 k=mix(S*.80,mix(vec3(.060,.049,.041),vec3(.165,.128,.098),clamp(a*.5+tone*.5*(.4+.6*steep)+.1,0.,1.)),.62);k*=mix(1.,.74+.40*bed,m1*(.3+.7*steep))*(.70+.50*mix(.5,c,m1))*(.80+.34*g);
+ vec3 k=mix(S*.80,mix(vec3(.060,.049,.041),vec3(.165,.128,.098),clamp(a*.5+tone*.5*(.4+.6*steep)+.1,0.,1.)),.62);k*=mix(1.,.74+.40*bed,m1*(.3+.7*steep))*(.70+.50*mix(.5,c,m1))*(.80+.34*mix(.6,g,1.-smoothstep(10.,40.,fw)))*(.80+.40*wn(q,.004));
  vec3 e=mix(S*1.05,vec3(.20,.165,.13),.35);float st=.5;
 #if QUALITY>1
  if(m1>.01){float j=wn(q,1.9)-.5;vec4 v=stones(q+vec2(c-.5+j*.5,b-c-j)*1.9,vec2(.44,.18));float o=smoothstep(.0,.05+.5*wn(q,.8)+fw*.3,v.z);k*=mix(1.,(.80+.36*v.w)*(.74+.26*o),m1*(1.-scree));T+=v.xy*1.2*m1*(1.-scree);}
@@ -76,8 +76,17 @@ vec4 hajar(vec3 w,vec3 S,float slope,float fw,float gf,out vec2 T){vec2 q=w.xz+w
 #else
  if(m1>.01){vec4 v=stones(q+vec2(c-.5,b-c)*1.6,vec2(1.1,.46));float z=mix(1.,(.70+.56*v.w)*(.70+.30*smoothstep(.0,.2+fw,v.z)),m1);k*=z;e*=mix(1.,z,.5);T+=v.xy*m1*(1.-.6*scree);}
 #endif
- e*=.74+.52*st;k=mix(k,e,scree*.85);return vec4(k,(g*3.6+r*1.5)*m0+bed*.5*(1.-smoothstep(.5,2.,gf))*steep*(1.-scree));}
+ e*=.74+.52*st;k=mix(k,e,scree*.68);return vec4(k,(g*3.6+r*1.5)*m0+bed*.5*(1.-smoothstep(.5,2.,gf))*steep*(1.-scree));}
 `;
+/** Open water, near and far. */
+const WATER = /* glsl */`{ vec2 p=vW.xz; float d=length(vViewPosition),t=uTime; vec2 a=texture2D(n_water,p/15.625+t*vec2(.013,.009)).xy*2.-1.,b=texture2D(n_water,p.yx/6.25+t*vec2(-.021,.017)).xy*2.-1.;
+#if QUALITY>1
+ vec2 c=texture2D(n_water,p/62.5-t*vec2(.004,.003)).xy*2.-1.;
+#else
+ vec2 c=vec2(0.);
+#endif
+ vec2 n=(a*.42+b.yx*.30+c*.38)*(1.+uWet*.8); gB=vec3(n.x,0.,-n.y)*.55; gRough=mix(.055,.24,smoothstep(20.,1400.,d));
+ float dp=wn(p,.006); diffuseColor.rgb=mix(vec3(.018,.050,.056),vec3(.030,.078,.080),dp); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.085,.06),uDust*.4); }`;
 let quality = 2;
 function patched(p: THREE.MeshStandardMaterialParameters, s: Patch, key: string) {
   const m = new THREE.MeshStandardMaterial(p), sets = s.sets ?? [], Q = quality;
@@ -191,14 +200,7 @@ bool bit(float f,float b){return mod(floor(f/b+.001),2.)>.5;}`,
 
   const water = patched({ color: 0xffffff, roughness: .08, metalness: 0 }, {
     sets: ['water'],
-    color: /* glsl */`{ vec2 p=vW.xz; float d=length(vViewPosition),t=uTime; vec2 a=texture2D(n_water,p/15.625+t*vec2(.013,.009)).xy*2.-1.,b=texture2D(n_water,p.yx/6.25+t*vec2(-.021,.017)).xy*2.-1.;
-#if QUALITY>1
- vec2 c=texture2D(n_water,p/62.5-t*vec2(.004,.003)).xy*2.-1.;
-#else
- vec2 c=vec2(0.);
-#endif
- vec2 n=(a*.42+b.yx*.30+c*.38)*(1.+uWet*.8); gB=vec3(n.x,0.,-n.y)*.55; gRough=mix(.055,.24,smoothstep(20.,1400.,d));
- float dp=wn(p,.006); diffuseColor.rgb=mix(vec3(.018,.050,.056),vec3(.030,.078,.080),dp); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.085,.06),uDust*.4); }`,
+    color: WATER,
   }, 'water');
 
   const building = patched({ roughness: .88, metalness: 0 }, {
@@ -218,19 +220,20 @@ bool bit(float f,float b){return mod(floor(f/b+.001),2.)>.5;}`,
   }, 'balcony');
 
   /** key and base add the Sentinel-2 colour of that map tile. Without them the painted ground map is used alone.
-   *  Open land (aOpen) carries ripples and the light of long dunes, lawns and the ground beside buildings and roads carry plain soil. In the tiles of the Hajar (uHajar) slopes turn to rock and flat ground to gravel. Heights are never changed, only the light. */
+   *  Open land (aOpen) carries ripples and the light of long dunes (2 marks a mesh that has real dunes, it keeps the ripples only), lawns and the ground beside buildings and roads carry plain soil. In the tiles of the Hajar (uHajar) slopes turn to rock and flat ground to gravel. Heights are never changed, only the light. */
   const ground = (map: THREE.Texture | null, key?: string, base = './world/') => {
     const m = patched({ map, color: 0xffffff, roughness: 1 }, {
       sets: ['sand', 'grass', 'concrete'],
       vert: 'attribute float aOpen;varying float vOpen;varying vec3 vLoc;\n', vertMain: 'vLoc=position;vOpen=aOpen;', frag: 'varying vec3 vLoc;varying float vOpen;uniform sampler2D uSat;uniform float uSatOn,uHajar;' + RELIEF,
       color: /* glsl */`{ vec2 p=vW.xz; at(p); vec3 M=diffuseColor.rgb; float gr=smoothstep(.015,.07,M.g-M.r*1.02),grey=(1.-smoothstep(.12,.32,(M.r-M.b)/max(M.r,.01)))*(1.-gr);
  vec3 S=M*mix(vec3(.62,.62,.70),vec3(.70,.625,.525),grey); if(uSatOn>.5){ vec2 u=vec2(vLoc.x,1000.+vLoc.z)/1000.; u=(u*127.+.5)/128.; vec3 q=texture2D(uSat,u).rgb; float ls=dot(q,vec3(.3,.59,.11)),lm=dot(S,vec3(.3,.59,.11)); gr=max(gr,smoothstep(-.012,.020,q.g-q.r)); S=mix(q,S*ls/max(lm,.01),mix(.20,.45,max(gr,grey))); }
- float open_=(1.-gr)*(1.-grey),fw=sqrt(length(gDx)*length(gDy)),gf=max(length(gDx),length(gDy)),H=0.; /* gf: the long side of the pixel on the ground, relief ends before it covers a crest */ vec2 Tl=vec2(0.);float warm=smoothstep(.36,.47,(S.r-S.b)/max(S.r,.01)); vec3 N=vWN,dX=dFdx(vW),dY=dFdy(vW);
+ float open_=(1.-gr)*(1.-grey),fw=sqrt(length(gDx)*length(gDy)),gf=max(length(gDx),length(gDy)),Hs=0.,Hr=0.,wild=0.; /* heights of sand and rock. gf: the long side of the pixel on the ground, relief ends before it covers a crest */ vec2 Tl=vec2(0.);float warm=smoothstep(.36,.47,(S.r-S.b)/max(S.r,.01)); vec3 N=vWN,dX=dFdx(vW),dY=dFdy(vW);
  if(uHajar>.5&&N.y>.9999){ N=normalize(cross(dX,dY)); N*=N.y<0.?-1.:1.; } /* pieces beside roads and water carry no slope of their own */
- float slope=length(N.xz)/max(N.y,.05),rock=uHajar*smoothstep(.10,.27,slope+.07*(wn(p,.05)-.5))*(1.-gr*.8),grav=uHajar*(1.-warm)*(1.-gr)*(1.-rock),rip=open_*(1.-rock)*(1.-grav)*smoothstep(.35,.75,vOpen+.5*(wn(p,.06)-.5));
+ float slope=length(N.xz)/max(N.y,.05),rock=uHajar*smoothstep(.10,.27,slope+.07*(wn(p,.05)-.5))*(1.-gr*.8),grav=uHajar*(1.-warm)*(1.-gr)*(1.-rock),rip=open_*(1.-rock)*(1.-grav)*smoothstep(.12,.62,vOpen+.24*(wn(p,.06)-.5));
  TX a; if(rip>.99)a=${T('sand', 'p')}; else { a=${T('concrete', 'p')}; a.c=mix(vec3(1.),a.c,1.5)*(.90+.20*wn(p,1.3)); if(rip>.01){ TX b=${T('sand', 'p')}; a=mx(a,b,rip); } }
  vec3 c=S*a.c; TX t=a;
- if(rip>.01){ vec2 d=dune(p,fw); d*=rip*mix(.35,1.,warm)*max(uHajar,smoothstep(15.,60.,vW.y)); H+=d.x; c*=1.+d.y; }
+ wild=(1.-gr)*(1.-rock)*(1.-grav)*smoothstep(.0,1.,vOpen)*step(vOpen,1.5)*mix(.3,1.,warm)*max(uHajar,smoothstep(15.,60.,vW.y));
+ if(wild>.004){ vec2 d=dune(p,fw); Hs=d.x; c*=1.+d.y*wild; }
  if(grav>.01){ float k=grav*(1.-grey),u=wn(p,.45),m=k*(1.-smoothstep(.06,.3,fw)); c*=mix(1.,.80+.40*u,k);
 #if QUALITY>1
  if(m>.01){ vec4 v=stones(p,vec2(5.2,4.4)); float o=smoothstep(.0,.2+fw*3.,v.z),z=smoothstep(.45,.75,v.w*.7+u*.4); c*=mix(1.,mix(1.,(.62+.7*v.w)*(.6+.4*o),z),m); Tl+=v.xy*.6*z*m; }
@@ -242,14 +245,30 @@ bool bit(float f,float b){return mod(floor(f/b+.001),2.)>.5;}`,
 #if QUALITY>1
  bool ex=abs(N.x)>abs(N.z); gDx=ex?dX.zy:dX.xy; gDy=ex?dY.zy:dY.xy; vec2 pv=ex?vW.zy:vW.xy; b=mx(b,${T('concrete', 'pv')},smoothstep(.35,.8,slope)); at(p);
 #endif
- vec2 q; vec4 R=hajar(vW,S,slope,fw,gf,q); Tl+=q*rock; vec3 k=R.rgb*mix(vec3(1.),b.c,.8); c=mix(c,k,rock); t=mx(t,b,rock); t.n.z=mix(t.n.z,.94,rock); H+=R.a*rock; }
+ vec2 q; vec4 R=hajar(vW,S,slope,fw,gf,q); Tl+=q*rock; vec3 k=R.rgb*mix(vec3(1.),b.c,.8); c=mix(c,k,rock); t=mx(t,b,rock); t.n.z=mix(t.n.z,.94,rock); Hr=R.a; }
  if(gr>.01){ TX b=${T('grass', 'p')}; float k=clamp(gr+(b.n.w-.62)*2.*gr*(1.-gr)-(1.-sward(p,0.))*.75*gr,0.,1.); c=mix(c,b.c*mix(vec3(.074,.094,.039),S,.45)*(.82+.36*wn(p,.05))*turf(p),k); t=mx(t,b,k); }
  if(grey>.01){ TX b=${T('concrete', 'p')}; vec2 g=abs(fract(p/2.5)-.5),w=max((abs(gDx)+abs(gDy))/2.5,vec2(1e-4)); float j=max(smoothstep(.494-w.x,.5,g.x)*min(1.,.012/w.x),smoothstep(.494-w.y,.5,g.y)*min(1.,.012/w.y)); float k=grey*smoothstep(.12,.24,wn(p,.13)*.6+wn(p,1.1)*.4+.06); c=mix(c,b.c*S*(1.-.3*j),k); t=mx(t,b,k); }
  float big=wn(p,.018),mid=wn(p,.11); c*=(.86+.28*big)*(.90+.20*mid);
- use(t); gB=flatB(t.n.xy)*mix(1.,.45,grey)+N-vWN+relief(H,N,dX,dY)*(1.-smoothstep(3.,10.,gf))+vec3(Tl.x,0.,Tl.y); c=mix(c,vec3(.36,.275,.19)*a.c,uDust*.35*(1.-gr*.5)); diffuseColor.rgb=c*(1.-.40*uWet); gRough=mix(gRough,.5,uWet*.7); }`,
+ use(t); gB=flatB(t.n.xy)*mix(1.,.45,grey)+N-vWN+(relief(Hs,N,dX,dY)*wild+relief(Hr,N,dX,dY)*rock)*(1.-smoothstep(3.,10.,gf))+vec3(Tl.x,0.,Tl.y); c=mix(c,vec3(.36,.275,.19)*a.c,uDust*.35*(1.-gr*.5)); diffuseColor.rgb=c*(1.-.40*uWet); gRough=mix(gRough,.5,uWet*.7); }`,
       emissive: 'totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.74,.44)*.05*uNight;',
     }, 'ground');
     m.name = 'ground'; m.userData.uniforms = { uSat: { value: null }, uSatOn: { value: 0 }, uHajar: { value: 0 } }; if (key) attachSat(m, key, base); return m;
+  };
+
+  /** The land beyond the loaded tiles with the colours and the rock of the tiles. Alpha of the picture is the water mask, uHave the loaded map squares: the picture sinks under them and is left out where their neighbours are loaded too. */
+  const far = (map: THREE.Texture, have: THREE.Texture, cells: THREE.Vector2) => {
+    const m = patched({ map, color: 0xffffff, roughness: 1 }, {
+      sets: ['water'], vert: 'attribute float aSink;varying vec2 vCell;varying float vX;uniform sampler2D uHave;uniform vec2 uCells;\n', vertMain: 'vCell=uv*uCells;vX=position.x;transformed.y-=aSink*smoothstep(0.,.2,texture2D(uHave,uv).r);vW.y=transformed.y;',
+      frag: 'varying vec2 vCell;varying float vX;uniform sampler2D uHave;uniform vec2 uCells;' + RELIEF,
+      color: /* glsl */`{ if(texture2D(uHave,(floor(vCell)+.5)/uCells).r>.9)discard;
+ vec2 p=vW.xz; at(p); vec3 S=diffuseColor.rgb,N=vWN,dX=dFdx(vW),dY=dFdy(vW); float wet=2.*(1.-diffuseColor.a),e=max(fwidth(wet)*.7,.02),fw=sqrt(length(gDx)*length(gDy)),gf=max(length(gDx),length(gDy)),slope=length(N.xz)/max(N.y,.05); wet=smoothstep(.5-e,.5+e,wet); diffuseColor.a=1.;
+ float rock=step(${HAJAR * 1000}.,vX)*smoothstep(.10,.27,slope+.07*(wn(p,.05)-.5))*(1.-.8*smoothstep(-.012,.020,S.g-S.r)),Hr=0.; vec3 c=S;
+ if(rock>.01){ vec2 q; vec4 R=hajar(vW,S,slope,fw,gf,q); c=mix(c,R.rgb,rock); Hr=R.a; }
+ vec3 land=mix(c*(.86+.28*wn(p,.018))*(.90+.20*wn(p,.11)),vec3(.36,.275,.19),uDust*.35)*(1.-.40*uWet),B=relief(Hr,N,dX,dY)*rock*(1.-smoothstep(3.,10.,gf));
+ ${WATER} diffuseColor.rgb=mix(land,diffuseColor.rgb,wet); gB=mix(B,gB+vec3(0.,1.,0.)-N,wet); gRough=mix(1.,gRough,wet); }`,
+      emissive: 'totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.74,.44)*.05*uNight;',
+    }, 'far');
+    m.userData.uniforms = { uHave: { value: have }, uCells: { value: cells } }; return m;
   };
 
   const decal = patched({ map: typeof document === 'undefined' ? null : decalAtlas(q > 1 ? 256 : 128), transparent: true, roughness: .62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -4 }, {
@@ -267,7 +286,7 @@ bool bit(float f,float b){return mod(floor(f/b+.001),2.)>.5;}`,
     frag: 'varying vec3 vTint;', color: 'diffuseColor.rgb=clamp(vTint,vec3(.022,.034,.012),vec3(.25,.24,.12))*(1.-.25*uWet); /* tiny blades read the tint outside their edge */gRough=mix(.82,.5,uWet);gB=gl_FrontFacing?vec3(0.):vec3(0.,2.,0.); /* both sides catch the light like the lawn below */',
     emissive: 'totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.74,.44)*.05*uNight;',
   }, 'grass'); grass.userData.uniforms = { uEye: { value: new THREE.Vector3() } }; grass.name = 'grass';
-  return { road, walk, wall, water, building, balcony, ground, decal, grass };
+  return { road, walk, wall, water, building, balcony, ground, far, decal, grass };
 }
 export type Materials = ReturnType<typeof makeMaterials>;
 

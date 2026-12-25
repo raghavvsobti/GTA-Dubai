@@ -1,11 +1,43 @@
 import * as THREE from 'three';
-import { env } from './materials';
+import { gunzip } from '../core/tile';
 import type { Scene3 } from './scene';
 
-/** Coarse terrain of the whole emirate with a map picture on it. It sinks where detailed tiles are loaded. */
-export function farTerrain(f: { x0: number; y0: number; w: number; h: number; step: number; cols: number; rows: number; z: number[] }, url: string, s: Scene3) {
-  const n = f.cols * f.rows, p = new Float32Array(n * 3), uv = new Float32Array(n * 2), idx: number[] = []; for (let j = 0; j < f.rows; j++) for (let i = 0; i < f.cols; i++) { const k = j * f.cols + i, x = f.x0 + i * f.step, y = f.y0 + j * f.step; p.set([x, f.z[k], -y], k * 3); uv.set([(x - f.x0) / f.w, (y - f.y0) / f.h], k * 2); if (i && j) { const a = k - f.cols - 1, b = k - f.cols, c = k, d = k - 1; idx.push(a, b, c, a, c, d); } }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); const t = new THREE.TextureLoader().load(url); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-  const m = new THREE.MeshStandardMaterial({ map: t, roughness: 1 }); m.onBeforeCompile = q => { q.uniforms.uFar = env.uFar; q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nuniform float uFar;').replace('#include <project_vertex>', '{ vec4 wp = modelMatrix * vec4(transformed,1.); float d = distance(wp.xz, cameraPosition.xz); transformed.y -= 3. + 45.*(1.-smoothstep(uFar*.9, uFar*1.7+900., d)); }\n#include <project_vertex>'); };
-  const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = -1; o.position.set(-s.ox, 0, s.oy); return o;
+type Coarse = { x0: number; y0: number; w: number; h: number; step: number; cols: number; rows: number; z: number[] };
+const KM = 1000, NEAR = .5, INSIDE = 1;
+
+/** Flat 1 km grid of the map data. It stands in until the detailed shape is here, and stays when that file is missing. */
+function coarse(f: Coarse) {
+  const n = f.cols * f.rows, p = new Float32Array(n * 3), uv = new Float32Array(n * 2), idx: number[] = [];
+  for (let j = 0; j < f.rows; j++) for (let i = 0; i < f.cols; i++) { const k = j * f.cols + i, x = f.x0 + i * f.step, y = f.y0 + j * f.step; p.set([x, f.z[k], -y], k * 3); uv.set([(x - f.x0) / f.w, (y - f.y0) / f.h], k * 2); if (i && j) { const a = k - f.cols - 1, b = k - f.cols, c = k, d = k - 1; idx.push(a, b, c, a, c, d); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('aSink', new THREE.BufferAttribute(new Float32Array(n).fill(45), 1)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+/** Squares of 1 km, finer where the land is steep. pipeline/14_far.py describes the file. */
+function shaped(b: ArrayBuffer, f: Coarse) {
+  const [nx, ny] = new Uint16Array(b, 0, 2), N = nx * ny, level = new Uint8Array(b, 4, N), sink = new Uint8Array(b, 4 + N, N); let n = 0; for (const l of level) n += ((1 << l) + 1) ** 2;
+  const o = 4 + 2 * N, z = new Int16Array(b.slice(o, o + 2 * n)), e = new Int8Array(b, o + 2 * n, n), m = new Int8Array(b, o + 3 * n, n), p = new Float32Array(n * 3), q = new Float32Array(n * 3), uv = new Float32Array(n * 2), s = new Float32Array(n), idx: number[] = []; let k = 0;
+  for (let c = 0; c < N; c++) {
+    const l = 1 << level[c], X = c % nx, Y = c / nx | 0, w = l + 1;
+    for (let j = 0; j <= l; j++) for (let i = 0; i <= l; i++, k++) {
+      const u = X + i / l, v = Y + j / l, dx = -e[k] / 48, dy = -m[k] / 48, r = 1 / Math.hypot(dx, dy, 1); p.set([f.x0 + u * KM, z[k] / 2, -(f.y0 + v * KM)], k * 3); q.set([dx * r, r, -dy * r], k * 3); uv.set([u / nx, v / ny], k * 2); s[k] = sink[c];
+      if (i && j) (i + j) % 2 ? idx.push(k - w - 1, k - w, k, k - w - 1, k, k - 1) : idx.push(k - w - 1, k - w, k - 1, k - w, k, k - 1);
+    }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(q, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('aSink', new THREE.BufferAttribute(s, 1)); g.setIndex(idx); return g;
+}
+
+/** Land of the whole emirate beyond the loaded tiles, in the colours of the tiles. It sinks under loaded tiles and leaves out the squares inside them, so its rough shape never shows through. */
+export function farTerrain(f: Coarse, url: string, s: Scene3) {
+  const nx = Math.round(f.w / KM), ny = Math.round(f.h / KM), data = new Uint8Array(nx * ny), have = new THREE.DataTexture(data, nx, ny, THREE.RedFormat); have.minFilter = have.magFilter = THREE.LinearFilter; have.unpackAlignment = 1; have.needsUpdate = true;
+  const picture = (u: string, ok: (t: THREE.Texture) => void, no?: () => void) => new THREE.TextureLoader().load(u, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; ok(t); }, undefined, no);
+  const m = s.mats.far(new THREE.Texture(), have, new THREE.Vector2(nx, ny)), o = new THREE.Mesh(coarse(f), m); o.frustumCulled = false; o.renderOrder = -1; o.visible = false; o.position.set(-s.ox, 0, s.oy);
+  const own = (n: string) => new URL(`${import.meta.env.BASE_URL}assets/far/${n}`, document.baseURI).href, show = (t: THREE.Texture) => { m.map = t; m.needsUpdate = true; o.visible = true; };
+  picture(own('colour.webp'), show, () => picture(url, show));
+  void fetch(own('shape.bin.gz')).then(async r => { if (!r.ok) throw new Error(String(r.status)); const g = shaped(await gunzip(await r.arrayBuffer()), f); o.geometry.dispose(); o.geometry = g; }).catch(e => console.debug('far shape', e));
+  const L = new Set(s.world.tiles.keys()); let dirty = true; s.onTile.push(t => { L.add(t.key); dirty = true; }); s.onDrop.push(k => { L.delete(k); dirty = true; });
+  o.onBeforeRender = () => {
+    if (!dirty) return; dirty = false; data.fill(0);
+    for (const k of L) { const [x, y] = k.split('_').map(Number), i = x - f.x0 / KM, j = y - f.y0 / KM; if (i < 0 || j < 0 || i >= nx || j >= ny) continue; let all = true; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) all &&= L.has(`${x + a}_${y + b}`); data[j * nx + i] = 255 * (all ? INSIDE : NEAR); }
+    have.needsUpdate = true;
+  };
+  return o;
 }
