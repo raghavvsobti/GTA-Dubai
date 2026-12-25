@@ -53,9 +53,10 @@ export class Rail {
   trains(run: Run, t: number, day = 1, out: Train[] = []): Train[] {
     for (const [d, dt] of [[day, 0], [day - 1, 86400]] as const) { const D = this.departures(run, d), hold = SERVICE[run.line].turn; let i = D.length - 1; while (i >= 0 && D[i] - hold > t + dt) i--; for (; i >= 0 && t + dt - D[i] <= run.time + hold; i--) out.push(this.at(run, t + dt - D[i], d * 1000 + i)); } return out;
   }
-  private at(run: Run, e: number, n: number): Train {
-    const S = SERVICE[run.line], P = run.stops; if (e <= P[0].dep) return { run, n, s: P[0].s, v: 0, dwell: P[0].dep - e, next: 0 }; let i = 1; while (i < P.length - 1 && e > P[i].dep) i++;
-    const q = P[i]; if (e >= q.arr) return { run, n, s: q.s, v: 0, dwell: Math.max(.01, q.dep - e), next: i }; const from = P[i - 1], [d, v] = legPos(e - from.dep, q.s - from.s, S.vmax, S.acc); return { run, n, s: from.s + d, v, dwell: 0, next: i };
+  /** A train e seconds after its start. Give `o` to use it again. */
+  at(run: Run, e: number, n: number, o: Train = { run, n, s: 0, v: 0, dwell: 0, next: 0 }): Train {
+    const S = SERVICE[run.line], P = run.stops; o.v = o.dwell = 0; if (e <= P[0].dep) { o.s = P[0].s; o.dwell = P[0].dep - e; o.next = 0; return o; } let i = 1; while (i < P.length - 1 && e > P[i].dep) i++;
+    const q = P[i]; o.next = i; if (e >= q.arr) { o.s = q.s; o.dwell = Math.max(.01, q.dep - e); return o; } const from = P[i - 1], [d, v] = legPos(e - from.dep, q.s - from.s, S.vmax, S.acc); o.s = from.s + d; o.v = v; return o;
   }
   pose(run: Run, s: number, o: Pose = { x: 0, y: 0, z: 0, h: 0, pitch: 0 }): Pose {
     const S = run.s, q = Math.max(0, Math.min(run.len, s)); let a = 0, b = S.length - 1; while (b - a > 1) { const m = a + b >> 1; if (S[m] > q) b = m; else a = m; } const l = S[b] - S[a] || 1, u = (q - S[a]) / l; o.x = run.x[a] + (run.x[b] - run.x[a]) * u; o.y = run.y[a] + (run.y[b] - run.y[a]) * u; o.z = run.z[a] + (run.z[b] - run.z[a]) * u; o.h = Math.atan2(run.y[b] - run.y[a], run.x[b] - run.x[a]); o.pitch = Math.atan2(run.z[b] - run.z[a], l); return o;

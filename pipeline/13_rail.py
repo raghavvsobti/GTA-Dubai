@@ -107,7 +107,7 @@ def heights(tr, kind, at):
             for i in np.flatnonzero(m)[::2]: lb[i] = max([lb[i]] + [t + ROOM + HALL for t in (road_top(j, *p[i]) for j in roads_at(*p[i], 14)) if t < gs[i] + 7])
         if up[np.abs(s - a).argmin()]: lb[m] = max(lb[m].max(), gs[m].max() + (STATION_LIFT if kind == 1 else 8.5))
     z = lb.copy(); cut = np.flatnonzero(np.diff(up.astype(int)))
-    for i in cut: lb = np.where(up, np.minimum(lb, gs[i] + .037 * np.abs(s - s[i])), lb)
+    for i in cut: lb = np.where(up, np.minimum(lb, gs[i] - 4.6 + .037 * np.abs(s - s[i])), lb)
     parts = np.split(np.arange(n), cut + 1)
     for q in parts:
         if up[q[0]]:
@@ -117,7 +117,7 @@ def heights(tr, kind, at):
         else:
             ub = gs[q] - 14.0; ub = np.maximum(ub, max(gs[q].min() - 26, -26))
             for i in cut:
-                if q[0] - 1 <= i <= q[-1] + 1: ub = np.maximum(ub, gs[i] - .037 * np.abs(s[q] - s[i]))
+                if q[0] - 1 <= i <= q[-1] + 1: ub = np.maximum(ub, gs[i] - 4.6 - .037 * np.abs(s[q] - s[i]))
             z[q] = gaussian_filter1d(envelope(ub, s[q], .034, -1), 5, mode="nearest")
     z = gaussian_filter1d(z, 3); soft = gaussian_filter1d(z, 11)
     for i in cut: w = np.clip(1.6 - np.abs(s - s[i]) / 150, 0, 1); z = z * (1 - w) + soft * w
@@ -139,6 +139,35 @@ for en, ar, x, y, ref in stops:
     if old: old["lines"] = sorted({*old["lines"], *fam}); continue
     stations.append(dict(name=en, ar=ar, x=x, y=y, ref=ref, lines=sorted(fam)))
 
+# Every hall is the same model, so both tracks take its spacing there: 5 m between side platforms, 11.6 m around the island platform of the monorail. They return to the mapped course over 140 m.
+PAIRS = [("red_s", "red_n"), ("ja_s", "ja_n"), ("expo_s", "expo_n"), ("green_a", "green_b"), ("mono_a", "mono_b")]
+def beside(T0, U0):
+    c = T0["p"]; d, near = cKDTree(U0["p"]).query(c); u = np.gradient(c, axis=0); u /= np.hypot(*u.T)[:, None]; nn = np.c_[-u[:, 1], u[:, 0]]; side = gaussian_filter1d(np.sum((U0["p"][near] - c) * nn, 1), 12); return d, np.sum((U0["p"][near] - c) * nn, 1), nn * np.where(side < 0, -1.0, 1.0)[:, None], np.where(side < 0, -1.0, 1.0)
+# Two mapped tracks come as close as 0.6 m in places. A train is 2.78 m wide: at least 4.2 m between the middles.
+for a, b in PAIRS:
+    A, B = tracks[a], tracks[b]; new = []
+    for T0, U0 in ((A, B), (B, A)): d, off, n1, sd = beside(T0, U0); new.append(T0["p"] - gaussian_filter1d(n1 * np.where(d < 30, np.clip(4.2 - off * sd, 0, 5) / 2, 0)[:, None], 6, axis=0))
+    A["p"], B["p"] = new
+for a, b in PAIRS:
+    A, B = tracks[a], tracks[b]; new = [A["p"].copy(), B["p"].copy()]
+    for q in stations:
+        if FAMILY[a] not in q["lines"] or q["ref"] == "T": continue
+        o = np.array([q["x"], q["y"]]); da, db = np.hypot(*(A["p"] - o).T), np.hypot(*(B["p"] - o).T); i, j = int(da.argmin()), int(db.argmin())
+        if max(da[i], db[j]) > 60 or min(da[i], db[j]) > 40: continue
+        for k, (T0, U0, m, n) in enumerate(((A, B, i, j), (B, A, j, i))):
+            s0 = station_of(T0["p"]); at = s0[m]
+            if any(u <= at <= v for u, v in T0["tun"]): continue
+            c = T0["p"]; d, near = cKDTree(U0["p"]).query(c); u = np.gradient(c, axis=0); u /= np.hypot(*u.T)[:, None]; nn = np.c_[-u[:, 1], u[:, 0]]; side = np.sign(np.sum((U0["p"][near] - c) * nn, 1)); side = np.sign(np.sum(side[max(0, m - 8):m + 9])) or 1.0
+            gap = 5.0 if KIND[a] == 1 else 11.6; w = np.clip((62 + 140 - np.abs(s0 - at)) / 140, 0, 1); w = w * w * (3 - 2 * w); new[k] += gaussian_filter1d((nn * side * ((d - gap) / 2)[:, None]) * (w * (d < 40))[:, None], 5, axis=0)
+    A["p"], B["p"] = (np.c_[tuple(np.r_[c[:1, k], gaussian_filter1d(c[:, k], 2)[1:-1], c[-1:, k]] for k in (0, 1))] for c in new)
+
+# The two directions of the tram are mapped 2.6 m apart, a tram is 2.65 m wide: 3.6 m between the tracks.
+c = tracks["tram"]["p"]; u = np.gradient(c, axis=0); u /= np.hypot(*u.T)[:, None]; nn = np.c_[-u[:, 1], u[:, 0]]; mv = np.zeros_like(c)
+for i in range(len(c)):
+    v = c - c[i]; d = np.hypot(*v.T); d[max(0, i - 60):i + 61] = 99; j = int(d.argmin())
+    if d[j] < 3.6 and u[i] @ u[j] < -.8: mv[i] = -nn[i] * np.sign(v[j] @ nn[i]) * (3.6 - d[j]) / 2
+tracks["tram"]["p"] = c + gaussian_filter1d(mv, 6, axis=0)
+
 def add_heights(master, slave):
     t = tracks[master]; s = station_of(t["p"]); at = [s[np.hypot(*(t["p"] - [q["x"], q["y"]]).T).argmin()] for q in stations if FAMILY[master] in q["lines"] and np.hypot(*(t["p"] - [q["x"], q["y"]]).T).min() < 60 and (q["ref"] == "T") == (KIND[master] == 3)]
     t["z"], t["up"], t["g"] = heights(t, KIND[master], at)
@@ -154,7 +183,7 @@ FOOT = {1: 1.15, 2: .8}; fails = []
 def free(x, y, r): return not any(E[i]["c"] <= 8 and road_top(i, x, y) < 90 for i in roads_at(x, y, r))
 def deck(master, slave, skip=()):
     t, u = tracks[master], tracks[slave]; P = t["p"]; Q = u["p"][t["i"]]; near = t["d"] < 9; C = np.where(near[:, None], (P + Q) / 2, P); W = np.where(near, t["d"], 0); out = []
-    ok = t["up"] & (t["z"] - t["g"] > -.5)
+    ok = t["up"].copy()
     for a, b in skip: ok &= ~((station_of(P) > a) & (station_of(P) < b))
     for q in np.split(np.arange(len(P)), np.flatnonzero(np.diff(ok.astype(int)) | (np.diff(near.astype(int)) != 0)) + 1):
         if len(q) < 3 or not ok[q[0]]: continue
@@ -194,8 +223,9 @@ for D in decks:
         piers.append([x, y, z, H[i], kind, c[i, 4], o, g])
 
 # ---------------------------------------------------------------- stations on the tracks
-RAIL = {"metro_shell": 10.6, "metro_entrance": 0, "tram_stop": 0, "mono_station": 8.5}
-SIZE = {"metro_shell": ([112, 30], 20.5, 0), "metro_entrance": ([22, 9], 6.4, 0), "tram_stop": ([46, 15], 4.6, 0), "mono_station": ([66, 24], 17.5, 0)}; land = []
+HI = {"Atlantis Aquaventure": "अटलांटिस एक्वावेंचर", "The Pointe": "द पॉइंट", "Palm Jumeirah Mall": "पाम जुमेराह मॉल", "Al-Ittihad Park": "अल इत्तिहाद पार्क", "Palm Gateway": "पाम गेटवे", "Al Fardan Exchange": "अल फ़रदान एक्सचेंज", "Sobha Realty": "शोभा रियल्टी", "DMCC": "डीएमसीसी", "National Paints": "नेशनल पेंट्स", "Ibn Battuta": "इब्न बतूता", "The Gardens": "द गार्डन्स", "Discovery Gardens": "डिस्कवरी गार्डन्स", "Al Furjan": "अल फ़ुरजान", "Energy": "एनर्जी", "Dubai Investment Park": "दुबई इन्वेस्टमेंट पार्क", "Danube": "दानुबे", "Life Pharmacy": "लाइफ़ फ़ार्मेसी", "Expo City Dubai": "एक्सपो सिटी दुबई", "Jumeirah Golf Estates": "जुमेराह गोल्फ़ एस्टेट्स", "Dubai Internet City": "दुबई इंटरनेट सिटी", "InsuranceMarket": "इंश्योरेंस मार्केट", "Mall of the Emirates": "मॉल ऑफ़ द एमिरेट्स", "Equiti": "इक्विटी", "Garmin": "गार्मिन", "Financial Centre": "फ़ाइनेंशियल सेंटर", "Burj Khalifa / Dubai Mall": "बुर्ज ख़लीफ़ा / दुबई मॉल", "Business Bay": "बिज़नेस बे", "Emirates Towers": "एमिरेट्स टावर्स", "World Trade Centre": "वर्ल्ड ट्रेड सेंटर", "max": "मैक्स", "ADCB": "एडीसीबी", "Bur Juman": "बुर जुमान", "Sharaf DG": "शराफ़ डीजी", "Gold Souq": "गोल्ड सूक़", "Al Ras": "अल रास", "Al Ghubaiba": "अल ग़ुबैबा", "Union": "यूनियन", "Baniyas Square": "बनीयास स्क्वायर", "Salah Al Din": "सलाह अल दीन", "Abu Baker Al Siddique": "अबू बक्र अल सिद्दीक़", "Al Rigga": "अल रिग्गा", "Dubai Airport Free Zone": "दुबई एयरपोर्ट फ़्री ज़ोन", "Abu Hail": "अबू हेल", "Al Nahda": "अल नहदा", "Stadium": "स्टेडियम", "Al Qiyadah": "अल क़ियादा", "Al Qusais": "अल क़ुसैस", "e&": "ई एंड", "Deira City Centre": "देरा सिटी सेंटर", "Al Garhoud": "अल गरहूद", "Oud Metha": "ऊद मेथा", "Airport Terminal 1": "एयरपोर्ट टर्मिनल 1", "Airport Terminal 3": "एयरपोर्ट टर्मिनल 3", "Emirates": "एमिरेट्स", "Dubai Healthcare City": "दुबई हेल्थकेयर सिटी", "Al Jadaf": "अल जदाफ़", "Creek": "क्रीक", "Centrepoint": "सेंटरपॉइंट", "Palm Jumeirah": "पाम जुमेराह", "Media City": "मीडिया सिटी", "Mina Seyahi": "मीना सियाही", "Marina Towers": "मरीना टावर्स", "Dubai Marina": "दुबई मरीना", "Jumeirah Beach Residence 1": "जुमेराह बीच रेज़िडेंस 1", "Jumeirah Beach Residence 2": "जुमेराह बीच रेज़िडेंस 2", "Dubai Marina Mall": "दुबई मरीना मॉल", "Jumeirah Lakes Towers": "जुमेराह लेक्स टावर्स", "Knowledge Village": "नॉलेज विलेज", "Al Sufouh": "अल सुफ़ूह"}
+RAIL = {"metro_shell": 10.6, "metro_entrance": 0, "tram_stop": 0, "tram_stop_one": 0, "mono_station": 8.5}
+SIZE = {"metro_shell": ([112, 30], 20.5, 0), "metro_entrance": ([22, 9], 6.4, 0), "tram_stop": ([46, 15], 4.35, 0), "tram_stop_one": ([46, 11], 4.35, 0), "mono_station": ([66, 24], 17.5, 0)}; land = []
 for q in stations:
     f = next(l for l in ("red", "green", "tram", "mono") if l in q["lines"]); cand = [k for k in tracks if FAMILY[k] == f]; k = min(cand, key=lambda k: np.hypot(*(tracks[k]["p"] - [q["x"], q["y"]]).T).min()); t = tracks[k]; i = int(np.hypot(*(t["p"] - [q["x"], q["y"]]).T).argmin()); i = min(max(i, 3), len(t["p"]) - 4)
     a = t["p"][i]; h = math.atan2(*(t["p"][i + 3] - t["p"][i - 3])[::-1]); o = next((m for m in tracks if m != k and FAMILY[m] == f and m.split("_")[0] == k.split("_")[0]), None); c = a.copy()
@@ -256,11 +286,17 @@ R = lambda v, d=2: round(float(v), d)
 bt = pq.read_table(RAW / "building.parquet", columns=["geometry", "height", "num_floors"]); bg = to_local(shapely.from_wkb(bt["geometry"].to_numpy(zero_copy_only=False))); btree = shapely.STRtree(bg)
 rect = lambda x, y, h, l, w: shapely.affinity.translate(shapely.affinity.rotate(shapely.box(-l / 2, -w / 2, l / 2, w / 2), h, origin=(0, 0), use_radians=True), x, y)
 ring = lambda g: [[R(a, 1), R(b, 1)] for a, b in shapely.get_coordinates(g)[:-1]]
-def row(q, id, model, x, y, h, base, clear): l, w = SIZE[model][0]; land.append(dict(id=id, name=q["name"] + (" Tram Station" if model == "tram_stop" else " Monorail Station" if model == "mono_station" else " Metro Station"), ar="محطة " + q["ar"] if q["ar"] else "", hi="", x=R(x, 1), y=R(y, 1), rot=R(math.degrees(h) % 360, 1), size=[l, w], height=SIZE[model][1], clear=0, **({"clear_poly": clear} if clear else {}), base=R(base), model=model))
+def row(q, id, model, x, y, h, base, clear): l, w = SIZE[model][0]; land.append(dict(id=id, name=q["name"] + (" Tram Station" if model.startswith("tram_stop") else " Monorail Station" if model == "mono_station" else " Metro Station"), ar="محطة " + q["ar"] if q["ar"] else "", hi=HI.get(q["name"], ""), x=R(x, 1), y=R(y, 1), rot=R(math.degrees(h) % 360, 1), size=[l, w], height=SIZE[model][1], clear=0, **({"clear_poly": clear} if clear else {}), base=R(base), model=model))
 lost = []
 for q in stations:
     x, y, h = q["x"], q["y"], q["h"]
-    if q["ref"] == "T": row(q, q["id"], "tram_stop", x, y, h, q["z"], [ring(rect(x, y, h, 50, 16))]); continue
+    if q["ref"] == "T":
+        t = tracks["tram"]["p"]; d = np.hypot(*(t - [x, y]).T); at = [i for i in range(3, len(d) - 3) if d[i] < 22 and d[i] == d[max(0, i - 12):i + 13].min()]; q["one"] = True
+        if len(at) == 2 and np.hypot(*(t[at[0]] - t[at[1]])) < 6: q["x"], q["y"] = x, y = [float(v) for v in (t[at[0]] + t[at[1]]) / 2]; row(q, q["id"], "tram_stop", x, y, h, q["z"], [ring(rect(x, y, h, 50, 16))]); continue
+        for n, i in enumerate(at): # one track: the platform stands on the side with more room
+            u, v = (float(k) for k in t[i]); k = math.atan2(*(t[i + 3] - t[i - 3])[::-1]); room = lambda k: min([lines[j].distance(rect(u - math.sin(k) * 3.4, v + math.cos(k) * 3.4, k, 44, 4)) - half[j] for j in roads_at(u, v, 40)] or [9]); k = max((k, k + math.pi), key=room)
+            row(q, q["id"] + ("" if n == 0 else "_b"), "tram_stop_one", u, v, k, q["z"], [ring(rect(u, v, k, 50, 12))]); print("  tram stop", q["name"], "room beside the platform", round(room(k), 1))
+        continue
     if "mono" in q["lines"]: row(q, q["id"], "mono_station", x, y, h, q["z"] - RAIL["mono_station"], [ring(rect(x, y, h, 70, 27))]); continue
     if q["up"]: row(q, q["id"], "metro_shell", x, y, h, q["z"] - RAIL["metro_shell"], [ring(rect(x, y, h, 116, 34))]); continue
     # An underground station shows its entrances: free ground beside a road, one on each side if there is room.
