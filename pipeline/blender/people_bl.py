@@ -3,7 +3,7 @@ import bpy, os, math
 import numpy as np
 
 
-def scene(threads=4):
+def scene(threads=3):
     bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene; s.render.engine = 'CYCLES'; s.cycles.device = 'CPU'; s.render.threads_mode = 'FIXED'; s.render.threads = threads; s.world = bpy.data.worlds.new('w'); return s
 
 
@@ -42,6 +42,14 @@ def reduce(V, T, n, w=None, attrs=None, sym=False):
     r = arrays(o, True); drop(o); return r
 
 
+def lower(V, T, uv, n, w=None, attrs=None):
+    """reduce() that keeps the UV of the corners, so that every level uses the same picture. w = 0..1 per vertex, high keeps detail. Edges of the islands stay."""
+    k = np.column_stack([T.ravel(), np.round(uv.reshape(-1, 2) * 1e5).astype(np.int64)]); u = np.unique(k, axis=0); seam = np.bincount(u[:, 0], minlength=len(V)) > 1; w = np.maximum(np.zeros(len(V)) + .1 if w is None else w, seam * .6)
+    o = obj(V, T, 'r', attrs); o.data.uv_layers.new(name='UVMap').data.foreach_set('uv', uv.astype(np.float32).ravel()); m = o.modifiers.new('d', 'DECIMATE'); m.ratio = min(1, n / len(T)); m.use_collapse_triangulate = True; g = o.vertex_groups.new(name='w'); lv = np.round((1 - np.clip(w, 0, 1)) * 20).astype(int)
+    for q in np.unique(lv): g.add(np.nonzero(lv == q)[0].tolist(), float(q / 20), 'REPLACE')
+    m.vertex_group = 'w'; m.vertex_group_factor = 1; me = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); me.calc_loop_triangles(); L = np.zeros(len(me.loop_triangles) * 3, np.int32); me.loop_triangles.foreach_get('loops', L); q = np.zeros(len(me.loops) * 2, np.float32); me.uv_layers[0].data.foreach_get('uv', q); a, t, A = arrays(o, True); drop(o); return a, t, q.reshape(-1, 2)[L].reshape(-1, 3, 2).astype(float), A
+
+
 def edit(o):
     bpy.ops.object.select_all(action='DESELECT'); bpy.context.view_layer.objects.active = o; o.select_set(True); bpy.ops.object.mode_set(mode='EDIT')
 
@@ -64,6 +72,55 @@ def unfold(V, T, seg, side=None):
         if np.linalg.norm(g) > 1e-6: g = g / np.linalg.norm(g); X = X @ np.array([[g[1], g[0]], [-g[0], g[1]]])
         uv[i] = X.reshape(-1, 3, 2)
     return uv, isl
+
+
+def spread(V, T, rounds=80):
+    """Flattens one open piece of surface. Starts from a net with its border on a circle, which cannot fold, and relaxes it towards true lengths. Returns UV per vertex in cm."""
+    from scipy.sparse import coo_matrix, diags
+    from scipy.sparse.linalg import splu, spsolve
+    n = len(V); e = np.stack([T, np.roll(T, -1, 1)], -1).reshape(-1, 2); have = set(map(tuple, e.tolist())); nx = {}
+    for a, b in e.tolist():
+        if (b, a) not in have: nx.setdefault(a, []).append(b)
+    loops = []
+    while nx:
+        a = next(iter(nx)); l = [a]; b = nx[a].pop(); nx = {k: q for k, q in nx.items() if q}
+        while b != a and b in nx: l.append(b); c = nx[b].pop(); nx = nx if nx[b] else {k: q for k, q in nx.items() if q}; b = c
+        loops.append(l)
+    B = np.array(max(loops, key=lambda l: np.linalg.norm(np.diff(V[l], axis=0), axis=1).sum())); L = np.linalg.norm(V[np.roll(B, -1)] - V[B], axis=1); t = np.r_[0, np.cumsum(L)[:-1]] / L.sum() * 2 * np.pi
+    w = np.maximum(1 / np.maximum(np.linalg.norm(V[e[:, 0]] - V[e[:, 1]], axis=1), 1e-3), 1e-3); W = coo_matrix((np.r_[w, w], (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), (n, n)).tocsr(); free = np.ones(n, bool); free[B] = False; area = np.linalg.norm(np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), axis=1) / 2; r = np.sqrt(area.sum() / np.pi); U = np.zeros((n, 2)); U[B] = np.column_stack([np.cos(t), np.sin(t)]) * r; Lp = diags(np.asarray(W.sum(1)).ravel()) - W; f = np.nonzero(free)[0]; fix = splu(Lp[f][:, f].tocsc()); rhs = -(Lp[f][:, B] @ U[B]); U[f] = np.column_stack([fix.solve(rhs[:, i]) for i in (0, 1)])
+    # true shape of every triangle in its own plane
+    a, b, c = V[T[:, 0]], V[T[:, 1]], V[T[:, 2]]; x = np.linalg.norm(b - a, axis=1); ex = (b - a) / np.maximum(x, 1e-9)[:, None]; cx = ((c - a) * ex).sum(1); cy = 2 * area / np.maximum(x, 1e-9); P = np.zeros((len(T), 3, 2)); P[:, 1, 0] = x; P[:, 2, 0] = cx; P[:, 2, 1] = cy
+    cot = np.zeros((len(T), 3))
+    for i in range(3): j, k = (i + 1) % 3, (i + 2) % 3; p, q = P[:, j] - P[:, i], P[:, k] - P[:, i]; cot[:, i] = (p * q).sum(1) / np.maximum(p[:, 0] * q[:, 1] - p[:, 1] * q[:, 0], 1e-9)
+    cot = np.clip(cot, .05, 12); I, J, Q, tri, D = [], [], [], [], []
+    for i in range(3): j, k = (i + 1) % 3, (i + 2) % 3; I.append(T[:, j]); J.append(T[:, k]); Q.append(cot[:, i]); D.append(P[:, j] - P[:, k])
+    pull = np.ones(len(T)); solve = None
+    for it in range(rounds):
+        if it % 10 == 0:  # triangles that are folded or squeezed get more weight
+            if it: s1 = np.abs(np.linalg.det(M)); dt = np.linalg.det(M); pull = np.clip(pull * np.where(dt < .1, 4., np.clip(1 / np.maximum(dt, .1), .7, 2.)), 1, 60)
+            A = coo_matrix((np.concatenate([q * pull for q in Q]), (np.concatenate(I), np.concatenate(J))), (n, n)).tocsr(); A = A + A.T; H = diags(np.asarray(A.sum(1)).ravel() + 1e-7) - A; solve = splu(H.tocsc())
+        E = np.stack([U[I[i]] - U[J[i]] for i in range(3)], 1); Ds = np.stack(D, 1); S = np.einsum('ti,tia,tib->tab', cot, E, Ds); ua, sv, vt = np.linalg.svd(S); g = np.sign(np.linalg.det(ua @ vt)); ua[:, :, 1] *= g[:, None]; R = ua @ vt; b2 = np.zeros((n, 2))
+        for i in range(3): d = (cot[:, i] * pull)[:, None] * np.einsum('tab,tb->ta', R, D[i]); np.add.at(b2, I[i], d); np.add.at(b2, J[i], -d)
+        U = np.column_stack([solve.solve(b2[:, i]) for i in (0, 1)]); X = np.stack([U[T[:, 1]] - U[T[:, 0]], U[T[:, 2]] - U[T[:, 0]]], -1); Y = np.stack([P[:, 1], P[:, 2]], -1); M = X @ np.linalg.inv(Y + np.eye(2) * 1e-9)
+    return U, np.linalg.det(M)
+
+
+def flat(V, T, seg, deep=2):
+    """UV per corner with one island per connected part of a segment, by spread()."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    uv = np.zeros((len(T), 3, 2)); isl = np.zeros(len(T), int); left = np.zeros(len(T), bool); m = 0; bad = 0
+    for s in np.unique(seg):
+        f = np.nonzero(seg == s)[0]; t = T[f]; u = np.unique(t); q = np.searchsorted(u, t); k = np.concatenate([q[:, [0, 1]], q[:, [1, 2]]]); c = connected_components(coo_matrix((np.ones(len(k)), (k[:, 0], k[:, 1])), (len(u), len(u))), False)[1][q[:, 0]]
+        for p in np.unique(c):
+            g = f[c == p]; w = np.unique(T[g]); t = np.searchsorted(w, T[g]); P = V[w]
+            if len(g) < 3: a, b, d = P[t[:, 0]], P[t[:, 1]], P[t[:, 2]]; x = np.linalg.norm(b - a, axis=1); e = (b - a) / np.maximum(x, 1e-9)[:, None]; uv[g, 1, 0] = x; uv[g, 2, 0] = ((d - a) * e).sum(1); uv[g, 2, 1] = np.linalg.norm(np.cross(b - a, d - a), axis=1) / np.maximum(x, 1e-9); isl[g] = m + np.arange(len(g)); uv[g, :, 1] += np.arange(len(g))[:, None] * 9; m += len(g); continue
+            U, det = spread(P, t); X = U - U.mean(0); g2 = X.T @ (P[:, 1] - P[:, 1].mean()); g2 = g2 / max(np.linalg.norm(g2), 1e-9); X = X @ np.array([[g2[1], g2[0]], [-g2[0], g2[1]]]); uv[g] = X[t]; isl[g] = m; m += 1
+            if (det <= 0).any() and len(g) > 30: left[g[det <= 0]] = True
+            else: bad += (det <= 0).sum()
+    if left.any() and deep:  # what still folds, mostly hidden pockets, becomes islands of its own
+        near = np.zeros(len(V), bool); near[T[left]] = True; more = left | (near[T].sum(1) > 1); u2, i2, bad = flat(V, T[more], np.zeros(more.sum(), int), deep - 1); uv[more] = u2; isl[more] = i2 + m; isl = np.unique(isl, return_inverse=True)[1]
+    return uv, isl, bad
 
 
 def calm(T, seg, n=3):
@@ -119,6 +176,18 @@ def raster(T, uv, size, vals, grow=6):
         if abs(d) < 1e-9 or x1 <= x0 or y1 <= y0: continue
         X, Y = np.meshgrid(np.arange(x0, x1), np.arange(y0, y1)); u = ((X - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (Y - a[1])) / d; w = ((b[0] - a[0]) * (Y - a[1]) - (X - a[0]) * (b[1] - a[1])) / d; m = (u >= -.02) & (w >= -.02) & (u + w <= 1.02); img[Y[m], X[m]] = (1 - u - w)[m][:, None] * v[t, 0] + u[m][:, None] * v[t, 1] + w[m][:, None] * v[t, 2]; mask[Y[m], X[m]] = True
     return grow_edges(img, mask, grow), mask
+
+
+def places(T, uv, size, vals, pad=12):
+    """Large pictures: values per vertex at every texel that a triangle covers, and at the pad texels around. Returns rows, columns, values, triangle."""
+    from scipy.ndimage import distance_transform_edt
+    P = uv * size - .5; tri = np.full((size, size), -1, np.int32)
+    for t in range(len(T)):
+        a, b, c = P[t]; x0, y0 = np.maximum(np.floor(P[t].min(0)).astype(int), 0); x1, y1 = np.minimum(np.ceil(P[t].max(0)).astype(int) + 1, size); d = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])
+        if abs(d) < 1e-9 or x1 <= x0 or y1 <= y0: continue
+        X, Y = np.meshgrid(np.arange(x0, x1), np.arange(y0, y1)); u = ((X - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (Y - a[1])) / d; w = ((b[0] - a[0]) * (Y - a[1]) - (X - a[0]) * (b[1] - a[1])) / d; m = (u >= -.004) & (w >= -.004) & (u + w <= 1.004); tri[Y[m], X[m]] = t
+    d, i = distance_transform_edt(tri < 0, return_indices=True); y, x = np.nonzero(d <= pad); t = tri[i[0][y, x], i[1][y, x]]; a, b, c = P[t, 0], P[t, 1], P[t, 2]; D = (b[:, 0] - a[:, 0]) * (c[:, 1] - a[:, 1]) - (c[:, 0] - a[:, 0]) * (b[:, 1] - a[:, 1]); u = ((x - a[:, 0]) * (c[:, 1] - a[:, 1]) - (c[:, 0] - a[:, 0]) * (y - a[:, 1])) / D; w = ((b[:, 0] - a[:, 0]) * (y - a[:, 1]) - (x - a[:, 0]) * (b[:, 1] - a[:, 1])) / D; B = np.column_stack([1 - u - w, u, w]).astype(np.float32)
+    return y, x, [np.einsum('ij,ijk->ik', B, v[T[t]].astype(np.float32)) for v in vals], t
 
 
 def grow_edges(img, mask, n):

@@ -1,61 +1,10 @@
 """The shapes of a person for people.py: head, hands, body under the clothes, shoes. cm, x = the person's left, y = up, z = forward. Heads have their origin between the eyes."""
 import numpy as np
+from people_face import ER, EYE, ear, fbm, head, lids, slit, smooth
 from people_sculpt import Clay, F, rot, spline
 
-EYE = np.array([3.2, 0, -1.25]); ER = 1.2
 # eye height above the ground and the step forward from the ankle line, for body a (man, 175 cm) and body b (woman, 163 cm)
 SEAT = {'a': np.array([0, 163.6, 8.6]), 'b': np.array([0, 152.2, 7.9])}
-
-
-def lids(X, f=0.):
-    """Upper and lower lid line at x."""
-    t = np.clip((X - 1.72) / 3.02, 0, 1); w = lambda q: np.sqrt(np.clip(1 - (2 * np.clip(q, 0, 1) - 1) ** 2, 0, 1)); return -.13 + .24 * t + (.45 + .09 * f) * w(t ** .86) ** 1.25, -.13 + .24 * t - (.50 + .02 * f) * w(t ** 1.2) ** 1.3
-
-
-def slit(X): return -6.98 - .09 * np.exp(-(X / .5) ** 2) + .06 * np.exp(-((np.abs(X) - 1.0) / .6) ** 2), .20 * np.sqrt(np.clip(1 - (X / 2.42) ** 2, 0, 1))
-
-
-def head(step=.1, f=0.):
-    """f = 0 man, 1 woman. The mouth is a little open and close_mouth() shuts it, so that the lips stay two separate surfaces."""
-    mx = lambda a, b: a + (b - a) * f; c = Clay([0, -31, -20.5], [15, 12.8, 4.8], step)
-    # skull, face, jaw
-    c.ell([0, 3.9, -8.2], [7.2, 7.6, 8.9], 0); c.ell([0, 5.2, -8.4], [7.15, 6.3, 8.6], 1.5); c.ell([0, 1.2, -5.6], [6.6, 8.4, 6.5], 2.0); c.ell([0, -3.6, -5.0], [mx(5.75, 5.5), 6.6, 5.5], 2.0)
-    j = mx(1, .90); c.tube([[0, mx(-10.0, -9.5), -.9], [1.7 * j, mx(-9.9, -9.35), -1.4], [4.25 * j, mx(-8.0, -7.4), -4.6], [5.35 * j, mx(-6.0, -5.5), -7.3], [5.7, -1.5, -8.0]], [1.45, 1.4, 1.3, 1.25, 1.1], 2.4)
-    # neck, collarbones, top of the chest
-    n = mx(1, .80); c.tube([[0, -7, -8.7], [0, -13, -9.0], [0, -20, -10.4]], [5.2 * n, 5.25 * n, 5.8 * n], 2.4); w = mx(1, .87)
-    c.ell([0, -31, -9.4], np.array([17, 9.6, 9.5]) * [w, 1, mx(1, .9)], 4.5); c.tube([[2, -17.5, -12.5], [9 * w, -20.5, -11.4], [16 * w, -23, -10.4]], np.array([4.6, 4.4, 4.4]) * w, 4)
-    c.brush([[4.6 * n, -7.5, -10.3], [3.6 * n, -12.5, -6.6], [1.7 * n, -19.6, -4.4]], [1.3, 1.2, .9], [.2, mx(.38, .26), .45], 5); c.brush([[1.3, -20.6, -2.6], [6, -20.4, -2.6], [12, -19.9, -5.5]], .8, .35, 4); c.brush([[0, -20.6, -2.5]], .9, -.5)
-    if f < .5: c.ell([0, -12.6, -4.35], [1.1, 1.5, 1.0], 1.1)
-    # brow, sockets, cheeks
-    c.brush([[0, 1.9, .6], [2.4, 1.95, .55], [4.6, 1.7, -.7], [5.8, .6, -2.4]], [.9, .9, .9, .9], np.array([.28, .42, .42, .3]) * mx(1, .35), 4)
-    c.brush([[3.1, -.1, .2]], [1.7], mx(-1.5, -1.35)); c.brush([[1.75, .1, .6]], [.75], mx(-.55, -.5))
-    c.brush([[4.6, -2.7, -1.5], [6.2, -1.8, -4.4]], [1.8, 1.6], [mx(.42, .55), .3]); c.brush([[2.9, -3.4, .0]], [1.6], mx(.22, .34)); c.brush([[4.2, -7.0, -3.0]], [2.0], mx(.20, .24))
-    # nose
-    w = mx(1, .86); c.tube([[0, 1.2, mx(.2, .0)], [0, -.5, mx(.62, .42)], [0, -2.2, mx(1.3, 1.1)], [0, -3.6, mx(1.75, 1.62)]], np.array([.66, .66, .74, .80]) * w, 1.2, n=4)
-    c.ell([0, -3.85, mx(1.72, 1.56)], np.array([.92, .80, .86]) * w, .7); c.ell([1.05 * w, -4.12, .76], np.array([.66, .62, .96]) * w, .7); c.brush([[1.72 * w, -3.45, .5], [1.86 * w, -4.15, .4], [1.62 * w, -4.85, .3]], [.3, .3, .28], [-.15, -.25, -.15], 4); c.brush([[.55 * w, -4.0, 2.3], [.8 * w, -3.4, 1.7]], .3, -.05)
-    # mouth and chin
-    c.ell([0, -6.7, -1.3], [3.2, 2.3, 2.5], 1.6); c.ell([0, mx(-9.9, -9.45), mx(-.05, -.35)], [mx(1.9, 1.45), 1.3, 1.3], 1.3)
-    L = mx(1, 1.12); c.tube([[0, -6.38, 1.10], [.52, -6.24, 1.16], [1.4, -6.52, .80], [2.4, -6.98, -.18]], np.array([.38, .42, .36, .15]) * L, .3, n=5); c.tube([[0, -7.52, 1.02], [.9, -7.5, .92], [1.8, -7.27, .38], [2.4, -7.02, -.18]], np.array([.50, .48, .34, .14]) * L, .3, n=5); c.brush([[0, -6.55, 1.55]], .26, .07)
-    c.brush([[0, -5.25, 1.3], [0, -6.0, 1.5]], [.26, .24], -.17); c.brush([[.40, -5.25, 1.3], [.46, -6.05, 1.5]], .2, .08); c.brush([[0, -8.55, 1.0], [1.3, -8.45, .7]], [.55, .5], mx(-.30, -.25)); c.brush([[.3, -6.0, 1.5], [.6, -5.86, 1.45], [1.5, -6.2, 1.05], [2.35, -6.8, .05]], .13, .05, 4)
-    c.brush([[1.95, -4.0, .6], [2.75, -5.4, .25], [3.2, -6.9, -.6]], [.35, .4, .45], np.array([-.18, -.12, -.06]) * mx(1, .6), 4); c.brush([[2.68, -6.98, -.25]], .35, -.16)
-    def gap(X, Y, Z): cy, g = slit(X); return np.maximum(np.maximum(np.abs(Y - cy) - g, np.abs(X) - 2.42), -3.2 - Z)
-    c.field([0, -7.6, -3.2], [2.5, -6.4, 2.2], gap, .12, 'cut'); c.tube([[.50 * w, -5.0, 1.5], [.60 * w, -4.4, 1.25], [.5 * w, -3.5, .8]], np.array([.27, .33, .2]) * w, .14, 'cut', 3)
-    # lids, crease, bag, eye opening
-    c.ell(EYE, [1.37] * 3, .38); c.brush([[1.75, .55, -.25], [2.3, .92, .0], [3.1, 1.10, .08], [4.1, .92, -.4], [5.0, .42, -1.2]], [.12, .14, .15, .15, .14], [-.08, -.17, -.2, -.18, -.08], 5); c.brush([[1.85, -.65, -.1], [2.7, -1.12, .15], [4.0, -1.05, -.35]], .2, mx(-.08, -.05), 4); c.brush([[1.62, -.12, -.3]], .2, -.1)
-    def slot(X, Y, Z): u, l = lids(X, f); return np.maximum(np.maximum(np.maximum(Y - u, l - Y) * .9, np.maximum(1.64 - X, X - 4.78)), EYE[2] - .2 - Z)
-    c.field([1.5, -1, -1.5], [5, 1, 2], slot, .08, 'cut'); c.ell(EYE, [ER + .015] * 3, .04, how='cut'); ear(c, mx(1, .92)); return c
-
-
-def ear(c, s=1.):
-    # ear space: a = back, b = up, o = out from the head
-    B = np.array([6.75, -1.7, -8.3]); a = np.array([.40, .10, -.9]); a /= np.linalg.norm(a); b = np.array([.13, .97, -.20]); b -= a * (b @ a); b /= np.linalg.norm(b); o = np.cross(b, a); o *= np.sign(o[0]); P = lambda x, y, z: B + s * (x * a + y * b + z * o); q = lambda *l: np.array(l) * s
-    c.tube([P(.0, -2.3, .0), P(.7, -1.3, .25), P(1.45, .4, .45), P(1.2, 1.9, .35), P(.2, 1.7, .1)], q(.5, .8, .85, .7, .6), .6, n=3)
-    c.tube([P(.1, .35, .35), P(-.1, 1.5, .35), P(.4, 2.7, .55), P(1.4, 3.0, .72), P(2.3, 2.3, .88), P(2.5, .9, .92), P(2.1, -.7, .85), P(1.3, -2.0, .62), P(.7, -2.7, .5)], q(.2, .28, .31, .34, .35, .33, .30, .30, .36), .22, n=5)
-    c.ell(P(.45, -2.55, .38), q(.62, .72, .40), .45); c.brush([P(.7, 2.1, .95), P(1.6, 1.9, 1.1), P(1.85, .8, 1.2), P(1.5, -.6, 1.1)], q(.28, .3, .28, .26), -.40 * s, 4)
-    c.tube([P(1.0, 1.7, .65), P(1.25, .7, .85), P(1.0, -.7, .85), P(.45, -1.55, .75)], q(.2, .26, .26, .24), .2, n=4); c.tube([P(1.2, .8, .8), P(.6, 1.25, .6)], .16 * s, .2); c.ell(P(.5, -.35, 1.0), q(.62, .95, .75), .25, how='cut'); c.ell(P(-.3, -.6, .62), q(.35, .5, .36), .3)
-
-
-smooth = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 
 
 def close_mouth(V):
@@ -75,39 +24,16 @@ def unwarp(uv, V, T, at, r, gain):
     C = V[T].mean(1); c = uv[np.argmin(((C - at) ** 2).sum(1))].mean(0); d = uv - c; q = np.linalg.norm(d, axis=-1, keepdims=True); return c + d * (1 + (gain - 1) * r / (r + q))
 
 
-def fbm(P, f, seed=0, octaves=4):
-    """Smooth noise at points, about -1..1. f = waves per cm."""
-    from scipy.ndimage import map_coordinates
-    g = np.random.default_rng(seed).normal(size=(48, 48, 48)).astype(np.float32); out = 0; a = 1
-    for o in range(octaves): out = out + a * map_coordinates(g, (P * f * 2 ** o + o * 7.3).reshape(-1, 3).T, order=1, mode='grid-wrap').reshape(P.shape[:-1]); a *= .5
-    return out / 1.6
-
-
-def brow_line(f): return np.array([[1.25, 1.62, .42], [2.2, 2.05 + .05 * f, .40 - .12 * f], [3.4, 2.38 + .18 * f, .34 - .10 * f], [4.5, 2.22 + .2 * f, .24 - .07 * f], [5.35, 1.72 + .2 * f, .10]])
-
-
-def paint_face(size, uv, T, v, P, N, mask, f, seed):
-    """P, N = place and normal per texel. Returns colour as a share of the skin tone, eyebrow cover, height for fine relief (cm)."""
-    from PIL import Image, ImageDraw, ImageFilter
-    from scipy.interpolate import LinearNDInterpolator
-    r = np.random.default_rng(seed); X, Y, Z = P[..., 0], P[..., 1], P[..., 2]; ax = np.abs(X); face = smooth(-9, -3, Z) * smooth(-13, -11, Y); g = lambda c, s: np.exp(-(((ax - c[0]) / s[0]) ** 2 + ((Y - c[1]) / s[1]) ** 2)) * face
-    col = np.ones(P.shape, np.float32); tint = lambda w, c: np.multiply(col, 1 - w[..., None] * (1 - np.array(c, np.float32)), out=col)
-    n1 = fbm(P, .35, 1); n2 = fbm(P, 1.4, 2); n3 = fbm(P, 6, 3, 2); tint(np.clip(.5 + .5 * n1, 0, 1) * .5, (.93, .90, .90)); tint(np.clip(n2, 0, 1) * .35, (.90, .86, .84)); tint(np.clip(n3 - .5, 0, 1) * .5, (.86, .80, .78))
-    tint(g((4.1, -3.2), (1.9, 1.5)) * .55, (1.02, .86, .84)); tint(g((0, -3.9), (1.3, .8)) * .5, (1.0, .86, .84)); tint(g((8.4, -1.5), (1.2, 3.5)) * .5, (1.02, .84, .82)); tint(g((3.1, -1.05), (1.35, .42)) * .55, (.80, .74, .78)); tint(g((3.2, .75), (1.7, .5)) * .5, (.86, .79, .78)); tint(g((1.55, -.2), (.35, .4)) * .5, (.95, .72, .70)); tint(g((0, -8.6), (1.8, .5)) * .35, (.9, .86, .85)); tint(smooth(5.5, 9, Y) * .25, (.95, .93, .93))
-    # lips: between the bow and the lower edge
-    cy = -6.98; up = -6.04 + .16 * np.exp(-((ax - .5) / .33) ** 2) - .10 * np.exp(-(ax / .22) ** 2) - .80 * np.clip(ax / 2.45, 0, 1) ** 2.1; dn = -8.05 - .06 * f + .95 * np.clip(ax / 2.45, 0, 1) ** 2.4; e = .09; lip = smooth(-e, e, up - Y) * smooth(-e, e, Y - dn) * smooth(2.62, 2.3, ax) * smooth(-2.2, -1.2, Z); tint(lip, (.88 + .03 * f, .60 - .03 * f, .60)); tint(lip * np.clip(fbm(P * [5, .7, 1], .9, 5, 2) + .3, 0, 1) * .4, (.86, .8, .8)); tint(np.exp(-((Y - cy) / .13) ** 2) * (ax < 2.5) * face, (.5, .34, .34)); tint(smooth(-.9, -1.6, Z) * (ax < 2.5) * (np.abs(Y - cy) < .5) * face, (.42, .22, .22))
-    # eyebrows as single hairs, drawn at three times the size
-    fr = (v[:, 2] > -5) & (v[:, 1] > .8) & (v[:, 1] < 5); U = np.full((len(v), 2), np.nan); U[T.ravel()] = uv.reshape(-1, 2); to = LinearNDInterpolator(v[fr][:, :2], U[fr] * size * 3); im = Image.new('L', (size * 3, size * 3)); dr = ImageDraw.Draw(im); b = spline(brow_line(f), 10)
-    for sd in (1, -1):
-        for _ in range(int(520 - 170 * f)):
-            q = r.random() ** .9 * (len(b) - 1.01); i = int(q); m = b[i] + (b[i + 1] - b[i]) * (q - i); d = b[i + 1] - b[i]; d = d[:2] / np.linalg.norm(d[:2]); t = q / len(b); o = r.uniform(-1, 1); w = m[2]; a = np.radians((72 * (1 - t) ** 2.2 - 6) - o * 16 * (t > .25) + r.normal(0, 7)); h = np.array([d[0] * np.cos(a) - d[1] * np.sin(a), d[0] * np.sin(a) + d[1] * np.cos(a)]); s = m[:2] + np.array([-d[1], d[0]]) * o * w * .95; L = r.uniform(.45, .85) * (1 - .35 * t); pts = [to((s + h * L * k + np.array([0, -1]) * .12 * k * k * L) * [sd, 1]) for k in (0, .35, .7, 1)]; pts = [tuple(np.ravel(z)) for z in pts]
-            if not np.isnan(pts).any(): dr.line(pts[:3], fill=235, width=max(1, round(size / 512 * 1.6))); dr.line(pts[2:], fill=170, width=max(1, round(size / 512)))
-    brow = np.asarray(im.resize((size, size), Image.BOX), np.float32) / 255; soft = np.zeros_like(ax)
-    for m, k in zip(b[:-1], b[1:]): soft = np.maximum(soft, np.exp(-((ax - m[0]) ** 2 / .10 + (Y - m[1]) ** 2 / (m[2] ** 2 * .55 + 1e-3)))) if m[0] < 5 else soft
-    brow = np.clip(brow * 1.25 + soft * face * .34, 0, 1)
-    # pores, lip creases, lines on the forehead
-    h = .0045 * fbm(P, 9, 11, 2) * (1 - lip) * (.5 + .9 * g((2.2, -3.2), (2.6, 2.4))) + .010 * lip * fbm(P * [4.2, .55, 1], 1, 12, 2) + .006 * n2 * face * (1 - lip); fore = smooth(3.0, 4.2, Y) * smooth(7.6, 6, Y) * smooth(5.4, 3, ax) * face; h = h - .012 * (1 - .8 * f) * fore * np.clip(np.sin((Y + .35 * np.cos(X * .8) + .15 * n1) * 4.3), 0, 1) ** 3
-    return np.clip(col, 0, 1.4), brow, h
+def head_uv(v, t, size):
+    """Unfolding of the head: face, back of the head, ears, neck, and pockets in small pieces. The face gets the most room."""
+    import people_bl as bl
+    c = v[t].mean(1); cx = np.abs(c[:, 0]); y, z = c[:, 1], c[:, 2]; n = np.cross(v[t][:, 1] - v[t][:, 0], v[t][:, 2] - v[t][:, 0]); n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9); seg = np.zeros(len(t), int)
+    seg[y < -13.6 - .35 * (z + 4)] = 5; seg[(seg == 0) & (z < -10.6 - .18 * (y - 2))] = 6; q = ((cx / 7.45) ** 2 + ((y - 4.2) / 7.4) ** 2 + ((z + 9.5) / 8.9) ** 2) > 1.05; er = (np.abs(y + .7) < 4.9) & (np.abs(z + 9.4) < 3.7) & q & (cx > np.interp(y, [-5.6, -3, 0, 2, 4], [7.15, 7.1, 7.0, 6.95, 6.7])); seg[er] = 1 + (c[er, 0] > 0)
+    cy, g = slit(c[:, 0]); seg[(cx < 2.6) & (np.abs(y - cy) < .6) & (z < np.where(np.abs(y - cy) < .22, .6, .10) - .25 * cx ** 1.2) & (z > -3.6)] = 3
+    for s in (1, -1): seg[(((c - EYE * [s, 1, 1]) ** 2).sum(1) < 1.5) | ((np.linalg.norm(c - EYE * [s, 1, 1], axis=1) < 1.75) & (n[:, 2] < .1))] = 4
+    seg = bl.calm(t, seg); uv, isl, bad = bl.flat(v + morphs(v, 0., ('open',))['open'] * .8, t, seg); area = np.array([seg[isl == k][0] for k in range(isl.max() + 1)]); cnt = np.bincount(isl)
+    for k, at, gain in ((max((k for k in range(len(cnt)) if area[k] == 0), key=lambda k: cnt[k]), [0, -2.5, 1], 2.4),): m = isl == k; uv[m] = unwarp(uv[m], v, t[m], at, 8, gain)
+    uv, k = bl.pack(uv, isl, np.where(cnt < 60, .4, np.select([area == 0, area < 3, area == 5, area == 6], [1., 1.2, .45, .75], .5)), size, 20); return uv, k, isl.max() + 1, bad
 
 
 def relief(nrm, h, uvcm, k=1.):
