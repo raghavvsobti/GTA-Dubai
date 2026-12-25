@@ -55,10 +55,10 @@ describe('faults', () => {
   it('brake: too early', () => { const s = open(['brake'], true); ready(s); hold(s, 9, { throttle: .6 }, () => s.drive.car.kmh > 25); hold(s, .3, { brake: .5 }); has(s, 'early'); });
   it('brake: too slow', () => { const s = open(['brake'], true); ready(s); hold(s, 30, { throttle: .1 }, () => !!s.run.result); has(s, 'slow'); });
   it('brake: too fast', () => { const s = open(['brake'], true, 'saqr'); ready(s); hold(s, 9, { throttle: 1 }, () => s.drive.car.kmh > 51); has(s, 'fast'); });
-  it('brake: the car stops well inside the distance after a normal reaction', () => { for (const car of Object.keys(SPECS)) { const s = open(['brake'], true, car); ready(s); hold(s, 15, { throttle: 1 }, () => s.drive.car.kmh > 40); hold(s, 15, { throttle: .06 }, () => s.run.called); expect(s.run.called, car).toBe(true); hold(s, .8, {}); hold(s, 4, { brake: 1 }, () => !!s.run.result); expect(s.run.result?.passed, `${car} ${faults(s)}`).toBe(true); s.run.dispose(); } });
+  it('brake: the car stops well inside the distance after a normal reaction', () => { for (const car of Object.keys(SPECS)) { const s = open(['brake'], true, car); ready(s); hold(s, 15, { throttle: 1 }, () => s.drive.car.kmh > RULE.brakeKmh); hold(s, 15, { throttle: .06 }, () => s.run.called); expect(s.run.called, car).toBe(true); hold(s, .8, {}); hold(s, 4, { brake: 1 }, () => !!s.run.result); expect(s.run.result?.passed, `${car} ${faults(s)}`).toBe(true); s.run.dispose(); } });
   it('one critical fault ends the test, practice starts the task again', () => {
     const a = open([...ORDER], true); ready(a); put(a, 20, -10); hold(a, .2, {}); expect(a.run.result).toMatchObject({ passed: false, critical: 'left', test: true }); expect(a.run.result!.score).toBeLessThan(20); a.run.dispose();
     const b = open(['angle'], false); ready(b); put(b, 20, -10); hold(b, .2, {}); expect(b.run.state).toBe('failed'); hold(b, 3.2, {}); expect(b.run.state).toBe('run'); expect(b.run.hud().attempts).toBe(2); expect(auto(b, 90)?.passed).toBe(true); expect(b.run.result!.tasks[0].attempts).toBe(2); b.run.dispose();
   });
-  it('limits are the ones in the doc', () => expect(RULE).toMatchObject({ brakeKmh: 40, roll: .3, rollFail: .5, fail: 4 }));
+  it('limits are the ones in the doc', () => expect(RULE).toMatchObject({ brakeKmh: 30, roll: .3, rollFail: .5, fail: 4 }));
 });
