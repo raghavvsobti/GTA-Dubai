@@ -56,11 +56,11 @@ def keys(t, T, K):
 def base(b, t, T, sway=1., lean=0.):
     """Breath, weight from one leg to the other, feet on the ground."""
     k = b.k; s = wave(t, T) * sway; br = wave(t, T, 2, .1); b.move = np.array([1.5 * s, -.9 - .35 * abs(s), .25 * wave(t, T, 1, .3)]) * k; b.set('hips', ax(Z, 1.5 * s) @ ax(Y, 1.6 * wave(t, T, 1, .2)) @ ax(X, lean * .3)); b.set('spine', ax(Z, -1.0 * s) @ ax(X, .9 + .35 * br + lean * .35)); b.set('chest', ax(Z, -.8 * s) @ ax(X, -1.2 - .9 * br + lean * .35) @ ax(Y, -1.2 * wave(t, T, 1, .25))); b.set('neck', ax(X, 2.0 + .4 * br)); b.set('head', ax(Z, .5 * s) @ ax(X, -1.2 + .5 * wave(t, T, 1, .4)) @ ax(Y, 2.0 * wave(t, T, 1, .55)))
-    for n, g in (('L', 1), ('R', -1)): b.set('clav' + n, ax(Z, g * (.9 * br + .4))); f = b.rest('foot' + n); b.leg(n, f + np.array([g * (1.6 if b.b == 'a' else .1), 0, 1.6 * g * .7]), 9)
+    for n, g in (('L', 1), ('R', -1)): b.set('clav' + n, ax(Z, g * (.9 * br - 4.5))); f = b.rest('foot' + n); b.leg(n, f + np.array([g * (1.6 if b.b == 'a' else .1), 0, 1.6 * g * .7]), 9)
 
 
 def hang(b, n, t, T, out=0., fwd=0.):
-    s = 1 if n == 'L' else -1; R, P = b.world('arm' + n); k = b.k; w = P + np.array([s * (6.6 + out + .3 * wave(t, T, 1, .2)), -51.5, 4.5 + fwd + .5 * wave(t, T, 1, .1 * s + .3)]) * k; b.arm(n, w, [s * .35, 0, -1], [s * -.06, -1, .16], [-s, -.1, -.12], (10, 12), (6, 8), (0, 6))
+    s = 1 if n == 'L' else -1; R, P = b.world('arm' + n); k = b.k; w = P + np.array([s * (3.2 + out + .3 * wave(t, T, 1, .2)), -51.0, 6.0 + fwd + .5 * wave(t, T, 1, .1 * s + .3)]) * k; b.arm(n, w, [s * .35, 0, -1], [s * -.06, -1, .16], [-s, -.1, -.12], (10, 12), (6, 8), (0, 6))
 
 
 def pose(name, body, t, T):
@@ -91,7 +91,7 @@ def pose(name, body, t, T):
         base(b, t, T, .6); u = keys(t, T, [(0, [16, 0]), (2.6, [16, 0]), (3.3, [0, 1]), (4.9, [0, 1]), (5.6, [16, 0])]); b.set('neck', ax(X, 2 + u[0] * .6)); b.set('head', ax(X, u[0]) @ ax(Y, 3 * wave(t, T, 1, .2) - 4)); b.arm('L', Q(9.5, 103, 23.5), [.85, -.7, -.35], [-.72, .10, .62], [-.42, .72, -.50], (36, 40), (30, 34), (-6, 6)); m = np.array([1.6 * wave(t, .9), .5 * wave(t, .45), .4 * wave(t, 1.3)]) * (1 - u[1]); b.arm('R', Q(*(np.array([-10.5, 109, 28]) + m - np.array([1, 5, 2]) * u[1])), [-.85, -.6, -.3], [.62, -.10, .55], [.45, -.75, -.25], (42, 48), (34, 44), (14, 22))
     if name == 'sit':
         s = wave(t, T); br = wave(t, T, 2, .1); f = 47.5; b.move = np.array([0, (f + 8.5) - 97, 0]) * 1. if body == 'a' else np.array([0, f + 8.2 - 97 * k, 0]); b.set('hips', ax(X, -7)); b.set('spine', ax(X, 4 + .4 * br)); b.set('chest', ax(X, 4 - .9 * br) @ ax(Y, 1.5 * s)); b.set('neck', ax(X, 1.5)); b.set('head', ax(X, -3 + .8 * s) @ ax(Y, 3 * wave(t, T, 1, .3)))
-        for n, g in (('L', 1), ('R', -1)): b.leg(n, np.array([g * (13.5 if body == 'a' else 9.0), b.rest('footL')[1], 40 * k + (g < 0) * 2.5]), 8); b.set('clav' + n, ax(Z, g * .9 * br)); K = b.world('shin' + n)[1]; b.arm(n, K + np.array([g * -1.5, 8.0, -15]), [g * .9, -.4, -.8], [-g * .22, -.24, 1], [-g * .15, -1, -.2], (20, 24), (14, 18), (0, 4))
+        for n, g in (('L', 1), ('R', -1)): b.leg(n, np.array([g * (13.5 if body == 'a' else 9.0), b.rest('footL')[1], 40 * k + (g < 0) * 2.5]), 8); b.set('clav' + n, ax(Z, g * (.9 * br - 3))); K = b.world('shin' + n)[1]; b.arm(n, K + np.array([g * -1.5, 8.0, -15]), [g * .9, -.4, -.8], [-g * .22, -.24, 1], [-g * .15, -1, -.2], (20, 24), (14, 18), (0, 4))
     if name == 'walk': gait(b, t / T)
     return b
 
@@ -113,7 +113,7 @@ def gait(b, u, amp=1., armamp=1.):
     """One cycle of two steps, left heel down at 0. Curves follow textbook gait data."""
     c = 2 * np.pi * u; b.set('hips', ax(Y, 5 * np.cos(c) * -1) @ ax(Z, 2.6 * np.sin(c + .35)) @ ax(X, 2)); b.set('spine', ax(Y, 3 * np.cos(c)) @ ax(Z, -1.4 * np.sin(c + .35)) @ ax(X, 1.5)); b.set('chest', ax(Y, 6.5 * np.cos(c)) @ ax(Z, -1.2 * np.sin(c + .35))); b.set('neck', ax(Y, -2.5 * np.cos(c)) @ ax(X, 1)); b.set('head', ax(Y, -2 * np.cos(c)) @ ax(X, -2 + 1.0 * np.cos(2 * c))); b.move = np.array([1.7 * np.sin(c + .1), 0, 0])
     for n, o, s in (('L', 0, 1), ('R', .5, -1)):
-        v = u + o; h, k, a, t = curve(CYC, HIP, v) * amp, curve(*KNEE, v), curve(*ANK, v), curve(*TOE, v); R = b.world('hips')[0]; b.set('leg' + n, R.T @ ax(Z, s * .8) @ ax(Y, s * 1) @ ax(X, -h)); b.set('shin' + n, ax(X, k)); b.set('foot' + n, ax(X, -a)); b.set('toe' + n, ax(X, -t)); sw = -np.cos(2 * np.pi * v - .25); fl = 24 + 14 * sw; M = MX if n == 'R' else np.eye(3); hinge = -np.array([-ARM[1], ARM[0], 0]); b.set('clav' + n, ax(Y, -s * 2 * sw)); b.set('arm' + n, ax(X, -(17 * sw + 1) * armamp) @ (M @ ax(Z, -17.5) @ M)); b.set('fore' + n, M @ ax(hinge, fl) @ M); b.set('twist' + n, M @ ax(FORE, 12) @ M); b.set('hand' + n, M @ ax(hinge, 6 + 6 * sw) @ M); b.fingers(n, (22, 26), (14, 18), (0, 8))
+        v = u + o; h, k, a, t = curve(CYC, HIP, v) * amp, curve(*KNEE, v), curve(*ANK, v), curve(*TOE, v); R = b.world('hips')[0]; b.set('leg' + n, R.T @ ax(Z, s * .8) @ ax(Y, s * 1) @ ax(X, -h)); b.set('shin' + n, ax(X, k)); b.set('foot' + n, ax(X, -a)); b.set('toe' + n, ax(X, -t)); sw = -np.cos(2 * np.pi * v - .25); fl = 24 + 14 * sw; M = MX if n == 'R' else np.eye(3); hinge = -np.array([-ARM[1], ARM[0], 0]); b.set('clav' + n, ax(Y, -s * 2 * sw) @ ax(Z, -s * 4)); b.set('arm' + n, ax(X, -(17 * sw + 1) * armamp) @ (M @ ax(Z, -17.5) @ M)); b.set('fore' + n, M @ ax(hinge, fl) @ M); b.set('twist' + n, M @ ax(FORE, 12) @ M); b.set('hand' + n, M @ ax(hinge, 6 + 6 * sw) @ M); b.fingers(n, (22, 26), (14, 18), (0, 8))
     low = min(b.world('foot' + n)[1][1] + (b.world('foot' + n)[0] @ (np.array(p) * b.k))[1] for n in 'LR' for p in ([0, -8.5, -6], [1.2, -8.5, 13.5])); b.move[1] -= low
 
 

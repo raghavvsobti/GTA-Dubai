@@ -152,7 +152,7 @@ def dress(k):
         if k in ('blazer', 'over'): V = V + N * .5
         whole = np.unique(np.round(V, 3), axis=0, return_index=True, return_inverse=True); whole = V[whole[1]], whole[2].reshape(-1)[T]
         if part == 1:  # what an open jacket shows
-            V = V - N * .7; c = V[T].mean(1); m = ((c[:, 2] > 0) & (np.abs(c[:, 0]) < np.interp(c[:, 1], [86, 104, 146], [9, 7.5, 12])) & (c[:, 1] > (86 if src == 'tee' else 97))) | (c[:, 1] > 143.5); u = np.unique(T[m]); i = np.zeros(len(V), int); i[u] = np.arange(len(u)); T = i[T[m]]; V, N, uv, ao, R = V[u], N[u], uv[u], ao[u], R[u]
+            V = V - N * .7; c = V[T].mean(1); m = ((c[:, 2] > 0) & (np.abs(c[:, 0]) < np.interp(c[:, 1], [86, 104, 146], [9, 7.5, 12])) & (c[:, 1] > (86 if src == 'tee' else 97))) | ((c[:, 1] > 142) & (np.hypot(c[:, 0], c[:, 2] + 1.5) < 8.2)); u = np.unique(T[m]); i = np.zeros(len(V), int); i[u] = np.arange(len(u)); T = i[T[m]]; V, N, uv, ao, R = V[u], N[u], uv[u], ao[u], R[u]
         if part == 2: s, _, X = pc.along(R); m = (pc.onarm(X, -1.2) < 0)[T].all(1); V = V + N * .75; u = np.unique(T[m]); i = np.zeros(len(V), int); i[u] = np.arange(len(u)); T = i[T[m]]; V, N, uv, ao, R = V[u], N[u], uv[u], ao[u], R[u]
         def add(v, t, n=None, u=None, c=WHITE, a=None, at=None, q=1.): n = bl.normals(v, t) if n is None else n; L.append(dict(V=v, T=t, N=n, uv=np.tile(FLAT, (len(v), 1)) if u is None else u, col=np.tile(np.array(c, float), (len(v), 1)), ao=np.full(len(v), q) if a is None else a, at=v if at is None else at))
         # corners were split along the seams, so weld by place to find the real edges
@@ -199,7 +199,7 @@ def step_pack():
         h = load('head_' + body)
         for l in (0, 1):
             V0 = h[f'V0{l}']; V = h[f'V{l}']
-            import people_hair as ph; b = np.clip(ph.beard_zone(V) / .9 + .25, 0, 1); k = 1 if body == 'a' else .932; P = V + pp.SEAT[body]; r = np.hypot(P[:, 0], P[:, 2] + 2.2) / k; y = P[:, 1] / k; T = h[f'T{l}']; T = T[~((y[T].min(1) < 138) | ((y[T].min(1) < 150) & (r[T].max(1) > 9.4)))]; u = np.unique(T); i = np.zeros(len(P), int); i[u] = np.arange(len(u)); P = P - h[f'N{l}'] * (.35 * smooth(150, 146, y))[:, None]; q = np.minimum(1, np.interp(y, [146, 149.5, 152.5], [5.7, 6.4, 12]) / np.maximum(r, 1e-6)); P[:, 0] *= q; P[:, 2] = (P[:, 2] + 2.2 * k) * q - 2.2 * k  # the neck stays inside every collar
+            import people_hair as ph; b = np.clip(ph.beard_zone(V) / .9 + .25, 0, 1); k = 1 if body == 'a' else .932; P = V + pp.SEAT[body]; r = np.hypot(P[:, 0], P[:, 2] + 2.2) / k; y = P[:, 1] / k; T = h[f'T{l}']; T = T[~((y[T].min(1) < 138) | ((y[T].min(1) < 150) & (r[T].max(1) > 9.4)))]; u = np.unique(T); i = np.zeros(len(P), int); i[u] = np.arange(len(u)); P = P - h[f'N{l}'] * (.35 * smooth(150, 146, y))[:, None]; q = np.minimum(1, np.interp(y, [146, 151, 153.5, 155], [5.7, 6.5, 7.2, 12]) / np.maximum(r, 1e-6)); P[:, 0] *= q; P[:, 2] = (P[:, 2] + 2.2 * k) * q - 2.2 * k  # the neck stays inside every collar
             skinned('head', body, l, 'face_' + body, P[u], i[T], h[f'N{l}'][u], h[f'uv{l}'][u], np.column_stack([h[f'ao{l}'], b])[u], morph={q: m[u] for q, m in pp.morphs(V0, f).items()})
     A = load('arm')
     for body in 'ab':
@@ -216,11 +216,11 @@ def step_pack():
     say('clothes', len(g.b) // 1024, 'KB')
     for body, n in (('a', 'ghutra'), ('b', 'scarf')):
         h = load(n)
-        for l in (0, 1): V = h[f'V{l}'] + pp.SEAT[body]; W = pp.weights(V, body, 0); hd = list(pp.bones(body)).index('head'); k = smooth(-14, -6, h[f'V{l}'][:, 1])[:, None]; W = W * (1 - k); W[:, hd] += k[:, 0]; V = V + h[f'N{l}'] * (1.1 * smooth(-13, -17, h[f'V{l}'][:, 1]))[:, None]; skinned(n, body, l, n, V, h[f'T{l}'], h[f'N{l}'], h[f'uv{l}'], h[f'ao{l}'][:, None], np.ones((len(V), 4)), W=W)
+        for l in (0, 1): V = h[f'V{l}'] + pp.SEAT[body]; W = pp.weights(V, body, 0); hd = list(pp.bones(body)).index('head'); k = smooth(-14, -6, h[f'V{l}'][:, 1])[:, None]; W = W * (1 - k); W[:, hd] += k[:, 0]; V = V + h[f'N{l}'] * (2.6 * smooth(-12, -17, h[f'V{l}'][:, 1]))[:, None]; skinned(n, body, l, n, V, h[f'T{l}'], h[f'N{l}'], h[f'uv{l}'], h[f'ao{l}'][:, None], np.ones((len(V), 4)), W=W)
     for body in 'ab':
         for l in (0, 1): h = load('drape'); v0 = h[f'V{l}']; W = pp.weights(np.clip(v0 * [.6, 1, 1], [-7, 90, -99], [7, 146, 99]), 'a'); v = pc_to(v0, body); skinned('drape', body, l, 'drape', v, h[f'T{l}'], h[f'N{l}'], h[f'uv{l}'], h[f'ao{l}'][:, None], np.ones((len(v), 4)), W=W)
     for body in 'ab':
-        for l in (0, 1): d = H('long', l); V = d['V'] + pp.SEAT[body]; W = np.zeros((len(V), len(pp.bones(body)))); q = smooth(-6, -22, d['V'][:, 1]) * .75; N = list(pp.bones(body)); W[:, N.index('head')] = 1 - q; W[:, N.index('chest')] = q; skinned('long', body, l, 'hair', V, d['T'], d['N'], d['uv'], np.column_stack([d['ao'], d['cut']]), W=W)
+        for l in (0, 1): d = H('long', l); V = d['V'] + pp.SEAT[body]; W = np.zeros((len(V), len(pp.bones(body)))); q = smooth(-6, -22, d['V'][:, 1]) * .75; N = list(pp.bones(body)); W[:, N.index('head')] = 1 - q; W[:, N.index('chest')] = q; y = d['V'][:, 1]; d['T'] = d['T'][y[d['T']].min(1) > -16.5]; d['cut'] = np.clip(d['cut'] + .62 * smooth(-10.5, -16, y), 0, 1); skinned('long', body, l, 'hair', V, d['T'], d['N'], d['uv'], np.column_stack([d['ao'], d['cut']]), W=W)
     for n in ('side', 'curly', 'bun'): [rigid(n, l, 'hair', H(n, l)) for l in (0, 1)]
     for n in ('crop', 'beard', 'stache'): [rigid(n, l, 'dots', H(n, l), 16.) for l in (0, 1)]
     for n in ('turban', 'cap', 'helmet'): h = load(n); [rigid(n, l, n, dict(V=h[f'V{l}'], T=h[f'T{l}'], N=h[f'N{l}'], uv=h[f'uv{l}'], ao=h[f'ao{l}'])) for l in (0, 1)]

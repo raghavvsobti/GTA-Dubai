@@ -9,10 +9,10 @@
  },
  {
   "id": "cast",
-  "blender": 14019548,
-  "packed": 14019548,
-  "meshopt": 4922636,
-  "tris": 185701,
+  "blender": 13993188,
+  "packed": 13993188,
+  "meshopt": 4881852,
+  "tris": 181035,
   "calls": 14
  },
  {
@@ -137,10 +137,10 @@
  },
  {
   "id": "people",
-  "blender": 787612,
-  "packed": 787612,
-  "draco": 209848,
-  "tris": 22351,
+  "blender": 787604,
+  "packed": 787604,
+  "draco": 209428,
+  "tris": 22348,
   "calls": 20
  },
  {
