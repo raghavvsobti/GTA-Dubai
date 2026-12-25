@@ -5,6 +5,7 @@ import { Hud } from './hud/Hud';
 import { dict } from './i18n';
 import { Orbit } from './Orbit';
 import { Icon } from './icons';
+import { Account, AccountGate } from './screens/Account';
 import { ErrorScreen, Loading, Onboarding } from './screens/Start';
 import { Menu } from './screens/Menu';
 import { MapScreen } from './screens/MapScreen';
@@ -23,7 +24,7 @@ const RETURNABLE = new Set<Screen>(['menu', 'map', 'missions', 'school', 'garage
 const LOOK = new Set<Screen>(['driving', 'paused', 'replay']);
 
 export function App({ api, root }: { api: GameApi; root: HTMLElement }) {
-  const screen = useStore(api.screen), settings = useStore(api.settings), input = useInput(settings.input), [tab, setTab] = useState(''), [toast, setToast] = useState(''), trail = useRef<Screen[]>([]);
+  const screen = useStore(api.screen), settings = useStore(api.settings), input = useInput(settings.input), [tab, setTab] = useState(''), [toast, setToast] = useState(''), trail = useRef<Screen[]>([]), [asked, setAsked] = useState(false), account = useStore(api.sync.state);
   const { lang } = settings;
 
   const t = trail.current;
@@ -35,6 +36,7 @@ export function App({ api, root }: { api: GameApi; root: HTMLElement }) {
     h.style.setProperty('--text-scale', String(settings.textScale));
     root.dataset.contrast = String(settings.highContrast); root.dataset.shapes = String(settings.colourblind); root.dataset.still = String(settings.reduceMotion); root.dataset.screen = screen; root.dataset.large = String(settings.textScale > 1.1);
   }, [settings, screen]);
+  useEffect(() => { if (screen !== 'onboarding') setAsked(false); }, [screen]);
   useEffect(() => { if (!toast) return; const id = setTimeout(() => setToast(''), 3200); return () => clearTimeout(id); }, [toast]);
 
   const ui = useMemo<UiCtx>(() => ({
@@ -45,7 +47,7 @@ export function App({ api, root }: { api: GameApi; root: HTMLElement }) {
 
   const view = () => {
     switch (screen) {
-      case 'loading': return <Loading />; case 'onboarding': return <Onboarding />; case 'menu': return <Menu />; case 'map': return <MapScreen />; case 'missions': return <Missions />; case 'school': return <School />;
+      case 'loading': return <Loading />; case 'onboarding': return asked || account.mode === 'account' && account.save !== 'expired' ? <Onboarding /> : <Account onDone={played => { setAsked(true); if (played) api.go('menu'); }} onGuest={() => setAsked(true)} />; case 'menu': return <Menu />; case 'map': return <MapScreen />; case 'missions': return <Missions />; case 'school': return <School />;
       case 'garage': return <Garage />; case 'showroom': return <Showroom />; case 'property': return <Property />; case 'progress': return <Progress />; case 'settings': return <Settings />;
       case 'driving': return <Hud />; case 'paused': return <Pause />; case 'results': return <Results />; case 'replay': return <Replay />; case 'error': return <ErrorScreen />;
     }
@@ -54,5 +56,6 @@ export function App({ api, root }: { api: GameApi; root: HTMLElement }) {
     {LOOK.has(screen) && <Orbit />}{view()}
     {screen === 'driving' && <div class="rotate" role="alert"><Icon n="phone" size={56} /><p>{ui.tr('rotate')}</p></div>}
     <div class="toast-slot" aria-live="polite">{toast && <div class="toast">{toast}</div>}</div>
+    <AccountGate />
   </Ctx.Provider>;
 }

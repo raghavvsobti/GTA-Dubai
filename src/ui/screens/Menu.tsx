@@ -1,3 +1,4 @@
+import { SaveMark } from './Account';
 import type { Key } from '../i18n';
 import type { Screen } from '../../game/api';
 import { useStore, useUi } from '../ctx';
@@ -21,6 +22,7 @@ export function Menu() {
       <section class="hang plate" aria-label={tr('app')}>
         <h1><Bi k="app" /></h1>
         <div class="plate-who"><b>{p.name}</b><span>{fmt.money(p.money)}</span></div>
+        <SaveMark />
         <div class="plate-level"><span>{tr('level', { n: p.level })}</span><span>{tr('u_xp', { n: fmt.num(p.xp) })}</span>{p.streak.days > 1 && <span>{tr('m_streak', { n: p.streak.days })}</span>}</div>
         <UpNext />
       </section>
