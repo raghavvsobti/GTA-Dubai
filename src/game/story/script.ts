@@ -6,8 +6,8 @@ import type { Beat, CastMember, Chapter, Line, Pose, Script, Text, Who } from '.
 const T = (en: string, ar: string, hi: string): Text => ({ en, ar, hi });
 const as = (who: Who) => (en: string, ar: string, hi: string, photo?: Line['photo']): Line => photo ? { who, text: T(en, ar, hi), photo } : { who, text: T(en, ar, hi) };
 const me = as('hero'), arjun = as('friend'), leena = as('hr'), salma = as('instructor'), yousuf = as('examiner'), ma = as('family'), clerk = as('clerk'), agent = as('agent'), cabbie = as('driver'), sms = as('system');
-/** Two people who face each other along the street, and a few people behind them. */
-const pair = (who: Who, pose: Pose = 'talk', hero: Pose = 'listen', extras: CastMember[] = []): CastMember[] => [{ who: 'hero', pose: hero, right: 0, ahead: -.65, turn: 0 }, { who, pose, right: 0, ahead: .65, turn: 180 }, ...extras];
+/** Two people who face each other across the pavement. The camera looks along the street, past both. */
+const pair = (who: Who, pose: Pose = 'talk', hero: Pose = 'listen', extras: CastMember[] = []): CastMember[] => [{ who: 'hero', pose: hero, right: .6, ahead: 0, turn: 90 }, { who, pose, right: -.6, ahead: 0, turn: -90 }, ...extras];
 const extra = (seed: number, pose: Pose, right: number, ahead: number, turn: number): CastMember => ({ who: 'extra', pose, right, ahead, turn, seed });
 
 export const CHAPTERS: Chapter[] = [

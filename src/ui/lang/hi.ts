@@ -1,5 +1,7 @@
 import type { Dict, SayContext } from '../i18n';
-import content from './content/hi';
+import base from './content/hi';
+import { STORY_WORDS } from '../../game/story/missions';
+const content = { ...STORY_WORDS.hi, ...base };
 
 const ui: Dict['ui'] = {
   app: 'ड्राइव दुबई', tagline: 'असली सड़कें, चलाने से पहले सीखें',
