@@ -21,10 +21,13 @@ The photos are a reference only. No photo pixel is shipped in the game. The imag
 | --- | --- | --- |
 | Google Landmarks v2, photos from Wikimedia Commons | 2,085 | 2,084 |
 | Open Images V4, photos from Flickr | 3,901 | 791 |
-| Total | 5,986 | 2,875 |
+| Wikimedia Commons, category crawl | 1,766 | 28 |
+| Total | 7,752 | 2,903 |
 
 - 3,110 of the Open Images entries are no longer hosted, so they could not be fetched.
 - 151 more Landmarks photos carry a Dubai label but have no licence data. They are not in the list.
+- The Commons list came from `10_commons_photos.py`. 99 categories stayed unread. The server slowed our downloads, so only 28 pictures arrived. The measured values below do not use them. A later run continues where this one stopped.
+- `data/reference/commons.csv` holds the Commons list.
 - `data/reference/photos.csv` has the id, title, author, licence, source address and label of every listed photo.
 - The Open Images photos are CC BY 2.0. The Landmarks photos have several licences. Most are CC BY, CC BY-SA or GFDL. Read the licence column before any other use.
 
