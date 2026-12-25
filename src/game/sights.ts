@@ -100,7 +100,7 @@ export class ArcCamera {
   constructor(readonly s: Sight) {}
   /** aspect = width / height of the picture, fov in degrees from top to bottom */
   aim(w: Pick<World, 'terrain' | 'buildingsNear'>, aspect: number, fov: number) {
-    const s = this.s, v = Math.tan(fov * Math.PI / 360), h = v * Math.min(1.6, aspect); this.asp = aspect; this.dist = Math.max(45, Math.min(1500, Math.max(s.h * .62 / v, s.r * 1.05 / h) + s.r * .35)); const home = Math.atan2(s.ay - s.y, s.ax - s.x), N = 36;
+    const s = this.s, t = Math.tan(fov * Math.PI / 360), h = t * Math.min(1.6, aspect), v = t * .72; this.asp = aspect; this.dist = Math.max(45, Math.min(1500, Math.max(s.h * .62 / v, s.r * 1.05 / h) + s.r * .35)); const home = Math.atan2(s.ay - s.y, s.ax - s.x), N = 36;
     for (this.el = s.h > 120 ? .16 : s.h > 40 ? .28 : .42; ; this.el += .12) {
       const ok = Array.from({ length: N }, (_, i) => this.free(w, i / N * Math.PI * 2)); if (ok.every(Boolean)) { this.az = home; this.half = Math.PI; break; }
       let best = 0, mid = 0, bd = 9; for (let i = 0; i < N; i++) { if (!ok[i] || ok[(i + N - 1) % N]) continue; let n = 0; while (ok[(i + n) % N]) n++; const m = (i + (n - 1) / 2) / N * Math.PI * 2, d = Math.abs(Math.atan2(Math.sin(m - home), Math.cos(m - home))); if (n > best + 2 || n > best - 3 && d < bd && n > 5) { best = n; mid = m; bd = d; } }
@@ -171,6 +171,6 @@ export class SightBook implements SightsApi {
   /** One frame of the place view. Returns false when the menu scene has the camera. */
   frame(dt: number, still: boolean): boolean {
     if (!this.view.value) return false; const S = this.h.scene(), s = this.at(this.view.value.n)!, c = S.camera; S.update(s.x, s.y, 0, 0, dt); if (!this.arc) return true; const f = c.aspect < 1 ? 50 : 42; if (Math.abs(this.arc.aspect - c.aspect) > .05) this.arc.aim(this.blocks.ground(S.world, s, 2200), c.aspect, f);
-    const q = this.arc.step(dt, S.world, still), P = this.P ??= c.position.clone(), Q = this.Q ??= c.position.clone(); /* The plate covers the lower part of a tall screen. */ if (c.aspect < 1) c.setViewOffset(c.aspect * 1000, 1000, 0, 130, c.aspect * 1000, 1000); else if (c.view) c.clearViewOffset(); S.p(q.x, q.y, q.z, P); S.p(q.tx, q.ty, q.tz, Q); c.position.copy(P); c.up.set(0, 1, 0); c.lookAt(Q); if (c.fov !== f) { c.fov = f; c.updateProjectionMatrix(); } return true;
+    const q = this.arc.step(dt, S.world, still), P = this.P ??= c.position.clone(), Q = this.Q ??= c.position.clone(); /* The plate covers the lower part of the screen. */ c.setViewOffset(c.aspect * 1000, 1000, 0, 130, c.aspect * 1000, 1000); S.p(q.x, q.y, q.z, P); S.p(q.tx, q.ty, q.tz, Q); c.position.copy(P); c.up.set(0, 1, 0); c.lookAt(Q); if (c.fov !== f) { c.fov = f; c.updateProjectionMatrix(); } return true;
   }
 }
