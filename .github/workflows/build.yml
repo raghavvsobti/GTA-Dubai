@@ -5,6 +5,8 @@ on:
   workflow_dispatch:
 concurrency: { group: 'build-${{ github.ref }}', cancel-in-progress: true }
 permissions: { contents: read }
+# One Playwright version for every browser job, so the engines under test change only when this line does.
+env: { PLAYWRIGHT: playwright@1.66.1 }
 jobs:
   web:
     runs-on: ubuntu-latest
@@ -34,12 +36,37 @@ jobs:
       - run: npm ci
       - uses: actions/download-artifact@v5
         with: { name: web, path: dist }
-      - run: npm i --no-save playwright@1 && npx playwright install --with-deps chromium
+      - run: npm i --no-save $PLAYWRIGHT && npx playwright install --with-deps chromium
       - run: node tests/e2e/drive.mjs --out e2e
         timeout-minutes: 25
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: e2e, path: e2e, if-no-files-found: ignore }
+
+  # Start screen, short drive and replay in the other two engines. WebKit runs on macOS, the closest a runner gets to Safari.
+  engines:
+    needs: web
+    strategy:
+      fail-fast: false
+      matrix: { include: [{ browser: firefox, os: ubuntu-latest, run: xvfb-run -a -s "-screen 0 1280x800x24" }, { browser: webkit, os: macos-latest, run: '' }] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - uses: actions/download-artifact@v5
+        with: { name: web, path: dist }
+      - run: npm i --no-save $PLAYWRIGHT && npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Software WebGL for Firefox
+        if: runner.os == 'Linux'
+        run: sudo apt-get install -y xvfb libgl1-mesa-dri libegl1 libglx-mesa0
+      - run: ${{ matrix.run }} node tests/e2e/drive.mjs --browser ${{ matrix.browser }} --only start,short --out e2e
+        timeout-minutes: 20
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'e2e-${{ matrix.browser }}', path: e2e, if-no-files-found: ignore }
 
   missions:
     runs-on: ubuntu-latest

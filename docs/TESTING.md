@@ -5,6 +5,7 @@
 | `npm run typecheck` | Types agree across game, interface, tools |
 | `npm test` | All tests below except the browser and Python ones |
 | `npm run e2e` | The production build in Chromium, after `npx vite build` |
+| `node tests/e2e/drive.mjs --browser firefox --only start,short` | Start screen, short drive and replay in Firefox. `webkit` runs the engine of Safari |
 | `python tests/test_update.py` | Map release: compare, refuse, publish, roll back |
 | `python pipeline/update.py validate` | 10 checks on the live map |
 
@@ -17,10 +18,12 @@
 | `drive.test.ts` | Two whole journeys with physics, traffic, guidance and rules on the real map, from start to arrival |
 | `missions/all.test.ts` | Slow. Drives all 12 journeys from start to arrival with simulated traffic, then Al Karama to Burj Khalifa with eight more traffic patterns. Run `npm run test:missions`, about 150 seconds on four cores |
 | `profile.test.ts` | Saves, broken saves, full disk, rewards, levels, rule sources, all three languages complete |
+| `lang.test.ts` | Every mission, lesson, achievement, rule, car, home, area and interface key exists in English, Arabic and Hindi, with the same numbers in it |
+| `replay.test.ts` | Play, pause, seek, speed, marks, a drive too long to keep, a car that was put back on the road |
 | `perf.test.ts` | Meshing, lookup and routing time, and no leftover data after a tile leaves |
 | `models.test.ts`, `props.test.ts` | Every model: size, parts, triangle budget, lamps, fallback |
 | `server/*.test.ts` | Accounts, saves, corrections, admin and security rules of the server |
-| `e2e/drive.mjs` | First start, search in English and Arabic, saves, **the full drive from Al Karama to Burj Khalifa with the results screen**, crash recovery, start without a network |
+| `e2e/drive.mjs` | First start, search in English and Arabic, saves, a short drive with its review and replay by key and pointer, **the full drive from Al Karama to Burj Khalifa with the results screen**, crash recovery, start without a network |
 
 ## Results on 24 December 2026
 
@@ -40,6 +43,16 @@ The autopilot drives in these tests. It presses the same pedals you do. In the b
 
 The test driver is not perfect. In 20 drives it touched another car twice, at 4 and 13 km/h, and a barrier once at 5 km/h. One of these ended in a Fail. In four drives it stopped inside a junction while it waited for a gap. The Hatta drive scored 80, mostly for slow driving in the left lane. The game scored these as it scores you.
 
+## Firefox and Safari
+
+The `engines` job in `.github/workflows/build.yml` runs the start screen, a short drive and the replay in two more browsers. Firefox runs on Linux. WebKit runs on macOS, which is the closest a build machine gets to Safari. Neither browser runs on the machine that wrote this. Read the result of that job before you call them supported.
+
+`short` drives for 50 seconds of game time with the belt open, so the review has a mistake. It then plays the whole drive, pauses, moves by key, changes speed, presses the bar and jumps to a mark. It also prints the graphics driver and checks that the picture is not blank. On 25 December 2026 it passed in Chromium 159 with a software renderer.
+
+Every browser job installs the Playwright version in `PLAYWRIGHT` at the top of the workflow.
+
+The game needs Safari 16.4, Firefox 114 or Chrome 94. An older browser without gzip support gets a message that says so.
+
 ## Faults these drives found, now fixed
 
 - 25 of 496 motorway exits said "left" for a ramp on the right. Guidance now looks at where a ramp goes, not at its first metre.
@@ -55,4 +68,6 @@ The test driver is not perfect. In 20 drives it touched another car twice, at 4 
 - A real graphics card, phone, tablet, wheel or gamepad.
 - Driving feel with a human. This needs you.
 - PostgreSQL schema.
+- Safari on a real iPhone, iPad or Mac. The voice, the sound after a phone call and the full screen mode need a look there.
+- A gamepad in Firefox on Linux and macOS. It can report other button numbers.
 - Hindi and Arabic text by a native speaker.

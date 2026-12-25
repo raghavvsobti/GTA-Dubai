@@ -13,11 +13,11 @@ type Slot = 'from' | 'to' | 'stop';
 const TRIP_MODES = ['navigate', 'memory', 'assessment'] as const;
 const samePlace = (a: PlacePoint, b: PlacePoint) => a.x === b.x && a.y === b.y;
 
-export const usePlaceName = () => { const { lang } = useUi(); return (p: PlacePoint) => lang === 'ar' ? p.ar || p.name : p.name; };
+export const usePlaceName = () => useUi().place;
 
 function PlaceList({ items, onPick, onRemove }: { items: PlacePoint[]; onPick: (p: PlacePoint) => void; onRemove?: (p: PlacePoint) => void }) {
-  const name = usePlaceName(), { tr } = useUi();
-  return <ul class="places">{items.map(p => <li key={`${p.x},${p.y},${p.name}`}><button class="place" onClick={() => onPick(p)}><Icon n="pin" size={20} /><span><b>{name(p)}</b>{p.district && <small>{p.district}</small>}</span></button>{onRemove && <button class="tool" aria-label={tr('remove')} onClick={() => onRemove(p)}><Icon n="close" size={18} /></button>}</li>)}</ul>;
+  const name = usePlaceName(), { tr, area } = useUi();
+  return <ul class="places">{items.map(p => <li key={`${p.x},${p.y},${p.name}`}><button class="place" onClick={() => onPick(p)}><Icon n="pin" size={20} /><span><b>{name(p)}</b>{p.district && <small>{area(p.district)}</small>}</span></button>{onRemove && <button class="tool" aria-label={tr('remove')} onClick={() => onRemove(p)}><Icon n="close" size={18} /></button>}</li>)}</ul>;
 }
 
 /** What the map knows, district by district, and how it was checked. */
@@ -31,7 +31,7 @@ function Coverage() {
 }
 
 export function MapScreen() {
-  const { api, tr, fmt, back, tab, toast, open } = useUi(), profile = useStore(api.profile), name = usePlaceName();
+  const { api, tr, tx, area, fmt, back, tab, toast, open } = useUi(), profile = useStore(api.profile), name = usePlaceName();
   const [from, setFrom] = useState<PlacePoint | null>(null), [to, setTo] = useState<PlacePoint | null>(null), [via, setVia] = useState<PlacePoint[]>([]), [picked, setPicked] = useState<PlacePoint | null>(null);
   const [slot, setSlot] = useState<Slot>('to'), [q, setQ] = useState(''), [list, setList] = useState<'recent' | 'saved'>('recent'), [opt, setOpt] = useState<RouteOptions>({});
   const [routes, setRoutes] = useState<Route[] | null>(null), [sel, setSel] = useState(0), [mode, setMode] = useState<Mode>('navigate'), [cover, setCover] = useState(false), [naming, setNaming] = useState<string | null>(null), [brief, setBrief] = useState(false), [busy, setBusy] = useState(false);
@@ -65,7 +65,7 @@ export function MapScreen() {
     <section class="map-panel">
       <header class="sheet-sign sign"><button class="sign-back" aria-label={tr('back')} data-back onClick={back}><Icon n="back" flip /></button><h1><Bi k="map" /></h1></header>
       <div class="sheet-body">
-        {cover ? <Coverage /> : picked ? <div class="picked"><h2>{name(picked)}</h2>{picked.district && <p>{picked.district}</p>}
+        {cover ? <Coverage /> : picked ? <div class="picked"><h2>{name(picked)}</h2>{picked.district && <p>{area(picked.district)}</p>}
           <div class="stack"><Btn look="go" ic="flag" onClick={() => place(picked, 'to')}>{tr('set_to')}</Btn><Btn ic="free" onClick={() => void api.startFree(picked)}>{tr('drive_from_here')}</Btn><Btn ic="locate" onClick={() => place(picked, 'from')}>{tr('set_from')}</Btn>{to && <Btn ic="plus" onClick={() => place(picked, 'stop')}>{tr('add_stop')}</Btn>}<Btn ic="star" onClick={() => { api.savePlace(picked); toast(tr('place_saved')); }}>{tr('save_place')}</Btn><Btn look="quiet" onClick={() => setPicked(null)}>{tr('cancel')}</Btn></div>
         </div> : <>
           {(to || from) && <div class="stops">{point(tr('from'), from, 'from', () => setFrom(null))}{via.map((v, i) => <div key={i}>{point(tr('stop_n', { n: i + 1 }), v, 'stop', () => setVia(via.filter(x => !samePlace(x, v))))}</div>)}{to && point(tr('to'), to, 'to', () => setTo(null))}</div>}
@@ -77,7 +77,7 @@ export function MapScreen() {
           </>}
           {to && slot === 'to' && <>
             {busy || !routes ? <p class="hint">{tr('b_loading')}</p> : !routes.length ? <Empty ic="road">{tr('no_route')}</Empty> : <div role="radiogroup" aria-label={tr('preview')} class="routes">
-              {routes.map((r, i) => <button key={i} class="route" role="radio" aria-checked={i === sel} onClick={() => setSel(i)}><b>{fmt.time(r.time)}</b><span>{fmt.dist(r.length)}</span><small>{i === 0 ? tr('route_best') : tr('route_n', { n: i + 1 })}</small><small>{r.tolls.length ? tr('tolls', { names: fmt.list(r.tolls) }) : tr('no_tolls')}</small></button>)}
+              {routes.map((r, i) => <button key={i} class="route" role="radio" aria-checked={i === sel} onClick={() => setSel(i)}><b>{fmt.time(r.time)}</b><span>{fmt.dist(r.length)}</span><small>{i === 0 ? tr('route_best') : tr('route_n', { n: i + 1 })}</small><small>{r.tolls.length ? tr('tolls', { names: fmt.list(r.tolls.map(tx)) }) : tr('no_tolls')}</small></button>)}
               {via.length > 0 && <p class="hint">{tr('via_one')}</p>}
             </div>}
             <div class="toggles">{(['avoidTolls', 'avoidHighways', 'preferHighways'] as const).map((k, i) => <button key={k} class="toggle" aria-pressed={!!opt[k]} onClick={() => setOpt({ ...opt, [k]: !opt[k], ...(k === 'avoidHighways' ? { preferHighways: false } : k === 'preferHighways' ? { avoidHighways: false } : {}) })}>{opt[k] && <Icon n="check" size={16} />}{tr((['opt_tolls', 'opt_highways', 'opt_prefer'] as const)[i])}</button>)}<button class="toggle" onClick={() => setSlot('stop')}><Icon n="plus" size={16} />{tr('add_stop')}</button></div>

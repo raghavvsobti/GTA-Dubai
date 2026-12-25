@@ -13,7 +13,8 @@ import { Garage, Property, Showroom } from './screens/Life';
 import { Progress } from './screens/Progress';
 import { Settings } from './screens/Settings';
 import { Results } from './screens/Results';
-import { Pause, Replay } from './screens/Pause';
+import { Pause } from './screens/Pause';
+import { Replay } from './screens/Replay';
 
 /** Screens Back may return to. Anything else sends the player to the menu. */
 const RETURNABLE = new Set<Screen>(['menu', 'map', 'missions', 'school', 'garage', 'showroom', 'property', 'progress', 'settings', 'paused', 'driving']);
@@ -22,7 +23,7 @@ const RETURNABLE = new Set<Screen>(['menu', 'map', 'missions', 'school', 'garage
 const LOOK = new Set<Screen>(['driving', 'paused', 'replay']);
 
 export function App({ api, root }: { api: GameApi; root: HTMLElement }) {
-  const screen = useStore(api.screen), settings = useStore(api.settings), input = useInput(settings.input), [tab, setTab] = useState(''), [toast, setToast] = useState(''), [clip, setClip] = useState(0), trail = useRef<Screen[]>([]);
+  const screen = useStore(api.screen), settings = useStore(api.settings), input = useInput(settings.input), [tab, setTab] = useState(''), [toast, setToast] = useState(''), trail = useRef<Screen[]>([]);
   const { lang } = settings;
 
   const t = trail.current;
@@ -37,7 +38,7 @@ export function App({ api, root }: { api: GameApi; root: HTMLElement }) {
   useEffect(() => { if (!toast) return; const id = setTimeout(() => setToast(''), 3200); return () => clearTimeout(id); }, [toast]);
 
   const ui = useMemo<UiCtx>(() => ({
-    api, settings, input, tab, ...makeText(lang), toast: setToast, watch: i => { setClip(i); api.replay(i); },
+    api, settings, input, tab, ...makeText(lang, api), toast: setToast, watch: i => api.replay(i),
     open: (s, to = '') => { setTab(to); api.go(s); },
     back: () => { const prev = trail.current[trail.current.length - 2]; setTab(''); if (prev === 'driving') api.resume(); else api.go(prev && RETURNABLE.has(prev) ? prev : 'menu'); },
   }), [api, settings, input, tab]);
@@ -46,7 +47,7 @@ export function App({ api, root }: { api: GameApi; root: HTMLElement }) {
     switch (screen) {
       case 'loading': return <Loading />; case 'onboarding': return <Onboarding />; case 'menu': return <Menu />; case 'map': return <MapScreen />; case 'missions': return <Missions />; case 'school': return <School />;
       case 'garage': return <Garage />; case 'showroom': return <Showroom />; case 'property': return <Property />; case 'progress': return <Progress />; case 'settings': return <Settings />;
-      case 'driving': return <Hud />; case 'paused': return <Pause />; case 'results': return <Results />; case 'replay': return <Replay index={clip} />; case 'error': return <ErrorScreen />;
+      case 'driving': return <Hud />; case 'paused': return <Pause />; case 'results': return <Results />; case 'replay': return <Replay />; case 'error': return <ErrorScreen />;
     }
   };
   return <Ctx.Provider value={ui}>

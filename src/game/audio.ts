@@ -5,7 +5,13 @@ import type { Weather } from './api';
 export class Audio {
   private c: AudioContext | null = null; private out!: GainNode; private fx!: GainNode; private mus!: GainNode; private e: { osc: OscillatorNode[]; g: GainNode; f: BiquadFilterNode } | null = null; private n!: Record<'tyre' | 'wind' | 'skid' | 'rain' | 'intake', { g: GainNode; f: BiquadFilterNode }>; private horn!: GainNode; private siren!: { g: GainNode; o: OscillatorNode; p: StereoPannerNode }; private blink = false; private nextNote = 0; private vol = .7; private music = .2; private ev = false;
   /** Browsers allow sound only after a user action. */
-  unlock() { if (this.c) { if (this.c.state === 'suspended') void this.c.resume(); return; } const C = window.AudioContext ?? (window as any).webkitAudioContext; if (!C) return; try { this.c = new C(); this.build(); } catch { this.c = null; } }
+  unlock() {
+    this.unlockVoice(); if (this.c) { if (this.c.state !== 'running') void this.c.resume().catch(() => {}); return; } // iPhones also report "interrupted", after a call for example
+    const C = window.AudioContext ?? (window as any).webkitAudioContext; if (!C) return; try { this.c = new C(); this.build(); } catch { this.c = null; }
+  }
+  /** An iPhone speaks later only when the first line starts inside a touch. This one is silent. */
+  private spoken = false;
+  private unlockVoice() { if (this.spoken || typeof speechSynthesis === 'undefined' || speechSynthesis.speaking || speechSynthesis.pending) return; const u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.onstart = u.onend = () => { this.spoken = true; }; u.onerror = e => { this.spoken = e.error !== 'not-allowed'; }; speechSynthesis.speak(u); }
   private build() {
     const c = this.c!, comp = c.createDynamicsCompressor(); this.out = c.createGain(); this.out.gain.value = this.vol; this.fx = c.createGain(); this.fx.gain.value = 0; this.mus = c.createGain(); this.mus.gain.value = this.music * .35; this.fx.connect(comp); this.mus.connect(comp); comp.connect(this.out); this.out.connect(c.destination);
     const g = c.createGain(), f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 400; f.Q.value = 1.2; g.gain.value = 0; f.connect(g); g.connect(this.fx); const osc = ([['sawtooth', .34], ['square', .16], ['triangle', .5], ['sawtooth', .12]] as [OscillatorType, number][]).map(([t, a]) => { const o = c.createOscillator(), q = c.createGain(); o.type = t; q.gain.value = a; o.connect(q); q.connect(f); o.start(); return o; }); this.e = { osc, g, f };

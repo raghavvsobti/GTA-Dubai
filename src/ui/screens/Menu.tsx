@@ -31,9 +31,9 @@ export function Menu() {
 
 /** One suggestion: the first lesson, then the least familiar commute, then an open mission. */
 function UpNext() {
-  const { api, tr, open } = useUi(), p = useStore(api.profile);
+  const { api, tr, open, mission: words } = useUi(), p = useStore(api.profile);
   const lesson = api.lessons.find(l => !p.missionsDone[l.id]), commute = [...p.commutes].sort((a, b) => a.familiarity - b.familiarity)[0], mission = api.missions.find(m => !p.missionsDone[m.id] && m.level <= p.level);
   const [text, go] = !p.history.length && lesson ? [tr('m_first'), () => open('school', lesson.id)] : commute && commute.familiarity < 80 ? [tr('m_next_commute', { name: commute.name }), () => void api.start({ mode: 'commute', commute: commute.id, from: commute.from, to: commute.to })]
-    : mission ? [tr('m_next_mission', { name: mission.title }), () => open('missions', mission.id)] : [tr('m_free'), () => void api.startFree()];
+    : mission ? [tr('m_next_mission', { name: words(mission).title }), () => open('missions', mission.id)] : [tr('m_free'), () => void api.startFree()];
   return <Btn look="go" class="up-next" onClick={go}><small>{tr('m_up_next')}</small>{text}</Btn>;
 }

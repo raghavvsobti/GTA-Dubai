@@ -82,17 +82,20 @@ function Controls({ s, set }: P) {
 }
 
 function Offline() {
-  const { api, tr, fmt } = useUi(), regions = useStore(api.offline.regions), [busy, setBusy] = useState<string[]>([]);
-  const run = (id: string, job: Promise<void>) => { setBusy(b => [...b, id]); job.finally(() => setBusy(b => b.filter(x => x !== id))); };
+  const { api, tr, tx, fmt, toast } = useUi(), regions = useStore(api.offline.regions), [busy, setBusy] = useState<string[]>([]);
+  const run = (id: string, job: Promise<void>) => { setBusy(b => [...b, id]); job.catch(e => { console.error(e); toast(tr('off_fail')); }).finally(() => setBusy(b => b.filter(x => x !== id))); };
   if (!regions.length) return <Empty ic="download">{tr('off_none')}</Empty>;
   return <><p class="hint">{tr('off_d')}</p><div class="rows">{regions.map(r => { const pct = Math.round(r.have / Math.max(1, r.tiles) * 100), full = r.have >= r.tiles; return <div key={r.id} class="row region">
-    <span class="row-main"><b>{r.name}</b><small>{tr('u_mb', { n: fmt.num(r.mb, r.mb < 10 ? 1 : 0) })}{full ? `, ${tr('off_have')}` : r.have ? `, ${tr('off_part', { n: pct })}` : ''}</small>{r.have > 0 && !full && <Bar value={pct} />}</span>
+    <span class="row-main"><b>{tx(r.name)}</b><small>{fmt.list([tr('u_mb', { n: fmt.num(r.mb, r.mb < 10 ? 1 : 0) }), full ? tr('off_have') : r.have ? tr('off_part', { n: pct }) : ''].filter(Boolean))}</small>{r.have > 0 && !full && <Bar value={pct} />}</span>
     {full ? <Btn look="quiet" ic="trash" disabled={busy.includes(r.id)} onClick={() => run(r.id, api.offline.remove(r.id))}>{tr('remove')}</Btn> : <Btn ic="download" disabled={busy.includes(r.id)} onClick={() => run(r.id, api.offline.download(r.id))}>{tr('off_get')}</Btn>}
   </div>; })}</div></>;
 }
 
+/** Server answers have a translation. Codes and network errors get one of three lines. */
+const problem = (e: string): Key | null => e === 'signed_out' ? 'acc_e_signed_out' : e === 'no_server' || /fetch|network|load failed|timed? ?out|abort/i.test(e) ? 'acc_e_server' : /^[a-z_]+$/.test(e) ? 'acc_e_failed' : null;
+
 function Account() {
-  const { api, tr, fmt, toast } = useUi(), sync = useStore(api.sync.state), [user, setUser] = useState(''), [pass, setPass] = useState(''), [ask, setAsk] = useState(false);
+  const { api, tr, tx, fmt, toast } = useUi(), sync = useStore(api.sync.state), [user, setUser] = useState(''), [pass, setPass] = useState(''), [ask, setAsk] = useState(false), fault = problem(sync.error);
   const save = () => { const a = document.createElement('a'), url = URL.createObjectURL(new Blob([api.exportSave()], { type: 'application/json' })); a.href = url; a.download = 'drive-dubai-save.json'; a.click(); URL.revokeObjectURL(url); toast(tr('save_done')); };
   const load = async (e: Event & { currentTarget: HTMLInputElement }) => { const input = e.currentTarget, f = input.files?.[0]; if (f) toast(tr(api.importSave(await f.text()) ? 'import_ok' : 'import_bad')); input.value = ''; };
   return <>
@@ -100,7 +103,7 @@ function Account() {
       : <form class="account" onSubmit={e => { e.preventDefault(); void api.sync.signIn(user, pass, (e as SubmitEvent).submitter?.id === 'acc-new').then(ok => { if (ok) setPass(''); }); }}>
         <p>{tr('acc_guest')}</p><label>{tr('acc_user')}<input required autocomplete="username" value={user} onInput={e => setUser(e.currentTarget.value)} /></label><label>{tr('acc_pass')}<input required type="password" minLength={8} autocomplete="current-password" value={pass} onInput={e => setPass(e.currentTarget.value)} /></label>
         <div class="acts"><Btn look="go" type="submit" disabled={sync.busy}>{tr('acc_in')}</Btn><Btn type="submit" id="acc-new" disabled={sync.busy}>{tr('acc_new')}</Btn></div></form>}
-    {sync.error && <p class="problem" role="alert"><Icon n="hazard" size={20} />{sync.error} {tr('acc_offline')}</p>}
+    {sync.error && <p class="problem" role="alert"><Icon n="hazard" size={20} />{fault ? tr(fault) : tx(sync.error)} {tr('acc_offline')}</p>}
     <div class="acts save-acts"><Btn ic="download" onClick={save}>{tr('save_export')}</Btn><label class="btn btn-plain"><Icon n="swap" size={20} /><span>{tr('save_import')}</span><input type="file" accept="application/json,.json" onChange={load} /></label></div>
     {ask ? <div class="problem"><p>{tr('wipe_ask')}</p><div class="acts"><Btn look="danger" onClick={() => api.wipe()}>{tr('wipe_do')}</Btn><Btn look="quiet" onClick={() => setAsk(false)}>{tr('cancel')}</Btn></div></div> : <Btn look="quiet" ic="trash" onClick={() => setAsk(true)}>{tr('wipe')}</Btn>}
   </>;
@@ -108,9 +111,9 @@ function Account() {
 
 const REPORTS = ['road', 'lanes', 'speed', 'turn', 'name'] as const;
 function Data() {
-  const { api, tr, toast } = useUi(), m = api.manifest, [kind, setKind] = useState<typeof REPORTS[number]>('road'), [note, setNote] = useState('');
+  const { api, tr, tx, toast } = useUi(), m = api.manifest, [kind, setKind] = useState<typeof REPORTS[number]>('road'), [note, setNote] = useState('');
   return <div class="data"><p>{tr('d_notice')}</p><p dir="ltr">{tr('attribution')}</p>
-    {m ? <><p class="hint">{tr('d_version', { v: m.map_version })}</p><h2>{tr('d_known')}</h2><Points ic="info" items={m.known} /><h2>{tr('d_sources')}</h2><dl class="sources">{m.sources.map(s => <div key={s.name}><dt>{s.name}</dt><dd dir="ltr">{s.version}</dd><dd dir="ltr">{s.licence}</dd></div>)}</dl></> : <p class="hint">{tr('d_no_manifest')}</p>}
+    {m ? <><p class="hint">{tr('d_version', { v: m.map_version })}</p><h2>{tr('d_known')}</h2><Points ic="info" items={m.known.map(tx)} /><h2>{tr('d_sources')}</h2><dl class="sources">{m.sources.map(s => <div key={s.name}><dt>{s.name}</dt><dd dir="ltr">{s.version}</dd><dd dir="ltr">{s.licence}</dd></div>)}</dl></> : <p class="hint">{tr('d_no_manifest')}</p>}
     <h2>{tr('report')}</h2><p class="hint">{tr('rep_d')}</p>
     <form class="account" onSubmit={e => { e.preventDefault(); api.reportMapError(kind, note.trim()); setNote(''); toast(tr('rep_done')); }}><Seg label={tr('rep_kind')} value={kind} onPick={setKind} items={REPORTS.map(id => ({ id, label: tr(`rep_${id}`) }))} /><label>{tr('rep_note')}<textarea required rows={3} maxLength={400} value={note} onInput={e => setNote(e.currentTarget.value)} /></label><div class="acts"><Btn look="go" type="submit">{tr('rep_send')}</Btn></div></form>
   </div>;

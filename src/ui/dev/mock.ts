@@ -3,7 +3,7 @@ import { RoadGraph, type Route, type Snap } from '../../core/graph';
 import { buildManeuvers, Navigator } from '../../core/guidance';
 import { Store } from '../../core/store';
 import { gunzip } from '../../core/tile';
-import type { CarSpec, CoverageRow, GameApi, Hud, JourneyResult, Lang, Mission, MissionPreview, Mode, PlacePoint, Profile, PropertySpec, Screen, Settings } from '../../game/api';
+import type { CarSpec, Clip, CoverageRow, GameApi, Hud, JourneyResult, Lang, Mission, MissionPreview, Mode, PlacePoint, Profile, PropertySpec, Screen, Settings } from '../../game/api';
 import { coachText } from '../i18n';
 
 const place = (name: string, ar: string, x: number, y: number, district: string, kind = 'landmark'): PlacePoint => ({ name, ar, x, y, kind, district });
@@ -68,10 +68,11 @@ export async function createMock(lang: Lang): Promise<GameApi & { drive(on: bool
   const near = (x: number, y: number): PlacePoint => { const s = g?.snap(x, y), d = index?.districts.reduce((a, b) => Math.hypot(a[2] - x, a[3] - y) < Math.hypot(b[2] - x, b[3] - y) ? a : b); return { name: s && g ? g.roadName(s.edge) || 'Unnamed road' : 'Map point', ar: s && g ? g.roadName(s.edge, 'ar') : undefined, x, y, kind: 'point', district: d?.[0] ?? '' }; };
   const go = (s: Screen) => screen.set(s), log = (...a: unknown[]) => console.info('[mock]', ...a);
 
+  const clip: Clip = { at: 0, len: 1130, playing: false, speed: 1, loading: false, marks: [210, 560] };
   let progress = 1500, driving = false, last = performance.now(), coach = 0;
   const line = main?.line ?? new Float32Array();
   const tick = (now: number) => {
-    requestAnimationFrame(tick); const dt = Math.min(.1, (now - last) / 1000); last = now; if (!driving || !main || !g || !nav) return;
+    requestAnimationFrame(tick); const dt = Math.min(.1, (now - last) / 1000); last = now; if (clip.playing && (clip.at += dt * clip.speed) >= clip.len) { clip.at = clip.len; clip.playing = false; } if (!driving || !main || !g || !nav) return;
     progress = (progress + dt * 18) % main.length; let s = progress, i = 2; for (; i < line.length - 2; i += 2) { const l = Math.hypot(line[i] - line[i - 2], line[i + 1] - line[i - 1]); if (s < l) break; s -= l; }
     const dx = line[i] - line[i - 2], dy = line[i + 1] - line[i - 1], l = Math.hypot(dx, dy) || 1; hud.x = line[i - 2] + dx / l * s; hud.y = line[i - 1] + dy / l * s; hud.heading = Math.atan2(dy, dx); hud.speed = 74 + Math.sin(now / 2500) * 9; hud.blink = now % 800 < 400;
     let at = -main.startS, a = 0; while (a < main.arcs.length - 1 && at + g.arcLen(main.arcs[a]) < progress) at += g.arcLen(main.arcs[a++]);
@@ -89,11 +90,11 @@ export async function createMock(lang: Lang): Promise<GameApi & { drive(on: bool
     graph, cars: CARS, properties: HOMES, missions: MISSIONS, lessons: LESSONS, manifest, go, drive: on => { driving = on; },
     createProfile: name => prof.patch({ name }),
     search: (q, limit = 10) => { const k = q.toLowerCase(), hit = (index?.places ?? []).filter(p => p[0].toLowerCase().includes(k) || p[1].includes(q)).slice(0, limit).map(p => place(p[0], p[1], p[2], p[3], index!.districts[p[7]]?.[0] ?? '', p[4])); return hit.length ? hit : PLACES.filter(p => p.name.toLowerCase().includes(k) || p.ar!.includes(q)); },
-    describe: near, plan: (from, to, via, opt) => plan(from ?? { ...KARAMA, x: hud.x, y: hud.y }, to, via, opt),
+    describe: near, districtName: n => api.settings.value.lang === 'ar' ? index?.districts.find(d => d[0] === n)?.[1] || n : n, plan: (from, to, via, opt) => plan(from ?? { ...KARAMA, x: hud.x, y: hud.y }, to, via, opt),
     previewMission: async id => { const m = [...MISSIONS, ...LESSONS].find(x => x.id === id), r = m && plan(m.from, m.to, m.via)[0]; return m && r ? preview(m, r) : null; },
     previewTrip: (from, to, route, mode) => preview(mission('trip', to.name, 'journey', from ?? KARAMA, to, 1, 0, '', [], [], mode), route),
     start: async o => { log('start', o); if (o.route) api.activeRoute.set(o.route); driving = true; go('driving'); }, startFree: async at => { log('startFree', at); driving = true; go('driving'); },
-    resume: () => { driving = true; go('driving'); }, pause: () => { driving = false; go('paused'); }, endDrive: () => go('results'), restart: () => go('driving'), resetCar: () => log('reset'), replay: i => { log('replay', i); go('replay'); }, action: (a, d) => log(a, d), touch: v => { Object.assign(hud, v); }, stage: (spec, colour = '', cx = .5, cy = .5) => stand.set(spec ? { spec, colour, cx, cy } : null), orbit: (dx, dy, zoom = 0) => log('orbit', dx, dy, zoom), stand, setCamera: camera => api.settings.patch({ camera }),
+    resume: () => { driving = true; go('driving'); }, pause: () => { driving = false; go('paused'); }, endDrive: () => go('results'), restart: () => go('driving'), resetCar: () => log('reset'), clip, replay: i => { clip.at = i < 0 ? 0 : clip.marks[i] - 6; clip.playing = true; go('replay'); }, replayTo: o => { Object.assign(clip, o); clip.at = Math.max(0, Math.min(clip.len, clip.at)); }, replayView: () => log('replay view'), action: (a, d) => log(a, d), touch: v => { Object.assign(hud, v); }, stage: (spec, colour = '', cx = .5, cy = .5) => stand.set(spec ? { spec, colour, cx, cy } : null), orbit: (dx, dy, zoom = 0) => log('orbit', dx, dy, zoom), stand, setCamera: camera => api.settings.patch({ camera }),
     buyCar: (id, colour) => { const c = CARS.find(x => x.id === id)!; if (c.price > prof.value.money) return false; prof.patch({ money: prof.value.money - c.price, cars: [...prof.value.cars, { spec: id, colour, odometer: 0, damage: 0 }] }); return true; }, selectCar: activeCar => prof.patch({ activeCar }), paintCar: (i, colour) => prof.patch({ cars: prof.value.cars.map((c, n) => n === i ? { ...c, colour } : c) }), repairCar: i => { prof.patch({ cars: prof.value.cars.map((c, n) => n === i ? { ...c, damage: 0 } : c) }); return 720; },
     buyProperty: id => { prof.patch({ properties: [...prof.value.properties, id] }); return true; }, setHome: id => prof.patch({ home: id }), saveCommute: (name, from, to) => prof.patch({ commutes: [...prof.value.commutes, { id: name, name, from, to, runs: 0, familiarity: 0, best: 0 }] }), deleteCommute: id => prof.patch({ commutes: prof.value.commutes.filter(c => c.id !== id) }), savePlace: p => prof.patch({ saved: [p, ...prof.value.saved] }), reportMapError: (k, n) => log('report', k, n),
     coverage: async () => rows,

@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import type { InputKind, Lang, Settings } from '../../game/api';
 import { useStore, useUi } from '../ctx';
-import { dict, languages } from '../i18n';
+import { dict, languages, type Key } from '../i18n';
 import { Bi, Btn, Credit } from '../parts';
 import { Icon, type IconName } from '../icons';
 import { Scene } from '../Scene';
@@ -10,16 +10,16 @@ export function Loading() {
   const { api, tr, fmt } = useUi(), { stage, pct } = useStore(api.loading), p = Math.max(0, Math.min(100, pct));
   return <main class="splash"><Scene dashes={p / 100} />
     <div class="splash-sign sign hang"><h1><Bi k="app" /></h1><p>{tr('tagline')}</p>
-      <div class="splash-load" role="progressbar" aria-valuenow={Math.round(p)} aria-valuemin={0} aria-valuemax={100} aria-label={tr('loading')}><span>{stage || tr('load_wait')}</span><b>{fmt.num(p)}%</b></div>
+      <div class="splash-load" role="progressbar" aria-valuenow={Math.round(p)} aria-valuemin={0} aria-valuemax={100} aria-label={tr('loading')}><span>{stage ? tr(`load_${stage}` as Key) : tr('load_wait')}</span><b>{fmt.num(p)}%</b></div>
     </div>
     <Credit />
   </main>;
 }
 
 export function ErrorScreen() {
-  const { api, tr } = useUi(), text = useStore(api.error);
+  const { api, tr, tx } = useUi(), text = useStore(api.error);
   return <main class="splash"><Scene />
-    <div class="splash-sign sign hang" role="alert"><h1>{tr('error_title')}</h1><p>{text}</p><p>{tr('error_help')}</p>
+    <div class="splash-sign sign hang" role="alert"><h1>{tr('error_title')}</h1><p>{tx(text)}</p><p>{tr('error_help')}</p>
       <div class="acts"><Btn look="go" ic="restart" onClick={() => location.reload()}>{tr('retry')}</Btn><Btn look="quiet" onClick={() => api.go('menu')}>{tr('open_menu')}</Btn></div>
     </div>
   </main>;

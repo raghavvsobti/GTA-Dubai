@@ -23,12 +23,12 @@ function Specs({ car }: { car: CarSpec }) {
 }
 /** The real car stands in the clear area. Its name and paint sit under it, everything else is on the panel. */
 const Bay = ({ car, colour, onPaint, children }: { car: CarSpec; colour: string; onPaint: (hex: string) => void; children: preact.ComponentChildren }) => {
-  const { tr } = useUi();
-  return <div class="bay">{children}<Stage car={car} colour={colour} cls="bay-view" /><section class="bay-bar"><div><h2>{car.name}</h2><small>{tr(`cat_${car.category}`)}</small></div><Paints value={colour} onPick={onPaint} /></section></div>;
+  const { tr, tx } = useUi();
+  return <div class="bay">{children}<Stage car={car} colour={colour} cls="bay-view" /><section class="bay-bar"><div><h2>{tx(car.name)}</h2><small>{tr(`cat_${car.category}`)}</small></div><Paints value={colour} onPick={onPaint} /></section></div>;
 };
 
 export function Garage() {
-  const { api, tr, fmt, open, toast } = useUi(), p = useStore(api.profile), [at, setAt] = useState(p.activeCar), i = Math.min(at, p.cars.length - 1), own = p.cars[i], spec = own && api.cars.find(c => c.id === own.spec);
+  const { api, tr, tx, fmt, open, toast } = useUi(), p = useStore(api.profile), [at, setAt] = useState(p.activeCar), i = Math.min(at, p.cars.length - 1), own = p.cars[i], spec = own && api.cars.find(c => c.id === own.spec);
   const spaces = p.properties.reduce((n, id) => n + (api.properties.find(x => x.id === id)?.garage ?? 0), 0);
   if (!own || !spec) return <Sheet title="garage" note={<Balance />}><Empty ic="garage" action={<Btn look="go" onClick={() => open('showroom')}>{tr('showroom')}</Btn>}>{tr('g_empty')}</Empty></Sheet>;
   // The game quotes no price before the repair, so the button names the action and the toast names the cost.
@@ -37,22 +37,22 @@ export function Garage() {
     <div class="care"><div><small>{tr('damage')}</small>{own.damage > .5 ? <><Bar value={own.damage} tone="low" /><Btn onClick={repair}>{tr('repair')}</Btn></> : <b>{tr('no_damage')}</b>}</div><div><small>{tr('odometer')}</small><b>{fmt.dist(own.odometer)}</b></div></div>
     <Specs car={spec} />
     {spaces > 0 && <p class="hint">{tr('parked_n', { n: p.cars.length, of: spaces })}</p>}
-    <div class="rows">{p.cars.map((c, n) => { const s = api.cars.find(x => x.id === c.spec); return s && <button key={n} class="row car-row" aria-pressed={n === i} onClick={() => setAt(n)}><CarArt category={s.category} colour={c.colour} /><span class="row-main"><b>{s.name}</b><small>{tr(`cat_${s.category}`)}</small></span>{n === p.activeCar && <span class="row-end"><small>{tr('in_use')}</small></span>}</button>; })}</div>
+    <div class="rows">{p.cars.map((c, n) => { const s = api.cars.find(x => x.id === c.spec); return s && <button key={n} class="row car-row" aria-pressed={n === i} onClick={() => setAt(n)}><CarArt category={s.category} colour={c.colour} /><span class="row-main"><b>{tx(s.name)}</b><small>{tr(`cat_${s.category}`)}</small></span>{n === p.activeCar && <span class="row-end"><small>{tr('in_use')}</small></span>}</button>; })}</div>
   </Sheet></Bay>;
 }
 
 export function Showroom() {
-  const { api, tr, fmt, toast } = useUi(), p = useStore(api.profile), cars = useMemo(() => [...api.cars].sort((a, b) => a.price - b.price), [api]), [id, setId] = useState(cars[0]?.id), [colour, setColour] = useState(PAINT[0][0]), car = cars.find(c => c.id === id);
+  const { api, tr, tx, fmt, toast } = useUi(), p = useStore(api.profile), cars = useMemo(() => [...api.cars].sort((a, b) => a.price - b.price), [api]), [id, setId] = useState(cars[0]?.id), [colour, setColour] = useState(PAINT[0][0]), car = cars.find(c => c.id === id);
   if (!car) return <Sheet title="showroom"><Empty ic="showroom">{tr('loading')}</Empty></Sheet>;
   const short = car.price - p.money, buy = () => toast(tr(api.buyCar(car.id, colour) ? 'bought_car' : 'buy_failed'));
   return <Bay car={car} colour={colour} onPaint={setColour}><Sheet title="showroom" note={<Balance />} foot={short > 0 ? <span class="state">{tr('short_by', { p: fmt.money(short) })}</span> : <Btn look="go" onClick={buy}>{tr('buy_for', { p: fmt.money(car.price) })}</Btn>}>
-    <p>{car.blurb}</p><Specs car={car} />
-    <div class="rows">{cars.map(c => <button key={c.id} class="row car-row" aria-pressed={c.id === id} onClick={() => setId(c.id)}><CarArt category={c.category} colour={c.id === id ? colour : '#b9c4c2'} /><span class="row-main"><b>{c.name}</b><small>{tr(`cat_${c.category}`)}</small></span><span class="row-end"><b>{fmt.money(c.price)}</b>{p.cars.some(o => o.spec === c.id) && <small>{tr('owned')}</small>}</span></button>)}</div>
+    <p>{tx(car.blurb)}</p><Specs car={car} />
+    <div class="rows">{cars.map(c => <button key={c.id} class="row car-row" aria-pressed={c.id === id} onClick={() => setId(c.id)}><CarArt category={c.category} colour={c.id === id ? colour : '#b9c4c2'} /><span class="row-main"><b>{tx(c.name)}</b><small>{tr(`cat_${c.category}`)}</small></span><span class="row-end"><b>{fmt.money(c.price)}</b>{p.cars.some(o => o.spec === c.id) && <small>{tr('owned')}</small>}</span></button>)}</div>
   </Sheet></Bay>;
 }
 
 export function Property() {
-  const { api, tr, fmt, back, toast } = useUi(), p = useStore(api.profile), list = useMemo(() => [...api.properties].sort((a, b) => a.price - b.price), [api]), [id, setId] = useState(p.home ?? list[0]?.id), pick = list.find(h => h.id === id);
+  const { api, lang, tr, tx, area, fmt, back, toast } = useUi(), p = useStore(api.profile), list = useMemo(() => [...api.properties].sort((a, b) => a.price - b.price), [api]), [id, setId] = useState(p.home ?? list[0]?.id), pick = list.find(h => h.id === id);
   const pins = useMemo<Pin[]>(() => list.map(h => ({ x: h.x, y: h.y, kind: p.properties.includes(h.id) ? 'home' : 'forsale', active: h.id === id })), [list, id, p.properties]), all = useMemo(() => list.flatMap(h => [h.x, h.y]), [list]);
   const near = (x: number, y: number) => { const h = [...list].sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0]; if (h) setId(h.id); };
   const action = (h: PropertySpec) => {
@@ -62,7 +62,7 @@ export function Property() {
   };
   return <div class="split"><MapView label={tr('homes')} pins={pins} focus={pick ? [pick.x, pick.y] : all} focusKey={pick?.id ?? ''} maxK={.09} inset={innerWidth < 700 ? { l: 20, r: 20, t: 20, b: innerHeight * .55 } : { l: Math.min(innerWidth * .5, 560), r: 20, t: 20, b: 20 }} onTap={near} />
     <Sheet title="homes" note={<Balance />} onBack={back} foot={pick && action(pick)}>
-      {pick && <section class="home-pick"><h2>{pick.name}</h2><p>{tr(`home_${pick.kind}`)}, {pick.district}</p><p>{pick.blurb}</p><p class="hint">{tr('garage_n', { n: pick.garage })}. {tr('rent_out', { p: fmt.money(pick.rent) })}.</p></section>}
-      <div class="rows">{list.map(h => <button key={h.id} class="row" aria-pressed={h.id === id} onClick={() => setId(h.id)}><Icon n="home" /><span class="row-main"><b>{h.name}</b><small>{tr(`home_${h.kind}`)}, {h.district}</small></span><span class="row-end"><b>{fmt.money(h.price)}</b><small>{h.id === p.home ? tr('your_home') : p.properties.includes(h.id) ? tr('owned') : ''}</small></span></button>)}</div>
+      {pick && <section class="home-pick"><h2>{tx(pick.name)}</h2><p>{fmt.list([tr(`home_${pick.kind}`), area(pick.district)])}</p><p>{tx(pick.blurb)}</p><p class="hint">{tr('garage_n', { n: pick.garage })}{lang === 'hi' ? '।' : '.'} {tr('rent_out', { p: fmt.money(pick.rent) })}{lang === 'hi' ? '।' : '.'}</p></section>}
+      <div class="rows">{list.map(h => <button key={h.id} class="row" aria-pressed={h.id === id} onClick={() => setId(h.id)}><Icon n="home" /><span class="row-main"><b>{tx(h.name)}</b><small>{fmt.list([tr(`home_${h.kind}`), area(h.district)])}</small></span><span class="row-end"><b>{fmt.money(h.price)}</b><small>{h.id === p.home ? tr('your_home') : p.properties.includes(h.id) ? tr('owned') : ''}</small></span></button>)}</div>
     </Sheet></div>;
 }

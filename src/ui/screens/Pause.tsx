@@ -18,11 +18,3 @@ export function Pause() {
     {input === 'keyboard' && <section class="hang plate plate-keys" aria-label={tr('controls')}><h2>{tr('controls')}</h2><ul>{SHOWN.map(a => <li key={a}><span>{tr(`act_${a}`)}</span><span class="caps" dir="ltr">{s.keys[a].slice(0, 2).map(k => <kbd key={k}>{keyName(k)}</kbd>)}</span></li>)}</ul></section>}
   </div></main>;
 }
-
-/** Replay plays in the scene. The bars name the mistake and what to do instead. */
-export function Replay({ index }: { index: number }) {
-  const { api, tr, watch } = useUi(), r = useStore(api.result), i = r?.incidents[index];
-  return <main class="replay"><header><Icon n="film" /><b>{tr('replay')}</b>{i && <span>{i.title}</span>}</header>
-    <footer>{i && <p><b>{tr('r_fix')}</b> {i.fix}</p>}<div class="acts">
-      <Btn ic="restart" onClick={() => watch(index)}>{tr('r_replay')}</Btn><Btn ic="camera" onClick={() => { api.action('camera', true); api.action('camera', false); }}>{tr('act_camera')}</Btn><Btn look="go" data-back onClick={() => api.go('results')}>{tr('r_exit')}</Btn></div></footer></main>;
-}

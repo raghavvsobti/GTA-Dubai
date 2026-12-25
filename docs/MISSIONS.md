@@ -1,6 +1,8 @@
 # Missions
 
-Content lives in `src/game/content.ts`. Routes come from the map at run time, so a map update changes them. The table shows the 2026.12.24 map.
+Content lives in `src/game/content.ts` in English. The Arabic and Hindi lines live in `src/ui/lang/content/`, with the English line as the key. When you change an English line, `tests/lang.test.ts` fails until both translations follow. Until then the game shows the English line. A native speaker still has to read both translations.
+
+Routes come from the map at run time, so a map update changes them. The table shows the 2026.12.24 map.
 
 | Mission | From | To | Route | Free flow | Junctions | Salik gates | Level |
 |---|---|---|--:|--:|--:|---|--:|

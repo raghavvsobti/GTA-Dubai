@@ -8,6 +8,11 @@ const ui = {
   attribution: '© OpenStreetMap contributors, Overture Maps Foundation',
   // loading, error
   loading: 'Loading', load_wait: 'Preparing the roads', error_title: 'The game could not continue', error_help: 'Try again. If it keeps happening, open settings and export your save first.', open_menu: 'Main menu',
+  // loading steps
+  load_map: 'Opening the map', load_roads: 'Reading the roads', load_places: 'Reading the places', load_graphics: 'Starting the graphics', load_streets: 'Building the streets', load_route: 'Working out the route', load_ready: 'Ready',
+  // daily and weekly drives
+  daily_title: '{from} to {to}', weekly_title: 'Tour: {stops}',
+  off_fail: 'The download stopped. Check your connection and free space.', acc_e_server: 'The server did not answer.', acc_e_signed_out: 'You were signed out. Sign in again.', acc_e_failed: 'That did not work.',
   rotate: 'Turn your phone sideways to drive',
   // onboarding
   ob_step: 'Step {n} of {of}', ob_hello: 'Choose your language', ob_name: 'What should we call you?', ob_name_ph: 'Your name', ob_controls: 'How will you drive?', ob_exp: 'How well do you know driving in Dubai?',
@@ -67,7 +72,7 @@ const ui = {
   results: 'Your drive', r_done: 'Journey complete', r_stopped: 'Journey not finished', r_grade: 'Grade', r_overall: 'Overall', r_skills: 'Skills', r_not_measured: 'Not measured', r_mistakes: 'What to fix', r_none: 'No mistakes recorded.', r_good: 'What went well', r_practice: 'Practise next', r_why: 'Why it matters', r_fix: 'Do this instead', r_law: 'What the law says', r_law_d: 'Separate from your score.', r_fine: 'Fine {p}', r_points: '{n} black points', r_no_amount: 'No amount listed', r_times: '{n} times', r_replay: 'Watch replay', r_again: 'Drive it again', r_continue: 'Continue', r_critical: 'Failed on a critical mistake', r_level_up: 'You reached level {n}', r_award: 'New achievement',
   sev_critical: 'Critical', sev_major: 'Major', sev_minor: 'Minor', ver_verified_primary: 'Checked against the official page', ver_verified_secondary: 'From press reports, not the official page', ver_other: 'Not verified',
   // replay
-  replay: 'Replay', r_exit: 'Back to results',
+  replay: 'Replay', r_exit: 'Back to results', rp_all: 'Watch the whole drive', rp_play: 'Play', rp_pause: 'Pause', rp_prev: 'Previous mistake', rp_next: 'Next mistake', rp_bar: 'Position in the drive', rp_time: '{at} of {len}', rp_speed: 'Replay speed', rp_mark: 'Mistake {n}: {name}, at {t}', rp_view: 'Change view', rp_wait: 'Loading the street', rp_clean: 'No mistakes in this drive',
 };
 
 const dist = (m: number) => m >= 1000 ? `${+(m / 1000).toFixed(1)} kilometre${m === 1000 ? '' : 's'}` : `${m} metres`;

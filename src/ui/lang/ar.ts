@@ -1,4 +1,5 @@
 import type { Dict, SayContext } from '../i18n';
+import content from './content/ar';
 
 const ui: Dict['ui'] = {
   app: 'قُد في دبي', tagline: 'تعلّم الطرق الحقيقية قبل أن تقودها',
@@ -6,6 +7,9 @@ const ui: Dict['ui'] = {
   u_km: '{n} كم', u_m: '{n} م', u_min: '{n} دقيقة', u_h: '{h} س {m} د', u_sec: '{n} ث', u_aed: '{n} درهم', u_kmh: '{n} كم/س', kmh: 'كم/س', u_mb: '{n} م.ب', u_xp: '{n} نقطة خبرة',
   attribution: '© OpenStreetMap contributors, Overture Maps Foundation',
   loading: 'جارٍ التحميل', load_wait: 'نجهّز الطرق', error_title: 'تعذّر إكمال اللعبة', error_help: 'حاول مجدداً. إذا تكرر الخطأ، افتح الإعدادات وصدّر ملف الحفظ أولاً.', open_menu: 'القائمة الرئيسية',
+  load_map: 'نفتح الخريطة', load_roads: 'نقرأ الطرق', load_places: 'نقرأ الأماكن', load_graphics: 'نشغّل الرسومات', load_streets: 'نبني الشوارع', load_route: 'نحسب المسار', load_ready: 'جاهز',
+  daily_title: 'من {from} إلى {to}', weekly_title: 'جولة: {stops}',
+  off_fail: 'توقف التنزيل. تحقق من الاتصال والمساحة الفارغة.', acc_e_server: 'لم يستجب الخادم.', acc_e_signed_out: 'تم تسجيل خروجك. سجّل الدخول من جديد.', acc_e_failed: 'لم ينجح ذلك.',
   rotate: 'أدر هاتفك أفقياً لتقود',
   ob_step: 'الخطوة {n} من {of}', ob_hello: 'اختر لغتك', ob_name: 'بماذا نناديك؟', ob_name_ph: 'اسمك', ob_controls: 'كيف ستقود؟', ob_exp: 'ما مدى معرفتك بالقيادة في دبي؟',
   exp_new: 'أتعلّم القيادة', exp_new_d: 'حركة هادئة وتوجيه كامل', exp_some: 'أقود، لكن دبي جديدة عليّ', exp_some_d: 'حركة عادية وتوجيه كامل', exp_local: 'أقود هنا كثيراً', exp_local_d: 'حركة عادية وتوجيه عند الخطأ فقط',
@@ -50,7 +54,7 @@ const ui: Dict['ui'] = {
   paused: 'متوقف مؤقتاً', resume: 'متابعة', restart: 'من البداية', put_back: 'أعد السيارة إلى الطريق', end_drive: 'أنهِ القيادة', controls: 'التحكم',
   results: 'قيادتك', r_done: 'اكتملت الرحلة', r_stopped: 'لم تكتمل الرحلة', r_grade: 'التقدير', r_overall: 'المجموع', r_skills: 'المهارات', r_not_measured: 'لم تُقَس', r_mistakes: 'ما عليك تصحيحه', r_none: 'لا أخطاء مسجّلة.', r_good: 'ما أحسنت فيه', r_practice: 'تدرّب لاحقاً على', r_why: 'لماذا يهم', r_fix: 'افعل هذا بدلاً منه', r_law: 'ما يقوله القانون', r_law_d: 'منفصل عن نتيجتك.', r_fine: 'غرامة {p}', r_points: 'النقاط السوداء: {n}', r_no_amount: 'لا يوجد مبلغ مذكور', r_times: 'عدد المرات: {n}', r_replay: 'شاهد الإعادة', r_again: 'قُدها مجدداً', r_continue: 'متابعة', r_critical: 'رسوب بسبب خطأ جسيم', r_level_up: 'وصلت إلى المستوى {n}', r_award: 'إنجاز جديد',
   sev_critical: 'جسيم', sev_major: 'كبير', sev_minor: 'بسيط', ver_verified_primary: 'مطابق للصفحة الرسمية', ver_verified_secondary: 'من تقارير صحفية، لا من الصفحة الرسمية', ver_other: 'غير مؤكد',
-  replay: 'الإعادة', r_exit: 'العودة إلى النتائج',
+  replay: 'الإعادة', r_exit: 'العودة إلى النتائج', rp_all: 'شاهد الرحلة كاملة', rp_play: 'تشغيل', rp_pause: 'إيقاف مؤقت', rp_prev: 'الخطأ السابق', rp_next: 'الخطأ التالي', rp_bar: 'الموضع في الرحلة', rp_time: '{at} من {len}', rp_speed: 'سرعة الإعادة', rp_mark: 'الخطأ {n}: {name}، عند {t}', rp_view: 'غيّر زاوية الرؤية', rp_wait: 'جارٍ تحميل الشارع', rp_clean: 'لا أخطاء في هذه الرحلة',
 };
 
 const dist = (m: number) => m >= 1000 ? (m === 1000 ? 'كيلومتر واحد' : m === 2000 ? 'كيلومترين' : `${+(m / 1000).toFixed(1)} كيلومتر`) : m <= 10 ? `${m} أمتار` : m === 100 ? 'مئة متر' : m === 200 ? 'مئتي متر' : `${m} متر`;
@@ -71,7 +75,7 @@ const act = (kind: string, c: SayContext): string => {
 };
 
 const ar: Dict = {
-  name: 'العربية', dir: 'rtl', locale: 'ar-AE-u-nu-latn', voice: 'ar-SA', companion: 'en', ui,
+  name: 'العربية', dir: 'rtl', locale: 'ar-AE-u-nu-latn', voice: 'ar-SA', companion: 'en', ui, content,
   say(key, c) {
     if (key.startsWith('in_')) return `بعد ${dist(c.m)}، ${act(key.slice(3), c)}.`;
     if (key.startsWith('now_')) return `الآن، ${act(key.slice(4), c)}.`;

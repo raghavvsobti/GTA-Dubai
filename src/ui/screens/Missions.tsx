@@ -17,10 +17,10 @@ function useBriefing() {
 }
 
 function MissionRow({ m, busy, onPick }: { m: Mission; busy: boolean; onPick: () => void }) {
-  const { api, tr, fmt } = useUi(), p = useStore(api.profile), name = usePlaceName(), done = p.missionsDone[m.id] ?? 0, locked = m.level > p.level;
+  const { api, tr, mission, fmt } = useUi(), p = useStore(api.profile), name = usePlaceName(), done = p.missionsDone[m.id] ?? 0, locked = m.level > p.level;
   return <button class="row mission" disabled={locked} aria-busy={busy} onClick={onPick}>
     <Icon n={locked ? 'lock' : KIND_ICON[m.kind]} />
-    <span class="row-main"><b>{m.title}</b><span class="leg"><span>{name(m.from)}</span><Icon n="chevron" size={14} flip /><span>{name(m.to)}</span></span></span>
+    <span class="row-main"><b>{mission(m).title}</b><span class="leg"><span>{name(m.from)}</span><Icon n="chevron" size={14} flip /><span>{name(m.to)}</span></span></span>
     <span class="row-end"><b>{fmt.money(m.reward)}</b><small>{busy ? tr('b_loading') : locked ? tr('needs_level', { n: m.level }) : done ? tr('done_n', { n: done }) : tr('not_done')}</small></span>
   </button>;
 }
@@ -47,7 +47,7 @@ function Commutes() {
     <header><h2>{c.name}</h2><button class="tool" aria-label={`${tr('delete')} ${c.name}`} onClick={() => api.deleteCommute(c.id)}><Icon n="trash" size={20} /></button></header>
     <p class="leg"><span>{name(c.from)}</span><Icon n="chevron" size={14} flip /><span>{name(c.to)}</span></p>
     <div class="familiar"><span>{word(c.familiarity)}</span><Bar value={c.familiarity} /><b>{fmt.num(c.familiarity)}%</b></div>
-    <footer><span>{c.runs ? `${tr('c_runs', { n: c.runs })}, ${tr('c_best', { n: Math.round(c.best) })}` : tr('c_new')}</span><Btn look="quiet" onClick={() => go(c, 'memory')}>{tr('c_memory')}</Btn><Btn look="go" ic="play" onClick={() => go(c, 'commute')}>{tr('c_drive')}</Btn></footer>
+    <footer><span>{c.runs ? fmt.list([tr('c_runs', { n: c.runs }), tr('c_best', { n: Math.round(c.best) })]) : tr('c_new')}</span><Btn look="quiet" onClick={() => go(c, 'memory')}>{tr('c_memory')}</Btn><Btn look="go" ic="play" onClick={() => go(c, 'commute')}>{tr('c_drive')}</Btn></footer>
   </article>)}</div>{plan}</>;
 }
 

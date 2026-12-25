@@ -1,21 +1,35 @@
-// End to end in Chromium against the production build: first start, a whole mission, crash recovery, offline start.
-// Usage: npx vite build && node tests/e2e/drive.mjs [--out dir] [--only a,b]
+// End to end against the production build: first start, a short drive with its replay, a whole mission, crash recovery, offline start.
+// Usage: npx vite build && node tests/e2e/drive.mjs [--browser chromium|firefox|webkit] [--out dir] [--dist dir] [--only a,b]
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
-const { chromium } = createRequire(import.meta.url)('playwright');
-const arg = (n, d) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : d; }, out = arg('--out', 'test-results'), only = arg('--only', '').split(',').filter(Boolean), PORT = +arg('--port', 4391), URL_ = `http://localhost:${PORT}/index.html`; mkdirSync(out, { recursive: true });
-const srv = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--port', String(PORT), '--strictPort', '--bypass-lock'], { stdio: ['ignore', 'pipe', 'inherit'] }); process.on('exit', () => srv.kill());
+const engines = createRequire(import.meta.url)('playwright');
+const arg = (n, d) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : d; }, out = arg('--out', 'test-results'), only = arg('--only', '').split(',').filter(Boolean), PORT = +arg('--port', 4391), name = arg('--browser', 'chromium'), URL_ = `http://localhost:${PORT}/index.html`; mkdirSync(out, { recursive: true });
+const srv = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--port', String(PORT), '--strictPort', '--bypass-lock', '--outDir', arg('--dist', 'dist')], { stdio: ['ignore', 'pipe', 'inherit'] }); process.on('exit', () => srv.kill());
 await new Promise((ok, no) => { setTimeout(() => no(new Error('the preview server gave no address in 60 s')), 60000).unref(); srv.stdout.on('data', d => String(d).includes('Local') && ok()); /* CI output has colour codes inside "Local:" */ srv.on('exit', c => no(new Error('the preview server stopped, code ' + c))); });
-const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), fails = [];
+/** Runners have no graphics card. Chromium brings a software one. Firefox needs a window (run it under xvfb) and uses the one of the system. */
+const OPTIONS = { chromium: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }, firefox: { headless: false, firefoxUserPrefs: { 'webgl.force-enabled': true, 'webgl.disabled': false } }, webkit: {} };
+if (!OPTIONS[name]) throw new Error(`unknown browser ${name}`);
+const browser = await engines[name].launch(OPTIONS[name]), fails = []; console.log(name, browser.version());
 const screen = (p, s, ms = 180000) => p.waitForFunction(s => window.game && s.includes(window.game.screen.value), s, { timeout: ms });
 const check = (ok, what) => { console.log(ok ? '  ok  ' : '  FAIL', what); if (!ok) fails.push(what); };
 async function page(o = {}) { const c = await browser.newContext({ viewport: { width: 800, height: 450 }, serviceWorkers: 'block', ...o }), p = await c.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') p.errs.push(m.text()); }); return p; }
 const tests = {
   async start() {
     const p = await page(); await p.goto(URL_ + '?test'); await screen(p, ['onboarding']); await p.locator('input[type=text], input:not([type])').first().fill('Amal'); for (let i = 0; i < 3; i++) await p.locator('footer button[type=submit]').click(); await screen(p, ['menu']);
-    check(await p.evaluate(() => game.profile.value.name) === 'Amal', 'the first start makes a profile'); await p.screenshot({ path: `${out}/menu.png` }); await p.evaluate(() => game.go('map')); await p.locator('input').first().fill('burj khalifa'); await p.waitForTimeout(700);
+    check(await p.evaluate(() => game.profile.value.name) === 'Amal', 'the first start makes a profile'); await p.screenshot({ path: `${out}/${name}-menu.png` }); await p.evaluate(() => game.go('map')); await p.locator('input').first().fill('burj khalifa'); await p.waitForTimeout(700);
     check((await p.locator('body').innerText()).includes('Burj Khalifa'), 'search finds the Burj Khalifa'); check(await p.evaluate(() => game.search('برج خليفة')[0]?.name) === 'Burj Khalifa', 'search works in Arabic'); await p.reload(); await screen(p, ['menu']); check(true, 'the profile is there after a reload'); check(!p.errs.length, 'no errors ' + p.errs.slice(0, 2)); await p.context().close();
+  },
+  async short() {
+    const p = await page(); await p.goto(URL_ + '?test&fresh&auto&q=low&warp=8&m=karama-burj'); await screen(p, ['driving', 'error', 'menu']); check(await p.evaluate(() => game.screen.value) === 'driving', 'a mission starts ' + await p.evaluate(() => game.error.value || game.hud.notice));
+    console.log('   ', await p.evaluate(() => { const g = game.debug.scene.renderer.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'); return `${g.getParameter(g.VERSION)}, ${g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER)}`; }));
+    const a = await p.evaluate(() => { Object.defineProperty(game.debug.drive, 'belt', { get: () => false, set() {} }); return [game.hud.x, game.hud.y]; }); // no belt, so the review has a mistake to show
+    await p.waitForFunction(() => game.debug.drive?.t > 50, null, { timeout: 420000 }); const b = await p.evaluate(() => ({ x: game.hud.x, y: game.hud.y, faults: game.debug.drive.monitor.incidents.map(i => i.rule), tiles: game.debug.scene.world.tiles.size })); check(Math.hypot(b.x - a[0], b.y - a[1]) > 150, `the car moved ${Math.round(Math.hypot(b.x - a[0], b.y - a[1]))} m`); check(b.faults.includes('SBT-001'), `the coach saw the open belt (${b.faults})`); check(b.tiles > 0, `${b.tiles} map tiles in the scene`); await p.screenshot({ path: `${out}/${name}-drive.png` });
+    const colours = await p.evaluate(() => { const c = document.createElement('canvas'), v = document.querySelector('#view'); c.width = c.height = 32; const g = c.getContext('2d'); return new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(() => { g.drawImage(v, 0, 0, 32, 32); const d = g.getImageData(0, 0, 32, 32).data, s = new Set(); for (let i = 0; i < d.length; i += 4) s.add(d[i] >> 4 << 8 | d[i + 1] >> 4 << 4 | d[i + 2] >> 4); ok(s.size); }))); }); check(colours > 12, `the scene has ${colours} colours in 32 by 32 samples`);
+    await p.evaluate(() => game.endDrive()); await screen(p, ['results']); const n = await p.evaluate(() => game.clip.marks.length), clip = () => p.evaluate(() => ({ ...game.clip })), near = (x, y, d) => Math.abs(x - y) <= d; check(n > 0, `the review lists ${n} mistakes`); await p.locator('.review .sheet-body > .btn').click(); await screen(p, ['replay']);
+    await p.waitForFunction(() => game.clip.at > 1, null, { timeout: 120000 }); check(true, 'the whole drive plays'); await p.keyboard.press('KeyK'); let c = await clip(); check(!c.playing, 'K pauses'); await p.waitForTimeout(500); check((await clip()).at === c.at, 'the picture holds'); await p.keyboard.press('ArrowRight'); check(near((await clip()).at, c.at + 5, .01), 'the arrow key moves five seconds'); await p.keyboard.press('Digit4'); check((await clip()).speed === 4, 'speed 4');
+    const bar = await p.locator('.rp-bar').boundingBox(); await p.mouse.click(bar.x + bar.width / 2, bar.y + bar.height * .75); check(near((await clip()).at, c.len / 2, c.len * .02), 'a press on the bar goes there'); await p.locator('.rp-mark').first().click(); c = await clip(); const m = Math.min(...c.marks.filter(x => x >= 0)); check(near(c.at, Math.max(0, m - 6), 3) && c.playing, 'a mark jumps to its mistake'); await p.waitForTimeout(1500); await p.screenshot({ path: `${out}/${name}-replay.png` });
+    await p.locator('.replay [data-back]').click(); check(await p.evaluate(() => game.screen.value) === 'results', 'back to the results'); await p.screenshot({ path: `${out}/${name}-results.png` }); check(!p.errs.length, 'no errors ' + p.errs.slice(0, 2)); await p.context().close();
   },
   async mission() {
     const p = await page(); await p.goto(URL_ + '?test&fresh&auto&q=low&warp=16&m=karama-burj'); await screen(p, ['driving']); const t0 = Date.now(); let n = 0, mem = [], tiles = 0;

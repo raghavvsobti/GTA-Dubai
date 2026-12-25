@@ -29,7 +29,25 @@ Eleven skills: lane, speed, indicators, route, following distance, mirrors, sign
 
 ## Review
 
-The results screen shows the route with each mistake on it, why it matters, how to fix it and the lesson that trains it. "Watch it" replays the seconds around it with a camera you turn with one finger.
+The results screen shows the route with each mistake on it, why it matters, how to fix it and the lesson that trains it.
+
+"Watch the whole drive" opens the replay from the start. "Watch replay" on a mistake opens it six seconds before that mistake. The bar shows the whole drive with a numbered mark for each mistake. Press a mark to jump there. Marks that stand close together share one button, and each press goes to the next one. You turn the camera with one finger or the mouse.
+
+| Key | Replay |
+|---|---|
+| Space or K | Play and pause. Space presses the button in focus, if there is one |
+| Left, Right | Five seconds back or forward |
+| Home, End | Start or end of the drive |
+| N, P | Next or previous mistake |
+| 1, 2, 4 | Speed |
+| C | Next view: side, back, front, above |
+| Escape | Back to the results |
+
+Time runs from left to right in Arabic too, as in other players. The replay shows only your car, because the game does not record the traffic. It keeps the last hour of a drive.
+
+## Languages
+
+English, Arabic and Hindi cover the whole game: menus, missions, lessons, hazards, rules, advice, achievements, cars and homes. Arabic place names follow the road signs. Hindi keeps place names in Latin letters, because that is what a driver reads on the sign. A line without a translation shows in English. A native speaker still has to read both translations.
 
 ## Life
 

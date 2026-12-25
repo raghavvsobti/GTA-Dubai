@@ -27,9 +27,10 @@
 
 ## Game
 
-- Mission texts are in English only. Menus, guidance and coaching exist in English, Arabic and Hindi. The Arabic and Hindi text needs a native speaker.
+- All texts exist in English, Arabic and Hindi. No native speaker has read the Arabic and Hindi text yet.
+- Street names with more than one Arabic form on the map show in the language the map gives. Commute names stay as you typed them.
 - The voice depends on the voices of your device.
-- Replay shows the moment around a mistake. It has no timeline.
+- Replay shows your car on the real streets. It does not show the other cars and people, because the game does not record them. It keeps the last hour.
 - Computer cars do not crash into each other and do not park.
 - Fault in a crash is an estimate. The game clears you when you stood still, held your lane, or got hit from behind. The police decide with more facts.
 - The test driver makes mistakes. See `TESTING.md`.

@@ -1,4 +1,5 @@
 import type { Dict, SayContext } from '../i18n';
+import content from './content/hi';
 
 const ui: Dict['ui'] = {
   app: 'ड्राइव दुबई', tagline: 'असली सड़कें, चलाने से पहले सीखें',
@@ -6,6 +7,9 @@ const ui: Dict['ui'] = {
   u_km: '{n} किमी', u_m: '{n} मी', u_min: '{n} मिनट', u_h: '{h} घं {m} मि', u_sec: '{n} से', u_aed: 'AED {n}', u_kmh: '{n} किमी/घं', kmh: 'किमी/घं', u_mb: '{n} MB', u_xp: '{n} XP',
   attribution: '© OpenStreetMap contributors, Overture Maps Foundation',
   loading: 'लोड हो रहा है', load_wait: 'सड़कें तैयार हो रही हैं', error_title: 'गेम आगे नहीं चल सका', error_help: 'फिर कोशिश करें। अगर यह बार-बार हो, तो पहले सेटिंग में जाकर अपना सेव निर्यात करें।', open_menu: 'मुख्य मेनू',
+  load_map: 'नक्शा खुल रहा है', load_roads: 'सड़कें पढ़ी जा रही हैं', load_places: 'जगहें पढ़ी जा रही हैं', load_graphics: 'ग्राफ़िक्स शुरू हो रहे हैं', load_streets: 'सड़कें बन रही हैं', load_route: 'रास्ता तैयार हो रहा है', load_ready: 'तैयार',
+  daily_title: '{from} से {to}', weekly_title: 'सैर: {stops}',
+  off_fail: 'डाउनलोड रुक गया। अपना कनेक्शन और खाली जगह देखें।', acc_e_server: 'सर्वर ने जवाब नहीं दिया।', acc_e_signed_out: 'आप साइन आउट हो गए हैं। फिर से साइन इन करें।', acc_e_failed: 'यह नहीं हो सका।',
   rotate: 'चलाने के लिए फ़ोन को आड़ा करें',
   ob_step: 'चरण {n} / {of}', ob_hello: 'अपनी भाषा चुनें', ob_name: 'हम आपको क्या कहें?', ob_name_ph: 'आपका नाम', ob_controls: 'आप कैसे चलाएँगे?', ob_exp: 'दुबई में गाड़ी चलाने का कितना अनुभव है?',
   exp_new: 'मैं गाड़ी चलाना सीख रहा हूँ', exp_new_d: 'कम ट्रैफ़िक और पूरा मार्गदर्शन', exp_some: 'मैं चलाता हूँ, पर दुबई नया है', exp_some_d: 'सामान्य ट्रैफ़िक और पूरा मार्गदर्शन', exp_local: 'मैं यहाँ अक्सर चलाता हूँ', exp_local_d: 'सामान्य ट्रैफ़िक, सिर्फ़ गलती पर सलाह',
@@ -28,7 +32,7 @@ const ui: Dict['ui'] = {
   col_white: 'सफ़ेद', col_silver: 'चाँदी', col_black: 'काला', col_sand: 'रेतीला', col_teal: 'क्रीक हरा', col_blue: 'खाड़ी नीला', col_red: 'लाल', col_amber: 'अंबर',
   cat_compact: 'छोटी', cat_sedan: 'सेडान', cat_suv: 'SUV', cat_luxury: 'लग्ज़री', cat_sports: 'स्पोर्ट्स', cat_pickup: 'पिकअप', cat_ev: 'इलेक्ट्रिक',
   showroom: 'कार शोरूम', buy_for: '{p} में खरीदें', owned: 'आपकी है', short_by: '{p} और चाहिए', bought_car: 'कार आपके गैराज में है', buy_failed: 'खरीद पूरी नहीं हुई। अपना बैलेंस और पार्किंग देखें।', balance: 'बैलेंस',
-  homes: 'घर', your_home: 'आपका घर', set_home: 'इसे घर बनाएँ', rent_out: 'जब यह आपका घर न हो, रोज़ {p} कमाता है', garage_n: '{n} गाड़ियों की पार्किंग', bought_home: 'घर अब आपका है', home_studio: 'स्टूडियो', home_apartment: 'अपार्टमेंट', home_townhouse: 'टाउनहाउस', home_villa: 'विला', home_penthouse: 'पेंटहाउस',
+  homes: 'घर', your_home: 'आपका घर', set_home: 'इसे घर बनाएँ', rent_out: 'जब यह आपका घर न हो, रोज़ {p} कमाता है', garage_n: 'पार्किंग की जगह: {n}', bought_home: 'घर अब आपका है', home_studio: 'स्टूडियो', home_apartment: 'अपार्टमेंट', home_townhouse: 'टाउनहाउस', home_villa: 'विला', home_penthouse: 'पेंटहाउस',
   progress: 'प्रगति', p_skills: 'कौशल', p_places: 'जगहें', p_awards: 'उपलब्धियाँ', p_history: 'यात्राएँ', p_no_skill: 'अभी नापा नहीं', p_districts: 'जहाँ आपने चलाया', p_roads: 'सबसे जानी-पहचानी सड़कें', p_no_places: 'कहीं भी चलाएँ, आपके इलाके यहाँ दिखेंगे।', p_no_awards: 'पहली उपलब्धि के लिए बिना गलती एक यात्रा पूरी करें।', p_no_history: 'पहली ड्राइव के बाद आपकी यात्राएँ यहाँ दिखेंगी।', p_unfinished: 'पूरी नहीं हुई', p_streak: 'लगातार ड्राइविंग के दिन',
   skill_lane: 'लेन में रहना', skill_speed: 'गति', skill_indicator: 'इंडिकेटर', skill_route: 'रास्ते पर चलना', skill_following: 'सुरक्षित दूरी', skill_mirrors: 'शीशे', skill_signals: 'सिग्नल और संकेत', skill_braking: 'आराम से ब्रेक', skill_steering: 'आराम से मोड़ना', skill_hazard: 'खतरे', skill_parking: 'पार्किंग',
   settings: 'सेटिंग', s_general: 'सामान्य', s_driving: 'ड्राइविंग', s_controls: 'कंट्रोल', s_offline: 'ऑफ़लाइन नक्शे', s_account: 'खाता और सेव', s_data: 'नक्शे का डेटा',
@@ -50,7 +54,7 @@ const ui: Dict['ui'] = {
   paused: 'रुका हुआ', resume: 'जारी रखें', restart: 'फिर से शुरू', put_back: 'कार को सड़क पर रखें', end_drive: 'ड्राइव खत्म करें', controls: 'कंट्रोल',
   results: 'आपकी ड्राइव', r_done: 'यात्रा पूरी हुई', r_stopped: 'यात्रा पूरी नहीं हुई', r_grade: 'ग्रेड', r_overall: 'कुल', r_skills: 'कौशल', r_not_measured: 'नापा नहीं गया', r_mistakes: 'क्या सुधारें', r_none: 'कोई गलती दर्ज नहीं हुई।', r_good: 'क्या अच्छा रहा', r_practice: 'अब इसका अभ्यास करें', r_why: 'यह क्यों ज़रूरी है', r_fix: 'इसके बजाय यह करें', r_law: 'कानून क्या कहता है', r_law_d: 'आपके अंकों से अलग।', r_fine: 'जुर्माना {p}', r_points: '{n} ब्लैक पॉइंट', r_no_amount: 'कोई रकम दर्ज नहीं', r_times: '{n} बार', r_replay: 'रीप्ले देखें', r_again: 'फिर से चलाएँ', r_continue: 'आगे बढ़ें', r_critical: 'गंभीर गलती के कारण असफल', r_level_up: 'आप स्तर {n} पर पहुँचे', r_award: 'नई उपलब्धि',
   sev_critical: 'गंभीर', sev_major: 'बड़ी', sev_minor: 'छोटी', ver_verified_primary: 'सरकारी पेज से मिलाया गया', ver_verified_secondary: 'अख़बारों से, सरकारी पेज से नहीं', ver_other: 'जाँचा नहीं गया',
-  replay: 'रीप्ले', r_exit: 'नतीजों पर वापस',
+  replay: 'रीप्ले', r_exit: 'नतीजों पर वापस', rp_all: 'पूरी ड्राइव देखें', rp_play: 'चलाएँ', rp_pause: 'रोकें', rp_prev: 'पिछली गलती', rp_next: 'अगली गलती', rp_bar: 'ड्राइव में स्थान', rp_time: '{len} में से {at}', rp_speed: 'रीप्ले की गति', rp_mark: 'गलती {n}: {name}, {t} पर', rp_view: 'नज़रिया बदलें', rp_wait: 'सड़क लोड हो रही है', rp_clean: 'इस ड्राइव में कोई गलती नहीं',
 };
 
 const dist = (m: number) => m >= 1000 ? `${+(m / 1000).toFixed(1)} किलोमीटर` : `${m} मीटर`;
@@ -71,7 +75,7 @@ const act = (kind: string, c: SayContext): string => {
 };
 
 const hi: Dict = {
-  name: 'हिन्दी', dir: 'ltr', locale: 'hi-IN-u-nu-latn', voice: 'hi-IN', companion: 'ar', ui,
+  name: 'हिन्दी', dir: 'ltr', locale: 'hi-IN-u-nu-latn', voice: 'hi-IN', companion: 'ar', ui, content,
   say(key, c) {
     if (key.startsWith('in_')) return `${dist(c.m)} बाद, ${act(key.slice(3), c)}।`;
     if (key.startsWith('now_')) return `अब ${act(key.slice(4), c)}।`;

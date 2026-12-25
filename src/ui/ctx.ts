@@ -1,26 +1,28 @@
 import { createContext } from 'preact';
 import { useContext, useEffect, useRef, useState } from 'preact/hooks';
-import type { GameApi, Hud, InputKind, Lang, Screen, Settings } from '../game/api';
+import type { GameApi, Hud, InputKind, Lang, Mission, PlacePoint, Screen, Settings } from '../game/api';
 import type { Store } from '../core/store';
-import { dict, t, type Key, type Params } from './i18n';
+import { dict, missionText, placeName, t, tx, type Key, type Params } from './i18n';
 import { formatter, type Formatter } from './format';
 
 export interface UiCtx {
   api: GameApi; lang: Lang; settings: Settings; fmt: Formatter; input: InputKind;
   tr(key: Key, p?: Params): string;
   /** the same string in the second sign language */ tr2(key: Key, p?: Params): string;
+  /** text from the game files, the rules or the server */ tx(s: string): string; mission(m: Mission): ReturnType<typeof missionText>; place(p: PlacePoint): string; /** a district name */ area(name: string): string;
   /** returns to the previous screen */ back(): void;
   /** goes to a screen, with an optional tab to open first */ open(s: Screen, tab?: string): void;
   tab: string; toast(text: string): void;
-  /** plays the replay of one mistake */ watch(incident: number): void;
+  /** plays the drive from one mistake, or from the start with -1 */ watch(incident: number): void;
 }
 export const Ctx = createContext<UiCtx>(null as unknown as UiCtx);
 export const useUi = () => useContext(Ctx);
 
-export const makeText = (lang: Lang) => ({
+export const makeText = (lang: Lang, api?: GameApi) => ({
   lang, fmt: formatter(lang),
   tr: (key: Key, p?: Params) => t(key, lang, p),
   tr2: (key: Key, p?: Params) => t(key, dict(lang).companion as Lang, p),
+  tx: (s: string) => tx(s, lang), mission: (m: Mission) => missionText(m, lang), place: (p: PlacePoint) => placeName(p, lang), area: (n: string) => tx(api?.districtName(n) ?? n, lang),
 });
 
 export function useStore<T>(s: Store<T>): T {

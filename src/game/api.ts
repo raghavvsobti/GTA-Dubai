@@ -55,6 +55,9 @@ export interface JourneyResult {
   good: string[]; incidents: Incident[]; practice: string[]; xp: number; reward: number; achievements: string[]; path: number[]; levelUp: boolean; date: string;
 }
 
+/** The recording of the last drive. The game updates it in place. Times are seconds from its first moment. */
+export interface Clip { at: number; len: number; playing: boolean; speed: 1 | 2 | 4; /** the street around the car is still loading */ loading: boolean; /** one entry per incident, -1 when the recording no longer holds it */ marks: number[] }
+
 export interface CarSpec {
   id: string; name: string; category: 'compact' | 'sedan' | 'suv' | 'luxury' | 'sports' | 'pickup' | 'ev'; price: number; power: number; mass: number; topSpeed: number; zeroTo100: number; drive: 'fwd' | 'rwd' | 'awd'; blurb: string;
 }
@@ -96,6 +99,8 @@ export interface GameApi {
   go(s: Screen): void;
   createProfile(name: string): void;
   search(q: string, limit?: number): PlacePoint[];
+  /** A district in the player's language. Takes its English name. */
+  districtName(name: string): string;
   /** Name of a map point: road and district. */
   describe(x: number, y: number): PlacePoint;
   /** from = null means the car's position (or home before a drive) */
@@ -105,7 +110,12 @@ export interface GameApi {
   start(o: { mode: Mode; mission?: string; from?: PlacePoint | null; to?: PlacePoint; route?: Route; commute?: string }): Promise<void>;
   startFree(at?: PlacePoint): Promise<void>;
   resume(): void; pause(): void; endDrive(): void; restart(): void; resetCar(): void;
+  readonly clip: Clip;
+  /** Plays the last drive from a moment before one mistake, or from the start with -1. */
   replay(incidentIndex: number): void;
+  replayTo(o: Partial<Pick<Clip, 'at' | 'playing' | 'speed'>>): void;
+  /** Next camera angle in the replay. */
+  replayView(): void;
   action(a: Action, down: boolean): void;
   touch(v: { steer?: number; throttle?: number; brake?: number }): void;
   setCamera(c: CameraMode): void;
