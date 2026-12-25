@@ -12,6 +12,7 @@ export interface Agent {
   next: { edge: Edge; dir: Dir; turn: number } | null; target: number; changing: number; wait: number; cool: number;
   /** driver: speed factor, headway s, max accel, politeness */ f: number; T: number; am: number; sloppy: boolean;
   x: number; y: number; z: number; h: number; pitch: number; rx: number; ry: number; braking: boolean; ind: -1 | 0 | 1; siren: boolean; hold: number; crashed: number; /** when it last moved across other lanes */ cut: number; /** seconds left of pulling right to pass a stopped oncoming car */ /** seconds left of passing a stopped car, and how tight */ slip: number; tight: number; squeeze: number;
+  /** Seconds left of leaving a stand-off, see `drive`. */ free: number; /** seconds left of backing up for a player who stands in the way */ back: number;
 }
 export interface Ped { x: number; y: number; z: number; h: number; variant: number; v: number; phase: number; cross: Crossing | null; e: Edge; lat: number; to: number; s: number; dir: 1 | -1; waitT: number }
 export interface PlayerState { pos: LanePos | null; x: number; y: number; z: number; v: number; h: number; len: number; wid: number; ind: -1 | 0 | 1 }
@@ -22,7 +23,7 @@ const key = (e: Edge, d: Dir) => e.id * 2 + (d === 1 ? 0 : 1);
 
 /** Local microsimulation: IDM following, gap-checked lane changes, signals, priority and pedestrians. Everything here is simulated, never live data. */
 export class Traffic {
-  agents: Agent[] = []; peds: Ped[] = []; events: HazardEvent[] = []; density: keyof typeof RATE = 'normal'; max = 80; radius = 480; mistakes = .4;
+  agents: Agent[] = []; peds: Ped[] = []; events: HazardEvent[] = []; density: keyof typeof RATE = 'normal'; /** cars at the busiest hour, see RATE */ max = 80; /** people on foot near you */ people = 60; radius = 360; mistakes = .4;
   private lanes = new Map<number, Agent[]>(); private grid = new Map<number, Agent[]>(); private seq = 0; private t = 0; private sig = new Map<number, { c: SignalController; phase: number; s: number }>(); private sigTiles = ''; private emergencyT = 70; private inbound = new Map<number, { e: Edge; d: Dir }[]>();
   private rnd: () => number;
   constructor(private w: World, seed = 7) { let a = seed; this.rnd = () => { a |= 0; a = a + 0x6d2b79f5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -35,7 +36,7 @@ export class Traffic {
   private index(p: PlayerState) {
     const tk = [...this.w.tiles.keys()].join(); if (tk !== this.sigTiles) { this.sigTiles = tk; this.sig.clear(); this.inbound.clear(); this.merges.clear(); for (const t of this.w.tiles.values()) for (const c of t.signals) for (const a of c.ap) { const e = this.w.edges.get(a.edge); if (e) this.sig.set(a.edge * 2 + (a.dir === 1 ? 0 : 1), { c, phase: a.phase, s: a.s }); } }
     this.lanes.clear(); this.grid.clear();
-    this.agents = this.agents.filter(a => this.w.edges.get(a.edge.id) === a.edge && Math.hypot(a.x - p.x, a.y - p.y) < this.radius * 1.25);
+    this.agents = this.agents.filter(a => this.w.edges.get(a.edge.id) === a.edge && Math.hypot(a.x - p.x, a.y - p.y) < this.radius * 1.08);
     for (const a of this.agents) { const k = key(a.edge, a.dir); (this.lanes.get(k) ?? this.lanes.set(k, []).get(k)!).push(a); const g = gk(a.x, a.y); (this.grid.get(g) ?? this.grid.set(g, []).get(g)!).push(a); }
     for (const l of this.lanes.values()) l.sort((a, b) => a.s - b.s);
   }
@@ -43,7 +44,7 @@ export class Traffic {
 
   step(dt: number, p: PlayerState, fill = false) {
     this.t += dt; this.index(p); const want = Math.round(this.max * RATE[this.density]);
-    for (let i = 0; i < (fill ? want * 5 : 2) && this.agents.length < want; i++) this.spawn(p, fill ? 45 : 170);
+    for (let i = 0; i < (fill ? want * 5 : 2) && this.agents.length < want; i++) this.spawn(p, fill ? 22 : 170);
     if (fill) this.index(p); else if (this.agents.length > want + 6) this.agents.splice(this.agents.findIndex(a => Math.hypot(a.x - p.x, a.y - p.y) > 200), 1);
     this.emergencyT -= dt; if (this.emergencyT < 0 && this.density !== 'empty') { this.emergencyT = 150 + this.rnd() * 160; this.emergency(p); }
     for (const a of this.agents) this.drive(a, dt, p);
@@ -52,14 +53,15 @@ export class Traffic {
   }
 
   private spawn(p: PlayerState, min: number, forced?: Kind): Agent | null {
-    const ang = this.rnd() * 6.283, r = min + this.rnd() * (this.radius - min), c = this.w.edgesNear(p.x + Math.cos(ang) * r, p.y + Math.sin(ang) * r).filter(e => e.cls <= 7 && !(e.flags & (EF.PRIVATE | EF.UNPAVED)) && e.len > 14);
-    if (!c.length) return null; let sum = 0; const wt = c.map(e => { const q = [9, 8, 7, 5, 3.2, .7, .4, .7][e.cls] * (e.lf + e.lb) * Math.min(e.len, 120); sum += q; return q; }); let u = this.rnd() * sum, k = 0; while ((u -= wt[k]) > 0 && k < c.length - 1) k++;
+    // Half of the new cars start on the road ahead, out of clear sight, so the road you look at is as full as the one behind you.
+    const front = this.rnd() < .5, ang = front ? p.h + (this.rnd() - .5) * 1.3 : this.rnd() * 6.283, m = front && min > 100 ? 230 : min, r = m + this.rnd() * (this.radius - m), c = this.w.edgesNear(p.x + Math.cos(ang) * r, p.y + Math.sin(ang) * r).filter(e => e.cls <= 7 && !(e.flags & (EF.PRIVATE | EF.UNPAVED)) && e.len > 14);
+    if (!c.length) return null; let sum = 0; const mine = p.pos ? p.pos.edge.name : -1, wt = c.map(e => { const q = [9, 8, 7, 5, 3.2, .7, .4, .7][e.cls] * (e.lf + e.lb) * Math.min(e.len, 120) * (mine >= 0 && e.name === mine ? 5 : 1); sum += q; return q; }); let u = this.rnd() * sum, k = 0; while ((u -= wt[k]) > 0 && k < c.length - 1) k++;
     const e = c[k], dir: Dir = e.flags & EF.ONEWAY || this.rnd() < .5 ? 1 : -1, n = dir === 1 ? e.lf : e.lb; if (!n) return null;
     let kind: Kind = forced ?? pick(MIX, this.rnd()); if (e.cls > 4 && (kind === 'bus' || kind === 'truck')) kind = 'van'; if (e.cls < 3 && kind === 'cyclist') kind = 'sedan';
     const [len, wid] = DIMS[kind], heavy = kind === 'truck' || kind === 'bus', slowKind = heavy || kind === 'cyclist' || kind === 'delivery'; const lane = slowKind ? n - 1 : Math.floor(this.rnd() * n), s = 5 + this.rnd() * (e.len - 10), pose = this.w.at(e, dir, s, laneCentre(e, dir, lane)), d = Math.hypot(pose.x - p.x, pose.y - p.y); if (d < min * .8 || d > this.radius) return null;
     for (const o of this.lanes.get(key(e, dir)) ?? []) if (o.lane === lane && Math.abs(o.s - s) < len / 2 + o.len / 2 + 9) return null; for (const o of this.near(pose.x, pose.y)) if (Math.hypot(o.x - pose.x, o.y - pose.y) < 8) return null;
     const f = heavy ? .78 : kind === 'cyclist' ? .3 : kind === 'delivery' ? .85 : .88 + this.rnd() * .2; const v = Math.min(this.limit(e) * f, kind === 'cyclist' ? 5 : 99) * (this.density === 'jam' ? .3 : this.density === 'peak' ? .6 : .85);
-    const a: Agent = { id: ++this.seq, kind, colour: paint(this.rnd()), edge: e, dir, s, lane, lat: laneCentre(e, dir, lane), v, a: 0, len, wid, next: null, target: lane, changing: 0, wait: 0, cool: 2 + this.rnd() * 5, f, T: .95 + this.rnd() * .7, am: heavy ? .9 : kind === 'cyclist' ? .6 : 1.6 + this.rnd() * .9, sloppy: this.rnd() < .12, x: pose.x, y: pose.y, z: pose.z, h: pose.h, pitch: 0, rx: pose.x - Math.cos(pose.h) * len * .6, ry: pose.y - Math.sin(pose.h) * len * .6, braking: false, ind: 0, siren: false, hold: 0, crashed: 0, cut: -99, slip: 0, tight: 0, squeeze: 0 };
+    const a: Agent = { id: ++this.seq, kind, colour: paint(this.rnd()), edge: e, dir, s, lane, lat: laneCentre(e, dir, lane), v, a: 0, len, wid, next: null, target: lane, changing: 0, wait: 0, cool: 2 + this.rnd() * 5, f, T: .95 + this.rnd() * .7, am: heavy ? .9 : kind === 'cyclist' ? .6 : 1.6 + this.rnd() * .9, sloppy: this.rnd() < .12, x: pose.x, y: pose.y, z: pose.z, h: pose.h, pitch: 0, rx: pose.x - Math.cos(pose.h) * len * .6, ry: pose.y - Math.sin(pose.h) * len * .6, braking: false, ind: 0, siren: false, hold: 0, crashed: 0, cut: -99, slip: 0, tight: 0, squeeze: 0, free: 0, back: 0 };
     this.plan(a); this.agents.push(a); const lk = key(e, dir), l = this.lanes.get(lk) ?? this.lanes.set(lk, []).get(lk)!; l.push(a); l.sort((q, w) => q.s - w.s); const g = gk(a.x, a.y); (this.grid.get(g) ?? this.grid.set(g, []).get(g)!).push(a); return a;
   }
   private limit(e: Edge) { return Math.max(e.speed, 20) / 3.6 * (e.flags & EF.ROUNDABOUT ? .6 : e.cls >= 5 ? .8 : 1); }
@@ -106,13 +108,17 @@ export class Traffic {
     // Pedestrians on a crossing
     for (const q of this.peds) if (q.cross && q.e === e && q.waitT < 0) { const cs = a.dir === 1 ? q.cross.s : L - q.cross.s, d = cs - a.s - half - 3; if (d > -1 && d < 40 && d > a.v * a.v / 9) stop = Math.min(stop, d); }
     if (stop < Infinity) acc = Math.min(acc, a.am + idm(Math.max(stop + 1.6, .3), 0));
-    // Anything physically in front, whatever lane it belongs to
-    const ch = Math.cos(a.h), sh = Math.sin(a.h); const block = (x: number, y: number, z: number, v: number, h: number, l: number, wd: number, me: boolean) => { const dx = x - a.x, dy = y - a.y, f = dx * ch + dy * sh, s = -dx * sh + dy * ch; if (f < half || f > 9 + a.v * .9 || Math.abs(z - a.z) > 3) return; const cr = Math.abs(Math.sin(h - a.h)); if (me && v < .5 && a.wait > 3 && f < half + 8 && Math.cos(h - a.h) < -.7) { a.squeeze = 6; if (Math.abs(s) > (a.wid + wd) / 2 - .15) return; } if (v < .4 && (a.wait > (me ? 4 : 12) || a.slip > 0) && this.fits(a, x, y, h, l, wd, me)) { if (a.slip <= 0) { a.slip = 5; a.tight = me || a.wait <= 25 ? 0 : a.wait > 40 ? .7 : .35; } return; } if (Math.abs(s) < (a.wid + wd) / 2 + .15 + cr * l * .35) { if (!me && cr > .5 && a.wait > 5 && v < .4) return; acc = Math.min(acc, a.am + idm(f - half - (l / 2 * (1 - cr) + wd / 2 * cr), Math.max(0, v * Math.cos(h - a.h)))); } };
-    for (const o of this.near(a.x, a.y)) if (o !== a) block(o.x, o.y, o.z, o.v, o.h, o.len, o.wid, false); block(p.x, p.y, p.z, p.v, p.h, p.len, p.wid, true);
+    // Anything physically in front, whatever lane it belongs to. Two cars that face or cross each other and have both stood for 40 s would stand
+    // forever. Then the older one drives on at walking pace, past or through the other. Cars in a queue point the same way and never do this.
+    if (a.free > 0) { a.free -= dt; v0 = Math.min(v0, 1.6); acc = Math.min(acc, a.am * (1 - (a.v / v0) ** 4)); }
+    const ch = Math.cos(a.h), sh = Math.sin(a.h); const block = (x: number, y: number, z: number, v: number, h: number, l: number, wd: number, me: boolean, o?: Agent) => { const dx = x - a.x, dy = y - a.y, f = dx * ch + dy * sh, s = -dx * sh + dy * ch; if (f < half || f > 9 + a.v * .9 || Math.abs(z - a.z) > 3) return; if (o && v < .4 && Math.cos(h - a.h) < .3) { if (a.wait > 40 && o.wait > 40 && o.free <= 0 && a.id < o.id) a.free = 9; if (a.free > 0) return; } const cr = Math.abs(Math.sin(h - a.h)); if (me && v < .5 && a.wait > 8 && cr > .7 && f < half + 6 && a.back <= 0) a.back = 9; if (me && v < .5 && a.wait > 3 && f < half + 8 && Math.cos(h - a.h) < -.7) { a.squeeze = 6; if (Math.abs(s) > (a.wid + wd) / 2 - .15) return; } if (v < .4 && (a.wait > (me ? 4 : 12) || a.slip > 0) && this.fits(a, x, y, h, l, wd, me)) { if (a.slip <= 0) { a.slip = 5; a.tight = me || a.wait <= 25 ? 0 : a.wait > 40 ? .7 : .35; } return; } if (Math.abs(s) < (a.wid + wd) / 2 + .15 + cr * l * .35) { if (!me && cr > .5 && a.wait > 5 && v < .4) return; acc = Math.min(acc, a.am + idm(f - half - (l / 2 * (1 - cr) + wd / 2 * cr), Math.max(0, v * Math.cos(h - a.h)))); } };
+    for (const o of this.near(a.x, a.y)) if (o !== a) block(o.x, o.y, o.z, o.v, o.h, o.len, o.wid, false, o); block(p.x, p.y, p.z, p.v, p.h, p.len, p.wid, true);
     const near = this.conflict(a, p, half); if (near < Infinity) { acc = Math.min(acc, -a.v * a.v / (2 * Math.max(.4, a.v * near - 1.2)) - .5); }
     if (a.hold > 0) { a.hold -= dt; acc = Math.min(acc, -5.5); } if (a.crashed > 0) { a.crashed -= dt; acc = -6; }
     acc = Math.max(-8, Math.min(a.am, acc)); a.a += (acc - a.a) * Math.min(1, dt * 6); a.v = Math.max(0, a.v + a.a * dt); if (a.v < .05 && acc < 0) a.v = 0; a.braking = a.a < -.6 || a.v < .1; a.wait = a.v < .4 ? a.wait + dt : 0;
     this.changeLane(a, dt, p, lead, v0);
+    // Nose to side with a player who stands still: the driver backs up to give room, then waits for the player to go.
+    if (a.back > 0) { a.back -= dt; if (a.back > 5 && a.s > half + .5 && !(this.lanes.get(key(e, a.dir)) ?? []).some(o => o !== a && o.s < a.s && a.s - o.s < half + o.len / 2 + 1.2)) { a.v = 0; a.s -= 1.3 * dt; } else if (a.back > 0 && Math.hypot(a.x - p.x, a.y - p.y) < 14) a.v = 0; }
     a.s += a.v * dt;
     if (a.s >= L) {
       if (!a.next) { a.crashed = 0; a.x = 1e9; return; }
@@ -181,8 +187,16 @@ export class Traffic {
     const n = a.dir === 1 ? a.edge.b : a.edge.a, l = this.w.nodes.get(n); if (!l || l.length < 3 || !a.next) return false; if (a.edge.flags & EF.ROUNDABOUT) return false;
     let inc = this.inbound.get(n); if (!inc) { inc = []; for (const e of l) { if (e.b === n) inc.push({ e, d: 1 }); if (e.a === n && !(e.flags & EF.ONEWAY)) inc.push({ e, d: -1 }); } this.inbound.set(n, inc); }
     const ring = l.some(e => e.flags & EF.ROUNDABOUT), my = rank(a.edge);
+    // Whoever is already in the junction clears it first.
+    if (!ring && left > 2.5 && left < 16) { const h = this.w.at(a.edge, a.dir, a.edge.len, 0).h; for (const e of l) for (const d of [1, -1] as Dir[]) if ((d === 1 ? e.a : e.b) === n) for (const o of this.lanes.get(key(e, d)) ?? []) if (o !== a && o.s < 7 && o.v > .5 && Math.abs(Math.sin(o.h - h)) > .4) return true;
+      for (const { e, d } of inc) if (e !== a.edge && left - a.len / 2 > 1.5) for (const o of this.lanes.get(key(e, d)) ?? []) if (e.len - o.s - o.len / 2 < 1.5 && o.v > .5 && Math.abs(Math.sin(o.h - h)) > .4) return true; }
     for (const { e, d } of inc) {
-      if (e === a.edge) continue; const major = ring ? !!(e.flags & EF.ROUNDABOUT) : rank(e) < my - .4 || (rank(e) <= my && Math.abs(a.next.turn) > .6 && Math.abs(a.next.turn) > 0 && a.next.turn > 0); if (!major || this.sig.has(key(e, d))) continue;
+      if (e === a.edge) continue; const major = ring ? !!(e.flags & EF.ROUNDABOUT) : rank(e) < my - .4 || (rank(e) <= my && Math.abs(a.next.turn) > .6 && Math.abs(a.next.turn) > 0 && a.next.turn > 0); if (this.sig.has(key(e, d))) continue;
+      if (!major) {
+        // Two equal roads that cross: the car that gets there first goes first, and of two at the same time the older one.
+        if (ring || rank(e) !== my || Math.abs(Math.sin(this.w.at(e, d, e.len, 0).h - this.w.at(a.edge, a.dir, a.edge.len, 0).h)) < .4) continue;
+        if (left - a.len / 2 < 1.5) continue; const mine = left / Math.max(a.v, 2); for (const o of this.lanes.get(key(e, d)) ?? []) { const r = e.len - o.s, t = r / Math.max(o.v, 2); if (o.v > .6 && t < 5 && (t < mine - .7 || t < mine + .7 && o.id < a.id)) return true; } continue;
+      }
       const need = 3.2, joins = m.into === e.id; const chk = (s: number, v: number, lane: number, me: boolean) => { const r = e.len - s; if (joins && lane >= 0 && lane !== m.lane) return false; return r > -2 && r - m.len < (joins ? Math.max(60, v * 5) : 60) && (v > .6 || me) && Math.max(0, r - m.len) / Math.max(v, 1) < need + left / Math.max(a.v, 3) * .5; };
       for (const o of this.lanes.get(key(e, d)) ?? []) if (chk(o.s, o.v, o.lane, false)) return true; if (p.pos && p.pos.edge === e && p.pos.dir === d && p.v > .6 && chk(p.pos.s, p.v, p.pos.lane, true)) return true;
     }
@@ -199,9 +213,10 @@ export class Traffic {
   /** A pavement point of one road may lie on another road, at junctions and beside motorways. Nobody walks there. */
   private onRoad(x: number, y: number, z: number) { for (const e of this.w.edgesNear(x, y)) { if (e.cls > 7) continue; const p = this.w.project(e, x, y); if (p && Math.abs(p.lat) < e.hw - .2 && p.s > .2 && p.s < e.len - .2 && Math.abs(this.w.at(e, 1, p.s, p.lat).z - z) < 2.5) return true; } return false; }
   private walk(dt: number, p: PlayerState) {
-    const cap = this.density === 'empty' ? 6 : 34; this.peds = this.peds.filter(q => q.v > 0 && Math.hypot(q.x - p.x, q.y - p.y) < 210 && this.w.edges.get(q.e.id) === q.e);
-    if (this.peds.length < cap && this.rnd() < .5) {
-      const a = this.rnd() * 6.283, r = 35 + this.rnd() * 140, x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r, es = this.w.edgesNear(x, y).filter(e => e.cls >= 2 && e.cls <= 7 && !e.o.some(v => Math.abs(v) > .4) && !(e.flags & (EF.TUNNEL | EF.LINK)));
+    const cap = this.density === 'empty' ? 6 : this.people; this.peds = this.peds.filter(q => q.v > 0 && Math.hypot(q.x - p.x, q.y - p.y) < 210 && this.w.edges.get(q.e.id) === q.e);
+    for (let n = this.peds.length < cap / 2 ? 4 : 1; n > 0 && this.peds.length < cap; n--) {
+      // After the first seconds nobody appears within 95 m in front of you.
+      const a = this.rnd() < .5 ? p.h + (this.rnd() - .5) * 1.8 : this.rnd() * 6.283, m = this.t > 2 && Math.cos(a - p.h) > .2 ? 95 : 25, r = m + this.rnd() * (165 - m), x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r, es = this.w.edgesNear(x, y).filter(e => e.cls >= 2 && e.cls <= 7 && !e.o.some(v => Math.abs(v) > .4) && !(e.flags & (EF.TUNNEL | EF.LINK)));
       if (es.length) { const e = es[Math.floor(this.rnd() * es.length)]; let c: Crossing | null = null; if (this.rnd() < .45) for (const t of this.w.tiles.values()) { const l = t.key === e.tile ? t.crossings.filter(k => k.edge === e.id) : []; if (l.length) c = l[0]; } const sd = this.rnd() < .5 ? 1 : -1, s = c ? c.s : this.rnd() * e.len; if (Math.abs((c ? 1 : 0) + e.hw) > 0) this.peds.push({ x: 0, y: 0, z: 0, h: 0, variant: Math.floor(this.rnd() * 4), v: 1.1 + this.rnd() * .5, phase: this.rnd() * 6, cross: c, e, lat: sd * (e.hw + 1.4), to: c ? -sd * (e.hw + 1.4) : 0, s, dir: this.rnd() < .5 ? 1 : -1, waitT: c ? 1 + this.rnd() * 6 : -1 }); }
     }
     for (const q of this.peds) {

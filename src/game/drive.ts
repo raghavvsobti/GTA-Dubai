@@ -123,7 +123,9 @@ export class Drive {
 
   replan() { this.reroute(); this.reroutes = 0; this.events.length = 0; }
   private reroute() {
-    const o = this.o, c = this.car; if (!o.dest) return; const s = o.graph.snap(c.x, c.y, { heading: c.heading, radius: 400 }), to = o.graph.snap(o.dest.x, o.dest.y, { maxCls: 8 }); if (!s || !to) { this.events.push({ t: 'noroute' }); return; }
+    const o = this.o, c = this.car; if (!o.dest) return; // The road under the wheels is known. A search by distance picks the exit beside you after you missed it, and the road above a tunnel.
+    const p = this.pos, f = p ? o.graph.flags[p.edge.id] : 0, ok = p && f & EF.MAIN && !(f & (EF.PRIVATE | EF.CLOSED)) && Math.cos(c.heading - o.world.at(p.edge, p.dir, p.s, 0).h) > .3;
+    const s: Snap | null = ok ? { edge: p.edge.id, dir: p.dir, s: p.s, x: c.x, y: c.y, d: 0 } : o.graph.snap(c.x, c.y, { heading: c.heading, radius: 400 }), to = o.graph.snap(o.dest.x, o.dest.y, { maxCls: 8 }); if (!s || !to) { this.events.push({ t: 'noroute' }); return; }
     const stops = this.via.map(q => o.graph.snap(q.x, q.y)).filter((q): q is Snap => !!q), r = stops.length ? o.graph.routeVia([s, ...stops, to], o.routeOpt) : o.graph.route(s, to, o.routeOpt); if (!r) { this.events.push({ t: 'noroute' }); return; }
     this.route = r; this.nav = new Navigator(o.graph, r); this.near.clear(); this.reroutes++; this.events.push({ t: 'reroute', route: r });
   }

@@ -18,6 +18,14 @@ async function drive(from: { x: number; y: number }, to: { x: number; y: number 
   const ap = new Autopilot(d); for (let n = 1; d.t < 1200 && !d.arrived; n++) { d.step(1 / 30, ap.controls(1 / 30), { wet: 0, night: false }); d.events.length = 0; if (n % 30 === 0) await near(d.car.x, d.car.y); }
   return { d, route, most, left: Math.hypot(d.car.x - b.x, d.car.y - b.y) };
 }
+test('after a missed exit the new route starts on the road you are on, not on the exit beside it', async () => {
+  // Sheikh Zayed Road at the Marina exit: the slip road runs 6 m beside the outer lane.
+  const g = await loadGraph(), w = new World(); for (const k of ['-16_-19', '-15_-19', '-16_-18']) w.add(await loadTile(k)); const h = -2.34, b = g.snap(P.marina.x, P.marina.y)!;
+  for (const [x, y] of [[-15597.1, -18384.1], [-15643.7, -18431.9], [-15719.1, -18509.1]]) {
+    const d = new Drive({ world: w, graph: g, car: 'sahra', mode: 'navigate', mission: null, route: null, dest: { x: b.x, y: b.y }, density: 'empty' }); d.car.place(x, y, h, 5); d.step(1 / 30, { steer: 0, throttle: 0, brake: 0, handbrake: false }, { wet: 0, night: false });
+    expect(d.pos!.edge.cls).toBe(0); expect(d.pos!.edge.lf).toBeGreaterThan(3); d.replan(); expect(d.route!.arcs[0] >> 1).toBe(d.pos!.edge.id);
+  }
+});
 describe('whole journeys', () => {
   for (const [name, a, b] of [['Al Karama to Burj Khalifa', P.karama, P.burj], ['BurJuman to Dubai Mall', P.burjuman, P.mall]] as const) test.concurrent(name, async () => {
     const { d, route, most, left } = await drive(a, b), s = d.monitor.skills();

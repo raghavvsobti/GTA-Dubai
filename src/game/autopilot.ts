@@ -14,14 +14,15 @@ export class Autopilot {
 
   controls(dt: number): Controls {
     const d = this.d, c = d.car, w = d.o.world, p = d.pos, nav = d.nav, v = Math.max(0, c.vx); d.belt = true; if (!nav) return { steer: 0, throttle: 0, brake: .5, handbrake: false }; if (!p) return this.back(v);
-    const N = nav.now, arcs = nav.route.arcs, E = (a: number) => { const e = w.edges.get(a >> 1); return e ? { e, dir: (a & 1 ? -1 : 1) as Dir } : null; };
-    const k = Math.max(0, N.arcIndex), here = E(arcs[k]); if (!here || here.e !== p.edge) { if (nav.now.offRoute) return this.back(v); return this.steerTo(w.at(p.edge, p.dir, p.s + 6 + v * .6, laneCentre(p.edge, p.dir, Math.max(0, p.lane))), v, 6); }
+    const N = nav.now, E = (a: number) => { const e = w.edges.get(a >> 1); return e ? { e, dir: (a & 1 ? -1 : 1) as Dir } : null; };
+    const k = Math.max(0, N.arcIndex), here = E(nav.route.arcs[k]); if (!here || here.e !== p.edge) { if (nav.now.offRoute) return this.back(v); return this.steerTo(w.at(p.edge, p.dir, p.s + 6 + v * .6, laneCentre(p.edge, p.dir, Math.max(0, p.lane))), v, 6); }
 
     if (c.gear < 0 && this.backing <= 0) { this.rev = 0; if (!c.select(1)) return HALT; }
 
+    const arcs = this.missed(nav.route.arcs, k, v) ?? nav.route.arcs, on = arcs !== nav.route.arcs;
     // Lane choice: follow the advice, then line up with the next road.
     const n = p.lanes; if (p.edge.id !== this.on || this.lane < 0 || this.lane >= n) { this.on = p.edge.id; this.lane = Math.max(0, Math.min(n - 1, p.lane < 0 ? (p.lat > 0 ? n - 1 : 0) : p.lane)); }
-    const m = N.next; let want = this.lane; if (m && N.goodNow && N.goodNow[this.lane] === false && N.dist < Math.max(600, v * 45)) { let b = 99; N.goodNow.forEach((g, i) => { if (g && Math.abs(i - this.lane) < Math.abs(b - this.lane)) b = i; }); if (b !== 99) want = this.lane + Math.sign(b - this.lane); }
+    const m = N.next; let want = this.lane; if (m && !on && N.goodNow && N.goodNow[this.lane] === false && N.dist < Math.max(600, v * 45)) { let b = 99; N.goodNow.forEach((g, i) => { if (g && Math.abs(i - this.lane) < Math.abs(b - this.lane)) b = i; }); if (b !== 99) want = this.lane + Math.sign(b - this.lane); }
     const siren = d.traffic.agents.some(a => { if (!a.siren || a.edge !== p.edge || a.dir !== p.dir || a.lane !== this.lane) return false; const b = p.s - a.s; return b > 0 && b < 90; }); if (siren) { const o = [this.lane + 1, this.lane - 1].filter(l => l >= 0 && l < n); want = o.find(l => this.clear(l, v)) ?? o[0] ?? want; }
     // Free road to the car in front of the bonnet. Pulling out needs room, or the corner hits it.
     let gap = 99, lv = 0; const hc = Math.cos(c.heading), hs = Math.sin(c.heading); for (const a of d.traffic.agents) { const dx = a.x - c.x, dy = a.y - c.y; if (Math.abs(dx) + Math.abs(dy) > 45 || Math.abs(a.z - c.z) > 3) continue; const f = dx * hc + dy * hs, l = dy * hc - dx * hs, q = f - (a.len + c.spec.length) / 2; if (f > 0 && Math.abs(l) < (a.wid + c.spec.width) / 2 + .15 && Math.abs(angle(a.h - c.heading)) < .8 && q < gap) { gap = q; lv = a.v; } }
@@ -29,7 +30,7 @@ export class Autopilot {
     if (want !== this.lane && this.hold <= 0 && Math.abs(p.laneOff) < .5) {
       const right = want > this.lane; this.want(right ? 'right' : 'left'); d.mirror = right ? 1 : -1; this.stopSeen += dt;
       if (this.stopSeen > (siren ? 1 : 1.4) && (gap > 6 || lv > v + 1) && this.clear(want, v)) { this.lane = want; this.hold = 3.2; this.stopSeen = 0; } else if (this.stopSeen > 1.4 && N.dist < 650) slot = this.beside(want, v, N.dist < 85 ? 1 : 5);
-    } else if (this.hold <= 0) { this.stopSeen = 0; d.mirror = 0; const nx1 = arcs[k + 1] === undefined ? null : E(arcs[k + 1]), jt = nx1 && left < Math.max(40, v * 4) && (w.nodes.get(p.dir === 1 ? p.edge.b : p.edge.a)?.length ?? 0) > 2 ? angle(w.at(nx1.e, nx1.dir, 1, 0).h - w.at(p.edge, p.dir, p.edge.len - 1, 0).h) : 0, turn = Math.abs(jt) > .45 ? (jt < 0 ? 'right' : 'left') : m && N.dist < Math.max(45, v * 5) && m.kind !== 'arrive' && m.kind !== 'straight' ? /right/.test(m.kind) ? 'right' : /left|uturn/.test(m.kind) ? 'left' : m.kind === 'roundabout' ? (m.angle < -.8 ? 'right' : m.angle > .8 ? 'left' : 'off') : 'off' : 'off'; if (p.edge.flags & EF.ROUNDABOUT) this.want(this.leaving(arcs, k, E) && left < 30 ? 'right' : this.ind); else this.want(turn); }
+    } else if (this.hold <= 0) { this.stopSeen = 0; d.mirror = 0; const nx1 = arcs[k + 1] === undefined ? null : E(arcs[k + 1]), jt = nx1 && left < Math.max(40, v * 4) && (w.nodes.get(p.dir === 1 ? p.edge.b : p.edge.a)?.length ?? 0) > 2 ? angle(w.at(nx1.e, nx1.dir, 1, 0).h - w.at(p.edge, p.dir, p.edge.len - 1, 0).h) : 0, turn = on ? 'off' : Math.abs(jt) > .45 ? (jt < 0 ? 'right' : 'left') : m && N.dist < Math.max(45, v * 5) && m.kind !== 'arrive' && m.kind !== 'straight' ? /right/.test(m.kind) ? 'right' : /left|uturn/.test(m.kind) ? 'left' : m.kind === 'roundabout' ? (m.angle < -.8 ? 'right' : m.angle > .8 ? 'left' : 'off') : 'off' : 'off'; if (p.edge.flags & EF.ROUNDABOUT) this.want(this.leaving(arcs, k, E) && left < 30 ? 'right' : this.ind); else this.want(turn); }
 
     // Target speed: limits, bends and turns on the next 250 m.
     let vt = Math.min(p.edge.speed / 3.6 * .95, p.edge.cls >= 8 && p.edge.hw < 2 ? 4.2 : 99); const cap = (vm: number, dist: number, dec = 1.6) => { vt = Math.min(vt, Math.sqrt(vm * vm + 2 * dec * Math.max(0, dist))); }; let s = -p.s, lane = this.lane, ce: { e: Edge; dir: Dir } | null = here; const pts: { x: number; y: number; h: number }[] = [], look = 3 + v * .9;
@@ -43,7 +44,7 @@ export class Autopilot {
       const nx = arcs[i + 1] === undefined ? null : E(arcs[i + 1]); if (nx) { const nl = Math.max(1, nx.dir === 1 ? nx.e.lf : nx.e.lb), cl = Math.max(1, ce.dir === 1 ? ce.e.lf : ce.e.lb), o0 = w.at(ce.e, ce.dir, L, laneCentre(ce.e, ce.dir, Math.min(lane, cl - 1))); const bend = angle(w.at(nx.e, nx.dir, 1, 0).h - w.at(ce.e, ce.dir, L - 1, 0).h); if (Math.abs(bend) > .7 && cl > 1 && nl > 1) lane = mapLane(Math.min(lane, cl - 1), cl, nl, bend); /* side by side turns keep their order */ else { let bl = 0, bd = 1e9; for (let j = 0; j < nl; j++) { const q = w.at(nx.e, nx.dir, Math.min(nx.e.len, 6), laneCentre(nx.e, nx.dir, j)), dd = Math.hypot(q.x - o0.x, q.y - o0.y); if (dd < bd) { bd = dd; bl = j; } } lane = bl; } }
       s += L; ce = nx;
     }
-    vt = Math.min(vt, slot);
+    if (!on) vt = Math.min(vt, slot);
     if (gap < 40 && (this.hold > 0 || want !== this.lane)) cap(lv, gap - (this.hold > 0 ? 1.5 : 7), 2);
     if (!pts.length) return { steer: 0, throttle: 0, brake: .4, handbrake: false }; if (N.remaining < 200) cap(1.2, N.remaining - 14, 1.4);
     if (this.mustWait(here, left, v, arcs, k)) cap(0, left - 3 - c.spec.length / 2, 2);
@@ -57,8 +58,22 @@ export class Autopilot {
     if (v > .6 && c.gear > 0) this.jam = 0; const out = this.unjam(pts); if (out) return out;
     // Traffic ahead
     const hx = Math.cos(c.heading), hy = Math.sin(c.heading); for (const a of d.traffic.agents) { const dx = a.x - c.x, dy = a.y - c.y, f = dx * hx + dy * hy; if (f < 0 || f > 12 + v * 4 || Math.abs(a.z - c.z) > 3) continue; const u = f / Math.max(look, 1), aim = pts[Math.min(pts.length - 1, Math.floor(f / 4))], off = aim ? Math.abs((a.x - aim.x) * -hy + (a.y - aim.y) * hx) : Math.abs(-dx * hy + dy * hx); void u; const cr = Math.abs(Math.sin(a.h - c.heading)); if (off > (a.wid + c.spec.width) / 2 + .35 + cr * a.len * .4) continue; const gap = f - (a.len * (1 - cr) + a.wid * cr) / 2 - c.spec.length / 2 - 2.6 - v * 1.75, va = Math.max(0, a.v * Math.cos(a.h - c.heading)); vt = Math.min(vt, gap > 0 ? Math.sqrt(va * va + 2 * 1.9 * gap) : Math.max(0, va + gap * .35)); }
-    let i = 0; while (i < pts.length - 1 && Math.hypot(pts[i].x - c.x, pts[i].y - c.y) < look) i++; return this.steerTo(pts[i], v, vt);
+    // A car that cuts in or stops short: brake as hard as the gap needs.
+    let hard = 0; for (const a of d.traffic.agents) { const dx = a.x - c.x, dy = a.y - c.y, f = dx * hx + dy * hy, l = Math.abs(dy * hx - dx * hy); if (f < 0 || f > 60 || Math.abs(a.z - c.z) > 3 || l > (a.wid + c.spec.width) / 2) continue; const cl = v - a.v * Math.cos(a.h - c.heading), need = cl > 0 ? cl * cl / (2 * Math.max(.4, f - (a.len + c.spec.length) / 2 - 1)) : 0; if (need > 3) hard = Math.max(hard, Math.min(1, need / 7)); }
+    // In a bend a far aim point cuts the corner into the lane beside it.
+    const aim = look * (pts.length > 3 && Math.abs(angle(pts[3].h - pts[0].h)) > .2 ? .75 : 1); let i = 0; while (i < pts.length - 1 && Math.hypot(pts[i].x - c.x, pts[i].y - c.y) < aim) i++; const u = this.steerTo(pts[i], v, vt); return hard > u.brake ? { ...u, throttle: 0, brake: hard } : u;
   }
+  /** An exit that is close while the right lane is still lanes away: drive on, as a careful person does, and let the navigation find a new way.
+   *  Returns the route with the road straight ahead in place of the exit. */
+  private missed(arcs: number[], k: number, v: number): number[] | null {
+    const d = this.d, p = d.pos!, N = d.nav!.now, w = d.o.world, m = N.next; if (this.past !== p.edge.id) {
+      const g = N.goodNow; if (!m || !/^exit/.test(m.kind) || p.edge.cls > 0 || p.lane < 0 || v < 12 || !g || g[p.lane] !== false || p.edge.len - p.s < N.dist - 5) return null;
+      let b = 99; g.forEach((x, i) => { if (x) b = Math.min(b, Math.abs(i - p.lane)); }); if (b === 99 || N.dist > 15 + b * 35) return null;
+    }
+    const h = w.at(p.edge, p.dir, p.edge.len - 1, 0).h, node = p.dir === 1 ? p.edge.b : p.edge.a; let best = -1, bend = .5; for (const e of w.nodes.get(node) ?? []) for (const dir of [1, -1] as Dir[]) { if (e === p.edge || (dir === 1 ? e.a !== node || !e.lf : e.b !== node || !e.lb) || e.flags & EF.LINK) continue; const q = Math.abs(angle(w.at(e, dir, Math.min(12, e.len), 0).h - h)); if (q < bend) { bend = q; best = e.id * 2 + (dir === 1 ? 0 : 1); } }
+    if (best < 0) return null; this.past = p.edge.id; return [...arcs.slice(0, k + 1), best];
+  }
+  private past = -1;
   /** Off the road or the route: creep back to the nearest route point, backwards when it lies behind and the way ahead is short. */
   private back(v: number): Controls {
     const c = this.d.car, l = this.d.nav!.route.line; let b = 0, bd = 1e18; for (let i = 0; i < l.length; i += 2) { const q = (l[i] - c.x) ** 2 + (l[i + 1] - c.y) ** 2; if (q < bd) { bd = q; b = i; } }
@@ -95,7 +110,7 @@ export class Autopilot {
   private done = new Set<number>();
   private leaving(arcs: number[], k: number, E: (a: number) => { e: Edge } | null) { const q = arcs[k + 1] === undefined ? null : E(arcs[k + 1]); return !!q && !(q.e.flags & EF.ROUNDABOUT); }
   private want(i: 'off' | 'left' | 'right') { if (this.ind !== i) { this.ind = i; } if (this.d.ind !== i) { this.d.ind = 'off'; if (i !== 'off') this.d.indicate(i); } }
-  private clear(l: number, v: number) { const p = this.d.pos!; const y = laneCentre(p.edge, p.dir, l), c = this.d.car, hx = Math.cos(c.heading), hy = Math.sin(c.heading), side = y - p.lat; for (const a of this.d.traffic.agents) { const dx = a.x - c.x, dy = a.y - c.y, f = dx * hx + dy * hy, r = dx * hy - dy * hx; if (Math.abs(r - side) > 2.2 || Math.abs(a.z - c.z) > 3) continue; if (f > 0 ? f < 9 + v * .9 + Math.max(0, v - a.v) * 2.5 : -f < 9 + a.v * .7 + Math.max(0, a.v - v) * 3.5) return false; } return true; }
+  private clear(l: number, v: number) { const p = this.d.pos!; const y = laneCentre(p.edge, p.dir, l), c = this.d.car, hx = Math.cos(c.heading), hy = Math.sin(c.heading), side = y - p.lat; for (const a of this.d.traffic.agents) { const dx = a.x - c.x, dy = a.y - c.y, f = dx * hx + dy * hy, r = dx * hy - dy * hx; if (Math.abs(r - side) > 2.2 || Math.abs(a.z - c.z) > 3) continue; if (f > 0 ? f < 9 + v * .9 + Math.max(0, v - a.v) * 2.5 : -f < 8 + a.v * .5 + Math.max(0, a.v - v) * 2.6) return false; } return true; }
   /** Speed that lets the car in the wanted lane pull ahead, so a gap opens. */
   private beside(l: number, v: number, least = 5) { const p = this.d.pos!; let b = Infinity; for (const a of this.d.traffic.agents) if (a.edge === p.edge && a.dir === p.dir && a.lane === l && Math.abs(a.s - p.s) < 14 + v) b = Math.min(b, Math.max(least, a.v - 3)); return b; }
   /** Priority at junctions without lights. */

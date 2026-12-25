@@ -9,12 +9,12 @@ import { applySky, env, makeMaterials, skyMaterial, skyState, type Materials } f
 import type { Geo, TileMeshes } from './mesh';
 import { BIG_SHADOW, Sun } from './sun';
 
-export interface Tier { name: 'low' | 'medium' | 'high' | 'ultra'; pixel: number; radius: number; shadow: number; splat: number; detail: number; aniso: number; props: number; traffic: number; mirrors: boolean; balcony: number; msaa: boolean }
+export interface Tier { name: 'low' | 'medium' | 'high' | 'ultra'; pixel: number; radius: number; shadow: number; splat: number; detail: number; aniso: number; props: number; /** cars at the busiest hour, and people, in the 360 and 160 m around you */ traffic: number; people: number; mirrors: boolean; balcony: number; msaa: boolean }
 export const TIERS: Record<Tier['name'], Tier> = {
-  low: { name: 'low', pixel: .8, radius: 900, shadow: 0, splat: 256, detail: 0, aniso: 2, props: 220, traffic: 24, mirrors: false, balcony: -999, msaa: false },
-  medium: { name: 'medium', pixel: 1, radius: 1300, shadow: 1024, splat: 512, detail: 1, aniso: 4, props: 420, traffic: 48, mirrors: false, balcony: 130, msaa: true },
-  high: { name: 'high', pixel: 1.5, radius: 1900, shadow: 2048, splat: 512, detail: 1, aniso: 8, props: 700, traffic: 80, mirrors: true, balcony: 300, msaa: true },
-  ultra: { name: 'ultra', pixel: 2, radius: 2600, shadow: 4096, splat: 1024, detail: 1, aniso: 16, props: 1000, traffic: 110, mirrors: true, balcony: 480, msaa: true },
+  low: { name: 'low', pixel: .8, radius: 900, shadow: 0, splat: 256, detail: 0, aniso: 2, props: 220, traffic: 45, people: 30, mirrors: false, balcony: -999, msaa: false },
+  medium: { name: 'medium', pixel: 1, radius: 1300, shadow: 1024, splat: 512, detail: 1, aniso: 4, props: 420, traffic: 100, people: 70, mirrors: false, balcony: 130, msaa: true },
+  high: { name: 'high', pixel: 1.5, radius: 1900, shadow: 2048, splat: 512, detail: 1, aniso: 8, props: 700, traffic: 160, people: 110, mirrors: true, balcony: 300, msaa: true },
+  ultra: { name: 'ultra', pixel: 2, radius: 2600, shadow: 4096, splat: 1024, detail: 1, aniso: 16, props: 1000, traffic: 210, people: 150, mirrors: true, balcony: 480, msaa: true },
 };
 
 const V = new THREE.Vector3(), D = new THREE.Vector3();

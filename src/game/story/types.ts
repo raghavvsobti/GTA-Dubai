@@ -1,0 +1,82 @@
+/** The story of an Indian expat who lands in Dubai and earns a driving licence. Shared by the engine, the script, the interface and the 3D cast. */
+import type { Lang, PlacePoint } from '../api';
+
+export type Text = Record<Lang, string>;
+/** hero = the player. friend = Arjun, who has lived here for six years. system = a text without a sender, such as an SMS from an authority in the game. */
+export type Who = 'hero' | 'friend' | 'hr' | 'agent' | 'instructor' | 'examiner' | 'clerk' | 'driver' | 'family' | 'system';
+export type Licence = 'none' | 'learner' | 'full';
+export type Pose = 'stand' | 'talk' | 'listen' | 'phone' | 'text' | 'wave' | 'walk' | 'sit' | 'clipboard' | 'handshake' | 'luggage' | 'cheer';
+
+/** How the player looks. Every combination is free. */
+export interface Look { body: 'a' | 'b'; skin: 0 | 1 | 2 | 3 | 4 | 5; hair: 0 | 1 | 2 | 3 | 4 | 5; hairColour: 0 | 1 | 2 | 3; beard: 0 | 1 | 2; outfit: 0 | 1 | 2 | 3 | 4 | 5; colour: 0 | 1 | 2 | 3 | 4 | 5; glasses: boolean }
+export const LOOK: Look = { body: 'a', skin: 3, hair: 1, hairColour: 0, beard: 1, outfit: 0, colour: 1, glasses: false };
+
+/** One spoken or written line. photo names a document or picture that the sender attaches. {name} becomes the player's name. */
+export interface Line { who: Who; text: Text; photo?: 'visa' | 'eid' | 'contract' | 'keys' | 'eye' | 'theory' | 'learner' | 'licence' | 'car' | 'map' }
+
+interface Base {
+  id: string; chapter: string; /** story day, 1 = the day you land */ day: number;
+  title: Text; /** what the player has to do now, one short sentence */ goal: Text;
+  /** money that comes in (positive) or goes out (negative) when the beat is done, in AED */ money?: number;
+  /** a document the player owns after this beat */ gives?: 'visa' | 'eid' | 'contract' | 'learner' | 'licence' | 'car';
+}
+/** A person in a 3D scene. right and ahead are metres from the spot, turn is in degrees from the heading of the spot. */
+export interface CastMember { who: Who | 'extra'; pose: Pose; right: number; ahead: number; turn: number; /** look of an extra, any number */ seed?: number }
+export interface Spot { x: number; y: number; /** heading in radians, counter-clockwise from east */ h: number }
+
+export type Beat = Base & (
+  /** Black card between two parts of the story, such as "One month later". */
+  | { t: 'card'; text: Text }
+  /** People talk at a real place in the 3D city. */
+  | { t: 'scene'; at: PlacePoint; spot?: Spot; hour: number; cast: CastMember[]; lines: Line[] }
+  /** The phone rings. The player answers and hears the lines. */
+  | { t: 'call'; from: Who; lines: Line[] }
+  /** A chat on the phone. */
+  | { t: 'chat'; from: Who; lines: Line[] }
+  /** The player decides. Options that change the game carry an effect. */
+  | { t: 'choice'; from: Who; ask: Text; options: { id: string; text: Text; note?: Text; money?: number; home?: string; reply?: Line[] }[] }
+  /** Somebody else drives and the player looks out of the window. lines play along the way. */
+  | { t: 'ride'; mission: string; lines: Line[] }
+  /** The player drives. pass = lowest score that counts, 0 = arriving is enough. lines play along the way as a call or as the voice of the person beside you. */
+  | { t: 'drive'; mission: string; pass: number; exam?: 'road'; lines?: Line[]; /** shown after a failed try */ retry?: Text }
+  /** The theory test: practice, or the test that counts. */
+  | { t: 'theory'; kind: 'practice' | 'test' }
+  /** Manoeuvres in the training yard. test = no help, all in a row, one failed manoeuvre ends it. */
+  | { t: 'yard'; tasks: YardTask[]; test: boolean }
+);
+export type BeatType = Beat['t'];
+export type YardTask = 'parallel' | 'garage' | 'angle' | 'hill' | 'brake';
+
+export interface Chapter { id: string; title: Text; place: Text }
+export interface Script { chapters: Chapter[]; beats: Beat[] }
+
+/** What the save file keeps. */
+export interface StoryState {
+  v: 1; /** id of the beat that waits for the player, '' when the story is over */ beat: string; licence: Licence; look: Look;
+  /** beat id -> real date it was done */ done: Record<string, string>;
+  /** beat id -> chosen option */ choices: Record<string, string>;
+  /** beats with messages the player has not opened */ unread: string[];
+  tests: { theory: TestScore; yard: TestScore; road: TestScore };
+  /** kilometres and minutes with the instructor */ lessons: { km: number; min: number };
+}
+export interface TestScore { tries: number; best: number; passed: boolean }
+
+/** What the interface sees. */
+export interface StoryView {
+  /** null = the player skipped the story and has a licence */ state: StoryState | null;
+  beat: Beat | null; chapter: Chapter | null; /** 0..1 */ progress: number;
+  /** line on show in a scene or a running call, -1 before the first */ line: number;
+  /** a call that rings or runs, also during a drive */ call: null | { from: Who; ringing: boolean; line: Line | null };
+}
+export interface StoryApi {
+  readonly script: Script;
+  /** Starts the story for a new player. */ begin(look: Look): void;
+  /** Leaves the story: full licence, all missions. */ skip(): void;
+  setLook(look: Look): void;
+  /** Plays the waiting beat: opens the scene, the call, the test or the drive. */ play(): Promise<void>;
+  /** Next line of a scene, call or chat. After the last line the beat is done. */ next(): void;
+  answer(): void; hangUp(): void;
+  choose(option: string): void;
+  /** The result of the theory test, 0..100. */ theory(score: number, passed: boolean): void;
+  read(beat: string): void;
+}
