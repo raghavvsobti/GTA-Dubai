@@ -4,6 +4,8 @@ import { useStore, useUi } from '../ctx';
 import { dict, languages, type Key } from '../i18n';
 import { Icon } from '../icons';
 import { Bar, Btn, Empty, Field, Points, Seg, Sheet, Slide, Switch, Tabs } from '../parts';
+import { AccountPanel } from './Account';
+import { word } from './accountText';
 
 type Tab = 'general' | 'driving' | 'controls' | 'offline' | 'account' | 'data';
 const TABS: Tab[] = ['general', 'driving', 'controls', 'offline', 'account', 'data'];
@@ -91,21 +93,14 @@ function Offline() {
   </div>; })}</div></>;
 }
 
-/** Server answers have a translation. Codes and network errors get one of three lines. */
-const problem = (e: string): Key | null => e === 'signed_out' ? 'acc_e_signed_out' : e === 'no_server' || /fetch|network|load failed|timed? ?out|abort/i.test(e) ? 'acc_e_server' : /^[a-z_]+$/.test(e) ? 'acc_e_failed' : null;
-
 function Account() {
-  const { api, tr, tx, fmt, toast } = useUi(), sync = useStore(api.sync.state), [user, setUser] = useState(''), [pass, setPass] = useState(''), [ask, setAsk] = useState(false), fault = problem(sync.error);
+  const { api, tr, toast, lang } = useUi(), mine = useStore(api.sync.state).mode === 'account', [ask, setAsk] = useState(false);
   const save = () => { const a = document.createElement('a'), url = URL.createObjectURL(new Blob([api.exportSave()], { type: 'application/json' })); a.href = url; a.download = 'drive-dubai-save.json'; a.click(); URL.revokeObjectURL(url); toast(tr('save_done')); };
   const load = async (e: Event & { currentTarget: HTMLInputElement }) => { const input = e.currentTarget, f = input.files?.[0]; if (f) toast(tr(api.importSave(await f.text()) ? 'import_ok' : 'import_bad')); input.value = ''; };
   return <>
-    {sync.mode === 'account' ? <section class="account"><p><b>{tr('acc_as', { user: sync.user })}</b></p><p class="hint">{sync.busy ? tr('acc_busy') : sync.last ? tr('acc_last', { when: fmt.date(sync.last) }) : tr('acc_never')}</p><div class="acts"><Btn ic="restart" disabled={sync.busy} onClick={() => void api.sync.now()}>{tr('acc_sync')}</Btn><Btn look="quiet" onClick={() => api.sync.signOut()}>{tr('acc_out')}</Btn></div></section>
-      : <form class="account" onSubmit={e => { e.preventDefault(); void api.sync.signIn(user, pass, (e as SubmitEvent).submitter?.id === 'acc-new').then(ok => { if (ok) setPass(''); }); }}>
-        <p>{tr('acc_guest')}</p><label>{tr('acc_user')}<input required autocomplete="username" value={user} onInput={e => setUser(e.currentTarget.value)} /></label><label>{tr('acc_pass')}<input required type="password" minLength={8} autocomplete="current-password" value={pass} onInput={e => setPass(e.currentTarget.value)} /></label>
-        <div class="acts"><Btn look="go" type="submit" disabled={sync.busy}>{tr('acc_in')}</Btn><Btn type="submit" id="acc-new" disabled={sync.busy}>{tr('acc_new')}</Btn></div></form>}
-    {sync.error && <p class="problem" role="alert"><Icon n="hazard" size={20} />{fault ? tr(fault) : tx(sync.error)} {tr('acc_offline')}</p>}
-    <div class="acts save-acts"><Btn ic="download" onClick={save}>{tr('save_export')}</Btn><label class="btn btn-plain"><Icon n="swap" size={20} /><span>{tr('save_import')}</span><input type="file" accept="application/json,.json" onChange={load} /></label></div>
-    {ask ? <div class="problem"><p>{tr('wipe_ask')}</p><div class="acts"><Btn look="danger" onClick={() => api.wipe()}>{tr('wipe_do')}</Btn><Btn look="quiet" onClick={() => setAsk(false)}>{tr('cancel')}</Btn></div></div> : <Btn look="quiet" ic="trash" onClick={() => setAsk(true)}>{tr('wipe')}</Btn>}
+    <AccountPanel />
+    <div class="acts save-acts"><Btn ic="download" onClick={save}>{tr('save_export')}</Btn><label class="btn btn-plain"><Icon n="swap" size={20} /><span>{tr('save_import')}</span><input type="file" accept="application/json,.json" onChange={load} /></label></div>{mine && <p class="hint">{word(lang, 'import_acc')}</p>}
+    {ask ? <div class="problem"><p>{mine ? word(lang, 'wipe_acc') : tr('wipe_ask')}</p><div class="acts"><Btn look="danger" onClick={() => api.wipe()}>{tr('wipe_do')}</Btn><Btn look="quiet" onClick={() => setAsk(false)}>{tr('cancel')}</Btn></div></div> : <Btn look="quiet" ic="trash" onClick={() => setAsk(true)}>{tr('wipe')}</Btn>}
   </>;
 }
 

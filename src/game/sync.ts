@@ -22,6 +22,7 @@ export interface SyncApi {
   signIn(user: string, pass: string, create: boolean): Promise<boolean>;
   /** A new password with the recovery code. Signs in and puts the next code into state.code. */ recover(user: string, code: string, pass: string): Promise<boolean>;
   /** account = the account's story replaces what is on this device. device = the progress on this device joins the account. null = sign out again, nothing changes. */ choose(keep: 'account' | 'device' | null): Promise<boolean>;
+  /** true = this device holds a profile, not only the stand-in of an empty game. */ loaded(): boolean;
   /** The player wrote the code down. */ codeSaved(): void;
   /** Brings device and account together now. */ now(): Promise<void>;
   /** Saves, then removes everything of this player from the device. false = the last progress did not reach the account. force leaves in any case. */ signOut(force?: boolean): Promise<boolean>;
@@ -165,7 +166,7 @@ export function makeSync(profile: Store<Profile>, apply: (p: Profile) => void, r
     signIn: (username, password, create) => session(create ? '/auth/register' : '/auth/login', { username, password }, create),
     recover: (username, c, password) => session('/auth/recover', { username, code: c, password }, false),
     async choose(side) { if (!pend) return false; if (side) return settle(side); const t = pend.acct.token; pend = null; state.patch({ ask: null, code: '' }); void call('POST', '/auth/logout', undefined, t).catch(() => {}); return false; },
-    codeSaved: () => state.patch({ code: '' }),
+    loaded: has, codeSaved: () => state.patch({ code: '' }),
     async now() { await push(); },
     async signOut(force = false) {
       if (!acct) return true; state.patch({ busy: true });
