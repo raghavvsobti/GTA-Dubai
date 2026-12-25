@@ -79,14 +79,14 @@ function Score() {
 
 /** Speed, limit and the lamps a driver checks on a real dashboard. */
 function Cluster() {
-  const { tr } = useUi(), speed = useHud(h => Math.round(Math.abs(h.speed))), limit = useHud(h => h.limit), est = useHud(h => h.limitEstimated), gear = useHud(h => h.gear), over = speed - limit > 2 ? speed - limit : 0;
+  const { tr, api, settings } = useUi(), manual = useHud(h => h.manual), speed = useHud(h => Math.round(Math.abs(h.speed))), limit = useHud(h => h.limit), est = useHud(h => h.limitEstimated), gear = useHud(h => h.gear), over = speed - limit > 2 ? speed - limit : 0;
   const ind = useHud(h => h.indicator), blink = useHud(h => h.blink), lights = useHud(h => h.lights), belt = useHud(h => h.seatbelt), hand = useHud(h => h.handbrake);
   const lamp = (side: 'left' | 'right') => <span class={`turn turn-${side} ${(ind === side || ind === 'hazard') && blink ? 'turn-on' : ''}`} aria-label={ind === side ? tr(side === 'left' ? 'act_indicatorLeft' : 'act_indicatorRight') : undefined}><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d={side === 'left' ? 'M1 10L10 2v5h9v6h-9v5z' : 'M19 10L10 2v5H1v6h9v5z'} fill="currentColor" /></svg></span>;
   return <section class={`cluster ${limit && over > 0 ? 'cluster-over' : ''}`} dir="ltr">
     {lamp('left')}
     <div class="speed"><b>{speed}</b><small>{limit && over > 0 ? tr('over_by', { n: over }) : tr('kmh')}</small></div>
     {limit > 0 && <div class={`limit ${est ? 'limit-est' : ''}`} aria-label={`${tr('limit')} ${limit}${est ? `, ${tr('est')}` : ''}`}><b>{limit}</b>{est && <small>{tr('est')}</small>}</div>}
-    <div class="gear" aria-label={tr('s_gearbox')}><b>{gear}</b></div>
+    <button type="button" class="gear" aria-label={`${tr('act_reverse')}, ${gear}`} title={tr('act_reverse')} onPointerDown={e => e.preventDefault()} onClick={() => { api.action('gearDown', true); api.action('gearDown', false); }}><b>{gear}</b>{!manual && <kbd>{settings.keys.gearDown[0]?.replace('Key', '')}</kbd>}</button>
     <div class="lamps">{lights !== 'off' && <span class={`lamp lamp-${lights}`} aria-label={tr(`lights_${lights}`)}><Icon n={lights} size={20} /></span>}{hand && <span class="lamp lamp-bad" aria-label={tr('handbrake')}><Icon n="handbrake" size={20} /></span>}{!belt && <span class="lamp lamp-bad" aria-label={tr('belt')}><Icon n="belt" size={20} /></span>}</div>
     {lamp('right')}
   </section>;

@@ -47,7 +47,7 @@ function Tilt() {
 }
 
 export function Touch() {
-  const { settings } = useUi(), manual = useHud(h => h.manual), yard = useHud(h => !!h.yard), layout = settings.input === 'tilt' ? 'tilt' : settings.touchLayout;
+  const { settings } = useUi(), manual = useHud(h => h.manual), rev = useHud(h => h.gear === 'R'), yard = useHud(h => !!h.yard), layout = settings.input === 'tilt' ? 'tilt' : settings.touchLayout;
   const small = (a: Action, n: IconName) => <Hold a={a} label={`act_${a}`}><Icon n={n} size={24} /></Hold>;
   return <div class="touch" dir="ltr" style={{ '--ts': settings.touchScale }}>
     <div class="touch-steer">
@@ -55,6 +55,6 @@ export function Touch() {
       <div class="touch-ind"><Hold a="indicatorLeft" label="act_indicatorLeft"><svg viewBox="0 0 20 20" width="24" height="24"><path d="M1 10L10 2v5h9v6h-9v5z" fill="currentColor" /></svg></Hold><Hold a="indicatorRight" label="act_indicatorRight"><svg viewBox="0 0 20 20" width="24" height="24"><path d="M19 10L10 2v5H1v6h9v5z" fill="currentColor" /></svg></Hold></div>
     </div>
     <div class="touch-side">{small('handbrake', 'handbrake')}{small('lights', 'low')}{small('horn', 'horn')}{small('seatbelt', 'belt')}{yard && <Hold a="mirrorRight" label="act_mirrorRight"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 17h4l2-3M7 6h12a2 2 0 0 1 2 2v5a3 3 0 0 1-3 3h-7a4 4 0 0 1-4-4z" /></svg></Hold>}</div>
-    <div class="touch-feet">{manual && <div class="gears">{small('gearUp', 'plus')}{small('gearDown', 'minus')}</div>}<Pedal kind="brake" /><Pedal kind="throttle" /></div>
+    <div class="touch-feet">{manual ? <div class="gears">{small('gearUp', 'plus')}{small('gearDown', 'minus')}</div> : <div class="gears"><Hold a="gearDown" label="act_reverse" cls={rev ? 'touch-rev' : ''}><b class="touch-r">{rev ? 'D' : 'R'}</b></Hold></div>}<Pedal kind="brake" /><Pedal kind="throttle" /></div>
   </div>;
 }

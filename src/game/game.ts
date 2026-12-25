@@ -277,7 +277,7 @@ export class Game implements GameApi {
     if (this.auto && !this.hud.ride && (a === 'throttle' || a === 'brake')) { this.auto = null; d.ind = 'off'; }
     switch (a) {
       case 'indicatorLeft': d.indicate('left'); break; case 'indicatorRight': d.indicate('right'); break; case 'hazard': d.indicate('hazard'); break; case 'lights': d.lights = d.lights === 'off' ? 'low' : 'off'; break; case 'highBeam': d.lights = d.lights === 'high' ? 'low' : 'high'; break; case 'wipers': d.wipers = !d.wipers; break; case 'seatbelt': d.belt = !d.belt; this.audio.tick(700, .05, .05); break;
-      case 'camera': { const l = ['chase', 'cockpit', 'bonnet', 'bumper', 'top', 'free'] as const; this.setCamera(l[(l.indexOf(this.settings.value.camera) + 1) % l.length]); break; } case 'gearUp': if (d.car.manual) d.car.shift(1); else d.car.select(1); break; case 'gearDown': if (d.car.manual) d.car.shift(-1); else d.car.select(-1); break; case 'map': this.persistTrip(); this.go('map'); break; case 'reset': this.resetCar(); break;
+      case 'camera': { const l = ['chase', 'cockpit', 'bonnet', 'bumper', 'top', 'free'] as const; this.setCamera(l[(l.indexOf(this.settings.value.camera) + 1) % l.length]); break; } case 'gearUp': if (d.car.manual) d.car.shift(1); else d.car.lever(1); break; case 'gearDown': if (d.car.manual) d.car.shift(-1); else d.car.lever(d.car.gear < 0 ? 1 : -1); break; case 'map': this.persistTrip(); this.go('map'); break; case 'reset': this.resetCar(); break;
     }
   }
 

@@ -8,6 +8,8 @@ export interface VehicleSpec {
   wheelR: number; powerKw: number; torque: number; redline: number; gears: number[]; final: number; drive: 'fwd' | 'rwd' | 'awd'; ev?: boolean;
   brake: number; grip: number; cda: number; maxSteer: number; spring: number; damper: number; /** driveline share that reaches the road */ eff: number; /** electronic limit, km/h */ vmax: number;
 }
+/** Nobody drives faster backwards, and an electric car has one gear only. */
+const REVERSE_KMH = 30;
 const base = { cgh: .54, gears: [3.9, 2.35, 1.6, 1.18, .92, .73], final: 3.9, brake: 1.02, grip: 1.0, maxSteer: .61, spring: 26000, damper: 2600, redline: 6400, wheelR: .33, track: 1.58, eff: .9 };
 /** Share of the engine's push that reaches the road, set so that each car needs its published time to 100 km/h: tests/sim.test.ts checks it. */
 const EFF: Record<string, number> = { sunny: 0.76, mini: 0.88, corolla: 0.86, civic: 0.86, camry: 0.88, tucson: 0.76, sportage: 0.76, hilux: 0.68, pajero: 0.74, fortuner: 0.69, jetour: 0.66, f150: 0.67, mustang: 1.6, modely: 0.94, yukon: 0.76, patrol: 0.88, lc300: 0.71, x5: 0.99, lx600: 0.74, sclass: 0.92, p911: 0.96, rangerover: 1, gclass: 0.92 };
@@ -32,7 +34,7 @@ const G = 9.81;
 export class Vehicle {
   x = 0; y = 0; z = 0; heading = 0; vx = 0; vy = 0; yaw = 0; vz = 0;
   pitch = 0; roll = 0; private pv = 0; private rv = 0;
-  steer = 0; rpm = 800; /** -1 reverse, 0 neutral, 1.. */ gear = 1; manual = false; private shiftT = 0; spin = 0; slip = 0; esc = false;
+  steer = 0; rpm = 800; /** -1 reverse, 0 neutral, 1.. */ gear = 1; manual = false; /** R was chosen with the lever, so the pedals do not swap */ byLever = false; private want: -1 | 0 | 1 = 0; private shiftT = 0; spin = 0; slip = 0; esc = false;
   ax = 0; ay = 0; wheels = [0, 0, 0, 0]; edge: Edge | null = null; paved = true; offWheels = 0; onDeck = false; airborne = false;
   contacts: Contact[] = []; damage = 0; private hold = 0; assists: Assists = { abs: true, tc: true, steer: true };
   constructor(public spec: VehicleSpec, private world: World) {}
@@ -41,7 +43,7 @@ export class Vehicle {
 
   place(x: number, y: number, heading: number, z?: number) {
     this.x = x; this.y = y; this.heading = heading; this.z = this.world.surface(x, y, z ?? this.world.terrain(x, y)).z;
-    this.vx = this.vy = this.yaw = this.vz = this.pitch = this.roll = this.pv = this.rv = 0; this.gear = 1; this.contacts.length = 0;
+    this.vx = this.vy = this.yaw = this.vz = this.pitch = this.roll = this.pv = this.rv = 0; this.gear = 1; this.byLever = false; this.want = 0; this.contacts.length = 0;
   }
 
   step(dt: number, c: Controls, wet: number) {
@@ -69,7 +71,7 @@ export class Vehicle {
     const idle = s.ev ? 0 : 780; const want = Math.max(idle + c.throttle * (s.ev ? 0 : 1300) * Math.exp(-Math.abs(vw) / 4), wheelRpm * ratio); this.rpm += (Math.min(want, s.redline * 1.03) - this.rpm) * Math.min(1, dt * 12); if (this.gear === 0) this.rpm += (idle + c.throttle * (s.redline - idle) - this.rpm) * Math.min(1, dt * 5);
     this.shiftT = Math.max(0, this.shiftT - dt); if (!this.manual) this.autoShift(c, wheelRpm);
     const x = this.rpm / s.redline, curve = s.ev ? 1 : .62 + .9 * x - .55 * x * x - .25 * Math.max(0, x - .85), peak = s.powerKw * 1000 / Math.max(this.rpm / 9.549, 1);
-    let drive = this.gear === 0 || this.shiftT > 0 ? 0 : Math.min(s.torque * curve, peak) * c.throttle * ratio * s.eff / s.wheelR * (this.gear < 0 ? -1 : 1); if (this.rpm > s.redline) drive = 0; if (vw > 0) drive *= Math.min(1, Math.max(0, (s.vmax + 1 - vw * 3.6) / 3));
+    let drive = this.gear === 0 || this.shiftT > 0 ? 0 : Math.min(s.torque * curve, peak) * c.throttle * ratio * s.eff / s.wheelR * (this.gear < 0 ? -1 : 1); if (this.rpm > s.redline) drive = 0; drive *= Math.min(1, Math.max(0, ((this.gear < 0 ? REVERSE_KMH : s.vmax) + 1 - Math.abs(vw) * 3.6) / 3));
     if (!s.ev && this.gear === 1 && !c.brake && !this.manual && c.throttle < .05 && this.vx < 1.8) drive += m * .28; // idle creep
     if (this.gear < 0 && !c.brake && c.throttle < .05 && this.vx > -1.4 && !this.manual) drive -= m * .25;
     const engBrake = c.throttle < .03 && Math.abs(vw) > 1 ? -Math.sign(vw) * m * (s.ev ? .9 : .22 + .10 * Math.min(ratio / 8, 1.4)) : 0;
@@ -117,12 +119,14 @@ export class Vehicle {
     if (this.shiftT <= 0) { if (this.gear < n && at(this.gear) > up) { this.gear++; this.shiftT = .16; } else if (this.gear > 1 && at(this.gear) < dn && at(this.gear - 1) < s.redline * .92) { this.gear--; this.shiftT = .12; } }
   }
   /** Drive selector for automatics: returns true when the request is accepted. */
-  select(g: -1 | 0 | 1) { if (Math.abs(this.vx) > 1.6 && g !== 0) return false; this.gear = g; return true; }
+  select(g: -1 | 0 | 1) { if (Math.abs(this.vx) > 1.6 && g !== 0) return false; this.gear = g; this.byLever = false; this.want = 0; return true; }
+  /** The player moves the lever. In R the accelerator then drives backwards and the brake brakes. A car that still rolls takes the gear as soon as it is slow enough. */
+  lever(g: -1 | 1) { if (this.select(g)) { this.byLever = g < 0; return true; } this.want = g; return false; }
   shift(d: 1 | -1) { const g = this.gear + d; if (g < -1 || g > this.spec.gears.length || (g < 0 && this.vx > 1.6) || (g > 0 && this.vx < -1.6)) return; this.gear = g; this.shiftT = .1; }
   /** Pedal logic for one-axis input: brake held at rest engages reverse. */
   autoReverse(c: Controls, dt: number): Controls {
-    if (this.manual) return c;
-    if (this.gear >= 0) { this.hold = c.brake > .5 && this.speed < .3 && c.throttle < .1 ? this.hold + dt : 0; if (this.hold > .55) { this.select(-1); this.hold = 0; } return c; }
+    if (this.manual) return c; if (this.want) this.lever(this.want); if (this.byLever && this.gear < 0) return c;
+    if (this.gear >= 0) { this.hold = c.brake > .3 && this.speed < .3 && c.throttle < .1 ? this.hold + dt : 0; if (this.hold > .55) { this.select(-1); this.hold = 0; } return c; }
     if (c.throttle > .2 && this.vx > -.4) { this.select(1); return c; }
     return { ...c, throttle: c.brake, brake: c.throttle };
   }
