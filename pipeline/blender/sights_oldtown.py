@@ -667,8 +667,8 @@ def lane(key, F): P = FT['souk'][key]['mid']; pts = [F(p[:2]) for p in P]; zs = 
 
 def gold_souk(m, L, F):
     """Roofed lane between lit jewellery windows; the timber gate stands at the west end."""
-    q = Q(m); P, H, zg = lane('gold_souk', F); S = (st(0x5a3320, .7), st(0x6b3e26, .7, 0, WOOD), st(0x8a5a3a, .8, 0, WOOD), st(0xd8cdb2, .5, 0, PL), st(0x4a2c1c, .7, 0, LAT)); P1, H1 = P[2:-1], [min(3.75, h - .22) for h in H[2:-1]]
-    arcade(q, P1, H1, 5.0, S, L, zg, 5.2); t = P[1][0] - P[0][0], P[1][1] - P[0][1]; a = math.atan2(t[1], t[0]) - pi / 2; portal(q, P[1], a, 7.0, L, zg(P[1]), 'DUBAI CITY OF GOLD', 'gold')
+    q = Q(m); P, H, zg = lane('gold_souk', F); S = (st(0x5a3320, .7), st(0x6b3e26, .7, 0, WOOD), st(0x8a5a3a, .8, 0, WOOD), st(0xd8cdb2, .5, 0, PL), st(0x4a2c1c, .7, 0, LAT)); P1, H1 = P[3:-1], [min(3.75, h - .22) for h in H[3:-1]]
+    arcade(q, P1, H1, 5.0, S, L, zg, 5.2); t = P[2][0] - P[1][0], P[2][1] - P[1][1]; a = math.atan2(t[1], t[0]) - pi / 2; portal(q, P[2], a, 5.9, L, zg(P[2]), 'DUBAI CITY OF GOLD', 'gold')
     fronts(q, 'gold_souk', F, L, GOODS['gold'], st(0x3a2417, .5), (st(0x2a1a12, .5), st(0x5b1f1a, .5), st(0x1d2c26, .5), st(0x6b4a22, .4, .5)), ('GOLD', 'JEWELLERS', 'GOLD & DIAMONDS', '22K GOLD', 'PEARLS', 'SILVER'))
     if L == 0:  # benches in the middle of the lane
         for i in range(4, len(P) - 4, 5): d = Vector(P[i + 1]) - Vector(P[i]); q.box((*P[i], zg(P[i]) - .1), (2.2, .6, .55), math.atan2(d.y, d.x), st(0x6e4a30, .7, 0, WOOD))
