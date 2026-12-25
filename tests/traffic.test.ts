@@ -33,3 +33,27 @@ describe('three minutes of traffic as the high tier shows it', () => {
     expect(off / lanes).toBeLessThan(.01); expect(ahead / n).toBeGreaterThanOrEqual(wantAhead); expect(people / 90).toBeGreaterThanOrEqual(wantPeople); expect(wrong / looks).toBeLessThan(.003);
   }, 180000);
 });
+
+describe('what drives and walks here', async () => {
+  const { tr, p } = await scene(460, 330), g = await loadGraph(), step = (T: Traffic, q: PlayerState, n: number, f?: (i: number) => void) => { for (let i = 0; i < n; i++) { T.step(1 / 30, q); f?.(i); } };
+  test('vehicles have the true size of the table, and use the road classes of their row', () => {
+    const seen = new Set<number>(), wrong: string[] = []; step(tr, p, 5400, i => { if (i % 60) return; for (const a of tr.agents) { if (a.tow) continue; seen.add(a.model); const m = MODELS[a.model]; if (!m) { wrong.push(`${a.kind} without a model`); continue; } if (m.kind !== a.kind || Math.abs(a.len + (a.rear?.len ?? 0) - m.len) > .01 || a.wid !== m.wid) wrong.push(`${m.id} is ${a.len} by ${a.wid}`); if (m.roads && a.s < 1 && a.edge.cls > m.roads[1] + 1) wrong.push(`${m.id} on class ${a.edge.cls}`); } });
+    expect([...new Set(wrong)]).toEqual([]); const from = (kind: string) => [...seen].filter(i => MODELS[i].kind === kind).length; expect(from('suv')).toBeGreaterThanOrEqual(5); expect(from('sedan')).toBeGreaterThanOrEqual(4); expect([...seen].some(i => MODELS[i].kind === 'bus')).toBe(true); expect([...seen].some(i => MODELS[i].kind === 'van')).toBe(true); expect(seen.size).toBeGreaterThanOrEqual(18);
+  }, 120000);
+  test('people cross while the light lets them, and never step out in front of a car that drives', async () => {
+    const { tr, w, p } = await scene(1057, 3777), was = new Map<object, boolean>(); let starts = 0; const bad: string[] = [];
+    step(tr, p, 3600, () => { for (const q of tr.peds) { const on = !!q.cross && q.waitT < 0; if (on && !was.get(q)) { starts++; const e = w.edges.get(q.cross!.edge)!; for (const d of [1, -1] as const) { const l = tr.lightFor(e, d); if (l && l.state === 'green' && l.s > 0 && Math.abs((d === 1 ? q.cross!.s : e.len - q.cross!.s) - l.s) < 12) bad.push(`green for cars on ${e.id}`); } } was.set(q, on); } });
+    expect(starts).toBeGreaterThan(5); expect(bad).toEqual([]);
+  }, 120000);
+  test('trucks keep out of a road in the hours of its ban', async () => {
+    const run = async (hour: number) => { const s = await scene(-1208, -2274, CARS, 0, true); s.tr.names = g.names; s.tr.clock = { hour, day: 2 }; s.tr.agents.length = 0; s.tr.step(1 / 30, s.p, true); let n = 0; step(s.tr, s.p, 1800, i => { if (i % 30) return; for (const a of s.tr.agents) if (MODELS[a.model]?.ban === 'truck' && a.edge.name >= 0 && /^Sheikh Zayed Road/.test(g.names[a.edge.name][0])) n++; }); return n; };
+    expect(await run(12)).toBe(0); expect(await run(2)).toBeGreaterThan(0);
+  }, 120000);
+  test('the same seed gives the same cars and people', async () => {
+    const run = async () => { const s = await scene(260, 900); step(s.tr, s.p, 900); return [s.tr.agents.map(a => [a.id, a.x, a.y, a.h]), s.tr.peds.map(q => [q.x, q.y, q.h])]; };
+    expect(await run()).toEqual(await run());
+  }, 120000);
+  test('130 cars and 150 people take less than 1.5 ms of work a step', async () => {
+    const s = await scene(260, 900, Math.round(130 / .62), 150); step(s.tr, s.p, 300); const c = process.cpuUsage(); step(s.tr, s.p, 1800); const u = process.cpuUsage(c); expect(s.tr.agents.length).toBeGreaterThan(120); expect((u.user + u.system) / 1000 / 1800).toBeLessThan(1.5);
+  }, 120000);
+});
