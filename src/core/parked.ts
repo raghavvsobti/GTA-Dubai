@@ -11,7 +11,9 @@ export const CAR_KINDS: readonly Kind[] = ['sedan', 'suv', 'hatch', 'pickup', 'v
 export const CAR = 7, BAY = 8, ITEM = 7;
 /** Rows are sorted by a 50 m grid of 20 by 20 cells. at[c] to at[c + 1] are the rows of cell c. */
 export interface Rows { n: number; d: Float32Array; at: Uint32Array; /** 1 = taken away: another tile has a road or a house there, or the player needs the space */ off: Uint8Array }
-export interface Street { cars: Rows; bays: Rows; items: Rows; /** what the plants follow: measured from satellite, or guessed from land use */ green: 'measured' | 'land use' }
+export interface Street { cars: Rows; bays: Rows; items: Rows; /** what the plants follow: measured from satellite, or guessed from land use */ green: 'measured' | 'land use';
+  /** where grass grows, one value per metre, row 0 at the south edge: 0 none, 1 lawn at ground level, 2 on a raised median */ lawn: Uint8Array }
+export const LAWN = 1000;
 export interface ParkedCar { x: number; y: number; z: number; h: number; pitch: number; kind: Kind; colour: number; len: number; wid: number }
 
 const N = 20, C = 50;

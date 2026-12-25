@@ -1,4 +1,4 @@
-import { BAY, CAR, CAR_KINDS, ITEM, Item, outline, sortRows, type Street } from '../core/parked';
+import { BAY, CAR, CAR_KINDS, ITEM, Item, LAWN, outline, sortRows, type Street } from '../core/parked';
 import { DIMS } from '../core/traffic';
 import { EF, type Building, type Edge, type Tile } from '../core/types';
 import { boxHit, inside } from '../core/vehicle';
@@ -89,7 +89,19 @@ export function layoutStreet(t: Tile, green: Green | null, detail = 1): Street {
 
   parkCars(); mapped(); furnish(); plant(); roofs(); awnings();
   // Near a road first, so a very green tile loses plants in the middle of a park and not on the street.
-  if (items.length > MAX_ITEMS) items.length = MAX_ITEMS; return { cars: sortRows(cars, CAR), bays: sortRows(bays, BAY), items: sortRows([...items, ...roofed], ITEM), green: green ? 'measured' : 'land use' };
+  if (items.length > MAX_ITEMS) items.length = MAX_ITEMS; return { cars: sortRows(cars, CAR), bays: sortRows(bays, BAY), items: sortRows([...items, ...roofed], ITEM), green: green ? 'measured' : 'land use', lawn: lawns() };
+
+  /** Grass keeps half a metre away from everything else. */
+  function lawns() {
+    const d = new Uint8Array(LAWN * LAWN), no = M.ROAD | M.HOUSE | M.WATER | M.WALK | M.PARK | M.USED; if (detail < 1) return d;
+    for (let b = 0; b < 250; b++) for (let a = 0; a < 250; a++) {
+      const k = kinds[b * 250 + a], v = green ? lush(a * 4 + 2, b * 4 + 2) : 0;
+      // The picture decides. A park the satellite sees as sand stays sand, and a verge it sees as green is a lawn. Over paving the green is more often a tree top.
+      const open = green ? v > (k === G.GREEN || k === G.GOLF ? .3 : k === G.PAVED || k === G.PARKING ? .6 : .42) : k === G.GREEN || k === G.GOLF;
+      for (let y = b * 4; y < b * 4 + 4; y++) for (let x = a * 4; x < a * 4 + 4; x++) { const i = y * 2 * W + x * 2, q = m.d[i], r = m.d[i + 1], s = m.d[i + W], t = m.d[i + W + 1], any = q | r | s | t; if (q & r & s & t & M.MEDIAN) { if (!(any & (M.HOUSE | M.WATER | M.USED))) d[y * LAWN + x] = 2; } else if (open && !(any & (no | M.MEDIAN))) d[y * LAWN + x] = 1; }
+    }
+    return d;
+  }
 
   // Cars ------------------------------------------------------------------------------------------------------------
   function take(x: number, y: number, h: number, l: number, w: number, gap: number) { m.box(x, y, h, l, w - gap, M.USED); const k = cell(x, y); (taken.get(k) ?? taken.set(k, []).get(k)!).push([x, y, h, l, w]); }

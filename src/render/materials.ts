@@ -12,6 +12,12 @@ float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(
 float wn(vec2 p,float f){p*=f;float P=max(1.,floor(500.*f+.5));vec2 i=floor(p),g=fract(p);g=g*g*(3.-2.*g);vec2 a=mod(i,P),b=mod(i+1.,P);return mix(mix(h21(a),h21(vec2(b.x,a.y)),g.x),mix(h21(vec2(a.x,b.y)),h21(b),g.x),g.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 vec3 gB;float gRough,gAO,gMetal;vec2 gDx,gDy;
+// The same noise on axes turned by a 3-4-5 triangle, so the lattice of one layer never lines up with the next. It still repeats when the origin moves by 500 m.
+float rn(vec2 p,float f,float k){p=k>0.?vec2(p.x*.8-p.y*.6,p.x*.6+p.y*.8):vec2(p.x*.6+p.y*.8,p.y*.6-p.x*.8);p*=f;float P=max(1.,floor(100.*f+.5));vec2 i=floor(p),g=fract(p);g=g*g*(3.-2.*g);vec2 a=mod(i,P),b=mod(i+1.,P);return mix(mix(h21(a),h21(vec2(b.x,a.y)),g.x),mix(h21(vec2(a.x,b.y)),h21(b),g.x),g.y);}
+// clumps of turf in three sizes with dry spots. Each size fades before it gets smaller than a pixel.
+vec3 turf(vec2 p){float f=max(length(gDx),length(gDy)),a=(rn(p,31.,1.)+rn(p,23.,-1.)-1.)*(1.-smoothstep(.01,.045,f)),b=(rn(p,7.,1.)+rn(p,5.,-1.)-1.)*(1.-smoothstep(.05,.2,f)),c=rn(p,1.1,1.)+rn(p,.7,-1.)-1.;return(1.+a*.62+b*.36+c*.2)*mix(vec3(1.),vec3(1.5,1.2,.95),smoothstep(.52,.86,wn(p,.22)*.7+wn(p,1.7)*.3)*.7);}
+// where grass is thick: the same number for the ground colour and for the blades
+float sward(vec2 p,float raised){return raised>.5?smoothstep(.34,.50,wn(p,.03)*.8+wn(p,.5)*.2):smoothstep(.12,.42,wn(p,.11)*.7+wn(p,.9)*.3);}
 struct TX{vec3 c;vec4 n;};
 `;
 /** One PBR set. Colour comes back divided by its mean. High quality blends two shifted copies picked by slow noise, which hides the tile. snap keeps a bonded pattern in register. */
@@ -135,7 +141,7 @@ bool bit(float f,float b){return mod(floor(f/b+.001),2.)>.5;}`,
     vert: 'attribute float aKind;varying float vK;\n', vertMain: 'vK=aKind;', frag: 'varying float vK;',
     color: /* glsl */`{ vec2 p=vW.xz; vec3 c; TX t;
  if(vK<.5){ at(p); t=${T('pavers', 'p', 8)}; float a=wn(p,.008),b=wn(p+91.,.012); c=t.c*mix(mix(vec3(.37,.295,.225),vec3(.335,.31,.275),smoothstep(.45,.6,a)),vec3(.33,.20,.145),smoothstep(.68,.76,b)*.8)*(.86+.28*wn(p,.09)); use(t); gB=flatB(t.n.xy); float d=uDust*.5+.18*smoothstep(.55,.9,wn(p,.3)); c=mix(c,vec3(.34,.265,.185),d); }
- else if(vK<1.5){ at(p); float g=smoothstep(.40,.56,wn(p,.03)*.8+wn(p,.5)*.2); TX a=${T('sand', 'p')},b=${T('grass', 'p')}; g=clamp(g+(b.n.w-.6)*g*(1.-g)*4.,0.,1.); t=mx(a,b,g); c=mix(a.c*vec3(.29,.225,.16),b.c*vec3(.074,.094,.038)*(.8+.4*wn(p,.2)),g); use(t); gB=flatB(t.n.xy); }
+ else if(vK<1.5){ at(p); float g=sward(p,1.); TX a=${T('sand', 'p')},b=${T('grass', 'p')}; g=clamp(g+(b.n.w-.6)*g*(1.-g)*4.,0.,1.); t=mx(a,b,g); c=mix(a.c*vec3(.29,.225,.16),b.c*vec3(.074,.094,.038)*turf(p),g); use(t); gB=flatB(t.n.xy); }
  else if(vK<2.5){ at(p); t=${T('asphalt', 'p')}; c=t.c*vec3(.142,.134,.125)*(.86+.28*wn(p,.06)+.10*(wn(p,.7)-.5)); use(t); gB=flatB(t.n.xy); }
  else { vec3 N=normalize(vWN),Ta=vec3(N.z,0.,-N.x); float u=abs(Ta.x)>abs(Ta.z)?p.x:p.y; vec2 k=vec2(u,-vW.y*1.5); at(k); t=${T('kerb', 'k')}; use(t); float lum=dot(t.c,vec3(.333)),chip=1.-smoothstep(.55,.78,lum),aa=clamp(fwidth(u*.5),.0001,.5),b=smoothstep(-aa,aa,abs(fract(u*.5)-.5)-.25); b=mix(b,.5,smoothstep(.25,.5,aa)); float st=wn(p,.008);
   vec3 pt=st<.42?vec3(.40,.375,.335):mix(vec3(.028),st<.72?vec3(.60,.38,.05):vec3(.66,.65,.62),b); c=mix(pt*t.c,vec3(.36,.335,.29),chip*.8); gB=(Ta*t.n.x+vec3(0.,t.n.y,0.))*.8; c*=.80+.20*smoothstep(-.02,.12,wn(p,2.)*.1); }
@@ -189,7 +195,7 @@ bool bit(float f,float b){return mod(floor(f/b+.001),2.)>.5;}`,
       color: /* glsl */`{ vec2 p=vW.xz; at(p); vec3 M=diffuseColor.rgb; float gr=smoothstep(.015,.07,M.g-M.r*1.02),grey=(1.-smoothstep(.12,.32,(M.r-M.b)/max(M.r,.01)))*(1.-gr);
  vec3 S=M*mix(vec3(.62,.62,.70),vec3(.70,.625,.525),grey); if(uSatOn>.5){ vec2 u=vec2(vLoc.x,1000.+vLoc.z)/1000.; u=(u*127.+.5)/128.; vec3 q=texture2D(uSat,u).rgb; float ls=dot(q,vec3(.3,.59,.11)),lm=dot(S,vec3(.3,.59,.11)); gr=max(gr,smoothstep(-.012,.020,q.g-q.r)); S=mix(q,S*ls/max(lm,.01),mix(.20,.45,max(gr,grey))); }
  TX a=${T('sand', 'p')}; vec3 c=S*a.c; TX t=a;
- if(gr>.01){ TX b=${T('grass', 'p')}; float k=clamp(gr+(b.n.w-.62)*2.*gr*(1.-gr)-(1.-smoothstep(.12,.42,wn(p,.11)*.7+wn(p,.9)*.3))*.75*gr,0.,1.); c=mix(c,b.c*mix(vec3(.074,.094,.039),S,.45)*(.82+.36*wn(p,.05)),k); t=mx(t,b,k); }
+ if(gr>.01){ TX b=${T('grass', 'p')}; float k=clamp(gr+(b.n.w-.62)*2.*gr*(1.-gr)-(1.-sward(p,0.))*.75*gr,0.,1.); c=mix(c,b.c*mix(vec3(.074,.094,.039),S,.45)*(.82+.36*wn(p,.05))*turf(p),k); t=mx(t,b,k); }
  if(grey>.01){ TX b=${T('concrete', 'p')}; vec2 g=abs(fract(p/2.5)-.5),w=max((abs(gDx)+abs(gDy))/2.5,vec2(1e-4)); float j=max(smoothstep(.494-w.x,.5,g.x)*min(1.,.012/w.x),smoothstep(.494-w.y,.5,g.y)*min(1.,.012/w.y)); float k=grey*smoothstep(.12,.24,wn(p,.13)*.6+wn(p,1.1)*.4+.06); c=mix(c,b.c*S*(1.-.3*j),k); t=mx(t,b,k); }
  float big=wn(p,.018),mid=wn(p,.11); c*=(.86+.28*big)*(.90+.20*mid);
  use(t); gB=flatB(t.n.xy)*mix(1.,.45,grey); c=mix(c,vec3(.36,.275,.19)*a.c,uDust*.35*(1.-gr*.5)); diffuseColor.rgb=c*(1.-.40*uWet); gRough=mix(gRough,.5,uWet*.7); }`,
@@ -202,7 +208,18 @@ bool bit(float f,float b){return mod(floor(f/b+.001),2.)>.5;}`,
     color: 'vec2 p=vW.xz;float w=smoothstep(.20,.46,wn(p,1.2)*.5+wn(p,5.)*.3+wn(p,14.)*.2+.06);diffuseColor.rgb*=.80*(1.-.35*uWet);diffuseColor.a*=mix(.55,1.,w);gRough=mix(.62,.28,uWet);',
     emissive: 'totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.72,.42)*.22*uNight;',
   }, 'decal');
-  return { road, walk, wall, water, building, balcony, ground, decal };
+  /** Blades of grass. aRoot is the place of a tuft and its turn, aTuft its random number (plus 1 on a raised median) and the distance where it shrinks to nothing. */
+  const grass = patched({ roughness: .82, side: THREE.DoubleSide }, {
+    vert: 'attribute vec4 aRoot;attribute vec2 aTuft;attribute float aUp;varying vec3 vTint;uniform vec3 uEye;\n' + NOISE,
+    vertMain: `{ vec3 r=aRoot.xyz; float s=fract(aTuft.x),d=distance(r,uEye),size=(1.-smoothstep(aTuft.y*.78,aTuft.y,d))*sward(r.xz,floor(aTuft.x)),c=cos(aRoot.w),n=sin(aRoot.w);
+ vec3 o=position*(.75+.5*s); o=vec3(o.x*c+o.z*n,o.y*size,o.z*c-o.x*n); o.xz*=.3+.7*size;
+ o.xz+=(vec2(.07,.03)*(wn(r.xz+vec2(uTime*1.6,uTime*.5),.15)-.3)+vec2(sin(uTime*2.3+r.x*3.),cos(uTime*1.9+r.z*2.7))*.007)*aUp*aUp*size;
+ transformed=r+o; vW=transformed; vWN=vec3(0.,1.,0.);
+ float dry=smoothstep(.52,.86,wn(r.xz,.22)*.7+wn(r.xz,1.7)*.3)*.7; vTint=mix(vec3(.030,.044,.015),mix(vec3(.150,.205,.070),vec3(.235,.220,.100),dry+s*.25),.12+.88*aUp)*(.8+.4*s); }`,
+    frag: 'varying vec3 vTint;', color: 'diffuseColor.rgb=clamp(vTint,vec3(.022,.034,.012),vec3(.25,.24,.12))*(1.-.25*uWet); /* tiny blades read the tint outside their edge */gRough=mix(.82,.5,uWet);gB=gl_FrontFacing?vec3(0.):vec3(0.,2.,0.); /* both sides catch the light like the lawn below */',
+    emissive: 'totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.74,.44)*.05*uNight;',
+  }, 'grass'); grass.userData.uniforms = { uEye: { value: new THREE.Vector3() } }; grass.name = 'grass';
+  return { road, walk, wall, water, building, balcony, ground, decal, grass };
 }
 export type Materials = ReturnType<typeof makeMaterials>;
 

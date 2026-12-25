@@ -72,3 +72,11 @@ test('the player hits a parked car, and practice bays and start positions are fr
   const n = w.parked.cars(480, 480, 400).length; w.parked.release(); expect(w.parked.cars(480, 480, 400).length).toBeGreaterThan(n);
 });
 void BAY;
+
+test('grass grows on lawns and medians, never on a road or in a house', async () => {
+  for (const key of ['-3_-5', '-8_-9']) {
+    const t = await loadTile(key), d = t.street!.lawn; let n = 0, bad = 0;
+    for (let y = 0; y < 1000; y += 3) for (let x = 0; x < 1000; x += 3) { if (!d[y * 1000 + x]) continue; n++; const X = t.ox + x + .5, Y = t.oy + y + .5; for (const e of t.edges) { if (e.o.some(v => Math.abs(v) > 2)) continue; for (let i = 1; i < e.x.length; i++) { const dx = e.x[i] - e.x[i - 1], dy = e.y[i] - e.y[i - 1], u = Math.max(0, Math.min(1, ((X - e.x[i - 1]) * dx + (Y - e.y[i - 1]) * dy) / (dx * dx + dy * dy || 1))); if (d[y * 1000 + x] === 1 && Math.hypot(e.x[i - 1] + dx * u - X, e.y[i - 1] + dy * u - Y) < e.hw - .3) { bad++; break; } } } if (t.buildings.some(b => inside(b.rings[0], x + .5, y + .5))) bad++; }
+    expect(n, key).toBeGreaterThan(200); expect(bad, key).toBe(0);
+  }
+}, 60000);

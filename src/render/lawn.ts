@@ -1,0 +1,53 @@
+import * as THREE from 'three';
+import { LAWN } from '../core/parked';
+import type { Scene3 } from './scene';
+
+/** Metres round the camera with real blades. Further out the ground picture shows the turf alone. */
+const REACH: Partial<Record<Scene3['tier']['name'], [reach: number, tufts: number]>> = { high: [26, 16000], ultra: [36, 34000] };
+/** Metres between tufts, metres of travel before it looks again, spare metres for the time the work takes, milliseconds per frame. */
+const GAP = .24, STEP = 5, LEAD = 9, BUDGET = 1;
+/** The same spot always gives the same number. */
+const hash = (i: number, j: number) => { let h = Math.imul(i, 374761393) + Math.imul(j, 668265263) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
+
+/** Grass as geometry on the lawns and medians near the camera. One draw call. */
+export class Lawn {
+  readonly mesh: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.Material> | null = null; private px = 1e9; private py = 0; private dirty = true; private reach = 0; private cap = 0;
+  private root!: THREE.InstancedBufferAttribute; private tuft!: THREE.InstancedBufferAttribute; private nextRoot!: Float32Array; private nextTuft!: Float32Array; private job: Generator<void, number, void> | null = null; private ox = 0; private oy = 0; private jump = true; private last = 0;
+  constructor(private s: Scene3) {
+    const q = REACH[s.tier.name]; if (!q) return; [this.reach, this.cap] = q; const m = this.mesh = new THREE.Mesh(tuft(), s.mats.grass); this.nextRoot = new Float32Array(this.cap * 4); this.nextTuft = new Float32Array(this.cap * 2);
+    this.root = new THREE.InstancedBufferAttribute(this.nextRoot.slice(), 4).setUsage(THREE.DynamicDrawUsage); this.tuft = new THREE.InstancedBufferAttribute(this.nextTuft.slice(), 2).setUsage(THREE.DynamicDrawUsage); m.geometry.setAttribute('aRoot', this.root); m.geometry.setAttribute('aTuft', this.tuft); this.ox = s.ox; this.oy = s.oy; m.geometry.instanceCount = 0;
+    m.frustumCulled = false; m.receiveShadow = true; m.name = 'lawn'; s.scene.add(m); const d = () => { this.dirty = true; }; s.onTile.push(d); s.onDrop.push(d);
+  }
+  get count() { return this.mesh?.geometry.instanceCount ?? 0; }
+
+  /** Looks again when the camera moved. The work is spread over frames: about a millisecond each at 60 frames per second, into a second buffer that replaces the first one when it is full. */
+  update() {
+    if (!this.mesh) return; const s = this.s, c = s.camera.position, x = c.x + s.ox, y = s.oy - c.z; (s.mats.grass.userData.uniforms.uEye.value as THREE.Vector3).copy(c);
+    // The render origin moved: the roots move with it.
+    if (this.ox !== s.ox || this.oy !== s.oy) { const dx = this.ox - s.ox, dz = s.oy - this.oy; for (const l of [this.root.array as Float32Array, this.nextRoot]) for (let i = 0; i < l.length; i += 4) { l[i] += dx; l[i + 2] += dz; } this.root.needsUpdate = true; this.ox = s.ox; this.oy = s.oy; }
+    const gone = Math.hypot(x - this.px, y - this.py); if (gone > this.reach) { this.jump = true; this.job = null; }
+    if (!this.job) { if (!this.dirty && gone < STEP) { this.last = performance.now(); return; } this.dirty = false; this.px = x; this.py = y; this.job = this.fill(x, y); }
+    // A twelfth of the last frame, so a slow device needs fewer frames. After a jump there is nothing to show, so it fills at once.
+    const t = performance.now(), limit = this.jump ? 50 : Math.min(8, Math.max(BUDGET, (t - this.last) / 12)); this.last = t; let r; do r = this.job.next(); while (!r.done && performance.now() - t < limit); if (!r.done) return; this.jump = false;
+    this.job = null; const n = r.value, g = this.mesh.geometry; (this.root.array as Float32Array).set(this.nextRoot.subarray(0, n * 4)); (this.tuft.array as Float32Array).set(this.nextTuft.subarray(0, n * 2)); g.instanceCount = n; this.mesh.visible = n > 0; this.root.needsUpdate = this.tuft.needsUpdate = true;
+  }
+
+  /** One ring of places per step, from the camera outwards, so a full buffer loses the far tufts and not the near ones. */
+  private *fill(x: number, y: number): Generator<void, number, void> {
+    const s = this.s, w = s.world, R = this.reach, far = R + LEAD, a = this.nextRoot, b = this.nextTuft; let n = 0;
+    // A median beside a ramp rises with it, as in mesh.ts. One answer per two metres is enough.
+    const seen = new Map<number, number>(), ramp = (X: number, Y: number) => { const k = Math.floor(X / 2) * 1e6 + Math.floor(Y / 2); let o = seen.get(k); if (o === undefined) { o = 0; let best = 12; for (const e of w.edgesNear(X, Y)) if (e.o.some(v => Math.abs(v) > .02)) { const q = w.project(e, X, Y), r = Math.max(0, Math.abs(q.lat) - e.hw) + q.over; if (r < best && Math.abs(q.o) < 1.6) { best = r; o = q.o; } } o *= 1 - best / 12; seen.set(k, o); } return o; };
+    const i0 = Math.round(x / GAP), j0 = Math.round(y / GAP), N = Math.ceil(far / GAP), put = (i: number, j: number) => {
+      const h = hash(i, j), d = Math.hypot(i - i0, j - j0) * GAP, cut = 13 + (R - 13) * h; if (d > cut + LEAD || n >= this.cap) return; const k = hash(j, i + 7), q = hash(i + 31, j + 17), X = (i + k - .5) * GAP, Y = (j + q - .5) * GAP, tx = Math.floor(X / 1000), ty = Math.floor(Y / 1000), t = w.tiles.get(`${tx}_${ty}`), kind = t?.street?.lawn[Math.floor(Y - ty * 1000) * LAWN + Math.floor(X - tx * 1000)]; if (!kind) return;
+      a[n * 4] = X - s.ox; a[n * 4 + 1] = w.terrain(X, Y) + (kind === 2 ? .17 + ramp(X, Y) : -.11); a[n * 4 + 2] = s.oy - Y; a[n * 4 + 3] = q * 6.283; b[n * 2] = Math.min(.999, k) + kind - 1; b[n * 2 + 1] = cut; n++;
+    };
+    put(i0, j0); for (let r = 1; r <= N && n < this.cap; r++) { for (let u = -r; u < r; u++) { put(i0 + u, j0 - r); put(i0 + r, j0 + u); put(i0 - u, j0 + r); put(i0 - r, j0 - u); } yield; }
+    return n;
+  }
+}
+
+/** Nine blades of three points each, 6 to 11 cm high, inside a circle of 17 cm. */
+function tuft() {
+  const pos: number[] = [], nor: number[] = [], up: number[] = []; for (let i = 0; i < 9; i++) { const a = i * 2.4, r = .17 * Math.sqrt((i + .5) / 9), x = Math.cos(a) * r, z = Math.sin(a) * r, f = a * 1.7, w = .008 + .003 * (i % 3), h = .06 + .05 * ((i * 5 % 9) / 8), l = .02 + .02 * (i % 2); pos.push(x + Math.cos(f) * w, 0, z + Math.sin(f) * w, x - Math.cos(f) * w, 0, z - Math.sin(f) * w, x - Math.sin(f) * l, h, z + Math.cos(f) * l); for (let k = 0; k < 3; k++) { nor.push(0, 1, 0); up.push(k === 2 ? 1 : 0); } }
+  const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(nor), 3)); g.setAttribute('aUp', new THREE.BufferAttribute(new Float32Array(up), 1)); return g;
+}
