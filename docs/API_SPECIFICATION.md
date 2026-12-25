@@ -1,6 +1,6 @@
 # API specification
 
-Base path: `/api/v1`. The server code is in `server/`. It needs Node 22 and no packages.
+Base path: `/api/v1`. The server code is in `server/`. It needs Node 22, and the package `pg` when it uses PostgreSQL. The same code runs as one serverless function, see `DEPLOYMENT.md`.
 
 ## Run it
 
@@ -25,6 +25,7 @@ Open `http://localhost:5293/admin/`.
 | --- | --- | --- |
 | DD_HOST | 127.0.0.1 | Address to listen on |
 | DD_PORT | 8787 | Port |
+| DATABASE_URL | empty | PostgreSQL address. Empty means the SQLite file |
 | DD_DB | server/data/drive-dubai.db | SQLite file |
 | DD_DIST | dist | Built web files |
 | DD_WORLD | public/world, or dist/world | Map files served at /world |
@@ -32,6 +33,7 @@ Open `http://localhost:5293/admin/`.
 | DD_CORS_ORIGINS | empty | Allowed origins, separated by commas |
 | DD_TRUST_PROXY | 0 | Set to 1 behind one reverse proxy. The server then reads the last address in X-Forwarded-For |
 | DD_CSP | built in | Content-Security-Policy for pages |
+| DD_SECRET | DATABASE_URL, or random at each start | Mixed into the keys of the rate limits, so the database shows no addresses |
 | DD_LOG | 1 | Set to 0 to stop the request log. The log holds no addresses and no query strings |
 
 The server speaks plain HTTP. Put a reverse proxy with HTTPS in front of it before you open it to a network.
@@ -62,6 +64,8 @@ Errors look like this:
 | 415 | The body is not JSON |
 | 429 | Too many calls. `Retry-After` gives the seconds to wait |
 | 500 | Server fault. The body holds only an id that also appears in the server log |
+| 501 | `needs_files`: this call needs a server with its own disk |
+| 503 | `database`: the database does not answer. `setup`: a serverless host without DATABASE_URL |
 
 Roles are `player`, `editor` and `admin`. Each role can do what the role before it can do.
 
@@ -69,11 +73,17 @@ Roles are `player`, `editor` and `admin`. Each role can do what the role before 
 
 | Call | Role | Body | Answer |
 | --- | --- | --- | --- |
-| POST /auth/register | none | username, password | 201 token, expires, user |
+| POST /auth/register | none | username, password | 201 token, expires, user, recovery |
 | POST /auth/login | none | username, password | token, expires, user |
+| POST /auth/recover | none | username, code, password | token, expires, user, recovery. Ends all other sessions |
 | POST /auth/logout | player | none | 204 |
 | GET /account | player | | name, role, created |
 | GET /account/export | player | | account, save, reports, sessions |
+| POST /account/password | player | password, next | 204. Ends all other sessions |
+| POST /account/recovery | player | password | recovery |
+| GET /account/sessions | player | | sessions: id, device, created, expires, current |
+| DELETE /account/sessions/:id | player | `{}` | 204 |
+| DELETE /account/sessions | player | `{}` | ended. All sessions but this one |
 | DELETE /account | player | password | 204 |
 
 - A username has 3 to 24 letters, digits, `-` or `_`. Case does not matter.
@@ -82,7 +92,10 @@ Roles are `player`, `editor` and `admin`. Each role can do what the role before 
 - Login allows 30 tries per address and 10 failures per username in 15 minutes.
 - Register allows 10 tries per address in an hour.
 - Delete removes the account, its save, its sessions and its reports. The last admin cannot delete the account.
-- There is no password reset, because there is no email address.
+- `recovery` is the recovery code. The server shows it once and stores its hash. Recover allows 10 tries per address and 10 per username in 15 minutes.
+- There is no email address, so the recovery code is the only way back after a lost password.
+- Error codes: `login_failed`, `recover_failed`, `name_unavailable`, `sign_in` for a missing or expired session, `rate_limited` with `retryAfter` in seconds.
+- `ACCOUNTS.md` tells what is stored and for how long.
 
 ## Cloud save
 
@@ -98,7 +111,9 @@ How a client should sync:
 2. Send the local profile with that `rev`.
 3. On 200, the profile you sent becomes the base with the new `rev`.
 4. On 409, call `mergeProfiles(base, error.save.profile, local)` from `server/merge.ts`. Send the result with `error.save.rev`.
-5. If no answer arrives, call `GET /save` first. If its `updated` field inside the profile equals the one you sent, the write worked. Make it the base. Skipping this step can count money twice.
+5. If no answer arrives, the write still possibly worked. Keep a mark of each profile you sent. When `error.save.profile` of the next 409 equals one of them, make it the base and do not merge. Skipping this step counts money twice.
+
+`src/game/sync.ts` does all of this.
 
 What the merge does:
 
@@ -110,6 +125,8 @@ What the merge does:
 | properties, commutes, saved places, discovered | All of them |
 | cars | All of them. Cars that both sides had before stay single |
 | history | All trips by id, newest 200 |
+| story | The finished steps of both, with the earliest date. The waiting step follows from them |
+| unknown lists of ids and records of dates | All of them, so a later version of the game loses nothing |
 | other fields | The profile with the newest `updated` wins |
 
 A commute or saved place that was deleted on one device returns if the other device still has it.

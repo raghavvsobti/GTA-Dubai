@@ -27,13 +27,49 @@ Open the Actions tab on GitHub, pick the newest `build` run and download the art
 2. `npm run build`
 3. Upload `dist/` to any static host.
 
-The folder holds 230 MB, 90 MB of it map tiles. The host needs HTTPS, or the offline mode stays off. Serve `.gz` tiles as plain files, without a `Content-Encoding` header. Let the browser keep files under `assets/` for a year. Let it check `index.html` and `sw.js` on each visit.
+The folder holds about 255 MB in 14,900 files. The host needs HTTPS, or the offline mode stays off. Serve `.gz` tiles as plain files, without a `Content-Encoding` header. Let the browser keep files under `assets/` for a year. Let it check `index.html` and `sw.js` on each visit.
 
 Free hosts limit file count and traffic. Read `INFRASTRUCTURE_COSTS.md` before you pick one.
 
 ## Server, optional
 
-The game runs without a server. You need one for cloud saves, shared corrections and the admin tool.
+The game runs without a server. You need one for accounts, shared corrections and the admin tool. There are two ways: game and API together on Vercel with a PostgreSQL database, or your own Node server.
+
+`ACCOUNTS.md` tells what the server stores.
+
+### Game and accounts on Vercel
+
+Nobody has deployed this yet. `vercel build` ran on a part of the map and packed the function. The same entry passed the account tests against PostgreSQL 16.
+
+1. **Database.** Create a free project at [Neon](https://neon.com) in the region Frankfurt. Copy the *pooled* connection string. It starts with `postgresql://` and ends with `sslmode=require`.
+2. **Project.** In Vercel choose *Add New, Project* and import the Git repository. `vercel.json` sets the commands, the folder, the region and the headers. Change nothing there.
+3. **Variable.** Add `DATABASE_URL` with the connection string, as a secret, for Production. Give Preview another database, or leave it out there.
+4. **Deploy.** The build takes the map from the repository. The first call makes the tables.
+5. **Check.** `https://your-site/api/v1/health` answers `{"ok":true}`. The code `setup` means that the variable is missing. The code `database` means that the address is wrong or the database is down.
+6. **Admin, optional.** Run `DATABASE_URL='...' node server/admin-cli.ts create-admin <user>` on your computer.
+
+Without `DATABASE_URL` the game still works. The account screen then says that this server has no accounts and offers to play without one.
+
+Import from Git, do not upload with the command line tool. The tool takes at most 15,000 source files, and 100 MB on the free plan. The repository has about 15,250 files, the build output about 14,900 files and 255 MB. [Vercel names no upper limit for the files of a build](https://vercel.com/docs/limits).
+
+Not available on Vercel: publish and rollback of map corrections, and uploads of driving rules. They need files on a disk and answer 501. Do them on a local server and commit the file.
+
+| Free plan | Holds | When it is used up |
+|---|---|---|
+| [Vercel Hobby](https://vercel.com/docs/plans/hobby) | 100 GB transfer, 1 million requests, 1 million function calls a month. **Only for personal use that earns no money** | Vercel pauses the project. Pro costs $20 a month |
+| [Neon Free](https://neon.com/docs/introduction/plans) | 100 compute hours and 5 GB transfer a month. The plan page says 1 GB storage, an older page 0.5 GB. Sleeps after 5 minutes, the first call then takes longer | The database stops until next month. The Launch plan bills by use |
+
+Each map tile is a request, so requests run out before transfer does. `INFRASTRUCTURE_COSTS.md` has the numbers per player. If the traffic grows, move the map files to Cloudflare R2, which [bills no transfer](https://developers.cloudflare.com/r2/pricing/).
+
+We read these limits on 25 December 2026 in search results that quote the linked pages, because the pages did not open from the build machine. Open them once before you decide.
+
+### Other databases
+
+Another PostgreSQL works with the same variable. We tested version 16 only. [Supabase Free](https://supabase.com/pricing) has 500 MB and pauses after a week without use. Use its *transaction pooler* address. The free database of Render ends after 30 days, so it does not suit saves.
+
+### Your own server
+
+One small Linux machine serves game, API and SQLite, and has no limit on files. It costs what the machine costs.
 
 1. Install Node 22 or newer.
 2. `npm run build`
@@ -45,12 +81,14 @@ The game runs without a server. You need one for cloud saves, shared corrections
 |---|---|---|
 | `DD_HOST` | `127.0.0.1` | Address to listen on |
 | `DD_PORT` | `8787` | Port |
+| `DATABASE_URL` | empty | PostgreSQL address. Empty means the file below |
 | `DD_DB` | `server/data/drive-dubai.db` | Database file. Back it up |
 | `DD_DIST` | `dist` | Game files |
 | `DD_WORLD` | `public/world` | Map files |
 | `DD_CORRECTIONS` | `data/overrides/corrections.json` | Approved map corrections |
-| `DD_CORS_ORIGINS` | empty | Other sites with access, split by commas |
+| `DD_CORS_ORIGINS` | empty | Other origins with access, split by commas. Packed apps: `dd://app,https://localhost,capacitor://localhost` |
 | `DD_TRUST_PROXY` | off | Set `1` behind your own proxy only |
+| `DD_SECRET` | from `DATABASE_URL` | Hides addresses in the rate limits. Set a long random text |
 | `DD_LOG` | on | Set `0` for silence |
 
 ## Desktop
