@@ -518,7 +518,7 @@ const CAR: Beat[] = [
     saif('I drive, you look. Belts on, all the way. I check them like a grandmother.', 'أنا أقود وأنتم تنظرون. اربطوا الأحزمة طوال الطريق. أتأكد منها كما تفعل الجدات.', 'मैं चलाता हूँ, आप देखिए। बेल्ट पूरे रास्ते। दादी की तरह जाँचता हूँ।'),
     me('Exit, lane, building. Here I see none of them.', 'المخرج، المسار، المبنى. لا أرى هنا أياً منها.', 'निकास, लेन, इमारत। यहाँ तीनों में से कुछ नहीं दिखता।'),
     saif('Here it is sun, wind, and the second car.', 'هنا الشمس والريح والسيارة الثانية.', 'यहाँ सूरज, हवा, और दूसरी गाड़ी।')] },
-  { id: 'safari-sunset', chapter: 'car', day: 115, t: 'scene', at: SP.desert, live: 'dune-crest', hour: 17.4, title: T('Sunset', 'الغروب', 'सूर्यास्त'), goal: T('Watch the sun go down from the high dune.', 'شاهد الغروب من أعلى الكثبان.', 'ऊँचे टीले से सूर्यास्त देखें।'),
+  { id: 'safari-sunset', chapter: 'car', day: 115, t: 'scene', at: SP.desert, live: 'dune-crest', hour: 17.9, title: T('Sunset', 'الغروب', 'सूर्यास्त'), goal: T('Watch the sun go down from the high dune.', 'شاهد الغروب من أعلى الكثبان.', 'ऊँचे टीले से सूर्यास्त देखें।'),
     cast: pair('friend', 'listen', 'stand', [{ who: 'guide', pose: 'stand', right: .9, ahead: -.9, turn: 0 }]), lines: [
     arjun('My stomach is still on the last dune.', 'معدتي ما زالت على الكثيب الأخير.', 'मेरा पेट अभी पिछले टीले पर ही है।'),
     saif('Now nobody talks for one minute. It is my only rule up here.', 'الآن لا أحد يتكلم دقيقة. هذه قاعدتي الوحيدة هنا.', 'अब एक मिनट कोई नहीं बोलेगा। यहाँ ऊपर मेरा यही एक नियम है।'),
