@@ -13,7 +13,7 @@ if (!OPTIONS[name]) throw new Error(`unknown browser ${name}`);
 const browser = await engines[name].launch(OPTIONS[name]), fails = []; console.log(name, browser.version());
 const screen = (p, s, ms = 180000) => p.waitForFunction(s => window.game && s.includes(window.game.screen.value), s, { timeout: ms });
 const check = (ok, what) => { console.log(ok ? '  ok  ' : '  FAIL', what); if (!ok) fails.push(what); };
-async function page(o = {}) { const c = await browser.newContext({ viewport: { width: 800, height: 450 }, serviceWorkers: 'block', ...o }), p = await c.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') p.errs.push(m.text()); }); return p; }
+async function page(o = {}) { const c = await browser.newContext({ viewport: { width: 800, height: 450 }, serviceWorkers: 'block', ...o }), p = await c.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !new URL(m.location().url || 'http://x/').pathname.startsWith('/api/')) p.errs.push(m.text()); }); /* No account server runs beside this test, the game has to cope with that. accounts.mjs covers the server. */ return p; }
 const tests = {
   async start() {
     const p = await page(); await p.goto(URL_ + '?test'); await screen(p, ['onboarding']); await p.getByRole('button', { name: 'Play without an account' }).click(); await p.locator('.ob-body input').first().fill('Amal'); for (let i = 0; i < 4; i++) { if (i === 1) await p.locator('.ob-body [role=radio]').nth(1).click(); await p.locator('footer button[type=submit]').click(); } await screen(p, ['menu']);
