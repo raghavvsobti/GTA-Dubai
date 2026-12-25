@@ -97,4 +97,5 @@ def run(plan, rows, layer):
             for l in shapely.get_parts(shapely.line_merge(q.exterior.difference(br))):
                 if l.length > 75 and all(l.distance(LineString(m)) > 5 for m in boats): boats.append(shapely.simplify(shapely.LineString([l.interpolate(s).coords[0] for s in np.arange(0, l.length, 4)]), .15).coords)
     out['souk_madinat']['boats'] = [[[round((x - r['x']) * u[0] + (y - r['y']) * u[1], 1), round((x - r['x']) * v[0] + (y - r['y']) * v[1], 1)] for x, y in b] for b in sorted(boats, key=lambda q: -len(q))[:7]]
+    out['souk_madinat']['plants'] = [p for p in out['souk_madinat']['plants'] if not (p[1] < -60 and abs(p[2] + 1.8) < 9)] # the door of the Theatre of Digital Art stays in view
     return out
