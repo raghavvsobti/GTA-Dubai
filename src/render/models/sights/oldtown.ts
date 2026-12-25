@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { SightGroup } from '../landmarks';
 import { dress } from '../props';
+import { wakeOf } from '../../water';
 
 const glsl = /* glsl */`
 else if ( kind == 40 ) { // plaster: soft patches, streaks under the edge, lamps on the ground at night
@@ -105,7 +106,7 @@ function ferries(id: string, root: THREE.Object3D): (t: number, night: number) =
       const k = (t + i * period / R.boats) % period, back = k >= period / 2, h = back ? k - period / 2 : k, go = h < trip, u = go ? ease(h / trip) : 1, s = back ? 1 - u : u, f = Math.min(N - 1e-3, Math.max(0, s * N)), j = Math.floor(f), w = f - j, a = j * 3, turn = go ? 0 : THREE.MathUtils.smoothstep(h - trip, WAIT * .35, WAIT), v = go ? Math.min(1, Math.min(h, trip - h) / 12) : 0;
       let yaw = at[a + 2] * (1 - w) + at[a + 5] * w; const lane = 4.5 * (back ? -1 : 1) * (1 - 2 * turn), base = yaw, nx = Math.sin(base), nz = Math.cos(base); if (back) yaw += Math.PI; yaw += turn * Math.PI;
       p.set(at[a] * (1 - w) + at[a + 3] * w + nx * lane, WATER + .04 + .05 * Math.sin(t * 1.1 + i * 2.1), at[a + 1] * (1 - w) + at[a + 4] * w + nz * lane); E.set(.025 * Math.sin(t * .9 + i), yaw, .012 * Math.sin(t * 1.3 + i * 3) + .02 * v); Q.setFromEuler(E); S.set(1, 1, 1); boats[i % kinds].setMatrixAt(Math.floor(i / kinds), M.compose(p, Q, S));
-      p.y = WATER + .03; E.set(0, yaw, 0); S.set(v || 1e-4, 1, v || 1e-4); foam.setMatrixAt(i, M.compose(p, Q.setFromEuler(E), S));
+      p.y = WATER + .03; E.set(0, yaw, 0); { const own = wakeOf(id + i, root, p.x, p.z, yaw, v * SPEED) || !v ? 1e-4 : v; S.set(own, 1, own); } foam.setMatrixAt(i, M.compose(p, Q.setFromEuler(E), S));
     }
     for (const b of boats) b.instanceMatrix.needsUpdate = true; foam.instanceMatrix.needsUpdate = true;
   };

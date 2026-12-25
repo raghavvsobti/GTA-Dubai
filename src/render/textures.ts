@@ -14,20 +14,23 @@ export const SETS = {
   grass: { size: 2.4, mean: [.0974, .1240, .0357] },
   metal: { size: 2, mean: [.5518, .5424, .5223] },
   glass: { size: 3, mean: [.8554, .8685, .8600] },
-  water: { size: 16, mean: [1, 1, 1] },
+  water: { size: 12.5, mean: [1, 1, 1] },
+  sea: { size: 100, mean: [1, 1, 1] },
 } as const;
 export type SetName = keyof typeof SETS;
 export type TextureTier = 'low' | 'medium' | 'high' | 'ultra';
 export const TIER_SIZE: Record<TextureTier, number> = { low: 512, medium: 1024, high: 2048, ultra: 4096 };
 const ANISO: Record<TextureTier, number> = { low: 2, medium: 4, high: 8, ultra: 16 };
 /** Most visible first. */
-const ORDER: SetName[] = ['asphalt', 'sand', 'pavers', 'asphalt_new', 'plaster', 'concrete', 'glass', 'grass', 'kerb', 'metal', 'water'];
+const ORDER: SetName[] = ['asphalt', 'sand', 'sea', 'water', 'pavers', 'asphalt_new', 'plaster', 'concrete', 'glass', 'grass', 'kerb', 'metal'];
 type Kind = 'albedo' | 'nra';
 const flat = (r: number, g: number, b: number, a: number, srgb: boolean) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, a]), 1, 1); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
 const srgb8 = (v: number) => Math.round(255 * (v < .0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - .055));
 
+/** Waves: slope, height and breaking crests, no colour. See art/textures/make_water.py. */
+const isWave = (s: SetName) => s === 'water' || s === 'sea';
 /** Shared uniforms. Materials hold these objects, so a new tier appears everywhere when `value` changes. */
-export const maps = Object.fromEntries(ORDER.flatMap(s => [[`t_${s}`, { value: flat(srgb8(SETS[s].mean[0]), srgb8(SETS[s].mean[1]), srgb8(SETS[s].mean[2]), 255, true) as THREE.Texture }], [`n_${s}`, { value: flat(128, 128, s === 'glass' || s === 'water' ? 18 : 220, 255, false) as THREE.Texture }]])) as Record<`t_${SetName}` | `n_${SetName}`, { value: THREE.Texture }>;
+export const maps = Object.fromEntries(ORDER.flatMap(s => [[`t_${s}`, { value: flat(srgb8(SETS[s].mean[0]), srgb8(SETS[s].mean[1]), srgb8(SETS[s].mean[2]), 255, true) as THREE.Texture }], [`n_${s}`, { value: (isWave(s) ? flat(128, 128, 128, 0, false) : flat(128, 128, s === 'glass' ? 18 : 220, 255, false)) as THREE.Texture }]])) as Record<`t_${SetName}` | `n_${SetName}`, { value: THREE.Texture }>;
 
 /** Boards of the shops, white lettering on black. Drawn by tools/shopsigns.mjs. */
 export const signs = { value: flat(0, 0, 0, 255, false) as THREE.Texture }; const signUrl = (t: TextureTier) => new URL(`${base}shopsigns_${TIER_SIZE[t] > 1024 ? 4096 : 2048}.webp`, document.baseURI).href;
@@ -37,13 +40,13 @@ export const rooms = stack([[70, 66, 60, 200], [70, 66, 60, 200]]), parts = stac
 const noParts = parts.value, ARRAYS = { rooms, parts }, arrayNames = (t: TextureTier) => (t === 'low' ? ['rooms'] : ['rooms', 'parts']) as (keyof typeof ARRAYS)[], arraySize = (t: TextureTier) => t === 'low' ? 1024 : t === 'medium' || !desk() ? 2048 : 4096, arrayUrl = (k: string, n: number) => new URL(`${base}${n}/facade_${k}.ktx2`, document.baseURI).href;
 let base = './assets/textures/', renderer: THREE.WebGLRenderer | null = null, tier: TextureTier | null = null, loader: KTX2Loader | null = null, run = 0;
 const loaded = new Map<string, { size: number; tex: THREE.Texture; bytes: number }>();
-/** Kerbs, cladding, glass and water are never seen from close by, so 2048 is their largest size. */
-const FAR_SETS = new Set<SetName>(['kerb', 'metal', 'glass', 'water']);
+/** Kerbs, cladding and glass are never seen from close by, so 2048 is their largest size. */
+const FAR_SETS = new Set<SetName>(['kerb', 'metal', 'glass']);
 /** What a driver sees from close by. A computer gets these at 4096 on the high tier too. A phone or tablet keeps 2048, its memory is short. */
 const NEAR_SETS = new Set<SetName>(['asphalt', 'pavers', 'plaster', 'concrete']); const desk = () => typeof matchMedia === 'function' && !matchMedia('(pointer: coarse)').matches;
 const sizeOf = (s: SetName, n: number) => n === 4096 && FAR_SETS.has(s) ? 2048 : n === 2048 && NEAR_SETS.has(s) && desk() ? 4096 : n;
 const url = (s: SetName, k: Kind, size: number) => new URL(`${base}${size}/${s}_${k}.ktx2`, document.baseURI).href;
-const kinds = (s: SetName): Kind[] => s === 'water' ? ['nra'] : ['albedo', 'nra'];
+const kinds = (s: SetName): Kind[] => isWave(s) ? ['nra'] : ['albedo', 'nra'];
 
 /** Every file a tier needs. Hand the list to the offline cache. */
 export function textureUrls(t: TextureTier): string[] {
@@ -51,7 +54,7 @@ export function textureUrls(t: TextureTier): string[] {
 }
 /** Texture memory in bytes, counted from the uploaded mip levels. */
 export const textureMemory = () => [...loaded.values()].reduce((a, l) => a + l.bytes, 0);
-export const textureState = () => ({ tier, size: tier ? TIER_SIZE[tier] : 0, loaded: [...loaded].filter(([k, l]) => k !== 'signs' && !(k in ARRAYS) && tier && l.size >= Math.min(2048, TIER_SIZE[tier])).length, of: ORDER.length * 2 - 1, bytes: textureMemory() });
+export const textureState = () => ({ tier, size: tier ? TIER_SIZE[tier] : 0, loaded: [...loaded].filter(([k, l]) => k !== 'signs' && !(k in ARRAYS) && tier && l.size >= Math.min(2048, TIER_SIZE[tier])).length, of: ORDER.reduce((a, s) => a + kinds(s).length, 0), bytes: textureMemory() });
 
 /** Starts streaming. Materials call this on first draw, so nothing else has to. Call again to change the tier. */
 export function setTextures(r: THREE.WebGLRenderer, t: TextureTier, path?: string): Promise<void> {

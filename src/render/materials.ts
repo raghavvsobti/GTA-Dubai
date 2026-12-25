@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { FACADE, FACADE_LIB } from './facade';
+import { SHORE, WATER, WATER_LIB, WATER_LIGHT, waterU } from './water';
 import { SETS, bare, maps, parts, rooms, satellite, signs, touchTextures, type SetName } from './textures';
 
 /** One set of uniforms drives day, night and weather for every world material. uSunDir points at the sun, uFogSun is the extra haze colour looking into it. */
@@ -40,7 +41,7 @@ vec3 flatB(vec2 n){return vec3(n.x,0.,-n.y);}
 `;
 const g3 = (v: readonly number[]) => `vec3(${v.map(x => x.toFixed(4)).join(',')})`;
 /** Sizes are rounded so that 500 m holds a whole number of tiles. */
-const SIZE: Record<SetName, number> = { asphalt: 4, asphalt_new: 4, concrete: 4, plaster: 4, pavers: 3.125, kerb: 2, sand: 6.25, grass: 2.5, metal: 2, glass: 3.125, water: 15.625 };
+const SIZE: Record<SetName, number> = { asphalt: 4, asphalt_new: 4, concrete: 4, plaster: 4, pavers: 3.125, kerb: 2, sand: 6.25, grass: 2.5, metal: 2, glass: 3.125, water: 12.5, sea: 100 };
 const T = (s: SetName, p: string, snap = 0) => `tx(t_${s},n_${s},${p},${SIZE[s].toFixed(3)},${g3(SETS[s].mean)},${snap.toFixed(1)})`;
 
 /** Haze is added before tone mapping, so the picture matches with and without the post chain. */
@@ -79,22 +80,14 @@ vec4 hajar(vec3 w,vec3 S,float slope,float fw,float gf,out vec2 T){vec2 q=w.xz+w
 #endif
  e*=.74+.52*st;k=mix(k,e,scree*.68);return vec4(k,(g*3.6+r*1.5)*m0+bed*.5*(1.-smoothstep(.5,2.,gf))*steep*(1.-scree));}
 `;
-/** Open water, near and far. */
-const WATER = /* glsl */`{ vec2 p=vW.xz; float d=length(vViewPosition),t=uTime; vec2 a=texture2D(n_water,p/15.625+t*vec2(.013,.009)).xy*2.-1.,b=texture2D(n_water,p.yx/6.25+t*vec2(-.021,.017)).xy*2.-1.;
-#if QUALITY>1
- vec2 c=texture2D(n_water,p/62.5-t*vec2(.004,.003)).xy*2.-1.;
-#else
- vec2 c=vec2(0.);
-#endif
- vec2 n=(a*.42+b.yx*.30+c*.38)*(1.+uWet*.8); gB=vec3(n.x,0.,-n.y)*.55; gRough=mix(.055,.24,smoothstep(20.,1400.,d));
- float dp=wn(p,.006); diffuseColor.rgb=mix(vec3(.018,.050,.056),vec3(.030,.078,.080),dp); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.085,.06),uDust*.4); }`;
+const shoreU = { uShore: waterU.uShore, uShoreOn: waterU.uShoreOn, uOrg: waterU.uOrg };
 let quality = 2;
 function patched(p: THREE.MeshStandardMaterialParameters, s: Patch, key: string) {
   const m = new THREE.MeshStandardMaterial(p), sets = s.sets ?? [], Q = quality;
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, env, m.userData.uniforms ?? {}); for (const k of sets) { sh.uniforms[`t_${k}`] = maps[`t_${k}`]; sh.uniforms[`n_${k}`] = maps[`n_${k}`]; }
     sh.vertexShader = HEAD + (s.vert ?? '') + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz;vWN=normal;\n${s.vertMain ?? ''}`);
-    sh.fragmentShader = `#define QUALITY ${Q}\n` + HEAD + sets.map(k => `uniform sampler2D ${k === 'water' ? '' : `t_${k},`}n_${k};`).join('') + NOISE + SAMPLE + (s.frag ?? '') + '\n' + sh.fragmentShader
+    sh.fragmentShader = `#define QUALITY ${Q}\n` + HEAD + sets.map(k => `uniform sampler2D ${k === 'water' || k === 'sea' ? '' : `t_${k},`}n_${k};`).join('') + NOISE + SAMPLE + (s.frag ?? '') + '\n' + sh.fragmentShader
       .replace('#include <map_fragment>', `#include <map_fragment>\ngB=vec3(0.);gRough=roughness;gAO=1.;gMetal=metalness;\n${s.color ?? ''}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nroughnessFactor=gRough;${s.rough ?? ''}`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\nmetalnessFactor=gMetal;${s.metal ?? ''}`)
@@ -191,19 +184,20 @@ bool bit(float f,float b){return mod(floor(f/b+.001),2.)>.5;}`,
 
   const wall = patched({ roughness: .85, side: THREE.DoubleSide }, {
     sets: ['concrete', 'plaster', 'pavers'],
-    vert: 'attribute vec2 aWall;varying vec2 vA;varying vec3 vLoc;\n', vertMain: 'vA=aWall;vLoc=position;', frag: 'varying vec2 vA;varying vec3 vLoc;',
+    vert: 'attribute vec2 aWall;varying vec2 vA;varying vec3 vLoc;\n', vertMain: 'vA=aWall;vLoc=position;', frag: 'varying vec2 vA;varying vec3 vLoc;' + SHORE,
     color: /* glsl */`{ vec3 N=normalize(vWN),Ta=abs(N.y)>.7?vec3(1.,0.,0.):normalize(vec3(N.z,0.,-N.x)),Bi=abs(N.y)>.7?vec3(0.,0.,-1.):vec3(0.,1.,0.); vec2 k=vec2(dot(vLoc,Ta),abs(N.y)>.7?vLoc.z:-vLoc.y); at(k); TX t; vec3 c; float j=0.;
  if(vA.x>.5&&vA.x<1.5){ t=${T('plaster', 'k')}; vec2 g=k/vec2(1.5,1.5);g.x+=.5*mod(floor(g.y),2.);vec2 q=abs(fract(g)-.5),a=fwidth(g);float m=max(smoothstep(.5-.012-a.x,.5-.004,q.x),smoothstep(.5-.012-a.y,.5-.004,q.y));j=m*min(1.,.02/max(max(a.x,a.y),.02)); c=t.c*vec3(.46,.37,.265)*(.92+.16*h21(floor(g))); }
  else if(vA.x>1.5&&vA.x<2.5&&!gl_FrontFacing){ vec2 p=abs(N.y)>.7?vW.xz:k; at(p); t=${T('pavers', 'p')}; c=t.c*vec3(.37,.315,.25)*(.86+.28*wn(p,.09)); } /* a tunnel seen from outside */
- else { t=${T('concrete', 'k')}; c=t.c*vec3(.40,.375,.33); if(vA.x>1.5&&vA.x<2.5){ vec2 g=k/vec2(1.2,.6),q=abs(fract(g)-.5),a=fwidth(g); j=.6*max(smoothstep(.492-a.x,.5,q.x)*min(1.,.016/a.x),smoothstep(.485-a.y,.5,q.y)*min(1.,.03/a.y)); c=mix(vec3(.62,.61,.57),t.c*.5,.25); t.n.z=.35; } if(vA.x>2.5) c*=vec3(.82,.80,.74); }
+ else { t=${T('concrete', 'k')}; c=t.c*vec3(.40,.375,.33); if(vA.x>1.5&&vA.x<2.5){ vec2 g=k/vec2(1.2,.6),q=abs(fract(g)-.5),a=fwidth(g); j=.6*max(smoothstep(.492-a.x,.5,q.x)*min(1.,.016/a.x),smoothstep(.485-a.y,.5,q.y)*min(1.,.03/a.y)); c=mix(vec3(.62,.61,.57),t.c*.5,.25); t.n.z=.35; } if(vA.x>2.5){ /* quay: courses of dressed stone, dark and green where the water reaches. On a beach it is wet sand */
+  float up=vW.y-vA.y,u=wn(k,.4),sand=uShoreOn>.5?SHORE_AT(vW.xz).y:0.; vec2 g=k/vec2(1.6,.55); g.x+=.5*mod(floor(g.y),2.); vec2 q=abs(fract(g)-.5),a=fwidth(g); j=max(smoothstep(.488-a.x,.5,q.x)*min(1.,.020/a.x),smoothstep(.465-a.y,.5,q.y)*min(1.,.06/a.y))*(1.-sand);
+  c=t.c*vec3(.43,.385,.315)*(.74+.40*h21(floor(g)))*(.85+.3*u); c=mix(c,vec3(.30,.235,.155)*t.c,sand); float wet=smoothstep(.50,.22,up+.22*u); c*=mix(1.,.42,wet); c=mix(c,vec3(.040,.052,.026),(1.-sand)*smoothstep(.22,.02,up+.16*u)*.85); c*=1.+.35*(1.-sand)*smoothstep(.10,.0,abs(up-.62-.15*u)); t.n.z=mix(t.n.z,.24,wet); } }
  use(t); gB=Ta*t.n.x+Bi*t.n.y; c*=1.-.45*j; diffuseColor.rgb=mix(c,vec3(.36,.28,.20),uDust*.25)*(1.-.25*uWet); }`,
     emissive: 'if(vA.x>1.5&&vA.x<2.5&&gl_FrontFacing) totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.86,.66)*.34; else totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.74,.44)*.08*uNight;',
-  }, 'wall');
+  }, 'wall'); wall.userData.uniforms = shoreU;
 
   const water = patched({ color: 0xffffff, roughness: .08, metalness: 0 }, {
-    sets: ['water'],
-    color: WATER,
-  }, 'water');
+    sets: ['water', 'sea'], frag: WATER_LIB, color: WATER, light: WATER_LIGHT,
+  }, 'water'); water.userData.uniforms = { ...skyU, ...waterU };
 
   const building = patched({ roughness: .88, metalness: 0 }, {
     sets: ['plaster', 'concrete', 'metal', 'glass'],
@@ -226,7 +220,7 @@ bool bit(float f,float b){return mod(floor(f/b+.001),2.)>.5;}`,
   const ground = (map: THREE.Texture | null, key?: string, base = './world/') => {
     const m = patched({ map, color: 0xffffff, roughness: 1 }, {
       sets: ['sand', 'grass', 'concrete'],
-      vert: 'attribute float aOpen;varying float vOpen;varying vec3 vLoc;\n', vertMain: 'vLoc=position;vOpen=aOpen;', frag: 'varying vec3 vLoc;varying float vOpen;uniform sampler2D uSat;uniform float uSatOn,uHajar;' + RELIEF,
+      vert: 'attribute float aOpen;varying float vOpen;varying vec3 vLoc;\n', vertMain: 'vLoc=position;vOpen=aOpen;', frag: 'varying vec3 vLoc;varying float vOpen;uniform sampler2D uSat;uniform float uSatOn,uHajar;' + SHORE + RELIEF,
       color: /* glsl */`{ vec2 p=vW.xz; at(p); vec3 M=diffuseColor.rgb; float gr=smoothstep(.015,.07,M.g-M.r*1.02),grey=(1.-smoothstep(.12,.32,(M.r-M.b)/max(M.r,.01)))*(1.-gr);
  vec3 S=M*mix(vec3(.62,.62,.70),vec3(.70,.625,.525),grey); if(uSatOn>.5){ vec2 u=vec2(vLoc.x,1000.+vLoc.z)/1000.; u=(u*127.+.5)/128.; vec3 q=texture2D(uSat,u).rgb; float ls=dot(q,vec3(.3,.59,.11)),lm=dot(S,vec3(.3,.59,.11)); gr=max(gr,smoothstep(-.012,.020,q.g-q.r)); S=mix(q,S*ls/max(lm,.01),mix(.20,.45,max(gr,grey))); }
  float open_=(1.-gr)*(1.-grey),fw=sqrt(length(gDx)*length(gDy)),gf=max(length(gDx),length(gDy)),Hs=0.,Hr=0.,wild=0.; /* heights of sand and rock. gf: the long side of the pixel on the ground, relief ends before it covers a crest */ vec2 Tl=vec2(0.);float warm=smoothstep(.36,.47,(S.r-S.b)/max(S.r,.01)); vec3 N=vWN,dX=dFdx(vW),dY=dFdy(vW);
@@ -251,26 +245,31 @@ bool bit(float f,float b){return mod(floor(f/b+.001),2.)>.5;}`,
  if(gr>.01){ TX b=${T('grass', 'p')}; float k=clamp(gr+(b.n.w-.62)*2.*gr*(1.-gr)-(1.-sward(p,0.))*.75*gr,0.,1.); c=mix(c,b.c*mix(vec3(.074,.094,.039),S,.45)*(.82+.36*wn(p,.05))*turf(p),k); t=mx(t,b,k); }
  if(grey>.01){ TX b=${T('concrete', 'p')}; float yd=step(.52,h21(floor(vW.xz/140.)+3.)); vec2 sz=mix(vec2(2.5),vec2(1.2,.6),yd),pg=p/sz; pg.x+=.5*yd*mod(floor(pg.y),2.); vec2 cell=floor(pg),g=abs(fract(pg)-.5),w=max((abs(gDx)+abs(gDy))/sz,vec2(1e-4)); float tn=1.-smoothstep(.25,.9,max(w.x,w.y)); float j=max(smoothstep(.494-w.x,.5,g.x)*min(1.,.012/w.x),smoothstep(.494-w.y,.5,g.y)*min(1.,.012/w.y)); float k=grey*smoothstep(.12,.24,wn(p,.13)*.6+wn(p,1.1)*.4+.06); c=mix(c,b.c*S*(1.-.42*j)*mix(1.,.86+.28*h21(cell+7.),tn*yd)*mix(1.,.80,yd*step(.86,fract(p.y/9.6))),k); t=mx(t,b,k); }
  float big=wn(p,.018),mid=wn(p,.11); c*=(.86+.28*big)*(.90+.20*mid);
+#if QUALITY>1
+ if(uShoreOn>.5){ vec2 s=SHORE_AT(p); float d=abs(s.x),up=vW.y-.6; /* the picture from space mixes sea into the beach */ c=mix(c,vec3(.53,.435,.305)*a.c*(.9+.2*mid),s.y*smoothstep(62.,34.,d)*.95);
+  if(s.y>.05&&up<.8){ float w=wn(p,.02),run=.02+.15*(.5-.5*sin(uTime*.92+w*21.)),e=up+.05*(wn(p,.9)-.5),m=s.y*smoothstep(.52,.26,up+.16*wn(p,.35)),film=s.y*smoothstep(run+.012,run-.03,e); /* wet sand, and the thin sheet of the last wave with its rim of foam */
+   c*=mix(1.,.50,m); t.n.z=mix(mix(t.n.z,.30,m),.07,film); t.n.xy*=1.-.8*film; c=mix(c,vec3(.72,.74,.72),film*smoothstep(run-.055,run-.015,e)*smoothstep(.35,.6,wn(p,3.1)*.6+wn(p,7.)*.4)*.85); } }
+#endif
  use(t); gB=flatB(t.n.xy)*mix(1.,.45,grey)+N-vWN+(relief(Hs,N,dX,dY)*wild+relief(Hr,N,dX,dY)*rock)*(1.-smoothstep(3.,10.,gf))+vec3(Tl.x,0.,Tl.y); c=mix(c,vec3(.36,.275,.19)*a.c,uDust*.35*(1.-gr*.5)); diffuseColor.rgb=c*(1.-.40*uWet); gRough=mix(gRough,.5,uWet*.7); }`,
       emissive: 'totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.74,.44)*.05*uNight;',
     }, 'ground');
-    m.name = 'ground'; m.userData.uniforms = { uSat: { value: null }, uSatOn: { value: 0 }, uHajar: { value: 0 } }; if (key) attachSat(m, key, base); return m;
+    m.name = 'ground'; m.userData.uniforms = { uSat: { value: null }, uSatOn: { value: 0 }, uHajar: { value: 0 }, ...shoreU }; if (key) attachSat(m, key, base); return m;
   };
 
   /** The land beyond the loaded tiles with the colours and the rock of the tiles. Alpha of the picture is the water mask, uHave the loaded map squares: the picture sinks under them and is left out where their neighbours are loaded too. */
   const far = (map: THREE.Texture, have: THREE.Texture, cells: THREE.Vector2) => {
     const m = patched({ map, color: 0xffffff, roughness: 1 }, {
-      sets: ['water'], vert: 'attribute float aSink;varying vec2 vCell;varying float vX;uniform sampler2D uHave;uniform vec2 uCells;\n', vertMain: 'vCell=uv*uCells;vX=position.x;transformed.y-=aSink*smoothstep(0.,.2,texture2D(uHave,uv).r);vW.y=transformed.y;',
-      frag: 'varying vec2 vCell;varying float vX;uniform sampler2D uHave;uniform vec2 uCells;' + RELIEF,
+      sets: ['water', 'sea'], light: WATER_LIGHT, vert: 'attribute float aSink;varying vec2 vCell;varying float vX;uniform sampler2D uHave;uniform vec2 uCells;\n', vertMain: 'vCell=uv*uCells;vX=position.x;transformed.y-=aSink*smoothstep(0.,.2,texture2D(uHave,uv).r);vW.y=transformed.y;',
+      frag: 'varying vec2 vCell;varying float vX;uniform sampler2D uHave;uniform vec2 uCells;' + RELIEF + WATER_LIB,
       color: /* glsl */`{ if(texture2D(uHave,(floor(vCell)+.5)/uCells).r>.9)discard;
  vec2 p=vW.xz; at(p); vec3 S=diffuseColor.rgb,N=vWN,dX=dFdx(vW),dY=dFdy(vW); float wet=2.*(1.-diffuseColor.a),e=max(fwidth(wet)*.7,.02),fw=sqrt(length(gDx)*length(gDy)),gf=max(length(gDx),length(gDy)),slope=length(N.xz)/max(N.y,.05); wet=smoothstep(.5-e,.5+e,wet); diffuseColor.a=1.;
  float rock=step(${HAJAR * 1000}.,vX)*smoothstep(.10,.27,slope+.07*(wn(p,.05)-.5))*(1.-.8*smoothstep(-.012,.020,S.g-S.r)),Hr=0.; vec3 c=S;
  if(rock>.01){ vec2 q; vec4 R=hajar(vW,S,slope,fw,gf,q); c=mix(c,R.rgb,rock); Hr=R.a; }
  vec3 land=mix(c*(.86+.28*wn(p,.018))*(.90+.20*wn(p,.11)),vec3(.36,.275,.19),uDust*.35)*(1.-.40*uWet),B=relief(Hr,N,dX,dY)*rock*(1.-smoothstep(3.,10.,gf));
- ${WATER} diffuseColor.rgb=mix(land,diffuseColor.rgb,wet); gB=mix(B,gB+vec3(0.,1.,0.)-N,wet); gRough=mix(1.,gRough,wet); }`,
+ ${WATER} diffuseColor.rgb=mix(land,diffuseColor.rgb,wet); gB=mix(B,gB+vec3(0.,1.,0.)-N,wet); gRough=mix(1.,gRough,wet); wW=wet; }`,
       emissive: 'totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.74,.44)*.05*uNight;',
     }, 'far');
-    m.userData.uniforms = { uHave: { value: have }, uCells: { value: cells } }; return m;
+    m.userData.uniforms = { ...skyU, ...waterU, uHave: { value: have }, uCells: { value: cells } }; return m;
   };
 
   const decal = patched({ map: typeof document === 'undefined' ? null : decalAtlas(q > 1 ? 256 : 128), transparent: true, roughness: .62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -4 }, {
@@ -341,8 +340,8 @@ void main(){ vec3 d=normalize(vD); float y=max(d.y,0.),c=max(dot(d,uSunV),0.); v
  col+=uSunC*(.030*pow(c,5.)+.075*pow(c,40.)+.22*pow(c,420.)*(1.-uRef*.6))*(.35+.65*uClear);
  if(uClouds>0.&&d.y>.01){ vec2 p=d.xz/(d.y+.16); float wet=step(.9,uClouds); float n=fb(p*mix(vec2(.55,1.9),vec2(1.3),wet)+3.); float k=smoothstep(mix(.60,.30,wet),mix(.98,.80,wet),n)*smoothstep(.02,.30,d.y); vec3 lit=mix(uHor*1.18+uSunC*(.035+.10*pow(c,10.)),uHor*(1.35-1.0*n),wet); col=mix(col,lit,k*mix(uClouds*2.2,.85,wet)); }
  col+=uSunC*uClear*(1.-uRef)*9.*smoothstep(.99994,.99998,c)*step(-.01,d.y);
- if(uRef>.5){ float a=atan(d.x,d.z)*9.55,h=(.03+.16*pow(h21(vec2(floor(a*1.7),3.)),3.)+.05*h21(vec2(floor(a*4.),9.))); float b=smoothstep(h+.006,h-.006,d.y);
-  vec3 wall=mix(uGnd*1.25,uHor*.42,.35+.4*h21(vec2(floor(a*4.),2.))); wall+=vec3(1.,.72,.42)*.10*uNight*step(.6,h21(floor(vec2(a*14.,d.y*260.))));
+ if(uRef>.5){ float a=atan(d.x,d.z)*9.55,h=.025+.17*pow(vn(vec2(a*1.7,3.)),3.)+.05*vn(vec2(a*4.,9.)); float b=smoothstep(h+.03,h-.03,d.y);
+  vec3 wall=mix(uGnd*1.25,uHor*.42,.35+.4*vn(vec2(a*4.,2.))); wall+=vec3(1.,.72,.42)*.10*uNight*step(.6,h21(floor(vec2(a*14.,d.y*260.))));
   col=mix(col,wall,b*.85); col=mix(col,dot(col,vec3(.3,.5,.2))*vec3(1.06,1.,.92),.60)*1.25; col=mix(col,uGnd*1.1,smoothstep(.0,-.03,d.y)); }
  else if(d.y<0.) col=uHor;
  gl_FragColor=vec4(col,1.);
