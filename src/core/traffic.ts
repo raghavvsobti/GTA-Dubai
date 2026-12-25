@@ -183,6 +183,8 @@ export class Traffic {
     const near = (e: Edge, d: Dir, s: number, v: number) => { if (e !== q.e || v < .8) return false; const r = (d === 1 ? q.s : e.len - q.s) - s; return r > -3 && r < v * 1.6 + v * v / 5 + 5; };
     return !!p.pos && near(p.pos.edge, p.pos.dir, p.pos.s, p.v) || this.agents.some(a => near(a.edge, a.dir, a.s, a.v)) || !!p.pos && p.pos.edge !== q.e && p.v > .8 && Math.hypot(q.x - p.x, q.y - p.y) < p.v * 1.6 + p.v * p.v / 5 + 5;
   }
+  /** A pavement point of one road may lie on another road, at junctions and beside motorways. Nobody walks there. */
+  private onRoad(x: number, y: number, z: number) { for (const e of this.w.edgesNear(x, y)) { if (e.cls > 7) continue; const p = this.w.project(e, x, y); if (p && Math.abs(p.lat) < e.hw - .2 && p.s > .2 && p.s < e.len - .2 && Math.abs(this.w.at(e, 1, p.s, p.lat).z - z) < 2.5) return true; } return false; }
   private walk(dt: number, p: PlayerState) {
     const cap = this.density === 'empty' ? 6 : 34; this.peds = this.peds.filter(q => q.v > 0 && Math.hypot(q.x - p.x, q.y - p.y) < 210 && this.w.edges.get(q.e.id) === q.e);
     if (this.peds.length < cap && this.rnd() < .5) {
@@ -194,7 +196,7 @@ export class Traffic {
         if (q.waitT >= 0) { q.waitT -= dt; if (q.waitT < 0) { let ok = true; for (const d of [1, -1] as Dir[]) { const l = this.lightFor(q.e, d); if (l && l.state !== 'red') ok = false; if (l && l.left < q.e.hw * 2 / q.v) ok = false; } if (ok && this.tooClose(q, p)) ok = false; if (!ok) q.waitT = .6; } }
         else { const dlt = q.to - q.lat; q.lat += Math.sign(dlt) * q.v * dt; q.phase += q.v * dt * 4.4; if (Math.abs(dlt) < .1) { q.cross = null; } }
       } else { q.s += q.dir * q.v * dt; q.phase += q.v * dt * 4.4; if (q.s < 1 || q.s > q.e.len - 1) { q.dir = -q.dir as 1 | -1; q.s = Math.max(1, Math.min(q.e.len - 1, q.s)); } }
-      const o = this.w.at(q.e, 1, q.s, q.lat); if (!q.cross && q.x && this.w.parked.blocked(o.x, o.y)) { q.s -= q.dir * q.v * dt * 2; q.dir = -q.dir as 1 | -1; if (this.w.parked.blocked(q.x, q.y, .1)) q.v = 0; continue; } q.x = o.x; q.y = o.y; q.z = o.z + (Math.abs(q.lat) > q.e.hw ? .15 : 0); q.h = q.cross ? o.h - Math.sign(q.to - q.lat || 1) * Math.PI / 2 : q.dir === 1 ? o.h : o.h + Math.PI;
+      const o = this.w.at(q.e, 1, q.s, q.lat); if (!q.cross && !q.x && this.onRoad(o.x, o.y, o.z)) { q.v = 0; continue; } if (!q.cross && q.x && (this.w.parked.blocked(o.x, o.y) || this.onRoad(o.x, o.y, o.z))) { q.s -= q.dir * q.v * dt * 2; q.dir = -q.dir as 1 | -1; if (this.w.parked.blocked(q.x, q.y, .1) || this.onRoad(q.x, q.y, q.z)) q.v = 0; continue; } q.x = o.x; q.y = o.y; q.z = o.z + (Math.abs(q.lat) > q.e.hw ? .15 : 0); q.h = q.cross ? o.h - Math.sign(q.to - q.lat || 1) * Math.PI / 2 : q.dir === 1 ? o.h : o.h + Math.PI;
     }
   }
 }

@@ -276,7 +276,9 @@ vec3 coat(float r,float q){vec3 c=r<.24?vec3(.62,.60,.545):r<.52?vec3(.58,.50,.3
 const FACADE = /* glsl */`{
  float k=vB.x,s=vB.y,r1=fract(s*17.31),r2=fract(s*91.7),r3=fract(s*313.1),r4=fract(s*733.7); gWin=0.;gLit=0.;gLc=vec3(1.,.78,.5);
  vec3 N=normalize(vWN),Ta=normalize(vec3(N.z,1e-5,-N.x)),V=normalize(cameraPosition-vW); Ta.y=0.; vec3 base; float px=length(vec2(length(dFdx(vF.xy)),length(dFdy(vF.xy)))),far=clamp(1.35-px*.42,0.,1.);
- if(vB.w>.5){ vec2 p=vF.w>0.&&N.y>.9?vF.xy:vW.xz; at(p); TX t=${T('concrete', 'p')}; use(t); gB=flatB(t.n.xy); base=mix(vec3(.30,.28,.245),vec3(.42,.40,.36),r2); if(vRoof.g>.001) base=clamp(vRoof*1.12,vec3(.07),vec3(.72)); base*=t.c*(.86+.28*wn(p,.13));
+ if(vB.w>.5){ vec2 p=vF.w>0.&&N.y>.9?vF.xy:vW.xz; at(p); TX t=${T('concrete', 'p')}; use(t); gB=flatB(t.n.xy); base=mix(vec3(.30,.28,.245),vec3(.42,.40,.36),r2); if(vRoof.g>.001) base=clamp(vRoof*1.12,vec3(.07),vec3(.72)); base*=t.c*(.80+.24*wn(p,.13)+.16*wn(p,.9));
+  { vec2 j=abs(fract(p/vec2(1.05,7.5)+vec2(0.,h21(floor(p.xx/1.05))))-.5)*vec2(1.05,7.5), w=fwidth(p)*.75+.012; vec2 d=vec2(.525,3.75)-j; float seam=max(1.-smoothstep(0.,w.x*1.6,d.x),1.-smoothstep(0.,w.y*1.6,d.y))*clamp(.06/max(w.x,.012),0.,1.);
+    base*=1.-.22*seam; float pud=smoothstep(.62,.80,wn(p+r1*90.,.21)*.7+wn(p,.8)*.3); base*=1.-.26*pud; base=mix(base,base*vec3(1.12,1.,.82),smoothstep(.5,.8,wn(p+r2*50.,.07))*.5); }
   if(N.y>.9){ vec2 g=p/vec2(7.,6.)+r1,i=floor(g),q=(fract(g)-.5)*vec2(7.,6.); float on=step(.62,h21(i+s*40.)); vec2 e=abs(q)-vec2(1.1,.8); float b=on*(1.-smoothstep(-.05,.05,max(e.x,e.y))),sh=on*(1.-smoothstep(-.05,.25,max(abs(q.x-.35)-1.15,abs(q.y+.35)-.85))); base*=1.-.45*sh*(1.-b)*far; base=mix(base,vec3(.50,.50,.48),b*far*.8); }
   else if(k>4.5&&k<5.5) base=t.c*vec3(.66,.61,.50); }
  else {
