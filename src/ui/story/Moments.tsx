@@ -20,9 +20,10 @@ export function LicenceMoment({ name, look, day, onDone }: { name: string; look?
 export function YardPanel({ yard, count = yard?.of ?? 0, at = yard?.at ?? 0 }: { yard: Hud['yard']; count?: number; at?: number }) {
   const t = useWord(), { fmt, tr } = useUi(); if (!yard) return null;
   return <section class={`st-yard ${yard.test ? 'st-yard-test' : ''}`}>
-    <header><b>{t(yard.test ? 'yard_test' : 'yard')}</b>{count > 1 && <Dashes n={count} at={at} label={t('task_of', { n: fmt.num(at), of: fmt.num(count) })} />}<span>{t('points', { n: fmt.num(Math.round(yard.score)) })}</span></header>
-    <div role="status"><h2 dir="auto">{yard.title}</h2><p dir="auto">{yard.text}{!!yard.speed && <> <b>{t('reach', { n: tr('u_kmh', { n: fmt.num(yard.speed) }) })}</b></>}</p></div>
-    <footer>{!!yard.left && <b class="st-yard-left" role="timer">{t('left', { t: fmt.timer(yard.left) })}</b>}{yard.tries > 0 ? t('try_n', { n: fmt.num(yard.tries + 1) }) : t(yard.test ? 'yard_strict' : 'yard_help')}{yard.note && <small dir="auto">{yard.note}</small>}</footer>
+    <header><h2 dir="auto">{yard.title}</h2>{count > 1 && <Dashes n={count} at={at} label={t('task_of', { n: fmt.num(at), of: fmt.num(count) })} />}<span>{t('points', { n: fmt.num(Math.round(yard.score)) })}</span></header>
+    <p role="status" dir="auto"><span class="sr">{yard.title}. </span>{yard.text}{!!yard.speed && <> <b>{t('reach', { n: tr('u_kmh', { n: fmt.num(yard.speed) }) })}</b></>}</p>
+    <footer><span><b>{t(yard.test ? 'yard_test' : 'yard')}</b> {yard.tries > 0 ? t('try_n', { n: fmt.num(yard.tries + 1) }) : t(yard.test ? 'yard_strict' : 'yard_help')}</span>{!!yard.left && <b role="timer">{t('left', { t: fmt.timer(yard.left) })}</b>}</footer>
+    {yard.note && <small dir="auto">{yard.note}</small>}
   </section>;
 }
 /** Somebody else drives. */
