@@ -1,5 +1,17 @@
 # Gameplay
 
+## The story
+
+A new player picks the story or "I have a licence". The story starts at the airport with one suitcase. You find a flat, get your visa and Emirates ID, and earn the licence: eye test, lectures, theory test, yard test, road test. Your friend Arjun calls and writes, also while you drive. The phone keeps messages, documents, the licence steps and the to-do list.
+
+- Before the licence you drive only with an instructor, in a car with the learner sign. The map, free roam, missions and the showroom stay closed.
+- Yard: parallel, garage and 60 degree parking, hill start, emergency brake. The yard is part of the game and not on the real map.
+- A failed test costs the story nothing. You take it again.
+- After the licence comes a used car with a dent, and all missions open.
+- Settings lets you leave the story at any time. You then get the full licence.
+
+Details: [STORY.md](STORY.md), [LICENCE_JOURNEY.md](LICENCE_JOURNEY.md), [THEORY_TEST.md](THEORY_TEST.md), [YARD_TEST.md](YARD_TEST.md).
+
 ## Modes
 
 | Mode | What you do |
@@ -51,7 +63,7 @@ English, Arabic and Hindi cover the whole game: menus, missions, lessons, hazard
 
 ## Life
 
-You start with a small flat in Karama and one car. Drives pay money. You buy and repaint cars, repair damage, and buy homes. Each home moves your start point and garage, and pays rent when you own more than one. There is no real money in the game.
+Without the story you start with a small flat in Karama and one car. Drives pay money. You buy and repaint cars, repair damage, and buy homes. Each home moves your start point and garage, and pays rent when you own more than one. There is no real money in the game.
 
 ## Progress
 

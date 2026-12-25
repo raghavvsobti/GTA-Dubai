@@ -49,7 +49,7 @@ Start with [Product vision](docs/PRODUCT_VISION.md), [Architecture](docs/ARCHITE
 
 - Map: [Sources](docs/MAP_DATA_SOURCES.md), [Licences](docs/MAP_LICENSING.md), [Pipeline](docs/GIS_PIPELINE.md), [Validation per district](docs/MAP_VALIDATION.md), [World generation](docs/WORLD_GENERATION.md)
 - Driving: [Lane intelligence](docs/LANE_INTELLIGENCE.md), [Navigation](docs/NAVIGATION.md), [Physics](docs/VEHICLE_PHYSICS.md), [Traffic](docs/TRAFFIC_SIMULATION.md), [UAE rules](docs/UAE_DRIVING_RULES.md)
-- Game: [Gameplay](docs/GAMEPLAY.md), [Missions](docs/MISSIONS.md), [Design system](docs/DESIGN_SYSTEM.md), [Visual reference](docs/VISUAL_REFERENCE.md)
+- Game: [Gameplay](docs/GAMEPLAY.md), [Story](docs/STORY.md), [Licence journey](docs/LICENCE_JOURNEY.md), [Theory test](docs/THEORY_TEST.md), [Yard test](docs/YARD_TEST.md), [99 places](docs/SIGHTS.md), [Accounts](docs/ACCOUNTS.md), [Missions](docs/MISSIONS.md), [Design system](docs/DESIGN_SYSTEM.md), [Visual reference](docs/VISUAL_REFERENCE.md)
 - Engineering: [Technology decisions](docs/TECHNOLOGY_DECISIONS.md), [Performance](docs/PERFORMANCE.md), [Testing](docs/TESTING.md), [Deployment](docs/DEPLOYMENT.md), [API](docs/API_SPECIFICATION.md), [Database](docs/DATABASE_SCHEMA.md), [Costs](docs/INFRASTRUCTURE_COSTS.md)
 - Plan: [Roadmap](docs/ROADMAP.md), [Changelog](docs/CHANGELOG.md)
 
