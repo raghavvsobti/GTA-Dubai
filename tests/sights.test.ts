@@ -7,7 +7,7 @@ import type { World } from '../src/core/world';
 import { EF } from '../src/core/types';
 import { P } from '../src/game/content';
 import { Places } from '../src/game/places';
-import { ArcCamera, clearView, endPoint, findSights, RULE, seenIn, seenKey, sightRange, SightBook, SightRule, type Passer, type Sight, type SightsFile } from '../src/game/sights';
+import { ArcCamera, Blocks, clearView, endPoint, findSights, RULE, seenIn, seenKey, sightRange, SightBook, SightRule, type Passer, type Sight, type SightsFile } from '../src/game/sights';
 import { AWARDS, contentLines, SAY, TOURS, tourMissions, UI } from '../src/game/sightsText';
 import { bin, loadGraph } from './util';
 
@@ -28,6 +28,7 @@ describe('the 99 places', () => {
   test('a position on the map of the emirate', () => expect(fails(rows, r => tiles.has(`${Math.floor(r.x / 1000)}_${Math.floor(r.y / 1000)}`), r => `${r.x}, ${r.y}`)).toEqual([]));
   test('a source for the position and one for the state', () => { expect(fails(rows, r => r.src?.trim())).toEqual([]); expect(fails(rows, r => ['open', 'closed', 'moved', 'unverified'].includes(r.status) && r.status_src?.trim(), r => r.status)).toEqual([]); });
   test('the map file is up to date with the group files (pipeline/12_sights.py)', () => { expect(world.places.map(s => s.n).sort((a, b) => a - b)).toEqual(rows.map(r => r.n).sort((a, b) => a - b)); const at = new Map(world.places.map(s => [s.n, s])); expect(fails(rows, r => { const s = at.get(r.n); return s && s.id === r.id && s.status === r.status && s.ar === r.ar && s.hi === r.hi && s.look[0] === (r.look ?? ''); })).toEqual([]); });
+  test('a date of a check or of the source is a real day up to now', () => { const now = new Date(Date.now() + 864e5).toISOString().slice(0, 10); expect(fails(world.places, s => (!s.checked || /^20\d\d-\d\d-\d\d$/.test(s.checked)) && (!s.dated || /^20\d\d(-\d\d){0,2}$/.test(s.dated)) && s.checked <= now && s.dated <= now, s => `${s.checked} ${s.dated}`)).toEqual([]); });
   test('a place inside a building names it in three languages', () => expect(fails(world.places, s => !s.inside || s.inside.length === 3 && s.inside.every(Boolean), s => s.inside?.[0] ?? '')).toEqual([]));
   test('what you see, in three languages', () => expect(fails(world.places, s => s.look.length === 3 && s.look.every(Boolean))).toEqual([]));
 });
@@ -35,15 +36,17 @@ describe('the 99 places', () => {
 describe('roads and search', () => {
   let g: RoadGraph, places: Places; beforeAll(async () => { g = await loadGraph(); const i = JSON.parse(new TextDecoder().decode(await gunzip(await bin('places.json.gz')))); places = new Places(i.places, i.districts, g); });
   test('every drive ends on a public street that the router reaches', () => {
-    const from = g.snap(P.karama.x, P.karama.y)!, bad: string[] = []; for (const s of world.places) { const q = g.snap(s.ax, s.ay); if (!q || q.d > 6) { bad.push(`${tag(s.n)}: no public road at the end point`); continue; } if (g.cls[q.edge] < 2 && !(g.flags[q.edge] & EF.LINK)) bad.push(`${tag(s.n)}: the drive ends on a highway`); if (!g.route(from, q)) bad.push(`${tag(s.n)}: no route`); } expect(bad).toEqual([]);
+    // What Al Karama reaches also reaches what comes after it, so each route starts at the nearest place already reached. That keeps 99 routes short.
+    const done = [{ x: P.karama.x, y: P.karama.y, q: g.snap(P.karama.x, P.karama.y)! }], bad: string[] = [], left = world.places.map(s => ({ s, x: s.ax, y: s.ay, q: g.snap(s.ax, s.ay)! })).filter(({ s, q }) => { if (!q || q.d > 6) { bad.push(`${tag(s.n)}: no public road at the end point`); return false; } if (g.cls[q.edge] < 2 && !(g.flags[q.edge] & EF.LINK)) bad.push(`${tag(s.n)}: the drive ends on a highway`); return true; });
+    while (left.length) { let b = 1e12, L = 0, D = 0; left.forEach((l, i) => done.forEach((d, k) => { const w = Math.hypot(l.x - d.x, l.y - d.y); if (w < b) { b = w; L = i; D = k; } })); const [l] = left.splice(L, 1); if (g.route(done[D].q, l.q)) done.push(l); else bad.push(`${tag(l.s.n)}: no route`); } expect(bad).toEqual([]);
   });
   test('the end of the drive is near the place', () => expect(fails(world.places, s => s.walk <= 1500, s => `${s.walk} m`)).toEqual([]));
-  test('the search of the map finds each place by its three names', () => { const bad: string[] = []; for (const s of world.places) for (const q of [s.name, s.ar, s.hi]) { const h = places.search(q, 5); if (!h.some(p => p.x === Math.round(s.ax) && p.y === Math.round(s.ay))) bad.push(`${tag(s.n)}: ${q}`); } expect(bad).toEqual([]); });
+  test('the search of the map finds each place by its three names', () => { const bad: string[] = []; for (const s of world.places) for (const q of [s.name, s.ar, s.hi]) { const h = places.search(q, 5); if (!h.some(p => Math.abs(p.x - s.ax) < 1 && Math.abs(p.y - s.ay) < 1)) bad.push(`${tag(s.n)}: ${q}`); } expect(bad).toEqual([]); });
   test('tours: all stops exist and one route joins them', () => { const t = tourMissions(n => { const s = world.places.find(q => q.n === n); return s ? endPoint(s) : null; }); expect(t.map(m => m.id)).toEqual(TOURS.map(q => q.id)); for (const m of t) { const r = g.routeVia([m.from, ...m.via!, m.to].map(p => g.snap(p.x, p.y)!)); expect(r, m.id).toBeTruthy(); expect(r!.length / 1000, m.id).toBeGreaterThan(4); expect(r!.length / 1000, m.id).toBeLessThan(75); } });
 });
 
 type Ground = Pick<World, 'terrain' | 'buildingsNear'>;
-const sight = (o: Partial<Sight> = {}): Sight => ({ n: 1, id: 'a', group: 'g', name: 'Burj Khalifa', ar: 'برج خليفة', hi: 'बुर्ज ख़लीफ़ा', kind: 'landmark', tags: ['towers'], district: 'Downtown Dubai', x: 300, y: 60, h: 100, r: 20, ax: 300, ay: 6, walk: 54, model: null, status: 'open', checked: '', status_src: '', src: '', look: [], ...o });
+const sight = (o: Partial<Sight> = {}): Sight => ({ n: 1, id: 'a', group: 'g', name: 'Burj Khalifa', ar: 'برج خليفة', hi: 'बुर्ज ख़लीफ़ा', kind: 'landmark', tags: ['towers'], district: 'Downtown Dubai', x: 300, y: 60, h: 100, r: 20, ax: 300, ay: 6, walk: 54, model: null, status: 'open', checked: '', dated: '', status_src: '', src: '', look: [], ...o });
 const flat: Ground = { terrain: () => 0, buildingsNear: () => [] }, wall: Ground = { terrain: () => 0, buildingsNear: () => [{ t: { ox: 0, oy: 0 } as never, b: { h: 200, minx: 150, maxx: 170, miny: -400, maxy: 400, rings: [new Float32Array([150, -400, 170, -400, 170, 400, 150, 400])] } as never }] };
 /** Drives east along y = 0 and returns what counted. */
 function trip(s: Sight, o: { kmh?: number; limit?: number; cls?: number; from?: number; to?: number; stop?: number; lane?: number; world?: Ground }) {
@@ -54,6 +57,7 @@ describe('when a place counts', () => {
   test('passing it at a normal speed counts once, ahead of the car', () => { const x = trip(sight(), {}); expect(x.length).toBe(1); expect(x[0]).toBeGreaterThan(300 - sightRange(sight()) - 20); expect(x[0]).toBeLessThan(300); });
   test('speeding past does not count', () => { expect(trip(sight(), { kmh: 90, limit: 60 })).toEqual([]); expect(trip(sight(), { kmh: 62, limit: 60 }).length).toBe(1); });
   test('a building in the way hides it, and it counts after the building', () => { expect(clearView(wall, 0, 0, 1.4, sight())).toBe(false); expect(trip(sight(), { world: wall })[0]).toBeGreaterThan(165); });
+  test('a landmark model hides what is behind it, and never itself', () => { const s = sight({ model: 'me' }), tower = { id: 'tower', x: 160, y: 30, rot: 30, size: [60, 60], height: 300 }, me = { id: 'me', x: 300, y: 60, rot: 0, size: [40, 40], height: 100 }; const g = new Blocks([tower, me]).ground(flat, s, 900); expect(clearView(g, 0, 0, 1.4, s)).toBe(false); expect(clearView(new Blocks([me]).ground(flat, s, 900), 0, 0, 1.4, s)).toBe(true); expect(clearView(g, 300, -300, 1.4, s)).toBe(true); });
   test('a place behind you does not count', () => expect(trip(sight(), { from: 420 })).toEqual([]));
   test('a stop counts on a side street and in a car park, not in the lane of a main road and never on a highway', () => { const s = sight({ h: 5, x: 300, y: 200, ax: 300, ay: 170 }), o = { from: -200, to: 300, stop: 6, world: wall }; const near = { ...s, r: 1 }; expect(trip(near, o).length).toBe(1); expect(trip(near, { ...o, cls: 2 })).toEqual([]); expect(trip(near, { ...o, cls: 2, lane: -1 }).length).toBe(1); expect(trip(near, { ...o, cls: 0, lane: -1 })).toEqual([]); });
   test('a start beside a place is no visit: the car has to drive first', () => expect(trip(sight(), { from: 280, to: 281, stop: 20 })).toEqual([]));

@@ -16,7 +16,7 @@ export interface Sight {
   /** middle of the place */ x: number; y: number; /** height and half width, metres */ h: number; r: number;
   /** where a drive to the place ends, on a public road, and the metres from there on foot */ ax: number; ay: number; walk: number;
   /** building it is in, in three languages */ inside?: [en: string, ar: string, hi: string]; model: string | null;
-  status: SightStatus; /** day of the source for the state, '' when it names none */ checked: string; status_src: string; src: string;
+  status: SightStatus; /** day we checked the state, '' if nobody did */ checked: string; /** latest date the source names: a day, a month or a year, or '' */ dated: string; status_src: string; src: string;
   /** what you see, in one sentence. English first, then Arabic and Hindi when they are there */ look: string[];
 }
 export interface SightsFile { total: number; /** numbers without a row yet */ missing: number[]; places: Sight[] }
@@ -49,6 +49,21 @@ export function clearView(w: Pick<World, 'terrain' | 'buildingsNear'>, x: number
   for (let d = 10; d < end; d += 10) { const k = d / D, X = x + (s.x - x) * k, Y = y + (s.y - y) * k, z = eye + (top - eye) * k, g = w.terrain(X, Y); for (const { t, b } of w.buildingsNear(X, Y)) { const u = X - t.ox, v = Y - t.oy; if (z < g + b.h && u > b.minx && u < b.maxx && v > b.miny && v < b.maxy && inside(b.rings[0], u, v)) return false; } } return true;
 }
 
+export interface Mark { id: string; x: number; y: number; rot: number; size?: number[]; height?: number }
+type Ground = Pick<World, 'terrain' | 'buildingsNear'>;
+/** The map buildings plus the landmark models, which stand in none of the map tiles. Models narrow towards the top, so their boxes are a little smaller than their outline. The place itself never hides itself. */
+export class Blocks {
+  private box: { id: string; x: number; y: number; far: number; it: ReturnType<World['buildingsNear']>[number] }[] = [];
+  constructor(marks: Mark[]) {
+    for (const m of marks) { if (!m.size || !m.height) continue; const [l, w = l] = m.size, a = m.rot * Math.PI / 180, c = Math.cos(a) * .4, q = Math.sin(a) * .4, ring = new Float32Array([[-l, -w], [l, -w], [l, w], [-l, w]].flatMap(([u, v]) => [u * c - v * q, u * q + v * c])), X = ring.filter((_, i) => !(i & 1)), Y = ring.filter((_, i) => i & 1);
+      this.box.push({ id: m.id, x: m.x, y: m.y, far: Math.hypot(l, w) / 2 + 8, it: { t: { ox: m.x, oy: m.y }, b: { h: m.height * .9, minx: Math.min(...X), maxx: Math.max(...X), miny: Math.min(...Y), maxy: Math.max(...Y), rings: [ring] } } as never }); }
+  }
+  ground(w: Ground, s: Pick<Sight, 'x' | 'y' | 'r' | 'model'>, reach: number): Ground {
+    const near = this.box.filter(b => b.id !== s.model && Math.hypot(b.x - s.x, b.y - s.y) < reach + b.far && Math.hypot(b.x - s.x, b.y - s.y) > s.r * .9); if (!near.length) return w;
+    return { terrain: (x, y) => w.terrain(x, y), buildingsNear: (x, y) => { const l = near.filter(b => Math.abs(b.x - x) < b.far && Math.abs(b.y - y) < b.far); return l.length ? [...w.buildingsNear(x, y), ...l.map(b => b.it)] : w.buildingsNear(x, y); } };
+  }
+}
+
 /** What the rule needs to know about the car. cls and lane come from the road under it, null beside the roads. */
 export interface Passer { x: number; y: number; z: number; heading: number; /** m/s */ v: number; /** km/h, 0 when unknown */ limit: number; road: { cls: number; lane: number } | null }
 export const RULE = { /** seconds the car stands */ stop: 3, /** metres to the place when you stop */ near: 250, /** seconds the place is in view while you pass */ pass: 2.5, /** km/h over the limit that still count as normal */ over: 3, /** km/h under which nothing counts as passing */ slow: 8, /** metres driven before anything counts */ first: 150, /** half of the view ahead, radians */ view: 1.2 };
@@ -57,7 +72,7 @@ export const RULE = { /** seconds the car stands */ stop: 3, /** metres to the p
  *  Speed never helps: above the limit the time in view starts again. */
 export class SightRule {
   private held = new Map<number, number>(); private still = 0; private acc = 0; private driven = 0;
-  constructor(private list: Sight[]) {}
+  constructor(private list: Sight[], private blocks = new Blocks([])) {}
   reset() { this.held.clear(); this.still = this.acc = this.driven = 0; }
   /** Side streets and car parks are fine for a stop. The lanes of a main road are not, and a highway never is. */
   static mayStop(c: Passer) { return !c.road || c.road.cls >= 4 || c.road.cls >= 2 && c.road.lane < 0; }
@@ -67,7 +82,7 @@ export class SightRule {
     for (const s of this.list) {
       if (seen.has(s.n) || Math.abs(s.x - c.x) > 6000 || Math.abs(s.y - c.y) > 6000) continue; const d = gap(s, c.x, c.y);
       if (stop && d < RULE.near) { out.push(s); continue; }
-      const a = Math.atan2(s.y - c.y, s.x - c.x) - c.heading, by = calm && d < sightRange(s) && Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < RULE.view && (!w || clearView(w, c.x, c.y, c.z + 1.4, s)); if (!by) { this.held.delete(s.n); continue; }
+      const a = Math.atan2(s.y - c.y, s.x - c.x) - c.heading, by = calm && d < sightRange(s) && Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < RULE.view && (!w || clearView(this.blocks.ground(w, s, sightRange(s) + s.r), c.x, c.y, c.z + 1.4, s)); if (!by) { this.held.delete(s.n); continue; }
       const q = (this.held.get(s.n) ?? 0) + t; if (q < RULE.pass) this.held.set(s.n, q); else { this.held.delete(s.n); out.push(s); }
     }
     return out;
@@ -115,10 +130,10 @@ export interface SightHost {
 /** Everything the game does with the 99 places: the data, what the player has seen, the rewards, the tours and the camera of the Places screen. */
 export class SightBook implements SightsApi {
   list = new Store<Sight[]>([]); view = new Store<{ n: number; ready: boolean; night: boolean; failed?: boolean } | null>(null); total = 99;
-  private rule = new SightRule([]); private arc: ArcCamera | null = null; private run = 0; private tour: { stops: Sight[]; said: Set<number>; say: (typeof TOURS)[number]['say'] } | null = null; private wait: string[] = []; private waitT = 0; private P: Vector3 | null = null; private Q: Vector3 | null = null;
+  private rule = new SightRule([]); private blocks = new Blocks([]); private arc: ArcCamera | null = null; private run = 0; private tour: { stops: Sight[]; said: Set<number>; say: (typeof TOURS)[number]['say'] } | null = null; private wait: string[] = []; private waitT = 0; private P: Vector3 | null = null; private Q: Vector3 | null = null;
   constructor(private h: SightHost) {}
   /** Takes the file and returns the tours that its places allow. */
-  load(f: SightsFile): Mission[] { this.total = f.total; this.list.set(f.places); this.rule = new SightRule(f.places); return tourMissions(n => { const s = this.at(n); return s ? endPoint(s) : null; }); }
+  load(f: SightsFile, marks: Mark[] = []): Mission[] { this.total = f.total; this.list.set(f.places); this.blocks = new Blocks(marks); this.rule = new SightRule(f.places, this.blocks); return tourMissions(n => { const s = this.at(n); return s ? endPoint(s) : null; }); }
   at(n: number) { return this.list.value.find(s => s.n === n) ?? null; }
   from() { return this.h.car() ?? this.h.home(); }
   /** Is this point at one of the places? Then the book tells about it. */
@@ -155,7 +170,7 @@ export class SightBook implements SightsApi {
   orbit(dx: number, dy: number, zoom = 0) { this.arc?.orbit(dx, dy, zoom); }
   /** One frame of the place view. Returns false when the menu scene has the camera. */
   frame(dt: number, still: boolean): boolean {
-    if (!this.view.value) return false; const S = this.h.scene(), s = this.at(this.view.value.n)!, c = S.camera; S.update(s.x, s.y, 0, 0, dt); if (!this.arc) return true; const f = c.aspect < 1 ? 50 : 42; if (Math.abs(this.arc.aspect - c.aspect) > .05) this.arc.aim(S.world, c.aspect, f);
+    if (!this.view.value) return false; const S = this.h.scene(), s = this.at(this.view.value.n)!, c = S.camera; S.update(s.x, s.y, 0, 0, dt); if (!this.arc) return true; const f = c.aspect < 1 ? 50 : 42; if (Math.abs(this.arc.aspect - c.aspect) > .05) this.arc.aim(this.blocks.ground(S.world, s, 2200), c.aspect, f);
     const q = this.arc.step(dt, S.world, still), P = this.P ??= c.position.clone(), Q = this.Q ??= c.position.clone(); /* The plate covers the lower part of a tall screen. */ if (c.aspect < 1) c.setViewOffset(c.aspect * 1000, 1000, 0, 130, c.aspect * 1000, 1000); else if (c.view) c.clearViewOffset(); S.p(q.x, q.y, q.z, P); S.p(q.tx, q.ty, q.tz, Q); c.position.copy(P); c.up.set(0, 1, 0); c.lookAt(Q); if (c.fov !== f) { c.fov = f; c.updateProjectionMatrix(); } return true;
   }
 }

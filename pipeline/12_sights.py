@@ -5,7 +5,7 @@ Run after 06_build_index.py. It reads only the map in public/world and data/, no
   12_sights.py            write what is there and print what is missing
   12_sights.py --strict   the same, exit code 1 while a place is missing or a check fails
   12_sights.py --check    write nothing"""
-import collections, gzip, json, math, re, sys
+import collections, datetime, gzip, json, math, re, sys
 import numpy as np
 import overrides
 from config import ROOT, WORLD
@@ -16,7 +16,13 @@ LINK, BRIDGE, TUNNEL, ROUNDABOUT, PRIVATE, UNPAVED, MAIN, CLOSED = 2, 4, 8, 16, 
 STATUS, SRC = ("open", "closed", "moved", "unverified"), "sights"
 ARABIC, HINDI = re.compile("[\u0600-\u06ff]"), re.compile("[\u0900-\u097f]")
 norm = lambda s: " ".join(re.sub(r"[^a-z0-9\u0600-\u06ff\u0900-\u097f]+", " ", re.sub(r"['’]", "", (s or "").casefold())).split())
-day = lambda s: max(re.findall(r"20\d\d-\d\d-\d\d", s or ""), default="")
+MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split(); MON = r"(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*"
+
+def dates(text):
+    """(day we checked the state, date of the source). The first needs the word read or checked before a full date. The second is the latest date in the text up to today: a day, a month or a year."""
+    mon = lambda m: f"{MONTHS.index(m.lower()) + 1:02}"; t = re.sub(rf"\b(\d\d?) {MON} (20\d\d)", lambda m: f"{m[3]}-{mon(m[2])}-{int(m[1]):02}", text or ""); t = re.sub(r"/(20\d\d)/(\d\d)/(\d\d)/", r" \1-\2-\3 ", t); now = datetime.date.today().isoformat()
+    seen = re.findall(r"\b(?:read|checked)\b[^.;:]{0,25}?(20\d\d-\d\d-\d\d)", t, re.I); t = re.sub(r"https?://\S+", " ", t); t = re.sub(rf"\b{MON} (20\d\d)", lambda m: f"{m[2]}-{mon(m[1])}", t)
+    return max((d for d in seen if d <= now), default=""), max((d for d in re.findall(r"(?<![\d-])20\d\d(?:-\d\d(?:-\d\d)?)?(?![\d-])", t) if d <= now), default="")
 
 class Roads:
     """Every road the game may end a drive on: public, open to cars, above ground, and in the part of the network that connects both ways."""
@@ -80,7 +86,7 @@ def main():
         if inside and not (h and h[1] and h[2]): bad.append(f"{p['n']} {p['name']} ({r['group']}): the building \"{inside}\" needs an Arabic and a Hindi name under \"buildings\" in list.json")
         if walk > 1500: print(f"note: {p['name']} is {walk} m from the end of the drive")
         look = lst.get("look", {}).get(str(p["n"])); s = dict(n=p["n"], id=r["id"], group=r["group"], name=p["name"], ar=r.get("ar") or "", hi=r.get("hi") or "", x=round(x, 1), y=round(y, 1), ax=ax, ay=ay, walk=walk, h=round(m.get("height") or 14), r=round(math.hypot(*size) / 2), kind=r.get("kind") or "landmark", tags=p["tags"],
-                 model=r.get("model"), district=p.get("district") or D["districts"][int(np.argmin(np.hypot(*(xy - [r["x"], r["y"]]).T)))][0], status=r.get("status") or "unverified", checked=day(r.get("status_src")), status_src=r.get("status_src") or "", src=r.get("src") or "", look=[r.get("look") or "", *(look or [])])
+                 model=r.get("model"), district=p.get("district") or D["districts"][int(np.argmin(np.hypot(*(xy - [r["x"], r["y"]]).T)))][0], status=r.get("status") or "unverified", checked=dates(r.get("status_src"))[0], dated=dates(r.get("status_src"))[1], status_src=r.get("status_src") or "", src=r.get("src") or "", look=[r.get("look") or "", *(look or [])])
         if inside: s["inside"] = list(h or (inside, "", ""))
         S.append(s)
     gone = [p for p in lst["places"] if p["n"] not in rows]

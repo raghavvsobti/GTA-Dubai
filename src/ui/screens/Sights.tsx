@@ -15,7 +15,7 @@ const STATE: Record<Sight['status'], IconName> = { open: 'check', closed: 'close
 export const photoOf = (n: number) => `./assets/sights/${String(n).padStart(3, '0')}.webp`;
 
 const useWord = () => { const { lang } = useUi(); return (k: keyof typeof UI, p?: Record<string, string | number>) => inLang(UI[k], lang, p); };
-const useDay = () => { const { lang } = useUi(); return (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString(dict(lang).locale, { day: 'numeric', month: 'short', year: 'numeric' }); };
+const useDay = () => { const { lang } = useUi(); return (d: string) => new Date(`${d}${'-01-01'.slice(d.length - 4)}T12:00:00Z`).toLocaleDateString(dict(lang).locale, { year: 'numeric', ...(d.length > 4 ? { month: 'short' } : {}), ...(d.length > 7 ? { day: 'numeric' } : {}) }); };
 
 /** Picture with the number of the place, like an exit number on a sign. Without a picture the number stands alone. */
 function Photo({ s, big }: { s: Sight; big?: boolean }) {
@@ -23,7 +23,7 @@ function Photo({ s, big }: { s: Sight; big?: boolean }) {
   return <span class={`sight-pic ${big ? 'sight-pic-big' : ''}`} aria-hidden="true">{!gone && <img src={photoOf(s.n)} alt="" width={480} height={300} loading={big ? 'eager' : 'lazy'} decoding="async" onError={() => set(true)} />}<b>{s.n}</b></span>;
 }
 function State({ s }: { s: Sight }) {
-  const w = useWord(), day = useDay(); return <span class={`sight-state sight-${s.status}`}><Icon n={STATE[s.status]} size={16} /><span><b>{w(s.status)}</b>, {s.checked ? w('on', { d: day(s.checked) }) : w('undated')}</span></span>;
+  const w = useWord(), day = useDay(), { lang } = useUi(); return <span class={`sight-state sight-${s.status}`}><Icon n={STATE[s.status]} size={16} /><span><b>{w(s.status)}</b>{lang === 'ar' ? '، ' : ', '}{s.checked ? w('on', { d: day(s.checked) }) : s.dated ? w('dated', { d: day(s.dated) }) : w('undated')}</span></span>;
 }
 
 export function Sights({ sights }: { sights: SightsApi }) {
