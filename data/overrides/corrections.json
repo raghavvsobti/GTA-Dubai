@@ -1,1 +1,381 @@
-[]
+[
+  {
+    "id": "rta-2026-11-al-asayel",
+    "op": "edge.set",
+    "road": {
+      "name": "Al Asayel Street",
+      "box": [
+        55.2641,
+        25.1705,
+        55.3138,
+        25.2163
+      ],
+      "before": "2026-11-01"
+    },
+    "set": {
+      "speed": 80
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "RTA raised the limit between Oud Metha Street and Al Meydan Street.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/updating-the-maximum-speed-limits-on-5-key-streets-starting-from-1-november-2026 , RTA with Dubai Police, 21 October 2026, in force from 1 November 2026: \"from 60 to 80 km/h between Oud Maitha Street and Al Meydan Street\""
+  },
+  {
+    "id": "rta-2026-11-al-mustaqbal",
+    "op": "edge.set",
+    "road": {
+      "name": "Al Mustaqbal Street",
+      "box": [
+        55.2569,
+        25.1751,
+        55.2948,
+        25.2276
+      ],
+      "before": "2026-11-01"
+    },
+    "set": {
+      "speed": 70
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "RTA raised the limit between Sheikh Rashid Street and Al Meydan Street.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/updating-the-maximum-speed-limits-on-5-key-streets-starting-from-1-november-2026 , RTA with Dubai Police, 21 October 2026, in force from 1 November 2026: \"from 60 to 70 km/h between Sheikh Rashid Street and Al Meydan Street\""
+  },
+  {
+    "id": "rta-2026-11-latifa-bint-hamdan",
+    "op": "edge.set",
+    "road": {
+      "name": "Latifa Bint Hamdan Street",
+      "box": [
+        55.2302,
+        25.1441,
+        55.2612,
+        25.1593
+      ],
+      "before": "2026-11-01"
+    },
+    "set": {
+      "speed": 70
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "RTA raised the limit between Sheikh Zayed Road and Al Khail Road.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/updating-the-maximum-speed-limits-on-5-key-streets-starting-from-1-november-2026 , RTA with Dubai Police, 21 October 2026, in force from 1 November 2026: \"from 60 to 70 km/h between Sheikh Zayed Road and Al Khail Road\""
+  },
+  {
+    "id": "rta-2026-11-al-rebat",
+    "op": "edge.set",
+    "road": {
+      "name": "Al Rebat Street",
+      "ref": "D83",
+      "box": [
+        55.3532,
+        25.212,
+        55.4021,
+        25.23
+      ],
+      "before": "2026-11-01"
+    },
+    "set": {
+      "speed": 90
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "RTA cut the limit between Marrakech Street and Sheikh Mohammed bin Zayed Road.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/updating-the-maximum-speed-limits-on-5-key-streets-starting-from-1-november-2026 , RTA with Dubai Police, 21 October 2026, in force from 1 November 2026: \"from 100 to 90 km/h between Marrakech Street and Sheikh Mohammed bin Zayed Road\""
+  },
+  {
+    "id": "rta-2026-11-sheikh-sabah",
+    "op": "edge.set",
+    "road": {
+      "name": "Sheikh Sabah Al Ahmad Al Jaber Al Sabah Street",
+      "box": [
+        55.2786,
+        25.235,
+        55.2978,
+        25.2584
+      ],
+      "before": "2026-11-01"
+    },
+    "set": {
+      "speed": 70
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "RTA cut the limit between 2nd December Street and Khalid bin Al Waleed Street.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/updating-the-maximum-speed-limits-on-5-key-streets-starting-from-1-november-2026 , RTA with Dubai Police, 21 October 2026, in force from 1 November 2026: \"from 80 to 70 km/h between 2nd December Street and Khalid bin Al Waleed Street\""
+  },
+  {
+    "id": "rta-2024-09-sheikh-zayed-bin-hamdan",
+    "op": "edge.set",
+    "road": {
+      "name": "Sheikh Zayed bin Hamdan Al Nahyan Street",
+      "ref": "D54",
+      "box": [
+        55.4065,
+        25.1237,
+        55.466,
+        25.2286
+      ]
+    },
+    "set": {
+      "speed": 90
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "Pieces without a mapped limit between Academic City Roundabout and Al Khawaneej Street.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/raising-speed-limits-on-al-amardi-and-sheikh-zayed-bin-hamdan-al-nahyan-streets , RTA with Dubai Police, in force from 30 September 2024: \"Between Academic City Roundabout and Al Khawaneej Street, the maximum speed limit will be increased to 90 km/h\""
+  },
+  {
+    "id": "rta-2019-10-tripoli-90",
+    "op": "edge.set",
+    "road": {
+      "name": "Tripoli Street",
+      "ref": "D83",
+      "box": [
+        55.4056,
+        25.2019,
+        55.4402,
+        25.2125
+      ],
+      "before": "2026-01-04",
+      "was": 80
+    },
+    "set": {
+      "speed": 90
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "Pieces that still have the limit from before October 2019, or none.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/speed-limit-raised-to-100-km-h-of-tripoli-street , RTA with Dubai Police, in force from 25 October 2019: \"90 km/h in the sector from just before Nouakchott Street to Sheikh Mohammed bin Zayed Road\". Dubai Police still list Tripoli with 100 and 90 only (https://www.dubaipolice.gov.ae/app/home/information/street-speed-limits , page date 4 January 2026)."
+  },
+  {
+    "id": "rta-2019-10-tripoli-100",
+    "op": "edge.set",
+    "road": {
+      "name": "Tripoli Street",
+      "ref": "D83",
+      "box": [
+        55.4402,
+        25.1779,
+        55.5157,
+        25.202
+      ],
+      "before": "2026-01-04",
+      "was": 80
+    },
+    "set": {
+      "speed": 100
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "Pieces that still have the limit from before October 2019, or none.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/speed-limit-raised-to-100-km-h-of-tripoli-street , RTA with Dubai Police, in force from 25 October 2019: \"from 80 to 100 km/h in the sector from Emirates Road to just before Nouakchott Street\". Dubai Police still list Tripoli with 100 and 90 only (https://www.dubaipolice.gov.ae/app/home/information/street-speed-limits , page date 4 January 2026)."
+  },
+  {
+    "id": "rta-2017-10-sheikh-mohammed-bin-zayed",
+    "op": "edge.set",
+    "road": {
+      "name": "Sheikh Mohammed bin Zayed Road",
+      "ref": "E311",
+      "box": [
+        55.02,
+        24.86,
+        55.43,
+        25.289
+      ],
+      "before": "2026-01-04",
+      "was": 120
+    },
+    "set": {
+      "speed": 110
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "Short bridge pieces that still have the limit from before October 2017.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/ArchivedNews/ArchivedNewsDetails/archived+news+details/reducing-speed-limits-on-sheikh-mohammed-bin-zayed-road-emirates-road-takes-effect-this-sunday , RTA with Dubai Police, 13 October 2017, in force from 15 October 2017: \"from 120 k/h to 110 k/h across the sectors in Dubai\". Dubai Police list 110 for the whole road (https://www.dubaipolice.gov.ae/app/home/information/street-speed-limits , page date 4 January 2026)."
+  },
+  {
+    "id": "rta-2017-10-emirates-road",
+    "op": "edge.set",
+    "road": {
+      "name": "Emirates Road",
+      "ref": "E611",
+      "box": [
+        55.08,
+        24.79,
+        55.56,
+        25.215
+      ],
+      "before": "2026-01-04",
+      "was": 120
+    },
+    "set": {
+      "speed": 110
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "Short bridge pieces that still have the limit from before October 2017.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/ArchivedNews/ArchivedNewsDetails/archived+news+details/reducing-speed-limits-on-sheikh-mohammed-bin-zayed-road-emirates-road-takes-effect-this-sunday , RTA with Dubai Police, 13 October 2017, in force from 15 October 2017: \"from 120 k/h to 110 k/h across the sectors in Dubai\". Dubai Police list 110 for the whole road (https://www.dubaipolice.gov.ae/app/home/information/street-speed-limits , page date 4 January 2026)."
+  },
+  {
+    "id": "police-2026-01-al-quds",
+    "op": "edge.set",
+    "road": {
+      "name": "Al Quds Street",
+      "box": [
+        55.2,
+        24.95,
+        55.52,
+        25.31
+      ]
+    },
+    "set": {
+      "speed": 80
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "Pieces without a mapped limit. The official list has one limit for this street.",
+    "evidence": "https://www.dubaipolice.gov.ae/app/home/information/street-speed-limits , Dubai Police, page date 4 January 2026: \"Al Quds\", road speed 80"
+  },
+  {
+    "id": "police-2026-01-tunis",
+    "op": "edge.set",
+    "road": {
+      "name": "Tunis Street",
+      "box": [
+        55.2,
+        24.95,
+        55.52,
+        25.31
+      ]
+    },
+    "set": {
+      "speed": 80
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "Pieces without a mapped limit. The official list has one limit for this street.",
+    "evidence": "https://www.dubaipolice.gov.ae/app/home/information/street-speed-limits , Dubai Police, page date 4 January 2026: \"Tunisia\", road speed 80"
+  },
+  {
+    "id": "police-2026-01-beirut",
+    "op": "edge.set",
+    "road": {
+      "name": "Beirut Street",
+      "box": [
+        55.2,
+        24.95,
+        55.52,
+        25.31
+      ]
+    },
+    "set": {
+      "speed": 80
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "Pieces without a mapped limit. The official list has one limit for this street.",
+    "evidence": "https://www.dubaipolice.gov.ae/app/home/information/street-speed-limits , Dubai Police, page date 4 January 2026: \"Beirut\", road speed 80"
+  },
+  {
+    "id": "police-2026-01-al-nahda",
+    "op": "edge.set",
+    "road": {
+      "name": "Al Nahda Street",
+      "box": [
+        55.35,
+        25.25,
+        55.41,
+        25.285
+      ]
+    },
+    "set": {
+      "speed": 80
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "Pieces without a mapped limit. The official list has one limit for this street.",
+    "evidence": "https://www.dubaipolice.gov.ae/app/home/information/street-speed-limits , Dubai Police, page date 4 January 2026: \"Al Nahda\", road speed 80"
+  },
+  {
+    "id": "police-2026-01-manama",
+    "op": "edge.set",
+    "road": {
+      "name": "Manama Street",
+      "box": [
+        55.2,
+        24.95,
+        55.52,
+        25.31
+      ]
+    },
+    "set": {
+      "speed": 80
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "Pieces without a mapped limit. The official list has one limit for this street.",
+    "evidence": "https://www.dubaipolice.gov.ae/app/home/information/street-speed-limits , Dubai Police, page date 4 January 2026: \"Al Manama\", road speed 80"
+  },
+  {
+    "id": "police-2026-01-nad-al-hamar-road",
+    "op": "edge.set",
+    "road": {
+      "name": "Nad Al Hamar Road",
+      "box": [
+        55.2,
+        24.95,
+        55.52,
+        25.31
+      ]
+    },
+    "set": {
+      "speed": 80
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "Pieces without a mapped limit. The official list has one limit for this street.",
+    "evidence": "https://www.dubaipolice.gov.ae/app/home/information/street-speed-limits , Dubai Police, page date 4 January 2026: \"Nad Al Hamar\", road speed 80"
+  },
+  {
+    "id": "police-2026-01-nadd-al-hamar-street",
+    "op": "edge.set",
+    "road": {
+      "name": "Nadd Al Hamar Street",
+      "box": [
+        55.2,
+        24.95,
+        55.52,
+        25.31
+      ]
+    },
+    "set": {
+      "speed": 80
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "Pieces without a mapped limit. The official list has one limit for this street.",
+    "evidence": "https://www.dubaipolice.gov.ae/app/home/information/street-speed-limits , Dubai Police, page date 4 January 2026: \"Nad Al Hamar\", road speed 80"
+  },
+  {
+    "id": "police-2026-01-al-mina",
+    "op": "edge.set",
+    "road": {
+      "name": "Al Mina Street",
+      "box": [
+        55.2,
+        24.95,
+        55.52,
+        25.31
+      ]
+    },
+    "set": {
+      "speed": 80
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "Pieces without a mapped limit. The official list has one limit for this street.",
+    "evidence": "https://www.dubaipolice.gov.ae/app/home/information/street-speed-limits , Dubai Police, page date 4 January 2026: \"Al Minaa\", road speed 80"
+  }
+]

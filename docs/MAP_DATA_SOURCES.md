@@ -23,7 +23,7 @@ The version values come from `pipeline/config.py`.
 | Limit | Effect | What to do |
 | --- | --- | --- |
 | Lane tags are not complete | The game must guess some lane counts. | Mark guessed lanes in the tiles. Do not score lane rules on them. |
-| Speed limits can be old | Dubai changed five roads on 1 November 2026. It will change 20 roads on 1 March 2027. | Compare with [UAE_DRIVING_RULES.md](UAE_DRIVING_RULES.md). Rebuild after March 2027. |
+| Speed limits can be old | Dubai changed five roads on 1 November 2026. It will change 20 roads on 1 March 2027. | Official limits are in [SPEED_LIMITS.md](SPEED_LIMITS.md). Add the new limits after RTA publishes them. |
 | Ground height is about 30 metres per sample | It does not show bridges, tunnels or ramps. | Use road level data for these. |
 | Higher zooms add no detail | [Zoom 15 land data is a stretched copy](https://github.com/tilezen/joerd/blob/master/docs/data-sources.md) of about zoom 12. | Do not download above the zoom you need. |
 | Few buildings have a known height | Not measured yet. | Count real and guessed heights in the build report. |

@@ -18,6 +18,18 @@ fix = lambda op, **k: dict(id=k.pop("id", op), op=op, author="t", date="2026-12-
 E, inc = world(); E[2]["tl"] = "left|through"
 n, stale = ov.apply_edges(E, [fix("edge.set", src="w11@77", near=ll(500, 0), set=dict(lanes=[3, 0], speed=80)), fix("edge.set", id="old", src="w999@1", near=ll(0, 0), set=dict(speed=50)), fix("edge.close", src="w12@9", near=ll(450, -40))])
 assert n == 2 and E[2]["l"] == (3, 0) and E[2]["s"] == 80 and not E[2]["cf"] & 3 and E[2]["tl"] is None and E[3]["closed"] and [o["id"] for o, _ in stale] == ["old"]
+# A rule for a named road: estimates change, mapped limits only when their way is older than the date and still has the old value.
+names = [("Main Road", "", "D1"), ("Side Road", "", "")]; near = ll(-10, -300) + ll(950, 300); rule = lambda **k: [fix("edge.set", road=dict(name="main road", ref="D1", box=near) | k, set=dict(speed=90))]
+def rated():
+    E, _ = world()
+    for i, (n, c, cf, d) in enumerate(((0, 2, 2, "2026-12-01"), (0, 2, 0, "2024-05-01T00:00:00Z"), (0, 2, 0, "2026-12-01"), (0, 2, 2, "2024-05-01"), (1, 2, 2, "2024-05-01"))): E[i].update(n=n, c=c, cf=cf, date=d)
+    return E  # piece 3 is a ramp
+for road, want in ((dict(), [90, 60, 60, 60, 60]), (dict(before="2026-11-01"), [90, 90, 60, 60, 60]), (dict(before="2026-11-01", was=80), [90, 60, 60, 60, 60]), (dict(box=ll(450, -300) + ll(950, 300)), [60] * 5)):
+    E = rated(); _, stale = ov.apply_edges(E, rule(**road), names); assert [e["s"] for e in E] == want and not stale, (road, [e["s"] for e in E])
+E = rated(); ov.apply_edges(E, rule(), names); assert not E[0]["cf"] & 2
+E = rated(); E[0]["c"] = 4; ov.apply_edges(E, rule(), names); assert E[0]["s"] == 60
+E = rated(); ov.apply_edges(E, [fix("edge.set", id="one", src="w10", near=ll(100, 0), set=dict(speed=50))] + rule(), names); assert E[0]["s"] == 50
+for road in (dict(name="Gone Road"), dict(ref="D2"), dict(box=ll(2000, 0) + ll(3000, 100))): assert len(ov.apply_edges(rated(), rule(**road), names)[1]) == 1
 bans, stale = ov.add_bans(E, [fix("ban.add", src="w10", near=ll(390, 0), to_src="w12"), fix("ban.add", id="apart", src="w13", near=ll(200, -100), to_src="w12"), fix("ban.add", id="gone", src="w10", near=ll(0, 0), to_src="w77")])
 assert bans == [(1, 2, 3)] and [o["id"] for o, _ in stale] == ["apart", "gone"]
 

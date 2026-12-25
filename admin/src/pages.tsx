@@ -19,7 +19,7 @@ export function Review({ id, open }: { id: string | null; open: (id: string | nu
     <section class="list"><header class="bar"><h1>Corrections</h1><div class="seg">{(['all', 'draft', 'approved', 'published', 'rejected'] as const).map(s => <button class={cx(filter === s && 'on')} aria-pressed={filter === s} onClick={() => setFilter(s)}>{s === 'all' ? 'All' : s[0].toUpperCase() + s.slice(1)} <b>{count(s)}</b></button>)}</div></header>
       <Problem e={list.error} />
       {!rows.length ? <Empty>{list.busy ? 'Loading corrections' : filter === 'all' ? 'No corrections yet. Open the map, click a road and choose Edit values.' : `Nothing is ${filter}.`}</Empty>
-        : <table class="grid"><thead><tr><th scope="col">Change</th><th scope="col">Reason</th><th scope="col">Author</th><th scope="col">State</th></tr></thead><tbody>{rows.map(o => <tr class={cx(o.id === id && 'on')}><td><button class="link" onClick={() => open(o.id)}>{OPS[o.body.op]}</button><small>{o.body.src ?? o.body.landmark?.name ?? o.body.sign?.kind}</small></td><td class="wrap">{o.body.reason}</td><td>{o.body.author}<small>{o.body.date}</small></td><td><State s={o.state} /></td></tr>)}</tbody></table>}
+        : <table class="grid"><thead><tr><th scope="col">Change</th><th scope="col">Reason</th><th scope="col">Author</th><th scope="col">State</th></tr></thead><tbody>{rows.map(o => <tr class={cx(o.id === id && 'on')}><td><button class="link" onClick={() => open(o.id)}>{OPS[o.body.op]}</button><small>{o.body.src ?? o.body.road?.name ?? o.body.landmark?.name ?? o.body.sign?.kind}</small></td><td class="wrap">{o.body.reason}</td><td>{o.body.author}<small>{o.body.date}</small></td><td><State s={o.state} /></td></tr>)}</tbody></table>}
     </section>
     <section class="detail">{id ? <Correction key={id} id={id} changed={() => void list.reload()} gone={() => { open(null); void list.reload(); }} /> : <Empty>Choose a correction to review it.</Empty>}</section>
   </div>;
@@ -36,6 +36,7 @@ function Correction({ id, changed, gone }: { id: string; changed: () => void; go
     {b.set && <><Changes set={b.set} e={edge} />{o.state === 'published' && <p class="muted">Map now shows the last build, which may already contain this change.</p>}</>}
     <dl class="meta">
       {b.src && <><dt>Way</dt><dd>{way ? <a href={`https://www.openstreetmap.org/way/${way[1]}`} target="_blank" rel="noreferrer">{b.src}</a> : b.src}{b.all && ', whole way'}</dd></>}
+      {b.road && <><dt>Road</dt><dd>{b.road.name} {b.road.ref}, box {b.road.box.join(', ')}{b.road.before && `, mapped limits older than ${b.road.before}`}{b.road.was && ` that still say ${b.road.was}`}</dd></>}
       {b.to_src && <><dt>Into</dt><dd>{b.to_src}</dd></>}
       {b.landmark && <><dt>Landmark</dt><dd>{b.landmark.action} {b.landmark.name}{b.landmark.size && `, ${b.landmark.size.join(' by ')} m`}{b.landmark.height && `, ${b.landmark.height} m high`}</dd></>}
       {b.sign && <><dt>Sign</dt><dd>{b.sign.action} {b.sign.kind.replace(/_/g, ' ')} {b.sign.value}{b.sign.heading !== undefined && `, facing ${b.sign.heading}°`}</dd></>}

@@ -1,10 +1,12 @@
 /** Checks for map corrections. No Node imports: the admin page runs the same checks before it sends anything. */
 export type LonLat = [lon: number, lat: number];
 export interface EdgeSet { lanes?: [forward: number, back: number]; speed?: number; lane_width?: number; turn_lanes?: string; turn_lanes_back?: string }
+/** A rule for a named road inside a box. It changes estimates, and mapped limits that are older than `before`. */
+export interface RoadSpec { name: string; ref?: string; box: [west: number, south: number, east: number, north: number]; before?: string; was?: number }
 export interface LandmarkSpec { action: 'place' | 'remove'; name: string; name_ar?: string; rot?: number; size?: [length: number, width: number]; height?: number }
 export interface SignSpec { action: 'place' | 'remove'; kind: typeof SIGN_KINDS[number]; heading?: number; value?: string }
 export interface Correction {
-  id: string; op: typeof OPS[number]; src?: string; near?: LonLat; all?: boolean; set?: EdgeSet; to_src?: string; to_near?: LonLat;
+  id: string; op: typeof OPS[number]; src?: string; near?: LonLat; all?: boolean; road?: RoadSpec; set?: EdgeSet; to_src?: string; to_near?: LonLat;
   landmark?: LandmarkSpec; sign?: SignSpec; author: string; date: string; reason: string; evidence: string;
 }
 /** What an editor sends. The server adds id, author and date. */
@@ -37,7 +39,7 @@ export function checkCorrection(c: unknown): string[] {
   const err: string[] = [], op = c.op as Correction['op'];
   if (!OPS.includes(op)) return [`op must be one of ${OPS.join(', ')}.`];
   const allowed: Record<Correction['op'], string[]> = {
-    'edge.set': ['src', 'near', 'all', 'set'], 'edge.close': ['src', 'near', 'all'], 'ban.add': ['src', 'near', 'to_src', 'to_near'], landmark: ['near', 'landmark'], sign: ['near', 'sign', 'src', 'to_src'],
+    'edge.set': ['src', 'near', 'all', 'road', 'set'], 'edge.close': ['src', 'near', 'all'], 'ban.add': ['src', 'near', 'to_src', 'to_near'], landmark: ['near', 'landmark'], sign: ['near', 'sign', 'src', 'to_src'],
   };
   const unknown = (o: Obj, keys: string[], where: string) => { for (const k of Object.keys(o)) if (!keys.includes(k)) err.push(`${where}${k.slice(0, 40)} is not a known field here.`); };
   unknown(c, ['op', 'reason', 'evidence', ...allowed[op]], '');
@@ -49,8 +51,24 @@ export function checkCorrection(c: unknown): string[] {
   if (!text(c.evidence, 5, 1000)) err.push('evidence is required, 5 to 1000 characters.');
   else if (BLOCKED.test(c.evidence)) err.push('The evidence names a map provider that we may not copy from. See docs/MAP_LICENSING.md.');
   if (c.all !== undefined && typeof c.all !== 'boolean') err.push('all must be true or false.');
+  const road = op === 'edge.set' && c.road !== undefined;
   if (op === 'landmark' || op === 'sign') point('near');
-  else {
+  else if (road) {
+    const r = c.road;
+    if (c.src !== undefined || c.near !== undefined || c.all !== undefined) err.push('A correction names a road or a way, not both.');
+    if (!isObj(r)) err.push('road must be an object.');
+    else {
+      unknown(r, ['name', 'ref', 'box', 'before', 'was'], 'road.');
+      if (!text(r.name, 2, 80)) err.push('road.name is required, 2 to 80 characters.');
+      if (r.ref !== undefined && !text(r.ref, 1, 20)) err.push('road.ref must be 1 to 20 characters.');
+      const b = r.box;
+      if (!(Array.isArray(b) && b.length === 4 && num(b[0], 51, 56.6) && num(b[1], 22.4, 26.5) && num(b[2], b[0], 56.6) && num(b[3], b[1], 26.5))) err.push('road.box must be [west, south, east, north] inside the UAE.');
+      if (r.before !== undefined && !(typeof r.before === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.before) && !Number.isNaN(Date.parse(r.before)))) err.push('road.before must be a date like 2026-11-01.');
+      if (r.was !== undefined && !int(r.was, 5, 160)) err.push('road.was must be a whole number from 5 to 160.');
+      if (r.was !== undefined && r.before === undefined) err.push('road.was needs road.before.');
+    }
+    if (isObj(c.set) && Object.keys(c.set).some(k => k !== 'speed')) err.push('A rule for a road can only set speed.');
+  } else {
     if (!src(c.src)) err.push('src must be a source way id, for example w123456@7.');
     if (c.near !== undefined || c.all !== true) point('near');
   }

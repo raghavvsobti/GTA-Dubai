@@ -30,11 +30,28 @@ def match_edges(E, src, near, every=False):
     p = shapely.Point(xy(near))
     return [min(ids, key=lambda i: shapely.LineString(E[i]["P"]).distance(p))]
 
-def apply_edges(E, rows):
+def match_road(E, names, r):
+    """(pieces of a named road, those of them that the rule may change). A piece belongs to the road when its middle lies
+    in the box. Ramps and streets below secondary class never do: frontage roads often carry the name of the main road.
+    An estimate always changes. A mapped limit stays unless its way was last edited before `before`, and with `was`
+    only that old limit changes."""
+    west, south, east, north = r["box"]; hit = []
+    for e in E:
+        if e["n"] < 0 or e["c"] > 3 or e["f"] & LINK or norm(names[e["n"]][0]) != norm(r["name"]) or r.get("ref", names[e["n"]][2]) != names[e["n"]][2]: continue
+        m = shapely.LineString(e["P"]).interpolate(.5, normalized=True); lon, lat = _proj.transform(m.x, m.y, direction="INVERSE")
+        if west <= lon <= east and south <= lat <= north: hit.append(e)
+    old = lambda e: "before" in r and bool(e.get("date")) and e["date"][:10] < r["before"] and r.get("was", e["s"]) == e["s"]
+    return hit, [e["id"] for e in hit if e["cf"] & CF_SPEED or old(e)]
+
+def apply_edges(E, rows, names=()):
     stale = []; n = 0
-    for o in rows:
-        ids = match_edges(E, o["src"], o.get("near"), o.get("all"))
-        if not ids: stale.append((o, f"way {o['src']} is not in the network")); continue
+    for o in sorted(rows, key=lambda o: "road" not in o):  # a correction of one way beats the rule for its road
+        if "road" in o:
+            hit, ids = match_road(E, names, o["road"])
+            if not hit: stale.append((o, f"no road {o['road']['name']} in this box")); continue
+        else:
+            ids = match_edges(E, o["src"], o.get("near"), o.get("all"))
+            if not ids: stale.append((o, f"way {o['src']} is not in the network")); continue
         for i in ids:
             e = E[i]; n += 1
             if o["op"] == "edge.close": e["closed"] = True; continue
