@@ -86,7 +86,11 @@ def spread(V, T, rounds=80):
         a = next(iter(nx)); l = [a]; b = nx[a].pop(); nx = {k: q for k, q in nx.items() if q}
         while b != a and b in nx: l.append(b); c = nx[b].pop(); nx = nx if nx[b] else {k: q for k, q in nx.items() if q}; b = c
         loops.append(l)
-    B = np.array(max(loops, key=lambda l: np.linalg.norm(np.diff(V[l], axis=0), axis=1).sum())); L = np.linalg.norm(V[np.roll(B, -1)] - V[B], axis=1); t = np.r_[0, np.cumsum(L)[:-1]] / L.sum() * 2 * np.pi
+    own = len(T); n0 = n; long = lambda l: np.linalg.norm(np.diff(V[l], axis=0), axis=1).sum(); out = max(loops, key=long)
+    for l in loops:  # a fan in every inner hole keeps its borders apart
+        if l is not out and len(l) > 2: V = np.vstack([V, V[l].mean(0)]); q = np.array(l); T = np.vstack([T, np.column_stack([np.roll(q, -1), q, np.full(len(q), n)])]); n += 1
+    e = np.stack([T, np.roll(T, -1, 1)], -1).reshape(-1, 2)
+    B = np.array(out); L = np.linalg.norm(V[np.roll(B, -1)] - V[B], axis=1); t = np.r_[0, np.cumsum(L)[:-1]] / L.sum() * 2 * np.pi
     w = np.maximum(1 / np.maximum(np.linalg.norm(V[e[:, 0]] - V[e[:, 1]], axis=1), 1e-3), 1e-3); W = coo_matrix((np.r_[w, w], (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), (n, n)).tocsr(); free = np.ones(n, bool); free[B] = False; area = np.linalg.norm(np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), axis=1) / 2; r = np.sqrt(area.sum() / np.pi); U = np.zeros((n, 2)); U[B] = np.column_stack([np.cos(t), np.sin(t)]) * r; Lp = diags(np.asarray(W.sum(1)).ravel()) - W; f = np.nonzero(free)[0]; fix = splu(Lp[f][:, f].tocsc()); rhs = -(Lp[f][:, B] @ U[B]); U[f] = np.column_stack([fix.solve(rhs[:, i]) for i in (0, 1)])
     # true shape of every triangle in its own plane
     a, b, c = V[T[:, 0]], V[T[:, 1]], V[T[:, 2]]; x = np.linalg.norm(b - a, axis=1); ex = (b - a) / np.maximum(x, 1e-9)[:, None]; cx = ((c - a) * ex).sum(1); cy = 2 * area / np.maximum(x, 1e-9); P = np.zeros((len(T), 3, 2)); P[:, 1, 0] = x; P[:, 2, 0] = cx; P[:, 2, 1] = cy
@@ -102,7 +106,7 @@ def spread(V, T, rounds=80):
         E = np.stack([U[I[i]] - U[J[i]] for i in range(3)], 1); Ds = np.stack(D, 1); S = np.einsum('ti,tia,tib->tab', cot, E, Ds); ua, sv, vt = np.linalg.svd(S); g = np.sign(np.linalg.det(ua @ vt)); ua[:, :, 1] *= g[:, None]; R = ua @ vt; b2 = np.zeros((n, 2))
         for i in range(3): d = (cot[:, i] * pull)[:, None] * np.einsum('tab,tb->ta', R, D[i]); np.add.at(b2, I[i], d); np.add.at(b2, J[i], -d)
         U = np.column_stack([solve.solve(b2[:, i]) for i in (0, 1)]); X = np.stack([U[T[:, 1]] - U[T[:, 0]], U[T[:, 2]] - U[T[:, 0]]], -1); Y = np.stack([P[:, 1], P[:, 2]], -1); M = X @ np.linalg.inv(Y + np.eye(2) * 1e-9)
-    return U, np.linalg.det(M)
+    return U[:n0], np.linalg.det(M)[:own]
 
 
 def flat(V, T, seg, deep=2):

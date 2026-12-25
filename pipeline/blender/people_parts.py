@@ -24,6 +24,9 @@ def unwarp(uv, V, T, at, r, gain):
     C = V[T].mean(1); c = uv[np.argmin(((C - at) ** 2).sum(1))].mean(0); d = uv - c; q = np.linalg.norm(d, axis=-1, keepdims=True); return c + d * (1 + (gain - 1) * r / (r + q))
 
 
+def unit3(a, b): a, b = np.radians(a), np.radians(b); return np.array([np.sin(a) * np.cos(b), np.sin(b), np.cos(a) * np.cos(b)])
+
+
 def head_uv(v, t, size):
     """Unfolding of the head: face, back of the head, ears, neck, and pockets in small pieces. The face gets the most room."""
     import people_bl as bl
@@ -31,7 +34,13 @@ def head_uv(v, t, size):
     seg[y < -13.6 - .35 * (z + 4)] = 5; seg[(seg == 0) & (z < -10.6 - .18 * (y - 2))] = 6; q = ((cx / 7.45) ** 2 + ((y - 4.2) / 7.4) ** 2 + ((z + 9.5) / 8.9) ** 2) > 1.05; er = (np.abs(y + .7) < 4.9) & (np.abs(z + 9.4) < 3.7) & q & (cx > np.interp(y, [-5.6, -3, 0, 2, 4], [7.15, 7.1, 7.0, 6.95, 6.7])); seg[er] = 1 + (c[er, 0] > 0)
     cy, g = slit(c[:, 0]); seg[(cx < 2.6) & (np.abs(y - cy) < .6) & (z < np.where(np.abs(y - cy) < .22, .6, .10) - .25 * cx ** 1.2) & (z > -3.6)] = 3
     for s in (1, -1): seg[(((c - EYE * [s, 1, 1]) ** 2).sum(1) < 1.5) | ((np.linalg.norm(c - EYE * [s, 1, 1], axis=1) < 1.75) & (n[:, 2] < .1))] = 4
-    seg = bl.calm(t, seg); uv, isl, bad = bl.flat(v + morphs(v, 0., ('open',))['open'] * .8, t, seg); area = np.array([seg[isl == k][0] for k in range(isl.max() + 1)]); cnt = np.bincount(isl)
+    # what nobody can see from outside with a closed mouth lies in its own islands: gums, back of the lips, eye pockets
+    from mathutils import Vector
+    q = v + close_mouth(v); T = bl.tree(q, t); C = q[t].mean(1); m = np.cross(q[t][:, 1] - q[t][:, 0], q[t][:, 2] - q[t][:, 0]); m /= np.maximum(np.linalg.norm(m, axis=1, keepdims=True), 1e-9); way = [unit3(a, b) for a in (-50, -25, 0, 25, 50) for b in (-50, -25, 0, 25, 50)]
+    for i in np.nonzero((seg == 0) & (((cx < 3.2) & (np.abs(y - cy) < 1.3) & (z < 1.8)) | (np.linalg.norm(c - EYE * np.column_stack([np.where(c[:, 0] < 0, -1, 1), 0 * cx + 1, 0 * cx + 1]), axis=1) < 2.2)))[0]:
+        o = Vector(C[i] + m[i] * .012)
+        if not any(m[i] @ d > .02 and T.ray_cast(o, Vector(d), 9)[0] is None for d in way): seg[i] = 3 if y[i] < -4 else 4
+    seg = bl.calm(t, seg); uv, isl, bad = bl.flat(v + morphs(v, 0., ('open',))['open'] * 1.5, t, seg); area = np.array([seg[isl == k][0] for k in range(isl.max() + 1)]); cnt = np.bincount(isl)
     for k, at, gain in ((max((k for k in range(len(cnt)) if area[k] == 0), key=lambda k: cnt[k]), [0, -2.5, 1], 2.4),): m = isl == k; uv[m] = unwarp(uv[m], v, t[m], at, 8, gain)
     uv, k = bl.pack(uv, isl, np.where(cnt < 60, .4, np.select([area == 0, area < 3, area == 5, area == 6], [1., 1.2, .45, .75], .5)), size, 20); return uv, k, isl.max() + 1, bad
 

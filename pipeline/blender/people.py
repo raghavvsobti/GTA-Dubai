@@ -25,8 +25,8 @@ def split_uv(T, uv, attrs):
 
 # ---- heads -----------------------------------------------------------------------------------------------------
 SIZE = 4096
-LEVELS = 4  # 0 near on ultra and high, 1 near on medium, 2 near on low and far on high, 3 far on medium and low
-HEAD = (15000, 7000, 3000, 1000)
+LEVELS = 4  # 0 near on ultra and high, 1 near on medium, 2 near on low, 3 far everywhere
+HEAD = (15000, 7000, 3000, 1600)
 def step_head():
     """Shape, unfolding and baked normals. The skin follows in step_skin, which needs no Blender."""
     for body, f in (('a', 0.), ('b', 1.)):
@@ -81,7 +81,7 @@ def step_arm():
     bl.scene(); V, T = pp.arm(.095).mesh(); J = pp.bones('a'); sh, wr = J['armL'][1], J['handL'][1]; V, T, _ = bl.cut_plane(V, T, sh + pp.ARM * 9, -pp.ARM); say('arm', len(T)); h = (V - wr) @ pp.HAND; w = .06 + .9 * smooth(1, -4, h[:, 1]) - .25 * smooth(-2, -6, h[:, 1]) * smooth(-9, -7, h[:, 1])
     def seg(v, t): c = (v[t].mean(1) - wr) @ pp.HAND; N = np.cross(v[t][:, 1] - v[t][:, 0], v[t][:, 2] - v[t][:, 0]) @ pp.HAND; return np.where(c[:, 1] > 2, 2, (N[:, 0] < 0) * 1)
     def side(v, t): s, th, _ = pc.along(v[t].mean(1)); return np.where(np.abs(th) > 1.5, 1 + (th > 0), 0) * (s < pc.LS + pc.LE - 2)
-    S = 2048; d, b, ((v, t, uv), k) = piece('arm', V, T, (4600, 2100, 1000, 380), seg, side, S, {0: 1, 1: 1, 2: .5}, .4, w, 3); d.update({f'nail{l}': pp.nail(d[f'V{l}']) for l in range(LEVELS)}); y, x, (P, N), tr = bl.places(t, uv, S, (v, bl.normals(v, t)), 10); s, th, _ = pc.along(P); H = (P - wr) @ pp.HAND; n = N @ pp.HAND; back = smooth(-.2, .5, n[:, 0]); palm = 1 - smooth(-.5, .1, n[:, 0]); hand = smooth(1, -1.5, H[:, 1]); nail = pp.nail(P); c = np.ones((len(y), 3), np.float32)
+    S = 2048; d, b, ((v, t, uv), k) = piece('arm', V, T, (4600, 2100, 1000, 500), seg, side, S, {0: 1, 1: 1, 2: .5}, .4, w, 3); d.update({f'nail{l}': pp.nail(d[f'V{l}']) for l in range(LEVELS)}); y, x, (P, N), tr = bl.places(t, uv, S, (v, bl.normals(v, t)), 10); s, th, _ = pc.along(P); H = (P - wr) @ pp.HAND; n = N @ pp.HAND; back = smooth(-.2, .5, n[:, 0]); palm = 1 - smooth(-.5, .1, n[:, 0]); hand = smooth(1, -1.5, H[:, 1]); nail = pp.nail(P); c = np.ones((len(y), 3), np.float32)
     def tint(q, a): c[:] *= 1 - np.clip(q, 0, 1)[:, None] * (1 - np.array(a, np.float32))
     big, mid, fine = pf.fbm(P, .25, 1), pf.fbm(P, 1.1, 2), pf.fbm(P, 4.5, 3, 3); tint(.4 + .4 * big, (.93, .89, .87)); tint(mid * .4, (.90, .84, .81)); tint((fine - .2) * .5, (.85, .76, .72)); tint(palm * hand * .75, (1.18, 1.05, 1.06)); tint(palm * hand * np.clip(mid + .3, 0, 1) * .5, (1.02, .84, .82)); rel = np.zeros(len(y), np.float32); cr, ce, _ = pf.cells(P, .075, 4); cr2, ce2, _ = pf.cells(P, .16, 5, (1.6, .7, 1)); rel -= .0030 * smooth(.32, 0, ce - cr) * (1 - nail) + .0035 * smooth(.3, 0, ce2 - cr2) * back * hand
     for f in [*pp.FINGER, pp.THUMB]:  # creases over the joints
@@ -99,7 +99,7 @@ def step_arm():
 def step_shoes():
     bl.scene()
     for k in ('formal', 'sneaker'):
-        V, T = pp.shoe(k, .10).mesh(); V, T, _ = bl.cut_plane(V, T, [0, 12.5, 0], [0, 1, 0]); say('shoe', k, len(T)); d, b, _ = piece(k, V, T, (2300, 1000, 480, 200), lambda v, t: np.where(bl.normals(v, t)[t].mean(1)[:, 1] < -.75, 1, 0), lambda v, t: np.where(v[t].mean(1)[:, 2] < -1, 1 + (v[t].mean(1)[:, 0] > 9.7), 0), 2048, {0: 1, 1: .5}, .4); png(k + '_n', b[..., :3]); png(k + '_c', np.dstack([.4 + .6 * b[..., 3], np.full_like(b[..., 3], .3), np.full_like(b[..., 3], .5)])[::2, ::2])
+        V, T = pp.shoe(k, .10).mesh(); V, T, _ = bl.cut_plane(V, T, [0, 12.5, 0], [0, 1, 0]); say('shoe', k, len(T)); d, b, _ = piece(k, V, T, (2300, 1000, 480, 260), lambda v, t: np.where(bl.normals(v, t)[t].mean(1)[:, 1] < -.75, 1, 0), lambda v, t: np.where(v[t].mean(1)[:, 2] < -1, 1 + (v[t].mean(1)[:, 0] > 9.7), 0), 2048, {0: 1, 1: .5}, .4); png(k + '_n', b[..., :3]); png(k + '_c', np.dstack([.4 + .6 * b[..., 3], np.full_like(b[..., 3], .3), np.full_like(b[..., 3], .5)])[::2, ::2])
         save(k, **{f'sole{l}': (d[f'V{l}'][:, 1] < (1.0 if k == 'formal' else 2.35) + .010 * np.clip(d[f'V{l}'][:, 2] - 11, 0, None) ** 2) * 1. for l in range(LEVELS)}, **d)
 
 
@@ -232,7 +232,7 @@ def sizes():
     json.dump(NATIVE, open(f'{TMP}/pictures.json', 'w'))
 
 
-TIERS = dict(high=(0, 2), medium=(1, 3), low=(2, 3))
+TIERS = dict(high=(0, 3), medium=(1, 3), low=(2, 3))
 def step_pack():
     """One file per quality level with the near and the far figure. Pictures stay outside, see people_pack.mjs."""
     import json, people_anim as pa, people_hair as ph

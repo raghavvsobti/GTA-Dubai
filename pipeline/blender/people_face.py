@@ -83,7 +83,7 @@ def cells(P, s, seed=1, stretch=(1, 1, 1)):
 
 
 def lipmask(P, f=0.):
-    x = np.abs(P[..., 0]); y = P[..., 1]; t = np.clip(x / 2.5, 0, 1); up = -6.10 + .12 * np.exp(-((x - .48) / .30) ** 2) - .09 * np.exp(-(x / .20) ** 2) - .86 * t ** 1.9; dn = -8.02 - .05 * f + .96 * t ** 2.6; e = .07; return smooth(-e, e, up - y) * smooth(-e, e, y - dn) * smooth(2.62, 2.35, x) * smooth(-1.6, -.6, P[..., 2])
+    x = np.abs(P[..., 0]); y = P[..., 1]; t = np.clip(x / 2.5, 0, 1); up = -6.10 + .12 * np.exp(-((x - .48) / .30) ** 2) - .09 * np.exp(-(x / .20) ** 2) - .86 * t ** 1.9; dn = -8.02 - .05 * f + .96 * t ** 2.6; e = .07; return smooth(-e, e, up - y) * smooth(-e, e, y - dn) * smooth(2.62, 2.35, x) * smooth(-3.0, -1.8, P[..., 2])
 
 
 def tone(P, N, f=0., age=.35, seed=5):
@@ -95,7 +95,7 @@ def tone(P, N, f=0., age=.35, seed=5):
     tint(np.clip(G((3.2, -.95, .1), (1.5, .55, 1.2)) + G((1.7, -.5, .2), (.5, .7, .8)) * .8, 0, 1) * (.42 + .3 * age), (.76, .68, .70)); tint(G((3.2, .85, .1), (1.7, .5, 1.2)) * .5, (.82, .72, .70)); tint(G((0, -6.4, 1), (2.8, 1.7, 2.5)) * .26, (.86, .80, .76)); tint(G((0, 4.6, 0), (4.6, 2.8, 5)) * .30, (.88, .85, .83)); tint(G((5.6, 1.6, -4), (1.2, 2, 3)) * .3, (.86, .82, .80)); tint(smooth(-10.5, -13, y) * .5, (.90, .84, .80)); tint(G((3.1, 1.3, .3), (1.6, .35, 1)) * .25, (1.08, 1.06, 1.04))
     tint(np.clip(.5 + .6 * big, 0, 1) * .55, (.93, .885, .86)); tint(np.clip(mid, 0, 1) * .45, (.90, .84, .81)); tint(np.clip(-mid, 0, 1) * .3, (1.05, 1.03, 1.0)); tint(np.clip(fine - .25, 0, 1) * .55, (.84, .74, .70)); tint(np.clip(-fine - .3, 0, 1) * .4, (1.06, 1.05, 1.02))
     d, _, i = cells(P, 1.7, 9); k = np.sin(i * 12.9898) * 43758.5; k = k - np.floor(k); tint(smooth(.045 + .05 * (k > .93), .02, d) * (k > .80) * (.4 + .5 * (k > .9)), (.40, .28, .24))  # moles and freckles
-    lip = lipmask(P, f); tint(lip, (.86, .66 - .10 * f, .65 - .07 * f)); w = np.clip(fbm(P * [4.5, .6, 1.5], .9, seed + 5, 2) + .25, 0, 1); tint(lip * w * .55, (.80, .70, .70)); tint(lip * smooth(-6.7, -6.2, y) * .30, (.80, .74, .74)); cy = slit(P[..., 0])[0]; tint(np.exp(-((y - cy) / .09) ** 2) * smooth(2.5, 2.1, x) * smooth(-3, -1, z), (.45, .26, .25)); tint(np.exp(-((y - cy) / .5) ** 2) * (x < 2.4) * smooth(.35, -.25, z), (.30, .13, .13))
+    lip = lipmask(P, f); tint(lip, (.86, .66 - .10 * f, .65 - .07 * f)); w = np.clip(fbm(P * [4.5, .6, 1.5], .9, seed + 5, 2) + .25, 0, 1); tint(lip * w * .55, (.80, .70, .70)); tint(lip * smooth(-6.7, -6.2, y) * .30, (.80, .74, .74)); cy = slit(P[..., 0])[0]; tint(np.exp(-((y - cy) / .09) ** 2) * smooth(2.5, 2.1, x) * smooth(-3, -1, z), (.45, .26, .25)); tint(np.exp(-((y - cy) / .5) ** 2) * (x < 2.4) * smooth(.35, -.25, z) * smooth(-5, -4, z), (.30, .13, .13))
     u, l = lids(x, f); m = (x > 1.5) & (x < 5) & (z < .4); near = np.exp(-(np.minimum(np.abs(y - u), np.abs(y - l)) / .10) ** 2) * m * face; tint(near * .55, (.62, .42, .40)); tint(G((1.80, -.22, -.7), (.24, .22, .4)), (.95, .52, .48)); r = np.sqrt(((np.stack([x, y, z], -1) - EYE) ** 2).sum(-1)); tint(smooth(1.30, 1.22, r) * .8, (.80, .42, .40))
     q = P.reshape(-1, 3); o = pores(q)[0].reshape(x.shape); tint(o * oily(P) * .42, (.76, .66, .62)); return np.clip(c, 0, 1.4), lip
 

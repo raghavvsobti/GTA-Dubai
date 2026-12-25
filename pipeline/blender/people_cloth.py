@@ -59,7 +59,24 @@ def NECK(tilt=.42, y=148.0, z=-1.5, r=7.7):
 
 
 
-onarm = lambda X, m=0.: np.minimum(*outside(X)) - m
+LIFT = 0.
+def onarm(X, m=0.):
+    if not LIFT: return np.minimum(*outside(X)) - m
+    a = X - g('armL'); s = a @ ARM; return np.where((s > 10) & (np.linalg.norm(a - s[..., None] * ARM, axis=-1) < 14), 1., -1.) - m
+
+
+class lifted:
+    """While this is open, everything here speaks of a body with its arms lifted by some degrees, as a tailor cuts sleeves."""
+    def __init__(self, deg): self.deg = deg
+    def __enter__(self):
+        global ARM, FORE, LIFT
+        self.old = ARM, FORE, dict(JA); a = np.radians(self.deg); R = np.array([[np.cos(a), -np.sin(a), 0], [np.sin(a), np.cos(a), 0], [0, 0, 1]]); o = g('armL'); ARM, FORE, LIFT = R @ ARM, R @ FORE, self.deg
+        for n in ('foreL', 'handL'): p, at = JA[n]; JA[n] = (p, o + R @ (at - o))
+    def __exit__(self, *a):
+        global ARM, FORE, LIFT
+        ARM, FORE, J = self.old; LIFT = 0.; JA.clear(); JA.update(J)
+
+
 SLEEVE = lambda s: (lambda V: np.where(onarm(along(V)[2]) > 0, along(V)[0] - s, -9), lambda V: np.where((along(V)[0] > LS)[:, None], FORE, ARM) * np.column_stack([np.where(V[:, 0] < 0, -1, 1), np.ones(len(V)), np.ones(len(V))]))
 HEM = lambda y: (lambda V: y - V[:, 1], [0, -1, 0])
 
@@ -112,8 +129,8 @@ def trim_legs(kind, R):
 def make(kind, body, cut=False):
     """Returns the fallen garment: V, quads, R = place before the fall. cut = only the cut: V, quads, where pinned points go, pins, stuff."""
     c = Clay([0, -2, -34], [62, 156, 34], dict(kandura=1.05, kurta=1.0, trousers=.92, jeans=.92).get(kind, .88)); long = LS + LE + .8; low = kind in ('trousers', 'jeans')
-    if kind == 'shirt': torso(c, .9, 1.2, 92); sleeve(c, (7.4, 6.4, 5.9, 4.6), long); open_ = lambda V: np.where(V[:, 2] > 0, np.interp(V[:, 1], [138.6, 139.5, 145, 150], [-9, .15, 2.2, 4.2]) - np.abs(V[:, 0]), -9); t = [NECK(), SLEEVE(long), HEM(94), (open_, lambda V: np.column_stack([-np.sign(V[:, 0]), 0 * V[:, 0], 0 * V[:, 0]]))]; o = dict(grow=.02, bend=.35)
-    if kind == 'tee': torso(c, 1.6, 1.7, 84); sleeve(c, (7.7, 7.5), 20); t = [NECK(.5, 146.2), SLEEVE(20), HEM(89)]; o = dict(grow=.02, bend=.3)
+    if kind == 'shirt': torso(c, .9, 1.2, 92); sleeve(c, (7.4, 6.4, 5.9, 4.6), long); open_ = lambda V: np.where(V[:, 2] > 0, np.interp(V[:, 1], [138.6, 139.5, 145, 150], [-9, .15, 2.2, 4.2]) - np.abs(V[:, 0]), -9); t = [NECK(), SLEEVE(long), HEM(94), (open_, lambda V: np.column_stack([-np.sign(V[:, 0]), 0 * V[:, 0], 0 * V[:, 0]]))]; o = dict(grow=.008, bend=.8)
+    if kind == 'tee': torso(c, 1.6, 1.7, 84); sleeve(c, (7.7, 7.5), 20); t = [NECK(.5, 146.2), SLEEVE(20), HEM(89)]; o = dict(grow=0., bend=1.2)
     if kind == 'hoodie': torso(c, 3.2, 3.2, 88); sleeve(c, (9.2, 8.2, 7.8, 5.6), long); t = [NECK(.42, 147.4), SLEEVE(long), HEM(91)]; o = dict(grow=.045, bend=4, mass=.4)
     if kind == 'kurta': torso(c, 1.6, 1.8, 46, (22.5, 16.5)); sleeve(c, (7.8, 7.0, 6.6, 5.8), long); t = [NECK(), SLEEVE(long), HEM(55), (lambda V: np.where(np.abs(V[:, 0]) > 9, (78 - V[:, 1]) * .045 - np.abs(V[:, 2] + .6), -9), [0, 0, 0])]; o = dict(grow=.02, bend=.35)
     if kind == 'kandura': torso(c, 2.4, 2.6, 0, (27, 21)); sleeve(c, (8.6, 8.4, 8.2, 8.0), long); t = [NECK(), SLEEVE(long), HEM(8)]; o = dict(grow=.02, bend=.4)

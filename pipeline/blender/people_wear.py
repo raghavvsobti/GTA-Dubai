@@ -6,7 +6,7 @@ from people_cloth import JA, LE, LS, along, g, groove, stitches
 from people_face import fbm, smooth
 
 SEAT = pp.SEAT['a']
-RAISE = dict(shirt=34, tee=30, hoodie=26, kurta=30, kandura=20, blazer=12, over=24)
+RAISE = dict(shirt=34, tee=36, hoodie=30, kurta=32, kandura=24, blazer=14, over=26)
 
 
 def raised(V, deg):
@@ -17,12 +17,19 @@ def raised(V, deg):
     return out
 
 
+def lowered(V, deg):
+    """The other way round: where a point of a garment cut for lifted arms lies when the arms hang."""
+    R = V.copy()
+    for _ in range(40): R -= (raised(R, deg) - V) * .6
+    return R
+
+
 def fall(V, Q, body, pin, rest, deg, frames=78, grow=.02, stiff=16, bend=.5, mass=.25, thick=.30, speed=5):
-    """Cloth cut for lifted arms. V = cut in the rest pose, rest = where pinned points end."""
+    """Cloth that falls while the arms go down. V = cut for lifted arms, rest = where pinned points end."""
     s = bpy.context.scene; s.frame_start = 1; s.frame_end = frames; s.gravity = (0, 0, -9.81); S = .01
     def moving(a, b, T, name):
         o = bl.obj(a * S, T, name); o.shape_key_add(name='Basis'); k = o.shape_key_add(name='down'); k.data.foreach_set('co', bl.B(b * S).astype(np.float32).ravel()); k.value = 0; k.keyframe_insert('value', frame=4); k.value = 1; k.keyframe_insert('value', frame=40); return o
-    o = moving(raised(V, deg), rest, Q, 'cloth'); vg = o.vertex_groups.new(name='pin'); lv = np.round(pin * 10).astype(int)
+    o = moving(V + np.random.default_rng(2).normal(0, .03, V.shape) * (1 - pin)[:, None], rest, Q, 'cloth'); vg = o.vertex_groups.new(name='pin'); lv = np.round(pin * 10).astype(int)
     for k in np.unique(lv[lv > 0]): vg.add(np.nonzero(lv == k)[0].tolist(), float(k / 10), 'REPLACE')
     m = o.modifiers.new('c', 'CLOTH'); c = m.settings; c.quality = speed; c.mass = mass; c.tension_stiffness = c.compression_stiffness = stiff; c.shear_stiffness = stiff * .5; c.bending_stiffness = bend; c.tension_damping = c.compression_damping = c.shear_damping = 5; c.bending_damping = .5; c.air_damping = 2.5; c.vertex_group_mass = 'pin'; c.pin_stiffness = 1; c.shrink_min = c.shrink_max = -grow; q = m.collision_settings; q.collision_quality = 3; q.distance_min = thick * S; q.use_self_collision = False; m.point_cache.frame_start = 1; m.point_cache.frame_end = frames
     B = moving(raised(body[0], deg), body[0], body[1], 'body'); B.modifiers.new('k', 'COLLISION'); B.collision.thickness_outer = .002; B.collision.cloth_friction = 6; B.collision.damping = .6
@@ -126,19 +133,29 @@ def buttons(V, T, ys, x=0., r=.55, h=.16, holes=4):
 
 # ---- garments ---------------------------------------------------------------------------------------------------
 WHITE, PEARL, HORN, HIDE, STEEL = (1, 1, 1, 1), (.70, .68, .62, 0), (.05, .035, .025, 0), (.050, .024, .013, 0), (.45, .42, .36, 0)
-TRIS = dict(shirt=(8200, 3900, 1900, 640), tee=(6200, 2900, 1400, 480), hoodie=(8600, 4000, 1900, 640), kurta=(9000, 4200, 2000, 680), kandura=(9000, 4200, 2000, 680), blazer=(8200, 3900, 1900, 620), over=(8200, 3900, 1900, 620), trousers=(5600, 2600, 1250, 440), jeans=(5600, 2600, 1250, 440))
+TRIS = dict(shirt=(8200, 3900, 1900, 950), tee=(6200, 2900, 1400, 750), hoodie=(8600, 4000, 1900, 950), kurta=(9000, 4200, 2000, 1000), kandura=(9000, 4200, 2000, 1000), blazer=(8200, 3900, 1900, 900), over=(8200, 3900, 1900, 900), trousers=(5600, 2600, 1250, 650), jeans=(5600, 2600, 1250, 650))
 
 
 def sim(kind, body):
     """Cut, fall and calm edges. Returns points, quads and the place of every point in the cut."""
     if kind in ('trousers', 'jeans'): P, Q, R = pc.make(kind, body)
-    else: V, Q, rest, pin, o = pc.make(kind, body, True); P = fall(V, Q, body, pin, rest, RAISE[kind], **o); R = V
+    else:
+        with pc.lifted(RAISE[kind]): V, Q, rest, pin, o = pc.make(kind, body, True)
+        P = fall(V, Q, body, pin, lowered(rest, RAISE[kind]), RAISE[kind], **o); R = lowered(V, RAISE[kind])
     T = np.vstack([Q[:, [0, 1, 2]], Q[:, [0, 2, 3]]]); return edges(P, T), Q, R
+
+
+def tuck(k, P):
+    """Shirts go in under the belt, everything else hangs outside the trousers. The neck sits a little tighter than the cut."""
+    V = P.copy(); x, y, z = P.T; trunk = np.abs(x) < 23; q = ((np.abs(x) / 16.9) ** 2.3 + (np.abs(z + .75) / 12.75) ** 2.3) ** (1 / 2.3)
+    if k == 'shirt': f = np.where(trunk, np.minimum(1, (.955 + .035 * np.clip(y - 99.6, 0, 99)) / np.maximum(q, 1e-6)), 1)
+    else: lim = np.interp(y, [45, 62, 96, 101], [1.10, 1.24, 1.105, 1.07]) + (.05 if k in ('blazer', 'over') else 0); f = np.where(trunk & (q > .55), 1 + (np.maximum(1, lim / np.maximum(q, 1e-6)) - 1) * smooth(108, 101, y), 1)
+    V[:, 0] *= f; V[:, 2] = (z + .75) * f - .75; r = np.hypot(V[:, 0], V[:, 2] + 1.2); w = smooth(142, 150.5, y) * smooth(15, 11, r); V[:, 0] *= 1 - .11 * w; V[:, 2] = (V[:, 2] + 1.2) * (1 - .09 * w) - 1.2; V[:, 1] -= 2.7 * w; return V
 
 
 def base(kind, load):
     """The cloth part of a garment as it is worn, with the layers below it."""
-    d = load('sim_' + kind); P, Q, R = d['P'], d['Q'], d['R']; V = pc.tailor(kind, P); T = np.vstack([Q[:, [0, 1, 2]], Q[:, [0, 2, 3]]])
+    d = load('sim_' + kind); P, Q, R = d['P'], d['Q'], d['R']; V = pc.tailor(kind, P) if kind in ('trousers', 'jeans') else tuck(kind, P); T = np.vstack([Q[:, [0, 1, 2]], Q[:, [0, 2, 3]]])
     if kind in ('over', 'blazer'): i = base(dict(over='tee', blazer='shirt')[kind], load); V = outside_of(V, T, (i[0], i[3]), .55 if kind == 'over' else .7)
     if kind not in ('trousers', 'jeans'): r = np.hypot(V[:, 0], V[:, 2] + 2); m = (V[:, 1] > 143) & (r < 11); V[m] = off_neck(V[m], .22)
     return V, Q, R, T
