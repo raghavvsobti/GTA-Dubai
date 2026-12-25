@@ -168,14 +168,14 @@ An edit always returns the correction to draft. A published correction cannot be
 | edge.set | src, near or all, set | Yes |
 | edge.close | src, near or all | Yes |
 | ban.add | src, near, to_src, to_near | Yes |
-| landmark | near, landmark | No |
-| sign | near, sign, optional src | No |
+| landmark | near, landmark | Yes |
+| sign | near, sign, optional src, to_src for a direction sign | Yes |
 
-The build does not read `landmark` and `sign` yet. The server stores, reviews and publishes them. The build skips them without an error. The game does not show them.
+The game shows landmarks and direction, stop and give-way signs. It does not draw the other sign kinds yet. `data/overrides/README.md` describes the effect of each kind.
 
 `landmark` holds `action` (place or remove), `name`, `name_ar`, `rot` in degrees, `size` as `[length, width]` in metres and `height` in metres.
 
-`sign` holds `action` (place or remove), `kind`, `heading` and `value`. `heading` is a compass bearing where 0 is north. `kind` is speed_limit, stop, give_way, no_entry, no_u_turn, no_parking, direction, lane_use, toll, parking, warning or other.
+`sign` holds `action` (place or remove), `kind`, `heading` and `value`. `heading` is the side the sign faces, a compass bearing where 0 is north. `kind` is speed_limit, stop, give_way, no_entry, no_u_turn, no_parking, direction, lane_use, toll, parking, warning or other.
 
 The server rejects evidence that names Google Maps, Waze, HERE, TomTom or Mapbox. See `docs/MAP_LICENSING.md`. This check reads the text only. A reviewer must still judge the evidence.
 

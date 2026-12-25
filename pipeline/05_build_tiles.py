@@ -3,11 +3,12 @@
 A tile holds everything the client needs near the car: lanes, kerbs, ground
 cover, buildings, signs, signals and street objects. Meshes are generated on
 the device, so tiles stay small and quality can scale per device."""
-import collections, gc, gzip, json, math, pickle, shutil, sys, time
+import collections, gc, gzip, hashlib, json, math, os, pickle, shutil, sys, time
 from multiprocessing import get_context
 import numpy as np, pyarrow.parquet as pq, shapely
 from scipy.spatial import cKDTree
-from config import RAW, BUILD, ROOT, TILE
+import overrides
+from config import RAW, BUILD, ROOT, TILE, in_box
 from geo import Terrain, enc_heights, load_region, to_local
 
 T0 = time.time()
@@ -107,6 +108,17 @@ def prep_buildings(region, net, landmarks):
         h = x["height"] or (x["num_floors"] or 0) * 3.6
         if h: parts[x["building_id"]].append((shapely.buffer(q, 0), h, x["min_height"] or (x["min_floor"] or 0) * 3.6, x["roof_shape"], x["roof_height"] or 0))
     return out, parts
+
+def add_landmarks(B, added):
+    """New landmarks from corrections. A building that already stands there gets the checked height and name.
+    Without one, a plain block shows the checked size. No size or height given: the map gets only the name."""
+    for m in added:
+        if not m.get("height"): continue
+        p = shapely.Point(m["x"], m["y"]); i = next((i for i, b in enumerate(B) if b[0].contains(p)), None)
+        if i is not None: b = B[i]; B[i] = (b[0], m["height"], b[2], b[3], False, False, b[6], False, b[8], m["name"])
+        elif m.get("size"):
+            g = overrides.footprint(m); h = m["height"]
+            B.append((g, h, 0, 1 if h < 11 and g.area < 620 else 0 if h < 90 else 2, False, False, hashlib.md5(m["id"].encode()).hexdigest(), False, "", m["name"]))
 
 def prepare(shared):
     """Runs once in the parent. Workers inherit the data through fork, so memory is shared."""
@@ -269,6 +281,7 @@ def tile(t):
     out["p"] = {k: [[int(round((a - ox) * 10)), int(round((b - oy) * 10)), int(round(c * 100)), int(round(d * 10)), f] for a, b, c, d, f in v] for k, v in pts.items()}
     out["sg"] = [[c["id"], round(c["x"] - ox, 1), round(c["y"] - oy, 1), round(c["r"], 1), c["n"], [[a[0], a[1], round(a[2], 1), a[3]] for a in c["ap"]]] for c in S["ctl"].get(t, ())]
     out["ds"] = S["signs"].get(t, []); out["st"] = S["stops"].get(t, []); out["cx"] = S["cross"].get(t, [])
+    if t in S["posts"]: out["sx"] = [[int(round((x - ox) * 10)), int(round((y - oy) * 10)), int(round(h * 100)), k, v, i] for x, y, h, k, v, i in S["posts"][t]]
     out["rl"] = [[k, enc_line(l, ox, oy)] for k, l in S["rail"].get(t, ())]
     raw = json.dumps(out, separators=(",", ":"), ensure_ascii=False).encode()
     d = OUT / "t"; f = d / f"{tx}_{ty}.json.gz"
@@ -290,7 +303,8 @@ def clip_line(P, n, d):
 def main():
     net = pickle.load(open(BUILD / "net.pkl", "rb")); E = net["E"]; nxy = net["node_xy"]
     region = load_region(); shapely.prepare(region)
-    landmarks = json.loads((ROOT / "data" / "landmarks.json").read_text())["landmarks"]
+    models = json.loads((ROOT / "data" / "landmarks.json").read_text())["landmarks"]
+    landmarks, added, _ = overrides.landmarks(models, overrides.load("landmark"))
     hw = np.array([e["lw"] * sum(e["l"]) / 2 + (2.2 if e["c"] < 2 and not e["f"] & LINK else 1.0 if e["c"] < 2 or e["f"] & LINK else .35 if e["c"] < 8 else 0.1) for e in E])
     for e, h in zip(E, hw): e["hw"] = h
     elines = np.array([shapely.LineString(e["P"]) for e in E], object)
@@ -319,7 +333,7 @@ def main():
                 if f["c"] <= e["c"] + (0 if e["c"] < 6 else 1) and f["c"] < 9 and not (f["f"] & LINK and not e["f"] & LINK): need = max(need, f["hw"] / s + 2.0)
             trim[i][0 if e["a"] == n else 1] = int(round(min(need, 40) * 10))
     log("junctions", sum(map(len, jn.values())))
-    B, parts = prep_buildings(region, net, landmarks)
+    B, parts = prep_buildings(region, net, landmarks); add_landmarks(B, added)
     b_tile = collections.defaultdict(list); sky = []
     for g, h, mh, k, inf, ml, bid, pr, lm, nm in B:
         if h < 55 or mh > 5 or lm: continue
@@ -369,16 +383,20 @@ def main():
     stops = collections.defaultdict(list); cross = collections.defaultdict(list)
     for j, s, k, d in net["stops"]: stops[etile[j]].append([j, round(s, 1), k, d])
     for j, s, k, m in net["crossings"]: cross[etile[j]].append([j, round(s, 1), k, m])
+    posts = collections.defaultdict(list)
+    for q in net["posts"]: posts[tof(q[0], q[1])].append(q)
     lamps = net["pts"]["street_lamp"]
     shared = dict(E=E, nxy=nxy, hw=hw, elines=elines, by_tile=dict(by_tile), inc=dict(inc), jn=dict(jn), trim=trim, B=B, parts=dict(parts), b_tile=dict(b_tile), ground_g=np.array(gg, object), ground_k=gk,
                   ground_a=[x.area for x in gg], water_g=np.array(wg, object), water_z=wz, trees=bucket([(p.x, p.y) for p in tg]), lamps=bucket(lamps), lamp_kd=cKDTree(lamps) if lamps else None,
-                  bus=bucket(net["pts"]["bus_stop"]), rail=dict(rail), ctl=dict(ctl), signs=dict(signs), stops=dict(stops), cross=dict(cross), region=region)
+                  bus=bucket(net["pts"]["bus_stop"]), rail=dict(rail), ctl=dict(ctl), signs=dict(signs), stops=dict(stops), cross=dict(cross), posts=dict(posts), region=region)
     pickle.dump(etile, open(BUILD / "etile.pkl", "wb"))
     x0, y0, x1, y1 = region.bounds
     T = [(x, y) for x in range(int(x0 // TILE), int(x1 // TILE) + 1) for y in range(int(y0 // TILE), int(y1 // TILE) + 1)]
-    T = [t for t in T if region.intersects(shapely.box(t[0] * TILE, t[1] * TILE, (t[0] + 1) * TILE, (t[1] + 1) * TILE)) or t in by_tile]
+    # A road can end in a tile just outside the emirate. That tile gets a file too, up to the edge of the map.
+    T = [t for t in T if region.intersects(shapely.box(t[0] * TILE, t[1] * TILE, (t[0] + 1) * TILE, (t[1] + 1) * TILE))]; T += sorted(t for t in by_tile.keys() - set(T) if in_box(*t))
     win = [v for v in sys.argv[1:] if "," in v]; resume = "--resume" in sys.argv
-    if win: a = [int(v) for v in win[0].split(",")]; T = [t for t in T if a[0] <= t[0] <= a[2] and a[1] <= t[1] <= a[3]]
+    # A landmark can move away from its source position, so a window build always includes the tiles of all models.
+    if win: a = [int(v) for v in win[0].split(",")]; home = {tof(m["x"], m["y"]) for m in models}; T = [t for t in T if a[0] <= t[0] <= a[2] and a[1] <= t[1] <= a[3] or t in home]
     elif not resume and "--keep" not in sys.argv: shutil.rmtree(OUT / "t", ignore_errors=True)
     (OUT / "t").mkdir(parents=True, exist_ok=True)
     T.sort(key=lambda t: -len(by_tile.get(t, ())) - len(b_tile.get(t, ())))
@@ -388,7 +406,7 @@ def main():
         st = [(*t, 0, (OUT / "t" / f"{t[0]}_{t[1]}.json.gz").stat().st_size, len(by_tile.get(t, ())), len(b_tile.get(t, ())), 0) for t in done]
         T = [t for t in T if t not in set(done)]
     log("tiles", len(T)); prepare(shared); gc.collect(); gc.freeze()
-    with get_context("fork").Pool(4) as p:
+    with get_context("fork").Pool(int(os.environ.get("DD_JOBS", 4))) as p:
         for i, r in enumerate(p.imap_unordered(tile, T, chunksize=2)):
             st.append(r)
             if i % 500 == 0: log(i, r)

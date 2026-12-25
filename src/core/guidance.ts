@@ -80,6 +80,7 @@ export function buildManeuvers(g: RoadGraph, r: Route): Maneuver[] {
     }
     out.push(m);
   }
+  for (let i = out.length - 2; i >= 0; i--) if (acrossJunction(g, r, out[i], out[i + 1])) out.splice(i, 1);
   out.push({ ...mk('arrive', r.arcs.length - 1, r.length, r.arcs[r.arcs.length - 1] >> 1) });
   return out;
 }
@@ -115,6 +116,17 @@ export function adviseLanes(g: RoadGraph, A: number, B: number, alts: number[], 
     for (let i = 0; i < drop; i++) { const j = tR ? n - 1 - i : i; good[j] = false; exitOnly[j] = true; }
   }
   return { count: n, good, arrows: null, exitOnly, trust: tagged ? 'inferred' : 'unknown' };
+}
+
+/** A left turn into a road with two carriageways crosses the first one before it turns. On the map that reads "straight on, then
+ * left", but the arrows before the junction already mean the turn. So both become one move with the lanes for the turn. */
+function acrossJunction(g: RoadGraph, r: Route, m: Maneuver, q: Maneuver): boolean {
+  if (m.kind !== 'straight' || !m.lanes?.arrows || m.toward.length || !/^(slight_|sharp_)?(left|right)$|^uturn$/.test(q.kind)) return false;
+  const tl = g.arcTurnLanes(r.arcs[m.arc]); let k = m.arc + 1, inside = 0; while (k <= q.arc && g.arcTurnLanes(r.arcs[k]) === tl) k++;
+  for (; k <= q.arc; k++) { if (g.arcTurnLanes(r.arcs[k])) return false; inside += g.arcLen(r.arcs[k]); }
+  if (!inside || inside > 60) return false;
+  for (const want of MATCH[q.kind]!) if (want !== 'through') { const good = m.lanes.arrows.map(l => l.includes(want)); if (good.some(Boolean)) { q.lanes = { ...m.lanes, good }; return true; } }
+  return false;
 }
 
 function roundaboutLanes(g: RoadGraph, A: number, angle: number): LaneAdvice | null {

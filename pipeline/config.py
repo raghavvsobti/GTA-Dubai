@@ -26,5 +26,8 @@ PROJ = (
     "+ellps=WGS84 +units=m +no_defs"
 )
 TILE = 1000.0  # metres
+# The map ends here, metres. Horizon and satellite pictures cover the same box.
+BOX = (-66000, -70000, 93000, 15000)
+def in_box(tx, ty): return BOX[0] <= tx * TILE < BOX[2] and BOX[1] <= ty * TILE < BOX[3]
 # Where a build writes. update.py points this at a staging folder.
 WORLD = Path(os.environ.get("DD_WORLD", ROOT / "public" / "world"))

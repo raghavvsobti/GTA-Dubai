@@ -81,7 +81,7 @@ describe('corrections', () => {
 
     b.clock.t = Math.max(b.clock.t, Date.now()) + 1000;
     const p = await api('POST', 'publish', { reason: 'first batch' }); expect(p.status).toBe(201); expect(p.body.release).toMatchObject({ kind: 'publish', count: 1, by: 'admin1' });
-    expect(p.body.rebuild).toEqual(['cd pipeline', 'python3 04_build_network.py', 'python3 05_build_tiles.py -1,-1,1,1', 'python3 05_build_tiles.py --resume', 'python3 06_build_index.py']);
+    expect(p.body.rebuild).toEqual(['cd pipeline', 'python3 04_build_network.py', 'python3 04b_align_lanes.py', 'python3 05_build_tiles.py -3,-3,3,3', 'python3 05_build_tiles.py --resume', 'python3 06_build_index.py']);
     expect(b.corrections()).toEqual([{ id: o.id, ...speedFix({ set: { speed: 90 } }), author: 'editor1', date: today }]); expect(readdirSync(join(b.dir, 'overrides'))).toEqual(['corrections.json']);
     expect((await api('PUT', `overrides/${o.id}`, { rev: 4, correction: speedFix(), reason: 'edit live' }, editor)).body.error.code).toBe('state'); expect((await api('DELETE', `overrides/${o.id}`, { rev: 4, reason: 'delete live' })).body.error.code).toBe('state');
 
@@ -95,6 +95,18 @@ describe('corrections', () => {
     const h = (await api('GET', `overrides/${o.id}`)).body.history; expect(h.map((r: any) => r.action).reverse()).toEqual(['override.create', 'override.edit', 'override.approved', 'override.published', 'override.rolled_back']);
     expect(h[3]).toMatchObject({ actor: 'editor1', reason: 'better photo', before: { body: { set: { speed: 80 } } }, after: { body: { set: { speed: 90 } } } });
     const r = (await api('GET', 'releases')).body; expect(r.corrections.map((q: any) => q.kind)).toEqual(['rollback', 'rollback', 'rollback', 'publish', 'publish', 'baseline']); expect(r.map[0]).toMatchObject({ version: '2026.12.24', current: true, tiles: 1, known: ['Test map'] });
+  });
+  it('hands approved landmarks and signs to the map build', async () => {
+    const q = await bench();
+    try {
+      const t = await q.user('admin1', 'admin'), go = (m: string, p: string, body?: unknown) => q.call(m, `/api/v1/${p}`, body, t), base = { near: [55.3, 25.245], reason: 'missing on the map', evidence: 'Site visit' };
+      const landmark = { op: 'landmark', ...base, landmark: { action: 'place', name: 'Clock Tower', name_ar: 'برج الساعة', rot: 20, size: [12, 12], height: 24 } }, sign = { op: 'sign', ...base, src: 'w5@1', to_src: 'w6', sign: { action: 'place', kind: 'direction', heading: 90, value: 'Al Karama; E11' } }, draft = { op: 'sign', ...base, sign: { action: 'place', kind: 'stop', heading: 90 } };
+      for (const c of [landmark, sign]) { const o = (await go('POST', 'overrides', { correction: c })).body; expect((await go('PATCH', `overrides/${o.id}`, { rev: 1, state: 'approved', reason: 'checked on site' })).status).toBe(200); }
+      expect((await go('POST', 'overrides', { correction: draft })).status).toBe(201);
+      const r = (await go('POST', 'publish', { reason: 'landmark and sign' })).body; expect(r.release.count).toBe(2); expect(r.rebuild).toEqual(['cd pipeline', 'python3 04_build_network.py', 'python3 04b_align_lanes.py', 'python3 05_build_tiles.py -1,-1,1,1', 'python3 05_build_tiles.py --resume', 'python3 06_build_index.py']);
+      const file = q.corrections(); expect(file).toHaveLength(2); expect(file.find(c => c.op === 'landmark')).toMatchObject(landmark); expect(file.find(c => c.op === 'sign')).toMatchObject(sign);
+      for (const c of [{ ...sign, to_src: undefined }, { ...sign, to_src: 'a way!' }, { ...sign, sign: { ...sign.sign, value: undefined } }, { ...draft, to_src: 'w6' }, { ...draft, src: '?' }]) expect((await go('POST', 'overrides', { correction: c })).status, JSON.stringify(c)).toBe(400);
+    } finally { await q.stop(); }
   });
   it('cannot change the audit table', async () => {
     const { DatabaseSync } = await import('node:sqlite'), d = new DatabaseSync(b.cfg.db);
@@ -144,9 +156,9 @@ describe('reports, missions, rules and metrics', () => {
 
     const old = (await b.call('GET', '/api/v1/rules')).body; expect(old.rules.length).toBeGreaterThan(10);
     expect((await api('PUT', 'rules', { rules: old, reason: 'same version' })).body.error.code).toBe('version');
-    const next = { ...old, version: '1.0.1' }; next.rules = structuredClone(old.rules); next.rules[0].severity = 'awful'; const r = await api('PUT', 'rules', { rules: next, reason: 'bad severity' }); expect(r.status).toBe(400); expect(r.body.error.details.join()).toContain('severity');
-    next.rules[0].severity = 'minor'; expect((await api('PUT', 'rules', { rules: next, reason: 'softer severity' })).body.version).toBe('1.0.1');
-    expect((await b.call('GET', '/api/v1/rules')).body.version).toBe('1.0.1'); expect((await b.call('GET', '/api/v1/rules/versions/1.0.0')).body).toEqual(old); expect((await api('GET', 'rules/versions')).body.versions.map((v: any) => v.version)).toEqual(['1.0.1', '1.0.0']);
+    const from = old.version, to = from.replace(/\d+$/, (n: string) => String(+n + 1)), next = { ...old, version: to }; next.rules = structuredClone(old.rules); next.rules[0].severity = 'awful'; const r = await api('PUT', 'rules', { rules: next, reason: 'bad severity' }); expect(r.status).toBe(400); expect(r.body.error.details.join()).toContain('severity');
+    next.rules[0].severity = 'minor'; expect((await api('PUT', 'rules', { rules: next, reason: 'softer severity' })).body.version).toBe(to);
+    expect((await b.call('GET', '/api/v1/rules')).body.version).toBe(to); expect((await b.call('GET', `/api/v1/rules/versions/${from}`)).body).toEqual(old); expect((await api('GET', 'rules/versions')).body.versions.map((v: any) => v.version)).toEqual([to, from]);
   });
   it('takes performance samples only with consent and without ids', async () => {
     const s = { optIn: true, fpsP50: 60, fpsP5: 40, tier: 'high', renderer: 'GPU '.repeat(100), tileLoadMs: 120 };
@@ -165,6 +177,9 @@ describe('geography', () => {
   });
   it('builds only what changed', () => {
     const c = (o: object) => ({ id: 'a', author: '', date: '', ...speedFix(), ...o }) as any;
-    expect(rebuildCommands([c({})], [c({})])).toEqual([]); expect(rebuildCommands([], [c({ op: 'landmark' })])).toEqual([]); expect(rebuildCommands([], [c({ op: 'ban.add' })])).toHaveLength(3); expect(rebuildCommands([], [c({ all: true })])).toContain('python3 05_build_tiles.py');
+    expect(rebuildCommands([c({})], [c({})])).toEqual([]); expect(rebuildCommands([], [c({ all: true })])).toContain('python3 05_build_tiles.py');
+    // A closure changes the routing graph only. The other kinds also change the tiles around their point.
+    expect(rebuildCommands([], [c({ op: 'edge.close', set: undefined })])).toEqual(['cd pipeline', 'python3 04_build_network.py', 'python3 04b_align_lanes.py', 'python3 06_build_index.py']);
+    for (const op of ['ban.add', 'landmark', 'sign']) { const r = rebuildCommands([], [c({ op, set: undefined })]); expect(r, op).toContain('python3 05_build_tiles.py -1,-1,1,1'); expect(r.indexOf('python3 04b_align_lanes.py'), op).toBe(2); expect(rebuildCommands([c({ op, set: undefined })], []), op).toEqual(r); }
   });
 });

@@ -4,7 +4,8 @@ import numpy as np, pyarrow.parquet as pq, shapely
 from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
-from config import RAW, BUILD, ROOT, TILE, OVERTURE_RELEASE, PLANET_FILE, ORIGIN_LON, ORIGIN_LAT, PROJ
+import overrides
+from config import RAW, BUILD, ROOT, TILE, OVERTURE_RELEASE, PLANET_FILE, ORIGIN_LON, ORIGIN_LAT, PROJ, in_box
 from geo import load_region, to_local
 
 from config import WORLD
@@ -16,13 +17,30 @@ def names_of(n):
 def dump(name, obj):
     b = gzip.compress(json.dumps(obj, separators=(",", ":"), ensure_ascii=False).encode(), 9, mtime=0); (OUT / name).write_bytes(b); print(name, len(b) // 1024, "KB")
 
+def correct_places(pl, marks, gone):
+    """A corrected landmark replaces every other entry of that name. A removed one leaves the search list."""
+    names = lambda v: {overrides.norm(v[0]), overrides.norm(v[1])} - {""}
+    for m in marks:
+        if not m.get("by"): continue
+        for k in [k for k, v in pl.items() if names(v) & names((m["name"], m["ar"]))]: del pl[k]
+        pl[(m["name"].lower(), 0, 0)] = [m["name"], m["ar"], round(m["x"]), round(m["y"]), "landmark", 10, "correction"]
+    stale = []
+    for g in gone:
+        hit = [k for k, v in pl.items() if names(v) & g["names"] and (g["landmark"] or math.hypot(v[2] - g["x"], v[3] - g["y"]) < 300)]
+        for k in hit: del pl[k]
+        if not hit and not g["landmark"]: stale.append((g["o"], "no landmark or place with this name near this point"))
+    overrides.record_stale("index", stale)
+
 def main():
     net = pickle.load(open(BUILD / "net.pkl", "rb")); E = net["E"]; nxy = net["node_xy"]; etile = pickle.load(open(BUILD / "etile.pkl", "rb"))
     region = load_region(); shapely.prepare(region)
     m = len(E); n = len(nxy)
     a = np.array([e["a"] for e in E], "<u4"); b = np.array([e["b"] for e in E], "<u4"); f = np.array([e["f"] for e in E], "<u2")
     two = (f & 1) == 0
-    open_ = np.array([not e.get("closed") for e in E])
+    # A road past the edge of the map has no tile, so no route may use it.
+    made = {(s[0], s[1]) for s in pickle.load(open(BUILD / "tile_stats.pkl", "rb"))}; lost = {t for t in etile if in_box(*t)} - made
+    if lost: raise SystemExit(f"{len(lost)} tiles with roads are missing, for example {min(lost)}. Run 05_build_tiles.py --resume first.")
+    open_ = np.array([not e.get("closed") and t in made for e, t in zip(E, etile)]); print("roads past the edge of the map", sum(t not in made for t in etile))
     r = np.r_[a[open_], b[two & open_]]; c = np.r_[b[open_], a[two & open_]]
     k, lab = connected_components(csr_matrix((np.ones(len(r)), (r, c)), shape=(n, n)), connection="strong")
     main_c = np.bincount(lab).argmax(); inmain = (lab[a] == main_c) & (lab[b] == main_c)
@@ -54,7 +72,9 @@ def main():
                         signs=[[a_, b_, n_, [x for x, _ in l]] for a_, b_, n_, l in net["signs"]]), ensure_ascii=False, separators=(",", ":")).encode()
     h += b" " * (-(len(h) + 4) % 8)
     z = gzip.compress(struct.pack("<I", len(h)) + h + b"".join(body), 9, mtime=0); (OUT / "graph.bin.gz").write_bytes(z); print("graph", len(z) // 1024, "KB", n, "nodes", m, "edges")
-    (OUT / "landmarks.json").write_bytes((ROOT / "data" / "landmarks.json").read_bytes())
+    # Landmarks. The game loads a 3D model for each row of "landmarks". Corrections can add ones without a model.
+    raw = (ROOT / "data" / "landmarks.json").read_bytes(); fixes = overrides.load("landmark"); lm, added, gone = overrides.landmarks(json.loads(raw)["landmarks"], fixes)
+    (OUT / "landmarks.json").write_bytes(json.dumps({**json.loads(raw), "landmarks": lm, "added": added}, ensure_ascii=False, indent=1).encode() if fixes else raw)
     dump("names.json.gz", net["names"])
 
     # Districts
@@ -88,7 +108,6 @@ def main():
         if not x["names"] or not region.contains(p): continue
         en, ar = names_of(x["names"]); q = p.centroid; s = 9 if x["class"] in ("train_station",) or p.area > 40000 else 6
         pl[((en or ar).lower(), int(q.x // 300), int(q.y // 300))] = [en or ar, ar, round(q.x), round(q.y), x["class"], s, "osm_building"]
-    lm = json.loads((ROOT / "data" / "landmarks.json").read_text())["landmarks"]
     for l in lm: pl[(l["name"].lower(), 0, 0)] = [l["name"], l["ar"], round(l["x"]), round(l["y"]), "landmark", 10, "osm_building"]
     # Stations and car parks from OpenStreetMap infrastructure.
     it = pq.read_table(RAW / "infrastructure.parquet", columns=["names", "class", "geometry"], filters=[("class", "in", ["subway_station", "bus_station", "parking", "ferry_terminal"])])
@@ -116,6 +135,7 @@ def main():
             r = pl[(osm or meta)[0]]
             if math.hypot(pl[k][2] - r[2], pl[k][3] - r[3]) > 700: del pl[k]; dropped += 1
     for q in dest: pl[(q["name"].lower(), 1, 1)] = [q["name"], q["ar"], q["x"], q["y"], q["kind"], 10, "checked"]
+    correct_places(pl, lm + added, gone)
     print("places dropped as misplaced", dropped)
     P = sorted(pl.values(), key=lambda p: -p[5])
     for p in P: p.append(int(kd.query((p[2], p[3]))[1]))
@@ -151,7 +171,7 @@ def main():
     man = dict(salik=gates, map_version=f"{datetime.date.today():%Y.%m.%d}", schema=1, tile=TILE, origin=[ORIGIN_LON, ORIGIN_LAT], proj=PROJ, imported=str(datetime.date.today()),
                sources=[dict(name="Overture Maps", version=OVERTURE_RELEASE, licence="ODbL-1.0 (transportation, buildings, base, divisions), CDLA-Permissive-2.0 (places)"), dict(name="OpenStreetMap planet", version=PLANET_FILE, licence="ODbL-1.0"), dict(name="AWS Terrain Tiles", version="z12", licence="see docs/MAP_LICENSING.md")],
                attribution="© OpenStreetMap contributors, Overture Maps Foundation. Contains modified Copernicus Sentinel data 2026", validation="automated", coverage={k: round(v) for k, v in tot.items()}, tiles=sorted(f"{s[0]}_{s[1]}" for s in st), bytes=sum(s[3] for s in st),
-               known=["Bridge and tunnel heights are estimated from layer order.", "Lane counts without an OSM tag are estimated from road class.", "Signal timing is simulated.", "Building heights without a tag are estimated from neighbours."])
+               **({"stale_overrides": stale} if (stale := json.loads((BUILD / "stale_overrides.json").read_text())) else {}), known=["Bridge and tunnel heights are estimated from layer order.", "Lane counts without an OSM tag are estimated from road class.", "Signal timing is simulated.", "Building heights without a tag are estimated from neighbours."])
     (OUT / "manifest.json").write_text(json.dumps(man, ensure_ascii=False)); print({k: round(v) for k, v in tot.items()})
 
 if __name__ == "__main__":

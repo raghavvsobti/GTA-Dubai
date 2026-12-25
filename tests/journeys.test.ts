@@ -33,6 +33,11 @@ describe('guidance', () => {
     let mapped = 0, inferred = 0; for (const j of JOURNEYS.slice(0, 10)) { const r = go(j)!; for (const m of buildManeuvers(g, r)) if (m.lanes) { expect(['mapped', 'inferred', 'unknown']).toContain(m.lanes.trust); expect(m.lanes.good.some(Boolean)).toBe(true); if (m.lanes.trust === 'mapped') { mapped++; const near = r.arcs.some(a => g.arcTurnLanes(a)); expect(near).toBe(true); } else inferred++; } }
     expect(mapped).toBeGreaterThan(0); expect(inferred).toBeGreaterThan(0);
   });
+  test('a left turn across a dual carriageway uses the left lane before the junction', () => {
+    // Kuwait Street is mapped left|through|through|right. The route crosses the first carriageway of Sheikh Khalifa Bin Zayed Street, then turns left.
+    const M = buildManeuvers(g, go(JOURNEYS[0])!), i = M.findIndex(m => m.kind === 'left' && g.roadName(m.road) === 'Sheikh Khalifa Bin Zayed Street'), m = M[i];
+    expect(m.lanes!.arrows!.map(l => l.join())).toEqual(['left', 'through', 'through', 'right']); expect(m.lanes!.good).toEqual([true, false, false, false]); expect(m.lanes!.trust).toBe('mapped'); expect(m.at - M[i - 1].at).toBeGreaterThan(120);
+  });
   test('the voice speaks before each turn, never first after it', () => {
     const r = go(JOURNEYS[0])!, nav = new Navigator(g, r), said: { p: Phrase; at: number }[] = []; let at = 0, i = 0, s = r.startS; const v = 14;
     while (at < r.length - 5) { const L = g.arcLen(r.arcs[i]); s += v * .1; at += v * .1; if (s > L && i < r.arcs.length - 1) { s -= L; i++; } for (const p of nav.update(.1, r.arcs[i], Math.min(s, g.arcLen(r.arcs[i])), 0, v).say) said.push({ p, at }); }

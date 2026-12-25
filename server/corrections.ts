@@ -11,8 +11,8 @@ export interface Correction {
 export type CorrectionInput = Omit<Correction, 'id' | 'author' | 'date'>;
 
 export const OPS = ['edge.set', 'edge.close', 'ban.add', 'landmark', 'sign'] as const;
-/** The build reads these. It skips the other two without an error. */
-export const PIPELINE_OPS: readonly string[] = ['edge.set', 'edge.close', 'ban.add'];
+/** The map build applies these. */
+export const PIPELINE_OPS: readonly string[] = OPS;
 export const SIGN_KINDS = ['speed_limit', 'stop', 'give_way', 'no_entry', 'no_u_turn', 'no_parking', 'direction', 'lane_use', 'toll', 'parking', 'warning', 'other'] as const;
 export const TURNS = ['left', 'slight_left', 'sharp_left', 'through', 'right', 'slight_right', 'sharp_right', 'reverse', 'merge_to_left', 'merge_to_right', 'none'] as const;
 // See docs/MAP_LICENSING.md. We may not measure or copy from these.
@@ -37,7 +37,7 @@ export function checkCorrection(c: unknown): string[] {
   const err: string[] = [], op = c.op as Correction['op'];
   if (!OPS.includes(op)) return [`op must be one of ${OPS.join(', ')}.`];
   const allowed: Record<Correction['op'], string[]> = {
-    'edge.set': ['src', 'near', 'all', 'set'], 'edge.close': ['src', 'near', 'all'], 'ban.add': ['src', 'near', 'to_src', 'to_near'], landmark: ['near', 'landmark'], sign: ['near', 'sign', 'src'],
+    'edge.set': ['src', 'near', 'all', 'set'], 'edge.close': ['src', 'near', 'all'], 'ban.add': ['src', 'near', 'to_src', 'to_near'], landmark: ['near', 'landmark'], sign: ['near', 'sign', 'src', 'to_src'],
   };
   const unknown = (o: Obj, keys: string[], where: string) => { for (const k of Object.keys(o)) if (!keys.includes(k)) err.push(`${where}${k.slice(0, 40)} is not a known field here.`); };
   unknown(c, ['op', 'reason', 'evidence', ...allowed[op]], '');
@@ -54,6 +54,7 @@ export function checkCorrection(c: unknown): string[] {
     if (!src(c.src)) err.push('src must be a source way id, for example w123456@7.');
     if (c.near !== undefined || c.all !== true) point('near');
   }
+  if (op === 'sign') for (const k of ['src', 'to_src'] as const) if (c[k] !== undefined && !src(c[k])) err.push(`${k} must be a source way id.`);
   if (op === 'ban.add') { if (!src(c.to_src)) err.push('to_src must be a source way id.'); if (c.to_near !== undefined) point('to_near'); }
   if (op === 'edge.set') {
     const s = c.set;
@@ -94,6 +95,8 @@ export function checkCorrection(c: unknown): string[] {
       if (!(SIGN_KINDS as readonly unknown[]).includes(s.kind)) err.push(`sign.kind must be one of ${SIGN_KINDS.join(', ')}.`);
       if (s.heading !== undefined && !num(s.heading, 0, 360)) err.push('sign.heading must be a compass bearing, 0 to 360.');
       if (s.value !== undefined && !text(s.value, 1, 120)) err.push('sign.value must be 1 to 120 characters.');
+      if (s.kind === 'direction' && s.action === 'place' && (!src(c.to_src) || !text(s.value, 1, 120))) err.push('A direction sign needs its places in sign.value, separated by semicolons, and in to_src the way id of the road it points to.');
+      if (s.kind !== 'direction' && c.to_src !== undefined) err.push('Only a direction sign can have to_src.');
       if (s.kind === 'speed_limit' && s.action === 'place' && !/^\d{2,3}$/.test(String(s.value ?? ''))) err.push('A speed limit sign needs a number in sign.value.');
     }
   }

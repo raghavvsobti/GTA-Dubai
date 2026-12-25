@@ -2,8 +2,15 @@
 
 ## Where lane data comes from
 
-1. OSM tags `lanes`, `lanes:forward`, `lanes:backward`, `turn:lanes`. They cover 6,201 km, 25 % of the network.
-2. An estimate from road class, one-way state and neighbours for the rest. Bit 1 marks it.
+1. OSM tags `lanes`, `lanes:forward`, `lanes:backward`, `turn:lanes`. They cover 6,706 km, 27 % of the network. On main roads they cover 53 %.
+2. The nearest mapped piece of the same one-way road, up to 1.5 km away. Bit 1 marks it as an estimate.
+3. An estimate from road class and one-way state for the rest. Bit 1 marks it.
+
+The map sometimes contradicts itself. The pipeline then trusts less, not more:
+
+- The arrows list another number of lanes than `lanes`. The arrows go away and the count becomes an estimate.
+- A two-way road has an odd lane count and no split per direction. The split is an estimate.
+- A lane has a left or right arrow, but the road goes on with fewer lanes and no road leaves for 300 m. The arrows go away. The count becomes an estimate from the same road. This affects 28 edges. Two are the bridge of Sheikh Khalifa Bin Zayed Street over Sheikh Rashid Road, one per direction.
 
 ## Which lane is right
 
@@ -21,6 +28,7 @@ For each decision point the game picks the first rule that applies:
 - The strip shows one cell per lane. Bright lanes are good.
 - "Move right 2" counts the changes you need.
 - One calm lane change takes about 7 seconds, more in dense traffic. The advice starts early enough for all changes plus 22 seconds, with 160 m as the minimum.
+- A left turn into a road with two carriageways crosses the first one before it turns. The advice for the turn uses the "left" arrow before the junction.
 - When a change is no longer safe, the instructor says to stay in lane and drive on. The route then adapts. You lose no points for a safe miss.
 
 ## Honest limits

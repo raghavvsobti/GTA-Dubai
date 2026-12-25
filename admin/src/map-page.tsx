@@ -188,14 +188,13 @@ function BanForm({ e, to, label, save, cancel }: { e: Edge; to: Edge | null; lab
     <dl class="pair"><dt style={`--c:${COLOURS.select}`}>From</dt><dd>{name(e)}</dd><dt style={`--c:${COLOURS.target}`}>Into</dt><dd>{to ? name(to) : 'Not chosen'}</dd></dl>{to && !joined && <p class="warn">These roads do not share a junction.</p>}
   </Draft>;
 }
-const NotBuilt = () => <p class="warn">The map build does not read landmark and sign corrections yet. They are stored, reviewed and published, but the game will not show them.</p>;
 const Where = ({ point }: { point: [number, number] | null }) => <p class="muted">{point ? `Position ${lonLat(...point).join(', ')}` : 'Click the map to choose the position.'}</p>;
 const numberOr = (v: string) => v.trim() === '' ? undefined : Number(v);
 
 function LandmarkForm({ point, save, cancel }: { point: [number, number] | null; save: (c: CorrectionInput) => Promise<unknown>; cancel: () => void }) {
   const [v, setV] = useState({ action: 'place', name: '', name_ar: '', rot: '0', l: '30', w: '30', height: '20' }), put = (k: string) => (e: any) => setV(q => ({ ...q, [k]: e.currentTarget.value }));
   return <Draft title="Place landmark" save={save} cancel={cancel} build={() => !point ? 'Click the map to choose the position.' : { op: 'landmark', near: lonLat(...point), landmark: v.action === 'remove' ? { action: 'remove', name: v.name.trim() } : { action: 'place', name: v.name.trim(), ...(v.name_ar.trim() ? { name_ar: v.name_ar.trim() } : {}), rot: numberOr(v.rot), size: [Number(v.l), Number(v.w)], height: numberOr(v.height) } }}>
-    <NotBuilt /><Where point={point} />
+    <Where point={point} /><p class="muted">{v.action === 'place' ? 'A name that exists moves that landmark. A new name gets a plain block of this size, or gives its height to the building that stands here.' : 'This removes the 3D model and the search entry. The building from the source map shows again.'}</p>
     <Field label="Action"><select value={v.action} onChange={put('action')}><option value="place">Add or move</option><option value="remove">Remove</option></select></Field>
     <Field label="Name"><input required minLength={2} maxLength={80} value={v.name} onInput={put('name')} /></Field>
     {v.action === 'place' && <><Field label="Arabic name"><input dir="rtl" lang="ar" maxLength={80} value={v.name_ar} onInput={put('name_ar')} /></Field>
@@ -203,11 +202,13 @@ function LandmarkForm({ point, save, cancel }: { point: [number, number] | null;
   </Draft>;
 }
 function SignForm({ point, edge, save, cancel }: { point: [number, number] | null; edge: Edge | null; save: (c: CorrectionInput) => Promise<unknown>; cancel: () => void }) {
-  const [v, setV] = useState({ action: 'place', kind: 'speed_limit', value: '', heading: '0' }), put = (k: string) => (e: any) => setV(q => ({ ...q, [k]: e.currentTarget.value }));
-  return <Draft title="Place road sign" save={save} cancel={cancel} build={() => !point ? 'Click the map to choose the position.' : { op: 'sign', near: lonLat(...point), ...(edge ? { src: edge.src } : {}), sign: { action: v.action as 'place', kind: v.kind as 'stop', ...(v.value.trim() ? { value: v.value.trim() } : {}), heading: numberOr(v.heading) } }}>
-    <NotBuilt /><Where point={point} />{edge && <p class="muted">Linked to {edge.src}</p>}
+  const [v, setV] = useState({ action: 'place', kind: 'speed_limit', value: '', heading: '0', to: '' }), put = (k: string) => (e: any) => setV(q => ({ ...q, [k]: e.currentTarget.value }));
+  return <Draft title="Place road sign" save={save} cancel={cancel} build={() => !point ? 'Click the map to choose the position.' : { op: 'sign', near: lonLat(...point), ...(edge ? { src: edge.src } : {}), sign: { action: v.action as 'place', kind: v.kind as 'stop', ...(v.value.trim() ? { value: v.value.trim() } : {}), heading: numberOr(v.heading) }, ...(v.kind === 'direction' && v.to.trim() ? { to_src: v.to.trim() } : {}) }}>
+    <Where point={point} />{edge && <p class="muted">Linked to {edge.src}</p>}
+    {!['direction', 'stop', 'give_way'].includes(v.kind) && <p class="warn">The map file and this page show this sign. The game does not draw it yet.{v.kind === 'speed_limit' && ' To change the limit of the road, use Edit values.'}</p>}
     <div class="two"><Field label="Action"><select value={v.action} onChange={put('action')}><option value="place">Add</option><option value="remove">Remove</option></select></Field><Field label="Sign"><select value={v.kind} onChange={put('kind')}>{SIGN_KINDS.map(k => <option value={k}>{k.replace(/_/g, ' ')}</option>)}</select></Field>
-      <Field label="Text or number"><input maxLength={120} value={v.value} onInput={put('value')} /></Field><Field label="Faces, degrees" hint="0 is north, 90 is east."><input type="number" min={0} max={360} value={v.heading} onInput={put('heading')} /></Field></div>
+      <Field label="Text or number"><input maxLength={120} value={v.value} onInput={put('value')} /></Field><Field label="Faces, degrees" hint="The side drivers see. 0 is north, 90 is east. A sign for northbound traffic faces 180."><input type="number" min={0} max={360} value={v.heading} onInput={put('heading')} /></Field></div>
+    {v.kind === 'direction' && <Field label="Points to, way id" hint="The road that the sign leads into, for example w97819562. Separate the names in the text with semicolons."><input maxLength={120} value={v.to} onInput={put('to')} /></Field>}
   </Draft>;
 }
 

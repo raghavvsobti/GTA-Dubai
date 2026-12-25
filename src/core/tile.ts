@@ -58,6 +58,7 @@ export function decodeTile(j: any, size = 1000): Tile {
     lamps: pts(j.p.l), palms: pts(j.p.p), bus: pts(j.p.b),
     signals: j.sg.map((s: any[]) => ({ id: s[0], x: ox + s[1], y: oy + s[2], r: s[3], phases: s[4], ap: s[5].map((a: number[]) => ({ edge: a[0], dir: a[1] as Dir, s: a[2], phase: a[3] })) })),
     signs: j.ds.map((s: any[]) => ({ from: s[0], to: s[1], node: s[2], labels: s[3], kinds: s[4], exit: s[5] })),
+    posts: (j.sx ?? []).map((s: any[]) => ({ x: ox + s[0] / 10, y: oy + s[1] / 10, heading: s[2] / 100, kind: s[3], text: s[4], edge: s[5] })),
     stops: j.st.map((s: any[]) => ({ edge: s[0], s: s[1], kind: s[2] })), crossings: j.cx.map((s: any[]) => ({ edge: s[0], s: s[1], kind: s[2] })),
     rails: j.rl.map((r: any[]) => ({ k: r[0], line: undelta(r[1], 10) })),
   };

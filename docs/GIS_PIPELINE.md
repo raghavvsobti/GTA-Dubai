@@ -9,18 +9,32 @@
 | `03_fetch_dem.py` | Bare earth height field from AWS Terrain Tiles |
 | `04_build_network.py` | The drivable network: nodes, edges, lanes, limits, signals, signs, turn bans |
 | `04b_align_lanes.py` | Ramps start at the outer lane and stay level with it until they are clear of it |
-| `05_build_tiles.py` | 4,896 tiles of 1 km |
+| `05_build_tiles.py` | 4,900 tiles of 1 km |
 | `06_build_index.py` | Routing graph, names, places, districts, Salik gates, manifest |
 | `07_build_far.py`, `08_satellite.py` | Horizon ground and Sentinel-2 ground colour |
 | `09_reference_photos.py` | The photo catalogue. No photo ships |
 
+## How tags become roads
+
+Overture joins several OSM ways into one segment. The pipeline cuts each segment where the way changes, so every edge reads the tags of its own way.
+
+- Limits: `maxspeed:forward` or `maxspeed:backward`, then `maxspeed`, then the Overture rule. Truck limits never count. Two different values for one road make the limit an estimate.
+- Access: the most specific key wins, for example `motor_vehicle` over `access`. A road under construction is closed.
+- Lanes: see `LANE_INTELLIGENCE.md`.
+- Signs: the text sits on the way behind the fork. The pipeline puts it on the road that leads to the fork, in the order of the tag.
+- Names: a road piece with only an Arabic name gets the English spelling that the same Arabic name has elsewhere, when at least 80 % of its pieces agree.
+
+A missing lane count or limit on a one-way road comes from the nearest mapped piece of the same road, up to 1.5 km away. It stays marked as an estimate. A test on mapped roads: where both sides agree, this gives the right lane count in 80 % of the length and the right limit in 98 %. The old default per road class gave 43 % and 52 %.
+
 ## Trust per value
 
-Each edge has confidence bits. Bit 1: the lane count is an estimate. Bit 2: the speed limit is an estimate. The game shows "Est." beside such a limit and "Estimated lanes" in guidance. The rule monitor halves the penalty when it had to rely on an estimate.
+Each edge has confidence bits. Bit 1: the lane count is an estimate. Bit 2: the speed limit is an estimate. Bit 4: the turn arrows contradict the map and are left out. The game shows "Est." beside such a limit and "Estimated lanes" in guidance. The rule monitor halves the penalty when it had to rely on an estimate.
 
 ## Corrections that survive an update
 
-A person fixes the map with a correction, not by editing a tile. The admin tool exports approved corrections. The pipeline applies them after each fresh import, by stable source id. Gap: corrections of type `landmark` and `sign` are stored, and the pipeline ignores them for now.
+A person fixes the map with a correction, not by editing a tile. The admin tool exports approved corrections. The pipeline applies them after each fresh import, by stable source id. Landmarks and signs work the same way. They are keyed by name or position. `data/overrides/README.md` describes the format, and `tests/test_overrides.py` proves each kind.
+
+A correction that finds no target goes into `stale_overrides.json`, the manifest and `MAP_VALIDATION.md`. The build goes on without it.
 
 ## Release
 
@@ -36,6 +50,23 @@ python pipeline/update.py report     writes MAP_VALIDATION.md
 
 `publish` refuses a map that fails a check, and a map that lost more than 2 % of its connected length. `tests/test_update.py` proves compare, refusal, publish and rollback.
 
-## Results of the 2026.12.24 build
+## Results of the 2026.12.25 build
 
-216,697 nodes, 285,163 edges, 24,387 km of road, 97 % of it connected both ways, 90 MB of map files. Both sources were the newest on that day.
+223,155 nodes, 291,689 edges, 24,415 km of road in 4,900 tiles, 97 % of it connected both ways. Both sources were the newest on 24 December 2026.
+
+The build of 25 December reads the tags again with the rules above. Against the first build:
+
+| What changed | Road length |
+|---|--:|
+| Another speed limit | 1,368 km, of which 1,048 km was and stays an estimate |
+| Another lane count | 425 km, of which 127 km was and stays an estimate |
+| Limit no longer called mapped | 92 km |
+| Lane count no longer called mapped | 68 km |
+| Lane arrows added, changed, removed | 52, 66 and 73 km |
+| New English name | 274 km |
+| No longer closed as private | 104 km |
+| No longer one-way | 51 km |
+
+Direction signs fell from 17,382 to 3,404. The old ones often sat on a road that does not lead to the fork.
+
+A road that ends just outside the emirate now has its tile too. A road past the edge of the map stays closed for the router.

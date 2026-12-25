@@ -3,7 +3,11 @@
 ## Map
 
 - No person has checked any district on the ground. All 585 have the status `unverified`.
-- 75 % of the network has an estimated lane count. 83 % has an estimated speed limit. The game marks both.
+- 73 % of the network has an estimated lane count. 83 % has an estimated speed limit. The game marks both.
+- The mission route Al Karama to Burj Khalifa has open questions. `ROUTE_KARAMA_BURJ.md` lists them.
+- A stop or give-way point on a two-way road counts for both directions in the game. The map knows the right direction. This affects 40 points.
+- On 13 km of dual carriageway the two directions overlap by more than one lane. The mapped lane count needs more room than the mapped centre lines give. Oncoming cars can touch your side there.
+- 24 pieces of road, mostly desert tracks, lie past the edge of the map. No route uses them.
 - Bridge and tunnel heights come from layer order.
 - Building heights without a map value are estimated. Roof shapes and facades are plausible, not real.
 - Recent road changes appear only after someone maps them in OpenStreetMap.
