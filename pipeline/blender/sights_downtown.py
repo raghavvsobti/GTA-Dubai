@@ -367,7 +367,7 @@ def canal_walk(m, L):
         def strip(d0, z0, d1, z1, s): V = [E(i, d, z) for d, z in ((d0, z0), (d1, z1)) for i in range(n)]; m.add((V, [(i, i + 1, n + i + 1, n + i) for i in range(n - 1)]), s, angle=30, solid=False)
         strip(-.7, -2.2, -.7, .30, wall_); strip(-.7, .30, 0, .30, wall_); strip(0, .16, 4.4, .16, pave); strip(4.4, .16, 6.8, .16, track); strip(6.8, .16, 8.0, .22, lawn); strip(8.0, .22, 8.1, -.2, wall_)
         if L == 2:
-            strip(-.3, .3, -.3, 1.4, steel); [palm3(m, (*(P[i] + N[i] * 7.4), .2), 7.2 + (i % 5) * .3, i + 3, 2) for i in range(1, n - 1, 3)]; continue
+            strip(-.3, .3, -.3, 1.4, steel); [palm3(m, (*(P[i] + N[i] * 7.4), .2), 8.4 - (i % 2) * .5, i + 3, 2) for i in range(1, n - 1, 5)]; continue
         for h, rr in ((1.4, .05), (.62, .025), (1.0, .025)) if L == 0 else ((1.4, .06),):
             for i in range(n - 1): bar(m, E(i, -.35, h), E(i + 1, -.35, h), rr, steel, 3)
         k = 0
@@ -525,8 +525,8 @@ def zabeel_lake(m, L):
     for P in pond:
         P = ccw(P); slab(m, P, -.2, .12, st(0x2f8a94, .05, .1), False); ring(m, off(P, .55), 0, .55, .38, white)
     c = r.p((-168, -942)); g = np.random.default_rng(8)
-    m.add(loft([[(c[0] + x, c[1] + y * w, z) for y in np.linspace(-1, 1, 9 if L == 0 else 5)] for x, w, z in ((-11, 1.5, 8.6), (-5, 6.5, 6.9), (0, 8.4, 6.2), (5, 6.5, 6.9), (11, 1.5, 8.6))], False, False, False), white, angle=70, solid=False); m.add(loft([[(c[0] + x, c[1] + y * w, z - .08) for y in np.linspace(-1, 1, 9 if L == 0 else 5)][::-1] for x, w, z in ((-11, 1.5, 8.6), (-5, 6.5, 6.9), (0, 8.4, 6.2), (5, 6.5, 6.9), (11, 1.5, 8.6))], False, False, False), white, angle=70, solid=False)
-    for x in (-10.6, 10.6): bar(m, (c[0] + x * 1.1, c[1], 0), (c[0] + x, c[1], 8.7), .16, ALU, 6)
+    m.add(loft([[(c[0] + x, c[1] + y * w, z) for y in np.linspace(-1, 1, 9 if L == 0 else 5)] for x, w, z in ((-11, 1.5, 9.4), (-5, 6.5, 6.9), (0, 8.4, 6.2), (5, 6.5, 6.9), (11, 1.5, 9.4))], False, False, False), white, angle=70, solid=False); m.add(loft([[(c[0] + x, c[1] + y * w, z - .08) for y in np.linspace(-1, 1, 9 if L == 0 else 5)][::-1] for x, w, z in ((-11, 1.5, 9.4), (-5, 6.5, 6.9), (0, 8.4, 6.2), (5, 6.5, 6.9), (11, 1.5, 9.4))], False, False, False), white, angle=70, solid=False)
+    for x in (-10.6, 10.6): bar(m, (c[0] + x * 1.1, c[1], 0), (c[0] + x, c[1], 9.5), .16, ALU, 6)
     slab(m, ell(7, 5, n, c), 0, .7, wood, False)
     if L == 0:
         for i in range(26): a = float(g.uniform(0, 6.28)); q = float(g.uniform(34, 47)); (palm3 if i % 3 == 0 else tree)(m, (c[0] + q * cos(a), c[1] + q * .62 * sin(a), 0), float(g.uniform(6, 8)), *((i, 0) if i % 3 == 0 else (2.3, i, 0)))
@@ -560,7 +560,7 @@ def dubai_mall(m, L):
     for name, h in (('mall84', 27), ('mall394', 26), ('d0a8', 25), ('china', 14)): Q = r.o(name); shell(m, Q, 0 if name != 'mall394' else T, h, TANL, roof, angle=28); L < 2 and ring(m, Q, h, .9, .5, TAND)
     if L < 2:
         ledge(m, K, 5.6, .7, .5, TANL); L == 0 and ledge(m, K, 12.8, .4, .3, TANL); ring(m, K, T, 1.1, .6, TAND)
-        for i, (p, nn, t, s) in enumerate(along(K, 5.2 if L == 0 else 26, 1)): fin(m, p, nn, 13.2 if i % 4 else 6.3, T, .45, .5 if L == 0 else 1.2, TANL, 0, False)
+        for i, (p, nn, t, s) in enumerate(along(K, 5.2 if L == 0 else 34, 1)): fin(m, p, nn, 13.2 if i % 4 else 6.3, T, .45, .5 if L == 0 else 1.2, TANL, 0, False)
     c = r.p
     # round roofs over the halls
     for (x, y), R, h in (((-2445, -5325), 30, 27.5), ((-2242, -5425), 37, 29.5), ((-2100, -5512), 30, 27), ((-1962, -5582), 34, 26), ((-2072, -5148), 43, 27), ((-2300, -5215), 24, 25), ((-1776, -5256), 28, 27)):
@@ -589,7 +589,7 @@ def dubai_mall(m, L):
             for j in range(4): u = X(66 + i * 9.5 + (4.7 if j % 2 else 0), -20 + j * 11); m.add(lathe([(3.1, T), (3.1, T + 1.2), (.05, T + 2.2)], (14, 5)[L], u, False, True), glass, angle=50, solid=False)
         g = np.random.default_rng(2); inner = off(K, -16); d = 0
         for _ in range(900):
-            if d >= (110 if L == 0 else 24): break
+            if d >= (110 if L == 0 else 14): break
             p = (float(g.uniform(-330, 330)), float(g.uniform(-260, 260)))
             if not inside(p, inner) or any(math.dist(p, c(e)) < f for e, f in (((-2445, -5325), 38), ((-2242, -5425), 45), ((-2100, -5512), 38), ((-1962, -5582), 40), ((-2072, -5148), 50), ((-2300, -5215), 32), ((-2150, -5345), 56), ((-1935, -5275), 125), ((-2095, -5340), 60), ((-2360, -5285), 60), ((-2150, -5440), 60), ((-2190, -5240), 60), ((-1930, -5367), 70))): continue
             l, w, h = float(g.uniform(5, 14)), float(g.uniform(3, 7)), float(g.uniform(1.6, 3.4)); m.add(box((*p, T + h / 2), (l, w, h)), st((0x9ea3a4, 0xb9bab5, 0x8b9193)[d % 3], .6, .25), solid=False); d += 1

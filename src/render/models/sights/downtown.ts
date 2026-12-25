@@ -37,8 +37,8 @@ else if ( kind == 36 ) { // Coca-Cola Arena: tall pale panels, lines of small la
 }
 else if ( kind == 37 ) { // shops and lobbies: tall panes, display light, a bright strip under the ceiling
   vec2 s = vec2( 4.2, 4.6 ), g = vec2( vWall.x / s.x, vWall.z / s.y ), w = max( fwidth( g ) * 1.1, vec2( 1e-4 ) ), id = floor( g ); float far = smoothstep( 0.45, 1.3, max( w.x, w.y ) ), solid = max( max( cover( g.x + 0.012, 0.024, w.x ), 0.6 * cover( g.x * 2.0, 0.018, w.x * 2.0 ) ), cover( g.y, 0.12, w.y ) ), r = h21( id + 7.0 );
-  vec3 day = glaze( vec2( fract( g.x ) * s.x, clamp( ( fract( g.y ) - 0.12 ) * s.y, 0.0, s.y ) ), vec2( s.x, s.y * 0.88 ), id, id, vec3( 0.13, 0.14, 0.14 ), 1.5, 1.0 - solid, far ); vec3 goods = mix( vec3( 0.42, 0.30, 0.18 ), 0.5 + 0.5 * cos( 6.2832 * ( r + vec3( 0.0, 0.33, 0.67 ) ) ), 0.22 ); float y = fract( g.y );
-  day += goods * 0.10 * ( 1.0 - far * 0.4 ) * ( 0.5 + h21( floor( vec2( g.x * 9.0, y * 6.0 ) ) + id ) * 0.6 ); diffuseColor.rgb = mix( day, diffuseColor.rgb * 0.7, solid ); fRough = mix( 0.06, 0.4, solid ); fMetal *= solid; fEmit += ( goods * 0.55 + vec3( 0.30, 0.22, 0.13 ) ) * ( 1.0 - solid ) * ( 0.7 + 0.9 * smoothstep( 0.80, 0.95, y ) );
+  vec3 day = glaze( vec2( fract( g.x ) * s.x, clamp( ( fract( g.y ) - 0.12 ) * s.y, 0.0, s.y ) ), vec2( s.x, s.y * 0.88 ), id, id, vec3( 0.13, 0.14, 0.14 ), 0.8, 1.0 - solid, far ); vec3 goods = mix( vec3( 0.42, 0.30, 0.18 ), 0.5 + 0.5 * cos( 6.2832 * ( r + vec3( 0.0, 0.33, 0.67 ) ) ), 0.22 ); float y = fract( g.y );
+  day += goods * 0.10 * ( 1.0 - far * 0.4 ) * ( 0.5 + h21( floor( vec2( g.x * 9.0, y * 6.0 ) ) + id ) * 0.6 ); diffuseColor.rgb = mix( day, diffuseColor.rgb * 0.7, solid ); fRough = mix( 0.06, 0.4, solid ); fMetal *= solid; fEmit += ( goods * 0.28 + vec3( 0.14, 0.10, 0.06 ) ) * ( 1.0 - solid ) * ( 0.7 + 0.9 * smoothstep( 0.80, 0.95, y ) );
 }
 else if ( kind == 38 ) { // screens and big pictures: slow fields of colour, lit from behind after dark
   vec2 p = vWall.xz; float cell = floor( p.x / 9.0 ), k = h21( vec2( cell, 4.0 ) ), t = uTimeL * 0.07 + k * 9.0; vec2 q = p * vec2( 0.42, 0.33 ) + vec2( sin( t ), cos( t * 0.8 ) ); float a = sin( q.x + 1.7 * sin( q.y * 0.8 + t ) ), b = sin( q.y * 1.4 + 1.3 * sin( q.x * 1.1 - t ) );
@@ -102,9 +102,9 @@ void main(){int k=int(aKind2.x+.5);vec4 A=uA[k];vec2 B=uB[k];float t=position.y,
 uniform float uT,uNight,uSun;varying vec4 vJ;varying float vH;${NOISE}
 void main(){
  #include <logdepthbuf_fragment>
- float t=vJ.y,H=vJ.w,x=abs(vJ.x),fall=vH-uT*mix(26.,9.,t);float n=vn(vec2(vJ.x*2.3+vJ.z*7.,fall*.55)),n2=vn(vec2(vJ.x*6.+vJ.z*13.,fall*1.7));float core=exp(-x*x*mix(5.,2.4,t)),edge=1.-smoothstep(.55,1.,x);
+ float t=vJ.y,H=vJ.w,x=abs(vJ.x),run=t*H-uT*mix(26.,9.,t);float n=vn(vec2(vJ.x*3.4+vJ.z*7.,run*.13)),n2=vn(vec2(vJ.x*8.+vJ.z*13.,run*.34));float core=exp(-x*x*mix(5.,2.4,t)),edge=1.-smoothstep(.55,1.,x);
  float a=edge*core*(mix(.95,.10,t)+.12)*mix(1.,.25+1.15*n*n2*1.6,smoothstep(.08,.75,t))*(1.-smoothstep(.82,1.,t))*smoothstep(.5,3.,H);if(a<.012)discard;
- vec3 day=vec3(.86,.92,.96)*(.28+.95*uSun),lamp=mix(vec3(1.,.80,.52),vec3(1.,.96,.90),smoothstep(0.,.6,t))*(1.9*exp(-vH*.030)+.30);vec3 c=mix(day,lamp,uNight);gl_FragColor=vec4(c,a*mix(.86,.92,uNight));
+ vec3 day=vec3(.86,.92,.96)*(.28+.95*uSun),lamp=mix(vec3(1.,.80,.52),vec3(1.,.96,.90),smoothstep(0.,.6,t))*(.80*exp(-vH*.030)+.13);vec3 c=mix(day,lamp,uNight);gl_FragColor=vec4(c,a*mix(.86,.62,uNight));
  #include <fog_fragment>
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
