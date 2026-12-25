@@ -52,7 +52,7 @@ function carBody(d: BodySpec, st: Style, lv: 0 | 1, cab?: CabinSpec): { b: Buf; 
     if (st.roofRails) for (const e of [-1, 1]) b.add(tube([[0.15, d.railY(0.15) + 0.04, e * (d.railZ(0) - 0.02)], [-0.6, d.railY(-0.6) + 0.07, e * (d.railZ(-0.6) - 0.02)], [-1.6, d.railY(-1.6) + 0.03, e * (d.railZ(-1.6) - 0.02)]], 0.014, 4), { c: 0x8f949a, r: 0.35, m: 0.9 });
   } else b.addSym(box(0.1, 0.12, 0.18), skin, T(mx, my2, mz + 0.03));
   b.add(box(d.L - 1, 0.02, d.plan(0) * 2 - 0.3), ST.under, T(0, d.low(0) + 0.03, 0));
-  for (const [x, y] of [[sh.S.skin(sh.S.sAt(0), st.plateF)[0] + 0.012, st.plateF], [sh.S.skin(sh.S.sAt(0, true), st.plateR)[0] - 0.012, st.plateR]] as V2[]) if (lv === 0) b.add(box(0.012, 0.11, 0.52), { c: 0xe9e9e4, r: 0.45 }, T(x, y, 0));
+  for (const [x, y] of [[sh.S.skin(sh.S.sAt(0), st.plateF)[0] + 0.012, st.plateF], [sh.S.skin(sh.S.sAt(0, true), st.plateR)[0] - 0.012, st.plateR]] as V2[]) b.add(box(0.012, 0.11, 0.52), { c: 0xe9e9e4, r: 0.45 }, T(x, y, 0));
   return { b, glass, S: sh.S };
 }
 function carWheels(b: Buf, d: BodySpec, w: WheelStyle, lv: Level, at: V2[]) {
@@ -60,19 +60,21 @@ function carWheels(b: Buf, d: BodySpec, w: WheelStyle, lv: Level, at: V2[]) {
   if (lv === 0) buildWheel(one, d.wheelR, d.tyreW, w, false, 7);
   else if (lv === 1) { const R = d.wheelR, h = d.tyreW / 2; one.add(latheZ([[R, -h], [R, h], [w.rim, h]], 10, 50), { c: 0x0e0e0f, r: 0.9, p: 7 }); one.add(latheZ([[w.rim, h], [0, h * 0.75]], 10, 50), { c: w.dark ? 0x3a3d41 : 0x84898e, r: 0.4, m: 0.6, p: 7 }); }
   else { const R = d.wheelR, p: number[] = [], n: number[] = [], i: number[] = []; for (let k = 0; k < 5; k++) { const a = (k - 0.25) / 5 * Math.PI * 2; p.push(Math.cos(a) * R, Math.sin(a) * R, 0); n.push(0, 0, 1); if (k > 1) i.push(0, k - 1, k); } one.add({ p, n, i }, { c: 0x1b1c1e, r: 0.8, p: 7 }); }
-  for (const [x, y] of at) for (const s of [1, -1]) { const z = lv === 2 ? d.plan(x) + 0.004 : d.zWheel; b.append(one, s > 0 ? T(x, y, z) : T(x, y, -z).multiply(FLIP)); }
+  for (const [x, y] of at) for (const s of [1, -1]) { const z = lv === 2 ? d.plan(x) + 0.05 : d.zWheel; b.append(one, s > 0 ? T(x, y, z) : T(x, y, -z).multiply(FLIP)); }
 }
 /** Under 250 triangles: the same outline at a handful of stations. */
 function carFar(d: BodySpec, st: Style, paint: Sty, roof?: Sty): Buf {
-  const b = new Buf(), S = new Surface(d), g = d.L / 2, rt = st.rearTop ?? d.cR + 0.1, ss = [g, mix(g, d.cF, 0.18), mix(g, d.cF, 0.5), d.cF, d.sCowl, st.wsTop, rt, ...(d.deck ? [d.sDeck] : [mix(d.cR, -g, 0.5)]), mix(d.cR, -g, 0.82), -g].filter((q, i, l) => i === 0 || q < l[i - 1] - 0.02), rows = [0.1, 0.45, 0.72, 1.02, 1.6, 2];
+  const b = new Buf(), S = new Surface(d), g = d.L / 2, rt = st.rearTop ?? d.cR + 0.1, ss = [g, mix(g, d.cF, 0.18), mix(g, d.cF, 0.5), d.cF, d.sCowl, st.wsTop, rt, ...(d.deck ? [d.sDeck] : [mix(d.cR, -g, 0.5)]), mix(d.cR, -g, 0.82), -g].filter((q, i, l) => i === 0 || q < l[i - 1] - 0.02), rows = [0.1, 0.45, 0.72, 1.02, 1.6, 2], fast = !d.deck && d.roofY(rt) - d.roofY(d.cR) > 0.15;
   const grid = ss.map(s => rows.map(v => { const q = S.point(s, v); return [q.x, q.y, q.z] as V3; }));
   for (let i = 0; i + 1 < ss.length; i++) for (let j = 0; j + 1 < rows.length; j++) {
     const m = (ss[i] + ss[i + 1]) / 2, A = grid[i], B = grid[i + 1]; let sty = paint;
-    const cab = m < d.sCowl && m > (d.deck ? d.sDeck : d.cR - 0.2); if (cab && j === 3) sty = GLASS; if (j === 4 && ((m < d.sCowl && m > st.wsTop) || (d.deck && m < rt && m > d.sDeck))) sty = GLASS; if (!d.deck && j === 3 && i > ss.length - 4) sty = GLASS; if (cab && j === 4 && sty !== GLASS && roof) sty = roof;
+    const cab = m < d.sCowl && m > (d.deck ? d.sDeck : d.cR - 0.2); if (cab && j === 3) sty = GLASS; if (j === 4 && ((m < d.sCowl && m > st.wsTop) || (d.deck && m < rt && m > d.sDeck) || (fast && m < rt && m > d.cR - 0.3))) sty = GLASS; if (cab && j === 4 && sty !== GLASS && roof) sty = roof;
     const q = quad(A[j], B[j], B[j + 1], A[j + 1]); b.addSym(outward(q, [clamp(m, -g + 1, g - 1), 0.6, 0]), sty);
   }
   const lamp = (L: Style['head'], rear: boolean) => { const as = L.poly.map(q => q[0]), ys = L.poly.map(q => q[1]), a0 = Math.min(...as), a1 = Math.max(...as), y0 = Math.min(...ys) + 0.02, y1 = Math.max(...ys) - 0.02, am = mix(a0, a1, 0.72); for (const [p, r, sty] of [[a0, am, rear ? TAIL : HEAD], [am, a1, IR]] as [number, number, Sty][]) { const at = (a: number, y: number): V3 => { const q = S.vat(a, y, rear); return [q.x + q.nx * 0.05, q.y, q.z + q.nz * 0.05]; }; const f = outward(quad(at(p, y0), at(r, y0), at(r, y1), at(p, y1)), [0, 0.6, 0]); b.add(f, sty); b.add(f, sty === IR ? IL : sty, FLIP); } };
   lamp(st.head, false); lamp(st.tail, true);
+  // rear window of a car without a boot
+  if (!d.deck && !fast) { const lo = d.shl(d.cR) + 0.04, hi = Math.max(d.roofY(rt) - 0.24, lo + 0.18), at = (a: number, y: number): V3 => { const q = S.vat(a, y, true); return [q.x - 0.13, y, q.z]; }; b.addSym(outward(quad(at(0, lo), at(0.6, lo), at(0.52, hi), at(0, hi)), [0, 0.6, 0]), GLASS); }
   const face = st.grilles.map(q => q.poly).sort((p, q) => Math.max(...q.map(e => e[1])) - Math.max(...p.map(e => e[1])))[0]; if (face) { const w = Math.max(...face.map(q => q[0])), ys = face.map(q => q[1]), lo = Math.min(...ys), hi = Math.max(...ys), at = (a: number, y: number): V3 => { const q = S.vat(a, y); return [q.x + 0.06, y, q.z]; }; if (hi - lo > 0.05) b.addSym(outward(quad(at(0, lo), at(w * 0.9, lo), at(w * 0.95, hi), at(0, hi)), [0, 0.6, 0]), BLK); }
   return b;
 }

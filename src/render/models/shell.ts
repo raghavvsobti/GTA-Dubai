@@ -20,7 +20,7 @@ export interface Style {
   /** Raised strips along a line on the skin: chrome, mouldings, grille frames. `one` keeps it from being mirrored. */ bars?: Bar[]; /** Parts of their own: side steps, spare wheel, winglets. */ extra?: (b: Kit) => void; noStep?: boolean;
 }
 export interface Bar { on: 'side' | 'front' | 'rear'; pts: V2[]; w: number | V2; h: number; sty?: Sty; paint?: boolean; /** only on the full model */ fine?: boolean; round?: number }
-export interface Kit { paint: Buf; trim: Buf; glass: Buf; /** Parts for the whole car. The other buffers get a mirror image. */ once: Buf; S: Surface; d: BodySpec; hi: boolean; /** full export detail */ ex: boolean }
+export interface Kit { paint: Buf; trim: Buf; glass: Buf; /** Parts for the whole car. The other buffers get a mirror image. */ once: Buf; S: Surface; d: BodySpec; hi: boolean; /** full export detail */ ex: boolean; /** middle level of the traffic: as few parts as possible */ mid: boolean }
 /** Lofts a bevelled strip along a line drawn in side, front or rear view. */
 export function strip(S: Surface, B: Bar, hi: boolean): Prim {
   const pts = B.round && hi ? outline2(B.pts, B.round) : B.pts, path: V2[] = [], step = hi ? 0.05 : 0.3; for (let i = 0; i + 1 < pts.length; i++) { const [p, q] = [pts[i], pts[i + 1]], n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / step)); for (let j = 0; j < n; j++) path.push([mix(p[0], q[0], j / n), mix(p[1], q[1], j / n)]); } path.push(pts[pts.length - 1]);
@@ -207,7 +207,7 @@ export function buildShell(d: BodySpec, st: Style, lod: Lod): Shell {
   if (hi && exporting.on) { const [ro, fl] = rollEdges(k, 0.0013, 0.012, (p, q) => (!d.plainEnds || Math.abs(p.x) < d.L / 2 - d.plainEnds || p.y > 1.05) && p.y > d.sill(p.s) * 0.9 && q.y > d.sill(q.s) * 0.9 && !(nearArch(p) && nearArch(q))); on(skin).add(ro, { ...skin, e: 0.3 }).add(fl, { ...skin, e: 1 }); }
 
   for (const B of st.bars ?? []) if (hi || !B.fine) (B.paint ? on(skin) : P.trim).add(strip(S, B, hi), B.paint ? skin : B.sty ?? ST.chrome);
-  st.extra?.({ paint: P.paint, trim: P.trim, glass: P.glass, once: P.once, S, d, hi, ex: exporting.on });
+  st.extra?.({ paint: P.paint, trim: P.trim, glass: P.glass, once: P.once, S, d, hi, ex: exporting.on, mid: !hi && (lod.fine ?? 0) > 0.1 });
   // --- underbody
   { const x0 = -d.L / 2 + 0.3, x1 = d.L / 2 - 0.25, y = d.low(0) + 0.03, seg = (a: number, b: number, w: number) => { P.trim.add(box(b - a, 0.05, w * 2), ST.under, T((a + b) / 2, y, 0)); };
     const r = d.archR + 0.03; seg(x0, x1, d.zWheel - d.tyreW * 0.5 - 0.12); seg(d.xR + r, d.xF - r, d.plan(0) - 0.09); seg(x0 + 0.08, d.xR - r, 0.7); seg(d.xF + r, x1 - 0.1, 0.68);

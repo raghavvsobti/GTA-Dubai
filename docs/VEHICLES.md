@@ -74,7 +74,7 @@ Known differences:
 
 The taxi and the school car that the story uses are the Camry and the Corolla with a livery, `src/render/models/heavy.ts`.
 
-`src/render/fleet.ts` draws all moving and parked vehicles in one batch, and the glass of the near ones in a second. `share` in the data file sets how often a model appears. `paint` sets its colours.
+`src/render/fleet.ts` draws all moving and parked vehicles in one batch, and the glass of the near ones in a second. The distance to the camera sets the level. Medium: full model up to 25 m (8 moving and 6 parked cars at most), middle level up to 80 m, box after that. High: 40 m and 120 m. Low: middle level up to 45 m. Cars behind the camera count as farther away. `share` in the data file sets how often a model appears. `paint` sets its colours.
 
 ## Number plates
 
