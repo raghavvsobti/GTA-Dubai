@@ -48,6 +48,8 @@ const TAXI = { spec: 'taxi_camry', colour: '#c4161c', damage: 0 }, SCHOOL_CAR = 
 const FRIEND_CAR = { spec: 'corolla', colour: '#d9dadb', odometer: 0, damage: 0 }, FIRST_CAR = { spec: 'sunny', colour: '#7c8a94', odometer: 96400e3, damage: 18 };
 export const query = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
 /** Test aid: simulation steps per frame. Play always uses one. */
+/** Screens with an opaque drawn background. */
+const COVERED = new Set<Screen>(['loading', 'onboarding', 'error']);
 const WARP = query.has('test') ? Math.max(1, Math.min(20, +(query.get('warp') ?? 1) || 1)) : 1;
 
 /** Times the graphics context was lost in the last three minutes, in this window. */
@@ -292,7 +294,12 @@ export class Game implements GameApi {
     if (this.drive && !this.rp) { const c = this.drive.car; this.rig.pose({ x: c.x, y: c.y, z: c.z, h: c.heading, pitch: 0, roll: 0, steer: c.steer }, scr === 'driving' ? c.vx : 0, dt); this.rig.ground(c); this.rig.lamps(this.drive, blink, dt); this.focus = { x: c.x, y: c.y }; const h = c.heading, v = c.vx * 7; if (scr === 'paused' || scr === 'results') { const t = this.rig.holder.position.clone(); t.y += .9; this.cam.auto = .05; this.cam.arcRotate(t, h, dt, 0, 0, c.z); } else { this.cam.auto = 0; this.cam.update(this.rig, Math.abs(c.vx), dt); } S.update(c.x, c.y, Math.cos(h) * v, Math.sin(h) * v, dt); this.yardView?.update(dt); }
     if (this.rp) this.play(dt); else if (!this.drive) { if (this.scene) this.showScene(dt); else if (!this.sights.frame(dt, this.settings.value.reduceMotion)) this.showStage(dt); }
     const f = this.focus; this.actors.update(this.rp ? null : this.drive?.traffic ?? this.scene?.traffic ?? null, f.x, f.y, dt); this.rain.update(this.wx(), dt, this.dark() ? 1 : 0); for (const n of this.nights) n.value = this.nightLevel(); if (this.drive && scr === 'driving') { this.audio.update(this.drive, this.cam.mode === 'cockpit', this.horn, blink, this.wx()); this.fillHud(this.drive, blink, dt); }
-    this.rig.renderMirrors(scr === 'driving' && this.cam.mode === 'cockpit'); this.reflect(); if (this.bayMesh) this.s3.p(this.bayMesh.userData.x, this.bayMesh.userData.y, this.bayMesh.userData.z, this.bayMesh.position); if (this.post) this.post.render(dt); else S.render();
+    // A drawn city covers these screens. The 3D picture behind it only has to be warm, so the buttons get the time.
+    if (COVERED.has(scr)) { if (now < this.nextWarm) return; const t0 = performance.now(); this.paint(scr, dt); this.nextWarm = performance.now() + Math.max(1000, (performance.now() - t0) * 4); } else this.paint(scr, dt);
+  }
+  private nextWarm = 0;
+  private paint(scr: Screen, dt: number) {
+    const S = this.s3; this.rig.renderMirrors(scr === 'driving' && this.cam.mode === 'cockpit'); this.reflect(); if (this.bayMesh) this.s3.p(this.bayMesh.userData.x, this.bayMesh.userData.y, this.bayMesh.userData.z, this.bayMesh.position); if (this.post) this.post.render(dt); else S.render();
   }
   /** Street reflections on the car, on the two upper tiers. The cockpit view does not show the paint, so it pauses there. */
   private probe: Probe | null = null; private reflect() { const n = this.tierName, on = (n === 'high' || n === 'ultra') && this.rig.holder.visible && !!this.rig.model; if (!on) { this.probe?.dispose(); this.probe = null; return; } if (this.drive && this.cam.mode === 'cockpit') return; (this.probe ??= new Probe(this.s3.renderer, this.s3.scene)).update(this.rig.holder, this.rig.model!.interior, .9, n === 'ultra' ? 1 : 2); }
