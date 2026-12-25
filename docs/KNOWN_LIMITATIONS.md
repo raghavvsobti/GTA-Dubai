@@ -18,7 +18,10 @@
 
 ## Rules and law
 
-- All 40 rules rest on secondary sources. The official sites were not reachable from the build machine. Check each rule against the law before you rely on it.
+- 38 of 40 rules and 29 of 30 penalties were checked on official pages on 25 December 2026. The rest have secondary sources: STP-001, RND-002, and the impound days in SHO-002.
+- Many rules cite the regulation of 1997. Cabinet Resolution No. 174 of 2026 replaces it on 1 January 2027. We could not open the new text. Compare the rules with it after that date.
+- Official sources disagree on some values, such as the bus lane fine and the points for driving too slowly. `docs/UAE_DRIVING_RULES.md` lists each conflict and our choice.
+- Salik prices with VAT, the peak hours and the gate list rest on secondary sources.
 - The practice test is not the RTA test and has no link to the RTA.
 - Get a lawyer's review before you charge money: traffic rules, building images, data licences, consumer law.
 
@@ -36,5 +39,5 @@
 
 - See the matrix in `DEPLOYMENT.md`. Store builds need your signing keys and developer accounts.
 - The server has no password reset by email. It needs a reverse proxy for HTTPS.
-- Corrections of type `landmark` and `sign` do not reach the map yet.
+- Landmark corrections and direction, stop and give-way signs reach the map after the next map build. Other sign kinds reach the map files and the admin map, but the game does not draw them yet.
 - `npm audit` reports issues in build tools only (tar, minimatch, semver, domutils). None ships in the game.
