@@ -47,6 +47,6 @@ W = dict(anantara=('South America', 'أمريكا الجنوبية', 'दक्�
 BW = dict(anantara=['76c6ea'], atlantic=['40b733'], america=['9fad52'], east=['ffb5fe'], asia=['49d22b'], africa=['5b3bd3'])
 ROWS += [one('world_' + k, 'The World Islands, ' + a, 'جزر العالم، ' + b, 'द वर्ल्ड आइलैंड्स, ' + c, 14, [], world=p, rot=0, tol=2.5, base=.6, bw=BW.get(k, []), plan=dict(b=(B, tuple(p)))) for k, (a, b, c, p) in W.items()]
 # length and width of the finished models where they stand out over the outline (podiums, slides, boats)
-SIZE = dict(ocean_heights=[46, 44], marina_101=[56, 62], torch=[66, 50], marriott_harbour=[48, 46], tower_23_marina=[80, 72], damac_heights=[60, 38], address_beach=[168, 96], aquaventure_poseidon=[65, 60], aquaventure_trident=[53, 70], yachts_harbour=[245, 200], yachts_north=[270, 360], yachts_mid=[280, 370], yachts_palm_east=[540, 260], yachts_palm_west=[190, 550])
+SIZE = dict(xline=[940.5, 10], ocean_heights=[46, 44], marina_101=[56, 62], torch=[66, 50], marriott_harbour=[48, 46], tower_23_marina=[80, 72], damac_heights=[60, 38], address_beach=[168, 96], aquaventure_poseidon=[65, 60], aquaventure_trident=[53, 70], yachts_harbour=[230, 200], yachts_north=[270, 360], yachts_mid=[280, 370], yachts_palm_east=[540, 260], yachts_palm_west=[190, 550])
 for r in ROWS: r.update({'size': SIZE[r['id']]} if r['id'] in SIZE else {})
 for r in ROWS: r.update({'free': True} if r['id'].startswith('jbr') or r['id'] in ('the_beach', 'bluewaters_homes', 'bluewaters_hotels', 'bluewaters_wharf', 'elite_residence', 'damac_heights') else {})

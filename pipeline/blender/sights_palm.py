@@ -484,7 +484,7 @@ def the_beach(m, L):
             fins(m, off(P, .5), 5.4, 0, 4.7, .2, .22, dark if k % 2 else tim, 2.6, top=False)
             if h > 6: c = centre(P); bx(m, (*c, h + .8), (5, 3.4, 1.5), GREY)
     # the open screen on the square and its frame
-    c = (-28, 24); bx(m, (*c, 7.6), (16, 1.2, 9.4), dark, .82); d = (sin(.82), -cos(.82)); wall(m, (c[0] + d[0] * .75 - 7.4 * cos(.82), c[1] + d[1] * .75 - 7.4 * sin(.82)), (c[0] + d[0] * .75 + 7.4 * cos(.82), c[1] + d[1] * .75 + 7.4 * sin(.82)), 3.6, 11.8, st(0x8090a0, .3, 0, 68)); [bar(m, (c[0] + s * 6 * cos(.82), c[1] + s * 6 * sin(.82), 0), (c[0] + s * 6 * cos(.82), c[1] + s * 6 * sin(.82), top), .35, dark, 6) for s in (-1, 1)]
+    c = (-28, 24); bx(m, (*c, 7.6), (16, 1.2, 9.4), dark, .82); d = (sin(.82), -cos(.82)); wall(m, (c[0] + d[0] * .75 - 7.4 * cos(.82), c[1] + d[1] * .75 - 7.4 * sin(.82)), (c[0] + d[0] * .75 + 7.4 * cos(.82), c[1] + d[1] * .75 + 7.4 * sin(.82)), 3.6, 11.8, st(0x8090a0, .3, 0, 68)); wall(m, (c[0] - d[0] * .75 + 7.4 * cos(.82), c[1] - d[1] * .75 + 7.4 * sin(.82)), (c[0] - d[0] * .75 - 7.4 * cos(.82), c[1] - d[1] * .75 - 7.4 * sin(.82)), 3.6, 11.8, st(0x8090a0, .3, 0, 68)); [bar(m, (c[0] + s * 6 * cos(.82), c[1] + s * 6 * sin(.82), 0), (c[0] + s * 6 * cos(.82), c[1] + s * 6 * sin(.82), top), .35, dark, 6) for s in (-1, 1)]
     if L == 2: return
     a = math.radians(48); u, v = Vector((cos(a), sin(a))), Vector((-sin(a), cos(a)))  # the shore runs along u, the sea is on the side of v
     for j in range(34 if L == 0 else 14): p = u * (-190 + j * (11.2 if L == 0 else 27)) + v * (66 + 3 * (j % 2)); abs(p.x) < 175 and palmtree(m, p.x, p.y, jit(j, 6.5, 9), L == 0)
