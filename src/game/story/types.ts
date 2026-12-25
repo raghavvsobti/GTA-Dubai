@@ -16,6 +16,8 @@ export interface Line { who: Who; text: Text; photo?: 'visa' | 'eid' | 'contract
 
 /** Rooms with a 3D model, docs/EXPAT_LIFE.md. */
 export type RoomId = 'medical-hall' | 'blood-room' | 'xray-room' | 'id-counter' | 'partition' | 'studio' | 'onebed' | 'twobed' | 'penthouse' | 'club' | 'camp';
+/** Places of an outing with their own stage in the open city or in the desert, src/render/outings. The lines of 'dune-ride' go on by themselves. */
+export type LiveId = 'dune-edge' | 'dune-ride' | 'dune-crest' | 'camp' | 'camel' | 'dhow' | 'skydeck' | 'beachclub';
 /** One thing the player does with the hands. press = one tap, hold = keep pressed for `sec` seconds, fingers = four fingers, then the thumb, look = hold still for a photo, sign = a signature. Every step also works with one tap or one key. */
 export interface Step { id: string; do: 'press' | 'hold' | 'fingers' | 'look' | 'sign'; sec?: number; /** what to do, on the button */ text: Text; /** what the person in the room says before it */ say?: Line; /** what they say after it */ after?: Line }
 
@@ -35,9 +37,9 @@ export type Beat = Base & (
   /** Black card between two parts of the story, such as "One month later". */
   | { t: 'card'; text: Text }
   /** People talk at a real place in the 3D city. */
-  | { t: 'scene'; at: PlacePoint; spot?: Spot; /** plays inside this room, not on the street */ room?: RoomId; hour: number; cast: CastMember[]; lines: Line[] }
+  | { t: 'scene'; at: PlacePoint; spot?: Spot; /** plays inside this room, not on the street */ room?: RoomId; /** plays in this place with its own stage, not on the street */ live?: LiveId; hour: number; cast: CastMember[]; lines: Line[] }
   /** A scene in a room with things to do. The beat is done after the last step. */
-  | { t: 'task'; at: PlacePoint; room: RoomId; hour: number; cast: CastMember[]; steps: Step[] }
+  | { t: 'task'; at: PlacePoint; /** room or live says where */ room?: RoomId; live?: LiveId; hour: number; cast: CastMember[]; steps: Step[] }
   /** The phone rings. The player answers and hears the lines. */
   | { t: 'call'; from: Who; lines: Line[] }
   /** A chat on the phone. */
