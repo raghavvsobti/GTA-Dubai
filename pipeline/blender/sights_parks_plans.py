@@ -13,15 +13,15 @@ SPEC = dict(
     uae_pavilion=dict(base=('building', -14900, -31400)),
     motiongate=dict(mid=('building', -29853, -35922), left=('building', -29870, -35945), right=('building', -29868, -35891), lodge=('building', -29845, -35885)),
     motiongate_hall=dict(base=('building', -30120, -35720)),
-    legoland_dubai=dict(shop=('building', -29255, -36080), shop2=('building', -29217, -36088), guest=('building', -29298, -36054), guest2=('building', -29287, -36055), hall=('building', -29268, -36058), office=('building', -29277, -36138), store=('building', -29232, -36135)),
+    legoland_dubai=dict(sign=('building', -29328.9, -36097.7), shop=('building', -29255, -36080), shop2=('building', -29217, -36088), guest=('building', -29298, -36054), guest2=('building', -29287, -36055), hall=('building', -29268, -36058), office=('building', -29277, -36138), store=('building', -29232, -36135)),
     legoland_castle=dict(base=('building', -29030, -36251)), legoland_hotel=dict(base=('building', -29340, -36215)),
     legoland_miniland=dict(base=('building', -29146, -36136)),
-    legoland_water_park=dict(house=('building', -29135, -35927)),
+    legoland_water_park=dict(house=('building', -29135, -35927), t0=('building', -29097.2, -35847.9), t1=('building', -29087.2, -35867.4), t2=('building', -29227.1, -35929.8), t3=('building', -29269.2, -35947.1)),
     real_madrid_world=dict(a=('building', -29310, -35850), b=('building', -29365, -35852)),
     riverland_dubai=dict(west=('building', -29545, -36260), east=('building', -29495, -36250), east2=('building', -29473, -36277)),
     img_worlds=dict(base=('building', 1850, -18123)),
     gv_gate=dict(base=('building', 855, -19190)), gv_landmarks=dict(taj=('building', 780, -19285), ben=('building', 832, -19260), pisa=('building', 825, -19270), col=('building', 815, -19275), eiffel=('building', 820, -19288), opera=('building', 810, -19298)),
-    autodrome=dict(base=('building', -6270, -21838)),
+    autodrome=dict(base=('building', -6270, -21838)), autodrome_stand=dict(base=('building', -6153, -21917)),
 )
 rows = {r['id']: r for r in json.load(open(os.path.join(HERE, '../../data/sights/parks.json')))['landmarks']}
 T = {}

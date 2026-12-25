@@ -98,7 +98,7 @@ def hindu_temple(m, L):
         if L == 0: [bx(m, (t * 1.25 + u, -X - .46, z), (.8, .08, .9), gold) for t in (-1, 1) for u in (-.5, .5) for z in (1.9, 3.1, 4.3, 5.5)]; [bar(m, (u, -X - 3, 11.2), (u, -X - 3, 9.8), .03, gold, 3) or m.add(lathe([(.02, 9.9), (.2, 9.75), (.28, 9.3), (.36, 9.2)], 8, (u, -X - 3)), gold, angle=50, solid=False) for u in (-4.7, 0, 4.7)]
     # nine spires: curved towers with ribs, a disc and a brass finial
     def spire(cx, cy, r, z0, h):
-        k = (9, 5, 4)[L]; body = []
+        k = (9, 4, 4)[L]; body = []
         slab(m, [(cx - r * 1.25, cy - r * 1.25), (cx + r * 1.25, cy - r * 1.25), (cx + r * 1.25, cy + r * 1.25), (cx - r * 1.25, cy + r * 1.25)], z0 - 2.0, z0, wh, False); L < 2 and ledge(m, [(cx - r * 1.25, cy - r * 1.25), (cx + r * 1.25, cy - r * 1.25), (cx + r * 1.25, cy + r * 1.25), (cx - r * 1.25, cy + r * 1.25)], z0 - .35, .4, .25, trim)
         for i in range(k + 1):  # plan with stepped corners, drawn in towards the top
             f = i / k; q = r * (1 - .80 * f ** 2.1) * (1.0 if f < .98 else .9); e = q * .72; o = q * .86
@@ -113,6 +113,7 @@ def hindu_temple(m, L):
             for i in range(1, 12): f = i / 12.5; q = r * (1 - .80 * f ** 2.1) * 1.03; e = q * .74; P = [(-e, -q), (e, -q), (q, -e), (q, e), (e, q), (-e, q), (-q, e), (-q, -e)]; m.add(loft([[(cx + a, cy + b, z0 + h * f + d_) for a, b in P] for d_ in (0, .16)], False, False), trim, angle=25, solid=False)
         n = (14, 8, 5)[L]; z = z0 + h; s = r * .3; m.add(lathe([(s * .5, z - .1), (s * .6, z + .1), (s * 1.25, z + s * .3), (s * 1.25, z + s * .6), (s * .5, z + s * .95)], n), trim, angle=40, solid=False)
         m.add(lathe([(s * .3, z + s * .9), (s * .75, z + s * 1.4), (s * .8, z + s * 1.8), (s * .3, z + s * 2.2), (s * .42, z + s * 2.4), (.04, z + s * 3.6)], n, cap0=False), gold, angle=50, solid=False) if L < 2 else None
+        if L == 2: m.add(lathe([(s * .8, z + s * .9), (.04, z + s * 3.6)], 4, (cx, cy), False, False), gold, angle=50, solid=False)
         return z + s * 3.6
     z0 = T + 2.4; spire(0, 1.5, 5.3, z0 + 1.6, 11.6)
     for cx, cy in ((-9.4, -9), (9.4, -9), (-9.4, 11.5), (9.4, 11.5)): spire(cx, cy, 3.6, z0 + .4, 8.4)
@@ -166,7 +167,7 @@ def uae_pavilion(m, L):
     P = round_(B, (56, 32, 14)[L], 2); c0 = Vector(q); prof = [(1.0, -1.5), (1.0, .8), (.985, 3.2), (.93, 6.6), (.80, 10.2), (.60, 13.4), (.38, 15.6), (.17, 16.6)]
     prof = prof if L < 2 else prof[::2] + prof[-1:]; R = [[(*(c0 + (Vector(p) - c0) * f), z) for p in P] for f, z in prof]; skin(m, R[:3] if L < 2 else R, glass if L < 2 else white, angle=50)
     if L < 2: skin(m, R[2:], soft, angle=60)
-    n = (32, 18, 8)[L]; m.add(lathe([(10.4, 13), (10.6, 16.4), (9.4, 18.2), (6.4, 19.6), (3.0, 20.2), (.02, 20.4)], n, q, cap0=False), white, angle=50, solid=False); L < 2 and m.add(lathe([(10.8, 15.6), (11.1, 16.0), (10.8, 16.4)], n, q, cap0=False, cap1=False), glass, angle=40, solid=False)
+    n = (32, 18, 7)[L]; m.add(lathe([(10.4, 13), (10.6, 16.4), (9.4, 18.2), (6.4, 19.6), (3.0, 20.2), (.02, 20.4)], n, q, cap0=False), white, angle=50, solid=False); L < 2 and m.add(lathe([(10.8, 15.6), (11.1, 16.0), (10.8, 16.4)], n, q, cap0=False, cap1=False), glass, angle=40, solid=False)
     if L == 0:  # white ribs run over the shell between narrow windows
         for j in range(0, 112): t = 2 * pi * j / 112; i = t / (2 * pi) * len(P); a, b = Vector(P[int(i) % len(P)]), Vector(P[(int(i) + 1) % len(P)]); p = a.lerp(b, i % 1); tubeq(m, [(*(c0 + (p - c0) * f * 1.004), z + .12) for f, z in prof[1:-1]], [.34, .34, .32, .28, .22, .14], white, 3)
     axis = DEG(228); S = (8, 5, 3)[L]
@@ -214,7 +215,7 @@ def terra(m, L):
 def expo_portal(m, L):
     rod = st(0x2a2c2e, .45, .3); W, H, D = 15.0, 21.0, 5.2; gate = 10.4
     def lattice(a, b, z0, z1, dz=2.625):  # crossed rods in the wall from a to b
-        a, b = Vector(a), Vector(b); l = (b - a).length; nx = max(1, round(l / dz)); nz = round((z1 - z0) / dz); P = lambda i, k: (*a.lerp(b, i / nx), z0 + (z1 - z0) * k / nz); r = (.085, .12, .2)[L]
+        a, b = Vector(a), Vector(b); l = (b - a).length; nx = max(1, round(l / dz)); nz = max(1, round((z1 - z0) / dz)); P = lambda i, k: (*a.lerp(b, i / nx), z0 + (z1 - z0) * k / nz); r = (.085, .12, .2)[L]
         for i in range(-nz, nx):
             for s in (0, 1):
                 k0 = max(0, -i); k1 = min(nz, nx - i)
@@ -281,7 +282,7 @@ def motiongate(m, L):
                 bx(m, (x, y - d / 2 - .2, 1.4), (b - a, .6, 2.8), teal); bx(m, (x, y, h + .25), (b - a + .5, d + .5, .5), gold)
                 if i == 1: m.add(lathe([(1.1, h + .4), (1.25, h + 1.2), (.5, h + 2.0), (.42, h + 3.6), (.9, h + 4.2), (.05, h + 5.6)], (12, 7)[L], (x, y - .6)), gold, angle=40, solid=False)
                 bx(m, (x, y - d / 2 - .45, 5.2), (.5, .35, 2.2), glow)
-    n = (48, 24, 12)[L]; R = 11.8; zc = 14.2; red = st(0xa8322a, .45, .1, 17)  # the gate is a film reel as high as a house: two rims, round holes, the film wound between them
+    n = (48, 24, 10)[L]; R = 11.8; zc = 14.2; red = st(0xa8322a, .45, .1, 17)  # the gate is a film reel as high as a house: two rims, round holes, the film wound between them
     def disc_ring(r0, r1, y0, y1, style, k=n, a0=0.0, a1=2 * pi): V = [[(cx - r0 * cos(t), y0, zc + r0 * sin(t)), (cx - r1 * cos(t), y0, zc + r1 * sin(t)), (cx - r1 * cos(t), y1, zc + r1 * sin(t)), (cx - r0 * cos(t), y1, zc + r0 * sin(t))] for t in np.linspace(a0, a1, k + 1)]; m.add(loft(V, a1 - a0 < 6, a1 - a0 < 6), style, angle=35)
     lo, hi = -.62, pi + .62  # open at the foot, that is where people walk through
     for y0 in ((y - 3.4, y + 1.0) if L < 2 else (y - 3.4,)): disc_ring(R - 1.5, R, y0, y0 + .9, gold, n, lo, hi); disc_ring(1.2, 3.4, y0, y0 + .9, gold, n // 2)
@@ -294,7 +295,7 @@ def motiongate(m, L):
     if L < 2:
         for t in np.linspace(lo + .05, hi - .05, 44 if L == 0 else 20): m.add(box((cx - (R - .7) * cos(t), y - 3.55, zc + (R - .7) * sin(t)), (.36, .3, .36)), glow, solid=False)
     for s_ in (-1, 1):  # the film runs off the reel to both sides as a roof over the ticket halls
-        q = (20, 10, 5)[L]; P_ = [(cx + s_ * (6.4 + 25 * f), 16.2 - 9.2 * sin(min(1, f * 1.5) * pi / 2) + 2.6 * sin(f * pi * 1.6) * f + (2.2 if f > .92 else 0) * 0) for f in np.linspace(0, 1, q + 1)]
+        q = (20, 10, 3)[L]; P_ = [(cx + s_ * (6.4 + 25 * f), 16.2 - 9.2 * sin(min(1, f * 1.5) * pi / 2) + 2.6 * sin(f * pi * 1.6) * f + (2.2 if f > .92 else 0) * 0) for f in np.linspace(0, 1, q + 1)]
         for a_, b_, sty in ((-3.2, -2.4, dark), (-2.4, 2.2, red), (2.2, 3.0, dark)): sheet(m, [[(x, y - .6 + o, z) for x, z in P_] for o in (a_, b_)], sty, angle=60)
         if L == 0:
             for (x0, z0), (x1, z1) in zip(P_, P_[1:]):
@@ -315,7 +316,7 @@ def motiongate(m, L):
 
 def motiongate_hall(m, L):
     P = ccw(plan('motiongate_hall', 'base')); H = 21; sand, tan, brown, dark = st(0xd9c8a6, .8, 0, 12), st(0xbfa577, .8, 0, 12), st(0x7d5f42, .8, 0, 12), st(0x3b3f41, .5, .3); shell(m, P, -1.5, H, sand, st(0xe9e6dc, .8))
-    if L == 2: return
+    if L == 2: bx(m, (0, 0, H + .9), (12, 7, 1.8), STEEL); return
     ledge(m, P, H - .4, 1.3, .3, tan); ribbon(m, P, 0, 2.6, brown)
     for i, (a, b, v, n, l) in enumerate(edges(P, 8)):
         c = max(1, round(l / 11)); ang = math.atan2(v.y, v.x)
@@ -372,6 +373,7 @@ def legoland_miniland(m, L):
         n = len(P)
         for j in range(0, n, 2 if L == 0 else 4): tubeq(m, [(*(Vector(c) + (Vector(P[j]) - Vector(c)) * f), z + .15) for f, z in prof], .28, rib, 3)
         m.add(lathe([(5.4, 24.6), (5.4, 26.2), (.1, 27)], (20, 10)[L], c), rib, angle=40)
+    else: m.add(lathe([(5.4, 24.2), (5.4, 26.2), (.1, 27)], 6, c), rib, angle=40)
 
 
 # ---------------------------------------------------------------- the castle in the Kingdoms part
@@ -525,7 +527,7 @@ def houses(m, b, L, seed, wide=8.5, side=None):
     """A row of old French houses along an outline: every front with its own colour, roof, shutters and shop."""
     rr = np.random.default_rng(seed); walls = [st(c, .85, 0, 17) for c in (0xe6d5b0, 0xd9bf8f, 0xead9c2, 0xcfa983, 0xddcdb4, 0xc9b9a0)]; slate = [st(c, .7) for c in (0x58616b, 0x6a5a50, 0x4d565e, 0x8a5a43)]; shut = [st(c, .6) for c in (0x3f6b7d, 0x6d8a5b, 0x8c3b33, 0x4b5a77, 0x9a8a5f)]; stone, dark = st(0xcdc2ab, .85, 0, 17), st(0x2a2f33, .2, .2)
     b = ccw(b); shell(m, off(b, -.3), -1.2, 9, walls[0], st(0x8c857a, .9))
-    for a, e, v, n, l in edges(b, 4):
+    for a, e, v, n, l in edges(b, 4 if L < 2 else 9):
         c = max(1, round(l / wide)); w = l / c; ang = math.atan2(v.y, v.x)
         for i in range(c):
             h = 8.2 + float(rr.choice([0, .8, 1.6, 2.6])); W = walls[int(rr.integers(6))]; S = slate[int(rr.integers(4))]; Z = shut[int(rr.integers(5))]; p0, p1 = a + v * w * i, a + v * w * (i + 1); c0 = (p0 + p1) / 2; d = min(5.5, w * .8); r = 2.6 + float(rr.random()) * 1.6; q = [p0, p1, p1 - n * d, p0 - n * d]; Q = [tuple(x + n * .02) for x in q[:2]] + [tuple(x) for x in q[2:]]
@@ -533,7 +535,7 @@ def houses(m, b, L, seed, wide=8.5, side=None):
             if gable: t = c0 + n * .3; k = c0 - n * d; V = [(*(p0 + n * .35), h - .1), (*(p1 + n * .35), h - .1), (*t, h + r + 1.2), (*Q[3], h - .1), (*Q[2], h - .1), (*k, h + r + 1.2)]; m.add((V, [(0, 1, 2), (4, 3, 5), (1, 4, 5, 2), (3, 0, 2, 5)]), S, angle=20, solid=False); L < 2 and m.add(([(*(p0 + n * .37 + v * .5), h), (*(p1 + n * .37 - v * .5), h), (*(c0 + n * .37), h + r + .6)], [(0, 1, 2)]), W, solid=False)
             else: I = [x + (c0 - n * d / 2 - x).normalized() * 1.5 for x in map(Vector, Q)]; m.add(loft([at([tuple(x) for x in off(Q, .35)], h - .1), [(*x, h + r) for x in I]], False, True), S, angle=20, solid=False)  # mansard
             if L == 2: continue
-            L == 0 and ledge(m, Q, h - .35, .4, .3, stone); k = max(1, int(w / 2.7))
+            L == 0 and ledge(m, Q, h - .35, .4, .3, stone); k = max(1, int(w / (2.7 if L == 0 else 3.4)))
             for j in range(k):
                 p = p0 + v * w * (j + .5) / k + n * .06
                 for z in ((4.7, 7.4) if L == 0 else (6.0,)):
@@ -545,7 +547,7 @@ def houses(m, b, L, seed, wide=8.5, side=None):
             if L == 0: V = [(*(c0 + v * s * (w / 2 - .7) + n * o), z) for s, o, z in ((-1, .3, 3.3), (1, .3, 3.3), (1, 1.9, 2.6), (-1, 1.9, 2.6))]; m.add(both((V, [(0, 1, 2, 3)])), st((0xb5473c, 0xe6dfcf, 0x3f6b7d, 0x6d8a5b)[int(rr.integers(4))], .9), solid=False); [bx(m, (*(c0 + v * u + n * .17), 1.6), (.14, .16, 2.6), Z, ang) for u in np.linspace(-w / 2 + .8, w / 2 - .8, 4)]; x = p1 - v * .9 - n * d * .6; bx(m, (*x, h + r + .2), (.8, .8, 2.4), st(0xa4735a, .9), ang)
 def riverland_dubai(m, L):
     P = PLANS['riverland_dubai']
-    for i, k in enumerate(('west', 'east', 'east2')): houses(m, [tuple(p) for p in P[k]], L, 5 + i, 9.4 if L == 0 else 13 if L == 1 else 36)
+    for i, k in enumerate(('west', 'east', 'east2')): houses(m, [tuple(p) for p in P[k]], L, 5 + i, 9.4 if L == 0 else 14 if L == 1 else 36)
     slate, stone, glow = st(0x4d565e, .65), st(0xd8c8a6, .85, 0, 17), lamp(0xffd28a)
     for x, y, r, h in P['turrets']:
         n = (16, 9, 5)[L]; m.add(lathe([(r, -1), (r, h), (r * 1.14, h + .3), (r * 1.14, h + .8)], n, (x, y), cap0=False), stone, angle=40, solid=False); m.add(lathe([(r * 1.25, h + .7), (r * .55, h + r * 1.7), (.05, h + r * 3.1)], n, (x, y)), slate, angle=50, solid=False)
@@ -664,10 +666,10 @@ def gv_landmarks(m, L):
     X, v, nn, a = shop('pisa', 5.2, 0xb0552f, 1, 'PISA'); tilt = v * .075  # leaning tower: arcades on eight floors
     lean = lambda z: X + tilt * (z - 5); C = lambda r, z, k=n: [(*(lean(z) + Vector((r * cos(2 * pi * i / k), r * sin(2 * pi * i / k)))), z) for i in range(k)]
     skin(m, [C(1.9, 5), C(1.75, 17.4), C(1.3, 17.41), C(1.3, 19)], white, cap1=stone)
-    for i in range(8) if L < 2 else (3, 7):
+    for i in range(8) if L < 2 else (7,):
         z = 5 + i * 1.55; skin(m, [C(2.35, z + 1.3), C(2.45, z + 1.4), C(2.45, z + 1.58), C(1.7, z + 1.6)], white, cap0=white)
         if L < 2: [bar(m, (*(lean(z) + Vector((2.2 * cos(t), 2.2 * sin(t)))), z), (*(lean(z + 1.3) + Vector((2.2 * cos(t), 2.2 * sin(t)))), z + 1.3), .11, white, 4 if L == 0 else 3) for t in np.linspace(0, 2 * pi, (16 if L == 0 else 9) + 1)[:-1]]
-    X, v, nn, a = shop('col', 4.6, 0x9a6a3a, 1, 'ROME'); k = (30, 18, 10)[L]; f = lambda t, r, z: (*(X + v * 5.6 * r * cos(t) + nn * 4.6 * r * sin(t)), z)  # colosseum: three floors of arches, one side broken
+    X, v, nn, a = shop('col', 4.6, 0x9a6a3a, 1, 'ROME'); k = (30, 18, 8)[L]; f = lambda t, r, z: (*(X + v * 5.6 * r * cos(t) + nn * 4.6 * r * sin(t)), z)  # colosseum: three floors of arches, one side broken
     top = lambda t: 13.4 if sin(t - .6) > -.45 else 10.4
     for i in range(k):
         t0, t1 = 2 * pi * i / k, 2 * pi * (i + 1) / k; h = top((t0 + t1) / 2); w_ = [f(t0, 1, 4.6), f(t1, 1, 4.6), f(t1, 1, h), f(t0, 1, h)]; quad(m, w_[::-1], stone); quad(m, [f(t0, .86, 4.6), f(t1, .86, 4.6), f(t1, .86, h - .6), f(t0, .86, h - .6)], stone); quad(m, [f(t0, 1, h), f(t1, 1, h), f(t1, .86, h - .6), f(t0, .86, h - .6)][::-1], stone)
@@ -684,7 +686,7 @@ def gv_landmarks(m, L):
             tubeq(m, [S(i * cos(t) if i == i2 else -i2 * -1 * (1 - 2 * f_), 0, 0, 0) if False else tuple(Vector(S(i, j, 3.7, 0)).lerp(Vector(S(i2, j2, 3.7, 0)), f_) + Vector((0, 0, 5.6 + 2.6 * sin(pi * f_)))) for f_ in np.linspace(0, 1, 9 if L == 0 else 5)], .12, iron, 3)
     for r, z in ((3.0, 8.4), (2.2, 11.2), (.75, 19)): bx(m, (*X, z), (r * 2, r * 2, .4), iron, a); L < 2 and bx(m, (*X, z + .3), (r * 1.7, r * 1.7, .2), glow, a)
     X, v, nn, a = shop('opera', 5.0, 0x3f6f8c, 1, 'SYDNEY'); k = (10, 6, 2)[L]  # opera house: shells one behind the other
-    for o, s, side in ((-3.6, 1.0, -.55), (-.4, .8, -.55), (2.4, .56, -.55), (-3.2, .8, .55), (-.6, .62, .55), (5.0, .5, 0)):
+    for o, s, side in ((-3.6, 1.0, -.55), (-.4, .8, -.55), (2.4, .56, -.55), (-3.2, .8, .55), (-.6, .62, .55), (5.0, .5, 0))[: 6 if L < 2 else 3]:
         c = X + v * o * 1.15 + nn * side * 4.6; H, W_, D_ = 6.6 * s, 2.6 * s, 4.4 * s; R = []
         for i in range(k + 1): t = i / k; R.append([(*(c + v * (D_ * (1 - t) ** 1.0 * .2 + D_ * 1.1 * t * (1 if o < 4 else -1) - D_ * .5) + nn * W_ * e * (1 - t) ** .55), 5.0 + H * (1 - abs(e) ** 1.7) * (1 - t ** 1.6) + .02) for e in np.linspace(-1, 1, 2 * k + 1)])
         sheet(m, R, white, angle=50, two=L < 2)
@@ -698,8 +700,8 @@ def gv_landmarks(m, L):
     oni = lambda r, z, k: [(r * .92, z), (r * .96, z + r * .35), (r * 1.12, z + r * .9), (r * 1.02, z + r * 1.4), (r * .68, z + r * 1.95), (r * .22, z + r * 2.35), (.06, z + r * 2.75)][:: 1 if L < 2 else 2] + ([] if L < 2 else [])
     m.add(lathe([(2.9, 10), (2.9, 11.4)] + oni(2.9, 11.5, n), n, (cx, cy), cap0=False), white, angle=50, solid=False); bar(m, (cx, cy, 19.2), (cx, cy, 21), .08, gold, 4)
     for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
-        p = X + v * i * 3.6 + nn * j * 3.6; L < 2 and m.add(lathe([(1.0, 10), (1.0, 11.2)] + oni(1.0, 11.2, n), max(5, n // 2 + 1), tuple(p), cap0=False), white, angle=50, solid=False)
-        p = X + v * i * 7.6 + nn * j * 7.0; m.add(lathe([(.75, 0), (.68, 8), (1.05, 8.2), (1.05, 8.5), (.6, 8.5), (.55, 12.4), (.95, 12.6), (.95, 12.9), (.5, 12.9), (.5, 14)] + oni(.62, 14, n), max(5, n // 2 + 1), tuple(p), cap0=False), white, angle=40, solid=False)
+        p = X + v * i * 3.6 + nn * j * 3.6; L < 2 and m.add(lathe([(1.0, 10), (1.0, 11.2)] + oni(1.0, 11.2, n), max(4 if L == 2 else 5, n // 2 + 1), tuple(p), cap0=False), white, angle=50, solid=False)
+        p = X + v * i * 7.6 + nn * j * 7.0; m.add(lathe([(.75, 0), (.68, 8), (1.05, 8.2), (1.05, 8.5), (.6, 8.5), (.55, 12.4), (.95, 12.6), (.95, 12.9), (.5, 12.9), (.5, 14)] + oni(.62, 14, n), max(4 if L == 2 else 5, n // 2 + 1), tuple(p), cap0=False), white, angle=40, solid=False)
 
 
 # ---------------------------------------------------------------- the big wheel: the legs, the rims and the platform; gondolas and spokes turn in the game
