@@ -27,11 +27,11 @@ import { bayState, Drive, type DriveEvent } from './drive';
 import { Input } from './input';
 import { makeOffline } from './offline';
 import { Tape } from './replay';
-import { findSpot, Stage, type CastLike } from './story/director';
+import { findSpot, RoomStage, Stage, type CastLike, type Show } from './story/director';
 import { Story } from './story/engine';
 import { STORY_MISSIONS } from './story/missions';
 import { SCRIPT } from './story/script';
-import { LOOK, type Beat, type Line } from './story/types';
+import { LOOK, type Beat, type CastMember, type Line, type Look, type RoomId } from './story/types';
 import { Places } from './places';
 import { newProfile, save, type Trip } from './save';
 import { SightBook, type SightsFile } from './sights';
@@ -54,6 +54,8 @@ const WARP = query.has('test') ? Math.max(1, Math.min(20, +(query.get('warp') ??
 
 /** Times the graphics context was lost in the last three minutes, in this window. */
 const losses = (): number[] => { try { return (JSON.parse(sessionStorage.getItem('dd-gl-lost') ?? '[]') as number[]).filter(t => Date.now() - t < 180000); } catch { return []; } };
+/** The same hours as in src/render/rooms.ts, which loads only with the first room. */
+const isNight = (h: number) => h > 18.3 || h < 6.1;
 export class Game implements GameApi {
   hud: Hud = { speed: 0, limit: 0, limitEstimated: false, gear: 'D', rpm: 0, manual: false, steer: 0, throttle: 0, brake: 0, handbrake: false, indicator: 'off', blink: false, lights: 'off', wipers: false, seatbelt: false, road: '', roadNamed: false, roadRef: '', nextRoad: '', district: '', x: P.karama.x, y: P.karama.y, heading: 0, lanes: 0, own: -1, lanesEstimated: false, nav: null, score: 100, coach: [], signal: null, parking: null, yard: null, ride: false, objective: '', clock: 12, fps: 60, damage: 0, money: 0, traffic: [], mapReady: false, notice: '' };
   screen = new Store<Screen>('loading'); settings = new Store<Settings>(save.settings()); profile: Store<Profile>; loading = new Store({ stage: 'map', pct: 0 }); result = new Store<JourneyResult | null>(null); preview = new Store<MissionPreview | null>(null); activeRoute = new Store<Route | null>(null); error = new Store('');
@@ -67,7 +69,7 @@ export class Game implements GameApi {
 
   constructor(private canvas: HTMLCanvasElement) {
     const p = save.profile(); this.hasProfile = !!p; this.profile = new Store(p ?? newProfile('Driver')); this.profile.subscribe(v => { if (this.hasProfile) save.setProfile(v); }); this.settings.subscribe(s => { save.setSettings(s); this.applySettings(); });
-    this.story = new Story(SCRIPT, { load: () => this.profile.value.story ?? null, show: (k, b) => this.showStory(k, b), drive: b => this.start({ mode: b.t === 'yard' ? 'parking' : 'navigate', mission: b.t === 'yard' ? undefined : b.mission, story: true }),
+    this.story = new Story(SCRIPT, { load: () => this.profile.value.story ?? null, show: (k, b) => this.showStory(k, b), act: step => { if (this.scene instanceof RoomStage) this.scene.act(step); }, drive: b => this.start({ mode: b.t === 'yard' ? 'parking' : 'navigate', mission: b.t === 'yard' ? undefined : b.mission, story: true }),
       save: (s, o = {}) => { const q = this.profile.value, home = o.home ?? q.home; this.profile.set({ ...q, story: s, money: Math.max(0, q.money + (o.money ?? 0)), home, properties: home && !q.properties.includes(home) ? [...q.properties, home] : q.properties, ...(o.car || !s && !q.cars.length ? { cars: [...q.cars, { ...(o.car ? FIRST_CAR : FRIEND_CAR) }], activeCar: q.cars.length } : {}), updated: new Date().toISOString() }); } });
     this.story.view.subscribe(() => this.lines());
     this.sync = makeSync(this.profile, q => {
@@ -127,26 +129,41 @@ export class Game implements GameApi {
   private car() { const p = this.profile.value; return p.cars[p.activeCar] ?? p.cars[0] ?? FRIEND_CAR; }
   private putCar(id: string, colour: string): Promise<void> { const k = id + colour; if (this.carWant === k && this.carLoad) return this.carLoad; this.carWant = k; this.carLoad = loadCar(id, colour).then(m => { if (this.carWant === k) this.rig.set(m, id, colour); }); return this.carLoad; }
   stage(spec: string | null, colour = '#d9dadb', cx = .5, cy = .5) { if (!spec) { this.stg = null; const c = this.car(); if (this.s3) void this.putCar(c.spec, c.colour); return; } if (!this.stg) { this.cam?.arc(-.75, .16, 7.4); } this.stg = { spec, colour, cx, cy }; if (this.s3) void this.putCar(spec, colour); }
-  orbit(dx: number, dy: number, zoom = 0) { if (this.sights.view.value) this.sights.orbit(dx, dy, zoom); else this.cam?.orbit(dx, dy, zoom); }
+  orbit(dx: number, dy: number, zoom = 0) { if (this.scene instanceof RoomStage) this.scene.orbit(dx, dy, zoom); else if (this.sights.view.value) this.sights.orbit(dx, dy, zoom); else this.cam?.orbit(dx, dy, zoom); }
   setCamera(c: Settings['camera']) { this.settings.patch({ camera: c }); if (c === 'free') this.cam.arc(this.drive ? this.drive.car.heading : 0, .25, 9); this.cam.reset(); }
 
   // Story -----------------------------------------------------------------------------------------------------------
-  private scene: Stage | null = null; private cast: Promise<CastLike> | null = null; private rang = 0;
-  private closeStage() { this.scene?.close(); this.scene = null; }
-  private people() { return this.cast ??= import('../render/cast').then(async m => { const c: CastLike = new m.Cast(this.s3.scene, (x, y, z, o) => { this.s3.p(x, y, z, o); }); await c.load(); return c; }).catch(e => { this.cast = null; throw e; }); }
+  private scene: Show | null = null; private folk = new THREE.Group(); private cast: Promise<CastLike> | null = null; private rang = 0;
+  private closeStage() { this.roomRun++; this.scene?.close(); this.scene = null; if (this.post) { this.post.scene = this.s3.scene; this.post.mood = null; } }
+  private people() { return this.cast ??= import('../render/cast').then(async m => { const c: CastLike = new m.Cast(this.folk, (x, y, z, o) => { if (this.scene?.room || this.folk.parent !== this.s3.scene) o.set(x, z, -y); else this.s3.p(x, y, z, o); }); await c.load(); return c; }).catch(e => { this.cast = null; throw e; }); }
   /** Opens the screen for a part of the story. Scenes load their street first. When the 3D people do not load, the words still show. */
+  private roomRun = 0;
+  /** Opens a room in front of the city. false = the model is missing or another screen came first. */
+  private async enter(id: RoomId, hour: number, cast: CastLike | null, members: CastMember[], look: Look) {
+    const run = ++this.roomRun, { Room } = await import('../render/rooms'), room = await Room.open(id, this.s3, this.tierName, hour); if (run !== this.roomRun || !this.post) { room.close(); return false; }
+    this.scene?.close(); room.scene.add(this.folk); this.scene = new RoomStage(this.s3, room, cast, members, look); this.post.scene = room.scene; this.post.mood = room.info.bloom; this.rig.holder.visible = false; return true;
+  }
+  /** A live look into a home behind a see-through part of the screen. */
+  room(id: RoomId | null, cx = .5, cy = .5) {
+    const s = this.scene; if (!id) { if (s instanceof RoomStage) this.closeStage(); else this.roomRun++; return; } const free = () => { if (this.scene) this.scene.free = Math.abs(cx - .5) + Math.abs(cy - .5) < .02 ? null : { x: cx - Math.min(cx, 1 - cx), y: cy - Math.min(cy, 1 - cy), w: 2 * Math.min(cx, 1 - cx), h: 2 * Math.min(cy, 1 - cy) }; };
+    if (s?.room?.id === id && s.room.night === isNight(this.hour)) { free(); return; } void this.enter(id, this.hour, null, [], LOOK).then(ok => { if (ok) free(); }).catch(e => console.warn('room', id, e));
+  }
   private async showStory(k: 'scene' | 'card' | 'phone' | 'theory' | 'menu' | 'create', b: Beat | null) {
     if (this.drive) this.leave(); if (k !== 'scene' && k !== 'create') { if (k === 'menu' || k === 'theory') this.closeStage(); this.go(k); return; }
-    const sc = b?.t === 'scene' ? b : null, at = sc?.spot ?? sc?.at ?? P.karama, look = this.story.state?.look ?? LOOK; this.closeStage(); this.screen.set('loading'); this.loading.set({ stage: 'streets', pct: 20 });
+    const place = b?.t === 'scene' || b?.t === 'task' ? b : null; if (place?.room) {
+      const look = this.story.state?.look ?? LOOK; this.closeStage(); this.screen.set('loading'); this.loading.set({ stage: 'streets', pct: 40 });
+      try { const cast = await this.people(); this.loading.set({ stage: 'streets', pct: 70 }); this.folk.removeFromParent(); if (await this.enter(place.room, place.hour, cast, place.cast, look)) { this.dressed = JSON.stringify(look); this.go(k); this.lines(); return; } } catch (e) { console.warn('room', place.room, e); }
+    }
+    this.s3.scene.add(this.folk); const sc = place, own = sc?.t === 'scene' ? sc.spot : undefined, at = own ?? sc?.at ?? P.karama, look = this.story.state?.look ?? LOOK; this.closeStage(); this.screen.set('loading'); this.loading.set({ stage: 'streets', pct: 20 });
     try {
-      const [cast] = await Promise.all([this.people(), (async () => { this.focus = { x: at.x, y: at.y }; await this.waitTiles(at.x, at.y, 20, 95, 300); })()]), w = this.s3.world, spot = sc?.spot ? { ...sc.spot, z: w.terrain(sc.spot.x, sc.spot.y) + .15 } : findSpot(w, at.x, at.y); if (!spot) throw new Error('no place for the scene ' + (b?.id ?? k));
-      this.hour = sc?.hour ?? 16.6; this.weather(); this.focus = { x: spot.x, y: spot.y }; const T = TIERS[this.tierName]; this.scene = new Stage(this.s3, cast, spot, sc, sc?.cast ?? [{ who: 'hero', pose: 'stand', right: 0, ahead: 0, turn: 0 }], look, T.traffic * .7, T.people); this.dressed = JSON.stringify(look); if (k === 'create') this.scene.free = this.heroFree;
+      const [cast] = await Promise.all([this.people(), (async () => { this.focus = { x: at.x, y: at.y }; await this.waitTiles(at.x, at.y, 20, 95, 300); })()]), w = this.s3.world, spot = own ? { ...own, z: w.terrain(own.x, own.y) + .15 } : findSpot(w, at.x, at.y); if (!spot) throw new Error('no place for the scene ' + (b?.id ?? k));
+      this.hour = sc?.hour ?? 16.6; this.weather(); this.focus = { x: spot.x, y: spot.y }; const T = TIERS[this.tierName]; this.scene = new Stage(this.s3, cast, spot, sc?.t === 'scene' ? sc : null, sc?.cast ?? [{ who: 'hero', pose: 'stand', right: 0, ahead: 0, turn: 0 }], look, T.traffic * .7, T.people); this.dressed = JSON.stringify(look); if (k === 'create') this.scene.free = this.heroFree;
     } catch (e) { console.warn('scene', e); }
     this.go(k); this.lines();
   }
   /** Sound, voice and camera for the line on show. */
   private lines() {
-    const v = this.story.view.value, b = v.beat, l = v.call ? v.call.line : b?.t === 'scene' && this.screen.value === 'scene' ? b.lines[v.line] ?? null : null; if (b?.t === 'scene') this.scene?.speak(l?.who ?? null);
+    const v = this.story.view.value, b = v.beat, l = v.call ? v.call.line : b?.t === 'scene' && this.screen.value === 'scene' ? b.lines[v.line] ?? null : b?.t === 'task' && this.screen.value === 'scene' ? (v.acted ? this.story.step()?.after : this.story.step()?.say) ?? null : null; if (b?.t === 'scene' || b?.t === 'task') { if (!v.acted && this.scene instanceof RoomStage) this.scene.rest(); this.scene?.speak(l?.who ?? null); }
     if (v.call?.ringing) { if (!this.rang) { const ring = () => { this.audio.tick(620, .14, .1); setTimeout(() => this.audio.tick(780, .16, .1), 170); }; ring(); this.rang = window.setInterval(ring, 1800); } } else if (this.rang) { clearInterval(this.rang); this.rang = 0; }
     const k = l ? `${b?.id}/${l.text.en}` : ''; if (k === this.spoken) return; this.spoken = k; if (typeof speechSynthesis !== 'undefined' && (this.screen.value !== 'driving' || l)) speechSynthesis.cancel(); if (l) this.speakLine(l);
   }
@@ -155,13 +172,13 @@ export class Game implements GameApi {
     const s = this.settings.value; if (!s.voice || l.who === 'hero' || l.who === 'system' || typeof speechSynthesis === 'undefined') return; const D = dict(s.lang), u = new SpeechSynthesisUtterance(l.text[s.lang].replaceAll('{name}', this.profile.value.name)), all = speechSynthesis.getVoices().filter(q => q.lang.replace('_', '-').toLowerCase().startsWith(D.voice.slice(0, 2).toLowerCase()));
     u.lang = D.voice; const i = ['friend', 'instructor', 'hr', 'examiner', 'agent', 'clerk', 'driver', 'family'].indexOf(l.who); if (all.length) u.voice = all[Math.max(0, i) % all.length]; u.pitch = [1, 1.12, 1.2, .82, .94, 1.06, .88, 1.1][Math.max(0, i)]; u.rate = 1.02; u.volume = Math.min(1, s.volume + .2); this.speaking = performance.now(); speechSynthesis.speak(u);
   }
-  private showScene(dt: number) { const S = this.s3, f = this.focus, l = this.screen.value === 'create' ? this.story.state?.look : null, k = l ? JSON.stringify(l) : ''; if (l && k !== this.dressed) { this.dressed = k; this.scene!.dress(l); } this.rig.holder.visible = false; S.update(f.x, f.y, 0, 0, dt); this.scene!.step(dt, this.nightLevel(), this.settings.value.reduceMotion); }
+  private showScene(dt: number) { const S = this.s3, f = this.focus, l = this.screen.value === 'create' ? this.story.state?.look : null, k = l ? JSON.stringify(l) : ''; if (l && k !== this.dressed) { this.dressed = k; this.scene!.dress(l); } this.rig.holder.visible = false; if (!this.scene!.room) S.update(f.x, f.y, 0, 0, dt); this.scene!.step(dt, this.nightLevel(), this.settings.value.reduceMotion); }
 
   // Trips -----------------------------------------------------------------------------------------------------------
   go(s: Screen) { if (s === 'driving' && !this.drive) return; this.audio.mute(s !== 'driving'); if (s !== 'driving') this.input?.release(); if (this.screen.value === 'replay' && s !== 'replay') this.rp = false; if (['menu', 'garage', 'showroom', 'property'].includes(s)) { if (this.drive) this.leave(); this.closeStage(); } this.screen.set(s); }
   createProfile(name: string, story = false) { this.hasProfile = true; this.profile.set({ ...newProfile(name), ...(story ? { properties: [], cars: [] } : {}) }); this.daily(); if (story) { this.story.begin(LOOK); void this.showStory('create', null); } else { this.story.refresh(); this.screen.set('menu'); } }
   openLook() { void this.showStory('create', null); }
-  frameHero(free: { x: number; y: number; w: number; h: number }) { this.heroFree = free; if (this.scene && this.screen.value === 'create') this.scene.free = free; } private heroFree: Stage['free'] = null; private dressed = '';
+  frameHero(free: { x: number; y: number; w: number; h: number }) { this.heroFree = free; if (this.scene && this.screen.value === 'create') this.scene.free = free; } private heroFree: Show['free'] = null; private dressed = '';
   search(q: string, limit = 10) { return this.places?.search(q, limit, this.hud) ?? []; }
   describe(x: number, y: number) { return this.places.describe(x, y); }
   districtName(n: string) { return this.lang === 'ar' && this.places ? this.places.districtAr(n) : n; }

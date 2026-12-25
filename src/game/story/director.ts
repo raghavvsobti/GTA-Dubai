@@ -2,6 +2,7 @@ import { EF, type Edge } from '../../core/types';
 import { Traffic } from '../../core/traffic';
 import { inside } from '../../core/vehicle';
 import type { World } from '../../core/world';
+import type { Room, RoomShot } from '../../render/rooms';
 import type { Scene3 } from '../../render/scene';
 import type { Beat, CastMember, Look, Spot, Who } from './types';
 
@@ -9,6 +10,7 @@ import type { Beat, CastMember, Look, Spot, Who } from './types';
 export interface CastLike {
   load(): Promise<void>; set(m: CastMember[], spot: { x: number; y: number; z: number; h: number }, look: Look): void; update(dt: number, speaking: Who | null, night: number): void;
   shot(kind: 'wide' | 'two' | 'close', who?: Who): { eye: [number, number, number]; aim: [number, number, number] }; clear(): void;
+  /** for rooms */ seats?: boolean; watch?(eye: [number, number, number]): void;
 }
 type Shot = ReturnType<CastLike['shot']>;
 
@@ -36,9 +38,12 @@ function clear(w: World, x: number, y: number, r: number, own: Edge) {
   } return true;
 }
 
+/** What the game needs from a scene, on the street or in a room. */
+export interface Show { traffic: Traffic | null; free: { x: number; y: number; w: number; h: number } | null; room: Room | null; dress(look: Look): void; speak(who: Who | null): void; step(dt: number, night: number, still: boolean): void; close(): void }
+
 /** Shows one scene: people on a pavement, a street that lives, and a camera that follows who speaks. */
-export class Stage {
-  spot: Spot & { z: number }; traffic: Traffic; private want: Shot; private who: Who | null = null; private cut = 0; private t = 0; /** free part of the screen in shares of 1 */ free: { x: number; y: number; w: number; h: number } | null = null;
+export class Stage implements Show {
+  readonly room = null; spot: Spot & { z: number }; traffic: Traffic; private want: Shot; private who: Who | null = null; private cut = 0; private t = 0; /** free part of the screen in shares of 1 */ free: { x: number; y: number; w: number; h: number } | null = null;
   constructor(private s: Scene3, readonly cast: CastLike, spot: Spot & { z: number }, readonly beat: Extract<Beat, { t: 'scene' }> | null, private members: CastMember[], look: Look, cars: number, people: number) {
     this.spot = spot; cast.set(members, spot, look); s.world.parked.keepClear(spot.x, spot.y, 12); this.traffic = new Traffic(s.world, 11); this.traffic.max = cars; this.traffic.people = people; this.traffic.mistakes = 0; this.traffic.step(1 / 30, this.eye(), true); this.want = cast.shot(members.length > 1 ? 'wide' : 'close', members[0]?.who as Who);
   }
@@ -56,4 +61,35 @@ export class Stage {
     this.s.p(a.eye[0] - Math.sin(this.spot.h) * k, a.eye[1] + Math.cos(this.spot.h) * k, a.eye[2] + k * .3, c.position); const t = this.s.p(a.aim[0], a.aim[1], a.aim[2]); c.up.set(0, 1, 0); c.lookAt(t);
   }
   close() { this.cast.clear(); this.s.world.parked.release(); }
+}
+
+const deg = Math.PI / 180;
+/** Shows one scene in a room: the people of the beat and of the room, and three cameras that the model brings along. Without people it is a view to look around in. */
+export class RoomStage implements Show {
+  readonly traffic = null; free: Show['free'] = null; private want: RoomShot; private who: Who | null = null; private cut = 0; private t = 0; private hands = ''; private yaw = 0; private pitch = 0; private yawT = 0; private pitchT = 0; private zoom = 1; private zoomT = 1; private light: number; private all: CastMember[];
+  constructor(private s: Scene3, readonly room: Room, private cast: CastLike | null, members: CastMember[], look: Look) {
+    this.light = s.renderer.toneMappingExposure; const m = room.mark, c = Math.cos(m.h), n = Math.sin(m.h); this.want = this.shot('a');
+    this.all = [...members, ...(cast ? room.extras.map(e => { const dx = e.x - m.x, dy = e.y - m.y; return { who: 'extra' as const, pose: e.pose, right: dx * n - dy * c, ahead: dx * c + dy * n, turn: (e.h - m.h) / deg, seed: e.seed }; }) : [])];
+    if (cast) { cast.seats = true; cast.set(this.all, m, look); const near = this.all.filter(q => q.pose !== 'sit'); room.feet(near.slice(0, 8).map(q => ({ x: m.x + c * q.ahead + n * q.right, y: m.z, z: -(m.y + n * q.ahead - c * q.right) }))); }
+  }
+  private shot(n: string): RoomShot { return this.room.shots.get(n) ?? this.room.shots.get('a') ?? { eye: [0, 0, 1.6], aim: [1, 0, 1.4], fov: 50 }; }
+  dress(look: Look) { this.cast?.set(this.all, this.room.mark, look); }
+  /** The first picture is wide. Then the camera shows who speaks, and the whole room again now and then. */
+  speak(who: Who | null) { if (!who || who === this.who && this.cut) return; this.who = who; const i = this.cut++; if (!this.hands) this.want = this.shot(i === 0 || i % 4 === 3 || who === 'system' ? 'a' : who === 'hero' ? 'b' : 'c'); }
+  /** The player does something: the machine moves, and a close picture shows it when the room has one. */
+  act(step: string) { this.room.act(step); if (this.room.shots.has(step)) { this.hands = step; this.want = this.shot(step); } }
+  /** The step is over, the next line picks the camera. */
+  rest() { this.hands = ''; }
+  /** Looking around with a finger, in the preview of a home. */
+  orbit(dx: number, dy: number, zoom = 0) { this.yawT += dx * .004; this.pitchT = Math.max(-.7, Math.min(.6, this.pitchT + dy * .003)); this.zoomT = Math.max(.55, Math.min(1.35, this.zoomT * .92 ** zoom)); }
+  step(dt: number, _night: number, still: boolean) {
+    this.t += dt; this.room.step(dt); this.cast?.watch?.(this.want.eye); this.cast?.update(dt, this.who, 0); const c = this.s.camera, a = this.want, f = this.free, view = !this.cast, k = still ? 0 : Math.sin(this.t * .2) * (view ? .06 : .025), e = 1 - Math.exp(-dt * 9);
+    this.yaw += (this.yawT - this.yaw) * e; this.pitch += (this.pitchT - this.pitch) * e; this.zoom += (this.zoomT - this.zoom) * e;
+    // A narrow screen sees more above and below, so that the sides stay in the picture.
+    const wide = f ? f.w / f.h * c.aspect : c.aspect, half = Math.tan(a.fov / 2 * deg) * this.zoom * Math.max(1, Math.min(1.75, 1.6 / wide)) / (f ? f.h : 1), fov = Math.min(100, 2 * Math.atan(half) / deg); if (Math.abs(c.fov - fov) > .01) { c.fov = fov; c.updateProjectionMatrix(); }
+    if (f) c.setViewOffset(1000, 1000, (.5 - f.x - f.w / 2) * 1000, (.5 - f.y - f.h / 2) * 1000, 1000, 1000); else if (c.view) c.clearViewOffset();
+    const dx = a.aim[0] - a.eye[0], dy = a.aim[1] - a.eye[1], d = Math.hypot(dx, dy), az = Math.atan2(dy, dx) + this.yaw + (view ? k : 0), el = Math.max(-1.2, Math.min(1.2, Math.atan2(a.aim[2] - a.eye[2], d) + this.pitch)), sx = -dy / d * k * (view ? 0 : 1), sy = dx / d * k * (view ? 0 : 1);
+    c.position.set(a.eye[0] + sx, a.eye[2], -(a.eye[1] + sy)); c.up.set(0, 1, 0); c.lookAt(c.position.x + Math.cos(az) * Math.cos(el), c.position.y + Math.sin(el), c.position.z - Math.sin(az) * Math.cos(el)); this.room.before(c);
+  }
+  close() { this.cast?.clear(); if (this.cast) this.cast.seats = false; this.room.close(); this.s.renderer.toneMappingExposure = this.light; if (this.s.camera.view) this.s.camera.clearViewOffset(); }
 }
