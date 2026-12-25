@@ -1,0 +1,8 @@
+numpy
+scipy
+pyarrow
+shapely>=2.1
+pyproj
+pillow
+requests
+osmium

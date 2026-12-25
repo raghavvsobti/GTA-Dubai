@@ -1,0 +1,26 @@
+/** All private cars, one file each. Only the model builder and the bench read this; the game loads finished files. */
+import type { CarDef } from './kit';
+import sunny from './sunny';
+import mini from './mini';
+import corolla from './corolla';
+import civic from './civic';
+import camry from './camry';
+import tucson from './tucson';
+import sportage from './sportage';
+import hilux from './hilux';
+import pajero from './pajero';
+import fortuner from './fortuner';
+import jetour from './jetour';
+import f150 from './f150';
+import mustang from './mustang';
+import modely from './modely';
+import yukon from './yukon';
+import patrol from './patrol';
+import lc300 from './lc300';
+import x5 from './x5';
+import lx600 from './lx600';
+import sclass from './sclass';
+import p911 from './p911';
+import rangerover from './rangerover';
+import gclass from './gclass';
+export const REAL: Record<string, () => CarDef> = { sunny, mini, corolla, civic, camry, tucson, sportage, hilux, pajero, fortuner, jetour, f150, mustang, modely, yukon, patrol, lc300, x5, lx600, sclass, p911, rangerover, gclass };

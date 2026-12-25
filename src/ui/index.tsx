@@ -1,0 +1,17 @@
+import { render } from 'preact';
+import '@fontsource-variable/readex-pro/full.css';
+import '@fontsource/mukta/devanagari-400.css';
+import '@fontsource/mukta/devanagari-600.css';
+import '@fontsource/mukta/devanagari-700.css';
+import './css/base.css';
+import './css/screens.css';
+import './css/hud.css';
+import type { GameApi } from '../game/api';
+import { App } from './App';
+import { focusNavigation } from './focus';
+
+/** Mounts the whole interface over the 3D canvas. */
+export function mountUI(root: HTMLElement, api: GameApi): void {
+  root.classList.add('dd'); render(<App api={api} root={root} />, root);
+  focusNavigation(root, api.screen);
+}

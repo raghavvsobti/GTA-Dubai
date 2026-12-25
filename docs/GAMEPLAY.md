@@ -1,0 +1,80 @@
+# Gameplay
+
+## The story
+
+A new player picks the story or "I have a licence". The story starts at the airport with one suitcase. You find a flat, get your visa and Emirates ID, and earn the licence: eye test, lectures, theory test, yard test, road test. Your friend Arjun calls and writes, also while you drive. The phone keeps messages, documents, the licence steps and the to-do list.
+
+- Before the licence you drive only with an instructor, in a car with the learner sign. The map, free roam, missions and the showroom stay closed.
+- Yard: parallel, garage and 60 degree parking, hill start, emergency brake. The yard is part of the game and not on the real map.
+- A failed test costs the story nothing. You take it again.
+- After the licence comes a used car with a dent, and all missions open.
+- Settings lets you leave the story at any time. You then get the full licence.
+
+Details: [STORY.md](STORY.md), [LICENCE_JOURNEY.md](LICENCE_JOURNEY.md), [THEORY_TEST.md](THEORY_TEST.md), [YARD_TEST.md](YARD_TEST.md).
+
+## Modes
+
+| Mode | What you do |
+|---|---|
+| Free roam | Drive where you like. The game notes new districts and landmarks |
+| Navigation | Pick any place in Dubai and follow lane guidance |
+| Learn my commute | Repeat your own route. Guidance fades as you learn it |
+| Driving school | 11 lessons, one skill each |
+| Practice test | 4 scored drives. Not an official RTA test |
+| Mission | 12 journeys, one daily, one weekly |
+| Memory | A known route with no guidance |
+| Hazards | 4 drives with planned surprises |
+| Parking | 6 bays: straight, angle, reverse, parallel, garage, mall |
+
+## Instructor
+
+The instructor speaks before a mistake where it sees one coming: a wrong lane, a limit drop, a red light, a Salik gate, a siren. After a mistake it says one sentence. One message at a time, with pauses. You pick full coaching, mistakes only, or none.
+
+## Score
+
+Eleven skills: lane, speed, indicators, route, following distance, mirrors, signals, braking, steering, hazards, parking. A skill you had no chance to show stays blank.
+
+- Points in the score teach. They are not legal fines. A legal penalty shows apart from the score, with its source and check status.
+- A critical mistake caps the result at 45 and fails the drive.
+- Two major mistakes cap it at 82.
+- A finding that depends on an estimated limit counts half and says so.
+
+## Review
+
+The results screen shows the route with each mistake on it, why it matters, how to fix it and the lesson that trains it.
+
+"Watch the whole drive" opens the replay from the start. "Watch replay" on a mistake opens it six seconds before that mistake. The bar shows the whole drive with a numbered mark for each mistake. Press a mark to jump there. Marks that stand close together share one button, and each press goes to the next one. You turn the camera with one finger or the mouse.
+
+| Key | Replay |
+|---|---|
+| Space or K | Play and pause. Space presses the button in focus, if there is one |
+| Left, Right | Five seconds back or forward |
+| Home, End | Start or end of the drive |
+| N, P | Next or previous mistake |
+| 1, 2, 4 | Speed |
+| C | Next view: side, back, front, above |
+| Escape | Back to the results |
+
+Time runs from left to right in Arabic too, as in other players. The replay shows only your car, because the game does not record the traffic. It keeps the last hour of a drive.
+
+## Languages
+
+English, Arabic and Hindi cover the whole game: menus, missions, lessons, hazards, rules, advice, achievements, cars and homes. Arabic place names follow the road signs. Hindi keeps place names in Latin letters, because that is what a driver reads on the sign. A line without a translation shows in English. A native speaker still has to read both translations.
+
+## Life
+
+Without the story you start with a small flat in Karama and one car. Drives pay money. You buy and repaint cars, repair damage, and buy homes. Each home moves your start point and garage, and pays rent when you own more than one. There is no real money in the game.
+
+## Progress
+
+Levels, 14 achievements, a daily streak, mastery per district and per road.
+
+## Controls
+
+| Input | Steering and pedals | Other |
+|---|---|---|
+| Keyboard | Arrows or WASD, Space for the handbrake | All keys change in the settings |
+| Gamepad and wheel | Stick or wheel, triggers or pedals | Buttons for signals, camera and mirrors |
+| Touch | Wheel, buttons or tilt | Sides swap, size changes |
+
+Mirrors, indicators, belt, lights, wipers, horn and gear selector work, and the monitor reads them.

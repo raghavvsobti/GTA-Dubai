@@ -1,0 +1,148 @@
+/** Contract between the simulation (src/game) and the interface (src/ui).
+ *  The UI never touches three.js or the world. The game never touches the DOM outside its canvas. */
+import type { SyncApi } from './sync';
+import type { Store } from '../core/store';
+import type { RoadGraph, Route, RouteOptions } from '../core/graph';
+import type { StoryApi, StoryState, StoryView, YardTask } from './story/types';
+import type { SightsApi } from './sights';
+import type { LaneAdvice, Maneuver, ManeuverKind } from '../core/guidance';
+
+export type Lang = 'en' | 'ar' | 'hi';
+export type Screen =
+  | 'loading' | 'onboarding' | 'menu' | 'map' | 'missions' | 'places' | 'garage' | 'showroom' | 'property' | 'school' | 'progress'
+  | 'create' | 'scene' | 'card' | 'phone' | 'theory' | 'settings' | 'driving' | 'paused' | 'results' | 'replay' | 'error';
+export type Mode = 'free' | 'navigate' | 'commute' | 'school' | 'assessment' | 'mission' | 'memory' | 'hazard' | 'parking' | 'explore';
+export type CameraMode = 'cockpit' | 'chase' | 'bonnet' | 'bumper' | 'top' | 'free';
+export type Weather = 'clear' | 'haze' | 'fog' | 'rain' | 'dust' | 'sandstorm';
+export type Density = 'empty' | 'light' | 'normal' | 'peak' | 'jam';
+export type Quality = 'auto' | 'low' | 'medium' | 'high' | 'ultra';
+export type InputKind = 'keyboard' | 'touch' | 'gamepad' | 'wheel' | 'tilt';
+
+export interface PlacePoint { name: string; ar?: string; hi?: string; x: number; y: number; kind: string; district?: string }
+export interface Coach { id: number; tone: 'info' | 'warn' | 'bad' | 'good'; text: string; rule?: string; until: number }
+
+/** Updated in place every frame. Read it from requestAnimationFrame, do not subscribe. */
+export interface YardOutcome { passed: boolean; score: number; reasons: string[]; tasks: { title: string; passed: boolean; score: number; faults: string[] }[] }
+export interface Hud {
+  speed: number; limit: number; limitEstimated: boolean; gear: string; rpm: number; manual: boolean;
+  steer: number; throttle: number; brake: number; handbrake: boolean;
+  indicator: 'off' | 'left' | 'right' | 'hazard'; blink: boolean; lights: 'off' | 'low' | 'high'; wipers: boolean; seatbelt: boolean;
+  road: string; /** the map has a name for this road */ roadNamed: boolean; roadRef: string; nextRoad: string; district: string;
+  x: number; y: number; heading: number;
+  /** lanes of the current road, left to right; own = index or -1; estimated = not mapped */
+  lanes: number; own: number; lanesEstimated: boolean;
+  nav: null | {
+    kind: ManeuverKind; dist: number; exitNo: number; ref: string; toward: string[]; road: string; lanes: LaneAdvice | null; shift: number; shiftUrgent: boolean;
+    after: ManeuverKind | null; remaining: number; eta: number; offRoute: boolean; /** hidden in memory mode and at high commute familiarity */ hidden: boolean;
+  };
+  score: number; coach: Coach[]; signal: null | { state: 'red' | 'amber' | 'green'; dist: number };
+  parking: null | { dist: number; angle: number; inside: boolean; hold: number };
+  /** what the yard says, null elsewhere */ yard: null | { task: YardTask; title: string; text: string; tries: number; score: number; test: boolean; /** the yard is not on the real map, no official product */ note?: string; at?: number; of?: number; /** seconds */ left?: number; /** km/h to reach, 0 = none */ speed?: number; result?: YardOutcome | null };
+  /** somebody else drives */ ride: boolean;
+  objective: string; clock: number; fps: number; damage: number; money: number;
+  traffic: { x: number; y: number; h: number }[];
+  mapReady: boolean; notice: string;
+}
+
+export interface Mission {
+  id: string; title: string; mode: Mode; from: PlacePoint; to: PlacePoint; via?: PlacePoint[];
+  brief: string; objectives: string[]; hazards: string[]; reward: number; level: number; kind: 'journey' | 'lesson' | 'assessment' | 'hazard' | 'parking' | 'daily' | 'weekly';
+  weather?: Weather; time?: number; density?: Density;
+}
+export interface MissionPreview { mission: Mission; route: Route; maneuvers: Maneuver[]; signs: string[]; lanesMappedShare: number }
+
+export type SkillKey = 'lane' | 'speed' | 'indicator' | 'route' | 'following' | 'mirrors' | 'signals' | 'braking' | 'steering' | 'hazard' | 'parking';
+export interface Incident { rule: string; title: string; severity: 'critical' | 'major' | 'minor'; t: number; x: number; y: number; road: string; detail: string; why: string; fix: string; count: number;
+  penalty: null | { fine: number | null; points: number | null; note: string; verification: string }; source: string }
+export interface JourneyResult {
+  id: string; mission: Mission | null; mode: Mode; completed: boolean; reason: string; distance: number; time: number;
+  /** null = not measured on this trip */
+  skills: Record<SkillKey, number | null>; overall: number; grade: 'A' | 'B' | 'C' | 'D' | 'Fail'; criticalFail: string | null;
+  good: string[]; incidents: Incident[]; practice: string[]; xp: number; reward: number; achievements: string[]; path: number[]; levelUp: boolean; date: string;
+  /** set when the drive belonged to the story */ story?: { beat: string; passed: boolean };
+}
+
+/** The recording of the last drive. The game updates it in place. Times are seconds from its first moment. */
+export interface Clip { at: number; len: number; playing: boolean; speed: 1 | 2 | 4; /** the street around the car is still loading */ loading: boolean; /** one entry per incident, -1 when the recording no longer holds it */ marks: number[] }
+
+export interface CarSpec {
+  id: string; name: string; category: 'compact' | 'sedan' | 'suv' | 'luxury' | 'sports' | 'pickup' | 'ev'; price: number; power: number; mass: number; topSpeed: number; zeroTo100: number; drive: 'fwd' | 'rwd' | 'awd'; blurb: string;
+}
+export interface OwnedCar { spec: string; colour: string; odometer: number; damage: number }
+export interface PropertySpec { id: string; name: string; district: string; kind: 'studio' | 'apartment' | 'townhouse' | 'villa' | 'penthouse'; price: number; rent: number; garage: number; x: number; y: number; blurb: string }
+export interface Commute { id: string; name: string; from: PlacePoint; to: PlacePoint; runs: number; familiarity: number; best: number }
+export interface Profile {
+  id: string; name: string; created: string; updated: string; rev: number;
+  xp: number; level: number; money: number; cars: OwnedCar[]; activeCar: number; properties: string[]; home: string | null;
+  commutes: Commute[]; saved: PlacePoint[]; recent: PlacePoint[]; history: Omit<JourneyResult, 'path'>[]; achievements: Record<string, string>;
+  skills: Record<SkillKey, number>; districts: Record<string, number>; roads: Record<string, number>; streak: { days: number; last: string }; missionsDone: Record<string, number>;
+  distance: number; discovered: string[]; lastRentDay: string;
+  /** null = no story, full licence. Saves from before the story have none. */ story?: StoryState | null;
+}
+export interface Settings {
+  lang: Lang; voice: boolean; volume: number; music: number; units: 'kmh'; quality: Quality; fpsCap: 0 | 30 | 60; textScale: number; colourblind: boolean; reduceMotion: boolean; highContrast: boolean;
+  camera: CameraMode; transmission: 'auto' | 'manual'; input: InputKind | 'auto'; steerSensitivity: number; steerDeadzone: number; tiltRange: number; touchLayout: 'wheel' | 'buttons' | 'tilt'; touchSwap: boolean; touchScale: number;
+  keys: Record<Action, string[]>; density: Density; weather: Weather; time: number; timeFlow: boolean; coach: 'full' | 'errors' | 'off'; minimap: 'north' | 'heading'; assists: { abs: boolean; tc: boolean; steer: boolean };
+}
+export type Action = 'throttle' | 'brake' | 'left' | 'right' | 'handbrake' | 'indicatorLeft' | 'indicatorRight' | 'hazard' | 'lights' | 'highBeam' | 'wipers' | 'horn' | 'camera' | 'lookBack' | 'mirrorLeft' | 'mirrorRight' | 'gearUp' | 'gearDown' | 'seatbelt' | 'pause' | 'map' | 'reset';
+
+export interface Progress { stage: string; pct: number }
+export interface CoverageRow { d: string; ar: string; x: number; y: number; status: string; km: number; km_main?: number; km_lanes?: number; km_speed?: number; km_connected?: number }
+
+export interface GameApi {
+  readonly hud: Hud;
+  readonly screen: Store<Screen>;
+  readonly profile: Store<Profile>;
+  readonly settings: Store<Settings>;
+  readonly loading: Store<Progress>;
+  readonly result: Store<JourneyResult | null>;
+  /** mission or trip currently previewed on the map or briefing screen */
+  readonly preview: Store<MissionPreview | null>;
+  readonly activeRoute: Store<Route | null>;
+  readonly error: Store<string>;
+  readonly graph: RoadGraph | null;
+  readonly cars: CarSpec[]; readonly properties: PropertySpec[]; readonly missions: Mission[]; readonly lessons: Mission[];
+  readonly manifest: { map_version: string; attribution: string; known: string[]; sources: { name: string; version: string; licence: string }[] } | null;
+
+  /** the 99 places of the Places screen */ readonly sights: SightsApi;
+  go(s: Screen): void;
+  /** story = begin with the character creator and the arrival in Dubai. Without it the player has a licence at once. */
+  createProfile(name: string, story?: boolean): void;
+  /** Opens the screen that changes the look of the player's figure. */ openLook(): void;
+  /** The part of the screen beside the controls, in shares of 1. The figure stands in its middle. */ frameHero(free: { x: number; y: number; w: number; h: number }): void;
+  readonly story: StoryApi & { readonly view: Store<StoryView> };
+  /** Everything that needs a licence: free drives, missions, commutes, the garage. */ readonly licensed: () => boolean;
+  search(q: string, limit?: number): PlacePoint[];
+  /** A district in the player's language. Takes its English name. */
+  districtName(name: string): string;
+  /** Name of a map point: road and district. */
+  describe(x: number, y: number): PlacePoint;
+  /** from = null means the car's position (or home before a drive) */
+  plan(from: PlacePoint | null, to: PlacePoint, via: PlacePoint[], opt: RouteOptions): Route[];
+  previewMission(id: string): Promise<MissionPreview | null>;
+  previewTrip(from: PlacePoint | null, to: PlacePoint, route: Route, mode: Mode): MissionPreview;
+  start(o: { mode: Mode; mission?: string; from?: PlacePoint | null; to?: PlacePoint; route?: Route; commute?: string; /** the waiting part of the story */ story?: boolean }): Promise<void>;
+  startFree(at?: PlacePoint): Promise<void>;
+  resume(): void; pause(): void; endDrive(): void; restart(): void; resetCar(): void;
+  readonly clip: Clip;
+  /** Plays the last drive from a moment before one mistake, or from the start with -1. */
+  replay(incidentIndex: number): void;
+  replayTo(o: Partial<Pick<Clip, 'at' | 'playing' | 'speed'>>): void;
+  /** Next camera angle in the replay. */
+  replayView(): void;
+  action(a: Action, down: boolean): void;
+  touch(v: { steer?: number; throttle?: number; brake?: number }): void;
+  setCamera(c: CameraMode): void;
+  /** Show a real 3D car behind a see-through part of the screen (garage, showroom, menu). null hides it. cx, cy = centre of the clear area, 0..1 of the window. */
+  stage(spec: string | null, colour?: string, cx?: number, cy?: number): void;
+  /** Arc-rotate camera: drag in CSS pixels, zoom in wheel or pinch steps (positive = closer). Works on the stage, in replay, when paused and in the outside views. */
+  orbit(dx: number, dy: number, zoom?: number): void;
+  buyCar(spec: string, colour: string): boolean; selectCar(index: number): void; paintCar(index: number, colour: string): void; repairCar(index: number): number;
+  buyProperty(id: string): boolean; setHome(id: string): void;
+  saveCommute(name: string, from: PlacePoint, to: PlacePoint): void; deleteCommute(id: string): void;
+  savePlace(p: PlacePoint): void; reportMapError(kind: string, note: string): void;
+  coverage(): Promise<CoverageRow[]>;
+  offline: { regions: Store<{ id: string; name: string; tiles: number; mb: number; have: number }[]>; download(id: string): Promise<void>; remove(id: string): Promise<void> };
+  /** account and cloud save */ sync: SyncApi;
+  exportSave(): string; importSave(json: string): boolean; wipe(): void;
+}

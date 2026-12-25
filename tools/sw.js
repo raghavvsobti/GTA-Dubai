@@ -1,0 +1,26 @@
+/* Drive Dubai service worker. vite.config.ts fills in VERSION and SHELL at build time. */
+const VERSION = '__VERSION__', SHELL = __SHELL__, APP = 'dd-app-' + VERSION, SEEN_MAX = 500;
+self.addEventListener('install', e => e.waitUntil(caches.open(APP).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('dd-app-') && n !== APP).map(n => caches.delete(n)))).then(() => self.clients.claim())));
+let map = null;
+const mapVersion = async () => map ?? (map = await (await caches.open('dd-meta')).match('map').then(r => r ? r.text() : ''));
+/** Newest manifest when online, last known one when offline. The map version picks the tile caches. */
+async function manifest(req) {
+  const meta = await caches.open('dd-meta');
+  try {
+    const r = await fetch(req); if (!r.ok) throw 0; const v = (await r.clone().json()).map_version, old = await mapVersion();
+    if (v !== old) { map = v; await meta.put('map', new Response(v)); if (old) await caches.delete('dd-seen-' + old); }
+    await (await caches.open('dd-seen-' + v)).put(req.url, r.clone()); return r;
+  } catch { for (const n of [`dd-seen-${await mapVersion()}`, `dd-world-${await mapVersion()}`]) { const r = await (await caches.open(n)).match(req.url, { ignoreVary: true }); if (r) return r; } return Response.error(); }
+}
+/** Downloaded area first, then tiles you passed before, then the network. */
+async function world(req) {
+  const v = await mapVersion(), full = await (await caches.open('dd-world-' + v)).match(req.url, { ignoreVary: true }); if (full) return full;
+  const seen = await caches.open('dd-seen-' + v), hit = await seen.match(req.url, { ignoreVary: true }); if (hit) return hit;
+  const r = await fetch(req); if (r.ok && r.status === 200) { const c = r.clone(); void seen.put(req.url, c).then(async () => { const k = await seen.keys(); if (k.length > SEEN_MAX) for (const q of k.filter(q => q.url.includes('/t/')).slice(0, k.length - SEEN_MAX)) await seen.delete(q); }).catch(() => {}); } return r;
+}
+async function app(req) { const c = await caches.open(APP), hit = await c.match(req, { ignoreSearch: req.mode === 'navigate', ignoreVary: true }) ?? (req.mode === 'navigate' ? await c.match('./index.html', { ignoreVary: true }) : null); if (hit) return hit; const kept = await (await caches.open('dd-world-' + await mapVersion())).match(req.url, { ignoreVary: true }); if (kept) return kept; const r = await fetch(req); if (r.ok && r.status === 200) void c.put(req.url, r.clone()).catch(() => {}); return r; }
+self.addEventListener('fetch', e => {
+  const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== self.location.origin || u.pathname.includes('/api/') || u.pathname.includes('/admin')) return;
+  const scope = new URL(self.registration.scope).pathname, p = u.pathname.slice(scope.length); e.respondWith(p === 'world/manifest.json' ? manifest(e.request) : p.startsWith('world/') ? world(e.request) : app(e.request));
+});

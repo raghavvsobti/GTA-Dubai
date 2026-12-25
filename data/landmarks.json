@@ -1,0 +1,25 @@
+{
+  "note": "Positions and footprints come from OpenStreetMap building polygons (ODbL). x/y are local metres from the world origin. rot is the footprint long axis in degrees. clear is the radius in metres in which a source building gives way to the model, clear_at lists more points of the same radius. Heights come from the map unless height_note says otherwise.",
+  "landmarks": [
+    {"id": "burj_khalifa", "name": "Burj Khalifa", "ar": "برج خليفة", "hi": "बुर्ज ख़लीफ़ा", "x": -2604.7, "y": -5294.0, "rot": -126.1, "size": [159, 139], "height": 828, "group": "icons", "clear": 60},
+    {"id": "museum_future", "name": "Museum of the Future", "ar": "متحف المستقبل", "hi": "भविष्य का संग्रहालय", "x": -1831, "y": -2868, "rot": 58, "size": [137.9, 47.8], "height": 77, "group": "icons", "clear": 40},
+    {"id": "dubai_frame", "name": "Dubai Frame", "ar": "برواز دبي", "hi": "दुबई फ़्रेम", "x": 37.1, "y": -1057.0, "rot": 158.6, "size": [92.5, 19], "height": 150, "group": "icons", "clear": 30},
+    {"id": "burj_al_arab", "name": "Burj Al Arab", "ar": "برج العرب", "hi": "बुर्ज अल अरब", "x": -11561.0, "y": -11481.9, "rot": 120.0, "size": [104.9, 71.2], "height": 321, "group": "icons", "clear": 40},
+    {"id": "atlantis", "name": "Atlantis The Palm", "ar": "أتلانتس", "hi": "अटलांटिस", "x": -18446.1, "y": -12676.1, "rot": -129.1, "size": [265.3, 124.2], "height": 90, "group": "icons", "clear": 30},
+    {"id": "ain_dubai", "name": "Ain Dubai", "ar": "عين دبي", "hi": "ऐन दुबई", "x": -17776.9, "y": -18260.6, "rot": 101.4, "size": [241.8, 12.2], "height": 250, "group": "icons", "clear": 40},
+    {"id": "emirates_office", "name": "Emirates Office Tower", "ar": "برج مكاتب الإمارات", "hi": "एमिरेट्स ऑफ़िस टावर", "x": -1649.3, "y": -3033.2, "rot": 120.6, "size": [53.8, 46.7], "height": 355, "clear": 18},
+    {"id": "emirates_hotel", "name": "Jumeirah Emirates Towers", "ar": "جميرا أبراج الإمارات", "hi": "जुमेरा एमिरेट्स टावर्स", "x": -1776.0, "y": -3037.2, "rot": -62.4, "size": [53.8, 46.7], "height": 309, "clear": 18},
+    {"id": "cayan", "name": "Cayan Tower", "ar": "برج كيان", "hi": "कायान टावर", "x": -15619.0, "y": -17510.7, "rot": -129.6, "size": [40.0, 36.9], "height": 306, "clear": 18},
+    {"id": "jumeirah_beach", "name": "Jumeirah Beach Hotel", "ar": "فندق شاطئ جميرا", "hi": "जुमेरा बीच होटल", "x": -11018.2, "y": -11452.9, "rot": 62.9, "size": [293.4, 64.6], "height": 104, "group": "icons", "clear": 30},
+    {"id": "dwtc", "name": "Dubai World Trade Centre", "ar": "مركز دبي التجاري العالمي", "hi": "दुबई वर्ल्ड ट्रेड सेंटर", "x": -1129.2, "y": -1925.7, "rot": 41.7, "size": [50.1, 45.6], "height": 184, "height_note": "The map gives the roof, 149 m. The mast tip is the published 184 m.", "clear": 10},
+    {"id": "difc_gate", "name": "The Gate, DIFC", "ar": "بوابة مركز دبي المالي العالمي", "hi": "द गेट, डीआईएफ़सी", "x": -1898.9, "y": -3372.2, "rot": -27.8, "size": [62.8, 62.5], "height": 60, "height_note": "From the map. Published lists say 80 m.", "clear": 25},
+    {"id": "index_tower", "name": "Index Tower", "ar": "برج إندكس", "hi": "इंडेक्स टावर", "x": -2245.6, "y": -4158.2, "rot": 0, "size": [133.8, 42.5], "height": 326, "clear": 10},
+    {"id": "address_downtown", "name": "Address Downtown", "ar": "العنوان داون تاون", "hi": "एड्रेस डाउनटाउन", "x": -2156.0, "y": -5617.5, "rot": -46.2, "size": [172.8, 91.0], "height": 306, "clear": 25},
+    {"id": "address_sky_view", "name": "Address Sky View", "ar": "العنوان سكاي فيو", "hi": "एड्रेस स्काई व्यू", "x": -2956.9, "y": -4825.5, "rot": 61.4, "size": [180.1, 95.7], "height": 264, "clear": 50},
+    {"id": "dubai_opera", "name": "Dubai Opera", "ar": "دبي أوبرا", "hi": "दुबई ओपेरा", "x": -2830.0, "y": -5467.2, "rot": -17.4, "size": [131.6, 77.4], "height": 44, "clear": 20},
+    {"id": "jw_marquis", "name": "JW Marriott Marquis", "ar": "جي دبليو ماريوت ماركيز", "hi": "जेडब्ल्यू मैरियट मार्क्विस", "x": -4222.8, "y": -6568.7, "rot": 50.5, "size": [149.3, 47.0], "height": 355, "clear": 10, "clear_at": [[-4260, -6604], [-4197, -6529]]},
+    {"id": "rose_rayhaan", "name": "Rose Rayhaan", "ar": "روز ريحان", "hi": "रोज़ रेहान", "x": -2359.0, "y": -3691.9, "rot": 57.8, "size": [26.6, 24.0], "height": 333, "height_note": "The map gives 315 m, used for the top of the building with its sphere. The finial tip is the published 333 m.", "clear": 8},
+    {"id": "princess_tower", "name": "Princess Tower", "ar": "برج الأميرة", "hi": "प्रिंसेस टावर", "x": -15457.3, "y": -17311.4, "rot": 44.2, "size": [40.1, 37.7], "height": 414, "clear": 10},
+    {"id": "deira_clocktower", "name": "Deira Clocktower", "ar": "برج ساعة ديرة", "hi": "देइरा क्लॉक टावर", "x": 2663.7, "y": 1511.2, "rot": -2.8, "size": [30.0, 23.3], "height": 20, "height_note": "The map has no height and we found no published one. 20 m is an estimate.", "clear": 10}
+  ]
+}

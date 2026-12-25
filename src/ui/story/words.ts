@@ -1,0 +1,104 @@
+import type { Lang } from '../../game/api';
+import type { Text, Who } from '../../game/story/types';
+
+const T = (en: string, ar: string, hi: string): Text => ({ en, ar, hi });
+
+const WORDS = {
+  day: T('Day {n}', 'اليوم {n}', 'दिन {n}'),
+  you: T('You', 'أنت', 'आप'),
+  next: T('Next', 'التالي', 'आगे'),
+  cont: T('Continue', 'متابعة', 'जारी रखें'),
+  close: T('Close', 'إغلاق', 'बंद करें'),
+  back: T('Back', 'رجوع', 'वापस'),
+  skip: T('Skip', 'تخطي', 'छोड़ें'), skip_scene: T('Skip the scene', 'تخطي المشهد', 'दृश्य छोड़ें'),
+  skip_sure: T('Skip all lines?', 'تخطي كل الجمل؟', 'सब छोड़ें?'),
+  log: T('Past lines', 'الجمل السابقة', 'पिछली बातें'),
+  line_of: T('Line {n} of {of}', 'الجملة {n} من {of}', 'बात {n}, कुल {of}'),
+  goal: T('Your next step', 'خطوتك التالية', 'आपका अगला कदम'),
+  phone: T('Phone', 'الهاتف', 'फ़ोन'),
+  close_phone: T('Close phone', 'إغلاق الهاتف', 'फ़ोन बंद करें'),
+  apps: T('Apps', 'التطبيقات', 'ऐप'),
+  unread: T('Unread messages: {n}', 'رسائل غير مقروءة: {n}', 'बिना पढ़े मैसेज: {n}'),
+  story_over: T('The story is complete. All roads of Dubai are open to you.', 'اكتملت القصة. كل طرق دبي مفتوحة لك.', 'कहानी पूरी हुई। दुबई की सभी सड़कें आपके लिए खुली हैं।'),
+  progress: T('Story progress', 'تقدّم القصة', 'कहानी की प्रगति'),
+  costs: T('Costs {m}', 'التكلفة {m}', 'खर्च {m}'),
+  pays: T('You receive {m}', 'ستحصل على {m}', 'आपको {m} मिलेंगे'),
+  pay: T('You pay {m}', 'ستدفع {m}', 'आप {m} देंगे'),
+  new_home: T('Your new home', 'منزلك الجديد', 'आपका नया घर'),
+  failed: T('This try did not count. Take a break, then go again.', 'هذه المحاولة لم تُحتسب. خذ استراحة ثم حاول من جديد.', 'यह कोशिश नहीं गिनी गई। थोड़ा रुकें, फिर शुरू करें।'),
+  again: T('Try again', 'محاولة جديدة', 'फिर कोशिश करें'),
+
+  go_card: T('Continue', 'متابعة', 'जारी रखें'), go_scene: T('Go there', 'الذهاب إلى هناك', 'वहाँ जाएँ'), go_call: T('Call back', 'معاودة الاتصال', 'वापस कॉल करें'), go_chat: T('Read message', 'قراءة الرسالة', 'मैसेज पढ़ें'),
+  go_choice: T('Choose', 'الاختيار', 'चुनें'), go_ride: T('Get in the car', 'ركوب السيارة', 'गाड़ी में बैठें'), go_drive: T('Start driving', 'بدء القيادة', 'गाड़ी चलाएँ'), go_exam: T('Start road test', 'بدء اختبار الطريق', 'रोड टेस्ट शुरू करें'),
+  go_practice: T('Practise theory', 'التدرب على النظري', 'थ्योरी का अभ्यास करें'), go_theory: T('Start theory test', 'بدء الاختبار النظري', 'थ्योरी टेस्ट शुरू करें'), go_yard: T('Practise in the yard', 'التدرب في الساحة', 'यार्ड में अभ्यास करें'), go_yardtest: T('Start yard test', 'بدء اختبار الساحة', 'यार्ड टेस्ट शुरू करें'),
+
+  messages: T('Messages', 'الرسائل', 'मैसेज'), calls: T('Calls', 'المكالمات', 'कॉल'), documents: T('Documents', 'المستندات', 'दस्तावेज़'), todo: T('To do', 'المهام', 'काम'),
+  no_messages: T('No messages yet. Arjun writes to you soon.', 'لا توجد رسائل بعد. سيكتب لك أرجون قريبًا.', 'अभी कोई मैसेज नहीं है। अर्जुन जल्द लिखेंगे।'),
+  no_calls: T('No calls yet. Arjun calls you soon.', 'لا توجد مكالمات بعد. سيتصل بك أرجون قريبًا.', 'अभी कोई कॉल नहीं है। अर्जुन जल्द कॉल करेंगे।'),
+  new_message: T('New message', 'رسالة جديدة', 'नया मैसेज'),
+  wants_call: T('Wants to talk to you', 'مكالمة بانتظارك', 'आपसे बात करनी है'),
+  typing: T('{who} is typing', '{who}: جارٍ الكتابة', '{who} की ओर से मैसेज आ रहा है'),
+  send: T('Send', 'إرسال', 'भेजें'),
+  skip_wait: T('Show next message', 'عرض الرسالة التالية', 'अगला मैसेज दिखाएँ'),
+  your_answer: T('Your answer', 'إجابتك', 'आपका जवाब'),
+  chat_with: T('Chat with {who}', 'محادثة مع {who}', '{who} से चैट'),
+  call_with: T('Call with {who}', 'مكالمة مع {who}', '{who} से कॉल'),
+
+  incoming: T('Incoming call', 'مكالمة واردة', 'कॉल आ रहा है'), on_call: T('On the call', 'المكالمة جارية', 'कॉल चालू है'),
+  answer: T('Answer', 'رد', 'जवाब दें'), decline: T('Later', 'لاحقًا', 'बाद में'), hang_up: T('Hang up', 'إنهاء المكالمة', 'कॉल काटें'), beside: T('In the car with you', 'معك في السيارة', 'गाड़ी में आपके साथ'), handsfree: T('Hands-free', 'بدون استخدام اليدين', 'हैंड्स-फ़्री'),
+
+  game_item: T('Game item, not a real document', 'عنصر في اللعبة، وليس مستندًا حقيقيًا', 'खेल की चीज़, असली दस्तावेज़ नहीं'),
+  doc_visa: T('Residence visa', 'تأشيرة الإقامة', 'रेज़िडेंस वीज़ा'), doc_eid: T('Emirates ID', 'الهوية الإماراتية', 'एमिरेट्स आईडी'), doc_contract: T('Work contract', 'عقد العمل', 'नौकरी का अनुबंध'), doc_learner: T('Learner permit', 'تصريح التعلّم', 'लर्नर परमिट'), doc_licence: T('Driving licence', 'رخصة القيادة', 'ड्राइविंग लाइसेंस'),
+  doc_none: T('Not in your wallet yet', 'ليس في محفظتك بعد', 'अभी आपके वॉलेट में नहीं है'), wallet: T('{n} of {of} in your wallet', '{n} من {of} في محفظتك', 'आपके वॉलेट में {n}, कुल {of}'),
+  issued: T('Issued', 'الإصدار', 'जारी'), holder: T('Holder', 'صاحب المستند', 'धारक'), light: T('Light vehicle', 'مركبة خفيفة', 'हल्का वाहन'), with_instructor: T('With an instructor', 'مع مدرّب', 'प्रशिक्षक के साथ'), job: T('Noor Freight', 'نور للشحن', 'Noor Freight में नौकरी'), resident: T('Resident of Dubai', 'مقيم في دبي', 'दुबई निवासी'),
+  ph_keys: T('House keys', 'مفاتيح المنزل', 'घर की चाबियाँ'), ph_eye: T('Eye test passed', 'اجتياز فحص النظر', 'आँखों की जाँच पास'), ph_theory: T('Theory test passed', 'اجتياز الاختبار النظري', 'थ्योरी टेस्ट पास'), ph_car: T('Car', 'سيارة', 'गाड़ी'), ph_map: T('Map', 'خريطة', 'नक्शा'),
+
+  path: T('Your way to the licence', 'طريقك إلى الرخصة', 'लाइसेंस तक आपका रास्ता'), story: T('Your story', 'قصتك', 'आपकी कहानी'),
+  s_file: T('Open your file', 'فتح الملف', 'अपनी फ़ाइल खोलें'), s_eye: T('Eye test', 'فحص النظر', 'आँखों की जाँच'), s_lectures: T('Lectures', 'المحاضرات', 'लेक्चर'), s_theory: T('Theory test', 'الاختبار النظري', 'थ्योरी टेस्ट'), s_yard: T('Yard test', 'اختبار الساحة', 'यार्ड टेस्ट'), s_road: T('Road test', 'اختبار الطريق', 'रोड टेस्ट'), s_licence: T('Driving licence', 'رخصة القيادة', 'ड्राइविंग लाइसेंस'),
+  st_done: T('Done', 'تم', 'हो गया'), st_now: T('Now', 'الآن', 'अभी'), st_later: T('Later', 'لاحقًا', 'बाद में'),
+  tries: T('Tries: {n}. Best: {b}%', 'المحاولات: {n}. الأفضل: {b}%', 'कोशिशें: {n}। सबसे अच्छा: {b}%'), lessons: T('Driven in lessons: {d}, {t}', 'القيادة في الدروس: {d}، {t}', 'पाठों में चलाया: {d}, {t}'),
+  not_rta: T('This game is no official RTA product. Real steps, fees and times differ.', 'هذه اللعبة ليست منتجًا رسميًا لهيئة الطرق والمواصلات. الخطوات والرسوم والمواعيد الحقيقية تختلف.', 'यह खेल RTA का आधिकारिक उत्पाद नहीं है। असली कदम, शुल्क और समय अलग हैं।'),
+
+  hero_title: T('Your look', 'مظهرك', 'आपका रूप'), hero_go: T('This is me', 'هذا أنا', 'यह मैं हूँ'), hero_random: T('Mix a look', 'مظهر عشوائي', 'नया रूप बनाएँ'),
+  g_body: T('Body', 'الجسم', 'शरीर'), g_hair: T('Hair', 'الشعر', 'बाल'), g_clothes: T('Clothes', 'الملابس', 'कपड़े'),
+  l_body: T('Build', 'البنية', 'कद-काठी'), l_skin: T('Skin', 'البشرة', 'त्वचा'), l_hair: T('Hairstyle', 'تسريحة الشعر', 'हेयरस्टाइल'), l_hairColour: T('Hair colour', 'لون الشعر', 'बालों का रंग'), l_beard: T('Beard', 'اللحية', 'दाढ़ी'), l_outfit: T('Outfit', 'الزي', 'पोशाक'), l_colour: T('Colour', 'اللون', 'रंग'), l_glasses: T('Glasses', 'النظارات', 'चश्मा'),
+  body_a: T('Broad', 'عريضة', 'चौड़ी'), body_b: T('Slim', 'نحيفة', 'पतली'),
+  skin_n: T('Skin tone {n}', 'درجة البشرة {n}', 'त्वचा का रंग {n}'),
+  hair_0: T('Cropped', 'قصير جدًا', 'बहुत छोटे'), hair_1: T('Side part', 'مفروق', 'साइड पार्ट'), hair_2: T('Curly', 'مجعّد', 'घुंघराले'), hair_3: T('Long', 'طويل', 'लंबे'), hair_4: T('Bun', 'كعكة', 'जूड़ा'), hair_5a: T('Turban', 'عمامة', 'पगड़ी'), hair_5b: T('Headscarf', 'حجاب', 'हेडस्कार्फ़'),
+  hairColour_0: T('Black', 'أسود', 'काला'), hairColour_1: T('Dark brown', 'بني داكن', 'गहरा भूरा'), hairColour_2: T('Auburn', 'كستنائي', 'लाल-भूरा'), hairColour_3: T('Grey', 'رمادي', 'धूसर'),
+  beard_0: T('None', 'بدون', 'नहीं'), beard_1: T('Short', 'قصيرة', 'छोटी'), beard_2: T('Full', 'كاملة', 'पूरी'),
+  outfit_0: T('Shirt', 'قميص', 'शर्ट'), outfit_1: T('T-shirt', 'تيشيرت', 'टी-शर्ट'), outfit_2: T('Polo', 'بولو', 'पोलो'), outfit_3: T('Kurta', 'كورتا', 'कुर्ता'), outfit_4: T('Blazer', 'بليزر', 'ब्लेज़र'), outfit_5: T('Hoodie', 'هودي', 'हुडी'),
+  colour_0: T('White', 'أبيض', 'सफ़ेद'), colour_1: T('Teal', 'أخضر مزرق', 'हरा-नीला'), colour_2: T('Navy', 'كحلي', 'गहरा नीला'), colour_3: T('Brick', 'قرميدي', 'ईंट जैसा लाल'), colour_4: T('Mustard', 'خردلي', 'सरसों'), colour_5: T('Olive', 'زيتوني', 'जैतूनी'),
+  glasses_0: T('Without', 'بدون', 'बिना'), glasses_1: T('With', 'مع نظارات', 'चश्मे के साथ'),
+
+  lic_title: T('You passed', 'نجحت', 'आप पास हो गए'), lic_text: T('{name}, your driving licence is here. From now on you drive on your own.', '{name}، وصلت رخصة قيادتك. من الآن تقود وحدك.', '{name}, आपका ड्राइविंग लाइसेंस आ गया है। अब आप अकेले गाड़ी चलाते हैं।'), lic_go: T('Take the car keys', 'استلام مفاتيح السيارة', 'गाड़ी की चाबी लें'),
+
+  yard: T('Training yard', 'ساحة التدريب', 'ट्रेनिंग यार्ड'), yard_test: T('Yard test', 'اختبار الساحة', 'यार्ड टेस्ट'), yard_help: T('You have more tries.', 'لديك محاولات أخرى.', 'आपके पास और कोशिशें हैं।'), yard_strict: T('One failed task ends it.', 'مهمة فاشلة واحدة تنهيه.', 'एक काम असफल होने पर यह ख़त्म होता है।'), task_of: T('Task {n} of {of}', 'المهمة {n} من {of}', 'काम {n}, कुल {of}'), try_n: T('Try {n}', 'المحاولة {n}', 'कोशिश {n}'), points: T('{n} points', '{n} نقطة', '{n} अंक'),
+  left: T('{t} left', 'المتبقي {t}', '{t} बाकी'), reach: T('Reach {n}', 'الوصول إلى {n}', '{n} तक पहुँचें'),
+  ride: T('You are a passenger', 'أنت راكب', 'आप यात्री हैं'), ride_skip: T('Skip the ride', 'تخطي الرحلة', 'सफ़र छोड़ें'),
+} satisfies Record<string, Text>;
+
+export type Word = keyof typeof WORDS;
+export const words: Record<Word, Text> = WORDS;
+/** A Latin name inside Arabic keeps to itself, so it does not turn the direction of the sentence. */
+const apart = (v: string, lang: Lang) => lang === 'ar' && /[A-Za-z\u0900-\u097f]/.test(v) ? `\u2068${v}\u2069` : v;
+const fill = (s: string, lang: Lang, p?: Record<string, string | number>) => p ? s.replace(/\{(\w+)\}/g, (_, k) => apart(String(p[k] ?? ''), lang)) : s;
+/** One of the story interface's own strings. */
+export const w = (key: Word, lang: Lang, p?: Record<string, string | number>) => fill(words[key][lang] ?? words[key].en, lang, p);
+/** A line of the script with the player's name in it. */
+export const say = (t: Text, lang: Lang, name = '') => (t[lang] ?? t.en).replaceAll('{name}', apart(name, lang));
+
+/** Who writes, calls and speaks. The hero carries the player's own name. */
+export const people: Record<Exclude<Who, 'hero'>, { name: Text; role: Text }> = {
+  friend: { name: T('Arjun', 'أرجون', 'अर्जुन'), role: T('Your friend in Karama', 'صديقك في الكرامة', 'करामा में आपका दोस्त') },
+  hr: { name: T('Leena', 'لينا', 'लीना'), role: T('Noor Freight', 'نور للشحن', 'Noor Freight में HR') },
+  agent: { name: T('Property agent', 'الوسيط العقاري', 'प्रॉपर्टी एजेंट'), role: T('Apartments', 'الشقق', 'अपार्टमेंट') },
+  instructor: { name: T('Ms. Salma', 'الأستاذة سلمى', 'सुश्री सलमा'), role: T('Dunes Driving Institute', 'معهد ديونز للقيادة', 'ड्यून्स ड्राइविंग इंस्टीट्यूट') },
+  examiner: { name: T('Mr. Yousuf', 'السيد يوسف', 'श्री यूसुफ़'), role: T('Examiner', 'الفاحص', 'परीक्षक') },
+  clerk: { name: T('Service desk', 'مكتب الخدمة', 'सेवा डेस्क'), role: T('Customer service', 'خدمة العملاء', 'ग्राहक सेवा') },
+  driver: { name: T('Driver', 'السائق', 'ड्राइवर'), role: T('Taxi', 'سيارة أجرة', 'टैक्सी') },
+  family: { name: T('Ma', 'أمي', 'माँ'), role: T('Home in India', 'البيت في الهند', 'भारत में घर') },
+  system: { name: T('Text service', 'خدمة الرسائل', 'एसएमएस सेवा'), role: T('Automatic message', 'رسالة آلية', 'अपने-आप आया मैसेज') },
+};
+export const nameOf = (who: Who, lang: Lang, hero = '') => who === 'hero' ? hero || w('you', lang) : people[who].name[lang];
+export const roleOf = (who: Who, lang: Lang) => who === 'hero' ? '' : people[who].role[lang];

@@ -1,0 +1,293 @@
+{
+ "note": "Well-known destinations with a checked position. The place import drops any user-submitted point that carries the same name somewhere else. Sources: OpenStreetMap buildings, stations and parking objects near each site, read on 2026-12-24. Positions are building centres; the game snaps them to a public road.",
+ "destinations": [
+  {
+   "name": "Dubai Mall",
+   "ar": "دبي مول",
+   "x": -2060,
+   "y": -5330,
+   "kind": "shopping_mall",
+   "match": "dubai mall",
+   "clear": 1500
+  },
+  {
+   "name": "BurJuman",
+   "ar": "برجمان",
+   "x": 260,
+   "y": 900,
+   "kind": "shopping_mall",
+   "match": "bur ?juman",
+   "clear": 1200
+  },
+  {
+   "name": "Deira City Centre",
+   "ar": "سيتي سنتر ديرة",
+   "x": 3060,
+   "y": 760,
+   "kind": "shopping_mall",
+   "match": "deira city cent|city cent(re|er) deira|city center.*deira",
+   "clear": 1200
+  },
+  {
+   "name": "Dubai International Airport Terminal 1",
+   "ar": "مطار دبي الدولي، المبنى 1",
+   "x": 5320,
+   "y": 410,
+   "kind": "airport",
+   "match": "terminal 1|airport terminal 1",
+   "clear": 1500
+  },
+  {
+   "name": "Dubai International Airport Terminal 2",
+   "ar": "مطار دبي الدولي، المبنى 2",
+   "x": 5920,
+   "y": 2410,
+   "kind": "airport",
+   "match": "terminal 2",
+   "clear": 1500
+  },
+  {
+   "name": "Dubai International Airport Terminal 3",
+   "ar": "مطار دبي الدولي، المبنى 3",
+   "x": 6120,
+   "y": -150,
+   "kind": "airport",
+   "match": "terminal 3",
+   "clear": 1500
+  },
+  {
+   "name": "Mall of the Emirates",
+   "ar": "مول الإمارات",
+   "x": -10060,
+   "y": -14060,
+   "kind": "shopping_mall",
+   "match": "mall of (the )?emirates",
+   "clear": 1500
+  },
+  {
+   "name": "Ibn Battuta Mall",
+   "ar": "ابن بطوطة مول",
+   "x": -18153,
+   "y": -22157,
+   "kind": "shopping_mall",
+   "match": "ibn bat+uta mall",
+   "clear": 1500
+  },
+  {
+   "name": "Dubai Marina Mall",
+   "ar": "دبي مارينا مول",
+   "x": -16115,
+   "y": -18647,
+   "kind": "shopping_mall",
+   "match": "marina mall",
+   "clear": 1000
+  },
+  {
+   "name": "Mirdif City Centre",
+   "ar": "سيتي سنتر مردف",
+   "x": 10835,
+   "y": -3182,
+   "kind": "shopping_mall",
+   "match": "mirdif city cent",
+   "clear": 1200
+  },
+  {
+   "name": "Dubai Festival City Mall",
+   "ar": "دبي فستيفال سيتي مول",
+   "x": 5264,
+   "y": -2554,
+   "kind": "shopping_mall",
+   "match": "festival city mall",
+   "clear": 1500
+  },
+  {
+   "name": "Dubai Outlet Mall",
+   "ar": "دبي أوتلت مول",
+   "x": 10125,
+   "y": -19248,
+   "kind": "shopping_mall",
+   "match": "dubai outlet mall",
+   "clear": 1500
+  },
+  {
+   "name": "Dragon Mart",
+   "ar": "دراغون مارت",
+   "x": 11800,
+   "y": -7900,
+   "kind": "shopping_mall",
+   "match": "dragon ?mart",
+   "clear": 1800
+  },
+  {
+   "name": "Global Village",
+   "ar": "القرية العالمية",
+   "x": 700,
+   "y": -19300,
+   "kind": "attraction",
+   "match": "global village",
+   "clear": 1500
+  },
+  {
+   "name": "Mercato Shopping Mall",
+   "ar": "ميركاتو مول",
+   "x": -4737,
+   "y": -3176,
+   "kind": "shopping_mall",
+   "match": "mercato",
+   "clear": 900
+  },
+  {
+   "name": "Sunset Mall",
+   "ar": "صن سيت مول",
+   "x": -7480,
+   "y": -6734,
+   "kind": "shopping_mall",
+   "match": "sunset mall",
+   "clear": 900
+  },
+  {
+   "name": "Oasis Mall",
+   "ar": "أواسيس مول",
+   "x": -5866,
+   "y": -8364,
+   "kind": "shopping_mall",
+   "match": "oasis mall",
+   "clear": 900
+  },
+  {
+   "name": "Meydan One Mall",
+   "ar": "ميدان ون مول",
+   "x": -1281,
+   "y": -7979,
+   "kind": "shopping_mall",
+   "match": "meydan one",
+   "clear": 1500
+  },
+  {
+   "name": "Jumeirah Mosque",
+   "ar": "مسجد جميرا",
+   "x": -3473,
+   "y": -1222,
+   "kind": "mosque",
+   "match": "jumeirah mosque",
+   "clear": 900
+  },
+  {
+   "name": "Kite Beach",
+   "ar": "كايت بيتش",
+   "x": -9224,
+   "y": -8866,
+   "kind": "beach",
+   "match": "kite beach",
+   "clear": 1500
+  },
+  {
+   "name": "La Mer Beach",
+   "ar": "شاطئ لا مير",
+   "x": -4461,
+   "y": -2042,
+   "kind": "beach",
+   "match": "la mer",
+   "clear": 1500
+  },
+  {
+   "name": "Dubai World Trade Centre",
+   "ar": "مركز دبي التجاري العالمي",
+   "x": -1208,
+   "y": -2274,
+   "kind": "commercial",
+   "match": "world trade cent",
+   "clear": 900
+  },
+  {
+   "name": "DIFC Gate",
+   "ar": "بوابة مركز دبي المالي العالمي",
+   "x": -2000,
+   "y": -3480,
+   "kind": "commercial",
+   "match": "difc",
+   "clear": 1500
+  },
+  {
+   "name": "Zabeel Park",
+   "ar": "حديقة زعبيل",
+   "x": -257,
+   "y": -1118,
+   "kind": "park",
+   "match": "zabeel park",
+   "clear": 1500
+  },
+  {
+   "name": "Safa Park",
+   "ar": "حديقة الصفا",
+   "x": -5450,
+   "y": -6650,
+   "kind": "park",
+   "match": "^safa park",
+   "clear": 1800
+  },
+  {
+   "name": "Creek Park",
+   "ar": "حديقة الخور",
+   "x": 2726,
+   "y": -1061,
+   "kind": "park",
+   "match": "creek park",
+   "clear": 2200
+  },
+  {
+   "name": "Dubai Miracle Garden",
+   "ar": "حديقة دبي المعجزة",
+   "x": -5600,
+   "y": -20500,
+   "kind": "park",
+   "match": "miracle garden",
+   "clear": 2200
+  },
+  {
+   "name": "Al Maktoum International Airport",
+   "ar": "مطار آل مكتوم الدولي",
+   "x": -14370,
+   "y": -39780,
+   "kind": "airport",
+   "match": "al maktoum international airport",
+   "clear": 3500
+  },
+  {
+   "name": "Expo City Dubai",
+   "ar": "مدينة إكسبو دبي",
+   "x": -15037,
+   "y": -31548,
+   "kind": "attraction",
+   "match": "expo city dubai",
+   "clear": 2500
+  },
+  {
+   "name": "Hatta Heritage Village",
+   "ar": "قرية حتا التراثية",
+   "x": 82720,
+   "y": -49440,
+   "kind": "museum",
+   "match": "hatta heritage",
+   "clear": 1500
+  },
+  {
+   "name": "The Walk JBR",
+   "ar": "ذا ووك جي بي آر",
+   "x": -16647,
+   "y": -17964,
+   "kind": "beach",
+   "match": "the walk.*(jbr|jumeirah beach res)|jbr walk",
+   "clear": 1500
+  },
+  {
+   "name": "Karama Market",
+   "ar": "سوق الكرامة",
+   "x": 378,
+   "y": -843,
+   "kind": "shopping_mall",
+   "match": "karama (market|shopping complex)",
+   "clear": 900
+  }
+ ]
+}

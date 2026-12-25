@@ -1,0 +1,35 @@
+import { describe, expect, test } from 'vitest';
+import { crowd } from '../src/core/walkers';
+import { MODELS } from '../src/core/models';
+import { Traffic, type Agent, type PlayerState } from '../src/core/traffic';
+import { boxHit, inside } from '../src/core/vehicle';
+import { angle, laneCentre, World } from '../src/core/world';
+import { loadGraph, loadTile } from './util';
+
+/** Numbers of the high quality tier, see TIERS in src/render/scene.ts. */
+const CARS = 160, PEOPLE = 110;
+async function around(x: number, y: number) { const w = new World(); for (let i = Math.floor((x - 900) / 1000); i <= Math.floor((x + 900) / 1000); i++) for (let j = Math.floor((y - 900) / 1000); j <= Math.floor((y + 900) / 1000); j++) await loadTile(`${i}_${j}`).then(t => w.add(t)).catch(() => {}); return w; }
+/** You look along the road from a place beside the lanes, so nobody has to go round you. */
+async function scene(x: number, y: number, cars = CARS, people = PEOPLE, motorway = false, seed = 7) {
+  const g = await loadGraph(), w = await around(x, y), s = g.snap(x, y, motorway ? { maxCls: 0 } as never : undefined)!, e = w.edges.get(s.edge)!, q = w.at(e, s.dir, s.s, 0), p = { pos: { ...w.lanePos(e, s.dir, s.s, 0, 0), lat: 99, lane: -1 }, x: q.x, y: q.y, z: q.z + 40, v: 0, h: q.h, len: 4.8, wid: 1.85, ind: 0 } as unknown as PlayerState;
+  const tr = new Traffic(w, seed); tr.max = cars; tr.people = people; tr.density = 'normal'; tr.step(1 / 30, p, true); return { tr, w, p };
+}
+const PLACES: [name: string, x: number, y: number, ahead: number, people: number, motorway?: boolean][] = [['BurJuman', 260, 900, 8, 90], ['Al Karama', 460, 330, 8, 90], ['Deira clock tower', 0, 0, 8, 90], ['Sheikh Zayed Road at Trade Centre', -1208, -2274, 15, 0, true], ['Dubai Marina', -16115, -18647, 0, 90], ['Al Quoz', -5866, -8364, 0, 0]];
+
+describe('three minutes of traffic as the high tier shows it', () => {
+  test.each(PLACES)('%s', async (_, x, y, wantAhead, wantPeople, motorway) => {
+    const { tr, w, p } = await scene(x, y, CARS, PEOPLE, motorway), deep = new Set<string>(), bad: string[] = []; let ahead = 0, n = 0, off = 0, lanes = 0, people = 0, wrong = 0, looks = 0, seen = new Map(tr.agents.map(a => [a.id, [a.x, a.y]]));
+    for (let i = 0; i < 5400; i++) {
+      const was = tr.agents.map(a => ({ a, e: a.edge, s: a.s, l: tr.lightFor(a.edge, a.dir) })); tr.step(1 / 30, p);
+      for (const { a, e, s, l } of was) if (l?.state === 'red' && !a.siren && s + a.len / 2 <= l.s && (a.edge !== e || a.s + a.len / 2 > l.s + .3)) bad.push(`${a.id} ran a red light`);
+      const now = new Map(tr.agents.map(a => [a.id, [a.x, a.y]])), close = ([ax, ay]: number[]) => Math.hypot(ax - p.x, ay - p.y) < 170; if (i > 20) { for (const [id, q] of now) if (!seen.has(id) && close(q)) bad.push(`${id} came out of nothing`); for (const [id, q] of seen) if (!now.has(id) && close(q)) bad.push(`${id} vanished`); } seen = now; if (i % 10) continue;
+      const A = tr.agents; n++; for (let a = 0; a < A.length; a++) {
+        const u = A[a], dx = u.x - p.x, dy = u.y - p.y, d = Math.hypot(dx, dy); if (d < 250 && d > 3 && Math.abs(angle(Math.atan2(dy, dx) - p.h)) < .6) ahead++; if (!u.changing && !u.tow && u.v > 2 && u.s > 12 && u.edge.len - u.s > 18) { lanes++; if (Math.abs(u.lat - laneCentre(u.edge, u.dir, u.lane) - tr.ways.aside(u.edge, u.dir, u.lane, u.s)) > .7) off++; }
+        for (let b = a + 1; b < A.length; b++) { const v = A[b]; if (u.tow === v || v.tow === u || Math.abs(u.x - v.x) + Math.abs(u.y - v.y) > 20 || Math.abs(u.z - v.z) > 2) continue; const o = boxHit(u.x, u.y, u.h, u.len, u.wid, v.x, v.y, v.h, v.len, v.wid); if (o && o.d > .6) deep.add(`${u.kind} ${u.id} and ${v.kind} ${v.id} at ${u.x.toFixed(0)}, ${u.y.toFixed(0)}`); }
+      }
+      if (i % 60 === 0) for (const q of tr.peds) { people++; if (q.cross) continue; looks++; if (w.buildingsNear(q.x, q.y).some(({ t, b }) => inside(b.rings[0], q.x - t.ox, q.y - t.oy)) || w.parked.blocked(q.x, q.y, .1) || w.edgesNear(q.x, q.y).some(e => { if (e.cls > 7) return false; const r = w.project(e, q.x, q.y); return Math.abs(r.lat) < e.hw - .3 && r.s > .5 && r.s < e.len - .5 && Math.abs(w.at(e, 1, r.s, r.lat).z - q.z) < 2; })) wrong++; }
+    }
+    expect([...deep]).toEqual([]); expect(bad).toEqual([]); expect(tr.agents.filter(a => a.wait > 120).map(a => `${a.kind} ${a.id} waits ${a.wait.toFixed(0)} s`)).toEqual([]);
+    expect(off / lanes).toBeLessThan(.01); expect(ahead / n).toBeGreaterThanOrEqual(wantAhead); expect(people / 90).toBeGreaterThanOrEqual(wantPeople); expect(wrong / looks).toBeLessThan(.003);
+  }, 180000);
+});

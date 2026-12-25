@@ -1,0 +1,1501 @@
+{
+  "version": "1.2.0",
+  "jurisdiction_default": "AE-DU",
+  "compiled": "2026-12-25",
+  "verification_method": "On 2026-12-25 we opened official pages and compared the rule text and the amounts. 39 of 41 rules and 30 of 31 penalties are verified_primary: the page was open and states the value. The quote, the address and the date are in verification_note. The main sources are the Dubai Police violations table, the federal fines table on u.ae, Federal Decree-Law No. 14 of 2024 and Ministerial Resolution No. 130 of 1997 on moi.gov.ae, and RTA pages. uaelegislation.gov.ae and salik.ae answered 403, and dlp.dubai.gov.ae closed the connection. Values that rest on them stay verified_secondary. A dash in an official table is recorded as 0 points. It is recorded as null impound days, because Dubai has separate impound rules. The level of a penalty covers its numbers, not every sentence in its note.",
+  "rules": [
+    {
+      "id": "SPD-001",
+      "category": "speed",
+      "title": "Stay within the posted speed limit",
+      "description": "Do not exceed the limit on the sign. Until 28 February 2027 most Dubai radars are set about 20 km/h above the sign. From 1 March 2027 RTA and Dubai Police set radars at the posted limit.",
+      "jurisdiction": "AE-DU",
+      "source": {
+        "title": "RTA and Dubai Police Update the Speed Management System to Enhance Road Safety (17 December 2026)",
+        "url": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/rta-and-dubai-police-update-the-speed-management-system-to-enhance-road-safety",
+        "publisher": "Roads and Transport Authority",
+        "primary": true
+      },
+      "effective_date": null,
+      "last_verified": "2026-12-25",
+      "verification": "verified_primary",
+      "evidence": "official_page_opened",
+      "verification_note": "\"the posted speed limit will serve as the maximum permissible speed for vehicles and the reference for radar enforcement\" (https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/rta-and-dubai-police-update-the-speed-management-system-to-enhance-road-safety, opened 2026-12-25). The current radar settings are in the Dubai Police street list: a road with a limit of 80 shows radar control 101 (https://www.dubaipolice.gov.ae/app/home/information/street-speed-limits, opened 2026-12-25). Roads with a limit of 60 show 91 there, so the margin is not the same on every road. The margin is an enforcement setting, not permission to exceed the limit. Gulf News reports that RTA keeps the fine amounts in March 2027. The RTA page does not say it.",
+      "detector": "speeding",
+      "params": {
+        "radar_tolerance_kmh": 20,
+        "radar_tolerance_kmh_from_2027_03_01": 0
+      },
+      "simulator_params": {
+        "warn_over_kmh": 1,
+        "sustain_seconds": 2
+      },
+      "penalty": {
+        "fine_aed": 300,
+        "black_points": 0,
+        "impound_days": null,
+        "note": "Lowest tier: up to 20 km/h over. See penalty_tiers. RTA says the fine amounts do not change in March 2027.",
+        "source_url": "https://assets.u.ae/api/public/content/a6279069a68b41e58c266703a7d519c9?v=48de4313",
+        "verification": "verified_primary"
+      },
+      "penalty_tiers": [
+        {
+          "over_min_kmh": 0,
+          "over_max_kmh": 20,
+          "fine_aed": 300,
+          "black_points": 0,
+          "impound_days": null,
+          "source_url": "https://assets.u.ae/api/public/content/a6279069a68b41e58c266703a7d519c9?v=48de4313",
+          "verification": "verified_primary",
+          "note": "\"Exceeding the maximum speed limit by no more than 20 km/hour\". Opened 2026-12-25."
+        },
+        {
+          "over_min_kmh": 20,
+          "over_max_kmh": 30,
+          "fine_aed": 600,
+          "black_points": 0,
+          "impound_days": null,
+          "source_url": "https://assets.u.ae/api/public/content/a6279069a68b41e58c266703a7d519c9?v=48de4313",
+          "verification": "verified_primary",
+          "note": "\"Exceeding the maximum speed limit by no more than 30 km/hour\". Opened 2026-12-25."
+        },
+        {
+          "over_min_kmh": 30,
+          "over_max_kmh": 40,
+          "fine_aed": 700,
+          "black_points": 0,
+          "impound_days": null,
+          "source_url": "https://assets.u.ae/api/public/content/a6279069a68b41e58c266703a7d519c9?v=48de4313",
+          "verification": "verified_primary",
+          "note": "\"Exceeding the maximum speed limit by no more than 40 km/hour\". Opened 2026-12-25."
+        },
+        {
+          "over_min_kmh": 40,
+          "over_max_kmh": 50,
+          "fine_aed": 1000,
+          "black_points": 0,
+          "impound_days": null,
+          "source_url": "https://assets.u.ae/api/public/content/a6279069a68b41e58c266703a7d519c9?v=48de4313",
+          "verification": "verified_primary",
+          "note": "\"Exceeding the maximum speed limit by no more than 50 km/hour\". Opened 2026-12-25."
+        },
+        {
+          "over_min_kmh": 50,
+          "over_max_kmh": 60,
+          "fine_aed": 1500,
+          "black_points": 6,
+          "impound_days": 15,
+          "source_url": "https://assets.u.ae/api/public/content/a6279069a68b41e58c266703a7d519c9?v=48de4313",
+          "verification": "verified_primary",
+          "note": "\"Exceeding the maximum speed limit by no more than 60 km/hour\". Opened 2026-12-25."
+        },
+        {
+          "over_min_kmh": 60,
+          "over_max_kmh": 80,
+          "fine_aed": 2000,
+          "black_points": 12,
+          "impound_days": 30,
+          "source_url": "https://assets.u.ae/api/public/content/a6279069a68b41e58c266703a7d519c9?v=48de4313",
+          "verification": "verified_primary",
+          "note": "\"Exceeding the maximum speed limit by more than 60 km/hour\". Opened 2026-12-25. The Dubai Police table also lists 30 days. A Dubai Police news page of March 2025 lists 20."
+        },
+        {
+          "over_min_kmh": 80,
+          "over_max_kmh": null,
+          "fine_aed": 3000,
+          "black_points": 23,
+          "impound_days": 60,
+          "source_url": "https://assets.u.ae/api/public/content/a6279069a68b41e58c266703a7d519c9?v=48de4313",
+          "verification": "verified_primary",
+          "note": "\"Exceeding the maximum speed limit by more than 80 km/hour\". Opened 2026-12-25. Dubai Police news of March 2025 gives the same values. The Dubai Police table lists AED 2,000, 12 points and 30 days for this band, the same as the band below, which looks like a slip."
+        }
+      ],
+      "severity": "major",
+      "explanation": "The sign is the limit, and higher speed means longer stopping distance. Set your speed at or below the number on the sign."
+    },
+    {
+      "id": "SPD-002",
+      "category": "speed",
+      "title": "Do not drive below the minimum speed",
+      "description": "Do not drive below the minimum speed of the road, and do not drive so slowly without a reason that you obstruct others.",
+      "jurisdiction": "AE",
+      "source": {
+        "title": "Ministerial Resolution No. 130 of 1997, Executive Regulation of the federal traffic law",
+        "url": "https://moi.gov.ae/content/media/2tnoajyc/legqw2e.pdf",
+        "publisher": "Ministry of Interior",
+        "primary": true
+      },
+      "effective_date": null,
+      "last_verified": "2026-12-25",
+      "verification": "verified_primary",
+      "evidence": "official_page_opened",
+      "verification_note": "Article 40: \"may not drive at a speed less than the minimum prescribed speed or drive in unjustified slow speed\" (https://moi.gov.ae/content/media/2tnoajyc/legqw2e.pdf, opened 2026-12-25). Points: the Dubai Police table lists 4. The federal table on u.ae (https://assets.u.ae/api/public/content/a6279069a68b41e58c266703a7d519c9?v=48de4313) shows none. The file uses the Dubai Police value. Only score this where map data gives a posted minimum. From 1 January 2027 Cabinet Resolution No. 174 of 2026 replaces this regulation. We saw that text only as a search excerpt. Compare again after that date.",
+      "detector": "minimum_speed",
+      "params": {},
+      "simulator_params": {
+        "below_minimum_kmh": 5,
+        "sustain_seconds": 8
+      },
+      "penalty": {
+        "fine_aed": 400,
+        "black_points": 4,
+        "impound_days": null,
+        "note": "",
+        "source_url": "https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations",
+        "verification": "verified_primary"
+      },
+      "severity": "minor",
+      "explanation": "A very slow vehicle on a fast road surprises drivers behind. If you cannot keep up, use a right-hand lane."
+    },
+    {
+      "id": "LAN-001",
+      "category": "lane",
+      "title": "Follow lane arrows and stay in the correct lane",
+      "description": "Follow road markings and lane arrows at bends, intersections and roundabouts. Keep to the lane that is mandatory for your movement.",
+      "jurisdiction": "AE",
+      "source": {
+        "title": "Dubai Police outlines Traffic Violations Recorded by Radars (5 March 2025)",
+        "url": "https://www.dubaipolice.gov.ae/app/home/media/news/news-details?id=waem71qfvcjnkqss93q93txz",
+        "publisher": "Dubai Police",
+        "primary": true
+      },
+      "effective_date": null,
+      "last_verified": "2026-12-25",
+      "verification": "verified_primary",
+      "evidence": "official_page_opened",
+      "verification_note": "\"if a vehicle fails to stay in the mandatory lane, the driver faces a fine of AED 400\" (https://www.dubaipolice.gov.ae/app/home/media/news/news-details?id=waem71qfvcjnkqss93q93txz, opened 2026-12-25). The duty to follow signs is in Article 4 of Federal Decree-Law No. 14 of 2024. Article 1 of that law counts signs painted on the road as traffic signs (https://moi.gov.ae/content/media/yanbwwch/legl2e26.pdf). The impoundment in the penalty note comes from Administrative Resolution No. 1 of 2024. We could not open it.",
+      "detector": "wrong_turn_lane",
+      "params": {},
+      "simulator_params": {},
+      "penalty": {
+        "fine_aed": 400,
+        "black_points": 0,
+        "impound_days": null,
+        "note": "Light vehicles, failure to keep to the mandatory lane. Heavy vehicles: AED 1,500 and 12 points. Dubai police may also impound for up to 14 days under Administrative Resolution No. 1 of 2024.",
+        "source_url": "https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations",
+        "verification": "verified_primary"
+      },
+      "severity": "minor",
+      "explanation": "Turning from the wrong lane cuts across other drivers. Choose your lane early, and if you miss it, go on and reroute."
+    },
+    {
+      "id": "LAN-002",
+      "category": "lane",
+      "title": "Let faster traffic pass in the left lane",
+      "description": "Keep to the right when you drive slower than the limit or when the driver behind wants to pass you. Do not hold up faster vehicles in the fast lane.",
+      "jurisdiction": "AE-DU",
+      "source": {
+        "title": "Ministerial Resolution No. 130 of 1997, Executive Regulation of the federal traffic law",
+        "url": "https://moi.gov.ae/content/media/2tnoajyc/legqw2e.pdf",
+        "publisher": "Ministry of Interior",
+        "primary": true
+      },
+      "effective_date": null,
+      "last_verified": "2026-12-25",
+      "verification": "verified_primary",
+      "evidence": "official_page_opened",
+      "verification_note": "Article 57: \"He must adhere to the utmost right side of the road while driving\" (https://moi.gov.ae/content/media/2tnoajyc/legqw2e.pdf, opened 2026-12-25). It lists a speed below the maximum, and a driver behind who intends to pass. The fine is for \"Failure to give priority to vehicles coming from behind or the left side\" (https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations, opened 2026-12-25). Gulf News reports that Dubai Police apply this even within the speed limit. From 1 January 2027 Cabinet Resolution No. 174 of 2026 replaces this regulation. We saw that text only as a search excerpt. Compare again after that date.",
+      "detector": "minimum_speed",
+      "params": {},
+      "simulator_params": {
+        "left_lane_min_lanes": 3,
+        "below_limit_kmh": 20,
+        "sustain_seconds": 10
+      },
+      "penalty": {
+        "fine_aed": 400,
+        "black_points": 0,
+        "impound_days": null,
+        "note": "",
+        "source_url": "https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations",
+        "verification": "verified_primary"
+      },
+      "severity": "minor",
+      "explanation": "Blocking the fast lane causes tailgating and unsafe passing on the right. Overtake, then move back to the right."
+    },
+    {
+      "id": "LAN-003",
+      "category": "lane",
+      "title": "No sudden swerving",
+      "description": "Do not change lane or direction suddenly in a way that endangers others.",
+      "jurisdiction": "AE",
+      "source": {
+        "title": "Black Points of Traffic Violations",
+        "url": "https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations",
+        "publisher": "Dubai Police",
+        "primary": true
+      },
+      "effective_date": null,
+      "last_verified": "2026-12-25",
+      "verification": "verified_primary",
+      "evidence": "official_page_opened",
+      "verification_note": "Table entry: \"Sudden swerving | 1000 | 4\" (https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations, opened 2026-12-25). The federal table on u.ae has the same values. The impoundment in the penalty note comes from Administrative Resolution No. 1 of 2024. We could not open it.",
+      "detector": "sudden_swerve",
+      "params": {},
+      "simulator_params": {
+        "lateral_speed_mps": 2.5,
+        "lateral_accel_mps2": 4
+      },
+      "penalty": {
+        "fine_aed": 1000,
+        "black_points": 4,
+        "impound_days": null,
+        "note": "Dubai police may also impound for 30 days under Administrative Resolution No. 1 of 2024.",
+        "source_url": "https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations",
+        "verification": "verified_primary"
+      },
+      "severity": "critical",
+      "explanation": "Other drivers cannot react to a move they did not expect. Mirror, signal, check the blind spot, then move gradually."
+    },
+    {
+      "id": "LAN-004",
+      "category": "lane",
+      "title": "Delivery motorcycles keep out of the fast lanes",
+      "description": "Delivery motorcycles may not use the two left lanes on roads with five or more lanes, or the left lane on roads with three or four lanes. Roads with two lanes or fewer have no lane limit.",
+      "jurisdiction": "AE-DU",
+      "source": {
+        "title": "Dubai Police issues 8,152 Fines Against Delivery Riders for Using Fast Lanes (27 November 2025)",
+        "url": "https://www.dubaipolice.gov.ae/app/home/media/news/news-details?id=y2tv9dxl0b6k32gu2dnxnlga",
+        "publisher": "Dubai Police",
+        "primary": true
+      },
+      "effective_date": "2025-11-01",
+      "last_verified": "2026-12-25",
+      "verification": "verified_primary",
+      "evidence": "official_page_opened",
+      "verification_note": "\"prohibits delivery motorcycles from using the two leftmost lanes on roads with five or more lanes, as well as the leftmost lane on roads with three or four lanes\" (https://www.dubaipolice.gov.ae/app/home/media/news/news-details?id=y2tv9dxl0b6k32gu2dnxnlga, opened 2026-12-25). The page says the ban began at the start of November 2025. Use this for traffic behaviour. The player drives a car, so no detector applies.",
+      "detector": null,
+      "params": {
+        "restricted_left_lanes_if_5_or_more": 2,
+        "restricted_left_lanes_if_3_or_4": 1
+      },
+      "simulator_params": {},
+      "penalty": {
+        "fine_aed": 500,
+        "black_points": null,
+        "impound_days": null,
+        "note": "First offence. AED 700 for the next one. Dubai Police say a third violation suspends the driving licence. Points are not stated.",
+        "source_url": "https://www.dubaipolice.gov.ae/app/home/media/news/news-details?id=y2tv9dxl0b6k32gu2dnxnlga",
+        "verification": "verified_primary"
+      },
+      "severity": "minor",
+      "explanation": "Expect delivery riders in the right-hand lanes. Check your mirrors for them before you move right."
+    },
+    {
+      "id": "SOL-001",
+      "category": "solid_line",
+      "title": "Do not cross a solid line",
+      "description": "Do not cross a continuous line to overtake, turn or change lane.",
+      "jurisdiction": "AE",
+      "source": {
+        "title": "Ministerial Resolution No. 130 of 1997, Executive Regulation of the federal traffic law",
+        "url": "https://moi.gov.ae/content/media/2tnoajyc/legqw2e.pdf",
+        "publisher": "Ministry of Interior",
+        "primary": true
+      },
+      "effective_date": null,
+      "last_verified": "2026-12-25",
+      "verification": "verified_primary",
+      "evidence": "official_page_opened",
+      "verification_note": "Article 58: \"If the road stream has two directions separated by long continuous lines, driving on or passing such lines shall be prohibited\" (https://moi.gov.ae/content/media/2tnoajyc/legqw2e.pdf, opened 2026-12-25). Article 55 also bans overtaking on tracks marked by long continuous lines. Neither official fines table names a solid line, so penalty is null. From 1 January 2027 Cabinet Resolution No. 174 of 2026 replaces this regulation. We saw that text only as a search excerpt. Compare again after that date.",
+      "detector": "solid_line_cross",
+      "params": {},
+      "simulator_params": {
+        "overlap_metres": 0.3,
+        "sustain_seconds": 0.3
+      },
+      "penalty": null,
+      "severity": "major",
+      "explanation": "A solid line marks a place where changing lane is dangerous. Wait for the broken line."
+    },
+    {
+      "id": "OVT-001",
+      "category": "overtaking",
+      "title": "Overtake safely",
+      "description": "Before you overtake, check oncoming traffic, the lane you will enter and any vehicle already overtaking. Leave enough distance ahead before you return to the right.",
+      "jurisdiction": "AE",
+      "source": {
+        "title": "Ministerial Resolution No. 130 of 1997, Executive Regulation of the federal traffic law",
+        "url": "https://moi.gov.ae/content/media/2tnoajyc/legqw2e.pdf",
+        "publisher": "Ministry of Interior",
+        "primary": true
+      },
+      "effective_date": null,
+      "last_verified": "2026-12-25",
+      "verification": "verified_primary",
+      "evidence": "official_page_opened",
+      "verification_note": "Articles 53 to 55: \"Ensure that there is no vehicle coming from the track which he wishes to move thereto\" (https://moi.gov.ae/content/media/2tnoajyc/legqw2e.pdf, opened 2026-12-25). From 1 January 2027 Cabinet Resolution No. 174 of 2026 replaces this regulation. We saw that text only as a search excerpt. Compare again after that date.",
+      "detector": null,
+      "params": {},
+      "simulator_params": {},
+      "penalty": {
+        "fine_aed": 600,
+        "black_points": 6,
+        "impound_days": null,
+        "note": "For wrong overtaking. The table lists overtaking in a prohibited place on its own line: AED 600 and no points. Overtaking on the hard shoulder is AED 1,000 and 6 points.",
+        "source_url": "https://assets.u.ae/api/public/content/a6279069a68b41e58c266703a7d519c9?v=48de4313",
+        "verification": "verified_primary"
+      },
+      "severity": "major",
+      "explanation": "Overtaking adds speed and removes escape space. Pass only when the road is clear, then return to your lane smoothly."
+    },
+    {
+      "id": "SIG-001",
+      "category": "signal",
+      "title": "Stop at a red light",
+      "description": "Stop before the stop line when the signal is red.",
+      "jurisdiction": "AE",
+      "source": {
+        "title": "Dubai Police outlines Traffic Violations Recorded by Radars (5 March 2025)",
+        "url": "https://www.dubaipolice.gov.ae/app/home/media/news/news-details?id=waem71qfvcjnkqss93q93txz",
+        "publisher": "Dubai Police",
+        "primary": true
+      },
+      "effective_date": null,
+      "last_verified": "2026-12-25",
+      "verification": "verified_primary",
+      "evidence": "official_page_opened",
+      "verification_note": "\"Running a red light incurs a fine of AED 1,000, a 30-day vehicle impoundment, and 12 black points\" (https://www.dubaipolice.gov.ae/app/home/media/news/news-details?id=waem71qfvcjnkqss93q93txz, opened 2026-12-25). The Dubai Police table and the federal table have the same values. Dubai Police describe the AED 50,000 release payment at https://www.dubaipolice.gov.ae/app/home/media/news/news-details?id=ukp7a4ljx78luv2wr68xwxy0. A committee decides case by case if it applies.",
+      "detector": "red_light",
+      "params": {},
+      "simulator_params": {},
+      "penalty": {
+        "fine_aed": 1000,
+        "black_points": 12,
+        "impound_days": 30,
+        "note": "In Dubai the vehicle is also released only on payment of AED 50,000 under Decree No. 30 of 2023, as Dubai Police describe it.",
+        "source_url": "https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations",
+        "verification": "verified_primary"
+      },
+      "severity": "critical",
+      "explanation": "Red-light crashes hit the side of a car, where protection is weakest. Slow down early and stop behind the line."
+    },
+    {
+      "id": "SIG-002",
+      "category": "signal",
+      "title": "Signals and traffic officers come before other priority rules",
+      "description": "Where a signal or traffic officer controls the road, follow it. The default right-of-way rules apply only where there is neither.",
+      "jurisdiction": "AE",
+      "source": {
+        "title": "Federal Decree-Law No. 14 of 2024 on Traffic Regulation",
+        "url": "https://moi.gov.ae/content/media/yanbwwch/legl2e26.pdf",
+        "publisher": "Ministry of Interior",
+        "primary": true
+      },
+      "effective_date": "2025-03-29",
+      "last_verified": "2026-12-25",
+      "verification": "verified_primary",
+      "evidence": "official_page_opened",
+      "verification_note": "Article 6: \"In the absence of a Traffic Sign or a member of a Traffic Control Authority to regulate traffic at intersections or junctions, priority\" (https://moi.gov.ae/content/media/yanbwwch/legl2e26.pdf, opened 2026-12-25). Article 28 of Ministerial Resolution No. 130 of 1997 also puts police signals before signs and traffic lights (https://moi.gov.ae/content/media/2tnoajyc/legqw2e.pdf).",
+      "detector": null,
+      "params": {},
+      "simulator_params": {},
+      "penalty": null,
+      "severity": "major",
+      "explanation": "An officer or a signal can change the normal order. Look for them first, then apply priority rules."
+    },
+    {
+      "id": "STP-001",
+      "category": "stop",
+      "title": "Come to a complete stop at a STOP sign",
+      "description": "Bring the vehicle to a complete halt at a STOP sign, then go when it is clear.",
+      "jurisdiction": "AE",
+      "source": {
+        "title": "See a stop sign? Follow these four rules to avoid a Dh500 fine",
+        "url": "https://gulfnews.com/living-in-uae/transport/see-a-stop-sign-follow-these-four-rules-to-avoid-a-dh500-fine-1.1653918088685",
+        "publisher": "Gulf News",
+        "primary": false
+      },
+      "effective_date": null,
+      "last_verified": "2026-12-25",
+      "verification": "verified_secondary",
+      "evidence": "press_search_excerpt",
+      "verification_note": "The rule text still rests on the press. No official page that we opened says how to stop at a STOP sign. The fine is official. It is the general entry for signs, which does not name the STOP sign: \"Failure to abide by traffic signs and instructions. | 500 | -\" (https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations, opened 2026-12-25).",
+      "detector": "stop_sign",
+      "params": {},
+      "simulator_params": {
+        "stopped_speed_kmh": 1,
+        "max_distance_to_line_metres": 4
+      },
+      "penalty": {
+        "fine_aed": 500,
+        "black_points": 0,
+        "impound_days": null,
+        "note": "",
+        "source_url": "https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations",
+        "verification": "verified_primary"
+      },
+      "severity": "major",
+      "explanation": "A rolling stop leaves no time to see crossing traffic. Stop fully, look both ways, then go."
+    },
+    {
+      "id": "GIV-001",
+      "category": "giveway",
+      "title": "Give way at junctions with no signals",
+      "description": "Where no signal or officer controls the junction, traffic on the main road goes before traffic on a secondary road. Between roads of equal rank, vehicles coming from the left go first.",
+      "jurisdiction": "AE",
+      "source": {
+        "title": "Federal Decree-Law No. 14 of 2024 on Traffic Regulation",
+        "url": "https://moi.gov.ae/content/media/yanbwwch/legl2e26.pdf",
+        "publisher": "Ministry of Interior",
+        "primary": true
+      },
+      "effective_date": "2025-03-29",
+      "last_verified": "2026-12-25",
+      "verification": "verified_primary",
+      "evidence": "official_page_opened",
+      "verification_note": "Article 6: \"If the Roads are equal in rank or there is a roundabout or intersection, priority shall be given to those coming from the left\" (https://moi.gov.ae/content/media/yanbwwch/legl2e26.pdf, opened 2026-12-25). The fine is for \"Failure to give priority to vehicles coming from behind or the left side\" (https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations, opened 2026-12-25). No detector key exists for general give-way.",
+      "detector": null,
+      "params": {},
+      "simulator_params": {},
+      "penalty": {
+        "fine_aed": 400,
+        "black_points": 0,
+        "impound_days": null,
+        "note": "For failing to give way to vehicles from the left. The table has no entry for main road priority.",
+        "source_url": "https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations",
+        "verification": "verified_primary"
+      },
+      "severity": "major",
+      "explanation": "If nobody knows who goes first, both go. Slow down, look left, and wait if the other road has priority."
+    },
+    {
+      "id": "RND-001",
+      "category": "roundabout",
+      "title": "Give way to traffic from the left at a roundabout",
+      "description": "At a roundabout with no signals or officer, give way to vehicles that approach from your left.",
+      "jurisdiction": "AE",
+      "source": {
+        "title": "Federal Decree-Law No. 14 of 2024 on Traffic Regulation",
+        "url": "https://moi.gov.ae/content/media/yanbwwch/legl2e26.pdf",
+        "publisher": "Ministry of Interior",
+        "primary": true
+      },
+      "effective_date": "2025-03-29",
+      "last_verified": "2026-12-25",
+      "verification": "verified_primary",
+      "evidence": "official_page_opened",
+      "verification_note": "Article 6: \"If the Roads are equal in rank or there is a roundabout or intersection, priority shall be given to those coming from the left\" (https://moi.gov.ae/content/media/yanbwwch/legl2e26.pdf, opened 2026-12-25). The fine is for \"Failure to give priority to vehicles coming from behind or the left side\" (https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations, opened 2026-12-25). The table does not name roundabouts.",
+      "detector": "roundabout_lane",
+      "params": {},
+      "simulator_params": {
+        "conflict_gap_seconds": 2.5
+      },
+      "penalty": {
+        "fine_aed": 400,
+        "black_points": 0,
+        "impound_days": null,
+        "note": "",
+        "source_url": "https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations",
+        "verification": "verified_primary"
+      },
+      "severity": "major",
+      "explanation": "Traffic already in the circle comes from your left. Slow down, look left, and enter only when there is a gap."
+    },
+    {
+      "id": "RND-002",
+      "category": "roundabout",
+      "title": "Choose the correct lane before a roundabout",
+      "description": "Follow the road markings and lane arrows at roundabouts.",
+      "jurisdiction": "AE",
+      "source": {
+        "title": "Cabinet Resolution No. 174 of 2026, Executive Regulations of Federal Decree-Law No. 14 of 2024",
+        "url": "https://uaelegislation.gov.ae/en/legislations/4658/download",
+        "publisher": "UAE Legislation portal",
+        "primary": true
+      },
+      "effective_date": "2027-01-01",
+      "last_verified": "2026-12-25",
+      "verification": "verified_secondary",
+      "evidence": "official_page_search_excerpt",
+      "verification_note": "Not confirmed. uaelegislation.gov.ae answered 403 on 2026-12-25. Federal Decree-Law No. 14 of 2024 requires every road user to follow signs, and counts signs painted on the road (https://moi.gov.ae/content/media/yanbwwch/legl2e26.pdf), but it does not mention lanes at roundabouts. Lane choice comes from the arrows on the road. Where the map has no arrows, do not score this rule.",
+      "detector": "roundabout_lane",
+      "params": {},
+      "simulator_params": {},
+      "penalty": null,
+      "severity": "minor",
+      "explanation": "Changing lane inside the circle is a common cause of side collisions. Read the arrows before you enter and hold your lane."
+    },
+    {
+      "id": "IND-001",
+      "category": "indicator",
+      "title": "Signal before you turn or change lane",
+      "description": "Use the indicator in good time when you turn or change direction.",
+      "jurisdiction": "AE",
+      "source": {
+        "title": "Ministerial Resolution No. 130 of 1997, Executive Regulation of the federal traffic law",
+        "url": "https://moi.gov.ae/content/media/2tnoajyc/legqw2e.pdf",
+        "publisher": "Ministry of Interior",
+        "primary": true
+      },
+      "effective_date": null,
+      "last_verified": "2026-12-25",
+      "verification": "verified_primary",
+      "evidence": "official_page_opened",
+      "verification_note": "Article 59: \"Show his wish before changing his track at sufficient time and distance by hand signal or direction signals of his vehicle\" (https://moi.gov.ae/content/media/2tnoajyc/legqw2e.pdf, opened 2026-12-25). The fine is for \"Failure to use indicators when changing direction or turning\" (https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations, opened 2026-12-25). From 1 January 2027 Cabinet Resolution No. 174 of 2026 replaces this regulation. We saw that text only as a search excerpt. Compare again after that date.",
+      "detector": "no_indicator",
+      "params": {},
+      "simulator_params": {
+        "signal_lead_seconds": 2
+      },
+      "penalty": {
+        "fine_aed": 400,
+        "black_points": 0,
+        "impound_days": null,
+        "note": "",
+        "source_url": "https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations",
+        "verification": "verified_primary"
+      },
+      "severity": "minor",
+      "explanation": "Your indicator is the only way others know your plan. Signal first, then check, then move."
+    },
+    {
+      "id": "IND-002",
+      "category": "indicator",
+      "title": "Use your lights at night",
+      "description": "Do not drive at night, or by day in fog, without lights.",
+      "jurisdiction": "AE",
+      "source": {
+        "title": "Black Points of Traffic Violations",
+        "url": "https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations",
+        "publisher": "Dubai Police",
+        "primary": true
+      },
+      "effective_date": null,
+      "last_verified": "2026-12-25",
+      "verification": "verified_primary",
+      "evidence": "official_page_opened",
+      "verification_note": "Table entries: \"Driving at night without lights. | 500 | 4\" (https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations, opened 2026-12-25). The same values apply to fog. The federal table agrees. Filed under indicator because the category list has no lights category.",
+      "detector": "lights_at_night",
+      "params": {},
+      "simulator_params": {
+        "sun_elevation_degrees": -0.8
+      },
+      "penalty": {
+        "fine_aed": 500,
+        "black_points": 4,
+        "impound_days": null,
+        "note": "",
+        "source_url": "https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations",
+        "verification": "verified_primary"
+      },
+      "severity": "major",
+      "explanation": "Without lights others cannot see you. Switch them on at sunset and in fog."
+    },
+    {
+      "id": "FOL-001",
+      "category": "following",
+      "title": "Keep a safe distance",
+      "description": "Keep enough distance to stop if the vehicle ahead slows suddenly. The regulation gives no distance in seconds or metres.",
+      "jurisdiction": "AE",
+      "source": {
+        "title": "Ministerial Resolution No. 130 of 1997, Executive Regulation of the federal traffic law",
+        "url": "https://moi.gov.ae/content/media/2tnoajyc/legqw2e.pdf",
+        "publisher": "Ministry of Interior",
+        "primary": true
+      },
+      "effective_date": null,
+      "last_verified": "2026-12-25",
+      "verification": "verified_primary",
+      "evidence": "official_page_opened",
+      "verification_note": "Article 50: \"a sufficient distance enabling him to stop when the front vehicle suddenly slows down its speed\" (https://moi.gov.ae/content/media/2tnoajyc/legqw2e.pdf, opened 2026-12-25). The fine is in the Dubai Police table and in the federal table. The two-second gap is our teaching value. The impoundment in the penalty note comes from Administrative Resolution No. 1 of 2024. We could not open it. From 1 January 2027 Cabinet Resolution No. 174 of 2026 replaces this regulation. We saw that text only as a search excerpt. Compare again after that date.",
+      "detector": "tailgating",
+      "params": {},
+      "simulator_params": {
+        "min_headway_seconds": 2,
+        "min_speed_kmh": 30,
+        "sustain_seconds": 3
+      },
+      "penalty": {
+        "fine_aed": 400,
+        "black_points": 4,
+        "impound_days": null,
+        "note": "Dubai police may also impound for 30 days under Administrative Resolution No. 1 of 2024. Radars record this offence.",
+        "source_url": "https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations",
+        "verification": "verified_primary"
+      },
+      "severity": "critical",
+      "explanation": "If you are too close, you cannot stop in time. Leave at least two seconds, and more at night, in rain or in fog."
+    },
+    {
+      "id": "PED-001",
+      "category": "pedestrian",
+      "title": "Give way to pedestrians at crossings",
+      "description": "Give way to pedestrians at designated crossing areas.",
+      "jurisdiction": "AE",
+      "source": {
+        "title": "Dubai Police outlines Traffic Violations Recorded by Radars (5 March 2025)",
+        "url": "https://www.dubaipolice.gov.ae/app/home/media/news/news-details?id=waem71qfvcjnkqss93q93txz",
+        "publisher": "Dubai Police",
+        "primary": true
+      },
+      "effective_date": null,
+      "last_verified": "2026-12-25",
+      "verification": "verified_primary",
+      "evidence": "official_page_opened",
+      "verification_note": "\"not giving way to pedestrians at designated crossing areas incurs a fine of AED 500 and 6 black points\" (https://www.dubaipolice.gov.ae/app/home/media/news/news-details?id=waem71qfvcjnkqss93q93txz, opened 2026-12-25). The Dubai Police table and the federal table have the same values.",
+      "detector": "pedestrian_failure",
+      "params": {},
+      "simulator_params": {
+        "detection_distance_metres": 30
+      },
+      "penalty": {
+        "fine_aed": 500,
+        "black_points": 6,
+        "impound_days": null,
+        "note": "",
+        "source_url": "https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations",
+        "verification": "verified_primary"
+      },
+      "severity": "critical",
+      "explanation": "A person has no protection from a car. Stop before the crossing and wait until they have finished."
+    },
+    {
+      "id": "PED-002",
+      "category": "pedestrian",
+      "title": "Slow down before a crossing",
+      "description": "Reduce speed as you approach a marked crossing and be ready to stop. When you turn into another road, let pedestrians who have started to cross finish.",
+      "jurisdiction": "AE",
+      "source": {
+        "title": "Federal Decree-Law No. 14 of 2024 on Traffic Regulation",
+        "url": "https://moi.gov.ae/content/media/yanbwwch/legl2e26.pdf",
+        "publisher": "Ministry of Interior",
+        "primary": true
+      },
+      "effective_date": "2025-03-29",
+      "last_verified": "2026-12-25",
+      "verification": "verified_primary",
+      "evidence": "official_page_opened",
+      "verification_note": "Article 5: \"Slow down at a cross walk, and stop until pedestrians who have started to cross the Road have crossed\" (https://moi.gov.ae/content/media/yanbwwch/legl2e26.pdf, opened 2026-12-25). The duty when you turn into another road is in Article 36 of Ministerial Resolution No. 130 of 1997 (https://moi.gov.ae/content/media/2tnoajyc/legqw2e.pdf).",
+      "detector": "pedestrian_failure",
+      "params": {},
+      "simulator_params": {
+        "approach_distance_metres": 30,
+        "approach_speed_kmh": 30
+      },
+      "penalty": null,
+      "severity": "major",
+      "explanation": "Parked cars can hide a person at the kerb. Ease off early so that you can stop."
+    },
+    {
+      "id": "SHO-001",
+      "category": "shoulder",
+      "title": "Do not drive or overtake on the hard shoulder",
+      "description": "The hard shoulder is not a traffic lane. Do not use it to pass a queue.",
+      "jurisdiction": "AE",
+      "source": {
+        "title": "Dubai Police Issue 4,504 Fines for Overtaking on the Hard Shoulder (5 June 2026)",
+        "url": "https://www.dubaipolice.gov.ae/app/home/media/news/news-details?id=ypzq2r68yosh9sbmvstl2vru",
+        "publisher": "Dubai Police",
+        "primary": true
+      },
+      "effective_date": null,
+      "last_verified": "2026-12-25",
+      "verification": "verified_primary",
+      "evidence": "official_page_opened",
+      "verification_note": "\"the hard shoulder is not designated for manoeuvring or overtaking\" (https://www.dubaipolice.gov.ae/app/home/media/news/news-details?id=ypzq2r68yosh9sbmvstl2vru, opened 2026-12-25). That page gives AED 1,000 and 6 points. The 30 impound days come from the radar list of March 2025: \"accompanied by a 30-day vehicle impoundment and 6 black points\" (https://www.dubaipolice.gov.ae/app/home/media/news/news-details?id=waem71qfvcjnkqss93q93txz, opened 2026-12-25). Both official tables list overtaking on the shoulder with no impound days.",
+      "detector": "shoulder_driving",
+      "params": {},
+      "simulator_params": {
+        "overlap_metres": 0.5,
+        "sustain_seconds": 1
+      },
+      "penalty": {
+        "fine_aed": 1000,
+        "black_points": 6,
+        "impound_days": 30,
+        "note": "",
+        "source_url": "https://www.dubaipolice.gov.ae/app/home/media/news/news-details?id=waem71qfvcjnkqss93q93txz",
+        "verification": "verified_primary"
+      },
+      "severity": "critical",
+      "explanation": "The shoulder is for breakdowns and for ambulances. Stay in your lane, even in a queue."
+    },
+    {
+      "id": "SHO-002",
+      "category": "shoulder",
+      "title": "Stop on the hard shoulder only in an emergency",
+      "description": "The hard shoulder is only for emergencies, such as a breakdown. Dubai police may impound a vehicle that uses it when there is no emergency.",
+      "jurisdiction": "AE-DU",
+      "source": {
+        "title": "Dubai Police Issue 4,504 Fines for Overtaking on the Hard Shoulder (5 June 2026)",
+        "url": "https://www.dubaipolice.gov.ae/app/home/media/news/news-details?id=ypzq2r68yosh9sbmvstl2vru",
+        "publisher": "Dubai Police",
+        "primary": true
+      },
+      "effective_date": null,
+      "last_verified": "2026-12-25",
+      "verification": "verified_primary",
+      "evidence": "official_page_opened",
+      "verification_note": "\"It is strictly reserved for emergencies, allowing broken-down vehicles to stop safely\" (https://www.dubaipolice.gov.ae/app/home/media/news/news-details?id=ypzq2r68yosh9sbmvstl2vru, opened 2026-12-25). The impoundment still rests on a search excerpt of Administrative Resolution No. 1 of 2024. dlp.dubai.gov.ae closed the connection on 2026-12-25.",
+      "detector": "hard_shoulder",
+      "params": {},
+      "simulator_params": {
+        "stopped_seconds": 5
+      },
+      "penalty": {
+        "fine_aed": null,
+        "black_points": null,
+        "impound_days": 14,
+        "note": "Discretionary impoundment. A separate fine was not confirmed for stopping only.",
+        "source_url": "https://dlp.dubai.gov.ae/Legislation%20Reference/2024/Administrative%20Resolution%20No.%20(1)%20of%202024%20Administrative%20Impoundment%20of%20Vehicles.pdf",
+        "verification": "verified_secondary"
+      },
+      "severity": "major",
+      "explanation": "A stopped car beside fast traffic is easy to hit. Leave the highway before you stop, unless you have broken down."
+    },
+    {
+      "id": "PHN-001",
+      "category": "phone",
+      "title": "Do not use a phone while driving",
+      "description": "Do not use a hand-held phone or let any device distract you while you drive.",
+      "jurisdiction": "AE",
+      "source": {
+        "title": "Black Points of Traffic Violations",
+        "url": "https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations",
+        "publisher": "Dubai Police",
+        "primary": true
+      },
+      "effective_date": null,
+      "last_verified": "2026-12-25",
+      "verification": "verified_primary",
+      "evidence": "official_page_opened",
+      "verification_note": "Table entries: \"Using a hand held mobile phone while driving. | 800 | 4\" (https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations, opened 2026-12-25). and \"Any other distractions. | 800 | 4\". The federal table agrees. The u.ae road safety page, updated 8 December 2026, no longer lists an amount. The impoundment in the penalty note comes from Administrative Resolution No. 1 of 2024. We could not open it.",
+      "detector": "phone",
+      "params": {},
+      "simulator_params": {},
+      "penalty": {
+        "fine_aed": 800,
+        "black_points": 4,
+        "impound_days": null,
+        "note": "Dubai police may also impound for 30 days under Administrative Resolution No. 1 of 2024.",
+        "source_url": "https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations",
+        "verification": "verified_primary"
+      },
+      "severity": "critical",
+      "explanation": "At 100 km/h a two-second glance covers about 55 metres. Set your route before you move, and park if you need the phone."
+    },
+    {
+      "id": "SBT-001",
+      "category": "seatbelt",
+      "title": "Everyone wears a seat belt",
+      "description": "The driver and all front and rear passengers must wear seat belts.",
+      "jurisdiction": "AE",
+      "source": {
+        "title": "Black Points of Traffic Violations",
+        "url": "https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations",
+        "publisher": "Dubai Police",
+        "primary": true
+      },
+      "effective_date": null,
+      "last_verified": "2026-12-25",
+      "verification": "verified_primary",
+      "evidence": "official_page_opened",
+      "verification_note": "Table entries: \"Failure of driver to fasten seatbelt. | 400 | 4\" (https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations, opened 2026-12-25). and \"Failure of passenger to fasten seatbelt | 400 | 4\". The federal table shows the 4 points for the driver only.",
+      "detector": "seatbelt",
+      "params": {},
+      "simulator_params": {},
+      "penalty": {
+        "fine_aed": 400,
+        "black_points": 4,
+        "impound_days": null,
+        "note": "",
+        "source_url": "https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations",
+        "verification": "verified_primary"
+      },
+      "severity": "major",
+      "explanation": "A belt keeps you in the seat in a crash. Fasten yours and check everyone before you move."
+    },
+    {
+      "id": "SBT-002",
+      "category": "seatbelt",
+      "title": "Use a child seat for children aged four and under",
+      "description": "Provide a suitable child safety seat in the rear for children aged four and under. The Ministry of Interior notes medical exemptions.",
+      "jurisdiction": "AE",
+      "source": {
+        "title": "New Traffic Regulations in the UAE to Take Effect on January 1, 2027",
+        "url": "https://moi.gov.ae/en/media-center/news/110926n01",
+        "publisher": "Ministry of Interior",
+        "primary": true
+      },
+      "effective_date": null,
+      "last_verified": "2026-12-25",
+      "verification": "verified_primary",
+      "evidence": "official_page_opened",
+      "verification_note": "Article 11 of the 2027 regulations: \"requires drivers to provide appropriate child safety seats for children aged four and under\" (https://moi.gov.ae/en/media-center/news/110926n01, opened 2026-12-25). The duty is already law. Article 31 BIS of Ministerial Resolution No. 130 of 1997 has the same age and the same medical exemption (https://moi.gov.ae/content/media/2tnoajyc/legqw2e.pdf), so effective_date is null.",
+      "detector": null,
+      "params": {
+        "max_child_age_years": 4
+      },
+      "simulator_params": {},
+      "penalty": {
+        "fine_aed": 400,
+        "black_points": 0,
+        "impound_days": null,
+        "note": "The table lists children under 4 years old.",
+        "source_url": "https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations",
+        "verification": "verified_primary"
+      },
+      "severity": "major",
+      "explanation": "An adult belt does not fit a small child. Fit the correct seat in the back."
+    },
+    {
+      "id": "PRK-001",
+      "category": "parking",
+      "title": "Leave spaces for people of determination free",
+      "description": "Do not park in a space reserved for people with special needs.",
+      "jurisdiction": "AE",
+      "source": {
+        "title": "Black Points of Traffic Violations",
+        "url": "https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations",
+        "publisher": "Dubai Police",
+        "primary": true
+      },
+      "effective_date": null,
+      "last_verified": "2026-12-25",
+      "verification": "verified_primary",
+      "evidence": "official_page_opened",
+      "verification_note": "Table entry: \"Parking in spaces designated for people with special needs. | 1000 | 6\" (https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations, opened 2026-12-25). The federal table agrees.",
+      "detector": "parking",
+      "params": {},
+      "simulator_params": {
+        "stopped_seconds": 10
+      },
+      "penalty": {
+        "fine_aed": 1000,
+        "black_points": 6,
+        "impound_days": null,
+        "note": "",
+        "source_url": "https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations",
+        "verification": "verified_primary"
+      },
+      "severity": "major",
+      "explanation": "Some people cannot use any other space. Keep it free, even for a minute."
+    },
+    {
+      "id": "PRK-002",
+      "category": "parking",
+      "title": "Do not stop on a pedestrian crossing",
+      "description": "Keep the crossing clear when you stop or park.",
+      "jurisdiction": "AE",
+      "source": {
+        "title": "Black Points of Traffic Violations",
+        "url": "https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations",
+        "publisher": "Dubai Police",
+        "primary": true
+      },
+      "effective_date": null,
+      "last_verified": "2026-12-25",
+      "verification": "verified_primary",
+      "evidence": "official_page_opened",
+      "verification_note": "Table entry: \"Stopping at pedestrian crossings | 500 | -\" (https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations, opened 2026-12-25). The federal table agrees.",
+      "detector": "parking",
+      "params": {},
+      "simulator_params": {
+        "stopped_seconds": 3
+      },
+      "penalty": {
+        "fine_aed": 500,
+        "black_points": 0,
+        "impound_days": null,
+        "note": "",
+        "source_url": "https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations",
+        "verification": "verified_primary"
+      },
+      "severity": "minor",
+      "explanation": "A car on the crossing pushes people into traffic. Stop before the lines."
+    },
+    {
+      "id": "PRK-003",
+      "category": "parking",
+      "title": "Do not stop on bridges or in tunnels",
+      "description": "Do not stop on a bridge, in a tunnel, where a continuous line may not be crossed, or where you hide a sign or signal. If you cannot avoid stopping on the road, use warning signals.",
+      "jurisdiction": "AE",
+      "source": {
+        "title": "Ministerial Resolution No. 130 of 1997, Executive Regulation of the federal traffic law",
+        "url": "https://moi.gov.ae/content/media/2tnoajyc/legqw2e.pdf",
+        "publisher": "Ministry of Interior",
+        "primary": true
+      },
+      "effective_date": null,
+      "last_verified": "2026-12-25",
+      "verification": "verified_primary",
+      "evidence": "official_page_opened",
+      "verification_note": "Article 49 lists where vehicles may not wait: \"On bridges, upper passages, or tunnels\" (https://moi.gov.ae/content/media/2tnoajyc/legqw2e.pdf, opened 2026-12-25). It also lists places near lines that may not be crossed and places that hide signs. Article 48 asks for warning signals. The tables have no entry that names bridges or tunnels. From 1 January 2027 Cabinet Resolution No. 174 of 2026 replaces this regulation. We saw that text only as a search excerpt. Compare again after that date.",
+      "detector": "parking",
+      "params": {},
+      "simulator_params": {
+        "stopped_seconds": 5
+      },
+      "penalty": null,
+      "severity": "major",
+      "explanation": "There is no room to pass a stopped car there. Drive on to a safe place, or use hazard lights if you break down."
+    },
+    {
+      "id": "PRK-004",
+      "category": "parking",
+      "title": "Do not stop in a live lane",
+      "description": "Do not stop on the road without a good reason. Stops for signals, queues, people and emergencies are not violations.",
+      "jurisdiction": "AE",
+      "source": {
+        "title": "Black Points of Traffic Violations",
+        "url": "https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations",
+        "publisher": "Dubai Police",
+        "primary": true
+      },
+      "effective_date": null,
+      "last_verified": "2026-12-25",
+      "verification": "verified_primary",
+      "evidence": "official_page_opened",
+      "verification_note": "Table entry: \"Stopping on the road for no reason. | 1000 | 6 | -\" (https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations, opened 2026-12-25). Item 56 of the federal table on u.ae gives the same amounts for \"Stopping in the middle of the road without a justified reason\". Article 5 of Federal Decree-Law No. 14 of 2024 has the duty: \"Do not stop randomly on the Road in a way that disrupts traffic or poses a danger to road users.\" The 14 seconds are our own setting. No official text gives a time.",
+      "detector": "live_lane_stop",
+      "params": {},
+      "simulator_params": {
+        "stopped_seconds": 14
+      },
+      "penalty": {
+        "fine_aed": 1000,
+        "black_points": 6,
+        "impound_days": null,
+        "note": "",
+        "source_url": "https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations",
+        "verification": "verified_primary"
+      },
+      "severity": "major",
+      "explanation": "Drivers behind do not expect a stopped car. Drive on to a safe place, then stop."
+    },
+    {
+      "id": "SCH-001",
+      "category": "school",
+      "title": "Stop for a school bus with its STOP sign out",
+      "description": "Come to a complete stop at least five metres from a school bus that shows its STOP sign.",
+      "jurisdiction": "AE",
+      "source": {
+        "title": "Dubai Police Boost Road Presence to Ensure Safe Start to New School Year (31 August 2026)",
+        "url": "https://www.dubaipolice.gov.ae/app/home/media/news/news-details?id=nc10w660vj5oqj1dj9nx4eul",
+        "publisher": "Dubai Police",
+        "primary": true
+      },
+      "effective_date": null,
+      "last_verified": "2026-12-25",
+      "verification": "verified_primary",
+      "evidence": "official_page_opened",
+      "verification_note": "\"Drivers must come to a complete stop and maintain a safe distance of at least five metres\" (https://www.dubaipolice.gov.ae/app/home/media/news/news-details?id=nc10w660vj5oqj1dj9nx4eul, opened 2026-12-25). Direction: Article 71 of Ministerial Resolution No. 130 of 1997 says all vehicles stop on one-way roads, and vehicles moving in the same direction as the bus stop on two-way roads (https://moi.gov.ae/content/media/2tnoajyc/legqw2e.pdf). WAM reports a Ministry of Interior campaign that asks both directions to stop. The game teaches that stricter reading. It is safe, but the regulation that we read does not require it on two-way roads.",
+      "detector": "school_zone",
+      "params": {
+        "min_distance_metres": 5
+      },
+      "simulator_params": {},
+      "penalty": {
+        "fine_aed": 1000,
+        "black_points": 10,
+        "impound_days": null,
+        "note": "",
+        "source_url": "https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations",
+        "verification": "verified_primary"
+      },
+      "severity": "critical",
+      "explanation": "Children may run across the road without looking. Stop well back and wait until the sign folds in."
+    },
+    {
+      "id": "SCH-002",
+      "category": "school",
+      "title": "Slow down near schools",
+      "description": "From 1 March 2027 the speed limit in Dubai school zones is 30 km/h. Until then follow the posted sign.",
+      "jurisdiction": "AE-DU",
+      "source": {
+        "title": "RTA and Dubai Police Update the Speed Management System to Enhance Road Safety (17 December 2026)",
+        "url": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/rta-and-dubai-police-update-the-speed-management-system-to-enhance-road-safety",
+        "publisher": "Roads and Transport Authority",
+        "primary": true
+      },
+      "effective_date": "2027-03-01",
+      "last_verified": "2026-12-25",
+      "verification": "verified_primary",
+      "evidence": "official_page_opened",
+      "verification_note": "\"a revision of the school zone speed policy to establish a speed limit of 30 km/h\" (https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/rta-and-dubai-police-update-the-speed-management-system-to-enhance-road-safety, opened 2026-12-25). The system takes effect on 1 March 2027. Slowing down at schools is already a duty in Article 5 of Federal Decree-Law No. 14 of 2024 (https://moi.gov.ae/content/media/yanbwwch/legl2e26.pdf). The National reports 30 to 40 km/h until then. Speeding fines apply. See SPD-001.",
+      "detector": "school_zone",
+      "params": {
+        "limit_kmh": 30
+      },
+      "simulator_params": {
+        "zone_radius_metres": 150
+      },
+      "penalty": null,
+      "severity": "critical",
+      "explanation": "Children can step into the road without warning, and a slower car stops sooner. Slow down and watch the gaps between cars."
+    },
+    {
+      "id": "EMG-001",
+      "category": "emergency",
+      "title": "Give way to emergency vehicles",
+      "description": "Give way to ambulances, police, civil defence and official convoys that use lights or sirens.",
+      "jurisdiction": "AE",
+      "source": {
+        "title": "Black Points of Traffic Violations",
+        "url": "https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations",
+        "publisher": "Dubai Police",
+        "primary": true
+      },
+      "effective_date": null,
+      "last_verified": "2026-12-25",
+      "verification": "verified_primary",
+      "evidence": "official_page_opened",
+      "verification_note": "Table entry: \"Not giving way to emergency, police and public service vehicles or official convoys. | 3000 | 6 | 30 days\" (https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations, opened 2026-12-25). The federal table on u.ae still shows the older AED 1,000 with no impound days. The date of the rise in the penalty note comes from Gulf News.",
+      "detector": "emergency_yield",
+      "params": {},
+      "simulator_params": {
+        "detect_distance_metres": 100,
+        "yield_seconds": 8
+      },
+      "penalty": {
+        "fine_aed": 3000,
+        "black_points": 6,
+        "impound_days": 30,
+        "note": "The fine rose from AED 1,000 to AED 3,000 on 1 July 2019.",
+        "source_url": "https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations",
+        "verification": "verified_primary"
+      },
+      "severity": "critical",
+      "explanation": "Minutes decide whether a patient lives. Move aside when it is safe, and do not follow behind them."
+    },
+    {
+      "id": "BUS-001",
+      "category": "bus_lane",
+      "title": "Keep out of bus and taxi lanes",
+      "description": "Dedicated lanes are for buses, taxis, police, civil defence and ambulances. Private cars may not use them.",
+      "jurisdiction": "AE-DU",
+      "source": {
+        "title": "Bus Lane",
+        "url": "https://www.rta.ae/links/promotions/en/bus-lane.html",
+        "publisher": "Roads and Transport Authority",
+        "primary": true
+      },
+      "effective_date": null,
+      "last_verified": "2026-12-25",
+      "verification": "verified_primary",
+      "evidence": "official_page_opened",
+      "verification_note": "\"accessing these lanes will get you a fine of AED 600\" (https://www.rta.ae/links/promotions/en/bus-lane.html, opened 2026-12-25). The page names no year. The Dubai Police table and the federal table list AED 400 for the same offence. The file uses the RTA amount, because RTA runs the lanes and publishes it for Dubai.",
+      "detector": "bus_lane",
+      "params": {},
+      "simulator_params": {
+        "sustain_seconds": 2
+      },
+      "penalty": {
+        "fine_aed": 600,
+        "black_points": null,
+        "impound_days": null,
+        "note": "",
+        "source_url": "https://www.rta.ae/links/promotions/en/bus-lane.html",
+        "verification": "verified_primary"
+      },
+      "severity": "minor",
+      "explanation": "These lanes keep buses and ambulances moving. Look for red paving and Bus Only markings and stay out."
+    },
+    {
+      "id": "YBX-001",
+      "category": "yellow_box",
+      "title": "Keep the yellow box clear",
+      "description": "Do not stop in a yellow box. Enter only when your exit is clear.",
+      "jurisdiction": "AE",
+      "source": {
+        "title": "Black Points of Traffic Violations",
+        "url": "https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations",
+        "publisher": "Dubai Police",
+        "primary": true
+      },
+      "effective_date": null,
+      "last_verified": "2026-12-25",
+      "verification": "verified_primary",
+      "evidence": "official_page_opened",
+      "verification_note": "Table entry: \"Stopping on the yellow box. | 500 | -\" (https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations, opened 2026-12-25). The federal table agrees. The second sentence is our advice on how to obey the rule.",
+      "detector": "yellow_box",
+      "params": {},
+      "simulator_params": {
+        "stopped_seconds": 3
+      },
+      "penalty": {
+        "fine_aed": 500,
+        "black_points": 0,
+        "impound_days": null,
+        "note": "",
+        "source_url": "https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations",
+        "verification": "verified_primary"
+      },
+      "severity": "minor",
+      "explanation": "A car stuck in the box blocks every direction. Wait behind the box until you see space on the other side."
+    },
+    {
+      "id": "UTN-001",
+      "category": "u_turn",
+      "title": "Make U-turns only where allowed",
+      "description": "Do not make a U-turn at a place where it is not allowed.",
+      "jurisdiction": "AE",
+      "source": {
+        "title": "List of traffic offences and violations, Ministerial Resolution No. 178 of 2017",
+        "url": "https://assets.u.ae/api/public/content/a6279069a68b41e58c266703a7d519c9?v=48de4313",
+        "publisher": "UAE Government portal",
+        "primary": true
+      },
+      "effective_date": null,
+      "last_verified": "2026-12-25",
+      "verification": "verified_primary",
+      "evidence": "official_page_opened",
+      "verification_note": "Table entry: \"Making U turn from undesignated areas | 500 | 4\" (https://assets.u.ae/api/public/content/a6279069a68b41e58c266703a7d519c9?v=48de4313, opened 2026-12-25). The Dubai Police table has the same values for \"Turning from undesignated areas\".",
+      "detector": "illegal_u_turn",
+      "params": {},
+      "simulator_params": {},
+      "penalty": {
+        "fine_aed": 500,
+        "black_points": 4,
+        "impound_days": null,
+        "note": "",
+        "source_url": "https://assets.u.ae/api/public/content/a6279069a68b41e58c266703a7d519c9?v=48de4313",
+        "verification": "verified_primary"
+      },
+      "severity": "major",
+      "explanation": "Drivers do not expect a car to turn across them. Go on to the next marked U-turn."
+    },
+    {
+      "id": "UTN-002",
+      "category": "u_turn",
+      "title": "No U-turn, reversing or stopping on expressways",
+      "description": "On an expressway do not stop, reverse, turn left or make a U-turn except at designated places.",
+      "jurisdiction": "AE",
+      "source": {
+        "title": "Ministerial Resolution No. 130 of 1997, Executive Regulation of the federal traffic law",
+        "url": "https://moi.gov.ae/content/media/2tnoajyc/legqw2e.pdf",
+        "publisher": "Ministry of Interior",
+        "primary": true
+      },
+      "effective_date": null,
+      "last_verified": "2026-12-25",
+      "verification": "verified_primary",
+      "evidence": "official_page_opened",
+      "verification_note": "Article 62: \"must not, upon his use of highways, stop his vehicle in places other than those designed for such purpose, move back, or turn left or back\" (https://moi.gov.ae/content/media/2tnoajyc/legqw2e.pdf, opened 2026-12-25). The tables have no entry for expressways. From 1 January 2027 Cabinet Resolution No. 174 of 2026 replaces this regulation. We saw that text only as a search excerpt. Compare again after that date.",
+      "detector": "illegal_u_turn",
+      "params": {},
+      "simulator_params": {},
+      "penalty": null,
+      "severity": "critical",
+      "explanation": "Traffic behind you closes the gap in seconds. If you miss an exit, take the next one."
+    },
+    {
+      "id": "RCK-001",
+      "category": "reckless",
+      "title": "No reckless driving",
+      "description": "Do not drive in a way that endangers your life, other people or property.",
+      "jurisdiction": "AE",
+      "source": {
+        "title": "Black Points of Traffic Violations",
+        "url": "https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations",
+        "publisher": "Dubai Police",
+        "primary": true
+      },
+      "effective_date": null,
+      "last_verified": "2026-12-25",
+      "verification": "verified_primary",
+      "evidence": "official_page_opened",
+      "verification_note": "Table entry: \"Driving in a way that poses danger to drivers life or lives, and safety of others | 2000 | 23 | 60 days\" (https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations, opened 2026-12-25). The federal table agrees. Dubai Police give the AED 50,000 release fee at https://www.dubaipolice.gov.ae/app/home/media/news/news-details?id=t1pl0oy76cv4xlg3a7fkyj0y. No single detector applies. The game may raise this from several critical events in one drive.",
+      "detector": null,
+      "params": {},
+      "simulator_params": {},
+      "penalty": {
+        "fine_aed": 2000,
+        "black_points": 23,
+        "impound_days": 60,
+        "note": "Vehicle release in Dubai can cost AED 50,000 under Decree No. 30 of 2023.",
+        "source_url": "https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations",
+        "verification": "verified_primary"
+      },
+      "severity": "critical",
+      "explanation": "Reckless driving kills people who made no mistake. Keep every move calm and predictable."
+    },
+    {
+      "id": "RCK-002",
+      "category": "reckless",
+      "title": "Drive with care: collisions can be a crime",
+      "description": "A driver who causes a death by fault faces prison, or a fine of at least AED 50,000, or both. The minimum rises to one year and AED 100,000 in listed cases such as running a red light.",
+      "jurisdiction": "AE",
+      "source": {
+        "title": "Federal Decree-Law No. 14 of 2024 on Traffic Regulation",
+        "url": "https://moi.gov.ae/content/media/yanbwwch/legl2e26.pdf",
+        "publisher": "Ministry of Interior",
+        "primary": true
+      },
+      "effective_date": "2025-03-29",
+      "last_verified": "2026-12-25",
+      "verification": "verified_primary",
+      "evidence": "official_page_opened",
+      "verification_note": "Article 40: \"causes the death of a person as a result of using a vehicle on the Road shall be punished by imprisonment and a fine of not less than (50,000) fifty thousand AED, or by one of these two penalties\" (https://moi.gov.ae/content/media/yanbwwch/legl2e26.pdf, opened 2026-12-25). The minimum of one year and AED 100,000 applies to a red light, alcohol or drugs, a suspended licence, or a flooded valley. Dubai Police also list 23 points, with 60 impound days for a death and 30 for a serious accident (https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations).",
+      "detector": "collision",
+      "params": {},
+      "simulator_params": {
+        "impact_speed_kmh": 3
+      },
+      "penalty": {
+        "fine_aed": null,
+        "black_points": null,
+        "impound_days": null,
+        "note": "A court decides these penalties. They are not fixed fines.",
+        "source_url": "https://moi.gov.ae/content/media/yanbwwch/legl2e26.pdf",
+        "verification": "verified_primary"
+      },
+      "severity": "critical",
+      "explanation": "Most crashes come from speed, distraction or following too closely. Leave space and look ahead."
+    },
+    {
+      "id": "RCK-003",
+      "category": "reckless",
+      "title": "Do not drive when tired",
+      "description": "Do not drive when fatigue affects your ability. Do not drive more than nine hours in any 24 hours.",
+      "jurisdiction": "AE",
+      "source": {
+        "title": "New Traffic Regulations in the UAE to Take Effect on January 1, 2027",
+        "url": "https://moi.gov.ae/en/media-center/news/110926n01",
+        "publisher": "Ministry of Interior",
+        "primary": true
+      },
+      "effective_date": "2027-01-01",
+      "last_verified": "2026-12-25",
+      "verification": "verified_primary",
+      "evidence": "official_page_opened",
+      "verification_note": "\"It also establishes a maximum driving period of nine hours within any 24-hour period\" (https://moi.gov.ae/en/media-center/news/110926n01, opened 2026-12-25). Article 7, from 1 January 2027. The ban on driving when tired is already law in Article 30 of Ministerial Resolution No. 130 of 1997 (https://moi.gov.ae/content/media/2tnoajyc/legqw2e.pdf).",
+      "detector": null,
+      "params": {
+        "max_driving_hours_per_24h": 9
+      },
+      "simulator_params": {},
+      "penalty": null,
+      "severity": "major",
+      "explanation": "A tired driver reacts slowly and can fall asleep. Take a break before you feel sleepy."
+    },
+    {
+      "id": "RCK-004",
+      "category": "reckless",
+      "title": "Do not drive on the pavement",
+      "description": "Vehicles must not drive on pavements.",
+      "jurisdiction": "AE",
+      "source": {
+        "title": "Ministerial Resolution No. 130 of 1997, Executive Regulation of the federal traffic law",
+        "url": "https://moi.gov.ae/content/media/2tnoajyc/legqw2e.pdf",
+        "publisher": "Ministry of Interior",
+        "primary": true
+      },
+      "effective_date": null,
+      "last_verified": "2026-12-25",
+      "verification": "verified_primary",
+      "evidence": "official_page_opened",
+      "verification_note": "Article 57: \"must always adhere to traffic direction and may not drive the vehicle to the opposite direction or on pavements\" (https://moi.gov.ae/content/media/2tnoajyc/legqw2e.pdf, opened 2026-12-25). The tables list parking on a pavement (AED 400), but not driving on one. From 1 January 2027 Cabinet Resolution No. 174 of 2026 replaces this regulation. We saw that text only as a search excerpt. Compare again after that date.",
+      "detector": "off_road",
+      "params": {},
+      "simulator_params": {
+        "wheels_off_road": 2,
+        "sustain_seconds": 0.5
+      },
+      "penalty": null,
+      "severity": "major",
+      "explanation": "People walk there and do not expect a car. Stay on the road."
+    },
+    {
+      "id": "WRG-001",
+      "category": "wrong_way",
+      "title": "Never drive against traffic",
+      "description": "Do not drive against the direction of traffic.",
+      "jurisdiction": "AE",
+      "source": {
+        "title": "Dubai Police outlines Traffic Violations Recorded by Radars (5 March 2025)",
+        "url": "https://www.dubaipolice.gov.ae/app/home/media/news/news-details?id=waem71qfvcjnkqss93q93txz",
+        "publisher": "Dubai Police",
+        "primary": true
+      },
+      "effective_date": null,
+      "last_verified": "2026-12-25",
+      "verification": "verified_primary",
+      "evidence": "official_page_opened",
+      "verification_note": "\"Driving against the flow of traffic results in a fine of AED 600, a 7-day vehicle impoundment, and 4 black points\" (https://www.dubaipolice.gov.ae/app/home/media/news/news-details?id=waem71qfvcjnkqss93q93txz, opened 2026-12-25). The Dubai Police table and the federal table have the same values.",
+      "detector": "wrong_way",
+      "params": {},
+      "simulator_params": {
+        "heading_error_degrees": 120,
+        "sustain_seconds": 1.5
+      },
+      "penalty": {
+        "fine_aed": 600,
+        "black_points": 4,
+        "impound_days": 7,
+        "note": "",
+        "source_url": "https://www.dubaipolice.gov.ae/app/home/information/view-black-points-traffic-violations",
+        "verification": "verified_primary"
+      },
+      "severity": "critical",
+      "explanation": "Head-on crashes combine the speed of both cars. If you enter a wrong road, stop and get out of the lane."
+    },
+    {
+      "id": "SLK-001",
+      "category": "salik",
+      "title": "Salik toll gates charge automatically",
+      "description": "Each pass under a Salik gate charges the account linked to the vehicle tag. The price depends on the time of day.",
+      "jurisdiction": "AE-DU",
+      "source": {
+        "title": "Administrative Resolution No. 361 of 2019, Implementing Bylaw of the Dubai traffic toll law",
+        "url": "https://www.rta.ae/wps/wcm/connect/rta/1c8ded81-667d-4df8-832e-9fb8f73113be/Administrative-Resolution-No-361-of-2019.pdf?MOD=AJPERES",
+        "publisher": "Roads and Transport Authority",
+        "primary": true
+      },
+      "effective_date": null,
+      "last_verified": "2026-12-25",
+      "verification": "verified_primary",
+      "evidence": "official_page_opened",
+      "verification_note": "\"allowing the prescribed Traffic Toll amount to be deducted from the balance of the Traffic Toll Tag of any Motor Vehicle passing through this location without the need to stop the vehicle\" (https://www.rta.ae/wps/wcm/connect/rta/1c8ded81-667d-4df8-832e-9fb8f73113be/Administrative-Resolution-No-361-of-2019.pdf?MOD=AJPERES, opened 2026-12-25). Executive Council Resolution No. 1 of 2025 sets different prices for peak hours, other hours and Sundays (https://www.rta.ae/wps/wcm/connect/rta/a970d221-9a83-4fc6-aac2-bcca7c25d1ec/Executive-Council-Resolution-No-1-of-2025.pdf?MOD=AJPERES). This is a charge, not an offence. Fines are in salik.fines.",
+      "detector": "salik_gate",
+      "params": {},
+      "simulator_params": {},
+      "penalty": null,
+      "severity": "minor",
+      "explanation": "You do not stop at a Salik gate. Know the price before you choose the route, and never brake or swerve to avoid a gate."
+    }
+  ],
+  "salik": {
+    "gates": [
+      {
+        "name": "Al Barsha",
+        "road": "Sheikh Zayed Road",
+        "source_url": "https://www.salik.rta.ae/en/toll-gates"
+      },
+      {
+        "name": "Al Safa North",
+        "road": "Sheikh Zayed Road",
+        "source_url": "https://www.salik.rta.ae/en/toll-gates"
+      },
+      {
+        "name": "Al Safa South",
+        "road": "Sheikh Zayed Road",
+        "source_url": "https://www.salik.rta.ae/en/toll-gates"
+      },
+      {
+        "name": "Business Bay Crossing",
+        "road": "Al Khail Road",
+        "source_url": "https://www.salik.rta.ae/en/toll-gates"
+      },
+      {
+        "name": "Al Garhoud Bridge",
+        "road": "Sheikh Rashid Road",
+        "source_url": "https://www.salik.rta.ae/en/toll-gates"
+      },
+      {
+        "name": "Al Maktoum Bridge",
+        "road": "Umm Hurair Road",
+        "source_url": "https://www.salik.rta.ae/en/toll-gates"
+      },
+      {
+        "name": "Al Mamzar North",
+        "road": "Al Ittihad Road",
+        "source_url": "https://www.salik.rta.ae/en/toll-gates"
+      },
+      {
+        "name": "Al Mamzar South",
+        "road": "Al Ittihad Road",
+        "source_url": "https://www.salik.rta.ae/en/toll-gates"
+      },
+      {
+        "name": "Airport Tunnel",
+        "road": "Beirut Street",
+        "source_url": "https://www.salik.rta.ae/en/toll-gates"
+      },
+      {
+        "name": "Jebel Ali",
+        "road": "Sheikh Zayed Road",
+        "source_url": "https://www.salik.rta.ae/en/toll-gates"
+      }
+    ],
+    "tariff": {
+      "currency": "AED",
+      "vat_included": true,
+      "vat_percent": 5,
+      "effective_date": "2026-06-01",
+      "variable_pricing_since": "2025-01-31",
+      "peak": {
+        "price": 6.3,
+        "price_before_vat": 6,
+        "days": "weekdays",
+        "hours": [
+          "06:00-10:00",
+          "16:00-20:00"
+        ]
+      },
+      "off_peak": {
+        "price": 4.2,
+        "price_before_vat": 4,
+        "days": "weekdays",
+        "hours": [
+          "10:00-16:00",
+          "20:00-01:00"
+        ]
+      },
+      "sunday": {
+        "price": 4.2,
+        "price_before_vat": 4,
+        "note": "Flat rate, except public holidays and other events."
+      },
+      "free_hours": [
+        "01:00-06:00"
+      ],
+      "single_charge_pairs": [
+        {
+          "gates": [
+            "Al Mamzar North",
+            "Al Mamzar South"
+          ],
+          "same_direction_within_minutes": 60
+        },
+        {
+          "gates": [
+            "Al Safa North",
+            "Al Safa South"
+          ],
+          "same_direction_within_minutes": 60
+        }
+      ],
+      "notes": [
+        "Ramadan uses different hours. Those hours are not included here.",
+        "RTA publishes the prices without VAT: 6 at peak hours and 4 at other hours on \"Weekdays, except Sundays\", and 4 all day on Sundays (Executive Council Resolution No. 1 of 2025, opened 2026-12-25). That wording puts Saturday with the weekdays.",
+        "The same resolution stops the toll from 1:00 AM to 6:00 AM and applies the weekday prices on public holidays and at other events, also on Sundays.",
+        "VAT and the peak hours are not confirmed at a primary source. salik.ae answered 403 on 2026-12-25. The resolution leaves the peak hours to RTA.",
+        "The off-peak hours are the hours left between the peak and free periods."
+      ],
+      "source_urls": [
+        "https://www.rta.ae/wps/wcm/connect/rta/a970d221-9a83-4fc6-aac2-bcca7c25d1ec/Executive-Council-Resolution-No-1-of-2025.pdf?MOD=AJPERES",
+        "https://www.salik.ae/en/news/Salik-to-Apply-VAT-on-Toll-Tariffs-Starting-1-June-2026",
+        "https://www.thenationalnews.com/news/uae/2026/05/22/dubai-salik-parkin-vat-toll-parking-fees-june/",
+        "https://gulfnews.com/living-in-uae/transport/when-are-salik-gates-free-in-dubai-toll-timings-explained-1.500214848",
+        "https://www.zawya.com/en/press-release/companies-news/rta-instructs-salik-to-implement-variable-pricing-vrgleeb5"
+      ]
+    },
+    "verification": "verified_secondary",
+    "fines": [
+      {
+        "offence": "Passing a gate without paying",
+        "fine_aed": 100,
+        "grace_days": 10,
+        "note": "The grace period is for a vehicle that is not registered with Salik. A repeat within a year doubles the fine.",
+        "source_urls": [
+          "https://www.rta.ae/wps/wcm/connect/rta/12bf8f7d-37e0-4eb3-9872-6a3ec05a1610/Executive-Council-Resolution-No-19-of-2010-en.pdf?MOD=AJPERES",
+          "https://www.rta.ae/wps/wcm/connect/rta/1c8ded81-667d-4df8-832e-9fb8f73113be/Administrative-Resolution-No-361-of-2019.pdf?MOD=AJPERES"
+        ],
+        "verification": "verified_primary"
+      },
+      {
+        "offence": "Passing a gate with too little balance",
+        "fine_aed": 50,
+        "grace_days": 5,
+        "note": "",
+        "source_urls": [
+          "https://www.rta.ae/wps/wcm/connect/rta/12bf8f7d-37e0-4eb3-9872-6a3ec05a1610/Executive-Council-Resolution-No-19-of-2010-en.pdf?MOD=AJPERES",
+          "https://www.rta.ae/wps/wcm/connect/rta/1c8ded81-667d-4df8-832e-9fb8f73113be/Administrative-Resolution-No-361-of-2019.pdf?MOD=AJPERES"
+        ],
+        "verification": "verified_primary"
+      }
+    ]
+  }
+}

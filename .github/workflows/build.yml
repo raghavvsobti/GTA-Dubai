@@ -1,0 +1,158 @@
+# Tests and builds on every push. A platform counts as supported only when its smoke step drove the car.
+name: build
+on:
+  push: { branches: ['**'], tags: ['v*'] }
+  workflow_dispatch:
+concurrency: { group: 'build-${{ github.ref }}', cancel-in-progress: true }
+permissions: { contents: read }
+# One Playwright version for every browser job, so the engines under test change only when this line does.
+env: { PLAYWRIGHT: playwright@1.66.1 }
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npx vite build
+      - run: node tools/mobile.mjs
+      - uses: actions/upload-artifact@v4
+        with: { name: web, path: dist, retention-days: 14 }
+      - uses: actions/upload-artifact@v4
+        with: { name: mobile-web, path: dist-mobile, retention-days: 3 }
+
+  browser:
+    needs: web
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - uses: actions/download-artifact@v5
+        with: { name: web, path: dist }
+      - run: npm i --no-save $PLAYWRIGHT && npx playwright install --with-deps chromium
+      - run: node tests/e2e/drive.mjs --out e2e
+        timeout-minutes: 25
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: e2e, path: e2e, if-no-files-found: ignore }
+
+  # Start screen, short drive and replay in the other two engines. WebKit runs on macOS, the closest a runner gets to Safari.
+  engines:
+    needs: web
+    strategy:
+      fail-fast: false
+      matrix: { include: [{ browser: firefox, os: ubuntu-latest, run: xvfb-run -a -s "-screen 0 1280x800x24" }, { browser: webkit, os: macos-latest, run: '' }] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - uses: actions/download-artifact@v5
+        with: { name: web, path: dist }
+      - run: npm i --no-save $PLAYWRIGHT && npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Software WebGL for Firefox
+        if: runner.os == 'Linux'
+        run: sudo apt-get install -y xvfb libgl1-mesa-dri libegl1 libglx-mesa0
+      - run: ${{ matrix.run }} node tests/e2e/drive.mjs --browser ${{ matrix.browser }} --only start,short --out e2e
+        timeout-minutes: 20
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'e2e-${{ matrix.browser }}', path: e2e, if-no-files-found: ignore }
+
+  missions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run test:missions
+
+  desktop:
+    needs: web
+    strategy:
+      fail-fast: false
+      matrix: { os: [ubuntu-latest, windows-latest, macos-latest] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - uses: actions/download-artifact@v5
+        with: { name: web, path: dist }
+      - run: npx electron-builder --publish never
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }
+      - name: Drive the packaged app (Linux)
+        if: runner.os == 'Linux'
+        run: chmod +x release/*.AppImage && xvfb-run -a -s "-screen 0 1280x800x24" release/*.AppImage --appimage-extract-and-run --no-sandbox --smoke
+        env: { SMOKE_TRACE: '1', SMOKE_SHOT: '${{ github.workspace }}/smoke.png' }
+      - name: Drive the packaged app (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath (Get-ChildItem 'release/win-unpacked/*.exe' | Select-Object -First 1).FullName -ArgumentList '--smoke' -PassThru -Wait
+          Get-Content smoke.json; exit $p.ExitCode
+        env: { SMOKE_LOG: '${{ github.workspace }}/smoke.json', SMOKE_SHOT: '${{ github.workspace }}/smoke.png' }
+      - name: Drive the packaged app (macOS)
+        if: runner.os == 'macOS'
+        run: '"$(ls -d release/mac*/*.app | head -1)/Contents/MacOS/Drive Dubai" --smoke'
+        env: { SMOKE_TRACE: '1', SMOKE_SHOT: '${{ github.workspace }}/smoke.png' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'desktop-${{ runner.os }}', path: "release/*.AppImage\nrelease/*.exe\nrelease/*.zip\nrelease/*.dmg\nsmoke.png\nsmoke.json", if-no-files-found: ignore, retention-days: 14 }
+
+  android:
+    needs: web
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+      - uses: actions/download-artifact@v5
+        with: { name: mobile-web, path: dist-mobile }
+      - run: npx cap sync android
+      - run: cd android && chmod +x gradlew && ./gradlew --no-daemon assembleDebug bundleRelease
+      - uses: actions/upload-artifact@v4
+        with: { name: android, path: "android/app/build/outputs/apk/debug/*.apk\nandroid/app/build/outputs/bundle/release/*.aab", retention-days: 14 }
+      - name: Allow the emulator to use KVM
+        run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Start the app on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with: { api-level: 34, arch: x86_64, target: google_apis, profile: pixel_7, cores: 4, ram-size: 4096M, heap-size: 512M, disable-animations: true, emulator-options: '-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim', script: bash tests/e2e/android.sh }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: android-smoke, path: android-smoke, if-no-files-found: ignore }
+
+  ios:
+    needs: web
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - uses: actions/download-artifact@v5
+        with: { name: mobile-web, path: dist-mobile }
+      - run: npx cap sync ios
+      - run: set -o pipefail; xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -30
+      - run: bash tests/e2e/ios.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: ios-smoke, path: ios-smoke, if-no-files-found: ignore }

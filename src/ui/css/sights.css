@@ -1,0 +1,32 @@
+/* Places: a road atlas index with a picture per row. The number sits on the picture like an exit number. */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.sight-sum { display: flex; align-items: center; gap: 1rem; } .sight-sum b { white-space: nowrap; }
+.sight-tags { flex-wrap: nowrap; overflow-x: auto; margin-inline: -1.25rem; padding: .25rem 1.25rem; scrollbar-width: none; } .sight-tags .toggle, .sight-bar .toggle { white-space: nowrap; flex: none; min-height: 48px; }
+.sight-bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; color: var(--ink-soft); }
+/* A row off the screen keeps its height and costs no layout or paint. */
+.sight { content-visibility: auto; contain-intrinsic-size: auto 5.75rem; } .dd .sight .row { min-height: 5.75rem; padding: .5rem .25rem !important; gap: .75rem; } .sight .row:focus-visible { outline-offset: -3px; }
+.sight .row-main > b { overflow-wrap: anywhere; line-height: 1.3; } .sight .row-end { align-self: stretch; align-content: space-between; }
+.sight-pic { position: relative; flex: none; width: 6.5rem; aspect-ratio: 8 / 5; border-radius: .375rem; overflow: hidden; background: var(--creek); display: block; } .sight-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sight-pic b { position: absolute; top: 0; inset-inline-start: 0; min-width: 1.75rem; padding: .0625rem .375rem; background: var(--creek); color: var(--paint); text-align: center; font-size: .875rem; border-end-end-radius: .375rem; }
+.sight-pic-big { width: 100%; border-radius: var(--r); } .sight-pic-big b { font-size: 1.25rem; padding: .25rem .75rem; }
+.sight-state { display: inline-flex; gap: .3125rem; font-size: .875rem; color: var(--ink-soft); } .sight-state .ic { margin-top: .125rem; } .sight-state b { color: var(--ink); } .sight-open .ic { color: var(--creek); } .sight-closed .ic { color: var(--stop); }
+.sight-seen { display: inline-flex; align-items: center; gap: .25rem; color: var(--creek); font-weight: 600; font-size: .875rem; } .sight-not { color: var(--ink-soft); font-weight: 400; }
+.sight-card { display: grid; gap: .875rem; } .sight-card h2 { font-size: 1.5rem; outline: none; } .sight-card p.sight-seen { font-size: 1rem; } .sight-other { font-size: 1.125rem; color: var(--ink-soft); text-align: start; width: fit-content; }
+.sight-facts > div { display: grid; grid-template-columns: 8rem 1fr; gap: 1rem; padding: .625rem 0; border-top: 1px solid var(--line); } .sight-facts dt { color: var(--ink-soft); } .sight-facts dd { font-weight: 500; } .sight-facts .sight-state { font-size: 1rem; font-weight: 400; }
+.sight-src summary { min-height: 48px; display: list-item; align-content: center; cursor: pointer; font-weight: 600; } .sight-src p { font-size: .875rem; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
+
+/* 3D view */
+.sight-view { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; } .dd .sight-turn { position: absolute; top: 42%; width: 3rem; height: 3rem; background: var(--haze); box-shadow: 0 .25rem .75rem rgb(5 24 30 / .35); }
+.sight-plate { position: relative; width: min(46rem, calc(100% - 1.5rem)); margin-bottom: var(--b); padding: .75rem; background: var(--haze); border-radius: var(--r); display: grid; gap: .625rem; box-shadow: 0 .5rem 1.25rem rgb(5 24 30 / .3); }
+.sight-plate .sign { display: flex; align-items: center; gap: .5rem; padding: .375rem 1rem .375rem .375rem; box-shadow: inset 0 0 0 .1875rem var(--creek), inset 0 0 0 .3125rem var(--paint); } .dd[dir='rtl'] .sight-plate .sign { padding: .375rem .375rem .375rem 1rem; } .sight-plate h1 { font-size: 1.25rem; } .sight-plate h1 small { opacity: .85; margin-inline-end: .375rem; }
+.sight-wait { min-height: 1.5rem; } .sight-plate .acts .btn-go { flex: 1 1 10rem; } .sight-plate .seg button, .sight-plate .sign-back { min-height: 3rem; min-width: 3rem; }
+
+.sight-tour, .sight-award { padding: 1rem 0; border-bottom: 1px solid var(--line); display: grid; gap: .625rem; } .sight-tour > .btn { justify-self: start; } .sight-tour header, .sight-award header { display: flex; justify-content: space-between; gap: 1rem; } .sight-tour header > b, .sight-award header > b:last-child { white-space: nowrap; }
+.sight-tour li { display: flex; align-items: center; gap: .625rem; min-height: 1.75rem; } .sight-tour li .ic { color: var(--creek); } .sight-tour i { font-style: normal; font-weight: 600; width: 1.5rem; height: 1.5rem; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--creek); font-size: .8125rem; flex: none; }
+.sight-award > div { display: flex; align-items: center; gap: 1rem; } .sight-award > div span:last-child { display: inline-flex; align-items: center; gap: .25rem; white-space: nowrap; } .sight-award p { color: var(--ink-soft); }
+
+@media (max-width: 480px) {
+  .sight .row-end { display: contents; } .dd .sight .row { display: grid; grid-template-columns: 5.5rem 1fr auto; align-items: start; column-gap: .75rem; align-content: center; } .sight .sight-pic { width: 5.5rem; grid-row: 1 / 3; } .sight .row-main { grid-column: 2; grid-row: 1 / 3; } .sight .row-end > b { grid-column: 3; font-size: .875rem; line-height: 1.5rem; } .sight .row-end .sight-seen { grid-column: 3; grid-row: 2; justify-self: end; } .sight .row-end .sight-seen span { font-size: .8125rem; }
+  .sight-facts > div { grid-template-columns: 6rem 1fr; } .sight-plate .acts .btn { flex: 1 1 8rem; } .sheet-foot:has(.btn-plain) .btn { flex: 1 1 0; padding-inline: .625rem !important; }
+}
+@media (max-height: 480px) { .sight-plate { grid-template-columns: minmax(12rem, 1fr) auto; align-items: center; width: min(60rem, calc(100% - 1.5rem)); } .sight-plate .acts { grid-column: 1 / -1; flex-wrap: nowrap; } .sight-pic-big { max-width: 22rem; } }

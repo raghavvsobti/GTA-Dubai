@@ -1,0 +1,6 @@
+{
+  "name": "drive-dubai-server",
+  "private": true,
+  "type": "module",
+  "imports": { "#*": "./*.ts" }
+}

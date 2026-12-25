@@ -1,0 +1,86 @@
+# Visual reference
+
+This page says where the look of Drive Dubai comes from, what the licences are, and how to rebuild it.
+
+## Satellite colour of the ground
+
+The ground colour comes from Sentinel-2 L2A scenes, bands B04, B03 and B02, at 10 m per pixel. The scenes are public on AWS. They were taken in October and November 2026.
+
+Attribution to show in the game credits: Contains modified Copernicus Sentinel data 2026.
+
+- `public/world/sat/<tile>.webp` holds one picture of 128 by 128 pixels for each map tile. There are 4,900 files. Together they are 6.5 MB. The largest is 2.6 KB.
+- `public/world/city/<tile>.webp` holds a second picture for each tile, made by `pipeline/11_satellite_city.py`. The top half keeps the true surface colour with roofs. The bottom half holds the share of green plants, from the near infrared band. All files together are 6.1 MB. The satellite found 152 square km of green.
+- Roofs, roads and water are masked out and filled from the open ground near them. The game draws its own roofs and roads.
+- `public/world/far.webp` is the horizon picture. It is 3180 by 1700 pixels and 362 KB. It keeps roofs and roads. Open sea far from land is set to one colour, because each scene has its own sun glint.
+
+## Reference photos
+
+The photos are a reference only. No photo pixel is shipped in the game. The image files stay in the cache folder outside the repo. UAE law limits commercial copies of buildings, and many of the licences are share-alike.
+
+| Source | Listed | Fetched |
+| --- | --- | --- |
+| Google Landmarks v2, photos from Wikimedia Commons | 2,085 | 2,084 |
+| Open Images V4, photos from Flickr | 3,901 | 791 |
+| Wikimedia Commons, category crawl | 1,766 | 28 |
+| Total | 7,752 | 2,903 |
+
+- 3,110 of the Open Images entries are no longer hosted, so they could not be fetched.
+- 151 more Landmarks photos carry a Dubai label but have no licence data. They are not in the list.
+- The Commons list came from `10_commons_photos.py`. 99 categories stayed unread. The server slowed our downloads, so only 28 pictures arrived. The measured values below do not use them. A later run continues where this one stopped.
+- `data/reference/commons.csv` holds the Commons list.
+- `data/reference/photos.csv` has the id, title, author, licence, source address and label of every listed photo.
+- The Open Images photos are CC BY 2.0. The Landmarks photos have several licences. Most are CC BY, CC BY-SA or GFDL. Read the licence column before any other use.
+
+## Measured colours
+
+`data/reference/palette.json` holds the numbers. The materials and the sky use them.
+
+| What | Value | Measured on |
+| --- | --- | --- |
+| Sky at the top, clear day, sRGB | 0.46, 0.62, 0.79 | 679 photos |
+| Sky at the horizon, clear day, sRGB | 0.59, 0.70, 0.79 | 679 photos |
+| Horizon with a low sun, sRGB | 0.71, 0.56, 0.36 | 51 photos |
+| Motorway asphalt, linear | 0.116, 0.108, 0.096 | 68,234 satellite samples |
+| Pale sand, linear | 0.324, 0.271, 0.216 | satellite |
+| Red sand, linear | 0.301, 0.177, 0.111 | satellite |
+| Road paint against asphalt | 2.74 times brighter | 133 photos |
+| Facade colours | 9 groups | 652 photos |
+
+The photos carry no time or sun height. The sky groups were sorted by colour, not by clock. The final sky keys were then tuned by eye from these values.
+
+## Textures
+
+All 11 sets are made by our own script, so they have no outside licence. The sets are worn asphalt, new asphalt, concrete, plaster, pavers, kerb paint, sand, grass, metal, glass and water. Each has a colour map and one packed map. The packed map holds the normal in red and green, roughness in blue and shade in alpha. Water has the packed map only. Metalness is one number per material.
+
+The masters are 4096 pixels wide. The game files are KTX2. The transcoder is local, so textures work offline.
+
+| Tier | Size | Files | GPU memory |
+| --- | --- | --- | --- |
+| low | 512 | 3.4 MB | 7 MB |
+| medium | 1024 | 13 MB | 29 MB |
+| high | 2048 | 54 MB | 117 MB |
+| ultra | 4096 for 7 sets, 2048 for the rest | 83 MB | 352 MB |
+
+Kerb, metal, glass and water stop at 2048, because the camera never gets close enough to show more. GPU memory is counted for BC7, which desktop cards use.
+
+## How to rebuild
+
+```
+cd pipeline
+python 08_satellite.py mosaic
+python 08_satellite.py ground
+python 08_satellite.py tiles
+python 08_satellite.py far
+python 09_reference_photos.py meta
+python 09_reference_photos.py fetch 900
+python 09_reference_photos.py measure
+cd ../art/textures
+python make_textures.py MASTERS 4096
+bash encode.sh MASTERS ../../public/assets/textures BASISU "512 1024 2048 4096"
+```
+
+Run `far` after `07_build_far.py`, because that step writes the same file. MASTERS is any folder outside the repo. BASISU is the path of the Basis Universal tool, for example from the npm package `@gpu-tex-enc/basis`, licence Apache 2.0.
+
+## Frame
+
+`src/render/post.ts` finishes the frame. The low tier draws straight to the screen. The medium tier uses 2x MSAA in linear light. High uses 4x and adds a soft glow at night. Ultra adds ambient occlusion. Tone mapping and sRGB happen once, at the end.

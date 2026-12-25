@@ -1,0 +1,258 @@
+[
+ {
+  "id": "barq",
+  "blender": 5523140,
+  "packed": 3725520,
+  "draco": 472692,
+  "tris": 111618,
+  "calls": 22
+ },
+ {
+  "id": "camry",
+  "blender": 5847472,
+  "packed": 3910764,
+  "draco": 495076,
+  "tris": 118708,
+  "calls": 22
+ },
+ {
+  "id": "civic",
+  "blender": 5762720,
+  "packed": 3847524,
+  "draco": 487196,
+  "tris": 117483,
+  "calls": 22
+ },
+ {
+  "id": "corolla",
+  "blender": 5696412,
+  "packed": 3802308,
+  "draco": 487600,
+  "tris": 116834,
+  "calls": 22
+ },
+ {
+  "id": "f150",
+  "blender": 6569592,
+  "packed": 4478340,
+  "draco": 508816,
+  "tris": 132505,
+  "calls": 22
+ },
+ {
+  "id": "fortuner",
+  "blender": 5881304,
+  "packed": 3921724,
+  "draco": 500228,
+  "tris": 122073,
+  "calls": 22
+ },
+ {
+  "id": "gclass",
+  "blender": 5661320,
+  "packed": 3776244,
+  "draco": 480172,
+  "tris": 118541,
+  "calls": 22
+ },
+ {
+  "id": "jabal",
+  "blender": 5614200,
+  "packed": 3782716,
+  "draco": 462132,
+  "tris": 112884,
+  "calls": 22
+ },
+ {
+  "id": "jetour",
+  "blender": 5848984,
+  "packed": 3914908,
+  "draco": 478664,
+  "tris": 120516,
+  "calls": 22
+ },
+ {
+  "id": "lc300",
+  "blender": 6182584,
+  "packed": 4136320,
+  "draco": 512952,
+  "tris": 125949,
+  "calls": 22
+ },
+ {
+  "id": "lx600",
+  "blender": 6201148,
+  "packed": 4132116,
+  "draco": 524056,
+  "tris": 126755,
+  "calls": 22
+ },
+ {
+  "id": "mina",
+  "blender": 5915528,
+  "packed": 3957652,
+  "draco": 504240,
+  "tris": 111438,
+  "calls": 22
+ },
+ {
+  "id": "mini",
+  "blender": 6333316,
+  "packed": 4232788,
+  "draco": 517892,
+  "tris": 114437,
+  "calls": 22
+ },
+ {
+  "id": "modely",
+  "blender": 5911136,
+  "packed": 3955676,
+  "draco": 488628,
+  "tris": 118768,
+  "calls": 22
+ },
+ {
+  "id": "mustang",
+  "blender": 5675804,
+  "packed": 3784968,
+  "draco": 487128,
+  "tris": 115753,
+  "calls": 22
+ },
+ {
+  "id": "noor",
+  "blender": 5658752,
+  "packed": 3777200,
+  "draco": 483420,
+  "tris": 114514,
+  "calls": 22
+ },
+ {
+  "id": "p911",
+  "blender": 6030016,
+  "packed": 4008576,
+  "draco": 488872,
+  "tris": 106707,
+  "calls": 22
+ },
+ {
+  "id": "pajero",
+  "blender": 5683632,
+  "packed": 3833412,
+  "draco": 472904,
+  "tris": 115277,
+  "calls": 22
+ },
+ {
+  "id": "patrol",
+  "blender": 5816564,
+  "packed": 3875160,
+  "draco": 496872,
+  "tris": 121791,
+  "calls": 22
+ },
+ {
+  "id": "people",
+  "blender": 112932,
+  "packed": 86588,
+  "draco": 19060,
+  "tris": 2240,
+  "calls": 4
+ },
+ {
+  "id": "rangerover",
+  "blender": 5946404,
+  "packed": 3996344,
+  "draco": 490900,
+  "tris": 122653,
+  "calls": 22
+ },
+ {
+  "id": "sahra",
+  "blender": 5504660,
+  "packed": 3670776,
+  "draco": 484324,
+  "tris": 115567,
+  "calls": 22
+ },
+ {
+  "id": "saqr",
+  "blender": 5523528,
+  "packed": 3662348,
+  "draco": 470332,
+  "tris": 102782,
+  "calls": 22
+ },
+ {
+  "id": "sclass",
+  "blender": 5932336,
+  "packed": 3971348,
+  "draco": 494124,
+  "tris": 119855,
+  "calls": 22
+ },
+ {
+  "id": "sportage",
+  "blender": 6001464,
+  "packed": 4024920,
+  "draco": 501400,
+  "tris": 120694,
+  "calls": 22
+ },
+ {
+  "id": "sunny",
+  "blender": 5614784,
+  "packed": 3766328,
+  "draco": 478024,
+  "tris": 113996,
+  "calls": 22
+ },
+ {
+  "id": "traffic",
+  "blender": 4133020,
+  "packed": 3189692,
+  "draco": 409000,
+  "tris": 61232,
+  "calls": 39
+ },
+ {
+  "id": "traffic_cars",
+  "blender": 17490772,
+  "packed": 13243176,
+  "draco": 1837624,
+  "tris": 282583,
+  "calls": 112
+ },
+ {
+  "id": "tucson",
+  "blender": 6445532,
+  "packed": 4365864,
+  "draco": 534392,
+  "tris": 126775,
+  "calls": 22
+ },
+ {
+  "id": "wadi",
+  "blender": 5833540,
+  "packed": 3888856,
+  "draco": 502064,
+  "tris": 119064,
+  "calls": 22
+ },
+ {
+  "id": "x5",
+  "blender": 6025996,
+  "packed": 4035124,
+  "draco": 500996,
+  "tris": 119988,
+  "calls": 22
+ },
+ {
+  "id": "yukon",
+  "blender": 6054924,
+  "packed": 4050896,
+  "draco": 498504,
+  "tris": 123981,
+  "calls": 22
+ }
+]

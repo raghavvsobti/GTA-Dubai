@@ -1,0 +1,1987 @@
+{
+ "note": "Old Dubai: the creek, Al Fahidi, Al Shindagha, Al Seef, the souks, the fort, three mosques and the Infinity Bridge. Outlines, courtyards and positions come from OpenStreetMap shapes in the map data (Overture, 2026). The map has no heights for the old quarters, so heights without another note are estimates.",
+ "landmarks": [
+  {
+   "id": "infinity_bridge",
+   "name": "Infinity Bridge",
+   "ar": "جسر إنفينيتي",
+   "hi": "इन्फ़िनिटी ब्रिज",
+   "x": -561,
+   "y": 3337,
+   "rot": 21.5,
+   "size": [
+    146.5,
+    71.3
+   ],
+   "height": 43.2,
+   "base": 2.0,
+   "height_note": "Officials give 42 m for the arch. Here its crown stands 43 m above the water.",
+   "clear": 0
+  },
+  {
+   "id": "al_fahidi_mosque",
+   "name": "Al Farooq Mosque, Al Fahidi",
+   "ar": "مسجد الفاروق، الفهيدي",
+   "hi": "अल फ़ारूक़ मस्जिद, अल फ़हीदी",
+   "x": -24.3,
+   "y": 2179.2,
+   "rot": -23.7,
+   "size": [
+    103.7,
+    69.1
+   ],
+   "height": 26.0,
+   "base": 4.27,
+   "clear_poly": [
+    [
+     [
+      -46.0,
+      2160.7
+     ],
+     [
+      -65.7,
+      2177.2
+     ],
+     [
+      -65.8,
+      2179.0
+     ],
+     [
+      -44.1,
+      2198.8
+     ],
+     [
+      20.3,
+      2187.2
+     ],
+     [
+      21.2,
+      2186.2
+     ],
+     [
+      20.7,
+      2185.0
+     ],
+     [
+      -14.6,
+      2163.1
+     ]
+    ]
+   ],
+   "height_note": "No heights in the map. One floor counts 4.3 m and two floors 8 m; the wind towers are an estimate from photos.",
+   "clear": 0
+  },
+  {
+   "id": "al_fahidi_west",
+   "name": "Al Fahidi Historical Neighbourhood",
+   "ar": "حي الفهيدي التاريخي",
+   "hi": "अल फ़हीदी ऐतिहासिक मोहल्ला",
+   "x": -43.0,
+   "y": 2127.8,
+   "rot": -67.7,
+   "size": [
+    104.2,
+    59.6
+   ],
+   "height": 15.2,
+   "base": 4.52,
+   "clear_poly": [
+    [
+     [
+      -4.7,
+      2095.6
+     ],
+     [
+      -5.9,
+      2093.9
+     ],
+     [
+      -52.3,
+      2099.0
+     ],
+     [
+      -68.5,
+      2129.1
+     ],
+     [
+      -58.6,
+      2154.1
+     ],
+     [
+      -57.4,
+      2154.8
+     ],
+     [
+      -32.7,
+      2152.3
+     ]
+    ]
+   ],
+   "height_note": "No heights in the map. One floor counts 4.3 m and two floors 8 m; the wind towers are an estimate from photos.",
+   "clear": 0
+  },
+  {
+   "id": "al_fahidi_south",
+   "name": "Al Fahidi Historical Neighbourhood, south lanes",
+   "ar": "حي الفهيدي التاريخي، الأزقة الجنوبية",
+   "hi": "अल फ़हीदी ऐतिहासिक मोहल्ला, दक्षिणी गलियाँ",
+   "x": -17.4,
+   "y": 2062.5,
+   "rot": -73.2,
+   "size": [
+    76.4,
+    58.9
+   ],
+   "height": 15.1,
+   "base": 4.81,
+   "clear_poly": [
+    [
+     [
+      -28.0,
+      2031.3
+     ],
+     [
+      -29.5,
+      2032.2
+     ],
+     [
+      -42.4,
+      2081.1
+     ],
+     [
+      -41.5,
+      2082.6
+     ],
+     [
+      -19.0,
+      2087.0
+     ],
+     [
+      -1.5,
+      2080.8
+     ],
+     [
+      -0.8,
+      2079.4
+     ],
+     [
+      -12.6,
+      2037.2
+     ]
+    ]
+   ],
+   "height_note": "No heights in the map. One floor counts 4.3 m and two floors 8 m; the wind towers are an estimate from photos.",
+   "clear": 0
+  },
+  {
+   "id": "al_fahidi_north",
+   "name": "Al Fahidi Historical Neighbourhood, creek side",
+   "ar": "حي الفهيدي التاريخي، جهة الخور",
+   "hi": "अल फ़हीदी ऐतिहासिक मोहल्ला, क्रीक की ओर",
+   "x": 49.1,
+   "y": 2186.4,
+   "rot": 1.5,
+   "size": [
+    121.1,
+    87.5
+   ],
+   "height": 14.9,
+   "base": 4.18,
+   "clear_poly": [
+    [
+     [
+      43.7,
+      2150.1
+     ],
+     [
+      -1.2,
+      2150.8
+     ],
+     [
+      -2.3,
+      2152.5
+     ],
+     [
+      22.0,
+      2216.0
+     ],
+     [
+      23.8,
+      2216.6
+     ],
+     [
+      104.3,
+      2163.8
+     ],
+     [
+      104.9,
+      2162.6
+     ],
+     [
+      103.9,
+      2161.7
+     ]
+    ]
+   ],
+   "height_note": "No heights in the map. One floor counts 4.3 m and two floors 8 m; the wind towers are an estimate from photos.",
+   "clear": 0
+  },
+  {
+   "id": "al_fahidi_mid",
+   "name": "Al Fahidi Historical Neighbourhood, east lanes",
+   "ar": "حي الفهيدي التاريخي، الأزقة الشرقية",
+   "hi": "अल फ़हीदी ऐतिहासिक मोहल्ला, पूर्वी गलियाँ",
+   "x": 52.2,
+   "y": 2128.4,
+   "rot": 28.5,
+   "size": [
+    125.3,
+    68.3
+   ],
+   "height": 15.3,
+   "base": 4.23,
+   "clear_poly": [
+    [
+     [
+      13.3,
+      2084.3
+     ],
+     [
+      11.8,
+      2085.1
+     ],
+     [
+      8.7,
+      2096.8
+     ],
+     [
+      2.6,
+      2130.3
+     ],
+     [
+      3.2,
+      2131.6
+     ],
+     [
+      27.0,
+      2143.7
+     ],
+     [
+      64.0,
+      2147.9
+     ],
+     [
+      103.3,
+      2147.8
+     ],
+     [
+      104.4,
+      2147.0
+     ],
+     [
+      104.0,
+      2145.7
+     ],
+     [
+      39.4,
+      2094.4
+     ]
+    ]
+   ],
+   "height_note": "No heights in the map. One floor counts 4.3 m and two floors 8 m; the wind towers are an estimate from photos.",
+   "clear": 0
+  },
+  {
+   "id": "al_fahidi_gate",
+   "name": "Al Fahidi Historical Neighbourhood, south gate",
+   "ar": "حي الفهيدي التاريخي، البوابة الجنوبية",
+   "hi": "अल फ़हीदी ऐतिहासिक मोहल्ला, दक्षिणी द्वार",
+   "x": 40.7,
+   "y": 2060.5,
+   "rot": 14.6,
+   "size": [
+    96.6,
+    45.7
+   ],
+   "height": 15.5,
+   "base": 4.58,
+   "clear_poly": [
+    [
+     [
+      4.0,
+      2041.2
+     ],
+     [
+      2.6,
+      2042.7
+     ],
+     [
+      11.5,
+      2069.4
+     ],
+     [
+      42.1,
+      2077.0
+     ],
+     [
+      68.3,
+      2070.8
+     ],
+     [
+      69.2,
+      2069.8
+     ],
+     [
+      68.6,
+      2068.6
+     ],
+     [
+      19.5,
+      2044.4
+     ]
+    ]
+   ],
+   "height_note": "No heights in the map. One floor counts 4.3 m and two floors 8 m; the wind towers are an estimate from photos.",
+   "clear": 0
+  },
+  {
+   "id": "coffee_museum",
+   "name": "Coffee Museum",
+   "ar": "متحف القهوة",
+   "hi": "कॉफ़ी म्यूज़ियम",
+   "x": 27.4,
+   "y": 2072.2,
+   "rot": 14.0,
+   "size": [
+    16.9,
+    16.0
+   ],
+   "height": 14.2,
+   "base": 4.77,
+   "clear_poly": [
+    [
+     [
+      28.6,
+      2072.2
+     ],
+     [
+      27.4,
+      2071.0
+     ],
+     [
+      26.2,
+      2072.2
+     ],
+     [
+      27.4,
+      2073.4
+     ]
+    ]
+   ],
+   "height_note": "No heights in the map. One floor counts 4.3 m and two floors 8 m; the wind towers are an estimate from photos.",
+   "clear": 0
+  },
+  {
+   "id": "al_fahidi_fort",
+   "name": "Al Fahidi Fort (Dubai Museum)",
+   "ar": "حصن الفهيدي (متحف دبي)",
+   "hi": "अल फ़हीदी किला (दुबई म्यूज़ियम)",
+   "x": -279,
+   "y": 2028,
+   "rot": 17,
+   "size": [
+    55.2,
+    99.1
+   ],
+   "height": 18.1,
+   "base": 5.9,
+   "clear_poly": [
+    [
+     [
+      -274.8,
+      2001.6
+     ],
+     [
+      -275.9,
+      2000.3
+     ],
+     [
+      -277.2,
+      2001.4
+     ],
+     [
+      -282.3,
+      2056.2
+     ],
+     [
+      -281.2,
+      2057.5
+     ],
+     [
+      -279.9,
+      2056.4
+     ]
+    ]
+   ],
+   "height_note": "No height in the map. 12 to 15 m for the towers is an estimate from photos.",
+   "clear": 0
+  },
+  {
+   "id": "abra_station_bur_dubai",
+   "name": "Bur Dubai Abra Station",
+   "ar": "محطة عبرات بر دبي",
+   "hi": "बर दुबई अब्रा स्टेशन",
+   "x": -700.7,
+   "y": 2181.6,
+   "rot": -4,
+   "size": [
+    54.0,
+    29.6
+   ],
+   "height": 9.9,
+   "base": 0,
+   "height_note": "Height of the pavilion is an estimate from photos.",
+   "clear": 0
+  },
+  {
+   "id": "abra_station_old_souk",
+   "name": "Dubai Old Souk Abra Station",
+   "ar": "محطة عبرات سوق دبي القديم",
+   "hi": "दुबई ओल्ड सूक अब्रा स्टेशन",
+   "x": -478,
+   "y": 2214.8,
+   "rot": 12.2,
+   "size": [
+    48.0,
+    29.5
+   ],
+   "height": 10.1,
+   "base": 0,
+   "height_note": "Height of the pavilion is an estimate from photos.",
+   "clear": 0
+  },
+  {
+   "id": "abra_station_deira",
+   "name": "Deira Old Souk Abra Station",
+   "ar": "محطة عبرات سوق ديرة القديم",
+   "hi": "देरा ओल्ड सूक अब्रा स्टेशन",
+   "x": -202.5,
+   "y": 2452.5,
+   "rot": -165.2,
+   "size": [
+    54.0,
+    29.5
+   ],
+   "height": 9.2,
+   "base": 0,
+   "height_note": "Height of the pavilion is an estimate from photos.",
+   "clear": 0
+  },
+  {
+   "id": "abra_station_sabkha",
+   "name": "Al Sabkha Abra Station",
+   "ar": "محطة عبرات السبخة",
+   "hi": "अल सबखा अब्रा स्टेशन",
+   "x": 318.6,
+   "y": 2465.9,
+   "rot": 169,
+   "size": [
+    48.0,
+    29.2
+   ],
+   "height": 9.6,
+   "base": 0,
+   "height_note": "Height of the pavilion is an estimate from photos.",
+   "clear": 0
+  },
+  {
+   "id": "dhow_wharf",
+   "name": "Dhow wharf, Deira",
+   "ar": "رصيف السفن الخشبية، ديرة",
+   "hi": "देरा का धो घाट",
+   "x": 745,
+   "y": 2292,
+   "rot": 150,
+   "size": [
+    527.1,
+    52.9
+   ],
+   "height": 14.7,
+   "base": 0,
+   "height_note": "Dhows of 24 to 33 m, sizes and berths are our own.",
+   "clear": 0
+  },
+  {
+   "id": "gold_souk",
+   "name": "Gold Souk",
+   "ar": "سوق الذهب",
+   "hi": "गोल्ड सूक",
+   "x": -188,
+   "y": 2750,
+   "rot": 41,
+   "size": [
+    238.6,
+    40.7
+   ],
+   "height": 9.8,
+   "base": 4.4,
+   "height_note": "Height of the lane roof is an estimate from photos.",
+   "clear": 0
+  },
+  {
+   "id": "spice_souk",
+   "name": "Spice Souk",
+   "ar": "سوق التوابل",
+   "hi": "स्पाइस सूक",
+   "x": -313.8,
+   "y": 2510.9,
+   "rot": 33.9,
+   "size": [
+    158.0,
+    74.9
+   ],
+   "height": 13.8,
+   "base": 3.97,
+   "clear_poly": [
+    [
+     [
+      -361.8,
+      2456.6
+     ],
+     [
+      -363.4,
+      2457.3
+     ],
+     [
+      -371.3,
+      2480.9
+     ],
+     [
+      -362.3,
+      2497.3
+     ],
+     [
+      -318.1,
+      2544.5
+     ],
+     [
+      -276.3,
+      2559.9
+     ],
+     [
+      -262.3,
+      2564.5
+     ],
+     [
+      -260.9,
+      2563.9
+     ],
+     [
+      -242.5,
+      2527.8
+     ],
+     [
+      -242.9,
+      2526.3
+     ],
+     [
+      -309.8,
+      2478.5
+     ]
+    ]
+   ],
+   "height_note": "No heights in the map. One floor counts 4.3 m and two floors 8 m; the wind towers are an estimate from photos.",
+   "clear": 0
+  },
+  {
+   "id": "perfume_souk",
+   "name": "Perfume Souk",
+   "ar": "سوق العطور",
+   "hi": "परफ़्यूम सूक",
+   "x": -18,
+   "y": 2833,
+   "rot": 16,
+   "size": [
+    186.5,
+    46.5
+   ],
+   "height": 5.3,
+   "base": 5.6,
+   "height_note": "Shop fronts on the map buildings, 4.2 m high. The height is an estimate.",
+   "clear": 0
+  },
+  {
+   "id": "textile_souk",
+   "name": "Textile Souk (Bur Dubai Old Souk)",
+   "ar": "سوق الأقمشة (سوق بر دبي القديم)",
+   "hi": "टेक्सटाइल सूक (बर दुबई ओल्ड सूक)",
+   "x": -528.2,
+   "y": 2172.8,
+   "rot": 10.3,
+   "size": [
+    256.3,
+    57.3
+   ],
+   "height": 14.0,
+   "base": 5.23,
+   "clear_poly": [
+    [
+     [
+      -589.6,
+      2146.5
+     ],
+     [
+      -631.2,
+      2151.2
+     ],
+     [
+      -632.2,
+      2152.3
+     ],
+     [
+      -634.0,
+      2172.4
+     ],
+     [
+      -633.0,
+      2173.6
+     ],
+     [
+      -581.5,
+      2182.7
+     ],
+     [
+      -563.2,
+      2181.0
+     ],
+     [
+      -562.3,
+      2179.2
+     ],
+     [
+      -579.3,
+      2151.0
+     ]
+    ],
+    [
+     [
+      -534.5,
+      2157.6
+     ],
+     [
+      -536.5,
+      2158.2
+     ],
+     [
+      -544.6,
+      2187.2
+     ],
+     [
+      -543.8,
+      2188.7
+     ],
+     [
+      -503.8,
+      2200.2
+     ],
+     [
+      -502.3,
+      2199.2
+     ],
+     [
+      -501.1,
+      2187.6
+     ]
+    ],
+    [
+     [
+      -487.6,
+      2197.2
+     ],
+     [
+      -486.0,
+      2197.8
+     ],
+     [
+      -485.3,
+      2196.2
+     ],
+     [
+      -497.4,
+      2167.7
+     ],
+     [
+      -499.0,
+      2167.1
+     ],
+     [
+      -499.6,
+      2168.7
+     ]
+    ],
+    [
+     [
+      -476.6,
+      2195.8
+     ],
+     [
+      -477.8,
+      2194.6
+     ],
+     [
+      -479.0,
+      2195.8
+     ],
+     [
+      -477.8,
+      2197.0
+     ]
+    ],
+    [
+     [
+      -438.8,
+      2210.2
+     ],
+     [
+      -437.1,
+      2210.2
+     ],
+     [
+      -437.1,
+      2208.5
+     ],
+     [
+      -470.6,
+      2172.8
+     ],
+     [
+      -472.3,
+      2172.7
+     ],
+     [
+      -472.4,
+      2174.4
+     ]
+    ]
+   ],
+   "height_note": "No heights in the map. One floor counts 4.3 m and two floors 8 m; the wind towers are an estimate from photos.",
+   "clear": 0
+  },
+  {
+   "id": "al_seef_west",
+   "name": "Al Seef, heritage part west",
+   "ar": "السيف، الجزء التراثي الغربي",
+   "hi": "अल सीफ़, पश्चिमी विरासत भाग",
+   "x": 194.3,
+   "y": 2207.5,
+   "rot": -20.6,
+   "size": [
+    165.8,
+    107.2
+   ],
+   "height": 14.0,
+   "base": 3.77,
+   "clear_poly": [
+    [
+     [
+      225.1,
+      2145.2
+     ],
+     [
+      223.4,
+      2144.6
+     ],
+     [
+      156.2,
+      2178.4
+     ],
+     [
+      143.3,
+      2190.5
+     ],
+     [
+      125.9,
+      2219.0
+     ],
+     [
+      139.2,
+      2250.5
+     ],
+     [
+      178.1,
+      2255.2
+     ],
+     [
+      232.8,
+      2238.8
+     ],
+     [
+      243.6,
+      2220.8
+     ],
+     [
+      243.9,
+      2191.4
+     ]
+    ]
+   ],
+   "height_note": "No heights in the map. One floor counts 4.3 m and two floors 8 m; the wind towers are an estimate from photos.",
+   "clear": 0
+  },
+  {
+   "id": "al_seef_west2",
+   "name": "Al Seef, cloth market lanes",
+   "ar": "السيف، أزقة السوق",
+   "hi": "अल सीफ़, बाज़ार की गलियाँ",
+   "x": 297.4,
+   "y": 2180.6,
+   "rot": 73.8,
+   "size": [
+    128.3,
+    121.2
+   ],
+   "height": 14.1,
+   "base": 3.61,
+   "clear_poly": [
+    [
+     [
+      312.8,
+      2121.4
+     ],
+     [
+      270.3,
+      2132.1
+     ],
+     [
+      247.0,
+      2161.0
+     ],
+     [
+      264.3,
+      2242.3
+     ],
+     [
+      265.9,
+      2243.2
+     ],
+     [
+      329.4,
+      2222.1
+     ],
+     [
+      330.3,
+      2221.2
+     ],
+     [
+      343.2,
+      2127.5
+     ],
+     [
+      342.3,
+      2126.2
+     ]
+    ]
+   ],
+   "height_note": "No heights in the map. One floor counts 4.3 m and two floors 8 m; the wind towers are an estimate from photos.",
+   "clear": 0
+  },
+  {
+   "id": "al_seef_mid2",
+   "name": "Al Seef, creek terraces",
+   "ar": "السيف، شرفات الخور",
+   "hi": "अल सीफ़, क्रीक की छतें",
+   "x": 399.8,
+   "y": 2150.4,
+   "rot": -17.9,
+   "size": [
+    138.3,
+    114.8
+   ],
+   "height": 14.2,
+   "base": 3.09,
+   "clear_poly": [
+    [
+     [
+      421.8,
+      2090.8
+     ],
+     [
+      420.4,
+      2090.0
+     ],
+     [
+      359.6,
+      2107.0
+     ],
+     [
+      358.8,
+      2107.9
+     ],
+     [
+      350.2,
+      2148.7
+     ],
+     [
+      348.3,
+      2186.2
+     ],
+     [
+      369.0,
+      2209.2
+     ],
+     [
+      370.3,
+      2209.5
+     ],
+     [
+      430.0,
+      2188.9
+     ],
+     [
+      430.8,
+      2187.8
+     ],
+     [
+      434.1,
+      2124.9
+     ]
+    ]
+   ],
+   "height_note": "No heights in the map. One floor counts 4.3 m and two floors 8 m; the wind towers are an estimate from photos.",
+   "clear": 0
+  },
+  {
+   "id": "al_seef_mid",
+   "name": "Al Seef",
+   "ar": "السيف",
+   "hi": "अल सीफ़",
+   "x": 484.0,
+   "y": 2116.4,
+   "rot": -44.9,
+   "size": [
+    148.5,
+    100.3
+   ],
+   "height": 14.4,
+   "base": 2.54,
+   "clear_poly": [
+    [
+     [
+      497.5,
+      2060.4
+     ],
+     [
+      496.2,
+      2060.3
+     ],
+     [
+      454.1,
+      2088.0
+     ],
+     [
+      454.8,
+      2148.0
+     ],
+     [
+      464.8,
+      2180.0
+     ],
+     [
+      466.7,
+      2180.5
+     ],
+     [
+      553.3,
+      2100.7
+     ],
+     [
+      553.1,
+      2098.8
+     ]
+    ]
+   ],
+   "height_note": "No heights in the map. One floor counts 4.3 m and two floors 8 m; the wind towers are an estimate from photos.",
+   "clear": 0
+  },
+  {
+   "id": "al_seef_east2",
+   "name": "Al Seef, courtyard houses",
+   "ar": "السيف، بيوت الأفنية",
+   "hi": "अल सीफ़, आँगन वाले घर",
+   "x": 647.4,
+   "y": 2042.6,
+   "rot": -27.8,
+   "size": [
+    192.4,
+    90.0
+   ],
+   "height": 14.5,
+   "base": 2.0,
+   "clear_poly": [
+    [
+     [
+      701.0,
+      1974.2
+     ],
+     [
+      699.3,
+      1973.4
+     ],
+     [
+      635.4,
+      2009.7
+     ],
+     [
+      567.9,
+      2056.3
+     ],
+     [
+      567.5,
+      2057.7
+     ],
+     [
+      576.7,
+      2087.9
+     ],
+     [
+      588.0,
+      2111.6
+     ],
+     [
+      589.7,
+      2112.1
+     ],
+     [
+      633.7,
+      2081.7
+     ],
+     [
+      706.4,
+      2003.7
+     ]
+    ]
+   ],
+   "height_note": "No heights in the map. One floor counts 4.3 m and two floors 8 m; the wind towers are an estimate from photos.",
+   "clear": 0
+  },
+  {
+   "id": "al_seef_east",
+   "name": "Al Seef, heritage part east",
+   "ar": "السيف، الجزء التراثي الشرقي",
+   "hi": "अल सीफ़, पूर्वी विरासत भाग",
+   "x": 795.6,
+   "y": 1873.8,
+   "rot": -66.3,
+   "size": [
+    279.7,
+    78.2
+   ],
+   "height": 13.9,
+   "base": 2.0,
+   "clear_poly": [
+    [
+     [
+      823.1,
+      1745.4
+     ],
+     [
+      821.9,
+      1744.2
+     ],
+     [
+      820.7,
+      1745.3
+     ],
+     [
+      811.1,
+      1899.3
+     ],
+     [
+      812.1,
+      1900.6
+     ],
+     [
+      813.5,
+      1899.8
+     ],
+     [
+      821.6,
+      1877.8
+     ]
+    ],
+    [
+     [
+      787.1,
+      1910.7
+     ],
+     [
+      785.2,
+      1909.8
+     ],
+     [
+      738.8,
+      1946.6
+     ],
+     [
+      738.4,
+      1947.9
+     ],
+     [
+      752.6,
+      1990.0
+     ],
+     [
+      754.7,
+      1990.2
+     ],
+     [
+      789.6,
+      1937.4
+     ]
+    ]
+   ],
+   "height_note": "No heights in the map. One floor counts 4.3 m and two floors 8 m; the wind towers are an estimate from photos.",
+   "clear": 0
+  },
+  {
+   "id": "al_seef_end",
+   "name": "Al Seef, heritage part south end",
+   "ar": "السيف، نهاية الجزء التراثي",
+   "hi": "अल सीफ़, विरासत भाग का दक्षिणी छोर",
+   "x": 876.0,
+   "y": 1821.4,
+   "rot": -63.6,
+   "size": [
+    235.3,
+    47.5
+   ],
+   "height": 13.9,
+   "base": 2.0,
+   "clear_poly": [
+    [
+     [
+      928.1,
+      1733.1
+     ],
+     [
+      927.5,
+      1731.7
+     ],
+     [
+      926.0,
+      1732.0
+     ],
+     [
+      837.8,
+      1842.7
+     ],
+     [
+      832.6,
+      1908.3
+     ],
+     [
+      833.4,
+      1909.5
+     ],
+     [
+      834.8,
+      1909.0
+     ],
+     [
+      906.5,
+      1800.7
+     ]
+    ]
+   ],
+   "height_note": "No heights in the map. One floor counts 4.3 m and two floors 8 m; the wind towers are an estimate from photos.",
+   "clear": 0
+  },
+  {
+   "id": "al_seef_marina",
+   "name": "Al Seef, marina part",
+   "ar": "السيف، جهة المرسى",
+   "hi": "अल सीफ़, मरीना भाग",
+   "x": 1063.2,
+   "y": 1508.9,
+   "rot": -51.5,
+   "size": [
+    335.7,
+    35.2
+   ],
+   "height": 9.1,
+   "base": 2.0,
+   "clear_poly": [
+    [
+     [
+      1159.3,
+      1387.7
+     ],
+     [
+      1159.1,
+      1386.2
+     ],
+     [
+      1157.6,
+      1386.1
+     ],
+     [
+      1135.1,
+      1402.2
+     ],
+     [
+      1054.1,
+      1503.9
+     ],
+     [
+      990.9,
+      1596.5
+     ],
+     [
+      966.3,
+      1636.9
+     ],
+     [
+      966.6,
+      1638.5
+     ],
+     [
+      968.2,
+      1638.3
+     ],
+     [
+      1149.7,
+      1403.9
+     ]
+    ]
+   ],
+   "height_note": "No heights in the map. One floor counts 4.3 m and two floors 8 m; the wind towers are an estimate from photos.",
+   "clear": 0
+  },
+  {
+   "id": "shindagha_visitor",
+   "name": "Al Shindagha Museum",
+   "ar": "متحف الشندغة",
+   "hi": "अल शिंदगा म्यूज़ियम",
+   "x": -1105.4,
+   "y": 2406.3,
+   "rot": -1.9,
+   "size": [
+    211.1,
+    110.2
+   ],
+   "height": 15.6,
+   "base": 2.0,
+   "clear_poly": [
+    [
+     [
+      -1060.1,
+      2351.1
+     ],
+     [
+      -1163.7,
+      2357.5
+     ],
+     [
+      -1196.4,
+      2361.3
+     ],
+     [
+      -1207.1,
+      2370.5
+     ],
+     [
+      -1207.4,
+      2371.6
+     ],
+     [
+      -1200.7,
+      2399.3
+     ],
+     [
+      -1177.5,
+      2427.5
+     ],
+     [
+      -1160.5,
+      2443.1
+     ],
+     [
+      -1045.0,
+      2446.6
+     ],
+     [
+      -1015.2,
+      2431.1
+     ],
+     [
+      -1005.9,
+      2421.9
+     ],
+     [
+      -1006.4,
+      2400.7
+     ],
+     [
+      -1011.4,
+      2358.7
+     ],
+     [
+      -1012.4,
+      2357.7
+     ]
+    ]
+   ],
+   "height_note": "No heights in the map. One floor counts 4.3 m and two floors 8 m; the wind towers are an estimate from photos.",
+   "clear": 0
+  },
+  {
+   "id": "shindagha_south",
+   "name": "Al Shindagha Museum, southern houses",
+   "ar": "متحف الشندغة، البيوت الجنوبية",
+   "hi": "अल शिंदगा म्यूज़ियम, दक्षिणी घर",
+   "x": -1086.4,
+   "y": 2296.7,
+   "rot": -4.0,
+   "size": [
+    280.5,
+    105.4
+   ],
+   "height": 16.2,
+   "base": 2.0,
+   "clear_poly": [
+    [
+     [
+      -979.8,
+      2241.8
+     ],
+     [
+      -1083.7,
+      2250.0
+     ],
+     [
+      -1120.2,
+      2261.3
+     ],
+     [
+      -1209.8,
+      2337.5
+     ],
+     [
+      -1210.1,
+      2339.0
+     ],
+     [
+      -1202.5,
+      2351.3
+     ],
+     [
+      -1168.0,
+      2350.9
+     ],
+     [
+      -1040.3,
+      2343.0
+     ],
+     [
+      -1006.5,
+      2339.2
+     ],
+     [
+      -950.0,
+      2282.1
+     ],
+     [
+      -950.0,
+      2280.5
+     ]
+    ]
+   ],
+   "height_note": "No heights in the map. One floor counts 4.3 m and two floors 8 m; the wind towers are an estimate from photos.",
+   "clear": 0
+  },
+  {
+   "id": "shindagha_saeed",
+   "name": "Sheikh Saeed Al Maktoum House",
+   "ar": "بيت الشيخ سعيد آل مكتوم",
+   "hi": "शेख़ सईद अल मकतूम हाउस",
+   "x": -1057.2,
+   "y": 2519.1,
+   "rot": 72.3,
+   "size": [
+    195.5,
+    165.9
+   ],
+   "height": 15.0,
+   "base": 2.0,
+   "clear_poly": [
+    [
+     [
+      -1021.3,
+      2436.3
+     ],
+     [
+      -1160.8,
+      2451.9
+     ],
+     [
+      -1161.7,
+      2453.8
+     ],
+     [
+      -1097.9,
+      2544.9
+     ],
+     [
+      -1065.3,
+      2585.0
+     ],
+     [
+      -1042.3,
+      2594.9
+     ],
+     [
+      -1008.2,
+      2600.1
+     ],
+     [
+      -955.2,
+      2586.3
+     ],
+     [
+      -954.3,
+      2584.8
+     ],
+     [
+      -1001.4,
+      2445.7
+     ],
+     [
+      -1010.8,
+      2438.1
+     ]
+    ]
+   ],
+   "height_note": "No heights in the map. One floor counts 4.3 m and two floors 8 m; the wind towers are an estimate from photos.",
+   "clear": 0
+  },
+  {
+   "id": "shindagha_north",
+   "name": "Al Shindagha Historic Neighbourhood",
+   "ar": "الشندغة التاريخية",
+   "hi": "अल शिंदगा ऐतिहासिक मोहल्ला",
+   "x": -1034.2,
+   "y": 2675.7,
+   "rot": 15.6,
+   "size": [
+    333.8,
+    219.7
+   ],
+   "height": 15.4,
+   "base": 2.0,
+   "clear_poly": [
+    [
+     [
+      -1028.2,
+      2598.9
+     ],
+     [
+      -1050.1,
+      2603.4
+     ],
+     [
+      -1217.5,
+      2724.7
+     ],
+     [
+      -1217.7,
+      2726.5
+     ],
+     [
+      -1205.3,
+      2740.2
+     ],
+     [
+      -907.8,
+      2820.5
+     ],
+     [
+      -906.3,
+      2819.4
+     ],
+     [
+      -905.5,
+      2659.7
+     ],
+     [
+      -926.3,
+      2619.7
+     ],
+     [
+      -952.2,
+      2608.8
+     ]
+    ]
+   ],
+   "height_note": "No heights in the map. One floor counts 4.3 m and two floors 8 m; the wind towers are an estimate from photos.",
+   "clear": 0
+  },
+  {
+   "id": "shindagha_far",
+   "name": "Al Shindagha Historic Neighbourhood, creek mouth",
+   "ar": "الشندغة التاريخية، مدخل الخور",
+   "hi": "अल शिंदगा ऐतिहासिक मोहल्ला, क्रीक का मुहाना",
+   "x": -778.8,
+   "y": 2838.4,
+   "rot": 37.7,
+   "size": [
+    370.0,
+    117.0
+   ],
+   "height": 15.0,
+   "base": 2.0,
+   "clear_poly": [
+    [
+     [
+      -884.9,
+      2692.5
+     ],
+     [
+      -904.0,
+      2702.5
+     ],
+     [
+      -904.6,
+      2703.6
+     ],
+     [
+      -904.5,
+      2779.5
+     ],
+     [
+      -890.0,
+      2823.5
+     ],
+     [
+      -784.5,
+      2898.4
+     ],
+     [
+      -673.2,
+      2932.0
+     ],
+     [
+      -628.1,
+      2939.9
+     ],
+     [
+      -626.7,
+      2938.6
+     ],
+     [
+      -637.2,
+      2878.8
+     ],
+     [
+      -876.5,
+      2694.7
+     ]
+    ]
+   ],
+   "height_note": "No heights in the map. One floor counts 4.3 m and two floors 8 m; the wind towers are an estimate from photos.",
+   "clear": 0
+  },
+  {
+   "id": "jumeirah_mosque",
+   "name": "Jumeirah Mosque",
+   "ar": "مسجد جميرا",
+   "hi": "जुमेरा मस्जिद",
+   "x": -3468,
+   "y": -1225.5,
+   "rot": 7,
+   "size": [
+    44.1,
+    48.8
+   ],
+   "height": 35.2,
+   "base": 2.41,
+   "clear_poly": [
+    [
+     [
+      -3450.8,
+      -1219.4
+     ],
+     [
+      -3449.5,
+      -1220.5
+     ],
+     [
+      -3450.6,
+      -1221.8
+     ],
+     [
+      -3473.3,
+      -1223.7
+     ],
+     [
+      -3474.6,
+      -1222.6
+     ],
+     [
+      -3473.5,
+      -1221.3
+     ]
+    ]
+   ],
+   "height_note": "No published height found. 30 m for the minarets is an estimate from photos.",
+   "clear": 0
+  },
+  {
+   "id": "grand_mosque",
+   "name": "Grand Mosque, Bur Dubai",
+   "ar": "مسجد دبي الكبير، بر دبي",
+   "hi": "ग्रैंड मस्जिद, बर दुबई",
+   "x": -321.4,
+   "y": 2145.8,
+   "rot": 13,
+   "size": [
+    65.4,
+    33.1
+   ],
+   "height": 68.0,
+   "base": 5.39,
+   "clear_poly": [
+    [
+     [
+      -293.9,
+      2164.7
+     ],
+     [
+      -287.8,
+      2137.6
+     ],
+     [
+      -348.6,
+      2123.8
+     ],
+     [
+      -351.1,
+      2135.3
+     ],
+     [
+      -353.9,
+      2136.2
+     ],
+     [
+      -355.1,
+      2138.3
+     ],
+     [
+      -354.8,
+      2141.7
+     ],
+     [
+      -352.7,
+      2143.9
+     ],
+     [
+      -354.8,
+      2157.6
+     ],
+     [
+      -295.6,
+      2168.6
+     ]
+    ]
+   ],
+   "height_note": "70 m for the minaret comes from newspapers. The walls are an estimate.",
+   "clear": 0
+  },
+  {
+   "id": "iranian_mosque",
+   "name": "Iranian Mosque, Satwa (Imam Hussein Mosque)",
+   "ar": "مسجد الإمام الحسين الإيراني، السطوة",
+   "hi": "ईरानी मस्जिद, सतवा (इमाम हुसैन मस्जिद)",
+   "x": -3228,
+   "y": -1579,
+   "rot": 17.7,
+   "size": [
+    55.1,
+    30.2
+   ],
+   "height": 28.4,
+   "base": 3.2,
+   "clear_poly": [
+    [
+     [
+      -3202.2,
+      -1567.5
+     ],
+     [
+      -3200.7,
+      -1568.2
+     ],
+     [
+      -3201.4,
+      -1569.7
+     ],
+     [
+      -3229.7,
+      -1580.5
+     ],
+     [
+      -3231.2,
+      -1579.8
+     ],
+     [
+      -3230.5,
+      -1578.2
+     ]
+    ]
+   ],
+   "height_note": "No published height found. The heights are an estimate from photos.",
+   "clear": 0
+  }
+ ],
+ "sights": [
+  {
+   "n": 21,
+   "id": "infinity_bridge",
+   "name": "Infinity Bridge",
+   "ar": "جسر إنفينيتي",
+   "hi": "इन्फ़िनिटी ब्रिज",
+   "x": -561,
+   "y": 3337,
+   "kind": "bridge",
+   "model": "infinity_bridge",
+   "inside": null,
+   "status": "open",
+   "status_src": "Open to traffic since January 2022, https://www.worldhighways.com/wh10/news/new-dubai-bridge-complete",
+   "src": "Road axes over the creek, OpenStreetMap shape in the map data (Overture, 2026)",
+   "look": "Two white steel arches cross over the road and glow blue at night."
+  },
+  {
+   "n": 27,
+   "id": "dubai_creek",
+   "name": "Dubai Creek and abras",
+   "ar": "خور دبي والعبرات",
+   "hi": "दुबई क्रीक और अब्रा",
+   "x": -689.2,
+   "y": 2166.5,
+   "kind": "water",
+   "model": "abra_station_bur_dubai",
+   "inside": null,
+   "status": "open",
+   "status_src": "Public ferry; its lines and stops are in the map data of 2026",
+   "src": "Ferry stops and ferry lines, OpenStreetMap shape in the map data (Overture, 2026)",
+   "look": "Wooden abras cross the creek between timber stations while dhows load along the Deira side."
+  },
+  {
+   "n": 28,
+   "id": "al_fahidi",
+   "name": "Al Fahidi Historical Neighbourhood",
+   "ar": "حي الفهيدي التاريخي",
+   "hi": "अल फ़हीदी ऐतिहासिक मोहल्ला",
+   "x": 33.6,
+   "y": 2056.3,
+   "kind": "heritage",
+   "model": "al_fahidi_west",
+   "inside": null,
+   "status": "open",
+   "status_src": "Public place, no gate and no opening hours",
+   "src": "OpenStreetMap shape in the map data (Overture, 2026)",
+   "look": "Narrow lanes run between plaster houses with wind towers, carved doors and canvas shades."
+  },
+  {
+   "n": 29,
+   "id": "al_fahidi_fort",
+   "name": "Al Fahidi Fort (Dubai Museum)",
+   "ar": "حصن الفهيدي (متحف دبي)",
+   "hi": "अल फ़हीदी किला (दुबई म्यूज़ियम)",
+   "x": -278.1,
+   "y": 1973.8,
+   "kind": "museum",
+   "model": "al_fahidi_fort",
+   "inside": null,
+   "status": "open",
+   "status_src": "Reopened 26 November 2026 as Al Fahidi Fort Museum, https://www.khaleejtimes.com/uae/dubai-al-fahidi-fort-reopens-today-700-artefacts",
+   "src": "OpenStreetMap shape in the map data (Overture, 2026)",
+   "look": "A coral stone fort with three towers; a wooden dhow stands on the forecourt."
+  },
+  {
+   "n": 30,
+   "id": "shindagha_museum",
+   "name": "Al Shindagha Museum",
+   "ar": "متحف الشندغة",
+   "hi": "अल शिंदगा म्यूज़ियम",
+   "x": -1064,
+   "y": 2371,
+   "kind": "museum",
+   "model": "shindagha_visitor",
+   "inside": null,
+   "status": "open",
+   "status_src": "10:00 to 20:00 every day, https://alshindagha.dubaiculture.gov.ae/en/PlanYourVisit/Pages/default.aspx",
+   "src": "Place point in Overture, 2026",
+   "look": "Restored courtyard houses and tall wind towers line the mouth of the creek."
+  },
+  {
+   "n": 31,
+   "id": "al_seef",
+   "name": "Al Seef",
+   "ar": "السيف",
+   "hi": "अल सीफ़",
+   "x": 424.5,
+   "y": 2071.6,
+   "kind": "heritage",
+   "model": "al_seef_mid",
+   "inside": null,
+   "status": "open",
+   "status_src": "Public place, no gate and no opening hours",
+   "src": "OpenStreetMap shape in the map data (Overture, 2026)",
+   "look": "A creek promenade of new houses in old style, with cloth shops, wooden bay windows and canvas shades."
+  },
+  {
+   "n": 32,
+   "id": "gold_souk",
+   "name": "Gold Souk",
+   "ar": "سوق الذهب",
+   "hi": "गोल्ड सूक",
+   "x": -273.4,
+   "y": 2688.8,
+   "kind": "souk",
+   "model": "gold_souk",
+   "inside": null,
+   "status": "open",
+   "status_src": "Public place, no gate and no opening hours",
+   "src": "Footway named Gold Souk, OpenStreetMap shape in the map data (Overture, 2026)",
+   "look": "A timber gate leads into a roofed lane of bright jewellery windows."
+  },
+  {
+   "n": 33,
+   "id": "spice_souk",
+   "name": "Spice Souk",
+   "ar": "سوق التوابل",
+   "hi": "स्पाइस सूक",
+   "x": -366,
+   "y": 2453,
+   "kind": "souk",
+   "model": "spice_souk",
+   "inside": null,
+   "status": "open",
+   "status_src": "Public place, no gate and no opening hours",
+   "src": "Footway named Spice Souk, OpenStreetMap shape in the map data (Overture, 2026)",
+   "look": "Open sacks of spices stand in front of small shops under a timber roof."
+  },
+  {
+   "n": 34,
+   "id": "perfume_souk",
+   "name": "Perfume Souk",
+   "ar": "سوق العطور",
+   "hi": "परफ़्यूम सूक",
+   "x": -20.1,
+   "y": 2833.2,
+   "kind": "souk",
+   "model": "perfume_souk",
+   "inside": null,
+   "status": "open",
+   "status_src": "Public place, no gate and no opening hours",
+   "src": "Sikkat Al Khail Road between the perfume shops of the map data. The souk has no shape of its own there",
+   "look": "Perfume and oud shops with lit windows line both sides of the street."
+  },
+  {
+   "n": 35,
+   "id": "textile_souk",
+   "name": "Textile Souk",
+   "ar": "سوق الأقمشة",
+   "hi": "टेक्सटाइल सूक",
+   "x": -655,
+   "y": 2150.1,
+   "kind": "souk",
+   "model": "textile_souk",
+   "inside": null,
+   "status": "open",
+   "status_src": "Public place, no gate and no opening hours",
+   "src": "OpenStreetMap shape in the map data (Overture, 2026)",
+   "look": "A tall wooden arcade covers the lane; every shop shows cloth and scarves."
+  },
+  {
+   "n": 37,
+   "id": "coffee_museum",
+   "name": "Coffee Museum",
+   "ar": "متحف القهوة",
+   "hi": "कॉफ़ी म्यूज़ियम",
+   "x": 33.5,
+   "y": 2056.2,
+   "kind": "museum",
+   "model": "coffee_museum",
+   "inside": null,
+   "status": "open",
+   "status_src": "Open in January 2026, The National, 9 January 2026",
+   "src": "OpenStreetMap shape in the map data (Overture, 2026); museum point of the map beside it",
+   "look": "A courtyard house with a wind tower; a brass coffee pot stands beside the door."
+  },
+  {
+   "n": 38,
+   "id": "jumeirah_mosque",
+   "name": "Jumeirah Mosque",
+   "ar": "مسجد جميرا",
+   "hi": "जुमेरा मस्जिद",
+   "x": -3509.5,
+   "y": -1209.8,
+   "kind": "mosque",
+   "model": "jumeirah_mosque",
+   "inside": null,
+   "status": "open",
+   "status_src": "Guided visits from Saturday to Thursday, https://cultures.ae and https://www.bayut.com/mybayut/all-about-jumeirah-mosque-dubai/",
+   "src": "OpenStreetMap shape in the map data (Overture, 2026)",
+   "look": "A cream stone mosque with a large carved dome between two minarets."
+  },
+  {
+   "n": 39,
+   "id": "grand_mosque_bur_dubai",
+   "name": "Grand Mosque, Bur Dubai",
+   "ar": "مسجد دبي الكبير، بر دبي",
+   "hi": "ग्रैंड मस्जिद, बर दुबई",
+   "x": -321.9,
+   "y": 2124,
+   "kind": "mosque",
+   "model": "grand_mosque",
+   "inside": null,
+   "status": "open",
+   "status_src": "Mosque in use. Visitors see it from outside",
+   "src": "OpenStreetMap shape in the map data (Overture, 2026)",
+   "look": "Fifty four domes cover the roof and one 70 m minaret stands at the corner."
+  },
+  {
+   "n": 40,
+   "id": "iranian_mosque_satwa",
+   "name": "Iranian Mosque, Satwa",
+   "ar": "مسجد الإمام الحسين الإيراني، السطوة",
+   "hi": "ईरानी मस्जिद, सतवा",
+   "x": -3189.4,
+   "y": -1586,
+   "kind": "mosque",
+   "model": "iranian_mosque",
+   "inside": null,
+   "status": "open",
+   "status_src": "Mosque in use. Visitors see it from outside",
+   "src": "Imam Hussein Mosque, OpenStreetMap shape in the map data (Overture, 2026)",
+   "look": "Blue Persian tiles cover every wall, and turquoise caps top two minarets."
+  },
+  {
+   "n": 73,
+   "id": "museum_of_illusions",
+   "name": "Museum of Illusions",
+   "ar": "متحف الأوهام",
+   "hi": "म्यूज़ियम ऑफ़ इल्यूज़न्स",
+   "x": 701.6,
+   "y": 1962.7,
+   "kind": "museum",
+   "model": null,
+   "inside": "Al Seef",
+   "status": "closed",
+   "status_src": "Closed for good in August 2026, https://www.khaleejtimes.com/uae/dubai-museum-of-illusions-closes-permanently-al-seef-bur-dubai",
+   "src": "Not in the map data. Its address was Al Seef, unit P3-17-1; this point is a street of Al Seef, not the door",
+   "look": "The museum left this street in August 2026; shops and houses of Al Seef remain."
+  }
+ ]
+}

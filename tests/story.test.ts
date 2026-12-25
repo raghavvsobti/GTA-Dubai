@@ -1,0 +1,43 @@
+import { describe, expect, test } from 'vitest';
+import { Story, type Host } from '../src/game/story/engine';
+import { LOOK, type Beat, type Script, type StoryState, type Text } from '../src/game/story/types';
+import { mergeProfiles } from '../server/merge';
+import { newProfile, readProfile } from '../src/game/save';
+
+const T = (en: string): Text => ({ en, ar: en, hi: en }), L = (...en: string[]) => en.map(e => ({ who: 'friend' as const, text: T(e) }));
+const base = (id: string, o: object = {}) => ({ id, chapter: 'c', day: 1, title: T(id), goal: T(id), ...o });
+const beats = [
+  base('land', { t: 'scene', at: { name: '', x: 0, y: 0, kind: 'point' }, hour: 18, cast: [], lines: L('a', 'b') }), base('ring', { t: 'call', from: 'friend', lines: L('c', 'd'), money: -100 }), base('taxi', { t: 'ride', mission: 's-taxi', lines: L('e') }),
+  base('flat', { t: 'choice', from: 'friend', ask: T('?'), options: [{ id: 'x', text: T('x'), money: -500, home: 'deira', reply: L('ok', 'go') }, { id: 'y', text: T('y') }] }), base('file', { t: 'chat', from: 'friend', lines: L('f'), gives: 'learner' }),
+  base('paper', { t: 'theory', kind: 'practice' }), base('exam', { t: 'theory', kind: 'test' }), base('cones', { t: 'yard', tasks: ['hill'], test: true }), base('road', { t: 'drive', mission: 's-road', pass: 80, exam: 'road', gives: 'licence', lines: L('left', 'right') }), base('end', { t: 'card', text: T('.') }),
+] as Beat[];
+const script: Script = { chapters: [{ id: 'c', title: T('c'), place: T('p') }], beats };
+function setup() {
+  let s: StoryState | null = null; const log: string[] = [], purse = { money: 6000, home: 'karama' };
+  const host: Host = { load: () => s, save: (q, o = {}) => { s = q; purse.money += o.money ?? 0; purse.home = o.home ?? purse.home; }, show: (k, b) => { log.push(`${k}:${b?.id ?? ''}`); }, drive: async b => { log.push(`drive:${b.id}`); } };
+  const y = new Story(script, host); y.begin(LOOK); return { y, log, purse, state: () => s! };
+}
+const DONE = { completed: true, score: 95, critical: false, km: 3, min: 8 };
+
+describe('story', () => {
+  test('from landing to the licence, step by step', async () => {
+    const { y, log, purse, state } = setup(); expect(y.licence).toBe('none'); expect(y.view.value.beat!.id).toBe('land');
+    await y.play(); expect(log.at(-1)).toBe('scene:land'); expect(y.view.value.line).toBe(0); y.next(); y.next();
+    expect(log.at(-1)).toBe('phone:ring'); expect(y.view.value.call).toMatchObject({ ringing: true, line: null }); y.next(); expect(y.view.value.beat!.id).toBe('ring'); y.answer(); expect(y.view.value.call!.line!.text.en).toBe('c'); y.next(); y.next(); expect(purse.money).toBe(5900);
+    expect(log.at(-1)).toBe('menu:taxi'); await y.play(); expect(log.at(-1)).toBe('drive:taxi'); expect(y.result(DONE)).toBe(true); expect(y.flows).toBe(true); expect(state().unread).toEqual(['flat']);
+    await y.play(); expect(state().unread).toEqual([]); y.next(); expect(y.view.value.beat!.id).toBe('flat'); y.choose('x'); y.choose('y'); expect(purse).toEqual({ money: 5400, home: 'deira' }); y.next(); expect(y.view.value.beat!.id).toBe('flat'); y.next();
+    expect(log.at(-1)).toBe('phone:file'); y.next(); expect(y.licence).toBe('learner'); await y.play(); y.theory(40, false); await y.play(); y.theory(50, false); expect(y.view.value.beat!.id).toBe('exam'); expect(y.view.value.failed).toBe(true); await y.play(); expect(y.view.value.failed).toBe(false); y.theory(90, true);
+    expect(state().tests.theory).toEqual({ tries: 2, best: 90, passed: true }); await y.play(); expect(y.result({ ...DONE, critical: true })).toBe(false); expect(y.result(DONE)).toBe(true);
+    await y.play(); expect(y.result({ ...DONE, score: 70 })).toBe(false); expect(y.licence).toBe('learner'); expect(y.result(DONE)).toBe(true); expect(y.licence).toBe('full'); expect(state().tests.road).toEqual({ tries: 2, best: 95, passed: true });
+    await y.play(); y.next(); expect(state().beat).toBe(''); expect(y.view.value.progress).toBe(1); expect(y.view.value.beat).toBeNull();
+  });
+  test('the person beside you talks along the way, one line at a time', async () => {
+    const { y } = setup(); y.view.value.state!.beat = 'road'; await y.play(); y.rewind(); const seen: string[] = []; for (let i = 0; i <= 600; i++) { y.tick(.1, i / 600); const l = y.view.value.call?.line?.text.en; if (l && seen.at(-1) !== l) seen.push(l); } expect(seen).toEqual(['left', 'right']);
+  });
+  test('hanging up keeps the call open', async () => { const { y, log } = setup(); await y.play(); y.next(); y.next(); y.hangUp(); expect(log.at(-1)).toBe('menu:null'.replace('null', '')); expect(y.view.value.beat!.id).toBe('ring'); expect(y.view.value.call).toBeNull(); });
+  test('a player without a story has a licence', () => { const { y } = setup(); y.skip(); expect(y.licence).toBe('full'); expect(y.view.value.state).toBeNull(); });
+  test('old saves keep their licence, and two devices keep the further story', () => {
+    const p = newProfile('A'), { story: _s, ...old } = p; void _s; expect(readProfile(JSON.stringify(old))!.story ?? null).toBeNull(); const { y, state } = setup(); const a = { ...p, story: state() }; void y; const b = { ...p, story: { ...state(), beat: 'ring', done: { land: '2026-12-25' } } };
+    expect(readProfile(JSON.stringify(b))!.story).toEqual(b.story); expect(mergeProfiles(a, a, b).story!.beat).toBe('ring'); expect(mergeProfiles(a, b, a).story!.beat).toBe('ring'); expect(mergeProfiles(p, p, b).story!.beat).toBe('ring'); expect(mergeProfiles(b, { ...p, updated: '2030-01-01T00:00:00Z' }, b).story).toBeNull();
+  });
+});
