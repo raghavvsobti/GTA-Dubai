@@ -40,8 +40,8 @@ def feeder(m, near):
 
 
 def glyph_p(m, x, y, z, h, s):
-    """The letter P from a stem and a bow."""
-    w = h * .17; m.add(box((x, y + h * .22, z), (.006, w, h)), s); m.add(tube([(x, y + h * .2 - r * math.sin(a), z + h * .23 + h * .19 * math.cos(a)) for a, r in ((t, h * .34) for t in np.linspace(0, pi, 9))], w * .5, 5), s, angle=70)
+    """The letter P from a stem and a bow. It reads right from the side of x that it stands on."""
+    k = 1 if x < 0 else -1; w = h * .17; m.add(box((x, y + k * h * .22, z), (.006, w, h)), s); m.add(tube([(x, y + k * (h * .2 - r * math.sin(a)), z + h * .23 + h * .19 * math.cos(a)) for a, r in ((t, h * .34) for t in np.linspace(0, pi, 9))], w * .5, 5), s, angle=70)
 
 
 def meter(m, near):

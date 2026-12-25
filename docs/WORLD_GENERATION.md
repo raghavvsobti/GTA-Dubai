@@ -34,6 +34,7 @@ What is real and what is not:
 Rules for placement:
 
 - Parked cars stay out of lanes and crossings, 8 m from junctions, and away from bays and start points of missions. Main roads get none at the kerb.
+- In dense districts cars also stand in forecourts, nose to the wall, as they do in Al Karama.
 - Trees stay off lanes, buildings, crossings and the view on signs and signals.
 - A tile checks its edge against its neighbours, so nothing overlaps there.
 - Parked cars are solid for you. Traffic never drives where they stand, and people walk round them.
@@ -54,6 +55,19 @@ Rules for placement:
 ### Drawing
 
 `src/render/street.ts` draws everything in about ten calls: one batch for plants, one for furniture, one for parked cars, one for bays, one for far trees and one for street names. Each object picks its own level of detail. Trees beyond about 100 m are pictures that turn to you. Leaves move in the wind and let sunlight through. Smooth leaf edges need MSAA, so the low tier has hard edges. The setting `props` of each tier decides how far you see small things and how many there are.
+
+Measured cost, shadows included:
+
+| Place | Tier | Draw calls without | with | Triangles without | with |
+|---|---|--:|--:|--:|--:|
+| Al Karama, start | high | 183 | 195 | 3,273,000 | 3,671,000 |
+| Al Karama, full street | high | 193 | 204 | 3,358,000 | 3,763,000 |
+| Sheikh Zayed Road | high | 208 | 216 | 1,234,000 | 1,424,000 |
+| Villa street, Jumeirah | high | 184 | 192 | 990,000 | 1,411,000 |
+| Villa street, Jumeirah | ultra | 220 | 228 | 1,168,000 | 1,769,000 |
+| Al Karama, full street | low | 72 | 77 | 463,000 | 506,000 |
+
+The full street in Al Karama was measured last. The other rows are from just before parked cars switched to simpler shapes at a shorter distance, so they are upper values.
 
 ## Streaming
 
