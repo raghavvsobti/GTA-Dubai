@@ -48,6 +48,13 @@ def parts_of(r, osm):
 def part_at(parts, t):
     return next((p for p in parts if p[0] <= t <= p[1]), None) or min(parts, key=lambda p: min(abs(p[0] - t), abs(p[1] - t)))
 
+def closed_at(r, part, t):
+    """Flags that keep cars off a piece. Overture files construction=minor under construction, but in OpenStreetMap the
+    tag means small works on a road that stays open. A road that is shut is highway=construction."""
+    fl = flags_at(r["road_flags"], t) & {"is_under_construction", "is_abandoned", "is_indoor"}; tags = part[4]
+    if tags.get("construction") == "minor" and tags.get("highway", "construction") not in ("construction", "proposed"): fl -= {"is_under_construction"}
+    return fl
+
 def access_at(rules, t, tags):
     """(one-way direction, private, closed to cars) at one point of a segment. The most specific OSM key wins."""
     car = next((tags[k] for k in ("motorcar", "motor_vehicle", "vehicle", "access") if tags.get(k)), None) if tags else None
@@ -171,8 +178,8 @@ def main():
     for r, g in zip(rows, geoms):
         parts = parts_of(r, osm); why = None
         for p in parts:
-            m = (p[0] + p[1]) / 2; fl = flags_at(r["road_flags"], m)
-            q = "construction_or_indoor" if fl & {"is_under_construction", "is_abandoned", "is_indoor"} else "motor_ban" if access_at(r["access_restrictions"], m, p[4])[2] else None
+            m = (p[0] + p[1]) / 2
+            q = "construction_or_indoor" if closed_at(r, p, m) else "motor_ban" if access_at(r["access_restrictions"], m, p[4])[2] else None
             if not q: why = None; break
             why = q
         if why: skipped[why] += 1; continue
@@ -262,7 +269,7 @@ def main():
             i0 = int(np.argmin(np.abs(scum - k0))); i1 = int(np.argmin(np.abs(scum - k1)))
             if i1 <= i0: continue
             pts = S[i0:i1 + 1]; mid = (k0 + k1) / 2 / total; ff = flags_at(r["road_flags"], mid); v = values(part_at(parts, mid), mid)
-            if v["banned"] or ff & {"is_under_construction", "is_abandoned", "is_indoor"}: skipped["pieces"] += 1; continue
+            if v["banned"] or closed_at(r, part_at(parts, mid), mid): skipped["pieces"] += 1; continue
             na, nb = node(cuts[k0], pts[0]), node(cuts[k1], pts[-1])
             pts = pts.copy(); pts[0] = node_xy[na]; pts[-1] = node_xy[nb]
             lev = rule_at(r["level_rules"], mid) or 0; ow, f, cf = v["ow"], v["f"], v["cf"]
@@ -284,7 +291,7 @@ def main():
 
     fill_names(E, name_list)
     dead = drop_dead_arrows(E)
-    n, stale = overrides.apply_edges(E, overrides.load("edge.set", "edge.close")); log("corrections applied to", n, "edges")
+    n, stale = overrides.apply_edges(E, overrides.load("edge.set", "edge.close"), name_list); log("corrections applied to", n, "edges")
     fill_from_neighbours(E, dead)
     solve_elevation(E, node_xy, ter, dubai)
 

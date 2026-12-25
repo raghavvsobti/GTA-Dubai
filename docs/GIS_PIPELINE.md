@@ -19,7 +19,7 @@
 Overture joins several OSM ways into one segment. The pipeline cuts each segment where the way changes, so every edge reads the tags of its own way.
 
 - Limits: `maxspeed:forward` or `maxspeed:backward`, then `maxspeed`, then the Overture rule. Truck limits never count. Two different values for one road make the limit an estimate.
-- Access: the most specific key wins, for example `motor_vehicle` over `access`. A road under construction is closed.
+- Access: the most specific key wins, for example `motor_vehicle` over `access`. A road that is `highway=construction` is closed. `construction=minor` means small works on an open road, so it stays in the map.
 - Lanes: see `LANE_INTELLIGENCE.md`.
 - Signs: the text sits on the way behind the fork. The pipeline puts it on the road that leads to the fork, in the order of the tag.
 - Names: a road piece with only an Arabic name gets the English spelling that the same Arabic name has elsewhere, when at least 80 % of its pieces agree.
