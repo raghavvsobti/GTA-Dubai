@@ -43,7 +43,7 @@ Nobody has deployed this yet. `vercel build` ran on a part of the map and packed
 
 1. **Database.** Create a free project at [Neon](https://neon.com) in the region Frankfurt. Copy the *pooled* connection string. It starts with `postgresql://` and ends with `sslmode=require`.
 2. **Project.** In Vercel choose *Add New, Project* and import the Git repository. `vercel.json` sets the commands, the folder, the region and the headers. Change nothing there.
-   The production branch is `main`. Vercel builds only commits with `[deploy]` in the message.
+   The production branch is `main`. Vercel builds only commits with `[deploy]` in the message. If Vercel hands over no message, it builds.
 3. **Variable.** Add `DATABASE_URL` with the connection string, as a secret, for Production. Give Preview another database, or leave it out there.
 4. **Deploy.** The build takes the map from the repository. The first call makes the tables.
 5. **Check.** `https://your-site/api/v1/health` answers `{"ok":true}`. The code `setup` means that the variable is missing. The code `database` means that the address is wrong or the database is down.
