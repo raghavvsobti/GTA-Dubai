@@ -1,4 +1,5 @@
 /** Fake game for interface work. Real road graph when it is built, believable player data around it. */
+import { lifeOf, mayGo, moveTo } from '../../game/life';
 import type { SyncApi, SyncState } from '../../game/sync';
 import { Story } from '../../game/story/engine';
 import { RoadGraph, type Route, type Snap } from '../../core/graph';
@@ -90,6 +91,7 @@ export async function createMock(lang: Lang): Promise<GameApi & { drive(on: bool
   const stand = new Store<Stand | null>(null);
   const book = new SightBook({ profile: () => prof, hud, lang: () => api.settings.value.lang, scene: () => { throw new Error('no scene here'); }, car: () => null, home: () => KARAMA, note: t => log('note', t), guide: t => log('guide', t), visit: () => new Promise(q => setTimeout(q, 700)), leave: () => {}, sky: () => {} });
   const file = await fetch('/world/sights.json').then(r => r.json()).catch(() => null); if (file) MISSIONS.push(...book.load(file));
+  const lifeState = new Store(lifeOf(prof.value)); prof.subscribe(p => lifeState.set(lifeOf(p)));
   const api: GameApi & { drive(on: boolean): void; stand: Store<Stand | null> } = {
     hud, screen, profile: prof, settings: new Store(settings(lang)), loading: new Store({ stage: '', pct: 62 }), result: new Store<JourneyResult | null>(result(path)), preview: new Store<MissionPreview | null>(null), activeRoute: new Store<Route | null>(main), error: new Store('The graphics context was lost.'),
     sights: book, graph, cars: CARS, properties: HOMES, missions: MISSIONS, lessons: LESSONS, manifest, go, drive: on => { driving = on; },
@@ -105,6 +107,7 @@ export async function createMock(lang: Lang): Promise<GameApi & { drive(on: bool
     coverage: async () => rows,
     offline: { regions: new Store([{ id: 'a', name: 'Al Karama and Bur Dubai', tiles: 40, mb: 6.4, have: 40 }, { id: 'b', name: 'Downtown and Business Bay', tiles: 60, mb: 11, have: 22 }, { id: 'c', name: 'All of Dubai', tiles: 2400, mb: 310, have: 0 }]), download: async id => log('download', id), remove: async id => log('remove', id) },
     sync: mockSync(),
+    room: (id, x, y) => log('room', id, x, y), life: { state: lifeState, move: id => { const n = moveTo(prof.value, id); if (n) prof.set(n); return !!n; }, go: (id, way) => { log('out', id, way); return mayGo(prof.value, id, way); }, closeNote: () => prof.patch({ life: { ...lifeOf(prof.value), note: null } }) },
     openLook: () => go('create'), frameHero: () => {}, exportSave: () => JSON.stringify(prof.value), importSave: s => s.startsWith('{'), wipe: () => go('onboarding'),
   };
   return api;

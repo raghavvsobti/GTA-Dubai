@@ -6,7 +6,7 @@ import { CallView } from './Call';
 import { DocCard, DocSlot, Shot } from './Docs';
 import { Face } from './Face';
 import { Failed, Money } from './Goal';
-import { calls, chapters, live, pause, steps, threads, verb, wallet, type Doc, type Live, type Status, type Thread } from './logic';
+import { calls, chapters, live, papers, pause, steps, threads, verb, wallet, type Doc, type Live, type Status, type Stop, type Thread } from './logic';
 import { Dashes, Glyph, useAdvance, useFocus, useMedia, useWord, type GlyphName } from './parts';
 import { Transcript } from './Talk';
 import { nameOf, roleOf, say, type Word } from './words';
@@ -15,11 +15,13 @@ export interface PhoneProps { view: StoryView; script: Script; name: string; onP
 type App = 'messages' | 'calls' | 'documents' | 'todo';
 const APPS: [App, GlyphName][] = [['messages', 'chat'], ['calls', 'call'], ['documents', 'doc'], ['todo', 'list']];
 /** A chat or choice that already runs, so the phone opens on it. */
-const running = (v: StoryView): Who | null => { const b = v.beat; return b && v.state && (b.t === 'chat' && v.line >= 0 || b.t === 'choice' && !v.state.unread.includes(b.id)) ? b.from : null; };
+const running = (v: StoryView): Who | null => { const b = v.beat; return b && (v.state || v.visit) && (b.t === 'chat' && v.line >= 0 || b.t === 'choice' && (!!v.visit || !v.state!.unread.includes(b.id))) ? b.from : null; };
 
 /** The player's phone. On a low, wide screen it lies on its side and shows the home view next to an app. */
-export function Phone(p: PhoneProps) {
-  const { view, script, name } = p, { lang, fmt } = useUi(), t = useWord(), b = view.beat, side = useMedia('(max-height: 480px) and (min-width: 600px)'), talk = running(view);
+export function Phone(q: PhoneProps) {
+  // An evening out keeps no answers in the save, so the phone remembers the last one.
+  const [said, setSaid] = useState({ beat: '', id: '' }), view = useMemo(() => q.view.visit ? { ...q.view, picked: q.view.beat?.id === said.beat ? said.id : undefined } : q.view, [q.view, said]), p: PhoneProps = { ...q, view, onChoose: id => { if (view.visit && view.beat) setSaid({ beat: view.beat.id, id }); q.onChoose(id); } };
+  const { script, name } = p, { lang, fmt } = useUi(), t = useWord(), b = view.beat, side = useMedia('(max-height: 480px) and (min-width: 600px)'), talk = running(view);
   const [app, setApp] = useState<App | null>(talk ? 'messages' : null), [who, setWho] = useState<Who | null>(talk), [open, setOpen] = useState<string | null>(null), list = useMemo(() => threads(script, view), [script, view]), talking = !!view.call;
   // The next beat opens its own chat.
   useEffect(() => { const w = running(view); if (w) { setApp('messages'); setWho(w); } }, [b?.id, view.line >= 0]);
@@ -92,21 +94,29 @@ function Calls({ script, view, name, open, onOpen }: PhoneProps & { open: string
 }
 
 /** Cards that lie on top of each other. The open one shows its whole face. */
-function Wallet({ script, view, name }: PhoneProps) {
-  const { fmt } = useUi(), t = useWord(), all = wallet(script, view.state), have = all.filter(d => d.day !== null), [open, setOpen] = useState<Doc | null>(have.at(-1)?.id ?? null);
+function Wallet(p: PhoneProps) {
+  const { script, view, name } = p, { fmt } = useUi(), t = useWord(), all = wallet(script, view.state), have = all.filter(d => d.day !== null), [open, setOpen] = useState<Doc | null>(have.at(-1)?.id ?? null);
   return <><p class="st-hint">{t('wallet', { n: fmt.num(have.length), of: fmt.num(all.length) })}</p>
     <div class="st-wallet">{have.map(d => <button key={d.id} type="button" aria-expanded={d.id === open} onClick={() => setOpen(d.id)}><DocCard doc={d.id} name={name} look={view.state?.look} day={d.day} /></button>)}</div>
-    <div class="st-slots">{all.filter(d => d.day === null).map(d => <DocSlot key={d.id} doc={d.id} />)}</div></>;
+    <div class="st-slots">{all.filter(d => d.day === null).map(d => <DocSlot key={d.id} doc={d.id} />)}</div><Papers {...p} /></>;
 }
 
 const Mark = ({ s, n }: { s: Status; n?: string }) => <span class={`st-mark-${s}`} aria-hidden="true">{s === 'done' ? <Icon n="check" size={18} /> : n}</span>;
-/** The way to the licence, drawn as a road with a stop for each step. */
-function Todo({ script, view, name }: PhoneProps) {
-  const { lang, fmt } = useUi(), t = useWord(), s = view.state, way = steps(script, s), parts = chapters(script, s), les = s?.lessons;
+/** A way with stops, drawn as a road. */
+function Road({ way, kind, note }: { way: Stop[]; kind: 's' | 'p'; note?: (x: Stop) => string | null | undefined }) {
+  const { fmt } = useUi(), t = useWord();
+  return <ol class="st-road">{way.map((x, i) => { const n = note?.(x); return <li key={x.id} class={`is-${x.status}`} aria-current={x.status === 'now' ? 'step' : undefined}><Mark s={x.status} n={fmt.num(i + 1)} /><div><b>{t(`${kind}_${x.id}` as Word)}</b>{n && <small>{n}</small>}</div><span>{x.status === 'done' && x.day ? <><span class="st-aloud">{t('st_done')}, </span>{t('day', { n: fmt.num(x.day) })}</> : t(`st_${x.status}`)}</span></li>; })}</ol>;
+}
+/** From the contract to the Emirates ID. */
+const Papers = ({ script, view }: PhoneProps) => { const t = useWord(), way = papers(script, view.state); return <><h3>{t('papers')}</h3><Road way={way} kind="p" /></>; };
+/** The papers until the Emirates ID is there, then the way to the licence. */
+function Todo(p: PhoneProps) {
+  const { script, view, name } = p, { lang, fmt } = useUi(), t = useWord(), s = view.state, way = steps(script, s), parts = chapters(script, s), les = s?.lessons;
+  const first = papers(script, s).at(-1)!.status !== 'done';
   return <>
-    <h3>{t('path')}</h3>
+    {first && <Papers {...p} />}<h3>{t('path')}</h3>
     {!!les?.km && <p class="st-hint">{t('lessons', { d: fmt.dist(les.km * 1000), t: fmt.time(les.min * 60) })}</p>}
-    <ol class="st-road">{way.map((x, i) => <li key={x.id} class={`is-${x.status}`} aria-current={x.status === 'now' ? 'step' : undefined}><Mark s={x.status} n={fmt.num(i + 1)} /><div><b>{t(`s_${x.id}` as Word)}</b>{x.test && <small>{t('tries', { n: fmt.num(x.test.tries), b: fmt.num(x.test.best) })}</small>}</div><span>{x.status === 'done' && x.day ? <><span class="st-aloud">{t('st_done')}, </span>{t('day', { n: fmt.num(x.day) })}</> : t(`st_${x.status}`)}</span></li>)}</ol>
+    <Road way={way} kind="s" note={x => { const q = way.find(y => y.id === x.id)?.test; return q && t('tries', { n: fmt.num(q.tries), b: fmt.num(q.best) }); }} />
     <p class="st-hint">{t('not_rta')}</p>
     <h3>{t('story')}</h3><Dashes n={parts.length} at={parts.filter(c => c.status === 'done').length} />
     <ol class="st-chapters">{parts.map(({ chapter: c, status }) => <li key={c.id} class={`is-${status}`} aria-current={status === 'now' ? 'step' : undefined}><Mark s={status} /><div><b dir="auto">{say(c.title, lang, name)}</b><small dir="auto">{say(c.place, lang)}</small></div><span>{t(`st_${status}`)}</span></li>)}</ol>

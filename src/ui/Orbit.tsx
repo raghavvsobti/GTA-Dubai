@@ -23,7 +23,7 @@ export function Orbit({ cls = '', children }: { cls?: string; children?: preact.
 }
 
 let gl: boolean | undefined;
-function hasWebGL() {
+export function hasWebGL() {
   if (gl === undefined) { const c = document.createElement('canvas').getContext('webgl2'); gl = !!c; c?.getExtension('WEBGL_lose_context')?.loseContext(); }
   return gl;
 }
