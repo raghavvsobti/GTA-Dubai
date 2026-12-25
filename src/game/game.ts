@@ -175,7 +175,7 @@ export class Game implements GameApi {
   private spoken = '';
   private speakLine(l: Line) {
     const s = this.settings.value; if (!s.voice || l.who === 'hero' || l.who === 'system' || typeof speechSynthesis === 'undefined') return; const D = dict(s.lang), u = new SpeechSynthesisUtterance(l.text[s.lang].replaceAll('{name}', this.profile.value.name)), all = speechSynthesis.getVoices().filter(q => q.lang.replace('_', '-').toLowerCase().startsWith(D.voice.slice(0, 2).toLowerCase()));
-    u.lang = D.voice; const i = ['friend', 'instructor', 'hr', 'examiner', 'agent', 'clerk', 'driver', 'family'].indexOf(l.who); if (all.length) u.voice = all[Math.max(0, i) % all.length]; u.pitch = [1, 1.12, 1.2, .82, .94, 1.06, .88, 1.1][Math.max(0, i)]; u.rate = 1.02; u.volume = Math.min(1, s.volume + .2); this.speaking = performance.now(); speechSynthesis.speak(u);
+    u.lang = D.voice; const i = ['friend', 'instructor', 'hr', 'examiner', 'agent', 'clerk', 'driver', 'family', 'flatmate', 'guide'].indexOf(l.who); if (all.length) u.voice = all[Math.max(0, i) % all.length]; u.pitch = [1, 1.12, 1.2, .82, .94, 1.06, .88, 1.1, 1.04, .9][Math.max(0, i)]; u.rate = 1.02; u.volume = Math.min(1, s.volume + .2); this.speaking = performance.now(); speechSynthesis.speak(u);
   }
   private showScene(dt: number) { const S = this.s3, f = this.focus, l = this.screen.value === 'create' ? this.story.state?.look : null, k = l ? JSON.stringify(l) : ''; if (l && k !== this.dressed) { this.dressed = k; this.scene!.dress(l); } this.rig.holder.visible = false; if (!this.scene!.room) S.update(f.x, f.y, 0, 0, dt); this.scene!.step(dt, this.nightLevel(), this.settings.value.reduceMotion); }
 

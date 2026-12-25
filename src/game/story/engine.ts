@@ -115,4 +115,4 @@ export class Story implements StoryApi {
 }
 /** Seconds a line stays on show during a drive: enough to read it twice. */
 export const reading = (l: Line) => Math.max(4, Math.min(11, 1.8 + Math.max(...Object.values(l.text).map(t => t.length)) * .075));
-export const isWho = (w: string): w is Who => ['hero', 'friend', 'hr', 'agent', 'instructor', 'examiner', 'clerk', 'driver', 'family', 'system'].includes(w);
+export const isWho = (w: string): w is Who => ['hero', 'friend', 'hr', 'agent', 'instructor', 'examiner', 'clerk', 'driver', 'family', 'flatmate', 'guide', 'system'].includes(w);

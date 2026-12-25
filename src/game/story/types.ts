@@ -2,8 +2,8 @@
 import type { Lang, PlacePoint } from '../api';
 
 export type Text = Record<Lang, string>;
-/** hero = the player. friend = Arjun, who has lived here for six years. system = a text without a sender, such as an SMS from an authority in the game. */
-export type Who = 'hero' | 'friend' | 'hr' | 'agent' | 'instructor' | 'examiner' | 'clerk' | 'driver' | 'family' | 'system';
+/** hero = the player. friend = Arjun, who has lived here for six years. flatmate = Joel, who sleeps behind the thin wall. guide = Saif, who drives in the desert. system = a text without a sender, such as an SMS from an authority in the game. */
+export type Who = 'hero' | 'friend' | 'hr' | 'agent' | 'instructor' | 'examiner' | 'clerk' | 'driver' | 'family' | 'flatmate' | 'guide' | 'system';
 export type Licence = 'none' | 'learner' | 'full';
 export type Pose = 'stand' | 'talk' | 'listen' | 'phone' | 'text' | 'wave' | 'walk' | 'sit' | 'clipboard' | 'handshake' | 'luggage' | 'cheer';
 

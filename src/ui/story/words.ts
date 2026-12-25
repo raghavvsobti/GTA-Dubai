@@ -98,6 +98,8 @@ export const people: Record<Exclude<Who, 'hero'>, { name: Text; role: Text }> = 
   clerk: { name: T('Service desk', 'مكتب الخدمة', 'सेवा डेस्क'), role: T('Customer service', 'خدمة العملاء', 'ग्राहक सेवा') },
   driver: { name: T('Driver', 'السائق', 'ड्राइवर'), role: T('Taxi', 'سيارة أجرة', 'टैक्सी') },
   family: { name: T('Ma', 'أمي', 'माँ'), role: T('Home in India', 'البيت في الهند', 'भारत में घर') },
+  flatmate: { name: T('Joel', 'جويل', 'जोएल'), role: T('Behind the thin wall', 'خلف الجدار الرقيق', 'पतली दीवार के उस पार') },
+  guide: { name: T('Saif', 'سيف', 'सैफ़'), role: T('Desert guide', 'مرشد الصحراء', 'रेगिस्तान का गाइड') },
   system: { name: T('Text service', 'خدمة الرسائل', 'एसएमएस सेवा'), role: T('Automatic message', 'رسالة آلية', 'अपने-आप आया मैसेज') },
 };
 export const nameOf = (who: Who, lang: Lang, hero = '') => who === 'hero' ? hero || w('you', lang) : people[who].name[lang];

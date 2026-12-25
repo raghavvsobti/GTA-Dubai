@@ -46,6 +46,8 @@ const NAMED: Record<Exclude<Who, 'hero' | 'system'>, () => Person> = {
   clerk: () => ({ ...fromLook(L({ body: 'b', skin: 1, hair: 4, colour: 0 })), face: { long: -.4, nose: -.2, wide: -.2 }, tall: .98 }),
   driver: () => ({ ...fromLook(L({ skin: 4, hair: 0, outfit: 2 })), stache: true, stubble: .6, arms: false, wear: [['shirt', 0xcfd9cf, 'cotton'], ['trousers', INK, 'cotton'], ['formal', BLACK, 'leather']], face: { heavy: .6, nose: .4 }, tall: .97 }),
   family: () => ({ ...fromLook(L({ body: 'b', skin: 3, hair: 4, hairColour: 3, outfit: 3, colour: 3 })), brow: 0x4a4744, wear: [['kurta', CLOTH[3], 'silk'], ['trousers', 0xe6d9bd, 'cotton'], ['drape', CLOTH[4], 'silk'], ['formal', 0x6b4427, 'leather']], face: { heavy: .9, wide: .3, long: -.3 }, tall: .96 }),
+  flatmate: () => ({ ...fromLook(L({ skin: 1, hair: 2, outfit: 1, colour: 1 })), face: { wide: .4, long: -.3, nose: -.3 }, tall: .97 }),
+  guide: () => ({ ...fromLook(L({ skin: 2, hair: 0, beard: 2, outfit: 2, colour: 5 })), face: { long: .3, nose: .4 }, tall: 1.02 }),
 };
 const rng = (s: number) => () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 /** A passer-by. The same seed gives the same person. */

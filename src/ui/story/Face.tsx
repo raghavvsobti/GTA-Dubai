@@ -20,6 +20,8 @@ export const CAST: Record<Exclude<Who, 'hero' | 'system'>, Person> = {
   clerk: { look: L({ body: 'b', skin: 1, hair: 4, outfit: 0, colour: 0 }), back: '#6fa7a4', lanyard: '#147078' },
   driver: { look: L({ skin: 4, hair: 0, outfit: 2, colour: 0 }), back: '#cf8a5e', cloth: '#cfd9cf', tash: true, badge: true },
   family: { look: L({ body: 'b', skin: 3, hair: 4, hairColour: 3, outfit: 3, colour: 3 }), back: '#e7d3b0', drape: '#d39a2d', rings: true },
+  flatmate: { look: L({ skin: 1, hair: 2, outfit: 1, colour: 1 }), back: '#a9c9dc' },
+  guide: { look: L({ skin: 2, hair: 0, beard: 2, outfit: 2, colour: 5 }), back: '#e0b070' },
 };
 /** The colour behind a person, also for the name in a chat list. */
 export const backOf = (who: Who) => who === 'hero' ? '#f3d59b' : who === 'system' ? '#0b2a33' : CAST[who].back;
