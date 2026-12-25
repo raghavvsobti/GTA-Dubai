@@ -34,7 +34,7 @@ function outward(g: Prim, c: V3 = [0, 1, 0]): Prim {
 /** Dark hairline on the body side following a door polygon. */
 function shutLine(b: Buf, S: Surface, poly: Style['doors'][number], w = 0.006) {
   const o = outline(poly, 0.05, 2), P: V3[] = [], N: V3[] = []; const flush = () => { for (let i = 0; i + 1 < P.length; i++) { const a = P[i], c = P[i + 1], n = N[i], dx = c[0] - a[0], dy = c[1] - a[1], l = Math.hypot(dx, dy) || 1, u: V3 = [-dy / l * w, dx / l * w, 0]; const g = quad([a[0] - u[0], a[1] - u[1], a[2]], [c[0] - u[0], c[1] - u[1], c[2]], [c[0] + u[0], c[1] + u[1], c[2]], [a[0] + u[0], a[1] + u[1], a[2]]); for (let k = 0; k < g.n.length; k += 3) { g.n[k] = n[0]; g.n[k + 1] = n[1]; g.n[k + 2] = n[2]; } const f = outward(g, [a[0], a[1], 0]); f.n = f.n.map((q, k) => n[k % 3]); b.addSym(f, { ...ST.gap }); } P.length = 0; N.length = 0; };
-  for (let i = 0; i < o.length; i++) { const p = o[i], q = o[(i + 1) % o.length], m = Math.max(1, Math.round(Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.2)); for (let j = 0; j < m; j++) { const x = mix(p[0], q[0], j / m), y = mix(p[1], q[1], j / m); if (y > S.d.shl(x) - 0.03 || y < S.d.low(x) + 0.05) { flush(); continue; } const W = S.wall(x, y); P.push([x, y, W[2] + 0.006]); N.push([0, 0.05, 1]); } }
+  for (let i = 0; i < o.length; i++) { const p = o[i], q = o[(i + 1) % o.length], m = Math.max(1, Math.round(Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.2)); for (let j = 0; j < m; j++) { const x = mix(p[0], q[0], j / m), y = mix(p[1], q[1], j / m); if (y > S.d.shl(x) - 0.03 || y < S.d.low(x) + 0.05) { flush(); continue; } const W = S.skin(x, y); P.push([x, y, W[2] + 0.006]); N.push([0, 0.05, 1]); } }
   flush();
 }
 function carBody(d: BodySpec, st: Style, lv: 0 | 1): { b: Buf; S: Surface } {
@@ -49,11 +49,11 @@ function carBody(d: BodySpec, st: Style, lv: 0 | 1): { b: Buf; S: Surface } {
   if (lv === 0) {
     for (const p of st.doors) shutLine(b, sh.S, p);
     b.addSym(rbox(0.12, 0.13, 0.19, 0.04), PAINT, T(mx, my2, mz + 0.03)); b.addSym(quad([mx - 0.062, my2 - 0.05, mz - 0.05], [mx - 0.062, my2 - 0.05, mz + 0.11], [mx - 0.062, my2 + 0.05, mz + 0.11], [mx - 0.062, my2 + 0.05, mz - 0.05]), { c: 0x8d979f, r: 0.05, m: 1 }); b.addSym(box(0.05, 0.03, 0.14), BLK, T(mx + 0.01, my2 - 0.06, mz - 0.09));
-    for (const [x, y] of st.handles) b.addSym(box(0.2, 0.022, 0.02), { c: 0x9da2a7, r: 0.3, m: 0.8 }, T(x, y, sh.S.wall(x, y)[2] + 0.008));
+    for (const [x, y] of st.handles) b.addSym(box(0.2, 0.022, 0.02), { c: 0x9da2a7, r: 0.3, m: 0.8 }, T(x, y, sh.S.skin(x, y)[2] + 0.008));
     if (st.roofRails) for (const e of [-1, 1]) b.add(tube([[0.15, d.railY(0.15) + 0.04, e * (d.railZ(0) - 0.02)], [-0.6, d.railY(-0.6) + 0.07, e * (d.railZ(-0.6) - 0.02)], [-1.6, d.railY(-1.6) + 0.03, e * (d.railZ(-1.6) - 0.02)]], 0.014, 4), { c: 0x8f949a, r: 0.35, m: 0.9 });
   } else b.addSym(box(0.1, 0.12, 0.18), PAINT, T(mx, my2, mz + 0.03));
   b.add(box(d.L - 1, 0.02, d.plan(0) * 2 - 0.3), ST.under, T(0, d.low(0) + 0.03, 0));
-  for (const [x, y] of [[sh.S.wall(sh.S.sAt(0), st.plateF)[0] + 0.012, st.plateF], [sh.S.wall(sh.S.sAt(0, true), st.plateR)[0] - 0.012, st.plateR]] as V2[]) if (lv === 0) b.add(box(0.012, 0.11, 0.52), { c: 0xe9e9e4, r: 0.45 }, T(x, y, 0));
+  for (const [x, y] of [[sh.S.skin(sh.S.sAt(0), st.plateF)[0] + 0.012, st.plateF], [sh.S.skin(sh.S.sAt(0, true), st.plateR)[0] - 0.012, st.plateR]] as V2[]) if (lv === 0) b.add(box(0.012, 0.11, 0.52), { c: 0xe9e9e4, r: 0.45 }, T(x, y, 0));
   return { b, S: sh.S };
 }
 function carWheels(b: Buf, d: BodySpec, w: WheelStyle, lv: Level, at: V2[]) {

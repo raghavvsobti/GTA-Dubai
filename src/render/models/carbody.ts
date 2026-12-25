@@ -10,6 +10,8 @@ import { exporting, Buf, Curve, Prim, Sty, V2, V3, clamp, curve, latheZ, mix, ou
 export interface Vert { x: number; y: number; z: number; nx: number; ny: number; nz: number; s: number; v: number; af: number; ar: number }
 export interface Skin { v: Vert[]; t: number[] }
 export type Fn = (q: Vert) => number;
+/** Relief on the skin, positive outwards. side reads (x, y), front and rear read (distance round the body from the centre, y). A poly is a raised field that falls to 0 over `soft`, a line is a crease that runs along y(x) between `x`. */
+export interface Bump { on: 'side' | 'front' | 'rear'; poly?: (V2 | V3)[]; line?: V2[]; x?: V2; h: number; soft: number; /** crease: share of the fall above the line */ up?: number }
 
 export interface BodySpec {
   L: number; H: number; xF: number; xR: number; wheelR: number; archR: number; zWheel: number; tyreW: number;
@@ -27,16 +29,24 @@ export interface BodySpec {
   beltIn: number; beltUp: number;
   railY: Curve; railZ: Curve; roofY: Curve;
   glassBulge: number; roofBulge: number; hoodP: number; deckP: number; z2F: number; z2R: number;
+  bumps?: Bump[]; /** Relief of the bonnet by (x, z). */ hoodF?: (x: number, z: number) => number; /** Flat width of the wheel arch flare and the fall behind it. */ flareW?: number; flareS?: number; /** 2 is a round arch, more makes it square. */ archP?: number;
 }
+/** Distance to the edge of a wheel arch, negative inside. */
+export const archD = (d: BodySpec, x: number, y: number, xa: number) => { const p = d.archP ?? 2; return (p === 2 ? Math.hypot(x - xa, y - d.wheelR) : Math.pow(Math.pow(Math.abs(x - xa), p) + Math.pow(Math.abs(y - d.wheelR), p), 1 / p)) - d.archR; };
 
 const V_LOW = 0, V_SILL = 0.16, V_CRS = 0.34, V_CHR = 0.68, V_B = 1.14, V_R = 1.6;
 
 export class Surface {
   sF: number; sR: number; private afT: Float64Array; private arT: Float64Array; private sN = 400; Ltot: number;
+  private bumps: { on: Bump['on']; f: (a: number, y: number) => number; x0: number; x1: number; y0: number; y1: number }[] = [];
   constructor(public d: BodySpec) {
     this.sF = d.L / 2; this.sR = -d.L / 2; const N = this.sN; const a = new Float64Array(N + 1); let prev = this.wall(this.sF, 0.6);
     for (let i = 1; i <= N; i++) { const q = this.wall(mix(this.sF, this.sR, i / N), 0.6); a[i] = a[i - 1] + Math.hypot(q[0] - prev[0], q[2] - prev[2]); prev = q; }
     this.afT = a; this.Ltot = a[N]; this.arT = a.map(q => a[N] - q);
+    for (const b of d.bumps ?? []) {
+      if (b.poly) { const o = outline(b.on === 'side' ? b.poly : b.poly.map(q => q[0] === 0 ? [-0.4, q[1], 0] as V3 : q), 0.02), sd = sdPoly(o), xs = o.map(q => q[0]), ys = o.map(q => q[1]); this.bumps.push({ on: b.on, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys), f: (x, y) => { const q = sd(x, y); return q >= 0 ? 0 : b.h * sstep(0, b.soft, -q); } }); }
+      else { const l = curve(b.line!), [x0, x1] = b.x ?? [-9, 9], u = b.soft * (b.up ?? 0.25); this.bumps.push({ on: b.on, x0, x1, y0: -9, y1: 9, f: (x, y) => { const t = y - l(x); return b.h * Math.exp(-(t > 0 ? t / u : -t / b.soft)) * sstep(x0, x0 + 0.2, x) * sstep(x1, x1 - 0.2, x); } }); }
+    }
   }
   af(s: number) { const u = clamp((this.sF - s) / (this.sF - this.sR), 0, 1) * this.sN, i = Math.min(this.sN - 1, Math.floor(u)); return mix(this.afT[i], this.afT[i + 1], u - i); }
   /** Station at arc distance a from the front (positive) or rear (rear = true) centre. */
@@ -51,7 +61,7 @@ export class Surface {
     else if (y < y3) ins = H(y2, y3, i2, 0, sc, -e);
     else ins = H(y3, y4, 0, i4, 0.1, s4);
     let w = d.plan(x) - ins;
-    for (const xa of [d.xF, d.xR]) { const r = Math.hypot(x - xa, (y - d.wheelR) * 1.0), q = (r - d.archR) / 0.11; if (q < 3 && y > d.wheelR * 0.7) w += d.flare * Math.exp(-q * q); }
+    for (const xa of [d.xF, d.xR]) { const r = archD(d, x, y, xa) - (d.flareW ?? 0), q = Math.max(r, d.flareW ? 0 : -9) / (d.flareS ?? 0.11); if (q < 3 && y > d.wheelR * 0.5) w += d.flare * (d.flareW ? 1 - sstep(0, 1, q) : Math.exp(-q * q)); }
     return w;
   }
   wall(s: number, y: number): V3 {
@@ -60,9 +70,15 @@ export class Surface {
     if (s < d.cR) { const p = (1 - (d.cR - s) / (d.cR - this.sR)) * Math.PI / 2, c = Math.cos(p), q = Math.sin(p), r = Math.pow(Math.pow(c, d.nR) + Math.pow(q, d.nR), -1 / d.nR), x = d.cR + (d.tail(y) - d.cR) * r * c; return [x, y, this.width(s, x, y) * r * q]; }
     return [s, y, this.width(s, s, y)];
   }
+  /** The wall with its relief, moved along the horizontal normal. */
+  skin(s: number, y: number): V3 {
+    const p = this.wall(s, y); if (!this.bumps.length) return p; let h = 0; const af = this.af(s);
+    for (const b of this.bumps) { const a = b.on === 'side' ? p[0] : b.on === 'front' ? af : this.Ltot - af; if (a > b.x0 && a < b.x1 && y > b.y0 && y < b.y1 && (b.on !== 'side' || p[2] > 0.3)) h += b.f(a, y); }
+    if (!h) return p; const e = 0.02, a = this.wall(Math.min(this.sF, s + e), y), b = this.wall(Math.max(this.sR, s - e), y); let nx = b[2] - a[2], nz = a[0] - b[0]; const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l; if (s >= this.sF - 1e-6) { nx = 1; nz = 0; } if (s <= this.sR + 1e-6) { nx = -1; nz = 0; } return [p[0] + nx * h, y, Math.max(0, p[2] + nz * h)];
+  }
   rowY(s: number, v: number) { const d = this.d; const f = (a: number, b: number, va: number, vb: number) => mix(a, b, (v - va) / (vb - va)); return v < V_SILL ? f(d.low(s), d.sill(s), V_LOW, V_SILL) : v < V_CRS ? f(d.sill(s), d.crs(s), V_SILL, V_CRS) : v < V_CHR ? f(d.crs(s), d.chr(s), V_CRS, V_CHR) : f(d.chr(s), d.shl(s), V_CHR, 1); }
   knots(s: number): [V3, V3, V3, V3] {
-    const d = this.d, S = this.wall(s, d.shl(s)), bow = d.bow(s), xc = S[0] + bow, se = (z: number, p: number) => Math.pow(1 - Math.pow(z, p), 1 / p);
+    const d = this.d, S = this.skin(s, d.shl(s)), bow = d.bow(s), xc = S[0] + bow, se = (z: number, p: number) => Math.pow(1 - Math.pow(z, p), 1 / p);
     const hoodLike = (yc: number, p: number, z1: number, z2: number): [V3, V3, V3] => { const h = yc - S[1]; return [[S[0], S[1] + h * se(z1, p), S[2] * z1], [S[0], S[1] + h * se(z2, p), S[2] * z2], [xc, yc, 0]]; };
     const B: V3 = [S[0], S[1] + d.beltUp, S[2] - d.beltIn], R: V3 = [S[0], d.railY(s), d.railZ(s)], C: V3 = [xc, d.roofY(s), 0];
     if (s > d.sCowl - 0.12) { const h = hoodLike(d.hood(xc), d.hoodP, 0.95, d.z2F); if (s >= d.sCowl) return [S, ...h]; const t = sstep(d.sCowl, d.sCowl - 0.12, s); return [S, lerp3(h[0], B, t), [R[0], R[1], mix(h[1][2], R[2], t)], C]; }
@@ -88,7 +104,7 @@ export class Surface {
   }
   raw(s: number, v: number): V3 {
     let m = 1; if (v > 2) { v = 4 - v; m = -m; } if (s > this.sF) { s = 2 * this.sF - s; m = -m; } if (s < this.sR) { s = 2 * this.sR - s; m = -m; }
-    const p = v <= 1 ? this.wall(s, this.rowY(s, v)) : this.upper(s, v); if (m < 0) p[2] = -p[2]; return p;
+    const p = v <= 1 ? this.skin(s, this.rowY(s, v)) : this.upper(s, v); if (v > 1 && this.d.hoodF && s > this.d.sCowl - 0.05) p[1] += this.d.hoodF(p[0], p[2]) * sstep(1, 1.05, v); if (m < 0) p[2] = -p[2]; return p;
   }
   point(s: number, v: number): Vert {
     const p = this.raw(s, v); let sn = s, vn = v; const lim = v > 1 ? s > 0 || this.d.deck ? 0.22 : 0.1 : 0; sn = clamp(sn, this.sR + lim, this.sF - lim); vn = Math.max(v, 0.012);
@@ -107,8 +123,11 @@ export class Surface {
   }
   /** Wall point in unrolled coordinates: arc distance from the nose (or tail) and height, pushed out by `off`. */
   at(a: number, y: number, off = 0, rear = false): V3 { const q = this.vat(a, y, rear); return [q.x + q.nx * off, q.y + q.ny * off, q.z + q.nz * off]; }
-  vat(a: number, y: number, rear = false): Vert {
-    const s = this.sAt(a, rear), d = this.d, ys = [d.low(s), d.sill(s), d.crs(s), d.chr(s), d.shl(s)], vs = [V_LOW, V_SILL, V_CRS, V_CHR, 1]; let v = 1;
+  vat(a: number, y: number, rear = false): Vert { return this.sat(this.sAt(a, rear), y); }
+  /** Skin point of a side, front or rear view coordinate. */
+  on(k: Bump['on'], a: number, y: number): Vert { const q = k === 'side' ? this.sat(a, y) : this.sat(this.sAt(Math.abs(a), k === 'rear'), y); return a < 0 && k !== 'side' ? { ...q, z: -q.z, nz: -q.nz } : q; }
+  private sat(s: number, y: number): Vert {
+    const d = this.d, ys = [d.low(s), d.sill(s), d.crs(s), d.chr(s), d.shl(s)], vs = [V_LOW, V_SILL, V_CRS, V_CHR, 1]; let v = 1;
     for (let i = 0; i < 4; i++) if (y <= ys[i + 1]) { v = mix(vs[i], vs[i + 1], clamp((y - ys[i]) / (ys[i + 1] - ys[i]), 0, 1)); break; }
     return this.point(s, v);
   }
@@ -190,25 +209,30 @@ function compact(k: Skin): Skin {
   return { v, t };
 }
 /** Collapse interior vertices that sit on nearly flat neighbourhoods. Open edges stay untouched, so parts still meet exactly. */
-export function simplify(k: Skin, tol = 0.0014, ang = 0.993, maxLen = 0.22): Skin {
+export function simplify(k: Skin, tol = 0.0014, ang = 0.993, maxLen = 0.22, /** least cosine between the lost normal and the one drawn in its place */ keepN = 0): Skin {
   const n = k.v.length, T3 = k.t.length / 3, t = k.t.slice(), dead = new Uint8Array(T3), vt: number[][] = Array.from({ length: n }, () => []), edge = new Map<number, number>();
   for (let i = 0; i < T3; i++) for (let q = 0; q < 3; q++) { const a = t[i * 3 + q], b = t[i * 3 + (q + 1) % 3]; vt[a].push(i); const e = a < b ? a * n + b : b * n + a; edge.set(e, (edge.get(e) ?? 0) + 1); }
   const lock = new Uint8Array(n); for (const [e, c] of edge) if (c !== 2) { lock[Math.floor(e / n)] = 1; lock[e % n] = 1; }
   const L = (a: Vert, b: Vert) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
   const cand: [number, number][] = []; for (let a = 0; a < n; a++) if (!lock[a]) { let m = 9; for (const i of vt[a]) for (let q = 0; q < 3; q++) if (t[i * 3 + q] !== a) m = Math.min(m, L(k.v[a], k.v[t[i * 3 + q]])); cand.push([m, a]); } cand.sort((p, q) => p[0] - q[0]);
   const N = (a: Vert, b: Vert, c: Vert): V3 => { const ux = b.x - a.x, uy = b.y - a.y, uz = b.z - a.z, wx = c.x - a.x, wy = c.y - a.y, wz = c.z - a.z, x = uy * wz - uz * wy, y = uz * wx - ux * wz, z = ux * wy - uy * wx, l = Math.hypot(x, y, z); return l < 1e-10 ? [0, 0, 0] : [x / l, y / l, z / l]; };
-  for (let pass = 0; pass < 2; pass++) for (const [, a] of cand) {
+  for (let pass = 0; pass < (keepN ? 6 : 2); pass++) for (const [, a] of cand) {
     if (lock[a]) continue; const A = k.v[a], tr = vt[a].filter(i => !dead[i]), nb = new Set<number>(); for (const i of tr) for (let q = 0; q < 3; q++) if (t[i * 3 + q] !== a) nb.add(t[i * 3 + q]); let best = -1, bs = 1e9;
     for (const b of nb) {
       const B = k.v[b]; if (A.nx * B.nx + A.ny * B.ny + A.nz * B.nz < ang) continue; if (Math.abs((A.x - B.x) * (A.nx + B.nx) + (A.y - B.y) * (A.ny + B.ny) + (A.z - B.z) * (A.nz + B.nz)) / 2 > tol * 1.5) continue;
       let ok = true, sc = 0, sh = 0; const bn = new Set<number>(); for (const i of vt[b]) if (!dead[i]) for (let q = 0; q < 3; q++) bn.add(t[i * 3 + q]); for (const c of nb) if (bn.has(c) && c !== b) sh++; if (sh > 2) continue;
-      for (const i of tr) { const id = [t[i * 3], t[i * 3 + 1], t[i * 3 + 2]]; if (id.includes(b)) continue; const o = id.map(q => k.v[q]), nn = N(...(id.map(q => q === a ? B : k.v[q]) as [Vert, Vert, Vert])), on = N(o[0], o[1], o[2]); if (nn[0] * on[0] + nn[1] * on[1] + nn[2] * on[2] < 0.985 || Math.abs(nn[0] * (A.x - B.x) + nn[1] * (A.y - B.y) + nn[2] * (A.z - B.z)) > tol) { ok = false; break; } for (const q of o) if (q !== A) sc = Math.max(sc, L(q, B)); }
+      for (const i of tr) { const id = [t[i * 3], t[i * 3 + 1], t[i * 3 + 2]]; if (id.includes(b)) continue; const o = id.map(q => k.v[q]), nn = N(...(id.map(q => q === a ? B : k.v[q]) as [Vert, Vert, Vert])), on = N(o[0], o[1], o[2]); if (nn[0] * on[0] + nn[1] * on[1] + nn[2] * on[2] < 0.985 || Math.abs(nn[0] * (A.x - B.x) + nn[1] * (A.y - B.y) + nn[2] * (A.z - B.z)) > tol) { ok = false; break; } for (const q of o) if (q !== A) sc = Math.max(sc, L(q, B)); if (keepN && !drawn(A, ...(id.map(q => q === a ? B : k.v[q]) as [Vert, Vert, Vert]), nn, keepN)) { ok = false; break; } }
       if (ok && sc < maxLen && sc < bs) { bs = sc; best = b; }
     }
     if (best < 0) continue; lock[a] = 1;
     for (const i of tr) { let has = false; for (let q = 0; q < 3; q++) if (t[i * 3 + q] === best) has = true; if (has) dead[i] = 1; else { for (let q = 0; q < 3; q++) if (t[i * 3 + q] === a) t[i * 3 + q] = best; vt[best].push(i); } }
   }
   const o: number[] = []; for (let i = 0; i < T3; i++) if (!dead[i]) o.push(t[i * 3], t[i * 3 + 1], t[i * 3 + 2]); return compact({ v: k.v, t: o });
+}
+/** False when the triangle covers A and its blended normal there is too far from A's own. */
+function drawn(A: Vert, a: Vert, b: Vert, c: Vert, n: V3, lim: number): boolean {
+  const w = (p: Vert, q: Vert) => n[0] * ((p.y - A.y) * (q.z - A.z) - (p.z - A.z) * (q.y - A.y)) + n[1] * ((p.z - A.z) * (q.x - A.x) - (p.x - A.x) * (q.z - A.z)) + n[2] * ((p.x - A.x) * (q.y - A.y) - (p.y - A.y) * (q.x - A.x)), u = w(b, c), v = w(c, a), t = w(a, b), s = u + v + t; if (u < -s * 0.02 || v < -s * 0.02 || t < -s * 0.02 || s <= 0) return true;
+  const x = u * a.nx + v * b.nx + t * c.nx, y = u * a.ny + v * b.ny + t * c.ny, z = u * a.nz + v * b.nz + t * c.nz; return (x * A.nx + y * A.ny + z * A.nz) / (Math.hypot(x, y, z) || 1) > lim;
 }
 export function join(a: Skin, b: Skin): Skin { const n = a.v.length; return { v: a.v.concat(b.v), t: a.t.concat(b.t.map(q => q + n)) }; }
 /** Merge coincident vertices so rejoined pieces share edges again. */
@@ -218,8 +242,9 @@ export function weld(k: Skin): Skin {
 }
 /** Overrides the flattening tolerance while a traffic body is built: [distance, normal cosine, longest edge]. */
 export const coarse: { tol: [number, number, number] | null } = { tol: null };
+export const simp = { ang: 0.9988 };
 export function prim(k: Skin, off = 0, flip = false): Prim {
-  if (coarse.tol && k.t.length > 24) k = simplify(k, ...coarse.tol); else if (k.t.length > 120) k = exporting.on ? simplify(k, 0.0009, 0.9965, 0.16) : simplify(k);
+  if (coarse.tol && k.t.length > 24) k = simplify(k, ...coarse.tol); else if (k.t.length > 120) k = exporting.on ? simplify(k, 0.0015, 0.985, 0.3, simp.ang) : simplify(k, 0.0014, 0.99, 0.25, 0.9985);
   const g: Prim = { p: [], n: [], i: [] }, s = flip ? -1 : 1; for (const q of k.v) { g.p.push(q.x + q.nx * off, q.y + q.ny * off, q.z + (q.z === 0 ? 0 : q.nz * off)); g.n.push(q.nx * s, q.ny * s, q.nz * s); }
   if (flip) for (let i = 0; i < k.t.length; i += 3) g.i.push(k.t[i], k.t[i + 2], k.t[i + 1]); else g.i = k.t.slice(); return g;
 }

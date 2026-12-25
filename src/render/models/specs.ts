@@ -3,6 +3,7 @@ import { curve } from './geo';
 import { ST, type BodySpec } from './carbody';
 import { slot, type Style } from './shell';
 import type { CabinSpec } from './interior';
+import { REAL } from './cars';
 
 export interface CarDef { body: BodySpec; style: Style; cabin: CabinSpec; plate: string }
 
@@ -266,4 +267,4 @@ function jabal(): CarDef {
   return { body, style, plate: '00777', cabin: { eye: [0.02, 1.49, -0.39], dashX: 0.76, dashTop: 1.15, floor: 0.46, rear: 'bench', rearX: -0.36, trim: 0x35373a, seat: 0x2b2d30, accent: 0x5a5148, bulkhead: -0.72, tail: -0.7 } };
 }
 
-export const CARS: Record<string, () => CarDef> = { mina, sahra, wadi, noor, saqr, jabal, barq };
+export const CARS: Record<string, () => CarDef> = { mina, sahra, wadi, noor, saqr, jabal, barq, ...REAL };
