@@ -196,10 +196,10 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
   for (const m of t.medians) slab(m, 1, KERB, true);
 
   // Terrain
-  const ground = new Builder({ uv: 2 }), n = t.hn - 1, cs = 1000 / n, G = (x: number, y: number) => terrainAt(t, x, y) - GROUND_DROP;
-  for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const x = i * cs, y = j * cs, nx = terrainAt(t, x - cs, y) - terrainAt(t, x + cs, y), ny = terrainAt(t, x, y - cs) - terrainAt(t, x, y + cs), l = Math.hypot(nx, ny, 2 * cs); ground.v(x, G(x, y), -y, nx / l, 2 * cs / l, -ny / l, { uv: [i / n, j / n] }); }
+  const ground = new Builder({ uv: 2, aOpen: 1 }), open = openLand(t), n = t.hn - 1, cs = 1000 / n, G = (x: number, y: number) => terrainAt(t, x, y) - GROUND_DROP;
+  for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const x = i * cs, y = j * cs, nx = terrainAt(t, x - cs, y) - terrainAt(t, x + cs, y), ny = terrainAt(t, x, y - cs) - terrainAt(t, x, y + cs), l = Math.hypot(nx, ny, 2 * cs); ground.v(x, G(x, y), -y, nx / l, 2 * cs / l, -ny / l, { uv: [i / n, j / n], aOpen: [open(x, y)] }); }
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { if (t.skip?.[j * n + i]) continue; const a = j * (n + 1) + i, b = a + 1, c = a + n + 2, d = a + n + 1; ground.i.push(a, b, c, a, c, d); }
-  for (const p of t.patch) { const { o, h } = flatten(p), tri = earcut(o, h), b = ground.count; for (let i = 0; i < o.length; i += 2) ground.v(o[i], G(o[i], o[i + 1]), -o[i + 1], 0, 1, 0, { uv: [o[i] / 1000, o[i + 1] / 1000] }); const s = area2(p[0]) > 0; for (let i = 0; i < tri.length; i += 3) s ? ground.i.push(b + tri[i], b + tri[i + 1], b + tri[i + 2]) : ground.i.push(b + tri[i], b + tri[i + 2], b + tri[i + 1]); }
+  for (const p of t.patch) { const { o, h } = flatten(p), tri = earcut(o, h), b = ground.count; for (let i = 0; i < o.length; i += 2) ground.v(o[i], G(o[i], o[i + 1]), -o[i + 1], 0, 1, 0, { uv: [o[i] / 1000, o[i + 1] / 1000], aOpen: [open(o[i], o[i + 1])] }); const s = area2(p[0]) > 0; for (let i = 0; i < tri.length; i += 3) s ? ground.i.push(b + tri[i], b + tri[i + 1], b + tri[i + 2]) : ground.i.push(b + tri[i], b + tri[i + 2], b + tri[i + 1]); }
   fixWinding(ground);
 
   const water = new Builder({ aW: 1 });
@@ -281,6 +281,15 @@ class BalconyList {
 }
 
 export const baseOf = (b: Building, t: Tile) => Math.min(terrainAt(t, b.minx, b.miny), terrainAt(t, b.maxx, b.maxy), terrainAt(t, (b.minx + b.maxx) / 2, (b.miny + b.maxy) / 2));
+
+/** 1 on open land, 0 beside buildings and roads. The ground shader keeps wind ripples and dunes for open land. */
+function openLand(t: Tile) {
+  const N = 40, S = 1000 / N, W = N + 1, f = new Float32Array(W * W).fill(t.buildings.length > 120 ? 0 : 1), ease = (a: number, b: number, d: number) => { d = Math.max(0, Math.min(1, (d - a) / (b - a))); return d * d * (3 - 2 * d); };
+  const near = (x0: number, y0: number, x1: number, y1: number, r: number, v: (x: number, y: number) => number) => { for (let j = Math.max(0, Math.ceil((y0 - r) / S)); j <= Math.min(N, (y1 + r) / S); j++) for (let i = Math.max(0, Math.ceil((x0 - r) / S)); i <= Math.min(N, (x1 + r) / S); i++) { const k = j * W + i; if (f[k]) f[k] = Math.min(f[k], v(i * S, j * S)); } };
+  for (const b of t.buildings) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const r = b.rings[0]; for (let i = 0; i < r.length; i += 2) { x0 = Math.min(x0, r[i]); x1 = Math.max(x1, r[i]); y0 = Math.min(y0, r[i + 1]); y1 = Math.max(y1, r[i + 1]); } near(x0, y0, x1, y1, 90, (x, y) => ease(35, 90, Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1)))); }
+  for (const e of t.edges) for (let i = 1; i < e.x.length; i++) { const ax = e.x[i - 1] - t.ox, ay = e.y[i - 1] - t.oy, dx = e.x[i] - t.ox - ax, dy = e.y[i] - t.oy - ay, l = dx * dx + dy * dy || 1e-9; near(Math.min(ax, ax + dx), Math.min(ay, ay + dy), Math.max(ax, ax + dx), Math.max(ay, ay + dy), e.hw + 34, (x, y) => { const k = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l)); return ease(10, 34, Math.hypot(ax + dx * k - x, ay + dy * k - y) - e.hw); }); }
+  return (x: number, y: number) => { const u = Math.max(0, Math.min(N - .001, x / S)), v = Math.max(0, Math.min(N - .001, y / S)), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * W + i; return (f[k] * (1 - a) + f[k + 1] * a) * (1 - b) + (f[k + W] * (1 - a) + f[k + W + 1] * a) * b; };
+}
 
 function fixWinding(b: Builder) {
   for (let i = 0; i < b.i.length; i += 3) { const [p, q, r] = [b.i[i] * 3, b.i[i + 1] * 3, b.i[i + 2] * 3], P = b.p; const cr = (P[q + 2] - P[p + 2]) * (P[r] - P[p]) - (P[q] - P[p]) * (P[r + 2] - P[p + 2]); if (cr < 0) { const s = b.i[i + 1]; b.i[i + 1] = b.i[i + 2]; b.i[i + 2] = s; } }
