@@ -72,7 +72,7 @@ def prep_buildings(region, net, landmarks):
     lk = np.full(len(r), "", object)
     a, b = lt.query(shapely.points(xy), predicate="within")
     for i, k in zip(a, b): lk[i] = luc[k]
-    lms = [(m["id"], shapely.Point(m["x"], m["y"]).buffer(m.get("clear", 30))) for m in landmarks]
+    lms = [(m["id"], shapely.union_all([shapely.Point(p).buffer(m.get("clear", 30)) for p in [(m["x"], m["y"]), *m.get("clear_at", [])]])) for m in landmarks]
     out = []
     for i, x in enumerate(r):
         if x["is_underground"] or area[i] < 12: continue

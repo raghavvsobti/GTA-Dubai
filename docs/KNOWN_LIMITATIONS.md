@@ -16,7 +16,7 @@
 ## Graphics
 
 - Nobody has measured a frame rate on a real graphics card or phone.
-- The city is a model of Dubai, not a copy of each wall. Roads, building outlines and landmark positions come from the map. The game generates windows, balconies and doors from the type and height of a building. Only ten landmarks have their own shape.
+- The city is a model of Dubai, not a copy of each wall. Roads, building outlines and landmark positions come from the map. The game generates windows, balconies and doors from the type and height of a building. Only twenty landmarks have their own shape. We made those shapes by eye on the outline from the map, so details differ from the real building. The height of Deira Clocktower is an estimate.
 - The free satellite pictures show 10 m per pixel. They give ground colour, roof colour and green areas. They show no lane lines and no facades. Sharper pictures need a paid licence.
 - Trees stand where the satellite sees green. A single small tree on a bare street is missing.
 - Parked cars have flat dark glass without a cabin.
@@ -46,6 +46,7 @@
 
 ## Platforms and server
 
+- The server takes the date of the map from the file time of the manifest. After a fresh copy of the map, the list of open rebuild steps is too short. Rebuild the map before you copy it.
 - See the matrix in `DEPLOYMENT.md`. Store builds need your signing keys and developer accounts.
 - The server has no password reset by email. It needs a reverse proxy for HTTPS.
 - Landmark and sign corrections reach the game after the next map build. A corrected speed limit sign does not change the limit of the road.

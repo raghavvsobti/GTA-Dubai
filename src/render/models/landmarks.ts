@@ -9,7 +9,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { gltfLoader } from './load';
 import { dress } from './props';
 
-export const LANDMARK_IDS = ['burj_khalifa', 'museum_future', 'dubai_frame', 'burj_al_arab', 'atlantis', 'ain_dubai', 'emirates_office', 'emirates_hotel', 'cayan', 'jumeirah_beach'] as const;
+export const LANDMARK_IDS = ['burj_khalifa', 'museum_future', 'dubai_frame', 'burj_al_arab', 'atlantis', 'ain_dubai', 'emirates_office', 'emirates_hotel', 'cayan', 'jumeirah_beach',
+  'dwtc', 'difc_gate', 'index_tower', 'address_downtown', 'address_sky_view', 'dubai_opera', 'jw_marquis', 'rose_rayhaan', 'princess_tower', 'deira_clocktower'] as const;
 export type LandmarkId = typeof LANDMARK_IDS[number];
 /** 0 by day, 1 at night: lit windows, the museum script, the sail and the wheel lights. */
 export const nightUniform = { value: 0 };
@@ -17,9 +18,11 @@ export const nightUniform = { value: 0 };
 export const LOD_STEPS = [2.2, 8] as const;
 
 const FACADES = /* glsl */`
-// floor height, bay width, share of the floor that is solid, share of the bay that is solid
-const vec4 FAC[8] = vec4[8]( vec4( 1.0 ), vec4( 3.4, 1.45, 0.20, 0.17 ), vec4( 3.95, 1.5, 0.42, 0.05 ), vec4( 4.05, 3.1, 0.30, 0.36 ), vec4( 3.6, 4.4, 0.42, 0.52 ), vec4( 3.7, 4.2, 0.36, 0.12 ), vec4( 3.75, 4.0, 0.46, 0.30 ), vec4( 3.5, 1.6, 0.06, 0.05 ) );
-const vec3 GLS[8] = vec3[8]( vec3( 0.0 ), vec3( 0.27, 0.34, 0.41 ), vec3( 0.20, 0.26, 0.32 ), vec3( 0.07, 0.09, 0.11 ), vec3( 0.06, 0.07, 0.08 ), vec3( 0.07, 0.20, 0.32 ), vec3( 0.07, 0.13, 0.18 ), vec3( 0.13, 0.21, 0.25 ) );
+// floor height, bay width, share of the floor that is solid, share of the bay that is solid. Kinds 1 to 7, then 14 to 21 (17 is stone).
+const vec4 FAC[16] = vec4[16]( vec4( 1.0 ), vec4( 3.4, 1.45, 0.20, 0.17 ), vec4( 3.95, 1.5, 0.42, 0.05 ), vec4( 4.05, 3.1, 0.30, 0.36 ), vec4( 3.6, 4.4, 0.42, 0.52 ), vec4( 3.7, 4.2, 0.36, 0.12 ), vec4( 3.75, 4.0, 0.46, 0.30 ), vec4( 3.5, 1.6, 0.06, 0.05 ),
+  vec4( 3.9, 1.5, 0.07, 0.05 ), vec4( 4.4, 1.6, 0.04, 0.05 ), vec4( 3.9, 1.28, 0.14, 0.24 ), vec4( 1.0 ), vec4( 3.8, 3.8, 0.58, 0.55 ), vec4( 3.7, 3.2, 0.30, 0.06 ), vec4( 4.1, 1.4, 0.10, 0.06 ), vec4( 3.6, 2.5, 0.46, 0.50 ) );
+const vec3 GLS[16] = vec3[16]( vec3( 0.0 ), vec3( 0.27, 0.34, 0.41 ), vec3( 0.20, 0.26, 0.32 ), vec3( 0.07, 0.09, 0.11 ), vec3( 0.06, 0.07, 0.08 ), vec3( 0.07, 0.20, 0.32 ), vec3( 0.07, 0.13, 0.18 ), vec3( 0.13, 0.21, 0.25 ),
+  vec3( 0.03, 0.17, 0.33 ), vec3( 0.17, 0.135, 0.11 ), vec3( 0.055, 0.075, 0.095 ), vec3( 0.0 ), vec3( 0.05, 0.06, 0.07 ), vec3( 0.06, 0.10, 0.13 ), vec3( 0.06, 0.12, 0.19 ), vec3( 0.07, 0.09, 0.10 ) );
 float h21( vec2 p ) { p = fract( p * vec2( 0.1031, 0.1137 ) ); p += dot( p, p.yx + 33.33 ); return fract( ( p.x + p.y ) * p.y * 7.13 ); }
 // share of the pixel covered by the first w of every unit cell: a box filter, so far facades settle to an even tone
 float cover( float x, float w, float fw ) { float a = x - fw * 0.5, b = x + fw * 0.5; return clamp( ( floor( b ) * w + min( fract( b ), w ) - floor( a ) * w - min( fract( a ), w ) ) / fw, 0.0, 1.0 ); }
@@ -41,14 +44,15 @@ float strokes( vec2 p ) {
 `;
 const PATTERN = /* glsl */`
 float fRough = vORM.y, fMetal = vORM.z; vec3 fEmit = vec3( 0.0 ), fTilt = vec3( 0.0 ); int kind = int( vKind + 0.5 );
-if ( kind >= 1 && kind <= 7 ) {
-  vec4 f = FAC[kind]; vec2 g = vec2( vWall.x / f.y, vWall.z / f.x ), w = max( fwidth( g ) * 1.1, vec2( 1e-4 ) ); vec2 id = floor( g );
+if ( kind >= 1 && kind <= 7 || kind >= 14 && kind != 17 ) {
+  int q = kind > 7 ? kind - 6 : kind; bool mirror = kind <= 2 || kind == 7 || kind == 14 || kind == 15 || kind == 16 || kind == 19 || kind == 20; vec4 f = FAC[q]; vec2 g = vec2( vWall.x / f.y, vWall.z / f.x ), w = max( fwidth( g ) * 1.1, vec2( 1e-4 ) ); vec2 id = floor( g );
   float solid = 1.0 - ( 1.0 - cover( g.x, f.w, w.x ) ) * ( 1.0 - cover( g.y, f.z, w.y ) ), far = smoothstep( 0.45, 1.3, max( w.x, w.y ) );
-  float r = mix( h21( id + float( kind ) * 7.0 ), 0.5, far ), r2 = mix( h21( id + 91.0 ), 0.5, far ), lit = mix( step( 0.64, h21( floor( id / vec2( kind == 1 || kind == 2 || kind == 7 ? 3.0 : 1.0, 1.0 ) ) + 13.0 ) ) * ( 0.35 + 0.65 * r ), 0.25, far );
-  vec3 glass = GLS[kind] * ( 0.72 + 0.56 * r ) * ( 0.45 + 0.55 * vORM.x ); diffuseColor.rgb = mix( glass, diffuseColor.rgb, solid );
-  bool mirror = kind == 1 || kind == 2 || kind == 7; fRough = mix( mirror ? 0.13 : 0.08, fRough, solid ); fMetal = mix( mirror ? 0.40 : 0.15, fMetal, solid );
+  float r = mix( h21( id + float( kind ) * 7.0 ), 0.5, far ), r2 = mix( h21( id + 91.0 ), 0.5, far ), lit = mix( step( 0.64, h21( floor( id / vec2( mirror ? 3.0 : 1.0, 1.0 ) ) + 13.0 ) ) * ( 0.35 + 0.65 * r ), 0.25, far );
+  vec3 glass = GLS[q] * ( 0.72 + 0.56 * r ) * ( 0.45 + 0.55 * vORM.x ); diffuseColor.rgb = mix( glass, diffuseColor.rgb, solid );
+  fRough = mix( mirror ? 0.13 : 0.08, fRough, solid ); fMetal = mix( mirror ? 0.40 : 0.15, fMetal, solid );
   fTilt = ( vec3( r, r2, fract( r * 7.3 + r2 ) ) - 0.5 ) * 0.035 * ( 1.0 - far ) * ( 1.0 - solid );
-  fEmit = mix( vec3( 1.0, 0.70, 0.40 ), vec3( 0.86, 0.90, 1.0 ), step( 0.72, r2 ) * ( 1.0 - far ) ) * lit * ( 1.0 - solid ) * 0.75;
+  fEmit = mix( vec3( 1.0, 0.70, 0.40 ), vec3( 0.86, 0.90, 1.0 ), step( 0.72, r2 ) * ( 1.0 - far ) ) * lit * ( 1.0 - solid ) * ( kind > 13 ? 0.42 : 0.75 );
+  if ( kind == 15 ) fEmit = vec3( 1.0, 0.52, 0.20 ) * ( 1.0 - solid ) * ( 0.09 + 0.12 * r + 0.24 * ( 1.0 - smoothstep( 3.0, 8.0, vWall.z ) ) + 0.12 * step( fract( vWall.z / 4.4 ), 0.3 ) ); // a hall that glows from inside, its floors brighter
 } else if ( kind == 8 ) { // sail: fabric panels, lit from inside
   vec2 g = vWall.xy / vec2( 9.0, 1.0 ), w = max( fwidth( g ), vec2( 1e-4 ) ); float rib = cover( g.y + 0.06, 0.12, w.y ), s = max( rib, 0.5 * cover( g.x, 0.03, w.x ) );
   diffuseColor.rgb *= 1.0 - 0.38 * s; fEmit = mix( vec3( 0.36, 0.52, 1.0 ), vec3( 1.0, 0.62, 0.86 ), smoothstep( 40.0, 210.0, vWall.z ) ) * ( 0.42 - 0.3 * s );
@@ -60,7 +64,13 @@ if ( kind >= 1 && kind <= 7 ) {
   vec2 g = vWall.xy / vec2( 3.4, 2.2 ), w = max( fwidth( g ), vec2( 1e-4 ) ); float joint = max( cover( g.x, 0.02, w.x ), cover( g.y, 0.03, w.y ) ); vec2 id = floor( g ); float r = mix( h21( id ), 0.5, smoothstep( 0.4, 1.2, max( w.x, w.y ) ) );
   diffuseColor.rgb *= ( 0.93 + 0.14 * r ) * ( 1.0 - 0.35 * joint ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.022, 0.028, 0.034 ), ink ); fRough = mix( fRough + 0.08 * ( r - 0.5 ), 0.07, ink ); fMetal = mix( fMetal, 0.1, ink ); fEmit = vec3( 1.0, 0.86, 0.62 ) * ink * 1.5;
 } else if ( kind == 11 ) fEmit = diffuseColor.rgb * 2.4; // lamps and light strips, own colour
-else if ( kind == 12 ) { // stone or metal panels
+else if ( kind == 13 ) { // concrete lattice with round openings in front of dark windows, washed with light at night
+  vec2 g = vWall.xz / vec2( 3.1, 3.65 ), k = abs( ( fract( g ) - vec2( 0.5, 0.56 ) ) * vec2( 3.1, 3.65 ) ), w = fwidth( g ); float e = max( length( w ) * 1.6, 0.03 ), far = smoothstep( 0.45, 1.3, max( w.x, w.y ) );
+  float solid = mix( smoothstep( -e, e, length( max( k - vec2( 0.32, 0.64 ), 0.0 ) ) - 0.64 ), 0.60, far ), r = mix( h21( floor( g ) ), 0.5, far ); diffuseColor.rgb = mix( vec3( 0.055, 0.052, 0.046 ) * ( 0.6 + 0.8 * r ), diffuseColor.rgb, solid ); fRough = mix( 0.25, fRough, solid );
+  fEmit = mix( vec3( 1.0, 0.70, 0.40 ) * mix( step( 0.72, r ), 0.28, far ) * 0.5, diffuseColor.rgb * vec3( 1.0, 0.72, 0.42 ) * 0.20, solid );
+} else if ( kind == 17 ) { // stone or concrete with light on it at night
+  vec2 g = vec2( vWall.x / 2.4, vWall.z / 1.8 ), w = max( fwidth( g ), vec2( 1e-4 ) ); diffuseColor.rgb *= 1.0 - 0.10 * cover( g.y, 0.02, w.y ); fEmit = diffuseColor.rgb * vec3( 1.0, 0.76, 0.48 ) * 0.16;
+} else if ( kind == 12 ) { // stone or metal panels
   vec2 g = vec2( vWall.x / 2.4, vWall.z / 1.8 ), w = max( fwidth( g ), vec2( 1e-4 ) ); diffuseColor.rgb *= 1.0 - 0.28 * max( cover( g.x, 0.015, w.x ), cover( g.y, 0.02, w.y ) );
 }
 `;
@@ -85,7 +95,7 @@ export function landmarkMaterial(): THREE.Material {
 // ---------------------------------------------------------------- fallback
 /** Box or cylinder rows: [kind of shape, x, y, z, size x, y, z, colour, facade kind]. */
 type Row = ['b' | 'c', number, number, number, number, number, number, number, number];
-const S = 0xaab2b8, W = 0xe8e8e4, P = 0xd8a88e, Y = 0xc79a3e;
+const S = 0xaab2b8, W = 0xe8e8e4, P = 0xd8a88e, Y = 0xc79a3e, B = 0xcbbfa6, G = 0xc3c1bb;
 const ROWS: Record<LandmarkId, Row[]> = {
   burj_khalifa: [...[30, 150, 270].flatMap(a => [[62, 120], [44, 330], [26, 520]].map(([l, h]) => ['b', Math.cos(a * Math.PI / 180) * l / 2, h / 2, -Math.sin(a * Math.PI / 180) * l / 2, 20 + Math.abs(Math.cos(a * Math.PI / 180)) * (l - 10), h, 20 + Math.abs(Math.sin(a * Math.PI / 180)) * (l - 10), S, 1] as Row)), ['c', 0, 305, 0, 24, 610, 24, S, 1], ['c', 0, 719, 0, 7, 218, 7, S, 0]],
   museum_future: [['c', 0, 6, 0, 104, 12, 60, 0x5f7446, 0], ['b', 0, 20, 0, 60, 18, 26, S, 10], ['b', 0, 69, 0, 56, 16, 22, S, 10], ['b', -32, 44, 0, 18, 50, 24, S, 10], ['b', 32, 44, 0, 18, 50, 24, S, 10]],
@@ -95,6 +105,16 @@ const ROWS: Record<LandmarkId, Row[]> = {
   ain_dubai: [...Array.from({ length: 24 }, (_, i): Row => { const a = i * Math.PI / 12; return ['b', Math.cos(a) * 110, 129 + Math.sin(a) * 110, 0, 12 + 20 * Math.abs(Math.sin(a)), 12 + 20 * Math.abs(Math.cos(a)), 8, W, 0]; }), ['b', 0, 129, 0, 12, 12, 30, W, 0], ['b', 0, 64, -26, 6, 128, 6, W, 0], ['b', 0, 64, 26, 6, 128, 6, W, 0]],
   emirates_office: [['c', 0, 155, 0, 48, 310, 46, S, 2], ['c', 0, 330, 26, 3, 50, 3, S, 0]], emirates_hotel: [['c', 0, 131, 0, 48, 262, 46, S, 2], ['c', 0, 285, 26, 3, 48, 3, S, 0]],
   cayan: [0, 1, 2, 3, 4, 5].map(i => ['c', 0, 25.5 + i * 51, 0, 38, 51, 34, 0xc9c5bb, 3] as Row), jumeirah_beach: [['b', -100, 28, -8, 86, 56, 15, W, 5], ['b', -15, 44, 0, 84, 88, 15, W, 5], ['b', 82, 50, 6, 110, 100, 15, W, 5]],
+  dwtc: [['b', 0, 67.5, 0, 49.8, 135, 45.6, B, 13], ['c', 0, 142, 0, 42, 14, 40, B, 17], ['c', 0, 166, 0, 5, 36, 5, B, 17]],
+  difc_gate: [['b', -23.6, 20, 0, 15.2, 40, 62.4, G, 18], ['b', 23.6, 20, 0, 15.2, 40, 62.4, G, 18], ['b', 0, 50, 0, 62.4, 20, 62.4, G, 17]],
+  index_tower: [['b', 3.3, 163, 3.5, 76.8, 326, 25, 0x6c747a, 16], ['b', -47, 150, 3.5, 17, 300, 23, 0xcdbfa9, 17], ['b', 53.6, 150, 3.5, 17, 300, 23, 0xcdbfa9, 17]],
+  address_downtown: [['b', -4, 10, -4, 168, 20, 84, 0xd8d4ca, 12], ['c', 44, 135, -2, 50, 270, 74, W, 5], ['c', 38, 288, -12, 3, 36, 3, W, 0]],
+  address_sky_view: [['b', 5, 5, -2, 178, 10, 84, W, 7], ['c', -46, 132, -27, 52, 264, 34, W, 19], ['c', 46, 118, 17, 48, 236, 30, W, 19], ['b', 0, 208, -2, 80, 20, 24, W, 7]],
+  dubai_opera: [['c', 6, 12, 1, 116, 24, 66, 0x4c4038, 15], ['c', 6, 28, 1, 132, 8, 77, 0xd9cdb4, 17], ['b', -16, 34, 0, 36, 12, 34, 0xd9cdb4, 12]],
+  jw_marquis: [['b', 0, 18, 0, 140, 36, 42, S, 1], ...[-50.5, 46.5].flatMap((x): Row[] => [['c', x, 163, -2.5, 46, 254, 34, 0x5d6a74, 20], ['c', x, 307, -2.5, 28, 34, 20, 0x5d6a74, 20], ['c', x, 339, -2.5, 3, 32, 3, S, 0]])],
+  rose_rayhaan: [['b', 0, 125, 0, 26.4, 250, 23.8, 0x8fb0c4, 14], ['c', 0, 278, 0, 22, 56, 20, W, 7], ['c', 0, 319, 0, 5, 28, 5, W, 0]],
+  princess_tower: [['b', 0, 170, 0, 38, 340, 36, 0xc6c4c0, 21], ['c', 0, 360, 0, 35, 40, 35, 0xb9c1c4, 7], ['c', 0, 396, 0, 3, 36, 3, 0xc9a55c, 0]],
+  deira_clocktower: [['c', 0, .5, 0, 29.6, 1, 22.8, 0xd8c9a6, 17], ['b', 0, 6, 0, 6, 11, 6, W, 17], ['b', 0, 13, 0, 3.4, 4, 3.4, W, 17], ['c', 0, 17.5, 0, 1.4, 5, 1.4, W, 17]],
 };
 function fallback(id: LandmarkId): THREE.BufferGeometry {
   return mergeGeometries(ROWS[id].map(([k, x, y, z, sx, sy, sz, c, kind]) => {
