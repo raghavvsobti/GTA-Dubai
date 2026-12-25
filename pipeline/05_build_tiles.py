@@ -107,7 +107,25 @@ def prep_buildings(region, net, landmarks):
         if x["is_underground"]: continue
         h = x["height"] or (x["num_floors"] or 0) * 3.6
         if h: parts[x["building_id"]].append((shapely.buffer(q, 0), h, x["min_height"] or (x["min_floor"] or 0) * 3.6, x["roof_shape"], x["roof_height"] or 0))
+    own = {x[6]: x for x in out if x[7] and not x[8]}; n = 0
+    for bid, l in parts.items():
+        if bid in own and (body := missing_body(own[bid][0], own[bid][1], l)): l += body; n += 1
+    log("buildings whose parts left out the lower body", n)
     return out, parts
+
+def missing_body(g, h, parts):
+    """Some mappers draw only the crown of a tower as parts. The body below is then missing and the crown floats. Returns the
+    pieces that fill the gap: the outline up to the lowest part when nearly nothing stands on the ground, or the
+    column below a tall part that nothing carries. A bridge between two towers is thin, so it stays in the air."""
+    low = shapely.union_all([q for q, _, m, *_ in parts if m < 4]); high = [x for x in parts if x[2] >= 4]
+    if not high: return []
+    if low.is_empty or low.area < .25 * g.area:
+        return [(q, min(h, min(x[2] for x in high)) if min(h, min(x[2] for x in high)) > 3 else h, 0, None, 0) for q in polys(shapely.difference(g, low)) if q.area > 25]
+    out = []
+    for q, ph, m, *_ in high:
+        gap = shapely.difference(q, shapely.union_all([x[0] for x in parts if x[2] < m]))
+        if ph - m > 30 and gap.area > .8 * q.area and gap.area > 100: out += [(z, m, 0, None, 0) for z in polys(gap) if z.area > 25]
+    return out
 
 def add_landmarks(B, added):
     """New landmarks from corrections. A building that already stands there gets the checked height and name.

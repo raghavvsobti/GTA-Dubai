@@ -148,7 +148,7 @@ export function layoutStreet(t: Tile, green: Green | null, detail = 1): Street {
       const fill = w === 'villas' ? .3 : w === 'blocks' ? .84 : w === 'old' ? .8 : .3; for (let s = a + 3.2; s < b - 3; s += 6.1) { const q = by(e, side, s, e.hw + 1.4); if (rnd() > fill || Math.abs(q.o) > .25 || !slot(q.x, q.y, q.h, 5.5, 2.1, 0)) continue; take(q.x, q.y, q.h, 5.9, 2.2, 0); const f = (rnd() - .5) * .3; car(q.x + f * Math.cos(q.h), q.y + f * Math.sin(q.h), q.h + (rnd() - .5) * .036 + (rnd() < .15 ? Math.PI : 0), .15); }
     }
     // Forecourts between the houses and the pavement: cars stand with the nose to the wall.
-    for (const b of t.buildings) { const w = b.mh > 1 || b.flags & 4 || b.kind === 3 ? 'open' : place((b.minx + b.maxx) / 2, (b.miny + b.maxy) / 2); if (w !== 'old' && w !== 'blocks') continue; walls(b, 8, (x0, y0, ux, uy, l, nx, ny) => {
+    for (const b of t.buildings) { const w = b.mh > 1 || b.flags & 4 || b.kind === 3 || b.kind === 9 ? 'open' : place((b.minx + b.maxx) / 2, (b.miny + b.maxy) / 2); if (w !== 'old' && w !== 'blocks') continue; walls(b, 8, (x0, y0, ux, uy, l, nx, ny) => {
       const open = (u: number, v: number) => !(m.get(x0 + ux * u + nx * v, y0 + uy * u + ny * v) & (M.WALK | M.MEDIAN | M.ROAD)), fill = .5 + rnd() * .4, h = Math.atan2(-ny, -nx);
       const stand = (u: number, v: number, th: number, n: number) => { const x = x0 + ux * u + nx * v, y = y0 + uy * u + ny * v; if (rnd() > fill || !slot(x, y, h + th, n, 2.2, 0, 8)) return; take(x, y, h + th, n, 2.3, 0); put(x, y, h + th, n - .1, null); };
       // Nose to the wall where a whole car fits before the pavement, otherwise along the wall.
