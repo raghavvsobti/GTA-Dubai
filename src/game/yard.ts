@@ -88,6 +88,7 @@ export const YARD_TEXT = {
   do_parallel: t('Reverse into the bay on your right. Stop between the lines and hold the handbrake.', 'ارجع إلى الموقف على يمينك. توقف بين الخطوط وثبّت فرامل اليد.', 'दाईं ओर की जगह में पीछे लेकर पार्क करें। रेखाओं के बीच रुकें और हैंडब्रेक पकड़े रखें।'), do_garage: t('Drive past the bay, then reverse into it. Stop between the lines and hold the handbrake.', 'تجاوز الموقف ثم ارجع إليه. توقف بين الخطوط وثبّت فرامل اليد.', 'जगह से आगे जाएँ, फिर पीछे लेकर अंदर आएँ। रेखाओं के बीच रुकें और हैंडब्रेक पकड़े रखें।'), do_angle: t('Drive forward into the green bay. Stop between the lines and hold the handbrake.', 'تقدم إلى الموقف الأخضر. توقف بين الخطوط وثبّت فرامل اليد.', 'सीधे हरी जगह में जाएँ। रेखाओं के बीच रुकें और हैंडब्रेक पकड़े रखें।'),
   do_hill: t('Stop on the slope before the white line. Hold the handbrake, then move off without rolling back.', 'توقف على المنحدر قبل الخط الأبيض. ثبّت فرامل اليد ثم انطلق من دون رجوع.', 'ढलान पर सफेद रेखा से पहले रुकें। हैंडब्रेक पकड़ें, फिर पीछे लुढ़के बिना चलें।'), do_brake: t('Reach 40 km/h. Brake fully when the examiner calls "Stop".', 'اصل إلى 40 كم/س. اضغط الفرامل بالكامل عندما يقول الفاحص "قف".', '40 किमी/घंटा तक पहुँचें। परीक्षक के "रुको" कहने पर पूरा ब्रेक लगाएँ।'), stop: t('Stop!', 'قف!', 'रुको!'),
   h_past: t('Signal right. Drive past the bay and stop.', 'أشر إلى اليمين. تجاوز الموقف وتوقف.', 'दायाँ इंडिकेटर दें। जगह से आगे जाकर रुकें।'), h_right: t('Reverse slowly. Turn the wheel fully right.', 'ارجع ببطء. أدر المقود إلى اليمين بالكامل.', 'धीरे पीछे लें। स्टीयरिंग पूरा दाएँ घुमाएँ।'), h_left: t('Turn the wheel fully left. Keep reversing slowly.', 'أدر المقود إلى اليسار بالكامل. تابع الرجوع ببطء.', 'स्टीयरिंग पूरा बाएँ घुमाएँ। धीरे पीछे लेते रहें।'), h_straight: t('Straighten the wheel. Look in both mirrors.', 'عدّل المقود. انظر في المرآتين.', 'स्टीयरिंग सीधा करें। दोनों शीशे देखें।'),
+  off: t('Move off.', 'انطلق.', 'आगे बढ़ें।'),
   h_turn: t('Signal right. Turn when the bay opens on your right.', 'أشر إلى اليمين. انعطف عندما يظهر الموقف على يمينك.', 'दायाँ इंडिकेटर दें। दाईं ओर जगह खुलते ही मुड़ें।'), h_hold: t('You are in the bay. Stop and hold the handbrake.', 'أنت داخل الموقف. توقف وثبّت فرامل اليد.', 'आप जगह के अंदर हैं। रुकें और हैंडब्रेक पकड़े रखें।'), h_up: t('Drive up slowly. Stop close to the white line.', 'اصعد ببطء. توقف قرب الخط الأبيض.', 'धीरे ऊपर जाएँ। सफेद रेखा के पास रुकें।'), h_brake: t('Hold the handbrake for two seconds.', 'ثبّت فرامل اليد لثانيتين.', 'दो सेकंड तक हैंडब्रेक पकड़े रखें।'), h_off: t('Press the accelerator, then release the handbrake.', 'اضغط دواسة الوقود ثم حرر فرامل اليد.', 'एक्सीलेटर दबाएँ, फिर हैंडब्रेक छोड़ें।'), h_speed: t('Accelerate in a straight line to 40 km/h. Look ahead.', 'تسارع في خط مستقيم إلى 40 كم/س. انظر إلى الأمام.', 'सीधी रेखा में 40 किमी/घंटा तक गति बढ़ाएँ। आगे देखें।'),
 } satisfies Record<string, Text>;
 export type YardKey = keyof typeof YARD_TEXT;
@@ -122,7 +123,7 @@ export class YardRun {
   }
   get task() { return this.tasks[this.i]; }
   get area() { return this.layout.areas[this.task]; }
-  dispose() { this.o.world.overlay = null; this.o.drive.touch = null; this.o.drive.noReverse = false; this.o.world.parked.release(); }
+  dispose() { this.o.world.overlay = null; this.o.drive.touch = null; this.o.drive.noReverse = this.o.drive.still = false; this.o.world.parked.release(); }
   /** Back to the blue box with a fresh try. A test has one try. */
   retry() { if (this.test || this.result) return; this.tries++; this.place(); this.begin(); this.events.push({ t: 'reset' }); }
 
@@ -152,7 +153,7 @@ export class YardRun {
 
   step(dt: number, env: { wet: number } = { wet: 0 }) {
     if (this.result) return; const d = this.o.drive, c = d.car, v = Math.abs(c.vx); this.clock += dt; this.wet = env.wet; if (d.mirror) this.mirAt = this.clock; if (d.ind === 'right') this.indAt = this.clock;
-    if (this.state === 'failed') { if ((this.hold += dt) > 3) this.retry(); return; } if (this.state === 'go') { this.hold = this.inBox() && v < .15 ? this.hold + dt : 0; if (this.hold > .5) this.begin(); return; }
+    d.still = (this.state === 'go' && v < .4 || this.state === 'run' && !this.moved) && this.inBox(); if (this.state === 'failed') { if ((this.hold += dt) > 3) this.retry(); return; } if (this.state === 'go') { this.hold = this.inBox() && v < .15 ? this.hold + dt : 0; if (this.hold > .5) this.begin(); return; }
     const [x, y, h] = this.local(), a = this.area; if (v > .25 && !this.moved) { this.moved = true; if (this.clock - this.mirAt > 12) this.fault('mirror'); } if (this.moved) this.time += dt; if (v > .5 && !d.belt) this.fault('belt'); if (this.time > LIMIT[a.task]) this.fault('time'); if (this.state !== 'run') return;
     const s = v > .15 ? Math.sign(c.vx) : 0; if (s && s !== this.dir) { if (this.dir) { this.moves++; if (this.moves > MOVES[a.task]) this.fault('moves', .5); } this.dir = s; }
     if (a.bay) this.bay(dt, x, y, h, v); else if (a.task === 'hill') this.slope(dt, x, y, v); else this.stop(dt, x, v);
@@ -167,7 +168,7 @@ export class YardRun {
     const c = this.o.drive.car, front = x - c.spec.length / 2 - HILL.line, hb = this.o.drive.last.handbrake; if (Math.abs(y - HILL.y) > 4 || x > 30) return this.fault('left');
     if (this.hill === 0) { if (front < -.25) return this.fault('stopLine'); if (v < .1 && front < RULE.stopLine) { this.hill = 1; this.far = x; this.rev++; } return; }
     this.far = Math.min(this.far, x); const back = x - this.far; if (back > RULE.rollFail) return this.fault('rollFail'); if (back > RULE.roll) this.fault('roll'); if (this.state !== 'run') return;
-    if (this.hill === 1) { if (front < -.25) return this.fault('stopLine'); this.hold = v < .1 && hb ? this.hold + dt : 0; if (this.hold > RULE.hillHold) { this.hill = 2; this.say('h_off'); } } else if (x < HILL.x2 - 2) this.end(true);
+    if (this.hill === 1) { if (front < -.25) return this.fault('stopLine'); this.hold = v < .1 && hb ? this.hold + dt : 0; if (this.hold > RULE.hillHold) { this.hill = 2; this.say(this.test ? 'off' : 'h_off'); } } else if (x < HILL.x2 - 2) this.end(true);
   }
   private stop(dt: number, x: number, v: number) {
     const c = this.o.drive.car, k = v * 3.6, br = this.o.drive.last.brake > .15 || this.o.drive.last.handbrake; if (k > RULE.brakeOver) this.fault('fast'); if (this.state !== 'run') return;

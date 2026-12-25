@@ -59,6 +59,7 @@ A touch of a cone or a kerb is a fault of the yard only. It does no damage to th
 - `findYard` looks for a level plot beside a small street with no road, building, pavement, water, lamp or tree. `tests/yard.test.ts` proves this for `YARD_AT` on the shipped tiles.
 - `YardRun` sets `world.overlay`, the height of the yard ground, and `drive.touch`, the solid things. `dispose` removes both.
 - On the hill and in the brake task a held brake pedal does not select reverse (`drive.noReverse`).
+- The car waits in the blue box until a pedal goes down (`drive.still`). The automatic gearbox creeps, and a creep is no move off.
 - `YardPilot` drives the yard with the pedals and the wheel of a player. The tests use it with every car of the game.
 - `YardView` in `src/render/yard.ts` draws the yard in seven draw calls plus the palms. `learnerKit` in `src/render/learner.ts` puts the yellow box on the roof.
 
