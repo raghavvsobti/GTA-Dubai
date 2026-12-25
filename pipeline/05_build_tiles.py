@@ -416,6 +416,10 @@ def main():
     win = [v for v in sys.argv[1:] if "," in v]; resume = "--resume" in sys.argv
     # A landmark can move away from its source position, so a window build always includes the tiles of all models.
     if win: a = [int(v) for v in win[0].split(",")]; home = {tof(m["x"], m["y"]) for m in models}; T = [t for t in T if a[0] <= t[0] <= a[2] and a[1] <= t[1] <= a[3] or t in home]
+    # New or moved models change only the tiles near the areas they clear. 250 m covers buildings that reach into such an area.
+    elif "--sights" in sys.argv:
+        near = shapely.union_all([shapely.Point(p).buffer(m.get("clear", 30) + 250) for m in models for p in [(m["x"], m["y"]), *m.get("clear_at", [])]] + [shapely.make_valid(shapely.Polygon(q)).buffer(250) for m in models for q in m.get("clear_poly", [])]); shapely.prepare(near)
+        T = [t for t in T if near.intersects(shapely.box(t[0] * TILE, t[1] * TILE, (t[0] + 1) * TILE, (t[1] + 1) * TILE))]
     elif not resume and "--keep" not in sys.argv: shutil.rmtree(OUT / "t", ignore_errors=True)
     (OUT / "t").mkdir(parents=True, exist_ok=True)
     T.sort(key=lambda t: -len(by_tile.get(t, ())) - len(b_tile.get(t, ())))
