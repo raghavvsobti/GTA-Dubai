@@ -13,7 +13,7 @@ export const LANDMARK_IDS = ['burj_khalifa', 'museum_future', 'dubai_frame', 'bu
   'dwtc', 'difc_gate', 'index_tower', 'address_downtown', 'address_sky_view', 'dubai_opera', 'jw_marquis', 'rose_rayhaan', 'princess_tower', 'deira_clocktower'] as const;
 export type LandmarkId = typeof LANDMARK_IDS[number];
 /** What data/landmarks.json and data/sights/*.json say about a model. `group` names the file in ./sights with its facades and moving parts. */
-export interface LandmarkRow { id: string; x: number; y: number; rot: number; size?: number[]; height?: number; group?: string; base?: number }
+export interface LandmarkRow { id: string; x: number; y: number; rot: number; size?: number[]; height?: number; group?: string; base?: number; /** several rows share one file: landmarks_<model>.glb */ model?: string }
 /** One file per group in ./sights. `glsl` adds facades: `else if (kind == N) { ... }` branches that write diffuseColor.rgb, fRough, fMetal, fEmit and fTilt.
  *  `extra` puts moving or special parts under the model and returns a function that runs each frame while the place is near: t in seconds, night 0 to 1. */
 export interface SightGroup { glsl?: string; extra?(id: string, root: THREE.Object3D): void | ((t: number, night: number) => void) }
@@ -143,14 +143,14 @@ const files = new Map<string, Promise<THREE.BufferGeometry[]>>();
 /** Every call returns a new LOD. Geometry and material are shared. */
 export async function loadLandmark(id: string, row?: LandmarkRow): Promise<THREE.LOD> {
   if (!row && !(LANDMARK_IDS as readonly string[]).includes(id)) throw new Error(`unknown landmark "${id}"`);
-  let f = files.get(id);
+  const model = row?.model ?? id; let f = files.get(model);
   if (!f) {
     const base = (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? './';
-    f = gltfLoader().loadAsync(`${base}assets/models/landmarks_${id}.glb`).then(gltf => {
+    f = gltfLoader().loadAsync(`${base}assets/models/landmarks_${model}.glb`).then(gltf => {
       gltf.scene.updateMatrixWorld(true); const got: Record<string, THREE.BufferGeometry> = {};
       gltf.scene.traverse(o => { const g = (o as THREE.Mesh).geometry; if (!g) return; for (const [a, b] of [['_orm', 'aORM'], ['_part', 'aKind'], ['uv', 'aWall']]) { const t = g.attributes[a]; if (t) { g.setAttribute(b, t); g.deleteAttribute(a); } } g.applyMatrix4(o.matrixWorld); got[o.name] = g; });
-      return ['near', 'mid', 'far'].map(n => { const g = got[n]; if (!g) throw new Error(`landmarks_${id}.glb has no "${n}"`); return g; });
-    }); files.set(id, f); f.catch(() => files.delete(id));
+      return ['near', 'mid', 'far'].map(n => { const g = got[n]; if (!g) throw new Error(`landmarks_${model}.glb has no "${n}"`); return g; });
+    }); files.set(model, f); f.catch(() => files.delete(model));
   }
   try { const g = await sightGroup(row?.group); return toLOD(id, await f, landmarkMaterial(g.glsl ? row!.group : '', g.glsl)); } catch (e) { console.warn(`[landmarks] ${id} not used, simple shape instead:`, e); return fallbackLandmark(id, row); }
 }

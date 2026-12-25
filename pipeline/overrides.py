@@ -144,7 +144,8 @@ def apply_signs(E, inc, bans, signs, stops, rows):
 def models():
     """Every row with a 3D model: data/landmarks.json and the "landmarks" of each data/sights/<group>.json."""
     rows = json.loads((ROOT / "data" / "landmarks.json").read_text(encoding="utf8"))["landmarks"]
-    for f in sorted((ROOT / "data" / "sights").glob("*.json")): rows += [dict(m, group=f.stem) for m in json.loads(f.read_text(encoding="utf8")).get("landmarks", [])]
+    for f in sorted((ROOT / "data" / "sights").glob("*.json")):
+        if f.stem != "list": rows += [dict(m, group=f.stem) for m in json.loads(f.read_text(encoding="utf8")).get("landmarks", [])]
     return rows
 
 def landmarks(models, rows):

@@ -174,7 +174,8 @@ def main():
         if not x["names"] or not region.contains(p): continue
         en, ar = names_of(x["names"]); q = p.centroid; s = 9 if x["class"] in ("train_station",) or p.area > 40000 else 6
         pl[((en or ar).lower(), int(q.x // 300), int(q.y // 300))] = [en or ar, ar, round(q.x), round(q.y), x["class"], s, "osm_building"]
-    for l in lm: pl[(l["name"].lower(), 0, 0)] = [l["name"], l["ar"], round(l["x"]), round(l["y"]), "landmark", 10, "osm_building"]
+    for l in lm:
+        if not l.get("model"): pl[(l["name"].lower(), 0, 0)] = [l["name"], l["ar"], round(l["x"]), round(l["y"]), "landmark", 10, "osm_building"]
     # Stations and car parks from OpenStreetMap infrastructure.
     it = pq.read_table(RAW / "infrastructure.parquet", columns=["names", "class", "geometry"], filters=[("class", "in", ["subway_station", "bus_station", "parking", "ferry_terminal"])])
     g = to_local(shapely.from_wkb(it["geometry"].to_numpy(zero_copy_only=False)))

@@ -21,7 +21,7 @@ export class Sights {
       const d = d0 < 1e9 ? Math.hypot(p.row.x - x, p.row.y - y) : p.reach === 1e9 ? 0 : 1e8; if (p.o) { p.o.visible = d < p.reach * 1.15; continue; } if (p.busy || d > p.reach) continue; p.busy = true;
       this.wait.push((async () => {
         const L = this.lib!, o = await L.loadLandmark(p.row.id, p.row), root = new THREE.Group(); root.name = 'sight_' + p.row.id; root.add(o); root.rotation.y = p.row.rot * Math.PI / 180; o.traverse(q => { if (q.castShadow) q.layers.enable(BIG_SHADOW); });
-        try { p.tick = (await L.sightGroup(p.row.group)).extra?.(p.row.id, root) ?? null; } catch (e) { console.warn('[sights]', p.row.id, e); }
+        try { p.tick = (await L.sightGroup(p.row.group)).extra?.(p.row.model ?? p.row.id, root) ?? null; } catch (e) { console.warn('[sights]', p.row.id, e); }
         p.o = root; this.put(p); this.group.add(root);
       })().catch(e => console.warn('[sights]', p.row.id, e)));
     }
