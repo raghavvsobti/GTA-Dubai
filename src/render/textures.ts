@@ -29,20 +29,25 @@ const srgb8 = (v: number) => Math.round(255 * (v < .0031308 ? 12.92 * v : 1.055 
 /** Shared uniforms. Materials hold these objects, so a new tier appears everywhere when `value` changes. */
 export const maps = Object.fromEntries(ORDER.flatMap(s => [[`t_${s}`, { value: flat(srgb8(SETS[s].mean[0]), srgb8(SETS[s].mean[1]), srgb8(SETS[s].mean[2]), 255, true) as THREE.Texture }], [`n_${s}`, { value: flat(128, 128, s === 'glass' || s === 'water' ? 18 : 220, 255, false) as THREE.Texture }]])) as Record<`t_${SetName}` | `n_${SetName}`, { value: THREE.Texture }>;
 
+/** Boards of the shops, white lettering on black. Drawn by tools/shopsigns.mjs. */
+export const signs = { value: flat(0, 0, 0, 255, false) as THREE.Texture }; const signUrl = (t: TextureTier) => new URL(`${base}shopsigns_${TIER_SIZE[t] > 1024 ? 4096 : 2048}.webp`, document.baseURI).href;
 let base = './assets/textures/', renderer: THREE.WebGLRenderer | null = null, tier: TextureTier | null = null, loader: KTX2Loader | null = null, run = 0;
 const loaded = new Map<string, { size: number; tex: THREE.Texture; bytes: number }>();
 /** Kerbs, cladding, glass and water are never seen from close by, so 2048 is their largest size. */
-const FAR_SETS = new Set<SetName>(['kerb', 'metal', 'glass', 'water']); const sizeOf = (s: SetName, n: number) => n === 4096 && FAR_SETS.has(s) ? 2048 : n;
+const FAR_SETS = new Set<SetName>(['kerb', 'metal', 'glass', 'water']);
+/** What a driver sees from close by. A computer gets these at 4096 on the high tier too. A phone or tablet keeps 2048, its memory is short. */
+const NEAR_SETS = new Set<SetName>(['asphalt', 'pavers', 'plaster', 'concrete']); const desk = () => typeof matchMedia === 'function' && !matchMedia('(pointer: coarse)').matches;
+const sizeOf = (s: SetName, n: number) => n === 4096 && FAR_SETS.has(s) ? 2048 : n === 2048 && NEAR_SETS.has(s) && desk() ? 4096 : n;
 const url = (s: SetName, k: Kind, size: number) => new URL(`${base}${size}/${s}_${k}.ktx2`, document.baseURI).href;
 const kinds = (s: SetName): Kind[] => s === 'water' ? ['nra'] : ['albedo', 'nra'];
 
 /** Every file a tier needs. Hand the list to the offline cache. */
 export function textureUrls(t: TextureTier): string[] {
-  return [...['js', 'wasm'].map(e => new URL(`${base}basis/basis_transcoder.${e}`, document.baseURI).href), ...ORDER.flatMap(s => kinds(s).map(k => url(s, k, sizeOf(s, TIER_SIZE[t]))))];
+  return [...['js', 'wasm'].map(e => new URL(`${base}basis/basis_transcoder.${e}`, document.baseURI).href), signUrl(t), ...ORDER.flatMap(s => kinds(s).map(k => url(s, k, sizeOf(s, TIER_SIZE[t]))))];
 }
 /** Texture memory in bytes, counted from the uploaded mip levels. */
 export const textureMemory = () => [...loaded.values()].reduce((a, l) => a + l.bytes, 0);
-export const textureState = () => ({ tier, size: tier ? TIER_SIZE[tier] : 0, loaded: [...loaded.values()].filter(l => tier && l.size >= Math.min(2048, TIER_SIZE[tier])).length, of: ORDER.length * 2 - 1, bytes: textureMemory() });
+export const textureState = () => ({ tier, size: tier ? TIER_SIZE[tier] : 0, loaded: [...loaded].filter(([k, l]) => k !== 'signs' && tier && l.size >= Math.min(2048, TIER_SIZE[tier])).length, of: ORDER.length * 2 - 1, bytes: textureMemory() });
 
 /** Starts streaming. Materials call this on first draw, so nothing else has to. Call again to change the tier. */
 export function setTextures(r: THREE.WebGLRenderer, t: TextureTier, path?: string): Promise<void> {
@@ -65,6 +70,11 @@ async function stream(id: number) {
     const bytes = (tex.mipmaps as { data: ArrayBufferView }[]).reduce((a, m) => a + m.data.byteLength, 0); r.initTexture(tex);
     maps[`${k === 'albedo' ? 't' : 'n'}_${s}`].value = tex; have?.tex.dispose(); loaded.set(key, { size, tex, bytes }); for (const m of tex.mipmaps as { data: Uint8Array }[]) m.data = EMPTY; await new Promise(f => setTimeout(f, 30));
   }
+  const file = signUrl(t), had = loaded.get('signs'); if (had?.tex.name === file) return;
+  try {
+    const im = await new THREE.ImageLoader().loadAsync(file); if (id !== run) return; const tex = new THREE.Texture(im); tex.name = file; tex.format = THREE.RedFormat; tex.flipY = false; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.anisotropy = Math.min(ANISO[t], r.capabilities.getMaxAnisotropy()); tex.needsUpdate = true;
+    r.initTexture(tex); signs.value = tex; had?.tex.dispose(); loaded.set('signs', { size: im.width, tex, bytes: im.width * im.height * 4 / 3 });
+  } catch (e) { console.debug('texture', 'signs', e); }
 }
 
 const sat = new Map<string, { tex: THREE.Texture; users: number }>(), images = new THREE.ImageLoader();

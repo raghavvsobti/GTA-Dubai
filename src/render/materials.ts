@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { SETS, maps, satellite, touchTextures, type SetName } from './textures';
+import { SETS, maps, satellite, signs, touchTextures, type SetName } from './textures';
 
 /** One set of uniforms drives day, night and weather for every world material. uSunDir points at the sun, uFogSun is the extra haze colour looking into it. */
 export const env = { uNight: { value: 0 }, uWet: { value: 0 }, uTime: { value: 0 }, uDust: { value: 0 }, uFar: { value: 2600 }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uFogSun: { value: new THREE.Color(0, 0, 0) } };
@@ -203,9 +203,9 @@ bool bit(float f,float b){return mod(floor(f/b+.001),2.)>.5;}`,
 
   const building = patched({ roughness: .88, metalness: 0 }, {
     sets: ['plaster', 'concrete', 'metal', 'glass'],
-    vert: 'attribute vec4 aFace,aB;attribute vec3 aRoof;varying vec4 vF;flat varying vec4 vB;flat varying vec3 vRoof;\n', vertMain: 'vF=aFace;vB=aB;vRoof=aRoof;', frag: FACADE_LIB, color: FACADE,
+    vert: 'attribute vec4 aFace,aB;attribute vec3 aRoof;varying vec4 vF;flat varying vec4 vB;flat varying vec3 vRoof;\n', vertMain: 'vF=aFace;vB=aB;vRoof=aRoof;', frag: 'uniform sampler2D uSigns;\n' + FACADE_LIB, color: FACADE,
     emissive: 'totalEmissiveRadiance+=gLit*gLc*uNight*.30; totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.72,.42)*uNight*.10*(1.-smoothstep(0.,14.,vF.y))*step(vB.w,.5);',
-  }, 'building');
+  }, 'building'); building.userData.uniforms = { uSigns: signs };
 
   const balcony = patched({ color: 0xffffff, roughness: .8, alphaToCoverage: q > 1, side: THREE.DoubleSide }, {
     sets: ['plaster'], vert: 'attribute float aT;varying float vT;varying vec3 vP;varying float vWd;\n', vertMain: 'vT=aT;vP=position;vWd=length(instanceMatrix[0].xyz);vW=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;vWN=mat3(instanceMatrix)*normal;',
@@ -347,7 +347,7 @@ const FACADE = /* glsl */`{
   if(N.y>.9){ vec2 g=p/vec2(7.,6.)+r1,i=floor(g),q=(fract(g)-.5)*vec2(7.,6.); float on=step(.62,h21(i+s*40.)); vec2 e=abs(q)-vec2(1.1,.8); float b=on*(1.-smoothstep(-.05,.05,max(e.x,e.y))),sh=on*(1.-smoothstep(-.05,.25,max(abs(q.x-.35)-1.15,abs(q.y+.35)-.85))); base*=1.-.45*sh*(1.-b)*far; base=mix(base,vec3(.50,.50,.48),b*far*.8); }
   else if(k>4.5&&k<5.5) base=t.c*vec3(.66,.61,.50); }
  else {
-  float U=vF.x,Y=vF.y,L=vF.z,H=vF.w; vec2 p=vec2(U+s*577.,-Y); at(p); vec3 vt=vec3(dot(V,Ta),V.y,max(dot(V,N),.12));
+  float U=vF.x,Y=vF.y,L=vF.z,H=vF.w; vec4 dUY=vec4(dFdx(vF.xy),dFdy(vF.xy)); vec2 p=vec2(U+s*577.,-Y); at(p); vec3 vt=vec3(dot(V,Ta),V.y,max(dot(V,N),.12));
   bool villa=k>.5&&k<1.5,ind=k>2.5&&k<3.5,mosque=k>4.5&&k<5.5,curtain=(k>1.5&&k<2.5&&(H>16.||r4>.55))||(k>5.5&&k<6.5&&H>50.&&r4>.3)||(H>85.&&r4>.38)||(k>11.5),tower=!curtain&&H>42.;
   vec3 paint=coat(r3,r1); float fh=ind?5.:villa?3.6:k>3.5&&k<4.5?4.8:3.3; float fl=floor(Y/fh),fv=fract(Y/fh); TX t;
   if(ind){ t=${T('metal', 'p')}; float lo=smoothstep(1.2,1.1,Y); vec3 mc=r1<.55?vec3(.55,.54,.51):r1<.8?vec3(.46,.40,.31):vec3(.20,.27,.35); base=t.c*mc; base=mix(base,vec3(.42,.39,.34),lo); gB=(Ta*t.n.x*(1.-lo)+vec3(0.,t.n.y,0.)); use(t);
@@ -386,9 +386,10 @@ const FACADE = /* glsl */`{
     float drip=step(.38,ah)*step(1.,fl)*(bal>.5?0.:1.)*bxw(cu,1.-w0+.10,1.-w0+.15,.02)*smoothstep(0.,.33,fv)*step(fv,.33)*far; base*=1.-.25*drip; }
    float lit=step(villa?.55:.64,h21(vec2(id,fl)+s*77.)); gLit=glass*lit*(1.-mu)*mix(.25,1.,rh*rh)*(.75+.5*smoothstep(.2,.9,fv2)); gLc=lampC(h21(vec2(fl,id)+s*21.)); if(curt>.5) gLit*=.65; if(bal>.5) base+=0.;
    if((k<.5||(k>3.5&&k<4.5)||k>5.5)&&H>8.&&H<70.&&Y<4.5&&L>7.){ float sw=mix(4.2,6.5,r1),sc=U/L*max(1.,floor(L/sw)),si=floor(sc),sf=fract(sc),sr=h21(vec2(si,s*40.)); vec2 sd=.35*vt.xy/vt.z*far; float shop=bx(sf,.035,.965)*bx(Y,.12,3.0),in_=shop*bxw(sf+sd.x/sw,.035,.965,aU)*step(Y+sd.y,3.0),sign_=bx(sf,.02,.98)*bx(Y,3.12,4.05);
-    vec3 hc=hue(sr*3.7); hc=mix(hc,vec3(.62,.60,.55),step(.62,fract(sr*9.))); float lx=sf*sw/.24,lc=floor(lx),lf=fract(lx),ly=(Y-3.40)/.38,g1=h21(vec2(lc,si*7.+s*9.)),g2=fract(g1*7.3),g3=fract(g1*13.7); // Letter-like strokes. No real brand is named.
-    float tx1=max(max(bx(lf,.12,.32)*bx(ly,g2>.75?.35:0.,1.),step(.35,g3)*bx(lf,.12,.80)*bx(ly,g2<.5?.80:.40,g2<.5?1.:.60)),step(.45,g2)*max(bx(lf,.60,.80)*bx(ly,0.,g3>.5?1.:.5),bx(lf,.12,.80)*bx(ly,0.,.20)))*step(.16,g1)*bx(sf,.20,.80)*bx(ly,0.,1.)*far; float door=bx(sf,.42,.60)*bx(Y,.12,2.5); vec3 goods=mix(vec3(.10,.10,.095),mix(vec3(.15,.13,.105),hue(h21(floor(vec2(sf*sw*5.,Y*3.1))+si*3.))*.5,.05)*(.75+.5*h21(floor(vec2(sf*sw*5.,Y*3.1))+7.)),.6*far*step(Y,2.1)*bx(fract(Y*3.1),.14,.98)*bx(fract(sf*sw*5.),.06,.96)); goods=mix(goods,vec3(.30,.31,.31),(1.-bx(abs(sf-.42)*sw,.03,9.))*far);
-    base=mix(base,vec3(.16,.155,.15),shop*(1.-in_)); base=mix(base,mix(goods,vec3(.06,.07,.075),door*.6),in_); base=mix(base,mix(hc,mix(vec3(.72),hc.gbr*.4,step(.5,hc.g)),tx1),sign_); base*=1.-.40*bx(Y,2.75,3.12)*shop; gWin=max(gWin*(1.-max(shop,sign_)),in_*.75); gLit=max(gLit*(1.-max(shop,sign_)),max(in_*step(.14,sr)*(.10+.9*dot(goods,vec3(.333))+.14*smoothstep(1.6,3.,Y+sd.y)),sign_*step(.10,sr)*.42)); gLc=mix(lampC(sr*.9+.3),mix(hc*2.2+.10,vec3(1.),tx1),sign_); gB*=1.-max(shop,sign_); gRough=mix(gRough,.5,sign_); }
+    vec3 hc=hue(sr*3.7); hc=mix(hc,vec3(.62,.60,.55),step(.62,fract(sr*9.))); vec3 sg=vec3(sf,(Y-3.12)/.93,floor(fract(sr*61.7)*88.)); float tx1=0.;
+    { float n=max(1.,floor(L/sw)),k_=max(1.,L/n/5.12); vec2 c=vec2(mod(sg.z,4.),floor(sg.z*.25)),g=vec2(k_*n/L*.25,-1./.93*.045410),q_=vec2(.5+(sf-.5)*k_,1.-sg.y); /* 88 boards, 4 beside each other, 186 of 4096 pixels high */ if(q_.x>.004&&q_.x<.996&&q_.y>0.&&q_.y<1.) tx1=textureGrad(uSigns,vec2((c.x+q_.x)*.25,(c.y+q_.y)*.045410),vec2(dUY.x,dUY.y)*g,vec2(dUY.z,dUY.w)*g).r; }
+    float door=bx(sf,.42,.60)*bx(Y,.12,2.5); vec3 goods=mix(vec3(.10,.10,.095),mix(vec3(.15,.13,.105),hue(h21(floor(vec2(sf*sw*5.,Y*3.1))+si*3.))*.5,.05)*(.75+.5*h21(floor(vec2(sf*sw*5.,Y*3.1))+7.)),.6*far*step(Y,2.1)*bx(fract(Y*3.1),.14,.98)*bx(fract(sf*sw*5.),.06,.96)); goods=mix(goods,vec3(.30,.31,.31),(1.-bx(abs(sf-.42)*sw,.03,9.))*far);
+    base=mix(base,vec3(.16,.155,.15),shop*(1.-in_)); base=mix(base,mix(goods,vec3(.06,.07,.075),door*.6),in_); base=mix(base,mix(hc,mix(vec3(.78),hue(sr*23.)*.45,step(.5,hc.g)),tx1),sign_); base*=1.-.40*bx(Y,2.75,3.12)*shop; gWin=max(gWin*(1.-max(shop,sign_)),in_*.75); gLit=max(gLit*(1.-max(shop,sign_)),max(in_*step(.14,sr)*(.10+.9*dot(goods,vec3(.333))+.14*smoothstep(1.6,3.,Y+sd.y)),sign_*step(.10,sr)*.42)); gLc=mix(lampC(sr*.9+.3),mix(hc*2.2+.10,vec3(1.),tx1),sign_); gB*=1.-max(shop,sign_); gRough=mix(gRough,.5,sign_); }
    gRough=mix(gRough,.06,gWin); gB*=1.-gWin; gB+=Ta*((rh-.5)*.03)*gWin; base=mix(base,base*.6+vec3(.17,.20,.215)*(1.-curt*.6),gWin); gMetal=gWin*.62; gAO*=1.-.35*open*(1.-glass);
   }
   gLit*=mix(.5,1.,far); base*=mix(vec3(.66,.63,.58),vec3(1.),smoothstep(-.2,1.6+1.4*wn(p,.4),Y)); 
