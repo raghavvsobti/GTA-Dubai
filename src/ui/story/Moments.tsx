@@ -16,14 +16,13 @@ export function LicenceMoment({ name, look, day, onDone }: { name: string; look?
   </main>;
 }
 
-/** What the training yard asks for now. */
-export function YardPanel({ yard, count, at }: { yard: Hud['yard']; /** number of tasks in this run and the place of this one, when the run has more than one */ count?: number; at?: number }) {
-  const t = useWord(), { fmt } = useUi(); if (!yard) return null;
-  return <section class={`st-yard ${yard.test ? 'st-yard-test' : ''}`} role="status">
-    <header><b>{t(yard.test ? 'yard_test' : 'yard')}</b><span>{t('points', { n: fmt.num(Math.round(yard.score)) })}</span></header>
-    <h2 dir="auto">{yard.title}</h2><p dir="auto">{yard.text}</p>
-    {!!count && count > 1 && <Dashes n={count} at={at ?? 0} label={t('task_of', { n: fmt.num(at ?? 0), of: fmt.num(count) })} />}
-    <footer>{yard.test ? t('yard_strict') : yard.tries > 0 ? t('try_n', { n: fmt.num(yard.tries + 1) }) : t('yard_help')}</footer>
+/** What the training yard asks for now. count and at show the place in a run with several tasks. */
+export function YardPanel({ yard, count = yard?.of ?? 0, at = yard?.at ?? 0 }: { yard: Hud['yard']; count?: number; at?: number }) {
+  const t = useWord(), { fmt, tr } = useUi(); if (!yard) return null;
+  return <section class={`st-yard ${yard.test ? 'st-yard-test' : ''}`}>
+    <header><b>{t(yard.test ? 'yard_test' : 'yard')}</b>{count > 1 && <Dashes n={count} at={at} label={t('task_of', { n: fmt.num(at), of: fmt.num(count) })} />}<span>{t('points', { n: fmt.num(Math.round(yard.score)) })}</span></header>
+    <div role="status"><h2 dir="auto">{yard.title}</h2><p dir="auto">{yard.text}{!!yard.speed && <> <b>{t('reach', { n: tr('u_kmh', { n: fmt.num(yard.speed) }) })}</b></>}</p></div>
+    <footer>{!!yard.left && <b class="st-yard-left" role="timer">{t('left', { t: fmt.timer(yard.left) })}</b>}{yard.tries > 0 ? t('try_n', { n: fmt.num(yard.tries + 1) }) : t(yard.test ? 'yard_strict' : 'yard_help')}{yard.note && <small dir="auto">{yard.note}</small>}</footer>
   </section>;
 }
 /** Somebody else drives. */

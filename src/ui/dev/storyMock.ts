@@ -1,13 +1,15 @@
-/** A short story to work on the story interface without the game: the real engine, a sample script and no 3D. Open ?story=phone&at=chat-visa&lang=ar on the workbench. */
+/** A short story to work on the story interface without the game: the real engine, a sample script and no 3D. Open ?story=phone&at=chat-visa&lang=ar on the workbench, with &real for the script of the game. */
 import { h, render, type ComponentChildren } from 'preact';
 import { useMemo, useState } from 'preact/hooks';
 import { Store } from '../../core/store';
 import type { GameApi, Lang, PlacePoint } from '../../game/api';
 import { newStory, Story } from '../../game/story/engine';
 import { LOOK, type Look, type Script, type StoryState, type Text } from '../../game/story/types';
+import { SCRIPT } from '../../game/story/script';
 import { Ctx, makeText, useInput, useStore, type UiCtx } from '../ctx';
 import { Hud } from '../hud/Hud';
 import { dict } from '../i18n';
+import { mountUI } from '../index';
 import { Bi } from '../parts';
 import { Icon } from '../icons';
 import { Scene } from '../Scene';
@@ -59,30 +61,37 @@ export const SAMPLE: Script = {
 };
 
 /** The state of a player who waits at one beat, with everything before it done. */
-export function stateAt(beat: string, look: Look = LOOK): StoryState {
-  const s = newStory(SAMPLE, look), n = Math.max(0, SAMPLE.beats.findIndex(b => b.id === beat)), b = SAMPLE.beats[n]; s.beat = beat && b.id;
-  SAMPLE.beats.slice(0, beat ? n : undefined).forEach((x, i) => { s.done[x.id] = new Date(Date.UTC(2026, 11, 1, 9, i)).toISOString(); if (x.t === 'choice') s.choices[x.id] = x.options[0].id; if (x.gives === 'learner') { s.licence = 'learner'; s.tests.theory = { tries: 2, best: 89, passed: true }; } if (x.id === 'lesson-1') s.lessons = { km: 38, min: 170 }; });
+export function stateAt(beat: string, look: Look = LOOK, script = SAMPLE): StoryState {
+  const s = newStory(script, look), n = Math.max(0, script.beats.findIndex(b => b.id === beat)), b = script.beats[n]; s.beat = beat && b.id;
+  script.beats.slice(0, beat ? n : undefined).forEach((x, i) => { s.done[x.id] = new Date(Date.UTC(2026, 11, 1, 9, i)).toISOString(); if (x.t === 'choice') s.choices[x.id] = x.options[0].id; if (x.gives === 'learner') { s.licence = 'learner'; s.tests.theory = { tries: 2, best: 89, passed: true }; } if (x.id === 'lesson-1') s.lessons = { km: 38, min: 170 }; });
   if (beat && (b.t === 'chat' || b.t === 'choice')) s.unread = [b.id]; return s;
 }
 /** The engine with a save in memory. */
-export function sampleStory(beat = 'land-scene', look?: Look) { let s: StoryState | null = stateAt(beat, look); const story = new Story(SAMPLE, { load: () => s, save: n => { s = n; }, show: () => {}, drive: async () => {} }); return story; }
+export function sampleStory(beat = 'land-scene', look?: Look, script = SAMPLE) { let s: StoryState | null = stateAt(beat, look, script); const story = new Story(script, { load: () => s, save: n => { s = n; }, show: () => {}, drive: async () => {} }); return story; }
 
 /** One part of the story interface on its own. */
 export async function mountStory(root: HTMLElement, api: GameApi, q: URLSearchParams, world?: HTMLElement | null) {
   if (world) render(h(Scene, { dashes: 0 }), world);
-  root.classList.add('dd'); const part = q.get('story')!, story = sampleStory(q.get('at') ?? 'land-scene'), name = q.get('name') ?? 'Meera'; if (q.has('failed')) { story.failed = true; story.refresh(); }
+  root.classList.add('dd'); const part = q.get('story')!, script = q.has('real') ? SCRIPT : SAMPLE, story = sampleStory(q.get('at') ?? script.beats[0].id, undefined, script), name = q.get('name') ?? 'Meera'; if (q.has('failed')) { story.failed = true; story.refresh(); }
   if (q.has('play')) await story.play(); if (q.has('answer')) story.answer(); for (let i = +(q.get('line') ?? 0); i > 0; i--) story.next(); if (q.has('pick')) story.choose(q.get('pick')!);
   api.profile.set({ ...api.profile.value, name }); Object.assign(window, { story });
+  // The whole interface with this story in it: ?story=app&at=lesson-lanes&real&screen=driving&talk
+  if (part === 'app') {
+    const st = story.view.value.state; Object.assign(api, { story, licensed: () => story.licence === 'full', skipScene() {} }); api.profile.patch({ story: st, ...(story.licence === 'full' ? {} : { cars: [], history: [], commutes: [], level: 1, xp: 0, money: 8200 }) });
+    const to = (q.get('screen') ?? 'menu') as Parameters<GameApi['go']>[0]; mountUI(root, api); api.screen.set(to); if (to !== 'driving') return; (api as unknown as { drive(on: boolean): void }).drive(true); const b = story.beat, l = b && 'lines' in b ? b.lines?.[+(q.get('talk') || 0)] : null, r = b?.t === 'ride';
+    Object.assign(api.hud, { ride: r, ...(b?.t === 'yard' ? { nav: null, yard: { task: 'parallel', title: { en: 'Parallel parking', ar: 'الوقوف الموازي', hi: 'पैरेलल पार्किंग' }[api.settings.value.lang], text: { en: 'Drive past the free bay and stop beside the front car. Then reverse in.', ar: 'تجاوز الموقف الفارغ وتوقف بجانب السيارة الأمامية. ثم ارجع إلى الخلف.', hi: 'ख़ाली जगह से आगे जाकर अगली गाड़ी के पास रुकें। फिर पीछे जाकर पार्क करें।' }[api.settings.value.lang], tries: 0, score: 92, test: b.test, at: 2, of: 5, left: 24 } } : {}) });
+    if (l && q.has('talk')) story.view.set({ ...story.view.value, call: { from: l.who, ringing: false, line: l } }); return;
+  }
   const Bench = () => {
     const settings = useStore(api.settings), input = useInput(settings.input), view = useStore(story.view), [look, setLook] = useState<Look>(LOOK), [free, setFree] = useState({ x: 0, y: 0, w: 1, h: 1 }), { lang } = settings; document.documentElement.lang = lang; document.documentElement.style.setProperty('--text-scale', String(settings.textScale));
     Object.assign(root, { dir: dict(lang).dir, lang }); Object.assign(root.dataset, { contrast: String(settings.highContrast), still: String(settings.reduceMotion), large: String(settings.textScale > 1.1), screen: part });
     const ui = useMemo<UiCtx>(() => ({ api, settings, input, tab: '', ...makeText(lang as Lang, api), toast: console.info, watch() {}, open() {}, back() {} }), [settings, input]), log = (x: string) => () => { console.info(x); root.dataset.last = x; };
-    const phone = { view, script: SAMPLE, name, onPlay: () => void story.play(), onNext: () => story.next(), onChoose: (o: string) => story.choose(o), onRead: (b: string) => story.read(b), onClose: log('close'), onAnswer: () => story.answer(), onHangUp: () => story.hangUp() }, line = SAMPLE.beats.find(b => b.id === 'lesson-1')! as Extract<Script['beats'][number], { t: 'drive' }>;
+    const phone = { view, script, name, onPlay: () => void story.play(), onNext: () => story.next(), onChoose: (o: string) => story.choose(o), onRead: (b: string) => story.read(b), onClose: log('close'), onAnswer: () => story.answer(), onHangUp: () => story.hangUp() }, line = SAMPLE.beats.find(b => b.id === 'lesson-1')! as Extract<Script['beats'][number], { t: 'drive' }>;
     const parts: Record<string, () => ComponentChildren> = {
       scene: () => h(StoryScene, { view, name, onNext: () => story.next(), onSkipScene: log('skip') }), card: () => view.beat?.t === 'card' && h(StoryCard, { beat: view.beat, onNext: log('next') }), phone: () => h(Phone, phone),
       call: () => h(CallScreen, { who: 'friend', ringing: q.has('ring'), line: q.has('ring') ? null : (SAMPLE.beats[3] as { lines: typeof line.lines }).lines![0], name, onAnswer: log('answer'), onHangUp: log('hang'), onNext: log('next') }),
       callbar: () => [h(Hud, {}), h(CallBar, { who: q.has('friend') ? 'friend' : 'instructor', ringing: q.has('ring'), line: line.lines![0], name, onAnswer: log('answer'), onHangUp: log('hang') })], ride: () => [h(Hud, {}), h(RideBar, { onSkip: log('skip') })],
-      yard: () => [h(Hud, {}), h(YardPanel, { yard: { task: 'parallel', title: { en: 'Parallel parking', ar: 'الوقوف الموازي', hi: 'पैरेलल पार्किंग' }[lang], text: { en: 'Stop inside the lines, close to the kerb.', ar: 'توقف داخل الخطوط بالقرب من الرصيف.', hi: 'लाइनों के अंदर, किनारे के पास रुकें।' }[lang], tries: 0, score: 92, test: q.has('test') } })],
+      yard: () => [h(Hud, {}), h(YardPanel, { yard: { task: 'parallel', title: { en: 'Parallel parking', ar: 'الوقوف الموازي', hi: 'पैरेलल पार्किंग' }[lang], text: { en: 'Stop inside the lines, close to the kerb.', ar: 'توقف داخل الخطوط بالقرب من الرصيف.', hi: 'लाइनों के अंदर, किनारे के पास रुकें।' }[lang], tries: 0, score: 92, test: q.has('test'), at: 2, of: 5, left: 74 } })],
       plate: () => h('main', { class: 'gantry' }, h('div', { class: 'gantry-beam' }), h('div', { class: 'gantry-signs' }, h('nav', { class: 'sign hang gantry-sign' }, (['m_map', 'm_free', 'm_missions', 'm_commute', 'm_school'] as const).map(k => h('button', { class: 'dest' }, h(Icon, { n: 'pin', size: 22 }), h(Bi, { k })))), h(StoryPlate, { view, onPlay: log('play'), onPhone: log('phone') }))),
       hero: () => [h('div', { id: 'free', style: { position: 'absolute', left: `${free.x * 100}%`, top: `${free.y * 100}%`, width: `${free.w * 100}%`, height: `${free.h * 100}%`, display: 'grid', placeItems: 'center' } }, h(Face, { who: 'hero', look, size: 12 })), h(CreateHero, { look, name, onChange: setLook, onDone: log('done'), onFree: setFree })],
       licence: () => h(LicenceMoment, { name, look, day: 56, onDone: log('done') }),

@@ -37,7 +37,7 @@ const WORDS = {
   no_calls: T('No calls yet. Arjun calls you soon.', 'لا توجد مكالمات بعد. سيتصل بك أرجون قريبًا.', 'अभी कोई कॉल नहीं है। अर्जुन जल्द कॉल करेंगे।'),
   new_message: T('New message', 'رسالة جديدة', 'नया मैसेज'),
   wants_call: T('Wants to talk to you', 'مكالمة بانتظارك', 'आपसे बात करनी है'),
-  typing: T('{who} is typing', '{who}: جارٍ الكتابة', '{who} लिख रहे हैं'),
+  typing: T('{who} is typing', '{who}: جارٍ الكتابة', '{who} की ओर से मैसेज आ रहा है'),
   send: T('Send', 'إرسال', 'भेजें'),
   skip_wait: T('Show next message', 'عرض الرسالة التالية', 'अगला मैसेज दिखाएँ'),
   your_answer: T('Your answer', 'إجابتك', 'आपका जवाब'),
@@ -50,7 +50,7 @@ const WORDS = {
   game_item: T('Game item, not a real document', 'عنصر في اللعبة، وليس مستندًا حقيقيًا', 'खेल की चीज़, असली दस्तावेज़ नहीं'),
   doc_visa: T('Residence visa', 'تأشيرة الإقامة', 'रेज़िडेंस वीज़ा'), doc_eid: T('Emirates ID', 'الهوية الإماراتية', 'एमिरेट्स आईडी'), doc_contract: T('Work contract', 'عقد العمل', 'नौकरी का अनुबंध'), doc_learner: T('Learner permit', 'تصريح التعلّم', 'लर्नर परमिट'), doc_licence: T('Driving licence', 'رخصة القيادة', 'ड्राइविंग लाइसेंस'),
   doc_none: T('Not in your wallet yet', 'ليس في محفظتك بعد', 'अभी आपके वॉलेट में नहीं है'), wallet: T('{n} of {of} in your wallet', '{n} من {of} في محفظتك', 'आपके वॉलेट में {n}, कुल {of}'),
-  issued: T('Issued', 'الإصدار', 'जारी'), holder: T('Holder', 'صاحب المستند', 'धारक'), light: T('Light vehicle', 'مركبة خفيفة', 'हल्का वाहन'), with_instructor: T('With an instructor', 'مع مدرّب', 'प्रशिक्षक के साथ'), job: T('Noor Freight', 'نور فريت', 'नूर फ्रेट'), resident: T('Resident of Dubai', 'مقيم في دبي', 'दुबई निवासी'),
+  issued: T('Issued', 'الإصدار', 'जारी'), holder: T('Holder', 'صاحب المستند', 'धारक'), light: T('Light vehicle', 'مركبة خفيفة', 'हल्का वाहन'), with_instructor: T('With an instructor', 'مع مدرّب', 'प्रशिक्षक के साथ'), job: T('Noor Freight', 'نور للشحن', 'Noor Freight में नौकरी'), resident: T('Resident of Dubai', 'مقيم في دبي', 'दुबई निवासी'),
   ph_keys: T('House keys', 'مفاتيح المنزل', 'घर की चाबियाँ'), ph_eye: T('Eye test passed', 'اجتياز فحص النظر', 'आँखों की जाँच पास'), ph_theory: T('Theory test passed', 'اجتياز الاختبار النظري', 'थ्योरी टेस्ट पास'), ph_car: T('Car', 'سيارة', 'गाड़ी'), ph_map: T('Map', 'خريطة', 'नक्शा'),
 
   path: T('Your way to the licence', 'طريقك إلى الرخصة', 'लाइसेंस तक आपका रास्ता'), story: T('Your story', 'قصتك', 'आपकी कहानी'),
@@ -74,27 +74,30 @@ const WORDS = {
   lic_title: T('You passed', 'نجحت', 'आप पास हो गए'), lic_text: T('{name}, your driving licence is here. From now on you drive on your own.', '{name}، وصلت رخصة قيادتك. من الآن تقود وحدك.', '{name}, आपका ड्राइविंग लाइसेंस आ गया है। अब आप अकेले गाड़ी चलाते हैं।'), lic_go: T('Take the car keys', 'استلام مفاتيح السيارة', 'गाड़ी की चाबी लें'),
 
   yard: T('Training yard', 'ساحة التدريب', 'ट्रेनिंग यार्ड'), yard_test: T('Yard test', 'اختبار الساحة', 'यार्ड टेस्ट'), yard_help: T('Practice. You have more tries.', 'تدريب. لديك محاولات أخرى.', 'अभ्यास। आपके पास और कोशिशें हैं।'), yard_strict: T('Test. One failed task ends it.', 'اختبار. مهمة فاشلة واحدة تنهيه.', 'टेस्ट। एक काम असफल होने पर यह ख़त्म होता है।'), task_of: T('Task {n} of {of}', 'المهمة {n} من {of}', 'काम {n}, कुल {of}'), try_n: T('Try {n}', 'المحاولة {n}', 'कोशिश {n}'), points: T('{n} points', '{n} نقطة', '{n} अंक'),
+  left: T('{t} left', 'المتبقي {t}', '{t} बाकी'), reach: T('Reach {n}', 'الوصول إلى {n}', '{n} तक पहुँचें'),
   ride: T('You are a passenger', 'أنت راكب', 'आप यात्री हैं'), ride_skip: T('Skip the ride', 'تخطي الرحلة', 'सफ़र छोड़ें'),
 } satisfies Record<string, Text>;
 
 export type Word = keyof typeof WORDS;
 export const words: Record<Word, Text> = WORDS;
-const fill = (s: string, p?: Record<string, string | number>) => p ? s.replace(/\{(\w+)\}/g, (_, k) => String(p[k] ?? '')) : s;
+/** A Latin name inside Arabic keeps to itself, so it does not turn the direction of the sentence. */
+const apart = (v: string, lang: Lang) => lang === 'ar' && /[A-Za-z\u0900-\u097f]/.test(v) ? `\u2068${v}\u2069` : v;
+const fill = (s: string, lang: Lang, p?: Record<string, string | number>) => p ? s.replace(/\{(\w+)\}/g, (_, k) => apart(String(p[k] ?? ''), lang)) : s;
 /** One of the story interface's own strings. */
-export const w = (key: Word, lang: Lang, p?: Record<string, string | number>) => fill(words[key][lang] ?? words[key].en, p);
+export const w = (key: Word, lang: Lang, p?: Record<string, string | number>) => fill(words[key][lang] ?? words[key].en, lang, p);
 /** A line of the script with the player's name in it. */
-export const say = (t: Text, lang: Lang, name = '') => (t[lang] ?? t.en).replaceAll('{name}', name);
+export const say = (t: Text, lang: Lang, name = '') => (t[lang] ?? t.en).replaceAll('{name}', apart(name, lang));
 
 /** Who writes, calls and speaks. The hero carries the player's own name. */
 export const people: Record<Exclude<Who, 'hero'>, { name: Text; role: Text }> = {
   friend: { name: T('Arjun', 'أرجون', 'अर्जुन'), role: T('Your friend in Karama', 'صديقك في الكرامة', 'करामा में आपका दोस्त') },
-  hr: { name: T('Leena', 'لينا', 'लीना'), role: T('Noor Freight', 'نور فريت', 'नूर फ्रेट') },
+  hr: { name: T('Leena', 'لينا', 'लीना'), role: T('Noor Freight', 'نور للشحن', 'Noor Freight में HR') },
   agent: { name: T('Property agent', 'الوسيط العقاري', 'प्रॉपर्टी एजेंट'), role: T('Apartments', 'الشقق', 'अपार्टमेंट') },
-  instructor: { name: T('Ms. Salma', 'الأستاذة سلمى', 'सुश्री सलमा'), role: T('Dunes Driving Institute', 'معهد ديونز لتعليم القيادة', 'ड्यून्स ड्राइविंग इंस्टीट्यूट') },
+  instructor: { name: T('Ms. Salma', 'الأستاذة سلمى', 'सुश्री सलमा'), role: T('Dunes Driving Institute', 'معهد ديونز للقيادة', 'ड्यून्स ड्राइविंग इंस्टीट्यूट') },
   examiner: { name: T('Mr. Yousuf', 'السيد يوسف', 'श्री यूसुफ़'), role: T('Examiner', 'الفاحص', 'परीक्षक') },
   clerk: { name: T('Service desk', 'مكتب الخدمة', 'सेवा डेस्क'), role: T('Customer service', 'خدمة العملاء', 'ग्राहक सेवा') },
   driver: { name: T('Driver', 'السائق', 'ड्राइवर'), role: T('Taxi', 'سيارة أجرة', 'टैक्सी') },
-  family: { name: T('Family', 'العائلة', 'परिवार'), role: T('Home in India', 'البيت في الهند', 'भारत में घर') },
+  family: { name: T('Ma', 'أمي', 'माँ'), role: T('Home in India', 'البيت في الهند', 'भारत में घर') },
   system: { name: T('Text service', 'خدمة الرسائل', 'एसएमएस सेवा'), role: T('Automatic message', 'رسالة آلية', 'अपने-आप आया मैसेज') },
 };
 export const nameOf = (who: Who, lang: Lang, hero = '') => who === 'hero' ? hero || w('you', lang) : people[who].name[lang];
