@@ -53,10 +53,10 @@ def keys(t, T, K):
     K = sorted(K, key=lambda q: q[0]); a = [q[0] for q in K]; v = [np.asarray(q[1], float) for q in K]; i = (np.searchsorted(a, t, 'right') - 1) % len(K); j = (i + 1) % len(K); d = (a[j] - a[i]) % T or T; u = np.clip(((t - a[i]) % T) / d, 0, 1); u = u * u * u * (u * (6 * u - 15) + 10); return v[i] * (1 - u) + v[j] * u
 
 
-def base(b, t, T, sway=1., lean=0.):
-    """Breath, weight from one leg to the other, feet on the ground."""
-    k = b.k; s = wave(t, T) * sway; br = wave(t, T, 2, .1); b.move = np.array([1.5 * s, -.9 - .35 * abs(s), .25 * wave(t, T, 1, .3)]) * k; b.set('hips', ax(Z, 1.5 * s) @ ax(Y, 1.6 * wave(t, T, 1, .2)) @ ax(X, lean * .3)); b.set('spine', ax(Z, -1.0 * s) @ ax(X, .9 + .35 * br + lean * .35)); b.set('chest', ax(Z, -.8 * s) @ ax(X, -1.2 - .9 * br + lean * .35) @ ax(Y, -1.2 * wave(t, T, 1, .25))); b.set('neck', ax(X, 2.0 + .4 * br)); b.set('head', ax(Z, .5 * s) @ ax(X, -1.2 + .5 * wave(t, T, 1, .4)) @ ax(Y, 2.0 * wave(t, T, 1, .55)))
-    for n, g in (('L', 1), ('R', -1)): b.set('clav' + n, ax(Z, g * (.9 * br - 4.5))); f = b.rest('foot' + n); b.leg(n, f + np.array([g * (1.6 if b.b == 'a' else .1), 0, 1.6 * g * .7]), 9)
+def base(b, t, T, sway=1., lean=0., rest=0.):
+    """Breath, weight from one leg to the other, feet on the ground. rest = 1: the weight stays on the right leg, the hip there is high, the shoulder low, the left knee loose."""
+    k = b.k; c = rest; s = wave(t, T) * sway * (1 - .45 * c); br = wave(t, T, 2, .1); b.move = np.array([1.5 * s - 3.0 * c, -.9 - .35 * abs(s) - .5 * c, .25 * wave(t, T, 1, .3)]) * k; b.set('hips', ax(Z, 1.5 * s - 3.6 * c) @ ax(Y, 3.0 * c) @ ax(Y, 1.6 * wave(t, T, 1, .2)) @ ax(X, lean * .3)); b.set('spine', ax(Z, -1.0 * s + 3.0 * c) @ ax(X, .9 + .35 * br + lean * .35)); b.set('chest', ax(Z, -.8 * s + 2.6 * c) @ ax(Y, -2.0 * c) @ ax(X, -1.2 - .9 * br + lean * .35) @ ax(Y, -1.2 * wave(t, T, 1, .25))); b.set('neck', ax(X, 2.0 + .4 * br)); b.set('head', ax(Z, .5 * s - 2.6 * c) @ ax(X, -1.2 + .5 * wave(t, T, 1, .4)) @ ax(Y, 2.0 * wave(t, T, 1, .55)))
+    for n, g in (('L', 1), ('R', -1)): b.set('clav' + n, ax(Z, g * (.9 * br - 4.5))); f = b.rest('foot' + n); L = c * (g > 0); b.leg(n, f + np.array([g * (1.6 if b.b == 'a' else .1) + 2.2 * L + 2.2 * c * (g < 0) , 0, 1.6 * g * .7 + 5.5 * L]), 9 + 11 * L)
 
 
 def hang(b, n, t, T, out=0., fwd=0.):
@@ -67,19 +67,19 @@ def pose(name, body, t, T):
     """The whole body at the time t of a clip."""
     b = Body(body); k = b.k; w = .90 if body == 'b' else 1.; Q = lambda x, y, z: np.array([x * w, y * k, z * k])
     if name in ('stand', 'listen', 'luggage'):
-        base(b, t, T, 1. if name != 'luggage' else .7)
+        base(b, t, T, 1. if name != 'luggage' else .7, 0., dict(stand=1., listen=.55, luggage=.4)[name])
         if name == 'listen': n = keys(t, T, [(0, [0]), (1.2, [0]), (1.5, [6]), (1.8, [1]), (2.1, [5]), (2.5, [0]), (5.0, [0]), (5.4, [7]), (5.9, [0])])[0]; b.set('head', b.L['head'] @ ax(X, n + 1) @ ax(Z, 3 + 1.5 * wave(t, T, 1, .3))); g = wave(t, T, 2, .1) * .3; b.arm('R', Q(-1.5, 98 + g, 16.5), [-1, -.15, -.45], [.72, -.42, .30], [.25, -.1, -1], (34, 30), (28, 26), (10, 10)); b.arm('L', Q(3.5, 96.5 + g, 18.2), [1, -.15, -.45], [-.74, -.42, .16], [-.25, -.1, -1], (30, 28), (26, 24), (10, 10)); return b
         hang(b, 'L', t, T)
         if name == 'luggage': b.arm('R', Q(-29, 91.5 + .3 * wave(t, T, 2), -3), [-.4, 0, -1], [-.06, -1, .12], [1, 0, -.1], (66, 72), (62, 70), (30, 30))
         else: hang(b, 'R', t, T)
     if name == 'talk':
-        base(b, t, T, .8, 1.5); o = keys(t, T, [(0, [0, 0]), (1.0, [3, 5]), (2.2, [-1, -6]), (3.6, [4, 3]), (5.2, [0, -4]), (6.6, [3, 6])]); b.set('head', b.L['head'] @ ax(X, o[0]) @ ax(Y, o[1]) @ ax(Z, o[1] * .3))
+        base(b, t, T, .8, 1.5, .45); o = keys(t, T, [(0, [0, 0]), (1.0, [3, 5]), (2.2, [-1, -6]), (3.6, [4, 3]), (5.2, [0, -4]), (6.6, [3, 6])]); b.set('head', b.L['head'] @ ax(X, o[0]) @ ax(Y, o[1]) @ ax(Z, o[1] * .3))
         r = keys(t, T, [(0, [-15, 106, 27, .30, .20, 1, .55, .75, .1]), (.7, [-18, 112, 31, .10, .45, 1, .5, .85, -.1]), (1.2, [-17, 108, 31, .15, .15, 1, .5, .8, 0]), (1.7, [-20, 113, 30, -.05, .4, 1, .45, .9, 0]), (2.5, [-13, 105, 26, .45, .05, 1, .7, .55, .1]), (3.5, [-13, 114, 28, .35, .7, .8, .9, .1, -.4]), (4.1, [-14, 110, 30, .3, .4, 1, .9, .2, -.3]), (4.8, [-22, 110, 27, -.25, .3, 1, .35, .95, .1]), (5.8, [-18, 100, 22, .1, -.2, 1, .8, .35, .1]), (6.8, [-14, 103, 25, .3, 0, 1, .7, .6, .1])]); b.arm('R', Q(*r[:3]), [-.75, -.55, -.5], r[3:6], r[6:9], (20 + 10 * wave(t, T, 3), 22), (10, 12), (0, 6))
         l = keys(t, T, [(0, [17, 97, 20, -.3, -.25, 1, -.8, .35, .1]), (1.4, [16, 100, 24, -.3, .0, 1, -.75, .5, .1]), (2.6, [18, 107, 28, -.1, .3, 1, -.45, .85, 0]), (3.3, [17, 104, 27, -.2, .1, 1, -.5, .8, 0]), (4.6, [21, 109, 26, .2, .3, 1, -.35, .95, .1]), (5.6, [17, 98, 21, -.25, -.2, 1, -.8, .4, .1])]); b.arm('L', Q(*l[:3]), [.75, -.55, -.5], l[3:6], l[6:9], (24, 24), (14, 14), (0, 6))
     if name == 'phone':
-        base(b, t, T, .9); b.set('neck', b.L['neck'] @ ax(Z, 3.0)); b.set('head', b.L['head'] @ ax(Z, 5) @ ax(X, 2 + 2 * wave(t, T, 2, .3))); R, P = b.world('head'); e = P + R @ (np.array([-10.6, 154.0, 5.8]) * [1, 1, 1] - np.array([0, 157, .2]) if body == 'a' else np.array([-10.4, -3.2, 5.5])); b.arm('R', e, [-.80, -.65, .25], R @ unit([.16, .93, -.42]), R @ unit([1, -.12, .12]), (46, 44), (30, 34), (12, 18)); hang(b, 'L', t, T)
+        base(b, t, T, .9, 0., .8); b.set('neck', b.L['neck'] @ ax(Z, 3.0)); b.set('head', b.L['head'] @ ax(Z, 5) @ ax(X, 2 + 2 * wave(t, T, 2, .3))); R, P = b.world('head'); e = P + R @ (np.array([-10.6, 154.0, 5.8]) * [1, 1, 1] - np.array([0, 157, .2]) if body == 'a' else np.array([-10.4, -3.2, 5.5])); b.arm('R', e, [-.80, -.65, .25], R @ unit([.16, .93, -.42]), R @ unit([1, -.12, .12]), (46, 44), (30, 34), (12, 18)); hang(b, 'L', t, T)
     if name == 'text':
-        base(b, t, T, .6); b.set('neck', ax(X, 13)); b.set('head', ax(X, 15 + 1.2 * wave(t, T, 1, .2)) @ ax(Y, 2 * wave(t, T))); tap = max(0, wave(t, .6)) * (wave(t, T, 1, .1) > -.5); b.arm('R', Q(-7.5, 113 + .3 * wave(t, T, 2), 25), [-.75, -.75, -.2], [.42, .72, .42], [.45, .30, -.85], (46, 40), (40, 38), (6, 8 + 16 * tap)); b.arm('L', Q(7.0, 111.5 + .3 * wave(t, T, 2), 25.5), [.75, -.75, -.2], [-.50, .66, .42], [-.40, .38, -.85], (40, 38), (34, 34), (6, 10 + 12 * max(0, wave(t, .6, 1, .5))))
+        base(b, t, T, .6, 0., .7); b.set('neck', ax(X, 13)); b.set('head', ax(X, 15 + 1.2 * wave(t, T, 1, .2)) @ ax(Y, 2 * wave(t, T))); tap = max(0, wave(t, .6)) * (wave(t, T, 1, .1) > -.5); b.arm('R', Q(-7.5, 113 + .3 * wave(t, T, 2), 25), [-.75, -.75, -.2], [.42, .72, .42], [.45, .30, -.85], (46, 40), (40, 38), (6, 8 + 16 * tap)); b.arm('L', Q(7.0, 111.5 + .3 * wave(t, T, 2), 25.5), [.75, -.75, -.2], [-.50, .66, .42], [-.40, .38, -.85], (40, 38), (34, 34), (6, 10 + 12 * max(0, wave(t, .6, 1, .5))))
     if name == 'wave':
         base(b, t, T, .8); a = 16 * wave(t, T, 4); b.set('chest', b.L['chest'] @ ax(Z, 2.5)); el = np.array([-38, 141, 9]); d = ax(Z, a) @ np.array([-.10, 1, .12]); b.arm('R', Q(*(el + d * 25)), [-.35, -1, .1], ax(Z, a * 1.25) @ np.array([-.03, 1, .1]), [.05, -.08, 1], (4, 6), (2, 4), (0, 0), 3); hang(b, 'L', t, T)
     if name == 'cheer':
