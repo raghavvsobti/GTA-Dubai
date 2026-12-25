@@ -11,7 +11,7 @@ export function Out() {
   if (!o) return <Sheet title="m_goout">{null}</Sheet>;
   // Without a licence nobody drives there.
   const free = api.licensed(), how: Way = o.taxi === undefined ? 'drive' : free ? way : 'taxi', total = outingCost(o, how), missing = o.needs.filter(n => !n.ok), short = total - p.money;
-  const foot = missing.length ? <span class="state"><Icon n="lock" size={20} />{w('needs')}: {fmt.list(missing.map(n => w(`n_${n.id}`)))}</span> : o.wait > 0 ? <span class="state"><Icon n="clock" size={20} />{w('wait', { n: fmt.num(o.wait) })}</span> : short > 0 ? <span class="state"><Icon n="lock" size={20} />{w('short', { m: fmt.money(short) })}</span> : <Btn look="go" onClick={() => api.life.go(o.id, how)}>{w('go', { m: fmt.money(total) })}</Btn>;
+  const foot = missing.length ? <span class="state"><Icon n="lock" size={20} />{w('needs')}: {w(`n_${missing[0].id}`)}</span> : o.wait > 0 ? <span class="state"><Icon n="clock" size={20} />{w('wait', { n: fmt.num(o.wait) })}</span> : short > 0 ? <span class="state"><Icon n="lock" size={20} />{w('short', { m: fmt.money(short) })}</span> : <Btn look="go" onClick={() => api.life.go(o.id, how)}>{w('go', { m: fmt.money(total) })}</Btn>;
   return <div class="bay lf-bay lf-out"><Sheet title="m_goout" note={<Balance />} foot={foot}>
     <ul class="lf-outs">{list.map(x => <li key={x.id}><button type="button" class="lf-outing" aria-pressed={x.id === id} onClick={() => setId(x.id)}><OutPic id={x.id} src={x.picture} /><span class="row-main"><b>{txt(x.name)}</b><small>{place(x.at)}</small></span><span class="row-end"><b>{fmt.money(x.cost)}</b><small>{fmt.clock(x.from * 3600)}</small></span></button>
       {x.id === id && <div class="lf-about"><p>{txt(x.what)}</p>
