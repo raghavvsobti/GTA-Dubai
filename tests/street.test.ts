@@ -64,7 +64,10 @@ test('traffic does not touch parked cars and nobody walks through them', async (
 });
 
 test('the player hits a parked car, and practice bays and start positions are free', async () => {
-  const w = await loadWorld(['0_0', '0_1', '1_0', '1_1', '-1_0']), g = await loadGraph(), d = new Drive({ world: w, graph: g, car: 'sahra', mode: 'free', mission: null, route: null, dest: null, density: 'empty' }), c = w.parked.cars(480, 480, 200)[0];
+  const w = await loadWorld(['0_0', '0_1', '1_0', '1_1', '-1_0']), g = await loadGraph(), d = new Drive({ world: w, graph: g, car: 'sahra', mode: 'free', mission: null, route: null, dest: null, density: 'empty' }), c = w.parked.cars(480, 480, 200).find((c, _, all) => [3, 5, 7, 9].every(s => {
+    // The way to the car is free, so the first thing you hit is the car itself.
+    const x = c.x - Math.cos(c.h) * s, y = c.y - Math.sin(c.h) * s; return !w.parked.posts(x, y, 2).length && !all.some(q => q !== c && Math.hypot(q.x - x, q.y - y) < 12 && boxHit(x, y, c.h, 5, 2, q.x, q.y, q.h, q.len, q.wid));
+  }))!;
   d.car.place(c.x - Math.cos(c.h) * 9, c.y - Math.sin(c.h) * 9, c.h, c.z); d.car.vx = 9; let hit = 0; for (let i = 0; i < 90; i++) { d.step(1 / 30, { steer: 0, throttle: .4, brake: 0, handbrake: false }, { wet: 0, night: false }); for (const e of d.events) if (e.t === 'impact') hit++; d.events.length = 0; }
   expect(hit).toBeGreaterThan(0); expect(boxHit(d.car.x, d.car.y, d.car.heading, 4.4, 1.6, c.x, c.y, c.h, c.len, c.wid)).toBeNull();
   const site = findBay(w, 480, 480, 'reverse')!; expect(site).toBeTruthy(); const e = new Drive({ world: w, graph: g, car: 'sahra', mode: 'school', mission: null, route: null, dest: null, density: 'empty', bay: site.bay, parked: site.neighbours }); expect(w.parked.cars(site.bay.x, site.bay.y, 12)).toEqual([]); expect(w.parked.posts(site.bay.x, site.bay.y, 9)).toEqual([]);

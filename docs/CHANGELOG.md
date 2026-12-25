@@ -18,13 +18,20 @@
 - Signs from reviewed corrections stand in the game. A stop point binds one direction only.
 - Ten more landmarks with their own model, among them World Trade Centre, The Gate, Index Tower, Address Downtown, Dubai Opera and Deira Clocktower.
 - A street sign on screen names the road you are on at all times. A road without a name on the map gets a description, for example "Ramp to Sheikh Zayed Road".
+- 611 km more streets. Our data supplier files roads with small works as closed, although OpenStreetMap lists them as open.
+- 18 official speed limits from RTA and Dubai Police on 16 roads. `SPEED_LIMITS.md` lists each source.
+- Speed limit boards beside the road, on bridges and under tunnel ceilings. A board with an estimated limit carries an "estimate" plate.
+- Salik gantries over all ten gates, in both directions, with notice boards before them. You pay as you pass under, with the price of the hour.
+- Navigation boards over main roads and at exits, with lane arrows, road numbers and Arabic above English.
+- 23 towers stand on the ground again. The map had only their upper floors.
+- A slow phone gets up to 4 minutes to build the streets. Before, the app stopped after 45 seconds and blamed the connection.
 - Browser checks for Firefox and Safari in the cloud builds. The iOS check drives a mission.
 
 ## 0.1.0, 24 December 2026
 
 First playable version.
 
-- Map of the whole emirate: 24,415 km of road in 4,900 tiles, with a trust mark on every lane count and limit.
+- Map of the whole emirate: 25,026 km of road in 4,900 tiles, with a trust mark on every lane count and limit.
 - Routing, lane guidance, exits, roundabouts, Salik gates and rerouting.
 - Seven cars, 13 kinds of traffic, people, signals and sirens.
 - 41 rules with sources, a coach, a scored review and replay.

@@ -52,7 +52,7 @@ python pipeline/update.py report     writes MAP_VALIDATION.md
 
 ## Results of the 2026.12.25 build
 
-223,155 nodes, 291,689 edges, 24,415 km of road in 4,900 tiles, 97 % of it connected both ways. Both sources were the newest on 24 December 2026.
+226,916 nodes, 296,815 edges, 25,026 km of road in 4,900 tiles, 98 % of it connected both ways. Both sources were the newest on 24 December 2026.
 
 The build of 25 December reads the tags again with the rules above. Against the first build:
 

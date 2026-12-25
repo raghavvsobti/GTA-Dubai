@@ -4,11 +4,11 @@ Checked 25 December 2026. Road data: OpenStreetMap snapshot of 21 December 2026.
 
 ## Result
 
-- 18 corrections in `data/overrides/corrections.json` cover 16 roads. They reach the game with the next map build.
+- 18 corrections in `data/overrides/corrections.json` cover 16 roads. They are in the game since map 2026.12.25b.
 - 70 km of road get another limit. 26 km of that was an estimate. 44 km was a mapped value that is out of date.
 - 30 km of estimates get the same limit from an official source. They stop being estimates.
-- Limits that are known, all classes: 4,211 km before and 4,267 km after, of 24,415 km. On motorways to secondary roads: 2,849 km before and 2,904 km after, of 4,363 km.
-- `MAP_VALIDATION.md` says 3,971 km. That figure counts main roads only.
+- Limits that are known, all classes: 4,211 km before and 4,267 km after, of 24,415 km. The map now holds 25,026 km, because 611 km of small streets came in. On motorways to secondary roads: 2,849 km before and 2,904 km after, of 4,363 km.
+- `MAP_VALIDATION.md` says 4,027 km. That figure counts main roads only.
 - Most roads without a mapped limit are small streets. No official source lists them.
 
 Kilometres count each carriageway. Ramps are not in the road tables.

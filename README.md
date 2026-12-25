@@ -6,7 +6,7 @@
 
 Learn to drive in Dubai on its real road network. You steer a car through the whole emirate in 3D, follow lane guidance, meet traffic, and get a review that shows each mistake and how to fix it.
 
-The map holds 24,415 km of road, built from open data. No road on it is invented. Where the source has no lane count or speed limit, the game estimates it and says so on screen. Facades, trees along the kerb and parked cars are generated.
+The map holds 25,026 km of road, built from open data. No road on it is invented. Where the source has no lane count or speed limit, the game estimates it and says so on screen. Facades, trees along the kerb and parked cars are generated.
 
 **This is a learning game. It is not an official RTA product, and its practice test is not an RTA test. All traffic is simulated.**
 

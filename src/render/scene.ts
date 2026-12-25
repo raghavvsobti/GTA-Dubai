@@ -31,7 +31,7 @@ export class Scene3 {
   ox = 0; oy = 0;
   readonly root = new THREE.Group();
   onTile: TileHook[] = []; onDrop: ((key: string) => void)[] = [];
-  readonly stats = { tileMs: [] as number[], tiles: 0, pending: 0, failed: 0 };
+  readonly stats = { tileMs: [] as number[], tiles: 0, pending: 0, failed: 0, fetched: 0 };
   private sky = new Sky(); private sun: Sun; private hemi = new THREE.HemisphereLight(0xbfd6ea, 0xb09a78, .6);
   private pm: THREE.PMREMGenerator; private envRT: THREE.WebGLRenderTarget | null = null; private envScene = new THREE.Scene(); private stars: THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>;
   private loaded = new Map<string, Loaded>(); private pending = new Map<string, number>(); private queue: { tile: Tile; mesh: TileMeshes }[] = []; private workers: Worker[] = []; private load: number[] = []; private seq = 0; private byId = new Map<number, string>();
@@ -105,7 +105,7 @@ export class Scene3 {
 
   private request(key: string, w: number) { const id = ++this.seq; this.pending.set(key, id); this.byId.set(id, key); this.load[w]++; this.workers[w].postMessage({ id, url: new URL(packed(`${this.base}t/${key}.json.gz`), location.href).href, city: new URL(`${this.base}city/${key}.webp`, location.href).href, detail: this.tier.detail, splat: this.tier.splat }); }
   private receive(w: number, m: any) {
-    this.load[w]--; const key = this.byId.get(m.id)!; this.byId.delete(m.id); this.pending.delete(key);
+    if (m.fetched) { this.stats.fetched++; return; } this.load[w]--; const key = this.byId.get(m.id)!; this.byId.delete(m.id); this.pending.delete(key);
     if (m.error) { this.stats.failed++; console.warn('tile', key, m.error); this.retry.set(key, performance.now() + 4000); return; }
     this.stats.tileMs.push(m.ms); this.world.add(m.tile); this.queue.push({ tile: m.tile, mesh: m.mesh });
   }
