@@ -6,6 +6,7 @@ import type { RoadGraph, Route, RouteOptions } from '../core/graph';
 import type { RoomId, StoryApi, StoryState, StoryView, YardTask } from './story/types';
 import type { SightsApi } from './sights';
 import type { LifeState, Way } from './life';
+import type { Zones } from '../core/sensors';
 import type { LaneAdvice, Maneuver, ManeuverKind } from '../core/guidance';
 
 export type Lang = 'en' | 'ar' | 'hi';
@@ -39,6 +40,7 @@ export interface Hud {
   score: number; coach: Coach[]; signal: null | { state: 'red' | 'amber' | 'green'; dist: number };
   parking: null | { dist: number; angle: number; inside: boolean; hold: number };
   /** what the yard says, null elsewhere */ yard: null | { task: YardTask; title: string; text: string; tries: number; score: number; test: boolean; /** the yard is not on the real map, no official product */ note?: string; at?: number; of?: number; /** seconds */ left?: number; /** km/h to reach, 0 = none */ speed?: number; result?: YardOutcome | null };
+  /** set while the car is in R. picture = the rear camera works on this device; zones = metres to the next thing, left, middle, right as the driver sees them, Infinity = free */ rear: null | { picture: boolean; zones: Zones | null; front: Zones | null };
   /** somebody else drives */ ride: boolean;
   objective: string; clock: number; fps: number; damage: number; money: number;
   traffic: { x: number; y: number; h: number }[];
@@ -83,10 +85,10 @@ export interface Profile {
 }
 export interface Settings {
   lang: Lang; voice: boolean; volume: number; music: number; units: 'kmh'; quality: Quality; fpsCap: 0 | 30 | 60; textScale: number; colourblind: boolean; reduceMotion: boolean; highContrast: boolean;
-  camera: CameraMode; transmission: 'auto' | 'manual'; input: InputKind | 'auto'; steerSensitivity: number; steerDeadzone: number; tiltRange: number; touchLayout: 'wheel' | 'buttons' | 'tilt'; touchSwap: boolean; touchScale: number;
+  camera: CameraMode; transmission: 'auto' | 'manual'; /** the brake held at a standstill selects R */ holdReverse: boolean; /** parking sensors: beeps and picture, picture only, off */ sensors: 'sound' | 'picture' | 'off'; /** the right mirror shows the rear wheel while you reverse */ mirrorDip: boolean; /** the hint about reversing was shown */ reverseHint: boolean; input: InputKind | 'auto'; steerSensitivity: number; steerDeadzone: number; tiltRange: number; touchLayout: 'wheel' | 'buttons' | 'tilt'; touchSwap: boolean; touchScale: number;
   keys: Record<Action, string[]>; density: Density; weather: Weather; time: number; timeFlow: boolean; coach: 'full' | 'errors' | 'off'; minimap: 'north' | 'heading'; assists: { abs: boolean; tc: boolean; steer: boolean };
 }
-export type Action = 'throttle' | 'brake' | 'left' | 'right' | 'handbrake' | 'indicatorLeft' | 'indicatorRight' | 'hazard' | 'lights' | 'highBeam' | 'wipers' | 'horn' | 'camera' | 'lookBack' | 'mirrorLeft' | 'mirrorRight' | 'gearUp' | 'gearDown' | 'seatbelt' | 'pause' | 'map' | 'reset';
+export type Action = 'throttle' | 'brake' | 'left' | 'right' | 'handbrake' | 'indicatorLeft' | 'indicatorRight' | 'hazard' | 'lights' | 'highBeam' | 'wipers' | 'horn' | 'camera' | 'lookBack' | 'mirrorLeft' | 'mirrorRight' | 'gearUp' | 'gearDown' | 'gearP' | 'gearR' | 'gearN' | 'gearD' | 'seatbelt' | 'pause' | 'map' | 'reset';
 
 export interface Progress { stage: string; pct: number }
 export interface CoverageRow { d: string; ar: string; x: number; y: number; status: string; km: number; km_main?: number; km_lanes?: number; km_speed?: number; km_connected?: number }
@@ -141,6 +143,8 @@ export interface GameApi {
   room(id: RoomId | null, cx?: number, cy?: number): void;
   /** Arc-rotate camera: drag in CSS pixels, zoom in wheel or pinch steps (positive = closer). Works on the stage, in replay, when paused and in the outside views. */
   orbit(dx: number, dy: number, zoom?: number): void;
+  /** The part of the screen where the picture of the rear camera goes, in CSS pixels. null = no panel. */
+  rearView(box: { x: number; y: number; w: number; h: number } | null): void;
   /** On the desert ride: from the seat to a camera outside and back. */
   seat?(): void;
   buyCar(spec: string, colour: string): boolean; selectCar(index: number): void; paintCar(index: number, colour: string): void; repairCar(index: number): number;

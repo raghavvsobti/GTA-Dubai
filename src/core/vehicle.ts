@@ -25,6 +25,8 @@ export const SPECS: Record<string, VehicleSpec> = Object.fromEntries((cars.model
 // Old saves name cars that are gone, and the taxi and the school car drive like the private car below the livery. These names answer, and a list of all cars does not show them.
 for (const [old, id] of Object.entries({ ...OLD_CARS, taxi_camry: 'camry', school_car: 'corolla' })) Object.defineProperty(SPECS, old, { value: SPECS[id] });
 
+/** Positions of the selector of an automatic car. */
+export type Lever = 'P' | 'R' | 'N' | 'D';
 export interface Controls { steer: number; throttle: number; brake: number; handbrake: boolean }
 export interface Contact { kind: 'building' | 'barrier' | 'vehicle' | 'object'; speed: number; x: number; y: number; /** the other driver caused it */ other?: boolean }
 export interface Assists { abs: boolean; tc: boolean; steer: boolean }
@@ -34,7 +36,7 @@ const G = 9.81;
 export class Vehicle {
   x = 0; y = 0; z = 0; heading = 0; vx = 0; vy = 0; yaw = 0; vz = 0;
   pitch = 0; roll = 0; private pv = 0; private rv = 0;
-  steer = 0; rpm = 800; /** -1 reverse, 0 neutral, 1.. */ gear = 1; manual = false; /** R was chosen with the lever, so the pedals do not swap */ byLever = false; private want: -1 | 0 | 1 = 0; private shiftT = 0; spin = 0; slip = 0; esc = false;
+  steer = 0; rpm = 800; /** -1 reverse, 0 neutral, 1.. */ gear = 1; manual = false; /** R was chosen with the lever, so the pedals do not swap */ byLever = false; private want: -1 | 0 | 1 = 0; private wantT = 0; /** the selector stands in P */ park = false; /** the brake held at a standstill selects R */ holdReverse = true; /** the brake was free since the car stopped, so the next press is a new one */ private fresh = true; private shiftT = 0; spin = 0; slip = 0; esc = false;
   ax = 0; ay = 0; wheels = [0, 0, 0, 0]; edge: Edge | null = null; paved = true; offWheels = 0; onDeck = false; airborne = false;
   contacts: Contact[] = []; damage = 0; private hold = 0; assists: Assists = { abs: true, tc: true, steer: true };
   constructor(public spec: VehicleSpec, private world: World) {}
@@ -43,7 +45,7 @@ export class Vehicle {
 
   place(x: number, y: number, heading: number, z?: number) {
     this.x = x; this.y = y; this.heading = heading; this.z = this.world.surface(x, y, z ?? this.world.terrain(x, y)).z;
-    this.vx = this.vy = this.yaw = this.vz = this.pitch = this.roll = this.pv = this.rv = 0; this.gear = 1; this.byLever = false; this.want = 0; this.contacts.length = 0;
+    this.vx = this.vy = this.yaw = this.vz = this.pitch = this.roll = this.pv = this.rv = 0; this.gear = 1; this.byLever = this.park = false; this.want = this.hold = 0; this.fresh = true; this.contacts.length = 0;
   }
 
   step(dt: number, c: Controls, wet: number) {
@@ -113,20 +115,30 @@ export class Vehicle {
     const s = this.spec, n = s.gears.length;
     // Brake at standstill, held for a moment, selects reverse; throttle selects drive.
     if (this.gear < 0) return;
-    if (s.ev) { this.gear = 1; return; }
     if (this.gear === 0) return;
+    if (s.ev) { this.gear = 1; return; }
     const up = s.redline * (.34 + .56 * c.throttle ** 1.3), dn = s.redline * (.17 + .34 * c.throttle ** 1.5), at = (g: number) => wr * s.gears[g - 1] * s.final;
     if (this.shiftT <= 0) { if (this.gear < n && at(this.gear) > up) { this.gear++; this.shiftT = .16; } else if (this.gear > 1 && at(this.gear) < dn && at(this.gear - 1) < s.redline * .92) { this.gear--; this.shiftT = .12; } }
   }
   /** Drive selector for automatics: returns true when the request is accepted. */
-  select(g: -1 | 0 | 1) { if (Math.abs(this.vx) > 1.6 && g !== 0) return false; this.gear = g; this.byLever = false; this.want = 0; return true; }
-  /** The player moves the lever. In R the accelerator then drives backwards and the brake brakes. A car that still rolls takes the gear as soon as it is slow enough. */
-  lever(g: -1 | 1) { if (this.select(g)) { this.byLever = g < 0; return true; } this.want = g; return false; }
-  shift(d: 1 | -1) { const g = this.gear + d; if (g < -1 || g > this.spec.gears.length || (g < 0 && this.vx > 1.6) || (g > 0 && this.vx < -1.6)) return; this.gear = g; this.shiftT = .1; }
+  select(g: -1 | 0 | 1) { if (Math.abs(this.vx) > 1.6 && g !== 0) return false; this.gear = g; this.byLever = this.park = false; this.want = 0; return true; }
+  /** The player moves the lever. In R the accelerator then drives backwards and the brake brakes. A car that still rolls takes the gear when it is slow enough within four seconds. */
+  lever(g: -1 | 1) { if (this.select(g)) { this.byLever = g < 0; return true; } this.want = g; this.wantT = 4; return false; }
+  get selector(): Lever { return this.gear < 0 ? 'R' : this.gear > 0 ? 'D' : this.park && !this.manual ? 'P' : 'N'; }
+  /** All four positions. Above walking speed a car takes only N, and D when it rolls forwards out of N. */
+  choose(k: Lever): 'ok' | 'fast' | 'no' {
+    if (k === 'P' && this.manual) return 'no'; if (k === this.selector) { if (k === 'R') this.byLever = true; this.want = 0; return 'ok'; }
+    if (k === 'D' && this.gear === 0 && this.vx > 0) { this.gear = this.manual ? Math.max(1, Math.min(this.spec.gears.length, Math.round(this.vx / 8))) : 1; this.park = false; return 'ok'; }
+    if (k === 'R' || k === 'D') return this.lever(k === 'R' ? -1 : 1) ? 'ok' : 'fast'; if (k === 'P' && this.speed > 1.6) return 'fast'; this.select(0); this.park = k === 'P'; return 'ok';
+  }
+  /** P holds the wheels, whatever the pedals do. */
+  held(c: Controls): Controls { return this.park && !this.manual ? { ...c, handbrake: true } : c; }
+  shift(d: 1 | -1) { const g = this.gear + d; if (g < -1 || g > this.spec.gears.length || (g < 0 && this.vx > 1.6) || (g > 0 && this.vx < -1.6)) return; this.gear = g; this.byLever = this.park = false; this.shiftT = .1; }
   /** Pedal logic for one-axis input: brake held at rest engages reverse. */
   autoReverse(c: Controls, dt: number): Controls {
-    if (this.manual) return c; if (this.want) this.lever(this.want); if (this.byLever && this.gear < 0) return c;
-    if (this.gear >= 0) { this.hold = c.brake > .3 && this.speed < .3 && c.throttle < .1 ? this.hold + dt : 0; if (this.hold > .55) { this.select(-1); this.hold = 0; } return c; }
+    if (this.manual) return c; if (this.want) { if ((this.wantT -= dt) <= 0) this.want = 0; else { const t = this.wantT; this.lever(this.want); this.wantT = t; } } if (this.gear === 0) { this.hold = 0; return this.held(c); } if (this.byLever && this.gear < 0) return c;
+    if (this.speed > .5) this.fresh = false; else if (c.brake < .1 && this.speed < .3) this.fresh = true; // a press that stopped the car does not count
+    if (this.gear >= 0) { this.hold = this.holdReverse && this.fresh && c.brake > .3 && this.speed < .3 && c.throttle < .1 ? this.hold + dt : 0; if (this.hold > .55) { this.select(-1); this.hold = 0; } return c; }
     if (c.throttle > .2 && this.vx > -.4) { this.select(1); return c; }
     return { ...c, throttle: c.brake, brake: c.throttle };
   }

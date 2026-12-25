@@ -3,7 +3,7 @@ import type { Controls } from '../core/vehicle';
 
 const HELD: Action[] = ['throttle', 'brake', 'left', 'right', 'handbrake', 'horn', 'lookBack', 'mirrorLeft', 'mirrorRight'];
 /** Standard gamepad layout. */
-const PAD: [number, Action][] = [[0, 'handbrake'], [1, 'reset'], [2, 'horn'], [3, 'camera'], [4, 'indicatorLeft'], [5, 'indicatorRight'], [8, 'map'], [9, 'pause'], [10, 'mirrorLeft'], [11, 'mirrorRight'], [12, 'lights'], [13, 'hazard'], [14, 'seatbelt'], [15, 'wipers']];
+const PAD: [number, Action][] = [[0, 'handbrake'], [1, 'gearDown'], [2, 'horn'], [3, 'camera'], [4, 'indicatorLeft'], [5, 'indicatorRight'], [8, 'map'], [9, 'pause'], [10, 'mirrorLeft'], [11, 'mirrorRight'], [12, 'lights'], [13, 'hazard'], [14, 'seatbelt'], [15, 'wipers']];
 const isWheel = (id: string) => /wheel|g25|g27|g29|g920|g923|t150|t248|t300|tmx|fanatec|moza|simagic/i.test(id);
 
 /** Turns keys, touch, gamepads and steering wheels into pedal and wheel positions. */

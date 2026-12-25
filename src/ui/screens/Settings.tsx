@@ -9,7 +9,7 @@ import { word } from './accountText';
 
 type Tab = 'general' | 'driving' | 'controls' | 'offline' | 'account' | 'data';
 const TABS: Tab[] = ['general', 'driving', 'controls', 'offline', 'account', 'data'];
-const ACTIONS: Action[] = ['throttle', 'brake', 'left', 'right', 'handbrake', 'indicatorLeft', 'indicatorRight', 'hazard', 'lights', 'highBeam', 'wipers', 'horn', 'seatbelt', 'camera', 'lookBack', 'mirrorLeft', 'mirrorRight', 'gearUp', 'gearDown', 'map', 'reset', 'pause'];
+const ACTIONS: Action[] = ['throttle', 'brake', 'left', 'right', 'handbrake', 'indicatorLeft', 'indicatorRight', 'hazard', 'lights', 'highBeam', 'wipers', 'horn', 'seatbelt', 'camera', 'lookBack', 'mirrorLeft', 'mirrorRight', 'gearP', 'gearR', 'gearN', 'gearD', 'gearUp', 'gearDown', 'map', 'reset', 'pause'];
 
 /** Names for key codes that read badly as they are. */
 export const keyName = (code: string) => code.replace(/^(Key|Digit)/, '').replace('Arrow', '').replace(/(Left|Right)$/, (m, _p, at) => at ? ` ${m}` : m).replace('Control', 'Ctrl').trim();
@@ -55,6 +55,9 @@ function Driving({ s, set }: P) {
     <Field label={tr('s_coach')} stack><Seg label={tr('s_coach')} value={s.coach} onPick={coach => set({ coach })} items={opts(['full', 'errors', 'off'] as const, 'coach')} /></Field>
     <Field label={tr('s_camera')} stack><Seg label={tr('s_camera')} value={s.camera} onPick={camera => { set({ camera }); }} items={opts(['cockpit', 'chase', 'bonnet', 'bumper', 'top'] as const, 'cam')} /></Field>
     <Field label={tr('s_gearbox')}><Seg label={tr('s_gearbox')} value={s.transmission} onPick={transmission => set({ transmission })} items={opts(['auto', 'manual'] as const, 'gear')} /></Field>
+    {s.transmission === 'auto' && <Switch label={tr('s_hold_reverse')} hint={tr('s_hold_reverse_d')} value={s.holdReverse} onPick={holdReverse => set({ holdReverse })} />}
+    <Field label={tr('s_sensors')} stack><Seg label={tr('s_sensors')} value={s.sensors} onPick={sensors => set({ sensors })} items={opts(['sound', 'picture', 'off'] as const, 'sensors')} /></Field>
+    <Switch label={tr('s_mirror_dip')} value={s.mirrorDip} onPick={mirrorDip => set({ mirrorDip })} />
     <Field label={tr('s_minimap')}><Seg label={tr('s_minimap')} value={s.minimap} onPick={minimap => set({ minimap })} items={opts(['heading', 'north'] as const, 'minimap')} /></Field>
     <Field label={tr('s_density')} stack><Seg label={tr('s_density')} value={s.density} onPick={density => set({ density })} items={opts(['empty', 'light', 'normal', 'peak', 'jam'] as const, 'density')} /></Field>
     <Field label={tr('s_weather')} stack><Seg label={tr('s_weather')} value={s.weather} onPick={weather => set({ weather })} items={opts(['clear', 'haze', 'fog', 'rain', 'dust', 'sandstorm'] as const, 'weather')} /></Field>
@@ -86,7 +89,7 @@ function Controls({ s, set }: P) {
     {s.touchLayout === 'tilt' && <Slide label={tr('s_tilt')} value={s.tiltRange} min={10} max={60} step={1} show={tr('u_deg', { n: s.tiltRange })} onPick={tiltRange => set({ tiltRange })} />}
     <Slide label={tr('s_scale')} value={s.touchScale} min={.8} max={1.4} step={.05} show={`${fmt.num(s.touchScale * 100)}%`} onPick={touchScale => set({ touchScale })} />
     <Switch label={tr('s_swap')} value={s.touchSwap} onPick={touchSwap => set({ touchSwap })} />
-    <h2>{tr('s_keys')}</h2><p class="hint">{tr('s_keys_d')}</p>
+    <h2>{tr('s_keys')}</h2><p class="hint">{tr('s_keys_d')}</p><p class="hint">{tr('s_pad_gear')}</p>
     <ul class="keys">{ACTIONS.map(a => <li key={a}><button aria-pressed={wait === a} onClick={() => setWait(wait === a ? null : a)}><span>{tr(`act_${a}`)}</span>{wait === a ? <em>{tr('press_key')}</em> : <span class="caps" dir="ltr">{s.keys[a].map(k => <kbd key={k}>{keyName(k)}</kbd>)}</span>}</button></li>)}</ul>
   </>;
 }
