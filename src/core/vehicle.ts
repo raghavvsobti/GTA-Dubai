@@ -48,7 +48,7 @@ export class Vehicle {
     let off = 0, hz = 0; this.onDeck = false;
     for (let i = 0; i < 4; i++) {
       const fx = i < 2 ? a : -b, lat = (i % 2 ? -1 : 1) * s.track / 2, wx = this.x + ch * fx - sh * lat, wy = this.y + sh * fx + ch * lat, q = W.surface(wx, wy, this.z, this.edge);
-      this.wheels[i] = q.z; hz += q.z / 4; if (!q.edge) off++; if (q.deck) this.onDeck = true; if (i === 0) this.edge = q.edge;
+      this.wheels[i] = q.z; hz += q.z / 4; if (!q.edge && !q.paved) off++; if (q.deck) this.onDeck = true; if (i === 0) this.edge = q.edge;
     }
     this.offWheels = off; this.paved = off < 3;
     const mu = s.grip * (off >= 3 ? .58 : this.edge && this.edge.flags & 128 ? .68 : 1.0) * (1 - .30 * wet * (off < 3 ? 1 : 0));

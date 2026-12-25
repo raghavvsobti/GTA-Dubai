@@ -30,6 +30,7 @@ export class Drive {
   /** route pieces around the car, so a fork does not flip the position to the wrong branch */
   private near = new Set<number>(); private nearAt = -1;
   private pAcc = 0; private sAcc = 0; private rAcc = 0; private pathAcc = 0; private snapT = 0; private indSteer = 0; private indHead = 0; private seen = new WeakMap<object, { t: number; v: number; done: boolean }>(); private tipT = -20; private tipKey = ''; private lastLimit = 0; private via: { x: number; y: number }[]; private maneuverPark = 0; private lampT = 0; private lamps: { x: number; y: number; r: number }[] = []; private stood: ParkedCar[] = []; private gateAt = { x: 1e9, y: 0, edge: -1 }; private passes: { gate: string; t: number; h: number; paid: boolean }[] = []; private stuck = 0;
+  /** solid things of the practice yard, and the pedals without the shift to reverse at a standstill */ touch: ((c: Vehicle) => void) | null = null; noReverse = false;
   last: Controls = { steer: 0, throttle: 0, brake: 0, handbrake: false };
 
   constructor(readonly o: DriveOptions) {
@@ -55,7 +56,7 @@ export class Drive {
   step(dt: number, raw: Controls, env: Env) {
     if (this.done) return; dt = Math.min(dt, .1); this.pAcc += dt; this.sAcc += dt;
     while (this.pAcc >= PHYS) {
-      this.pAcc -= PHYS; const c = this.car.autoReverse(raw, PHYS); this.last = c; this.car.step(PHYS, c, env.wet); this.collide();
+      this.pAcc -= PHYS; const c = this.noReverse ? raw : this.car.autoReverse(raw, PHYS); this.last = c; this.car.step(PHYS, c, env.wet); this.collide();
     }
     while (this.sAcc >= SIM) { this.sAcc -= SIM; this.tick(SIM, raw, env); }
   }
@@ -67,7 +68,7 @@ export class Drive {
     if (c.vx < 0 || !this.pos || !this.monitor.clean(6)) return false; return f < -c.spec.length * .3 && toward > 0 || this.traffic.time - a.cut < 3.5 && toward > .3;
   }
   private collide() {
-    const c = this.car, s = c.spec;
+    const c = this.car, s = c.spec; this.touch?.(c);
     for (const a of this.traffic.near(c.x, c.y)) {
       if (Math.abs(a.z - c.z) > 2.2 || Math.hypot(a.x - c.x, a.y - c.y) > (a.len + s.length) / 2 + .5) continue;
       const q = boxHit(c.x, c.y, c.heading, s.length, s.width, a.x, a.y, a.h, a.len, a.wid); if (!q) continue;
