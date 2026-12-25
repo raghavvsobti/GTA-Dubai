@@ -141,6 +141,8 @@ export interface GameApi {
   room(id: RoomId | null, cx?: number, cy?: number): void;
   /** Arc-rotate camera: drag in CSS pixels, zoom in wheel or pinch steps (positive = closer). Works on the stage, in replay, when paused and in the outside views. */
   orbit(dx: number, dy: number, zoom?: number): void;
+  /** On the desert ride: from the seat to a camera outside and back. */
+  seat?(): void;
   buyCar(spec: string, colour: string): boolean; selectCar(index: number): void; paintCar(index: number, colour: string): void; repairCar(index: number): number;
   buyProperty(id: string): boolean; setHome(id: string): void;
   /** Homes to rent, months and evenings out. The rules are plain functions in life.ts. */

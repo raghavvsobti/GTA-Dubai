@@ -17,6 +17,7 @@ const WORDS = {
   cont: T('Continue', 'متابعة', 'जारी रखें'),
   close: T('Close', 'إغلاق', 'बंद करें'),
   back: T('Back', 'رجوع', 'वापस'),
+  seat: T('Change view', 'غيّر زاوية الرؤية', 'नज़ारा बदलें'),
   skip: T('Skip', 'تخطي', 'छोड़ें'), skip_scene: T('Skip the scene', 'تخطي المشهد', 'दृश्य छोड़ें'),
   skip_sure: T('Skip all lines?', 'تخطي كل الجمل؟', 'सब छोड़ें?'),
   log: T('Past lines', 'الجمل السابقة', 'पिछली बातें'),

@@ -28,6 +28,10 @@ import { Input } from './input';
 import { FOR_SALE, homeAgain, homeOf, housed, lifeOf, lived, mayGo, moveTo, newLife, payMonth, settled, wentOut, type LifeState, type Way } from './life';
 import { makeOffline } from './offline';
 import { Tape } from './replay';
+import type { Cast } from '../render/cast';
+import { AIR } from './ambience';
+import { beat } from '../render/outings/lights';
+import type { LiveStage } from '../render/outings/live';
 import { findSpot, RoomStage, Stage, type CastLike, type Show } from './story/director';
 import { Story } from './story/engine';
 import { STORY_MISSIONS } from './story/missions';
@@ -71,7 +75,7 @@ export class Game implements GameApi {
 
   constructor(private canvas: HTMLCanvasElement) {
     const p = save.profile(); this.hasProfile = !!p; this.profile = new Store(p ?? newProfile('Driver')); this.profile.subscribe(v => { if (this.hasProfile) save.setProfile(v); }); this.settings.subscribe(s => { save.setSettings(s); this.applySettings(); });
-    this.story = new Story(SCRIPT, { load: () => this.profile.value.story ?? null, show: (k, b) => this.showStory(k, b), act: step => { if (this.scene instanceof RoomStage) this.scene.act(step); }, drive: b => this.start({ mode: b.t === 'yard' ? 'parking' : 'navigate', mission: b.t === 'yard' ? undefined : b.mission, story: true }),
+    this.story = new Story(SCRIPT, { load: () => this.profile.value.story ?? null, show: (k, b) => this.showStory(k, b), act: step => { (this.scene as Partial<LiveStage> | null)?.act?.(step); if (step.startsWith('air') || step.startsWith('belt') || step.startsWith('cup')) this.audio.amb?.cue(step.split('-')[0] as 'air'); }, drive: b => this.start({ mode: b.t === 'yard' ? 'parking' : 'navigate', mission: b.t === 'yard' ? undefined : b.mission, story: true }),
       save: (s, o = {}) => {
         const q = this.profile.value; let n: Profile = { ...q, story: s, money: Math.max(0, q.money + (o.money ?? 0)), ...(o.car || !s && !q.cars.length ? { cars: [...q.cars, { ...(o.car ? FIRST_CAR : FRIEND_CAR) }], activeCar: q.cars.length } : {}), updated: new Date().toISOString() };
         if (o.home) n = housed(n, o.home, o.again); if (o.month) n = payMonth(n, o.month); if (o.end || !s) n = settled(n); if (!s && !n.life!.home && !n.properties.length) n = { ...n, properties: ['karama'], home: 'karama' }; this.profile.set(n);
@@ -134,19 +138,27 @@ export class Game implements GameApi {
   private car() { const p = this.profile.value; return p.cars[p.activeCar] ?? p.cars[0] ?? FRIEND_CAR; }
   private putCar(id: string, colour: string): Promise<void> { const k = id + colour; if (this.carWant === k && this.carLoad) return this.carLoad; this.carWant = k; this.carLoad = loadCar(id, colour).then(m => { if (this.carWant === k) this.rig.set(m, id, colour); }); return this.carLoad; }
   stage(spec: string | null, colour = '#d9dadb', cx = .5, cy = .5) { if (!spec) { this.stg = null; const c = this.car(); if (this.s3) void this.putCar(c.spec, c.colour); return; } if (!this.stg) { this.cam?.arc(-.75, .16, 7.4); } this.stg = { spec, colour, cx, cy }; if (this.s3) void this.putCar(spec, colour); }
-  orbit(dx: number, dy: number, zoom = 0) { if (this.scene instanceof RoomStage) this.scene.orbit(dx, dy, zoom); else if (this.sights.view.value) this.sights.orbit(dx, dy, zoom); else this.cam?.orbit(dx, dy, zoom); }
+  orbit(dx: number, dy: number, zoom = 0) { const s = this.scene as Partial<LiveStage> | null; if (s?.orbit) s.orbit(dx, dy, zoom); else if (this.sights.view.value) this.sights.orbit(dx, dy, zoom); else this.cam?.orbit(dx, dy, zoom); }
   setCamera(c: Settings['camera']) { this.settings.patch({ camera: c }); if (c === 'free') this.cam.arc(this.drive ? this.drive.car.heading : 0, .25, 9); this.cam.reset(); }
 
   // Story -----------------------------------------------------------------------------------------------------------
   private scene: Show | null = null; private folk = new THREE.Group(); private cast: Promise<CastLike> | null = null; private rang = 0;
-  private closeStage() { this.roomRun++; this.scene?.close(); this.scene = null; if (this.post) { this.post.scene = this.s3.scene; this.post.mood = null; } }
+  /** In the car of the desert guide: from the seat to outside and back. */
+  seat() { const s = this.scene as Partial<LiveStage> | null; if (s?.view) s.view(s.inside ? 'out' : 'in'); }
+  /** An outing in the open world, src/render/outings. */
+  private async openLive(p: Extract<Beat, { t: 'scene' | 'task' }>, look: Look) {
+    const run = ++this.roomRun, M = await import('../render/outings'), at = M.LIVE_AT[p.live!] ?? p.at, cast = await this.people(); this.hour = p.hour; this.weather(); this.focus = { ...at }; await this.waitTiles(at.x, at.y, 20, 85, 500); this.s3.scene.add(this.folk); const st = await M.openLive(p.live!, { s: this.s3, cast: cast as Cast, members: p.cast, look, hour: p.hour }); if (run !== this.roomRun || !this.post) { st.close(); return false; }
+    this.scene?.close(); this.scene = st; this.dressed = JSON.stringify(look); this.lineAt = performance.now(); this.audio.stage(AIR[p.live!] ?? null); return true;
+  }
+  private lineAt = 0;
+  private closeStage() { this.audio.stage(null); this.roomRun++; this.scene?.close(); this.scene = null; if (this.post) { this.post.scene = this.s3.scene; this.post.mood = null; } }
   private people() { return this.cast ??= import('../render/cast').then(async m => { const c: CastLike = new m.Cast(this.folk, (x, y, z, o) => { if (this.scene?.room || this.folk.parent !== this.s3.scene) o.set(x, z, -y); else this.s3.p(x, y, z, o); }); await c.load(); return c; }).catch(e => { this.cast = null; throw e; }); }
   /** Opens the screen for a part of the story. Scenes load their street first. When the 3D people do not load, the words still show. */
   private roomRun = 0;
   /** Opens a room in front of the city. false = the model is missing or another screen came first. */
   private async enter(id: RoomId, hour: number, cast: CastLike | null, members: CastMember[], look: Look) {
-    const run = ++this.roomRun, { Room } = await import('../render/rooms'), room = await Room.open(id, this.s3, this.tierName, hour); if (run !== this.roomRun || !this.post) { room.close(); return false; }
-    this.scene?.close(); room.scene.add(this.folk); this.scene = new RoomStage(this.s3, room, cast, members, look); this.post.scene = room.scene; this.post.mood = room.info.bloom; this.rig.holder.visible = false; return true;
+    const run = ++this.roomRun, { Room } = await import('../render/rooms'); if (cast && (id === 'club' || id === 'camp')) await import('../render/outings/clips').then(m => m.learn(cast as Cast)); const room = await Room.open(id, this.s3, this.tierName, hour); if (run !== this.roomRun || !this.post) { room.close(); return false; }
+    this.scene?.close(); room.scene.add(this.folk); this.scene = new RoomStage(this.s3, room, cast, members, look); this.post.scene = room.scene; this.post.mood = room.info.bloom; this.rig.holder.visible = false; if (cast) this.audio.stage(AIR[id] ?? null); return true;
   }
   /** A live look into a home behind a see-through part of the screen. */
   room(id: RoomId | null, cx = .5, cy = .5) {
@@ -155,9 +167,11 @@ export class Game implements GameApi {
   }
   private async showStory(k: 'scene' | 'card' | 'phone' | 'theory' | 'menu' | 'create', b: Beat | null) {
     if (this.drive) this.leave(); if (k !== 'scene' && k !== 'create') { if (k === 'menu' || k === 'theory') this.closeStage(); this.go(k); return; }
-    const place = b?.t === 'scene' || b?.t === 'task' ? b : null; if (place?.room) {
+    const place = b?.t === 'scene' || b?.t === 'task' ? b : null, inside = place?.room ?? (place?.live === 'camp' ? 'camp' : undefined);
+    if (place?.live && !inside) { const look = this.story.state?.look ?? LOOK; this.closeStage(); this.screen.set('loading'); this.loading.set({ stage: 'streets', pct: 20 }); try { if (await this.openLive(place, look)) { this.go(k); this.lines(); } return; } catch (e) { console.warn('outing', place.live, e); } }
+    if (place && inside) {
       const look = this.story.state?.look ?? LOOK; this.closeStage(); this.screen.set('loading'); this.loading.set({ stage: 'streets', pct: 40 });
-      try { const cast = await this.people(); this.loading.set({ stage: 'streets', pct: 70 }); this.folk.removeFromParent(); if (await this.enter(place.room, place.hour, cast, place.cast, look)) { this.dressed = JSON.stringify(look); this.go(k); this.lines(); return; } } catch (e) { console.warn('room', place.room, e); }
+      try { const cast = await this.people(); this.loading.set({ stage: 'streets', pct: 70 }); this.folk.removeFromParent(); if (await this.enter(inside, place.hour, cast, place.cast, look)) { this.dressed = JSON.stringify(look); this.go(k); this.lines(); return; } } catch (e) { console.warn('room', inside, e); }
     }
     this.s3.scene.add(this.folk); const sc = place, own = sc?.t === 'scene' ? sc.spot : undefined, at = own ?? sc?.at ?? P.karama, look = this.story.state?.look ?? LOOK; this.closeStage(); this.screen.set('loading'); this.loading.set({ stage: 'streets', pct: 20 });
     try {
@@ -168,16 +182,19 @@ export class Game implements GameApi {
   }
   /** Sound, voice and camera for the line on show. */
   private lines() {
-    const v = this.story.view.value, b = v.beat, l = v.call ? v.call.line : b?.t === 'scene' && this.screen.value === 'scene' ? b.lines[v.line] ?? null : b?.t === 'task' && this.screen.value === 'scene' ? (v.acted ? this.story.step()?.after : this.story.step()?.say) ?? null : null; if (b?.t === 'scene' || b?.t === 'task') { if (!v.acted && this.scene instanceof RoomStage) this.scene.rest(); this.scene?.speak(l?.who ?? null); }
+    const v = this.story.view.value, b = v.beat, l = v.call ? v.call.line : b?.t === 'scene' && this.screen.value === 'scene' ? b.lines[v.line] ?? null : b?.t === 'task' && this.screen.value === 'scene' ? (v.acted ? this.story.step()?.after : this.story.step()?.say) ?? null : null; if (b?.t === 'scene' || b?.t === 'task') { if (!v.acted) (this.scene as Partial<LiveStage> | null)?.rest?.(); this.scene?.speak(l?.who ?? null); }
     if (v.call?.ringing) { if (!this.rang) { const ring = () => { this.audio.tick(620, .14, .1); setTimeout(() => this.audio.tick(780, .16, .1), 170); }; ring(); this.rang = window.setInterval(ring, 1800); } } else if (this.rang) { clearInterval(this.rang); this.rang = 0; }
-    const k = l ? `${b?.id}/${l.text.en}` : ''; if (k === this.spoken) return; this.spoken = k; if (typeof speechSynthesis !== 'undefined' && (this.screen.value !== 'driving' || l)) speechSynthesis.cancel(); if (l) this.speakLine(l);
+    const k = l ? `${b?.id}/${l.text.en}` : ''; if (k === this.spoken) return; this.spoken = k; this.lineAt = performance.now(); if (typeof speechSynthesis !== 'undefined' && (this.screen.value !== 'driving' || l)) speechSynthesis.cancel(); if (l) this.speakLine(l);
   }
   private spoken = '';
   private speakLine(l: Line) {
     const s = this.settings.value; if (!s.voice || l.who === 'hero' || l.who === 'system' || typeof speechSynthesis === 'undefined') return; const D = dict(s.lang), u = new SpeechSynthesisUtterance(l.text[s.lang].replaceAll('{name}', this.profile.value.name)), all = speechSynthesis.getVoices().filter(q => q.lang.replace('_', '-').toLowerCase().startsWith(D.voice.slice(0, 2).toLowerCase()));
     u.lang = D.voice; const i = ['friend', 'instructor', 'hr', 'examiner', 'agent', 'clerk', 'driver', 'family', 'flatmate', 'guide'].indexOf(l.who); if (all.length) u.voice = all[Math.max(0, i) % all.length]; u.pitch = [1, 1.12, 1.2, .82, .94, 1.06, .88, 1.1, 1.04, .9][Math.max(0, i)]; u.rate = 1.02; u.volume = Math.min(1, s.volume + .2); this.speaking = performance.now(); speechSynthesis.speak(u);
   }
-  private showScene(dt: number) { const S = this.s3, f = this.focus, l = this.screen.value === 'create' ? this.story.state?.look : null, k = l ? JSON.stringify(l) : ''; if (l && k !== this.dressed) { this.dressed = k; this.scene!.dress(l); } this.rig.holder.visible = false; if (!this.scene!.room) S.update(f.x, f.y, 0, 0, dt); this.scene!.step(dt, this.nightLevel(), this.settings.value.reduceMotion); }
+  private showScene(dt: number) { const S = this.s3, L = this.scene as Partial<LiveStage> & Show, f = L.focus ?? this.focus, l = this.screen.value === 'create' ? this.story.state?.look : null, k = l ? JSON.stringify(l) : ''; if (l && k !== this.dressed) { this.dressed = k; this.scene!.dress(l); } this.rig.holder.visible = false; if (!this.scene!.room) S.update(f.x, f.y, 0, 0, dt); beat.calm = this.settings.value.reduceMotion; const song = this.audio.amb?.clock; if (song != null && this.scene!.room) beat.t = song - dt; this.scene!.step(dt, this.nightLevel(), beat.calm); if (L.speed !== undefined) this.audio.amb?.drive(L.speed, L.pull ?? 0);
+    // The lines of a ride go on by themselves. The player can still tap to read faster.
+    if (L.flow && this.screen.value === 'scene') { const v = this.story.view.value, b = v.beat, t = b?.t === 'scene' ? b.lines[v.line]?.text[this.lang] : undefined; if (t && performance.now() - this.lineAt > 3200 + t.length * 62) { this.lineAt = performance.now(); this.story.next(); } }
+  }
 
   // Trips -----------------------------------------------------------------------------------------------------------
   go(s: Screen) { if (s === 'driving' && !this.drive) return; if (s === 'menu') this.story.leaveVisit(); this.audio.mute(s !== 'driving'); if (s !== 'driving') this.input?.release(); if (this.screen.value === 'replay' && s !== 'replay') this.rp = false; if (['menu', 'garage', 'showroom', 'property'].includes(s)) { if (this.drive) this.leave(); this.closeStage(); } this.screen.set(s); }
