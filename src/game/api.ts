@@ -4,11 +4,12 @@ import type { SyncApi } from './sync';
 import type { Store } from '../core/store';
 import type { RoadGraph, Route, RouteOptions } from '../core/graph';
 import type { StoryApi, StoryState, StoryView, YardTask } from './story/types';
+import type { SightsApi } from './sights';
 import type { LaneAdvice, Maneuver, ManeuverKind } from '../core/guidance';
 
 export type Lang = 'en' | 'ar' | 'hi';
 export type Screen =
-  | 'loading' | 'onboarding' | 'menu' | 'map' | 'missions' | 'garage' | 'showroom' | 'property' | 'school' | 'progress'
+  | 'loading' | 'onboarding' | 'menu' | 'map' | 'missions' | 'places' | 'garage' | 'showroom' | 'property' | 'school' | 'progress'
   | 'create' | 'scene' | 'card' | 'phone' | 'theory' | 'settings' | 'driving' | 'paused' | 'results' | 'replay' | 'error';
 export type Mode = 'free' | 'navigate' | 'commute' | 'school' | 'assessment' | 'mission' | 'memory' | 'hazard' | 'parking' | 'explore';
 export type CameraMode = 'cockpit' | 'chase' | 'bonnet' | 'bumper' | 'top' | 'free';
@@ -17,7 +18,7 @@ export type Density = 'empty' | 'light' | 'normal' | 'peak' | 'jam';
 export type Quality = 'auto' | 'low' | 'medium' | 'high' | 'ultra';
 export type InputKind = 'keyboard' | 'touch' | 'gamepad' | 'wheel' | 'tilt';
 
-export interface PlacePoint { name: string; ar?: string; x: number; y: number; kind: string; district?: string }
+export interface PlacePoint { name: string; ar?: string; hi?: string; x: number; y: number; kind: string; district?: string }
 export interface Coach { id: number; tone: 'info' | 'warn' | 'bad' | 'good'; text: string; rule?: string; until: number }
 
 /** Updated in place every frame. Read it from requestAnimationFrame, do not subscribe. */
@@ -103,6 +104,7 @@ export interface GameApi {
   readonly cars: CarSpec[]; readonly properties: PropertySpec[]; readonly missions: Mission[]; readonly lessons: Mission[];
   readonly manifest: { map_version: string; attribution: string; known: string[]; sources: { name: string; version: string; licence: string }[] } | null;
 
+  /** the 99 places of the Places screen */ readonly sights: SightsApi;
   go(s: Screen): void;
   /** story = begin with the character creator and the arrival in Dubai. Without it the player has a licence at once. */
   createProfile(name: string, story?: boolean): void;

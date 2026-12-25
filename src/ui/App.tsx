@@ -19,9 +19,10 @@ import { Settings } from './screens/Settings';
 import { Results } from './screens/Results';
 import { Pause } from './screens/Pause';
 import { Replay } from './screens/Replay';
+import { Sights } from './screens/Sights';
 
 /** Screens Back may return to. Anything else sends the player to the menu. */
-const RETURNABLE = new Set<Screen>(['menu', 'map', 'missions', 'school', 'garage', 'showroom', 'property', 'progress', 'settings', 'paused', 'driving']);
+const RETURNABLE = new Set<Screen>(['menu', 'map', 'missions', 'school', 'places', 'garage', 'showroom', 'property', 'progress', 'settings', 'paused', 'driving']);
 
 /** Screens where the whole view turns the camera, except where a control is. */
 const LOOK = new Set<Screen>(['driving', 'paused', 'replay']);
@@ -55,7 +56,7 @@ export function App({ api, root }: { api: GameApi; root: HTMLElement }) {
   const view = () => {
     switch (screen) {
       case 'loading': return <Loading />; case 'onboarding': return asked || account.mode === 'account' && account.save !== 'expired' ? <Onboarding /> : <Account onDone={played => { setAsked(true); if (played) api.go('menu'); }} onGuest={() => setAsked(true)} />; case 'menu': return <Menu />; case 'map': return <MapScreen />; case 'missions': return <Missions />; case 'school': return <School />;
-      case 'garage': return <Garage />; case 'showroom': return <Showroom />; case 'property': return <Property />; case 'progress': return <Progress />; case 'settings': return <Settings />;
+      case 'places': return <Sights sights={api.sights} />; case 'garage': return <Garage />; case 'showroom': return <Showroom />; case 'property': return <Property />; case 'progress': return <Progress />; case 'settings': return <Settings />;
       case 'scene': return <StoryScene view={v} name={name} onNext={() => s.next()} onSkipScene={() => s.skipScene()} />; case 'card': return v.beat?.t === 'card' ? <StoryCard beat={v.beat} onNext={() => s.next()} /> : null;
       case 'phone': return <Phone view={v} script={s.script} name={name} onPlay={() => void s.play()} onNext={() => s.next()} onChoose={o => s.choose(o)} onRead={b => s.read(b)} onAnswer={() => s.answer()} onHangUp={() => s.hangUp()} onClose={() => api.go('menu')} />;
       case 'create': return <CreateHero look={v.state?.look ?? FIRST_LOOK} name={name} onChange={l => s.setLook(l)} onDone={() => { if (Object.keys(v.state?.done ?? {}).length) api.go('menu'); else void s.play(); }} onFree={f => api.frameHero(f)} />;

@@ -8,11 +8,11 @@ import { Bi, Btn } from '../parts';
 import { StoryPlate } from '../story';
 
 type Item = [key: Key, ic: IconName, screen: Screen | 'free', tab?: string];
-const DRIVE: Item[] = [['m_map', 'pin', 'map'], ['m_free', 'free', 'free'], ['m_missions', 'flag', 'missions'], ['m_commute', 'commute', 'missions', 'commutes'], ['m_school', 'school', 'school']];
+const DRIVE: Item[] = [['m_map', 'pin', 'map'], ['p_places', 'camera', 'places'], ['m_free', 'free', 'free'], ['m_missions', 'flag', 'missions'], ['m_commute', 'commute', 'missions', 'commutes'], ['m_school', 'school', 'school']];
 const LIFE: Item[] = [['m_garage', 'garage', 'garage'], ['m_showroom', 'showroom', 'showroom'], ['m_homes', 'home', 'property'], ['m_progress', 'progress', 'progress'], ['m_settings', 'settings', 'settings']];
 
 /** Closed until the licence comes. */
-const LOCKED = new Set<Key>(['m_map', 'm_free', 'm_missions', 'm_commute', 'm_school', 'm_showroom']);
+const LOCKED = new Set<Key>(['m_map', 'p_places', 'm_free', 'm_missions', 'm_commute', 'm_school', 'm_showroom']);
 
 /** The main menu is an overhead gantry: direction signs across the road the player is about to drive. */
 export function Menu() {

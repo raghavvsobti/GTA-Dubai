@@ -1,3 +1,4 @@
+import { contentLines } from '../../../game/sightsText';
 /** Missions, rules, cars and homes in Hindi. The English wording is the key, so a changed English line falls back to English until someone translates it again. {0} and {1} stand for the numbers in the line, in order. Place names stay in Latin letters, as on the road signs. */
 export default {
   // Missions: journeys
@@ -490,4 +491,6 @@ export default {
   'The password must not contain the username.': 'पासवर्ड में यूज़र नाम नहीं होना चाहिए।',
   'The password repeats too few characters.': 'पासवर्ड में बहुत कम अलग-अलग अक्षर हैं।',
   'The request is not valid.': 'अनुरोध मान्य नहीं है।',
+  // Tours and rewards of the 99 places
+  ...contentLines('hi'),
 } as Record<string, string>;

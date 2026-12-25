@@ -11,4 +11,5 @@ run 4 04_build_network.py
 run 4 04b_align_lanes.py
 run 5 05_build_tiles.py
 run 6 06_build_index.py
+run 6 12_sights.py
 run 7 07_build_far.py

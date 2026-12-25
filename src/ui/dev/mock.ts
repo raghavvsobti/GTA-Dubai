@@ -6,6 +6,7 @@ import { buildManeuvers, Navigator } from '../../core/guidance';
 import { Store } from '../../core/store';
 import { gunzip } from '../../core/tile';
 import type { CarSpec, Clip, CoverageRow, GameApi, Hud, JourneyResult, Lang, Mission, MissionPreview, Mode, PlacePoint, Profile, PropertySpec, Screen, Settings } from '../../game/api';
+import { SightBook } from '../../game/sights';
 import { coachText } from '../i18n';
 
 const place = (name: string, ar: string, x: number, y: number, district: string, kind = 'landmark'): PlacePoint => ({ name, ar, x, y, kind, district });
@@ -87,9 +88,11 @@ export async function createMock(lang: Lang): Promise<GameApi & { drive(on: bool
   requestAnimationFrame(tick);
 
   const stand = new Store<Stand | null>(null);
+  const book = new SightBook({ profile: () => prof, hud, lang: () => api.settings.value.lang, scene: () => { throw new Error('no scene here'); }, car: () => null, home: () => KARAMA, note: t => log('note', t), guide: t => log('guide', t), visit: () => new Promise(q => setTimeout(q, 700)), leave: () => {}, sky: () => {} });
+  const file = await fetch('/world/sights.json').then(r => r.json()).catch(() => null); if (file) MISSIONS.push(...book.load(file));
   const api: GameApi & { drive(on: boolean): void; stand: Store<Stand | null> } = {
     hud, screen, profile: prof, settings: new Store(settings(lang)), loading: new Store({ stage: '', pct: 62 }), result: new Store<JourneyResult | null>(result(path)), preview: new Store<MissionPreview | null>(null), activeRoute: new Store<Route | null>(main), error: new Store('The graphics context was lost.'),
-    graph, cars: CARS, properties: HOMES, missions: MISSIONS, lessons: LESSONS, manifest, go, drive: on => { driving = on; },
+    sights: book, graph, cars: CARS, properties: HOMES, missions: MISSIONS, lessons: LESSONS, manifest, go, drive: on => { driving = on; },
     createProfile: name => prof.patch({ name }), story: new Story({ chapters: [], beats: [] }, { load: () => null, save: () => {}, show: () => {}, drive: async () => {} }), licensed: () => true,
     search: (q, limit = 10) => { const k = q.toLowerCase(), hit = (index?.places ?? []).filter(p => p[0].toLowerCase().includes(k) || p[1].includes(q)).slice(0, limit).map(p => place(p[0], p[1], p[2], p[3], index!.districts[p[7]]?.[0] ?? '', p[4])); return hit.length ? hit : PLACES.filter(p => p.name.toLowerCase().includes(k) || p.ar!.includes(q)); },
     describe: near, districtName: n => api.settings.value.lang === 'ar' ? index?.districts.find(d => d[0] === n)?.[1] || n : n, plan: (from, to, via, opt) => plan(from ?? { ...KARAMA, x: hud.x, y: hud.y }, to, via, opt),

@@ -1,3 +1,4 @@
+import { contentLines } from '../../../game/sightsText';
 /** Missions, rules, cars and homes in Arabic. The English wording is the key, so a changed English line falls back to English until someone translates it again. {0} and {1} stand for the numbers in the line, in order. Place names follow the road signs. */
 export default {
   // Missions: journeys
@@ -490,4 +491,6 @@ export default {
   'The password must not contain the username.': 'يجب ألا تحتوي كلمة المرور على اسم المستخدم.',
   'The password repeats too few characters.': 'تكرر كلمة المرور عدداً قليلاً جداً من الأحرف.',
   'The request is not valid.': 'الطلب غير صالح.',
+  // Tours and rewards of the 99 places
+  ...contentLines('ar'),
 } as Record<string, string>;

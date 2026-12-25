@@ -32,7 +32,7 @@ export function tx(s: string, lang: Lang): string {
   const n: string[] = [], line = c[s.replace(NUM, m => `{${n.push(m) - 1}}`)]; return line ? line.replace(/\{(\d+)\}/g, (_, i) => n[i]) : s;
 }
 
-export const placeName = (p: PlacePoint, lang: Lang) => lang === 'ar' && p.ar || tx(p.name, lang);
+export const placeName = (p: PlacePoint, lang: Lang) => lang === 'ar' && p.ar || lang === 'hi' && p.hi || tx(p.name, lang);
 
 /** Everything a mission says. Titles of trips and of daily and weekly drives come from their places. */
 export function missionText(m: Mission, lang: Lang): Pick<Mission, 'title' | 'brief' | 'objectives' | 'hazards'> {
