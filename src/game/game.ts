@@ -82,7 +82,9 @@ export class Game implements GameApi {
     const wait = () => setTimeout(() => { if (done) return; if (document.hidden) wait(); else again(); }, 4000); wait();
   }
   private fail(m: string) { if (this.dead) return; this.dead = true; this.persistTrip(); this.error.set(m); this.screen.set('error'); }
-  private async waitTiles(x: number, y: number, a: number, b: number, r = 350) { const t0 = performance.now(); let p = a; while (!this.s3.ready(x, y, r)) { if (performance.now() - t0 > 45000) throw new Error(say('no_tiles', this.settings.value.lang)); p = Math.min(b, p + 1.5); this.loading.set({ stage: 'streets', pct: Math.round(p) }); await new Promise(q => setTimeout(q, 120)); } }
+  /** Waits for the streets around a point. A device that builds them slowly gets time: only time in which the page itself ran counts.
+   *  45 seconds without progress end the wait when a map file failed or none came in. After 4 minutes it ends in any case. */
+  private async waitTiles(x: number, y: number, a: number, b: number, r = 350) { const st = this.s3.stats, f0 = st.failed; let p = a, idle = 0, all = 0, seen = st.fetched + st.tiles, t0 = performance.now(); while (!this.s3.ready(x, y, r)) { const t = performance.now(), dt = Math.min(400, t - t0); t0 = t; idle += dt; all += dt; if (st.fetched + st.tiles > seen) { seen = st.fetched + st.tiles; idle = 0; } if (all > 240000 || idle > 45000 && (st.failed > f0 || !st.fetched)) throw new Error(say('no_tiles', this.settings.value.lang)); p = Math.min(b, p + 1.5); this.loading.set({ stage: 'streets', pct: Math.round(p) }); await new Promise(q => setTimeout(q, 120)); } }
 
   // Settings and quality ------------------------------------------------------------------------------------------
   private pickTier(): Tier['name'] {
