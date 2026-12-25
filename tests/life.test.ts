@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest';
-import type { Profile } from '../src/game/api';
+import type { Mission, Profile } from '../src/game/api';
+import { ASSESSMENTS, HAZARDS, JOURNEYS, levelFor, rewardFor } from '../src/game/content';
+import { STORY_MISSIONS } from '../src/game/story/missions';
 import { depositFor, FOR_SALE, homeOf, homes, housed, lived, mayGo, mayMove, migrate, missionPay, month, moveCost, moveTo, newLife, nextMonth, outings, payMonth, RENTS, settled, wentOut } from '../src/game/life';
 import { newProfile, readProfile } from '../src/game/save';
 import { newStory } from '../src/game/story/engine';
@@ -54,3 +56,24 @@ describe('older saves', () => {
 });
 
 test('a mission pays enough to climb', () => expect(missionPay(free())).toBeGreaterThan(300));
+
+/** An average player: a score of 84, one own mission between two drives of the story, no evenings out besides the story. Moves up on the day the money is there. */
+function climb(gap = 1, studio = 0) {
+  const LAND = [...JOURNEYS, ...ASSESSMENTS, ...HAZARDS], find = (id: string) => [...STORY_MISSIONS, ...LAND].find(m => m.id === id)!, at: Record<string, number> = {}, curve: [string, number][] = [];
+  let p: Profile = { ...free({ money: newProfile('A').money }), story: newStory(SCRIPT, LOOK), life: newLife(-1) }, n = 0;
+  const earn = (money: number, xp: number) => { p = { ...p, money: p.money + money, xp: p.xp + xp, level: levelFor(p.xp + xp) }; }, step = () => homeOf(p.life!.home)?.step ?? 0;
+  const drive = (m: Mission) => { const r = rewardFor(m, 84, false, 9, true); earn(r.money, r.xp); if (p.story!.licence === 'full') { n++; p = lived(p); } };
+  const own = () => { drive({ ...LAND[0], reward: missionPay(p) } as Mission); };
+  const move = () => { const next = RENTS.filter(h => h.step === step() + 1).sort((a, b) => a.rent - b.rent)[0]; if (next && step() < 4 && !moveCost(p, next.id).short) p = moveTo(p, next.id) ?? p; };
+  const look = () => { move(); const s = step(); if (s > 1) at[s] ??= n; };
+  for (const b of SCRIPT.beats) {
+    if (b.when && !b.when.is.includes(p.story!.choices[b.when.choice])) continue; let s = { ...p.story!, done: { ...p.story!.done, [b.id]: 'x' }, licence: b.gives === 'licence' ? 'full' as const : p.story!.licence };
+    if (b.t === 'drive') { drive(find(b.mission)); if (p.story!.licence === 'full') for (let i = 0; i < gap; i++) own(); }
+    const o = b.t === 'choice' ? b.options[b.id === 'first-studio' ? studio : 0] : null; if (o) s = { ...s, choices: { ...s.choices, [b.id]: o.id } }; p = { ...p, story: s, money: p.money + (b.money ?? 0) + (o?.money ?? 0), cars: b.gives === 'car' ? [{ spec: 'x', colour: '', odometer: 0, damage: 0 }] : p.cars }; if (o?.home) p = housed(p, o.home); if (b.month) p = payMonth(p, b.id); if (b.id === 'studio-keys' || at[2] !== undefined) look(); curve.push([b.id, p.money]);
+  }
+  p = settled({ ...p, story: { ...p.story!, beat: '' } }); while (n < 120 && at[4] === undefined) { own(); look(); curve.push([`drive ${n}`, p.money]); } return { at, p, curve };
+}
+test('an average player reaches a studio after about 5 drives with a licence, one bedroom after about 15 and two bedrooms after about 30', () => {
+  for (const studio of [0, 1]) { const { at, p } = climb(1, studio), why = JSON.stringify(at); expect(at[2], why).toBeGreaterThanOrEqual(3); expect(at[2], why).toBeLessThanOrEqual(8); expect(at[3], why).toBeGreaterThanOrEqual(12); expect(at[3], why).toBeLessThanOrEqual(20); expect(at[4], why).toBeGreaterThanOrEqual(25); expect(at[4], why).toBeLessThanOrEqual(36); expect(p.life!.late, why).toBe(0); }
+});
+test('who drives only the story climbs with fewer drives, because more wages lie between them, but not past one bedroom before it ends', () => { for (const studio of [0, 1]) { const { at } = climb(0, studio), why = JSON.stringify(at); expect(at[2], why).toBeGreaterThanOrEqual(3); expect(at[3], why).toBeGreaterThanOrEqual(9); expect(at[4], why).toBeGreaterThanOrEqual(20); } });
