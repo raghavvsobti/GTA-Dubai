@@ -17,6 +17,8 @@ interface MarkInfo { box: number[]; range: number; exposure: number; bloom: numb
 interface MatInfo { set?: string; size?: number; mean?: V; rough?: number; bump?: number; macro?: number; max?: number; mirror?: number; pic?: string; power?: number; flat?: number }
 
 export const ROOM_TEX: Record<Tier['name'], number> = { low: 1024, medium: 2048, high: 4096, ultra: 4096 };
+/** The sky over a room without a roof, for its reflections. turn = heading of the x axis of the room. */
+export interface Sky { map: THREE.Texture | null; turn: number }
 /** Side of the reflection cube. */
 const CUBE: Record<Tier['name'], number> = { low: 128, medium: 256, high: 512, ultra: 512 };
 const base = () => (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? './';
@@ -111,13 +113,13 @@ export class Room {
   private mirror: THREE.WebGLRenderTarget | null = null; private eye2 = new THREE.PerspectiveCamera(); private root: THREE.Group | null = null; private u: Shared = { uBoxA: { value: new THREE.Vector3() }, uBoxB: { value: new THREE.Vector3() }, uProbe: { value: new THREE.Vector3() }, uLamp: { value: new THREE.Vector3() }, uMirror: { value: null }, uMirrorOn: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uFeet: { value: Array.from({ length: FEET }, () => new THREE.Vector4()) }, uDim: { value: 1 } };
   /** brightness of the baked light, 1 = as built */ get dim() { return this.u.uDim.value; } set dim(v: number) { this.u.uDim.value = v; }
 
-  private constructor(readonly id: RoomId, private s3: Scene3, readonly tier: Tier['name'], readonly hour: number) { this.night = isNight(hour); }
+  private constructor(readonly id: RoomId, private s3: Scene3, readonly tier: Tier['name'], readonly hour: number, private sky: Sky | null) { this.night = isNight(hour); }
 
   /** Loads the model, its pictures and its light, and warms up the shaders. Nothing of the city changes. */
-  static async open(id: RoomId, s3: Scene3, tier: Tier['name'], hour = 12): Promise<Room> { const r = new Room(id, s3, tier, hour); try { await r.load(); return r; } catch (e) { r.close(); throw e; } }
+  static async open(id: RoomId, s3: Scene3, tier: Tier['name'], hour = 12, sky: Sky | null = null): Promise<Room> { const r = new Room(id, s3, tier, hour, sky); try { await r.load(); return r; } catch (e) { r.close(); throw e; } }
 
   private async load() {
-    const g = await gltfLoader().loadAsync(file(`models/room_${this.id}.glb`)), root = this.root = g.scene, R = this.s3.renderer; root.updateMatrixWorld(true); this.scene.add(root); this.scene.background = new THREE.Color(0);
+    const g = await gltfLoader().loadAsync(file(`models/room_${this.id}.glb`)), root = this.root = g.scene, R = this.s3.renderer; root.updateMatrixWorld(true); this.scene.add(root); this.scene.background = this.sky?.map ?? new THREE.Color(0); if (this.sky) this.scene.backgroundRotation.y = -this.sky.turn;
     const P = new THREE.Vector3(), X = new THREE.Vector3(), at = (o: THREE.Object3D): V => { o.getWorldPosition(P); return [P.x, -P.z, P.y]; }, turn = (o: THREE.Object3D) => { X.set(1, 0, 0).transformDirection(o.matrixWorld); return Math.atan2(-X.z, X.x); };
     root.traverse(o => {
       const n = o.name, d = o.userData; if (!this.nodes.has(n)) this.nodes.set(n, o); if (n === 'mark') { const p = at(o); this.mark = { x: p[0], y: p[1], z: p[2], h: turn(o) }; this.info = { range: 4, exposure: 1, bloom: 0, env: 1, light: ['day'], key: { dir: [.3, .2, 1], color: [1, 1, 1], power: 1 }, ...d } as MarkInfo; }

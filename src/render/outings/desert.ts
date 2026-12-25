@@ -80,8 +80,8 @@ export class DesertStage implements LiveStage {
     void s;
   }
   private crew(names: Who[], rest: Who[]) {
-    const e = this.d.cars[OWN].m.eye, seat = (x: number, z: number, y = -.02) => new THREE.Vector3(e.x + x, e.y + y, z); this.folk.seat('guide', this.d.cars[OWN].m.body, seat(0, e.z), 'drive'); if (names.includes('hero')) this.folk.seat('hero', this.d.cars[OWN].m.body, seat(-.03, -e.z), 'sit'); rest.slice(0, 2).forEach((q, i) => this.folk.seat(q, this.d.cars[OWN].m.body, seat(-.92, i ? e.z : -e.z, .01), 'sit'));
-    for (const i of [0, 2]) { const m = this.d.cars[i].m; this.folk.seat('extra', m.body, m.eye.clone(), 'drive', 60 + i); this.folk.seat('extra', m.body, m.eye.clone().setZ(-m.eye.z), 'sit', 71 + i); }
+    const e = this.d.cars[OWN].m.eye, seat = (x: number, z: number, y = -.02) => new THREE.Vector3(e.x + x, e.y + y, z); this.folk.seat('guide', this.d.cars[OWN].m.body, seat(0, e.z), 'drive'); if (names.includes('hero')) this.folk.seat('hero', this.d.cars[OWN].m.body, seat(-.03, -e.z), 'ride'); rest.slice(0, 2).forEach((q, i) => this.folk.seat(q, this.d.cars[OWN].m.body, seat(-.92, i ? e.z : -e.z, .01), 'ride'));
+    for (const i of [0, 2]) { const m = this.d.cars[i].m; this.folk.seat('extra', m.body, m.eye.clone(), 'drive', 60 + i); this.folk.seat('extra', m.body, m.eye.clone().setZ(-m.eye.z), 'ride', 71 + i); }
   }
   /** On the ridge at sunset. Everybody looks to the west. */
   private crest(names: Who[], rest: Who[]) {
@@ -109,7 +109,9 @@ export class DesertStage implements LiveStage {
   /** Wide pictures of the place. */
   private wide() {
     const d = this.d, P = d.root.position, own = d.cars[OWN], up = (x: number, y: number, z: number) => new THREE.Vector3(P.x + x, d.field.at(x, y) + z, P.z - y); if (this.id === 'dune-edge') { const q = d.at(OWN, 1), at = (f: number, l: number, z: number) => up(q.x + Math.cos(own.h) * f - Math.sin(own.h) * l * this.side, q.y + Math.sin(own.h) * f + Math.cos(own.h) * l * this.side, z); return this.n % 2 ? { eye: at(3.9, 2.4, .62), aim: at(1.2, .9, .6), fov: 38 } : { eye: at(6.6, 6.4, 1.5), aim: at(.4, .5, 1.0), fov: 40 }; }
-    const C = FLATS.crest, sun = env.uSunDir.value, a = Math.atan2(-sun.z, sun.x), at = (f: number, l: number, z: number) => up(C.x + Math.cos(a) * f - Math.sin(a) * l, C.y + Math.sin(a) * f + Math.cos(a) * l, z); return this.n % 2 ? { eye: at(10.5, -3.6, 1.4), aim: at(3.4, .3, 1.15), fov: 42 } : { eye: at(-1.2, -2.9, 1.62), aim: at(9, 1.1, 1.25), fov: 46 };
+    const C = FLATS.crest, sun = env.uSunDir.value, a = Math.atan2(-sun.z, sun.x), at = (f: number, l: number, z: number) => up(C.x + Math.cos(a) * f - Math.sin(a) * l, C.y + Math.sin(a) * f + Math.cos(a) * l, z); if (this.n % 2) return { eye: at(10.5, -3.6, 1.4), aim: at(3.4, .3, 1.15), fov: 42 };
+    // Behind the group, on the side where no car stands in the picture.
+    let best = -1, l = 3, f = 0; for (const [q, w] of [[.4, 3], [.4, -3], [1.4, 4.2], [1.4, -4.2], [2.4, 5], [2.4, -5]]) { const e = at(q, w, 0); let m = 9; for (const o of d.cars) m = Math.min(m, Math.hypot(e.x - P.x - o.holder.position.x, e.z - P.z - o.holder.position.z)); if (m > best + .4) { best = m; f = q; l = w; } } return { eye: at(f, l, 1.62), aim: at(9.5, -l * .3, 1.3), fov: 44 };
   }
   /** From the front seat. The head stays calmer than the car, and with reduced motion it keeps the horizon level. */
   private cabin(o: Car, dt: number, still: boolean) {

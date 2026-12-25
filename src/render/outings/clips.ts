@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 interface Head { clips: { name: string; body: 'a' | 'b'; sec: number; keys: number; /** bone, number of keys (1 = it never moves), start */ bones: [string, number, number][]; /** start of the way of the hips */ move: number }[] }
 /** Dances and other motions of the outings. Written by pipeline/blender/outings_anim.py. */
-export const CLIP_NAMES = ['dance1', 'dance2', 'dance3', 'dance4', 'dj', 'drive', 'saddle', 'crouch', 'floor', 'floortalk', 'cup', 'pour', 'photo', 'bar', 'lead', 'lounge'] as const;
+export const CLIP_NAMES = ['dance1', 'dance2', 'dance3', 'dance4', 'dj', 'drive', 'saddle', 'crouch', 'floor', 'floortalk', 'cup', 'pour', 'photo', 'bar', 'lead', 'lounge', 'ride'] as const;
 export type ClipName = (typeof CLIP_NAMES)[number];
 /** The clips of a file, for body a and for body b. */
 export function readClips(buf: ArrayBuffer): Record<'a' | 'b', Map<string, THREE.AnimationClip>> {

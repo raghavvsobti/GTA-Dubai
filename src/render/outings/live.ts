@@ -22,7 +22,7 @@ const A = new THREE.Vector3(), B = new THREE.Vector3(), Q = new THREE.Quaternion
 export class Folk {
   readonly list: One[] = []; who: Who | null = null; private before: Who | null = null;
   constructor(private cast: Cast, private root: THREE.Object3D, private look: Look) {}
-  put(who: Who | 'extra', at: Slot, seed = 1, p?: Person): One { const f = this.cast.person(p ?? (who === 'hero' || who === 'system' ? fromLook(this.look) : who === 'extra' ? fromSeed(seed, at.pose) : NAMED[who]()), seed * 3 + who.length * 11, who); this.root.add(f.root); const o: One = { who, f, at, seed, now: '', ride: false }; this.list.push(o); this.place(o); return o; }
+  put(who: Who | 'extra', at: Slot, seed = 1, p?: Person): One { const f = this.cast.person(p ?? (who === 'hero' || who === 'system' ? fromLook(this.look) : who === 'extra' ? fromSeed(seed, at.pose ?? (at.clip as Pose | undefined) ?? 'sit') : NAMED[who]()), seed * 3 + who.length * 11, who); this.root.add(f.root); const o: One = { who, f, at, seed, now: '', ride: false }; this.list.push(o); this.place(o); return o; }
   /** Sits a person in a car: the eyes land on this point of the body of the car. */
   seat(who: Who | 'extra', body: THREE.Object3D, eye: THREE.Vector3, clip: string, seed = 1) {
     const o = this.put(who, { x: 0, y: 0, z: 0, h: 0, clip }, seed), r = o.f.root; o.ride = true; r.removeFromParent(); r.position.set(0, 0, 0); r.rotation.set(0, Math.PI / 2, 0); o.f.update(0, true); r.updateMatrixWorld(true); o.f.eyeAt(A); r.position.copy(eye).sub(A); body.add(r); return o;

@@ -36,7 +36,7 @@ void main(){ float r=length(vQ);if(r>1.)discard; vec3 V=normalize((vec4(0.,0.,1.
   }
   step(dt: number, sun: THREE.Color, sky: THREE.Color) {
     this.t += dt; const u = this.mesh.material.uniforms; u.uT.value = this.t; (u.uSun.value as THREE.Color).copy(sun); (u.uSky.value as THREE.Color).copy(sky);
-    if (this.to >= this.from) { for (const q of [this.a, this.v]) { q.clearUpdateRanges(); q.addUpdateRange(this.from * 4, (this.to - this.from + 1) * 4); q.needsUpdate = true; } this.from = 1e9; this.to = -1; }
+    if (this.to >= this.from) { for (const q of [this.a, this.v]) { q.addUpdateRange(this.from * 4, (this.to - this.from + 1) * 4); q.needsUpdate = true; } this.from = 1e9; this.to = -1; }
   }
   dispose() { this.mesh.removeFromParent(); this.mesh.geometry.dispose(); this.mesh.material.dispose(); }
 }

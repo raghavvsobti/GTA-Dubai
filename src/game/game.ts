@@ -147,11 +147,11 @@ export class Game implements GameApi {
   seat() { const s = this.scene as Partial<LiveStage> | null; if (s?.view) s.view(s.inside ? 'out' : 'in'); }
   /** An outing in the open world, src/render/outings. */
   private async openLive(p: Extract<Beat, { t: 'scene' | 'task' }>, look: Look) {
-    const run = ++this.roomRun, M = await import('../render/outings'), at = M.LIVE_AT[p.live!] ?? p.at, cast = await this.people(); this.hour = p.hour; this.weather(); this.focus = { ...at }; await this.waitTiles(at.x, at.y, 20, 85, 500); this.s3.scene.add(this.folk); const st = await M.openLive(p.live!, { s: this.s3, cast: cast as Cast, members: p.cast, look, hour: p.hour }); if (run !== this.roomRun || !this.post) { st.close(); return false; }
-    this.scene?.close(); this.scene = st; this.dressed = JSON.stringify(look); this.lineAt = performance.now(); this.audio.stage(AIR[p.live!] ?? null); return true;
+    const run = ++this.roomRun, M = await import('../render/outings'), at = M.LIVE_AT[p.live!] ?? p.at, cast = await this.people(); this.hour = p.hour; this.weather(); this.focus = { ...at }; await this.waitTiles(at.x, at.y, 20, 85, 500); this.s3.scene.add(this.folk); const st = await M.openLive(p.live!, { s: this.s3, cast: cast as Cast, members: p.cast, look, hour: p.hour }, this.tierName); if (run !== this.roomRun || !this.post) { st.close(); return false; }
+    this.scene?.close(); this.scene = st; if (st.room) { this.folk.removeFromParent(); st.room.scene.add(this.folk); } M.wire(st, this.post); this.dressed = JSON.stringify(look); this.lineAt = performance.now(); this.audio.stage(AIR[p.live!] ?? null); return true;
   }
   private lineAt = 0;
-  private closeStage() { this.audio.stage(null); this.roomRun++; this.scene?.close(); this.scene = null; if (this.post) { this.post.scene = this.s3.scene; this.post.mood = null; } }
+  private closeStage() { this.audio.stage(null); this.roomRun++; this.scene?.close(); this.scene = null; if (this.post) { this.post.scene = this.s3.scene; this.post.back = null; this.post.mood = null; } }
   private people() { return this.cast ??= import('../render/cast').then(async m => { const c: CastLike = new m.Cast(this.folk, (x, y, z, o) => { if (this.scene?.room || this.folk.parent !== this.s3.scene) o.set(x, z, -y); else this.s3.p(x, y, z, o); }); await c.load(); return c; }).catch(e => { this.cast = null; throw e; }); }
   /** Opens the screen for a part of the story. Scenes load their street first. When the 3D people do not load, the words still show. */
   private roomRun = 0;

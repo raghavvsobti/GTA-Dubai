@@ -45,6 +45,10 @@ def pose(name, body, t, T):
     if name == 'drive':  # eyes 70 cm over the seat, hands at ten and two. The turn of the wheel comes from the code
         b.move = np.array([0, 30. - 97 * k, 0]); b.set('hips', ax(X, -16)); b.set('spine', ax(X, 3 + .5 * br)); b.set('chest', ax(X, 4) @ ax(Y, 1.5 * s)); b.set('neck', ax(X, 5)); b.set('head', ax(X, 3 + 1.2 * s) @ ax(Y, 5 * wave(t, T, 1, .3)))
         for n, g in (('L', 1), ('R', -1)): b.leg(n, np.array([g * 11., 14., 62. * k]), 6, -8); S = b.world('arm' + n)[1]; b.arm(n, S + np.array([g * -.5, -10.5 + g * 1.2 * s, 44.]) * k, [g * .8, -.9, -.3], [-g * .30, .62, .72], [-g * .85, -.25, .45], (56, 62), (50, 58), (26, 26))
+    if name == 'ride':  # beside or behind the driver on the dunes: one hand at the grip over the door
+        b.move = np.array([.5 * s, 30. - 97 * k + .5 * wave(t, T, 2), 0]); b.set('hips', ax(X, -14)); b.set('spine', ax(X, 3 + .5 * br) @ ax(Z, 1.6 * s)); b.set('chest', ax(X, 3) @ ax(Z, 1.2 * s)); b.set('neck', ax(X, 4)); b.set('head', ax(X, 2 + 1.5 * s) @ ax(Y, 8 * wave(t, T, 1, .3)))
+        for n, g in (('L', 1), ('R', -1)): b.leg(n, np.array([g * 11., 14., 60. * k]), 6, -8)
+        S = b.world('armR')[1]; b.arm('R', S + np.array([-15. + s, 27., 17.]) * k, [-.8, -.3, .5], [.1, .75, .65], [.1, -.65, .75], (62, 68), (56, 62), (24, 28)); b.arm('L', Q(12, 37, 34), [.8, -.5, -.4], [-.2, -.1, .97], [0, -1, .05], (14, 20), (10, 16), (4, 10))
     if name == 'saddle':  # sways with the camel, both hands on the bow of the saddle
         b.move = np.array([1.4 * s, 34. - 97 * k + .8 * wave(t, T, 2), 2.2 * wave(t, T, 1, .25)]); b.set('hips', ax(X, -4 + 4.5 * wave(t, T, 1, .25)) @ ax(Z, 2.5 * s)); b.set('spine', ax(X, 3 - 3 * wave(t, T, 1, .2)) @ ax(Z, -1.6 * s)); b.set('chest', ax(X, 2 - 2 * wave(t, T, 1, .2)) @ ax(Z, -1.2 * s)); b.set('neck', ax(X, 2)); b.set('head', ax(X, -2 + 1.5 * wave(t, T, 1, .4)))
         for n, g in (('L', 1), ('R', -1)): b.leg(n, np.array([g * 33., -14., 20. * k]), 14, -4, pole=[g * .75, .35, .8]); b.arm(n, Q(g * 5 + 1.4 * s, 47 + (0 if g < 0 else 1.5), 33), [g * .8, -.6, -.4], [-g * .35, -.1, .95], [-g * .2, -.95, .1], (52, 58), (46, 54), (18, 24))
@@ -73,7 +77,7 @@ def pose(name, body, t, T):
     return b
 
 
-CLIPS = dict(dance1=4., dance2=4., dance3=4., dance4=4., dj=8., drive=6., saddle=2.4, crouch=4., floor=6., floortalk=6., cup=9., pour=6., photo=5., bar=9., lead=1.24, lounge=7.)
+CLIPS = dict(dance1=4., dance2=4., dance3=4., dance4=4., dj=8., drive=6., saddle=2.4, crouch=4., floor=6., floortalk=6., cup=9., pour=6., photo=5., bar=9., lead=1.24, lounge=7., ride=5.)
 
 
 def main(out):
