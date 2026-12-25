@@ -1,8 +1,9 @@
 import { useMemo, useRef } from 'preact/hooks';
 import type { CameraMode } from '../../game/api';
-import { useHud, useRoadNames, useUi } from '../ctx';
+import { useHud, useRoadNames, useStore, useUi } from '../ctx';
 import { Icon, ManeuverIcon } from '../icons';
-import { LaneStrip } from '../parts';
+import { Btn, LaneStrip } from '../parts';
+import { CallBar, RideBar, YardPanel } from '../story';
 import { Minimap } from './Minimap';
 import { Touch } from './Touch';
 
@@ -11,14 +12,31 @@ const CAMERAS: CameraMode[] = ['cockpit', 'chase', 'bonnet', 'bumper', 'top'];
 const step = (d: number) => d > 950 ? Math.round(d / 100) * 100 : d > 200 ? Math.round(d / 50) * 50 : Math.max(0, Math.round(d / 10) * 10);
 
 export function Hud() {
-  const { api, tr, input, settings } = useUi(), touch = input === 'touch' || input === 'tilt';
+  const { api, tr, input, settings } = useUi(), touch = input === 'touch' || input === 'tilt', ride = useHud(h => h.ride), yard = useHud(h => !!h.yard), over = useHud(h => !!h.yard?.result);
   return <main class={`hud ${touch ? 'hud-touch' : ''} ${settings.touchSwap ? 'hud-swap' : ''}`}>
-    <Gantry />
+    {yard ? <Yard /> : <Gantry />}<Call />
     <div class="hud-map"><Minimap /><Where /></div>
-    <div class="hud-end"><div class="hud-top"><Score /><button class="tool" aria-label={tr('act_camera')} onClick={() => { const c = CAMERAS[(CAMERAS.indexOf(api.settings.value.camera) + 1) % CAMERAS.length]; api.setCamera(c); }}><Icon n="camera" /></button><button class="tool" aria-label={tr('act_pause')} data-back onClick={() => api.pause()}><Icon n="pause" /></button></div><Task /><Signal /></div>
+    <div class="hud-end"><div class="hud-top">{!ride && <Score />}<button class="tool" aria-label={tr('act_camera')} onClick={() => { const c = CAMERAS[(CAMERAS.indexOf(api.settings.value.camera) + 1) % CAMERAS.length]; api.setCamera(c); }}><Icon n="camera" /></button><button class="tool" aria-label={tr('act_pause')} data-back onClick={() => api.pause()}><Icon n="pause" /></button></div><Task /><Signal /></div>
     <div class="hud-low"><Parking /><Voice /><Road /><Cluster /></div>
-    {touch && <Touch />}
+    {touch && !ride && !over && <Touch />}{ride && <RideBar onSkip={() => api.endDrive()} />}
   </main>;
+}
+
+/** The practice yard: what to do now, then the result. */
+function Yard() {
+  const { api, tr, fmt } = useUi(), key = useHud(h => { const y = h.yard; return y ? `${y.title}|${y.text}|${y.tries}|${y.score}|${y.at}|${Math.ceil(y.left ?? 0)}|${!!y.result}` : ''; }), y = api.hud.yard; void key;
+  if (!y) return null; const r = y.result;
+  if (!r) return <YardPanel yard={y} />;
+  return <section class="yard-result" role="dialog" aria-label={y.title}><h2 class={r.passed ? 'yard-ok' : 'yard-no'}><Icon n={r.passed ? 'check' : 'restart'} size={28} />{tr(r.passed ? 'st_pass' : 'st_fail')}</h2>
+    <ul>{r.tasks.map((t, i) => <li key={i} class={t.passed ? '' : 'yard-no'}><b>{t.title}</b><span>{fmt.num(Math.round(t.score))}</span>{t.faults.map(f => <small key={f}>{f}</small>)}</li>)}</ul>{r.reasons.map(q => <p key={q}>{q}</p>)}
+    <div class="acts"><Btn look="go" onClick={() => r.passed ? api.endDrive() : api.restart()}>{tr(r.passed ? 'st_go' : 'st_again')}</Btn>{!r.passed && <Btn look="quiet" onClick={() => api.go('menu')}>{tr('open_menu')}</Btn>}</div><small>{y.note}</small>
+  </section>;
+}
+
+/** A call from a friend while you drive. */
+function Call() {
+  const { api } = useUi(), v = useStore(api.story.view), name = useStore(api.profile).name; if (!v.call) return null;
+  return <CallBar {...v.call} who={v.call.from} name={name} look={v.state?.look} onAnswer={() => api.story.answer()} onHangUp={() => api.story.hangUp()} />;
 }
 
 /** The next decision, built like the sign over the road. */

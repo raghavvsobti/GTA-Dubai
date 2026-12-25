@@ -55,6 +55,7 @@ export class Story implements StoryApi {
   }
   answer() { if (this.beat?.t === 'call' && this.ringing) { this.ringing = false; this.at = 0; this.refresh(); } }
   /** The person calls again, nothing is lost. */
+  skipScene() { if (this.beat?.t === 'scene') this.finish(); }
   hangUp() { if (this.beat?.t !== 'call') return; this.reset(); this.refresh(); void this.host.show('menu', null); }
   choose(id: string) {
     const b = this.beat, s = this.state; if (!s || b?.t !== 'choice' || this.picked) return; const o = b.options.find(q => q.id === id); if (!o) return;

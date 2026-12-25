@@ -132,7 +132,7 @@ export class Game implements GameApi {
     const sc = b?.t === 'scene' ? b : null, at = sc?.spot ?? sc?.at ?? P.karama, look = this.story.state?.look ?? LOOK; this.closeStage(); this.screen.set('loading'); this.loading.set({ stage: 'streets', pct: 20 });
     try {
       const [cast] = await Promise.all([this.people(), (async () => { this.focus = { x: at.x, y: at.y }; await this.waitTiles(at.x, at.y, 20, 95, 300); })()]), w = this.s3.world, spot = sc?.spot ? { ...sc.spot, z: w.terrain(sc.spot.x, sc.spot.y) + .15 } : findSpot(w, at.x, at.y); if (!spot) throw new Error('no place for the scene ' + (b?.id ?? k));
-      this.hour = sc?.hour ?? 16.6; this.weather(); this.focus = { x: spot.x, y: spot.y }; const T = TIERS[this.tierName]; this.scene = new Stage(this.s3, cast, spot, sc, sc?.cast ?? [{ who: 'hero', pose: 'stand', right: 0, ahead: 0, turn: 0 }], look, T.traffic * .7, T.people);
+      this.hour = sc?.hour ?? 16.6; this.weather(); this.focus = { x: spot.x, y: spot.y }; const T = TIERS[this.tierName]; this.scene = new Stage(this.s3, cast, spot, sc, sc?.cast ?? [{ who: 'hero', pose: 'stand', right: 0, ahead: 0, turn: 0 }], look, T.traffic * .7, T.people); this.dressed = JSON.stringify(look); if (k === 'create') this.scene.free = this.heroFree;
     } catch (e) { console.warn('scene', e); }
     this.go(k); this.lines();
   }
@@ -147,11 +147,13 @@ export class Game implements GameApi {
     const s = this.settings.value; if (!s.voice || l.who === 'hero' || l.who === 'system' || typeof speechSynthesis === 'undefined') return; const D = dict(s.lang), u = new SpeechSynthesisUtterance(l.text[s.lang].replaceAll('{name}', this.profile.value.name)), all = speechSynthesis.getVoices().filter(q => q.lang.replace('_', '-').toLowerCase().startsWith(D.voice.slice(0, 2).toLowerCase()));
     u.lang = D.voice; const i = ['friend', 'instructor', 'hr', 'examiner', 'agent', 'clerk', 'driver', 'family'].indexOf(l.who); if (all.length) u.voice = all[Math.max(0, i) % all.length]; u.pitch = [1, 1.12, 1.2, .82, .94, 1.06, .88, 1.1][Math.max(0, i)]; u.rate = 1.02; u.volume = Math.min(1, s.volume + .2); this.speaking = performance.now(); speechSynthesis.speak(u);
   }
-  private showScene(dt: number) { const S = this.s3, f = this.focus; this.rig.holder.visible = false; S.update(f.x, f.y, 0, 0, dt); this.scene!.step(dt, this.nightLevel(), this.settings.value.reduceMotion); }
+  private showScene(dt: number) { const S = this.s3, f = this.focus, l = this.screen.value === 'create' ? this.story.state?.look : null, k = l ? JSON.stringify(l) : ''; if (l && k !== this.dressed) { this.dressed = k; this.scene!.dress(l); } this.rig.holder.visible = false; S.update(f.x, f.y, 0, 0, dt); this.scene!.step(dt, this.nightLevel(), this.settings.value.reduceMotion); }
 
   // Trips -----------------------------------------------------------------------------------------------------------
   go(s: Screen) { if (s === 'driving' && !this.drive) return; this.audio.mute(s !== 'driving'); if (s !== 'driving') this.input?.release(); if (this.screen.value === 'replay' && s !== 'replay') this.rp = false; if (['menu', 'garage', 'showroom', 'property'].includes(s)) { if (this.drive) this.leave(); this.closeStage(); } this.screen.set(s); }
   createProfile(name: string, story = false) { this.hasProfile = true; this.profile.set({ ...newProfile(name), ...(story ? { properties: [] } : {}) }); this.daily(); if (story) { this.story.begin(LOOK); void this.showStory('create', null); } else { this.story.refresh(); this.screen.set('menu'); } }
+  openLook() { void this.showStory('create', null); }
+  frameHero(free: { x: number; y: number; w: number; h: number }) { this.heroFree = free; if (this.scene && this.screen.value === 'create') this.scene.free = free; } private heroFree: Stage['free'] = null; private dressed = '';
   search(q: string, limit = 10) { return this.places?.search(q, limit, this.hud) ?? []; }
   describe(x: number, y: number) { return this.places.describe(x, y); }
   districtName(n: string) { return this.lang === 'ar' && this.places ? this.places.districtAr(n) : n; }

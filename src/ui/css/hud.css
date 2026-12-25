@@ -43,3 +43,6 @@
 }
 @media (max-width: 640px) and (orientation: portrait) { .gantry-nav { top: 5rem; max-width: 94vw; } .hud-map { width: 9rem; bottom: calc(var(--b) + 6rem); } .minimap { height: 7rem; } .hud-low { max-width: 94vw; } }
 .hud-touch .road-plate { padding: .25rem .75rem; max-width: 42vw; } .hud-touch .road-plate b { font-size: .9375rem; } .hud-touch .road-plate > span:not(.ref) { font-size: .875rem; }
+
+.yard-result { z-index: 3; top: 50%; left: 50%; translate: -50% -50%; width: min(30rem, calc(100vw - 1.5rem)); max-height: calc(100dvh - 1.5rem); overflow: auto; pointer-events: auto; display: grid; gap: .75rem; padding: 1.25rem; border-radius: var(--r); background: var(--haze); color: var(--ink); } .yard-result h2 { display: flex; align-items: center; gap: .625rem; font-size: 1.5rem; }
+.yard-result ul { display: grid; gap: .5rem; } .yard-result li { display: grid; grid-template-columns: 1fr auto; gap: 0 1rem; padding-block: .375rem; border-block-start: 1px solid rgb(11 42 51 / .18); } .yard-result li small { grid-column: 1 / -1; } .yard-result li.yard-no > b { font-weight: 700; text-decoration: underline 2px; text-underline-offset: .2em; }

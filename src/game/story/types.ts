@@ -76,6 +76,7 @@ export interface StoryApi {
   setLook(look: Look): void;
   /** Plays the waiting beat: opens the scene, the call, the test or the drive. */ play(): Promise<void>;
   /** Next line of a scene, call or chat. After the last line the beat is done. */ next(): void;
+  /** Goes to the end of a scene at once. */ skipScene(): void;
   answer(): void; hangUp(): void;
   choose(option: string): void;
   /** The result of the theory test, 0..100. */ theory(score: number, passed: boolean): void;

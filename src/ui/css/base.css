@@ -104,3 +104,4 @@ button.row:hover:not(:disabled) { background: var(--haze-deep); } .row[aria-pres
 .dd[data-still='true'] * { transition: none !important; animation: none !important; }
 
 .dd[data-contrast='true'] { --creek: #003a40; --creek-lift: #00525a; --haze: #fff; --haze-deep: #e2e8e4; --line: #4a5f64; --ink: #000; --ink-soft: #12262c; --stop: #a31508; --amber: #ffb52e; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

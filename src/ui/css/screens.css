@@ -104,3 +104,5 @@
 
 /* The second language steps aside when a sign is too narrow for both. */
 .gantry-sign { container-type: inline-size; } @container (max-width: 25rem) { .gantry-sign .dest .bi-b { display: none; } }
+
+.dest:disabled { opacity: .55; cursor: not-allowed; } .story-rows { margin-top: 1rem; }

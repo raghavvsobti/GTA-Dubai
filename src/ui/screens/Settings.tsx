@@ -21,6 +21,13 @@ export function Settings() {
 }
 interface P { s: S; set: (p: Partial<S>) => void }
 
+/** Leaving the story, or a new look. Shown while a story runs. */
+function StoryRows() {
+  const { api, tr, open } = useUi(), v = useStore(api.story.view), driving = !!api.activeRoute.value || !!api.hud.yard, [ask, setAsk] = useState(false); if (!v.state || driving) return null;
+  return <div class="stack story-rows"><Btn ic="user" onClick={() => api.openLook()}>{tr('st_look')}</Btn>
+    {ask ? <div class="problem"><p>{tr('st_skip_ask')}</p><div class="acts"><Btn look="danger" onClick={() => { api.story.skip(); setAsk(false); open('menu'); }}>{tr('st_skip_do')}</Btn><Btn look="quiet" onClick={() => setAsk(false)}>{tr('cancel')}</Btn></div></div> : <Btn look="quiet" ic="exit" onClick={() => setAsk(true)}>{tr('st_skip')}</Btn>}</div>;
+}
+
 /** Options from a union, labelled by a key prefix. */
 function useOptions() { const { tr } = useUi(); return <T extends string | number>(ids: readonly T[], prefix: string) => ids.map(id => ({ id, label: tr(`${prefix}_${id}` as Key) })); }
 
@@ -38,6 +45,7 @@ function General({ s, set }: P) {
     <Slide label={tr('s_volume')} value={s.volume} min={0} max={1} step={.05} show={pct(s.volume)} onPick={volume => set({ volume })} />
     <Slide label={tr('s_music')} value={s.music} min={0} max={1} step={.05} show={pct(s.music)} onPick={music => set({ music })} />
     <Field label={tr('s_units')}><span>{tr('kmh')}</span></Field>
+    <StoryRows />
   </>;
 }
 

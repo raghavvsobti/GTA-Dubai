@@ -38,11 +38,12 @@ function clear(w: World, x: number, y: number, r: number, own: Edge) {
 
 /** Shows one scene: people on a pavement, a street that lives, and a camera that follows who speaks. */
 export class Stage {
-  spot: Spot & { z: number }; traffic: Traffic; private want: Shot; private who: Who | null = null; private cut = 0; private t = 0;
-  constructor(private s: Scene3, readonly cast: CastLike, spot: Spot & { z: number }, readonly beat: Extract<Beat, { t: 'scene' }> | null, members: CastMember[], look: Look, cars: number, people: number) {
+  spot: Spot & { z: number }; traffic: Traffic; private want: Shot; private who: Who | null = null; private cut = 0; private t = 0; /** free part of the screen in shares of 1 */ free: { x: number; y: number; w: number; h: number } | null = null;
+  constructor(private s: Scene3, readonly cast: CastLike, spot: Spot & { z: number }, readonly beat: Extract<Beat, { t: 'scene' }> | null, private members: CastMember[], look: Look, cars: number, people: number) {
     this.spot = spot; cast.set(members, spot, look); s.world.parked.keepClear(spot.x, spot.y, 7); this.traffic = new Traffic(s.world, 11); this.traffic.max = cars; this.traffic.people = people; this.traffic.mistakes = 0; this.traffic.step(1 / 30, this.eye(), true); this.want = cast.shot(members.length > 1 ? 'wide' : 'close', members[0]?.who as Who);
   }
   private eye() { const p = this.spot; return { pos: null, x: p.x, y: p.y, z: p.z, v: 0, h: p.h, len: 1, wid: 1, ind: 0 as const }; }
+  dress(look: Look) { this.cast.set(this.members, this.spot, look); }
   /** A new speaker gets a new picture: a wide one first, then close ones, and a wide one again now and then. */
   speak(who: Who | null) {
     if (who === this.who && this.cut) return; this.who = who; const n = this.beat?.cast.length ?? 1, i = this.cut++; if (!who || !this.beat?.cast.some(c => c.who === who)) return;
@@ -50,7 +51,8 @@ export class Stage {
   }
   step(dt: number, night: number, still: boolean) {
     this.t += dt; this.traffic.step(dt, this.eye()); this.cast.update(dt, this.who, night); const c = this.s.camera, a = this.want, k = still ? 0 : Math.sin(this.t * .22) * .12;
-    if (c.view) c.clearViewOffset(); if (Math.abs(c.fov - 34) > .01) { c.fov = c.aspect < 1 ? 46 : 34; c.updateProjectionMatrix(); }
+    const f = this.free, fov = f ? Math.min(75, 34 / f.h) : c.aspect < 1 ? 46 : 34; if (Math.abs(c.fov - fov) > .01) { c.fov = fov; c.updateProjectionMatrix(); }
+    if (f) c.setViewOffset(1000, 1000, (.5 - f.x - f.w / 2) * 1000, (.5 - f.y - f.h / 2) * 1000, 1000, 1000); else if (c.view) c.clearViewOffset();
     this.s.p(a.eye[0] - Math.sin(this.spot.h) * k, a.eye[1] + Math.cos(this.spot.h) * k, a.eye[2] + k * .3, c.position); const t = this.s.p(a.aim[0], a.aim[1], a.aim[2]); c.up.set(0, 1, 0); c.lookAt(t);
   }
   close() { this.cast.clear(); this.s.world.parked.release(); }

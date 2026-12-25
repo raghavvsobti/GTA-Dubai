@@ -106,6 +106,8 @@ export interface GameApi {
   go(s: Screen): void;
   /** story = begin with the character creator and the arrival in Dubai. Without it the player has a licence at once. */
   createProfile(name: string, story?: boolean): void;
+  /** Opens the screen that changes the look of the player's figure. */ openLook(): void;
+  /** The part of the screen beside the controls, in shares of 1. The figure stands in its middle. */ frameHero(free: { x: number; y: number; w: number; h: number }): void;
   readonly story: StoryApi & { readonly view: Store<StoryView> };
   /** Everything that needs a licence: free drives, missions, commutes, the garage. */ readonly licensed: () => boolean;
   search(q: string, limit?: number): PlacePoint[];
