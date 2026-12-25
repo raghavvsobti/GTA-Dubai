@@ -26,7 +26,7 @@ All shapes, pictures and motions come from code in `pipeline/blender`. There are
 | `people.py` | runs the steps and writes the raw files |
 | `people_pack.mjs` | KTX2 pictures, meshopt and Draco |
 
-Rebuild everything with one command. It takes about 25 minutes.
+Rebuild everything with one command. It takes about 25 minutes of Blender time.
 
 ```
 BLENDER_PY=<python with bpy, scipy and pillow> BASISU=<basisu> bash pipeline/blender/people.sh
@@ -36,7 +36,7 @@ Give the names of steps to rebuild one part, for example `cloth shirt pack files
 
 ## Two builds, many people
 
-There are two bodies: `a` is 177 cm tall and `b` is 164 cm. Each has its own head and skeleton with 35 bones. Clothes exist once and are reshaped for `b`, so both bodies share pictures and UV.
+There are two bodies: `a` is 177 cm tall and `b` is 164 cm. Each has its own head and skeleton with 37 bones. Clothes exist once and are reshaped for `b`, so both bodies share pictures and UV.
 
 A figure is a list of parts, see `Person` in `src/render/cast.ts`. The colour of skin, hair and each garment is a number in the material. Four face shapes (`wide`, `long`, `nose`, `heavy`) keep people with the same head apart.
 
@@ -45,7 +45,7 @@ A figure is a list of parts, see `Person` in `src/render/cast.ts`. The colour of
 | Person | Look |
 |---|---|
 | Arjun, friend | short hair, full beard, mustard overshirt on a white T-shirt, jeans |
-| Leena, HR | long hair, navy blazer |
+| Leena, HR | shoulder-length hair, blue blazer |
 | Estate agent | side part, short beard, olive blazer |
 | Salma, instructor | sand headscarf, glasses, teal blazer |
 | Yousuf, examiner | grey moustache, cap, dark uniform shirt without a badge |
@@ -72,5 +72,22 @@ Phone, clipboard, pen, suitcase and chair are simple shapes in `cast.ts`.
 
 `Crowd` in `src/render/models/peds.ts` draws up to 48 people per walker and level. A picture holds the bones of the step cycle, and the graphics chip bends each figure, so every person has a step of their own. Walkers closer than 26 m use the detailed figure and cast a shadow.
 
+## Sizes
+
+| Item | Value |
+|---|---|
+| `cast.glb` | 4.9 MB, pictures as KTX2, shapes with meshopt |
+| `people.glb` | 210 KB, Draco |
+| Person of the story, near | 23,600 to 25,300 triangles for the named people, about 28,400 for the heaviest choice on the character screen, 13 to 14 draw calls |
+| Extra in a scene, further than 4.5 m from the camera | under 7,000 triangles |
+| Walker in the street | about 1,900 triangles near, 284 far, one draw call per kind and level |
+
+`tests/cast.test.ts` checks these limits, the clips, the bones, the face shapes and the colours of the portraits.
+
 ## Limits
 
+- The lips do not follow the words. The game has no recorded voices.
+- Clothes bend with the bones. Cloth does not swing.
+- A collar shows uneven edges when the camera is closer than about one metre, and the jacket of the instructor cuts a little into her headscarf.
+- Walkers do not talk, sit or carry things.
+- Every person with the same body has the same height, apart from small differences set in `fromSeed`.
