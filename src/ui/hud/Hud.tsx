@@ -16,7 +16,7 @@ export function Hud() {
   return <main class={`hud ${touch ? 'hud-touch' : ''} ${settings.touchSwap ? 'hud-swap' : ''}`}>
     {yard ? <Yard /> : <Gantry />}<Call />
     <div class="hud-map"><Minimap /><Where /></div>
-    <div class="hud-end"><div class="hud-top">{!ride && <Score />}<button class="tool" aria-label={tr('act_camera')} onClick={() => { const c = CAMERAS[(CAMERAS.indexOf(api.settings.value.camera) + 1) % CAMERAS.length]; api.setCamera(c); }}><Icon n="camera" /></button><button class="tool" aria-label={tr('act_pause')} data-back onClick={() => api.pause()}><Icon n="pause" /></button></div><Task /><Signal /></div>
+    <div class="hud-end"><div class="hud-top">{!ride && !yard && <Score />}<button class="tool" aria-label={tr('act_camera')} onClick={() => { const c = CAMERAS[(CAMERAS.indexOf(api.settings.value.camera) + 1) % CAMERAS.length]; api.setCamera(c); }}><Icon n="camera" /></button><button class="tool" aria-label={tr('act_pause')} data-back onClick={() => api.pause()}><Icon n="pause" /></button></div><Task /><Signal /></div>
     <div class="hud-low"><Parking /><Voice /><Road /><Cluster /></div>
     {touch && !ride && !over && <Touch />}{ride && <RideBar onSkip={() => api.endDrive()} />}
   </main>;

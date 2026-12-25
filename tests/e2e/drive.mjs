@@ -38,7 +38,7 @@ const tests = {
     check(tiles <= 40, `never more than 40 tiles loaded (${tiles})`); check(Math.max(...mem.slice(-5)) < mem[2] * 3 + 400, `geometry count stays bounded (${mem[2]} to ${mem.at(-1)})`); check(await p.evaluate(() => game.profile.value.history.length) === 1, 'the drive is in the history'); check(!p.errs.length, 'no errors ' + p.errs.slice(0, 2)); await p.context().close();
   },
   async story() {
-    const p = await page(); await p.goto(URL_ + '?test&auto&q=low&warp=8'); await screen(p, ['onboarding']); await p.getByRole('button', { name: 'Play without an account' }).click(); await p.locator('.ob-body input').first().fill('Amal'); const next = () => p.locator('footer button[type=submit]').click();
+    const p = await page(); await p.goto(URL_ + '?test&auto&q=low&warp=20'); await screen(p, ['onboarding']); await p.getByRole('button', { name: 'Play without an account' }).click(); await p.locator('.ob-body input').first().fill('Amal'); const next = () => p.locator('footer button[type=submit]').click();
     await next(); await p.locator('.ob-body [role=radio]').first().click(); await next(); await next(); await next(); await screen(p, ['create']); check(!(await p.evaluate(() => game.licensed())), 'the story starts without a licence'); await p.screenshot({ path: `${out}/${name}-create.png` });
     await p.locator('.st-create footer button').click(); const beat = () => p.evaluate(() => game.story.view.value.beat?.id ?? ''), first = await beat(); await screen(p, ['scene', 'card', 'phone']); check(!!first, `the first part opens (${first})`);
     /** Plays the waiting part through the game itself. Drives on the road count as passed here, the tests in tests/missions drive them. */

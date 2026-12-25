@@ -103,6 +103,6 @@
 @media (min-width: 2000px) { .gantry-signs { justify-content: center; } }
 
 /* The second language steps aside when a sign is too narrow for both. */
-.gantry-sign { container-type: inline-size; } @container (max-width: 25rem) { .gantry-sign .dest .bi-b { display: none; } }
+.gantry-sign { container-type: inline-size; } @container (max-width: 25rem) { .gantry-sign .dest .bi-b { display: none; } } @container (max-width: 16.5rem) { .gantry-sign .dest { font-size: 1.0625rem !important; gap: .75rem; padding-inline: .5rem !important; white-space: normal; text-align: start; line-height: 1.25; } }
 
 .dest:disabled { opacity: .55; cursor: not-allowed; } .story-rows { margin-top: 1rem; }

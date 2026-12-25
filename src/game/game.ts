@@ -35,7 +35,7 @@ import { LOOK, type Beat, type Line } from './story/types';
 import { Places } from './places';
 import { newProfile, save, type Trip } from './save';
 import { makeSync } from './sync';
-import { FAULTS, TASK_TEXT, YARD_AT, YardPilot, YardRun } from './yard';
+import { FAULTS, TASK_TEXT, YARD_AT, YARD_TEXT, YardPilot, YardRun } from './yard';
 import { learnerKit } from '../render/learner';
 import { YardView } from '../render/yard';
 import { hasText, say, type TextKey } from './text';
@@ -315,8 +315,8 @@ export class Game implements GameApi {
     for (const k in P) { const q = P[k as keyof typeof P]; if (q.kind !== 'district' && Math.hypot(q.x - c.x, q.y - c.y) < 420 && !this.seenPlaces.has(q.name)) { this.seenPlaces.add(q.name); if (!this.profile.value.discovered.includes(q.name)) this.note(say('new_place', L, { n: placeName(q, L) }), 4); } }
   }
   private yardHud() {
-    const r = this.yard, L = this.lang; if (!r) return; const y = r.hud(), q = r.result;
-    this.hud.yard = { task: y.task, title: (y.title)[L], text: (y.help ?? y.say)[L], tries: y.attempts - 1, score: y.score, test: y.test, note: (y.note)[L], at: y.n, of: y.of, left: y.left, speed: y.speed, result: q && { passed: q.passed, score: q.score, reasons: q.reasons.map(t => (t)[L]), tasks: q.tasks.map(k => ({ title: (TASK_TEXT[k.task])[L], passed: k.passed, score: k.score, faults: k.faults.map(f => (FAULTS[f].text)[L]) })) } };
+    const r = this.yard, L = this.lang; if (!r) return; const y = r.hud(), q = r.result; this.hud.road = YARD_TEXT.name[L]; this.hud.roadRef = ''; this.hud.roadNamed = false; this.hud.limit = 0;
+    this.hud.yard = { task: y.task, title: y.title[L], text: (y.help ?? y.say)[L], tries: y.attempts - 1, score: y.score, test: y.test, note: y.n === 1 && y.state === 'go' || q ? y.note[L] : undefined, at: y.n, of: y.of, left: y.left, speed: y.speed, result: q && { passed: q.passed, score: q.score, reasons: q.reasons.map(t => t[L]), tasks: q.tasks.map(k => ({ title: TASK_TEXT[k.task][L], passed: k.passed, score: k.score, faults: k.faults.map(f => FAULTS[f].text[L]) })) } };
   }
   private showBay(s: NonNullable<ReturnType<typeof findBay>>) { const g = new THREE.Group(), w = this.s3.world, b = s.bay, z = w.surface(b.x, b.y, w.terrain(b.x, b.y)).z + .04, line = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .6, polygonOffset: true, polygonOffsetFactor: -4 }), pad = new THREE.MeshStandardMaterial({ color: 0x3a3c3e, roughness: .95 }); const slab = (q: { x: number; y: number; h: number }, target: boolean) => { const o = new THREE.Group(); o.position.set(q.x - b.x, 0, -(q.y - b.y)); o.rotation.y = q.h; const f = new THREE.Mesh(new THREE.BoxGeometry(b.l, .06, b.w), pad); f.position.y = -.04; f.receiveShadow = true; o.add(f); for (const k of [-1, 1]) { const l = new THREE.Mesh(new THREE.BoxGeometry(b.l, .02, .1), line); l.position.set(0, .005, k * b.w / 2); o.add(l); } const e = new THREE.Mesh(new THREE.BoxGeometry(.1, .02, b.w), line); e.position.set(b.l / 2, .005, 0); o.add(e); if (target) { const t = new THREE.Mesh(new THREE.BoxGeometry(b.l * .7, .01, b.w * .5), new THREE.MeshStandardMaterial({ color: 0x1fa37a, transparent: true, opacity: .45 })); t.position.y = .01; o.add(t); } g.add(o); }; slab(b, true); for (const n of s.neighbours) { slab(n, false); void loadCar(['mina', 'wadi', 'sahra'][Math.abs(Math.round(n.x)) % 3], '#8d9396').then(m => { m.root.position.set(n.x - b.x, 0, -(n.y - b.y)); m.root.rotation.y = n.h; g.add(m.root); }); } g.userData = { x: b.x, y: b.y, z }; this.bayMesh = g; this.s3.scene.add(g); }
   /** Read by the browser tests and the ?debug overlay. */
