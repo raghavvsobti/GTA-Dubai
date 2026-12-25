@@ -681,7 +681,7 @@ def perfume_souk(m, L, F):
 
 
 def old_house(b, A, r, shops, pals=(0, 0, 1, 3), front=None, two=.6, lod=None):
-    return dict(pal=r.choice(pals), h=7.6 + r.random() * .8 if A > 60 and r.random() < two else 4.6, tpl=3 if A > 40 else 0, shops=shops, para=r.choice((0, 1, 2)) if A > 90 else 0, tower=1 if A > 260 and r.random() < .75 else 0, ts=3.0 + r.random() * .6, th=5.2, court=A > 600, front=front)
+    return dict(pal=r.choice(pals), h=7.6 + r.random() * .8 if A > 60 and r.random() < two else 4.6, tpl=3 if A > 40 else 0, shops=shops, para=r.choice((0, 1, 2)) if A > 90 else 0, tower=1 if A > 260 and r.random() < .75 else 0, ts=3.0 + r.random() * .6, th=5.2, court=A > 600, front=front, lod=[0, 1, 2] if A > 45 else [1, 1, 2])
 def sacks(q, key, F, R, most):
     """Open sacks of spices in front of the shops."""
     cols = (0xc8641c, 0xa8321c, 0xd8a82c, 0x6b7a2c, 0x7a4a2a, 0xe2d2a0, 0x8a2a3c, 0x4a5a2c); k = 0
@@ -697,9 +697,9 @@ def spice_souk(m, L, F):
     import random
     q = Q(m); R = random.Random(33); P, H, zg = lane('spice_souk', F); fr = [p[:2] for p in FT['souk']['spice_souk']['mid']]
     quarter('spice_souk', L, q, F, FAH, lambda b, A, r: old_house(b, A, r, GOODS['spice'], front=fr, two=.45) if b['i'] != 18618 else None, R)
-    S = (st(0x6a4529, .8), st(0x7a5232, .8, 0, WOOD), st(0x9a7a50, .85, 0, WOOD), st(0xe2d6b8, .6, 0, PL), st(0x5a3a22, .7, 0, LAT)); arcade(q, P[1:-1], [max(1.3, h - .12) for h in H[1:-1]], 3.75, S, L, zg, 4.6)
+    S = (st(0x6a4529, .8), st(0x7a5232, .8, 0, WOOD), st(0x9a7a50, .85, 0, WOOD), st(0xe2d6b8, .6, 0, PL), st(0x5a3a22, .7, 0, LAT)); arcade(q, P[2:-1], [max(1.3, h - .12) for h in H[2:-1]], 3.75, S, L, zg, 4.6)
     if L == 0: sacks(q, 'spice_souk', F, R, 90); shades(q, F, ('spice_souk',), F.base + .1, R, 8, 2.2, 6)
-    t = P[1][0] - P[0][0], P[1][1] - P[0][1]; portal(q, P[0], math.atan2(t[1], t[0]) - pi / 2, 3.6, L, zg(P[0]), 'SPICE SOUK', None, 0x6a4529, 4.2); q.flush()
+    t = P[1][0] - P[0][0], P[1][1] - P[0][1]; portal(q, P[1], math.atan2(t[1], t[0]) - pi / 2, 3.0, L, zg(P[1]), 'SPICE SOUK', None, 0x6a4529, 4.2); q.flush()
 
 
 def textile_souk(m, L, F):
@@ -707,7 +707,7 @@ def textile_souk(m, L, F):
     import random
     q = Q(m); R = random.Random(35); P, H, zg = lane('textile_souk', F); fr = [p[:2] for p in FT['souk']['textile_souk']['mid']]
     quarter('textile_souk', L, q, F, FAH, lambda b, A, r: old_house(b, A, r, GOODS['tourist'], front=fr, two=.85), R)
-    S = (st(0x55331f, .75), st(0x6b4327, .8, 0, WOOD), st(0x8c623c, .85, 0, WOOD), st(0xe6d8b6, .6, 0, PL), st(0x4a2c1c, .7, 0, LAT)); arcade(q, P[1:], [max(1.5, h - .12) for h in H[1:]], 4.6, S, L, zg, 4.8)
+    S = (st(0x55331f, .75), st(0x6b4327, .8, 0, WOOD), st(0x8c623c, .85, 0, WOOD), st(0xe6d8b6, .6, 0, PL), st(0x4a2c1c, .7, 0, LAT)); e = sum(p[0] < -457 for p in FT['souk']['textile_souk']['mid']); arcade(q, P[1:e], [max(1.5, h - .12) for h in H[1:e]], 4.6, S, L, zg, 5.6)
     t = P[1][0] - P[0][0], P[1][1] - P[0][1]; portal(q, P[0], math.atan2(t[1], t[0]) - pi / 2, 4.6, L, zg(P[0]), 'OLD SOUK', 'souk', 0x6b4327, 4.4)
     if L == 0: shades(q, F, ('textile_souk',), F.base + .1, R, 6, 2.2, 6)
     q.flush()
@@ -716,7 +716,7 @@ def textile_souk(m, L, F):
 # ---------------------------------------------------------------- Al Seef
 SEEF = [palette(0xd2b48c, 0xdcc4a0), palette(0xc6a57c, 0xd6bc96, 0x4a2e1c), palette(0xdcc8a6, 0xe6d6ba, 0x6b4428), palette(0xbf9a70, 0xd0b088)]
 for p_ in SEEF: p_['awn'] = [0xd8caa8, 0x9c3b2a, 0x2f6a72, 0xc98a3a, 0xe6dcc4]; p_['bal'] = .8
-def seef(b, A, r): d = old_house(b, A, r, GOODS['tourist'], (0, 1, 2, 3), None, .75); d.update(tower=1 if A > 150 and r.random() < .8 else 0, dens=1.3); d['tower'] += A > 700; return d
+def seef(b, A, r): d = old_house(b, A, r, GOODS['tourist'], (0, 1, 2, 3), None, .75); d.update(tower=1 if A > 150 and r.random() < .8 else 0, dens=1.3); d['tower'] += A > 700; d['lod'] = [0, 1, 2] if A > 95 else [1, 1, 2]; return d
 def seef_part(key, seed, n, dhows=()):
     def f(m, L, F):
         import random
@@ -747,7 +747,7 @@ def al_seef_marina(m, L, F):
 SHIN = [palette(0xd3b594, 0xe0c8a8), palette(0xdcc3a0, 0xe8d6b8), palette(0xe6dfd0, 0xf0ebdf), palette(0xc8a884, 0xd8be9c)]
 for p_ in SHIN: p_['awn'] = [0xd8caa8]
 def shin(b, A, r, big):
-    lod = [0, 1, 2] if A > big else [1, 2, 2] if A > big * .35 else [1, 2, 3]
+    lod = [0, 1, 2] if A > big else [1, 2, 2] if A > big * .35 else [1, 2, 2 if A > 58 else 3]
     return dict(pal=r.choice((0, 0, 1, 1, 3)), h=7.8 + r.random() * .5 if A > 230 or r.random() < .3 else 4.2 + r.random() * .5, tpl=1 if A > 180 and r.random() < .7 else 0, para=r.choice((1, 2)) if A > 150 else 0, tower=(1 if A > 230 else 0) + (A > 900), ts=3.4 + r.random() * .8, th=6 + r.random(), lod=lod, dens=.8)
 def shin_part(keys, seed, big, sel, extra=None):
     def f(m, L, F):
@@ -835,7 +835,7 @@ def jumeirah_mosque(m, L, F):
 def grand_mosque(m, L, F):
     """Sand coloured walls with arcades, 45 small domes and 9 large ones, one 70 m minaret at the north east corner."""
     q = Q(m); g = 5.8 - F.base; sand, pale = st(0xd8bd8e, .9, 0, PL), st(0xe6d2ac, .88, 0, PL); S = dict(trim=pale, lat=st(0xe0caa0, .8, 0, LAT), rail=st(0x4a3a2a, .6, 0, LAT), cap=st(0xd8a83c, .5, 0, 11), slot=st(0xffc880, .5, 0, 11)); wood = st(0x5a3d28, .6, 0, WIN); star = st(0xdcc497, .9, 0, STAR); roof = st(0xcdb68e, .95); h = 9.4
-    P = [(-30.6, -15.0), (30.4, -15.0), (30.3, 12.2), (30.1, 14.4), (-29.8, 17.0)]  # the north side gives way to the pavement of the map
+    P = [(-30.6, -15.0), (30.0, -15.0), (30.0, 12.0), (29.9, 13.9), (-29.8, 16.5)]  # the north side gives way to the pavement of the map
     for a, b in zip(P, P[1:] + P[:1]):
         w = W(a, b, g); n = round(w.l / 4.05) if w.l > 5 else 0; hh = h; arches(q, w, n, -1, hh, 2.5, .15, 6.3, wood, S, L, sand, pale, .4, .75)
         if L < 2: frieze(q, w, 7.2, 8.2, .08, star); frieze(q, w, hh - .22, hh, .24, pale)
@@ -845,11 +845,11 @@ def grand_mosque(m, L, F):
     q.poly(P, g + h - .3, roof); c = (-32.0, .3); ngon(m, c, [(2.7, g - 1), (2.7, g + h), (2.95, g + h + .1), (2.95, g + h + .4), (2.5, g + h + .4)], (20, 10, 6)[L], sand, angle=30); onion(m, c, g + h + .4, 2.5, 2.7, pale, (20, 10, 6)[L], (7, 4, 2)[L], fin=GOLDEN if L == 0 else None, fh=1.2)
     z = g + h - .3; big = [(x, y) for x in (-7.4, 0, 7.4) for y in (-6.6, .8, 8.2)]; small = [(x, y) for s in (-1, 1) for x in (13.6 * s, 18.2 * s, 22.8 * s, 27.4 * s) for y in (-12.0, -7.2, -2.4, 2.4, 7.2, 11.9)]; small = [p for p in small if not (p[0] > 26 and p[1] > 10) and not (p[0] < -26 and p[1] in (-2.4, 2.4))]
     if L < 2: q.box((0, .8, z), (23.6, 23.0, 1.9), 0, sand, g)
-    for p in big: zz = z + 1.9; ngon(m, p, [(3.1, zz - .3), (3.1, zz + 1.1), (3.35, zz + 1.2), (3.35, zz + 1.45), (3.0, zz + 1.45)], (20, 9, 5)[L], sand, angle=30); onion(m, p, zz + 1.45, 3.0, 3.3, pale, (20, 9, 5)[L], (6, 3, 2)[L], 1.03, fin=GOLDEN if L == 0 else None, fh=1.2, sharp=.12); ([q.box((p[0] + 3.1 * cos(a), p[1] + 3.1 * sin(a), zz + .15), (.12, .7, .8), a, st(0xffc880, .5, 0, 11)) for a in np.arange(8) * pi / 4] if L == 0 else None)
+    for p in big: zz = z + 1.9; ngon(m, p, [(3.1, zz - .3), (3.1, zz + 1.1), (3.35, zz + 1.2), (3.35, zz + 1.45), (3.0, zz + 1.45)], (20, 9, 5)[L], sand, angle=30); onion(m, p, zz + 1.45, 3.0, 3.3, pale, (20, 9, 5)[L], (6, 3, 1)[L], 1.03, fin=GOLDEN if L == 0 else None, fh=1.2, sharp=.12); ([q.box((p[0] + 3.1 * cos(a), p[1] + 3.1 * sin(a), zz + .15), (.12, .7, .8), a, st(0xffc880, .5, 0, 11)) for a in np.arange(8) * pi / 4] if L == 0 else None)
     for p in small[:45]:
         if L < 2: ngon(m, p, [(1.75, z), (1.75, z + .7), (1.5, z + .75)], (12, 6)[L], sand, angle=30)
         onion(m, p, z + .7, 1.55, 1.75, pale, (12, 6, 4)[L], (4, 2, 1)[L])
-    c = (27.9, 12.2); q.box((*c, g - 1), (4.5, 4.5, 17.5), 0, sand, g); ([frieze(q, W(a, b, g), z0, z1, .08, star) for a, b in zip(*(lambda K: (K, K[1:] + K[:1]))([(c[0] + x * 2.25, c[1] + v * 2.25) for x, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))])) for z0, z1 in ((10.8, 12.4), (14.6, 15.8))] if L < 2 else None)
+    c = (27.5, 11.5); q.box((*c, g - 1), (4.5, 4.5, 17.5), 0, sand, g); ([frieze(q, W(a, b, g), z0, z1, .08, star) for a, b in zip(*(lambda K: (K, K[1:] + K[:1]))([(c[0] + x * 2.25, c[1] + v * 2.25) for x, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))])) for z0, z1 in ((10.8, 12.4), (14.6, 15.8))] if L < 2 else None)
     top = minaret(q, c, g + 16.5, [(2.0, 1.72, 31.5, 8, sand), (1.45, 1.35, 9.0, 8, sand), (.95, .9, 3.6, 8, pale)], S, L); m.top = top; q.flush()
 
 
@@ -932,8 +932,8 @@ FLAGS = dict(al_fahidi_fort=[(-292.6, 2030.9, 11.4, 6.2), (-271.0, 2034.6, 0, 11
 BUILD = dict(infinity_bridge=infinity_bridge, jumeirah_mosque=jumeirah_mosque, grand_mosque=grand_mosque, iranian_mosque=iranian_mosque,
     al_fahidi_mosque=al_fahidi_mosque, al_fahidi_west=fahidi_part('al_fahidi_west', 28), al_fahidi_south=fahidi_part('al_fahidi_south', 30), al_fahidi_north=fahidi_part('al_fahidi_north', 31), al_fahidi_mid=fahidi_part('al_fahidi_mid', 29), al_fahidi_gate=fahidi_part('al_fahidi_gate', 32), coffee_museum=coffee_museum, al_fahidi_fort=fort,
     abra_station_bur_dubai=st_bur, abra_station_old_souk=st_old, abra_station_deira=st_deira, abra_station_sabkha=st_sabkha, dhow_wharf=dhow_wharf, gold_souk=gold_souk, spice_souk=spice_souk, perfume_souk=perfume_souk, textile_souk=textile_souk,
-    **{k: seef_part(k, 51 + j, 6) for j, k in enumerate(('al_seef_west', 'al_seef_west2', 'al_seef_mid2', 'al_seef_mid', 'al_seef_east2', 'al_seef_east'))}, al_seef_marina=al_seef_marina,
-    shindagha_south=shin_part(['shindagha_south'], 61, 260, lambda b: b['i'] != 18816, visitor), shindagha_visitor=shin_part(['shindagha_visitor'], 60, 260, lambda b: True), shindagha_saeed=shin_part(['shindagha_saeed'], 62, 260, lambda b: True), shindagha_north=shin_part(['shindagha_north'], 63, 260, lambda b: True), shindagha_far=shin_part(['shindagha_far'], 64, 260, lambda b: True))
+    **{k: seef_part(k, 51 + j, 6) for j, k in enumerate(('al_seef_west', 'al_seef_west2', 'al_seef_mid2', 'al_seef_mid', 'al_seef_east2', 'al_seef_east', 'al_seef_end'))}, al_seef_marina=al_seef_marina,
+    shindagha_south=shin_part(['shindagha_south'], 61, 260, lambda b: b['i'] != 18816, visitor), shindagha_visitor=shin_part(['shindagha_visitor'], 60, 330, lambda b: True), shindagha_saeed=shin_part(['shindagha_saeed'], 62, 260, lambda b: True), shindagha_north=shin_part(['shindagha_north'], 63, 260, lambda b: True), shindagha_far=shin_part(['shindagha_far'], 64, 260, lambda b: True))
 
 
 def main():
