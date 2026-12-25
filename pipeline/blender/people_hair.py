@@ -82,7 +82,7 @@ def style(name, sk):
     """Cards of one style, near and far."""
     out = []
     for far in (0, 1):
-        c = Cards(); K = dict(side=(330, 95), curly=(400, 110), long=(250, 80), bun=(250, 80))[name][far]; R, r = roots(sk, K, 7); wide = 1.0 if not far else 1.75
+        c = Cards(); K = dict(side=(290, 95), curly=(400, 110), long=(195, 80), bun=(215, 80))[name][far]; R, r = roots(sk, K, 7); wide = 1.0 if not far else 1.75
         for p in R:
             n = sk.out(p[None])[0]; a = np.arctan2(abs(p[0]), p[2] + 8.5); top = smooth(6.0, 9.3, p[1] + .0 * p[2]); sd = 1. if p[0] > 3.2 else -1.; j = r.normal(0, .16, 3); cell = 'straight'; z01 = smooth(-15, -1, p[2]); W = 0.
             if name == 'side':

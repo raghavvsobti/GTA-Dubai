@@ -4,7 +4,8 @@ import { loadModelFile } from './load';
 
 export const WALKERS = 10;
 /** Body of each walker, a or b, in the order of CROWD in people.py. */
-const BODY = [0, 1, 0, 0, 0, 1, 0, 1, 0, 1], BONES = ['hips', 'spine', 'chest', 'head', 'armL', 'foreL', 'handL', 'armR', 'foreR', 'handR', 'legL', 'shinL', 'footL', 'legR', 'shinR', 'footR'];
+const BODY = [0, 1, 0, 0, 0, 1, 0, 1, 0, 1];
+export const BONES = ['hips', 'spine', 'chest', 'head', 'armL', 'foreL', 'handL', 'armR', 'foreR', 'handR', 'legL', 'shinL', 'footL', 'legR', 'shinR', 'footR'];
 /** Rows of the picture of bones per body: one step cycle, then two ways to stand. */
 const STEPS = 32, ROWS = STEPS + 3, CAP = 48;
 /** Metres from the camera to the simple figures. */

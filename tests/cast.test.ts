@@ -5,7 +5,7 @@ import { Traffic } from '../src/core/traffic';
 import { LOOK, type CastMember, type Look, type Pose, type Who } from '../src/game/story/types';
 import { SCRIPT } from '../src/game/story/script';
 import { Cast, CLOTH, Figure, fromLook, fromSeed, HAIR, SKIN } from '../src/render/cast';
-import { bonePicture, WALKERS } from '../src/render/models/peds';
+import { bonePicture, BONES, WALKERS } from '../src/render/models/peds';
 import * as face from '../src/ui/story/Face';
 
 const DIR = 'public/assets/models/', KB = 1024;
@@ -34,9 +34,9 @@ describe('cast.glb', () => {
 
 describe('figures', () => {
   const count = (c: Cast, look: Look, l: 0 | 1) => { c.set([{ who: 'hero', pose: 'stand', right: 0, ahead: 0, turn: 0 }], { x: 0, y: 0, z: 0, h: 0 }, look); (c as unknown as { list: { f: Figure }[] }).list[0].f.setLevel(l); return c.count(); };
-  it('every look finds its parts, with 10,000 to 30,000 triangles near and under 7,000 far', () => {
+  it('every look finds its parts, with 10,000 to 29,000 triangles near and under 7,000 far', () => {
     const c = stage(); for (const body of ['a', 'b'] as const) for (const hair of [0, 1, 2, 3, 4, 5] as const) for (const outfit of [0, 1, 2, 3, 4, 5] as const) for (const beard of [0, 2] as const) {
-      const look: Look = { ...LOOK, body, hair, outfit, beard, glasses: beard === 0 }, k = JSON.stringify(look), near = count(c, look, 0), far = count(c, look, 1); expect(near.tris, k).toBeGreaterThan(10000); expect(near.tris, k).toBeLessThan(30000); expect(near.calls, k).toBeLessThan(18); expect(far.tris, k).toBeLessThan(7000); for (const [m] of fromLook(look).wear) expect(tris(cast, `${m}_${body}_0`) || tris(cast, `${m}_0`), m).toBeGreaterThan(50);
+      const look: Look = { ...LOOK, body, hair, outfit, beard, glasses: beard === 0 }, k = JSON.stringify(look), near = count(c, look, 0), far = count(c, look, 1); expect(near.tris, k).toBeGreaterThan(10000); expect(near.tris, k).toBeLessThan(29000); expect(near.calls, k).toBeLessThan(18); expect(far.tris, k).toBeLessThan(7000); for (const [m] of fromLook(look).wear) expect(tris(cast, `${m}_${body}_0`) || tris(cast, `${m}_0`), m).toBeGreaterThan(50);
     }
   });
   it('the numbers of a look mean the same colours as in the portraits', () => { const hex = (n: number[]) => n.map(v => '#' + v.toString(16).padStart(6, '0')); expect(hex(SKIN)).toEqual(face.SKIN); expect(hex(HAIR)).toEqual(face.HAIR); expect(hex(CLOTH)).toEqual(face.CLOTH); });
@@ -55,6 +55,7 @@ describe('scenes', () => {
 
 describe('people.glb', () => {
   it('has ten walkers in two levels under 700 KB', () => { expect(statSync(DIR + 'people.glb').size).toBeLessThan(700 * KB); expect(people.extensionsUsed).toContain('KHR_draco_mesh_compression'); for (let i = 0; i < WALKERS; i++) { expect(tris(people, `walker${i}_near`)).toBeGreaterThan(1200); expect(tris(people, `walker${i}_near`)).toBeLessThan(2100); expect(tris(people, `walker${i}_far`)).toBeGreaterThan(150); expect(tris(people, `walker${i}_far`)).toBeLessThan(300); } });
+  it('has every bone the walkers ask for', () => { const n = new Set(people.nodes.map(q => q.name)); for (const k of BONES) for (const b of 'ab') expect(n.has(`${k}_${b}`), `${k}_${b}`).toBe(true); });
   it('has a step cycle and two ways to stand for both bodies', () => { const n = people.animations.map(a => a.name); for (const c of ['walk', 'stand', 'listen']) for (const b of 'ab') expect(n).toContain(`${c}_${b}`); });
   it('turns clips into a picture of bones that leaves a figure at rest where it is', () => {
     const at = new THREE.Vector3(.1, 1.2, -.05), rest = (n: string) => n.startsWith('chest') ? at : new THREE.Vector3(), names = ['hips', 'spine', 'chest', 'head', 'armL', 'foreL', 'handL', 'armR', 'foreR', 'handR', 'legL', 'shinL', 'footL', 'legR', 'shinR', 'footR'];

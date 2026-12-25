@@ -42,9 +42,5 @@ export interface CarShape { near: THREE.BufferGeometry; mid: THREE.BufferGeometr
 export async function loadShape(id: string): Promise<CarShape> { const g = await loadModelFile('traffic_cars'), q = (l: string) => libraryGeometry(g, `${id}_${l}`); return { near: q('near'), mid: q('mid'), far: q('far'), glass: q('glass') }; }
 /** One car for each body type. */
 export async function loadTraffic(): Promise<Record<'sedan' | 'suv' | 'hatch' | 'pickup', CarShape>> { const [sedan, suv, hatch, pickup] = await Promise.all(['corolla', 'lc300', 'mini', 'hilux'].map(loadShape)); return { sedan, suv, hatch, pickup }; }
-let peds: Promise<THREE.BufferGeometry[]> | null = null;
-/** Pedestrians by variant index: kandura, abaya, office wear, site worker. */
-export function loadPeds(): Promise<THREE.BufferGeometry[]> {
-  const ids = [0, 1, 2, 3] as PedVariant[];
-  return peds ??= loadModelFile('people').then(g => ids.map(v => libraryGeometry(g, 'ped' + v))).catch(e => { console.warn('[models] people.glb not used, building in code:', e); return ids.map(pedestrianGeometry); });
-}
+/** Simple walkers built in code, for the moment before people.glb is there or when it is missing. The real ones: peds.ts. */
+export function loadPeds(): Promise<THREE.BufferGeometry[]> { return Promise.resolve(([0, 1, 2, 3] as PedVariant[]).map(pedestrianGeometry)); }

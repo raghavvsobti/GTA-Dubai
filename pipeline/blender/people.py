@@ -61,10 +61,10 @@ def step_arm():
 def step_shoes():
     bl.scene()
     for k in ('formal', 'sneaker'):
-        V, T = pp.shoe(k).mesh(); V, T, _ = bl.cut_plane(V, T, [0, 12.5, 0], [0, 1, 0]); say('shoe', k, len(T)); d = near_far(k, (V, T), (V, T), None, (1300, 220), lambda v, t, a: np.where(bl.normals(v, t)[t].mean(1)[:, 1] < -.75, 1, 0), lambda v, t, a: np.where(v[t].mean(1)[:, 2] < -1, 1 + (v[t].mean(1)[:, 0] > 9.7), 0), 512, {0: 1, 1: .5}, .4); y = [(d[f'V{l}'][:, 1] < (1.0 if k == 'formal' else 2.35) + .010 * np.clip(d[f'V{l}'][:, 2] - 11, 0, None) ** 2) * 1. for l in (0, 1)]; save(k, sole0=y[0], sole1=y[1], **d)
+        V, T = pp.shoe(k).mesh(); V, T, _ = bl.cut_plane(V, T, [0, 12.5, 0], [0, 1, 0]); say('shoe', k, len(T)); d = near_far(k, (V, T), (V, T), None, (850, 220), lambda v, t, a: np.where(bl.normals(v, t)[t].mean(1)[:, 1] < -.75, 1, 0), lambda v, t, a: np.where(v[t].mean(1)[:, 2] < -1, 1 + (v[t].mean(1)[:, 0] > 9.7), 0), 512, {0: 1, 1: .5}, .4); y = [(d[f'V{l}'][:, 1] < (1.0 if k == 'formal' else 2.35) + .010 * np.clip(d[f'V{l}'][:, 2] - 11, 0, None) ** 2) * 1. for l in (0, 1)]; save(k, sole0=y[0], sole1=y[1], **d)
 
 
-CLOTH = dict(shirt=(4200, 620), tee=(2900, 480), hoodie=(4400, 640), kurta=(4600, 700), kandura=(4200, 700), blazer=(4200, 640), over=(4300, 640), trousers=(3000, 480), jeans=(3000, 480))
+CLOTH = dict(shirt=(3100, 560), tee=(2300, 440), hoodie=(3300, 600), kurta=(3500, 640), kandura=(3400, 640), blazer=(3100, 580), over=(3100, 580), trousers=(2100, 420), jeans=(2100, 420))
 def step_cloth():
     for k in [q for q in CLOTH if q in STEPS] or CLOTH:
         bl.scene(); body = pp.body(.9).mesh(); P, Q, R = pc.make(k, body); say(k, 'fell', len(P)); low = k in ('trousers', 'jeans'); V, T, A = pc.finer(P, Q, dict(R=R)); N = bl.normals(V, T); V = V + N * (pc.trim_legs if low else pc.trim)(k, A['R'])[:, None]; tri = np.vstack([Q[:, [0, 1, 2]], Q[:, [0, 2, 3]]])
@@ -82,19 +82,19 @@ def step_hair():
     c, a = ph.texture(); png('hair_c', c, a); c, a = ph.dots(); png('dots_c', c, a); png('iris_c', ph.iris())
     for n in ('side', 'curly', 'long', 'bun'):
         for l, d in enumerate(ph.style(n, sk if n != 'long' else ph.Skull(1.))):
-            d['cut'] = np.full(len(d['V']), .40); k = ph.cap(sk, n, 520 if not l else 130); k['cut'] = np.zeros(len(k['V'])); b = [ph.bun_core()] if n == 'bun' else []; [q.update(cut=np.zeros(len(q['V']))) for q in b]; keep(n, l, ph.merge([k] + b + [d])); say(n, l, len(out[f'{n}/{l}/T']))
-    V, T = sk.c.mesh(); sv, st, _ = bl.reduce(V, T, 5200); h0, t0_ = H['V0'], H['T0']  # shells sit on the skull and on the low face
-    for l in (0, 1): d = ph.shells(*((sv, st) if not l else bl.reduce(V, T, 1500)[:2]), ph.scalp, lambda P: .34 + .42 * smooth(3, 9, P[:, 1]), 5 if not l else 2, lay=(0, -.4, -.6)); keep('crop', l, d); say('crop', l, len(d['T']))
-    wt = lambda V: np.exp(-((V[:, 1] + 7) / 5) ** 2) * (V[:, 2] > -9) * .9 + .05; Vm, Tm = V, T; mv, mt, _ = bl.reduce(Vm, Tm, 3300, wt(Vm)); mm = mv + pp.close_mouth(mv); mf, mg, _ = bl.reduce(Vm, Tm, 1300, wt(Vm))
+            d['cut'] = np.full(len(d['V']), .40); k = ph.cap(sk, n, 520 if not l else 130); k['V'] = k['V'] + k['N'] * (.24 if n == 'bun' else .08); k['cut'] = np.zeros(len(k['V'])); b = [ph.bun_core()] if n == 'bun' else []; [q.update(cut=np.zeros(len(q['V']))) for q in b]; keep(n, l, ph.merge([k] + b + [d])); say(n, l, len(out[f'{n}/{l}/T']))
+    V, T = sk.c.mesh(); sv, st, _ = bl.reduce(V, T, 3000); h0, t0_ = H['V0'], H['T0']  # shells sit on the skull and on the low face
+    for l in (0, 1): v, t = (sv, st) if not l else bl.reduce(V, T, 1500)[:2]; d = ph.shells(v + bl.normals(v, t) * .14, t, ph.scalp, lambda P: .34 + .42 * smooth(3, 9, P[:, 1]), 5 if not l else 2, lay=(0, -.4, -.6)); keep('crop', l, d); say('crop', l, len(d['T']))
+    wt = lambda V: np.exp(-((V[:, 1] + 7) / 5) ** 2) * (V[:, 2] > -9) * .9 + .05; Vm, Tm = V, T; mv, mt, _ = bl.reduce(Vm, Tm, 2000, wt(Vm)); mm = mv + pp.close_mouth(mv); mf, mg, _ = bl.reduce(Vm, Tm, 1300, wt(Vm))
     for n, k, hgt, L in (('beard', 'full', lambda P: .42 + .75 * smooth(-7.5, -10.5, P[:, 1]), 6), ('stache', 'stache', lambda P: .42 + 0 * P[:, 0], 6)):
-        for l, (v, t) in enumerate(((mv, mt), (mf, mg))):
+        for l, (v, t) in enumerate(((mv, mt) if n == 'beard' else bl.reduce(Vm, Tm, 5200, wt(Vm))[:2], (mf, mg))):
             d = ph.shells(v + pp.close_mouth(v), t, lambda P, k=k: ph.beard_zone(P, k), hgt, L if not l else 2, .46, .55, (0, -1, .1)); o = v[d['src']]; d.update({'m_' + m: x for m, x in pp.morphs(o, 0., ('open', 'smile', 'round', 'wide', 'long', 'nose', 'heavy')).items()}); keep(n, l, d); say(n, l, len(d['T']))
-    keep('eye', 0, ph.eyes(20)); keep('eye', 1, ph.eyes(9)); keep('teeth', 0, ph.teeth()); f, g = ph.glasses(); keep('glasses', 0, f); keep('lens', 0, g); keep('agal', 0, ph.agal())
+    keep('eye', 0, ph.eyes(15)); keep('eye', 1, ph.eyes(9)); keep('teeth', 0, ph.teeth()); f, g = ph.glasses(); keep('glasses', 0, f); keep('lens', 0, g); keep('agal', 0, ph.agal())
     for b, f in (('a', 0.), ('b', 1.)): d = ph.lash(f); u, l = pp.lids(d['V'][:, 0], f); k = len(d['V']) // 2; m = np.zeros_like(d['V']); up = d['V'][:k] - pp.EYE; an = np.arcsin(np.clip(u[:k] / 1.32, -1, 1)) - np.arcsin(np.clip(l[:k] / 1.32, -1, 1)); s, c = np.sin(-an * .92), np.cos(-an * .92); m[:k] = np.column_stack([0 * s, up[:, 1] * c + up[:, 2] * s - up[:, 1], up[:, 2] * c - up[:, 1] * s - up[:, 2]]); m[k:, 1] = .08; d['m_blink'] = m; d['cut'] = np.full(len(d['V']), .35); keep('lash_' + b, 0, d)
     save('hair', **out)
 
 
-HATS = dict(turban=(2600, 420, 512), scarf=(3600, 600, 1024), ghutra=(3000, 500, 512), cap=(1300, 260, 512), helmet=(1100, 220, 256), hood=(1500, 260, 512), drape=(2200, 360, 512))
+HATS = dict(turban=(2600, 420, 512), scarf=(3600, 600, 1024), ghutra=(3000, 500, 512), cap=(1300, 260, 512), helmet=(1100, 220, 256), hood=(800, 200, 512), drape=(2200, 360, 512))
 def step_hats():
     import people_hair as ph
     for k in [q for q in HATS if q in STEPS] or HATS:
@@ -147,11 +147,12 @@ def dress(k):
     """One garment with its collar, buttons and turned-in edges, two levels, in the build of body a. Returns V, T, N, uv, colour, ao, place for the weights."""
     src, part = dict(polo=('tee', 0), bib_shirt=('shirt', 1), bib_tee=('tee', 1), vest=('tee', 2)).get(k, (k, 0)); d = load(src); out = []; k = 'shirt' if k == 'bib_shirt' else k
     for l in (0, 1):
-        V, T, N, uv, ao, R = (d[f'{q}{l}'] for q in ('V', 'T', 'N', 'uv', 'ao', 'R')); L = []
-        if k in ('blazer', 'over'): V = V + N * .35
+        V, T, N, uv, ao, R = (d[f'{q}{l}'] for q in ('V', 'T', 'N', 'uv', 'ao', 'R')); L = []; V = pc.tailor(src, V)
+        if src == 'shirt': m = V[T][:, :, 1].min(1) > 97.6; m |= np.abs(V[T][:, :, 0]).min(1) > 21; T = T[m]
+        if k in ('blazer', 'over'): V = V + N * .5
         whole = np.unique(np.round(V, 3), axis=0, return_index=True, return_inverse=True); whole = V[whole[1]], whole[2].reshape(-1)[T]
         if part == 1:  # what an open jacket shows
-            V = V - N * .2; c = V[T].mean(1); m = ((c[:, 2] > 0) & (np.abs(c[:, 0]) < np.interp(c[:, 1], [86, 104, 146], [9, 7.5, 12])) & (c[:, 1] > (86 if src == 'tee' else 97))) | (c[:, 1] > 143.5); u = np.unique(T[m]); i = np.zeros(len(V), int); i[u] = np.arange(len(u)); T = i[T[m]]; V, N, uv, ao, R = V[u], N[u], uv[u], ao[u], R[u]
+            V = V - N * .7; c = V[T].mean(1); m = ((c[:, 2] > 0) & (np.abs(c[:, 0]) < np.interp(c[:, 1], [86, 104, 146], [9, 7.5, 12])) & (c[:, 1] > (86 if src == 'tee' else 97))) | (c[:, 1] > 143.5); u = np.unique(T[m]); i = np.zeros(len(V), int); i[u] = np.arange(len(u)); T = i[T[m]]; V, N, uv, ao, R = V[u], N[u], uv[u], ao[u], R[u]
         if part == 2: s, _, X = pc.along(R); m = (pc.onarm(X, -1.2) < 0)[T].all(1); V = V + N * .75; u = np.unique(T[m]); i = np.zeros(len(V), int); i[u] = np.arange(len(u)); T = i[T[m]]; V, N, uv, ao, R = V[u], N[u], uv[u], ao[u], R[u]
         def add(v, t, n=None, u=None, c=WHITE, a=None, at=None, q=1.): n = bl.normals(v, t) if n is None else n; L.append(dict(V=v, T=t, N=n, uv=np.tile(FLAT, (len(v), 1)) if u is None else u, col=np.tile(np.array(c, float), (len(v), 1)), ao=np.full(len(v), q) if a is None else a, at=v if at is None else at))
         # corners were split along the seams, so weld by place to find the real edges
@@ -159,12 +160,12 @@ def dress(k):
         if not l: p, near, f = pc.lips(W, Tw, bl.normals(W, Tw)); f = np.where(f < len(W), key[1][np.minimum(f, len(W) - 1)], f - len(W) + len(V)); s0 = key[1][near]; q = L[0]; L[0] = dict(V=np.vstack([V, p]), T=np.vstack([T, f]), N=np.vstack([N, N[s0]]), uv=np.vstack([uv, uv[s0]]), col=np.tile(np.array(WHITE, float), (len(V) + len(p), 1)), ao=np.concatenate([ao, ao[s0] * .55]), at=np.vstack([V, p]))
         cl = {'shirt': 'shirt', 'kurta': 'band', 'kandura': 'band', 'polo': 'polo', 'over': 'shirt'}.get(k); RW, RT = whole
         if k == 'over': q = load('shirt'); q1 = np.unique(np.round(q['V0'], 3), axis=0, return_index=True, return_inverse=True); RW, RT = q['V0'][q1[1]] + q['N0'][q1[1]] * .5, q1[2].reshape(-1)[q['T0']]
-        if cl: v, t = pc.collar(cl, RW, RT); (v, t) = (v, t) if not l else bl.reduce(v, t, 90)[:2]; add(v, t, at=np.minimum(v, [99, 146.5, 99]), q=.92)
-        if k == 'blazer': v, t = pc.lapel(W, Tw); (v, t) = (v, t) if not l else bl.reduce(v, t, 120)[:2]; add(v, t, at=np.minimum(v, [99, 146.5, 99]), q=.95)
+        if cl: v, t = pc.collar(cl, RW, RT); v, t = bl.reduce(v, t, 90 if l else 620)[:2]; add(v, t, at=np.minimum(v, [99, 146.5, 99]), q=.92)
+        if k == 'blazer': v, t = pc.lapel(W, Tw); v, t = bl.reduce(v, t, 120 if l else 900)[:2]; add(v, t, at=np.minimum(v, [99, 146.5, 99]), q=.95)
         if not l and k in ('shirt', 'polo', 'kurta', 'kandura'): add(*pc.buttons(W, Tw, dict(shirt=np.arange(103, 146, 8.4), polo=np.array([134, 138.5]), kurta=np.arange(116, 146, 7.5), kandura=np.arange(112, 146, 8))[k]), c=BUTTON)
         if not l and k == 'blazer': add(*pc.buttons(W, Tw, (108.6,), -.9, 1.0, .25), c=(.03, .025, .02, 0))
         if k == 'hoodie':
-            h = load('hood'); add(h[f'V{l}'], h[f'T{l}'], h[f'N{l}'], None, a=h[f'ao{l}'], at=np.minimum(h[f'V{l}'], [99, 145, 99]))
+            h = dict(load('hood')); h[f'V{l}'] = pc.tailor('hood', h[f'V{l}']); add(h[f'V{l}'], h[f'T{l}'], h[f'N{l}'], None, a=h[f'ao{l}'], at=np.minimum(h[f'V{l}'], [99, 145, 99]))
             if not l:
                 for s in (1, -1): from mathutils import Vector; tr = bl.tree(W, Tw); P = []; [P.append(np.array([s * (3.6 + .5 * np.sin(y * .5)), y, (tr.ray_cast(Vector((s * 3.6, y, 40)), Vector((0, 0, -1)))[0] or Vector((0, 0, 9)))[2] + .3])) for y in np.linspace(145, 126, 9)]; a = np.arange(5) / 5 * 6.283; P = np.array(P); v = (P[:, None] + .28 * np.stack([np.cos(a), 0 * a, np.sin(a)], 1)[None]).reshape(-1, 3); i = np.arange(8); t = np.vstack([np.vstack([np.column_stack([i * 5 + q, i * 5 + (q + 1) % 5, i * 5 + 5 + (q + 1) % 5]), np.column_stack([i * 5 + q, i * 5 + 5 + (q + 1) % 5, i * 5 + 5 + q])]) for q in range(5)]); add(v, t, c=(.75, .74, .70, 0))
         if k in ('trousers', 'jeans') and not l: v, t = pc.belt(); add(v, t, c=LEATHER); b = np.array([[-2.3, 97.0], [2.3, 97.0], [2.3, 100.5], [-2.3, 100.5]]); v, t = pc.sheet(np.array([[[-2.3, 100.6, 12.35], [2.3, 100.6, 12.35]], [[-2.3, 96.9, 12.5], [2.3, 96.9, 12.5]]]), .3); add(v + [0, 0, .25], t, c=(.42, .38, .30, 0)); del b
@@ -198,7 +199,7 @@ def step_pack():
         h = load('head_' + body)
         for l in (0, 1):
             V0 = h[f'V0{l}']; V = h[f'V{l}']
-            import people_hair as ph; b = np.clip(ph.beard_zone(V) / .9 + .25, 0, 1); k = 1 if body == 'a' else .932; P = V + pp.SEAT[body]; r = np.hypot(P[:, 0], P[:, 2] + 2.2) / k; y = P[:, 1] / k; T = h[f'T{l}']; T = T[~((y[T].min(1) < 138) | ((y[T].min(1) < 150) & (r[T].max(1) > 9.4)))]; u = np.unique(T); i = np.zeros(len(P), int); i[u] = np.arange(len(u)); P = P - h[f'N{l}'] * (.35 * smooth(150, 146, y))[:, None]
+            import people_hair as ph; b = np.clip(ph.beard_zone(V) / .9 + .25, 0, 1); k = 1 if body == 'a' else .932; P = V + pp.SEAT[body]; r = np.hypot(P[:, 0], P[:, 2] + 2.2) / k; y = P[:, 1] / k; T = h[f'T{l}']; T = T[~((y[T].min(1) < 138) | ((y[T].min(1) < 150) & (r[T].max(1) > 9.4)))]; u = np.unique(T); i = np.zeros(len(P), int); i[u] = np.arange(len(u)); P = P - h[f'N{l}'] * (.35 * smooth(150, 146, y))[:, None]; q = np.minimum(1, np.interp(y, [146, 149.5, 152.5], [5.7, 6.4, 12]) / np.maximum(r, 1e-6)); P[:, 0] *= q; P[:, 2] = (P[:, 2] + 2.2 * k) * q - 2.2 * k  # the neck stays inside every collar
             skinned('head', body, l, 'face_' + body, P[u], i[T], h[f'N{l}'][u], h[f'uv{l}'][u], np.column_stack([h[f'ao{l}'], b])[u], morph={q: m[u] for q, m in pp.morphs(V0, f).items()})
     A = load('arm')
     for body in 'ab':
@@ -215,7 +216,7 @@ def step_pack():
     say('clothes', len(g.b) // 1024, 'KB')
     for body, n in (('a', 'ghutra'), ('b', 'scarf')):
         h = load(n)
-        for l in (0, 1): V = h[f'V{l}'] + pp.SEAT[body]; W = pp.weights(V, body, 0); hd = list(pp.bones(body)).index('head'); k = smooth(-14, -6, h[f'V{l}'][:, 1])[:, None]; W = W * (1 - k); W[:, hd] += k[:, 0]; skinned(n, body, l, n, V, h[f'T{l}'], h[f'N{l}'], h[f'uv{l}'], h[f'ao{l}'][:, None], np.ones((len(V), 4)), W=W)
+        for l in (0, 1): V = h[f'V{l}'] + pp.SEAT[body]; W = pp.weights(V, body, 0); hd = list(pp.bones(body)).index('head'); k = smooth(-14, -6, h[f'V{l}'][:, 1])[:, None]; W = W * (1 - k); W[:, hd] += k[:, 0]; V = V + h[f'N{l}'] * (1.1 * smooth(-13, -17, h[f'V{l}'][:, 1]))[:, None]; skinned(n, body, l, n, V, h[f'T{l}'], h[f'N{l}'], h[f'uv{l}'], h[f'ao{l}'][:, None], np.ones((len(V), 4)), W=W)
     for body in 'ab':
         for l in (0, 1): h = load('drape'); v0 = h[f'V{l}']; W = pp.weights(np.clip(v0 * [.6, 1, 1], [-7, 90, -99], [7, 146, 99]), 'a'); v = pc_to(v0, body); skinned('drape', body, l, 'drape', v, h[f'T{l}'], h[f'N{l}'], h[f'uv{l}'], h[f'ao{l}'][:, None], np.ones((len(v), 4)), W=W)
     for body in 'ab':
@@ -266,7 +267,8 @@ def skin_over(P, h=1.1):
         for k in np.unique(m):
             f = T[m == k]; b = np.array([(i / k, j / k, 1 - (i + j) / k) for i in range(k + 1) for j in range(k + 1 - i)]) if k > 1 else np.full((1, 3), 1 / 3); mix = lambda q: np.einsum('bi,tic->tbc', b, q[f]).reshape(-1, q.shape[1]); pts.append(mix(V)); [val[c].append(mix(q if q.ndim > 1 else q[:, None])) for c, q in zip('NCtaW', (N, C, tint, ao, W))]
     X = np.vstack(pts); val = {k: np.vstack(v) for k, v in val.items()}; o = X.min(0) - 5 * h; S = np.ceil((X.max(0) - o) / h).astype(int) + 6; G = np.zeros(S, bool); G[tuple(np.round((X - o) / h).astype(int).T)] = 1
-    G = nd.binary_closing(G, iterations=2); G = nd.binary_fill_holes(G); lab, n = nd.label(G); G = lab == np.argmax(np.bincount(lab.ravel())[1:]) + 1; d = .5 - nd.gaussian_filter(G.astype(float), .7); V, T = nets(d.astype(np.float32), o.astype(np.float32), h); N = bl.normals(V, T); _, i = cKDTree(X).query(V + N * h * .4); return V - N * h * .3, T, dict(C=val['C'][i], t=val['t'][i], ao=val['a'][i], W=val['W'][i])
+    G = nd.binary_closing(G, iterations=2); see = lambda q, a: np.maximum.accumulate(q, a) & np.flip(np.maximum.accumulate(np.flip(q, a), a), a); G |= see(G, 0) & see(G, 2)  # sleeves and hems are open: inside is what is hidden from four sides
+    G = nd.binary_opening(G, iterations=1) | (nd.binary_erosion(G)); lab, n = nd.label(G); G = lab == np.argmax(np.bincount(lab.ravel())[1:]) + 1; d = .5 - nd.gaussian_filter(G.astype(float), .9); V, T = nets(d.astype(np.float32), o.astype(np.float32), h); N = bl.normals(V, T); _, i = cKDTree(X).query(V + N * h * .4); return V - N * h * .3, T, dict(C=val['C'][i], t=val['t'][i], ao=val['a'][i], W=val['W'][i])
 
 
 def step_crowd():
@@ -304,7 +306,7 @@ def step_crowd():
         for l, total in enumerate((NEAR, FAR)):
             q = total / sum(p[7] for p in P); out = []
             if l:
-                V, T, a = skin_over([p for p in P if p[7] > 24]); y = V[:, 1]; w = .25 + .75 * smooth(140 * k, 152 * k, y); v, t, a = bl.reduce(V, T, total, w, a); a['N'] = bl.normals(v, t); out.append((v, t, a))
+                V, T, a = skin_over([p for p in P if p[7] > 24]); v, t, a = bl.reduce(V, T, total, None, a); a['N'] = bl.normals(v, t); out.append((v, t, a))
             for V, T, N, C, tint, ao, W, n, w in () if l else P:
                 m = max(4, round(n * q))
                 v, t, a = bl.reduce(V, T, m, w, dict(N=N, C=C, t=tint, ao=ao, W=W)); out.append((v, t, a))

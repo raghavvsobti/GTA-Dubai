@@ -126,7 +126,7 @@ def make(kind, body):
         def gap(V): w = np.interp(V[:, 1], [76, 100, 125, 140, 146], [7.0, 5.0, 3.8, 3.4, 4.6]); return np.where(V[:, 2] > 0, w - np.abs(V[:, 0]), -9)
         t = [NECK(.42, 147.8, r=8.0), SLEEVE(long), HEM(79), (gap, lambda V: np.column_stack([-np.sign(V[:, 0]), 0 * V[:, 0], 0 * V[:, 0]]))]; o = dict(grow=.02, bend=2, mass=.35)
     if low:
-        r = dict(trousers=(10.6, 9.6, 9.0), jeans=(10.2, 8.6, 8.2))[kind]; loft(c, [[80, 18.6, 13.6, -1], [90, 18.9, 13.6, -1.2], [99, 16.6, 12.4, -.8], [106, 16.4, 12.3, -.6]]); c.tube([g('legL') + [.4, 1, -.3], g('legL') + [.4, -22, .4], g('shinL') + [0, 0, .2], [10.0, 26, -.9], [10.1, 0, -.6]], [11.0, r[0], r[1], (r[1] + r[2]) / 2, r[2]], 2.6); t = [(lambda V: V[:, 1] - 100, [0, 1, 0]), HEM(5.6)]; o = dict(grow=.03 if kind == 'trousers' else .035, bend=.6 if kind == 'trousers' else 2.0)
+        r = dict(trousers=(8.9, 8.0, 8.3), jeans=(8.7, 7.4, 7.4))[kind]; loft(c, [[80, 18.6, 13.6, -1], [90, 18.9, 13.6, -1.2], [99, 16.6, 12.4, -.8], [106, 16.4, 12.3, -.6]]); c.tube([g('legL') + [.4, 1, -.3], g('legL') + [.4, -22, .4], g('shinL') + [0, 0, .2], [10.0, 26, -.9], [10.1, 0, -.6]], [10.0, r[0], r[1], (r[1] + r[2]) / 2, r[2]], 1.2); c.field([0, 4, -20], [2, 81, 20], lambda X, Y, Z: X - .8 * smooth(80, 74, Y), .5, 'cut'); t = [(lambda V: V[:, 1] - 100, [0, 1, 0]), HEM(5.6)]; o = dict(grow=.03 if kind == 'trousers' else .035, bend=.6 if kind == 'trousers' else 2.0)
     V, Q = c.mesh(True); V, Q = biggest(*open_at(V, Q, t)); x, y, z = V.T; start = None; s, _, X = along(V); mid = np.abs(x) < 24
     if low: pin = smooth(96.5, 98.5, y)
     else:
@@ -221,6 +221,19 @@ def buttons(V, T, ys, x=0., r=.58, z=.18):
         no = np.array(no); no *= np.sign(no[2]); u = np.cross([0, 1, 0], no); u /= np.linalg.norm(u); w = np.cross(no, u); c = np.array(h) + no * .02; d = np.outer(np.cos(a), u) + np.outer(np.sin(a), w)
         out.append((np.vstack([c + d * r, c + d * r * .92 + no * z, c + d * r * .6 + no * z * .7, c + no * z * .6]), np.vstack([np.column_stack([k * 10 + i, k * 10 + j, k * 10 + 10 + j]) for k in (0, 1)] + [np.column_stack([k * 10 + i, k * 10 + 10 + j, k * 10 + 10 + i]) for k in (0, 1)] + [np.column_stack([20 + i, 20 + j, np.full(10, 30)])])))
     return join(out)
+
+
+def tailor(k, V):
+    """The solver leaves everything a size too wide. Narrows sleeves, waist and neck, and tucks shirts in under the belt."""
+    V = V.copy(); x, y, z = V.T
+    if k in ('trousers', 'jeans', 'shirt'):
+        q = ((np.abs(x) / 16.9) ** 2.3 + (np.abs(z + .75) / 12.75) ** 2.3) ** (1 / 2.3); lim = (.985 + .012 * np.clip(97 - y, 0, 99)) if k != 'shirt' else .955 + .035 * np.clip(y - 99.6, 0, 99); f = np.minimum(1, lim / np.maximum(q, 1e-6)); f = np.where(np.abs(x) > 21, 1, f) if k == 'shirt' else 1 + (f - 1) * smooth(82, 90, y); V[:, 0] *= f; V[:, 2] = (z + .75) * f - .75
+        if k != 'shirt': return V
+    if k != 'hood':
+        s, _, X = along(V); S = np.column_stack([np.where(x < 0, -1, 1), np.ones(len(V)), np.ones(len(V))]); A = np.where((s > LS)[:, None], g('foreL') + (s - LS)[:, None] * FORE, g('armL') + s[:, None] * ARM); w = smooth(-1, 3, onarm(X)) * smooth(0, 9, s) * smooth(10.5, 8.8, np.linalg.norm(X - A, axis=1)); f = 1 - w * (.05 if k == 'kandura' else .17); V = (A + (X - A) * f[:, None]) * S; V[:, 0] -= np.sign(x) * np.clip(np.abs(V[:, 0]) - 15, 0, 6) * .17 * smooth(130, 138, y); V[:, 1] -= .16 * np.clip(np.abs(x) - 8, 0, 13) * smooth(131, 141, y)
+        if k != 'shirt':  # what hangs over the trousers stays outside of them
+            q = ((np.abs(V[:, 0]) / 16.9) ** 2.3 + (np.abs(V[:, 2] + .75) / 12.75) ** 2.3) ** (1 / 2.3); lim = np.interp(y, [45, 62, 96, 101, 106], [1.10, 1.24, 1.105, 1.07, .9]) + (.05 if k in ('blazer', 'over') else 0); f = np.where((np.abs(x) < 22.5) & (onarm(X) < 1) & (q > .55), np.maximum(1, lim / np.maximum(q, 1e-6)), 1); V[:, 0] *= f; V[:, 2] = (V[:, 2] + .75) * f - .75
+    r = np.hypot(V[:, 0], V[:, 2] + 1.2); w = smooth(142, 150.5, y) * smooth(15, 11, r); V[:, 0] *= 1 - .11 * w; V[:, 2] = (V[:, 2] + 1.2) * (1 - .09 * w) - 1.2; V[:, 1] -= 2.7 * w; return V
 
 
 def belt():

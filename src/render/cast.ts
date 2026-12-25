@@ -114,12 +114,14 @@ function clothMat(b: Bank, tex: string, colour: number, f: Fabric) {
       light: 'float nv=saturate(dot(normal,normalize(vViewPosition)));reflectedLight.indirectDiffuse*=1.+uFab.x*2.*pow(1.-nv,3.);reflectedLight.directDiffuse*=1.+uFab.x*1.5*pow(1.-nv,3.);' });
   });
 }
+/** 1 while the target has several samples per pixel. Without them hair needs a hard edge. */
+const SOFT = { value: 1 }, soften = (r: THREE.WebGLRenderer) => { const t = r.getRenderTarget(); SOFT.value = t ? +(t.samples > 0) : +!!r.getContextAttributes()?.antialias; };
 function hairMat(b: Bank, tex: 'hair' | 'dots', colour: number) {
   return cached(`${tex} ${colour}`, () => {
-    const m = new THREE.MeshStandardMaterial({ roughness: tex === 'hair' ? .46 : .75, side: tex === 'hair' ? THREE.DoubleSide : THREE.FrontSide, map: b.tex.get(tex)!.map, alphaToCoverage: true, color: 0xffffff }); if (tex === 'dots') m.map!.wrapS = m.map!.wrapT = THREE.RepeatWrapping;
-    return patch(m, tex, { u: { uCol: col(colour) }, frag: 'uniform vec3 uCol;', normal: 'normal=normalize(vNormal);',
-      map: tex === 'hair' ? 'vec4 tx=texture2D(map,vMapUv);vec2 ts=vMapUv*512.;float lv=max(0.,.5*log2(max(dot(dFdx(ts),dFdx(ts)),dot(dFdy(ts),dFdy(ts))))),ca=tx.a*(1.+lv*.28);if(vX.y>.01){ca=saturate((ca-vX.y)/max(fwidth(ca),.0001)+.5);if(ca<.02)discard;diffuseColor.a=ca;}diffuseColor.rgb=uCol*(.55+tx.r*1.35)*mix(.45,1.,vX.x);'
-        : 'vec2 du=vMapUv*16.;vec4 tx=texture2D(map,du);float fw=max(fwidth(du.x),fwidth(du.y))*128.,fd=smoothstep(.9,2.6,fw),ca=saturate((tx.a-vX.y)/max(fwidth(tx.a),.0001)+.5);ca=mix(ca,saturate(1.25-vX.y*1.3),fd);if(ca<.02)discard;diffuseColor.a=ca;diffuseColor.rgb=uCol*(.6+tx.r*.9)*mix(.45,1.1,vX.x);',
+    const m = new THREE.MeshStandardMaterial({ roughness: tex === 'hair' ? .46 : .75, side: tex === 'hair' ? THREE.DoubleSide : THREE.FrontSide, map: b.tex.get(tex)!.map, alphaToCoverage: true, color: 0xffffff, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }); /* edges are cut by coverage, the picture stays opaque */ if (tex === 'dots') m.map!.wrapS = m.map!.wrapT = THREE.RepeatWrapping;
+    return patch(m, tex, { u: { uCol: col(colour), uSoft: SOFT }, frag: 'uniform vec3 uCol;uniform float uSoft;', normal: 'normal=normalize(vNormal);',
+      map: tex === 'hair' ? 'vec4 tx=texture2D(map,vMapUv);vec2 ts=vMapUv*512.;float lv=max(0.,.5*log2(max(dot(dFdx(ts),dFdx(ts)),dot(dFdy(ts),dFdy(ts))))),ca=tx.a*(1.+lv*.28);if(vX.y>.01){ca=saturate((ca-vX.y)/max(fwidth(ca),.0001)+.5);if(ca<mix(.5,.02,uSoft))discard;diffuseColor.a=ca;}diffuseColor.rgb=uCol*(.55+tx.r*1.35)*mix(.45,1.,vX.x);'
+        : '/* bigger dots further away, so that hair stays hair */vec2 du=vMapUv*16.;float fw=max(fwidth(du.x),fwidth(du.y))*128.,dk=exp2(-clamp(ceil(log2(max(fw,.01))),0.,4.));vec4 tx=textureGrad(map,du*dk,dFdx(du)*dk,dFdy(du)*dk);float ca=mix(smoothstep(-.12,.12,tx.a-vX.y),saturate(1.5-vX.y*2.4),smoothstep(1.,2.5,fw*dk));if(ca<mix(.5,.02,uSoft))discard;diffuseColor.a=ca;diffuseColor.rgb=uCol*(.6+tx.r*.9)*mix(.45,1.1,vX.x);',
       light: 'vec3 dT=normalize(dFdx(vViewPosition)*dFdy(vMapUv.x)-dFdy(vViewPosition)*dFdx(vMapUv.x)+1e-6),vD=normalize(vViewPosition);\n#if NUM_DIR_LIGHTS > 0\nvec3 hL=normalize(directionalLights[0].direction+vD);float th=dot(dT,hL)+(tx.r-.5)*.25;reflectedLight.directSpecular*=.35;reflectedLight.directSpecular+=reflectedLight.directDiffuse*(pow(max(0.,1.-th*th),40.)*1.6+pow(max(0.,1.-(th+.12)*(th+.12)),12.)*.5)+uCol*0.;\n#endif\nreflectedLight.indirectSpecular*=.6;' });
   });
 }
@@ -156,7 +158,7 @@ export class Figure {
     this.part('head', skin); this.part('hand', hands); if (p.arms) this.part('arm', hands);
     for (const [n, c, f] of p.wear) this.part(n, clothMat(b, ({ polo: 'tee', vest: 'tee', bib_tee: 'tee', bib_shirt: 'shirt' } as Record<string, string>)[n] ?? n, c, f));
     if (p.hair && !(hat && !wide.includes('cap'))) this.part(wide.includes('cap') ? 'crop' : p.hair, hairMat(b, p.hair === 'crop' || wide.includes('cap') ? 'dots' : 'hair', p.hairColour)); if (p.beard) this.part('beard', hairMat(b, 'dots', p.hairColour)); if (p.stache) this.part('stache', hairMat(b, 'dots', p.hairColour));
-    this.part('eye', eyeMat(b), 'eyeL'); this.part('eye', eyeMat(b), 'eyeR'); this.part('lash_' + p.body, hairMat(b, 'hair', 0x0c0b0b), 'head', false); this.part('teeth', teethMat(), 'head', false); if (p.glasses) { this.part('glasses', plain(0x1c1d20, .3), 'head', false); this.part('lens', lens(), 'head', false); }
+    this.part('eye', eyeMat(b), 'eyeL'); this.part('eye', eyeMat(b), 'eyeR'); for (const s of [1, -1]) { this.part('lash_' + p.body, hairMat(b, 'hair', 0x0c0b0b), 'head', false); this.near[this.near.length - 1].scale.x *= s; } this.part('teeth', teethMat(), 'head', false); if (p.glasses) { this.part('glasses', plain(0x1c1d20, .3), 'head', false); this.part('lens', lens(), 'head', false); }
     for (const [k, v] of Object.entries(p.face ?? {})) this.shape(k, v); this.setLevel(0); this.play('stand', 0); this.mixer.update(this.t);
   }
   /** Adds a mesh in both levels: skinned if the file has one for this body, else on the head. */
@@ -166,7 +168,7 @@ export class Figure {
       let o: THREE.Mesh; if (own) { const s = new THREE.SkinnedMesh(g, mat); s.bind(this.skel, new THREE.Matrix4()); o = s; this.root.add(s); }
       else { o = new THREE.Mesh(g, mat); o.scale.setScalar(TILE); this.bones[bone].add(o); if (bone === 'head') { const h = this.b.rig[this.p.body], i = h.names.indexOf('head'); o.position.copy(SEAT[this.p.body]).sub(rest(h, i)); } }
       const d = this.b.names.get(name); if (d) { o.morphTargetInfluences = d.map(() => 0); this.morphs.push({ m: o, i: Object.fromEntries(d.map((k, i) => [k, i])) }); }
-      const thin = ['lash_a', 'lash_b', 'teeth', 'lens', 'eye'].includes(n); o.frustumCulled = false; o.castShadow = !thin; o.receiveShadow = !thin || n === 'eye' || n === 'teeth'; (l ? this.far : this.near).push(o);
+      const thin = ['lash_a', 'lash_b', 'teeth', 'lens', 'eye'].includes(n); o.frustumCulled = false; o.castShadow = !thin; o.receiveShadow = !thin || n === 'eye' || n === 'teeth'; if (mat.alphaToCoverage) o.onBeforeRender = soften; (l ? this.far : this.near).push(o);
     }
   }
   private shape(k: string, v: number) { for (const { m, i } of this.morphs) if (k in i) m.morphTargetInfluences![i[k]] = v; }
@@ -191,7 +193,8 @@ export class Figure {
     const f = FREE[this.pose]; const wy = clamp(y, -1.1, 1.1) * f, wp = clamp(p, -.4, .4) * f; this.yaw = ease(this.yaw, wy, 4.5, dt); this.pitch = ease(this.pitch, wp, 4.5, dt);
     this.turn('neck', this.yaw * .38, this.pitch * .4); this.turn('head', this.yaw * .5, this.pitch * .55 + (this.speaks ? Math.sin(this.t * 2.3) * .025 + this.open * .03 : 0));
     const D = this.dart; if ((D[0] -= dt) < 0) { D[0] = .5 + this.rnd() * 2.2; D[1] = (this.rnd() - .5) * (this.rnd() < .2 ? .5 : .1); D[2] = (this.rnd() - .5) * .08; }
-    this.eyeY = ease(this.eyeY, clamp((y - this.yaw * .88) * (f > .2 ? 1 : 0) + D[1], -.5, .5), 28, dt); this.eyeP = ease(this.eyeP, clamp((p - this.pitch) * (f > .2 ? 1 : 0) + D[2] + (this.pose === 'text' ? .28 : 0), -.3, .4), 28, dt); for (const n of ['eyeL', 'eyeR']) this.bones[n].quaternion.setFromEuler(e0.set(this.eyeP, this.eyeY, 0));
+    let ey = 0, ep = 0; if (this.looks && f > .2 && y) { this.bones.head.updateWorldMatrix(true, false); this.bones.head.worldToLocal(v0.copy(this.look)); v0.y -= .064; v0.z -= .08; ey = Math.atan2(v0.x, Math.max(.05, v0.z)); ep = -Math.atan2(v0.y, Math.max(.3, Math.hypot(v0.x, v0.z))); }
+    this.eyeY = ease(this.eyeY, clamp(ey + D[1], -.5, .5), 28, dt); this.eyeP = ease(this.eyeP, clamp(ep + D[2] + (this.pose === 'text' ? .28 : 0), -.3, .4), 28, dt); for (const n of ['eyeL', 'eyeR']) this.bones[n].quaternion.setFromEuler(e0.set(this.eyeP, this.eyeY, 0));
     // blink, mouth, brows
     this.blinkAt -= dt; if (this.blinkAt < -.17) this.blinkAt = this.rnd() < .12 ? .12 : 1.6 + this.rnd() * 3.8; const u = this.blinkAt < 0 ? 1 - Math.abs(-this.blinkAt / .085 - 1) : 0, lid = clamp(u * 1.3, 0, 1); this.shape('blink', Math.max(lid, clamp(this.eyeP * 1.1, 0, .4)));
     const S = this.syl; if (this.speaks) { this.say += dt * (4.4 + S[1] * 2.6); if (this.say > 1) { this.say %= 1; const gap = this.rnd() < .13; S[0] = gap ? 0 : .35 + this.rnd() * .65; S[1] = this.rnd(); S[2] = this.rnd(); } } else S[0] = 0;
