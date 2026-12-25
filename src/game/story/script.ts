@@ -136,7 +136,7 @@ const HOME: Beat[] = [
     arjun('This bridge has a Salik gate. No barrier, no coin. The toll comes off my account.', 'على هذا الجسر بوابة سالك. لا حاجز ولا نقود. الرسم يُخصم من حسابي.', 'इस पुल पर Salik गेट है। न बैरियर, न सिक्का। टोल खाते से कटता है।'),
     arjun('And here is Karama. Parking takes longer than the drive.', 'وهذه الكرامة. إيجاد موقف أطول من الطريق نفسه.', 'और यह रहा Karama। गाड़ी चलाने से ज़्यादा समय पार्किंग में लगता है।')] },
   { id: 'viewing', chapter: 'home', day: 9, t: 'scene', at: P.karama, room: 'partition', hour: 18.1, title: T('The viewing', 'المعاينة', 'कमरा देखना'), goal: T('Look at the partition and ask your questions.', 'عاين الغرفة المقسّمة واطرح أسئلتك.', 'पार्टीशन देखें और सवाल पूछें।'),
-    cast: pair('agent', 'clipboard', 'talk', [{ who: 'friend', pose: 'listen', right: .9, ahead: -.9, turn: 0 }]), lines: [
+    cast: pair('agent', 'clipboard', 'talk', [{ who: 'friend', pose: 'listen', right: 1.05, ahead: .12, turn: 90 }]), lines: [
     agent('One flat, five beds behind light walls, one kitchen for all. This corner is free.', 'شقة واحدة، خمسة أسرّة خلف جدران خفيفة، ومطبخ للجميع. هذه الزاوية فارغة.', 'एक फ़्लैट, हल्की दीवारों के पीछे पाँच बिस्तर, सबकी एक रसोई। यह कोना ख़ाली है।'),
     me('With open arms I touch both walls.', 'إن فتحت ذراعي لمست الجدارين.', 'बाँहें फैलाने पर दोनों दीवारें हाथ में आ जाती हैं।'),
     arjun('Then you never lose your keys.', 'إذن لن تضيع مفاتيحك أبداً.', 'तो चाबी कभी नहीं खोएगी।'),
@@ -433,7 +433,7 @@ const CAR: Beat[] = [
     arjun('Drop me at the corner where stopping is allowed. Not here. There.', 'أنزلني حيث يُسمح بالوقوف. ليس هنا، هناك.', 'मुझे वहाँ उतारना जहाँ रुकना मना न हो। यहाँ नहीं। वहाँ।')],
     retry: T('Arjun: "We are late anyway. Turn round, we do it properly."', 'أرجون: "تأخرنا على أي حال. لنعد ونقدها بشكل صحيح."', 'अर्जुन: "देर तो हो ही गई। वापस चलो, इस बार ठीक से।"') },
   { id: 'flat-check', chapter: 'car', day: 101, t: 'scene', at: P.karama, room: 'partition', hour: 19.2, title: T('The wall', 'الجدار', 'दीवार'), goal: T('Come home. Joel and the agent wait for you.', 'عد إلى البيت. جويل والوسيط بانتظارك.', 'घर आएँ। जोएल और एजेंट इंतज़ार में हैं।'),
-    cast: pair('agent', 'clipboard', 'listen', [{ who: 'flatmate', pose: 'talk', right: .9, ahead: -.9, turn: 0 }]), lines: [
+    cast: pair('agent', 'clipboard', 'listen', [{ who: 'flatmate', pose: 'talk', right: 1.05, ahead: .12, turn: 90 }]), lines: [
     agent('Two inspectors were here today. They check shared flats, for the safety of everybody.', 'زارنا اليوم مفتشان. يفحصان الشقق المشتركة من أجل سلامة الجميع.', 'आज दो इंस्पेक्टर आए थे। सबकी सुरक्षा के लिए साझे फ़्लैट देखते हैं।'),
     joel('They were kind. They liked the bread. They did not like the wall.', 'كانا لطيفين. أعجبهما الخبز. ولم يعجبهما الجدار.', 'भले लोग थे। ब्रेड पसंद आई। दीवार पसंद नहीं आई।'),
     agent('It has no permit, so it comes down. Nobody has to leave tonight. You all have a month.', 'ليس له تصريح، لذلك سيُزال. لا أحد يخرج الليلة. أمامكم جميعاً شهر.', 'इसका परमिट नहीं है, इसलिए हटेगी। आज रात किसी को नहीं जाना। सबके पास एक महीना है।'),
