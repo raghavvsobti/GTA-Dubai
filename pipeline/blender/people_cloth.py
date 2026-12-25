@@ -109,10 +109,10 @@ def trim_legs(kind, R):
     return h
 
 
-def make(kind, body):
-    """Returns the fallen garment: V, quads, R = place before the fall."""
-    c = Clay([0, -2, -34], [62, 156, 34], 1.05); long = LS + LE + .8; low = kind in ('trousers', 'jeans')
-    if kind == 'shirt': torso(c, .9, 1.2, 92); sleeve(c, (7.4, 6.4, 5.9, 4.6), long); t = [NECK(), SLEEVE(long), HEM(94)]; o = dict(grow=.035, bend=.5)
+def make(kind, body, cut=False):
+    """Returns the fallen garment: V, quads, R = place before the fall. cut = only the cut: V, quads, where pinned points go, pins, stuff."""
+    c = Clay([0, -2, -34], [62, 156, 34], dict(kandura=1.05, kurta=1.0, trousers=.92, jeans=.92).get(kind, .88)); long = LS + LE + .8; low = kind in ('trousers', 'jeans')
+    if kind == 'shirt': torso(c, .9, 1.2, 92); sleeve(c, (7.4, 6.4, 5.9, 4.6), long); open_ = lambda V: np.where(V[:, 2] > 0, np.interp(V[:, 1], [138.6, 139.5, 145, 150], [-9, .15, 2.2, 4.2]) - np.abs(V[:, 0]), -9); t = [NECK(), SLEEVE(long), HEM(94), (open_, lambda V: np.column_stack([-np.sign(V[:, 0]), 0 * V[:, 0], 0 * V[:, 0]]))]; o = dict(grow=.02, bend=.35)
     if kind == 'tee': torso(c, 1.6, 1.7, 84); sleeve(c, (7.7, 7.5), 20); t = [NECK(.5, 146.2), SLEEVE(20), HEM(89)]; o = dict(grow=.02, bend=.3)
     if kind == 'hoodie': torso(c, 3.2, 3.2, 88); sleeve(c, (9.2, 8.2, 7.8, 5.6), long); t = [NECK(.42, 147.4), SLEEVE(long), HEM(91)]; o = dict(grow=.045, bend=4, mass=.4)
     if kind == 'kurta': torso(c, 1.6, 1.8, 46, (22.5, 16.5)); sleeve(c, (7.8, 7.0, 6.6, 5.8), long); t = [NECK(), SLEEVE(long), HEM(55), (lambda V: np.where(np.abs(V[:, 0]) > 9, (78 - V[:, 1]) * .045 - np.abs(V[:, 2] + .6), -9), [0, 0, 0])]; o = dict(grow=.02, bend=.35)
@@ -126,7 +126,7 @@ def make(kind, body):
         def gap(V): w = np.interp(V[:, 1], [76, 100, 125, 140, 146], [7.0, 5.0, 3.8, 3.4, 4.6]); return np.where(V[:, 2] > 0, w - np.abs(V[:, 0]), -9)
         t = [NECK(.42, 147.8, r=8.0), SLEEVE(long), HEM(79), (gap, lambda V: np.column_stack([-np.sign(V[:, 0]), 0 * V[:, 0], 0 * V[:, 0]]))]; o = dict(grow=.02, bend=2, mass=.35)
     if low:
-        r = dict(trousers=(8.9, 8.0, 8.3), jeans=(8.7, 7.4, 7.4))[kind]; loft(c, [[80, 18.6, 13.6, -1], [90, 18.9, 13.6, -1.2], [99, 16.6, 12.4, -.8], [106, 16.4, 12.3, -.6]]); c.tube([g('legL') + [.4, 1, -.3], g('legL') + [.4, -22, .4], g('shinL') + [0, 0, .2], [10.0, 26, -.9], [10.1, 0, -.6]], [10.0, r[0], r[1], (r[1] + r[2]) / 2, r[2]], 1.2); c.field([0, 4, -20], [2, 81, 20], lambda X, Y, Z: X - .8 * smooth(80, 74, Y), .5, 'cut'); t = [(lambda V: V[:, 1] - 100, [0, 1, 0]), HEM(5.6)]; o = dict(grow=.03 if kind == 'trousers' else .035, bend=.6 if kind == 'trousers' else 2.0)
+        r = dict(trousers=(8.9, 8.0, 8.3), jeans=(8.7, 7.4, 7.4))[kind]; loft(c, [[80, 18.6, 13.6, -1], [90, 18.9, 13.6, -1.2], [99, 16.6, 12.4, -.8], [106, 16.4, 12.3, -.6]]); c.tube([g('legL') + [.4, 1, -.3], g('legL') + [.4, -22, .4], g('shinL') + [0, 0, .2], [10.0, 26, -.9], [10.1, 0, -.6]], [10.0, r[0], r[1], (r[1] + r[2]) / 2, r[2]], 1.2); c.field([0, 4, -20], [2, 81, 20], lambda X, Y, Z: X - .8 * smooth(80, 74, Y), .5, 'cut'); t = [(lambda V: V[:, 1] - 100, [0, 1, 0]), HEM(4.8)]; o = dict(grow=.03 if kind == 'trousers' else .035, bend=.6 if kind == 'trousers' else 2.0)
     V, Q = c.mesh(True); V, Q = biggest(*open_at(V, Q, t)); x, y, z = V.T; start = None; s, _, X = along(V); mid = np.abs(x) < 24
     if low: pin = smooth(96.5, 98.5, y)
     else:
@@ -139,6 +139,7 @@ def make(kind, body):
     if kind == 'hoodie': k = smooth(100, 91, y) * mid; start = V.copy(); start[:, 0] *= 1 - .10 * k; start[:, 2] *= 1 - .10 * k; start[:, 1] += 2.5 * k
     if start is not None:  # cuffs hold the sleeve up on the wrist
         k = smooth(long - 14, long, s) * (np.abs(x) > 20); A = g('foreL') + (s - LS)[:, None] * FORE; w = (X - A) * (1 - .30 * smooth(long - 7, long - 4, s))[:, None] + A - FORE * (3.0 * k)[:, None]; m = k > 0; start[m] = (w * np.column_stack([np.where(x < 0, -1, 1), np.ones(len(V)), np.ones(len(V))]))[m]; pin = np.maximum(pin, (s > long - 4.6) * (np.abs(x) > 20) * 1.)
+    if cut: return V, Q, V if start is None else start, pin, {**dict(shirt=dict(frames=80), kandura=dict(frames=80), kurta=dict(frames=80)).get(kind, {}), **o}
     P = fall(V, Q, body, pin, start=start, frames=50 if kind != 'kandura' else 60, **o)
     if low:  # the cloth knots between the thighs, so iron it there
         e = np.stack([Q, np.roll(Q, -1, 1)], -1).reshape(-1, 2); n = np.zeros(len(P)); np.add.at(n, e[:, 0], 1); np.add.at(n, e[:, 1], 1); w = np.clip(1.5 * np.exp(-(x / 6.5) ** 2 - ((y - 81) / 9) ** 2), 0, 1)[:, None] + .8 * smooth(15, 9, y)[:, None]; w = np.clip(w, 0, 1)
