@@ -12,9 +12,20 @@ function serviceWorker(): Plugin {
   } };
 }
 
+/** `vite preview` sends the headers of vercel.json, so a test on it meets the same policy as the players do. Map files keep their packed form, as there. */
+function siteHeaders(): Plugin {
+  return { name: 'dd-headers', configurePreviewServer(server) {
+    const rules = (JSON.parse(readFileSync('vercel.json', 'utf8')).headers as { source: string; headers: { key: string; value: string }[] }[]).map(r => ({ on: new RegExp(`^${r.source}$`), headers: r.headers }));
+    server.middlewares.use((req, res, next) => {
+      const path = (req.url ?? '/').split('?')[0], set = new Map(rules.filter(r => r.on.test(path)).flatMap(r => r.headers).map(h => [h.key.toLowerCase(), h] as const)), send = res.writeHead.bind(res) as (code: number, h?: object) => typeof res;
+      res.writeHead = ((code: number, a?: object | string, b?: object) => { const packed = path.endsWith('.gz'); if (packed) res.removeHeader('Content-Encoding'); const h = (typeof a === 'object' ? a : b) ?? {}; return send(code, { ...Object.fromEntries(Object.entries(h).filter(([k]) => !set.has(k.toLowerCase()) && !(packed && /^content-encoding$/i.test(k)))), ...Object.fromEntries([...set.values()].map(x => [x.key, x.value])) }); }) as typeof res.writeHead; next();
+    });
+  } };
+}
+
 export default defineConfig({
   base: './',
-  plugins: [preact(), serviceWorker()],
+  plugins: [preact(), serviceWorker(), siteHeaders()],
   resolve: { dedupe: ['three'] },
   // .gz tiles are data. The client inflates them, so no server may add an encoding header.
   server: { port: 5173, proxy: { '/api': 'http://127.0.0.1:8787' }, ...(process.env.DD_STILL ? { hmr: false, watch: null } : {}) },
