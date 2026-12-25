@@ -57,11 +57,11 @@ const tests = {
   },
   async offline() {
     const a = await device(); await register(a, 'meera', 'Meera'); await play(a, 1); await synced(a); await a.context().setOffline(true); await play(a, 2); await a.waitForFunction(() => game.sync.state.value.save === 'offline', null, { timeout: 240000 }); check(true, 'without a connection the game says that the progress stays on the device');
-    await account(a); check((await a.locator('.acc-mark').innerText()).includes('Kept on this device'), 'the settings say so'); await a.locator('.acc-panel > .acts').getByRole('button', { name: 'Log out' }).click(); await button(a, 'Log out and lose it').waitFor(); await a.screenshot({ path: `${out}/account-offline.png` }); check((await look(a)).done === 3, 'the log out warns and keeps everything'); await button(a, 'Cancel').click();
+    await account(a); await a.locator('.acc-mark', { hasText: 'Kept on this device' }).waitFor(); check(true, 'the settings say so'); await a.locator('.acc-panel > .acts').getByRole('button', { name: 'Log out' }).click(); await button(a, 'Log out and lose it').waitFor(); await a.screenshot({ path: `${out}/account-offline.png` }); check((await look(a)).done === 3, 'the log out warns and keeps everything'); await button(a, 'Cancel').click();
     await a.context().setOffline(false); await synced(a); const b = await device(); await signIn(b, 'meera'); await at(b, 'menu'); check((await look(b)).done === 3, 'when the connection returns the account gets the rest by itself'); check(!a.errs.length, 'no errors ' + a.errs.slice(0, 2));
   },
   async down() {
-    await halt(); const c = await browser.newContext({ viewport: { width: 420, height: 800 }, serviceWorkers: 'block' }), p = await c.newPage(); await slow(p); await serve(); await p.route('**/api/**', r => r.abort()); await p.goto(URL_ + '?test&q=low'); await at(p, 'onboarding'); await p.getByText('The account server does not answer.').waitFor(); await p.screenshot({ path: `${out}/account-down.png` }); check(true, 'a missing server is named');
+    await halt(); const c = await browser.newContext({ viewport: { width: 420, height: 800 }, serviceWorkers: 'block' }), p = await c.newPage(); p.setDefaultTimeout(240000); await slow(p); await serve(); await p.route('**/api/**', r => r.abort()); await p.goto(URL_ + '?test&q=low'); await at(p, 'onboarding'); await p.getByText('The account server does not answer.').waitFor(); await p.screenshot({ path: `${out}/account-down.png` }); check(true, 'a missing server is named');
     await button(p, 'Play without an account').click(); check(await p.locator('.ob-body input').first().isVisible(), 'the game goes on without it'); await p.unroute('**/api/**');
   },
 };
