@@ -747,7 +747,7 @@ def al_seef_marina(m, L, F):
 SHIN = [palette(0xd3b594, 0xe0c8a8), palette(0xdcc3a0, 0xe8d6b8), palette(0xe6dfd0, 0xf0ebdf), palette(0xc8a884, 0xd8be9c)]
 for p_ in SHIN: p_['awn'] = [0xd8caa8]
 def shin(b, A, r, big):
-    lod = [0, 1, 2] if A > big else [1, 2, 2] if A > big * .35 else [1, 2, 2 if A > 58 else 3]
+    lod = [0, 1, 2] if A > big else [1, 2, 2] if A > big * .35 else [1, 2, 2 if A > 32 else 3]
     return dict(pal=r.choice((0, 0, 1, 1, 3)), h=7.8 + r.random() * .5 if A > 230 or r.random() < .3 else 4.2 + r.random() * .5, tpl=1 if A > 180 and r.random() < .7 else 0, para=r.choice((1, 2)) if A > 150 else 0, tower=(1 if A > 230 else 0) + (A > 900), ts=3.4 + r.random() * .8, th=6 + r.random(), lod=lod, dens=.8)
 def shin_part(keys, seed, big, sel, extra=None):
     def f(m, L, F):
