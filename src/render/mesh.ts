@@ -169,7 +169,7 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
     };
     for (const dir of [1, -1] as const) {
       const n = dir === 1 ? e.lf : e.lb; if (!n || (dir === -1 && e.flags & EF.ONEWAY)) continue;
-      const sig = sigEdge.get(e.id + '_' + dir), trim = dir === 1 ? e.trimB : e.trimA, stop = t.stops.find(p => p.edge === e.id);
+      const sig = sigEdge.get(e.id + '_' + dir), trim = dir === 1 ? e.trimB : e.trimA, stop = t.stops.find(p => p.edge === e.id && p.dir === dir);
       let line = sig ?? (stop && trim ? e.len - trim : null); if (line !== null && line > e.len - trim && trim) line = e.len - trim;
       if (line !== null && line > 4 && e.cls <= 6) for (let i = 0; i < n; i++) put(dir, line - .5, laneCentre(e, dir, i), .45, e.lw - .15, 0);
       const arrows = dir === 1 ? e.turnF : e.turnB;

@@ -31,7 +31,7 @@ export class Monitor {
   incidents: Incident[] = []; private cd = new Map<string, number>(); private hold = new Map<string, number>(); t = 0; dist = 0;
   private prev: LanePos | null = null; private settled: LanePos | null = null; private indAt = { left: -99, right: -99 }; private mirAt = { [-1]: -99, 1: -99 } as Record<number, number>; private lost: Partial<Record<SkillKey, number>> = {};
   private ex = { lane: 0, speed: 0, speedOk: 0, sig: 0, follow: 0, followOk: 0, brake: 0, steer: 0, haz: 0, route: 0, routeOk: 0, changes: 0, indicated: 0, mirrored: 0 };
-  private jerk = 0; private pax = 0; private steerVar = 0; private pst = 0; parking: number | null = null; private emer = new Map<Agent, number>(); private lineArmed = new Map<string, boolean>();
+  private me: MonitorInput['car'] | null = null; private jerk = 0; private pax = 0; private steerVar = 0; private pst = 0; parking: number | null = null; private emer = new Map<Agent, number>(); private lineArmed = new Map<string, boolean>();
   schools: { x: number; y: number }[] = [];
   constructor(private w: World, private g: RoadGraph, private tr: Traffic) {}
 
@@ -42,7 +42,7 @@ export class Monitor {
   private sustained(k: string, on: boolean, dt: number, need: number) { const v = on ? (this.hold.get(k) ?? 0) + dt : 0; this.hold.set(k, v); return v >= need; }
 
   update(i: MonitorInput): Finding[] {
-    const out: Finding[] = [], { dt, car, pos } = i, v = Math.abs(car.vx), kmh = v * 3.6; this.t += dt; this.dist += v * dt;
+    this.me = i.car; const out: Finding[] = [], { dt, car, pos } = i, v = Math.abs(car.vx), kmh = v * 3.6; this.t += dt; this.dist += v * dt;
     const add = (det: string, detail: string, cool = 8, estimated = false, severity?: Finding['severity']) => { if (this.t < this.shoved && PUSHED.has(det)) return; if ((this.cd.get(det) ?? -99) > this.t - cool) return; this.cd.set(det, this.t); out.push({ det, detail, estimated, severity }); this.record(det, detail, i, estimated, severity); };
     if (i.ind === 'left' || i.ind === 'right') this.indAt[i.ind] = this.t; if (i.mirror) this.mirAt[i.mirror] = this.t;
     if (pos?.lane !== this.laneWas) { if (this.laneWas !== null && pos && pos.edge === this.prev?.edge) this.movedT = this.t; this.laneWas = pos?.lane ?? null; }
@@ -61,7 +61,7 @@ export class Monitor {
 
       // Signals: crossing the line on red
       const L = this.tr.lightFor(e, pos.dir); const front = pos.s + car.spec.length / 2; let held = false; if (!L && e.len - pos.s < 45) for (const q of this.w.next(e, pos.dir)) { const l = this.tr.lightFor(q.edge, q.dir); if (!l) continue; if (l.state !== 'green') held = true; if (l.s < 8 && e.len - front > -l.s) this.lineArmed.set(q.edge.id + '_' + q.dir, true); /* the stop line sits at the very start of the next piece */ } if (L) { const id = e.id + '_' + pos.dir, before = front < L.s - .2; if (before) this.lineArmed.set(id, true); else if (this.lineArmed.get(id) && v > .8) { this.lineArmed.set(id, false); this.ex.sig++; if (L.state === 'red') add('red_light', 'Crossed the stop line on red', 4); } }
-      const st = this.w.tiles.get(e.tile)?.stops.find(s => s.edge === e.id && s.kind === 'stop'); if (st) { const d = e.len - pos.s; if (d < 18) { if (v < .4) this.hold.set('st', 1); } if (d < 2.5 && !this.hold.get('st') && v > 2) add('stop_sign', 'Did not stop fully', 20); } else this.hold.set('st', 0);
+      const st = this.w.tiles.get(e.tile)?.stops.find(s => s.edge === e.id && s.kind === 'stop' && s.dir === pos.dir); if (st) { const d = e.len - pos.s; if (d < 18) { if (v < .4) this.hold.set('st', 1); } if (d < 2.5 && !this.hold.get('st') && v > 2) add('stop_sign', 'Did not stop fully', 20); } else this.hold.set('st', 0);
 
       const p = this.prev;
       if (p && p.edge === e && p.dir === pos.dir) {
@@ -105,7 +105,10 @@ export class Monitor {
   react(ok: boolean) { this.ex.haz++; if (!ok) this.lost.hazard = (this.lost.hazard ?? 0) + 14; }
 
   lead(pos: LanePos, reach: number): { gap: number; v: number } | null {
-    let best: { gap: number; v: number } | null = null; const car = pos; for (const a of this.tr.agents) { let g = -1; if (a.edge === car.edge && a.dir === car.dir && a.lane === car.lane) g = a.s - car.s; else { const e = car.edge, nn = car.dir === 1 ? e.b : e.a, st = a.dir === 1 ? a.edge.a : a.edge.b; if (nn === st && Math.abs(a.lane - car.lane) < .5 && e.len - car.s < reach) g = e.len - car.s + a.s; } if (g <= 0) continue; g -= a.len / 2 + 2.45; if (g < reach && (!best || g < best.gap)) best = { gap: Math.max(.1, g), v: a.v }; } return best;
+    let best: { gap: number; v: number } | null = null; const car = pos, me = this.me; for (const a of this.tr.agents) { let g = -1;
+      // A car beside you at a merge shares your lane number. It is not in front of you.
+      if (me && Math.hypot(a.x - me.x, a.y - me.y) < 12 && Math.abs((a.y - me.y) * Math.cos(me.heading) - (a.x - me.x) * Math.sin(me.heading)) > (a.wid + me.spec.width) / 2) continue;
+      if (a.edge === car.edge && a.dir === car.dir && a.lane === car.lane) g = a.s - car.s; else { const e = car.edge, nn = car.dir === 1 ? e.b : e.a, st = a.dir === 1 ? a.edge.a : a.edge.b; if (nn === st && Math.abs(a.lane - car.lane) < .5 && e.len - car.s < reach) g = e.len - car.s + a.s; } if (g <= 0) continue; g -= a.len / 2 + 2.45; if (g < reach && (!best || g < best.gap)) best = { gap: Math.max(.1, g), v: a.v }; } return best;
   }
 
   private record(det: string, detail: string, i: MonitorInput, estimated: boolean, sev?: Finding['severity']) {

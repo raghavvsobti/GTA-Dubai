@@ -30,6 +30,9 @@ export function decodeEdge(r: any[], ox: number, oy: number, tile: string): Edge
   };
 }
 
+/** The map tags a direction for some stops. The rest belong to the drivers who reach the nearer end of a two-way road. */
+function stopDir(s: any[], edges: Edge[]): Dir { if (s[3] === 'forward') return 1; const e = edges.find(q => q.id === s[0]); if (!e || !e.lb) return 1; return s[3] === 'backward' || s[1] < e.len / 2 ? -1 : 1; }
+
 export function decodeTile(j: any, size = 1000): Tile {
   const [tx, ty] = j.t, ox = tx * size, oy = ty * size, hn: number = j.hn, key = `${tx}_${ty}`;
   const hm: number = j.hm ?? 0, w = hn + 2 * hm, h = new Float32Array(w * w);
@@ -41,9 +44,10 @@ export function decodeTile(j: any, size = 1000): Tile {
   const pts = (a?: number[][]): PointObj[] => (a ?? []).map(p => ({ x: ox + p[0] / 10, y: oy + p[1] / 10, h: p[2] / 100, o: p[3] / 10, k: p[4] }));
   let skip: Uint8Array | null = null;
   if (j.sk) { skip = new Uint8Array((hn - 1) * (hn - 1)); let i = 0; for (const d of j.sk) { i += d; skip[i] = 1; } }
+  const edges: Edge[] = j.e.map((e: any[]) => decodeEdge(e, ox, oy, key));
   return {
     key, tx, ty, ox, oy, hn, hm, h,
-    edges: j.e.map((e: any[]) => decodeEdge(e, ox, oy, key)),
+    edges,
     buildings: j.b.map((b: any[]) => {
       const rs = rings(b.slice(5), 10), o = rs[0];
       let minx = 1e9, miny = 1e9, maxx = -1e9, maxy = -1e9;
@@ -59,7 +63,7 @@ export function decodeTile(j: any, size = 1000): Tile {
     signals: j.sg.map((s: any[]) => ({ id: s[0], x: ox + s[1], y: oy + s[2], r: s[3], phases: s[4], ap: s[5].map((a: number[]) => ({ edge: a[0], dir: a[1] as Dir, s: a[2], phase: a[3] })) })),
     signs: j.ds.map((s: any[]) => ({ from: s[0], to: s[1], node: s[2], labels: s[3], kinds: s[4], exit: s[5] })),
     posts: (j.sx ?? []).map((s: any[]) => ({ x: ox + s[0] / 10, y: oy + s[1] / 10, heading: s[2] / 100, kind: s[3], text: s[4], edge: s[5] })),
-    stops: j.st.map((s: any[]) => ({ edge: s[0], s: s[1], kind: s[2] })), crossings: j.cx.map((s: any[]) => ({ edge: s[0], s: s[1], kind: s[2] })),
+    stops: j.st.map((s: any[]) => ({ edge: s[0], s: s[1], kind: s[2], dir: stopDir(s, edges) })), crossings: j.cx.map((s: any[]) => ({ edge: s[0], s: s[1], kind: s[2] })),
     rails: j.rl.map((r: any[]) => ({ k: r[0], line: undelta(r[1], 10) })),
   };
 }

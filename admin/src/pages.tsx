@@ -32,7 +32,6 @@ function Correction({ id, changed, gone }: { id: string; changed: () => void; go
   const mine = o.authorId !== null && history.some(h => h.action === 'override.create' && h.actor === current()?.user.name);
   return <>
     <header class="bar"><h2>{OPS[b.op]}</h2><State s={o.state} /></header>
-    {b.sign && !['direction', 'stop', 'give_way'].includes(b.sign.kind) && <p class="warn">The map file and this page show this sign. The game does not draw it yet.</p>}
     <SpotMap key={o.rev} o={o} onEdge={setEdge} />
     {b.set && <><Changes set={b.set} e={edge} />{o.state === 'published' && <p class="muted">Map now shows the last build, which may already contain this change.</p>}</>}
     <dl class="meta">

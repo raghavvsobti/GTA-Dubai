@@ -33,7 +33,7 @@ export class Traffic {
   reset() { this.agents = []; this.peds = []; this.events = []; }
 
   private index(p: PlayerState) {
-    const tk = [...this.w.tiles.keys()].join(); if (tk !== this.sigTiles) { this.sigTiles = tk; this.sig.clear(); this.inbound.clear(); for (const t of this.w.tiles.values()) for (const c of t.signals) for (const a of c.ap) { const e = this.w.edges.get(a.edge); if (e) this.sig.set(a.edge * 2 + (a.dir === 1 ? 0 : 1), { c, phase: a.phase, s: a.s }); } }
+    const tk = [...this.w.tiles.keys()].join(); if (tk !== this.sigTiles) { this.sigTiles = tk; this.sig.clear(); this.inbound.clear(); this.merges.clear(); for (const t of this.w.tiles.values()) for (const c of t.signals) for (const a of c.ap) { const e = this.w.edges.get(a.edge); if (e) this.sig.set(a.edge * 2 + (a.dir === 1 ? 0 : 1), { c, phase: a.phase, s: a.s }); } }
     this.lanes.clear(); this.grid.clear();
     this.agents = this.agents.filter(a => this.w.edges.get(a.edge.id) === a.edge && Math.hypot(a.x - p.x, a.y - p.y) < this.radius * 1.25);
     for (const a of this.agents) { const k = key(a.edge, a.dir); (this.lanes.get(k) ?? this.lanes.set(k, []).get(k)!).push(a); const g = gk(a.x, a.y); (this.grid.get(g) ?? this.grid.set(g, []).get(g)!).push(a); }
@@ -99,7 +99,10 @@ export class Traffic {
     const lead = this.ahead(e, a.dir, a.lane, a.s, a, a.next, p, reach); if (lead) acc = Math.min(acc, a.am + idm(lead.gap - half, lead.v));
     let stop = Infinity; const sg = this.sig.get(key(e, a.dir));
     if (sg && a.s < sg.s + 1 && !a.siren) { const l = light(sg.c, sg.phase, this.t), d = sg.s - a.s - half - 1; if (l.state === 'red' || (l.state === 'amber' && d > a.v * a.v / 5)) stop = d; else if (l.state === 'green' && d < 10 && this.boxFull(a)) stop = d; }
-    else if (a.next && left < Math.max(18, a.v * 3) && this.mustYield(a, p, left)) stop = Math.max(.2, left - half - junctionPad(e, a.next.edge));
+    else if (a.next && left < Math.max(18, a.v * 3) + 60) {
+      // A slip road touches the lane beside it long before the two lines meet. The place to give way is before that point. Past it, the car goes on.
+      const m = this.merge(a), far = left - m.len; if (m.len ? far > half - 1 && far < Math.max(18, a.v * 3) && this.mustYield(a, p, far, m) : left < Math.max(18, a.v * 3) && this.mustYield(a, p, left, m)) stop = Math.max(.2, m.len ? far - half - .5 : left - half - junctionPad(e, a.next.edge));
+    }
     // Pedestrians on a crossing
     for (const q of this.peds) if (q.cross && q.e === e && q.waitT < 0) { const cs = a.dir === 1 ? q.cross.s : L - q.cross.s, d = cs - a.s - half - 3; if (d > -1 && d < 40 && d > a.v * a.v / 9) stop = Math.min(stop, d); }
     if (stop < Infinity) acc = Math.min(acc, a.am + idm(Math.max(stop + 1.6, .3), 0));
@@ -128,19 +131,19 @@ export class Traffic {
     const tight = me ? 0 : a.wait > 40 || a.slip > 0 && a.tight > .5 ? .7 : a.wait > 25 || a.slip > 0 && a.tight > 0 ? .35 : 0, n = a.next, nl = n ? mapLane(a.lane, lanesOf(a.edge, a.dir), lanesOf(n.edge, n.dir), n.turn) : 0;
     for (let d = .5; d < 9; d += .7) { const u = a.s + d, q = u <= a.edge.len || !n ? this.w.at(a.edge, a.dir, Math.min(u, a.edge.len), a.lat) : this.w.at(n.edge, n.dir, Math.min(u - a.edge.len, n.edge.len), laneCentre(n.edge, n.dir, nl)); if (boxHit(q.x, q.y, q.h, a.len - tight, a.wid + .1 - tight, x, y, h, l - tight, wd + .1 - tight)) return false; } return true;
   }
-  /** Seconds until this car would drive into the player's path, looking 1.8 s ahead along both paths. A player who follows or leads in the same lane is left to the gap keeping. */
+  /** Seconds until this car would drive into the player's path, looking 1.8 s ahead along both paths, 3 s when both go the same way and the car comes up from behind. A player who follows or leads in the same lane is left to the gap keeping. */
   private conflict(a: Agent, p: PlayerState, half: number): number {
     const dx = p.x - a.x, dy = p.y - a.y; if (a.v < .3 && a.wait < .1 || Math.abs(p.z - a.z) > 3 || dx * dx + dy * dy > 55 * 55 || a.wait > 5 && p.v < .4) return Infinity;
     if (p.v < .4 && a.v < 3 && (a.x - p.x) * Math.cos(p.h) + (a.y - p.y) * Math.sin(p.h) > 2) return Infinity; // it is already ahead of a player who stands still
     const c = Math.cos(a.h), s = Math.sin(a.h), f = dx * c + dy * s, w = Math.abs(-dx * s + dy * c), same = Math.abs(angle(p.h - a.h)) < .5; if (f < -half && w < 1.6 || same && (w < 1.2 || f < -half - 1.5) || f < -half - p.len / 2 && a.v > p.v) return Infinity;
     const shift = a.changing ? 0 : this.joinShift(a); if (Math.abs(shift) > .8) a.cut = this.t; const e = a.edge, nx = a.next, pe = p.pos && p.pos.dir ? p.pos : null, ch = Math.cos(p.h), sh = Math.sin(p.h), nl = nx ? mapLane(a.lane, lanesOf(e, a.dir), lanesOf(nx.edge, nx.dir), nx.turn) : 0, v = Math.max(a.v, 1.5);
     const mine: { x: number; y: number; h: number }[] = [], yours: typeof mine = [];
-    for (let t = .3; t < 2.6; t += .3) {
+    const far = same && f > 0 && a.v > p.v ? 10 : 6; for (let t = .3; t < (far > 6 ? 3.8 : 2.6); t += .3) {
       const u = a.s + v * t; mine.push(u <= e.len || !nx ? this.w.at(e, a.dir, Math.min(u, e.len), a.lat + Math.max(-1.5 * t, Math.min(1.5 * t, laneCentre(e, a.dir, a.lane) + shift - a.lat))) : this.w.at(nx.edge, nx.dir, Math.min(u - e.len, nx.edge.len), laneCentre(nx.edge, nx.dir, nl)));
       yours.push(pe && pe.s + p.v * t < pe.edge.len && Math.abs(angle(p.h - this.w.at(pe.edge, pe.dir, pe.s, 0).h)) < .15 ? this.w.at(pe.edge, pe.dir, pe.s + p.v * t, pe.lat) : { x: p.x + ch * p.v * t, y: p.y + sh * p.v * t, h: p.h });
     }
     // The one who reaches the shared space clearly first goes first.
-    for (let i = 0; i < 6; i++) for (let j = 0; j < yours.length; j++) if (boxHit(mine[i].x, mine[i].y, mine[i].h, a.len, a.wid + .3, yours[j].x, yours[j].y, yours[j].h, p.len + .6, p.wid + .3)) { if (p.v > 1 && j - i >= 4) return Infinity; if (j <= i + 3) return (i + 1) * .3; break; }
+    for (let i = 0; i < far; i++) for (let j = 0; j < yours.length; j++) if (boxHit(mine[i].x, mine[i].y, mine[i].h, a.len, a.wid + .3, yours[j].x, yours[j].y, yours[j].h, p.len + .6, p.wid + .3)) { if (p.v > 1 && j - i >= 4) return Infinity; if (j <= i + 3) return (i + 1) * .3; break; }
     return Infinity;
   }
 
@@ -163,15 +166,25 @@ export class Traffic {
 
   private boxFull(a: Agent) { if (!a.next) return false; for (const o of this.lanes.get(key(a.next.edge, a.next.dir)) ?? []) if (o.s < a.len + 6 && o.v < 1) return true; return false; }
 
+  /** How long a slip road runs inside the lane it joins, and which lane of which road this is. Length 0 when the roads meet at an angle. */
+  private merges = new Map<number, { len: number; into: number; lane: number }>();
+  private merge(a: Agent) {
+    const k = key(a.edge, a.dir), was = this.merges.get(k); if (was) return was; const e = a.edge, out = { len: 0, into: -1, lane: -1 }, n = a.dir === 1 ? e.b : e.a; this.merges.set(k, out);
+    if (!(e.flags & EF.LINK) || e.flags & EF.ROUNDABOUT || !a.next || Math.abs(a.next.turn) > .5) return out; const h = this.w.at(e, a.dir, e.len, 0).h;
+    for (const f of this.w.nodes.get(n) ?? []) { const d: Dir = f.b === n ? 1 : -1; if (f === e || d === -1 && f.flags & EF.ONEWAY || rank(f) >= rank(e) || Math.abs(angle(this.w.at(f, d, f.len, 0).h - h)) > .5) continue;
+      const lanes = lanesOf(f, d), mine = lanesOf(e, a.dir); for (let u = 1; u < Math.min(70, e.len); u += 3) { let gap = 99, on = 0; for (let l = 0; l < mine; l++) { const q = this.w.at(e, a.dir, e.len - u, laneCentre(e, a.dir, l)), pr = this.w.project(f, q.x, q.y), lat = d === 1 ? pr.lat : -pr.lat; for (let j = 0; j < lanes; j++) { const g = Math.abs(lat - laneCentre(f, d, j)); if (g < gap) { gap = g; on = j; } } } if (gap > 2.7) break; if (u + 2 > out.len) { out.len = u + 2; out.into = f.id; out.lane = on; } } }
+    return out;
+  }
+
   /** Priority at uncontrolled junctions: ring traffic first, then the bigger road. */
-  private mustYield(a: Agent, p: PlayerState, left: number): boolean {
+  private mustYield(a: Agent, p: PlayerState, left: number, m: { len: number; into: number; lane: number }): boolean {
     const n = a.dir === 1 ? a.edge.b : a.edge.a, l = this.w.nodes.get(n); if (!l || l.length < 3 || !a.next) return false; if (a.edge.flags & EF.ROUNDABOUT) return false;
     let inc = this.inbound.get(n); if (!inc) { inc = []; for (const e of l) { if (e.b === n) inc.push({ e, d: 1 }); if (e.a === n && !(e.flags & EF.ONEWAY)) inc.push({ e, d: -1 }); } this.inbound.set(n, inc); }
     const ring = l.some(e => e.flags & EF.ROUNDABOUT), my = rank(a.edge);
     for (const { e, d } of inc) {
       if (e === a.edge) continue; const major = ring ? !!(e.flags & EF.ROUNDABOUT) : rank(e) < my - .4 || (rank(e) <= my && Math.abs(a.next.turn) > .6 && Math.abs(a.next.turn) > 0 && a.next.turn > 0); if (!major || this.sig.has(key(e, d))) continue;
-      const need = 3.2; const chk = (s: number, v: number, me: boolean) => { const r = e.len - s; return r > -2 && r < 60 && (v > .6 || me) && r / Math.max(v, 1) < need + left / Math.max(a.v, 3) * .5; };
-      for (const o of this.lanes.get(key(e, d)) ?? []) if (chk(o.s, o.v, false)) return true; if (p.pos && p.pos.edge === e && p.pos.dir === d && p.v > .6 && chk(p.pos.s, p.v, true)) return true;
+      const need = 3.2, joins = m.into === e.id; const chk = (s: number, v: number, lane: number, me: boolean) => { const r = e.len - s; if (joins && lane >= 0 && lane !== m.lane) return false; return r > -2 && r - m.len < (joins ? Math.max(60, v * 5) : 60) && (v > .6 || me) && Math.max(0, r - m.len) / Math.max(v, 1) < need + left / Math.max(a.v, 3) * .5; };
+      for (const o of this.lanes.get(key(e, d)) ?? []) if (chk(o.s, o.v, o.lane, false)) return true; if (p.pos && p.pos.edge === e && p.pos.dir === d && p.v > .6 && chk(p.pos.s, p.v, p.pos.lane, true)) return true;
     }
     return false;
   }

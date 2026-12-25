@@ -171,7 +171,7 @@ An edit always returns the correction to draft. A published correction cannot be
 | landmark | near, landmark | Yes |
 | sign | near, sign, optional src, to_src for a direction sign | Yes |
 
-The game shows landmarks and direction, stop and give-way signs. It does not draw the other sign kinds yet. `data/overrides/README.md` describes the effect of each kind.
+The game shows landmarks and all sign kinds. `data/overrides/README.md` describes the effect of each kind.
 
 `landmark` holds `action` (place or remove), `name`, `name_ar`, `rot` in degrees, `size` as `[length, width]` in metres and `height` in metres.
 

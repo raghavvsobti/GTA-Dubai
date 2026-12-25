@@ -29,7 +29,8 @@ export interface SignalApproach { edge: number; dir: Dir; s: number; phase: numb
 export interface SignalController { id: number; x: number; y: number; r: number; phases: number; ap: SignalApproach[] }
 export interface SignBoard { from: number; to: number; node: number; labels: string[]; kinds: string[]; exit: string }
 /** a sign from a reviewed correction. heading is the travel direction of the drivers who read it */ export interface RoadPost { x: number; y: number; heading: number; kind: string; text: string; edge: number }
-export interface StopPoint { edge: number; s: number; kind: 'stop' | 'give_way' }
+/** dir is the travel direction that has to stop */
+export interface StopPoint { edge: number; s: number; kind: 'stop' | 'give_way'; dir: Dir }
 export interface Crossing { edge: number; s: number; kind: string }
 export interface PointObj { x: number; y: number; h: number; o: number; k: number }
 export interface Building { h: number; mh: number; kind: number; flags: number; seed: number; rings: Float32Array[]; minx: number; miny: number; maxx: number; maxy: number }

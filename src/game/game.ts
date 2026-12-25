@@ -12,6 +12,8 @@ import { loadCar } from '../render/models/load';
 import { addSatellite } from '../render/materials';
 import { Post } from '../render/post';
 import { setTextures, textureUrls } from '../render/textures';
+import { Probe } from '../render/probe';
+import { BIG_SHADOW } from '../render/sun';
 import { CameraRig, CarRig, Particles, type Pose } from '../render/rig';
 import { Scene3, TIERS, type Tier } from '../render/scene';
 import type { Action, CoverageRow, GameApi, Hud, JourneyResult, Mission, MissionPreview, Mode, PlacePoint, Profile, Screen, Settings, SkillKey } from './api';
@@ -66,7 +68,7 @@ export class Game implements GameApi {
   /** Models, skyline and the far map arrive after the first picture. Each one is optional. */
   private async extras() {
     try { const { blendLibrary } = await import('../render/blend'), l = await blendLibrary(); this.actors.setLibrary(l); this.nights = [...l.night, ...this.nights]; } catch (e) { console.warn('models', e); }
-    try { const { loadLandmark, nightUniform } = await import('../render/models/landmarks'); this.nights = [...this.nights, nightUniform]; const d = await (await fetch(this.base + 'landmarks.json')).json() as { landmarks: { id: string; x: number; y: number; rot: number }[] }; await Promise.all(d.landmarks.map(async m => this.actors.addLandmark(await loadLandmark(m.id), m.x, m.y, m.rot))); } catch (e) { console.warn('landmarks', e); }
+    try { const { loadLandmark, nightUniform } = await import('../render/models/landmarks'); this.nights = [...this.nights, nightUniform]; const d = await (await fetch(this.base + 'landmarks.json')).json() as { landmarks: { id: string; x: number; y: number; rot: number }[] }; await Promise.all(d.landmarks.map(async m => { const o = await loadLandmark(m.id); o.traverse(q => { if (q.castShadow) q.layers.enable(BIG_SHADOW); }); this.actors.addLandmark(o, m.x, m.y, m.rot); })); } catch (e) { console.warn('landmarks', e); }
     try { const f = await this.json<{ x0: number; y0: number; w: number; h: number; step: number; cols: number; rows: number; z: number[] }>('far.json.gz'); const { farTerrain } = await import('../render/far'); this.s3.setFar(farTerrain(f, this.base + 'far.webp', this.s3)); } catch (e) { console.warn('far terrain', e); }
     try { this.actors.setSkyline(await this.json<number[][]>('skyline.json.gz'), new THREE.MeshStandardMaterial({ roughness: .55, metalness: .15 })); } catch (e) { console.warn('skyline', e); }
   }
@@ -220,8 +222,10 @@ export class Game implements GameApi {
     if (this.drive && !this.rp) { const c = this.drive.car; this.rig.pose({ x: c.x, y: c.y, z: c.z, h: c.heading, pitch: 0, roll: 0, steer: c.steer }, scr === 'driving' ? c.vx : 0, dt); this.rig.ground(c); this.rig.lamps(this.drive, blink, dt); this.focus = { x: c.x, y: c.y }; const h = c.heading, v = c.vx * 7; if (scr === 'paused' || scr === 'results') { const t = this.rig.holder.position.clone(); t.y += .9; this.cam.auto = .05; this.cam.arcRotate(t, h, dt, 0, 0, c.z); } else { this.cam.auto = 0; this.cam.update(this.rig, Math.abs(c.vx), dt); } S.update(c.x, c.y, Math.cos(h) * v, Math.sin(h) * v, dt); }
     if (this.rp) this.play(dt); else if (!this.drive) this.showStage(dt);
     const f = this.focus; this.actors.update(this.rp ? null : this.drive?.traffic ?? null, f.x, f.y, dt); this.rain.update(this.wx(), dt, this.dark() ? 1 : 0); for (const n of this.nights) n.value = this.nightLevel(); if (this.drive && scr === 'driving') { this.audio.update(this.drive, this.cam.mode === 'cockpit', this.horn, blink, this.wx()); this.fillHud(this.drive, blink, dt); }
-    this.rig.renderMirrors(scr === 'driving' && this.cam.mode === 'cockpit'); if (this.bayMesh) this.s3.p(this.bayMesh.userData.x, this.bayMesh.userData.y, this.bayMesh.userData.z, this.bayMesh.position); if (this.post) this.post.render(dt); else S.render();
+    this.rig.renderMirrors(scr === 'driving' && this.cam.mode === 'cockpit'); this.reflect(); if (this.bayMesh) this.s3.p(this.bayMesh.userData.x, this.bayMesh.userData.y, this.bayMesh.userData.z, this.bayMesh.position); if (this.post) this.post.render(dt); else S.render();
   }
+  /** Street reflections on the car, on the two upper tiers. The cockpit view does not show the paint, so it pauses there. */
+  private probe: Probe | null = null; private reflect() { const n = this.tierName, on = (n === 'high' || n === 'ultra') && this.rig.holder.visible && !!this.rig.model; if (!on) { this.probe?.dispose(); this.probe = null; return; } if (this.drive && this.cam.mode === 'cockpit') return; (this.probe ??= new Probe(this.s3.renderer, this.s3.scene)).update(this.rig.holder, this.rig.model!.interior, .9, n === 'ultra' ? 1 : 2); }
   private nights: { value: number }[] = []; private nightLevel() { const h = this.hour; return h > 18.4 || h < 5.9 ? 1 : h > 17.8 ? (h - 17.8) / .6 : h < 6.4 ? (6.4 - h) / .5 : 0; }
   /** Menu, garage and showroom: the car on a real street in Downtown, seen through the arc-rotate camera. */
   private showStage(dt: number) {

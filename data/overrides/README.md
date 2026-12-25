@@ -31,7 +31,7 @@ Each JSON file here is a list of reviewed corrections. The pipeline applies them
 |---|---|
 | `direction` | The overhead board and the "toward" text of the guidance. `value` lists the names, separated by semicolons. The board belongs to the first fork within 800 m where `to_src` leaves. It replaces the board that is there |
 | `stop`, `give_way` | The stop or give-way point of that road |
-| all others | Stored in the tile with position, direction and text. The admin map shows them. The game does not draw them yet |
+| all others | Stored in the tile with position, direction and text. The game and the admin map draw them on a post |
 
 A `speed_limit` sign does not change the limit of the road. One sign does not say where the limit ends. Use `edge.set` for that.
 

@@ -4,7 +4,7 @@
 
 ```
 pipeline/ (Python)  open map data -> tiles, routing graph, places, far terrain, satellite colour
-public/world/       4,896 tiles of 1 km, graph, names, places, coverage, manifest
+public/world/       4,900 tiles of 1 km, graph, names, places, coverage, manifest
 src/core/           simulation with no screen: world index, car, traffic, signals, graph, guidance, rules
 src/game/           one drive, missions, scoring, saves, input, sound, offline, sync
 src/render/         three.js scene: tile meshes in workers, materials, post stage, cameras, models

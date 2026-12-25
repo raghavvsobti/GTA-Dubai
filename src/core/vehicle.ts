@@ -138,10 +138,10 @@ export class Vehicle {
   private collideWorld() {
     const W = this.world, C = this.corners();
     for (const [px, py] of C) {
-      // Parapets: leaving a deck or a cutting sideways means hitting its wall.
+      // Parapets: leaving a deck or a cutting sideways means hitting its wall. Walls open where another road joins.
       const q = W.surface(px, py, this.z, this.edge);
       if (Math.abs(q.z - this.z) > 1.3 && this.edge) {
-        const e = this.edge, p = W.project(e, this.x, this.y), over = Math.abs(W.project(e, px, py).lat) - e.hw; if (over > (e.hw < 3 && (p.s < 9 || p.s > e.len - 9) ? 2.4 : 0) && over < 3) { const sd = Math.sign(p.lat) || 1, nx = -Math.sin(p.h) * sd, ny = Math.cos(p.h) * sd; this.hit(nx, ny, over + .01, px, py, 'barrier'); }
+        const e = this.edge, p = W.project(e, this.x, this.y), over = Math.abs(W.project(e, px, py).lat) - e.hw; if (over > ((p.s < 9 || p.s > e.len - 9) && (e.hw < 3 || (W.nodes.get(p.s < e.len / 2 ? e.a : e.b)?.length ?? 0) > 2) ? 2.4 : 0) && over < 3) { const sd = Math.sign(p.lat) || 1, nx = -Math.sin(p.h) * sd, ny = Math.cos(p.h) * sd; this.hit(nx, ny, over + .01, px, py, 'barrier'); }
       }
     }
     // Roads under buildings stay open, corners of covered roads included.

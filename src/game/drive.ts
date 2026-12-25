@@ -42,7 +42,7 @@ export class Drive {
   placeAt(s: Snap, lane = 99): boolean {
     const e = this.o.world.edges.get(s.edge); if (!e) return false; const n = s.dir === 1 ? e.lf : e.lb; if (!n) return false;
     const k = Math.min(lane, n - 1), left = -(e.lf + e.lb) * e.lw / 2 + (s.dir === 1 ? e.lb : e.lf) * e.lw, p = this.o.world.at(e, s.dir, Math.max(1, Math.min(Math.max(e.len / 2, e.len - 9), s.s * e.len / Math.max(this.o.graph.arcLen(s.edge * 2), .1))), left + (k + .5) * e.lw);
-    this.o.world.parked.keepClear(p.x, p.y, 9); this.car.place(p.x, p.y, p.h, p.z); this.locate(); return true;
+    this.o.world.parked.keepClear(p.x, p.y, 16); this.car.place(p.x, p.y, p.h, p.z); this.locate(); return true;
   }
   locate() { const c = this.car, prev = this.pos; this.pos = this.o.world.locate(c.x, c.y, c.z, c.heading, prev?.edge.id, this.near); }
   fill() { this.traffic.step(SIM, this.player(), true); for (let i = 0; i < 20; i++) this.traffic.step(SIM, this.player()); }

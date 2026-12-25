@@ -5,7 +5,7 @@
 - No person has checked any district on the ground. All 585 have the status `unverified`.
 - 73 % of the network has an estimated lane count. 83 % has an estimated speed limit. The game marks both.
 - The mission route Al Karama to Burj Khalifa has open questions. `ROUTE_KARAMA_BURJ.md` lists them.
-- A stop or give-way point on a two-way road counts for both directions in the game. The map knows the right direction. This affects 40 points.
+- The map has no direction for some stop and give-way points on two-way roads. The game gives them to the drivers who reach the nearer end of the road.
 - On 13 km of dual carriageway the two directions overlap by more than one lane. The mapped lane count needs more room than the mapped centre lines give. Oncoming cars can touch your side there.
 - 24 pieces of road, mostly desert tracks, lie past the edge of the map. No route uses them.
 - Bridge and tunnel heights come from layer order.
@@ -16,6 +16,10 @@
 ## Graphics
 
 - Nobody has measured a frame rate on a real graphics card or phone.
+- The city is a model of Dubai, not a copy of each wall. Roads, building outlines and landmark positions come from the map. The game generates windows, balconies and doors from the type and height of a building. Only ten landmarks have their own shape.
+- The free satellite pictures show 10 m per pixel. They give ground colour, roof colour and green areas. They show no lane lines and no facades. Sharper pictures need a paid licence.
+- Trees stand where the satellite sees green. A single small tree on a bare street is missing.
+- Parked cars have flat dark glass without a cabin.
 - Shop signs show invented strokes. Real brands need permission.
 - Shading creases show on some boot lids up close. Dust strips show where side lanes merge.
 - Reference photos guide colours and materials. No photo is in the game, because of licences and the UAE rules on pictures of buildings.
@@ -44,5 +48,5 @@
 
 - See the matrix in `DEPLOYMENT.md`. Store builds need your signing keys and developer accounts.
 - The server has no password reset by email. It needs a reverse proxy for HTTPS.
-- Landmark corrections and direction, stop and give-way signs reach the map after the next map build. Other sign kinds reach the map files and the admin map, but the game does not draw them yet.
+- Landmark and sign corrections reach the game after the next map build. A corrected speed limit sign does not change the limit of the road.
 - `npm audit` reports issues in build tools only (tar, minimatch, semver, domutils). None ships in the game.

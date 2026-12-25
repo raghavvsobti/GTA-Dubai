@@ -55,12 +55,16 @@ export class Actors {
     this.boards(cx, cy);
   }
 
-  /** Overhead direction boards. Text comes from mapped signs. The board position is ours: real gantry positions are not in the data. */
+  /** Overhead direction boards and signs from reviewed corrections. Text comes from mapped signs. The board position is ours: real gantry positions are not in the data. */
   private boards(cx: number, cy: number) {
     const w = this.s.world, want = new Set<string>();
     for (const t of w.tiles.values()) for (const b of t.signs) {
       const e = w.edges.get(b.from), to = w.edges.get(b.to); if (!e || !to || e.cls > 4 || e.flags & EF.TUNNEL || !b.labels.length) continue; const dir = e.b === b.node ? 1 : -1, s = Math.max(2, e.len - (e.cls < 2 ? 90 : 35)), p = w.at(e, dir as 1 | -1, s, 0), d = Math.hypot(p.x - cx, p.y - cy); if (d > 520) continue;
       const key = `${b.from}_${b.to}`; want.add(key); let g = this.signs.get(key); if (!g) { if (this.signs.size > 26) continue; g = this.board(b, e, to); const o = w.at(e, dir as 1 | -1, s, 0); g.userData.at = [o.x, o.y, w.surface(o.x, o.y, o.z).z, o.h]; g.rotation.y = o.h; this.signs.set(key, g); this.group.add(g); } const a = g.userData.at; this.s.p(a[0], a[1], a[2], g.position);
+    }
+    for (const t of w.tiles.values()) for (const q of t.posts ?? []) {
+      if (Math.hypot(q.x - cx, q.y - cy) > 260) continue; const key = `p${q.x}_${q.y}_${q.kind}`; want.add(key); let g = this.signs.get(key);
+      if (!g) { if (this.signs.size > 40) continue; g = signPost(q.kind, q.text); g.userData.at = [q.x, q.y, w.surface(q.x, q.y, w.terrain(q.x, q.y)).z]; g.rotation.y = q.heading; this.signs.set(key, g); this.group.add(g); } const a = g.userData.at; this.s.p(a[0], a[1], a[2], g.position);
     }
     for (const [k, g] of this.signs) if (!want.has(k)) { this.group.remove(g); g.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); const q = m.material as THREE.MeshStandardMaterial; q.map?.dispose(); q.dispose(); } }); this.signs.delete(k); }
   }
@@ -75,3 +79,18 @@ export class Actors {
   private side(e: Edge, to: Edge, node: number) { const end = e.b === node, n = e.x.length, h = end ? Math.atan2(e.y[n - 1] - e.y[n - 2], e.x[n - 1] - e.x[n - 2]) : Math.atan2(e.y[0] - e.y[1], e.x[0] - e.x[1]), s = to.a === node, m = to.x.length, k = Math.min(m - 1, 4), q = s ? Math.atan2(to.y[k] - to.y[0], to.x[k] - to.x[0]) : Math.atan2(to.y[m - 1 - k] - to.y[m - 1], to.x[m - 1 - k] - to.x[m - 1]), d = Math.atan2(Math.sin(q - h), Math.cos(q - h)); return d < -.04 ? 1 : d > .04 ? -1 : 0; }
 }
 const C = new THREE.Color(); export type { Agent };
+
+/** One sign on a post at the roadside. The face looks at the drivers who come towards it, along -x. Shapes follow the UAE signs: red ring, blue square, warning triangle. */
+export function signPost(kind: string, text: string): THREE.Group {
+  const N = 256, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d')!, round = ['speed_limit', 'no_entry', 'no_u_turn', 'no_parking'].includes(kind), write = (s: string, y: number, size: number, wide: number, col: string) => { x.fillStyle = col; x.textAlign = 'center'; x.textBaseline = 'middle'; let f = size; const font = () => { x.font = `700 ${f}px "Readex Pro Variable", Arial, sans-serif`; }; font(); while (x.measureText(s).width > wide && f > 12) { f -= 2; font(); } x.fillText(s, N / 2, y); };
+  const disc = (r: number, col: string) => { x.fillStyle = col; x.beginPath(); x.arc(N / 2, N / 2, r, 0, 7); x.fill(); }, bar = (a: number) => { x.save(); x.translate(N / 2, N / 2); x.rotate(a); x.fillStyle = '#c4161c'; x.fillRect(-104, -13, 208, 26); x.restore(); };
+  if (kind === 'speed_limit') { disc(126, '#c4161c'); disc(98, '#fff'); write(text || '?', 134, 110, 160, '#111'); }
+  else if (kind === 'no_entry') { disc(126, '#c4161c'); x.fillStyle = '#fff'; x.fillRect(38, 106, 180, 44); }
+  else if (kind === 'no_u_turn') { disc(126, '#c4161c'); disc(98, '#fff'); x.strokeStyle = '#111'; x.lineWidth = 22; x.beginPath(); x.moveTo(162, 190); x.lineTo(162, 116); x.arc(128, 116, 34, 0, Math.PI, true); x.lineTo(94, 150); x.stroke(); x.fillStyle = '#111'; x.beginPath(); x.moveTo(64, 146); x.lineTo(124, 146); x.lineTo(94, 188); x.fill(); bar(Math.PI / 4); }
+  else if (kind === 'no_parking') { disc(126, '#c4161c'); disc(98, '#0f4c8a'); bar(Math.PI / 4); }
+  else if (kind === 'warning') { x.fillStyle = '#c4161c'; x.beginPath(); x.moveTo(128, 10); x.lineTo(252, 232); x.lineTo(4, 232); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.moveTo(128, 58); x.lineTo(212, 208); x.lineTo(44, 208); x.fill(); write(text || '!', 168, text ? 34 : 110, 110, '#111'); }
+  else { x.fillStyle = '#0f4c8a'; x.fillRect(0, 0, N, N); x.strokeStyle = '#fff'; x.lineWidth = 8; x.strokeRect(10, 10, N - 20, N - 20); if (kind === 'parking') write('P', text ? 104 : 134, text ? 130 : 180, 200, '#fff'); const l = text.split(/[;\n]/).map(s => s.trim()).filter(Boolean).slice(0, 3); l.forEach((s, i) => write(s, kind === 'parking' ? 208 : 128 + (i - (l.length - 1) / 2) * 62, 52, 216, '#fff')); }
+  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; const g = new THREE.Group(), steel = new THREE.MeshStandardMaterial({ color: 0x8b9297, roughness: .5, metalness: .6 }), post = new THREE.Mesh(new THREE.CylinderGeometry(.038, .038, 2.8, 10), steel), size = round ? .75 : .85;
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshStandardMaterial({ map: tx, roughness: .45, alphaTest: .5, emissive: 0xffffff, emissiveMap: tx, emissiveIntensity: .1 })), back = new THREE.Mesh(round || kind === 'warning' ? new THREE.CircleGeometry(size / 2, kind === 'warning' ? 3 : 28, kind === 'warning' ? Math.PI / 2 : 0) : new THREE.PlaneGeometry(size, size), steel);
+  post.position.y = 1.4; face.position.set(-.055, 2.5, 0); face.rotation.y = -Math.PI / 2; back.position.set(-.045, 2.5, 0); back.rotation.y = Math.PI / 2; post.castShadow = face.castShadow = true; g.add(post, face, back); return g;
+}

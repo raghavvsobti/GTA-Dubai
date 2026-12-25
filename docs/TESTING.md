@@ -6,6 +6,7 @@
 | `npm test` | All tests below except the browser and Python ones |
 | `npm run e2e` | The production build in Chromium, after `npx vite build` |
 | `node tests/e2e/drive.mjs --browser firefox --only start,short` | Start screen, short drive and replay in Firefox. `webkit` runs the engine of Safari |
+| `python tests/test_overrides.py` | Landmark and sign corrections: apply, survive a new import, report stale ones |
 | `python tests/test_update.py` | Map release: compare, refuse, publish, roll back |
 | `python pipeline/update.py validate` | 10 checks on the live map |
 
