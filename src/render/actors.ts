@@ -4,6 +4,7 @@ import type { Agent, Kind, Traffic } from '../core/traffic';
 import { EF, type Edge, type Tile } from '../core/types';
 import type { Library, PropKey } from './library';
 import type { Scene3 } from './scene';
+import { Street } from './street';
 
 const PAINTS = [0xf4f4f2, 0xf4f4f2, 0xe8e8e6, 0x1b1c1e, 0x2a2d30, 0x9aa0a4, 0xb9bcbd, 0x5c6165, 0x7a1417, 0x1d3557, 0x6b5b45, 0x274b3b].map(c => new THREE.Color(c));
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YZX'), V = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1), HIDE = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -14,9 +15,10 @@ interface Set { near: THREE.InstancedMesh; far: THREE.InstancedMesh; lampN: THRE
 export class Actors {
   private group = new THREE.Group(); private cars = new Map<Kind, Set>(); private peds: THREE.InstancedMesh[] = []; private props = new Map<PropKey, { near: THREE.InstancedMesh; far: THREE.InstancedMesh }>(); private sig!: THREE.InstancedMesh; private sigState!: THREE.InstancedBufferAttribute; private sigs: { x: number; y: number; z: number; h: number; c: any; phase: number }[] = [];
   private dirty = true; private px = 1e9; private py = 0; private skyline: THREE.InstancedMesh | null = null; private skyData: number[][] = []; private signs = new Map<string, THREE.Group>(); private landmarks: { o: THREE.Object3D; x: number; y: number; z: number }[] = [];
-  constructor(private s: Scene3, private lib: Library, private seed = 1) { s.scene.add(this.group); s.onTile.push(() => { this.dirty = true; }); s.onDrop.push(k => { this.dirty = true; void k; }); s.onRebase.push(() => { this.dirty = true; for (const l of this.landmarks) s.p(l.x, l.y, l.z, l.o.position); this.sky(); }); this.build(); }
+  /** plants, parked cars, bays and furniture */ readonly street: Street;
+  constructor(private s: Scene3, private lib: Library, private seed = 1) { this.street = new Street(s); s.scene.add(this.group); s.onTile.push(() => { this.dirty = true; }); s.onDrop.push(k => { this.dirty = true; void k; }); s.onRebase.push(() => { this.dirty = true; for (const l of this.landmarks) s.p(l.x, l.y, l.z, l.o.position); this.sky(); }); this.build(); }
 
-  setLibrary(l: Library) { this.group.clear(); this.cars.clear(); this.props.clear(); this.peds = []; this.lib = l; this.build(); this.dirty = true; if (this.skyline) this.group.add(this.skyline); for (const q of this.landmarks) this.group.add(q.o); for (const g of this.signs.values()) this.group.add(g); }
+  setLibrary(l: Library) { if (l.source === 'glb') void this.street.load('./').then(() => { this.dirty = true; }, e => console.warn('street models not used', e)); this.group.clear(); this.cars.clear(); this.props.clear(); this.peds = []; this.lib = l; this.build(); this.dirty = true; if (this.skyline) this.group.add(this.skyline); for (const q of this.landmarks) this.group.add(q.o); for (const g of this.signs.values()) this.group.add(g); }
   private build() {
     const L = this.lib, near = 40, far = 110; for (const k of Object.keys(L.traffic) as Kind[]) { const g = L.traffic[k], lamp = (n: number, q: THREE.BufferGeometry) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); a.setUsage(THREE.DynamicDrawUsage); const c = q.clone(); c.setAttribute('aLamp', a); return [c, a] as const; }, [gn, ln] = lamp(near, g.near), [gf, lf] = lamp(far, g.mid ?? g.far), a = inst(gn, L.trafficMat, near, true), b = inst(gf, L.trafficMat, far, false); this.group.add(a, b); this.cars.set(k, { near: a, far: b, lampN: ln, lampF: lf }); }
     this.peds = L.peds.map(g => { const c = g.clone(); c.setAttribute('aPhase', new THREE.InstancedBufferAttribute(new Float32Array(48), 1)); const o = inst(c, L.pedMat, 48, true); this.group.add(o); return o; });
@@ -31,7 +33,7 @@ export class Actors {
   private mat(x: number, y: number, z: number, h: number, pitch = 0, roll = 0) { E.set(roll, h, pitch); return M.compose(this.s.p(x, y, z, V), Q.setFromEuler(E), ONE); }
 
   update(tr: Traffic | null, camX: number, camY: number, dt: number) {
-    void dt; if (this.dirty || Math.hypot(camX - this.px, camY - this.py) > 40) { this.dirty = false; this.px = camX; this.py = camY; this.place(camX, camY); this.sky(); }
+    void dt; this.street.update(); if (this.dirty || Math.hypot(camX - this.px, camY - this.py) > 40) { this.dirty = false; this.px = camX; this.py = camY; this.place(camX, camY); this.sky(); }
     const n = new Map<Kind, [number, number]>(), blink = performance.now() % 700 < 350 ? 1 : 0, night = this.lib.night[0]?.value ?? 0;
     for (const a of tr?.agents ?? []) {
       const s = this.cars.get(a.kind)!, c = n.get(a.kind) ?? n.set(a.kind, [0, 0]).get(a.kind)!, d = Math.hypot(a.x - camX, a.y - camY), near = d < 85 && c[0] < s.near.instanceMatrix.count, o = near ? s.near : s.far, i = near ? c[0]++ : c[1]++; if (i >= o.instanceMatrix.count) continue;
@@ -45,7 +47,7 @@ export class Actors {
   private place(cx: number, cy: number) {
     const S = this.s, R = Math.min(S.tier.radius, 1500), lists: Record<string, [number, number, number, number, number][]> = { palm: [], lamp: [], lampShort: [], busStop: [] }, w = S.world; this.sigs = [];
     for (const t of w.tiles.values()) {
-      if (Math.max(Math.abs(t.ox + 500 - cx), Math.abs(t.oy + 500 - cy)) > R + 500) continue; const add = (k: string, l: Tile['lamps']) => { for (const p of l) { const x = p.x + t.ox, y = p.y + t.oy, d = Math.hypot(x - cx, y - cy); if (d < R * (k === 'busStop' ? .5 : 1)) lists[k === 'lamp' && p.k ? 'lampShort' : k].push([d, x, y, w.terrain(x, y) + p.o, p.h]); } }; add('palm', t.palms); add('lamp', t.lamps); add('busStop', t.bus);
+      if (Math.max(Math.abs(t.ox + 500 - cx), Math.abs(t.oy + 500 - cy)) > R + 500) continue; const add = (k: string, l: Tile['lamps']) => { for (const p of l) { const x = p.x + t.ox, y = p.y + t.oy, d = Math.hypot(x - cx, y - cy); if (d < R * (k === 'busStop' ? .5 : 1)) lists[k === 'lamp' && p.k ? 'lampShort' : k].push([d, x, y, w.terrain(x, y) + p.o, p.h]); } }; if (!this.street.ready) add('palm', t.palms); add('lamp', t.lamps); add('busStop', t.bus);
       for (const c of t.signals) for (const a of c.ap) { const e = w.edges.get(a.edge); if (!e || this.sigs.length >= 160) continue; const p = w.at(e, a.dir, a.s, e.hw + .9), d = Math.hypot(p.x - cx, p.y - cy); if (d < 500) this.sigs.push({ x: p.x, y: p.y, z: w.surface(p.x, p.y, p.z).z, h: p.h, c, phase: a.phase }); }
     }
     for (const [k, l] of Object.entries(lists)) { l.sort((a, b) => a[0] - b[0]); const o = this.props.get(k as PropKey)!, cap = o.near.instanceMatrix.count, fc = o.far.instanceMatrix.count; let i = 0, j = 0; for (const [d, x, y, z, h] of l) { const m = this.mat(x, y, z, h + (k === 'palm' ? x * 7 : 0)); if (k === 'palm') { const q = .8 + ((x * 13.7 + y * 3.1) % 1 + 1) % 1 * .45; m.scale(new THREE.Vector3(q, q, q)); } if (d < 170 && i < cap) o.near.setMatrixAt(i++, m); else if (j < fc) o.far.setMatrixAt(j++, m); } o.near.count = i; o.far.count = j; o.near.instanceMatrix.needsUpdate = o.far.instanceMatrix.needsUpdate = true; }

@@ -18,17 +18,17 @@ const home = (w: World, t: Tile, x: number, y: number) => w.buildingsNear(x, y).
 
 test('parked cars stand clear of lanes, junctions, crossings, houses and each other', async () => {
   for (const k of KEYS) {
-    const t = await loadTile(k), s = t.street!, w = new World(); w.add(t); const near = (x: number, y: number, r: number) => t.edges.filter(e => real(e) && !(Math.min(...e.x) > x + 20 || Math.max(...e.x) < x - 20 || Math.min(...e.y) > y + 20 || Math.max(...e.y) < y - 20) && dist(e, x, y) < e.hw + r); expect(s.cars.n, k).toBeGreaterThan(50);
+    const t = await loadTile(k), s = t.street!, w = new World(); w.add(t); const boxes = t.edges.filter(real).map(e => ({ e, x0: Math.min(...e.x) - 20, x1: Math.max(...e.x) + 20, y0: Math.min(...e.y) - 20, y1: Math.max(...e.y) + 20 })), near = (x: number, y: number, r: number) => boxes.filter(b => x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1 && dist(b.e, x, y) < b.e.hw + r).map(b => b.e); expect(s.cars.n, k).toBeGreaterThan(50);
     const nodes = new Map<number, { n: number; x: number; y: number }>(); for (const e of t.edges) for (const [id, i] of [[e.a, 0], [e.b, e.x.length - 1]]) { const q = nodes.get(id) ?? nodes.set(id, { n: 0, x: e.x[i], y: e.y[i] }).get(id)!; q.n++; } const junctions = [...nodes.values()].filter(q => q.n > 2), byId = new Map(t.edges.map(e => [e.id, e]));
     const cross = t.crossings.map(c => { const e = byId.get(c.edge)!, p = w.at(e, 1, c.s, 0); return { ...p, hw: e.hw }; }), all: number[][] = [];
     each(s.cars, CAR, (d, o) => {
       const x = t.ox + d[o], y = t.oy + d[o + 1], [l, wd] = DIMS[CAR_KINDS[d[o + 5]]], roads = near(x, y, 4);
       expect(outline(x, y, d[o + 3], l, wd, (px, py) => roads.every(e => dist(e, px, py) > e.hw - .02)), `${k} car in a lane at ${x.toFixed(1)} ${y.toFixed(1)}`).toBe(true);
       expect(outline(x, y, d[o + 3], l, wd, (px, py) => !home(w, t, px, py)), `${k} car in a house at ${x.toFixed(1)} ${y.toFixed(1)}`).toBe(true);
-      for (const j of junctions) expect(Math.hypot(j.x - x, j.y - y)).toBeGreaterThan(8); for (const c of cross) { const a = Math.hypot(c.x - x, c.y - y); if (a < c.hw + 4) expect(a).toBeGreaterThan(5); }
+      expect(Math.min(1e9, ...junctions.map(j => Math.hypot(j.x - x, j.y - y))), `${k} car at a junction`).toBeGreaterThan(8); expect(Math.min(1e9, ...cross.map(c => Math.hypot(c.x - x, c.y - y))), `${k} car on a crossing`).toBeGreaterThan(5);
       all.push([x, y, d[o + 3], l, wd]);
     });
-    all.sort((a, b) => a[0] - b[0]); for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length && all[j][0] - all[i][0] < 5.6; j++) if (Math.abs(all[j][1] - all[i][1]) < 5.6) { const a = all[i], b = all[j]; expect(boxHit(a[0], a[1], a[2], a[3] - .1, a[4] - .1, b[0], b[1], b[2], b[3] - .1, b[4] - .1), `${k} two cars in one place`).toBeNull(); }
+    all.sort((a, b) => a[0] - b[0]); for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length && all[j][0] - all[i][0] < 5.6; j++) if (Math.abs(all[j][1] - all[i][1]) < 5.6) { const a = all[i], b = all[j]; if (boxHit(a[0], a[1], a[2], a[3] - .1, a[4] - .1, b[0], b[1], b[2], b[3] - .1, b[4] - .1)) expect.fail(`${k} two cars in one place at ${a[0].toFixed(1)} ${a[1].toFixed(1)}`); }
   }
 });
 

@@ -1,0 +1,122 @@
+import * as THREE from 'three';
+import { env } from './materials';
+import { maps, SETS } from './textures';
+
+/** Materials for things that stand still: plants, tree pictures, street furniture, parked cars and painted bays. All follow the shared uniforms in `env`. */
+const flat = (r: number, g: number, b: number, a: number, srgb: boolean) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, a]), 1, 1); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return { value: t as THREE.Texture }; };
+/** From pipeline/blender/build.sh: colour with alpha, then normal x, normal y, light through the leaf, occlusion. */
+export const plantMaps = { leafC: flat(90, 110, 60, 0, true), leafD: flat(128, 128, 0, 255, false), treeC: flat(90, 110, 60, 0, true), treeD: flat(128, 128, 0, 255, false) };
+/** Side length in metres of the square picture of each tree, in the order of TREES in pipeline/blender/plants.py. */
+const PICTURE = [9.6, 9.0, 8.4, 8.0];
+/** The place the near lists were made for, in render space. Tree pictures closer than uCut hide, because the real tree stands there. */
+export const near = { uCentre: { value: new THREE.Vector2() }, uCut: { value: 110 } };
+
+const HEAD = 'uniform float uNight,uWet,uTime,uDust;uniform vec3 uSunDir,uFogSun;varying vec3 vW;\n';
+const FOG = /* glsl */`
+#ifdef USE_FOG
+{float f=1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth);vec3 vd=normalize(vW-cameraPosition);float s=max(dot(vd,uSunDir),0.);outgoingLight=mix(min(outgoingLight,vec3(14.)),fogColor+uFogSun*(s*s*s*.35+pow(s,24.)*.65),f);}
+#endif
+`;
+const NOISE = 'float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float n1(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}\n';
+type Part = Record<string, string>;
+/** Adds code after the chunks of a standard material. A key that starts with = replaces the chunk. */
+function build(m: THREE.MeshStandardMaterial, key: string, headV: string, headF: string, v: Part, f: Part, uniforms: Record<string, { value: unknown }> = {}) {
+  const put = (src: string, p: Part) => { for (const k in p) { const c = `#include <${k.replace('=', '')}>`; if (!src.includes(c)) throw new Error(`${key}: no ${c}`); src = src.replace(c, () => k[0] === '=' ? p[k] : `${c}\n${p[k]}`); } return src; };
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, env, uniforms);
+    s.vertexShader = HEAD + headV + put(s.vertexShader, { project_vertex: '#if defined(USE_BATCHING)\nvW=(modelMatrix*batchingMatrix*vec4(transformed,1.)).xyz;\n#elif defined(USE_INSTANCING)\nvW=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;\n#else\nvW=(modelMatrix*vec4(transformed,1.)).xyz;\n#endif', ...v });
+    s.fragmentShader = HEAD + NOISE + TONE + headF + put(s.fragmentShader, { ...f, '=opaque_fragment': `${FOG}#include <opaque_fragment>`, '=fog_fragment': '' });
+  };
+  m.customProgramCacheKey = () => key + (m.alphaToCoverage ? 1 : 0); return m;
+}
+/** Seed and colour of an object in a batch. */
+const INST = 'vI=getBatchingColor(getIndirectIndex(gl_DrawID));';
+/** The whole plant leans in slow gusts, leaves flutter. Leaf cards carry their share of movement in aLeaf.r. */
+const WIND = /* glsl */`{float t=uTime,s=vI.a*40.,g=.55+.45*sin(t*.31+s*.1)*sin(t*.17+1.),h=max(0.,position.y);
+transformed.xz+=vec2(sin(t*.83+s),cos(t*.71+s*1.3))*h*h*.0011*g;
+transformed+=aLeaf.r*vec3(sin(t*2.3+position.x*1.3+s),sin(t*2.9+position.z*1.9+s*1.7)*.8,sin(t*2.1+position.y*1.7+s*.7))*.042*g;}`;
+/** Smaller copies of a leaf picture lose thin leaflets, so alpha grows with distance. */
+const CUT = (tex: string, size: string) => /* glsl */`vec4 L=texture2D(${tex},vL);{vec2 a=dFdx(vL)*${size},b=dFdy(vL)*${size};float mip=max(0.,.5*log2(max(max(dot(a,a),dot(b,b)),1e-6)));L.a*=1.+mip*.28;}`;
+/** The pictures are bright so that they compress well. Real leaves in Dubai are dusty olive: about 0.07, 0.09, 0.04 linear. Flowers and dry leaves keep more of their light. */
+const TONE = 'vec3 tone(vec3 c){float l=dot(c,vec3(.3,.6,.1)),g=smoothstep(-.02,.12,(c.g-c.r*.82)/(c.g+c.r+.001));return mix(c*.8,mix(c,vec3(l),.16)*clamp(.70-l*1.25,.42,.66),g);}\n';
+const EDGE = /* glsl */`
+#ifdef SOFT_EDGE
+ L.a=clamp((L.a-.45)/max(fwidth(L.a),.001)+.5,0.,1.);if(L.a<.03)discard;
+#else
+ if(L.a<.45)discard;L.a=1.;
+#endif
+`;
+/** Sunlight that shines through thin leaves towards the eye, shadows included. */
+const THROUGH = /* glsl */`{float b=max(0.,dot(normal,-directLight.direction)),e=pow(max(0.,dot(geometryViewDir,-directLight.direction)),3.);reflectedLight.directDiffuse+=directLight.color*diffuseColor.rgb*vec3(1.12,1.1,.55)*gThin*(b*.30+.06+e*.5)*RECIPROCAL_PI*THIN;}`;
+const SHADE = 'reflectedLight.indirectDiffuse*=mix(.3,1.15,gOcc);reflectedLight.indirectSpecular*=gOcc*gOcc;reflectedLight.directDiffuse*=mix(.55,1.,gOcc);reflectedLight.directSpecular=min(reflectedLight.directSpecular*.35*gOcc,vec3(.35));' /* a card seen from the edge must not flash white */;
+/** Street lamps do not light single objects, so plants and cars get a little warm light at night, as the pavement does. */
+const LAMPS = 'totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.74,.44)*.13*uNight;';
+const TINT = 'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.36,.28,.19)*(.4+dot(diffuseColor.rgb,vec3(.6))),uDust*.35);diffuseColor.rgb*=1.-.28*uWet;';
+
+export function plantMaterial(soft: boolean): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, shadowSide: THREE.DoubleSide, roughness: .62, alphaToCoverage: soft }); if (soft) m.defines = { ...m.defines, SOFT_EDGE: 1 };
+  return build(m, 'dd-plant', 'attribute vec3 aLeaf;varying vec3 vA;varying vec2 vL;varying vec4 vI;\n', 'varying vec3 vA;varying vec2 vL;varying vec4 vI;uniform sampler2D leafC,leafD;float gThin,gOcc;\n#define THIN 1.7\n', { begin_vertex: `vA=aLeaf;vL=uv;${INST}${WIND}`, '=color_vertex': '' }, {
+    '=color_fragment': '', map_fragment: `${CUT('leafC', '2048.')}${EDGE}vec4 D=texture2D(leafD,vL);gThin=D.z*vA.b;gOcc=vA.g*mix(.55,1.,D.w);diffuseColor=vec4(tone(L.rgb)*mix(vec3(1.),vI.rgb,step(.2,vA.b)),L.a);${TINT}`,
+    roughnessmap_fragment: 'roughnessFactor=mix(mix(.9,.58,step(.6,vA.b)),.32,uWet*.7);',
+    // Card normals point out of the crown on both sides, so the back is not turned around.
+    '=normal_fragment_begin': 'float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;',
+    '=normal_fragment_maps': /* glsl */`{vec3 p1=dFdx(-vViewPosition),p2=dFdy(-vViewPosition);vec2 u1=dFdx(vL),u2=dFdy(vL);vec3 c2=cross(p2,normal),c1=cross(normal,p1),T=c2*u1.x+c1*u2.x,B=c2*u1.y+c1*u2.y;float k=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-20));vec2 n=D.xy*2.-1.;normal=normalize(normal+(T*n.x-B*n.y)*k*.75);}`,
+    lights_fragment_begin: THROUGH, aomap_fragment: SHADE, emissivemap_fragment: LAMPS,
+  }, { leafC: plantMaps.leafC, leafD: plantMaps.leafD });
+}
+/** Shadows of leaf cards need the same wind and the same holes. */
+export function plantDepth(): THREE.MeshDepthMaterial {
+  const m = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide });
+  m.onBeforeCompile = s => { Object.assign(s.uniforms, { uTime: env.uTime, leafC: plantMaps.leafC }); s.vertexShader = `uniform float uTime;attribute vec3 aLeaf;varying vec2 vL;\n` + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\nvec4 vI;vL=uv;${INST}${WIND}`); s.fragmentShader = 'uniform sampler2D leafC;varying vec2 vL;\n' + s.fragmentShader.replace('#include <map_fragment>', `${CUT('leafC', '2048.')}if(L.a<.4)discard;`); };
+  m.customProgramCacheKey = () => 'dd-plant-depth'; return m;
+}
+
+/** Trees far away: a picture that turns to the camera. Attributes: iP place and scale, iQ kind, seed. */
+export function pictureMaterial(soft: boolean): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .7, alphaToCoverage: soft }); if (soft) m.defines = { ...m.defines, SOFT_EDGE: 1 }; const [a, b, c, d] = PICTURE.map(v => v.toFixed(1));
+  return build(m, 'dd-tree-far', 'attribute vec4 iP;attribute vec2 iQ;uniform vec2 uCentre;uniform float uCut;varying vec2 vL;varying vec3 vR,vF;varying float vS;\n', 'varying vec2 vL;varying vec3 vR,vF;varying float vS;uniform sampler2D treeC,treeD;float gThin,gOcc;\n#define THIN .9\n', {
+    begin_vertex: /* glsl */`{vec3 c=iP.xyz;vec2 e=cameraPosition.xz-c.xz;e/=max(length(e),.01);vF=vec3(e.x,0.,e.y);vR=vec3(vF.z,0.,-vF.x);vS=iQ.y;float q=(iQ.x<.5?${a}:iQ.x<1.5?${b}:iQ.x<2.5?${c}:${d})*iP.w;
+transformed=c+vR*position.x*q+vec3(0.,position.y*q-.12*iP.w,0.);if(distance(c.xz,uCentre)<uCut)transformed=vec3(0.,-9999.,0.);
+vL=vec2((iQ.x+.004+(position.x+.5)*.992)*.25,(floor(fract(iQ.y*7.)*2.)+.996-position.y*.992)*.5);}`,
+  }, {
+    map_fragment: `${CUT('treeC', 'vec2(2048.,1024.)')}${EDGE}vec4 D=texture2D(treeD,vL);gThin=D.z;gOcc=D.w;diffuseColor=vec4(tone(L.rgb)*(.9+.2*fract(vS*13.)),L.a);${TINT}`, '=normal_fragment_begin': 'float faceDirection=1.;vec3 normal,nonPerturbedNormal;{vec2 n=D.xy*2.-1.;normal=normalize((viewMatrix*vec4(vR*n.x+vec3(0.,n.y,0.)+vF*sqrt(max(0.,1.-dot(n,n))),0.)).xyz);nonPerturbedNormal=normal;}', '=normal_fragment_maps': '',
+    lights_fragment_begin: THROUGH, aomap_fragment: SHADE, emissivemap_fragment: LAMPS,
+  }, { treeC: plantMaps.treeC, treeD: plantMaps.treeD, ...near });
+}
+
+/** Street furniture. Part 1 glows at night, part 5 takes the colour of the instance. */
+export function thingMaterial(): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide });
+  return build(m, 'dd-thing', 'attribute vec3 aORM;attribute float aGlow;varying vec3 vO;varying float vG;varying vec4 vI;\n', 'varying vec3 vO;varying float vG;varying vec4 vI;\n', { '=color_vertex': `${INST}vO=aORM;vG=aGlow;vColor=vec4(color.rgb*(aGlow>4.5?vI.rgb:vec3(1.)),1.);` }, {
+    color_fragment: `{float up=smoothstep(.3,.9,inverseTransformDirection(normalize(vNormal),viewMatrix).y),d=n1(vW.xz*2.+vW.y)*.5+.5;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.36,.29,.2),(.10+.14*up+uDust*.3)*d);}diffuseColor.rgb*=1.-.22*uWet;`,
+    roughnessmap_fragment: 'roughnessFactor=mix(vO.y,min(vO.y,.3),uWet*.6);', metalnessmap_fragment: 'metalnessFactor=vO.z;', aomap_fragment: 'reflectedLight.indirectSpecular*=vO.x*vO.x;', emissivemap_fragment: `${LAMPS}if(vG>.5&&vG<1.5)totalEmissiveRadiance+=vec3(1.,.8,.52)*uNight*mix(.5,4.,smoothstep(.2,.9,diffuseColor.g));`,
+  });
+}
+
+/** Parked cars use the traffic models with lamps off. The seed decides how dusty a car is: some have stood for weeks. */
+export function parkedMaterial(): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, envMapIntensity: 1.6 });
+  return build(m, 'dd-parked', 'attribute vec3 aORM;attribute float aPart;varying vec3 vO;varying vec4 vI;\n', 'varying vec3 vO;varying vec4 vI;\n', { '=color_vertex': `${INST}vO=aORM;vColor=vec4(color.rgb*(abs(aPart-1.)<.5?vI.rgb:vec3(1.)),1.);` }, {
+    color_fragment: `float dirt;{vec3 w=inverseTransformDirection(normalize(vNormal),viewMatrix);dirt=clamp(vI.a*vI.a*vI.a*vI.a*(.12+.45*smoothstep(.2,.95,w.y))+uDust*.4,0.,.75)*(.6+.4*n1(vW.xz*3.+vW.y*2.))*(1.-.7*uWet);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.40,.32,.22),dirt*.62);}`,
+    roughnessmap_fragment: 'roughnessFactor=mix(min(vO.y,max(.2,vO.y*.75)),.7,dirt*.8);', metalnessmap_fragment: 'metalnessFactor=vO.z*(1.-dirt);', aomap_fragment: 'reflectedLight.indirectDiffuse*=vO.x;reflectedLight.indirectSpecular*=vO.x*vO.x;', emissivemap_fragment: LAMPS.replace('.13', '.055'),
+  });
+}
+
+/** Marked parking bays. aSize: width and length in metres, seed. aKind 1 is the concrete wheel stop, 2 the sandy shoulder. */
+export function bayMaterial(): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+  return build(m, 'dd-bay', 'attribute vec3 aSize;attribute float aKind;varying vec3 vP,vZ;varying float vK;\n', 'varying vec3 vP,vZ;varying float vK;uniform sampler2D t_asphalt,n_asphalt;float gR;\n', { begin_vertex: 'vP=vec3(position.x*aSize.y,position.y,position.z*aSize.x);vZ=aSize;vK=aKind;' }, {
+    map_fragment: /* glsl */`{vec2 p=vW.xz;vec3 a=texture2D(t_asphalt,p/4.).rgb/vec3(${SETS.asphalt.mean.join(',')});vec4 q=texture2D(n_asphalt,p/4.);gR=q.z;float big=n1(p*.21),mid=n1(p*1.7),e=fwidth(vP.z)+.004,ex=fwidth(vP.x)+.004;
+vec3 c=vec3(.118,.112,.104)*a*(.82+.36*big);c=mix(c,vec3(.30,.245,.17),smoothstep(.5,.95,mid)*.35);
+/* oil under the engine */ float oil=smoothstep(.55,.1,length((vP.xz-vec2(vZ.y*.24,0.))*vec2(.8,1.1)+(mid-.5)*.35))*step(.45,fract(vZ.z*17.));c*=1.-.5*oil;gR=mix(gR,.5,oil*.6);
+float side=1.-smoothstep(.055-e,.055+e,vZ.x*.5-abs(vP.z)),back=1.-smoothstep(.10-ex,.10+ex,vZ.y*.5-vP.x),wear=smoothstep(.12,.46,n1(p*9.)*.55+n1(p*2.3)*.45+.12*fract(vZ.z*31.)),w=max(side,back)*step(-vZ.y*.5+.25,vP.x)*wear;
+c=mix(c,vec3(.60,.59,.55)*(.8+.3*mid),w*.9);if(vK>1.5){float q=clamp(-vP.y/.3,0.,1.);c=mix(c,vec3(.36,.30,.22)*(.75+.3*mid)*mix(vec3(1.),a,.5),smoothstep(0.,.35,q+(mid-.5)*.3));}else if(vK>.5)c=vec3(.46,.43,.38)*(.75+.4*mid);
+diffuseColor.rgb=mix(c,vec3(.42,.33,.22),uDust*.4*mid)*(1.-.45*uWet);}`,
+    roughnessmap_fragment: 'roughnessFactor=mix(gR,.22,uWet*smoothstep(.35,.7,n1(vW.xz*.6)));', emissivemap_fragment: LAMPS,
+  }, { t_asphalt: maps.t_asphalt, n_asphalt: maps.n_asphalt });
+}
+
+/** Street names on the blue boards. aCell picks the row and column in the shared picture. */
+export function nameMaterial(map: THREE.Texture): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ map, roughness: .35 }); return build(m, 'dd-name', 'attribute vec2 aCell;\n', '', { uv_vertex: 'vMapUv=vec2((uv.x+aCell.x)*.5,1.-(1.-uv.y+aCell.y)*.15625);' }, { emissivemap_fragment: 'totalEmissiveRadiance+=diffuseColor.rgb*.25*uNight;' });
+}

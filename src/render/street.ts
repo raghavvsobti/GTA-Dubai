@@ -1,0 +1,115 @@
+import * as THREE from 'three';
+import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+import { CAR_KINDS, Item } from '../core/parked';
+import { gltfLoader, loadModelFile } from './models/load';
+import type { Scene3 } from './scene';
+import { bayMaterial, nameMaterial, near, parkedMaterial, pictureMaterial, plantDepth, plantMaps, plantMaterial, thingMaterial } from './streetMat';
+
+/** File name of each plant and thing, in the order of Item. */
+const PLANTS = ['datePalm', 'washingtonia', 'ghaf', 'neem', 'bougainvillea', 'hedge', 'shrub', 'flowers'] as const;
+const THINGS: Partial<Record<Item, string>> = { [Item.BIN]: 'bin', [Item.BENCH]: 'bench', [Item.FEEDER]: 'feeder', [Item.BOLLARD]: 'bollard', [Item.METER]: 'meter', [Item.BARRIER]: 'barrier', [Item.PLANTER]: 'planter', [Item.DISH]: 'dish', [Item.NAME_SIGN]: 'nameSign', [Item.AWNING]: 'awning' };
+/** These come from props.glb. */
+const SHARED: Partial<Record<Item, string>> = { [Item.CONE]: 'cone', [Item.AC]: 'acCluster', [Item.TANK]: 'waterTank' };
+const lin = (l: number[]) => l.map(c => new THREE.Color(c));
+/** Dubai drives white. The order fits PAINT in streetLayout.ts. */
+const PAINTS = lin([0xd8d8d5, 0xd2cdc1, 0xb7bbbe, 0x7d8184, 0x393c40, 0x141517, 0x74161a, 0x1c3150, 0xa8946f, 0x25463a]);
+const CLOTH = lin([0x1f5a3c, 0x7a1f22, 0x1f3f6d, 0xd9cdb0, 0xb0602a, 0x2f2f33]), PLASTIC = lin([0xe0571a, 0xe9e7e0]);
+const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YZX'), P = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Vector4();
+
+/** One draw call for many shapes. Every object picks its shape and level of detail, and those out of view are skipped. */
+class Batch {
+  readonly mesh: THREE.BatchedMesh; private n = 0; private was = 0;
+  constructor(geos: THREE.BufferGeometry[], mat: THREE.Material, readonly cap: number) {
+    let v = 0, i = 0; for (const g of geos) { v += g.attributes.position.count; i += g.index!.count; }
+    const b = this.mesh = new THREE.BatchedMesh(cap, v, i, mat); for (const g of geos) b.addGeometry(g); for (let k = 0; k < cap; k++) { b.addInstance(0); b.setVisibleAt(k, false); } b.setColorAt(0, C.set(1, 1, 1, 0)); b.sortObjects = false; b.frustumCulled = false; b.castShadow = b.receiveShadow = true; b.visible = false;
+  }
+  begin() { this.n = 0; }
+  add(shape: number, m: THREE.Matrix4, c: THREE.Vector4) { const k = this.n; if (k >= this.cap) return; this.n++; const b = this.mesh; b.setMatrixAt(k, m); b.setGeometryIdAt(k, shape); b.setColorAt(k, c); if (k >= this.was) b.setVisibleAt(k, true); }
+  end() { for (let k = this.n; k < this.was; k++) this.mesh.setVisibleAt(k, false); this.was = this.n; this.mesh.visible = this.n > 0; }
+  get count() { return this.n; }
+}
+
+/** Draws plants, parked cars, bays and street furniture round the camera. The layout comes with each tile, see streetLayout.ts. */
+export class Street {
+  readonly group = new THREE.Group(); ready = false; /** road names by index, from the road graph */ names: readonly (readonly string[])[] = [];
+  private plants!: Batch; private things!: Batch; private cars!: Batch; private bays!: THREE.InstancedMesh; private boards!: THREE.InstancedMesh; private far!: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.Material>; private farCap = 0;
+  private px = 1e9; private py = 0; private rev = -1; private dirty = true; private carShape: number[][] = []; private thingShape = new Map<number, [number, number]>(); private canvas: HTMLCanvasElement | null = null; private written = '-';
+  constructor(private s: Scene3) { s.scene.add(this.group); const d = () => { this.dirty = true; }; s.onTile.push(d); s.onDrop.push(d); s.onRebase.push(d); }
+
+  /** Loads the models and pictures. Until then, and if a file is missing, the game draws its simple palms. */
+  async load(base: string) {
+    if (this.ready) return; const T = this.s.tier, soft = T.msaa, keys = ['leafC', 'leafD', 'treeC', 'treeD'] as const, url = (f: string) => new URL(`${base}assets/plants/${f}`, document.baseURI).href;
+    const ktx = new KTX2Loader().setTranscoderPath(new URL(`${base}assets/textures/basis/`, document.baseURI).href).setWorkerLimit(1).detectSupport(this.s.renderer);
+    const [plants, street, props, traffic, ...tex] = await Promise.all([gltfLoader().loadAsync(url('plants.glb')), gltfLoader().loadAsync(url('street.glb')), loadModelFile('props'), loadModelFile('traffic'), ...['leaf_color', 'leaf_data', 'tree_color', 'tree_data'].map(f => ktx.loadAsync(url(`${f}.ktx2`)))]);
+    tex.forEach((t, i) => { t.colorSpace = i % 2 ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.anisotropy = Math.min(4, T.aniso); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true; plantMaps[keys[i]].value = t; }); ktx.dispose();
+    const pick = (g: { scene: THREE.Group }, name: string, map: Record<string, string>) => { const o = g.scene.getObjectByName(name) as THREE.Mesh | undefined; if (!o?.geometry) throw new Error(`no model ${name}`); const r = new THREE.BufferGeometry(); for (const [to, from] of Object.entries(map)) { const a = from.split('|').map(k => o.geometry.attributes[k]).find(Boolean); if (!a) throw new Error(`${name} has no ${from}`); r.setAttribute(to, plain(a)); } r.setIndex(o.geometry.index); o.updateWorldMatrix(true, false); r.applyMatrix4(o.matrixWorld); r.computeBoundingSphere(); r.computeBoundingBox(); return r; };
+    const LEAF = { position: 'position', normal: 'normal', uv: 'uv', aLeaf: 'color' }, THING = { position: 'position', normal: 'normal', color: 'color', aORM: '_orm|aORM', aGlow: '_part|aPart' }, CAR = { position: 'position', normal: 'normal', color: 'color', aORM: 'aORM|_orm', aPart: 'aPart|_part' };
+    const leafy: THREE.BufferGeometry[] = []; for (const p of PLANTS) for (const l of ['near', 'mid', 'far']) leafy.push(pick(plants, `${p}_${leafy.length < 12 && l === 'far' ? 'mid' : l}`, LEAF));
+    const k = Math.max(.4, T.props / 700); this.plants = new Batch(leafy, plantMaterial(soft), Math.round(2600 * k)); this.plants.mesh.customDepthMaterial = plantDepth();
+    const things: THREE.BufferGeometry[] = []; for (const [src, list] of [[street, THINGS], [props, SHARED]] as const) for (const [i, n] of Object.entries(list)) { this.thingShape.set(+i, [things.length, things.length + 1]); things.push(pick(src, `${n}_near`, THING), pick(src, `${n}_far`, THING)); } this.things = new Batch(things, thingMaterial(), Math.round(1400 * k));
+    const cars: THREE.BufferGeometry[] = []; for (const c of CAR_KINDS) { this.carShape.push([cars.length, cars.length + 1, cars.length + 2]); for (const l of ['near', 'mid', 'far']) cars.push(pick(traffic, `${c}_${l}`, CAR)); } this.cars = new Batch(cars, parkedMaterial(), Math.round(1500 * k));
+    const nb = Math.round(1100 * k); this.bays = new THREE.InstancedMesh(bayGeometry(nb), bayMaterial(), nb); this.bays.receiveShadow = true; this.bays.frustumCulled = false; this.bays.renderOrder = 1;
+    this.far = new THREE.Mesh(new THREE.InstancedBufferGeometry(), pictureMaterial(soft)); this.far.frustumCulled = false; this.far.receiveShadow = true; this.grow(3000);
+    const cv = this.canvas = document.createElement('canvas'); cv.width = cv.height = 1024; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = T.aniso; this.boards = new THREE.InstancedMesh(boardGeometry(), nameMaterial(tx), 12); this.boards.frustumCulled = false; this.boards.count = 0;
+    this.group.add(this.plants.mesh, this.things.mesh, this.cars.mesh, this.bays, this.far, this.boards); this.ready = this.dirty = true;
+  }
+  private grow(n: number) {
+    this.farCap = n; this.far.geometry.dispose(); const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-.5, 0, 0, .5, 0, 0, .5, 1, 0, -.5, 1, 0]), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+    g.setAttribute('iP', new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4)); g.setAttribute('iQ', new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2)); g.instanceCount = 0; this.far.geometry = g;
+  }
+
+  private mat(x: number, y: number, z: number, h: number, pitch = 0, roll = 0, sx = 1, sy = 1, sz = 1) { this.s.p(x, y, z, P); return M.compose(P, Q.setFromEuler(E.set(-roll, h, pitch)), S.set(sx, sy, sz)); }
+  /** Looks again when the camera moved 8 m, a tile came or went, or cars had to make room. */
+  update() {
+    if (!this.ready) return; const s = this.s, c = s.camera.position, x = c.x + s.ox, y = s.oy - c.z, w = s.world.parked, all = this.dirty || this.rev !== w.rev; if (!all && Math.hypot(x - this.px, y - this.py) < 8) return;
+    if (all) this.trees(); this.dirty = false; this.rev = w.rev; this.px = x; this.py = y; this.place(x, y);
+  }
+  /** Pictures of every tree in the loaded tiles. */
+  private trees() {
+    const s = this.s, each = (f: (ox: number, oy: number, d: Float32Array, o: number) => void) => { for (const t of s.world.tiles.values()) if (t.street) { const q = t.street.items; for (let i = 0; i < q.n; i++) if (!q.off[i] && q.d[i * 7 + 5] <= Item.NEEM) f(t.ox, t.oy, q.d, i * 7); } };
+    let n = 0; each(() => { n++; }); if (n > this.farCap) this.grow(Math.ceil(n * 1.3)); const g = this.far.geometry, a = g.attributes.iP as THREE.InstancedBufferAttribute, b = g.attributes.iQ as THREE.InstancedBufferAttribute;
+    n = 0; each((ox, oy, d, o) => { a.setXYZW(n, ox + d[o] - s.ox, d[o + 2], s.oy - oy - d[o + 1], d[o + 4]); b.setXY(n++, d[o + 5], d[o + 6]); }); g.instanceCount = n; a.needsUpdate = b.needsUpdate = true;
+  }
+  private place(x: number, y: number) {
+    const s = this.s, w = s.world.parked, k = Math.min(1.45, .25 + s.tier.props * .00107), few = Math.min(1, s.tier.props / 560), [A, B, D] = [this.plants, this.things, this.cars], cut = 105 * k; near.uCut.value = cut; near.uCentre.value.set(x - s.ox, s.oy - y); A.begin(); B.begin(); D.begin();
+    const signs: number[][] = [], leaf = (type: number, lod: number, m: THREE.Matrix4, seed: number) => { const v = .88 + seed * .24, u = (seed * 7.3) % 1; A.add(type * 3 + lod, m, C.set(v * (.94 + u * .14), v, v * (.9 + u * .1), seed)); };
+    w.each('items', x, y, 215 * k, (t, d, o) => {
+      const px = t.ox + d[o], py = t.oy + d[o + 1], r = Math.hypot(px - x, py - y), type = d[o + 5], seed = d[o + 6], h = d[o + 3], q = d[o + 4];
+      if (type <= Item.NEEM) { if (r < cut) leaf(type, r < 30 * k ? 0 : 1, this.mat(px, py, d[o + 2], h, 0, 0, q, q, q), seed); return; }
+      if (type < Item.BIN) { if (r > 150 * k || seed > few || r > 75 * k && (type === Item.SHRUB || type === Item.BOUGAINVILLEA) && seed > .6) return; leaf(type, r < 24 * k ? 0 : r < 70 * k ? 1 : 2, this.mat(px, py, d[o + 2], h, 0, 0, q, q, q), seed); return; }
+      const roof = type >= Item.AC && type <= Item.DISH; if (r > (roof ? 210 : type === Item.AWNING ? 170 : 110) * k || roof && seed > few) return; const g = this.thingShape.get(type); if (!g) return; const c = type === Item.AWNING ? CLOTH[Math.floor(seed * CLOTH.length)] : PLASTIC[(o / 7) % 2]; C.set(c.r, c.g, c.b, seed % 1); B.add(g[r < (roof ? 45 : 26) * k ? 0 : 1], this.mat(px, py, d[o + 2], h, 0, 0, q, q, q), C);
+      if (type === Item.PLANTER && r < 70 * k) leaf(seed < .5 ? Item.SHRUB : Item.BOUGAINVILLEA, r < 24 * k ? 0 : 1, this.mat(px, py, d[o + 2] + .5, h + seed * 6, 0, 0, .8, .75, .8), seed); if (type === Item.NAME_SIGN && r < 60) signs.push([r, px, py, d[o + 2], h, seed]);
+    });
+    w.each('cars', x, y, 250 * k, (t, d, o) => { const px = t.ox + d[o], py = t.oy + d[o + 1], r = Math.hypot(px - x, py - y); if (r > 250 * k) return; const g = this.carShape[d[o + 5]], c = PAINTS[d[o + 6]] ?? PAINTS[0]; C.set(c.r, c.g, c.b, ((d[o] * 7.13 + d[o + 1] * 3.7) % 1 + 1) % 1); D.add(g[r < 16 * k ? 0 : r < 52 * k ? 1 : 2], this.mat(px, py, d[o + 2], d[o + 3], d[o + 4]), C); });
+    A.end(); B.end(); D.end();
+    let n = 0; const size = this.bays.geometry.attributes.aSize as THREE.InstancedBufferAttribute, cap = this.bays.instanceMatrix.count; w.each('bays', x, y, 190 * k, (t, d, o) => { if (n >= cap) return; this.bays.setMatrixAt(n, this.mat(t.ox + d[o], t.oy + d[o + 1], d[o + 2], d[o + 3], d[o + 4], d[o + 5], d[o + 7], 1, d[o + 6])); size.setXYZ(n++, d[o + 6], d[o + 7], ((d[o] * 3.1 + d[o + 1]) % 1 + 1) % 1); });
+    this.bays.count = n; this.bays.visible = n > 0; this.bays.instanceMatrix.needsUpdate = size.needsUpdate = true; this.write(signs);
+  }
+  /** Writes the nearest street names into the picture that the boards share. A row is distance, x, y, z, heading, name. */
+  private write(l: number[][]) {
+    l.sort((a, b) => a[0] - b[0]); l.length = Math.min(l.length, 12); const cell = this.boards.geometry.attributes.aCell as THREE.InstancedBufferAttribute, seen: number[] = [];
+    l.forEach((q, i) => { let c = seen.indexOf(q[5]); if (c < 0) { c = seen.length; seen.push(q[5]); } this.boards.setMatrixAt(i, this.mat(q[1], q[2], q[3], q[4])); cell.setXY(i, c % 2, Math.floor(c / 2)); }); this.boards.count = l.length; this.boards.visible = l.length > 0; this.boards.instanceMatrix.needsUpdate = cell.needsUpdate = true;
+    const key = seen.join(); if (key === this.written) return; this.written = key; const g = this.canvas!.getContext('2d')!; g.textAlign = 'center'; g.textBaseline = 'middle';
+    seen.forEach((id, c) => { const x = c % 2 * 512, y = Math.floor(c / 2) * 160, n = this.names[id] ?? ['']; g.fillStyle = '#17427e'; g.fillRect(x, y, 512, 160); g.fillStyle = '#f4f4f0'; const put = (s: string, dy: number, px: number) => { if (!s) return; let f = px; do g.font = `600 ${f}px "Noto Sans", "Noto Sans Arabic", Arial, sans-serif`; while (g.measureText(s).width > 480 && --f > 18); g.fillText(s, x + 256, y + dy); }; put(n[1] ?? '', 50, 58); put(n[0] ?? '', 114, 50); }); (this.boards.material as THREE.MeshStandardMaterial).map!.needsUpdate = true;
+  }
+  /** Numbers for the performance report. */
+  get stats() { return this.ready ? { plants: this.plants.count, things: this.things.count, cars: this.cars.count, bays: this.bays.count, trees: this.far.geometry.instanceCount } : null; }
+}
+
+/** Draco may hand out interleaved or integer data. A batch needs one plain layout. */
+function plain(a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute) { const n = a.count, k = a.itemSize === 4 ? 3 : a.itemSize, o = new Float32Array(n * k); for (let i = 0; i < n; i++) { o[i * k] = a.getX(i); if (k > 1) o[i * k + 1] = a.getY(i); if (k > 2) o[i * k + 2] = a.getZ(i); } return new THREE.BufferAttribute(o, k); }
+
+/** One bay, one metre by one metre: a plate with a ramp down to the lane at the front, sloping shoulders and a wheel stop at the back. */
+function bayGeometry(n: number) {
+  const pos: number[] = [], nor: number[] = [], kind: number[] = [], idx: number[] = [], quad = (p: number[][], q: number[], k = 0) => { const b = pos.length / 3; for (const v of p) { pos.push(...v); nor.push(...q); kind.push(k); } idx.push(b, b + 1, b + 2, b, b + 2, b + 3); }, a = -.42, L = -.15;
+  quad([[a, 0, .5], [.5, 0, .5], [.5, 0, -.5], [a, 0, -.5]], [0, 1, 0]); quad([[-.5, L, .5], [a, 0, .5], [a, 0, -.5], [-.5, L, -.5]], [-.12, 1, 0]);
+  // Shoulders that slope down to the ground, so a bay never ends in a step.
+  const Z = .72, X = .6; quad([[-.5, -.32, Z], [X, -.32, Z], [.5, 0, .5], [a, 0, .5]], [0, .8, .6], 2); quad([[X, -.32, -Z], [-.5, -.32, -Z], [a, 0, -.5], [.5, 0, -.5]], [0, .8, -.6], 2); quad([[X, -.32, Z], [X, -.32, -Z], [.5, 0, -.5], [.5, 0, .5]], [.6, .8, 0], 2);
+  const x0 = .415, x1 = .443, h = .11, z = .33; quad([[x0, h, z], [x1, h, z], [x1, h, -z], [x0, h, -z]], [0, 1, 0], 1); quad([[x0, 0, -z], [x0, 0, z], [x0, h, z], [x0, h, -z]], [-1, 0, 0], 1); quad([[x1, 0, z], [x1, 0, -z], [x1, h, -z], [x1, h, z]], [1, 0, 0], 1); quad([[x0, 0, z], [x1, 0, z], [x1, h, z], [x0, h, z]], [0, 0, 1], 1); quad([[x1, 0, -z], [x0, 0, -z], [x0, h, -z], [x1, h, -z]], [0, 0, -1], 1);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(nor), 3)); g.setAttribute('aKind', new THREE.BufferAttribute(new Float32Array(kind), 1)); g.setIndex(idx); g.setAttribute('aSize', new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3)); return g;
+}
+/** Both faces of a name board, matched to nameSign in pipeline/blender/street.py. */
+function boardGeometry() {
+  const w = .57, h = .15, y = 2.55, z = .62, x = .0215, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([x, y - h, z + w, x, y - h, z - w, x, y + h, z - w, x, y + h, z + w, -x, y - h, z - w, -x, y - h, z + w, -x, y + h, z + w, -x, y + h, z - w]), 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array([1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, -1, 0, 0, -1, 0, 0, -1, 0, 0, -1, 0, 0]), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1]), 2)); g.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]); g.setAttribute('aCell', new THREE.InstancedBufferAttribute(new Float32Array(24), 2)); return g;
+}

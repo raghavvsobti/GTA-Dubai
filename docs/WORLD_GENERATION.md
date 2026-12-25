@@ -19,6 +19,42 @@ A worker reads a tile, unzips it and builds these meshes: ground, water, road, p
 
 Street lamps, signals, signs, palms, bus stops and barriers are instances. One draw call covers all lamps. Ten landmarks have their own model: Burj Khalifa, Burj Al Arab, Museum of the Future, Dubai Frame, Atlantis, Ain Dubai, Emirates Towers (two), Cayan Tower and Jumeirah Beach Hotel.
 
+## Street life
+
+Plants, parked cars and street furniture fill the space beside the lanes. `src/render/streetLayout.ts` places them when the worker builds a tile. The same tile always gives the same street.
+
+What is real and what is not:
+
+- Trees and palms that the map knows stand where the map has them. A tree that the map puts on a lane is left out.
+- The amount of green is measured. The game reads the share of living plants from the Sentinel-2 picture of the tile, one value per 8 m. Zero means no plants, apart from mapped trees.
+- The single plants are representative. Date palms and flowers stand along main roads and in medians, neem and ghaf in older districts, ghaf and scrub in the desert, shade trees in parks and gardens.
+- Parked cars, bins, benches, meters, feeder boxes, planters, barriers, awnings, roof tanks and dishes are representative too. They stand where such things stand in Dubai. Nobody surveyed them.
+- Parking areas come from the map. The rows of bays inside them are laid out by the game.
+
+Rules for placement:
+
+- Parked cars stay out of lanes and crossings, 8 m from junctions, and away from bays and start points of missions. Main roads get none at the kerb.
+- Trees stay off lanes, buildings, crossings and the view on signs and signals.
+- A tile checks its edge against its neighbours, so nothing overlaps there.
+- Parked cars are solid for you. Traffic never drives where they stand, and people walk round them.
+
+`src/core/parked.ts` keeps the list and answers collision questions. `tests/street.test.ts` checks these rules on eight tiles.
+
+### Models
+
+`pipeline/blender/build.sh` makes all plants and furniture with Blender. It uses no photos and no downloads.
+
+| Step | File | Result |
+|---|---|---|
+| Leaves | `leaves.py` | One 2048 picture with fronds, leaves, bark and petals: colour, normal, light through the leaf, occlusion |
+| Plants | `plants.py` | Eight plants in three levels of detail, and pictures of four trees for the distance |
+| Furniture | `street.py` | Ten objects in two levels of detail |
+| Pack | `build.sh` | Draco models and KTX2 pictures in `public/assets/plants` |
+
+### Drawing
+
+`src/render/street.ts` draws everything in about ten calls: one batch for plants, one for furniture, one for parked cars, one for bays, one for far trees and one for street names. Each object picks its own level of detail. Trees beyond about 100 m are pictures that turn to you. Leaves move in the wind and let sunlight through. Smooth leaf edges need MSAA, so the low tier has hard edges. The setting `props` of each tier decides how far you see small things and how many there are.
+
 ## Streaming
 
 | Tier | Detail radius | Traffic | Shadow map | Textures |
@@ -35,3 +71,4 @@ Beyond the radius you see a skyline of simple boxes and a horizon image. The bro
 - Roof shapes, facade patterns, balcony positions and shop positions are plausible, not surveyed.
 - Bridge height comes from layer order. OSM has almost no measured heights here.
 - Parking areas inside malls are simplified.
+- Most trees, all parked cars and all street furniture are plausible, not surveyed. See Street life.
