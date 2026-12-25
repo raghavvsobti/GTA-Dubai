@@ -68,6 +68,7 @@ export class Autopilot {
     const hx = Math.cos(c.heading), hy = Math.sin(c.heading); for (const a of d.traffic.agents) { const dx = a.x - c.x, dy = a.y - c.y, f = dx * hx + dy * hy; if (f < 0 || f > 12 + v * 4 || Math.abs(a.z - c.z) > 3) continue; const u = f / Math.max(look, 1), aim = pts[Math.min(pts.length - 1, Math.floor(f / 4))], off = aim ? Math.abs((a.x - aim.x) * -hy + (a.y - aim.y) * hx) : Math.abs(-dx * hy + dy * hx); void u; const cr = Math.abs(Math.sin(a.h - c.heading)); if (off > (a.wid + c.spec.width) / 2 + .35 + cr * a.len * .4) continue; const gap = f - (a.len * (1 - cr) + a.wid * cr) / 2 - c.spec.length / 2 - 2.6 - v * 1.75, va = Math.max(0, a.v * Math.cos(a.h - c.heading)); if (gap < .3 && v < .4 && a.v < .3 && Math.cos(a.h - c.heading) < .3) this.jam += 1 / 30; vt = Math.min(vt, gap > 0 ? Math.sqrt(va * va + 2 * 1.9 * gap) : Math.max(0, va + gap * .35)); }
     // A car that cuts in or stops short: brake as hard as the gap needs.
     let hard = 0; for (const a of d.traffic.agents) { const dx = a.x - c.x, dy = a.y - c.y, f = dx * hx + dy * hy, l = Math.abs(dy * hx - dx * hy); if (f < 0 || f > 60 || Math.abs(a.z - c.z) > 3 || l > (a.wid + c.spec.width) / 2) continue; const cl = v - a.v * Math.cos(a.h - c.heading), need = cl > 0 ? cl * cl / (2 * Math.max(.4, f - (a.len + c.spec.length) / 2 - 1)) : 0; if (need > 3) hard = Math.max(hard, Math.min(1, need / 7)); }
+    const touch = c.gear > 0 && v < 9 ? this.touch(pts, v) : 99; if (touch < 90) { hard = Math.max(hard, v < .4 ? 1 : Math.min(1, v * v / (2 * Math.max(.3, touch - .7)) / 7)); if (v < .4) this.jam += 1 / 30; }
     // In a bend a far aim point cuts the corner into the lane beside it.
     const aim = look * (pts.length > 3 && Math.abs(angle(pts[3].h - pts[0].h)) > .2 ? .75 : 1); let i = 0; while (i < pts.length - 1 && Math.hypot(pts[i].x - c.x, pts[i].y - c.y) < aim) i++; const u = this.shunt(pts[i], this.steerTo(pts[i], v, vt), dt); return hard > u.brake && c.gear > 0 ? { ...u, throttle: 0, brake: hard } : u;
   }
@@ -105,6 +106,13 @@ export class Autopilot {
     if (this.jam < 5 && this.backing <= 0) return null; if (this.backing <= 0) { this.backing = 2.6; this.jam = 0; }
     this.backing -= 1 / 30; const ch = Math.cos(c.heading), sh = Math.sin(c.heading), busy = this.d.traffic.agents.some(a => { const dx = a.x - c.x, dy = a.y - c.y, f = dx * ch + dy * sh; return f < 0 && f > -9 && Math.abs(-dx * sh + dy * ch) < 1.2 + a.wid / 2 + Math.abs(Math.sin(a.h - c.heading)) * a.len / 2 && Math.abs(a.z - c.z) < 3; });
     if (busy) { this.backing = 0; return null; } if (c.gear >= 0 && !c.select(-1)) return { steer: 0, throttle: 0, brake: 1, handbrake: false }; return this.backing > .8 ? { steer: 0, throttle: 0, brake: c.vx > -1.6 ? .25 : 0, handbrake: false } : HALT;
+  }
+  /** Metres until the car, on the arc it really drives, touches another one. 99 when it does not. */
+  private touch(pts: { x: number; y: number }[], v: number): number {
+    const c = this.d.car, L = c.spec.length, W = c.spec.width, reach = 1.5 + v * .5 + v * v / 5, hit = (x: number, y: number, h: number, a: { x: number; y: number; h: number; v: number; len: number; wid: number }, u: number) => { const g = a.v < .3 ? 0 : a.v * u / Math.max(v, 1.5); return !!boxHit(x, y, h, L, W + .1, a.x + Math.cos(a.h) * g, a.y + Math.sin(a.h) * g, a.h, a.len, a.wid); };
+    const near = this.d.traffic.agents.filter(a => Math.hypot(a.x - c.x, a.y - c.y) < reach + (L + a.len) / 2 + 2 && Math.abs(a.z - c.z) < 3 && ((a.x - c.x) * Math.cos(c.heading) + (a.y - c.y) * Math.sin(c.heading) > -1) && !hit(c.x, c.y, c.heading, a, 0)); if (!near.length) return 99;
+    let x = c.x, y = c.y, h = c.heading; for (let u = .5; u < reach; u += .5) { const q = pts.find(p => Math.hypot(p.x - x, p.y - y) > 4.5 && (p.x - x) * Math.cos(h) + (p.y - y) * Math.sin(h) > -2); if (!q) return 99; const a = Math.atan2(q.y - y, q.x - x) - h, k = Math.max(-1 / 5.5, Math.min(1 / 5.5, 2 * Math.sin(a) / Math.max(5, Math.hypot(q.x - x, q.y - y)))); h += k * .5; x += Math.cos(h) * .5; y += Math.sin(h) * .5; if (near.some(n => hit(x, y, h, n, u))) return u; }
+    return 99;
   }
   /** The point to steer at when the car, from where it stands now, clears every other car at walking pace. */
   private swept(lane: { x: number; y: number }[]): { x: number; y: number } | null {

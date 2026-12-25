@@ -143,15 +143,17 @@ export class Traffic {
     // A car whose way ends where this one starts stands behind it.
     const behind = (w: Way) => key(w.out.edge, w.out.dir) * 8 + w.lane === c.w.from;
     for (const g of this.live.get(z.id) ?? []) { if (g.a.id === a.id || g.c.w.from === c.w.from || behind(g.c.w)) continue; const k = W.clash(c.w, g.c.w); if (!k) continue; const at = g.a.odo - g.c.start; if (at > k.b1) continue; if (g.a.v > 2.5 && (k.b1 - at) / Math.min(g.a.v, Math.abs(g.c.w.turn) > .6 ? 3.5 : 9) + 1.5 < (Math.max(0, d) + k.a0) / Math.max(a.v, 3.5)) { c.soft = true; continue; } return false; }
+    // Who is nearer in your lane goes first, unless it still waits at the junction before this one.
     for (const g of this.queue.get(z.id) ?? []) {
-      if (g.a === a || g.c.go || behind(g.c.w)) continue; const o = g.a, far = g.c.start - o.odo; if (g.c.w.from === c.w.from) { if (far < d - .1) return false; continue; } if (g.c.sig && !o.siren && light(g.c.sig.c, g.c.sig.phase, this.t).state !== 'green') continue;
+      if (g.a === a || g.c.go || behind(g.c.w)) continue; const o = g.a, far = g.c.start - o.odo; if (g.c.w.from === c.w.from) { if (far < d - .1 && o.claims.find(q => !q.go) === g.c) return false; continue; } if (g.c.sig && !o.siren && light(g.c.sig.c, g.c.sig.phase, this.t).state !== 'green') continue;
       const old = !(c.e.flags & EF.ROUNDABOUT) && this.t - g.c.since > (g.c.sig ? 5 : 15) && far < 4 && g.c.why === 'cars' && (g.c.since < c.since || g.c.since === c.since && o.id < a.id), mine = c.w.rank, his = g.c.w.rank, beside = g.c.e === c.e && g.c.d === c.d; if (beside && a.len > 7 && this.brush(c.w, o)) return false; const major = o.siren || beside && g.c.w.from > c.w.from && c.w.turn < g.c.w.turn - .2 || !a.siren && a.wait < 18 && !beside && (his < mine - .4 || his <= mine && c.w.turn > .6 && Math.abs(g.c.w.turn) < .6); if (!(old && can) && !major) continue;
       const k = W.clash(c.w, g.c.w); if (!k) continue; if (old && can) return false; if (o.v < .5 && o.wait > 2 || g.c.why === 'room') continue;
       const me = (Math.max(0, d) + k.a1) / Math.max(a.v + 1.5, 4) + (a.v < 1 ? 1 : 0), him = (Math.max(0, far) + k.b0) / Math.max(o.v, 2); if (him < me + .7 && him < 7) return false;
     }
     c.why = 'you'; if (a.id >= 0 && this.yours(a, c, d, p)) return false; for (const s of c.w.hops) if (this.xing.get(s.edge.id)?.some(q => Math.abs(q.to - q.lat) > .8)) return false;
-    c.why = 'room'; let need = a.len + (a.rear?.len ?? 0) + 2.5 - Math.min(18, a.v); for (const g of this.live.get(z.id) ?? []) if (g.a.id !== a.id && g.c.w.out.edge === c.w.out.edge && g.c.w.lane === c.w.lane && g.a.odo - g.c.start < g.c.w.outAt + g.a.len / 2) need += g.a.len + (g.a.rear?.len ?? 0) + 2.5;
-    const r = this.ahead(c.w.out.edge, c.w.out.dir, c.w.lane, 0, a, [], p, 45); if (r && r.gap + Math.min(20, r.v * 2.5) < need) return false; c.why = ''; return true;
+    // A roundabout that fills up locks itself: into it only with room to stand, and with some more while it stands still.
+    c.why = 'room'; const ring = c.w.hops.some(q => q.edge.flags & EF.ROUNDABOUT) && !(c.e.flags & EF.ROUNDABOUT); let need = a.len + (a.rear?.len ?? 0) + 2.5 - (ring ? 0 : Math.min(18, a.v)); for (const g of this.live.get(z.id) ?? []) if (g.a.id !== a.id && g.c.w.out.edge === c.w.out.edge && g.c.w.lane === c.w.lane && g.a.odo - g.c.start < g.c.w.outAt + g.a.len / 2) need += g.a.len + (g.a.rear?.len ?? 0) + 2.5;
+    const r = this.ahead(c.w.out.edge, c.w.out.dir, c.w.lane, 0, a, [], p, 45); if (r && r.gap + (ring ? r.v < 1 ? -8 : 0 : Math.min(20, r.v * 2.5)) < need) return false; c.why = ''; return true;
   }
   /** For a careful driver at the wheel of your car: how far the front is from the line of the junction at the end of this road, and whether the whole way through is free, room behind it included. `far` is the way from the car to the end of the road, `on` the roads that follow on the route. null where nobody has to wait. */
   way(e: Edge, d: Dir, lane: number, on: Step[], far: number, p: PlayerState, wait: number): { hold: number; free: boolean } | null {
