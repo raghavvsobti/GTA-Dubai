@@ -246,7 +246,9 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
         let a = i, c = (i + 2) % r.length; if (!ccw) [a, c] = [r.length - 2 - i, (2 * r.length - 4 - i) % r.length];
         const x0 = r[a], y0 = r[a + 1], x1 = r[c], y1 = r[c + 1], l = Math.hypot(x1 - x0, y1 - y0); if (l < .05) continue;
         const nx = (y1 - y0) / l, nz = (x1 - x0) / l, v = b.count;
-        const V = (x: number, y: number, z: number, U: number) => b.v(x, z, -y, nx, 0, nz, { aFace: [U, z - z0, l, hgt], aB: [kind, seed / 65536, inferred, 0], aRoof });
+        // 4 and 8 mark a sharp outer corner at the start and at the end of the wall. The shader gives it a bevel.
+        const turn = (i: number, q: number, s: number) => { const dx = (r[q] - r[i]) * s, dy = (r[q + 1] - r[i + 1]) * s, k = Math.hypot(dx, dy) || 1; return (dy / k * nx + dx / k * nz) < .9 && (dx * nx - dy * nz) * s < 0; }, N = r.length, w = ccw ? 2 : N - 2, mark = detail > 0 ? inferred + (turn(a, (a + N - w) % N, -1) ? 4 : 0) + (turn(c, (c + w) % N, 1) ? 8 : 0) : inferred;
+        const V = (x: number, y: number, z: number, U: number) => b.v(x, z, -y, nx, 0, nz, { aFace: [U, z - z0, l, hgt], aB: [kind, seed / 65536, mark, 0], aRoof });
         V(x0, y0, z0 - 1, 0); V(x1, y1, z0 - 1, l); V(x1, y1, zt, l); V(x0, y0, zt, 0); b.quad(v, v + 1, v + 2, v + 3); if (para && l > .5) coping(b, r, a, c, ccw, nx, nz, l, zt, z1, hgt, kind, seed, inferred, aRoof); u += l; if (bal) out.wall(bal, x0, y0, x1, y1, l, z0, hgt, inferred % 4 < 2);
       }
     }

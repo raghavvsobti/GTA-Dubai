@@ -7,6 +7,7 @@ rooms_0.png and rooms_1.png: 4 columns and 8 rows of 1024 by 512. parts_0.png an
 import os, re, sys
 import numpy as np
 from PIL import Image
+from scipy import ndimage
 
 HERE = os.path.dirname(os.path.abspath(__file__)); N = 4096
 take = lambda f, name: eval(re.search(rf'(?m)^{name} = (\([\s\S]*?\.split\(\)|dict\(.*\)$)', open(os.path.join(HERE, f)).read()).group(1))
@@ -27,7 +28,9 @@ def main():
     for n, (cx, cy) in take('facade_parts.py', 'CELLS').items():
         f = os.path.join(prt, n)
         if not os.path.exists(f + '_a.npy'): print('missing', n); continue
-        w = 2048 if n.startswith('front') else 1024; a, b = (fit(np.load(f + s).astype(np.float32), w, 1024) for s in ('_a.npy', '_b.npy')); a[..., :3] = np.sqrt(np.clip(a[..., :3], 0, 1)); x, y = cx * 1024, cy * 1024
+        w = 2048 if n.startswith('front') else 1024; a, b = (fit(np.load(f + s).astype(np.float32), w, 1024) for s in ('_a.npy', '_b.npy')); a[..., :3] = np.sqrt(np.clip(a[..., :3], 0, 1)); b[..., 3] = np.maximum(b[..., 3], .42)  # corners where two bars meet inside each other come out black
+        if n[:5] in ('front', 'stone'): h = ndimage.grey_closing(a[..., 3], size=11); a[..., 3] = np.maximum(a[..., 3], h - .012)  # a joint is 6 mm deep, not as deep as the room
+        x, y = cx * 1024, cy * 1024
         for l, q in zip(L, (a, b)): l[y:y + 1024, x:x + w] = np.round(np.clip(q, 0, 1) * 255)
     for i, l in enumerate(L): Image.fromarray(l).save(os.path.join(out, f'parts_{i}.png'), compress_level=1)
 

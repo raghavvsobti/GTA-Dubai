@@ -140,15 +140,15 @@ def finish(name, a, b, m):
     for x0, x1, z, k in m.streaks:
         i0, i1, j = int((x0 / W + .5) * w), int((x1 / W + .5) * w), int((1 - z / H) * h); r = np.random.default_rng(int(z * 100) + i0); n = i1 - i0; c = np.convolve(r.random(n + 24), np.ones(9) / 9, 'same')[12:n + 12]; c = np.clip((c - .42) * 5, 0, 1); L = np.convolve(r.random(n + 80), np.ones(41) / 41, 'same')[40:n + 40]; y = np.arange(h - j)[:, None] / (h * (.10 + .55 * L[None])); s = np.clip(1 - y, 0, 1) ** 1.5 * c[None] * np.clip(np.arange(h - j)[:, None] / 6, 0, 1); a[j:, i0:i1, :3] *= 1 - paint[j:, i0:i1] * (s * .34 * k)[..., None] * np.array([.8, .95, 1.1], F)
     if name == 'old':
-        n = h; yy, xx = np.meshgrid(np.arange(n) / n, np.arange(n) / n, indexing='ij'); r = np.random.default_rng(4); d = np.full((n, n), 9., F)
-        def line(p, q, k, L):
-            nonlocal d
-            for _ in range(L):
-                k += r.uniform(-.45, .45); p += .012 * math.cos(k); q += .012 * math.sin(k); X, Y = abs(xx - p % 1), abs(yy - q % 1); d = np.minimum(d, np.minimum(X, 1 - X) ** 2 + np.minimum(Y, 1 - Y) ** 2)
-                if r.random() < .03: line(p, q, k + r.choice([-1.1, 1.1]), L // 3)
-        for _ in range(5): line(r.random(), r.random(), r.uniform(0, 6.3), 46)
-        d = np.sqrt(d) * n; wob = noise(n, 20, 9, 3) * 3; c = np.clip(1.9 - abs(d - 5.5 - wob * .2) * 0 - d / 4.2, 0, 1); patch = np.clip((noise(n, 2, 12, 2) - .70) * 22, 0, 1); peel = np.clip((noise(n, 4, 15, 5) - .73) * 30, 0, 1)
-        a[..., :3] *= (1 - .45 * c * (noise(n, 3, 2, 2) > .42))[..., None] * (1 + .12 * patch)[..., None] * (1 - .30 * peel)[..., None]; hgt = noise(n, 5, 21, 6) * .002 - peel * .003 + patch * .0015 - c * .002; g = lambda ax, s: (np.roll(hgt, -1, ax) - np.roll(hgt, 1, ax)) * n / (2 * S) * s; b[..., 0] = .5 - .5 * np.clip(g(1, 1), -.9, .9); b[..., 1] = .5 + .5 * np.clip(g(0, 1), -.9, .9); a[..., 3] = .5 + 2 * hgt; b[..., 3] *= 1 - .4 * c
+        from PIL import Image, ImageDraw
+        n = h; r = np.random.default_rng(4); im = Image.new('L', (n * 2, n * 2)); pen = ImageDraw.Draw(im)
+        def line(p, q, k, L, w):  # a hair crack: short bent pieces that fork and get thinner
+            for i in range(L):
+                k += r.uniform(-.7, .7); p1, q1 = p + .005 * math.cos(k), q + .005 * math.sin(k); [pen.line([((v + dy) * 2 * n, (u + dx) * 2 * n) for u, v in ((p, q), (p1, q1))], 255, max(1, round(w * (1 - i / L) + .8))) for dx in (-1, 0, 1) for dy in (-1, 0, 1)]; p, q = p1 % 1, q1 % 1
+                if r.random() < .022: line(p, q, k + r.choice([-1.1, 1.1]), L // 2, w * .6)
+        for _ in range(6): line(r.random(), r.random(), r.uniform(0, 6.3), 110, 4)
+        c = np.asarray(im.resize((n, n), Image.BOX), F) / 255; patch = np.clip((noise(n, 2, 12, 2) - .70) * 22, 0, 1); peel = np.clip((noise(n, 4, 15, 5) - .73) * 30, 0, 1)
+        a[..., :3] *= (1 - .55 * c)[..., None] * (1 + .12 * patch)[..., None] * (1 - .30 * peel)[..., None]; hgt = noise(n, 5, 21, 6) * .002 - peel * .003 + patch * .0015 - c * .002; g = lambda ax, s: (np.roll(hgt, -1, ax) - np.roll(hgt, 1, ax)) * n / (2 * S) * s; b[..., 0] = .5 - .5 * np.clip(g(1, 1), -.9, .9); b[..., 1] = .5 + .5 * np.clip(g(0, 1), -.9, .9); a[..., 3] = .5 + 2 * hgt; b[..., 3] *= 1 - .4 * c
     return a, b
 
 
