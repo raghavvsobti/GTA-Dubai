@@ -1,6 +1,7 @@
 import { MODELS } from '../core/models';
 import { BAY, CAR, ITEM, Item, LAWN, outline, parkModel, sortRows, type Street } from '../core/parked';
 import { EF, type Building, type Edge, type Tile } from '../core/types';
+import { walled } from '../core/roadside';
 import { grown, halfAt } from '../core/tapers';
 /** Dry ground with low shrubs and no trees, as a picture shows it: photo, x, y, metres. */ const DRY: readonly [number, number, number, number][] = [[1637366425, -16636, -19763, 150]];
 /** Flower tubs of the Gold Souk model (sights_oldtown.py, planter): x, y, top of the soil, direction. */ const TUB: readonly (readonly [number, number, number, number])[] = [[-247.53, 2712.01, 5.22, 0.77], [-221.86, 2736.74, 5.4, 0.78], [-195.75, 2760.93, 5.57, 0.72], [-168.19, 2783.42, 5.76, 0.57], [-137.62, 2801.24, 5.96, 0.26]];
@@ -196,10 +197,14 @@ export function layoutStreet(t: Tile, green: Green | null, detail = 1): Street {
       const run = lines.map(() => 0), bed = rows();
       for (let s = 4 + rnd() * 4; s < e.len - 4; s += 2) {
         const at = (d: number) => by(e, side, s, halfAt(e, side > 0 ? s : e.len - s, side) + d), p = at(3), u = rnd(), v = rnd(); if (Math.abs(p.o) > .4) continue;
-        if (side < 0 && one && m.get(p.x, p.y) & M.MEDIAN) { if (u < .3) low(Item.SHRUB, p.x, p.y, v * 6.28, .5 + v * .4, 1, 1); continue; }
+        if (side < 0 && one && m.get(p.x, p.y) & M.MEDIAN) { if (u < .3) low(belt ? Item.SCRUB : Item.SHRUB, p.x, p.y, v * 6.28, .5 + v * .4, 1, 1); continue; }
         const g = Math.max(lush(p.x, p.y), lush(p.x + Math.sin(p.h) * 5, p.y - Math.cos(p.h) * 5)), sort = Math.abs(Math.sin(e.id * 12.9 + Math.floor(s / 40) * 78.2)) * 43758 % 1;
-        if (!belt && g > .09 && sort < .45 && beside(p.x, p.y)) bed.add(s, Item.FLOWERS, p.x, p.y, p.h, .9); else if (u < (dry(p.x, p.y) ? .4 : .05) + g * .4) { const q = at(2.4 + v * 9); low(Item.SHRUB, q.x, q.y, v * 6.28, .5 + v * .6, 1, 1); }
-        lines.forEach((d, i) => { if ((run[i] -= 2) > 0) return; const q = at(d + (rnd() - .5) * (belt ? 3 : 1.6)), f = lush(q.x, q.y); if (f < .02 || rnd() > (f < .06 ? .2 : .5 + f)) return; if (tree(belt ? rnd() < .8 ? Item.GHAF : Item.NEEM : sort < .3 ? Item.GHAF : Item.NEEM, q.x, q.y, .75 + rnd() * .4, .9)) run[i] = belt ? 5 : 8; });
+        if (!belt && g > .09 && sort < .45 && beside(p.x, p.y)) bed.add(s, Item.FLOWERS, p.x, p.y, p.h, .9); else if (u < (dry(p.x, p.y) ? .4 : .05) + g * .4) { const q = at(2.4 + v * 9); low(g < .07 ? Item.SCRUB : Item.SHRUB, q.x, q.y, v * 6.28, .5 + v * .6, 1, 1); }
+        // Dry grass along the rail and low desert shrubs behind it, where the ground is sand, as in pictures 1699185769 and 1738138169. On other stretches it is an estimate.
+        if (g < .07) for (const [a, b] of [[u, v], [v * 17 % 1, u * 13 % 1]]) { if (a < .8) { const q = at(.9 + b * b * 6); low(Item.DRY_GRASS, q.x, q.y, b * 6.28, .7 + (a * 5 % 1) * .6, .5, .5); } if (b < (belt ? .6 : .14)) { const q = at(3 + a * (belt ? 26 : 13)); low(Item.SCRUB, q.x, q.y, a * 6.28, .6 + (a * 7 % 1) * .9, 1, 1); } }
+        // Trees stand in groups with free ground between them.
+        if (!belt && Math.abs(Math.sin(e.id * 4.7 + Math.floor((s + side * 9) / 31) * 37.3)) * 43758 % 1 < .3) continue;
+        lines.forEach((d, i) => { if ((run[i] -= 2) > 0) return; const q = at(d + (rnd() - .5) * (belt ? 3 : 1.6)), f = lush(q.x, q.y); if (f < .02 || rnd() > (f < .06 ? .2 : .5 + f)) return; if (tree(belt ? rnd() < .8 ? Item.GHAF : Item.NEEM : sort < .3 ? Item.GHAF : Item.NEEM, q.x, q.y, .7 + rnd() * .5, .9)) run[i] = (belt ? 5 : 7) + Math.floor(rnd() * 6); });
       }
       bed.end();
     }
@@ -245,7 +250,7 @@ export function layoutStreet(t: Tile, green: Green | null, detail = 1): Street {
   function furnish() {
     for (const c of t.crossings) { const e = byId.get(c.edge); if (!e || e.cls > 6 || e.cls < 2 || rnd() > .6) continue; for (const sd of [1, -1] as const) for (const q of [-4.4, -3.1, 3.1, 4.4]) { const p = by(e, sd, c.s + q, e.hw + .45); if (m.get(p.x, p.y) & M.WALK && m.free(p.x, p.y, .5, M.HOUSE) && offRoad(p.x, p.y, .15)) add(Item.BOLLARD, p.x, p.y, p.h, 1); } }
     for (const e of t.edges) {
-      if (e.cls < 2 || e.cls > 7 || e.len < 24 || e.flags & (EF.TUNNEL | EF.COVERED | EF.BRIDGE | EF.LINK | EF.UNPAVED)) continue;
+      if (e.cls < 2 || e.cls > 7 || e.len < 24 || e.flags & (EF.TUNNEL | EF.COVERED | EF.BRIDGE | EF.LINK | EF.UNPAVED) || walled(e)) continue;
       for (const side of [1, -1] as const) { if (side < 0 && e.flags & EF.ONEWAY) continue;
         for (let s = 10 + rnd() * 40; s < e.len - 8; s += 18 + rnd() * 30) {
           const p = by(e, side, s, e.hw + 2.05); if (Math.abs(p.o) > .3 || !(m.get(p.x, p.y) & M.WALK)) continue; const w = place(p.x, p.y), u = rnd(), far = by(e, side, s, e.hw + 2.35); if (w === 'open' && u > .25) continue;

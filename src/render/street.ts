@@ -6,7 +6,9 @@ import type { Scene3 } from './scene';
 import { bayMaterial, nameMaterial, near, pictureMaterial, plantDepth, plantMaps, plantMaterial, thingMaterial } from './streetMat';
 
 /** File name of each plant and thing, in the order of Item. */
-const PLANTS = ['datePalm', 'washingtonia', 'ghaf', 'neem', 'bougainvillea', 'hedge', 'shrub', 'flowers'] as const;
+const PLANTS = ['datePalm', 'washingtonia', 'ghaf', 'neem', 'bougainvillea', 'hedge', 'shrub', 'flowers', 'scrub', 'dryGrass', 'umbrella', 'oldGhaf', 'tallTree', 'youngTree'] as const, SCRUB = 8, UMBRELLA = 10;
+/** Broad trees come in six shapes, so that no two neighbours look alike. The layout knows two kinds, the seed of the tree picks the shape. The answer counts as the pictures do: 0 to 7. */
+const form = (type: number, seed: number) => { if (type < Item.GHAF) return type; const u = seed * 5.31 % 1; return type === Item.GHAF ? u < .34 ? 2 : u < .64 ? 4 : 5 : u < .3 ? 3 : u < .58 ? 6 : u < .78 ? 7 : u < .9 ? 5 : 4; }, grownTo = (type: number, seed: number) => type < Item.GHAF ? 1 : .82 + (seed * 9.77 % 1) * .4;
 const THINGS: Partial<Record<Item, string>> = { [Item.BIN]: 'bin', [Item.BENCH]: 'bench', [Item.FEEDER]: 'feeder', [Item.BOLLARD]: 'bollard', [Item.METER]: 'meter', [Item.BARRIER]: 'barrier', [Item.PLANTER]: 'planter', [Item.DISH]: 'dish', [Item.NAME_SIGN]: 'nameSign', [Item.AWNING]: 'awning' };
 /** These come from props.glb. */
 const SHARED: Partial<Record<Item, string>> = { [Item.CONE]: 'cone', [Item.AC]: 'acCluster', [Item.TANK]: 'waterTank' };
@@ -42,7 +44,7 @@ export class Street {
     tex.forEach((t, i) => { t.colorSpace = i % 2 ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.anisotropy = Math.min(4, T.aniso); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true; plantMaps[keys[i]].value = t; }); ktx.dispose();
     const pick = (g: { scene: THREE.Group }, name: string, map: Record<string, string>) => { const o = g.scene.getObjectByName(name) as THREE.Mesh | undefined; if (!o?.geometry) throw new Error(`no model ${name}`); const r = new THREE.BufferGeometry(); for (const [to, from] of Object.entries(map)) { const a = from.split('|').map(k => o.geometry.attributes[k]).find(Boolean); if (!a) throw new Error(`${name} has no ${from}`); r.setAttribute(to, plain(a)); } r.setIndex(o.geometry.index); o.updateWorldMatrix(true, false); r.applyMatrix4(o.matrixWorld); r.computeBoundingSphere(); r.computeBoundingBox(); return r; };
     const LEAF = { position: 'position', normal: 'normal', uv: 'uv', aLeaf: 'color' }, THING = { position: 'position', normal: 'normal', color: 'color', aORM: '_orm|aORM', aGlow: '_part|aPart' };
-    const leafy: THREE.BufferGeometry[] = []; for (const p of PLANTS) for (const l of ['near', 'mid', 'far']) leafy.push(pick(plants, `${p}_${leafy.length < 12 && l === 'far' ? 'mid' : l}`, LEAF));
+    const leafy: THREE.BufferGeometry[] = []; for (const p of PLANTS) for (const l of ['near', 'mid', 'far']) { const i = PLANTS.indexOf(p); leafy.push(pick(plants, `${p}_${(i < 4 || i >= UMBRELLA) && l === 'far' ? 'mid' : l}`, LEAF)); }
     const k = Math.max(.4, T.props / 700); this.plants = new Batch(leafy, plantMaterial(soft), Math.round(2600 * k)); this.plants.mesh.customDepthMaterial = plantDepth();
     const things: THREE.BufferGeometry[] = []; for (const [src, list] of [[street, THINGS], [props, SHARED]] as const) for (const [i, n] of Object.entries(list)) { this.thingShape.set(+i, [things.length, things.length + 1]); things.push(pick(src, `${n}_near`, THING), pick(src, `${n}_far`, THING)); } this.things = new Batch(things, thingMaterial(), Math.round(1400 * k));
     const nb = Math.round(1100 * k); this.bays = new THREE.InstancedMesh(bayGeometry(nb), bayMaterial(), nb); this.bays.receiveShadow = true; this.bays.frustumCulled = false; this.bays.renderOrder = 1;
@@ -65,15 +67,15 @@ export class Street {
   private trees() {
     const s = this.s, each = (f: (ox: number, oy: number, d: Float32Array, o: number) => void) => { for (const t of s.world.tiles.values()) if (t.street) { const q = t.street.items; for (let i = 0; i < q.n; i++) if (!q.off[i] && q.d[i * 7 + 5] <= Item.NEEM) f(t.ox, t.oy, q.d, i * 7); } };
     let n = 0; each(() => { n++; }); if (n > this.farCap) this.grow(Math.ceil(n * 1.3)); const g = this.far.geometry, a = g.attributes.iP as THREE.InstancedBufferAttribute, b = g.attributes.iQ as THREE.InstancedBufferAttribute;
-    n = 0; each((ox, oy, d, o) => { a.setXYZW(n, ox + d[o] - s.ox, d[o + 2], s.oy - oy - d[o + 1], d[o + 4]); b.setXY(n++, d[o + 5], d[o + 6]); }); g.instanceCount = n; a.needsUpdate = b.needsUpdate = true;
+    n = 0; each((ox, oy, d, o) => { a.setXYZW(n, ox + d[o] - s.ox, d[o + 2], s.oy - oy - d[o + 1], d[o + 4] * grownTo(d[o + 5], d[o + 6])); b.setXY(n++, form(d[o + 5], d[o + 6]), d[o + 6]); }); g.instanceCount = n; a.needsUpdate = b.needsUpdate = true;
   }
   private place(x: number, y: number) {
     const s = this.s, w = s.world.parked, k = Math.min(1.45, .25 + s.tier.props * .00107), few = Math.min(1, s.tier.props / 560), [A, B] = [this.plants, this.things], cut = 105 * k; near.uCut.value = cut; near.uCentre.value.set(x - s.ox, s.oy - y); A.begin(); B.begin();
-    const signs: number[][] = [], leaf = (type: number, lod: number, m: THREE.Matrix4, seed: number) => { const v = .88 + seed * .24, u = (seed * 7.3) % 1; A.add(type * 3 + lod, m, C.set(v * (.94 + u * .14), v, v * (.9 + u * .1), seed)); };
+    const signs: number[][] = [], leaf = (type: number, lod: number, m: THREE.Matrix4, seed: number) => { const v = .88 + seed * .24, u = (seed * 7.3) % 1; /* straw, grey green, and what the picture has */ const [r, g, b] = type === SCRUB + 1 ? [2.1, 1.1, 1.75] : type === SCRUB ? [.95, .72, .9] : [1, 1, 1]; A.add(type * 3 + lod, m, C.set(v * (.94 + u * .14) * r, v * g, v * (.9 + u * .1) * b, seed)); };
     w.each('items', x, y, 215 * k, (t, d, o) => {
       const px = t.ox + d[o], py = t.oy + d[o + 1], r = Math.hypot(px - x, py - y), type = d[o + 5], seed = d[o + 6], h = d[o + 3], q = d[o + 4];
-      if (type <= Item.NEEM) { if (r < cut) leaf(type, r < 30 * k ? 0 : 1, this.mat(px, py, d[o + 2], h, 0, 0, q, q, q), seed); return; }
-      if (type < Item.BIN) { if (r > 150 * k || seed > few || r > 75 * k && (type === Item.SHRUB || type === Item.BOUGAINVILLEA) && seed > .6) return; leaf(type, r < 24 * k ? 0 : r < 70 * k ? 1 : 2, this.mat(px, py, d[o + 2], h, 0, 0, q, q, q), seed); return; }
+      if (type <= Item.NEEM) { if (r < cut) { const f = form(type, seed), z = q * grownTo(type, seed); leaf(f < 4 ? f : f - 4 + UMBRELLA, r < 30 * k ? 0 : 1, this.mat(px, py, d[o + 2], h, 0, 0, z, z, z), seed); } return; }
+      if (type < Item.BIN || type >= Item.SCRUB) { const dry = type >= Item.SCRUB; if (r > (dry ? 120 : 150) * k || seed > few || r > (dry ? 45 : 75) * k && (dry || type === Item.SHRUB || type === Item.BOUGAINVILLEA) && seed > .6) return; leaf(dry ? type - Item.SCRUB + SCRUB : type, r < 24 * k ? 0 : r < 70 * k ? 1 : 2, this.mat(px, py, d[o + 2], h, 0, 0, q, q, q), seed); return; }
       const roof = type >= Item.AC && type <= Item.DISH; if (r > (roof ? 210 : type === Item.AWNING ? 170 : 110) * k || roof && seed > few) return; const g = this.thingShape.get(type); if (!g) return; const c = type === Item.AWNING ? CLOTH[Math.floor(seed * CLOTH.length)] : PLASTIC[(o / 7) % 2]; C.set(c.r, c.g, c.b, seed % 1); B.add(g[r < (roof ? 45 : 26) * k ? 0 : 1], this.mat(px, py, d[o + 2], h, 0, 0, q, q, q), C);
       if (type === Item.PLANTER && r < 70 * k) leaf(seed < .5 ? Item.SHRUB : Item.BOUGAINVILLEA, r < 24 * k ? 0 : 1, this.mat(px, py, d[o + 2] + .5, h + seed * 6, 0, 0, .8, .75, .8), seed); if (type === Item.NAME_SIGN && r < 60) signs.push([r, px, py, d[o + 2], h, seed]);
     });

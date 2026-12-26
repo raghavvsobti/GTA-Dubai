@@ -4,9 +4,9 @@ import type { Edge, Tile } from './types';
 import { boxHit, inside } from './vehicle';
 
 /** Everything that stands still beside the road. The tile worker lays it out (src/render/streetLayout.ts), this file answers questions about it. */
-export const enum Item { DATE_PALM, WASHINGTONIA, GHAF, NEEM, BOUGAINVILLEA, HEDGE, SHRUB, FLOWERS, BIN, BENCH, FEEDER, BOLLARD, METER, CONE, BARRIER, PLANTER, AC, TANK, DISH, NAME_SIGN, AWNING, COUNT }
+export const enum Item { DATE_PALM, WASHINGTONIA, GHAF, NEEM, BOUGAINVILLEA, HEDGE, SHRUB, FLOWERS, BIN, BENCH, FEEDER, BOLLARD, METER, CONE, BARRIER, PLANTER, AC, TANK, DISH, NAME_SIGN, AWNING, SCRUB, DRY_GRASS, COUNT }
 /** Radius in metres that a car can hit, 0 when it only brushes leaves or when the thing is on a roof. */
-export const SOLID: readonly number[] = [.32, .26, .2, .22, 0, 0, 0, 0, .28, .4, .45, .1, .16, 0, .4, .5, 0, 0, 0, .06, 0];
+export const SOLID: readonly number[] = [.32, .26, .2, .22, 0, 0, 0, 0, .28, .4, .45, .1, .16, 0, .4, .5, 0, 0, 0, .06, 0, 0, 0];
 /** What parks beside a road, in the order of the mixes in streetLayout.ts. */
 export const CAR_KINDS: readonly Kind[] = ['sedan', 'suv', 'hatch', 'pickup', 'van', 'taxi'];
 /** A model of that kind that is no longer than max metres. The same seed gives the same model. */
@@ -49,6 +49,7 @@ export class Parked {
     const out = new Set<number>(), mark = (x0: number, y0: number, x1: number, y1: number) => { if (x0 >= t.ox && y0 >= t.oy && x1 < t.ox + 1000 && y1 < t.oy + 1000) return; for (let i = Math.floor(x0 / C); i <= Math.floor(x1 / C); i++) for (let j = Math.floor(y0 / C); j <= Math.floor(y1 / C); j++) if (Math.floor(i / N) !== t.tx || Math.floor(j / N) !== t.ty) out.add(i * 100003 + j); };
     for (const e of t.edges) { const p = e.hw + 4; for (let i = 1; i < e.x.length; i++) mark(Math.min(e.x[i], e.x[i - 1]) - p, Math.min(e.y[i], e.y[i - 1]) - p, Math.max(e.x[i], e.x[i - 1]) + p, Math.max(e.y[i], e.y[i - 1]) + p); }
     for (const b of t.buildings) mark(t.ox + b.minx - 3, t.oy + b.miny - 3, t.ox + b.maxx + 3, t.oy + b.maxy + 3);
+    for (const q of this.w.tiles.values()) if (q.street && Math.abs(q.tx - t.tx) < 2 && Math.abs(q.ty - t.ty) < 2) this.strays(q, q.street);
     for (const k of out) { const j = ((k % 100003) + 100003) % 100003, jj = j > 50000 ? j - 100003 : j, i = Math.round((k - jj) / 100003), q = this.w.tiles.get(`${Math.floor(i / N)}_${Math.floor(jj / N)}`); if (q?.street) this.check(q, q.street, (jj - q.ty * N) * N + i - q.tx * N, false); }
   }
   remove() { this.rev++; }
@@ -62,6 +63,13 @@ export class Parked {
     each(s.bays, BAY, (d, o, x, y) => outline(x, y, d[o + 3], d[o + 7] - .4, d[o + 6], ok(-.1)));
     each(s.items, ITEM, (d, o, x, y) => roof(d[o + 5]) || ok(.3)(x, y));
   }
+  /** Mapped trees can stand up to a few hundred metres outside of the tile they belong to. No cell of it covers them, so they are looked at one by one, and the building fences too. */
+  private strays(t: Tile, s: Street) {
+    const W = this.w, on = (x: number, y: number, r: number) => W.edgesNear(x, y).some(e => e.tile !== t.key && toEdge(e, x, y) < e.hw + r); let l = this.out.get(s); if (!l) { l = []; for (let i = 0; i < s.items.n; i++) { const x = s.items.d[i * ITEM], y = s.items.d[i * ITEM + 1]; if (x < 0 || y < 0 || x >= 1000 || y >= 1000) l.push(i); } this.out.set(s, l); }
+    const p = s.plots, fence = p?.fence; if (p && fence?.length) { const keep: number[] = []; for (let i = 0; i < fence.length; i += 5) { const c = Math.cos(fence[i + 3]), q = Math.sin(fence[i + 3]); if (![-2.4, -1.2, 0, 1.2, 2.4].some(k => on(t.ox + fence[i] + c * k, t.oy + fence[i + 1] + q * k, .3))) for (let k = 0; k < 5; k++) keep.push(fence[i + k]); } if (keep.length < fence.length) { p.fence = Float32Array.from(keep); this.rev++; } }
+    for (const i of l) if (!(s.items.off[i] & 1) && on(t.ox + s.items.d[i * ITEM], t.oy + s.items.d[i * ITEM + 1], .3)) { s.items.off[i] |= 1; this.rev++; }
+  }
+  private out = new WeakMap<Street, number[]>();
   private foreign(t: Tile, x: number, y: number) { for (const a of [1, 25, 49]) for (const b of [1, 25, 49]) if (this.w.edgesNear(x + a, y + b).some(e => e.tile !== t.key) || this.w.buildingsNear(x + a, y + b).some(q => q.t !== t)) return true; return false; }
 
   /** Takes everything away inside a circle, for a practice bay or a start position. It stays away until release. */

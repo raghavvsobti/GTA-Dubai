@@ -9,8 +9,8 @@ Facade kinds of src/render/models/sights/metro.ts: 110 gold shell with glass ban
 from transit_kit import *
 
 GOLD, LINE, DOOR, TILE, HALLG = st(0xb98f4a, .34, .72, 110), st(0xe9e6dd, .55, 0, 111), st(0xc9d2d4, .3, .3, 112), st(0xc6c1b6, .5, 0, 113), st(0x8e9a9c, .4, .4, 114)
-BELLY = st(0x9da3a8, .85, 0, 12)
-RIM, CONCR, STEELW, DARKS, LIGHT, BLUE, LETTER = st(0x74777a, .55, .1), st(0xcfc9bc, .85, 0, 12), st(0xe4e5e2, .4, .3), st(0x2c3033, .5, .3), st(0xfff0d2, .3, 0, 11), st(0x1c4f9c, .4, .1), st(0xf4f6f6, .4, 0, 11)
+BELLY = st(0x7d858c, .85, 0, 12)
+RIM, CONCR, STEELW, DARKS, LIGHT, BLUE, LETTER = st(0x565c62, .55, .1), st(0xcfc9bc, .85, 0, 12), st(0xe4e5e2, .4, .3), st(0x2c3033, .5, .3), st(0xfff0d2, .3, 0, 11), st(0x1c4f9c, .4, .1), st(0xf4f6f6, .4, 0, 11)
 class Hall(Model):
     def add(s, vf, style, *a, uv=None, **k):
         """Glass walls get metres along the wall by themselves."""
