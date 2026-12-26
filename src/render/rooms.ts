@@ -118,10 +118,11 @@ export class Room {
 
   /** Loads the model, its pictures and its light, and warms up the shaders. Nothing of the city changes. */
   /** place = what lies behind the windows of a home, see homeView() in src/game/life.ts. */
-  static async open(id: RoomId, s3: Scene3, tier: Tier['name'], hour = 12, sky: Sky | null = null, place = ''): Promise<Room> { const r = new Room(id, s3, tier, hour, sky, place); try { await r.load(); return r; } catch (e) { r.close(); throw e; } }
+  /** sign: called with every piece of a file that arrives and with every finished file, so the caller sees a load that hangs */
+  static async open(id: RoomId, s3: Scene3, tier: Tier['name'], hour = 12, sky: Sky | null = null, place = '', sign: () => void = () => {}): Promise<Room> { const r = new Room(id, s3, tier, hour, sky, place); try { await r.load(sign); return r; } catch (e) { r.close(); throw e; } }
 
-  private async load() {
-    const g = await gltfLoader().loadAsync(file(`models/room_${this.id}.glb`)), root = this.root = g.scene, R = this.s3.renderer; root.updateMatrixWorld(true); this.scene.add(root); this.scene.background = this.sky?.map ?? new THREE.Color(0); if (this.sky) this.scene.backgroundRotation.y = -this.sky.turn;
+  private async load(sign: () => void = () => {}) {
+    const g = await gltfLoader().loadAsync(file(`models/room_${this.id}.glb`), sign), root = this.root = g.scene, R = this.s3.renderer; root.updateMatrixWorld(true); this.scene.add(root); this.scene.background = this.sky?.map ?? new THREE.Color(0); if (this.sky) this.scene.backgroundRotation.y = -this.sky.turn;
     const P = new THREE.Vector3(), X = new THREE.Vector3(), at = (o: THREE.Object3D): V => { o.getWorldPosition(P); return [P.x, -P.z, P.y]; }, turn = (o: THREE.Object3D) => { X.set(1, 0, 0).transformDirection(o.matrixWorld); return Math.atan2(-X.z, X.x); };
     root.traverse(o => {
       const n = o.name, d = o.userData; if (!this.nodes.has(n)) this.nodes.set(n, o); if (n === 'mark') { const p = at(o); this.mark = { x: p[0], y: p[1], z: p[2], h: turn(o) }; this.info = { range: 4, exposure: 1, bloom: 0, env: 1, light: ['day'], key: { dir: [.3, .2, 1], color: [1, 1, 1], power: 1 }, ...d } as MarkInfo; }
@@ -132,17 +133,17 @@ export class Room {
     });
     if (!this.info?.box) throw new Error(`room ${this.id}: the node mark or its box is missing`); const b = this.info.box; this.size = [b[3] - b[0], b[4] - b[1], b[5] - b[2]]; this.u.uBoxA.value.set(b[0], b[2], -b[4]); this.u.uBoxB.value.set(b[3], b[5], -b[1]);
     const c = this.info.probe ?? [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, Math.min(b[2] + 1.6, b[5])]; this.u.uProbe.value.set(c[0], c[2], -c[1]); this.u.uLamp.value.set((b[0] + b[3]) / 2, b[5] + 1.5, -(b[1] + b[4]) / 2);
-    await this.dress(root); if (g.animations.length) { this.mixer = new THREE.AnimationMixer(root); for (const a of g.animations) { const act = this.mixer.clipAction(a); if (a.name.startsWith('loop')) act.play(); else { act.setLoop(THREE.LoopOnce, 1); act.clampWhenFinished = true; this.clips.set(a.name.replace(/^act_/, ''), act); } } }
+    await this.dress(root, sign); if (g.animations.length) { this.mixer = new THREE.AnimationMixer(root); for (const a of g.animations) { const act = this.mixer.clipAction(a); if (a.name.startsWith('loop')) act.play(); else { act.setLoop(THREE.LoopOnce, 1); act.clampWhenFinished = true; this.clips.set(a.name.replace(/^act_/, ''), act); } } }
     const k = this.info.key, L = this.key = new THREE.DirectionalLight(new THREE.Color(...k.color), k.power), m = this.mark, t = this.tier; L.position.set(m.x + k.dir[0] * 6, m.z + k.dir[2] * 6, -(m.y + k.dir[1] * 6)); L.target.position.set(m.x, m.z, -m.y); this.scene.add(L, L.target);
     if (R.shadowMap.enabled) { L.castShadow = true; const s = L.shadow, q = s.camera; q.left = q.bottom = -4.5; q.right = q.top = 4.5; q.near = .5; q.far = 14; s.mapSize.setScalar(t === 'high' || t === 'ultra' ? 2048 : 1024); s.bias = -.0012; s.normalBias = .012; s.radius = 3.5; }
     this.capture(); const { ROOM_ACTS } = await import('./roomActs'); this.script = ROOM_ACTS[this.id]?.(this) ?? null; await R.compileAsync(this.scene, this.s3.camera);
   }
 
   /** Pictures and materials for every mesh. */
-  private async dress(root: THREE.Group) {
+  private async dress(root: THREE.Group, sign: () => void = () => {}) {
     const R = this.s3.renderer, T = this.tier, wait: Promise<unknown>[] = [], sets = new Map<string, Promise<THREE.Texture>>(), any = R.capabilities.getMaxAnisotropy(), full = T === 'high' || T === 'ultra', aniso = Math.min(any, { low: 2, medium: 4, high: 8, ultra: 16 }[T]);
-    const packed = (set: string, kind: 'albedo' | 'nra', max: number) => { const n = Math.min(ROOM_TEX[T], max), k = `rooms/${n}/${set}_${kind}.ktx2`; let p = sets.get(k); if (!p) sets.set(k, p = unpacker(R).loadAsync(file(k)).then(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.colorSpace = kind === 'albedo' ? THREE.SRGBColorSpace : THREE.NoColorSpace; this.tex.push(t); return t; })); return p; };
-    const picture = (f: string) => new THREE.TextureLoader().loadAsync(file(f)).then(t => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; this.tex.push(t); return t; });
+    const packed = (set: string, kind: 'albedo' | 'nra', max: number) => { const n = Math.min(ROOM_TEX[T], max), k = `rooms/${n}/${set}_${kind}.ktx2`; let p = sets.get(k); if (!p) sets.set(k, p = unpacker(R).loadAsync(file(k), sign).then(t => { sign(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.colorSpace = kind === 'albedo' ? THREE.SRGBColorSpace : THREE.NoColorSpace; this.tex.push(t); return t; })); return p; };
+    const picture = (f: string) => new THREE.TextureLoader().loadAsync(file(f)).then(t => { sign(); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; this.tex.push(t); return t; });
     const now = this.info.light.includes(this.night ? 'night' : 'day') ? this.night ? 'night' : 'day' : this.info.light[0], light = await picture(`rooms/${Math.min(ROOM_TEX[T], this.info.side ?? 4096)}/${this.id}_${now}.webp`); light.channel = 1; light.generateMipmaps = false; light.minFilter = THREE.LinearFilter; light.anisotropy = 1;
     const made = new Map<THREE.Material, THREE.Material | null>(), make = (src: THREE.MeshStandardMaterial): THREE.Material | null => {
       const n = src.name, i = { ...src.userData } as MatInfo, col = src.color.clone(); if (/_(day|night)/.test(n) && !n.includes('_' + now)) return null; if (this.place && n.startsWith('view_')) i.pic = `homes_${this.place}_${now}`;

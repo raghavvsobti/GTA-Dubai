@@ -48,7 +48,7 @@ import { EXPLORE, heard, mapOnly, mayStart, roll } from './explore';
 import { SideStop } from './story/stop';
 import { aim, album, fit, photoKey, photosIn } from './photos';
 import { nextHome, Shift, windowFor as shiftWindow } from './shift';
-import { near as stillNear, tried } from './story/still';
+import { alive, near as stillNear, tried } from './story/still';
 import { SHIFTS } from './content';
 import { nameIn } from './sights';
 import { makeOffline } from './offline';
@@ -156,13 +156,13 @@ export class Game implements GameApi {
   private fail(m: string) { if (this.dead) return; this.dead = true; this.persistTrip(); this.error.set(m); this.screen.set('error'); }
   /** Waits for the streets around a point. A device that builds them slowly gets time: only time in which the page itself ran counts.
    *  45 seconds without progress end the wait when a map file failed or none came in. After 4 minutes it ends in any case. */
-  /** quick: for a scene of the story. It gives up when the pieces of the city failed and two more tries (one every 4 s) brought nothing. */
+  /** quick: for a scene of the story. It gives up when the pieces of the city failed and two more tries (one every 4 s) brought nothing, or when nothing new came for 12 s. */
   private async waitTiles(x: number, y: number, a: number, b: number, r = 350, quick = false) {
     const st = this.s3.stats, f0 = st.failed; let p = a, idle = 0, all = 0, seen = st.fetched + st.tiles, bytes = 0, still = 0, t0 = performance.now(); retryTextures();
     for (;;) {
       const tiles = this.s3.ready(x, y, r); if (tiles && (nearReady() || still > 30000)) return;
       const t = performance.now(), dt = Math.min(400, t - t0); t0 = t; idle += dt; all += dt; if (st.fetched + st.tiles > seen) { seen = st.fetched + st.tiles; idle = 0; }
-      if (!tiles && (all > 240000 || idle > 45000 && (st.failed > f0 || !st.fetched) || quick && idle > 9000 && st.failed > f0)) throw new Error(say('no_tiles', this.settings.value.lang));
+      if (!tiles && (all > 240000 || idle > 45000 && (st.failed > f0 || !st.fetched) || quick && (idle > 12000 || idle > 9000 && st.failed > f0))) throw new Error(say('no_tiles', this.settings.value.lang));
       // The bar counts bytes: the small textures of road, walls and shops, and about 100 KB for each piece of the city. 30 seconds without a new byte end the wait for textures, they follow later.
       const q = nearProgress(), m = this.s3.around(x, y, r); still = q.got > bytes ? 0 : still + dt; bytes = Math.max(bytes, q.got); p = Math.max(p, a + (b - a) * (q.got + m.got * 1e5) / Math.max(1, q.of + m.of * 1e5)); this.loading.set({ stage: 'streets', pct: Math.round(p) }); await new Promise(f => setTimeout(f, 120));
     }
@@ -227,8 +227,8 @@ export class Game implements GameApi {
   /** Opens the screen for a part of the story. Scenes load their street first. When the 3D people do not load, the words still show. */
   private roomRun = 0;
   /** Opens a room in front of the city. false = the model is missing or another screen came first. */
-  private async enter(id: RoomId, hour: number, cast: CastLike | null, members: CastMember[], look: Look, view = '') {
-    const run = ++this.roomRun, { Room } = await import('../render/rooms'); if (cast && (id === 'club' || id === 'camp')) await import('../render/outings/clips').then(m => m.learn(cast as Cast)); const room = await Room.open(id, this.s3, this.tierName, hour, null, view); if (run !== this.roomRun || !this.post) { room.close(); return false; }
+  private async enter(id: RoomId, hour: number, cast: CastLike | null, members: CastMember[], look: Look, view = '', sign: () => void = () => {}) {
+    const run = ++this.roomRun, { Room } = await import('../render/rooms'); if (cast && (id === 'club' || id === 'camp')) await import('../render/outings/clips').then(m => m.learn(cast as Cast)); const room = await Room.open(id, this.s3, this.tierName, hour, null, view, sign); if (run !== this.roomRun || !this.post) { room.close(); return false; }
     this.scene?.close(); room.scene.add(this.folk); this.scene = new RoomStage(this.s3, room, cast, members, look); this.post.scene = room.scene; this.post.mood = room.info.bloom; this.rig.holder.visible = false; if (cast) this.audio.stage(AIR[id] ?? null); return true;
   }
   /** A live look into a home behind a see-through part of the screen. In the own home the player sits on the sofa, or stands at the window in the evening. */
@@ -257,7 +257,7 @@ export class Game implements GameApi {
     if (place?.live && !inside) { const look = this.story.state?.look ?? LOOK; this.closeStage(); this.screen.set('loading'); this.loading.set({ stage: 'streets', pct: 20 }); const run = this.stageRun; try { if (await this.openLive(place, look) && run === this.stageRun) { this.go(k); this.lines(); } return; } catch (e) { console.warn('outing', place.live, e); if (run !== this.stageRun) return; } }
     if (place && inside) {
       const look = this.story.state?.look ?? LOOK; this.closeStage(); this.screen.set('loading'); this.loading.set({ stage: 'streets', pct: 40 }); const run = this.stageRun;
-      try { const live = () => run === this.stageRun, cast = await tried(() => this.people(), live); if (run !== this.stageRun) return; this.loading.set({ stage: 'streets', pct: 70 }); this.folk.removeFromParent(); const open = await tried(() => this.enter(inside, place.hour, cast, place.cast, look), live); if (run !== this.stageRun) return; if (open) { this.dressed = JSON.stringify(look); this.go(k); this.lines(); return; } } catch (e) { console.warn('room', inside, e); if (run !== this.stageRun) return; this.plain(k, place.at); return; }
+      try { const live = () => run === this.stageRun, cast = await tried(() => this.people(), live); if (run !== this.stageRun) return; this.loading.set({ stage: 'streets', pct: 70 }); this.folk.removeFromParent(); const open = await tried(() => alive(sign => this.enter(inside, place.hour, cast, place.cast, look, '', sign)), live); if (run !== this.stageRun) return; if (open) { this.dressed = JSON.stringify(look); this.go(k); this.lines(); return; } } catch (e) { console.warn('room', inside, e); if (run !== this.stageRun) return; this.plain(k, place.at); return; }
     }
     this.s3.scene.add(this.folk); const sc = place, own = sc?.t === 'scene' ? sc.spot : undefined, at = own ?? sc?.at ?? P.karama, look = this.story.state?.look ?? LOOK; this.closeStage(); this.screen.set('loading'); this.loading.set({ stage: 'streets', pct: 20 }); const run = this.stageRun;
     try {

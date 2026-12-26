@@ -15,3 +15,17 @@ export async function tried<T>(job: (n: number) => Promise<T>, live: () => boole
 export function near(list: readonly { n: number; x: number; y: number; r: number }[], at: { x: number; y: number }, far = 4000): number {
   let best = far, n = 0; for (const s of list) { const d = Math.max(0, Math.hypot(s.x - at.x, s.y - at.y) - s.r); if (d < best) { best = d; n = s.n; } } return n;
 }
+
+/** Seconds a load may stay silent, in ms. */
+export const QUIET = 12000;
+/**
+ * A load that hangs counts as a load that failed. The job calls `sign` with every piece of a file that arrives.
+ * After 12 s without a sign the promise is rejected, and `tried` asks again. What the job brings later is dropped: the job itself has to see that it is late.
+ */
+export function alive<T>(job: (sign: () => void) => Promise<T>, quiet = QUIET): Promise<T> {
+  return new Promise<T>((ok, no) => {
+    let last = Date.now(), over = false; const end = () => { over = true; clearInterval(id); };
+    const id = setInterval(() => { if (Date.now() - last >= quiet) { end(); no(new Error(`nothing arrived for ${Math.round(quiet / 1000)} s`)); } }, Math.min(500, quiet / 4));
+    job(() => { last = Date.now(); }).then(v => { if (!over) { end(); ok(v); } }, e => { if (!over) { end(); no(e); } });
+  });
+}
