@@ -42,6 +42,7 @@ import { ACHIEVEMENTS, ASSESSMENTS, CARS, GOOD, HAZARDS, JOURNEYS, LESSONS, P, P
 import { bayState, Drive, type DriveEvent } from './drive';
 import { Input } from './input';
 import { FOR_SALE, homeAgain, homeOf, homeView, housed, lifeOf, lived, mayGo, moveTo, newLife, payMonth, settled, wentOut, type LifeState, type Way } from './life';
+import { EXPLORE, heard, mapOnly, mayStart } from './explore';
 import { makeOffline } from './offline';
 import { Tape } from './replay';
 import type { Cast } from '../render/cast';
@@ -95,7 +96,7 @@ export class Game implements GameApi {
   private s3!: Scene3; private actors!: Actors; private rig!: CarRig; private cam!: CameraRig; private rain!: Falling; private places!: Places; private audio = new Audio(); private input!: Input; private hasProfile: boolean;
   private drive: Drive | null = null; private auto: Autopilot | YardPilot | null = null; private opts: StartOptions | null = null; private mission: Mission | null = null; private lastRun: StartOptions | null = null; private tape = new Tape(); readonly clip = this.tape.clip; private rp = false; private view = 0; private hour = 12; private wet = 0; private readonly sky = new WorldSky(); private horn = false; private stg: { spec: string; colour: string; cx: number; cy: number } | null = null; private focus = { x: P.burj.x + 60, y: P.burj.y - 190 }; private stagePose: Pose | null = null;
   private tierName: Tier['name'] = 'medium'; private fpsT = 0; private fpsN = 0; private low = 0; private high = 0; private raised = false; private last = 0; private hudT = 0; private tripT = 0; private coachId = 0; private speaking = 0; private noticeT = 0; private seenPlaces = new Set<string>(); private bayMesh: THREE.Group | null = null; private carWant = ''; private carLoad: Promise<void> | null = null; private dead = false; private post: Post | null = null;
-  readonly sights = new SightBook({ profile: () => this.profile, hud: this.hud, lang: () => this.lang, scene: () => this.s3, car: () => this.drive?.car ?? null, home: () => this.home(), note: (t, s) => this.note(t, s), guide: t => { this.coach('info', t, undefined, 12); this.voice(t, true); },
+  readonly sights = new SightBook({ profile: () => this.profile, hud: this.hud, lang: () => this.lang, scene: () => this.s3, car: () => this.drive?.car ?? null, plain: () => this.loose, home: () => this.home(), note: (t, s) => this.note(t, s), guide: t => { this.coach('info', t, undefined, 12); this.voice(t, true); },
     visit: async (x, y) => { this.closeStage(); this.rig.holder.visible = false; this.focus = { x, y }; await this.waitTiles(x, y, 20, 95, 300); }, leave: () => { this.stagePose = null; this.homeSky(); }, sky: h => { this.hour = h; this.weather(); } });
   private base = 'world/';
 
@@ -263,7 +264,7 @@ export class Game implements GameApi {
 
   licensed = () => this.story.licence === 'full';
   async start(o: StartOptions) {
-    if (!this.licensed() && !o.story && o.mode !== 'explore') { this.note(say('need_licence', this.lang), 7); this.go('menu'); return; } const beat = o.story ? this.story.beat : null, ahead = beat?.t === 'drive' && !!beat.ahead; this.loose = ahead || o.mode === 'explore'; this.closeStage();
+    if (!mayStart(o, this.licensed())) { this.note(say('need_licence', this.lang), 7); this.go('menu'); return; } const beat = o.story ? this.story.beat : null, ahead = beat?.t === 'drive' && !!beat.ahead; this.loose = ahead || o.mode === 'explore'; this.closeStage();
     const g = this.graph!, com = o.commute ? this.profile.value.commutes.find(c => c.id === o.commute) : null, m = this.find(o.mission); if (com) o = { ...o, from: com.from, to: com.to, mode: 'commute' }; if (m) o = { ...o, mode: m.mode, from: m.from, to: m.to }; const inYard = beat?.t === 'yard' ? beat : null, from = inYard ? YARD_AT : o.from ?? this.here(), to = inYard ? null : o.to ?? null; this.leave(); this.mission = m; this.trackDay = !!o.track; this.screen.set('loading'); this.loading.set({ stage: 'route', pct: 10 });
     try {
       const parking = m?.kind === 'parking', route = parking || !to ? null : o.route ?? this.plan(from, to, m?.via ?? [], {})[0] ?? null; if (to && !parking && !route) throw new Error(say('trip_lost', this.settings.value.lang)); const a = g.snap(from.x, from.y); if (!a) throw new Error(say('trip_lost', this.settings.value.lang));
@@ -313,7 +314,7 @@ export class Game implements GameApi {
   private looseNote(ahead: boolean) { const L = this.lang, touch = this.input.kind === 'touch' || this.input.kind === 'tilt' || matchMedia('(pointer: coarse)').matches; if (ahead) this.note(touch ? say('ahead_touch', L) : say('ahead_keys', L, { k: (['throttle', 'left', 'brake', 'right'] as const).map(a => this.key(a).replace('Arrow', '')).join(' ') }), 12); else if (!this.looseSaid) { this.looseSaid = true; this.note(say('explore_rules', L), 12); } }
   private lastExplore: { at?: PlacePoint; car?: string; hour?: number; weather?: Weather } = {};
   /** Explore Dubai: any place, any car, any hour, no rules and no rewards. Open from the first start. */
-  async explore(o: { at?: PlacePoint; car?: string; hour?: number; weather?: Weather } = {}) { const w = this.lastExplore = { ...this.lastExplore, ...o }; if (this.drive) this.finish(false, 'travel', true); await this.start({ mode: 'explore', from: w.at ?? this.lastExplore.at ?? P.burj, car: w.car, sky: { hour: w.hour ?? 18.1, weather: w.weather ?? 'clear', runs: true } }); }
+  async explore(o: { at?: PlacePoint; car?: string; hour?: number; weather?: Weather } = {}) { const w = this.lastExplore = { ...this.lastExplore, ...o }; if (this.drive) this.finish(false, 'travel', true); await this.start({ mode: 'explore', from: w.at ?? this.lastExplore.at ?? P.burj, car: w.car, sky: { hour: w.hour ?? EXPLORE.hour, weather: w.weather ?? EXPLORE.weather, runs: true } }); }
   /** The practice yard of the driving institute, while a yard beat runs. */
   private yard: YardRun | null = null; private yardView: YardView | null = null; private kit: { remove(): void } | null = null;
   private yardEvents(d: Drive) {
@@ -364,8 +365,7 @@ export class Game implements GameApi {
 
   /** The end of a drive in which nothing counts. What stays is the city: places seen, districts and roads on the map. No score, money, XP, skill, history or wear on a car. stay = another start follows at once. */
   private looseEnd(d: Drive, done: boolean, stay: boolean) {
-    const p = this.profile.value, districts = { ...p.districts }, roads = { ...p.roads }; for (let i = 0; i < d.path.length; i += 2) { const n = this.places.district(d.path[i], d.path[i + 1]); if (n) districts[n] = Math.round((districts[n] ?? 0) + 12); } for (const [n, l] of d.roads) if (n >= 0) { const k = this.graph!.names[n]?.[0]; if (k) roads[k] = Math.round((roads[k] ?? 0) + l); }
-    this.profile.patch({ districts, roads, discovered: [...new Set([...p.discovered, ...this.seenPlaces])], updated: new Date().toISOString() }); const story = this.inStory; save.setTrip(null); this.leave(); if (stay) return;
+    this.profile.patch({ ...mapOnly(this.profile.value, d, (x, y) => this.places.district(x, y), n => this.graph!.names[n]?.[0], this.seenPlaces), updated: new Date().toISOString() }); const story = this.inStory; save.setTrip(null); this.leave(); if (stay) return;
     // The look ahead is over: the player gives the hero a face, then the story begins a year earlier.
     if (story) { this.story.result({ completed: done, score: 0, critical: false, km: 0, min: 0 }); void this.showStory('create', null); } else this.go('menu');
   }
@@ -453,7 +453,7 @@ export class Game implements GameApi {
   private hidden(): boolean { const d = this.drive; if (!d || !d.nav || d.nav.now.offRoute) return false; return this.opts?.mode === 'memory' || this.familiar() >= 85; }
   private events(list: DriveEvent[]) {
     const s = this.settings.value, L = s.lang, d = this.drive!; for (const e of list) {
-      if (this.yard && ['finding', 'tip', 'hazard', 'say', 'toll'].includes(e.t) || this.loose && ['finding', 'tip', 'hazard', 'toll'].includes(e.t)) continue; // road rules do not count in the yard, and nothing counts in Explore mode or a look ahead
+      if (this.yard && ['finding', 'tip', 'hazard', 'say', 'toll'].includes(e.t) || !heard(e, this.loose)) continue; // road rules do not count in the yard, and nothing counts in Explore mode or a look ahead
       if (e.t === 'say') { const k = (e.phrase as Phrase).key; if (this.hidden() && !['reroute', 'arrived', 'arrive_soon', 'too_late'].includes(k)) continue; if (this.familiar() >= 55 && k.startsWith('in_')) continue; this.voice(speak(e.phrase, L, this.graph!), k.startsWith('now_')); }
       else if (e.t === 'finding') { const cr = e.f.severity === 'critical'; if (s.coach === 'off' && !cr) continue; const t = e.f.det === 'lights_at_night' && !this.dark() ? say('lights_fog', L) : coachText(e.f.det, L) ?? tx(e.f.detail, L); this.coach(e.f.severity === 'minor' ? 'warn' : 'bad', t, e.f.det); if (s.coach === 'full') this.voice(t); }
       else if (e.t === 'tip') { if (s.coach !== 'full' || this.opts?.mode === 'assessment') continue; const t = hasText(e.key) ? say(e.key, L, e.p) : coachText(e.key, L, e.p) ?? ''; this.coach('info', t); this.voice(t); }

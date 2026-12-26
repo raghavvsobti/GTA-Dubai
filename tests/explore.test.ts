@@ -1,0 +1,59 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, test } from 'vitest';
+import { tapers } from '../src/core/tapers';
+import { World } from '../src/core/world';
+import { Autopilot } from '../src/game/autopilot';
+import { Drive, type DriveEvent } from '../src/game/drive';
+import { EXPLORE, heard, mapOnly, mayStart } from '../src/game/explore';
+import type { Mode, Profile } from '../src/game/api';
+import { newProfile } from '../src/game/save';
+import { seenKey, SightBook, type Sight } from '../src/game/sights';
+import { AWARDS } from '../src/game/sightsText';
+import { STORY_MISSIONS } from '../src/game/story/missions';
+import { Store } from '../src/core/store';
+import { loadGraph, loadTile } from './util';
+
+const MODES: Mode[] = ['free', 'navigate', 'commute', 'school', 'assessment', 'mission', 'memory', 'hazard', 'parking'];
+
+describe('Explore mode', () => {
+  test('it opens without a licence and without the story, and every other mode still needs what it needed', () => {
+    expect(mayStart({ mode: 'explore' }, false)).toBe(true); expect(mayStart({ mode: 'explore' }, true)).toBe(true);
+    for (const mode of MODES) { expect(mayStart({ mode }, false), mode).toBe(false); expect(mayStart({ mode }, true), mode).toBe(true); expect(mayStart({ mode, story: true }, false), `${mode} in the story`).toBe(true); }
+    expect(EXPLORE.hour).toBeGreaterThan(17.5); expect(EXPLORE.hour).toBeLessThan(18.7); expect(EXPLORE.weather).toBe('clear');
+  });
+
+  test('a run with speeding, a red light and a crash changes no score, fine, XP, money, skill or history, and the map is saved', async () => {
+    // A real drive on the signals lesson of the story, foot down all the way: the autopilot only steers.
+    const m = STORY_MISSIONS.find(q => q.id === 's-lesson-signals')!, g = await loadGraph(), joints = tapers(g), man = JSON.parse(readFileSync('public/world/manifest.json', 'utf8')), have = new Set<string>(man.tiles), w = new World();
+    const a = g.snap(m.from.x, m.from.y)!, b = g.snap(m.to.x, m.to.y)!, r = g.route(g.leaving(a, b), b)!;
+    const near = async (x: number, y: number) => { for (let i = Math.floor((x - 700) / 1000); i <= Math.floor((x + 700) / 1000); i++) for (let j = Math.floor((y - 700) / 1000); j <= Math.floor((y + 700) / 1000); j++) { const k = `${i}_${j}`; if (have.has(k) && !w.tiles.has(k)) w.add(await loadTile(k, joints)); } };
+    await near(a.x, a.y); const d = new Drive({ world: w, graph: g, car: 'sahra', mode: 'explore', mission: null, route: r, dest: { x: b.x, y: b.y }, density: 'empty', maxTraffic: 0, seed: 3 }); expect(d.placeAt(g.leaving(a, b))).toBe(true); d.fill();
+    const ap = new Autopilot(d), all: DriveEvent[] = [], seen = (k: string) => all.some(e => e.t === 'finding' && e.f.det === k); let top = 0, hits = 0, go = 0;
+    // Foot down until the car is far over the limit. Then by the book to the first red light, over it with the foot down, and off the road into whatever stands there.
+    for (let n = 1; d.t < 240 && !d.arrived && !(hits && seen('red_light')); n++) {
+      const c = ap.controls(1 / 30), l = d.pos && d.traffic.lightFor(d.pos.edge, d.pos.dir), wild = !seen('speeding') || go > 0; if (!go && !wild && l?.state === 'red' && l.left > 6 && d.car.vx < .5) go = d.t;
+      d.step(1 / 30, !wild ? c : seen('red_light') ? { steer: 1, throttle: 1, brake: 0, handbrake: false } : { ...c, throttle: 1, brake: 0, handbrake: false }, { wet: 0, night: false }); top = Math.max(top, d.car.vx); if (n % 30 === 0) await near(d.car.x, d.car.y);
+      for (const e of d.events) { all.push(e); if (go && e.t === 'impact') hits++; } d.events.length = 0;
+    }
+    expect(go, 'the autopilot met a red light').toBeGreaterThan(0);
+    const dets = new Set(all.flatMap(e => e.t === 'finding' ? [e.f.det] : []));
+    // The simulation saw all of it. That is the proof that the drive was wild.
+    for (const k of ['red_light', 'speeding', 'collision']) expect(dets.has(k), `${k} in ${[...dets].join()}`).toBe(true); expect(hits).toBeGreaterThan(0); expect(d.monitor.overall().critical).toBeTruthy(); expect(d.monitor.overall().score).toBeLessThan(80);
+    // None of it reaches the player, apart from the crash itself.
+    const got = all.filter(e => heard(e, true)); expect(got.some(e => e.t === 'impact')).toBe(true); for (const e of got) expect(['finding', 'tip', 'hazard', 'toll']).not.toContain(e.t); expect(all.filter(e => heard(e, false)).length).toBe(all.length);
+    // And the profile keeps everything but the map.
+    const p: Profile = { ...newProfile('Amal'), xp: 120, money: 4321, discovered: ['Dubai Mall'] }, before = JSON.parse(JSON.stringify(p)), patch = mapOnly(p, d, () => 'Al Quoz', n => g.names[n]?.[0], ['Dubai Mall', 'Burj Khalifa']);
+    expect(Object.keys(patch).sort()).toEqual(['discovered', 'districts', 'roads']); expect(p).toEqual(before); const after = { ...p, ...patch };
+    for (const k of ['xp', 'level', 'money', 'skills', 'history', 'achievements', 'missionsDone', 'streak', 'distance', 'cars', 'commutes'] as const) expect(after[k], k).toEqual(before[k]);
+    expect(after.discovered).toEqual(['Dubai Mall', 'Burj Khalifa']); expect(after.districts['Al Quoz']).toBeGreaterThan(0); expect(Object.keys(after.roads).length).toBeGreaterThan(0);
+  }, 120000);
+
+  test('a place of the 99 counts as seen, and brings no XP, no money and no award', () => {
+    const sight = (n: number): Sight => ({ n, id: `p${n}`, group: 'g', name: `Place ${n}`, ar: '', hi: '', kind: 'landmark', tags: ['towers'], district: 'Downtown Dubai', x: n * 3000, y: 60, ax: n * 3000, ay: 6, r: 40 } as Sight);
+    const run = (plain: boolean) => { const a = AWARDS.find(q => q.of)!, last = a.of!.at(-1)!, profile = new Store({ discovered: a.of!.slice(0, -1).map(seenKey), achievements: {}, xp: 0, money: 100, level: 1 }), notes: string[] = [];
+      const b = new SightBook({ profile: () => profile, hud: { objective: '' }, lang: () => 'en', scene: () => ({ world: null }), car: () => null, home: () => ({ x: 0, y: 0 }), plain: () => plain, note: (t: string) => notes.push(t), guide: () => {}, visit: async () => {}, leave: () => {}, sky: () => {} } as never);
+      b.load({ total: 99, missing: [], places: Array.from({ length: 99 }, (_, i) => sight(i + 1)) }); b.arrived(last * 3000, 0); return { p: profile.value, last, a }; };
+    const x = run(true); expect(x.p.discovered).toContain(seenKey(x.last)); expect(x.p.xp).toBe(0); expect(x.p.money).toBe(100); expect(x.p.achievements).toEqual({}); expect(x.p.level).toBe(1);
+    const y = run(false); expect(y.p.discovered).toContain(seenKey(y.last)); expect(y.p.xp).toBeGreaterThan(0); expect(y.p.money).toBeGreaterThan(100); expect(y.p.achievements).toHaveProperty([y.a.name.en]);
+  });
+});
