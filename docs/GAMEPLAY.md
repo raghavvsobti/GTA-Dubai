@@ -26,6 +26,23 @@ Details: [STORY.md](STORY.md), [LICENCE_JOURNEY.md](LICENCE_JOURNEY.md), [THEORY
 | Hazards | 4 drives with planned surprises |
 | Parking | 6 bays: straight, angle, reverse, parallel, garage, mall |
 
+## Day, night and weather
+
+The game has its own clock. From sunrise to sunset you drive for two hours, the night after it lasts one hour. The clock runs only while you drive. It stands still in menus, in rooms and in a pause, and it is saved with your profile, so you go on at the same hour on every device.
+
+The weather changes by itself. A spell lasts 10 to 35 minutes and turns into the next over one to two minutes. Every day has clouds, and rain comes at the latest every second day. On the first day of a new game clouds come after about five minutes and rain after 20 to 25. Fog comes only at dawn. Weather and time are made up by the game. They are not live data.
+
+- Kinds: clear, light clouds, overcast, light rain, rain, thunderstorm, haze, fog, dust, sandstorm.
+- The road gets wet slowly and dries slowly. Grip falls with the water on it, by up to 30 percent.
+- Traffic drives slower and keeps more distance in rain, fog and sand.
+- Your wipers start and stop with the rain. The key still works.
+- The instructor asks for low beam at night and in fog. In rain and dust the game only gives a tip, because our rule source names night and fog.
+- The line under the small map shows the hour and the weather.
+
+Settings, Driving: "Weather" changes by itself or stays at one kind. "Day and night" moves on or stays at the hour you pick.
+
+Missions, lessons, tests, the yard and the track keep one sky from start to end, so results stay comparable. Without an hour or weather of their own they get the fair sky of the day, the same for every player.
+
 ## Instructor
 
 The instructor speaks before a mistake where it sees one coming: a wrong lane, a limit drop, a red light, a Salik gate, a siren. After a mistake it says one sentence. One message at a time, with pauses. You pick full coaching, mistakes only, or none.

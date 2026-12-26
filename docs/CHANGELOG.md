@@ -2,6 +2,9 @@
 
 ## 0.2.0, 25 December 2026
 
+- Day and night: two hours of driving from sunrise to sunset, one hour of night, saved with your profile.
+- Weather that changes by itself: clouds, rain, thunderstorms, haze, fog at dawn, dust and sandstorms. Roads get wet and dry slowly, and grip follows.
+- Clouds in the sky with shadows on the ground, a moon, drops on the windscreen, spray behind cars, lightning and thunder.
 - Sun shadows in three rings, sharp near you and 620 m wide.
 - Balconies, trees, hedges, flower beds, benches, bins, parking meters, awnings and roof tanks as real geometry.
 - Trees stand where the satellite sees green. Roofs take the colour the satellite measured.

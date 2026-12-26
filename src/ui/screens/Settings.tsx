@@ -66,9 +66,9 @@ function Driving({ s, set }: P) {
     <Switch label={w('best_show')} hint={w('best_show_d')} value={s.ghost} onPick={ghost => set({ ghost })} />
     <Field label={tr('s_minimap')}><Seg label={tr('s_minimap')} value={s.minimap} onPick={minimap => set({ minimap })} items={opts(['heading', 'north'] as const, 'minimap')} /></Field>
     <Field label={tr('s_density')} stack><Seg label={tr('s_density')} value={s.density} onPick={density => set({ density })} items={opts(['empty', 'light', 'normal', 'peak', 'jam'] as const, 'density')} /></Field>
-    <Field label={tr('s_weather')} stack><Seg label={tr('s_weather')} value={s.weather} onPick={weather => set({ weather })} items={opts(['clear', 'haze', 'fog', 'rain', 'dust', 'sandstorm'] as const, 'weather')} /></Field>
-    <Slide label={tr('s_time')} value={s.time} min={0} max={23.75} step={.25} show={fmt.clock(s.time * 3600)} onPick={time => set({ time })} />
-    <Switch label={tr('s_flow')} value={s.timeFlow} onPick={timeFlow => set({ timeFlow })} />
+    <Field label={tr('s_weather')} hint={tr('s_weather_d')} stack><Seg label={tr('s_weather')} value={s.weather} onPick={weather => set({ weather })} items={opts(['auto', 'clear', 'clouds', 'overcast', 'drizzle', 'rain', 'storm', 'haze', 'fog', 'dust', 'sandstorm'] as const, 'weather')} /></Field>
+    <Field label={tr('s_flow')} hint={tr('s_flow_d')} stack><Seg label={tr('s_flow')} value={s.timeFlow ? 'moves' : 'fixed'} onPick={v => set({ timeFlow: v === 'moves' })} items={opts(['moves', 'fixed'] as const, 'flow')} /></Field>
+    {!s.timeFlow && <Slide label={tr('s_time')} value={s.time} min={0} max={23.75} step={.25} show={fmt.clock(s.time * 3600)} onPick={time => set({ time })} />}
     <Switch label={tr('s_abs')} value={s.assists.abs} onPick={abs => set({ assists: { ...s.assists, abs } })} />
     <Switch label={tr('s_tc')} value={s.assists.tc} onPick={tc => set({ assists: { ...s.assists, tc } })} />
     <Switch label={tr('s_steer_assist')} value={s.assists.steer} onPick={steer => set({ assists: { ...s.assists, steer } })} />

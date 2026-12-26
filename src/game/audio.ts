@@ -1,5 +1,5 @@
 import type { Drive } from './drive';
-import type { Weather } from './api';
+import type { Now } from './sky/weather';
 import { type Air, Ambience } from './ambience';
 import type { Station } from './play/stations';
 import { Radio, type Over } from './radio';
@@ -30,10 +30,10 @@ export class Audio {
   stage(kind: Air | null) { if (!this.c || !kind && !this.amb) return; this.amb ??= new Ambience(this.c, this.out); this.amb.level(this.music); this.amb.play(kind); } amb: Ambience | null = null;
   mute(on: boolean) { if (this.c) this.fx.gain.setTargetAtTime(on ? 0 : 1, this.c.currentTime, .08); }
 
-  update(d: Drive, inside: boolean, horn: boolean, blink: boolean, weather: Weather) {
+  update(d: Drive, inside: boolean, horn: boolean, blink: boolean, air: Now) {
     const c = this.c; if (!c || !this.e) return; const t = c.currentTime, v = d.car.speed, s = d.car.spec, k = .05, th = d.last.throttle; this.ev = !!s.ev; const to = (p: AudioParam, x: number, q = k) => p.setTargetAtTime(x, t, q);
     const f = this.ev ? 90 + v * 14 : Math.max(20, d.car.rpm / 60 * 2); [1, .5, 1.005, 2].forEach((m, i) => to(this.e!.osc[i].frequency, f * m)); to(this.e.f.frequency, (this.ev ? 500 : 180) + d.car.rpm * .16 + th * 900); to(this.e.g.gain, (this.ev ? .015 + v * .0012 : .10 + th * .13 + d.car.rpm / s.redline * .06) * (inside ? .65 : 1)); to(this.n.intake.g.gain, this.ev ? 0 : th * .05); to(this.n.intake.f.frequency, 150 + d.car.rpm * .09);
-    const rough = d.car.offWheels >= 2 ? 2.2 : 1; to(this.n.tyre.g.gain, Math.min(.22, v * .006) * rough); to(this.n.tyre.f.frequency, 180 + v * 22 * (rough > 1 ? .6 : 1)); to(this.n.wind.g.gain, Math.min(.2, v * v * .00016) * (inside ? .7 : 1)); to(this.n.wind.f.frequency, 400 + v * 14); to(this.n.skid.g.gain, d.car.paved ? Math.min(.22, d.car.slip * 1.4 + d.car.spin * .05) * Math.min(1, v / 4) : 0); to(this.n.rain.g.gain, weather === 'rain' ? .09 : 0, .5); to(this.horn.gain, horn ? .14 : 0, .01);
+    const rough = d.car.offWheels >= 2 ? 2.2 : 1; to(this.n.tyre.g.gain, Math.min(.22, v * .006) * rough); to(this.n.tyre.f.frequency, 180 + v * 22 * (rough > 1 ? .6 : 1)); to(this.n.wind.g.gain, Math.min(.26, v * v * .00016 + Math.max(0, air.wind - .25) * .14) * (inside ? .7 : 1)); to(this.n.wind.f.frequency, 400 + v * 14); to(this.n.skid.g.gain, d.car.paved ? Math.min(.22, d.car.slip * 1.4 + d.car.spin * .05) * Math.min(1, v / 4) : 0); to(this.n.rain.g.gain, Math.pow(air.rain, .7) * (inside ? .10 : .13) + Math.min(.04, air.rain * v * .002), .5); to(this.n.rain.f.frequency, inside ? 1500 : 2500, .3); to(this.horn.gain, horn ? .14 : 0, .01);
     const a = d.traffic.agents.find(q => q.siren); if (a) { const dx = a.x - d.car.x, dy = a.y - d.car.y, l = Math.hypot(dx, dy), r = (dx * Math.sin(d.car.heading) - dy * Math.cos(d.car.heading)) / Math.max(l, 1); to(this.siren.g.gain, .16 / (1 + (l / 45) ** 2)); to(this.siren.o.frequency, 850 + Math.sin(t * 4.2) * 350, .03); to(this.siren.p.pan, r, .1); } else to(this.siren.g.gain, 0, .2);
     this.backing(d);
     if (blink !== this.blink) { this.blink = blink; if (d.ind !== 'off') this.tick(blink ? 1500 : 1150, .03, .02); }
@@ -48,6 +48,12 @@ export class Audio {
   /** Trucks and buses warn while they back up. The nearest one within 60 m is heard. */
   private backT = 0;
   private backing(d: Drive) { const t = this.c!.currentTime; if (t < this.backT) return; let m = 60; for (const a of d.traffic.agents) if (a.back > 0 && HEAVY.has(a.kind)) m = Math.min(m, Math.hypot(a.x - d.car.x, a.y - d.car.y)); if (m >= 60) return; this.backT = t + .95; this.tone(1250, .09 / (1 + (m / 14) ** 2), .42); }
+  /** Near thunder cracks first, far thunder only rolls. */
+  thunder(power: number) {
+    const c = this.c; if (!c || !this.n) return; const l = 4 + power * 3, n = Math.floor(c.sampleRate * l), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0), hits = Array.from({ length: 7 }, (_, i) => ({ at: i ? Math.random() * l * .6 : 0, g: i ? .3 + Math.random() * .7 : 1 })); let s = 0;
+    for (let i = 0; i < n; i++) { const t = i / c.sampleRate; let e = 0; for (const h of hits) if (t >= h.at) e += h.g * Math.min(1, (t - h.at) * 12) * Math.exp(-(t - h.at) * 1.5); const w = Math.random() * 2 - 1; s = s * .985 + w * .015; d[i] = (s * 5 + w * .35 * power * Math.exp(-t * 7)) * e * .5 * Math.min(1, (l - t) * 1.2); }
+    const o = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); f.type = 'lowpass'; f.frequency.value = 180 + 2600 * power * power; g.gain.value = .12 + .5 * power; o.buffer = b; o.connect(f); f.connect(g); g.connect(this.fx); o.start();
+  }
   chime(good: boolean) { if (!this.c) return; const c = this.c; (good ? [660, 880] : [440, 350]).forEach((f, i) => { const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + i * .11; o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.09, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .35); o.connect(g); g.connect(this.out); o.start(t); o.stop(t + .4); }); }
   crash(v: number) { const c = this.c; if (!c) return; const l = .25 + Math.min(.5, v * .03), b = c.createBuffer(1, c.sampleRate * l, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / d.length * 7); const s = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900 + v * 120; g.gain.value = Math.min(.8, .15 + v * .06); s.buffer = b; s.connect(f); f.connect(g); g.connect(this.fx); s.start(); }
 }

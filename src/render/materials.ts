@@ -1,13 +1,14 @@
 import * as THREE from 'three';
 import { FACADE, FACADE_LIB } from './facade';
+import { env } from './env';
+import { skyU } from './sky';
 import { SHORE, WATER, WATER_LIB, WATER_LIGHT, waterU } from './water';
 import { SETS, bare, maps, parts, rooms, satellite, signs, touchTextures, type SetName } from './textures';
 
-/** One set of uniforms drives day, night and weather for every world material. uSunDir points at the sun, uFogSun is the extra haze colour looking into it. */
-export const env = { uNight: { value: 0 }, uWet: { value: 0 }, uTime: { value: 0 }, uDust: { value: 0 }, uFar: { value: 2600 }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uFogSun: { value: new THREE.Color(0, 0, 0) } };
+export { env };
 
 type Patch = { vert?: string; vertMain?: string; frag?: string; color?: string; rough?: string; metal?: string; emissive?: string; /** after all lights are summed */ light?: string; sets?: SetName[] };
-const HEAD = 'uniform float uNight,uWet,uTime,uDust,uFar;uniform vec3 uSunDir,uFogSun;varying vec3 vW,vWN;\n';
+const HEAD = 'uniform float uNight,uWet,uRain,uTime,uDust,uFar;uniform vec3 uSunDir,uFogSun;varying vec3 vW,vWN;\n';
 /** Lattice noise repeats every 500 m. Tiles start at multiples of 1000 m and the render origin moves in steps of 500 m, so no seam ever shows. */
 const NOISE = /* glsl */`
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -160,7 +161,11 @@ bool bit(float f,float b){return mod(floor(f/b+.001),2.)>.5;}`,
  }
  float wear=smoothstep(.16,.46,wn(p,1.2)*.35+wn(p,5.)*.2+t.n.w*.38)*(1.-.30*tr); gPaint*=mix(.55,1.,wear)*(1.-sandy*.8);
  diffuseColor.rgb=mix(as,pc*(.88+.12*t.c),gPaint*.96); gB*=1.-.55*gPaint; gRough=mix(gRough,.62,gPaint);
- gPud=uWet*smoothstep(.46,.70,wn(p,.2)*.7+med*.18+.12*(1.-t.n.w)+.10*tr); diffuseColor.rgb*=1.-uWet*mix(.42,.55,gPud)*(1.-.5*gPaint); gB*=1.-.9*gPud; gRough=mix(gRough,mix(gRough*.42,.05,gPud),uWet); gAO=mix(1.,gAO,1.-.7*gPud);
+ /* The road turns dark first. Water stands in the low places only once it is soaked, and is the last to go. */
+ float soak=smoothstep(0.,.45,uWet),pool=smoothstep(.40,1.,uWet); gPud=smoothstep(0.,.15,pool)*smoothstep(.72-.26*pool,.80-.10*pool,wn(p,.2)*.7+med*.18+.12*(1.-t.n.w)+.10*tr); diffuseColor.rgb*=1.-soak*mix(.42,.55,gPud)*(1.-.5*gPaint); gB*=1.-.9*gPud; gRough=mix(gRough,mix(gRough*.42,.05,gPud),soak); gAO=mix(1.,gAO,1.-.7*gPud);
+#if QUALITY>1
+ if(uRain>.02){ float fd=length(vViewPosition); if(fd<30.){ vec2 rp=vec2(0.); for(int k=0;k<2;k++){ float K=float(k); vec2 g=p*(2.9+K*1.9)+K*.37,i=floor(g); float h=h21(i+K*17.),tt=uTime*1.25+h*9.,n=mod(floor(tt),61.),a=fract(tt); vec2 d=g-i-.5-(vec2(h21(i+n*3.1),h21(i.yx+n*5.7))-.5)*.4; float r=length(d),o=r-a*.40; rp+=d/max(r,.01)*sin(o*55.)*exp(-o*o*420.)*(1.-a)*step(h21(i+n+2.),.25+uRain*.7); } gB+=vec3(rp.x,0.,rp.y)*(.10+.75*gPud)*soak*(1.-smoothstep(12.,30.,fd)); } }
+#endif
  gLamp=vec3(0.);
  if(vM.z>=0.&&uNight>.01){ float gap=vR.w>5.5?38.:42.,q=mod(s-vM.z+gap*.5,gap)-gap*.5; vec2 d=vec2(q,vR.w-2.-vR.x)*vec2(.055,.075); gLamp=vec3(1.,.72,.42)*mix(.30,bit(f,8.)?.44:exp(-dot(d,d)*1.6)+.10,run)*.62; /* masts of 19 m and more light a motorway evenly */
 #if QUALITY>1
@@ -318,56 +323,6 @@ function attachSat(m: THREE.Material, key: string, base: string) {
 /** For a tile hook: scene.onTile.push((t, g) => addSatellite(g, t.key, base)). */
 export function addSatellite(tile: THREE.Object3D, key: string, base = './world/') {
   tile.traverse(o => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m && !Array.isArray(m) && m.name === 'ground' && !(m.userData.uniforms.uSatOn.value)) attachSat(m, key, base); });
-}
-
-/** Sky keys by sun height in degrees: zenith, horizon, sun colour, sun strength, exposure. Day values follow the dashcam pictures of docs/ROADS.md: dust and damp air make the sky pale, nearly white above the horizon. */
-const SKY: [number, number[], number[], number[], number, number][] = [
-  [-10, [.0022, .0030, .0062], [.020, .0155, .0125], [1, .4, .2], 0, 2.3],
-  [-4, [.016, .024, .058], [.24, .125, .085], [1, .35, .12], 0, 1.9],
-  [1, [.075, .115, .22], [.66, .36, .17], [1, .42, .14], .8, 1.42],
-  [6, [.14, .200, .34], [.66, .44, .25], [1, .62, .32], 2.7, 1.20],
-  [15, [.185, .285, .45], [.52, .475, .41], [1, .79, .54], 5.0, 1.05],
-  [35, [.200, .335, .53], [.505, .505, .485], [1, .90, .735], 6.5, .94],
-  [90, [.200, .335, .54], [.490, .515, .52], [1, .935, .80], 7.0, .89],
-];
-/** Weather: haze colour mix, haze colour, sun share, fog density, cloud cover. */
-const AIR: Record<string, [number, number[], number, number, number]> = {
-  clear: [0, [0, 0, 0], 1, .00013, .22], haze: [.72, [.50, .50, .485], .62, .00042, .15], fog: [.94, [.46, .47, .475], .16, .0062, 0],
-  rain: [.92, [.185, .20, .215], .05, .0011, 1], dust: [.86, [.50, .37, .235], .30, .0021, 0], sandstorm: [.97, [.40, .255, .13], .08, .0115, 0],
-};
-export interface SkyState { zenith: THREE.Color; horizon: THREE.Color; sun: THREE.Color; sunI: number; exposure: number; fog: number; ground: THREE.Color; night: number; fogSun: THREE.Color; clouds: number; clear: number; /** how much brighter the damp air looks than the light it gives: zenith, horizon, how far the pale band reaches up */ air: [number, number, number] }
-/** Everything setSky needs, from the sun height in degrees and the weather name. */
-export function skyState(deg: number, weather: string): SkyState {
-  let i = 0; while (i < SKY.length - 2 && deg > SKY[i + 1][0]) i++; const a = SKY[i], b = SKY[i + 1], u = THREE.MathUtils.clamp((deg - a[0]) / (b[0] - a[0]), 0, 1), L = (k: 1 | 2 | 3) => new THREE.Color(...a[k].map((v, j) => v + (b[k][j] - v) * u) as [number, number, number]);
-  const [mix, hc, share, fog, clouds] = AIR[weather] ?? AIR.clear, sunI = a[4] + (b[4] - a[4]) * u, day = THREE.MathUtils.smoothstep(deg, -5, 12), night = 1 - THREE.MathUtils.smoothstep(deg, -6, 5);
-  const zenith = L(1), horizon = L(2), sun = L(3), warm = 1 - THREE.MathUtils.smoothstep(deg, 2, 26);
-  const h = new THREE.Color(...hc as [number, number, number]).multiplyScalar(.055 + .945 * day); h.r *= 1 + .20 * warm * day; h.b *= 1 - .28 * warm * day; if (night > .5) h.lerp(new THREE.Color(.024, .0185, .014), night * .85);
-  zenith.lerp(h, mix); horizon.lerp(h, mix); const el = Math.max(0, Math.sin(deg * Math.PI / 180));
-  // Light that comes back from the ground: warm sand and concrete under sun and sky.
-  const ground = new THREE.Color(.27, .225, .17), sky = zenith.clone().lerp(horizon, .45); ground.r *= (sunI * share * el * sun.r / Math.PI + sky.r); ground.g *= (sunI * share * el * sun.g / Math.PI + sky.g); ground.b *= (sunI * share * el * sun.b / Math.PI + sky.b); ground.r += .030 * night; ground.g += .020 * night; ground.b += .011 * night;
-  const fogSun = sun.clone().multiplyScalar(sunI * share * .10 * (1 + 1.3 * warm)); return { zenith, horizon, sun, sunI: sunI * share, exposure: (a[5] + (b[5] - a[5]) * u) * (weather === 'rain' ? 1.65 : weather === 'fog' ? .95 : 1), fog: fog + (weather === 'clear' ? .00023 * day : 0), /* towers fade by day, nights stay as they are */ ground, night, fogSun, clouds, clear: 1 - mix, air: weather === 'clear' ? [1 + .3 * day, 1 + .6 * day, 4.2 - 1.6 * day] : [1, 1, 4.2] };
-}
-const skyU = { uZen: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uSunC: { value: new THREE.Color() }, uGnd: { value: new THREE.Color() }, uSunV: { value: new THREE.Vector3(0, 1, 0) }, uClouds: { value: 0 }, uClear: { value: 1 }, uAir: { value: new THREE.Vector3(1, 1, 4.2) }, uNight: env.uNight };
-export function applySky(s: SkyState, dir: THREE.Vector3) { skyU.uZen.value.copy(s.zenith); skyU.uHor.value.copy(s.horizon); skyU.uSunC.value.copy(s.sun).multiplyScalar(s.sunI); skyU.uGnd.value.copy(s.ground); skyU.uSunV.value.copy(dir); skyU.uClouds.value = s.clouds; skyU.uClear.value = s.clear; skyU.uAir.value.set(...s.air); env.uFogSun.value.copy(s.fogSun); }
-/** reflection true is the copy that lights the world: no sun disc, ground below the horizon, and a low skyline so glass towers mirror a city. */
-export function skyMaterial(reflection = false): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, uniforms: { ...skyU, uRef: { value: reflection ? 1 : 0 } },
-    vertexShader: 'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*vec4(mat3(modelViewMatrix)*position,1.);\n#ifdef USE_REVERSED_DEPTH_BUFFER\ngl_Position.z=0.;\n#else\ngl_Position.z=gl_Position.w*.99999;\n#endif\n}',
-    fragmentShader: /* glsl */`uniform vec3 uZen,uHor,uSunC,uGnd,uSunV,uAir;uniform float uClouds,uClear,uNight,uRef;varying vec3 vD;${NOISE.slice(0, NOISE.indexOf('vec3 gB'))}
-float fb(vec2 p){return vn(p)*.5+vn(p*2.1+7.)*.27+vn(p*4.3+3.)*.15+vn(p*9.1)*.08;}
-void main(){ vec3 d=normalize(vD); float y=max(d.y,0.),c=max(dot(d,uSunV),0.); vec3 A=uRef>.5?vec3(1.,1.,4.2):uAir,H=uHor*A.y; vec3 col=mix(uZen*A.x,H,pow(1.-y,A.z));
- col+=uSunC*(.030*pow(c,5.)+.075*pow(c,40.)+.22*pow(c,420.)*(1.-uRef*.6))*(.35+.65*uClear);
- if(uClouds>0.&&d.y>.01){ vec2 p=d.xz/(d.y+.16); float wet=step(.9,uClouds); float n=fb(p*mix(vec2(.55,1.9),vec2(1.3),wet)+3.); float k=smoothstep(mix(.60,.30,wet),mix(.98,.80,wet),n)*smoothstep(.02,.30,d.y); vec3 lit=mix(H*1.18+uSunC*(.035+.10*pow(c,10.)),H*(1.35-1.0*n),wet); col=mix(col,lit,k*mix(uClouds*2.2,.85,wet)); }
- col+=uSunC*uClear*(1.-uRef)*9.*smoothstep(.99994,.99998,c)*step(-.01,d.y);
- if(uRef>.5){ float a=atan(d.x,d.z)*9.55,h=.025+.17*pow(vn(vec2(a*1.7,3.)),3.)+.05*vn(vec2(a*4.,9.)); float b=smoothstep(h+.03,h-.03,d.y);
-  vec3 wall=mix(uGnd*1.25,uHor*.42,.35+.4*vn(vec2(a*4.,2.))); wall+=vec3(1.,.72,.42)*.10*uNight*step(.6,h21(floor(vec2(a*14.,d.y*260.))));
-  col=mix(col,wall,b*.85); col=mix(col,dot(col,vec3(.3,.5,.2))*vec3(1.06,1.,.92),.60)*1.25; col=mix(col,uGnd*1.1,smoothstep(.0,-.03,d.y)); }
- else if(d.y<0.) col=H;
- gl_FragColor=vec4(col,1.);
- #include <tonemapping_fragment>
- #include <colorspace_fragment>
-}` });
 }
 
 /** Road paint symbols, drawn once. Forward is up in every cell. */

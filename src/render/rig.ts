@@ -1,10 +1,11 @@
 import * as THREE from 'three';
-import type { CameraMode, Weather } from '../game/api';
+import type { CameraMode } from '../game/api';
 import { Arm, free, inBlocks, type Block } from '../core/arm';
 import { inside, type Vehicle } from '../core/vehicle';
 import type { Drive } from '../game/drive';
 import type { CarModel } from './models/assemble';
 import type { Scene3 } from './scene';
+import { Windscreen } from './rain';
 
 export interface Pose { x: number; y: number; z: number; h: number; pitch: number; roll: number; steer: number }
 const V = new THREE.Vector3(), W = new THREE.Vector3(), clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -14,7 +15,7 @@ export class CarRig {
   model: CarModel | null = null; id = ''; colour = ''; private spin = 0; private wipe = 0; private spot = new THREE.SpotLight(0xfff0d8, 0, 130, .62, .55, 1.1); private mir: THREE.WebGLRenderTarget[] = []; private mcam = new THREE.PerspectiveCamera(24, 2.6, .3, 900); private turn = 0; private mats: THREE.Material[] = []; readonly holder = new THREE.Group();
   constructor(private s: Scene3) { this.holder.rotation.order = 'YZX'; s.scene.add(this.holder); this.spot.castShadow = false; this.holder.add(this.spot, this.spot.target); this.holder.visible = false; }
   set(m: CarModel, id: string, colour: string) {
-    if (this.model) { this.holder.remove(this.model.root); this.model.root.traverse(o => { const q = (o as THREE.Mesh).material as THREE.Material | undefined; q?.dispose?.(); }); } this.model = m; this.id = id; this.colour = colour; this.holder.add(m.root); this.spot.position.set(m.dims.length / 2 + .3, .75, 0); /* in front of the nose, or it lights the bumper */ this.spot.target.position.set(m.dims.length / 2 + 30, -1.2, .6); this.mirrors();
+    if (this.model) { this.holder.remove(this.model.root); this.model.root.traverse(o => { const q = (o as THREE.Mesh).material as THREE.Material | undefined; q?.dispose?.(); }); } this.model = m; this.glass.attach(m); this.id = id; this.colour = colour; this.holder.add(m.root); this.spot.position.set(m.dims.length / 2 + .3, .75, 0); /* in front of the nose, or it lights the bumper */ this.spot.target.position.set(m.dims.length / 2 + 30, -1.2, .6); this.mirrors();
   }
   private mirrors() { const m = this.model!; this.mir.forEach(r => r.dispose()); this.mir = []; this.mats = []; const full = this.s.tier.mirrors, small = full ? 1 : .5; if (this.s.tier.name === 'low') return; this.mcam.far = full ? 900 : 220; for (const [k, w, h] of [['centre', 512, 160], ['left', 256, 192], ['right', 256, 192]] as const) { const rt = new THREE.WebGLRenderTarget(w * small, h * small, { type: THREE.HalfFloatType }); rt.texture.wrapS = THREE.RepeatWrapping; rt.texture.repeat.x = -1; rt.texture.offset.x = 1; this.mir.push(rt); const q = new THREE.MeshBasicMaterial({ map: rt.texture }); this.mats.push(q); m.mirrors[k].material = q; } }
   pose(p: Pose, v: number, dt: number) {
@@ -30,6 +31,9 @@ export class CarRig {
     this.wipe += dt * (d?.wipers ? 4.4 : 0); const a = d?.wipers ? (1 - Math.cos(this.wipe)) / 2 * 1.45 : Math.max(0, m.wipers[0].rotation.y - dt * 3); for (const w of m.wipers) w.rotation.y = a;
     if (d) (m.interior.userData.screens as { set(k: number, p: number, g: string): void } | null)?.set(Math.round(d.car.kmh), d.car.rpm / d.car.spec.redline, d.car.gear < 0 ? 'R' : d.car.park ? 'P' : d.car.gear === 0 ? 'N' : d.car.manual ? String(d.car.gear) : 'D');
   }
+  private glass = new Windscreen();
+  /** Drops on the windscreen. picture = the frame before, small. */
+  drops(dt: number, cockpit: boolean, rain: number, wiping: boolean, picture: THREE.Texture | null) { const c = this.s.renderer.domElement; this.glass.update(dt, cockpit, rain, wiping, this.wipe % (Math.PI * 2), picture, c.width, c.height); }
   /** The right mirror looks down at the rear wheel and the kerb. */ dip = false;
   /** One mirror per frame keeps the cost to a fraction of a view. The medium tier has small mirrors, a shorter view and every second frame. */
   renderMirrors(cockpit: boolean) {
@@ -79,15 +83,4 @@ export class CameraRig {
     }
     this.init = true; if (this.shake > .01) { c.position.y += Math.sin(performance.now() * .07) * this.shake * .08; c.rotateZ(Math.sin(performance.now() * .05) * this.shake * .01); }
   }
-}
-
-/** Rain streaks and blowing sand around the camera. One draw call. */
-export class Particles {
-  private g: THREE.LineSegments; private n = 2600; private m: THREE.ShaderMaterial; private vel = new THREE.Vector3();
-  constructor(private s: Scene3) {
-    const p = new Float32Array(this.n * 6), e = new Float32Array(this.n * 2); for (let i = 0; i < this.n; i++) { const a = Math.random() * 40, b = Math.random() * 18, c = Math.random() * 40; p.set([a, b, c, a, b, c], i * 6); e[i * 2 + 1] = 1; }
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(p, 3)); geo.setAttribute('aEnd', new THREE.BufferAttribute(e, 1));
-    this.m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, c: { value: new THREE.Vector3() }, v: { value: this.vel }, col: { value: new THREE.Color(0xaebdc8) }, len: { value: .035 } }, vertexShader: 'attribute float aEnd; uniform float t; uniform vec3 c; uniform vec3 v; uniform float len; varying float a; void main(){ vec3 box=vec3(40.,18.,40.); vec3 p=mod(position+v*t-c,box)-box*.5+c; p-=v*len*aEnd; a=(1.-aEnd*.7)*smoothstep(20.,8.,distance(p,c)); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }', fragmentShader: 'uniform vec3 col; varying float a; void main(){ gl_FragColor=vec4(col,a*.38); }' }); this.g = new THREE.LineSegments(geo, this.m); this.g.frustumCulled = false; this.g.visible = false; this.g.renderOrder = 9; s.scene.add(this.g);
-  }
-  update(w: Weather, dt: number, night: number) { const rain = w === 'rain', sand = w === 'sandstorm' || w === 'dust'; this.g.visible = (rain || sand) && this.s.tier.name !== 'low'; if (!this.g.visible) return; this.vel.set(rain ? 1.5 : 15, rain ? -13 : -.4, rain ? .8 : 6); this.m.uniforms.t.value = (this.m.uniforms.t.value + dt) % 1000; this.m.uniforms.c.value.copy(this.s.camera.position); this.m.uniforms.col.value.set(rain ? 0xaebdc8 : 0xcfa468).multiplyScalar(1 - night * .8); this.m.uniforms.len.value = rain ? .035 : .015; }
 }

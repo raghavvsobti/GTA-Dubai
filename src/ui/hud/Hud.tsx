@@ -1,7 +1,7 @@
 import { useMemo, useRef } from 'preact/hooks';
-import type { CameraMode } from '../../game/api';
+import type { CameraMode, Weather } from '../../game/api';
 import { useHud, useRoadNames, useStore, useUi } from '../ctx';
-import { Icon, ManeuverIcon } from '../icons';
+import { Icon, ManeuverIcon, type IconName } from '../icons';
 import { Btn, LaneStrip } from '../parts';
 import { CallBar, RideBar, YardPanel } from '../story';
 import { BendSign, LapBox } from './Lap';
@@ -67,7 +67,13 @@ function Gantry() {
   </section>;
 }
 
-function Where() { const district = useHud(h => h.district); return <div class="where"><b><span>{district}</span></b></div>; }
+const SKY_ICON: Record<Weather, IconName> = { clear: 'sun', clouds: 'cloudy', overcast: 'cloudy', drizzle: 'rain', rain: 'rain', storm: 'storm', haze: 'fog', fog: 'fog', dust: 'dust', sandstorm: 'dust' };
+/** Hour and weather of the game, in steps of five minutes. */
+function Clock() {
+  const { tr, fmt } = useUi(), at = useHud(h => Math.floor(h.clock * 12 + .001) / 12), w = useHud(h => h.weather), dark = at < 6 || at > 18.6, time = fmt.clock(Math.round(at * 3600));
+  return <span class="clock" role="img" aria-label={`${time}, ${tr(`weather_${w}`)}`}><Icon n={w === 'clear' && dark ? 'moon' : SKY_ICON[w]} size={20} /><span dir="ltr">{time}</span></span>;
+}
+function Where() { const district = useHud(h => h.district); return <div class="where"><b><span class="here">{district}</span><Clock /></b></div>; }
 
 /** The road you are on, always on screen, built like a Dubai street sign. A road without a name on the map gets a plain plate with a description. */
 function Road() {

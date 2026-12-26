@@ -63,6 +63,8 @@ export class Post {
   private gtao = mat(GTAO, { tD: { value: null }, uInv: { value: new THREE.Matrix4() }, uProj: { value: new THREE.Matrix4() }, uPx: { value: new THREE.Vector2() }, uRev: { value: 0 }, uR: { value: 2.4 } });
   private fx = mat(FXAAShader.fragmentShader, { tDiffuse: { value: null }, resolution: { value: new THREE.Vector2() } });
 
+  /** A small copy of the frame before, for drops on glass. Only while someone needs it. */
+  keep = false; private small: THREE.WebGLRenderTarget | null = null; get before() { return this.small?.texture ?? null; }
   /** Inside a room: how much lamps glow, 0..1. null = in the city, where the night decides. */
   mood: number | null = null;
   /** Drawn first, behind the scene: the living city around a boat or a terrace. */
@@ -93,6 +95,7 @@ export class Post {
     if (this.back) { this.behind ??= new THREE.WebGLRenderTarget(rt.width, rt.height, { type: THREE.HalfFloatType, generateMipmaps: false, samples: rt.samples }); r.setRenderTarget(this.behind); r.render(this.back.scene, this.back.camera); this.scene.background = this.behind.texture; } else if (this.behind) { this.behind.dispose(); this.behind = null; }
     const dusk = env.uNight.value; if (this.mood !== null) env.uNight.value = this.mood; const clear = r.autoClear; r.autoClear = true; r.setRenderTarget(rt); r.render(this.scene, this.camera); r.autoClear = false;
     if (this.ao) { const u = this.gtao.uniforms; u.tD.value = rt.depthTexture; u.uInv.value.copy(this.camera.projectionMatrixInverse); u.uProj.value.copy(this.camera.projectionMatrix); u.uPx.value.set(1 / this.ao.width, 1 / this.ao.height); u.uRev.value = (this.camera as any).reversedDepth ? 1 : 0; u.uR.value = this.mood === null ? 2.4 : .4; this.pass(this.gtao, this.ao); }
+    if (this.keep) { this.small ??= new THREE.WebGLRenderTarget(rt.width >> 2, rt.height >> 2, { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: false }); const d = this.down.uniforms; d.tC.value = rt.texture; d.uPx.value.set(1.4 / rt.width, 1.4 / rt.height); d.uCut.value = 0; this.pass(this.down, this.small); } else if (this.small) { this.small.dispose(); this.small = null; }
     // Bloom fades in with the lamps, so a day frame pays nothing for it.
     const glow = s.bloom && this.chain.length > 1 ? THREE.MathUtils.smoothstep(env.uNight.value, .05, .6) : 0;
     if (glow > 0) {
@@ -109,6 +112,6 @@ export class Post {
   }
   /** Bytes held by the frame targets, samples included. */
   get memory() { const px = (t: THREE.WebGLRenderTarget | null, b: number) => t ? t.width * t.height * b : 0, s = this.rt?.samples ?? 0; return px(this.rt, 8 + (s ? s * 12 : 4) + (this.ao ? 4 : 0)) + px(this.ao, 2) + px(this.ldr, 4) + [...this.chain, ...this.up].reduce((a, t) => a + px(t, 8), 0); }
-  private free() { this.rt?.depthTexture?.dispose(); for (const t of [this.rt, this.behind, this.ao, this.ldr, ...this.chain, ...this.up]) t?.dispose(); this.rt = this.behind = this.ao = this.ldr = null; this.chain = []; this.up = []; }
+  private free() { this.rt?.depthTexture?.dispose(); for (const t of [this.rt, this.small, this.behind, this.ao, this.ldr, ...this.chain, ...this.up]) t?.dispose(); this.rt = this.small = this.behind = this.ao = this.ldr = null; this.chain = []; this.up = []; }
   dispose() { this.free(); for (const m of [this.final, this.down, this.upm, this.gtao, this.fx]) m?.dispose(); this.quad.dispose(); }
 }
