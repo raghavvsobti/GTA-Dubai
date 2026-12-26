@@ -38,7 +38,10 @@ def cloak_picture(P, c, n, J, body='a'):
 
 def legs(a, m, R, om, oR):
     """Bare legs and shoes of another avatar in place of boots. Returns the triangles of the body that stay, and the legs with the number of the part per vertex."""
-    J = list(bones(a.body)); part = lambda q: q.W[:, [i for i, n in enumerate(J) if n[:3] in ('leg', 'shi', 'foo', 'toe')]].sum(1)[q.T].mean(1) > .6; low = m.V[m.T][..., 1].max(1); own = part(m) & np.isin(R, (0, 3, 4, 5)) & (low < 75); hem = m.V[m.T[part(m) & np.isin(R, (1, 2)) & ~own]][..., 1].min(); top = min(hem + 9, 72)
+    J = list(bones(a.body)); part = lambda q: q.W[:, [i for i, n in enumerate(J) if n[:3] in ('leg', 'shi', 'foo', 'toe')]].sum(1)[q.T].mean(1) > .6; low = m.V[m.T][..., 1].max(1)
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+    w = weld(m.V)[m.T]; n = w.max() + 1; c = connected_components(coo_matrix((np.ones(len(w) * 2), (np.r_[w[:, 0], w[:, 1]], np.r_[w[:, 1], w[:, 2]])), (n, n)), directed=False)[1][w[:, 0]]; top_of = np.full(c.max() + 1, -1e9); np.maximum.at(top_of, c, low); boot = top_of[c] < 66  # boots end below the knee, a skirt begins at the waist
+    own = part(m) & (np.isin(R, (0, 3, 4, 5)) | boot) & (low < 75); print('boots', int(boot.sum())); hem = m.V[m.T[part(m) & np.isin(R, (1, 2)) & ~own]][..., 1].min(); top = min(hem + 9, 72)
     k = part(om) & np.isin(oR, (0, 3)); q = om.part(k); r = np.zeros(len(om.V)); r[om.T[oR == 3]] = 3; reg = r[np.unique(om.T[k])]; q.D = {'reg': np.repeat(reg[:, None], 3, 1)}; q = q.part((q.V[q.T][..., 1] < top).any(1)); return ~own, q
 
 

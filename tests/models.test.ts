@@ -57,7 +57,7 @@ describe('people', () => {
 
 describe('shipped files', () => {
   const at = (f: string) => new URL(`../public/assets/models/${f}`, import.meta.url), list = existsSync(at('manifest.json')) ? JSON.parse(readFileSync(at('manifest.json'), 'utf8')) as { id: string; tris: number; calls: number }[] : [];
-  it.each([...PLAYER, 'traffic_cars', 'people'])('%s.glb is Draco compressed', id => {
+  it.each([...PLAYER, 'traffic_cars', 'walkers/people'])('%s.glb is Draco compressed', id => {
     const b = readFileSync(at(id + '.glb')), json = JSON.parse(b.toString('utf8', 20, 20 + b.readUInt32LE(12))); expect(json.extensionsRequired).toContain('KHR_draco_mesh_compression');
     const names = new Set(json.nodes.map((n: { name: string }) => n.name)); if (PLAYER.includes(id)) for (const n of [id, 'body', 'paint', 'steering', 'wheelFL', 'mirrorCentre', 'wiper1']) expect(names.has(n), n).toBe(true); else if (id === 'traffic_cars') for (const k of Object.keys(LIGHT)) for (const l of ['near', 'mid', 'far', 'glass']) expect(names.has(`${k}_${l}`)).toBe(true);
   });

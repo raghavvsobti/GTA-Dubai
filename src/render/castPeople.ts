@@ -11,7 +11,7 @@ export interface Person { body: Body; /** names of the files h_<head> and b_<wea
 
 /** Threads of the clothes, top and bottom. */
 const WEAVE: Record<string, [Weave, Weave]> = { business_m06: ['poplin', 'twill'], wood_m01: ['denim', 'denim'], m_a07: ['twill', 'denim'], m_a20: ['jersey', 'denim'], m_a17: ['jersey', 'denim'], m_a16: ['jersey', 'denim'], m_a11: ['poplin', 'denim'], m_a02: ['jersey', 'twill'], m_a12: ['denim', 'denim'], f_a17: ['jersey', 'denim'], f_a01: ['poplin', 'denim'], f_a05: ['twill', 'denim'], f_a08: ['jersey', 'denim'], f_a14: ['jersey', 'denim'], f_a04: ['twill', 'twill'], business_f01: ['twill', 'twill'], business_f03: ['twill', 'twill'], business_f04: ['twill', 'twill'], business_m01: ['twill', 'twill'], business_m02: ['twill', 'twill'], business_m03: ['twill', 'twill'], f_a11: ['jersey', 'jersey'] };
-const P = (body: Body, head: string, wear = head, o: Partial<Person> = {}): Person => ({ body, head, wear, skin: null, hair: null, ...(WEAVE[wear] ? { weave: WEAVE[wear] } : {}), ...o, ...(wear === 'f_a11' ? { dye: { inner: 0x2a211f, ...o.dye } } : {}) });
+const P = (body: Body, head: string, wear = head, o: Partial<Person> = {}): Person => ({ body, head, wear, skin: null, hair: null, ...(WEAVE[wear] ? { weave: WEAVE[wear] } : {}), ...o });
 
 /** Heads for the six hairstyles, clothes for the six outfits of the character screen. */
 export const HEADS: Record<Body, readonly string[]> = { a: ['business_m05', 'business_m06', 'm_a06', 'm_a02', 'm_a09', 'm_a15'], b: ['business_f01', 'f_a05', 'f_party_02', 'f_a08', 'medical_f01', 'f_a06'] };
@@ -25,8 +25,8 @@ export function fromLook(l: Look): Person {
 const ABAYA: Partial<Person> = { satin: true, dye: { top: 0x121216, bottom: 0x121216 } };
 /** The people with a name. */
 export const NAMED: Record<Exclude<Who, 'hero' | 'system'>, () => Person> = {
-  friend: () => P('a', 'm_a17', 'wood_m01', { tall: 1.01, smile: .5 }),
-  hr: () => P('b', 'f_a08', 'business_f03', { dye: { top: 0xd6c4a6, bottom: 0xece4d6, inner: 0xf2efe8 }, tall: 1.01, smile: .45 }),
+  friend: () => P('a', 'm_a17', 'wood_m01', { tall: 1.01, smile: .85 }),
+  hr: () => P('b', 'f_a08', 'business_f03', { dye: { top: 0xd6c4a6, bottom: 0xece4d6, inner: 0xf2efe8 }, tall: 1.01, smile: .85 }),
   agent: () => P('a', 'm_a07', 'm_a07', { tall: 1.03 }),
   instructor: () => P('b', 'f_a06', 'f_a06', { glasses: true, dye: { top: 0x1c5a60, bottom: 0x23282c }, tall: 1.01 }),
   examiner: () => P('a', 'business_m05', 'business_m06', { skin: 0xa9744e, dye: { top: 0xcfd9dc, bottom: 0x1d2836 }, tall: .99 }),
@@ -37,12 +37,12 @@ export const NAMED: Record<Exclude<Who, 'hero' | 'system'>, () => Person> = {
   guide: () => P('a', 'm_a21', 'm_a21', { tall: 1.02 }),
 };
 /** People who work in a room of the story and share one name there. */
-const STAFF: Record<string, () => Person> = { 'blood-room': () => P('b', 'medical_f01', 'medical_f01', { smile: .36 }), 'xray-room': () => P('a', 'm_a12', 'medical_m03', { smile: .36 }), 'medical-hall': () => P('b', 'medical_f02', 'medical_f02', { smile: .4 }) };
+const STAFF: Record<string, () => Person> = { 'blood-room': () => P('b', 'medical_f01', 'medical_f01', { smile: .75 }), 'xray-room': () => P('a', 'm_a12', 'medical_m03', { smile: .36 }), 'medical-hall': () => P('b', 'medical_f02', 'medical_f02', { smile: .7 }) };
 /** Guests who are asked for by name, see Cast.person. */
 export const GUESTS = {
   sheikh: () => P('a', 'guest_msheikh', 'guest_msheikh', { tall: 1.03 }),
-  star: () => P('a', 'medical_m01', 'm_a07', { skin: 0xb9825a, hair: 0x1c1714, dye: { top: 0x15171c, inner: 0xeceae4, bottom: 0x15171c, shoes: 0x141414 }, tall: 1.02 }),
-  lady: () => P('b', 'business_f04', 'guest_fstar', { skin: 0xd2a07c, hair: 0x20140f, satin: true, dye: { top: 0x5a1220, extra: 0x5a1220, shoes: 0x9a7b45 }, tall: 1.05 }),
+  star: () => P('a', 'medical_m01', 'm_a07', { skin: 0xb9825a, hair: 0x1c1714, dye: { top: 0x15171c, inner: 0xeceae4, bottom: 0x15171c, shoes: 0x141414 }, tall: 1.02, smile: .7 }),
+  lady: () => P('b', 'f_a15', 'guest_fstar', { skin: 0xd2a07c, hair: 0x20140f, satin: true, dye: { top: 0x5a1220, extra: 0x5a1220, shoes: 0x9a7b45 }, tall: 1.05, smile: .6 }),
 };
 /** Guests of an evening, by the number of a person in a room. */
 const EVENING: Record<string, Record<number, keyof typeof GUESTS>> = { club: { 121: 'sheikh', 133: 'star', 24: 'lady' } };
@@ -53,7 +53,7 @@ export const rng = (s: number) => () => { s = (s + 0x6d2b79f5) | 0; let t = Math
 const OUT: Pose[] = ['dance1', 'dance2', 'dance3', 'dance4', 'dj', 'bar', 'floor', 'floortalk', 'cup', 'photo', 'lounge'];
 const SHIRT = [0xeef0ea, 0x9fb6cc, 0xd8cdb8, 0xb9c7b6, 0x24406e, 0xe2c9b8, 0x7d97b5, 0x5a2f35], LINEN = [0xe9e2d2, 0xd3c2a4, 0xb9aa8c, 0x8d8064, 0x4b5058, 0x2b3140], TEE = [0xeef0ea, 0x147078, 0xb9c7cc, 0xa8452f, 0x8b9a78, 0xd9c39a, 0x9c4f63], NIGHT = [0x15171c, 0x5a1626, 0x173a4a, 0xeceae4, 0x2b2140, 0x7c5a22];
 /** Heads of the passers-by. The people with a name keep their own. */
-const MEN = ['m_a10', 'm_a02', 'm_a04', 'm_a03', 'wood_m01', 'm_a06', 'm_a09'], WOMEN = ['f_a05', 'f_party_02', 'business_f01', 'f_a15', 'f_a03'];
+const MEN = ['m_a10', 'm_a02', 'm_a04', 'm_a03', 'wood_m01', 'm_a06', 'm_a09'], WOMEN = ['f_a05', 'f_party_02', 'business_f01', 'business_f04', 'f_a03'];
 /** Light cloth for hot days: blouses, blazers and suits of the women. */
 const BLOUSE = [0xf0ede6, 0xbcd3cf, 0xe0b3a6, 0xa9bccd, 0xe4d3a2, 0xb7c3a4, 0xb5664e, 0xd7c6dc], BLAZER = [0xe6d6c2, 0xd9c7a8, 0xc6d0d2, 0xe4c3b7, 0xf0ece2, 0x3c4a5c], PALE = [0xefe8da, 0xe2d6c0, 0xd3c2a4, 0x9aa7b2];
 /** A passer-by. The same seed gives the same person. */

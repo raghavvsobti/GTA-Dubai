@@ -28,8 +28,8 @@
  "Male_Adult_08": {"use": "hb", "near": "h"},
  "Construction_Male_08": {"use": "hb", "clean": {"body": [[1728, 248, 36, 54, 40, 0]]}},
  "Construction_Male_03": {"use": "h"},
- "Business_Female_04": {"use": "hb", "near": "h"},
- "Female_Adult_15": {"legs": "Female_Party_02", "use": "hb", "cut": false, "islands": {"3": "fixed", "4": "fixed"}},
+ "Business_Female_04": {"use": "hb"},
+ "Female_Adult_15": {"use": "h", "near": "h", "cut": false, "islands": {"3": "fixed", "4": "fixed"}},
  "Female_Adult_03": {"use": "hb", "islands": {"8": "skin", "13": "skin"}},
  "Female_Adult_07": {"use": "h", "near": "h"},
  "Male_Adult_16": {"use": "b", "near": "b", "clean": {"body": [[880, 1070, 300, 450, 0, -780], [656, 1838, 56, 80, 24, 24, 23, 70], [1336, 1840, 58, 76, 24, 24, 23, 70], [996, 856, 56, 52, 0, -80], [142, 132, 106, 104, 0, 150], [1814, 132, 112, 104, 0, 150]]}},
@@ -41,8 +41,7 @@
  "Female_Adult_17": {"use": "b", "clean": {"body": [[1064, 1160, 80, 56, 0, 54]]}, "islands": {"13": "skin"}},
  "Female_Adult_01": {"use": "b", "near": "b"},
  "Female_Adult_04": {"use": "b"},
- "Female_Adult_11": {"legs": "Female_Party_02", "use": "b", "islands": {"1": "inner", "2": "inner"}},
  "Female_Adult_14": {"use": "b", "islands": {"3": "top", "4": "top"}},
  "Guest_Male_Sheikh": {"use": "hb", "near": "hb", "bust": false, "base": "Male_Adult_19", "white": 1, "coat": 1},
- "Guest_Female_Star": {"legs": "Female_Party_02", "use": "b", "near": "b", "base": "Female_Adult_11", "skirt": "Female_Adult_10", "islands": {"1": "fixed", "2": "fixed"}}
+ "Guest_Female_Star": {"use": "b", "near": "b", "base": "Female_Party_02", "skirt": "Female_Adult_10", "islands": {"9": "skin", "10": "skin"}}
 }

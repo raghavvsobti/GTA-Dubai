@@ -7,14 +7,12 @@ import { Bank, Cast, CLOTH, type Figure, fileFor, fromLook, fromSeed, GUESTS, HA
 import files from '../src/render/castFiles.json';
 import { Pictures } from '../src/render/castMaterials';
 import { BODIES, HEADS, whoIs } from '../src/render/castPeople';
-import { bonePicture, BONES, WALKERS } from '../src/render/models/peds';
-import { Traffic } from '../src/core/traffic';
 import * as face from '../src/ui/story/Face';
 
 const DIR = 'public/assets/models/', KB = 1024;
 interface Gltf { nodes: { name: string; mesh?: number; children?: number[]; translation?: number[] }[]; meshes: { name: string; extras?: { targetNames: string[] }; primitives: { attributes: Record<string, number>; indices: number; targets?: unknown[] }[] }[]; accessors: { count: number }[]; skins?: { name: string; joints: number[] }[]; animations: { name: string }[]; images?: { mimeType: string; name?: string }[]; extensionsUsed: string[] }
 const read = (f: string): Gltf => { const b = readFileSync(DIR + f); expect(b.toString('ascii', 0, 4)).toBe('glTF'); return JSON.parse(b.toString('utf8', 20, 20 + b.readUInt32LE(12))) as Gltf; };
-const rig = read('cast/rig.glb'), people = read('people.glb');
+const rig = read('cast/rig.glb');
 const tris = (g: Gltf, n: string) => { const m = g.nodes.find(q => q.name === n)?.mesh; return m === undefined ? 0 : g.accessors[g.meshes[m].primitives[0].indices].count / 3; };
 const POSES: Pose[] = ['stand', 'talk', 'listen', 'phone', 'text', 'wave', 'walk', 'sit', 'clipboard', 'handshake', 'luggage', 'cheer'], WHO: Who[] = ['friend', 'hr', 'agent', 'instructor', 'examiner', 'clerk', 'driver', 'family'];
 
@@ -64,17 +62,4 @@ describe('scenes', () => {
     for (const b of scenes) { c.set(b.cast, at, LOOK); for (const kind of ['wide', 'two', 'close'] as const) for (const m of b.cast) { if (m.who === 'extra') continue; const s = c.shot(kind, m.who), e = local(s.eye), t = local(s.aim); expect(e.r, `${b.id} ${kind}`).toBeLessThan(1.45); expect(e.r).toBeGreaterThan(-3.4); expect(Math.abs(e.a)).toBeLessThan(8); expect(e.z).toBeGreaterThan(1); expect(Math.hypot(e.a - t.a, e.r - t.r)).toBeGreaterThan(1); for (const o of b.cast) expect(Math.hypot(o.right - e.r, o.ahead - e.a), `${b.id} ${kind}: inside somebody`).toBeGreaterThan(.45); } }
   });
   it('every named person has a figure', () => { const c = stage(); for (const who of WHO) { c.set([{ who, pose: 'talk', right: 0, ahead: 0, turn: 0 } as CastMember], { x: 0, y: 0, z: 0, h: 0 }, LOOK); expect(c.count().tris).toBeGreaterThan(10000); } });
-});
-
-describe('people.glb', () => {
-  it('has ten walkers in two levels under 700 KB', () => { expect(statSync(DIR + 'people.glb').size).toBeLessThan(700 * KB); expect(people.extensionsUsed).toContain('KHR_draco_mesh_compression'); for (let i = 0; i < WALKERS; i++) { expect(tris(people, `walker${i}_near`)).toBeGreaterThan(1200); expect(tris(people, `walker${i}_near`)).toBeLessThan(2100); expect(tris(people, `walker${i}_far`)).toBeGreaterThan(150); expect(tris(people, `walker${i}_far`)).toBeLessThan(300); } });
-  it('has every bone the walkers ask for', () => { const n = new Set(people.nodes.map(q => q.name)); for (const k of BONES) for (const b of 'ab') expect(n.has(`${k}_${b}`), `${k}_${b}`).toBe(true); });
-  it('has a step cycle and two ways to stand for both bodies', () => { const n = people.animations.map(a => a.name); for (const c of ['walk', 'stand', 'listen']) for (const b of 'ab') expect(n).toContain(`${c}_${b}`); });
-  it('turns clips into a picture of bones that leaves a figure at rest where it is', () => {
-    const at = new THREE.Vector3(.1, 1.2, -.05), rest = (n: string) => n.startsWith('chest') ? at : new THREE.Vector3(), names = ['hips', 'spine', 'chest', 'head', 'armL', 'foreL', 'handL', 'armR', 'foreR', 'handR', 'legL', 'shinL', 'footL', 'legR', 'shinR', 'footR'];
-    const clips = ['walk', 'stand', 'listen'].flatMap(c => ['a', 'b'].map(b => { const n = c === 'walk' ? 33 : 2, t = Array.from({ length: n }, (_, i) => i); return new THREE.AnimationClip(`${c}_${b}`, n, names.flatMap(k => { const p = rest(`${k}_${b}`); return [new THREE.QuaternionKeyframeTrack(`${k}_${b}.quaternion`, t, t.flatMap(() => [0, 0, 0, 1])), new THREE.VectorKeyframeTrack(`${k}_${b}.position`, t, t.flatMap(() => [p.x, p.y, p.z]))]; })); })), d = bonePicture(clips, rest).image.data as Float32Array;
-    // forward (z in the file) becomes x, left becomes -z
-    expect([...d.slice(24, 36)].map(v => Math.round(v * 1e6) / 1e6 + 0)).toEqual([0, 0, 1, 0, 0, 1, 0, 0, -1, 0, 0, 0]);
-  });
-  it('the simulation picks variants the file has', () => { expect(Traffic).toBeDefined(); expect(WALKERS).toBeGreaterThanOrEqual(8); });
 });

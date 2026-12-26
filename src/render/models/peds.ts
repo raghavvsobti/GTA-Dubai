@@ -1,57 +1,91 @@
-/** People on the pavements. Ten walkers from people.glb in two levels of detail, one material, bones on the graphics chip: every walker has its own step. Files: pipeline/blender/people.sh */
+/** People on the pavements: 24 figures from the avatar library in three levels of detail, one material, one picture array, bones on the graphics chip. Every walker has its own step, clothes colour and height. Files: pipeline/blender/people_crowd.py */
 import * as THREE from 'three';
+import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+import data from '../walkers.json';
 import { loadModelFile } from './load';
 
-export const WALKERS = 10;
-/** Body of each walker, a or b, in the order of CROWD in people.py. */
-const BODY = [0, 1, 0, 0, 0, 1, 0, 1, 0, 1];
-export const BONES = ['hips', 'spine', 'chest', 'head', 'armL', 'foreL', 'handL', 'armR', 'foreR', 'handR', 'legL', 'shinL', 'footL', 'legR', 'shinR', 'footR'];
-/** Rows of the picture of bones per body: one step cycle, then two ways to stand. */
-const STEPS = 32, ROWS = STEPS + 3, CAP = 48;
-/** Metres from the camera to the simple figures. */
-export const NEAR = 26;
-export interface Walker { x: number; y: number; z: number; h: number; v: number; phase: number; variant: number; /** 0 or more while the person waits at the kerb */ waitT?: number }
+export const WALKERS = data.walkers.length, BONES = data.bones, ROWS = data.rows;
+/** first row in the picture of bones, steps, length in metres (walk) or seconds */
+export const CLIPS = data.clips as unknown as Record<string, [number, number, number]>;
+/** Metres from the camera to the simpler figures. */
+export const NEAR = 24, MIDDLE = 62; const CAP = 48;
+export interface Walker { x: number; y: number; z: number; h: number; v: number; phase: number; variant: number; /** 0 or more while the person waits at the kerb */ waitT?: number; /** a clip other than walk: stand, look, phone, text, or drive and ride for people in and on vehicles, whose z is then the seat */ clip?: string; /** own place in render space, for people in moving things: used instead of x, y, z and h, which still say how far away the person is */ place?: THREE.Matrix4; /** out for shopping: nobody in work clothes */ shop?: boolean; /** figure 0 to 23 of walkers.json, else one is chosen */ figure?: number }
 
-const PARS = /* glsl */`attribute vec4 aB;attribute float aPhase;attribute vec2 aWho;uniform highp sampler2D uWalk;varying float vSeed;
-vec4 row(float r,int k){return texelFetch(uWalk,ivec2(k,int(r+.5)),0);}
-mat3x4 bones(){float at=fract(aPhase/6.2831853)*${STEPS}.,a=aWho.x+floor(at),b=a+1.,f=fract(at);if(aPhase==0.){a=b=aWho.x+${STEPS}.+1.+step(.55,aWho.y);f=0.;}
-int i=int(aB.x)/16*3,j=int(mod(aB.x,16.))*3;float w=aB.y/255.;mat3x4 m;for(int k=0;k<3;k++)m[k]=mix(row(a,i+k),row(b,i+k),f)*w+mix(row(a,j+k),row(b,j+k),f)*(1.-w);return m;}`;
-function skinned<T extends THREE.Material>(m: T, walk: THREE.Texture, key: string, colour: boolean): T {
-  m.onBeforeCompile = s => {
-    s.uniforms.uWalk = { value: walk }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + (colour ? 'attribute vec4 color;varying vec4 vC;' : '') + PARS).replace('#include <begin_vertex>', `mat3x4 bo=bones();vec3 transformed=vec4(position,1.)*bo;vSeed=aWho.y;${colour ? 'vC=color;' : ''}`).replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n{mat3x4 bn=bones();objectNormal=vec4(objectNormal,0.)*bn;}');
-    if (colour) s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vC;varying float vSeed;`).replace('#include <map_fragment>', /* glsl */`vec3 cw=vC.rgb*vC.rgb;float q=fract(vSeed*7.31)*9.;vec3 ti=q<1.?vec3(1.):q<2.?vec3(.32,.52,.95):q<3.?vec3(.95,.93,.86):q<4.?vec3(.95,.36,.25):q<5.?vec3(.22,.30,.44):q<6.?vec3(.55,.72,.50):q<7.?vec3(1.05,.82,.38):q<8.?vec3(.20,.21,.24):vec3(.62,.86,.92);diffuseColor.rgb=cw*mix(vec3(1.),ti*1.25,vC.a)*(.92+.16*fract(vSeed*3.7));`);
-  };
-  m.customProgramCacheKey = () => 'walker-' + key; return m;
+// ---- clothes ----------------------------------------------------------------------------------------------------
+/** Colours for hot days. null = as in the picture. */
+type Dye = number | null; type Set2 = { /** one garment from the shoulders down */ whole?: Dye[]; top?: Dye[]; low?: Dye[] };
+const SHIRT: Dye[] = [null, 0xf1efe9, 0xcfdcea, 0xe9d8cc, 0xb9cbb8, 0x8ea6c4, 0xe6dfc9, 0xd9b9a7], TEE: Dye[] = [0xf0eee8, 0x9fb3bd, 0xc9b79c, 0x5d7461, 0x36475f, 0xc98d74, 0xdcd3bf, 0x8d3f3a], JEANS: Dye[] = [null, null, 0xbfae8e, 0x49525e, 0xd8cfbb, 0x26303f], SLACKS: Dye[] = [null, 0x2b3242, 0x8d8169, 0x55585e, 0xc2b597], SUIT: Dye[] = [0x2a3040, 0xb7a788, 0x6f7681, 0xd9cfbd, 0x3c3f45, 0x4b5c78], BLOUSE: Dye[] = [0xf3ede4, 0xe5b7ae, 0xa9c3c8, 0xd8c48f, 0xb9a5cb, 0xd77f6b, 0x7fa08a, null], DRESS: Dye[] = [0x7a2f3a, 0x2f4a5c, 0xc79a6b, 0x6d7f5d, 0x8d6f8f, 0xd9c7ae, 0x2a2b33];
+export const WEAR: Record<string, Set2> = {
+  m_a21: { whole: [null, 0xf4f2ec, 0xe9e2d2, 0xd7dbde] }, m_a19: { whole: [null, 0xf4f2ec, 0xddd2bd, 0xc9d3dc] }, m_a15: { whole: [null, 0xe8e2d3, 0xb8c4c9, 0xc9b79c, 0xa8b09c, 0x8b98a8] },
+  business_m06: { top: SHIRT, low: SLACKS }, m_a11: { top: TEE, low: JEANS }, m_a16: { top: SHIRT, low: JEANS }, m_a08: { top: SHIRT, low: SLACKS }, m_a07: { top: TEE, low: JEANS }, business_m03: { whole: SUIT }, m_a17: { top: TEE, low: JEANS }, construction_m08: {}, construction_m07: {},
+  f_a10: { whole: [null, null, 0x1b2030, 0x2c1f2b, 0x4a3b36, 0x23302c] }, f_a06: { whole: [null, 0x8a9a8c, 0xc4a08c, 0x5c6b86, 0xb9a5b8, 0xd3c2a2] }, f_a01: { top: BLOUSE, low: JEANS }, business_f01: { whole: SUIT }, f_a05: { top: BLOUSE, low: JEANS }, f_a17: { top: BLOUSE, low: JEANS }, f_a08: { top: BLOUSE, low: JEANS }, business_f03: { whole: SUIT }, business_f04: { whole: SUIT }, f_party_02: { whole: DRESS },
+};
+/** The mix of the city: how often a figure comes, and how far its skin goes from the picture towards brown, from and to. Most men on foot are South Asian, in shirt and trousers. */
+const MIX: Record<string, [often: number, from: number, to: number]> = { m_a21: [2, 0, .3], m_a19: [2, 0, .3], m_a15: [2, .1, .6], m_a02: [3, .35, .85], medical_m03: [1, 0, .2], construction_m08: [1, .2, .7], m_a04: [3, 0, .4], m_a10: [3, 0, .5], m_a03: [2, .35, .8], m_a06: [1, .05, .4], wood_m01: [3, .1, .5], construction_m03: [1, 0, .2], m_a09: [2, .35, .85], f_a10: [2, 0, .25], f_a06: [2, 0, .4], f_a05: [1, .1, .45], f_party_02: [2, 0, .35], business_f01: [2, .15, .6], f_a15: [1, .1, .4], f_a03: [1, .1, .5], medical_f02: [2, .2, .6] };
+const TURNS = data.walkers.flatMap((w, i) => Array<number>(MIX[w[0]]?.[0] ?? 1).fill(i)), FEW = TURNS.filter(i => i % 2), WORK = new Set(data.walkers.flatMap((w, i) => w[1].startsWith('construction') ? [i] : []));
+/** Who a new passer-by is: nobody who is already close by, and no second builder within 70 m. Gives the own number of the person and the figure. */
+export function choose(p: Walker, list: readonly Walker[], known: (q: Walker) => number | undefined, low: boolean, next: () => number): [s: number, figure: number] {
+  const T = low ? FEW : TURNS, far = (q: Walker) => Math.hypot(q.x - p.x, q.y - p.y), crew = p.shop || list.some(q => q !== p && far(q) < 70 && WORK.has(known(q) ?? -1)), near = new Set(list.filter(q => q !== p && far(q) < 14).map(known)); let s = 0, v = 0;
+  for (let k = 0; k < 12; k++) { s = part(next() * .61803); v = T[Math.floor(s * T.length)]; if (!near.has(v) && !(crew && WORK.has(v))) break; } return [s, v];
+}
+const HOLD = new Set(['phone', 'text']), C = new THREE.Color(), pick = <T,>(l: readonly T[], u: number) => l[Math.floor(u * l.length) % l.length], part = (u: number) => u - Math.floor(u);
+/** What one passer-by wears: linear colours, red below 0 = as in the picture. s = own number of the person, 0..1. */
+export function outfit(walker: number, s: number): { top: number[]; low: number[]; skin: number; tall: number } {
+  const w = WEAR[data.walkers[walker][1]] ?? {}, rgb = (d: Dye | undefined) => d === null || d === undefined ? [-1, 0, 0] : C.setHex(d).toArray(), one = w.whole && rgb(pick(w.whole, part(s * 37.7)));
+  return { top: one ?? rgb(w.top && pick(w.top, part(s * 37.7))), low: one ?? rgb(w.low && pick(w.low, part(s * 91.3))), skin: (([, a, b]) => a + (b - a) * part(s * 53.1))(MIX[data.walkers[walker][0]] ?? [1, 0, .3]), tall: .96 + .075 * part(s * 17.9) };
 }
 
-/** Whole bone matrices of the clips as a picture: three texels per bone, one row per moment. The figure looks along +x afterwards, like everything else in traffic. */
-export function bonePicture(clips: THREE.AnimationClip[], rest: (name: string) => THREE.Vector3): THREE.DataTexture {
-  const d = new Float32Array(BONES.length * 3 * ROWS * 2 * 4), m = new THREE.Matrix4(), t = new THREE.Matrix4(), turn = new THREE.Matrix4().makeRotationY(Math.PI / 2), q = new THREE.Quaternion(), p = new THREE.Vector3();
-  (['a', 'b'] as const).forEach((b, bi) => BONES.forEach((n, i) => {
-    const r = rest(`${n}_${b}`), write = (row: number, clip: string, k: number) => {
-      const c = clips.find(x => x.name === `${clip}_${b}`)!, tr = (what: string) => c.tracks.find(x => x.name === `${n}_${b}.${what}`)!; q.fromArray(tr('quaternion').values as unknown as number[], k * 4).normalize(); p.fromArray(tr('position').values as unknown as number[], k * 3);
-      m.makeRotationFromQuaternion(q).setPosition(p).multiply(t.makeTranslation(-r.x, -r.y, -r.z)).premultiply(turn); const e = m.elements, o = ((bi * ROWS + row) * BONES.length + i) * 12; for (let y = 0; y < 3; y++) for (let x = 0; x < 4; x++) d[o + y * 4 + x] = e[x * 4 + y];
-    };
-    for (let k = 0; k <= STEPS; k++) write(k, 'walk', k); write(STEPS + 1, 'stand', 0); write(STEPS + 2, 'listen', 0);
-  }));
-  const x = new THREE.DataTexture(d, BONES.length * 3, ROWS * 2, THREE.RGBAFormat, THREE.FloatType); x.needsUpdate = true; return x;
+// ---- shader -----------------------------------------------------------------------------------------------------
+const PARS = /* glsl */`attribute vec4 aB;attribute vec3 aRow;attribute vec4 aM;attribute vec4 aTop;uniform highp sampler2D uSteps;
+mat3x4 bones(){int i=int(aB.x)/8*3,j=int(aB.y)/8*3;float w=aB.z/255.;ivec2 r=ivec2(aRow.xy);mat3x4 m;for(int k=0;k<3;k++)m[k]=mix(mix(texelFetch(uSteps,ivec2(j+k,r.x),0),texelFetch(uSteps,ivec2(i+k,r.x),0),w),mix(texelFetch(uSteps,ivec2(j+k,r.y),0),texelFetch(uSteps,ivec2(i+k,r.y),0),w),aRow.z);return m;}`;
+const LOOK = /* glsl */`attribute vec4 aS;attribute vec4 aLow;varying vec4 vDye;varying vec3 vSkin;varying vec4 vAt;varying vec2 vLight;varying float vWarm;`;
+/** 0 by day, 1 at night: the light of the shop windows on people in the lanes of the souks. */
+const LAMPS = { value: 0 };
+function skinned<T extends THREE.Material>(m: T, steps: THREE.Texture, pic: THREE.Texture | null): T {
+  m.onBeforeCompile = s => {
+    s.uniforms.uSteps = { value: steps }; if (pic) { s.uniforms.uPic = { value: pic }; s.uniforms.uLamps = LAMPS; }
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${pic ? LOOK : ''}${PARS}`).replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n{mat3x4 bn=bones();objectNormal=normalize(vec4(objectNormal,0.)*bn);}').replace('#include <begin_vertex>', `mat3x4 bo=bones();vec3 transformed=vec4(position,1.)*bo;if(aM.z>9.&&mod(aTop.w,200.)<99.)transformed=vec3(0.,.02,0.);${pic ? `{float p=floor(aB.w/32.+.5);vWarm=step(199.,aTop.w);vAt=vec4(uv,mod(aTop.w,100.),p);vLight=vec2(max(aM.x*aM.x/65025.,.004),aM.y/255.);vDye=p==1.?vec4(aTop.rgb,1.):p==2.?vec4(aLow.rgb,1.):vec4(-1.);vec3 k=aS.rgb/255.;vSkin=k*k*4.;if(p==0.||p==7.)vSkin*=mix(vec3(.93),vec3(.66,.50,.38),aLow.w);else if(p<5.)vSkin*=.84;}` : ''}`);
+    if (pic) s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform highp sampler2DArray uPic;varying vec4 vDye;varying vec3 vSkin;varying vec4 vAt;varying vec2 vLight;varying float vWarm;uniform float uLamps;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.74,.46)*vWarm*uLamps*(.30+.26*vLight.y);')
+      .replace('#include <map_fragment>', /* glsl */`vec4 tx=texture(uPic,vec3(vAt.xy,floor(vAt.z+.5)));if(vAt.w>5.5&&vAt.w<6.5&&tx.a<.42)discard;vec3 cw=tx.rgb*vSkin;if(vDye.r>=0.){float k=dot(tx.rgb,vec3(.2126,.7152,.0722))/vLight.x;cw=vDye.rgb*.84*pow(min(k,1.9),.7);}diffuseColor=vec4(cw*(.42+.58*vLight.y),1.);`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vAt.w<.5||vAt.w>6.5?.66:vAt.w>2.5&&vAt.w<3.5?.5:.86;');
+  };
+  m.customProgramCacheKey = () => 'walker-' + (pic ? 'c' : 'd'); return m;
+}
+
+/** Soft dark spot under the feet. */
+function soles(): THREE.InstancedMesh {
+  const n = 32, d = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { const r = Math.hypot((i % n + .5) / n * 2 - 1, (Math.floor(i / n) + .5) / n * 2 - 1), a = Math.max(0, 1 - r); d.set([0, 0, 0, a * a * (3 - 2 * a) * 165], i * 4); } const t = new THREE.DataTexture(d, n, n); t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
+  const o = new THREE.InstancedMesh(new THREE.PlaneGeometry(.95, .72).rotateX(-Math.PI / 2).translate(0, .022, 0), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), CAP * 3); o.count = 0; o.frustumCulled = false; o.renderOrder = 1; return o;
 }
 
 export class Crowd {
-  readonly group = new THREE.Group(); ready = false; private near: THREE.InstancedMesh[] = []; private far: THREE.InstancedMesh[] = []; private own = new WeakMap<object, { s: number; phase: number; still: number }>(); private n = 0;
+  readonly group = new THREE.Group(); ready = false; /** the figures are on their way */ coming = false; private spots = soles(); private lod: THREE.InstancedMesh[][] = [[], [], []]; private own = new WeakMap<object, { s: number; w: number; phase: number; still: number; go: number; clip: string } & ReturnType<typeof outfit>>(); private m = new THREE.Matrix4(); private n = 0; private t = 0; private low = false; private from: [THREE.WebGLRenderer, boolean, string] | null = null;
+  /** Where the files come from. They are loaded when the first people are near, not at the start of the game. small = pictures for phones and weak devices. */
+  use(r: THREE.WebGLRenderer, small: boolean, base = './') { this.from = [r, small, base]; }
   async load() {
-    if (this.ready) return; const g = await loadModelFile('people'), clips = g.animations, walk = bonePicture(clips, n => g.scene.getObjectByName(n)!.position), mat = skinned(new THREE.MeshStandardMaterial({ roughness: .84 }), walk, 'c', true), depth = skinned(new THREE.MeshDepthMaterial(), walk, 'd', false);
-    const make = (v: number, l: 'near' | 'far') => { const src = g.scene.getObjectByName(`walker${v}_${l}`) as THREE.Mesh; if (!src) throw new Error('no walker ' + v); const geo = src.geometry.clone(); geo.setAttribute('aPhase', new THREE.InstancedBufferAttribute(new Float32Array(CAP), 1)); geo.setAttribute('aWho', new THREE.InstancedBufferAttribute(new Float32Array(CAP * 2), 2)); const o = new THREE.InstancedMesh(geo, mat, CAP); o.count = 0; o.frustumCulled = false; o.castShadow = l === 'near'; o.receiveShadow = true; o.customDepthMaterial = depth; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.group.add(o); return o; };
-    for (let v = 0; v < WALKERS; v++) { this.near.push(make(v, 'near')); this.far.push(make(v, 'far')); } this.ready = true;
+    if (this.ready || this.coming || !this.from) return; this.coming = true; const [r, small, base] = this.from, url = (f: string) => new URL(`${base}assets/${f}`, document.baseURI).href; this.low = small; const ktx = new KTX2Loader().setTranscoderPath(url('textures/basis/')).setWorkerLimit(1).detectSupport(r);
+    try {
+      const [g, raw, pic] = await Promise.all([loadModelFile('walkers/people'), fetch(url('models/walkers/steps.bin')).then(a => { if (!a.ok) throw new Error('steps ' + a.status); return a.arrayBuffer(); }), ktx.loadAsync(url(`models/walkers/people${small ? '_small' : ''}.ktx2`))]);
+      const steps = new THREE.DataTexture(new Uint16Array(raw), BONES.length * 3, ROWS, THREE.RGBAFormat, THREE.HalfFloatType); steps.needsUpdate = true; pic.anisotropy = small ? 1 : 4;
+      const mat = skinned(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }), steps, pic), depth = skinned(new THREE.MeshDepthMaterial({ side: THREE.DoubleSide }), steps, null), dyn = (n: number) => new THREE.InstancedBufferAttribute(new Float32Array(CAP * n), n).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedBufferAttribute;
+      for (let l = 0; l < 3; l++) for (let v = 0; v < WALKERS; v++) { const src = g.scene.getObjectByName(`walker${v}_${l}`) as THREE.Mesh; if (!src) throw new Error(`no walker ${v} ${l}`); const geo = src.geometry.clone(); geo.setAttribute('aRow', dyn(3)); geo.setAttribute('aTop', dyn(4)); geo.setAttribute('aLow', dyn(4)); const o = new THREE.InstancedMesh(geo, mat, CAP); o.count = 0; o.visible = false; o.frustumCulled = false; o.castShadow = l === 0 || small && l === 1; o.receiveShadow = true; o.customDepthMaterial = depth; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.group.add(o); this.lod[l].push(o); }
+      this.group.add(this.spots); this.ready = true;
+    } finally { this.coming = false; ktx.dispose(); }
   }
-  /** mat gives the place of a figure in render space. camX and camY are in the map frame. */
-  update(list: readonly Walker[], camX: number, camY: number, mat: (x: number, y: number, z: number, h: number) => THREE.Matrix4) {
-    if (!this.ready) return; const all = [this.near, this.far]; for (const l of all) for (const o of l) o.count = 0;
+  /** mat gives the place of a figure in render space, where eye is the camera. */
+  update(list: readonly Walker[], eye: { x: number; z: number }, mat: (x: number, y: number, z: number, h: number) => THREE.Matrix4, dt = 1 / 60, night = 0) {
+    LAMPS.value = night;
+    if (!this.ready) { if (list.length && this.from && !this.coming) void this.load().catch(e => { this.from = null; console.warn('walkers not used', e); }); return; }
+    this.t += dt; this.spots.count = 0; for (const l of this.lod) for (const o of l) o.count = 0;
     for (const p of list) {
-      let w = this.own.get(p); if (!w) this.own.set(p, w = { s: (this.n++ * .61803) % 1, phase: p.phase, still: 0 }); w.still = p.phase === w.phase ? w.still + 1 : 0; w.phase = p.phase; const v = p.variant % WALKERS, o = all[Math.hypot(p.x - camX, p.y - camY) < NEAR ? 0 : 1][v], i = o.count; if (i >= CAP) continue; o.count = i + 1; o.setMatrixAt(i, mat(p.x, p.y, p.z, p.h));
-      const a = o.geometry.attributes; (a.aPhase as THREE.InstancedBufferAttribute).setX(i, p.v < .1 || (p.waitT ?? -1) >= 0 && w.still > 3 ? 0 : p.phase || 1e-4); (a.aWho as THREE.InstancedBufferAttribute).setXY(i, BODY[v] * ROWS, w.s);
+      let w = this.own.get(p); if (!w) { const [s, u] = choose(p, list, q => this.own.get(q)?.w, this.low, () => this.n++); const v = p.figure ?? u; const a = part(s * 71.7); this.own.set(p, w = { s, w: v, phase: p.phase, still: 0, go: p.clip ? 0 : 1, clip: a < .06 ? 'phone' : a < .30 ? 'text' : a < .50 ? 'look' : 'stand', ...outfit(v, part(s * 7.31)) }); }
+      w.still = p.phase === w.phase ? w.still + 1 : 0; w.phase = p.phase; if (p.clip === 'drive' || p.clip === 'ride') w.go = 0; const walks = !(p.v < .1 || p.clip || w.still > 3); w.go = Math.min(1, Math.max(0, w.go + (walks ? dt : -dt) * 3.5));
+      const body = data.walkers[w.w][2], m = p.place ? this.m.copy(p.place) : mat(p.x, p.y, p.z, p.h), e = m.elements, far = Math.hypot(e[12] - eye.x, e[14] - eye.z), l = far < NEAR && !this.low ? 0 : far < (this.low ? NEAR : MIDDLE) ? 1 : 2, o = this.lod[l][w.w], i = o.count; if (i >= CAP) continue; o.count = i + 1; const [a0, an] = CLIPS['walk_' + body], [b0, bn, bs] = CLIPS[`${p.clip ?? w.clip}_${body}`], ra = a0 + part(p.phase / 6.2831853) * an, rb = b0 + part(this.t / bs + w.s) * bn; for (let k = 0; k < 11; k++) if (k % 4 < 3) e[k] *= w.tall; o.setMatrixAt(i, m); if (l < 2 && !p.place && this.spots.count < CAP * 3) this.spots.setMatrixAt(this.spots.count++, m);
+      const q = o.geometry.attributes; if (w.go >= 1 || w.go <= 0) { const r = w.go >= 1 ? ra : rb, f = Math.floor(r); (q.aRow as THREE.InstancedBufferAttribute).setXYZ(i, f, f + 1, r - f); } else (q.aRow as THREE.InstancedBufferAttribute).setXYZ(i, Math.round(rb), Math.round(ra), w.go * w.go * (3 - 2 * w.go));
+      (q.aTop as THREE.InstancedBufferAttribute).setXYZW(i, w.top[0], w.top[1], w.top[2], w.w + (l < 2 && w.go < .75 && HOLD.has(p.clip ?? w.clip) ? 100 : 0) + (p.shop ? 200 : 0)); (q.aLow as THREE.InstancedBufferAttribute).setXYZW(i, w.low[0], w.low[1], w.low[2], w.skin);
     }
-    for (const l of all) for (const o of l) { o.visible = o.count > 0; if (!o.count) continue; o.instanceMatrix.needsUpdate = true; o.geometry.attributes.aPhase.needsUpdate = o.geometry.attributes.aWho.needsUpdate = true; }
+    this.spots.visible = this.spots.count > 0; this.spots.instanceMatrix.needsUpdate = true; for (const l of this.lod) for (const o of l) { o.visible = o.count > 0; if (!o.count) continue; o.instanceMatrix.needsUpdate = true; for (const k of ['aRow', 'aTop', 'aLow']) o.geometry.attributes[k].needsUpdate = true; }
   }
-  get count() { let tris = 0, calls = 0, people = 0; for (const o of [...this.near, ...this.far]) if (o.count) { calls++; people += o.count; tris += o.count * o.geometry.index!.count / 3; } return { tris, calls, people }; }
+  get count() { let tris = 0, calls = 0, people = 0; for (const l of this.lod) for (const o of l) if (o.count) { calls++; people += o.count; tris += o.count * o.geometry.index!.count / 3; } return { tris, calls, people }; }
 }
