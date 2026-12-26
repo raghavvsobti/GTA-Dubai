@@ -12,18 +12,26 @@ def cab(m, xf, lc, w, h, z0=.42, zb=1.42, zt=2.34, base=PAINT, wheel=None, r=.5,
     f = lambda y, z: xf - .05 * max(0, 1 - (z - z0) / .5) - rake * max(0, (z - zb) / (h - zb)) ** 1.3 - .10 * (y / hw) ** 2 - rd(y, z, .16) - .28 * max(0, (z - (h - .3)) / .3) ** 2.2
     sh = Shell(sec, f, lambda y, z: xf - lc + rd(y, z, .05) + .10 * max(0, (z - (h - .2)) / .2) ** 2); sh.fz = [z0 + .5, zb, (zb + zt) / 2, zt, h - .2, h - .1, h - .04]; b = Body(m, sh, base)
     b.wall(rect(-99, 0, 99, z0 + .16), PLASTIC, 1); b.add('f', rect(-9, 0, 9, z0 + .14), PLASTIC, 1); b.add('f', rr(-hw + .16, z0 + .62, hw - .16, zb - .10, .06), BLACK, 2); grille(b, m, hw - .22, z0 + .68, int((zb - z0 - .85) / .085), .085, 'f'); b.add('f', rr(-hw + .10, zb - .05, hw - .10, zt + .06, .1), BLACK, 1); b.add('f', rr(-hw + .14, zb, hw - .14, zt, .09), GLASS, 2)
-    y = hw - .30; b.add('f', both(rr(y - .24, z0 + .24, y + .20, z0 + .50, .05)), BLACK, 1); b.add('f', both(rr(y - .20, z0 + .28, y + .06, z0 + .46, .04)), HEAD, 2); q = rr(y + .08, z0 + .28, y + .17, z0 + .46, .02); b.add('f', q, INDL, 1); b.add('f', flipx(q), INDR, 1); b.add('f', rr(-.42, z0 + .20, .42, z0 + .48, .03), BLACK, 1)
+    y = hw - .30; b.add('f', both(rr(y - .24, z0 + .24, y + .20, z0 + .50, .05)), BLACK, 1); b.add('f', both(rr(y - .20, z0 + .28, y + .06, z0 + .46, .04)), lampface(m), 2)
+    if m.L == 0:
+        for e in (1, -1): b.after.append(lambda e=e: [bowl(m, sh, 'f', e * (y + k), z0 + .37, .058, HEAD, n=12) for k in (-.135, -.005)])
+        b.after.append(lambda: cover(b, 'f', both(rr(y - .21, z0 + .27, y + .18, z0 + .47, .04))))
+        b.wall(rr(xf - 1.02, z0 + .04, xf - .52, z0 + .12, .02), BLACK, 0); b.add('f', line((-hw + .12, zb - .075), (hw - .12, zb - .075), w=.012), PLASTIC, 0) # step and seam of the front flap
+    q = rr(y + .08, z0 + .28, y + .17, z0 + .46, .02); b.add('f', q, INDL, 1); b.add('f', flipx(q), INDR, 1); b.add('f', rr(-.42, z0 + .20, .42, z0 + .48, .03), BLACK, 1)
     if wheel is not None: b.wall(arch(wheel, r + .08), None, 1); well(m, wheel, r + .08, hw)
     a = xf - (lc if not crew else 1.62); n = [(xf - .30, a + .16)] + ([(a - .06, xf - lc + .16)] if crew else [])
     for i, (x1, x0) in enumerate(n): # side windows and door seams
         top = x1 - .16 if i == 0 else x1; b.wall(poly((x0, zb + .04), (x1, zb + (-.10 if i == 0 else .04)), (top, zt - .02), (x0, zt - .02)).buffer(.03, quad_segs=1), BLACK, 1); b.wall(poly((x0, zb + .04), (x1, zb + (-.10 if i == 0 else .04)), (top, zt - .02), (x0, zt - .02)), GLASS, 2)
-        b.wall(line((x1 + .06, z0 + .2), (x1 + .06, zb - .1), w=.014), PLASTIC, 0); b.wall(line((x0 - .07, z0 + .2), (x0 - .07, zt + .06), w=.014), PLASTIC, 0); b.wall(rr(x0 + .02, zb - .16, x0 + .2, zb - .12, .015), PLASTIC, 0)
+        b.wall(line((x1 + .06, z0 + .2), (x1 + .06, zb - .1), w=.014), PLASTIC, 0); b.wall(line((x0 - .07, z0 + .2), (x0 - .07, zt + .06), w=.014), PLASTIC, 0); b.wall(rr(x0 + .00, zb - .19, x0 + .22, zb - .10, .03), BLACK, 0); b.after.append(lambda x0=x0: [m.add(box((x0 + .11, e * (hw + .004), zb - .135), (.17, .022, .028)), base, bevel=.006) for e in (1, -1)] if m.L == 0 else None)
     b.build((TRIM, zb - .35)); plate(m, f(.1, z0 + .34) + .015, z0 + .34, 1); wipers(m, sh, zb + .02, .45)
     for e in (1, -1): mirror(m, xf - .22, e * (hw - .06), zb + .42, mir, .18)
     if m.L == 0:
         fl = zb - .30; seat(m, xf - 1.02, .52, fl - .30, .52); seat(m, xf - 1.02, -.52, fl - .30, .52); person(m, xf - 1.0, .52, fl + .22, arms=.42); steering(m, xf - .50, .52, fl + .50, .2, .7); m.add(box((xf - .42, 0, zb - .28), (.4, w - .35, .5)), PLASTIC); m.add(box((xf - lc / 2 - .1, 0, fl - .32), (lc - .35, w - .2, .06)), FLOOR)
         if crew: seat(m, xf - 2.3, 0, fl - .30, 1.8)
         for e in (1, -1): m.add(box((xf - .62, e * (hw + .0), z0 + .06), (.5, .10, .05)), PLASTIC) if wheel is None else None
+    if m.L < 2: # tinted visor over the windscreen, and the mirrors that show the kerb
+        V = [tuple(Vector(sh.end(1, o)(u, z, z)[0])) for z, o in ((zt + .10, .03), (zt - .05, .09)) for u in np.linspace(-hw + .14, hw - .14, 7 if m.L == 0 else 3)]; k = len(V) // 2; F = [(i, i + 1, k + i + 1, k + i) for i in range(k - 1)]; m.add((V, F), DARKGLASS[:5] + (0,), angle=60, solid=False); m.add((V, [f[::-1] for f in F]), DARKGLASS[:5] + (0,), angle=60, solid=False)
+        if m.L == 0: [m.add(box((xf - .24, e * (hw + .13), zb + .42 + mir * .72), (.09, .17, .17)), PLASTIC, bevel=.02) for e in (1, -1)]
     if deep and m.L < 2: m.add(loft([[(x, y, z) for y, z in ((-hw + .22, h - .05), (hw - .22, h - .05), (hw - .30, h + k), (-hw + .30, h + k))] for x, k in ((xf - .62, .02), (xf - 1.2, .46), (xf - lc + .06, .74))]), base, angle=50, bevel=.03 if m.L == 0 else 0)
     if sign and m.L < 2: lampbar(m, xf - .62, 0, h, 1.0, sign, .22, .12)
     return b, sh
@@ -95,6 +103,7 @@ def trailer(m):
 # ---------------------------------------------------------------- rigid trucks
 def rigid(m, l, fronts, rears, w=2.5, lc=1.95, h=2.95, base=PAINT, tank=True, **k):
     """Cab, frame, axles and lamps. fronts, rears: axle places from the front bumper."""
+    m.round = {2: 28, 3: 20}.get(len(fronts) + len(rears), 18)
     xf = l / 2; b, sh = cab(m, xf, lc, w - .04, h, wheel=xf - fronts[0], r=.51, base=base, **k); chassis(m, xf - lc + .1, -l / 2 + .05, tank=(xf - fronts[-1] - 1.25, .9) if tank else None)
     for a in fronts: axle(m, xf - a, w - .06, .51, .30, holes=10)
     for a in rears: axle(m, xf - a, w - .06, .51, .28, dual=True, holes=10)
@@ -223,8 +232,9 @@ def sprinter(m, h, base, layers=(), glass_back=True, roof=None, rear_dark=False)
     b.wall(rect(-99, .62, l / 2 - 1.9, .70), PLASTIC, 0); arches(b, m, ws, r, w / 2, .45, .06); f = l / 2
     b.wall(poly((f - 1.13, 1.22), (f - 1.28, 1.30), (f - 1.86, 1.95), (f - 2.22, 1.95), (f - 2.22, 1.24)).buffer(.03, quad_segs=1), BLACK, 1); b.wall(poly((f - 1.30, 1.24), (f - 1.36, 1.32), (f - 1.88, 1.92), (f - 2.20, 1.92), (f - 2.20, 1.24)), GLASS, 2)
     for x in (f - 1.24, f - 2.27): b.wall(line((x, .42), (x, 1.2 if x > f - 2 else 2.0), w=.014), PLASTIC, 0)
-    b.add('r', line((f - 2.36, .45), (f - 2.36, 2.08), (f - 3.62, 2.08), (f - 3.62, .45), w=.014), PLASTIC, 0); b.wall(rr(f - 2.18, 1.06, f - 2.0, 1.10, .015), PLASTIC, 0)
-    b.add('f', rr(-.88, 1.23, .88, 2.02, .06), BLACK, 1); b.add('f', rr(-.85, 1.26, .85, 1.99, .06), GLASS, 2); b.add('f', rr(-.52, .66, .52, .86, .04), BLACK, 1); b.add('f', rr(-.62, .34, .62, .48, .04), BLACK, 1); q = poly((.60, .70), (.94, .76), (.97, .98), (.88, 1.0), (.62, .86)); b.add('f', both(q.buffer(.02, quad_segs=1)), BLACK, 1); b.add('f', both(q), HEAD, 2); g = rect(.90, .78, .97, .98).intersection(q); b.add('f', g, INDL, 1); b.add('f', flipx(g), INDR, 1)
+    b.add('r', line((f - 2.36, .45), (f - 2.36, 2.08), (f - 3.62, 2.08), (f - 3.62, .45), w=.014), PLASTIC, 0); b.after.append(lambda: [m.add(box((x, e * (sh.hw(1.08) + .006), 1.08), (.19, .024, .03)), PLASTIC, bevel=.006) for x, S in ((f - 2.10, (1, -1)), (f - 2.50, (-1,))) for e in S] if m.L == 0 else None)
+    b.add('f', rr(-.88, 1.23, .88, 2.02, .06), BLACK, 1); b.add('f', rr(-.85, 1.26, .85, 1.99, .06), GLASS, 2); b.add('f', rr(-.52, .66, .52, .86, .04), BLACK, 1); b.add('f', rr(-.62, .34, .62, .48, .04), BLACK, 1); q = poly((.60, .70), (.94, .76), (.97, .98), (.88, 1.0), (.62, .86)); b.add('f', both(q.buffer(.02, quad_segs=1)), BLACK, 1); b.add('f', both(q), lampface(m), 2); g = rect(.90, .78, .97, .98).intersection(q); b.add('f', g, INDL, 1); b.add('f', flipx(g), INDR, 1)
+    b.after.append(lambda: ([bowl(m, sh, 'f', e * y, z, c, HEAD, n=12) for e in (1, -1) for y, z, c in ((.685, .785, .050), (.80, .85, .046))], cover(b, 'f', both(q.buffer(.012, quad_segs=1)))) if m.L == 0 else None)
     tails(b, .87, 1.22, .12, .62); b.add('b', rect(-.006, .5, .006, h - .3), PLASTIC, 0); b.add('b', rect(-9, 0, 9, .44), PLASTIC, 1)
     if glass_back: b.add('b', both(rr(.06, 1.32, .72, 1.95, .05)), DARKGLASS, 1)
     b.build((TRIM, .8)); plate(m, sh.front(.2, .56) + .015, .57, 1); plate(m, -l / 2 - .012, .80, -1); wipers(m, sh, 1.27, .5); [mirror(m, f - 1.42, e * 1.0, 1.32, .30, .13, .14) for e in (1, -1)]
@@ -243,8 +253,9 @@ def van_hiace(m):
     b.wall(poly((f - .80, 1.13), (f - .92, 1.20), (f - 1.44, 1.72), (f - 1.82, 1.72), (f - 1.82, 1.14)).buffer(.025, quad_segs=1), BLACK, 1); b.wall(poly((f - .95, 1.15), (f - 1.0, 1.21), (f - 1.46, 1.69), (f - 1.80, 1.69), (f - 1.80, 1.15)), GLASS, 2)
     for a, c in ((f - 1.94, f - 3.12), (f - 3.2, f - 4.28), (f - 4.36, f - 5.14)): b.wall(rr(c, 1.14, a, 1.72, .06), DARKGLASS, 1)
     for x in (f - .88, f - 1.88): b.wall(line((x, .40), (x, 1.12), w=.013), PLASTIC, 0)
-    b.wall(line((f - 1.94, .40), (f - 3.16, .40), (f - 3.16, 1.8), w=.013), PLASTIC, 0); b.wall(rect(-99, .60, f - 1.2, .625), PLASTIC, 0); [b.wall(rr(x, 1.0, x + .17, 1.04, .012), PLASTIC, 0) for x in (f - 1.84, f - 2.15)]
-    b.add('f', rr(-.80, 1.12, .80, 1.80, .07), BLACK, 1); b.add('f', rr(-.775, 1.15, .775, 1.77, .07), GLASS, 2); b.add('f', rr(-.55, .60, .55, .80, .03), CHROME, 1); b.add('f', rr(-.52, .63, .52, .77, .03), BLACK, 1); b.add('f', rr(-.62, .32, .62, .46, .04), BLACK, 1); q = poly((.56, .66), (.86, .68), (.89, .92), (.80, .95), (.60, .82)); b.add('f', both(q.buffer(.015, quad_segs=1)), BLACK, 1); b.add('f', both(q), HEAD, 2); g = rect(.80, .7, .9, .95).intersection(q); b.add('f', g, INDL, 1); b.add('f', flipx(g), INDR, 1)
+    b.wall(line((f - 1.94, .40), (f - 3.16, .40), (f - 3.16, 1.8), w=.013), PLASTIC, 0); b.wall(rect(-99, .60, f - 1.2, .625), PLASTIC, 0); b.after.append(lambda: [m.add(box((x, e * (sh.hw(1.02) + .006), 1.02), (.18, .024, .03)), PLASTIC, bevel=.006) for x, S in ((f - 1.76, (1, -1)), (f - 2.08, (-1,))) for e in S] if m.L == 0 else None)
+    b.add('f', rr(-.80, 1.12, .80, 1.80, .07), BLACK, 1); b.add('f', rr(-.775, 1.15, .775, 1.77, .07), GLASS, 2); b.add('f', rr(-.55, .60, .55, .80, .03), CHROME, 1); b.add('f', rr(-.52, .63, .52, .77, .03), BLACK, 1); b.add('f', rr(-.62, .32, .62, .46, .04), BLACK, 1); q = poly((.56, .66), (.86, .68), (.89, .92), (.80, .95), (.60, .82)); b.add('f', both(q.buffer(.015, quad_segs=1)), BLACK, 1); b.add('f', both(q), lampface(m), 2); g = rect(.80, .7, .9, .95).intersection(q); b.add('f', g, INDL, 1); b.add('f', flipx(g), INDR, 1)
+    b.after.append(lambda: ([bowl(m, sh, 'f', e * y, z, c, HEAD, n=12) for e in (1, -1) for y, z, c in ((.655, .745, .044), (.745, .80, .040))], cover(b, 'f', both(q.buffer(.012, quad_segs=1)))) if m.L == 0 else None)
     tails(b, .81, 1.15, .11, .55); b.add('b', rr(-.68, 1.22, .68, 1.80, .08), DARKGLASS, 1); b.add('b', rect(-9, 0, 9, .42), PLASTIC, 1); b.add('b', rr(-.3, .98, .3, 1.04, .02), CHROME, 0)
     b.build((TRIM, .8)); plate(m, sh.front(.2, .5) + .015, .53, 1); plate(m, -l / 2 - .012, .88, -1); wipers(m, sh, 1.17, .45); [mirror(m, f - 1.12, e * .92, 1.18, .26, .12, .13) for e in (1, -1)]
     for x in ws: axle(m, x, w - .05, r, .2, rim=st(0xb4b8ba, .35, .5), holes=6)

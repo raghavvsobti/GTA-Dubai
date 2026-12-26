@@ -19,7 +19,7 @@ shapely_ = shapely
 
 class Veh(Model):
     """A model with a second mesh for the glass and wheel hubs in the uv channel."""
-    def __init__(s, L): super().__init__(); s.L = L; s.glass = Model(); s.cut = L == 0
+    def __init__(s, L): super().__init__(); s.L = L; s.glass = Model(); s.cut = L == 0; s.round = 28 # sides of a wheel
     def wheelpart(s, vf, style, x, z, angle=45): V, F = vf; s.add(vf, (*style[:5], 7), angle=angle, solid=False, uv=[[(x, z)] * len(f) for f in F])
 
 
@@ -76,7 +76,7 @@ def skinned(m, f, g, us, vs, style, flip, lin=None):
 
 class Body:
     """Collects painted shapes for the sides (x, z along the wall), the front and the back (reader's right, z), then builds the shell."""
-    def __init__(s, m, shell, base=PAINT, x=(-99, 99)): s.m, s.s, s.base = m, shell, base; s.layers = {k: [] for k in ('l', 'r', 'f', 'b')}; s.top = shell.v(shell.z1); s.roof = base
+    def __init__(s, m, shell, base=PAINT, x=(-99, 99)): s.m, s.s, s.base = m, shell, base; s.layers = {k: [] for k in ('l', 'r', 'f', 'b')}; s.top = shell.v(shell.z1); s.roof = base; s.after = [] # things that stand on the finished skin
     def zv(s, g): # shapes are given in metres of height, the wall runs along its arc
         return shapely.transform(g, lambda c: np.c_[c[:, 0], np.interp(c[:, 1], s.s.P[:, 1], s.s.arc)])
     def add(s, where, g, style, lvl=2):
@@ -92,7 +92,8 @@ class Body:
         w = s.s
         if k in 'lr': skinned(s.m, w.side(1 if k == 'l' else -1, lift), s.zv(g), [], sorted({*w.arc[1:-1], *map(w.v, w.rows)}), style, k == 'l')
         else: skinned(s.m, w.end(1 if k == 'f' else -1, lift), g, [], [], style, False)
-    def build(s, lining=None, inset=.045, belly=PLASTIC, fine=True):
+    def build(s, *a, **k): s.shell(*a, **k); [f() for f in s.after]; s.after = []
+    def shell(s, lining=None, inset=.045, belly=PLASTIC, fine=True):
         w, L = s.s, s.m.L; X = [w.front(y, z) for y, z in w.sec] + [w.back(y, z) for y, z in w.sec]; a, b = min(X) - .5, max(X) + .5; vs = sorted({*w.arc[1:-1], *(w.v(z) for z in (w.rows if L == 0 else w.rows[::2] if L == 1 else ()))})
         for k in 'lrfb':
             f = w.side(1 if k == 'l' else -1) if k in 'lr' else w.end(1 if k == 'f' else -1); full = rect(a, 0, b, w.arc[-1]) if k in 'lr' else w.outline(1); rest = full; done = []
@@ -123,17 +124,22 @@ def quadd(m, V, style): m.add((V, [tuple(range(len(V)))]), style, solid=False)
 
 # ---------------------------------------------------------------- parts
 def wheel(m, x, y, r, w, rim=STEEL, dual=False, holes=8, turn=0.0, hub=.0):
-    """Wheel with its outer face at |y|, w wide."""
-    L = m.L; e = sg_(y); n = (22, 10, 6)[L]; A = [2 * pi * k / n for k in range(n)]; rr_ = r * (.60 if r > .4 else .66); ring = lambda R, o: [(x + R * cos(a), e * (abs(y) - o), r + R * sin(a)) for a in A]; d = (1 if e > 0 else -1)
+    """Wheel with its outer face at |y|, w wide: tread with two grooves, side wall with a step, rim with a lip, hand holes, nuts and a hub."""
+    L = m.L; e = sg_(y); n = (m.round, 10, 6)[L]; A = [2 * pi * k / n for k in range(n)]; rr_ = r * (.60 if r > .4 else .66); ring = lambda R, o: [(x + R * cos(a), e * (abs(y) - o), r + R * sin(a)) for a in A]
     def lo(P, style, ang=40):
         V, F = loft([ring(*p) for p in P], False, False); m.wheelpart((V, F if e < 0 else [f[::-1] for f in F]), style, x, r, ang)
     def dk(R, o, style): V = ring(R, o); m.wheelpart((V, [tuple(range(n))[::-1] if e < 0 else tuple(range(n))]), style, x, r)
     if L == 2: lo([(r, w), (r, 0)], RUB); dk(r * .99, 0, RUB); dk(rr_, -.01, rim); return
-    lo([(r * .97, w), (r, w - .03), (r, .03), (r * .97, .0), (rr_ * 1.03, -.012), (rr_, .02)] if L == 0 else [(r, w), (r, 0), (rr_, .0)], RUB, 60); dk(r * .97, w, RUB) if L == 0 else None
-    if L == 1: dk(rr_, .03, rim); return
-    dish = .10 if not dual else .16; lo([(rr_, .02), (rr_ * .93, .03), (rr_ * .86, dish), (rr_ * .45, dish - (.03 if not dual else .0)), (rr_ * .42, .01 if dual else dish - .06), (rr_ * .16, -.0 if dual else dish - .075)], rim); dk(rr_ * .16, -.0 if dual else dish - .075, PLASTIC)
-    for k in range(holes):
-        a = 2 * pi * (k + .5) / holes; c = rr_ * .67; q = rr_ * .11; o = dish - .022; V = [(x + c * cos(a) + q * 1.0 * cos(b) * -sin(a) + q * .8 * sin(b) * cos(a), e * (abs(y) - o), r + c * sin(a) + q * cos(b) * cos(a) + q * .8 * sin(b) * sin(a)) for b in (2 * pi * j / 6 for j in range(6))]; m.wheelpart((V, [tuple(range(6)) if e < 0 else tuple(range(6))[::-1]]), BLACK, x, r)
+    if L == 1: lo([(r, w), (r, 0), (rr_, .0)], RUB, 60); dk(rr_, .03, rim); return
+    g = min(.014, w * .05); lo([(r * .96, w), (r, w - .03), *[(r - q, w * k + o) for k in (.66, .34) for o, q in ((g, 0), (0, .012), (-g, 0))], (r, .035), (r * .985, .012), (r * .93, .0), (r * .90, -.005), (r * .885, .002), (rr_ * 1.12, -.014), (rr_ * 1.02, .004)], RUB, 34); dk(r * .96, w, RUB)
+    dish = .10 if not dual else .16; face = -.0 if dual else dish - .075; lo([(rr_ * 1.03, .012), (rr_ * 1.015, -.012), (rr_ * .985, -.012), (rr_ * .95, .02), (rr_ * .87, dish), (rr_ * .48, dish - (.03 if not dual else .0)), (rr_ * .43, .01 if dual else dish - .06), (rr_ * .20, face), (rr_ * .17, face - .02)], rim, 32); dk(rr_ * .17, face - .02, PLASTIC)
+    def dots(c, k0, k1, count, style, o, sides=6, up=0.0):
+        for k in range(count):
+            a = 2 * pi * (k + .5) / count; P = [(x + c * cos(a) + k0 * cos(b) * -sin(a) + k1 * sin(b) * cos(a), r + c * sin(a) + k0 * cos(b) * cos(a) + k1 * sin(b) * sin(a)) for b in (2 * pi * j / sides for j in range(sides))]
+            if up: V, F = loft([[(p, e * (abs(y) - o + q), z) for p, z in P] for q in (0, up)], False, True); m.wheelpart((V, F if e < 0 else [f[::-1] for f in F]), style, x, r, 30)
+            else: m.wheelpart(([(p, e * (abs(y) - o), z) for p, z in P], [tuple(range(sides)) if e < 0 else tuple(range(sides))[::-1]]), style, x, r)
+    q = rr_ * .115; o = dish - (.016 if not dual else .002); dots(rr_ * .69, q * 1.12, q * .92, holes, rim, o - .002, 8); dots(rr_ * .69, q, q * .8, holes, BLACK, o - .006, 8)
+    dots(rr_ * .335, rr_ * .035, rr_ * .035, 8 if r < .48 else 10, CHROME, (.005 if dual else dish - .068), 5, .016)
 def axle(m, x, w, r=.5, t=.30, dual=False, **k):
     for e in (1, -1):
         wheel(m, x, e * w / 2, r, t, dual=dual, **k)
@@ -161,13 +167,26 @@ def legs(m, hip, knee, foot, style=TROUSER, r=.075, shoe=BLACK):
     style, shoe = drv(style), drv(shoe); m.add(tube([hip, knee, foot], [r, r * .8, r * .6], 6), style, angle=80, solid=False); m.add(box((foot[0] + .06, foot[1], foot[2] - .02), (.24, .09, .08)), shoe)
 def steering(m, x, y, z, r=.2, tilt=.6, col=PLASTIC):
     P = [(x - r * cos(a) * sin(tilt), y + r * sin(a), z + r * cos(a) * cos(tilt)) for a in (2 * pi * k / 12 for k in range(13))]; m.add(tube(P, .014, 4, False, False), col, angle=80, solid=False); m.add(cyl((x, y, z), (x + .25, y, z - .22), .03, n=5), col)
+PLATEFACE = st(0xf4f4f0, .4, 0, 9)
 def plate(m, x, z, d, y=0.0, wide=.52, high=.11):
-    """UAE plate: white, a dark block with the emirate at one end, five digits. Letters and digits are bars, no real number."""
+    """Dubai plate in a dark frame. The game picks a number for every vehicle from its sheet of plates (src/render/plates.ts)."""
     if m.L > 1: return
-    q = lambda y0, y1, z0, z1, o, s: quadd(m, [(x + d * o, y + d * u, z + v) for u, v in ((y0, z0), (y1, z0), (y1, z1), (y0, z1))], s); q(-wide / 2, wide / 2, -high / 2, high / 2, .0, PLATE)
+    w, h = wide / 2, high / 2; m.add(box((x - d * .004, y, z), (.012, wide + .022, high + .022)), PLASTIC)
+    m.add(([(x + d * .004, y + d * u, z + v) for u, v in ((-w, -h), (w, -h), (w, h), (-w, h))], [(0, 1, 2, 3)]), PLATEFACE, solid=False, uv=[[(1, 1), (2, 1), (2, 2), (1, 2)]])
+HOUSING = st(0x2a2e32, .28, .75)
+def lampface(m): return HOUSING if m.L == 0 else HEAD # near: the lamps are units of their own in a dark mirror housing
+def on(sh, k, u, z, off=0.0):
+    """Point on the front or the back of a shell at the reader's u, the outward normal and two directions in the face."""
+    p, n = sh.end(1 if k == 'f' else -1, off)(u, z, z); n = Vector(n); a = Vector((0, 1 if k == 'f' else -1, 0)); a = (a - n * a.dot(n)).normalized(); return Vector(p), n, a, n.cross(a)
+def bowl(m, sh, k, u, z, r, style, ring=CHROME, deep=.03, n=14):
+    """Round lamp in its housing: bright rim, reflector that goes in, and the lens in the middle."""
     if m.L: return
-    q(-wide / 2 + .02, -wide / 2 + .085, -high * .32, high * .32, .003, BLUE)
-    for i in range(5): u = -.115 + i * .075; q(u, u + .042, -high * .3, high * .3, .003, INK)
+    p, n_, a, b = on(sh, k, u, z); R = lambda q, o: [tuple(p + n_ * o + (a * cos(t) + b * sin(t)) * q) for t in (2 * pi * j / n for j in range(n))]
+    m.add(loft([R(r * 1.12, .001), R(r * 1.10, .010), R(r, .008), R(r * .55, .008 - deep * .4)], False, False), ring, angle=50, solid=False); m.add(loft([R(r * .57, .004 - deep * .4), R(r * .42, .012), R(r * .02, .017)], False, False), style, angle=80, solid=False)
+def cover(b, k, g, lift=.020, style=None):
+    """Clear glass over a lamp of this outline, a little proud of the body."""
+    if b.m.L: return
+    a = np.arange(-1.3, 1.31, .08); skinned(b.m.glass, b.s.end(1 if k == 'f' else -1, lift), g, a, [], style or st(0xf4f8fa, .04, 0, 3), False)
 def mirror(m, x, y, z, h=.42, arm=.22, d=.16, style=PLASTIC):
     e = sg_(y); 
     if m.L == 2: return
@@ -178,5 +197,5 @@ def lampbar(m, x, y, z, w, style, d=.12, h=.11):
 
 
 def veh_object(name, model, samples=24, dist=1.1):
-    """Like to_object of props.py, with the wheel hub of every vertex in _HUB."""
-    ob, t = to_object(name, model, dist, samples, True, .42); co, no, tr, at = model.finish(); h = np.where(at['part'] > 6.5, at['uv'], 0); h[at['part'][:, 0] > 7.5] = 0; a = ob.data.attributes.new('_HUB', 'FLOAT2', 'POINT'); a.data.foreach_set('vector', h.astype(np.float32).ravel()); return ob, t
+    """Like to_object of props.py, with _HUB: the centre of the wheel, or on a number plate 1 + u, 1 + v of the picture."""
+    ob, t = to_object(name, model, dist, samples, True, .42); co, no, tr, at = model.finish(); q = at['part'][:, 0]; h = np.where(((q > 6.5) & (q < 7.5) | (q > 8.5) & (q < 9.5) & (at['uv'][:, 0] > .5))[:, None], at['uv'], 0); a = ob.data.attributes.new('_HUB', 'FLOAT2', 'POINT'); a.data.foreach_set('vector', h.astype(np.float32).ravel()); return ob, t
