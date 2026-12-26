@@ -27,7 +27,7 @@ def metal_bed(w=.9, l=1.95, z=.36, m='bedmetal'):
 def partition():
     basics(0xe4ddcd, 0xeae6dc); H = 2.78; P = 2.12; t = .04
     paint('floor', 0xb3a48d, .34, set='ceramic', mirror=0); paint('gyps', 0xe9e6de, .82, set='paint', bump=1.1); paint('alu', 0xb9bcbe, .38, 1.); paint('bedmetal', 0xe7e4dc, .36); paint('sheet', 0xdfe3e4, .88, set='linen', bump=.5); paint('blanket', 0x2f6a72, .92, set='linen', bump=.8); paint('kitchen', 0xd8cdb8, .4); paint('counter', 0x8b857b, .3, set='quartz'); paint('tilew', 0xdad8cf, .2, set='zellige')
-    paint('cloth1', 0x3b5f8a, .9, set='linen'); paint('cloth2', 0xd8d3c6, .9, set='linen'); paint('cloth3', 0x8c3f36, .9, set='linen'); paint('cloth4', 0x2c3038, .9, set='linen'); paint('mat', 0x7d6a58, .95, set='rug')
+    paint('cloth1', 0x3b5f8a, .9, set='linen'); paint('cloth2', 0xd8d3c6, .9, set='linen'); paint('cloth3', 0x8c3f36, .9, set='linen'); paint('cloth4', 0x2c3038, .9, set='linen'); paint('mat', 0x7d6a58, .95, set='rug', max=1024)
     X, Y = 5.4, -3.4; slab('floor', [(0, Y), (X, Y), (X, 2.6), (0, 2.6)], -.05, .05, r=0, uv='world'); slab('ceil', [(0, Y), (X, Y), (X, 2.6), (0, 2.6)], H, .05, r=0, uv='world')
     wall('wall', (0, Y), (X, Y), H); wall('wall', (X, Y), (X, 2.6), H, [(.9, 2.3, 1.02, 2.2)]); wall('wall', (X, 2.6), (0, 2.6), H, [(1.3, 2.7, 1.0, 2.2)]); wall('wall', (0, 2.6), (0, Y), H); skirt((0, 2.6), (0, .0)); skirt((2.1, 2.6), (0, 2.6)); skirt((0, 0), (0, Y))
     # windows of the hall and of the neighbour, daylight comes from there
@@ -40,10 +40,17 @@ def partition():
     area((1.05, 1.3, H - .01), (1.9, 2.4), .5, (1, .95, .88), only='day')
     # thin walls: gypsum board between metal studs, open above
     def board(x0, y0, x1, y1, z0=0, z1=P): bx = (x0 + x1) / 2, (y0 + y1) / 2; box('gyps', *bx, z0, abs(x1 - x0), abs(y1 - y0), z1 - z0, .0015, 1); box('alu', *bx, z1 - .004, abs(x1 - x0) + .012, abs(y1 - y0) + .012, .022, .002)
-    board(2.1, -t, 2.1 + t, 2.6); board(0, -t, 1.16, 0); board(1.16, -t, 1.94, 0, 2.03); board(1.94, -t, 2.1, 0); board(2.1 + t, -t, 3.6, 0); board(4.4, -t, X, 0); board(3.6, -t, 4.4, 0, 2.03)
+    board(2.1, -t, 2.1 + t, 1.32); board(0, -t, 1.16, 0); board(1.16, -t, 1.94, 0, 2.03); board(1.94, -t, 2.1, 0); board(2.1 + t, -t, 3.6, 0); board(4.4, -t, X, 0); board(3.6, -t, 4.4, 0, 2.03)
     for x in (.62,): box('alu', x, .001, .01, .016, .003, P - .02, .001, 1)  # joint profiles
-    box('alu', 2.099, 1.22, .01, .003, .016, P - .02, .001, 1)
-    for y in (.02, 2.58): box('alu', 2.094, y, 0, .012, .03, P, .002)
+    for y in (.02, 1.305): box('alu', 2.094, y, 0, .012, .03, P, .002)
+    # the rest of this side is only a curtain, half a metre behind it stands the bed of the neighbour
+    paint('drapery', 0xc98a3a, .93, set='linen', two=True, bump=.7); paint('blanket2', 0x7a3b34, .92, set='linen', bump=.8); tube('alu', [(2.12, 1.32, 2.075), (2.12, 2.6, 2.075)], .011, 12)
+    with at(2.12, 0, 0, 90): curtain('drapery', 1.60, 2.56, .05, 2.05, 0, 10, .034, 21); [tube('alu', [(1.64 + i * .098, .012 * cos(k), 2.075 + .016 * sin(k)) for k in np.linspace(0, 2 * pi, 13)[:-1]], .0016, 6, closed=True) for i in range(10)]
+    with at(2.82, 1.575):
+        metal_bed(); cushion('sheet', 0, 0, .374, .88, 1.93, .15, .04, .004, 8); pillow('sheet', .0, .72, .60, .62, .42, .15, tilt=14, turn=-6, seed=1)
+        throw('blanket2', [(-.98, .40), (-.95, .52), (-.6, .53), (0, .53), (.38, .535), (.44, .545)], .90, 0, 5, .008)
+    person(1, 2.98, 1.98, 0, 8, 'sit', 12); person(2, 1.42, -2.52, 0, -96, 'stand', 27)
+    go('home-sit', 'hero', .80, 1.30, 4, 'sit'); go('home-stand', 'hero', 1.52, 1.05, 200, 'text')
     with at(1.55, -t): door(.74, 2.02, 104, t=t, side=-1, style=0, leaf='gyps')
     with at(4.0, -t): door(.74, 2.02, 0, t=t, side=-1, style=0, leaf='gyps')
     # the bed
@@ -74,8 +81,8 @@ def partition():
     with at(1.55, 2.30, 0, 6): shoes('dwood')
     with at(1.86, 2.32, 0, -4): shoes('white', 'white')
     with at(1.10, 2.28, 0, 24): fan(1.08, 0)
-    box('mat', 1.52, .42, .001, .62, .42, .010, .004); [box('alu', 2.088, 1.60 + i * .11, 1.62, .014, .02, .05, .003) for i in range(3)]
-    paint('towel', 0xd9c7a4, .95, set='rug', two=True); sheet('towel', lambda u, v: (2.075 - .016 * abs(sin(u * 9)) - .012, 1.60 + (u - .5) * (.13 + .20 * (1 - v)), 1.62 - (1 - v) * .62), 18, 8, (.4, .62))
+    box('mat', 1.52, .42, .001, .62, .42, .010, .004); [box('alu', 2.088, .28 + i * .11, 1.62, .014, .02, .05, .003) for i in range(3)]
+    paint('towel', 0xd9c7a4, .95, set='rug', two=True, max=1024); sheet('towel', lambda u, v: (2.075 - .016 * abs(sin(u * 9)) - .012, .28 + (u - .5) * (.13 + .20 * (1 - v)), 1.62 - (1 - v) * .62), 18, 8, (.4, .62))
     with at(2.0985, 1.0, 0, -90):  # postcards on tape
         for x, z, c, t in ((-.10, 1.52, 'art_dhow', 3), (.13, 1.60, 'art_dunes', -4), (.10, 1.33, 'art_arches', 2)):
             with at(x, 0, z, 0, (t, 'Y')): pic_up(c, 0, -.002, 0, .135, .18); box('alu', 0, -.003, .170, .012, .003, .012, .001)
@@ -156,7 +163,7 @@ def studio():
     with at(1.16, 0, 0, 180): door(.88, 2.06, leaf='wood', style=0); switch(2, -.62)
     with at(3.2, 1.2, 0, -90): door(.8, 2.06, style=1); switch(1, .62)
     with at(0, Y + .08): glass_wall(.5, 4.0, 2.42, 2, slide=True)
-    daylight(.55, 3.95, .1, 2.35, Y + .35, 5.2, (-.42, -.80, -.52)); balcony(-.2, X + .2, Y + .16, Y + 1.5); outside('homes_studio', (2.4, 5.0, 1.6), 0, 60)
+    daylight(.55, 3.95, .1, 2.35, Y + .35, 5.2, (-.42, -.80, -.52)); balcony(-.2, X + .2, Y + .16, Y + 1.5); outside('homes_jvc', (2.4, 5.0, 1.6), 0, 60)
     drapes(.12, 4.42, Y - .13, H - .09, .50)
     # kitchen line on the left
     with at(0, .95, 0, 90):
@@ -195,7 +202,7 @@ def studio():
     with at(4.62, 7.08): floor_lamp(1.55)
     with at(.42, 6.95): rubber_plant(1.55, 3, .17)
     with at(4.12, 7.12, 0, -72): suitcase()
-    with at(1.55, .34, 0, 178): paint('mat', 0x6f6354, .95, set='rug'); box('mat', .40, -.10, .001, .75, .45, .012, .004)
+    with at(1.55, .34, 0, 178): paint('mat', 0x6f6354, .95, set='rug', max=1024); box('mat', .40, -.10, .001, .75, .45, .012, .004)
     with at(2.62, .24, 0, 176): shoes('white', 'white')
     with at(0, 4.35, 0, 90): socket(True, .34)
     with at(X, 6.72, 0, -90): socket(True, .34)
@@ -204,6 +211,7 @@ def studio():
     with at(1.0, Y + .95, -.02, 200): folding_chair()
     with at(3.6, Y + 1.0, -.02): palm(1.2, 4, 8, .14, 'case')
     with at(3.42, 3.12): pendant(0, 0, 1.52, H, .17, 'black', 26)
+    go('home-sit', 'hero', 4.42, 5.05, 182, 'sit'); go('home-stand', 'hero', 2.30, 6.95, 96, 'text')
     cam('a', (1.30, .45, 1.70), (2.20, 5.9, 1.04), 58); cam('b', (3.20, 5.32, 1.60), (1.62, 4.53, 1.45), 40); cam('c', (1.24, 3.78, 1.60), (2.82, 4.58, 1.45), 42); cam('d', (4.55, 7.0, 1.7), (.9, 2.6, .95), 60)
     return dict(box=(0, 0, 0, X, Y, H), mark=(2.2, 4.55, 0, -90), range=4., exposure=1.0, key=dict(dir=[.1, .8, .9], color=[1, .93, .84], power=1.2), probe=(2.4, 4.6, 1.5))
 def folding_chair():
@@ -223,11 +231,11 @@ def onebed():
     for q in (((0, 0), (W, 0), [(3.26, 4.26)]), ((W, 0), (W, Y), [(3.68, 5.02)]), ((W, Y), (4.05, Y), []), ((.4, Y), (0, Y), []), ((0, Y), (0, 0), []), ((W + .12, 3.3), (X, 3.3), []), ((X, 3.3), (X, Y), [])): skirt(q[0], q[1], gaps=q[2])
     with at(3.76, 0, 0, 180): door(.88, 2.06, leaf='dwood', style=0, handle='brass'); switch(2, -.62)
     with at(W, 4.35, 0, -90):  # wide opening to the bedroom, the leaf slides
-        for s in (-1, 1): box('trim', s * .625, .06, 0, .05, .16, 2.225, .004)
-        box('trim', 0, .06, 2.2, 1.30, .16, .05, .004); box('trim', .72, .155, .01, 1.16, .035, 2.16, .004); tube('black', [(-.70, .155, 2.22), (1.36, .155, 2.22)], .010, 8)
+        for s in (-1, 1): box('trim', s * .585, .06, 0, .05, .16, 2.165, .004)
+        box('trim', 0, .06, 2.16, 1.22, .16, .06, .004); box('trim', .72, .155, .01, 1.16, .035, 2.16, .004); tube('black', [(-.70, .155, 2.22), (1.36, .155, 2.22)], .010, 8)
     for c, w in (((2.2, Y + .08), (.4, 4.0)), ((X - 1.8, Y + .08), (5.1, 7.7))):
         with at(0, c[1]): glass_wall(*w, 2.5, 3 if w[0] < 1 else 2, slide=True)
-    daylight(.45, 3.95, .1, 2.42, Y + .35, 4.6, (-.45, -.78, -.46)); daylight(5.15, 7.65, .1, 2.42, Y + .35, 4.6); balcony(-.1, W + .1, Y + .16, Y + 1.75); outside('homes_onebed', (2.6, 5.0, 1.6), 0, 60, drop=-2.1)
+    daylight(.45, 3.95, .1, 2.42, Y + .35, 4.6, (-.45, -.78, -.46)); daylight(5.15, 7.65, .1, 2.42, Y + .35, 4.6); balcony(-.1, W + .1, Y + .16, Y + 1.75); outside('homes_marina', (2.6, 5.0, 1.6), 0, 60, drop=-2.1)
     box('trim', W / 2, Y - .13, H - .09, W, .26, .09, .003); box('trim', (W + .12 + X) / 2, Y - .13, H - .09, X - W - .12, .26, .09, .003); drapes(.06, 4.36, Y - .13, H - .09, .55, seed=4); drapes(4.80, 8.02, Y - .13, H - .09, .5, seed=9)
     # kitchen in dark green at the entrance
     with at(3.02, 0, 0, 180):
@@ -282,6 +290,7 @@ def onebed():
         with at(x, Y + 1.0, -.02, t): folding_chair()
     with at(2.05, Y + .98, .70): vase('teal', .13, .04, 3, 7)
     with at(4.05, Y + 1.2, -.02): snake_plant(.8, 2, 12, .15, 'case')
+    go('home-sit', 'hero', .62, 5.50, 4, 'sit'); go('home-stand', 'hero', 2.95, 7.25, 96, 'text')
     cam('a', (.62, 3.02, 1.66), (3.75, 6.35, 1.04), 62); cam('b', (3.50, 5.25, 1.60), (2.08, 4.40, 1.45), 40); cam('c', (1.75, 3.55, 1.60), (3.30, 4.52, 1.45), 42); cam('d', (4.05, 7.35, 1.7), (1.2, 1.2, .95), 60); cam('bed', (4.44, 3.88, 1.62), (7.4, 5.85, .80), 60)
     return dict(box=(0, 0, 0, X, Y, H), mark=(2.7, 4.45, 0, -90), range=4., exposure=1.0, key=dict(dir=[.1, .8, .9], color=[1, .93, .84], power=1.2), probe=(2.4, 4.9, 1.5))
 
@@ -297,15 +306,15 @@ def twobed():
     with at(W, 1.54, 0, -90): door(.88, 2.18, leaf='wood', style=0, handle='black'); switch(3, .66)
     with at(0, .56, 0, 90): door(.88, 2.18, leaf='wood', style=0, handle='black')
     with at(W, 6.25, 0, -90):
-        for s in (-1, 1): box('trim', s * .825, .06, 0, .05, .16, 2.425, .004)
-        box('trim', 0, .06, 2.4, 1.70, .16, .05, .004)
+        for s in (-1, 1): box('trim', s * .785, .06, 0, .05, .16, 2.365, .004)
+        box('trim', 0, .06, 2.36, 1.62, .16, .06, .004)
     for s in (-1, 1):  # double door, both leaves open into the bedroom
-        with at(W + .12, 6.25 + s * .80, 0, s * 8): box('wood', .40, 0, .012, .80, .04, 2.36, .003, grain='z'); lever('black', .72, -.02 * 1, 1.02, -1, -1); lever('black', .72, .02, 1.02, 1, -1)
+        with at(W + .12, 6.25 + s * .735, 0, s * 8): box('wood', .40, 0, .012, .80, .04, 2.34, .003, grain='z'); lever('black', .72, -.02 * 1, 1.02, -1, -1); lever('black', .72, .02, 1.02, 1, -1)
     with at(0, Y + .08): glass_wall(.1, W - .12, 2.82, 5); glass_wall(W + .32, X - .2, 2.82, 3)
     with at(-.08, 0, 0, 90): glass_wall(4.8, 9.9, 2.82, 4)
     daylight(.15, W - .15, .05, 2.78, Y + .35, 4.2, (.30, -.80, -.42)); daylight(W + .35, X - .25, .05, 2.78, Y + .35, 4.2)
     with at(-.35, 0, 0, 90): daylight(4.85, 9.85, .05, 2.78, 0, 3.6)
-    outside('homes_twobed', (3.6, 7.0, 1.6), 28, 70, 75, -4.9, day=1.35)
+    outside('homes_canal', (3.6, 7.0, 1.6), 28, 70, 75, -4.9, day=1.35)
     curtain('drape', .12, .62, .015, H - .02, Y - .14, 11, .05, 3); curtain('drape', W - .60, W - .08, .015, H - .02, Y - .14, 11, .05, 5); curtain('drape', W + .20, W + .75, .02, H - .02, Y - .14, 11, .05, 6); curtain('drape', X - .60, X - .08, .02, H - .02, Y - .14, 11, .05, 7)
     # open kitchen: tall wall, island with stools
     with at(5.35, 0, 0, 180):
@@ -364,7 +373,8 @@ def twobed():
     with at(W, 5.0, 2.62, -90): grille(1.4, .13)
     with at(W, 8.8, 2.62, -90): grille(1.4, .13)
     lights([(1.4, 1.2), (3.0, 1.2), (4.6, 1.2), (6.2, 2.6), (1.0, 3.6), (4.6, 4.4), (3.4, 6.4), (5.6, 6.4), (1.4, 8.0), (3.4, 9.0), (5.6, 9.2), (8.4, 6.0), (8.4, 9.0), (10.6, 9.2)], H, 74)
-    cam('a', (6.75, 4.35, 1.68), (2.35, 8.55, 1.12), 66); cam('b', (5.25, 7.0, 1.60), (3.75, 6.15, 1.45), 40); cam('c', (3.45, 5.10, 1.60), (4.98, 6.22, 1.45), 42); cam('d', (.62, 9.35, 1.75), (5.0, 2.2, .95), 62); cam('bed', (7.24, 5.66, 1.62), (10.6, 7.5, .85), 62)
+    go('home-sit', 'hero', 6.12, 8.52, 182, 'sit'); go('home-stand', 'hero', 3.55, 9.35, 96, 'text')
+    cam('a', (6.75, 4.35, 1.68), (2.35, 8.55, 1.12), 66); cam('b', (5.25, 7.0, 1.60), (3.75, 6.15, 1.45), 40); cam('c', (3.45, 5.10, 1.60), (4.98, 6.22, 1.45), 42); cam('d', (2.75, 9.55, 1.75), (4.9, 2.2, .95), 62); cam('bed', (7.24, 5.66, 1.62), (10.6, 7.5, .85), 62)
     return dict(box=(0, 0, 0, X, Y, H), mark=(4.35, 6.18, 0, -90), range=4., exposure=1.0, key=dict(dir=[-.2, .8, .9], color=[1, .94, .86], power=1.2), probe=(3.8, 6.6, 1.5))
 def sink_top(m='dark'):
     """Flat basin set on a stone top, with a bridge tap."""
@@ -387,7 +397,7 @@ def penthouse():
     with at(3.36, Y + 1.5, -.02): round_table(.22, .40, 'stone', 'bronze', .02)
     for x, k in ((.35, 3), (9.4, 6), (11.4, 8)):
         with at(x, Y + 1.9, -.02): palm(2.1, k, 12, .24, 'case' if k == 6 else 'ceramic')
-    outside('homes_penthouse', (6.0, 5.0, 1.7), 0, 80, 75, 9.8, day=1.35)
+    outside('homes_downtown', (6.0, 5.0, 1.7), 0, 80, 75, 9.8, day=1.35)
     curtain('drape', .10, .85, .015, H - .06, Y - .16, 10, .06, 3); curtain('drape', X - .85, X - .10, .015, H - .06, Y - .16, 10, .06, 5)
     # gallery over the kitchen, with stairs along the right wall
     box('ceil', X / 2 - .75, 1.8, Z - .28, X - 1.5, 3.6, .26, .004); box('floor', X / 2 - .75, 1.8, Z - .02, X - 1.5, 3.6, .02, 0, uv='world'); box('bronze', X / 2 - .75, 3.61, Z - .29, X - 1.5, .025, .30, .003); g = glow('emit_night_strip', 0xffdcae, 5.); box(g, X / 2 - .75, 3.585, Z - .295, X - 1.7, .012, .006, 0); area((X / 2 - .75, 3.57, Z - .30), (X - 1.7, .03), 70, (1, .82, .6), only='night')
@@ -446,7 +456,8 @@ def penthouse():
     with at(X, 2.55, 1.25, -90): art('art_dunes', .90, 1.20, 'bronze')
     with at(.40, 3.95): floor_lamp(1.7, 'bronze')
     lights([(2.0, 1.2), (4.2, 1.2), (6.4, 1.2), (8.6, 1.6), (8.6, 3.0)], Z - .28, 60); lights([(2.0, 5.0), (2.0, 7.6), (6.4, 4.6), (6.6, 8.2), (8.75, 5.4), (9.6, 8.4)], H, 260, deg=70)
-    cam('a', (9.75, 3.35, 1.72), (3.5, 8.0, 2.05), 68); cam('b', (8.55, 9.15, 1.60), (7.05, 8.35, 1.45), 40); cam('c', (6.75, 7.35, 1.60), (8.25, 8.42, 1.45), 42); cam('d', (1.1, 9.1, 1.9), (7.4, 2.4, 1.9), 66); cam('pool', (8.4, Y - .30, 1.70), (2.2, Y + 7.0, 1.35), 62)
+    go('home-sit', 'hero', 6.28, 6.35, 182, 'sit'); go('home-stand', 'hero', 6.9, 9.30, 96, 'text')
+    cam('a', (9.75, 3.35, 1.72), (3.5, 8.0, 2.05), 68); cam('b', (8.55, 9.15, 1.60), (7.05, 8.35, 1.45), 40); cam('c', (6.75, 7.35, 1.60), (8.25, 8.42, 1.45), 42); cam('d', (2.5, 9.5, 1.85), (8.2, 2.4, 1.85), 66); cam('pool', (8.4, Y - .30, 1.70), (2.2, Y + 7.0, 1.35), 62)
     return dict(box=(0, 0, 0, X, Y, H), mark=(7.6, 8.38, 0, -90), range=4., exposure=1.0, key=dict(dir=[-.2, .8, .9], color=[1, .94, .86], power=1.2), probe=(5.5, 6.0, 1.8))
 def slab_side(x, y0, y1, z0, z1): card('glass', [(x, y0, z0), (x, y1, z1), (x, y1, z1 + .95), (x, y0, z0 + .95)])
 def lounger():
