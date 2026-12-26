@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """A machine ear for the finished clips. It is no listener: it finds a clip whose words came out wrong.
 
-    python pipeline/voice/hear.py --whisper <folder> [--langs ar] [--retake 4 --models <folder>]
+    python pipeline/voice/hear.py --whisper <folder> [--langs ar] [--all] [--retake 4 --models <folder>]
 
 Whisper small writes every clip down. The script counts the wrong characters against the text on the
 screen and against the text given to the engine, and the smaller count wins, so "220" and "two hundred
 and twenty" both pass. Output: pipeline/voice/heard.tsv, the worst clips first, and a line for each role.
+A clip that has a row in the table is not checked again, unless --all is given.
 
 Whisper makes its own mistakes, above all with one word, a name or a brand. A high count is a reason to
 look at a line, not a proof. A low count does not say that a voice sounds natural.
@@ -75,22 +76,24 @@ def main() -> None:
     ap.add_argument('--lines', help='JSON written by export.mjs. Without it the exporter runs now')
     ap.add_argument('--langs', default=','.join(make.LANGS))
     ap.add_argument('--out', default=str(make.HERE / 'heard.tsv'))
+    ap.add_argument('--all', action='store_true', help='check every clip of the chosen languages again, also those that have a row in the table')
     ap.add_argument('--retake', type=int, default=0, help='make a Supertonic clip above the limit again, so many times at most')
     ap.add_argument('--models', default='', help='folder of the voice models, for --retake')
     a = ap.parse_args()
     cast = make.load_cast(); fmt = cast['format']; ext = fmt['ext']
     clips = make.plan(make.export_lines(a.lines), cast); langs = [l for l in a.langs.split(',') if l]
     out = Path(a.out); rows: dict[tuple[str, str], list] = {}
-    if out.exists():  # keep the rows of the languages that are not checked now
+    live = {(c['lang'], c['hash']) for c in clips}
+    if out.exists():  # a clip is named after its content, so a row of an earlier run still holds. Rows of clips that are gone are dropped
         for line in out.read_text(encoding='utf-8').splitlines()[1:]:
             r = line.split('\t')
-            if len(r) == 8 and r[0] not in langs: rows[(r[0], r[2])] = r
+            if len(r) == 8 and (r[0], r[2]) in live and not (a.all and r[0] in langs): rows[(r[0], r[2])] = r
     retaken: dict[tuple[str, str], float] = {}
     for lang in langs:
         ear = Ear(Path(a.whisper), lang); engine = None
         for c in [c for c in clips if c['lang'] == lang]:
             f = make.clip_path(c, ext)
-            if not f.exists(): continue
+            if not f.exists() or (lang, c['hash']) in rows: continue
             bad, got = ear.wrong(c, decode(f), 16000); takes = 0
             while bad > LIMIT and takes < a.retake and c['engine'] == 'supertonic':
                 if engine is None: engine = make.ENGINES[c['engine']](Path(a.models), cast['engines'][c['engine']])

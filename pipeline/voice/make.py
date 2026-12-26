@@ -58,8 +58,9 @@ def load_cast() -> dict:
     return json.loads((HERE / 'cast.json').read_text(encoding='utf-8'))
 
 
-def engine_of(cast: dict, lang: str) -> str:
-    return next(name for name, e in cast['engines'].items() if lang in e['langs'])
+def engine_of(cast: dict, lang: str) -> str | None:
+    """The engine that speaks a language. None = no engine has it in its `langs`: the language gets no clips and the browser voice speaks."""
+    return next((name for name, e in cast['engines'].items() if lang in e['langs']), None)
 
 
 def plan(data: dict, cast: dict) -> list[dict]:
@@ -72,6 +73,7 @@ def plan(data: dict, cast: dict) -> list[dict]:
             text = line['text'][lang]
             spoken, flags = prepare(text, lang)
             engine = engine_of(cast, lang)
+            if not engine: continue
             spec = {'recipe': RECIPE, 'engine': engine, 'model': {k: v for k, v in cast['engines'][engine].items() if k != 'langs'}, 'voice': role[lang], 'format': cast['format'], 'text': spoken}
             h = hashlib.sha1(json.dumps(spec, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:12]
             c = clips.setdefault((lang, h), {'lang': lang, 'hash': h, 'role': line['role'], 'engine': engine, 'voice': role[lang], 'text': text, 'spoken': spoken, 'flags': flags, 'keys': [], 'story': 'beat' in line, 'line': n})
@@ -283,7 +285,8 @@ def main() -> None:
     for c in clips:
         k = (c['lang'], c['hash'])
         if clip_path(c, ext).exists():
-            if k not in known: known[k] = seconds_of(clip_path(c, ext))
+            # the bit rate is fixed, so the size tells whether the length in the list still fits the file
+            if k not in known or abs(clip_path(c, ext).stat().st_size * 8 / (fmt['kbps'] * 1000) - known[k]) > .3: known[k] = seconds_of(clip_path(c, ext))
         else: known.pop(k, None)
 
     new = [c for c in todo if not clip_path(c, ext).exists()]

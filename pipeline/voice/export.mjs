@@ -9,6 +9,8 @@ const root = fileURLToPath(new URL('../..', import.meta.url));
 const LANGS = ['en', 'ar', 'hi'];
 /** Speed limits that a road of the map can have. The two limit sentences are made for each of them. */
 export const LIMITS = [20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 140];
+/** Lane changes, turns and roundabout exits that the navigation can name without a street. */
+export const LANES = [1, 2, 3, 4], EXITS = [1, 2, 3, 4, 5, 6], TURNS = ['right', 'left', 'slight_right', 'slight_left', 'sharp_right', 'sharp_left', 'keep_right', 'keep_left', 'exit_right', 'exit_left', 'uturn', 'depart'];
 /** Kinds of beats whose lines the game speaks. In a ride, a drive and the yard it is the voice beside you. Chats and the answers to a choice are written messages. */
 const SPOKEN = new Set(['scene', 'call', 'ride', 'drive', 'yard', 'task']);
 
@@ -33,6 +35,12 @@ export async function collect() {
     for (const k of ['roundabout_ahead', 'lights_fog', 'rev_touch', 'rev_pad', 'rev_hold', 'rev_manual_touch']) fixed('text', k, 'coach', each(l => text.say(k, l)));
     for (const k of ['limit_down', 'limit_ahead']) for (const n of LIMITS) fixed('text', `${k}:${n}`, 'coach', each(l => text.say(k, l, { n })));
     for (const t of TOURS) t.say.forEach((s, i) => fixed('tour', `${t.id}:${i}`, 'tour', s));
+    // Sentences of the navigation that name no street and no distance. A turn with a street name or "in 300 metres" is made at run time and has no clip.
+    const nav = (id, k, c = {}) => fixed('nav', id, 'coach', each(l => i18n.dict(l).say(k, { m: 0, road: '', exit: 0, ref: '', n: 1, est: false, ...c })));
+    for (const k of ['exit_only', 'too_late', 'merge', 'reroute', 'arrived']) nav(k, k);
+    for (const k of ['move_right', 'move_left']) for (const n of LANES) for (const est of [false, true]) nav(`${k}:${n}${est ? ':est' : ''}`, k, { n, est });
+    for (const k of TURNS) nav(`now_${k}`, `now_${k}`);
+    for (const exit of EXITS) nav(`now_roundabout:${exit}`, 'now_roundabout', { exit });
     return { story, coach };
   } finally { await vite.close(); }
 }
