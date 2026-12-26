@@ -1,5 +1,5 @@
 import type { Weather } from '../api';
-import { hourAt, ROUND } from './clock';
+import { hourAt, ROUND, START } from './clock';
 
 /** The weather of the world clock. A pure function of a seed and the seconds of play, so a save needs no weather of its own.
  *  All of it is made up by the game, none of it is live. */
@@ -31,13 +31,19 @@ const dice = (seed: number, day: number, salt: number) => random(Math.imul(seed 
 export function rainy(seed: number, day: number): boolean { let n = 0; while (day > 0 && dice(seed, day, 1) > .4) { day--; n++; } return n % 2 === 0; }
 
 const cache = new Map<string, Spell[]>();
+/** The first day shows the living sky soon: clouds five minutes after the start of a new game, rain after about 21, a second rain in the late afternoon, then a clear sunset over wet roads. Its first spells are shorter than usual. */
+function firstDay(seed: number): Spell[] {
+  const r = random(Math.imul(seed, 31) + 77), S = START, one = <T>(...l: T[]) => l[Math.floor(r() * l.length)], a = S + 230 + r() * 100, b = S + 680 + r() * 80, c = S + 1190 + r() * 60, d = c + 720 + r() * 300, e = d + 620 + r() * 200, f = 4900 + r() * 150, g = f + 610 + r() * 60, h = 6640 + r() * 90, i = h + 1500 + r() * 400;
+  const l: [Weather, number][] = [['clear', 500], ['clear', a], ['clouds', b], ['overcast', c], [one<Weather>('rain', 'storm', 'rain'), d], ['clouds', e], [one<Weather>('clear', 'haze'), f], ['overcast', g], [one<Weather>('rain', 'drizzle'), h], ['clear', i], [one<Weather>('clear', 'clouds'), ROUND - LEAD]]; let at = -LEAD;
+  return l.map(([kind, to]) => { const s = { kind, from: at, to, fade: FADE[0] + r() * (FADE[1] - FADE[0]) }; at = to; return s; });
+}
 /** All spells of one day. */
 export function plan(seed: number, day: number): Spell[] {
-  const key = `${seed}/${day}`, old = cache.get(key); if (old) return old; const r = random(Math.imul(seed, 31) + Math.imul(day + 7, 1013904223)), n = 6 + Math.floor(r() * 3), wet = rainy(seed, day), kinds: Weather[] = [];
+  const key = `${seed}/${day}`, old = cache.get(key); if (old) return old; if (day === 0) { const l = firstDay(seed); cache.set(key, l); return l; } const r = random(Math.imul(seed, 31) + Math.imul(day + 7, 1013904223)), n = 6 + Math.floor(r() * 3), wet = rainy(seed, day), kinds: Weather[] = [];
   const fair = (): Weather => { const q = r(); return q < .52 ? 'clear' : q < .84 ? 'clouds' : 'haze'; };
-  for (let i = 0; i < n; i++) kinds.push(fair()); if (day <= 0) kinds[0] = 'clear'; else if (r() < .3) kinds[0] = 'fog';
-  // Clouds come first, then rain, and clouds again after it. On the first day all of it lies after the start of a new game.
-  if (wet) { const i = day <= 0 ? 3 : 1 + Math.floor(r() * (n - 4)), q = r(); kinds[i] = 'overcast'; if (q < .34) { kinds[i + 1] = 'rain'; kinds[i + 2] = 'overcast'; } else if (q < .68) { kinds[i + 1] = 'drizzle'; kinds[i + 2] = r() < .5 ? 'clouds' : 'overcast'; } else { kinds[i + 1] = 'storm'; kinds[i + 2] = r() < .5 ? 'drizzle' : 'clouds'; if (kinds[i + 2] === 'drizzle' && i + 3 < n) kinds[i + 3] = 'clouds'; } }
+  for (let i = 0; i < n; i++) kinds.push(fair()); if (r() < .3) kinds[0] = 'fog';
+  // Clouds come first, then rain, and clouds again after it.
+  if (wet) { const i = 1 + Math.floor(r() * (n - 4)), q = r(); kinds[i] = 'overcast'; if (q < .34) { kinds[i + 1] = 'rain'; kinds[i + 2] = 'overcast'; } else if (q < .68) { kinds[i + 1] = 'drizzle'; kinds[i + 2] = r() < .5 ? 'clouds' : 'overcast'; } else { kinds[i + 1] = 'storm'; kinds[i + 2] = r() < .5 ? 'drizzle' : 'clouds'; if (kinds[i + 2] === 'drizzle' && i + 3 < n) kinds[i + 3] = 'clouds'; } }
   else { if (r() < .45) { const i = 1 + Math.floor(r() * (n - 3)); kinds[i] = 'haze'; kinds[i + 1] = 'dust'; if (r() < .35 && i + 3 < n) { kinds[i + 2] = 'sandstorm'; kinds[i + 3] = 'dust'; } } if (!kinds.some(k => k === 'clouds' || k === 'overcast')) { const free = kinds.map((k, i) => k === 'clear' || k === 'haze' && kinds[i + 1] !== 'dust' ? i : -1).filter(i => i >= 0); kinds[free.length ? free[Math.floor(r() * free.length)] : n - 1] = r() < .6 ? 'clouds' : 'overcast'; } }
   if (KIND[kinds[n - 1]].rain) kinds[n - 1] = 'overcast';
   // Lengths between ten and 35 minutes that fill the round. Fog ends soon after sunrise.

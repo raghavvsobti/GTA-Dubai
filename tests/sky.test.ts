@@ -25,10 +25,21 @@ describe('the world clock', () => {
 });
 
 describe('the weather', () => {
-  test('spells last 10 to 35 minutes and join without a gap', () => { all((s, d) => { const l = plan(s, d); expect(l[0].from).toBeCloseTo(d ? plan(s, d - 1).at(-1)!.to : -900, 3); l.forEach((q, i) => { const n = q.to - q.from; expect(n).toBeGreaterThanOrEqual(SHORT - .01); expect(n).toBeLessThanOrEqual(LONG + .01); expect(q.fade).toBeGreaterThanOrEqual(60); expect(q.fade).toBeLessThanOrEqual(120); if (i) expect(q.from).toBeCloseTo(l[i - 1].to, 6); }); }); });
+  test('spells last 10 to 35 minutes and join without a gap', () => { all((s, d) => { const l = plan(s, d); expect(l[0].from).toBeCloseTo(d ? plan(s, d - 1).at(-1)!.to : -900, 3); l.forEach((q, i) => { const n = q.to - q.from; expect(n).toBeGreaterThanOrEqual((d ? SHORT : 340) - .01); expect(n).toBeLessThanOrEqual(LONG + .01); expect(q.fade).toBeGreaterThanOrEqual(60); expect(q.fade).toBeLessThanOrEqual(120); if (i) expect(q.from).toBeCloseTo(l[i - 1].to, 6); }); }); });
   test('nothing jumps from one second to the next', () => { for (const s of SEEDS.slice(0, 4)) { let a = weatherAt(s, 0); for (let t = 1; t < 6 * ROUND; t++) { const b = weatherAt(s, t); expect(Math.abs(b.rain - a.rain)).toBeLessThan(.04); expect(Math.abs(b.wind - a.wind)).toBeLessThan(.04); if (b.to !== a.to) { expect(b.from).toBe(a.to); expect(a.k).toBe(1); expect(b.k).toBeLessThan(.01); } a = b; } } });
   test('a cloudy spell every day', () => { all((s, d) => { expect(plan(s, d).some(q => q.kind === 'clouds' || q.kind === 'overcast')).toBe(true); }); });
   test('rain at the latest every second day, and on the first', () => { all((s, d) => { const has = (n: number) => plan(s, n).some(q => wetKind(q.kind)); expect(has(d)).toBe(rainy(s, d)); expect(has(d) || has(d + 1)).toBe(true); }); for (const s of SEEDS) expect(plan(s, 0).find(q => wetKind(q.kind))!.from).toBeGreaterThan(START); });
+  /** Seconds of play from t on until the sky has this. */
+  const until = (s: number, from: number, f: (t: number) => boolean) => { let t = from; while (!f(t) && t < from + 9000) t += 5; return t - from; };
+  test('a new game shows clouds within eight minutes, rain within 20 to 25, and a clear sunset over a wet road', () => { for (const s of SEEDS) {
+    expect(weatherAt(s, START).kind).toBe('clear'); expect(until(s, START, t => { const n = weatherAt(s, t); return n.kind === 'clouds' && n.k > .9; })).toBeLessThan(8 * 60);
+    const rain = until(s, START, t => weatherAt(s, t).rain > .15); expect(rain).toBeGreaterThanOrEqual(20 * 60); expect(rain).toBeLessThanOrEqual(25 * 60);
+    expect(weatherAt(s, DAY).kind).toBe('clear'); expect(weatherAt(s, DAY).rain).toBe(0); expect(wetAt(s, DAY)).toBeGreaterThan(.15); expect(weatherAt(s, DAY + 700).kind).toBe('clear');
+  } });
+  test('an old save gets the same first day', () => { for (let i = 0; i < 6; i++) {
+    const p = readProfile(JSON.stringify({ ...newProfile('A'), id: `old-${i}`, sky: undefined }))!, w = new WorldSky(), s = { ...AUTO, ...readSkyWish({ weather: 'clear' }), timeFlow: true }; w.load(p.id, p.sky); w.hold(null, s); const seen: Record<string, number> = {};
+    for (let t = 0; t < 1500; t += .5) { w.step(.5, s); seen[w.now.kind] ??= t; if (w.now.rain > .15) seen.wet ??= t; } expect(seen.clear).toBe(0); expect(seen.clouds).toBeLessThan(480); expect(seen.wet).toBeGreaterThanOrEqual(1200); expect(seen.wet).toBeLessThan(1500); expect(w.wet).toBeGreaterThan(.1);
+  } });
   test('clouds come before rain, dust before a sandstorm, and fog only at dawn', () => {
     all((s, d) => { const before = d ? plan(s, d - 1).at(-1)! : null; let was = before?.kind ?? 'clear'; for (const q of plan(s, d)) { if (wetKind(q.kind)) expect(was === 'overcast' || wetKind(was)).toBe(true); if (q.kind === 'sandstorm') expect(was).toBe('dust'); if (q.kind === 'fog') { expect(isDawn(hourAt(q.from))).toBe(true); expect(isDawn(hourAt(q.to))).toBe(true); } was = q.kind; } });
     const s = SEEDS.find(q => plan(q, 3)[0].kind === 'fog' || plan(q, 4)[0].kind === 'fog')!, d = plan(s, 3)[0].kind === 'fog' ? 3 : 4, t = plan(s, d)[0].from + 400; expect(weatherAt(s, t).kind).toBe('fog'); expect(weatherAt(s, t, 14).kind).toBe('haze');
