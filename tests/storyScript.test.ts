@@ -119,7 +119,7 @@ describe('pace', () => {
   });
   test('the wheel is back within four minutes after the look ahead, and the first lesson starts within eight minutes of play', () => {
     let t = LOAD + AHEAD, back = -1; for (const b of L.slice(1, first)) { if (in3d(b)) t += LOAD; if (wheel(b)) { if (back < 0) back = t - LOAD - AHEAD; t += 45; } else t += lasts(b); }
-    expect(back).toBeGreaterThan(0); expect(back).toBeLessThan(240); expect(t + LOAD).toBeLessThan(480); expect(first).toBeLessThanOrEqual(14); expect(L[first].lines!.some(l => l.who === 'instructor')).toBe(true);
+    expect(back).toBeGreaterThan(0); expect(back).toBeLessThan(240); expect(t + LOAD).toBeLessThan(480); expect(first).toBeLessThanOrEqual(14); expect(spoken(L[first]).some(l => l.who === 'instructor')).toBe(true);
   });
   test('the first wheel before the permit is a closed yard with the brake of the instructor, and it says so', () => {
     const y = L.find(b => b.t === 'yard')!; expect(L.indexOf(y)).toBeLessThan(at(b => b.gives === 'learner')); expect(y.t === 'yard' && y.tasks).toEqual(['brake']); expect(y.t === 'yard' && y.test).toBe(false); const t = spoken(y).map(l => l.text.en).join(' '); expect(t).toMatch(/Closed yard/); expect(t).toMatch(/my own brake/); expect(t).toMatch(/road needs a permit/);
