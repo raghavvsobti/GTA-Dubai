@@ -15,7 +15,7 @@ const CLOTH = lin([0x1f5a3c, 0x7a1f22, 0x1f3f6d, 0xd9cdb0, 0xb0602a, 0x2f2f33]),
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YZX'), P = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Vector4();
 
 /** One draw call for many shapes. Every object picks its shape and level of detail, and those out of view are skipped. */
-class Batch {
+export class Batch {
   readonly mesh: THREE.BatchedMesh; private n = 0; private was = 0;
   constructor(geos: THREE.BufferGeometry[], mat: THREE.Material, readonly cap: number) {
     let v = 0, i = 0; for (const g of geos) { v += g.attributes.position.count; i += g.index!.count; }
@@ -93,7 +93,7 @@ export class Street {
 }
 
 /** Draco may hand out interleaved or integer data. A batch needs one plain layout. */
-function plain(a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute) { const n = a.count, k = a.itemSize === 4 ? 3 : a.itemSize, o = new Float32Array(n * k); for (let i = 0; i < n; i++) { o[i * k] = a.getX(i); if (k > 1) o[i * k + 1] = a.getY(i); if (k > 2) o[i * k + 2] = a.getZ(i); } return new THREE.BufferAttribute(o, k); }
+export function plain(a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute) { const n = a.count, k = a.itemSize === 4 ? 3 : a.itemSize, o = new Float32Array(n * k); for (let i = 0; i < n; i++) { o[i * k] = a.getX(i); if (k > 1) o[i * k + 1] = a.getY(i); if (k > 2) o[i * k + 2] = a.getZ(i); } return new THREE.BufferAttribute(o, k); }
 
 /** One bay, one metre by one metre: a plate with a ramp down to the lane at the front, sloping shoulders and a wheel stop at the back. */
 function bayGeometry(n: number) {

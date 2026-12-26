@@ -93,6 +93,17 @@ export function thingMaterial(): THREE.MeshStandardMaterial {
   });
 }
 
+/** Painted bars of a hatched area. They lie on the road, so they win against it at any distance. */
+export function barMaterial(): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .65, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 });
+  return build(m, 'dd-bars', '', '', {}, { color_fragment: '{float w=n1(vW.xz*3.)*.5+n1(vW.xz*11.)*.5;diffuseColor.rgb=vec3(.60,.595,.565)*mix(.62,1.,smoothstep(.2,.55,w))*(1.-.4*uWet);}', emissivemap_fragment: LAMPS });
+}
+/** Welded wire mesh, 5 by 20 cm, as one sheet. A wire is thinner than a pixel from a few metres on, so the shader works out how much of the pixel it covers. Nothing flickers. */
+export function wireMaterial(): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ color: 0x8e9290, roughness: .55, metalness: .4, side: THREE.DoubleSide, transparent: true, depthWrite: false });
+  return build(m, 'dd-wire', 'varying vec2 vM;\n', 'varying vec2 vM;\nfloat wire(float x,float p,float w){float f=max(fwidth(x),1e-5),d=abs(fract(x/p+.5)-.5)*p;return f>p?w/p:clamp((w+f)*.5-d,0.,min(w,f))/f;}\n', { begin_vertex: 'vM=vec2(length(instanceMatrix[0].xyz)*uv.x,uv.y*length(instanceMatrix[1].xyz));' }, { color_fragment: '{float a=wire(vM.x,.05,.005),b=wire(vM.y,.2,.005);diffuseColor.a=1.-(1.-a)*(1.-b);if(diffuseColor.a<.004)discard;}', emissivemap_fragment: LAMPS });
+}
+
 /** Parked cars use the traffic models with lamps off. The seed decides how dusty a car is: some have stood for weeks. */
 /**
  * Every vehicle, moving or parked. aPart: 0 fixed colour, 1 paint, 2 glass, 3 headlamp, 4 rear lamp, 5 and 6 left and right indicator, 7 wheel (turns about aHub), 8 beacon, 9 lit face, 10 driver.

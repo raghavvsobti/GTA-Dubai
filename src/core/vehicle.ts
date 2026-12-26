@@ -165,6 +165,7 @@ export class Vehicle {
         const e = this.edge, p = W.project(e, this.x, this.y), over = Math.abs(W.project(e, px, py).lat) - e.hw; if (over > ((p.s < 9 || p.s > e.len - 9) && (e.hw < 3 || (W.nodes.get(p.s < e.len / 2 ? e.a : e.b)?.length ?? 0) > 2) ? 2.4 : 0) && over < 3) { const sd = Math.sign(p.lat) || 1, nx = -Math.sin(p.h) * sd, ny = Math.cos(p.h) * sd; this.hit(nx, ny, over + .01, px, py, 'barrier'); }
       }
     }
+    const rail = W.side?.touchRail(this.x, this.y, this.z, C, this.spec.length / 2 + .3); if (rail) this.hit(rail.nx, rail.ny, rail.d + .01, rail.x, rail.y, 'barrier');
     // Roads under buildings stay open, corners of covered roads included.
     if (this.edge && this.offWheels < 2) return;
     for (const e of W.edgesNear(this.x, this.y)) { const p = W.project(e, this.x, this.y); if (Math.abs(p.lat) > e.hw + 2.5 || p.over > 2.5) continue; if (e.flags & 256) return; const q = W.at(e, 1, Math.min(e.len, Math.max(0, p.s)), 0); if (W.buildingsNear(q.x, q.y).some(({ t, b }) => inside(b.rings[0], q.x - t.ox, q.y - t.oy))) return; }

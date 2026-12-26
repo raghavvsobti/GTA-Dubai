@@ -1,4 +1,5 @@
 import { Parked } from './parked';
+import { Roadside } from './roadside';
 import { EF, type Edge, type LanePos, type Tile, type Dir, type Building } from './types';
 
 const CELL = 50, TILE = 1000;
@@ -10,6 +11,7 @@ export class World {
   edges = new Map<number, Edge>();
   nodes = new Map<number, Edge[]>();
   /** what stands still beside the roads */ parked = new Parked(this);
+  /** guard rails, barriers and tall lamps of the motorways */ side = new Roadside(this);
   /** height of a paved place that is not in the map data, null outside of it: the practice yard */ overlay: ((x: number, y: number) => number | null) | null = null;
   private cells = new Map<number, Edge[]>();
   private bcells = new Map<number, { t: Tile; b: Building }[]>();
@@ -28,7 +30,7 @@ export class World {
           const k = ck(i, j); (this.bcells.get(k) ?? this.bcells.set(k, []).get(k)!).push({ t, b });
         }
     }
-    this.parked.add(t);
+    this.parked.add(t); this.side.touch(t.ox, t.oy);
   }
 
   remove(key: string) {
@@ -40,7 +42,7 @@ export class World {
       this.eachCell(e, k => { const l = this.cells.get(k)?.filter(q => q !== e); if (l?.length) this.cells.set(k, l); else this.cells.delete(k); });
     }
     for (const [k, l] of this.bcells) { const m = l.filter(q => q.t !== t); if (m.length !== l.length) m.length ? this.bcells.set(k, m) : this.bcells.delete(k); }
-    this.parked.remove();
+    this.parked.remove(); this.side.touch(t.ox, t.oy);
   }
 
   private eachCell(e: Edge, f: (k: number) => void) {
