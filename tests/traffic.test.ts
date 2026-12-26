@@ -4,6 +4,8 @@ import { MODELS } from '../src/core/models';
 import { Traffic, type Agent, type PlayerState } from '../src/core/traffic';
 import { boxHit, inside } from '../src/core/vehicle';
 import { angle, laneCentre, World } from '../src/core/world';
+import { P } from '../src/game/content';
+import { Drive } from '../src/game/drive';
 import { loadGraph, loadTile } from './util';
 
 /** Numbers of the high quality tier, see TIERS in src/render/scene.ts. */
@@ -67,5 +69,40 @@ describe('what drives and walks here', async () => {
   }, 240000);
   test('130 cars and 150 people take less than 1.5 ms of work a step', async () => {
     const s = await scene(260, 900, Math.round(130 / .62), 150); step(s.tr, s.p, 300); const c = process.cpuUsage(); step(s.tr, s.p, 1800); const u = process.cpuUsage(c); expect(s.tr.agents.length).toBeGreaterThan(120); expect((u.user + u.system) / 1000 / 1800).toBeLessThan(1.5);
+  }, 120000);
+});
+
+describe('you stop and reverse', async () => {
+  const g = await loadGraph(), HANDS = { steer: 0, throttle: 0, brake: 0, handbrake: true }, ENV = { wet: 0, night: false }, places = async (l: { x: number; y: number }[], o?: object) => Promise.all(l.map(async q => ({ a: g.snap(q.x, q.y, o as never)!, w: await around(q.x, q.y) }))), starts = await places([P.karama, P.burjuman, { x: 1057, y: 3777 }]), main = await places([{ x: 260, y: 900 }, { x: 460, y: 330 }, { x: 0, y: 0 }, { x: -1208, y: -2274 }], { maxCls: 4 });
+  const start = ({ a, w }: typeof starts[0], density: 'light' | 'normal', seed: number) => { const d = new Drive({ world: w, graph: g, car: 'sahra', mode: 'free', mission: null, route: null, dest: null, density, maxTraffic: CARS, seed }); expect(d.placeAt(a)).toBe(true); d.fill(); return d; };
+  /** Free metres behind the player's bumper in its own lane, and who stands there. */
+  const rear = (d: Drive) => { const c = d.car, l = d.traffic.agents.map(a => { const x = a.x - c.x, y = a.y - c.y; return { a, gap: -(x * Math.cos(c.heading) + y * Math.sin(c.heading)) - (a.len + c.spec.length) / 2, off: Math.abs(y * Math.cos(c.heading) - x * Math.sin(c.heading)), turn: Math.abs(angle(a.h - c.heading)) }; }).filter(o => o.gap > -2 && o.off < 1.6 && o.turn < .5 && Math.abs(o.a.z - c.z) < 3).sort((p, q) => p.gap - q.gap); return l[0]; };
+  const touching = (d: Drive) => d.traffic.near(d.car.x, d.car.y).some(a => Math.abs(a.z - d.car.z) < 2 && boxHit(d.car.x, d.car.y, d.car.heading, d.car.spec.length, d.car.spec.width, a.x, a.y, a.h, a.len, a.wid));
+  /** Drives backwards until `m` metres are done. */
+  const back = (d: Drive, m: number, stop = () => false) => { const c = d.car, { x, y } = c; expect(c.lever(-1)).toBe(true); let hit = false, far = 0; for (let i = 0; i < 900 && far < m && !stop(); i++) { d.step(1 / 30, { steer: 0, throttle: Math.abs(c.vx) < 1.3 ? .3 : 0, brake: 0, handbrake: false }, ENV); far = Math.hypot(c.x - x, c.y - y); hit ||= touching(d); } return { far, hit }; };
+  test.each([1, 2, 3, 4, 5])('five seconds after the start, six metres back, without contact (seed %i)', seed => {
+    for (const density of ['light', 'normal'] as const) for (let k = 0; k < starts.length; k++) {
+      const d = start(starts[k], density, seed), q = d.pos!; const near = d.traffic.agents.filter(a => a.edge === q.edge && a.dir === q.dir && a.s < q.s && q.s - a.s < 60); expect(near.map(a => a.id)).toEqual([]);
+      for (let i = 0; i < 150; i++) d.step(1 / 30, HANDS, ENV); const r = back(d, 6); expect(r.far).toBeGreaterThanOrEqual(6); expect(r.hit).toBe(false);
+    }
+  }, 120000);
+  /** Stands still until somebody has stopped behind. */
+  const wait = (d: Drive) => { let u = rear(d); for (let i = 0; i < 1500 && !(u && u.a.v < .05 && u.a.wait > 3 && u.gap < 9); i++) { d.step(1 / 30, HANDS, ENV); u = rear(d); } return u && u.gap < 9 ? u : null; };
+  test('a car that stops behind you keeps four to five metres, and makes room or uses the horn once when you are in R', () => {
+    const gaps: number[] = []; let room = 0, horn = 0; for (const m of main) for (const seed of [1, 2, 3, 4, 5]) {
+      const d = start(m, 'normal', seed), u = wait(d); if (!u) continue; gaps.push(u.gap); const H = d.traffic.horns, r = back(d, 6, () => H.length > 0 && (rear(d)?.gap ?? 9) < 2);
+      expect(r.hit).toBe(false); expect(H.length).toBeLessThanOrEqual(1); expect(u.a.gave).toBeLessThan(10.2); if (H.length) horn++; else { expect(r.far).toBeGreaterThanOrEqual(6); if (u.a.gave > 2) room++; }
+    }
+    expect(gaps.length).toBeGreaterThanOrEqual(10); expect(Math.min(...gaps)).toBeGreaterThan(4); expect(gaps.filter(q => q < 5).length / gaps.length).toBeGreaterThan(.8); expect(room).toBeGreaterThanOrEqual(6); expect(horn).toBeGreaterThanOrEqual(1);
+  }, 300000);
+  test('you are at fault when you back into a standing car, not when it rolls into you', () => {
+    const faults = (d: Drive) => d.events.filter(e => e.t === 'finding' && e.f.det === 'collision').length, cars = [1, 2, 3].map(seed => { const d = start(main[0], 'normal', seed); return { d, a: wait(d)!.a }; });
+    for (const { d, a } of cars) { // it stands there and cannot move away
+      const c = d.car; d.events.length = 0; c.lever(-1); for (let i = 0; i < 240 && !faults(d); i++) { a.crashed = 1; a.give = 0; a.gave = 10; d.step(1 / 30, { steer: 0, throttle: 1, brake: 0, handbrake: false }, ENV); } expect(faults(d)).toBe(1); expect(d.events.some(e => e.t === 'tip' && e.key === 'other_driver_hit')).toBe(false);
+    }
+    for (const seed of [1, 2, 3]) {
+      const d = start(main[0], 'normal', seed), a = wait(d)!.a, c = d.car, g = (a.len + c.spec.length) / 2 - .05; d.events.length = 0; a.x = c.x - Math.cos(c.heading) * g; a.y = c.y - Math.sin(c.heading) * g; a.h = c.heading; a.v = 2; for (let i = 0; i < 30; i++) d.step(1 / 30, HANDS, ENV);
+      expect(d.events.some(e => e.t === 'tip' && e.key === 'other_driver_hit')).toBe(true); expect(faults(d)).toBe(0);
+    }
   }, 120000);
 });
