@@ -76,19 +76,19 @@ Known differences:
 ## How a car is made
 
 1. `src/render/models/cars/<id>.ts` describes one car: outline, sections, lamps, grille, window line, wheels, cabin. Every form of the car comes from this file.
-2. `src/render/models/vehicles.ts` builds the car for the player: cabin, instruments, glass, lamps, wheels that turn and steer. 120,000 triangles at most.
+2. `src/render/models/vehicles.ts` builds the car for the player: cabin, instruments, glass, lamps, wheels that turn and steer. 119,000 triangles at most in the shipped file.
 3. `src/render/models/lods.ts` builds the car for traffic and parking: near (12,000 triangles at most, with driver and glass), mid (3,000), far (600).
-4. `src/render/models/close.ts` joins the car of step 2 to one mesh for the last metres: 38,000 to 54,000 triangles, with driver, cabin and lamps. It is a file of its own, `traffic_close.glb`, and loads after the game has started.
+4. `src/render/models/close.ts` joins the car of step 2 to one mesh for the last metres: 38,000 to 57,000 triangles, with driver, cabin and lamps. It is a file of its own, `traffic_close.glb`, and loads after the game has started.
 5. `art/build.sh <id>` or `art/build.sh traffic_cars` finishes the meshes in Blender and writes `public/assets/models`. `art/bake.mjs` does the same step without Blender: it subdivides the seats and bakes the occlusion with rays.
 
 ### Bodies made of panels
 
-The G 63 has a newer body. The other cars follow one after the other.
+In the game with such a body: G 63, Land Cruiser with its police version, Patrol. The others have a source file already and follow group by group. The taxi, the learner car, the two police cars and the pickup of the Civil Defence are the same cars with a livery.
 
-1. `pipeline/blender/cars_<id>.py` describes the car as sheets of steel: sides, face, rear, bonnet, roof. Python with numpy, scipy and shapely is enough, Blender is not needed. `cars_kit.py` holds the tools, `cars_cabin.py` the cabin.
-2. Doors, lamps and grille are cut out of the sheets. Each panel gets a rolled edge and a gap of 4 mm. Behind the gaps lies a dark inner wall.
+1. `pipeline/blender/cars_<id>.py` describes the car as sheets of steel: sides, face, rear, bonnet, roof. Python with numpy, scipy and shapely is enough, Blender is not needed. `cars_kit.py` holds the tools, `cars_cabin.py` the cabin. `cars_suv.py` turns a list of outlines, lines and lamps into a wagon, a saloon (`boot`), a coupe (`coupe`) or a pickup (`bed`). The G 63 is drawn by itself in `cars_gclass.py`. `cars_livery.py` lays bands, words and roof lights on the panels.
+2. Doors, lamps and grille are cut out of the sheets. Each lamp has a dark housing, bars of light and a clear or red cover. Grilles are open and have real bars. Each panel gets a rolled edge and a gap of 4 mm. Behind the gaps lies a dark inner wall.
 3. The levels for traffic are built from the same sheets with fewer stations. Nothing is thinned out afterwards, so highlights stay even. The level for the far distance is one closed skin that is laid over the body.
-4. `cars_make.py` writes the body into the export of the car. Wheels, steering wheel and wipers stay. `art/bodies.mjs` puts the levels into the two traffic files. `art/build.sh` does both.
+4. `cars_make.py` writes the body into the export of the car. Wheels, steering wheel and wipers stay. `art/bodies.mjs` puts the levels into the two traffic files. `python pipeline/blender/transit_people.py --cars <raw>` then puts people into the driver seats.
 
 The taxi and the school car that the story uses are the Camry and the Corolla with a livery, `src/render/models/heavy.ts`.
 

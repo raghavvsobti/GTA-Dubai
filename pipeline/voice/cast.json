@@ -1,0 +1,22 @@
+{
+  "note": "Who speaks with which voice. Change a voice here and run make.py: only the clips of that role are made again. Licences are in docs/VOICES.md.",
+  "format": { "ext": "mp3", "rate": 24000, "kbps": 48, "lufs": -18, "peak": 0.84, "fade_ms": 30, "gap_s": 0.45 },
+  "engines": {
+    "kokoro": { "langs": ["en", "hi"], "model": "kokoro-v1.0.onnx", "voices": "voices-v1.0.bin" },
+    "supertonic": { "langs": ["ar"], "dir": "sherpa-onnx-supertonic-3-tts-int8-2026-05-11", "steps": 10, "speed": 1.08 }
+  },
+  "roles": {
+    "friend":     { "name": "Arjun",  "en": { "voice": { "am_puck": 0.6, "hm_omega": 0.4 }, "g2p": "en-us" },                "hi": { "voice": { "hm_omega": 1 } },                                "ar": { "voice": "M1" } },
+    "instructor": { "name": "Salma",  "en": { "voice": { "af_heart": 1 }, "g2p": "en-us", "speed": 0.96 },                   "hi": { "voice": { "hf_alpha": 1 }, "speed": 0.97 },                 "ar": { "voice": "F1" } },
+    "coach":      { "name": "Coach",  "en": { "voice": { "af_heart": 1 }, "g2p": "en-us", "speed": 0.96 },                   "hi": { "voice": { "hf_alpha": 1 }, "speed": 0.97 },                 "ar": { "voice": "F1" } },
+    "hr":         { "name": "Leena",  "en": { "voice": { "af_bella": 1 }, "g2p": "en-us", "speed": 0.94 },                   "hi": { "voice": { "hf_beta": 1 } },                                 "ar": { "voice": "F4" } },
+    "clerk":      { "name": "clerks", "en": { "voice": { "bf_emma": 1 }, "g2p": "en-gb" },                                   "hi": { "voice": { "hf_alpha": 0.5, "hf_beta": 0.5 } },              "ar": { "voice": "F2" } },
+    "family":     { "name": "Ma",     "en": { "voice": { "hf_beta": 0.5, "bf_isabella": 0.5 }, "g2p": "en-gb", "speed": 0.95 }, "hi": { "voice": { "hf_beta": 0.6, "bf_isabella": 0.4 }, "speed": 0.95 }, "ar": { "voice": "F5", "speed": 0.96 } },
+    "examiner":   { "name": "Yousuf", "en": { "voice": { "bm_george": 1 }, "g2p": "en-gb", "speed": 0.97 },                  "hi": { "voice": { "hm_psi": 1 }, "speed": 0.97 },                   "ar": { "voice": "M3" } },
+    "agent":      { "name": "agent",  "en": { "voice": { "bm_george": 0.5, "am_michael": 0.5 }, "g2p": "en-gb" },            "hi": { "voice": { "hm_omega": 0.5, "bm_george": 0.5 } },            "ar": { "voice": "M4", "speed": 1.03 } },
+    "driver":     { "name": "taxi driver", "en": { "voice": { "hm_psi": 0.5, "am_michael": 0.5 }, "g2p": "en-us" },          "hi": { "voice": { "hm_psi": 0.5, "hm_omega": 0.5 } },               "ar": { "voice": "M4", "speed": 0.97 } },
+    "flatmate":   { "name": "Joel",   "en": { "voice": { "am_michael": 1 }, "g2p": "en-us" },                                "hi": { "voice": { "hm_omega": 0.6, "am_michael": 0.4 } },           "ar": { "voice": "M5" } },
+    "guide":      { "name": "Saif",   "en": { "voice": { "am_fenrir": 0.5, "am_onyx": 0.5 }, "g2p": "en-us", "speed": 0.9 }, "hi": { "voice": { "hm_psi": 0.6, "am_onyx": 0.4 }, "speed": 0.93 },  "ar": { "voice": "M2", "speed": 0.95 } },
+    "tour":       { "name": "tour guide", "en": { "voice": { "bm_george": 0.6, "bm_lewis": 0.4 }, "g2p": "en-gb", "speed": 0.96 }, "hi": { "voice": { "hm_psi": 0.7, "bm_george": 0.3 }, "speed": 0.96 }, "ar": { "voice": "M3", "speed": 0.97 } }
+  }
+}

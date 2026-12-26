@@ -49,10 +49,10 @@
  },
  {
   "id": "gclass",
-  "blender": 6237060,
-  "packed": 4331080,
-  "draco": 471176,
-  "tris": 118926,
+  "blender": 6219776,
+  "packed": 4318004,
+  "draco": 470012,
+  "tris": 118530,
   "calls": 22
  },
  {
@@ -73,10 +73,10 @@
  },
  {
   "id": "lc300",
-  "blender": 7050548,
-  "packed": 4916692,
-  "draco": 472428,
-  "tris": 119013,
+  "blender": 6122052,
+  "packed": 4289532,
+  "draco": 465884,
+  "tris": 118977,
   "calls": 22
  },
  {
@@ -129,10 +129,10 @@
  },
  {
   "id": "patrol",
-  "blender": 7081508,
-  "packed": 4933484,
-  "draco": 460796,
-  "tris": 118884,
+  "blender": 6133892,
+  "packed": 4285368,
+  "draco": 470272,
+  "tris": 118967,
   "calls": 22
  },
  {
@@ -193,18 +193,18 @@
  },
  {
   "id": "traffic_cars",
-  "blender": 25247008,
-  "packed": 19442048,
-  "draco": 2153460,
-  "tris": 332637,
+  "blender": 26526524,
+  "packed": 20526560,
+  "draco": 2364068,
+  "tris": 349467,
   "calls": 112
  },
  {
   "id": "traffic_close",
-  "blender": 99926012,
-  "packed": 78231992,
-  "draco": 6661488,
-  "tris": 1279604,
+  "blender": 100944740,
+  "packed": 79168104,
+  "draco": 7007180,
+  "tris": 1307407,
   "calls": 56
  },
  {

@@ -6,7 +6,7 @@ Plan and interfaces for the life part of the story. The story itself is in [STOR
 
 | Part | Story day | What the player does |
 |---|---|---|
-| Paper trail | 2 to 6 | Contract, medical test, result, fingerprints. Each step happens in a room, with the hands of the player |
+| Paper trail | 2 to 6 | Contract, blood sample, X-ray, fingerprints. Each step happens in a room, with the hands of the player, in 30 to 45 seconds. The result of the medical test arrives with the visa |
 | Partition | 9 to 109 | A bed behind a thin wall in a shared flat. Rent is small, so money goes home and into the licence |
 | Visa and Emirates ID | 31 to 32 | The visa is approved, the card is ready, the player collects it. The Emirates ID opens the traffic file |
 | Out of the partition | 101 to 111 | Inspectors check the shared flat. The wall has no permit. The player needs a studio, and has the money from work and missions |
@@ -78,6 +78,7 @@ Rules for the content:
 
 `src/game/story/types.ts` holds them. Do not change a name without telling the others.
 
+- The story does not use `medical-hall` any more: the waiting hall with the token was cut for pace. The room and its files stay.
 - `RoomId`: `medical-hall`, `blood-room`, `xray-room`, `id-counter`, `partition`, `studio`, `onebed`, `twobed`, `penthouse`, `club`, `camp`.
 - A `scene` beat with `room` plays in that room, not on the street. `right` and `ahead` of the cast count from the mark of the room.
 - A new beat `task` is a scene with things to do: `steps`, each with `do`: `press` (one tap), `hold` (keep pressed for `sec` seconds), `fingers` (four fingers, then the thumb), `look` (hold still for a photo), `sign`. Each step has a line of the person in the room. Every step also works with one key or one tap, and without any time limit.

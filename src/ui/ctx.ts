@@ -8,7 +8,6 @@ import { formatter, type Formatter } from './format';
 export interface UiCtx {
   api: GameApi; lang: Lang; settings: Settings; fmt: Formatter; input: InputKind;
   tr(key: Key, p?: Params): string;
-  /** the same string in the second sign language */ tr2(key: Key, p?: Params): string;
   /** text from the game files, the rules or the server */ tx(s: string): string; mission(m: Mission): ReturnType<typeof missionText>; place(p: PlacePoint): string; /** a district name */ area(name: string): string;
   /** returns to the previous screen */ back(): void;
   /** goes to a screen, with an optional tab to open first */ open(s: Screen, tab?: string): void;
@@ -21,7 +20,6 @@ export const useUi = () => useContext(Ctx);
 export const makeText = (lang: Lang, api?: GameApi) => ({
   lang, fmt: formatter(lang),
   tr: (key: Key, p?: Params) => t(key, lang, p),
-  tr2: (key: Key, p?: Params) => t(key, dict(lang).companion as Lang, p),
   tx: (s: string) => tx(s, lang), mission: (m: Mission) => missionText(m, lang), place: (p: PlacePoint) => placeName(p, lang), area: (n: string) => tx(api?.districtName(n) ?? n, lang),
 });
 

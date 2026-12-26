@@ -81,3 +81,7 @@ export const lightsOn = (n: Now) => badSight(n.kind) || n.rain > .1;
 
 /** Missions without a sky of their own get the same fair one for everybody on that day, so scores stay comparable. day = number of the calendar day in Dubai. */
 export function fairSky(day: number): { weather: Weather; hour: number } { const d = ((day % 35) + 35) % 35; return { weather: (['clear', 'clouds', 'clear', 'haze', 'clouds', 'clear', 'overcast'] as const)[d % 7], hour: [9, 16.5, 11, 15, 17][d % 5] }; }
+/** Missions, lessons, tests, the yard and the track have one sky from start to end, so scores stay comparable. Their own hour and weather count, the rest is the fair sky of the day, the same for everybody. null = the sky of the world clock. */
+export function ownSky(m: { weather?: Weather; time?: number } | null, track: boolean, story: boolean, day: number): { weather: Weather; hour: number } | null {
+  if (track) return { weather: 'clear', hour: 16.5 }; if (!m) return story ? { weather: 'clear', hour: 10 } : null; const f = fairSky(day); return { weather: m.weather ?? (story ? 'clear' : f.weather), hour: m.time ?? (m.weather === 'fog' ? 7 : f.hour) };
+}

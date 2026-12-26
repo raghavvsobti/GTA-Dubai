@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Tile } from '../core/types';
 import type { Scene3 } from './scene';
 import { BIG_SHADOW } from './sun';
+import { NIGHT_AIR, SKY_ORDER } from './sky';
 
 /**
  * Open water, near and far: two wave layers from art/textures/make_water.py, the sky, the city and the lamps mirrored in them, colour from Sentinel-2, foam and wet sand at the shore.
@@ -23,7 +24,7 @@ export const waterU = {
 /** Distance to the shore for sand and water. x: metres, y: beach. Needs uShore, uShoreOn, uOrg. */
 export const SHORE = 'uniform sampler2D uShore;uniform float uShoreOn;uniform vec2 uOrg;\n#define SHORE_AT(p) texture2D(uShore,((p)+vec2(uOrg.x,-uOrg.y))/4000.).xy\n';
 export const WATER_LIB = /* glsl */`#define WAVE_B .953
-${SHORE}uniform sampler2D uSea,uLine,uMir;uniform vec4 uSeaBox;uniform mat4 uMirM;uniform float uMirY,uMirOn,uMirP,uClear;uniform vec3 uZen,uHor,uSunC,uSunV,uGnd,uAir;uniform vec4 uBoat[6];uniform float uBoats;
+${SHORE}uniform sampler2D uSea,uLine,uMir;uniform vec4 uSeaBox;uniform mat4 uMirM;uniform float uMirY,uMirOn,uMirP,uClear;uniform vec3 uZen,uHor,uSunC,uSunV,uGnd,uAir,uCSun,uCSky,uCLow;uniform sampler2D uPa,uPb;uniform float uPk,uPOn,uCHaze;uniform vec4 uBoat[6];uniform float uBoats;
 vec2 wN=vec2(0.);float wS=0.,wF=0.,wW=1.;
 vec2 wsl(vec4 v,float S){return vec2(v.x-.5,.5-v.y)*10.*S;}
 // share of the slope that the mip levels swallow. e counts levels below 4096 px. It comes back as roughness
@@ -31,7 +32,9 @@ float wlost(float e,float a,float b){return 1.-exp(-b*max(e-a,0.));}
 vec3 wlamps(vec3 r,float s){ if(uNight<.02) return vec3(0.); float y=max(r.y,0.),az=atan(r.x,-r.z)/6.2831853+.5; vec4 l=texture2D(uLine,vec2(az,.5)); float u=az*760.,i=floor(u),f=fract(u)-.5,g=az*190.,j=floor(g),q=fract(g)-.5,h=h21(vec2(i,5.)),m=h21(vec2(j,9.));
  vec3 a=(h<.66?vec3(1.,.62,.28):h<.92?vec3(1.,.86,.66):vec3(.45,.72,1.))*exp(-f*f*30.)*smoothstep(.55,1.,h21(vec2(i,2.)))*1.3+(m<.75?vec3(1.,.68,.34):vec3(.55,.75,1.))*exp(-q*q*14.)*smoothstep(.62,1.,h21(vec2(j,4.)))*.8;
  return a*uNight*(.10+l.g)*smoothstep(0.,.03,l.r)*exp(-y/(.03+l.r*.35+s*.8)); }
-vec3 wsky(vec3 r,float s){ float y=max(r.y,0.),c=max(dot(r,uSunV),0.); vec3 k=mix(uZen*uAir.x,uHor*uAir.y,pow(1.-y,uAir.z))+uSunC*(.030*pow(c,5.)+.075*pow(c,mix(40.,14.,min(1.,s*6.)))+.10*pow(c,mix(420.,40.,min(1.,s*6.))))*(.35+.65*uClear);
+${NIGHT_AIR}
+vec3 wsky(vec3 r,float s){ float y=max(r.y,0.),c=max(dot(r,uSunV),0.); vec3 k=mix(uZen*uAir.x,uHor*uAir.y,pow(1.-y,uAir.z))+nightAir(r,y,c)+uSunC*(.030*pow(c,5.)+.075*pow(c,mix(40.,14.,min(1.,s*6.)))+.10*pow(c,mix(420.,40.,min(1.,s*6.))))*(.35+.65*uClear);
+ if(uPOn>.5){ vec2 q=vec2(fract(atan(r.x,r.z)*.15915494),pow(y,.58823529)); vec4 e=mix(textureLod(uPa,q,0.),textureLod(uPb,q,0.),uPk); vec3 cc=uCSun*e.r*e.r*2.*(1.+2.6*pow(c,9.)*(1.-.75*e.a))+mix(uCLow,uCSky,e.g); k=mix(k,mix(k,cc,exp(-uCHaze*1150./(y+.006))),e.a); }
  float az=atan(r.x,-r.z)/6.2831853+.5; vec4 l=texture2D(uLine,vec2(az,.5)); float w=.012+s*1.1,b=smoothstep(l.r+w,l.r-w,y)*smoothstep(0.,.02,l.r);
  vec3 wall=mix(uGnd*1.05,uHor*.62,.25+.6*l.b); k=mix(k,wall,b*.8);
  return k; }
@@ -155,7 +158,7 @@ export class WaterSystem {
     const s = this.s, cam = s.camera, on = s.tier.mirrors && this.near, h = on ? cam.position.y - this.near!.z : 0, k = on ? Math.min(1, Math.max(0, (600 - this.near!.d) / 200)) * Math.min(1, Math.max(0, (260 - h) / 80)) : 0; waterU.uMirOn.value = h > .15 ? k : 0;
     if (!waterU.uMirOn.value) { if (this.rt && !on) { this.rt.dispose(); this.rt = null; } return; } if (s.tier.name === 'high' && this.rt && this.tick % 2) return;
     const r = s.renderer, z = this.near!.z, size = r.getDrawingBufferSize(new THREE.Vector2()), w = Math.min(s.tier.name === 'ultra' ? 1600 : 1024, Math.round(size.x / 2)), q = Math.round(w * size.y / size.x), e = this.eye; if (!this.rt) this.rt = new THREE.WebGLRenderTarget(w, q, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); else if (this.rt.width !== w || this.rt.height !== q) this.rt.setSize(w, q);
-    if (performance.now() - this.lit > 1500) { this.lit = performance.now(); s.scene.traverse(o => { if ((o as THREE.Light).isLight || o.renderOrder === -10 || (o as THREE.Points).isPoints && o.parent === s.scene) o.layers.enable(BIG_SHADOW); }); }
+    if (performance.now() - this.lit > 1500) { this.lit = performance.now(); s.scene.traverse(o => { if ((o as THREE.Light).isLight || o.renderOrder === SKY_ORDER || (o as THREE.Points).isPoints && o.parent === s.scene) o.layers.enable(BIG_SHADOW); }); }
     const dir = cam.getWorldDirection(new THREE.Vector3()), up = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.getWorldQuaternion(new THREE.Quaternion())), at = cam.getWorldPosition(new THREE.Vector3()); e.position.set(at.x, 2 * z - at.y, at.z); e.up.set(up.x, -up.y, up.z); dir.y *= -1; e.lookAt(e.position.x + dir.x, e.position.y + dir.y, e.position.z + dir.z);
     const tan = Math.tan(cam.fov * Math.PI / 360) / cam.zoom * 1.22; e.fov = Math.atan(tan) * 360 / Math.PI; e.aspect = cam.aspect; e.near = .5; e.far = cam.far; e.layers.set(BIG_SHADOW); e.updateProjectionMatrix(); e.updateMatrixWorld();
     const old = r.getRenderTarget(), auto = r.shadowMap.autoUpdate, clear = r.autoClear, tone = r.toneMapping; r.shadowMap.autoUpdate = false; r.autoClear = true; r.toneMapping = THREE.NoToneMapping; r.setRenderTarget(this.rt); r.render(s.scene, e); r.setRenderTarget(old); r.shadowMap.autoUpdate = auto; r.autoClear = clear; r.toneMapping = tone;

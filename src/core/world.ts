@@ -1,6 +1,7 @@
 import { Parked } from './parked';
 import { halfAt } from './tapers';
 import { Roadside } from './roadside';
+import { Solids } from './solids';
 import { EF, type Edge, type LanePos, type Tile, type Dir, type Building } from './types';
 
 const CELL = 50, TILE = 1000;
@@ -13,6 +14,7 @@ export class World {
   nodes = new Map<number, Edge[]>();
   /** what stands still beside the roads */ parked = new Parked(this);
   /** guard rails, barriers and tall lamps of the motorways */ side = new Roadside(this);
+  /** all of it as boxes and posts, for collisions */ solids = new Solids(this);
   /** height of a paved place that is not in the map data, null outside of it: the practice yard */ overlay: ((x: number, y: number) => number | null) | null = null;
   private cells = new Map<number, Edge[]>();
   private bcells = new Map<number, { t: Tile; b: Building }[]>();

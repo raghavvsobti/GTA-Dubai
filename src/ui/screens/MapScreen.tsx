@@ -6,7 +6,7 @@ import { Icon } from '../icons';
 import { COVERAGE_MARK, MapView } from '../map/MapView';
 import { useCoverage } from '../map/coverage';
 import type { Pin } from '../map/view';
-import { Bi, Btn, Credit, Empty, Seg } from '../parts';
+import { Btn, Credit, Empty, Seg } from '../parts';
 import { Briefing } from './Briefing';
 
 type Slot = 'from' | 'to' | 'stop';
@@ -63,7 +63,7 @@ export function MapScreen() {
     <MapView label={tr('map')} routes={lines} pins={pins} coverage={cover} focus={focus} focusKey={focusKey} inset={inset} onTap={(x, y) => { setPicked(api.describe(x, y)); setCover(false); }} locate={() => [car.x - 900, car.y - 600, car.x + 900, car.y + 600]} />
     <button class="map-layer btn btn-plain" aria-pressed={cover} onClick={() => setCover(!cover)}><Icon n="layers" size={20} /><span>{tr('coverage')}</span></button>
     <section class="map-panel">
-      <header class="sheet-sign sign"><button class="sign-back" aria-label={tr('back')} data-back onClick={back}><Icon n="back" flip /></button><h1><Bi k="map" /></h1></header>
+      <header class="sheet-sign"><button class="sign-back" aria-label={tr('back')} data-back onClick={back}><Icon n="back" flip /></button><h1>{tr('map')}</h1></header>
       <div class="sheet-body">
         {cover ? <Coverage /> : picked ? <div class="picked"><h2>{name(picked)}</h2>{picked.district && <p>{area(picked.district)}</p>}
           <div class="stack"><Btn look="go" ic="flag" onClick={() => place(picked, 'to')}>{tr('set_to')}</Btn><Btn ic="free" onClick={() => void api.startFree(picked)}>{tr('drive_from_here')}</Btn><Btn ic="locate" onClick={() => place(picked, 'from')}>{tr('set_from')}</Btn>{to && <Btn ic="plus" onClick={() => place(picked, 'stop')}>{tr('add_stop')}</Btn>}<Btn ic="star" onClick={() => { api.savePlace(picked); toast(tr('place_saved')); }}>{tr('save_place')}</Btn><Btn look="quiet" onClick={() => setPicked(null)}>{tr('cancel')}</Btn></div>

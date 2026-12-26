@@ -2,7 +2,7 @@
 
 ## The story
 
-A new player picks the story or "I have a licence". The story starts at the airport with one suitcase. You find a flat, get your visa and Emirates ID, and earn the licence: eye test, lectures, theory test, yard test, road test. Your friend Arjun calls and writes, also while you drive. The phone keeps messages, documents, the licence steps and the to-do list.
+A new player picks the story, Explore Dubai or a first driving lesson. The story opens with the wheel in your hands: your own car on Sheikh Zayed Road, one year later, for 85 seconds. Then it goes back to the airport and one suitcase. You find a flat, get your visa and Emirates ID, and earn the licence: eye test, lectures, theory test, yard test, road test. Your friend Arjun calls and writes, also while you drive. The phone keeps messages, documents, the licence steps and the to-do list.
 
 - Before the licence you drive only with an instructor, in a car with the learner sign. The map, free roam, missions and the showroom stay closed.
 - Yard: parallel, garage and 60 degree parking, hill start, emergency brake. The yard is part of the game and not on the real map.
@@ -16,15 +16,64 @@ Details: [STORY.md](STORY.md), [LICENCE_JOURNEY.md](LICENCE_JOURNEY.md), [THEORY
 
 | Mode | What you do |
 |---|---|
+| Explore Dubai | No rules, no score, no fines, no rewards. Open from the first start, without a licence. See below |
 | Free roam | Drive where you like. The game notes new districts and landmarks |
 | Navigation | Pick any place in Dubai and follow lane guidance |
 | Learn my commute | Repeat your own route. Guidance fades as you learn it |
 | Driving school | 11 lessons, one skill each |
 | Practice test | 4 scored drives. Not an official RTA test |
 | Mission | 12 journeys, one daily, one weekly |
+| Parcel shift | Three parcels to three doors inside a wide time window. See below |
 | Memory | A known route with no guidance |
 | Hazards | 4 drives with planned surprises |
 | Parking | 6 bays: straight, angle, reverse, parallel, garage, mall |
+
+### Explore Dubai
+
+Explore mode has no rules. Real roads have. Learn them in the story and the school. The game says this line on the card of the mode and once at the start of a session.
+
+- It is open from the first start: "Play now", then "Explore Dubai". No licence and no part of the story is needed. The story waits on the menu.
+- Nothing is counted: no coach, no score, no fines, no black points, no list of mistakes, no result at the end. The speedometer shows the limit as information. Traffic lights work for the traffic.
+- Nothing is won: no XP, no money, no achievements, nothing for the skills. So speed and danger bring no reward.
+- What stays: the places of the 99 that you pass count as seen, and districts and roads fill your map. A place counts when you pass it within the limit or stop at it, as in every mode.
+- You choose the place (any of the 99 places, a district, a road, a point on the map), any car of the game, the hour and the weather. The first drive starts at the Burj Khalifa at dusk in clear weather. The pause menu has "Fast travel" for a new place, car or sky.
+- The world stays solid: a wall is a wall, the car takes damage and sounds like it. The reset key puts the car back on the road and repairs it for free. The cars of your garage take no wear.
+- The mode "Free roam" with rules and score stays for players with a licence.
+
+### Parcel shift
+
+One shift for now: three parcels from Noor Freight in Business Bay to three doors (`SHIFTS` in `src/game/content.ts`, the pay in `src/game/shift.ts`). It is in the list of missions and needs the licence.
+
+- The car has to stand at a door for a moment. A door you only pass gets no parcel.
+- AED 45 for each parcel handed over inside the window. AED 15 more for each leg without a finding of the coach. The best shift pays AED 180.
+- Nothing is paid for being early. The window is the route time of a calm driver times 1.6, plus 20 seconds for each door. A parcel after the window pays nothing.
+- A leg with speeding, or with any other finding, loses its bonus. A critical mistake ends the shift without pay, as in every mission.
+- The goal line counts the parcels and the minutes left. The result card says what the shift paid and what is still missing for the next home up ("AED 180. 1,420 to ..."): first rent, deposit and two months in reserve, or the price of the cheapest home to buy.
+
+### Photo spots
+
+Your own picture of each of the 99 places: "Photo of this place" in the pause menu (`src/game/photos.ts`).
+
+- The car has to stand, one of the 99 places has to be near, and the place has to be within 40 degrees of the middle of the picture. Otherwise a note says to stop, or which way to turn the car.
+- The profile keeps the numbers of the places with a photo. The pictures themselves (640 pixels) stay in the store of the browser on this device.
+- A photo gives no XP and no money. It works in Explore mode too.
+
+## Day, night and weather
+
+The game has its own clock. From sunrise to sunset you drive for two hours, the night after it lasts one hour. The clock runs only while you drive. It stands still in menus, in rooms and in a pause, and it is saved with your profile, so you go on at the same hour on every device.
+
+The weather changes by itself. A spell lasts 10 to 35 minutes and turns into the next over one to two minutes. Every day has clouds, and rain comes at the latest every second day. On the first day of a new game clouds come after about five minutes and rain after 20 to 25. Fog comes only at dawn. Weather and time are made up by the game. They are not live data.
+
+- Kinds: clear, light clouds, overcast, light rain, rain, thunderstorm, haze, fog, dust, sandstorm.
+- The road gets wet slowly and dries slowly. Grip falls with the water on it, by up to 30 percent.
+- Traffic drives slower and keeps more distance in rain, fog and sand.
+- Your wipers start and stop with the rain. The key still works.
+- The instructor asks for low beam at night and in fog. In rain and dust the game only gives a tip, because our rule source names night and fog.
+- The line under the small map shows the hour and the weather.
+
+Settings, Driving: "Weather" changes by itself or stays at one kind. "Day and night" moves on or stays at the hour you pick.
+
+Missions, lessons, tests, the yard and the track keep one sky from start to end, so results stay comparable. Without an hour or weather of their own they get the fair sky of the day, the same for every player.
 
 ## Instructor
 

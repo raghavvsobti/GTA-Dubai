@@ -81,7 +81,7 @@ export class Sand {
 const VERT = 'attribute vec3 aNode;uniform highp sampler2D tH,tN;uniform float uCell,uN,uDrop;\n';
 const BEGIN = `vec2 g=aNode.xy+position.xz*aNode.z;float hh=texelFetch(tH,ivec2(clamp(floor(g/uCell+.5),0.,uN-1.)),0).r;g-=${DUNES.half.toFixed(1)};vec3 transformed=vec3(g.x,hh-uDrop-position.y*(aNode.z*.05+.2),-g.y);`;
 /** The same haze as on the ground of the map. */
-const FOG = '{float f=1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth);vec3 vd=normalize(vWp-cameraPosition);float s=max(dot(vd,uSunDir),0.);outgoingLight=mix(min(outgoingLight,vec3(14.)),fogColor+uFogSun*(s*s*s*.35+pow(s,24.)*.65),f);}';
+const FOG = '{float f=1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth);vec3 vd=normalize(vWp-cameraPosition);float s=max(dot(vd,uSunDir),0.);outgoingLight=mix(min(outgoingLight,vec3(14.)),uFogC+uFogSun*(s*s*s*.35+pow(s,24.)*.65),f);}';
 const LIGHT = /* glsl */`{reflectedLight.directDiffuse*=gSun;reflectedLight.directSpecular*=gSun;reflectedLight.indirectDiffuse*=gA;reflectedLight.indirectSpecular*=gA*gA*.5;
  /* light that the bright slopes throw into the shade */
  reflectedLight.indirectDiffuse*=mix(vec3(1.),vec3(1.16,1.,.84),1.-gSun);
@@ -91,7 +91,7 @@ const LIGHT = /* glsl */`{reflectedLight.directDiffuse*=gSun;reflectedLight.dire
 #endif
 }`;
 const FRAG_HEAD = /* glsl */`
-uniform sampler2D tN,tW,t_sand,n_sand;uniform float uCell,uN,uNight,uShade,uGlow;uniform vec3 uGone,uSunDir,uFogSun,uFire;varying vec2 vG;varying vec3 vWp;vec3 gN,gJit,gC;float gR,gSun,gA,gGlint;
+uniform sampler2D tN,tW,t_sand,n_sand;uniform float uCell,uN,uNight,uShade,uGlow;uniform vec3 uGone,uSunDir,uFogSun,uFogC,uFire;varying vec2 vG;varying vec3 vWp;vec3 gN,gJit,gC;float gR,gSun,gA,gGlint;
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 /* smooth at any distance: a cubic filter from four reads */

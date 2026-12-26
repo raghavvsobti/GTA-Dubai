@@ -4,7 +4,7 @@ import { describe, expect, test, vi } from 'vitest';
 import type { Lang } from '../src/game/api';
 import { LOOK, type StoryView } from '../src/game/story/types';
 import { SAMPLE, sampleStory, stateAt } from '../src/ui/dev/storyMock';
-import { CallBar, CallScreen, CreateHero, Face, LicenceMoment, Phone, RideBar, StoryCard, StoryPlate, StoryScene, YardPanel } from '../src/ui/story';
+import { CallBar, CallScreen, CreateHero, Face, LicenceMoment, Phone, RideBar, StoryCard, StoryPlate, StoryScene, WonStrip, YardPanel } from '../src/ui/story';
 import { calls, chapters, live, pause, pieces, steps, threads, verb, wallet } from '../src/ui/story/logic';
 import { nameOf, people, say, w, words } from '../src/ui/story/words';
 import { btn, doc, El, has, press, put, settle, show } from './miniDom';
@@ -46,12 +46,20 @@ describe('components', () => {
   test('a scene goes on with a tap, the button and Space, and shows its log', async () => {
     const s = sampleStory(); await s.play(); const next = vi.fn(), skip = vi.fn(), r = await show(h(StoryScene, { view: s.view.value, name: 'Meera', onNext: next, onSkipScene: skip }));
     expect(r.text).toContain('Meera! Welcome to Dubai.'); expect(r.text).toContain('Arjun'); btn(r, 'Next').click(); expect(next).toHaveBeenCalledTimes(1); r.childNodes[0].click(); expect(next).toHaveBeenCalledTimes(2); doc.activeElement = null; press(' '); press('Enter'); press('Enter', true); expect(next).toHaveBeenCalledTimes(4);
-    btn(r, 'Skip').click(); expect(skip).not.toHaveBeenCalled(); await settle(); btn(r, 'Skip').click(); expect(skip).toHaveBeenCalledTimes(1);
+    btn(r, 'Skip').click(); expect(skip).toHaveBeenCalledTimes(1);
     btn(r, 'Past lines').click(); await settle(); expect(r.all(e => e.attrs.role === 'dialog')).toHaveLength(1); r.childNodes[0].click(); expect(next).toHaveBeenCalledTimes(4);
   });
   test('a drag looks around, only a tap goes on', async () => {
     const s = sampleStory(); await s.play(); const next = vi.fn(), r = await show(h(StoryScene, { view: s.view.value, name: 'Meera', onNext: next, onSkipScene() {} })), scene = r.childNodes[0], at = (k: string, x: number, y: number) => scene.on[k].call(scene, { type: k, target: scene, clientX: x, clientY: y, stopPropagation() {}, preventDefault() {} });
     at('pointerdown', 200, 100); at('click', 260, 104); expect(next).not.toHaveBeenCalled(); at('pointerdown', 200, 100); at('click', 203, 102); expect(next).toHaveBeenCalledTimes(1);
+  });
+  test('a held finger runs through the lines, and its click adds none', async () => {
+    const s = sampleStory(); await s.play(); const next = vi.fn(), r = await show(h(StoryScene, { view: s.view.value, name: 'Meera', onNext: next, onSkipScene() {} })), scene = r.childNodes[0], at = (k: string) => scene.on[k].call(scene, { type: k, target: scene, clientX: 200, clientY: 100, stopPropagation() {}, preventDefault() {} });
+    at('pointerdown'); await vi.advanceTimersByTimeAsync(400); expect(next).not.toHaveBeenCalled(); await vi.advanceTimersByTimeAsync(500); const n = next.mock.calls.length; expect(n).toBeGreaterThanOrEqual(3); at('click'); expect(next).toHaveBeenCalledTimes(n);
+  });
+  test('the reward of a part shows with the next step, then leaves', async () => {
+    const v = sampleStory().view.value, strip = (won: object | null) => h(WonStrip, { view: { ...v, won } as never, name: 'Meera', show: true }), r = await show(strip(null)); expect(r.text).toBe('');
+    put(strip({ beat: 'x', money: 3000, gives: 'visa', opens: { en: 'Track day', ar: 'x', hi: 'x' } }), 'en', true, r); await settle(); for (const t of ['3,000', 'Residence visa', 'Track day', 'Next']) expect(r.text).toContain(t); await vi.advanceTimersByTimeAsync(3300); expect(r.text).toBe('');
   });
   test('the first press shows the whole line, the second goes on', async () => { const s = sampleStory(); await s.play(); const next = vi.fn(), r = await show(h(StoryScene, { view: s.view.value, name: 'Meera', onNext: next, onSkipScene() {} }), 'en', false); btn(r, 'Next').click(); expect(next).not.toHaveBeenCalled(); await settle(); expect(r.all(e => has(e, 'st-rest'))[0].text).toBe(''); btn(r, 'Next').click(); expect(next).toHaveBeenCalledTimes(1); });
   test('the card names the day', async () => { const next = vi.fn(), b = SAMPLE.beats.find(x => x.t === 'card')!, r = await show(h(StoryCard, { beat: b as never, onNext: next }), 'hi'); expect(r.text).toContain('एक महीने बाद'); expect(r.text).toContain('दिन 32'); btn(r, 'जारी').click(); expect(next).toHaveBeenCalledTimes(1); });

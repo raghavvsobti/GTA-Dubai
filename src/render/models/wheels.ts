@@ -10,8 +10,8 @@ export interface WheelStyle {
 }
 const TAU = Math.PI * 2;
 export const wheelColours = (w: WheelStyle, part = 0): { face: Sty; side: Sty; rim: Sty } => {
-  const face: Sty = w.col !== undefined ? { c: w.col, r: 0.3, m: 0.85, p: part } : w.dark && !w.two ? { c: 0x25282c, r: 0.3, m: 0.85, p: part } : { c: 0xc6c9cd, r: 0.2, m: 1, p: part };
-  const side: Sty = w.two || w.dark ? { c: 0x16181a, r: 0.35, m: 0.6, p: part } : { ...face, r: 0.32 }; return { face, side, rim: w.two || w.dark ? side : face };
+  const face: Sty = w.col !== undefined ? { c: w.col, r: 0.36, m: 0.6, p: part } : w.dark && !w.two ? { c: 0x3a3e43, r: 0.36, m: 0.5, p: part } : { c: 0xc6c9cd, r: 0.32, m: 0.55, p: part }; // lacquered metal: a bare mirror is black at night
+  const side: Sty = w.two || w.dark ? { c: 0x34383c, r: 0.42, m: 0.45, p: part } : { ...face, r: 0.4 }; return { face, side, rim: w.two || w.dark ? side : face };
 };
 /** Arms that follow from the short description. */
 function plain(w: WheelStyle): Arm[] {
@@ -41,7 +41,7 @@ export function fineWheel(b: Buf, R: number, W: number, w: WheelStyle, part = 0)
     const a0 = i * gap + Math.PI / 2, at = (t: number) => { let k = 0; while (k < arm.length - 2 && t > arm[k + 1][0]) k++; const [p, q] = [arm[k], arm[k + 1]], u = clamp((t - p[0]) / (q[0] - p[0]), 0, 1), s = u * u * (3 - 2 * u); return [mix(p[1], q[1], s) * gap, mix(p[2], q[2], u), mix(p[3] ?? 0, q[3] ?? 0, s)]; }, t0 = arm[0][0], t1 = arm[arm.length - 1][0];
     const L: V3[][] = [[], [], [], [], []]; for (let m = 0; m <= M; m++) { const t = mix(t0, t1, m / M), [da, wd, up] = at(t), q = mix(0.04, r - 0.004, t), z = zf(q) + up, c = Math.cos(a0 + da), s = Math.sin(a0 + da), P = (o: number, dz: number): V3 => [c * q - s * o, s * q + c * o, z + dz], e = wd / 2, f = Math.min(0.0035, e * 0.3), dr = 0.004;
       L[0].push(P(-e - dr, -back), P(-e, -f)); L[1].push(P(-e, -f), P(-e + f, 0)); L[2].push(P(-e + f, 0), P(0, 0.0012), P(e - f, 0)); L[3].push(P(e - f, 0), P(e, -f)); L[4].push(P(e, -f), P(e + dr, -back)); }
-    L.forEach((l, k) => { const c = k === 2 ? 3 : 2, rows: V3[][] = []; for (let m = 0; m <= M; m++) rows.push(l.slice(m * c, m * c + c)); b.add(surf(rows), k === 0 || k === 4 ? side : k === 2 ? face : { ...face, r: 0.16 }); });
+    L.forEach((l, k) => { const c = k === 2 ? 3 : 2, rows: V3[][] = []; for (let m = 0; m <= M; m++) rows.push(l.slice(m * c, m * c + c)); b.add(surf(rows), k === 0 || k === 4 ? side : k === 2 ? face : { ...face, r: 0.26 }); });
   }
   if (w.closed) b.add(latheZ([[r - 0.012, h * 0.76], [r * 0.55, h * 0.7], [0.05, h * 0.62]], seg), { ...dk, c: 0x101214 });
   // hub: disc under the spokes, wheel nuts in their holes and a plain cap

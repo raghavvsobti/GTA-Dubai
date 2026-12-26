@@ -12,7 +12,6 @@ import { dict } from '../i18n';
 import { mountUI } from '../index';
 import { Homes, MonthNote, Out } from '../life';
 import { newLife } from '../../game/life';
-import { Bi } from '../parts';
 import { Icon } from '../icons';
 import { Cover } from '../Cover';
 import { CallBar, CallScreen, CreateHero, Face, LicenceMoment, Phone, RideBar, StoryCard, StoryPlate, StoryScene, TaskScene, YardPanel } from '../story';
@@ -104,7 +103,7 @@ export async function mountStory(root: HTMLElement, api: GameApi, q: URLSearchPa
       call: () => h(CallScreen, { who: 'friend', ringing: q.has('ring'), line: q.has('ring') ? null : (SAMPLE.beats[3] as { lines: typeof line.lines }).lines![0], name, onAnswer: log('answer'), onHangUp: log('hang'), onNext: log('next') }),
       callbar: () => [h(Hud, {}), h(CallBar, { who: q.has('friend') ? 'friend' : 'instructor', ringing: q.has('ring'), line: line.lines![0], name, onAnswer: log('answer'), onHangUp: log('hang') })], ride: () => [h(Hud, {}), h(RideBar, { onSkip: log('skip') })],
       yard: () => [h(Hud, {}), h(YardPanel, { yard: { task: 'parallel', title: { en: 'Parallel parking', ar: 'الوقوف الموازي', hi: 'पैरेलल पार्किंग' }[lang], text: { en: 'Stop inside the lines, close to the kerb.', ar: 'توقف داخل الخطوط بالقرب من الرصيف.', hi: 'लाइनों के अंदर, किनारे के पास रुकें।' }[lang], tries: 0, score: 92, test: q.has('test'), at: 2, of: 5, left: 74 } })],
-      plate: () => h('main', { class: 'gantry' }, h('div', { class: 'gantry-beam' }), h('div', { class: 'gantry-signs' }, h('nav', { class: 'sign hang gantry-sign' }, (['m_map', 'm_free', 'm_missions', 'm_commute', 'm_school'] as const).map(k => h('button', { class: 'dest' }, h(Icon, { n: 'pin', size: 22 }), h(Bi, { k })))), h(StoryPlate, { view, onPlay: log('play'), onPhone: log('phone') }))),
+      plate: () => h('main', { class: 'menu' }, h('div', { class: 'menu-now' }, h(StoryPlate, { view, onPlay: log('play'), onPhone: log('phone') }))),
       hero: () => [h('div', { id: 'free', style: { position: 'absolute', left: `${free.x * 100}%`, top: `${free.y * 100}%`, width: `${free.w * 100}%`, height: `${free.h * 100}%`, display: 'grid', placeItems: 'center' } }, h(Face, { who: 'hero', look, size: 12 })), h(CreateHero, { look, name, onChange: setLook, onDone: log('done'), onFree: setFree })],
       licence: () => h(LicenceMoment, { name, look, day: 56, onDone: log('done') }),
       faces: () => h('main', { style: { background: '#e7ebe6', position: 'absolute', inset: 0, padding: '1rem', display: 'flex', flexWrap: 'wrap', gap: '1rem', alignContent: 'start', overflow: 'auto' } }, [...Object.keys(CAST), 'system', 'hero'].map(who => h('div', { style: { display: 'grid', justifyItems: 'center' } }, h(Face, { who: who as 'friend', size: 9 }), h('small', {}, nameOf(who as 'friend', lang)))), [0, 1, 2, 3, 4, 5].flatMap(i => (['a', 'b'] as const).map(body => h(Face, { who: 'hero', size: 9, look: { body, skin: i, hair: i, hairColour: i % 4, beard: body === 'a' ? i % 3 : 0, outfit: i, colour: (i + 1) % 6, glasses: i === 2 } as Look })))),

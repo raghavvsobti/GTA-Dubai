@@ -10,7 +10,11 @@ A worker reads a tile, unzips it and builds these meshes: ground, water, road, p
 - Kerbs, pavements and medians follow the road edge. Kerbs carry the black and yellow paint you know from Dubai.
 - Bridges get beams, columns and barriers. Tunnels get walls, a roof and lights.
 - Buildings use the real footprint. The height comes from the map, or from neighbours when the map has none.
-- Facades come from a shader with 11 types: villa, block, glass tower, warehouse, mosque and so on. Shop signs show letter-like strokes and no real brand.
+- Facades come from one shader with 11 types: villa, block, glass tower, warehouse, mosque and so on. The code is in `src/render/facade.ts`.
+- Windows, shop fronts, curtain wall, stone, roller shutters and old plaster are models. Blender turns them into pictures with colour, height, normal, roughness and shade (`pipeline/blender/facade_parts.py`). Near the camera the shader follows the view ray through the height, so a sill hides what is behind it and a frame throws a shadow.
+- Behind the glass are 64 rooms, also from Blender (`pipeline/blender/shop_rooms.py`): 52 shops, six homes, four offices, a hotel room and a lobby. Each picture knows how deep every point lies, so the view shifts when you drive by. The shop fits the trade on its sign. No goods carry a brand.
+- Walls end in a parapet with a bevelled edge. Far tiles have none.
+- `pipeline/blender/facades.sh` rebuilds these pictures.
 - Balconies are real geometry near you: slab, railing and sides. The builder skips walls with a neighbour in front. Farther away the shader draws them.
 - Roof colour is the satellite colour of that roof, averaged over the footprint. Small roofs mix with the ground beside them, because one pixel is 10 m wide.
 - Ground colour comes from satellite images at 10 m, mixed with detailed sand, grass and paver textures.

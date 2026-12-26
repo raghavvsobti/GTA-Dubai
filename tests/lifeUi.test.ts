@@ -25,8 +25,8 @@ describe('paper trail', () => {
   test('contract, medical, result, fingerprints, visa and card light up one after the other', () => {
     expect(at('land-scene')).toBe('llllll'); expect(at('call-flat')).toBe('dnllll'); expect(at('sms-eid')).toBe('dddddn'); expect(at('file-open')).toBe('dddddd');
   });
-  test('the script of the game has every paper, in this order', () => {
-    const order = ['contract', 'medical', 'result', 'prints', 'visa', 'eid'], last = SCRIPT.beats.at(-1)!.id, way = papers(SCRIPT, stateAt(last, LOOK, SCRIPT)); expect(way.map(x => x.id)).toEqual(order);
+  test('the script of the game has every paper, in this order. The test result has no part of its own and no stop', () => {
+    const order = ['contract', 'medical', 'prints', 'visa', 'eid'], last = SCRIPT.beats.at(-1)!.id, way = papers(SCRIPT, stateAt(last, LOOK, SCRIPT)); expect(way.map(x => x.id)).toEqual(order);
     if (SCRIPT.beats.some(b => b.t === 'task')) { expect(way.every(x => x.status === 'done')).toBe(true); expect([...way].sort((a, b) => a.day! - b.day!).map(x => x.id)).toEqual(order); }
   });
 });
@@ -74,7 +74,7 @@ describe('an evening out in the phone', () => {
 /** Everything the life screens read from the game, with the real rules. */
 const life = (o: Partial<Profile> = {}) => {
   const p = { name: 'Meera', money: 14200, level: 3, properties: [], home: null, cars: [], story: null, life: { ...newLife(), home: 'part-karama', deposit: 960 }, ...o } as unknown as Profile, profile = new Store(p), state = new Store(lifeOf(p)), go = vi.fn(), setHome = vi.fn(); profile.subscribe(q => state.set(lifeOf(q)));
-  const api = { profile, properties: PROPERTIES, room() {}, orbit() {}, setHome, licensed: () => !p.story || p.story.licence === 'full', life: { state, go, move: (id: string) => { const n = moveTo(profile.value, id); if (n) profile.set(n); return !!n; }, closeNote() {} } }; extra.api = api; return { ...api, go, p };
+  const api = { profile, properties: PROPERTIES, sights: { list: new Store([]) }, room() {}, orbit() {}, setHome, licensed: () => !p.story || p.story.licence === 'full', life: { state, go, move: (id: string) => { const n = moveTo(profile.value, id); if (n) profile.set(n); return !!n; }, closeNote() {} } }; extra.api = api; return { ...api, go, p };
 };
 const aed = formatter('en').money;
 describe('homes', () => {

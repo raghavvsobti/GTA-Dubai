@@ -1,4 +1,6 @@
 /** Metro, tram and monorail: tracks from the map, trains from a simulated timetable. Nothing here is live data. Input: public/world/rail.json.gz of pipeline/13_rail.py. */
+import { packed } from './paths';
+
 export type LineId = 'red' | 'green' | 'tram' | 'mono';
 export interface RailStation { id: string; name: string; ar: string; ref: string; lines: LineId[]; x: number; y: number; /** height of the rail top */ z: number; /** ground */ g: number; h: number; /** above the ground */ up: boolean; /** between the two tracks */ gap: number }
 export interface Deck { k: number; /** x, y, rail top, ground */ c: Float32Array; /** distance of the two tracks, 0 = one track */ w: number[] }
@@ -42,7 +44,7 @@ export class Rail {
       return { id: r.id, line: r.line, x, y, z, s, len: s[n - 1], dark, stops, time: t, offset: r.id.startsWith('red_j') ? .5 : 0 };
     });
   }
-  static async load(base: string): Promise<Rail> { const { gunzip } = await import('./tile'); return new Rail(JSON.parse(new TextDecoder().decode(await gunzip(await (await fetch(base + 'rail.json.gz')).arrayBuffer())))); }
+  static async load(base: string): Promise<Rail> { const { gunzip } = await import('./tile'); return new Rail(JSON.parse(new TextDecoder().decode(await gunzip(await (await fetch(base + packed('rail.json.gz'))).arrayBuffer())))); }
 
   /** Departures from the first stop in seconds of the day. The two branches of the Red Line leave in turn. */
   departures(run: Run, day: number): number[] {

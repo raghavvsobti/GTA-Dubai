@@ -1,0 +1,42 @@
+"""Nissan Sunny, N18. Sizes: 4496 x 1740 x 1455 mm, wheelbase 2618 mm (docs/VEHICLES.md)."""
+from cars_suv import *
+
+UP = soft([(-.405, .598), (.405, .598), (.460, .705), (-.460, .705)], .012); CI = soft([(-.17, .418), (.17, .418), (.265, .465), (.360, .548), (-.360, .548), (-.265, .465)], .02); CL = soft([(-.56, .215), (.56, .215), (.52, .305), (-.52, .305)], .02); FI = soft([(.700, .300), (.838, .318), (.845, .400), (.740, .395)], .016)
+
+
+def face(c):
+    ladder(c, UP, [.630, .665], col=GLOSS, h=.010, frame=None); slats(c, CI, 5); slats(c, CL, 3); F, ad = c.F, c.ad; S = lambda n, P, o, w, h, sty: c.sy(n, strip(c.BS, P, o, rbar(w, h, .004, 3), deg=60), sty)
+    if c.q < 4: # broad bright V from the lamps down to the middle of the bumper
+        c.sy('trim', sweep([F(z, y, .001) for z, y in ((.500, .712), (.470, .655), (.436, .594))], [(-.024, -.012), (-.024, .008), (-.018, .017), (.010, .015), (.020, .006), (.022, -.012)], (1, 0, 0), deg=40), CHROME)
+        S('trim', [c.fr(*p) for p in LineString([(.425, .566), (.385, .530), (.285, .450), (.180, .395), (0, .392)]).segmentize(.05).coords], .001, .040, .018, CHROME)
+    lip(c, 0.205, 0.75)
+
+
+def back(c):
+    c.sy('trim', strip(c.B, [(c.yu(-2.18, .925), v) for v in np.linspace(c.rear(.46, .92)[1], c.mid, 9)], .003, rbar(.026, .012, .004, 3), deg=60), CHROME)
+    c.sy('trim', strip(c.RS, [c.rf(z, .435) for z in np.linspace(.62, .76, 5)], .0015, rbar(.030, .006, .002), deg=60), st(0x7a0709, .15)); diffuser(c, [(-.62, .19), (.62, .19), (.50, .335), (-.50, .335)], fins=3)
+    G = c.G; q = lambda t, x: (t, G.find(t, 0, x, 0, c.gR)) # black pillar behind the last pane: the roof seems to float
+    c.sy('trim', Cut(G, Polygon([q(t, -1.338 + .30 * t) for t in np.linspace(.06, .93, 7)] + [q(t, -1.350 + .30 * t - .13 * t) for t in np.linspace(.93, .06, 7)]), .0015).mesh, GLOSS)
+
+
+def tails(c):
+    a, b, c_, d = c.tl.bounds; vs = lambda m0, m1, k=7: np.linspace(b + (d - b) * m0, b + (d - b) * m1, k); lu = lambda f_: a + (c_ - a) * f_; S = lambda n, P, w, sty, **k: c.sy(n, strip(c.B, P, -.012, rbar(w, .010, .003), **k), sty)
+    S('tail', [(lu(.86), vs(.05, .95, 2)[0])] + [(lu(f), v) for f, v in zip((.78, .62, .44, .28, .34, .46, .52), vs(.14, .94))], .014, REDL, deg=50); S('brake', [(lu(f), v) for f, v in zip((.66, .56, .50, .52, .60), vs(.36, .72, 5))], .020, REDL); S('right', [(lu(.72), v) for v in vs(.40, .68, 5)], .014, AMB); S('reverse', [(lu(.62), v) for v in vs(.78, .92, 4)], .012, CLR)
+
+
+def tail_lamp(c):
+    """Bent like a boomerang: one arm to the lid, one up the wing."""
+    r, s_ = c.rear, c.side; return Polygon([r(.46, .862), r(.46, .918), r(.66, .926), r(.78, .950), s_(-1.76, 1.000), s_(-1.86, .925), s_(-1.98, .850), r(.795, .785), r(.70, .800), r(.60, .850)]).buffer(-.012).buffer(.024).buffer(-.012)
+
+
+CAR = dict(id='sunny', xf=1.388, xr=-1.230, wr=.302, arch=.342, ap=2.15, foot=.240, doors=(.905, -.100, -1.060), width=.855, swell=.018, lip=.8635, lipw=.016, fall=.08, housing=.80, under=(.20, 1.32), cards=.41, step=None, sill=.258, sillsty=PAINT, gate=.58, apron=.560, apronR=.660, handle=.792,
+    side=[(.066, .170), (.018, .210, .03), (.004, .36, .9), (.012, .62, .30), (.022, .735, .05), (.012, .775, .05), (.030, .835, .06), (.086, .905)], nose=((.17, .10), (.30, .015), (.45, 0), (.60, .010), (.70, .035), (.80, .085), (.905, .16)), tail=((.17, .14), (.30, .03), (.45, 0), (.60, .012), (.72, .030), (.84, .046), (.905, .044)),
+    plan=dict(nose=(2.224, .40, 2.165), front=(1.880, .48), rear=(-2.080, .34), tail=-2.196, crown=.010, bow=.005), rise=lambda x: .036 * (1.0 - x) - .100 * ease((x - .92) / 1.35),
+    house=dict(top=lambda x: 1.384 - .042 * ((x + .30) / .82) ** 2, screen=lambda t: .985 - .800 * t - .05 * t * (1 - t), side=lambda t: .772 - .212 * t + .070 * t * (1 - t), rear=lambda t: -1.610 + .600 * t - .08 * t * (1 - t), quarter=(-1.330, .300), corner=.15, round=.024, panes=(.085, .885), back=(.10, .93, .58, .48)),
+    boot=dict(mid=[(-2.156, 1.004), (-2.170, 1.066, .012), (-1.98, 1.074, 1.0), (-1.555, 1.106)], half=.7705, lines=[(0, 0, 0, 1), (.38, -.003, .20, 1), (.56, -.010, .22, 1)]),
+    roof=[(.178, 1.366), (.104, 1.408, .16), (-.32, 1.453, 1.8), (-.74, 1.440, 1.2), (-1.020, 1.344)], roofw=.55,
+    bonnet=dict(mid=[(2.160, .722), (2.112, .785, .08), (1.62, .896, 1.8), (.935, .992)], half=.7705, lift=.24, sweep=1.65, lines=[(0, -.004), (.22, -.006, .12, 1), (.40, .016, .05, 1), (.58, .002, .18, 1)]),
+    lamp=soft([(.520, .640), (.68, .610), (.815, .640), (.838, .742), (.770, .752), (.62, .716), (.520, .712)], .010), drl=[([(.535, .652), (.68, .624), (.80, .650), (.822, .728)], .010, False)], eyes=[(z, y, .021) for z, y in ((.615, .672), (.715, .682))], blink=[([(z, .708 + .20 * (z - .66)) for z in np.linspace(.66, .80, 5)], .008)], grille=UP,
+    taillamp=tail_lamp, taillight=tails, openings=[CI, CL, FI], bumper=dict(side=[(.100, .165), (.030, .185, .02), (.004, .30, .20), (0, .46, .10), (.026, .555, .05), (.065, .575)], plan=(2.2475, .42, 1.900, .46, 1.555), width=.8575, bow=.050), bumperR=dict(side=[(.09, .20), (.030, .23, .02), (.004, .35, .10), (0, .585, .05), (.050, .650)], plan=(2.2475, .50, 2.135, .32, 1.410), width=.8575, bow=.035),
+    plates=((2.2540, .312), (-2.202, .790)), face=face, back=back, belt=CHROME, beltend=-1.10, frame=None, mirror=(.765, 1.005, .895), mirrorfoot=(.775, .920, .745), fin=(-.96, 1.354), eye=(-.06, 1.18, -.35),
+    cabin=dict(dash=.49, top=.925, screen=.90, floor=.210, floor_x=(.90, -1.40), seats=(-.16, -.88), hip=.535, zs=.35, w=.635, leather=st(0x2a2b2e, .85), second=st(0x3a3c41, .85), trim=st(0x1d1e20, .3)))

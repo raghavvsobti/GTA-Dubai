@@ -8,12 +8,14 @@ import './css/screens.css';
 import './css/hud.css';
 import './css/front.css';
 import './css/play.css';
+import './css/tiles.css';
 import type { GameApi } from '../game/api';
 import { App } from './App';
+import { clickSound } from './click';
 import { focusNavigation } from './focus';
 
 /** Mounts the whole interface over the 3D canvas. */
 export function mountUI(root: HTMLElement, api: GameApi): void {
   root.classList.add('dd'); render(<App api={api} root={root} />, root);
-  focusNavigation(root, api.screen);
+  focusNavigation(root, api.screen); clickSound(root, api);
 }

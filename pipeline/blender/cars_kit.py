@@ -299,7 +299,7 @@ class Cut:
 # the car -----------------------------------------------------------------------------------------------------------------------------------------------
 class Car:
     """Meshes by node name with a style per part, written in the raw format of art/export.mjs."""
-    def __init__(s, id, q=0): LEVEL[0] = q; s.id, s.q = id, q; s.far, s.end = [], -9.; s.nodes = {}; s.isl = 0; s.moves = {}; s.extras = {}; s.quads = {}
+    def __init__(s, id, q=0): LEVEL[0] = q; s.id, s.q = id, q; s.far, s.end, s.wheels = [], -9., []; s.nodes = {}; s.isl = 0; s.moves = {}; s.extras = {}; s.quads = {}
     def add(s, node, m, sty):
         if s.q > 2 and node == 'cabin': return s
         if s.q > 1 and len(m.F) and node in ('trim', 'cabin', 'paint') and np.linalg.norm(np.ptp(m.P, axis=0)) < (0, 0, .09, .34, .9)[s.q]: return s # too small to see at this distance
@@ -319,10 +319,11 @@ class Car:
         q = s.q; e = edge if q == 0 else 0.; gap = gap if q < 3 else 0; g = poly.buffer(-(gap + e), join_style='mitre', mitre_limit=3) if gap + e else poly
         for p in getattr(g, 'geoms', [g]):
             if p.geom_type != 'Polygon' or p.area < 1e-5: continue
-            c = Cut(sh, p); s.sym(node, c.mesh + c.rim(e or .001, depth, 3 if q == 0 else 1, only) if q < 2 else c.mesh, sty)
+            c = Cut(sh, p); node == 'paint' and hasattr(s, 'skins') and sh is s.c.B and s.skins.append(p); s.sym(node, c.mesh + c.rim(e or .001, depth, 3 if q == 0 else 1, only) if q < 2 else c.mesh, sty)
         return s
     def write(s, base, out):
         """Puts the meshes into a copy of an exported car: wheels, steering wheel and the like stay as they are there."""
+        for k in ('lit', 'beacon'): s.nodes.setdefault('trim', []).extend(s.nodes.pop(k, [])) # the car of the player keeps its lit signs in one mesh
         J = json.load(open(base + '.json')); B = open(base + '.bin', 'rb').read(); bin_ = bytearray()
         def push(a): o = len(bin_); bin_.extend(a.tobytes()); return o
         for n in J['nodes']:
@@ -369,8 +370,8 @@ def hull(C, sill=None, dark=lin(0x0b0d10)):
     r1, f1 = max(r1, r0 + .045), min(f1, f0 - .045); foot = {r0: re[..., 1].min() - .01 if len(re) else belt, f0: fr[..., 1].min() - .01}
     def step(e, d): # where the face stands: above the bumper the body ends further in
         a, b = h(e - d * .42), h(e - d * .03); L = [x for x in np.linspace(e - d * .42, e - d * .03, 60) if h(x) > (a + b) / 2]; x = max(L, key=lambda v: v * d) if L else e - d * .2; return x - d * .012, x + d * .02
-    X = []
-    for x in sorted({float(x) for x in (x0, x0 + .05, *step(x0, -1), r0, r1, (r1 * 2 + f1) / 3, (r1 + f1 * 2) / 3, f1, f0, (f0 * 2 + x1) / 3, (f0 + x1 * 2) / 3, *step(x1, 1), x1 - .05, x1)}, key=lambda x: (x not in foot, x)):
+    X = []; saloon = getattr(C, 'saloon', False); ends = lambda e, d: (e - d * .16,) if saloon else (e, e - d * .05, *step(e, d))
+    for x in sorted({float(x) for x in (*ends(x0, -1), r0, r1, (r1 * 2 + f1) / 3, (r1 + f1 * 2) / 3, f1, f0, (f0 * 2 + x1) / 3, (f0 + x1 * 2) / 3, *ends(x1, 1))}, key=lambda x: (x not in foot, x)):
         if all(abs(x - v) > .012 for v in X): X.append(x)
     X.sort()
     def ring_(x):
@@ -378,14 +379,27 @@ def hull(C, sill=None, dark=lin(0x0b0d10)):
         if t > belt + .10: y4 = min(lid, t - .035); z4 = side(x, y4); z4 = z4 if z4 == z4 else z[3] * .8; e = [(y4, z4), (t - (t - y4) * .22, z4 * .84), (t, 0)]
         else: e = [(low + (t - low) * .5, z[3] * .985), (t - (t - low) * .12, z[3] * .72), (t, 0)]
         return [(x, y, v) for y, v in zip(ys, z)] + [(x, y, v) for y, v in e]
-    R = [ring_(x) for x in X]; xl, xr_ = gs_[..., 0].min(), gs_[..., 0].max(); paint, dk = [], []
+    R = [ring_(x) for x in X]
+    if saloon: # the ends of a saloon: every row stands where bumper, lamps and lid really end
+        for d, i in ((-1, 0), (1, -1)):
+            f_ = depth(T, 2, 1, 0, d, .02); a = R[i]; e = []
+            for j, (x, y, z) in enumerate(a):
+                y_ = y if j < 6 else y - .03; w = [f_(q, max(y_ - .02 * (j > 3), y0 + .01)) for q in (.25, .40, .55)]; w = [v for v in w if v == v and v * d > x * d]; v = (max(w, key=lambda v: v * d) if w else x + d * .05) - d * .012; zs = side(v - d * .07, y_); e.append((v, y if j < 6 else y - .02, 0. if j == 6 else min(zs if zs == zs else z * .92, z)))
+            for j in range(2, 7): x, y, z = e[j]; b = e[j - 1][0]; e[j] = (min(max(x * d, b * d - .09), b * d) * d, y, z) # upwards the face only leans back
+            for j in range(4, 6): e[j] = (*e[j][:2], min(e[j][2], e[j - 1][2]))
+            def slim(L): # one clear outline from above, inner walls do not count
+                w = max(p[2] for p in L[:3]); return [(p[0], p[1], w * k) for p, k in zip(L, (.955, 1, .995, .97, .93, .70, 0))]
+            R[i] = slim(a); e = slim(e)
+            R = [e] + R if d < 0 else R + [e]; X = [x0] + X if d < 0 else X + [x1]
+    xl, xr_ = gs_[..., 0].min(), gs_[..., 0].max(); paint, dk = [], []
     for i in range(len(R) - 1):
         a, b = R[i], R[i + 1]; xm = (X[i] + X[i + 1]) / 2
         for j in range(6):
             win = (j == 3 and xl - .05 < xm < xr_ + .05 and min(a[4][1], b[4][1]) > belt + .02 and max(a[4][1], b[4][1]) > belt + .12) or (j >= 4 and (f1 - .02 < xm < f0 + .02 or r0 - .02 < xm < r1 + .02)); (dk if win else paint).append((a[j], b[j], b[j + 1], a[j + 1]))
+    ends_ = {}
     for i, s_ in ((0, -1), (-1, 1)):
         a = R[i]; c = [(p[0], p[1], 0.) for p in a]
-        for j in range(6): p = (a[j], a[j + 1], c[j + 1], c[j]) if j < 5 else (a[j], a[j + 1], c[j]); paint.append(p if s_ < 0 else p[::-1])
+        for j in range(6): p = (a[j], a[j + 1], c[j + 1], c[j]) if j < 5 else (a[j], a[j + 1], c[j]); paint.append(p if s_ < 0 else p[::-1]); ends_.setdefault(s_, []).append(p if len(p) == 4 else (*p, p[2]))
     def put(polys, node, sty):
         P, F = [], []
         for q in polys: o = len(P); P += [tuple(p) for p in q]; F += [(o, o + 1, o + 2)] + ([(o, o + 2, o + 3)] if len(q) == 4 else [])
@@ -399,12 +413,26 @@ def hull(C, sill=None, dark=lin(0x0b0d10)):
         for s_ in (1, -1):
             Q = [p for p in L if (p[:, 0].mean() > 0) == (s_ > 0) and abs(p[:, 0].mean()) > 1.2]
             if not Q or (k == 'right' and s_ > 0): continue
+            if saloon: # a lamp runs round the corner of the car, in the rows between bumper and lid
+                t_ = max(q[:, 1].max() for q in Q); p = np.concatenate([q for q in Q if q[:, 1].mean() > t_ - .17]); a, b = (R[-1], R[-2]) if s_ > 0 else (R[0], R[1]); y1, y2 = np.percentile(p[:, 1], (8, 92)); y2 = min(max(y2, y1 + .08), a[4][1] - .01); y1 = min(y1, y2 - .08); at = lambda L, y: A([np.interp(y, [q[1] for q in L[:5]], [q[n] for q in L[:5]]) for n in (0, 2)])
+                def lamp_(f, y): e_, s2 = at(a, y), at(b, y); return (e_[0] + s_ * .012, y, e_[1] * f) if f < 1 else (*(e_ + (s2 - e_) * (f - 1) + A([s_ * .010, .012])).tolist(),)
+                full = lambda f, y: (lambda q: q if f < 1 else (q[0], y, q[1]))(lamp_(f, y)); fs = dict(head=(.52, 1., 1.75), tail=(.45, 1., 1.75), brake=(.72, 1., 1.35), right=(.46, .66))[k]; g = [full(f, y) for y in (y1, y2) for f in fs]; n_ = len(fs); g = g if k in ('head', 'tail') else [(x + s_ * .005, y, z + .005) for x, y, z in g]
+                m = facet(g, [(i, i + 1, n_ + i + 1, n_ + i) for i in range(n_ - 1)], 60); m = m if m.N[:, 0].sum() * s_ > 0 else m.flip(); O.sym(k, m, C.nodes[k][0][1])
+                continue
             p = np.concatenate(Q); lo, hi = p.min(0), p.max(0); face = depth(skin, 2, 1, 0, s_, .02); za, zb = lo[2], hi[2]; X_ = lambda z, y: face(z, y) if face(z, y) * s_ > .8 else math.nan
             while zb > za + .05 and any(math.isnan(X_(zb + .02, y)) for y in (lo[1], hi[1])): zb -= .02
             q = [(X_(z, y) + s_ * .012, y, z) for z, y in ((za, lo[1]), (zb, lo[1]), (zb, hi[1]), (za, hi[1]))]
             if zb > za + .05 and np.isfinite(A(q)).all(): O.sym(k, facet(q, [(0, 1, 2, 3)] if s_ < 0 else [(3, 2, 1, 0)]), C.nodes[k][0][1])
     D = [m.P for m, y, _ in C.nodes.get('trim', []) if m.P[:, 0].min() > x1 - .55 and np.ptp(m.P[:, 2]) > .5 and np.ptp(m.P[:, 1]) > .07 and max(y[:3]) < .05]
-    for p in D[:2]: lo, hi = p.min(0), p.max(0); X_ = x1 + .02; O.nodes.setdefault('trim', []).append((Mesh([(X_, lo[1], lo[2]), (X_, lo[1], hi[2]), (X_, hi[1], hi[2]), (X_, hi[1], lo[2])], [(1, 0, 0)] * 4, [(0, 2, 1), (0, 3, 2)]).fix(), st(0x08090a, .5), O.isl)); O.isl += 1
+    front = depth(skin, 2, 1, 0, 1, .02)
+    for p in D[:2] if saloon else []:
+        lo, hi = p.min(0), p.max(0); a, b = max(lo[1], y0 + .02), hi[1]; w = min(hi[2], .62, min(p[2] for p in R[-1][:4]) - .04); g = [(front(max(abs(z), .02), y), y, z) for y in (a, b) for z in (-w, 0, w)]
+        if b > a + .02 and np.isfinite(A(g)).all(): m = facet([(x + .015, y, z) for x, y, z in g], [(0, 3, 4, 1), (1, 4, 5, 2)]); m = m if m.N[:, 0].sum() > 0 else m.flip(); O.nodes.setdefault('trim', []).append((m, st(0x08090a, .5), O.isl)); O.isl += 1
+    for p in [] if saloon else D[:2]: lo, hi = p.min(0), p.max(0); X_ = x1 + .02; O.nodes.setdefault('trim', []).append((Mesh([(X_, lo[1], lo[2]), (X_, lo[1], hi[2]), (X_, hi[1], hi[2]), (X_, hi[1], lo[2])], [(1, 0, 0)] * 4, [(0, 2, 1), (0, 3, 2)]).fix(), st(0x08090a, .5), O.isl)); O.isl += 1
+    out_ = depth(skin, 0, 1, 2, 1)
+    for x, y, r in C.wheels: # tyre and rim as flat discs on the skin
+        z = max([v for v in (out_(x + d, y + e) for d in (-.3, 0, .3) for e in (0, .15, .28)) if v == v] or [.85]) + .012
+        for q, k, sty, e in ((r, 10, st(0x0c0c0d, .9), 0), (r * .66, 6, st(0x85888c, .35, .6), .006)): p = [(x + q * math.cos(2 * math.pi * i / k), y + q * math.sin(2 * math.pi * i / k), z + e) for i in range(k)]; m = facet(p, [tuple(range(k))]); O.nodes.setdefault('trim', []).extend([(m, sty, O.isl), (m.flipz(), sty, O.isl + 1)]); O.isl += 2
     for node, m, sty in C.far: O.nodes.setdefault(node, []).append((m, sty, O.isl)); O.isl += 1
     return O
 

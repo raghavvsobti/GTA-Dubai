@@ -296,17 +296,49 @@ def _smooth(o, angle=38):
     me = o.data; me.polygons.foreach_set('use_smooth', np.ones(len(me.polygons), bool)); me.set_sharp_from_angle(angle=math.radians(angle)); w = o.modifiers.new('w', 'WEIGHTED_NORMAL'); w.keep_sharp = True; w.weight = 60; _only(o); bpy.ops.object.modifier_apply(modifier='w')
 
 
-def _denoise(img, mask):
+def _pull(img, m):
+    """Fills the empty places of a light map from coarser and coarser means, so nothing foreign and no hard line comes near an island."""
     from scipy import ndimage as nd
-    i = nd.distance_transform_edt(~mask, return_distances=False, return_indices=True); fill = lambda a: a[i[0], i[1]]; img = np.ascontiguousarray(fill(img)).astype(F)
+    lv = [(img * m[..., None], m.astype(F))]
+    while lv[-1][1].shape[0] > 4:
+        c, w = lv[-1]; h = c.shape[0] // 2; C = c.reshape(h, 2, h, 2, 3).sum((1, 3)); W = w.reshape(h, 2, h, 2).sum((1, 3)); lv.append((C / np.maximum(W, 1e-9)[..., None], (W > 0).astype(F)))
+    up = lv[-1][0]
+    for c, w in lv[-2::-1]: up = np.where(w[..., None] > 0, c, nd.uniform_filter(up.repeat(2, 0).repeat(2, 1), (3, 3, 1)))
+    return np.ascontiguousarray(up.astype(F))
+
+
+def _even(a, m, R=4, near=2.4, tone=.26):
+    """Takes ripples out of dark places. Weights go by relative brightness, so edges and contact shadows stay."""
+    g = np.log(a.mean(-1) + .004).astype(F); out = np.zeros_like(a); W = np.zeros_like(g); mf = m.astype(F); h, w = g.shape
+    for y in range(-R, R + 1):
+        for x in range(-R, R + 1):
+            if x * x + y * y > R * R + 1: continue
+            s = (slice(max(0, -y), min(h, h - y)), slice(max(0, -x), min(w, w - x))); t = (slice(max(0, y), min(h, h + y)), slice(max(0, x), min(w, w + x)))
+            k = math.exp(-(x * x + y * y) / (2 * near * near)) * np.exp(-((g[t] - g[s]) / tone) ** 2 / 2) * mf[t]; out[s] += a[t] * k[..., None]; W[s] += k
+    return np.where((W > 0)[..., None], out / np.maximum(W, 1e-9)[..., None], a).astype(F)
+
+
+def _denoise(img, mask):
+    img = _pull(img.astype(F), mask)
     try:
         import pyoidn as oidn
         d = oidn.Device(); d.commit(); f = oidn.Filter(d, oidn.OIDN_FILTER_TYPE_RT_LIGHTMAP); out = np.zeros_like(img); f.set_image(oidn.OIDN_IMAGE_COLOR, img, oidn.OIDN_FORMAT_FLOAT3); f.set_image(oidn.OIDN_IMAGE_OUTPUT, out, oidn.OIDN_FORMAT_FLOAT3); f.commit(); f.execute(); assert out.any(), 'the noise filter gave nothing'
-        return fill(out)
+        return _pull(_even(_even(np.maximum(out, 0), mask), mask), mask)
     except ImportError:
         if not DRAFT: raise
         print('no pyoidn (it needs cffi), THE LIGHT MAP KEEPS ITS NOISE'); return img
 
+
+def light_map(rid, when, px, range):
+    """Raw light (side, side, 4) to the pictures of the game. relight() starts here again without a new bake."""
+    from PIL import Image
+    side = px.shape[0]; a = _denoise(px[..., :3], px[..., 3] > .5); x = np.clip(a / range, 0, 1); x = np.where(x < .0031308, 12.92 * x, 1.055 * np.maximum(x, 1e-9) ** (1 / 2.4) - .055); noise = np.random.default_rng(1)
+    for n in [n for n in (4096, 2048, 1024) if n <= side]:
+        d = f'{ASSETS}/rooms/{n}'; os.makedirs(d, exist_ok=True); y = x if n == side else np.stack([np.asarray(Image.fromarray(x[..., k].astype(F), 'F').resize((n, n), Image.BOX if n < side else Image.BICUBIC)) for k in (0, 1, 2)], -1); Image.fromarray((np.clip(y + (noise.random(y.shape) - .5) / 400, 0, 1) * 255 + .5).astype('uint8')).save(f'{d}/{rid}_{when}.webp', quality=93 if n > 1024 else 88, method=6)
+    return a
+
+
+def relight(rid, range, *when): [light_map(rid, w, np.load(f'{OUT}/{rid}_{w}_raw.npy').astype(F), range) for w in when or ('day',)]
 
 def _faces(obs):
     """All triangles of these objects in the room: corners (n, 3, 3), normals, object and polygon of each."""
@@ -411,10 +443,7 @@ def finish(rid, box, mark, range=4., exposure=1., bloom=0., env=1., key=None, li
         t = m.node_tree; n = t.nodes.new('ShaderNodeTexImage'); n.image = im; n.name = '_bake'; t.nodes.active = n; p = t.nodes['Principled BSDF']; m['_metal'] = p.inputs['Metallic'].default_value; p.inputs['Metallic'].default_value = 0
     for when in [w for w in light if w not in os.environ.get('SKIP', '').split(',')]:  # SKIP=day after a build that stopped half way, the raw light is still in OUT
         for o in LIGHTS: o.hide_render = bool(o['only']) and o['only'] != when
-        im.pixels.foreach_set(np.zeros(side * side * 4, F)); _only(B); log('bake', when, side, spp); bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, margin=2, margin_type='ADJACENT_FACES', use_clear=True, uv_layer='light'); px = np.empty(side * side * 4, F); im.pixels.foreach_get(px); px = px.reshape(side, side, 4)[::-1]; np.save(f'{OUT}/{rid}_{when}_raw.npy', px.astype(np.float16)); a = _denoise(px[..., :3], px[..., 3] > .5); np.save(f'{OUT}/{rid}_{when}.npy', a); log('light', when, 'mean', a[px[..., 3] > .5].mean(), '99%', np.percentile(a, 99))
-        x = np.clip(a / range, 0, 1); x = np.where(x < .0031308, 12.92 * x, 1.055 * np.maximum(x, 1e-9) ** (1 / 2.4) - .055); noise = np.random.default_rng(1)
-        for n in [n for n in (4096, 2048, 1024) if n <= side]:
-            d = f'{ASSETS}/rooms/{n}'; os.makedirs(d, exist_ok=True); y = x if n == side else np.stack([np.asarray(Image.fromarray(x[..., k].astype(F), 'F').resize((n, n), Image.BOX if n < side else Image.BICUBIC)) for k in (0, 1, 2)], -1); Image.fromarray((np.clip(y + (noise.random(y.shape) - .5) / 400, 0, 1) * 255 + .5).astype('uint8')).save(f'{d}/{rid}_{when}.webp', quality=93 if n > 1024 else 88, method=6)
+        im.pixels.foreach_set(np.zeros(side * side * 4, F)); _only(B); log('bake', when, side, spp); bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, margin=2, margin_type='ADJACENT_FACES', use_clear=True, uv_layer='light'); px = np.empty(side * side * 4, F); im.pixels.foreach_get(px); px = px.reshape(side, side, 4)[::-1]; np.save(f'{OUT}/{rid}_{when}_raw.npy', px.astype(np.float16)); a = light_map(rid, when, px, range); log('light', when, 'mean', a[px[..., 3] > .5].mean(), '99%', np.percentile(a, 99))
     for m in {s.material for s in B.material_slots}: t = m.node_tree; t.nodes.remove(t.nodes['_bake']); t.nodes['Principled BSDF'].inputs['Metallic'].default_value = m['_metal']; del m['_metal']
     bpy.data.objects.remove(B)
     # file

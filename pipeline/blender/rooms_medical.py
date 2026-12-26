@@ -64,7 +64,7 @@ def counter(w, stations, front='flute', top='quartz'):
     slab('black_metal', [(-w / 2 + .06, .10), (w / 2 - .06, .10), (w / 2 - .06, .70), (-w / 2 + .06, .70)], 0, .10, .002); box('emit_cove', 0, .092, .065, w - .16, .010, .014, 0); area((0, .06, .075), (w - .2, .05), 8, lin_of('emit_cove'), (math.radians(60), 0, 0))
     box('oak', 0, .10, .10, w, .055, .90, .004, grain='z'); n = int(w / .05)
     with gang():
-        for i in range(n): x = -w / 2 + (i + .5) * w / n; cell(); rings(front, [[(x + math.cos(a) * .0235, .073 - math.sin(a) * .021, z) for a in np.linspace(0, pi, 8)] for z in (.115, .985)])
+        for i in range(n): x = -w / 2 + (i + .5) * w / n; cell(); rings(front, [[(x + math.cos(a) * .0235, .073 - math.sin(a) * .021, z) for a in np.linspace(pi, 0, 8)] for z in (.115, .985)])
     for s in (-1, 1): box(top, s * (w / 2 + .012), .36, 0, .036, .76, 1.036, .003)
     box(top, 0, .155, 1.0, w + .06, .40, .036, .004); box('white_plastic', 0, .55, .715, w - .02, .72, .028, .003); box('oak', 0, .145, .74, w - .02, .02, .26, .002, 1)
     for i, x in enumerate(stations):
@@ -515,7 +515,7 @@ def counter_id(w):
     """Standing counter for the visitors in front, a desk behind it. Front at y = .09, ledge 104 cm deep 34 cm."""
     box('black_metal', 0, .28, 0, w - .10, .26, .10, .002); box('emit_cove', 0, .148, .07, w - .2, .01, .014, 0); area((0, .11, .08), (w - .2, .05), 7, lin_of('emit_cove'), (math.radians(60), 0, 0)); box('walnut', 0, .165, .10, w, .05, .90, .003, grain='z'); n = int(w / .055)
     with gang():
-        for i in range(n): x = -w / 2 + (i + .5) * w / n; cell(); rings('flute', [[(x + math.cos(a) * .0258, .139 - math.sin(a) * .022, z) for a in np.linspace(0, pi, 8)] for z in (.115, .985)])
+        for i in range(n): x = -w / 2 + (i + .5) * w / n; cell(); rings('flute', [[(x + math.cos(a) * .0258, .139 - math.sin(a) * .022, z) for a in np.linspace(pi, 0, 8)] for z in (.115, .985)])
     box('quartz', 0, .28, 1.0, w + .05, .40, .036, .004); box('white_plastic', 0, .80, .715, w - .02, .72, .03, .003); box('walnut', 0, .455, .745, w - .02, .02, .255, .002, 1); [box('white_plastic', x, .80, 0, .03, .66, .715, .002) for x in (-w / 2 + .1, -1.15, 1.15, w / 2 - .1)]
 
 

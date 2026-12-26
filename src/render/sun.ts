@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { BASE, COVER } from './clouds';
 
 /** Shadow rings around the car: half width, look-ahead, bias, normal bias, blur in texels, frames between redraws. */
 const RINGS = [
@@ -15,6 +16,8 @@ const RING_GLSL = /* glsl */`
 #if ( NUM_DIR_LIGHTS == 3 ) && defined( RE_Direct ) && defined( USE_SHADOWMAP ) && ( NUM_DIR_LIGHT_SHADOWS == 3 )
 {
   getDirectionalLightInfo( directionalLights[ 0 ], directLight );
+  /* Shadows of the clouds. The other two lights carry numbers: where a point of this light ray meets the cloud layer. */
+  if ( directionalLightShadows[ 1 ].shadowIntensity > .01 ) { vec3 cs = vec3( vDirectionalShadowCoord[ 2 ].xy, 1. ); directLight.color *= 1. - directionalLightShadows[ 1 ].shadowIntensity * cloudAt( vec2( dot( directionalLights[ 1 ].color, cs ), dot( directionalLights[ 2 ].color, cs ) ), directionalLightShadows[ 0 ].shadowIntensity ); }
   if ( receiveShadow ) {
     vec3 ra = abs( vDirectionalShadowCoord[ 0 ].xyz * 2. - 1. ), rb = abs( vDirectionalShadowCoord[ 1 ].xyz * 2. - 1. ), rc = abs( vDirectionalShadowCoord[ 2 ].xyz * 2. - 1. );
     float ea = 1. - smoothstep( .86, .98, max( ra.x, ra.y ) ), eb = 1. - smoothstep( .88, .98, max( rb.x, rb.y ) ), ec = 1. - smoothstep( .85, .98, max( rc.x, rc.y ) ), sh = 1.;
@@ -30,6 +33,7 @@ const chunk = THREE.ShaderChunk as Record<string, string>;
 if (!chunk.lights_fragment_begin.includes('RING(')) {
   const a = '#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )'; if (!chunk.lights_fragment_begin.includes(a)) throw new Error('three.js changed its light shader');
   chunk.lights_fragment_begin = chunk.lights_fragment_begin.replace(a, RING_GLSL);
+  chunk.lights_pars_begin += `\n#if ( NUM_DIR_LIGHTS == 3 ) && defined( USE_SHADOWMAP ) && ( NUM_DIR_LIGHT_SHADOWS == 3 )\n${COVER}\n#endif\n`;
 }
 
 /** Sun or moon with three shadow rings. */
@@ -39,14 +43,15 @@ export class Sun {
   constructor(scene: THREE.Scene) {
     this.lights.forEach((l, i) => { const g = RINGS[i], s = l.shadow, c = s.camera; scene.add(l, l.target); c.left = c.bottom = -g.r; c.right = c.top = g.r; c.near = 1; c.far = DEPTH; s.bias = -g.bias / DEPTH; s.normalBias = g.nb; s.radius = g.blur; s.autoUpdate = false; if (i === 2) c.layers.set(BIG_SHADOW); });
   }
-  set(color: THREE.Color, intensity: number) { for (const l of this.lights) { l.color.copy(color); l.intensity = intensity; } }
+  set(color: THREE.Color, intensity: number) { const l = this.lights[0]; l.color.copy(color); l.intensity = intensity; }
+  get shaded() { return this.on; }
   get color() { return this.lights[0].color; }
   /** size 0 turns shadows off. The other two lights then rest, so only one lights the world. */
   tier(size: number) { this.on = size > 0; this.lights.forEach((l, i) => { l.castShadow = this.on; l.visible = this.on || !i; const n = i === 2 ? Math.min(size, 2048) : size; if (size && l.shadow.mapSize.x !== n) { l.shadow.mapSize.set(n, n); l.shadow.map?.dispose(); l.shadow.map = null; } }); this.dirty = true; }
   /** Redraw all rings: after a new tile, a moved origin or a jump of the clock. */
   touch() { this.dirty = true; }
   /** at is the car in render space, (fx, fz) its heading times speed look-ahead. */
-  update(at: THREE.Vector3, fx: number, fz: number, dir: THREE.Vector3) {
+  update(at: THREE.Vector3, fx: number, fz: number, dir: THREE.Vector3, sky: { cover: number; dark: number; moved: THREE.Vector2; ox: number; oy: number } | null = null) {
     if (dir.distanceToSquared(this.last) > 1e-7) { this.last.copy(dir); this.dirty = true; } const f = this.frame++, n = Math.hypot(fx, fz) || 1;
     this.X.set(0, 1, 0).cross(dir).normalize(); this.Y.copy(dir).cross(this.X);
     this.lights.forEach((l, i) => {
@@ -56,6 +61,9 @@ export class Sun {
       const t = 2 * g.r / l.shadow.mapSize.x, x = this.C.dot(this.X), y = this.C.dot(this.Y); this.C.addScaledVector(this.X, Math.round(x / t) * t - x).addScaledVector(this.Y, Math.round(y / t) * t - y);
       l.target.position.copy(this.C); l.position.copy(this.C).addScaledVector(dir, DEPTH * .55); l.updateMatrixWorld(); l.target.updateMatrixWorld(); l.shadow.needsUpdate = true;
     });
-    this.dirty = false;
+    this.dirty = false; const [l0, l1, l2] = this.lights; l1.intensity = l2.intensity = 1; l0.shadow.intensity = sky?.cover ?? 0; l1.shadow.intensity = sky ? sky.dark * Math.min(1, Math.max(0, dir.y * 9 - .5)) : 0; if (!sky) return;
+    // From the frame of the widest ring to the height of the clouds: q = X u + Y v along the light, then up the ray.
+    const c = l2.target.position, X = this.X, Y = this.Y, R = 2 * RINGS[2].r, up = 1 / Math.max(.14, dir.y), w = (BASE + 200 - c.y) * up, k = Y.y * up, row = (o: number, x: number, y: number, d: number) => { const a = x * R, b = (y - d * k) * R; return [a, b, o + d * w - (a + b) / 2] as const; };
+    const e = row(c.x + sky.ox - sky.moved.x, X.x, Y.x, dir.x), s = row(c.z - sky.oy - sky.moved.y, X.z, Y.z, dir.z); l1.color.setRGB(...e); l2.color.setRGB(...s);
   }
 }

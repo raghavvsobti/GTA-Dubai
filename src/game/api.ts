@@ -3,6 +3,7 @@
 import type { Circuit, Spoil } from './play/track';
 import type { SyncApi } from './sync';
 import type { Store } from '../core/store';
+import type { Drawn, Resolution } from '../render/resolution';
 import type { RoadGraph, Route, RouteOptions } from '../core/graph';
 import type { RoomId, StoryApi, StoryState, StoryView, YardTask } from './story/types';
 import type { SightsApi } from './sights';
@@ -10,13 +11,14 @@ import type { LifeState, Way } from './life';
 import type { Zones } from '../core/sensors';
 import type { Station } from './play/stations';
 import type { DailyScore, PlayState, Window } from './play/daily';
+import type { Fixed } from './sky/live';
 import type { SkyState } from './sky/clock';
 import type { LaneAdvice, Maneuver, ManeuverKind } from '../core/guidance';
 
 export type Lang = 'en' | 'ar' | 'hi';
 export type Screen =
   | 'loading' | 'onboarding' | 'menu' | 'map' | 'missions' | 'places' | 'garage' | 'showroom' | 'property' | 'school' | 'progress'
-  | 'daily' | 'track' | 'out' | 'create' | 'scene' | 'card' | 'phone' | 'theory' | 'settings' | 'driving' | 'paused' | 'results' | 'replay' | 'error';
+  | 'daily' | 'track' | 'out' | 'explore' | 'create' | 'scene' | 'card' | 'phone' | 'theory' | 'settings' | 'driving' | 'paused' | 'results' | 'replay' | 'error';
 export type Mode = 'free' | 'navigate' | 'commute' | 'school' | 'assessment' | 'mission' | 'memory' | 'hazard' | 'parking' | 'explore';
 export type CameraMode = 'cockpit' | 'chase' | 'bonnet' | 'bumper' | 'top' | 'free';
 export type Weather = 'clear' | 'clouds' | 'overcast' | 'drizzle' | 'rain' | 'storm' | 'haze' | 'fog' | 'dust' | 'sandstorm';
@@ -41,12 +43,12 @@ export interface Hud {
     kind: ManeuverKind; dist: number; exitNo: number; ref: string; toward: string[]; road: string; lanes: LaneAdvice | null; shift: number; shiftUrgent: boolean;
     after: ManeuverKind | null; remaining: number; eta: number; offRoute: boolean; /** hidden in memory mode and at high commute familiarity */ hidden: boolean;
   };
-  score: number; coach: Coach[]; signal: null | { state: 'red' | 'amber' | 'green'; dist: number };
+  score: number; /** nothing is counted in this drive: Explore mode or the look ahead of the story. No score, no coach, the limit is information only */ explore?: boolean; /** an Explore drive: the pause menu offers fast travel */ travel?: boolean; coach: Coach[]; signal: null | { state: 'red' | 'amber' | 'green'; dist: number };
   parking: null | { dist: number; angle: number; inside: boolean; hold: number };
   /** what the yard says, null elsewhere */ yard: null | { task: YardTask; title: string; text: string; tries: number; score: number; test: boolean; /** the yard is not on the real map, no official product */ note?: string; at?: number; of?: number; /** seconds */ left?: number; /** km/h to reach, 0 = none */ speed?: number; result?: YardOutcome | null };
   /** set while the car is in R. picture = the rear camera works on this device; zones = metres to the next thing, left, middle, right as the driver sees them, Infinity = free */ rear: null | { picture: boolean; zones: Zones | null; front: Zones | null };
   /** somebody else drives */ ride: boolean;
-  objective: string; clock: number; fps: number; damage: number; money: number;
+  objective: string; /** hour of the day, 0 to 24 */ clock: number; weather: Weather; fps: number; damage: number; money: number;
   traffic: { x: number; y: number; h: number }[];
   mapReady: boolean; notice: string;
   /** your best drive of this mission: its final score, and your score minus its score at the same place. null = none, or switched off */ best: null | { score: number; diff: number | null };
@@ -58,6 +60,7 @@ export interface Mission {
   id: string; title: string; mode: Mode; from: PlacePoint; to: PlacePoint; via?: PlacePoint[];
   brief: string; objectives: string[]; hazards: string[]; reward: number; level: number; kind: 'journey' | 'lesson' | 'assessment' | 'hazard' | 'parking' | 'daily' | 'weekly';
   weather?: Weather; time?: number; density?: Density;
+  /** a delivery shift: the via points and the end are doors, see src/game/shift.ts */ shift?: boolean;
 }
 export interface MissionPreview { mission: Mission; route: Route; maneuvers: Maneuver[]; signs: string[]; lanesMappedShare: number }
 
@@ -74,6 +77,8 @@ export interface JourneyResult {
   /** the car you drove */ car?: { spec: string; colour: string };
   /** laps of a track day */ track?: { laps: { time: number; clean: boolean; no: number; why?: Spoil }[]; best: number | null; was: number | null; name: string; ar: string };
   /** set when the drive belonged to the story */ story?: { beat: string; passed: boolean };
+  /** set after a delivery shift: parcels, legs without a finding, and what is still missing for the next home (name in the language of the player, null when there is none) */
+  shift?: { delivered: number; of: number; late: number; smooth: number; base: number; bonus: number; pay: number; goal: { name: string; left: number } | null };
 }
 
 /** The recording of the last drive. The game updates it in place. Times are seconds from its first moment. */
@@ -97,7 +102,7 @@ export interface Profile {
   /** the world clock. Older saves get it in readProfile */ sky?: SkyState;
 }
 export interface Settings {
-  lang: Lang; voice: boolean; volume: number; /** volume of the radio */ music: number; radio: Station; /** show the car of your best drive */ ghost: boolean; /** the coloured line on the circuit */ trackLine: boolean; units: 'kmh'; quality: Quality; fpsCap: 0 | 30 | 60; textScale: number; colourblind: boolean; reduceMotion: boolean; highContrast: boolean;
+  lang: Lang; voice: boolean; volume: number; /** volume of the radio */ music: number; radio: Station; /** show the car of your best drive */ ghost: boolean; /** the coloured line on the circuit */ trackLine: boolean; units: 'kmh'; quality: Quality; /** lines of the picture: as many as the frame rate allows, a fixed number, or every pixel of the screen */ resolution: Resolution; fpsCap: 0 | 30 | 60; textScale: number; colourblind: boolean; reduceMotion: boolean; highContrast: boolean;
   camera: CameraMode; transmission: 'auto' | 'manual'; /** the brake held at a standstill selects R */ holdReverse: boolean; /** parking sensors: beeps and picture, picture only, off */ sensors: 'sound' | 'picture' | 'off'; /** the right mirror shows the rear wheel while you reverse */ mirrorDip: boolean; /** the hint about reversing was shown */ reverseHint: boolean; input: InputKind | 'auto'; steerSensitivity: number; steerDeadzone: number; tiltRange: number; touchLayout: 'wheel' | 'buttons' | 'tilt'; touchSwap: boolean; touchScale: number;
   keys: Record<Action, string[]>; density: Density; /** auto = it changes by itself */ weather: Weather | 'auto'; /** the hour that stays when time does not move on */ time: number; /** day and night follow the world clock */ timeFlow: boolean; /** settings since the world clock */ skyV: 1; coach: 'full' | 'errors' | 'off'; minimap: 'north' | 'heading'; assists: { abs: boolean; tc: boolean; steer: boolean };
 }
@@ -112,11 +117,15 @@ export interface GameApi {
   readonly profile: Store<Profile>;
   readonly settings: Store<Settings>;
   readonly loading: Store<Progress>;
+  /** Set while a part of the story plays without its room or street, because the files did not come: the number of the well known place whose photo stands behind the talk, 0 when none is near. null in every other case. */
+  readonly backdrop: Store<number | null>;
   readonly result: Store<JourneyResult | null>;
   /** mission or trip currently previewed on the map or briefing screen */
   readonly preview: Store<MissionPreview | null>;
   readonly activeRoute: Store<Route | null>;
   readonly error: Store<string>;
+  /** pixels of the picture now: w and h are drawn, cw and ch are the canvas, nw and nh the screen */
+  readonly drawn: Store<Drawn>;
   readonly graph: RoadGraph | null;
   readonly cars: CarSpec[]; readonly properties: PropertySpec[]; readonly missions: Mission[]; readonly lessons: Mission[];
   readonly manifest: { /** race tracks of the map */ raceways?: unknown; map_version: string; attribution: string; known: string[]; sources: { name: string; version: string; licence: string }[] } | null;
@@ -124,7 +133,7 @@ export interface GameApi {
   /** the 99 places of the Places screen */ readonly sights: SightsApi;
   go(s: Screen): void;
   /** story = begin with the character creator and the arrival in Dubai. Without it the player has a licence at once. */
-  createProfile(name: string, story?: boolean): void;
+  /** story = the story of the expat begins, with the wheel in the hands at once. play false = the story waits on the menu, for a player who wants to explore first. */ createProfile(name: string, story?: boolean, play?: boolean): void;
   /** Opens the screen that changes the look of the player's figure. */ openLook(): void;
   /** The part of the screen beside the controls, in shares of 1. The figure stands in its middle. */ frameHero(free: { x: number; y: number; w: number; h: number }): void;
   readonly story: StoryApi & { readonly view: Store<StoryView> };
@@ -138,11 +147,19 @@ export interface GameApi {
   plan(from: PlacePoint | null, to: PlacePoint, via: PlacePoint[], opt: RouteOptions): Route[];
   previewMission(id: string): Promise<MissionPreview | null>;
   previewTrip(from: PlacePoint | null, to: PlacePoint, route: Route, mode: Mode): MissionPreview;
-  start(o: { mode: Mode; mission?: string; from?: PlacePoint | null; to?: PlacePoint; route?: Route; commute?: string; /** the waiting part of the story */ story?: boolean; /** a track day */ track?: boolean }): Promise<void>;
+  start(o: { mode: Mode; mission?: string; from?: PlacePoint | null; to?: PlacePoint; route?: Route; commute?: string; /** the waiting part of the story */ story?: boolean; /** a track day */ track?: boolean; /** Explore mode only: id of any car of the game */ car?: string; /** hour and weather of this drive, instead of the usual ones */ sky?: Fixed }): Promise<void>;
+  /** Hour and weather of your choice while you drive. The weather comes over in eight seconds. null = the world clock again. */
+  setSky(sky: Fixed | null): void;
   startFree(at?: PlacePoint): Promise<void>;
+  /** Explore Dubai: no rules, no score, no fines, no rewards. Open without a licence and without the story. What is left out stays as it was in the last call: place (first the Burj Khalifa), car (first your own or the first of the list), hour (first dusk) and weather (first clear). During a drive it is the fast travel. */
+  explore(o?: { at?: PlacePoint; car?: string; hour?: number; weather?: Weather }): Promise<void>;
+  /** Opens the map to choose the place of an Explore drive. The next start from the map is that drive. */
+  explorePick(): void;
   /** The circuit of the map, null while the map has none. */ readonly circuit: Circuit | null;
   /** A track day: the car waits before the start line. */ startTrack(): Promise<void>;
   resume(): void; pause(): void; endDrive(): void; restart(): void; resetCar(): void;
+  /** Takes your own picture of one of the 99 places: the car stands, the place is near and in the picture. False with a note that says what is missing. */ photo(): Promise<boolean>;
+  /** The picture you took of a place, kept on this device, or null. */ photoOf(n: number): Promise<Blob | null>;
   readonly clip: Clip;
   /** Plays the last drive from a moment before one mistake, or from the start with -1. */
   replay(incidentIndex: number): void;
@@ -152,16 +169,19 @@ export interface GameApi {
   action(a: Action, down: boolean): void;
   touch(v: { steer?: number; throttle?: number; brake?: number }): void;
   setCamera(c: CameraMode): void;
-  /** Show a real 3D car behind a see-through part of the screen (garage, showroom, menu). null hides it. cx, cy = centre of the clear area, 0..1 of the window. */
-  stage(spec: string | null, colour?: string, cx?: number, cy?: number): void;
+  /** Show a real 3D car behind a see-through part of the screen (garage, showroom, menu). null hides it. cx, cy = centre of the clear area, 0..1 of the window; w, h = its size, the whole car stands inside it. */
+  stage(spec: string | null, colour?: string, cx?: number, cy?: number, w?: number, h?: number): void;
   /** Live look into the 3D model of a home, for screens without a car. null closes it. orbit() turns the view. cx, cy as in stage(). */
   room(id: RoomId | null, cx?: number, cy?: number, home?: string): void;
   /** Arc-rotate camera: drag in CSS pixels, zoom in wheel or pinch steps (positive = closer). Works on the stage, in replay, when paused and in the outside views. */
   orbit(dx: number, dy: number, zoom?: number): void;
   /** The part of the screen where the picture of the rear camera goes, in CSS pixels. null = no panel. */
+  /** Upper edge of the part of the drive screen that stands in front of the car, 0 to 1. 1 = nothing. The view from behind moves up by what is missing. */
+  hudFloor(y: number): void;
   rearView(box: { x: number; y: number; w: number; h: number } | null): void;
   /** A picture of the 3D view as it is now, without the interface. */
-  snap(): Promise<Blob | null>;
+  /** photo = drawn once more for the camera button: 3840 pixels wide on a computer, with the best light and edges whatever the tier */
+  snap(photo?: boolean): Promise<Blob | null>;
   /** The three cards before the first drive were shown. */ cardsDone(): void; /** They are on the screen now: the car stands still and takes no input. */ cardsDue(): boolean;
   /** Your best drive of a mission lies on this device. */ hasBest(id: string): boolean;
   /** On the desert ride: from the seat to a camera outside and back. */

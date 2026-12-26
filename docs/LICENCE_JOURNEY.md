@@ -70,6 +70,9 @@ What an Indian resident does today to get a light vehicle licence in Dubai, and 
 ## What the story changes
 
 - Six drives stand for all training hours.
+- **The open day is invented.** In the first week, before the visa and long before the learning permit, the player brakes once in the closed yard of the school, with Salma and her own brake beside them. No source names such a day at a Dubai institute. Salma says in the scene that the yard is closed, that she has her own brake and that the road needs a permit. The game needs this moment so that the wheel is back in the hands within four minutes.
+- **The first lesson on the road comes before the eye test, the lectures and the theory test.** In the story it follows the learning permit at once, and the eye test, the lectures and the theory test lie between the first lessons. The real order is not established: RTA names the permit before the eye test, the roadmap of one institute puts the 8 lectures before the theory test and does not say that road training has to wait for it. Treat this order as unverified. The theory test stays before the yard test and the road test, as in every source.
+- The choice of 10, 15 or 20 hours is part of opening the file. The medical check has two short stations (blood, X-ray), and its result arrives with the visa, without a scene of its own.
 - A failed test repeats at once and costs nothing. In real life lessons, a fee and a waiting time follow. Arjun says so in the call before the road test.
 - Hotel, company, institute, test centre, counters and routes are invented. The story shows no real RTA test route.
 - The road test asks for 75 points of the score of this game. The game has its own way to count, so 75 here is not 75 there.

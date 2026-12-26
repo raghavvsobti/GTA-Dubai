@@ -122,7 +122,7 @@ export class ArcCamera {
 
 /** What the book of places needs from the game around it. */
 export interface SightHost {
-  profile(): Store<Profile>; hud: Hud; lang(): Lang; scene(): Scene3; /** the car while a drive runs, else null */ car(): { x: number; y: number } | null; home(): { x: number; y: number };
+  profile(): Store<Profile>; hud: Hud; lang(): Lang; scene(): Scene3; /** the car while a drive runs, else null */ car(): { x: number; y: number } | null; home(): { x: number; y: number }; /** true in a drive where nothing is won: a place is written into the book, without XP, money or an award */ plain?(): boolean;
   note(text: string, seconds: number): void; /** a line of the tour guide: shown and spoken */ guide(text: string): void;
   /** Moves the streets to a point and waits for them. */ visit(x: number, y: number): Promise<void>; /** Gives the scene back to the menu. */ leave(): void; sky(hour: number): void;
 }
@@ -150,8 +150,8 @@ export class SightBook implements SightsApi {
   arrived(x: number, y: number) { const seen = this.seen(); if (this.tour) this.guide({ x, y }); this.mark(this.rule.arrived(x, y, seen), seen); }
   private mark(l: Sight[], had: Set<number>) {
     if (!l.length) return; const seen = new Set(had), p = this.h.profile().value, L = this.h.lang(), now = new Date().toISOString(), before = this.wait.length; for (const s of l) { seen.add(s.n); this.wait.push(inLang(SAY.seen, L, { n: nameIn(s, L), i: seen.size, of: this.total })); }
-    const won = AWARDS.filter(a => !p.achievements[a.name.en] && awardDone(a, seen)); for (const a of won) this.wait.push(inLang(SAY.award, L, { n: a.name[L], m: a.money.toLocaleString('en') })); if (!before) this.waitT = 0;
-    const xp = p.xp + l.length * 15 + won.reduce((n, a) => n + a.xp, 0); this.h.profile().patch({ discovered: [...new Set([...p.discovered, ...l.map(s => seenKey(s.n))])], ...(won.length ? { achievements: { ...p.achievements, ...Object.fromEntries(won.map(a => [a.name.en, now])) }, money: p.money + won.reduce((n, a) => n + a.money, 0) } : {}), xp, level: Math.max(p.level, levelFor(xp)), updated: now });
+    const plain = !!this.h.plain?.(), won = plain ? [] : AWARDS.filter(a => !p.achievements[a.name.en] && awardDone(a, seen)); for (const a of won) this.wait.push(inLang(SAY.award, L, { n: a.name[L], m: a.money.toLocaleString('en') })); if (!before) this.waitT = 0;
+    const xp = p.xp + (plain ? 0 : l.length * 15) + won.reduce((n, a) => n + a.xp, 0); this.h.profile().patch({ discovered: [...new Set([...p.discovered, ...l.map(s => seenKey(s.n))])], ...(won.length ? { achievements: { ...p.achievements, ...Object.fromEntries(won.map(a => [a.name.en, now])) }, money: p.money + won.reduce((n, a) => n + a.money, 0) } : {}), xp, level: Math.max(p.level, levelFor(xp)), updated: now });
   }
   private guide(c: { x: number; y: number }) {
     const t = this.tour!, L = this.h.lang(), i = t.stops.findIndex((s, k) => !t.said.has(k) && (Math.hypot(s.ax - c.x, s.ay - c.y) < 140 || gap(s, c.x, c.y) < 40)); if (i >= 0) { t.said.add(i); this.h.guide(t.say[i][L]); }

@@ -64,10 +64,13 @@ export function Account({ start = 'welcome', onDone, onGuest }: { start?: Step; 
   const { api, lang } = useUi(), w = useWords(), [sync, s] = useSync(), [step, setStep] = useState<Step>(start), [gone, setGone] = useState<Gone>(''), title = useRef<HTMLDivElement>(null), was = useRef(false);
   const ask = () => void sync.reach().then(setGone), signed = s.mode === 'account' && s.save !== 'expired' && !s.ask;
   useEffect(ask, []); useEffect(() => { if (signed) onDone(sync.loaded()); }, [signed]);
-  useLayoutEffect(() => { if (step === start && !was.current) return; was.current = true; title.current?.querySelector('.ob-body')?.scrollTo(0, 0); title.current?.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true }); }, [step]);
-  return <Front plain><div class="front-slot" ref={title}><Card title={w(step === 'welcome' ? 'title' : step)} foot={<>{step !== 'welcome' && <Btn data-back onClick={() => setStep('welcome')}>{w('back')}</Btn>}<Btn look={step === 'welcome' ? 'plain' : 'quiet'} onClick={onGuest}>{w('guest')}</Btn></>}>
-      {step === 'welcome' && <Seg label={dict(lang).name} value={lang} onPick={l => api.settings.patch({ lang: l })} items={languages.map(id => ({ id, label: dict(id).name }))} />}
-      {step === 'welcome' ? <><Server lead gone={gone} ask={ask} /><div class="stack"><Btn look="go" ic="plus" onClick={() => setStep('new')}>{w('new')}</Btn><Btn ic="user" onClick={() => setStep('in')}>{w('in')}</Btn></div><p class="hint">{w('guest_d')}</p></> : <><Entry step={step} go={setStep} /><Server gone={gone} ask={ask} /></>}
+  useLayoutEffect(() => { if (step === start && !was.current) return; was.current = true; title.current?.querySelector('.ob-body')?.scrollTo(0, 0); title.current?.querySelector<HTMLElement>('h1, .front-play')?.focus({ preventScroll: true }); }, [step]);
+  // One big way into the game. The account is the smaller choice below or beside it, so the picture stays free.
+  if (step === 'welcome') return <Front start><div class="front-lang"><Seg label={dict(lang).name} value={lang} onPick={l => api.settings.patch({ lang: l })} items={languages.map(id => ({ id, label: dict(id).name }))} /></div>
+    <section class="front-dock" ref={title}><button type="button" class="btn btn-go front-way front-play" onClick={onGuest}><Icon n="play" size={28} /><span><b>{w('play')}</b><small>{w('play_d')}</small></span></button>
+      <div class="front-acc"><Server lead gone={gone} ask={ask} /><div class="acts"><Btn ic="user" onClick={() => setStep('in')}>{w('in')}</Btn><Btn ic="plus" onClick={() => setStep('new')}>{w('new')}</Btn></div></div></section></Front>;
+  return <Front plain><div class="front-slot" ref={title}><Card title={w(step)} foot={<><Btn data-back onClick={() => setStep('welcome')}>{w('back')}</Btn><Btn look="quiet" onClick={onGuest}>{w('guest')}</Btn></>}>
+      <Entry step={step} go={setStep} /><Server gone={gone} ask={ask} />
     </Card>
   </div></Front>;
 }

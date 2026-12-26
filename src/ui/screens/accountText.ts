@@ -2,7 +2,7 @@ import type { Lang } from '../../game/api';
 
 /** Words of the account screens. {x} is filled in by the screen. */
 const EN = {
-  title: 'Your account', lead: 'An account keeps your story. Sign in on any phone, tablet or computer and go on at the same place.',
+  play: 'Play now', play_d: 'No account needed', lead: 'An account keeps your story for every phone and computer.',
   in: 'Sign in', new: 'Create account', forgot: 'Forgot password', guest: 'Play without an account', guest_d: 'Without an account your progress stays on this device. You add one later in the settings.', have: 'I have an account', back: 'Back', next: 'Continue', cancel: 'Cancel', retry: 'Try again',
   name: 'Username', name_d: '3 to 24 small letters or digits: a to z, 0 to 9, - and _', name_child: 'Use a nickname, not your real name. We do not ask for an email.', pass: 'Password', pass_new: 'New password', pass_now: 'Password now', pass_d: 'At least 10 characters. Three words in a row work well.', show: 'Show', hide: 'Hide', code: 'Recovery code', code_d: 'You wrote it down when you made the account. It has 20 letters and digits.', forgot_do: 'Set new password', forgot_d: 'The recovery code sets a new password. It also signs out all other devices.', forgot_none: 'Without the code nobody opens the account again, not even we. Then create a new one.',
   busy: 'One moment', srv_no: 'The account server does not answer. Play without an account now. Your progress stays on this device.', srv_setup: 'This server has no accounts yet. Play without an account. Your progress stays on this device.', srv_db: 'The account server has a fault. Try again in a few minutes, or play without an account now.',
@@ -16,7 +16,7 @@ const EN = {
 };
 export type Word = keyof typeof EN;
 const AR: Record<Word, string> = {
-  title: 'حسابك', lead: 'يحفظ الحساب قصتك. سجّل الدخول من أي هاتف أو جهاز لوحي أو حاسوب وتابع من المكان نفسه.',
+  play: 'العب الآن', play_d: 'بدون حساب', lead: 'يحفظ الحساب قصتك لكل هاتف وحاسوب.',
   in: 'تسجيل الدخول', new: 'إنشاء حساب', forgot: 'نسيت كلمة المرور', guest: 'العب بدون حساب', guest_d: 'بدون حساب يبقى تقدّمك على هذا الجهاز. تضيف حساباً لاحقاً من الإعدادات.', have: 'لدي حساب', back: 'رجوع', next: 'متابعة', cancel: 'إلغاء', retry: 'حاول مجدداً',
   name: 'اسم المستخدم', name_d: 'من 3 إلى 24 حرفاً إنجليزياً صغيراً أو رقماً: a إلى z و0 إلى 9 و- و_', name_child: 'استخدم اسماً مستعاراً، لا اسمك الحقيقي. لا نطلب بريداً إلكترونياً.', pass: 'كلمة المرور', pass_new: 'كلمة مرور جديدة', pass_now: 'كلمة المرور الحالية', pass_d: '10 أحرف على الأقل. ثلاث كلمات متتالية خيار جيد.', show: 'إظهار', hide: 'إخفاء', code: 'رمز الاسترداد', code_d: 'كتبته عند إنشاء الحساب. يتكوّن من 20 حرفاً ورقماً.', forgot_do: 'تعيين كلمة مرور جديدة', forgot_d: 'يعيّن رمز الاسترداد كلمة مرور جديدة، ويسجّل خروج كل الأجهزة الأخرى.', forgot_none: 'بدون الرمز لا يفتح أحد الحساب من جديد، ولا نحن. عندها أنشئ حساباً جديداً.',
   busy: 'لحظة من فضلك', srv_no: 'لا يستجيب خادم الحسابات. العب الآن بدون حساب. يبقى تقدّمك على هذا الجهاز.', srv_setup: 'لا توجد حسابات على هذا الخادم بعد. العب بدون حساب. يبقى تقدّمك على هذا الجهاز.', srv_db: 'في خادم الحسابات عطل. حاول بعد دقائق، أو العب الآن بدون حساب.',
@@ -29,7 +29,7 @@ const AR: Record<Word, string> = {
   wipe_acc: 'يزيل هذا تقدّمك من هذا الجهاز ويسجّل خروجك. يحتفظ حسابك بالقصة حتى آخر حفظ. سجّل الدخول لتستعيدها. لحذف الحساب أيضاً استخدم "حذف الحساب".', import_acc: 'يستبدل استيراد حفظ تقدّمك على هذا الجهاز وفي حسابك.',
 };
 const HI: Record<Word, string> = {
-  title: 'आपका खाता', lead: 'खाता आपकी कहानी सहेजता है। किसी भी फ़ोन, टैबलेट या कंप्यूटर पर साइन इन करें और उसी जगह से आगे खेलें।',
+  play: 'अभी खेलें', play_d: 'खाते की ज़रूरत नहीं', lead: 'खाता आपकी कहानी हर फ़ोन और कंप्यूटर के लिए सहेजता है।',
   in: 'साइन इन करें', new: 'खाता बनाएँ', forgot: 'पासवर्ड भूल गए', guest: 'बिना खाते के खेलें', guest_d: 'बिना खाते के आपकी प्रगति इसी डिवाइस पर रहती है। खाता बाद में सेटिंग में जोड़ें।', have: 'मेरा खाता है', back: 'वापस', next: 'आगे बढ़ें', cancel: 'रद्द करें', retry: 'फिर कोशिश करें',
   name: 'यूज़र नाम', name_d: '3 से 24 छोटे अंग्रेज़ी अक्षर या अंक: a से z, 0 से 9, - और _', name_child: 'उपनाम लिखें, असली नाम नहीं। हम ईमेल नहीं माँगते।', pass: 'पासवर्ड', pass_new: 'नया पासवर्ड', pass_now: 'अभी का पासवर्ड', pass_d: 'कम से कम 10 अक्षर। एक साथ तीन शब्द अच्छा पासवर्ड बनाते हैं।', show: 'दिखाएँ', hide: 'छिपाएँ', code: 'रिकवरी कोड', code_d: 'आपने इसे खाता बनाते समय लिखा था। इसमें 20 अक्षर और अंक हैं।', forgot_do: 'नया पासवर्ड रखें', forgot_d: 'रिकवरी कोड से नया पासवर्ड बनता है। बाकी सभी डिवाइस साइन आउट हो जाते हैं।', forgot_none: 'कोड के बिना खाता कोई नहीं खोल पाता, हम भी नहीं। तब नया खाता बनाएँ।',
   busy: 'एक पल रुकें', srv_no: 'खाता सर्वर जवाब नहीं दे रहा। अभी बिना खाते के खेलें। आपकी प्रगति इसी डिवाइस पर रहती है।', srv_setup: 'इस सर्वर पर अभी खाते नहीं हैं। बिना खाते के खेलें। आपकी प्रगति इसी डिवाइस पर रहती है।', srv_db: 'खाता सर्वर में खराबी है। कुछ मिनट बाद फिर कोशिश करें, या अभी बिना खाते के खेलें।',

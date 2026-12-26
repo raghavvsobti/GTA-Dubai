@@ -20,7 +20,7 @@ export function Daily() {
   return <main class="briefing daily">
     <MapView still label={tr('preview')} routes={routes} pins={pins} focus={pre?.route.line ?? new Float32Array([m.from.x, m.from.y, m.to.x, m.to.y])} focusKey={m.id + (pre ? 1 : 0)} inset={{ l: 40, r: 40, t: 60, b: 40 }} />
     <section class="brief">
-      <header class="sheet-sign sign"><button class="sign-back" aria-label={tr('back')} data-back onClick={back}><Icon n="back" flip /></button><div class="brief-title"><h1>{w('daily')}</h1><p>{name(m.from)} <Icon n="chevron" size={16} flip /> {name(m.to)}</p></div></header>
+      <header class="sheet-sign"><button class="sign-back" aria-label={tr('back')} data-back onClick={back}><Icon n="back" flip /></button><div class="brief-title"><h1>{w('daily')}</h1><p>{name(m.from)} <Icon n="chevron" size={16} flip /> {name(m.to)}</p></div></header>
       <div class="sheet-body">
         <p>{w('d_same')} {w('d_left', { t: `${fmt.num(hours)}:${String(mins).padStart(2, '0')}` })}</p>
         <dl class="facts"><div><dt>{pre ? fmt.dist(pre.route.length) : '…'}</dt><dd>{w('d_length')}</dd></div><div><dt>{best === undefined ? '–' : fmt.num(best)}</dt><dd>{w(best === undefined ? 'd_none' : 'd_best')}</dd></div><div><dt>{fmt.num(days)}</dt><dd>{w('d_streak')}</dd></div></dl>

@@ -139,7 +139,7 @@ def build(q=0):
     LE = st(0x6e2620, .55); K = dict(dash=.70, top=1.225, screen=.965, w=.775, floor=.60, floor_x=(.98, -2.0), eye=(.16, 1.55, -.4), seats=(.10, -.70), hip=.93, leather=LE, second=st(0x1a1a1c, .6), mirror=(.50, 1.70), visor=(.47, 1.80, -10), liner=st(0x8b8781, .9)); cc.cabin(C, K, q)
     C.sym('cabin', Cut(G, rect(Y0, 0, Y1, gm).difference(shapely.union_all([wg(w).buffer(-.004) for w in wins])), -.040).mesh.flip(), st(0x2a2a2c, .8)); cc.lining(C, G, (Y0 + .02, 1.795), 1.803, lambda y: gs(sx(y) - .035, y)[1], lambda x: (1.797, .725), (.53, -1.97), K['liner'], q)
     cc.card(C, B, side, dB + .04, dA - .07, .62, 1.222, .075, K); cc.card(C, B, side, dC + .14, dB - .05, .62, 1.222, .075, K); C.sym('cabin', Cut(B, mapped(rect(-1.98, .95, dC, 1.222), side), -.06).mesh.flip(), BLK)
-    C.extras = {'eye': [.16, 1.55, -.4], 'bonnetCam': [1.33, 1.58, 0], 'bumperCam': [2.4865, .62, 0]}; return C
+    C.wheels = [(XF, WR, WR), (XR, WR, WR)]; C.extras = {'eye': [.16, 1.55, -.4], 'bonnetCam': [1.33, 1.58, 0], 'bumperCam': [2.4865, .62, 0]}; return C
 
 
 if __name__ == '__main__':

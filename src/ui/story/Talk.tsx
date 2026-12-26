@@ -13,23 +13,22 @@ export interface StorySceneProps { view: StoryView; name: string; onNext(): void
 /** Dialogue over the live city. The bars hold every control, so the middle of the picture stays free. */
 export function StoryScene({ view, name, onNext, onSkipScene, faces = true }: StorySceneProps) {
   const { lang, place, fmt, api } = useUi(), t = useWord(), from = useRef({ x: 0, y: 0 }), still = useStill(), beat = view.beat?.t === 'scene' ? view.beat : null, lines = beat?.lines ?? [], i = Math.max(0, Math.min(view.line, lines.length - 1)), line = lines[i], text = line ? say(line.text, lang, name) : '';
-  const list = useMemo(() => pieces(text), [text]), key = `${beat?.id}/${i}/${lang}`, [shown, all] = useReveal(list, key, still), [log, setLog] = useState(false), [sure, setSure] = useState(false), main = useFocus<HTMLButtonElement>(log);
-  const next = () => { if (log) return; if (shown < list.length) all(); else onNext(); }; useAdvance(next);
-  useEffect(() => { if (!sure) return; const id = setTimeout(() => setSure(false), 4000); return () => clearTimeout(id); }, [sure]);
+  const list = useMemo(() => pieces(text), [text]), key = `${beat?.id}/${i}/${lang}`, [shown, all] = useReveal(list, key, still), [log, setLog] = useState(false), main = useFocus<HTMLButtonElement>(log);
+  const next = () => { if (log) return; if (shown < list.length) all(); else onNext(); }, press = useAdvance(next, log ? undefined : onNext);
   if (!beat || !line) return null; const who = nameOf(line.who, lang, name), look = view.state?.look;
-  return <main class="st-scene" aria-label={say(beat.title, lang, name)} onPointerDown={e => { from.current = { x: e.clientX, y: e.clientY }; }} onClick={e => { if (Math.hypot(e.clientX - from.current.x, e.clientY - from.current.y) < 9) next(); }}>
+  return <main class="st-scene" aria-label={say(beat.title, lang, name)} onPointerDown={e => { from.current = { x: e.clientX, y: e.clientY }; if (!(e.target as Element).closest?.('.st-bar-top, .st-log')) press.down(e); }} onClick={e => { if (!press.ran() && Math.hypot(e.clientX - from.current.x, e.clientY - from.current.y) < 9) next(); }}>
     {(beat.live || beat.room) && <Orbit cls="st-look" />}
     <header class="st-bar st-bar-top" onClick={e => e.stopPropagation()}>
       <div class="st-where"><b>{place(beat.at)}</b><small>{t('day', { n: fmt.num(beat.day) })}</small></div>
       {beat.live === 'dune-ride' && api.seat && <button type="button" class="btn st-ghost" onClick={() => api.seat?.()}><span>{t('seat')}</span></button>}
       <button type="button" class="btn st-ghost" onClick={() => setLog(true)} aria-label={t('log')}><Glyph n="log" /></button>
-      <button type="button" class="btn st-ghost" data-back={log ? undefined : true} aria-label={t(sure ? 'skip_sure' : 'skip_scene')} onClick={() => sure ? onSkipScene() : setSure(true)}><span>{t(sure ? 'skip_sure' : 'skip')}</span></button>
+      <button type="button" class="btn st-ghost" data-back={log ? undefined : true} aria-label={t('skip_scene')} onClick={onSkipScene}><span>{t('skip')}</span><Icon n="next" size={18} flip /></button>
     </header>
     {line.photo && <div class="st-hand" key={key}><Shot photo={line.photo} name={name} look={look} day={beat.day} /></div>}
     <section class={`st-bar st-bar-talk ${line.who === 'hero' ? 'st-hero-talks' : ''}`}>
       {faces && <div class="st-speaker" key={line.who}><Face who={line.who} look={look} name={name} size={5.5} /></div>}
       <div class="st-says"><h2 class="st-name"><span dir="auto">{who}</span></h2><p class="st-line" dir="auto"><Words list={list} shown={shown} /></p></div>
-      <div class="st-go"><Dashes n={lines.length} at={i + 1} label={t('line_of', { n: fmt.num(i + 1), of: fmt.num(lines.length) })} /><button ref={main} type="button" class="btn btn-go" onClick={e => { e.stopPropagation(); next(); }}><span>{t('next')}</span><Icon n="chevron" size={20} flip /></button></div>
+      <div class="st-go"><Dashes n={lines.length} at={i + 1} label={t('line_of', { n: fmt.num(i + 1), of: fmt.num(lines.length) })} /><button ref={main} data-run type="button" class="btn btn-go" onClick={e => { e.stopPropagation(); if (!press.ran()) next(); }}><span>{t('next')}</span><Icon n="chevron" size={20} flip /></button>{beat.day <= 1 && lines.length > 2 && <small class="st-run">{t('run')}</small>}</div>
       <Aloud>{`${who}: ${text}`}</Aloud>
     </section>
     {log && <div class="st-log" role="dialog" aria-modal="true" aria-label={t('log')} onClick={e => e.stopPropagation()}>

@@ -1,0 +1,7 @@
+# Python 3.12 or 3.13. The engines run on the processor, no graphics card is needed.
+kokoro-onnx==0.7.0
+sherpa-onnx==2.0.4
+soundfile
+pyloudnorm
+numpy
+scipy

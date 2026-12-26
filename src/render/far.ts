@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { packed } from '../core/paths';
 import { gunzip } from '../core/tile';
 import type { Scene3 } from './scene';
 import { WaterSystem } from './water';
@@ -33,7 +34,7 @@ export function farTerrain(f: Coarse, url: string, s: Scene3) {
   const m = s.mats.far(new THREE.Texture(), have, new THREE.Vector2(nx, ny)), o = new THREE.Mesh(coarse(f), m); o.frustumCulled = false; o.renderOrder = -1; o.visible = false; o.position.set(-s.ox, 0, s.oy);
   const own = (n: string) => new URL(`${import.meta.env.BASE_URL}assets/far/${n}`, document.baseURI).href, show = (t: THREE.Texture) => { m.map = t; m.needsUpdate = true; o.visible = true; };
   picture(own('colour.webp'), show, () => picture(url, show));
-  void fetch(own('shape.bin.gz')).then(async r => { if (!r.ok) throw new Error(String(r.status)); const g = shaped(await gunzip(await r.arrayBuffer()), f); o.geometry.dispose(); o.geometry = g; }).catch(e => console.debug('far shape', e));
+  void fetch(own(packed('shape.bin.gz'))).then(async r => { if (!r.ok) throw new Error(String(r.status)); const g = shaped(await gunzip(await r.arrayBuffer()), f); o.geometry.dispose(); o.geometry = g; }).catch(e => console.debug('far shape', e));
   const L = new Set(s.world.tiles.keys()); let dirty = true; const water = new WaterSystem(s); s.onTile.push(t => { L.add(t.key); dirty = true; }); s.onDrop.push(k => { L.delete(k); dirty = true; });
   o.onBeforeRender = (_r, _s, camera) => {
     if (camera === s.camera) water.step(); if (!dirty) return; dirty = false; data.fill(0);
