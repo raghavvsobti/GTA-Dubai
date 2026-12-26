@@ -26,7 +26,7 @@ def taxi_van(m):
     for x in ws: axle(m, x, w - .04, r, .2, rim=ALLOY, holes=6)
     if m.L < 2: # roof sign
         X = -.42; m.add(box((X, 0, h + .10), (.18, .70, .16)), st(0xf5c518, .4, 0, 9), bevel=.03 if m.L == 0 else 0)
-        if m.L == 0: [text(m, t, .078, pl(X + (.092 if pl is front else -.092), h + z, u), INK) for pl in (front, back) for t, u, z in (('TAXI', -.17, .062), ('تاكسي', .16, .07))]
+        if m.L == 0: [text(m, t, .070, pl(X + (.092 if pl is front else -.092), h + z, u), INK) for pl in (front, back) for t, u, z in (('TAXI', -.19, .066), ('تاكسي', .17, .072))]
     if m.L == 0: [seat(m, f - 1.98, e * .42, .16, .5) for e in (1, -1)]; person(m, f - 1.94, .42, .62, arms=.42); steering(m, f - 1.50, .42, .92, .18, .4); m.add(box((f - 1.26, 0, .80), (.36, 1.46, .26)), PLASTIC); [seat(m, f - x, 0, .18, 1.35) for x in (2.85, 3.7)]; floor(m, f - 1.1, -f + .2, 1.6, .34)
 
 
@@ -67,9 +67,9 @@ def rod(m, a, b, r, s, n=6):
 def blob(m, rows, s, n=8, angle=60):
     """Loft along x: [(x, z, half width, half height)...]."""
     n = n if m.L == 0 else 6; m.add(loft([[(x, w * cos(a), z + h * sin(a)) for a in (2 * pi * k / n for k in range(n))] for x, z, w, h in rows]), s, angle=angle, solid=False)
-def rider(m, x, z, lean, shirt, knee, foot, arms=.45, helmet=HELMET, legs_=TROUSER, w=.14):
+def rider(m, x, z, lean, shirt, knee, foot, arms=.45, helmet=HELMET, legs_=TROUSER, w=.14, grips=None):
     if m.L == 2: q = drv(shirt); m.add(box((x + .12 * lean, 0, z + .30), (.26, .42, .60)), q, solid=False); m.add(box((x + .2 * lean + .05, 0, z + .74), (.22, .2, .24)), drv(helmet or HAIR), solid=False); return
-    person(m, x, 0, z, shirt=shirt, lean=lean, helmet=helmet, arms=arms); [legs(m, (x, e * .09, z), (knee[0], e * w, knee[1]), (foot[0], e * (w - .01), foot[1]), legs_, .072) for e in (1, -1)]
+    person(m, x, 0, z, shirt=shirt, lean=lean, helmet=helmet, arms=arms, limbs=[((knee[0], e * w, knee[1]), (foot[0], e * (w - .01), foot[1]), legs_, .072) for e in (1, -1)], grips=grips)
 def lamp_disc(m, x, z, r, d, s, y=0.0):
     if m.L < 2: m.add(disc((x, y, z), (d, 0, 0), r, 10 if m.L == 0 else 6), s, solid=False)
 def small_plate(m, x, z):
@@ -87,7 +87,7 @@ def bike_delivery(m):
         m.add(box((-.90, 0, .77), (.04, .14, .07)), TAIL); small_plate(m, -.93, .62)
     B = (-.74, 0, 1.13); m.add(box(B, (.50, .52, .50)), ORANGE, bevel=.03 if m.L == 0 else 0)
     if m.L == 0: m.add(box((-.74, 0, 1.36), (.52, .55, .05)), st(0xb84a10, .5), bevel=.015); m.add(box((-.62, 0, .87), (.5, .3, .02)), FRAME); [text(m, 'DELIVERY', .062, side(e * .262, 1.16, -.74), WHITE) for e in (1, -1)]; [text(m, 'توصيل', .10, side(e * .262, 1.0, -.74), WHITE) for e in (1, -1)]; text(m, 'DELIVERY', .062, back(-.992, 1.16, 0), WHITE); text(m, 'توصيل', .10, back(-.992, 1.0, 0), WHITE)
-    rider(m, -.22, .86, .10, HIVIS, (.16, .74), (-.02, .30), .52)
+    rider(m, -.22, .86, .10, HIVIS, (.16, .74), (-.02, .30), .52, grips=(.41, .27, 1.02))
 
 
 def bike_touring(m):
@@ -100,7 +100,7 @@ def bike_touring(m):
         for e in (1, -1): rod(m, (.55, e * .24, 1.0), (.55, e * .40, 1.12), .01, PLASTIC); m.add(box((.55, e * .44, 1.13), (.05, .16, .09)), PLASTIC); m.add(tube([(.4, e * .30, .42), (.1, e * .24, .28), (-.5, e * .22, .28), (-1.12, e * .24, .34)], [.03, .03, .045, .055], 6), CHROME, angle=70, solid=False); m.add(box((.82, e * .22, .92), (.06, .05, .05)), INDL if e > 0 else INDR); m.add(box((-1.17, e * .17, .80), (.05, .07, .05)), INDL if e > 0 else INDR)
         m.add(box((-1.19, 0, .84), (.05, .26, .07)), TAIL); small_plate(m, -1.20, .66)
     for e in (1, -1): m.add(box((-.88, e * .33, .66), (.52, .22, .34)), PAINT, bevel=.05 if m.L == 0 else 0)
-    m.add(box((-1.00, 0, 1.12), (.40, .48, .30)), PAINT, bevel=.06 if m.L == 0 else 0); rider(m, -.30, .84, .06, LEATHER, (.10, .72), (-.02, .32), .60, BLACK, LEATHER, .20)
+    m.add(box((-1.00, 0, 1.12), (.40, .48, .30)), PAINT, bevel=.06 if m.L == 0 else 0); rider(m, -.30, .84, .06, LEATHER, (.10, .72), (-.02, .32), .60, BLACK, LEATHER, .20, (.42, .35, 1.06))
 
 
 def cyclist(m):
@@ -112,8 +112,7 @@ def cyclist(m):
         rod(m, (.36, 0, .84), (.44, 0, .93), .014, BLACK); rod(m, S, (-.20, 0, .95), .013, BLACK); blob(m, [(-.06, .97, .02, .015), (-.2, .97, .06, .02), (-.32, .98, .07, .02)], LEATHER); V, F = cyl((0, -.05, .27), (0, -.06, .27), .09, n=14); m.add((V, F), CHROME, angle=60); m.add(box((.47, 0, .90), (.04, .04, .03)), HEAD); m.add(box((-.23, 0, .86), (.03, .04, .04)), TAIL)
         rod(m, (0, -.07, .27), (.14, -.08, .20), .012, CHROME); rod(m, (0, .07, .27), (-.14, .08, .34), .012, CHROME)
     if m.L == 2: rider(m, -.12, .92, .8, st(0x2a7fb8, .7), None, None); return
-    person(m, -.20, 0, .96, shirt=st(0x2a7fb8, .7), lean=.80, helmet=HELMET, arms=.40); K = st(0x1d2026, .7)
-    legs(m, (-.20, -.08, .96), (.20, -.09, .66), (.12, -.09, .23), K, .066); legs(m, (-.20, .08, .96), (.18, .09, .84), (-.16, .09, .38), K, .066)
+    K = st(0x1d2026, .7); person(m, -.20, 0, .96, shirt=st(0x2a7fb8, .7), lean=.80, helmet=HELMET, arms=.40, limbs=[((.18, .09, .84), (-.16, .09, .41), K, .066), ((.20, -.09, .66), (.12, -.09, .27), K, .066)], kind='bike', grips=(.50, .205, .92))
 
 
 def scooter(m):
@@ -121,7 +120,7 @@ def scooter(m):
     r = .11; a, c = .47, -.46; tyre(m, a, r, .05, FRAME, 3); tyre(m, c, r, .05, FRAME, 3); m.add(box((-.02, 0, .15), (.72, .16, .05)), PLASTIC, bevel=.015 if m.L == 0 else 0); rod(m, (.33, 0, .16), (a - .02, 0, .24), .028, PAINT); rod(m, (a + .01, 0, .16), (.36, 0, 1.12), .022, PAINT); rod(m, (.36, -.23, 1.13), (.36, .23, 1.13), .016, PLASTIC)
     if m.L < 2: m.add(box((.41, 0, 1.03), (.04, .05, .05)), HEAD); m.add(box((-.55, 0, .20), (.02, .07, .04)), TAIL); m.add(loft([[(c + (r + .02) * cos(q), y, r + (r + .02) * sin(q)) for y in (-.035, .035)] for q in np.linspace(.7, 2.9, 5)], False, False), PLASTIC, solid=False); m.add(box((.36, 0, 1.15), (.05, .10, .03)), BOARD)
     if m.L == 2: rider(m, -.06, .98, .04, SHIRT, None, None); m.add(box((-.06, 0, .58), (.16, .24, .8)), drv(TROUSER), solid=False); return
-    person(m, -.12, 0, .99, False, st(0xc9ccd0, .8), .06, HELMET, .47); legs(m, (-.12, -.09, .99), (-.03, -.09, .60), (-.05, -.05, .22), st(0x33507a, .85), .078); legs(m, (-.12, .09, .99), (-.12, .09, .60), (-.24, .05, .22), st(0x33507a, .85), .078)
+    person(m, -.12, 0, .99, False, SHIRT, .06, HELMET, .47, limbs=[((-.02, .09, .62), (-.24, .05, .25), TROUSER, .078), ((-.02, -.09, .60), (-.05, -.05, .25), TROUSER, .078)], kind='bike', grips=(.36, .185, 1.13))
 
 
 ALL = dict(taxi_van=taxi_van, pickup_goods=pickup_goods, bike_delivery=bike_delivery, bike_touring=bike_touring, cyclist=cyclist, scooter=scooter)

@@ -77,13 +77,28 @@ Known differences:
 
 1. `src/render/models/cars/<id>.ts` describes one car: outline, sections, lamps, grille, window line, wheels, cabin. Every form of the car comes from this file.
 2. `src/render/models/vehicles.ts` builds the car for the player: cabin, instruments, glass, lamps, wheels that turn and steer. 120,000 triangles at most.
-3. `src/render/models/lods.ts` builds the car for traffic and parking: near (9,000 triangles at most, with driver and glass), mid (1,600), far (250).
+3. `src/render/models/lods.ts` builds the car for traffic and parking: near (12,000 triangles at most, with driver and glass), mid (3,000), far (600).
 4. `src/render/models/close.ts` joins the car of step 2 to one mesh for the last metres: 38,000 to 54,000 triangles, with driver, cabin and lamps. It is a file of its own, `traffic_close.glb`, and loads after the game has started.
 5. `art/build.sh <id>` or `art/build.sh traffic_cars` finishes the meshes in Blender and writes `public/assets/models`. `art/bake.mjs` does the same step without Blender: it subdivides the seats and bakes the occlusion with rays.
+
+### Bodies made of panels
+
+The G 63 has a newer body. The other cars follow one after the other.
+
+1. `pipeline/blender/cars_<id>.py` describes the car as sheets of steel: sides, face, rear, bonnet, roof. Python with numpy, scipy and shapely is enough, Blender is not needed. `cars_kit.py` holds the tools, `cars_cabin.py` the cabin.
+2. Doors, lamps and grille are cut out of the sheets. Each panel gets a rolled edge and a gap of 4 mm. Behind the gaps lies a dark inner wall.
+3. The levels for traffic are built from the same sheets with fewer stations. Nothing is thinned out afterwards, so highlights stay even. The level for the far distance is one closed skin that is laid over the body.
+4. `cars_make.py` writes the body into the export of the car. Wheels, steering wheel and wipers stay. `art/bodies.mjs` puts the levels into the two traffic files. `art/build.sh` does both.
 
 The taxi and the school car that the story uses are the Camry and the Corolla with a livery, `src/render/models/heavy.ts`.
 
 `src/render/fleet.ts` draws all moving and parked vehicles in one batch, and the glass of the near ones in a second. The distance to the camera sets the level. Medium: full model up to 25 m (8 moving and 6 parked cars at most), middle level up to 80 m, box after that. High: 40 m and 120 m. Low: middle level up to 45 m. On high, up to 3 moving and 3 parked cars within 12 m use the full body. On ultra it is 5 and 5 within 18 m. Cars behind the camera count as farther away. `share` in the data file sets how often a model appears. `paint` sets its colours.
+
+## Riders and drivers of the working vehicles
+
+Riders of motorbikes, bicycles and scooters and the drivers of buses and trucks are people from Microsoft Rocketbox (MIT licence, see `docs/CHARACTERS.md`). `pipeline/blender/transit_people.mjs` takes the bodies out, `transit_people.py` seats them, bends arms and legs so that hands and feet reach the machine, and sets the clothes. The result with few triangles is `transit_people.npz`. Helmets are our own work.
+
+The fuel truck shows the orange plate 30/1202 and the red diamond of class 3, as the road rules for diesel (ADR) ask for.
 
 ## Number plates
 

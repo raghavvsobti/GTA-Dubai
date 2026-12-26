@@ -145,14 +145,21 @@ def curved(m, s, h, at, style, lvl=0):
     if m.L <= lvl: g = letters(s, h).simplify(h * .012); [m.add(flat(q, at), style, solid=False, angle=60) for q, _ in split(g, [], list(np.arange(g.bounds[1] + .045, g.bounds[3], .045)))]
 def truck_water(m):
     l = 8.8; b, sh, xf = rigid(m, l, (1.40,), (5.40, 6.75), h=2.90); x0, x1 = xf - 2.2, -l / 2 + .15; at = tank_body(m, x0, x1, 2.02, 1.20, .84, PAINT); under(m, xf - 3.2, xf - 4.7, 2.44)
-    for e in (1, -1): curved(m, 'WATER', .30, at(e, 1.94, (x0 + x1) / 2 + .72 * e), BLUE); curved(m, 'مياه', .32, at(e, 1.96, (x0 + x1) / 2 - .72 * e), BLUE)
+    bay = (x0 - x1 - .6) / 3 # the words stand between the straps
+    for e in (1, -1): curved(m, 'WATER', .30, at(e, 1.94, (x0 + x1) / 2 + bay * e), BLUE); curved(m, 'مياه', .32, at(e, 1.96, (x0 + x1) / 2 - bay * e), BLUE)
     if m.L == 0: m.add(cyl((x1 - .1, .35, 1.2), (x1 - .1, .35, 1.75), .14, n=8), RED, angle=60); m.add(tube([(x1 - .1, .5, 1.5), (x1 - .15, .9, 1.1), (x1 - .05, .9, .8)], .05, 6), PLASTIC, solid=False); text(m, 'WATER', .16, back(x1 - .02, 2.2, 0), BLUE)
+def adr(m, x, z):
+    """Marks of a petrol tanker: orange plate 30 over 1202 (diesel, 400 x 300 mm) and the red diamond of class 3 (300 mm sides)."""
+    p, d = back(x, z, .46), back(x, z, -.10); O, R = st(0xf07a12, .45), st(0xc8141a, .4); put = lambda g, k, o, sty: m.add(flat(g, lambda u, v: (k(u, v)[0] - o, *k(u, v)[1:])), sty, solid=False)
+    put(rect(-.200, -.150, .200, .150), p, 0, INK); [put(rect(-.186, a, .186, b), p, .004, O) for a, b in ((-.136, -.007), (.007, .136))]; text(m, '30', .098, back(x - .007, z + .0245, .46), INK, steps=1); text(m, '1202', .098, back(x - .007, z - .1185, .46), INK, steps=1)
+    dia = lambda r: Polygon([(0, r), (-r, 0), (0, -r), (r, 0)]); put(dia(.222), d, 0, WHITE); put(dia(.212), d, .004, R); put(dia(.192).difference(dia(.185)), d, .007, WHITE)
+    put(Polygon([(-.050, .030), (-.066, .062), (-.052, .098), (-.040, .080), (-.030, .118), (-.004, .150), (-.006, .112), (.014, .094), (.022, .116), (.044, .088), (.062, .062), (.046, .030), (.024, .034), (.026, .056), (.008, .046), (-.004, .072), (-.022, .050), (-.024, .034)]).buffer(.004, 1).buffer(-.004, 1).simplify(.0015), d, .007, WHITE); put(rect(-.066, .008, .066, .018), d, .007, WHITE); text(m, '3', .080, back(x - .007, z - .125, -.10), WHITE, steps=1)
 def truck_fuel(m):
-    l = 9.6; b, sh, xf = rigid(m, l, (1.40,), (6.05, 7.40), h=2.92, base=st(0xf0f1ef, .3, .05)); x0, x1 = xf - 2.2, -l / 2 + .15; at = tank_body(m, x0, x1, 2.02, 1.22, .86, st(0xd3d7d9, .22, .85)); under(m, xf - 3.2, xf - 5.2, 2.44)
+    l = 9.6; b, sh, xf = rigid(m, l, (1.40,), (6.05, 7.40), h=2.92, base=st(0xf0f1ef, .3, .05)); x0, x1 = xf - 2.2, -l / 2 + .15; at = tank_body(m, x0, x1, 2.02, 1.22, .86, st(0xd3d7d9, .22, .85)); under(m, xf - 3.2, xf - 5.2, 2.44); bay = (x0 - x1 - .6) / 3
     for e in (1, -1):
         if m.L < 2: k = at(e, 1.72, (x0 + x1) / 2); n = 7; V = [k(u, v) for v in np.linspace(0, .3, n) for u in (-3.0, 3.0)]; m.add((V, [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(n - 1)]), RED, solid=False, angle=60)
-        xm = (x0 + x1) / 2; [curved(m, t, .17, lambda u, v, k=at(e, 1.785, xm + d * e): (k(u, v)[0], k(u, v)[1] + e * .008, k(u, v)[2]), WHITE) for t, d in (('DIESEL', .6), ('ديزل', -.6))]; [curved(m, t, .16, at(e, 2.28, xm + d * e), RED) for t, d in (('FLAMMABLE', 1.25), ('قابل للاشتعال', -1.25))]
-    if m.L == 0: m.add(box((-1.0, -1.05, .82), (1.4, .4, .5)), ALU, bevel=.02); D = [(x1 - .06, .55, 1.95), (x1 - .06, .25, 2.25), (x1 - .06, -.05, 1.95), (x1 - .06, .25, 1.65)]; quadd(m, D[::-1], st(0xe8601c, .5)); quadd(m, D, st(0xe8601c, .5)); text(m, '1202', .14, back(x1 - .07, 1.86, .25), INK)
+        xm = (x0 + x1) / 2; [curved(m, t, .17, lambda u, v, k=at(e, 1.785, xm + d * e): (k(u, v)[0], k(u, v)[1] + e * .008, k(u, v)[2]), WHITE) for t, d in (('DIESEL', bay), ('ديزل', -bay))]; [curved(m, t, .16, at(e, 2.28, xm + d * e), RED) for t, d in (('FLAMMABLE', bay), ('قابل للاشتعال', -bay))]
+    if m.L == 0: m.add(box((-1.0, -1.05, .82), (1.4, .4, .5)), ALU, bevel=.02); adr(m, x1 - .058, 1.98)
 def truck_refuse(m):
     l = 9.5; G = st(0x2f7d46, .4, .05); b, sh, xf = rigid(m, l, (1.45,), (5.55, 6.90), h=2.95, base=WHITE, sign=AMB); x0, x1 = xf - 2.15, -l / 2 + 1.75; w = 2.46
     paintbox(m, x0, x1, w, 1.10, 3.32, [(rect(-99, 1.1, 99, 1.62), G), *[(rect(x, 1.1, x + .09, 3.3), st(0xd9dbd7, .5), 0) for x in np.linspace(x1 + .3, x0 - .4, 7)]], WHITE, front=[(rect(-9, 0, 9, 9), WHITE)], texts=[] if m.L else [('lr', 'KEEP DUBAI CLEAN', .26, (x0 + x1) / 2, 2.55, G), ('lr', 'حافظوا على نظافة دبي', .25, (x0 + x1) / 2, 2.08, G)])
@@ -197,11 +204,11 @@ def road_service(m):
     # arrow board, raised, seen from behind
     x = x1 + .55; m.add(box((x, 0, 2.38), (.10, 2.0, 1.40)), BOARD, bevel=.02 if m.L == 0 else 0); [m.add(box((x + .1, y, 1.4), (.08, .08, .9)), FRAME) for y in (-.6, .6)]
     A = [(-.72 + .18 * i, 0) for i in range(7)] + [(.36 - .16 * i, s * .16 * i) for i in (1, 2) for s in (1, -1)]
-    if m.L < 2: [m.add(disc((x - .056, -(u - .05), 2.38 + v), (-1, 0, 0), .06, 8 if m.L == 0 else 5), AMBER, solid=False) for u, v in A]
-    else: m.add(box((x - .05, 0, 2.38), (.02, 1.3, .12)), AMBER)
+    if m.L < 2: [m.add(disc((x - .056, -(u - .05), 2.60 + v), (-1, 0, 0), .06, 8 if m.L == 0 else 5), AMBER, solid=False) for u, v in A]
+    else: m.add(box((x - .05, 0, 2.60), (.02, 1.3, .12)), AMBER)
     if m.L == 0:
         for i in range(8): m.add(lathe([(.17, 1.05), (.15, 1.08), (.03, 1.72), (.01, 1.74)], 8, (.4 - (i % 4) * .42, -.55 + (i // 4) * .45)), st(0xe8601c, .6), angle=50); m.add(lathe([(.098, 1.40), (.074, 1.55)], 8, (.4 - (i % 4) * .42, -.55 + (i // 4) * .45), False, False), WHITE, angle=60, solid=False)
-        m.add(box((-1.6, .7, 1.3), (.8, .5, .5)), GREY, bevel=.02); [b.text(k, 'ROAD SERVICE', .13, xf - 1.0 if k == 'r' else xf - 1.0, .92, INK) for k in 'lr']; text(m, 'خدمة الطرق', .2, back(x - .056, 1.86, 0), AMBER)
+        m.add(box((-1.6, .7, 1.3), (.8, .5, .5)), GREY, bevel=.02); [b.text(k, 'ROAD SERVICE', .074, xf - .78, .94, INK) for k in 'lr']; text(m, 'خدمة الطرق', .2, back(x - .056, 1.90, 0), AMBER)
 
 
 def fire_engine(m):

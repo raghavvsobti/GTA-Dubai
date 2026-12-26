@@ -152,7 +152,45 @@ def well(m, x, r, hw, d=.62, style=PLASTIC):
 def seat(m, x, y, z, w=.9, style=SEAT, h=.68):
     m.add(box((x, y, z + .42), (.44, w, .14)), style); m.add(box((x - .24, y, z + .42 + h / 2), (.12, w, h), ry=-.12), style); m.add(box((x, y, z + .18), (.12, w * .3, .36)), FRAME)
 drv = lambda q: (*q[:5], 10)
-def person(m, x, y, z, sit=True, shirt=SHIRT, lean=0.0, helmet=None, arms=.38):
+WHO = ('m_a02_m_a02', 'm_a09_m_a11', 'm_a15_m_a15', 'm_a07_m_a07', 'business_m05_business_m06', 'm_a21_m_a20')
+def shellpart(m, at, R, c, r, el, az, style, skip=lambda a, e: False, grow=1.0):
+    """Piece of an egg round the head: el and az are lists of degrees, 0 looks forward."""
+    f = lambda a, e: at(c[0] + r[0] * grow * cos(e) * cos(a), c[1] + r[1] * grow * cos(e) * sin(a), c[2] + r[2] * grow * sin(e)); q = [[f(np.radians(a), np.radians(e)) for a in az] for e in el]; V = [tuple(p) for l in q for p in l]; w = len(az); o = np.array(at(*c)); N = [tuple(R @ (((R.T @ (np.array(p) - o)) / np.square(np.array(r))) / np.linalg.norm((R.T @ (np.array(p) - o)) / np.square(np.array(r))))) for p in V]
+    m.add((V, [(i * w + j, i * w + j + 1, (i + 1) * w + j + 1, (i + 1) * w + j) for i in range(len(el) - 1) for j in range(w - 1) if not skip((az[j] + az[j + 1]) / 2, (el[i] + el[i + 1]) / 2)]), style, solid=False, nrm=N); return f
+def helmet_moto(m, at, R, style, visor):
+    """Full face helmet: chin bar, opening with a rim, and a visor that is shut (dark) or raised."""
+    c, r = (-.078, 0, .012), (.158, .127, .150); E = [-46, -34, -20, -6, 8, 22, 36, 52, 70, 88]; Z = [-180, -150, -120, -90, -64, -44, -22, 0, 22, 44, 64, 90, 120, 150, 180]; hole = lambda a, e: abs(a) < 64 and -20 < e < 22; f = shellpart(m, at, R, c, r, E, Z, style, hole)
+    loop = [f(np.radians(a), np.radians(e)) for a, e in [(k, -20) for k in (-58, -44, -22, 0, 22, 44, 58)] + [(64, -13), (64, 15)] + [(k, 22) for k in (58, 44, 22, 0, -22, -44, -58)] + [(-64, 15), (-64, -13)]]; m.add(tube([tuple(p) for p in loop + loop[:1]], .0075, 5, False, False), drv(BLACK), angle=80, solid=False)
+    V = [-68, -44, -22, 0, 22, 44, 68]; shellpart(m, at, R, c, r, [-21, -6, 8, 23] if visor else [27, 38, 50, 61], V, drv(st(0x0b0d10, .06, .1)), grow=1.012 if visor else 1.05); g = [f(np.radians(a), np.radians(-46)) for a in Z]; m.add(tube([tuple(p) for p in g], .009, 5, False, False), drv(BLACK), angle=80, solid=False)
+def helmet_bike(m, at, R, style):
+    """Bicycle helmet: five ribs over a dark shell, a rim, straps under the chin."""
+    c, r = (-.078, 0, .030), (.140, .104, .112); Z = [-180, -140, -100, -60, -20, 20, 60, 100, 140, 180]; shellpart(m, at, R, c, r, [2, 24, 48, 70, 88], Z, drv(BLACK))
+    for b in (-62, -31, 0, 31, 62): # each rib runs from the brow to the neck
+        P, U = [], []; bb = np.radians(b)
+        for t in np.linspace(8, 172, 9): a = np.radians(t); d = np.array([cos(a), sin(a) * sin(bb), sin(a) * cos(bb)]); P.append(tuple(at(*(np.array(c) + d * np.array(r) * 1.02)))); U.append(d)
+        m.add(tube(P, [.008, .015, .0175, .0185, .0185, .0185, .0175, .015, .008], 6), style, angle=80, solid=False)
+    g = [tuple(at(c[0] + r[0] * 1.03 * cos(a), c[1] + r[1] * 1.03 * sin(a), c[2] + .004 + .012 * cos(a))) for a in np.linspace(0, 2 * pi, 17)]; m.add(tube(g, .012, 6, False, False), style, angle=80, solid=False)
+    for e in (1, -1): m.add(tube([tuple(at(*q)) for q in ((-.045, e * .100, .030), (-.050, e * .088, -.045), (-.012, 0, -.128))], .004, 4, False, False), drv(BLACK), solid=False)
+def figure_(m, x, y, z, sit, shirt, lean, helmet, arms, limbs, kind, grips):
+    """Driver or rider of the near level."""
+    import transit_people as T
+    c, s = cos(lean), sin(lean); at = lambda f, u, h: (x + f * c + h * s, y + u, z + h * c - f * s); who = WHO[int(abs(x * 7.3 + z * 31 + arms * 91 + lean * 13) * 10) % len(WHO)]; H = [(grips[0] - .085, y + e * grips[1], grips[2] + .018) for e in (1, -1)] if limbs else grips
+    feet, knees = ([l[1] for l in limbs], [l[0] for l in limbs]) if limbs else ([(x + .60, y + e * .11, z - .36) for e in (1, -1)], [(x + .42, y + e * .16, z + .20) for e in (1, -1)]); own = shirt is SHIRT
+    V, F, N, C, K, h, eyes, R = T.figure(who, (x, y, z), lean, H, feet, knees, 'bar' if limbs else 'wheel', tint=None if own else shirt, sleeves=not own and shirt is not HIVIS, trousers=limbs[0][2] if limbs and limbs[0][2] is not TROUSER else None, hair=not helmet, cut=not limbs)
+    for k, rough in ((0, .55), (2, .85), (3, .85)):
+        q = [tuple(f) for f in F if K[f[0]] == k]
+        if q: m.add((V, q), drv(st(0xffffff, rough)), solid=False, col=C, nrm=N)
+    for e in eyes: v, f, n, col = T.ball(e, .0125, R); m.add(([tuple(p) for p in v], f), drv(st(0xffffff, .12)), solid=False, col=col, nrm=n)
+    if helmet: (helmet_bike if kind == 'bike' else lambda *a: helmet_moto(*a, helmet is BLACK))(m, h, R, drv(helmet))
+    return at
+def person(m, x, y, z, sit=True, shirt=SHIRT, lean=0.0, helmet=None, arms=.38, limbs=None, kind='moto', grips=None):
+    """limbs: for riders [(knee, foot, style) left, right]. grips: (x, half width, z) of a handlebar. The near level gets a real figure, the levels below a plain one."""
+    if m.L == 0:
+        go = lambda g: figure_(m, x, y, z, sit, shirt, lean, helmet, arms, limbs, kind, g)
+        if limbs: go(grips)
+        else: m.driver = go # sits down when steering() says where the rim is
+        return
+    for l in limbs or (): legs(m, (x, y + (.09 if l is limbs[0] else -.09), z), *l)
     """A plain figure: hips at x, y, z. Sits or stands, looks along x."""
     shirt = drv(shirt); helmet = helmet and drv(helmet); SKIN, HAIR, BLACK = map(drv, (globals()['SKIN'], globals()['HAIR'], globals()['BLACK'])); c, s = cos(lean), sin(lean); at = lambda f, u, h: (x + f * c + h * s, y + u, z + h * c - f * s); n = 8
     m.add(loft([[at(f * k + o, u * k2, h) for f, u in ((.11, -.1), (.11, .1), (.02, .2), (-.1, .15), (-.1, -.15), (.02, -.2))] for h, k, k2, o in ((0, 1, .85, 0), (.22, 1, .82, 0), (.46, 1.08, 1.05, -.02), (.54, .55, .5, -.02))]), shirt, angle=70, solid=False)
@@ -166,6 +204,8 @@ def lathe_(c, r, n): return lathe([(max(.01, r * sin(a)), c[2] - r * 1.12 * cos(
 def legs(m, hip, knee, foot, style=TROUSER, r=.075, shoe=BLACK):
     style, shoe = drv(style), drv(shoe); m.add(tube([hip, knee, foot], [r, r * .8, r * .6], 6), style, angle=80, solid=False); m.add(box((foot[0] + .06, foot[1], foot[2] - .02), (.24, .09, .08)), shoe)
 def steering(m, x, y, z, r=.2, tilt=.6, col=PLASTIC):
+    go = m.__dict__.pop('driver', None)
+    if go: go([(x - r * cos(a) * sin(tilt) - .080, y + r * sin(a) * 1.04, z + r * cos(a) * cos(tilt) - .030) for a in (1.25, -1.25)])
     P = [(x - r * cos(a) * sin(tilt), y + r * sin(a), z + r * cos(a) * cos(tilt)) for a in (2 * pi * k / 12 for k in range(13))]; m.add(tube(P, .014, 4, False, False), col, angle=80, solid=False); m.add(cyl((x, y, z), (x + .25, y, z - .22), .03, n=5), col)
 PLATEFACE = st(0xf4f4f0, .4, 0, 9)
 def plate(m, x, z, d, y=0.0, wide=.52, high=.11):

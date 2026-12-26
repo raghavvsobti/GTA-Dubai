@@ -112,7 +112,7 @@ def bus_double(m, opened=False):
     if not opened: b.add('f', rr(-1.12, z3 - .1, 1.12, z4 + .12, .1), BLACK, 2); b.add('f', rr(-1.06, z3, 1.06, z4 + .04, .08), GLASS, 2); b.add('b', rr(-.95, z3, .95, z4, .08), DARKGLASS, 1)
     b.add('b', rect(-.75, .6, .75, 1.35), BLACK, 1); tails(b, 1.08, 1.2); b.add('b', rr(-.35, z2 + .1, .35, z2 + .28, .02), BOARD, 1); grille(b, m, .7, .65, 7, .1)
     if opened: b.wall(rect(-99, 3.35, 99, 99), None); b.add('fb', rect(-9, 3.35, 9, 9), None)
-    b.build((TRIM, .38)); t = ('CITY TOUR', 'جولة المدينة') if opened else ('X22', 'المارينا'); b.text('f', t[0], .11 if opened else .13, -.48 if opened else -.68, z2 + .18, AMBER); b.text('f', t[1], .11 if opened else .13, .45 if opened else .18, z2 + .185, AMBER)
+    b.build((TRIM, .38)); t = ('CITY TOUR', 'جولة المدينة') if opened else ('X22', 'المارينا'); b.text('f', t[0], .11 if opened else .13, -.54 if opened else -.68, z2 + .18, AMBER); b.text('f', t[1], .11 if opened else .13, .54 if opened else .18, z2 + .185, AMBER)
     if opened: b.text('lr', 'CITY TOUR', .30, 2.4, 2.86, WHITE, 1); b.text('lr', 'جولة المدينة', .25, 2.4, 2.24, RED, 0)
     else: b.text('lr', 'BUS', .15, -2.2, .56, WHITE); b.text('b', 'X22', .13, 0, z2 + .13, AMBER)
     plate(m, sh.front(.2, .44) + .015, .49, 1); plate(m, -l / 2 - .012, .44, -1); wipers(m, sh, z1 - .1); [mirror(m, l / 2 - .22, e * 1.2, 1.8, .42, .26) for e in (1, -1)]
@@ -145,8 +145,8 @@ def bus_school(m):
     b.add('b', rr(-.9, zb + .05, .9, zt, .07), DARKGLASS, 1); tails(b, 1.02, 1.05, .15, .5); [b.add(k, both(Point(1.06, h - .32).buffer(.085, quad_segs=3)), TAIL if k == 'b' else st(0xd9731a, .3), 1) for k in 'fb']
     for i in range(7): b.add('fb', poly((-1.25 + i * .4, .46), (-1.05 + i * .4, .46), (-.85 + i * .4, .66), (-1.05 + i * .4, .66)), YD, 0)
     b.build((TRIM, .6))
-    for k in 'fb': b.text(k, 'SCHOOL BUS', .105, -.52, zt + .26, INK, 1); b.text(k, 'حافلة مدرسية', .115, .48, zt + .27, INK, 0)
-    b.text('lr', 'SCHOOL BUS', .27, 1.05, .97, INK, 1); b.text('lr', 'حافلة مدرسية', .27, -1.15, 1.0, INK, 0); b.text('lr', 'No. 12', .12, -l / 2 + 1.3, .56, INK)
+    for k in 'fb': b.text(k, 'SCHOOL BUS', .088, -.54, zt + .27, INK, 1); b.text(k, 'حافلة مدرسية', .096, .475, zt + .275, INK, 0)
+    b.text('lr', 'SCHOOL BUS', .21, 1.35, 1.0, INK, 1); b.text('lr', 'حافلة مدرسية', .21, -.98, 1.02, INK, 0); b.text('lr', 'No. 12', .12, -l / 2 + 1.3, .56, INK)
     if m.L < 2: # stop arm behind the driver's window, folded
         x = l / 2 - 2.35; o = [(x + .24 * cos(pi / 8 + pi / 4 * k), 1.29, 1.12 + .24 * sin(pi / 8 + pi / 4 * k)) for k in range(8)]; m.add((o, [tuple(range(8))[::-1]]), RED, solid=False); m.add((o, [tuple(range(8))]), RED, solid=False)
         if m.L == 0: text(m, 'STOP', .10, side(1.30, 1.13, x), WHITE); text(m, 'قف', .10, side(1.30, .97, x), WHITE)

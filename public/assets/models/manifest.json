@@ -33,10 +33,10 @@
  },
  {
   "id": "f150",
-  "blender": 7102940,
-  "packed": 4926028,
-  "draco": 469808,
-  "tris": 118899,
+  "blender": 7108140,
+  "packed": 4920100,
+  "draco": 469060,
+  "tris": 118938,
   "calls": 22
  },
  {
@@ -57,10 +57,10 @@
  },
  {
   "id": "hilux",
-  "blender": 7090756,
-  "packed": 4952760,
-  "draco": 451792,
-  "tris": 119018,
+  "blender": 7102920,
+  "packed": 4953572,
+  "draco": 452788,
+  "tris": 119022,
   "calls": 22
  },
  {
@@ -123,7 +123,7 @@
   "id": "pajero",
   "blender": 7077244,
   "packed": 4947276,
-  "draco": 461520,
+  "draco": 461544,
   "tris": 119379,
   "calls": 22
  },
@@ -153,10 +153,10 @@
  },
  {
   "id": "school_car",
-  "blender": 7844936,
-  "packed": 5510912,
-  "draco": 494532,
-  "tris": 119147,
+  "blender": 7825048,
+  "packed": 5494096,
+  "draco": 493900,
+  "tris": 119158,
   "calls": 22
  },
  {
@@ -187,7 +187,7 @@
   "id": "taxi_camry",
   "blender": 7895708,
   "packed": 5566104,
-  "draco": 501488,
+  "draco": 501444,
   "tris": 119072,
   "calls": 22
  },
@@ -209,10 +209,10 @@
  },
  {
   "id": "traffic_heavy",
-  "blender": 26747392,
-  "packed": 20605908,
-  "draco": 2327864,
-  "tris": 360321,
+  "blender": 28111260,
+  "packed": 21665112,
+  "draco": 2572740,
+  "tris": 384513,
   "calls": 116
  },
  {

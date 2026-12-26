@@ -37,10 +37,10 @@ export default () => car('pajero', {
       ...[0.82].map(a => ({ on: 'front' as const, pts: [[a - 0.05, 0.56], [a + 0.05, 0.56]] as [number, number][], w: 0.1, h: 0.006, sty: { c: 0xdfe6ec, r: 0.08, m: 0.4 } })),
       { on: 'side', pts: [[0.98, 0.615], [-0.83, 0.625]], w: 0.02, h: 0.02, sty: CHROME },
     ],
-    handles: [[0.03, 1.02, 0], [-0.98, 1.035, 0]], sillBlack: 0.04, plateF: 0.66, plateR: 0.62, mirror: [0.7, 1.22, 0.93], roofRails: true, fin: -1.8,
+    handles: [[0.03, 1.02, 0], [-0.98, 1.035, 0]], sillBlack: 0.04, plateF: 0.66, plateR: 0.585, mirror: [0.7, 1.22, 0.93], roofRails: true, fin: -1.8,
     wheel: wheel('six', 0.236, { nuts: 6 }),
     extra: k => {
-      const x = k.S.on('rear', 0.02, 1.02).x - 0.01, R = 0.375, c = T(x, 1.0, 0.04, 0, -Math.PI / 2 + 0.06, 0), n = k.hi ? 48 : 16, P = { c: 0xffffff, r: 0.3, m: 0, p: 1 };
+      const x = k.S.on('rear', 0.02, 1.02).x - 0.01, R = 0.375, c = T(x, 1.07, 0.04, 0, -Math.PI / 2 + 0.06, 0), n = k.hi ? 48 : 16, P = { c: 0xffffff, r: 0.3, m: 0, p: 1 };
       k.once.add(latheZ([[R - 0.012, 0], [R + 0.005, 0.03], [R + 0.005, 0.19], [R - 0.02, 0.21]], n, 40), { c: 0x0d0d0e, r: 0.92 }, c); k.paint.add(latheZ([[R - 0.02, 0.208], [R - 0.045, 0.222], [R * 0.62, 0.232], [R * 0.6, 0.222], [0.1, 0.228], [0, 0.23]], n, 40), P, c);
       k.trim.add(rbox(1.75, 0.05, 0.17, 0.02), BLACK, T(0.1, 0.39, 0.87)); k.trim.add(rbox(1.6, 0.012, 0.11, 0.004), SATIN, T(0.1, 0.417, 0.88));
     },
