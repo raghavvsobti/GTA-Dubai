@@ -4,6 +4,7 @@ import { Ctx, makeText, useInput, useStore, type UiCtx } from './ctx';
 import { Hud } from './hud/Hud';
 import { dict } from './i18n';
 import { Orbit } from './Orbit';
+import { photoOf } from './art';
 import { Icon } from './icons';
 import { Account, AccountGate } from './screens/Account';
 import { LOOK as FIRST_LOOK } from '../game/story/types';
@@ -33,7 +34,7 @@ const RETURNABLE = new Set<Screen>(['menu', 'daily', 'track', 'map', 'missions',
 const LOOK = new Set<Screen>(['driving', 'paused', 'replay']);
 
 export function App({ api, root }: { api: GameApi; root: HTMLElement }) {
-  const screen = useStore(api.screen), settings = useStore(api.settings), input = useInput(settings.input), [tab, setTab] = useState(''), [toast, setToast] = useState(''), trail = useRef<Screen[]>([]), [asked, setAsked] = useState(false), account = useStore(api.sync.state), v = useStore(api.story.view), name = api.profile.value.name, note = useStore(api.life.state).note, s = api.story, begun = useRef(false);
+  const screen = useStore(api.screen), settings = useStore(api.settings), input = useInput(settings.input), [tab, setTab] = useState(''), [toast, setToast] = useState(''), trail = useRef<Screen[]>([]), [asked, setAsked] = useState(false), account = useStore(api.sync.state), v = useStore(api.story.view), name = api.profile.value.name, note = useStore(api.life.state).note, s = api.story, begun = useRef(false), still = useStore(api.backdrop);
   // The cards before the first drive. A story has an instructor for that.
   useStore(api.profile); if (screen !== 'loading') begun.current = true; const cards = begun.current && (screen === 'loading' || screen === 'driving') && api.cardsDue();
   const { lang } = settings;
@@ -72,6 +73,7 @@ export function App({ api, root }: { api: GameApi; root: HTMLElement }) {
     }
   };
   return <Ctx.Provider value={ui}>
+    {still !== null && (screen === 'scene' || screen === 'create') && <div class="st-still" aria-hidden="true">{still > 0 && <i style={{ backgroundImage: `url(${photoOf(still)})` }} />}</div>}
     {LOOK.has(screen) && <Orbit />}{view()}
     {cards && <FirstCards loading={screen === 'loading'} />}
     {screen === 'driving' && <div class="rotate" role="alert"><Icon n="phone" size={56} /><p>{ui.tr('rotate')}</p></div>}

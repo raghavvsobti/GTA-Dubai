@@ -11,6 +11,8 @@
 .st-goal { font-weight: 500; line-height: 1.35; } .st-failed { display: flex; gap: .5rem; font-size: .9375rem; line-height: 1.4; } .st-failed .ic { margin-top: .0625rem; }
 
 /* Scene: the bars hold all controls, the picture stays free */
+/* A part whose room or street did not load: a dimmed picture of the area covers the 3D view. */
+.dd .st-still { position: absolute; inset: 0; overflow: hidden; background: linear-gradient(#10262e, #0a151a); } .dd .st-still i { position: absolute; inset: -1.5rem; background: center / cover no-repeat; filter: blur(.5rem) brightness(.45) saturate(.8); }
 .dd .st-scene { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; color: var(--paint); overflow: hidden; }
 .st-bar { position: relative; background: var(--deep); } .st-bar-top { display: flex; align-items: center; gap: .5rem; padding: max(.5rem, env(safe-area-inset-top)) var(--rt) .5rem var(--l); min-height: 4rem; }
 .st-where { flex: 1; min-width: 0; line-height: 1.25; } .st-where b { display: block; font-size: 1.0625rem; } .st-where small { opacity: .8; }

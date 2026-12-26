@@ -117,6 +117,8 @@ export interface GameApi {
   readonly profile: Store<Profile>;
   readonly settings: Store<Settings>;
   readonly loading: Store<Progress>;
+  /** Set while a part of the story plays without its room or street, because the files did not come: the number of the well known place whose photo stands behind the talk, 0 when none is near. null in every other case. */
+  readonly backdrop: Store<number | null>;
   readonly result: Store<JourneyResult | null>;
   /** mission or trip currently previewed on the map or briefing screen */
   readonly preview: Store<MissionPreview | null>;
