@@ -73,6 +73,14 @@ function stations(e: Edge, t: Tile, step: number): Station[] {
 }
 const norm = (x: number, y: number): [number, number] => { const l = Math.hypot(x, y) || 1; return [x / l, y / l]; };
 
+/** Light of the street lamps on a road piece: 0 = lamps with darker road between, 1 = the even light of a motorway, 2 = no lamps, 3 = a tunnel. */
+export const lampKind = (e: Edge) => e.flags & EF.TUNNEL ? 3 : e.cls > 8 || e.flags & EF.UNPAVED ? 2 : e.cls <= 1 ? 1 : 0;
+/** What the lamp light of a piece fades to at each end, so the pieces that meet there agree: [a end, b end]. A dark lane counts only where it goes on as the same road, not where it meets a lit one from the side. */
+export function lampEnds(t: Tile) {
+  const at = new Map<number, number[]>(); for (const e of t.edges) for (const n of [e.a, e.b]) (at.get(n) ?? at.set(n, []).get(n)!).push(lampKind(e));
+  const level = (n: number) => { const l = at.get(n)!; return Math.max(0, ...l.length > 2 ? l.filter(k => k !== 2) : l); };
+  return (e: Edge): [number, number] => [level(e.a), level(e.b)];
+}
 export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | null = null): TileMeshes {
   const H = new HeightField(t);
   const road = new Builder({ aRoad: 4, aLane: 4, aMisc: 4 }), wall = new Builder({ aWall: 3 }) /* kind, metres along the road, height over the road or offset from its middle */, decal = new Builder({ uv: 2 });
@@ -81,11 +89,12 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
   const edgeCells = new Map<number, Edge[]>();
   for (const e of t.edges) { const s = new Set<number>(); for (let i = 1; i < e.x.length; i++) for (let a = Math.floor((Math.min(e.x[i], e.x[i - 1]) - t.ox - e.hw) / 50); a <= Math.floor((Math.max(e.x[i], e.x[i - 1]) - t.ox + e.hw) / 50); a++) for (let b = Math.floor((Math.min(e.y[i], e.y[i - 1]) - t.oy - e.hw) / 50); b <= Math.floor((Math.max(e.y[i], e.y[i - 1]) - t.oy + e.hw) / 50); b++) s.add(a * 100 + b); for (const k of s) (edgeCells.get(k) ?? edgeCells.set(k, []).get(k)!).push(e); }
 
+  const ends = lampEnds(t);
   for (const e of t.edges) {
     const st = stations(e, t, 14), under = new Set<Station>(), W = e.hw, base = road.count, unp = e.flags & EF.UNPAVED ? 1 : 0;
     // Lower classes sit a hair lower so a main road covers a side road at the junction.
     const lift = .03 - e.cls * .003 - (e.flags & EF.LINK ? .002 : 0);
-    const lit = e.cls <= 8 && !(e.flags & (EF.TUNNEL | EF.UNPAVED)) ? (e.id * 7 % 20) + 6 : -1;
+    const [la, lb] = ends(e), lit = lampKind(e) < 2 ? (e.id * 7 % 20) + 6 + 32 * la + 128 * lb : -1; /* place of the first lamp and the light at both ends */
     const zAt = (q: Station, lat: number) => { const c = terrainAt(t, q.x, q.y), w = Math.min(1, Math.abs(q.o) / .5), x = q.x + q.ty * lat, y = q.y - q.tx * lat; return (w >= 1 ? c : c * w + terrainAt(t, x, y) * (1 - w)) + q.o + lift; };
     const paint = paints(e) ? 1 : 0, flags = (e.flags & EF.ONEWAY ? 1 : 0) + (paint ? 2 : 0) + (unp ? 4 : 0) + (e.cls <= 1 ? 8 : 0) + (sigEdge.has(e.id + '_1') ? 16 : 0) + (sigEdge.has(e.id + '_-1') ? 32 : 0) + (e.flags & EF.TUNNEL ? 64 : 0) + (e.cls >= 8 ? 128 : 0);
     // Pieces of a motorway reach under each other at a joint, where their ends are not quite parallel.
