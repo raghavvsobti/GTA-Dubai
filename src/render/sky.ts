@@ -62,7 +62,7 @@ export function applySky(s: SkyState, dir: THREE.Vector3) { const u = skyU; u.uZ
 
 /** Night air over a city: warm and bright at the horizon, blue grey high up. From the desert it is a low dome where the city lies. y = height of the view, c = cosine to the sun. */
 export const NIGHT_AIR = /* glsl */`uniform vec3 uGlow,uDusk;uniform vec4 uTown;
-vec3 nightAir(vec3 d,float y,float c){ float h=length(d.xz),k=max(dot(d.xz,uTown.xy)/max(h,.001),0.); return uGlow*(uTown.z*(pow(1.-y,7.)+vec3(.17,.250,.44))+uTown.w*(.80-.62*uTown.z)*(.25+.75*k*k*k)*pow(1.-y,18.))+uDusk*(pow(c,3.)*pow(1.-y,9.)*.75+vec3(.03,.07,.20)*c*pow(1.-y,3.)); }`;
+vec3 nightAir(vec3 d,float y,float c){ float h=length(d.xz),k=max(dot(d.xz,uTown.xy)/max(h,.001),0.); return uGlow*(uTown.z*(pow(1.-y,7.)+uTown.z*.55*pow(1.-y,2.5)+vec3(.17,.250,.44))+uTown.w*(.80-.62*uTown.z)*(.25+.75*k*k*k)*pow(1.-y,18.))+uDusk*(pow(c,3.)*pow(1.-y,9.)*.75+vec3(.03,.07,.20)*c*pow(1.-y,3.)); }`;
 const NOISE = /* glsl */`float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float vn(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+1.),f.x),f.y);}`;
 /** One draw for air, sun, moon, clouds and lightning. reflection true is the copy that lights the world: no sun disc, ground below the horizon, and a low soft skyline, so glass towers mirror a city. */
