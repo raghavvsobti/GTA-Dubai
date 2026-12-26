@@ -99,7 +99,7 @@ def kiosk():
 
 
 def medical_hall():
-    W, D, H = 14, 9, 3.4; mat('flute', 0x7fa39b, .48, set='paint', max=2048); mat('seat', 0x2f7a7c, .42, set='leather', max=2048); mat('shell', 0xdfe0dc, .42, set='plastic', max=1024); green()
+    W, D, H = 14, 9, 3.4; mat('flute', 0x7fa39b, .48, set='paint', max=2048); mat('seat', 0x2f7a7c, .42, set='leather', max=2048); mat('shell', 0xdfe0dc, .42, set='plastic', max=1024); mat('passport', 0x1f3a63, .55, set='leather', bump=.5, max=1024); green()
     for n in ('sign_medical', 'door_1', 'door_2', 'door_3', 'poster_hands', 'poster_dunes', 'poster_steps'): mat('pic_' + n, 0xffffff, .55, pic=n)
     mat('emit_sign', 0xffffff, pic='sign_medical', power=1.25); [mat('screen_' + n, 0xffffff, power=p) for n, p in (('token', 1.5), ('desk', 1.1), ('kiosk', 1.3), ('c1', 1.5), ('c2', 1.5), ('c3', 1.5))]; mat('view_day', 0xffffff, pic='view_clinic', power=1.9)
     shell(W, D, H, holes_w=[(.30, D - .30, .04, 3.05)], holes_n=[(1.75, 2.75, 0, 2.2), (3.55, 4.55, 0, 2.2)], holes_e=[(6.8, 7.8, 0, 2.2)])
@@ -139,7 +139,7 @@ def medical_hall():
     with at(W / 2, -2.02, 1.52, -90): panel_pic('pic_door_3', .30, .30, .008)
     with at(W / 2 - .001, .55, 1.62, -90): frame('pic_poster_dunes', 1.8, 1.2, 'oak')
     with at(W / 2, 2.35, .95, -90): panel_pic('pic_poster_steps', 1.35, .76, .010)
-    with at(-3.86, D / 2, 1.18): panel_pic('pic_poster_hands', .42, .594, .004)
+    with at(-5.98, D / 2, 1.25): panel_pic('pic_poster_hands', .42, .594, .004)
     # glass front with a sliding door
     gx = -W / 2 - .08
     for i in range(7):
@@ -173,7 +173,13 @@ def medical_hall():
     with at(1.0, 1.55, 0): slab('teal', round_rect(0, -.42, .9, .06, .01), 0, .0012, 0, uv='world')
     for i, (x, y, p, s) in enumerate(((-3.7, -1.25, 'sit', 4), (-1.9, -1.25, 'sit', 11), (-4.3, -2.75, 'sit', 23), (1.45, -2.0, 'sit', 31))): person(i, x, y, 0, 90, p, s)
     person(7, 4.5, 3.35, 0, -90, 'stand', 15); person(8, 4.45, 1.45, 0, 90, 'stand', 47)
-    cam('a', (5.75, -3.55, 1.72), (-.35, 1.35, 1.18), 50); cam('b', (-.62, .72, 1.60), (1.40, 1.62, 1.42), 40); cam('c', (2.55, .66, 1.62), (.55, 1.62, 1.44), 40); cam('token', (-.6, -.2, 1.6), (-2.05, 3.3, 2.3), 38)
+    # the papers on the desk, the receptionist behind it, the visitor first at the machine
+    with at(1.0, 2.16, 1.036):
+        with moving('papers', air=.4): slab('paper', round_rect(.10, .03, .210, .297, .001), .0002, .0012, .0002, uv='world'); slab('paper', [(.10 + math.cos(.14) * x - math.sin(.14) * y, .025 + math.sin(.14) * x + math.cos(.14) * y) for x, y in ((-.105, -.1485), (.105, -.1485), (.105, .1485), (-.105, .1485))], .0015, .0006, .0001, uv='world'); slab('passport', round_rect(.07, -.02, .088, .125, .006), .0023, .005, .0015)
+    go('start', 'clerk', .95, 2.78, -90, 'stand'); go('start', 'hero', 1.0, 1.48, 90, 'stand'); go('token', 'hero', -1.98, 1.26, 110, 'stand'); go('form', 'hero', 1.0, 1.60, 90, 'stand')
+    hand('token', 'R', (-2.09, 1.70, 1.24), (-.31, .85, -.35), (-.1, -.35, -.93)); gaze('token', 'hero', (-2.20, 1.88, 1.17))
+    hand('form', 'R', (1.16, 1.99, 1.075), (-.25, .95, -.18), (0, -.15, -1)); hand('form', 'L', (.88, 2.52, 1.085), (.35, -.92, -.2), (0, .15, -1), 'clerk'); gaze('form', 'hero', (1.08, 2.17, 1.05)); gaze('form', 'clerk', (1.08, 2.17, 1.05))
+    cam('a', (5.75, -3.55, 1.72), (-.35, 1.35, 1.18), 50); cam('b', (.18, 3.05, 1.64), (.98, 1.40, 1.38), 40); cam('c', (1.72, .72, 1.68), (.98, 2.70, 1.38), 42); cam('token', (-.36, .52, 1.66), (-2.0, 2.15, 1.60), 58); cam('form', (-.45, 1.15, 1.62), (1.05, 2.18, 1.13), 46)
     finish('medical-hall', (-W / 2, -D / 2, 0, W / 2, D / 2, H), (1.0, 1.55, 0, 90), range=5, exposure=1.0, bloom=.25, probe=(.2, -.6, 1.7), world=(.35, .45, .6))
 
 
@@ -181,7 +187,7 @@ def office_chair():
     """Swivel chair, sits towards +y... turned by at()."""
     for i in range(5):
         a = i * 2 * pi / 5; tube('alu', path([(0, 0, .10), (math.cos(a) * .15, math.sin(a) * .15, .095), (math.cos(a) * .29, math.sin(a) * .29, .065)], .04), .018, 10); cyl('rubber', math.cos(a) * .29 - .012, math.sin(a) * .29, .028, .028, .024, 18, .004, 'x')
-    cyl('chrome', 0, 0, .10, .025, .30, 20); box('dark', 0, 0, .39, .20, .20, .03, .008); cushion('seat', 0, .02, .415, .48, .46, .07, .03, .012, 9)
+    cyl('chrome', 0, 0, .10, .025, .30, 20); box('dark', 0, 0, .39, .20, .20, .03, .008); cushion('seat', 0, .02, .398, .48, .46, .07, .03, .012, 9)
     tube('dark', path([(0, -.08, .40), (0, -.27, .42), (0, -.30, .62)], .06), .02, 10)
     with at(0, -.265, .56, tilt=(-8, 'X')): cushion('seat', 0, 0, 0, .44, .06, .46, .028, .012, 9)
     for s in (-1, 1): tube('dark', path([(s * .16, 0, .405), (s * .285, 0, .42), (s * .285, 0, .62)], .04), .013, 10); cushion('dark', s * .285, .02, .62, .07, .24, .028, .012, .002, 5)
@@ -279,7 +285,7 @@ def trolley(w=.55, d=.42):
 
 
 def clinic_mats():
-    mat('front', 0xe3e6e2, .38, set='paint', bump=.5, max=1024); mat('chair', 0x2b6f79, .38, set='leather', max=2048); mat('pad_white', 0xe8ecec, .5, set='leather', bump=.4, max=1024); mat('tube_clear', 0xdfe8ea, .12); mat('glove', 0x6f9fd0, .5); mat('sharps', 0xf0bd1e, .38, set='plastic', max=1024); mat('cloth', 0x8fb9b4, .9, set='fabric', two=True, max=1024); mat('emit_strip', 0xfff1da, power=6); mat('boards', 0xf0efea, .86, set='ceiling', max=2048); mat('vinyl', 0xb9bfb8, .30, set='vinyl', mirror=1, max=2048); mat('wtile', 0xe9ece8, .14, set='wall_tile', max=2048); mat('blind', 0xf2f0ea, .7, two=True)
+    mat('front', 0xe3e6e2, .38, set='paint', bump=.5, max=1024); mat('chair', 0x2b6f79, .38, set='leather', max=2048); mat('pad_white', 0xe8ecec, .5, set='leather', bump=.4, max=1024); mat('tube_clear', 0xdfe8ea, .12); mat('glove', 0x6f9fd0, .5); mat('sharps', 0xf0bd1e, .38, set='plastic', max=1024); mat('cloth', 0x8fb9b4, .9, set='fabric', two=True, max=1024); mat('emit_strip', 0xfff1da, power=6); mat('boards', 0xf0efea, .86, set='ceiling', max=1024); mat('vinyl', 0xb9bfb8, .30, set='vinyl', mirror=1, max=2048); mat('wtile', 0xe9ece8, .14, set='wall_tile', max=2048); mat('blind', 0xf2f0ea, .7, two=True)
     for n, c in dict(cap_red=0xc0392f, cap_violet=0x7a4c9c, cap_gold=0xd6a02c, cap_blue=0x3c79c0).items(): mat(n, c, .36)
 
 
@@ -316,7 +322,7 @@ def blood_room():
     with at(X1 - .32, Y1 - .34, 0): fridge()
     # seat, stool, trolley
     with at(1.05, .25, 0, 90): draw_chair()
-    with at(.62, 1.30): stool()
+    with at(.68, 1.10): stool()
     with at(1.34, 1.30, 0, 0): trolley()
     with at(1.20, 1.30, .814): sharps()
     with at(1.42, 1.22, .814, 12): tube_rack(5, 2)
@@ -336,15 +342,15 @@ def blood_room():
     ceiling_bits(H, [(.1, .1, 'spr'), (-.4, 1.2, 'smoke')])
     # what the nurse does: band, then the plaster on the back of the hand
     with at(1.05, .25, 0, 90):
-        with moving('band', air=.25): a = np.linspace(0, 2 * pi, 28, endpoint=False); rings('band', [[(.330 + r * math.cos(t), y, .822 + r * .94 * math.sin(t)) for t in a] for y, r in ((.222, .046), (.225, .050), (.245, .050), (.248, .046))], caps=(False, False))
+        with moving('band', air=.25): a = np.linspace(0, 2 * pi, 28, endpoint=False); rings('band', [[(.320 + (r + .002) * math.cos(t), y, .827 + (r - .006) * math.sin(t)) for t in a[::-1]] for y, r in ((.156, .048), (.158, .0515), (.182, .0515), (.184, .048))], caps=(False, False))
         with moving('plaster', air=.25):
             for m, hw, hl, dz in (('plaster', .010, .027, 0), ('pad_dot', .0092, .009, .0006)):
-                R = [[(.333 + x, .388 + y, .8415 + dz - 12 * x * x + .12 * y) for x in np.linspace(-hl, hl, 9)] for y in np.linspace(-hw, hw, 3)]; me = bpy.data.meshes.new('pl'); me.from_pydata([q for r in R for q in r], [], [(i * 9 + j, i * 9 + j + 1, (i + 1) * 9 + j + 1, (i + 1) * 9 + j) for i in range(2) for j in range(8)]); me.update(); import rooms_kit as K; K._add(me, m, uv=[(0, 0)] * 64)
+                R = [[(.330 + x, .330 + y, .8342 + dz - 11 * x * x) for x in np.linspace(-hl, hl, 9)] for y in np.linspace(-hw, hw, 3)]; me = bpy.data.meshes.new('pl'); me.from_pydata([q for r in R for q in r], [], [(i * 9 + j, i * 9 + j + 1, (i + 1) * 9 + j + 1, (i + 1) * 9 + j) for i in range(2) for j in range(8)]); me.update(); import rooms_kit as K; K._add(me, m, uv=[(0, 0)] * 64)
     for st in ('cushion', 'tourniquet', 'sample', 'plaster'): hand(st, 'R', (.76, .578, .812), (-1, .02, .16), (-.16, 0, -1))
-    hand('tourniquet', 'R', (.60, .80, .86), (.5, -.9, -.2), (0, 0, -1), 'clerk'); hand('tourniquet', 'L', (.90, .80, .86), (-.5, -.9, -.2), (0, 0, -1), 'clerk')
-    for st in ('sample', 'plaster'): hand(st, 'R', (.595, .755, .885), (.35, -1, -.22), (0, 0, -1), 'clerk'); hand(st, 'L', (.885, .755, .89), (-.3, -1, -.2), (.1, 0, -1), 'clerk')
-    [gaze(n, 'clerk', (.68, .58, .84)) for n in ('tourniquet', 'sample', 'plaster')]; [gaze(n, 'hero', (.70, .58, .84)) for n in ('cushion', 'plaster')]; go('sit', 'hero', 1.05, .25, 180, 'sit'); go('sit', 'clerk', .62, 1.30, -90, 'sit')
-    cam('a', (-1.62, -1.42, 1.62), (.62, .85, 1.02), 52); cam('b', (-1.45, 1.20, 1.48), (.45, .22, 1.12), 44); cam('c', (-1.15, -1.15, 1.52), (.45, 1.15, 1.20), 42); [cam(n, (.06, .16, 1.32), (.78, .66, .84), 40) for n in ('cushion', 'sample', 'plaster')]
+    hand('tourniquet', 'R', (.66, .73, .90), (.75, -.65, -.25), (0, -.2, -1), 'clerk'); hand('tourniquet', 'L', (.96, .74, .90), (-.45, -.85, -.25), (0, -.2, -1), 'clerk')
+    for st in ('sample', 'plaster'): hand(st, 'R', (.60, .72, .89), (.5, -.82, -.28), (.2, -.2, -1), 'clerk'); hand(st, 'L', (.88, .72, .90), (-.35, -.9, -.25), (0, -.2, -1), 'clerk')
+    [gaze(n, 'clerk', (.68, .58, .84)) for n in ('tourniquet', 'sample', 'plaster')]; [gaze(n, 'hero', (.70, .58, .84)) for n in ('cushion', 'plaster')]; go('sit', 'hero', 1.05, .25, 180, 'sit'); go('sit', 'clerk', .68, 1.10, -90, 'sit')
+    cam('a', (-1.62, -1.42, 1.62), (.62, .85, 1.02), 52); cam('b', (-1.45, 1.20, 1.48), (.45, .22, 1.12), 44); cam('c', (-1.15, -1.15, 1.52), (.45, 1.15, 1.20), 42); [cam(n, (-.30, .05, 1.58), (.76, .72, .98), 45) for n in ('cushion', 'tourniquet', 'sample', 'plaster')]
     finish('blood-room', (X0, Y0, 0, X1, Y1, H), (0, 0, 0, 90), range=4, exposure=1., bloom=.15, probe=(-.2, .1, 1.5))
 
 
@@ -429,7 +435,7 @@ def xray_room():
     slab('teal', [(-.24, -.30), (.14, -.30), (.14, .30), (-.24, .30)], 0, .0012, 0, uv='world'); [slab('paper', [(x + .02 + .075 * math.cos(a) * 1.55, y + .036 * math.sin(a)) for a in np.linspace(0, 2 * pi, 20, endpoint=False)], .0012, .0004, 0) for x in (.02,) for y in (-.09, .09)]
     go('stand', 'hero', .66, 0, 0, 'stand'); go('stand', 'clerk', .02, .72, -35, 'talk'); go('hold', 'hero', .66, 0, 0, 'stand'); go('hold', 'clerk', (wx0 + wx1) / 2 - .05, Y0 - 1.0, 90, 'stand'); go('done', 'hero', 0, 0, 180, 'listen'); go('done', 'clerk', -1.1, .55, -25, 'talk')
     for st in ('stand', 'hold'): [hand(st, k, (.90, -s * .325, 1.235), (.25, 0, 1), (-s * .2, s * 1., 0)) for k, s in (('L', -1), ('R', 1))]
-    cam('a', (-2.52, 1.72, 1.70), (-.10, -.32, 1.12), 56); cam('b', (.72, 1.62, 1.55), (-.42, -.05, 1.28), 46); cam('c', (.72, -1.18, 1.56), (-1.05, .15, 1.30), 46); cam('stand', (-.75, 1.62, 1.62), (.55, -.15, 1.28), 44); cam('hold', (-2.0, 1.66, 1.62), (-.85, -.75, 1.30), 52); cam('done', (.95, 1.45, 1.58), (-.55, .10, 1.30), 50)
+    cam('a', (-2.52, 1.72, 1.70), (-.10, -.32, 1.12), 56); cam('b', (.72, 1.62, 1.55), (-.42, -.05, 1.28), 46); cam('c', (.72, -1.18, 1.56), (-1.05, .10, 1.26), 46); cam('stand', (-1.95, 1.05, 1.62), (.50, .18, 1.22), 46); cam('hold', (-2.0, 1.66, 1.62), (-.85, -.75, 1.30), 52); cam('done', (.95, 1.45, 1.58), (-.55, .10, 1.30), 50)
     finish('xray-room', (X0, Y0, 0, X1, Y1, H), (0, 0, 0, 0), range=5, exposure=1., bloom=.35, probe=(-.6, .5, 1.5))
 
 
@@ -447,7 +453,7 @@ def bench(w):
 
 
 def id_counter():
-    X0, X1, Y0, Y1, H = -4.2, 3.8, -3.6, 3.0, 3.2; W, D, cx, cy = X1 - X0, Y1 - Y0, (X0 + X1) / 2, (Y0 + Y1) / 2; clinic_mats(); green(); mat('walnut', 0x7b5638, .42, set='oak'); mat('sand', 0xd9cbb2, .7, set='paint', max=2048); mat('seat', 0xb08a5a, .45, set='leather', max=2048); mat('shell', 0x303538, .45, set='plastic', max=1024); mat('flute', 0xcdb893, .5, set='paint', max=2048); mat('emit_glass', 0x0b2a16, power=1.); mat('back_photo', 0xe4e6e6, .85, set='paint', bump=.3, max=1024); mat('passport', 0x1f3a63, .55, set='leather', bump=.5, max=1024); mat('id_card', 0xdfe9ec, .25)
+    X0, X1, Y0, Y1, H = -4.2, 3.8, -3.6, 3.0, 3.2; W, D, cx, cy = X1 - X0, Y1 - Y0, (X0 + X1) / 2, (Y0 + Y1) / 2; clinic_mats(); green(); mat('walnut', 0x7b5638, .42, set='oak'); mat('honey', 0xb58d62, .46, set='oak'); mat('sand', 0xd9cbb2, .7, set='paint', max=2048); mat('seat', 0xb08a5a, .45, set='leather', max=2048); mat('shell', 0x303538, .45, set='plastic', max=1024); mat('flute', 0xcdb893, .5, set='paint', max=2048); mat('emit_glass', 0x0b2a16, power=1.); mat('back_photo', 0xe4e6e6, .85, set='paint', bump=.3, max=1024); mat('passport', 0x1f3a63, .55, set='leather', bump=.5, max=1024); mat('id_card', 0xdfe9ec, .25)
     mat('emit_sign', 0xffffff, pic='sign_id', power=1.25); [mat(f'screen_{n}', 0xffffff, power=1.35) for n in ('scan', 'desk', 'pad', 'c1', 'c2', 'c3', 'queue')]; mat('pic_dunes', 0xffffff, .55, pic='poster_dunes')
     with at(cx, cy): shell(W, D, H, holes_s=[(3.9, 7.1, .04, 2.7)], holes_e=[(4.995, 6.005, 0, 2.17)], walls=dict(n='sand')); slab('ceil', [(-W / 2, -D / 2), (W / 2, -D / 2), (W / 2, D / 2), (-W / 2, D / 2)], H, .1, r=0, uv='world')
     # ceiling: two light rings over the hall, a wooden field over the counter
@@ -466,11 +472,11 @@ def id_counter():
         with at(x + .46, 1.12, .745, 180): keyboard(.38, .12)
         with at(x + .16, 1.13, .745): mouse()
         with at(x - .62, 1.0, .745): desk_things(i + 3)
-        with at(x, 1.98, 0, 180): office_chair()
+        with at(x, 1.98 if abs(x) < 1 else 1.70, 0, 180): office_chair()
         with at(x, .92, 2.42): slab_v('dark', .62, .30, .03, .005, .008); card(f'screen_c{i + 1}', [(-.30, -.0158, .01), (.30, -.0158, .01), (.30, -.0158, .29), (-.30, -.0158, .29)]); [tube('black_metal', [(s * .22, 0, .30), (s * .22, 0, H - 2.42)], .004, 6) for s in (-1, 1)]
         with at(x, .50, 1.036): biometrics(i == 1)
     # back wall
-    with at(X0 + .30, Y1 - .012): wood_slats('walnut', 7.4, 2.72, .06, .034, .024)
+    with at(X0 + .30, Y1 - .012): wood_slats('honey', 7.4, 2.72, .06, .034, .024)
     box('alu', cx, Y1 - .02, 2.72, 7.45, .06, .012, .002, 1); area((cx, Y1 - .10, 2.77), (7.2, .05), 13, lin_of('emit_cove'), (math.radians(20), 0, 0)); box('emit_cove', cx, Y1 - .035, 2.735, 7.3, .012, .006, 0)
     with at(-.2, Y1 - .036, 1.98): slab_v('white_plastic', 4.0, .46, .05, .008, .012); card('emit_sign', [(-1.99, -.0262, .012), (1.99, -.0262, .012), (1.99, -.0262, .447), (-1.99, -.0262, .447)])
     with at(-3.2, Y1 - .05, 0): cabinets(5.9, .42, 12, 'quartz', 'front', .80)
@@ -498,10 +504,10 @@ def id_counter():
     for i in range(N - 1): a, b = i / (N - 1), (i + 1) / (N - 1); uv += [(1 - b, 0), (1 - a, 0), (1 - a, 1), (1 - b, 1)]
     import rooms_kit as K; K._add(me, 'view_day', uv=uv); box('stone_out', X0 + 2.5, gy - 1.6, -.12, 7, 3, .1, 0)
     area((X0 + 2.5, gy - .2, 1.4), (3.1, 2.6), 3.2, (.93, .97, 1.), (math.radians(90), 0, 0)); sun((.35, .72, -.60), 5., soft=.8)
-    for i, (x, y, t, p, s) in enumerate(((-3.45, -1.55, 90, 'sit', 6), (-2.25, -2.65, 90, 'sit', 27), (2.0, -3.12, 90, 'sit', 19), (-2.3, -.02, 90, 'stand', 33), (-2.3, 1.62, -90, 'sit', 15), (2.3, 1.62, -90, 'sit', 44), (.55, -2.35, 95, 'text', 52))): person(i, x, y, 0, t, p, s)
+    for i, (x, y, t, p, s) in enumerate(((-3.45, -1.55, 90, 'sit', 6), (-2.25, -2.65, 90, 'sit', 27), (2.0, -3.12, 90, 'sit', 19), (-2.3, -.02, 90, 'stand', 33), (-2.3, 1.68, -90, 'sit', 15), (2.3, 1.68, -90, 'sit', 44), (.55, -2.35, 95, 'text', 52))): person(i, x, y, 0, t, p, s)
     # hands: right hand on the scanner, pen on the pad, card
-    hand('passport', 'R', (.10, .46, 1.10), (-.1, 1, .05), (-.2, 0, -1)); g = (.205, .485, 1.182); hand('fingers', 'R', g, (0, 1, -.10), (0, -.05, -1)); [hand(f'fingers-{i}', 'R', g, (0, 1, -.10), (0, -.05, -1)) for i in range(1, 5)]; [hand(n, 'R', (.27, .47, 1.20), (-.25, 1, -.05), (-.75, 0, -.66)) for n in ('fingers-5', 'hand-thumb')]; hand('sign', 'R', (.52, .46, 1.115), (-.35, 1, -.22), (-.6, 0, -.8)); hand('cream', 'R', (.10, .42, 1.18), (-.5, 1, 0), (-.8, 0, .3)); hand('cream', 'L', (-.06, .42, 1.18), (.5, 1, 0), (.8, 0, .3)); hand('card', 'R', (.08, .47, 1.10), (-.1, 1, .05), (-.2, 0, -1))
-    cam('a', (2.75, -2.35, 1.72), (-.20, .75, 1.20), 46); cam('b', (.60, 2.05, 1.62), (-.08, .15, 1.36), 46); cam('c', (-.95, -.50, 1.62), (.0, 1.15, 1.40), 46); [cam(n, (-.46, .04, 1.60), (.16, .64, 1.12), 44) for n in ('passport', 'fingers', 'cream', 'card')]; gaze('look', 'hero', (-.44, .60, 1.67)); [gaze(n, 'hero', (.18, .60, 1.15)) for n in ('passport', 'fingers', 'cream', 'card')]; gaze('sign', 'hero', (.53, .56, 1.06)); [gaze(n, 'clerk', (.15, .60, 1.12)) for n in ('passport', 'fingers', 'card', 'sign')]; cam('look', (-.42, 1.02, 1.66), (.03, 0, 1.58), 40); cam('sign', (.98, -.02, 1.62), (.46, .58, 1.08), 42)
+    hand('passport', 'R', (.095, .375, 1.082), (-.62, .77, -.12), (-.1, -.1, -1)); g = (.205, .485, 1.182); hand('fingers', 'R', g, (0, 1, -.10), (0, -.05, -1)); [hand(f'fingers-{i}', 'R', g, (0, 1, -.10), (0, -.05, -1)) for i in range(1, 5)]; [hand(n, 'R', (.27, .47, 1.20), (-.25, 1, -.05), (-.75, 0, -.66)) for n in ('fingers-5', 'hand-thumb')]; hand('sign', 'R', (.52, .46, 1.115), (-.35, 1, -.22), (-.6, 0, -.8)); hand('cream', 'R', (.10, .42, 1.18), (-.5, 1, 0), (-.8, 0, .3)); hand('cream', 'L', (-.06, .42, 1.18), (.5, 1, 0), (.8, 0, .3)); hand('card', 'R', (.115, .345, 1.08), (-.62, .77, -.12), (-.1, -.1, -1))
+    cam('a', (2.75, -2.35, 1.72), (-.20, .75, 1.20), 46); cam('b', (.60, 2.05, 1.62), (-.08, .15, 1.36), 46); cam('c', (-.66, -.80, 1.64), (.05, 1.15, 1.38), 44); [cam(n, (-.48, .00, 1.66), (.08, .55, 1.02), 47) for n in ('passport', 'fingers', 'cream', 'card')]; gaze('look', 'hero', (-.44, .60, 1.67)); [gaze(n, 'hero', q) for n, q in (('passport', (0, .48, 1.04)), ('fingers', (.18, .60, 1.15)), ('cream', (.18, .60, 1.15)), ('card', (.02, .46, 1.04)))]; gaze('sign', 'hero', (.53, .56, 1.06)); [gaze(n, 'clerk', (.15, .60, 1.12)) for n in ('passport', 'fingers', 'card', 'sign')]; cam('look', (-.42, 1.02, 1.66), (.03, 0, 1.58), 40); cam('sign', (.98, -.02, 1.64), (.44, .54, 1.01), 44)
     finish('id-counter', (X0, Y0, 0, X1, Y1, H), (0, 0, 0, 90), range=5, exposure=1., bloom=.25, probe=(0, -.7, 1.7), world=(.30, .38, .5))
 
 

@@ -85,7 +85,7 @@ function patch(m: THREE.MeshStandardMaterial, k: Kind, u: Record<string, { value
     Object.assign(s.uniforms, u); let f = s.fragmentShader; const put = (a: string, b: string) => { if (!f.includes(a)) throw new Error('three.js changed its shader: ' + a); f = f.replace(a, () => b); };
     put('#include <clipping_planes_pars_fragment>', '#include <clipping_planes_pars_fragment>\n' + PARS); put('#include <logdepthbuf_fragment>', '#include <logdepthbuf_fragment>\nrWorld=((vec4(-vViewPosition,1.)-viewMatrix[3])*viewMatrix).xyz;');
     if (k.tiled) {
-      put('#include <map_fragment>', 'nra=texture2D(normalMap,vNormalMapUv);diffuseColor.rgb*=texture2D(map,vMapUv).rgb/uMean;if(uMacro>0.){float big=grey(texture2D(map,vMapUv.yx*.173+.37).rgb/uMean);diffuseColor.rgb*=mix(1.,big,uMacro);}');
+      put('#include <map_fragment>', 'nra=texture2D(normalMap,vNormalMapUv);diffuseColor.rgb*=texture2D(map,vMapUv).rgb/uMean;if(uMacro>0.){float big=grey(textureLod(map,vMapUv.yx*.173+.37,4.5).rgb/uMean);diffuseColor.rgb*=mix(1.,big,uMacro);}');
       put('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(roughness*nra.b/uRough,.03,1.);'); put('#include <normal_fragment_maps>', 'vec3 mapN=vec3((nra.xy*2.-1.)*normalScale,0.);mapN.z=sqrt(max(0.,1.-dot(mapN.xy,mapN.xy)));normal=normalize(tbn*mapN);');
       put('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=nra.a;reflectedLight.indirectSpecular*=nra.a;');
     }
