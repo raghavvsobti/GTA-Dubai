@@ -17,7 +17,7 @@ import type { LaneAdvice, Maneuver, ManeuverKind } from '../core/guidance';
 export type Lang = 'en' | 'ar' | 'hi';
 export type Screen =
   | 'loading' | 'onboarding' | 'menu' | 'map' | 'missions' | 'places' | 'garage' | 'showroom' | 'property' | 'school' | 'progress'
-  | 'daily' | 'track' | 'out' | 'create' | 'scene' | 'card' | 'phone' | 'theory' | 'settings' | 'driving' | 'paused' | 'results' | 'replay' | 'error';
+  | 'daily' | 'track' | 'out' | 'explore' | 'create' | 'scene' | 'card' | 'phone' | 'theory' | 'settings' | 'driving' | 'paused' | 'results' | 'replay' | 'error';
 export type Mode = 'free' | 'navigate' | 'commute' | 'school' | 'assessment' | 'mission' | 'memory' | 'hazard' | 'parking' | 'explore';
 export type CameraMode = 'cockpit' | 'chase' | 'bonnet' | 'bumper' | 'top' | 'free';
 export type Weather = 'clear' | 'clouds' | 'overcast' | 'drizzle' | 'rain' | 'storm' | 'haze' | 'fog' | 'dust' | 'sandstorm';
@@ -42,7 +42,7 @@ export interface Hud {
     kind: ManeuverKind; dist: number; exitNo: number; ref: string; toward: string[]; road: string; lanes: LaneAdvice | null; shift: number; shiftUrgent: boolean;
     after: ManeuverKind | null; remaining: number; eta: number; offRoute: boolean; /** hidden in memory mode and at high commute familiarity */ hidden: boolean;
   };
-  score: number; /** nothing is counted in this drive: Explore mode or the look ahead of the story. No score, no coach, the limit is information only */ explore?: boolean; coach: Coach[]; signal: null | { state: 'red' | 'amber' | 'green'; dist: number };
+  score: number; /** nothing is counted in this drive: Explore mode or the look ahead of the story. No score, no coach, the limit is information only */ explore?: boolean; /** an Explore drive: the pause menu offers fast travel */ travel?: boolean; coach: Coach[]; signal: null | { state: 'red' | 'amber' | 'green'; dist: number };
   parking: null | { dist: number; angle: number; inside: boolean; hold: number };
   /** what the yard says, null elsewhere */ yard: null | { task: YardTask; title: string; text: string; tries: number; score: number; test: boolean; /** the yard is not on the real map, no official product */ note?: string; at?: number; of?: number; /** seconds */ left?: number; /** km/h to reach, 0 = none */ speed?: number; result?: YardOutcome | null };
   /** set while the car is in R. picture = the rear camera works on this device; zones = metres to the next thing, left, middle, right as the driver sees them, Infinity = free */ rear: null | { picture: boolean; zones: Zones | null; front: Zones | null };
@@ -145,6 +145,8 @@ export interface GameApi {
   startFree(at?: PlacePoint): Promise<void>;
   /** Explore Dubai: no rules, no score, no fines, no rewards. Open without a licence and without the story. What is left out stays as it was in the last call: place (first the Burj Khalifa), car (first your own or the first of the list), hour (first dusk) and weather (first clear). During a drive it is the fast travel. */
   explore(o?: { at?: PlacePoint; car?: string; hour?: number; weather?: Weather }): Promise<void>;
+  /** Opens the map to choose the place of an Explore drive. The next start from the map is that drive. */
+  explorePick(): void;
   /** The circuit of the map, null while the map has none. */ readonly circuit: Circuit | null;
   /** A track day: the car waits before the start line. */ startTrack(): Promise<void>;
   resume(): void; pause(): void; endDrive(): void; restart(): void; resetCar(): void;

@@ -8,10 +8,10 @@ const SHOWN: Action[] = ['throttle', 'brake', 'left', 'right', 'indicatorLeft', 
 
 export function Pause() {
   const { api, tr, open, input } = useUi(), s = useStore(api.settings);
-  const row = (k: 'm_map' | 'restart' | 'put_back' | 'm_settings' | 'end_drive', ic: 'pin' | 'restart' | 'reset' | 'settings' | 'exit', go: () => void) => <button type="button" class="pause-row" onClick={go}><Icon n={ic} size={24} /><b>{tr(k)}</b></button>;
+  const row = (k: 'm_map' | 'restart' | 'put_back' | 'm_settings' | 'end_drive' | 'x_travel', ic: 'pin' | 'restart' | 'reset' | 'settings' | 'exit' | 'free', go: () => void) => <button type="button" class="pause-row" onClick={go}><Icon n={ic} size={24} /><b>{tr(k)}</b></button>;
   return <main class="pause"><nav class="pause-menu" aria-label={tr('paused')}><h1>{tr('paused')}</h1>
     <Btn look="go" ic="play" onClick={() => api.resume()} data-back>{tr('resume')}</Btn>
-    {row('m_map', 'pin', () => open('map'))}{row('put_back', 'reset', () => { api.resetCar(); api.resume(); })}{row('restart', 'restart', () => api.restart())}{row('m_settings', 'settings', () => open('settings'))}{row('end_drive', 'exit', () => api.endDrive())}
+    {api.hud.travel && row('x_travel', 'free', () => open('explore', 'travel'))}{row('m_map', 'pin', () => open('map'))}{row('put_back', 'reset', () => { api.resetCar(); api.resume(); })}{row('restart', 'restart', () => api.restart())}{row('m_settings', 'settings', () => open('settings'))}{row('end_drive', 'exit', () => api.endDrive())}
   </nav>
     {input === 'keyboard' && <section class="glass pause-keys" aria-label={tr('controls')}><ul>{SHOWN.map(a => <li key={a}><span>{tr(`act_${a}`)}</span><span class="caps" dir="ltr">{s.keys[a].slice(0, 2).map(k => <kbd key={k}>{keyName(k)}</kbd>)}</span></li>)}</ul></section>}
   </main>;
