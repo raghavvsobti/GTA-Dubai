@@ -10,6 +10,7 @@ import type { LifeState, Way } from './life';
 import type { Zones } from '../core/sensors';
 import type { Station } from './play/stations';
 import type { DailyScore, PlayState, Window } from './play/daily';
+import type { Fixed } from './sky/live';
 import type { SkyState } from './sky/clock';
 import type { LaneAdvice, Maneuver, ManeuverKind } from '../core/guidance';
 
@@ -138,7 +139,9 @@ export interface GameApi {
   plan(from: PlacePoint | null, to: PlacePoint, via: PlacePoint[], opt: RouteOptions): Route[];
   previewMission(id: string): Promise<MissionPreview | null>;
   previewTrip(from: PlacePoint | null, to: PlacePoint, route: Route, mode: Mode): MissionPreview;
-  start(o: { mode: Mode; mission?: string; from?: PlacePoint | null; to?: PlacePoint; route?: Route; commute?: string; /** the waiting part of the story */ story?: boolean; /** a track day */ track?: boolean }): Promise<void>;
+  start(o: { mode: Mode; mission?: string; from?: PlacePoint | null; to?: PlacePoint; route?: Route; commute?: string; /** the waiting part of the story */ story?: boolean; /** a track day */ track?: boolean; /** hour and weather of this drive, instead of the usual ones */ sky?: Fixed }): Promise<void>;
+  /** Hour and weather of your choice while you drive. The weather comes over in eight seconds. null = the world clock again. */
+  setSky(sky: Fixed | null): void;
   startFree(at?: PlacePoint): Promise<void>;
   /** The circuit of the map, null while the map has none. */ readonly circuit: Circuit | null;
   /** A track day: the car waits before the start line. */ startTrack(): Promise<void>;
