@@ -2,6 +2,7 @@ import earcut from 'earcut';
 import { EF, type Edge, type Tile, type Building } from '../core/types';
 import { laneCentre, terrainAt } from '../core/world';
 import { paints } from '../core/mesh-paint';
+import { DECK } from '../core/roadside';
 
 /** Plain buffers. Built in a worker, uploaded on the main thread. x east, y up, z south, relative to the tile corner. */
 export interface Geo { pos: Float32Array; nor?: Float32Array; idx: Uint32Array; attrs: Record<string, { size: number; data: Float32Array }>; box: [number, number, number, number, number, number] }
@@ -73,7 +74,7 @@ const norm = (x: number, y: number): [number, number] => { const l = Math.hypot(
 
 export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | null = null): TileMeshes {
   const H = new HeightField(t);
-  const road = new Builder({ aRoad: 4, aLane: 4, aMisc: 4 }), wall = new Builder({ aWall: 2 }), decal = new Builder({ uv: 2 });
+  const road = new Builder({ aRoad: 4, aLane: 4, aMisc: 4 }), wall = new Builder({ aWall: 3 }) /* kind, metres along the road, height over the road or offset from its middle */, decal = new Builder({ uv: 2 });
   const sigEdge = new Map<string, number>(); for (const s of t.signals) for (const a of s.ap) sigEdge.set(a.edge + '_' + a.dir, a.s);
 
   const edgeCells = new Map<number, Edge[]>();
@@ -96,7 +97,7 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
   }
 
   function structure(e: Edge, st: Station[], W: number, zAt: (q: Station, l: number) => number) {
-    const tun = !!(e.flags & (EF.TUNNEL | EF.COVERED)), hR = 5.6;
+    const tun = !!(e.flags & (EF.TUNNEL | EF.COVERED)), hR = 5.6, inside = Math.hypot(e.x[0] + 1100, e.y[0] + 1700) < 600 ? 2.3 : 2; // the tunnel at the Trade Centre has a painted wall
     /** A tunnel roof stays under the ground above it where 4.5 m of air remain. */ const roofAt = (z: number, x: number, y: number) => Math.max(z + 4.5, Math.min(z + hR, terrainAt(t, x, y) - .15));
     for (const side of [-1, 1]) {
       for (let i = 0; i < st.length - 1; i++) {
@@ -107,18 +108,20 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
         if (joins(e, (x0 + x1) / 2 + a.ty * side * .8, (y0 + y1) / 2 - a.tx * side * .8, (a.o + b.o) / 2)) continue;
         const nx = a.ty * side, nz = a.tx * side, th = .35, k = (n: number) => [n, a.s];
         const face = (X0: number, Y0: number, X1: number, Y1: number, lo0: number, lo1: number, hi0: number, hi1: number, sx: number, kind: number) => {
-          const n = [nx * sx, 0, nz * sx], v = wall.count; const F = (x: number, z: number, y: number, s: number) => wall.v(x, z, -y, n[0], n[1], n[2], { aWall: [kind, s] });
-          F(X0, lo0, Y0, a.s); F(X1, lo1, Y1, b.s); F(X1, hi1, Y1, b.s); F(X0, hi0, Y0, a.s);
+          const n = [nx * sx, 0, nz * sx], v = wall.count; const F = (x: number, z: number, y: number, s: number, h: number) => wall.v(x, z, -y, n[0], n[1], n[2], { aWall: [kind, s, z - h] });
+          F(X0, lo0, Y0, a.s, z0); F(X1, lo1, Y1, b.s, z1); F(X1, hi1, Y1, b.s, z1); F(X0, hi0, Y0, a.s, z0);
           if (side * sx > 0) wall.quad(v, v + 1, v + 2, v + 3); else wall.quad(v + 1, v, v + 3, v + 2);
         };
         const ox0 = x0 + nx * th, oy0 = y0 - nz * th, ox1 = x1 + nx * th, oy1 = y1 - nz * th; void k;
         if (dn <= -.3 && (tun || up <= .3)) {
           const top0 = tun ? roofAt(z0, x0, y0) : g0 + .9, top1 = tun ? roofAt(z1, x1, y1) : g1 + .9;
-          face(x0, y0, x1, y1, z0 - .1, z1 - .1, top0, top1, -1, tun ? 2 : 1);
+          face(x0, y0, x1, y1, z0 - .1, z1 - .1, top0, top1, -1, tun ? inside : 1);
           if (!tun) { face(ox0, oy0, ox1, oy1, g0 - .3, g1 - .3, top0, top1, 1, 1); cap(x0, y0, x1, y1, ox0, oy0, ox1, oy1, top0, top1, side, a.s); }
         } else if (up >= .3) {
-          const h = .95, ground = up < 4.2 && !(e.flags & EF.BRIDGE && e.lev > 0 && up > 3), lo0 = ground ? g0 - .4 : z0 - 1.3, lo1 = ground ? g1 - .4 : z1 - 1.3;
-          face(x0, y0, x1, y1, z0 - .05, z1 - .05, z0 + h, z1 + h, -1, 0); face(ox0, oy0, ox1, oy1, lo0, lo1, z0 + h, z1 + h, 1, ground ? 1 : 0); cap(x0, y0, x1, y1, ox0, oy0, ox1, oy1, z0 + h, z1 + h, side, a.s);
+          const h = .95, ground = up < 4.2 && !(e.flags & EF.BRIDGE && e.lev > 0 && up > 3), lo0 = g0 - .4, lo1 = g1 - .4;
+          // The wall towards the traffic is the precast barrier of src/render/roadside.ts. Here is its back, with ribs, and the edge of the deck.
+          const out = (q: Station, d: number) => { const L = side * (W + d) * q.k; return [q.x + q.ty * L, q.y - q.tx * L]; }, [ax, ay] = out(a, .66), [bx, by] = out(b, .66), [cx, cy] = out(a, .4), [dx, dy] = out(b, .4);
+          face(ax, ay, bx, by, z0 - .05, z1 - .05, z0 + h, z1 + h, 1, ground ? 0 : 5); cap(cx, cy, dx, dy, ax, ay, bx, by, z0 + h, z1 + h, side, a.s); face(cx, cy, dx, dy, z0 + .2, z1 + .2, z0 + h, z1 + h, -1, 4); face(ax, ay, bx, by, ground ? lo0 : z0 - .4, ground ? lo1 : z1 - .4, z0 - .05, z1 - .05, 1, ground ? 1 : 4);
         }
       }
     }
@@ -126,26 +129,18 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
     for (let i = 0; i < st.length - 1; i++) {
       const a = st[i], b = st[i + 1], deck = Math.min(a.o, b.o) > 3; if (!deck && !tun) continue;
       if (tun && !deck && Math.max(a.o, b.o) > -2) continue;
-      const v = wall.count, off = deck ? -1.3 : hR, ny = -1;
-      for (const [q, s] of [[a, -1], [a, 1], [b, 1], [b, -1]] as [Station, number][]) { const L = s * (W + .35) * q.k, X = q.x + q.ty * L, Y = q.y - q.tx * L, z = zAt(q, 0); wall.v(X, deck ? z + off : roofAt(z, X, Y), -Y, 0, ny, 0, { aWall: [deck ? 0 : 2, q.s] }); }
-      wall.quad(v, v + 3, v + 2, v + 1);
+      if (deck) {
+        // Box girder: thin edges, sides that curve in, a flat belly. All edges are shared, so the light runs over it without a seam.
+        const cut = Math.min(2, W * .3), P = [[W + .66, -.4], [W - cut * .35, -.62], [W - cut * .8, -.95], [W - cut, -DECK]], N = [[.12, -1], [.3, -.95], [.92, -.4], [.7, -.7]], ring = [...P.map(([l, z], j) => [l, z, N[j][0], N[j][1]]), [W - cut, -DECK, 0, -1], ...[...P.map(([l, z], j) => [-l, z, -N[j][0], N[j][1]]), [-(W - cut), -DECK, 0, -1]].reverse()], v = wall.count;
+        for (const q of [a, b]) for (const [l, z, nl, nz] of ring) { const L = l * q.k; wall.v(q.x + q.ty * L, zAt(q, 0) + z, -(q.y - q.tx * L), q.ty * nl, nz, q.tx * nl, { aWall: [4, q.s, 0] }); }
+        for (let j = 0; j + 1 < ring.length; j++) { const n = ring.length; wall.quad(v + j, v + j + 1, v + n + j + 1, v + n + j); } continue;
+      }
+      // The ceiling in two halves, each with the distance from its wall, where the row of lamps hangs.
+      for (const side of [-1, 1]) { const v = wall.count; for (const [q, m] of [[a, 1], [a, 0], [b, 0], [b, 1]] as [Station, number][]) { const L = m * side * (W + .35) * q.k, X = q.x + q.ty * L, Y = q.y - q.tx * L, z = zAt(q, 0); wall.v(X, roofAt(z, X, Y), -Y, 0, -1, 0, { aWall: [2, q.s, m ? 0 : W + .35] }); } if (side < 0) wall.quad(v, v + 3, v + 2, v + 1); else wall.quad(v, v + 1, v + 2, v + 3); }
     }
-    // Piers under long decks
-    if (e.lev > 0) for (let s = 14; s < e.len - 8; s += 32) {
-      const q = st.reduce((p, c) => Math.abs(c.s - s) < Math.abs(p.s - s) ? c : p); if (q.o < 4.5) continue;
-      if (blocked(q.x, q.y, e, q.o)) continue;
-      const g = terrainAt(t, q.x, q.y) - .5, z = zAt(q, 0) - 1.25, r = Math.min(1.1, W * .22), hw = W * .7;
-      box(q.x, q.y, q.tx, q.ty, r, r, g, z - .9); box(q.x, q.y, q.tx, q.ty, .8, hw, z - 1, z);
-    }
-  }
-  function box(cx: number, cy: number, tx: number, ty: number, a: number, b: number, lo: number, hi: number) {
-    const c = [[a, b], [-a, b], [-a, -b], [a, -b]].map(([u, v]) => [cx + tx * u + ty * v, cy + ty * u - tx * v]);
-    for (let i = 0; i < 4; i++) { const p = c[i], q = c[(i + 1) % 4], n = norm(p[0] + q[0] - 2 * cx, p[1] + q[1] - 2 * cy), v = wall.count, at = { aWall: [0, 0] };
-      wall.v(p[0], lo, -p[1], n[0], 0, -n[1], at); wall.v(q[0], lo, -q[1], n[0], 0, -n[1], at); wall.v(q[0], hi, -q[1], n[0], 0, -n[1], at); wall.v(p[0], hi, -p[1], n[0], 0, -n[1], at);
-      wall.i.push(v, v + 2, v + 1, v, v + 3, v + 2); }
   }
   function cap(x0: number, y0: number, x1: number, y1: number, a0: number, b0: number, a1: number, b1: number, z0: number, z1: number, side: number, s: number) {
-    const v = wall.count, at = { aWall: [0, s] }; wall.v(x0, z0, -y0, 0, 1, 0, at); wall.v(x1, z1, -y1, 0, 1, 0, at); wall.v(a1, z1, -b1, 0, 1, 0, at); wall.v(a0, z0, -b0, 0, 1, 0, at);
+    const v = wall.count, at = { aWall: [4, s, 0] }; wall.v(x0, z0, -y0, 0, 1, 0, at); wall.v(x1, z1, -y1, 0, 1, 0, at); wall.v(a1, z1, -b1, 0, 1, 0, at); wall.v(a0, z0, -b0, 0, 1, 0, at);
     if (side > 0) wall.quad(v, v + 3, v + 2, v + 1); else wall.quad(v, v + 1, v + 2, v + 3);
   }
   function hits(x: number, y: number, self: Edge, f: (e: Edge, o: number) => boolean): boolean {
@@ -158,7 +153,6 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
     return false;
   }
   function joins(self: Edge, x: number, y: number, o: number) { return hits(x, y, self, (_, q) => Math.abs(q - o) < 1.5); }
-  function blocked(x: number, y: number, self: Edge, o: number) { return hits(x, y, self, (_, q) => q < o - 2); }
 
   function paintDecals(e: Edge) {
     const put = (dir: 1 | -1, s: number, lat: number, len: number, w: number, tile: number, flip = false) => {
@@ -208,7 +202,7 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
     const { o, h } = flatten(w.rings), tri = earcut(o, h), b = water.count; for (let i = 0; i < o.length; i += 2) water.v(o[i], w.z, -o[i + 1], 0, 1, 0, { aW: [0] }); for (const i of tri) water.i.push(b + i);
     for (let ri = 0; ri < w.rings.length; ri++) { const r = w.rings[ri]; for (let i = 0; i < r.length; i += 2) { const c = (i + 2) % r.length, x0 = r[i], y0 = r[i + 1], x1 = r[c], y1 = r[c + 1];
       if ((x0 < .2 && x1 < .2) || (y0 < .2 && y1 < .2) || (x0 > 999.8 && x1 > 999.8) || (y0 > 999.8 && y1 > 999.8)) continue;
-      const d = norm(x1 - x0, y1 - y0), v = wall.count, at = { aWall: [3, w.z] }; wall.v(x0, w.z - .6, -y0, -d[1], 0, -d[0], at); wall.v(x1, w.z - .6, -y1, -d[1], 0, -d[0], at); wall.v(x1, G(x1, y1), -y1, -d[1], 0, -d[0], at); wall.v(x0, G(x0, y0), -y0, -d[1], 0, -d[0], at); wall.i.push(v, v + 1, v + 2, v, v + 2, v + 3, v, v + 2, v + 1, v, v + 3, v + 2); } }
+      const d = norm(x1 - x0, y1 - y0), v = wall.count, at = { aWall: [3, w.z, 0] }; wall.v(x0, w.z - .6, -y0, -d[1], 0, -d[0], at); wall.v(x1, w.z - .6, -y1, -d[1], 0, -d[0], at); wall.v(x1, G(x1, y1), -y1, -d[1], 0, -d[0], at); wall.v(x0, G(x0, y0), -y0, -d[1], 0, -d[0], at); wall.i.push(v, v + 1, v + 2, v, v + 2, v + 3, v, v + 2, v + 1, v, v + 3, v + 2); } }
   }
   fixWinding(water);
 
@@ -322,7 +316,10 @@ export function paintSplat(t: Tile, size: number, green: Uint8Array | null = nul
   if (typeof OffscreenCanvas === 'undefined') return null;
   const c = new OffscreenCanvas(size, size), g = c.getContext('2d')!, k = size / 1000, dense = t.buildings.length > 120;
   g.fillStyle = dense ? '#a9a59b' : '#cfae7c'; g.fillRect(0, 0, size, size);
-  for (const p of t.ground) { g.fillStyle = GROUND[p.k] ?? '#c2a679'; g.beginPath(); for (const r of p.rings) { for (let i = 0; i < r.length; i += 2) i ? g.lineTo(r[i] * k, size - r[i + 1] * k) : g.moveTo(r[0] * k, size - r[1] * k); g.closePath(); } g.fill('evenodd'); }
+  const cover = (p: Tile['ground'][number]) => { g.fillStyle = GROUND[p.k] ?? '#c2a679'; g.beginPath(); for (const r of p.rings) { for (let i = 0; i < r.length; i += 2) i ? g.lineTo(r[i] * k, size - r[i + 1] * k) : g.moveTo(r[0] * k, size - r[1] * k); g.closePath(); } g.fill('evenodd'); }; t.ground.forEach(cover);
+  // The verge of a motorway and the ground under its ramps is sand and gravel on the pictures, not paving. Mapped car parks, pitches, parks and water stay.
+  g.strokeStyle = '#c9ab7d'; g.lineCap = 'butt'; g.lineJoin = 'round'; for (const e of t.edges) if (e.cls < 2 && !(e.flags & (EF.TUNNEL | EF.COVERED))) { g.lineWidth = 2 * (e.hw + 9) * k; g.beginPath(); for (let i = 0; i < e.x.length; i++) i ? g.lineTo((e.x[i] - t.ox) * k, size - (e.y[i] - t.oy) * k) : g.moveTo((e.x[0] - t.ox) * k, size - (e.y[0] - t.oy) * k); g.stroke(); }
+  for (const p of t.ground) if (VERGE.has(p.k)) cover(p);
   // What the satellite measured goes over the labels of the map: first parks without green get dry, then lawns get green. The blades of grass read the same mask.
   const picture = (n: number, rgb: number[], alpha: (i: number, j: number) => number) => { const q = new OffscreenCanvas(n, n), h = q.getContext('2d')!, im = h.createImageData(n, n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const o = (j * n + i) * 4; im.data[o] = rgb[0]; im.data[o + 1] = rgb[1]; im.data[o + 2] = rgb[2]; im.data[o + 3] = alpha(i, j) * 255; } h.putImageData(im, 0, 0); return q; };
   const lawn = t.street?.lawn; if (green && lawn) {
@@ -335,4 +332,5 @@ export function paintSplat(t: Tile, size: number, green: Uint8Array | null = nul
   for (const b of t.buildings) if (b.h > 9) { const r = b.rings[0]; g.beginPath(); for (let i = 0; i < r.length; i += 2) i ? g.lineTo(r[i] * k, size - r[i + 1] * k) : g.moveTo(r[0] * k, size - r[1] * k); g.closePath(); g.stroke(); }
   return c.transferToImageBitmap();
 }
+/** Ground that stays beside a motorway: water, green, airport, pitch, farm, car park, golf. */ const VERGE = new Set([0, 1, 6, 7, 8, 11, 13]);
 const GROUND = ['#2d6f78', '#6d8a45', '#d9bd8b', '#aaa195', '#b8a88f', '#a59a88', '#8e8c88', '#5f8f55', '#8b8d4f', '#b39a74', '#8d7a66', '#6f7072', '#a59b67', '#6b9a48'];

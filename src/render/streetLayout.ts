@@ -166,10 +166,25 @@ export function layoutStreet(t: Tile, green: Green | null, detail = 1): Street {
   function low(type: number, x: number, y: number, h: number, scale: number, l: number, w: number) { if (x < 1 || y < 1 || x > 999 || y > 999 || kept(x, y, 4) || !offRoad(x, y, .4) || !outline(x, y, h, l * scale, w * scale, (a, b) => !(m.get(a, b) & (M.ROAD | M.HOUSE | M.WATER | M.USED | M.PARK)))) return false; add(type, x, y, h, scale); m.box(x, y, h, l * scale - .1, w * scale, M.USED); return true; }
   /** Mapped trees. The map gives no species. In the city most of them are palms. */
   function mapped() { for (const p of t.palms) { if (p.o < 1 && !offRoad(p.x, p.y, .25)) continue; const v = ((p.x * 13.7 + p.y * 3.1) % 1 + 1) % 1, palm = p.k !== 1 || v < .62; add(palm ? v < .16 ? Item.WASHINGTONIA : Item.DATE_PALM : v < .8 ? Item.NEEM : Item.GHAF, p.x, p.y, p.h + p.x * 7, .82 + v * .3, lay(p.x, p.y) + p.o); m.disc(p.x, p.y, 1.8, M.USED); } }
+  /** Beside motorways, as the dashcam pictures show it: no palms at the edge line. Behind the rail lie sand with shrubs, then hedges or flower beds in long runs, then broad trees. The belts near Jebel Ali are dense and stand further back.
+   *  Plants only stand where the satellite sees green. Which kind stands where is an estimate. */
+  function verge(e: Edge) {
+    const belt = t.ox < -20000, one = !!(e.flags & EF.ONEWAY), rows = belt ? [13, 18.5, 24] : [8.5, 15];
+    for (const side of [1, -1] as const) {
+      const run = rows.map(() => 0);
+      for (let s = 4 + rnd() * 4; s < e.len - 4; s += 2) {
+        const at = (d: number) => by(e, side, s, e.hw + d), p = at(3), u = rnd(), v = rnd(); if (Math.abs(p.o) > .4) continue;
+        if (side < 0 && one && m.get(p.x, p.y) & M.MEDIAN) { if (u < .3) low(Item.SHRUB, p.x, p.y, v * 6.28, .5 + v * .4, 1, 1); continue; }
+        const g = Math.max(lush(p.x, p.y), lush(p.x + Math.sin(p.h) * 5, p.y - Math.cos(p.h) * 5)), sort = Math.abs(Math.sin(e.id * 12.9 + Math.floor(s / 40) * 78.2)) * 43758 % 1;
+        if (!belt && g > .09 && sort < .75) low(sort < .4 ? Item.HEDGE : Item.FLOWERS, p.x, p.y, p.h, 1, 1.9, .9); else if (u < .05 + g * .4) { const q = at(2.4 + v * 9); low(Item.SHRUB, q.x, q.y, v * 6.28, .5 + v * .6, 1, 1); }
+        rows.forEach((d, i) => { if ((run[i] -= 2) > 0) return; const q = at(d + (rnd() - .5) * (belt ? 3 : 1.6)), f = lush(q.x, q.y); if (f < .02 || rnd() > (f < .06 ? .2 : .5 + f)) return; if (tree(belt ? rnd() < .8 ? Item.GHAF : Item.NEEM : sort < .3 ? Item.GHAF : Item.NEEM, q.x, q.y, .75 + rnd() * .4, .9)) run[i] = belt ? 5 : 8; });
+      }
+    }
+  }
   function plant() {
     // Rows along the roads and in the medians, where the satellite sees green.
     for (const e of t.edges) {
-      if (e.cls === 9 || e.flags & (EF.TUNNEL | EF.COVERED | EF.BRIDGE) || e.len < 10) continue; const main = e.cls <= 4, one = !!(e.flags & EF.ONEWAY);
+      if (e.cls === 9 || e.flags & (EF.TUNNEL | EF.COVERED | EF.BRIDGE) || e.len < 10) continue; if (e.cls < 2) { verge(e); continue; } const main = e.cls <= 4, one = !!(e.flags & EF.ONEWAY);
       for (const side of [1, -1] as const) {
         const mid = side < 0 && one && main, kind = rnd(), palms = main ? kind < .72 : kind < .3, wash = kind < .2, gap = (palms ? 9 : 11) + Math.floor(rnd() * 3); let run = 0;
         for (let s = 5 + rnd() * 4; s < e.len - 4; s += 2) {

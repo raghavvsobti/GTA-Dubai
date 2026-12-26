@@ -120,23 +120,29 @@ bool bit(float f,float b){return mod(floor(f/b+.001),2.)>.5;}`,
  float big=wn(p,.06),med=wn(p,.7),age=fract(vM.w*.37); float inLane=step(0.,x)*step(x,tot);
  /* Ribbons overlap in a junction. run is 0 there and 1 along the road, so inside it only world-space terms are left and all ribbons match. */
  float dA=s-vM.x,dB=vR.z-s-vM.y,jd=min(vM.x>.05?dA:99.,vM.y>.05?dB:99.),run=smoothstep(3.,14.,jd);
- float fresh=smoothstep(.34,.26,age)*smoothstep(-.12,.12,jd);
+ bool hw=bit(f,8.);
+ /* Motorways: dark, smooth and a little blue. In five dashcam pictures the asphalt has 0.15 to 0.21 of the light of the white paint. */
+ float fresh=hw?1.:smoothstep(.34,.26,age)*smoothstep(-.12,.12,jd); vec3 newC=hw?vec3(.077,.081,.086):vec3(.088,.086,.083);
 #if QUALITY>1
  vec2 pc2=vec2(s/17.,floor(x/lw));float ph2=h21(vec2(floor(pc2.x),pc2.y+floor(vM.w+.5)*3.)),px=fract(pc2.x)*17.,pw=4.+9.*h21(vec2(ph2*91.,3.)),py=fract(x/lw)*lw;
- float patch_=step(.90,ph2)*inLane*(1.-fresh)*step(.5,px)*step(px,pw)*step(.25,py)*step(py,lw-.25);
- float seal=step(.90,ph2)*inLane*(1.-fresh)*max(max(ln(px-.5,.07),ln(px-pw,.07))*step(.25,py)*step(py,lw-.25),max(ln(py-.25,.07),ln(py-lw+.25,.07))*step(.5,px)*step(px,pw));
+ float patch_=step(hw?.93:.90,ph2)*inLane*(hw?1.:1.-fresh)*step(.5,px)*step(px,pw)*step(.25,py)*step(py,lw-.25);
+ float seal=step(hw?.93:.90,ph2)*inLane*(hw?1.:1.-fresh)*max(max(ln(px-.5,.07),ln(px-pw,.07))*step(.25,py)*step(py,lw-.25),max(ln(py-.25,.07),ln(py-lw+.25,.07))*step(.5,px)*step(px,pw));
 #else
  float patch_=0.,seal=0.;
 #endif
- patch_*=run;seal*=run;float nw=max(fresh,patch_*.85); TX t; vec3 as;
+ patch_*=run;seal*=run*(hw?.45:1.);float nw=max(fresh,patch_*.85); TX t; vec3 as;
  if(nw<.01){t=${T('asphalt', 'p')};as=t.c*vec3(.142,.134,.125);}
- else if(nw>.99){t=${T('asphalt_new', 'p')};as=t.c*vec3(.088,.086,.083);}
- else {t=${T('asphalt', 'p')};TX u=${T('asphalt_new', 'p')};as=mix(t.c*vec3(.142,.134,.125),u.c*vec3(.088,.086,.083),nw);t=mx(t,u,nw);}
- use(t); gB=flatB(t.n.xy); as*=.86+.28*big+.10*(med-.5);
+ else if(nw>.99){t=${T('asphalt_new', 'p')};as=t.c*newC;}
+ else {t=${T('asphalt', 'p')};TX u=${T('asphalt_new', 'p')};as=mix(t.c*vec3(.142,.134,.125),u.c*newC,nw);t=mx(t,u,nw);}
+ use(t); gB=flatB(t.n.xy)*(hw?.6:1.); if(hw)as=mix(as,newC*dot(as/newC,vec3(.333)),.5)*(1.-.16*patch_); as*=mix(.86+.28*big+.10*(med-.5),1.,hw?.45:0.);
  float lp=fract(x/lw),tr=exp(-pow((abs(lp-.5)-.23)/.09,2.))*inLane,oil=exp(-pow((lp-.5)/.10,2.))*inLane*run;tr*=run;
- as*=1.+(.09+.20*fresh)*tr-.20*oil*(.4+.6*wn(vec2(s,x*3.),.05))+.22*fresh*(wn(p,.35)-.5)+.12*fresh*(wn(p,2.3)-.5); gRough-=.07*tr;
+ if(hw){ as*=1.+.085*tr-.09*oil*(.4+.6*wn(vec2(s,x*3.),.05))+.07*(wn(p,.35)-.5)+.05*(wn(p,2.3)-.5); as*=1.+.10*smoothstep(.1,.5,abs(vR.x)-tot*.5); }
+ else as*=1.+(.09+.20*fresh)*tr-.20*oil*(.4+.6*wn(vec2(s,x*3.),.05))+.22*fresh*(wn(p,.35)-.5)+.12*fresh*(wn(p,2.3)-.5);
+ gRough-=.07*tr;
 #if QUALITY>1
- float cr=wn(p,.22)*.86+wn(p,1.6)*.14-.5,ca=fwidth(cr);float crack=(1.-smoothstep(.004,.004+ca+.008,abs(cr)))*smoothstep(.52,.66,wn(p+37.,.05))*min(1.,.014/max(ca,.001))*(1.-fresh)*mix(1.,step(.5,age),run);
+ /* Paving joints: one beside each lane line that comes and goes, and one across the whole road where a day of work ended. */
+ if(hw&&run>.01){float jl=abs(fract(x/lw+.5)-.5)*lw-.31,jw=ln(jl,.03)*smoothstep(.35,.6,wn(vec2(s,floor(x/lw+.5)*37.+vM.w),.03))*inLane,jt=h21(vec2(floor(s/70.),vM.w)),ja=ln(mod(s,70.)-8.-54.*jt,.05);as*=1.-(.42*jw+.38*ja)*run;as*=1.+.05*run*(step(8.+54.*jt,mod(s,70.))-.5)*step(.4,jt);}
+ float cr=wn(p,.22)*.86+wn(p,1.6)*.14-.5,ca=fwidth(cr);float crack=(1.-smoothstep(.004,.004+ca+.008,abs(cr)))*smoothstep(.52,.66,wn(p+37.,.05))*min(1.,.014/max(ca,.001))*(hw?.8:1.-fresh)*mix(1.,step(.5,age),run);
  seal=max(seal,crack*.28); as=mix(as,vec3(.030),seal*.75); gRough=mix(gRough,.55,seal*.6);
 #endif
  float ed=vR.w-abs(vR.x),sn=wn(p,.9)*.6+wn(p,.12)*.8; float sandy=(1.-smoothstep(.0,.15+1.1*sn*sn,ed))*(bit(f,8.)?.30:.75)*run; sandy=max(sandy,uDust*smoothstep(.25,1.5,sn+.25*uDust)*.62);
@@ -145,26 +151,23 @@ bool bit(float f,float b){return mod(floor(f/b+.001),2.)>.5;}`,
  if(bit(f,128.)&&!bit(f,4.)) as*=1.+.12*run;
  gPaint=0.; vec3 pc=vec3(.66,.655,.62);
  if(bit(f,2.)&&!bit(f,4.)){
-  float on=smoothstep(-.3,.3,dA)*smoothstep(-.3,.3,dB); bool hw=bit(f,8.); float per=hw?12.:9.,dl=hw?4.:3.,wl=hw?.17:.13;
+  float on=smoothstep(-.3,.3,dA)*smoothstep(-.3,.3,dB); /* 3 m of paint and 6 m of gap, fitted to the ground plane of four pictures of Sheikh Zayed Road */ float per=9.,dl=3.,wl=hw?.16:.13;
   float ph=mod(s,per),aa=fwidth(s); float dash=smoothstep(-aa*.5,aa*.5+.02,ph)*(1.-smoothstep(dl-aa*.5,dl+aa*.5+.02,ph)); dash=mix(dash,dl/per,clamp(aa/per*2.-.3,0.,1.));
   float k=floor(x/lw+.5),d=x-k*lw,inner=step(.5,k)*step(k,vL.x+vL.y-.5); bool centre=vL.x>.5&&vL.y>.5&&abs(k-vL.y)<.5;
   bool right=k>vL.y; bool sol=(right&&bit(f,16.)&&dB<32.)||(!right&&bit(f,32.)&&dA<32.);
   if(centre) gPaint=max(ln(d-.13,.12),ln(d+.13,.12))*on; else gPaint=inner*ln(d,wl)*(sol?1.:dash)*on;
-  float el=max(ln(x-.12,.15),ln(x-tot+.12,.15))*on; if(el>gPaint&&(vL.x+vL.y>1.5)){gPaint=el;pc=vec3(.60,.37,.055);}
-#if QUALITY>1
-  if(hw&&!sol){float st=exp(-pow(max(abs(ph-8.),0.)/(.06+aa*.5),2.))*ln(d,.11)*inner*on*min(1.,.12/(.06+aa*.5));gPaint=max(gPaint,st);}
-#endif
+  float ew=hw?.19:.15,el=max(ln(x-.12,ew),ln(x-tot+.12,ew))*on; if(el>gPaint&&(vL.x+vL.y>1.5)){gPaint=el;pc=vec3(.60,.37,.055);}
  }
  float wear=smoothstep(.16,.46,wn(p,1.2)*.35+wn(p,5.)*.2+t.n.w*.38)*(1.-.30*tr); gPaint*=mix(.55,1.,wear)*(1.-sandy*.8);
  diffuseColor.rgb=mix(as,pc*(.88+.12*t.c),gPaint*.96); gB*=1.-.55*gPaint; gRough=mix(gRough,.62,gPaint);
  gPud=uWet*smoothstep(.46,.70,wn(p,.2)*.7+med*.18+.12*(1.-t.n.w)+.10*tr); diffuseColor.rgb*=1.-uWet*mix(.42,.55,gPud)*(1.-.5*gPaint); gB*=1.-.9*gPud; gRough=mix(gRough,mix(gRough*.42,.05,gPud),uWet); gAO=mix(1.,gAO,1.-.7*gPud);
  gLamp=vec3(0.);
- if(vM.z>=0.&&uNight>.01){ float gap=vR.w>5.5?38.:42.,q=mod(s-vM.z+gap*.5,gap)-gap*.5; vec2 d=vec2(q,vR.w-2.-vR.x)*vec2(.055,.075); gLamp=vec3(1.,.72,.42)*mix(.30,exp(-dot(d,d)*1.6)+.10,run)*.62;
+ if(vM.z>=0.&&uNight>.01){ float gap=vR.w>5.5?38.:42.,q=mod(s-vM.z+gap*.5,gap)-gap*.5; vec2 d=vec2(q,vR.w-2.-vR.x)*vec2(.055,.075); gLamp=vec3(1.,.72,.42)*mix(.30,bit(f,8.)?.44:exp(-dot(d,d)*1.6)+.10,run)*.62; /* masts of 19 m and more light a motorway evenly */
 #if QUALITY>1
   if(uWet>.01){ vec2 ax=dFdx(vR.xy),ay=dFdy(vR.xy);float det=gDx.x*gDy.y-gDx.y*gDy.x;vec3 r=reflect(normalize(vW-cameraPosition),vec3(0.,1.,0.)); if(abs(det)>1e-9){vec2 k=vec2(r.x*gDy.y-r.z*gDy.x,gDx.x*r.z-gDx.y*r.x)/det,h=vR.yx+(ax*k.x+ay*k.y).yx*(9./max(r.y,.02)); h.x=mod(h.x-vM.z+gap*.5,gap)-gap*.5; h.y-=vR.w-2.; float sp=.10+.9*(1.-gPud); gLamp*=1.-.45*uWet; gLamp+=vec3(1.,.76,.46)*exp(-h.x*h.x/(18.+500.*sp*sp)-h.y*h.y/(.35+7.*sp*sp))*(.55+1.6*gPud)*(.06+.94*pow(1.-r.y,4.))/max(.05,dot(diffuseColor.rgb,vec3(.333)))*uWet*.42; }}
 #endif
  }
- if(bit(f,64.)) gLamp=max(gLamp,vec3(.95,.85,.68)*.55/max(uNight,.35));
+ if(bit(f,64.)) gLamp=max(gLamp,vec3(1.,.72,.34)*(.42+.28*exp(-pow(max(0.,vR.w-abs(vR.x)-1.3),2.)*.05))/max(uNight,.35));
 }`,
     emissive: 'totalEmissiveRadiance+=diffuseColor.rgb*gLamp*max(uNight,mod(floor(vL.w/64.+.001),2.)>.5?.35:0.);',
   }, 'road');
@@ -184,15 +187,28 @@ bool bit(float f,float b){return mod(floor(f/b+.001),2.)>.5;}`,
 
   const wall = patched({ roughness: .85, side: THREE.DoubleSide }, {
     sets: ['concrete', 'plaster', 'pavers'],
-    vert: 'attribute vec2 aWall;varying vec2 vA;varying vec3 vLoc;\n', vertMain: 'vA=aWall;vLoc=position;', frag: 'varying vec2 vA;varying vec3 vLoc;' + SHORE,
+    vert: 'attribute vec3 aWall;varying vec3 vA;varying vec3 vLoc;\n', vertMain: 'vA=aWall;vLoc=position;', frag: /* glsl */`varying vec3 vA;varying vec3 vLoc;vec3 gTun=vec3(0.);float ln1(float d,float w,float a){return clamp((w+a)*.5-d,0.,min(w,a))/max(a,1e-4);}
+/* The painted wall of the Trade Centre tunnel, our own drawing: a red panel, and a ribbon in green, white and black that waves away from it. x metres along, y above the road */
+vec4 ribbon(float x,float y){float n=floor(x/64.);x-=n*64.+14.;if(mod(n,2.)>.5)x=36.-x;float a=fwidth(y)+.01,e=1.-smoothstep(8.,34.,x),w=.42*(.25+.75*e),m=3.05+.42*sin(x*.42)*smoothstep(0.,5.,x)*(.3+.7*e),k=(m+1.5*w-y)/w,c=fwidth(x)+.01;
+ float in_=smoothstep(0.,a/w,k)*(1.-smoothstep(3.-a/w,3.,k))*smoothstep(-.3,-.3+c,x)*(1.-smoothstep(34.,34.+c,x)); vec3 col=k<1.?vec3(.035,.20,.075):k<2.?vec3(.72,.70,.64):vec3(.025);
+ float r=smoothstep(-3.4,-3.4+c,x-.10*sin(y*2.))*(1.-smoothstep(-.5,-.5+c,x-.10*sin(y*2.)))*smoothstep(1.95-a,1.95,y)*(1.-smoothstep(4.0,4.0+a,y)); return vec4(mix(col,vec3(.46,.035,.03),r),max(in_,r));}` + SHORE,
     color: /* glsl */`{ vec3 N=normalize(vWN),Ta=abs(N.y)>.7?vec3(1.,0.,0.):normalize(vec3(N.z,0.,-N.x)),Bi=abs(N.y)>.7?vec3(0.,0.,-1.):vec3(0.,1.,0.); vec2 k=vec2(dot(vLoc,Ta),abs(N.y)>.7?vLoc.z:-vLoc.y); at(k); TX t; vec3 c; float j=0.;
  if(vA.x>.5&&vA.x<1.5){ t=${T('plaster', 'k')}; vec2 g=k/vec2(1.5,1.5);g.x+=.5*mod(floor(g.y),2.);vec2 q=abs(fract(g)-.5),a=fwidth(g);float m=max(smoothstep(.5-.012-a.x,.5-.004,q.x),smoothstep(.5-.012-a.y,.5-.004,q.y));j=m*min(1.,.02/max(max(a.x,a.y),.02)); c=t.c*vec3(.46,.37,.265)*(.92+.16*h21(floor(g))); }
  else if(vA.x>1.5&&vA.x<2.5&&!gl_FrontFacing){ vec2 p=abs(N.y)>.7?vW.xz:k; at(p); t=${T('pavers', 'p')}; c=t.c*vec3(.37,.315,.25)*(.86+.28*wn(p,.09)); } /* a tunnel seen from outside */
- else { t=${T('concrete', 'k')}; c=t.c*vec3(.40,.375,.33); if(vA.x>1.5&&vA.x<2.5){ vec2 g=k/vec2(1.2,.6),q=abs(fract(g)-.5),a=fwidth(g); j=.6*max(smoothstep(.492-a.x,.5,q.x)*min(1.,.016/a.x),smoothstep(.485-a.y,.5,q.y)*min(1.,.03/a.y)); c=mix(vec3(.62,.61,.57),t.c*.5,.25); t.n.z=.35; } if(vA.x>2.5){ /* quay: courses of dressed stone, dark and green where the water reaches. On a beach it is wet sand */
+ else if(vA.x>3.5){ /* smooth pale concrete of bridges: 4 deck, 5 back of the wall with upright ribs */ t=${T('concrete', 'k')}; c=mix(vec3(.475,.455,.415),t.c*vec3(.44,.42,.38),.28)*(.95+.10*wn(vW.xz+vW.y,.35)); t.n.xy*=.35; t.n.z=mix(t.n.z,.75,.5); float a=fwidth(vA.y),sj=ln1(abs(mod(vA.y+1.5,12.)-1.5),.03,a); j=.8*sj; if(vA.x>4.5){j=max(j,.6*ln1(abs(fract(vA.y/.45)-.5)*.45,.05,a));} }
+ else { t=${T('concrete', 'k')}; c=t.c*vec3(.40,.375,.33);
+  if(vA.x>1.5&&vA.x<2.5){ /* a tunnel from inside. Two pictures show a dark ceiling, a row of round yellow lamps along each side and yellow light */
+   float q0=abs(mod(vA.y+5.,10.)-5.);
+   if(N.y<-.7){ c=t.c*vec3(.15,.135,.115); gTun=vec3(1.,.66,.26)*.10; }
+   else { vec2 g=vec2(vA.y/1.2,vA.z/.6),q=abs(fract(g)-.5),a=fwidth(g); float low=1.-smoothstep(2.5,2.5+a.y*.6+.01,vA.z); j=low*.5*max(smoothstep(.492-a.x,.5,q.x)*min(1.,.016/a.x),smoothstep(.485-a.y,.5,q.y)*min(1.,.03/a.y));
+    c=mix(t.c*vec3(.50,.48,.44),mix(vA.x>2.2?vec3(.68,.55,.24):vec3(.62,.61,.57),t.c*.5,.2),low); t.n.z=mix(t.n.z,.35,low);
+    if(vA.x>2.2){ vec4 r=ribbon(vA.y,vA.z); c=mix(c,r.rgb*(.85+.15*t.c.g),r.a*.95); j*=1.-r.a; }
+    if(vA.z<.30){ float b=fwidth(vA.y)+.01; c=mix(vec3(.60,.58,.53),vec3(.04),clamp((abs(mod(vA.y,1.)-.5)-.25)/b+.5,0.,1.)); }
+    gTun=vec3(1.,.70,.30)*(.30+.85*exp(-q0*q0*.10-max(0.,4.9-vA.z)*.42)); } } if(vA.x>2.5){ /* quay: courses of dressed stone, dark and green where the water reaches. On a beach it is wet sand */
   float up=vW.y-vA.y,u=wn(k,.4),sand=uShoreOn>.5?SHORE_AT(vW.xz).y:0.; vec2 g=k/vec2(1.6,.55); g.x+=.5*mod(floor(g.y),2.); vec2 q=abs(fract(g)-.5),a=fwidth(g); j=max(smoothstep(.488-a.x,.5,q.x)*min(1.,.020/a.x),smoothstep(.465-a.y,.5,q.y)*min(1.,.06/a.y))*(1.-sand);
   c=t.c*vec3(.43,.385,.315)*(.74+.40*h21(floor(g)))*(.85+.3*u); c=mix(c,vec3(.30,.235,.155)*t.c,sand); float wet=smoothstep(.50,.22,up+.22*u); c*=mix(1.,.42,wet); c=mix(c,vec3(.040,.052,.026),(1.-sand)*smoothstep(.22,.02,up+.16*u)*.85); c*=1.+.35*(1.-sand)*smoothstep(.10,.0,abs(up-.62-.15*u)); t.n.z=mix(t.n.z,.24,wet); } }
  use(t); gB=Ta*t.n.x+Bi*t.n.y; c*=1.-.45*j; diffuseColor.rgb=mix(c,vec3(.36,.28,.20),uDust*.25)*(1.-.25*uWet); }`,
-    emissive: 'if(vA.x>1.5&&vA.x<2.5&&gl_FrontFacing) totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.86,.66)*.34; else totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.74,.44)*.08*uNight;',
+    emissive: 'if(vA.x>1.5&&vA.x<2.5&&gl_FrontFacing){ totalEmissiveRadiance+=diffuseColor.rgb*gTun; if(vWN.y<-.7){ vec2 l=vec2(mod(vA.y+5.,10.)-5.,vA.z-1.3); float a=max(fwidth(l.x),fwidth(l.y))+.01,d=length(l); totalEmissiveRadiance+=vec3(1.,.72,.30)*(9.*clamp((.17-d)/a+.5,0.,1.)*min(1.,.34/a)+.5*exp(-d*d*1.2)); } } else totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.74,.44)*.08*uNight;',
   }, 'wall'); wall.userData.uniforms = shoreU;
 
   const water = patched({ color: 0xffffff, roughness: .08, metalness: 0 }, {

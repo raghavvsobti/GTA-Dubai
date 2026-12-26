@@ -43,7 +43,7 @@ const loaded = new Map<string, { size: number; tex: THREE.Texture; bytes: number
 /** Kerbs, cladding and glass are never seen from close by, so 2048 is their largest size. */
 const FAR_SETS = new Set<SetName>(['kerb', 'metal', 'glass']);
 /** What a driver sees from close by. A computer gets these at 4096 on the high tier too. A phone or tablet keeps 2048, its memory is short. */
-const NEAR_SETS = new Set<SetName>(['asphalt', 'pavers', 'plaster', 'concrete']); const desk = () => typeof matchMedia === 'function' && !matchMedia('(pointer: coarse)').matches;
+const NEAR_SETS = new Set<SetName>(['asphalt', 'asphalt_new', 'pavers', 'plaster', 'concrete']); const desk = () => typeof matchMedia === 'function' && !matchMedia('(pointer: coarse)').matches;
 const sizeOf = (s: SetName, n: number) => n === 4096 && FAR_SETS.has(s) ? 2048 : n === 2048 && NEAR_SETS.has(s) && desk() ? 4096 : n;
 const url = (s: SetName, k: Kind, size: number) => new URL(`${base}${size}/${s}_${k}.ktx2`, document.baseURI).href;
 const kinds = (s: SetName): Kind[] => isWave(s) ? ['nra'] : ['albedo', 'nra'];

@@ -5,15 +5,16 @@ import { CONSIST, Rail, type Pier, type Pose, type Run, type Train } from '../co
 import { landmarkMaterial, sightGroup } from './models/landmarks';
 import { gltfLoader } from './models/load';
 import type { Scene3 } from './scene';
+import { plain } from './street';
 
 /** Facade kinds of ./models/sights/metro.ts: 0 plain, 110 gold panels, 114 glass with a lit hall, 115 viaduct concrete. */
 const K = { plain: 0, gold: 110, glass: 114, conc: 115, lamp: 11 } as const;
-const col = (h: number) => new THREE.Color(h).toArray() as [number, number, number], CONC = col(0xd3ccbd), DARK = col(0x6d675e), STEEL = col(0x8c8f90), WHITE = col(0xdfe0dc), GOLD = col(0xb98f4a), GLASS = col(0x8e9a9c), BED = col(0xa39c8f), SLAB = col(0x8b8a86), LAMP = col(0xfff0d2), RAILC = col(0x9b9da0);
+const col = (h: number) => new THREE.Color(h).toArray() as [number, number, number], CONC = col(0xd9d4c9), DARK = col(0x6d675e), STEEL = col(0x8c8f90), WHITE = col(0xdfe0dc), GOLD = col(0xb98f4a), GLASS = col(0x8e9a9c), BED = col(0xa39c8f), SLAB = col(0x8b8a86), LAMP = col(0xfff0d2), RAILC = col(0x9b9da0);
 type V3 = [number, number, number]; type Style = [colour: V3, rough: number, metal: number, kind: number];
 const S = { conc: [CONC, .86, 0, K.conc], floor: [DARK, .95, 0, K.plain], bed: [BED, .92, 0, K.plain], slab: [SLAB, .9, 0, K.plain], steel: [STEEL, .4, .7, K.plain], rail: [RAILC, .3, .85, K.plain], white: [WHITE, .42, .25, K.plain], gold: [GOLD, .34, .72, K.gold], glass: [GLASS, .4, .4, K.glass], lamp: [LAMP, .3, 0, K.lamp] } satisfies Record<string, Style>;
 
 /** Collects quads with the attributes of the landmark material. Scene axes: x east, y up, z south. */
-class Mesher {
+export class Mesher {
   p: number[] = []; n: number[] = []; c: number[] = []; o: number[] = []; k: number[] = []; w: number[] = []; i: number[] = [];
   /** Corners in turn, seen from outside anticlockwise. uv: metres along and across at each corner. */
   quad(a: V3, b: V3, c: V3, d: V3, [q, r, m, k]: Style, u0 = 0, u1 = 0, v0 = 0, v1 = 0) {
@@ -25,7 +26,7 @@ class Mesher {
 }
 /** One point of a track or a walkway: place, height, unit vector to the left, distance along, ground, track distance. */
 interface Node { x: number; y: number; z: number; lx: number; ly: number; s: number; g: number; w: number }
-function nodes(c: ArrayLike<number>, step: number, zAt: number, gAt: number, w?: ArrayLike<number>): Node[] {
+export function nodes(c: ArrayLike<number>, step: number, zAt: number, gAt: number, w?: ArrayLike<number>): Node[] {
   const n = c.length / step, o: Node[] = []; let s = 0; for (let i = 0; i < n; i++) { const a = Math.max(0, i - 1) * step, b = Math.min(n - 1, i + 1) * step, k = i * step, dx = c[b] - c[a], dy = c[b + 1] - c[a + 1], l = Math.hypot(dx, dy) || 1; if (i) s += Math.hypot(c[k] - c[k - step], c[k + 1] - c[k - step + 1]); o.push({ x: c[k], y: c[k + 1], z: zAt < 0 ? 0 : c[k + zAt], lx: -dy / l, ly: dx / l, s, g: gAt < 0 ? 0 : c[k + gAt], w: w?.[i] ?? 0 }); } return o;
 }
 /** Sweeps profiles along nodes. A profile is a list of [offset to the left, height above z]; faces look to the right of the way it runs when seen in the direction of travel. */
@@ -40,24 +41,24 @@ const strip = (o0: number, o1: number, h: number) => (): [number, number][] => [
 
 /** Half width of the girder. */
 const half = (w: number) => w ? w / 2 + 2.15 : 2.75;
-function girder(m: Mesher, N: Node[], ox: number, oy: number, near: boolean) {
-  const deep = (n: Node) => n.z - n.g < 3.4, wall = (n: Node) => deep(n) ? Math.max(1, n.g + 1.5 - n.z) : 1, low = (n: Node) => deep(n) ? Math.min(-2.3, n.g - n.z - 1) : -2.3, foot = (n: Node, H: number) => deep(n) ? H - .1 : Math.max(1.2, H - 2);
-  sweep(m, N, ox, oy, n => { const H = half(n.w), f = foot(n, H), t = wall(n), b = low(n); return [[H - .3, t], [H, t], [H, -.55], [H - .3, -.82], [f, b], [-f, b], [-H + .3, -.82], [-H, -.55], [-H, t], [-H + .3, t]].reverse() as [number, number][]; }, S.conc);
-  sweep(m, N, ox, oy, n => { const H = half(n.w) - .3; return [[H, wall(n)], [H, -.36], [-H, -.36], [-H, wall(n)]]; }, near ? S.floor : S.bed); if (!near) return;
+export function girder(m: Mesher, N: Node[], ox: number, oy: number, near: boolean) {
+  const deep = (n: Node) => n.z - n.g < 3.4, wall = (n: Node) => deep(n) ? Math.max(1, n.g + 1.5 - n.z) : 1, low = (n: Node) => deep(n) ? Math.min(-2.3, n.g - n.z - 1) : -2.3, foot = (n: Node, H: number) => deep(n) ? H - .1 : Math.max(1.2, H - 1.15);
+  sweep(m, N, ox, oy, n => { const H = half(n.w), f = foot(n, H), t = wall(n), b = low(n); const q = (e: 1 | -1): [number, number][] => [[H - .3, t], [H - .02, t], [H, t - .02], [H, -.42], [H - .05, -.55], ...(near && f < H - .2 ? [.12, .3, .5, .7, .86] : [.5]).map((k): [number, number] => [H - .05 - (H - .05 - f) * k ** .62, -.55 + (b + .55) * k ** 1.25]), [f, b + .08], [f - .08, b]].map(([o, h]) => [o * e, h]); return [...q(1), ...q(-1).reverse()]; }, S.conc);
+  sweep(m, N, ox, oy, n => { const H = half(n.w) - .3; return [[-H, wall(n)], [-H, -.36], [H, -.36], [H, wall(n)]]; }, near ? S.floor : S.bed); if (!near) return;
   for (const e of [1, -1]) {
     if (e < 0 && !N[0].w) break; const c = (n: Node) => e * n.w / 2; sweep(m, N, ox, oy, n => [[c(n) + 1.2, -.36], [c(n) + 1.2, -.17], [c(n) - 1.2, -.17], [c(n) - 1.2, -.36]].reverse() as [number, number][], S.bed);
     for (const r of [-.75, .75]) sweep(m, N, ox, oy, n => [[c(n) + r + .036, -.17], [c(n) + r + .036, 0], [c(n) + r - .036, 0], [c(n) + r - .036, -.17]].reverse() as [number, number][], S.rail);
     sweep(m, N, ox, oy, n => [[c(n) + e * 1.42 + .09, -.17], [c(n) + e * 1.42 + .09, .16], [c(n) + e * 1.42 - .09, .16], [c(n) + e * 1.42 - .09, -.17]].reverse() as [number, number][], S.white); // cover of the power rail
   }
   // railing on the parapet
-  for (const e of [1, -1]) { const at = (n: Node) => e * (half(n.w) - .15); for (const h of [.42, .84]) sweep(m, N, ox, oy, n => { const c = at(n), t = wall(n) + h; return [[c + .025, t - .025], [c + .025, t + .025], [c - .025, t + .025], [c - .025, t - .025]]; }, S.steel, true); for (const n of N) { const c = at(n), M = new THREE.Matrix4().makeRotationY(Math.atan2(-n.lx, n.ly)).setPosition(n.x + n.lx * c - ox, n.z + wall(n) + .42, -(n.y + n.ly * c - oy)); m.box(M, .06, .84, .06, S.steel); } }
+  for (const e of [1, -1]) { const at = (n: Node) => e * (half(n.w) - .15); for (const h of [.42, .84]) sweep(m, N, ox, oy, n => { const c = at(n), t = wall(n) + h; return [[c + .025, t - .025], [c + .025, t + .025], [c - .025, t + .025], [c - .025, t - .025]].reverse() as [number, number][]; }, S.steel, true); for (const n of N) { const c = at(n), M = new THREE.Matrix4().makeRotationY(Math.atan2(-n.lx, n.ly)).setPosition(n.x + n.lx * c - ox, n.z + wall(n) + .42, -(n.y + n.ly * c - oy)); m.box(M, .06, .84, .06, S.steel); } }
 }
 /** The frame over the track where it goes below the ground, over the last 6 m of the ramp. */
 function portal(m: Mesher, n: Node, dir: number, ox: number, oy: number) { const H = half(n.w) + .5, h = Math.atan2(-n.lx, n.ly), M = new THREE.Matrix4().makeRotationY(h), back = dir * 3; M.setPosition(n.x + n.ly * back - ox, n.g + .3, -(n.y - n.lx * back - oy)); m.box(M, 6, 2.8, H * 2, S.conc); }
-function beam(m: Mesher, N: Node[], ox: number, oy: number) { for (const e of N[0].w ? [1, -1] : [0]) sweep(m, N, ox, oy, n => { const c = e * n.w / 2; return [[c + .42, 0], [c - .42, 0], [c - .42, -.4], [c - .3, -.6], [c - .3, -1.1], [c - .42, -1.3], [c - .42, -1.5], [c + .42, -1.5], [c + .42, -1.3], [c + .3, -1.1], [c + .3, -.6], [c + .42, -.4]]; }, S.conc, true); }
+export function beam(m: Mesher, N: Node[], ox: number, oy: number) { for (const e of N[0].w ? [1, -1] : [0]) sweep(m, N, ox, oy, n => { const c = e * n.w / 2; return [[c + .42, 0], [c - .42, 0], [c - .42, -.4], [c - .3, -.6], [c - .3, -1.1], [c - .42, -1.3], [c - .42, -1.5], [c + .42, -1.5], [c + .42, -1.3], [c + .3, -1.1], [c + .3, -.6], [c + .42, -.4]].reverse() as [number, number][]; }, S.conc, true); }
 function street(m: Mesher, N: Node[], ox: number, oy: number) { sweep(m, N, ox, oy, strip(-1.45, 1.45, .055), S.slab); for (const r of [-.75, .75]) { sweep(m, N, ox, oy, strip(r - .09, r + .09, .065), S.floor); sweep(m, N, ox, oy, strip(r - .035, r + .035, .08), S.rail); } }
 /** Glazed walkway with a truss, a flat roof and a light line. */
-function walkway(m: Mesher, N: Node[], ox: number, oy: number) {
+export function walkway(m: Mesher, N: Node[], ox: number, oy: number) {
   const W = 2.1, T = 3.3; sweep(m, N, ox, oy, () => [[W + .15, -.6], [W + .15, .5], [-W - .15, .5], [-W - .15, -.6]].reverse() as [number, number][], S.white); sweep(m, N, ox, oy, strip(W + .15, -W - .15, -.6), S.conc); sweep(m, N, ox, oy, () => [[W + .35, T], [W + .35, T + .3], [0, T + .52], [-W - .35, T + .3], [-W - .35, T]].reverse() as [number, number][], S.white); sweep(m, N, ox, oy, strip(W + .35, -W - .35, T), S.white);
   for (const e of [1, -1]) sweep(m, N, ox, oy, () => e > 0 ? [[W, .5], [W, T]].reverse() as [number, number][] : [[-W, .5], [-W, T]], S.glass); sweep(m, N, ox, oy, strip(.1, -.1, T - .06), S.lamp);
   for (const n of N) for (const e of [1, -1]) { const M = new THREE.Matrix4().makeRotationY(Math.atan2(-n.lx, n.ly)).setPosition(n.x + n.lx * e * (W + .06) - ox, n.z + (T + .5) / 2, -(n.y + n.ly * e * (W + .06) - oy)); m.box(M, .16, T - .5, .12, S.white); }
@@ -75,24 +76,24 @@ export class Transit {
   private active: Active[] = []; private clock = -1; private hour = -1; private look = 0; private px = 1e9; private py = 0; private dirty = true; /** seconds of the day of the simulated timetable */ get time() { return this.clock; }
   constructor(private s: Scene3, base = './') {
     this.group.name = 'transit'; s.scene.add(this.group); s.onTile.push(() => { this.dirty = true; }); s.onDrop.push(() => { this.dirty = true; }); s.onRebase.push(() => { for (const p of this.pieces) for (const m of [p.near, p.far]) if (m) s.p(p.x, p.y, 0, m.position); this.dirty = true; });
-    void Promise.all([Rail.load(base + 'world/'), sightGroup('metro'), gltfLoader().loadAsync(base + 'assets/models/trains.glb')]).then(([r, g, t]) => { this.mat = landmarkMaterial('metro', g); this.trains(t.scene); this.setRail(r); }, e => console.warn('metro not drawn', e));
+    void Promise.all([Rail.load(base + 'world/'), sightGroup('metro'), gltfLoader().loadAsync(base + 'assets/models/trains.glb'), gltfLoader().loadAsync(base + 'assets/roadside/roadside.glb').catch(() => null)]).then(([r, g, t, h]) => { this.mat = landmarkMaterial('metro', g); this.trains(t.scene); this.setRail(r, (['near', 'mid'] as const).map(l => { const o = h?.scene.getObjectByName(`metroHead_${l}`) as THREE.Mesh | undefined; return o ? painted(o.geometry) : capital(); })); }, e => console.warn('metro not drawn', e));
   }
-  private setRail(r: Rail) {
+  private setRail(r: Rail, heads: THREE.BufferGeometry[]) {
     this.rail = r; const cut = (N: Node[], len: number, make: (n: Node[], near: boolean, ox: number, oy: number) => Mesher) => { for (let i = 0; i < N.length - 1; i += len) { const q = N.slice(i, i + len + 1), a = q[q.length >> 1], x = a.x, y = a.y; this.pieces.push({ x, y, r: Math.max(...q.map(n => Math.hypot(n.x - x, n.y - y))), make: near => make(q, near, x, y), tile: `${Math.floor(x / 1000)}_${Math.floor(y / 1000)}` }); } };
     for (const d of r.decks) { const N = nodes(d.c, 4, 2, 3, d.w), a = N[0], b = N[N.length - 1]; cut(N, 24, (q, near, ox, oy) => { const m = new Mesher(); if (d.k === 1) { girder(m, q, ox, oy, near); if (q[0] === a && a.z - a.g < -3) portal(m, a, 1, ox, oy); if (q[q.length - 1] === b && b.z - b.g < -3) portal(m, b, -1, ox, oy); } else beam(m, q, ox, oy); return m; }); }
     for (const t of r.runs) if (t.line === 'tram') { const c: number[] = []; for (let i = 0; i < t.x.length; i++) { const n = i ? Math.max(1, Math.round((t.s[i] - t.s[i - 1]) / 12)) : 1; for (let k = 1; k <= n; k++) { const u = k / n, j = Math.max(0, i - 1); c.push(t.x[j] + (t.x[i] - t.x[j]) * u, t.y[j] + (t.y[i] - t.y[j]) * u, t.z[j] + (t.z[i] - t.z[j]) * u); } }
       cut(nodes(c, 3, 2, -1), 32, (q, _near, ox, oy) => { const m = new Mesher(), w = this.s.world; street(m, q.map(n => { const g = w.terrain(n.x, n.y); return Math.abs(n.z - g) < .8 ? { ...n, z: Math.max(g, w.terrain(n.x + n.lx * 1.4, n.y + n.ly * 1.4), w.terrain(n.x - n.lx * 1.4, n.y - n.ly * 1.4)) } : n; }), ox, oy); return m; }); }
     for (const f of r.foot) { const N = nodes(f.c.flat(), 2, -1, -1); for (const n of N) n.z = f.z; cut(N, 60, (q, _near, ox, oy) => { const m = new Mesher(); walkway(m, q, ox, oy); for (const [i, n] of [[0, N[0]], [1, N[N.length - 1]]] as const) if (q.includes(n)) { if (f.ends[i]) tower(m, n, f.g[i], ox, oy); else { const M4 = new THREE.Matrix4().makeRotationY(Math.atan2(-n.lx, n.ly)).setPosition(n.x - ox, n.z + 1.6, -(n.y - oy)); m.box(M4, .3, 3.2, 4.2, S.glass); } } return m; }); }
-    const mk = (g: THREE.BufferGeometry, n: number) => { const o = new THREE.InstancedMesh(g, this.mat!, n); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; o.count = 0; this.group.add(o); this.piers.push(o); }; mk(column(), 520); mk(capital(), 420); mk(block(), 160); this.dirty = true;
+    const mk = (g: THREE.BufferGeometry, n: number) => { const o = new THREE.InstancedMesh(g, this.mat!, n); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; o.count = 0; this.group.add(o); this.piers.push(o); }; mk(column(), 520); mk(heads[1], 420); mk(block(), 160); mk(heads[0], 36); this.dirty = true;
   }
 
   // Columns: one draw call per shape ------------------------------------------------------------------------------------
   private columns(cx: number, cy: number) {
-    const r = this.rail!, R = Math.min(this.s.tier.radius, 2000), n = [0, 0, 0], T = this.s.world.tiles, put = (k: number, x: number, y: number, z: number, h: number, sx: number, sy: number, sz: number) => { const o = this.piers[k]; if (n[k] >= o.instanceMatrix.count) return; Q.setFromEuler(E.set(0, h, 0)); o.setMatrixAt(n[k]++, M.compose(this.s.p(x, y, z, P), Q, SC.set(sx, sy, sz))); };
+    const r = this.rail!, R = Math.min(this.s.tier.radius, 2000), n = [0, 0, 0, 0], T = this.s.world.tiles, put = (k: number, x: number, y: number, z: number, h: number, sx: number, sy: number, sz: number) => { const o = this.piers[k]; if (n[k] >= o.instanceMatrix.count) return; Q.setFromEuler(E.set(0, h, 0)); o.setMatrixAt(n[k]++, M.compose(this.s.p(x, y, z, P), Q, SC.set(sx, sy, sz))); };
     const shaft = (x: number, y: number, g: number, top: number, rad: number, h: number, deep = rad) => { if (top > g) put(0, x, y, g - 1, h, rad, top - g + 1, deep); };
     for (const p of r.piers) {
       const [x, y, z, h, k, a, b, g] = p as Pier; if (Math.abs(x - cx) > R || Math.abs(y - cy) > R || !T.has(`${Math.floor(x / 1000)}_${Math.floor(y / 1000)}`)) continue; const lx = -Math.sin(h), ly = Math.cos(h);
-      if (k === 1) { const w = half(a); shaft(x + lx * b, y + ly * b, g, z - 3.9, .98, h); put(1, x + lx * b, y + ly * b, z - 2.3, h, 1, Math.min(1.75, Math.max(.6, z - 2.3 - g)), (w - 1.6 + Math.abs(b)) / 2.6); }
+      if (k === 1) { const w = half(a); shaft(x + lx * b, y + ly * b, g, z - 3.9, .98, h); put(Math.hypot(x - cx, y - cy) < 150 && n[3] < 36 ? 3 : 1, x + lx * b, y + ly * b, z - 2.3, h, 1, Math.min(1.75, Math.max(.6, z - 2.3 - g)), (w - 1 + Math.abs(b)) / 2.6); }
       else if (k === 4) { shaft(x + lx * b, y + ly * b, g, z - 6.4, 1.15, h); put(1, x + lx * b, y + ly * b, z - 4.95, h, 1.5, Math.min(1.9, Math.max(.4, z - 5 - g)), 1.7); }
       else if (k === 2) { shaft(x + lx * b, y + ly * b, g, z - 2.4, .62, h, .85); put(1, x + lx * b, y + ly * b, z - 1.5, h, .55, 1.15, Math.max(.4, (a / 2 + .7 + Math.abs(b)) / 2.6)); }
       else { const mid = (a - b) / 2; for (const o of [a, -b]) shaft(x + lx * o, y + ly * o, g, z - 2.4, .95, h); put(2, x + lx * mid, y + ly * mid, z - 3.2, h, 2.1, 1.8, a + b + 2.6); }
@@ -102,8 +103,9 @@ export class Transit {
   }
   private statics(x: number, y: number) {
     const R = this.s.tier.radius + 200, T = this.s.world.tiles; let budget = 2, more = false; const drop = (p: Piece, k: 'near' | 'far') => { const m = p[k]; if (m) { this.group.remove(m); m.geometry.dispose(); delete p[k]; } };
-    for (const p of this.pieces) {
-      const d = Math.hypot(p.x - x, p.y - y) - p.r, want = d < R && T.has(p.tile) ? d < DETAIL ? 'near' : 'far' : null; if (!want) { drop(p, 'near'); drop(p, 'far'); continue; } if (d > DETAIL + 120) drop(p, 'near');
+    /* the nearest pieces first, so that a footbridge ahead does not wait for the viaduct behind */ const far = new Map(this.pieces.map(p => [p, Math.hypot(p.x - x, p.y - y) - p.r]));
+    for (const p of this.pieces.sort((a, b) => far.get(a)! - far.get(b)!)) {
+      const d = far.get(p)!, want = d < R && T.has(p.tile) ? d < DETAIL ? 'near' : 'far' : null; if (!want) { drop(p, 'near'); drop(p, 'far'); continue; } if (d > DETAIL + 120) drop(p, 'near');
       if (!p[want]) { if (budget-- > 0) { const m = new THREE.Mesh(p.make(want === 'near').build(), this.mat!); m.castShadow = m.receiveShadow = true; this.s.p(p.x, p.y, 0, m.position); this.group.add(m); p[want] = m; } else more = true; }
       const best = p[want] ?? p.near ?? p.far; for (const m of [p.near, p.far]) if (m) m.visible = m === best;
     } return more;
@@ -140,6 +142,8 @@ export class Transit {
 }
 
 function dressed(g: THREE.BufferGeometry, [c, r, m, k]: Style) { const n = g.attributes.position.count, a = (v: number[]) => { const o = new Float32Array(n * v.length); for (let i = 0; i < o.length; i++) o[i] = v[i % v.length]; return new THREE.BufferAttribute(o, v.length); }; g.deleteAttribute('uv'); g.setAttribute('color', a(c)); g.setAttribute('aORM', a([1, r, m])); g.setAttribute('aKind', a([k])); g.setAttribute('aWall', a([0, 0])); return g; }
+/** A piece of roadside.glb in the attributes of the landmark material. */
+function painted(g: THREE.BufferGeometry) { const n = g.attributes.position.count, o = new THREE.BufferGeometry(); for (const [k, a] of [['position', g.attributes.position], ['normal', g.attributes.normal], ['color', g.attributes.color], ['aORM', g.attributes._orm ?? g.attributes.aORM]] as const) o.setAttribute(k, plain(a as THREE.BufferAttribute)); o.setAttribute('aKind', new THREE.BufferAttribute(new Float32Array(n), 1)); o.setAttribute('aWall', new THREE.BufferAttribute(new Float32Array(n * 2), 2)); return o.setIndex(g.index); }
 /** Unit shaft: height 1, radius 1. */
 const column = () => dressed(new THREE.CylinderGeometry(1, 1, 1, 20, 1, true).translate(0, .5, 0), [CONC, .86, 0, K.plain]);
 /** Head of a column: grows from the round shaft to a long octagon below the girder. Top at 0, 1 high, 5.2 m across at scale 1. */

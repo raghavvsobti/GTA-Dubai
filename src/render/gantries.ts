@@ -125,12 +125,12 @@ export class Gantries {
     if (post) {
       c.save(); frame(c, wide * k, tall * k, k * .45, g.theme); let y = 0; ps.forEach((p, i) => { c.save(); c.translate(0, y * k); if (i) { c.fillStyle = INK[g.theme][1]; c.fillRect(k * .04, -k * .015, wide * k - k * .08, k * .03); } drawPanel(c, p, em, k, g.theme, true); c.restore(); y += p.h; }); c.restore();
       const z = ps[0].lat; b.face(z - wide / 2, z + wide / 2, y0, y0 + tall, -.12, uv(0, 0, wide, tall), 3); b.box(-.09, y0 + tall / 2, z, .05, tall, wide); for (const q of g.posts) { const f = q.z - g.z; b.pipe([[q.lat, f], [q.lat, y0 + tall - .1]], .065, 8); b.box(0, f + .22, q.lat, .4, .16, .4, 4); }
-      if (tab) { /* roadside boards of a motorway without room for a gantry */ const p = ps.find(q => q.exit)!, w = Math.min(5.4 * em, wide); c.save(); c.translate(0, tall * k); this.exit(c, p.exit, w * k, tab * k, k * .45, g.theme); c.restore(); b.face(z + wide / 2 - w, z + wide / 2, y0 + tall + .03, y0 + tall + .03 + tab, -.12, uv(0, tall, w, tab), 3); b.box(-.09, y0 + tall + .03 + tab / 2, z + wide / 2 - w / 2, .05, tab, w); }
+      if (tab) { /* roadside boards of a motorway without room for a gantry */ const p = ps.find(q => q.exit)!, w = Math.min(2.6 * em, wide); c.save(); c.translate(0, tall * k); this.exit(c, p.exit, w * k, tab * k, k * .45); c.restore(); b.face(z + wide / 2 - w, z + wide / 2, y0 + tall + .03, y0 + tall + .03 + tab, -.12, uv(0, tall, w, tab), 3); b.box(-.09, y0 + tall + .03 + tab / 2, z + wide / 2 - w / 2, .05, tab, w); }
     } else {
       let x = 0; for (const p of ps) {
         const l = p.lat - p.w / 2, r = p.lat + p.w / 2; c.save(); c.translate(x * k, 0); if (!g.joined) frame(c, p.w * k, p.h * k, k, g.theme); else if (x) { c.fillStyle = INK[g.theme][1]; c.fillRect(-k * .035, k * .1, k * .07, p.h * k - k * .2); } drawPanel(c, p, em, k, g.theme, false); c.restore();
         b.face(l, r, y0, y0 + p.h, FACE, uv(x, 0, p.w, p.h), 1); b.box(FACE + .05, y0 + p.h / 2, p.lat, .08, p.h, p.w - .01);
-        if (p.exit) { const w = Math.min(5.4 * em, p.w), z = p.turn > 0 && p.arrow.includes('left') ? l : r - w; c.save(); c.translate(x * k, (tall) * k); this.exit(c, p.exit, w * k, tab * k, k, g.theme); c.restore(); b.face(z, z + w, y0 + p.h + .04, y0 + p.h + .04 + tab, FACE, uv(x, tall, w, tab), 1); b.box(FACE + .05, y0 + p.h + .04 + tab / 2, z + w / 2, .06, tab, w); }
+        if (p.exit) { const w = Math.min(2.6 * em, p.w), z = p.turn > 0 && p.arrow.includes('left') ? l : r - w; c.save(); c.translate(x * k, (tall) * k); this.exit(c, p.exit, w * k, tab * k, k); c.restore(); b.face(z, z + w, y0 + p.h + .04, y0 + p.h + .04 + tab, FACE, uv(x, tall, w, tab), 1); b.box(FACE + .05, y0 + p.h + .04 + tab / 2, z + w / 2, .06, tab, w); }
         // stiffeners behind the board, and the lamps under it
         for (let n = Math.max(2, Math.round(p.w / 2.4)), i = 0; i < n; i++) { const z = l + p.w * (i + .5) / n; b.back(z - .05, z + .05, y0 - .05, y0 + p.h + .05, FACE + .16); b.box(FACE - .42, y0 - .1, z, 1.05, .06, .07); b.box(FACE - .92, y0 - .16, z, .16, .1, .46, 0); b.box(FACE - .9, y0 - .1, z, .1, .03, .4, 2); }
         b.box(FACE + .04, y0 - .1, p.lat, .07, .07, p.w); x += p.w;
@@ -142,5 +142,6 @@ export class Gantries {
     }
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = this.s.tier.aniso; const o = new THREE.Mesh(b.geometry(), material(t)); o.castShadow = true; o.receiveShadow = true; o.rotation.y = g.h; this.s.p(g.x, g.y, g.z, o.position); this.group.add(o); return o;
   }
-  private exit(c: Ctx, n: string, w: number, h: number, k: number, t: Theme) { frame(c, w, h, k * .8, t); const px = h * .7; put(c, 'EXIT', w * .05 + h * .1, h * .52, px, w * .32, 'left', 600); put(c, n, w * .515, h * .52, px * 1.15, w * .2, 'center', 700); put(c, 'مخرج', w * .95 - h * .1, h * .48, px, w * .27, 'right', 600); }
+  /** White tab with dark text on every board: EXIT in two languages, one above the other, and a large number. Proportions of picture 1721944329. */
+  private exit(c: Ctx, n: string, w: number, h: number, k: number) { frame(c, w, h, k * .8, 'white'); put(c, 'مخرج', w * .28, h * .30, h * .40, w * .42, 'center', 600); put(c, 'EXIT', w * .28, h * .70, h * .34, w * .42, 'center', 600); put(c, n, w * .72, h * .53, h * .78, w * .42, 'center', 700); }
 }
