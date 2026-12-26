@@ -109,14 +109,37 @@ def course(i, m, L, outer, holes, tones, kind, rails):
         for p in (P if L == 0 else P[::2]): m.add(tube([up(*p, -.1), up(*p, 1.2)], (.04, .06)[L], 3, False, False), white, angle=80, solid=False)
     return up
 def meydan_turf(m, L):
-    up = course('meydan_turf', m, L, 'turf', ['turf_in'], (0x5d8a3b, 0x527d35), 116, [('turf', -.3), ('turf_in', .3)])
+    up = course('meydan_turf', m, L, 'turf', ['turf_in'], (0x46662f, 0x3c5a29), 116, [('turf', -.3), ('turf_in', .3)])
     # the winning post beside the inner rail, in front of the middle of the roof: an estimate
-    x, y, z = up(431, -9738, 0); m.add(tube([(x, y, z - .3), (x, y, z + 7.2)], .16, 6 if L == 0 else 4, False, True), st(0xf4f4f2, .4), angle=60, solid=False); m.add(tube([(x, y, z + 7.2), (x, y, z + 8.4)], .62, 12 if L == 0 else 6, True, True), st(0xb3261e, .4), angle=60, solid=False)
+    x, y, z = up(277.5, -9747, 0); m.add(tube([(x, y, z - .3), (x, y, z + 7.2)], .16, 6 if L == 0 else 4, False, True), st(0xf4f4f2, .4), angle=60, solid=False); m.add(tube([(x, y, z + 7.2), (x, y, z + 8.4)], .62, 12 if L == 0 else 6, True, True), st(0xb3261e, .4), angle=60, solid=False)
 def meydan_sand(m, L):
     up = course('meydan_sand', m, L, 'sand', ['sand_in', 'sand_gap'], (0xb99f78, 0xb49a73), 117, [('sand', .3), ('sand_in', -.3)]); ax = DEG(50.7); t = Vector((cos(ax), sin(ax))); n = Vector((t.y, -t.x))
     # the long screen in the infield: 107.52 x 10.88 m is published, the spot is an estimate. It faces the grandstand.
-    x, y, z = up(502, -9790, 0); bx(m, (x, y, z + 3.2 + 5.44), (107.52, 1.6, 10.88), st(0x2a2f33, .5, .3), ax); f = Vector((x, y)) - n * .86; q = lambda u, v: (*(f + t * u), z + 3.2 + v); quad(m, [q(53, .4), q(-53, .4), q(-53, 10.5), q(53, 10.5)], st(0x1d2a38, .25, 0, 118), [(53, 0), (-53, 0), (-53, 10), (53, 10)])
+    x, y, z = up(353, -9750.6, 0); bx(m, (x, y, z + 3.2 + 5.44), (107.52, 1.6, 10.88), st(0x2a2f33, .5, .3), ax); f = Vector((x, y)) - n * .86; q = lambda u, v: (*(f + t * u), z + 3.2 + v); quad(m, [q(53, .4), q(-53, .4), q(-53, 10.5), q(53, 10.5)], st(0x1d2a38, .25, 0, 118), [(53, 0), (-53, 0), (-53, 10), (53, 10)])
     for u in range(-50, 51, (10, 25, 50)[L]): c = Vector((x, y)) + t * u; bar(m, (*c, z - .3), (*c, z + 3.4), .28, st(0x8d9294, .5, .4), 4)
+    # the sand bed in the infield is mapped. The lettering in it is a trade mark and stays away.
+    import shapely; A = shapely.Polygon(PLAN['sand_bed'], [v for k, v in PLAN.items() if k.startswith('sand_bed_in')]).simplify((.1, .5, 2.5)[L]).buffer(0); V, F, U = [], [], []
+    for q in shapely.get_parts(shapely.constrained_delaunay_triangles(A)): q = list(q.exterior.coords)[:3]; q = q if shapely.is_ccw(shapely.LinearRing(q)) else q[::-1]; F.append(tuple(range(len(V), len(V) + 3))); V += [up(*p, .1) for p in q]; U += [[(p[0] - 440, p[1] + 9835) for p in q]]
+    m.add((V, F), st(0xc0a882, .95, 0, 117), solid=False, uv=U)
+    if L < 2: [fringe(m, up, PLAN[k], s) for k, s in (('sand', 1), ('sand_in', -1))]
+    for k in ('hut1', 'hut2', 'hut3'): hut(m, up, PLAN[k], L)
+def fringe(m, up, P, s):
+    """Grass that grows into the edge of the sand: a strip 1.5 m wide, its shader breaks the line."""
+    import shapely; g = shapely.Polygon(P).buffer(0); A, B = (g.buffer(d * s, join_style='mitre', mitre_limit=2).exterior for d in (-1.1, .6)); n = round(A.length / 7); a = [A.interpolate(i / n, normalized=True) for i in range(n)]; b = [B.interpolate(B.project(q)) for q in a]; V, F, U = [], [], []
+    for i in range(n):
+        j = (i + 1) % n
+        if a[i].distance(b[i]) > 3 or a[j].distance(b[j]) > 3 or b[i].distance(b[j]) > 11: continue
+        q = [(a[i], 0, i), (a[j], 0, i + 1), (b[j], 1, i + 1), (b[i], 1, i)]; q = q if shapely.is_ccw(shapely.LinearRing([(p.x, p.y) for p, _, _ in q])) else q[::-1]; F.append(tuple(range(len(V), len(V) + 4))); V += [up(p.x, p.y, .19 - .22 * v) for p, v, _ in q]; U.append([(k * 7, v) for _, v, k in q])
+    m.add((V, F), st(0xb7a079, .95, 0, 121), solid=False, uv=U)
+def hut(m, up, P, L, h=4.2):
+    """A mapped building without a stated use: a plain technical block, 4.2 m, an estimate. Roller doors on the long side towards the track, plant on the roof."""
+    Q = ccw([up(*p, 0)[:2] for p in P]); z = up(*P[0], 0)[2]; shell(m, [(x, y) for x, y in Q], z - .6, z + h, st(0xc9c4b8, .85), st(0x9d9a92, .9), 30)
+    if L == 2: return
+    ledge(m, Q, z + h - .35, .55, .12, st(0xa9a59b, .8)); E = sorted(edges(Q), key=lambda e: -e[4]); a, b, t, o, l = max(E[:2], key=lambda e: e[3].dot(Vector((-.774, .633)))); n = max(1, int(l / 5.5))
+    for i in range(n):
+        c = a + t * l * (i + .5) / n + o * .05; quad(m, [(*(c - t * 1.7), z + .02), (*(c + t * 1.7), z + .02), (*(c + t * 1.7), z + 3.1), (*(c - t * 1.7), z + 3.1)], st(0x8c9296, .55, .4)); bx(m, (*(c + o * .06), z + 3.2), (3.7, .22, .2), st(0x6d7276, .6), math.atan2(t.y, t.x))
+        if L == 0: [bx(m, (*(c + o * .03), z + k), (3.4, .06, .05), st(0x767c80, .5, .4), math.atan2(t.y, t.x)) for k in (.4, .8, 1.2, 1.6, 2.0, 2.4, 2.8)]
+    if L == 0 and l > 15: gear(m, Q, z + h, 3, 7, size=(1.2, 2.2), h=(.8, 1.4))
 
 
 # ---------------------------------------------------------------- 97 Meydan Racecourse

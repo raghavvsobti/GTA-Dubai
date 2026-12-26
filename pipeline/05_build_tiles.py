@@ -76,9 +76,9 @@ def prep_buildings(region, net, landmarks):
     lms = [(m["id"], shapely.union_all([shapely.Point(p).buffer(m.get("clear", 30)) for p in [(m["x"], m["y"]), *m.get("clear_at", [])]] + [shapely.make_valid(shapely.Polygon(q)) for q in m.get("clear_poly", [])])) for m in landmarks]
     q, m = shapely.STRtree(shapely.points(xy)).query([z for _, z in lms], predicate="contains"); in_lm = {}
     for a, b in sorted(zip(q.tolist(), m.tolist())): in_lm[b] = lms[a][0]
-    out = []
+    out = []; gone = {b for m in landmarks for b in m.get("no_building", [])}  # ids of machine-made outlines that are no buildings, with the reason in the row
     for i, x in enumerate(r):
-        if x["is_underground"] or area[i] < 12: continue
+        if x["is_underground"] or area[i] < 12 or x["id"] in gone: continue
         k = kind_of.get(x["class"]); inferred = False
         if k is None: k = {"religious": 5, "education": 7, "medical": 7, "civic": 7, "industrial": 3, "commercial": 2, "outbuilding": 8}.get(x["subtype"])
         h = known[i]

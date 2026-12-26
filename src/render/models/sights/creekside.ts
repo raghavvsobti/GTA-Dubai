@@ -47,8 +47,11 @@ else if ( kind == 50 ) { // white panels folded into triangles, washed with warm
 } else if ( kind == 117 ) { // harrowed sand
   vec2 p = vWall.xy; float f = max( fwidth( p.x ), fwidth( p.y ) ), n = h21( floor( p * 20.0 ) ), n2 = h21( floor( p * 4.0 + 3.0 ) ), a = sin( p.x * 0.16 + 2.2 * sin( p.y * 0.11 ) ) * sin( p.y * 0.14 );
   diffuseColor.rgb *= ( 0.98 + 0.05 * a ) * mix( 0.84 + 0.28 * n, 0.98, smoothstep( 0.02, 0.10, f ) ) * mix( 0.92 + 0.16 * n2, 1.0, smoothstep( 0.12, 0.5, f ) ); fRough = 0.98; fEmit = diffuseColor.rgb * 0.05;
+} else if ( kind == 121 ) { // edge of the sand: y runs from sand (0) to grass (1), a wavy and soft line between them
+  vec2 p = vWall.xy; float w = 0.0, a = 0.5; for ( int i = 0; i < 3; i++ ) { float x = p.x * ( i == 0 ? 0.55 : i == 1 ? 1.4 : 3.7 ), u = fract( x ), c = floor( x ); w += a * mix( h21( vec2( c, float( i ) ) ), h21( vec2( c + 1.0, float( i ) ) ), u * u * ( 3.0 - 2.0 * u ) ); a *= 0.5; }
+  float f = fwidth( p.y ), k = smoothstep( 0.18 - f, 0.72 + f, p.y + ( w - 0.44 ) * 0.5 ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.090, 0.112, 0.045 ), k ) * ( 1.0 + 0.10 * ( h21( floor( p * vec2( 14.0, 20.0 ) ) ) - 0.5 ) * ( 1.0 - smoothstep( 0.02, 0.10, f ) ) ); fRough = 0.97; fEmit = diffuseColor.rgb * 0.05;
 } else if ( kind == 118 ) { // the long video screen: dark by day, slow colours at night, no picture of anybody
-  vec2 p = vWall.xy; vec3 hue = 0.5 + 0.5 * cos( 6.2832 * ( p.x * 0.006 + 0.15 * sin( p.y * 0.4 + uTimeL * 0.4 ) + uTimeL * 0.02 + vec3( 0.55, 0.45, 0.30 ) ) ); diffuseColor.rgb = mix( diffuseColor.rgb, hue * 0.35, 0.6 ); fRough = 0.35; fEmit = hue * 0.7;
+  vec2 p = vWall.xy; vec3 hue = 0.5 + 0.5 * cos( 6.2832 * ( p.x * 0.006 + 0.15 * sin( p.y * 0.4 + uTimeL * 0.4 ) + uTimeL * 0.02 + vec3( 0.55, 0.45, 0.30 ) ) ); diffuseColor.rgb = mix( diffuseColor.rgb, hue * 0.16, 0.7 ); fRough = 0.35; fEmit = hue * 0.5;
 }
 `;
 

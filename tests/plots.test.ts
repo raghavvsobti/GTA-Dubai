@@ -7,17 +7,15 @@ import { loadTile } from './util';
 
 const near = (p: Float32Array, n: number, f: (x: number, y: number, o: number) => void) => { for (let o = 0; o < p.length; o += n) f(p[o], p[o + 1], o); };
 
-test('no car stands in a lane where people walk: from every parked car a road or a car park is in reach, straight and with no house between', async () => {
-  // Gold Souk, Spice Souk and Perfume Souk, Al Fahidi, Al Seef: 28 m. Tiles with open sand, where rows of cars stand further in: 48 m.
-  for (const [k, far] of [['-1_2', 28], ['0_2', 28], ['-1_1', 48], ['0_1', 48], ['1_1', 48]] as const) {
-    const t = await loadTile(k), w = new World(); w.add(t); const s = t.street!, bad: string[] = [];
-    for (let i = 0; i < s.cars.n; i++) {
-      const X0 = s.cars.d[i * CAR], Y0 = s.cars.d[i * CAR + 1], x = t.ox + X0, y = t.oy + Y0; if (t.ground.some(g => g.k === 11 && inside(g.rings[0], X0, Y0))) continue; let ok = false;
-      for (let a = 0; a < 72 && !ok; a++) { const c = Math.cos(a * Math.PI / 36), q = Math.sin(a * Math.PI / 36); for (let d = 1; d < far; d += .7) { const X = x + c * d, Y = y + q * d; if (w.edgesNear(X, Y).some(e => Math.abs(w.project(e, X, Y).d) < e.hw + .6)) { ok = true; break; } if (d > 3 && t.buildings.some(b => X - t.ox > b.minx && X - t.ox < b.maxx && Y - t.oy > b.miny && Y - t.oy < b.maxy && b.mh < 2 && inside(b.rings[0], X - t.ox, Y - t.oy))) break; } }
-      if (!ok) bad.push(`${x.toFixed(0)},${y.toFixed(0)}`);
-    }
-    expect(bad, k).toEqual([]);
+// Gold Souk, Spice Souk and Perfume Souk, Al Fahidi, Al Seef: 28 m. Tiles with open sand, where rows of cars stand further in: 48 m.
+test.each([['-1_2', 28], ['0_2', 28], ['-1_1', 48], ['0_1', 48], ['1_1', 48]] as const)('no car stands in a lane where people walk, tile %s: from every parked car a road or a car park is in reach, straight and with no house between', async (k, far) => {
+  const t = await loadTile(k), w = new World(); w.add(t); const s = t.street!, bad: string[] = [];
+  for (let i = 0; i < s.cars.n; i++) {
+    const X0 = s.cars.d[i * CAR], Y0 = s.cars.d[i * CAR + 1], x = t.ox + X0, y = t.oy + Y0; if (t.ground.some(g => g.k === 11 && inside(g.rings[0], X0, Y0))) continue; let ok = false;
+    for (let a = 0; a < 72 && !ok; a++) { const c = Math.cos(a * Math.PI / 36), q = Math.sin(a * Math.PI / 36); for (let d = 1; d < far; d += .7) { const X = x + c * d, Y = y + q * d; if (w.edgesNear(X, Y).some(e => Math.abs(w.project(e, X, Y).d) < e.hw + .6)) { ok = true; break; } if (d > 3 && t.buildings.some(b => X - t.ox > b.minx && X - t.ox < b.maxx && Y - t.oy > b.miny && Y - t.oy < b.maxy && b.mh < 2 && inside(b.rings[0], X - t.ox, Y - t.oy))) break; } }
+    if (!ok) bad.push(`${x.toFixed(0)},${y.toFixed(0)}`);
   }
+  expect(bad, k).toEqual([]);
 });
 
 test('fences and tyre tracks stay off roads, houses and the empty ground at the Marina, inside the budget', async () => {

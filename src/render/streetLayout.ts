@@ -169,8 +169,8 @@ export function layoutStreet(t: Tile, green: Green | null, detail = 1): Street {
   }
 
   // Plants ----------------------------------------------------------------------------------------------------------
-  /** Inside a race track nothing tall blocks the view from the stand. */
-  function oval(x: number, y: number) { return t.ground.some(g => g.k === G.PITCH && g.rings.length > 1 && inside(g.rings[0], x, y)); }
+  /** Inside a race track, and between it and the stand at Meydan, nothing tall blocks the view. An estimate: the people on the stand see the horses. */
+  function oval(x: number, y: number) { const u = (x + ox - 71) * .633 + (y + oy + 9882) * .774, v = (x + ox - 71) * .774 - (y + oy + 9882) * .633; return u > -40 && u < 580 && v > 0 && v < 80 || t.ground.some(g => g.k === G.PITCH && g.rings.length > 1 && inside(g.rings[0], x, y)); }
   function add(type: number, x: number, y: number, h: number, scale: number, z?: number) { const seed = rnd(); if (z === undefined && type < Item.BIN && (m.get(x, y) & M.TURF || type <= Item.NEEM && oval(x, y))) return; items.push([x, y, z ?? lay(x, y), h, scale, type, seed]); }
   function tree(type: number, x: number, y: number, scale: number, r = 1.1): boolean {
     if (dry(x, y) || open(x, y) || x < 1 || y < 1 || x > 999 || y > 999 || !offRoad(x, y, .5) || !m.free(x, y, r, M.ROAD | M.HOUSE | M.WATER | M.USED) || kept(x, y, 2)) return false;
