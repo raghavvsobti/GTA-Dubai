@@ -8,7 +8,8 @@ export function clickSound(root: HTMLElement, api: GameApi) {
   root.addEventListener('click', e => {
     const b = (e.target as Element | null)?.closest?.('button, summary, [role=switch]'), v = api.settings.value.volume; if (!b || b.getAttribute('aria-disabled') === 'true' || v <= 0 || api.screen.value === 'driving') return;
     try {
-      c ??= new Ctx(); if (c.state === 'suspended') void c.resume(); const t = c.currentTime;
+      c ??= new Ctx(); if (c.state === 'suspended') void c.resume().catch(() => {}); // refused before the first press, or the page closes
+      const t = c.currentTime;
       (b.classList.contains('btn-go') ? [520, 780] : [430]).forEach((f, i) => { const o = c!.createOscillator(), g = c!.createGain(), at = t + i * .055; o.type = 'sine'; o.frequency.setValueAtTime(f * 1.25, at); o.frequency.exponentialRampToValueAtTime(f, at + .03); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(.07 * v, at + .004); g.gain.exponentialRampToValueAtTime(.0001, at + .09); o.connect(g).connect(c!.destination); o.start(at); o.stop(at + .1); });
     } catch { /* no sound on this device */ }
   });
