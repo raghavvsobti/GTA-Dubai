@@ -115,14 +115,35 @@ def meydan_turf(m, L):
 def meydan_sand(m, L):
     up = course('meydan_sand', m, L, 'sand', ['sand_in', 'sand_gap'], (0xb99f78, 0xb49a73), 117, [('sand', .3), ('sand_in', -.3)]); ax = DEG(50.7); t = Vector((cos(ax), sin(ax))); n = Vector((t.y, -t.x))
     # the long screen in the infield: 107.52 x 10.88 m is published, the spot is an estimate. It faces the grandstand.
-    x, y, z = up(353, -9750.6, 0); bx(m, (x, y, z + 3.2 + 5.44), (107.52, 1.6, 10.88), st(0x2a2f33, .5, .3), ax); f = Vector((x, y)) - n * .86; q = lambda u, v: (*(f + t * u), z + 3.2 + v); quad(m, [q(53, .4), q(-53, .4), q(-53, 10.5), q(53, 10.5)], st(0x1d2a38, .25, 0, 118), [(53, 0), (-53, 0), (-53, 10), (53, 10)])
+    x, y, z = up(353, -9750.6, 0); bx(m, (x, y, z + 3.2 + 5.44), (107.52, 1.0, 10.88), st(0xa9afb1, .55, .3), ax); f = Vector((x, y)) - n * .56; q = lambda u, v: (*(f + t * u), z + 3.2 + v); quad(m, [q(53, .4), q(-53, .4), q(-53, 10.5), q(53, 10.5)], st(0x1d2a38, .25, 0, 118), [(53, 0), (-53, 0), (-53, 10), (53, 10)])
     for u in range(-50, 51, (10, 25, 50)[L]): c = Vector((x, y)) + t * u; bar(m, (*c, z - .3), (*c, z + 3.4), .28, st(0x8d9294, .5, .4), 4)
+    # its back: a steel frame with two gangways, an estimate
+    o = Vector((x, y)); at = lambda u, d, h: (*(o + t * u + n * d), z + 3.2 + h); zinc, dark = st(0x868e92, .5, .5), st(0x5c6468, .5, .5)
+    if L < 2:
+        U = [-53 + 106 * i / 16 for i in range(17)]
+        for u in U[::(1, 2)[L]]: bar(m, at(u, 1.7, -.3), at(u, 1.7, 10.8), .11, zinc, 4)
+        for h in (.2, 3.7, 7.2, 10.7): bar(m, at(-53, 1.7, h), at(53, 1.7, h), .10, zinc, 4)
+    if L == 0:
+        for i, (a, b) in enumerate(zip(U, U[1:])):
+            for h in (.2, 3.7, 7.2): bar(m, at(a if i % 2 else b, 1.7, h), at(b if i % 2 else a, 1.7, h + 3.5), .05, dark, 3)
+        for u in U:
+            for h in (.2, 3.7, 7.2, 10.7): bar(m, at(u, .4, h), at(u, 1.7, h), .05, dark, 3)
+        for h in (3.72, 7.22): bx(m, at(0, 1.1, h), (106, 1.1, .06), dark, ax); bar(m, at(-53, 1.62, h + 1.05), at(53, 1.62, h + 1.05), .03, zinc, 3)
+        for u in U[::4]: bar(m, at(u, 1.7, 3.7), at(u, 4.6, -3.4), .10, zinc, 4)
     # the sand bed in the infield is mapped. The lettering in it is a trade mark and stays away.
     import shapely; A = shapely.Polygon(PLAN['sand_bed'], [v for k, v in PLAN.items() if k.startswith('sand_bed_in')]).simplify((.1, .5, 2.5)[L]).buffer(0); V, F, U = [], [], []
     for q in shapely.get_parts(shapely.constrained_delaunay_triangles(A)): q = list(q.exterior.coords)[:3]; q = q if shapely.is_ccw(shapely.LinearRing(q)) else q[::-1]; F.append(tuple(range(len(V), len(V) + 3))); V += [up(*p, .1) for p in q]; U += [[(p[0] - 440, p[1] + 9835) for p in q]]
     m.add((V, F), st(0xc0a882, .95, 0, 117), solid=False, uv=U)
+    if L < 2: [kerb(m, up, h) for q in shapely.get_parts(A) for q in (shapely.geometry.polygon.orient(q),) for h in (q.exterior, *q.interiors)]
     if L < 2: [fringe(m, up, PLAN[k], s) for k, s in (('sand', 1), ('sand_in', -1))]
     for k in ('hut1', 'hut2', 'hut3'): hut(m, up, PLAN[k], L)
+def kerb(m, up, ring, w=.16, h=.24):
+    """A low stone edge between lawn and sand, an estimate. The sand lies to the left of the ring."""
+    P = [Vector(p[:2]) for p in ring.coords[:-1]]; N = len(P); V, F = [], []
+    for i in range(N):
+        a, b = (P[i] - P[i - 1]).normalized(), (P[(i + 1) % N] - P[i]).normalized(); k = Vector((-a.y - b.y, a.x + b.x)); k = k.normalized() / max(.5, k.length / 2) if k.length > .1 else Vector((-b.y, b.x)); A, B = P[i] - k * w, P[i] + k * w; V += [up(*A, -.1), up(*A, h), up(*B, h), up(*B, -.1)]
+    for i in range(N): j = (i + 1) % N; F += [(4 * i + e, 4 * j + e, 4 * j + e + 1, 4 * i + e + 1) for e in range(3)]
+    m.add((V, F), st(0xd2ccbd, .85), angle=30, solid=False)
 def fringe(m, up, P, s):
     """Grass that grows into the edge of the sand: a strip 1.5 m wide, its shader breaks the line."""
     import shapely; g = shapely.Polygon(P).buffer(0); A, B = (g.buffer(d * s, join_style='mitre', mitre_limit=2).exterior for d in (-1.1, .6)); n = round(A.length / 7); a = [A.interpolate(i / n, normalized=True) for i in range(n)]; b = [B.interpolate(B.project(q)) for q in a]; V, F, U = [], [], []

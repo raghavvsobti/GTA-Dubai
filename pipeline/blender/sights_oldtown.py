@@ -12,7 +12,7 @@ sys.dont_write_bytecode = True; HERE = os.path.dirname(os.path.abspath(__file__)
 from landmarks_city import *; HERE = os.path.dirname(os.path.abspath(__file__))
 from mathutils.geometry import tessellate_polygon
 FT = json.load(open(os.path.join(HERE, 'sights_oldtown.json')))
-PL, STONE, LAT, DOOR, SHOP, CLOTH, TILE, STAR, WOOD, WIN = range(40, 50); JEWEL, FLACON = 119, 120
+PL, STONE, LAT, DOOR, SHOP, CLOTH, TILE, STAR, WOOD, WIN = range(40, 50); JEWEL, FLACON, WARES, ROOM = 119, 120, 125, 126
 LAMP = st(0xffc070, .4, 0, 11); BLACKM = st(0x1c1a18, .5, .5); DARKW = st(0x3a2618, .75, 0, WOOD); POLE = st(0x75593f, .85)
 def P2(p): return (float(p[0]), float(p[1]))
 
@@ -171,7 +171,7 @@ def facade(q, w, h, two, S, L, R, tpl, door, shops=None, dens=1.0, para=0):
                 O = O + ([op(f + .55, f + 2.15, win, .17), op(f + 2.4, f + 3.1, lat, .10, 1)] if e < .7 else [op(f + .55, f + 2.9, win, .18, 1)]); e = min(e, .62 if e < .7 else .95)
         if para == 1 and L == 0: O = O + [op(h + .22, h + .72, lat, .07)]; e = max(e, bw * .36) if not O[:-1] else e
         if O: cols.append((c - e, c + e, O))
-    if tpl == 3: cols = [(a, b, O[1:] if O[0][2][5] in (SHOP, CLOTH) and shut(w, (a + b) / 2, 4.3) else O) for a, b, O in cols]; cols = [c for c in cols if c[2]]
+    if tpl == 3: cols = [(a, b, O[1:] if O[0][2][5] in TRADE and shut(w, (a + b) / 2, 4.3) else O) for a, b, O in cols]; cols = [c for c in cols if c[2]]
     wall(q, w, -1, top, cols, pl, L)
     if L: return
     if door:  # frame, step, lamps
@@ -180,7 +180,7 @@ def facade(q, w, h, two, S, L, R, tpl, door, shops=None, dens=1.0, para=0):
         p = w.pt(c, 3.0, .08); q.box((p[0], p[1], p[2]), (2.5, .30, .34), w.ang, T, w.zg, True); [lantern(q, w.pt(u, 2.05, .27), w.ang) for u in (c - 1.05, c + 1.05)]
     if tpl == 3:
         for a, b, O in cols:
-            if O[0][2][5] in (SHOP, CLOTH) and R.random() < .75: awning(q, w, a - .15, b + .15, 3.35, 1.15, R.choice(S['awn']))
+            if O[0][2][5] in TRADE and R.random() < .75: awning(q, w, a - .15, b + .15, 3.35, 1.15, R.choice(S['awn']))
     for j in range(max(1, round(w.l / 5.5))):
         u = (j + .5) * w.l / max(1, round(w.l / 5.5)); 
         if w.l > 4: spout(q, w, u, h - .22)
@@ -631,10 +631,11 @@ def dhow_wharf(m, L, F):
 
 
 # ---------------------------------------------------------------- souks
-GOODS = dict(gold=[st(0xffc24a, .2, 1, JEWEL), st(0xffd06a, .2, 1, JEWEL), st(0xf2b440, .2, 1, JEWEL)], perfume=[st(0xe8c890, .15, 0, FLACON), st(0xd8c0dc, .15, 0, FLACON), st(0xc0dcdc, .15, 0, FLACON), st(0xe8c0a8, .15, 0, FLACON)], spice=[st(0xd87a28, .6, 0, SHOP), st(0xb8482a, .6, 0, SHOP), st(0xc8a83c, .6, 0, SHOP), st(0x7f8f3c, .6, 0, SHOP)], cloth=[st(0xffffff, .7, 0, CLOTH), st(0xfff0dc, .7, 0, CLOTH)], tourist=[st(0xffffff, .7, 0, CLOTH), st(0xd8a050, .5, 0, SHOP), st(0xc86a4a, .5, 0, SHOP), st(0x6aa0a8, .5, 0, SHOP)])
+GOODS = dict(gold=[st(0xffc24a, .2, 1, JEWEL), st(0xffd06a, .2, 1, JEWEL), st(0xf2b440, .2, 1, JEWEL)], perfume=[st(0xe8c890, .15, 0, FLACON), st(0xd8c0dc, .15, 0, FLACON), st(0xc0dcdc, .15, 0, FLACON), st(0xe8c0a8, .15, 0, FLACON)], spice=[st(0xd87a28, .6, 0, SHOP), st(0xb8482a, .6, 0, SHOP), st(0xc8a83c, .6, 0, SHOP), st(0x7f8f3c, .6, 0, SHOP)], cloth=[st(0xffffff, .7, 0, CLOTH), st(0xfff0dc, .7, 0, CLOTH)], tourist=[st(0xffffff, .7, 0, CLOTH), st(0xd8b88c, .1, 0, WARES), st(0xb98a6a, .2, 0, WARES), st(0xc8a878, .3, 0, WARES), st(0xe0cfa8, .4, 0, WARES), st(0xe8c890, .15, 0, FLACON)])
+TRADE = (SHOP, CLOTH, JEWEL, FLACON, WARES)
 def fronts(q, key, F, L, goods, frame, signs, names, awn=(), most=999, top=4.2, sel=lambda r: True):
     """Shop fronts, 28 cm deep, on the walls of map buildings along a lane. names: (English, Arabic), all of them invented."""
-    ink, trim, pane, bag = st(0xffe2a0, .4, 0, 11), st(0xb08a3c, .35, .8), st(0x2a231c, .08, .3), list(names)
+    ink, trim, pane, bag = st(0xffe2a0, .4, 0, 11), st(0xb08a3c, .35, .8), st(0xffffff, .1, 0, ROOM), list(names)
     import random
     R = random.Random(9)
     for w_ in [r for r in FT['souk'][key]['walls'] if not r['own'] and not r.get('road') and sel(r)][:most]:
@@ -643,13 +644,13 @@ def fronts(q, key, F, L, goods, frame, signs, names, awn=(), most=999, top=4.2, 
         if L == 1: w.quad(q, 0, w.l, -.8, .4, .28, frame); w.quad(q, 0, w.l, .4, 3, .28, g); w.quad(q, 0, w.l, 3, top, .28, sg); continue
         for j in range(n):
             u0, u1 = j * bw, (j + 1) * bw; g = R.choice(goods); sg = R.choice(signs); door = (u0 + bw * .36, u0 + bw * .64); f = W(w.pt(0, 0, .28)[:2], w.pt(w.l, 0, .28)[:2], w.zg)
-            for x0, x1, z0, z1, s_, d in ((u0 + .16, door[0], .42, 2.95, g, -.13), (door[1], u1 - .16, .42, 2.95, g, -.13), (door[0] + .08, door[1] - .08, 0.0, 2.6, pane, -.26)): f.quad(q, x0, x1, z0, z1, d, s_)
-            for x, s_ in ((door[0] + .08, 1), (door[1] - .08, -1)): P = [f.pt(x, 0), f.pt(x, 0, -.26), f.pt(x, 2.6, -.26), f.pt(x, 2.6)]; q.f(P if s_ > 0 else P[::-1], frame)
-            q.beam(f.pt(door[1] - .2, .75, -.2), f.pt(door[1] - .2, 1.75, -.2), .035, .035, trim)
+            for x0, x1, z0, z1, s_, d in ((u0 + .16, door[0], .42, 2.95, g, -.13), (door[1], u1 - .16, .42, 2.95, g, -.13), (door[0] + .08, door[1] - .08, 0.0, 2.6, pane, -.14)): f.quad(q, x0, x1, z0, z1, d, s_)
+            for x, s_ in ((door[0] + .08, 1), (door[1] - .08, -1)): P = [f.pt(x, 0), f.pt(x, 0, -.14), f.pt(x, 2.6, -.14), f.pt(x, 2.6)]; q.f(P if s_ > 0 else P[::-1], frame)
+            q.beam(f.pt(door[1] - .2, .75, -.08), f.pt(door[1] - .2, 1.75, -.08), .035, .035, trim)
             f.quad(q, u0, u1, 2.95, 3.12, 0, frame); f.quad(q, u0, u1, 3.12, top, 0, sg)
             for x0, x1, z0, z1 in ((u0, u0 + .16, -.8, 2.95), (u1 - .16, u1, -.8, 2.95), (u0 + .16, door[0], -.8, .42), (door[1], u1 - .16, -.8, .42), (door[0], door[0] + .08, 0, 2.95), (door[1] - .08, door[1], 0, 2.95), (door[0], door[1], 2.6, 2.95), (door[0], door[1], -.8, 0)): f.quad(q, x0, x1, z0, z1, 0, frame)
             for x, s_ in ((u0 + .16, 1), (door[0], -1), (door[1], 1), (u1 - .16, -1)): P = [f.pt(x, .42), f.pt(x, .42, -.13), f.pt(x, 2.95, -.13), f.pt(x, 2.95)]; q.f(P if s_ > 0 else P[::-1], frame)
-            q.f([f.pt(u0, .42, -.13), f.pt(u0, .42), f.pt(u1, .42), f.pt(u1, .42, -.13)][::-1], frame); q.f([f.pt(u0, top), f.pt(u1, top), f.pt(u1, top, -.28), f.pt(u0, top, -.28)], frame)
+            q.f([f.pt(u0, .42, -.13), f.pt(u0, .42), f.pt(u1, .42), f.pt(u1, .42, -.13)], frame); q.f([f.pt(u0, 2.95, -.13), f.pt(u0, 2.95), f.pt(u1, 2.95), f.pt(u1, 2.95, -.13)][::-1], frame); q.f([f.pt(door[0], 2.6, -.14), f.pt(door[0], 2.6), f.pt(door[1], 2.6), f.pt(door[1], 2.6, -.14)][::-1], frame); q.f([f.pt(u0, top), f.pt(u1, top), f.pt(u1, top, -.28), f.pt(u0, top, -.28)], frame)
             for z in (3.12, top - .06): f.quad(q, u0 + .04, u1 - .04, z, z + .06, .015, trim)
             if names and bw > 2.6 and R.random() < .88:
                 if not bag: bag = list(names)
@@ -690,9 +691,7 @@ NAMES = dict(gold=[('RIMAL GOLD', 'رمال للذهب'), ('NAJMAT GOLD', 'نج�
 def bench(q, p, a, z): w = st(0x6e4a30, .7, 0, WOOD); k = st(0x2a2624, .5, .6); T = lambda x, y: (p[0] + rot((x, y), a)[0], p[1] + rot((x, y), a)[1]); [q.box((*T(0, y), z + .42), (2.0, .13, .05), a, w, bottom=True) for y in (-.2, -.05, .1)]; [q.box((*T(0, .26), z + h), (2.0, .04, .12), a, w, bottom=True) for h in (.6, .8)]; [(q.box((*T(x, -.02), z - .1), (.07, .46, .52), a, k), q.box((*T(x, .29), z - .1), (.07, .05, 1.05), a, k)) for x in (-.8, .8)]
 def planter(q, p, a, z, R):
     q.box((*p, z - .1), (1.5, .62, .66), a, st(0x5b3a24, .75, 0, WOOD)); q.box((*p, z + .5), (1.58, .7, .07), a, st(0x3a2417, .7), bottom=True); T = lambda x, y: (p[0] + rot((x, y), a)[0], p[1] + rot((x, y), a)[1])
-    for x in (-.5, 0, .5):
-        r = .27 + R.random() * .09; q.m.add(lathe([(r * .55, z + .5), (r, z + .5 + r * .8), (r * .8, z + .5 + r * 1.6), (.02, z + .5 + r * 2.1)], 7, T(x, R.uniform(-.06, .06)), False, False), st(R.choice((0x3f5f2c, 0x4c6b30, 0x5a7038)), .95), angle=80, solid=False)
-        for j in range(3): t = R.random() * 6.28; c = T(x + cos(t) * r * .8, sin(t) * r * .7); q.box((*c, z + .5 + r * R.uniform(.7, 1.6)), (.09, .09, .08), t, st(R.choice((0xc23a6a, 0xd8567e, 0xe8e0d0)), .8))
+    q.box((*p, z + .54), (1.40, .52, .05), a, st(0x3b2a1c, 1), z)  # soil; the plants of the game grow in it, streetLayout.ts TUB
 def gold_souk(m, L, F):
     """Roofed lane between lit jewellery windows; the timber gate stands at the west end."""
     q = Q(m); P, H, zg = lane('gold_souk', F); S = (st(0x5a3320, .7), st(0x6b3e26, .7, 0, WOOD), st(0x8a5a3a, .8, 0, WOOD), st(0xd8cdb2, .5, 0, PL), st(0x4a2c1c, .7, 0, LAT)); P1, H1 = P[3:-1], [min(3.75, h - .22) for h in H[3:-1]]
@@ -745,26 +744,63 @@ def textile_souk(m, L, F):
 # ---------------------------------------------------------------- Al Seef
 SEEF = [palette(0xd2b48c, 0xdcc4a0), palette(0xc6a57c, 0xd6bc96, 0x4a2e1c), palette(0xdcc8a6, 0xe6d6ba, 0x6b4428), palette(0xbf9a70, 0xd0b088)]
 for p_ in SEEF: p_['awn'] = [0xd8caa8, 0x9c3b2a, 0x2f6a72, 0xc98a3a, 0xe6dcc4]; p_['bal'] = .8
+# The way with the most room between the mapped houses: x, y, metres to the nearest wall. The stalls beside it are an estimate.
+WAY = [(337.0, 2174.2, 5.4), (349.0, 2170.2, 5.5), (361.0, 2170.2, 5.4), (373.0, 2165.2, 5.4), (385.0, 2162.2, 4.6), (397.0, 2159.2, 4.8), (409.0, 2159.2, 7.6), (421.0, 2157.2, 5.0), (430.0, 2149.2, 7.6), (439.0, 2140.2, 2.2), (450.0, 2134.2, 4.1), (462.0, 2129.2, 3.7), (474.0, 2128.2, 7.5), (484.0, 2121.2, 3.9), (495.0, 2116.2, 3.5), (506.0, 2111.2, 3.0), (518.0, 2108.2, 3.8), (528.0, 2100.2, 6.6), (537.0, 2092.2, 3.3), (548.0, 2087.2, 3.2), (560.0, 2083.2, 3.8), (571.0, 2078.2, 3.0), (583.0, 2074.2, 3.4), (593.0, 2067.2, 2.4), (602.0, 2058.2, 5.4), (613.0, 2051.2, 5.9), (620.0, 2040.2, 1.8), (631.0, 2034.2, 8.7), (640.0, 2025.2, 7.2), (651.0, 2019.2, 5.2), (663.0, 2019.2, 5.4), (675.0, 2017.2, 10.2), (684.0, 2008.2, 5.3), (687.0, 1996.2, 2.9), (698.0, 1990.2, 2.4), (709.0, 1984.2, 3.1), (721.0, 1984.2, 8.8), (733.0, 1982.2, 5.4)]
 def seef(b, A, r): d = old_house(b, A, r, GOODS['tourist'], (0, 1, 2, 3), None, .75); d.update(tower=1 if A > 150 and r.random() < .8 else 0, dens=1.3); d['tower'] += A > 700; d['lod'] = [0, 1, 2] if A > 95 else [1, 1, 2]; return d
 def closed_museum(q, L, F):
-    """Place 73, building w1111928281: the Museum of Illusions left it in 2026. Shutters down, an empty board, a notice. The outline is mapped, the front is an estimate."""
+    """Place 73, building w1111928281: the Museum of Illusions left it in August 2026. Shutters down, marks of the letters on the board, a notice. The outline is mapped, the front is an estimate."""
     w = W(F((690.31, 1971.04)), F((705.87, 1961.96)), 2.0 - F.base); c = w.l / 2; P = w.pt; frame, board, metal, dark = st(0xe9dfc8, .85, 0, PL), st(0x23262b, .5), st(0x8f9496, .45, .4), st(0x15171a, .3, .1)
     def bx(u, z, d, su, sd, sz, s_, top=True): p = P(u, z, d); q.box(p, (su, sd, sz), w.ang, s_, w.zg, True, top)
     if L == 2: w.quad(q, c - 3.6, c + 3.6, 0, 4.3, .3, dark); return
     bx(c, 3.05, .3, 8.0, .7, 1.45, frame); [bx(c + u, 0, .3, 1.0, .7, 3.05, frame) for u in (-3.5, 3.5)]; bx(c, 0, .3, .5, .7, 3.05, frame)
     w.quad(q, c - 3.0, c + 3.0, 3.25, 4.25, .68, board); [w.quad(q, c + a, c + b, 0, 3.05, .12, dark) for a, b in ((-3.0, -.25), (.25, 3.0))]
     if L: return
+    ghost, hole = st(0x34393d, .75), st(0x0e1012, .9)  # what the letters left behind: paler paint and the holes of their pins
+    text(q, 'MUSEUM', P(c, 3.42, .685), w.ang, .34, ghost, .004); arabic(q, 'متحف', P(c, 3.95, .685), w.ang, .30, ghost)
+    for i in range(12): bx(c - 1.0 + i * .18, 3.47 + .24 * (i % 2), .69, .025, .01, .025, hole)
     for a in (-1.625, 1.625):
         for k in range(14): z = .06 + k * .205; q.f([P(c + a - 1.36, z, .20), P(c + a + 1.36, z, .20), P(c + a + 1.36, z + .19, .15), P(c + a - 1.36, z + .19, .15)], metal, w.zg)
         bx(c + a, 0, .19, 2.74, .07, .08, dark)
-    bx(c + 1.625, 1.35, .22, .98, .03, .70, st(0xf4f2ea, .7)); text(q, 'CLOSED', P(c + 1.625, 1.62, .24), w.ang, .17, st(0xa3241c, .6), .012)
+    red = st(0xa3241c, .6); bx(c + 1.625, 1.10, .22, 1.62, .03, 1.02, st(0xf4f2ea, .7)); text(q, 'PERMANENTLY', P(c + 1.625, 1.44, .24), w.ang, .135, red, .012); text(q, 'CLOSED', P(c + 1.625, 1.21, .24), w.ang, .16, red, .012); arabic(q, 'مغلق نهائياً', P(c + 1.625, 1.86, .24), w.ang, .24, red)
     for u in (-3.5, 3.5): lantern(q, P(c + u, 2.1, .82), w.ang)
-    for u in (-5.2, 5.2): bx(c + u, 0, .75, 1.1, 1.1, .55, frame); q.box(P(c + u, .55, .75), (.9, .9, .45), w.ang, st(0x5f7a3f, .95), w.zg)
+    for u in (-5.2, 5.2): bx(c + u, 0, .75, 1.1, 1.1, .55, frame); q.box(P(c + u, .52, .75), (.96, .96, .06), w.ang, st(0x5a4632, 1), w.zg)  # dry soil, nobody waters the tubs any more
+def stall(q, p, a, z, L, R):
+    """A trader's table with trays of goods under a striped cloth roof. The front looks along -y of its own frame."""
+    T = lambda x, y: (p[0] + rot((x, y), a)[0], p[1] + rot((x, y), a)[1]); w = st(0x6e4a30, .75, 0, WOOD); c1, c2 = [(st(c, .92), st(0xefe6d2, .92)) for c in (0x9c3b2a, 0x2f6a72, 0xb9772c, 0x4f6a3a)][R.randrange(4)]
+    q.box((*p, z), (2.1, .95, .80), a, w, z)
+    if L == 0:
+        for x in (-.98, .98): [q.beam((*T(x, y), z), (*T(x, y), z + h), .06, .06, w) for y, h in ((-.55, 2.15), (.55, 2.56))]
+        for i in range(6):
+            g = (0xb5552a, 0xd9a441, 0x7c2f2a, 0x5d6f35, 0xe0cda4, 0x3f7f86, 0x8c5a34)[R.randrange(7)]; x, y = -.68 + i % 3 * .68, -.24 + i // 3 * .46; c = (*T(x, y), z + .80); q.box(c, (.60, .40, .12), a, w, z); V = [[(*T(x + cos(k * pi / 4) * .28 * e, y + sin(k * pi / 4) * .18 * e), z + h) for k in range(8)] for e, h in ((1, .915), (.72, 1.0), (.3, 1.05))]; s = st(g, .9)
+            for A, B in zip(V, V[1:]):
+                for k in range(8): q.f([A[k], A[(k + 1) % 8], B[(k + 1) % 8], B[k]], s, z)
+            q.f(V[2], s, z)
+        lantern(q, (*T(.6, -.45), z + 1.72), a, .8)
+    for x in (-1.2, 1.2) if L == 0 else ():  # the cloth hangs down at the sides
+        G = [(*T(x, -.85), z + 1.90), (*T(x, .55), z + 2.38), (*T(x, .55), z + 2.62), (*T(x, -.85), z + 2.10)]; q.f(G, c1, z); q.f(G[::-1], c1, z)
+    for k in range(6 if L == 0 else 1):
+        n = 6 if L == 0 else 1; x0, x1 = -1.2 + 2.4 * k / n, -1.2 + 2.4 * (k + 1) / n; s = c1 if k % 2 == 0 else c2
+        E = [(*T(x0, -.85), z + 2.10), (*T(x1, -.85), z + 2.10), (*T(x1, .55), z + 2.62), (*T(x0, .55), z + 2.62)]; q.f(E, s, z); q.f([(x, y, h - .02) for x, y, h in E[::-1]], s, z)
+        if L == 0: q.f([(*T(x0, -.85), z + 1.90), (*T(x1, -.85), z + 1.90), E[1], E[0]], s, z); q.f([E[0], E[1], (*T(x1, -.85), z + 1.90), (*T(x0, -.85), z + 1.90)], s, z)
+def bazaar(q, key, L, F, R, most=5):
+    """Stalls along the way, on the side of the nearer wall, each in the model of the house behind it."""
+    houses = [(k, b, [Vector(p) for p in b['p']]) for k in FT if k.startswith('al_seef_') and k != 'al_seef_marina' for b in FT[k]['b']]; n = 0
+    for (x0, y0, d0), (x, y, d) in zip(WAY, WAY[1:]):
+        if d < 3 or d > 6 or n >= most: continue
+        c = Vector((x, y)); best = None
+        for k, b, P in houses:
+            for i in range(len(P)):
+                e = P[(i + 1) % len(P)] - P[i]; t = max(0, min(1, (c - P[i]).dot(e) / max(e.length_squared, 1e-9))); o = P[i] + e * t; g = (o - c).length
+                if best is None or g < best[0]: best = (g, k, b, o, e)
+        g, k, b, o, e = best
+        if k != key or e.length < 3 or g < 2.7: continue
+        v = (o - c) / g; p = F(tuple(o - v * 1.0)); stall(q, p, math.atan2(v.y, v.x) - pi / 2 - F.a, b['z'][1] - F.base, L, R); n += 1
 def seef_part(key, seed, n, dhows=()):
     def f(m, L, F):
         import random
         q = Q(m); R = random.Random(seed); SHUT[:] = [F((698.09, 1966.5))] if key == 'al_seef_east2' else []; quarter(key, L, q, F, SEEF, seef, R); SHUT.clear()
-        if L == 0: shades(q, F, (key,), F.base + .15, R, n, 2.2, 7, (0xe9e0cc, 0xc98a3a, 0x9c3b2a, 0xdccfb2))
+        if L == 0: shades(q, F, (key,), F.base + .15, R, n + 5, 2.2, 11, (0xe9e0cc, 0xc98a3a, 0x9c3b2a, 0xdccfb2))
+        if L < 2: bazaar(q, key, L, F, random.Random(seed))
         if key == 'al_seef_east2': closed_museum(q, L, F)
         for x, y, a, l in dhows: dhow(q, F((x, y)), DEG(a) - F.a, l, (st(0x6d472b, .75, 0, WOOD), st(0x3f2a1b, .7), (st(0x8a6038, .7), st(0x6b4628, .7)), st(0x9a7a52, .85, 0, WOOD)), L, R, WATER - F.base, False)
         q.flush()
