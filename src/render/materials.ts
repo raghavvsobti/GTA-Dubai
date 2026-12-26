@@ -127,8 +127,10 @@ float lampEnd(float k){return k<.5?.30:k<1.5?.44:k<2.5?0.:.68;}`,
  float fresh=hw?1.:smoothstep(.34,.26,age)*smoothstep(-.12,.12,jd); vec3 newC=hw?vec3(.074,.0765,.079):vec3(.088,.086,.083);
 #if QUALITY>1
  vec2 pc2=vec2(s/17.,floor(x/lw));float ph2=h21(vec2(floor(pc2.x),pc2.y+floor(vM.w+.5)*3.)),px=fract(pc2.x)*17.,pw=4.+9.*h21(vec2(ph2*91.,3.)),py=fract(x/lw)*lw;
- float patch_=step(hw?.93:.90,ph2)*inLane*(hw?1.:1.-fresh)*step(.5,px)*step(px,pw)*step(.25,py)*step(py,lw-.25);
- float seal=step(hw?.93:.90,ph2)*inLane*(hw?1.:1.-fresh)*max(max(ln(px-.5,.07),ln(px-pw,.07))*step(.25,py)*step(py,lw-.25),max(ln(py-.25,.07),ln(py-lw+.25,.07))*step(.5,px)*step(px,pw));
+ /* No two repairs have the same width, their edges are cut by hand, and the tar in the joint is worn away in places. A straight dark frame looks like a fault of the picture. */
+ float ph3=fract(ph2*57.3),pa=.25+.75*ph3,pb=lw-.25-.75*fract(ph3*13.7),wob=(wn(p,1.4)-.5)*.13,qx=px+wob,qy=py+(wn(p+9.,1.1)-.5)*.11,tar=hw?1.:.10+.75*smoothstep(.40,.72,wn(p+21.,.8));
+ float patch_=step(hw?.93:.90,ph2)*inLane*(hw?1.:1.-fresh)*step(.5,qx)*step(qx,pw)*step(pa,qy)*step(qy,pb);
+ float seal=step(hw?.93:.90,ph2)*inLane*(hw?1.:1.-fresh)*tar*max(max(ln(qx-.5,.045),ln(qx-pw,.045))*step(pa,qy)*step(qy,pb),max(ln(qy-pa,.045),ln(qy-pb,.045))*step(.5,qx)*step(qx,pw));
 #else
  float patch_=0.,seal=0.;
 #endif
