@@ -1,6 +1,7 @@
 import { halfAt } from './tapers';
 import cars from '../../data/vehicles.json';
 import { OLD_CARS } from './carIds';
+import { Solid, SOLID_N, touches, type Push } from './solids';
 import type { World } from './world';
 import type { Edge } from './types';
 
@@ -149,37 +150,36 @@ export class Vehicle {
   }
 
   /** Push out along n and remove the closing speed. Returns the impact speed. */
-  hit(nx: number, ny: number, depth: number, px: number, py: number, kind: Contact['kind'], ov = 0, bounce = .18): number {
+  hit(nx: number, ny: number, depth: number, px: number, py: number, kind: Contact['kind'], ov = 0, bounce = -1): number {
     this.x += nx * depth; this.y += ny * depth;
     const c = Math.cos(this.heading), s = Math.sin(this.heading); let wx = c * this.vx - s * this.vy, wy = s * this.vx + c * this.vy; const rx = px - this.x, ry = py - this.y, cvx = wx - this.yaw * ry, cvy = wy + this.yaw * rx, vn = cvx * nx + cvy * ny - ov;
-    if (vn >= 0) return 0; const m = this.spec.mass, I = m * 1.9, rn = rx * ny - ry * nx, j = -(1 + bounce) * vn / (1 / m + rn * rn / I), tx = -ny, ty = nx, vt = cvx * tx + cvy * ty, jt = -Math.sign(vt) * Math.min(Math.abs(vt) * m * .3, j * .35);
+    if (vn >= 0) return 0; if (bounce < 0) bounce = (.1 + .3 * Math.exp(vn / 5)) * Math.min(1, -vn / 2); /* bumpers spring back, a hard crash eats the speed */ const m = this.spec.mass, I = m * 1.9, rn = rx * ny - ry * nx, j = -(1 + bounce) * vn / (1 / m + rn * rn / I), tx = -ny, ty = nx, vt = cvx * tx + cvy * ty, jt = -Math.sign(vt) * Math.min(Math.abs(vt) * m * .3, j * .35);
     wx += (nx * j + tx * jt) / m; wy += (ny * j + ty * jt) / m; this.yaw += (rn * j + (rx * ty - ry * tx) * jt) / I * .7; this.yaw = clamp(this.yaw, 4); this.vx = c * wx + s * wy; this.vy = -s * wx + c * wy;
     const v = -vn; if (v > .8) { this.contacts.push({ kind, speed: v, x: px, y: py }); this.damage = Math.min(1, this.damage + Math.max(0, v - 1.5) ** 1.5 / 160); } return v;
   }
 
+  /** how deep the car still sits in a solid after it was pushed out, metres */ wedged = 0; /** speed along a wall that the car rubs, for sound and sparks */ scrape = 0;
   private collideWorld() {
-    const W = this.world, C = this.corners();
-    for (const [px, py] of C) {
-      // Parapets: leaving a deck or a cutting sideways means hitting its wall. Walls open where another road joins.
-      const q = W.surface(px, py, this.z, this.edge);
-      if (Math.abs(q.z - this.z) > 1.3 && this.edge) {
-        const e = this.edge, p = W.project(e, this.x, this.y), c = W.project(e, px, py), over = Math.abs(c.lat) - halfAt(e, c.s, c.lat); if (over > ((p.s < 9 || p.s > e.len - 9) && (e.hw < 3 || (W.nodes.get(p.s < e.len / 2 ? e.a : e.b)?.length ?? 0) > 2) ? 2.4 : 0) && over < 3) { const sd = Math.sign(p.lat) || 1, nx = -Math.sin(p.h) * sd, ny = Math.cos(p.h) * sd; this.hit(nx, ny, over + .01, px, py, 'barrier'); }
-      }
+    const W = this.world, s = this.spec, hl = s.length / 2, hw = s.width / 2; this.scrape = 0; this.wedged = 0;
+    // Parapets: leaving a deck or a cutting sideways means hitting its wall. Walls open where another road joins.
+    if (this.edge) for (const [px, py] of this.corners()) {
+      const q = W.surface(px, py, this.z, this.edge); if (Math.abs(q.z - this.z) <= 1.3) continue;
+      const e = this.edge, p = W.project(e, this.x, this.y), c = W.project(e, px, py), over = Math.abs(c.lat) - halfAt(e, c.s, c.lat); if (over > ((p.s < 9 || p.s > e.len - 9) && (e.hw < 3 || (W.nodes.get(p.s < e.len / 2 ? e.a : e.b)?.length ?? 0) > 2) ? 2.4 : 0) && over < 3) { const sd = Math.sign(p.lat) || 1, nx = -Math.sin(p.h) * sd, ny = Math.cos(p.h) * sd; this.hit(nx, ny, over + .01, px, py, 'barrier'); }
     }
-    const rail = W.side?.touchRail(this.x, this.y, this.z, C, this.spec.length / 2 + .3); if (rail) this.hit(rail.nx, rail.ny, rail.d + .01, rail.x, rail.y, 'barrier');
-    // Roads under buildings stay open, corners of covered roads included.
-    if (this.edge && this.offWheels < 2) return;
-    for (const e of W.edgesNear(this.x, this.y)) { const p = W.project(e, this.x, this.y); if (Math.abs(p.lat) > e.hw + 2.5 || p.over > 2.5) continue; if (e.flags & 256) return; const q = W.at(e, 1, Math.min(e.len, Math.max(0, p.s)), 0); if (W.buildingsNear(q.x, q.y).some(({ t, b }) => inside(b.rings[0], q.x - t.ox, q.y - t.oy))) return; }
-    for (const { t, b } of W.buildingsNear(this.x, this.y)) {
-      const lx = this.x - t.ox, ly = this.y - t.oy, R = this.spec.length / 2 + .2; if (lx < b.minx - R || lx > b.maxx + R || ly < b.miny - R || ly > b.maxy + R || this.z > t.h[0] + b.h + 20) continue;
-      const r = b.rings[0]; let bd = Infinity, bx = 0, by = 0, bnx = 0, bny = 0;
-      for (const [cx, cy] of C) { const x = cx - t.ox, y = cy - t.oy; if (!inside(r, x, y)) continue; let d = Infinity, nx = 0, ny = 0; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) { const dx = r[i] - r[j], dy = r[i + 1] - r[j + 1], u = Math.max(0, Math.min(1, ((x - r[j]) * dx + (y - r[j + 1]) * dy) / (dx * dx + dy * dy || 1))), ex = r[j] + dx * u - x, ey = r[j + 1] + dy * u - y, q = Math.hypot(ex, ey); if (q < d) { d = q; nx = ex / (q || 1); ny = ey / (q || 1); } } if (d < bd) { bd = d; bx = cx; by = cy; bnx = nx; bny = ny; } }
-      // Building corners poking into the car
-      if (bd === Infinity) { const c = Math.cos(this.heading), s = Math.sin(this.heading), hl = this.spec.length / 2, hw = this.spec.width / 2; for (let i = 0; i < r.length; i += 2) { const dx = r[i] - lx, dy = r[i + 1] - ly, f = dx * c + dy * s, w = -dx * s + dy * c; if (Math.abs(f) < hl && Math.abs(w) < hw) { const a = hl - Math.abs(f), k = hw - Math.abs(w); bx = r[i] + t.ox; by = r[i + 1] + t.oy; if (a < k) { const g = -Math.sign(f); bnx = c * g; bny = s * g; bd = a; } else { const g = -Math.sign(w); bnx = -s * g; bny = c * g; bd = k; } break; } } }
-      if (bd < 3) this.hit(bnx, bny, bd + .01, bx, by, 'building');
+    // Two rounds, so that one wall does not push the car into the next. A long push is spread over some steps.
+    for (let round = 0; round < 3; round++) {
+      const l = W.solids?.near(this.x, this.y); if (!l) return; const { n, d } = l, c = Math.cos(this.heading), S = Math.sin(this.heading), R = hl + hw; let any = false, x = this.x, y = this.y;
+      for (let i = 0, q = 0; i < n; i++, q += SOLID_N) {
+        const r = R + d[q + 4] + d[q + 5], dx = d[q] - x, dy = d[q + 1] - y; if (dx > r || dx < -r || dy > r || dy < -r || d[q + 7] < this.z + .25 || d[q + 6] > this.z + 1.3 || !touches(x, y, c, S, hl, hw, d, q, PUSH)) continue;
+        any = true; if (round === 2) { this.wedged = Math.max(this.wedged, PUSH.d); continue; } const k = d[q + 8], deep = Math.min(PUSH.d + .004, .3);
+        this.hit(PUSH.nx, PUSH.ny, deep, PUSH.x, PUSH.y, k === Solid.HOUSE || k === Solid.MODEL ? 'building' : k === Solid.BARRIER || k === Solid.PIER ? 'barrier' : k === Solid.CAR ? 'vehicle' : 'object'); x = this.x; y = this.y;
+        this.scrape = Math.max(this.scrape, Math.abs((c * this.vx - S * this.vy) * -PUSH.ny + (S * this.vx + c * this.vy) * PUSH.nx));
+      }
+      if (!any) break;
     }
   }
 }
+const PUSH: Push = { nx: 0, ny: 0, d: 0, x: 0, y: 0 };
 const clamp = (v: number, m: number) => Math.max(-m, Math.min(m, v));
 export function inside(r: ArrayLike<number>, x: number, y: number) { let c = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > y !== r[j + 1] > y && x < (r[j] - r[i]) * (y - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; return c; }
 

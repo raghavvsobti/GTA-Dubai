@@ -1,0 +1,56 @@
+import { describe, expect, test } from 'vitest';
+import { SOLID_N, Solid, touches } from '../src/core/solids';
+import { tapers } from '../src/core/tapers';
+import { laneCentre, World } from '../src/core/world';
+import { SPECS, Vehicle } from '../src/core/vehicle';
+import { Drive } from '../src/game/drive';
+import { loadGraph, loadTile } from './util';
+
+const DT = 1 / 120, g = await loadGraph(), joints = tapers(g);
+async function around(x: number, y: number, r = 1): Promise<World> { const w = new World(); w.side.graph = g; for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) try { w.add(await loadTile(`${Math.floor(x / 1000) + i}_${Math.floor(y / 1000) + j}`, joints)); } catch { /* the edge of the map */ } return w; }
+const start = (w: World, x: number, y: number, car = 'sahra', seed = 7) => { const s = g.snap(x, y)!, d = new Drive({ world: w, graph: g, car, mode: 'free', mission: null, route: null, dest: null, density: 'empty', maxTraffic: 1, seed }); d.placeAt(s); return d; };
+/** Solids that reach into a lane: a car 4.4 m long and 1.7 m wide in the middle of it touches them by more than 15 cm. */
+export function blocked(w: World, x: number, y: number, r: number) {
+  const bad: string[] = [], P = { nx: 0, ny: 0, d: 0, x: 0, y: 0 }; for (const e of w.edges.values()) { if (e.cls >= 9) continue; const got = new Set<number>(); for (const dir of [1, -1] as const) for (let l = 0; l < (dir > 0 ? e.lf : e.lb); l++) for (let s = Math.min(2.4, e.len / 2); s <= e.len - Math.min(2.4, e.len / 2) + .01; s += 1.5) {
+    const p = w.at(e, dir, s, laneCentre(e, dir, l)); if (Math.abs(p.x - x) > r || Math.abs(p.y - y) > r) continue; const { n, d } = w.solids.near(p.x, p.y); for (let i = 0, o = 0; i < n; i++, o += SOLID_N) if (!got.has(d[o + 8]) && d[o + 7] > p.z + .25 && d[o + 6] < p.z + 1.3 && touches(p.x, p.y, Math.cos(p.h), Math.sin(p.h), 2.2, .85, d, o, P) && P.d > .15) { got.add(d[o + 8]); bad.push(`kind ${d[o + 8]} edge ${e.id} at ${p.x.toFixed(0)},${p.y.toFixed(0)} deep ${P.d.toFixed(2)}`); } } } return bad;
+}
+const cross = (ax: number, ay: number, bx: number, by: number, cx: number, cy: number, dx: number, dy: number) => { const o = (px: number, py: number, qx: number, qy: number, rx: number, ry: number) => (qx - px) * (ry - py) - (qy - py) * (rx - px); return o(ax, ay, bx, by, cx, cy) * o(ax, ay, bx, by, dx, dy) < 0 && o(cx, cy, dx, dy, ax, ay) * o(cx, cy, dx, dy, bx, by) < 0; };
+
+/** Drives like a kid: full throttle, wild steering, back a little when nothing moves, and on again. Counts walls that the middle of the car has crossed and how long it stayed inside something. */
+export function kid(d: Drive, seconds: number, seed: number) {
+  let r = seed * 7919 + 1; const rnd = () => (r = r * 16807 % 2147483647) / 2147483647, w = d.o.world, c = d.car, out = { through: [] as string[], held: [] as string[], back: 0, hits: 0, far: 0, top: 0 }; let steer = 0, left = 0, slow = 0, back = 0, px = c.x, py = c.y, held = 0;
+  for (let t = 0; t < seconds; t += 1 / 30) {
+    if ((left -= 1 / 30) < 0) { left = .5 + rnd() * 2.5; steer = rnd() < .4 ? 0 : rnd() * 2 - 1; } slow = c.speed < .8 && back <= 0 ? slow + 1 / 30 : 0; if (slow > .8) { slow = 0; back = 1 + rnd() * 1.5; c.lever(-1); steer = rnd() * 2 - 1; } if (back > 0 && (back -= 1 / 30) <= 0) { c.vx = Math.max(c.vx, -1); c.lever(1); }
+    const n = d.events.length, z = c.z; d.step(1 / 30, { steer, throttle: 1, brake: 0, handbrake: false }, { wet: 0, night: false }); const ev = d.events.splice(0), jump = ev.some(e => e.t === 'back'); void n; out.hits += ev.filter(e => e.t === 'impact').length; out.back += +jump; out.top = Math.max(out.top, c.speed); out.far += Math.hypot(c.x - px, c.y - py);
+    if (!jump) { const { n: m, d: q } = w.solids.near(px, py); for (let i = 0, o = 0; i < m; i++, o += SOLID_N) { const k = q[o + 8]; if (k !== Solid.HOUSE && k !== Solid.BARRIER && k !== Solid.MODEL || q[o + 7] < z + .3 || q[o + 6] > z + 1.2) continue; const a = q[o + 2] * q[o + 4], b = q[o + 3] * q[o + 4]; if (cross(px, py, c.x, c.y, q[o] - a, q[o + 1] - b, q[o] + a, q[o + 1] + b)) out.through.push(`${t.toFixed(1)} s ${c.x.toFixed(0)},${c.y.toFixed(0)} kind ${k} v ${c.speed.toFixed(0)}`); } }
+    held = !jump && (w.solids.inside(c.x, c.y, c.z) || c.wedged > .1) ? held + 1 / 30 : 0; if (held > 2) { out.held.push(`${t.toFixed(1)} s ${c.x.toFixed(0)},${c.y.toFixed(0)}`); held = -60; } px = c.x; py = c.y;
+  }
+  return out;
+}
+export const SPOTS: [string, number, number][] = [['Karama', 460, 330], ['Downtown', -2060, -5330], ['Marina', -16500, -17800], ['Deira souks', 900, 2300], ['Al Fahidi', 300, 1500], ['Trade Centre', -1100, -1700], ['Business Bay', -3980, -5900], ['Satwa', -1500, -800], ['International City', 10880, -8840], ['Al Mankhool', -456, 500], ['Expo City', -15037, -31548], ['Festival City', 5264, -2554]];
+
+describe('the player and solid things', () => {
+  test('the check itself sees a car that drives through houses', async () => {
+    const w = await around(460, 330), d = start(w, 460, 330); (d.car as unknown as { collideWorld(): void }).collideWorld = () => {}; const r = kid(d, 60, 1); expect(r.through.length).toBeGreaterThan(3);
+  });
+  test('a car that was put into a house or below the ground stands on the road again within two seconds', async () => {
+    const w = await around(-2060, -5330), d = start(w, -2060, -5330), c = d.car, idle = { steer: 0, throttle: 0, brake: 0, handbrake: false }, run = (s: number) => { for (let t = 0; t < s; t += 1 / 30) d.step(1 / 30, idle, { wet: 0, night: false }); }; run(4); let n = 0;
+    for (const [i, h] of [...w.tiles.values()].flatMap(t => t.buildings.filter(b => b.mh < 1 && b.kind !== 11 && b.maxx - b.minx > 25 && b.maxy - b.miny > 25).map(b => ({ x: t.ox + (b.minx + b.maxx) / 2, y: t.oy + (b.miny + b.maxy) / 2 }))).filter(q => w.solids.inside(q.x, q.y, w.terrain(q.x, q.y))).slice(0, 12).entries()) { c.place(h.x, h.y, i); run(2); expect(w.solids.inside(c.x, c.y, c.z)).toBe(false); expect(c.wedged).toBeLessThan(.1); if (d.events.splice(0).some(e => e.t === 'back')) { n++; expect(w.surface(c.x, c.y, c.z).edge).toBeTruthy(); } } expect(n).toBeGreaterThan(8);
+    c.x = NaN; run(2); expect(Number.isFinite(c.x + c.y + c.z)).toBe(true); c.place(-2.5e5, 9e4, 0); run(2); expect(w.surface(c.x, c.y, c.z).edge).toBeTruthy();
+  });
+  test('a wall stops the car at 20 and at 200 km/h, head on and at an angle, and the car is damaged', async () => {
+    const w = await around(460, 330); let n = 0;
+    for (const t of w.tiles.values()) for (const b of t.buildings) { if (n >= 25 || b.mh > 0 || b.kind === 11) continue; const r = b.rings[0]; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) { const dx = r[i] - r[j], dy = r[i + 1] - r[j + 1], L = Math.hypot(dx, dy); if (L < 14) continue; const mx = t.ox + (r[i] + r[j]) / 2, my = t.oy + (r[i + 1] + r[j + 1]) / 2; let nx = -dy / L, ny = dx / L; if (w.solids.inside(mx + nx, my + ny, w.terrain(mx, my))) { nx = -nx; ny = -ny; }
+        const free = [3, 5, 7, 9, 11].every(k => !w.solids.hit(mx + nx * k, my + ny * k, w.terrain(mx, my) + .8, 1.6) && !w.solids.inside(mx + nx * k, my + ny * k, w.terrain(mx, my))); if (!free || !w.solids.hit(mx, my, w.terrain(mx, my) + .8, .1)) continue; n++;
+        for (const kmh of [20, 80, 200]) for (const a of [0, .7]) { const d = start(w, 460, 330), c = d.car; c.place(mx + nx * 9, my + ny * 9, Math.atan2(-ny, -nx) + a); c.vx = kmh / 3.6; let near = 9; for (let k = 0; k < 1.2 / DT; k++) { c.step(DT, { steer: 0, throttle: 0, brake: 0, handbrake: false }, 0); if (Math.abs((c.x - mx) * -ny + (c.y - my) * nx) > L / 2) break; /* round the corner */ near = Math.min(near, (c.x - mx) * nx + (c.y - my) * ny); } expect(near).toBeGreaterThan(c.spec.width / 2 - .05); if (kmh > 60 && near < 3) { expect(c.damage).toBeGreaterThan(.02); } }
+        break; } } expect(n).toBeGreaterThan(10);
+  });
+  test('the car springs back from a wall, a little more when it was faster, and slides along it at a flat angle', () => {
+    const w = new World(); w.surface = () => ({ z: 0, edge: null, paved: true, deck: false, edgeDist: 9 }); w.solids.near = () => ({ n: 1, d: Float64Array.from([10, 0, 0, 1, 200, .06, -1, 9, Solid.HOUSE, 3]) });
+    const run = (kmh: number, a: number) => { const c = new Vehicle(SPECS.sahra, w); c.place(0, 0, a, 0); c.vx = kmh / 3.6; let far = 0, back = 0; for (let k = 0; k < 480; k++) { c.step(DT, { steer: 0, throttle: 0, brake: 0, handbrake: false }, 0); far = Math.max(far, c.x); back = Math.max(back, far - c.x); expect(c.x).toBeLessThan(10); } return { back, y: c.y, dmg: c.damage, n: c.contacts.length }; };
+    const l = [20, 40, 80, 160].map(v => run(v, 0)); for (let i = 0; i < 4; i++) { expect(l[i].back).toBeGreaterThan(.5); expect(l[i].back).toBeLessThan(20); expect(l[i].n).toBeLessThan(4); if (i) { expect(l[i].back).toBeGreaterThan(l[i - 1].back); expect(l[i].dmg).toBeGreaterThan(l[i - 1].dmg); } } const s = run(80, 1.3); expect(s.y).toBeGreaterThan(30); expect(s.dmg).toBeLessThan(.15);
+  });
+  test('a wild driver never gets through a wall and is never held in one', async () => {
+    const bad: string[] = []; for (const [name, x, y] of SPOTS) { const w = await around(x, y); for (const q of blocked(w, x, y, 500)) bad.push(`${name} in a lane: ${q}`); for (const [i, car] of ['sahra', 'mini', 'p911'].entries()) { const r = kid(start(w, x, y, car), 60, i + 1); if (process.env.SHOW) console.log(name, car, JSON.stringify(r)); for (const q of [...r.through.map(s => 'through ' + s), ...r.held.map(s => 'held ' + s)]) bad.push(`${name} ${car} ${q}`); } } expect(bad).toEqual([]);
+  }, 600000);
+});
