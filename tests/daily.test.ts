@@ -4,7 +4,7 @@ import { EF } from '../src/core/types';
 import type { RoadGraph } from '../src/core/graph';
 import type { SkillKey } from '../src/game/api';
 import { timed } from '../src/game/content';
-import { dailyId, dailyMission, dailyScore, dailySeed, dailyStreak, dayText, dubaiDay, limitTime, newPlay, putBest, readPlay, routeOf, ROUTES, untilNext, windowFor, type DailyInput } from '../src/game/play/daily';
+import { dailyId, dailyMission, dailyScore, cardsNeeded, dailySeed, dailyStreak, dayText, dubaiDay, limitTime, newPlay, putBest, readPlay, routeOf, ROUTES, untilNext, windowFor, type DailyInput } from '../src/game/play/daily';
 import { newProfile, readProfile } from '../src/game/save';
 import { placeName } from '../src/ui/i18n';
 import { mergeProfiles } from '../server/merge';
@@ -57,3 +57,7 @@ describe('best scores in the save', () => {
   test('two devices keep the better score of each drive', () => { const base = newProfile('Asha'), t = (n: number) => new Date(1e12 + n).toISOString(), a = { ...base, updated: t(1), play: { ...newPlay(), best: { x: 50, y: 90 }, cards: true } }, b = { ...base, updated: t(2), play: { ...newPlay(), best: { x: 70, z: 10 } } }, m = mergeProfiles(base, a, b); expect(m.play).toEqual({ v: 1, best: { x: 70, y: 90, z: 10 }, cards: true }); expect(mergeProfiles(base, b, a).play).toEqual(m.play); });
 });
 test('the server and the game read the same list', () => expect(JSON.parse(readFileSync(new URL('../src/game/play/daily-routes.json', import.meta.url), 'utf8')).routes.length).toBe(ROUTES.routes.length));
+test('the first cards: once, on a street, never on a track day, in the story or while the car drives itself', () => {
+  const street = { story: false, track: false, auto: false }, first = { play: newPlay(), history: [] }; expect(cardsNeeded(first, street)).toBe(true); expect(cardsNeeded({ history: [] }, street)).toBe(true); expect(cardsNeeded(first, { ...street, track: true })).toBe(false); expect(cardsNeeded(first, { ...street, story: true })).toBe(false); expect(cardsNeeded(first, { ...street, auto: true })).toBe(false);
+  expect(cardsNeeded({ ...first, history: [1] }, street)).toBe(false); expect(cardsNeeded({ play: { ...newPlay(), cards: true }, history: [] }, street)).toBe(false);
+});

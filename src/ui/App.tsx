@@ -32,9 +32,9 @@ const RETURNABLE = new Set<Screen>(['menu', 'daily', 'track', 'map', 'missions',
 const LOOK = new Set<Screen>(['driving', 'paused', 'replay']);
 
 export function App({ api, root }: { api: GameApi; root: HTMLElement }) {
-  const screen = useStore(api.screen), settings = useStore(api.settings), input = useInput(settings.input), [tab, setTab] = useState(''), [toast, setToast] = useState(''), trail = useRef<Screen[]>([]), [asked, setAsked] = useState(false), account = useStore(api.sync.state), v = useStore(api.story.view), name = api.profile.value.name, note = useStore(api.life.state).note, s = api.story, pro = useStore(api.profile), begun = useRef(false);
+  const screen = useStore(api.screen), settings = useStore(api.settings), input = useInput(settings.input), [tab, setTab] = useState(''), [toast, setToast] = useState(''), trail = useRef<Screen[]>([]), [asked, setAsked] = useState(false), account = useStore(api.sync.state), v = useStore(api.story.view), name = api.profile.value.name, note = useStore(api.life.state).note, s = api.story, begun = useRef(false);
   // The cards before the first drive. A story has an instructor for that.
-  if (screen !== 'loading') begun.current = true; const cards = begun.current && (screen === 'loading' || screen === 'driving') && !pro.play?.cards && !pro.history.length && !v.state;
+  useStore(api.profile); if (screen !== 'loading') begun.current = true; const cards = begun.current && (screen === 'loading' || screen === 'driving') && api.cardsDue();
   const { lang } = settings;
 
   const t = trail.current;

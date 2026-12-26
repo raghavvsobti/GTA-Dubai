@@ -3,6 +3,7 @@ import type { Incident, JourneyResult } from '../../game/api';
 import { lapText } from '../../game/play/track';
 import { SHARE } from '../../game/play/daily';
 import { usePlay } from '../play/use';
+import { whyText } from '../play/words';
 import { useRoadNames, useStore, useUi } from '../ctx';
 import { Icon } from '../icons';
 import { MapView } from '../map/MapView';
@@ -44,13 +45,13 @@ export function Results() {
 
 /** After a track day: every lap, the best one, and no score. */
 function TrackResult({ r, t }: { r: JourneyResult; t: NonNullable<JourneyResult['track']> }) {
-  const { api, tr, fmt } = useUi(), { w, both } = usePlay(), routes = useMemo(() => [{ line: r.path, main: true }], [r]), fresh = t.best !== null && (t.was === null || t.best < t.was);
+  const { api, tr, fmt, lang } = useUi(), { w, both } = usePlay(), routes = useMemo(() => [{ line: r.path, main: true }], [r]), fresh = t.best !== null && (t.was === null || t.best < t.was);
   return <main class="results results-track">
     <section class="verdict">
       <header class="sign verdict-sign"><div class="verdict-grade"><Icon n="flag" size={56} /></div><div><h1><span class="bi"><span class="bi-a">{w('t_day')}</span><span class="bi-b" lang={both.lang} dir={both.dir}>{both.w('t_day')}</span></span></h1><p>{w('t_where')}</p><p class="verdict-facts"><span>{fmt.dist(r.distance)}</span><span>{fmt.time(r.time)}</span></p></div></header>
       <div class="sheet-body">
         <dl class="facts"><div><dt dir="ltr">{t.best === null ? '–' : lapText(t.best)}</dt><dd>{t.best === null ? w('t_none') : w(fresh ? 't_best' : 't_record')}</dd></div>{t.was !== null && <div><dt dir="ltr">{lapText(t.was)}</dt><dd>{w('t_was')}</dd></div>}</dl>
-        <h2>{w('t_laps')}</h2>{t.laps.length ? <ul class="laps">{t.laps.map(l => <li key={l.no} class={l.time === t.best ? 'lap-top' : ''}><span>{w('t_lap', { n: fmt.num(l.no) })}</span><b dir="ltr">{lapText(l.time)}</b><small>{w(l.clean ? 't_clean' : 't_not')}</small></li>)}</ul> : <p>{w('t_nolap')}</p>}
+        <h2>{w('t_laps')}</h2>{t.laps.length ? <ul class="laps">{t.laps.map(l => <li key={l.no} class={l.time === t.best ? 'lap-top' : ''}><span>{w('t_lap', { n: fmt.num(l.no) })}</span><b dir="ltr">{lapText(l.time)}</b><small>{w(l.clean ? 't_clean' : 't_not')}</small>{l.why && <p>{whyText(l.why, lang)}</p>}</li>)}</ul> : <p>{w('t_nolap')}</p>}
         <p class="hint">{w('t_only')}</p>
       </div>
       <footer class="sheet-foot"><Btn ic="restart" onClick={() => void api.startTrack()}>{tr('r_again')}</Btn><Btn look="go" onClick={() => api.go('menu')} data-back>{tr('r_continue')}</Btn></footer>

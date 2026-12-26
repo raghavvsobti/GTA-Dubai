@@ -6,11 +6,11 @@ import { MapView } from '../map/MapView';
 import type { Pin } from '../map/view';
 import { Btn, Credit, Points, Switch } from '../parts';
 import { Hints } from '../play/Hints';
-import { usePlay } from '../play/use';
+import { useGo, usePlay } from '../play/use';
 
 /** Track day: the way around the circuit, what the lesson is about, and your best clean lap. */
 export function Track() {
-  const { api, tr, tx, back, fmt } = useUi(), { w } = usePlay(), p = useStore(api.profile), s = useStore(api.settings), c = api.circuit, lap = p.play?.lap, own = p.cars[p.activeCar], car = api.cars.find(q => q.id === own?.spec), best = lap && api.cars.find(q => q.id === lap.car);
+  const { api, tr, tx, back, fmt } = useUi(), { w } = usePlay(); useGo(!!api.circuit); const p = useStore(api.profile), s = useStore(api.settings), c = api.circuit, lap = p.play?.lap, own = p.cars[p.activeCar], car = api.cars.find(q => q.id === own?.spec), best = lap && api.cars.find(q => q.id === lap.car);
   const line = useMemo(() => { const l = new Float32Array(c ? c.n * 2 + 2 : 0); if (c) for (let i = 0; i <= c.n; i++) { l[i * 2] = c.x[i % c.n]; l[i * 2 + 1] = c.y[i % c.n]; } return l; }, [c]), routes = useMemo(() => c ? [{ line, main: true }] : [], [line]), pins = useMemo<Pin[]>(() => c ? [{ x: c.x[0], y: c.y[0], kind: 'to' }] : [], [c]); if (!c) return null;
   return <main class="briefing daily">
     <MapView still label={w('t_where')} routes={routes} pins={pins} focus={line} focusKey="track" inset={{ l: 40, r: 40, t: 60, b: 40 }} />

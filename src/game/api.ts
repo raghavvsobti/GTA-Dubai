@@ -1,6 +1,6 @@
 /** Contract between the simulation (src/game) and the interface (src/ui).
  *  The UI never touches three.js or the world. The game never touches the DOM outside its canvas. */
-import type { Circuit } from './play/track';
+import type { Circuit, Spoil } from './play/track';
 import type { SyncApi } from './sync';
 import type { Store } from '../core/store';
 import type { RoadGraph, Route, RouteOptions } from '../core/graph';
@@ -49,7 +49,7 @@ export interface Hud {
   traffic: { x: number; y: number; h: number }[];
   mapReady: boolean; notice: string;
   /** your best drive of this mission: its final score, and your score minus its score at the same place. null = none, or switched off */ best: null | { score: number; diff: number | null };
-  /** a track day on the circuit, null elsewhere. t = seconds of this lap, null before the first pass of the start line */ track: null | { t: number | null; no: number; last: { time: number; clean: boolean } | null; best: number | null; clean: boolean; /** seconds against your best lap at the same place */ gap: number | null; /** the next bend: metres to its brake point, negative inside the zone, and the speed at its slowest place */ bend: { dist: number; kmh: number; way: 'left' | 'right'; n: number } | null };
+  /** a track day on the circuit, null elsewhere. t = seconds of this lap, null before the first pass of the start line */ track: null | { t: number | null; no: number; last: { time: number; clean: boolean } | null; best: number | null; clean: boolean; /** why this lap does not count */ why?: Spoil | null; /** seconds against your best lap at the same place */ gap: number | null; /** the next bend: metres to its brake point, negative inside the zone, and the speed at its slowest place */ bend: { dist: number; kmh: number; way: 'left' | 'right'; n: number } | null };
   /** what the radio shows. null = off */ radio: null | { station: Station; line: string; /** the line comes from the traffic of the simulation */ news: boolean };
 }
 
@@ -71,7 +71,7 @@ export interface JourneyResult {
   /** set for the drive of the day */ daily?: DailyScore & { window: Window; /** best score before this drive, null = first time */ was: number | null; days: number };
   /** your best score of this mission: before this drive, and whether this one is kept as the see-through car */ best?: { was: number | null; saved: boolean };
   /** the car you drove */ car?: { spec: string; colour: string };
-  /** laps of a track day */ track?: { laps: { time: number; clean: boolean; no: number }[]; best: number | null; was: number | null; name: string; ar: string };
+  /** laps of a track day */ track?: { laps: { time: number; clean: boolean; no: number; why?: Spoil }[]; best: number | null; was: number | null; name: string; ar: string };
   /** set when the drive belonged to the story */ story?: { beat: string; passed: boolean };
 }
 
@@ -160,11 +160,11 @@ export interface GameApi {
   rearView(box: { x: number; y: number; w: number; h: number } | null): void;
   /** A picture of the 3D view as it is now, without the interface. */
   snap(): Promise<Blob | null>;
-  /** The three cards before the first drive were shown. */ cardsDone(): void;
+  /** The three cards before the first drive were shown. */ cardsDone(): void; /** They are on the screen now: the car stands still and takes no input. */ cardsDue(): boolean;
   /** Your best drive of a mission lies on this device. */ hasBest(id: string): boolean;
   /** On the desert ride: from the seat to a camera outside and back. */
   seat?(): void;
-  buyCar(spec: string, colour: string): boolean; selectCar(index: number): void; paintCar(index: number, colour: string): void; repairCar(index: number): number;
+  buyCar(spec: string, colour: string): boolean; /** Cars that have a parking space at your homes. */ carSpaces(): number; selectCar(index: number): void; paintCar(index: number, colour: string): void; repairCar(index: number): number;
   buyProperty(id: string): boolean; setHome(id: string): void;
   /** Homes to rent, months and evenings out. The rules are plain functions in life.ts. */
   readonly life: {

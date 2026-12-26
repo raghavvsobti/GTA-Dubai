@@ -7,7 +7,7 @@ import { MapView } from '../map/MapView';
 import type { Pin } from '../map/view';
 import { Bar, Btn, Credit } from '../parts';
 import { Hints } from '../play/Hints';
-import { usePlay } from '../play/use';
+import { useGo, usePlay } from '../play/use';
 import { usePlaceName } from './MapScreen';
 
 /** One route a day. The map shows the way, the panel says what counts. */
@@ -16,7 +16,7 @@ export function Daily() {
   useEffect(() => { const id = setInterval(() => { setLeft(untilNext()); setDay(dubaiDay()); }, 10000); return () => clearInterval(id); }, []);
   useEffect(() => { let on = true; setPre(null); api.previewMission(m.id).then(q => { if (!on) return; setPre(q); if (!q) toast(tr('b_failed')); }, () => on && toast(tr('b_failed'))); return () => { on = false; }; }, [m]);
   const routes = useMemo(() => pre ? [{ line: pre.route.line, main: true }] : [], [pre]), pins = useMemo<Pin[]>(() => [{ x: m.from.x, y: m.from.y, kind: 'from' }, { x: m.to.x, y: m.to.y, kind: 'to' }], [m]), win = pre && api.graph ? windowFor(pre.route.length, limitTime(api.graph, pre.route)) : null, best = play.best[m.id], days = dailyStreak(play, n);
-  const hours = Math.floor(left / 3600), mins = Math.floor(left % 3600 / 60);
+  useGo(!!pre && !shut); const hours = Math.floor(left / 3600), mins = Math.floor(left % 3600 / 60);
   return <main class="briefing daily">
     <MapView still label={tr('preview')} routes={routes} pins={pins} focus={pre?.route.line ?? new Float32Array([m.from.x, m.from.y, m.to.x, m.to.y])} focusKey={m.id + (pre ? 1 : 0)} inset={{ l: 40, r: 40, t: 60, b: 40 }} />
     <section class="brief">

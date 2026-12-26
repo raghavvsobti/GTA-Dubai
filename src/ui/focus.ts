@@ -38,7 +38,7 @@ export function focusNavigation(root: HTMLElement, screen: Store<Screen>) {
     const p = navigator.getGamepads?.().find(Boolean); if (!p) { timer = 0; return; }
     timer = requestAnimationFrame(poll);
     const b = (i: number) => p.buttons[i]?.pressed, now = b(12) || p.axes[1] < -.6 ? 'up' : b(13) || p.axes[1] > .6 ? 'down' : b(14) || p.axes[0] < -.6 ? 'left' : b(15) || p.axes[0] > .6 ? 'right' : b(0) ? 'ok' : b(1) ? 'back' : '';
-    if (now === held) return; held = now; before = screen.value; if (!active() || !now) return;
+    if (now === held) return; held = now; before = screen.value; if (!active() || !now) return; root.dataset.keys = '';
     if (now === 'ok') (document.activeElement as HTMLElement | null)?.click(); else if (now === 'back') goBack(root); else move(root, now as Way);
   };
   addEventListener('gamepadconnected', () => { if (!timer) timer = requestAnimationFrame(poll); });

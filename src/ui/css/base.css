@@ -34,7 +34,7 @@ html { font-size: calc(16px * var(--text-scale, 1)); }
 .bi { display: flex; justify-content: space-between; align-items: baseline; gap: .25rem 1rem; flex-wrap: wrap; flex: 1; min-width: 0; } .bi-b { margin-inline-end: auto; font-variation-settings: 'HEXP' 24; }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 3rem; padding: .5rem 1.25rem !important; border-radius: var(--r); font-weight: 600 !important; line-height: 1.2; text-align: center; cursor: pointer; position: relative; }
-.dd .btn-go { background: var(--amber); color: var(--night); } .dd .btn-go:hover { background: #ffb93f; }
+.dd .btn-go { background: var(--amber); color: var(--night); } .dd .btn-go:hover { background: #ffb93f; } .dd .btn-go:focus-visible { outline-color: var(--night); outline-offset: 0; }
 .dd .btn-plain { background: var(--paint); box-shadow: inset 0 0 0 1.5px var(--creek); color: var(--creek); } .dd .btn-plain:hover { background: #fff; box-shadow: inset 0 0 0 2.5px var(--creek); } .dd .btn-plain[aria-pressed='true'] { background: var(--creek); color: var(--paint); }
 .dd .btn-quiet { color: inherit; text-decoration: underline; text-underline-offset: .25em; text-decoration-thickness: 1px; padding-inline: .75rem !important; } .dd .btn-quiet:hover { text-decoration-thickness: 2px; }
 .dd .btn-danger { background: var(--stop); color: #fff; }

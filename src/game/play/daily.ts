@@ -56,6 +56,8 @@ export interface PlayState { v: 1; /** best score of each mission and of each da
 const readLap = (v: unknown): PlayState['lap'] => { const l = v as PlayState['lap']; return l && typeof l === 'object' && Number.isFinite(l.time) && l.time > 10 && typeof l.car === 'string' ? { time: l.time, car: l.car } : undefined; };
 export const betterLap = (a: PlayState['lap'], b: PlayState['lap']): PlayState['lap'] => !a || b && b.time < a.time ? b : a;
 export const newPlay = (): PlayState => ({ v: 1, best: {}, cards: false });
+/** The three cards come once, before the first drive on a street. Not in the story (an instructor explains), not on a track day, not when the car drives itself. While they are open the simulation stands still. */
+export const cardsNeeded = (p: { play?: PlayState; history: ArrayLike<unknown> }, now: { story: boolean; track: boolean; auto: boolean }) => !p.play?.cards && !p.history.length && !now.story && !now.track && !now.auto;
 /** Days of daily drives that stay in the save. */
 const KEEP = 400;
 export function readPlay(v: unknown): PlayState {

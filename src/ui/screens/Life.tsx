@@ -34,7 +34,7 @@ const Bay = ({ car, colour, onPaint, children }: { car: CarSpec; colour: string;
 function Turn({ car, colour }: { car: CarSpec; colour: string }) {
   const { api, tx, toast } = useUi(), { w } = usePlay(), turn = (x: number, zoom = 0) => api.orbit(x, 0, zoom);
   const photo = async () => { const b = await api.snap(); if (!b) { toast(w('g_photo_no')); return; } const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `drive-dubai-${car.id}.jpg`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast(w('g_photo_ok')); };
-  return <div class="turn" role="group" aria-label={`${w('g_turn')}: ${tx(car.name)}`} onKeyDown={e => { if ((e.target as HTMLElement).closest('.turn-keys') && e.key.startsWith('Arrow')) return; const x = e.key === 'ArrowLeft' ? 60 : e.key === 'ArrowRight' ? -60 : 0; if (!x) return; e.preventDefault(); turn(x); }}>
+  return <div class="turntable" role="group" aria-label={`${w('g_turn')}: ${tx(car.name)}`} onKeyDown={e => { if ((e.target as HTMLElement).closest('.turn-keys') && e.key.startsWith('Arrow')) return; const x = e.key === 'ArrowLeft' ? 60 : e.key === 'ArrowRight' ? -60 : 0; if (!x) return; e.preventDefault(); turn(x); }}>
     <div class="turn-pad" tabIndex={0} role="img" aria-label={`${tx(car.name)}. ${w('g_hint')}`}><Stage car={car} colour={colour} cls="bay-view" /></div>
     <div class="turn-keys" dir="ltr"><button type="button" class="tool" aria-label={w('g_left')} title={w('g_left')} onClick={() => turn(90)}><Icon n="restart" /></button><button type="button" class="tool" aria-label={w('g_far')} title={w('g_far')} onClick={() => turn(0, -2)}><Icon n="minus" /></button><button type="button" class="tool" aria-label={w('g_near')} title={w('g_near')} onClick={() => turn(0, 2)}><Icon n="plus" /></button><button type="button" class="tool turn-r" aria-label={w('g_right')} title={w('g_right')} onClick={() => turn(-90)}><Icon n="restart" /></button><button type="button" class="tool" aria-label={w('g_photo')} title={w('g_photo')} onClick={() => void photo()}><Icon n="camera" /></button></div>
   </div>;
@@ -47,7 +47,7 @@ function CarPhoto({ car, colour }: { car: CarSpec; colour: string }) {
 
 export function Garage() {
   const { w } = usePlay(), { api, tr, tx, fmt, open, toast } = useUi(), p = useStore(api.profile), [at, setAt] = useState(p.activeCar), i = Math.min(at, p.cars.length - 1), own = p.cars[i], spec = own && api.cars.find(c => c.id === own.spec);
-  const spaces = p.properties.reduce((n, id) => n + (api.properties.find(x => x.id === id)?.garage ?? 0), 0);
+  const spaces = api.carSpaces();
   if (!own || !spec) return <Sheet title="garage" note={<Balance />}><Empty ic="garage" action={<Btn look="go" onClick={() => open('showroom')}>{tr('showroom')}</Btn>}>{tr('g_empty')}</Empty></Sheet>;
   // The game quotes no price before the repair, so the button names the action and the toast names the cost.
   const repair = () => { const cost = api.repairCar(i); if (cost > 0) toast(`${tr('repaired')}. ${fmt.money(cost)}`); };
@@ -62,8 +62,8 @@ export function Garage() {
 export function Showroom() {
   const { w } = usePlay(), { api, tr, tx, fmt, toast } = useUi(), p = useStore(api.profile), cars = useMemo(() => [...api.cars].sort((a, b) => a.price - b.price), [api]), [id, setId] = useState(cars[0]?.id), [colour, setColour] = useState(PAINT[0][0]), car = cars.find(c => c.id === id);
   if (!car) return <Sheet title="showroom"><Empty ic="showroom">{tr('loading')}</Empty></Sheet>;
-  const short = car.price - p.money, buy = () => toast(tr(api.buyCar(car.id, colour) ? 'bought_car' : 'buy_failed'));
-  return <Bay car={car} colour={colour} onPaint={setColour}><Sheet title="showroom" note={<Balance />} foot={short > 0 ? <span class="state">{tr('short_by', { p: fmt.money(short) })}</span> : <Btn look="go" onClick={buy}>{tr('buy_for', { p: fmt.money(car.price) })}</Btn>}>
+  const short = car.price - p.money, spaces = api.carSpaces(), full = p.cars.length >= spaces, buy = () => toast(tr(api.buyCar(car.id, colour) ? 'bought_car' : 'buy_failed'));
+  return <Bay car={car} colour={colour} onPaint={setColour}><Sheet title="showroom" note={<Balance />} foot={full ? <><span class="state">{w('g_full', { n: fmt.num(spaces) })}</span><Btn ic="home" onClick={() => api.go('property')}>{w('g_homes')}</Btn></> : short > 0 ? <span class="state">{tr('short_by', { p: fmt.money(short) })}</span> : <Btn look="go" onClick={buy}>{tr('buy_for', { p: fmt.money(car.price) })}</Btn>}>
     <p>{tx(car.blurb)}</p><Specs car={car} /><p class="hint">{w('g_price_d')}</p>
     <div class="rows">{cars.map(c => <button key={c.id} class="row car-row" aria-pressed={c.id === id} onClick={() => setId(c.id)}><CarPhoto car={c} colour="#b9c4c2" /><span class="row-main"><b>{tx(c.name)}</b><small>{tr(`cat_${c.category}`)}</small></span><span class="row-end"><b>{fmt.money(c.price)}</b>{p.cars.some(o => o.spec === c.id) && <small>{tr('owned')}</small>}</span></button>)}</div>
     {REAL_NAMES && <p class="hint">{tr('car_names')}</p>}

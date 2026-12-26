@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { SPECS, Vehicle } from '../src/core/vehicle';
 import { circuitRow, LapClock, lapText, makeCircuit, nextCorner, placeOn, planLap, readCircuit, type Circuit, type RacewayRow } from '../src/game/play/track';
+import { whyText } from '../src/ui/play/words';
 import { loadGraph, loadWorld } from './util';
 
 /** A test shape: two straights with two half circles. It stands for no real circuit. */
@@ -42,4 +43,12 @@ describe('the circuit of the map', async () => {
     }
     expect(hits).toBe(0); expect(lap).not.toBeNull(); expect(lap!.clean).toBe(true); expect(lap!.time).toBeGreaterThan(plan.time * .9); expect(lap!.time).toBeLessThan(plan.time * 1.3); expect(top).toBeGreaterThan(30);
   });
+});
+test('points along the pit lane leave no gap', async () => {
+  const { along } = await import('../src/game/play/track'), l = along([0, 0, 30, 0, 30, 5], 12); expect(l[0]).toEqual({ x: 0, y: 0 }); expect(l.at(-1)).toEqual({ x: 30, y: 5 }); for (let i = 1; i < l.length; i++) { const d = Math.hypot(l[i].x - l[i - 1].x, l[i].y - l[i - 1].y); expect(d).toBeGreaterThan(0); expect(d).toBeLessThanOrEqual(12); }
+});
+test('a lost lap says why and at which bend', () => {
+  const plan = planLap(C, SPECS.sunny), b = plan.corners[1], mid = (b.brake + ((b.at - b.brake + C.len) % C.len) / 2) % C.len, k = new LapClock(C); k.corners = plan.corners; const l = run(k, -50, C.len + 20, 30, s => Math.abs(s - mid) < 14 ? { offWheels: 4 } : {})!; expect(l.why).toEqual({ by: 'out', bend: 2 }); expect(k.clean).toBe(true); expect(k.why).toBeNull();
+  const h = new LapClock(C); h.corners = plan.corners; expect(run(h, -50, C.len + 20, 30, s => Math.abs(s - mid) < 14 ? { hit: true } : {})!.why).toEqual({ by: 'hit', bend: 2 }); const ok = new LapClock(C); expect(run(ok, -50, C.len + 20, 30)!.why).toBeUndefined();
+  for (const lang of ['en', 'ar', 'hi'] as const) { expect(whyText({ by: 'out', bend: 4 }, lang)).toContain('4'); expect(whyText({ by: 'hit', bend: null }, lang)).not.toMatch(/[{}]|null/); }
 });

@@ -108,7 +108,7 @@ export async function createMock(lang: Lang): Promise<GameApi & { drive(on: bool
     offline: { regions: new Store([{ id: 'a', name: 'Al Karama and Bur Dubai', tiles: 40, mb: 6.4, have: 40 }, { id: 'b', name: 'Downtown and Business Bay', tiles: 60, mb: 11, have: 22 }, { id: 'c', name: 'All of Dubai', tiles: 2400, mb: 310, have: 0 }]), download: async id => log('download', id), remove: async id => log('remove', id) },
     sync: mockSync(),
     room: (id, x, y) => log('room', id, x, y), life: { state: lifeState, move: id => { const n = moveTo(prof.value, id); if (n) prof.set(n); return !!n; }, go: (id, way) => { log('out', id, way); return mayGo(prof.value, id, way); }, closeNote: () => prof.patch({ life: { ...lifeOf(prof.value), note: null } }) },
-    openLook: () => go('create'), rearView: () => {}, snap: async () => null, cardsDone: () => prof.patch({ play: { ...(prof.value.play ?? { v: 1, best: {}, cards: false }), cards: true } }), hasBest: () => true, frameHero: () => {}, exportSave: () => JSON.stringify(prof.value), importSave: s => s.startsWith('{'), wipe: () => go('onboarding'),
+    openLook: () => go('create'), rearView: () => {}, snap: async () => null, carSpaces: () => 2, cardsDue: () => !prof.value.play?.cards && !prof.value.history.length, cardsDone: () => prof.patch({ play: { ...(prof.value.play ?? { v: 1, best: {}, cards: false }), cards: true } }), hasBest: () => true, frameHero: () => {}, exportSave: () => JSON.stringify(prof.value), importSave: s => s.startsWith('{'), wipe: () => go('onboarding'),
   };
   return api;
 }
