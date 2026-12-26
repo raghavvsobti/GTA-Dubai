@@ -63,6 +63,7 @@ def apply_edges(E, rows, names=()):
                 for k, m in (("tl", e["l"][0]), ("tb", e["l"][1])):  # old arrows for another number of lanes
                     if e[k] and len(e[k].split("|")) != m: e[k] = None
             if "speed" in v: e["s"] = v["speed"]; e["cf"] &= ~CF_SPEED
+            if "exit" in v: e["jref"] = v["exit"]
             if "lane_width" in v: e["lw"] = v["lane_width"]; e["cf"] &= ~CF_WIDTH
     return n, stale
 

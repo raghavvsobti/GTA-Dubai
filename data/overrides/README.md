@@ -10,7 +10,7 @@ Each JSON file here is a list of reviewed corrections. The pipeline applies them
 | near | `[lon, lat]`. Picks the edge of that way closest to this point |
 | all | `true` applies the change to every edge of the way |
 | road | A named road instead of one way. Only for `edge.set` with `speed`. See below |
-| set | Fields to change: `lanes: [forward, back]`, `speed`, `lane_width`, `turn_lanes`, `turn_lanes_back` |
+| set | Fields to change: `lanes: [forward, back]`, `speed`, `lane_width`, `turn_lanes`, `turn_lanes_back`, `exit` (number on the sign, set on the first piece of the ramp) |
 | to_src, to_near | For `ban.add`: the way the turn leads into. For a direction sign: `to_src` is the way the sign points to |
 | landmark | See below |
 | sign | See below |

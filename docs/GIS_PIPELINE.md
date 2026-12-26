@@ -6,10 +6,12 @@
 |---|---|
 | `01_fetch_overture.py` | Overture roads, buildings, land use, places and districts in the search box |
 | `02_fetch_osm_tags.py` | Lane counts, turn lanes, toll and roundabout tags from the OSM planet file. Reads only the blocks it needs |
+| `02b_fetch_raceways.py` | Race tracks from the same planet file. Overture leaves them out |
 | `03_fetch_dem.py` | Bare earth height field from AWS Terrain Tiles |
 | `04_build_network.py` | The drivable network: nodes, edges, lanes, limits, signals, signs, turn bans |
 | `04b_align_lanes.py` | Ramps start at the outer lane and stay level with it until they are clear of it |
 | `04c_bridge_heights.py` | Bridges listed in `data/bridges.json` rise to their published clearance over the water, and their ramps follow at 4.5 % |
+| `04d_raceways.py` | Adds the race tracks listed in `data/raceways.json` behind all roads. Flag `RACEWAY` (512), no routing, no traffic, no limit boards |
 | `05_build_tiles.py` | 4,900 tiles of 1 km |
 | `06_build_index.py` | Routing graph, names, places, districts, Salik gates, manifest |
 | `07_build_far.py`, `08_satellite.py` | Horizon ground and Sentinel-2 ground colour |
@@ -26,6 +28,18 @@ Overture joins several OSM ways into one segment. The pipeline cuts each segment
 - Names: a road piece with only an Arabic name gets the English spelling that the same Arabic name has elsewhere, when at least 80 % of its pieces agree.
 
 A missing lane count or limit on a one-way road comes from the nearest mapped piece of the same road, up to 1.5 km away. It stays marked as an estimate. A test on mapped roads: where both sides agree, this gives the right lane count in 80 % of the length and the right limit in 98 %. The old default per road class gave 43 % and 52 %.
+
+## Race tracks
+
+`data/raceways.json` lists the OpenStreetMap ways to show: the Dubai Autodrome circuit, four links between its layouts and the pit lane. Kart tracks and horse tracks stay out.
+
+- Each piece is a normal edge with the flags `RACEWAY` (512), `PRIVATE` and `CLOSED`. The tile format did not change, so older tiles still load.
+- The pieces come after all roads. No road gets a new number.
+- `CLOSED` keeps routes out, `PRIVATE` keeps traffic and walkers out. The game places no limit boards and applies no road rules there.
+- The speed field holds 140 with the mark for an estimate. It has no meaning on a track. 140 is the highest limit in the map, so every tile value stays one the game knows.
+- The track has its own nodes. The source has no link to a street, so the pipeline does not invent one.
+- `manifest.json` lists them under `raceways`: way id, name, length, width, `width_estimated`, `pit`, `ring` and the edge ids in driving order. The source has no width: 12 m for the circuit and 8 m for the pit lane are estimates.
+- The pit lane has no direction tag. Its edges run against the direction of the circuit.
 
 ## Trust per value
 

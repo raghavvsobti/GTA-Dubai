@@ -48,7 +48,7 @@ export class Monitor {
     if (pos?.lane !== this.laneWas) { if (this.laneWas !== null && pos && pos.edge === this.prev?.edge) this.movedT = this.t; this.laneWas = pos?.lane ?? null; }
     for (const c of car.contacts) if (c.other) this.shoved = this.t + 4; else if (c.speed > ((ruleFor('collision')?.simulator_params.impact_speed_kmh ?? 3) / 3.6)) add('collision', `${c.kind} at ${Math.round(c.speed * 3.6)} km/h`, 3, false, c.speed > 2 ? 'critical' : 'major'); car.contacts.length = 0;
 
-    if (pos) {
+    if (pos && !(pos.edge.flags & EF.RACEWAY)) { // Road rules do not hold on a race track.
       const e = pos.edge, est = !!(e.cf & CF.SPEED), school = kmh > 32 && e.cls >= 4 && this.schools.some(s => Math.hypot(s.x - car.x, s.y - car.y) < 110), lim = e.speed, over = kmh - lim;
       if (v > 2) { this.ex.speed += dt; if (over < 3) this.ex.speedOk += dt; this.ex.lane += dt; }
       const sp = ruleFor('speeding')!.simulator_params; if (this.sustained('sp', over > (est ? 6 : Math.max(sp.warn_over_kmh, 2)), dt, sp.sustain_seconds)) add('speeding', `${Math.round(kmh)} km/h on a ${lim} km/h road${est ? ' (estimated limit)' : ''}`, 12, est, over > 40 ? 'critical' : over > 20 ? 'major' : 'minor');
@@ -80,7 +80,7 @@ export class Monitor {
       const box = [...this.w.tiles.values()].some(t => t.signals.some(s => Math.hypot(s.x - car.x, s.y - car.y) < s.r * .55)); if (this.sustained('yb', box && v < .3 && !L && !this.tr.peds.some(q => q.cross && q.waitT < 0 && Math.hypot(q.x - car.x, q.y - car.y) < 14), dt, 3)) add('yellow_box', 'Stopped inside the junction', 20);
       if (v < .3 && e.cls <= 3 && pos.lane >= 0 && !L && !held && !lead && !this.tr.peds.some(q => q.cross && q.waitT < 0 && Math.hypot(q.x - car.x, q.y - car.y) < 25) && this.sustained('pk', true, dt, ruleFor('live_lane_stop')!.simulator_params.stopped_seconds)) add('live_lane_stop', 'Stopped in a live lane', 45); if (v > .5) this.hold.set('pk', 0);
       this.prev = pos;
-    } else if (this.sustained('or', car.offWheels >= 2 && v > 3, dt, .8) && !i.practice) add('off_road', 'Left the road', 15);
+    } else if (!pos && this.sustained('or', car.offWheels >= 2 && v > 3, dt, .8) && !i.practice) add('off_road', 'Left the road', 15);
     if (car.offWheels < 2) this.hold.set('or', 0);
 
     if (v > 3 && !i.belt) add('seatbelt', 'Driving without a seat belt', 60); if (this.sustained('lt', i.night && !i.lights && v > 3, dt, 4)) add('lights_at_night', 'No headlights in the dark', 60);

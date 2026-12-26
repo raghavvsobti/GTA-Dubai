@@ -18,6 +18,7 @@ fix = lambda op, **k: dict(id=k.pop("id", op), op=op, author="t", date="2026-12-
 E, inc = world(); E[2]["tl"] = "left|through"
 n, stale = ov.apply_edges(E, [fix("edge.set", src="w11@77", near=ll(500, 0), set=dict(lanes=[3, 0], speed=80)), fix("edge.set", id="old", src="w999@1", near=ll(0, 0), set=dict(speed=50)), fix("edge.close", src="w12@9", near=ll(450, -40))])
 assert n == 2 and E[2]["l"] == (3, 0) and E[2]["s"] == 80 and not E[2]["cf"] & 3 and E[2]["tl"] is None and E[3]["closed"] and [o["id"] for o, _ in stale] == ["old"]
+E, _ = world(); E[3]["jref"] = ""; ov.apply_edges(E, [fix("edge.set", src="w12", near=ll(400, 0), set=dict(exit="54A"))]); assert E[3]["jref"] == "54A"
 # A rule for a named road: estimates change, mapped limits only when their way is older than the date and still has the old value.
 names = [("Main Road", "", "D1"), ("Side Road", "", "")]; near = ll(-10, -300) + ll(950, 300); rule = lambda **k: [fix("edge.set", road=dict(name="main road", ref="D1", box=near) | k, set=dict(speed=90))]
 def rated():
@@ -74,4 +75,7 @@ tl = "left|left|through|through|through|right"; E = [edge(0, 0, 1, "w1", [(0, 0)
 for q in E: q["cf"] = 4
 dead = net.drop_dead_arrows(E); assert sorted(dead) == [0, 1], dead
 net.fill_from_neighbours(E, dead); assert [q["l"][0] for q in E] == [3, 3, 3] and [q["cf"] & 1 for q in E] == [1, 1, 0] and not E[0]["tl"]
+# Minimum speeds come from tags only. A number that is not plain stays out.
+rows = [json.dumps([i, 1, "", t, [], 0]) for i, t in ((10, {"minspeed": "60"}), (11, {"maxspeed": "100"}), (12, {"minspeed": "60 mph"}))]
+assert index.min_speeds([dict(id=5, src="w10@3"), dict(id=6, src="w11@1"), dict(id=7, src="w12@1"), dict(id=8, src="x")], rows) == {"60": [5]}
 print("manual corrections: PASS")

@@ -9,7 +9,7 @@
   update.py list                       archived versions
   update.py report                     write docs/MAP_VALIDATION.md from the live map
 """
-import collections, datetime, gzip, hashlib, json, os, re, shutil, struct, subprocess, sys, urllib.parse, urllib.request
+import collections, csv, datetime, gzip, hashlib, json, os, re, shutil, struct, subprocess, sys, urllib.parse, urllib.request
 from pathlib import Path
 import numpy as np
 from config import CACHE, ROOT, OVERTURE_RELEASE, PLANET_FILE
@@ -110,12 +110,21 @@ def build(args):
     c.mkdir(exist_ok=True); shutil.rmtree(STAGE, ignore_errors=True); STAGE.mkdir(parents=True)
     subprocess.run(["bash", str(Path(__file__).with_name("build_all.sh")), "1" if c != CACHE else "4"], check=True, env={**os.environ, "PY": sys.executable, "DD_CACHE": str(c), "DD_WORLD": str(STAGE), "DD_OVERTURE": o, "DD_PLANET": p})
 
+def survey():
+    """Lane counts read from dashcam pictures against the map, per road, and the ones nobody has settled."""
+    f = ROOT / "data" / "reference" / "lane_survey.csv"
+    if not f.exists(): return []
+    q = list(csv.DictReader(open(f, encoding="utf8"))); roads = list(dict.fromkeys(r["road"] for r in q)); n = lambda r, k: sum(x["road"] == r and x["result"] == k for x in q)
+    return ["", "## Lane counts against dashcam pictures", "", f"The AI agent that builds this map counted the lanes by eye in {len(q)} pictures from KartaView (CC BY-SA 4.0). No person has checked the counts. Every picture is older than the map file. Where the map was edited after the picture, the map stays and the difference goes into the open list. `data/overrides/survey.json` holds the corrections with their pictures and official pages.", "",
+            "| Road | Pictures compared | Agree | Corrected | Open |", "|---|--:|--:|--:|--:|"] + [f"| {r} | {sum(x['road'] == r for x in q)} | {n(r, 'agree')} | {n(r, 'corrected')} | {n(r, 'open')} |" for r in roads] + [
+            "", "### Open differences", "", "| Road | Picture | Taken | Lanes seen | Lanes in the map | Way | Way edited |", "|---|---|---|--:|--:|---|---|"] + [f"| {x['road']} | [{x['picture']}]({x['source_url']}) | {x['taken']} | {x['lanes_seen']} | {x['lanes_in_map']} | {x['way']} | {x['map_edited']} |" for x in q if x["result"] == "open"]
+
 def report():
     m = json.loads((LIVE / "manifest.json").read_text()); c = read(LIVE / "coverage.json.gz"); v = m["coverage"]; pct = lambda a, b: f"{100 * a / b:.0f} %" if b else "none"; ok = validate(LIVE); rows = sorted(c, key=lambda r: -r["km"]); big = [r for r in rows if r["km"] >= 5]
     T = ["# Map validation", "", "`pipeline/update.py report` writes this file. Do not edit it by hand.", "", f"Map version {m['map_version']}. Automated checks: {'passed' if ok else 'FAILED'}. Sources: " + ", ".join(f"{s['name']} {s['version']}" for s in m["sources"]) + ".", "",
          "**No district has had a check on the ground.** Automated checks prove the data is consistent. They do not prove a road looks this way today. The status `unverified` stays until a person reviews a district in the admin tool.", "", "## Whole emirate", "", "| Measure | Value |", "|---|---|",
          f"| Road length | {v['km']:,} km |", f"| Connected both ways | {v['km_connected']:,} km ({pct(v['km_connected'], v['km'])}) |", f"| Main roads | {v['km_main']:,} km |", f"| Main roads with a lane count in OpenStreetMap | {v['km_lanes']:,} km ({pct(v['km_lanes'], v['km_main'])}). The rest is estimated and the game marks it |", f"| Main roads with a speed limit from OpenStreetMap or an official page | {v['km_speed']:,} km ({pct(v['km_speed'], v['km_main'])}). The rest is estimated and the game marks it |", f"| Tiles | {len(m['tiles']):,} of 1 km |", f"| Districts with roads | {len(c)} |", "",
-         "## Known limits", ""] + [f"- {k}" for k in m["known"]] + (["", "## Corrections that found no target", "", "| Correction | Kind | Why |", "|---|---|---|"] + [f"| {q['id']} | {q['op']} | {q['why']} |" for q in m["stale_overrides"]] if m.get("stale_overrides") else []) + ["", f"## Districts with 5 km of road or more ({len(big)})", "", "Lanes and limits show the share of the main roads.", "", "| District | Road km | Main km | Lanes mapped | Limits mapped | Connected | Status |", "|---|--:|--:|--:|--:|--:|---|"] + [f"| {r['d']} | {r['km']:.0f} | {r.get('km_main', 0):.0f} | {pct(r.get('km_lanes', 0), r.get('km_main', 0))} | {pct(r.get('km_speed', 0), r.get('km_main', 0))} | {pct(r.get('km_connected', 0), r['km'])} | {r['status']} |" for r in big]
+         "## Known limits", ""] + [f"- {k}" + (" Five crossings over the canal and the creek follow a published clearance, see `data/bridges.json`." if k.startswith("Bridge and tunnel") else "") for k in m["known"]] + (["", "## Corrections that found no target", "", "| Correction | Kind | Why |", "|---|---|---|"] + [f"| {q['id']} | {q['op']} | {q['why']} |" for q in m["stale_overrides"]] if m.get("stale_overrides") else []) + survey() + ["", f"## Districts with 5 km of road or more ({len(big)})", "", "Lanes and limits show the share of the main roads.", "", "| District | Road km | Main km | Lanes mapped | Limits mapped | Connected | Status |", "|---|--:|--:|--:|--:|--:|---|"] + [f"| {r['d']} | {r['km']:.0f} | {r.get('km_main', 0):.0f} | {pct(r.get('km_lanes', 0), r.get('km_main', 0))} | {pct(r.get('km_speed', 0), r.get('km_main', 0))} | {pct(r.get('km_connected', 0), r['km'])} | {r['status']} |" for r in big]
     (ROOT / "docs" / "MAP_VALIDATION.md").write_text("\n".join(T) + "\n"); print("docs/MAP_VALIDATION.md", len(big), "districts")
 
 if __name__ == "__main__":

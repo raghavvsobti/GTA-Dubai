@@ -28,7 +28,7 @@ export const toLocal = (s: YardSite, x: number, y: number): [number, number] => 
 /** Finds a flat, empty plot beside a small street, as near to the point as there is one. Returns null when nothing fits. */
 export function findYard(w: World, x: number, y: number, reach = 500): YardSite | null {
   const l: [number, YardSite][] = []; for (const e of w.edges.values()) {
-    if (e.cls < 4 || e.cls > 8 || e.flags & (EF.TUNNEL | EF.BRIDGE | EF.ROUNDABOUT | EF.UNPAVED | EF.COVERED) || e.len < 20 || Math.hypot(e.x[0] - x, e.y[0] - y) > reach + e.len + 60) continue;
+    if (e.cls < 4 || e.cls > 8 || e.flags & (EF.TUNNEL | EF.BRIDGE | EF.ROUNDABOUT | EF.UNPAVED | EF.COVERED | EF.CLOSED) || e.len < 20 || Math.hypot(e.x[0] - x, e.y[0] - y) > reach + e.len + 60) continue;
     for (let s = 6; s < e.len; s += 8) for (const side of [1, -1] as const) for (const gap of [5, 8, 12]) { const p = w.at(e, side, s, -(e.hw + gap + W2)), d = Math.hypot(p.x - x, p.y - y); if (d < reach) l.push([d + gap * 3, { x: p.x, y: p.y, h: p.h, z: 0, gap, road: e.id }]); }
   }
   for (const [, s] of l.sort((a, b) => a[0] - b[0])) if (plotFree(w, s)) return s; return null;

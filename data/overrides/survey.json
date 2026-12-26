@@ -1120,5 +1120,21 @@
     "date": "2026-12-25",
     "reason": "The map had no lane tag here and the count was estimated as four. The pictures confirm four lanes before, at and after the underpass, so the count is no longer an estimate.",
     "evidence": "https://kartaview.org/details/7434841/1255 , KartaView picture 1744054953 of 2023-06-17, CC BY-SA 4.0: three rows of lane lines between the two yellow edge lines, four lanes ; https://kartaview.org/details/7434841/1260 , KartaView picture 1744055033 of 2023-06-17, CC BY-SA 4.0: the same count at the start of the underpass ; https://kartaview.org/details/7434841/1278 , KartaView picture 1744055321 of 2023-06-17, CC BY-SA 4.0: the same count after the underpass"
+  },
+  {
+    "id": "szr-exit-54a",
+    "op": "edge.set",
+    "src": "w279796584@24",
+    "near": [
+      55.286425,
+      25.227426
+    ],
+    "set": {
+      "exit": "54A"
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "The map has no number for this exit. The gantry before it names it.",
+    "evidence": "https://kartaview.org/details/8094857/685 , KartaView picture 1834525273 of 2023-10-28, CC BY-SA 4.0: the gantry reads \"Exit 54A\" for Umm Hurair Street, 1700 m"
   }
 ]

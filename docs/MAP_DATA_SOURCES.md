@@ -7,7 +7,10 @@ Checked 24 December 2026. See [MAP_LICENSING.md](MAP_LICENSING.md) for the licen
 | Data | Source | Version | Licence | Used for |
 | --- | --- | --- | --- | --- |
 | Roads, buildings, land, water | [Overture Maps](https://docs.overturemaps.org/) | 2026-12-16.0 | ODbL | Road shapes, connections, speed, levels, building shapes |
+| Race tracks | OpenStreetMap planet file, `highway=raceway` | planet-261221 | ODbL | Dubai Autodrome circuit, its layouts and pit lane |
 | Lane and turn tags | [OpenStreetMap](https://www.openstreetmap.org/copyright) planet file | planet-261221 | ODbL | Lane counts, turn lanes, roundabouts, tolls |
+| Lane checks | [KartaView](https://kartaview.org/) dashcam pictures | 2020 to 2023 | CC BY-SA 4.0 | Lane counts by eye, sign texts. No picture ships |
+| Road works | [RTA news](https://www.rta.ae/) | Checked 25 December 2026 | Facts with a link to the page | New lanes and exits |
 | Ground height | [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) | Not versioned | Credit per source | Terrain |
 
 The version values come from `pipeline/config.py`.
@@ -17,6 +20,8 @@ The version values come from `pipeline/config.py`.
 - Overture gives clean road segments with stable links, but its [segment schema](https://github.com/OvertureMaps/schema/blob/main/schema/transportation/segment.yaml) has no lane field.
 - Overture records the OpenStreetMap way behind each road. The pipeline uses that ID to read the missing tags.
 - AWS Terrain Tiles need no account and allow storage.
+- Overture leaves out race tracks. `pipeline/02b_fetch_raceways.py` reads them from the planet file.
+- Dashcam pictures show what the tags miss. `data/reference/lane_survey.csv` lists every counted picture, `data/reference/drive_notes.csv` lists signs, arrows and hatched areas, and `data/reference/drives.csv` names the contributors.
 
 ## Known limits
 
@@ -24,6 +29,8 @@ The version values come from `pipeline/config.py`.
 | --- | --- | --- |
 | Lane tags are not complete | The game must guess some lane counts. | Mark guessed lanes in the tiles. Do not score lane rules on them. |
 | Speed limits can be old | Dubai changed five roads on 1 November 2026. It will change 20 roads on 1 March 2027. | Official limits are in [SPEED_LIMITS.md](SPEED_LIMITS.md). Add the new limits after RTA publishes them. |
+| The dashcam pictures end in October 2023 | Newer map edits win over them. | Open differences are in [MAP_VALIDATION.md](MAP_VALIDATION.md). Look for newer drives. |
+| No race track width in the source | The widths of the circuit and the pit lane are estimates and carry the mark for it. | Replace them after a survey. |
 | Ground height is about 30 metres per sample | It does not show bridges, tunnels or ramps. | Use road level data for these. |
 | Higher zooms add no detail | [Zoom 15 land data is a stretched copy](https://github.com/tilezen/joerd/blob/master/docs/data-sources.md) of about zoom 12. | Do not download above the zoom you need. |
 | Few buildings have a known height | Not measured yet. | Count real and guessed heights in the build report. |

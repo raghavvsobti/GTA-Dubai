@@ -3,8 +3,9 @@
 ## Where lane data comes from
 
 1. OSM tags `lanes`, `lanes:forward`, `lanes:backward`, `turn:lanes`. They cover 6,706 km, 27 % of the network. On main roads they cover 53 %.
-2. The nearest mapped piece of the same one-way road, up to 1.5 km away. Bit 1 marks it as an estimate.
-3. An estimate from road class and one-way state for the rest. Bit 1 marks it.
+2. Reviewed corrections in `data/overrides`. They beat the tags. `survey.json` holds lane counts from dashcam pictures and RTA announcements, each with its evidence.
+3. The nearest mapped piece of the same one-way road, up to 1.5 km away. Bit 1 marks it as an estimate.
+4. An estimate from road class and one-way state for the rest. Bit 1 marks it.
 
 The map sometimes contradicts itself. The pipeline then trusts less, not more:
 
@@ -33,4 +34,4 @@ For each decision point the game picks the first rule that applies:
 
 ## Honest limits
 
-No open source lists verified lane arrows for all of Dubai. The project has no verified lane data from a survey, and the interface never claims it.
+No open source lists verified lane arrows for all of Dubai. The project has no survey on the ground, and the interface never claims one. Dashcam pictures from KartaView cover parts of seven main roads up to October 2023. [MAP_VALIDATION.md](MAP_VALIDATION.md) lists what agrees, what we corrected and what stays open.

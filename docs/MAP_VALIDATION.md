@@ -2,7 +2,7 @@
 
 `pipeline/update.py report` writes this file. Do not edit it by hand.
 
-Map version 2026.12.25b. Automated checks: passed. Sources: Overture Maps 2026-12-16.0, OpenStreetMap planet planet-261221, AWS Terrain Tiles z12.
+Map version 2026.12.26. Automated checks: passed. Sources: Overture Maps 2026-12-16.0, OpenStreetMap planet planet-261221, AWS Terrain Tiles z12.
 
 **No district has had a check on the ground.** Automated checks prove the data is consistent. They do not prove a road looks this way today. The status `unverified` stays until a person reviews a district in the admin tool.
 
@@ -13,8 +13,8 @@ Map version 2026.12.25b. Automated checks: passed. Sources: Overture Maps 2026-1
 | Road length | 25,026 km |
 | Connected both ways | 24,416 km (98 %) |
 | Main roads | 12,013 km |
-| Main roads with a lane count in OpenStreetMap | 6,155 km (51 %). The rest is estimated and the game marks it |
-| Main roads with a speed limit from OpenStreetMap or an official page | 4,027 km (34 %). The rest is estimated and the game marks it |
+| Main roads with a lane count in OpenStreetMap | 6,158 km (51 %). The rest is estimated and the game marks it |
+| Main roads with a speed limit from OpenStreetMap or an official page | 4,028 km (34 %). The rest is estimated and the game marks it |
 | Tiles | 4,900 of 1 km |
 | Districts with roads | 585 |
 
@@ -24,6 +24,97 @@ Map version 2026.12.25b. Automated checks: passed. Sources: Overture Maps 2026-1
 - Lane counts without an OSM tag are estimated from road class.
 - Signal timing is simulated.
 - Building heights without a tag are estimated from neighbours.
+
+## Lane counts against dashcam pictures
+
+The AI agent that builds this map counted the lanes by eye in 286 pictures from KartaView (CC BY-SA 4.0). No person has checked the counts. Every picture is older than the map file. Where the map was edited after the picture, the map stays and the difference goes into the open list. `data/overrides/survey.json` holds the corrections with their pictures and official pages.
+
+| Road | Pictures compared | Agree | Corrected | Open |
+|---|--:|--:|--:|--:|
+| Al Khail Road | 39 | 18 | 4 | 17 |
+| Sheikh Mohammed bin Zayed Road | 92 | 61 | 11 | 20 |
+| Financial Centre Street | 2 | 1 | 0 | 1 |
+| Al Ittihad Road | 8 | 2 | 0 | 6 |
+| Sheikh Rashid Road | 13 | 8 | 3 | 2 |
+| Sheikh Zayed Road towards Abu Dhabi | 55 | 42 | 0 | 13 |
+| Sheikh Zayed Road towards Trade Centre | 77 | 57 | 7 | 13 |
+
+### Open differences
+
+| Road | Picture | Taken | Lanes seen | Lanes in the map | Way | Way edited |
+|---|---|---|--:|--:|---|---|
+| Al Khail Road | [1514734153](https://kartaview.org/details/5331945/795) | 2022-06-11 | 5 | 3 | w499981337 | 2025-06-22 |
+| Al Khail Road | [1695103753](https://kartaview.org/details/6753993/195) | 2023-02-12 | 4 | 3 | w50220417 | 2025-02-12 |
+| Al Khail Road | [1695105305](https://kartaview.org/details/6753993/292) | 2023-02-12 | 2 | 3 | w500275745 | 2025-02-12 |
+| Al Khail Road | [1695105353](https://kartaview.org/details/6753993/295) | 2023-02-12 | 2 | 3 | w500275745 | 2025-02-12 |
+| Al Khail Road | [1695106313](https://kartaview.org/details/6753993/353) | 2023-02-12 | 4 | 3 | w500277501 | 2025-02-13 |
+| Al Khail Road | [1377971813](https://kartaview.org/details/3849785/256) | 2020-03-03 | 5 | 4 | w456255491 | 2026-03-20 |
+| Al Khail Road | [1377971957](https://kartaview.org/details/3849785/267) | 2020-03-03 | 5 | 4 | w456255491 | 2026-03-20 |
+| Al Khail Road | [1377972045](https://kartaview.org/details/3849785/273) | 2020-03-03 | 5 | 4 | w456255491 | 2026-03-20 |
+| Al Khail Road | [1679138953](https://kartaview.org/details/6581577/394) | 2023-01-14 | 6 | 3 | w289639261 | 2026-03-20 |
+| Al Khail Road | [1679139353](https://kartaview.org/details/6581577/419) | 2023-01-14 | 4 | 3 | w289639261 | 2026-03-20 |
+| Al Khail Road | [1679139673](https://kartaview.org/details/6581577/439) | 2023-01-14 | 4 | 3 | w289639261 | 2026-03-20 |
+| Al Khail Road | [1679139833](https://kartaview.org/details/6581577/449) | 2023-01-14 | 4 | 3 | w289639261 | 2026-03-20 |
+| Al Khail Road | [1679140105](https://kartaview.org/details/6581577/466) | 2023-01-14 | 4 | 3 | w289639261 | 2026-03-20 |
+| Al Khail Road | [1679140361](https://kartaview.org/details/6581577/482) | 2023-01-14 | 6 | 3 | w289639261 | 2026-03-20 |
+| Al Khail Road | [1679140457](https://kartaview.org/details/6581577/488) | 2023-01-14 | 6 | 3 | w289639261 | 2026-03-20 |
+| Al Khail Road | [1679140729](https://kartaview.org/details/6581577/505) | 2023-01-14 | 7 | 3 | w289639261 | 2026-03-20 |
+| Al Khail Road | [1679141097](https://kartaview.org/details/6581577/528) | 2023-01-14 | 4 | 3 | w289639261 | 2026-03-20 |
+| Sheikh Mohammed bin Zayed Road | [1740051385](https://kartaview.org/details/7385065/527) | 2023-06-11 | 7 | 6 | w1134950281 | 2026-07-13 |
+| Sheikh Mohammed bin Zayed Road | [1740052409](https://kartaview.org/details/7385065/591) | 2023-06-11 | 8 | 6 | w1134950281 | 2026-07-13 |
+| Sheikh Mohammed bin Zayed Road | [1740052505](https://kartaview.org/details/7385065/597) | 2023-06-11 | 8 | 6 | w1134950281 | 2026-07-13 |
+| Sheikh Mohammed bin Zayed Road | [1740053353](https://kartaview.org/details/7385065/650) | 2023-06-11 | 8 | 6 | w1134950281 | 2026-07-13 |
+| Sheikh Mohammed bin Zayed Road | [1740054041](https://kartaview.org/details/7385065/692) | 2023-06-11 | 7 | 6 | w1134950281 | 2026-07-13 |
+| Sheikh Mohammed bin Zayed Road | [1740054297](https://kartaview.org/details/7385065/708) | 2023-06-11 | 7 | 6 | w499943582 | 2026-11-09 |
+| Sheikh Mohammed bin Zayed Road | [1740054777](https://kartaview.org/details/7385065/738) | 2023-06-11 | 7 | 6 | w499943582 | 2026-11-09 |
+| Sheikh Mohammed bin Zayed Road | [1740055369](https://kartaview.org/details/7385065/775) | 2023-06-11 | 7 | 6 | w499943582 | 2026-11-09 |
+| Sheikh Mohammed bin Zayed Road | [1740057097](https://kartaview.org/details/7385065/883) | 2023-06-11 | 7 | 6 | w499943582 | 2026-11-09 |
+| Sheikh Mohammed bin Zayed Road | [1740057897](https://kartaview.org/details/7385065/933) | 2023-06-11 | 8 | 6 | w499943582 | 2026-11-09 |
+| Sheikh Mohammed bin Zayed Road | [1740060921](https://kartaview.org/details/7385065/1118) | 2023-06-11 | 7 | 6 | w4009554 | 2025-12-30 |
+| Sheikh Mohammed bin Zayed Road | [1740061113](https://kartaview.org/details/7385065/1130) | 2023-06-11 | 7 | 6 | w4009554 | 2025-12-30 |
+| Sheikh Mohammed bin Zayed Road | [1740066585](https://kartaview.org/details/7385065/1471) | 2023-06-11 | 8 | 6 | w499936465 | 2025-07-09 |
+| Sheikh Mohammed bin Zayed Road | [1740071001](https://kartaview.org/details/7385065/1747) | 2023-06-11 | 7 | 6 | w553566544 | 2026-03-12 |
+| Sheikh Mohammed bin Zayed Road | [1724422873](https://kartaview.org/details/7199289/1070) | 2023-05-07 | 5 | 6 | w496923262 | 2025-01-02 |
+| Sheikh Mohammed bin Zayed Road | [1377983881](https://kartaview.org/details/3849837/271) | 2020-03-03 | 7 | 6 | w1134931060 | 2025-11-16 |
+| Sheikh Mohammed bin Zayed Road | [1738124441](https://kartaview.org/details/7363257/320) | 2023-06-07 | 6 | 7 | w499943580 | 2025-12-25 |
+| Sheikh Mohammed bin Zayed Road | [1738124585](https://kartaview.org/details/7363257/329) | 2023-06-07 | 6 | 7 | w499943580 | 2025-12-25 |
+| Sheikh Mohammed bin Zayed Road | [1738124793](https://kartaview.org/details/7363257/342) | 2023-06-07 | 6 | 7 | w499943580 | 2025-12-25 |
+| Sheikh Mohammed bin Zayed Road | [1738125257](https://kartaview.org/details/7363257/371) | 2023-06-07 | 6 | 7 | w499943580 | 2025-12-25 |
+| Financial Centre Street | [1624446441](https://kartaview.org/details/6189289/131) | 2022-10-07 | 5 | 2 | w95085359 | 2025-07-08 |
+| Al Ittihad Road | [1448026073](https://kartaview.org/details/4728457/119) | 2022-03-08 | 4 | 5 | w1088455250 | 2025-06-30 |
+| Al Ittihad Road | [1448026569](https://kartaview.org/details/4728457/150) | 2022-03-08 | 4 | 5 | w1088455250 | 2025-06-30 |
+| Al Ittihad Road | [1448026857](https://kartaview.org/details/4728457/168) | 2022-03-08 | 4 | 5 | w1088455250 | 2025-06-30 |
+| Al Ittihad Road | [1242688649](https://kartaview.org/details/3432077/787) | 2021-02-22 | 6 | 5 | w1088455250 | 2025-06-30 |
+| Al Ittihad Road | [1242688709](https://kartaview.org/details/3432077/802) | 2021-02-22 | 6 | 5 | w573612822 | 2025-06-30 |
+| Al Ittihad Road | [1242688765](https://kartaview.org/details/3432077/816) | 2021-02-22 | 4 | 5 | w573612822 | 2025-06-30 |
+| Sheikh Rashid Road | [1834528025](https://kartaview.org/details/8094857/857) | 2023-10-28 | 4 | 5 | w498660759 | 2026-09-15 |
+| Sheikh Rashid Road | [1448024969](https://kartaview.org/details/4728457/50) | 2022-03-08 | 5 | 4 | w1355269181 | 2026-07-02 |
+| Sheikh Zayed Road towards Abu Dhabi | [1695811033](https://kartaview.org/details/6758601/235) | 2023-02-14 | 6 | 4 | w10550037 | 2026-07-02 |
+| Sheikh Zayed Road towards Abu Dhabi | [1695811929](https://kartaview.org/details/6758601/291) | 2023-02-14 | 7 | 5 | w496810776 | 2026-07-02 |
+| Sheikh Zayed Road towards Abu Dhabi | [1695812697](https://kartaview.org/details/6758601/339) | 2023-02-14 | 5 | 6 | w278072330 | 2026-09-15 |
+| Sheikh Zayed Road towards Abu Dhabi | [1695813033](https://kartaview.org/details/6758601/360) | 2023-02-14 | 7 | 6 | w278072330 | 2026-09-15 |
+| Sheikh Zayed Road towards Abu Dhabi | [1695813337](https://kartaview.org/details/6758601/379) | 2023-02-14 | 7 | 6 | w457394759 | 2026-09-15 |
+| Sheikh Zayed Road towards Abu Dhabi | [1695814105](https://kartaview.org/details/6758601/427) | 2023-02-14 | 8 | 7 | w1134679176 | 2026-09-15 |
+| Sheikh Zayed Road towards Abu Dhabi | [1832668025](https://kartaview.org/details/8081737/248) | 2023-10-22 | 8 | 6 | w207696981 | 2026-07-02 |
+| Sheikh Zayed Road towards Abu Dhabi | [1738136457](https://kartaview.org/details/7363257/1065) | 2023-06-07 | 5 | 4 | w1135333973 | 2026-07-02 |
+| Sheikh Zayed Road towards Abu Dhabi | [1738140169](https://kartaview.org/details/7363257/1296) | 2023-06-07 | 5 | 4 | w207695184 | 2026-07-02 |
+| Sheikh Zayed Road towards Abu Dhabi | [1738141209](https://kartaview.org/details/7363257/1359) | 2023-06-07 | 5 | 4 | w440074471 | 2026-07-02 |
+| Sheikh Zayed Road towards Abu Dhabi | [1738142153](https://kartaview.org/details/7363257/1416) | 2023-06-07 | 5 | 4 | w440074471 | 2026-07-02 |
+| Sheikh Zayed Road towards Abu Dhabi | [1738142393](https://kartaview.org/details/7363257/1431) | 2023-06-07 | 5 | 4 | w440074471 | 2026-07-02 |
+| Sheikh Zayed Road towards Abu Dhabi | [1738142921](https://kartaview.org/details/7363257/1464) | 2023-06-07 | 5 | 4 | w440074471 | 2026-07-02 |
+| Sheikh Zayed Road towards Trade Centre | [1606867241](https://kartaview.org/details/6073993/452) | 2022-09-09 | 4 | 5 | w439405716 | 2025-06-30 |
+| Sheikh Zayed Road towards Trade Centre | [1606867561](https://kartaview.org/details/6073993/472) | 2022-09-09 | 6 | 4 | w612349242 | 2026-07-02 |
+| Sheikh Zayed Road towards Trade Centre | [1606868681](https://kartaview.org/details/6073993/542) | 2022-09-09 | 5 | 4 | w612349242 | 2026-07-02 |
+| Sheikh Zayed Road towards Trade Centre | [1606870089](https://kartaview.org/details/6073993/630) | 2022-09-09 | 6 | 4 | w24331953 | 2026-07-02 |
+| Sheikh Zayed Road towards Trade Centre | [1606873609](https://kartaview.org/details/6073993/850) | 2022-09-09 | 5 | 4 | w24331953 | 2026-07-02 |
+| Sheikh Zayed Road towards Trade Centre | [1377967441](https://kartaview.org/details/3849729/483) | 2020-02-20 | 8 | 7 | w207695991 | 2026-09-15 |
+| Sheikh Zayed Road towards Trade Centre | [1377967609](https://kartaview.org/details/3849729/497) | 2020-02-20 | 8 | 6 | w1559095488 | 2026-09-15 |
+| Sheikh Zayed Road towards Trade Centre | [1832651337](https://kartaview.org/details/8081593/438) | 2023-10-21 | 8 | 6 | w207696972 | 2026-07-02 |
+| Sheikh Zayed Road towards Trade Centre | [1834516281](https://kartaview.org/details/8094857/123) | 2023-10-28 | 7 | 6 | w207697328 | 2026-09-15 |
+| Sheikh Zayed Road towards Trade Centre | [1695705817](https://kartaview.org/details/6757545/402) | 2023-02-14 | 8 | 6 | w786153391 | 2026-07-02 |
+| Sheikh Zayed Road towards Trade Centre | [1695706217](https://kartaview.org/details/6757545/427) | 2023-02-14 | 7 | 6 | w786153391 | 2026-07-02 |
+| Sheikh Zayed Road towards Trade Centre | [1377969401](https://kartaview.org/details/3849785/124) | 2020-03-03 | 7 | 6 | w1559125376 | 2026-09-15 |
+| Sheikh Zayed Road towards Trade Centre | [1377969461](https://kartaview.org/details/3849785/127) | 2020-03-03 | 8 | 6 | w1134794353 | 2026-09-15 |
 
 ## Districts with 5 km of road or more (490)
 
@@ -86,7 +177,7 @@ Lanes and limits show the share of the main roads.
 | Lehbab First | 102 | 35 | 0 % | 0 % | 100 % | unverified |
 | Green Community East | 102 | 52 | 90 % | 58 % | 99 % | unverified |
 | Nadd Al Sheba 4 | 100 | 65 | 19 % | 12 % | 100 % | unverified |
-| Jebel Ali Hills | 97 | 78 | 25 % | 21 % | 85 % | unverified |
+| Jebel Ali Hills | 97 | 78 | 26 % | 21 % | 85 % | unverified |
 | Umm Eselay | 94 | 0 | 100 % | 100 % | 100 % | unverified |
 | Suhaylah | 92 | 22 | 69 % | 17 % | 88 % | unverified |
 | Nadd Al Sheba 1 | 92 | 51 | 22 % | 9 % | 100 % | unverified |
@@ -136,7 +227,7 @@ Lanes and limits show the share of the main roads.
 | Nazwa | 71 | 23 | 70 % | 56 % | 74 % | unverified |
 | Al Barsha South 2 | 70 | 51 | 41 % | 28 % | 99 % | unverified |
 | Opera Plaza | 70 | 40 | 87 % | 67 % | 99 % | unverified |
-| Al Kifaf | 70 | 46 | 79 % | 52 % | 99 % | unverified |
+| Al Kifaf | 70 | 46 | 81 % | 52 % | 99 % | unverified |
 | Al Ruwayyah 3 | 69 | 31 | 0 % | 0 % | 100 % | unverified |
 | Al Mizhar 2 | 69 | 43 | 35 % | 23 % | 100 % | unverified |
 | Nad Al Sheba Club Staff Accomodation | 68 | 40 | 54 % | 33 % | 100 % | unverified |
@@ -169,7 +260,7 @@ Lanes and limits show the share of the main roads.
 | Al Mizhar 4 | 62 | 48 | 31 % | 26 % | 100 % | unverified |
 | Al Mizhar | 62 | 41 | 36 % | 25 % | 100 % | unverified |
 | Al Mizhar 1 | 62 | 37 | 27 % | 20 % | 100 % | unverified |
-| Al Jafiliya | 62 | 44 | 44 % | 21 % | 100 % | unverified |
+| Al Jafiliya | 62 | 44 | 45 % | 21 % | 100 % | unverified |
 | Al Faqa' | 61 | 21 | 73 % | 63 % | 88 % | unverified |
 | Al Warqa 4 | 60 | 47 | 60 % | 12 % | 100 % | unverified |
 | Al Mizhar 3 | 60 | 43 | 27 % | 32 % | 98 % | unverified |
@@ -253,7 +344,7 @@ Lanes and limits show the share of the main roads.
 | Al Athbah | 43 | 33 | 28 % | 22 % | 98 % | unverified |
 | Al Warqa 3 | 42 | 38 | 36 % | 28 % | 100 % | unverified |
 | Al Nassem | 42 | 37 | 29 % | 20 % | 100 % | unverified |
-| Trade Centre 2 | 42 | 18 | 74 % | 38 % | 98 % | unverified |
+| Trade Centre 2 | 42 | 18 | 75 % | 38 % | 98 % | unverified |
 | Saih Shua'Alah | 42 | 15 | 100 % | 100 % | 58 % | unverified |
 | France Cluster | 42 | 32 | 46 % | 26 % | 100 % | unverified |
 | Oud Al Muteena | 41 | 23 | 43 % | 40 % | 98 % | unverified |
@@ -277,7 +368,7 @@ Lanes and limits show the share of the main roads.
 | Muhaisnah | 38 | 16 | 32 % | 27 % | 100 % | unverified |
 | Madinat Hind 2 | 38 | 22 | 43 % | 27 % | 100 % | unverified |
 | Al Twar 1 | 38 | 20 | 83 % | 26 % | 99 % | unverified |
-| Za'abeel 2 | 37 | 29 | 58 % | 44 % | 100 % | unverified |
+| Za'abeel 2 | 37 | 29 | 60 % | 44 % | 100 % | unverified |
 | Jumeirah | 37 | 28 | 44 % | 39 % | 100 % | unverified |
 | Qimah | 37 | 9 | 37 % | 5 % | 100 % | unverified |
 | Hatta | 37 | 16 | 21 % | 6 % | 99 % | unverified |
@@ -432,7 +523,7 @@ Lanes and limits show the share of the main roads.
 | Al Qusais Industrial 2 | 15 | 8 | 62 % | 43 % | 100 % | unverified |
 | Mira 2 | 15 | 12 | 48 % | 52 % | 100 % | unverified |
 | Me'aisem 2 | 15 | 8 | 68 % | 52 % | 99 % | unverified |
-| Trade Centre | 15 | 8 | 64 % | 51 % | 99 % | unverified |
+| Trade Centre | 15 | 8 | 67 % | 51 % | 99 % | unverified |
 | The Valley | 15 | 4 | 97 % | 0 % | 100 % | unverified |
 | Al Qusais Industrial 4 | 14 | 7 | 72 % | 53 % | 100 % | unverified |
 | Al Sufouh | 14 | 8 | 50 % | 23 % | 100 % | unverified |

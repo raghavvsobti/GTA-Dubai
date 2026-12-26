@@ -15,7 +15,7 @@ T0 = time.time()
 def log(*a): print(f"[{time.time()-T0:5.1f}s]", *a, flush=True)
 from config import WORLD
 OUT = WORLD
-ONEWAY, LINK, BRIDGE, TUNNEL, ROUNDABOUT, PRIVATE, TOLL, UNPAVED, COVERED = (1 << i for i in range(9))
+ONEWAY, LINK, BRIDGE, TUNNEL, ROUNDABOUT, PRIVATE, TOLL, UNPAVED, COVERED, RACEWAY = (1 << i for i in range(10))
 # Ground kinds. Client palette uses the same order.
 G = dict(water=0, green=1, sand=2, paved=3, residential=4, industrial=5, airport=6, pitch=7, farm=8, construction=9, rock=10, parking=11, scrub=12, golf=13)
 LU = {"grass": "green", "garden": "green", "park": "green", "village_green": "green", "flowerbed": "green", "meadow": "green", "plant_nursery": "farm",
@@ -173,7 +173,7 @@ def tile(t):
             if r.is_empty: continue
             if m == 0:
                 gr.append(r); any_r.append(r)
-                if 1 < e["c"] <= 8 and not e["f"] & UNPAVED: urban.append(shapely.buffer(l, hw + (2.6 if e["c"] != 8 else 1.3), cap_style="round", quad_segs=2))
+                if 1 < e["c"] <= 8 and not e["f"] & (UNPAVED | RACEWAY): urban.append(shapely.buffer(l, hw + (2.6 if e["c"] != 8 else 1.3), cap_style="round", quad_segs=2))
                 if e["c"] <= 4: major.append(r)
             elif m < 0 and not e["f"] & (TUNNEL | COVERED): trench.append(ribbon(l, hw + .4)); any_r.append(r)
     U = shapely.union_all(gr, grid_size=.02) if gr else shapely.Polygon()

@@ -1,0 +1,4 @@
+{
+ "note": "OpenStreetMap ways with highway=raceway that the game shows. Read by pipeline/04d_raceways.py. Order: circuit, links between the layouts, pit lane. Kart tracks and horse tracks stay out.",
+ "keep": [87277405, 87272771, 87272813, 87273026, 87273131, 87277444]
+}
