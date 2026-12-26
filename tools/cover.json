@@ -1,0 +1,13 @@
+{
+  "bright": 1.12,
+  "shots": [
+    { "name": "wide", "form": "wide", "car": "p911", "colour": "#b3151b", "aim": [-2604.7, -5294], "near": "-4876,-4177", "turn": 3.1, "hour": 6.1, "wet": 0.5, "fill": 30, "fills": [12, 80], "yaw": -10, "dist": 6.4, "up": 0.95, "off": 20, "fov": 36, "x": 0.36, "y": 0.62 },
+    { "name": "tall", "form": "tall", "car": "p911", "colour": "#b3151b", "aim": [-2604.7, -5294], "near": "-4876,-4177", "turn": 3.1, "hour": 6.1, "wet": 0.5, "fill": 30, "fills": [12, 80], "yaw": -14, "dist": 9.2, "up": 1.1, "off": 10, "fov": 46, "x": 0.44, "y": 0.5 }
+  ],
+  "card": { "name": "card", "form": "wide", "car": "sunny", "colour": "#e8e9ea", "aim": [-2604.7, -5294], "near": "-4876,-4177", "hour": 16.6, "dist": 8.6, "up": 1.5, "off": 10, "fov": 36, "x": 0.5, "y": 0.58, "turn": 3.1 },
+  "paints": ["#e8e9ea", "#9aa3a8", "#1a1d21", "#2c5f8a", "#a8322a", "#c9b48a"],
+  "paint": { "gclass": "#16181c", "p911": "#8f1016", "modely": "#e8e9ea", "mustang": "#1b3b6f", "mini": "#2f5d4a", "patrol": "#e8e9ea", "lc300": "#e8e9ea", "rangerover": "#2b2f33", "sclass": "#1a1d21" },
+  "tries": [
+    { "name": "lx", "form": "wide", "car": "lx600", "colour": "#e8e9ea", "aim": [-2604.7, -5294], "near": "-4876,-4177", "turn": 3.1, "hour": 6.1, "wet": 0.5, "fill": 30, "fills": [12, 80], "yaw": -10, "dist": 6.8, "up": 0.95, "off": 20, "fov": 36, "x": 0.32, "y": 0.64 }
+  ]
+}
