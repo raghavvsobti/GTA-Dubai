@@ -34,7 +34,9 @@ We checked the facts below on 25 December 2026. The service page of RTA and two 
 | Part | In the game | Follows |
 |---|---|---|
 | Marks | 40 | RTA |
-| Pass mark | 30 of 40, and a reaction in time on every clip | RTA and Excellence Driving |
+| Two tests | The player chooses: like the real test, or a short test of 10 questions from 10 topics | Our own choice, for the pace of the game |
+| Pass mark, long test | 30 of 40. A missed clip costs one mark | 30 of 40 follows RTA. Driving schools say that every clip has to be right in the real test. The game tells the player so after a missed clip and lets the marks decide |
+| Pass mark, short test | 7 of 10, no clips, 10 minutes | Our own setting |
 | Split | 35 questions and 5 clips | Five clips are reported. The split into 35 and 5 is our reading |
 | Time | 30 minutes for the 35 questions | Our own setting. The clock stops while the page is hidden |
 | Hazard answer | One press when the hazard develops, or the same situation as a choice of three answers | Our own design |
