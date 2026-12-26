@@ -152,11 +152,11 @@ export class Traffic {
     // Somebody who waits at this junction stands right in front of you: that car goes first.
     const b = a.by; if (b && b.v < .3 && b.by !== a && d > 0 && b.claims.some(q => !q.go && q.w.zone === z)) return false;
     // You have waited at the line for some time: who can still stop lets you in.
-    const w = this.asks; if (w && a.id >= 0 && !a.siren && can && this.t - w.t < .5 && w.w.zone === z && w.w.from !== c.w.from && !behind(w.w) && W.clash(c.w, w.w)) return false;
+    const w = this.asks; if (w && a.id >= 0 && !a.siren && can && this.t - w.t < .5 && this.turn(w.since, 10) && w.w.zone === z && w.w.from !== c.w.from && !behind(w.w) && W.clash(c.w, w.w)) return false;
     // Who is nearer in your lane goes first, unless it still waits at the junction before this one.
     for (const g of this.queue.get(z.id) ?? []) {
       if (g.a === a || g.c.go || behind(g.c.w) || g.c.w.from !== c.w.from && mine(g.a)) continue; const o = g.a, far = g.c.start - o.odo; if (g.c.w.from === c.w.from) { if (far < d - .1 && o.claims.find(q => !q.go) === g.c) return false; continue; } if (g.c.sig && !o.siren && light(g.c.sig.c, g.c.sig.phase, this.t).state !== 'green') continue;
-      const old = !(c.e.flags & EF.ROUNDABOUT) && this.t - g.c.since > (g.c.sig ? 5 : 15) && far < 4 && g.c.why === 'cars' && (g.c.since < c.since || g.c.since === c.since && o.id < a.id), own = c.w.rank, his = g.c.w.rank, beside = g.c.e === c.e && g.c.d === c.d; if (beside && a.len > 7 && this.brush(c.w, o)) return false; const major = o.siren || beside && g.c.w.from > c.w.from && c.w.turn < g.c.w.turn - .2 || !a.siren && a.wait < 18 && !beside && (his < own - .4 || his <= own && c.w.turn > .6 && Math.abs(g.c.w.turn) < .6); if (!(old && can) && !major) continue;
+      const old = !(c.e.flags & EF.ROUNDABOUT) && !(a.id < 0 && w && this.turn(w.since, 10)) && this.turn(g.c.since, g.c.sig ? 5 : 15) && far < 4 && g.c.why === 'cars' && (g.c.since < c.since || g.c.since === c.since && o.id < a.id), own = c.w.rank, his = g.c.w.rank, beside = g.c.e === c.e && g.c.d === c.d; if (beside && a.len > 7 && this.brush(c.w, o)) return false; const major = o.siren || beside && g.c.w.from > c.w.from && c.w.turn < g.c.w.turn - .2 || !a.siren && a.wait < 18 && !beside && (his < own - .4 || his <= own && c.w.turn > .6 && Math.abs(g.c.w.turn) < .6); if (!(old && can) && !major) continue;
       const k = W.clash(c.w, g.c.w); if (!k) continue; if (old && can) return false; if (o.v < .5 && o.wait > 2 || g.c.why === 'room') continue;
       const me = (Math.max(0, d) + k.a1) / Math.max(a.v + 1.5, 4) + (a.v < 1 ? 1 : 0), him = (Math.max(0, far) + k.b0) / Math.max(o.v, 2); if (him < me + .7 && him < 7) return false;
     }
@@ -166,18 +166,23 @@ export class Traffic {
     const r = this.ahead(c.w.out.edge, c.w.out.dir, c.w.lane, 0, a, [], p, 45); if (r && r.gap + (ring && r.v < 1 ? -8 : tight ? Math.min(3, r.v) : Math.min(20, r.v * 2.5)) < need) return false; c.why = ''; return true;
   }
   /** For a careful driver at the wheel of your car: how far the front is from the line of the junction at the end of this road, and whether the whole way through is free, room behind it included. `far` is the way from the car to the end of the road, `on` the roads that follow on the route. null where nobody has to wait. */
-  way(e: Edge, d: Dir, lane: number, on: Step[], far: number, p: PlayerState, wait: number): { hold: number; free: boolean } | null {
-    const z = this.ways.zoneAt(e, d); if (!z || !on.length) return null; let n = 0; while (n < on.length && this.ways.inside(on[n].edge, z)) n++; if (n >= on.length) return null;
+  way(e: Edge, d: Dir, lane: number, on: Step[], far: number, p: PlayerState, wait: number): { hold: number; free: boolean; why: Claim['why'] } | null {
+    const z = this.ways.zoneAt(e, d); if (!z || !on.length) return null; if (this.ways.inside(e, z)) return { hold: -9, free: true, why: '' }; /* you are in it: get out */ let n = 0; while (n < on.length && this.ways.inside(on[n].edge, z)) n++; if (n >= on.length) return null;
     const hold = this.ways.hold(e, d), w = this.ways.way(e, d, Math.max(0, Math.min(lanesOf(e, d) - 1, lane)), on.slice(0, n + 1), z, hold, p.len, p.wid), start = far - hold - p.len / 2;
     const c: Claim = { e, d, w, sig: this.ways.main(e, d) ?? null, start, go: false, soft: false, why: '', at: this.t, not: 0, since: wait > .5 ? this.t - wait : Infinity }, me = { id: -1, odo: 0, v: Math.max(0, p.v), wait, len: p.len, wid: p.wid, siren: false } as Agent;
-    const free = this.admit(me, c, start, p); if (free && start < 12 + p.v * p.v / 4) this.mine = { a: me, c, t: this.t }; if (!free && start < 4 && wait > 10 && (c.why === 'cars' || c.why === 'you')) this.asks = { w, t: this.t }; else if (this.asks?.w === w) this.asks = null; return { hold: start, free };
+    const free = this.admit(me, c, start, p); if (p.v > .3) this.tried.clear(); else if (!free) this.tried.delete(z.id); else if (!this.tried.has(z.id)) this.tried.set(z.id, this.t); /* let in, but something else holds you: the others go on meanwhile */ const idle = this.t - (this.tried.get(z.id) ?? this.t);
+    if (free && start < 12 + p.v * p.v / 4 && (start < .3 || idle % 12 < 4)) this.mine = { a: me, c, t: this.t }; const A = this.asks?.w === w && this.t - this.asks.t < 2 ? this.asks : null, green = !c.sig || light(c.sig.c, c.sig.phase, this.t).state === 'green'; if (!free && green && start < 4 && p.v < .5 && (c.why === 'cars' || c.why === 'you')) this.asks = { w, t: this.t, since: A?.since ?? this.t - (c.sig ? 0 : Math.min(wait, 9)) }; else if (A && (free || !green)) this.asks = null; return { hold: start, free, why: c.why };
   }
   /** A long vehicle cuts the bend: does it touch a car that stands in the lane beside it? That car goes first. */
   private brush(w: Way, o: Agent) { for (let i = 0; i < w.n && i < 24; i += 2) if (Math.abs(w.x[i] - o.x) < 12 && Math.abs(w.y[i] - o.y) < 12 && boxHit(w.x[i], w.y[i], w.h[i], w.len, w.wid, o.x, o.y, o.h, o.len, o.wid)) return true; return false; }
   /** The way the careful driver was let in on. Other cars respect it until your car is out of the junction. */
   private mine: { a: Agent; c: Claim; t: number } | null = null;
+  /** Since when you stand although the junction would let you in. */
+  private tried = new Map<number, number>();
   /** The way the careful driver has waited for. */
-  private asks: { w: Way; t: number } | null = null;
+  private asks: { w: Way; t: number; since: number } | null = null;
+  /** Who has waited long goes first, but not for ever: when it cannot use its turn, the others go on for a while. */
+  private turn(since: number, after: number) { const u = this.t - since - after; return u > 0 && u % 36 < 12; }
   private release(c: Claim) { c.go = false; const l = this.live.get(c.w.zone.id), i = l?.findIndex(g => g.c === c) ?? -1; if (i >= 0) l!.splice(i, 1); }
   private stopLight(a: Agent, s: Signal | null, d: number) { if (!s || a.siren) return false; const l = light(s.c, s.phase, this.t); return l.state === 'red' && d > -1 || l.state === 'amber' && d > a.v * l.left - 1; }
   /** The player has the right of way, or stands on the path. */
