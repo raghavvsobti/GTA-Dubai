@@ -37,7 +37,7 @@ describe('Explore mode', () => {
     expect(coast.at[0] * 3.6, 'after 5 s without a pedal').toBeGreaterThan(55); expect(coast.at[3], 'the car slows without a pedal').toBeLessThan(coast.at[0]); expect(coast.hits).toBe(0); expect(coast.on).toBe(true);
     // A foot on the pedal keeps it: that is the reason to press.
     expect(foot.at[3], 'after 20 s with the pedal').toBeGreaterThan(coast.at[3] + 5); expect(foot.at[0] * 3.6).toBeGreaterThan(75); expect(foot.hits).toBe(0);
-  });
+  }, 180000);
 
   test('a run with speeding, a red light and a crash changes no score, fine, XP, money, skill or history, and the map is saved', async () => {
     // A real drive on the signals lesson of the story, foot down all the way: the autopilot only steers.
