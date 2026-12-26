@@ -39,6 +39,8 @@ Explore mode has no rules. Real roads have. Learn them in the story and the scho
 - You choose the place (any of the 99 places, a district, a road, a point on the map), any car of the game, the hour and the weather. The first drive starts at the Burj Khalifa at dusk in clear weather. The pause menu has "Fast travel" for a new place, car or sky.
 - The world stays solid: a wall is a wall, the car takes damage and sounds like it. The reset key puts the car back on the road and repairs it for free. The cars of your garage take no wear.
 - The mode "Free roam" with rules and score stays for players with a licence.
+- The desert: the chip "Lahbab desert" starts where the road of the desert safari ends and sets the Patrol. Every car may drive on the sand. Sand has its own table (`SAND` in `src/core/ground.ts`, estimated values): four driven wheels have grip 0.62 and drag 0.07, two have grip 0.50 and drag 0.11, and 0.04 more at a standstill that is gone at 15 km/h. The sand never takes more than 70 % of what the driven wheels can push, so no car gets stuck for good. Land without a shape in the map counts as sand, in the town too.
+- The map ends 7 km east of that start. The car is turned back 150 m before the last piece of the map, with a note.
 
 ### Parcel shift
 
