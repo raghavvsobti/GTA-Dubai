@@ -1,0 +1,230 @@
+"""Builder for wagons, crossovers, hatchbacks and, with `boot`, for sedans and coupes. A car gives its own profiles, lines, lamps and face, the builder cuts the panels, fits glass, seals, lamps and cabin. Metres, x forward, y up."""
+from types import SimpleNamespace as NS
+from cars_kit import *
+from cars_gclass import PAINT, BLK, GLOSS, RUB, PLAS, DARK, CHROME, SATIN, TINT, DARKT, SCREEN, COVER, REDC, LED, REDL, AMB, CLR, BOWL
+import cars_cabin as cc
+
+ease = lambda t: (lambda t: t * t * (3 - 2 * t))(min(1., max(0., t)))
+half = lambda g: g.intersection(rect(0, 0, 3, 3))
+bump = lambda d, w: max(0., 1 - (d / w) ** 2) ** 2
+
+
+def wide(sh, f, cx, cy, r, p, a0, a1, z0, w, fall, n, inner=.80):
+    """Arch lip that grows out of the wing without a step."""
+    rows = []
+    for i in range(n + 1):
+        a = a0 + (a1 - a0) * i / n; c, s = math.cos(a), math.sin(a); k = (abs(c) ** p + abs(s) ** p) ** (-1 / p); at = lambda g: (cx + c * (r * k + g), cy + s * (r * k + g)); pt = lambda g, z: (*at(g), z); zb = lambda g: sh.at(*f(*at(g)))[0][2]; row = [pt(0, inner), pt(0, z0 - .007), pt(.0015, z0 - .002), pt(.006, z0), pt(w, z0 - .001)]
+        lift = lambda t: max(0, z0 - .001 - zb(w + fall * t)) * (1 - ease(t)); T = np.linspace(0, 1, 26); on = [t for t in T if lift(t) > .0008]; end = max(.10, on[-1] if on else 0.) # the lip ends where it has come down to the wing, there it dips through the skin steeply: a clean line
+        for t in (.12, .30, .52, .76, 1.): g = w + fall * end * t; row.append(pt(g, zb(g) + lift(end * t) * (1 if t < 1 else .3) + .0006))
+        g = w + fall * end + .0012; row.append(pt(g, zb(g) - .003))
+        rows.append(row if LEVEL[0] < 2 else [row[j] for j in ((0, 3, 4, 6, 8, 10), (0, 3, 6, 10), (0, 3, 10))[LEVEL[0] - 2]])
+    m = loft(rows, closed=False, deg=40 if LEVEL[0] < 2 else 60); return m if m.N[:, 2].sum() > 0 else m.flip()
+
+
+def half_(sh):
+    """The same sheet with every second station, for walls that are only seen through gaps."""
+    if sh.q: return sh
+    i, j = (sorted({*range(0, n, 2), n - 1}) for n in sh.P.shape[:2]); return NS(us=sh.us[i], v=sh.v[j], P=sh.P[np.ix_(i, j)], N=sh.N[np.ix_(i, j)], q=0)
+
+
+def build(s, q=0):
+    """s: the car. Names: see DEFAULT below."""
+    s = NS(**{**DEFAULT, **s}); C = Car(s.id, q); sy, ad = C.sym, C.add; fine = q == 0; N = lambda a, b: a if fine else b; XF, XR, WR, R, AP = s.xf, s.xr, s.wr, s.arch, s.ap; dA, dB, dC = s.doors; W = s.width; sill = s.sill
+    # lower body: nose, side and tail in one sheet, each with its own upright profile
+    bp = Prof(*s.side); y0 = lambda u: bp(u)[1]; eS = lambda u: bp(u)[0]; nN, nT = cur(*s.nose), cur(*s.tail); eN = lambda u: nN(y0(u)); eT = lambda u: nT(y0(u)); top = s.side[-1][1]
+    ff = lambda y: ease((y - top + .49) / .42); rise = s.rise; swell = lambda x, y: s.swell * max(bump(x - XF, .72), bump(x - XR, .72)) * bump(y - top + .23, .25)
+    L = s.plan; B = Sheet(bp.us(.10, N(5, 2)), [Line(0, lambda u: L['nose'][0] - eN(u), 0, 0, 5), Line(L['nose'][1], lambda u: L['nose'][2] - eN(u), .9, 0, 2, 4), Line(lambda u: W - eS(u), lambda u: L['front'][0] - eN(u), lambda u: max(.03, L['front'][1] - eS(u)), L['crown'], 26, 9), Line(lambda u: W - .005 - eS(u), lambda u: L['rear'][0] + eT(u), lambda u: max(.03, L['rear'][1] - eS(u) * .5), 0, 5, 7)] + ([Line(.38, lambda u: L['tail'] + L['bow'] + eT(u), .7, 0, 3, 6)] if 'bow' in L else []) + [Line(0, lambda u: L['tail'] + eT(u))], lambda u, z, x: (x, y0(u) + rise(x) * ff(y0(u)), z * (1 + swell(x, y0(u)) / W)), q).out((0, 0, 1))
+    memo = {}
+    def yu(x, y):
+        k = (round(x, 2), round(y, 5))
+        if k not in memo:
+            v = y
+            for _ in range(5): v = y - rise(x) * ff(v)
+            memo[k] = bp.at(1, v, bp.key[2] if v > .47 else 0)
+        return memo[k]
+    xn, xt = L['front'][0], L['rear'][0]; vF, vR, UT, mid = B.row(2, .5), B.row(3, .5), bp.len, B.v[-1]; side = lambda x, y: (yu(x, y), B.find(yu(x, y), 0, x, vF, vR)); front = lambda z, y: (yu(xn + .07, y), B.find(yu(xn + .07, y), 2, z, 0, vF)); rear = lambda z, y: (yu(xt, y), B.find(yu(xt, y), 2, z, vR)); V = lambda x: side(x, .9)[1]
+    aF, aR = (mapped(arch(cx, WR, R + .004, AP, foot=s.foot), lambda x, y: side(x, max(s.foot, y)), .04) for cx in (XF, XR)); aF, aR = (g.union(rect(-.1, g.bounds[1], .05, g.bounds[3])) for g in (aF, aR)); ub = bp.len - .012; keep = lambda u, v: u < ub - .006
+    c = NS(C=C, B=B, q=q, fine=fine, side=side, front=front, rear=rear, yu=yu, V=V, s=s, sy=sy, ad=ad, mid=mid, N=N)
+    C.c = c; C.saloon = True; one = s.boot or s.bed; C.skins = [] # panels of the lower body for the liveries
+    F = c.F = lambda z, y, o=0.: (lambda p: p[0] + p[1] * o)(B.at(*front(abs(z), y))) * A([1, 1, 1 if z >= 0 else -1]); c.Rr = lambda z, y, o=0.: (lambda p: p[0] + p[1] * o)(B.at(*rear(abs(z), y))) * A([1, 1, 1 if z >= 0 else -1])
+    op = mapped(half(s.grille), front) if s.grille else None; opw = op.union(rect(op.bounds[0], -1, op.bounds[2], .01)) if op and op.bounds[1] < .012 else op or Polygon(); lamp = c.lamp = mapped(s.lamp, front, .02); holes = [aF.buffer(.012), aR.buffer(.012), lamp.buffer(.004)] + ([op.buffer(.01)] if op else [])
+    ylow = yu(xn, s.apron); wing = Polygon([(yu(1, sill + .06), V(dA)), (yu(1, sill + .06), V(XF)), (ylow, V(xn - .28)), (ylow, -1), (UT, -1), (UT, V(dA))])
+    if q < 3: C.panel(B, wing.difference(aF).difference(lamp).difference(opw), PAINT, only=lambda u, v: v > .01)
+    door = lambda a, b: soft([(yu(0, sill), V(b)), (yu(0, sill), V(a)), (ub + .002, V(a), 0), (ub + .002, V(b), 0)], .045)
+    if q < 3: C.panel(B, door(dB, dA), PAINT, only=keep); s.coupe or C.panel(B, door(dC, dB).difference(aR.buffer(.012)), PAINT, only=keep)
+    vt = rear(s.gate, 1.)[1]; tl = c.tl = s.taillamp(c); holes.append(tl.buffer(.004)); yr = s.apronR; q4 = Polygon([(yu(xt, yr - .02), V(dC)), (yu(xt, yr - .02), vt), (ub + .002, vt), (ub + .002, V(dC))])
+    if s.coupe or s.bed: q4 = q4.union(Polygon([(yu(1, sill), V(dC)), (yu(1, sill), V(XR)), (yu(xt, yr) + .02, V(XR)), (yu(xt, yr) + .02, V(dC))])) # the wing reaches down to the sill
+    if q > 2: C.panel(B, rect(yu(0, sill), -1, ub + .002, mid + 1).difference(shapely.union_all([aF, aR, lamp, tl, opw])), PAINT)
+    else: (C.panel(B, q4.difference(aR).difference(tl).intersection(rect(0, -9, 9, V(s.bed['x0']))), PAINT, only=keep), C.panel(B, q4.difference(aR).difference(tl).difference(rect(0, -9, 9, V(s.bed['x0']))), PAINT, only=keep)) if s.bed else C.panel(B, q4.difference(aR).difference(tl), PAINT, only=keep); C.panel(B, Polygon([(yu(xt, yr), vt), (yu(xt, yr), mid + 1), (ub + .002, mid + 1), (ub + .002, vt)]).difference(tl), PAINT, only=lambda u, v: keep(u, v) and v < mid - .005)
+    C.panel(B, Polygon([(0, V(XF - .243)), (0, V(XR + .327)), (yu(0, sill - .004), V(XR + .327)), (yu(0, sill - .004), V(XF - .243))]).difference(aF).difference(aR), s.sillsty, 'paint' if s.sillsty is PAINT else 'trim')
+    if q < 3: sy('trim', Cut(half_(B), rect(yu(0, sill + .06), 0, ub + .005, mid).difference(shapely.union_all(holes)), -.0185 if q < 2 else -.012).mesh, DARK)
+
+    # upper body
+    g = s.house; yb = lambda x: top - .002 + rise(x); yt = g['top']; sx, sz, rx = g['screen'], g['side'], g["rear"]; n = N(7, 3)
+    G = Sheet([i / n for i in range(n + 1)], [Line(0, lambda t: sx(t) + .045, 0, .020, 5), Line(lambda t: sz(t) - .015, lambda t: sx(t) - .085, .085, .004, 18, 8), Line(lambda t: sz(t) - .012, rx, g.get('corner', .14), .006, 4, 8), Line(0, lambda t: rx(t) - .045)], lambda t, z, x: (x, yb(x) + (yt(x) - yb(x)) * t, z), q).out((0, 0, 1))
+    gR, gm = G.row(2, .5), G.v[-1]; al = lambda t: G.row(1, 1.) + .012; X = lambda x: (lambda t: G.find(t, 0, x, G.row(1, 0), gR)); w0, w1 = g.get('panes', (.072, .905)); lean = g['quarter']
+    W4 = lambda a, b, r, h1=None: (lambda h: Polygon([(t, a(t)) for t in np.linspace(h, w0, N(5, 3))] + [(t, b(t)) for t in np.linspace(w0, h, N(5, 3))]).buffer(-r).buffer(r))(h1 or w1); wF = W4(lambda t: al(t) + .050, X(dB + .035), .016); wR = W4(X(dB - .035), X(dC + .035), .016); wQ = W4(X(dC - .035), lambda t: G.find(t, 0, lean[0] + lean[1] * t, 0, gR), g.get('round', .03))
+    wW = Polygon([(.045, 0), (.045, G.row(1, 0) - .012), (.950, G.row(1, 0) - .012), (.950, 0)]).union(Polygon([(.045, -.3), (.045, .3), (.950, .3), (.950, -.3)])).buffer(-.03).buffer(.03).intersection(rect(0, 0, 1, 9)); rz = lambda z: (lambda t: G.find(t, 2, z, gR)); bw_ = g.get('back', (.20, .90, .66, .60)); wB = Polygon([(bw_[0], rz(bw_[2])(bw_[0])), (bw_[0], gm + .3), (bw_[1], gm + .3), (bw_[1], rz(bw_[3])(bw_[1]))]).buffer(-.04).buffer(.04).intersection(rect(0, 0, 1, gm)); wins = (wF, wR, wW, wB) if s.bed else (wF, wQ, wW, wB) if s.coupe else (wF, wR, wQ, wW, wB)
+    wg = lambda w: w.union(rect(w.bounds[0], -1, w.bounds[2], .01)) if w is wW else w.union(rect(w.bounds[0], gm - .01, w.bounds[2], gm + 1)) if w is wB else w
+    t1 = .965; P4 = lambda a, b: Polygon([(t, a(t)) for t in np.linspace(t1, 0, N(5, 3))] + [(t, b(t)) for t in np.linspace(0, t1, N(5, 3))]); k2 = lambda t, v: t > .008; tz = (lambda t: gm + 1) if one else rz(s.gate); pil = (GLOSS, 'trim') if s.blackpillars else (PAINT, 'paint')
+    C.panel(G, P4(al, X(dB)).difference(wF), *pil, only=k2); s.coupe or C.panel(G, P4(X(dB), X(dC)).difference(wR), *pil, only=k2); s.boot and C.panel(G, P4(X(dC), X(dC - .055)).difference(wQ), GLOSS, 'trim', gap=0, only=k2); C.panel(G, P4(X(dC - .055) if s.boot else X(dC), tz).difference(Polygon() if s.bed else wQ).difference(wg(wB) if one else Polygon()), PAINT, only=(lambda t, v: k2(t, v) and v < gm - .005) if one else k2)
+    if not one: C.panel(G, P4(tz, lambda t: gm + 1).difference(wg(wB)), PAINT, only=lambda t, v: k2(t, v) and v < gm - .005)
+    C.panel(G, Polygon([(.012, -1), (.012, al(0)), (t1, al(1)), (t1, gm + 1), (1, gm + 1), (1, -1)]).difference(wg(wW)), PAINT, only=lambda t, v: k2(t, v) and .005 < v < gm - .005 and t < .99)
+    if q < 2: sy('trim', Cut(half_(G), rect(0, 0, 1, gm).difference(shapely.union_all([w.buffer(.012) for w in wins])), -.0175).mesh, DARK)
+    for w, tint, bw in ((wF, TINT, .010), *(() if s.coupe else ((wR, DARKT, .010),)), *(() if s.bed else ((wQ, DARKT, .02),)), (wW, SCREEN, .026), (wB, DARKT, .03)):
+        sy('glass', Cut(G, w.buffer(.004), -.006 if w in (wW, wB) else -.0085).mesh, tint)
+        if q < 2: sy('trim', Cut(G, w.buffer(.004).difference(wg(w).buffer(-bw)), -.005 if w in (wW, wB) else -.0075).mesh, GLOSS)
+        if fine: sy('trim', seal(G, w, .0045, -.0045, k=5, half=w in (wW, wB)), RUB)
+    if q < 4: # rubber between the panes and the doors
+        rows = []
+        for x in np.linspace(dA + .06, s.beltend, (15, 9, 5, 3)[q]): a = G.at(.022, X(x)(.022))[0]; b = B.at(*(lambda u: (u, B.find(u, 0, x, vF, vR)))(ub - .004))[0]; rows.append([a + A([0, .004, -.003]), a * .45 + b * .55 + A([0, .003, 0]), b + A([0, -.012, -.004])])
+        m = loft(rows, closed=False, deg=60); sy('trim', m if m.N[:, 1].sum() > 0 else m.flip(), RUB)
+    if s.belt: sy('trim', strip(G, [(.030, v) for v in np.linspace(al(0) + .01, G.find(.03, 0, s.beltend, 0, gR), 14)], .003, rbar(.020, .010, .003)), s.belt)
+    if s.frame: # bright line over the panes and down behind the last one
+        vq = lambda t: G.find(t, 0, lean[0] + lean[1] * t - .018, 0, gR); a = [(w1 + .018, v) for v in np.linspace(al(w1) + .045, vq(w1), 16)] + [(t, vq(t)) for t in np.linspace(w1 - .05, .05, 7)]; sy('trim', strip(G, a, .002, rbar(.014, .007, .002)), s.frame)
+
+    # roof
+    # its edge follows the upper edge of the body all round, so nothing stands out
+    rp = Prof(*s.roof); base, r0, r1 = s.roof[0][1], s.roof[0][0], s.roof[-1][0]; H = lambda u: max(.001, rp(u)[1] - base); E = A([G.at(.984, v)[0] for v in np.linspace(0, gm, 240)]); i0 = int(np.argmax(E[:120, 0] + E[:120, 2])); i1 = 120 + int(np.argmax(E[120:, 2] - E[120:, 0])); fr_, sd, bk = E[:i0 + 1], E[i0:i1 + 1][::-1], E[i1:][::-1]
+    gx0 = lambda z: float(np.interp(z, fr_[:, 2], fr_[:, 0])); gx1 = lambda z: float(np.interp(z, bk[:, 2], bk[:, 0])); at = lambda u: (rp(u)[0] - r1) / (r0 - r1); xe0, xe1 = sd[-1, 0], sd[0, 0]; ze = lambda u: float(np.interp(xe1 + (xe0 - xe1) * at(u), sd[:, 0], sd[:, 2])) + .0008; ye = lambda x: float(np.interp(x, sd[:, 0], sd[:, 1])) - .004
+    def lay(u, z, h): t = at(u); f = min(1., z / ze(u)); z_ = z; a, b = gx0(z_) + .001, gx1(z_) - .001; x = b + (a - b) * t; return (x, ye(x) + h, z)
+    T = Sheet(rp.us(.34, N(6, 2)), [Line(0, H, 0, .004, 5), Line(lambda u: ze(u) - .150, lambda u: H(u) * .92, lambda u: .18, 0, 2, 6), Line(lambda u: ze(u) - .026, lambda u: H(u) * .56, lambda u: .05, 0, 1, 6), Line(ze, 0)], lay, q).out((0, 1, 0)); C.panel(T, rect(0, 0, rp.len, T.v[-1]), s.rooftint or PAINT, 'trim' if s.rooftint else 'paint', gap=0, edge=0, only=lambda u, v: v > .01); c.T, c.rp, c.G, c.gR = T, rp, G, gR
+    if s.rails and q < 4:
+        a, b = s.rails; rv = T.row(1, .45); rail = [T.at(rp.at(0, x), rv)[0] for x in np.linspace(a, b, 12)]; sy('trim', sweep([p + A([0, .038 * min(1, 5.5 * min(i, 11 - i) / 11) - .004, 0]) for i, p in enumerate(rail)], rbar(.026, .018, .007, 3), (0, 1, 0), deg=60), s.railsty); [sy('trim', rbox(.10, .036, .022, .008, tuple(rail[i] + A([0, .012, 0]))), BLK) for i in (2, 5, 9)]
+    if s.spoiler and q < 4:
+        x, y, w = s.spoiler; sp = [[(x + dx + (.10 * k if dx < -.10 else 0), y + dy - .030 * k - .012 * (z / .6) ** 2, z * w / .63) for dx, dy in ((0, .003), (-.10, -.005), (-.200, -.025), (-.209, -.033), (-.202, -.042), (-.12, -.051), (-.02, -.039))] for z, k in ((0, 0), (.25, 0), (.45, .02), (.56, .14), (.605, .38), (.630, .75))]; sy('paint', loft(sp, caps=(False, True), deg=35), PAINT); ad('brake', rbox(.012, .012, .34, .003, (x - .206, y - .035, 0)), REDL)
+
+    # bonnet and cowl
+    b = s.bonnet; hp = Prof(*b['mid']); lo, hi = b['mid'][0][1], b['mid'][1][1]; X0 = lambda u: hp(u)[0]; h = lambda u: hp(u)[1]; xe = b['mid'][-1][0]; k = lambda u: ease((b['mid'][0][0] - X0(u)) / .16); hw = b['half']; by = lambda x: top - .0005 + rise(x); back = lambda z, u: (.020 * (z / .8) ** 2 + b['sweep'] * max(0, z - .50) ** 2) * min(1, max(0, (X0(u) - xe) / 1.2))
+    if s.boot or s.follow: # the edge of the bonnet follows the wings and the nose
+        xa_ = b['mid'][0][0]; F_ = A([B.at(ub - .002, v)[0] for v in np.linspace(0, V(xe - .05), 160)]); zq = np.maximum.accumulate(F_[:, 2] + np.arange(160) * 1e-6); order = np.argsort(F_[:, 0]); xq = lambda z: float(np.interp(min(z, .985 * zq[-1]), zq, F_[:, 0])); tf = lambda u: (X0(u) - xe) / (xa_ - xe)
+        def gx(z, u): a = xq(z) + min(0., xa_ - xq(0)); return xe + (a + b.get('nose', 0) - xe) * tf(u) - .020 * (z / .8) ** 2 * (1 - tf(u))
+        zt = lambda x: float(np.interp(x, F_[order, 0], zq[order])); ht = lambda x: float(np.interp(x, F_[order, 0], F_[order, 1])); lay_ = lambda u, z, y: (lambda x: (x, y, min(z, zt(x) + .002)))(gx(z, u))
+        O = Sheet(hp.us(.14, N(7, 2)), [Line(0, lambda u: h(u) + b['lines'][0][1] * k(u), 0, 0, 3)] + [Line(z, lambda u, z=z, d=d: h(u) + d * k(u) + (ht(gx(z, u)) - by(gx(z, u))) * 0, r, 0, sg, 6) for z, d, r, sg in b['lines'][1:]] + [Line(hw, lambda u: ht(gx(hw, u)) + .002)], lay_, q).out((0, 1, 0)); c.O = O; c.s_hood = lambda x: hp.at(0, x); u1 = hp.at(0, xe + .005)
+        if b.get('seam') and q < 3: # wings that rise beside the bonnet: the joint runs inside them
+            za, zb = b['seam']; J = [(u, O.find(u, 2, min(za + (zb - za) * (1 - tf(u)) , .96 * zt(gx(za, u))))) for u in np.linspace(.004, u1, N(14, 6))]; C.panel(O, Polygon([(.004, -1)] + J + [(u1, -1)]), PAINT, gap=.002, only=lambda u, v: v > .01); C.panel(O, Polygon([(.004, O.v[-1] - .001)] + J + [(u1, O.v[-1] - .001)]), PAINT, gap=.002, only=lambda u, v: v < O.v[-1] - .01 and u > .02)
+        else: C.panel(O, rect(.004, -1, u1, O.v[-1] - .001), PAINT, gap=0, only=lambda u, v: v > .01)
+    else:
+        O = Sheet(hp.us(.14, N(7, 2)), [Line(0, lambda u: h(u) + b['lines'][0][1] * k(u), 0, 0, 3)] + [Line(z, lambda u, d=d: h(u) + d * k(u), r, 0, sg, 6) for z, d, r, sg in b['lines'][1:]] + [Line(hw, (lambda u: by(X0(u) - back(hw, u)) + .002) if b.get('lift') else (lambda u: min(h(u) - .022, by(X0(u)) + .006)))], lambda u, z, y: (X0(u) - back(z, u), y + (0 if z > hw - .001 else b.get('lift', 0) * max(0, z - .35) ** 2 * (1 - ease((b['mid'][0][0] - X0(u)) / .5))), z), q).out((0, 1, 0)); c.O = O; c.s_hood = lambda x: hp.at(0, x); C.panel(O, rect(.004, -1, hp.at(0, xe + .005), O.v[-1] - .001), PAINT, gap=0, only=lambda u, v: v > .01)
+    if s.boot: # lid with its lip, and the strips beside it that belong to the wings
+        b = s.boot; tp = Prof(*b['mid']); tX = lambda u: tp(u)[0]; tY = lambda u: tp(u)[1]; xa, xf_ = b['mid'][0][0], b['mid'][-1][0]; kt = lambda u: ease((tX(u) - xa) / .14); E_ = A([B.at(ub - .002, v)[0] for v in np.linspace(V(xf_ + .05), mid, 120)])[::-1]; zm = np.maximum.accumulate(E_[:, 2]); xr = lambda z: float(np.interp(min(z, .982 * zm[-1]), zm, E_[:, 0])); zs = lambda x: float(np.interp(x, E_[:, 0], zm)) + .003; go = lambda z, u: (lambda a: a + (xf_ - a) * (tX(u) - xa) / (xf_ - xa))(xr(z) + xa - xr(0)) # the edge follows the wings
+        D = Sheet(tp.us(.10, N(6, 2)), [Line(0, tY, 0, 0, 3)] + [Line(z, lambda u, d=d: tY(u) + d * kt(u), r, 0, sg, 6) for z, d, r, sg in b['lines']] + [Line(b['half'], lambda u: float(np.interp(go(b['half'], u), E_[:, 0], E_[:, 1])) + .002)], lambda u, z, y: (lambda x: (x, y, min(z, zs(x))))(go(z, u)), q).out((0, 1, 0)); vg = D.find(.03, 2, float(B.at(ub - .01, vt)[0][2]))
+        if q < 3: C.panel(D, rect(.004, -1, tp.len, vg), PAINT, only=lambda u, v: v > .01); C.panel(D, rect(.004, vg, tp.len, D.v[-1] - .001), PAINT, only=lambda u, v: v < D.v[-1] - .01 and u > .02)
+        else: C.panel(D, rect(.004, -1, tp.len, D.v[-1] - .001), PAINT, gap=0, only=lambda u, v: v > .01)
+        c.D, c.tp = D, tp
+        if q < 3: K_ = s.cabin; xs, xe_ = K_['seats'][1] - .17, xf_ - .03; ad('cabin', rbox(xs - xe_, .02, 2 * K_['w'] + .10, .008, ((xs + xe_) / 2, tp(tp.len)[1] - .095, 0)), st(0x1c1c1e, .9)); ad('cabin', rbox(.02, .50, 2 * K_['w'] + .10, .008, (xe_, tp(tp.len)[1] - .34, 0)), st(0x1c1c1e, .9)) # shelf behind the seats and the wall to the boot
+    if s.bed: # open load bed: rail along the walls, liner, floor and the wall behind the cab
+        b = s.bed; xa, xb, wi, fl = b['x0'], b['x1'], b['w'], b['floor']; O_ = A([B.at(ub - .002, v)[0] for v in np.linspace(V(xa - .004), mid, N(70, 24) if q < 3 else 12)]); I_ = [(max(p[0], xb), min(p[2], wi)) for p in O_]
+        m = loft([[(p[0], p[1] - .004, p[2]), (p[0], p[1] + .010, p[2] - .004), (x + (p[0] - x) * .12, p[1] + .012, z + (p[2] - z) * .12), (x, p[1] + .006, z), (x, fl, z)] for p, (x, z) in zip(O_, I_)], closed=False, deg=50); m = m if m.N[:, 1].sum() > 0 else m.flip(); sy('trim', m, PLAS)
+        ad('trim', rbox(xa - xb + .04, .03, 2 * wi + .02, .004, ((xa + xb) / 2, fl - .015, 0), n=1), PLAS); ad('trim', rbox(.03, yb(xa) + .03 - fl, 2 * wi + .06, .006, (xa - .005, (yb(xa) + .03 + fl) / 2, 0), n=1), PLAS)
+        if q < 2: [ad('trim', rbox(xa - xb - .10, .010, .035, .003, ((xa + xb) / 2, fl + .004, z), n=1), PLAS) for z in np.linspace(-wi + .12, wi - .12, 9)]
+        y_ = float(np.interp((xa + xb) / 2, O_[::-1, 0], O_[::-1, 1])) + .016; C.far.append(('trim', facet([(xa, y_, -wi), (xb, y_, -wi), (xb, y_, wi), (xa, y_, wi)], [(3, 2, 1, 0)]), st(0x0b0c0d, .9)))
+    cx_, cy_ = sx(0) + .045, yb(sx(0)) + .035
+    if q < 4: sy('trim', loft([[(x + .010 - .10 * (z / .78) ** 2, y - .006 - .050 * (z / .78) ** 4, z) for z in np.linspace(0, .805, 12)] for x, y in ((cx_ + .115, cy_ + .020), (cx_ + .095, cy_ + .044), (cx_ - .01, cy_ + .030))], closed=False, deg=50).fix(), PLAS); sy('trim', rbox(.17, .05, .16, .014, (cx_ - .080, cy_ - .046, .748)), PLAS)
+
+    # head lamps; from the near level on a dark face with the light on it
+    lite = q > 1
+    if lite: sy('trim', Cut(B, lamp.buffer(.004), -.003).mesh, GLOSS)
+    else: sy('trim', well(B, lamp, .05), GLOSS); sy('trim', Cut(B, lamp.buffer(.003), -.048).mesh, BOWL); sy('glass', Cut(B, lamp.buffer(-.0005), -.001).mesh, COVER)
+    for path, w, bright in s.drl: dl = [front(z, y) for z, y in path]; sy('head', strip(B, dl, -.006 if lite else -.014, rbar(w, .016, .004), deg=60), LED); sy('trim', strip(B, dl, -.024, rbar(w + .009, .012, .003), deg=60), CHROME if bright else GLOSS)
+    for z, y, r in s.eyes:
+        if lite: sy('head', Cut(B, mapped(rect(z - r * .8, y - r * .7, z + r * .8, y + r * .7), front), .001).mesh, LED); continue
+        p, n = B.at(*front(z, y)); a = -math.degrees(math.atan2(n[2], n[0])) * .5; m = lambda P: P.rot(1, a).move(p - n * .032); sy('trim', m(outward(lathe([(r + .006, -.02), (r + .007, .010), (r + .004, .013), (r, .006), (r - .001, -.02)], N(24, 10)), (-.2, 0, 0))), CHROME); sy('head', m(lathe([(r - .0005, -.002), (r - .004, .009), (r * .5, .016), (0, .018)], N(20, 10), see=(9, 0, 0))), LED)
+    for path, w in s.blink: sy('right', strip(B, [front(z, y) for z, y in path], -.004 if lite else -.014, rbar(w, .010, .003)), AMB)
+    # tail lamps
+    if lite:
+        a, b_, c_, d = tl.bounds; m = (a + c_) / 2; sy('tail', Cut(B, tl.intersection(rect(m, b_, c_, d)), -.001).mesh, REDL); lo = tl.intersection(rect(a, b_, m, d)); sy('brake', Cut(B, lo.intersection(rect(a, b_, m, b_ + (d - b_) * .55)), -.001).mesh, REDL); sy('right', Cut(B, lo.intersection(rect(a, b_ + (d - b_) * .55, m, d)), -.001).mesh, AMB)
+    else: sy('trim', well(B, tl, .04), GLOSS); sy('trim', Cut(B, tl.buffer(.003), -.038).mesh, BOWL); sy('glass', Cut(B, tl.buffer(-.0005), -.0005).mesh, s.tailglass or REDC); s.taillight(c)
+
+    # bumpers
+    def bumper(p, sg, cx, cuts):
+        ps = Prof(*p['side']); e = lambda u: ps(u)[0]; x0, zc, xc, rc, xe_ = p['plan']; we = p.get('width', .9835); S = Sheet(ps.us(.10, N(4, 2)), [Line(0, lambda u: sg * (x0 - e(u)), 0, 0, 5), Line(zc, lambda u: sg * (x0 - p.get('bow', .02) - e(u)), 1.0, 0, 2, 5), Line(lambda u: we - .0155 - e(u), lambda u: sg * (xc - e(u) * .8), rc, 0, 4, 9), Line(lambda u: we - e(u) * .6, sg * xe_)], lambda u, z, x: (x, ps(u)[1], z), q).out((sg, 0, 0)); u = lambda y: ps.at(1, y, ps.key[1]); fr = lambda z, y: (u(y), S.find(u(y), 2, z)); r = R + .002; edge = []
+        for i in range(ne := (25, 17, 9, 6, 4)[q]): w = ps.len * i / (ne - 1); y = ps(w)[1]; edge.append((w, S.find(w, 0, cx + sg * r * max(0, 1 - max(0, (y - WR) / r) ** AP) ** (1 / AP))))
+        g = Polygon(edge + [(ps.len, -1), (0, -1)]); C.panel(S, g.difference(shapely.union_all([mapped(o, fr) for o in cuts])) if cuts else g, p.get('sty', PAINT), 'trim' if 'sty' in p else 'paint', gap=0, only=lambda u_, v: v > .01)
+        for o in cuts: m = mapped(o, fr); (sy('trim', well(S, m, .045), GLOSS) if q < 2 else 0); sy('trim', Cut(S, m.buffer(.006), -.043 if q < 2 else -.012).mesh, DARK)
+        return S, fr
+    c.BS, c.fr = bumper(s.bumper, 1, XF, [half(o) if o.bounds[0] < 0 else o for o in s.openings]); c.RS, c.rf = bumper(s.bumperR, -1, XR, [half(o) if o.bounds[0] < 0 else o for o in s.openingsR])
+    c.Fb = lambda z, y, o=0.: (lambda p: p[0] + p[1] * o)(c.BS.at(*c.fr(abs(z), y))) * A([1, 1, 1 if z >= 0 else -1]); c.Rb = lambda z, y, o=0.: (lambda p: p[0] + p[1] * o)(c.RS.at(*c.rf(abs(z), y))) * A([1, 1, 1 if z >= 0 else -1])
+    (xp, yp), (xq, yq) = s.plates; ad('trim', rbox(.03, .128, .54, .006, (xp - .0165, yp, 0)), BLK); ad('trim', rbox(.03, .135, .56, .006, (xq + .0175, yq, 0)), BLK); C.plates((xp, yp, 1), (xq, yq, -1)); s.face(c); s.back(c)
+
+    # arches, liners, step
+    for cx in (XF, XR):
+        a0, a1 = (.10, math.pi + .20) if cx == XF else (-.20, math.pi - .10); m = wide(B, side, cx, WR, R, AP, a0, a1, s.lip, s.lipw, s.fall, (22, 18, 12, 8, 5)[q]); sy('trim' if s.cladding else 'paint', m, s.cladding or PAINT); sy('trim', lathe([(.05, .50)] + [(R + .010, z) for z in ((.50, .70, s.housing) if q < 3 else (.50, s.housing))], N(24, 10), axis=2, at=(cx, WR, 0), a0=-12, a1=192, see=(cx, WR, .7)), DARK)
+    if s.step and q < 4: l = XF - XR - 2 * R - .20; m = (XF + XR) / 2; sy('trim', rbox(l, .045, .15, .016, (m, s.step, W - .05)), BLK); sy('trim', rbox(l - .04, .006, .10, .002, (m, s.step + .024, W - .04), n=1), SATIN)
+    if s.mould and q < 3: y, sty = s.mould; [(sy('trim', strip(B, [side(x, y - .013) for x in np.linspace(a, b, 6)], .004, rbar(.040, .016, .006, 3), deg=60), PLAS), sy('trim', strip(B, [side(x, y) for x in np.linspace(a - .004, b + .004, 6)], .011, rbar(.010, .006, .002)), sty)) for a, b in ((dA - .006, dB + .006), (dB - .006, XR + R + .055))]
+    ad('trim', rbox(XF - XR + (s.under[2] if len(s.under) > 2 else 1.45), .06, s.under[1], .02, ((XF + XR) / 2 - .1, s.under[0], 0), n=1), DARK)
+
+    # handles, mirrors, fin, rear wiper
+    for x in ((dB + .14,) if s.coupe else (dB + .14, dC + .15)) if q < 3 else ():
+        y = s.handle + rise(x) * .8; s.wells and sy('trim', Cut(B, mapped(ring(x, y - .004, .045, 20).intersection(rect(x - 1, y - .037, x + 1, y + .033)), side), .0006).mesh, DARK); hs = (CHROME, 'trim') if s.brighthandles else (PAINT, 'paint'); sy(hs[1], strip(B, [side(x + d, y) for d in np.linspace(-.105, .105, 7)], .026, rbar(.028, .015, .006, 3), deg=60), hs[0]); [sy('paint', strip(B, [side(x + d - .012, y), side(x + d + .012, y)], .010, rbar(.026, .034, .006, 3), deg=60), PAINT) for d in (-.095, .095)]
+    mx, my, mz = s.mirror; C.moves = {'mirrorLeft': (mx - .0545, my, -mz), 'mirrorRight': (mx - .0545, my, mz)}
+    if q > 2: sy('paint', rbox(.12, .15, .23, .02, (mx, my, mz)), PAINT)
+    else:
+        sy('paint', loft([[(mx + dx, my + dy + y_ * k_ + (.018 * (z_ / .11) if y_ < 0 else 0), mz + z_ * k_) for z_, y_ in rrect(.235, .160, .060, 5)] for dx, k_, dy in ((-.058, .97, 0), (-.052, 1.0, 0), (0, 1.0, 0), (.040, .94, .002), (.072, .81, .004), (.096, .58, .006), (.106, .2, .008))], caps=(False, True), deg=50), PAINT)
+        sy('trim', slab(Polygon([(z, y + (.018 * (z / .11) if y < 0 else 0)) for z, y in rrect(.222, .147, .054, 5)]), lambda z, y, d: (mx - .050 - d, my + y, mz + z), .003, .002), BLK); foot = s.mirrorfoot; sy('trim', sweep([(mx + .012, my - .070, mz + .01), (mx + .022, my - .088, mz - .07), foot], [(-.036, -.014), (.036, -.014), (.038, 0), (.030, .015), (-.030, .015), (-.038, 0)], (0, 1, 0)), BLK); sy('right', sweep([(mx + float(np.interp(abs(z) / .1175, (0, .2, .58, .81, .94, 1.), (.107, .106, .096, .072, .040, 0.))) + .0005, my - .012, mz + z) for z in np.linspace(-.02, .112, 9)], rbar(.007, .009, .003, 2), (0, 1, 0), deg=60), AMB)
+    if s.fin and q < 3: x, y = s.fin; ad('paint', loft([[(x + a, y + y_, w_ * z_) for z_, y_ in ((-1, 0), (-.7, h_), (0, h_ * 1.5 + .004), (.7, h_), (1, 0))] for a, h_, w_ in ((.09, .001, .02), (.04, .012, .032), (-.03, .034, .024), (-.075, .030, .008))], deg=60), PAINT)
+    if q < 3 and not one: t0 = bw_[0] + .04; p = lambda z, t, o=.012: (lambda e: tuple((e[0] + e[1] * o) * A([1, 1, 1 if z >= 0 else -1])))(G.at(t, G.find(t, 2, max(.001, abs(z)), gR))); ad('trim', tube([p(0, t0), p(-.2, t0 + .03), p(-.42, t0 + .05)], .006, 6), BLK); e = p(0, t0 - .03, 0); ad('trim', lathe([(0, -.03), (.022, -.028), (.026, 0)], 16, at=e, see=(-9, e[1], 0)), BLK)
+
+    # cabin
+    K = dict(vents='flat', w=.775, zs=.42, second=st(0x1a1a1c, .6), liner=st(0xa8a29a, .9), visor=(0, 0, 0)); K.update(s.cabin); xh = sx(.93) - .02; yh = yt(xh); K['visor'] = (xh - .10, yh - .045, -8); K['mirror'] = (xh - .02, yh - .175); K['screen'] = min(K['screen'], sx(0) - .02); cc.cabin(C, K, q)
+    cc.lining(C, G, (.03, .93), .945, lambda t: al(t) - .008, lambda x: (yt(x) - .035, sz(.95) - .045), (sx(.94) + .010, rx(.95) + .02), K['liner'], q)
+    lo_, hi_ = dB + .04, dA - .07; ct = top + .012; cc.card(C, B, side, lo_, hi_, s.cards, ct, .085, K); s.coupe or cc.card(C, B, side, dC + .16, dB - .05, s.cards, ct + .005, .085, K); s.bed or C.sym('cabin', Cut(B, mapped(rect(max(-2.1, xt + .35), ct - .212, dC, ct + .01), side), -.06).mesh.flip(), BLK)
+    ex, ey, ez = s.eye; C.wheels = [(XF, WR, WR), (XR, WR, WR)]; C.extras = {'eye': [ex, ey, ez], 'bonnetCam': [1.35, hi + .39, 0], 'bumperCam': [L['nose'][0] + .1, .62, 0]}; return C
+
+
+def ladder(c, path, bars, col=SATIN, h=.024, deep=.036, frame=CHROME, fw=1., mesh=True, up=()):
+    """Grille: bright frame, black net and cross bars given by their heights."""
+    ad, F, fine = c.ad, c.F, c.fine; gc = dense(path, .10).exterior.coords[:-1]
+    if frame and c.q < 4: ad('trim', sweep([F(z, y, .002) for z, y in gc], [(-.020 * fw, -.012), (-.020 * fw, .008), (-.014 * fw, .017), (-.002, .020), (.010 * fw, .016), (.016 * fw, .006), (.018 * fw, -.035)], (1, 0, 0), closed=True, deg=40), frame)
+    c.sy('trim', Cut(c.B, mapped(half(path), c.front).buffer(.012), -.055).mesh, DARK)
+    if c.q < 2: ad('trim', sweep([F(z, y, 0) for z, y in gc], [(.001, -.002), (.001, -.060), (-.001, -.060), (-.001, -.002)], (1, 0, 0), closed=True, deg=30), DARK) # dark walls behind the frame
+    y0, y1 = path.bounds[1], path.bounds[3]; w = h / 2
+    for y in bars if c.q < 3 else ([(y0 + y1) / 2] if c.q == 3 else ()): a = LineString([(-2, y), (2, y)]).intersection(path).bounds[2] + .004; ad('trim', sweep([F(z, y, -.010) for z in np.linspace(-a, a, 13)], [(-w, -.03), (-w, -.004), (-w * .6, .003), (w * .6, .003), (w, -.004), (w, -.03)], (1, 0, 0), deg=40), col)
+    for z in up if c.q < 3 else (): a = LineString([(z, 0), (z, 2)]).intersection(path).bounds; [ad('trim', sweep([F(e, a[1], -.010), F(e, a[3], -.010)], [(-w, -.03), (-w, -.004), (-w * .6, .003), (w * .6, .003), (w, -.004), (w, -.03)], (1, 0, 0), deg=40), col) for e in ((z, -z) if z else (z,))]
+    if fine and mesh:
+        zm = path.bounds[2]
+        for i in range(int(zm / .034) + 1):
+            z = i * .034; a = LineString([(z, 0), (z, 2)]).intersection(path).bounds
+            if a and a[3] - a[1] > .03: (c.sy if i else ad)('trim', sweep([F(z, a[1], -deep), F(z, a[3], -deep)], [(-.003, -.01), (-.003, .006), (.003, .006), (.003, -.01)], (1, 0, 0)), BLK)
+        for i in range(int((y1 - y0) / .0275)):
+            y = y0 + .015 + i * .0275; a = LineString([(-2, y), (2, y)]).intersection(path).bounds
+            if a: ad('trim', sweep([F(z, y, -deep - .002) for z in np.linspace(-a[2], a[2], 7)], [(-.0025, -.01), (-.0025, .006), (.0025, .006), (.0025, -.01)], (1, 0, 0)), BLK)
+
+
+def slats(c, g, n, sty=BLK, rear=False):
+    """Thin bars in an opening of the bumper."""
+    b = g.bounds; at = c.Rb if rear else c.Fb
+    for i in range(n): y = b[1] + (b[3] - b[1]) * (i + .5) / n; a = LineString([(-2, y), (2, y)]).intersection(g).bounds; both = b[0] < 0; P = [at(z, y, -.018) for z in np.linspace(-a[2] if both else a[0], a[2], 11 if both else 5)]; (c.ad if both else c.sy)('trim', sweep(P, [(-.004, -.02), (-.004, .006), (.004, .006), (.004, -.02)], (-1 if rear else 1, 0, 0)), sty)
+
+
+def lip(c, y, w, sty=BLK):
+    """Thin lip under the front bumper, it follows the outline."""
+    c.sy('trim', strip(c.BS, [c.fr(z, y) for z in np.linspace(0, w, 14 if c.fine else 6)], .002, rbar(.034, .018, .005, 3), deg=60), sty)
+
+
+def diffuser(c, pts, sty=GLOSS, fins=0):
+    """Dark lower part of the rear bumper, with upright fins."""
+    g = mapped(half(soft(pts, .02)), c.rf); c.sy('trim', Cut(c.RS, g, .0025).mesh, sty); b = pts and (min(p[1] for p in pts), max(p[1] for p in pts))
+    for i in range(fins if c.q < 2 else 0): z = .09 + i * .16; c.sy('trim', strip(c.RS, [c.rf(z, y) for y in np.linspace(b[0] + .012, b[1] - .03, 4)], .004, rbar(.010, .022, .003, 2), deg=50), BLK)
+
+
+def blade(c, y, w, h=.075, sty=SATIN, rear=False):
+    """Satin plate under the bumper, it lies on the skin and follows it."""
+    f, S = (c.rf, c.RS) if rear else (c.fr, c.BS); c.sy('trim', Cut(S, mapped(half(soft([(-w, y - h / 2), (w, y - h / 2), (w * .90, y + h / 2), (-w * .90, y + h / 2)], .012)), f), .004).mesh, sty)
+
+
+def skid(c, rows, sty=SATIN): c.ad('trim', loft([[(x, y, z) for z in np.linspace(-w, w, 9)] for x, y, w in rows], closed=False, deg=30).fix(), sty)
+
+
+def lamp_box(z0, y0, y1, x0, lean=0.):
+    """Tail lamp from z0 on the tail around the corner to x0 on the side."""
+    def f(c): xt = c.s.plan['rear'][0]; a, b = c.yu(xt, y0), c.yu(xt, y1); return Polygon([(a, c.rear(z0, y0)[1]), (a, c.side(x0, y0 + .01)[1]), (b, c.side(x0 - lean, y0 + .01)[1]), (b, c.rear(z0, y0)[1])]).buffer(-.012).buffer(.012)
+    return f
+
+
+def light_bars(c):
+    a, b, c_, d = c.tl.bounds; vs = lambda m0, m1, k=7: np.linspace(b + (d - b) * m0, b + (d - b) * m1, k); lu = lambda f_: a + (c_ - a) * f_; S = lambda n, P, w, sty, **k: c.sy(n, strip(c.B, P, -.013, rbar(w, .010, .003), **k), sty)
+    S('tail', [(lu(.86), v) for v in vs(.05, .95)] + [(lu(.14), v) for v in vs(.95, .05)], .010, REDL, closed=True, deg=50); S('brake', [(lu(.66), v) for v in vs(.12, .88)], .018, REDL); S('right', [(lu(.47), v) for v in vs(.12, .88)], .012, AMB); S('reverse', [(lu(.32), v) for v in vs(.5, .88)], .012, CLR)
+
+
+DEFAULT = dict(rooftint=None, boot=None, bed=None, follow=False, coupe=False, tailglass=None, wells=False, housing=.84, under=(.37, 1.5), cards=.55, ap=2.3, foot=.41, sill=.492, swell=.0, sillsty=BLK, gate=.70, apron=.735, apronR=.80, blackpillars=True, belt=CHROME, beltend=-2.06, frame=None, rails=None, railsty=SATIN, spoiler=None, drl=[], eyes=[], blink=[], openings=[], openingsR=[], lip=.9845, lipw=.030, fall=.13, cladding=None, step=.408, mould=None, handle=1.047, brighthandles=False, fin=None, taillight=light_bars, face=lambda c: None, back=lambda c: None)

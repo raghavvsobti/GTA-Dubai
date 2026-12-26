@@ -4,10 +4,10 @@
 
 <raw>/<id>.json comes from art/export.mjs. It gives wheels, steering wheel, mirrors and wipers and gets the new body. <raw>/<id>_levels.json holds the lighter bodies for traffic: art/bodies.mjs puts them in.
 """
-import importlib, sys
+import importlib, os, sys
 from cars_kit import *
 
-PART = dict(paint=1, head=3, tail=4, brake=4, left=5, right=6); TINT = dict(head=lin(0xd6dde4), tail=lin(0x8c0a09), brake=lin(0xb00d0b), left=lin(0xd8791c), right=lin(0xd8791c), reverse=lin(0xc9ced2))
+PART = dict(beacon=8, lit=9, paint=1, head=3, tail=4, brake=4, left=5, right=6); TINT = dict(head=lin(0xd6dde4), tail=lin(0x8c0a09), brake=lin(0xb00d0b), left=lin(0xd8791c), right=lin(0xd8791c), reverse=lin(0xc9ced2))
 
 
 def flat(C, names, panes=False):
@@ -22,13 +22,14 @@ def flat(C, names, panes=False):
     return dict(position=np.concatenate(P), normal=np.concatenate(N), color=np.concatenate(K), aORM=np.concatenate(O), aPart=np.concatenate(T), aHub=np.concatenate(H)), np.concatenate(I)
 
 
-BODY = ('paint', 'trim', 'cabin', 'head', 'tail', 'brake', 'left', 'right', 'reverse')
+BODY = ('beacon', 'lit', 'paint', 'trim', 'cabin', 'head', 'tail', 'brake', 'left', 'right', 'reverse')
 
 
 def make(id, raw):
-    m = importlib.import_module('cars_' + id); build = lambda q: m.build(m.CAR, q) if hasattr(m, 'CAR') else m.build(q); C = build(0); C.write(f'{raw}/{id}', f'{raw}/{id}'); out, blob = [], bytearray(); count = {'player': sum(C.tris().values())}
+    m = importlib.import_module('cars_' + id); dressed = hasattr(m, 'recolour'); build = lambda q: m.build(m.CAR, q) if not dressed and hasattr(m, 'CAR') else m.build(q); C = build(0); out, blob = [], bytearray(); count = {'player': sum(C.tris().values())}
+    if os.path.exists(f'{raw}/{id}.json'): C.write(f'{raw}/{id}', f'{raw}/{id}') # some cars are only in traffic
     for q, body, pane in ((1, 'close', 'pane'), (2, 'near', 'glass'), (3, 'mid', None), (4, 'far', None)):
-        C = build(q) if q < 4 else hull(C)
+        C = build(q) if q < 4 or dressed else hull(C)
         for name, names in ((body, BODY if pane else BODY + ('glass',)), (pane, ('glass',))):
             if not name: continue
             at, F = flat(C, names, name == 'pane'); g = {'attrs': {}, 'index': None}

@@ -42,12 +42,12 @@ def seat(C, x, y, z, leather, second, w=.53, back=.64, lean=20, q=0, node='cabin
     for s in (-1, 1): C.add(node, rbox(.40, .070, .026, .012, (x + .13, y - .150, z + s * w * .475)), BLACK); C.add(node, rbox(.50, .03, .04, .006, (x + .14, y - .265, z + s * .18), n=1), BLACK)
 
 
-def bench(C, x, y, w, leather, second, back=.60, lean=22, q=0, node='cabin', parts=3):
+def bench(C, x, y, w, leather, second, back=.60, lean=22, q=0, node='cabin', parts=3, heads=True):
     """Rear bench: two shaped places, a narrow one between them, head restraints."""
     H = A([x, y, 0]); a = math.radians(90 + lean); d = A([math.cos(a), math.sin(a), 0]); f = A([math.sin(a), -math.cos(a), 0]); b = math.radians(8); g = A([math.cos(b), math.sin(b), 0]); u = A([-math.sin(b), math.cos(b), 0]); ad = lambda ms, *s: [C.add(node, m, c) for m, c in zip(ms, s)]; n = (12, 12, 3) if q == 0 else (5, 6, 2); ws = w * .40; one = lambda t: 1.
     for z, k in ((-w * .30, ws), (0, w * .20), (w * .30, ws)):
         B = (lambda t: .018) if z else (lambda t: 0.); Z = A([0, 0, z]); ad(form(H + Z + A([-.09, -.115, 0]), g, u, .52, k, one, lambda t: .050, lambda t: .07, B, (4, .15, .86) if z else (0, 0, 0), n, end=12), leather, second); ad(form(H + Z + A([-.055, -.075, 0]), d, f, back, k, one, lambda t: .045, lambda t: .05, B, (5, .14, .86) if z else (0, 0, 0), n, end=14), leather, second)
-        if z or parts == 3: h = H + Z + A([-.055, -.075, 0]) + d * (back + .012); s = 1. if z else .8; ad(form(h, d, f, .15 * s, .25 * s, cur((0, .82), (.4, 1.0), (1, .85)), lambda t: .042, lambda t: .032, lambda t: 0., n=(6, 10, 4) if q == 0 else (3, 5, 2), end=5), leather, second)
+        if heads and (z or parts == 3): h = H + Z + A([-.055, -.075, 0]) + d * (back + .012); s = 1. if z else .8; ad(form(h, d, f, .15 * s, .25 * s, cur((0, .82), (.4, 1.0), (1, .85)), lambda t: .042, lambda t: .032, lambda t: 0., n=(6, 10, 4) if q == 0 else (3, 5, 2), end=5), leather, second)
     C.add(node, rbox(.50, .26, w, .02, (x + .14, y - .24, 0)), BLACK)
 
 
@@ -93,7 +93,7 @@ def cabin(C, k, q=0):
     for i in range(6): ad(rbox(.012, .010, .034, .003, (dx + .004, dt - .165, -.11 + i * .044), n=1), MET)
     # seats and belts
     for z in (-zs, zs): seat(C, k['seats'][0], k['hip'], z, L1, L2, q=q)
-    bench(C, k['seats'][1], k['hip'] + .02, 2 * w - .10, L1, L2, q=q)
+    bench(C, k['seats'][1], k.get('rearhip', k['hip'] + .02), 2 * w - .10, L1, L2, q=q, back=k.get('rearback', .60), heads='rearback' not in k)
     for s in (-1, 1): # belt from the pillar over the backrest to the buckle
         x = k['seats'][0]; ad(sweep([(x - .30, k['hip'] + .72, s * (w - .035)), (x - .27, k['hip'] + .45, s * (w - .045)), (x - .24, k['hip'] + .02, s * (w - .05))], [(-.024, 0), (.024, 0), (.024, .0015), (-.024, .0015)], (0, 0, -s)), BELT); ad(rbox(.03, .10, .02, .006, (x - .12, k['hip'] - .06, s * (zs - .30))), BLACK)
     # floor, foot well, pedals
@@ -137,7 +137,7 @@ def lining(C, G, us, header, ap, roof, xs, liner, q=0):
     """Lining above the waist. us: domain values up the pillar, header: value of the edge above the panes, ap(u): place of the front pillar in the domain, roof(x): height and half width of the headliner, xs: its front and rear."""
     if q > 1: return
     n = 14 if q == 0 else 5; end = G.v[-1]; bar = lambda w, h: rrect(w, h, min(w, h) * .42, 3); add = lambda m: C.sym('cabin', m, liner)
-    add(strip(G, [(header, v) for v in np.linspace(0, ap(header), n)], -.040, bar(.085, .040), deg=60)); add(strip(G, [(header, v) for v in np.linspace(ap(header), end, 2 * n)], -.044, bar(.080, .040), deg=60))
+    add(strip(G, [(header, v) for v in np.linspace(0, ap(header), n)], -.040, bar(.085, .040), deg=60)); add(strip(G, [(header, v) for v in np.linspace(ap(header), end, n * 3 // 2)], -.044, bar(.080, .040), deg=60))
     add(strip(G, [(u, ap(u)) for u in np.linspace(us[0], us[1], 7)], -.040, bar(.080, .036), deg=60))
     R = A([G.at(us[1], v)[0] for v in np.linspace(0, end, 160)]); h = len(R) // 2; f = lambda z, L, g: float(np.interp(abs(z), L[:, 2], L[:, 0])) + g; first = R[:int(np.argmax(R[:h, 0] + R[:h, 2])) + 1]; last = R[h + int(np.argmax(R[h:, 2] - R[h:, 0])):][::-1] # front and rear edge of the opening, seen from above
     def spot(k, t):
