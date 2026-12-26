@@ -16,7 +16,7 @@ const L = SCRIPT.beats, isAhead = (b: Beat) => b.t === 'drive' && !!b.ahead, lan
 const all = [...STORY_MISSIONS, ...MISSIONS()], mission = (id: string) => all.find(m => m.id === id);
 /** Every text of a beat, with a name for the error message. */
 const texts = (b: Beat): [string, Text][] => [['title', b.title], ['goal', b.goal], ...(b.t === 'card' ? [['text', b.text]] : []) as [string, Text][], ...('lines' in b && b.lines ? b.lines.map((l, i) => [`line ${i}`, l.text]) : []) as [string, Text][],
-  ...(b.t === 'choice' ? [['ask', b.ask], ...b.options.flatMap(o => [[o.id, o.text], ...(o.note ? [[`${o.id} note`, o.note]] : []), ...(o.reply ?? []).map((l, i) => [`${o.id} reply ${i}`, l.text])])] : []) as [string, Text][], ...(b.t === 'task' ? b.steps.flatMap((q, i) => [[`step ${i}`, q.text], ...(q.say ? [[`step ${i} say`, q.say.text]] : []), ...(q.after ? [[`step ${i} after`, q.after.text]] : [])]) : []) as [string, Text][], ...(b.t === 'drive' && b.retry ? [['retry', b.retry]] : []) as [string, Text][]];
+  ...(b.t === 'choice' ? [['ask', b.ask], ...b.options.flatMap(o => [[o.id, o.text], ...(o.note ? [[`${o.id} note`, o.note]] : []), ...(o.reply ?? []).map((l, i) => [`${o.id} reply ${i}`, l.text])])] : []) as [string, Text][], ...(b.t === 'task' ? b.steps.flatMap((q, i) => [[`step ${i}`, q.text], ...(q.say ? [[`step ${i} say`, q.say.text]] : []), ...(q.after ? [[`step ${i} after`, q.after.text]] : [])]) : []) as [string, Text][], ...(b.t === 'drive' && b.retry ? [['retry', b.retry]] : []) as [string, Text][], ...(b.t === 'drive' && b.stop ? [['stop hint', b.stop.hint], ['stop done', b.stop.done]] : []) as [string, Text][]];
 const every = [...SCRIPT.chapters.flatMap(c => [[`chapter ${c.id}`, c.title], [`chapter ${c.id} place`, c.place]] as [string, Text][]), ...L.flatMap(b => texts(b).map(([n, t]) => [`${b.id} ${n}`, t] as [string, Text]))];
 const missionLines = STORY_MISSIONS.flatMap(m => [m.title, m.brief, ...m.objectives, ...m.hazards]);
 /** Words the style rules keep out of the English text. */
@@ -142,6 +142,14 @@ describe('pace', () => {
   test('after the licence one drive is in a car that a friend lends, a real car and not the own one, and never before the licence', () => {
     const lic = at(b => b.gives === 'licence'), lent = L.filter((b): b is Extract<Beat, { t: 'drive' }> => b.t === 'drive' && !!b.car); expect(lent.length).toBeGreaterThanOrEqual(1);
     for (const b of lent) { expect(L.indexOf(b), b.id).toBeGreaterThan(lic); expect(b.ahead, b.id).toBeUndefined(); expect(CARS.some(c => c.id === b.car), `${b.id}: ${b.car}`).toBe(true); expect(b.car, b.id).not.toBe('sunny'); expect(b.goal.en, b.id).toMatch(/Arjun|Leena|Salma/); }
+  });
+  test('three drives after the licence have a small stop on the way: fuel, a photo, a parcel. The route leads past it with a short detour', async () => {
+    const g = await loadGraph(), lic = at(b => b.gives === 'licence'), S = L.filter((b): b is Extract<Beat, { t: 'drive' }> => b.t === 'drive' && !!b.stop); expect(S.length).toBe(3); expect(new Set(S.map(b => b.stop!.kind)).size).toBe(3);
+    for (const b of S) {
+      expect(L.indexOf(b), b.id).toBeGreaterThan(lic); expect(b.ahead, b.id).toBeUndefined(); expect(b.stop!.hint.en, b.id).toMatch(/^On the way: stop at /); expect(`${b.stop!.hint.en} ${b.stop!.done.en}`, b.id).not.toMatch(/fast|quick|hurry|race|AED|XP/i);
+      const m = mission(b.mission)!, a = g.snap(m.from.x, m.from.y)!, z = g.snap(m.to.x, m.to.y)!, s = g.snap(b.stop!.x, b.stop!.y)!, plain = g.route(g.leaving(a, z), z)!, via = g.routeVia([g.leaving(a, z), s, z])!;
+      expect(Math.hypot(s.x - b.stop!.x, s.y - b.stop!.y), `${b.id}: a road at the stop`).toBeLessThan(25); expect(via, `${b.id}: a way over the stop`).toBeTruthy(); expect(via.length - plain.length, `${b.id}: detour, ${Math.round(plain.length)} to ${Math.round(via.length)} m`).toBeLessThan(900); expect(via.length, b.id).toBeLessThan(5200);
+    }
   });
   test('a save that waits at a part of the old script goes on, with its papers', () => {
     const run = (beat: string, done: string[], licence: StoryState['licence'] = 'none') => { let s: StoryState | null = { ...newStory(SCRIPT, LOOK), beat, licence, done: Object.fromEntries(done.map(k => [k, 'x'])) }; const y = new Story(SCRIPT, { load: () => s, save: q => { s = q; }, show: () => {}, drive: async () => {} }); y.refresh(); return { y, s: () => s! }; };
