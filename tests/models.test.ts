@@ -66,5 +66,9 @@ describe('shipped files', () => {
     // 12,000 / 3,000 / 600 since the bodies with their own panels (docs/VEHICLES.md)
     for (const k of Object.keys(LIGHT)) { expect(n(k + '_near') + n(k + '_glass'), k).toBeLessThanOrEqual(12_000); expect(n(k + '_near'), k).toBeGreaterThanOrEqual(3000); expect(n(k + '_mid'), k).toBeLessThanOrEqual(3000); expect(n(k + '_far'), k).toBeLessThan(600); }
   });
+  it('the bodies made of panels for traffic close by have the published size and stay inside their budget', () => {
+    const b = readFileSync(at('traffic_close.glb')), j = JSON.parse(b.toString('utf8', 20, 20 + b.readUInt32LE(12))), g = (name: string) => { const p = j.meshes[j.nodes.find((q: { name: string }) => q.name === name).mesh].primitives; expect(p).toHaveLength(1); const a = j.accessors[p[0].attributes.POSITION]; return { n: j.accessors[p[0].indices].count / 3, min: a.min as number[], max: a.max as number[] }; };
+    for (const k of ['gclass', 'lc300', 'patrol', 'police_lc']) { const c = g(k + '_close'), row = ROWS.find(q => q.id === k)!; expect(c.n + g(k + '_pane').n, k).toBeLessThanOrEqual(57_000); expect(Math.abs(c.max[0] - c.min[0] - row.len), k).toBeLessThan(.06); expect(Math.abs(c.min[1]), k).toBeLessThan(.03); expect(c.max[1], k).toBeLessThan(row.h + (k === 'taxi_camry' ? .25 : .12)); }
+  });
   it.each(PLAYER)('%s is inside the shipped budget', id => { const e = list.find(q => q.id === id)!; expect(e.tris).toBeLessThanOrEqual(120_000); expect(e.calls).toBeLessThan(25); expect(readFileSync(at(id + '.glb')).length).toBeLessThan(1_500_000); });
 });

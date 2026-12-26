@@ -54,15 +54,17 @@ function occlusion(tree, P, N, dist, ground) {
 }
 function smooth(o, index, P) { const id = new Map(), n = o.length, at = new Uint32Array(n); for (let i = 0; i < n; i++) { const k = `${Math.round(P[i * 3] * 1e4)},${Math.round(P[i * 3 + 1] * 1e4)},${Math.round(P[i * 3 + 2] * 1e4)}`; let q = id.get(k); if (q === undefined) id.set(k, q = i); at[i] = i; void q; } const s = Float32Array.from(o, v => v * 2), w = new Float32Array(n).fill(2); for (let t = 0; t < index.length; t += 3) for (const [a, b] of [[0, 1], [1, 2], [2, 0]]) { const p = index[t + a], q = index[t + b]; s[p] += o[q]; s[q] += o[p]; w[p]++; w[q]++; } return s.map((v, i) => v / w[i]); }
 
+/** Points with another part right in front of them, such as the wing below the lip of a wheel arch. */
+const covered = (tree, P, N) => Uint8Array.from({ length: P.length / 3 }, (_, i) => +tree.hit(P[i * 3] + N[i * 3] * 1.5e-3, P[i * 3 + 1] + N[i * 3 + 1] * 1.5e-3, P[i * 3 + 2] + N[i * 3 + 2] * 1.5e-3, N[i * 3], N[i * 3 + 1], N[i * 3 + 2], .06));
 /** Points that lie hidden under another part take the light of their neighbours, or their shadow runs across the whole panel. */
-function fill(o, index, part, dark = 0.45) {
-  const known = Uint8Array.from(o, (v, i) => +(v >= dark || (part && part[i] !== 1))); let a = o.slice();
+function fill(o, index, part, under, dark = 0.45) {
+  const known = Uint8Array.from(o, (v, i) => +((v >= dark && !under[i]) || (part && part[i] !== 1))); let a = o.slice();
   for (let r = 0; r < 12; r++) { const s = new Float32Array(o.length), w = new Uint16Array(o.length); for (let t = 0; t < index.length; t += 3) for (const [i, j] of [[0, 1], [1, 2], [2, 0]]) { const p = index[t + i], q = index[t + j]; if (known[q]) { s[p] += a[q]; w[p]++; } if (known[p]) { s[q] += a[p]; w[q]++; } } let n = 0; const k = known.slice(); for (let i = 0; i < o.length; i++) if (!k[i] && w[i]) { a[i] = s[i] / w[i]; known[i] = 1; n++; } if (!n) break; }
   return a;
 }
 
 /** Cars of the player stay below their limit: what is too much goes from the parts that show it least. */
-const LIMIT = 119_400, WHEELS = ['wheelFL', 'wheelFR', 'wheelRL', 'wheelRR'];
+const LIMIT = 119_000, WHEELS = ['wheelFL', 'wheelFR', 'wheelRL', 'wheelRR'];
 /** The skin of the car and everything written on it is never reduced, or lights show dents and words lose letters. */
 function fit(nodes) {
   const size = n => n.m.index.length / 3, body = nodes.find(n => n.name === 'paint'), livery = !body?.m || size(body) < 15_000, give = [...WHEELS.map(k => [k, .45, .0035]), ['cabin', .45, .003], ...livery ? [] : [['trim', .15, .0008]]];
@@ -80,7 +82,7 @@ for (const id of ids) {
   const dist = A.aoDistance ?? 0.7, world = A.nodes.map((n, i) => n.m ? place(n, W[i]) : null), whole = car ? new Tree(soup(A.nodes.map((n, i) => n.m && !SKIP.has(n.name) ? [world[i][0], n.m] : null).filter(Boolean))) : null;
   A.nodes.forEach((n, i) => {
     const node = doc.createNode(n.name).setMatrix(n.matrix); if (n.extras) node.setExtras(n.extras); nodes.push(node); if (n.parent >= 0) nodes[n.parent].addChild(node); else scene.addChild(node); if (!n.m) return;
-    const { attrs: at, index } = n.m, [P, N] = world[i], count = P.length / 3; let ao = new Float32Array(count).fill(1); if (!(car && SKIP.has(n.name))) { ao = smooth(occlusion(whole ?? new Tree(soup([[P, n.m]])), P, N, dist, A.ground ?? true), index, P); if ((A.exact && n.name === 'paint') || n.exact) ao = fill(ao, index, at.aPart?.data); if (car && (n.name === 'cabin' || n.name === 'steeringWheel')) ao = ao.map(v => 0.42 + 0.58 * v); }
+    const { attrs: at, index } = n.m, [P, N] = world[i], count = P.length / 3; let ao = new Float32Array(count).fill(1); if (!(car && SKIP.has(n.name))) { const tree = whole ?? new Tree(soup([[P, n.m]])), skin = (A.exact && n.name === 'paint') || n.exact; ao = occlusion(tree, P, N, dist, A.ground ?? true); if (skin) ao = fill(ao, index, at.aPart?.data, covered(tree, P, N)); ao = smooth(ao, index, P); if (car && (n.name === 'cabin' || n.name === 'steeringWheel')) ao = ao.map(v => 0.42 + 0.58 * v); }
     const prim = doc.createPrimitive().setIndices(doc.createAccessor().setType('SCALAR').setArray(index).setBuffer(bin)).setMaterial(doc.createMaterial(n.name)), put = (k, type, d) => prim.setAttribute(k, doc.createAccessor().setType(type).setArray(d).setBuffer(bin)); put('POSITION', 'VEC3', at.position.data); put('NORMAL', 'VEC3', at.normal.data); if (at.uv) put('TEXCOORD_0', 'VEC2', at.uv.data);
     if (at.color) { const s = at.color.size, d = new Float32Array(count * 4).fill(1); for (let v = 0; v < count; v++) for (let k = 0; k < s; k++) d[v * 4 + k] = at.color.data[v * s + k] * (k < 3 && !at.aORM && !(car && SKIP.has(n.name)) ? 0.25 + 0.75 * ao[v] : 1); put('_COL', 'VEC4', d); }
     if (at.aORM) { const d = at.aORM.data.slice(); for (let v = 0; v < count; v++) d[v * 3] = Math.min(ao[v], d[v * 3]); put('_ORM', 'VEC3', d); }

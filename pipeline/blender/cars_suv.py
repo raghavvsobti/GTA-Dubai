@@ -10,13 +10,17 @@ bump = lambda d, w: max(0., 1 - (d / w) ** 2) ** 2
 
 
 def wide(sh, f, cx, cy, r, p, a0, a1, z0, w, fall, n, inner=.80):
-    """Arch lip that grows out of the wing without a step."""
-    rows = []
-    for i in range(n + 1):
-        a = a0 + (a1 - a0) * i / n; c, s = math.cos(a), math.sin(a); k = (abs(c) ** p + abs(s) ** p) ** (-1 / p); at = lambda g: (cx + c * (r * k + g), cy + s * (r * k + g)); pt = lambda g, z: (*at(g), z); zb = lambda g: sh.at(*f(*at(g)))[0][2]; row = [pt(0, inner), pt(0, z0 - .007), pt(.0015, z0 - .002), pt(.006, z0), pt(w, z0 - .001)]
-        lift = lambda t: max(0, z0 - .001 - zb(w + fall * t)) * (1 - ease(t)); T = np.linspace(0, 1, 26); on = [t for t in T if lift(t) > .0008]; end = max(.10, on[-1] if on else 0.) # the lip ends where it has come down to the wing, there it dips through the skin steeply: a clean line
-        for t in (.12, .30, .52, .76, 1.): g = w + fall * end * t; row.append(pt(g, zb(g) + lift(end * t) * (1 if t < 1 else .3) + .0006))
-        g = w + fall * end + .0012; row.append(pt(g, zb(g) - .003))
+    """Arch lip that grows out of the wing. It stands proud of the wing everywhere, also where the wing swells past z0, and ends in a fine step."""
+    rows = []; P_ = []; O = [a0 + (a1 - a0) * i / n for i in range(n + 1)]; step = .0022
+    def rad(a): c, q = math.cos(a), math.sin(a); return c, q, (abs(c) ** p + abs(q) ** p) ** (-1 / p)
+    def skin(a, g): c, q, k = rad(a); return sh.at(*f(cx + c * (r * k + g), cy + q * (r * k + g)))[0][2]
+    F = np.linspace(a0, a1, 89); base = A([max(skin(a, g) for g in (.006, w * .5, w)) for a in F]); top = np.maximum(z0, base + .0035); near = A([1 - ease(min(1., max(0., z - b_ - .012) / .014)) for z, b_ in zip(top, base)])
+    top = top - (top - base - .0035) * near * A([1 - ease(min(1., min(a - a0, a1 - a) / .45)) for a in F]) # a low lip runs out flush at its ends
+    pad = np.pad(top, 6, mode='edge'); top = np.maximum(np.convolve(pad, np.hanning(15)[1:-1] / np.hanning(15).sum(), 'valid'), base + .0025)
+    for a in O:
+        c, q, k = rad(a); pt = lambda g, z: (cx + c * (r * k + g), cy + q * (r * k + g), z); zb = lambda g: skin(a, g); z1 = float(np.interp(a, F, top)); row = [pt(0, inner), pt(0, z1 - .007), pt(.0015, z1 - .002), pt(.006, z1), pt(w, z1 - .001)]
+        for t in (.12, .30, .52, .76, 1.): g = w + fall * t; row.append(pt(g, max(zb(g) + step, zb(g) + (z1 - .001 - zb(g)) * (1 - ease(t)))))
+        g = w + fall + .0015; row.append(pt(g, zb(g) - .004))
         rows.append(row if LEVEL[0] < 2 else [row[j] for j in ((0, 3, 4, 6, 8, 10), (0, 3, 6, 10), (0, 3, 10))[LEVEL[0] - 2]])
     m = loft(rows, closed=False, deg=40 if LEVEL[0] < 2 else 60); return m if m.N[:, 2].sum() > 0 else m.flip()
 
@@ -62,11 +66,14 @@ def build(s, q=0):
     # upper body
     g = s.house; yb = lambda x: top - .002 + rise(x); yt = g['top']; sx, sz, rx = g['screen'], g['side'], g["rear"]; n = N(7, 3)
     G = Sheet([i / n for i in range(n + 1)], [Line(0, lambda t: sx(t) + .045, 0, .020, 5), Line(lambda t: sz(t) - .015, lambda t: sx(t) - .085, .085, .004, 18, 8), Line(lambda t: sz(t) - .012, rx, g.get('corner', .14), .006, 4, 8), Line(0, lambda t: rx(t) - .045)], lambda t, z, x: (x, yb(x) + (yt(x) - yb(x)) * t, z), q).out((0, 0, 1))
-    gR, gm = G.row(2, .5), G.v[-1]; al = lambda t: G.row(1, 1.) + .012; X = lambda x: (lambda t: G.find(t, 0, x, G.row(1, 0), gR)); w0, w1 = g.get('panes', (.072, .905)); lean = g['quarter']
-    W4 = lambda a, b, r, h1=None: (lambda h: Polygon([(t, a(t)) for t in np.linspace(h, w0, N(5, 3))] + [(t, b(t)) for t in np.linspace(w0, h, N(5, 3))]).buffer(-r).buffer(r))(h1 or w1); wF = W4(lambda t: al(t) + .050, X(dB + .035), .016); wR = W4(X(dB - .035), X(dC + .035), .016); wQ = W4(X(dC - .035), lambda t: G.find(t, 0, lean[0] + lean[1] * t, 0, gR), g.get('round', .03))
+    Ts = lambda a, b: [a] + sorted([i / n for i in range(n + 1) if min(a, b) + .012 < i / n < max(a, b) - .012], reverse=a > b) + [b] # edges bend only where the sheet bends, or they would wave
+    gR, gm = G.row(2, .5), G.v[-1]; al = lambda t: G.row(1, 1.) + .012; X = lambda x: (lambda t: G.find(t, 0, x, G.row(1, 0), gR)); w0, w1 = g.get('panes', (.072, .905)); lean = g['quarter']; e_ = float(G.at(w1, gR)[0][0]) + .014 # back edge of the last side pane: a straight line that stays on the side of the car
+    if lean[0] + lean[1] * w1 < e_: x0_ = lean[0] + lean[1] * w0; k_ = (e_ - x0_) / (w1 - w0); lean = (x0_ - k_ * w0, k_)
+    lx = lambda t: lean[0] + lean[1] * t; hq = min(w1, (dC - .080 - lean[0]) / lean[1]) if lean[1] > 1e-6 else w1; ahead = Polygon([(t, G.find(t, 0, lx(t) + .030, 0, gR)) for t in Ts(0., 1.)] + [(1., -1), (0., -1)])
+    W4 = lambda a, b, r, h1=None: (lambda h: Polygon([(t, a(t)) for t in Ts(h, w0)] + [(t, b(t)) for t in Ts(w0, h)]).buffer(-r).buffer(r))(h1 or w1); wF = W4(lambda t: al(t) + .050, X(dB + .035), .016); wR = W4(X(dB - .035), X(dC + .035), .016); wR = wR if hq == w1 or s.coupe else wR.intersection(ahead).buffer(-.02).buffer(.02); wQ = W4(X(dC - .035), lambda t: G.find(t, 0, lx(t), 0, gR), g.get('round', .03) if hq == w1 or s.coupe else .014, None if s.coupe else hq)
     wW = Polygon([(.045, 0), (.045, G.row(1, 0) - .012), (.950, G.row(1, 0) - .012), (.950, 0)]).union(Polygon([(.045, -.3), (.045, .3), (.950, .3), (.950, -.3)])).buffer(-.03).buffer(.03).intersection(rect(0, 0, 1, 9)); rz = lambda z: (lambda t: G.find(t, 2, z, gR)); bw_ = g.get('back', (.20, .90, .66, .60)); wB = Polygon([(bw_[0], rz(bw_[2])(bw_[0])), (bw_[0], gm + .3), (bw_[1], gm + .3), (bw_[1], rz(bw_[3])(bw_[1]))]).buffer(-.04).buffer(.04).intersection(rect(0, 0, 1, gm)); wins = (wF, wR, wW, wB) if s.bed else (wF, wQ, wW, wB) if s.coupe else (wF, wR, wQ, wW, wB)
     wg = lambda w: w.union(rect(w.bounds[0], -1, w.bounds[2], .01)) if w is wW else w.union(rect(w.bounds[0], gm - .01, w.bounds[2], gm + 1)) if w is wB else w
-    t1 = .965; P4 = lambda a, b: Polygon([(t, a(t)) for t in np.linspace(t1, 0, N(5, 3))] + [(t, b(t)) for t in np.linspace(0, t1, N(5, 3))]); k2 = lambda t, v: t > .008; tz = (lambda t: gm + 1) if one else rz(s.gate); pil = (GLOSS, 'trim') if s.blackpillars else (PAINT, 'paint')
+    t1 = .965; P4 = lambda a, b: Polygon([(t, a(t)) for t in Ts(t1, 0)] + [(t, b(t)) for t in Ts(0, t1)]); k2 = lambda t, v: t > .008; tz = (lambda t: gm + 1) if one else rz(s.gate); pil = (GLOSS, 'trim') if s.blackpillars else (PAINT, 'paint')
     C.panel(G, P4(al, X(dB)).difference(wF), *pil, only=k2); s.coupe or C.panel(G, P4(X(dB), X(dC)).difference(wR), *pil, only=k2); s.boot and C.panel(G, P4(X(dC), X(dC - .055)).difference(wQ), GLOSS, 'trim', gap=0, only=k2); C.panel(G, P4(X(dC - .055) if s.boot else X(dC), tz).difference(Polygon() if s.bed else wQ).difference(wg(wB) if one else Polygon()), PAINT, only=(lambda t, v: k2(t, v) and v < gm - .005) if one else k2)
     if not one: C.panel(G, P4(tz, lambda t: gm + 1).difference(wg(wB)), PAINT, only=lambda t, v: k2(t, v) and v < gm - .005)
     C.panel(G, Polygon([(.012, -1), (.012, al(0)), (t1, al(1)), (t1, gm + 1), (1, gm + 1), (1, -1)]).difference(wg(wW)), PAINT, only=lambda t, v: k2(t, v) and .005 < v < gm - .005 and t < .99)
@@ -81,7 +88,7 @@ def build(s, q=0):
         m = loft(rows, closed=False, deg=60); sy('trim', m if m.N[:, 1].sum() > 0 else m.flip(), RUB)
     if s.belt: sy('trim', strip(G, [(.030, v) for v in np.linspace(al(0) + .01, G.find(.03, 0, s.beltend, 0, gR), 14)], .003, rbar(.020, .010, .003)), s.belt)
     if s.frame: # bright line over the panes and down behind the last one
-        vq = lambda t: G.find(t, 0, lean[0] + lean[1] * t - .018, 0, gR); a = [(w1 + .018, v) for v in np.linspace(al(w1) + .045, vq(w1), 16)] + [(t, vq(t)) for t in np.linspace(w1 - .05, .05, 7)]; sy('trim', strip(G, a, .002, rbar(.014, .007, .002)), s.frame)
+        vq = lambda t: G.find(t, 0, lx(t) - .014, 0, gR); a = [(w1 + .018, v) for v in np.linspace(al(w1) + .045, vq(w1), 16)] + [(t, vq(t)) for t in Ts(w1 - .05, .05)]; sy('trim', strip(G, a, .002, rbar(.014, .007, .002)), s.frame)
 
     # roof
     # its edge follows the upper edge of the body all round, so nothing stands out
@@ -108,7 +115,8 @@ def build(s, q=0):
         O = Sheet(hp.us(.14, N(7, 2)), [Line(0, lambda u: h(u) + b['lines'][0][1] * k(u), 0, 0, 3)] + [Line(z, lambda u, d=d: h(u) + d * k(u), r, 0, sg, 6) for z, d, r, sg in b['lines'][1:]] + [Line(hw, (lambda u: by(X0(u) - back(hw, u)) + .002) if b.get('lift') else (lambda u: min(h(u) - .022, by(X0(u)) + .006)))], lambda u, z, y: (X0(u) - back(z, u), y + (0 if z > hw - .001 else b.get('lift', 0) * max(0, z - .35) ** 2 * (1 - ease((b['mid'][0][0] - X0(u)) / .5))), z), q).out((0, 1, 0)); c.O = O; c.s_hood = lambda x: hp.at(0, x); C.panel(O, rect(.004, -1, hp.at(0, xe + .005), O.v[-1] - .001), PAINT, gap=0, only=lambda u, v: v > .01)
     if s.boot: # lid with its lip, and the strips beside it that belong to the wings
         b = s.boot; tp = Prof(*b['mid']); tX = lambda u: tp(u)[0]; tY = lambda u: tp(u)[1]; xa, xf_ = b['mid'][0][0], b['mid'][-1][0]; kt = lambda u: ease((tX(u) - xa) / .14); E_ = A([B.at(ub - .002, v)[0] for v in np.linspace(V(xf_ + .05), mid, 120)])[::-1]; zm = np.maximum.accumulate(E_[:, 2]); xr = lambda z: float(np.interp(min(z, .982 * zm[-1]), zm, E_[:, 0])); zs = lambda x: float(np.interp(x, E_[:, 0], zm)) + .003; go = lambda z, u: (lambda a: a + (xf_ - a) * (tX(u) - xa) / (xf_ - xa))(xr(z) + xa - xr(0)) # the edge follows the wings
-        D = Sheet(tp.us(.10, N(6, 2)), [Line(0, tY, 0, 0, 3)] + [Line(z, lambda u, d=d: tY(u) + d * kt(u), r, 0, sg, 6) for z, d, r, sg in b['lines']] + [Line(b['half'], lambda u: float(np.interp(go(b['half'], u), E_[:, 0], E_[:, 1])) + .002)], lambda u, z, y: (lambda x: (x, y, min(z, zs(x))))(go(z, u)), q).out((0, 1, 0)); vg = D.find(.03, 2, float(B.at(ub - .01, vt)[0][2]))
+        ye = lambda z: float(np.interp(min(z, .982 * zm[-1]), zm, E_[:, 1])) + .002; low = lambda z, u: (min(0., ye(z) - b['mid'][0][1]) - .008) * (1 - min(1., u / tp.key[1])) # the lower edge of the lip reaches down to the edge of the tail
+        D = Sheet(tp.us(.10, N(6, 2)), [Line(0, lambda u: tY(u) + low(0, u), 0, 0, 3)] + [Line(z, lambda u, z=z, d=d: tY(u) + d * kt(u) + low(z, u), r, 0, sg, 6) for z, d, r, sg in b['lines']] + [Line(b['half'], lambda u: float(np.interp(go(b['half'], u), E_[:, 0], E_[:, 1])) + .002)], lambda u, z, y: (lambda x: (x, y, min(z, zs(x))))(go(z, u)), q).out((0, 1, 0)); vg = D.find(.03, 2, float(B.at(ub - .01, vt)[0][2]))
         if q < 3: C.panel(D, rect(.004, -1, tp.len, vg), PAINT, only=lambda u, v: v > .01); C.panel(D, rect(.004, vg, tp.len, D.v[-1] - .001), PAINT, only=lambda u, v: v < D.v[-1] - .01 and u > .02)
         else: C.panel(D, rect(.004, -1, tp.len, D.v[-1] - .001), PAINT, gap=0, only=lambda u, v: v > .01)
         c.D, c.tp = D, tp
@@ -140,8 +148,8 @@ def build(s, q=0):
     def bumper(p, sg, cx, cuts):
         ps = Prof(*p['side']); e = lambda u: ps(u)[0]; x0, zc, xc, rc, xe_ = p['plan']; we = p.get('width', .9835); S = Sheet(ps.us(.10, N(4, 2)), [Line(0, lambda u: sg * (x0 - e(u)), 0, 0, 5), Line(zc, lambda u: sg * (x0 - p.get('bow', .02) - e(u)), 1.0, 0, 2, 5), Line(lambda u: we - .0155 - e(u), lambda u: sg * (xc - e(u) * .8), rc, 0, 4, 9), Line(lambda u: we - e(u) * .6, sg * xe_)], lambda u, z, x: (x, ps(u)[1], z), q).out((sg, 0, 0)); u = lambda y: ps.at(1, y, ps.key[1]); fr = lambda z, y: (u(y), S.find(u(y), 2, z)); r = R + .002; edge = []
         for i in range(ne := (25, 17, 9, 6, 4)[q]): w = ps.len * i / (ne - 1); y = ps(w)[1]; edge.append((w, S.find(w, 0, cx + sg * r * max(0, 1 - max(0, (y - WR) / r) ** AP) ** (1 / AP))))
-        g = Polygon(edge + [(ps.len, -1), (0, -1)]); C.panel(S, g.difference(shapely.union_all([mapped(o, fr) for o in cuts])) if cuts else g, p.get('sty', PAINT), 'trim' if 'sty' in p else 'paint', gap=0, only=lambda u_, v: v > .01)
-        for o in cuts: m = mapped(o, fr); (sy('trim', well(S, m, .045), GLOSS) if q < 2 else 0); sy('trim', Cut(S, m.buffer(.006), -.043 if q < 2 else -.012).mesh, DARK)
+        g = Polygon(edge + [(ps.len, -1), (0, -1)]); clear = g.buffer(-.055); C.panel(S, g.difference(shapely.union_all([mapped(o, fr).intersection(clear) for o in cuts])) if cuts else g, p.get('sty', PAINT), 'trim' if 'sty' in p else 'paint', gap=0, only=lambda u_, v: v > .01)
+        for o in cuts: m = mapped(o, fr).intersection(clear); (sy('trim', well(S, m, .045), GLOSS) if q < 2 else 0); sy('trim', Cut(S, m.buffer(.006), -.043 if q < 2 else -.012).mesh, DARK)
         return S, fr
     c.BS, c.fr = bumper(s.bumper, 1, XF, [half(o) if o.bounds[0] < 0 else o for o in s.openings]); c.RS, c.rf = bumper(s.bumperR, -1, XR, [half(o) if o.bounds[0] < 0 else o for o in s.openingsR])
     c.Fb = lambda z, y, o=0.: (lambda p: p[0] + p[1] * o)(c.BS.at(*c.fr(abs(z), y))) * A([1, 1, 1 if z >= 0 else -1]); c.Rb = lambda z, y, o=0.: (lambda p: p[0] + p[1] * o)(c.RS.at(*c.rf(abs(z), y))) * A([1, 1, 1 if z >= 0 else -1])
