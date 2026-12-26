@@ -114,10 +114,11 @@ export class Room {
   private mirror: THREE.WebGLRenderTarget | null = null; private eye2 = new THREE.PerspectiveCamera(); private root: THREE.Group | null = null; private u: Shared = { uBoxA: { value: new THREE.Vector3() }, uBoxB: { value: new THREE.Vector3() }, uProbe: { value: new THREE.Vector3() }, uLamp: { value: new THREE.Vector3() }, uMirror: { value: null }, uMirrorOn: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uFeet: { value: Array.from({ length: FEET }, () => new THREE.Vector4()) }, uDim: { value: 1 } };
   /** brightness of the baked light, 1 = as built */ get dim() { return this.u.uDim.value; } set dim(v: number) { this.u.uDim.value = v; }
 
-  private constructor(readonly id: RoomId, private s3: Scene3, readonly tier: Tier['name'], readonly hour: number, private sky: Sky | null) { this.night = isNight(hour); }
+  private constructor(readonly id: RoomId, private s3: Scene3, readonly tier: Tier['name'], readonly hour: number, private sky: Sky | null, private place = '') { this.night = isNight(hour); }
 
   /** Loads the model, its pictures and its light, and warms up the shaders. Nothing of the city changes. */
-  static async open(id: RoomId, s3: Scene3, tier: Tier['name'], hour = 12, sky: Sky | null = null): Promise<Room> { const r = new Room(id, s3, tier, hour, sky); try { await r.load(); return r; } catch (e) { r.close(); throw e; } }
+  /** place = what lies behind the windows of a home, see homeView() in src/game/life.ts. */
+  static async open(id: RoomId, s3: Scene3, tier: Tier['name'], hour = 12, sky: Sky | null = null, place = ''): Promise<Room> { const r = new Room(id, s3, tier, hour, sky, place); try { await r.load(); return r; } catch (e) { r.close(); throw e; } }
 
   private async load() {
     const g = await gltfLoader().loadAsync(file(`models/room_${this.id}.glb`)), root = this.root = g.scene, R = this.s3.renderer; root.updateMatrixWorld(true); this.scene.add(root); this.scene.background = this.sky?.map ?? new THREE.Color(0); if (this.sky) this.scene.backgroundRotation.y = -this.sky.turn;
@@ -144,7 +145,7 @@ export class Room {
     const picture = (f: string) => new THREE.TextureLoader().loadAsync(file(f)).then(t => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; this.tex.push(t); return t; });
     const now = this.info.light.includes(this.night ? 'night' : 'day') ? this.night ? 'night' : 'day' : this.info.light[0], light = await picture(`rooms/${Math.min(ROOM_TEX[T], this.info.side ?? 4096)}/${this.id}_${now}.webp`); light.channel = 1; light.generateMipmaps = false; light.minFilter = THREE.LinearFilter; light.anisotropy = 1;
     const made = new Map<THREE.Material, THREE.Material | null>(), make = (src: THREE.MeshStandardMaterial): THREE.Material | null => {
-      const n = src.name, i = src.userData as MatInfo, col = src.color.clone(); if (/_(day|night)/.test(n) && !n.includes('_' + now)) return null;
+      const n = src.name, i = { ...src.userData } as MatInfo, col = src.color.clone(); if (/_(day|night)/.test(n) && !n.includes('_' + now)) return null; if (this.place && n.startsWith('view_')) i.pic = `homes_${this.place}_${now}`;
       if (n.startsWith('emit') || n.startsWith('view') || n.startsWith('screen')) { const m = new THREE.MeshBasicMaterial({ color: col.multiplyScalar(i.power ?? 1), side: n.startsWith('view') ? THREE.DoubleSide : THREE.FrontSide }); if (i.pic) wait.push(picture(`rooms/${Math.min(ROOM_TEX[T], i.max ?? 2048)}/${i.pic}.webp`).then(t => { m.map = t; })); return m; }
       if (n.startsWith('glass')) return patch(new THREE.MeshStandardMaterial({ color: col, roughness: src.roughness, metalness: 0, transparent: true, opacity: src.opacity, depthWrite: false, premultipliedAlpha: true }), { tiled: false, mirror: false }, this.u as never, true);
       const mirror = !!i.mirror && full, m = new THREE.MeshStandardMaterial({ color: col, roughness: src.roughness, metalness: src.metalness, side: src.side }), u = { ...this.u } as unknown as Record<string, { value: unknown }>; if (!i.flat) { m.lightMap = light; m.lightMapIntensity = Math.PI * this.info.range; } if (mirror) u.uGloss = { value: src.roughness };

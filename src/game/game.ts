@@ -31,7 +31,7 @@ import { findBay } from './bays';
 import { ACHIEVEMENTS, ASSESSMENTS, CARS, GOOD, HAZARDS, JOURNEYS, LESSONS, P, PARKING, PROPERTIES, TRAINS, dayKey, levelFor, rewardFor, timed, type BayKind } from './content';
 import { bayState, Drive, type DriveEvent } from './drive';
 import { Input } from './input';
-import { FOR_SALE, homeAgain, homeOf, housed, lifeOf, lived, mayGo, moveTo, newLife, payMonth, settled, wentOut, type LifeState, type Way } from './life';
+import { FOR_SALE, homeAgain, homeOf, homeView, housed, lifeOf, lived, mayGo, moveTo, newLife, payMonth, settled, wentOut, type LifeState, type Way } from './life';
 import { makeOffline } from './offline';
 import { Tape } from './replay';
 import type { Cast } from '../render/cast';
@@ -162,14 +162,17 @@ export class Game implements GameApi {
   /** Opens the screen for a part of the story. Scenes load their street first. When the 3D people do not load, the words still show. */
   private roomRun = 0;
   /** Opens a room in front of the city. false = the model is missing or another screen came first. */
-  private async enter(id: RoomId, hour: number, cast: CastLike | null, members: CastMember[], look: Look) {
-    const run = ++this.roomRun, { Room } = await import('../render/rooms'); if (cast && (id === 'club' || id === 'camp')) await import('../render/outings/clips').then(m => m.learn(cast as Cast)); const room = await Room.open(id, this.s3, this.tierName, hour); if (run !== this.roomRun || !this.post) { room.close(); return false; }
+  private async enter(id: RoomId, hour: number, cast: CastLike | null, members: CastMember[], look: Look, view = '') {
+    const run = ++this.roomRun, { Room } = await import('../render/rooms'); if (cast && (id === 'club' || id === 'camp')) await import('../render/outings/clips').then(m => m.learn(cast as Cast)); const room = await Room.open(id, this.s3, this.tierName, hour, null, view); if (run !== this.roomRun || !this.post) { room.close(); return false; }
     this.scene?.close(); room.scene.add(this.folk); this.scene = new RoomStage(this.s3, room, cast, members, look); this.post.scene = room.scene; this.post.mood = room.info.bloom; this.rig.holder.visible = false; if (cast) this.audio.stage(AIR[id] ?? null); return true;
   }
-  /** A live look into a home behind a see-through part of the screen. */
-  room(id: RoomId | null, cx = .5, cy = .5) {
+  /** A live look into a home behind a see-through part of the screen. In the own home the player sits on the sofa, or stands at the window in the evening. */
+  private shownHome = '';
+  room(id: RoomId | null, cx = .5, cy = .5, home = '') {
     const s = this.scene; if (!id) { if (s instanceof RoomStage) this.closeStage(); else this.roomRun++; return; } const free = () => { if (this.scene) this.scene.free = Math.abs(cx - .5) + Math.abs(cy - .5) < .02 ? null : { x: cx - Math.min(cx, 1 - cx), y: cy - Math.min(cy, 1 - cy), w: 2 * Math.min(cx, 1 - cx), h: 2 * Math.min(cy, 1 - cy) }; };
-    if (s?.room?.id === id && s.room.night === isNight(this.hour)) { free(); return; } void this.enter(id, this.hour, null, [], LOOK).then(ok => { if (ok) free(); }).catch(e => console.warn('room', id, e));
+    const v = this.profile.value, mine = !!home && home === (lifeOf(v).home || v.home), key = `${id} ${homeView(home)} ${mine}`; if (s?.room?.id === id && s.room.night === isNight(this.hour) && this.shownHome === key) { free(); return; } this.shownHome = key;
+    const look = v.story?.look ?? LOOK, me: CastMember[] = mine ? [{ who: 'hero', pose: 'sit', right: 0, ahead: 0, turn: 0 }] : [];
+    void (mine ? this.people() : Promise.resolve(null)).then(cast => this.enter(id, this.hour, cast, me, look, homeView(home))).then(ok => { if (!ok) return; free(); if (mine && this.scene instanceof RoomStage) this.scene.act(isNight(this.hour) ? 'home-stand' : 'home-sit'); }).catch(e => console.warn('room', id, e));
   }
   private async showStory(k: 'scene' | 'card' | 'phone' | 'theory' | 'menu' | 'create', b: Beat | null) {
     if (this.drive) this.leave(); if (k !== 'scene' && k !== 'create') { if (k === 'menu' || k === 'theory') this.closeStage(); this.go(k); return; }

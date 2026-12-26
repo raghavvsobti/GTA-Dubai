@@ -140,7 +140,7 @@ export interface GameApi {
   /** Show a real 3D car behind a see-through part of the screen (garage, showroom, menu). null hides it. cx, cy = centre of the clear area, 0..1 of the window. */
   stage(spec: string | null, colour?: string, cx?: number, cy?: number): void;
   /** Live look into the 3D model of a home, for screens without a car. null closes it. orbit() turns the view. cx, cy as in stage(). */
-  room(id: RoomId | null, cx?: number, cy?: number): void;
+  room(id: RoomId | null, cx?: number, cy?: number, home?: string): void;
   /** Arc-rotate camera: drag in CSS pixels, zoom in wheel or pinch steps (positive = closer). Works on the stage, in replay, when paused and in the outside views. */
   orbit(dx: number, dy: number, zoom?: number): void;
   /** The part of the screen where the picture of the rear camera goes, in CSS pixels. null = no panel. */
