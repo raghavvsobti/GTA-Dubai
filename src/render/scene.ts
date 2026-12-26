@@ -127,6 +127,8 @@ export class Scene3 {
   get failing() { return this.stats.failed; }
 
   private request(key: string, w: number) { const id = ++this.seq; this.pending.set(key, id); this.byId.set(id, key); this.load[w]++; this.workers[w].postMessage({ id, url: new URL(packed(`${this.base}t/${key}.json.gz`), location.href).href, city: new URL(`${this.base}city/${key}.webp`, location.href).href, detail: this.tier.detail, splat: this.tier.splat }); }
+  /** Tiles around a point: how many are built, and how many there are. */
+  around(x: number, y: number, r: number): { got: number; of: number } { let got = 0, of = 0; for (let i = Math.floor((x - r) / 1000); i <= Math.floor((x + r) / 1000); i++) for (let j = Math.floor((y - r) / 1000); j <= Math.floor((y + r) / 1000); j++) { const k = `${i}_${j}`; if (this.have.has(k)) { of++; if (this.loaded.has(k)) got++; } } return { got, of }; }
   private receive(w: number, m: any) {
     if (m.fetched) { this.stats.fetched++; return; } this.load[w]--; const key = this.byId.get(m.id)!; this.byId.delete(m.id); this.pending.delete(key);
     if (m.error) { this.stats.failed++; console.warn('tile', key, m.error); this.retry.set(key, performance.now() + 4000); return; }

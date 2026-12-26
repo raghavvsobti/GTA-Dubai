@@ -32,6 +32,24 @@ On 4 shared CPU cores, Node 22, no GPU. `PERF=out.json npx vitest run tests/perf
 - Mirrors draw one per frame, in turn, and only in the cockpit.
 - The game lowers the tier when frames take too long, and raises it once when there is room.
 
+## How textures arrive
+
+`src/render/textures.ts` loads up to six files at once, in the order the camera sees them.
+
+| Rank | What | Size |
+|--:|---|---|
+| 0 | Asphalt and paving | 512 |
+| 1 | Shop boards, rooms behind glass, shop fronts and windows | 2048, 1024, 1024 |
+| 2 | New asphalt, sand, plaster, concrete, kerb | 512 |
+| 3 | The other ground sets | 512 |
+| 4 to 6 | Everything again in the size of the tier | up to 4096 |
+
+- Ranks 0 to 2 are the near set. The loading screen waits for them. Its bar counts bytes.
+- Until a file is here, its average colour and roughness stand in for it. `art/textures/means.py` writes them to `src/render/textureMeans.ts`. Run it after you pack a texture.
+- A new picture grows from blurred to sharp within 200 ms.
+- A file that fails is tried three times. After that the game asks again every 30 seconds, when the network is back, and when you come to a new place.
+- `game.debug.texturesReady` is true when every texture and every ground picture around you is in its final size. Wait for it before you take a picture. `game.debug.textures` lists what is lost.
+
 ## Budgets
 
 | Tier | Target device | Goal |

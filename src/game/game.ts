@@ -14,7 +14,7 @@ import { codeLibrary } from '../render/library';
 import { loadCar } from '../render/models/load';
 import { addSatellite } from '../render/materials';
 import { Post } from '../render/post';
-import { setTextures, textureUrls } from '../render/textures';
+import { nearProgress, nearReady, retryTextures, setTextures, textureState, textureUrls, texturesReady } from '../render/textures';
 import { Probe } from '../render/probe';
 import type { LandmarkRow } from '../render/models/landmarks';
 import { beepGap, nearest, type Sense } from '../core/sensors';
@@ -143,7 +143,16 @@ export class Game implements GameApi {
   private fail(m: string) { if (this.dead) return; this.dead = true; this.persistTrip(); this.error.set(m); this.screen.set('error'); }
   /** Waits for the streets around a point. A device that builds them slowly gets time: only time in which the page itself ran counts.
    *  45 seconds without progress end the wait when a map file failed or none came in. After 4 minutes it ends in any case. */
-  private async waitTiles(x: number, y: number, a: number, b: number, r = 350) { const st = this.s3.stats, f0 = st.failed; let p = a, idle = 0, all = 0, seen = st.fetched + st.tiles, t0 = performance.now(); while (!this.s3.ready(x, y, r)) { const t = performance.now(), dt = Math.min(400, t - t0); t0 = t; idle += dt; all += dt; if (st.fetched + st.tiles > seen) { seen = st.fetched + st.tiles; idle = 0; } if (all > 240000 || idle > 45000 && (st.failed > f0 || !st.fetched)) throw new Error(say('no_tiles', this.settings.value.lang)); p = Math.min(b, p + 1.5); this.loading.set({ stage: 'streets', pct: Math.round(p) }); await new Promise(q => setTimeout(q, 120)); } }
+  private async waitTiles(x: number, y: number, a: number, b: number, r = 350) {
+    const st = this.s3.stats, f0 = st.failed; let p = a, idle = 0, all = 0, seen = st.fetched + st.tiles, bytes = 0, still = 0, t0 = performance.now(); retryTextures();
+    for (;;) {
+      const tiles = this.s3.ready(x, y, r); if (tiles && (nearReady() || still > 30000)) return;
+      const t = performance.now(), dt = Math.min(400, t - t0); t0 = t; idle += dt; all += dt; if (st.fetched + st.tiles > seen) { seen = st.fetched + st.tiles; idle = 0; }
+      if (!tiles && (all > 240000 || idle > 45000 && (st.failed > f0 || !st.fetched))) throw new Error(say('no_tiles', this.settings.value.lang));
+      // The bar counts bytes: the small textures of road, walls and shops, and about 100 KB for each piece of the city. 30 seconds without a new byte end the wait for textures, they follow later.
+      const q = nearProgress(), m = this.s3.around(x, y, r); still = q.got > bytes ? 0 : still + dt; bytes = Math.max(bytes, q.got); p = Math.max(p, a + (b - a) * (q.got + m.got * 1e5) / Math.max(1, q.of + m.of * 1e5)); this.loading.set({ stage: 'streets', pct: Math.round(p) }); await new Promise(f => setTimeout(f, 120));
+    }
+  }
 
   // Settings and quality ------------------------------------------------------------------------------------------
   private pickTier(): Tier['name'] {
@@ -515,5 +524,5 @@ export class Game implements GameApi {
   }
   private showBay(s: NonNullable<ReturnType<typeof findBay>>) { const g = new THREE.Group(), w = this.s3.world, b = s.bay, z = w.surface(b.x, b.y, w.terrain(b.x, b.y)).z + .04, line = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .6, polygonOffset: true, polygonOffsetFactor: -4 }), pad = new THREE.MeshStandardMaterial({ color: 0x3a3c3e, roughness: .95 }); const slab = (q: { x: number; y: number; h: number }, target: boolean) => { const o = new THREE.Group(); o.position.set(q.x - b.x, 0, -(q.y - b.y)); o.rotation.y = q.h; const f = new THREE.Mesh(new THREE.BoxGeometry(b.l, .06, b.w), pad); f.position.y = -.04; f.receiveShadow = true; o.add(f); for (const k of [-1, 1]) { const l = new THREE.Mesh(new THREE.BoxGeometry(b.l, .02, .1), line); l.position.set(0, .005, k * b.w / 2); o.add(l); } const e = new THREE.Mesh(new THREE.BoxGeometry(.1, .02, b.w), line); e.position.set(b.l / 2, .005, 0); o.add(e); if (target) { const t = new THREE.Mesh(new THREE.BoxGeometry(b.l * .7, .01, b.w * .5), new THREE.MeshStandardMaterial({ color: 0x1fa37a, transparent: true, opacity: .45 })); t.position.y = .01; o.add(t); } g.add(o); }; slab(b, true); for (const n of s.neighbours) { slab(n, false); void loadCar(['mina', 'wadi', 'sahra'][Math.abs(Math.round(n.x)) % 3], '#8d9396').then(m => { m.root.position.set(n.x - b.x, 0, -(n.y - b.y)); m.root.rotation.y = n.h; g.add(m.root); }); } g.userData = { x: b.x, y: b.y, z }; this.bayMesh = g; this.s3.scene.add(g); }
   /** Read by the browser tests and the ?debug overlay. */
-  get debug() { return { drive: this.drive, scene: this.s3, tier: this.tierName, actors: this.actors, cam: this.cam, info: this.s3?.renderer.info.render }; }
+  get debug() { return { drive: this.drive, scene: this.s3, tier: this.tierName, /** true when all textures and ground pictures around the camera are in their final size: wait for it before a picture */ texturesReady: texturesReady() && this.s3.ready(this.focus.x, this.focus.y, 350), textures: textureState(), actors: this.actors, cam: this.cam, info: this.s3?.renderer.info.render }; }
 }
