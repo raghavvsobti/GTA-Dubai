@@ -3,6 +3,7 @@
   python rooms_homes.py <id> preview [day|night] [cameras]     path traced pictures, no files in the game
   ROOMS_Q=draft|final python rooms_homes.py <id>               light maps and room_<id>.glb
 Suitcase, kettle and family picture are the same in every home.
+Afterwards node homes_merge.mjs <file> 'rubber>dark' 'trim>white' 'black>alu' saves three draw calls (surfaces that look alike).
 """
 import sys; sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 from homes_kit import *
@@ -149,9 +150,9 @@ def drapes(x0, x1, y, z1, w=.55, m='drape', sheer='sheer', pull=1., seed=0, rail
     for a, b, s in ((x0, x0 + w, 1), (x1 - w, x1, 2)): curtain(m, a, b, .015, z1, y, 11, .05, seed + s)
     if sheer: curtain(sheer, x0 + w * .6, x0 + w * .6 + (x1 - x0) * .16 * pull, .02, z1, y + .10, 12, .035, seed + 3)
     box(rail, (x0 + x1) / 2, y + .04, z1, x1 - x0 + .1, .16, .035, .004)
-def flat_mats(floor, fset, drape=0xbfae95, sofa_=0x8e9a90, sofa2=0xc27b4a, rug_=0xcfc3ae, kitchen=0xe6e1d6, kitchen2=0xa97c50, counter=0xe5e2da, mirror=1, rough=.16):
-    paint('floor', floor, rough, set=fset, mirror=mirror); paint('alu', 0x2b2c2e, .42, .8); paint('drape', drape, .93, set='linen', two=True); paint('sheer', 0xf2eee6, .9, set='linen', two=True, bump=.6); paint('sofa', sofa_, .95, set='boucle'); paint('sofa2', sofa2, .9, set='linen'); paint('rug', rug_, .97, set='rug'); paint('sheet', 0xeeebe4, .88, set='linen', bump=.4)
-    paint('kitchen', kitchen, .42); paint('kitchen2', kitchen2, .5, set='veneer'); paint('counter', counter, .16, set='slab'); paint('splash', 0xe6e2d8, .16, set='zellige'); paint('blanket', sofa2, .92, set='linen', two=True); paint('cush1', 0x2f6a72, .92, set='linen'); paint('cush2', 0xb5532d, .92, set='linen'); paint('outfloor', 0xa79c8b, .6, set='ceramic')
+def flat_mats(floor, fset, drape=0xbfae95, sofa_=0x8e9a90, sofa2=0xc27b4a, rug_=0xcfc3ae, weave='boucle', kitchen=0xe6e1d6, kitchen2=0xa97c50, counter=0xe5e2da, mirror=1, rough=.16):
+    paint('floor', floor, rough, set=fset, mirror=mirror); paint('alu', 0x2b2c2e, .42, .8); paint('drape', drape, .93, set='linen', two=True); paint('sheer', 0xf2eee6, .9, set='linen', two=True, bump=.6); paint('sofa', sofa_, .95, set=weave); paint('sofa2', sofa2, .9, set='linen'); paint('rug', rug_, .97, set='rug'); paint('sheet', 0xeeebe4, .88, set='linen', bump=.4)
+    paint('kitchen', kitchen, .42); paint('kitchen2', kitchen2, .5, set='veneer'); paint('counter', counter, .16, set='slab'); paint('splash', 0xe6e2d8, .16, set='zellige'); paint('blanket', sofa2, .92, set='linen', two=True); paint('cush1', 0x2f6a72, .92, set='linen'); paint('cush2', 0xb5532d, .92, set='linen'); paint('outfloor', 0xa79c8b, .6, set='slab')
 
 
 # ---- 2. A door of its own, Jumeirah Village Circle ------------------------------------------------------------------------------
@@ -297,8 +298,8 @@ def onebed():
 
 # ---- 4. Two bedrooms on the 40th floor, Dubai Marina -----------------------------------------------------------------------------
 def twobed():
-    basics(0xe9e5dd, 0xf0ede6, 0x8d6844); flat_mats(0xd2c6b4, 'porcelain', drape=0xb9b2a4, sofa_=0xd3cabb, sofa2=0x8a5a3a, rug_=0xb9b3a6, kitchen=0xe9e6df, kitchen2=0x7d5a3a, counter=0xe9e6e0); X, Y, H, W = 11.6, 10., 3.0, 7.2
-    paint('bedfab', 0x6f7d7c, .95, set='boucle'); paint('duvet', 0xe9e5db, .9, set='linen', bump=.6); paint('throw', 0xa77b4c, .93, set='linen', two=True); paint('leather', 0x8a5232, .42, set='leather'); paint('carpet', 0xb7ac9b, .97, set='rug')
+    basics(0xe9e5dd, 0xf0ede6, 0x8d6844); flat_mats(0xd2c6b4, 'porcelain', drape=0xb9b2a4, sofa_=0xd3cabb, sofa2=0x8a5a3a, rug_=0xb9b3a6, kitchen=0xe9e6df, kitchen2=0x7d5a3a, counter=0xe9e6e0, weave='linen'); X, Y, H, W = 11.6, 10., 3.0, 7.2
+    paint('bedfab', 0x6f7d7c, .95, set='linen'); paint('duvet', 0xe9e5db, .9, set='linen', bump=.6); paint('throw', 0xa77b4c, .93, set='linen', two=True); paint('leather', 0x8a5232, .42, set='leather'); paint('carpet', 0xb7ac9b, .97, set='rug', max=1024)
     slab('floor', [(-.1, 0), (W + .06, 0), (W + .06, Y + .1), (-.1, Y + .1)], -.05, .05, r=0, uv='world'); slab('carpet', [(W + .06, 4.9), (X, 4.9), (X, Y + .1), (W + .06, Y + .1)], -.05, .052, r=0, uv='world'); slab('ceil', [(0, 0), (X, 0), (X, Y), (0, Y)], H, .05, r=0, uv='world')
     wall('wall', (0, 0), (W, 0), H); wall('wall', (W, 0), (W, Y), H, [(1.1, 1.98, 0, 2.2), (5.45, 7.05, 0, 2.4)]); wall('wall', (W, Y), (0, Y), H, [(.12, W - .1, 0, 2.82)], t=.16); wall('wall', (0, Y), (0, 0), H, [(.1, 5.2, 0, 2.82), (9.0, 9.88, 0, 2.2)], t=.16)
     wall('wall', (W + .12, 4.9), (X, 4.9), H); wall('wall', (X, 4.9), (X, Y), H); wall('wall', (X, Y), (W + .12, Y), H, [(.2, 4.0, 0, 2.82)], t=.16); wall('wall', (W + .12, Y), (W + .12, 4.9), H, [(Y - 7.05, Y - 5.45, 0, 2.4)])

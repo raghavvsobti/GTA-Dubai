@@ -182,12 +182,13 @@ export class Game implements GameApi {
     this.scene?.close(); room.scene.add(this.folk); this.scene = new RoomStage(this.s3, room, cast, members, look); this.post.scene = room.scene; this.post.mood = room.info.bloom; this.rig.holder.visible = false; if (cast) this.audio.stage(AIR[id] ?? null); return true;
   }
   /** A live look into a home behind a see-through part of the screen. In the own home the player sits on the sofa, or stands at the window in the evening. */
-  private shownHome = '';
+  private shownHome = ''; private homeRun = 0; private homeAt = { x: .5, y: .5 };
   room(id: RoomId | null, cx = .5, cy = .5, home = '') {
-    const s = this.scene; if (!id) { if (s instanceof RoomStage) this.closeStage(); else this.roomRun++; return; } const free = () => { if (this.scene) this.scene.free = Math.abs(cx - .5) + Math.abs(cy - .5) < .02 ? null : { x: cx - Math.min(cx, 1 - cx), y: cy - Math.min(cy, 1 - cy), w: 2 * Math.min(cx, 1 - cx), h: 2 * Math.min(cy, 1 - cy) }; };
-    const v = this.profile.value, mine = !!home && home === (lifeOf(v).home || v.home), key = `${id} ${homeView(home)} ${mine}`; if (s?.room?.id === id && s.room.night === isNight(this.hour) && this.shownHome === key) { free(); return; } this.shownHome = key;
+    const s = this.scene; if (!id) { if (s instanceof RoomStage) this.closeStage(); else this.roomRun++; return; } this.homeAt = { x: cx, y: cy }; const free = () => { const { x: cx, y: cy } = this.homeAt; if (this.scene) this.scene.free = Math.abs(cx - .5) + Math.abs(cy - .5) < .02 ? null : { x: cx - Math.min(cx, 1 - cx), y: cy - Math.min(cy, 1 - cy), w: 2 * Math.min(cx, 1 - cx), h: 2 * Math.min(cy, 1 - cy) }; };
+    const v = this.profile.value, mine = !!home && home === (lifeOf(v).home || v.home), key = `${id} ${homeView(home)} ${mine}`; if (s?.room?.id === id && s.room.night === isNight(this.hour) && this.shownHome === key) { free(); return; } if (this.shownHome === key && this.homeRun === this.roomRun) return; /* still on its way */ this.shownHome = key;
     const look = v.story?.look ?? LOOK, me: CastMember[] = mine ? [{ who: 'hero', pose: 'sit', right: 0, ahead: 0, turn: 0 }] : [];
-    void (mine ? this.people() : Promise.resolve(null)).then(cast => this.enter(id, this.hour, cast, me, look, homeView(home))).then(ok => { if (!ok) return; free(); if (mine && this.scene instanceof RoomStage) this.scene.act(isNight(this.hour) ? 'home-stand' : 'home-sit'); }).catch(e => console.warn('room', id, e));
+    const run = this.homeRun = ++this.roomRun;
+    void (mine ? this.people() : Promise.resolve(null)).then(cast => { if (run !== this.roomRun) return false; this.homeRun = run + 1; return this.enter(id, this.hour, cast, me, look, homeView(home)); }).then(ok => { if (!ok) return; this.homeRun = 0; free(); if (mine && this.scene instanceof RoomStage) this.scene.act(isNight(this.hour) ? 'home-stand' : 'home-sit'); }).catch(e => { this.homeRun = 0; console.warn('room', id, e); });
   }
   private async showStory(k: 'scene' | 'card' | 'phone' | 'theory' | 'menu' | 'create', b: Beat | null) {
     if (this.drive) this.leave(); if (k !== 'scene' && k !== 'create') { if (k === 'menu' || k === 'theory') this.closeStage(); this.go(k); return; }
