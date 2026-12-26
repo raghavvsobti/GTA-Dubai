@@ -9,6 +9,10 @@ import type { DriveEvent } from './drive';
  */
 export const EXPLORE = { /** dusk */ hour: 18.1, weather: 'clear' as Weather };
 
+/** The look ahead starts rolling: the car is on its way on Sheikh Zayed Road, under the limit, in a gear that fits. A pedal is needed to keep the speed, so the first seconds have a use for it. */
+export const ROLL = 24;
+export function roll(car: { vx: number; gear: number; spec: { gears: number[]; ev?: boolean } }, v = ROLL) { car.vx = v; car.gear = car.spec.ev ? 1 : Math.max(1, car.spec.gears.length - 1); }
+
 /** May a drive start? Explore mode and the story open without a licence. Every other mode needs the full licence. */
 export const mayStart = (o: { mode: Mode; story?: boolean }, licensed: boolean) => licensed || !!o.story || o.mode === 'explore';
 

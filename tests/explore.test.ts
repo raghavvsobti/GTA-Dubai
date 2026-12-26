@@ -4,7 +4,7 @@ import { tapers } from '../src/core/tapers';
 import { World } from '../src/core/world';
 import { Autopilot } from '../src/game/autopilot';
 import { Drive, type DriveEvent } from '../src/game/drive';
-import { EXPLORE, heard, mapOnly, mayStart } from '../src/game/explore';
+import { EXPLORE, heard, mapOnly, mayStart, ROLL, roll } from '../src/game/explore';
 import type { Mode, Profile } from '../src/game/api';
 import { newProfile } from '../src/game/save';
 import { seenKey, SightBook, type Sight } from '../src/game/sights';
@@ -20,6 +20,23 @@ describe('Explore mode', () => {
     expect(mayStart({ mode: 'explore' }, false)).toBe(true); expect(mayStart({ mode: 'explore' }, true)).toBe(true);
     for (const mode of MODES) { expect(mayStart({ mode }, false), mode).toBe(false); expect(mayStart({ mode }, true), mode).toBe(true); expect(mayStart({ mode, story: true }, false), `${mode} in the story`).toBe(true); }
     expect(EXPLORE.hour).toBeGreaterThan(17.5); expect(EXPLORE.hour).toBeLessThan(18.7); expect(EXPLORE.weather).toBe('clear');
+  });
+
+  test('the look ahead starts rolling on Sheikh Zayed Road, under the limit, and a foot on the pedal keeps the speed', async () => {
+    const m = STORY_MISSIONS.find(q => q.id === 's-one-year')!, g = await loadGraph(), joints = tapers(g), man = JSON.parse(readFileSync('public/world/manifest.json', 'utf8')), have = new Set<string>(man.tiles);
+    const a = g.snap(m.from.x, m.from.y)!, b = g.snap(m.to.x, m.to.y)!, r = g.route(g.leaving(a, b), b)!;
+    const run = async (throttle: number) => {
+      const w = new World(), near = async (x: number, y: number) => { for (let i = Math.floor((x - 700) / 1000); i <= Math.floor((x + 700) / 1000); i++) for (let j = Math.floor((y - 700) / 1000); j <= Math.floor((y + 700) / 1000); j++) { const k = `${i}_${j}`; if (have.has(k) && !w.tiles.has(k)) w.add(await loadTile(k, joints)); } };
+      await near(a.x, a.y); const d = new Drive({ world: w, graph: g, car: 'sunny', mode: 'mission', mission: m, route: r, dest: { x: b.x, y: b.y }, density: 'empty', maxTraffic: 0, seed: 3 }); expect(d.placeAt(g.leaving(a, b))).toBe(true); roll(d.car); d.fill();
+      const limit = d.pos!.edge.speed, at: number[] = []; let hits = 0; for (let n = 1; n <= 600; n++) { d.step(1 / 30, { steer: 0, throttle, brake: 0, handbrake: false }, { wet: 0, night: false }); if (n % 150 === 0) { at.push(d.car.vx); await near(d.car.x, d.car.y); } hits += d.events.filter(e => e.t === 'impact').length; d.events.length = 0; }
+      return { limit, at, hits, on: !!d.pos };
+    };
+    const coast = await run(0), foot = await run(.6);
+    expect(ROLL * 3.6).toBeGreaterThan(70); expect(ROLL * 3.6, `limit ${coast.limit}`).toBeLessThan(coast.limit);
+    // No pedal: the car rolls on in its lane for the first seconds and loses speed. Nothing is hit.
+    expect(coast.at[0] * 3.6, 'after 5 s without a pedal').toBeGreaterThan(55); expect(coast.at[3], 'the car slows without a pedal').toBeLessThan(coast.at[0]); expect(coast.hits).toBe(0); expect(coast.on).toBe(true);
+    // A foot on the pedal keeps it: that is the reason to press.
+    expect(foot.at[3], 'after 20 s with the pedal').toBeGreaterThan(coast.at[3] + 5); expect(foot.at[0] * 3.6).toBeGreaterThan(75); expect(foot.hits).toBe(0);
   });
 
   test('a run with speeding, a red light and a crash changes no score, fine, XP, money, skill or history, and the map is saved', async () => {

@@ -12,7 +12,9 @@ import { CarTile } from './Life';
 
 const SKIES: Weather[] = ['clear', 'clouds', 'overcast', 'drizzle', 'rain', 'storm', 'haze', 'fog', 'dust', 'sandstorm'];
 /** Districts that most people look for first. Every other one is found by its name. */
-const AREAS = ['Downtown Dubai', 'Dubai Marina', 'Palm Jumeirah', 'Deira', 'Al Fahidi', 'Jumeirah', 'Business Bay', 'Al Barsha', 'Dubai Creek Harbour', 'Hatta'];
+const AREAS = ['Downtown Dubai', 'Dubai Marina', 'Palm Jumeirah', 'Deira', 'Al Fahidi', 'Jumeirah', 'Business Bay', 'Al Barsha 1', 'Al Karama', 'Hatta'];
+/** The chip of a district says it the short way. */
+const SHORT: Record<string, string> = { 'Downtown Dubai': 'Downtown' };
 /** What the player chose last, for as long as the page is open. */
 const last: { at: PlacePoint | null; car: string; hour: number; weather: Weather } = { at: null, car: '', hour: EXPLORE.hour, weather: EXPLORE.weather };
 
@@ -20,9 +22,9 @@ const last: { at: PlacePoint | null; car: string; hour: number; weather: Weather
 export function Explore() {
   const { api, tr, fmt, lang, tab } = useUi(), list = useStore(api.sights.list), p = useStore(api.profile), own = p.cars[p.activeCar]?.spec ?? '', moving = tab === 'travel';
   const [at, setAt] = useState<PlacePoint | null>(last.at), [car, setCar] = useState(last.car || own || CARS[0].id), [hour, setHour] = useState(last.hour), [weather, setWeather] = useState<Weather>(last.weather), [q, setQ] = useState('');
-  const areas = useMemo(() => AREAS.map(n => api.search(n, 4).find(r => r.kind === 'district' && r.name === n) ?? api.search(n, 1)[0]).filter((r): r is PlacePoint => !!r), []);
+  const areas = useMemo(() => AREAS.map(n => api.search(n, 40).find(r => r.kind === 'district' && r.name === n)).filter((r): r is PlacePoint => !!r), []);
   const found = useMemo(() => q.trim().length > 1 ? api.search(q, 8) : [], [q]), shown = useMemo(() => q.trim() ? findSights(list, q) : list, [list, q, lang]);
-  const name = (r: PlacePoint) => lang === 'ar' && r.ar || lang === 'hi' && r.hi || r.name, same = (r: PlacePoint) => !!at && at.x === r.x && at.y === r.y, pick = (r: PlacePoint | null) => { last.at = r; setAt(r); };
+  const name = (r: PlacePoint) => lang === 'ar' && r.ar || lang === 'hi' && r.hi || r.kind === 'district' && SHORT[r.name] || r.name, same = (r: PlacePoint) => !!at && at.x === r.x && at.y === r.y, pick = (r: PlacePoint | null) => { last.at = r; setAt(r); };
   const go = () => { Object.assign(last, { car, hour, weather }); void api.explore({ ...(at ? { at } : {}), car, hour, weather }); };
   const place = (s: Sight) => endPoint(s);
   return <Sheet wide title={moving ? 'x_travel' : 'x_title'} foot={<Btn look="go" ic="play" onClick={go}>{at ? `${tr('x_start')}: ${name(at)}` : tr('x_start')}</Btn>}>
