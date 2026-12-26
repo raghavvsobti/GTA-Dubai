@@ -8,6 +8,7 @@ import type { Scene3 } from './scene';
 import { stageFit, type Box, type Free } from './stageFit';
 import { CHASE, liftFor } from './driveFit';
 import { Windscreen } from './rain';
+import { cabin } from './models/materials';
 
 export interface Pose { x: number; y: number; z: number; h: number; pitch: number; roll: number; steer: number }
 const V = new THREE.Vector3(), W = new THREE.Vector3(), clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -39,7 +40,7 @@ export class CarRig {
   /** The right mirror looks down at the rear wheel and the kerb. */ dip = false;
   /** One mirror per frame keeps the cost to a fraction of a view. The medium tier has small mirrors, a shorter view and every second frame. */
   renderMirrors(cockpit: boolean) {
-    const m = this.model; if (!cockpit || !m || !this.mir.length) return; const n = this.turn++; if (!this.s.tier.mirrors && n > 5 && n % 2) return; const k = (this.s.tier.mirrors || n < 6 ? n : n >> 1) % 3, rt = this.mir[k], g = [m.mirrors.centre, m.mirrors.left, m.mirrors.right][k], r = this.s.renderer; g.getWorldPosition(V); const h = this.holder.rotation.y + Math.PI + (k === 1 ? -.16 : k === 2 ? .16 : 0); this.mcam.fov = k ? 30 : 17; this.mcam.aspect = rt.width / rt.height; this.mcam.updateProjectionMatrix(); this.mcam.position.copy(V); if (!k) this.mcam.position.set(this.holder.position.x - Math.cos(this.holder.rotation.y) * m.dims.length * .48, V.y, this.holder.position.z + Math.sin(this.holder.rotation.y) * m.dims.length * .48); this.mcam.lookAt(this.mcam.position.x + Math.cos(h) * 10, this.mcam.position.y - (k === 2 && this.dip ? 4.5 : .25), this.mcam.position.z - Math.sin(h) * 10);
+    cabin.on.value = cockpit ? 1 : 0; /* light inside the car, only in the view from the seat */ const m = this.model; if (!cockpit || !m || !this.mir.length) return; const n = this.turn++; if (!this.s.tier.mirrors && n > 5 && n % 2) return; const k = (this.s.tier.mirrors || n < 6 ? n : n >> 1) % 3, rt = this.mir[k], g = [m.mirrors.centre, m.mirrors.left, m.mirrors.right][k], r = this.s.renderer; g.getWorldPosition(V); const h = this.holder.rotation.y + Math.PI + (k === 1 ? -.16 : k === 2 ? .16 : 0); this.mcam.fov = k ? 30 : 17; this.mcam.aspect = rt.width / rt.height; this.mcam.updateProjectionMatrix(); this.mcam.position.copy(V); if (!k) this.mcam.position.set(this.holder.position.x - Math.cos(this.holder.rotation.y) * m.dims.length * .48, V.y, this.holder.position.z + Math.sin(this.holder.rotation.y) * m.dims.length * .48); this.mcam.lookAt(this.mcam.position.x + Math.cos(h) * 10, this.mcam.position.y - (k === 2 && this.dip ? 4.5 : .25), this.mcam.position.z - Math.sin(h) * 10);
     const old = r.getRenderTarget(), sh = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false; this.holder.visible = !!k && false; r.setRenderTarget(rt); r.clear(); r.render(this.s.scene, this.mcam); r.setRenderTarget(old); r.shadowMap.autoUpdate = sh; this.holder.visible = true;
   }
 }
