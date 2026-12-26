@@ -2,6 +2,9 @@ import type { Lang } from './api';
 
 /** Lines the simulation needs beyond the interface dictionaries. */
 const T = {
+  wx_overcast: ['Clouds are coming in.', 'الغيوم تتجمع.', 'बादल घिर रहे हैं।'], wx_drizzle: ['Light rain. The road is wet, keep more distance.', 'مطر خفيف. الطريق مبلل، اترك مسافة أكبر.', 'हल्की बारिश। सड़क गीली है, ज़्यादा दूरी रखें।'], wx_rain: ['Rain. Double your gap.', 'مطر. ضاعف المسافة بينك وبين السيارة أمامك.', 'बारिश। आगे की गाड़ी से दूरी दोगुनी करें।'], wx_storm: ['Thunderstorm. Slow down and double your gap.', 'عاصفة رعدية. خفف السرعة وضاعف المسافة.', 'गरज के साथ बारिश। धीमे हों और दूरी दोगुनी करें।'],
+  wx_fog: ['Fog. Low beam on, slow down.', 'ضباب. شغّل الضوء المنخفض وخفف السرعة.', 'कोहरा। लो बीम जलाएँ, धीमे हों।'], wx_dust: ['Dust in the air. Slow down and leave more space.', 'غبار في الجو. خفف السرعة واترك مسافة أكبر.', 'हवा में धूल है। धीमे हों और ज़्यादा जगह छोड़ें।'], wx_sandstorm: ['Sandstorm. Slow down, low beam on.', 'عاصفة رملية. خفف السرعة وشغّل الضوء المنخفض.', 'रेत का तूफ़ान। धीमे हों, लो बीम जलाएँ।'],
+  lights_fog: ['You drive in fog without lights. Turn on low beam.', 'تقود في الضباب بلا أضواء. شغّل الضوء المنخفض.', 'आप कोहरे में बिना लाइट चला रहे हैं। लो बीम जलाएँ।'],
   limit_down: ['The limit is {n} now. Ease off.', 'الحد الآن {n}. خفف السرعة.', 'अब सीमा {n} है। रफ़्तार घटाएँ।'],
   limit_ahead: ['The next road has a limit of {n}. Slow down in time.', 'حد الطريق التالي {n}. خفف مبكرًا.', 'अगली सड़क की सीमा {n} है। समय पर धीमे हों।'],
   roundabout_ahead: ['Roundabout ahead. Slow down and give way to the left.', 'دوار أمامك. خفف وأعط الأولوية لمن على يسارك.', 'आगे गोल चक्कर है। धीमे हों और बाईं ओर वालों को रास्ता दें।'],

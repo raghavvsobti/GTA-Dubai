@@ -10,6 +10,7 @@ import type { LifeState, Way } from './life';
 import type { Zones } from '../core/sensors';
 import type { Station } from './play/stations';
 import type { DailyScore, PlayState, Window } from './play/daily';
+import type { SkyState } from './sky/clock';
 import type { LaneAdvice, Maneuver, ManeuverKind } from '../core/guidance';
 
 export type Lang = 'en' | 'ar' | 'hi';
@@ -18,7 +19,7 @@ export type Screen =
   | 'daily' | 'track' | 'out' | 'create' | 'scene' | 'card' | 'phone' | 'theory' | 'settings' | 'driving' | 'paused' | 'results' | 'replay' | 'error';
 export type Mode = 'free' | 'navigate' | 'commute' | 'school' | 'assessment' | 'mission' | 'memory' | 'hazard' | 'parking' | 'explore';
 export type CameraMode = 'cockpit' | 'chase' | 'bonnet' | 'bumper' | 'top' | 'free';
-export type Weather = 'clear' | 'haze' | 'fog' | 'rain' | 'dust' | 'sandstorm';
+export type Weather = 'clear' | 'clouds' | 'overcast' | 'drizzle' | 'rain' | 'storm' | 'haze' | 'fog' | 'dust' | 'sandstorm';
 export type Density = 'empty' | 'light' | 'normal' | 'peak' | 'jam';
 export type Quality = 'auto' | 'low' | 'medium' | 'high' | 'ultra';
 export type InputKind = 'keyboard' | 'touch' | 'gamepad' | 'wheel' | 'tilt';
@@ -93,11 +94,12 @@ export interface Profile {
   /** null = no story, full licence. Saves from before the story have none. */ story?: StoryState | null;
   /** rented home, months and evenings out. home is null while the player rents. Older saves get it in readProfile */ life?: LifeState;
   /** best scores of missions and daily drives. Older saves get it in readProfile */ play?: PlayState;
+  /** the world clock. Older saves get it in readProfile */ sky?: SkyState;
 }
 export interface Settings {
   lang: Lang; voice: boolean; volume: number; /** volume of the radio */ music: number; radio: Station; /** show the car of your best drive */ ghost: boolean; /** the coloured line on the circuit */ trackLine: boolean; units: 'kmh'; quality: Quality; fpsCap: 0 | 30 | 60; textScale: number; colourblind: boolean; reduceMotion: boolean; highContrast: boolean;
   camera: CameraMode; transmission: 'auto' | 'manual'; /** the brake held at a standstill selects R */ holdReverse: boolean; /** parking sensors: beeps and picture, picture only, off */ sensors: 'sound' | 'picture' | 'off'; /** the right mirror shows the rear wheel while you reverse */ mirrorDip: boolean; /** the hint about reversing was shown */ reverseHint: boolean; input: InputKind | 'auto'; steerSensitivity: number; steerDeadzone: number; tiltRange: number; touchLayout: 'wheel' | 'buttons' | 'tilt'; touchSwap: boolean; touchScale: number;
-  keys: Record<Action, string[]>; density: Density; weather: Weather; time: number; timeFlow: boolean; coach: 'full' | 'errors' | 'off'; minimap: 'north' | 'heading'; assists: { abs: boolean; tc: boolean; steer: boolean };
+  keys: Record<Action, string[]>; density: Density; /** auto = it changes by itself */ weather: Weather | 'auto'; /** the hour that stays when time does not move on */ time: number; /** day and night follow the world clock */ timeFlow: boolean; /** settings since the world clock */ skyV: 1; coach: 'full' | 'errors' | 'off'; minimap: 'north' | 'heading'; assists: { abs: boolean; tc: boolean; steer: boolean };
 }
 export type Action = 'throttle' | 'brake' | 'left' | 'right' | 'handbrake' | 'indicatorLeft' | 'indicatorRight' | 'hazard' | 'lights' | 'highBeam' | 'wipers' | 'horn' | 'camera' | 'lookBack' | 'mirrorLeft' | 'mirrorRight' | 'gearUp' | 'gearDown' | 'gearP' | 'gearR' | 'gearN' | 'gearD' | 'seatbelt' | 'pause' | 'map' | 'reset' | 'radioPrev' | 'radioNext';
 

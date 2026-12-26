@@ -1,0 +1,62 @@
+import { describe, expect, test } from 'vitest';
+import { mergeProfiles } from '../server/merge';
+import { checkMission } from '../server/content';
+import type { Weather } from '../src/game/api';
+import { newProfile, readProfile, readSkyWish } from '../src/game/save';
+import { DAY, hourAt, NIGHT, nextHour, readSky, RISE, ROUND, seedOf, SET, START } from '../src/game/sky/clock';
+import { WorldSky, type SkyWish } from '../src/game/sky/live';
+import { badSight, fairSky, isDawn, KINDS, LONG, mixed, plan, rainy, SHORT, spellAt, steadyWet, trafficAir, weatherAt, wetAt, wetKind, wetStep } from '../src/game/sky/weather';
+
+const SEEDS = Array.from({ length: 24 }, (_, i) => seedOf(`player-${i}`)), DAYS = 40, AUTO: SkyWish = { weather: 'auto', time: 16.5, timeFlow: true };
+const all = (f: (seed: number, day: number) => void) => { for (const s of SEEDS) for (let d = 0; d < DAYS; d++) f(s, d); };
+
+describe('the world clock', () => {
+  test('two hours from sunrise to sunset, one hour for the night', () => {
+    expect(DAY).toBe(2 * 3600); expect(NIGHT).toBe(3600); expect(hourAt(0)).toBeCloseTo(RISE); expect(hourAt(DAY)).toBeCloseTo(SET); expect(hourAt(ROUND)).toBeCloseTo(RISE);
+    let light = 0, dark = 0; for (let t = 0; t < ROUND; t++) { const h = hourAt(t); if (h >= RISE && h < SET) light++; else dark++; } expect(light).toBe(7200); expect(dark).toBe(3600);
+  });
+  test('the hour runs on without a jump, through midnight as well', () => { for (let t = 0; t < 2 * ROUND; t += 7) { const d = (hourAt(t + 7) - hourAt(t) + 24) % 24; expect(d).toBeGreaterThan(0); expect(d).toBeLessThan(.03); } });
+  test('the next moment with an hour is found', () => { for (const h of [0, 3, 6.35, 9, 12, 18.35, 18.4, 23.9]) for (const t of [0, 5000, 9000, 123456]) { const n = nextHour(t, h); expect(n).toBeGreaterThanOrEqual(t); expect(n - t).toBeLessThan(ROUND); expect(Math.abs(hourAt(n + .001) - h)).toBeLessThan(.01); } });
+  test('a new game begins on a bright morning', () => { expect(hourAt(START)).toBeCloseTo(8.5); });
+  test('it stands still with dt 0 and during a fixed sky', () => {
+    const w = new WorldSky(); w.load('a', undefined); w.hold(null, AUTO); const t = w.t; for (let i = 0; i < 100; i++) w.step(0, AUTO); expect(w.t).toBe(t); w.step(5, AUTO); expect(w.t).toBe(t + 5);
+    w.hold({ weather: 'fog', hour: 7 }, AUTO); for (let i = 0; i < 100; i++) w.step(1, AUTO); expect(w.t).toBe(t + 5); expect(w.hour).toBe(7); expect(w.now.kind).toBe('fog'); w.hold(null, AUTO); expect(w.hour).toBeCloseTo(hourAt(t + 5));
+  });
+});
+
+describe('the weather', () => {
+  test('spells last 10 to 35 minutes and join without a gap', () => { all((s, d) => { const l = plan(s, d); expect(l[0].from).toBeCloseTo(d ? plan(s, d - 1).at(-1)!.to : -900, 3); l.forEach((q, i) => { const n = q.to - q.from; expect(n).toBeGreaterThanOrEqual(SHORT - .01); expect(n).toBeLessThanOrEqual(LONG + .01); expect(q.fade).toBeGreaterThanOrEqual(60); expect(q.fade).toBeLessThanOrEqual(120); if (i) expect(q.from).toBeCloseTo(l[i - 1].to, 6); }); }); });
+  test('nothing jumps from one second to the next', () => { for (const s of SEEDS.slice(0, 4)) { let a = weatherAt(s, 0); for (let t = 1; t < 6 * ROUND; t++) { const b = weatherAt(s, t); expect(Math.abs(b.rain - a.rain)).toBeLessThan(.04); expect(Math.abs(b.wind - a.wind)).toBeLessThan(.04); if (b.to !== a.to) { expect(b.from).toBe(a.to); expect(a.k).toBe(1); expect(b.k).toBeLessThan(.01); } a = b; } } });
+  test('a cloudy spell every day', () => { all((s, d) => { expect(plan(s, d).some(q => q.kind === 'clouds' || q.kind === 'overcast')).toBe(true); }); });
+  test('rain at the latest every second day, and on the first', () => { all((s, d) => { const has = (n: number) => plan(s, n).some(q => wetKind(q.kind)); expect(has(d)).toBe(rainy(s, d)); expect(has(d) || has(d + 1)).toBe(true); }); for (const s of SEEDS) expect(plan(s, 0).find(q => wetKind(q.kind))!.from).toBeGreaterThan(START); });
+  test('clouds come before rain, dust before a sandstorm, and fog only at dawn', () => {
+    all((s, d) => { const before = d ? plan(s, d - 1).at(-1)! : null; let was = before?.kind ?? 'clear'; for (const q of plan(s, d)) { if (wetKind(q.kind)) expect(was === 'overcast' || wetKind(was)).toBe(true); if (q.kind === 'sandstorm') expect(was).toBe('dust'); if (q.kind === 'fog') { expect(isDawn(hourAt(q.from))).toBe(true); expect(isDawn(hourAt(q.to))).toBe(true); } was = q.kind; } });
+    const s = SEEDS.find(q => plan(q, 3)[0].kind === 'fog' || plan(q, 4)[0].kind === 'fog')!, d = plan(s, 3)[0].kind === 'fog' ? 3 : 4, t = plan(s, d)[0].from + 400; expect(weatherAt(s, t).kind).toBe('fog'); expect(weatherAt(s, t, 14).kind).toBe('haze');
+  });
+  test('mostly fair, and every kind happens', () => { const n = new Map<Weather, number>(); let sum = 0; all((s, d) => { for (const q of plan(s, d)) { n.set(q.kind, (n.get(q.kind) ?? 0) + q.to - q.from); sum += q.to - q.from; } }); for (const k of KINDS) expect(n.get(k) ?? 0, k).toBeGreaterThan(0); const fair = (['clear', 'clouds', 'haze'] as const).reduce((a, k) => a + n.get(k)!, 0) / sum; expect(fair).toBeGreaterThan(.6); expect(fair).toBeLessThan(.9); });
+  test('the same seed gives the same sky, another one another sky', () => { const l = (s: number) => Array.from({ length: 300 }, (_, i) => weatherAt(s, i * 211).kind).join(); expect(l(SEEDS[1])).toBe(l(SEEDS[1])); expect(l(SEEDS[1])).not.toBe(l(SEEDS[2])); expect(spellAt(5, 1e6)).toEqual(spellAt(5, 1e6)); });
+});
+
+describe('wet roads', () => {
+  test('rain wets the road slowly and the sun dries it slowly', () => {
+    let w = 0, n = 0; while (w < .99 && n < 1000) { const q = wetStep(w, 1, 1, 12, 'storm'); expect(q - w).toBeLessThan(.01); w = q; n++; } expect(n).toBeGreaterThan(100); expect(n).toBeLessThan(240);
+    const dry = (h: number) => { let v = 1, k = 0; while (v > 0 && k < 5000) { v = wetStep(v, 1, 0, h, 'clear'); k++; } return k; }; expect(dry(12)).toBeGreaterThan(600); expect(dry(23)).toBeGreaterThan(dry(12) * 1.5);
+  });
+  test('light rain leaves the road wet but not flooded', () => { let w = 0; for (let i = 0; i < 3000; i++) w = wetStep(w, 1, .35, 12, 'drizzle'); expect(w).toBeGreaterThan(.5); expect(w).toBeLessThan(.8); expect(steadyWet('drizzle')).toBeCloseTo(w, 2); expect(steadyWet('storm')).toBe(1); expect(steadyWet('clear')).toBe(0); });
+  test('a save in the middle of rain opens with a wet road', () => { const s = SEEDS[0], q = plan(s, 0).find(k => wetKind(k.kind))!; expect(wetAt(s, q.to)).toBeGreaterThan(.4); expect(wetAt(s, q.from)).toBe(0); });
+  test('traffic is slower and keeps more distance', () => { const f = trafficAir(mixed('fog', 'fog', 1), 0), r = trafficAir(mixed('rain', 'rain', 1), 1), c = trafficAir(mixed('clear', 'clear', 1), 0); expect(c).toEqual({ slow: 0, gap: 0 }); for (const a of [f, r]) { expect(a.slow).toBeGreaterThan(.1); expect(a.slow).toBeLessThan(.6); expect(a.gap).toBeGreaterThan(.4); } expect(badSight('haze')).toBe(false); expect(badSight('drizzle')).toBe(true); });
+});
+
+describe('settings and saves', () => {
+  test('another choice in the settings turns slowly while you drive', () => { const w = new WorldSky(); w.load('a', undefined); const s = { ...AUTO, weather: 'clear' as const }; w.hold(null, s); w.step(1, s); const r = { ...s, weather: 'rain' as const }; w.step(.5, r); expect(w.now.rain).toBeLessThan(.2); let turned = ''; for (let i = 0; i < 40; i++) { w.step(.5, r); if (w.turned) turned = w.turned; } expect(turned).toBe('rain'); expect(w.now.rain).toBeGreaterThan(.5); });
+  test('a fixed hour stays, the weather goes on', () => { const w = new WorldSky(), s = { ...AUTO, timeFlow: false, time: 21 }; w.load('b', undefined); w.hold(null, s); for (let i = 0; i < 50; i++) w.step(60, s); expect(w.hour).toBe(21); expect(w.t).toBeCloseTo(START + 3000); });
+  test('lightning in a thunderstorm only', () => { const w = new WorldSky(), n = (k: Weather) => { const s = { ...AUTO, weather: k }; w.hold(null, s); let c = 0; for (let i = 0; i < 4000; i++) { w.step(.1, s); if (w.flash) { c++; expect(w.flash.dist).toBeGreaterThan(500); expect(w.flash.power).toBeLessThanOrEqual(1); } } return c; }; w.load('c', undefined); expect(n('storm')).toBeGreaterThan(10); expect(n('rain')).toBe(0); });
+  test('an old save loads, and the clock goes on where it was', () => {
+    const p = newProfile('A'), old = { ...p, sky: undefined }; expect(readProfile(JSON.stringify(old))!.sky).toEqual({ v: 1, t: START }); expect(readProfile(JSON.stringify({ ...p, sky: { v: 1, t: 54321 } }))!.sky!.t).toBe(54321); for (const bad of [{ t: 'x' }, { t: -5 }, 7, { t: null }]) expect(readSky(bad).t).toBe(START);
+    const w = new WorldSky(); w.load(p.id, { v: 1, t: 54321 }); w.hold(null, AUTO); expect(w.hour).toBeCloseTo(hourAt(54321)); expect(w.save().t).toBe(54321);
+  });
+  test('two devices keep the later clock', () => { const p = newProfile('A'), a = { ...p, updated: '2026-12-26T10:00:00Z', sky: { v: 1 as const, t: 9000 } }, b = { ...p, updated: '2026-12-26T09:00:00Z', xp: 5, sky: { v: 1 as const, t: 12000 } }; expect(mergeProfiles(p, a, b).sky!.t).toBe(12000); expect(mergeProfiles(p, b, a).sky!.t).toBe(12000); expect(mergeProfiles(p, { ...a, sky: undefined }, b).sky!.t).toBe(12000); });
+  test('the old default becomes weather that changes, a choice stays', () => { expect(readSkyWish({ weather: 'clear' }).weather).toBe('auto'); expect(readSkyWish({}).weather).toBe('auto'); expect(readSkyWish({ weather: 'rain' }).weather).toBe('rain'); expect(readSkyWish({ weather: 'clear', skyV: 1 }).weather).toBe('clear'); expect(readSkyWish({ weather: 'snow' as never }).weather).toBe('auto'); });
+  test('the fair sky of a day is dry, bright and the same for all', () => { for (let d = 20000; d < 20100; d++) { const s = fairSky(d); expect(s).toEqual(fairSky(d)); expect(badSight(s.weather)).toBe(false); expect(s.hour).toBeGreaterThan(8); expect(s.hour).toBeLessThan(17.5); } });
+  test('the server knows every kind of weather', () => { for (const k of KINDS) expect(checkMission({ weather: k }).some(e => e.startsWith('weather'))).toBe(false); });
+});
