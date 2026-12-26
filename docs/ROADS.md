@@ -12,7 +12,7 @@ The photos come from KartaView. The licence is CC BY-SA 4.0. They are a referenc
 
 - Steel rails stand 0.35 m outside the paved shoulder, with a post every 4 m. They open at every ramp and near junctions with streets.
 - Rails are solid. A car that touches one slides along it. Masts and bridge columns are solid too.
-- Concrete barriers stand on bridges, and on the ground where a photo shows them.
+- Concrete barriers stand on bridges, and on the ground where a photo shows them. On Al Khail Road before Al Meydan Street the wall stands on the right (photo 1541055737). Beside the Dubai Mall it also stands along the street under the two storey road (photo 1531479001).
 - Masts replace the lamps of the map data where the median has room for them.
 
 | Masts | Distance | Height | Source |
@@ -40,12 +40,15 @@ Which lane begins or ends is an estimate. The map does not say it. `tests/tapers
 - White dashes are 3 m long with a gap of 6 m. Four photos on Sheikh Zayed Road agree. One photo at Al Satwa (1834524489) reads shorter dashes. The game does not follow it.
 - The yellow line runs along both edges, with a hard shoulder behind it.
 - Motorway asphalt is darker and smoother than before. In five photos asphalt has 0.15 to 0.21 of the brightness of a white line.
-- Wheel tracks, seams and repair patches follow the photos in kind. Their places are invented.
+- Wheel tracks are a little darker than the lane, a faint line of oil runs in the middle, and the asphalt is paler towards the lane lines. Paving joints run along the lane lines, never across a lane. The photos show all of this in kind. Repair patches and the exact places are invented.
 - Orange posts and white bars beside the metro stand only at Sobha Realty station, where a photo shows them.
 
 ## Bridges, viaduct and stations
 
 - Road bridges are smooth box girders of pale grey concrete with a flared column head. Photos 1637366425 and 1721944329 show this type. All bridges use it.
+- The girder is 1.1 to 2.1 m deep. It reads the height of the road and leaves 5.5 m free below it. Where the map puts a road lower than 6.6 m above the ground, less than 5.5 m stays free.
+- A narrow ramp stands on single columns, a wider bridge on pairs. They are about 30 m apart. Columns also stand in the median of a motorway where it is wide enough.
+- The two storey road beside the Dubai Mall has sand coloured concrete, as in photo 1531479001. The game uses this colour within 900 m of the mall. The pattern on the real beams is missing.
 - The metro column has a round shaft and a wide flat head with the red mark. A dark hand rail runs along both edges of the viaduct. Photo 1637366425 shows both. All of the viaduct uses it.
 - Metro halls have a whole gold shell in the middle. Towards both ends grey slats and dark glass stand below the roof, and the belly is pale. Photos of seven stations show this. All halls share one model, so differences between stations are missing.
 
@@ -55,13 +58,17 @@ No palms stand in rows at the edge of a motorway. Behind the rail lie sand, shru
 
 At 1637366425 the ground beside the road and under the viaduct is dry, with low shrubs and no trees. The game follows this within 150 m. Other interchanges keep the satellite green.
 
+Before Business Bay, photo 1834522793 shows a concrete wall on the right with the metro viaduct behind it. The game has the wall there and plants no trees between road and viaduct.
+
 ## Sky by day
 
-Twelve photos show a pale sky, nearly white at the horizon. Damp air and dust make it so. By day the clear weather has this pale band and towers fade with distance. The light on the ground did not change much. Nights are as they were.
+Twelve photos show a pale sky, nearly white at the horizon. Damp air and dust make it so. By day the clear weather has this pale band and towers fade with distance. Beyond about 800 m the towers grow clearly paler. The sun is a little brighter and warmer than before. These values were set by eye. Nights are as they were.
 
 ## Trade Centre tunnel
 
 Photo 1834525721 shows yellow light, a row of round lamps along each side and flag colours on the wall. The painting in the game is our own drawing. The lamp distance of 10 m is an estimate.
+
+Open point: the photo shows four lanes and a wall on both sides of the northbound tube. The map has six lanes there, so the two directions overlap by about 7 m of paving and the game has no wall between them. The wall appears by itself once the map has the right lane count.
 
 ## Direction boards
 

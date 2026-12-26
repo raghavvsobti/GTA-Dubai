@@ -7,7 +7,7 @@ import { barMaterial, thingMaterial, wireMaterial } from './streetMat';
 
 const MODELS = ['rail', 'railEnd', 'railEndL', 'wall', 'fence', 'mast', 'tee', 'bow', 'flex', 'pierShaft', 'pierHead'] as const, LODS = ['near', 'mid', 'far'] as const;
 type Model = typeof MODELS[number];
-const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YZX'), P = new THREE.Vector3(), S = new THREE.Vector3(), WHITE = new THREE.Vector4(1, 1, 1, .5);
+const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YZX'), P = new THREE.Vector3(), S = new THREE.Vector3(), WHITE = new THREE.Vector4(1, 1, 1, .5), SAND = new THREE.Vector4(1.16, .87, .60, .5);
 /** Panels that become one piece far away. */
 const GROUP = 4;
 
@@ -38,13 +38,13 @@ export class Roadside {
   /** Returns false while roads are still being laid out: a few milliseconds a turn, the near ones first. */
   private place(x: number, y: number) {
     const s = this.s, w = s.world, k = Math.min(1.3, .45 + s.tier.props / 1000), far = Math.min(s.tier.radius, 1000 * k), B = this.batch, t0 = performance.now(); let done = true, wires = 0, bars = 0; B.begin();
-    const put = (m: Model, d: number, near: number, mid: number, q: THREE.Matrix4) => B.add(MODELS.indexOf(m) * 3 + (d < near ? 0 : d < mid ? 1 : 2), q, WHITE);
+    const put = (m: Model, d: number, near: number, mid: number, q: THREE.Matrix4, sand = false) => B.add(MODELS.indexOf(m) * 3 + (d < near ? 0 : d < mid ? 1 : 2), q, sand ? SAND : WHITE);
     const list: { e: import('../core/types').Edge; d: number }[] = []; for (const t of w.tiles.values()) if (Math.max(Math.abs(t.ox + 500 - x), Math.abs(t.oy + 500 - y)) < far + 700) for (const e of t.edges) if (e.cls < 8 && (e.cls < 2 || e.lev > 0 || decked(e))) { const n = e.x.length >> 1, d = Math.max(0, Math.hypot(e.x[n] - x, e.y[n] - y) - e.len * .6); if (d < far) list.push({ e, d }); }
     list.sort((a, b) => a.d - b.d);
     for (const { e } of list) {
       if (!w.side.has(e) && performance.now() - t0 > 5) { done = false; continue; } const v = w.side.of(e);
       for (const m of v.masts) { const d = Math.hypot(m.x - x, m.y - y); if (d > far) continue; if (m.kind === 'bow') { put('bow', d, 70 * k, 240 * k, this.mat(m.x, m.y, m.z, m.h)); continue; } const q = m.up / 20; put('mast', d, 60 * k, 260 * k, this.mat(m.x, m.y, m.z, m.h, 0, .6 + .4 * q, q, .6 + .4 * q)); put('tee', d, 90 * k, 260 * k, this.mat(m.x, m.y, m.z + m.up, m.h, 0, q, q, q)); }
-      for (const c of v.columns) { const d = Math.hypot(c.x - x, c.y - y); if (d > far * .8) continue; const H = c.z - c.g, q = Math.min(1, H * .55 / 2.6); put('pierHead', d, 60 * k, 220 * k, this.mat(c.x, c.y, c.z, c.h, 0, 1, q, c.wide / 5.4)); put('pierShaft', d, 60 * k, 220 * k, this.mat(c.x, c.y, c.g - .5, c.h, 0, 1, H + .5 - 2.6 * q + .02, c.wide / 5.4)); }
+      for (const c of v.columns) { const d = Math.hypot(c.x - x, c.y - y); if (d > far * .8) continue; const H = c.z - c.g, q = Math.min(1, H * .55 / 2.6); put('pierHead', d, 60 * k, 220 * k, this.mat(c.x, c.y, c.z, c.h, 0, 1, q, c.wide / 5.4), c.sand); put('pierShaft', d, 60 * k, 220 * k, this.mat(c.x, c.y, c.g - .5, c.h, 0, 1, H + .5 - 2.6 * q + .02, c.wide / 5.4), c.sand); }
       for (const b of v.bars) { const d = Math.hypot(b.x - x, b.y - y); if (d < 260 * k && bars < 260) this.bars.setMatrixAt(bars++, this.mat(b.x, b.y, b.z + .05, b.h, 0, b.len, 1, .42)); }
       for (let i = 0; i < v.flex.length; i += 3) { const d = Math.hypot(v.flex[i] - x, v.flex[i + 1] - y); if (d < 260 * k) put('flex', d, 30 * k, 110 * k, this.mat(v.flex[i], v.flex[i + 1], v.flex[i + 2] + .03, 0)); }
       for (const r of v.rows) this.row(r, x, y, k, far * .75, put);
@@ -53,10 +53,10 @@ export class Roadside {
     B.end(); this.bars.count = bars; this.bars.visible = bars > 0; this.bars.instanceMatrix.needsUpdate = true; this.wire.count = wires; this.wire.visible = wires > 0; this.wire.instanceMatrix.needsUpdate = true; return done;
   }
 
-  private row(r: Row, x: number, y: number, k: number, far: number, put: (m: Model, d: number, near: number, mid: number, q: THREE.Matrix4) => void) {
+  private row(r: Row, x: number, y: number, k: number, far: number, put: (m: Model, d: number, near: number, mid: number, q: THREE.Matrix4, sand?: boolean) => void) {
     const p = r.p, n = p.length / 3, name = r.kind === Side.CONCRETE ? 'wall' : 'rail', flip = r.side < 0;
     // The model faces the traffic on its left, so a row on the left side runs backwards.
-    const panel = (i: number, j: number, d: number, one: number, near: number, mid: number) => { const [a, b] = flip ? [j, i] : [i, j], dx = p[b * 3] - p[a * 3], dy = p[b * 3 + 1] - p[a * 3 + 1], l = Math.hypot(dx, dy); put(name, d, near, mid, this.mat(p[a * 3], p[a * 3 + 1], p[a * 3 + 2], Math.atan2(dy, dx), Math.atan2(p[b * 3 + 2] - p[a * 3 + 2], l), l / one)); };
+    const panel = (i: number, j: number, d: number, one: number, near: number, mid: number) => { const [a, b] = flip ? [j, i] : [i, j], dx = p[b * 3] - p[a * 3], dy = p[b * 3 + 1] - p[a * 3 + 1], l = Math.hypot(dx, dy); put(name, d, near, mid, this.mat(p[a * 3], p[a * 3 + 1], p[a * 3 + 2], Math.atan2(dy, dx), Math.atan2(p[b * 3 + 2] - p[a * 3 + 2], l), l / one), r.sand); };
     for (let i = 0; i < n - 1; i += GROUP) {
       const j = Math.min(n - 1, i + GROUP), m = (i + j) >> 1, d = Math.hypot(p[m * 3] - x, p[m * 3 + 1] - y); if (d > far) continue;
       if (d > 130 * k) { panel(i, j, 1e9, 1, 0, 0); continue; } for (let q = i; q < j; q++) panel(q, q + 1, Math.hypot(p[q * 3] - x, p[q * 3 + 1] - y), 4, 26 * k, 1e8);

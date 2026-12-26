@@ -1,5 +1,6 @@
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { afterAll, expect, test } from 'vitest';
+import { tapers } from '../../src/core/tapers';
 import { World } from '../../src/core/world';
 import { buildManeuvers } from '../../src/core/guidance';
 import { Autopilot } from '../../src/game/autopilot';
@@ -18,10 +19,10 @@ export function shard(i: number) {
   const mine = RUNS.filter((_, k) => k % SHARDS === i), rows = new Map<string, string>();
   afterAll(() => { mkdirSync('test-results', { recursive: true }); writeFileSync(file(i), mine.map(q => rows.get(q.id) ?? `${q.id}: did not finish`).join('\n') + '\n'); const all = readdirSync('test-results').filter(f => /^missions\.\d\.txt$/.test(f)).sort(); writeFileSync('test-results/missions.txt', all.map(f => readFileSync(`test-results/${f}`, 'utf8')).join('')); });
   for (const { m, seed, id } of mine) test(`${id} can be driven to the end`, async () => {
-    const g = await loadGraph(), man = JSON.parse(readFileSync('public/world/manifest.json', 'utf8')), have = new Set<string>(man.tiles), w = new World(); for (const q of man.salik) for (const e of q.edges) g.tolls.set(e, q.name);
+    const g = await loadGraph(), joints = tapers(g), man = JSON.parse(readFileSync('public/world/manifest.json', 'utf8')), have = new Set<string>(man.tiles), w = new World(); for (const q of man.salik) for (const e of q.edges) g.tolls.set(e, q.name);
     const s = [m.from, ...(m.via ?? []), m.to].map(p => g.snap(p.x, p.y)!); s[0] = g.leaving(s[0], s[1]); const r = s.length > 2 ? g.routeVia(s)! : g.route(s[0], s[1])!, b = s.at(-1)!;
     const near = async (x: number, y: number) => {
-      for (let i = Math.floor((x - 700) / 1000); i <= Math.floor((x + 700) / 1000); i++) for (let j = Math.floor((y - 700) / 1000); j <= Math.floor((y + 700) / 1000); j++) { const k = `${i}_${j}`; if (have.has(k) && !w.tiles.has(k)) w.add(await loadTile(k)); }
+      for (let i = Math.floor((x - 700) / 1000); i <= Math.floor((x + 700) / 1000); i++) for (let j = Math.floor((y - 700) / 1000); j <= Math.floor((y + 700) / 1000); j++) { const k = `${i}_${j}`; if (have.has(k) && !w.tiles.has(k)) w.add(await loadTile(k, joints)); }
       for (const k of [...w.tiles.keys()]) { const [i, j] = k.split('_').map(Number); if (Math.hypot(i * 1000 + 500 - x, j * 1000 + 500 - y) > 2600) w.remove(k); }
     };
     await near(s[0].x, s[0].y); const d = new Drive({ world: w, graph: g, car: 'sahra', mode: 'navigate', mission: null, route: r, dest: { x: b.x, y: b.y }, via: m.via, density: m.density ?? 'normal', maxTraffic: CARS, seed }); d.traffic.people = PEOPLE; expect(d.placeAt(s[0])).toBe(true); d.fill();

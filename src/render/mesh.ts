@@ -2,7 +2,7 @@ import earcut from 'earcut';
 import { EF, type Edge, type Tile, type Building } from '../core/types';
 import { laneCentre, terrainAt } from '../core/world';
 import { paints } from '../core/mesh-paint';
-import { deckAt } from '../core/roadside';
+import { deckAt, sandy } from '../core/roadside';
 import { grown } from '../core/tapers';
 
 /** Plain buffers. Built in a worker, uploaded on the main thread. x east, y up, z south, relative to the tile corner. */
@@ -102,7 +102,7 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
   }
 
   function structure(e: Edge, st: Station[], W: number, zAt: (q: Station, l: number) => number) {
-    const Ws = (q: Station, side: number) => side > 0 ? W + grown(e, q.s) : W, tun = !!(e.flags & (EF.TUNNEL | EF.COVERED)), hR = 5.6, inside = Math.hypot(e.x[0] + 1100, e.y[0] + 1700) < 600 ? 2.3 : 2; // the tunnel at the Trade Centre has a painted wall
+    const tint = sandy(e) ? .2 : 0, Ws = (q: Station, side: number) => side > 0 ? W + grown(e, q.s) : W, tun = !!(e.flags & (EF.TUNNEL | EF.COVERED)), hR = 5.6, inside = Math.hypot(e.x[0] + 1100, e.y[0] + 1700) < 600 ? 2.3 : 2; // the tunnel at the Trade Centre has a painted wall
     /** A tunnel roof stays under the ground above it where 4.5 m of air remain. */ const roofAt = (z: number, x: number, y: number) => Math.max(z + 4.5, Math.min(z + hR, terrainAt(t, x, y) - .15));
     for (const side of [-1, 1]) {
       for (let i = 0; i < st.length - 1; i++) {
@@ -113,7 +113,7 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
         if (joins(e, (x0 + x1) / 2 + a.ty * side * .8, (y0 + y1) / 2 - a.tx * side * .8, (a.o + b.o) / 2)) continue;
         const nx = a.ty * side, nz = a.tx * side, th = .35, k = (n: number) => [n, a.s];
         const face = (X0: number, Y0: number, X1: number, Y1: number, lo0: number, lo1: number, hi0: number, hi1: number, sx: number, kind: number) => {
-          const n = [nx * sx, 0, nz * sx], v = wall.count; const F = (x: number, z: number, y: number, s: number, h: number) => wall.v(x, z, -y, n[0], n[1], n[2], { aWall: [kind, s, z - h] });
+          const n = [nx * sx, 0, nz * sx], v = wall.count; const F = (x: number, z: number, y: number, s: number, h: number) => wall.v(x, z, -y, n[0], n[1], n[2], { aWall: [kind > 3.5 ? kind + tint : kind, s, z - h] });
           F(X0, lo0, Y0, a.s, z0); F(X1, lo1, Y1, b.s, z1); F(X1, hi1, Y1, b.s, z1); F(X0, hi0, Y0, a.s, z0);
           if (side * sx > 0) wall.quad(v, v + 1, v + 2, v + 3); else wall.quad(v + 1, v, v + 3, v + 2);
         };
@@ -137,7 +137,7 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
       if (deck) {
         // Box girder: thin edges, sides that curve in, a flat belly. All edges are shared, so the light runs over it without a seam.
         const cut = Math.min(2, W * .3), prof = (D: number) => [[W + .66, -.4], [W - cut * .35, -.40 - (D - .4) * .2], [W - cut * .8, -.4 - (D - .4) * .5], [W - cut, -D]], N = [[.12, -1], [.3, -.95], [.92, -.4], [.7, -.7]], round = (D: number) => { const P = prof(D); return [...P.map(([l, z], j) => [l, z, N[j][0], N[j][1]]), [W - cut, -D, 0, -1], ...[...P.map(([l, z], j) => [-l, z, -N[j][0], N[j][1]]), [-(W - cut), -D, 0, -1]].reverse()]; }, v = wall.count, n = 10;
-        for (const q of [a, b]) for (const [l, z, nl, nz] of round(deckAt(q.o))) { const L = (l > 0 ? l + Ws(q, 1) - W : l) * q.k; wall.v(q.x + q.ty * L, zAt(q, 0) + z, -(q.y - q.tx * L), q.ty * nl, nz, q.tx * nl, { aWall: [4, q.s, 0] }); }
+        for (const q of [a, b]) for (const [l, z, nl, nz] of round(deckAt(q.o))) { const L = (l > 0 ? l + Ws(q, 1) - W : l) * q.k; wall.v(q.x + q.ty * L, zAt(q, 0) + z, -(q.y - q.tx * L), q.ty * nl, nz, q.tx * nl, { aWall: [4 + tint, q.s, 0] }); }
         for (let j = 0; j + 1 < n; j++) { wall.quad(v + j, v + j + 1, v + n + j + 1, v + n + j); } continue;
       }
       // The ceiling in two halves, each with the distance from its wall, where the row of lamps hangs.

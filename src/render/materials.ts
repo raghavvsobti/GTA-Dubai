@@ -137,7 +137,7 @@ bool bit(float f,float b){return mod(floor(f/b+.001),2.)>.5;}`,
  use(t); gB=flatB(t.n.xy)*(hw?.38:1.); if(hw)as=mix(mix(as,newC*dot(as/newC,vec3(.333)),.5),newC,.4)*(1.-.16*patch_); as*=mix(.86+.28*big+.10*(med-.5),1.,hw?.45:0.);
  float lp=fract(x/lw),tr=exp(-pow((abs(lp-.5)-.23)/.09,2.))*inLane,oil=exp(-pow((lp-.5)/.10,2.))*inLane*run;tr*=run;
  if(hw){ /* darker where the wheels run, a faint line of oil in the middle, paler towards the lane lines */ as*=1.-.12*tr-.08*oil*(.4+.6*wn(vec2(s,x*3.),.05))+.07*smoothstep(.34,.5,abs(lp-.5))*inLane+.07*(wn(p,.35)-.5)+.05*(wn(p,2.3)-.5); as*=1.+.10*smoothstep(.1,.5,abs(vR.x)-tot*.5-ex); }
- else as*=1.+(.09+.20*fresh)*tr-.20*oil*(.4+.6*wn(vec2(s,x*3.),.05))+.22*fresh*(wn(p,.35)-.5)+.12*fresh*(wn(p,2.3)-.5);
+ else as*=1.+(.05+.12*fresh)*tr-.11*oil*(.4+.6*wn(vec2(s,x*3.),.05))+.22*fresh*(wn(p,.35)-.5)+.12*fresh*(wn(p,2.3)-.5);
  gRough-=.07*tr;
 #if QUALITY>1
  /* Paving joints: a thin one along each lane line, right beside the dashes, that comes and goes, and one across the whole road where a day of work ended. */
@@ -195,7 +195,7 @@ vec4 ribbon(float x,float y){float n=floor(x/64.);x-=n*64.+14.;if(mod(n,2.)>.5)x
     color: /* glsl */`{ vec3 N=normalize(vWN),Ta=abs(N.y)>.7?vec3(1.,0.,0.):normalize(vec3(N.z,0.,-N.x)),Bi=abs(N.y)>.7?vec3(0.,0.,-1.):vec3(0.,1.,0.); vec2 k=vec2(dot(vLoc,Ta),abs(N.y)>.7?vLoc.z:-vLoc.y); at(k); TX t; vec3 c; float j=0.;
  if(vA.x>.5&&vA.x<1.5){ t=${T('plaster', 'k')}; vec2 g=k/vec2(1.5,1.5);g.x+=.5*mod(floor(g.y),2.);vec2 q=abs(fract(g)-.5),a=fwidth(g);float m=max(smoothstep(.5-.012-a.x,.5-.004,q.x),smoothstep(.5-.012-a.y,.5-.004,q.y));j=m*min(1.,.02/max(max(a.x,a.y),.02)); c=t.c*vec3(.46,.37,.265)*(.92+.16*h21(floor(g))); }
  else if(vA.x>1.5&&vA.x<2.5&&!gl_FrontFacing){ vec2 p=abs(N.y)>.7?vW.xz:k; at(p); t=${T('pavers', 'p')}; c=t.c*vec3(.37,.315,.25)*(.86+.28*wn(p,.09)); } /* a tunnel seen from outside */
- else if(vA.x>3.5){ /* smooth pale concrete of bridges: 4 deck, 5 back of the wall with upright ribs */ t=${T('concrete', 'k')}; c=mix(vec3(.385,.395,.395),t.c*vec3(.375,.385,.385),.28)*(.95+.10*wn(vW.xz+vW.y,.35)); t.n.xy*=.35; t.n.z=mix(t.n.z,.75,.5); c*=1.-.45*smoothstep(-.5,-.95,vWN.y); /* the belly lies in shade that no shadow map holds */ float a=fwidth(vA.y),sj=ln1(abs(mod(vA.y+1.5,12.)-1.5),.03,a); j=.8*sj; if(vA.x>4.5){j=max(j,.6*ln1(abs(fract(vA.y/.45)-.5)*.45,.05,a));} }
+ else if(vA.x>3.5){ /* smooth pale concrete of bridges: 4 deck, 5 back of the wall with upright ribs */ t=${T('concrete', 'k')}; c=mix(vec3(.385,.395,.395),t.c*vec3(.375,.385,.385),.28)*(.95+.10*wn(vW.xz+vW.y,.35)); t.n.xy*=.35; t.n.z=mix(t.n.z,.75,.5); if(fract(vA.x)>.1)c*=vec3(1.16,.87,.60); /* sand coloured bridges of Downtown */ c*=1.-.45*smoothstep(-.5,-.95,vWN.y); /* the belly lies in shade that no shadow map holds */ float a=fwidth(vA.y),sj=ln1(abs(mod(vA.y+1.5,12.)-1.5),.03,a); j=.8*sj; if(vA.x>4.5){j=max(j,.6*ln1(abs(fract(vA.y/.45)-.5)*.45,.05,a));} }
  else { t=${T('concrete', 'k')}; c=t.c*vec3(.40,.375,.33);
   if(vA.x>1.5&&vA.x<2.5){ /* a tunnel from inside. Two pictures show a dark ceiling, a row of round yellow lamps along each side and yellow light */
    float q0=abs(mod(vA.y+5.,10.)-5.);

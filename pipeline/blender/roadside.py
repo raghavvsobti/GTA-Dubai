@@ -11,7 +11,7 @@ from kit import *
 
 globals().update({k: v for k, v in PROPS.items() if k not in globals()})
 ZINC, POST, BOLT = st(0xa9aeb0, .46, .6), st(0x8c8a84, .62, .25), st(0x5c6062, .5, .6)
-CONC, GROOVE = st(0xb4b6b3, .9), st(0x65635d, .95)
+CONC, GROOVE = st(0xb4b6b3, .9, 0, 5), st(0x65635d, .95)
 POLE, DARK, BLACK = st(0xa7aaa8, .5, .45), st(0x4c4a47, .5, .4), st(0x17181a, .6)
 GLOW, AMBER, RED = st(0xfff0d2, .4, 0, 1), st(0xe39a12, .3), st(0xc9351f, .5)
 # W profile, y towards the traffic, from the lower to the upper edge. The top edge is 0.76 m above the road.

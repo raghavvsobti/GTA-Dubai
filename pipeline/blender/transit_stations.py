@@ -9,7 +9,8 @@ Facade kinds of src/render/models/sights/metro.ts: 110 gold shell with glass ban
 from transit_kit import *
 
 GOLD, LINE, DOOR, TILE, HALLG = st(0xb98f4a, .34, .72, 110), st(0xe9e6dd, .55, 0, 111), st(0xc9d2d4, .3, .3, 112), st(0xc6c1b6, .5, 0, 113), st(0x8e9a9c, .4, .4, 114)
-RIM, CONCR, STEELW, DARKS, LIGHT, BLUE, LETTER = st(0xd9c9a4, .38, .55), st(0xcfc9bc, .85, 0, 12), st(0xe4e5e2, .4, .3), st(0x2c3033, .5, .3), st(0xfff0d2, .3, 0, 11), st(0x1c4f9c, .4, .1), st(0xf4f6f6, .4, 0, 11)
+BELLY = st(0x9da3a8, .85, 0, 12)
+RIM, CONCR, STEELW, DARKS, LIGHT, BLUE, LETTER = st(0x74777a, .55, .1), st(0xcfc9bc, .85, 0, 12), st(0xe4e5e2, .4, .3), st(0x2c3033, .5, .3), st(0xfff0d2, .3, 0, 11), st(0x1c4f9c, .4, .1), st(0xf4f6f6, .4, 0, 11)
 class Hall(Model):
     def add(s, vf, style, *a, uv=None, **k):
         """Glass walls get metres along the wall by themselves."""
@@ -45,7 +46,7 @@ def metro_shell(m, L):
         s = e * .80; f = shape(s, .72); P = sg.Polygon([f(a)[1:] for a in A]); cut = P.intersection(sg.box(-20, 0, 20, R + 1.1)).difference(sg.box(-4.98, R - 2.35, 4.98, 30)); X = lambda z: s * (42 + 14 * max(0, (z - 5.6) / 14.9) ** .8) * 1.0
         x0 = X(8); m.add(flat(cut, front(x0, 0) if e > 0 else (lambda u, v: (x0, -u, v))), HALLG, solid=False)
         if L == 0:
-            for y in (-8.4, -5.1, 5.1, 8.4): m.add(box((x0 + e * .1, y, 8.6), (.2, .18, 6.0)), DARKS)
+            for y in (-8.4, -5.1, 5.1, 8.4): z0 = P.intersection(sg.LineString([(y, 0), (y, 11.6)])).bounds[1] + .15; m.add(box((x0 + e * .1, y, (z0 + 11.6) / 2), (.2, .18, 11.6 - z0)), DARKS) # from the belly up
             m.add(box((x0 + e * .12, 0, 7.6), (.2, 17, .22)), DARKS)
     wide = lambda x: shape(max(-1, min(1, x / 50)), .85)(0)[1]; X = np.linspace(-46, 46, (24, 8)[L])
     for e in (-1, 1):
@@ -70,7 +71,7 @@ def metro_shell(m, L):
             m.add((V, F), STEELW, angle=40)
         skin(m, [[(x, y, 19.55 - 3.2 * (x / 52) ** 2) for y in (-.35, .35)][::-1] for x in np.linspace(-44, 44, 13)], LIGHT, closed=False)
     # a concrete tray carries the belly
-    m.add(loft([[(x, y, z) for y, z in ((-5.2, 6.6), (-4.2, 5.62), (4.2, 5.62), (5.2, 6.6))] for x in (-41, 41)]), CONCR, angle=20)
+    m.add(loft([[(x, y, z) for y, z in ((-5.2, 6.6), (-4.2, 5.62), (4.2, 5.62), (5.2, 6.6))] for x in (-41, 41)]), BELLY, angle=20)
     if L == 0: # beside the middle: the name on the bright band
         for e in (1, -1): text(m, 'METRO', 1.15, side(e * 15.08, 12.0), LETTER); text(m, 'مترو', 1.15, side(e * 15.08, 9.9), LETTER)
 
