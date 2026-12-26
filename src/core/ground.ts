@@ -4,7 +4,8 @@ import type { Tile } from './types';
 export const GROUND = { water: 0, green: 1, sand: 2, paved: 3, residential: 4, industrial: 5, airport: 6, pitch: 7, farm: 8, construction: 9, rock: 10, parking: 11, scrub: 12, golf: 13 } as const;
 
 const boxes = new WeakMap<Tile, Float32Array>();
-const inside = (r: ArrayLike<number>, x: number, y: number) => { let c = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > y !== r[j + 1] > y && x < (r[j] - r[i]) * (y - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; return c; };
+/** Is the point inside the ring? Ring = x, y, x, y ... */
+export const inside = (r: ArrayLike<number>, x: number, y: number) => { let c = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > y !== r[j + 1] > y && x < (r[j] - r[i]) * (y - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; return c; };
 
 /** Kind of the ground under a point, in metres of the tile. Land without a shape is sand: that is the desert of the map, and the empty plots of the town. Where shapes lie on each other the last one counts, it is drawn on top. */
 export function groundAt(t: Tile, lx: number, ly: number): number {

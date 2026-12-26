@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { aim, album, fit, PHOTO, photoKey, photosIn } from '../src/game/photos';
+import { aim, album, clear, fit, marks, PHOTO, photoKey, photosIn, shows } from '../src/game/photos';
 import { seenIn, sightRange, type Sight } from '../src/game/sights';
 
 const place = (n: number, x: number, y: number, o: Partial<Sight> = {}): Sight => ({ n, id: `p${n}`, group: '', name: `Place ${n}`, ar: '', hi: '', kind: 'landmark', tags: [], district: '', x, y, h: 100, r: 30, ax: x, ay: y - 60, walk: 0, model: null, status: 'open', checked: '', dated: '', status_src: '', src: '', look: [], ...o });
@@ -27,5 +27,25 @@ describe('photo spots', () => {
   test('the kept picture is small and keeps its shape', () => { expect(fit(3840, 2160)).toEqual([640, 360]); expect(fit(1080, 2340)).toEqual([295, 640]); expect(fit(320, 200)).toEqual([320, 200]); });
   test('without a store in the browser the album keeps the pictures as long as the page', async () => {
     const a = album('test-photos'), b = new Blob(['x'], { type: 'image/jpeg' }); expect(await a.get(3)).toBeNull(); await a.put(3, b); expect(await a.get(3)).toBe(b); await a.clear(); expect(await a.get(3)).toBeNull();
+  });
+
+  describe('the place has to be in the picture', () => {
+    const tower = place(1, 300, 0, { h: 100, r: 30 }), eye = { x: 0, y: 0, z: 3 }, none = () => -Infinity, all = () => true;
+    /** A block of houses between x = 100 and x = 140, as high as given. */
+    const block = (top: number) => (x: number, y: number) => x >= 100 && x <= 140 && Math.abs(y) < 50 ? top : -Infinity;
+    test('a free view counts', () => { expect(shows(tower, eye, 0, all, none)).toBe(true); expect(marks(tower, 5).map(m => Math.round(m.z))).toEqual([20, 40, 60, 80, 100]); });
+    test('a low house in front leaves the upper part in view, a high one hides the place', () => {
+      expect(shows(tower, eye, 0, all, block(12))).toBe(true); expect(shows(tower, eye, 0, all, block(200))).toBe(false);
+      // The line to the top of the tower passes 35 m over the ground at the block: a house of 30 m stays below it, one of 50 m does not.
+      const top = marks(tower, 0).at(-1)!; expect(clear(eye, top, block(30))).toBe(true); expect(clear(eye, top, block(50))).toBe(false);
+    });
+    test('the part that is free has to be inside the frame', () => {
+      // The camera sees up to 30 m at the tower. Behind a house of 30 m only the top is free, and the top is above the frame.
+      const frame = (p: { z: number }) => p.z <= 30; expect(shows(tower, eye, 0, frame, none)).toBe(true); expect(shows(tower, eye, 0, frame, block(30))).toBe(false); expect(shows(tower, eye, 0, () => false, none)).toBe(false);
+    });
+    test('the place is not in its own way, and inside a wide place every picture shows it', () => {
+      const own = (x: number, y: number) => Math.hypot(x - 300, y) < 35 ? 500 : -Infinity; expect(shows(tower, eye, 0, all, own)).toBe(true);
+      const park = place(3, 0, 0, { h: 5, r: 200 }); expect(shows(park, { x: 50, y: 20, z: 3 }, 0, () => false, () => 1000)).toBe(true);
+    });
   });
 });

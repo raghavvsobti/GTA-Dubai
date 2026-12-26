@@ -47,7 +47,8 @@ import { Input } from './input';
 import { FOR_SALE, homeAgain, homeOf, homeView, housed, lifeOf, lived, mayGo, moveTo, newLife, payMonth, settled, wentOut, type LifeState, type Way } from './life';
 import { EXPLORE, heard, leavesMap, mapOnly, mayStart, roll } from './explore';
 import { SideStop } from './story/stop';
-import { aim, album, fit, photoKey, photosIn } from './photos';
+import { aim, album, fit, photoKey, photosIn, shows } from './photos';
+import { inside as inRing } from '../core/ground';
 import { nextHome, Shift, windowFor as shiftWindow } from './shift';
 import { alive, near as stillNear, tried } from './story/still';
 import { SHIFTS } from './content';
@@ -383,6 +384,11 @@ export class Game implements GameApi {
     const d = this.drive, L = this.lang, S = this.s3; if (!d || this.hud.ride) return false; const o = S.p(d.car.x, d.car.y, 0, new THREE.Vector3()), e = S.p(d.car.x + 1, d.car.y, 0, new THREE.Vector3()).sub(o), n = S.p(d.car.x, d.car.y + 1, 0, new THREE.Vector3()).sub(o), v = S.camera.getWorldDirection(new THREE.Vector3());
     const a = aim(this.sights.list.value, { x: d.car.x, y: d.car.y, v: d.car.vx, look: Math.atan2(v.dot(n), v.dot(e)) });
     if (!a.ok) { this.note(a.why === 'turn' ? say(a.turn > 0 ? 'photo_left' : 'photo_right', L, { n: nameIn(a.s, L) }) : say(a.why === 'moving' ? 'photo_stop' : 'photo_far', L), 7); return false; }
+    { // The place has to be in the picture: a part of it inside the frame of the real camera, and no house between.
+      const W = S.world, O = S.p(0, 0, 0, new THREE.Vector3()), ux = S.p(1, 0, 0, new THREE.Vector3()).sub(O), uy = S.p(0, 1, 0, new THREE.Vector3()).sub(O), uz = S.p(0, 0, 1, new THREE.Vector3()).sub(O), c = S.camera.position.clone().sub(O), q = new THREE.Vector3();
+      const roof = (x: number, y: number) => { let top = -Infinity; for (const { t, b } of W.buildingsNear(x, y)) { const X = x - t.ox, Y = y - t.oy; if (X >= b.minx && X <= b.maxx && Y >= b.miny && Y <= b.maxy && inRing(b.rings[0], X, Y)) top = Math.max(top, W.terrain(x, y) + b.h); } return top; };
+      if (!shows(a.s, { x: c.dot(ux), y: c.dot(uy), z: c.dot(uz) }, W.terrain(a.s.x, a.s.y), m => { S.p(m.x, m.y, m.z, q).project(S.camera); return Math.abs(q.x) < .96 && Math.abs(q.y) < .96 && q.z > -1 && q.z < 1; }, roof)) { this.note(say('photo_hidden', L, { n: nameIn(a.s, L) }), 7); return false; }
+    }
     const b = await this.snap(); if (!b) return false; let keep = b;
     try { const im = await createImageBitmap(b), [w, h] = fit(im.width, im.height), cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d')!.drawImage(im, 0, 0, w, h); keep = await new Promise<Blob>(ok => cv.toBlob(q => ok(q ?? b), 'image/jpeg', .85)); } catch { /* the full picture is kept */ }
     await this.shots.put(a.s.n, keep); const p = this.profile.value, k = photoKey(a.s.n); if (!p.discovered.includes(k)) this.profile.patch({ discovered: [...p.discovered, k], updated: new Date().toISOString() });
