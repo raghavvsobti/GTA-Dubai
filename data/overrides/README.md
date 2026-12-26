@@ -15,6 +15,7 @@ Each JSON file here is a list of reviewed corrections. The pipeline applies them
 | landmark | See below |
 | sign | See below |
 | author, date, reason, evidence | Review trail. All four are required |
+| confidence, note | Optional. For a correction that is our own conclusion. `docs/MAP_VALIDATION.md` lists it with the evidence |
 
 ## Limits for a whole road
 

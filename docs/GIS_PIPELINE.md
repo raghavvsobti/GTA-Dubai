@@ -12,6 +12,7 @@
 | `04b_align_lanes.py` | Ramps start at the outer lane and stay level with it until they are clear of it |
 | `04c_bridge_heights.py` | Bridges listed in `data/bridges.json` rise to their published clearance over the water, and their ramps follow at 4.5 % |
 | `04d_raceways.py` | Adds the race tracks listed in `data/raceways.json` behind all roads. Flag `RACEWAY` (512), no routing, no traffic, no limit boards |
+| `04e_clear_crossings.py` | Gives room to crossings where one road passes too low over another |
 | `05_build_tiles.py` | 4,900 tiles of 1 km |
 | `06_build_index.py` | Routing graph, names, places, districts, Salik gates, manifest |
 | `07_build_far.py`, `08_satellite.py` | Horizon ground and Sentinel-2 ground colour |
@@ -36,6 +37,7 @@ OpenStreetMap gives the order of the layers, not the height. Step 04 estimates t
 - A deck stands 7.7 m above a motorway or trunk road. A girder of about 2 m leaves 5.5 m free. The finished map has 7.5 m or more there.
 - Every other deck stands 6.6 m above the road below. This includes decks over ramps and streets over a sunken motorway.
 - Ramps aim for 8.5 %. No road is steeper than 12 %.
+- `04e_clear_crossings.py` repairs places where a road still passes less than 5 m over another one. It moves all roads within 700 m together, by as little as possible. The check of a finished map stops at 4.5 m.
 - `13_rail.py` runs after the roads, so that the metro follows a deck that moved.
 
 ## Race tracks

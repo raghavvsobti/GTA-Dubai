@@ -64,6 +64,24 @@ def steep(world, limit=None):
             g = float((np.maximum(np.abs(np.diff(o)) - .021, 0) / np.maximum(np.hypot(*np.diff(P, axis=0).T), .5)).max(initial=0)); n += g > limit; top = max(top, g)
     return n, top
 
+def low(world, room=4.5):
+    """Places where a road passes less than `room` metres over another one: [(upper, lower, metres)]."""
+    import shapely
+    E = {}
+    for f in sorted((world / "t").glob("*.json.gz")):
+        org = [int(v) * 1000 for v in f.name[:-8].split("_")]
+        for e in read(f)["e"]:
+            if e[0] not in E: P = np.cumsum(np.array(e[12]).reshape(-1, 2), 0) / 50 + org; E[e[0]] = (e[1], e[2], e[11], P, np.cumsum(e[13]) / 50 if e[13] else np.zeros(len(P)))
+    ids = list(E); L = np.array([shapely.LineString(E[i][3]) for i in ids], object); up = np.nonzero([E[i][2] or E[i][4].any() for i in ids])[0]; out = []
+    at = lambda q, c: float(np.interp(shapely.line_locate_point(L[q], c), np.r_[0, np.cumsum(np.hypot(*np.diff(E[ids[q]][3], axis=0).T))], E[ids[q]][4]))
+    a, b = shapely.STRtree(L).query(L[up], predicate="crosses"); a = up[a]
+    for q, t in {(int(x), int(y)) for x, y in zip(np.r_[a, b], np.r_[b, a])}:
+        u, l = E[ids[q]], E[ids[t]]
+        if u[2] <= l[2] or {u[0], u[1]} & {l[0], l[1]}: continue
+        for c in shapely.get_parts(shapely.intersection(L[q], L[t])):
+            if c.geom_type == "Point" and (g := at(q, c) - at(t, c)) < room: out.append((ids[q], ids[t], round(g, 2)))
+    return out
+
 def validate(world=None, base=None):
     w = Path(world or LIVE); m = json.loads((w / "manifest.json").read_text()); h, A = graph(w); bad = []
     def need(ok, what): print("ok  " if ok else "FAIL", what); ok or bad.append(what)
@@ -82,6 +100,7 @@ def validate(world=None, base=None):
     need(wrong == 0, f"tiles and graph agree on {int(seen.sum())} sampled roads")
     from grade import LIMIT
     n, top = steep(w); need(n == 0, f"no road changes its height faster than a ramp of {LIMIT:.0%} ({n} do, steepest {top:.1%})")
+    tight = low(w); need(not tight, f"every road has 4.5 m of room under the road above it ({len(tight)} do not)" + "".join(f" {q}" for q in tight[:5]))
     if base and (Path(base) / "manifest.json").exists():
         o = json.loads((Path(base) / "manifest.json").read_text())["coverage"]
         for k in ("km", "km_main", "km_connected"): need(cov[k] > o[k] * .98, f"{k}: {o[k]} to {cov[k]} (a drop over 2 % stops a release)")
@@ -110,6 +129,15 @@ def build(args):
     c.mkdir(exist_ok=True); shutil.rmtree(STAGE, ignore_errors=True); STAGE.mkdir(parents=True)
     subprocess.run(["bash", str(Path(__file__).with_name("build_all.sh")), "1" if c != CACHE else "4"], check=True, env={**os.environ, "PY": sys.executable, "DD_CACHE": str(c), "DD_WORLD": str(STAGE), "DD_OVERTURE": o, "DD_PLANET": p})
 
+def derived():
+    """Corrections that rest on our own conclusion, not on a clear count or an official page."""
+    out = {}
+    for p in sorted((ROOT / "data" / "overrides").glob("*.json")):
+        for o in json.loads(p.read_text(encoding="utf8")):
+            if o.get("confidence"): out.setdefault((o["reason"], o["confidence"], o.get("note", ""), o["evidence"]), []).append(o)
+    if not out: return []
+    return ["", "### Corrections by our own derivation", ""] + [f"- **{', '.join(dict.fromkeys(o['src'].split('@')[0] for o in q))}, set to {json.dumps(q[0]['set'])}, confidence {c}.** {r} {n} Evidence: {e}" for (r, c, n, e), q in out.items()]
+
 def survey():
     """Lane counts read from dashcam pictures against the map, per road, and the ones nobody has settled."""
     f = ROOT / "data" / "reference" / "lane_survey.csv"
@@ -117,7 +145,7 @@ def survey():
     q = list(csv.DictReader(open(f, encoding="utf8"))); roads = list(dict.fromkeys(r["road"] for r in q)); n = lambda r, k: sum(x["road"] == r and x["result"] == k for x in q)
     return ["", "## Lane counts against dashcam pictures", "", f"The AI agent that builds this map counted the lanes by eye in {len(q)} pictures from KartaView (CC BY-SA 4.0). No person has checked the counts. Every picture is older than the map file. Where the map was edited after the picture, the map stays and the difference goes into the open list. `data/overrides/survey.json` holds the corrections with their pictures and official pages.", "",
             "| Road | Pictures compared | Agree | Corrected | Open |", "|---|--:|--:|--:|--:|"] + [f"| {r} | {sum(x['road'] == r for x in q)} | {n(r, 'agree')} | {n(r, 'corrected')} | {n(r, 'open')} |" for r in roads] + [
-            "", "### Open differences", "", "| Road | Picture | Taken | Lanes seen | Lanes in the map | Way | Way edited |", "|---|---|---|--:|--:|---|---|"] + [f"| {x['road']} | [{x['picture']}]({x['source_url']}) | {x['taken']} | {x['lanes_seen']} | {x['lanes_in_map']} | {x['way']} | {x['map_edited']} |" for x in q if x["result"] == "open"]
+            *derived(), "", "### Open differences", "", "| Road | Picture | Taken | Lanes seen | Lanes in the map | Way | Way edited |", "|---|---|---|--:|--:|---|---|"] + [f"| {x['road']} | [{x['picture']}]({x['source_url']}) | {x['taken']} | {x['lanes_seen']} | {x['lanes_in_map']} | {x['way']} | {x['map_edited']} |" for x in q if x["result"] == "open"]
 
 def report():
     m = json.loads((LIVE / "manifest.json").read_text()); c = read(LIVE / "coverage.json.gz"); v = m["coverage"]; pct = lambda a, b: f"{100 * a / b:.0f} %" if b else "none"; ok = validate(LIVE); rows = sorted(c, key=lambda r: -r["km"]); big = [r for r in rows if r["km"] >= 5]

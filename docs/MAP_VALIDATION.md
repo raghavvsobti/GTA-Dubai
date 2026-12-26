@@ -2,7 +2,7 @@
 
 `pipeline/update.py report` writes this file. Do not edit it by hand.
 
-Map version 2026.12.26b. Automated checks: passed. Sources: Overture Maps 2026-12-16.0, OpenStreetMap planet planet-261221, AWS Terrain Tiles z12.
+Map version 2026.12.26c. Automated checks: passed. Sources: Overture Maps 2026-12-16.0, OpenStreetMap planet planet-261221, AWS Terrain Tiles z12.
 
 **No district has had a check on the ground.** Automated checks prove the data is consistent. They do not prove a road looks this way today. The status `unverified` stays until a person reviews a district in the admin tool.
 
@@ -37,7 +37,11 @@ The AI agent that builds this map counted the lanes by eye in 286 pictures from 
 | Al Ittihad Road | 8 | 2 | 0 | 6 |
 | Sheikh Rashid Road | 13 | 8 | 3 | 2 |
 | Sheikh Zayed Road towards Abu Dhabi | 55 | 42 | 0 | 13 |
-| Sheikh Zayed Road towards Trade Centre | 77 | 55 | 7 | 15 |
+| Sheikh Zayed Road towards Trade Centre | 77 | 55 | 9 | 13 |
+
+### Corrections by our own derivation
+
+- **w497743993, w10550038, w10550044, set to {"lanes": [2, 0]}, confidence medium.** Our derivation. The map counts the two lanes to Umm Hurair Street twice: once on the motorway and once as a road of their own beside it. With six lanes the opposite carriageways overlap. Four fit between the walls, two on the motorway and two beside it. The map edit of 2026-10-28 is newer than the pictures, check again at the next update. Evidence: https://kartaview.org/details/3432077/397 , KartaView picture 1242687089 of 2021-02-22, CC BY-SA 4.0: two lanes, a solid white line, two lanes, then the wall. Four lanes in the whole tube ; https://kartaview.org/details/3432077/398 , KartaView picture 1242687093 of 2021-02-22, CC BY-SA 4.0: the same count at the end of the tunnel ; https://kartaview.org/details/8094857/708 , KartaView picture 1834525641 of 2023-10-28, CC BY-SA 4.0: the same count before the tunnel, walls on both sides ; https://kartaview.org/details/8094857/713 , KartaView picture 1834525721 of 2023-10-28, CC BY-SA 4.0: the same line and both walls inside the tunnel ; OpenStreetMap way 497743993, destination:lanes: lanes 3 and 4 lead to Umm Hurair Street and Oud Maitha Road, the same targets as the road of two lanes that the map draws beside it
 
 ### Open differences
 
@@ -115,8 +119,6 @@ The AI agent that builds this map counted the lanes by eye in 286 pictures from 
 | Sheikh Zayed Road towards Trade Centre | [1695706217](https://kartaview.org/details/6757545/427) | 2023-02-14 | 7 | 6 | w786153391 | 2026-07-02 |
 | Sheikh Zayed Road towards Trade Centre | [1377969401](https://kartaview.org/details/3849785/124) | 2020-03-03 | 7 | 6 | w1559125376 | 2026-09-15 |
 | Sheikh Zayed Road towards Trade Centre | [1377969461](https://kartaview.org/details/3849785/127) | 2020-03-03 | 8 | 6 | w1134794353 | 2026-09-15 |
-| Sheikh Zayed Road towards Trade Centre | [1242687089](https://kartaview.org/details/3432077/397) | 2021-02-22 | 4 | 6 | w10550038 | 2026-10-28 |
-| Sheikh Zayed Road towards Trade Centre | [1242687093](https://kartaview.org/details/3432077/398) | 2021-02-22 | 4 | 6 | w10550044 | 2026-10-28 |
 
 ## Districts with 5 km of road or more (490)
 
