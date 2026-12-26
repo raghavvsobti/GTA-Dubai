@@ -2,7 +2,7 @@ import '../css/explore.css';
 import { useMemo, useState } from 'preact/hooks';
 import type { PlacePoint, Weather } from '../../game/api';
 import { CARS } from '../../game/content';
-import { EXPLORE } from '../../game/explore';
+import { DESERT, EXPLORE } from '../../game/explore';
 import { endPoint, findSights, nameIn, type Sight } from '../../game/sights';
 import { useStore, useUi } from '../ctx';
 import { photoOf } from '../art';
@@ -22,9 +22,9 @@ const last: { at: PlacePoint | null; car: string; hour: number; weather: Weather
 export function Explore() {
   const { api, tr, fmt, lang, tab } = useUi(), list = useStore(api.sights.list), p = useStore(api.profile), own = p.cars[p.activeCar]?.spec ?? '', moving = tab === 'travel';
   const [at, setAt] = useState<PlacePoint | null>(last.at), [car, setCar] = useState(last.car || own || CARS[0].id), [hour, setHour] = useState(last.hour), [weather, setWeather] = useState<Weather>(last.weather), [q, setQ] = useState('');
-  const areas = useMemo(() => AREAS.map(n => api.search(n, 40).find(r => r.kind === 'district' && r.name === n)).filter((r): r is PlacePoint => !!r), []);
+  const areas = useMemo(() => [...AREAS.map(n => api.search(n, 40).find(r => r.kind === 'district' && r.name === n)).filter((r): r is PlacePoint => !!r), DESERT as PlacePoint], []);
   const found = useMemo(() => q.trim().length > 1 ? api.search(q, 8) : [], [q]), shown = useMemo(() => q.trim() ? findSights(list, q) : list, [list, q, lang]);
-  const name = (r: PlacePoint) => lang === 'ar' && r.ar || lang === 'hi' && r.hi || r.kind === 'district' && SHORT[r.name] || r.name, same = (r: PlacePoint) => !!at && at.x === r.x && at.y === r.y, pick = (r: PlacePoint | null) => { last.at = r; setAt(r); };
+  const name = (r: PlacePoint) => lang === 'ar' && r.ar || lang === 'hi' && r.hi || r.kind === 'district' && SHORT[r.name] || r.name, same = (r: PlacePoint) => !!at && at.x === r.x && at.y === r.y, pick = (r: PlacePoint | null) => { last.at = r; setAt(r); /* the sand asks for four driven wheels: the Patrol is set, any other car may be chosen after it */ if (r === DESERT) { last.car = DESERT.car; setCar(DESERT.car); } };
   const go = () => { Object.assign(last, { car, hour, weather }); void api.explore({ ...(at ? { at } : {}), car, hour, weather }); };
   const place = (s: Sight) => endPoint(s);
   return <Sheet wide title={moving ? 'x_travel' : 'x_title'} foot={<Btn look="go" ic="play" onClick={go}>{at ? `${tr('x_start')}: ${name(at)}` : tr('x_start')}</Btn>}>

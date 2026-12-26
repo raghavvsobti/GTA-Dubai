@@ -45,7 +45,7 @@ import { ACHIEVEMENTS, ASSESSMENTS, CARS, GOOD, HAZARDS, JOURNEYS, LESSONS, P, P
 import { bayState, Drive, type DriveEvent } from './drive';
 import { Input } from './input';
 import { FOR_SALE, homeAgain, homeOf, homeView, housed, lifeOf, lived, mayGo, moveTo, newLife, payMonth, settled, wentOut, type LifeState, type Way } from './life';
-import { EXPLORE, heard, mapOnly, mayStart, roll } from './explore';
+import { EXPLORE, heard, leavesMap, mapOnly, mayStart, roll } from './explore';
 import { SideStop } from './story/stop';
 import { aim, album, fit, photoKey, photosIn } from './photos';
 import { nextHome, Shift, windowFor as shiftWindow } from './shift';
@@ -351,7 +351,7 @@ export class Game implements GameApi {
   private remember(p: PlacePoint) { const r = [p, ...this.profile.value.recent.filter(q => q.name !== p.name || Math.hypot(q.x - p.x, q.y - p.y) > 200)].slice(0, 12); this.profile.patch({ recent: r }); }
   private lent = false; private inStory = false;
   /** A delivery shift: a parcel is handed over where the car stands at a door, the goal line counts the parcels and the minutes of the window. */
-  private shift: Shift | null = null; private shiftT = 0;
+  private shift: Shift | null = null; private shiftT = 0; /** the pieces of the map that exist, by their key */ private pieces: Set<string> | null = null;
   private shiftStep(dt: number, d: Drive) { const s = this.shift; if (!s) return; const open = s.left > 0; if (s.step(dt, d.car.x, d.car.y, d.car.vx)) { this.note(say('shift_done', this.lang, { k: s.legs.length, n: s.of }), 6); this.audio.chime(true); this.shiftT = 0; } if (open && s.left <= 0) this.note(say('shift_late', this.lang), 7); if ((this.shiftT -= dt) <= 0) { this.shiftT = 1; this.hud.objective = say('shift_obj', this.lang, { k: s.now, n: s.of, m: Math.ceil(s.left / 60) }); } }
   /** The small stop on the way of a story drive. It is said once after the first seconds and done when the car stands there. Nothing is won. */
   private side: { stop: SideStop; hint: string; done: string; t: number } | null = null;
@@ -544,6 +544,7 @@ export class Game implements GameApi {
   private tick(dt: number, now: number) {
     const scr = this.screen.value, d = this.drive, S = this.s3, blink = now % 700 < 350; this.fpsN++; this.fpsT += dt; if (this.fpsT > 1) { this.hud.fps = Math.round(this.fpsN / this.fpsT); this.fpsN = this.fpsT = 0; } if (scr === 'driving') this.tune(dt); if (this.noticeT > 0 && (this.noticeT -= dt) <= 0) this.hud.notice = '';
     if (d && scr === 'driving' && !this.yard?.result && !this.cardsDue()) {
+      if (this.loose && !this.hud.ride && this.manifest && leavesMap(k => (this.pieces ??= new Set<string>(this.manifest!.tiles)).has(k), d.car.x, d.car.y, d.car.heading, d.car.vx)) { const c = d.car; c.heading += Math.PI; c.vx = c.vy = c.yaw = 0; this.note(say('map_end', this.lang), 7); } // Explore: no ground beyond the last piece of the map
       const ready = S.ready(d.car.x, d.car.y, 60); if (ready) { for (let i = 0; i < WARP && !d.arrived && (!i || this.yard || S.world.edgesNear(d.car.x, d.car.y).length); i++) { const raw = this.auto ? this.auto.controls(dt) : this.input.read(dt, d.car.speed); d.step(dt, raw, { wet: this.wet, night: this.dark() || this.sky.now.kind === 'fog' }); this.lapping(d, dt); this.yard?.step(dt, { wet: this.wet }); if (this.run) { this.run.demo ||= !!this.auto && !query.has('test'); this.run.rec.step(dt, d.t, d.car, d.pos?.edge.speed ?? 0, d.monitor.dist, () => d.monitor.overall().score); } } if (this.yard) this.yardEvents(d); if (this.hud.notice === say('streaming', this.lang)) this.hud.notice = ''; } else this.note(say('streaming', this.lang), 1);
       this.world(d, dt); if (!this.hud.ride) this.sights.drive(dt, { x: d.car.x, y: d.car.y, z: d.car.z, heading: d.car.heading, v: d.car.vx, limit: d.pos?.edge.speed ?? 0, road: d.pos && { cls: d.pos.edge.cls, lane: d.pos.lane } }); const ev = d.events.splice(0); if (ev.length) this.events(ev); if ((this.tripT -= dt) < 0) { this.tripT = 5; this.persistTrip(); } this.sideStep(dt, d); this.shiftStep(dt, d); if (this.inStory && this.drive && this.story.tick(dt * WARP, d.nav && d.route ? 1 - d.nav.now.remaining / Math.max(1, d.route.length) : 0)) this.finish(true, 'arrived');
     }

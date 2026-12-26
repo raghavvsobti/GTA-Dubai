@@ -43,6 +43,7 @@ const T = {
   shift_obj: ['Parcel {k} of {n} · {m} min left', 'الطرد {k} من {n} · بقيت {m} د', 'पार्सल {k} / {n} · {m} मिनट बाक़ी'],
   shift_done: ['Parcel {k} of {n} handed over.', 'سُلّم الطرد {k} من {n}.', 'पार्सल {k} / {n} दे दिया।'],
   shift_late: ['The window is closed. A parcel pays nothing now.', 'انتهت المهلة. الطرد لا يُدفع عنه الآن.', 'समय ख़त्म। अब पार्सल के पैसे नहीं मिलेंगे।'],
+  map_end: ['The map ends here. The car is turned back.', 'هنا تنتهي الخريطة. أُديرت السيارة إلى الخلف.', 'नक़्शा यहाँ ख़त्म होता है। गाड़ी वापस मोड़ दी गई।'],
   need_licence: ['You have no licence yet. Follow the story to the road test.', 'ليست لديك رخصة بعد. تابع القصة حتى اختبار الطريق.', 'आपके पास अभी लाइसेंस नहीं है। कहानी में रोड टेस्ट तक आगे बढ़ें।'],
   road_off: ['Off the road, near {n}', 'خارج الطريق، قرب {n}', 'सड़क से बाहर, {n} के पास'],
 } as const;

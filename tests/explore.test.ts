@@ -4,7 +4,9 @@ import { tapers } from '../src/core/tapers';
 import { World } from '../src/core/world';
 import { Autopilot } from '../src/game/autopilot';
 import { Drive, type DriveEvent } from '../src/game/drive';
-import { EXPLORE, heard, mapOnly, mayStart, ROLL, roll } from '../src/game/explore';
+import { GROUND, groundOf } from '../src/core/ground';
+import { SPECS } from '../src/core/vehicle';
+import { DESERT, EXPLORE, heard, leavesMap, mapOnly, mayStart, ROLL, roll } from '../src/game/explore';
 import type { Mode, Profile } from '../src/game/api';
 import { newProfile } from '../src/game/save';
 import { seenKey, SightBook, type Sight } from '../src/game/sights';
@@ -72,5 +74,22 @@ describe('Explore mode', () => {
       b.load({ total: 99, missing: [], places: Array.from({ length: 99 }, (_, i) => sight(i + 1)) }); b.arrived(last * 3000, 0); return { p: profile.value, last, a }; };
     const x = run(true); expect(x.p.discovered).toContain(seenKey(x.last)); expect(x.p.xp).toBe(0); expect(x.p.money).toBe(100); expect(x.p.achievements).toEqual({}); expect(x.p.level).toBe(1);
     const y = run(false); expect(y.p.discovered).toContain(seenKey(y.last)); expect(y.p.xp).toBeGreaterThan(0); expect(y.p.money).toBeGreaterThan(100); expect(y.p.achievements).toHaveProperty([y.a.name.en]);
+  });
+
+  test('the desert near Al Lahbab: the start is on a road at the sand, the car set for it has four driven wheels', async () => {
+    const g = await loadGraph(), joints = tapers(g), have = new Set<string>(JSON.parse(readFileSync('public/world/manifest.json', 'utf8')).tiles), w = new World(), a = g.snap(DESERT.x, DESERT.y)!;
+    expect(Math.hypot(a.x - DESERT.x, a.y - DESERT.y), 'a road at the start').toBeLessThan(150); expect(SPECS[DESERT.car].drive).toBe('awd'); for (const l of [DESERT.name, DESERT.ar, DESERT.hi]) { expect(l.trim()).toBeTruthy(); expect(l).not.toMatch(/[—–]/); } expect(DESERT.ar).toMatch(/[\u0600-\u06ff]/); expect(DESERT.hi).toMatch(/[\u0900-\u097f]/);
+    for (let i = 28; i <= 30; i++) for (let j = -24; j <= -22; j++) if (have.has(`${i}_${j}`)) w.add(await loadTile(`${i}_${j}`, joints));
+    // Open sand begins within 400 m of the start: a point without a road and without a house around it.
+    let sand = 1e9; for (let dx = -400; dx <= 400; dx += 40) for (let dy = -400; dy <= 400; dy += 40) { const x = a.x + dx, y = a.y + dy; if (groundOf(w.tiles, x, y) === GROUND.sand && !w.edgesNear(x, y).length && !w.buildingsNear(x, y).length) sand = Math.min(sand, Math.hypot(dx, dy)); } expect(sand).toBeLessThan(400);
+  }, 120000);
+  test('the car is turned back before the last piece of the map, in every direction, and never inside the map', () => {
+    const have = new Set<string>(JSON.parse(readFileSync('public/world/manifest.json', 'utf8')).tiles), has = (k: string) => have.has(k);
+    expect(leavesMap(has, DESERT.x, DESERT.y, 0, 20)).toBe(false); expect(leavesMap(has, -2600, -5100, 1, 30)).toBe(false);
+    // East of the desert the map ends. A car that drives east is stopped while it still has ground under it, with 100 m to spare.
+    for (const h of [0, .4, -.4]) { let x = DESERT.x, y = DESERT.y, turned = false; for (let n = 0; n < 4000 && !turned; n++) { if (leavesMap(has, x, y, h, 30)) turned = true; else { x += Math.cos(h) * 10; y += Math.sin(h) * 10; } expect(have.has(`${Math.floor(x / 1000)}_${Math.floor(y / 1000)}`), `ground under the car at ${x.toFixed(0)}, ${y.toFixed(0)}`).toBe(true); }
+      expect(turned, `heading ${h}`).toBe(true); expect(leavesMap(has, x, y, h + Math.PI, 0), 'turned around, the way is free').toBe(false); const ex = x + Math.cos(h) * 100, ey = y + Math.sin(h) * 100; expect(have.has(`${Math.floor(ex / 1000)}_${Math.floor(ey / 1000)}`)).toBe(true); }
+    // Backwards counts too.
+    const gone = (k: string) => !k.startsWith('1_'); expect(leavesMap(gone, 900, 500, 0, 5)).toBe(true); expect(leavesMap(gone, 900, 500, 0, -5)).toBe(false); expect(leavesMap(gone, 2100, 500, 0, -5)).toBe(true);
   });
 });

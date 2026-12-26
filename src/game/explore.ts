@@ -9,6 +9,14 @@ import type { DriveEvent } from './drive';
  */
 export const EXPLORE = { /** dusk */ hour: 18.1, weather: 'clear' as Weather };
 
+/** The sand near Al Lahbab, where the road of the desert safari ends. The car that suits it has four driven wheels. Every car may go, see SAND in src/core/ground.ts. */
+export const DESERT = { name: 'Lahbab desert', ar: 'صحراء لهباب', hi: 'लहबाब रेगिस्तान', x: 29508, y: -22600, kind: 'nature', district: 'Lahbab', car: 'patrol' };
+
+/** The map ends: true when the point `ahead` metres in front of the moving car lies in a piece of the map that does not exist. There the game has no ground, the car is turned back before it. */
+export function leavesMap(has: (key: string) => boolean, x: number, y: number, heading: number, v: number, ahead = 150): boolean {
+  const s = v < 0 ? -1 : 1, px = x + Math.cos(heading) * ahead * s, py = y + Math.sin(heading) * ahead * s; return !has(`${Math.floor(px / 1000)}_${Math.floor(py / 1000)}`);
+}
+
 /** The look ahead starts rolling: the car is on its way on Sheikh Zayed Road, under the limit, in a gear that fits. A pedal is needed to keep the speed, so the first seconds have a use for it. */
 export const ROLL = 24;
 export function roll(car: { vx: number; gear: number; spec: { gears: number[]; ev?: boolean } }, v = ROLL) { car.vx = v; car.gear = car.spec.ev ? 1 : Math.max(1, car.spec.gears.length - 1); }
