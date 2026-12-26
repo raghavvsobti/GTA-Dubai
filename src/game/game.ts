@@ -474,6 +474,7 @@ export class Game implements GameApi {
   private vehicles(d: Drive, dt: number): Block[] { const c = d.car, high = (i: number) => MODELS[i]?.h ?? 2; if ((this.stoodAt -= dt) <= 0) { this.stoodAt = .15; this.stood = this.s3.world.parked.cars(c.x, c.y, 16).map(p => ({ x: p.x, y: p.y, z: p.z, h: p.h, len: p.len, wid: p.wid, high: high(p.model) })); } const l = [...this.stood]; for (const a of d.traffic.agents) if (Math.abs(a.x - c.x) + Math.abs(a.y - c.y) < 20 + a.len) l.push({ x: a.x, y: a.y, z: a.z, h: a.h, len: a.len, wid: a.wid, high: high(a.model) }); return l; }
   /** Reverse gear: picture behind the car, sensors, and the view back on devices without the picture. */
   private box: { x: number; y: number; w: number; h: number } | null = null; private back: RearCam | null = null; private nearT = 0; private stoodT = 0; private around: Sense | null = null; private helper = false;
+  hudFloor(y: number) { if (this.cam) this.cam.floor = y; }
   rearView(box: { x: number; y: number; w: number; h: number } | null) { this.box = box; }
   private reversing(d: Drive, dt: number, on: boolean) {
     const s = this.settings.value, rev = on && d.car.gear < 0 && !this.hud.ride, cam = this.back ??= new RearCam(this.s3), helper = rev && !cam.can && s.camera !== 'top' && s.camera !== 'free'; if (this.helper !== helper) { this.helper = helper; this.cam.back = helper; this.cam.reset(); } this.rig.dip = rev && s.mirrorDip; cam.update(this.rig, d.car, rev, s.camera === 'cockpit' && !this.cam.back, this.dark(), dt);

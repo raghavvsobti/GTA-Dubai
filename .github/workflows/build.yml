@@ -47,6 +47,8 @@ jobs:
       - uses: actions/download-artifact@v5
         with: { name: web, path: dist }
       - run: npm i --no-save $PLAYWRIGHT && npx playwright install --with-deps chromium
+      - run: node tests/e2e/hud.mjs --shots e2e/hud
+        timeout-minutes: 10
       - run: node tests/e2e/drive.mjs --out e2e
         timeout-minutes: 40
       - uses: actions/upload-artifact@v4

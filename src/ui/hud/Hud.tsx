@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { CameraMode } from '../../game/api';
 import { useHud, useRoadNames, useStore, useUi } from '../ctx';
 import { Icon, ManeuverIcon, SKY_ICON } from '../icons';
@@ -17,13 +17,25 @@ const step = (d: number) => d > 950 ? Math.round(d / 100) * 100 : d > 200 ? Math
 
 export function Hud() {
   const { api, tr, input, settings } = useUi(), touch = input === 'touch' || input === 'tilt', ride = useHud(h => h.ride), yard = useHud(h => !!h.yard), over = useHud(h => !!h.yard?.result), rear = useHud(h => !!h.rear?.picture || !!h.rear?.zones), lap = useHud(h => !!h.track), free = useHud(h => !!h.explore);
-  return <main class={`hud ${touch ? 'hud-touch' : ''} ${settings.touchSwap ? 'hud-swap' : ''} ${yard ? 'hud-yard' : ''}`}>
-    {yard ? <Yard /> : !rear && (lap ? <BendSign /> : <Gantry />)}<RearPanel /><Call />
-    <div class="hud-map"><Minimap /><Where /></div>
-    <div class="hud-end"><div class="hud-top">{!ride && !yard && !lap && !free && <Score />}{!ride && <RadioKey />}<button class="tool" aria-label={tr('act_camera')} onClick={() => { const c = CAMERAS[(CAMERAS.indexOf(api.settings.value.camera) + 1) % CAMERAS.length]; api.setCamera(c); }}><Icon n="camera" /></button><button class="tool" aria-label={tr('act_pause')} data-back onClick={() => api.pause()}><Icon n="pause" /></button></div>{lap ? <LapBox /> : <Task />}<Signal />{!ride && <RadioTalk />}</div>
-    <div class="hud-low"><Parking /><Voice /><Road /><Cluster /></div>
-    {touch && !ride && !over && <Touch />}{ride && <RideBar onSkip={() => api.endDrive()} />}
+  const pads = touch && !ride && !over;
+  return <main class={`hud ${touch ? 'hud-touch' : ''} ${pads ? 'hud-pads' : ''} ${settings.touchSwap ? 'hud-swap' : ''} ${yard ? 'hud-yard' : ''}`}>
+    <div class="hud-ahead">{yard ? <Yard /> : !rear && (lap ? <BendSign /> : <Gantry />)}<RearPanel /><Parking /><Voice /></div>{!pads && <Call />}
+    <div class="hud-map"><div class="map-frame"><Minimap /><Road /></div><Where />{pads && <><Call /><RadioTalk /></>}</div>
+    <div class="hud-end"><div class="hud-top">{!ride && !yard && !lap && !free && <Score />}{!ride && <RadioKey />}<button class="tool" aria-label={tr('act_camera')} onClick={() => { const c = CAMERAS[(CAMERAS.indexOf(api.settings.value.camera) + 1) % CAMERAS.length]; api.setCamera(c); }}><Icon n="camera" /></button><button class="tool" aria-label={tr('act_pause')} data-back onClick={() => api.pause()}><Icon n="pause" /></button></div>{lap ? <LapBox /> : <Task />}<Signal />{!ride && !pads && <RadioTalk />}</div>
+    <Low />
+    {pads && <Touch />}{ride && <RideBar onSkip={() => api.endDrive()} />}
   </main>;
+}
+
+/** The bar with speed, limit and gear. In a corner with a keyboard, between the thumbs on a phone. Where it stands in front of the car, the game moves the picture up. */
+function Low() {
+  const { api } = useUi(), el = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const map = el.current?.parentElement?.querySelector('.hud-map'), read = () => { const H = innerHeight; let y = 1; for (const e of [el.current, map]) { const r = e?.getBoundingClientRect(); if (r?.width && r.top > H / 2 && r.left < innerWidth / 2 + H * .24 && r.right > innerWidth / 2 - H * .24) y = Math.min(y, r.top / H); } api.hudFloor(y); };
+    read(); addEventListener('resize', read); const o = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(read); for (const e of [el.current, map]) if (e) o?.observe(e);
+    return () => { removeEventListener('resize', read); o?.disconnect(); api.hudFloor(1); };
+  }, []);
+  return <div class="hud-low" ref={el}><Cluster /></div>;
 }
 
 /** The practice yard: what to do now, then the result. */
@@ -50,10 +62,12 @@ function Gantry() {
   const toward = useHud(h => h.nav?.toward.join('|') ?? ''), lanesKey = useHud(h => { const l = h.nav?.lanes; return l ? `${l.count}${l.good.join()}${l.exitOnly.join()}${l.trust}${l.arrows?.join('/') ?? ''}` : ''; }), own = useHud(h => h.nav?.lanes && h.nav.lanes.count === h.lanes ? h.own : -1);
   const shift = useHud(h => h.nav?.shift ?? 0), urgent = useHud(h => !!h.nav?.shiftUrgent), remaining = useHud(h => h.nav ? step(h.nav.remaining) : 0), eta = useHud(h => h.nav ? Math.max(1, Math.round(h.nav.eta / 60)) : 0);
   const lanes = useMemo(() => nav()?.lanes ?? null, [lanesKey]), [name, second] = useRoadNames()(road);
+  // The full sign shows for four seconds after a change. Between two decisions one line is enough, near the turn it is full again.
+  const fresh = `${state}|${kind}|${road}|${shift}|${dist < 400 ? 0 : dist < 1600 ? 1 : 2}`, [seen, setSeen] = useState(''), slim = seen === fresh && dist >= 400; useEffect(() => { const id = setTimeout(() => setSeen(fresh), 4000); return () => clearTimeout(id); }, [fresh]);
   if (state === 'none') return null;
   if (state !== 'on') return <section class="gantry-nav hang sign nav-plain"><Icon n={state === 'hidden' ? 'lock' : 'restart'} size={22} /><b>{tr(state === 'hidden' ? 'from_memory' : 'off_route')}</b></section>;
   const showLanes = lanes && lanes.count > 1 && dist < 1600;
-  return <section class="gantry-nav hang" aria-live="polite">
+  return <section class={`gantry-nav hang ${slim ? 'nav-slim' : ''}`} aria-live="polite">
     {ref && <div class="exit-tab">{tr('exit_ref', { ref })}</div>}
     <div class="sign nav-sign">
       <ManeuverIcon kind={kind} size={56} />
@@ -61,9 +75,9 @@ function Gantry() {
         <div class="nav-road"><b>{name || (exitNo ? tr('mv_roundabout_n', { n: exitNo }) : tr(`mv_${kind}`))}</b>{second && <span lang={lang === 'ar' ? 'en' : 'ar'} dir={lang === 'ar' ? 'ltr' : 'rtl'}>{second}</span>}</div>
         {kind === 'roundabout' && road && exitNo > 0 && <small>{tr('mv_roundabout_n', { n: exitNo })}</small>}{toward && <small>{tr('toward', { places: fmt.list(toward.split('|').slice(0, 3)) })}</small>}</div>
       {after && after !== 'arrive' && dist < 400 && <div class="nav-after"><small>{tr('then')}</small><ManeuverIcon kind={after} size={26} /></div>}
+      <div class="nav-rest"><span>{fmt.dist(remaining)}</span><span>{fmt.time(eta * 60)}</span></div>
     </div>
     {showLanes && <div class={`nav-lanes ${urgent ? 'nav-urgent' : ''}`}><LaneStrip lanes={lanes} own={own} /><div class="nav-lane-text"><b>{shift ? tr(shift < 0 ? 'move_l' : 'move_r', { n: Math.abs(shift) }) : own >= 0 && lanes.exitOnly[own] ? tr('exit_only') : ''}</b><small class={lanes.trust === 'mapped' ? 'trust' : 'trust trust-est'}>{tr(lanes.trust === 'mapped' ? 'lanes_mapped' : 'lanes_est')}</small></div></div>}
-    <div class="nav-rest"><span>{fmt.dist(remaining)}</span><span>{fmt.time(eta * 60)}</span></div>
   </section>;
 }
 
@@ -78,7 +92,7 @@ function Where() { const district = useHud(h => h.district); return <div class="
 function Road() {
   const { lang } = useUi(), raw = useHud(h => h.road), named = useHud(h => h.roadNamed), ref = useHud(h => h.roadRef), [road, second] = useRoadNames()(raw), other = lang === 'ar' ? 'en' : 'ar';
   if (!road) return null;
-  return <section key={raw} class={`road-plate ${named ? '' : 'road-plain'}`} aria-live="polite">{ref && ref !== road && <span class="ref" dir="ltr">{ref}</span>}<b>{road}</b>{named && second && <span lang={other} dir={other === 'ar' ? 'rtl' : 'ltr'}>{second}</span>}</section>;
+  return <section key={raw} class={`road-plate ${named ? '' : 'road-plain'}`} aria-live="polite"><b>{ref && ref !== road && <><span class="ref" dir="ltr">{ref}</span> </>}{road}</b>{named && second && <span lang={other} dir={other === 'ar' ? 'rtl' : 'ltr'}>{second}</span>}</section>;
 }
 
 /** no comparison at this place */

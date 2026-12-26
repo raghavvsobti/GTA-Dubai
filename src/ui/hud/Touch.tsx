@@ -50,7 +50,7 @@ function Tilt() {
 export function Touch() {
   const { settings } = useUi(), manual = useHud(h => h.manual), yard = useHud(h => !!h.yard), layout = settings.input === 'tilt' ? 'tilt' : settings.touchLayout;
   const small = (a: Action, n: IconName) => <Hold a={a} label={`act_${a}`}><Icon n={n} size={24} /></Hold>;
-  return <div class="touch" dir="ltr" style={{ '--ts': settings.touchScale }}>
+  return <div class="touch" dir="ltr" style={{ '--ts': settings.touchScale / settings.textScale }}>
     <div class="touch-steer">
       {layout === 'wheel' ? <Wheel /> : layout === 'buttons' ? <div class="steer-btns"><Hold a="left" label="act_left" cls="big"><Icon n="back" size={36} /></Hold><Hold a="right" label="act_right" cls="big"><Icon n="chevron" size={36} /></Hold></div> : <Tilt />}
       <div class="touch-ind"><Hold a="indicatorLeft" label="act_indicatorLeft"><svg viewBox="0 0 20 20" width="24" height="24"><path d="M1 10L10 2v5h9v6h-9v5z" fill="currentColor" /></svg></Hold><Hold a="indicatorRight" label="act_indicatorRight"><svg viewBox="0 0 20 20" width="24" height="24"><path d="M19 10L10 2v5H1v6h9v5z" fill="currentColor" /></svg></Hold></div>

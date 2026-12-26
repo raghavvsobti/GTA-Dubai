@@ -174,6 +174,8 @@ export interface GameApi {
   /** Arc-rotate camera: drag in CSS pixels, zoom in wheel or pinch steps (positive = closer). Works on the stage, in replay, when paused and in the outside views. */
   orbit(dx: number, dy: number, zoom?: number): void;
   /** The part of the screen where the picture of the rear camera goes, in CSS pixels. null = no panel. */
+  /** Upper edge of the part of the drive screen that stands in front of the car, 0 to 1. 1 = nothing. The view from behind moves up by what is missing. */
+  hudFloor(y: number): void;
   rearView(box: { x: number; y: number; w: number; h: number } | null): void;
   /** A picture of the 3D view as it is now, without the interface. */
   /** photo = drawn once more for the camera button: 3840 pixels wide on a computer, with the best light and edges whatever the tier */

@@ -6,6 +6,7 @@ import type { Drive } from '../game/drive';
 import type { CarModel } from './models/assemble';
 import type { Scene3 } from './scene';
 import { stageFit, type Box, type Free } from './stageFit';
+import { CHASE, liftFor } from './driveFit';
 import { Windscreen } from './rain';
 
 export interface Pose { x: number; y: number; z: number; h: number; pitch: number; roll: number; steer: number }
@@ -45,6 +46,7 @@ export class CarRig {
 
 /** Six driving views and an arc-rotate camera that orbits a target. */
 export class CameraRig {
+  /** upper edge of the bar that stands in front of the car, part of the screen. 1 = nothing there */ floor = 1; private lift = 0;
   mode: CameraMode = 'chase'; back = false; look = 0; private pos = new THREE.Vector3(); private aim = new THREE.Vector3(); private yaw = 0; private init = false; private shake = 0; private az = -.7; private el = .22; private dist = 6.4; private azT = -.7; private elT = .22; private distT = 6.4; private touched = 0; reduce = false; auto = 0;
   constructor(private s: Scene3) { s.onRebase.push((dx, dy) => { this.pos.x -= dx; this.pos.z += dy; }); }
   reset() { this.init = false; this.arm.reset(); this.short = 1; }
@@ -77,10 +79,11 @@ export class CameraRig {
     else if (this.mode === 'bumper') { local(m.bumperCam, b - this.look, 0); this.fov(66 + v * .15); }
     else if (this.mode === 'top') { c.position.set(H.position.x, H.position.y + 46 + v * .7, H.position.z); c.up.copy(fwd); c.lookAt(H.position.x + fwd.x * (6 + v * .4), H.position.y, H.position.z + fwd.z * (6 + v * .4)); c.up.set(0, 1, 0); this.fov(50); }
     else {
-      const L = m.dims.length, D = L * .95 + 1.9 + v * .035, up = m.dims.height * .95 + .75; let d = h - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); this.yaw = this.init ? this.yaw + d * (1 - Math.exp(-dt * (3.2 + v * .12))) : h; const drag = this.touched > 0 ? 1 : 0; if (this.touched > 0) this.touched -= dt; else { this.azT += (0 - this.azT) * (1 - Math.exp(-dt * 2)); this.elT += (.2 - this.elT) * (1 - Math.exp(-dt * 2)); } void drag; this.az += (this.azT - this.az) * (1 - Math.exp(-dt * 10)); this.el += (this.elT - this.el) * (1 - Math.exp(-dt * 10));
+      const D = CHASE.dist(m.dims.length) + v * .035, up = CHASE.up(m.dims.height); let d = h - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); this.yaw = this.init ? this.yaw + d * (1 - Math.exp(-dt * (3.2 + v * .12))) : h; const drag = this.touched > 0 ? 1 : 0; if (this.touched > 0) this.touched -= dt; else { this.azT += (0 - this.azT) * (1 - Math.exp(-dt * 2)); this.elT += (.2 - this.elT) * (1 - Math.exp(-dt * 2)); } void drag; this.az += (this.azT - this.az) * (1 - Math.exp(-dt * 10)); this.el += (this.elT - this.el) * (1 - Math.exp(-dt * 10));
       const a = this.yaw + b + this.az - this.look * .8, ce = Math.cos(this.el - .2); V.set(H.position.x - Math.cos(a) * D * ce, H.position.y + up + Math.sin(this.el - .2) * D, H.position.z + Math.sin(a) * D * ce); const gz = this.s.world.surface(V.x + this.s.ox, -V.z + this.s.oy, V.y).z + .6; V.y = Math.max(V.y, gz);
       if (!this.init || this.pos.distanceToSquared(V) > 900) this.pos.copy(V); else { this.pos.x = V.x; this.pos.z = V.z; this.pos.y += (V.y - this.pos.y) * (1 - Math.exp(-dt * 8)); } c.position.copy(this.pos);
-      const T = this.at3(W.set(H.position.x, H.position.y + m.dims.height * .8, H.position.z)), P = this.at3(this.pos), e0 = this.el - .2, R = D, q = this.arm.step(T, l => { const e = Math.min(1.45, e0 + l), r = R * Math.cos(e); return { x: T.x - Math.cos(a) * r, y: T.y - Math.sin(a) * r, z: P.z + (Math.sin(e) - Math.sin(e0)) * R }; }, this.solid, dt, !this.init); c.position.set(q.x - this.s.ox, q.z, -(q.y - this.s.oy)); c.up.set(0, 1, 0); const lead = 2.2 - Math.min(2.6, this.arm.lift * 3 + (1 - this.arm.cut) * 2); V.set(H.position.x + Math.cos(a) * lead, H.position.y + m.dims.height * .78, H.position.z - Math.sin(a) * lead); c.lookAt(V); this.fov(56 + v * .22);
+      const T = this.at3(W.set(H.position.x, H.position.y + m.dims.height * .8, H.position.z)), P = this.at3(this.pos), e0 = this.el - .2, R = D, q = this.arm.step(T, l => { const e = Math.min(1.45, e0 + l), r = R * Math.cos(e); return { x: T.x - Math.cos(a) * r, y: T.y - Math.sin(a) * r, z: P.z + (Math.sin(e) - Math.sin(e0)) * R }; }, this.solid, dt, !this.init); c.position.set(q.x - this.s.ox, q.z, -(q.y - this.s.oy)); c.up.set(0, 1, 0); const lead = CHASE.lead - Math.min(2.6, this.arm.lift * 3 + (1 - this.arm.cut) * 2); V.set(H.position.x + Math.cos(a) * lead, H.position.y + m.dims.height * CHASE.look, H.position.z - Math.sin(a) * lead); c.lookAt(V); this.fov(CHASE.fov + v * .22);
+      const want = liftFor({ len: m.dims.length, wid: m.dims.width, h: m.dims.height }, c.aspect, this.floor); this.lift = this.init ? this.lift + (want - this.lift) * (1 - Math.exp(-dt * 4)) : want; if (this.lift > .002) c.setViewOffset(c.aspect * 1000, 1000, 0, this.lift * 1000, c.aspect * 1000, 1000);
     }
     this.init = true; if (this.shake > .01) { c.position.y += Math.sin(performance.now() * .07) * this.shake * .08; c.rotateZ(Math.sin(performance.now() * .05) * this.shake * .01); }
   }
