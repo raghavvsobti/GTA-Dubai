@@ -46,7 +46,7 @@ export function Homes() {
 /** The real room behind a see-through area. A device that cannot show it gets the floor plan. */
 function RoomView({ home }: { home: HomeCard }) {
   const { api } = useUi(), [box, size] = useSize<HTMLDivElement>(), { w } = useLife(), real = hasWebGL() && Object.hasOwn(ROOM_SIZE, home.room);
-  useEffect(() => { const r = box.current?.getBoundingClientRect(); if (r?.width && real) api.room(home.room, (r.left + r.width / 2) / innerWidth, (r.top + r.height / 2) / innerHeight); }, [real, home.room, size.w, size.h]);
+  useEffect(() => { const r = box.current?.getBoundingClientRect(); if (r?.width && real) api.room(home.room, (r.left + r.width / 2) / innerWidth, (r.top + r.height / 2) / innerHeight, home.mine || home.id); }, [real, home.room, home.mine || home.id, size.w, size.h]);
   useEffect(() => () => api.room(null), []);
   return <div class="bay-view" ref={box}><Orbit>{real ? <p class="lf-turn">{w('turn')}</p> : <div class="lf-blue"><Plan step={home.room === 'studio' ? 2 : home.room === 'onebed' ? 3 : home.step} /></div>}</Orbit></div>;
 }

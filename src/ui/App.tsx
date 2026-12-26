@@ -10,6 +10,9 @@ import { LOOK as FIRST_LOOK } from '../game/story/types';
 import { CreateHero, LicenceMoment, Phone, StoryCard, StoryScene, TaskScene } from './story';
 import { Theory } from './screens/Theory';
 import { ErrorScreen, Loading, Onboarding } from './screens/Start';
+import { Daily } from './screens/Daily';
+import { Track } from './screens/Track';
+import { FirstCards } from './play/FirstCards';
 import { Menu } from './screens/Menu';
 import { MapScreen } from './screens/MapScreen';
 import { Missions, School } from './screens/Missions';
@@ -23,13 +26,15 @@ import { Replay } from './screens/Replay';
 import { Sights } from './screens/Sights';
 
 /** Screens Back may return to. Anything else sends the player to the menu. */
-const RETURNABLE = new Set<Screen>(['menu', 'map', 'missions', 'school', 'places', 'garage', 'showroom', 'property', 'out', 'progress', 'settings', 'paused', 'driving']);
+const RETURNABLE = new Set<Screen>(['menu', 'daily', 'track', 'map', 'missions', 'school', 'places', 'garage', 'showroom', 'property', 'out', 'progress', 'settings', 'paused', 'driving']);
 
 /** Screens where the whole view turns the camera, except where a control is. */
 const LOOK = new Set<Screen>(['driving', 'paused', 'replay']);
 
 export function App({ api, root }: { api: GameApi; root: HTMLElement }) {
-  const screen = useStore(api.screen), settings = useStore(api.settings), input = useInput(settings.input), [tab, setTab] = useState(''), [toast, setToast] = useState(''), trail = useRef<Screen[]>([]), [asked, setAsked] = useState(false), account = useStore(api.sync.state), v = useStore(api.story.view), name = useStore(api.profile).name, note = useStore(api.life.state).note, s = api.story;
+  const screen = useStore(api.screen), settings = useStore(api.settings), input = useInput(settings.input), [tab, setTab] = useState(''), [toast, setToast] = useState(''), trail = useRef<Screen[]>([]), [asked, setAsked] = useState(false), account = useStore(api.sync.state), v = useStore(api.story.view), name = api.profile.value.name, note = useStore(api.life.state).note, s = api.story, pro = useStore(api.profile), begun = useRef(false);
+  // The cards before the first drive. A story has an instructor for that.
+  if (screen !== 'loading') begun.current = true; const cards = begun.current && (screen === 'loading' || screen === 'driving') && !pro.play?.cards && !pro.history.length && !v.state;
   const { lang } = settings;
 
   const t = trail.current;
@@ -39,8 +44,8 @@ export function App({ api, root }: { api: GameApi; root: HTMLElement }) {
   useEffect(() => {
     const d = dict(lang), h = document.documentElement; h.lang = lang; root.dir = d.dir; root.lang = lang;
     h.style.setProperty('--text-scale', String(settings.textScale));
-    root.dataset.contrast = String(settings.highContrast); root.dataset.shapes = String(settings.colourblind); root.dataset.still = String(settings.reduceMotion); root.dataset.screen = screen; root.dataset.large = String(settings.textScale > 1.1);
-  }, [settings, screen]);
+    root.dataset.contrast = String(settings.highContrast); root.dataset.shapes = String(settings.colourblind); root.dataset.still = String(settings.reduceMotion); root.dataset.screen = screen; root.dataset.touch = String(input === 'touch' || input === 'tilt'); root.dataset.large = String(settings.textScale > 1.1);
+  }, [settings, screen, input]);
   useEffect(() => { if (screen !== 'onboarding') setAsked(false); }, [screen]);
   useEffect(() => { if (!toast) return; const id = setTimeout(() => setToast(''), 3200); return () => clearTimeout(id); }, [toast]);
 
@@ -56,7 +61,7 @@ export function App({ api, root }: { api: GameApi; root: HTMLElement }) {
 
   const view = () => {
     switch (screen) {
-      case 'loading': return <Loading />; case 'onboarding': return asked || account.mode === 'account' && account.save !== 'expired' ? <Onboarding /> : <Account onDone={played => { setAsked(true); if (played) api.go('menu'); }} onGuest={() => setAsked(true)} />; case 'menu': return <Menu />; case 'map': return <MapScreen />; case 'missions': return <Missions />; case 'school': return <School />;
+      case 'loading': return <Loading />; case 'onboarding': return asked || account.mode === 'account' && account.save !== 'expired' ? <Onboarding /> : <Account onDone={played => { setAsked(true); if (played) api.go('menu'); }} onGuest={() => setAsked(true)} />; case 'menu': return <Menu />; case 'daily': return <Daily />; case 'track': return <Track />; case 'map': return <MapScreen />; case 'missions': return <Missions />; case 'school': return <School />;
       case 'places': return <Sights sights={api.sights} />; case 'garage': return <Garage />; case 'showroom': return <Showroom />; case 'property': return <Homes />; case 'out': return <Out />; case 'progress': return <Progress />; case 'settings': return <Settings />;
       case 'scene': return v.beat?.t === 'task' ? <TaskScene view={v} name={name} onAct={x => s.act(x)} onNext={() => s.next()} onSkipScene={() => s.skipScene()} /> : <StoryScene view={v} name={name} onNext={() => s.next()} onSkipScene={() => s.skipScene()} />; case 'card': return v.beat?.t === 'card' ? <StoryCard beat={v.beat} onNext={() => s.next()} /> : null;
       case 'phone': return <Phone view={v} script={s.script} name={name} onPlay={() => void s.play()} onNext={() => s.next()} onChoose={o => s.choose(o)} onRead={b => s.read(b)} onAnswer={() => s.answer()} onHangUp={() => s.hangUp()} onClose={() => api.go('menu')} />;
@@ -67,6 +72,7 @@ export function App({ api, root }: { api: GameApi; root: HTMLElement }) {
   };
   return <Ctx.Provider value={ui}>
     {LOOK.has(screen) && <Orbit />}{view()}
+    {cards && <FirstCards loading={screen === 'loading'} />}
     {screen === 'driving' && <div class="rotate" role="alert"><Icon n="phone" size={56} /><p>{ui.tr('rotate')}</p></div>}
     <div class="toast-slot" aria-live="polite">{toast && <div class="toast">{toast}</div>}</div>
     {won && <LicenceMoment name={name} look={v.state?.look} day={v.beat?.day} onDone={() => setWon(false)} />}

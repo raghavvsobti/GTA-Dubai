@@ -4,8 +4,11 @@ import { useHud, useRoadNames, useStore, useUi } from '../ctx';
 import { Icon, ManeuverIcon } from '../icons';
 import { Btn, LaneStrip } from '../parts';
 import { CallBar, RideBar, YardPanel } from '../story';
+import { BendSign, LapBox } from './Lap';
 import { Minimap } from './Minimap';
 import { Gears, RearPanel } from './Reverse';
+import { usePlay } from '../play/use';
+import { RadioKey, RadioTalk } from './Radio';
 import { Touch } from './Touch';
 
 const CAMERAS: CameraMode[] = ['cockpit', 'chase', 'bonnet', 'bumper', 'top'];
@@ -13,11 +16,11 @@ const CAMERAS: CameraMode[] = ['cockpit', 'chase', 'bonnet', 'bumper', 'top'];
 const step = (d: number) => d > 950 ? Math.round(d / 100) * 100 : d > 200 ? Math.round(d / 50) * 50 : Math.max(0, Math.round(d / 10) * 10);
 
 export function Hud() {
-  const { api, tr, input, settings } = useUi(), touch = input === 'touch' || input === 'tilt', ride = useHud(h => h.ride), yard = useHud(h => !!h.yard), over = useHud(h => !!h.yard?.result), rear = useHud(h => !!h.rear?.picture || !!h.rear?.zones);
+  const { api, tr, input, settings } = useUi(), touch = input === 'touch' || input === 'tilt', ride = useHud(h => h.ride), yard = useHud(h => !!h.yard), over = useHud(h => !!h.yard?.result), rear = useHud(h => !!h.rear?.picture || !!h.rear?.zones), lap = useHud(h => !!h.track);
   return <main class={`hud ${touch ? 'hud-touch' : ''} ${settings.touchSwap ? 'hud-swap' : ''} ${yard ? 'hud-yard' : ''}`}>
-    {yard ? <Yard /> : !rear && <Gantry />}<RearPanel /><Call />
+    {yard ? <Yard /> : !rear && (lap ? <BendSign /> : <Gantry />)}<RearPanel /><Call />
     <div class="hud-map"><Minimap /><Where /></div>
-    <div class="hud-end"><div class="hud-top">{!ride && !yard && <Score />}<button class="tool" aria-label={tr('act_camera')} onClick={() => { const c = CAMERAS[(CAMERAS.indexOf(api.settings.value.camera) + 1) % CAMERAS.length]; api.setCamera(c); }}><Icon n="camera" /></button><button class="tool" aria-label={tr('act_pause')} data-back onClick={() => api.pause()}><Icon n="pause" /></button></div><Task /><Signal /></div>
+    <div class="hud-end"><div class="hud-top">{!ride && !yard && !lap && <Score />}{!ride && <RadioKey />}<button class="tool" aria-label={tr('act_camera')} onClick={() => { const c = CAMERAS[(CAMERAS.indexOf(api.settings.value.camera) + 1) % CAMERAS.length]; api.setCamera(c); }}><Icon n="camera" /></button><button class="tool" aria-label={tr('act_pause')} data-back onClick={() => api.pause()}><Icon n="pause" /></button></div>{lap ? <LapBox /> : <Task />}<Signal />{!ride && <RadioTalk />}</div>
     <div class="hud-low"><Parking /><Voice /><Road /><Cluster /></div>
     {touch && !ride && !over && <Touch />}{ride && <RideBar onSkip={() => api.endDrive()} />}
   </main>;
@@ -73,9 +76,13 @@ function Road() {
   return <section key={raw} class={`road-plate ${named ? '' : 'road-plain'}`} aria-live="polite">{ref && ref !== road && <span class="ref" dir="ltr">{ref}</span>}<b>{road}</b>{named && second && <span lang={other} dir={other === 'ar' ? 'rtl' : 'ltr'}>{second}</span>}</section>;
 }
 
+/** no comparison at this place */
+const NONE = -1000;
 function Score() {
   const { tr, fmt } = useUi(), score = useHud(h => Math.round(h.score)), graded = useHud(h => h.score >= 0);
-  return graded ? <div class="score"><small>{tr('score')}</small><b>{fmt.num(score)}</b></div> : null;
+  const best = useHud(h => h.best?.score ?? -1), diff = useHud(h => h.best?.diff ?? NONE), { w } = usePlay(); if (!graded) return null;
+  // The same place on the way, never the time: a faster drive shows no plus here.
+  return <div class="score"><small>{tr('score')}</small><b>{fmt.num(score)}</b>{best >= 0 && <span class="score-best" title={w('best')}><small>{w('best')} {fmt.num(Math.round(best))}</small>{diff !== NONE && <b class={diff < 0 ? 'score-less' : ''}><span aria-hidden="true" dir="ltr">{diff > 0 ? '+' : ''}{fmt.num(diff)}</span><span class="sr">{diff ? w(diff > 0 ? 'best_up' : 'best_down', { n: fmt.num(Math.abs(diff)) }) : w('best_same')}</span></b>}</span>}</div>;
 }
 
 /** Speed, limit and the lamps a driver checks on a real dashboard. */

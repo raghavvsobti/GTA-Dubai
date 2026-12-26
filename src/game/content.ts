@@ -1,5 +1,6 @@
 import vehicles from '../../data/vehicles.json';
 import { nameOf } from '../core/models';
+import { dailyMission, dubaiDay } from './play/daily';
 import type { CarSpec, Density, Mission, Mode, PlacePoint, PropertySpec, SkillKey, Weather } from './api';
 
 /** One line about each car. Everything else about it is in data/vehicles.json. */
@@ -95,16 +96,11 @@ export const PARKING: (Mission & { bay: BayKind })[] = [
   ['p-straight', 'straight', 'Drive into a bay', P.karama, 1, 200], ['p-angle', 'angle', 'Angle bay', P.mankhool, 1, 220], ['p-reverse', 'reverse', 'Reverse into a bay', P.jmosque, 1, 260], ['p-parallel', 'parallel', 'Parallel parking', P.burjuman, 2, 320], ['p-tight', 'tight', 'Garage space', P.safa, 2, 340], ['p-mall', 'mall', 'Mall car park', P.moe, 2, 300],
 ].map(([id, bay, title, at, level, reward]) => ({ ...M(id as string, 'parking', title as string, at as PlacePoint, at as PlacePoint, level as number, reward as number, 'A practice bay next to a real street. The bay is ours, not a real marking.', bay === 'reverse' ? ['Stop past the bay', 'Reverse slowly', 'Finish inside the lines'] : ['Line up early', 'Stop inside the lines', 'Hold still for two seconds'], ['Cars beside the bay'], { density: 'empty', time: 10 }), bay: bay as BayKind }));
 
-/** Deterministic picks, so every device shows the same daily drive. */
-export function dayNumber(d = new Date()) { return Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 86400000); }
+/** Every device shows the same daily drive and the same tour of the week. The day ends at midnight in Dubai. */
 export const dayKey = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 export function timed(d = new Date()): Mission[] {
-  const n = dayNumber(d), w = Math.floor((n + 3) / 7), all = Object.values(P), pick = (s: number) => all[Math.abs(Math.imul(s, 2654435761) >> 8) % all.length]; let a = pick(n * 3 + 1), b = pick(n * 7 + 5); for (let i = 0; Math.hypot(a.x - b.x, a.y - b.y) < 3000 || b === P.hatta || a === P.hatta; i++) { a = pick(n * 3 + i); b = pick(n * 7 + i * 3 + 9); }
-  const wx: Weather[] = ['clear', 'haze', 'clear', 'dust', 'clear', 'rain', 'fog']; const tours = [[P.frame, P.museum, P.sail, P.palm], [P.jmosque, P.kite, P.sail, P.jbr], [P.dxb1, P.festival, P.mirdif, P.oasis], [P.burj, P.museum, P.frame, P.dcc]], t = tours[Math.abs(w) % tours.length];
-  return [
-    M(`d-${n}`, 'daily', `${a.name} to ${b.name}`, a, b, 1, 1200, 'Today’s drive. It changes at midnight.', ['Finish with grade B or better'], ['Different weather each day'], { weather: wx[n % 7], time: 7 + n % 13 }),
-    M(`w-${w}`, 'weekly', `Tour: ${t.map(p => p.name).join(', ')}`, t[0], t[3], 2, 3600, 'One tour each week with stops on the way.', ['Visit every stop', 'No critical mistake'], ['A long drive'], { via: t.slice(1, 3) }),
-  ];
+  const n = dubaiDay(d.getTime()), w = Math.floor((n + 3) / 7), tours = [[P.frame, P.museum, P.sail, P.palm], [P.jmosque, P.kite, P.sail, P.jbr], [P.dxb1, P.festival, P.mirdif, P.oasis], [P.burj, P.museum, P.frame, P.dcc]], t = tours[Math.abs(w) % tours.length];
+  return [dailyMission(n), M(`w-${w}`, 'weekly', `Tour: ${t.map(p => p.name).join(', ')}`, t[0], t[3], 2, 3600, 'One tour each week with stops on the way.', ['Visit every stop', 'No critical mistake'], ['A long drive'], { via: t.slice(1, 3) })];
 }
 
 const H = (id: string, name: string, district: string, kind: PropertySpec['kind'], price: number, rent: number, garage: number, x: number, y: number, blurb: string): PropertySpec => ({ id, name, district, kind, price, rent, garage, x, y, blurb });
@@ -126,6 +122,8 @@ export const PROPERTIES: PropertySpec[] = [
 export const MISSIONS = () => [...JOURNEYS, ...ASSESSMENTS, ...HAZARDS, ...PARKING, ...timed()];
 
 /** Which lesson trains which skill. Used for the advice after a drive. */
+/** Where "Drive now" on the first screen leads. */
+export const FIRST_LESSON = 'l-start';
 export const TRAINS: Record<SkillKey, string> = { lane: 'l-lanes', speed: 'l-start', indicator: 'l-change', route: 'l-exit', following: 'l-gap', mirrors: 'l-change', signals: 'l-signals', braking: 'l-start', steering: 'l-lanes', hazard: 'h-cutin', parking: 'p-straight' };
 export const GOOD: Record<SkillKey, string> = { lane: 'You kept your lane well.', speed: 'You held the limit.', indicator: 'You signalled before your moves.', route: 'You followed the route.', following: 'You kept a safe gap.', mirrors: 'You checked your mirrors before moving.', signals: 'You handled every signal correctly.', braking: 'Your braking was smooth.', steering: 'Your steering was calm.', hazard: 'You reacted in time to hazards.', parking: 'You parked inside the lines.' };
 

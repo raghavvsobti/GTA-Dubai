@@ -14,7 +14,7 @@ import { Homes, MonthNote, Out } from '../life';
 import { newLife } from '../../game/life';
 import { Bi } from '../parts';
 import { Icon } from '../icons';
-import { Scene } from '../Scene';
+import { Cover } from '../Cover';
 import { CallBar, CallScreen, CreateHero, Face, LicenceMoment, Phone, RideBar, StoryCard, StoryPlate, StoryScene, TaskScene, YardPanel } from '../story';
 import { CAST } from '../story/Face';
 import { nameOf } from '../story/words';
@@ -81,7 +81,7 @@ export function sampleStory(beat = 'land-scene', look?: Look, script = SAMPLE) {
 
 /** One part of the story interface on its own. */
 export async function mountStory(root: HTMLElement, api: GameApi, q: URLSearchParams, world?: HTMLElement | null) {
-  if (world) render(h(Scene, { dashes: 0 }), world);
+  if (world) render(h(Cover, {}), world);
   root.classList.add('dd'); const part = q.get('story')!, script = q.has('real') ? SCRIPT : SAMPLE, story = sampleStory(q.get('at') ?? script.beats[0].id, undefined, script), name = q.get('name') ?? 'Meera'; if (q.has('failed')) { story.failed = true; story.refresh(); }
   if (q.has('play')) await story.play(); if (q.has('answer')) story.answer(); for (let i = +(q.get('line') ?? 0); i > 0; i--) story.next(); if (q.has('pick')) story.choose(q.get('pick')!);
   api.profile.set({ ...api.profile.value, name, ...(q.has('home') ? { home: null, properties: q.has('own') ? ['deira', 'marina'] : [], money: +(q.get('money') ?? 14200), life: { ...newLife(), home: q.get('home')!, deposit: 780, out: { safari: 2 }, seen: { safari: 0 } } } : {}) }); Object.assign(window, { story });

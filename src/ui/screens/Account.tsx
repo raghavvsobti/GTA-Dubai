@@ -6,7 +6,7 @@ import { useStore, useUi } from '../ctx';
 import { dict, languages } from '../i18n';
 import { Icon, type IconName } from '../icons';
 import { Btn, Seg } from '../parts';
-import { Scene } from '../Scene';
+import { Front } from '../Cover';
 import { check } from './accountRules';
 import { word, type Word } from './accountText';
 
@@ -48,7 +48,7 @@ function Entry({ step, go, user: fixed = '' }: { step: Exclude<Step, 'welcome'>;
 }
 
 const Card = ({ title, children, foot, id }: { title: string; children: ComponentChildren; foot?: ComponentChildren; id?: string }) =>
-  <div class="ob acc-card"><header class="sign ob-sign"><h1 id={id} tabIndex={-1}>{title}</h1></header><div class="ob-body">{children}</div>{foot && <footer class="sheet-foot">{foot}</footer>}</div>;
+  <div class="ob acc-card"><header class="acc-top"><h1 id={id} tabIndex={-1}>{title}</h1></header><div class="ob-body">{children}</div>{foot && <footer class="sheet-foot">{foot}</footer>}</div>;
 
 /** First screen for a new visitor. onDone(true) = a story is loaded. onDone(false) = signed in, but the account is still empty. */
 export function Account({ start = 'welcome', onDone, onGuest }: { start?: Step; onDone: (played: boolean) => void; onGuest: () => void }) {
@@ -56,13 +56,12 @@ export function Account({ start = 'welcome', onDone, onGuest }: { start?: Step; 
   const ask = () => void sync.reach().then(setGone), signed = s.mode === 'account' && s.save !== 'expired' && !s.ask;
   useEffect(ask, []); useEffect(() => { if (signed) onDone(sync.loaded()); }, [signed]);
   useEffect(() => { if (step !== start) title.current?.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true }); }, [step]);
-  return <main class="splash splash-form" ref={title}><Scene dashes={.25} />
-    <Card title={w(step === 'welcome' ? 'title' : step)} foot={<>{step !== 'welcome' && <Btn data-back onClick={() => setStep('welcome')}>{w('back')}</Btn>}<Btn look={step === 'welcome' ? 'plain' : 'quiet'} onClick={onGuest}>{w('guest')}</Btn></>}>
+  return <Front plain><div class="front-slot" ref={title}><Card title={w(step === 'welcome' ? 'title' : step)} foot={<>{step !== 'welcome' && <Btn data-back onClick={() => setStep('welcome')}>{w('back')}</Btn>}<Btn look={step === 'welcome' ? 'plain' : 'quiet'} onClick={onGuest}>{w('guest')}</Btn></>}>
       {step === 'welcome' && <Seg label={dict(lang).name} value={lang} onPick={l => api.settings.patch({ lang: l })} items={languages.map(id => ({ id, label: dict(id).name }))} />}
       {gone && <div class="problem" role="status"><p>{w(gone === 'no_server' ? 'srv_no' : gone === 'setup' ? 'srv_setup' : 'srv_db')}</p><Btn look="quiet" ic="restart" onClick={ask}>{w('retry')}</Btn></div>}
       {step === 'welcome' ? <><p class="acc-lead">{w('lead')}</p><div class="stack"><Btn look="go" ic="plus" onClick={() => setStep('new')}>{w('new')}</Btn><Btn ic="user" onClick={() => setStep('in')}>{w('in')}</Btn></div><p class="hint">{w('guest_d')}</p></> : <Entry step={step} go={setStep} />}
     </Card>
-  </main>;
+  </div></Front>;
 }
 
 // Questions on top of every screen ------------------------------------------------------------------------------------

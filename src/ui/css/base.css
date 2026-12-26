@@ -19,7 +19,7 @@ html { font-size: calc(16px * var(--text-scale, 1)); }
 .dd small { font-size: .875rem; } .dd :where(b) { font-weight: 600; }
 .dd button, .dd input, .dd textarea { font: inherit; color: inherit; letter-spacing: inherit; }
 .dd button { background: none; border: 0; padding: 0; text-align: inherit; cursor: pointer; touch-action: manipulation; }
-.dd :focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+.dd :focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; } /* Fingers need no frame around the chosen button. It comes back with the first key. */ .dd[data-touch='true']:not([data-keys]) :focus-visible:not(input, textarea) { outline: none; }
 /* Content can be in another language than the interface. Each paragraph finds its own direction, the edge stays. */
 .dd[dir='rtl'] { text-align: right; } .dd[dir='rtl'] :where(p, dd) { unicode-bidi: plaintext; } .dd[dir='rtl'] :where(.row-end, .slide output) { text-align: left; }
 .dd .ic { flex: none; } .dd[dir='rtl'] .flip { transform: scaleX(-1); }

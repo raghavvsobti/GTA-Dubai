@@ -1,5 +1,6 @@
 /** Contract between the simulation (src/game) and the interface (src/ui).
  *  The UI never touches three.js or the world. The game never touches the DOM outside its canvas. */
+import type { Circuit } from './play/track';
 import type { SyncApi } from './sync';
 import type { Store } from '../core/store';
 import type { RoadGraph, Route, RouteOptions } from '../core/graph';
@@ -7,12 +8,14 @@ import type { RoomId, StoryApi, StoryState, StoryView, YardTask } from './story/
 import type { SightsApi } from './sights';
 import type { LifeState, Way } from './life';
 import type { Zones } from '../core/sensors';
+import type { Station } from './play/stations';
+import type { DailyScore, PlayState, Window } from './play/daily';
 import type { LaneAdvice, Maneuver, ManeuverKind } from '../core/guidance';
 
 export type Lang = 'en' | 'ar' | 'hi';
 export type Screen =
   | 'loading' | 'onboarding' | 'menu' | 'map' | 'missions' | 'places' | 'garage' | 'showroom' | 'property' | 'school' | 'progress'
-  | 'out' | 'create' | 'scene' | 'card' | 'phone' | 'theory' | 'settings' | 'driving' | 'paused' | 'results' | 'replay' | 'error';
+  | 'daily' | 'track' | 'out' | 'create' | 'scene' | 'card' | 'phone' | 'theory' | 'settings' | 'driving' | 'paused' | 'results' | 'replay' | 'error';
 export type Mode = 'free' | 'navigate' | 'commute' | 'school' | 'assessment' | 'mission' | 'memory' | 'hazard' | 'parking' | 'explore';
 export type CameraMode = 'cockpit' | 'chase' | 'bonnet' | 'bumper' | 'top' | 'free';
 export type Weather = 'clear' | 'haze' | 'fog' | 'rain' | 'dust' | 'sandstorm';
@@ -45,6 +48,9 @@ export interface Hud {
   objective: string; clock: number; fps: number; damage: number; money: number;
   traffic: { x: number; y: number; h: number }[];
   mapReady: boolean; notice: string;
+  /** your best drive of this mission: its final score, and your score minus its score at the same place. null = none, or switched off */ best: null | { score: number; diff: number | null };
+  /** a track day on the circuit, null elsewhere. t = seconds of this lap, null before the first pass of the start line */ track: null | { t: number | null; no: number; last: { time: number; clean: boolean } | null; best: number | null; clean: boolean; /** seconds against your best lap at the same place */ gap: number | null; /** the next bend: metres to its brake point, negative inside the zone, and the speed at its slowest place */ bend: { dist: number; kmh: number; way: 'left' | 'right'; n: number } | null };
+  /** what the radio shows. null = off */ radio: null | { station: Station; line: string; /** the line comes from the traffic of the simulation */ news: boolean };
 }
 
 export interface Mission {
@@ -62,6 +68,10 @@ export interface JourneyResult {
   /** null = not measured on this trip */
   skills: Record<SkillKey, number | null>; overall: number; grade: 'A' | 'B' | 'C' | 'D' | 'Fail'; criticalFail: string | null;
   good: string[]; incidents: Incident[]; practice: string[]; xp: number; reward: number; achievements: string[]; path: number[]; levelUp: boolean; date: string;
+  /** set for the drive of the day */ daily?: DailyScore & { window: Window; /** best score before this drive, null = first time */ was: number | null; days: number };
+  /** your best score of this mission: before this drive, and whether this one is kept as the see-through car */ best?: { was: number | null; saved: boolean };
+  /** the car you drove */ car?: { spec: string; colour: string };
+  /** laps of a track day */ track?: { laps: { time: number; clean: boolean; no: number }[]; best: number | null; was: number | null; name: string; ar: string };
   /** set when the drive belonged to the story */ story?: { beat: string; passed: boolean };
 }
 
@@ -82,13 +92,14 @@ export interface Profile {
   distance: number; discovered: string[]; lastRentDay: string;
   /** null = no story, full licence. Saves from before the story have none. */ story?: StoryState | null;
   /** rented home, months and evenings out. home is null while the player rents. Older saves get it in readProfile */ life?: LifeState;
+  /** best scores of missions and daily drives. Older saves get it in readProfile */ play?: PlayState;
 }
 export interface Settings {
-  lang: Lang; voice: boolean; volume: number; music: number; units: 'kmh'; quality: Quality; fpsCap: 0 | 30 | 60; textScale: number; colourblind: boolean; reduceMotion: boolean; highContrast: boolean;
+  lang: Lang; voice: boolean; volume: number; /** volume of the radio */ music: number; radio: Station; /** show the car of your best drive */ ghost: boolean; /** the coloured line on the circuit */ trackLine: boolean; units: 'kmh'; quality: Quality; fpsCap: 0 | 30 | 60; textScale: number; colourblind: boolean; reduceMotion: boolean; highContrast: boolean;
   camera: CameraMode; transmission: 'auto' | 'manual'; /** the brake held at a standstill selects R */ holdReverse: boolean; /** parking sensors: beeps and picture, picture only, off */ sensors: 'sound' | 'picture' | 'off'; /** the right mirror shows the rear wheel while you reverse */ mirrorDip: boolean; /** the hint about reversing was shown */ reverseHint: boolean; input: InputKind | 'auto'; steerSensitivity: number; steerDeadzone: number; tiltRange: number; touchLayout: 'wheel' | 'buttons' | 'tilt'; touchSwap: boolean; touchScale: number;
   keys: Record<Action, string[]>; density: Density; weather: Weather; time: number; timeFlow: boolean; coach: 'full' | 'errors' | 'off'; minimap: 'north' | 'heading'; assists: { abs: boolean; tc: boolean; steer: boolean };
 }
-export type Action = 'throttle' | 'brake' | 'left' | 'right' | 'handbrake' | 'indicatorLeft' | 'indicatorRight' | 'hazard' | 'lights' | 'highBeam' | 'wipers' | 'horn' | 'camera' | 'lookBack' | 'mirrorLeft' | 'mirrorRight' | 'gearUp' | 'gearDown' | 'gearP' | 'gearR' | 'gearN' | 'gearD' | 'seatbelt' | 'pause' | 'map' | 'reset';
+export type Action = 'throttle' | 'brake' | 'left' | 'right' | 'handbrake' | 'indicatorLeft' | 'indicatorRight' | 'hazard' | 'lights' | 'highBeam' | 'wipers' | 'horn' | 'camera' | 'lookBack' | 'mirrorLeft' | 'mirrorRight' | 'gearUp' | 'gearDown' | 'gearP' | 'gearR' | 'gearN' | 'gearD' | 'seatbelt' | 'pause' | 'map' | 'reset' | 'radioPrev' | 'radioNext';
 
 export interface Progress { stage: string; pct: number }
 export interface CoverageRow { d: string; ar: string; x: number; y: number; status: string; km: number; km_main?: number; km_lanes?: number; km_speed?: number; km_connected?: number }
@@ -106,7 +117,7 @@ export interface GameApi {
   readonly error: Store<string>;
   readonly graph: RoadGraph | null;
   readonly cars: CarSpec[]; readonly properties: PropertySpec[]; readonly missions: Mission[]; readonly lessons: Mission[];
-  readonly manifest: { map_version: string; attribution: string; known: string[]; sources: { name: string; version: string; licence: string }[] } | null;
+  readonly manifest: { /** race tracks of the map */ raceways?: unknown; map_version: string; attribution: string; known: string[]; sources: { name: string; version: string; licence: string }[] } | null;
 
   /** the 99 places of the Places screen */ readonly sights: SightsApi;
   go(s: Screen): void;
@@ -125,8 +136,10 @@ export interface GameApi {
   plan(from: PlacePoint | null, to: PlacePoint, via: PlacePoint[], opt: RouteOptions): Route[];
   previewMission(id: string): Promise<MissionPreview | null>;
   previewTrip(from: PlacePoint | null, to: PlacePoint, route: Route, mode: Mode): MissionPreview;
-  start(o: { mode: Mode; mission?: string; from?: PlacePoint | null; to?: PlacePoint; route?: Route; commute?: string; /** the waiting part of the story */ story?: boolean }): Promise<void>;
+  start(o: { mode: Mode; mission?: string; from?: PlacePoint | null; to?: PlacePoint; route?: Route; commute?: string; /** the waiting part of the story */ story?: boolean; /** a track day */ track?: boolean }): Promise<void>;
   startFree(at?: PlacePoint): Promise<void>;
+  /** The circuit of the map, null while the map has none. */ readonly circuit: Circuit | null;
+  /** A track day: the car waits before the start line. */ startTrack(): Promise<void>;
   resume(): void; pause(): void; endDrive(): void; restart(): void; resetCar(): void;
   readonly clip: Clip;
   /** Plays the last drive from a moment before one mistake, or from the start with -1. */
@@ -145,6 +158,10 @@ export interface GameApi {
   orbit(dx: number, dy: number, zoom?: number): void;
   /** The part of the screen where the picture of the rear camera goes, in CSS pixels. null = no panel. */
   rearView(box: { x: number; y: number; w: number; h: number } | null): void;
+  /** A picture of the 3D view as it is now, without the interface. */
+  snap(): Promise<Blob | null>;
+  /** The three cards before the first drive were shown. */ cardsDone(): void;
+  /** Your best drive of a mission lies on this device. */ hasBest(id: string): boolean;
   /** On the desert ride: from the seat to a camera outside and back. */
   seat?(): void;
   buyCar(spec: string, colour: string): boolean; selectCar(index: number): void; paintCar(index: number, colour: string): void; repairCar(index: number): number;

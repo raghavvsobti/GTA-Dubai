@@ -5,7 +5,8 @@ import type { Screen } from '../game/api';
 const FOCUSABLE = 'button:not(:disabled), input, textarea, a[href], [tabindex="0"]';
 type Way = 'up' | 'down' | 'left' | 'right';
 
-function move(root: HTMLElement, way: Way) {
+function move(page: HTMLElement, way: Way) {
+  const root = top(page);
   const all = [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(e => e.offsetParent && e.tagName !== 'CANVAS'), cur = document.activeElement as HTMLElement | null;
   if (!cur || !all.includes(cur)) { (root.querySelector<HTMLElement>('.btn-go') ?? all[0])?.focus(); return; }
   const c = cur.getBoundingClientRect(), cx = c.left + c.width / 2, cy = c.top + c.height / 2; let best: HTMLElement | null = null, score = Infinity;
@@ -16,13 +17,15 @@ function move(root: HTMLElement, way: Way) {
   }
   best?.focus(); best?.scrollIntoView({ block: 'nearest' });
 }
-const goBack = (root: HTMLElement) => root.querySelector<HTMLElement>('[data-back]')?.click();
+/** A dialog on top of the screen keeps the focus. */
+const top = (root: HTMLElement) => [...root.querySelectorAll<HTMLElement>('[aria-modal="true"]')].at(-1) ?? root;
+const goBack = (root: HTMLElement) => top(root).querySelector<HTMLElement>('[data-back]')?.click();
 const isText = (e: Element | null) => e instanceof HTMLTextAreaElement || (e instanceof HTMLInputElement && e.type !== 'checkbox');
 
 /** While driving the game owns the keys. */
 export function focusNavigation(root: HTMLElement, screen: Store<Screen>) {
-  let before = screen.value; const active = () => before !== 'driving' && screen.value !== 'driving';
-  window.addEventListener('keydown', () => { before = screen.value; }, true);
+  let before = screen.value; const active = () => before !== 'driving' && screen.value !== 'driving' || !!root.querySelector('.first'); // the cards before the first drive
+  window.addEventListener('keydown', () => { before = screen.value; root.dataset.keys = ''; }, true); window.addEventListener('pointerdown', () => { delete root.dataset.keys; }, true);
   window.addEventListener('keydown', e => {
     if (!active() || e.defaultPrevented) return;
     // The game may also answer Escape. Going back waits, and stops if the screen already changed.

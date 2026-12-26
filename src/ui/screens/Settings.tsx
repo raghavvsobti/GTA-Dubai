@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { Action, Settings as S } from '../../game/api';
 import { useStore, useUi } from '../ctx';
+import { STATIONS } from '../../game/play/stations';
+import { usePlay } from '../play/use';
 import { dict, languages, type Key } from '../i18n';
 import { Icon } from '../icons';
 import { Bar, Btn, Empty, Field, Points, Seg, Sheet, Slide, Switch, Tabs } from '../parts';
@@ -9,7 +11,7 @@ import { word } from './accountText';
 
 type Tab = 'general' | 'driving' | 'controls' | 'offline' | 'account' | 'data';
 const TABS: Tab[] = ['general', 'driving', 'controls', 'offline', 'account', 'data'];
-const ACTIONS: Action[] = ['throttle', 'brake', 'left', 'right', 'handbrake', 'indicatorLeft', 'indicatorRight', 'hazard', 'lights', 'highBeam', 'wipers', 'horn', 'seatbelt', 'camera', 'lookBack', 'mirrorLeft', 'mirrorRight', 'gearP', 'gearR', 'gearN', 'gearD', 'gearUp', 'gearDown', 'map', 'reset', 'pause'];
+const ACTIONS: Action[] = ['throttle', 'brake', 'left', 'right', 'handbrake', 'indicatorLeft', 'indicatorRight', 'hazard', 'lights', 'highBeam', 'wipers', 'horn', 'seatbelt', 'camera', 'lookBack', 'mirrorLeft', 'mirrorRight', 'gearP', 'gearR', 'gearN', 'gearD', 'gearUp', 'gearDown', 'radioPrev', 'radioNext', 'map', 'reset', 'pause'];
 
 /** Names for key codes that read badly as they are. */
 export const keyName = (code: string) => code.replace(/^(Key|Digit)/, '').replace('Arrow', '').replace(/(Left|Right)$/, (m, _p, at) => at ? ` ${m}` : m).replace('Control', 'Ctrl').trim();
@@ -32,6 +34,7 @@ function StoryRows() {
 function useOptions() { const { tr } = useUi(); return <T extends string | number>(ids: readonly T[], prefix: string) => ids.map(id => ({ id, label: tr(`${prefix}_${id}` as Key) })); }
 
 function General({ s, set }: P) {
+  const { w } = usePlay();
   const { tr, fmt } = useUi(), opts = useOptions(), pct = (n: number) => `${fmt.num(n * 100)}%`;
   return <>
     <Field label={tr('s_lang')} stack><Seg label={tr('s_lang')} value={s.lang} onPick={lang => set({ lang })} items={languages.map(id => ({ id, label: dict(id).name }))} /></Field>
@@ -43,6 +46,7 @@ function General({ s, set }: P) {
     <Field label={tr('s_fps')}><Seg label={tr('s_fps')} value={s.fpsCap} onPick={fpsCap => set({ fpsCap })} items={opts([30, 60, 0] as const, 'fps')} /></Field>
     <Switch label={tr('s_voice')} value={s.voice} onPick={voice => set({ voice })} />
     <Slide label={tr('s_volume')} value={s.volume} min={0} max={1} step={.05} show={pct(s.volume)} onPick={volume => set({ volume })} />
+    <Field label={w('radio')} hint={w('r_made')} stack><Seg label={w('radio')} value={s.radio} onPick={radio => set({ radio })} items={STATIONS.map(id => ({ id, label: w(id === 'off' ? 'r_none' : `st_${id}`) }))} /></Field>
     <Slide label={tr('s_music')} value={s.music} min={0} max={1} step={.05} show={pct(s.music)} onPick={music => set({ music })} />
     <Field label={tr('s_units')}><span>{tr('kmh')}</span></Field>
     <StoryRows />
@@ -50,6 +54,7 @@ function General({ s, set }: P) {
 }
 
 function Driving({ s, set }: P) {
+  const { w } = usePlay();
   const { tr, fmt } = useUi(), opts = useOptions();
   return <>
     <Field label={tr('s_coach')} stack><Seg label={tr('s_coach')} value={s.coach} onPick={coach => set({ coach })} items={opts(['full', 'errors', 'off'] as const, 'coach')} /></Field>
@@ -58,6 +63,7 @@ function Driving({ s, set }: P) {
     {s.transmission === 'auto' && <Switch label={tr('s_hold_reverse')} hint={tr('s_hold_reverse_d')} value={s.holdReverse} onPick={holdReverse => set({ holdReverse })} />}
     <Field label={tr('s_sensors')} stack><Seg label={tr('s_sensors')} value={s.sensors} onPick={sensors => set({ sensors })} items={opts(['sound', 'picture', 'off'] as const, 'sensors')} /></Field>
     <Switch label={tr('s_mirror_dip')} value={s.mirrorDip} onPick={mirrorDip => set({ mirrorDip })} />
+    <Switch label={w('best_show')} hint={w('best_show_d')} value={s.ghost} onPick={ghost => set({ ghost })} />
     <Field label={tr('s_minimap')}><Seg label={tr('s_minimap')} value={s.minimap} onPick={minimap => set({ minimap })} items={opts(['heading', 'north'] as const, 'minimap')} /></Field>
     <Field label={tr('s_density')} stack><Seg label={tr('s_density')} value={s.density} onPick={density => set({ density })} items={opts(['empty', 'light', 'normal', 'peak', 'jam'] as const, 'density')} /></Field>
     <Field label={tr('s_weather')} stack><Seg label={tr('s_weather')} value={s.weather} onPick={weather => set({ weather })} items={opts(['clear', 'haze', 'fog', 'rain', 'dust', 'sandstorm'] as const, 'weather')} /></Field>
