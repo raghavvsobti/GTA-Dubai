@@ -68,7 +68,7 @@ The weather changes by itself. A spell lasts 10 to 35 minutes and turns into the
 - The road gets wet slowly and dries slowly. Grip falls with the water on it, by up to 30 percent.
 - Traffic drives slower and keeps more distance in rain, fog and sand.
 - Your wipers start and stop with the rain. The key still works.
-- The instructor asks for low beam at night and in fog. In rain and dust the game only gives a tip, because our rule source names night and fog.
+- The car has a light sensor: low beam goes on when it gets dark or the sight gets bad, and off again after that. Your own switch counts more. If you drive without light, the instructor asks for low beam at night and in fog. In rain and dust the game only gives a tip, because our rule source names night and fog.
 - The line under the small map shows the hour and the weather.
 
 Settings, Driving: "Weather" changes by itself or stays at one kind. "Day and night" moves on or stays at the hour you pick.

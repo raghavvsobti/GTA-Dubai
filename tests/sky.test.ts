@@ -13,7 +13,7 @@ import { buildCar } from '../src/render/models/vehicles';
 import { newProfile, readProfile, readSkyWish } from '../src/game/save';
 import { DAY, hourAt, NIGHT, nextHour, readSky, RISE, ROUND, seedOf, SET, START } from '../src/game/sky/clock';
 import { WorldSky, type SkyWish } from '../src/game/sky/live';
-import { badSight, fairSky, isDawn, KINDS, LONG, mixed, ownSky, plan, rainy, SHORT, spellAt, steady, steadyWet, trafficAir, weatherAt, wetAt, wetKind, wetStep } from '../src/game/sky/weather';
+import { badSight, fairSky, isDawn, KINDS, LampSensor, LONG, mixed, ownSky, plan, rainy, SHORT, spellAt, steady, steadyWet, trafficAir, weatherAt, wetAt, wetKind, wetStep } from '../src/game/sky/weather';
 
 const SEEDS = Array.from({ length: 24 }, (_, i) => seedOf(`player-${i}`)), DAYS = 40, AUTO: SkyWish = { weather: 'auto', time: 16.5, timeFlow: true };
 const all = (f: (seed: number, day: number) => void) => { for (const s of SEEDS) for (let d = 0; d < DAYS; d++) f(s, d); };
@@ -86,6 +86,11 @@ describe('settings and saves', () => {
   test('haze of the world is linear on every tier, and the day is not over-exposed', () => {
     for (const f of ['materials', 'streetMat', 'limitSigns', 'outings/sand']) { const s = readFileSync(`src/render/${f}.ts`, 'utf8'); expect(s).toContain('uFogC+uFogSun'); expect(s).not.toContain('fogColor'); }
     const e = (deg: number) => skyState(deg, steady('clear')).exposure; for (let d = -12; d < 80; d++) expect(e(d + 1)).toBeLessThanOrEqual(e(d) + 1e-9); expect(e(60)).toBeLessThan(.65); expect(e(1)).toBeCloseTo(1.42);
+  });
+  test('the light sensor of the car', () => {
+    const s = new LampSensor(); s.start(false); expect(s.step(false, 'off')).toBe('off'); expect(s.step(true, 'off')).toBe('low'); expect(s.step(true, 'low')).toBe('low'); expect(s.step(false, 'low')).toBe('off');
+    /* the driver switches off at night: it stays off, and what he switched on stays on in the morning */
+    s.step(true, 'off'); s.hand(); expect(s.step(true, 'off')).toBe('off'); expect(s.step(false, 'off')).toBe('off'); expect(s.step(true, 'high')).toBe('high'); expect(s.step(false, 'high')).toBe('high');
   });
   test('wipers go up the glass, not into the bonnet', () => {
     const m = buildCar('sunny', '#ffffff'), tip = (a: number) => { m.wipers[0].rotation.y = a; m.root.updateMatrixWorld(true); return m.wipers[0].localToWorld(new Vector3(0, 0, .6)); };
