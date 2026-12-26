@@ -7,11 +7,13 @@ import type { Weather } from '../src/game/api';
 import { dict, languages } from '../src/ui/i18n';
 import { SPECS, Vehicle } from '../src/core/vehicle';
 import type { World } from '../src/core/world';
+import { skyState } from '../src/render/sky';
+import { townLight } from '../src/render/town';
 import { buildCar } from '../src/render/models/vehicles';
 import { newProfile, readProfile, readSkyWish } from '../src/game/save';
 import { DAY, hourAt, NIGHT, nextHour, readSky, RISE, ROUND, seedOf, SET, START } from '../src/game/sky/clock';
 import { WorldSky, type SkyWish } from '../src/game/sky/live';
-import { badSight, fairSky, isDawn, KINDS, LONG, mixed, ownSky, plan, rainy, SHORT, spellAt, steadyWet, trafficAir, weatherAt, wetAt, wetKind, wetStep } from '../src/game/sky/weather';
+import { badSight, fairSky, isDawn, KINDS, LONG, mixed, ownSky, plan, rainy, SHORT, spellAt, steady, steadyWet, trafficAir, weatherAt, wetAt, wetKind, wetStep } from '../src/game/sky/weather';
 
 const SEEDS = Array.from({ length: 24 }, (_, i) => seedOf(`player-${i}`)), DAYS = 40, AUTO: SkyWish = { weather: 'auto', time: 16.5, timeFlow: true };
 const all = (f: (seed: number, day: number) => void) => { for (const s of SEEDS) for (let d = 0; d < DAYS; d++) f(s, d); };
@@ -75,6 +77,11 @@ describe('settings and saves', () => {
   test('a story or free play can set hour and weather in the middle of a drive', () => {
     const w = new WorldSky(), s = { ...AUTO, weather: 'clear' as const }; w.load('s', { v: 1, t: 4000 }); w.hold(null, s); w.step(1, s); w.set({ weather: 'rain', hour: 17.8, runs: true }, s); expect(w.hour).toBeCloseTo(17.8); w.step(.1, s); expect(w.now.rain).toBeLessThan(.1);
     for (let i = 0; i < 1200; i++) w.step(.5, s); expect(w.now.kind).toBe('rain'); expect(w.wet).toBeGreaterThan(.8); expect(w.hour).toBeCloseTo(19.25, 1); expect(w.t).toBe(4001); w.set({ weather: 'fog' }, s); for (let i = 0; i < 40; i++) w.step(.5, s); expect(w.now.kind).toBe('fog'); expect(w.hour).toBeCloseTo(hourAt(4001)); w.set(null, s); for (let i = 0; i < 40; i++) w.step(.5, s); expect(w.now.kind).toBe('clear'); expect(w.t).toBeGreaterThan(4001);
+  });
+  test('the night glows over the city and is dark in the desert, and the blue of dusk goes out slowly', () => {
+    const at = (x: number, y: number) => townLight(x, y), city = at(-2605, -5294), desert = at(40000, -30000); expect(city.here).toBeGreaterThan(.8); expect(desert.here).toBeLessThan(.08); expect(desert.far).toBeGreaterThan(.3); expect(desert.x).toBeLessThan(-.7); expect(at(-2000, -34000).y).toBeGreaterThan(.9);
+    const S = (deg: number, town = .8) => skyState(deg, steady('clear'), town), blue = [-4, -7, -10, -13, -16, -20].map(d => S(d).zenith.b); for (let i = 1; i < blue.length; i++) { expect(blue[i]).toBeLessThan(blue[i - 1]); expect(blue[i]).toBeGreaterThan(blue[i - 1] * .3); }
+    expect(S(10).glow.r).toBe(0); expect(S(-30).glow.r).toBeGreaterThan(S(-30).glow.b * 1.6); expect(S(-3).dusk.r).toBeGreaterThan(.05); expect(S(-30).dusk.r).toBe(0); expect(skyState(-30, steady('rain'), .9).cloudLow.g).toBeGreaterThan(skyState(-30, steady('rain'), .1).cloudLow.g * 2);
   });
   test('wipers go up the glass, not into the bonnet', () => {
     const m = buildCar('sunny', '#ffffff'), tip = (a: number) => { m.wipers[0].rotation.y = a; m.root.updateMatrixWorld(true); return m.wipers[0].localToWorld(new Vector3(0, 0, .6)); };

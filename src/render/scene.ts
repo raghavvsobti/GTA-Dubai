@@ -8,6 +8,7 @@ import { World } from '../core/world';
 import { steady, type Now } from '../game/sky/weather';
 import { Clouds } from './clouds';
 import { env, makeMaterials, type Materials } from './materials';
+import { townLight } from './town';
 import { applySky, SKY_ORDER, skyMaterial, skyState, skyU, starField, type SkyState } from './sky';
 import type { Geo, TileMeshes } from './mesh';
 import { BIG_SHADOW, Sun } from './sun';
@@ -67,18 +68,20 @@ export class Scene3 {
   /** ratio = canvas pixels for each CSS pixel, see resolution.ts. The game works it out from the screen, the setting and the frame rate. */
   resize(ratio = this.renderer.getPixelRatio()) { const c = this.renderer.domElement, w = c.clientWidth || innerWidth, h = c.clientHeight || innerHeight; this.renderer.setPixelRatio(ratio); this.renderer.setSize(w, h, false); this.view.set(c.width, c.height); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); }
 
+  /** Light of the city around the camera, for the night sky. True when it changed enough to be seen. */
+  private town = townLight(0, 0); private moved() { const t = townLight(this.camera.position.x + this.ox, this.oy - this.camera.position.z), o = this.town; if (Math.abs(t.here - o.here) < .02 && Math.abs(t.far - o.far) < .03 && t.x * o.x + t.y * o.y > .99) return false; this.town = t; return true; }
   /** Solar position for Dubai at the March equinox. Good enough for light and shade. Colours and exposure come from skyState. Small steps follow the clock, so shadows wander and nothing jumps. */
   setSky(hour: number, now: Now, wet: number, force = false) {
-    env.uWet.value = wet; env.uRain.value = now.rain; const o = this.now, same = o.from === now.from && o.to === now.to; if (!force && this.look && Math.abs(hour - this.hour) < 1 / 150 && same && Math.abs(o.k - now.k) < .008 && Math.abs(o.wind - now.wind) < .05) return;
+    env.uWet.value = wet; env.uRain.value = now.rain; const o = this.now, elsewhere = this.moved(), same = o.from === now.from && o.to === now.to; if (!force && this.look && Math.abs(hour - this.hour) < 1 / 150 && same && Math.abs(o.k - now.k) < .008 && Math.abs(o.wind - now.wind) < .05 && !elsewhere) return;
     if (Math.abs(hour - this.hour) > .3 || !same && now.k > .2 && now.k < 1 || force) this.clouds.jump(); this.hour = hour; this.now = { ...now };
     const H = (hour - 12.35) / 12 * Math.PI, lat = 25.2 * Math.PI / 180, el = Math.asin(Math.cos(lat) * Math.cos(H)), az = Math.atan2(-Math.sin(H), -Math.sin(lat) * Math.cos(H)), deg = el * 180 / Math.PI;
     // az from north, clockwise; east = +x, north = -z
-    this.sunDir.set(Math.cos(el) * Math.sin(az), Math.sin(el), -Math.cos(el) * Math.cos(az)); const k = this.look = skyState(deg, now), night = k.night; env.uSunDir.value.copy(this.sunDir); this.lamps = Math.max(night, k.lamps, Math.min(.3, now.rain)); env.uNight.value = this.lamps; env.uDust.value = k.dust; applySky(k, this.sunDir);
+    this.sunDir.set(Math.cos(el) * Math.sin(az), Math.sin(el), -Math.cos(el) * Math.cos(az)); const k = this.look = skyState(deg, now, this.town.here), night = k.night; env.uSunDir.value.copy(this.sunDir); this.lamps = Math.max(night, k.lamps, Math.min(.3, now.rain)); env.uNight.value = this.lamps; env.uDust.value = k.dust; applySky(k, this.sunDir);
     // A full moon rises in the east at sunset and goes down in the west at sunrise.
     const m = ((hour - 18.35 + 24) % 24) / 12, a = Math.PI * (.5 + Math.min(1, m) * .96), e = (14 + 48 * Math.sin(Math.PI * Math.min(1, m))) * Math.PI / 180; V.set(Math.cos(e) * Math.sin(a), Math.sin(e), Math.cos(e) * Math.cos(a) * -1).normalize(); const up = m < 1 ? THREE.MathUtils.smoothstep(-deg, 1, 7) * k.clear * k.clear : 0; skyU.uMoon.value.set(V.x, V.y, V.z, up);
     const holes = this.sun.shaded && this.clouds.out.on.value ? 1 : 1 - .35 * k.layer.cover * (1 - k.layer.even); if (deg < -4) { this.sun.set(new THREE.Color(.55, .66, 1), .13 * up); this.sunDir.copy(V); } else this.sun.set(k.sun, k.sunI * holes);
     // The reflection sky holds all ambient light by day, warm ground bounce included. streetLight adds the lamps at night.
-    const fog = this.scene.fog as THREE.FogExp2; fog.density = k.fog; fog.color.copy(k.horizon).multiplyScalar(k.air[1]); this.scene.background = null; this.sky.visible = true; this.stars.material.uniforms.uA.value = THREE.MathUtils.smoothstep(-deg, 4, 11) * Math.max(0, k.clear * 1.3 - .3) * (1 - k.layer.even);
+    const fog = this.scene.fog as THREE.FogExp2; fog.density = k.fog; fog.color.copy(k.horizon).multiplyScalar(k.air[1]); { const t = this.town, g = t.here + t.far * .2; skyU.uTown.value.set(t.x, -t.y, t.here, t.far); fog.color.r += k.glow.r * g; fog.color.g += k.glow.g * g; fog.color.b += k.glow.b * g; skyU.uFogC.value.copy(fog.color); } this.scene.background = null; this.sky.visible = true; this.stars.material.uniforms.uA.value = THREE.MathUtils.smoothstep(-deg, 5, 14) * (1.25 - .75 * this.town.here) * Math.max(0, k.clear * 1.3 - .3) * (1 - k.layer.even);
     this.renderer.toneMappingExposure = k.exposure; this.bake(force);
   }
   /** Light and reflections of the world from the sky. Between two pictures of it the light follows by a factor, so a change of weather needs only a few of them. */
