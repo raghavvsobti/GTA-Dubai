@@ -93,7 +93,7 @@ function PlaceView({ s, sights, near, onPick }: { s: Sight; sights: SightsApi; n
   return <main class="sight-view" aria-label={nameIn(s, lang)}><Orbit />
     <button class="tool sight-turn" style={{ left: 'var(--l)' }} aria-label={w('left')} onClick={() => turn(-1)}><Icon n="back" /></button><button class="tool sight-turn" style={{ right: 'var(--rt)' }} aria-label={w('right')} onClick={() => turn(1)}><Icon n="chevron" /></button>
     <section class="sight-plate">
-      <header class="sign"><button class="sign-back" aria-label={w('back')} data-back onClick={() => void sights.show(null)}><Icon n="back" flip /></button><h1><small>{s.n}</small> {nameIn(s, lang)}</h1></header>
+      <header><button class="sign-back" aria-label={w('back')} data-back onClick={() => void sights.show(null)}><Icon n="back" flip /></button><h1><small>{s.n}</small> {nameIn(s, lang)}</h1></header>
       <div class="sight-wait" aria-live="polite">{v?.failed ? <>{w('failed')} <Btn look="quiet" onClick={() => void sights.show(s.n, night)}>{tr('retry')}</Btn></> : !v?.ready ? w('wait') : <State s={s} />}</div>
       <div class="acts"><Btn ic="prev" onClick={() => step(-1)}>{w('prev')}</Btn><Btn ic="next" onClick={() => step(1)}>{w('next')}</Btn>
         <Seg label={w('light')} value={night ? 'n' : 'd'} onPick={k => void sights.show(s.n, k === 'n')} items={[{ id: 'd', label: w('day') }, { id: 'n', label: w('night') }]} />

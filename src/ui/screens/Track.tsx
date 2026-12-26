@@ -15,7 +15,7 @@ export function Track() {
   return <main class="briefing daily">
     <MapView still label={w('t_where')} routes={routes} pins={pins} focus={line} focusKey="track" inset={{ l: 40, r: 40, t: 60, b: 40 }} />
     <section class="brief">
-      <header class="sheet-sign sign"><button class="sign-back" aria-label={tr('back')} data-back onClick={back}><Icon n="back" flip /></button><div class="brief-title"><h1>{w('t_day')}</h1><p>{w('t_where')}</p></div></header>
+      <header class="sheet-sign"><button class="sign-back" aria-label={tr('back')} data-back onClick={back}><Icon n="back" flip /></button><div class="brief-title"><h1>{w('t_day')}</h1><p>{w('t_where')}</p></div></header>
       <div class="sheet-body">
         <p><b>{w('t_only')}</b> {w('t_only_d')}</p>
         <dl class="facts"><div><dt>{fmt.dist(c.len)}</dt><dd>{w('t_len')}</dd></div><div><dt dir="ltr">{lap ? lapText(lap.time) : '–'}</dt><dd>{lap ? `${w('t_best')}${best ? `, ${tx(best.name)}` : ''}` : w('t_none')}</dd></div>{car && <div><dt class="fact-small">{tx(car.name)}</dt><dd>{w('t_car')}</dd></div>}</dl>

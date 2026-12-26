@@ -86,7 +86,7 @@ export function Theory({ kind, onDone, onBack }: { kind: 'practice' | 'test'; on
     foot = test ? <Btn look="go" onClick={finish}>{say('done')}</Btn> : <>{weak.length > 0 && <Btn onClick={() => practise(weak)}>{say('weak')}</Btn>}<Btn ic="restart" onClick={() => setPhase('home')}>{say('again')}</Btn><Btn look="go" onClick={() => onDone(result.score, result.passed)}>{say('done')}</Btn></>;
   }
   return <main class={`sheet theory at-${phase}`}>
-    <header class="sheet-sign sign"><button class="sign-back" aria-label={say('back')} onClick={back} data-back><Icon n="back" flip /></button><h1><span class="bi"><span class="bi-a">{pick(title, lang)}</span><span class="bi-b" lang={other} dir={dict(other).dir}>{pick(title, other)}</span></span></h1>
+    <header class="sheet-sign"><button class="sign-back" aria-label={say('back')} onClick={back} data-back><Icon n="back" flip /></button><h1>{pick(title, lang)}</h1>
       {running && <div class={`sheet-note th-clock ${urgent ? 'th-urgent' : ''}`} role="timer" aria-label={`${say('left')} ${fmt.timer(left)}`}><Icon n="clock" size={18} /><b>{fmt.timer(left)}</b></div>}</header>
     <div class="sheet-body" ref={body}>{ask && <div class="th-leave" role="alertdialog" aria-label={say('leave')}><h2>{say('leave')}</h2><p>{say('leaved')}</p><div class="acts"><Btn look="go" onClick={() => setAsk(false)}>{say('stay')}</Btn><Btn look="danger" onClick={onBack}>{say('go')}</Btn></div></div>}
       <div class="th-main" hidden={ask}>{main}</div>

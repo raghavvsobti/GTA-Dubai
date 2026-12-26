@@ -8,7 +8,7 @@ import { useRoadNames, useStore, useUi } from '../ctx';
 import { Icon } from '../icons';
 import { MapView } from '../map/MapView';
 import type { Pin } from '../map/view';
-import { Bar, Bi, Btn, Credit, Points } from '../parts';
+import { Bar, Btn, Credit, Points } from '../parts';
 import { ShareCard } from '../play/ShareCard';
 import { SKILLS } from './Progress';
 
@@ -20,7 +20,7 @@ export function Results() {
     <section class="verdict">
       <header class={`sign verdict-sign ${r.grade === 'Fail' ? 'verdict-fail' : ''}`}>
         <div class="verdict-grade" aria-label={`${tr('r_grade')} ${r.grade}`}><b>{r.grade === 'Fail' ? <Icon n="close" size={56} /> : r.grade}</b></div>
-        <div><h1><Bi k={r.completed ? 'r_done' : 'r_stopped'} /></h1><p>{r.criticalFail ? `${tr('r_critical')}: ${tx(r.criticalFail)}` : r.mission ? mission(r.mission).title : tr(`mode_${r.mode}`)}</p><p class="verdict-facts"><span>{tr('r_overall')} {fmt.num(r.overall)}</span><span>{fmt.dist(r.distance)}</span><span>{fmt.time(r.time)}</span></p></div>
+        <div><h1>{tr(r.completed ? 'r_done' : 'r_stopped')}</h1><p>{r.criticalFail ? `${tr('r_critical')}: ${tx(r.criticalFail)}` : r.mission ? mission(r.mission).title : tr(`mode_${r.mode}`)}</p><p class="verdict-facts"><span>{tr('r_overall')} {fmt.num(r.overall)}</span><span>{fmt.dist(r.distance)}</span><span>{fmt.time(r.time)}</span></p></div>
       </header>
       <div class="sheet-body">
         <div class="earned">{r.story && <span class={`award ${r.story.passed ? '' : 'award-no'}`}><Icon n={r.story.passed ? 'check' : 'restart'} size={18} />{tr(r.story.passed ? 'st_pass' : 'st_fail')}</span>}<b>{tr('u_xp', { n: fmt.num(r.xp) })}</b>{r.reward > 0 && <b>{fmt.money(r.reward)}</b>}{r.levelUp && <span class="award"><Icon n="star" size={18} />{tr('r_level_up', { n: profile.level })}</span>}{r.achievements.map(a => <span key={a} class="award"><Icon n="shield" size={18} />{tr('r_award')}: {tx(a)}</span>)}</div>
@@ -45,10 +45,10 @@ export function Results() {
 
 /** After a track day: every lap, the best one, and no score. */
 function TrackResult({ r, t }: { r: JourneyResult; t: NonNullable<JourneyResult['track']> }) {
-  const { api, tr, fmt, lang } = useUi(), { w, both } = usePlay(), routes = useMemo(() => [{ line: r.path, main: true }], [r]), fresh = t.best !== null && (t.was === null || t.best < t.was);
+  const { api, tr, fmt, lang } = useUi(), { w } = usePlay(), routes = useMemo(() => [{ line: r.path, main: true }], [r]), fresh = t.best !== null && (t.was === null || t.best < t.was);
   return <main class="results results-track">
     <section class="verdict">
-      <header class="sign verdict-sign"><div class="verdict-grade"><Icon n="flag" size={56} /></div><div><h1><span class="bi"><span class="bi-a">{w('t_day')}</span><span class="bi-b" lang={both.lang} dir={both.dir}>{both.w('t_day')}</span></span></h1><p>{w('t_where')}</p><p class="verdict-facts"><span>{fmt.dist(r.distance)}</span><span>{fmt.time(r.time)}</span></p></div></header>
+      <header class="verdict-sign"><div class="verdict-grade"><Icon n="flag" size={56} /></div><div><h1>{w('t_day')}</h1><p>{w('t_where')}</p><p class="verdict-facts"><span>{fmt.dist(r.distance)}</span><span>{fmt.time(r.time)}</span></p></div></header>
       <div class="sheet-body">
         <dl class="facts"><div><dt dir="ltr">{t.best === null ? '–' : lapText(t.best)}</dt><dd>{t.best === null ? w('t_none') : w(fresh ? 't_best' : 't_record')}</dd></div>{t.was !== null && <div><dt dir="ltr">{lapText(t.was)}</dt><dd>{w('t_was')}</dd></div>}</dl>
         <h2>{w('t_laps')}</h2>{t.laps.length ? <ul class="laps">{t.laps.map(l => <li key={l.no} class={l.time === t.best ? 'lap-top' : ''}><span>{w('t_lap', { n: fmt.num(l.no) })}</span><b dir="ltr">{lapText(l.time)}</b><small>{w(l.clean ? 't_clean' : 't_not')}</small>{l.why && <p>{whyText(l.why, lang)}</p>}</li>)}</ul> : <p>{w('t_nolap')}</p>}

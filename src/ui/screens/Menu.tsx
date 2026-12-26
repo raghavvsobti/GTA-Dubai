@@ -1,59 +1,61 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { circuitRow } from '../../game/play/track';
+import { xpFor } from '../../game/content';
+import { circuitRow, lapText } from '../../game/play/track';
 import { dailyId, dailyMission, dailyStreak, dubaiDay, newPlay } from '../../game/play/daily';
-import type { Screen } from '../../game/api';
+import type { Mission, Screen } from '../../game/api';
 import { SaveMark } from './Account';
+import { ART, usePhotos } from '../art';
 import { useStore, useUi } from '../ctx';
-import type { Key } from '../i18n';
-import { Icon, type IconName } from '../icons';
+import { Icon } from '../icons';
 import { Stage } from '../Orbit';
-import { Bi, Btn } from '../parts';
-import { Hints } from '../play/Hints';
+import { Bar, Tile } from '../parts';
 import { usePlay } from '../play/use';
-import { StoryPlate } from '../story';
+import { NowCard, StoryPlate, useBeatArt } from '../story';
 
-type To = Screen | 'free';
-type Row = [key: Key | 'daily' | 't_day', ic: IconName, to: To, tab?: string];
-const GROUPS = {
-  drive: [['daily', 'clock', 'daily'], ['t_day', 'flag', 'track'], ['m_map', 'pin', 'map'], ['m_free', 'free', 'free'], ['m_missions', 'flag', 'missions'], ['m_commute', 'commute', 'missions', 'commutes'], ['m_school', 'school', 'school']],
-  life: [['p_places', 'camera', 'places'], ['m_homes', 'home', 'property'], ['m_goout', 'star', 'out'], ['m_showroom', 'showroom', 'showroom'], ['m_progress', 'progress', 'progress']],
-} satisfies Record<string, Row[]>;
-type Group = keyof typeof GROUPS;
-/** Closed until the licence comes. */
-const LOCKED = new Set<string>(['daily', 't_day', 'm_map', 'p_places', 'm_free', 'm_missions', 'm_commute', 'm_school', 'm_showroom']);
+type Group = 'drive' | 'life';
+type Item = { id: string; art: string; title: string; sub?: string; tag?: string; /** needs the licence */ road?: boolean; go(): void };
 
-/** Your car on a street of the city, a roadside sign with four directions, and one step that comes next. */
+/** Your car on a street of the city, the next step as one big card, and a row of pictures for everything else. */
 export function Menu() {
-  const { api, tr, open, fmt } = useUi(), { w, both } = usePlay(), p = useStore(api.profile), v = useStore(api.story.view), told = !!v.state && !!v.beat, shut = !api.licensed(), own = p.cars[p.activeCar], car = own && api.cars.find(c => c.id === own.spec), [group, setGroup] = useState<Group | null>(null), [why, setWhy] = useState(''), sign = useRef<HTMLElement>(null), from = useRef<Group | null>(null), play = p.play ?? newPlay();
-  // The keyboard and the gamepad start on the next step. After a change of the sign they start on its first line, or on the line you came from.
-  useEffect(() => { const root = sign.current; if (!root) return; const e = group ? root.querySelector<HTMLElement>('.dest:not(.dest-back)') : from.current ? root.querySelector<HTMLElement>(`[data-group='${from.current}']`) : (root.closest('main')?.querySelector<HTMLElement>('.btn-go') ?? null); e?.focus({ preventScroll: true }); from.current = group; }, [group]);
-  const go = (to: To, tab?: string) => to === 'free' ? void api.startFree() : open(to, tab), name = (k: Row[0]) => k === 'daily' || k === 't_day' ? <span class="bi"><span class="bi-a">{w(k)}</span><span class="bi-b" lang={both.lang} dir={both.dir}>{both.w(k)}</span></span> : <Bi k={k} />;
-  const line = ([k, ic, to, tab]: Row) => { const no = shut && LOCKED.has(k); return <><button key={k} class="dest" aria-disabled={no} title={no ? tr('needs_licence') : undefined} onClick={() => no ? setWhy(k) : go(to, tab)}><Icon n={no ? 'lock' : ic} size={22} />{name(k)}{no && <span class="sr">{tr('needs_licence')}</span>}</button>{why === k && <p class="dest-why" role="status">{tr('needs_licence')}</p>}</>; };
-  const top = (id: Group | 'garage' | 'settings', k: Key, ic: IconName) => { const sub = id === 'drive' || id === 'life'; return <button key={id} class="dest" data-group={id} aria-expanded={sub ? false : undefined} onClick={() => { setWhy(''); if (sub) setGroup(id); else open(id); }}><Icon n={ic} size={24} /><Bi k={k} />{sub && <Icon n="chevron" size={20} flip />}</button>; };
-  return <main class="menu"><h1 class="sr">{tr('app')}. {w('menu')}</h1>
+  const { api, tr, tx, open, fmt, mission: words } = useUi(), { w } = usePlay(), near = usePhotos(), look = useBeatArt(), p = useStore(api.profile), v = useStore(api.story.view), told = !!v.state && !!v.beat, shut = !api.licensed(), own = p.cars[p.activeCar], car = own && api.cars.find(c => c.id === own.spec), [group, setGroup] = useState<Group | null>(null), nav = useRef<HTMLElement>(null), from = useRef<Group | null>(null), play = p.play ?? newPlay(), today = dailyMission(), streak = dailyStreak(play), jobs = api.missions.filter(m => m.kind !== 'daily' && m.kind !== 'lesson'), seen = p.discovered.filter(k => k.startsWith('sight:')).length;
+  // The keyboard and the gamepad start on the next step. In a group they start on its first picture, and after it on the group you came from.
+  useEffect(() => { const root = nav.current; if (!root) return; const e = group ? root.querySelector<HTMLElement>('.tile') : from.current ? root.querySelector<HTMLElement>(`[data-group='${from.current}']`) : (root.closest('main')?.querySelector<HTMLElement>('.btn-go') ?? null); e?.focus({ preventScroll: true }); from.current = group; }, [group]);
+  const of = (l: Mission[]) => w('m_done', { n: fmt.num(l.filter(m => p.missionsDone[m.id]).length), of: fmt.num(l.length) }), best = play.best[dailyId(dubaiDay())];
+  const GROUPS: Record<Group, Item[]> = {
+    drive: [
+      { id: 'missions', art: ART.missions, title: tr('m_missions'), sub: of(jobs), road: true, go: () => open('missions') }, { id: 'free', art: ART.free, title: tr('m_free'), road: true, go: () => void api.startFree() }, { id: 'map', art: ART.map, title: tr('m_map'), road: true, go: () => open('map') },
+      { id: 'commutes', art: ART.commute, title: tr('m_commute'), road: true, go: () => open('missions', 'commutes') }, { id: 'school', art: ART.school, title: tr('m_school'), sub: of(api.lessons), road: true, go: () => open('school') }],
+    life: [
+      { id: 'places', art: ART.places, title: tr('p_places'), sub: w('m_seen', { n: fmt.num(seen), of: fmt.num(api.sights.total) }), road: true, go: () => open('places') }, { id: 'homes', art: ART.homes, title: tr('m_homes'), go: () => open('property') }, { id: 'out', art: ART.out, title: tr('m_goout'), go: () => open('out') },
+      { id: 'showroom', art: ART.showroom, title: tr('m_showroom'), road: true, go: () => open('showroom') }, { id: 'progress', art: ART.progress, title: tr('m_progress'), sub: tr('level', { n: fmt.num(p.level) }), go: () => open('progress') }],
+  };
+  const top: Item[] = [
+    { id: 'drive', art: ART.drive, title: tr('m_drive'), sub: w('drive_d'), road: true, go: () => setGroup('drive') },
+    ...(v.state ? [{ id: 'story', art: ART.story, title: tr('m_story'), sub: `${fmt.num(Math.round(v.progress * 100))}%`, go: () => api.go('phone') }] : []),
+    { id: 'daily', art: near(today.to, ART.daily), title: w('daily'), sub: words(today).title, tag: best !== undefined ? fmt.num(best) : streak > 1 ? tr('m_streak', { n: fmt.num(streak) }) : undefined, road: true, go: () => open('daily') },
+    ...(circuitRow(api.manifest?.raceways) ? [{ id: 'track', art: ART.track, title: w('t_day'), sub: play.lap ? `${w('t_best')} ${lapText(play.lap.time)}` : w('t_where'), road: true, go: () => open('track') }] : []),
+    { id: 'garage', art: ART.garage, title: tr('m_garage'), sub: car ? tx(car.name) : undefined, go: () => open('garage') },
+    { id: 'life', art: ART.life, title: tr('m_life'), sub: w('life_d'), go: () => setGroup('life') },
+  ];
+  const items = group ? GROUPS[group] : top, xp = xpFor(p.level), more = xpFor(p.level + 1) - xp;
+  return <main class={`menu ${group ? 'menu-in' : ''}`}><h1 class="sr">{tr('app')}. {w('menu')}</h1>
     {own && car ? <Stage car={car} colour={own.colour} cls="menu-view" /> : <div class="menu-view" />}
-    <div class="menu-col">
-      {told ? <StoryPlate view={v} onPlay={() => void api.story.play()} onPhone={() => api.go('phone')} /> : <UpNext />}
-      <nav class="sign menu-sign" aria-label={group ? tr(group === 'drive' ? 'm_drive' : 'm_life') : w('menu')} ref={sign}>
-        {group ? <><button class="dest dest-back" data-back onClick={() => { setWhy(''); setGroup(null); }}><Icon n="back" size={22} flip /><Bi k={group === 'drive' ? 'm_drive' : 'm_life'} /></button>{GROUPS[group].filter(r => r[2] !== 'track' || circuitRow(api.manifest?.raceways)).map(r => line(r as Row))}</> : <>{top('drive', 'm_drive', 'road')}{top('life', 'm_life', 'pin')}{top('garage', 'm_garage', 'garage')}{top('settings', 'm_settings', 'settings')}</>}
-      </nav>
-    </div>
-    <section class="menu-who" aria-label={p.name}><b>{p.name}</b><span>{fmt.money(p.money)}</span><small>{tr('level', { n: p.level })}</small>{dailyStreak(play) > 1 && <small>{tr('m_streak', { n: dailyStreak(play) })}</small>}<SaveMark /></section>
-    {own && car && <CarPlate id={own.spec} />}
-    <Hints items={group ? ['move', 'ok', 'back'] : ['move', 'ok', 'turn']} />
+    <header class="menu-top"><b class="menu-app" aria-hidden="true">{tr('app')}</b>
+      <button type="button" class="menu-who" onClick={() => open('settings', 'account')}><span class="menu-name"><b dir="auto">{p.name}</b><span class="menu-xp"><small>{tr('level', { n: fmt.num(p.level) })}</small><Bar value={Math.max(0, Math.min(100, (p.xp - xp) / more * 100))} /></span></span><b>{fmt.money(p.money)}</b><SaveMark /></button>
+      <button type="button" class="tool menu-set" aria-label={tr('m_settings')} onClick={() => open('settings')}><Icon n="settings" /></button></header>
+    <div class="menu-now">{told ? <StoryPlate view={v} {...look(v.beat)} onPlay={() => void api.story.play()} onPhone={() => api.go('phone')} /> : <UpNext />}</div>
+    <nav class="menu-nav" aria-label={group ? tr(group === 'drive' ? 'm_drive' : 'm_life') : w('menu')} ref={nav}>
+      {group && <button type="button" class="menu-back" data-back onClick={() => setGroup(null)}><Icon n="back" size={22} flip /><b>{tr(group === 'drive' ? 'm_drive' : 'm_life')}</b></button>}
+      <div class="tiles menu-tiles" key={group ?? ''}>{items.map(i => <Tile key={i.id} data-group={i.id} eager art={i.art} title={i.title} sub={i.sub} tag={i.tag} lock={i.road && shut ? tr('needs_licence') : undefined} onClick={i.go} />)}</div>
+    </nav>
   </main>;
-}
-
-/** What stands on the street: name and power. */
-function CarPlate({ id }: { id: string }) {
-  const { api, tr, tx, fmt } = useUi(), { w } = usePlay(), c = api.cars.find(q => q.id === id)!; return <section class="menu-car" aria-label={w('your_car')}><b>{tx(c.name)}</b><span>{tr('u_hp', { n: fmt.num(c.power) })}</span></section>;
 }
 
 /** One suggestion: the first lesson, then the drive of the day, the least familiar commute and an open mission. */
 function UpNext() {
-  const { api, tr, open, mission: words } = useUi(), { w } = usePlay(), p = useStore(api.profile), n = dubaiDay(), today = dailyMission(n);
+  const { api, tr, open, mission: words } = useUi(), { w } = usePlay(), near = usePhotos(), p = useStore(api.profile), n = dubaiDay(), today = dailyMission(n);
   const lesson = api.lessons.find(l => !p.missionsDone[l.id]), commute = [...p.commutes].sort((a, b) => a.familiarity - b.familiarity)[0], mission = api.missions.find(m => !p.missionsDone[m.id] && m.level <= p.level && m.kind !== 'daily');
-  const [title, text, go]: [string, string, () => void] = !p.history.length && lesson ? [tr('m_first'), words(lesson).title, () => open('school', lesson.id)] : !(dailyId(n) in (p.play?.best ?? {})) ? [w('daily'), words(today).title, () => open('daily')]
-    : commute && commute.familiarity < 80 ? [tr('m_commute'), commute.name, () => void api.start({ mode: 'commute', commute: commute.id, from: commute.from, to: commute.to })] : mission ? [tr('m_missions'), words(mission).title, () => open('missions', mission.id)] : [tr('m_drive'), tr('m_free'), () => void api.startFree()];
-  return <Btn look="go" class="menu-next" onClick={go}><small>{w('next')}</small><b>{title}</b><span>{text}</span></Btn>;
+  const [kicker, title, art, go]: [string, string, string, () => void] = !p.history.length && lesson ? [tr('m_first'), words(lesson).title, near(lesson.to), () => open('school', lesson.id)] : !(dailyId(n) in (p.play?.best ?? {})) ? [w('daily'), words(today).title, near(today.to), () => open('daily')]
+    : commute && commute.familiarity < 80 ? [tr('m_commute'), commute.name, near(commute.to), () => void api.start({ mode: 'commute', commute: commute.id, from: commute.from, to: commute.to })] : mission ? [tr('m_missions'), words(mission).title, near(mission.to), () => open('missions', mission.id)] : [tr('m_drive'), tr('m_free'), ART.free, () => void api.startFree()];
+  return <NowCard label={w('next')} art={art} kicker={kicker} title={title}><div class="now-go"><button type="button" class="btn btn-go" onClick={go}><Icon n="play" size={20} /><span>{w('go')}</span></button></div></NowCard>;
 }

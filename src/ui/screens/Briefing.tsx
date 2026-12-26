@@ -25,7 +25,7 @@ export function Briefing({ preview, onBack, onStart }: { preview: MissionPreview
   return <main class="briefing">
     <MapView still label={tr('preview')} routes={routes} pins={pins} focus={route.line} focusKey={mission.id + route.length} inset={{ l: 40, r: 40, t: 60, b: 40 }} />
     <section class="brief">
-      <header class="sheet-sign sign"><button class="sign-back" aria-label={tr('back')} data-back onClick={onBack}><Icon n="back" flip /></button><div class="brief-title"><h1>{text.title}</h1><p>{name(mission.from)} <Icon n="chevron" size={16} flip /> {name(mission.to)}</p></div></header>
+      <header class="sheet-sign"><button class="sign-back" aria-label={tr('back')} data-back onClick={onBack}><Icon n="back" flip /></button><div class="brief-title"><h1>{text.title}</h1><p>{name(mission.from)} <Icon n="chevron" size={16} flip /> {name(mission.to)}</p></div></header>
       <div class="sheet-body">
         <dl class="facts"><div><dt>{fmt.dist(route.length)}</dt><dd>{tr(`mode_${mission.mode}`)}</dd></div><div><dt>{fmt.time(route.time)}</dt><dd>{route.tolls.length ? tr('tolls', { names: fmt.list(route.tolls.map(tx)) }) : tr('no_tolls')}</dd></div>{mission.reward > 0 && <div><dt>{fmt.money(mission.reward)}</dt><dd>{tr('reward')}</dd></div>}</dl>
         {text.brief && <p>{text.brief}</p>}

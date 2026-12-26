@@ -1,26 +1,32 @@
 import type { ComponentChildren, JSX } from 'preact';
+import { useEffect, useState } from 'preact/hooks';
 import type { LaneAdvice } from '../core/guidance';
 import { useUi } from './ctx';
-import type { Key, Params } from './i18n';
+import type { Key } from './i18n';
 import { Icon, LaneArrow, type IconName } from './icons';
-
-/** Both sign languages at equal weight, the player's language first. */
-export function Bi({ k, p }: { k: Key; p?: Params }) {
-  const { tr, tr2, lang } = useUi();
-  return <span class="bi"><span class="bi-a">{tr(k, p)}</span><span class="bi-b" lang={lang === 'ar' ? 'en' : 'ar'} dir={lang === 'ar' ? 'ltr' : 'rtl'}>{tr2(k, p)}</span></span>;
-}
 
 type BtnProps = Omit<JSX.IntrinsicElements['button'], 'icon'> & { look?: 'go' | 'plain' | 'quiet' | 'danger'; ic?: IconName; children?: ComponentChildren };
 export function Btn({ look = 'plain', ic, children, class: cls = '', ...rest }: BtnProps) {
   return <button type="button" class={`btn btn-${look} ${cls}`} {...rest}>{ic && <Icon n={ic} size={20} />}{children && <span>{children}</span>}</button>;
 }
 
-interface SheetProps { title: Key; children: ComponentChildren; foot?: ComponentChildren; side?: ComponentChildren; onBack?: () => void; note?: ComponentChildren }
-/** A screen: a sign on top, a daylight panel below it, the live scene beside it. */
-export function Sheet({ title, children, foot, side, onBack, note }: SheetProps) {
+/** A picture that fills its box. It leaves when the file is missing. */
+export function Pic({ src, eager }: { src: string; eager?: boolean }) {
+  const [gone, set] = useState(false); useEffect(() => set(false), [src]);
+  return <span class="pic" aria-hidden="true">{!gone && <img src={src} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" onError={() => set(true)} />}</span>;
+}
+type TileProps = Omit<JSX.IntrinsicElements['button'], 'title'> & { art: string; title: string; /** one short line below the title */ sub?: ComponentChildren; /** in the upper corner */ tag?: ComponentChildren; /** why it is closed */ lock?: string; eager?: boolean };
+/** A picture to press. A closed one is grey and says what opens it. */
+export function Tile({ art, title, sub, tag, lock, eager, class: cls = '', ...rest }: TileProps) {
+  return <button type="button" class={`tile ${cls}`} aria-disabled={lock ? true : undefined} {...rest} onClick={lock ? undefined : rest.onClick}><Pic src={art} eager={eager} />{tag && <span class="tile-tag">{tag}</span>}<span class="tile-text"><b dir="auto">{title}</b>{lock ? <small><Icon n="lock" size={16} />{lock}</small> : sub && <small>{sub}</small>}</span></button>;
+}
+
+interface SheetProps { title: Key; children: ComponentChildren; foot?: ComponentChildren; side?: ComponentChildren; onBack?: () => void; note?: ComponentChildren; /** over the whole screen, for tiles */ wide?: boolean }
+/** A screen: a panel of dark glass, the live scene beside it. */
+export function Sheet({ title, children, foot, side, onBack, note, wide }: SheetProps) {
   const { back, tr } = useUi();
-  return <main class="sheet">
-    <header class="sheet-sign sign"><button class="sign-back" aria-label={tr('back')} onClick={onBack ?? back} data-back><Icon n="back" flip /></button><h1><Bi k={title} /></h1>{note && <div class="sheet-note">{note}</div>}</header>
+  return <main class={wide ? 'sheet sheet-full' : 'sheet'}>
+    <header class="sheet-sign"><button class="sign-back" aria-label={tr('back')} onClick={onBack ?? back} data-back><Icon n="back" flip /></button><h1>{tr(title)}</h1>{note && <div class="sheet-note">{note}</div>}</header>
     {side}
     <div class="sheet-body">{children}</div>
     {foot && <footer class="sheet-foot">{foot}</footer>}

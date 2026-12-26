@@ -8,6 +8,7 @@ import './css/screens.css';
 import './css/hud.css';
 import './css/front.css';
 import './css/play.css';
+import './css/tiles.css';
 import type { GameApi } from '../game/api';
 import { App } from './App';
 import { focusNavigation } from './focus';
