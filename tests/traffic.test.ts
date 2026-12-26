@@ -4,13 +4,16 @@ import { MODELS } from '../src/core/models';
 import { Traffic, type Agent, type PlayerState } from '../src/core/traffic';
 import { boxHit, inside } from '../src/core/vehicle';
 import { angle, laneCentre, World } from '../src/core/world';
+import { tapers } from '../src/core/tapers';
 import { P } from '../src/game/content';
 import { Drive } from '../src/game/drive';
 import { loadGraph, loadTile } from './util';
 
 /** Numbers of the high quality tier, see TIERS in src/render/scene.ts. */
 const CARS = 160, PEOPLE = 110;
-async function around(x: number, y: number) { const w = new World(); for (let i = Math.floor((x - 900) / 1000); i <= Math.floor((x + 900) / 1000); i++) for (let j = Math.floor((y - 900) / 1000); j <= Math.floor((y + 900) / 1000); j++) await loadTile(`${i}_${j}`).then(t => w.add(t)).catch(() => {}); return w; }
+/** The map as the game loads it, with tapers where the lane count changes. */
+const joints = tapers(await loadGraph());
+async function around(x: number, y: number) { const w = new World(); for (let i = Math.floor((x - 900) / 1000); i <= Math.floor((x + 900) / 1000); i++) for (let j = Math.floor((y - 900) / 1000); j <= Math.floor((y + 900) / 1000); j++) await loadTile(`${i}_${j}`, joints).then(t => w.add(t)).catch(() => {}); return w; }
 /** You look along the road from a place beside the lanes, so nobody has to go round you. */
 async function scene(x: number, y: number, cars = CARS, people = PEOPLE, motorway = false, seed = 7) {
   const g = await loadGraph(), w = await around(x, y), s = g.snap(x, y, motorway ? { maxCls: 0 } as never : undefined)!, e = w.edges.get(s.edge)!, q = w.at(e, s.dir, s.s, 0), p = { pos: { ...w.lanePos(e, s.dir, s.s, 0, 0), lat: 99, lane: -1 }, x: q.x, y: q.y, z: q.z + 40, v: 0, h: q.h, len: 4.8, wid: 1.85, ind: 0 } as unknown as PlayerState;

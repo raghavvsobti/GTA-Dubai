@@ -17,10 +17,20 @@ The high quality setting has up to 160 vehicles and 110 people. Normal density u
 
 - **Following.** Intelligent Driver Model, with a personal speed, headway and acceleration for each driver.
 - **Lane changes.** For the next turn, to pass, or to give way to a siren. The driver checks the gap first and signals.
-- **Junctions.** A car enters only when its whole way through is free, with room to stand behind the junction. It keeps the way until its tail has left. A car that waits before one junction holds no other junction after it.
-- **Priority.** The light, then roundabout traffic, then the bigger road. A car that waited long at the line goes next.
+- **Junctions.** A car enters only when its whole way through is free, with room to stand behind the junction. It keeps the way until its tail has left. A car that waits before one junction holds no other junction after it. Somebody who stands clear of its way does not hold it up.
+- **Priority.** The light, then roundabout traffic, then the bigger road. A car that waited long at the line goes next. If it cannot use its turn within 12 seconds, the others go on for a while.
 - **Merges.** The driver on the joining lane waits for a gap. After 12 seconds others let it in.
-- **Stand-off.** When two cars hold each other up, the one outside the junction backs up.
+- **Corners.** A car turns where the line of its old lane meets the line of its new one, so it does not jump at the joint of two roads. Before a fork only the lanes beside an exit may take it.
+- **Rings.** Each standing car knows whom it waits for. Once a second the simulation looks for cars that wait for each other in a ring. One with a free path goes first. If nobody has one, a car backs up, or first the queue behind it, the last car first. No car vanishes in your view.
+
+## You and the others
+
+- **Start.** No car stands within 60 m behind you when a drive starts.
+- **Behind you.** A driver who stops behind you keeps 4 to 5 m.
+- **Reverse.** When you are in R, the drivers behind stop 8 m away. One that stands closer backs up, 10 m at most, if the road behind it is clear. If it cannot, it uses the horn once and stays.
+- **Fault.** You are at fault when you back into a standing car. You are not when a car rolls into you.
+- **Indicator.** Most drivers open a gap when you signal towards their lane.
+- **Give way line.** After 10 seconds at the line, drivers who can still stop let you in. At a light this counts from green on.
 - **Empty view.** When few cars are on the road ahead of you, new ones start there, out of sight.
 - **Mistakes.** Late braking, cutting in, a late exit. The setting depends on the mode. The hazard lessons use them on purpose. A sudden cut-in needs at least 2.6 seconds of room.
 
@@ -41,9 +51,11 @@ They walk on pavements, more of them in old Dubai and Karama than on the highway
 ## Tests
 
 - `tests/traffic.test.ts`: three minutes at six places, with the vehicles and people of the high setting. No two vehicles overlap by more than 60 cm. No car passes a red light, waits longer than 120 seconds, appears or vanishes within 170 m. Cars keep their lanes. It also checks sizes, truck bans, crossings, the seed, and that a step takes less than 1.5 ms.
+- The same file also checks corners, fair turns at a give way line, the start, the gap behind you, reversing and fault.
+- `tests/spots.test.ts`: four places where traffic once locked itself. The car starts 100 m before and has to get past.
 - `tests/sim.test.ts`: shorter runs of the same kind.
 - `tests/drive.test.ts`: two whole journeys through normal traffic.
-- `npm run test:missions`: twenty journeys, twelve missions and one of them with eight more seeds.
+- `npm run test:missions`: twenty journeys, twelve missions and one of them with eight more seeds. When a drive does not arrive, the message says where it stands, for how long, and what holds it up.
 
 ## Limits
 

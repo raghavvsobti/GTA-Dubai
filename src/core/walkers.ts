@@ -1,5 +1,6 @@
 import { EF, type Crossing, type Dir, type Edge, type Tile } from './types';
 import { inside } from './vehicle';
+import { halfAt } from './tapers';
 import type { World } from './world';
 import { toLocal } from './geo';
 
@@ -11,7 +12,7 @@ export interface Cars { clear(q: Ped): boolean }
 /** How busy the pavements are by area, a design choice: lon, lat, radius m, share. Old town, Downtown and the Marina are full of people, industrial areas are nearly empty on foot. */
 const CROWD: [x: number, y: number, r: number, k: number][] = ([[55.3035, 25.2455, 1000, 1], [55.2965, 25.258, 1000, 1], [55.309, 25.271, 1400, 1], [55.3205, 25.259, 1000, 1], [55.275, 25.232, 900, .85], [55.276, 25.195, 1100, 1], [55.28, 25.212, 700, .75], [55.262, 25.207, 500, .8], [55.14, 25.08, 1300, 1], [55.133, 25.077, 1000, 1], [55.228, 25.138, 3000, .12], [55.365, 25.18, 2300, .12], [55.385, 25.285, 1200, .2], [55.365, 25.235, 900, .3], [55.17, 25, 3500, .15], [55.06, 24.99, 8000, .12]] as const).map(([a, b, r, k]) => [...toLocal(a, b), r, k]);
 export function crowd(x: number, y: number): number { let k = .4; for (const [a, b, r, f] of CROWD) if ((x - a) ** 2 + (y - b) ** 2 < r * r) k = k === .4 || f > k ? f : k; return k; }
-const STEP = 1, WAYS = [1.4, 2.2, .8, 3.2];
+const STEP = 1, WAYS = [1.4, 2.2, .8, 3.2], /** how far a person keeps from the middle of the strip */ SWAY = .25;
 
 /** People on the pavements. They walk along houses, round corners and over crossings, and never through walls, parked cars or traffic. */
 export class Walkers {
@@ -22,17 +23,17 @@ export class Walkers {
     for (const t of T.values()) for (const c of t.crossings) { const l = this.cx.get(c.edge); if (l) l.push(c); else this.cx.set(c.edge, [c]); }
   }
   /** Nobody stands here: a road, a wall or a parked car. */
-  private taken(x: number, y: number, z: number): boolean {
-    for (const e of this.w.edgesNear(x, y)) { if (e.cls > 7) continue; const p = this.w.project(e, x, y); if (Math.abs(p.lat) < e.hw + .15 && p.s > .2 && p.s < e.len - .2 && Math.abs(this.w.at(e, 1, p.s, p.lat).z - z) < 2.5) return true; }
+  private taken(x: number, y: number, z: number, pad = .15): boolean {
+    for (const e of this.w.edgesNear(x, y)) { if (e.cls > 7) continue; const p = this.w.project(e, x, y); if (Math.abs(p.lat) < halfAt(e, p.s, p.lat) + pad && p.over < .3 && Math.abs(this.w.at(e, 1, p.s, p.lat).z - z) < 2.5) return true; }
     for (const { t, b } of this.w.buildingsNear(x, y)) for (const [i, j] of [[0, 0], [.5, 0], [-.5, 0], [0, .5], [0, -.5]]) if (inside(b.rings[0], x + i - t.ox, y + j - t.oy)) return true; return this.w.parked.blocked(x, y, .6);
   }
   /** Metres from the kerb to the free strip of the pavement at sample i, 0 where there is none. Looked up once. */
   private strip(e: Edge, sd: number, i: number): number {
     const n = Math.floor(e.len / STEP) + 1; if (i < 0 || i >= n) return 0; const k = e.id * 2 + (sd > 0 ? 0 : 1); let a = this.side.get(k); if (!a) this.side.set(k, a = new Float32Array(n).fill(-1)); if (a[i] >= 0) return a[i];
-    let r = 0; for (const o of WAYS) { const q = this.w.at(e, 1, i * STEP, sd * (e.hw + o)); if (!this.taken(q.x, q.y, q.z)) { r = o; break; } } return a[i] = r;
+    let r = 0; for (const o of WAYS) { const q = this.w.at(e, 1, i * STEP, sd * (halfAt(e, i * STEP, sd) + o)); if (!this.taken(q.x, q.y, q.z, SWAY + .1)) { r = o; break; } } return a[i] = r;
   }
   /** Both ends of a crossing are free to stand on. */
-  private kerbs(c: Crossing, e: Edge): boolean { let ok = this.kb.get(c); if (ok === undefined) { ok = [1, -1].every(sd => [.5, 1.4].every(m => { const q = this.w.at(e, 1, c.s, sd * (e.hw + m)); return !this.taken(q.x, q.y, q.z); })); this.kb.set(c, ok); } return ok; }
+  private kerbs(c: Crossing, e: Edge): boolean { let ok = this.kb.get(c); if (ok === undefined) { ok = [1, -1].every(sd => [.5, 1.4].every(m => { const q = this.w.at(e, 1, c.s, sd * (halfAt(e, c.s, sd) + m)); return !this.taken(q.x, q.y, q.z); })); this.kb.set(c, ok); } return ok; }
   private foot(e: Edge) { return e.cls >= 2 && e.cls <= 7 && !(e.flags & (EF.TUNNEL | EF.LINK | EF.PRIVATE)) && !e.o.some(v => Math.abs(v) > .4); }
 
   step(dt: number, p: { x: number; y: number; h: number }, cap: number, start: boolean, cars: Cars) {
@@ -43,28 +44,28 @@ export class Walkers {
   private add(p: { x: number; y: number; h: number }, start: boolean) {
     // After the first moment nobody appears within 95 m in front of you.
     const a = this.rnd() < .5 ? p.h + (this.rnd() - .5) * 1.8 : this.rnd() * 6.283, m = !start && Math.cos(a - p.h) > .2 ? 95 : 25, r = m + this.rnd() * (165 - m), x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r; if (this.rnd() > crowd(x, y) + .15) return; const es = this.w.edgesNear(x, y).filter(e => this.foot(e)); if (!es.length) return;
-    const e = es[Math.floor(this.rnd() * es.length)], sd = this.rnd() < .5 ? 1 : -1, i = Math.floor(this.rnd() * e.len / STEP), o = this.strip(e, sd, i), own = (this.rnd() - .5) * .5, v = 1.1 + this.rnd() * .5, dir = this.rnd() < .5 ? 1 : -1, variant = Math.floor(this.rnd() * 10), phase = this.rnd() * 6; if (!o || !this.strip(e, sd, i + dir)) return;
-    const lat = sd * (e.hw + o + own), q = this.w.at(e, 1, i * STEP, lat), d = Math.hypot(q.x - p.x, q.y - p.y); if (d < 12 || !start && d < 90 && (q.x - p.x) * Math.cos(p.h) + (q.y - p.y) * Math.sin(p.h) > 0) return;
+    const e = es[Math.floor(this.rnd() * es.length)], sd = this.rnd() < .5 ? 1 : -1, i = Math.floor(this.rnd() * e.len / STEP), o = this.strip(e, sd, i), own = (this.rnd() - .5) * 2 * SWAY, v = 1.1 + this.rnd() * .5, dir = this.rnd() < .5 ? 1 : -1, variant = Math.floor(this.rnd() * 10), phase = this.rnd() * 6; if (!o || !this.strip(e, sd, i + dir)) return;
+    const lat = sd * (halfAt(e, i * STEP, sd) + o + own), q = this.w.at(e, 1, i * STEP, lat), d = Math.hypot(q.x - p.x, q.y - p.y); if (d < 12 || !start && d < 90 && (q.x - p.x) * Math.cos(p.h) + (q.y - p.y) * Math.sin(p.h) > 0) return;
     this.peds.push({ x: q.x, y: q.y, z: q.z + .15, h: dir === 1 ? q.h : q.h + Math.PI, variant, v, phase, cross: null, e, lat, to: 0, s: i * STEP, dir, waitT: -1, last: null, own });
   }
   private walk(q: Ped, dt: number, cars: Cars) {
     const e = q.e, d = q.v * dt; let sd = Math.sign(q.lat) || 1;
     if (q.cross) {
-      if (q.waitT >= 0) { q.waitT -= dt; const edge = sd * (e.hw + .5), g = edge - q.lat; q.lat += Math.abs(g) < d ? g : Math.sign(g) * d; if (Math.abs(g) >= d) q.phase += d * 4.4; if (q.waitT < 0 && (Math.abs(g) >= d || !cars.clear(q))) q.waitT = .5; }
+      if (q.waitT >= 0) { q.waitT -= dt; const edge = sd * (halfAt(e, q.s, sd) + .5), g = edge - q.lat; q.lat += Math.abs(g) < d ? g : Math.sign(g) * d; if (Math.abs(g) >= d) q.phase += d * 4.4; if (q.waitT < 0 && (Math.abs(g) >= d || !cars.clear(q))) q.waitT = .5; }
       else { const g = q.to - q.lat; q.lat += Math.abs(g) < d ? g : Math.sign(g) * d; q.phase += d * 4.4; if (Math.abs(g) <= d) { q.last = q.cross; q.cross = null; q.dir = this.rnd() < .5 ? 1 : -1; } }
-      const o = this.w.at(e, 1, q.s, q.lat); q.x = o.x; q.y = o.y; q.z = o.z + (Math.abs(q.lat) > e.hw ? .15 : 0); q.h = o.h - Math.sign(q.to - q.lat || -sd) * Math.PI / 2; return;
+      const o = this.w.at(e, 1, q.s, q.lat); q.x = o.x; q.y = o.y; q.z = o.z + (Math.abs(q.lat) > halfAt(e, q.s, q.lat) ? .15 : 0); q.h = o.h - Math.sign(q.to - q.lat || -sd) * Math.PI / 2; return;
     }
     const s = q.s + q.dir * d, i = q.dir === 1 ? Math.ceil(s / STEP) : Math.floor(s / STEP), o = this.strip(e, sd, i);
-    if (!o || Math.abs(e.hw + o + q.own - Math.abs(q.lat)) > 1.7) { if (!this.corner(q)) q.dir = -q.dir as 1 | -1; return; }
+    if (!o || Math.abs(halfAt(e, s, sd) + o + q.own - Math.abs(q.lat)) > 1.7) { if (!this.corner(q)) q.dir = -q.dir as 1 | -1; return; }
     // Many people who pass a crossing use it.
-    for (const c of this.cx.get(e.id) ?? []) if (c !== q.last && (c.s - q.s) * (c.s - s) <= 0 && this.rnd() < .6) { const k = Math.round(c.s / STEP), b = this.strip(e, -sd, k) || this.strip(e, -sd, k + 1) || this.strip(e, -sd, k - 1); if (b && this.kerbs(c, e)) { q.cross = c; q.s = c.s; q.waitT = .3; q.to = -sd * (e.hw + b); return; } }
-    q.s = s; const want = sd * (e.hw + o + q.own), g = want - q.lat, m = d * .7; q.lat += Math.abs(g) < m ? g : Math.sign(g) * m; this.place(q, d);
+    for (const c of this.cx.get(e.id) ?? []) if (c !== q.last && (c.s - q.s) * (c.s - s) <= 0 && this.rnd() < .6) { const k = Math.round(c.s / STEP), b = this.strip(e, -sd, k) || this.strip(e, -sd, k + 1) || this.strip(e, -sd, k - 1); if (b && this.kerbs(c, e)) { q.cross = c; q.s = c.s; q.waitT = .3; q.to = -sd * (halfAt(e, c.s, -sd) + b); return; } }
+    q.s = s; const want = sd * (halfAt(e, s, sd) + o + q.own), g = want - q.lat, m = d * .7; q.lat += Math.abs(g) < m ? g : Math.sign(g) * m; this.place(q, d);
   }
   private place(q: Ped, d: number) { const o = this.w.at(q.e, 1, q.s, q.lat), dx = o.x - q.x, dy = o.y - q.y, l = Math.hypot(dx, dy); q.phase += d * 4.4; if (l > d * 1.6) { q.x += dx / l * d * 1.4; q.y += dy / l * d * 1.4; q.s -= q.dir * d; q.h = Math.atan2(dy, dx); } else { q.x = o.x; q.y = o.y; q.h = q.dir === 1 ? o.h : o.h + Math.PI; } q.z = o.z + .15; }
   /** On round the corner, onto the pavement of the next road, where no traffic lies between. */
   private corner(q: Ped): boolean {
     const e = q.e, end = q.dir === 1 ? e.b : e.a; if ((q.dir === 1 ? e.len - q.s : q.s) > 25) return false; const best: { e: Edge; sd: number; s: number; lat: number; dir: 1 | -1 }[] = [];
-    for (const f of this.w.nodes.get(end) ?? []) if (f !== e && this.foot(f)) for (const sd of [1, -1]) { const dir = f.a === end ? 1 : -1, n = Math.floor(f.len / STEP); for (let u = 0; u < 20; u++) { const i = dir === 1 ? u : n - u, o = this.strip(f, sd, i); if (!o) continue; const lat = sd * (f.hw + o + q.own), t = this.w.at(f, 1, i * STEP, lat), l = Math.hypot(t.x - q.x, t.y - q.y); if (l < 14) { let ok = true; for (let g = .8; g < l && ok; g += .8) ok = !this.taken(q.x + (t.x - q.x) * g / l, q.y + (t.y - q.y) * g / l, t.z); if (ok) best.push({ e: f, sd, s: i * STEP, lat, dir }); } break; } }
+    for (const f of this.w.nodes.get(end) ?? []) if (f !== e && this.foot(f)) for (const sd of [1, -1]) { const dir = f.a === end ? 1 : -1, n = Math.floor(f.len / STEP); for (let u = 0; u < 20; u++) { const i = dir === 1 ? u : n - u, o = this.strip(f, sd, i); if (!o) continue; const lat = sd * (halfAt(f, i * STEP, sd) + o + q.own), t = this.w.at(f, 1, i * STEP, lat), l = Math.hypot(t.x - q.x, t.y - q.y); if (l < 14) { let ok = true; for (let g = .4; g < l && ok; g += .4) ok = !this.taken(q.x + (t.x - q.x) * g / l, q.y + (t.y - q.y) * g / l, t.z); if (ok) best.push({ e: f, sd, s: i * STEP, lat, dir }); } break; } }
     if (!best.length) return false; const b = best[Math.floor(this.rnd() * best.length)]; q.e = b.e; q.s = b.s; q.lat = b.lat; q.dir = b.dir; return true;
   }
 }
