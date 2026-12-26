@@ -158,20 +158,20 @@ export class Vehicle {
     const v = -vn; if (v > .8) { this.contacts.push({ kind, speed: v, x: px, y: py }); this.damage = Math.min(1, this.damage + Math.max(0, v - 1.5) ** 1.5 / 160); } return v;
   }
 
-  /** how deep the car still sits in a solid after it was pushed out, metres */ wedged = 0; /** speed along a wall that the car rubs, for sound and sparks */ scrape = 0;
+  /** how deep the car still sits in a solid after it was pushed out, metres */ wedged = 0; /** speed along a wall that the car rubs, for sound and sparks */ scrape = 0; /** seconds, 1 at the moment the car touches a solid */ touch = 0; /** solids do not count within 15 m of this place, see Drive.rescue */ pass: { x: number; y: number } | null = null;
   private collideWorld() {
-    const W = this.world, s = this.spec, hl = s.length / 2, hw = s.width / 2; this.scrape = 0; this.wedged = 0;
+    const W = this.world, s = this.spec, hl = s.length / 2, hw = s.width / 2; this.scrape = 0; this.wedged = 0; this.touch = Math.max(0, this.touch - 1 / 120); if (this.pass && (this.x - this.pass.x) ** 2 + (this.y - this.pass.y) ** 2 > 225) this.pass = null;
     // Parapets: leaving a deck or a cutting sideways means hitting its wall. Walls open where another road joins.
     if (this.edge) for (const [px, py] of this.corners()) {
       const q = W.surface(px, py, this.z, this.edge); if (Math.abs(q.z - this.z) <= 1.3) continue;
       const e = this.edge, p = W.project(e, this.x, this.y), c = W.project(e, px, py), over = Math.abs(c.lat) - halfAt(e, c.s, c.lat); if (over > Math.max((p.s < 9 || p.s > e.len - 9) && (e.hw < 3 || (W.nodes.get(p.s < e.len / 2 ? e.a : e.b)?.length ?? 0) > 2) ? 2.4 : 0, W.solids?.room(e, c.s) ?? 0) && over < 3.4) { const sd = Math.sign(p.lat) || 1, nx = -Math.sin(p.h) * sd, ny = Math.cos(p.h) * sd; this.hit(nx, ny, over + .01, px, py, 'barrier'); }
     }
     // Two rounds, so that one wall does not push the car into the next. A long push is spread over some steps.
-    for (let round = 0; round < 3; round++) {
+    if (this.pass) return; for (let round = 0; round < 3; round++) {
       const l = W.solids?.near(this.x, this.y); if (!l) return; const { n, d } = l, c = Math.cos(this.heading), S = Math.sin(this.heading), R = hl + hw; let any = false, x = this.x, y = this.y;
       for (let i = 0, q = 0; i < n; i++, q += SOLID_N) {
         const r = R + d[q + 4] + d[q + 5], dx = d[q] - x, dy = d[q + 1] - y; if (dx > r || dx < -r || dy > r || dy < -r || d[q + 7] < this.z + .25 || d[q + 6] > this.z + 1.3 || !touches(x, y, c, S, hl, hw, d, q, PUSH)) continue;
-        any = true; if (round === 2) { this.wedged = Math.max(this.wedged, PUSH.d); continue; } const k = d[q + 8], deep = Math.min(PUSH.d + .004, .3);
+        any = true; this.touch = 1; if (round === 2) { this.wedged = Math.max(this.wedged, PUSH.d); continue; } const k = d[q + 8], deep = Math.min(PUSH.d + .004, .3);
         this.hit(PUSH.nx, PUSH.ny, deep, PUSH.x, PUSH.y, k === Solid.HOUSE || k === Solid.MODEL ? 'building' : k === Solid.BARRIER || k === Solid.PIER ? 'barrier' : k === Solid.CAR ? 'vehicle' : 'object'); x = this.x; y = this.y;
         this.scrape = Math.max(this.scrape, Math.abs((c * this.vx - S * this.vy) * -PUSH.ny + (S * this.vx + c * this.vy) * PUSH.nx));
       }

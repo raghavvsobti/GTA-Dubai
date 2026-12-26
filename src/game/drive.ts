@@ -104,10 +104,13 @@ export class Drive {
     const c = this.car, w = this.o.world; if (!Number.isFinite(c.x + c.y + c.z + c.heading + c.vx + c.vy)) { this.lost = 9; return 'edge'; } if (typeof w.overlay?.(c.x, c.y) === 'number') return null;
     if (!w.tiles.has(`${Math.floor(c.x / 1000)}_${Math.floor(c.y / 1000)}`)) return 'edge'; return c.wedged > .1 || w.solids.inside(c.x, c.y, c.z) ? 'wall' : null;
   }
-  private rescue(dt: number) {
+  /** Places where a solid stood in a lane and gave way after 20 seconds: faults of the map, to be repaired. */ readonly gaveWay: { x: number; y: number; edge: number; s: number }[] = []; private shove = 0;
+  private rescue(dt: number, gas: number) {
     const c = this.car, p = this.pos, why = this.trapped(), l = this.good; this.lost = why ? this.lost + dt : 0;
     if (!why && p && p.lane >= 0 && Math.abs(p.dh) < .5 && !c.offWheels && !c.airborne && this.t - this.last1.t > 1 && this.t - (l[l.length - 1]?.t ?? -1) > .5) { l.push({ x: c.x, y: c.y, z: c.z, h: c.heading, t: this.t }); this.home = { x: c.x, y: c.y }; if (l.length > 12) l.shift(); }
     if (why && this.lost > 1.2) this.putBack(why);
+    // Nobody is ever held for good: in a lane, in its direction, with a foot on the pedal and nothing but a solid before the car.
+    this.shove = p && p.lane >= 0 && Math.abs(p.dh) < .7 && c.touch > 0 && c.speed < .5 && gas > .05 ? this.shove + dt : Math.max(0, this.shove - dt * 2); if (this.shove > 20) { this.shove = 0; c.pass = { x: c.x, y: c.y }; this.gaveWay.push({ x: c.x, y: c.y, edge: p!.edge.id, s: p!.s }); }
   }
   /** The next free place along the route, or along the road, at least d metres on. */
   private further(d: number): boolean {
@@ -127,7 +130,7 @@ export class Drive {
   }
 
   private tick(dt: number, raw: Controls, env: Env) {
-    const c = this.car; this.t += dt; this.locate(); this.rescue(dt); const p = this.pos, v = Math.abs(c.vx); this.traffic.step(dt, this.player());
+    const c = this.car; this.t += dt; this.locate(); this.rescue(dt, raw.throttle); const p = this.pos, v = Math.abs(c.vx); this.traffic.step(dt, this.player());
     this.selfCancel();
     if (p) { this.roads.set(p.edge.name, (this.roads.get(p.edge.name) ?? 0) + v * dt); this.salik(p.edge.id); }
 

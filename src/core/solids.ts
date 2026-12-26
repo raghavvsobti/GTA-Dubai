@@ -110,8 +110,11 @@ export class Solids {
     for (const f of v.fence) for (let i = 3; i < f.length; i += 3) if (!(f[i] < x0 - 5 || f[i] > x1 + 5 || f[i + 1] < y0 - 5 || f[i + 1] > y1 + 5)) wall(f[i - 3], f[i - 2], f[i], f[i + 1], .05, f[i + 2] - .3, f[i + 2] + 1.8, (i > 3 ? 1 : 0) | (i < f.length - 3 ? 2 : 0));
     if (!e.o.some(o => Math.abs(o) > .3)) return; const tun = !!(e.flags & (EF.TUNNEL | EF.COVERED)), n = Math.max(1, Math.ceil(e.len / 3));
     /** The wall from station k to k + 1, null where the road has none: level ground, or another road comes in at the same height. */
-    const piece = (k: number, side: number) => {
-      const s0 = e.len * k / n, s1 = e.len * (k + 1) / n, h0 = side * (halfAt(e, s0, side) + .2 + this.room(e, s0)), h1 = side * (halfAt(e, s1, side) + .2 + this.room(e, s1)), a = w.at(e, 1, s0, h0), b = w.at(e, 1, s1, h1); if (Math.max(a.x, b.x) < x0 - 4 || Math.min(a.x, b.x) > x1 + 4 || Math.max(a.y, b.y) < y0 - 4 || Math.min(a.y, b.y) > y1 + 4) return null;
+    const piece = (k: number, side: number) => { const q = at1(k, side, 1); if (!q || !cuts(q)) return q; const o = at1(k, side, 0); return o && !cuts(o) ? o : null; };
+    /** Does a wall reach into the space of a car on any road, at any height? Then the lane wins. */
+    const cuts = ({ a, b, z0, z1 }: { a: { x: number; y: number }; b: { x: number; y: number }; z0: number; z1: number }) => [0, .25, .5, .75, 1].some(u => this.paved(a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u, z0 - 1.5, z1 - .25, .05));
+    const at1 = (k: number, side: number, wide: number) => {
+      const s0 = e.len * k / n, s1 = e.len * (k + 1) / n, h0 = side * (halfAt(e, s0, side) + .2 + wide * this.room(e, s0)), h1 = side * (halfAt(e, s1, side) + .2 + wide * this.room(e, s1)), a = w.at(e, 1, s0, h0), b = w.at(e, 1, s1, h1); if (Math.max(a.x, b.x) < x0 - 4 || Math.min(a.x, b.x) > x1 + 4 || Math.max(a.y, b.y) < y0 - 4 || Math.min(a.y, b.y) > y1 + 4) return null;
       const up = Math.max(a.o, b.o), dn = Math.min(a.o, b.o), mz = (a.z + b.z) / 2; if (up < .3 && dn > -.3) return null; const m = w.at(e, 1, (s0 + s1) / 2, h0 + side * .7);
       if ([0, .25, .5, .75, 1].some(u => this.paved(a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u, mz - 1.6, mz + 1.6, .1)) || this.paved(m.x, m.y, mz - 1.6, mz + 1.6, -.1, e) || e.hw < 3.5 && bends.some(q => (q[0] - (a.x + b.x) / 2) ** 2 + (q[1] - (a.y + b.y) / 2) ** 2 < q[2])) return null; const ga = w.terrain(a.x, a.y), gb = w.terrain(b.x, b.y), low = Math.min(a.z, b.z);
       if (dn <= -.3 && (tun || up <= .3)) { let top = tun ? low + 4.4 : Math.max(ga, gb) + .9; for (const u of [0, .5, 1]) top = Math.min(top, this.under(a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u, low + 1.6, top + .5, e) - .4); return { a, b, z0: low - .3, z1: top }; }
