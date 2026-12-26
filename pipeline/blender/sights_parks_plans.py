@@ -9,6 +9,7 @@ from geo import *
 SPEC = dict(
     hindu_temple=dict(base=('building', -18868, -24144)),
     wasl_plaza=dict(base=('building', -15073, -31468)),
+    wasl_ring=dict(office4=('building', -15130, -31536), hotel=('building', -15164, -31467), hotel2=('building', -15113, -31389), office2=('building', -15039, -31387), office3=('building', -14997, -31514)),
     alif=dict(base=('building', -15431, -31831)),
     uae_pavilion=dict(base=('building', -14900, -31400)),
     motiongate=dict(mid=('building', -29853, -35922), left=('building', -29870, -35945), right=('building', -29868, -35891), lodge=('building', -29845, -35885)),

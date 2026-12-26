@@ -1,4 +1,4 @@
-/** Places along the Creek and inland (25, 42, 44, 60, 61, 64, 67, 69, 70, 85, 86, 93, 97): facades 50 to 59, and what moves there. Models: pipeline/blender/sights_creekside.py. */
+/** Places along the Creek and inland (25, 42, 44, 60, 61, 64, 67, 69, 70, 85, 86, 93, 97): facades 50 to 59 and 116 to 118, and what moves there. Models: pipeline/blender/sights_creekside.py. */
 import * as THREE from 'three';
 import type { SightGroup } from '../landmarks';
 
@@ -41,6 +41,14 @@ else if ( kind == 50 ) { // white panels folded into triangles, washed with warm
   diffuseColor.rgb *= ( 0.90 + 0.12 * r ) * ( 1.0 - 0.42 * j ); fEmit = diffuseColor.rgb * vec3( 0.95, 0.95, 1.0 ) * ( 0.34 + 0.14 * r );
 } else if ( kind == 59 ) { // planting, thatch and slats: a fine uneven grain along the wall
   vec2 p = vWall.xz * vec2( 5.0, 3.0 ) + vWall.y * 1.3; float f = max( fwidth( p.x ), fwidth( p.y ) ), far = smoothstep( 0.4, 1.6, f ), n = h21( floor( p ) ), n2 = h21( floor( p * 0.31 + 7.0 ) ); diffuseColor.rgb *= mix( 0.62 + 0.50 * n + 0.22 * n2, 0.98, far ); fEmit = diffuseColor.rgb * vec3( 1.0, 0.82, 0.55 ) * 0.05;
+} else if ( kind == 116 ) { // mown turf: blades close by, patches further away
+  vec2 p = vWall.xy; float f = max( fwidth( p.x ), fwidth( p.y ) ), n = h21( floor( p * 14.0 ) ), n2 = h21( floor( p * 3.0 + 7.0 ) ), a = sin( p.x * 0.21 + 2.0 * sin( p.y * 0.13 ) ) * sin( p.y * 0.17 + 1.7 * sin( p.x * 0.09 ) );
+  diffuseColor.rgb *= ( 0.97 + 0.07 * a ) * mix( 0.80 + 0.34 * n, 0.97, smoothstep( 0.03, 0.14, f ) ) * mix( 0.93 + 0.14 * n2, 1.0, smoothstep( 0.15, 0.6, f ) ); fRough = 0.96; fEmit = diffuseColor.rgb * 0.05;
+} else if ( kind == 117 ) { // harrowed sand
+  vec2 p = vWall.xy; float f = max( fwidth( p.x ), fwidth( p.y ) ), n = h21( floor( p * 20.0 ) ), n2 = h21( floor( p * 4.0 + 3.0 ) ), a = sin( p.x * 0.16 + 2.2 * sin( p.y * 0.11 ) ) * sin( p.y * 0.14 );
+  diffuseColor.rgb *= ( 0.98 + 0.05 * a ) * mix( 0.84 + 0.28 * n, 0.98, smoothstep( 0.02, 0.10, f ) ) * mix( 0.92 + 0.16 * n2, 1.0, smoothstep( 0.12, 0.5, f ) ); fRough = 0.98; fEmit = diffuseColor.rgb * 0.05;
+} else if ( kind == 118 ) { // the long video screen: dark by day, slow colours at night, no picture of anybody
+  vec2 p = vWall.xy; vec3 hue = 0.5 + 0.5 * cos( 6.2832 * ( p.x * 0.006 + 0.15 * sin( p.y * 0.4 + uTimeL * 0.4 ) + uTimeL * 0.02 + vec3( 0.55, 0.45, 0.30 ) ) ); diffuseColor.rgb = mix( diffuseColor.rgb, hue * 0.35, 0.6 ); fRough = 0.35; fEmit = hue * 0.7;
 }
 `;
 

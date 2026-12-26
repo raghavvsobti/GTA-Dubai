@@ -6489,6 +6489,44 @@
    "group": "creekside"
   },
   {
+   "id": "meydan_turf",
+   "name": "Meydan turf track",
+   "ar": "مضمار ميدان العشبي",
+   "hi": "मेदान टर्फ़ ट्रैक",
+   "x": 554,
+   "y": -9677.4,
+   "rot": 0,
+   "size": [
+    1091.5,
+    1632.5
+   ],
+   "height": 8.4,
+   "open": true,
+   "clear": 0,
+   "source": "OpenStreetMap relation 2265521 through Overture (leisure=track, sport=horse_racing), 2025-02-17. Its inner edge measures 2,393 m; the published length of the turf course is 2,400 m.",
+   "height_note": "The height is that of the winning post, an estimate. Rails, bands of the mower and the place of the post are representative, not surveyed.",
+   "group": "creekside"
+  },
+  {
+   "id": "meydan_sand",
+   "name": "Meydan sand track",
+   "ar": "مضمار ميدان الرملي",
+   "hi": "मेदान रेत ट्रैक",
+   "x": 442.8,
+   "y": -9835.2,
+   "rot": 0,
+   "size": [
+    704.1,
+    767.4
+   ],
+   "height": 14.08,
+   "open": true,
+   "clear": 0,
+   "source": "OpenStreetMap relation 9220920 through Overture (leisure=track, surface=sand), 2025-02-10. Its inner edge measures 1,733 m; the published length is 1,750 m. Screen: 107.52 by 10.88 m, Mitsubishi Electric and Sojitz, 28 January 2010, https://www.sojitz.com/en/news/2010/01/20100128.php",
+   "height_note": "The height is that of the long screen. Its size is published. Its place in the infield, its legs and the rails are estimates.",
+   "group": "creekside"
+  },
+  {
    "id": "raffles_wafi",
    "name": "Raffles Dubai",
    "ar": "رافلز دبي",
@@ -77979,6 +78017,197 @@
    ],
    "height": 67.5,
    "clear": 60,
+   "group": "parks"
+  },
+  {
+   "id": "wasl_ring",
+   "name": "Al Wasl Plaza offices and hotels",
+   "ar": "مكاتب وفنادق ساحة الوصل",
+   "hi": "अल वस्ल प्लाज़ा के दफ़्तर और होटल",
+   "x": -15073.1,
+   "y": -31468.2,
+   "rot": 0,
+   "size": [
+    221,
+    210
+   ],
+   "height": 58.0,
+   "open": true,
+   "clear": 0,
+   "clear_poly": [
+    [
+     [
+      -15121.0,
+      -31535.7
+     ],
+     [
+      -15123.6,
+      -31529.3
+     ],
+     [
+      -15130.0,
+      -31526.7
+     ],
+     [
+      -15136.4,
+      -31529.3
+     ],
+     [
+      -15139.0,
+      -31535.7
+     ],
+     [
+      -15136.4,
+      -31542.1
+     ],
+     [
+      -15130.0,
+      -31544.7
+     ],
+     [
+      -15123.6,
+      -31542.1
+     ]
+    ],
+    [
+     [
+      -15154.7,
+      -31467.1
+     ],
+     [
+      -15157.4,
+      -31460.7
+     ],
+     [
+      -15163.7,
+      -31458.1
+     ],
+     [
+      -15170.1,
+      -31460.7
+     ],
+     [
+      -15172.7,
+      -31467.1
+     ],
+     [
+      -15170.1,
+      -31473.4
+     ],
+     [
+      -15163.7,
+      -31476.1
+     ],
+     [
+      -15157.4,
+      -31473.4
+     ]
+    ],
+    [
+     [
+      -15103.7,
+      -31388.5
+     ],
+     [
+      -15106.3,
+      -31382.2
+     ],
+     [
+      -15112.7,
+      -31379.5
+     ],
+     [
+      -15119.0,
+      -31382.2
+     ],
+     [
+      -15121.7,
+      -31388.5
+     ],
+     [
+      -15119.0,
+      -31394.9
+     ],
+     [
+      -15112.7,
+      -31397.5
+     ],
+     [
+      -15106.3,
+      -31394.9
+     ]
+    ],
+    [
+     [
+      -15029.7,
+      -31387.1
+     ],
+     [
+      -15032.3,
+      -31380.7
+     ],
+     [
+      -15038.7,
+      -31378.1
+     ],
+     [
+      -15045.1,
+      -31380.7
+     ],
+     [
+      -15047.7,
+      -31387.1
+     ],
+     [
+      -15045.1,
+      -31393.5
+     ],
+     [
+      -15038.7,
+      -31396.1
+     ],
+     [
+      -15032.3,
+      -31393.5
+     ]
+    ],
+    [
+     [
+      -14987.8,
+      -31514.4
+     ],
+     [
+      -14990.5,
+      -31508.0
+     ],
+     [
+      -14996.8,
+      -31505.4
+     ],
+     [
+      -15003.2,
+      -31508.0
+     ],
+     [
+      -15005.8,
+      -31514.4
+     ],
+     [
+      -15003.2,
+      -31520.8
+     ],
+     [
+      -14996.8,
+      -31523.4
+     ],
+     [
+      -14990.5,
+      -31520.8
+     ]
+    ]
+   ],
+   "source": "OpenStreetMap ways 985908918, 797707531, 797707530, 985908917 and 985908916 through Overture. Offices 50 m with 10 floors, hotels 55 m with 12 floors: https://www.skyscrapercenter.com/complex/6050",
+   "height_note": "55 m is the published height of the hotels; the plant on the roof adds an estimated 3 m. The walls are an estimate: no plan or photo of them was at hand.",
    "group": "parks"
   },
   {

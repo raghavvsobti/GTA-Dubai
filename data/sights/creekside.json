@@ -1308,6 +1308,42 @@
    "height_note": "The map gives 30 m for the building. No published height of the roof was found; its top at 49 m is an estimate from photos. The size of the roof, 426 by 56 m, is published."
   },
   {
+   "id": "meydan_turf",
+   "name": "Meydan turf track",
+   "ar": "مضمار ميدان العشبي",
+   "hi": "मेदान टर्फ़ ट्रैक",
+   "x": 554,
+   "y": -9677.4,
+   "rot": 0,
+   "size": [
+    1091.5,
+    1632.5
+   ],
+   "height": 8.4,
+   "open": true,
+   "clear": 0,
+   "source": "OpenStreetMap relation 2265521 through Overture (leisure=track, sport=horse_racing), 2025-02-17. Its inner edge measures 2,393 m; the published length of the turf course is 2,400 m.",
+   "height_note": "The height is that of the winning post, an estimate. Rails, bands of the mower and the place of the post are representative, not surveyed."
+  },
+  {
+   "id": "meydan_sand",
+   "name": "Meydan sand track",
+   "ar": "مضمار ميدان الرملي",
+   "hi": "मेदान रेत ट्रैक",
+   "x": 442.8,
+   "y": -9835.2,
+   "rot": 0,
+   "size": [
+    704.1,
+    767.4
+   ],
+   "height": 14.08,
+   "open": true,
+   "clear": 0,
+   "source": "OpenStreetMap relation 9220920 through Overture (leisure=track, surface=sand), 2025-02-10. Its inner edge measures 1,733 m; the published length is 1,750 m. Screen: 107.52 by 10.88 m, Mitsubishi Electric and Sojitz, 28 January 2010, https://www.sojitz.com/en/news/2010/01/20100128.php",
+   "height_note": "The height is that of the long screen. Its size is published. Its place in the infield, its legs and the rails are estimates."
+  },
+  {
    "id": "raffles_wafi",
    "name": "Raffles Dubai",
    "ar": "رافلز دبي",

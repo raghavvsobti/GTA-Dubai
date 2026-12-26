@@ -49,13 +49,13 @@ export function clearView(w: Pick<World, 'terrain' | 'buildingsNear'>, x: number
   for (let d = 10; d < end; d += 10) { const k = d / D, X = x + (s.x - x) * k, Y = y + (s.y - y) * k, z = eye + (top - eye) * k, g = w.terrain(X, Y); for (const { t, b } of w.buildingsNear(X, Y)) { const u = X - t.ox, v = Y - t.oy; if (z < g + b.h && u > b.minx && u < b.maxx && v > b.miny && v < b.maxy && inside(b.rings[0], u, v)) return false; } } return true;
 }
 
-export interface Mark { id: string; x: number; y: number; rot: number; size?: number[]; height?: number }
+export interface Mark { id: string; x: number; y: number; rot: number; size?: number[]; height?: number; /** a field, a track or a ring of houses: the outline is no solid block */ open?: boolean }
 type Ground = Pick<World, 'terrain' | 'buildingsNear'>;
 /** The map buildings plus the landmark models, which stand in none of the map tiles. Models narrow towards the top, so their boxes are a little smaller than their outline. The place itself never hides itself. */
 export class Blocks {
   private box: { id: string; x: number; y: number; far: number; it: ReturnType<World['buildingsNear']>[number] }[] = [];
   constructor(marks: Mark[]) {
-    for (const m of marks) { if (!m.size || !m.height) continue; const [l, w = l] = m.size, a = m.rot * Math.PI / 180, c = Math.cos(a) * .4, q = Math.sin(a) * .4, ring = new Float32Array([[-l, -w], [l, -w], [l, w], [-l, w]].flatMap(([u, v]) => [u * c - v * q, u * q + v * c])), X = ring.filter((_, i) => !(i & 1)), Y = ring.filter((_, i) => i & 1);
+    for (const m of marks) { if (!m.size || !m.height) continue; const [l, w = l] = m.size; if (m.open) continue; const a = m.rot * Math.PI / 180, c = Math.cos(a) * .4, q = Math.sin(a) * .4, ring = new Float32Array([[-l, -w], [l, -w], [l, w], [-l, w]].flatMap(([u, v]) => [u * c - v * q, u * q + v * c])), X = ring.filter((_, i) => !(i & 1)), Y = ring.filter((_, i) => i & 1);
       this.box.push({ id: m.id, x: m.x, y: m.y, far: Math.hypot(l, w) / 2 + 8, it: { t: { ox: m.x, oy: m.y }, b: { h: m.height * .9, minx: Math.min(...X), maxx: Math.max(...X), miny: Math.min(...Y), maxy: Math.max(...Y), rings: [ring] } } as never }); }
   }
   ground(w: Ground, s: Pick<Sight, 'x' | 'y' | 'r' | 'model'>, reach: number): Ground {

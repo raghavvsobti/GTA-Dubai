@@ -98,6 +98,17 @@ export function barMaterial(): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .65, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 });
   return build(m, 'dd-bars', '', '', {}, { color_fragment: '{float w=n1(vW.xz*3.)*.5+n1(vW.xz*11.)*.5;diffuseColor.rgb=vec3(.60,.595,.565)*mix(.62,1.,smoothstep(.2,.55,w))*(1.-.4*uWet);}', emissivemap_fragment: LAMPS });
 }
+/** Hoarding round a building site: ribbed sheet metal in the colour of the instance, dust at the foot, galvanised posts and concrete feet. */
+export function hoardingMaterial(): THREE.MeshStandardMaterial {
+  return build(new THREE.MeshStandardMaterial({ roughness: .55, metalness: .1 }), 'dd-hoarding', 'attribute float aKind;varying float vK;varying vec3 vP;\n', 'varying float vK;varying vec3 vP;\n', { begin_vertex: 'vK=aKind;vP=position;' }, {
+    color_fragment: '{float w=n1(vec2(vP.x+vW.x*.3,vP.y)*1.7),f=fwidth(vP.x),r=mix(1.,.86+.14*sin(vP.x*41.9),smoothstep(.09,.03,f));if(vK<.5)diffuseColor.rgb*=r*(.86+.2*w);else if(vK<1.5)diffuseColor.rgb=vec3(.36,.37,.37);else diffuseColor.rgb=vec3(.42,.40,.36)*(.8+.3*w);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.33,.22),clamp((1.-smoothstep(0.,.9,vP.y+w*.4))*.55+uDust*.25,0.,.8));diffuseColor.rgb*=1.-.22*uWet;}',
+    normal_fragment_maps: 'if(vK<.5){float f=fwidth(vP.x),a=cos(vP.x*41.9)*.45*smoothstep(.09,.03,f);normal=normalize(normal+a*normalize(dFdx(-vViewPosition)*sign(dFdx(vP.x))+dFdy(-vViewPosition)*sign(dFdy(vP.x))*.001));}', emissivemap_fragment: LAMPS });
+}
+/** Two ruts pressed into sand, darker in the middle, with small ridges of loose sand beside them. They fade at both ends. The colour of the instance is their strength. */
+export function rutMaterial(): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ roughness: 1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+  return build(m, 'dd-ruts', 'varying vec2 vM;\n', 'varying vec2 vM;\n', { begin_vertex: 'vM=position.xz;' }, { color_fragment: '{float g=diffuseColor.r,n=n1(vW.xz*2.3),n2=n1(vW.xz*9.),d=abs(abs(vM.y)-.76)+(n-.5)*.07,rut=1.-smoothstep(.10,.20,d),rim=smoothstep(.13,.21,d)*(1.-smoothstep(.22,.42,d)),end=smoothstep(2.65,2.25,abs(vM.x)),f=fwidth(vM.x),tread=mix(1.,.8+.2*sin(vM.x*39.),smoothstep(.08,.03,f)*rut);diffuseColor.rgb=mix(vec3(.60,.49,.35),vec3(.33,.255,.17)*tread,rut)*(1.-.4*uWet);diffuseColor.a=g*end*(rut*(.42+.3*n2)+rim*.24*n);if(diffuseColor.a<.01)discard;}', emissivemap_fragment: LAMPS });
+}
 /** Welded wire mesh, 5 by 20 cm, as one sheet. A wire is thinner than a pixel from a few metres on, so the shader works out how much of the pixel it covers. Nothing flickers. */
 export function wireMaterial(): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ color: 0x8e9290, roughness: .55, metalness: .4, side: THREE.DoubleSide, transparent: true, depthWrite: false });

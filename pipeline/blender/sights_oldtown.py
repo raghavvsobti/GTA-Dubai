@@ -717,11 +717,26 @@ def textile_souk(m, L, F):
 SEEF = [palette(0xd2b48c, 0xdcc4a0), palette(0xc6a57c, 0xd6bc96, 0x4a2e1c), palette(0xdcc8a6, 0xe6d6ba, 0x6b4428), palette(0xbf9a70, 0xd0b088)]
 for p_ in SEEF: p_['awn'] = [0xd8caa8, 0x9c3b2a, 0x2f6a72, 0xc98a3a, 0xe6dcc4]; p_['bal'] = .8
 def seef(b, A, r): d = old_house(b, A, r, GOODS['tourist'], (0, 1, 2, 3), None, .75); d.update(tower=1 if A > 150 and r.random() < .8 else 0, dens=1.3); d['tower'] += A > 700; d['lod'] = [0, 1, 2] if A > 95 else [1, 1, 2]; return d
+def closed_museum(q, L, F):
+    """Place 73, building w1111928281: the Museum of Illusions left it in 2026. Shutters down, an empty board, a notice. The outline is mapped, the front is an estimate."""
+    w = W(F((690.31, 1971.04)), F((705.87, 1961.96)), 2.0 - F.base); c = w.l / 2; P = w.pt; frame, board, metal, dark = st(0xe9dfc8, .85, 0, PL), st(0x23262b, .5), st(0x8f9496, .45, .4), st(0x15171a, .3, .1)
+    def bx(u, z, d, su, sd, sz, s_, top=True): p = P(u, z, d); q.box(p, (su, sd, sz), w.ang, s_, w.zg, True, top)
+    if L == 2: w.quad(q, c - 3.6, c + 3.6, 0, 4.3, .3, dark); return
+    bx(c, 3.05, .3, 8.0, .7, 1.45, frame); [bx(c + u, 0, .3, 1.0, .7, 3.05, frame) for u in (-3.5, 3.5)]; bx(c, 0, .3, .5, .7, 3.05, frame)
+    w.quad(q, c - 3.0, c + 3.0, 3.25, 4.25, .68, board); [w.quad(q, c + a, c + b, 0, 3.05, .12, dark) for a, b in ((-3.0, -.25), (.25, 3.0))]
+    if L: return
+    for a in (-1.625, 1.625):
+        for k in range(14): z = .06 + k * .205; q.f([P(c + a - 1.36, z, .20), P(c + a + 1.36, z, .20), P(c + a + 1.36, z + .19, .15), P(c + a - 1.36, z + .19, .15)], metal, w.zg)
+        bx(c + a, 0, .19, 2.74, .07, .08, dark)
+    bx(c + 1.625, 1.35, .22, .62, .03, .84, st(0xf4f2ea, .7)); text(q, 'CLOSED', P(c + 1.625, 1.86, .24), w.ang, .13, st(0xa3241c, .6), .012)
+    for u in (-3.5, 3.5): lantern(q, P(c + u, 2.1, .82), w.ang)
+    for u in (-5.2, 5.2): bx(c + u, 0, .75, 1.1, 1.1, .55, frame); q.box(P(c + u, .55, .75), (.9, .9, .45), w.ang, st(0x5f7a3f, .95), w.zg)
 def seef_part(key, seed, n, dhows=()):
     def f(m, L, F):
         import random
         q = Q(m); R = random.Random(seed); quarter(key, L, q, F, SEEF, seef, R)
         if L == 0: shades(q, F, (key,), F.base + .15, R, n, 2.2, 7, (0xe9e0cc, 0xc98a3a, 0x9c3b2a, 0xdccfb2))
+        if key == 'al_seef_east2': closed_museum(q, L, F)
         for x, y, a, l in dhows: dhow(q, F((x, y)), DEG(a) - F.a, l, (st(0x6d472b, .75, 0, WOOD), st(0x3f2a1b, .7), (st(0x8a6038, .7), st(0x6b4628, .7)), st(0x9a7a52, .85, 0, WOOD)), L, R, WATER - F.base, False)
         q.flush()
     return f

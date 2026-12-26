@@ -8,11 +8,12 @@ import { grown, halfAt } from '../core/tapers';
 import { boxHit, inside } from '../core/vehicle';
 import { terrainAt } from '../core/world';
 import { baseOf } from './mesh';
+import { plots } from './plotLayout';
 
 /** Measured greenery of one tile: 128 by 128 values from 0 to 255, row 0 is the north edge. */
 export type Green = Uint8Array;
 const S = 2, W = 1000 * S;
-const enum M { ROAD = 1, HOUSE = 2, WATER = 4, WALK = 8, MEDIAN = 16, PARK = 32, USED = 64 }
+const enum M { ROAD = 1, HOUSE = 2, WATER = 4, WALK = 8, MEDIAN = 16, PARK = 32, USED = 64, /** pitches and race tracks: mown short, nothing grows there */ TURF = 128 }
 const G = { GREEN: 1, SAND: 2, PAVED: 3, HOMES: 4, INDUSTRY: 5, AIRPORT: 6, PITCH: 7, FARM: 8, SITE: 9, ROCK: 10, PARKING: 11, SCRUB: 12, GOLF: 13 };
 
 /** The tile as a picture with half a metre per pixel. Each bit says what covers the ground. */
@@ -52,7 +53,7 @@ export function layoutStreet(t: Tile, green: Green | null, detail = 1): Street {
   const ter = (x: number, y: number) => terrainAt(t, x, y), lay = (x: number, y: number) => { const q = m.get(x, y); return ter(x, y) + (q & (M.WALK | M.MEDIAN) ? .15 : q & M.ROAD ? .02 : -.12); };
 
   // What covers the ground ------------------------------------------------------------------------------------------
-  for (const g of t.ground) { if (g.k === G.PARKING) m.or(g.rings, M.PARK); coarse(kinds, g.rings, g.k); }
+  for (const g of t.ground) { if (g.k === G.PARKING) m.or(g.rings, M.PARK); if (g.k === G.PITCH) m.or(g.rings, M.TURF); coarse(kinds, g.rings, g.k); }
   for (const s of t.sidewalks) m.or(s, M.WALK); for (const s of t.medians) m.or(s, M.MEDIAN); for (const w of t.water) m.or(w.rings, M.WATER);
   for (const e of t.edges) for (let i = 1; i < e.x.length; i++) { const dx = e.x[i] - e.x[i - 1], dy = e.y[i] - e.y[i - 1]; if (Math.max(e.o[i], e.o[i - 1]) < -3 && e.flags & (EF.TUNNEL | EF.COVERED)) continue; m.box((e.x[i] + e.x[i - 1]) / 2 - ox, (e.y[i] + e.y[i - 1]) / 2 - oy, Math.atan2(dy, dx), Math.hypot(dx, dy) + .6, wideAt(e, i) * 2, M.ROAD); }
   for (const f of t.fillets) m.or(f, M.ROAD);
@@ -92,13 +93,16 @@ export function layoutStreet(t: Tile, green: Green | null, detail = 1): Street {
   /** Places that are taken, exact, because the mask is too coarse for bays on the inside of a bend. */
   const taken = new Map<number, number[][]>(), cell = (x: number, y: number) => Math.floor(x / 8) * 1000 + Math.floor(y / 8);
 
-  parkCars(); mapped(); furnish(); plant(); roofs(); awnings();
+  parkCars();
+  const bare = plots({ t, rnd: random('plots' + t.key), bits: (x, y) => m.get(x, y) || (dry(x, y) || open(x, y) ? M.USED : 0), house: (x, y) => !!(m.get(x, y) & M.HOUSE), road: (x, y) => !!(m.get(x, y) & (M.ROAD | M.WALK)), kind: ground, lush, low: (x, y) => ter(x, y) - .12, place, by,
+    park(x, y, h) { if (cars.length >= MAX_CARS || !slot(x, y, h, 5.4, 2.3, 0)) return false; take(x, y, h, 5.4, 2.4, 0); put(x, y, h, 5.3, null); return true; }, shrub: (x, y, h, k) => low(Item.SHRUB, x, y, h, k, 1, 1) });
+  mapped(); furnish(); plant(); if (detail) bare.shrubs(); roofs(); awnings();
   // Near a road first, so a very green tile loses plants in the middle of a park and not on the street.
-  if (items.length > MAX_ITEMS) items.length = MAX_ITEMS; return { cars: sortRows(cars, CAR), bays: sortRows(bays, BAY), items: sortRows([...items, ...roofed], ITEM), green: green ? 'measured' : 'land use', lawn: lawns() };
+  if (items.length > MAX_ITEMS) items.length = MAX_ITEMS; return { cars: sortRows(cars, CAR), bays: sortRows(bays, BAY), items: sortRows([...items, ...roofed], ITEM), green: green ? 'measured' : 'land use', lawn: lawns(), plots: bare.done() };
 
   /** Grass keeps half a metre away from everything else. */
   function lawns() {
-    const d = new Uint8Array(LAWN * LAWN), no = M.ROAD | M.HOUSE | M.WATER | M.WALK | M.PARK | M.USED; if (detail < 1) return d;
+    const d = new Uint8Array(LAWN * LAWN), no = M.ROAD | M.HOUSE | M.WATER | M.WALK | M.PARK | M.USED | M.TURF; if (detail < 1) return d;
     for (let b = 0; b < 250; b++) for (let a = 0; a < 250; a++) {
       const k = kinds[b * 250 + a], v = green ? lush(a * 4 + 2, b * 4 + 2) : 0;
       // The picture decides. A park the satellite sees as sand stays sand, and a verge it sees as green is a lawn. Over paving the green is more often a tree top.
@@ -153,17 +157,21 @@ export function layoutStreet(t: Tile, green: Green | null, detail = 1): Street {
       if (w === 'works' && u < .7 || w === 'blocks' && u < .55 || w === 'old' && u < .4) row(e, side, a, b, w !== 'works', w === 'works' ? .7 : .88, w === 'works' ? 2.75 : 2.6, w === 'works' ? WORK : MIX);
       const fill = w === 'villas' ? .3 : w === 'blocks' ? .84 : w === 'old' ? .8 : .3; for (let s = a + 3.2; s < b - 3; s += 6.1) { const q = by(e, side, s, e.hw + 1.4); if (rnd() > fill || Math.abs(q.o) > .25 || !slot(q.x, q.y, q.h, 5.5, 2.1, 0)) continue; take(q.x, q.y, q.h, 5.9, 2.2, 0); const f = (rnd() - .5) * .3; car(q.x + f * Math.cos(q.h), q.y + f * Math.sin(q.h), q.h + (rnd() - .5) * .036 + (rnd() < .15 ? Math.PI : 0), .15); }
     }
-    // Forecourts between the houses and the pavement: cars stand with the nose to the wall.
+    // Forecourts between the houses and the pavement: cars stand with the nose to the wall. A car needs a way in: straight out from the wall there is a road, and no other house or water before it.
+    // The map draws lanes for walking (footway, pedestrian, steps, path) not as roads, so souk alleys, promenades and squares stay free of cars.
+    const reach = (x: number, y: number, nx: number, ny: number) => { for (let d = 2; d < 24; d += .5) { const q = m.get(x + nx * d, y + ny * d); if (q & M.ROAD) return true; if (q & (M.HOUSE | M.WATER)) return false; } return false; };
     for (const b of t.buildings) { const w = b.mh > 1 || b.flags & 4 || b.kind === 3 || b.kind === 9 ? 'open' : place((b.minx + b.maxx) / 2, (b.miny + b.maxy) / 2); if (w !== 'old' && w !== 'blocks') continue; walls(b, 8, (x0, y0, ux, uy, l, nx, ny) => {
       const open = (u: number, v: number) => !(m.get(x0 + ux * u + nx * v, y0 + uy * u + ny * v) & (M.WALK | M.MEDIAN | M.ROAD)), fill = .5 + rnd() * .4, h = Math.atan2(-ny, -nx);
-      const stand = (u: number, v: number, th: number, n: number) => { const x = x0 + ux * u + nx * v, y = y0 + uy * u + ny * v; if (rnd() > fill || !slot(x, y, h + th, n, 2.2, 0, 8)) return; take(x, y, h + th, n, 2.3, 0); put(x, y, h + th, n - .1, null); };
+      const stand = (u: number, v: number, th: number, n: number) => { const x = x0 + ux * u + nx * v, y = y0 + uy * u + ny * v; if (rnd() > fill || !reach(x0 + ux * u, y0 + uy * u, nx, ny) || !slot(x, y, h + th, n, 2.2, 0, 8)) return; take(x, y, h + th, n, 2.3, 0); put(x, y, h + th, n - .1, null); };
       // Nose to the wall where a whole car fits before the pavement, otherwise along the wall.
       for (let u = 1.8; u < l - 1.4;) if (open(u, 5.6)) { stand(u, 3.45, 0, 5.4); u += 2.75; } else { if (u > 3 && u < l - 3 && open(u, 2.6)) { stand(u, 1.75, Math.PI / 2, 5.6); u += 3.3; } u += 2.75; }
     }); }
   }
 
   // Plants ----------------------------------------------------------------------------------------------------------
-  function add(type: number, x: number, y: number, h: number, scale: number, z = lay(x, y)) { items.push([x, y, z, h, scale, type, rnd()]); }
+  /** Inside a race track nothing tall blocks the view from the stand. */
+  function oval(x: number, y: number) { return t.ground.some(g => g.k === G.PITCH && g.rings.length > 1 && inside(g.rings[0], x, y)); }
+  function add(type: number, x: number, y: number, h: number, scale: number, z?: number) { const seed = rnd(); if (z === undefined && type < Item.BIN && (m.get(x, y) & M.TURF || type <= Item.NEEM && oval(x, y))) return; items.push([x, y, z ?? lay(x, y), h, scale, type, seed]); }
   function tree(type: number, x: number, y: number, scale: number, r = 1.1): boolean {
     if (dry(x, y) || open(x, y) || x < 1 || y < 1 || x > 999 || y > 999 || !offRoad(x, y, .5) || !m.free(x, y, r, M.ROAD | M.HOUSE | M.WATER | M.USED) || kept(x, y, 2)) return false;
     if (!m.free(x, y, (type === Item.DATE_PALM ? 2.4 : 2) * scale, M.HOUSE)) return false; add(type, x, y, rnd() * 6.283, scale); m.disc(x, y, 1.3, M.USED); return true;
@@ -213,7 +221,7 @@ export function layoutStreet(t: Tile, green: Green | null, detail = 1): Street {
     // Parks, gardens, groves and desert.
     for (let j = 0; j < 166; j++) for (let i = 0; i < 166; i++) {
       const x = (i + rnd()) * 6, y = (j + rnd()) * 6, g = lush(x, y), u = rnd(), v = rnd(); if (g < .07) continue; const k = ground(x, y), home = k === G.HOMES || k === 0 && t.buildings.length > 150, desert = k === G.SAND || k === G.SCRUB || k === G.ROCK || !k && !home, park = k === G.GREEN || k === G.GOLF;
-      const share = k === G.PITCH ? .03 : park ? .17 : k === G.FARM ? .55 : desert ? .3 : home ? .42 : .34, small = share + (park ? .1 : .4);
+      const share = park ? .17 : k === G.FARM ? .55 : desert ? .3 : home ? .42 : .34, small = share + (park ? .1 : .4);
       if (u < g * share) tree(desert ? v < .85 ? Item.GHAF : Item.DATE_PALM : k === G.FARM ? v < .85 ? Item.DATE_PALM : Item.NEEM : v < .4 ? Item.DATE_PALM : v < .5 ? Item.WASHINGTONIA : v < .86 ? Item.NEEM : Item.GHAF, x, y, .72 + rnd() * .5, .9);
       else if (u < g * small) low(home && v < .5 ? Item.BOUGAINVILLEA : Item.SHRUB, x, y, rnd() * 6.28, .7 + rnd() * .6, 1.1, 1.1);
     }
