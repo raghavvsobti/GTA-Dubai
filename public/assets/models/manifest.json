@@ -49,10 +49,10 @@
  },
  {
   "id": "gclass",
-  "blender": 6925036,
-  "packed": 4767264,
-  "draco": 463932,
-  "tris": 119114,
+  "blender": 6237060,
+  "packed": 4331080,
+  "draco": 471176,
+  "tris": 118926,
   "calls": 22
  },
  {
@@ -193,18 +193,18 @@
  },
  {
   "id": "traffic_cars",
-  "blender": 19326028,
-  "packed": 14859428,
-  "draco": 1878008,
-  "tris": 285348,
+  "blender": 25247008,
+  "packed": 19442048,
+  "draco": 2153460,
+  "tris": 332637,
   "calls": 112
  },
  {
   "id": "traffic_close",
-  "blender": 100033964,
-  "packed": 78332920,
-  "draco": 6698096,
-  "tris": 1286258,
+  "blender": 99926012,
+  "packed": 78231992,
+  "draco": 6661488,
+  "tris": 1279604,
   "calls": 56
  },
  {

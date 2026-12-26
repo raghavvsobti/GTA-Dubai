@@ -43,8 +43,8 @@ export function dumpSet(id: string, build: () => Record<string, THREE.BufferGeom
   const { target, ...rest } = o; exporting.on = true; try { return { id, kind: 'set', ...rest, nodes: [{ name: id, parent: -1, matrix: new THREE.Matrix4().toArray() }, ...Object.entries(build()).map(([name, g]) => ({ name, parent: 0, matrix: new THREE.Matrix4().toArray(), mesh: dumpGeometry(g), target: target?.(name), groups: g.userData.groups as Group[] | undefined }))] }; } finally { exporting.on = false; }
 }
 export const SETS: Record<string, () => AssetDump> = Object.fromEntries([...CAR_IDS, 'taxi_camry', 'school_car'].map(id => [id, () => dumpCar(id)]));
-/** Traffic and parked cars. Triangles: near 8000 with the cabin, mid 1500, far about 220. */
-SETS.traffic_cars = () => dumpSet('traffic_cars', () => { const o: Record<string, THREE.BufferGeometry> = {}; for (const [id, def] of Object.entries({ ...REAL, ...HEAVY })) for (const [l, g] of Object.entries(carLods(def()))) o[`${id}_${l}`] = g; return o; }, { aoDistance: 1.2, target: k => k.endsWith('_near') ? 7600 : k.endsWith('_mid') ? 1500 : undefined });
+/** Traffic and parked cars. Triangles: near up to 11000 with the cabin, mid 1500, far about 220. */
+SETS.traffic_cars = () => dumpSet('traffic_cars', () => { const o: Record<string, THREE.BufferGeometry> = {}; for (const [id, def] of Object.entries({ ...REAL, ...HEAVY })) for (const [l, g] of Object.entries(carLods(def()))) o[`${id}_${l}`] = g; return o; }, { aoDistance: 1.2, target: k => k.endsWith('_near') ? 11_000 : k.endsWith('_mid') ? 1500 : undefined });
 /** The same cars for the last metres before the eye, high quality only. */
 SETS.traffic_close = () => dumpSet('traffic_close', () => { const o: Record<string, THREE.BufferGeometry> = {}; for (const id of CLOSE()) for (const [l, g] of Object.entries(closeCar(id))) o[`${id}_${l}`] = g; return o; }, { aoDistance: 0.9, });
 SETS.people = () => dumpSet('people', () => Object.fromEntries([0, 1, 2, 3].map(v => ['ped' + v, pedestrianGeometry(v as PedVariant)])), { aoDistance: 0.5 });

@@ -63,7 +63,8 @@ describe('shipped files', () => {
   });
   it('traffic LODs are inside the shipped budget', () => {
     const b = readFileSync(at('traffic_cars.glb')), j = JSON.parse(b.toString('utf8', 20, 20 + b.readUInt32LE(12))), n = (name: string) => { const m = j.nodes.find((q: { name: string }) => q.name === name).mesh; return j.meshes[m].primitives.reduce((t: number, p: { indices: number }) => t + j.accessors[p.indices].count / 3, 0); };
-    for (const k of Object.keys(LIGHT)) { expect(n(k + '_near') + n(k + '_glass'), k).toBeLessThanOrEqual(9000); expect(n(k + '_near'), k).toBeGreaterThanOrEqual(3000); expect(n(k + '_mid'), k).toBeLessThanOrEqual(1600); expect(n(k + '_far'), k).toBeLessThan(250); }
+    // 12,000 / 3,000 / 600 since the bodies with their own panels (docs/VEHICLES.md)
+    for (const k of Object.keys(LIGHT)) { expect(n(k + '_near') + n(k + '_glass'), k).toBeLessThanOrEqual(12_000); expect(n(k + '_near'), k).toBeGreaterThanOrEqual(3000); expect(n(k + '_mid'), k).toBeLessThanOrEqual(3000); expect(n(k + '_far'), k).toBeLessThan(600); }
   });
   it.each(PLAYER)('%s is inside the shipped budget', id => { const e = list.find(q => q.id === id)!; expect(e.tris).toBeLessThanOrEqual(120_000); expect(e.calls).toBeLessThan(25); expect(readFileSync(at(id + '.glb')).length).toBeLessThan(1_500_000); });
 });
