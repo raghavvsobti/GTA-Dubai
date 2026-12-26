@@ -5,6 +5,8 @@ const T = (en: string, ar: string, hi: string): Text => ({ en, ar, hi });
 const WORDS = {
   // Main menu
   go: T('Go', 'انطلق', 'चलें'), m_done: T('{n} of {of} done', 'أُنجز {n} من {of}', '{of} में से {n} पूरे'), m_seen: T('{n} of {of} seen', 'شوهد {n} من {of}', '{of} में से {n} देखे'),
+  r_more: T('Details', 'التفاصيل', 'विवरण'), r_new: T('Open now', 'متاح الآن', 'अब खुला'), r_tip2: T('Next time', 'في المرة القادمة', 'अगली बार'), r_less: T('Overview', 'الملخص', 'सारांश'),
+  x_go: T('Explore Dubai', 'استكشف دبي', 'दुबई घूमें'), x_sub: T('Drive anywhere. No rules, no score.', 'قُد إلى أي مكان. بلا قواعد وبلا نقاط.', 'कहीं भी चलाएँ। न नियम, न स्कोर।'),
   menu: T('Main menu', 'القائمة الرئيسية', 'मुख्य मेनू'), next: T('Next step', 'الخطوة التالية', 'अगला कदम'), drive_d: T('Routes, missions, lessons', 'مسارات ومهام ودروس', 'रास्ते, मिशन, पाठ'), life_d: T('Homes, going out, places', 'منازل وسهرات وأماكن', 'घर, शाम की सैर, जगहें'), garage_d: T('Your cars and the showroom', 'سياراتك وصالة العرض', 'आपकी कारें और शोरूम'), settings_d: T('Sound, controls, account', 'الصوت والتحكم والحساب', 'आवाज़, कंट्रोल, खाता'),
   k_move: T('Move', 'تنقّل', 'चुनें'), k_ok: T('Open', 'فتح', 'खोलें'), k_back: T('Back', 'رجوع', 'वापस'), k_turn: T('Drag to turn the car', 'اسحب لتدوير السيارة', 'कार घुमाने के लिए खींचें'), k_arrows: T('Arrow keys', 'أسهم اللوحة', 'तीर कुंजियाँ'), k_stick: T('Stick', 'العصا', 'स्टिक'), hints: T('Controls of this screen', 'التحكم في هذه الشاشة', 'इस स्क्रीन के कंट्रोल'), your_car: T('Your car', 'سيارتك', 'आपकी कार'),
   // Daily drive

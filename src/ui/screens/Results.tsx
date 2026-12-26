@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { Incident, JourneyResult } from '../../game/api';
 import { lapText } from '../../game/play/track';
 import { SHARE } from '../../game/play/daily';
@@ -8,27 +8,62 @@ import { useRoadNames, useStore, useUi } from '../ctx';
 import { Icon } from '../icons';
 import { MapView } from '../map/MapView';
 import type { Pin } from '../map/view';
-import { Bar, Btn, Credit, Points } from '../parts';
+import { useCount } from '../count';
+import { Bar, Btn, Credit, Points, Stars } from '../parts';
+import { xpFor } from '../../game/content';
 import { ShareCard } from '../play/ShareCard';
+import { useWon, WonIcon } from '../story';
+import { say } from '../story/words';
 import { SKILLS } from './Progress';
 
+/** The drive whose details are open. The replay comes back to them. */
+let opened = '';
+
 export function Results() {
-  const { api, tr, tx, mission, watch, fmt } = useUi(), r = useStore(api.result), profile = useStore(api.profile), [at, setAt] = useState(-1), [share, setShare] = useState(false);
-  const routes = useMemo(() => r ? [{ line: r.path, main: true }] : [], [r]), pins = useMemo<Pin[]>(() => r ? r.incidents.map((i, n) => ({ x: i.x, y: i.y, kind: 'fault', text: String(n + 1), active: n === at })) : [], [r, at]);
-  const { w } = usePlay(); if (!r) return null; if (r.track) return <TrackResult r={r} t={r.track} />;
+  const { api } = useUi(), r = useStore(api.result), [more, setMore] = useState(!!r && opened === r.id); if (!r) return null; if (r.track) return <TrackResult r={r} t={r.track} />;
+  const show = (on: boolean) => { opened = on ? r.id : ''; setMore(on); }; return more ? <Details r={r} onBack={() => show(false)} /> : <Win r={r} onMore={() => show(true)} />;
+}
+
+/** Goes on after a drive: a story drive leads straight into the next part. */
+const useOn = () => { const { api } = useUi(); return (r: JourneyResult) => { if (r.story) void api.story.play(); else api.go('menu'); }; };
+
+/** First the reward: the grade, the points on their way to the account, what is open now, one thing for next time. */
+function Win({ r, onMore }: { r: JourneyResult; onMore: () => void }) {
+  const { api, tr, tx, mission, fmt, lang } = useUi(), { w } = usePlay(), p = useStore(api.profile), on = useOn(), bad = r.grade === 'Fail' || !r.completed || r.story?.passed === false;
+  useEffect(() => { if (!bad) globalThis.dispatchEvent?.(new Event('dd-win')); }, []);
+  const score = useCount(r.overall, 0, 150), xp = useCount(p.xp, p.xp - r.xp, 700), money = useCount(p.money, p.money - r.reward, 700), low = xpFor(p.level), pct = Math.max(0, Math.min(100, (xp - low) / (xpFor(p.level + 1) - low) * 100));
+  const opens = r.levelUp ? api.missions.filter(m => m.level === p.level).slice(0, 2) : [], view = useStore(api.story.view), lines = useWon(), won = r.story?.passed && view.won?.beat === r.story.beat ? view.won : null, goal = r.story?.passed && view.beat ? say(view.beat.goal, lang, p.name) : '', tip = r.incidents[0] ? tx(r.incidents[0].fix) : r.practice[0] ? tx(r.practice[0]) : '';
+  return <main class={`win ${bad ? 'win-bad' : ''}`}>
+    <header class="win-top"><span class="win-chip"><small>{tr('level', { n: fmt.num(p.level) })}</small><Bar value={pct} />{r.xp > 0 && <b class="win-plus" dir="ltr">+{tr('u_xp', { n: fmt.num(r.xp) })}</b>}</span><span class="win-chip"><b>{fmt.money(Math.round(money))}</b>{r.reward > 0 && <b class="win-plus" dir="ltr">+{fmt.num(r.reward)}</b>}</span></header>
+    <section class="win-main">
+      <div class="win-grade" role="img" aria-label={`${tr('r_grade')} ${r.grade === 'Fail' ? tr('r_stopped') : r.grade}. ${tr('r_overall')} ${fmt.num(r.overall)}`}><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54" /><circle class="win-ring" cx="60" cy="60" r="54" pathLength={100} stroke-dasharray={`${score} 100`} /></svg><b>{r.grade === 'Fail' ? <Icon n="close" size={72} /> : r.grade}</b></div>
+      <div class="win-text"><h1>{tr(r.story ? r.story.passed ? 'st_pass' : 'st_fail' : r.completed ? 'r_done' : 'r_stopped')}</h1><p>{r.criticalFail ? `${tr('r_critical')}: ${tx(r.criticalFail)}` : r.mission ? mission(r.mission).title : tr(`mode_${r.mode}`)}</p>
+        <p class="win-facts">{!bad && <Stars score={r.overall} size={30} />}<b>{fmt.num(Math.round(score))}<small> / {fmt.num(100)}</small></b><span>{fmt.dist(r.distance)}</span><span>{fmt.time(r.time)}</span></p></div>
+    </section>
+    <ul class="win-new">
+      {won && lines(won).map(l => <li key={l.text}><WonIcon ic={l.ic} /><b dir="auto">{l.text}</b></li>)}{goal && <li><Icon n="flag" /><span><small>{w('next')}</small><b dir="auto">{goal}</b></span></li>}
+      {r.levelUp && <li><Icon n="star" /><b>{tr('r_level_up', { n: fmt.num(p.level) })}</b></li>}{opens.map(m => <li key={m.id}><Icon n="road" /><span><small>{w('r_new')}</small><b>{mission(m).title}</b></span></li>)}
+      {r.achievements.map(a => <li key={a}><Icon n="shield" /><span><small>{tr('r_award')}</small><b>{tx(a)}</b></span></li>)}{r.daily && <li><Icon n="star" /><span><small>{w('d_result')}</small><b>{fmt.num(r.daily.score)}{(r.daily.was === null || r.daily.score > r.daily.was) && `, ${w('d_new')}`}</b></span></li>}{r.best?.saved && <li><Icon n="check" /><b>{w('best_saved')}</b></li>}
+      {tip && <li class="win-tip"><Icon n="info" /><span><small>{w('r_tip2')}</small>{tip}</span></li>}
+    </ul>
+    <footer class="win-acts">{bad ? <Btn look="go" ic="restart" onClick={() => r.story ? void api.story.play() : api.restart()}>{tr(r.story ? 'st_again' : 'r_again')}</Btn> : <Btn look="go" onClick={() => on(r)}>{tr('r_continue')}</Btn>}<Btn class="win-more" ic="flag" onClick={onMore}>{w('r_more')}</Btn>{!r.story && !bad && <Btn ic="restart" onClick={() => api.restart()}>{tr('r_again')}</Btn>}{(bad || r.story) && <Btn data-back ic="home" onClick={() => api.go('menu')}>{tr('open_menu')}</Btn>}</footer>
+  </main>;
+}
+
+function Details({ r, onBack }: { r: JourneyResult; onBack: () => void }) {
+  const { api, tr, tx, mission, watch, fmt } = useUi(), [at, setAt] = useState(-1), [share, setShare] = useState(false), on = useOn();
+  const routes = useMemo(() => [{ line: r.path, main: true }], [r]), pins = useMemo<Pin[]>(() => r.incidents.map((i, n) => ({ x: i.x, y: i.y, kind: 'fault', text: String(n + 1), active: n === at })), [r, at]);
+  const { w } = usePlay(), measured = SKILLS.filter(k => r.skills[k] !== null).sort((a, b) => r.skills[a]! - r.skills[b]!);
   return <main class={`results ${r.path.length > 3 ? '' : 'results-bare'}`}>
     <section class="verdict">
-      <header class={`sign verdict-sign ${r.grade === 'Fail' ? 'verdict-fail' : ''}`}>
-        <div class="verdict-grade" aria-label={`${tr('r_grade')} ${r.grade}`}><b>{r.grade === 'Fail' ? <Icon n="close" size={56} /> : r.grade}</b></div>
-        <div><h1>{tr(r.completed ? 'r_done' : 'r_stopped')}</h1><p>{r.criticalFail ? `${tr('r_critical')}: ${tx(r.criticalFail)}` : r.mission ? mission(r.mission).title : tr(`mode_${r.mode}`)}</p><p class="verdict-facts"><span>{tr('r_overall')} {fmt.num(r.overall)}</span><span>{fmt.dist(r.distance)}</span><span>{fmt.time(r.time)}</span></p></div>
-      </header>
+      <header class="sheet-sign"><button class="sign-back" data-back aria-label={w('r_less')} onClick={onBack}><Icon n="back" flip /></button><div class="brief-title"><h1>{w('r_more')}</h1><p>{r.mission ? mission(r.mission).title : tr(`mode_${r.mode}`)}</p></div><span class={`grade grade-${r.grade}`} aria-hidden="true">{r.grade === 'Fail' ? <Icon n="close" /> : r.grade}</span></header>
       <div class="sheet-body">
-        <div class="earned">{r.story && <span class={`award ${r.story.passed ? '' : 'award-no'}`}><Icon n={r.story.passed ? 'check' : 'restart'} size={18} />{tr(r.story.passed ? 'st_pass' : 'st_fail')}</span>}<b>{tr('u_xp', { n: fmt.num(r.xp) })}</b>{r.reward > 0 && <b>{fmt.money(r.reward)}</b>}{r.levelUp && <span class="award"><Icon n="star" size={18} />{tr('r_level_up', { n: profile.level })}</span>}{r.achievements.map(a => <span key={a} class="award"><Icon n="shield" size={18} />{tr('r_award')}: {tx(a)}</span>)}</div>
-        {r.daily && <DailyParts d={r.daily} time={r.time} />}{r.best?.saved && <p class="kept"><Icon n="check" size={18} />{w('best_saved')}</p>}{r.best && !r.daily && r.best.was !== null && <p class="kept">{w('d_before', { n: fmt.num(Math.round(r.best.was)) })}</p>}
+        {r.daily && <DailyParts d={r.daily} time={r.time} />}{r.best && !r.daily && r.best.was !== null && <p class="kept">{w('d_before', { n: fmt.num(Math.round(r.best.was)) })}</p>}
         <h2>{tr('r_skills')}</h2>
-        <ul class="ranked">{SKILLS.map(k => { const v = r.skills[k]; return <li key={k}><span>{tr(`skill_${k}`)}</span><Bar value={v} tone={v !== null && v < 60 ? 'low' : undefined} /><b>{v === null ? <small>{tr('r_not_measured')}</small> : fmt.num(v)}</b></li>; })}</ul>
+        <ul class="ranked">{measured.map(k => <li key={k}><span>{tr(`skill_${k}`)}</span><Bar value={r.skills[k]} tone={r.skills[k]! < 60 ? 'low' : undefined} /><b>{fmt.num(r.skills[k]!)}</b></li>)}</ul>
+        {measured.length < SKILLS.length && <p class="hint">{tr('r_not_measured')}: {fmt.list(SKILLS.filter(k => r.skills[k] === null).map(k => tr(`skill_${k}`)))}</p>}
       </div>
-      <footer class="sheet-foot">{r.story ? <><Btn onClick={() => api.go('menu')} data-back>{tr('open_menu')}</Btn><Btn look="go" ic={r.story.passed ? 'check' : 'restart'} onClick={() => { const b = api.story.view.value.beat; if (r.story!.passed && b && 'drive ride yard theory'.includes(b.t)) api.go('phone'); else void api.story.play(); }}>{tr(r.story.passed ? 'st_go' : 'st_again')}</Btn></> : <><Btn ic="restart" onClick={() => api.restart()}>{tr('r_again')}</Btn><Btn look="go" onClick={() => api.go('menu')} data-back>{tr('r_continue')}</Btn></>}</footer>
+      <footer class="sheet-foot"><Btn look="go" onClick={() => on(r)}>{tr('r_continue')}</Btn></footer>
     </section>
     <section class="review">
       {r.path.length > 3 && api.graph && <div class="review-map"><MapView still label={tr('results')} routes={routes} pins={pins} focus={r.path} focusKey={r.id} inset={{ l: 30, r: 30, t: 50, b: 25 }} /><Credit /></div>}

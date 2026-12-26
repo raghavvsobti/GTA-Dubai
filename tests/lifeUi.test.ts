@@ -74,7 +74,7 @@ describe('an evening out in the phone', () => {
 /** Everything the life screens read from the game, with the real rules. */
 const life = (o: Partial<Profile> = {}) => {
   const p = { name: 'Meera', money: 14200, level: 3, properties: [], home: null, cars: [], story: null, life: { ...newLife(), home: 'part-karama', deposit: 960 }, ...o } as unknown as Profile, profile = new Store(p), state = new Store(lifeOf(p)), go = vi.fn(), setHome = vi.fn(); profile.subscribe(q => state.set(lifeOf(q)));
-  const api = { profile, properties: PROPERTIES, room() {}, orbit() {}, setHome, licensed: () => !p.story || p.story.licence === 'full', life: { state, go, move: (id: string) => { const n = moveTo(profile.value, id); if (n) profile.set(n); return !!n; }, closeNote() {} } }; extra.api = api; return { ...api, go, p };
+  const api = { profile, properties: PROPERTIES, sights: { list: new Store([]) }, room() {}, orbit() {}, setHome, licensed: () => !p.story || p.story.licence === 'full', life: { state, go, move: (id: string) => { const n = moveTo(profile.value, id); if (n) profile.set(n); return !!n; }, closeNote() {} } }; extra.api = api; return { ...api, go, p };
 };
 const aed = formatter('en').money;
 describe('homes', () => {

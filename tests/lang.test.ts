@@ -61,3 +61,8 @@ describe('translation rules', () => {
   test('the estimate note follows the sentence', () => expect(tx('Left the road (estimated road data)', 'hi')).toBe('सड़क से उतर गए (सड़क का अनुमानित डेटा)'));
   test('unknown text stays in English', () => { for (const l of languages) expect(tx('A line nobody translated', l)).toBe('A line nobody translated'); expect(t('replay', 'xx' as Lang)).toBe('Replay'); });
 });
+
+test('every option of the settings has its words', () => {
+  const src = read('src/ui/screens/Settings.tsx'), found = [...src.matchAll(/opts\(\[([^\]]+)\] as const, '(\w+)'\)/g)].flatMap(m => m[1].split(',').map(x => `${m[2]}_${x.trim().replace(/'/g, '')}`)); expect(found.length).toBeGreaterThan(40);
+  for (const l of ['en', ...OTHER] as Lang[]) expect(found.filter(k => t(k as Key, l) === k)).toEqual([]);
+});

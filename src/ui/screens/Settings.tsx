@@ -9,69 +9,89 @@ import { Bar, Btn, Empty, Field, Points, Seg, Sheet, Slide, Switch, Tabs } from 
 import { AccountPanel } from './Account';
 import { word } from './accountText';
 
-type Tab = 'general' | 'driving' | 'controls' | 'offline' | 'account' | 'data';
-const TABS: Tab[] = ['general', 'driving', 'controls', 'offline', 'account', 'data'];
+type Tab = 'game' | 'picture' | 'sound' | 'controls' | 'account';
+const TABS: Tab[] = ['game', 'picture', 'sound', 'controls', 'account'];
 const ACTIONS: Action[] = ['throttle', 'brake', 'left', 'right', 'handbrake', 'indicatorLeft', 'indicatorRight', 'hazard', 'lights', 'highBeam', 'wipers', 'horn', 'seatbelt', 'camera', 'lookBack', 'mirrorLeft', 'mirrorRight', 'gearP', 'gearR', 'gearN', 'gearD', 'gearUp', 'gearDown', 'radioPrev', 'radioNext', 'map', 'reset', 'pause'];
 
 /** Names for key codes that read badly as they are. */
 export const keyName = (code: string) => code.replace(/^(Key|Digit)/, '').replace('Arrow', '').replace(/(Left|Right)$/, (m, _p, at) => at ? ` ${m}` : m).replace('Control', 'Ctrl').trim();
 
 export function Settings() {
-  const { api, tr, tab } = useUi(), [view, setView] = useState<Tab>(TABS.includes(tab as Tab) ? tab as Tab : 'general');
-  const Panel = { general: General, driving: Driving, controls: Controls, offline: Offline, account: Account, data: Data }[view];
-  return <Sheet title="settings" side={<Tabs label={tr('settings')} value={view} onPick={setView} items={TABS.map(id => ({ id, label: tr(`s_${id}`) }))} />}><Panel s={useStore(api.settings)} set={p => api.settings.patch(p)} /></Sheet>;
+  const { api, tr, tab } = useUi(), [view, setView] = useState<Tab>(TABS.includes(tab as Tab) ? tab as Tab : tab ? 'account' : 'game'), Panel = { game: Game, picture: Picture, sound: Sound, controls: Controls, account: Account }[view];
+  return <Sheet wide title="settings" side={<Tabs label={tr('settings')} value={view} onPick={setView} items={TABS.map(id => ({ id, label: tr(`s_${id}`) }))} />}><div class={`sets sets-${view}`}><Panel s={useStore(api.settings)} set={p => api.settings.patch(p)} /></div></Sheet>;
 }
+/** Rows that belong together, on one card. */
+const Group = ({ title, children }: { title?: string; children: preact.ComponentChildren }) => <section class="set">{title && <h2>{title}</h2>}{children}</section>;
 interface P { s: S; set: (p: Partial<S>) => void }
 
 /** Leaving the story, or a new look. Shown while a story runs. */
 function StoryRows() {
   const { api, tr, open } = useUi(), v = useStore(api.story.view), driving = !!api.activeRoute.value || !!api.hud.yard, [ask, setAsk] = useState(false); if (!v.state || driving) return null;
-  return <div class="stack story-rows"><Btn ic="user" onClick={() => api.openLook()}>{tr('st_look')}</Btn>
+  return <div class="acts"><Btn ic="user" onClick={() => api.openLook()}>{tr('st_look')}</Btn>
     {ask ? <div class="problem"><p>{tr('st_skip_ask')}</p><div class="acts"><Btn look="danger" onClick={() => { api.story.skip(); setAsk(false); open('menu'); }}>{tr('st_skip_do')}</Btn><Btn look="quiet" onClick={() => setAsk(false)}>{tr('cancel')}</Btn></div></div> : <Btn look="quiet" ic="exit" onClick={() => setAsk(true)}>{tr('st_skip')}</Btn>}</div>;
 }
 
 /** Options from a union, labelled by a key prefix. */
 function useOptions() { const { tr } = useUi(); return <T extends string | number>(ids: readonly T[], prefix: string) => ids.map(id => ({ id, label: tr(`${prefix}_${id}` as Key) })); }
 
-function General({ s, set }: P) {
-  const { w } = usePlay();
-  const { tr, fmt } = useUi(), opts = useOptions(), pct = (n: number) => `${fmt.num(n * 100)}%`;
+function Game({ s, set }: P) {
+  const { w } = usePlay(), { tr, fmt } = useUi(), opts = useOptions();
   return <>
-    <Field label={tr('s_lang')} stack><Seg label={tr('s_lang')} value={s.lang} onPick={lang => set({ lang })} items={languages.map(id => ({ id, label: dict(id).name }))} /></Field>
-    <Slide label={tr('s_text')} value={s.textScale} min={.85} max={1.4} step={.05} show={pct(s.textScale)} onPick={textScale => set({ textScale })} />
-    <Switch label={tr('s_contrast')} value={s.highContrast} onPick={highContrast => set({ highContrast })} />
-    <Switch label={tr('s_cb')} hint={tr('s_cb_d')} value={s.colourblind} onPick={colourblind => set({ colourblind })} />
-    <Switch label={tr('s_motion')} value={s.reduceMotion} onPick={reduceMotion => set({ reduceMotion })} />
-    <Field label={tr('s_quality')} stack><Seg label={tr('s_quality')} value={s.quality} onPick={quality => set({ quality })} items={opts(['auto', 'low', 'medium', 'high', 'ultra'] as const, 'quality')} /></Field>
-    <Field label={tr('s_fps')}><Seg label={tr('s_fps')} value={s.fpsCap} onPick={fpsCap => set({ fpsCap })} items={opts([30, 60, 0] as const, 'fps')} /></Field>
-    <Switch label={tr('s_voice')} value={s.voice} onPick={voice => set({ voice })} />
-    <Slide label={tr('s_volume')} value={s.volume} min={0} max={1} step={.05} show={pct(s.volume)} onPick={volume => set({ volume })} />
-    <Field label={w('radio')} hint={w('r_made')} stack><Seg label={w('radio')} value={s.radio} onPick={radio => set({ radio })} items={STATIONS.map(id => ({ id, label: w(id === 'off' ? 'r_none' : `st_${id}`) }))} /></Field>
-    <Slide label={tr('s_music')} value={s.music} min={0} max={1} step={.05} show={pct(s.music)} onPick={music => set({ music })} />
-    <Field label={tr('s_units')}><span>{tr('kmh')}</span></Field>
-    <StoryRows />
+    <Group>
+      <Field label={tr('s_lang')} stack><Seg label={tr('s_lang')} value={s.lang} onPick={lang => set({ lang })} items={languages.map(id => ({ id, label: dict(id).name }))} /></Field>
+      <StoryRows />
+    </Group>
+    <Group title={tr('s_world')}>
+      <Field label={tr('s_flow')} hint={tr('s_flow_d')} stack><Seg label={tr('s_flow')} value={s.timeFlow ? 'moves' : 'fixed'} onPick={v => set({ timeFlow: v === 'moves' })} items={opts(['moves', 'fixed'] as const, 'flow')} /></Field>
+      {!s.timeFlow && <Slide label={tr('s_time')} value={s.time} min={0} max={23.75} step={.25} show={fmt.clock(s.time * 3600)} onPick={time => set({ time })} />}
+      <Field label={tr('s_weather')} hint={tr('s_weather_d')} stack><Seg label={tr('s_weather')} value={s.weather} onPick={weather => set({ weather })} items={opts(['auto', 'clear', 'clouds', 'overcast', 'drizzle', 'rain', 'storm', 'haze', 'fog', 'dust', 'sandstorm'] as const, 'weather')} /></Field>
+      <Field label={tr('s_density')} stack><Seg label={tr('s_density')} value={s.density} onPick={density => set({ density })} items={opts(['empty', 'light', 'normal', 'peak', 'jam'] as const, 'density')} /></Field>
+    </Group>
+    <Group title={tr('s_help')}>
+      <Field label={tr('s_coach')} stack><Seg label={tr('s_coach')} value={s.coach} onPick={coach => set({ coach })} items={opts(['full', 'errors', 'off'] as const, 'coach')} /></Field>
+      <Switch label={w('best_show')} hint={w('best_show_d')} value={s.ghost} onPick={ghost => set({ ghost })} />
+      <Field label={tr('s_gearbox')}><Seg label={tr('s_gearbox')} value={s.transmission} onPick={transmission => set({ transmission })} items={opts(['auto', 'manual'] as const, 'gear')} /></Field>
+      {s.transmission === 'auto' && <Switch label={tr('s_hold_reverse')} hint={tr('s_hold_reverse_d')} value={s.holdReverse} onPick={holdReverse => set({ holdReverse })} />}
+      <Switch label={tr('s_abs')} value={s.assists.abs} onPick={abs => set({ assists: { ...s.assists, abs } })} />
+      <Switch label={tr('s_tc')} value={s.assists.tc} onPick={tc => set({ assists: { ...s.assists, tc } })} />
+      <Switch label={tr('s_steer_assist')} value={s.assists.steer} onPick={steer => set({ assists: { ...s.assists, steer } })} />
+    </Group>
   </>;
 }
 
-function Driving({ s, set }: P) {
-  const { w } = usePlay();
-  const { tr, fmt } = useUi(), opts = useOptions();
+function Picture({ s, set }: P) {
+  const { tr, fmt } = useUi(), opts = useOptions(), pct = (n: number) => `${fmt.num(n * 100)}%`;
   return <>
-    <Field label={tr('s_coach')} stack><Seg label={tr('s_coach')} value={s.coach} onPick={coach => set({ coach })} items={opts(['full', 'errors', 'off'] as const, 'coach')} /></Field>
-    <Field label={tr('s_camera')} stack><Seg label={tr('s_camera')} value={s.camera} onPick={camera => { set({ camera }); }} items={opts(['cockpit', 'chase', 'bonnet', 'bumper', 'top'] as const, 'cam')} /></Field>
-    <Field label={tr('s_gearbox')}><Seg label={tr('s_gearbox')} value={s.transmission} onPick={transmission => set({ transmission })} items={opts(['auto', 'manual'] as const, 'gear')} /></Field>
-    {s.transmission === 'auto' && <Switch label={tr('s_hold_reverse')} hint={tr('s_hold_reverse_d')} value={s.holdReverse} onPick={holdReverse => set({ holdReverse })} />}
-    <Field label={tr('s_sensors')} stack><Seg label={tr('s_sensors')} value={s.sensors} onPick={sensors => set({ sensors })} items={opts(['sound', 'picture', 'off'] as const, 'sensors')} /></Field>
-    <Switch label={tr('s_mirror_dip')} value={s.mirrorDip} onPick={mirrorDip => set({ mirrorDip })} />
-    <Switch label={w('best_show')} hint={w('best_show_d')} value={s.ghost} onPick={ghost => set({ ghost })} />
-    <Field label={tr('s_minimap')}><Seg label={tr('s_minimap')} value={s.minimap} onPick={minimap => set({ minimap })} items={opts(['heading', 'north'] as const, 'minimap')} /></Field>
-    <Field label={tr('s_density')} stack><Seg label={tr('s_density')} value={s.density} onPick={density => set({ density })} items={opts(['empty', 'light', 'normal', 'peak', 'jam'] as const, 'density')} /></Field>
-    <Field label={tr('s_weather')} hint={tr('s_weather_d')} stack><Seg label={tr('s_weather')} value={s.weather} onPick={weather => set({ weather })} items={opts(['auto', 'clear', 'clouds', 'overcast', 'drizzle', 'rain', 'storm', 'haze', 'fog', 'dust', 'sandstorm'] as const, 'weather')} /></Field>
-    <Field label={tr('s_flow')} hint={tr('s_flow_d')} stack><Seg label={tr('s_flow')} value={s.timeFlow ? 'moves' : 'fixed'} onPick={v => set({ timeFlow: v === 'moves' })} items={opts(['moves', 'fixed'] as const, 'flow')} /></Field>
-    {!s.timeFlow && <Slide label={tr('s_time')} value={s.time} min={0} max={23.75} step={.25} show={fmt.clock(s.time * 3600)} onPick={time => set({ time })} />}
-    <Switch label={tr('s_abs')} value={s.assists.abs} onPick={abs => set({ assists: { ...s.assists, abs } })} />
-    <Switch label={tr('s_tc')} value={s.assists.tc} onPick={tc => set({ assists: { ...s.assists, tc } })} />
-    <Switch label={tr('s_steer_assist')} value={s.assists.steer} onPick={steer => set({ assists: { ...s.assists, steer } })} />
+    <Group>
+      <Field label={tr('s_quality')} stack><Seg label={tr('s_quality')} value={s.quality} onPick={quality => set({ quality })} items={opts(['auto', 'low', 'medium', 'high', 'ultra'] as const, 'quality')} /></Field>
+      <Field label={tr('s_fps')}><Seg label={tr('s_fps')} value={s.fpsCap} onPick={fpsCap => set({ fpsCap })} items={opts([30, 60, 0] as const, 'fps')} /></Field>
+    </Group>
+    <Group title={tr('s_screen')}>
+      <Field label={tr('s_camera')} stack><Seg label={tr('s_camera')} value={s.camera} onPick={camera => { set({ camera }); }} items={opts(['cockpit', 'chase', 'bonnet', 'bumper', 'top'] as const, 'cam')} /></Field>
+      <Field label={tr('s_minimap')}><Seg label={tr('s_minimap')} value={s.minimap} onPick={minimap => set({ minimap })} items={opts(['heading', 'north'] as const, 'minimap')} /></Field>
+      <Switch label={tr('s_mirror_dip')} value={s.mirrorDip} onPick={mirrorDip => set({ mirrorDip })} />
+    </Group>
+    <Group title={tr('s_see')}>
+      <Slide label={tr('s_text')} value={s.textScale} min={.85} max={1.4} step={.05} show={pct(s.textScale)} onPick={textScale => set({ textScale })} />
+      <Switch label={tr('s_contrast')} value={s.highContrast} onPick={highContrast => set({ highContrast })} />
+      <Switch label={tr('s_cb')} hint={tr('s_cb_d')} value={s.colourblind} onPick={colourblind => set({ colourblind })} />
+      <Switch label={tr('s_motion')} value={s.reduceMotion} onPick={reduceMotion => set({ reduceMotion })} />
+    </Group>
+  </>;
+}
+
+function Sound({ s, set }: P) {
+  const { w } = usePlay(), { tr, fmt } = useUi(), opts = useOptions(), pct = (n: number) => `${fmt.num(n * 100)}%`;
+  return <>
+    <Group>
+      <Slide label={tr('s_volume')} value={s.volume} min={0} max={1} step={.05} show={pct(s.volume)} onPick={volume => set({ volume })} />
+      <Switch label={tr('s_voice')} value={s.voice} onPick={voice => set({ voice })} />
+      <Field label={tr('s_sensors')} stack><Seg label={tr('s_sensors')} value={s.sensors} onPick={sensors => set({ sensors })} items={opts(['sound', 'picture', 'off'] as const, 'sensors')} /></Field>
+    </Group>
+    <Group>
+      <Field label={w('radio')} hint={w('r_made')} stack><Seg label={w('radio')} value={s.radio} onPick={radio => set({ radio })} items={STATIONS.map(id => ({ id, label: w(id === 'off' ? 'r_none' : `st_${id}`) }))} /></Field>
+      <Slide label={tr('s_music')} value={s.music} min={0} max={1} step={.05} show={pct(s.music)} onPick={music => set({ music })} />
+    </Group>
   </>;
 }
 
@@ -88,6 +108,7 @@ function Controls({ s, set }: P) {
     addEventListener('keydown', take, true); return () => removeEventListener('keydown', take, true);
   }, [wait, s.keys]);
   return <>
+    <Group>
     <Field label={tr('s_input')} stack><Seg label={tr('s_input')} value={s.input} onPick={input => set({ input })} items={opts(['auto', 'touch', 'keyboard', 'gamepad', 'wheel'] as const, 'input')} /></Field>
     <Slide label={tr('s_sens')} value={s.steerSensitivity} min={.3} max={2} step={.05} show={`${fmt.num(s.steerSensitivity * 100)}%`} onPick={steerSensitivity => set({ steerSensitivity })} />
     <Slide label={tr('s_dead')} value={s.steerDeadzone} min={0} max={.3} step={.01} show={`${fmt.num(s.steerDeadzone * 100)}%`} onPick={steerDeadzone => set({ steerDeadzone })} />
@@ -95,8 +116,9 @@ function Controls({ s, set }: P) {
     {s.touchLayout === 'tilt' && <Slide label={tr('s_tilt')} value={s.tiltRange} min={10} max={60} step={1} show={tr('u_deg', { n: s.tiltRange })} onPick={tiltRange => set({ tiltRange })} />}
     <Slide label={tr('s_scale')} value={s.touchScale} min={.8} max={1.4} step={.05} show={`${fmt.num(s.touchScale * 100)}%`} onPick={touchScale => set({ touchScale })} />
     <Switch label={tr('s_swap')} value={s.touchSwap} onPick={touchSwap => set({ touchSwap })} />
-    <h2>{tr('s_keys')}</h2><p class="hint">{tr('s_keys_d')}</p><p class="hint">{tr('s_pad_gear')}</p>
-    <ul class="keys">{ACTIONS.map(a => <li key={a}><button aria-pressed={wait === a} onClick={() => setWait(wait === a ? null : a)}><span>{tr(`act_${a}`)}</span>{wait === a ? <em>{tr('press_key')}</em> : <span class="caps" dir="ltr">{s.keys[a].map(k => <kbd key={k}>{keyName(k)}</kbd>)}</span>}</button></li>)}</ul>
+    </Group>
+    <Group title={tr('s_keys')}><p class="hint">{tr('s_keys_d')}</p><p class="hint">{tr('s_pad_gear')}</p>
+    <ul class="keys">{ACTIONS.map(a => <li key={a}><button aria-pressed={wait === a} onClick={() => setWait(wait === a ? null : a)}><span>{tr(`act_${a}`)}</span>{wait === a ? <em>{tr('press_key')}</em> : <span class="caps" dir="ltr">{s.keys[a].map(k => <kbd key={k}>{keyName(k)}</kbd>)}</span>}</button></li>)}</ul></Group>
   </>;
 }
 
@@ -115,9 +137,12 @@ function Account() {
   const save = () => { const a = document.createElement('a'), url = URL.createObjectURL(new Blob([api.exportSave()], { type: 'application/json' })); a.href = url; a.download = 'drive-dubai-save.json'; a.click(); URL.revokeObjectURL(url); toast(tr('save_done')); };
   const load = async (e: Event & { currentTarget: HTMLInputElement }) => { const input = e.currentTarget, f = input.files?.[0]; if (f) toast(tr(api.importSave(await f.text()) ? 'import_ok' : 'import_bad')); input.value = ''; };
   return <>
-    <AccountPanel />
+    <Group><AccountPanel /></Group>
+    <Group title={tr('s_offline')}><Offline /></Group>
+    <Group>
     <div class="acts save-acts"><Btn ic="download" onClick={save}>{tr('save_export')}</Btn><label class="btn btn-plain"><Icon n="swap" size={20} /><span>{tr('save_import')}</span><input type="file" accept="application/json,.json" onChange={load} /></label></div>{mine && <p class="hint">{word(lang, 'import_acc')}</p>}
-    {ask ? <div class="problem"><p>{mine ? word(lang, 'wipe_acc') : tr('wipe_ask')}</p><div class="acts"><Btn look="danger" onClick={() => api.wipe()}>{tr('wipe_do')}</Btn><Btn look="quiet" onClick={() => setAsk(false)}>{tr('cancel')}</Btn></div></div> : <Btn look="quiet" ic="trash" onClick={() => setAsk(true)}>{tr('wipe')}</Btn>}
+    {ask ? <div class="problem"><p>{mine ? word(lang, 'wipe_acc') : tr('wipe_ask')}</p><div class="acts"><Btn look="danger" onClick={() => api.wipe()}>{tr('wipe_do')}</Btn><Btn look="quiet" onClick={() => setAsk(false)}>{tr('cancel')}</Btn></div></div> : <Btn look="quiet" ic="trash" onClick={() => setAsk(true)}>{tr('wipe')}</Btn>}</Group>
+    <Group title={tr('s_data')}><Data /></Group>
   </>;
 }
 

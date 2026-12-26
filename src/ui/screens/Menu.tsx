@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { xpFor } from '../../game/content';
 import { circuitRow, lapText } from '../../game/play/track';
 import { dailyId, dailyMission, dailyStreak, dubaiDay, newPlay } from '../../game/play/daily';
-import type { Mission, Screen } from '../../game/api';
+import type { GameApi, Mission } from '../../game/api';
 import { SaveMark } from './Account';
 import { ART, usePhotos } from '../art';
 import { useStore, useUi } from '../ctx';
@@ -11,6 +11,9 @@ import { Stage } from '../Orbit';
 import { Bar, Tile } from '../parts';
 import { usePlay } from '../play/use';
 import { NowCard, StoryPlate, useBeatArt } from '../story';
+
+/** The free mode. */
+export const explore = (api: GameApi & { explore?(): Promise<void> }) => api.explore ? api.explore() : api.startFree();
 
 type Group = 'drive' | 'life';
 type Item = { id: string; art: string; title: string; sub?: string; tag?: string; /** needs the licence */ road?: boolean; go(): void };
@@ -23,7 +26,7 @@ export function Menu() {
   const of = (l: Mission[]) => w('m_done', { n: fmt.num(l.filter(m => p.missionsDone[m.id]).length), of: fmt.num(l.length) }), best = play.best[dailyId(dubaiDay())];
   const GROUPS: Record<Group, Item[]> = {
     drive: [
-      { id: 'missions', art: ART.missions, title: tr('m_missions'), sub: of(jobs), road: true, go: () => open('missions') }, { id: 'free', art: ART.free, title: tr('m_free'), road: true, go: () => void api.startFree() }, { id: 'map', art: ART.map, title: tr('m_map'), road: true, go: () => open('map') },
+      { id: 'missions', art: ART.missions, title: tr('m_missions'), sub: of(jobs), road: true, go: () => open('missions') }, { id: 'map', art: ART.map, title: tr('m_map'), road: true, go: () => open('map') },
       { id: 'commutes', art: ART.commute, title: tr('m_commute'), road: true, go: () => open('missions', 'commutes') }, { id: 'school', art: ART.school, title: tr('m_school'), sub: of(api.lessons), road: true, go: () => open('school') }],
     life: [
       { id: 'places', art: ART.places, title: tr('p_places'), sub: w('m_seen', { n: fmt.num(seen), of: fmt.num(api.sights.total) }), road: true, go: () => open('places') }, { id: 'homes', art: ART.homes, title: tr('m_homes'), go: () => open('property') }, { id: 'out', art: ART.out, title: tr('m_goout'), go: () => open('out') },
@@ -43,7 +46,7 @@ export function Menu() {
     <header class="menu-top"><b class="menu-app" aria-hidden="true">{tr('app')}</b>
       <button type="button" class="menu-who" onClick={() => open('settings', 'account')}><span class="menu-name"><b dir="auto">{p.name}</b><span class="menu-xp"><small>{tr('level', { n: fmt.num(p.level) })}</small><Bar value={Math.max(0, Math.min(100, (p.xp - xp) / more * 100))} /></span></span><b>{fmt.money(p.money)}</b><SaveMark /></button>
       <button type="button" class="tool menu-set" aria-label={tr('m_settings')} onClick={() => open('settings')}><Icon n="settings" /></button></header>
-    <div class="menu-now">{told ? <StoryPlate view={v} {...look(v.beat)} onPlay={() => void api.story.play()} onPhone={() => api.go('phone')} /> : <UpNext />}</div>
+    <div class="menu-now">{told ? <StoryPlate view={v} {...look(v.beat)} onPlay={() => void api.story.play()} onPhone={() => api.go('phone')} /> : <UpNext />}<Tile class="menu-free" eager art={ART.free} title={w('x_go')} sub={w('x_sub')} onClick={() => void explore(api)} /></div>
     <nav class="menu-nav" aria-label={group ? tr(group === 'drive' ? 'm_drive' : 'm_life') : w('menu')} ref={nav}>
       {group && <button type="button" class="menu-back" data-back onClick={() => setGroup(null)}><Icon n="back" size={22} flip /><b>{tr(group === 'drive' ? 'm_drive' : 'm_life')}</b></button>}
       <div class="tiles menu-tiles" key={group ?? ''}>{items.map(i => <Tile key={i.id} data-group={i.id} eager art={i.art} title={i.title} sub={i.sub} tag={i.tag} lock={i.road && shut ? tr('needs_licence') : undefined} onClick={i.go} />)}</div>

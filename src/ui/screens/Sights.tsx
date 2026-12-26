@@ -5,14 +5,14 @@ import { AWARDS, inLang, TOURS, UI } from '../../game/sightsText';
 import { useStore, useUi } from '../ctx';
 import { dict } from '../i18n';
 import { Icon, type IconName } from '../icons';
+import { photoOf } from '../art';
 import { Orbit } from '../Orbit';
-import { Bar, Btn, Empty, Seg, Sheet, Tabs } from '../parts';
+import { Bar, Btn, Empty, Pic, Seg, Sheet, Tabs, Tile } from '../parts';
 
 type Tag = SightTag | 'all' | 'todo';
 type Tab = 'places' | 'tours' | 'rewards';
 const TAGS: Tag[] = ['all', 'todo', 'towers', 'old', 'beach', 'park', 'mall', 'museum', 'nature'];
 const STATE: Record<Sight['status'], IconName> = { open: 'check', closed: 'close', moved: 'swap', unverified: 'info' };
-export const photoOf = (n: number) => `./assets/sights/${String(n).padStart(3, '0')}.webp`;
 
 const useWord = () => { const { lang } = useUi(); return (k: keyof typeof UI, p?: Record<string, string | number>) => inLang(UI[k], lang, p); };
 const useDay = () => { const { lang } = useUi(); return (d: string) => new Date(`${d}${'-01-01'.slice(d.length - 4)}T12:00:00Z`).toLocaleDateString(dict(lang).locale, { year: 'numeric', ...(d.length > 4 ? { month: 'short' } : {}), ...(d.length > 7 ? { day: 'numeric' } : {}) }); };
@@ -35,30 +35,26 @@ export function Sights({ sights }: { sights: SightsApi }) {
   const s = pick === null ? null : list.find(x => x.n === pick) ?? null, open = (n: number) => { last.current = n; setPick(n); };
   if (s && view) return <PlaceView s={s} sights={sights} near={shown.length > 1 && shown.includes(s) ? shown : list} onPick={open} />;
   if (s) return <Card s={s} sights={sights} seen={seen.has(s.n)} onBack={() => setPick(null)} />;
-  return <Sheet title="p_places" side={<Tabs label={w('places')} value={part} onPick={setPart} items={(['places', 'tours', 'rewards'] as const).map(id => ({ id, label: w(id) }))} />}>
+  return <Sheet wide title="p_places" note={<div class="sight-sum"><b>{w('seenOf', { n: seen.size, of: sights.total })}</b><Bar value={seen.size / sights.total * 100} /></div>} side={<Tabs label={w('places')} value={part} onPick={setPart} items={(['places', 'tours', 'rewards'] as const).map(id => ({ id, label: w(id) }))} />}>
     {part === 'tours' ? <Tours sights={sights} seen={seen} /> : part === 'rewards' ? <Rewards seen={seen} /> : !list.length ? <Empty ic="pin">{w('empty')}</Empty> : <>
-      <div class="sight-sum"><b>{w('seenOf', { n: seen.size, of: sights.total })}</b><Bar value={seen.size / sights.total * 100} /></div>
-      <label class="search"><Icon n="search" size={20} /><input type="search" placeholder={w('search')} aria-label={w('search')} value={q} onInput={e => setQ(e.currentTarget.value)} /></label>
-      <div class="toggles sight-tags" role="group" aria-label={w('filter')}>{TAGS.map(k => <button key={k} class="toggle" aria-pressed={k === tag} onClick={() => setTag(k)}>{k === tag && <Icon n="check" size={16} />}{w(k)}</button>)}</div>
-      <div class="sight-bar"><span aria-live="polite">{w('found', { n: shown.length })}</span><button class="toggle" aria-pressed={near} onClick={() => setNear(!near)}><Icon n={near ? 'check' : 'locate'} size={16} />{w('near')}</button></div>
-      {shown.length ? <Rows list={shown} seen={seen} dist={dist} top={top} last={last.current} onPick={open} /> : <Empty ic="search">{w('none')}</Empty>}
+      <div class="sight-find"><label class="search"><Icon n="search" size={20} /><input type="search" placeholder={w('search')} aria-label={w('search')} value={q} onInput={e => setQ(e.currentTarget.value)} /></label>
+        <div class="toggles chips" role="group" aria-label={w('filter')}><button class="toggle" aria-pressed={near} onClick={() => setNear(!near)}><Icon n="locate" size={16} />{w('near')}</button>{TAGS.map(k => <button key={k} class="toggle" aria-pressed={k === tag} onClick={() => setTag(k)}>{w(k)}</button>)}</div></div>
+      <p class="sr" aria-live="polite">{w('found', { n: shown.length })}</p>
+      {shown.length ? <Tiles list={shown} seen={seen} dist={dist} top={top} last={last.current} onPick={open} /> : <Empty ic="search">{w('none')}</Empty>}
       <p class="hint">{w('line')} {w('how')}</p>
     </>}
   </Sheet>;
 }
 
-/** All rows stay in the page, so search in page, screen readers and arrow keys reach every one. The browser lays out and paints only those on the screen (content-visibility). */
-function Rows({ list, seen, dist, top, last, onPick }: { list: Sight[]; seen: Set<number>; dist: (s: Sight) => number; top: { current: number }; last: number; onPick: (n: number) => void }) {
-  const { lang, area, fmt } = useUi(), w = useWord(), box = useRef<HTMLOListElement>(null);
+/** All tiles stay in the page, so search in page, screen readers and arrow keys reach every one. The browser lays out and paints only those on the screen (content-visibility). */
+function Tiles({ list, seen, dist, top, last, onPick }: { list: Sight[]; seen: Set<number>; dist: (s: Sight) => number; top: { current: number }; last: number; onPick: (n: number) => void }) {
+  const { lang, area, fmt } = useUi(), w = useWord(), box = useRef<HTMLUListElement>(null);
   useLayoutEffect(() => {
     const b = box.current!.closest('.sheet-body') as HTMLElement; b.scrollTop = top.current; if (last) box.current!.querySelector<HTMLElement>(`[data-n="${last}"]`)?.focus({ preventScroll: true });
     const keep = () => { top.current = b.scrollTop; }; b.addEventListener('scroll', keep, { passive: true }); return () => b.removeEventListener('scroll', keep);
   }, []);
-  return <ol class="rows sights" ref={box}>{list.map(s => <li key={s.n} class="sight"><button class="row" data-n={s.n} onClick={() => onPick(s.n)}>
-    <Photo s={s} />
-    <span class="row-main"><b>{nameIn(s, lang)}</b><small>{area(s.district)}</small><State s={s} /></span>
-    <span class="row-end"><b>{fmt.dist(dist(s))}</b>{seen.has(s.n) && <span class="sight-seen"><Icon n="flag" size={18} /><span>{w('seen')}</span></span>}</span>
-  </button></li>)}</ol>;
+  return <ul class="tiles sights" ref={box}>{list.map(s => <li key={s.n} class="sight"><Tile data-n={s.n} art={photoOf(s.n)} title={nameIn(s, lang)} onClick={() => onPick(s.n)} tag={seen.has(s.n) && <><Icon n="flag" size={16} />{w('seen')}</>}
+    sub={s.status === 'open' ? <span>{area(s.district)} · {fmt.dist(dist(s))}</span> : <><Icon n={STATE[s.status]} size={16} /><span>{w(s.status)} · {fmt.dist(dist(s))}</span></>} /></li>)}</ul>;
 }
 
 /** Straight to the drive, with guidance. The road ends at the point that the map build found for the place. */
@@ -104,14 +100,14 @@ function PlaceView({ s, sights, near, onPick }: { s: Sight; sights: SightsApi; n
 
 function Tours({ sights, seen }: { sights: SightsApi; seen: Set<number> }) {
   const { api, tr, open, lang, fmt } = useUi(), w = useWord(), p = useStore(api.profile), list = sights.list.value;
-  return <div class="rows">{TOURS.map(t => { const m = api.missions.find(x => x.id === t.id), stops = t.stops.map(n => list.find(s => s.n === n)), locked = !api.licensed() ? tr('needs_licence') : t.level > p.level ? tr('needs_level', { n: t.level }) : ''; return <article key={t.id} class="sight-tour">
-    <header><h2>{t.title[lang]}</h2><b>{fmt.money(t.reward)}</b></header><p>{t.brief[lang]}</p>
+  return <div class="cards sight-tours">{TOURS.map(t => { const m = api.missions.find(x => x.id === t.id), stops = t.stops.map(n => list.find(s => s.n === n)), locked = !api.licensed() ? tr('needs_licence') : t.level > p.level ? tr('needs_level', { n: t.level }) : ''; return <article key={t.id} class="sight-tour">
+    <div class="sight-head"><Pic src={photoOf(t.stops.at(-1)!)} /><span class="tile-tag">{fmt.money(t.reward)}</span><h2>{t.title[lang]}</h2></div><p>{t.brief[lang]}</p>
     <ol aria-label={w('stops')}>{stops.map((s, i) => <li key={t.stops[i]}><i>{i + 1}</i><span>{s ? nameIn(s, lang) : w('number', { n: t.stops[i] })}</span>{seen.has(t.stops[i]) && <><Icon n="flag" size={16} /><span class="sr">{w('seen')}</span></>}</li>)}</ol>
-    {m ? <Btn ic="road" disabled={!!locked} onClick={() => open('missions', t.id)}>{locked || w('brief')}</Btn> : <p class="hint">{w('soon')}</p>}
+    {!m ? <p class="hint">{w('soon')}</p> : locked ? <p class="sight-shut"><Icon n="lock" size={18} />{locked}</p> : <Btn look="go" ic="road" onClick={() => open('missions', t.id)}>{w('brief')}</Btn>}
   </article>; })}</div>;
 }
 
 function Rewards({ seen }: { seen: Set<number> }) {
   const { lang, fmt } = useUi(), w = useWord();
-  return <><p class="hint">{w('how')}</p><ul class="rows">{AWARDS.map(a => { const [n, of] = awardCount(a, seen), done = awardDone(a, seen); return <li key={a.id} class="sight-award"><header><b>{a.name[lang]}</b><b>{fmt.money(a.money)}</b></header><p>{a.what[lang]}</p><div><Bar value={n / of * 100} /><span>{done ? <><Icon n="check" size={16} /> {w('done')}</> : w('of', { n, of })}</span></div></li>; })}</ul></>;
+  return <><p class="hint">{w('how')}</p><ul class="cards">{AWARDS.map(a => { const [n, of] = awardCount(a, seen), done = awardDone(a, seen); return <li key={a.id} class="sight-award"><header><b>{a.name[lang]}</b><b>{fmt.money(a.money)}</b></header><p>{a.what[lang]}</p><div><Bar value={n / of * 100} /><span>{done ? <><Icon n="check" size={16} /> {w('done')}</> : w('of', { n, of })}</span></div></li>; })}</ul></>;
 }

@@ -1,5 +1,5 @@
 import type { ComponentChildren, JSX } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { LaneAdvice } from '../core/guidance';
 import { useUi } from './ctx';
 import type { Key } from './i18n';
@@ -21,6 +21,12 @@ export function Tile({ art, title, sub, tag, lock, eager, class: cls = '', ...re
   return <button type="button" class={`tile ${cls}`} aria-disabled={lock ? true : undefined} {...rest} onClick={lock ? undefined : rest.onClick}><Pic src={art} eager={eager} />{tag && <span class="tile-tag">{tag}</span>}<span class="tile-text"><b dir="auto">{title}</b>{lock ? <small><Icon n="lock" size={16} />{lock}</small> : sub && <small>{sub}</small>}</span></button>;
 }
 
+/** What you earned: one to three stars, from your best score. */
+export const starsOf = (score: number) => score >= 90 ? 3 : score >= 75 ? 2 : score >= 50 ? 1 : 0;
+export function Stars({ score, size = 18 }: { score: number; size?: number }) {
+  const { fmt } = useUi(), n = starsOf(score); return <span class="stars" role="img" aria-label={`${fmt.num(Math.round(score))} / ${fmt.num(100)}`}>{[1, 2, 3].map(i => <svg key={i} viewBox="0 0 24 24" width={size} height={size} class={i <= n ? 'star-on' : ''} aria-hidden="true"><path d="M12 3l2.7 5.8 6.3.8-4.6 4.3 1.2 6.3L12 17.1l-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z" /></svg>)}</span>;
+}
+
 interface SheetProps { title: Key; children: ComponentChildren; foot?: ComponentChildren; side?: ComponentChildren; onBack?: () => void; note?: ComponentChildren; /** over the whole screen, for tiles */ wide?: boolean }
 /** A screen: a panel of dark glass, the live scene beside it. */
 export function Sheet({ title, children, foot, side, onBack, note, wide }: SheetProps) {
@@ -33,6 +39,20 @@ export function Sheet({ title, children, foot, side, onBack, note, wide }: Sheet
   </main>;
 }
 
+interface FrameProps { title: Key; /** beside the money */ note?: ComponentChildren; /** what fills the screen */ view: ComponentChildren; card: ComponentChildren; act?: ComponentChildren; /** above the row of tiles */ steps?: ComponentChildren; strip: ComponentChildren; cls?: string }
+/** One thing fills the screen: a car, a room, an evening. Its card is at the side, the others are in a row below. */
+export function Frame({ title, note, view, card, act, steps, strip, cls = '' }: FrameProps) {
+  const { back, tr } = useUi();
+  return <main class={`show ${cls}`}>
+    <header class="show-top"><button class="sign-back" aria-label={tr('back')} data-back onClick={back}><Icon n="back" flip /></button><h1>{tr(title)}</h1>{note}</header>
+    <section class="show-card glass"><div class="show-info">{card}</div>{act && <footer>{act}</footer>}</section>
+    {view}
+    <div class="show-row">{steps}<div class="show-strip">{strip}</div></div>
+  </main>;
+}
+/** Keeps the picked tile of a row in sight. */
+export function useInRow(on: boolean) { const box = useRef<HTMLButtonElement>(null); useEffect(() => { if (on) box.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); }, [on]); return box; }
+
 export function Tabs<T extends string>({ items, value, onPick, label }: { items: { id: T; label: string }[]; value: T; onPick: (v: T) => void; label: string }) {
   return <nav class="tabs" aria-label={label}>{items.map(i => <button key={i.id} aria-current={i.id === value ? 'page' : undefined} onClick={() => onPick(i.id)}>{i.label}</button>)}</nav>;
 }
@@ -42,7 +62,7 @@ export function Seg<T extends string | number>({ items, value, onPick, label }: 
   return <div class="seg" role="radiogroup" aria-label={label}>{items.map(i => <button key={i.id} role="radio" aria-checked={i.id === value} onClick={() => onPick(i.id)}>{i.label}</button>)}</div>;
 }
 
-export function Field({ label, hint, children, stack }: { label: string; hint?: string; children: ComponentChildren; stack?: boolean }) {
+export function Field({ label, hint, children, stack }: { label: string; hint?: ComponentChildren; children: ComponentChildren; stack?: boolean }) {
   return <div class={`field ${stack ? 'field-stack' : ''}`}><div class="field-label">{label}{hint && <small>{hint}</small>}</div><div class="field-control">{children}</div></div>;
 }
 export function Switch({ label, hint, value, onPick }: { label: string; hint?: string; value: boolean; onPick: (v: boolean) => void }) {
