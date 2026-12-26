@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { CameraMode } from '../../game/api';
+import { aim, photosIn } from '../../game/photos';
 import { useHud, useRoadNames, useStore, useUi } from '../ctx';
 import { Icon, ManeuverIcon, SKY_ICON } from '../icons';
 import { Btn, LaneStrip } from '../parts';
@@ -21,7 +22,7 @@ export function Hud() {
   return <main class={`hud ${touch ? 'hud-touch' : ''} ${pads ? 'hud-pads' : ''} ${settings.touchSwap ? 'hud-swap' : ''} ${yard ? 'hud-yard' : ''}`}>
     <div class="hud-ahead">{yard ? <Yard /> : !rear && (lap ? <BendSign /> : <Gantry />)}<RearPanel /><Parking /><Voice /></div>{!pads && <Call />}
     <div class="hud-map"><div class="map-frame"><Minimap /><Road /></div><Where />{pads && <><Call /><RadioTalk /></>}</div>
-    <div class="hud-end"><div class="hud-top">{!ride && !yard && !lap && !free && <Score />}{!ride && <RadioKey />}<button class="tool" aria-label={tr('act_camera')} onClick={() => { const c = CAMERAS[(CAMERAS.indexOf(api.settings.value.camera) + 1) % CAMERAS.length]; api.setCamera(c); }}><Icon n="camera" /></button><button class="tool" aria-label={tr('act_pause')} data-back onClick={() => api.pause()}><Icon n="pause" /></button></div>{lap ? <LapBox /> : <Task />}<Signal />{!ride && !pads && <RadioTalk />}</div>
+    <div class="hud-end"><div class="hud-top">{!ride && !yard && !lap && !free && <Score />}{!ride && <RadioKey />}<button class="tool" aria-label={tr('act_camera')} onClick={() => { const c = CAMERAS[(CAMERAS.indexOf(api.settings.value.camera) + 1) % CAMERAS.length]; api.setCamera(c); }}><Icon n="camera" /></button><button class="tool" aria-label={tr('act_pause')} data-back onClick={() => api.pause()}><Icon n="pause" /></button></div>{!ride && !yard && !lap && <PhotoKey />}{lap ? <LapBox /> : <Task />}<Signal />{!ride && !pads && <RadioTalk />}</div>
     <Low />
     {pads && <Touch />}{ride && <RideBar onSkip={() => api.endDrive()} />}
   </main>;
@@ -131,6 +132,14 @@ function Voice() {
   return <div class={`voice voice-${c?.tone ?? 'info'}`} role="status" key={c?.id ?? notice}><Icon n={!c || c.tone === 'info' ? 'info' : c.tone === 'good' ? 'check' : c.tone === 'warn' ? 'hazard' : 'close'} size={22} /><p>{c && <b>{tr(`tone_${c.tone}`)}</b>} {c?.text ?? notice}</p></div>;
 }
 
+/** Beside one of the 99 places, while the car stands: take your own picture. Gone when you have it. */
+function PhotoKey() {
+  const { api, tr } = useUi(), at = useRef(0), was = useRef(0), n = useHud(h => {
+    if (Math.abs(h.speed) > 1.5) return was.current = 0; const t = performance.now(); if (t - at.current < 400) return was.current; at.current = t;
+    const a = aim(api.sights.list.value, { x: h.x, y: h.y, v: 0, look: h.heading }), s = a.ok || a.why === 'turn' ? a.s.n : 0; return was.current = s && !photosIn(api.profile.value.discovered).has(s) ? s : 0;
+  });
+  return n ? <button type="button" class="photo-key" onClick={() => void api.photo()}><Icon n="camera" size={20} /><span>{tr('x_photo')}</span></button> : null;
+}
 function Task() { const text = useHud(h => h.objective); return text ? <div class="task"><Icon n="flag" size={18} /><span>{text}</span></div> : null; }
 
 function Signal() {

@@ -1,6 +1,7 @@
 import '../css/sights.css';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { awardCount, awardDone, endPoint, findSights, nameIn, seenIn, type Sight, type SightsApi, type SightTag } from '../../game/sights';
+import { photosIn } from '../../game/photos';
 import { AWARDS, inLang, TOURS, UI } from '../../game/sightsText';
 import { useStore, useUi } from '../ctx';
 import { dict } from '../i18n';
@@ -17,9 +18,14 @@ const STATE: Record<Sight['status'], IconName> = { open: 'check', closed: 'close
 const useWord = () => { const { lang } = useUi(); return (k: keyof typeof UI, p?: Record<string, string | number>) => inLang(UI[k], lang, p); };
 const useDay = () => { const { lang } = useUi(); return (d: string) => new Date(`${d}${'-01-01'.slice(d.length - 4)}T12:00:00Z`).toLocaleDateString(dict(lang).locale, { year: 'numeric', ...(d.length > 4 ? { month: 'short' } : {}), ...(d.length > 7 ? { day: 'numeric' } : {}) }); };
 
+/** Your own picture of a place while the tile is on the screen, or an empty string. */
+function useOwn(n: number, taken: boolean) {
+  const { api } = useUi(), [url, set] = useState(''); useEffect(() => { let u = '', on = taken; if (taken) void api.photoOf(n).then(b => { if (b && on) set(u = URL.createObjectURL(b)); }); return () => { on = false; set(''); if (u) URL.revokeObjectURL(u); }; }, [n, taken]); return url;
+}
 /** Picture with the number of the place, like an exit number on a sign. Without a picture the number stands alone. */
 function Photo({ s, big }: { s: Sight; big?: boolean }) {
-  const [gone, set] = useState(false); useEffect(() => set(false), [s.n]);
+  const { api } = useUi(), w = useWord(), own = useOwn(s.n, photosIn(useStore(api.profile).discovered).has(s.n)), [gone, set] = useState(false); useEffect(() => set(false), [s.n]);
+  if (own) return <span class={`sight-pic ${big ? 'sight-pic-big' : ''}`}><img src={own} alt="" onError={() => set(true)} /><b>{s.n}</b><span class="tile-tag"><Icon n="camera" size={16} />{w('yours')}</span></span>;
   return <span class={`sight-pic ${big ? 'sight-pic-big' : ''}`} aria-hidden="true">{!gone && <img src={photoOf(s.n)} alt="" width={480} height={300} loading={big ? 'eager' : 'lazy'} decoding="async" onError={() => set(true)} />}<b>{s.n}</b></span>;
 }
 function State({ s }: { s: Sight }) {
@@ -27,7 +33,7 @@ function State({ s }: { s: Sight }) {
 }
 
 export function Sights({ sights }: { sights: SightsApi }) {
-  const { api, tab, lang } = useUi(), w = useWord(), list = useStore(sights.list), view = useStore(sights.view), p = useStore(api.profile), seen = useMemo(() => seenIn(p.discovered), [p.discovered]);
+  const { api, tab, lang } = useUi(), w = useWord(), list = useStore(sights.list), view = useStore(sights.view), p = useStore(api.profile), seen = useMemo(() => seenIn(p.discovered), [p.discovered]), photos = useMemo(() => photosIn(p.discovered), [p.discovered]);
   const [part, setPart] = useState<Tab>(tab === 'tours' || tab === 'rewards' ? tab : 'places'), [q, setQ] = useState(''), [tag, setTag] = useState<Tag>('all'), [near, setNear] = useState(false), [pick, setPick] = useState<number | null>(+tab || null), top = useRef(0), last = useRef(0);
   useEffect(() => () => { void sights.show(null); }, []);
   const from = sights.from(), dist = (s: Sight) => Math.hypot(s.x - from.x, s.y - from.y);
@@ -35,26 +41,30 @@ export function Sights({ sights }: { sights: SightsApi }) {
   const s = pick === null ? null : list.find(x => x.n === pick) ?? null, open = (n: number) => { last.current = n; setPick(n); };
   if (s && view) return <PlaceView s={s} sights={sights} near={shown.length > 1 && shown.includes(s) ? shown : list} onPick={open} />;
   if (s) return <Card s={s} sights={sights} seen={seen.has(s.n)} onBack={() => setPick(null)} />;
-  return <Sheet wide title="p_places" note={<div class="sight-sum"><b>{w('seenOf', { n: seen.size, of: sights.total })}</b><Bar value={seen.size / sights.total * 100} /></div>} side={<Tabs label={w('places')} value={part} onPick={setPart} items={(['places', 'tours', 'rewards'] as const).map(id => ({ id, label: w(id) }))} />}>
+  return <Sheet wide title="p_places" note={<div class="sight-sum"><b>{w('seenOf', { n: seen.size, of: sights.total })} · {w('photosOf', { n: photos.size, of: sights.total })}</b><Bar value={seen.size / sights.total * 100} /></div>} side={<Tabs label={w('places')} value={part} onPick={setPart} items={(['places', 'tours', 'rewards'] as const).map(id => ({ id, label: w(id) }))} />}>
     {part === 'tours' ? <Tours sights={sights} seen={seen} /> : part === 'rewards' ? <Rewards seen={seen} /> : !list.length ? <Empty ic="pin">{w('empty')}</Empty> : <>
       <div class="sight-find"><label class="search"><Icon n="search" size={20} /><input type="search" placeholder={w('search')} aria-label={w('search')} value={q} onInput={e => setQ(e.currentTarget.value)} /></label>
         <div class="toggles chips" role="group" aria-label={w('filter')}><button class="toggle" aria-pressed={near} onClick={() => setNear(!near)}><Icon n="locate" size={16} />{w('near')}</button>{TAGS.map(k => <button key={k} class="toggle" aria-pressed={k === tag} onClick={() => setTag(k)}>{w(k)}</button>)}</div></div>
       <p class="sr" aria-live="polite">{w('found', { n: shown.length })}</p>
-      {shown.length ? <Tiles list={shown} seen={seen} dist={dist} top={top} last={last.current} onPick={open} /> : <Empty ic="search">{w('none')}</Empty>}
+      {shown.length ? <Tiles list={shown} seen={seen} photos={photos} dist={dist} top={top} last={last.current} onPick={open} /> : <Empty ic="search">{w('none')}</Empty>}
       <p class="hint">{w('line')} {w('how')}</p>
     </>}
   </Sheet>;
 }
 
 /** All tiles stay in the page, so search in page, screen readers and arrow keys reach every one. The browser lays out and paints only those on the screen (content-visibility). */
-function Tiles({ list, seen, dist, top, last, onPick }: { list: Sight[]; seen: Set<number>; dist: (s: Sight) => number; top: { current: number }; last: number; onPick: (n: number) => void }) {
-  const { lang, area, fmt } = useUi(), w = useWord(), box = useRef<HTMLUListElement>(null);
+function Tiles({ list, seen, photos, dist, top, last, onPick }: { list: Sight[]; seen: Set<number>; photos: Set<number>; dist: (s: Sight) => number; top: { current: number }; last: number; onPick: (n: number) => void }) {
+  const box = useRef<HTMLUListElement>(null);
   useLayoutEffect(() => {
     const b = box.current!.closest('.sheet-body') as HTMLElement; b.scrollTop = top.current; if (last) box.current!.querySelector<HTMLElement>(`[data-n="${last}"]`)?.focus({ preventScroll: true });
     const keep = () => { top.current = b.scrollTop; }; b.addEventListener('scroll', keep, { passive: true }); return () => b.removeEventListener('scroll', keep);
   }, []);
-  return <ul class="tiles sights" ref={box}>{list.map(s => <li key={s.n} class="sight"><Tile data-n={s.n} art={photoOf(s.n)} title={nameIn(s, lang)} onClick={() => onPick(s.n)} tag={seen.has(s.n) && <><Icon n="flag" size={16} />{w('seen')}</>}
-    sub={s.status === 'open' ? <span>{area(s.district)} · {fmt.dist(dist(s))}</span> : <><Icon n={STATE[s.status]} size={16} /><span>{w(s.status)} · {fmt.dist(dist(s))}</span></>} /></li>)}</ul>;
+  return <ul class="tiles sights" ref={box}>{list.map(s => <SightTile key={s.n} s={s} seen={seen.has(s.n)} photo={photos.has(s.n)} dist={dist(s)} onPick={onPick} />)}</ul>;
+}
+function SightTile({ s, seen, photo, dist, onPick }: { s: Sight; seen: boolean; photo: boolean; dist: number; onPick: (n: number) => void }) {
+  const { lang, area, fmt } = useUi(), w = useWord(), own = useOwn(s.n, photo);
+  return <li class="sight"><Tile data-n={s.n} art={own || photoOf(s.n)} title={nameIn(s, lang)} onClick={() => onPick(s.n)} tag={photo ? <><Icon n="camera" size={16} />{w('yours')}</> : seen && <><Icon n="flag" size={16} />{w('seen')}</>}
+    sub={s.status === 'open' ? <span>{area(s.district)} · {fmt.dist(dist)}</span> : <><Icon n={STATE[s.status]} size={16} /><span>{w(s.status)} · {fmt.dist(dist)}</span></>} /></li>;
 }
 
 /** Straight to the drive, with guidance. The road ends at the point that the map build found for the place. */

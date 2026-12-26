@@ -18,6 +18,7 @@ const CASES = [
   { name: 'near, note', roof: true, set: 'near = true' },
   { name: 'long note', roof: true, set: "mock.hud.notice = 'Explore mode has no rules. Real roads have. Learn them in the story and the school.'" },
   { name: 'call', set: "mock.story.view.set({ ...mock.story.view.value, call: { from: 'friend', ringing: false, line: { who: 'friend', text: { en: 'Take the second exit and keep right. I wait at the metro station.', ar: 'خذ المخرج الثاني وابق يمينا. أنتظرك عند محطة المترو.', hi: 'दूसरा एग्ज़िट लें और दाएँ रहें।' } } } })" },
+  { name: 'photo of a place', set: "Object.defineProperty(mock.hud, 'speed', { configurable: true, get: () => 0, set() {} }); mock.sights.list.set([{ n: 1, x: 0, y: 0, r: 1e9 }])" },
   { name: 'yard', roof: true, set: "mock.hud.yard = { title: 'Garage parking', text: 'Drive forward past the bay, then reverse in slowly between the cones.', tries: 1, score: 92, at: 2, of: 5, left: 74, test: true, note: '', speed: 0, result: null }" },
   { name: 'reverse', roof: true, set: 'mock.hud.rear = { picture: true, zones: [1.2, .6, 2], front: null }' }, { name: 'ride', set: 'mock.hud.ride = true' },
 ];
@@ -28,8 +29,8 @@ for (const input of ['touch', 'keyboard']) for (const [mode, q] of [['en', 'lang
   // The coach of the workbench speaks now and then, and the next turn is far away: both are set here.
   await p.evaluate(() => { let nav = null; window.near = false; Object.defineProperty(mock.hud, 'coach', { get: () => [], set() {} }); Object.defineProperty(mock.hud, 'nav', { get: () => nav && near ? { ...nav, dist: 350, shift: 1, shiftUrgent: true, after: 'right', ref: '50', toward: ['Al Safa Street', 'Al Sukook Street'], lanes: { count: 5, good: [3, 4], exitOnly: [4], trust: 'estimated' } } : nav, set(v) { nav = v; } }); });
  for (const c of mode === '130 %' ? CASES.slice(0, 4) : CASES) {
-  await p.evaluate('near = false; Object.assign(mock.hud, { yard: null, rear: null, ride: false }); mock.story.view.set({ ...mock.story.view.value, call: null })'); await p.evaluate(CASES[0].set); if (c.set) await p.evaluate(c.set);
-  for (const [w, h] of SIZES) { if (input === 'touch' && w < h) continue; await p.setViewportSize({ width: w, height: h }); await p.waitForFunction("!!document.querySelector('.voice') === !!mock.hud.notice"); await p.waitForTimeout(200);
+  await p.evaluate('near = false; Object.defineProperty(mock.hud, "speed", { configurable: true, writable: true, value: 82 }); Object.assign(mock.hud, { yard: null, rear: null, ride: false }); mock.story.view.set({ ...mock.story.view.value, call: null })'); await p.evaluate(CASES[0].set); if (c.set) await p.evaluate(c.set);
+  for (const [w, h] of SIZES) { if (input === 'touch' && w < h) continue; await p.setViewportSize({ width: w, height: h }); await p.waitForFunction("!!document.querySelector('.voice') === !!mock.hud.notice"); await p.waitForTimeout(c.name.startsWith('photo') ? 700 : 200);
     const r = await p.evaluate(async ([car, roof]) => {
       const { chaseBox, liftFor } = await import('/src/render/driveFit.ts'), W = innerWidth, H = innerHeight, B = chaseBox(car, W / H, 0, liftFor(car, W / H, window.floor ?? 1)), top = (roof ? B.top : B.horizon) * H, out = [];
       Object.assign(document.querySelector('#car').style, { left: B.x0 * W + 'px', width: (B.x1 - B.x0) * W + 'px', top: B.top * H + 'px', height: (B.wheels - B.top) * H + 'px' });
@@ -37,6 +38,6 @@ for (const input of ['touch', 'keyboard']) for (const [mode, q] of [['en', 'lang
       L.forEach(([name, a], i) => { if (a.right > B.x0 * W && a.left < B.x1 * W && a.bottom > top + 24 * +roof && a.top < B.wheels * H - 1) out.push(`${name} covers the car or the road, ${px(a)}, free from ${Math.round(top)} to ${Math.round(B.wheels * H)}`); if (a.left < -1 || a.right > W + 1 || a.top < -1 || a.bottom > H + 1) out.push(`${name} is off the screen, ${px(a)}`);
         for (const [other, b] of L.slice(i + 1)) if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) out.push(`${name} ${px(a)} covers ${other} ${px(b)}`); });
       for (const [k, s] of [['speed', '.speed b'], ['limit', '.limit b'], ['road', '.road-plate b'], ...(document.querySelector('.st-yard, .rear') ? [] : [['next turn', '.nav-dist']])]) if (!document.querySelector(s)?.getBoundingClientRect().width) out.push(`${k} is not on the screen`); return out;
-    }, [car, !!c.roof]); n++; bad += r.length; for (const x of r) console.log(`${input} ${mode} ${c.name} ${w}x${h}: ${x}`); if (shots) await p.screenshot({ path: join(shots, `${input}-${mode.slice(0, 3)}-${c.name.replace(/\W+/g, '-')}-${w}.png`) }); }
+    }, [car, !!c.roof]); if (c.name.startsWith('photo') && !await p.isVisible('.photo-key')) r.push('the photo button is missing'); n++; bad += r.length; for (const x of r) console.log(`${input} ${mode} ${c.name} ${w}x${h}: ${x}`); if (shots) await p.screenshot({ path: join(shots, `${input}-${mode.slice(0, 3)}-${c.name.replace(/\W+/g, '-')}-${w}.png`) }); }
 } }
 console.log(`${n} screens with the ${car.id}, ${bad} problems`); await b.close(); process.exit(bad ? 1 : 0);
