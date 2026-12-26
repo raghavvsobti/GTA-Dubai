@@ -105,6 +105,7 @@ The story has 56 parts and about 155 spoken lines. `tests/storyScript.test.ts` h
 - A line by the clock (ride, yard, look ahead) stays as long as its recorded voice plus 0.4 s, at most 9 s. The game gives the length (`spoken` of the host), without it a rule of thumb from the letters holds.
 - Every drive of the story starts near its goal: 1.7 to 3.8 km, the highway lesson 7 km.
 - After the licence no two drives in a row have the same hour, weather and voice beside you. Rain on the way to the airport, fog at Hatta, haze before the desert, night at the club. The drive to the desert is in Arjun's Patrol (`car` on a drive: a lent car, no wear on your own).
+- Three drives after the licence have a small stop on the way (`stop` on a drive, `src/game/story/stop.ts`): a parcel at the Galleria on the first commute, fuel in Al Karama with Ma, a photo for Ma at Al Wadi Park on the way to Hatta. The route leads past it with a detour under 900 m. The car has to stand there for a moment. Nothing is won and the drive passes without it.
 - Parts follow each other without a stop at the menu. One press ends a talk. After a part the game shows what it brought and what is next (`opens`, and the goal of the next part).
 
 Saves from the longer script go on: `moved` in the script names the part that took over from each removed part, and `heal()` in the engine gives the papers that the earlier parts hand over. Parts that moved in front of the place of a save are played, parts that are done are not repeated.

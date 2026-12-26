@@ -23,6 +23,7 @@ Details: [STORY.md](STORY.md), [LICENCE_JOURNEY.md](LICENCE_JOURNEY.md), [THEORY
 | Driving school | 11 lessons, one skill each |
 | Practice test | 4 scored drives. Not an official RTA test |
 | Mission | 12 journeys, one daily, one weekly |
+| Parcel shift | Three parcels to three doors inside a wide time window. See below |
 | Memory | A known route with no guidance |
 | Hazards | 4 drives with planned surprises |
 | Parking | 6 bays: straight, angle, reverse, parallel, garage, mall |
@@ -38,6 +39,24 @@ Explore mode has no rules. Real roads have. Learn them in the story and the scho
 - You choose the place (any of the 99 places, a district, a road, a point on the map), any car of the game, the hour and the weather. The first drive starts at the Burj Khalifa at dusk in clear weather. The pause menu has "Fast travel" for a new place, car or sky.
 - The world stays solid: a wall is a wall, the car takes damage and sounds like it. The reset key puts the car back on the road and repairs it for free. The cars of your garage take no wear.
 - The mode "Free roam" with rules and score stays for players with a licence.
+
+### Parcel shift
+
+One shift for now: three parcels from Noor Freight in Business Bay to three doors (`SHIFTS` in `src/game/content.ts`, the pay in `src/game/shift.ts`). It is in the list of missions and needs the licence.
+
+- The car has to stand at a door for a moment. A door you only pass gets no parcel.
+- AED 45 for each parcel handed over inside the window. AED 15 more for each leg without a finding of the coach. The best shift pays AED 180.
+- Nothing is paid for being early. The window is the route time of a calm driver times 1.6, plus 20 seconds for each door. A parcel after the window pays nothing.
+- A leg with speeding, or with any other finding, loses its bonus. A critical mistake ends the shift without pay, as in every mission.
+- The goal line counts the parcels and the minutes left. The result card says what the shift paid and what is still missing for the next home up ("AED 180. 1,420 to ..."): first rent, deposit and two months in reserve, or the price of the cheapest home to buy.
+
+### Photo spots
+
+Your own picture of each of the 99 places: "Photo of this place" in the pause menu (`src/game/photos.ts`).
+
+- The car has to stand, one of the 99 places has to be near, and the place has to be within 40 degrees of the middle of the picture. Otherwise a note says to stop, or which way to turn the car.
+- The profile keeps the numbers of the places with a photo. The pictures themselves (640 pixels) stay in the store of the browser on this device.
+- A photo gives no XP and no money. It works in Explore mode too.
 
 ## Day, night and weather
 

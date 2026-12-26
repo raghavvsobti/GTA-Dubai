@@ -43,6 +43,9 @@
 - Fault in a crash is an estimate. The game clears you when you stood still, held your lane, or got hit from behind. The police decide with more facts.
 - The test driver makes mistakes. See `TESTING.md`.
 - Explore mode: people on foot do not step out of the way of a car that leaves the road, and the car has no contact with them. It drives through them, nobody is hurt. On a crossing they wait for a fast car. There is no police chase. Awards for groups of places are not given in Explore mode, they come with the next place seen in a mode with rules.
+- Photo spots: the picture counts by the angle between the camera and the place, not by what is in front of it. A house between the car and the place does not stop the photo. The pictures are kept on one device and do not travel with the account, only the list of places does.
+- Parcel shift and the small stops in the story: there is one shift, in Business Bay. A door has no marker in the 3D street, the route line and the goal line lead to it. Standing at a door is not checked against parking rules. None of this has been played in a browser yet, only in the simulation without pictures.
+- Dunes: the player cannot drive the dunes. The desert safari is a ride with the guide. Off the road every car has the same lower grip, sand has no drag of its own.
 - The look ahead at the start of the story lasts 85 seconds on the clock of the game. On a device that draws fewer than ten pictures a second this clock runs slower than a watch.
 - No multiplayer and no walking, by your decision.
 
