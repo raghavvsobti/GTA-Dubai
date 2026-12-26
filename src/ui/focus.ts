@@ -14,7 +14,7 @@ function move(page: HTMLElement, way: Way) {
   for (const e of all) {
     if (e === cur) continue; const r = e.getBoundingClientRect(), along = (mid(r) - mid(c)) * (back ? -1 : 1); if (along < 4) continue;
     const gap = way === 'up' ? c.top - r.bottom : way === 'down' ? r.top - c.bottom : way === 'left' ? c.left - r.right : r.left - c.right, across = up ? Math.max(0, r.left - c.right, c.left - r.right) : Math.max(0, r.top - c.bottom, c.top - r.bottom);
-    const n = (gap < -8 ? 4000 + along : Math.max(0, gap)) + across * 3 + Math.abs(side(r) - side(c)) * .15; if (n < score) { score = n; best = e; }
+    const n = (gap < -8 ? 4000 + along : Math.max(0, gap)) + (across && 200 + across * 3) + Math.abs(side(r) - side(c)) * .15; if (n < score) { score = n; best = e; }
   }
   best?.focus(); best?.scrollIntoView({ block: 'nearest' });
 }

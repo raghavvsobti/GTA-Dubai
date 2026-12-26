@@ -15,7 +15,7 @@ const ui = {
   off_fail: 'The download stopped. Check your connection and free space.', acc_e_server: 'The server did not answer.', acc_e_signed_out: 'You were signed out. Sign in again.', acc_e_failed: 'That did not work.',
   rotate: 'Turn your phone sideways to drive',
   // onboarding
-  ob_hello: 'Choose your language', ob_name_ph: 'Your name', 
+  ob_name_ph: 'Your name', 
   ob_notice_1: 'This is a training aid. RTA and Dubai Police do not endorse it, and it does not replace driving lessons.', ob_notice_2: 'Roads change. Always follow the real signs, signals and police directions.', ob_notice_3: 'Some lanes and speed limits are estimates. The game marks them every time.', 
   // menu
   m_drive: 'Drive', m_life: 'Your Dubai', m_map: 'Choose a destination', m_missions: 'Missions', m_commute: 'Learn my commute', m_school: 'Driving school', m_garage: 'Garage', m_showroom: 'Car showroom', m_goout: 'Going out', m_homes: 'Homes', m_progress: 'Progress', m_settings: 'Settings',

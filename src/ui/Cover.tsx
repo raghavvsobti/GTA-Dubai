@@ -1,7 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import data from './cover.json';
 import { useUi } from './ctx';
-import { dict, languages } from './i18n';
 import { Credit } from './parts';
 
 type Form = 'wide' | 'tall';
@@ -19,10 +18,10 @@ export function Cover() {
 }
 
 /** Cover, name of the game and one panel. bar = something at the lower edge. plain = the panel has the heading of the page. */
-export function Front({ children, bar, plain }: { children?: ComponentChildren; bar?: ComponentChildren; plain?: boolean }) {
-  const { tr, lang } = useUi(), Name = plain ? 'p' : 'h1';
-  return <main class={`front ${children ? 'front-panel' : ''}`}><Cover />
-    <header class="front-name"><Name class="front-app">{tr('app')}</Name><p class="front-also" aria-hidden="true">{languages.filter(l => l !== lang).map(l => <span key={l} lang={l} dir={dict(l).dir}>{dict(l).ui.app}</span>)}</p><p>{tr('tagline')}</p></header>
+export function Front({ children, bar, plain, start }: { children?: ComponentChildren; bar?: ComponentChildren; plain?: boolean; /** the choices lie along the lower edge, not in a panel */ start?: boolean }) {
+  const { tr } = useUi(), Name = plain ? 'p' : 'h1';
+  return <main class={`front ${start ? 'front-start' : children ? 'front-panel' : ''}`}><Cover />
+    <header class="front-name"><Name class="front-app">{tr('app')}</Name><p>{tr('tagline')}</p></header>
     {bar}{children}<Credit />
   </main>;
 }
