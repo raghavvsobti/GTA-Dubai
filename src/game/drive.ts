@@ -5,7 +5,7 @@ import type { RoadGraph, Route, RouteOptions, Snap } from '../core/graph';
 import { SOLID_N } from '../core/solids';
 import { pairTime } from '../core/salik';
 import { Traffic, type Agent } from '../core/traffic';
-import { EF, type LanePos } from '../core/types';
+import { EF, type Edge, type LanePos } from '../core/types';
 import { nearest, sense, type Box, type Sense } from '../core/sensors';
 import { boxHit, SPECS, Vehicle, type Controls, type Lever } from '../core/vehicle';
 import { angle, type World } from '../core/world';
@@ -45,7 +45,7 @@ export class Drive {
   /** Put the car in the correct lane at a road position, facing the legal direction. */
   placeAt(s: Snap, lane = 99): boolean {
     const e = this.o.world.edges.get(s.edge); if (!e) return false; const n = s.dir === 1 ? e.lf : e.lb; if (!n) return false;
-    const k = Math.min(lane, n - 1), left = -(e.lf + e.lb) * e.lw / 2 + (s.dir === 1 ? e.lb : e.lf) * e.lw, p = this.o.world.at(e, s.dir, Math.max(1, Math.min(Math.max(e.len / 2, e.len - 9), s.s * e.len / Math.max(this.o.graph.arcLen(s.edge * 2), .1))), left + (k + .5) * e.lw);
+    const k = Math.min(lane, n - 1), left = -(e.lf + e.lb) * e.lw / 2 + (s.dir === 1 ? e.lb : e.lf) * e.lw, p = this.o.world.at(e, s.dir, Math.max(Math.min(3.2, e.len / 2), Math.min(Math.max(e.len / 2, e.len - 9), s.s * e.len / Math.max(this.o.graph.arcLen(s.edge * 2), .1))), left + (k + .5) * e.lw);
     this.o.world.parked.keepClear(p.x, p.y, 16); this.car.place(p.x, p.y, p.h, p.z); this.locate(); return true;
   }
   locate() { const c = this.car, prev = this.pos; this.pos = this.o.world.locate(c.x, c.y, c.z, c.heading, prev?.edge.id, this.near); }
@@ -98,7 +98,7 @@ export class Drive {
     this.hear();
   }
 
-  /** places on the road where the car drove well, the newest last */ private good: { x: number; y: number; z: number; h: number; t: number }[] = []; private lost = 0; private home: { x: number; y: number } | null = null;
+  /** places on the road where the car drove well, the newest last */ private good: { x: number; y: number; z: number; h: number; t: number }[] = []; private lost = 0; private backs: { x: number; y: number; t: number }[] = []; private home: { x: number; y: number } | null = null;
   /** Why the car can not go on by itself, or null. */
   private trapped(): Lost | null {
     const c = this.car, w = this.o.world; if (!Number.isFinite(c.x + c.y + c.z + c.heading + c.vx + c.vy)) { this.lost = 9; return 'edge'; } if (typeof w.overlay?.(c.x, c.y) === 'number') return null;
@@ -109,9 +109,19 @@ export class Drive {
     if (!why && p && p.lane >= 0 && Math.abs(p.dh) < .5 && !c.offWheels && !c.airborne && this.t - this.last1.t > 1 && this.t - (l[l.length - 1]?.t ?? -1) > .5) { l.push({ x: c.x, y: c.y, z: c.z, h: c.heading, t: this.t }); this.home = { x: c.x, y: c.y }; if (l.length > 12) l.shift(); }
     if (why && this.lost > 1.2) this.putBack(why);
   }
+  /** The next free place along the route, or along the road, at least d metres on. */
+  private further(d: number): boolean {
+    const w = this.o.world, g = this.o.graph, p = this.pos; if (!p) return false; const r = this.nav?.route.arcs, k = p.edge.id * 2 + (p.dir === 1 ? 0 : 1); let i = r ? r.indexOf(k, Math.max(0, this.nav!.now.arcIndex - 1)) : -1, e = p.edge, dir = p.dir, s = p.s;
+    for (let left = d, n = 0; n < 40; n++) {
+      while (s + left > e.len - 4) { left -= e.len - s; let q: { edge: Edge; dir: 1 | -1 } | undefined; if (r && i >= 0) { const a = r[++i], o = a === undefined ? undefined : w.edges.get(a >> 1); if (o) q = { edge: o, dir: a & 1 ? -1 : 1 }; } else q = w.next(e, dir).sort((a, b) => Math.abs(a.turn) - Math.abs(b.turn))[0]; if (!q) return false; e = q.edge; dir = q.dir; s = 0; left = Math.max(0, left); if (++n > 40) return false; }
+      s += left; left = 8; const q = w.at(e, dir, s, 0), o: Snap = { edge: e.id, dir, s: s * g.arcLen(e.id * 2) / e.len, x: q.x, y: q.y, d: 0 }; if (!this.traffic.agents.some(a => Math.hypot(a.x - q.x, a.y - q.y) < a.len / 2 + 7) && !w.solids.hit(q.x, q.y, q.z + .7, 1) && this.placeAt(o)) return true;
+    } return false;
+  }
   /** Back to the last good place on the road that is free, or to the nearest road. */
   putBack(why: Lost) {
-    const c = this.car, w = this.o.world, l = this.good, L = c.spec.length; this.lost = 0; let ok = false;
+    const c = this.car, w = this.o.world, l = this.good, L = c.spec.length, b = this.backs; this.lost = 0; let ok = false, again = 0;
+    // The second time at one place the same place would only trap the car again: then it goes on along the way.
+    if (Number.isFinite(c.x + c.y)) { while (b.length && this.t - b[0].t > 120) b.shift(); again = b.filter(q => Math.hypot(q.x - c.x, q.y - c.y) < 30).length; b.push({ x: c.x, y: c.y, t: this.t }); } if (again) { l.length = 0; ok = this.further(25 * again); }
     while (!ok && l.length) { const q = l.pop()!; if (this.t - q.t < 1.5 || !w.edgesNear(q.x, q.y).length || this.traffic.agents.some(a => Math.hypot(a.x - q.x, a.y - q.y) < (a.len + L) / 2 + 1.5) || w.solids.hit(q.x, q.y, q.z + .7, 1)) continue; c.place(q.x, q.y, q.h, q.z); ok = true; }
     for (const q of [c, this.home]) if (!ok && q && Number.isFinite(q.x + q.y)) { const s = this.o.graph.snap(q.x, q.y); ok = !!s && this.placeAt(s); } if (ok) { this.locate(); this.stuck = 0; this.last1 = { t: this.t, v: 0 }; this.events.push({ t: 'back', why }); }
   }

@@ -34,14 +34,14 @@ function spans(e: Edge, [x0, y0, x1, y1]: Box4, pad: number): [number, number][]
 const inRings = (rs: readonly Float32Array[], x: number, y: number) => { let c = false; for (const r of rs) for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > y !== r[j + 1] > y && x < (r[j] - r[i]) * (y - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; return c; };
 
 export class Solids {
-  private cells = new Map<number, Solids0>(); private rev = -1;
+  private cells = new Map<number, Solids0>(); private rev = -1; private turns = new Map<Edge, number[]>();
   /** more things of a part of the map: x0, y0, x1, y1 and a function that takes them. Called when a cell of 25 m is built */ private more: ((x0: number, y0: number, x1: number, y1: number, put: Put) => void)[] = [];
   constructor(private w: World) {}
   add(f: (x0: number, y0: number, x1: number, y1: number, put: Put) => void) { this.more.push(f); this.cells.clear(); }
   /** Something in `add` has changed. */ renew() { this.cells.clear(); }
   /** Solids within 4 m of the cell of 25 m around a point. */
   near(x: number, y: number): Solids0 {
-    if (this.rev !== this.w.parked.rev) { this.rev = this.w.parked.rev; this.cells.clear(); } const i = Math.floor(x / CELL), j = Math.floor(y / CELL), k = key(i, j); let c = this.cells.get(k); if (!c) { if (this.cells.size > 600) this.cells.clear(); this.cells.set(k, c = this.build(i, j)); } return c;
+    if (this.rev !== this.w.parked.rev) { this.rev = this.w.parked.rev; this.cells.clear(); this.turns.clear(); } const i = Math.floor(x / CELL), j = Math.floor(y / CELL), k = key(i, j); let c = this.cells.get(k); if (!c) { if (this.cells.size > 600) this.cells.clear(); this.cells.set(k, c = this.build(i, j)); } return c;
   }
   private build(i: number, j: number): Solids0 {
     const w = this.w, x0 = i * CELL - PAD, y0 = j * CELL - PAD, x1 = x0 + CELL + 2 * PAD, y1 = y0 + CELL + 2 * PAD, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, R = CELL / 2 + PAD, out: number[] = [];
@@ -64,10 +64,22 @@ export class Solids {
     return out.length ? { n: out.length / SOLID_N, d: Float64Array.from(out) } : NONE;
   }
 
-  /** Is this point on a road, or in the bend where two roads meet, at the height of that road? */
-  private paved(x: number, y: number, z0: number, z1: number, pad: number, skip?: Edge): boolean {
-    for (const e of this.w.edgesNear(x, y)) { if (e === skip) continue; const o = box(e), m = o[4] + pad; if (x < o[0] - m || x > o[2] + m || y < o[1] - m || y > o[3] + m) continue; const p = this.w.project(e, x, y); if (Math.abs(p.lat) > halfAt(e, p.s, p.lat) + pad || p.over > Math.max(pad, 0) + .05) continue; const z = this.w.centreZ(e, p.i, p.t); if (z < z1 && z > z0) return true; } return false;
+  /** A car that turns needs more than its lane: the corners swing out before, in and after a bend. Metres to add beside the road, most at a junction with a turn or in a tight curve, none 18 m away. Narrow roads need more. */
+  room(e: Edge, s: number): number {
+    let t = this.turns.get(e); if (!t) {
+      // Turns as pairs: metres along the road, share of the full room.
+      this.turns.set(e, t = []); const n = e.x.length, dir = (q: Edge, a: boolean, on = 0) => { const m = q.x.length; let i = a ? 0 : m - 1, j = a ? 1 : m - 2; const u = a ? 1 : -1; while (j + u >= 0 && j + u < m && Math.abs(q.s[j] - (a ? 0 : q.len)) < on) { i = j; j += u; } return Math.atan2(q.y[j] - q.y[i], q.x[j] - q.x[i]); }, turn = (at: number, a: number) => { if (a > .35) t!.push(at, Math.min(1.4, a / .8) + Math.max(0, Math.min(.5, a - 1.6))); };
+      for (const a of [true, false]) { const k = a ? e.a : e.b, H = [dir(e, a), dir(e, a, 8)]; let m = 0; for (const q of this.w.nodes.get(k) ?? []) for (const j of [true, false]) if ((j ? q.a : q.b) === k && !(q === e && j === a)) for (const h of H) for (const o of [0, 8]) m = Math.max(m, Math.acos(Math.max(-1, Math.min(1, -Math.cos(dir(q, j, o) - h))))); turn(a ? 0 : e.len, m); }
+      const h = Array.from({ length: n - 1 }, (_, i) => Math.atan2(e.y[i + 1] - e.y[i], e.x[i + 1] - e.x[i])); for (let i = 1; i < n - 1; i++) { let q = 0; for (let j = i; j < n - 1 && e.s[j] - e.s[i] < 8; j++) q += Math.atan2(Math.sin(h[j] - h[j - 1]), Math.cos(h[j] - h[j - 1])); if (Math.abs(q) > .35) turn(Math.min(e.s[i] + 4, e.len), Math.abs(q)); }
+    }
+    let m = 0; for (let i = 0; i < t.length; i += 2) m = Math.max(m, t[i + 1] * Math.min(1, 1.3 + Math.max(0, t[i + 1] - 1.4) - Math.abs(s - t[i]) / 14)); return m * (e.hw < 2.5 ? 2.2 : e.hw < 4.6 ? 1.5 : .7);
   }
+  /** Is this point on a road, or in the bend where two roads meet, at the height of that road? */
+  private paved(x: number, y: number, z0: number, z1: number, pad: number, skip?: Edge, turn = 0): boolean {
+    for (const e of this.w.edgesNear(x, y)) { if (e === skip) continue; const o = box(e), m = o[4] + pad + turn * 4.2; if (x < o[0] - m || x > o[2] + m || y < o[1] - m || y > o[3] + m) continue; const p = this.w.project(e, x, y), k = pad + (turn && this.room(e, p.s) * turn); if (Math.abs(p.lat) > halfAt(e, p.s, p.lat) + k || p.over > Math.max(k, 0) + .05) continue; const z = this.w.centreZ(e, p.i, p.t); if (z < z1 && z > z0) return true; } return false;
+  }
+  /** The lowest road above z0 at a point, z1 when there is none below z1: the wall of an underpass ends below the road that crosses it. */
+  private under(x: number, y: number, z0: number, z1: number, skip: Edge): number { let l = z1; for (const e of this.w.edgesNear(x, y)) { if (e === skip) continue; const p = this.w.project(e, x, y); if (Math.abs(p.lat) > halfAt(e, p.s, p.lat) + .3 || p.over > .3) continue; const z = this.w.centreZ(e, p.i, p.t); if (z > z0 && z < l) l = z; } return l; }
   /** Nodes where roads meet, and sharp corners of one road: the bend is open as well. x, y, radius squared. */
   private bends(es: readonly Edge[]) { const l: [number, number, number][] = [], seen = new Set<number>(); for (const e of es) for (const n of [e.a, e.b]) { if (seen.has(n)) continue; seen.add(n); const q = this.w.nodes.get(n); if (!q || q.length < 2) continue; const i = n === e.a ? 0 : e.x.length - 1; let m = 0; for (const r of q) m = Math.max(m, r.hw); l.push([e.x[i], e.y[i], (m + (q.length > 2 ? 1.6 : .4)) ** 2]); }
     for (const e of es) for (let i = 1; i < e.x.length - 1; i++) { const a = Math.atan2(e.y[i] - e.y[i - 1], e.x[i] - e.x[i - 1]), b = Math.atan2(e.y[i + 1] - e.y[i], e.x[i + 1] - e.x[i]); if (Math.cos(a - b) < .82) l.push([e.x[i], e.y[i], (e.hw + 1.6) ** 2]); } return l; }
@@ -75,7 +87,7 @@ export class Solids {
   /** The walls of a house. Where a road goes through it, the wall is open and the passage gets walls on both sides. */
   private house(t: Tile, b: Building, es: readonly Edge[], bends: readonly [number, number, number][], at: Box4, row: Row) {
     const [x0, y0, x1, y1] = at;
-    const w = this.w, g = w.terrain(t.ox + (b.minx + b.maxx) / 2, t.oy + (b.miny + b.maxy) / 2), z1 = g + b.h, open = (x: number, y: number) => es.length > 0 && (this.paved(x, y, g - 2, z1, GAP) || bends.some(q => (q[0] - x) ** 2 + (q[1] - y) ** 2 < q[2]));
+    const w = this.w, g = w.terrain(t.ox + (b.minx + b.maxx) / 2, t.oy + (b.miny + b.maxy) / 2), z1 = g + b.h, open = (x: number, y: number) => es.length > 0 && (this.paved(x, y, g - 2, z1, GAP, undefined, 1) || bends.some(q => (q[0] - x) ** 2 + (q[1] - y) ** 2 < q[2]));
     const wall = (ax: number, ay: number, bx: number, by: number, joined: number) => { const l = Math.hypot(bx - ax, by - ay); if (l < .02) return; const zg = Math.min(w.terrain(ax, ay), w.terrain(bx, by)); row((ax + bx) / 2, (ay + by) / 2, (bx - ax) / l, (by - ay) / l, l / 2, .06, zg + (b.mh || -1), Math.max(zg, g) + b.h, Solid.HOUSE, joined); };
     for (const r of b.rings) for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) {
       const ax = r[j] + t.ox, ay = r[j + 1] + t.oy, bx = r[i] + t.ox, by = r[i + 1] + t.oy; if (Math.max(ax, bx) < x0 || Math.min(ax, bx) > x1 || Math.max(ay, by) < y0 || Math.min(ay, by) > y1) continue; if (!es.length) { wall(ax, ay, bx, by, 3); continue; }
@@ -86,7 +98,7 @@ export class Solids {
     }
     const within = (x: number, y: number) => { const X = x - t.ox, Y = y - t.oy; return X > b.minx && X < b.maxx && Y > b.miny && Y < b.maxy && inRings(b.rings, X, Y); };
     for (const e of es) {
-      const n = Math.max(1, Math.ceil(e.len / 1.5)); for (const [a, b] of spans(e, at, box(e)[4] + 2)) for (const side of [1, -1]) { let px = 0, py = 0, run = false; for (let k = Math.floor(a / e.len * n), m = Math.min(n, Math.ceil(b / e.len * n)); k <= m; k++) { const s = e.len * k / n, p = w.at(e, 1, s, side * (halfAt(e, s, side) + GAP + .06)), ok = p.x > x0 - 2 && p.x < x1 + 2 && p.y > y0 - 2 && p.y < y1 + 2 && within(p.x, p.y) && p.z > g - 2 && p.z < z1 && !this.paved(p.x, p.y, g - 2, z1, GAP) && !bends.some(q => (q[0] - p.x) ** 2 + (q[1] - p.y) ** 2 < q[2]); if (ok && run) wall(px, py, p.x, p.y, 3); run = ok; px = p.x; py = p.y; } }
+      const n = Math.max(1, Math.ceil(e.len / 1.5)); for (const [a, b] of spans(e, at, box(e)[4] + 2)) for (const side of [1, -1]) { let px = 0, py = 0, run = false; for (let k = Math.floor(a / e.len * n), m = Math.min(n, Math.ceil(b / e.len * n)); k <= m; k++) { const s = e.len * k / n, p = w.at(e, 1, s, side * (halfAt(e, s, side) + GAP + this.room(e, s) + .06)), ok = p.x > x0 - 2 && p.x < x1 + 2 && p.y > y0 - 2 && p.y < y1 + 2 && within(p.x, p.y) && p.z > g - 2 && p.z < z1 && !this.paved(p.x, p.y, g - 2, z1, GAP, undefined, 1) && !bends.some(q => (q[0] - p.x) ** 2 + (q[1] - p.y) ** 2 < q[2]); if (ok && run) wall(px, py, p.x, p.y, 3); run = ok; px = p.x; py = p.y; } }
       for (const end of [0, 1]) { if ((w.nodes.get(end ? e.b : e.a)?.length ?? 0) > 1) continue; const p = w.at(e, 1, end * e.len, 0); if (p.z < g - 2 || p.z > z1 || !within(p.x, p.y) || this.paved(p.x, p.y, g - 2, z1, GAP, e)) continue; const a = w.at(e, 1, end * e.len, e.hw), c = w.at(e, 1, end * e.len, -e.hw), f = (end ? 1 : -1) * (GAP + .1), X = Math.cos(p.h) * f, Y = Math.sin(p.h) * f; wall(a.x + X, a.y + Y, c.x + X, c.y + Y, 0); }
     }
   }
@@ -99,10 +111,10 @@ export class Solids {
     if (!e.o.some(o => Math.abs(o) > .3)) return; const tun = !!(e.flags & (EF.TUNNEL | EF.COVERED)), n = Math.max(1, Math.ceil(e.len / 3));
     /** The wall from station k to k + 1, null where the road has none: level ground, or another road comes in at the same height. */
     const piece = (k: number, side: number) => {
-      const s0 = e.len * k / n, s1 = e.len * (k + 1) / n, h0 = side * (halfAt(e, s0, side) + .2), h1 = side * (halfAt(e, s1, side) + .2), a = w.at(e, 1, s0, h0), b = w.at(e, 1, s1, h1); if (Math.max(a.x, b.x) < x0 - 4 || Math.min(a.x, b.x) > x1 + 4 || Math.max(a.y, b.y) < y0 - 4 || Math.min(a.y, b.y) > y1 + 4) return null;
+      const s0 = e.len * k / n, s1 = e.len * (k + 1) / n, h0 = side * (halfAt(e, s0, side) + .2 + this.room(e, s0)), h1 = side * (halfAt(e, s1, side) + .2 + this.room(e, s1)), a = w.at(e, 1, s0, h0), b = w.at(e, 1, s1, h1); if (Math.max(a.x, b.x) < x0 - 4 || Math.min(a.x, b.x) > x1 + 4 || Math.max(a.y, b.y) < y0 - 4 || Math.min(a.y, b.y) > y1 + 4) return null;
       const up = Math.max(a.o, b.o), dn = Math.min(a.o, b.o), mz = (a.z + b.z) / 2; if (up < .3 && dn > -.3) return null; const m = w.at(e, 1, (s0 + s1) / 2, h0 + side * .7);
       if ([0, .25, .5, .75, 1].some(u => this.paved(a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u, mz - 1.6, mz + 1.6, .1)) || this.paved(m.x, m.y, mz - 1.6, mz + 1.6, -.1, e) || e.hw < 3.5 && bends.some(q => (q[0] - (a.x + b.x) / 2) ** 2 + (q[1] - (a.y + b.y) / 2) ** 2 < q[2])) return null; const ga = w.terrain(a.x, a.y), gb = w.terrain(b.x, b.y), low = Math.min(a.z, b.z);
-      if (dn <= -.3 && (tun || up <= .3)) return { a, b, z0: low - .3, z1: tun ? low + 4.4 : Math.max(ga, gb) + .9 };
+      if (dn <= -.3 && (tun || up <= .3)) { let top = tun ? low + 4.4 : Math.max(ga, gb) + .9; for (const u of [0, .5, 1]) top = Math.min(top, this.under(a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u, low + 1.6, top + .5, e) - .4); return { a, b, z0: low - .3, z1: top }; }
       // A ramp stands on a bank of earth. Where the map lays a road beside it so close that the bank would reach into its lanes, only the wall on top is solid.
       const over = [0, .5, 1].some(u => this.paved(a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u, Math.min(ga, gb) - 1, low - 1, .1, e)), bank = up < 4.2 && !(e.flags & EF.BRIDGE && e.lev > 0 && up > 3); return { a, b, z0: over ? low + .1 : bank ? Math.min(ga, gb) - .4 : low - .4, z1: Math.max(a.z, b.z) + .95 };
     };
@@ -111,7 +123,7 @@ export class Solids {
 
   /** Does a point of a car lie inside a house, outside of the road that goes through it? */
   inside(x: number, y: number, z: number): boolean {
-    for (const { t, b } of this.w.buildingsNear(x, y)) { const X = x - t.ox, Y = y - t.oy; if (b.mh > 2 || X < b.minx || X > b.maxx || Y < b.miny || Y > b.maxy || !inRings(b.rings, X, Y)) continue; const g = this.w.terrain(x, y); if (z > g + b.h - .3 || z < g - 2) continue; if (!this.paved(x, y, g - 2, g + b.h, GAP) && !this.bends(this.w.edgesNear(x, y)).some(q => (q[0] - x) ** 2 + (q[1] - y) ** 2 < q[2])) return true; } return false;
+    for (const { t, b } of this.w.buildingsNear(x, y)) { const X = x - t.ox, Y = y - t.oy; if (b.mh > 2 || X < b.minx || X > b.maxx || Y < b.miny || Y > b.maxy || !inRings(b.rings, X, Y)) continue; const g = this.w.terrain(x, y); if (z > g + b.h - .3 || z < g - 2) continue; if (!this.paved(x, y, g - 2, g + b.h, GAP, undefined, 1) && !this.bends(this.w.edgesNear(x, y)).some(q => (q[0] - x) ** 2 + (q[1] - y) ** 2 < q[2])) return true; } return false;
   }
   /** Is a point in the air inside a solid, with a margin? For the camera. */
   hit(x: number, y: number, z: number, m: number): boolean {
