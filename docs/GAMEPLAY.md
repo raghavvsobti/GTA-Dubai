@@ -2,7 +2,7 @@
 
 ## The story
 
-A new player picks the story or "I have a licence". The story starts at the airport with one suitcase. You find a flat, get your visa and Emirates ID, and earn the licence: eye test, lectures, theory test, yard test, road test. Your friend Arjun calls and writes, also while you drive. The phone keeps messages, documents, the licence steps and the to-do list.
+A new player picks the story, Explore Dubai or a first driving lesson. The story opens with the wheel in your hands: your own car on Sheikh Zayed Road, one year later, for 85 seconds. Then it goes back to the airport and one suitcase. You find a flat, get your visa and Emirates ID, and earn the licence: eye test, lectures, theory test, yard test, road test. Your friend Arjun calls and writes, also while you drive. The phone keeps messages, documents, the licence steps and the to-do list.
 
 - Before the licence you drive only with an instructor, in a car with the learner sign. The map, free roam, missions and the showroom stay closed.
 - Yard: parallel, garage and 60 degree parking, hill start, emergency brake. The yard is part of the game and not on the real map.
@@ -16,6 +16,7 @@ Details: [STORY.md](STORY.md), [LICENCE_JOURNEY.md](LICENCE_JOURNEY.md), [THEORY
 
 | Mode | What you do |
 |---|---|
+| Explore Dubai | No rules, no score, no fines, no rewards. Open from the first start, without a licence. See below |
 | Free roam | Drive where you like. The game notes new districts and landmarks |
 | Navigation | Pick any place in Dubai and follow lane guidance |
 | Learn my commute | Repeat your own route. Guidance fades as you learn it |
@@ -25,6 +26,18 @@ Details: [STORY.md](STORY.md), [LICENCE_JOURNEY.md](LICENCE_JOURNEY.md), [THEORY
 | Memory | A known route with no guidance |
 | Hazards | 4 drives with planned surprises |
 | Parking | 6 bays: straight, angle, reverse, parallel, garage, mall |
+
+### Explore Dubai
+
+Explore mode has no rules. Real roads have. Learn them in the story and the school. The game says this line on the card of the mode and once at the start of a session.
+
+- It is open from the first start: "Play now", then "Explore Dubai". No licence and no part of the story is needed. The story waits on the menu.
+- Nothing is counted: no coach, no score, no fines, no black points, no list of mistakes, no result at the end. The speedometer shows the limit as information. Traffic lights work for the traffic.
+- Nothing is won: no XP, no money, no achievements, nothing for the skills. So speed and danger bring no reward.
+- What stays: the places of the 99 that you pass count as seen, and districts and roads fill your map. A place counts when you pass it within the limit or stop at it, as in every mode.
+- You choose the place (any of the 99 places, a district, a road, a point on the map), any car of the game, the hour and the weather. The first drive starts at the Burj Khalifa at dusk in clear weather. The pause menu has "Fast travel" for a new place, car or sky.
+- The world stays solid: a wall is a wall, the car takes damage and sounds like it. The reset key puts the car back on the road and repairs it for free. The cars of your garage take no wear.
+- The mode "Free roam" with rules and score stays for players with a licence.
 
 ## Day, night and weather
 

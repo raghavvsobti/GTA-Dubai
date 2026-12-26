@@ -42,6 +42,8 @@
 - Computer cars do not crash into each other and do not park.
 - Fault in a crash is an estimate. The game clears you when you stood still, held your lane, or got hit from behind. The police decide with more facts.
 - The test driver makes mistakes. See `TESTING.md`.
+- Explore mode: people on foot do not step out of the way of a car that leaves the road, and the car has no contact with them. It drives through them, nobody is hurt. On a crossing they wait for a fast car. There is no police chase. Awards for groups of places are not given in Explore mode, they come with the next place seen in a mode with rules.
+- The look ahead at the start of the story lasts 85 seconds on the clock of the game. On a device that draws fewer than ten pictures a second this clock runs slower than a watch.
 - No multiplayer and no walking, by your decision.
 
 ## Platforms and server

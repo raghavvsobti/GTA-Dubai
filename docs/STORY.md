@@ -4,18 +4,18 @@ One expat, one friend on the phone, one licence. The script is in `src/game/stor
 
 ## The arc
 
-Day 1 is a Sunday in early September.
+The game opens one year later: your own car on Sheikh Zayed Road at dusk, the towers lit, Arjun on the speaker. It lasts 85 seconds, any end counts, nothing is scored. Then the card "One year earlier" and the airport. Day 1 is a Sunday in early September.
 
 | Chapter | Days | What happens | What changes for the player |
 |---|---|---|---|
-| Landing | 1 | Airport, the wrong door of the taxi, a hotel in Deira | You are a passenger |
-| First week | 2 to 6 | Metro, contract, medical centre with token, blood sample and X-ray, the result, fingerprints, coffee with Arjun | You learn why your Indian licence does not count |
-| A place to live | 9 to 12 | A drive with Arjun, a viewing, three partitions to choose from, the first night behind a thin wall | First decision that costs money |
-| The learner | 31 to 52 | One month later: visa, the Emirates ID at the counter, money home, traffic file, eye test, lectures, theory test | Learning permit |
-| Behind the wheel | 55 to 75 | Five lessons, yard training, yard test | You drive with Salma |
+| Landing | 1 | The wrong door of the taxi, a ride of 25 seconds to the hotel in Deira | You are a passenger |
+| First week | 2 to 6 | Contract, blood sample, X-ray, an open day in the yard of the school, fingerprints | First time at a wheel: a closed yard, the brake of the instructor |
+| A place to live | 9 to 10 | Three partitions to choose from, the first night behind a thin wall | First decision that costs money |
+| The learner | 31 to 46 | Visa, Emirates ID at the counter, traffic file with the choice of hours, first lesson on the road, eye test, lectures, lane lesson, theory test | Learning permit, and a lesson right after it |
+| Behind the wheel | 49 to 75 | Signals, roundabouts, money home, night lesson, yard training, yard test | You drive with Salma |
 | The road test | 75 to 94 | Internal assessment, highway, examiner Yousuf | Full licence |
-| Your car, your door | 95 to 115 | Karama to Burj Khalifa, Arjun sells you his car, first commute. The wall has no permit, a club night, the first studio, a desert safari | Own car, own door |
-| Your Dubai | 122 to 160 | Your mother visits, Global Village, Hatta, a raise, a plan for the next home, Leena asks you for help | You are the friend who explains |
+| Your car, your door | 95 to 115 | Arjun lends his car for a drive to the Burj Khalifa and sells it to you, first commute with Joel on the speaker: the wall has no permit. A club night, the first studio, a desert safari | Own car, own door |
+| Your Dubai | 122 to 160 | Rain on the way to the airport, your mother visits, Global Village, fog at Hatta, a raise, the next home, Leena asks you for help | You are the friend who explains |
 
 Lessons, assessment and highway stand in the order of the 2026 roadmap of a real institute: night lesson and yard test first, then the assessment, then the highway, then the road test.
 
@@ -44,8 +44,8 @@ Five threads run through the whole story. Keep them alive when you add beats.
 
 ## Rules
 
-- Arjun writes or calls before a new kind of step. He says what comes next and why.
-- A line has fewer than 140 characters. A talk has 3 to 12 lines, a drive 2 to 6 lines.
+- Talk happens at the wheel wherever it fits: Arjun, Salma, Joel, Ma and Leena speak during the drives. A part without the wheel is short.
+- A line has at most 90 characters in English, at most 120 in Arabic and Hindi. A scene, a call or a chat has at most 4 lines, a drive or a ride 2 to 4, an answer to a choice 1.
 - Lines in a drive help with this part of the road. The first line fits the start, the last line fits the end.
 - Every text exists in English, Arabic and Hindi. All three say the same thing, not the same words.
 - The hero has no gender. Hindi avoids forms such as "गया" and "रहा हूँ" for the hero. Arabic follows the interface and uses the general imperative.
@@ -75,23 +75,38 @@ Without any reward from a drive, in AED, after the beat. Least spent: the cheape
 
 | Beat | Day | Least spent | Most spent |
 |---|---|---|---|
-| `contract` | 2 | 8,925 | 8,925 |
-| `first-home` | 10 | 7,325 | 6,365 |
-| `visa` | 31 | 13,125 | 11,565 |
-| `money-home` | 33 | 11,625 | 10,065 |
-| `hours` | 37 | 8,180 | 5,420 |
-| `eye-test` | 39 | 8,020 | 5,260 |
-| `half-way` | 62 | 13,820 | 10,460 |
-| `licence` | 94 | 13,500 | 10,140 |
-| `payday-three` | 96 | 19,300 | 15,340 |
-| `first-car` | 98 | 12,300 | 8,340 |
-| `club-way` | 104 | 12,050 | 8,020 |
-| `first-studio` | 108 | 7,370 | 1,780 |
-| `studio-keys` | 110 | 7,150 | 1,560 |
-| `safari-camp` | 115 | 6,930 | 1,340 |
-| `winter` | 122 | 9,530 | 2,740 |
-| `raise` | 152 | 16,630 | 8,640 |
-| `your-dubai` | 160 | 16,630 | 8,640 |
+| `contract` | 2 | 8,965 | 8,965 |
+| `first-home` | 9 | 7,365 | 6,405 |
+| `visa` | 31 | 13,165 | 11,605 |
+| `file-open` | 34 | 9,720 | 6,960 |
+| `eye-test` | 37 | 9,560 | 6,800 |
+| `half-way` | 62 | 15,360 | 12,000 |
+| `money-home` | 66 | 13,860 | 10,500 |
+| `licence` | 94 | 13,540 | 10,180 |
+| `payday-three` | 96 | 19,340 | 15,380 |
+| `first-car` | 98 | 12,340 | 8,380 |
+| `club-way` | 104 | 12,090 | 8,060 |
+| `first-studio` | 108 | 7,410 | 1,820 |
+| `studio-keys` | 110 | 7,190 | 1,600 |
+| `safari-camp` | 115 | 6,970 | 1,380 |
+| `winter` | 122 | 9,570 | 2,780 |
+| `raise` | 152 | 16,670 | 8,680 |
+| `your-dubai` | 160 | 16,670 | 8,680 |
+
+### Pace
+
+The story has 56 parts and about 155 spoken lines. `tests/storyScript.test.ts` holds these limits, at a reading speed of one second for a line and one more for every 15 letters:
+
+- The first part is a drive (`ahead: true`). No talk and no card stands in front of it.
+- The wheel is back within four minutes after it (the open day in the yard), and the first lesson on the road starts within eight minutes of play. At most 14 parts stand before the first lesson, there are 13.
+- After the first lesson the wheel is never more than two parts away, on every way through the story.
+- No part without the wheel lasts longer than 40 seconds, a task for the hands no longer than 45.
+- A ride ends by the clock after 25 seconds at the latest, also when not every line was said.
+- Every drive of the story starts near its goal: 1.7 to 3.8 km, the highway lesson 7 km.
+- After the licence no two drives in a row have the same hour, weather and voice beside you. Rain on the way to the airport, fog at Hatta, haze before the desert, night at the club.
+- Parts follow each other without a stop at the menu. One press ends a talk. After a part the game shows what it brought and what is next (`opens`, and the goal of the next part).
+
+Saves from the longer script go on: `moved` in the script names the part that took over from each removed part, and `heal()` in the engine gives the papers that the earlier parts hand over. Parts that moved in front of the place of a save are played, parts that are done are not repeated.
 
 ### Add a beat
 
@@ -99,7 +114,7 @@ Without any reward from a drive, in AED, after the beat. Least spent: the cheape
 2. Give it an own id. Saves keep this id, so do not rename a beat after a release.
 3. Write `title` and `goal` with `T(en, ar, hi)` and the lines with the voice of the person: `arjun(...)`, `salma(...)`, `me(...)`.
 4. A new drive needs a mission in `missions.ts`. Its id starts with `s-`. New places go into `SP` with map metres, x to the east and y to the north. New English texts go into the word list below the missions.
-5. A ride has no length over 6 km, because the player only watches.
+5. A ride has 2 to 4 lines and ends after 25 seconds. A drive starts 2 to 4 km before its goal.
 6. Run `npx vitest run tests/storyScript.test.ts`. It checks ids, days, texts, places, routes, money and the order of the licence steps.
 
 A native speaker has not read the Arabic and the Hindi yet.
