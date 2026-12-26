@@ -36,6 +36,12 @@ def cloak_picture(P, c, n, J, body='a'):
     gold = np.float32([.74, .56, .27]) * (.75 + .45 * th)[..., None]; black = np.float32([.052, .050, .053]) * k[..., None]; out = np.zeros_like(c); out[..., :3] = black * (1 - g[..., None]) + gold * g[..., None]; out[..., 3] = .72 * (1 - g) + .42 * g; return out, n
 
 
+def legs(a, m, R, om, oR):
+    """Bare legs and shoes of another avatar in place of boots. Returns the triangles of the body that stay, and the legs with the number of the part per vertex."""
+    J = list(bones(a.body)); part = lambda q: q.W[:, [i for i, n in enumerate(J) if n[:3] in ('leg', 'shi', 'foo', 'toe')]].sum(1)[q.T].mean(1) > .6; low = m.V[m.T][..., 1].max(1); own = part(m) & np.isin(R, (0, 3, 4, 5)) & (low < 75); hem = m.V[m.T[part(m) & np.isin(R, (1, 2)) & ~own]][..., 1].min(); top = min(hem + 9, 72)
+    k = part(om) & np.isin(oR, (0, 3)); q = om.part(k); r = np.zeros(len(om.V)); r[om.T[oR == 3]] = 3; reg = r[np.unique(om.T[k])]; q.D = {'reg': np.repeat(reg[:, None], 3, 1)}; q = q.part((q.V[q.T][..., 1] < top).any(1)); return ~own, q
+
+
 def skirt(a, m, R, other, om, oR, top=84., hem=5.):
     """The long skirt of another avatar from the hips down. It starts where the dress is, and gets wider. Returns the triangles of the body that stay, and the skirt."""
     q = om.part(oR == 2); q = cut(q, top - q.V[:, 1]); q = q.finer(); w = weld(q.V); V = q.V.copy(); d = m.V[np.unique(m.T[R != 0])]; d = d[(np.abs(d[:, 1] - top) < 4) & (np.abs(d[:, 0]) < 26)]; mid = d.mean(0)[[0, 2]]; polar = lambda P: (np.arctan2(P[:, 2] - mid[1], P[:, 0] - mid[0]), np.hypot(P[:, 2] - mid[1], P[:, 0] - mid[0]))

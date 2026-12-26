@@ -94,6 +94,9 @@ def pose(name, body, t, T):
     if name == 'sit':
         s = wave(t, T); br = wave(t, T, 2, .1); f = 47.5; b.move = np.array([0, (f + 8.5) - b.H, 0]); b.set('hips', ax(X, -7)); b.set('spine', ax(X, 4 + .4 * br)); b.set('chest', ax(X, 4 - .9 * br) @ ax(Y, 1.5 * s)); b.set('neck', ax(X, 1.5)); b.set('head', ax(X, -3 + .8 * s) @ ax(Y, 3 * wave(t, T, 1, .3)))
         for n, g in (('L', 1), ('R', -1)): b.leg(n, np.array([g * (13.5 if body == 'a' else 8.0), b.rest('footL')[1], 40 * k + (g < 0) * 2.5]), 8); b.set('clav' + n, ax(Z, g * (.9 * br - 3))); K = b.world('shin' + n)[1]; b.arm(n, K + np.array([g * -1.5, 8.0, -15]), [g * .9, -.4, -.8], [-g * .22, -.24, 1], [-g * .15, -1, -.2], (20, 24), (14, 18), (0, 4))
+    if name in ('drive', 'ride'):  # 0 = the seat under the hips, for people in and on vehicles
+        car = name == 'drive'; b.move = np.array([0, 9 - b.H, 0]); lean = -21 if car else 9; b.set('hips', ax(X, lean * .7)); b.set('spine', ax(X, lean * .3 + 3)); b.set('chest', ax(X, 6)); b.set('neck', ax(X, -lean * .5)); b.set('head', ax(X, -lean * .5 - 5))
+        for n, g in (('L', 1), ('R', -1)): b.leg(n, np.array([g * (12 if car else 15), -17 if car else -43, 66 * k if car else 33 * k + (g < 0) * 3]), 6, -28 if car else 0, 0, [g * .28, 1, .3] if car else [g * .3, .5, 1]); b.set('clav' + n, ax(Z, -g * 3)); b.arm(n, np.array([g * (15 if car else 31), 37 if car else 30, 41 if car else 45]) * [1, k, k], [g * .7, -1, -.2], [-g * .25, .55, .8] if car else [-g * .25, -.1, 1], [-g * .75, -.45, .1] if car else [0, -1, -.1], (56, 62), (52, 58), (18, 22))
     if name == 'walk': gait(b, t / T)
     return b
 

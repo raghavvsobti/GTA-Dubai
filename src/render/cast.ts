@@ -18,11 +18,15 @@ type V = [number, number, number];
 // ---- files ------------------------------------------------------------------------------------------------------
 interface Rig { names: string[]; parent: number[]; at: THREE.Vector3[]; inverse: THREE.Matrix4[]; clips: Map<string, THREE.AnimationClip> }
 /** skin and hair of a head, cloth of a hat, body with hands, extra = something small on the body. level 1 = for the distance. */
-interface Part { kind: 'skin' | 'hair' | 'cloth' | 'body' | 'extra'; level: 0 | 1; geo: THREE.BufferGeometry; shapes?: string[] }
-interface Info { tone?: RGB; neck?: RGB; hair?: number; mean?: RGB[]; chest?: RGB; cm?: number }
-const INFO = files.piece as unknown as Record<string, Info>, SIZE = files.size as Record<string, number>, HAND = files.hand as Record<Body, number[][]>;
+interface Part { kind: 'skin' | 'hair' | 'cloth' | 'body' | 'extra' | 'legs'; level: 0 | 1; geo: THREE.BufferGeometry; shapes?: string[] }
+interface Info { tone?: RGB; neck?: RGB; hair?: number; mean?: RGB[]; chest?: RGB; /** whose legs and shoes this body has */ legs?: string; cm?: number }
+const INFO = files.piece as unknown as Record<string, Info>, SIZE = files.size as unknown as Record<string, number[]>, HAND = files.hand as Record<Body, number[][]>;
+/** The file of a picture for a person near the camera, 0 = the small one inside the model is enough. Phones take 1024 at most, and 512 for people without a name. */
+export function fileFor(n: string, tier: CastTier, who: string, /** a computer, not a phone or a tablet */ big = true): number { const most = tier === 'low' || !big ? who === 'extra' ? 512 : 1024 : tier === 'medium' || who === 'extra' ? 2048 : 4096; return (SIZE[n] ?? []).reduce((a, s) => s <= most && s > a ? s : a, 0); }
 export type CastTier = 'low' | 'medium' | 'high';
 const url = (f: string) => new URL(`${(import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? './'}assets/models/cast/${f}`, document.baseURI).href;
+/** Heads whose picture has heavy eye shadow that goes away. The others keep their make-up. */
+const BARE = new Set(['f_a08', 'f_a07', 'f_a06', 'f_a15', 'medical_f01']);
 const desk = () => typeof matchMedia === 'function' && !matchMedia('(pointer: coarse)').matches;
 /** KTX2Loader wants to know which packed formats the graphics chip reads. A context for a moment answers that without the renderer of the game. */
 function chip() { const c = document.createElement('canvas').getContext('webgl2'), has = (n: string) => !!c?.getExtension(n); const r = { isWebGLRenderer: true, extensions: { has, get: (n: string) => c?.getExtension(n) } }; return { r: r as unknown as THREE.WebGLRenderer, end: () => c?.getExtension('WEBGL_lose_context')?.loseContext() }; }
@@ -41,7 +45,7 @@ export class Bank {
   private async small(g: { parser: unknown }) { const p = g.parser as { json: { textures?: { name?: string; extensions?: { KHR_texture_basisu?: { source: number } } }[]; images?: { name?: string }[] }; getDependency(k: 'texture', i: number): Promise<THREE.Texture> }, { textures = [], images = [] } = p.json; await Promise.all(textures.map(async (t, i) => { const n = images[t.extensions?.KHR_texture_basisu?.source ?? -1]?.name ?? t.name; if (n) this.pics.add(n, await p.getDependency('texture', i)); })); }
   /** A head h_… or a body b_…, at the level of this device. */
   piece(n: string): Promise<Part[]> {
-    let q = this.asked.get(n); if (!q) this.asked.set(n, q = this.loader!.loadAsync(url(`${n}_${this.tier}.glb`)).then(async g => { const out: Part[] = []; await this.small(g); g.scene.traverse(o => { const m = o as THREE.Mesh; if (!m.isMesh) return; const [kind, l] = o.name.split('_'); out.push({ kind: kind as Part['kind'], level: +l as 0 | 1, geo: m.geometry, shapes: m.morphTargetDictionary && Object.keys(m.morphTargetDictionary) }); }); this.pieces.set(n, out); return out; }).catch(e => { this.asked.delete(n); throw e; })); return q;
+    let q = this.asked.get(n); if (!q) this.asked.set(n, q = this.loader!.loadAsync(url(`${n}_${this.tier === 'medium' ? n[0] === 'h' ? 'high' : 'low' : this.tier}.glb`)).then(async g => { const out: Part[] = []; await this.small(g); g.scene.traverse(o => { const m = o as THREE.Mesh; if (!m.isMesh) return; const [kind, l] = o.name.split('_'); out.push({ kind: kind as Part['kind'], level: +l as 0 | 1, geo: m.geometry, shapes: m.morphTargetDictionary && Object.keys(m.morphTargetDictionary) }); }); this.pieces.set(n, out); return out; }).catch(e => { this.asked.delete(n); throw e; })); return q;
   }
   dispose() { for (const g of this.geo.values()) g.dispose(); for (const p of this.pieces.values()) for (const q of p) q.geo.dispose(); this.pieces.clear(); this.asked.clear(); this.pics.dispose(); }
 }
@@ -93,8 +97,8 @@ export class Figure {
   }
   private wear(head: Part[], body: Part[]) {
     const { b, p } = this, P = b.pics, hi = INFO['h_' + p.head] ?? {}, bi = INFO['b_' + p.wear] ?? {}, tone = hi.tone ?? [.5, .3, .2], own = { tone, hair: hi.hair ?? .02, neck: hi.neck, eyes: SEAT[p.body].y }, cloth = { mean: bi.mean ?? [[.5, .3, .2], ...Array(5).fill([.5, .5, .5])] as RGB[], chest: bi.chest, cm: bi.cm ?? 180, eyes: SEAT[p.body].y }, skin = p.skin === null ? new THREE.Color().setRGB(tone[0], tone[1], tone[2]) : new THREE.Color(p.skin), dress = { skin, ...p.dye, weave: p.weave, satin: p.satin };
-    for (const q of head) if (q.kind === 'hair') { this.mesh(q, hairMat(P, 'o_' + p.head, own.hair, p.hair)); if (!q.level) { const f = this.mesh(q, hairMat(P, 'o_' + p.head, own.hair, p.hair, true)); f.castShadow = false; f.renderOrder = 2; } } else this.mesh(q, headMat(P, (q.kind === 'skin' ? 'h_' : 'o_') + p.head, own, q.kind === 'skin' ? p.skin : null, q.kind === 'skin' ? p.hair : null, q.kind === 'skin' ? p.beard ?? 0 : 0));
-    for (const q of body) this.mesh(q, q.kind === 'body' ? bodyMat(P, 'b_' + p.wear, cloth, dress) : bodyMat(P, 'e_' + p.wear, cloth, { skin: null, top: p.dye?.extra, satin: p.satin && p.dye?.extra !== undefined }));
+    for (const q of head) if (q.kind === 'hair') { this.mesh(q, hairMat(P, 'o_' + p.head, own.hair, p.hair)); if (!q.level) { const f = this.mesh(q, hairMat(P, 'o_' + p.head, own.hair, p.hair, true)); f.castShadow = false; f.renderOrder = 2; } } else this.mesh(q, headMat(P, (q.kind === 'skin' ? 'h_' : 'o_') + p.head, own, q.kind === 'skin' ? p.skin : null, q.kind === 'skin' ? p.hair : null, q.kind === 'skin' ? p.beard ?? 0 : 0, q.kind === 'skin' && BARE.has(p.head) ? 1 : 0));
+    for (const q of body) this.mesh(q, q.kind === 'body' ? bodyMat(P, 'b_' + p.wear, cloth, dress) : q.kind === 'legs' ? bodyMat(P, 'b_' + bi.legs, { mean: INFO['b_' + bi.legs].mean!, cm: cloth.cm, eyes: cloth.eyes }, { skin, shoes: p.dye?.shoes }) : bodyMat(P, 'e_' + p.wear, cloth, { skin: null, top: p.dye?.extra, satin: p.satin && p.dye?.extra !== undefined }));
     for (const l of [0, 1] as const) for (const s of ['eyeL', 'eyeR']) this.fix(`eye_${p.body}_${l}`, eyeMat(P), s, l); if (p.glasses) for (const [n, m] of [['glasses', plain(0x1c1d20, .3)], ['lens', lens()]] as const) { const o = this.fix(n, m, 'head', 0), R = b.rig[p.body]; o?.position.copy(SEAT[p.body]).sub(rest(R, R.names.indexOf('head'))); if (o && p.body === 'b') o.scale.multiplyScalar(.9); }
     for (const s of ['L', 'R']) { const o = new THREE.Mesh(...sole()); o.renderOrder = 1; o.frustumCulled = false; o.scale.set(.15, 1, .30); this.root.add(o); this.soles.push([o, this.bones['foot' + s]]); }
     this.show();
@@ -108,7 +112,7 @@ export class Figure {
   private shape(k: string, v: number) { for (const { m, i } of this.morphs) if (k in i) m.morphTargetInfluences![i[k]] = v; }
   private show() {
     for (const o of this.near) o.visible = !this.level; for (const o of this.far) o.visible = !!this.level; const old = this.held; this.held = []; const { tier, pics } = this.b;
-    if (!this.level && !this.gone && tier !== 'low' && this.near.length) for (const n of [`h_${this.p.head}`, `o_${this.p.head}`, `b_${this.p.wear}`, `e_${this.p.wear}`, 'iris', ...(this.p.weave ?? ['poplin', 'twill']).map(w => 'weave_' + w)]) for (const s of ['_c', '_n']) { const has = SIZE[n + s]; if (has) { const z = Math.min(has, tier === 'medium' ? 1024 : this.who === 'extra' || !desk() ? 2048 : 4096); if (z > 512) this.held.push(pics.hold(n + s, z)); } }
+    if (!this.level && !this.gone && this.near.length) for (const n of [`h_${this.p.head}`, `o_${this.p.head}`, `b_${this.p.wear}`, `e_${this.p.wear}`, ...(INFO['b_' + this.p.wear]?.legs ? ['b_' + INFO['b_' + this.p.wear].legs] : []), 'iris', ...(this.p.weave ?? ['poplin', 'twill']).map(w => 'weave_' + w)]) for (const s of ['_c', '_n']) { const z = fileFor(n + s, tier, this.who, desk()); if (z) this.held.push(pics.hold(n + s, z)); }
     for (const f of old) f();
   }
   /** 0 = all details, 1 = for a figure in the distance. */
@@ -149,7 +153,7 @@ export class Figure {
     // a syllable starts with closed lips or teeth and opens into a vowel
     const w = this.speaks ? Math.sin(Math.PI * this.say) ** .7 * S[0] : 0, lead = this.say < .28 && S[1] < .6, [now, most] = lead ? CLOSED[Math.floor(S[2] * CLOSED.length)] : VOWELS[Math.floor(S[2] * VOWELS.length)]; this.open = ease(this.open, w * .5, 26, dt);
     for (const [k] of [...VOWELS, ...CLOSED]) { const v = ease(this.mouth.get(k) ?? 0, k === now && S[0] ? (lead ? S[0] : w) * most : 0, 24, dt); this.mouth.set(k, v); this.shape(k, v); }
-    this.smile = ease(this.smile, this.pose === 'cheer' ? .8 : this.pose === 'wave' || this.pose === 'handshake' ? .6 : this.speaks ? .14 + (S[2] < .35 ? .12 * w : 0) : .16, 6, dt); this.brow = ease(this.brow, this.pose === 'cheer' ? .7 : this.speaks && S[1] > .8 ? .6 : .04, 7, dt); this.shape('jaw', this.pose === 'cheer' ? .3 : 0); this.shape('smile', this.smile); this.shape('brow', this.brow);
+    this.smile = ease(this.smile, this.pose === 'cheer' ? .8 : this.pose === 'wave' || this.pose === 'handshake' ? .6 : this.speaks ? (this.p.smile ?? .16) * .8 + (S[2] < .35 ? .12 * w : 0) : this.p.smile ?? .16, 6, dt); this.brow = ease(this.brow, this.pose === 'cheer' ? .7 : this.speaks && S[1] > .8 ? .6 : .04, 7, dt); this.shape('jaw', this.pose === 'cheer' ? .3 : 0); this.shape('smile', this.smile); this.shape('brow', this.brow);
   }
   /** The spots follow the feet and fade when a foot leaves the ground. */
   private stamp() { if (!this.soles.length) return; this.root.updateWorldMatrix(true, true); m1.copy(this.root.matrixWorld).invert(); for (const [o, b] of this.soles) { b.getWorldPosition(v0).applyMatrix4(m1); const up = clamp((v0.y - .09) * 6, 0, 1); b.getWorldQuaternion(q1).premultiply(q0.setFromRotationMatrix(m1)); C.set(0, 0, 1).applyQuaternion(q1); o.rotation.y = Math.atan2(C.x, C.z); const h = Math.hypot(C.x, C.z) || 1; o.position.set(v0.x + C.x / h * .06, .006, v0.z + C.z / h * .06); o.visible = up < .95 && !this.off; } }

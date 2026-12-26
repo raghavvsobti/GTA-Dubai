@@ -8,7 +8,7 @@ from people_glb import Glb
 from people_rig import SEAT, bones
 import people_guest as guest, people_pictures as pic
 
-HERE = os.path.dirname(os.path.abspath(__file__)); TMP, RB, *ARGS = sys.argv[1:]; os.makedirs(TMP, exist_ok=True); STEPS = [a for a in ARGS if a in ('rig', 'tiles', 'heads', 'bodies', 'pictures')]; NAMES = [a for a in ARGS if a not in STEPS]
+HERE = os.path.dirname(os.path.abspath(__file__)); TMP, RB, *ARGS = sys.argv[1:]; os.makedirs(TMP, exist_ok=True); STEPS = [a for a in ARGS if a in ('rig', 'tiles', 'heads', 'bodies', 'pictures', 'crowd')]; NAMES = [a for a in ARGS if a not in STEPS]
 CAST = json.load(open(HERE + '/people_cast.json')); t0 = time.time(); say = lambda *a: print(f'[{time.time() - t0:6.1f}]', *a, flush=True)
 TIERS = ('high', 'medium', 'low'); S = 2.; REGION = ('skin', 'top', 'bottom', 'shoes', 'inner', 'fixed')
 short = lambda n: n.lower().replace('_male_', '_m').replace('_female_', '_f').replace('female_', 'f_').replace('male_', 'm_').replace('adult_', 'a')
@@ -103,8 +103,9 @@ def put(g, name, mat, m, x, shapes=()):
 
 def extra(a, m, R, info):
     """A cloak over the clothes, or a long skirt in place of the trousers, see people_guest.py."""
+    if 'legs' in info: o = Avatar(RB, info['legs']); om = o.split()[1]; keep, m.legs = guest.legs(a, m, R, om, regions(o, om, CAST[info['legs']])[0]); p = m.part(keep); p.reg = m.reg[np.unique(m.T[keep])]; p.legs = m.legs; m, R = p, R[keep]
     if 'coat' in info: return guest.cloak(a, m, R), m
-    if 'skirt' in info: o = Avatar(RB, info['skirt']); om = o.split()[1]; keep, q = guest.skirt(a, m, R, o, om, regions(o, om, CAST[info['skirt']])[0]); p = m.part(keep); p.reg = m.reg[np.unique(m.T[keep])]; return q, p
+    if 'skirt' in info: o = Avatar(RB, info['skirt']); om = o.split()[1]; keep, q = guest.skirt(a, m, R, o, om, regions(o, om, CAST[info['skirt']])[0]); p = m.part(keep); p.reg = m.reg[np.unique(m.T[keep])]; p.legs = getattr(m, 'legs', None); return q, p
     return None, m
 
 
@@ -115,7 +116,7 @@ def make(name, kind):
     out = {}; tab = {}; shapes = list(m.D)
     if kind == 'h':
         img = pic.read(a.pic['head_color'], 1024, True)[..., :3]; skin = m.part(np.array([a.mats[i] == 'head' for i in m.m])); t = np.asarray(tone(a, skin, img)); tab['tone'] = [round(float(v), 4) for v in np.where(t <= .04045, t / 12.92, ((t + .055) / 1.055) ** 2.4)]; tab['hair'] = hair_of(a, m, img, t); tab['neck'] = neck_of(a, skin, img, t)
-    else: R, rows, tab['mean'] = regions(a, m, info); tab['regions'] = rows; tab['chest'] = chest_of(a, m, R, tab['mean']) if a.body == 'b' else None; tab['cm'] = round(cm_per_uv(m, (R > 0) & (R != 3)), 1); e = np.zeros(len(m.V)); e[m.T] = R[:, None]; m.D = {}; m.reg = e; wear, m = extra(a, m, R, info)
+    else: R, rows, tab['mean'] = regions(a, m, info); tab['regions'] = rows; tab['chest'] = chest_of(a, m, R, tab['mean']) if a.body == 'b' else None; tab['cm'] = round(cm_per_uv(m, (R > 0) & (R != 3)), 1); e = np.zeros(len(m.V)); e[m.T] = R[:, None]; m.D = {}; m.reg = e; wear, m = extra(a, m, R, info); legs = getattr(m, 'legs', None); tab['legs'] = short(info['legs']) if legs is not None else None
     for ti, tier in enumerate(TIERS):
         g = Glb(TMP); n = 0; mats = sorted(set(m.m))
         for i in mats:
@@ -125,6 +126,7 @@ def make(name, kind):
             if kind == 'h' and mn == 'head': z = head_zones(a, q); ao = ao + (.95 - ao) * smooth(10, 14, SEAT[a.body][1] - q.V[:, 1]) * (np.abs(q.V[:, 0]) < 9); x = np.column_stack([ao, z]); k = bust(a, q) if info.get('bust', True) else None; x = x if k is None else np.vstack([x, np.column_stack([.95 - .2 * smooth(13, 9, SEAT[a.body][1] - k.V[:, 1]), np.zeros((len(k.V), 3))])]); q = q if k is None else joined(q, k); n += put(g, 'skin_0', f'h_{sn}', q, x, shapes)
             elif kind == 'h': x = np.column_stack([ao, np.ones(len(ao))]); mv = [k for k in shapes if np.abs(q.D[k]).max() > .08]; n += put(g, 'hair_0' if mn == 'opacity' else 'cloth_0', f'o_{sn}', q, x, mv if mn == 'opacity' else ())
             else: r = np.round(q.D['reg'][:, 0]); q.D = {}; x = np.column_stack([ao, r / 8]); n += put(g, 'body_0' if mn == 'body' else 'extra_0', f'b_{sn}' if mn == 'body' else f'e_{sn}', q, x)
+        if kind == 'b' and legs is not None: q = legs.finer() if tier == 'high' else legs; r = np.round(q.D['reg'][:, 0]) / 8; q = q.part(np.ones(len(q.T), bool)); q.D = {}; n += put(g, 'legs_0', 'b_' + short(info['legs']), q, np.column_stack([sky(q.V, q.T, q.N, solid, 24), r]))
         if kind == 'b' and wear is not None: q = wear.finer() if tier == 'high' else wear; q.D = {}; n += put(g, 'extra_0', f'e_{sn}', q, np.column_stack([sky(q.V, q.T, q.N, solid, 40 if tier == 'high' else 24), np.full(len(q.V), 1 / 8)]))
         g.write(f'{TMP}/{kind}_{sn}_{tier}_raw.glb'); out[tier] = n
     tab['tris'] = out; tab['mats'] = [a.mats[i] for i in sorted(set(m.m))]; json.dump(tab, open(f'{TMP}/{kind}_{sn}.json', 'w')); say(kind, name, out, {k: v for k, v in tab.items() if k != 'regions'}); [print('   ', *r) for r in tab.get('regions', [])[:16]]
@@ -175,6 +177,15 @@ def zone_picture(a, m, size=1024):
     return np.asarray(im, np.float32) / 255
 
 
+def faced(m, e, c):
+    """Full detail for the face and the ears only. The rest of the picture is as sharp as the next smaller one, which makes the file a third smaller."""
+    from PIL import Image
+    import scipy.ndimage as nd
+    P = where(m, np.ones(len(m.T), bool), 1024) - e; S = c.shape[0]; k = np.nan_to_num((P[..., 2] > -9.5) & (P[..., 1] > -13) & (P[..., 1] < 8.5)).astype(np.float32); k = np.asarray(Image.fromarray(nd.gaussian_filter(nd.binary_dilation(k > .5, iterations=6).astype(np.float32), 5)).resize((S, S), Image.BILINEAR)); o = np.empty_like(c)
+    for i in range(c.shape[2]): q = Image.fromarray(c[..., i].astype(np.float32)); s = np.asarray(q.resize((S // 4,) * 2, Image.BOX).resize((S, S), Image.BICUBIC)); o[..., i] = s + (c[..., i] - s) * k
+    return np.clip(o, 0, 1)
+
+
 def pictures(name, kind):
     info = CAST.get(name, {}); a = Avatar(RB, info.get('base', name)); m = a.split()[kind == 'b']; sn = short(name); mats = {a.mats[i] for i in m.m}
     def save(n, c, r, sizes):
@@ -187,7 +198,7 @@ def pictures(name, kind):
                 if suf == '_n': v = q[..., :3] * 2 - 1; v /= np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-6); q = v * .5 + .5
                 pic.write(q, f'{d}/{n}{suf}.png')
     if kind == 'h':
-        big = 4096 if info.get('near') else 2048; skin = m.part(np.array([a.mats[i] == 'head' for i in m.m])); t = tone(a, skin, pic.read(a.pic['head_color'], 1024, True)[..., :3]); z = zone_picture(a, skin); import scipy.ndimage as nd; z = nd.zoom(nd.gaussian_filter(z, 2), 2, order=1); c, n = pic.head(clean(a, name, 'head_color'), t, z, big, info.get('flat', .3)); c, n = grown(skin, (c, n)); save(f'h_{sn}', c, n, [s for s in (4096, 2048, 1024, 512) if s <= big])
+        big = 4096 if 'h' in info.get('near', '') else 2048; skin = m.part(np.array([a.mats[i] == 'head' for i in m.m])); t = tone(a, skin, pic.read(a.pic['head_color'], 1024, True)[..., :3]); z = zone_picture(a, skin); import scipy.ndimage as nd; z = nd.zoom(nd.gaussian_filter(z, 2), 2, order=1); c, n = pic.head(clean(a, name, 'head_color'), t, z, big, info.get('flat', .3)); c, n = grown(skin, (c, n)); c, n = (faced(skin, SEAT[a.body], q) for q in (c, n)) if big == 4096 else (c, n); save(f'h_{sn}', c, n, [s for s in (4096, 2048, 1024, 512) if s <= big])
         if 'opacity' in mats: c, n = pic.locks(a.pic); save(f'o_{sn}', c, n, (2048, 1024, 512))
         for k in mats - {'head', 'opacity'}: c, n, _ = pic.body(clean(a, name, k + '_color'), 2048, k); c = white(c) if info.get('white') else c; c, n = grown(m.part(np.array([a.mats[i] == k for i in m.m])), (c, n)); save(f'o_{sn}', c, n, (2048, 1024, 512))
     else:
@@ -234,6 +245,7 @@ def run():
     want = [n for n in CAST if not NAMES or n in NAMES]
     if 'tiles' in STEPS: tiles()
     if 'rig' in STEPS: import people_clips; people_clips.write(TMP, RB, CAST, say)
+    if 'crowd' in STEPS: import people_crowd; people_crowd.write(TMP, RB, CAST, dict(regions=regions, head_zones=head_zones, bust=bust, joined=joined, short=short), say)
     for n in want:
         for k, st in (('h', 'heads'), ('b', 'bodies')):
             if k not in CAST[n].get('use', 'hb'): continue

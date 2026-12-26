@@ -1,14 +1,14 @@
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { Traffic } from '../src/core/traffic';
 import { LOOK, type CastMember, type Look, type Pose, type Who } from '../src/game/story/types';
 import { SCRIPT } from '../src/game/story/script';
-import { Bank, Cast, CLOTH, type Figure, fromLook, fromSeed, GUESTS, HAIR, NAMED, type Person, SKIN } from '../src/render/cast';
+import { Bank, Cast, CLOTH, type Figure, fileFor, fromLook, fromSeed, GUESTS, HAIR, NAMED, type Person, SKIN } from '../src/render/cast';
 import files from '../src/render/castFiles.json';
 import { Pictures } from '../src/render/castMaterials';
 import { BODIES, HEADS, whoIs } from '../src/render/castPeople';
 import { bonePicture, BONES, WALKERS } from '../src/render/models/peds';
+import { Traffic } from '../src/core/traffic';
 import * as face from '../src/ui/story/Face';
 
 const DIR = 'public/assets/models/', KB = 1024;
@@ -19,7 +19,7 @@ const tris = (g: Gltf, n: string) => { const m = g.nodes.find(q => q.name === n)
 const POSES: Pose[] = ['stand', 'talk', 'listen', 'phone', 'text', 'wave', 'walk', 'sit', 'clipboard', 'handshake', 'luggage', 'cheer'], WHO: Who[] = ['friend', 'hr', 'agent', 'instructor', 'examiner', 'clerk', 'driver', 'family'];
 
 /** Bones as in the file, empty shapes for every mesh: enough to put people in place and count. */
-const heads = new Map<string, Gltf>(), file = (n: string, tier = 'high') => { const k = `cast/${n}_${tier}.glb`; if (!heads.has(k)) heads.set(k, read(k)); return heads.get(k)!; };
+const heads = new Map<string, Gltf>(), file = (n: string, tier = 'high') => { const k = `cast/${n}_${tier === 'medium' ? n[0] === 'h' ? 'high' : 'low' : tier}.glb`; if (!heads.has(k)) heads.set(k, read(k)); return heads.get(k)!; };
 function fake(tier: 'high' | 'medium' | 'low' = 'high') {
   const b = new Bank(new Pictures(), tier), empty = (n: number) => { const g = new THREE.BufferGeometry(); g.setIndex(new THREE.BufferAttribute(new Uint16Array(n), 1)); return g; };
   for (const n of rig.nodes) if (n.mesh !== undefined && !n.name.startsWith('rig_')) b.geo.set(n.name, empty(rig.accessors[rig.meshes[n.mesh].primitives[0].indices].count));
@@ -33,8 +33,10 @@ const everybody = (): Person[] => [...Object.values(NAMED).map(f => f()), ...Obj
 
 describe('files of the cast', () => {
   const used = () => { const n = new Set<string>(); for (const p of everybody()) { n.add('h_' + p.head); n.add('b_' + p.wear); } for (const b of ['a', 'b'] as const) { for (const [i, h] of HEADS[b].entries()) { n.add('h_' + h); n.add('b_' + BODIES[b][i]); } } return [...n]; };
-  it('has a head and a body for everybody, in three levels, packed and small', () => { for (const n of used()) for (const t of ['high', 'medium', 'low']) { const g = file(n, t); expect(g.extensionsUsed, n).toEqual(expect.arrayContaining(['KHR_texture_basisu', 'EXT_meshopt_compression', 'KHR_mesh_quantization'])); expect(g.images!.every(i => i.mimeType === 'image/ktx2'), n).toBe(true); expect(statSync(`${DIR}cast/${n}_${t}.glb`).size, n).toBeLessThan((t === 'low' ? 700 : 1300) * KB); } });
-  it('has the large pictures that the table promises', () => { for (const [n, s] of Object.entries(files.size)) for (const k of [1024, 2048, 4096]) if (k <= s) expect(existsSync(`${DIR}cast/${k}/${n}.ktx2`), `${k}/${n}`).toBe(true); for (const n of used()) expect(files.piece, n).toHaveProperty(n); });
+  it('has a head and a body for everybody, in three levels, packed and small', () => { for (const n of used()) for (const t of ['high', 'medium', 'low']) { const g = file(n, t); expect(g.extensionsUsed, n).toEqual(expect.arrayContaining(['KHR_texture_basisu', 'EXT_meshopt_compression', 'KHR_mesh_quantization'])); expect(g.images!.every(i => i.mimeType === 'image/ktx2'), n).toBe(true); if (t !== 'medium') expect(statSync(`${DIR}cast/${n}_${t}.glb`).size, n).toBeLessThan((t === 'low' ? 700 : 1300) * KB); } });
+  it('has the large pictures that the table promises, and no other files', () => { const size = files.size as unknown as Record<string, number[]>, want = new Set(Object.entries(size).flatMap(([n, l]) => l.map(s => `${s}/${n}.ktx2`))); for (const s of [512, 1024, 2048, 4096]) for (const f of readdirSync(`${DIR}cast/${s}`)) expect(want.delete(`${s}/${f}`), `${s}/${f}`).toBe(true); expect([...want]).toEqual([]); for (const n of used()) expect(files.piece, n).toHaveProperty(n); });
+  it('all files of the people stay under 120 MB', () => { const sum = (d: string): number => readdirSync(d, { withFileTypes: true }).reduce((a, f) => a + (f.isDirectory() ? sum(`${d}/${f.name}`) : statSync(`${d}/${f.name}`).size), 0); expect(sum(DIR + 'cast') / KB / KB).toBeLessThan(120); });
+  it('a phone never asks for more than 1024, and 512 for people without a name', () => { for (const n of Object.keys(files.size)) for (const big of [true, false]) for (const t of ['low', 'medium', 'high'] as const) { if (t !== 'low' && big) continue; expect(fileFor(n, t, 'hero', big), n).toBeLessThanOrEqual(1024); expect(fileFor(n, t, 'extra', big), n).toBeLessThanOrEqual(512); } expect(fileFor('h_business_m06_c', 'high', 'hero')).toBe(4096); expect(fileFor('h_business_m06_c', 'medium', 'hero')).toBe(1024); expect(fileFor('h_business_m06_n', 'high', 'hero')).toBe(2048); });
   it('keeps the licence of the avatars beside them', () => { expect(readFileSync(DIR + 'cast/LICENSE.txt', 'utf8')).toMatch(/MIT License[\s\S]*Copyright \(c\) 2020 Microsoft/); });
   it('one scene with four people stays under 12 MB on high and 3 MB on low, without the largest pictures', () => { const four = [NAMED.friend(), NAMED.clerk(), NAMED.hr(), fromLook(LOOK)]; for (const [t, most] of [['high', 12], ['low', 3]] as const) expect([...four.flatMap(p => ['h_' + p.head, 'b_' + p.wear]).map(n => `${n}_${t}`), 'rig'].reduce((a, n) => a + statSync(`${DIR}cast/${n}.glb`).size, 0) / KB / KB, t).toBeLessThan(most); });
   it('has a clip for every pose and both bodies', () => { const n = new Set(rig.animations.map(a => a.name)); for (const p of POSES) for (const b of 'ab') expect(n.has(`${p}_${b}`), `${p}_${b}`).toBe(true); });

@@ -58,8 +58,8 @@ def glasses():
         return dict(V=V, T=np.vstack(T), N=unit(V - np.repeat(P, n, 0)))
     a = np.arange(28) / 28 * 2 * np.pi; s = lambda v, p=.62: np.sign(v) * np.abs(v) ** p; f = []; L = []
     for sd in (1, -1):
-        R = np.column_stack([(3.35 + 2.55 * s(np.cos(a))) * 1.0, -.30 + 1.95 * s(np.sin(a)) - .16 * np.cos(a), .95 - .055 * (2.55 * s(np.cos(a)) + .6) ** 2 * (np.cos(a) > 0)]); R[:, 0] *= sd; f.append(pipe(R, (.16, .15), True)); c = R.mean(0) + [0, 0, .12]; k = len(R); i = np.arange(k); T = np.column_stack([i, (i + 1) % k, np.full(k, k)]); V = np.vstack([R, c]); T = T if sd > 0 else T[:, ::-1]; L.append(dict(V=V, T=T, N=np.tile([0, 0, 1.], (k + 1, 1)))); f.append(pipe([[5.85 * sd, .35, .52], [6.75 * sd, .45, .0], [7.35 * sd, .35, -2.2], [7.6 * sd, .1, -6.4], [7.7 * sd, -.4, -8.8], [7.5 * sd, -1.9, -10.4]], (.09, .22)))
-    f.append(pipe([[-.95, .15, 1.0], [-.4, .5, 1.28], [.4, .5, 1.28], [.95, .15, 1.0]], (.14, .14))); return merge(f), merge(L)
+        R = np.column_stack([(3.35 + 2.55 * s(np.cos(a))) * 1.0, -.30 + 1.95 * s(np.sin(a)) - .16 * np.cos(a), .95 - .055 * (2.55 * s(np.cos(a)) + .6) ** 2 * (np.cos(a) > 0)]); R[:, 0] *= sd; f.append(pipe(R, (.24, .17), True)); c = R.mean(0) + [0, 0, .12]; k = len(R); i = np.arange(k); T = np.column_stack([i, (i + 1) % k, np.full(k, k)]); V = np.vstack([R, c]); T = T if sd > 0 else T[:, ::-1]; L.append(dict(V=V, T=T, N=np.tile([0, 0, 1.], (k + 1, 1)))); f.append(pipe([[5.85 * sd, .35, .52], [6.75 * sd, .45, .0], [7.35 * sd, .35, -2.2], [7.6 * sd, .1, -6.4], [7.7 * sd, -.4, -8.8], [7.5 * sd, -1.9, -10.4]], (.11, .30)))
+    f.append(pipe([[-.95, .15, 1.0], [-.4, .5, 1.28], [.4, .5, 1.28], [.95, .15, 1.0]], (.19, .17))); return merge(f), merge(L)
 
 
 def beard(f):
