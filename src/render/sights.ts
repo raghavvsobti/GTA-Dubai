@@ -3,7 +3,7 @@ import type { LandmarkRow } from './models/landmarks';
 import type { Scene3 } from './scene';
 import { BIG_SHADOW } from './sun';
 
-interface Spot { row: LandmarkRow; reach: number; busy: boolean; o: THREE.Object3D | null; z: number; tick: ((t: number, night: number) => void) | null }
+interface Spot { row: LandmarkRow; reach: number; busy: boolean; o: THREE.Object3D | null; z: number; tick: ((t: number, night: number, hour: number) => void) | null }
 
 /** Sights with their own model. Towers load at once, because you see them from anywhere. The rest load as you come near and hide behind you. */
 export class Sights {
@@ -28,7 +28,7 @@ export class Sights {
   }
   update(x: number, y: number, dt: number, night: number) {
     if (!this.lib) return; this.t += dt; this.at -= dt; if (this.at <= 0) { this.at = 1; this.wait = []; this.near(0, x, y); for (const p of this.spots) if (p.o && p.row.base === undefined && Math.hypot(p.row.x - x, p.row.y - y) < 2500) this.put(p); }
-    for (const p of this.spots) if (p.tick && p.o?.visible && Math.hypot(p.row.x - x, p.row.y - y) < 1500) p.tick(this.t, night);
+    for (const p of this.spots) if (p.tick && p.o?.visible && Math.hypot(p.row.x - x, p.row.y - y) < 1500) p.tick(this.t, night, this.s.hour);
   }
   /** For tests and photo tools: what stands and what is shown. */
   get stats() { return { all: this.spots.length, loaded: this.spots.filter(p => p.o).length, shown: this.spots.filter(p => p.o?.visible).length }; }

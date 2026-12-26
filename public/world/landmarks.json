@@ -331,8 +331,9 @@
     23.3
    ],
    "height": 20,
-   "height_note": "The map has no height and we found no published one. 20 m is an estimate.",
-   "clear": 10
+   "height_note": "The map has no height and we found no published one. 20 m is an estimate. The lawn around it is OpenStreetMap way 1419367482, the fountain is node 13042905083. The flower beds are an estimate.",
+   "clear": 10,
+   "group": "oldtown"
   },
   {
    "id": "mall_emirates",

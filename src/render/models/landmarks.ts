@@ -17,8 +17,8 @@ export interface LandmarkRow { id: string; x: number; y: number; rot: number; si
 /** One file per group in ./sights. `glsl` adds facades: `else if (kind == N) { ... }` branches that write diffuseColor.rgb, fRough, fMetal, fEmit and fTilt.
  *  Glass with rooms behind it: `diffuseColor.rgb = mix(diffuseColor.rgb, glaze(...), share)`. uTimeL holds the seconds.
  *  `head` holds declarations and functions for these branches, `uniforms` their values.
- *  `extra` puts moving or special parts under the model and returns a function that runs each frame while the place is near: t in seconds, night 0 to 1. */
-export interface SightGroup { glsl?: string; head?: string; uniforms?(): Record<string, THREE.IUniform>; extra?(id: string, root: THREE.Object3D): void | ((t: number, night: number) => void) }
+ *  `extra` puts moving or special parts under the model and returns a function that runs each frame while the place is near: t in seconds, night 0 to 1, hour of the game day. */
+export interface SightGroup { glsl?: string; head?: string; uniforms?(): Record<string, THREE.IUniform>; extra?(id: string, root: THREE.Object3D): void | ((t: number, night: number, hour: number) => void) }
 const GROUPS = import.meta.glob<{ default: SightGroup }>('./sights/*.ts');
 export async function sightGroup(name?: string): Promise<SightGroup> { const f = name && GROUPS[`./sights/${name}.ts`]; return f ? (await f()).default : {}; }
 /** 0 by day, 1 at night: lit windows, the museum script, the sail and the wheel lights. */

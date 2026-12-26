@@ -238,7 +238,7 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
         const x0 = r[a], y0 = r[a + 1], x1 = r[c], y1 = r[c + 1], l = Math.hypot(x1 - x0, y1 - y0); if (l < .05) continue;
         const nx = (y1 - y0) / l, nz = (x1 - x0) / l, v = b.count;
         const V = (x: number, y: number, z: number, U: number) => b.v(x, z, -y, nx, 0, nz, { aFace: [U, z - z0, l, hgt], aB: [kind, seed / 65536, inferred, 0], aRoof });
-        V(x0, y0, z0 - 1, 0); V(x1, y1, z0 - 1, l); V(x1, y1, zt, l); V(x0, y0, zt, 0); b.quad(v, v + 1, v + 2, v + 3); if (para && l > .5) coping(b, r, a, c, ccw, nx, nz, l, zt, z1, hgt, kind, seed, inferred, aRoof); u += l; if (bal) out.wall(bal, x0, y0, x1, y1, l, z0, hgt);
+        V(x0, y0, z0 - 1, 0); V(x1, y1, z0 - 1, l); V(x1, y1, zt, l); V(x0, y0, zt, 0); b.quad(v, v + 1, v + 2, v + 3); if (para && l > .5) coping(b, r, a, c, ccw, nx, nz, l, zt, z1, hgt, kind, seed, inferred, aRoof); u += l; if (bal) out.wall(bal, x0, y0, x1, y1, l, z0, hgt, inferred % 4 < 2);
       }
     }
     const o0 = rings[0];
@@ -265,13 +265,13 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
 
 const inPoly = (r: ArrayLike<number>, x: number, y: number) => { let c = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > y !== r[j + 1] > y && x < (r[j] - r[i]) * (y - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; return c; };
 const fr = (v: number) => v - Math.floor(v), mixN = (a: number, b: number, t: number) => a + (b - a) * t;
-interface BalStyle { s: number; bay: number; min: number; fh: number; type: number; rgb: number[] }
+interface BalStyle { s: number; bay: number; min: number; fh: number; type: number; rgb: number[]; /** a row of shops stands below: their boards reach to 4.1 m, so the first floor has no balcony */ shops: boolean }
 /** The same choice the facade shader makes, so slab and railing stand in front of the recess it draws. */
 export function balconies(kind: number, s: number, H: number): BalStyle | null {
   if (kind === 1 || kind === 3 || kind === 5 || kind === 8 || kind === 10 || kind >= 12 || H < 6) return null; const r1 = fr(s * 17.31), r2 = fr(s * 91.7), r3 = fr(s * 313.1), r4 = fr(s * 733.7);
   if ((kind === 2 && (H > 16 || r4 > .55)) || (kind === 6 && H > 50 && r4 > .3) || (H > 85 && r4 > .38)) return null; const tower = H > 42, style = tower ? .2 + .55 * r2 : r2; if (style < .3 || style > .8) return null;
   const c = r3 < .24 ? [.62, .60, .545] : r3 < .52 ? [.58, .50, .385] : r3 < .74 ? [.55, .44, .315] : r3 < .9 ? [.50, .485, .455] : [.46, .315, .235];
-  return { s, bay: mixN(2.9, 4.1, r1), min: tower ? .25 : .45, fh: kind === 4 ? 4.8 : 3.3, type: r3 < .4 ? 0 : r3 < .75 ? 1 : 2, rgb: c.map(v => v * (.88 + .2 * r1) * 1.05) };
+  return { s, bay: mixN(2.9, 4.1, r1), min: tower ? .25 : .45, fh: kind === 4 ? 4.8 : 3.3, type: r3 < .4 ? 0 : r3 < .75 ? 1 : 2, rgb: c.map(v => v * (.88 + .2 * r1) * 1.05), shops: (kind === 0 || kind === 6 || kind === 7) && H > 8 && H < 70 };
 }
 /** Places of the outdoor units on the walls, the same choice as in facade.ts. The function returned takes the wall length and calls back with the metres along the wall and the height. */
 export function wallUnits(kind: number, s: number, H: number): ((L: number, f: (u: number, h: number) => void) => void) | null {
@@ -283,14 +283,14 @@ export function wallUnits(kind: number, s: number, H: number): ((L: number, f: (
 class BalconyList {
   private cells = new Map<number, { m: number[]; c: number[]; t: number[]; lo: number; hi: number }>(); private grid = new Map<number, Building[]>();
   constructor(t: Tile) { for (const b of t.buildings) for (let a = Math.floor((b.minx - 2) / 50); a <= Math.floor((b.maxx + 2) / 50); a++) for (let c = Math.floor((b.miny - 2) / 50); c <= Math.floor((b.maxy + 2) / 50); c++) (this.grid.get(a * 100 + c) ?? this.grid.set(a * 100 + c, []).get(a * 100 + c)!).push(b); }
-  wall(q: BalStyle, x0: number, y0: number, x1: number, y1: number, L: number, z0: number, H: number) {
+  wall(q: BalStyle, x0: number, y0: number, x1: number, y1: number, L: number, z0: number, H: number, ground: boolean) {
     const n = Math.max(1, Math.floor(L / q.bay + .3)), w = L / n; if (w < 2.4) return; const dx = (x1 - x0) / L, dy = (y1 - y0) / L, nx = dy, ny = -dx, seed = fr(q.s * 97);
     // No balcony where a neighbour stands against the wall.
     for (const u of [.2, .5, .8]) { const X = x0 + dx * L * u + nx * 1.6, Y = y0 + dy * L * u + ny * 1.6; for (const b of this.grid.get(Math.floor(X / 50) * 100 + Math.floor(Y / 50)) ?? []) if (X > b.minx && X < b.maxx && Y > b.miny && Y < b.maxy && inPoly(b.rings[0], X, Y)) return; }
     for (let i = 0; i < n; i++) if (fr(i * .618034 + seed) >= q.min) {
       const x = x0 + dx * w * (i + .5), y = y0 + dy * w * (i + .5), k = Math.min(3, Math.max(0, Math.floor(x / 250))) * 4 + Math.min(3, Math.max(0, Math.floor(y / 250))), c = this.cells.get(k) ?? this.cells.set(k, { m: [], c: [], t: [], lo: 1e9, hi: -1e9 }).get(k)!;
       // Unit model: x along the wall, y up, z out of the wall.
-      for (let f = 1; f * q.fh + q.fh * .6 < H - 1; f++) { const z = z0 + f * q.fh; c.m.push(dx * w * .96, 0, -dy * w * .96, 0, 0, 1, 0, 0, nx, 0, -ny, 0, x, z, -y, 1); c.c.push(...q.rgb); c.t.push(q.type); c.lo = Math.min(c.lo, z); c.hi = Math.max(c.hi, z); }
+      for (let f = q.shops && ground && L > 7 ? 2 : 1; f * q.fh + q.fh * .6 < H - 1; f++) { const z = z0 + f * q.fh; c.m.push(dx * w * .96, 0, -dy * w * .96, 0, 0, 1, 0, 0, nx, 0, -ny, 0, x, z, -y, 1); c.c.push(...q.rgb); c.t.push(q.type); c.lo = Math.min(c.lo, z); c.hi = Math.max(c.hi, z); }
     }
   }
   done(): Balconies[] { return [...this.cells].map(([k, c]) => { const x = Math.floor(k / 4) * 250 + 125, y = (c.lo + c.hi) / 2, z = -(k % 4 * 250 + 125); let r = 0; for (let i = 12; i < c.m.length; i += 16) r = Math.max(r, Math.hypot(c.m[i] - x, c.m[i + 1] - y, c.m[i + 2] - z)); return { x, y, z, r: r + 3, m: Float32Array.from(c.m), c: Float32Array.from(c.c), t: Float32Array.from(c.t) }; }); }
@@ -318,6 +318,8 @@ export function arrowTile(l: string[]): number {
 }
 /** Ground cover painted into one texture per tile. */
 export function paintSplat(t: Tile, size: number, green: Uint8Array | null = null): ImageBitmap | null {
+/** A bed or a ring of lawn under 8 m wide. The satellite sees 10 m, so it cannot tell that such a strip is dry. */
+const slim = (r: Float32Array) => { let a = 0, l = 0; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) { a += r[j] * r[i + 1] - r[i] * r[j + 1]; l += Math.hypot(r[i] - r[j], r[i + 1] - r[j + 1]); } return Math.abs(a) < 8 * l; };
   if (typeof OffscreenCanvas === 'undefined') return null;
   const c = new OffscreenCanvas(size, size), g = c.getContext('2d')!, k = size / 1000, dense = t.buildings.length > 120;
   g.fillStyle = dense ? '#a9a59b' : '#cfae7c'; g.fillRect(0, 0, size, size);
@@ -329,7 +331,7 @@ export function paintSplat(t: Tile, size: number, green: Uint8Array | null = nul
   const picture = (n: number, rgb: number[], alpha: (i: number, j: number) => number) => { const q = new OffscreenCanvas(n, n), h = q.getContext('2d')!, im = h.createImageData(n, n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const o = (j * n + i) * 4; im.data[o] = rgb[0]; im.data[o + 1] = rgb[1]; im.data[o + 2] = rgb[2]; im.data[o + 3] = alpha(i, j) * 255; } h.putImageData(im, 0, 0); return q; };
   const lawn = t.street?.lawn; if (green && lawn) {
     const dry = picture(128, [196, 172, 126], (i, j) => .75 * Math.max(0, Math.min(1, (.34 - green[j * 128 + i] / 255) / .2)));
-    for (const p of t.ground) if (p.k === 1 || p.k === 13) { g.save(); g.beginPath(); for (const r of p.rings) { for (let i = 0; i < r.length; i += 2) i ? g.lineTo(r[i] * k, size - r[i + 1] * k) : g.moveTo(r[0] * k, size - r[1] * k); g.closePath(); } g.clip('evenodd'); g.drawImage(dry, 0, 0, size, size); g.restore(); }
+    for (const p of t.ground) if ((p.k === 1 || p.k === 13) && !slim(p.rings[0])) { g.save(); g.beginPath(); for (const r of p.rings) { for (let i = 0; i < r.length; i += 2) i ? g.lineTo(r[i] * k, size - r[i + 1] * k) : g.moveTo(r[0] * k, size - r[1] * k); g.closePath(); } g.clip('evenodd'); g.drawImage(dry, 0, 0, size, size); g.restore(); }
     g.drawImage(picture(500, [109, 138, 69], (i, j) => { const o = (499 - j) * 2 * 1000 + i * 2; return ((lawn[o] === 1 ? 1 : 0) + (lawn[o + 1] === 1 ? 1 : 0) + (lawn[o + 1000] === 1 ? 1 : 0) + (lawn[o + 1001] === 1 ? 1 : 0)) / 4; }), 0, 0, size, size);
   }
   // Paved aprons around buildings ground them in the scene.

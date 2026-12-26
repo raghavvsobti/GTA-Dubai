@@ -112,7 +112,7 @@ export const FACADE = /* glsl */`{
    vec3 wall=base; vec3 wB=gB; float wR=gRough;
    float bay=villa?mix(3.8,4.8,r2):mix(2.9,4.1,r1),cnt=max(1.,floor(L/bay+.3)),cw=L/cnt,cu=U/cw,id=floor(cu);cu=fract(cu); float rh=h21(vec2(id,fl)+s*31.),style=tower?.2+.55*r2:r2; if(H>26.&&style<.30) style=.86; // Taller blocks without balconies get long strip windows. Same result as balconies() in mesh.ts: none.
    // Style: below .30 plain windows, to .62 balcony stacks, above that long strip windows.
-   float stack=fract(id*.618034+fract(s*97.)),bal=villa?0.:step(.30,style)*step(style,.80)*step(tower?.25:.45,stack)*step(1.,fl)*step(2.4,cw); float strip=step(.80,style)*(villa?0.:1.);
+   float stack=fract(id*.618034+fract(s*97.)),bal=villa?0.:step(.30,style)*step(style,.80)*step(tower?.25:.45,stack)*step(1.,fl)*step(2.4,cw); if(shops&&fh<4.&&fl<1.5) bal=0.; /* the board of a shop reaches into the first floor: no balcony in front of it, see balconies() */ float strip=step(.80,style)*(villa?0.:1.);
    /* The window type of the house: 0 sliding, 1 bronze, 2 with a light above, 3 French, 4 mashrabiya, 5 arch, 6 grille, 7 stone frame. */
    float wt=fract(r1*7.3+r3*3.1),wc=villa?(wt<.34?7.:wt<.58?5.:wt<.80?2.:0.):tower?step(.5,wt):wt<.30?0.:wt<.52?1.:wt<.68?2.:wt<.80?6.:wt<.90?3.:4.; if(wc>3.5&&wc<4.5&&mod(id+floor(s*50.),3.)>.5) wc=1.; if(low&&fl<.5&&wt<.68) wc=6.; if(shops&&fl<1.5&&wc>2.5&&wc<3.5) wc=0.; if(bal>.5||strip>.5) wc=step(.5,fract(r1*5.7));
    vec2 co; vec4 wb;

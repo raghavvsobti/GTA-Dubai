@@ -12,7 +12,7 @@ sys.dont_write_bytecode = True; HERE = os.path.dirname(os.path.abspath(__file__)
 from landmarks_city import *; HERE = os.path.dirname(os.path.abspath(__file__))
 from mathutils.geometry import tessellate_polygon
 FT = json.load(open(os.path.join(HERE, 'sights_oldtown.json')))
-PL, STONE, LAT, DOOR, SHOP, CLOTH, TILE, STAR, WOOD, WIN = range(40, 50)
+PL, STONE, LAT, DOOR, SHOP, CLOTH, TILE, STAR, WOOD, WIN = range(40, 50); JEWEL, FLACON = 119, 120
 LAMP = st(0xffc070, .4, 0, 11); BLACKM = st(0x1c1a18, .5, .5); DARKW = st(0x3a2618, .75, 0, WOOD); POLE = st(0x75593f, .85)
 def P2(p): return (float(p[0]), float(p[1]))
 
@@ -57,6 +57,8 @@ class W:
     def quad(s, q, u0, u1, z0, z1, d, style): q.f([s.pt(u0, z0, d), s.pt(u1, z0, d), s.pt(u1, z1, d), s.pt(u0, z1, d)], style, s.zg)
 
 
+SHUT = []  # middles of the fronts that cover the shops of a wall
+def shut(w, u, r): return any(math.dist(w.pt(u, 0)[:2], c) < r for c in SHUT)
 def op(z0, z1, style, depth=.16, arch=0): return (z0, z1, style, depth, arch)
 def wall(q, w, z0, z1, cols, style, L, seg=6):
     """cols: (from, to, [openings from bottom to top]). Near: real recesses. Mid: dark faces a little in front."""
@@ -169,6 +171,7 @@ def facade(q, w, h, two, S, L, R, tpl, door, shops=None, dens=1.0, para=0):
                 O = O + ([op(f + .55, f + 2.15, win, .17), op(f + 2.4, f + 3.1, lat, .10, 1)] if e < .7 else [op(f + .55, f + 2.9, win, .18, 1)]); e = min(e, .62 if e < .7 else .95)
         if para == 1 and L == 0: O = O + [op(h + .22, h + .72, lat, .07)]; e = max(e, bw * .36) if not O[:-1] else e
         if O: cols.append((c - e, c + e, O))
+    if tpl == 3: cols = [(a, b, O[1:] if O[0][2][5] in (SHOP, CLOTH) and shut(w, (a + b) / 2, 4.3) else O) for a, b, O in cols]; cols = [c for c in cols if c[2]]
     wall(q, w, -1, top, cols, pl, L)
     if L: return
     if door:  # frame, step, lamps
@@ -181,8 +184,8 @@ def facade(q, w, h, two, S, L, R, tpl, door, shops=None, dens=1.0, para=0):
     for j in range(max(1, round(w.l / 5.5))):
         u = (j + .5) * w.l / max(1, round(w.l / 5.5)); 
         if w.l > 4: spout(q, w, u, h - .22)
-    if two and S.get('bal') and w.l > 9 and R.random() < S['bal']:  # wooden bay window on brackets
-        c = m + (R.randrange(n) + .5) * bw; f = h - 3.75; P = w.pt; a, b = c - 1.35, c + 1.35; d = .95; wl = S['wlat']; wd = S['wood']
+    if two and S.get('bal') and w.l > 9 and R.random() < S['bal'] and not shut(w, c := m + (R.randrange(n) + .5) * bw, 5.6):  # wooden bay window on brackets
+        f = h - 3.75; P = w.pt; a, b = c - 1.35, c + 1.35; d = .95; wl = S['wlat']; wd = S['wood']
         for F in ([P(a, f, d), P(b, f, d), P(b, f + 1.1, d), P(a, f + 1.1, d)], [P(b, f, d), P(b, f, 0), P(b, f + 1.1, 0), P(b, f + 1.1, d)], [P(a, f, 0), P(a, f, d), P(a, f + 1.1, d), P(a, f + 1.1, 0)]): q.f(F, wl, w.zg)
         for g in ((a, d), (b, d), (c, d)): q.beam(P(g[0], f, d), P(g[0], f + 2.7, d), .11, .11, wd)
         q.f([P(a - .2, f + 2.65, d + .25), P(b + .2, f + 2.65, d + .25), P(b + .2, f + 3.05, 0), P(a - .2, f + 3.05, 0)], wd, w.zg); q.f([P(b + .2, f + 2.62, d + .25), P(a - .2, f + 2.62, d + .25), P(a - .2, f + 3.0, 0), P(b + .2, f + 3.0, 0)], wd, w.zg); q.f([P(b, f, d), P(a, f, d), P(a, f, 0), P(b, f, 0)], wd, w.zg)
@@ -591,10 +594,21 @@ def abra_station(m, L, F, shore, name, boats=5, ar=None):
 
 # Arabic lettering: joined forms, right to left, set by hand for the few words needed here
 AR = dict(station='\uFEE3\uFEA4\uFEC4\uFE94 \uFEFB\uFECC\uFE92\uFEAE\uFE93', dubai='\uFEA9\uFE91\uFEF2', gold='\uFEE3\uFEAA\uFEF3\uFEE8\uFE94 \uFE8D\uFEDF\uFEAC\uFEEB\uFE90', souk='\uFEB3\uFEEE\uFED5')
+def shaped(t):
+    """Plain Arabic text in joined letter forms, from the tables of Unicode."""
+    import unicodedata; T = {}
+    for c in range(0xFE80, 0xFEFD): d = unicodedata.decomposition(chr(c)).split(); T[(''.join(chr(int(x, 16)) for x in d[1:]), d[0][1:-1])] = chr(c)
+    o = ''; t = t.replace('\u0644\u0627', '\u0644\u0627|') ; k = 0; U = []
+    while k < len(t):
+        if t[k:k + 2] == '\u0644\u0627': U.append(t[k:k + 2]); k += 3
+        else: U.append(t[k]); k += 1
+    left = lambda u: (u, 'initial') in T; right = lambda u: (u, 'final') in T
+    for i, u in enumerate(U): a = i > 0 and left(U[i - 1]) and right(u); b = left(u) and i + 1 < len(U) and right(U[i + 1]); o += T.get((u, 'medial' if a and b else 'final' if a else 'initial' if b else 'isolated'), u)
+    return o
 def arabic(q, key, at_, ang, h, style):
     p = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
     if not os.path.exists(p): return
-    text(q, ' '.join(w[::-1] for w in AR[key].split(' ')[::-1]), at_, ang, h, style, font=bpy.data.fonts.load(p, check_existing=True))
+    text(q, ' '.join(w[::-1] for w in (AR[key] if key in AR else shaped(key)).split(' ')[::-1]), at_, ang, h, style, font=bpy.data.fonts.load(p, check_existing=True))
 
 
 def st_bur(m, L, F): abra_station(m, L, F, 5.1 - F.base, 'Bur Dubai Abra Station', 6)
@@ -617,9 +631,10 @@ def dhow_wharf(m, L, F):
 
 
 # ---------------------------------------------------------------- souks
-GOODS = dict(gold=[st(0xffc24a, .2, 1, SHOP), st(0xffd06a, .2, 1, SHOP), st(0xf7b83a, .2, 1, SHOP)], perfume=[st(0xe8b46a, .15, .6, SHOP), st(0xb88ad0, .15, .4, SHOP), st(0x8fc0c8, .15, .4, SHOP), st(0xe0a070, .15, .5, SHOP)], spice=[st(0xd87a28, .6, 0, SHOP), st(0xb8482a, .6, 0, SHOP), st(0xc8a83c, .6, 0, SHOP), st(0x7f8f3c, .6, 0, SHOP)], cloth=[st(0xffffff, .7, 0, CLOTH), st(0xfff0dc, .7, 0, CLOTH)], tourist=[st(0xffffff, .7, 0, CLOTH), st(0xd8a050, .5, 0, SHOP), st(0xc86a4a, .5, 0, SHOP), st(0x6aa0a8, .5, 0, SHOP)])
+GOODS = dict(gold=[st(0xffc24a, .2, 1, JEWEL), st(0xffd06a, .2, 1, JEWEL), st(0xf2b440, .2, 1, JEWEL)], perfume=[st(0xe8c890, .15, 0, FLACON), st(0xd8c0dc, .15, 0, FLACON), st(0xc0dcdc, .15, 0, FLACON), st(0xe8c0a8, .15, 0, FLACON)], spice=[st(0xd87a28, .6, 0, SHOP), st(0xb8482a, .6, 0, SHOP), st(0xc8a83c, .6, 0, SHOP), st(0x7f8f3c, .6, 0, SHOP)], cloth=[st(0xffffff, .7, 0, CLOTH), st(0xfff0dc, .7, 0, CLOTH)], tourist=[st(0xffffff, .7, 0, CLOTH), st(0xd8a050, .5, 0, SHOP), st(0xc86a4a, .5, 0, SHOP), st(0x6aa0a8, .5, 0, SHOP)])
 def fronts(q, key, F, L, goods, frame, signs, names, awn=(), most=999, top=4.2, sel=lambda r: True):
-    """Shop fronts, 28 cm deep, on the walls of map buildings along a lane."""
+    """Shop fronts, 28 cm deep, on the walls of map buildings along a lane. names: (English, Arabic), all of them invented."""
+    ink, trim, pane, bag = st(0xffe2a0, .4, 0, 11), st(0xb08a3c, .35, .8), st(0x2a231c, .08, .3), list(names)
     import random
     R = random.Random(9)
     for w_ in [r for r in FT['souk'][key]['walls'] if not r['own'] and not r.get('road') and sel(r)][:most]:
@@ -628,12 +643,17 @@ def fronts(q, key, F, L, goods, frame, signs, names, awn=(), most=999, top=4.2, 
         if L == 1: w.quad(q, 0, w.l, -.8, .4, .28, frame); w.quad(q, 0, w.l, .4, 3, .28, g); w.quad(q, 0, w.l, 3, top, .28, sg); continue
         for j in range(n):
             u0, u1 = j * bw, (j + 1) * bw; g = R.choice(goods); sg = R.choice(signs); door = (u0 + bw * .36, u0 + bw * .64); f = W(w.pt(0, 0, .28)[:2], w.pt(w.l, 0, .28)[:2], w.zg)
-            for x0, x1, z0, z1, s_, d in ((u0 + .16, door[0], .42, 2.95, g, -.13), (door[1], u1 - .16, .42, 2.95, g, -.13), (door[0] + .08, door[1] - .08, 0.0, 2.6, g, -.26)): f.quad(q, x0, x1, z0, z1, d, s_)
+            for x0, x1, z0, z1, s_, d in ((u0 + .16, door[0], .42, 2.95, g, -.13), (door[1], u1 - .16, .42, 2.95, g, -.13), (door[0] + .08, door[1] - .08, 0.0, 2.6, pane, -.26)): f.quad(q, x0, x1, z0, z1, d, s_)
+            for x, s_ in ((door[0] + .08, 1), (door[1] - .08, -1)): P = [f.pt(x, 0), f.pt(x, 0, -.26), f.pt(x, 2.6, -.26), f.pt(x, 2.6)]; q.f(P if s_ > 0 else P[::-1], frame)
+            q.beam(f.pt(door[1] - .2, .75, -.2), f.pt(door[1] - .2, 1.75, -.2), .035, .035, trim)
             f.quad(q, u0, u1, 2.95, 3.12, 0, frame); f.quad(q, u0, u1, 3.12, top, 0, sg)
             for x0, x1, z0, z1 in ((u0, u0 + .16, -.8, 2.95), (u1 - .16, u1, -.8, 2.95), (u0 + .16, door[0], -.8, .42), (door[1], u1 - .16, -.8, .42), (door[0], door[0] + .08, 0, 2.95), (door[1] - .08, door[1], 0, 2.95), (door[0], door[1], 2.6, 2.95), (door[0], door[1], -.8, 0)): f.quad(q, x0, x1, z0, z1, 0, frame)
             for x, s_ in ((u0 + .16, 1), (door[0], -1), (door[1], 1), (u1 - .16, -1)): P = [f.pt(x, .42), f.pt(x, .42, -.13), f.pt(x, 2.95, -.13), f.pt(x, 2.95)]; q.f(P if s_ > 0 else P[::-1], frame)
             q.f([f.pt(u0, .42, -.13), f.pt(u0, .42), f.pt(u1, .42), f.pt(u1, .42, -.13)][::-1], frame); q.f([f.pt(u0, top), f.pt(u1, top), f.pt(u1, top, -.28), f.pt(u0, top, -.28)], frame)
-            if names and bw > 2.6 and R.random() < .62: text(q, R.choice(names), f.pt((u0 + u1) / 2, 3.42), w.ang, .36 if bw > 3.2 else .28, st(0xffe2a0, .4, 0, 11), .03)
+            for z in (3.12, top - .06): f.quad(q, u0 + .04, u1 - .04, z, z + .06, .015, trim)
+            if names and bw > 2.6 and R.random() < .88:
+                if not bag: bag = list(names)
+                en, ar = bag.pop(R.randrange(len(bag))); h = min(.27, (bw - .5) / (len(en) * .82)); text(q, en, f.pt((u0 + u1) / 2, 3.27), w.ang, h, ink, .03); arabic(q, ar, f.pt((u0 + u1) / 2, 3.74), w.ang, .27, ink)
             if awn and R.random() < .5: awning(q, f, u0 + .1, u1 - .1, 3.14, 1.0, R.choice(awn))
         for u, s_ in ((0, 1), (w.l, -1)): P = [w.pt(u, -.8, .28), w.pt(u, -.8, 0), w.pt(u, top, 0), w.pt(u, top, .28)]; q.f(P[::-1] if s_ > 0 else P, frame)
 
@@ -665,19 +685,28 @@ def portal(q, c, a, width, L, zg, line1, ar, wood=0x5b3a24, clearh=4.6):
 def lane(key, F): P = FT['souk'][key]['mid']; pts = [F(p[:2]) for p in P]; zs = [p[2] - F.base for p in P]; return pts, [p[3] for p in P], lambda c: zs[min(range(len(pts)), key=lambda i: math.dist(pts[i], c))]
 
 
+NAMES = dict(gold=[('RIMAL GOLD', 'رمال للذهب'), ('NAJMAT GOLD', 'نجمة الذهب'), ('QAMAR JEWELS', 'قمر للمجوهرات'), ('TAWOOS JEWELS', 'طاووس للمجوهرات'), ('LAYLAT GOLD', 'ليلة الذهب'), ('MAWJ PEARLS', 'موج للؤلؤ'), ('SIDRA GOLD', 'سدرة للذهب'), ('BARQ DIAMONDS', 'برق للماس')],
+    perfume=[('NASEEM OUD', 'نسيم العود'), ('RAWDA ATTAR', 'روضة العطور'), ('DUKHAN OUD', 'دخان العود'), ('ZAHRAT MISK', 'زهرة المسك'), ('SAHAR SCENTS', 'سحر العطور'), ('WARD & MISK', 'ورد ومسك')])
+def bench(q, p, a, z): w = st(0x6e4a30, .7, 0, WOOD); k = st(0x2a2624, .5, .6); T = lambda x, y: (p[0] + rot((x, y), a)[0], p[1] + rot((x, y), a)[1]); [q.box((*T(0, y), z + .42), (2.0, .13, .05), a, w, bottom=True) for y in (-.2, -.05, .1)]; [q.box((*T(0, .26), z + h), (2.0, .04, .12), a, w, bottom=True) for h in (.6, .8)]; [(q.box((*T(x, -.02), z - .1), (.07, .46, .52), a, k), q.box((*T(x, .29), z - .1), (.07, .05, 1.05), a, k)) for x in (-.8, .8)]
+def planter(q, p, a, z, R):
+    q.box((*p, z - .1), (1.5, .62, .66), a, st(0x5b3a24, .75, 0, WOOD)); q.box((*p, z + .5), (1.58, .7, .07), a, st(0x3a2417, .7), bottom=True); T = lambda x, y: (p[0] + rot((x, y), a)[0], p[1] + rot((x, y), a)[1])
+    for x in (-.5, 0, .5):
+        r = .27 + R.random() * .09; q.m.add(lathe([(r * .55, z + .5), (r, z + .5 + r * .8), (r * .8, z + .5 + r * 1.6), (.02, z + .5 + r * 2.1)], 7, T(x, R.uniform(-.06, .06)), False, False), st(R.choice((0x3f5f2c, 0x4c6b30, 0x5a7038)), .95), angle=80, solid=False)
+        for j in range(3): t = R.random() * 6.28; c = T(x + cos(t) * r * .8, sin(t) * r * .7); q.box((*c, z + .5 + r * R.uniform(.7, 1.6)), (.09, .09, .08), t, st(R.choice((0xc23a6a, 0xd8567e, 0xe8e0d0)), .8))
 def gold_souk(m, L, F):
     """Roofed lane between lit jewellery windows; the timber gate stands at the west end."""
     q = Q(m); P, H, zg = lane('gold_souk', F); S = (st(0x5a3320, .7), st(0x6b3e26, .7, 0, WOOD), st(0x8a5a3a, .8, 0, WOOD), st(0xd8cdb2, .5, 0, PL), st(0x4a2c1c, .7, 0, LAT)); P1, H1 = P[3:-1], [min(3.75, h - .22) for h in H[3:-1]]
     arcade(q, P1, H1, 5.0, S, L, zg, 5.2); t = P[2][0] - P[1][0], P[2][1] - P[1][1]; a = math.atan2(t[1], t[0]) - pi / 2; portal(q, P[2], a, 5.9, L, zg(P[2]), 'DUBAI CITY OF GOLD', 'gold')
-    fronts(q, 'gold_souk', F, L, GOODS['gold'], st(0x3a2417, .5), (st(0x2a1a12, .5), st(0x5b1f1a, .5), st(0x1d2c26, .5), st(0x6b4a22, .4, .5)), ('GOLD', 'JEWELLERS', 'GOLD & DIAMONDS', '22K GOLD', 'PEARLS', 'SILVER'))
-    if L == 0:  # benches in the middle of the lane
-        for i in range(4, len(P) - 4, 5): d = Vector(P[i + 1]) - Vector(P[i]); q.box((*P[i], zg(P[i]) - .1), (2.2, .6, .55), math.atan2(d.y, d.x), st(0x6e4a30, .7, 0, WOOD))
+    fronts(q, 'gold_souk', F, L, GOODS['gold'], st(0x3a2417, .5), (st(0x2a1a12, .5), st(0x5b1f1a, .5), st(0x1d2c26, .5), st(0x4a3218, .4, .3), st(0x1c2440, .5)), NAMES['gold'], sel=lambda r: not (r['i'] == 18376 and r['d'] > 8))
+    if L == 0:  # benches and flower boxes in the middle of the lane, clear ways on both sides
+        import random; R = random.Random(32)
+        for n, i in enumerate(range(4, len(P) - 3, 3)): d = Vector(P[i + 1]) - Vector(P[i]); a = math.atan2(d.y, d.x); z = zg(P[i]); bench(q, P[i], a + (pi if n % 4 == 0 else 0), z) if n % 2 == 0 else planter(q, P[i], a, z, R)
     q.flush()
 
 
 def perfume_souk(m, L, F):
     """Perfume shops on both sides of Sikkat Al Khail Road: fronts and signs on the walls of the map buildings, nothing on the pavement."""
-    q = Q(m); fronts(q, 'perfume_souk', F, L, GOODS['perfume'], st(0x2f2622, .4), (st(0x3b1d33, .4), st(0x1e2a3c, .4), st(0x5a3a1c, .4), st(0x274038, .4), st(0x6e1f2a, .4)), ('PERFUMES', 'OUD', 'ARABIC PERFUMES', 'ATTAR & OUD', 'INCENSE', 'FRAGRANCES'), (0x7a2c34, 0x2f5148, 0xc9b48e, 0x334a6b)); q.flush()
+    q = Q(m); fronts(q, 'perfume_souk', F, L, GOODS['perfume'], st(0x2f2622, .4), (st(0x3b1d33, .4), st(0x1e2a3c, .4), st(0x5a3a1c, .4), st(0x274038, .4), st(0x6e1f2a, .4)), NAMES['perfume'], (0x7a2c34, 0x2f5148, 0xc9b48e, 0x334a6b)); q.flush()
 
 
 def old_house(b, A, r, shops, pals=(0, 0, 1, 3), front=None, two=.6, lod=None):
@@ -728,13 +757,13 @@ def closed_museum(q, L, F):
     for a in (-1.625, 1.625):
         for k in range(14): z = .06 + k * .205; q.f([P(c + a - 1.36, z, .20), P(c + a + 1.36, z, .20), P(c + a + 1.36, z + .19, .15), P(c + a - 1.36, z + .19, .15)], metal, w.zg)
         bx(c + a, 0, .19, 2.74, .07, .08, dark)
-    bx(c + 1.625, 1.35, .22, .62, .03, .84, st(0xf4f2ea, .7)); text(q, 'CLOSED', P(c + 1.625, 1.86, .24), w.ang, .13, st(0xa3241c, .6), .012)
+    bx(c + 1.625, 1.35, .22, .98, .03, .70, st(0xf4f2ea, .7)); text(q, 'CLOSED', P(c + 1.625, 1.62, .24), w.ang, .17, st(0xa3241c, .6), .012)
     for u in (-3.5, 3.5): lantern(q, P(c + u, 2.1, .82), w.ang)
     for u in (-5.2, 5.2): bx(c + u, 0, .75, 1.1, 1.1, .55, frame); q.box(P(c + u, .55, .75), (.9, .9, .45), w.ang, st(0x5f7a3f, .95), w.zg)
 def seef_part(key, seed, n, dhows=()):
     def f(m, L, F):
         import random
-        q = Q(m); R = random.Random(seed); quarter(key, L, q, F, SEEF, seef, R)
+        q = Q(m); R = random.Random(seed); SHUT[:] = [F((698.09, 1966.5))] if key == 'al_seef_east2' else []; quarter(key, L, q, F, SEEF, seef, R); SHUT.clear()
         if L == 0: shades(q, F, (key,), F.base + .15, R, n, 2.2, 7, (0xe9e0cc, 0xc98a3a, 0x9c3b2a, 0xdccfb2))
         if key == 'al_seef_east2': closed_museum(q, L, F)
         for x, y, a, l in dhows: dhow(q, F((x, y)), DEG(a) - F.a, l, (st(0x6d472b, .75, 0, WOOD), st(0x3f2a1b, .7), (st(0x8a6038, .7), st(0x6b4628, .7)), st(0x9a7a52, .85, 0, WOOD)), L, R, WATER - F.base, False)

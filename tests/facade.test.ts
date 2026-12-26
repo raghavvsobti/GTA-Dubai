@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { ROOMS, SIGN_ROOMS } from '../src/render/facade';
-import { balconies, buildTile, wallUnits } from '../src/render/mesh';
+import { balconies, baseOf, buildTile, wallUnits } from '../src/render/mesh';
 import { loadTile } from './util';
 
 const inside = (r: ArrayLike<number>, x: number, y: number) => { let c = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > y !== r[j + 1] > y && x < (r[j] - r[i]) * (y - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; return c; };
@@ -12,6 +12,15 @@ test('balconies hang on walls, in the open, below the roof line', async () => {
     const a = c.m.subarray(i * 16, i * 16 + 16), x = a[12] + a[8] * .9, y = -(a[14] + a[10] * .9); n++;
     for (const b of t.buildings) if (x > b.minx && x < b.maxx && y > b.miny && y < b.maxy && inside(b.rings[0], x, y)) { bad++; break; }
     expect(Math.hypot(a[8], a[10])).toBeCloseTo(1, 2); expect(Math.hypot(a[12] - c.x, a[13] - c.y, a[14] - c.z)).toBeLessThan(c.r + 1);
+  }
+  expect(n).toBeGreaterThan(200); expect(bad / n).toBeLessThan(.02);
+});
+test('no balcony stands in front of the board of a shop', async () => {
+  const t = await loadTile('-1_2'), m = buildTile(t, 2), low = t.buildings.filter(b => b.kind === 0 && b.h > 8 && b.h < 70 && b.mh <= 1 && !(b.flags & 4)); let n = 0, bad = 0;
+  for (const c of m.balconies) for (let i = 0; i < c.t.length; i++) {
+    const a = c.m.subarray(i * 16, i * 16 + 16), x = a[12] - a[8] * .3, y = -(a[14] - a[10] * .3), b = low.find(b => x > b.minx && x < b.maxx && y > b.miny && y < b.maxy && inside(b.rings[0], x, y)); if (!b) continue;
+    const r = b.rings[0]; let L = 0, near = 1e9; for (let k = 0, j = r.length - 2; k < r.length; j = k, k += 2) { const dx = r[k] - r[j], dy = r[k + 1] - r[j + 1], l = Math.hypot(dx, dy) || 1, u = Math.max(0, Math.min(1, ((a[12] - r[j]) * dx + (-a[14] - r[j + 1]) * dy) / l / l)), d = Math.hypot(a[12] - r[j] - dx * u, -a[14] - r[j + 1] - dy * u); if (d < near) { near = d; L = l; } }
+    if (L > 7) { n++; if (a[13] - baseOf(b, t) < 5) bad++; }
   }
   expect(n).toBeGreaterThan(200); expect(bad / n).toBeLessThan(.02);
 });

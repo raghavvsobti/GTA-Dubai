@@ -23,7 +23,7 @@ export const waterU = {
 /** Distance to the shore for sand and water. x: metres, y: beach. Needs uShore, uShoreOn, uOrg. */
 export const SHORE = 'uniform sampler2D uShore;uniform float uShoreOn;uniform vec2 uOrg;\n#define SHORE_AT(p) texture2D(uShore,((p)+vec2(uOrg.x,-uOrg.y))/4000.).xy\n';
 export const WATER_LIB = /* glsl */`#define WAVE_B .953
-${SHORE}uniform sampler2D uSea,uLine,uMir;uniform vec4 uSeaBox;uniform mat4 uMirM;uniform float uMirY,uMirOn,uMirP,uClear;uniform vec3 uZen,uHor,uSunC,uSunV,uGnd;uniform vec4 uBoat[6];uniform float uBoats;
+${SHORE}uniform sampler2D uSea,uLine,uMir;uniform vec4 uSeaBox;uniform mat4 uMirM;uniform float uMirY,uMirOn,uMirP,uClear;uniform vec3 uZen,uHor,uSunC,uSunV,uGnd,uAir;uniform vec4 uBoat[6];uniform float uBoats;
 vec2 wN=vec2(0.);float wS=0.,wF=0.,wW=1.;
 vec2 wsl(vec4 v,float S){return vec2(v.x-.5,.5-v.y)*10.*S;}
 // share of the slope that the mip levels swallow. e counts levels below 4096 px. It comes back as roughness
@@ -31,7 +31,7 @@ float wlost(float e,float a,float b){return 1.-exp(-b*max(e-a,0.));}
 vec3 wlamps(vec3 r,float s){ if(uNight<.02) return vec3(0.); float y=max(r.y,0.),az=atan(r.x,-r.z)/6.2831853+.5; vec4 l=texture2D(uLine,vec2(az,.5)); float u=az*760.,i=floor(u),f=fract(u)-.5,g=az*190.,j=floor(g),q=fract(g)-.5,h=h21(vec2(i,5.)),m=h21(vec2(j,9.));
  vec3 a=(h<.66?vec3(1.,.62,.28):h<.92?vec3(1.,.86,.66):vec3(.45,.72,1.))*exp(-f*f*30.)*smoothstep(.55,1.,h21(vec2(i,2.)))*1.3+(m<.75?vec3(1.,.68,.34):vec3(.55,.75,1.))*exp(-q*q*14.)*smoothstep(.62,1.,h21(vec2(j,4.)))*.8;
  return a*uNight*(.10+l.g)*smoothstep(0.,.03,l.r)*exp(-y/(.03+l.r*.35+s*.8)); }
-vec3 wsky(vec3 r,float s){ float y=max(r.y,0.),c=max(dot(r,uSunV),0.); vec3 k=mix(uZen,uHor,pow(1.-y,4.2))+uSunC*(.030*pow(c,5.)+.075*pow(c,mix(40.,14.,min(1.,s*6.)))+.10*pow(c,mix(420.,40.,min(1.,s*6.))))*(.35+.65*uClear);
+vec3 wsky(vec3 r,float s){ float y=max(r.y,0.),c=max(dot(r,uSunV),0.); vec3 k=mix(uZen*uAir.x,uHor*uAir.y,pow(1.-y,uAir.z))+uSunC*(.030*pow(c,5.)+.075*pow(c,mix(40.,14.,min(1.,s*6.)))+.10*pow(c,mix(420.,40.,min(1.,s*6.))))*(.35+.65*uClear);
  float az=atan(r.x,-r.z)/6.2831853+.5; vec4 l=texture2D(uLine,vec2(az,.5)); float w=.012+s*1.1,b=smoothstep(l.r+w,l.r-w,y)*smoothstep(0.,.02,l.r);
  vec3 wall=mix(uGnd*1.05,uHor*.62,.25+.6*l.b); k=mix(k,wall,b*.8);
  return k; }
