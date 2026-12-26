@@ -38,7 +38,7 @@ const logOut = async p => { await account(p); await p.locator('.acc-panel > .act
 const tests = {
   /** The real 3D street of a story scene, under the Content-Security-Policy of the server. */
   async scene() {
-    const p = await device({ real: true }); await button(p, 'Play now').click(); await p.evaluate(() => game.createProfile('Asha', true)); await at(p, 'create'); check(true, 'the 3D street behind the first story screen loads'); await p.screenshot({ path: `${out}/scene-create.png` });
+    const p = await device({ real: true }); await p.locator('.front-play').click(); await p.evaluate(() => game.createProfile('Asha', true)); await at(p, 'create'); check(true, 'the 3D street behind the first story screen loads'); await p.screenshot({ path: `${out}/scene-create.png` });
     await p.evaluate(async () => { while (game.story.beat.t !== 'scene') game.story.finish(false); await game.story.play(); }); await at(p, 'scene'); await p.waitForTimeout(3000); check(await p.evaluate(() => !!game.scene), 'a story scene opens with its people'); await p.screenshot({ path: `${out}/scene.png` }); check(!p.errs.length, 'no errors ' + p.errs.slice(0, 2));
   },
   async story() {
@@ -53,7 +53,7 @@ const tests = {
   },
   async guest() {
     const a = await device(); await register(a, 'ravi', 'Ravi'); await play(a, 2); await synced(a);
-    const g = await device(); await button(g, 'Play now').click(); await g.evaluate(() => game.createProfile('Guest', true)); await play(g, 1); await account(g); check((await g.locator('.acc-mark').innerText()).includes('this device only'), 'a guest reads where the progress is'); await form(g, 'ravi', PASS);
+    const g = await device(); await g.locator('.front-play').click(); await g.evaluate(() => game.createProfile('Guest', true)); await play(g, 1); await account(g); check((await g.locator('.acc-mark').innerText()).includes('this device only'), 'a guest reads where the progress is'); await form(g, 'ravi', PASS);
     await g.getByRole('dialog').waitFor(); await g.screenshot({ path: `${out}/account-ask.png` }); check(await button(g, 'Continue').isDisabled(), 'nothing is picked for the player'); check((await look(g)).name === 'Guest', 'nothing changes before the answer'); await g.getByRole('radio', { name: /Keep the account/ }).click(); await button(g, 'Continue').click(); await g.waitForFunction(() => game.profile.value.name === 'Ravi'); check((await look(g)).done === 2, 'the story of the account replaces the guest'); check(!g.errs.length, 'no errors ' + g.errs.slice(0, 2));
     await g.evaluate(() => game.wipe()); await at(g, 'onboarding'); await a.evaluate(() => game.sync.now()); check((await look(a)).name === 'Ravi', 'deleting the progress on one device leaves the account alone');
   },
@@ -64,7 +64,7 @@ const tests = {
   },
   async down() {
     await halt(); const c = await browser.newContext({ viewport: { width: 420, height: 800 }, serviceWorkers: 'block' }), p = await c.newPage(); p.setDefaultTimeout(240000); await slow(p); await serve(); await p.route('**/api/**', r => r.abort()); await p.goto(URL_ + '?test&q=low'); await at(p, 'onboarding'); await p.getByText('The account server does not answer.').waitFor(); await p.screenshot({ path: `${out}/account-down.png` }); check(true, 'a missing server is named');
-    await button(p, 'Play now').click(); check(await p.locator('.front-card input[autocomplete=nickname]').isVisible(), 'the game goes on without it'); await p.unroute('**/api/**');
+    await p.locator('.front-play').click(); check(await p.locator('.front-card input[autocomplete=nickname]').isVisible(), 'the game goes on without it'); await p.unroute('**/api/**');
   },
 };
 for (const [k, f] of Object.entries(tests).filter(([k]) => !only.length || only.includes(k))) { console.log(k); try { await f(); } catch (e) { check(false, `${k}: ${String(e.message).split('\n').slice(0, 3).join(' ')}`); let i = 0; for (const c of browser.contexts()) for (const p of c.pages()) await p.screenshot({ path: `${out}/fail-${k}-${i++}.png` }).catch(() => {}); } for (const c of browser.contexts()) await c.close().catch(() => {}); }
