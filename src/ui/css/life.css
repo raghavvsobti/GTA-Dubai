@@ -16,3 +16,4 @@
 .lf-acc { display: flex; justify-content: space-between; gap: 1rem; } .lf-news { display: flex; gap: .875rem; align-items: center; padding: .75rem; background: var(--surface); border-radius: var(--r); }
 .lf-month .btn { position: sticky; bottom: 0; }
 @media (max-height: 480px) { .lf-month { width: min(44rem, 100%); grid-template-columns: 1fr 1fr; gap: .5rem 1.5rem; } .lf-month header { grid-column: 1 / -1; } .lf-month .lf-bill { grid-row: span 4; align-content: start; } .lf-month .btn { align-self: end; } .lf-month .lf-bill > div { padding: .125rem 0; } }
+@media (max-height: 480px) { .car-tile .lf-area { display: none; } }
