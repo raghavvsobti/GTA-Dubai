@@ -46,6 +46,8 @@ import { Input } from './input';
 import { FOR_SALE, homeAgain, homeOf, homeView, housed, lifeOf, lived, mayGo, moveTo, newLife, payMonth, settled, wentOut, type LifeState, type Way } from './life';
 import { EXPLORE, heard, mapOnly, mayStart, roll } from './explore';
 import { SideStop } from './story/stop';
+import { aim, album, fit, photoKey, photosIn } from './photos';
+import { nameIn } from './sights';
 import { makeOffline } from './offline';
 import { Tape } from './replay';
 import type { Cast } from '../render/cast';
@@ -366,6 +368,18 @@ export class Game implements GameApi {
   private leave() { if (this.drive) this.reversing(this.drive, 0, false); this.run = null; this.track = null; this.hud.track = null; this.hits = 0; this.lineOn?.dispose(); this.lineOn = null; this.hud.best = null; this.ghost?.hide(); this.box = null; this.yardView?.dispose(); this.yard?.dispose(); this.kit?.remove(); this.yardView = this.yard = this.kit = null; this.hud.yard = null; this.hud.ride = false; this.inStory = false; this.drive = null; this.auto = null; this.mission = null; this.opts = null; this.activeRoute.set(null); this.rp = false; save.setTrip(null); if (this.bayMesh) { this.s3.scene.remove(this.bayMesh); this.bayMesh = null; } this.hud.nav = null; this.hud.signal = null; this.hud.parking = null; this.hud.coach = []; this.hud.traffic = []; this.stagePose = null; this.homeSky(); this.keepSky(); this.audio.mute(true); if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel(); }
   resume() { if (this.drive && !this.drive.arrived) this.go('driving'); } pause() { if (this.screen.value !== 'driving') return; this.persistTrip(); this.go('paused'); if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel(); }
   restart() { const o = this.opts ?? this.lastRun; if (o?.track) { void this.startTrack(); return; } if (o?.story) void this.story.play(); else if (o) void this.start(o); } endDrive() { if (this.yard) this.endYard(); else if (this.track && this.drive && !this.drive.done) this.endTrack(); else if (this.drive) this.finish(false, 'ended'); }
+  /** Your own picture of one of the 99 places. The car stands, the place is near and the camera looks at it. The note says what is missing. */
+  private shots = album();
+  async photo(): Promise<boolean> {
+    const d = this.drive, L = this.lang, S = this.s3; if (!d || this.hud.ride) return false; const o = S.p(d.car.x, d.car.y, 0, new THREE.Vector3()), e = S.p(d.car.x + 1, d.car.y, 0, new THREE.Vector3()).sub(o), n = S.p(d.car.x, d.car.y + 1, 0, new THREE.Vector3()).sub(o), v = S.camera.getWorldDirection(new THREE.Vector3());
+    const a = aim(this.sights.list.value, { x: d.car.x, y: d.car.y, v: d.car.vx, look: Math.atan2(v.dot(n), v.dot(e)) });
+    if (!a.ok) { this.note(a.why === 'turn' ? say(a.turn > 0 ? 'photo_left' : 'photo_right', L, { n: nameIn(a.s, L) }) : say(a.why === 'moving' ? 'photo_stop' : 'photo_far', L), 7); return false; }
+    const b = await this.snap(); if (!b) return false; let keep = b;
+    try { const im = await createImageBitmap(b), [w, h] = fit(im.width, im.height), cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d')!.drawImage(im, 0, 0, w, h); keep = await new Promise<Blob>(ok => cv.toBlob(q => ok(q ?? b), 'image/jpeg', .85)); } catch { /* the full picture is kept */ }
+    await this.shots.put(a.s.n, keep); const p = this.profile.value, k = photoKey(a.s.n); if (!p.discovered.includes(k)) this.profile.patch({ discovered: [...p.discovered, k], updated: new Date().toISOString() });
+    this.note(say('photo_done', L, { n: nameIn(a.s, L), k: photosIn(this.profile.value.discovered).size, of: this.sights.total }), 7); this.audio.chime(true); return true;
+  }
+  /** The picture the player took of a place, or null. */ photoOf(n: number) { return this.shots.get(n); }
   resetCar() { const d = this.drive; if (!d) return; if (this.yard) { this.yard.retry(); this.go('driving'); return; } if (this.track) { const c = this.track.clock.c, i = Math.round(placeOn(c, d.car.x, d.car.y).s / c.step) % c.n; this.track.clock.clean = false; d.car.place(c.x[i], c.y[i], c.h[i], this.s3.world.surface(c.x[i], c.y[i], this.s3.world.terrain(c.x[i], c.y[i])).z); d.locate(); this.cam.reset(); this.go('driving'); return; } const s = this.graph!.snap(d.car.x, d.car.y, { heading: d.car.heading }); if (s) { d.placeAt(s); this.cam.reset(); } if (this.loose) { d.car.damage = 0; this.note(say('explore_fixed', this.lang), 5); } this.go('driving'); }
 
   private persistTrip() { const d = this.drive; if (!d || d.arrived || !this.opts || this.yard || this.track || this.story.view.value.visit) return; const c = d.car, { route: _r, ...o } = this.opts; void _r; save.setTrip({ at: Date.now(), o, x: c.x, y: c.y, z: c.z, h: c.heading, t: d.t, belt: d.belt, lights: d.lights, sky: this.sky.save().t }); }

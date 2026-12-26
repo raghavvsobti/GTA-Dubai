@@ -153,6 +153,8 @@ export interface GameApi {
   /** The circuit of the map, null while the map has none. */ readonly circuit: Circuit | null;
   /** A track day: the car waits before the start line. */ startTrack(): Promise<void>;
   resume(): void; pause(): void; endDrive(): void; restart(): void; resetCar(): void;
+  /** Takes your own picture of one of the 99 places: the car stands, the place is near and in the picture. False with a note that says what is missing. */ photo(): Promise<boolean>;
+  /** The picture you took of a place, kept on this device, or null. */ photoOf(n: number): Promise<Blob | null>;
   readonly clip: Clip;
   /** Plays the last drive from a moment before one mistake, or from the start with -1. */
   replay(incidentIndex: number): void;

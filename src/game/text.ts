@@ -35,6 +35,11 @@ const T = {
   belt_touch: ['Fasten your belt before you move', 'اربط حزام الأمان قبل التحرك', 'चलने से पहले बेल्ट बाँधें'],
   ahead_keys: ['Drive with {k}. Nothing is scored on this evening.', 'قُد بالمفاتيح {k}. لا شيء يُحتسب في هذه الأمسية.', '{k} से गाड़ी चलाएँ। इस शाम कुछ गिना नहीं जाता।'], ahead_touch: ['Touch the wheel to steer and the pedals to drive. Nothing is scored on this evening.', 'المس المقود للتوجيه والدواسات للقيادة. لا شيء يُحتسب في هذه الأمسية.', 'मोड़ने के लिए स्टीयरिंग और चलाने के लिए पैडल छुएँ। इस शाम कुछ गिना नहीं जाता।'],
   explore_rules: ['Explore mode has no rules. Real roads have. Learn them in the story and the school.', 'وضع الاستكشاف بلا قواعد. الطرق الحقيقية لها قواعد. تعلّمها في القصة والمدرسة.', 'एक्सप्लोर मोड में कोई नियम नहीं। असली सड़कों पर हैं। उन्हें कहानी और स्कूल में सीखें।'], explore_fix: ['The car is badly damaged. Press {n}: free repair, back on the road.', 'السيارة متضررة بشدة. اضغط {n}: إصلاح مجاني وعودة إلى الطريق.', 'गाड़ी को बहुत नुक़सान हुआ है। {n} दबाएँ: मुफ़्त मरम्मत, वापस सड़क पर।'], explore_fixed: ['Repaired. The car is back on the road.', 'تم الإصلاح. السيارة عادت إلى الطريق.', 'मरम्मत हो गई। गाड़ी वापस सड़क पर है।'],
+  photo_stop: ['Stop the car first. Then take the photo.', 'أوقف السيارة أولاً. ثم التقط الصورة.', 'पहले गाड़ी रोकें। फिर फ़ोटो लें।'],
+  photo_far: ['None of the 99 places is near enough for a photo.', 'لا يوجد مكان من الأماكن الـ99 قريب كفاية للتصوير.', '99 जगहों में से कोई फ़ोटो के लिए पास नहीं है।'],
+  photo_left: ['{n} is to your left. Turn the car until it is in the picture.', '{n} على يسارك. أدر السيارة حتى يظهر في الصورة.', '{n} आपके बाईं ओर है। गाड़ी घुमाएँ ताकि वह तस्वीर में आए।'],
+  photo_right: ['{n} is to your right. Turn the car until it is in the picture.', '{n} على يمينك. أدر السيارة حتى يظهر في الصورة.', '{n} आपके दाईं ओर है। गाड़ी घुमाएँ ताकि वह तस्वीर में आए।'],
+  photo_done: ['Photo {k} of {of}: {n}', 'الصورة {k} من {of}: {n}', 'फ़ोटो {k} / {of}: {n}'],
   need_licence: ['You have no licence yet. Follow the story to the road test.', 'ليست لديك رخصة بعد. تابع القصة حتى اختبار الطريق.', 'आपके पास अभी लाइसेंस नहीं है। कहानी में रोड टेस्ट तक आगे बढ़ें।'],
   road_off: ['Off the road, near {n}', 'خارج الطريق، قرب {n}', 'सड़क से बाहर, {n} के पास'],
 } as const;
