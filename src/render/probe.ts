@@ -19,6 +19,7 @@ export class Probe {
     if (!this.side) { this.primed = true; this.out = this.pm.fromCubemap(this.rt.texture, this.out as never); for (const m of this.mats) if (m.envMap !== this.out.texture) { m.envMap = this.out.texture; m.needsUpdate = true; } }
     car.visible = vis; r.shadowMap.autoUpdate = sh; r.toneMapping = tone; r.autoClear = clear; r.setRenderTarget(old);
   }
-  release() { for (const m of this.mats) { m.envMap = null; m.needsUpdate = true; } this.owner = null; this.mats = []; }
+  /** Back to the light of the open sky, for the view from the seat. An old picture of the night would keep the cabin black by day. */
+  release() { if (!this.owner) return; for (const m of this.mats) { m.envMap = null; m.needsUpdate = true; } this.owner = null; this.mats = []; this.primed = false; this.side = 0; }
   dispose() { this.release(); this.rt.dispose(); this.out?.dispose(); this.pm.dispose(); }
 }
