@@ -9,6 +9,7 @@ export interface Host {
   /** The hands of the player do a step in a room. */ act?(step: string): void;
   /** ride = somebody else drives. */ drive(b: Extract<Beat, { t: 'drive' | 'ride' | 'yard' }>): Promise<void>;
   /** The part after the one on show, so the game loads its room, people and tiles in good time. */ prepare?(next: Beat): void;
+  /** Seconds of the recorded voice of a line in the language of the player, 0 where there is none or it is not known yet. */ spoken?(l: Line): number;
 }
 
 const score = (): TestScore => ({ tries: 0, best: 0, passed: false });
@@ -118,13 +119,15 @@ export class Story implements StoryApi {
   private miss() { this.failed = true; this.refresh(); }
   private score(k: 'theory' | 'yard' | 'road', v: number, ok: boolean) { const s = this.state; if (!s || this.trip) return; const t = s.tests[k]; this.host.save({ ...s, tests: { ...s.tests, [k]: { tries: t.tries + 1, best: Math.max(t.best, Math.round(v)), passed: t.passed || ok } } }); }
 
+  /** A line by the clock stays as long as it takes to hear it: the rule of thumb, or its recorded voice with a breath behind it where that is longer. Never cut, never over 9 seconds. */
+  private hear(l: Line) { return Math.min(9, Math.max(heard(l), (this.host.spoken?.(l) ?? 0) + .4)); }
   /** Lines during a drive, a ride or a yard run. part = share of the way that lies behind the car. On a drive the lines follow the way, on a ride and in the yard the clock. True = the ride is over, the game stops the car. */
   tick(dt: number, part: number): boolean {
     const b = this.beat; if (b?.t !== 'drive' && b?.t !== 'ride' && b?.t !== 'yard') return false; const lines = talk(b), d = this.side, ahead = b.t === 'drive' && !!b.ahead, timed = b.t !== 'drive' || ahead; this.clock += dt;
     if (ahead && this.clock >= AHEAD) return true; if (ahead && !this.said && d.i < 0 && this.clock < QUIET) return false; // first the road, the dusk and the radio, then the phone
     if (d.i >= 0) { d.left -= dt; if (d.left > 0) return false; this.said = d.i + 1; d.i = -1; this.wait = ahead ? PAUSE : GAP; this.refresh(); return false; }
     if (b.t === 'ride' && this.clock >= RIDE) return true; const i = this.said; if (i >= lines.length) return b.t === 'ride' && !!lines.length && (this.wait -= dt) <= -1;
-    if (timed ? (this.wait -= dt) <= 0 : part >= i / (lines.length + .5) * .92 + .01) { d.i = i; d.left = timed ? heard(lines[i]) : reading(lines[i]); this.refresh(); } return false;
+    if (timed ? (this.wait -= dt) <= 0 : part >= i / (lines.length + .5) * .92 + .01) { d.i = i; d.left = timed ? this.hear(lines[i]) : reading(lines[i]); this.refresh(); } return false;
   }
   /** Where a new drive starts to talk. */
   rewind() { this.said = 0; this.clock = 0; this.wait = GAP; this.side = { i: -1, left: 0 }; } private said = 0; private wait = GAP;

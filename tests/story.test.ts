@@ -61,6 +61,11 @@ describe('story', () => {
     y.begin(LOOK); expect(y.view.value.won).toBeNull(); await y.play(); expect(ready).toEqual(['flat']); y.skipTalk(); expect(y.view.value.won).toEqual({ beat: 'ring', money: -100, opens: null }); expect(ready).toEqual(['flat', 'file']);
     y.choose('x'); y.next(); y.next(); expect(y.view.value.won).toEqual({ beat: 'flat', money: -500, opens: null }); y.next(); expect(y.view.value.won).toEqual({ beat: 'file', money: 0, gives: 'learner', opens: T('Lessons on the road') }); expect(y.view.value.beat!.id).toBe('end'); expect(ready.at(-1)).toBe('end');
   });
+  test('a line by the clock stays as long as its recorded voice, with a breath, and never over 9 seconds', async () => {
+    const shown = async (clip?: number) => { let s: StoryState | null = null; const y = new Story(script, { load: () => s, save: q => { s = q; }, show: () => {}, drive: async () => {}, ...(clip === undefined ? {} : { spoken: () => clip }) }); y.begin(LOOK); s!.beat = 'taxi'; await y.play(); y.rewind(); let t = 0, from = -1; while (t < 40) { y.tick(.05, 0); t += .05; const on = !!y.view.value.call; if (on && from < 0) from = t; if (!on && from >= 0) return t - from; } return -1; };
+    const rule = heard(L('e')[0]); expect(await shown()).toBeCloseTo(rule, 0); expect(await shown(0)).toBeCloseTo(rule, 0); expect(await shown(1)).toBeCloseTo(rule, 0);
+    expect(await shown(6)).toBeCloseTo(6.4, 0); expect(await shown(6)).toBeGreaterThan(6); expect(await shown(20)).toBeCloseTo(9, 0);
+  });
   test('a ride talks by the clock and ends by itself within 25 seconds, and a skipped ride counts', async () => {
     const { y, state } = setup(); state().beat = 'taxi'; await y.play(); y.rewind(); let t = 0, over = false; const seen: number[] = []; while (!over && t < 60) { over = y.tick(.05, 0); t += .05; if (y.view.value.call && !seen.length) seen.push(t); }
     expect(seen[0]).toBeCloseTo(GAP, 0); expect(t).toBeCloseTo(rideTime(L('e')), 0); expect(t).toBeLessThanOrEqual(RIDE); expect(heard(L('e')[0])).toBe(3); expect(rideTime(L(...Array(9).fill('x'.repeat(90))))).toBe(RIDE);
