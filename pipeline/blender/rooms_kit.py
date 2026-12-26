@@ -98,7 +98,7 @@ def _add(mesh, m, keep=None, light=1., uv=None):
 def _box_uv(me, grain=None, world=False, off=None):
     """Box projection in metres: every face takes the plane it looks along. v runs along the grain."""
     n = len(me.loops); co = np.empty(len(me.vertices) * 3, F); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3); vi = np.empty(n, np.int32); me.loops.foreach_get('vertex_index', vi)
-    pn = np.empty(len(me.polygons) * 3, F); me.polygons.foreach_get('normal', pn); pn = pn.reshape(-1, 3); tot = np.empty(len(me.polygons), np.int32); me.polygons.foreach_get('loop_total', tot); ax = np.repeat(np.abs(pn).argmax(1), tot)
+    pn = np.empty(len(me.polygons) * 3, F); me.polygons.foreach_get('normal', pn); pn = pn.reshape(-1, 3) @ (np.array(_M[-1].to_3x3(), F).T if world else np.eye(3, dtype=F)); tot = np.empty(len(me.polygons), np.int32); me.polygons.foreach_get('loop_total', tot); ax = np.repeat(np.abs(pn).argmax(1), tot)
     p = co[vi] if not world else (co[vi] @ np.array(_M[-1].to_3x3(), F).T + np.array(_M[-1].translation, F)); g = 'xyz'.index(grain) if grain else -1; uv = np.empty((n, 2), F)
     for a in range(3):
         o = [k for k in range(3) if k != a]; u, v = o
