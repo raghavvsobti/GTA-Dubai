@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest';
-import { Story, type Host } from '../src/game/story/engine';
+import { GAP, heard, RIDE, rideTime, Story, type Host } from '../src/game/story/engine';
 import { LOOK, type Beat, type Script, type StoryState, type Text } from '../src/game/story/types';
 import { mergeProfiles } from '../server/merge';
 import { newProfile, readProfile } from '../src/game/save';
@@ -24,7 +24,8 @@ describe('story', () => {
     const { y, log, purse, state } = setup(); expect(y.licence).toBe('none'); expect(y.view.value.beat!.id).toBe('land');
     await y.play(); expect(log.at(-1)).toBe('scene:land'); expect(y.view.value.line).toBe(0); y.next(); y.next();
     expect(log.at(-1)).toBe('phone:ring'); expect(y.view.value.call).toMatchObject({ ringing: true, line: null }); y.next(); expect(y.view.value.beat!.id).toBe('ring'); y.answer(); expect(y.view.value.call!.line!.text.en).toBe('c'); y.next(); y.next(); expect(purse.money).toBe(5900);
-    expect(log.at(-1)).toBe('menu:taxi'); await y.play(); expect(log.at(-1)).toBe('drive:taxi'); expect(y.result(DONE)).toBe(true); expect(y.flows).toBe(true); expect(state().unread).toEqual(['flat']);
+    expect(log.at(-1)).toBe('drive:taxi'); // a talk leads straight into the ride: no stop at the menu between two parts
+    expect(y.result(DONE)).toBe(true); expect(y.flows).toBe(true); expect(state().unread).toEqual(['flat']);
     await y.play(); expect(state().unread).toEqual([]); y.next(); expect(y.view.value.beat!.id).toBe('flat'); y.choose('x'); y.choose('y'); expect(purse).toEqual({ money: 5400, home: 'deira' }); y.next(); expect(y.view.value.beat!.id).toBe('flat'); y.next();
     expect(log.at(-1)).toBe('phone:file'); y.next(); expect(y.licence).toBe('learner'); await y.play(); y.theory(40, false); await y.play(); y.theory(50, false); expect(y.view.value.beat!.id).toBe('exam'); expect(y.view.value.failed).toBe(true); await y.play(); expect(y.view.value.failed).toBe(false); y.theory(90, true);
     expect(state().tests.theory).toEqual({ tries: 2, best: 90, passed: true }); await y.play(); expect(y.result({ ...DONE, critical: true })).toBe(false); expect(y.result(DONE)).toBe(true);
@@ -50,6 +51,36 @@ describe('story', () => {
     await y.visit('club', out, end, { way: 'taxi' }); expect(log.at(-1)).toBe('drive:cab'); expect(y.view.value.visit).toBe('club'); expect(y.result(DONE)).toBe(true); expect(y.view.value.beat!.id).toBe('floor'); y.leaveVisit(); expect(end).not.toHaveBeenCalled(); expect(y.view.value.beat!.id).toBe('land');
     await y.visit('club', out, end, { way: 'drive' }); expect(y.result({ ...DONE, completed: false })).toBe(false); expect(y.view.value.failed).toBe(true); await y.play(); y.result(DONE); await y.play(); y.next(); expect(end).toHaveBeenCalledExactlyOnceWith({ choices: { way: 'drive' }, money: 0 }); expect(log.at(-1)).toBe('menu:'); expect(y.view.value.visit).toBe(''); expect(JSON.stringify(state())).toBe(before);
     const skipped = setup(); skipped.y.skip(); await skipped.y.visit('club', out, end, { way: 'taxi' }); skipped.y.result(DONE); await skipped.y.play(); skipped.y.next(); expect(end).toHaveBeenCalledTimes(2);
+  });
+  test('one press ends a scene, a call, a chat and a card, and a choice stays open', async () => {
+    const { y, state } = setup(); await y.play(); y.skipTalk(); expect(y.view.value.beat!.id).toBe('ring'); y.skipTalk(); expect(y.view.value.beat!.id).toBe('taxi'); y.result({ ...DONE, completed: false }); await y.play(); expect(y.view.value.beat!.id).toBe('flat');
+    y.skipTalk(); expect(y.view.value.beat!.id).toBe('flat'); y.choose('y'); expect(y.view.value.beat!.id).toBe('file'); y.skipTalk(); expect(y.licence).toBe('learner'); state().beat = 'end'; await y.play(); y.skipTalk(); expect(state().beat).toBe('');
+  });
+  test('the end of a part says what it brought, and the next part is prepared while one plays', async () => {
+    let s: StoryState | null = null; const ready: string[] = [], y = new Story({ ...script, beats: [beats[1], beats[3], base('file', { t: 'chat', from: 'friend', lines: L('f'), gives: 'learner', opens: T('Lessons on the road') }), beats[9]] as Beat[] }, { load: () => s, save: q => { s = q; }, show: () => {}, drive: async () => {}, prepare: b => { ready.push(b.id); } });
+    y.begin(LOOK); expect(y.view.value.won).toBeNull(); await y.play(); expect(ready).toEqual(['flat']); y.skipTalk(); expect(y.view.value.won).toEqual({ beat: 'ring', money: -100, opens: null }); expect(ready).toEqual(['flat', 'file']);
+    y.choose('x'); y.next(); y.next(); expect(y.view.value.won).toEqual({ beat: 'flat', money: -500, opens: null }); y.next(); expect(y.view.value.won).toEqual({ beat: 'file', money: 0, gives: 'learner', opens: T('Lessons on the road') }); expect(y.view.value.beat!.id).toBe('end'); expect(ready.at(-1)).toBe('end');
+  });
+  test('a ride talks by the clock and ends by itself within 25 seconds, and a skipped ride counts', async () => {
+    const { y, state } = setup(); state().beat = 'taxi'; await y.play(); y.rewind(); let t = 0, over = false; const seen: number[] = []; while (!over && t < 60) { over = y.tick(.05, 0); t += .05; if (y.view.value.call && !seen.length) seen.push(t); }
+    expect(seen[0]).toBeCloseTo(GAP, 0); expect(t).toBeCloseTo(rideTime(L('e')), 0); expect(t).toBeLessThanOrEqual(RIDE); expect(heard(L('e')[0])).toBe(3); expect(rideTime(L(...Array(9).fill('x'.repeat(90))))).toBe(RIDE);
+    expect(y.result({ ...DONE, completed: false })).toBe(true); expect(state().beat).toBe('flat'); y.rewind(); expect(y.tick(1, 0)).toBe(false);
+    // Without a word the ride still ends, at the limit.
+    let s: StoryState | null = null; const q = new Story({ ...script, beats: [base('quiet', { t: 'ride', mission: 's', lines: [] }), beats[9]] as Beat[] }, { load: () => s, save: v => { s = v; }, show: () => {}, drive: async () => {} }); q.begin(LOOK); await q.play(); q.rewind(); expect(q.tick(RIDE - 1, 0)).toBe(false); expect(q.tick(1.1, 0)).toBe(true);
+  });
+  test('a look ahead counts with every end and leaves no mark on the lessons or the tests', async () => {
+    let s: StoryState | null = null; const log: string[] = [], y = new Story({ ...script, beats: [base('later', { t: 'drive', mission: 's-later', pass: 0, ahead: true, lines: L('one', 'two') }), beats[9]] as Beat[] }, { load: () => s, save: q => { s = q; }, show: k => { log.push(k); }, drive: async () => { log.push('drive'); } });
+    y.begin(LOOK); await y.play(); expect(log).toEqual(['drive']); expect(y.licence).toBe('none'); expect(y.result({ completed: false, score: 0, critical: true, km: 1, min: 1 })).toBe(true); expect(s!.beat).toBe('end'); expect(s!.lessons).toEqual({ km: 0, min: 0 }); expect(s!.tests.road.tries).toBe(0); expect(y.view.value.failed).toBe(false);
+  });
+  test('the voice in the yard follows the clock', async () => {
+    let s: StoryState | null = null; const y = new Story({ ...script, beats: [base('cones', { t: 'yard', tasks: ['brake'], test: false, lines: L('slow', 'now brake') }), beats[9]] as Beat[] }, { load: () => s, save: q => { s = q; }, show: () => {}, drive: async () => {} });
+    y.begin(LOOK); await y.play(); y.rewind(); const seen: string[] = []; for (let i = 0; i < 300; i++) { expect(y.tick(.1, 0)).toBe(false); const l = y.view.value.call?.line?.text.en; if (l && seen.at(-1) !== l) seen.push(l); } expect(seen).toEqual(['slow', 'now brake']);
+  });
+  test('a save that waits at a part that left the script goes on at the part that took its place', () => {
+    let s: StoryState | null = null; const moved = { old: 'gone', gone: 'cones', first: 'land', lost: 'nowhere' }, y = new Story({ ...script, moved }, { load: () => s, save: q => { s = q; }, show: () => {}, drive: async () => {} }); y.begin(LOOK);
+    s = { ...s!, beat: 'old' }; expect(y.beat!.id).toBe('cones'); y.refresh(); expect(s!.beat).toBe('cones'); expect(s!.licence).toBe('learner'); // the permit lies behind this part
+    s = { ...s!, beat: 'first', licence: 'none' }; y.refresh(); expect([s!.beat, s!.licence]).toEqual(['land', 'none']); s = { ...s!, beat: 'gone', licence: 'full' }; y.refresh(); expect([s!.beat, s!.licence]).toEqual(['cones', 'full']);
+    s = { ...s!, beat: 'lost' }; y.refresh(); expect(y.beat).toBeNull(); expect(s!.beat).toBe('lost'); s = { ...s!, beat: '' }; y.refresh(); expect(s!.beat).toBe('');
   });
   test('hanging up keeps the call open', async () => { const { y, log } = setup(); await y.play(); y.next(); y.next(); y.hangUp(); expect(log.at(-1)).toBe('menu:null'.replace('null', '')); expect(y.view.value.beat!.id).toBe('ring'); expect(y.view.value.call).toBeNull(); });
   test('a player without a story has a licence', () => { const { y } = setup(); y.skip(); expect(y.licence).toBe('full'); expect(y.view.value.state).toBeNull(); });

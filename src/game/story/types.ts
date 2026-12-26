@@ -29,6 +29,7 @@ interface Base {
   /** a document the player owns after this beat */ gives?: 'visa' | 'eid' | 'contract' | 'learner' | 'licence' | 'car';
   /** A month ends here: the wage comes in, the rent of the home and the living costs go out. src/game/life.ts counts them. */ month?: boolean;
   /** The beat plays only when the player chose one of these options in an earlier choice. */ when?: { choice: string; is: string[] };
+  /** What the player has from now on, in a few words: a car, a home, a place to go. The interface shows it when the beat is done. */ opens?: Text;
 }
 /** A person in a 3D scene. right and ahead are metres from the spot, turn is in degrees from the heading of the spot. */
 export interface CastMember { who: Who | 'extra'; pose: Pose; right: number; ahead: number; turn: number; /** look of an extra, any number */ seed?: number }
@@ -50,17 +51,18 @@ export type Beat = Base & (
   /** Somebody else drives and the player looks out of the window. lines play along the way. */
   | { t: 'ride'; mission: string; lines: Line[] }
   /** The player drives. pass = lowest score that counts, 0 = arriving is enough. lines play along the way as a call or as the voice of the person beside you. */
-  | { t: 'drive'; mission: string; pass: number; exam?: 'road'; lines?: Line[]; /** shown after a failed try */ retry?: Text }
+  | { t: 'drive'; mission: string; pass: number; exam?: 'road'; lines?: Line[]; /** shown after a failed try */ retry?: Text; /** A look ahead: the hero drives the own car, long after the licence. Every end counts and nothing is scored. */ ahead?: true }
   /** The theory test: practice, or the test that counts. */
   | { t: 'theory'; kind: 'practice' | 'test' }
   /** Manoeuvres in the training yard. test = no help, all in a row, one failed manoeuvre ends it. */
-  | { t: 'yard'; tasks: YardTask[]; test: boolean }
+  | { t: 'yard'; tasks: YardTask[]; test: boolean; /** the voice beside you, by the clock */ lines?: Line[] }
 );
 export type BeatType = Beat['t'];
 export type YardTask = 'parallel' | 'garage' | 'angle' | 'hill' | 'brake';
 
 export interface Chapter { id: string; title: Text; place: Text }
-export interface Script { chapters: Chapter[]; beats: Beat[] }
+/** moved: id of a beat that left the script -> id of the beat where such a save goes on. */
+export interface Script { chapters: Chapter[]; beats: Beat[]; moved?: Record<string, string> }
 
 /** What the save file keeps. */
 export interface StoryState {
@@ -82,6 +84,8 @@ export interface StoryView {
   /** id of the outing that plays, '' in the story */ visit: string;
   /** the last try of the waiting drive, yard run or test did not count */ failed: boolean;
   /** a call that rings or runs, also during a drive */ call: null | { from: Who; ringing: boolean; line: Line | null };
+  /** What the part that ended last brought: money in AED (0 = none), a document, and what is open now. The goal of `beat` is the next step. null before the first part ends. */
+  won: null | { beat: string; money: number; gives?: Base['gives']; opens: Text | null };
 }
 export interface StoryApi {
   readonly script: Script;
@@ -93,6 +97,7 @@ export interface StoryApi {
   /** The step of a task that waits for the player. */ step(): Step | null;
   /** The player starts to do a step. The room answers with its machine. next() goes on to the following step. */ act(step: string): void;
   /** Goes to the end of a scene or a task at once. */ skipScene(): void;
+  /** One press ends the waiting scene, task, call, chat or card. A choice stays open: the player decides. */ skipTalk(): void;
   answer(): void; hangUp(): void;
   choose(option: string): void;
   /** The result of the theory test, 0..100. */ theory(score: number, passed: boolean): void;

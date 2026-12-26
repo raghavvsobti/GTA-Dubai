@@ -8,13 +8,17 @@ export interface Host {
   /** Shows a beat that needs the 3D city or an own screen. phone = calls, chats and choices. */ show(k: 'scene' | 'card' | 'phone' | 'theory' | 'menu', b: Beat | null): Promise<void> | void;
   /** The hands of the player do a step in a room. */ act?(step: string): void;
   /** ride = somebody else drives. */ drive(b: Extract<Beat, { t: 'drive' | 'ride' | 'yard' }>): Promise<void>;
+  /** The part after the one on show, so the game loads its room, people and tiles in good time. */ prepare?(next: Beat): void;
 }
 
 const score = (): TestScore => ({ tries: 0, best: 0, passed: false });
 export const newStory = (script: Script, look: Look): StoryState => ({ v: 1, beat: script.beats[0]?.id ?? '', licence: 'none', look, done: {}, choices: {}, unread: [], tests: { theory: score(), yard: score(), road: score() }, lessons: { km: 0, min: 0 } });
-/** Beats that follow the last one without a stop. The others wait until the player is ready. */
-const FLOWS = new Set<Beat['t']>(['card', 'scene', 'call', 'chat', 'choice', 'task']);
 const talk = (b: Beat | null): Line[] => b && 'lines' in b && b.lines ? b.lines : [];
+/** Seconds between two lines of a ride or a yard run, and before the first one. */
+export const GAP = .6;
+/** Seconds a ride lasts: its lines in a row, then the car stops. Never longer than RIDE. */
+export const RIDE = 25, rideTime = (lines: Line[]) => Math.min(RIDE, lines.reduce((a, l) => a + GAP + heard(l), GAP + 1));
+const order: Licence[] = ['none', 'learner', 'full'];
 
 const fits = (b: Beat, choices: Record<string, string>) => !b.when || b.when.is.includes(choices[b.when.choice]);
 
@@ -22,24 +26,33 @@ const fits = (b: Beat, choices: Record<string, string>) => !b.when || b.when.is.
 export class Story implements StoryApi {
   readonly view: Store<StoryView>;
   private at = -1; private ringing = false; private picked: { id: string; reply: Line[] } | null = null; private side: { i: number; left: number } = { i: -1, left: 0 };
-  private acted = false; private trip: { id: string; beats: Beat[]; i: number; choices: Record<string, string>; money: number; end: (r: { choices: Record<string, string>; money: number }) => void } | null = null;
+  private acted = false; private won: StoryView['won'] = null; private clock = 0; private trip: { id: string; beats: Beat[]; i: number; choices: Record<string, string>; money: number; end: (r: { choices: Record<string, string>; money: number }) => void } | null = null;
   /** the last try of the waiting drive or test did not count */ failed = false;
   constructor(readonly script: Script, private host: Host) { this.view = new Store<StoryView>(this.make()); }
 
   get state() { return this.host.load(); }
-  get beat(): Beat | null { if (this.trip) return this.trip.beats[this.trip.i]; const s = this.state; return s ? this.script.beats.find(b => b.id === s.beat) ?? null : null; }
+  get beat(): Beat | null { if (this.trip) return this.trip.beats[this.trip.i]; const s = this.state; return s ? this.find(s.beat) : null; }
+  /** A save from an older script waits at a beat that left it: the story goes on at the part that took its place. */
+  private find(id: string): Beat | null { const L = this.script.beats; for (let k = id, n = 0; k && n < 99; k = this.script.moved?.[k] ?? '', n++) { const b = L.find(q => q.id === k); if (b) return b; } return null; }
   get licence(): Licence { return this.state?.licence ?? 'full'; }
+  /** The next part follows without a stop at the menu: every part does, as long as one waits. */
+  get flows() { return !!this.beat; }
   /** Calls after a change of the profile from outside, such as a loaded save. */
-  get flows() { const b = this.beat; return !!b && (!!this.trip || FLOWS.has(b.t)); }
-  refresh() { this.view.set(this.make()); }
+  refresh() { this.heal(); this.view.set(this.make()); }
+  /** Writes the new place of an old save, with the documents of the parts that lie behind it. */
+  private heal() {
+    const s = this.state; if (!s || !s.beat || this.script.beats.some(b => b.id === s.beat)) return; const b = this.find(s.beat); if (!b) return;
+    const L = this.script.beats, had = L.slice(0, L.indexOf(b)).reduce<Licence>((a, q) => q.gives === 'licence' ? 'full' : q.gives === 'learner' && a === 'none' ? 'learner' : a, 'none');
+    this.host.save({ ...s, beat: b.id, licence: order.indexOf(had) > order.indexOf(s.licence) ? had : s.licence });
+  }
   private make(): StoryView {
     const state = this.state, beat = this.beat, L = this.trip?.beats ?? this.script.beats, i = beat ? L.indexOf(beat) : L.length, driving = this.side.i >= 0, lines = talk(beat);
     const call: StoryView['call'] = driving ? { from: lines[this.side.i].who, ringing: false, line: lines[this.side.i] } : beat?.t === 'call' && (this.ringing || this.at >= 0) ? { from: beat.from, ringing: this.ringing, line: lines[this.at] ?? null } : null;
-    return { state, beat, chapter: beat ? this.script.chapters.find(c => c.id === beat.chapter) ?? null : null, progress: L.length ? i / L.length : 1, line: this.at, acted: this.acted, visit: this.trip?.id ?? '', failed: this.failed, call };
+    return { state, beat, chapter: beat ? this.script.chapters.find(c => c.id === beat.chapter) ?? null : null, progress: L.length ? i / L.length : 1, line: this.at, acted: this.acted, visit: this.trip?.id ?? '', failed: this.failed, call, won: this.won };
   }
 
-  begin(look: Look) { this.trip = null; this.reset(); this.host.save(newStory(this.script, look)); this.refresh(); }
-  skip() { this.trip = null; this.reset(); this.host.save(null); this.refresh(); }
+  begin(look: Look) { this.trip = null; this.won = null; this.reset(); this.host.save(newStory(this.script, look)); this.refresh(); }
+  skip() { this.trip = null; this.won = null; this.reset(); this.host.save(null); this.refresh(); }
   setLook(look: Look) { const s = this.state; if (s) { this.host.save({ ...s, look }); this.refresh(); } }
   private reset() { this.at = -1; this.ringing = false; this.picked = null; this.side = { i: -1, left: 0 }; this.failed = false; this.acted = false; }
 
@@ -52,7 +65,7 @@ export class Story implements StoryApi {
   act(id: string) { const k = this.step()?.id; if (k && id !== k && id.startsWith(k + '-')) { this.host.act?.(id); return; } if (this.step()?.id !== id || this.acted) return; this.acted = true; this.host.act?.(id); this.refresh(); }
 
   async play() {
-    const b = this.beat; if (!b) return this.host.show('menu', null); this.reset();
+    const b = this.beat; if (!b) return this.host.show('menu', null); this.reset(); const after = this.after(b); if (after) this.host.prepare?.(after);
     if (b.t === 'drive' || b.t === 'ride' || b.t === 'yard') { this.refresh(); return this.host.drive(b); }
     if (b.t === 'call') this.ringing = true; else if (b.t === 'scene' || b.t === 'chat' || b.t === 'task') this.at = 0;
     if (b.t === 'chat' || b.t === 'choice') this.read(b.id);
@@ -68,6 +81,9 @@ export class Story implements StoryApi {
   }
   answer() { if (this.beat?.t === 'call' && this.ringing) { this.ringing = false; this.at = 0; this.refresh(); } }
   skipScene() { if (this.beat?.t === 'scene' || this.beat?.t === 'task') this.finish(); }
+  skipTalk() { const t = this.beat?.t; if (t === 'scene' || t === 'task' || t === 'call' || t === 'chat' || t === 'card') this.finish(); }
+  /** The part that follows b on the way the player chose. */
+  private after(b: Beat): Beat | null { if (this.trip) { const t = this.trip; return t.beats.slice(t.beats.indexOf(b) + 1).find(q => fits(q, t.choices)) ?? null; } const L = this.script.beats, c = this.state?.choices ?? {}; return L.slice(L.indexOf(b) + 1).find(q => fits(q, c)) ?? null; }
   /** The person calls again, nothing is lost. */
   hangUp() { if (this.beat?.t !== 'call') return; this.reset(); this.refresh(); void this.host.show('menu', null); }
   choose(id: string) {
@@ -85,7 +101,8 @@ export class Story implements StoryApi {
   /** The end of a drive, a ride or a yard run that belongs to the waiting beat. */
   result(r: { completed: boolean; score: number; critical: boolean; km: number; min: number }) {
     const b = this.beat, s = this.state; this.side = { i: -1, left: 0 }; if (!b || !s && !this.trip) return false;
-    if (b.t === 'ride') { if (r.completed) this.finish(false); return r.completed; }
+    // A ride and a look ahead have nothing to pass: every end counts, also the skip.
+    if (b.t === 'ride' || b.t === 'drive' && b.ahead) { this.finish(false); return true; }
     if (b.t !== 'drive' && b.t !== 'yard') return false;
     if (s && !this.trip && s.licence !== 'full') this.host.save({ ...s, lessons: { km: s.lessons.km + r.km, min: s.lessons.min + r.min } });
     const ok = r.completed && !r.critical && r.score >= (b.t === 'drive' ? b.pass : 0); if (b.t === 'yard' && b.test) this.score('yard', r.score, ok); if (b.t === 'drive' && b.exam) this.score('road', r.score, ok);
@@ -94,25 +111,30 @@ export class Story implements StoryApi {
   private miss() { this.failed = true; this.refresh(); }
   private score(k: 'theory' | 'yard' | 'road', v: number, ok: boolean) { const s = this.state; if (!s || this.trip) return; const t = s.tests[k]; this.host.save({ ...s, tests: { ...s.tests, [k]: { tries: t.tries + 1, best: Math.max(t.best, Math.round(v)), passed: t.passed || ok } } }); }
 
-  /** Lines during a drive or ride. part = share of the way that lies behind the car. */
-  tick(dt: number, part: number) {
-    const b = this.beat, lines = b?.t === 'drive' || b?.t === 'ride' ? talk(b) : []; if (!lines.length) return; const d = this.side;
-    if (d.i >= 0) { d.left -= dt; if (d.left > 0) return; this.said = d.i + 1; d.i = -1; this.refresh(); return; }
-    const i = this.said; if (i < lines.length && (part >= i / (lines.length + .5) * .92 + .01)) { d.i = i; d.left = reading(lines[i]); this.refresh(); }
+  /** Lines during a drive, a ride or a yard run. part = share of the way that lies behind the car. On a drive the lines follow the way, on a ride and in the yard the clock. True = the ride is over, the game stops the car. */
+  tick(dt: number, part: number): boolean {
+    const b = this.beat; if (b?.t !== 'drive' && b?.t !== 'ride' && b?.t !== 'yard') return false; const lines = talk(b), d = this.side, timed = b.t !== 'drive'; this.clock += dt;
+    if (d.i >= 0) { d.left -= dt; if (d.left > 0) return false; this.said = d.i + 1; d.i = -1; this.wait = GAP; this.refresh(); return false; }
+    if (b.t === 'ride' && this.clock >= RIDE) return true; const i = this.said; if (i >= lines.length) return b.t === 'ride' && !!lines.length && (this.wait -= dt) <= -1;
+    if (timed ? (this.wait -= dt) <= 0 : part >= i / (lines.length + .5) * .92 + .01) { d.i = i; d.left = timed ? heard(lines[i]) : reading(lines[i]); this.refresh(); } return false;
   }
   /** Where a new drive starts to talk. */
-  rewind() { this.said = 0; this.side = { i: -1, left: 0 }; } private said = 0;
+  rewind() { this.said = 0; this.clock = 0; this.wait = GAP; this.side = { i: -1, left: 0 }; } private said = 0; private wait = GAP;
 
   /** Ends the waiting beat, pays, hands over documents and moves on. */
   private finish(flow = true) {
     const b = this.beat; if (!b) return; if (this.trip) return this.along(this.trip, flow); const s = this.state!, L = this.script.beats, n = L.slice(L.indexOf(b) + 1).find(q => fits(q, s.choices)) ?? null, licence: Licence = b.gives === 'licence' ? 'full' : b.gives === 'learner' ? 'learner' : s.licence;
-    this.reset(); this.said = 0; this.host.save({ ...s, beat: n?.id ?? '', licence, done: { ...s.done, [b.id]: new Date().toISOString() }, unread: n && (n.t === 'chat' || n.t === 'choice') ? [...s.unread, n.id] : s.unread }, { money: b.money, car: b.gives === 'car', ...(b.month ? { month: b.id } : {}), ...(n ? {} : { end: true }) }); this.refresh(); this.onward(n, flow);
+    const paid = (b.money ?? 0) + (b.t === 'choice' ? b.options.find(o => o.id === s.choices[b.id])?.money ?? 0 : 0); this.won = { beat: b.id, money: paid, ...(b.gives ? { gives: b.gives } : {}), opens: b.opens ?? null };
+    this.reset(); this.rewind(); this.host.save({ ...s, beat: n?.id ?? '', licence, done: { ...s.done, [b.id]: new Date().toISOString() }, unread: n && (n.t === 'chat' || n.t === 'choice') ? [...s.unread, n.id] : s.unread }, { money: b.money, car: b.gives === 'car', ...(b.month ? { month: b.id } : {}), ...(n ? {} : { end: true }) }); this.refresh(); this.onward(n, flow);
   }
   private along(t: NonNullable<Story['trip']>, flow: boolean) {
-    do t.i++; while (t.i < t.beats.length && !fits(t.beats[t.i], t.choices)); const n = t.beats[t.i] ?? null; this.reset(); this.said = 0; if (!n) { this.trip = null; t.end({ choices: t.choices, money: t.money }); } this.refresh(); this.onward(n, flow);
+    do t.i++; while (t.i < t.beats.length && !fits(t.beats[t.i], t.choices)); const n = t.beats[t.i] ?? null; this.reset(); this.rewind(); if (!n) { this.trip = null; t.end({ choices: t.choices, money: t.money }); } this.refresh(); this.onward(n, flow);
   }
-  private onward(n: Beat | null, flow: boolean) { if (!flow) return; if (n && (this.trip || FLOWS.has(n.t))) void this.play(); else void this.host.show('menu', n); }
+  /** No stop at the menu between two parts: a talk leads straight into the drive it speaks of. */
+  private onward(n: Beat | null, flow: boolean) { if (!flow) return; if (n) void this.play(); else void this.host.show('menu', null); }
 }
+/** Seconds a line of a ride or a yard run stays: time to hear it once. */
+export const heard = (l: Line) => Math.max(3, Math.min(8, 1.2 + Math.max(...Object.values(l.text).map(t => t.length)) * .055));
 /** Seconds a line stays on show during a drive: enough to read it twice. */
 export const reading = (l: Line) => Math.max(4, Math.min(11, 1.8 + Math.max(...Object.values(l.text).map(t => t.length)) * .075));
 export const isWho = (w: string): w is Who => ['hero', 'friend', 'hr', 'agent', 'instructor', 'examiner', 'clerk', 'driver', 'family', 'flatmate', 'guide', 'system'].includes(w);
