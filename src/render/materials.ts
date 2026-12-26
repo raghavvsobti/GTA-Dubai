@@ -120,9 +120,9 @@ bool bit(float f,float b){return mod(floor(f/b+.001),2.)>.5;}`,
  float big=wn(p,.06),med=wn(p,.7),age=fract(vM.w*.37); float inLane=step(0.,x)*step(x,tot);
  /* Ribbons overlap in a junction. run is 0 there and 1 along the road, so inside it only world-space terms are left and all ribbons match. */
  float dA=s-vM.x,dB=vR.z-s-vM.y,jd=min(vM.x>.05?dA:99.,vM.y>.05?dB:99.),run=smoothstep(3.,14.,jd);
- bool hw=bit(f,8.);
+ bool hw=bit(f,8.); /* paving added on the right where a lane begins or ends, src/core/tapers.ts */ float ex=hw&&vR.x>0.?max(0.,vR.w-tot*.5-2.22):0.;
  /* Motorways: dark, smooth and a little blue. In five dashcam pictures the asphalt has 0.15 to 0.21 of the light of the white paint. */
- float fresh=hw?1.:smoothstep(.34,.26,age)*smoothstep(-.12,.12,jd); vec3 newC=hw?vec3(.077,.081,.086):vec3(.088,.086,.083);
+ float fresh=hw?1.:smoothstep(.34,.26,age)*smoothstep(-.12,.12,jd); vec3 newC=hw?vec3(.074,.0765,.079):vec3(.088,.086,.083);
 #if QUALITY>1
  vec2 pc2=vec2(s/17.,floor(x/lw));float ph2=h21(vec2(floor(pc2.x),pc2.y+floor(vM.w+.5)*3.)),px=fract(pc2.x)*17.,pw=4.+9.*h21(vec2(ph2*91.,3.)),py=fract(x/lw)*lw;
  float patch_=step(hw?.93:.90,ph2)*inLane*(hw?1.:1.-fresh)*step(.5,px)*step(px,pw)*step(.25,py)*step(py,lw-.25);
@@ -134,14 +134,14 @@ bool bit(float f,float b){return mod(floor(f/b+.001),2.)>.5;}`,
  if(nw<.01){t=${T('asphalt', 'p')};as=t.c*vec3(.142,.134,.125);}
  else if(nw>.99){t=${T('asphalt_new', 'p')};as=t.c*newC;}
  else {t=${T('asphalt', 'p')};TX u=${T('asphalt_new', 'p')};as=mix(t.c*vec3(.142,.134,.125),u.c*newC,nw);t=mx(t,u,nw);}
- use(t); gB=flatB(t.n.xy)*(hw?.6:1.); if(hw)as=mix(as,newC*dot(as/newC,vec3(.333)),.5)*(1.-.16*patch_); as*=mix(.86+.28*big+.10*(med-.5),1.,hw?.45:0.);
+ use(t); gB=flatB(t.n.xy)*(hw?.38:1.); if(hw)as=mix(mix(as,newC*dot(as/newC,vec3(.333)),.5),newC,.4)*(1.-.16*patch_); as*=mix(.86+.28*big+.10*(med-.5),1.,hw?.45:0.);
  float lp=fract(x/lw),tr=exp(-pow((abs(lp-.5)-.23)/.09,2.))*inLane,oil=exp(-pow((lp-.5)/.10,2.))*inLane*run;tr*=run;
- if(hw){ as*=1.+.085*tr-.09*oil*(.4+.6*wn(vec2(s,x*3.),.05))+.07*(wn(p,.35)-.5)+.05*(wn(p,2.3)-.5); as*=1.+.10*smoothstep(.1,.5,abs(vR.x)-tot*.5); }
+ if(hw){ /* darker where the wheels run, a faint line of oil in the middle, paler towards the lane lines */ as*=1.-.12*tr-.08*oil*(.4+.6*wn(vec2(s,x*3.),.05))+.07*smoothstep(.34,.5,abs(lp-.5))*inLane+.07*(wn(p,.35)-.5)+.05*(wn(p,2.3)-.5); as*=1.+.10*smoothstep(.1,.5,abs(vR.x)-tot*.5-ex); }
  else as*=1.+(.09+.20*fresh)*tr-.20*oil*(.4+.6*wn(vec2(s,x*3.),.05))+.22*fresh*(wn(p,.35)-.5)+.12*fresh*(wn(p,2.3)-.5);
  gRough-=.07*tr;
 #if QUALITY>1
- /* Paving joints: one beside each lane line that comes and goes, and one across the whole road where a day of work ended. */
- if(hw&&run>.01){float jl=abs(fract(x/lw+.5)-.5)*lw-.31,jw=ln(jl,.03)*smoothstep(.35,.6,wn(vec2(s,floor(x/lw+.5)*37.+vM.w),.03))*inLane,jt=h21(vec2(floor(s/70.),vM.w)),ja=ln(mod(s,70.)-8.-54.*jt,.05);as*=1.-(.42*jw+.38*ja)*run;as*=1.+.05*run*(step(8.+54.*jt,mod(s,70.))-.5)*step(.4,jt);}
+ /* Paving joints: a thin one along each lane line, right beside the dashes, that comes and goes, and one across the whole road where a day of work ended. */
+ if(hw&&run>.01){float jl=(fract(x/lw+.5)-.5)*lw-.13,jw=.45*ln(jl,.018)*smoothstep(.35,.6,wn(vec2(s,floor(x/lw+.5)*37.+vM.w),.03))*inLane,jt=h21(vec2(floor(s/70.),vM.w)),ja=ln(mod(s,70.)-8.-54.*jt,.05);as*=1.-(.42*jw+.38*ja)*run;as*=1.+.05*run*(step(8.+54.*jt,mod(s,70.))-.5)*step(.4,jt);}
  float cr=wn(p,.22)*.86+wn(p,1.6)*.14-.5,ca=fwidth(cr);float crack=(1.-smoothstep(.004,.004+ca+.008,abs(cr)))*smoothstep(.52,.66,wn(p+37.,.05))*min(1.,.014/max(ca,.001))*(hw?.8:1.-fresh)*mix(1.,step(.5,age),run);
  seal=max(seal,crack*.28); as=mix(as,vec3(.030),seal*.75); gRough=mix(gRough,.55,seal*.6);
 #endif
@@ -156,7 +156,7 @@ bool bit(float f,float b){return mod(floor(f/b+.001),2.)>.5;}`,
   float k=floor(x/lw+.5),d=x-k*lw,inner=step(.5,k)*step(k,vL.x+vL.y-.5); bool centre=vL.x>.5&&vL.y>.5&&abs(k-vL.y)<.5;
   bool right=k>vL.y; bool sol=(right&&bit(f,16.)&&dB<32.)||(!right&&bit(f,32.)&&dA<32.);
   if(centre) gPaint=max(ln(d-.13,.12),ln(d+.13,.12))*on; else gPaint=inner*ln(d,wl)*(sol?1.:dash)*on;
-  float ew=hw?.19:.15,el=max(ln(x-.12,ew),ln(x-tot+.12,ew))*on; if(el>gPaint&&(vL.x+vL.y>1.5)){gPaint=el;pc=vec3(.60,.37,.055);}
+  float ew=hw?.19:.15,el=max(ln(x-.12,ew),ln(x-tot-ex+.12,ew))*on; if(el>gPaint&&(vL.x+vL.y>1.5)){gPaint=el;pc=vec3(.60,.37,.055);}
  }
  float wear=smoothstep(.16,.46,wn(p,1.2)*.35+wn(p,5.)*.2+t.n.w*.38)*(1.-.30*tr); gPaint*=mix(.55,1.,wear)*(1.-sandy*.8);
  diffuseColor.rgb=mix(as,pc*(.88+.12*t.c),gPaint*.96); gB*=1.-.55*gPaint; gRough=mix(gRough,.62,gPaint);
@@ -195,7 +195,7 @@ vec4 ribbon(float x,float y){float n=floor(x/64.);x-=n*64.+14.;if(mod(n,2.)>.5)x
     color: /* glsl */`{ vec3 N=normalize(vWN),Ta=abs(N.y)>.7?vec3(1.,0.,0.):normalize(vec3(N.z,0.,-N.x)),Bi=abs(N.y)>.7?vec3(0.,0.,-1.):vec3(0.,1.,0.); vec2 k=vec2(dot(vLoc,Ta),abs(N.y)>.7?vLoc.z:-vLoc.y); at(k); TX t; vec3 c; float j=0.;
  if(vA.x>.5&&vA.x<1.5){ t=${T('plaster', 'k')}; vec2 g=k/vec2(1.5,1.5);g.x+=.5*mod(floor(g.y),2.);vec2 q=abs(fract(g)-.5),a=fwidth(g);float m=max(smoothstep(.5-.012-a.x,.5-.004,q.x),smoothstep(.5-.012-a.y,.5-.004,q.y));j=m*min(1.,.02/max(max(a.x,a.y),.02)); c=t.c*vec3(.46,.37,.265)*(.92+.16*h21(floor(g))); }
  else if(vA.x>1.5&&vA.x<2.5&&!gl_FrontFacing){ vec2 p=abs(N.y)>.7?vW.xz:k; at(p); t=${T('pavers', 'p')}; c=t.c*vec3(.37,.315,.25)*(.86+.28*wn(p,.09)); } /* a tunnel seen from outside */
- else if(vA.x>3.5){ /* smooth pale concrete of bridges: 4 deck, 5 back of the wall with upright ribs */ t=${T('concrete', 'k')}; c=mix(vec3(.475,.455,.415),t.c*vec3(.44,.42,.38),.28)*(.95+.10*wn(vW.xz+vW.y,.35)); t.n.xy*=.35; t.n.z=mix(t.n.z,.75,.5); float a=fwidth(vA.y),sj=ln1(abs(mod(vA.y+1.5,12.)-1.5),.03,a); j=.8*sj; if(vA.x>4.5){j=max(j,.6*ln1(abs(fract(vA.y/.45)-.5)*.45,.05,a));} }
+ else if(vA.x>3.5){ /* smooth pale concrete of bridges: 4 deck, 5 back of the wall with upright ribs */ t=${T('concrete', 'k')}; c=mix(vec3(.385,.395,.395),t.c*vec3(.375,.385,.385),.28)*(.95+.10*wn(vW.xz+vW.y,.35)); t.n.xy*=.35; t.n.z=mix(t.n.z,.75,.5); c*=1.-.45*smoothstep(-.5,-.95,vWN.y); /* the belly lies in shade that no shadow map holds */ float a=fwidth(vA.y),sj=ln1(abs(mod(vA.y+1.5,12.)-1.5),.03,a); j=.8*sj; if(vA.x>4.5){j=max(j,.6*ln1(abs(fract(vA.y/.45)-.5)*.45,.05,a));} }
  else { t=${T('concrete', 'k')}; c=t.c*vec3(.40,.375,.33);
   if(vA.x>1.5&&vA.x<2.5){ /* a tunnel from inside. Two pictures show a dark ceiling, a row of round yellow lamps along each side and yellow light */
    float q0=abs(mod(vA.y+5.,10.)-5.);
@@ -318,22 +318,22 @@ export function addSatellite(tile: THREE.Object3D, key: string, base = './world/
   tile.traverse(o => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m && !Array.isArray(m) && m.name === 'ground' && !(m.userData.uniforms.uSatOn.value)) attachSat(m, key, base); });
 }
 
-/** Sky keys by sun height in degrees: zenith, horizon, sun colour, sun strength, exposure. Day values are the median Dubai sky of the photo set, in linear light. */
+/** Sky keys by sun height in degrees: zenith, horizon, sun colour, sun strength, exposure. Day values follow the dashcam pictures of docs/ROADS.md: dust and damp air make the sky pale, nearly white above the horizon. */
 const SKY: [number, number[], number[], number[], number, number][] = [
   [-10, [.0022, .0030, .0062], [.020, .0155, .0125], [1, .4, .2], 0, 2.3],
   [-4, [.016, .024, .058], [.24, .125, .085], [1, .35, .12], 0, 1.9],
   [1, [.075, .115, .22], [.66, .36, .17], [1, .42, .14], .8, 1.42],
   [6, [.14, .200, .34], [.66, .44, .25], [1, .62, .32], 2.7, 1.20],
-  [15, [.150, .270, .48], [.46, .425, .37], [1, .79, .55], 4.4, 1.04],
-  [35, [.140, .300, .575], [.330, .425, .53], [1, .90, .75], 5.6, .92],
-  [90, [.135, .295, .580], [.315, .43, .56], [1, .94, .82], 6.1, .87],
+  [15, [.185, .285, .45], [.52, .475, .41], [1, .79, .54], 5.0, 1.05],
+  [35, [.200, .335, .53], [.505, .505, .485], [1, .90, .735], 6.5, .94],
+  [90, [.200, .335, .54], [.490, .515, .52], [1, .935, .80], 7.0, .89],
 ];
 /** Weather: haze colour mix, haze colour, sun share, fog density, cloud cover. */
 const AIR: Record<string, [number, number[], number, number, number]> = {
   clear: [0, [0, 0, 0], 1, .00013, .22], haze: [.72, [.50, .50, .485], .62, .00042, .15], fog: [.94, [.46, .47, .475], .16, .0062, 0],
   rain: [.92, [.185, .20, .215], .05, .0011, 1], dust: [.86, [.50, .37, .235], .30, .0021, 0], sandstorm: [.97, [.40, .255, .13], .08, .0115, 0],
 };
-export interface SkyState { zenith: THREE.Color; horizon: THREE.Color; sun: THREE.Color; sunI: number; exposure: number; fog: number; ground: THREE.Color; night: number; fogSun: THREE.Color; clouds: number; clear: number }
+export interface SkyState { zenith: THREE.Color; horizon: THREE.Color; sun: THREE.Color; sunI: number; exposure: number; fog: number; ground: THREE.Color; night: number; fogSun: THREE.Color; clouds: number; clear: number; /** how much brighter the damp air looks than the light it gives: zenith, horizon, how far the pale band reaches up */ air: [number, number, number] }
 /** Everything setSky needs, from the sun height in degrees and the weather name. */
 export function skyState(deg: number, weather: string): SkyState {
   let i = 0; while (i < SKY.length - 2 && deg > SKY[i + 1][0]) i++; const a = SKY[i], b = SKY[i + 1], u = THREE.MathUtils.clamp((deg - a[0]) / (b[0] - a[0]), 0, 1), L = (k: 1 | 2 | 3) => new THREE.Color(...a[k].map((v, j) => v + (b[k][j] - v) * u) as [number, number, number]);
@@ -343,25 +343,25 @@ export function skyState(deg: number, weather: string): SkyState {
   zenith.lerp(h, mix); horizon.lerp(h, mix); const el = Math.max(0, Math.sin(deg * Math.PI / 180));
   // Light that comes back from the ground: warm sand and concrete under sun and sky.
   const ground = new THREE.Color(.27, .225, .17), sky = zenith.clone().lerp(horizon, .45); ground.r *= (sunI * share * el * sun.r / Math.PI + sky.r); ground.g *= (sunI * share * el * sun.g / Math.PI + sky.g); ground.b *= (sunI * share * el * sun.b / Math.PI + sky.b); ground.r += .030 * night; ground.g += .020 * night; ground.b += .011 * night;
-  const fogSun = sun.clone().multiplyScalar(sunI * share * .10 * (1 + 1.3 * warm)); return { zenith, horizon, sun, sunI: sunI * share, exposure: (a[5] + (b[5] - a[5]) * u) * (weather === 'rain' ? 1.65 : weather === 'fog' ? .95 : 1), fog, ground, night, fogSun, clouds, clear: 1 - mix };
+  const fogSun = sun.clone().multiplyScalar(sunI * share * .10 * (1 + 1.3 * warm)); return { zenith, horizon, sun, sunI: sunI * share, exposure: (a[5] + (b[5] - a[5]) * u) * (weather === 'rain' ? 1.65 : weather === 'fog' ? .95 : 1), fog: fog + (weather === 'clear' ? .00023 * day : 0), /* towers fade by day, nights stay as they are */ ground, night, fogSun, clouds, clear: 1 - mix, air: weather === 'clear' ? [1 + .3 * day, 1 + .6 * day, 4.2 - 1.6 * day] : [1, 1, 4.2] };
 }
-const skyU = { uZen: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uSunC: { value: new THREE.Color() }, uGnd: { value: new THREE.Color() }, uSunV: { value: new THREE.Vector3(0, 1, 0) }, uClouds: { value: 0 }, uClear: { value: 1 }, uNight: env.uNight };
-export function applySky(s: SkyState, dir: THREE.Vector3) { skyU.uZen.value.copy(s.zenith); skyU.uHor.value.copy(s.horizon); skyU.uSunC.value.copy(s.sun).multiplyScalar(s.sunI); skyU.uGnd.value.copy(s.ground); skyU.uSunV.value.copy(dir); skyU.uClouds.value = s.clouds; skyU.uClear.value = s.clear; env.uFogSun.value.copy(s.fogSun); }
+const skyU = { uZen: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uSunC: { value: new THREE.Color() }, uGnd: { value: new THREE.Color() }, uSunV: { value: new THREE.Vector3(0, 1, 0) }, uClouds: { value: 0 }, uClear: { value: 1 }, uAir: { value: new THREE.Vector3(1, 1, 4.2) }, uNight: env.uNight };
+export function applySky(s: SkyState, dir: THREE.Vector3) { skyU.uZen.value.copy(s.zenith); skyU.uHor.value.copy(s.horizon); skyU.uSunC.value.copy(s.sun).multiplyScalar(s.sunI); skyU.uGnd.value.copy(s.ground); skyU.uSunV.value.copy(dir); skyU.uClouds.value = s.clouds; skyU.uClear.value = s.clear; skyU.uAir.value.set(...s.air); env.uFogSun.value.copy(s.fogSun); }
 /** reflection true is the copy that lights the world: no sun disc, ground below the horizon, and a low skyline so glass towers mirror a city. */
 export function skyMaterial(reflection = false): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, uniforms: { ...skyU, uRef: { value: reflection ? 1 : 0 } },
     vertexShader: 'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*vec4(mat3(modelViewMatrix)*position,1.);\n#ifdef USE_REVERSED_DEPTH_BUFFER\ngl_Position.z=0.;\n#else\ngl_Position.z=gl_Position.w*.99999;\n#endif\n}',
-    fragmentShader: /* glsl */`uniform vec3 uZen,uHor,uSunC,uGnd,uSunV;uniform float uClouds,uClear,uNight,uRef;varying vec3 vD;${NOISE.slice(0, NOISE.indexOf('vec3 gB'))}
+    fragmentShader: /* glsl */`uniform vec3 uZen,uHor,uSunC,uGnd,uSunV,uAir;uniform float uClouds,uClear,uNight,uRef;varying vec3 vD;${NOISE.slice(0, NOISE.indexOf('vec3 gB'))}
 float fb(vec2 p){return vn(p)*.5+vn(p*2.1+7.)*.27+vn(p*4.3+3.)*.15+vn(p*9.1)*.08;}
-void main(){ vec3 d=normalize(vD); float y=max(d.y,0.),c=max(dot(d,uSunV),0.); vec3 col=mix(uZen,uHor,pow(1.-y,4.2));
+void main(){ vec3 d=normalize(vD); float y=max(d.y,0.),c=max(dot(d,uSunV),0.); vec3 A=uRef>.5?vec3(1.,1.,4.2):uAir,H=uHor*A.y; vec3 col=mix(uZen*A.x,H,pow(1.-y,A.z));
  col+=uSunC*(.030*pow(c,5.)+.075*pow(c,40.)+.22*pow(c,420.)*(1.-uRef*.6))*(.35+.65*uClear);
- if(uClouds>0.&&d.y>.01){ vec2 p=d.xz/(d.y+.16); float wet=step(.9,uClouds); float n=fb(p*mix(vec2(.55,1.9),vec2(1.3),wet)+3.); float k=smoothstep(mix(.60,.30,wet),mix(.98,.80,wet),n)*smoothstep(.02,.30,d.y); vec3 lit=mix(uHor*1.18+uSunC*(.035+.10*pow(c,10.)),uHor*(1.35-1.0*n),wet); col=mix(col,lit,k*mix(uClouds*2.2,.85,wet)); }
+ if(uClouds>0.&&d.y>.01){ vec2 p=d.xz/(d.y+.16); float wet=step(.9,uClouds); float n=fb(p*mix(vec2(.55,1.9),vec2(1.3),wet)+3.); float k=smoothstep(mix(.60,.30,wet),mix(.98,.80,wet),n)*smoothstep(.02,.30,d.y); vec3 lit=mix(H*1.18+uSunC*(.035+.10*pow(c,10.)),H*(1.35-1.0*n),wet); col=mix(col,lit,k*mix(uClouds*2.2,.85,wet)); }
  col+=uSunC*uClear*(1.-uRef)*9.*smoothstep(.99994,.99998,c)*step(-.01,d.y);
  if(uRef>.5){ float a=atan(d.x,d.z)*9.55,h=.025+.17*pow(vn(vec2(a*1.7,3.)),3.)+.05*vn(vec2(a*4.,9.)); float b=smoothstep(h+.03,h-.03,d.y);
   vec3 wall=mix(uGnd*1.25,uHor*.42,.35+.4*vn(vec2(a*4.,2.))); wall+=vec3(1.,.72,.42)*.10*uNight*step(.6,h21(floor(vec2(a*14.,d.y*260.))));
   col=mix(col,wall,b*.85); col=mix(col,dot(col,vec3(.3,.5,.2))*vec3(1.06,1.,.92),.60)*1.25; col=mix(col,uGnd*1.1,smoothstep(.0,-.03,d.y)); }
- else if(d.y<0.) col=uHor;
+ else if(d.y<0.) col=H;
  gl_FragColor=vec4(col,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>

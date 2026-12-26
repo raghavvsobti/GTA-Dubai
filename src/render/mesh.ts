@@ -2,7 +2,8 @@ import earcut from 'earcut';
 import { EF, type Edge, type Tile, type Building } from '../core/types';
 import { laneCentre, terrainAt } from '../core/world';
 import { paints } from '../core/mesh-paint';
-import { DECK } from '../core/roadside';
+import { deckAt } from '../core/roadside';
+import { grown } from '../core/tapers';
 
 /** Plain buffers. Built in a worker, uploaded on the main thread. x east, y up, z south, relative to the tile corner. */
 export interface Geo { pos: Float32Array; nor?: Float32Array; idx: Uint32Array; attrs: Record<string, { size: number; data: Float32Array }>; box: [number, number, number, number, number, number] }
@@ -81,29 +82,33 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
   for (const e of t.edges) { const s = new Set<number>(); for (let i = 1; i < e.x.length; i++) for (let a = Math.floor((Math.min(e.x[i], e.x[i - 1]) - t.ox - e.hw) / 50); a <= Math.floor((Math.max(e.x[i], e.x[i - 1]) - t.ox + e.hw) / 50); a++) for (let b = Math.floor((Math.min(e.y[i], e.y[i - 1]) - t.oy - e.hw) / 50); b <= Math.floor((Math.max(e.y[i], e.y[i - 1]) - t.oy + e.hw) / 50); b++) s.add(a * 100 + b); for (const k of s) (edgeCells.get(k) ?? edgeCells.set(k, []).get(k)!).push(e); }
 
   for (const e of t.edges) {
-    const st = stations(e, t, 14), W = e.hw, base = road.count, unp = e.flags & EF.UNPAVED ? 1 : 0;
+    const st = stations(e, t, 14), under = new Set<Station>(), W = e.hw, base = road.count, unp = e.flags & EF.UNPAVED ? 1 : 0;
     // Lower classes sit a hair lower so a main road covers a side road at the junction.
     const lift = .03 - e.cls * .003 - (e.flags & EF.LINK ? .002 : 0);
     const lit = e.cls <= 8 && !(e.flags & (EF.TUNNEL | EF.UNPAVED)) ? (e.id * 7 % 20) + 6 : -1;
     const zAt = (q: Station, lat: number) => { const c = terrainAt(t, q.x, q.y), w = Math.min(1, Math.abs(q.o) / .5), x = q.x + q.ty * lat, y = q.y - q.tx * lat; return (w >= 1 ? c : c * w + terrainAt(t, x, y) * (1 - w)) + q.o + lift; };
     const paint = paints(e) ? 1 : 0, flags = (e.flags & EF.ONEWAY ? 1 : 0) + (paint ? 2 : 0) + (unp ? 4 : 0) + (e.cls <= 1 ? 8 : 0) + (sigEdge.has(e.id + '_1') ? 16 : 0) + (sigEdge.has(e.id + '_-1') ? 32 : 0) + (e.flags & EF.TUNNEL ? 64 : 0) + (e.cls >= 8 ? 128 : 0);
-    for (const q of st) for (const lat of [-W, W]) {
+    // Pieces of a motorway reach under each other at a joint, where their ends are not quite parallel.
+    if (e.cls < 2 && st.length > 1) for (const [q, d] of [[st[0], -.4], [st[st.length - 1], .4]] as const) if (!(d < 0 ? e.trimA : e.trimB)) { const r = { ...q, x: q.x + q.tx * d, y: q.y + q.ty * d, s: q.s + d }; under.add(r); if (d < 0) st.unshift(r); else st.push(r); }
+    // Where the road opens on the right it needs a seam in the middle, because the shader reads the width of each side.
+    const open = !!e.grow && (e.grow[0] > 0 || e.grow[2] > 0), cols = open ? 4 : 2;
+    for (const q of st) for (const [lat, H] of open ? [[-W, W], [0, W], [0, W + grown(e, q.s)], [W + grown(e, q.s), W + grown(e, q.s)]] : [[-W, W], [W, W]]) {
       const L = lat * q.k + Math.sign(lat) * .05; // The overlap closes hairlines between neighbours.
-      road.v(q.x + q.ty * L, zAt(q, L), -(q.y - q.tx * L), 0, 1, 0, { aRoad: [lat, q.s, e.len, W], aLane: [e.lf, e.lb, e.lw, flags], aMisc: [e.trimA, e.trimB, lit, e.id % 97] });
+      road.v(q.x + q.ty * L, zAt(q, L) - (under.has(q) ? .008 : 0), -(q.y - q.tx * L), 0, 1, 0, { aRoad: [lat, q.s, e.len, H], aLane: [e.lf, e.lb, e.lw, flags], aMisc: [e.trimA, e.trimB, lit, e.id % 97] });
     }
-    for (let i = 0; i < st.length - 1; i++) { const a = base + i * 2; road.quad(a, a + 1, a + 3, a + 2); }
+    for (let i = 0; i < st.length - 1; i++) for (let c = 0; c < cols; c += 2) { const a = base + i * cols + c; road.quad(a, a + 1, a + cols + 1, a + cols); }
     if (e.o.some(v => Math.abs(v) > .3) || e.flags & EF.TUNNEL) structure(e, st, W, zAt);
     if (e.cls <= 7 && !unp) paintDecals(e);
   }
 
   function structure(e: Edge, st: Station[], W: number, zAt: (q: Station, l: number) => number) {
-    const tun = !!(e.flags & (EF.TUNNEL | EF.COVERED)), hR = 5.6, inside = Math.hypot(e.x[0] + 1100, e.y[0] + 1700) < 600 ? 2.3 : 2; // the tunnel at the Trade Centre has a painted wall
+    const Ws = (q: Station, side: number) => side > 0 ? W + grown(e, q.s) : W, tun = !!(e.flags & (EF.TUNNEL | EF.COVERED)), hR = 5.6, inside = Math.hypot(e.x[0] + 1100, e.y[0] + 1700) < 600 ? 2.3 : 2; // the tunnel at the Trade Centre has a painted wall
     /** A tunnel roof stays under the ground above it where 4.5 m of air remain. */ const roofAt = (z: number, x: number, y: number) => Math.max(z + 4.5, Math.min(z + hR, terrainAt(t, x, y) - .15));
     for (const side of [-1, 1]) {
       for (let i = 0; i < st.length - 1; i++) {
         const a = st[i], b = st[i + 1], up = Math.max(a.o, b.o), dn = Math.min(a.o, b.o);
         if (up < .3 && dn > -.3) continue;
-        const L0 = side * (W + .02) * a.k, L1 = side * (W + .02) * b.k, x0 = a.x + a.ty * L0, y0 = a.y - a.tx * L0, x1 = b.x + b.ty * L1, y1 = b.y - b.tx * L1, z0 = zAt(a, L0), z1 = zAt(b, L1), g0 = terrainAt(t, x0, y0), g1 = terrainAt(t, x1, y1);
+        const L0 = side * (Ws(a, side) + .02) * a.k, L1 = side * (Ws(b, side) + .02) * b.k, x0 = a.x + a.ty * L0, y0 = a.y - a.tx * L0, x1 = b.x + b.ty * L1, y1 = b.y - b.tx * L1, z0 = zAt(a, L0), z1 = zAt(b, L1), g0 = terrainAt(t, x0, y0), g1 = terrainAt(t, x1, y1);
         // Skip barriers where another road joins at the same height.
         if (joins(e, (x0 + x1) / 2 + a.ty * side * .8, (y0 + y1) / 2 - a.tx * side * .8, (a.o + b.o) / 2)) continue;
         const nx = a.ty * side, nz = a.tx * side, th = .35, k = (n: number) => [n, a.s];
@@ -120,8 +125,8 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
         } else if (up >= .3) {
           const h = .95, ground = up < 4.2 && !(e.flags & EF.BRIDGE && e.lev > 0 && up > 3), lo0 = g0 - .4, lo1 = g1 - .4;
           // The wall towards the traffic is the precast barrier of src/render/roadside.ts. Here is its back, with ribs, and the edge of the deck.
-          const out = (q: Station, d: number) => { const L = side * (W + d) * q.k; return [q.x + q.ty * L, q.y - q.tx * L]; }, [ax, ay] = out(a, .66), [bx, by] = out(b, .66), [cx, cy] = out(a, .4), [dx, dy] = out(b, .4);
-          face(ax, ay, bx, by, z0 - .05, z1 - .05, z0 + h, z1 + h, 1, ground ? 0 : 5); cap(cx, cy, dx, dy, ax, ay, bx, by, z0 + h, z1 + h, side, a.s); face(cx, cy, dx, dy, z0 + .2, z1 + .2, z0 + h, z1 + h, -1, 4); face(ax, ay, bx, by, ground ? lo0 : z0 - .4, ground ? lo1 : z1 - .4, z0 - .05, z1 - .05, 1, ground ? 1 : 4);
+          const out = (q: Station, d: number) => { const L = side * (Ws(q, side) + d) * q.k; return [q.x + q.ty * L, q.y - q.tx * L]; }, [ax, ay] = out(a, .66), [bx, by] = out(b, .66), [cx, cy] = out(a, .4), [dx, dy] = out(b, .4);
+          face(ax, ay, bx, by, z0 - .05, z1 - .05, z0 + h, z1 + h, 1, ground ? 0 : 5); cap(cx, cy, dx, dy, ax, ay, bx, by, z0 + h, z1 + h, side, a.s); face(cx, cy, dx, dy, z0 + .2, z1 + .2, z0 + h, z1 + h, -1, 4); face(ax, ay, bx, by, ground ? lo0 : z0 - .4, ground ? lo1 : z1 - .4, z0 - .05, z1 - .05, 1, ground && e.cls > 1 && !(e.flags & EF.LINK) ? 1 : 4);
         }
       }
     }
@@ -131,12 +136,12 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
       if (tun && !deck && Math.max(a.o, b.o) > -2) continue;
       if (deck) {
         // Box girder: thin edges, sides that curve in, a flat belly. All edges are shared, so the light runs over it without a seam.
-        const cut = Math.min(2, W * .3), P = [[W + .66, -.4], [W - cut * .35, -.62], [W - cut * .8, -.95], [W - cut, -DECK]], N = [[.12, -1], [.3, -.95], [.92, -.4], [.7, -.7]], ring = [...P.map(([l, z], j) => [l, z, N[j][0], N[j][1]]), [W - cut, -DECK, 0, -1], ...[...P.map(([l, z], j) => [-l, z, -N[j][0], N[j][1]]), [-(W - cut), -DECK, 0, -1]].reverse()], v = wall.count;
-        for (const q of [a, b]) for (const [l, z, nl, nz] of ring) { const L = l * q.k; wall.v(q.x + q.ty * L, zAt(q, 0) + z, -(q.y - q.tx * L), q.ty * nl, nz, q.tx * nl, { aWall: [4, q.s, 0] }); }
-        for (let j = 0; j + 1 < ring.length; j++) { const n = ring.length; wall.quad(v + j, v + j + 1, v + n + j + 1, v + n + j); } continue;
+        const cut = Math.min(2, W * .3), prof = (D: number) => [[W + .66, -.4], [W - cut * .35, -.40 - (D - .4) * .2], [W - cut * .8, -.4 - (D - .4) * .5], [W - cut, -D]], N = [[.12, -1], [.3, -.95], [.92, -.4], [.7, -.7]], round = (D: number) => { const P = prof(D); return [...P.map(([l, z], j) => [l, z, N[j][0], N[j][1]]), [W - cut, -D, 0, -1], ...[...P.map(([l, z], j) => [-l, z, -N[j][0], N[j][1]]), [-(W - cut), -D, 0, -1]].reverse()]; }, v = wall.count, n = 10;
+        for (const q of [a, b]) for (const [l, z, nl, nz] of round(deckAt(q.o))) { const L = (l > 0 ? l + Ws(q, 1) - W : l) * q.k; wall.v(q.x + q.ty * L, zAt(q, 0) + z, -(q.y - q.tx * L), q.ty * nl, nz, q.tx * nl, { aWall: [4, q.s, 0] }); }
+        for (let j = 0; j + 1 < n; j++) { wall.quad(v + j, v + j + 1, v + n + j + 1, v + n + j); } continue;
       }
       // The ceiling in two halves, each with the distance from its wall, where the row of lamps hangs.
-      for (const side of [-1, 1]) { const v = wall.count; for (const [q, m] of [[a, 1], [a, 0], [b, 0], [b, 1]] as [Station, number][]) { const L = m * side * (W + .35) * q.k, X = q.x + q.ty * L, Y = q.y - q.tx * L, z = zAt(q, 0); wall.v(X, roofAt(z, X, Y), -Y, 0, -1, 0, { aWall: [2, q.s, m ? 0 : W + .35] }); } if (side < 0) wall.quad(v, v + 3, v + 2, v + 1); else wall.quad(v, v + 1, v + 2, v + 3); }
+      for (const side of [-1, 1]) { const v = wall.count; for (const [q, m] of [[a, 1], [a, 0], [b, 0], [b, 1]] as [Station, number][]) { const L = m * side * (Ws(q, side) + .35) * q.k, X = q.x + q.ty * L, Y = q.y - q.tx * L, z = zAt(q, 0); wall.v(X, roofAt(z, X, Y), -Y, 0, -1, 0, { aWall: [2, q.s, m ? 0 : Ws(q, side) + .35] }); } if (side < 0) wall.quad(v, v + 3, v + 2, v + 1); else wall.quad(v, v + 1, v + 2, v + 3); }
     }
   }
   function cap(x0: number, y0: number, x1: number, y1: number, a0: number, b0: number, a1: number, b1: number, z0: number, z1: number, side: number, s: number) {

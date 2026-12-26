@@ -11,7 +11,7 @@ from kit import *
 
 globals().update({k: v for k, v in PROPS.items() if k not in globals()})
 ZINC, POST, BOLT = st(0xa9aeb0, .46, .6), st(0x8c8a84, .62, .25), st(0x5c6062, .5, .6)
-CONC, GROOVE = st(0xc4bfb3, .9), st(0x6b675f, .95)
+CONC, GROOVE = st(0xb4b6b3, .9), st(0x65635d, .95)
 POLE, DARK, BLACK = st(0xa7aaa8, .5, .45), st(0x4c4a47, .5, .4), st(0x17181a, .6)
 GLOW, AMBER, RED = st(0xfff0d2, .4, 0, 1), st(0xe39a12, .3), st(0xc9351f, .5)
 # W profile, y towards the traffic, from the lower to the upper edge. The top edge is 0.76 m above the road.
@@ -124,7 +124,7 @@ def around(P, n):
 
 def metro_head(m, lod):
     """Head of a metro column: from the round shaft to a long diamond with a flat end, the red mark on it. Top at 0, bottom at -1, 2.6 m to each side. The game stretches it."""
-    n = {'near': 48, 'mid': 24, 'far': 12}[lod]; pale, D = st(0xd6d1c6, .8), [(1.45, .55), (.55, 2.6), (-.55, 2.6), (-1.45, .55), (-1.45, -.55), (-.55, -2.6), (.55, -2.6), (1.45, -.55)][::-1]
+    n = {'near': 48, 'mid': 24, 'far': 12}[lod]; pale, D = st(0xbfc2c1, .8), [(1.45, .55), (.55, 2.6), (-.55, 2.6), (-1.45, .55), (-1.45, -.55), (-.55, -2.6), (.55, -2.6), (1.45, -.55)][::-1]
     P = around(D, n); C = [(math.cos((i + .5) / n * 2 * pi), math.sin((i + .5) / n * 2 * pi)) for i in range(n)]; ring = lambda k, z: [(c[0] * (1 - k) + p[0] * k, c[1] * (1 - k) + p[1] * k, z) for p, c in zip(P, C)]
     m.add(loft([ring(0, -1), ring(.03, -.97), ring(1, -.40), ring(1, -.03), [(p[0] * .97, p[1] * .985, 0) for p in P]]), pale, angle=28)
     if lod == 'near':
@@ -145,10 +145,9 @@ def pier_shaft(m, lod):
 
 
 def pier_head(m, lod):
-    """The flared top of a bridge column. Top at 0, 2.6 m high, from 2.4 m to 5.4 m wide in one curve."""
-    k = {'near': 6, 'mid': 3, 'far': 1}[lod]; j = {'near': 14, 'mid': 6, 'far': 2}[lod]; R = []
-    for i in range(j + 1): t = i / j; R.append([(x, y, -2.6 + 2.35 * t) for x, y in section(2.4 + 3.0 * t ** 2.2, 1.7 + .25 * t ** 2, .55 - .2 * t, k)])
-    R.append([(x, y, 0) for x, y, _ in R[-1]]); m.add(loft(R, cap0=False), CONC, angle=50)
+    """The flared top of a bridge column. Top at 0, 2.6 m high. A short curve out of the shaft, then a flat slope that ends in an upright edge, 5.4 m wide and 3.6 m along the road."""
+    k = {'near': 6, 'mid': 3, 'far': 1}[lod]; P = {'near': [(0, 0), (.12, .015), (.24, .055), (.35, .12), (.46, .22), (.56, .35), (.84, .985), (.87, 1)], 'mid': [(0, 0), (.3, .08), (.56, .35), (.85, 1)], 'far': [(0, 0), (.45, .2), (.85, 1)]}[lod]
+    R = [[(x, y, -2.6 + 2.6 * h) for x, y in section(2.4 + 3.0 * t, 1.7 + 1.9 * t, .55 - .3 * t, k)] for h, t in P]; R.append([(x, y, 0) for x, y, _ in R[-1]]); m.add(loft(R, cap0=False), CONC, angle=32)
 
 
 class Mirror(Model):

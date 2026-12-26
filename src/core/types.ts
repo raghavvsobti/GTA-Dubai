@@ -18,6 +18,7 @@ export interface Edge {
   s: Float32Array; len: number;
   /** paved half width including shoulders */
   hw: number;
+  /** where the lane count changes: extra paving on the right at the a end, over how many metres, and the same for the b end. src/core/tapers.ts */ grow?: [number, number, number, number];
   /** lane arrows, left to right in the travel direction. null when unmapped */
   turnF: string[][] | null; turnB: string[][] | null;
   /** distance from each end where lane paint stops, metres */

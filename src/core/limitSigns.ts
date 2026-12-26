@@ -1,6 +1,7 @@
 import { BAY, CAR, ITEM, SOLID, type Rows } from './parked';
 import { CF, Cls, EF, type Dir, type Edge, type Tile } from './types';
 import { boxHit, inside } from './vehicle';
+import { halfAt } from './tapers';
 import { angle, endH, laneCentre, type World } from './world';
 
 /** What holds the board: a post in the ground, a post on the outside of a bridge parapet, or a hanger from the ceiling of a tunnel. */
@@ -9,11 +10,15 @@ export const enum Mount { GROUND, PARAPET, CEILING }
 export interface LimitSign {
   x: number; y: number; z: number; heading: number; limit: number;
   /** the limit is not mapped, only guessed from the kind of road */ estimated: boolean;
+  /** minimum speed on a blue disc below the limit, only where the map data has the tag */ min?: number;
   /** diameter of the disc in metres, and the height of its middle above z */ size: number; up: number; mount: Mount;
   /** the road it belongs to: travel direction, metres along it in that direction, 1 = right side, -1 = median */ edge: number; dir: Dir; s: number; side: 1 | -1;
 }
 /** Every limit in the map. The picture of the boards has one cell for each. tests/limitSigns.test.ts fails when the map gets a new one. */
 export const LIMITS: readonly number[] = [5, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140];
+
+/** Minimum speeds of the map, and the size of their disc next to the one of the limit. */
+export const MINS: readonly number[] = [60], MIN_SIZE = .9;
 
 /** Metres between two boards that must stay apart. */
 export const APART = 6;
@@ -87,7 +92,7 @@ export function* limitSteps(w: World, t: Tile): Generator<void, LimitSign[], voi
 
   /** Can a post stand here, clear of lanes, houses, water, crossings, parked cars and everything else that has a post? */
   const free = (x: number, y: number, z: number, r: number, own: Edge) => {
-    for (const e of w.edgesNear(x, y)) if (here(e)) { const p = w.project(e, x, y); if (p.d >= e.hw + (e === own ? .1 : r + .1)) continue; const g = w.centreZ(e, p.i, p.t) - z; if (g < 5.6 && g > -3.6) return false; }
+    for (const e of w.edgesNear(x, y)) if (here(e)) { const p = w.project(e, x, y); if (p.d >= halfAt(e, p.s, p.lat) + (e === own ? .1 : r + .1)) continue; const g = w.centreZ(e, p.i, p.t) - z; if (g < 5.6 && g > -3.6) return false; }
     for (const { t: q, b } of w.buildingsNear(x, y)) if (near.has(q.key) && inside(b.rings[0], x - q.ox, y - q.oy)) return false; return true;
   };
   /** Would drivers on a bigger road beside it take this board for theirs? Then it has to stand further in, where the smaller road has turned away. */
@@ -102,13 +107,13 @@ export function* limitSteps(w: World, t: Tile): Generator<void, LimitSign[], voi
   const stood = new Map<number, LimitSign[]>(), alone = (x: number, y: number) => { for (const a of [-APART, 0, APART]) for (const b of [-APART, 0, APART]) for (const q of stood.get(cell(x + a, y + b)) ?? []) if ((q.x - x) ** 2 + (q.y - y) ** 2 < APART ** 2) return false; return true; };
 
   function stand(a: Arc, s: number, side: 1 | -1): LimitSign | null {
-    const { e, d } = a, big = discSize(e), o = [-7, 0, 7].map(k => w.at(e, d, Math.max(0, Math.min(e.len, s + k)), 0).o), lo = Math.min(...o), hi = Math.max(...o), roof = e.flags & (EF.TUNNEL | EF.COVERED), sign = (p: { x: number; y: number; h: number }, z: number, size: number, up: number, mount: Mount): LimitSign => ({ x: p.x, y: p.y, z, heading: angle(p.h), limit: e.speed, estimated: !!(e.cf & CF.SPEED), size, up, mount, edge: e.id, dir: d, s, side });
-    { const p = w.at(e, d, s, side * (e.hw + .6)); if (hi > -2 && fools(p.x, p.y, p.h, e)) return null; }
+    const { e, d } = a, hw = halfAt(e, d === 1 ? s : e.len - s, side * d), big = discSize(e), o = [-7, 0, 7].map(k => w.at(e, d, Math.max(0, Math.min(e.len, s + k)), 0).o), lo = Math.min(...o), hi = Math.max(...o), roof = e.flags & (EF.TUNNEL | EF.COVERED), min = w.minSpeed?.get(e.id), /* room for the blue disc, and for the plate of an estimate between the two */ low = min ? Math.min(big, lo >= .3 ? .9 : big) * (MIN_SIZE + .03 + (e.cf & CF.SPEED ? .32 : 0)) : 0, sign = (p: { x: number; y: number; h: number }, z: number, size: number, up: number, mount: Mount): LimitSign => ({ x: p.x, y: p.y, z, heading: angle(p.h), limit: e.speed, min, estimated: !!(e.cf & CF.SPEED), size, up: mount === Mount.CEILING ? up : up + low, mount, edge: e.id, dir: d, s, side });
+    { const p = w.at(e, d, s, side * (hw + .6)); if (hi > -2 && fools(p.x, p.y, p.h, e)) return null; }
     if (roof && hi <= -2) { const n = d === 1 ? e.lf : e.lb, p = w.at(e, d, s, laneCentre(e, d, side > 0 ? n - 1 : 0)), size = Math.min(big, .75), c = w.at(e, d, s, 0).z + 5.6; return alone(p.x, p.y) ? sign(p, c, size, -.12 - size / 2, Mount.CEILING) : null; }
-    if (lo >= .3) { const size = Math.min(big, .9), p = w.at(e, d, s, side * (e.hw + .47)); return free(p.x, p.y, p.z, .1, e) && clear(p.x, p.y, .1) && alone(p.x, p.y) ? sign(p, p.z, size, 2.35 + size / 2, Mount.PARAPET) : null; }
+    if (lo >= .3) { const size = Math.min(big, .9), p = w.at(e, d, s, side * (hw + .47)); return free(p.x, p.y, p.z, .1, e) && clear(p.x, p.y, .1) && alone(p.x, p.y) ? sign(p, p.z, size, 2.35 + size / 2, Mount.PARAPET) : null; }
     if (lo <= -.3 || hi >= .3) return null;
     // On the ground: the disc ends beside the paved edge, never above it. Further out when something is in the way.
-    for (const more of [0, .5, 1, 1.6, 2.4, 3.4]) { const p = w.at(e, d, s, side * (e.hw + big / 2 + .2 + more)), z = w.terrain(p.x, p.y), c = w.at(e, d, s, 0).z; if (Math.abs(z - c) > 1.2) continue; if (free(p.x, p.y, z, big / 2, e) && clear(p.x, p.y, .3) && alone(p.x, p.y)) return sign(p, z, big, 2.35 + big / 2 + Math.max(0, c - z), Mount.GROUND); }
+    for (const more of [0, .5, 1, 1.6, 2.4, 3.4]) { const p = w.at(e, d, s, side * (hw + big / 2 + .2 + more)), z = w.terrain(p.x, p.y), c = w.at(e, d, s, 0).z; if (Math.abs(z - c) > 1.2) continue; if (free(p.x, p.y, z, big / 2, e) && clear(p.x, p.y, .3) && alone(p.x, p.y)) return sign(p, z, big, 2.35 + big / 2 + Math.max(0, c - z), Mount.GROUND); }
     return null;
   }
   const keep = (b: LimitSign, mine: boolean) => { const k = cell(b.x, b.y); (stood.get(k) ?? stood.set(k, []).get(k)!).push(b); if (mine) out.push(b); };

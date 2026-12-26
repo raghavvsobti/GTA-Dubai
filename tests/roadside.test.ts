@@ -8,15 +8,16 @@ import { SPECS } from '../src/core/vehicle';
 import { HALF, MASTS, POST, railed, Side, type Mast, type Row } from '../src/core/roadside';
 import { Cls, EF, type Edge } from '../src/core/types';
 import { Vehicle } from '../src/core/vehicle';
+import { halfAt, tapers } from '../src/core/tapers';
 import type { World } from '../src/core/world';
 import { beam, girder, Mesher, nodes, walkway } from '../src/render/transit';
 import { loadGraph, loadWorld, square } from './util';
 
 const AREAS = { marina: square(-17, -20, -15, -18), bay: square(-6, -8, -3, -6), jebelAli: square(-26, -34, -24, -33), alKhail: square(-4, -9, -2, -8), e311: square(7, -13, 9, -11) };
 type Area = { w: World; edges: Edge[]; rows: { e: Edge; r: Row }[]; masts: { e: Edge; m: Mast }[] }; const A = {} as Record<keyof typeof AREAS, Area>;
-beforeAll(async () => { const g = await loadGraph(); for (const k of Object.keys(AREAS) as (keyof typeof AREAS)[]) { const w = await loadWorld(AREAS[k]); w.side.graph = g; const edges = [...w.edges.values()]; A[k] = { w, edges, rows: edges.flatMap(e => w.side.of(e).rows.map(r => ({ e, r }))), masts: edges.flatMap(e => w.side.of(e).masts.map(m => ({ e, m }))) }; } }, 60000);
+beforeAll(async () => { const g = await loadGraph(), joints = tapers(g); for (const k of Object.keys(AREAS) as (keyof typeof AREAS)[]) { const w = await loadWorld(AREAS[k], joints); w.side.graph = g; const edges = [...w.edges.values()]; A[k] = { w, edges, rows: edges.flatMap(e => w.side.of(e).rows.map(r => ({ e, r }))), masts: edges.flatMap(e => w.side.of(e).masts.map(m => ({ e, m }))) }; } }, 60000);
 /** Distance of a point to every road surface at the same height. Below zero the point lies on the road. */
-const room = (w: World, x: number, y: number, z: number) => { let d = 99; for (const e of w.edgesNear(x, y)) { if (e.cls >= Cls.TRACK) continue; const p = w.project(e, x, y); if (p.over > .3 || Math.abs(w.terrain(x, y) + p.o - z) > 1.5) continue; d = Math.min(d, Math.abs(p.lat) - e.hw); } return d; };
+const room = (w: World, x: number, y: number, z: number) => { let d = 99; for (const e of w.edgesNear(x, y)) { if (e.cls >= Cls.TRACK) continue; const p = w.project(e, x, y); if (p.over > .3 || Math.abs(w.terrain(x, y) + p.o - z) > 1.5) continue; d = Math.min(d, Math.abs(p.lat) - halfAt(e, p.s, p.lat)); } return d; };
 
 describe('guard rails', () => {
   it('stand outside the paved shoulder of every road, also between the posts', () => {

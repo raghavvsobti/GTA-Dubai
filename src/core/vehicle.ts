@@ -1,3 +1,4 @@
+import { halfAt } from './tapers';
 import cars from '../../data/vehicles.json';
 import { OLD_CARS } from './carIds';
 import type { World } from './world';
@@ -162,7 +163,7 @@ export class Vehicle {
       // Parapets: leaving a deck or a cutting sideways means hitting its wall. Walls open where another road joins.
       const q = W.surface(px, py, this.z, this.edge);
       if (Math.abs(q.z - this.z) > 1.3 && this.edge) {
-        const e = this.edge, p = W.project(e, this.x, this.y), over = Math.abs(W.project(e, px, py).lat) - e.hw; if (over > ((p.s < 9 || p.s > e.len - 9) && (e.hw < 3 || (W.nodes.get(p.s < e.len / 2 ? e.a : e.b)?.length ?? 0) > 2) ? 2.4 : 0) && over < 3) { const sd = Math.sign(p.lat) || 1, nx = -Math.sin(p.h) * sd, ny = Math.cos(p.h) * sd; this.hit(nx, ny, over + .01, px, py, 'barrier'); }
+        const e = this.edge, p = W.project(e, this.x, this.y), c = W.project(e, px, py), over = Math.abs(c.lat) - halfAt(e, c.s, c.lat); if (over > ((p.s < 9 || p.s > e.len - 9) && (e.hw < 3 || (W.nodes.get(p.s < e.len / 2 ? e.a : e.b)?.length ?? 0) > 2) ? 2.4 : 0) && over < 3) { const sd = Math.sign(p.lat) || 1, nx = -Math.sin(p.h) * sd, ny = Math.cos(p.h) * sd; this.hit(nx, ny, over + .01, px, py, 'barrier'); }
       }
     }
     const rail = W.side?.touchRail(this.x, this.y, this.z, C, this.spec.length / 2 + .3); if (rail) this.hit(rail.nx, rail.ny, rail.d + .01, rail.x, rail.y, 'barrier');

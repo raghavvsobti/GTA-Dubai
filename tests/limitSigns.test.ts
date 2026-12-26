@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { beforeAll, expect, test } from 'vitest';
-import { apart, APART, BESIDE, discSize, layoutLimits, LIMITS, limitSteps, Mount, type LimitSign } from '../src/core/limitSigns';
+import { apart, APART, BESIDE, discSize, layoutLimits, LIMITS, limitSteps, MIN_SIZE, MINS, Mount, type LimitSign } from '../src/core/limitSigns';
 import { CF, Cls, EF, type Dir, type Edge } from '../src/core/types';
 import { inside } from '../src/core/vehicle';
 import { angle, World } from '../src/core/world';
@@ -83,4 +84,14 @@ test('the layout does not depend on the order in which tiles arrive, and neighbo
   const keys = square(-1, -1, 1, 1), text = (l: LimitSign[]) => l.map(b => `${b.edge} ${b.dir} ${b.side} ${b.s.toFixed(2)} ${b.x.toFixed(2)}`).sort().join('\n'), a = await area('0_0'), b = await loadWorld([...keys].reverse()); b.add(await loadTile('0_2')); expect(text(layoutLimits(b, b.tiles.get('0_0')!))).toBe(text(layoutLimits(a.w, a.w.tiles.get('0_0')!)));
   const raw = new Map([...a.w.tiles.values()].map(t => [t.key, layoutLimits(a.w, t)])), fin = [...raw].flatMap(([k, l]) => apart(l, [...raw].filter(q => q[0] !== k).flatMap(q => q[1]))); for (let i = 0; i < fin.length; i++) for (let j = 0; j < i; j++) if (Math.hypot(fin[i].x - fin[j].x, fin[i].y - fin[j].y) < APART) expect.fail(`${name(fin[i])} and ${name(fin[j])}`);
   let steps = 0; const g = limitSteps(a.w, a.w.tiles.get('0_0')!); while (!g.next().done) steps++; expect(steps).toBeGreaterThan(300);
+});
+
+test('the blue minimum speed board only stands where the map has the tag', async () => {
+  const tags = JSON.parse(readFileSync('public/world/manifest.json', 'utf8')).min_speed as Record<string, number[]>, by = new Map(Object.entries(tags).flatMap(([v, l]) => l.map(e => [e, +v] as [number, number]))); expect(by.size).toBeGreaterThan(900); for (const v of new Set(by.values())) expect(MINS).toContain(v);
+  let blue = 0; for (const [x, y] of [[-17, -20], [-5, -7]]) {
+    const w = await loadWorld(square(x - 1, y - 1, x + 1, y + 1)), t = w.tiles.get(`${x}_${y}`)!, plain = layoutLimits(w, t); w.minSpeed = by; const signs = layoutLimits(w, t); expect(signs.length).toBe(plain.length);
+    signs.forEach((b, i) => { expect(b.min).toBe(by.get(b.edge)); expect([b.x, b.y]).toEqual([plain[i].x, plain[i].y]); if (!b.min) { expect(b.up).toBe(plain[i].up); return; } blue++; if (b.mount !== Mount.CEILING) expect(b.up - b.size * (.53 + MIN_SIZE), 'free height below the blue disc').toBeGreaterThan(2.2); });
+    if (x === -5) expect(signs.some(b => b.min && b.y > -7000)).toBe(false); // no tag near Business Bay
+  }
+  expect(blue).toBeGreaterThan(5);
 });

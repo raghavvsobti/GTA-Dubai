@@ -9,9 +9,9 @@ import { plain } from './street';
 
 /** Facade kinds of ./models/sights/metro.ts: 0 plain, 110 gold panels, 114 glass with a lit hall, 115 viaduct concrete. */
 const K = { plain: 0, gold: 110, glass: 114, conc: 115, lamp: 11 } as const;
-const col = (h: number) => new THREE.Color(h).toArray() as [number, number, number], CONC = col(0xd9d4c9), DARK = col(0x6d675e), STEEL = col(0x8c8f90), WHITE = col(0xdfe0dc), GOLD = col(0xb98f4a), GLASS = col(0x8e9a9c), BED = col(0xa39c8f), SLAB = col(0x8b8a86), LAMP = col(0xfff0d2), RAILC = col(0x9b9da0);
+const col = (h: number) => new THREE.Color(h).toArray() as [number, number, number], CONC = col(0xb5b8b6), DARK = col(0x6d675e), STEEL = col(0x8c8f90), WHITE = col(0xdfe0dc), GOLD = col(0xb98f4a), GLASS = col(0x8e9a9c), BED = col(0xa39c8f), SLAB = col(0x8b8a86), LAMP = col(0xfff0d2), RAILC = col(0x9b9da0);
 type V3 = [number, number, number]; type Style = [colour: V3, rough: number, metal: number, kind: number];
-const S = { conc: [CONC, .86, 0, K.conc], floor: [DARK, .95, 0, K.plain], bed: [BED, .92, 0, K.plain], slab: [SLAB, .9, 0, K.plain], steel: [STEEL, .4, .7, K.plain], rail: [RAILC, .3, .85, K.plain], white: [WHITE, .42, .25, K.plain], gold: [GOLD, .34, .72, K.gold], glass: [GLASS, .4, .4, K.glass], lamp: [LAMP, .3, 0, K.lamp] } satisfies Record<string, Style>;
+const S = { conc: [CONC, .86, 0, K.conc], floor: [DARK, .95, 0, K.plain], bed: [BED, .92, 0, K.plain], slab: [SLAB, .9, 0, K.plain], steel: [STEEL, .4, .7, K.plain], hand: [col(0x3b3e40), .5, .4, K.plain], rail: [RAILC, .3, .85, K.plain], white: [WHITE, .42, .25, K.plain], gold: [GOLD, .34, .72, K.gold], glass: [GLASS, .4, .4, K.glass], lamp: [LAMP, .3, 0, K.lamp] } satisfies Record<string, Style>;
 
 /** Collects quads with the attributes of the landmark material. Scene axes: x east, y up, z south. */
 export class Mesher {
@@ -51,7 +51,9 @@ export function girder(m: Mesher, N: Node[], ox: number, oy: number, near: boole
     sweep(m, N, ox, oy, n => [[c(n) + e * 1.42 + .09, -.17], [c(n) + e * 1.42 + .09, .16], [c(n) + e * 1.42 - .09, .16], [c(n) + e * 1.42 - .09, -.17]].reverse() as [number, number][], S.white); // cover of the power rail
   }
   // railing on the parapet
-  for (const e of [1, -1]) { const at = (n: Node) => e * (half(n.w) - .15); for (const h of [.42, .84]) sweep(m, N, ox, oy, n => { const c = at(n), t = wall(n) + h; return [[c + .025, t - .025], [c + .025, t + .025], [c - .025, t + .025], [c - .025, t - .025]].reverse() as [number, number][]; }, S.steel, true); for (const n of N) { const c = at(n), M = new THREE.Matrix4().makeRotationY(Math.atan2(-n.lx, n.ly)).setPosition(n.x + n.lx * c - ox, n.z + wall(n) + .42, -(n.y + n.ly * c - oy)); m.box(M, .06, .84, .06, S.steel); } }
+  for (const e of [1, -1]) { const at = (n: Node) => e * (half(n.w) - .15); for (const h of [.42, .84]) sweep(m, N, ox, oy, n => { const c = at(n), t = wall(n) + h; return [[c + .035, t - .035], [c + .035, t + .035], [c - .035, t + .035], [c - .035, t - .035]].reverse() as [number, number][]; }, S.hand, true);
+    // A post every 2.4 m or so, dark like the tubes, as in picture 1637366425.
+    for (let i = 1; i < N.length; i++) { const a = N[i - 1], b = N[i], k = Math.max(1, Math.round(Math.hypot(b.x - a.x, b.y - a.y) / 2.4)); for (let j = 0; j < k; j++) { const u = j / k, L = (p: number, q: number) => p + (q - p) * u, lx = L(a.lx, b.lx), ly = L(a.ly, b.ly), c = L(at(a), at(b)); m.box(new THREE.Matrix4().makeRotationY(Math.atan2(-lx, ly)).setPosition(L(a.x, b.x) + lx * c - ox, L(a.z + wall(a), b.z + wall(b)) + .42, -(L(a.y, b.y) + ly * c - oy)), .1, .84, .05, S.hand); } } }
 }
 /** The frame over the track where it goes below the ground, over the last 6 m of the ramp. */
 function portal(m: Mesher, n: Node, dir: number, ox: number, oy: number) { const H = half(n.w) + .5, h = Math.atan2(-n.lx, n.ly), M = new THREE.Matrix4().makeRotationY(h), back = dir * 3; M.setPosition(n.x + n.ly * back - ox, n.g + .3, -(n.y - n.lx * back - oy)); m.box(M, 6, 2.8, H * 2, S.conc); }
@@ -93,7 +95,7 @@ export class Transit {
     const shaft = (x: number, y: number, g: number, top: number, rad: number, h: number, deep = rad) => { if (top > g) put(0, x, y, g - 1, h, rad, top - g + 1, deep); };
     for (const p of r.piers) {
       const [x, y, z, h, k, a, b, g] = p as Pier; if (Math.abs(x - cx) > R || Math.abs(y - cy) > R || !T.has(`${Math.floor(x / 1000)}_${Math.floor(y / 1000)}`)) continue; const lx = -Math.sin(h), ly = Math.cos(h);
-      if (k === 1) { const w = half(a); shaft(x + lx * b, y + ly * b, g, z - 3.9, .98, h); put(Math.hypot(x - cx, y - cy) < 150 && n[3] < 36 ? 3 : 1, x + lx * b, y + ly * b, z - 2.3, h, 1, Math.min(1.75, Math.max(.6, z - 2.3 - g)), (w - 1 + Math.abs(b)) / 2.6); }
+      if (k === 1) { const w = half(a); shaft(x + lx * b, y + ly * b, g, z - 3.9, .98, h); put(Math.hypot(x - cx, y - cy) < 150 && n[3] < 36 ? 3 : 1, x + lx * b, y + ly * b, z - 2.3, h, 1.2, Math.min(2.3, Math.max(.6, z - 2.3 - g)), (w - 1 + Math.abs(b)) / 2.6 * 1.2); }
       else if (k === 4) { shaft(x + lx * b, y + ly * b, g, z - 6.4, 1.15, h); put(1, x + lx * b, y + ly * b, z - 4.95, h, 1.5, Math.min(1.9, Math.max(.4, z - 5 - g)), 1.7); }
       else if (k === 2) { shaft(x + lx * b, y + ly * b, g, z - 2.4, .62, h, .85); put(1, x + lx * b, y + ly * b, z - 1.5, h, .55, 1.15, Math.max(.4, (a / 2 + .7 + Math.abs(b)) / 2.6)); }
       else { const mid = (a - b) / 2; for (const o of [a, -b]) shaft(x + lx * o, y + ly * o, g, z - 2.4, .95, h); put(2, x + lx * mid, y + ly * mid, z - 3.2, h, 2.1, 1.8, a + b + 2.6); }

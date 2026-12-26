@@ -1,3 +1,4 @@
+import { halfAt } from './tapers';
 import type { RoadGraph } from './graph';
 import { Cls, EF, type Edge } from './types';
 import { angle, type World } from './world';
@@ -31,6 +32,8 @@ export type MastRow = keyof typeof MASTS;
 /** Places where a picture shows concrete instead of steel: photo, x, y, metres each way, side of travel, direction of travel in degrees from north. */
 const CONCRETE: readonly [photo: number, x: number, y: number, r: number, side: 1 | -1, to: number][] = [
   [1704649865, 4226, -2205, 260, 1, 232], [1740060345, 8079, -12203, 260, 1, 28], [1679114745, -2189, -20584, 260, -1, 82], [1541055737, -3550, -8813, 220, -1, 41], [1695815385, -7300, -8400, 200, 1, 221], [1834522793, -5300, -7300, 160, -1, 40],
+  // the wall on the right before Business Bay
+  [1834522793, -3930, -5830, 190, 1, 39],
   // beside metro stations, where the hall stands close to the road. At DMCC (1483111593) it is a steel rail
   [1483116361, -11040, -14410, 110, 1, 51], [1695707705, -7230, -9890, 110, 1, 24], [1487499609, -4030, -5950, 110, 1, 40], [1448024153, -1540, -2220, 90, 1, 32],
 ];
@@ -41,8 +44,8 @@ export const railed = (e: Edge) => !!(e.flags & EF.ONEWAY) && !(e.flags & (EF.TU
 /** A road on a bridge or a ramp carries precast walls. */
 export const decked = (e: Edge) => e.cls <= Cls.UNCLASSIFIED && !(e.flags & (EF.TUNNEL | EF.COVERED | EF.CLOSED)) && e.o.some(v => v > .3);
 const bears = (e: Edge) => railed(e) || decked(e);
-/** The deck is this thick from the road to its underside. */
-export const DECK = 1.5;
+/** Depth of a bridge girder from the road to its underside, by the height of the road above the ground. It keeps 5.5 m free below, and is about 2 m deep where there is room, as in picture 1637366425. */
+export const deckAt = (o: number) => Math.max(1.1, Math.min(2.1, o - 5.5));
 /** Orange posts and white bars between the fast lanes and the lane at a metro station: photo, x, y, metres each way, travel direction from north. */
 const FLEX: readonly [number, number, number, number, number][] = [[1832650825, -15440, -18280, 75, 48]];
 const main = (e: Edge) => railed(e) && !(e.flags & EF.LINK);
@@ -65,7 +68,7 @@ export class Roadside {
   private other(e: Edge, x: number, y: number, o: number, s: number): { d: number; f: Edge | null; opposite: boolean } {
     let d = 99, f: Edge | null = null, opposite = false;
     for (const q of this.w.edgesNear(x, y)) {
-      if (q === e || q.cls >= Cls.TRACK) continue; const p = this.w.project(q, x, y); if (p.over > 1 || Math.abs(p.o - o) > 1.8) continue; const g = Math.abs(p.lat) - q.hw; if (g >= d) continue;
+      if (q === e || q.cls >= Cls.TRACK) continue; const p = this.w.project(q, x, y); if (p.over > 1 || Math.abs(p.o - o) > 1.8) continue; const g = Math.abs(p.lat) - halfAt(q, p.s, p.lat); if (g >= d) continue;
       // The next piece of the same road is not another road.
       if (bears(q) && (q.a === e.b && e.len - s < 9 && p.s < 9 || q.b === e.a && s < 9 && q.len - p.s < 9)) { const t = q.a === e.b ? e.b : e.a; if ((this.w.nodes.get(t)?.length ?? 0) === 2) continue; }
       d = g; f = q; opposite = Math.cos(p.h - this.w.at(e, 1, s, 0).h) < -.5;
@@ -79,12 +82,12 @@ export class Roadside {
     const n = Math.max(1, Math.round(e.len / POST)), step = e.len / n, prev = this.joined(e, false), next = this.joined(e, true);
     const streets = (id: number) => (w.nodes.get(id) ?? []).some(q => !railed(q) && !(q.flags & EF.TUNNEL) && q.cls < Cls.TRACK), a0 = streets(e.a) ? NEAR_JUNCTION : 0, b0 = e.len - (streets(e.b) ? NEAR_JUNCTION : 0), mid = w.at(e, 1, e.len / 2, 0);
     // Where the next piece is wider the rail swings out before the joint.
-    const wide = (s: number) => Math.max(e.hw, prev && prev.hw > e.hw ? e.hw + (prev.hw - e.hw) * Math.max(0, 1 - s / 24) : 0, next && next.hw > e.hw ? e.hw + (next.hw - e.hw) * Math.max(0, 1 - (e.len - s) / 24) : 0);
+    const swing = (s: number) => Math.max(e.hw, prev && prev.hw > e.hw ? e.hw + (prev.hw - e.hw) * Math.max(0, 1 - s / 24) : 0, next && next.hw > e.hw ? e.hw + (next.hw - e.hw) * Math.max(0, 1 - (e.len - s) / 24) : 0), wide = (s: number, side: number) => side < 0 && e.grow ? e.hw : Math.max(halfAt(e, s, side), e.grow && (e.grow[0] || e.grow[2]) ? 0 : swing(s));
     for (const side of [1, -1] as const) {
       let run: number[] = [], from = 0, kind = Side.STEEL; const zone = CONCRETE.some(([, x, y, r, sd, to]) => sd === side && Math.hypot(mid.x - x, mid.y - y) < r + 60 && Math.cos(mid.h - (90 - to) * Math.PI / 180) > .9 && !(e.flags & EF.LINK));
       const end = (k: number) => { const m = run.length / 3; if ((m - 1) * step >= SHORT || m > 1 && from === 0 && k > n) out.rows.push({ kind, side, p: even(run), head: !(from === 0 && prev), tail: !(k > n && next) }); run = []; };
       for (let k = 0; k <= n; k++) {
-        const s = k * step, c = w.at(e, 1, s, 0), W = wide(s); const high = c.o > .3, what = zone || high ? Side.CONCRETE : Side.STEEL; let ok = high ? deck : steel && s >= a0 && s <= b0 && c.o >= -.3, lat = W + OFF;
+        const s = k * step, c = w.at(e, 1, s, 0), W = wide(s, side); const high = c.o > .3, what = zone || high ? Side.CONCRETE : Side.STEEL; let ok = high ? deck : steel && s >= a0 && s <= b0 && c.o >= -.3, lat = W + OFF;
         // Steel ends where the wall of the bridge begins, on the same post.
         if (ok && run.length && what !== kind) { const l = run.slice(-3); end(k); run = l; from = k - 1; } if (ok) kind = what;
         if (ok) {
@@ -100,13 +103,16 @@ export class Roadside {
     return out;
   }
 
-  /** Columns below a bridge: one with a wide head under a ramp, two under a wide deck. They move along the bridge until they stand clear of every road below. The real places are not in the map data. */
+  /** Columns below a bridge: one with a wide head under a narrow ramp, a pair under everything wider. They stand about 30 m apart where the ground below is free of roads, and always in a strip between two roads, such as the median of a motorway. The real places are not in the map data. */
   private piers(e: Edge, out: Verge) {
-    const w = this.w, W = e.hw, two = W > 7.5; for (let s = 14; s < e.len - 8; s += 32) for (const step of [0, 4, -4, 8, -8]) {
-      const at = Math.min(e.len - 4, Math.max(4, s + step)), c = w.at(e, 1, at, 0); if (c.o < 4.5) break; const l: Column[] = [];
-      for (const lat of two ? [-W * .5, W * .5] : [0]) { const p = w.at(e, 1, at, lat), g = w.terrain(p.x, p.y); if (w.edgesNear(p.x, p.y).some(q => { if (q === e) return false; const r = w.project(q, p.x, p.y); return r.over < 2 && Math.abs(r.lat) < q.hw + 1.5 && r.o < c.o - 2; })) break; l.push({ x: p.x, y: p.y, z: w.terrain(c.x, c.y) + c.o - DECK, g, h: c.h, wide: Math.min(7.5, two ? W - 2.2 : 2 * W - 3.6) }); }
-      if (l.length === (two ? 2 : 1)) { out.columns.push(...l); break; }
-    }
+    const w = this.w, W = e.hw, pair = W > 4.4, lats = pair ? [-W * .46, W * .46] : [0], wide = pair ? Math.min(6, W * .7) : Math.min(9, 2 * W - 1.2);
+    const at = (s: number): Column[] | null => {
+      const c = w.at(e, 1, s, 0); if (c.o < 4.2) return null; const l: Column[] = [], z = w.terrain(c.x, c.y) + c.o - deckAt(c.o);
+      for (const lat of lats) { const p = w.at(e, 1, s, lat), g = w.terrain(p.x, p.y); if (z - g < 2.6 || w.edgesNear(p.x, p.y).some(q => { if (q === e) return false; const r = w.project(q, p.x, p.y); return r.over < 2 && Math.abs(r.lat) < halfAt(q, r.s, r.lat) + 1.3 && r.o < c.o - 2; })) return null; l.push({ x: p.x, y: p.y, z, g, h: c.h, wide }); }
+      return l;
+    };
+    const free: [number, number][] = []; let from = -1; for (let s = 6; s <= e.len - 4; s += 2) { const ok = !!at(s); if (ok && from < 0) from = s; if (from >= 0 && (!ok || s + 2 > e.len - 4)) { free.push([from, ok ? s : s - 2]); from = -1; } }
+    let last = -20; for (const [a, b] of free) { const n = Math.max(1, Math.round((b - a) / 30)); for (let i = 0; i < n; i++) { const s = a + (b - a) * (i + .5) / n, l = s - last < 15 ? null : at(s); if (l) { out.columns.push(...l); last = s; } } }
   }
   /** White bars where a ramp leaves or joins, on the paved wedge between the two yellow lines, and beside the metro station of the picture. */
   private paint(e: Edge, out: Verge) {
@@ -114,9 +120,9 @@ export class Roadside {
     for (const end of [false, true]) for (const q of w.nodes.get(end ? e.b : e.a) ?? []) {
       if (q === e || !railed(q) || (end ? q.b : q.a) !== (end ? e.b : e.a) || Math.abs(q.hw - e.hw) < .1 && q.id < e.id || q.hw > e.hw + .1) continue; // the wider road paints
       const far = w.at(e, 1, end ? Math.max(0, e.len - 40) : Math.min(e.len, 40), 0), sd = Math.sign(w.project(q, far.x, far.y).lat) * -1 || 1;
-      for (let d = 6; d < Math.min(e.len, q.len, 160); d += 2.6) { const s = end ? e.len - d : d, a = w.at(e, 1, s, sd * half(e)), p = w.project(q, a.x, a.y), g = -p.lat * sd - half(q); if (p.over > .2 || Math.abs(p.o - a.o) > .4) continue; if (g > e.hw - half(e) + q.hw - half(q) + .2) break; if (g > .7) bar(s, sd * (half(e) + g / 2), g - .35, sd * (end ? 1 : -1) * .7); }
+      for (let d = 6; d < Math.min(e.len, q.len, 160); d += 2.6) { const s = end ? e.len - d : d, a = w.at(e, 1, s, sd * half(e)), p = w.project(q, a.x, a.y), g = -p.lat * sd - half(q); if (p.over > .2 || Math.abs(p.o - a.o) > .4) continue; if (g > e.hw - half(e) + q.hw - half(q) + .2) break; if (g > .7) { bar(s, sd * (half(e) + g / 2), g - .35, sd * (end ? 1 : -1) * .7); /* the row of posts goes on along the wedge of the exit behind the picture */ if (!end && FLEX.some(([, x, y, r]) => Math.hypot(a.x - x, a.y - y) < r + 110)) { const f = w.at(e, 1, s, sd * (half(e) + Math.min(g / 2, .55))); out.flex.push(f.x, f.y, f.z); } } }
     }
-    for (const [, x, y, r, to] of FLEX) { if (e.flags & EF.LINK) continue; const p = w.project(e, x, y); if (Math.abs(p.lat) > 40 || p.d > 40 + r || Math.cos(p.h - (90 - to) * Math.PI / 180) < .9) continue; for (let s = Math.max(2, p.s - r); s < Math.min(e.len - 1, p.s + r); s += 4) { const q = w.at(e, 1, s, half(e) + .55); if (this.other(e, q.x, q.y, q.o, s).d < 1.8) continue; out.flex.push(q.x, q.y, q.z); bar(s + 2, half(e) + 1.1, 1.6, -.7); } }
+    for (const [, x, y, r, to] of FLEX) { if (e.flags & EF.LINK) continue; const p = w.project(e, x, y); if (Math.abs(p.lat) > 40 || p.d > 40 + r || Math.cos(p.h - (90 - to) * Math.PI / 180) < .9) continue; /* the picture shows a post about every 2 m and a bar at every second one */ for (let s = Math.max(2, p.s - r), n = 0; s < Math.min(e.len - 1, p.s + r); s += 2, n++) { const q = w.at(e, 1, s, half(e) + .55); if (this.other(e, q.x, q.y, q.o, s).d < 1.8) continue; out.flex.push(q.x, q.y, q.z); if (n & 1) bar(s, half(e) + 1.1, 1.6, -.7); } }
   }
 
   /** The strip between two carriageways, seen from the one that runs north or east. */
@@ -145,7 +151,7 @@ export class Roadside {
   touchRail(x: number, y: number, z: number, corners: readonly (readonly [number, number])[], reach: number): { nx: number; ny: number; d: number; x: number; y: number } | null {
     let best: { nx: number; ny: number; d: number; x: number; y: number } | null = null;
     for (const e of this.w.edgesNear(x, y)) {
-      if (!railed(e)) continue; const q = this.w.project(e, x, y); if (Math.abs(Math.abs(q.lat) - e.hw - OFF) > reach + 2.5 || q.over > reach + 1) continue;
+      if (!railed(e)) continue; const q = this.w.project(e, x, y); if (Math.abs(Math.abs(q.lat) - halfAt(e, q.s, q.lat) - OFF) > reach + 2.5 || q.over > reach + 1) continue;
       for (const r of this.of(e).rows) { const p = r.p;
         for (let i = 3; i < p.length; i += 3) {
           const ax = p[i - 3], ay = p[i - 2], dx = p[i] - ax, dy = p[i + 1] - ay, l = Math.hypot(dx, dy) || 1e-6, ux = dx / l, uy = dy / l, cx = x - ax, cy = y - ay, f = cx * ux + cy * uy; if (f < -reach || f > l + reach || Math.abs(p[i + 2] - z) > 1.1) continue;
