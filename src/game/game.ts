@@ -22,6 +22,7 @@ import type { Lever } from '../core/vehicle';
 import { RearCam } from '../render/rearcam';
 import { nextStation } from './play/stations';
 import { HOLD, report, talkAt, TIPS } from './play/talk';
+import { ownLook } from '../ui/paints';
 import { pw, whyText } from '../ui/play/words';
 import { RULES } from '../core/rules';
 import { MODELS } from '../core/models';
@@ -79,7 +80,6 @@ type StartOptions = Parameters<GameApi['start']>[0];
 const TAXI = { spec: 'taxi_camry', colour: '#c4161c', damage: 0 }, SCHOOL_CAR = { spec: 'school_car', colour: '#f4f4f2', damage: 0 };
 /** Before the first own car, drives with a licence use the friend's car. The first own car is used and has a dent. */
 /** Paint for a car of Explore mode that is not in the garage. */
-const PAINT = ['#d9dadb', '#1c2430', '#9c1d24', '#1f4f8f', '#f4f4f2', '#3d5a4c', '#b8862b'];
 const FRIEND_CAR = { spec: 'corolla', colour: '#d9dadb', odometer: 0, damage: 0 }, FIRST_CAR = { spec: 'sunny', colour: '#7c8a94', odometer: 96400e3, damage: 18 };
 export const query = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
 /** Test aid: simulation steps per frame. Play always uses one. */
@@ -358,7 +358,7 @@ export class Game implements GameApi {
   private sideStep(dt: number, d: Drive) { const s = this.side; if (!s || s.stop.state !== 'open') return; if (s.t < 6 && (s.t += dt) >= 6) this.note(s.hint, 9); if (s.stop.step(dt, d.car.x, d.car.y, d.car.vx)) { this.note(s.done, 7); this.audio.chime(true); } }
   /** Nothing is counted in this drive: Explore mode, or the look ahead that opens the story. No coach, no fines, no score, no reward. */ private loose = false; private looseSaid = false;
   /** Explore mode has every car of the game. The garage of the story stays as it is. */
-  private anyCar(id?: string) { const own = this.profile.value.cars[this.profile.value.activeCar], k = CARS.find(c => c.id === (id ?? this.lastExplore.car))?.id ?? own?.spec ?? FIRST_CAR.spec; return { spec: k, colour: own?.spec === k ? own.colour : PAINT[CARS.findIndex(c => c.id === k) % PAINT.length], odometer: 0, damage: 0 }; }
+  private anyCar(id?: string) { const cars = this.profile.value.cars, k = CARS.find(c => c.id === (id ?? this.lastExplore.car))?.id ?? cars[this.profile.value.activeCar]?.spec ?? FIRST_CAR.spec; return { spec: k, colour: cars.find(c => c.spec === k)?.colour ?? ownLook(k), odometer: 0, damage: 0 }; }
   private looseNote(ahead: boolean) { const L = this.lang, touch = this.input.kind === 'touch' || this.input.kind === 'tilt' || matchMedia('(pointer: coarse)').matches; if (ahead) this.note(touch ? say('ahead_touch', L) : say('ahead_keys', L, { k: (['throttle', 'left', 'brake', 'right'] as const).map(a => this.key(a).replace('Arrow', '')).join(' ') }), 12); else if (!this.looseSaid) { this.looseSaid = true; this.note(say('explore_rules', L), 12); } }
   private lastExplore: { at?: PlacePoint; car?: string; hour?: number; weather?: Weather } = {}; private pickExplore = false;
   /** The map, to choose where an Explore drive starts: the next start from it is one. */

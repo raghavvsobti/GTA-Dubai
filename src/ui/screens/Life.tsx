@@ -7,12 +7,13 @@ import { CarArt } from '../CarArt';
 import { Icon } from '../icons';
 import { Balance } from '../life/parts';
 import { Stage } from '../Orbit';
+import { carPhoto, ownLook, PAINTS } from '../paints';
 import { usePlay } from '../play/use';
 import { Bar, Btn, Empty, Frame, Sheet, useInRow } from '../parts';
 
 /** Seats of the real car in its usual version for the Gulf. Cars that are not in the list have five. */
 const SEATS: Record<string, number> = { mini: 4, p911: 4, mustang: 4, fortuner: 7, pajero: 7, lc300: 7, lx600: 7, patrol: 8, yukon: 8 };
-const PAINT: [hex: string, name: Key][] = [['#eef1ee', 'col_white'], ['#a9b4b5', 'col_silver'], ['#1c2326', 'col_black'], ['#c9b48a', 'col_sand'], ['#12666a', 'col_teal'], ['#2c5f8a', 'col_blue'], ['#a8322a', 'col_red'], ['#d98e1f', 'col_amber']];
+const PAINT: [hex: string, name: Key][] = PAINTS.map((hex, i) => [hex, (['col_white', 'col_silver', 'col_black', 'col_sand', 'col_teal', 'col_blue', 'col_red', 'col_amber'] as const)[i]]);
 
 function Paints({ value, onPick }: { value: string; onPick: (hex: string) => void }) {
   const { tr } = useUi();
@@ -30,10 +31,10 @@ interface ShowProps { title: Key; car: CarSpec; colour: string; onPaint: (hex: s
 /** The real car stands in the middle of the screen. Its card is at the side, all cars in a row below. */
 function Show({ title, car, colour, onPaint, act, lead, children, foot, strip }: ShowProps) {
   const { tr, tx, fmt } = useUi(), { w } = usePlay();
-  return <Frame title={title} note={<Balance />} act={act} strip={strip} view={<Turn car={car} colour={colour} />} card={<><header><h2>{tx(car.name)}</h2><small>{[tr(`cat_${car.category}`), tr(`drive_${car.drive}`), `${w('g_seats')}: ${fmt.num(SEATS[car.id] ?? 5)}`].join(' · ')}</small></header>{lead}<Bars car={car} />{children}<Paints value={colour} onPick={onPaint} /><p class="show-note">{foot}</p></>} />;
+  return <Frame title={title} note={<Balance />} act={act} strip={strip} view={<Turn car={car} colour={colour} />} card={<><header><h2>{tx(car.name)}</h2><small>{[tr(`cat_${car.category}`), tr(`drive_${car.drive}`), `${w('g_seats')}: ${fmt.num(SEATS[car.id] ?? 5)}`].join(' · ')}</small></header>{lead}<Paints value={colour} onPick={onPaint} /><Bars car={car} />{children}<p class="show-note">{foot}</p></>} />;
 }
 /** One car of the row. The picked one stays in sight. */
-export function CarTile({ car, colour, on, tag, sub, onPick }: { car: CarSpec; colour: string; on: boolean; tag?: preact.ComponentChildren; sub?: string; onPick: () => void }) {
+export function CarTile({ car, colour, on, tag, sub, onPick }: { car: CarSpec; colour?: string; on: boolean; tag?: preact.ComponentChildren; sub?: string; onPick: () => void }) {
   const { tx } = useUi(), box = useInRow(on);
   return <button ref={box} class="car-tile" aria-pressed={on} onClick={onPick}><CarPhoto car={car} colour={colour} />{tag && <span class="tile-tag">{tag}</span>}<b>{tx(car.name)}</b>{sub && <small>{sub}</small>}</button>;
 }
@@ -48,9 +49,9 @@ function Turn({ car, colour }: { car: CarSpec; colour: string }) {
   </div>;
 }
 
-/** Small picture of a car, taken from the game by tools/coverPhoto.mjs --cars. */
-function CarPhoto({ car, colour }: { car: CarSpec; colour: string }) {
-  const [gone, setGone] = useState(false); return gone ? <CarArt category={car.category} colour={colour} /> : <img class="car-photo" src={`./assets/cars/${car.id}.webp`} width={360} height={225} alt="" loading="lazy" decoding="async" onError={() => setGone(true)} />;
+/** The studio picture of a car, from tools/carPhotos.mjs. */
+function CarPhoto({ car, colour }: { car: CarSpec; colour?: string }) {
+  const src = carPhoto(car.id, colour), [gone, setGone] = useState(''); return gone === src ? <CarArt category={car.category} colour={colour ?? '#b9c4c2'} /> : <img class="car-photo car-cut" src={src} width={400} height={250} alt="" loading="lazy" decoding="async" onError={() => setGone(src)} />;
 }
 
 export function Garage() {
@@ -67,10 +68,10 @@ export function Garage() {
 }
 
 export function Showroom() {
-  const { w } = usePlay(), { api, tr, tx, fmt, toast } = useUi(), p = useStore(api.profile), cars = useMemo(() => [...api.cars].sort((a, b) => a.price - b.price), [api]), [id, setId] = useState(cars[0]?.id), [colour, setColour] = useState(PAINT[0][0]), car = cars.find(c => c.id === id);
+  const { w } = usePlay(), { api, tr, tx, fmt, toast } = useUi(), p = useStore(api.profile), cars = useMemo(() => [...api.cars].sort((a, b) => a.price - b.price), [api]), [id, setId] = useState(cars[0]?.id), [colour, setColour] = useState(() => ownLook(cars[0]?.id ?? '')), car = cars.find(c => c.id === id);
   if (!car) return <Sheet title="showroom"><Empty ic="showroom">{tr('loading')}</Empty></Sheet>;
   const short = car.price - p.money, spaces = api.carSpaces(), full = p.cars.length >= spaces, buy = () => toast(tr(api.buyCar(car.id, colour) ? 'bought_car' : 'buy_failed'));
   const act = full ? <Btn look="go" ic="home" onClick={() => api.go('property')}>{w('g_homes')}</Btn> : short > 0 ? <p class="show-short"><Icon n="lock" size={20} />{tr('short_by', { p: fmt.money(short) })}</p> : <Btn look="go" onClick={buy}>{tr('buy_for', { p: fmt.money(car.price) })}</Btn>;
   return <Show title="showroom" car={car} colour={colour} onPaint={setColour} act={act} foot={`${w('g_price_d')}${REAL_NAMES ? ` ${tr('car_names')}` : ''}`}
-    strip={cars.map(c => <CarTile key={c.id} car={c} colour="#b9c4c2" on={c.id === id} sub={fmt.money(c.price)} tag={p.cars.some(o => o.spec === c.id) && <><Icon n="check" size={16} />{tr('owned')}</>} onPick={() => setId(c.id)} />)} lead={<p>{full ? w('g_full', { n: fmt.num(spaces) }) : tx(car.blurb)}</p>} />;
+    strip={cars.map(c => <CarTile key={c.id} car={c} on={c.id === id} sub={fmt.money(c.price)} tag={p.cars.some(o => o.spec === c.id) && <><Icon n="check" size={16} />{tr('owned')}</>} onPick={() => { setId(c.id); setColour(ownLook(c.id)); }} />)} lead={<p>{full ? w('g_full', { n: fmt.num(spaces) }) : tx(car.blurb)}</p>} />;
 }

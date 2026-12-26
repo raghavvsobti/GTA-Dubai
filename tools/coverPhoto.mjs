@@ -1,6 +1,6 @@
 // Takes the first picture of the game (loading, account and first start) from the game itself, and writes it in the sizes for phones and desktops.
 //   NODE_PATH=$(npm root -g) node tools/coverPhoto.mjs [--port 5210] [--only wide,tall] [--tier high] [--try <folder>] [--encode <folder with the PNG files>]
-//   … --cars [--only gclass,p911] takes the small picture of each car for the garage: public/assets/cars/<id>.webp
+// The pictures of the cars for the garage come from tools/carPhotos.mjs.
 // Run it again when cars, streets or light have changed: nothing else has to be edited.
 // --try takes small JPEG pictures of every view in SHOTS and TRIES and writes no game files. --encode makes the game files from PNG files that a run has kept.
 import { spawn } from 'node:child_process';
@@ -34,17 +34,17 @@ async function encode() {
 if (process.argv.includes('--encode')) { await encode(); process.exit(0); }
 
 /** Drawing was off while the streets loaded, so the light from the sky is made now. wet: 0 is a dry road, 1 is rain. */
-const LIGHT = async ({ hour, wet }) => { const S = game.debug.scene; S.renderer.render = window.draw; if (hour) { game.settings.patch({ time: hour }); game.hour = hour; } S.setSky(hour ?? S.hour, S.weather, true); if (wet) { const { env } = await import(performance.getEntriesByType('resource').map(e => e.name).find(n => /render\/materials\.ts/.test(n))); const set = S.setSky.bind(S); env.uWet.value = wet; S.setSky = (...a) => { set(...a); env.uWet.value = wet; }; } };
+const LIGHT = async ({ hour, wet }) => { const S = game.debug.scene; S.renderer.render = window.draw; if (hour) { game.settings.patch({ time: hour }); game.hour = hour; } if (wet) { const set = S.setSky.bind(S); S.setSky = (h, n, w, f) => set(h, n, wet, f); } S.setSky(hour ?? S.hour, S.now, wet ?? 0, true); };
 const { chromium } = createRequire((process.env.NODE_PATH ?? '.').split(':')[0] + '/x.js')('playwright'), up = await fetch(`http://localhost:${port}/index.html`).then(r => r.ok, () => false), vite = up ? null : spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--port', String(port), '--strictPort', '--bypass-lock'], { cwd: ROOT, stdio: 'ignore' }), stop = () => { vite?.kill(); }; process.on('exit', stop); for (const q of ['SIGTERM', 'SIGINT', 'SIGHUP']) process.on(q, () => process.exit(1));
 for (let i = 0; !up && i < 150; i++) { if (await fetch(`http://localhost:${port}/index.html`).then(r => r.ok, () => false)) break; await new Promise(q => setTimeout(q, 200)); }
-mkdirSync(trial || KEEP, { recursive: true }); const cars = process.argv.includes('--cars') ? JSON.parse(readFileSync(join(ROOT, 'data/vehicles.json'), 'utf8')).models.map(m => m.id).filter(id => !only.length || only.includes(id)) : null;
-for (const s of cars ? [SHOTS.card] : [...SHOTS.shots, ...(trial ? SHOTS.tries ?? [] : [])]) {
-  if (!cars && only.length && !only.includes(s.name)) continue; const t0 = Date.now(), tall = s.form === 'tall', [W, H] = cars ? [720, 450] : trial ? tall ? [540, 960] : [1280, 720] : tall ? [1440, 2560] : [2560, 1440];
+mkdirSync(trial || KEEP, { recursive: true });
+for (const s of [...SHOTS.shots, ...(trial ? SHOTS.tries ?? [] : [])]) {
+  if (only.length && !only.includes(s.name)) continue; const t0 = Date.now(), tall = s.form === 'tall', [W, H] = trial ? tall ? [540, 960] : [1280, 720] : tall ? [1440, 2560] : [2560, 1440];
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-dev-shm-usage'] }), p = await b.newPage({ viewport: { width: 320, height: 200 }, deviceScaleFactor: 1 }); p.setDefaultTimeout(600000); p.on('pageerror', e => console.log('PAGE ERROR', e.message.slice(0, 200)));
   try {
     await p.goto(`http://localhost:${port}/index.html?test&fresh&q=${arg('tier', 'high')}&free=${s.near}`); await p.waitForFunction(() => window.game?.screen.value === 'driving'); await p.addStyleTag({ content: '#ui{display:none!important}' });
     const at = await p.evaluate(async s => {
-      const g = game, S = g.debug.scene, w = S.world, d = g.debug.drive, R = S.renderer; window.draw = R.render; R.render = () => {}; g.settings.patch({ time: s.hour, timeFlow: false, density: s.density ?? 'light', reduceMotion: true, camera: 'chase' }); const [ax, ay] = s.aim, [nx, ny] = s.near.split(',').map(Number);
+      const g = game, S = g.debug.scene, w = S.world, d = g.debug.drive, R = S.renderer; window.draw = R.render; R.render = () => {}; g.settings.patch({ time: s.hour, timeFlow: false, weather: 'clear', density: s.density ?? 'light', reduceMotion: true, camera: 'chase' }); const [ax, ay] = s.aim, [nx, ny] = s.near.split(',').map(Number);
       const until = async f => { const t = performance.now(); while (!f() && performance.now() - t < 400000) await new Promise(q => setTimeout(q, 300)); }; await until(() => S.ready(nx, ny, 700));
       let best = null; if (s.at) best = { x: s.at[0], y: s.at[1], h: s.at[2] * Math.PI / 180, z: w.terrain(s.at[0], s.at[1]) }; else for (const e of w.edges.values()) { if (e.cls > 7 || e.len < 30 || e.flags & 8) continue; for (const dir of [1, -1]) { if (dir < 0 && !e.lb) continue; const q = w.at(e, dir, e.len / 2, e.hw * .45), k = Math.hypot(q.x - nx, q.y - ny), br = Math.atan2(ay - q.y, ax - q.x), f = Math.abs(Math.atan2(Math.sin(q.h - br), Math.cos(q.h - br))), v = k + Math.abs(f - (s.turn ?? 2.5)) * 120; if (!best || v < best.v) best = { ...q, v, cls: e.cls }; } }
       const c = d.car; await g.putCar(s.car, s.colour); const z = w.surface(best.x, best.y, best.z).z; const hold = () => { c.place(best.x, best.y, best.h + (s.yaw ?? 0) * Math.PI / 180, z); c.steer = s.steer ?? 0; d.lights = 'low'; d.noReverse = true; const l = d.traffic.agents; for (let i = l.length; i--;) if (Math.hypot(l[i].x - best.x, l[i].y - best.y) < (s.clear ?? 60)) l.splice(i, 1); }; hold(); await until(() => S.ready(best.x, best.y, 700)); setInterval(hold, 200); g.carLocked = true;
@@ -53,13 +53,6 @@ for (const s of cars ? [SHOTS.card] : [...SHOTS.shots, ...(trial ? SHOTS.tries ?
       return { x: best.x | 0, y: best.y | 0, h: Math.round(best.h * 180 / Math.PI), cls: best.cls };
     }, s);
     let old = -1; for (let i = 0; i < 40; i++) { await p.waitForTimeout(1000); const n = await p.evaluate(() => game.debug.actors.sights.stats.loaded * 1e6 + game.debug.scene.stats.tiles); if (n === old && i > 14) break; old = n; }
-    if (cars) {
-      const sharp = createRequire(join(ROOT, 'x.js'))('sharp'), dir = join(ROOT, 'public/assets/cars'); mkdirSync(dir, { recursive: true }); await p.setViewportSize({ width: W, height: H });
-      for (const [i, id] of cars.entries()) {
-        await p.evaluate(async ([id, col]) => { await game.putCar(id, col); await new Promise(q => setTimeout(q, 400)); const S = game.debug.scene; S.renderer.render = window.draw; if (!window.lit) { window.lit = true; S.setSky(S.hour, S.weather, true); } await new Promise(q => { let n = 5; const f = () => n-- ? requestAnimationFrame(f) : q(); f(); }); game.debug.scene.renderer.render = () => {}; }, [id, SHOTS.paint[id] ?? SHOTS.paints[i % SHOTS.paints.length]]);
-        const png = await p.screenshot(), out = join(dir, id + '.webp'); await sharp(png).resize(360, 225).webp({ quality: 74, effort: 6 }).toFile(out); console.log(id, Math.round(statSync(out).size / 1024 * 10) / 10, 'KB');
-      } await b.close(); continue;
-    }
     await p.setViewportSize({ width: W, height: H });
     // More hours give more pictures to choose from. The game takes the one of "hour", the others stay beside it as JPEG.
     for (const [hour, fill] of [...(s.hours ?? []).filter(h => h !== s.hour).map(h => [h]), ...(trial ? s.fills ?? [] : []).map(f => [s.hour, f]), [s.hour]]) {
@@ -69,4 +62,4 @@ for (const s of cars ? [SHOTS.card] : [...SHOTS.shots, ...(trial ? SHOTS.tries ?
     }
   } catch (e) { console.log(s.name, 'FAILED', e.message.split('\n')[0]); process.exitCode = 1; } await b.close();
 }
-stop(); if (!trial && !cars && !process.exitCode) await encode(); process.exit();
+stop(); if (!trial && !process.exitCode) await encode(); process.exit();

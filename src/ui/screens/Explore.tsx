@@ -36,7 +36,7 @@ export function Explore() {
         <div class="tiles">{shown.map(s => <Tile key={s.n} art={photoOf(s.n)} title={nameIn(s, lang)} sub={s.district} aria-pressed={same(place(s))} onClick={() => pick(same(place(s)) ? null : place(s))} />)}</div>
       </section>
       <div class="x-side">
-        <section class="x-set"><h2>{tr('x_car')}</h2><div class="x-cars">{CARS.map(c => <CarTile key={c.id} car={c} colour={p.cars.find(o => o.spec === c.id)?.colour ?? '#b9c4c2'} on={c.id === car} onPick={() => { last.car = c.id; setCar(c.id); }} />)}</div></section>
+        <section class="x-set"><h2>{tr('x_car')}</h2><div class="x-cars">{CARS.map(c => <CarTile key={c.id} car={c} colour={p.cars.find(o => o.spec === c.id)?.colour} on={c.id === car} onPick={() => { last.car = c.id; setCar(c.id); }} />)}</div></section>
         <section class="x-set"><Slide label={tr('x_time')} value={hour} min={0} max={23.75} step={.25} show={fmt.clock(hour * 3600)} onPick={setHour} />
           <div class="sky" role="radiogroup" aria-label={tr('s_weather')}>{SKIES.map(k => <button key={k} type="button" role="radio" aria-checked={weather === k} onClick={() => setWeather(k)}><Icon n={SKY_ICON[k]} size={24} /><span>{tr(`weather_${k}`)}</span></button>)}</div></section>
         <p class="x-gives">{tr('x_gives')}</p>
