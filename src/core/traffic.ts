@@ -35,6 +35,7 @@ const RATE = { empty: 0, light: .3, normal: .62, peak: 1, jam: 1.5 } as const;
 
 /** Local microsimulation: IDM following, gap-checked lane changes, junctions entered only when the way through is free, signals, merges and pedestrians. Everything here is simulated, never live data. */
 export class Traffic {
+  /** What rain, fog and sand do to the drivers: share of speed they take off, seconds of distance they add. */ air = { slow: 0, gap: 0 };
   agents: Agent[] = []; events: HazardEvent[] = []; density: keyof typeof RATE = 'normal'; /** road names in the order of Edge.name: with them, and the hour and weekday (0 Sunday) of the game, trucks keep out of roads where they are banned */ names: readonly (readonly string[])[] | null = null; clock = { hour: 12, day: 2 }; /** cars at the busiest hour, see RATE */ max = 80; /** people on foot near you */ people = 60; radius = 360; mistakes = .4; readonly ways: Ways; readonly walkers: Walkers; private began = false;
   private lanes = new Map<number, Agent[]>(); private grid = new Map<number, Agent[]>(); private seq = 0; private t = 0; private emergencyT = 70; private live = new Map<number, { a: Agent; c: Claim }[]>(); private queue = new Map<number, { a: Agent; c: Claim }[]>(); private xing = new Map<number, Ped[]>();
   private rnd: () => number;
@@ -107,12 +108,13 @@ export class Traffic {
   }
   /** Plans on until the path is H metres long. Keeps to `feed`, the plan from before, as far as the lane allows it. */
   private grow(a: Agent, H: number, feed?: Step[], had?: Claim[]) {
-    const T = a.tail; while (T.at - a.odo < H && a.path.length < 40) {
-      const { e, d, l } = T, M = this.ways.moves(e, d); if (!M.length) return; let m: Move | undefined;
+    const T = a.tail, bare = !a.path.length; while (T.at - a.odo < H && a.path.length < 40) {
+      const { e, d, l } = T, M = this.ways.moves(e, d); if (!M.length) break; let m: Move | undefined;
       if (feed?.length) { const F = feed; m = M.find(q => (q.ok[l] || e === a.edge) && q.hops.every((s, i) => F[i]?.edge === s.edge && F[i].dir === s.dir)); feed = m ? F.slice(m.hops.length) : undefined; } m ??= this.pick(a, M, e, l, T.at - a.odo);
       const z = this.ways.zoneAt(e, d); if (z) { const hold = this.ways.hold(e, d), w = this.ways.way(e, d, l, m.hops, z, hold, a.len, a.wid, a.rear?.len), start = T.at - hold - a.len / 2; a.claims.push({ e, d, w, sig: this.ways.main(e, d) ?? null, start, go: !!had?.some(c => c.go && c.w === w && Math.abs(c.start - start) < 3), soft: true, why: '', by: null, at: this.t, not: 0, since: Infinity }); }
       for (const s of m.hops) { a.path.push(s); T.l = this.ways.hop(T.e, T.d, T.l, s); T.e = s.edge; T.d = s.dir; T.at += s.edge.len; }
     }
+    if (bare && a.path.length) this.settle(a); /* a long road is entered before the plan for its end is made */
   }
   /** Plans again from this road on, after a lane change or when the lane does not fit the plan. */
   private route(a: Agent, keep: boolean) { const feed = keep ? a.path : undefined, had = a.claims; a.path = []; a.claims = had.filter(c => c.go && c.start <= a.odo); a.tail = { e: a.edge, d: a.dir, l: a.lane, at: a.odo + a.edge.len - a.s }; this.grow(a, 60 + a.v * 2, feed, had); this.settle(a); }
@@ -269,13 +271,13 @@ export class Traffic {
   private turnNo = 0;
   private rests(a: Agent, p: PlayerState) { return a.v === 0 && a.wait > 1.5 && (this.turnNo + a.id & 3) !== 0 && a.a < .2 && a.back <= 0 && a.give <= 0 && a.free <= 0 && a.slip <= 0 && a.squeeze <= 0 && a.hold <= 0 && a.crashed <= 0 && a.x < 1e8 && Math.abs(a.x - p.x) + Math.abs(a.y - p.y) > 25; }
   private drive(a: Agent, dt: number, p: PlayerState) {
-    const e = a.edge, L = e.len, w = this.w, half = a.len / 2, left = L - a.s; let v0 = this.limit(e) * a.f; if (a.kind === 'cyclist') v0 = Math.min(v0, 5.2); if (a.siren) v0 *= 1.25; const H = 50 + a.v * 2 + a.v * a.v / 3; if (a.tail.at - a.odo < H) this.grow(a, H + 20); else if (!a.path.length && left < 280) this.grow(a, left + 5);
+    const e = a.edge, L = e.len, w = this.w, half = a.len / 2, left = L - a.s; let v0 = this.limit(e) * a.f * (1 - this.air.slow); if (a.kind === 'cyclist') v0 = Math.min(v0, 5.2); if (a.siren) v0 *= 1.25; const H = 50 + a.v * 2 + a.v * a.v / 3; if (a.tail.at - a.odo < H) this.grow(a, H + 20); else if (!a.path.length && left < 280) this.grow(a, left + 5);
     // In the wrong lane close to the junction: go where this lane leads.
     if (a.ok && !a.ok[a.lane] && a.fixed !== e && left < 24 + a.v * 2 && !a.changing) { a.fixed = e; this.route(a, false); }
     // Slow for bends and turns ahead.
-    for (let i = 0, far = left; i < a.path.length && far < H; i++) { const s = a.path[i], t = Math.abs(s.turn); if (t > .3) { const vt = t > 1 ? 5.2 : 11 - 6 * t; v0 = Math.min(v0, Math.sqrt(vt * vt + 3.4 * Math.max(0, far - 2))); } const nl = Math.max(3, this.limit(s.edge) * (a.kind === 'cyclist' ? 1 : a.f)); if (nl < v0) v0 = Math.min(v0, Math.sqrt(nl * nl + 2.8 * Math.max(0, far))); far += s.edge.len; }
+    for (let i = 0, far = left; i < a.path.length && far < H; i++) { const s = a.path[i], t = Math.abs(s.turn); if (t > .3) { const vt = t > 1 ? 5.2 : 11 - 6 * t; v0 = Math.min(v0, Math.sqrt(vt * vt + 3.4 * Math.max(0, far - 2))); } const nl = Math.max(3, this.limit(s.edge) * (a.kind === 'cyclist' ? 1 : a.f * (1 - this.air.slow))); if (nl < v0) v0 = Math.min(v0, Math.sqrt(nl * nl + 2.8 * Math.max(0, far))); far += s.edge.len; }
     const c0 = this.ways.pose(e, a.dir, a.s, a.lat), c1 = this.ways.pose(e, a.dir, Math.min(L, a.s + 12), a.lat), bend = Math.abs(angle(c1.h - c0.h)); if (bend > .12) v0 = Math.min(v0, Math.sqrt(2.6 * 12 / bend));
-    const idm = (gap: number, vl: number) => { const s0 = 2.2 + a.len * .02, dv = a.v - vl, st = s0 + Math.max(0, a.v * a.T + a.v * dv / (2 * Math.sqrt(a.am * 2.2))); return -a.am * (st / Math.max(gap, .4)) ** 2; };
+    const idm = (gap: number, vl: number) => { const s0 = 2.2 + a.len * .02, dv = a.v - vl, st = s0 + Math.max(0, a.v * (a.T + this.air.gap) + a.v * dv / (2 * Math.sqrt(a.am * 2.2))); return -a.am * (st / Math.max(gap, .4)) ** 2; };
     const lead = this.ahead(e, a.dir, a.lane, a.s, a, a.path, p, 25 + a.v * 4.5); let acc = Infinity; if (lead) acc = a.am + idm(lead.gap - half - (lead.o ? 0 : this.keep(a)), lead.v);
     // Junctions ahead, one after the other. A light that changes takes the permission back while there is room to stop.
     const mg = this.merge(a, half, p, idm); acc = Math.min(acc, mg[0]); let stop = mg[1]; a.due = false; while (a.claims.length && a.claims[0].go && a.odo - a.claims[0].start > a.claims[0].w.n) a.claims.shift(); const calm = a.v * a.v / 3.2 + a.v * 1.2 + 6;
@@ -377,7 +379,7 @@ export class Traffic {
   private changeLane(a: Agent, dt: number, p: PlayerState, lead: Lead | null, v0: number) {
     a.cool -= dt; const n = lanesOf(a.edge, a.dir), left = a.edge.len - a.s; if (a.changing || a.cool > 0 || n < 2) return; const c0 = a.claims[0]; if (c0 && (c0.go ? c0.start - a.odo < 8 + a.v : c0.start - a.odo < 3) || a.s < a.len / 2 || left < 12) return; let to = a.lane;
     // Someone stands in the lane and will not move: go round.
-    const round = !this.inR && lead && !lead.o && lead.v < .3 && a.wait > 3 && lead.gap < 14;
+    const round = lead && (a.siren ? lead.v < 4 && lead.gap < 35 : !this.inR && !lead.o && lead.v < .3 && a.wait > 3 && lead.gap < 14); /* with a siren at once */
     if (a.target !== a.lane && a.target < n) to = a.lane + Math.sign(a.target - a.lane); else if (round || lead && lead.v < v0 * .75 && lead.gap < 45 && left > 90 && a.len < 7 && !a.rear) { let bg = lead.gap + 12; for (const l of [a.lane - 1, a.lane + 1]) if (l >= 0 && l < n && (round || !a.ok || a.ok[l])) { const q = this.ahead(a.edge, a.dir, l, a.s, a, a.path, p, 90), g = q ? q.gap : 90; if (g > bg) { bg = g; to = l; } } }
     // Player proximity can trigger a deliberate mistake, used to train hazard awareness.
     const dp = p.pos && p.pos.edge === a.edge && p.pos.dir === a.dir ? a.s - p.pos.s : 0; let bad = false; if (to === a.lane && this.mistakes > 0 && dp > 9 && dp < 30 && p.v > 9 && dp - a.len > (p.v - a.v) * 2.6 && a.v > 5 && p.pos!.lane >= 0 && Math.abs(p.pos!.lane - a.lane) === 1 && this.rnd() < this.mistakes * dt * .06) { to = p.pos!.lane; bad = true; }

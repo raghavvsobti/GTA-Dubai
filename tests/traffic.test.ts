@@ -70,6 +70,11 @@ describe('what drives and walks here', async () => {
       expect(Math.max(...tr.agents.filter(a => a.claims[0] && !a.claims[0].sig && a.claims[0].start - a.odo < 3).map(a => a.wait), 0)).toBeLessThan(60);
     }
   }, 240000);
+  test('on a long motorway piece before a fork everybody takes the road its lane leads to', async () => {
+    const { tr, w, p } = await scene(-3720, -5570, CARS, 0, true); let n = 0; const wrong: string[] = [];
+    for (let i = 0; i < 2700; i++) { const was = tr.agents.map(a => ({ a, e: a.edge, d: a.dir, l: a.lane })); tr.step(1 / 30, p); for (const { a, e, d, l } of was) if (a.edge !== e && !a.tow && e.len > 280 && a.x < 1e8) { const m = tr.ways.moves(e, d).find(q => q.hops[0].edge === a.edge); if (!m || tr.ways.moves(e, d).length < 2) continue; n++; if (m.ok[l] === false) wrong.push(`${a.kind} ${a.id} from lane ${l} of ${e.id} to ${a.edge.id}`); } }
+    void w; expect(n).toBeGreaterThan(20); expect(wrong).toEqual([]);
+  }, 120000);
   test('130 cars and 150 people take less than 1.5 ms of work a step', async () => {
     const s = await scene(260, 900, Math.round(130 / .62), 150); step(s.tr, s.p, 300); const c = process.cpuUsage(); step(s.tr, s.p, 1800); const u = process.cpuUsage(c); expect(s.tr.agents.length).toBeGreaterThan(120); expect((u.user + u.system) / 1000 / 1800).toBeLessThan(1.5);
   }, 120000);

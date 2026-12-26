@@ -16,12 +16,12 @@ The high quality setting has up to 160 vehicles and 110 people. Normal density u
 ## Drivers
 
 - **Following.** Intelligent Driver Model, with a personal speed, headway and acceleration for each driver.
-- **Lane changes.** For the next turn, to pass, or to give way to a siren. The driver checks the gap first and signals.
+- **Lane changes.** For the next turn, to pass, or to give way to a siren. The driver checks the gap first and signals. One lane takes a little over three seconds. An ambulance or police car goes round who stands in front of it as soon as the lane beside is free.
 - **Junctions.** A car enters only when its whole way through is free, with room to stand behind the junction. It keeps the way until its tail has left. A car that waits before one junction holds no other junction after it. Somebody who stands clear of its way does not hold it up.
 - **Priority.** The light, then roundabout traffic, then the bigger road. A car that waited long at the line goes next. If it cannot use its turn within 12 seconds, the others go on for a while.
-- **Merges.** The driver on the joining lane waits for a gap. After 12 seconds others let it in.
+- **Merges.** The driver on the joining lane waits for a gap. After 12 seconds a car on the bigger road slows down and lets one in, with 2 m/s² of braking at most and never on a motorway.
 - **Corners.** A car turns where the line of its old lane meets the line of its new one, so it does not jump at the joint of two roads. Before a fork only the lanes beside an exit may take it.
-- **Rings.** Each standing car knows whom it waits for. Once a second the simulation looks for cars that wait for each other in a ring. One with a free path goes first. If nobody has one, a car backs up, or first the queue behind it, the last car first. No car vanishes in your view.
+- **Rings.** Each standing car knows whom it waits for. Once a second the simulation looks for cars that wait for each other in a ring. One with a free path goes first. If nobody has one, a car backs up, or first the queue behind it, the last car first. The first car of a queue that has stood for 20 seconds with nothing to wait for goes too. No car vanishes in your view.
 
 ## You and the others
 
