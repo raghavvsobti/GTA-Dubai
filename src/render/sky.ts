@@ -51,6 +51,8 @@ export function skyState(deg: number, now: Pick<Now, 'from' | 'to' | 'k' | 'wind
   const fogSun = sun.clone().multiplyScalar(s * .10 * (1 + 1.3 * warm)), p = w.pale * day; return { zenith, horizon, sun, sunI: s, exposure: (a[5] + (b[5] - a[5]) * u) * (1 + (w.expo - 1) * day), fog: w.fog + w.fogDay * day, /* towers fade by day, nights stay as they are */ ground, night, fogSun, clear: 1 - w.mix, air: [1 + .3 * p, 1 + .6 * p, 4.2 - 1.6 * p], lamps, light: lux + .02, cloudSun, cloudSky, cloudLow, cloudHaze: .000016 + w.fog * .10 + w.fogDay * .04, dust: w.dust, layer: w };
 }
 const C = () => ({ value: new THREE.Color() });
+/** Draw order of the sky: last of the solid things. The mirror of the water finds the sky by it. */
+export const SKY_ORDER = 60;
 export const skyU = { uZen: C(), uHor: C(), uSunC: C(), uGnd: C(), uCSun: C(), uCSky: C(), uCLow: C(), uCHaze: { value: 0 }, uSunV: { value: new THREE.Vector3(0, 1, 0) }, uMoon: { value: new THREE.Vector4(0, 1, 0, 0) }, uClear: { value: 1 }, uAir: { value: new THREE.Vector3(1, 1, 4.2) }, /** direction of a flash, and its power */ uFlash: { value: new THREE.Vector4(0, 0, 1, 0) }, uBolt: { value: 0 }, uPa: { value: null as THREE.Texture | null }, uPb: { value: null as THREE.Texture | null }, uPk: { value: 0 }, uPOn: { value: 0 }, uNight: env.uNight };
 export function applySky(s: SkyState, dir: THREE.Vector3) { const u = skyU; u.uZen.value.copy(s.zenith); u.uHor.value.copy(s.horizon); u.uSunC.value.copy(s.sun).multiplyScalar(s.sunI); u.uGnd.value.copy(s.ground); u.uCSun.value.copy(s.cloudSun); u.uCSky.value.copy(s.cloudSky); u.uCLow.value.copy(s.cloudLow); u.uCHaze.value = s.cloudHaze; u.uSunV.value.copy(dir); u.uClear.value = s.clear; u.uAir.value.set(...s.air); env.uFogSun.value.copy(s.fogSun); }
 

@@ -8,7 +8,7 @@ import { World } from '../core/world';
 import { steady, type Now } from '../game/sky/weather';
 import { Clouds } from './clouds';
 import { env, makeMaterials, type Materials } from './materials';
-import { applySky, skyMaterial, skyState, skyU, starField, type SkyState } from './sky';
+import { applySky, SKY_ORDER, skyMaterial, skyState, skyU, starField, type SkyState } from './sky';
 import type { Geo, TileMeshes } from './mesh';
 import { BIG_SHADOW, Sun } from './sun';
 
@@ -49,7 +49,7 @@ export class Scene3 {
     this.mats = makeMaterials(tier.name === 'low' ? 1 : 2); if (this.mats.decal.map) this.mats.decal.map.anisotropy = tier.aniso;
     this.pm = new THREE.PMREMGenerator(this.renderer);
     this.sky.scale.setScalar(12000); this.sun = new Sun(this.scene); this.scene.add(this.sky, this.hemi, this.root);
-    this.scene.add(this.stars); this.sky.material.dispose(); this.sky.geometry.dispose(); this.sky.material = skyMaterial(); (this.sky as THREE.Mesh).geometry = new THREE.IcosahedronGeometry(1, 5); this.sky.renderOrder = 60; /* last of the solid things, so hidden sky costs nothing */ this.sky.frustumCulled = false; const ref = new THREE.Mesh(this.sky.geometry, skyMaterial(true)); ref.scale.setScalar(12000); ref.frustumCulled = false; this.envScene.add(ref);
+    this.scene.add(this.stars); this.sky.material.dispose(); this.sky.geometry.dispose(); this.sky.material = skyMaterial(); (this.sky as THREE.Mesh).geometry = new THREE.IcosahedronGeometry(1, 5); this.sky.renderOrder = SKY_ORDER; /* last of the solid things, so hidden sky costs nothing */ this.sky.frustumCulled = false; const ref = new THREE.Mesh(this.sky.geometry, skyMaterial(true)); ref.scale.setScalar(12000); ref.frustumCulled = false; this.envScene.add(ref);
     this.clouds = new Clouds(this.renderer, { a: skyU.uPa, b: skyU.uPb, k: skyU.uPk, on: skyU.uPOn }); void this.clouds.load(new URL(`${import.meta.env.BASE_URL}assets/far/clouds.webp`, document.baseURI).href).then(() => { this.baked = null; }).catch(e => console.warn('clouds', e));
     this.scene.fog = new THREE.FogExp2(0xc8d2d8, .00018);
     const n = Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 4) - 2));

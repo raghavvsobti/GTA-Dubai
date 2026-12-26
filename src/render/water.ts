@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Tile } from '../core/types';
 import type { Scene3 } from './scene';
 import { BIG_SHADOW } from './sun';
+import { SKY_ORDER } from './sky';
 
 /**
  * Open water, near and far: two wave layers from art/textures/make_water.py, the sky, the city and the lamps mirrored in them, colour from Sentinel-2, foam and wet sand at the shore.
@@ -156,7 +157,7 @@ export class WaterSystem {
     const s = this.s, cam = s.camera, on = s.tier.mirrors && this.near, h = on ? cam.position.y - this.near!.z : 0, k = on ? Math.min(1, Math.max(0, (600 - this.near!.d) / 200)) * Math.min(1, Math.max(0, (260 - h) / 80)) : 0; waterU.uMirOn.value = h > .15 ? k : 0;
     if (!waterU.uMirOn.value) { if (this.rt && !on) { this.rt.dispose(); this.rt = null; } return; } if (s.tier.name === 'high' && this.rt && this.tick % 2) return;
     const r = s.renderer, z = this.near!.z, size = r.getDrawingBufferSize(new THREE.Vector2()), w = Math.min(s.tier.name === 'ultra' ? 1600 : 1024, Math.round(size.x / 2)), q = Math.round(w * size.y / size.x), e = this.eye; if (!this.rt) this.rt = new THREE.WebGLRenderTarget(w, q, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); else if (this.rt.width !== w || this.rt.height !== q) this.rt.setSize(w, q);
-    if (performance.now() - this.lit > 1500) { this.lit = performance.now(); s.scene.traverse(o => { if ((o as THREE.Light).isLight || o.renderOrder === -10 || (o as THREE.Points).isPoints && o.parent === s.scene) o.layers.enable(BIG_SHADOW); }); }
+    if (performance.now() - this.lit > 1500) { this.lit = performance.now(); s.scene.traverse(o => { if ((o as THREE.Light).isLight || o.renderOrder === SKY_ORDER || (o as THREE.Points).isPoints && o.parent === s.scene) o.layers.enable(BIG_SHADOW); }); }
     const dir = cam.getWorldDirection(new THREE.Vector3()), up = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.getWorldQuaternion(new THREE.Quaternion())), at = cam.getWorldPosition(new THREE.Vector3()); e.position.set(at.x, 2 * z - at.y, at.z); e.up.set(up.x, -up.y, up.z); dir.y *= -1; e.lookAt(e.position.x + dir.x, e.position.y + dir.y, e.position.z + dir.z);
     const tan = Math.tan(cam.fov * Math.PI / 360) / cam.zoom * 1.22; e.fov = Math.atan(tan) * 360 / Math.PI; e.aspect = cam.aspect; e.near = .5; e.far = cam.far; e.layers.set(BIG_SHADOW); e.updateProjectionMatrix(); e.updateMatrixWorld();
     const old = r.getRenderTarget(), auto = r.shadowMap.autoUpdate, clear = r.autoClear, tone = r.toneMapping; r.shadowMap.autoUpdate = false; r.autoClear = true; r.toneMapping = THREE.NoToneMapping; r.setRenderTarget(this.rt); r.render(s.scene, e); r.setRenderTarget(old); r.shadowMap.autoUpdate = auto; r.autoClear = clear; r.toneMapping = tone;
