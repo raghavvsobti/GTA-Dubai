@@ -429,11 +429,22 @@ def finish(rid, box, mark, range=4., exposure=1., bloom=0., env=1., key=None, li
     SC.frame_set(-20)
     for n, m in REST.items(): bpy.data.objects[n].matrix_world = m  # the file shows things as they stand before the first step
     _only(*done, *EMPTIES); raw = f'{OUT}/{rid}_raw.glb'; bpy.ops.export_scene.gltf(filepath=raw, export_format='GLB', use_selection=True, export_extras=True, export_apply=False, export_yup=True, export_materials='EXPORT', export_image_format='NONE', export_cameras=False, export_lights=False, export_animations=True, export_animation_mode='NLA_TRACKS', export_merge_animation='NLA_TRACK', export_normals=True, export_tangents=False, export_attributes=False)
+    _rest(raw)
     import shutil; os.makedirs(f'{ASSETS}/models', exist_ok=True)
     tmp = f'{ROOT}/.rooms_pack_{rid}.mjs'; shutil.copy(f'{ROOT}/pipeline/blender/rooms_pack.mjs', tmp)
     try: print(subprocess.run(['node', tmp, raw, f'{ASSETS}/models/room_{rid}.glb'], cwd=ROOT, check=True, capture_output=True, text=True).stdout)
     finally: os.remove(tmp)
     size = [round(box[k + 3] - box[k], 3) for k in (0, 1, 2)]; log('done, put this into src/core/roomSize.ts:', f"'{rid}': {size}"); sys.stdout.flush(); os._exit(0)  # bpy sometimes hangs on the way out
+
+
+def _rest(raw):
+    """Writes where each moving thing stands before the first step. The exporter takes its place from the animation instead."""
+    import struct
+    if not REST: return
+    b = open(raw, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20 + n]); hit = 0
+    for q in j['nodes']:
+        if q.get('name') in REST: t, r, _ = REST[q['name']].decompose(); q['translation'] = [t.x, t.z, -t.y]; q['rotation'] = [r.x, r.z, -r.y, r.w]; hit += 1
+    assert hit == len(REST), f'{hit} of {len(REST)} moving things found'; c = json.dumps(j, separators=(',', ':')).encode(); c += b' ' * (-len(c) % 4); r = b[20 + n:]; open(raw, 'wb').write(b[:8] + struct.pack('<II', 20 + len(c) + len(r), len(c)) + b[16:20] + c + r)
 
 
 def _join_bake(obs):

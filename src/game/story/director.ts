@@ -72,7 +72,8 @@ export class RoomStage implements Show {
     this.light = s.renderer.toneMappingExposure; const m = room.mark; this.want = this.shot('a'); room.cue = step => this.grip(step, false);
     // A full floor is for strong devices. The others see the people next to the talk.
     const most = room.tier === 'low' ? 14 : room.tier === 'medium' ? 24 : 99, near = (e: { x: number; y: number }) => Math.hypot(e.x - m.x, e.y - m.y), others = room.extras.length > most ? [...room.extras].sort((p, q) => near(p) - near(q)).slice(0, most) : room.extras;
-    this.all = [...members, ...(cast ? others.map(e => ({ who: 'extra' as const, pose: e.pose, ...this.local(e), seed: e.seed })) : [])];
+    // A room can say where its people stand at the beginning, for example behind a desk.
+    this.all = [...members.map(m => { const g = room.goes.find(q => q.step === 'start' && q.who === m.who); return g ? { ...m, ...this.local(g), pose: g.pose } : m; }), ...(cast ? others.map(e => ({ who: 'extra' as const, pose: e.pose, ...this.local(e), seed: e.seed })) : [])];
     if (cast) { cast.seats = true; cast.room = room.id; cast.studio?.(s.renderer); cast.set(this.all, m, look); this.soles(); }
   }
   private shot(n: string): RoomShot { return this.room.shots.get(n) ?? this.room.shots.get('a') ?? { eye: [0, 0, 1.6], aim: [1, 0, 1.4], fov: 50 }; }

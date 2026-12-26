@@ -63,7 +63,7 @@ Units are metres, z is up, the floor is z = 0. The game uses the same x, y and z
 | `cam_a`, `cam_b`, `cam_c` | empties at the eye: wide, face of the player, face of the other person. Properties `aim` [x, y, z] and `fov`, vertical degrees on 16:9 |
 | `cam_<step>` | optional close picture while the player does this step |
 | `extra_<n>` | a person who belongs to the room. +x is where they look. Properties `pose` and `seed` |
-| `go_...` | a person takes this place and pose when a step starts, made with `go(step, who, x, y, turn, pose)` |
+| `go_...` | a person takes this place and pose when a step starts (step `start`: from the beginning), made with `go(step, who, x, y, turn, pose)` |
 | `gaze_...` | a person looks at this place while a step runs, made with `gaze(step, who, p)` |
 | `hand_...` | a hand goes there while a step runs, made with `hand(step, side, p, fingers, palm, who)` in the kit. p is the wrist |
 | `act_<step>` | animation clip, plays once on `act('<step>')` |
