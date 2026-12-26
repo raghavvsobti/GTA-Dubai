@@ -22,8 +22,8 @@ interface Air extends CloudAir { mix: number; colour: number[]; share: number; f
 const air = (mix: number, colour: number[], share: number, fog: number, fogDay: number, pale: number, expo: number, cover: number, thick: number, even: number, ice: number, dust = 0): Air => ({ mix, colour, share, fog, fogDay, pale, expo, cover, thick, even, ice, wind: 0, dust });
 const AIR: Record<Weather, Air> = {
   clear: air(0, [.50, .51, .50], 1, .00013, .00023, 1, 1, .11, .1, 0, .24), clouds: air(.02, [.50, .51, .51], 1, .00012, .00018, .45, 1, .50, .45, 0, .30),
-  overcast: air(.74, [.345, .365, .385], .13, .00030, .00012, 0, 1.12, .93, .75, .72, 0), drizzle: air(.86, [.262, .282, .302], .07, .00062, 0, 0, 1.18, 1, .9, .85, 0), rain: air(.92, [.185, .200, .215], .05, .0011, 0, 0, 1.38, 1, 1, .85, 0), storm: air(.94, [.118, .134, .150], .02, .0014, 0, 0, 1.36, 1, 1, .62, 0),
-  haze: air(.72, [.50, .50, .485], .62, .00042, 0, 0, 1, .10, .2, 0, .2), fog: air(.94, [.46, .47, .475], .16, .0062, 0, 0, .95, 0, 0, 0, 0), dust: air(.86, [.50, .37, .235], .30, .0021, 0, 0, 1, 0, 0, 0, 0, .6), sandstorm: air(.97, [.40, .255, .13], .08, .0115, 0, 0, 1, 0, 0, 0, 0, 1),
+  overcast: air(.74, [.345, .365, .385], .13, .00030, .00012, 0, 1.52, .93, .75, .72, 0), drizzle: air(.86, [.262, .282, .302], .07, .00062, 0, 0, 1.62, 1, .9, .85, 0), rain: air(.92, [.185, .200, .215], .05, .0011, 0, 0, 1.80, 1, 1, .85, 0), storm: air(.94, [.118, .134, .150], .02, .0014, 0, 0, 1.62, 1, 1, .62, 0),
+  haze: air(.72, [.50, .50, .485], .62, .00042, 0, 0, 1.22, .10, .2, 0, .2), fog: air(.94, [.46, .47, .475], .16, .0062, 0, 0, 1.34, 0, 0, 0, 0), dust: air(.86, [.50, .37, .235], .30, .0021, 0, 0, 1.28, 0, 0, 0, 0, .6), sandstorm: air(.97, [.40, .255, .13], .08, .0115, 0, 0, 1.28, 0, 0, 0, 0, 1),
 };
 /** The air between two kinds of weather. Fog and sunlight fade by ratio, so half way looks like half way. */
 export function airOf(n: Pick<Now, 'from' | 'to' | 'k' | 'wind'>): Air {
