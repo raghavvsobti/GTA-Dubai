@@ -13,6 +13,7 @@ run 4 04_build_network.py
 run 4 04b_align_lanes.py
 run 4 04c_bridge_heights.py
 run 4 04d_raceways.py
+run 4 13_rail.py
 run 5 05_build_tiles.py
 run 6 06_build_index.py
 run 6 12_sights.py

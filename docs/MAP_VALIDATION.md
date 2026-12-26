@@ -2,7 +2,7 @@
 
 `pipeline/update.py report` writes this file. Do not edit it by hand.
 
-Map version 2026.12.26. Automated checks: passed. Sources: Overture Maps 2026-12-16.0, OpenStreetMap planet planet-261221, AWS Terrain Tiles z12.
+Map version 2026.12.26b. Automated checks: passed. Sources: Overture Maps 2026-12-16.0, OpenStreetMap planet planet-261221, AWS Terrain Tiles z12.
 
 **No district has had a check on the ground.** Automated checks prove the data is consistent. They do not prove a road looks this way today. The status `unverified` stays until a person reviews a district in the admin tool.
 
@@ -37,7 +37,7 @@ The AI agent that builds this map counted the lanes by eye in 286 pictures from 
 | Al Ittihad Road | 8 | 2 | 0 | 6 |
 | Sheikh Rashid Road | 13 | 8 | 3 | 2 |
 | Sheikh Zayed Road towards Abu Dhabi | 55 | 42 | 0 | 13 |
-| Sheikh Zayed Road towards Trade Centre | 77 | 57 | 7 | 13 |
+| Sheikh Zayed Road towards Trade Centre | 77 | 55 | 7 | 15 |
 
 ### Open differences
 
@@ -115,6 +115,8 @@ The AI agent that builds this map counted the lanes by eye in 286 pictures from 
 | Sheikh Zayed Road towards Trade Centre | [1695706217](https://kartaview.org/details/6757545/427) | 2023-02-14 | 7 | 6 | w786153391 | 2026-07-02 |
 | Sheikh Zayed Road towards Trade Centre | [1377969401](https://kartaview.org/details/3849785/124) | 2020-03-03 | 7 | 6 | w1559125376 | 2026-09-15 |
 | Sheikh Zayed Road towards Trade Centre | [1377969461](https://kartaview.org/details/3849785/127) | 2020-03-03 | 8 | 6 | w1134794353 | 2026-09-15 |
+| Sheikh Zayed Road towards Trade Centre | [1242687089](https://kartaview.org/details/3432077/397) | 2021-02-22 | 4 | 6 | w10550038 | 2026-10-28 |
+| Sheikh Zayed Road towards Trade Centre | [1242687093](https://kartaview.org/details/3432077/398) | 2021-02-22 | 4 | 6 | w10550044 | 2026-10-28 |
 
 ## Districts with 5 km of road or more (490)
 

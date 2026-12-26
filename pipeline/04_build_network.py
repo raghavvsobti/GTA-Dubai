@@ -28,6 +28,7 @@ ONEWAY, LINK, BRIDGE, TUNNEL, ROUNDABOUT, PRIVATE, TOLL, UNPAVED, COVERED = (1 <
 # Confidence bits: set means inferred
 CF_LANES, CF_SPEED, CF_WIDTH, CF_TURN, CF_ELEV = 1, 2, 4, 8, 16
 CLEAR = 6.6
+CLEAR_MAIN = 7.7  # over a motorway or trunk road: 5.5 m free under a girder of about 2 m
 CHUNK = 350.0
 
 def num(v):
@@ -511,7 +512,7 @@ def drop_dead_arrows(E, reach=300.0):
 
 def solve_elevation(E, node_xy, ter, dubai):
     """Vertical profiles. OSM gives layer order, not height, so heights are
-    estimated: decks clear the road below by CLEAR metres and approach ramps
+    estimated: decks clear the road below by CLEAR metres, a motorway or trunk road by CLEAR_MAIN, and approach ramps
     follow a maximum grade. All results carry the CF_ELEV bit."""
     lines = np.array([shapely.LineString(e["P"]) for e in E], dtype=object)
     lev = np.array([e["lev"] for e in E])
@@ -594,7 +595,7 @@ def solve_elevation(E, node_xy, ter, dubai):
             for u, l, x, y in X:
                 if lev[u] != k or lev[l] < 0: continue
                 lo = max((off[v] + up[v] for v in at(l, x, y, hw[u])), default=0)
-                need = min(max(lo, 0) + CLEAR, 30)
+                need = min(max(lo, 0) + (CLEAR_MAIN if E[l]["c"] < 2 and not E[l]["f"] & LINK else CLEAR), 30)
                 for v in at(u, x, y, hw[l] + 2):
                     if off[v] + up[v] < need - .05: seeds[v] = max(seeds.get(v, 0), need); changed += 1
             if it == 0 and k == 1:

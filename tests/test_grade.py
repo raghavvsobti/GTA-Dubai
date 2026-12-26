@@ -1,11 +1,12 @@
 """No road changes its height faster than a real ramp allows. Run: python -m unittest tests.test_grade"""
-import sys, unittest
+import importlib, sys, unittest
 from pathlib import Path
 import numpy as np, scipy.sparse as sp
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
 import update
 from grade import LIMIT, RAMP, ease, fit, steepest
+net = importlib.import_module("04_build_network")
 
 def line(n, step):
     """A road of n points, each `step` metres from the next, as a graph."""
@@ -29,6 +30,15 @@ class Grade(unittest.TestCase):
         self.assertIsNone(fit(s, np.zeros(5), hold, z))
 
     def test_steepest(self): self.assertAlmostEqual(steepest(np.array([[0, 0], [10, 0], [16, 0.]]), np.array([0, 1, 6.62])), 5.62 / 6)
+
+    def test_a_deck_over_a_motorway_stands_higher(self):
+        # A bridge crosses at x = 400. Over a motorway the deck leaves 5.5 m free under a girder of 2 m, over a street the usual height.
+        def deck(c, f):
+            xy = np.array([[0, 0], [800, 0], [400, -400], [400, 400.]]); road = lambda i, a, b, c, f, lev: dict(id=i, a=a, b=b, P=xy[[a, b]], c=c, f=f, lev=lev, l=(2, 0), lw=3.6, cf=0)
+            E = [road(0, 0, 1, 4, 4, 1), road(1, 2, 3, c, f, 0)]; net.solve_elevation(E, xy, None, None)
+            return max(E[0]["o"]), max(abs(E[1]["o"])), max(steepest(e["P"], e["o"]) for e in E)
+        for c, f, want in ((0, 1, 7.7), (1, 1, 7.7), (0, 3, 6.6), (5, 0, 6.6)):
+            top, low, g = deck(c, f); self.assertAlmostEqual(top, want, 1); self.assertEqual(low, 0); self.assertLessEqual(g, LIMIT + 1e-6)
 
     def test_the_map_in_the_game(self):
         n, top = update.steep(update.LIVE); self.assertEqual(n, 0, f"{n} roads are steeper than {LIMIT:.0%}, the worst has {top:.0%}")

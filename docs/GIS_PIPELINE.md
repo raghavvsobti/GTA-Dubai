@@ -29,6 +29,15 @@ Overture joins several OSM ways into one segment. The pipeline cuts each segment
 
 A missing lane count or limit on a one-way road comes from the nearest mapped piece of the same road, up to 1.5 km away. It stays marked as an estimate. A test on mapped roads: where both sides agree, this gives the right lane count in 80 % of the length and the right limit in 98 %. The old default per road class gave 43 % and 52 %.
 
+## Bridge heights
+
+OpenStreetMap gives the order of the layers, not the height. Step 04 estimates the rest and marks it.
+
+- A deck stands 7.7 m above a motorway or trunk road. A girder of about 2 m leaves 5.5 m free. The finished map has 7.5 m or more there.
+- Every other deck stands 6.6 m above the road below. This includes decks over ramps and streets over a sunken motorway.
+- Ramps aim for 8.5 %. No road is steeper than 12 %.
+- `13_rail.py` runs after the roads, so that the metro follows a deck that moved.
+
 ## Race tracks
 
 `data/raceways.json` lists the OpenStreetMap ways to show: the Dubai Autodrome circuit, four links between its layouts and the pit lane. Kart tracks and horse tracks stay out.
