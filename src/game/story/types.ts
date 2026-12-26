@@ -51,7 +51,7 @@ export type Beat = Base & (
   /** Somebody else drives and the player looks out of the window. lines play along the way. */
   | { t: 'ride'; mission: string; lines: Line[] }
   /** The player drives. pass = lowest score that counts, 0 = arriving is enough. lines play along the way as a call or as the voice of the person beside you. */
-  | { t: 'drive'; mission: string; pass: number; exam?: 'road'; lines?: Line[]; /** shown after a failed try */ retry?: Text; /** A look ahead: the hero drives the own car, long after the licence. Every end counts and nothing is scored. */ ahead?: true }
+  | { t: 'drive'; mission: string; pass: number; exam?: 'road'; lines?: Line[]; /** shown after a failed try */ retry?: Text; /** A look ahead: the hero drives the own car, long after the licence. Every end counts and nothing is scored. */ ahead?: true; /** A car somebody lends for this drive, by its id. It goes back after the drive and leaves no wear on the car of the hero. Only after the licence. */ car?: string }
   /** The theory test: practice, or the test that counts. */
   | { t: 'theory'; kind: 'practice' | 'test' }
   /** Manoeuvres in the training yard. test = no help, all in a row, one failed manoeuvre ends it. */

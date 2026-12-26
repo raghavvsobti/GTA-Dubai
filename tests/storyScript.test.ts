@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, test } from 'vitest';
 import type { RoadGraph } from '../src/core/graph';
 import type { Lang, Profile } from '../src/game/api';
-import { MISSIONS } from '../src/game/content';
+import { CARS, MISSIONS } from '../src/game/content';
 import { depositFor, homeOf, housed, newLife, payMonth, RENTS } from '../src/game/life';
 import { newProfile } from '../src/game/save';
 import { AHEAD, newStory, RIDE, rideTime, Story } from '../src/game/story/engine';
@@ -138,6 +138,10 @@ describe('pace', () => {
   test('after the licence no two drives in a row are alike: hour, weather or the voice beside you change', () => {
     const D = L.slice(at(b => b.gives === 'licence')).filter((b): b is Extract<Beat, { t: 'drive' }> => b.t === 'drive'), key = (b: Extract<Beat, { t: 'drive' }>) => { const m = mission(b.mission)!; return `${m.time! < 6.5 || m.time! > 18.2 ? 'night' : m.time! > 17 ? 'dusk' : 'day'} ${m.weather ?? 'clear'} ${[...new Set(b.lines!.filter(l => l.who !== 'hero').map(l => l.who))].join('+')}`; };
     for (let i = 1; i < D.length; i++) expect(key(D[i]), `${D[i - 1].id} and ${D[i].id}`).not.toBe(key(D[i - 1])); expect(new Set(D.map(b => mission(b.mission)!.weather ?? 'clear')).size).toBeGreaterThanOrEqual(3); for (const b of D) expect(mission(b.mission)!.brief, b.id).not.toMatch(/fast|quick|race|hurry/i);
+  });
+  test('after the licence one drive is in a car that a friend lends, a real car and not the own one, and never before the licence', () => {
+    const lic = at(b => b.gives === 'licence'), lent = L.filter((b): b is Extract<Beat, { t: 'drive' }> => b.t === 'drive' && !!b.car); expect(lent.length).toBeGreaterThanOrEqual(1);
+    for (const b of lent) { expect(L.indexOf(b), b.id).toBeGreaterThan(lic); expect(b.ahead, b.id).toBeUndefined(); expect(CARS.some(c => c.id === b.car), `${b.id}: ${b.car}`).toBe(true); expect(b.car, b.id).not.toBe('sunny'); expect(b.goal.en, b.id).toMatch(/Arjun|Leena|Salma/); }
   });
   test('a save that waits at a part of the old script goes on, with its papers', () => {
     const run = (beat: string, done: string[], licence: StoryState['licence'] = 'none') => { let s: StoryState | null = { ...newStory(SCRIPT, LOOK), beat, licence, done: Object.fromEntries(done.map(k => [k, 'x'])) }; const y = new Story(SCRIPT, { load: () => s, save: q => { s = q; }, show: () => {}, drive: async () => {} }); y.refresh(); return { y, s: () => s! }; };
