@@ -13,16 +13,16 @@ const SKY: [number, number[], number[], number[], number, number][] = [
   [-4, [.016, .024, .058], [.24, .125, .085], [1, .35, .12], 0, 1.9],
   [1, [.075, .115, .22], [.66, .36, .17], [1, .42, .14], .8, 1.42],
   [6, [.14, .200, .34], [.66, .44, .25], [1, .62, .32], 2.7, 1.06],
-  [15, [.185, .285, .45], [.52, .475, .41], [1, .79, .54], 5.0, .78],
-  [35, [.200, .335, .53], [.505, .505, .485], [1, .90, .735], 6.5, .62],
-  [90, [.200, .335, .54], [.490, .515, .52], [1, .935, .80], 7.0, .58],
+  [15, [.150, .255, .44], [.52, .475, .41], [1, .79, .54], 5.0, .78],
+  [35, [.140, .275, .52], [.505, .505, .485], [1, .90, .735], 6.5, .62],
+  [90, [.130, .268, .53], [.490, .515, .52], [1, .935, .80], 7.0, .58],
 ];
 /** What a kind of weather does to the air. mix, colour: how far the sky turns into that colour. share: sun that reaches the ground. fog, fogDay: haze density, and what the day adds. pale: the damp, bright air of a clear day. */
 interface Air extends CloudAir { mix: number; colour: number[]; share: number; fog: number; fogDay: number; pale: number; expo: number; dust: number }
 const air = (mix: number, colour: number[], share: number, fog: number, fogDay: number, pale: number, expo: number, cover: number, thick: number, even: number, ice: number, dust = 0): Air => ({ mix, colour, share, fog, fogDay, pale, expo, cover, thick, even, ice, wind: 0, dust });
 const AIR: Record<Weather, Air> = {
-  clear: air(0, [.50, .51, .50], 1, .00013, .00023, 1, 1, .11, .1, 0, .24), clouds: air(.02, [.50, .51, .51], 1, .00012, .00018, .45, 1, .50, .45, 0, .30),
-  overcast: air(.74, [.345, .365, .385], .13, .00030, .00012, 0, 1.52, .93, .75, .72, 0), drizzle: air(.86, [.262, .282, .302], .07, .00062, 0, 0, 1.62, 1, .9, .85, 0), rain: air(.92, [.185, .200, .215], .05, .0011, 0, 0, 1.80, 1, 1, .85, 0), storm: air(.94, [.118, .134, .150], .02, .0014, 0, 0, 1.62, 1, 1, .62, 0),
+  clear: air(0, [.50, .51, .50], 1, .00013, .00023, 1, 1, .10, .1, 0, .15), clouds: air(.02, [.50, .51, .51], 1, .00012, .00018, .45, 1, .50, .45, 0, .30),
+  overcast: air(.74, [.345, .365, .385], .13, .00030, .00012, 0, 1.80, .93, .75, .72, 0), drizzle: air(.86, [.262, .282, .302], .07, .00062, 0, 0, 1.62, 1, .9, .85, 0), rain: air(.92, [.185, .200, .215], .05, .0011, 0, 0, 1.80, 1, 1, .85, 0), storm: air(.94, [.118, .134, .150], .02, .0014, 0, 0, 1.62, 1, 1, .62, 0),
   haze: air(.72, [.50, .50, .485], .62, .00042, 0, 0, 1.22, .10, .2, 0, .2), fog: air(.94, [.46, .47, .475], .16, .0062, 0, 0, 1.34, 0, 0, 0, 0), dust: air(.86, [.50, .37, .235], .30, .0021, 0, 0, 1.28, 0, 0, 0, 0, .6), sandstorm: air(.97, [.40, .255, .13], .08, .0115, 0, 0, 1.28, 0, 0, 0, 0, 1),
 };
 /** The air between two kinds of weather. Fog and sunlight fade by ratio, so half way looks like half way. */
@@ -52,7 +52,7 @@ export function skyState(deg: number, now: Pick<Now, 'from' | 'to' | 'k' | 'wind
   const cloudSky = zenith.clone().multiplyScalar(.95).add(horizon.clone().multiplyScalar(.50)).multiplyScalar(1 + .60 * w.even), cloudLow = horizon.clone().multiplyScalar(.27 + .05 * w.even).add(zenith.clone().multiplyScalar(.20)).add(ground.clone().multiplyScalar(.22)).lerp(new THREE.Color(.115, .085, .115), .55 * late); cloudLow.add(new THREE.Color(.0238, .0205, .0186).multiplyScalar(night * (.15 + .95 * town) * (1 - .40 * w.even))); cloudSky.add(new THREE.Color(.011, .0095, .0095).multiplyScalar(night * (.15 + .95 * town)));
   const lux = (lum(zenith) + lum(horizon)) * Math.PI / 2 + s * el, lamps = Math.max(1 - M.smoothstep(lux, .38, .86), w.dust * .55, now.from === 'fog' || now.to === 'fog' ? .5 * (now.from === now.to ? 1 : now.to === 'fog' ? now.k : 1 - now.k) : 0);
   const lit = (1 - M.smoothstep(deg, -10, -2)) * (1 - .8 * w.mix), glow = new THREE.Color(.046, .0325, .0222).multiplyScalar(lit), dusk = new THREE.Color(.150, .070, .040).multiplyScalar(M.smoothstep(deg, -16, -5) * (1 - M.smoothstep(deg, -5, -1)) * (1 - .9 * w.mix));
-  const fogSun = sun.clone().multiplyScalar(s * .10 * (1 + 1.3 * warm)), p = w.pale * day; return { zenith, horizon, sun, sunI: s, exposure: (a[5] + (b[5] - a[5]) * u) * (1 + (w.expo - 1) * day), fog: w.fog + w.fogDay * day, /* towers fade by day, nights stay as they are */ ground, night, fogSun, clear: 1 - w.mix, air: [1 + .3 * p, 1 + .6 * p, 4.2 - 1.6 * p], lamps, light: lux + .02, cloudSun, cloudSky, cloudLow, cloudHaze: .000016 + w.fog * .10 + w.fogDay * .04, dust: w.dust, layer: w, glow, dusk };
+  const fogSun = sun.clone().multiplyScalar(s * .10 * (1 + 1.3 * warm)), p = w.pale * day; return { zenith, horizon, sun, sunI: s, exposure: (a[5] + (b[5] - a[5]) * u) * (1 + (w.expo - 1) * day), fog: w.fog + w.fogDay * day, /* towers fade by day, nights stay as they are */ ground, night, fogSun, clear: 1 - w.mix, air: [1 + .12 * p, 1 + .5 * p, 4.2 + 1.6 * p], lamps, light: lux + .02, cloudSun, cloudSky, cloudLow, cloudHaze: .000016 + w.fog * .10 + w.fogDay * .04, dust: w.dust, layer: w, glow, dusk };
 }
 const C = () => ({ value: new THREE.Color() });
 /** Draw order of the sky: last of the solid things. The mirror of the water finds the sky by it. */
