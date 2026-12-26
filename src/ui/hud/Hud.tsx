@@ -23,19 +23,19 @@ export function Hud() {
     <div class="hud-ahead">{yard ? <Yard /> : !rear && (lap ? <BendSign /> : <Gantry />)}<RearPanel /><Parking /><Voice /></div>{!pads && <Call />}
     <div class="hud-map"><div class="map-frame"><Minimap /><Road /></div><Where />{pads && <><Call /><RadioTalk /></>}</div>
     <div class="hud-end"><div class="hud-top">{!ride && !yard && !lap && !free && <Score />}{!ride && <RadioKey />}<button class="tool" aria-label={tr('act_camera')} onClick={() => { const c = CAMERAS[(CAMERAS.indexOf(api.settings.value.camera) + 1) % CAMERAS.length]; api.setCamera(c); }}><Icon n="camera" /></button><button class="tool" aria-label={tr('act_pause')} data-back onClick={() => api.pause()}><Icon n="pause" /></button></div>{!ride && !yard && !lap && <PhotoKey />}{lap ? <LapBox /> : <Task />}<Signal />{!ride && !pads && <RadioTalk />}</div>
-    <Low />
+    <Low pads={pads} />
     {pads && <Touch />}{ride && <RideBar onSkip={() => api.endDrive()} />}
   </main>;
 }
 
 /** The bar with speed, limit and gear. In a corner with a keyboard, between the thumbs on a phone. Where it stands in front of the car, the game moves the picture up. */
-function Low() {
+function Low({ pads }: { pads: boolean }) {
   const { api } = useUi(), el = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const map = el.current?.parentElement?.querySelector('.hud-map'), read = () => { const H = innerHeight; let y = 1; for (const e of [el.current, map]) { const r = e?.getBoundingClientRect(); if (r?.width && r.top > H / 2 && r.left < innerWidth / 2 + H * .24 && r.right > innerWidth / 2 - H * .24) y = Math.min(y, r.top / H); } api.hudFloor(y); };
     read(); addEventListener('resize', read); const o = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(read); for (const e of [el.current, map]) if (e) o?.observe(e);
     return () => { removeEventListener('resize', read); o?.disconnect(); api.hudFloor(1); };
-  }, []);
+  }, [pads]);
   return <div class="hud-low" ref={el}><Cluster /></div>;
 }
 
