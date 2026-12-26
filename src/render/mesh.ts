@@ -1,6 +1,7 @@
 import earcut from 'earcut';
-import { EF, type Edge, type Tile, type Building } from '../core/types';
+import { EF, type Edge, type Fine, type Tile, type Building } from '../core/types';
 import { laneCentre, terrainAt } from '../core/world';
+import { duneAt, roughAt } from '../core/dunes';
 import { paints } from '../core/mesh-paint';
 import { deckAt, sandy } from '../core/roadside';
 import { grown } from '../core/tapers';
@@ -215,8 +216,8 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
 
   // Terrain
   const ground = new Builder({ uv: 2, aOpen: 1 }), open = openLand(t), n = t.hn - 1, cs = 1000 / n, G = (x: number, y: number) => terrainAt(t, x, y) - GROUND_DROP;
-  for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const x = i * cs, y = j * cs, nx = terrainAt(t, x - cs, y) - terrainAt(t, x + cs, y), ny = terrainAt(t, x, y - cs) - terrainAt(t, x, y + cs), l = Math.hypot(nx, ny, 2 * cs); ground.v(x, G(x, y), -y, nx / l, 2 * cs / l, -ny / l, { uv: [i / n, j / n], aOpen: [open(x, y)] }); }
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { if (t.skip?.[j * n + i]) continue; const a = j * (n + 1) + i, b = a + 1, c = a + n + 2, d = a + n + 1; ground.i.push(a, b, c, a, c, d); }
+  if (t.fine) sandGround(t, t.fine, ground, open); else for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const x = i * cs, y = j * cs, nx = terrainAt(t, x - cs, y) - terrainAt(t, x + cs, y), ny = terrainAt(t, x, y - cs) - terrainAt(t, x, y + cs), l = Math.hypot(nx, ny, 2 * cs); ground.v(x, G(x, y), -y, nx / l, 2 * cs / l, -ny / l, { uv: [i / n, j / n], aOpen: [open(x, y)] }); }
+  if (!t.fine) for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { if (t.skip?.[j * n + i]) continue; const a = j * (n + 1) + i, b = a + 1, c = a + n + 2, d = a + n + 1; ground.i.push(a, b, c, a, c, d); }
   for (const p of t.patch) { const { o, h } = flatten(p), tri = earcut(o, h), b = ground.count; for (let i = 0; i < o.length; i += 2) ground.v(o[i], G(o[i], o[i + 1]), -o[i + 1], 0, 1, 0, { uv: [o[i] / 1000, o[i + 1] / 1000], aOpen: [open(o[i], o[i + 1])] }); const s = area2(p[0]) > 0; for (let i = 0; i < tri.length; i += 3) s ? ground.i.push(b + tri[i], b + tri[i + 1], b + tri[i + 2]) : ground.i.push(b + tri[i], b + tri[i + 2], b + tri[i + 1]); }
   fixWinding(ground);
 
@@ -325,6 +326,29 @@ function openLand(t: Tile) {
   for (const b of t.buildings) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const r = b.rings[0]; for (let i = 0; i < r.length; i += 2) { x0 = Math.min(x0, r[i]); x1 = Math.max(x1, r[i]); y0 = Math.min(y0, r[i + 1]); y1 = Math.max(y1, r[i + 1]); } near(x0, y0, x1, y1, 170, (x, y) => ease(25, 170, Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1)))); }
   for (const e of t.edges) for (let i = 1; i < e.x.length; i++) { const ax = e.x[i - 1] - t.ox, ay = e.y[i - 1] - t.oy, dx = e.x[i] - t.ox - ax, dy = e.y[i] - t.oy - ay, l = dx * dx + dy * dy || 1e-9; near(Math.min(ax, ax + dx), Math.min(ay, ay + dy), Math.max(ax, ax + dx), Math.max(ay, ay + dy), e.hw + 90, (x, y) => { const k = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l)); return ease(8, 90, Math.hypot(ax + dx * k - x, ay + dy * k - y) - e.hw); }); }
   return (x: number, y: number) => { const u = Math.max(0, Math.min(N - .001, x / S)), v = Math.max(0, Math.min(N - .001, y / S)), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * W + i; return (f[k] * (1 - a) + f[k + 1] * a) * (1 - b) + (f[k + W] * (1 - a) + f[k + W + 1] * a) * b; };
+}
+
+/**
+ * Ground of a tile with dunes. A coarse cell with sand in it is drawn in cells of 5 m, the others as before.
+ * A coarse cell beside a fine one, in this tile or in the next, takes the fine points of the shared side into a fan around its middle. So no point of one cell lies loose on the side of another, and no gap opens.
+ * Every height comes from terrainAt, the one the wheels and the camera read.
+ */
+function sandGround(t: Tile, f: Fine, g: Builder, open: (x: number, y: number) => number) {
+  const n = f.n, w = n + 1, s = 1000 / n, side = f.side, per = n / side, cs = 1000 / side, id = new Int32Array(w * w).fill(-1);
+  /** Beyond the tile the measured ground of the margin carries the sand of the formula, for the light on the last row. */
+  const H = (x: number, y: number) => terrainAt(t, x, y) + (x < 0 || y < 0 || x > 1000 || y > 1000 ? duneAt(t.ox + x, t.oy + y) : 0), rough = (i: number, j: number) => roughAt(t.tx, t.ty, i, j, side);
+  const put = (x: number, y: number, d: number) => { const nx = H(x - d, y) - H(x + d, y), ny = H(x, y - d) - H(x, y + d), l = Math.hypot(nx, ny, 2 * d); return g.v(x, terrainAt(t, x, y) - GROUND_DROP, -y, nx / l, 2 * d / l, -ny / l, { uv: [x / 1000, y / 1000], aOpen: [open(x, y)] }); };
+  /** A corner between four coarse cells without sand gets its light from the coarse ground, like the corner of the next tile. */
+  const V = (i: number, j: number) => { const k = j * w + i; if (id[k] >= 0) return id[k]; const a = i / per, b = j / per, plain = i % per === 0 && j % per === 0 && !rough(a, b) && !rough(a - 1, b) && !rough(a, b - 1) && !rough(a - 1, b - 1); return id[k] = put(i * s, j * s, plain ? cs : s); };
+  for (let b = 0; b < side; b++) for (let a = 0; a < side; a++) {
+    if (t.skip?.[b * side + a]) continue; const i0 = a * per, j0 = b * per, i1 = i0 + per, j1 = j0 + per;
+    if (f.rough[b * side + a]) { for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) g.quad(V(i, j), V(i + 1, j), V(i + 1, j + 1), V(i, j + 1)); continue; }
+    const S = rough(a, b - 1), E = rough(a + 1, b), N = rough(a, b + 1), W = rough(a - 1, b); if (!S && !E && !N && !W) { g.quad(V(i0, j0), V(i1, j0), V(i1, j1), V(i0, j1)); continue; }
+    // The middle lies on the cut of the cell, so the fan is the same two flat triangles.
+    const ring: number[] = [], c = put((a + .5) * cs, (b + .5) * cs, cs);
+    for (let i = i0; i < i1; i += S ? 1 : per) ring.push(V(i, j0)); for (let j = j0; j < j1; j += E ? 1 : per) ring.push(V(i1, j)); for (let i = i1; i > i0; i -= N ? 1 : per) ring.push(V(i, j1)); for (let j = j1; j > j0; j -= W ? 1 : per) ring.push(V(i0, j));
+    for (let k = 0; k < ring.length; k++) g.i.push(c, ring[k], ring[(k + 1) % ring.length]);
+  }
 }
 
 function fixWinding(b: Builder) {

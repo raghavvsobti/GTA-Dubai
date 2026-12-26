@@ -6,6 +6,7 @@ import { Autopilot } from '../src/game/autopilot';
 import { Drive, type DriveEvent } from '../src/game/drive';
 import { GROUND, groundOf } from '../src/core/ground';
 import { SPECS } from '../src/core/vehicle';
+import { duneAt } from '../src/core/dunes';
 import { DESERT, EXPLORE, heard, leavesMap, mapOnly, mayStart, ROLL, roll } from '../src/game/explore';
 import type { Mode, Profile } from '../src/game/api';
 import { newProfile } from '../src/game/save';
@@ -76,12 +77,16 @@ describe('Explore mode', () => {
     const y = run(false); expect(y.p.discovered).toContain(seenKey(y.last)); expect(y.p.xp).toBeGreaterThan(0); expect(y.p.money).toBeGreaterThan(100); expect(y.p.achievements).toHaveProperty([y.a.name.en]);
   });
 
-  test('the desert near Al Lahbab: the start is on a road at the sand, the car set for it has four driven wheels', async () => {
-    const g = await loadGraph(), joints = tapers(g), have = new Set<string>(JSON.parse(readFileSync('public/world/manifest.json', 'utf8')).tiles), w = new World(), a = g.snap(DESERT.x, DESERT.y)!;
-    expect(Math.hypot(a.x - DESERT.x, a.y - DESERT.y), 'a road at the start').toBeLessThan(150); expect(SPECS[DESERT.car].drive).toBe('awd'); for (const l of [DESERT.name, DESERT.ar, DESERT.hi]) { expect(l.trim()).toBeTruthy(); expect(l).not.toMatch(/[—–]/); } expect(DESERT.ar).toMatch(/[\u0600-\u06ff]/); expect(DESERT.hi).toMatch(/[\u0900-\u097f]/);
-    for (let i = 28; i <= 30; i++) for (let j = -24; j <= -22; j++) if (have.has(`${i}_${j}`)) w.add(await loadTile(`${i}_${j}`, joints));
-    // Open sand begins within 400 m of the start: a point without a road and without a house around it.
-    let sand = 1e9; for (let dx = -400; dx <= 400; dx += 40) for (let dy = -400; dy <= 400; dy += 40) { const x = a.x + dx, y = a.y + dy; if (groundOf(w.tiles, x, y) === GROUND.sand && !w.edgesNear(x, y).length && !w.buildingsNear(x, y).length) sand = Math.min(sand, Math.hypot(dx, dy)); } expect(sand).toBeLessThan(400);
+  test('the desert near Al Lahbab: the road ends at the sand, the car stands behind its end and looks at the dunes, and it has four driven wheels', async () => {
+    const g = await loadGraph(), joints = tapers(g), have = new Set<string>(JSON.parse(readFileSync('public/world/manifest.json', 'utf8')).tiles), w = new World(), a = g.snap(DESERT.x, DESERT.y)!, s = DESERT.start;
+    expect(Math.hypot(a.x - DESERT.x, a.y - DESERT.y), 'a road at the place').toBeLessThan(30); expect(SPECS[DESERT.car].drive).toBe('awd'); for (const l of [DESERT.name, DESERT.ar, DESERT.hi, ...DESERT.note]) { expect(l.trim()).toBeTruthy(); expect(l).not.toMatch(/[—–]/); } expect(DESERT.ar).toMatch(/[\u0600-\u06ff]/); expect(DESERT.hi).toMatch(/[\u0900-\u097f]/);
+    expect(DESERT.note).toHaveLength(3); expect(DESERT.note[0]).toContain('Dune shapes are estimated.'); expect(DESERT.note[1]).toMatch(/[\u0600-\u06ff]/); expect(DESERT.note[2]).toMatch(/[\u0900-\u097f]/);
+    for (let i = 31; i <= 32; i++) for (let j = -23; j <= -22; j++) if (have.has(`${i}_${j}`)) w.add(await loadTile(`${i}_${j}`, joints));
+    // The car stands on open sand, within 40 m of the end of the road, clear of every house.
+    expect(Math.hypot(s.x - DESERT.x, s.y - DESERT.y)).toBeLessThan(40); expect(groundOf(w.tiles, s.x, s.y)).toBe(GROUND.sand); expect(w.surface(s.x, s.y, w.terrain(s.x, s.y)).edge, 'off the road').toBeNull(); for (let dx = -20; dx <= 20; dx += 10) for (let dy = -20; dy <= 20; dy += 10) expect(w.buildingsNear(s.x + dx, s.y + dy).some(({ t, b }) => s.x + dx - t.ox > b.minx - 6 && s.x + dx - t.ox < b.maxx + 6 && s.y + dy - t.oy > b.miny - 6 && s.y + dy - t.oy < b.maxy + 6)).toBe(false);
+    // Straight ahead the way is free of roads and houses, and the first dune of 6 m and more begins within 450 m.
+    let dune = -1; for (let d = 0; d <= 450; d += 2) { const x = s.x + Math.cos(s.h) * d, y = s.y + Math.sin(s.h) * d; if (d > 30) { expect(w.surface(x, y, w.terrain(x, y)).edge, `a road ${d} m ahead`).toBeNull(); expect(w.buildingsNear(x, y).some(({ t, b }) => x - t.ox > b.minx - 3 && x - t.ox < b.maxx + 3 && y - t.oy > b.miny - 3 && y - t.oy < b.maxy + 3), `a house ${d} m ahead`).toBe(false); } if (dune < 0 && duneAt(x, y) > 6) dune = d; }
+    expect(dune, 'metres to the first high dune').toBeGreaterThan(200); expect(dune).toBeLessThanOrEqual(450);
   }, 120000);
   test('the car is turned back before the last piece of the map, in every direction, and never inside the map', () => {
     const have = new Set<string>(JSON.parse(readFileSync('public/world/manifest.json', 'utf8')).tiles), has = (k: string) => have.has(k);

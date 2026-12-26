@@ -37,10 +37,14 @@ export interface PointObj { x: number; y: number; h: number; o: number; k: numbe
 export interface Building { h: number; mh: number; kind: number; flags: number; seed: number; rings: Float32Array[]; minx: number; miny: number; maxx: number; maxy: number }
 export interface BuildingPart { h: number; mh: number; kind: number; roof: number; rh: number; rings: Float32Array[] }
 
+/** Heights on a fine grid: (n + 1) points along one side of the tile. rough: 1 for each cell of the coarse grid (side cells along one side) where the fine ground differs from the coarse one. */
+export interface Fine { n: number; h: Float32Array; side: number; rough: Uint8Array }
+
 export interface Tile {
   key: string; tx: number; ty: number; ox: number; oy: number;
   /** height grid: hn vertices per side plus hm margin cells, so roads that leave the tile still drape */
   hn: number; hm: number; h: Float32Array;
+  /** only in the dune field near Al Lahbab: the ground with its estimated dunes. Where it is set, it is the ground of the tile. See core/dunes */ fine?: Fine | null;
   edges: Edge[]; buildings: Building[]; parts: BuildingPart[];
   /** polygons are local metres relative to ox, oy: [outer, ...holes] */
   fillets: Float32Array[][]; sidewalks: Float32Array[][]; medians: Float32Array[][];

@@ -1,3 +1,4 @@
+import { coarseAt, fineAt } from './dunes';
 import { Parked } from './parked';
 import { halfAt } from './tapers';
 import { Roadside } from './roadside';
@@ -164,8 +165,6 @@ export const endH = (e: Edge, end: boolean) => { const n = e.x.length; const i =
 export const angle = (a: number) => { a = (a + Math.PI) % (2 * Math.PI); return a < 0 ? a + Math.PI : a - Math.PI; };
 
 export function terrainAt(t: Tile, lx: number, ly: number): number {
-  const n = t.hn - 1, m = t.hm, c = TILE / n, w = t.hn + 2 * m, u = Math.max(0, Math.min(w - 1.0001, lx / c + m)), v = Math.max(0, Math.min(w - 1.0001, ly / c + m)), i = u | 0, j = v | 0, fu = u - i, fv = v - j;
-  const h = t.h, a = h[j * w + i], b = h[j * w + i + 1], d = h[(j + 1) * w + i], e = h[(j + 1) * w + i + 1];
-  // Same diagonal as the terrain mesh, so wheels touch what you see.
-  return fu >= fv ? a + (b - a) * fu + (e - b) * fv : a + (d - a) * fv + (e - d) * fu;
+  // Same triangles as the terrain mesh, so wheels touch what you see. A tile with dunes has a finer ground inside its own square.
+  const f = t.fine; return f && lx >= 0 && ly >= 0 && lx <= TILE && ly <= TILE ? fineAt(f, lx, ly) : coarseAt(t.hn, t.hm, t.h, lx, ly);
 }

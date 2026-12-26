@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, test } from 'vitest';
+import { DUNES, duneAt } from '../src/core/dunes';
 import { GROUND, groundAt, groundOf, SAND, SAND_FLOAT, sandDrag } from '../src/core/ground';
 import { tapers } from '../src/core/tapers';
 import type { Tile } from '../src/core/types';
@@ -40,9 +41,11 @@ describe('cars on the sand near Al Lahbab', () => {
     const g = await loadGraph(), joints = tapers(g), have = new Set<string>(JSON.parse(readFileSync('public/world/manifest.json', 'utf8')).tiles);
     for (let i = 29; i <= 32; i++) for (let j = -24; j <= -22; j++) if (have.has(`${i}_${j}`)) w.add(await loadTile(`${i}_${j}`, joints));
     // An open place: sand, no road within 150 m, 700 m of room to the east. And the steepest place of these tiles, facing uphill.
+    // Both on the measured ground. The estimated dunes are left out here, tests/dunes.test.ts drives on them: the way of 700 m passes no dune, and the steepest place is looked for outside their field.
+    const field = (x: number, y: number) => x > DUNES.x0 - 30 && x < DUNES.x1 + 30 && y > DUNES.y0 - 30 && y < DUNES.y1 + 30, plain = (x: number, y: number) => { for (let d = 0; d < 50; d += 10) for (const s of [-20, 0, 20]) if (duneAt(x + d, y + s) > 0) return false; return true; };
     const free = (x: number, y: number, r: number) => { for (let a = -r; a <= r; a += 50) for (let b = -r; b <= r; b += 50) if (w.edgesNear(x + a, y + b).length || w.buildingsNear(x + a, y + b).length) return false; return true; };
-    find: for (let y = -22900; y < -22100; y += 50) for (let x = 30100; x < 31200; x += 50) { let ok = groundOf(w.tiles, x, y) === GROUND.sand && free(x, y, 150); for (let d = 0; ok && d <= 700; d += 50) ok = free(x + d, y, 50) && groundOf(w.tiles, x + d, y) === GROUND.sand; if (ok) { spot = { x, y }; break find; } }
-    for (let y = -23900; y < -22100; y += 25) for (let x = 29100; x < 32900; x += 25) { if (!free(x, y, 100) || groundOf(w.tiles, x, y) !== GROUND.sand) continue; const dx = (w.terrain(x + 12, y) - w.terrain(x - 12, y)) / 24, dy = (w.terrain(x, y + 12) - w.terrain(x, y - 12)) / 24, deg = Math.atan(Math.hypot(dx, dy)) * 180 / Math.PI; if (deg > up.deg) up = { x, y, h: Math.atan2(dy, dx), deg }; }
+    find: for (let y = -22900; y < -21200; y += 50) for (let x = 30100; x < 32200; x += 50) { let ok = groundOf(w.tiles, x, y) === GROUND.sand && free(x, y, 150); for (let d = 0; ok && d <= 700; d += 50) ok = free(x + d, y, 50) && groundOf(w.tiles, x + d, y) === GROUND.sand && plain(x + d, y); if (ok) { spot = { x, y }; break find; } }
+    for (let y = -23900; y < -22100; y += 25) for (let x = 29100; x < 32900; x += 25) { if (field(x, y) || !free(x, y, 100) || groundOf(w.tiles, x, y) !== GROUND.sand) continue; const dx = (w.terrain(x + 12, y) - w.terrain(x - 12, y)) / 24, dy = (w.terrain(x, y + 12) - w.terrain(x, y - 12)) / 24, deg = Math.atan(Math.hypot(dx, dy)) * 180 / Math.PI; if (deg > up.deg) up = { x, y, h: Math.atan2(dy, dx), deg }; }
   }, 120000);
   /** Foot down for sec seconds, or until the car is `far` metres away. */
   const run = (id: string, at: { x: number; y: number }, h: number, sec: number, far = 1e9) => {

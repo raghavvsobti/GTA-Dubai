@@ -1,3 +1,4 @@
+import { fineGround } from './dunes';
 import { grown } from './tapers';
 import type { Edge, Tile, PointObj, Dir } from './types';
 
@@ -47,7 +48,7 @@ export function decodeTile(j: any, size = 1000): Tile {
   if (j.sk) { skip = new Uint8Array((hn - 1) * (hn - 1)); let i = 0; for (const d of j.sk) { i += d; skip[i] = 1; } }
   const edges: Edge[] = j.e.map((e: any[]) => decodeEdge(e, ox, oy, key));
   return {
-    key, tx, ty, ox, oy, hn, hm, h,
+    key, tx, ty, ox, oy, hn, hm, h, fine: size === 1000 ? fineGround(tx, ty, hn, hm, h) : null,
     edges,
     buildings: j.b.map((b: any[]) => {
       const rs = rings(b.slice(5), 10), o = rs[0];

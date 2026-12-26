@@ -33,6 +33,7 @@ export function Explore() {
       <section class="x-where" aria-label={tr('x_place')}>
         <div class="x-find"><label class="search"><Icon n="search" size={20} /><input type="search" placeholder={tr('x_find')} aria-label={tr('x_find')} value={q} onInput={e => setQ(e.currentTarget.value)} /></label><Btn ic="pin" onClick={() => api.explorePick()}>{tr('x_map')}</Btn></div>
         <div class="toggles x-areas">{(found.length ? found : areas).map(r => <button key={`${r.name}${r.x}`} type="button" class="toggle" aria-pressed={same(r)} onClick={() => pick(same(r) ? null : r)}><Icon n={r.kind === 'district' ? 'layers' : r.kind === 'road' ? 'road' : 'pin'} size={16} /><span dir="auto">{name(r)}</span></button>)}</div>
+        {same(DESERT as PlacePoint) && <p class="x-line"><Icon n="info" size={20} /><span dir="auto">{DESERT.note[lang === 'ar' ? 1 : lang === 'hi' ? 2 : 0]}</span></p>}
         <div class="tiles">{shown.map(s => <Tile key={s.n} art={photoOf(s.n)} title={nameIn(s, lang)} sub={s.district} aria-pressed={same(place(s))} onClick={() => pick(same(place(s)) ? null : place(s))} />)}</div>
       </section>
       <div class="x-side">
