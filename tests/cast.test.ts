@@ -7,7 +7,7 @@ import { SCRIPT } from '../src/game/story/script';
 import { Bank, Cast, CLOTH, type Figure, fromLook, fromSeed, GUESTS, HAIR, NAMED, type Person, SKIN } from '../src/render/cast';
 import files from '../src/render/castFiles.json';
 import { Pictures } from '../src/render/castMaterials';
-import { BODIES, HEADS, packed, whoIs } from '../src/render/castPeople';
+import { BODIES, HEADS, whoIs } from '../src/render/castPeople';
 import { bonePicture, BONES, WALKERS } from '../src/render/models/peds';
 import * as face from '../src/ui/story/Face';
 
@@ -32,11 +32,11 @@ const stage = (tier?: 'high' | 'medium' | 'low') => { const c = new Cast(new THR
 const everybody = (): Person[] => [...Object.values(NAMED).map(f => f()), ...Object.values(GUESTS).map(f => f()), ...['blood-room', 'xray-room', 'medical-hall', 'id-counter'].map(r => whoIs({ who: 'clerk', pose: 'stand' }, LOOK, r)), ...Array.from({ length: 300 }, (_, i) => fromSeed(i, (['stand', 'luggage', 'dance1', 'bar', 'cheer'] as Pose[])[i % 5]))];
 
 describe('files of the cast', () => {
-  const used = () => { const n = new Set<string>(); for (const p of everybody()) { const q = packed(p); n.add('h_' + q.head); n.add('b_' + q.wear); } for (const b of ['a', 'b'] as const) { for (const [i, h] of HEADS[b].entries()) { const q = packed({ body: b, head: h, wear: BODIES[b][i], skin: null, hair: null }); n.add('h_' + q.head); n.add('b_' + q.wear); } } return [...n]; };
+  const used = () => { const n = new Set<string>(); for (const p of everybody()) { n.add('h_' + p.head); n.add('b_' + p.wear); } for (const b of ['a', 'b'] as const) { for (const [i, h] of HEADS[b].entries()) { n.add('h_' + h); n.add('b_' + BODIES[b][i]); } } return [...n]; };
   it('has a head and a body for everybody, in three levels, packed and small', () => { for (const n of used()) for (const t of ['high', 'medium', 'low']) { const g = file(n, t); expect(g.extensionsUsed, n).toEqual(expect.arrayContaining(['KHR_texture_basisu', 'EXT_meshopt_compression', 'KHR_mesh_quantization'])); expect(g.images!.every(i => i.mimeType === 'image/ktx2'), n).toBe(true); expect(statSync(`${DIR}cast/${n}_${t}.glb`).size, n).toBeLessThan((t === 'low' ? 700 : 1300) * KB); } });
   it('has the large pictures that the table promises', () => { for (const [n, s] of Object.entries(files.size)) for (const k of [1024, 2048, 4096]) if (k <= s) expect(existsSync(`${DIR}cast/${k}/${n}.ktx2`), `${k}/${n}`).toBe(true); for (const n of used()) expect(files.piece, n).toHaveProperty(n); });
   it('keeps the licence of the avatars beside them', () => { expect(readFileSync(DIR + 'cast/LICENSE.txt', 'utf8')).toMatch(/MIT License[\s\S]*Copyright \(c\) 2020 Microsoft/); });
-  it('one scene with four people stays under 12 MB on high and 3 MB on low, without the largest pictures', () => { const four = [NAMED.friend(), NAMED.clerk(), NAMED.hr(), fromLook(LOOK)]; for (const [t, most] of [['high', 12], ['low', 3]] as const) expect([...four.map(p => packed(p)).flatMap(p => ['h_' + p.head, 'b_' + p.wear]).map(n => `${n}_${t}`), 'rig'].reduce((a, n) => a + statSync(`${DIR}cast/${n}.glb`).size, 0) / KB / KB, t).toBeLessThan(most); });
+  it('one scene with four people stays under 12 MB on high and 3 MB on low, without the largest pictures', () => { const four = [NAMED.friend(), NAMED.clerk(), NAMED.hr(), fromLook(LOOK)]; for (const [t, most] of [['high', 12], ['low', 3]] as const) expect([...four.flatMap(p => ['h_' + p.head, 'b_' + p.wear]).map(n => `${n}_${t}`), 'rig'].reduce((a, n) => a + statSync(`${DIR}cast/${n}.glb`).size, 0) / KB / KB, t).toBeLessThan(most); });
   it('has a clip for every pose and both bodies', () => { const n = new Set(rig.animations.map(a => a.name)); for (const p of POSES) for (const b of 'ab') expect(n.has(`${p}_${b}`), `${p}_${b}`).toBe(true); });
   it.each(['a', 'b'])('body %s has fingers, eyes and the shapes of a face', b => {
     const j = rig.skins!.find(s => s.name === b)!.joints.map(i => rig.nodes[i].name); for (const n of ['hips', 'spine', 'chest', 'neck', 'head', 'eyeL', 'eyeR', 'handL', 'thumb2R', 'index2L', 'rest2R', 'toeL']) expect(j).toContain(`${n}_${b}`); expect(j.length).toBeLessThan(48);

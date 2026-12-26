@@ -11,7 +11,7 @@ import type { Beat, CastMember, Look, Spot, Who } from './types';
 export interface CastLike {
   load(): Promise<void>; set(m: CastMember[], spot: { x: number; y: number; z: number; h: number }, look: Look): void; update(dt: number, speaking: Who | null, night: number): void;
   shot(kind: 'wide' | 'two' | 'close', who?: Who): { eye: [number, number, number]; aim: [number, number, number] }; clear(): void;
-  /** for rooms */ seats?: boolean; /** id of the room, for the people who work there */ room?: string; reach?(who: Who, side: 'L' | 'R', g: Grip | null): void; stare?(who: Who, at: Grip['to'] | null): void; go?(who: Who, right: number, ahead: number, turn: number, pose: CastMember['pose']): void; watch?(eye: [number, number, number]): void;
+  /** for rooms */ seats?: boolean; /** id of the room, for the people who work there */ room?: string; reach?(who: Who, side: 'L' | 'R', g: Grip | null): void; stare?(who: Who, at: Grip['to'] | null): void; go?(who: Who, right: number, ahead: number, turn: number, pose: CastMember['pose']): void; watch?(eye: [number, number, number]): void; /** takes portraits for the interface */ studio?(r: Scene3['renderer']): void;
 }
 type Shot = ReturnType<CastLike['shot']>;
 
@@ -46,7 +46,7 @@ export interface Show { traffic: Traffic | null; free: { x: number; y: number; w
 export class Stage implements Show {
   readonly room = null; spot: Spot & { z: number }; traffic: Traffic; private want: Shot; private who: Who | null = null; private cut = 0; private t = 0; /** free part of the screen in shares of 1 */ free: { x: number; y: number; w: number; h: number } | null = null;
   constructor(private s: Scene3, readonly cast: CastLike, spot: Spot & { z: number }, readonly beat: Extract<Beat, { t: 'scene' }> | null, private members: CastMember[], look: Look, cars: number, people: number) {
-    this.spot = spot; cast.set(members, spot, look); s.world.parked.keepClear(spot.x, spot.y, 12); this.traffic = new Traffic(s.world, 11); this.traffic.max = cars; this.traffic.people = people; this.traffic.mistakes = 0; this.traffic.step(1 / 30, this.eye(), true); this.want = cast.shot(members.length > 1 ? 'wide' : 'close', members[0]?.who as Who);
+    this.spot = spot; cast.studio?.(s.renderer); cast.set(members, spot, look); s.world.parked.keepClear(spot.x, spot.y, 12); this.traffic = new Traffic(s.world, 11); this.traffic.max = cars; this.traffic.people = people; this.traffic.mistakes = 0; this.traffic.step(1 / 30, this.eye(), true); this.want = cast.shot(members.length > 1 ? 'wide' : 'close', members[0]?.who as Who);
   }
   private eye() { const p = this.spot; return { pos: null, x: p.x, y: p.y, z: p.z, v: 0, h: p.h, len: 1, wid: 1, ind: 0 as const }; }
   dress(look: Look) { this.cast.set(this.members, this.spot, look); }
@@ -73,7 +73,7 @@ export class RoomStage implements Show {
     // A full floor is for strong devices. The others see the people next to the talk.
     const most = room.tier === 'low' ? 14 : room.tier === 'medium' ? 24 : 99, near = (e: { x: number; y: number }) => Math.hypot(e.x - m.x, e.y - m.y), others = room.extras.length > most ? [...room.extras].sort((p, q) => near(p) - near(q)).slice(0, most) : room.extras;
     this.all = [...members, ...(cast ? others.map(e => ({ who: 'extra' as const, pose: e.pose, ...this.local(e), seed: e.seed })) : [])];
-    if (cast) { cast.seats = true; cast.room = room.id; cast.set(this.all, m, look); this.soles(); }
+    if (cast) { cast.seats = true; cast.room = room.id; cast.studio?.(s.renderer); cast.set(this.all, m, look); this.soles(); }
   }
   private shot(n: string): RoomShot { return this.room.shots.get(n) ?? this.room.shots.get('a') ?? { eye: [0, 0, 1.6], aim: [1, 0, 1.4], fov: 50 }; }
   dress(look: Look) { this.cast?.set(this.all, this.room.mark, look); }

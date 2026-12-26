@@ -1,7 +1,8 @@
 import type { ComponentChildren } from 'preact';
-import { useId } from 'preact/hooks';
+import { useEffect, useId } from 'preact/hooks';
+import { keep, photo, photos, place } from '../../core/photos';
 import { LOOK, type Look, type Who } from '../../game/story/types';
-import { useUi } from '../ctx';
+import { useStore, useUi } from '../ctx';
 import { Glyph } from './parts';
 import { nameOf } from './words';
 
@@ -56,7 +57,12 @@ function Clothes({ look, main, tee = '#f4f5f0' }: { look: Look; main: string; te
   }
 }
 
-function Art({ p }: { p: Person }) {
+/** The picture of the 3D model. The drawing below stands in while there is none. */
+function Art({ p, who }: { p: Person; who?: Who }) {
+  useStore(photos); useStore(place); const mine = who === undefined || who === 'hero', key = mine ? JSON.stringify(p.look) : who, url = photo(key); useEffect(() => { if (who === 'hero' && url?.startsWith('data:')) keep(key); }, [url]);
+  return url ? <image href={url} width="100" height="100" /> : <Drawing p={p} />;
+}
+function Drawing({ p }: { p: Person }) {
   const id = useId(), { look } = p, skin = SKIN[look.skin], hair = HAIR[look.hairColour], main = p.cloth ?? CLOTH[look.colour], b = look.body === 'b', covered = look.hair === 5, scarf = p.scarf ?? main, veil = covered && b, brow = p.brow ?? (look.hairColour === 3 ? '#6f7172' : hair), dark = look.skin > 3 ? '#1d0f0a' : '#2a1812', lip = b || look.beard === 2 ? ['#c0685c', '#b25a4c', '#a34e40', '#8c4034', '#74332a', '#5a2620'][look.skin] : dark;
   return <>
     <g fill={hair}>{BACK[look.hair]}</g>
@@ -90,11 +96,11 @@ function Art({ p }: { p: Person }) {
 }
 
 interface FaceProps { who: Who; look?: Look; /** size in rem */ size?: number; name?: string; /** the name is not written next to it */ alone?: boolean; back?: string }
-/** A drawn portrait. The hero comes from the player's own look. */
+/** A portrait. The hero comes from the player's own look. */
 export function Face({ who, look, size = 3, name, alone, back }: FaceProps) {
   const { lang } = useUi(), label = alone ? { role: 'img' as const, 'aria-label': nameOf(who, lang, name) } : { 'aria-hidden': 'true' as const }, box = { width: `${size}rem`, height: `${size}rem`, background: back ?? backOf(who) };
   if (who === 'system') return <span class="st-face st-face-sms" style={box} {...label}><Glyph n="sms" size={24} /></span>;
-  return <span class="st-face" style={box} {...label}><svg viewBox="0 0 100 100" aria-hidden="true"><Art p={who === 'hero' ? { look: look ?? LOOK, back: '' } : CAST[who]} /></svg></span>;
+  return <span class="st-face" style={box} {...label}><svg viewBox="0 0 100 100" aria-hidden="true"><Art who={who} p={who === 'hero' ? { look: look ?? LOOK, back: '' } : CAST[who]} /></svg></span>;
 }
 /** The portrait of a person without a frame, for documents and cards. */
 export const Bust = ({ look }: { look?: Look }) => <Art p={{ look: look ?? LOOK, back: '' }} />;

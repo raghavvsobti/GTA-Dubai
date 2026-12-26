@@ -9,4 +9,4 @@ if [[ " $S " == *" pack "* ]]; then
   cp pipeline/blender/people_pack.mjs ./.people_pack.mjs; trap 'rm -f .people_pack.mjs' EXIT  # node looks for packages beside the script
   node .people_pack.mjs cast "$T" $O "$BASISU" src/render/castFiles.json; cp "$ROCKETBOX/LICENSE.md" $O/cast/LICENSE.txt
 fi
-if [[ " $S " == *" clips "* ]]; then "$BLENDER_PY" pipeline/blender/outings_anim.py $O/outings_clips.bin; fi
+if [[ " $S " == *" clips "* ]]; then "$BLENDER_PY" pipeline/blender/outings_anim.py $O/outings_clips.bin "$ROCKETBOX"; fi

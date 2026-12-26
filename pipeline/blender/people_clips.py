@@ -6,8 +6,8 @@ from people_rig import SEAT, bones, hand, unit
 
 S = 2.; smooth = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 # clip -> recording for body a, for body b, part in seconds, keys per second
-TAKES = dict(stand=(('m_idle_neutral_05', 0, 18), ('f_idle_neutral_05', 0, 18), 8), stand2=(('m_gestic_listen_neutral_01', 14, 32), ('f_idle_neutral_02', 0, 11.2), 8),
-             talk=(('m_gestic_talk_neutral_02', 0, 20), ('f_gestic_talk_neutral_02', 0, 20), 12), talk2=(('m_gestic_talk_relaxed_01', 0, 18), ('f_gestic_talk_neutral_01', 0, 18), 12), listen=(('m_gestic_listen_neutral_02', 4, 22), ('f_gestic_listen_neutral_01', 0, 16), 8),
+TAKES = dict(stand=(('m_idle_neutral_05', 0, 18), ('f_idle_neutral_05', 0, 18), 8), stand2=(('m_idle_neutral_03', 0, 18), ('f_idle_neutral_02', 0, 11.2), 8),
+             talk=(('m_gestic_talk_neutral_02', 0, 20), ('f_gestic_talk_neutral_02', 0, 20), 12), talk2=(('m_gestic_talk_neutral_01', 0, 18), ('f_gestic_talk_neutral_01', 0, 18), 12), listen=(('m_gestic_listen_neutral_02', 9, 23.5), ('f_gestic_listen_neutral_01', 0, 16), 8),
              phone=(('m_cell_phone_talk_01', 2, 18), ('m_cell_phone_talk_01', 2, 18), 8), text=(('m_cell_phone_textmessage', 3, 17), ('f_cell_phone_textmessage', 3, 17), 10), wave=(('m_wave_01', 0, None), ('f_wave_01', 0, None), 15), sit=(('m_sit_chair_idle_neutral_01', 0, 16), ('f_sit_chair_idle_neutral_01', 0, 16), 8), cheer=(('m_cheer_04', 0, None), ('f_cheer_04', 0, None), 15))
 WALK = dict(a='m_walk_neutral', b='f_walk_neutral_01'); PACE = 1.3  # metres a second, see src/render/cast.ts
 

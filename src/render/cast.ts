@@ -1,5 +1,6 @@
 /** The people of the story: a head and a body from the avatar library, moved by recorded clips. They blink, speak and look at each other. Models: pipeline/blender/people.sh, notes: docs/CHARACTERS.md. */
 import * as THREE from 'three';
+import { openStudio, place as room } from '../core/photos';
 import { beat } from './outings/lights';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -8,7 +9,7 @@ import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import type { CastMember, Look, Pose, Who } from '../game/story/types';
 import files from './castFiles.json';
 import { bodyMat, dropMaterials, eyeMat, hairMat, headMat, lamp, lens, Pictures, plain, type RGB, soften } from './castMaterials';
-import { type Body, fromLook, packed, type Person, rng, whoIs } from './castPeople';
+import { type Body, fromLook, type Person, rng, whoIs } from './castPeople';
 import { textureState } from './textures';
 export { CLOTH, fromLook, fromSeed, GUESTS, HAIR, NAMED, type Person, SKIN } from './castPeople';
 
@@ -18,7 +19,7 @@ type V = [number, number, number];
 interface Rig { names: string[]; parent: number[]; at: THREE.Vector3[]; inverse: THREE.Matrix4[]; clips: Map<string, THREE.AnimationClip> }
 /** skin and hair of a head, cloth of a hat, body with hands, extra = something small on the body. level 1 = for the distance. */
 interface Part { kind: 'skin' | 'hair' | 'cloth' | 'body' | 'extra'; level: 0 | 1; geo: THREE.BufferGeometry; shapes?: string[] }
-interface Info { tone?: RGB; hair?: number; mean?: RGB[]; cm?: number }
+interface Info { tone?: RGB; neck?: RGB; hair?: number; mean?: RGB[]; chest?: RGB; cm?: number }
 const INFO = files.piece as unknown as Record<string, Info>, SIZE = files.size as Record<string, number>, HAND = files.hand as Record<Body, number[][]>;
 export type CastTier = 'low' | 'medium' | 'high';
 const url = (f: string) => new URL(`${(import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? './'}assets/models/cast/${f}`, document.baseURI).href;
@@ -73,7 +74,7 @@ const MORE: Record<string, readonly string[]> = { stand: ['stand', 'stand2'], ta
 const VOWELS = [['aa', .75], ['ee', .7], ['ih', .7], ['oh', .75], ['ou', .7]] as const, CLOSED = [['pp', .8], ['ff', .7], ['ss', .6], ['nn', .6]] as const;
 /** A hand that goes to a place, for example onto a scanner. Vectors in the space of the parent, y up. fingers = where they point, palm = where the palm looks. */
 export interface Grip { to: THREE.Vector3; fingers: THREE.Vector3; palm: THREE.Vector3 }
-const m0 = new THREE.Matrix4(), m1 = new THREE.Matrix4(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), q3 = new THREE.Quaternion(), A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), D3 = new THREE.Vector3(), E3 = new THREE.Vector3(), H3 = new THREE.Vector3();
+const FRONT = new THREE.Vector3(0, 0, 1), m0 = new THREE.Matrix4(), m1 = new THREE.Matrix4(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), q3 = new THREE.Quaternion(), A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), D3 = new THREE.Vector3(), E3 = new THREE.Vector3(), H3 = new THREE.Vector3();
 /** Turn that takes the axes x = fingers, y = palm of a hand into the world. */
 const frameOf = (f: THREE.Vector3, p: THREE.Vector3, out: THREE.Matrix4) => { const x = f.clone().normalize(), z = x.clone().cross(p).normalize(); return out.makeBasis(x, z.clone().cross(x), z); };
 /** Frame of a hand at rest: -y = fingers, z = thumb, the palm looks to -x on the left and to x on the right. */
@@ -86,14 +87,14 @@ export class Figure {
   private bones: Record<string, THREE.Bone> = {}; private mixer: THREE.AnimationMixer; private act: THREE.AnimationAction | null = null; private clip = ''; private near: THREE.Object3D[] = []; private far: THREE.Object3D[] = []; private skel: THREE.Skeleton; private base: [THREE.Object3D, THREE.Quaternion][] = []; private morphs: { m: THREE.Mesh; i: Record<string, number> }[] = []; private props: { name: string; o: THREE.Object3D }[] = [];
   private t: number; private blinkAt = 1; private yaw = 0; private pitch = 0; private eyeY = 0; private eyeP = 0; private dart = [0, 0, 0]; private say = 0; private syl = [0, .5, .5]; private open = 0; private mouth = new Map<string, number>(); private smile = 0; private brow = 0; private rnd: () => number; private level: 0 | 1 = 0; private gone = false; private held: (() => void)[] = [];
   constructor(private b: Bank, readonly who: Who | 'extra', p: Person, seed = 1) {
-    this.p = p = packed(p, seed); this.rnd = rng(seed * 31 + 7); this.t = this.rnd() * 20; const R = b.rig[p.body], B = R.names.map((n, i) => { const o = new THREE.Bone(); o.name = `${n}_${p.body}`; o.position.copy(R.at[i]); this.bones[n] = o; return o; }); B.forEach((o, i) => { if (R.parent[i] >= 0) B[R.parent[i]].add(o); else this.root.add(o); });
+    this.p = p; this.rnd = rng(seed * 31 + 7); this.t = this.rnd() * 20; const R = b.rig[p.body], B = R.names.map((n, i) => { const o = new THREE.Bone(); o.name = `${n}_${p.body}`; o.position.copy(R.at[i]); this.bones[n] = o; return o; }); B.forEach((o, i) => { if (R.parent[i] >= 0) B[R.parent[i]].add(o); else this.root.add(o); });
     this.skel = new THREE.Skeleton(B, R.inverse); this.mixer = new THREE.AnimationMixer(this.root); this.root.scale.setScalar(p.tall ?? 1); this.height = SEAT[p.body].y * (p.tall ?? 1); for (const n of ['neck', 'head', 'eyeL', 'eyeR']) this.base.push([this.bones[n], new THREE.Quaternion()]);
     this.play('stand', 0); this.mixer.update(this.t); const h = 'h_' + p.head, w = 'b_' + p.wear, H = b.pieces.get(h), W = b.pieces.get(w); if (H && W) { this.wear(H, W); this.ready = Promise.resolve(); } else this.ready = Promise.all([b.piece(h), b.piece(w)]).then(([x, y]) => { if (!this.gone) this.wear(x, y); }, e => console.warn('[cast]', p.head, p.wear, e));
   }
   private wear(head: Part[], body: Part[]) {
-    const { b, p } = this, P = b.pics, hi = INFO['h_' + p.head] ?? {}, bi = INFO['b_' + p.wear] ?? {}, tone = hi.tone ?? [.5, .3, .2], own = { tone, hair: hi.hair ?? .02 }, cloth = { mean: bi.mean ?? [[.5, .3, .2], ...Array(5).fill([.5, .5, .5])] as RGB[], cm: bi.cm ?? 180 }, skin = p.skin === null ? new THREE.Color().setRGB(tone[0], tone[1], tone[2]) : new THREE.Color(p.skin), dress = { skin, ...p.dye, weave: p.weave };
+    const { b, p } = this, P = b.pics, hi = INFO['h_' + p.head] ?? {}, bi = INFO['b_' + p.wear] ?? {}, tone = hi.tone ?? [.5, .3, .2], own = { tone, hair: hi.hair ?? .02, neck: hi.neck, eyes: SEAT[p.body].y }, cloth = { mean: bi.mean ?? [[.5, .3, .2], ...Array(5).fill([.5, .5, .5])] as RGB[], chest: bi.chest, cm: bi.cm ?? 180, eyes: SEAT[p.body].y }, skin = p.skin === null ? new THREE.Color().setRGB(tone[0], tone[1], tone[2]) : new THREE.Color(p.skin), dress = { skin, ...p.dye, weave: p.weave, satin: p.satin };
     for (const q of head) if (q.kind === 'hair') { this.mesh(q, hairMat(P, 'o_' + p.head, own.hair, p.hair)); if (!q.level) { const f = this.mesh(q, hairMat(P, 'o_' + p.head, own.hair, p.hair, true)); f.castShadow = false; f.renderOrder = 2; } } else this.mesh(q, headMat(P, (q.kind === 'skin' ? 'h_' : 'o_') + p.head, own, q.kind === 'skin' ? p.skin : null, q.kind === 'skin' ? p.hair : null, q.kind === 'skin' ? p.beard ?? 0 : 0));
-    for (const q of body) this.mesh(q, q.kind === 'body' ? bodyMat(P, 'b_' + p.wear, cloth, dress) : bodyMat(P, 'e_' + p.wear, cloth, { skin: null }));
+    for (const q of body) this.mesh(q, q.kind === 'body' ? bodyMat(P, 'b_' + p.wear, cloth, dress) : bodyMat(P, 'e_' + p.wear, cloth, { skin: null, top: p.dye?.extra, satin: p.satin && p.dye?.extra !== undefined }));
     for (const l of [0, 1] as const) for (const s of ['eyeL', 'eyeR']) this.fix(`eye_${p.body}_${l}`, eyeMat(P), s, l); if (p.glasses) for (const [n, m] of [['glasses', plain(0x1c1d20, .3)], ['lens', lens()]] as const) { const o = this.fix(n, m, 'head', 0), R = b.rig[p.body]; o?.position.copy(SEAT[p.body]).sub(rest(R, R.names.indexOf('head'))); if (o && p.body === 'b') o.scale.multiplyScalar(.9); }
     for (const s of ['L', 'R']) { const o = new THREE.Mesh(...sole()); o.renderOrder = 1; o.frustumCulled = false; o.scale.set(.15, 1, .30); this.root.add(o); this.soles.push([o, this.bones['foot' + s]]); }
     this.show();
@@ -117,9 +118,10 @@ export class Figure {
   motion(name: string, fade = .3, at?: number, speed = 1) { for (const q of this.props) q.o.removeFromParent(); this.props = []; this.fixed = true; this.play(name, fade); if (at !== undefined && this.act) { this.act.time = at % this.act.getClip().duration; this.act.setEffectiveTimeScale(speed); } } private fixed = false;
   /** Puts a thing into a hand or on another bone. */
   hang(bone: string, o: THREE.Object3D) { this.bones[bone].add(o); return o; }
-  setPose(p: Pose, chair = true) { this.pose = p; this.fixed = false; const want = ({ phone: ['phone'], text: ['phone'], clipboard: ['clipboard', 'pen'], luggage: ['luggage'], sit: chair ? ['chair'] : [], bar: ['glass'], cup: ['finjan'], pour: ['pot', 'finjan'], photo: ['phone'] } as Partial<Record<Pose, string[]>>)[p] ?? []; for (const q of this.props) q.o.removeFromParent(); this.props = want.map(name => ({ name, o: this.hold(name, p) })); this.clipFor(); }
+  setPose(p: Pose, chair = true) { this.pose = p; this.fixed = false; this.met = 0; const want = ({ phone: ['phone'], text: ['phone'], clipboard: ['clipboard', 'pen'], luggage: ['luggage'], sit: chair ? ['chair'] : [], bar: ['glass'], cup: ['finjan'], pour: ['pot', 'finjan'], photo: ['phone'] } as Partial<Record<Pose, string[]>>)[p] ?? []; for (const q of this.props) q.o.removeFromParent(); this.props = want.map(name => ({ name, o: this.hold(name, p) })); this.clipFor(); }
+  /** Seconds since a greeting began. Below 0 = it is over, and an ordinary talk follows. */ private met = 0;
   /** Seconds behind the first dancer, whole bars. -1 = this clip has no beat */ private lag = -1;
-  private clipFor() { if (this.fixed) return; const p = this.pose; this.play(p === 'talk' || p === 'stand' || p === 'listen' ? (this.speaks ? 'talk' : p === 'talk' ? 'stand' : p) : p); }
+  private clipFor() { if (this.fixed) return; const p: Pose = this.met < 0 ? 'talk' : this.pose; this.play(p === 'talk' || p === 'stand' || p === 'listen' ? (this.speaks ? 'talk' : p === 'talk' ? 'stand' : p) : p); }
   private hold(name: string, p: Pose) {
     const o = PROPS[name](), g = new THREE.Group(), b = this.p.body === 'a' ? 1 : .9; g.add(o);
     if (name === 'chair') { this.root.add(g); g.scale.setScalar(1 / (this.p.tall ?? 1)); return g; } if (name === 'luggage') { this.root.add(g); g.position.set(-.292 * b, 0, .02); g.scale.setScalar(b * .97); return g; }
@@ -130,14 +132,16 @@ export class Figure {
   /** World place of the eyes, in the space of the parent. */
   eyeAt(o: THREE.Vector3) { return this.bones.head.getWorldPosition(o).add(v0.set(0, UP[this.p.body], 0)); }
   update(dt: number, still = false) {
-    this.t += dt; if (this.speaks !== this.spoke) { this.spoke = this.speaks; this.clipFor(); } for (const [o, q] of this.base) o.quaternion.copy(q); if (this.lag >= 0 && this.act) this.act.time = (beat.t + this.lag + 99 * this.act.getClip().duration - dt) % this.act.getClip().duration; this.mixer.update(dt); this.stamp(); for (const [o, q] of this.base) q.copy(o.quaternion); if (still) return;
+    this.t += dt; if (!this.fixed && this.met >= 0 && (this.pose === 'wave' || this.pose === 'handshake') && (this.met += dt) > (this.act?.getClip().duration ?? 0) - .45) { this.met = -1; this.clipFor(); } if (this.speaks !== this.spoke) { this.spoke = this.speaks; this.clipFor(); } for (const [o, q] of this.base) o.quaternion.copy(q); if (this.lag >= 0 && this.act) this.act.time = (beat.t + this.lag + 99 * this.act.getClip().duration - dt) % this.act.getClip().duration; this.mixer.update(dt); this.stamp(); for (const [o, q] of this.base) q.copy(o.quaternion); if (still) return;
     // look at the target with neck, head and eyes
-    let y = 0, p = 0; if (this.looks) { this.root.updateWorldMatrix(true, false); this.bones.head.getWorldPosition(v0); const s = v0.y + .07; v0.copy(this.look).sub(v0); const up = this.look.y - s; const a = this.root.getWorldQuaternion(q0).invert(); v0.y = 0; v0.applyQuaternion(a); const d = Math.hypot(v0.x, v0.z); y = Math.atan2(v0.x, v0.z); p = -Math.atan2(up, Math.max(.3, d)); if (Math.abs(y) > 2.2) y = p = 0; }
-    const f = (FREE[this.pose] ?? 0); const wy = clamp(y, -1.1, 1.1) * f, wp = clamp(p * .75, -.24, .24) * f; this.yaw = ease(this.yaw, wy, 4.5, dt); this.pitch = ease(this.pitch, wp, 4.5, dt);
-    this.turn('neck', this.yaw * .38, this.pitch * .4); this.turn('head', this.yaw * .5, this.pitch * .55 + (this.speaks ? Math.sin(this.t * 2.3) * .025 + this.open * .03 : 0));
+    let y = 0, p = 0; if (this.looks) { this.root.updateWorldMatrix(true, false); this.bones.head.getWorldPosition(v0); const s = v0.y + .07; v0.copy(this.look).sub(v0); const up = this.look.y - s; const a = this.root.getWorldQuaternion(q0).invert(); v0.y = 0; v0.applyQuaternion(a); const d = Math.hypot(v0.x, v0.z); y = Math.atan2(v0.x, v0.z); p = -Math.atan2(up, Math.max(.3, d)); if (Math.abs(y) > 2.2) y = p = 0; else { this.bones.head.updateWorldMatrix(true, false); C.set(0, 0, 1).applyQuaternion(this.bones.head.getWorldQuaternion(q1)).applyQuaternion(a); y -= Math.atan2(C.x, C.z) * .9; p += Math.asin(clamp(C.y, -1, 1)) * .9; } }
+    // a recorded head may lean, but not more than five degrees
+    { const a = this.root.getWorldQuaternion(q0).invert(); this.bones.head.updateWorldMatrix(true, false); C.set(1, 0, 0).applyQuaternion(this.bones.head.getWorldQuaternion(q1)).applyQuaternion(a); const roll = Math.asin(clamp(C.y, -1, 1)), over = roll - clamp(roll, -.07, .07); if (over && this.pose !== 'phone') { this.bones.neck.quaternion.premultiply(q2.setFromAxisAngle(FRONT, -over * .5)); this.bones.head.quaternion.premultiply(q2.setFromAxisAngle(FRONT, -over * .5)); } }
+    const f = (FREE[this.pose] ?? 0); const wy = clamp(y, -1.25, 1.25) * f, wp = clamp(p * .75, -.24, .24) * f; this.yaw = ease(this.yaw, wy, 4.5, dt); this.pitch = ease(this.pitch, wp, 4.5, dt);
+    this.turn('neck', this.yaw * .42, this.pitch * .4); this.turn('head', this.yaw * .52, this.pitch * .55 + (this.speaks ? Math.sin(this.t * 2.3) * .025 + this.open * .03 : 0));
     const D = this.dart; if ((D[0] -= dt) < 0) { D[0] = .5 + this.rnd() * 2.2; D[1] = (this.rnd() - .5) * (this.rnd() < .2 ? .5 : .1); D[2] = (this.rnd() - .5) * .08; }
     let ey = 0, ep = 0; if (this.looks && f > .2 && y) { this.bones.head.updateWorldMatrix(true, false); this.bones.head.worldToLocal(v0.copy(this.look)); v0.y -= UP[this.p.body]; v0.z -= .08; ey = Math.atan2(v0.x, Math.max(.05, v0.z)); ep = -Math.atan2(v0.y, Math.max(.3, Math.hypot(v0.x, v0.z))); }
-    this.eyeY = ease(this.eyeY, clamp(ey + D[1], -.5, .5), 28, dt); this.eyeP = ease(this.eyeP, clamp(ep + D[2] + (this.pose === 'text' ? .28 : 0), -.3, .4), 28, dt); for (const n of ['eyeL', 'eyeR']) this.bones[n].quaternion.setFromEuler(e0.set(this.eyeP, this.eyeY, 0));
+    this.eyeY = ease(this.eyeY, clamp(ey + D[1], -.38, .38), 28, dt); this.eyeP = ease(this.eyeP, clamp(ep + D[2] + (this.pose === 'text' ? .28 : 0), -.2, .32), 28, dt); for (const n of ['eyeL', 'eyeR']) this.bones[n].quaternion.setFromEuler(e0.set(this.eyeP, this.eyeY, 0));
     this.grab('L', dt); this.grab('R', dt);
     // blink, mouth, brows
     this.blinkAt -= dt; if (this.blinkAt < -.17) this.blinkAt = this.rnd() < .12 ? .12 : 1.6 + this.rnd() * 3.8; const u = this.blinkAt < 0 ? 1 - Math.abs(-this.blinkAt / .085 - 1) : 0, lid = clamp(u * 1.3, 0, 1); for (const k of ['blinkL', 'blinkR']) this.shape(k, Math.max(lid, clamp(.09 + this.eyeP * 1.1, .04, .4)));
@@ -173,6 +177,15 @@ function rest(r: Rig, i: number) { const o = new THREE.Vector3(); for (; i >= 0;
 
 // ---- the scene ---------------------------------------------------------------------------------------------------
 interface Placed { f: Figure; m: CastMember; r: number; a: number; turn: number }
+/** Tone curve of the game (ACES, as in three.js) and sRGB, for a picture that never goes to the screen. */
+function develop(c: number[]) { const v = c.map(q => q / .6), a = [.59719 * v[0] + .35458 * v[1] + .04823 * v[2], .076 * v[0] + .90834 * v[1] + .01566 * v[2], .0284 * v[0] + .13383 * v[1] + .83777 * v[2]].map(q => (q * (q + .0245786) - .000090537) / (q * (.983729 * q + .432951) + .238081)); return [1.60475 * a[0] - .53108 * a[1] - .07367 * a[2], -.10208 * a[0] + 1.10813 * a[1] - .00605 * a[2], -.00327 * a[0] - .07276 * a[1] + 1.07602 * a[2]].map(q => { q = clamp(q, 0, 1); return 255 * (q < .0031308 ? 12.92 * q : 1.055 * q ** (1 / 2.4) - .055); }); }
+/** Two pictures, before black and before white, give the colour and the coverage of every hair. */
+function picture(r: THREE.WebGLRenderer, f: Figure, S: number) {
+  const s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(17, 1, .1, 10), key = new THREE.DirectionalLight(0xfff0e0, 2.7), back = new THREE.DirectionalLight(0xe8f0ff, 1.6), h = f.height; key.position.set(-1.1, 1.3, 2); back.position.set(1.4, 1.2, -1.6); s.add(f.root, key, back, new THREE.HemisphereLight(0xe6edf2, 0x9a8a78, 1.7)); f.root.rotation.y = .32; f.looks = true; f.grounded = false; cam.position.set(0, h + .02, 1.62); f.look.copy(cam.position); for (let i = 0; i < 60; i++) f.update(1 / 30); f.eyeAt(B); cam.lookAt(B.x * .8, B.y - .045, 0);
+  const t = new THREE.WebGLRenderTarget(S, S, { type: THREE.HalfFloatType, samples: 4 }), was = r.getRenderTarget(), auto = r.autoClear, tm = r.toneMapping, k = lamp.uKey.value.clone(), rim = lamp.uRim.value.clone(), half = new Uint16Array(S * S * 4), px = [0, 1].map(() => new Float32Array(S * S * 4)); lamp.uKey.value.set(0); lamp.uRim.value.setRGB(.10, .10, .10); r.autoClear = true; r.toneMapping = THREE.NoToneMapping;
+  try { for (const i of [0, 1]) { s.background = new THREE.Color(i, i, i); r.setRenderTarget(t); r.render(s, cam); r.readRenderTargetPixels(t, 0, 0, S, S, half); for (let j = 0; j < half.length; j++) px[i][j] = THREE.DataUtils.fromHalfFloat(half[j]); } } finally { r.setRenderTarget(was); r.autoClear = auto; r.toneMapping = tm; lamp.uKey.value.copy(k); lamp.uRim.value.copy(rim); t.dispose(); s.remove(f.root); }
+  const c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d')!, out = g.createImageData(S, S), [K, W] = px; for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const i = ((S - 1 - y) * S + x) * 4, o = (y * S + x) * 4, a = clamp(1 - (W[i] - K[i] + W[i + 1] - K[i + 1] + W[i + 2] - K[i + 2]) / 3, 0, 1), d = a > .004 ? develop([K[i] / a, K[i + 1] / a, K[i + 2] / a]) : [0, 0, 0]; out.data[o] = d[0]; out.data[o + 1] = d[1]; out.data[o + 2] = d[2]; out.data[o + 3] = a * 255; } g.putImageData(out, 0, 0); return c;
+}
 export class Cast {
   private bank: Bank | null = null; private list: Placed[] = []; private loose: Figure[] = []; private at = { x: 0, y: 0, z: 0, h: 0 }; private t = 0; private other: Who | null = null; private lastSpoke: Who | null = null; private eye: V = [0, 0, 0]; private key = '';
   constructor(readonly parent: THREE.Object3D, readonly place: (x: number, y: number, z: number, out: THREE.Vector3) => void) {}
@@ -186,7 +199,10 @@ export class Cast {
   addClips(c: Record<Body, Map<string, THREE.AnimationClip>>) { if (this.bank) for (const b of ['a', 'b'] as const) for (const [k, v] of c[b]) this.bank.rig[b].clips.set(k, v); }
   /** All who stand here have their head and body, and the large pictures are there. */
   async ready() { await Promise.all([...this.list.map(q => q.f), ...this.loose].map(f => f.ready)); while (this.bank?.pics.busy) await new Promise(f => setTimeout(f, 60)); }
-  /** Name of the room, for people who work there. */ room?: string;
+  /** Name of the room, for people who work there. */ get room() { return room.value ?? undefined; } set room(v: string | undefined) { room.set(v ?? null); }
+  /** The renderer of the game takes portraits between two frames. */ studio(r: THREE.WebGLRenderer) { openStudio(k => this.portrait(r, fromLook(JSON.parse(k) as Look)).then(c => c?.toDataURL('image/webp', .9) ?? null)); }
+  /** Head and shoulders of a person on a clear ground, with the light of a photo studio. */
+  async portrait(r: THREE.WebGLRenderer, p: Person, size = 320): Promise<HTMLCanvasElement | null> { const b = this.bank; if (!b) return null; const f = new Figure(b, 'extra', p, 5); try { await f.ready; while (b.pics.busy) await new Promise(q => setTimeout(q, 40)); return b === this.bank ? picture(r, f, size) : null; } finally { f.dispose(); b.pics.sweep(); } }
   /** A single person outside a scene. The caller moves it, calls update() and dispose() of the figure. */
   person(p: Person, seed = 1, who: Who | 'extra' = 'extra'): Figure { if (!this.bank) throw new Error('load() first'); const f = new Figure(this.bank, who, p, seed); this.parent.add(f.root); return f; }
   /** The light on faces at night, in render space. */
@@ -212,7 +228,7 @@ export class Cast {
       const to = q === talker ? main.find(k => k !== q && k.m.who === this.other) ?? main.find(k => k !== q) : q.m.who === 'extra' ? undefined : talker ?? main.find(k => k !== q); q.f.speaks = q === talker; q.f.looks = !!to || (main.length === 1 && q === main[0]); if (to) to.f.eyeAt(q.f.look); else if (q.f.looks) { this.place(this.eye[0], this.eye[1], this.eye[2], q.f.look); }
       const g = this.stares.get(q.m.who); if (g) { q.f.looks = true; q.f.look.copy(g); } q.f.update(dt);
     }
-    for (const f of this.loose) f.update(dt); const c = this.at, dx = this.eye[0] - c.x, dy = this.eye[1] - c.y, n = Math.hypot(dx, dy) || 1; lamp.uKeyDir.value.set(dx / n * .7 - dy / n * .35, .85, -(dy / n) * .7 - dx / n * .35).normalize(); lamp.uKey.value.setRGB(1, .78, .54).multiplyScalar(this.seats ? .55 : night * LAMP); lamp.uRim.value.setRGB(1, .93, .84).multiplyScalar(this.seats ? .16 : .02 + night * .05);
+    for (const f of this.loose) f.update(dt); const c = this.at, dx = this.eye[0] - c.x, dy = this.eye[1] - c.y, n = Math.hypot(dx, dy) || 1; lamp.uKeyDir.value.set(dx / n * .7 - dy / n * .35, .5, -(dy / n) * .7 - dx / n * .35).normalize(); lamp.uKey.value.setRGB(1, .86, .70).multiplyScalar(this.seats ? .55 : .2 + night * (LAMP - .2)); lamp.uRim.value.setRGB(1, .93, .84).multiplyScalar(this.seats ? .16 : .02 + night * .05);
   }
   /** Eye and aim of the camera. It stays over the pavement or the road and never goes to the side of the buildings, which is on the right. */
   shot(kind: 'wide' | 'two' | 'close', who?: Who): { eye: V; aim: V } {
@@ -231,7 +247,7 @@ export class Cast {
     this.eye = e; return { eye: e, aim };
   }
   clear() { for (const q of this.list) q.f.dispose(); this.list = []; this.stares.clear(); this.key = ''; this.other = this.lastSpoke = null; }
-  dispose() { this.clear(); for (const f of this.loose) f.dispose(); this.loose = []; dropMaterials(); spot?.[1].map?.dispose(); spot = null; for (const g of boxes.values()) g.dispose(); boxes.clear(); this.bank?.dispose(); this.bank = null; bank = null; }
+  dispose() { openStudio(null); this.clear(); for (const f of this.loose) f.dispose(); this.loose = []; dropMaterials(); spot?.[1].map?.dispose(); spot = null; for (const g of boxes.values()) g.dispose(); boxes.clear(); this.bank?.dispose(); this.bank = null; bank = null; }
   /** For tests: triangles and draw calls of what stands in the scene. */
   count() { let tris = 0, calls = 0; for (const q of [...this.list.map(k => k.f), ...this.loose]) q.root.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh && m.visible) { calls++; tris += (m.geometry.index?.count ?? 0) / 3; } }); return { tris, calls, people: this.list.length + this.loose.length, night: this.night }; }
 }

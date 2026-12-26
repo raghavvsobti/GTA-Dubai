@@ -1,6 +1,6 @@
 """Clips for the outings: four dances, a DJ, the driver, sitting on a carpet, coffee, the saddle. Same bones and same tools as people_anim.py.
    python outings_anim.py public/assets/models/outings_clips.bin
-File: 4 bytes length of the head, the head as JSON, then whole numbers of 16 bits. The dances run at 120 beats a minute, eight beats long. src/render/outings/clips.ts reads the file."""
+File: 4 bytes length of the head, the head as JSON, then whole numbers of 16 bits. The dances run at 120 beats a minute, sixteen beats long, and come from the recordings of Microsoft Rocketbox. src/render/outings/clips.ts reads the file."""
 import json, struct, sys
 import numpy as np
 from people_anim import Body, X, Y, Z, ax, base, gait, quat, wave
@@ -77,16 +77,34 @@ def pose(name, body, t, T):
     return b
 
 
-CLIPS = dict(dance1=4., dance2=4., dance3=4., dance4=4., dj=8., drive=6., saddle=2.4, crouch=4., floor=6., floortalk=6., cup=9., pour=6., photo=5., bar=9., lead=1.24, lounge=7., ride=5.)
+CLIPS = dict(dance1=8., dance2=8., dance3=8., dance4=8., dj=8., drive=6., saddle=2.4, crouch=4., floor=6., floortalk=6., cup=9., pour=6., photo=5., bar=9., lead=1.24, lounge=7., ride=5.)
+
+# Recorded dances: name, beats a minute of the recording, seconds from where to look for the start. They are stretched to 120 beats a minute, sixteen beats long.
+DANCES = dict(dance1=(('m_dancing_neutral', 135, 0, 11), ('f_dancing_neutral', 134, 0, 14)), dance2=(('m_dancing_cool', 140, 0, 12), ('f_dancing_cool', 148, 0, 9)),
+              dance3=(('m_dancing_cool', 140, 12, 23), ('f_dancing_affective', 118, 2, 20)), dance4=(('m_dancing_neutral', 135, 11, 14.3), ('f_dancing_cool', 148, 9, 17)))
 
 
-def main(out):
+def recorded(root, c, body, T, n):
+    """n + 1 poses of a recorded dance on the beat: the hips are low at the first beat, and the end is close to the start."""
+    import people_mocap as pm
+    f, bpm, a, b = DANCES[c][body == 'b']; F = 60; ts, D, h = pm.clip(root, f, body, F); L = pm.local(D, body); q = np.array([[quat(r) for r in k] for k in L]); y = h[:, 1]; w = 2 * T * 60 / bpm; t = np.arange(len(y)) / F; P = 120 / bpm
+    for i in range(1, len(q)): k = (q[i] * q[i - 1]).sum(1) < 0; q[i, k] *= -1
+    z = np.array([(y[(t >= s) & (t < s + w)] * np.exp(-2j * np.pi * t[(t >= s) & (t < s + w)] / P)).sum() for s in (a,)])[0]; low = ((np.pi - np.angle(z)) / (2 * np.pi) * -P) % P; best = None
+    for s in np.arange(low, len(y) / F, P):
+        if not a <= s <= b or s + w > t[-1]: continue
+        i, j = int(round(s * F)), int(round((s + w) * F)); e = np.linalg.norm(q[i] - q[j], axis=1).sum() + np.linalg.norm(h[i] - h[j]) * .05
+        if best is None or e < best[0]: best = e, s
+    s = best[1]; u = (s + np.arange(n + 1) / n * w) * F; i = np.clip(np.floor(u).astype(int), 0, len(q) - 2); k = (u - i)[:, None, None]; Q = q[i] * (1 - k) + q[i + 1] * k; Q /= np.linalg.norm(Q, axis=2, keepdims=True); m = h[i] * (1 - k[:, 0]) + h[i + 1] * k[:, 0]; Q, m = pm.loop(Q, m - m.mean(0) * [1, 0, 1], int(n / T * .9)); print(c, body, f, round(s, 2), round(best[0], 2)); return Q, m
+
+
+def main(out, root):
     head = dict(clips=[]); raw = bytearray()
     for body in 'ab':
         J = bones(body); N = list(J)
         for c, T in CLIPS.items():
             n = int(round(T * (16 if c.startswith('dance') or c in ('dj', 'lead', 'saddle') else 10))); q = np.zeros((n + 1, len(N), 4)); m = np.zeros((n + 1, 3))
-            for i in range(n + 1): b = pose(c, body, i / n * T % T, T); q[i] = [quat(b.L.get(k, np.eye(3))) for k in N]; m[i] = (b.move + J['hips'][1]) / 100
+            if c in DANCES: q, m = recorded(root, c, body, T, n); m = m / 100
+            for i in range(0 if c in DANCES else n + 1): b = pose(c, body, i / n * T % T, T); q[i] = [quat(b.L.get(k, np.eye(3))) for k in N]; m[i] = (b.move + J['hips'][1]) / 100
             for i in range(1, n + 1): f = (q[i] * q[i - 1]).sum(1) < 0; q[i, f] *= -1
             assert np.isfinite(q).all() and np.isfinite(m).all(), c
             tr = []
@@ -97,4 +115,4 @@ def main(out):
     h = json.dumps(head, separators=(',', ':')).encode(); h += b' ' * (-len(h) % 4); open(out, 'wb').write(struct.pack('<I', len(h)) + h + raw); print(len(raw) + len(h), 'bytes', len(head['clips']), 'clips')
 
 
-if __name__ == '__main__': main(sys.argv[1])
+if __name__ == '__main__': main(*sys.argv[1:3])
