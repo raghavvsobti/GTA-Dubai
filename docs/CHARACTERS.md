@@ -28,7 +28,7 @@ The tiers are `high`, `medium` and `low`. The game loads a piece when a scene ne
 |---|---|
 | `people_cast.json` | list of the avatars, and the places of marks that must go |
 | `people_fbx.py` | reads meshes, face shapes and motions from FBX files |
-| `people_rig.py`, `people_rig.json` | the two skeletons |
+| `people_rig.py`, `rig.json` | the two skeletons |
 | `people_avatar.py` | fits an avatar to its skeleton, cuts it into head and body, rounds the outline |
 | `people_pictures.py`, `people_tiles.py` | skin, hair and cloth pictures, iris, beard, threads |
 | `people_mocap.py`, `people_clips.py`, `people_anim.py` | recorded and coded clips |
