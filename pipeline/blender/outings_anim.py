@@ -4,7 +4,7 @@ File: 4 bytes length of the head, the head as JSON, then whole numbers of 16 bit
 import json, struct, sys
 import numpy as np
 from people_anim import Body, X, Y, Z, ax, base, gait, quat, wave
-from people_parts import bones
+from people_rig import bones
 
 BEAT = .5
 ease = lambda u: u * u * (3 - 2 * u)
@@ -43,26 +43,26 @@ def pose(name, body, t, T):
         s = wave(t, 2.0); d = trunk(b, t, 3 * s, 4 * s, 2.6, 9, 9); feet(b, ((3, 5), (-3, -3)), heel=(9 * d, 0)); q = ease(min(1, max(0, (np.sin(2 * np.pi * (t / T - .5)) + .1) / .45)))
         b.arm('L', Q(21 + 2 * wave(t, 1.0), 101.5, 43), [.9, -.2, -.5], [-.15, -.28, .95], [-.1, -.95, -.25], (28, 30), (18, 22), (4, 10)); lo = np.array([-19 + 5 * wave(t, 1.0, 1, .2), 101.5, 42]); hi = np.array([-24, 158 + 5 * d, 20]); p = lo + (hi - lo) * q; b.arm('R', Q(*p), [-.95, -.3 + .1 * q, -.4 + .5 * q], [.1, -.28 + 1.28 * q, .95 - .85 * q], [.1, -.95 + .95 * q, -.25 + 1.2 * q], (24 - 14 * q, 26 - 14 * q), (16, 18), (4, 10))
     if name == 'drive':  # eyes 70 cm over the seat, hands at ten and two. The turn of the wheel comes from the code
-        b.move = np.array([0, 30. - 97 * k, 0]); b.set('hips', ax(X, -16)); b.set('spine', ax(X, 3 + .5 * br)); b.set('chest', ax(X, 4) @ ax(Y, 1.5 * s)); b.set('neck', ax(X, 5)); b.set('head', ax(X, 3 + 1.2 * s) @ ax(Y, 5 * wave(t, T, 1, .3)))
+        b.move = np.array([0, 30. - b.H, 0]); b.set('hips', ax(X, -16)); b.set('spine', ax(X, 3 + .5 * br)); b.set('chest', ax(X, 4) @ ax(Y, 1.5 * s)); b.set('neck', ax(X, 5)); b.set('head', ax(X, 3 + 1.2 * s) @ ax(Y, 5 * wave(t, T, 1, .3)))
         for n, g in (('L', 1), ('R', -1)): b.leg(n, np.array([g * 11., 14., 62. * k]), 6, -8); S = b.world('arm' + n)[1]; b.arm(n, S + np.array([g * -.5, -10.5 + g * 1.2 * s, 44.]) * k, [g * .8, -.9, -.3], [-g * .30, .62, .72], [-g * .85, -.25, .45], (56, 62), (50, 58), (26, 26))
     if name == 'ride':  # beside or behind the driver on the dunes: one hand at the grip over the door
-        b.move = np.array([.5 * s, 30. - 97 * k + .5 * wave(t, T, 2), 0]); b.set('hips', ax(X, -14)); b.set('spine', ax(X, 3 + .5 * br) @ ax(Z, 1.6 * s)); b.set('chest', ax(X, 3) @ ax(Z, 1.2 * s)); b.set('neck', ax(X, 4)); b.set('head', ax(X, 2 + 1.5 * s) @ ax(Y, 8 * wave(t, T, 1, .3)))
+        b.move = np.array([.5 * s, 30. - b.H + .5 * wave(t, T, 2), 0]); b.set('hips', ax(X, -14)); b.set('spine', ax(X, 3 + .5 * br) @ ax(Z, 1.6 * s)); b.set('chest', ax(X, 3) @ ax(Z, 1.2 * s)); b.set('neck', ax(X, 4)); b.set('head', ax(X, 2 + 1.5 * s) @ ax(Y, 8 * wave(t, T, 1, .3)))
         for n, g in (('L', 1), ('R', -1)): b.leg(n, np.array([g * 11., 14., 60. * k]), 6, -8)
         S = b.world('armR')[1]; b.arm('R', S + np.array([-15. + s, 27., 17.]) * k, [-.8, -.3, .5], [.1, .75, .65], [.1, -.65, .75], (62, 68), (56, 62), (24, 28)); b.arm('L', Q(12, 37, 34), [.8, -.5, -.4], [-.2, -.1, .97], [0, -1, .05], (14, 20), (10, 16), (4, 10))
     if name == 'saddle':  # sways with the camel, both hands on the bow of the saddle
-        b.move = np.array([1.4 * s, 34. - 97 * k + .8 * wave(t, T, 2), 2.2 * wave(t, T, 1, .25)]); b.set('hips', ax(X, -4 + 4.5 * wave(t, T, 1, .25)) @ ax(Z, 2.5 * s)); b.set('spine', ax(X, 3 - 3 * wave(t, T, 1, .2)) @ ax(Z, -1.6 * s)); b.set('chest', ax(X, 2 - 2 * wave(t, T, 1, .2)) @ ax(Z, -1.2 * s)); b.set('neck', ax(X, 2)); b.set('head', ax(X, -2 + 1.5 * wave(t, T, 1, .4)))
+        b.move = np.array([1.4 * s, 34. - b.H + .8 * wave(t, T, 2), 2.2 * wave(t, T, 1, .25)]); b.set('hips', ax(X, -4 + 4.5 * wave(t, T, 1, .25)) @ ax(Z, 2.5 * s)); b.set('spine', ax(X, 3 - 3 * wave(t, T, 1, .2)) @ ax(Z, -1.6 * s)); b.set('chest', ax(X, 2 - 2 * wave(t, T, 1, .2)) @ ax(Z, -1.2 * s)); b.set('neck', ax(X, 2)); b.set('head', ax(X, -2 + 1.5 * wave(t, T, 1, .4)))
         for n, g in (('L', 1), ('R', -1)): b.leg(n, np.array([g * 33., -14., 20. * k]), 14, -4, pole=[g * .75, .35, .8]); b.arm(n, Q(g * 5 + 1.4 * s, 47 + (0 if g < 0 else 1.5), 33), [g * .8, -.6, -.4], [-g * .35, -.1, .95], [-g * .2, -.95, .1], (52, 58), (46, 54), (18, 24))
     if name == 'crouch':  # one knee down beside a wheel, the hands at the valve
-        b.move = np.array([0, 47. * k - 97 * k, 0]); b.set('hips', ax(X, 12)); b.set('spine', ax(X, 13 + .6 * br)); b.set('chest', ax(X, 11)); b.set('neck', ax(X, 8)); b.set('head', ax(X, 4 + 2 * s) @ ax(Y, 4 * s)); b.leg('L', np.array([13., 9.0, 27.]) * k, 10); b.leg('R', np.array([-11., 12.5, -30.]) * k, 4, 62, 52, pole=[-.1, -.6, .8]); u = wave(t, T, 3)
+        b.move = np.array([0, 47. * k - b.H, 0]); b.set('hips', ax(X, 12)); b.set('spine', ax(X, 13 + .6 * br)); b.set('chest', ax(X, 11)); b.set('neck', ax(X, 8)); b.set('head', ax(X, 4 + 2 * s) @ ax(Y, 4 * s)); b.leg('L', np.array([13., 9.0, 27.]) * k, 10); b.leg('R', np.array([-11., 12.5, -30.]) * k, 4, 62, 52, pole=[-.1, -.6, .8]); u = wave(t, T, 3)
         b.arm('R', Q(-3 + .7 * u, 42 + .5 * u, 56), [-.9, -.3, -.3], [.35, -.05, .95], [.75, -.55, .2], (40, 46), (24, 30), (10, 18)); b.arm('L', Q(9, 44, 53), [.9, -.4, -.2], [-.45, .1, .9], [-.8, -.4, .2], (38, 42), (28, 34), (8, 14))
     if name in ('floor', 'floortalk', 'cup'):  # legs crossed on a carpet
-        b.move = np.array([1.2 * s, 15. * k - 97 * k, 0]); b.set('hips', ax(X, -9)); b.set('spine', ax(X, 9 + .6 * br) @ ax(Z, -.8 * s)); b.set('chest', ax(X, 6 - br) @ ax(Y, 3 * s)); b.set('neck', ax(X, 3)); b.set('head', ax(X, -4 + s) @ ax(Y, 5 * wave(t, T, 1, .3)))
+        b.move = np.array([1.2 * s, 15. * k - b.H, 0]); b.set('hips', ax(X, -9)); b.set('spine', ax(X, 9 + .6 * br) @ ax(Z, -.8 * s)); b.set('chest', ax(X, 6 - br) @ ax(Y, 3 * s)); b.set('neck', ax(X, 3)); b.set('head', ax(X, -4 + s) @ ax(Y, 5 * wave(t, T, 1, .3)))
         b.leg('L', np.array([-9., 8.5, 25.]) * k, 40, 14, pole=[1, .20, .35]); b.leg('R', np.array([13., 8.0, 37.]) * k, 40, 14, pole=[-1, .20, .35])
         for n, g in (('L', 1), ('R', -1)): K = b.world('shin' + n)[1]; b.arm(n, K + np.array([g * -7., 9., -7.]) * k, [g * .9, .1, -.5], [g * .1, -.35, .9], [-g * .2, -.95, -.1], (24, 28), (18, 22), (2, 6))
         if name == 'floortalk': o = wave(t, T, 2); b.arm('R', Q(-20 + 4 * o, 62 + 6 * wave(t, T, 3, .1), 30 + 3 * o), [-.8, -.6, -.3], [.1, .35, 1], [.5, .8, .1], (20, 22), (10, 12), (0, 6)); b.set('head', ax(X, -2 + 3 * wave(t, T, 3)) @ ax(Y, 9 * wave(t, T, 1, .2)))
         if name == 'cup': q = ease(np.clip(1.6 * np.sin(2 * np.pi * t / T) - .35, 0, 1)); R, P = b.world('head'); m = P + R @ (np.array([-2.5, -3.5, 14.]) * k); lo = Q(-12, 47, 31); b.arm('R', lo + (m - lo) * q, [-.8, -.6, -.2], [.55, .25, .8], [.75, .1, -.65], (40, 46), (30, 36), (20, 24)); b.set('head', ax(X, -4 - 5 * q))
     if name == 'lounge':  # on a sunbed, the back leans at 40 degrees
-        b.move = np.array([0, 44. - 97 * k, -18.]); b.set('hips', ax(X, -52)); b.set('spine', ax(X, 6 + .8 * br)); b.set('chest', ax(X, 5)); b.set('neck', ax(X, 14)); b.set('head', ax(X, 14 + 2 * s) @ ax(Y, 14 * s)); b.leg('L', np.array([12., 42., 74. * k]), 22, -50); b.leg('R', np.array([-10., 42., 56. * k]), 8, 0, pole=[-.1, 1, .2])
+        b.move = np.array([0, 44. - b.H, -18.]); b.set('hips', ax(X, -52)); b.set('spine', ax(X, 6 + .8 * br)); b.set('chest', ax(X, 5)); b.set('neck', ax(X, 14)); b.set('head', ax(X, 14 + 2 * s) @ ax(Y, 14 * s)); b.leg('L', np.array([12., 42., 74. * k]), 22, -50); b.leg('R', np.array([-10., 42., 56. * k]), 8, 0, pole=[-.1, 1, .2])
         C, P = b.world('chest'); b.arm('R', P + C @ (np.array([-31., -34, 12.]) * k), [-.9, -.3, -.4], [.1, -.6, .8], [.3, -.9, -.2], (22, 26), (16, 20), (2, 8)); b.arm('L', P + C @ (np.array([15., -30, 21.]) * k), [.9, -.2, -.4], [-.75, -.4, .5], [-.1, -.8, -.6], (24, 28), (18, 22), (2, 8))
     if name == 'pour':  # bends over the tray: the pot in the left hand, the cup in the right, as it is done in the Gulf
         base(b, t, T, .4, 0); q = ease(np.clip(1.4 * np.sin(2 * np.pi * t / T) + .3, 0, 1)); b.set('hips', ax(X, 14)); b.set('spine', ax(X, 10)); b.set('chest', ax(X, 8)); b.set('neck', ax(X, 6)); b.set('head', ax(X, 6 + s)); b.move += [0, -3, -6]

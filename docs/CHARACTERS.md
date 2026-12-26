@@ -2,60 +2,56 @@
 
 How the people of the story and the people in the streets are made, and how the game uses them.
 
-## Two files
+## Source and licence
 
-| File | Content | Used by |
-|---|---|---|
-| `public/assets/models/cast.glb` | parts for the people of the story: heads, hands, clothes, hair, headwear, skeletons and clips | `src/render/cast.ts` |
-| `public/assets/models/people.glb` | ten walkers for the streets in two levels of detail | `src/render/models/peds.ts` |
+The people come from Microsoft Rocketbox (https://github.com/microsoft/Microsoft-Rocketbox), a library of avatars and recorded motions. Licence: MIT, Copyright (c) 2020 Microsoft. The licence text is beside the models in `public/assets/models/cast/LICENSE.txt`.
 
-The game loads `cast.glb` when the first scene of the story opens. A player who drives without the story never downloads it.
+No figure shows a real person. The pipeline removes badges, brands and word marks from the pictures. The game does not use the avatars with military or police kits.
 
-## Sources and licence
+## Files
 
-All shapes, pictures and motions come from code in `pipeline/blender`. There are no scans, no photos, no motion capture files and no downloads. No figure shows a real person. Uniforms have a plain colour and no badge of an authority.
+| File | Content |
+|---|---|
+| `public/assets/models/cast/rig.glb` | two skeletons, all clips, eyes, glasses, iris, beard and threads of cloth |
+| `public/assets/models/cast/h_<name>_<tier>.glb` | one head with hair or headwear |
+| `public/assets/models/cast/b_<name>_<tier>.glb` | one body with clothes and hands |
+| `public/assets/models/cast/1024`, `2048`, `4096` | the large pictures; the skin of the face has 4096 pixels |
+| `src/render/castFiles.json` | sizes, skin tones and mean colours of all pieces |
+| `public/assets/models/outings_clips.bin` | dances and other motions of the outings |
+| `public/assets/models/people.glb` | walkers for the streets, used by `src/render/models/peds.ts` |
+
+The tiers are `high`, `medium` and `low`. The game loads a piece when a scene needs it. A player who drives without the story never downloads the cast.
+
+## Pipeline
 
 | File | Task |
 |---|---|
-| `people_sculpt.py` | clay: smooth solids in a grid of distances, and a mesh from them |
-| `people_parts.py` | head, ears, eyelids, arms, hands, shoes, skeleton, skin weights, face shapes, skin colour |
-| `people_cloth.py` | clothes: a loose shell falls onto the body in the cloth solver of Blender, then gets seams, pockets, collars and buttons |
-| `people_hair.py` | hair cards that follow the skull, beards, lashes, eyes, teeth, glasses, headwear |
-| `people_anim.py` | clips: goals for hands and feet, and a walk from published joint curves |
-| `people_bl.py` | Blender tools: fewer triangles, UV, baked normals, contact shadow |
-| `people.py` | runs the steps and writes the raw files |
-| `people_pack.mjs` | KTX2 pictures, meshopt and Draco |
+| `people_cast.json` | list of the avatars, and the places of marks that must go |
+| `people_fbx.py` | reads meshes, face shapes and motions from FBX files |
+| `people_rig.py`, `people_rig.json` | the two skeletons |
+| `people_avatar.py` | fits an avatar to its skeleton, cuts it into head and body, rounds the outline |
+| `people_pictures.py`, `people_tiles.py` | skin, hair and cloth pictures, iris, beard, threads |
+| `people_mocap.py`, `people_clips.py`, `people_anim.py` | recorded and coded clips |
+| `people_make.py` | runs the steps |
+| `people_pack.mjs` | far figures, KTX2 pictures, meshopt |
 
-Rebuild everything with one command. It takes about 25 minutes of Blender time.
+Rebuild everything with one command. It takes about two hours.
 
 ```
-BLENDER_PY=<python with bpy, scipy and pillow> BASISU=<basisu> bash pipeline/blender/people.sh
+ROCKETBOX=<clone> BLENDER_PY=<python with bpy, scipy and pillow> BASISU=<basisu> bash pipeline/blender/people.sh
 ```
 
-Give the names of steps to rebuild one part, for example `cloth shirt pack files`.
+Give the names of steps and avatars to rebuild one part, for example `heads pictures pack Male_Adult_02`.
 
-## Two builds, many people
+## Two bodies, many people
 
-There are two bodies: `a` is 177 cm tall and `b` is 164 cm. Each has its own head and skeleton with 37 bones. Clothes exist once and are reshaped for `b`, so both bodies share pictures and UV.
+There are two bodies: `a` for men and `b` for women. Each has its own skeleton with 44 bones. All heads and clothes of one body fit together, so a few files give many people.
 
-A figure is a list of parts, see `Person` in `src/render/cast.ts`. The colour of skin, hair and each garment is a number in the material. Four face shapes (`wide`, `long`, `nose`, `heavy`) keep people with the same head apart.
-
-`fromLook` turns the choices of the character screen into a `Person`. The numbers and colours match the portraits in `src/ui/story/Face.tsx`, and a test compares them. `fromSeed` makes a passer-by. The same seed gives the same person.
-
-| Person | Look |
-|---|---|
-| Arjun, friend | short hair, full beard, mustard overshirt on a white T-shirt, jeans |
-| Leena, HR | shoulder-length hair, blue blazer |
-| Estate agent | side part, short beard, olive blazer |
-| Salma, instructor | sand headscarf, glasses, teal blazer |
-| Yousuf, examiner | grey moustache, cap, dark uniform shirt without a badge |
-| Clerk | hair in a bun, white shirt |
-| Taxi driver | moustache, pale green shirt |
-| Mother | grey hair in a bun, brick kurta, mustard dupatta |
+`Person` in `src/render/castPeople.ts` names a head, a body, and colours for skin, hair, beard and clothes. `fromLook` turns the choices of the character screen into a `Person`. The numbers and colours match the portraits in `src/ui/story/Face.tsx`, and a test compares them. `fromSeed` makes a passer-by. The same seed gives the same person. Staff in the medical rooms depend on the room.
 
 ## Motion
 
-There is one clip for each `Pose`. Code adds the rest in every frame:
+There is one clip for each `Pose`. Most of them are recordings of real motion. Code adds the rest in every frame:
 
 - Neck, head and eyes turn to the person who speaks. The speaker looks at the person who spoke before.
 - Eyelids close every two to five seconds. The eyes make small jumps.
@@ -76,13 +72,12 @@ Phone, clipboard, pen, suitcase and chair are simple shapes in `cast.ts`.
 
 | Item | Value |
 |---|---|
-| `cast.glb` | 4.9 MB, pictures as KTX2, shapes with meshopt |
-| `people.glb` | 210 KB, Draco |
-| Person of the story, near | 23,600 to 25,300 triangles for the named people, about 28,400 for the heaviest choice on the character screen, 13 to 14 draw calls |
-| Extra in a scene, further than 4.5 m from the camera | under 7,000 triangles |
-| Walker in the street | about 1,900 triangles near, 284 far, one draw call per kind and level |
+| One head | 230 to 520 KB without the large pictures |
+| One body | 200 to 350 KB without the large pictures |
+| Person near | under 60,000 triangles on high, 25,000 on medium, 12,000 on low, fewer than 18 draw calls |
+| Person far | under 7,000 triangles |
 
-`tests/cast.test.ts` checks these limits, the clips, the bones, the face shapes and the colours of the portraits.
+`tests/cast.test.ts` checks these limits, the clips, the bones, the face shapes, the licence file and the colours of the portraits.
 
 ## Limits
 

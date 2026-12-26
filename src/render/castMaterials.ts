@@ -1,74 +1,86 @@
-/** Skin, hair, eyes and cloth of the people in src/render/cast.ts, and the store of their pictures: small ones come with the model file, large ones follow for the pieces that somebody wears. */
+/** Skin, hair, eyes and cloth of the people in src/render/cast.ts, and the store of their pictures: small ones come with the model file, large ones follow for who stands near. */
 import * as THREE from 'three';
 
-export type Fabric = 'cotton' | 'knit' | 'denim' | 'wool' | 'silk' | 'leather' | 'rubber' | 'vest';
-interface Cloth { rough: number; /** light at the edges */ fuzz: number; /** picture of the threads */ weave?: 'poplin' | 'jersey' | 'denim' | 'twill' | 'grain'; /** repeats per cm */ per: number; /** strength of the threads */ deep: number }
-const FABRIC: Record<Fabric, Cloth> = { cotton: { rough: .86, fuzz: .10, weave: 'poplin', per: .42, deep: .8 }, knit: { rough: .94, fuzz: .20, weave: 'jersey', per: .36, deep: .9 }, denim: { rough: .88, fuzz: .08, weave: 'denim', per: .30, deep: 1 }, wool: { rough: .92, fuzz: .22, weave: 'twill', per: .36, deep: .8 }, silk: { rough: .52, fuzz: .16, weave: 'poplin', per: .8, deep: .35 }, leather: { rough: .42, fuzz: 0, weave: 'grain', per: .30, deep: .8 }, rubber: { rough: .5, fuzz: 0, per: 1, deep: 0 }, vest: { rough: .7, fuzz: .1, weave: 'jersey', per: .22, deep: 1 } };
+/** Threads that show when the camera is close. */
+export type Weave = 'poplin' | 'jersey' | 'denim' | 'twill' | 'grain';
+const PER: Record<Weave, number> = { poplin: .42, jersey: .36, denim: .30, twill: .36, grain: .30 };
 
 // ---- pictures ---------------------------------------------------------------------------------------------------
 interface Loader { loadAsync(url: string): Promise<THREE.Texture>; dispose(): void }
 type Use = (t: THREE.Texture) => void;
+interface Pic { small?: THREE.Texture; big?: THREE.Texture; size: number; asked: number; users: Set<Use>; holds: number }
 const blank = (r: number, g: number, b: number, a: number) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, a]), 1, 1); t.needsUpdate = true; return t; }, FLAT = blank(128, 128, 128, 128), PLAIN = blank(255, 255, 255, 255);
-/** Pictures by name. use() sets what is there at once and calls again when the large one has come. */
+/** Pictures by name. A material gets the small one at once. hold() asks for a large one, and all users change to it when it has come. */
 export class Pictures {
-  private have = new Map<string, THREE.Texture>(); private users = new Map<string, Use[]>(); private asked = new Set<string>(); private gone = false; /** files on their way */ busy = 0;
-  constructor(small: Map<string, THREE.Texture>, readonly size = 0, private loader: Loader | null = null, private url: (name: string, size: number) => string = () => '', private aniso = 4) { for (const [n, t] of small) this.have.set(n, this.dress(t, n)); }
-  private dress(t: THREE.Texture, n: string) { t.anisotropy = this.aniso; t.name = n; if (n.startsWith('weave')) t.wrapS = t.wrapT = THREE.RepeatWrapping; if (/_c$/.test(n) && !n.startsWith('weave')) t.colorSpace = /^(face|iris)/.test(n) ? THREE.SRGBColorSpace : THREE.NoColorSpace; return t; }
-  use(name: string, f: Use) {
-    f(this.have.get(name) ?? (name.endsWith('_c') ? PLAIN : FLAT)); const u = this.users.get(name); if (u) u.push(f); else this.users.set(name, [f]); if (!this.loader || !this.size || this.asked.has(name)) return; this.asked.add(name); this.busy++;
-    this.loader.loadAsync(this.url(name, this.size)).then(t => { if (this.gone) return t.dispose(); const old = this.have.get(name); this.have.set(name, this.dress(t, name)); for (const g of this.users.get(name) ?? []) g(t); old?.dispose(); }).catch(() => console.warn('[cast] no large picture', name)).finally(() => this.busy--);
+  private all = new Map<string, Pic>(); private gone = false; /** files on their way */ busy = 0;
+  constructor(private loader: Loader | null = null, private url: (name: string, size: number) => string = () => '', private aniso = 4) {}
+  private of(n: string) { let p = this.all.get(n); if (!p) this.all.set(n, p = { size: 0, asked: 0, users: new Set(), holds: 0 }); return p; }
+  private now(n: string) { const p = this.of(n); return p.big ?? p.small ?? (n.endsWith('_c') ? PLAIN : FLAT); }
+  private dress(t: THREE.Texture, n: string) { t.anisotropy = this.aniso; t.name = n; if (n.startsWith('weave')) t.wrapS = t.wrapT = THREE.RepeatWrapping; else if (n.endsWith('_c')) t.colorSpace = THREE.SRGBColorSpace; return t; }
+  add(n: string, t: THREE.Texture) { const p = this.of(n); if (p.small) { if (p.small !== t) t.dispose(); return; } p.small = this.dress(t, n); if (!p.big) for (const f of p.users) f(t); }
+  use(n: string, f: Use) { this.of(n).users.add(f); f(this.now(n)); return () => { this.all.get(n)?.users.delete(f); }; }
+  /** Somebody near wears this. Call the result when the person leaves. */
+  hold(n: string, size: number) {
+    const p = this.of(n); p.holds++; if (this.loader && size > p.asked) { p.asked = size; this.busy++; this.loader.loadAsync(this.url(n, size)).then(t => { if (this.gone || p.asked !== size) return t.dispose(); const old = p.big; p.big = this.dress(t, n); p.size = size; for (const f of p.users) f(t); old?.dispose(); }).catch(() => console.warn('[cast] no large picture', n, size)).finally(() => this.busy--); }
+    let done = false; return () => { if (!done) { done = true; p.holds--; } };
   }
-  dispose() { this.gone = true; for (const t of this.have.values()) t.dispose(); this.have.clear(); this.users.clear(); this.loader?.dispose(); }
+  /** Large pictures that nobody near wears any more leave the memory. */
+  sweep() { for (const p of this.all.values()) if (!p.holds && p.asked) { p.asked = p.size = 0; const b = p.big; p.big = undefined; if (b) { for (const f of p.users) f(p.small ?? PLAIN); b.dispose(); } } }
+  dispose() { this.gone = true; for (const p of this.all.values()) { p.small?.dispose(); p.big?.dispose(); } this.all.clear(); this.loader?.dispose(); }
 }
 
 // ---- patches ----------------------------------------------------------------------------------------------------
 /** Light of a street lamp near the scene, so that faces stay readable at night. */
-export const lamp = { uKey: { value: new THREE.Color(0, 0, 0) }, uKeyDir: { value: new THREE.Vector3(0, 1, 0) } };
+export const lamp = { uKey: { value: new THREE.Color(0, 0, 0) }, uKeyDir: { value: new THREE.Vector3(0, 1, 0) }, /** light on the outline, so that dark clothes stand out from dark walls */ uRim: { value: new THREE.Color(0, 0, 0) } };
 const mats = new Map<string, THREE.Material>();
-interface Patch { vert?: string; frag?: string; map?: string; light?: string; normal?: string; rough?: string; detail?: string; wrap?: string; u?: Record<string, { value: unknown }> }
+interface Patch { vert?: string; frag?: string; map?: string; light?: string; rough?: string; detail?: string; /** how far light reaches round the edge of the shadow */ wrap?: string; ao?: string; /** light of the sun that reaches a covered place */ shade?: number; u?: Record<string, { value: unknown }> }
 function patch<M extends THREE.MeshStandardMaterial>(m: M, key: string, p: Patch): M {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, lamp, p.u); const put = (from: string, to: string) => { s.fragmentShader = s.fragmentShader.replace(from, to); };
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 _x;varying vec4 vX;varying vec3 vRest;${p.vert?.split('@')[0] ?? ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvX=_x;vRest=position;${p.vert?.split('@')[1] ?? ''}`);
-    put('#include <common>', `#include <common>\nuniform vec3 uKey,uKeyDir;varying vec4 vX;varying vec3 vRest;\n${p.frag ?? ''}`);
-    if (p.map) put('#include <map_fragment>', p.map); if (p.rough) put('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + p.rough); if (p.normal) put('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n' + p.normal);
+    put('#include <common>', `#include <common>\n${p.wrap ? 'vec3 vSoftN;' : ''}uniform vec3 uKey,uKeyDir,uRim;varying vec4 vX;varying vec3 vRest;const vec3 LUM=vec3(.2126,.7152,.0722);\n${p.frag ?? ''}`);
+    if (p.map) put('#include <map_fragment>', p.map); if (p.rough) put('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + p.rough);
     put('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', `vec4 nq=texture2D(normalMap,vNormalMapUv);vec3 mapN=vec3(nq.r,nq.a,0.)*2.-1.;${p.detail ?? ''}mapN.z=sqrt(max(0.,1.-dot(mapN.xy,mapN.xy)));`));
-    if (p.wrap) put('#include <lights_physical_pars_fragment>', THREE.ShaderChunk.lights_physical_pars_fragment.replace(/(float dotNL = saturate\( dot\( geometryNormal, directLight\.direction \) \);\s*vec3 irradiance = dotNL \* directLight\.color;)/, `$1\nvec3 wrapped = saturate( ( dot( normalize(mix(geometryNormal,vSoftN,.45)), directLight.direction ) + ${p.wrap} ) / ( 1. + ${p.wrap} ) ) * directLight.color;`).replace(/(reflectedLight\.directDiffuse \+= )irradiance/, '$1wrapped'));
-    put('#include <lights_fragment_begin>', `${p.wrap ? 'vSoftN=nonPerturbedNormal;\n' : ''}#include <lights_fragment_begin>\n{IncidentLight kl;kl.color=uKey;kl.direction=normalize((viewMatrix*vec4(uKeyDir,0.)).xyz);kl.visible=true;RE_Direct(kl,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);}`);
-    if (p.wrap) put('uniform vec3 uKey', 'vec3 vSoftN;uniform vec3 uKey');
-    put('#include <aomap_fragment>', `float ao=vX.x;reflectedLight.indirectDiffuse*=ao;reflectedLight.indirectSpecular*=ao*ao;reflectedLight.directDiffuse*=mix(.72,1.,ao);${p.light ?? ''}`);
+    if (p.wrap) put('#include <lights_physical_pars_fragment>', THREE.ShaderChunk.lights_physical_pars_fragment.replace(/(float dotNL = saturate\( dot\( geometryNormal, directLight\.direction \) \);\s*vec3 irradiance = dotNL \* directLight\.color;)/, `$1\nvec3 wrapped = saturate( ( dot( normalize(mix(geometryNormal,vSoftN,.45)), directLight.direction ) + wrapK ) / ( 1. + wrapK ) ) * directLight.color;`).replace(/(reflectedLight\.directDiffuse \+= )irradiance/, '$1wrapped'));
+    put('#include <lights_fragment_begin>', `${p.wrap ? `vSoftN=nonPerturbedNormal;wrapK=${p.wrap};\n` : ''}#include <lights_fragment_begin>\n{IncidentLight kl;kl.color=uKey;kl.direction=normalize((viewMatrix*vec4(uKeyDir,0.)).xyz);kl.visible=true;RE_Direct(kl,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);}`);
+    if (p.wrap) put('vec3 vSoftN;', 'vec3 vSoftN,wrapK;');
+    put('#include <aomap_fragment>', `float ao=${p.ao ?? 'vX.x'};reflectedLight.indirectDiffuse*=ao;reflectedLight.indirectSpecular*=ao*ao;reflectedLight.directDiffuse*=mix(${p.shade ?? .6},1.,ao);{vec3 rn=normalize(normal);float rk=pow(1.-saturate(dot(rn,normalize(vViewPosition))),2.6);reflectedLight.directSpecular+=uRim*rk*(.3+.7*saturate(dot(rn,(viewMatrix*vec4(0.,1.,0.,0.)).xyz)*.6+.5))*(.15+.85*ao);}${p.light ?? ''}`);
   };
   m.customProgramCacheKey = () => 'cast-' + key; return m;
 }
-const col = (h: number) => ({ value: new THREE.Color(h) });
+const col = (h: number) => new THREE.Color(h);
 function cached<M extends THREE.Material>(key: string, make: () => M): M { let m = mats.get(key) as M | undefined; if (!m) { m = make(); m.name = 'cast ' + key; mats.set(key, m); } return m; }
 export const dropMaterials = () => { for (const m of mats.values()) m.dispose(); mats.clear(); };
+export type RGB = readonly number[];
+const share = (to: THREE.Color, own: RGB) => new THREE.Vector3(to.r / Math.max(own[0], .01), to.g / Math.max(own[1], .01), to.b / Math.max(own[2], .01));
 
 // ---- skin -------------------------------------------------------------------------------------------------------
 /** Light scatters in skin: it reaches round the edge of the shadow, red most. */
-const SCATTER = 'vec3(.34,.13,.07)';
-/** The picture holds the colour as a share of the skin tone and, in alpha, single hairs of brows, beard and scalp. _x: open sky, beard zone (nails on hands), shine, scalp zone. */
-export function skinMat(b: Pictures, tex: string, tone: number, hair: number, brow: number, stubble: number, scalp = 1) {
-  const face = tex !== 'arm'; return cached(`skin ${tex} ${tone} ${hair} ${brow} ${stubble.toFixed(2)} ${scalp}`, () => {
-    const m = new THREE.MeshStandardMaterial({ color: tone, roughness: .5, map: PLAIN, normalMap: FLAT, normalScale: new THREE.Vector2(1, -1) }); b.use(tex + '_c', t => { m.map = t; }); b.use(tex + '_n', t => { m.normalMap = t; });
-    return patch(m, face ? 'face' : 'hand', { wrap: SCATTER, u: { uHair: col(hair), uBrow: col(brow), uStub: { value: new THREE.Vector2(stubble, scalp) } }, frag: 'uniform vec3 uHair,uBrow;uniform vec2 uStub;',
-      map: 'vec4 tx=texture2D(map,vMapUv);diffuseColor.rgb*=tx.rgb*1.4;' + (face ? `float by=vX.y,sc=vX.w,own=saturate(1.-(by+sc)*4.),sb=by*uStub.x,hs=saturate(tx.a*(by*smoothstep(0.,.35,uStub.x)*(.5+.75*uStub.x)+sc*uStub.y*1.15+own));vec3 q=diffuseColor.rgb;q=mix(q,q*vec3(.62,.64,.70),sb*.62);q=mix(q,uHair*1.15,sc*uStub.y*.66);diffuseColor.rgb=mix(q,mix(uHair,uBrow,own),hs*.93);` : 'diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,.94,.9)+vec3(.05,.03,.03),vX.y*.7);'),
-      rough: face ? 'roughnessFactor=mix(.56,.40,vX.z);roughnessFactor=mix(roughnessFactor,.36,smoothstep(.10,.26,tx.r-tx.g)*.7);roughnessFactor+=.10*sb+.2*hs+.2*sc*uStub.y;' : 'roughnessFactor=mix(.54,.28,vX.y);' });
+const SCATTER = 'vec3(.28,.13,.09)';
+/** Light from behind shines through ears and nose. */
+const THROUGH = '\n#if NUM_DIR_LIGHTS > 0\nfloat bt=saturate(dot(-normal,directionalLights[0].direction)*.8+.2)*vX.z;reflectedLight.directDiffuse+=diffuseColor.rgb*directionalLights[0].color*vec3(.34,.06,.03)*bt*.35;\n#endif\n';
+/** Colour of a head. The picture has everything, alpha is the roughness. skin and hair change the tone: hair is what is much darker than the cheeks. _x: open sky, hair may be here, thin parts, inside of the mouth. */
+export function headMat(b: Pictures, tex: string, own: { tone: RGB; hair: number }, skin: number | null, hair: number | null, beard = 0) {
+  return cached(`head ${tex} ${skin} ${hair} ${beard}`, () => {
+    const m = new THREE.MeshStandardMaterial({ roughness: 1, map: PLAIN, normalMap: FLAT, normalScale: new THREE.Vector2(1, -1) }), h = hair === null ? null : col(hair), t = own.tone, tB = { value: PLAIN as THREE.Texture }; if (beard) b.use('beard_c', q => { tB.value = q; }); b.use(tex + '_c', q => { m.map = q; }); b.use(tex + '_n', q => { m.normalMap = q; });
+    return patch(m, 'head' + (beard ? 'b' : ''), { wrap: SCATTER, ao: 'mix(vX.x,.42,vX.w)', shade: .42, u: { uTone: { value: skin === null ? new THREE.Vector3(1, 1, 1) : share(col(skin), t) }, uLum: { value: new THREE.Vector2(t[0] * .2126 + t[1] * .7152 + t[2] * .0722, Math.max(own.hair, .004)) }, uHair: { value: h ? new THREE.Vector4(h.r, h.g, h.b, 1) : new THREE.Vector4() }, uBeard: { value: beard }, tB }, frag: 'uniform vec3 uTone;uniform vec2 uLum;uniform vec4 uHair;uniform float uBeard;uniform sampler2D tB;',
+      map: 'vec4 tx=texture2D(map,vMapUv);float lm=dot(tx.rgb,LUM),hs=smoothstep(.40,.10,lm/uLum.x)*vX.y;vec3 q=tx.rgb*mix(uTone,vec3(1.),max(hs,vX.w));q=mix(vec3(dot(q,LUM)),q,mix(.80,.95,hs));q=mix(q,uHair.rgb*pow(min(lm/uLum.y,4.),.75),hs*uHair.a);' + (beard ? 'vec4 bd=texture2D(tB,vMapUv);float bk=bd.a*uBeard*(1.-vX.w);bk*=mix(.55+.9*bd.r,1.,uBeard);q=mix(q,mix(q*.42,max(uHair.rgb,vec3(.012,.010,.009))*2.2*bd.r,uBeard),saturate(bk));hs=max(hs,saturate(bk));' : '') + 'diffuseColor.rgb=q;', rough: 'roughnessFactor=mix(tx.a*.62+.27,.74,hs);roughnessFactor=mix(roughnessFactor,.32,vX.w);', light: THROUGH + 'reflectedLight.directDiffuse*=1.-.45*vX.w;reflectedLight.directSpecular*=mix(1.,.35,hs);reflectedLight.indirectSpecular*=mix(1.,.4,hs);' });
   });
 }
 
-// ---- cloth ------------------------------------------------------------------------------------------------------
-/** Folds and seams come from the picture of the garment, threads from a small picture that repeats. cm = centimetres that one unit of uv covers. */
-export function clothMat(b: Pictures, tex: string | null, colour: number, f: Fabric, cm: number) {
-  return cached(`cloth ${tex} ${colour} ${f}`, () => {
-    const F = FABRIC[f], u = { uCol: col(colour), uFab: { value: new THREE.Vector3(F.fuzz, F.deep, F.per * cm) }, tWc: { value: PLAIN as THREE.Texture }, tWn: { value: FLAT as THREE.Texture } }, m = new THREE.MeshStandardMaterial({ roughness: F.rough, map: PLAIN, normalMap: FLAT, normalScale: new THREE.Vector2(1, -1), side: THREE.DoubleSide });
-    if (tex) { b.use(tex + '_c', t => { m.map = t; }); b.use(tex + '_n', t => { m.normalMap = t; }); } if (F.weave) { b.use(`weave_${F.weave}_c`, t => { u.tWc.value = t; }); b.use(`weave_${F.weave}_n`, t => { u.tWn.value = t; }); }
-    return patch(m, 'cloth' + (f === 'vest' ? 'vest' : f === 'denim' ? 'denim' : ''), { u, vert: 'attribute vec4 color;varying vec4 vC;varying vec2 vU;@vC=color;vU=uv;', frag: 'uniform vec3 uCol,uFab;uniform sampler2D tWc,tWn;varying vec4 vC;varying vec2 vU;',
-      map: `vec4 sh=texture2D(map,vMapUv);vec2 wu=vU*uFab.z;vec4 wc=texture2D(tWc,wu);vec3 cb=mix(vC.rgb,uCol*vC.rgb,vC.a);cb*=sh.r;float wa=mix(1.,wc.r*1.9,uFab.y*vC.a*.6);`
-        + (f === 'denim' ? 'float worn=smoothstep(.52,.95,sh.g)*vC.a;cb=mix(cb,vec3(.55,.60,.66),saturate(wc.a*.30+worn*.34*(.4+wc.r)))*mix(1.,wa,.8);' : 'cb*=wa;')
-        + (f === 'vest' ? 'float by=vRest.y*2.,bd=max(step(abs(by-1.02),.026),step(abs(by-1.17),.026));bd=max(bd,step(abs(abs(vRest.x*2.)-.115),.024)*step(1.17,by));cb=mix(cb,vec3(.62,.64,.66),bd);' : '') + 'diffuseColor.rgb=cb;',
-      detail: 'vec4 wq=texture2D(tWn,vU*uFab.z);mapN.xy+=(vec2(wq.r,wq.a)*2.-1.)*uFab.y*vC.a;mapN.xy*=min(1.,.95/max(length(mapN.xy),.001));',
-      light: 'float nv=saturate(dot(normal,normalize(vViewPosition)));reflectedLight.indirectDiffuse*=1.+uFab.x*2.*pow(1.-nv,3.);reflectedLight.directDiffuse*=1.+uFab.x*1.5*pow(1.-nv,3.);' });
+// ---- clothes ----------------------------------------------------------------------------------------------------
+/** What the parts of a body look like. null = as in the picture. */
+export interface Dress { skin: THREE.Color | null; top?: number | null; bottom?: number | null; shoes?: number | null; inner?: number | null; weave?: [Weave, Weave] }
+/** Clothes and hands in one picture. _x: open sky, number of the part (skin, top, bottom, shoes, inner shirt, fixed) in eighths. mean = own linear colour of each part, cm = centimetres that one unit of uv covers. */
+export function bodyMat(b: Pictures, tex: string, own: { mean: RGB[]; cm: number }, d: Dress) {
+  const [w0, w1] = d.weave ?? ['poplin', 'twill'], part = [d.skin?.getHex() ?? null, d.top, d.bottom, d.shoes, d.inner, null]; return cached(`body ${tex} ${part.map(v => v ?? '-').join()} ${w0} ${w1}`, () => {
+    const lum = (c: RGB) => c[0] * .2126 + c[1] * .7152 + c[2] * .0722, tint = part.map((v, i) => { if (v === null || v === undefined) return new THREE.Vector4(1, 1, 1, 0); const c = i ? col(v) : d.skin!, s = i ? null : share(c, own.mean[0]); return s ? new THREE.Vector4(s.x, s.y, s.z, 2) : new THREE.Vector4(c.r, c.g, c.b, 1); });
+    const u = { uTint: { value: tint }, uMean: { value: own.mean.map(q => Math.max(lum(q), .008)) }, uWeave: { value: new THREE.Vector2(PER[w0] * own.cm, PER[w1] * own.cm) }, tW0: { value: PLAIN as THREE.Texture }, tN0: { value: FLAT as THREE.Texture }, tW1: { value: PLAIN as THREE.Texture }, tN1: { value: FLAT as THREE.Texture } }, m = new THREE.MeshStandardMaterial({ roughness: 1, map: PLAIN, normalMap: FLAT, normalScale: new THREE.Vector2(1, -1), side: THREE.DoubleSide });
+    b.use(tex + '_c', q => { m.map = q; }); b.use(tex + '_n', q => { m.normalMap = q; }); b.use(`weave_${w0}_c`, q => { u.tW0.value = q; }); b.use(`weave_${w0}_n`, q => { u.tN0.value = q; }); b.use(`weave_${w1}_c`, q => { u.tW1.value = q; }); b.use(`weave_${w1}_n`, q => { u.tN1.value = q; });
+    return patch(m, 'body', { wrap: `mix(vec3(.05),${SCATTER},isSkin)`, u, frag: 'uniform vec4 uTint[6];uniform float uMean[6];uniform vec2 uWeave;uniform sampler2D tW0,tN0,tW1,tN1;float isSkin,isCloth,isLow;',
+      map: 'vec4 tx=texture2D(map,vMapUv);int rg=int(vX.y*8.+.5);isSkin=rg==0?1.:0.;isLow=rg==2?1.:0.;isCloth=rg==0||rg==3||rg==5?0.:1.;vec4 tt=uTint[rg];float lm=dot(tx.rgb,LUM);vec3 q=tt.a>1.5?mix(vec3(dot(tx.rgb*tt.rgb,LUM)),tx.rgb*tt.rgb,.80):mix(tx.rgb,tt.rgb*min(lm/uMean[rg],2.6),tt.a);vec2 wu=vMapUv*mix(uWeave.x,uWeave.y,isLow);float wv=isLow>.5?texture2D(tW1,wu).r:texture2D(tW0,wu).r;q*=mix(1.,.62+wv,isCloth*.55);diffuseColor.rgb=q;',
+      rough: 'roughnessFactor=mix(clamp(tx.a,.25,1.),clamp(tx.a*.5+.42,.6,.95),isCloth);roughnessFactor=mix(roughnessFactor,.5,isSkin);', detail: 'vec4 wq=isLow>.5?texture2D(tN1,wu):texture2D(tN0,wu);mapN.xy+=(vec2(wq.r,wq.a)*2.-1.)*.7*isCloth;mapN.xy*=min(1.,.95/max(length(mapN.xy),.001));',
+      light: 'float nv=saturate(dot(normal,normalize(vViewPosition))),fz=pow(1.-nv,3.)*isCloth*.14;reflectedLight.indirectDiffuse*=1.+fz*2.;reflectedLight.directDiffuse*=1.+fz*1.5;' });
   });
 }
 
@@ -76,18 +88,17 @@ export function clothMat(b: Pictures, tex: string | null, colour: number, f: Fab
 /** 1 while the target has several samples per pixel. Without them hair needs a hard edge. */
 const SOFT = { value: 1 }; export const soften = (r: THREE.WebGLRenderer) => { const t = r.getRenderTarget(); SOFT.value = t ? +(t.samples > 0) : +!!r.getContextAttributes()?.antialias; };
 /** Two passes for one mesh: the core writes depth and is cut by coverage, the fringe blends the fine ends over what is behind. */
-export function hairMat(b: Pictures, colour: number, fringe = false) {
-  return cached(`hair ${colour} ${fringe}`, () => {
-    const m = new THREE.MeshStandardMaterial({ roughness: .5, side: THREE.DoubleSide, map: PLAIN, normalMap: FLAT, normalScale: new THREE.Vector2(.8, -.8), alphaTest: fringe ? .03 : .3, ...(fringe ? { transparent: true, depthWrite: false } : { alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }) }); b.use('strands_c', t => { m.map = t; }); b.use('strands_n', t => { m.normalMap = t; });
-    return patch(m, 'hair' + fringe, { u: { uCol: col(colour), uSoft: SOFT }, frag: 'uniform vec3 uCol;uniform float uSoft;',
-      map: 'vec4 tx=texture2D(map,vMapUv);vec2 ts=vMapUv*4096.;float lv=max(0.,.5*log2(max(max(dot(dFdx(ts),dFdx(ts)),dot(dFdy(ts),dFdy(ts))),1.))),ca=saturate(tx.a*(1.+lv*.22));' + (fringe ? 'if(ca>.92)discard;diffuseColor.a=ca;' : 'ca=mix(step(.5,ca),saturate((ca-.45)/max(fwidth(ca),.0001)+.5),uSoft);if(ca<.02)discard;diffuseColor.a=ca;') + 'diffuseColor.rgb=uCol*(.25+tx.r*1.9)*mix(.30,1.,vX.x);',
-      light: 'vec3 dT=normalize(dFdx(vViewPosition)*dFdy(vMapUv.x)-dFdy(vViewPosition)*dFdx(vMapUv.x)+1e-6),vD=normalize(vViewPosition);\n#if NUM_DIR_LIGHTS > 0\nvec3 hL=normalize(directionalLights[0].direction+vD);float th=dot(dT,hL)+(tx.r-.4)*.35;reflectedLight.directSpecular*=.25;reflectedLight.directSpecular+=reflectedLight.directDiffuse*(pow(max(0.,1.-th*th),60.)*1.5+pow(max(0.,1.-(th+.14)*(th+.14)),14.)*.55)*smoothstep(.05,.6,vX.x);\n#endif\nreflectedLight.indirectSpecular*=.45*vX.x;' });
+export function hairMat(b: Pictures, tex: string, own: number, hair: number | null, fringe = false) {
+  return cached(`hair ${tex} ${hair} ${fringe}`, () => {
+    const h = hair === null ? null : col(hair), m = new THREE.MeshStandardMaterial({ roughness: .5, side: THREE.DoubleSide, map: PLAIN, normalMap: FLAT, normalScale: new THREE.Vector2(.8, -.8), ...(fringe ? { transparent: true, depthWrite: false } : { alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }) }); b.use(tex + '_c', q => { m.map = q; }); b.use(tex + '_n', q => { m.normalMap = q; });
+    return patch(m, 'hair' + fringe, { u: { uHair: { value: h ? new THREE.Vector4(h.r, h.g, h.b, 1) : new THREE.Vector4() }, uOwn: { value: Math.max(own, .004) }, uSoft: SOFT }, frag: 'uniform vec4 uHair;uniform float uOwn,uSoft;',
+      map: 'vec4 tx=texture2D(map,vMapUv);vec2 ts=vMapUv*2048.;float lv=max(0.,.5*log2(max(max(dot(dFdx(ts),dFdx(ts)),dot(dFdy(ts),dFdy(ts))),1.))),ca=saturate(tx.a*(1.+lv*.22));' + (fringe ? 'if(ca>.92||ca<.03)discard;diffuseColor.a=ca;' : 'ca=mix(step(.5,ca),saturate((ca-.45)/max(fwidth(ca),.0001)+.5),uSoft);if(ca<.02)discard;diffuseColor.a=ca;') + 'diffuseColor.rgb=mix(tx.rgb,uHair.rgb*(.35+min(dot(tx.rgb,LUM)/uOwn,5.)),uHair.a)*mix(.45,1.,vX.x);',
+      light: 'vec3 dT=normalize(dFdx(vViewPosition)*dFdy(vMapUv.x)-dFdy(vViewPosition)*dFdx(vMapUv.x)+1e-6),vD=normalize(vViewPosition);\n#if NUM_DIR_LIGHTS > 0\nvec3 hL=normalize(directionalLights[0].direction+vD);float th=dot(dT,hL);reflectedLight.directSpecular*=.3;reflectedLight.directSpecular+=reflectedLight.directDiffuse*(.9+.075/max(dot(diffuseColor.rgb,LUM),.012))*pow(max(0.,1.-th*th),24.)*smoothstep(.05,.6,vX.x);\n#endif\nreflectedLight.indirectSpecular*=.95*vX.x;' });
   });
 }
 
 // ---- the rest ---------------------------------------------------------------------------------------------------
 /** The upper lid keeps the light off the ball, the cornea gives a sharp highlight. */
-export const eyeMat = (b: Pictures) => cached('eye', () => { const m = new THREE.MeshPhysicalMaterial({ roughness: .32, map: PLAIN, clearcoat: 1, clearcoatRoughness: .03 }); b.use('iris_c', t => { m.map = t; }); return patch(m, 'eye', { light: 'float lid=mix(.26,1.,smoothstep(.0150,-.001,vRest.y))*mix(.45,1.,smoothstep(.0235,.012,abs(vRest.x)));reflectedLight.indirectDiffuse*=lid;reflectedLight.directDiffuse*=lid;reflectedLight.indirectSpecular*=lid;' }); });
-export const teethMat = () => cached('teeth', () => patch(new THREE.MeshStandardMaterial({ color: 0xe6ddcb, roughness: .3 }), 'teeth', { light: 'reflectedLight.directDiffuse*=ao*.6;reflectedLight.directSpecular*=.4;' }));
+export const eyeMat = (b: Pictures) => cached('eye', () => { const m = new THREE.MeshPhysicalMaterial({ roughness: .4, envMapIntensity: .22, map: PLAIN, clearcoat: .7, clearcoatRoughness: .03 }); b.use('iris_c', t => { m.map = t; }); return patch(m, 'eye', { ao: '1.', map: 'vec4 tx=texture2D(map,(vMapUv-.5)*1.08+.5);float wh=smoothstep(.16,.19,length(vMapUv-.5)*1.08);diffuseColor.rgb=mix(tx.rgb*.75,tx.rgb*vec3(.60,.585,.56),wh);', light: 'float lid=mix(.10,1.,smoothstep(.0105,-.006,vRest.y))*mix(.30,1.,smoothstep(.028,.008,abs(vRest.x)));reflectedLight.indirectDiffuse*=lid;reflectedLight.directDiffuse*=lid;reflectedLight.indirectSpecular*=lid*lid;reflectedLight.directSpecular*=lid;' }); });
 export const plain = (c: number, rough = .5, metal = 0, glow = 0) => cached(`plain ${c} ${rough} ${metal} ${glow}`, () => new THREE.MeshStandardMaterial({ color: c, roughness: rough, metalness: metal, emissive: glow ? c : 0, emissiveIntensity: glow }));
 export const lens = () => cached('lens', () => new THREE.MeshStandardMaterial({ color: 0x9fb4b8, roughness: .04, transparent: true, opacity: .14, depthWrite: false }));
