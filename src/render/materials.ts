@@ -8,7 +8,7 @@ import { SETS, bare, maps, parts, rooms, satellite, signs, touchTextures, type S
 export { env };
 
 type Patch = { vert?: string; vertMain?: string; frag?: string; color?: string; rough?: string; metal?: string; emissive?: string; /** after all lights are summed */ light?: string; sets?: SetName[] };
-const HEAD = 'uniform float uNight,uWet,uRain,uTime,uDust,uFar;uniform vec3 uSunDir,uFogSun;varying vec3 vW,vWN;\n';
+const HEAD = 'uniform float uNight,uWet,uRain,uTime,uDust,uFar;uniform vec3 uSunDir,uFogSun,uFogC;varying vec3 vW,vWN;\n';
 /** Lattice noise repeats every 500 m. Tiles start at multiples of 1000 m and the render origin moves in steps of 500 m, so no seam ever shows. */
 const NOISE = /* glsl */`
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -48,7 +48,7 @@ const T = (s: SetName, p: string, snap = 0) => `tx(t_${s},n_${s},${p},${SIZE[s].
 /** Haze is added before tone mapping, so the picture matches with and without the post chain. */
 const FOG = /* glsl */`
 #ifdef USE_FOG
-{float f=1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth);vec3 vd=normalize(vW-cameraPosition);float s=max(dot(vd,uSunDir),0.);outgoingLight=mix(min(outgoingLight,vec3(14.)),fogColor+uFogSun*(s*s*s*.35+pow(s,24.)*.65),f);}
+{float f=1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth);vec3 vd=normalize(vW-cameraPosition);float s=max(dot(vd,uSunDir),0.);outgoingLight=mix(min(outgoingLight,vec3(14.)),uFogC+uFogSun*(s*s*s*.35+pow(s,24.)*.65),f);}
 #endif
 `;
 /** Column of the first map tile with mountains. West of it no slope of the desert reaches the rock threshold. */

@@ -29,14 +29,14 @@ void main(){ vec3 box=vec3(22.,11.,22.),c=cameraPosition,sp=vec3(1.,.82+.36*aSee
     const m = CARS * PUFFS, k = new THREE.InstancedBufferGeometry(), id = new Float32Array(m * 4); for (let i = 0; i < m; i++) id.set([Math.floor(i / PUFFS), (i % PUFFS) / PUFFS, rnd(), rnd()], i * 4);
     k.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); k.setIndex([0, 1, 2, 0, 2, 3]); k.setAttribute('aId', new THREE.InstancedBufferAttribute(id, 4)); k.instanceCount = 0;
     this.s = new THREE.Mesh(k, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...common, uA: { value: Array.from({ length: CARS }, () => new THREE.Vector4()) }, uB: { value: Array.from({ length: CARS }, () => new THREE.Vector4()) }, uZen: skyU.uZen },
-      vertexShader: `attribute vec4 aId;uniform vec4 uA[${CARS}],uB[${CARS}];uniform float uTime;uniform vec4 uBeam;uniform vec3 uBeamD;varying vec2 vQ;varying float vA,vS,vL;${NOISE}
+      vertexShader: `attribute vec4 aId;uniform vec4 uA[${CARS}],uB[${CARS}];uniform float uTime;uniform vec4 uBeam;uniform vec3 uBeamD;varying vec2 vQ;varying float vA,vS,vL,vH;${NOISE}
 void main(){ int i=int(aId.x+.5); vec4 a=uA[i],b=uB[i]; float life=.75,t=fract(uTime/life+aId.y+aId.z*.13),n=floor(uTime/life+aId.y+aId.z*.13); vec2 r=r2(vec2(n+aId.z*91.,aId.w*77.+aId.x*7.)); float sg=aId.w<.5?-1.:1.;
  vec3 fw=vec3(cos(a.w),0.,-sin(a.w)),sd=vec3(sin(a.w),0.,cos(a.w)); float back=b.y*.5-.55+t*life*b.x*(.55+.4*r.x)-(aId.z<.35?b.y*.62:0.); vec3 p=a.xyz-fw*back+sd*(sg*b.z*.40+(r.y-.5)*(.4+1.6*t))+vec3(0.,.12+t*(.35+.55*r.x)*min(1.4,b.x/16.),0.);
- float s=(.16+.95*t)*(.6+min(1.,b.x/22.))*(.7+.6*r.y); vec4 v=viewMatrix*vec4(p,1.); v.xy+=position.xy*s; vQ=position.xy; vS=aId.w*30.+n; vec3 q=p-uBeam.xyz; float f=dot(q,uBeamD),e=length(q-uBeamD*f); vL=uBeam.w*step(0.,f)*exp(-e*e/(.4+f*f*.10))*12./(9.+f*f*.35);
+ float s=(.16+.95*t)*(.6+min(1.,b.x/22.))*(.7+.6*r.y); vec4 v=viewMatrix*vec4(p,1.); vH=p.y-a.y+dot(vec3(position.xy*s,0.),(viewMatrix*vec4(0.,1.,0.,0.)).xyz); v.xy+=position.xy*s; vQ=position.xy; vS=aId.w*30.+n; vec3 q=p-uBeam.xyz; float f=dot(q,uBeamD),e=length(q-uBeamD*f); vL=uBeam.w*step(0.,f)*exp(-e*e/(.4+f*f*.10))*12./(9.+f*f*.35);
  vA=b.w*smoothstep(0.,.10,t)*pow(1.-t,1.6)*smoothstep(.6,2.5,-v.z); gl_Position=projectionMatrix*v; }`,
-      fragmentShader: `uniform vec3 uHor,uZen;uniform float uNight;uniform vec4 uFlash;varying vec2 vQ;varying float vA,vS,vL;${NOISE}
+      fragmentShader: `uniform vec3 uHor,uZen;uniform float uNight;uniform vec4 uFlash;varying vec2 vQ;varying float vA,vS,vL,vH;${NOISE}
 float n2(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return mix(mix(r2(i).x,r2(i+vec2(1.,0.)).x,f.x),mix(r2(i+vec2(0.,1.)).x,r2(i+1.).x,f.x),f.y);}
-void main(){ float d=length(vQ),n=n2(vQ*2.2+vS)*.65+n2(vQ*5.+vS*3.)*.35; float a=smoothstep(1.,.15,d+(n-.5)*.9)*vA; if(a<.003)discard; gl_FragColor=vec4((uHor*.85+uZen*.45)*(.8+.4*n)+vec3(.045,.032,.020)*uNight+vec3(1.,.93,.8)*vL*.35+vec3(.6,.7,1.)*uFlash.w*.4,a); ${OUT}}` }));
+void main(){ float d=length(vQ),n=n2(vQ*2.2+vS)*.65+n2(vQ*5.+vS*3.)*.35; float a=smoothstep(1.,.15,d+(n-.5)*.9)*vA*smoothstep(0.,.35,vH); /* no hard edge where a puff meets the road */ if(a<.003)discard; gl_FragColor=vec4((uHor*.85+uZen*.45)*(.8+.4*n)+vec3(.045,.032,.020)*uNight+vec3(1.,.93,.8)*vL*.35+vec3(.6,.7,1.)*uFlash.w*.4,a); ${OUT}}` }));
     for (const o of [this.g, this.s]) { o.frustumCulled = false; o.visible = false; o.renderOrder = 9; S.scene.add(o); }
   }
   /** around = cars on a wet road, nearest first. */

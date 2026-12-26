@@ -12,10 +12,10 @@ const PICTURE = [9.6, 9.0, 8.4, 8.0];
 /** The place the near lists were made for, in render space. Tree pictures closer than uCut hide, because the real tree stands there. */
 export const near = { uCentre: { value: new THREE.Vector2() }, uCut: { value: 110 } };
 
-const HEAD = 'uniform float uNight,uWet,uTime,uDust;uniform vec3 uSunDir,uFogSun;varying vec3 vW;\n';
+const HEAD = 'uniform float uNight,uWet,uTime,uDust;uniform vec3 uSunDir,uFogSun,uFogC;varying vec3 vW;\n';
 const FOG = /* glsl */`
 #ifdef USE_FOG
-{float f=1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth);vec3 vd=normalize(vW-cameraPosition);float s=max(dot(vd,uSunDir),0.);outgoingLight=mix(min(outgoingLight,vec3(14.)),fogColor+uFogSun*(s*s*s*.35+pow(s,24.)*.65),f);}
+{float f=1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth);vec3 vd=normalize(vW-cameraPosition);float s=max(dot(vd,uSunDir),0.);outgoingLight=mix(min(outgoingLight,vec3(14.)),uFogC+uFogSun*(s*s*s*.35+pow(s,24.)*.65),f);}
 #endif
 `;
 const NOISE = 'float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float n1(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}\n';

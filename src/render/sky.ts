@@ -12,10 +12,10 @@ const SKY: [number, number[], number[], number[], number, number][] = [
   [-8, [.0082, .0135, .0350], [.0560, .0490, .0540], [1, .38, .15], 0, 2.1],
   [-4, [.016, .024, .058], [.24, .125, .085], [1, .35, .12], 0, 1.9],
   [1, [.075, .115, .22], [.66, .36, .17], [1, .42, .14], .8, 1.42],
-  [6, [.14, .200, .34], [.66, .44, .25], [1, .62, .32], 2.7, 1.20],
-  [15, [.185, .285, .45], [.52, .475, .41], [1, .79, .54], 5.0, 1.05],
-  [35, [.200, .335, .53], [.505, .505, .485], [1, .90, .735], 6.5, .94],
-  [90, [.200, .335, .54], [.490, .515, .52], [1, .935, .80], 7.0, .89],
+  [6, [.14, .200, .34], [.66, .44, .25], [1, .62, .32], 2.7, 1.06],
+  [15, [.185, .285, .45], [.52, .475, .41], [1, .79, .54], 5.0, .78],
+  [35, [.200, .335, .53], [.505, .505, .485], [1, .90, .735], 6.5, .62],
+  [90, [.200, .335, .54], [.490, .515, .52], [1, .935, .80], 7.0, .58],
 ];
 /** What a kind of weather does to the air. mix, colour: how far the sky turns into that colour. share: sun that reaches the ground. fog, fogDay: haze density, and what the day adds. pale: the damp, bright air of a clear day. */
 interface Air extends CloudAir { mix: number; colour: number[]; share: number; fog: number; fogDay: number; pale: number; expo: number; dust: number }
@@ -57,7 +57,7 @@ export function skyState(deg: number, now: Pick<Now, 'from' | 'to' | 'k' | 'wind
 const C = () => ({ value: new THREE.Color() });
 /** Draw order of the sky: last of the solid things. The mirror of the water finds the sky by it. */
 export const SKY_ORDER = 60;
-export const skyU = { uZen: C(), uHor: C(), uSunC: C(), uGnd: C(), uGlow: C(), uDusk: C(), /** thick air in front of the sky, the colour that fades the buildings too, and its density */ uFogC: C(), uFogD: { value: 0 }, uFogSun: env.uFogSun, /** where the light of the city is (x, z), how strong it is here and there */ uTown: { value: new THREE.Vector4(0, 1, .7, 0) }, uCSun: C(), uCSky: C(), uCLow: C(), uCHaze: { value: 0 }, uSunV: { value: new THREE.Vector3(0, 1, 0) }, uMoon: { value: new THREE.Vector4(0, 1, 0, 0) }, uClear: { value: 1 }, uAir: { value: new THREE.Vector3(1, 1, 4.2) }, /** direction of a flash, and its power */ uFlash: { value: new THREE.Vector4(0, 0, 1, 0) }, uBolt: { value: 0 }, uPa: { value: null as THREE.Texture | null }, uPb: { value: null as THREE.Texture | null }, uPk: { value: 0 }, uPOn: { value: 0 }, uNight: env.uNight };
+export const skyU = { uZen: C(), uHor: C(), uSunC: C(), uGnd: C(), uGlow: C(), uDusk: C(), /** thick air in front of the sky, the colour that fades the buildings too, and its density */ uFogC: env.uFogC, uFogD: { value: 0 }, uFogSun: env.uFogSun, /** where the light of the city is (x, z), how strong it is here and there */ uTown: { value: new THREE.Vector4(0, 1, .7, 0) }, uCSun: C(), uCSky: C(), uCLow: C(), uCHaze: { value: 0 }, uSunV: { value: new THREE.Vector3(0, 1, 0) }, uMoon: { value: new THREE.Vector4(0, 1, 0, 0) }, uClear: { value: 1 }, uAir: { value: new THREE.Vector3(1, 1, 4.2) }, /** direction of a flash, and its power */ uFlash: { value: new THREE.Vector4(0, 0, 1, 0) }, uBolt: { value: 0 }, uPa: { value: null as THREE.Texture | null }, uPb: { value: null as THREE.Texture | null }, uPk: { value: 0 }, uPOn: { value: 0 }, uNight: env.uNight };
 export function applySky(s: SkyState, dir: THREE.Vector3) { const u = skyU; u.uZen.value.copy(s.zenith); u.uHor.value.copy(s.horizon); u.uSunC.value.copy(s.sun).multiplyScalar(s.sunI); u.uGnd.value.copy(s.ground); u.uGlow.value.copy(s.glow); u.uDusk.value.copy(s.dusk); u.uCSun.value.copy(s.cloudSun); u.uCSky.value.copy(s.cloudSky); u.uCLow.value.copy(s.cloudLow); u.uCHaze.value = s.cloudHaze; u.uSunV.value.copy(dir); u.uClear.value = s.clear; u.uAir.value.set(...s.air); env.uFogSun.value.copy(s.fogSun); u.uFogD.value = Math.max(0, s.fog - .0006); }
 
 /** Night air over a city: warm and bright at the horizon, blue grey high up. From the desert it is a low dome where the city lies. y = height of the view, c = cosine to the sun. */

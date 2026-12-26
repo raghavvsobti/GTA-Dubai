@@ -83,6 +83,10 @@ describe('settings and saves', () => {
     const S = (deg: number, town = .8) => skyState(deg, steady('clear'), town), blue = [-4, -7, -10, -13, -16, -20].map(d => S(d).zenith.b); for (let i = 1; i < blue.length; i++) { expect(blue[i]).toBeLessThan(blue[i - 1]); expect(blue[i]).toBeGreaterThan(blue[i - 1] * .3); }
     expect(S(10).glow.r).toBe(0); expect(S(-30).glow.r).toBeGreaterThan(S(-30).glow.b * 1.6); expect(S(-3).dusk.r).toBeGreaterThan(.05); expect(S(-30).dusk.r).toBe(0); expect(skyState(-30, steady('rain'), .9).cloudLow.g).toBeGreaterThan(skyState(-30, steady('rain'), .1).cloudLow.g * 2);
   });
+  test('haze of the world is linear on every tier, and the day is not over-exposed', () => {
+    for (const f of ['materials', 'streetMat', 'limitSigns', 'outings/sand']) { const s = readFileSync(`src/render/${f}.ts`, 'utf8'); expect(s).toContain('uFogC+uFogSun'); expect(s).not.toContain('fogColor'); }
+    const e = (deg: number) => skyState(deg, steady('clear')).exposure; for (let d = -12; d < 80; d++) expect(e(d + 1)).toBeLessThanOrEqual(e(d) + 1e-9); expect(e(60)).toBeLessThan(.65); expect(e(1)).toBeCloseTo(1.42);
+  });
   test('wipers go up the glass, not into the bonnet', () => {
     const m = buildCar('sunny', '#ffffff'), tip = (a: number) => { m.wipers[0].rotation.y = a; m.root.updateMatrixWorld(true); return m.wipers[0].localToWorld(new Vector3(0, 0, .6)); };
     const parked = tip(0), up = tip(-1.45); expect(up.y).toBeGreaterThan(parked.y + .2); expect(up.x).toBeLessThan(parked.x - .2); expect(readFileSync('src/render/rig.ts', 'utf8')).toContain('w.rotation.y = -a');

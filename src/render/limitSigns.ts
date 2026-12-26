@@ -86,7 +86,7 @@ transformed=vec3(p.x*k+p.z*j,p.y,p.z*k-p.x*j)+iA.xyz;}`;
 const TURN = 'objectNormal=vec3(normal.x*cos(iA.w)+normal.z*sin(iA.w),normal.y,normal.z*cos(iA.w)-normal.x*sin(iA.w));';
 const FOG = /* glsl */`
 #ifdef USE_FOG
-{float f=1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth);vec3 vd=normalize(vW-cameraPosition);float s=max(dot(vd,uSunDir),0.);outgoingLight=mix(min(outgoingLight,vec3(14.)),fogColor+uFogSun*(s*s*s*.35+pow(s,24.)*.65),f);}
+{float f=1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth);vec3 vd=normalize(vW-cameraPosition);float s=max(dot(vd,uSunDir),0.);outgoingLight=mix(min(outgoingLight,vec3(14.)),uFogC+uFogSun*(s*s*s*.35+pow(s,24.)*.65),f);}
 #endif
 `;
 /** Beads in the sheeting send the light of the own headlights straight back, far more than paint does. */
@@ -99,7 +99,7 @@ function material(map: THREE.Texture) {
   const m = new THREE.MeshStandardMaterial({ map, roughness: .5 }); m.onBeforeCompile = s => {
     Object.assign(s.uniforms, env); const put = (src: string, p: Record<string, string>) => { for (const k in p) { const c = `#include <${k}>`; if (!src.includes(c)) throw new Error(`limit signs: no ${c}`); src = src.replace(c, () => p[k]); } return src; };
     s.vertexShader = `${VERT}varying vec3 vW;varying vec2 vP;\n` + put(s.vertexShader, { beginnormal_vertex: `#include <beginnormal_vertex>\n${TURN}`, begin_vertex: `#include <begin_vertex>\n${PLACE}vW=transformed;vP=vec2(abs(aPart-1.)<.5||abs(aPart-3.)<.5?1.:0.,step(1.5,iC.y));`, uv_vertex: `#include <uv_vertex>\n{float c=aPart>2.5?${PLATE}.:iC.x;vMapUv=vec2((mod(c,${COLS}.)+uv.x)/${COLS}.,1.-(floor(c/${COLS}.)+1.-uv.y)/${ROWS}.);}` });
-    s.fragmentShader = 'uniform float uNight,uWet,uDust;uniform vec3 uSunDir,uFogSun;varying vec3 vW;varying vec2 vP;\n' + put(s.fragmentShader, {
+    s.fragmentShader = 'uniform float uNight,uWet,uDust;uniform vec3 uSunDir,uFogSun,uFogC;varying vec3 vW;varying vec2 vP;\n' + put(s.fragmentShader, {
       map_fragment: `if(vP.x>.5){diffuseColor=texture2D(map,vMapUv);diffuseColor.rgb*=.82;}else diffuseColor.rgb=vec3(.40,.42,.43);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.40,.32,.22),.05+uDust*.25);`,
       roughnessmap_fragment: 'float roughnessFactor=mix(vP.x>.5?.48:.42,.25,uWet*.5);', metalnessmap_fragment: 'float metalnessFactor=vP.x>.5?0.:.55;',
       lights_fragment_begin: `#include <lights_fragment_begin>\nif(vP.x>.5)reflectedLight.directSpecular*=.2; /* sheeting has no hot spot that hides the number */${RETRO}`, emissivemap_fragment: '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*(vP.x>.5?.10:.05)*max(uNight,vP.y*4.);', opaque_fragment: `if(vP.x>.5){vec3 d=max(diffuseColor.rgb,vec3(.015)),o=outgoingLight/d;outgoingLight/=1.+max(o.r,max(o.g,o.b))*max(1.8*uNight,.8*vP.y);} /* close headlights dim to what the eye can read, ink and paper by the same share */${FOG}#include <opaque_fragment>`, fog_fragment: '',
