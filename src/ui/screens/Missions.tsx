@@ -33,10 +33,11 @@ function useBriefing() {
   return { view, load, busy };
 }
 
-/** The missions as pictures: the ones you drive now first, the closed ones after them. */
+/** The missions as pictures: the ones you drive now first, the closed ones after them. The next one that you have not driven is large. */
 function MissionTiles({ list, busy, other, onPick, kinds }: { list: Mission[]; busy: string; other: string; onPick: (id: string) => void; kinds?: boolean }) {
   const { api, tr, mission, fmt } = useUi(), p = useStore(api.profile), paper = !api.licensed(), far = useLengths(list), art = useArt(list, other), shut = (m: Mission) => paper || m.level > p.level;
-  return <div class="tiles">{[...list].sort((a, b) => +shut(a) - +shut(b)).map(m => { const d = far(m), done = p.missionsDone[m.id] ?? 0, score = p.play?.best[m.id]; return <Tile key={m.id} data-mission={m.id} art={art.get(m.id) ?? other} title={mission(m).title} aria-busy={busy === m.id}
+  const sorted = [...list].sort((a, b) => +shut(a) - +shut(b)), next = sorted.find(m => !shut(m) && !p.missionsDone[m.id])?.id; if (next) sorted.unshift(...sorted.splice(sorted.findIndex(m => m.id === next), 1));
+  return <div class="tiles">{sorted.map(m => { const d = far(m), done = p.missionsDone[m.id] ?? 0, score = p.play?.best[m.id]; return <Tile key={m.id} class={m.id === next ? 'tile-next' : ''} data-mission={m.id} art={art.get(m.id) ?? other} title={mission(m).title} aria-busy={busy === m.id}
     lock={paper ? tr('needs_licence') : shut(m) ? tr('needs_level', { n: m.level }) : undefined} tag={m.reward > 0 && fmt.money(m.reward)} onClick={() => onPick(m.id)}
     sub={busy === m.id ? tr('b_loading') : <><span>{[kinds && OWN_KIND.has(m.kind) && tr(`kind_${m.kind}`), d > 0 && fmt.dist(d)].filter(Boolean).join(' · ')}</span>{score !== undefined ? <Stars score={score} /> : done > 0 && <Icon n="check" size={18} />}</>} />; })}</div>;
 }

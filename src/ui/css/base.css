@@ -6,7 +6,7 @@ html { font-size: calc(16px * var(--text-scale, 1)); }
 
 .dd {
   --night: #0b2a33; --creek: #116a72; --creek-lift: #167881; --accent: #8fe3d8; --haze: rgb(7 28 35 / .9); --solid: #0a2731; --surface: rgb(236 248 246 / .08); --haze-deep: rgb(236 248 246 / .13); --line: rgb(236 248 246 / .2); --paint: #fbfcf8; --sand: #e6d2ac; --amber: #f5a623; --stop: #c93a2c; --stop-ink: #ffa195;
-  --ink: #f3f7f4; --ink-soft: #b3cbcb; --r: .75rem; --lift: 0 1rem 2.5rem rgb(3 16 21 / .45); --rim: inset 0 0 0 1px rgb(236 248 246 / .12);
+  --ink: #f3f7f4; --ink-soft: #bfd4d4; --r: .75rem; --lift: 0 1rem 2.5rem rgb(3 16 21 / .45); --rim: inset 0 0 0 1px rgb(236 248 246 / .12);
   --l: max(.75rem, env(safe-area-inset-left)); --rt: max(.75rem, env(safe-area-inset-right)); --t: max(.75rem, env(safe-area-inset-top)); --b: max(.75rem, env(safe-area-inset-bottom));
   position: fixed; inset: 0; overflow: hidden; pointer-events: none; color: var(--ink); -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
   font: 400 1rem/1.45 'Readex Pro Variable', Mukta, sans-serif; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased;

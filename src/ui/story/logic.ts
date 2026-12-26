@@ -76,7 +76,7 @@ const PAPER: Record<Paper, (b: Beat) => boolean> = {
   prints: b => /^(biometric|finger)/.test(b.id), visa: b => b.gives === 'visa', eid: b => b.gives === 'eid',
 };
 /** The way from the job offer to the Emirates ID. */
-export const papers = (script: Script, s: StoryState | null) => way(script, s, PAPERS, PAPER);
+export const papers = (script: Script, s: StoryState | null) => way(script, s, PAPERS.filter(p => p !== 'result' || script.beats.some(isResult)), PAPER);
 export function chapters(script: Script, s: StoryState | null): { chapter: Chapter; status: Status }[] {
   const at = pos(script, s), now = script.beats[at]?.chapter;
   return script.chapters.map(c => ({ chapter: c, status: c.id === now ? 'now' : script.beats.some((b, i) => b.chapter === c.id && i < at) ? 'done' : 'later' }));

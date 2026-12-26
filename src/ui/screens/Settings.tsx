@@ -4,7 +4,7 @@ import { useStore, useUi } from '../ctx';
 import { STATIONS } from '../../game/play/stations';
 import { usePlay } from '../play/use';
 import { dict, languages, type Key } from '../i18n';
-import { Icon } from '../icons';
+import { Icon, SKY_ICON } from '../icons';
 import { Bar, Btn, Empty, Field, Points, Seg, Sheet, Slide, Switch, Tabs } from '../parts';
 import { AccountPanel } from './Account';
 import { word } from './accountText';
@@ -44,7 +44,7 @@ function Game({ s, set }: P) {
     <Group title={tr('s_world')}>
       <Field label={tr('s_flow')} hint={tr('s_flow_d')} stack><Seg label={tr('s_flow')} value={s.timeFlow ? 'moves' : 'fixed'} onPick={v => set({ timeFlow: v === 'moves' })} items={opts(['moves', 'fixed'] as const, 'flow')} /></Field>
       {!s.timeFlow && <Slide label={tr('s_time')} value={s.time} min={0} max={23.75} step={.25} show={fmt.clock(s.time * 3600)} onPick={time => set({ time })} />}
-      <Field label={tr('s_weather')} hint={tr('s_weather_d')} stack><Seg label={tr('s_weather')} value={s.weather} onPick={weather => set({ weather })} items={opts(['auto', 'clear', 'clouds', 'overcast', 'drizzle', 'rain', 'storm', 'haze', 'fog', 'dust', 'sandstorm'] as const, 'weather')} /></Field>
+      <Field label={tr('s_weather')} hint={tr('s_weather_d')} stack><div class="sky" role="radiogroup" aria-label={tr('s_weather')}>{opts(['auto', 'clear', 'clouds', 'overcast', 'drizzle', 'rain', 'storm', 'haze', 'fog', 'dust', 'sandstorm'] as const, 'weather').map(o => <button key={o.id} type="button" role="radio" aria-checked={s.weather === o.id} onClick={() => set({ weather: o.id })}><Icon n={o.id === 'auto' ? 'restart' : SKY_ICON[o.id]} size={24} /><span>{o.label}</span></button>)}</div></Field>
       <Field label={tr('s_density')} stack><Seg label={tr('s_density')} value={s.density} onPick={density => set({ density })} items={opts(['empty', 'light', 'normal', 'peak', 'jam'] as const, 'density')} /></Field>
     </Group>
     <Group title={tr('s_help')}>

@@ -1,7 +1,7 @@
 import { useMemo, useRef } from 'preact/hooks';
-import type { CameraMode, Weather } from '../../game/api';
+import type { CameraMode } from '../../game/api';
 import { useHud, useRoadNames, useStore, useUi } from '../ctx';
-import { Icon, ManeuverIcon, type IconName } from '../icons';
+import { Icon, ManeuverIcon, SKY_ICON } from '../icons';
 import { Btn, LaneStrip } from '../parts';
 import { CallBar, RideBar, YardPanel } from '../story';
 import { BendSign, LapBox } from './Lap';
@@ -16,11 +16,11 @@ const CAMERAS: CameraMode[] = ['cockpit', 'chase', 'bonnet', 'bumper', 'top'];
 const step = (d: number) => d > 950 ? Math.round(d / 100) * 100 : d > 200 ? Math.round(d / 50) * 50 : Math.max(0, Math.round(d / 10) * 10);
 
 export function Hud() {
-  const { api, tr, input, settings } = useUi(), touch = input === 'touch' || input === 'tilt', ride = useHud(h => h.ride), yard = useHud(h => !!h.yard), over = useHud(h => !!h.yard?.result), rear = useHud(h => !!h.rear?.picture || !!h.rear?.zones), lap = useHud(h => !!h.track);
+  const { api, tr, input, settings } = useUi(), touch = input === 'touch' || input === 'tilt', ride = useHud(h => h.ride), yard = useHud(h => !!h.yard), over = useHud(h => !!h.yard?.result), rear = useHud(h => !!h.rear?.picture || !!h.rear?.zones), lap = useHud(h => !!h.track), free = useHud(h => !!h.explore);
   return <main class={`hud ${touch ? 'hud-touch' : ''} ${settings.touchSwap ? 'hud-swap' : ''} ${yard ? 'hud-yard' : ''}`}>
     {yard ? <Yard /> : !rear && (lap ? <BendSign /> : <Gantry />)}<RearPanel /><Call />
     <div class="hud-map"><Minimap /><Where /></div>
-    <div class="hud-end"><div class="hud-top">{!ride && !yard && !lap && <Score />}{!ride && <RadioKey />}<button class="tool" aria-label={tr('act_camera')} onClick={() => { const c = CAMERAS[(CAMERAS.indexOf(api.settings.value.camera) + 1) % CAMERAS.length]; api.setCamera(c); }}><Icon n="camera" /></button><button class="tool" aria-label={tr('act_pause')} data-back onClick={() => api.pause()}><Icon n="pause" /></button></div>{lap ? <LapBox /> : <Task />}<Signal />{!ride && <RadioTalk />}</div>
+    <div class="hud-end"><div class="hud-top">{!ride && !yard && !lap && !free && <Score />}{!ride && <RadioKey />}<button class="tool" aria-label={tr('act_camera')} onClick={() => { const c = CAMERAS[(CAMERAS.indexOf(api.settings.value.camera) + 1) % CAMERAS.length]; api.setCamera(c); }}><Icon n="camera" /></button><button class="tool" aria-label={tr('act_pause')} data-back onClick={() => api.pause()}><Icon n="pause" /></button></div>{lap ? <LapBox /> : <Task />}<Signal />{!ride && <RadioTalk />}</div>
     <div class="hud-low"><Parking /><Voice /><Road /><Cluster /></div>
     {touch && !ride && !over && <Touch />}{ride && <RideBar onSkip={() => api.endDrive()} />}
   </main>;
@@ -67,7 +67,6 @@ function Gantry() {
   </section>;
 }
 
-const SKY_ICON: Record<Weather, IconName> = { clear: 'sun', clouds: 'cloudy', overcast: 'cloudy', drizzle: 'rain', rain: 'rain', storm: 'storm', haze: 'fog', fog: 'fog', dust: 'dust', sandstorm: 'dust' };
 /** Hour and weather of the game, in steps of five minutes. */
 function Clock() {
   const { tr, fmt } = useUi(), at = useHud(h => Math.floor(h.clock * 12 + .001) / 12), w = useHud(h => h.weather), dark = at < 6 || at > 18.6, time = fmt.clock(Math.round(at * 3600));
@@ -93,7 +92,7 @@ function Score() {
 
 /** Speed, limit and the lamps a driver checks on a real dashboard. */
 function Cluster() {
-  const { tr, api, input } = useUi(), touch = input === 'touch' || input === 'tilt', ride = useHud(h => h.ride), manual = useHud(h => h.manual), speed = useHud(h => Math.round(Math.abs(h.speed))), limit = useHud(h => h.limit), est = useHud(h => h.limitEstimated), gear = useHud(h => h.gear), over = speed - limit > 2 ? speed - limit : 0;
+  const { tr, api, input } = useUi(), touch = input === 'touch' || input === 'tilt', ride = useHud(h => h.ride), manual = useHud(h => h.manual), speed = useHud(h => Math.round(Math.abs(h.speed))), limit = useHud(h => h.limit), est = useHud(h => h.limitEstimated), gear = useHud(h => h.gear), free = useHud(h => !!h.explore), over = !free && speed - limit > 2 ? speed - limit : 0;
   const ind = useHud(h => h.indicator), blink = useHud(h => h.blink), lights = useHud(h => h.lights), belt = useHud(h => h.seatbelt), hand = useHud(h => h.handbrake);
   const lamp = (side: 'left' | 'right') => <span class={`turn turn-${side} ${(ind === side || ind === 'hazard') && blink ? 'turn-on' : ''}`} aria-label={ind === side ? tr(side === 'left' ? 'act_indicatorLeft' : 'act_indicatorRight') : undefined}><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d={side === 'left' ? 'M1 10L10 2v5h9v6h-9v5z' : 'M19 10L10 2v5H1v6h9v5z'} fill="currentColor" /></svg></span>;
   return <section class={`cluster ${limit && over > 0 ? 'cluster-over' : ''}`} dir="ltr">

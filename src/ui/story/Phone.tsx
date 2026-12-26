@@ -56,7 +56,7 @@ function Goal({ view, name, onPlay, small, quiet }: PhoneProps & { small?: boole
   const { lang } = useUi(), t = useWord(), b = view.beat, main = useFocus<HTMLButtonElement>(b?.id);
   return <section class={`st-next ${small ? 'st-next-small' : ''}`} aria-label={t('goal')}>
     {!small && view.chapter && <h1 dir="auto">{say(view.chapter.title, lang, name)}</h1>}
-    <Failed view={view} /><p class="st-goal" dir="auto">{b ? say(b.goal, lang, name) : t('story_over')}</p>{!small && <Money aed={b?.money} />}
+    <Failed view={view} /><p class="st-goal" dir="auto">{b ? say(b.goal, lang, name) : t('story_over')}</p>{!small && <Money aed={b?.money} family={b?.t === 'call' && b.from === 'family'} />}
     {b && !quiet && <button ref={main} type="button" class="btn btn-go" onClick={onPlay}><span>{t(verb(b, view.failed))}</span></button>}
   </section>;
 }

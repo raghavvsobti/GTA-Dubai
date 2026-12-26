@@ -9,7 +9,6 @@ export type Params = Record<string, string | number>;
 export interface SayContext { m: number; road: string; exit: number; ref: string; n: number; est: boolean }
 export interface Dict {
   /** the language's own name */ name: string; dir: 'ltr' | 'rtl'; locale: string; voice: string;
-  /** second language on bilingual signs */ companion: string;
   ui: Record<Key, string>; say(key: string, c: SayContext): string; coach: Record<string, string>;
   /** missions, rules, cars and homes by their English wording. English needs none. */ content?: Record<string, string>;
 }

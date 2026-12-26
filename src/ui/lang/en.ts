@@ -18,7 +18,7 @@ const ui = {
   ob_hello: 'Choose your language', ob_name_ph: 'Your name', 
   ob_notice_1: 'This is a training aid. RTA and Dubai Police do not endorse it, and it does not replace driving lessons.', ob_notice_2: 'Roads change. Always follow the real signs, signals and police directions.', ob_notice_3: 'Some lanes and speed limits are estimates. The game marks them every time.', 
   // menu
-  m_drive: 'Drive', m_life: 'Your Dubai', m_map: 'Choose a destination', m_free: 'Drive freely', m_missions: 'Missions', m_commute: 'Learn my commute', m_school: 'Driving school', m_garage: 'Garage', m_showroom: 'Car showroom', m_goout: 'Going out', m_homes: 'Homes', m_progress: 'Progress', m_settings: 'Settings',
+  m_drive: 'Drive', m_life: 'Your Dubai', m_map: 'Choose a destination', m_missions: 'Missions', m_commute: 'Learn my commute', m_school: 'Driving school', m_garage: 'Garage', m_showroom: 'Car showroom', m_goout: 'Going out', m_homes: 'Homes', m_progress: 'Progress', m_settings: 'Settings',
   m_up_next: 'Up next', m_first: 'Take your first lesson', m_next_commute: 'Practise {name}', m_next_mission: 'Try {name}', m_streak: '{n} day streak',
   // map
   map: 'Map', search_ph: 'Search a place or road', saved: 'Saved', recent: 'Recent', no_results: 'No place matches "{q}". Try a district or a road name.', no_saved: 'Tap any place on the map to save it here.',
@@ -95,7 +95,7 @@ const act = (kind: string, c: SayContext): string => {
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 export default {
-  name: 'English', dir: 'ltr' as const, locale: 'en-AE', voice: 'en-GB', companion: 'ar', ui,
+  name: 'English', dir: 'ltr' as const, locale: 'en-AE', voice: 'en-GB', ui,
   say(key: string, c: SayContext): string {
     if (key.startsWith('in_')) return `In ${dist(c.m)}, ${act(key.slice(3), c)}.`;
     if (key.startsWith('now_')) return `${cap(act(key.slice(4), c))} now.`;

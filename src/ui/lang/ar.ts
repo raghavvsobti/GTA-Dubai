@@ -16,7 +16,7 @@ const ui: Dict['ui'] = {
   rotate: 'أدر هاتفك أفقياً لتقود',
   ob_hello: 'اختر لغتك', ob_name_ph: 'اسمك', 
   ob_notice_1: 'هذه أداة تدريب. لم تعتمدها هيئة الطرق والمواصلات ولا شرطة دبي، ولا تغني عن دروس القيادة.', ob_notice_2: 'الطرق تتغيّر. اتبع دائماً اللوحات والإشارات وتعليمات الشرطة على الطريق.', ob_notice_3: 'بعض المسارات وحدود السرعة تقديرية. تضع اللعبة علامة عليها كل مرة.', 
-  m_drive: 'القيادة', m_life: 'حياتك في دبي', m_map: 'اختر وجهة', m_free: 'قيادة حرة', m_missions: 'المهام', m_commute: 'طريقي اليومي', m_school: 'مدرسة القيادة', m_garage: 'المرآب', m_showroom: 'معرض السيارات', m_goout: 'الخروج', m_homes: 'المنازل', m_progress: 'التقدّم', m_settings: 'الإعدادات',
+  m_drive: 'القيادة', m_life: 'حياتك في دبي', m_map: 'اختر وجهة', m_missions: 'المهام', m_commute: 'طريقي اليومي', m_school: 'مدرسة القيادة', m_garage: 'المرآب', m_showroom: 'معرض السيارات', m_goout: 'الخروج', m_homes: 'المنازل', m_progress: 'التقدّم', m_settings: 'الإعدادات',
   m_up_next: 'التالي', m_first: 'خذ درسك الأول', m_next_commute: 'تدرّب على {name}', m_next_mission: 'جرّب {name}', m_streak: 'أيام متتالية: {n}',
   map: 'الخريطة', search_ph: 'ابحث عن مكان أو طريق', saved: 'المحفوظة', recent: 'الأخيرة', no_results: 'لا يوجد مكان يطابق "{q}". جرّب اسم منطقة أو طريق.', no_saved: 'اضغط على أي مكان في الخريطة لحفظه هنا.',
   from: 'من', to: 'إلى', stop_n: 'توقّف {n}', my_position: 'موقعي', pick_dest: 'اضغط على الخريطة أو ابحث عن وجهة', set_from: 'ابدأ من هنا', set_to: 'قُد إلى هنا', add_stop: 'أضف توقّفاً', save_place: 'احفظ المكان', place_saved: 'حُفظ المكان', remove: 'إزالة', drive_from_here: 'ابدأ القيادة هنا',
@@ -79,7 +79,7 @@ const act = (kind: string, c: SayContext): string => {
 };
 
 const ar: Dict = {
-  name: 'العربية', dir: 'rtl', locale: 'ar-AE-u-nu-latn', voice: 'ar-SA', companion: 'en', ui, content,
+  name: 'العربية', dir: 'rtl', locale: 'ar-AE-u-nu-latn', voice: 'ar-SA', ui, content,
   say(key, c) {
     if (key.startsWith('in_')) return `بعد ${dist(c.m)}، ${act(key.slice(3), c)}.`;
     if (key.startsWith('now_')) return `الآن، ${act(key.slice(4), c)}.`;

@@ -9,11 +9,12 @@ function move(page: HTMLElement, way: Way) {
   const root = top(page);
   const all = [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(e => e.offsetParent && e.tagName !== 'CANVAS'), cur = document.activeElement as HTMLElement | null;
   if (!cur || !all.includes(cur)) { (root.querySelector<HTMLElement>('.btn-go') ?? all[0])?.focus(); return; }
-  const c = cur.getBoundingClientRect(), cx = c.left + c.width / 2, cy = c.top + c.height / 2; let best: HTMLElement | null = null, score = Infinity;
+  const c = cur.getBoundingClientRect(), up = way === 'up' || way === 'down', back = way === 'up' || way === 'left', mid = (r: DOMRect) => up ? r.top + r.height / 2 : r.left + r.width / 2, side = (r: DOMRect) => up ? r.left + r.width / 2 : r.top + r.height / 2; let best: HTMLElement | null = null, score = Infinity;
+  // First what lies fully on that side, the nearest edge wins. What only leans to that side comes after it.
   for (const e of all) {
-    if (e === cur) continue; const r = e.getBoundingClientRect(), dx = r.left + r.width / 2 - cx, dy = r.top + r.height / 2 - cy;
-    const along = way === 'up' ? -dy : way === 'down' ? dy : way === 'left' ? -dx : dx, across = way === 'up' || way === 'down' ? Math.max(0, r.left - c.right, c.left - r.right) : Math.max(0, r.top - c.bottom, c.top - r.bottom);
-    if (along < 4) continue; const s = along + across * 3; if (s < score) { score = s; best = e; }
+    if (e === cur) continue; const r = e.getBoundingClientRect(), along = (mid(r) - mid(c)) * (back ? -1 : 1); if (along < 4) continue;
+    const gap = way === 'up' ? c.top - r.bottom : way === 'down' ? r.top - c.bottom : way === 'left' ? c.left - r.right : r.left - c.right, across = up ? Math.max(0, r.left - c.right, c.left - r.right) : Math.max(0, r.top - c.bottom, c.top - r.bottom);
+    const n = (gap < -8 ? 4000 + along : Math.max(0, gap)) + across * 3 + Math.abs(side(r) - side(c)) * .15; if (n < score) { score = n; best = e; }
   }
   best?.focus(); best?.scrollIntoView({ block: 'nearest' });
 }

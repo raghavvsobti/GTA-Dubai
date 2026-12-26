@@ -49,7 +49,7 @@ type Phase = 'home' | 'quiz' | 'overview' | 'clips' | 'result';
 interface Round { items: Item[]; clips: Clip[]; seed: number }
 
 export function Theory({ kind, onDone, onBack }: { kind: 'practice' | 'test'; onDone: (score: number, passed: boolean) => void; onBack: () => void }) {
-  const { fmt, tr } = useUi(), { say, lang, topic } = useWords(), test = kind === 'test', other = dict(lang).companion as Lang;
+  const { fmt, tr } = useUi(), { say, lang, topic } = useWords(), test = kind === 'test';
   const [phase, setPhase] = useState<Phase>('home'), [round, setRound] = useState<Round>({ items: [], clips: [], seed: 0 }), [answers, setAnswers] = useState<number[]>([]), [at, setAt] = useState(0), [marks, setMarks] = useState<number[]>([]), [ask, setAsk] = useState(false), [note, setNote] = useState('');
   const clock = useRef(new Clock()), [left, setLeft] = useState(TEST.minutes * 60), body = useRef<HTMLDivElement>(null), running = test && (phase === 'quiz' || phase === 'overview');
   const begin = (items: Item[], clips: Clip[], seed: number) => { clock.current = new Clock(); setRound({ items, clips, seed }); setAnswers([]); setMarks([]); setAt(0); setNote(''); setLeft(TEST.minutes * 60); setPhase(items.length ? 'quiz' : 'clips'); };

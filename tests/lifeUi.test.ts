@@ -25,8 +25,8 @@ describe('paper trail', () => {
   test('contract, medical, result, fingerprints, visa and card light up one after the other', () => {
     expect(at('land-scene')).toBe('llllll'); expect(at('call-flat')).toBe('dnllll'); expect(at('sms-eid')).toBe('dddddn'); expect(at('file-open')).toBe('dddddd');
   });
-  test('the script of the game has every paper, in this order', () => {
-    const order = ['contract', 'medical', 'result', 'prints', 'visa', 'eid'], last = SCRIPT.beats.at(-1)!.id, way = papers(SCRIPT, stateAt(last, LOOK, SCRIPT)); expect(way.map(x => x.id)).toEqual(order);
+  test('the script of the game has every paper, in this order. The test result has no part of its own and no stop', () => {
+    const order = ['contract', 'medical', 'prints', 'visa', 'eid'], last = SCRIPT.beats.at(-1)!.id, way = papers(SCRIPT, stateAt(last, LOOK, SCRIPT)); expect(way.map(x => x.id)).toEqual(order);
     if (SCRIPT.beats.some(b => b.t === 'task')) { expect(way.every(x => x.status === 'done')).toBe(true); expect([...way].sort((a, b) => a.day! - b.day!).map(x => x.id)).toEqual(order); }
   });
 });

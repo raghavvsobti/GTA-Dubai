@@ -16,7 +16,7 @@ const ui: Dict['ui'] = {
   rotate: 'चलाने के लिए फ़ोन को आड़ा करें',
   ob_hello: 'अपनी भाषा चुनें', ob_name_ph: 'आपका नाम', 
   ob_notice_1: 'यह अभ्यास का साधन है। RTA और दुबई पुलिस इसका समर्थन नहीं करते, और यह ड्राइविंग की कक्षा की जगह नहीं लेता।', ob_notice_2: 'सड़कें बदलती रहती हैं। हमेशा असली संकेत, सिग्नल और पुलिस के निर्देश मानें।', ob_notice_3: 'कुछ लेन और गति सीमाएँ अनुमान हैं। गेम हर बार उन पर निशान लगाता है।', 
-  m_drive: 'ड्राइव', m_life: 'आपका दुबई', m_map: 'मंज़िल चुनें', m_free: 'खुली ड्राइव', m_missions: 'मिशन', m_commute: 'मेरा रोज़ का रास्ता', m_school: 'ड्राइविंग स्कूल', m_garage: 'गैराज', m_showroom: 'कार शोरूम', m_goout: 'घूमने जाएँ', m_homes: 'घर', m_progress: 'प्रगति', m_settings: 'सेटिंग',
+  m_drive: 'ड्राइव', m_life: 'आपका दुबई', m_map: 'मंज़िल चुनें', m_missions: 'मिशन', m_commute: 'मेरा रोज़ का रास्ता', m_school: 'ड्राइविंग स्कूल', m_garage: 'गैराज', m_showroom: 'कार शोरूम', m_goout: 'घूमने जाएँ', m_homes: 'घर', m_progress: 'प्रगति', m_settings: 'सेटिंग',
   m_up_next: 'आगे', m_first: 'अपना पहला पाठ लें', m_next_commute: '{name} का अभ्यास करें', m_next_mission: '{name} आज़माएँ', m_streak: 'लगातार {n} दिन',
   map: 'नक्शा', search_ph: 'जगह या सड़क खोजें', saved: 'सहेजे हुए', recent: 'हाल के', no_results: '"{q}" से कोई जगह नहीं मिली। इलाके या सड़क का नाम आज़माएँ।', no_saved: 'यहाँ सहेजने के लिए नक्शे पर किसी जगह को छुएँ।',
   from: 'से', to: 'तक', stop_n: 'पड़ाव {n}', my_position: 'मेरी जगह', pick_dest: 'नक्शे पर छुएँ या मंज़िल खोजें', set_from: 'यहाँ से शुरू', set_to: 'यहाँ जाएँ', add_stop: 'पड़ाव जोड़ें', save_place: 'जगह सहेजें', place_saved: 'जगह सहेजी गई', remove: 'हटाएँ', drive_from_here: 'यहाँ से चलाना शुरू करें',
@@ -79,7 +79,7 @@ const act = (kind: string, c: SayContext): string => {
 };
 
 const hi: Dict = {
-  name: 'हिन्दी', dir: 'ltr', locale: 'hi-IN-u-nu-latn', voice: 'hi-IN', companion: 'ar', ui, content,
+  name: 'हिन्दी', dir: 'ltr', locale: 'hi-IN-u-nu-latn', voice: 'hi-IN', ui, content,
   say(key, c) {
     if (key.startsWith('in_')) return `${dist(c.m)} बाद, ${act(key.slice(3), c)}।`;
     if (key.startsWith('now_')) return `अब ${act(key.slice(4), c)}।`;

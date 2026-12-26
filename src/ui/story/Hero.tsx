@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Look } from '../../game/story/types';
 import { useUi } from '../ctx';
 import { Icon } from '../icons';
+import { Orbit } from '../Orbit';
 import { Btn } from '../parts';
 import { Bust, CLOTH, Face, Garment, HAIR, SKIN } from './Face';
 import { Glyph, useWord, type GlyphName } from './parts';
@@ -24,7 +25,7 @@ export function CreateHero({ look, name, onChange, onDone, onFree }: CreateHeroP
   /** One row of pictures. */
   const row = <K extends keyof Look>(k: K, values: readonly Look[K][], label: (v: Look[K]) => string, art: (l: Look) => preact.ComponentChildren, cls = '') => <section class={`st-pick ${cls}`}><h3>{t(`l_${k}` as Word)}</h3><div role="radiogroup" aria-label={t(`l_${k}` as Word)}>{values.map(v => <button key={String(v)} type="button" role="radio" aria-checked={look[k] === v} aria-label={label(v)} onClick={() => set({ [k]: v } as Partial<Look>)}>{art({ ...look, [k]: v })}{!cls && <span aria-hidden="true">{label(v)}</span>}</button>)}</div></section>;
   const head = (l: Look) => <svg viewBox="8 0 84 84" aria-hidden="true"><Bust look={l} /></svg>, dot = (c: string) => <i style={{ background: c }}><Icon n="check" size={20} /></i>;
-  return <main class="st-create"><div class="st-create-panel" ref={panel}>
+  return <main class="st-create"><Orbit><p class="st-turnhint">{t('hero_turn')}</p></Orbit><div class="st-create-panel" ref={panel}>
     <header><Face who="hero" look={look} size={3.25} /><div><h1>{t('hero_title')}</h1><p dir="auto">{name}</p></div><button type="button" class="st-mix" onClick={() => onChange(mixed())}><Glyph n="dice" size={22} /><span>{t('hero_random')}</span></button></header>
     <div class="st-groups" role="tablist" aria-label={t('hero_title')}>{GROUPS.map(([g, ic]) => <button key={g} type="button" role="tab" aria-selected={g === group} onClick={() => setGroup(g)}><Glyph n={ic} size={24} /><span>{t(`g_${g}`)}</span></button>)}</div>
     <div class="st-create-body" role="tabpanel" aria-label={t(`g_${group}`)} key={group}>

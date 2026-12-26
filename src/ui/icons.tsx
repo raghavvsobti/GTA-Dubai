@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import type { ManeuverKind } from '../core/guidance';
+import type { Weather } from '../game/api';
 
 /** Interface icons, drawn on a 24 unit grid with a 2 unit stroke. */
 const PATHS = {
@@ -56,3 +57,5 @@ export function LaneArrow({ turns }: { turns: string[] | null }) {
   const use = turns?.length ? turns.map(x => ALIAS[x] ?? x).filter(x => LANE[x]) : [];
   return <svg class="lane-arrow" viewBox="0 0 24 32" fill="none" stroke="currentColor" stroke-width="3.2" aria-hidden="true">{use.length ? use.map(x => <g key={x}>{LANE[x]}</g>) : <path d="M12 29V5" stroke-dasharray="6 4" />}</svg>;
 }
+
+export const SKY_ICON: Record<Weather, IconName> = { clear: 'sun', clouds: 'cloudy', overcast: 'cloudy', drizzle: 'rain', rain: 'rain', storm: 'storm', haze: 'fog', fog: 'fog', dust: 'dust', sandstorm: 'dust' };

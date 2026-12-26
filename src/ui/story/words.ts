@@ -29,6 +29,8 @@ const WORDS = {
   unread: T('Unread messages: {n}', 'رسائل غير مقروءة: {n}', 'बिना पढ़े मैसेज: {n}'),
   story_over: T('The story is complete. All roads of Dubai are open to you.', 'اكتملت القصة. كل طرق دبي مفتوحة لك.', 'कहानी पूरी हुई। दुबई की सभी सड़कें आपके लिए खुली हैं।'),
   progress: T('Story progress', 'تقدّم القصة', 'कहानी की प्रगति'),
+  hero_turn: T('Drag to turn', 'اسحب للتدوير', 'घुमाने के लिए खींचें'),
+  for_family: T('{m} for your family', '{m} لعائلتك', 'परिवार के लिए {m}'),
   costs: T('Costs {m}', 'التكلفة {m}', 'खर्च {m}'),
   pays: T('You receive {m}', 'ستحصل على {m}', 'आपको {m} मिलेंगे'),
   pay: T('You pay {m}', 'ستدفع {m}', 'आप {m} देंगे'),

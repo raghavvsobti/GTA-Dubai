@@ -17,7 +17,7 @@ export function Failed({ view }: { view: StoryView }) {
   return <p class="st-failed" role="status"><Icon n="restart" size={20} /><span dir="auto">{b.t === 'drive' && b.retry ? say(b.retry, lang, name) : t('failed')}</span></p>;
 }
 /** Money that a beat costs or brings. */
-export function Money({ aed, own }: { aed?: number; /** the player pays with a choice */ own?: boolean }) { const { fmt } = useUi(), t = useWord(); return aed ? <span class="st-money"><b>{t(aed < 0 ? own ? 'pay' : 'costs' : 'pays', { m: fmt.money(Math.abs(aed)) })}</b></span> : null; }
+export function Money({ aed, own, family }: { aed?: number; /** the player pays with a choice */ own?: boolean; /** money for the people at home */ family?: boolean }) { const { fmt } = useUi(), t = useWord(); return aed ? <span class="st-money"><b>{t(aed < 0 ? family ? 'for_family' : own ? 'pay' : 'costs' : 'pays', { m: fmt.money(Math.abs(aed)) })}</b></span> : null; }
 
 /** The big card of the menu: a picture, a person, what comes next and one button. */
 export function NowCard({ art, face, kicker, title, text, children, corner, progress, label }: { art: string; face?: string | null; kicker?: string; title: string; text?: string; children?: ComponentChildren; corner?: ComponentChildren; progress?: ComponentChildren; label?: string }) {
@@ -40,7 +40,7 @@ export function StoryPlate({ view, art = ART.story, face, onPlay, onPhone }: Sto
   return <NowCard label={t('story')} art={art} face={face} kicker={[chapter && say(chapter.title, lang, name), b && t('day', { n: fmt.num(b.day) })].filter(Boolean).join(' · ')} title={b ? say(b.goal, lang, name) : t('story_over')}
     corner={unread > 0 && <button type="button" class="now-phone" onClick={onPhone} aria-label={`${t('phone')}. ${t('unread', { n: fmt.num(unread) })}`}><Glyph n="chat" size={24} /><em aria-hidden="true">{fmt.num(unread)}</em></button>}
     progress={<span class="now-way" role="img" aria-label={`${t('progress')}: ${fmt.num(Math.round(view.progress * 100))}%`}><i style={{ width: `${view.progress * 100}%` }} /></span>}>
-    <Failed view={view} />{b && <div class="now-go"><button type="button" class="btn btn-go" onClick={onPlay}><span>{t(verb(b, view.failed))}</span></button><Money aed={b.money} /></div>}
+    <Failed view={view} />{b && <div class="now-go"><button type="button" class="btn btn-go" onClick={onPlay}><span>{t(verb(b, view.failed))}</span></button><Money aed={b.money} family={b.t === 'call' && b.from === 'family'} /></div>}
   </NowCard>;
 }
 

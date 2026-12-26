@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { xpFor } from '../../game/content';
 import { circuitRow, lapText } from '../../game/play/track';
 import { dailyId, dailyMission, dailyStreak, dubaiDay, newPlay } from '../../game/play/daily';
-import type { GameApi, Mission } from '../../game/api';
+import type { Mission } from '../../game/api';
 import { SaveMark } from './Account';
 import { ART, usePhotos } from '../art';
 import { useStore, useUi } from '../ctx';
@@ -11,9 +11,6 @@ import { Stage } from '../Orbit';
 import { Bar, Tile } from '../parts';
 import { usePlay } from '../play/use';
 import { NowCard, StoryPlate, useBeatArt } from '../story';
-
-/** The free mode. */
-export const explore = (api: GameApi & { explore?(): Promise<void> }) => api.explore ? api.explore() : api.startFree();
 
 type Group = 'drive' | 'life';
 type Item = { id: string; art: string; title: string; sub?: string; tag?: string; /** needs the licence */ road?: boolean; go(): void };
@@ -32,13 +29,16 @@ export function Menu() {
       { id: 'places', art: ART.places, title: tr('p_places'), sub: w('m_seen', { n: fmt.num(seen), of: fmt.num(api.sights.total) }), road: true, go: () => open('places') }, { id: 'homes', art: ART.homes, title: tr('m_homes'), go: () => open('property') }, { id: 'out', art: ART.out, title: tr('m_goout'), go: () => open('out') },
       { id: 'showroom', art: ART.showroom, title: tr('m_showroom'), road: true, go: () => open('showroom') }, { id: 'progress', art: ART.progress, title: tr('m_progress'), sub: tr('level', { n: fmt.num(p.level) }), go: () => open('progress') }],
   };
-  const top: Item[] = [
-    { id: 'drive', art: ART.drive, title: tr('m_drive'), sub: w('drive_d'), road: true, go: () => setGroup('drive') },
-    ...(v.state ? [{ id: 'story', art: ART.story, title: tr('m_story'), sub: `${fmt.num(Math.round(v.progress * 100))}%`, go: () => api.go('phone') }] : []),
-    { id: 'daily', art: near(today.to, ART.daily), title: w('daily'), sub: words(today).title, tag: best !== undefined ? fmt.num(best) : streak > 1 ? tr('m_streak', { n: fmt.num(streak) }) : undefined, road: true, go: () => open('daily') },
-    ...(circuitRow(api.manifest?.raceways) ? [{ id: 'track', art: ART.track, title: w('t_day'), sub: play.lap ? `${w('t_best')} ${lapText(play.lap.time)}` : w('t_where'), road: true, go: () => open('track') }] : []),
+  // The big card offers the drive of the day already when it is still open and no story waits.
+  // Before the licence the open ones come first and one closed tile stands for all driving.
+  const drive: Item = { id: 'drive', art: ART.drive, title: tr('m_drive'), sub: w('drive_d'), road: true, go: () => setGroup('drive') }, top: Item[] = [
+    ...(shut ? [] : [drive]),
+    ...(v.state && !told ? [{ id: 'story', art: ART.story, title: tr('m_story'), sub: `${fmt.num(Math.round(v.progress * 100))}%`, go: () => api.go('phone') }] : []),
+    ...(shut || !told && p.history.length && best === undefined ? [] : [{ id: 'daily', art: near(today.to, ART.daily), title: w('daily'), sub: words(today).title, tag: best !== undefined ? fmt.num(best) : streak > 1 ? tr('m_streak', { n: fmt.num(streak) }) : undefined, road: true, go: () => open('daily') }]),
+    ...(!shut && circuitRow(api.manifest?.raceways) ? [{ id: 'track', art: ART.track, title: w('t_day'), sub: play.lap ? `${w('t_best')} ${lapText(play.lap.time)}` : w('t_where'), road: true, go: () => open('track') }] : []),
     { id: 'garage', art: ART.garage, title: tr('m_garage'), sub: car ? tx(car.name) : undefined, go: () => open('garage') },
     { id: 'life', art: ART.life, title: tr('m_life'), sub: w('life_d'), go: () => setGroup('life') },
+    ...(shut ? [drive] : []),
   ];
   const items = group ? GROUPS[group] : top, xp = xpFor(p.level), more = xpFor(p.level + 1) - xp;
   return <main class={`menu ${group ? 'menu-in' : ''}`}><h1 class="sr">{tr('app')}. {w('menu')}</h1>
@@ -46,7 +46,7 @@ export function Menu() {
     <header class="menu-top"><b class="menu-app" aria-hidden="true">{tr('app')}</b>
       <button type="button" class="menu-who" onClick={() => open('settings', 'account')}><span class="menu-name"><b dir="auto">{p.name}</b><span class="menu-xp"><small>{tr('level', { n: fmt.num(p.level) })}</small><Bar value={Math.max(0, Math.min(100, (p.xp - xp) / more * 100))} /></span></span><b>{fmt.money(p.money)}</b><SaveMark /></button>
       <button type="button" class="tool menu-set" aria-label={tr('m_settings')} onClick={() => open('settings')}><Icon n="settings" /></button></header>
-    <div class="menu-now">{told ? <StoryPlate view={v} {...look(v.beat)} onPlay={() => void api.story.play()} onPhone={() => api.go('phone')} /> : <UpNext />}<Tile class="menu-free" eager art={ART.free} title={w('x_go')} sub={w('x_sub')} onClick={() => void explore(api)} /></div>
+    <div class="menu-now">{told ? <StoryPlate view={v} {...look(v.beat)} onPlay={() => void api.story.play()} onPhone={() => api.go('phone')} /> : <UpNext />}<Tile class="menu-free" eager art={ART.free} title={w('x_go')} sub={w('x_sub')} onClick={() => void api.explore()} /></div>
     <nav class="menu-nav" aria-label={group ? tr(group === 'drive' ? 'm_drive' : 'm_life') : w('menu')} ref={nav}>
       {group && <button type="button" class="menu-back" data-back onClick={() => setGroup(null)}><Icon n="back" size={22} flip /><b>{tr(group === 'drive' ? 'm_drive' : 'm_life')}</b></button>}
       <div class="tiles menu-tiles" key={group ?? ''}>{items.map(i => <Tile key={i.id} data-group={i.id} eager art={i.art} title={i.title} sub={i.sub} tag={i.tag} lock={i.road && shut ? tr('needs_licence') : undefined} onClick={i.go} />)}</div>
@@ -59,6 +59,6 @@ function UpNext() {
   const { api, tr, open, mission: words } = useUi(), { w } = usePlay(), near = usePhotos(), p = useStore(api.profile), n = dubaiDay(), today = dailyMission(n);
   const lesson = api.lessons.find(l => !p.missionsDone[l.id]), commute = [...p.commutes].sort((a, b) => a.familiarity - b.familiarity)[0], mission = api.missions.find(m => !p.missionsDone[m.id] && m.level <= p.level && m.kind !== 'daily');
   const [kicker, title, art, go]: [string, string, string, () => void] = !p.history.length && lesson ? [tr('m_first'), words(lesson).title, near(lesson.to), () => open('school', lesson.id)] : !(dailyId(n) in (p.play?.best ?? {})) ? [w('daily'), words(today).title, near(today.to), () => open('daily')]
-    : commute && commute.familiarity < 80 ? [tr('m_commute'), commute.name, near(commute.to), () => void api.start({ mode: 'commute', commute: commute.id, from: commute.from, to: commute.to })] : mission ? [tr('m_missions'), words(mission).title, near(mission.to), () => open('missions', mission.id)] : [tr('m_drive'), tr('m_free'), ART.free, () => void api.startFree()];
+    : commute && commute.familiarity < 80 ? [tr('m_commute'), commute.name, near(commute.to), () => void api.start({ mode: 'commute', commute: commute.id, from: commute.from, to: commute.to })] : mission ? [tr('m_missions'), words(mission).title, near(mission.to), () => open('missions', mission.id)] : [tr('m_school'), tr('m_school'), ART.school, () => open('school')];
   return <NowCard label={w('next')} art={art} kicker={kicker} title={title}><div class="now-go"><button type="button" class="btn btn-go" onClick={go}><Icon n="play" size={20} /><span>{w('go')}</span></button></div></NowCard>;
 }
