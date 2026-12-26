@@ -2,11 +2,12 @@
 import table from '../../../../data/vehicles.json';
 import { T, box, curve, latheZ, mix, rbox, xf, type V2, type V3 } from '../geo';
 import { ST, type BodySpec, type Bump } from '../carbody';
+import { wheel } from '../wheels';
 import { slot, type Bar, type LampFn, type LampStyle, type Poly, type Style, type WheelStyle } from '../shell';
 import type { CabinSpec } from '../interior';
 
 export interface CarDef { body: BodySpec; style: Style; cabin: CabinSpec; plate: string; /** Width over the arches, without mirrors. */ wid: number }
-export { ST, T, box, curve, latheZ, mix, rbox, slot, xf };
+export { wheel, ST, T, box, curve, latheZ, mix, rbox, slot, xf };
 export type { Bar, Bump, LampFn, Poly, Style, V2, V3, WheelStyle };
 export const CHROME = ST.chrome, SATIN = ST.satin, BLACK = ST.black, GLOSS = ST.gloss, DARK = ST.dark;
 export const BRONZE = { c: 0x5c5650, r: 0.3, m: 0.9 }, SILVER = { c: 0xb9bcbf, r: 0.4, m: 0.6 }, REDP = { c: 0x7a0709, r: 0.15 };

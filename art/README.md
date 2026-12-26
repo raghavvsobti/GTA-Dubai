@@ -16,10 +16,11 @@ You need Node 22, `npm install`, and a Python environment with Blender as a modu
 | Step | File | What it does |
 |---|---|---|
 | 1 | `export.mjs` | Runs the builders in Node at export detail, collapses meshes to their triangle budget with meshoptimizer, writes raw meshes to `node_modules/.cache/dd-models/raw`. |
-| 2 | `blender/finish.py` | Bevels hard parts and weights their normals, subdivides seats, bakes ambient occlusion into the vertices with Cycles, writes plain GLBs. |
+| 2 | `bake.mjs` | Vehicles: subdivides seats, keeps the cars of the player below their triangle limit, bakes ambient occlusion into the vertices with rays, writes plain GLBs. |
+| 2 | `blender/finish.py` | People: weights normals, bakes ambient occlusion with Cycles, writes plain GLBs. It can do the same for vehicles. |
 | 3 | `compress.mjs` | Packs attributes, shares equal meshes, writes Draco GLBs and `manifest.json` (triangles, draw calls, sizes). |
 
-For cleaner occlusion run `finish.py` yourself with `--samples N` (default 24).
+For cleaner occlusion run `bake.mjs` or `finish.py` yourself with `--samples N` (default 32 and 24).
 
 ## Conventions
 
@@ -27,7 +28,7 @@ For cleaner occlusion run `finish.py` yourself with `--samples N` (default 24).
 - Node names are the contract with `assemble()` in `vehicles.ts`. Rename a node there and in `buildCar` together.
 - The GLBs hold geometry only. Materials are made at load time.
 - `aORM` is occlusion, roughness, metalness per vertex. `aPart` marks paint, glass, lamps and wheels on traffic. In a GLB `aPart` is called `_PART`, and `load.ts` renames it.
-- A style with `f: 0.004` asks Blender for a 4 mm bevel, `f: -1` for one level of subdivision.
+- A style with `f: -1` asks for one level of subdivision. `f: 0.004` asks Blender for a 4 mm bevel, `bake.mjs` leaves such parts as they are.
 
 ## Adding a file
 

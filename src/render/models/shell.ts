@@ -1,5 +1,6 @@
 /** Turns a parametric body and a style sheet into painted panels, glass, lamps, trim and wheels. */
 import { exporting, Buf, Curve, curve, Prim, Sty, V2, V3, T, along, box, clamp, crease, cyl, extrude, latheZ, loft, mix, outline, rbox, sdPoly, sphere, sstep, surf, tube, xf } from './geo';
+import { buildCaliper, fineWheel, trafficWheel, type WheelStyle } from './wheels';
 import { archD, BodySpec, Fn, Parts, Skin, ST, Surface, VROW, Vert, join, newParts, prim, refine, rim, rollEdges, smax, split, weld } from './carbody';
 
 export type Poly = (V2 | V3)[];
@@ -7,7 +8,7 @@ export type Poly = (V2 | V3)[];
 export type LampFn = (a: number, y: number, f: number) => number[];
 export interface LampStyle { poly: Poly; drl: LampFn; proj?: V3[]; ind?: LampFn; brake?: LampFn; rev?: LampFn; depth?: number; ribs?: number; /** many small lights: cut them on a finer grid */ dense?: boolean }
 export const slot = (a0: number, a1: number, y: number, h: number, slope = 0): LampFn => (a, q) => { const d = q - y - slope * (a - a0); return [d - h, -d - h, a0 - a, a - a1]; };
-export interface WheelStyle { spokes: number; pair: number; width: number; tip: number; dish: number; twist?: number; rim: number; dark?: boolean; closed?: boolean }
+export type { WheelStyle };
 export interface Style {
   dlo: Poly; pillars: [number, number, number][]; dloTrim?: boolean;
   wsTop: number; wsSide: number; rearTop?: number; rearBot?: number; rearSide?: number; rearWin?: Poly;
@@ -253,38 +254,6 @@ export function addDetails(sh: Shell, d: BodySpec, st: Style): { mirrorAt: V3; m
 export function ring(n: number): V2[] { return Array.from({ length: n }, (_, i) => [Math.cos(i / n * 2 * Math.PI), Math.sin(i / n * 2 * Math.PI)] as V2); }
 
 /** Wheel about local z, outer face to +z. */
-export function buildWheel(b: Buf, R: number, W: number, w: WheelStyle, hi: boolean, part = 0) {
-  const seg = hi ? exporting.on ? 44 : 28 : 12, h = W / 2, r = w.rim, rub: Sty = { c: 0x0d0d0e, r: 0.92, p: part }, al: Sty = w.dark ? { c: 0x25282c, r: 0.32, m: 0.9, p: part } : { c: 0xb9bdc2, r: 0.26, m: 0.95, p: part }, dk: Sty = { c: 0x17191b, r: 0.55, m: 0.5, p: part };
-  if (!hi) {
-    b.add(latheZ([[R * 0.96, -h], [R, -h * 0.75], [R, h * 0.75], [R * 0.95, h], [r, h * 0.96]], seg, 50), rub); b.add(latheZ([[r, h * 0.93], [r * 0.9, h * 0.72], [0, h * 0.6]], seg), { ...dk, c: 0x0b0c0d });
-    for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), P = (q: number, o: number, z: number): V3 => [c * q - s * o, s * q + c * o, z]; b.add({ p: [...P(0.02, -0.035, h * 0.86), ...P(r * 0.95, -0.03, h * 0.93), ...P(r * 0.95, 0.03, h * 0.93), ...P(0.02, 0.035, h * 0.86)], n: [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], i: [0, 1, 2, 0, 2, 3] }, al); } return;
-  }
-  // tyre with two circumferential grooves and a rim protector
-  b.add(latheZ([[r - 0.004, -h * 0.82], [R - 0.045, -h], [R - 0.012, -h * 0.9], [R, -h * 0.62], [R, -h * 0.3], [R - 0.007, -h * 0.28], [R - 0.007, -h * 0.2], [R, -h * 0.18], [R, h * 0.18], [R - 0.007, h * 0.2], [R - 0.007, h * 0.28], [R, h * 0.3], [R, h * 0.62], [R - 0.004, h * 0.8], [R - 0.016, h * 0.94], [R - 0.045, h], [r + 0.02, h * 0.965], [r + 0.012, h * 0.93], [r - 0.002, h * 0.86]], seg, 45), rub);
-  if (exporting.on) { // tread: slanted sipes across the shoulders and centre ribs
-    for (let i = 0; i < 36; i++) for (const [z, sl] of [[0.79, -0.3], [0.45, 0.35]]) { const a = (i + (z > 0 ? 0 : 0.5)) / 36 * Math.PI * 2; b.add(box(0.003, 0.005, h * 0.27), { c: 0x030303, r: 1, p: part }, T(0, 0, 0, 0, 0, a).multiply(T(R - (Math.abs(z) > 0.6 ? 0.0028 : 0.0008), 0, h * z, sl, Math.abs(z) > 0.6 ? -0.13 * Math.sign(z) : 0, 0))); }
-    for (const q of [0.35, 0.7]) b.add(latheZ([[mix(r + 0.02, R - 0.045, q) - 0.002, h * 0.985], [mix(r + 0.02, R - 0.045, q), h * 0.997], [mix(r + 0.02, R - 0.045, q) + 0.002, h * 0.985]].reverse() as V2[], seg), rub);
-  }
-  // rim: outer lip, barrel
-  b.add(latheZ([[r + 0.004, h * 0.84], [r + 0.006, h * 0.89], [r - 0.002, h * 0.905], [r - 0.014, h * 0.85], [r - 0.032, h * 0.2], [r - 0.03, -h * 0.8]], seg, 50), al);
-  // spokes
-  const zf = (q: number) => h * 0.86 - w.dish * Math.pow(1 - clamp((q - 0.05) / (r - 0.07), 0, 1), 1.6), n = w.spokes, M = exporting.on ? 6 : 4;
-  for (let i = 0; i < n; i++) for (let j = 0; j < w.pair; j++) {
-    const a0 = i / n * Math.PI * 2 + Math.PI / 2, off = w.pair === 1 ? 0 : (j - 0.5) * 2; const rings: V3[][] = [];
-    for (let m = 0; m <= M; m++) {
-      const q = mix(0.045, r - 0.008, m / M), wd = mix(w.width, w.tip, Math.pow(m / M, 0.8)) * (m === M ? 1.25 : 1), an = a0 + off * mix(0.05, 0.19, m / M) + (w.twist ?? 0) * m / M, z = zf(q), c = Math.cos(an), s = Math.sin(an), dp = mix(0.045, 0.03, m / M);
-      rings.push(([[-0.5, -dp], [-0.5, -0.008], [-0.3, 0], [0.3, 0], [0.5, -0.008], [0.5, -dp]] as V2[]).map(([t, dz]) => [c * q - s * t * wd, s * q + c * t * wd, z + dz] as V3));
-    }
-    b.add(loft(rings, { caps: false, deg: 30 }), { ...al, f: 0.0022 });
-  }
-  if (w.closed) b.add(latheZ([[r - 0.012, h * 0.74], [0.05, h * 0.62]], seg), { ...dk, c: 0x101214 });
-  b.add(latheZ([[0.062, zf(0.06) - 0.05], [0.062, zf(0.05) - 0.004], [0.056, zf(0.05) + 0.002], [0.034, zf(0.05) + 0.002], [0.032, zf(0.05) - 0.004], [0.03, zf(0.05) + 0.004], [0.0, zf(0.05) + 0.008]], 24, 30), al);
-  for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2 + 0.3; b.add(xf(cyl(0.0075, 0.007, 0.01, 5), T(0, 0, 0, Math.PI / 2, 0, 0)), dk, T(Math.cos(a) * 0.047, Math.sin(a) * 0.047, zf(0.05) - 0.002)); }
-  // brake disc and hub
-  const zd = h * 0.05; b.add(latheZ([[0.07, zd - 0.03], [r * 0.74, zd - 0.03], [r * 0.74, zd], [r * 0.4, zd], [r * 0.38, zd + 0.02], [0, zd + 0.02]], 24, 30), { c: 0x8d9094, r: 0.4, m: 0.9, p: part });
-  b.add(latheZ([[r - 0.03, -h * 0.8], [0, -h * 0.75]].reverse() as V2[], 16), { ...dk, c: 0x050506 });
-}
-export function buildCaliper(b: Buf, x: number, y: number, z: number, r: number, c: number) {
-  const g = extrude(outline([[-0.02, -0.075], [0.035, -0.085], [0.045, 0], [0.035, 0.085], [-0.02, 0.075], [-0.012, 0]], 0.012), 0.05, 30); b.addSym(g, { c, r: 0.4 }, T(x - r, y, z));
-}
+export function buildWheel(b: Buf, R: number, W: number, w: WheelStyle, hi: boolean, part = 0) { (hi ? fineWheel : trafficWheel)(b, R, W, w, part); }
+export { buildCaliper };
 export { crease, surf, clamp, sstep };

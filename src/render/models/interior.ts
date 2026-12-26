@@ -33,12 +33,19 @@ export function seatGeo(b: Buf, at: V3, col: Sty, ins: Sty, width = 0.5, recline
   if (!rear) for (const s of [-1, 1]) b.add(tube([P(H - 0.04, 0, s * 0.055), P(H + 0.06, 0.01, s * 0.055)], 0.006, 5, false, false), MET);
 }
 
+/** Row of stitches along a line: flat threads of 5 mm that lie on a face with normal n. */
+function stitches(line: V3[], n: V3, len = 0.006): Prim {
+  const g: Prim = { p: [], n: [], i: [] }; let carry = 0; const N = Math.hypot(...n), m = n.map(q => q / N) as V3;
+  for (let k = 0; k + 1 < line.length; k++) { const [a, b] = [line[k], line[k + 1]], d = b.map((q, i) => q - a[i]) as V3, l = Math.hypot(...d), t = d.map(q => q / l) as V3, s: V3 = [m[1] * t[2] - m[2] * t[1], m[2] * t[0] - m[0] * t[2], m[0] * t[1] - m[1] * t[0]];
+    for (; carry < l; carry += len * 1.45) { const o = g.p.length / 3; for (const [u, v] of [[0, -1], [len, -1], [len, 1], [0, 1]]) { g.p.push(...a.map((q, i) => q + t[i] * (carry + u) + s[i] * v * 0.0008)); g.n.push(...m); } g.i.push(o, o + 1, o + 2, o, o + 2, o + 3); const [A, B, C] = [0, 3, 6].map(e => g.p.slice(o * 3 + e, o * 3 + e + 3)), cx = (B[1] - A[1]) * (C[2] - A[2]) - (B[2] - A[2]) * (C[1] - A[1]), cy = (B[2] - A[2]) * (C[0] - A[0]) - (B[0] - A[0]) * (C[2] - A[2]), cz = (B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0]); if (cx * m[0] + cy * m[1] + cz * m[2] < 0) g.i.splice(-6, 6, o, o + 2, o + 1, o, o + 3, o + 2); } carry -= l; }
+  return g;
+}
 export function buildCabin(sh: Shell, d: BodySpec, c: CabinSpec): Cabin {
   const b = new Buf(), S = sh.S, trim: Sty = { c: c.trim, r: 0.85 }, dark = K, seat: Sty = { c: c.seat, r: 0.62 }, ins: Sty = { c: c.accent, r: 0.7 }, head: Sty = { c: 0xb5afa3, r: 0.95 };
   const [ex, ey, ez] = c.eye, w = d.plan(c.dashX) - 0.085, dt = c.dashTop, dx = c.dashX, fl = c.floor;
   // ---- lining from a coarse copy of the skin with the same window openings
   const st = stations(d, 0.15, 6, [d.sCowl, d.sDeck]).filter(s => s < d.sCowl + 0.02 && s > (c.bulkhead !== undefined ? c.bulkhead - 0.1 : d.deck ? d.sDeck + 0.09 : Math.max(d.cR - 0.45, -d.L / 2 + 0.22)));
-  let up = S.grid(st, [0.97, 1.02, 1.13, 1.2, 1.4, 1.55, 1.62, 1.72, 1.85, 2]); for (const f of sh.openings) { up = refine(S, up, f, 0.12, 1); up = split(up, f)[1]; }
+  let up = S.grid(st, [0.97, 1.02, 1.13, 1.2, 1.4, 1.55, 1.62, 1.72, 1.85, 2]); for (const f of sh.openings) { up = refine(S, up, f, exporting.on ? 0.05 : 0.12, exporting.on ? 3 : 1); up = split(up, f)[1]; }
   const paintAll = (k: Skin, off: number, s: Sty) => b.addSym(prim(k, off, true), s); const [lowUp, hiUp] = split(up, q => q.v - 1.14); paintAll(hiUp, -0.024, head); paintAll(lowUp, -0.024, dark); b.addSym(rim(up, 0, -0.024, true, undefined, (p, q) => p.v > 1.05 && (p.s > st[0] + 0.01 || q.s > st[0] + 0.01) && Math.abs(p.s - q.s) + Math.abs(p.v - q.v) > 1e-6), { c: 0x0a0a0b, r: 0.8 });
   let dr = S.grid(st.filter(s => s < d.xF - d.archR + 0.1), [0.1, 0.25, 0.45, 0.62, 0.8, 0.93, 1.0]); const rear = c.bulkhead ?? (d.deck ? d.xR + d.archR : d.xR + d.archR * 0.7); dr = split(dr, q => rear - q.x)[0];
   const [dl, du] = split(dr, q => q.y - mix(0.62, 0.68, sstep(0.6, -0.8, q.x))); paintAll(du, -0.07, trim); paintAll(dl, -0.085, dark); b.addSym(rim(du, 0, -0.07, true, undefined, (p, q) => p.v > 0.995 && q.v > 0.995), dark);
@@ -50,7 +57,7 @@ export function buildCabin(sh: Shell, d: BodySpec, c: CabinSpec): Cabin {
     b.addSym(loft(rows, { deg: 60 }), dark); const xm = a - 0.2, zz = S.skin(xm, 0.68)[2] - 0.098; b.addSym(rbox(0.16, 0.008, 0.035, 0.003), KG, T(xm, 0.695, zz)); b.addSym(rbox(0.11, 0.022, 0.012, 0.005), MET, T(a - 0.16, 0.785, S.skin(xm, 0.785)[2] - 0.078)); b.addSym(latheZ([[0.085, 0.004], [0.08, 0], [0, 0.003]].reverse() as V2[], 18), { c: 0x2b2d30, r: 0.5, m: 0.6 }, T(a - 0.02, 0.42, S.skin(a, 0.42)[2] - 0.087, 0, Math.PI, 0));
   }
   // ---- floor, footwells, bulkheads
-  const rx = c.tail ?? (d.deck ? d.sDeck + 0.1 : d.cR - 0.1); b.add(box(dx + 0.5 - rx, 0.02, w * 2 + 0.09), { c: 0x101011, r: 1 }, T((dx + 0.45 + rx) / 2, fl, 0)); b.add(box(0.02, 0.52, w * 2 + 0.12), { c: 0x0c0c0d, r: 1 }, T(dx + 0.44, fl + 0.24, 0, 0, 0, -0.25));
+  const rx = c.tail ?? (d.deck ? d.sDeck + 0.1 : d.cR - 0.1); for (const [x0, x1, hw] of [[Math.max(rx, d.xR + d.archR + 0.01), dx + 0.45, w + 0.045], [rx, d.xR + d.archR + 0.01, d.zWheel - d.tyreW / 2 - 0.06]] as V3[]) if (x1 > x0) b.add(box(x1 - x0, 0.02, hw * 2), { c: 0x101011, r: 1 }, T((x0 + x1) / 2, fl, 0)); b.add(box(0.02, 0.52, w * 2 + 0.12), { c: 0x0c0c0d, r: 1 }, T(dx + 0.44, fl + 0.24, 0, 0, 0, -0.25));
   // scuttle panel under the cowl: without it the driver sees the engine bay over the dash
   { const g: Prim = { p: [], n: [], i: [] }; [0.9, 1, 1.15, 1.4, 1.65, 2].forEach((v, k) => { const q = S.point(d.sCowl + 0.045, v); g.p.push(q.x, q.y - 0.012, q.z, q.x, q.y - 0.4, q.z); g.n.push(-1, 0, 0, -1, 0, 0); if (k) g.i.push(k * 2 - 2, k * 2, k * 2 - 1, k * 2, k * 2 + 1, k * 2 - 1); });
     const [i0, i1, i2] = g.i, A = g.p, uy = A[i1 * 3 + 1] - A[i0 * 3 + 1], uz = A[i1 * 3 + 2] - A[i0 * 3 + 2], wy = A[i2 * 3 + 1] - A[i0 * 3 + 1], wz = A[i2 * 3 + 2] - A[i0 * 3 + 2]; if (uy * wz - uz * wy > 0) for (let t = 0; t < g.i.length; t += 3) { const h = g.i[t + 1]; g.i[t + 1] = g.i[t + 2]; g.i[t + 2] = h; }
@@ -67,6 +74,8 @@ export function buildCabin(sh: Shell, d: BodySpec, c: CabinSpec): Cabin {
     lower.push([[dx + e + 0.03, h - 0.126, z], [dx + e + 0.0, h - 0.132, z], [dx + e - 0.012, h - 0.15, z], [dx + e - 0.004, h - 0.2, z], [dx + e + 0.04, h - 0.29, z], [dx + e + 0.12, h - 0.36, z], [dx + e + 0.3, h - 0.4, z]]);
   }
   b.add(surf(top, { flip: true }), dark); b.add(surf(band, { flip: true }), { c: 0x6f7478, r: 0.32, m: 0.9 }); b.add(surf(lower, { flip: true }), trim);
+  // seam with thread along the front edge of the dash and on the lower pad
+  if (exporting.on) { const thread: Sty = { c: 0xb9a98c, r: 0.7 }; for (const [ox, oy, n] of [[0.034, 0.0012, [-0.45, 0.89, 0]], [0.0395, 0.0014, [-0.3, 0.95, 0]]] as [number, number, V3][]) for (const [z0, z1] of [[-w + 0.03, ez - 0.185], [ez + 0.185, -0.16], [0.16, w - 0.03]] as V2[]) if (z1 > z0) b.add(stitches(Array.from({ length: 31 }, (_, i) => { const z = mix(z0, z1, i / 30); return [dx + bow(z) + ox, dt + roll(z) + oy - (ox < 0.036 ? 0.0036 : 0), z] as V3; }), n), thread); }
   // thin ambient strip
   b.add(tube(Array.from({ length: 17 }, (_, i) => { const z = mix(0.2, w - 0.02, i / 16); return [dx + bow(z) + 0.02, dt - 0.079, z] as V3; }), 0.0022, 4), { c: 0xd8a860, r: 0.3 });
   // vents
@@ -103,6 +112,7 @@ export function buildCabin(sh: Shell, d: BodySpec, c: CabinSpec): Cabin {
   for (const s of [ez, -ez]) { const R = S.knots(ex + 0.26), y = mix(R[2][1], R[3][1], 0.62) - 0.052; b.add(rbox(0.17, 0.016, 0.32, 0.007), head, T(ex + 0.26, y, s, 0, 0, -0.16)); }
   // ---- steering wheel, modelled about local x (rotate about x to steer)
   const wh = new Buf(), RW = 0.182; const loop: V3[] = []; for (let i = 0; i < (exporting.on ? 72 : 34); i++) { const a = i / (exporting.on ? 72 : 34) * Math.PI * 2, y = Math.sin(a) * RW, z = Math.cos(a) * RW * 1.02; loop.push([0, Math.max(y, -RW * 0.86 + (y + RW) * 0.12), z]); }
+  if (exporting.on) wh.add(stitches([...loop, loop[0]].map(([, y, z]) => { const l = Math.hypot(y, z), k = (l - 0.0125) / l; return [-0.0108, y * k, z * k] as V3; }), [-0.75, 0, 0], 0.0052), { c: 0xb9a98c, r: 0.7 });
   wh.add(tube(loop, 0.0155, exporting.on ? 14 : 8, true, false, 1.12), { c: 0x121314, r: 0.55 });
   const spoke = (z0: number, y0: number, z1: number, y1: number, w0: number, w1: number) => wh.add(loft([0, 0.35, 0.7, 1].map(t => { const z = mix(z0, z1, t), y = mix(y0, y1, t), ww = mix(w0, w1, t), x = mix(-0.004, 0.0, t) + 0.018 * Math.sin(Math.PI * (1 - t) * 0.5), l = Math.hypot(z1 - z0, y1 - y0), nz = -(y1 - y0) / l, ny = (z1 - z0) / l; return ([[-1, 0.004], [-0.8, -0.005], [0.8, -0.005], [1, 0.004], [0.8, 0.014], [-0.8, 0.014]] as V2[]).map(([q, e]) => [x + e, y + ny * q * ww, z + nz * q * ww] as V3); }), { deg: 35, caps: false }), { c: 0x3a3d41, r: 0.35, m: 0.7 });
   spoke(-0.05, 0.004, -RW * 0.99, 0.012, 0.026, 0.017); spoke(0.05, 0.004, RW * 0.99, 0.012, 0.026, 0.017); spoke(-0.018, -0.04, -0.045, -RW * 0.86, 0.014, 0.011); spoke(0.018, -0.04, 0.045, -RW * 0.86, 0.014, 0.011);

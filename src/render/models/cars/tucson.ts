@@ -1,5 +1,5 @@
 /** Hyundai Tucson, NX4. */
-import { CHROME, DARK, SATIN, SILVER, block, car, lamp, shape, skirt, type LampFn, type V2 } from './kit';
+import { wheel, CHROME, DARK, SATIN, SILVER, block, car, lamp, shape, skirt, type LampFn, type V2 } from './kit';
 
 /** Facets of the grille that light up beside the dark part. */
 const facets: LampFn = (a, y) => { const c = ((a - 0.44) / 0.115) % 1, r = ((y - 0.6) / 0.078) % 1; return [0.08 - c, c - 0.8, 0.12 - r, r - 0.78 + c * 0.2]; };
@@ -40,7 +40,7 @@ export default () => car('tucson', {
       { on: 'side', pts: [[0.78, 1.04], [-0.8, 1.118], [-1.45, 1.19], [-1.74, 1.3], [-1.5, 1.42]], w: [0.014, 0.022], h: 0.005, sty: SATIN, round: 0.05 },
     ],
     handles: [[0.0, 0.925, 0], [-0.97, 0.965, 0]], sillBlack: 0.1, cladding: 0.05, plateF: 0.36, plateR: 0.58, mirror: [0.72, 1.08, 0.92], roofRails: true, fin: -1.6,
-    wheel: { spokes: 5, pair: 2, width: 0.06, tip: 0.03, dish: 0.025, twist: -0.14, rim: 0.236 },
+    wheel: wheel('turbine', 0.236, { two: true }),
   },
   cabin: { eye: [-0.05, 1.33, -0.38], dashX: 0.66, trim: 0x2a2b2e, seat: 0x4a4744, accent: 0x5a5650, rearX: -0.88 }, plate: '00714',
 });

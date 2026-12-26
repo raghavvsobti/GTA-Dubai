@@ -1,5 +1,5 @@
 /** Toyota Camry, XV70. */
-import { CHROME, GLOSS, block, car, lamp, reflector, shape, skirt } from './kit';
+import { wheel, CHROME, GLOSS, block, car, lamp, reflector, shape, skirt } from './kit';
 
 export default () => car('camry', {
   fo: 0.965, arch: 0.372, tyre: 0.22, corner: [0.92, 0.72], n: [2.4, 2.8], ground: 0.17,
@@ -37,7 +37,7 @@ export default () => car('camry', {
       { on: 'front', pts: [[0.63, 0.51], [0.79, 0.32], [0.84, 0.21]], w: 0.014, h: 0.008, sty: CHROME, fine: true },
     ],
     handles: [[-0.03, 0.835, 0], [-1.0, 0.875, 0]], plateF: 0.38, plateR: 0.78, mirror: [0.76, 0.97, 0.9], exhaust: [0.6, 0.35], fin: -1.05,
-    wheel: { spokes: 5, pair: 2, width: 0.05, tip: 0.032, dish: 0.03, rim: 0.222 },
+    wheel: wheel('y5', 0.232),
   },
   cabin: { eye: [-0.12, 1.16, -0.37], dashX: 0.62, trim: 0x2d2a28, seat: 0x2a2725, accent: 0x3a3532, rearX: -0.88 }, plate: '00417',
 });

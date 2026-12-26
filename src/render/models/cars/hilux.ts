@@ -1,5 +1,5 @@
 /** Toyota Hilux double cab, eighth generation with the face of 2021. */
-import { BLACK, CHROME, DARK, T as at, block, car, lamp, rbox as boxAt, shape, skirt } from './kit';
+import { wheel, BLACK, CHROME, DARK, T as at, block, car, lamp, rbox as boxAt, shape, skirt } from './kit';
 
 export default () => car('hilux', {
   fo: 0.98, arch: 0.435, tyre: 0.265, corner: [0.72, 0.28], n: [2.9, 5], ground: 0.32,
@@ -38,7 +38,7 @@ export default () => car('hilux', {
       { on: 'rear', pts: [[-0.12, 1.06], [0.12, 1.06]], w: 0.04, h: 0.016, sty: CHROME },
     ],
     handles: [[0.2, 1.0, 0], [-0.54, 1.02, 0]], sillBlack: 0.06, plateF: 0.58, plateR: 0.6, mirror: [0.88, 1.19, 0.92], bed: [-0.93, -2.5, 0.7, 0.68],
-    wheel: { spokes: 6, pair: 1, width: 0.075, tip: 0.06, dish: 0.025, rim: 0.226 },
+    wheel: wheel('six', 0.23, { two: true, nuts: 6 }),
     extra: k => { // sports bar behind the cab and side steps
       const S = k.S, y = S.d.deck!(-1.05); k.trim.add(boxAt(0.5, 0.05, 0.05, 0.02), CHROME, at(-1.02, y + 0.14, 0.62, 0, 0, 0.55)); k.once.add(boxAt(0.06, 0.06, 1.2, 0.025), CHROME, at(-0.86, y + 0.27, 0)); k.trim.add(boxAt(1.7, 0.05, 0.14, 0.02), BLACK, at(0.2, 0.42, 0.86));
     },

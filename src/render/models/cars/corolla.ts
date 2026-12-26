@@ -1,5 +1,5 @@
 /** Toyota Corolla sedan, E210. */
-import { CHROME, GLOSS, block, car, lamp, reflector, shape, skirt } from './kit';
+import { wheel, CHROME, GLOSS, block, car, lamp, reflector, shape, skirt } from './kit';
 
 export default () => car('corolla', {
   fo: 0.935, arch: 0.355, tyre: 0.21, corner: [0.88, 0.66], n: [2.45, 2.9], ground: 0.17,
@@ -36,7 +36,7 @@ export default () => car('corolla', {
       { on: 'rear', pts: [[0, 0.89], [0.5, 0.895]], w: 0.026, h: 0.012, sty: CHROME },
     ],
     handles: [[-0.03, 0.85, 0], [-0.94, 0.89, 0]], plateF: 0.36, plateR: 0.78, mirror: [0.77, 0.985, 0.87], fin: -1.0,
-    wheel: { spokes: 5, pair: 2, width: 0.045, tip: 0.035, dish: 0.028, rim: 0.206 },
+    wheel: wheel('twin5', 0.214, { two: true }),
   },
   cabin: { eye: [-0.08, 1.15, -0.36], dashX: 0.62, trim: 0x2c2c2e, seat: 0x2b2c30, accent: 0x3b3c41, rearX: -0.84 }, plate: '00230',
 });

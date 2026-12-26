@@ -1,5 +1,5 @@
 /** Porsche 911 Carrera, 992. */
-import { BLACK, CHROME, GLOSS, car, curve, lamp, shape, skirt, type V2 } from './kit';
+import { wheel, BLACK, CHROME, GLOSS, car, curve, lamp, shape, skirt, type V2 } from './kit';
 
 const oval = (a: number, y: number, ra: number, ry: number, n = 16): V2[] => Array.from({ length: n }, (_, i) => { const t = i / n * Math.PI * 2; return [a + Math.cos(t) * ra + Math.sin(t) * 0.02, y + Math.sin(t) * ry]; });
 export default () => car('p911', {
@@ -34,7 +34,7 @@ export default () => car('p911', {
       { on: 'side', pts: [[0.56, 0.862], [-0.4, 0.88], [-1.1, 0.94]], w: 0.012, h: 0.005, sty: CHROME },
     ],
     handles: [[-0.4, 0.745, 0]], handleFlush: true, sillBlack: 0.07, plateF: 0.35, plateR: 0.56, mirror: [0.44, 0.93, 0.89], exhaust: [0.42, 0.29], caliper: 0xb3261c, fast: true,
-    wheel: { spokes: 5, pair: 2, width: 0.045, tip: 0.03, dish: 0.045, rim: 0.262, dark: true },
+    wheel: wheel('sport10', 0.272, { two: true, disc: 0.84, cap: 0.03 }),
   },
   cabin: { eye: [-0.28, 1.03, -0.35], dashX: 0.38, trim: 0x232326, seat: 0x1b1c1f, accent: 0x8c2a22, floor: 0.2, sporty: true, rear: 'none', bulkhead: -0.98, tail: -1.2 }, plate: '00992',
 });

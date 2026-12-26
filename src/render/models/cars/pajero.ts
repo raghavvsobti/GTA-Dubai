@@ -1,5 +1,5 @@
 /** Mitsubishi Pajero, fourth generation. */
-import { BLACK, CHROME, SATIN, SILVER, T, block, car, lamp, latheZ, rbox, reflector, shape, skirt } from './kit';
+import { wheel, BLACK, CHROME, SATIN, SILVER, T, block, car, lamp, latheZ, rbox, reflector, shape, skirt } from './kit';
 
 export default () => car('pajero', {
   fo: 0.84, arch: 0.44, tyre: 0.27, corner: [0.56, 0.36], n: [3.4, 5], ground: 0.3,
@@ -38,7 +38,7 @@ export default () => car('pajero', {
       { on: 'side', pts: [[0.98, 0.615], [-0.83, 0.625]], w: 0.02, h: 0.02, sty: CHROME },
     ],
     handles: [[0.03, 1.02, 0], [-0.98, 1.035, 0]], sillBlack: 0.04, plateF: 0.66, plateR: 0.62, mirror: [0.7, 1.22, 0.93], roofRails: true, fin: -1.8,
-    wheel: { spokes: 6, pair: 1, width: 0.08, tip: 0.055, dish: 0.03, rim: 0.236 },
+    wheel: wheel('six', 0.236, { nuts: 6 }),
     extra: k => {
       const x = k.S.on('rear', 0.02, 1.02).x - 0.01, R = 0.375, c = T(x, 1.0, 0.04, 0, -Math.PI / 2 + 0.06, 0), n = k.hi ? 48 : 16, P = { c: 0xffffff, r: 0.3, m: 0, p: 1 };
       k.once.add(latheZ([[R - 0.012, 0], [R + 0.005, 0.03], [R + 0.005, 0.19], [R - 0.02, 0.21]], n, 40), { c: 0x0d0d0e, r: 0.92 }, c); k.paint.add(latheZ([[R - 0.02, 0.208], [R - 0.045, 0.222], [R * 0.62, 0.232], [R * 0.6, 0.222], [0.1, 0.228], [0, 0.23]], n, 40), P, c);

@@ -1,5 +1,5 @@
 /** Honda Civic sedan, eleventh generation of 2022. */
-import { GLOSS, block, car, lamp, reflector, shape, skirt } from './kit';
+import { wheel, GLOSS, block, car, lamp, reflector, shape, skirt } from './kit';
 
 export default () => car('civic', {
   fo: 0.92, arch: 0.362, tyre: 0.22, corner: [0.78, 0.62], n: [2.6, 3], ground: 0.165,
@@ -32,7 +32,7 @@ export default () => car('civic', {
     blacks: [skirt(0.2), skirt(0.33, true), shape([[0, 0.33, 0], [0.62, 0.33, 0.02], [0.56, 0.42, 0.03], [0, 0.42, 0]], GLOSS, 0.004, true), reflector(0.84, 1.04, 0.48)],
     bars: [{ on: 'rear', pts: [[0, 0.98], [0.6, 0.975]], w: 0.012, h: 0.004, sty: GLOSS }],
     handles: [[-0.08, 0.855, 0], [-1.0, 0.875, 0]], plateF: 0.52, plateR: 0.78, mirror: [0.6, 0.985, 0.88], fin: -1.05, exhaust: [0.6, 0.33],
-    wheel: { spokes: 5, pair: 2, width: 0.05, tip: 0.036, dish: 0.028, twist: 0.1, rim: 0.219, dark: true },
+    wheel: wheel('blade', 0.228, { two: true }),
   },
   cabin: { eye: [-0.14, 1.12, -0.36], dashX: 0.54, trim: 0x242426, seat: 0x26272a, accent: 0x37383c, rearX: -0.86 }, plate: '00522',
 });

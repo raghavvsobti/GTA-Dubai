@@ -1,5 +1,5 @@
 /** Ford F-150 crew cab, fourteenth generation of 2021. */
-import { BLACK, CHROME, DARK, SATIN, T, block, car, lamp, rbox, shape, skirt } from './kit';
+import { wheel, BLACK, CHROME, DARK, SATIN, T, block, car, lamp, rbox, shape, skirt } from './kit';
 
 export default () => car('f150', {
   fo: 0.965, arch: 0.468, tyre: 0.28, corner: [0.44, 0.22], n: [4, 6], ground: 0.33,
@@ -38,7 +38,7 @@ export default () => car('f150', {
       { on: 'rear', pts: [[0, 1.05], [0.72, 1.05]], w: 0.12, h: 0.01, sty: SATIN },
     ],
     handles: [[0.2, 1.04, 0], [-0.7, 1.06, 0]], sillBlack: 0.06, plateF: 0.65, plateR: 0.62, mirror: [1.0, 1.27, 1.0], bed: [-1.03, -2.78, 0.78, 0.74],
-    wheel: { spokes: 6, pair: 1, width: 0.085, tip: 0.07, dish: 0.03, rim: 0.24 },
+    wheel: wheel('six2', 0.25, { nuts: 6 }),
     extra: k => { k.trim.add(rbox(2.0, 0.055, 0.15, 0.02), CHROME, T(0.15, 0.43, 0.94)); k.trim.add(rbox(1.7, 0.012, 0.09, 0.004), BLACK, T(0.15, 0.459, 0.95)); },
   },
   cabin: { eye: [0.22, 1.56, -0.45], dashX: 1.0, trim: 0x2c2c2e, seat: 0x3a3632, accent: 0x4c4640, floor: 0.55, rearX: -0.36, bulkhead: -0.8, tail: -0.78 }, plate: '00150',
