@@ -21,7 +21,7 @@ export class El {
   /** Like in a browser, a click has a place. */
   click() { let stop = false, at: El | null = this; const e = { type: 'click', target: this, clientX: 0, clientY: 0, stopPropagation() { stop = true; }, preventDefault() {} }; while (at && !stop) { at.on.click?.call(at, e); at = at.parentNode; } }
 }
-export const doc = { activeElement: null as El | null, body: null as unknown as El, createElement: (n: string) => new El(n), createElementNS: (ns: string, n: string) => new El(n, 1, ns), createTextNode: (s: string) => { const e = new El('#text', 3); e.data = String(s); return e; }, addEventListener() {}, removeEventListener() {} };
+export const doc = { baseURI: 'http://localhost/', activeElement: null as El | null, body: null as unknown as El, createElement: (n: string) => new El(n), createElementNS: (ns: string, n: string) => new El(n, 1, ns), createTextNode: (s: string) => { const e = new El('#text', 3); e.data = String(s); return e; }, addEventListener() {}, removeEventListener() {} };
 
 /** A part of the game that a test wants to see. */
 export const extra: { api: object } = { api: {} };
