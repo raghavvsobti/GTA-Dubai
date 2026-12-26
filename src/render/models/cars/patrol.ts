@@ -1,5 +1,5 @@
 /** Nissan Patrol, Y62 with the face of 2020. */
-import { CHROME, GLOSS, SILVER, block, car, lamp, shape, skirt } from './kit';
+import { wheel, CHROME, GLOSS, SILVER, block, car, lamp, shape, skirt } from './kit';
 
 export default () => car('patrol', {
   fo: 0.9, arch: 0.455, tyre: 0.275, corner: [0.62, 0.42], n: [3.4, 4.6], ground: 0.29,
@@ -44,7 +44,7 @@ export default () => car('patrol', {
       { on: 'side', pts: [[1.2, 0.95], [1.06, 1.06]], w: 0.06, h: 0.008, sty: CHROME },
     ],
     handles: [[0.08, 1.02, 0], [-1.05, 1.04, 0]], sillBlack: 0.04, plateF: 0.62, plateR: 1.0, mirror: [0.8, 1.255, 0.98], roofRails: true, exhaust: [0.66, 0.42], fin: -1.9,
-    wheel: { spokes: 6, pair: 2, width: 0.045, tip: 0.035, dish: 0.03, rim: 0.262 },
+    wheel: wheel('six2', 0.268, { two: true, nuts: 6 }),
   },
   cabin: { eye: [0.03, 1.52, -0.42], dashX: 0.78, trim: 0x5b4636, seat: 0x9a7a58, accent: 0xa98a66, floor: 0.5, rearX: -0.85 }, plate: '00632',
 });

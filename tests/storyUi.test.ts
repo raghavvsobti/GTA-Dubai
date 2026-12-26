@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { h } from 'preact';
 import { describe, expect, test, vi } from 'vitest';
 import type { Lang } from '../src/game/api';
@@ -78,12 +79,14 @@ describe('components', () => {
     r = await at(view('road-test', { failed: true })); expect(r.text).toContain('You changed lanes without a signal.'); btn(r, 'Try again'); r = await at(view('yard-test', { failed: true })); expect(r.text).toContain(w('failed', 'en')); r = await at({ ...view('road-test'), state: null, beat: null }); expect(r.text).toBe(''); r = await at({ ...view('road-test'), beat: null, chapter: null }); expect(r.text).toContain('The story is complete');
   });
   test('voices during a drive have no Next button', async () => { const line = SAMPLE.beats.find(b => b.id === 'lesson-1')! as unknown as { lines: never[] }, no = () => {}, r = await show(h(CallBar, { who: 'instructor', ringing: false, line: line.lines[0], name: '', onAnswer: no, onHangUp: no })); expect(r.text).toContain('Slow down before the crossing'); expect(r.all(e => e.localName === 'button')).toHaveLength(0); const a = vi.fn(), q = await show(h(CallBar, { who: 'friend', ringing: true, line: null, name: '', onAnswer: a, onHangUp: no })); btn(q, 'Answer').click(); expect(a).toHaveBeenCalled(); });
-  test('the character creator changes one thing at a time', async () => { const change = vi.fn(), done = vi.fn(), r = await show(h(CreateHero, { look: LOOK, name: 'Meera', onChange: change, onDone: done })); btn(r, 'Skin tone 1').click(); expect(change).toHaveBeenLastCalledWith({ ...LOOK, skin: 0 }); btn(r, 'Hair').click(); await settle(); btn(r, 'Bun').click(); expect(change).toHaveBeenLastCalledWith({ ...LOOK, hair: 4 }); btn(r, 'Turban'); btn(r, 'Clothes').click(); await settle(); btn(r, 'Kurta').click(); expect(change).toHaveBeenLastCalledWith({ ...LOOK, outfit: 3 }); btn(r, 'This is me').click(); expect(done).toHaveBeenCalled(); });
+  test('the character creator changes one thing at a time', async () => { const change = vi.fn(), done = vi.fn(), r = await show(h(CreateHero, { look: LOOK, name: 'Meera', onChange: change, onDone: done })); btn(r, 'Skin tone 1').click(); expect(change).toHaveBeenLastCalledWith({ ...LOOK, skin: 0 }); btn(r, 'Hair').click(); await settle(); btn(r, 'Bun').click(); expect(change).toHaveBeenLastCalledWith({ ...LOOK, hair: 4 }); btn(r, 'Embroidered cap'); btn(r, 'Clothes').click(); await settle(); btn(r, 'Kurta').click(); expect(change).toHaveBeenLastCalledWith({ ...LOOK, outfit: 3 }); btn(r, 'This is me').click(); expect(done).toHaveBeenCalled(); });
   test('licence, yard panel, ride bar, call screen and all portraits draw in three languages', async () => {
     const no = () => {}; for (const l of LANGS) {
       expect((await show(h(LicenceMoment, { name: 'Meera', onDone: no }), l)).text).toContain(w('game_item', l)); expect((await show(h(YardPanel, { yard: { task: 'hill', title: 'T', text: 'X', tries: 1, score: 88.4, test: false } }), l)).text).toContain('88'); expect((await show(h(YardPanel, { yard: null }), l)).text).toBe('');
       const skip = vi.fn(); btn(await show(h(RideBar, { onSkip: skip }), l), w('ride_skip', l)).click(); expect(skip).toHaveBeenCalled(); expect((await show(h(CallScreen, { who: 'hr', ringing: true, line: null, name: '', onAnswer: no, onHangUp: no, onNext: no }), l)).text).toContain(nameOf('hr', l));
       for (const who of ['hero', 'system', ...Object.keys(people)] as const) expect((await show(h(Face, { who: who as 'hr', alone: true, name: 'Meera' }), l)).all(e => e.attrs.role === 'img')[0].attrs['aria-label']).toBe(nameOf(who as 'hr', l, 'Meera'));
     }
+    // Every named person has a finished picture, and the file is there.
+    for (const who of Object.keys(people).filter(k => k !== 'system')) { const href = (await show(h(Face, { who: who as 'hr' }))).all(e => e.localName === 'image')[0].attrs.href; expect(existsSync(new URL(`../public${new URL(href).pathname}`, import.meta.url)), href).toBe(true); }
   });
 });

@@ -1,5 +1,6 @@
 import { PLACE_AR, TOURIST } from './guideNames';
 import { CF, EF, type Dir, type Edge, type SignBoard } from './types';
+import { halfAt } from './tapers';
 import { angle, laneCentre, type World } from './world';
 
 /**
@@ -125,7 +126,7 @@ function words(w: World, b: Branch, names: Names): Words | null {
 
 // Places ----------------------------------------------------------------------------------------------------------------
 /** Is a point on or under a road at about this height? */
-export function onRoad(w: World, x: number, y: number, z: number, pad = .25, skip?: Edge, band = 5): boolean { for (const e of w.edgesNear(x, y)) { if (e === skip) continue; const p = w.project(e, x, y); if (Math.abs(p.lat) < e.hw + pad && p.over < 1 && Math.abs(w.centreZ(e, p.i, p.t) - z) < band) return true; } return false; }
+export function onRoad(w: World, x: number, y: number, z: number, pad = .25, skip?: Edge, band = 5): boolean { for (const e of w.edgesNear(x, y)) { if (e === skip) continue; const p = w.project(e, x, y); if (Math.abs(p.lat) < halfAt(e, p.s, p.lat) + pad && p.over < 1 && Math.abs(w.centreZ(e, p.i, p.t) - z) < band) return true; } return false; }
 const inRing = (r: Float32Array, x: number, y: number) => { let c = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > y !== r[j + 1] > y && x < (r[j] - r[i]) * (y - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; return c; };
 const inHouse = (w: World, x: number, y: number) => w.buildingsNear(x, y).some(({ t, b }) => inRing(b.rings[0], x - t.ox, y - t.oy));
 /** A bridge or a ramp above the boards, or one so low that they would stick in it. */
@@ -152,7 +153,7 @@ const spot = (c: ReturnType<typeof walkBack>, d: number) => { const q = c.find(r
 
 /** Free places for the two columns, outside the shoulders of every road. null when there is none on that side. */
 function column(w: World, a: Arc, s: number, side: 1 | -1, need: number): { lat: number; z: number } | null {
-  const c = w.at(a.edge, a.dir, s, 0), hw = a.edge.hw;
+  const c = w.at(a.edge, a.dir, s, 0), hw = halfAt(a.edge, a.dir === 1 ? s : a.edge.len - s, side * a.dir);
   // On a bridge the column stands at the edge of the deck.
   { const p = w.at(a.edge, a.dir, s, side * (hw + .75)); if (c.o > .6 || c.z - w.terrain(p.x, p.y) > 1.6) return onRoad(w, p.x, p.y, c.z, .35) ? null : { lat: side * (hw + .75), z: c.z - 1.1 }; }
   const free = (l: number) => { const p = w.at(a.edge, a.dir, s, side * l); return !onRoad(w, p.x, p.y, c.z, .35) && !inHouse(w, p.x, p.y); };

@@ -50,7 +50,7 @@ The photos carry no time or sun height. The sky groups were sorted by colour, no
 
 ## Textures
 
-All 11 sets are made by our own script, so they have no outside licence. The sets are worn asphalt, new asphalt, concrete, plaster, pavers, kerb paint, sand, grass, metal, glass and water. Each has a colour map and one packed map. The packed map holds the normal in red and green, roughness in blue and shade in alpha. Water has the packed map only. Metalness is one number per material.
+All 12 sets are made by our own scripts, so they have no outside licence. The sets are worn asphalt, new asphalt, concrete, plaster, pavers, kerb paint, sand, grass, metal, glass and two layers of water waves. Each has a colour map and one packed map. The packed map holds the normal in red and green, roughness in blue and shade in alpha. The waves have a packed map only: slope in red and green, height in blue, breaking crests in alpha. `art/textures/make_water.py` makes them with the ocean modifier of Blender, 100 m and 12.5 m a tile. Metalness is one number per material.
 
 The masters are 4096 pixels wide. The game files are KTX2. The transcoder is local, so textures work offline.
 
@@ -59,9 +59,9 @@ The masters are 4096 pixels wide. The game files are KTX2. The transcoder is loc
 | low | 512 | 3.4 MB | 7 MB |
 | medium | 1024 | 13 MB | 29 MB |
 | high | 2048 | 54 MB | 117 MB |
-| ultra | 4096 for 7 sets, 2048 for the rest | 83 MB | 352 MB |
+| ultra | 4096 for 9 sets, 2048 for the rest | 83 MB | 352 MB |
 
-Kerb, metal, glass and water stop at 2048, because the camera never gets close enough to show more. GPU memory is counted for BC7, which desktop cards use.
+Kerb, metal and glass stop at 2048, because the camera never gets close enough to show more. GPU memory is counted for BC7, which desktop cards use.
 
 ## How to rebuild
 

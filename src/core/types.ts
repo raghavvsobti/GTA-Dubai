@@ -1,6 +1,6 @@
 /** Shared simulation contracts. Pure data: no DOM, no renderer. */
 
-export const enum EF { ONEWAY = 1, LINK = 2, BRIDGE = 4, TUNNEL = 8, ROUNDABOUT = 16, PRIVATE = 32, TOLL = 64, UNPAVED = 128, COVERED = 256, MAIN = 1 << 14, CLOSED = 1 << 15 }
+export const enum EF { ONEWAY = 1, LINK = 2, BRIDGE = 4, TUNNEL = 8, ROUNDABOUT = 16, PRIVATE = 32, TOLL = 64, UNPAVED = 128, COVERED = 256, /** race track: drawn and open to drive, but no public road. Comes with PRIVATE and CLOSED. Its speed limit means nothing */ RACEWAY = 512, MAIN = 1 << 14, CLOSED = 1 << 15 }
 /** Confidence bits. A set bit means the value is inferred, not mapped. */
 export const enum CF { LANES = 1, SPEED = 2, WIDTH = 4, TURN = 8, ELEV = 16 }
 export const enum Cls { MOTORWAY, TRUNK, PRIMARY, SECONDARY, TERTIARY, RESIDENTIAL, LIVING, UNCLASSIFIED, SERVICE, TRACK }
@@ -18,6 +18,7 @@ export interface Edge {
   s: Float32Array; len: number;
   /** paved half width including shoulders */
   hw: number;
+  /** where the lane count changes: extra paving on the right at the a end, over how many metres, and the same for the b end. src/core/tapers.ts */ grow?: [number, number, number, number];
   /** lane arrows, left to right in the travel direction. null when unmapped */
   turnF: string[][] | null; turnB: string[][] | null;
   /** distance from each end where lane paint stops, metres */

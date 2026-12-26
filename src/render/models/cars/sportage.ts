@@ -1,5 +1,5 @@
 /** Kia Sportage, NQ5. */
-import { CHROME, DARK, GLOSS, SATIN, SILVER, block, car, lamp, shape, skirt } from './kit';
+import { wheel, CHROME, DARK, GLOSS, SATIN, SILVER, block, car, lamp, shape, skirt } from './kit';
 
 export default () => car('sportage', {
   fo: 0.895, arch: 0.4, tyre: 0.235, corner: [0.7, 0.48], n: [2.9, 3.8], ground: 0.2,
@@ -39,7 +39,7 @@ export default () => car('sportage', {
       { on: 'side', pts: [[0.78, 1.045], [-0.8, 1.118], [-1.5, 1.172], [-1.8, 1.29]], w: [0.014, 0.022], h: 0.005, sty: CHROME, round: 0.05 },
     ],
     handles: [[0.0, 0.94, 0], [-0.97, 0.97, 0]], sillBlack: 0.1, cladding: 0.05, plateF: 0.5, plateR: 0.62, mirror: [0.72, 1.085, 0.92], roofRails: true, fin: -1.6,
-    wheel: { spokes: 5, pair: 2, width: 0.055, tip: 0.045, dish: 0.025, rim: 0.236, dark: true },
+    wheel: wheel('mesh', 0.238, { two: true }),
   },
   cabin: { eye: [-0.05, 1.33, -0.38], dashX: 0.66, trim: 0x2a2b2e, seat: 0x3a3a3d, accent: 0x4d4b49, rearX: -0.88 }, plate: '00615',
 });

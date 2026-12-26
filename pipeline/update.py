@@ -9,7 +9,7 @@
   update.py list                       archived versions
   update.py report                     write docs/MAP_VALIDATION.md from the live map
 """
-import collections, datetime, gzip, hashlib, json, os, re, shutil, struct, subprocess, sys, urllib.parse, urllib.request
+import collections, csv, datetime, gzip, hashlib, json, os, re, shutil, struct, subprocess, sys, urllib.parse, urllib.request
 from pathlib import Path
 import numpy as np
 from config import CACHE, ROOT, OVERTURE_RELEASE, PLANET_FILE
@@ -52,6 +52,36 @@ def diff(a=None, b=None):
              districts={k: [round(x, 2) for x in v] for k, v in sorted(per.items(), key=lambda q: -sum(q[1]))[:60] if sum(v) > .05})
     print(json.dumps(r, indent=1, ensure_ascii=False)); return r
 
+def steep(world, limit=None):
+    """How many roads change their height faster than the limit, and the steepest grade. Heights over the ground, from the tiles."""
+    from grade import LIMIT
+    limit = limit or LIMIT; seen, n, top = set(), 0, 0.
+    for f in sorted((world / "t").glob("*.json.gz")):
+        for e in read(f)["e"]:
+            if e[0] in seen or not e[13]: continue
+            seen.add(e[0]); P = np.cumsum(np.array(e[12]).reshape(-1, 2), 0) / 50; o = np.cumsum(e[13]) / 50
+            # Tiles store steps of 2 cm, so two rounded heights may differ by that much more.
+            g = float((np.maximum(np.abs(np.diff(o)) - .021, 0) / np.maximum(np.hypot(*np.diff(P, axis=0).T), .5)).max(initial=0)); n += g > limit; top = max(top, g)
+    return n, top
+
+def low(world, room=4.5):
+    """Places where a road passes less than `room` metres over another one: [(upper, lower, metres)]."""
+    import shapely
+    E = {}
+    for f in sorted((world / "t").glob("*.json.gz")):
+        org = [int(v) * 1000 for v in f.name[:-8].split("_")]
+        for e in read(f)["e"]:
+            if e[0] not in E: P = np.cumsum(np.array(e[12]).reshape(-1, 2), 0) / 50 + org; E[e[0]] = (e[1], e[2], e[11], P, np.cumsum(e[13]) / 50 if e[13] else np.zeros(len(P)))
+    ids = list(E); L = np.array([shapely.LineString(E[i][3]) for i in ids], object); up = np.nonzero([E[i][2] or E[i][4].any() for i in ids])[0]; out = []
+    at = lambda q, c: float(np.interp(shapely.line_locate_point(L[q], c), np.r_[0, np.cumsum(np.hypot(*np.diff(E[ids[q]][3], axis=0).T))], E[ids[q]][4]))
+    a, b = shapely.STRtree(L).query(L[up], predicate="crosses"); a = up[a]
+    for q, t in {(int(x), int(y)) for x, y in zip(np.r_[a, b], np.r_[b, a])}:
+        u, l = E[ids[q]], E[ids[t]]
+        if u[2] <= l[2] or {u[0], u[1]} & {l[0], l[1]}: continue
+        for c in shapely.get_parts(shapely.intersection(L[q], L[t])):
+            if c.geom_type == "Point" and (g := at(q, c) - at(t, c)) < room: out.append((ids[q], ids[t], round(g, 2)))
+    return out
+
 def validate(world=None, base=None):
     w = Path(world or LIVE); m = json.loads((w / "manifest.json").read_text()); h, A = graph(w); bad = []
     def need(ok, what): print("ok  " if ok else "FAIL", what); ok or bad.append(what)
@@ -68,6 +98,9 @@ def validate(world=None, base=None):
             for e in read(w / "t" / f"{t}.json.gz")["e"]: seen[e[0]] = True; wrong += e[1] != A["a"][e[0]] or e[2] != A["b"][e[0]]
         except Exception as x: wrong += 1; print(t, x)
     need(wrong == 0, f"tiles and graph agree on {int(seen.sum())} sampled roads")
+    from grade import LIMIT
+    n, top = steep(w); need(n == 0, f"no road changes its height faster than a ramp of {LIMIT:.0%} ({n} do, steepest {top:.1%})")
+    tight = low(w); need(not tight, f"every road has 4.5 m of room under the road above it ({len(tight)} do not)" + "".join(f" {q}" for q in tight[:5]))
     if base and (Path(base) / "manifest.json").exists():
         o = json.loads((Path(base) / "manifest.json").read_text())["coverage"]
         for k in ("km", "km_main", "km_connected"): need(cov[k] > o[k] * .98, f"{k}: {o[k]} to {cov[k]} (a drop over 2 % stops a release)")
@@ -96,12 +129,30 @@ def build(args):
     c.mkdir(exist_ok=True); shutil.rmtree(STAGE, ignore_errors=True); STAGE.mkdir(parents=True)
     subprocess.run(["bash", str(Path(__file__).with_name("build_all.sh")), "1" if c != CACHE else "4"], check=True, env={**os.environ, "PY": sys.executable, "DD_CACHE": str(c), "DD_WORLD": str(STAGE), "DD_OVERTURE": o, "DD_PLANET": p})
 
+def derived():
+    """Corrections that rest on our own conclusion, not on a clear count or an official page."""
+    out = {}
+    for p in sorted((ROOT / "data" / "overrides").glob("*.json")):
+        for o in json.loads(p.read_text(encoding="utf8")):
+            if o.get("confidence"): out.setdefault((o["reason"], o["confidence"], o.get("note", ""), o["evidence"]), []).append(o)
+    if not out: return []
+    return ["", "### Corrections by our own derivation", ""] + [f"- **{', '.join(dict.fromkeys(o['src'].split('@')[0] for o in q))}, set to {json.dumps(q[0]['set'])}, confidence {c}.** {r} {n} Evidence: {e}" for (r, c, n, e), q in out.items()]
+
+def survey():
+    """Lane counts read from dashcam pictures against the map, per road, and the ones nobody has settled."""
+    f = ROOT / "data" / "reference" / "lane_survey.csv"
+    if not f.exists(): return []
+    q = list(csv.DictReader(open(f, encoding="utf8"))); roads = list(dict.fromkeys(r["road"] for r in q)); n = lambda r, k: sum(x["road"] == r and x["result"] == k for x in q)
+    return ["", "## Lane counts against dashcam pictures", "", f"The AI agent that builds this map counted the lanes by eye in {len(q)} pictures from KartaView (CC BY-SA 4.0). No person has checked the counts. Every picture is older than the map file. Where the map was edited after the picture, the map stays and the difference goes into the open list. `data/overrides/survey.json` holds the corrections with their pictures and official pages.", "",
+            "| Road | Pictures compared | Agree | Corrected | Open |", "|---|--:|--:|--:|--:|"] + [f"| {r} | {sum(x['road'] == r for x in q)} | {n(r, 'agree')} | {n(r, 'corrected')} | {n(r, 'open')} |" for r in roads] + [
+            *derived(), "", "### Open differences", "", "| Road | Picture | Taken | Lanes seen | Lanes in the map | Way | Way edited |", "|---|---|---|--:|--:|---|---|"] + [f"| {x['road']} | [{x['picture']}]({x['source_url']}) | {x['taken']} | {x['lanes_seen']} | {x['lanes_in_map']} | {x['way']} | {x['map_edited']} |" for x in q if x["result"] == "open"]
+
 def report():
     m = json.loads((LIVE / "manifest.json").read_text()); c = read(LIVE / "coverage.json.gz"); v = m["coverage"]; pct = lambda a, b: f"{100 * a / b:.0f} %" if b else "none"; ok = validate(LIVE); rows = sorted(c, key=lambda r: -r["km"]); big = [r for r in rows if r["km"] >= 5]
     T = ["# Map validation", "", "`pipeline/update.py report` writes this file. Do not edit it by hand.", "", f"Map version {m['map_version']}. Automated checks: {'passed' if ok else 'FAILED'}. Sources: " + ", ".join(f"{s['name']} {s['version']}" for s in m["sources"]) + ".", "",
          "**No district has had a check on the ground.** Automated checks prove the data is consistent. They do not prove a road looks this way today. The status `unverified` stays until a person reviews a district in the admin tool.", "", "## Whole emirate", "", "| Measure | Value |", "|---|---|",
          f"| Road length | {v['km']:,} km |", f"| Connected both ways | {v['km_connected']:,} km ({pct(v['km_connected'], v['km'])}) |", f"| Main roads | {v['km_main']:,} km |", f"| Main roads with a lane count in OpenStreetMap | {v['km_lanes']:,} km ({pct(v['km_lanes'], v['km_main'])}). The rest is estimated and the game marks it |", f"| Main roads with a speed limit from OpenStreetMap or an official page | {v['km_speed']:,} km ({pct(v['km_speed'], v['km_main'])}). The rest is estimated and the game marks it |", f"| Tiles | {len(m['tiles']):,} of 1 km |", f"| Districts with roads | {len(c)} |", "",
-         "## Known limits", ""] + [f"- {k}" for k in m["known"]] + (["", "## Corrections that found no target", "", "| Correction | Kind | Why |", "|---|---|---|"] + [f"| {q['id']} | {q['op']} | {q['why']} |" for q in m["stale_overrides"]] if m.get("stale_overrides") else []) + ["", f"## Districts with 5 km of road or more ({len(big)})", "", "Lanes and limits show the share of the main roads.", "", "| District | Road km | Main km | Lanes mapped | Limits mapped | Connected | Status |", "|---|--:|--:|--:|--:|--:|---|"] + [f"| {r['d']} | {r['km']:.0f} | {r.get('km_main', 0):.0f} | {pct(r.get('km_lanes', 0), r.get('km_main', 0))} | {pct(r.get('km_speed', 0), r.get('km_main', 0))} | {pct(r.get('km_connected', 0), r['km'])} | {r['status']} |" for r in big]
+         "## Known limits", ""] + [f"- {k}" + (" Five crossings over the canal and the creek follow a published clearance, see `data/bridges.json`." if k.startswith("Bridge and tunnel") else "") for k in m["known"]] + (["", "## Corrections that found no target", "", "| Correction | Kind | Why |", "|---|---|---|"] + [f"| {q['id']} | {q['op']} | {q['why']} |" for q in m["stale_overrides"]] if m.get("stale_overrides") else []) + survey() + ["", f"## Districts with 5 km of road or more ({len(big)})", "", "Lanes and limits show the share of the main roads.", "", "| District | Road km | Main km | Lanes mapped | Limits mapped | Connected | Status |", "|---|--:|--:|--:|--:|--:|---|"] + [f"| {r['d']} | {r['km']:.0f} | {r.get('km_main', 0):.0f} | {pct(r.get('km_lanes', 0), r.get('km_main', 0))} | {pct(r.get('km_speed', 0), r.get('km_main', 0))} | {pct(r.get('km_connected', 0), r['km'])} | {r['status']} |" for r in big]
     (ROOT / "docs" / "MAP_VALIDATION.md").write_text("\n".join(T) + "\n"); print("docs/MAP_VALIDATION.md", len(big), "districts")
 
 if __name__ == "__main__":

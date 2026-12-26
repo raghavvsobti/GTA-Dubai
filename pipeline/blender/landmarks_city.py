@@ -430,7 +430,7 @@ def princess(m, L):
 
 # ---------------------------------------------------------------- Deira Clocktower, 20 m
 def clocktower(m, L):
-    white, cream, edge, water, green = st(0xeae6da, .6, 0, 17), st(0xd8c9a6, .65, 0, 17), st(0xf3f0e8, .5, 0, 17), st(0x3a8fa0, .06, .1), st(0x5f7d43, .95); n = (48, 28, 14)[L]; k = (18, 9, 4)[L]
+    white, cream, edge, water, green = st(0xeae6da, .6, 0, 17), st(0xd8c9a6, .65, 0, 17), st(0xf3f0e8, .5, 0, 17), st(0x4f8f96, .06, .1, 123), st(0x4d6033, .95, 0, 122); n = (48, 28, 14)[L]; k = (18, 9, 4)[L]
     O = lambda a, b: ell(a, b, n); skin(m, [at(O(14.8, 11.4), 0), at(O(14.8, 11.4), .55), at(O(14.3, 10.9), .6), at(O(14.3, 10.9), .3)], cream, angle=30); m.add((at(O(14.3, 10.9), .32), [tuple(range(n))]), green, solid=False)
     skin(m, [at(O(10.2, 8.6), .3), at(O(10.2, 8.6), 1.0), at(O(9.6, 8.0), 1.05), at(O(9.6, 8.0), .5)], edge, angle=30); m.add((at(O(9.6, 8.0), .78), [tuple(range(n))]), water, solid=False)
     skin(m, [at(O(5.0, 5.0), .3), at(O(5.0, 5.0), 1.5), at(O(4.4, 4.4), 1.9)], cream, cap1=edge, angle=30)
@@ -454,11 +454,17 @@ def clocktower(m, L):
         m.add(loft([[fc((r + .16) * cos(2 * pi * j / g), (r + .16) * sin(2 * pi * j / g), o) for j in range(g)] for o in (-.1, .14)], False, False), cream, angle=50); m.add(([fc(r * 1.13 * cos(2 * pi * j / g), r * 1.13 * sin(2 * pi * j / g), .13) for j in range(g)], [tuple(range(g))]), st(0x1c2a3c, .4), solid=False); m.add(([fc(r * cos(2 * pi * j / g), r * sin(2 * pi * j / g), .16) for j in range(g)], [tuple(range(g))]), st(0xf4f1e6, .4, 0, 11), solid=False)
         if L < 2:
             ink = st(0x15181c, .4); hand = lambda t, l, w, o, b=0.0: m.add(([fc(sin(t) * b + cos(t) * w, cos(t) * b - sin(t) * w, o), fc(sin(t) * l, cos(t) * l, o), fc(sin(t) * b - cos(t) * w, cos(t) * b + sin(t) * w, o), fc(-sin(t) * .18 * (b == 0), -cos(t) * .18 * (b == 0), o)], [(0, 1, 2, 3)]), ink, solid=False)
-            hand(DEG(305), .72, .085, .20); hand(DEG(60), 1.02, .06, .22); [hand(2 * pi * j / 12, r * .97, .055, .19, r * .8) for j in range(12)] if L == 0 else None
+            [hand(2 * pi * j / 12, r * .97, .085 if j % 3 == 0 else .05, .19, r * (.70 if j % 3 == 0 else .82)) for j in range(12)] if L == 0 else None  # the hands turn in the game: src/render/models/sights/oldtown.ts
     skin(m, [at([(x * 1.0, y) for x, y in ccw([(1.62, -1.62), (1.62, 1.62), (-1.62, 1.62), (-1.62, -1.62)])], h) for h in (10.9, 14.5)], white, cap0=edge, cap1=edge, angle=20)
+    for t in (DEG(-52),):  # one paved way from the kerb over the lawn, an estimate
+        d, s = Vector((cos(t), sin(t))), Vector((-sin(t), cos(t))) * 1.15; A, B = d * 12.6, d * 31.0; m.add((([(*(A - s), .07), (*(B - s), .07), (*(B + s), .07), (*(A + s), .07)]), [(0, 1, 2, 3)]), cream, solid=False)
     if L < 2:
         for h, o in ((10.8, .3), (14.3, .35)): ledge(m, [(1.62, -1.62), (1.62, 1.62), (-1.62, 1.62), (-1.62, -1.62)], h, .32, o, cream)
-        for i in range(12 if L == 0 else 6): t = 2 * pi * i / (12 if L == 0 else 6); m.add(tube([(8.2 * cos(t), 6.9 * sin(t), .7), (7.4 * cos(t), 6.2 * sin(t), 2.2), (6.4 * cos(t), 5.4 * sin(t), 2.4), (5.6 * cos(t), 4.7 * sin(t), 1.0)], [.05, .07, .09, .12], 4, False, False), st(0xdcecf0, .1), solid=False)
+        R = np.random.default_rng(22)  # flower beds in the ring of grass, an estimate
+        for i in range(8):
+            for j in range(-3, 4):
+                t = 2 * pi * (i + .5) / 8 + j * .062; k = 1 + .035 * (j % 2 * 2 - 1); x, y, r = 12.35 * k * cos(t), 9.8 * k * sin(t), .42 + .12 * float(R.random())
+                m.add(lathe([(r, .30), (r * .92, .30 + r * .45), (r * .5, .30 + r * .8), (.02, .30 + r * .9)], 8 if L == 0 else 5, (x, y), False, False), st((0xb8326a, 0xe6dfd2, 0xd9a12e, 0xb8326a)[(i + j // 2) % 4], .9, 0, 124), angle=80, solid=False)
     m.add(lathe([(.42, 17.6), (.55, 18.0), (.42, 18.5), (.16, 18.8), (.1, 19.4), (.03, 20)], (12, 8, 4)[L]), edge, angle=40, solid=False)
 
 

@@ -1,7 +1,8 @@
 /** Turns a car tree, from a GLB or from the builder, into the parts the game drives. The conventions are in vehicles.ts. */
 import * as THREE from 'three';
-import { glassMaterial, lampMaterial, paintMaterial, trimMaterial } from './materials';
-import { plateTexture, screenTexture } from './textures';
+import { glassMaterial, lampMaterial, paintMaterial, screenMaterial, trimMaterial } from './materials';
+import { screenTexture } from './textures';
+import { plateMaps } from '../plates';
 
 type V3 = [number, number, number];
 export interface CarModel {
@@ -21,8 +22,8 @@ export function assemble(root: THREE.Group, colour: string): CarModel {
   paint.material = paintMaterial(colour); paint.castShadow = true; (paint.material as THREE.Material).shadowSide = THREE.DoubleSide; /* the shell is open below, light must not pass between bumper and floor */ glass.material = glassMaterial(); glass.renderOrder = 5;
   for (const n of ['trim', 'cabin', 'steeringWheel', 'wiperBlade0', 'wiperBlade1', 'wheelFL', 'wheelFR', 'wheelRL', 'wheelRR']) { const m = get<THREE.Mesh>(n); m.material = tm; m.castShadow = n === 'trim' || n.startsWith('wheel'); }
   const lights = Object.fromEntries(Object.entries(LAMPS).map(([k, [c, off]]) => { const m = get<THREE.Mesh>(k); m.material = lampMaterial(c, off); return [k, [m]]; })) as unknown as CarModel['lights'];
-  get<THREE.Mesh>('plates').material = new THREE.MeshStandardMaterial({ map: plateTexture(u.plate), roughness: 0.45 });
-  const s = screenTexture(u.fast ? 320 : 240); get<THREE.Mesh>('screens').material = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.25, emissive: 0xffffff, emissiveMap: s?.texture ?? null, emissiveIntensity: s ? 0.85 : 0 }); interior.userData.screens = s;
+  { const p = plateMaps(u.plate); get<THREE.Mesh>('plates').material = new THREE.MeshPhysicalMaterial({ map: p?.map ?? null, bumpMap: p?.bump ?? null, bumpScale: 1.6, roughness: 0.42, clearcoat: 0.5, clearcoatRoughness: 0.2 }); }
+  const s = screenTexture(u.fast ? 320 : 240); get<THREE.Mesh>('screens').material = screenMaterial(s?.texture ?? null, s?.centre ?? null); interior.userData.screens = s;
   const mirrors = { left: get<THREE.Mesh>('mirrorLeft'), right: get<THREE.Mesh>('mirrorRight'), centre: get<THREE.Mesh>('mirrorCentre') }; for (const m of Object.values(mirrors)) m.material = new THREE.MeshStandardMaterial({ color: 0xcfd6db, metalness: 1, roughness: 0.03 });
   const wheels = ['wheelFL', 'wheelFR', 'wheelRL', 'wheelRR'].map(n => { const w = get(n); w.rotation.order = 'YXZ'; return w; }), vec = (v: V3) => new THREE.Vector3(...v);
   return { root, body: get('body'), wheels, steeringWheel: get('steering'), interior, mirrors, lights, wipers: [get('wiper0'), get('wiper1')], eye: vec(u.eye), bonnetCam: vec(u.bonnetCam), bumperCam: vec(u.bumperCam), dims: u.dims };

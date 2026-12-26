@@ -1,5 +1,5 @@
 /** Toyota Fortuner, second generation with the face of 2021. */
-import { BLACK, CHROME, GLOSS, SATIN, SILVER, block, car, lamp, reflector, shape, skirt } from './kit';
+import { wheel, BLACK, CHROME, GLOSS, SATIN, SILVER, block, car, lamp, reflector, shape, skirt } from './kit';
 
 export default () => car('fortuner', {
   fo: 0.985, arch: 0.435, tyre: 0.265, corner: [0.72, 0.42], n: [2.9, 4.2], ground: 0.3,
@@ -42,7 +42,7 @@ export default () => car('fortuner', {
       { on: 'side', pts: [[0.95, 1.118], [-0.4, 1.158], [-1.16, 1.2], [-1.36, 1.35], [-1.86, 1.4]], w: 0.016, h: 0.006, sty: CHROME, round: 0.05 },
     ],
     handles: [[0.06, 0.985, 0], [-0.98, 1.02, 0]], sillBlack: 0.05, plateF: 0.62, plateR: 0.95, mirror: [0.74, 1.185, 0.92], roofRails: true, exhaust: [0.6, 0.38], fin: -1.75,
-    wheel: { spokes: 6, pair: 2, width: 0.05, tip: 0.028, dish: 0.03, rim: 0.236 },
+    wheel: wheel('six2', 0.236, { two: true, nuts: 6 }),
   },
   cabin: { eye: [-0.02, 1.46, -0.39], dashX: 0.72, trim: 0x2a2624, seat: 0x2b2523, accent: 0x3b322e, floor: 0.5, rearX: -0.88 }, plate: '00418',
 });

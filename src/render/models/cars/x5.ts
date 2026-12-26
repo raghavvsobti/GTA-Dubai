@@ -1,5 +1,5 @@
 /** BMW X5, G05. */
-import { CHROME, GLOSS, SATIN, SILVER, block, car, lamp, reflector, shape, skirt } from './kit';
+import { wheel, CHROME, GLOSS, SATIN, SILVER, block, car, lamp, reflector, shape, skirt } from './kit';
 
 export default () => car('x5', {
   fo: 0.875, arch: 0.42, tyre: 0.28, corner: [0.66, 0.46], n: [3, 3.9], ground: 0.22,
@@ -39,7 +39,7 @@ export default () => car('x5', {
       { on: 'side', pts: [[1.1, 0.66], [1.0, 0.86]], w: 0.05, h: 0.004, sty: GLOSS },
     ],
     handles: [[-0.02, 0.98, 0], [-1.05, 1.01, 0]], sillBlack: 0.07, plateF: 0.58, plateR: 0.86, mirror: [0.74, 1.135, 0.98], roofRails: true, exhaust: [0.62, 0.38], fin: -1.75,
-    wheel: { spokes: 5, pair: 2, width: 0.05, tip: 0.045, dish: 0.03, rim: 0.254 },
+    wheel: wheel('v5', 0.262, { two: true }),
   },
   cabin: { eye: [-0.04, 1.42, -0.42], dashX: 0.66, trim: 0x2a2523, seat: 0x6a4630, accent: 0x7c553a, rearX: -0.9 }, plate: '00550',
 });

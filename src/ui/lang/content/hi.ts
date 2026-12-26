@@ -193,8 +193,11 @@ export default {
   'Hold still for two seconds': 'दो सेकंड रुके रहें',
   'Cars beside the bay': 'पार्किंग के बगल में गाड़ियाँ',
   // Missions: daily and weekly
-  'Today’s drive. It changes at midnight.': 'आज की ड्राइव। यह आधी रात को बदलती है।',
-  'Finish with grade B or better': 'ग्रेड B या उससे बेहतर लाएँ',
+  'One route a day, the same for everybody. A new one comes at midnight in Dubai.': 'रोज़ एक रास्ता, सबके लिए एक जैसा। नया रास्ता दुबई में आधी रात को आता है।',
+  'Follow the rules on the whole way': 'पूरे रास्ते नियम मानें',
+  'Brake and steer smoothly': 'ब्रेक और स्टीयरिंग सहजता से चलाएँ',
+  'Stay in the correct lane': 'सही लेन में रहें',
+  'Arrive inside the time window. There are no points for a fast drive': 'तय समय के अंदर पहुँचें। तेज़ चलाने के कोई अंक नहीं हैं',
   'Different weather each day': 'हर दिन अलग मौसम',
   'One tour each week with stops on the way.': 'हर हफ़्ते एक सैर, रास्ते में पड़ावों के साथ।',
   'Visit every stop': 'हर पड़ाव पर जाएँ',

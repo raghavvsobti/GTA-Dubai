@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { apart, LIMITS, limitSteps, Mount, type LimitSign } from '../core/limitSigns';
+import { apart, LIMITS, limitSteps, MIN_SIZE, MINS, Mount, type LimitSign } from '../core/limitSigns';
 import type { Tile } from '../core/types';
 import { env } from './materials';
 import type { Scene3 } from './scene';
@@ -9,7 +9,7 @@ const REACH: Record<Scene3['tier']['name'], number> = { low: 130, medium: 190, h
 /** Boards at once, metres of travel before it looks again, milliseconds per frame for laying out tiles. */
 const CAP = 384, MOVE = 12, BUDGET = .7;
 /** The shared picture: four cells of 256 by five rows. The last cell is the plate. */
-const COLS = 4, ROWS = 5, PLATE = 19;
+const COLS = 4, ROWS = 5, PLATE = 19, BLUE = LIMITS.length;
 interface Kept { t: Tile; /** neighbours that were there when it was laid out */ sig: number; raw: LimitSign[]; own: LimitSign[] }
 
 /** Speed limit boards beside every road. One draw call. The layout comes from src/core/limitSigns.ts, one tile at a time in the pauses between frames. */
@@ -43,7 +43,10 @@ export class LimitSigns {
     const t0 = performance.now(), s = this.s, R = this.reach, [A, B, C] = this.a.map(a => a.array as Float32Array); this.dirty = false; this.look = true; this.px = x; this.py = y; this.ox = s.ox; this.oy = s.oy; let n = 0; const list: [number, LimitSign][] = [];
     for (const k of this.kept.values()) { if (Math.max(k.t.ox - x, 0, x - k.t.ox - 1000) > R * 2 || Math.max(k.t.oy - y, 0, y - k.t.oy - 1000) > R * 2) continue; for (const b of k.own) { const d = Math.hypot(b.x - x, b.y - y) / b.size * .6; if (d < R) list.push([d, b]); } }
     if (list.length > CAP) { list.sort((a, b) => a[0] - b[0]); list.length = CAP; }
-    for (const [, b] of list) { const cell = LIMITS.indexOf(b.limit); if (cell < 0) continue; A.set([b.x - s.ox, b.z, s.oy - b.y, b.heading], n * 4); const top = b.up + b.size * .42; B.set(b.mount === Mount.CEILING ? [b.size, b.up, b.up, .02] : [b.size, b.up, b.mount === Mount.PARAPET ? -.55 : -.5, top], n * 4); C.set([cell, (b.estimated ? 1 : 0) + (b.mount === Mount.CEILING ? 2 : 0)], n * 2); n++; }
+    for (const [, b] of list) { const cell = LIMITS.indexOf(b.limit); if (cell < 0) continue; A.set([b.x - s.ox, b.z, s.oy - b.y, b.heading], n * 4); const top = b.up + b.size * .42; B.set(b.mount === Mount.CEILING ? [b.size, b.up, b.up, .02] : [b.size, b.up, b.mount === Mount.PARAPET ? -.55 : -.5, top], n * 4); C.set([cell, (b.estimated ? 1 : 0) + (b.mount === Mount.CEILING ? 2 : 0)], n * 2); n++;
+      // The minimum speed hangs below the limit on the same post, and beside it under a tunnel ceiling.
+      const low = b.min ? MINS.indexOf(b.min) : -1; if (low < 0 || n >= CAP) continue; const roof = b.mount === Mount.CEILING, q = b.size * MIN_SIZE, aside = roof ? b.size : 0, up = roof ? b.up : b.up - b.size * (.5 + MIN_SIZE / 2 + .03 + (b.estimated ? .32 : 0));
+      A.set([b.x + Math.sin(b.heading) * aside - s.ox, b.z, s.oy - b.y + Math.cos(b.heading) * aside, b.heading], n * 4); B.set([q, up, up, roof ? .02 : up], n * 4); C.set([BLUE + low, roof ? 2 : 0], n * 2); n++; }
     this.mesh.geometry.instanceCount = n; this.mesh.visible = n > 0; for (const a of this.a) { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; } this.stats.boards = n; this.stats.fill = performance.now() - t0;
   }
 }
@@ -67,6 +70,8 @@ function picture(aniso: number) {
   const N = 256, c = document.createElement('canvas'); c.width = COLS * N; c.height = ROWS * N; const g = c.getContext('2d')!; g.fillStyle = '#b5121b'; g.fillRect(0, 0, c.width, c.height); g.textAlign = 'center';
   const text = (s: string, x: number, y: number, px: number, wide: number, font: string) => { g.font = `${px}px ${font}`; g.font = `700 ${px}px ${font}`; const k = Math.min(1, wide / g.measureText(s).width); g.save(); g.translate(x, y); g.scale(k, 1); g.fillText(s, 0, 0); g.restore(); };
   LIMITS.forEach((l, i) => { const x = (i % COLS + .5) * N, y = (Math.floor(i / COLS) + .5) * N; g.fillStyle = '#f7f7f4'; g.beginPath(); g.arc(x, y, 97, 0, 7); g.fill(); g.fillStyle = '#101112'; const s = String(l), px = s.length > 2 ? 122 : 138; g.textBaseline = 'alphabetic'; text(s, x, y + px * .36, px, s.length > 2 ? 160 : 140, 'Arial, "Liberation Sans", Helvetica, sans-serif'); });
+  // Minimum speed: white numerals on blue, Arabic above Latin, as in dashcam picture 1834522793.
+  MINS.forEach((l, i) => { const k = BLUE + i, x = (k % COLS + .5) * N, y = (Math.floor(k / COLS) + .5) * N; g.fillStyle = '#0b4da2'; g.fillRect(x - N / 2, y - N / 2, N, N); g.strokeStyle = '#f2f4f6'; g.lineWidth = 5; g.beginPath(); g.arc(x, y, 117, 0, 7); g.stroke(); g.fillStyle = '#f7f7f4'; g.textBaseline = 'alphabetic'; text(String(l).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[+d]), x, y - 14, 92, 130, 'Arial, "Liberation Sans", "Noto Sans Arabic", sans-serif'); text(String(l), x, y + 78, 100, 130, 'Arial, "Liberation Sans", Helvetica, sans-serif'); });
   // The plate is three times as wide as high, so the text is squeezed here and stretched back on the board.
   const x = PLATE % COLS * N, y = Math.floor(PLATE / COLS) * N; g.fillStyle = '#f7f7f4'; g.fillRect(x, y, N, N); g.fillStyle = '#101112'; g.textBaseline = 'middle'; for (const [s, dy, px, dir] of [['تقديري', 72, 40, 'rtl'], ['estimate', 182, 38, 'ltr']] as const) { g.save(); g.translate(x + N / 2, y + dy); g.scale(1, 3); g.direction = dir; g.font = `700 ${px}px Arial, "Liberation Sans", "Noto Sans Arabic", sans-serif`; const k = Math.min(1.35, 226 / g.measureText(s).width); g.scale(k, 1); g.fillText(s, 0, 0); g.restore(); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; return t;

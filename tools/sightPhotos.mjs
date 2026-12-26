@@ -1,7 +1,7 @@
 // Takes the small picture of each of the 99 places from the game itself: public/assets/sights/001.webp to 099.webp, 480 x 300.
 // --cams <file> takes free views instead, as PNG in --big: [{"name", "cam": [x, y, height], "look": [x, y, height], "hour", "fov"}].
 //   NODE_PATH=$(npm root -g) node tools/sightPhotos.mjs [--port 5209] [--only 1,5,10-20] [--new] [--tier high] [--rows] [--root <game folder>] [--big <folder>]
-// --new skips places that have a picture. --rows shows models that are not in the built map yet: it reads data/landmarks.json and data/sights/*.json and takes out the buildings they replace. --big also keeps 1280 x 800 PNG files.
+// --new skips places that have a picture. --rows shows models that are not in the built map yet: it reads data/landmarks.json and data/sights/*.json and takes out the buildings they replace. --big also keeps 1280 x 800 PNG files, --width sets another size.
 // The camera stands on a public road with a clear view of the place, with the sun behind it where possible. A row under "views" in data/sights/list.json sets it by hand: {"1": {"cam": [x, y, height], "at": [x, y, height], "hour": 17, "fov": 50}}.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -10,7 +10,7 @@ import { join, resolve } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 const load = createRequire((process.env.NODE_PATH ?? '.').split(':')[0] + '/x.js'), { chromium } = load('playwright');
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : process.argv[i + 1]; }, flag = k => process.argv.includes('--' + k);
-const ROOT = resolve(arg('root', join(import.meta.dirname, '..'))), OUT = resolve(import.meta.dirname, '../public/assets/sights'), port = +arg('port', 5209), big = arg('big', ''), W = big ? 1280 : 960, H = W / 1.6;
+const ROOT = resolve(arg('root', join(import.meta.dirname, '..'))), OUT = resolve(import.meta.dirname, '../public/assets/sights'), port = +arg('port', 5209), big = arg('big', ''), W = +arg('width', big ? 1280 : 960), H = W / 1.6;
 const read = f => JSON.parse(readFileSync(join(ROOT, f), 'utf8')), views = read('data/sights/list.json').views ?? {}, name = n => join(OUT, String(n).padStart(3, '0') + '.webp');
 const only = arg('only', '').split(',').filter(Boolean).flatMap(q => { const [a, b = a] = q.split('-').map(Number); return Array.from({ length: b - a + 1 }, (_, i) => a + i); });
 const cams = arg('cams', '') && JSON.parse(readFileSync(arg('cams', ''), 'utf8')).filter(c => !(flag('new') && existsSync(join(big, c.name + '.png')))); for (const c of cams || []) views[c.name] = { ...c, at: c.look };

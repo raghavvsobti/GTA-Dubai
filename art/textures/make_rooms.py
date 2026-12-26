@@ -27,7 +27,7 @@ def vinyl():
     skin = noise(315, 120, 420, .6); scuff = S(1.5, 3.2, noise(316, 6, 500, .9, .12, 1.) + .5 * noise(317, 3, 12, 1.)); save("vinyl", 2, skin * .000022 + noise(318, 4, 20, 1.) * .00005, grey(c) * rgb(1.0, 1.0, .99), .36 + .03 * skin + .10 * scuff + (r - .5) * .03, ao_k=0)
 def paint():
     """Wall paint from a short roller: small bumps in close rows, matt."""
-    b = noise(321, 180, 640, .7); b2 = noise(322, 60, 260, 1.); big = noise(323, 2, 9, 1.4); lap = noise(324, 3, 30, 1., 1., .08); h = np.tanh(b * .9) * .000050 + b2 * .000050 + lap * .00002; save("paint", 2, h, grey(.60 + .006 * big + .005 * b + .004 * lap), .74 + .035 * b + .02 * big, ao_k=.5)
+    b = noise(321, 180, 640, .7); b2 = noise(322, 60, 260, 1.); big = noise(323, 2, 9, 1.4); h = np.tanh(b * .9) * .000050 + b2 * .000050; save("paint", 2, h, grey(.60 + .006 * big + .005 * b), .74 + .035 * b + .02 * big, ao_k=.5)
 def ceiling():
     """Mineral board, 60 cm, with pin holes and cracks, in a white metal grid of 24 mm."""
     g, i, e = grid(2, 2, .024, 1.2); d, b, j = cells(331, 330, 1., .1); pin = (1 - S(.10, .22, d)) * (rnd(j, 1) > .42); d2, _, j2 = cells(332, 95, 1., .5); worm = (1 - S(.05, .17, d2 + .10 * noise(333, 60, 300, 1.))) * (rnd(j2, 2) > .62); fine = noise(334, 400, 1800, .3); lip = S(.012, .0132, e) * (1 - S(.0205, .0218, e))

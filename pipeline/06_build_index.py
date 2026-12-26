@@ -212,6 +212,7 @@ def main():
     st = pickle.load(open(BUILD / "tile_stats.pkl", "rb")); cov = collections.defaultdict(collections.Counter)
     mid = np.array([e["P"][len(e["P"]) // 2] for e in E]); di = kd.query(mid)[1]
     for i, e in enumerate(E):
+        if e["f"] & 512: continue  # a race track is no road of the district
         c = cov[int(di[i])]; km = L[i] / 1000; c["km"] += km
         if e["c"] <= 6: c["km_main"] += km
         if e["c"] <= 6 and not e["cf"] & 1: c["km_lanes"] += km
@@ -221,11 +222,19 @@ def main():
     tot = collections.Counter()
     for c in cov.values(): tot.update(c)
     gates = salik(net)
-    man = dict(salik=gates, map_version=f"{datetime.date.today():%Y.%m.%d}", schema=1, tile=TILE, origin=[ORIGIN_LON, ORIGIN_LAT], proj=PROJ, imported=str(datetime.date.today()),
+    man = dict(salik=gates, raceways=net.get("raceways", []), min_speed=min_speeds(net["E"], open(RAW / "osm_ways.jsonl", encoding="utf8")), map_version=f"{datetime.date.today():%Y.%m.%d}", schema=1, tile=TILE, origin=[ORIGIN_LON, ORIGIN_LAT], proj=PROJ, imported=str(datetime.date.today()),
                sources=[dict(name="Overture Maps", version=OVERTURE_RELEASE, licence="ODbL-1.0 (transportation, buildings, base, divisions), CDLA-Permissive-2.0 (places)"), dict(name="OpenStreetMap planet", version=PLANET_FILE, licence="ODbL-1.0"), dict(name="AWS Terrain Tiles", version="z12", licence="see docs/MAP_LICENSING.md")],
                attribution="© OpenStreetMap contributors, Overture Maps Foundation. Contains modified Copernicus Sentinel data 2026", validation="automated", coverage={k: round(v) for k, v in tot.items()}, tiles=sorted(f"{s[0]}_{s[1]}" for s in st), bytes=sum(s[3] for s in st),
                **({"stale_overrides": stale} if (stale := json.loads((BUILD / "stale_overrides.json").read_text())) else {}), known=["Bridge and tunnel heights are estimated from layer order.", "Lane counts without an OSM tag are estimated from road class.", "Signal timing is simulated.", "Building heights without a tag are estimated from neighbours."])
     (OUT / "manifest.json").write_text(json.dumps(man, ensure_ascii=False)); print({k: round(v) for k, v in tot.items()})
+
+def min_speeds(E, ways):
+    """Tagged minimum speeds only: {"60": [edge ids]}. A road without the tag is not in the list. No estimate."""
+    tag = {w[0]: w[3]["minspeed"] for w in map(json.loads, ways) if "minspeed" in w[3]}; out = {}
+    for e in E:
+        v = tag.get(int(e["src"][1:].split("@")[0])) if e["src"][:1] == "w" else None
+        if v and v.isdigit(): out.setdefault(v, []).append(e["id"])
+    return out
 
 if __name__ == "__main__":
     patch_salik() if "--salik" in sys.argv else main()

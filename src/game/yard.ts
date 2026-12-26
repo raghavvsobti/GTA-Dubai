@@ -28,7 +28,7 @@ export const toLocal = (s: YardSite, x: number, y: number): [number, number] => 
 /** Finds a flat, empty plot beside a small street, as near to the point as there is one. Returns null when nothing fits. */
 export function findYard(w: World, x: number, y: number, reach = 500): YardSite | null {
   const l: [number, YardSite][] = []; for (const e of w.edges.values()) {
-    if (e.cls < 4 || e.cls > 8 || e.flags & (EF.TUNNEL | EF.BRIDGE | EF.ROUNDABOUT | EF.UNPAVED | EF.COVERED) || e.len < 20 || Math.hypot(e.x[0] - x, e.y[0] - y) > reach + e.len + 60) continue;
+    if (e.cls < 4 || e.cls > 8 || e.flags & (EF.TUNNEL | EF.BRIDGE | EF.ROUNDABOUT | EF.UNPAVED | EF.COVERED | EF.CLOSED) || e.len < 20 || Math.hypot(e.x[0] - x, e.y[0] - y) > reach + e.len + 60) continue;
     for (let s = 6; s < e.len; s += 8) for (const side of [1, -1] as const) for (const gap of [5, 8, 12]) { const p = w.at(e, side, s, -(e.hw + gap + W2)), d = Math.hypot(p.x - x, p.y - y); if (d < reach) l.push([d + gap * 3, { x: p.x, y: p.y, h: p.h, z: 0, gap, road: e.id }]); }
   }
   for (const [, s] of l.sort((a, b) => a[0] - b[0])) if (plotFree(w, s)) return s; return null;
@@ -118,12 +118,12 @@ export class YardRun {
   constructor(readonly o: YardOptions) {
     const s = o.site ?? findYard(o.world, YARD_AT.x, YARD_AT.y); if (!s) throw new Error('no plot for the yard'); this.site = s; this.test = o.test; this.tasks = ORDER.filter(k => o.tasks.includes(k)); if (!this.tasks.length) throw new Error('no yard task'); const c = o.drive.car.spec; this.layout = layoutYard(c); this.rng = (o.seed ?? 7) % 233280;
     o.world.overlay = (x, y) => { const [a, b] = toLocal(s, x, y); return Math.abs(a) > L2 || Math.abs(b) > W2 ? null : s.z + hillAt(a, b); };
-    this.boxes = this.layout.blocks.map(b => { const [x, y] = toWorld(s, b.x, b.y); return { x, y, h: s.h + (b.h ?? 0), l: b.l, w: b.w }; }); o.drive.touch = v => this.solid(v); for (let a = -L2 + 5; a < L2; a += 10) for (let b = -W2 + 4.6; b < W2; b += 9.16) { const [x, y] = toWorld(s, a, b); o.world.parked.keepClear(x, y, 7); }
+    this.boxes = this.layout.blocks.map(b => { const [x, y] = toWorld(s, b.x, b.y); return { x, y, h: s.h + (b.h ?? 0), l: b.l, w: b.w }; }); o.drive.touch = v => this.solid(v); o.drive.solids = () => [...this.boxes.map(b => ({ x: b.x, y: b.y, h: b.h, len: b.l, wid: b.w })), ...this.layout.cones.filter(q => !q.down).map(q => { const [x, y] = toWorld(s, q.x, q.y); return { x, y, h: 0, len: CONE_R * 2, wid: CONE_R * 2 }; })]; for (let a = -L2 + 5; a < L2; a += 10) for (let b = -W2 + 4.6; b < W2; b += 9.16) { const [x, y] = toWorld(s, a, b); o.world.parked.keepClear(x, y, 7); }
     this.place(); this.begin();
   }
   get task() { return this.tasks[this.i]; }
   get area() { return this.layout.areas[this.task]; }
-  dispose() { this.o.world.overlay = null; this.o.drive.touch = null; this.o.drive.noReverse = this.o.drive.still = false; this.o.world.parked.release(); }
+  dispose() { this.o.world.overlay = null; this.o.drive.touch = this.o.drive.solids = null; this.o.drive.noReverse = this.o.drive.still = false; this.o.world.parked.release(); }
   /** Back to the blue box with a fresh try. A test has one try. */
   retry() { if (this.test || this.result) return; this.tries++; this.place(); this.begin(); this.events.push({ t: 'reset' }); }
 

@@ -2,6 +2,8 @@ import earcut from 'earcut';
 import { EF, type Edge, type Tile, type Building } from '../core/types';
 import { laneCentre, terrainAt } from '../core/world';
 import { paints } from '../core/mesh-paint';
+import { deckAt, sandy } from '../core/roadside';
+import { grown } from '../core/tapers';
 
 /** Plain buffers. Built in a worker, uploaded on the main thread. x east, y up, z south, relative to the tile corner. */
 export interface Geo { pos: Float32Array; nor?: Float32Array; idx: Uint32Array; attrs: Record<string, { size: number; data: Float32Array }>; box: [number, number, number, number, number, number] }
@@ -73,52 +75,58 @@ const norm = (x: number, y: number): [number, number] => { const l = Math.hypot(
 
 export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | null = null): TileMeshes {
   const H = new HeightField(t);
-  const road = new Builder({ aRoad: 4, aLane: 4, aMisc: 4 }), wall = new Builder({ aWall: 2 }), decal = new Builder({ uv: 2 });
+  const road = new Builder({ aRoad: 4, aLane: 4, aMisc: 4 }), wall = new Builder({ aWall: 3 }) /* kind, metres along the road, height over the road or offset from its middle */, decal = new Builder({ uv: 2 });
   const sigEdge = new Map<string, number>(); for (const s of t.signals) for (const a of s.ap) sigEdge.set(a.edge + '_' + a.dir, a.s);
 
   const edgeCells = new Map<number, Edge[]>();
   for (const e of t.edges) { const s = new Set<number>(); for (let i = 1; i < e.x.length; i++) for (let a = Math.floor((Math.min(e.x[i], e.x[i - 1]) - t.ox - e.hw) / 50); a <= Math.floor((Math.max(e.x[i], e.x[i - 1]) - t.ox + e.hw) / 50); a++) for (let b = Math.floor((Math.min(e.y[i], e.y[i - 1]) - t.oy - e.hw) / 50); b <= Math.floor((Math.max(e.y[i], e.y[i - 1]) - t.oy + e.hw) / 50); b++) s.add(a * 100 + b); for (const k of s) (edgeCells.get(k) ?? edgeCells.set(k, []).get(k)!).push(e); }
 
   for (const e of t.edges) {
-    const st = stations(e, t, 14), W = e.hw, base = road.count, unp = e.flags & EF.UNPAVED ? 1 : 0;
+    const st = stations(e, t, 14), under = new Set<Station>(), W = e.hw, base = road.count, unp = e.flags & EF.UNPAVED ? 1 : 0;
     // Lower classes sit a hair lower so a main road covers a side road at the junction.
     const lift = .03 - e.cls * .003 - (e.flags & EF.LINK ? .002 : 0);
     const lit = e.cls <= 8 && !(e.flags & (EF.TUNNEL | EF.UNPAVED)) ? (e.id * 7 % 20) + 6 : -1;
     const zAt = (q: Station, lat: number) => { const c = terrainAt(t, q.x, q.y), w = Math.min(1, Math.abs(q.o) / .5), x = q.x + q.ty * lat, y = q.y - q.tx * lat; return (w >= 1 ? c : c * w + terrainAt(t, x, y) * (1 - w)) + q.o + lift; };
     const paint = paints(e) ? 1 : 0, flags = (e.flags & EF.ONEWAY ? 1 : 0) + (paint ? 2 : 0) + (unp ? 4 : 0) + (e.cls <= 1 ? 8 : 0) + (sigEdge.has(e.id + '_1') ? 16 : 0) + (sigEdge.has(e.id + '_-1') ? 32 : 0) + (e.flags & EF.TUNNEL ? 64 : 0) + (e.cls >= 8 ? 128 : 0);
-    for (const q of st) for (const lat of [-W, W]) {
+    // Pieces of a motorway reach under each other at a joint, where their ends are not quite parallel.
+    if (e.cls < 2 && st.length > 1) for (const [q, d] of [[st[0], -.4], [st[st.length - 1], .4]] as const) if (!(d < 0 ? e.trimA : e.trimB)) { const r = { ...q, x: q.x + q.tx * d, y: q.y + q.ty * d, s: q.s + d }; under.add(r); if (d < 0) st.unshift(r); else st.push(r); }
+    // Where the road opens on the right it needs a seam in the middle, because the shader reads the width of each side.
+    const open = !!e.grow && (e.grow[0] > 0 || e.grow[2] > 0), cols = open ? 4 : 2;
+    for (const q of st) for (const [lat, H] of open ? [[-W, W], [0, W], [0, W + grown(e, q.s)], [W + grown(e, q.s), W + grown(e, q.s)]] : [[-W, W], [W, W]]) {
       const L = lat * q.k + Math.sign(lat) * .05; // The overlap closes hairlines between neighbours.
-      road.v(q.x + q.ty * L, zAt(q, L), -(q.y - q.tx * L), 0, 1, 0, { aRoad: [lat, q.s, e.len, W], aLane: [e.lf, e.lb, e.lw, flags], aMisc: [e.trimA, e.trimB, lit, e.id % 97] });
+      road.v(q.x + q.ty * L, zAt(q, L) - (under.has(q) ? .008 : 0), -(q.y - q.tx * L), 0, 1, 0, { aRoad: [lat, q.s, e.len, H], aLane: [e.lf, e.lb, e.lw, flags], aMisc: [e.trimA, e.trimB, lit, e.id % 97] });
     }
-    for (let i = 0; i < st.length - 1; i++) { const a = base + i * 2; road.quad(a, a + 1, a + 3, a + 2); }
+    for (let i = 0; i < st.length - 1; i++) for (let c = 0; c < cols; c += 2) { const a = base + i * cols + c; road.quad(a, a + 1, a + cols + 1, a + cols); }
     if (e.o.some(v => Math.abs(v) > .3) || e.flags & EF.TUNNEL) structure(e, st, W, zAt);
     if (e.cls <= 7 && !unp) paintDecals(e);
   }
 
   function structure(e: Edge, st: Station[], W: number, zAt: (q: Station, l: number) => number) {
-    const tun = !!(e.flags & (EF.TUNNEL | EF.COVERED)), hR = 5.6;
+    const tint = sandy(e) ? .2 : 0, Ws = (q: Station, side: number) => side > 0 ? W + grown(e, q.s) : W, tun = !!(e.flags & (EF.TUNNEL | EF.COVERED)), hR = 5.6, inside = Math.hypot(e.x[0] + 1100, e.y[0] + 1700) < 600 ? 2.3 : 2; // the tunnel at the Trade Centre has a painted wall
     /** A tunnel roof stays under the ground above it where 4.5 m of air remain. */ const roofAt = (z: number, x: number, y: number) => Math.max(z + 4.5, Math.min(z + hR, terrainAt(t, x, y) - .15));
     for (const side of [-1, 1]) {
       for (let i = 0; i < st.length - 1; i++) {
         const a = st[i], b = st[i + 1], up = Math.max(a.o, b.o), dn = Math.min(a.o, b.o);
         if (up < .3 && dn > -.3) continue;
-        const L0 = side * (W + .02) * a.k, L1 = side * (W + .02) * b.k, x0 = a.x + a.ty * L0, y0 = a.y - a.tx * L0, x1 = b.x + b.ty * L1, y1 = b.y - b.tx * L1, z0 = zAt(a, L0), z1 = zAt(b, L1), g0 = terrainAt(t, x0, y0), g1 = terrainAt(t, x1, y1);
+        const L0 = side * (Ws(a, side) + .02) * a.k, L1 = side * (Ws(b, side) + .02) * b.k, x0 = a.x + a.ty * L0, y0 = a.y - a.tx * L0, x1 = b.x + b.ty * L1, y1 = b.y - b.tx * L1, z0 = zAt(a, L0), z1 = zAt(b, L1), g0 = terrainAt(t, x0, y0), g1 = terrainAt(t, x1, y1);
         // Skip barriers where another road joins at the same height.
         if (joins(e, (x0 + x1) / 2 + a.ty * side * .8, (y0 + y1) / 2 - a.tx * side * .8, (a.o + b.o) / 2)) continue;
         const nx = a.ty * side, nz = a.tx * side, th = .35, k = (n: number) => [n, a.s];
         const face = (X0: number, Y0: number, X1: number, Y1: number, lo0: number, lo1: number, hi0: number, hi1: number, sx: number, kind: number) => {
-          const n = [nx * sx, 0, nz * sx], v = wall.count; const F = (x: number, z: number, y: number, s: number) => wall.v(x, z, -y, n[0], n[1], n[2], { aWall: [kind, s] });
-          F(X0, lo0, Y0, a.s); F(X1, lo1, Y1, b.s); F(X1, hi1, Y1, b.s); F(X0, hi0, Y0, a.s);
+          const n = [nx * sx, 0, nz * sx], v = wall.count; const F = (x: number, z: number, y: number, s: number, h: number) => wall.v(x, z, -y, n[0], n[1], n[2], { aWall: [kind > 3.5 ? kind + tint : kind, s, z - h] });
+          F(X0, lo0, Y0, a.s, z0); F(X1, lo1, Y1, b.s, z1); F(X1, hi1, Y1, b.s, z1); F(X0, hi0, Y0, a.s, z0);
           if (side * sx > 0) wall.quad(v, v + 1, v + 2, v + 3); else wall.quad(v + 1, v, v + 3, v + 2);
         };
         const ox0 = x0 + nx * th, oy0 = y0 - nz * th, ox1 = x1 + nx * th, oy1 = y1 - nz * th; void k;
         if (dn <= -.3 && (tun || up <= .3)) {
           const top0 = tun ? roofAt(z0, x0, y0) : g0 + .9, top1 = tun ? roofAt(z1, x1, y1) : g1 + .9;
-          face(x0, y0, x1, y1, z0 - .1, z1 - .1, top0, top1, -1, tun ? 2 : 1);
+          face(x0, y0, x1, y1, z0 - .1, z1 - .1, top0, top1, -1, tun ? inside : 1);
           if (!tun) { face(ox0, oy0, ox1, oy1, g0 - .3, g1 - .3, top0, top1, 1, 1); cap(x0, y0, x1, y1, ox0, oy0, ox1, oy1, top0, top1, side, a.s); }
         } else if (up >= .3) {
-          const h = .95, ground = up < 4.2 && !(e.flags & EF.BRIDGE && e.lev > 0 && up > 3), lo0 = ground ? g0 - .4 : z0 - 1.3, lo1 = ground ? g1 - .4 : z1 - 1.3;
-          face(x0, y0, x1, y1, z0 - .05, z1 - .05, z0 + h, z1 + h, -1, 0); face(ox0, oy0, ox1, oy1, lo0, lo1, z0 + h, z1 + h, 1, ground ? 1 : 0); cap(x0, y0, x1, y1, ox0, oy0, ox1, oy1, z0 + h, z1 + h, side, a.s);
+          const h = .95, ground = up < 4.2 && !(e.flags & EF.BRIDGE && e.lev > 0 && up > 3), lo0 = g0 - .4, lo1 = g1 - .4;
+          // The wall towards the traffic is the precast barrier of src/render/roadside.ts. Here is its back, with ribs, and the edge of the deck.
+          const out = (q: Station, d: number) => { const L = side * (Ws(q, side) + d) * q.k; return [q.x + q.ty * L, q.y - q.tx * L]; }, [ax, ay] = out(a, .66), [bx, by] = out(b, .66), [cx, cy] = out(a, .4), [dx, dy] = out(b, .4);
+          face(ax, ay, bx, by, z0 - .05, z1 - .05, z0 + h, z1 + h, 1, ground ? 0 : 5); cap(cx, cy, dx, dy, ax, ay, bx, by, z0 + h, z1 + h, side, a.s); face(cx, cy, dx, dy, z0 + .2, z1 + .2, z0 + h, z1 + h, -1, 4); face(ax, ay, bx, by, ground ? lo0 : z0 - .4, ground ? lo1 : z1 - .4, z0 - .05, z1 - .05, 1, ground && e.cls > 1 && !(e.flags & EF.LINK) ? 1 : 4);
         }
       }
     }
@@ -126,26 +134,18 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
     for (let i = 0; i < st.length - 1; i++) {
       const a = st[i], b = st[i + 1], deck = Math.min(a.o, b.o) > 3; if (!deck && !tun) continue;
       if (tun && !deck && Math.max(a.o, b.o) > -2) continue;
-      const v = wall.count, off = deck ? -1.3 : hR, ny = -1;
-      for (const [q, s] of [[a, -1], [a, 1], [b, 1], [b, -1]] as [Station, number][]) { const L = s * (W + .35) * q.k, X = q.x + q.ty * L, Y = q.y - q.tx * L, z = zAt(q, 0); wall.v(X, deck ? z + off : roofAt(z, X, Y), -Y, 0, ny, 0, { aWall: [deck ? 0 : 2, q.s] }); }
-      wall.quad(v, v + 3, v + 2, v + 1);
+      if (deck) {
+        // Box girder: thin edges, sides that curve in, a flat belly. All edges are shared, so the light runs over it without a seam.
+        const cut = Math.min(2, W * .3), prof = (D: number) => [[W + .66, -.4], [W - cut * .35, -.40 - (D - .4) * .2], [W - cut * .8, -.4 - (D - .4) * .5], [W - cut, -D]], N = [[.12, -1], [.3, -.95], [.92, -.4], [.7, -.7]], round = (D: number) => { const P = prof(D); return [...P.map(([l, z], j) => [l, z, N[j][0], N[j][1]]), [W - cut, -D, 0, -1], ...[...P.map(([l, z], j) => [-l, z, -N[j][0], N[j][1]]), [-(W - cut), -D, 0, -1]].reverse()]; }, v = wall.count, n = 10;
+        for (const q of [a, b]) for (const [l, z, nl, nz] of round(deckAt(q.o))) { const L = (l > 0 ? l + Ws(q, 1) - W : l) * q.k; wall.v(q.x + q.ty * L, zAt(q, 0) + z, -(q.y - q.tx * L), q.ty * nl, nz, q.tx * nl, { aWall: [4 + tint, q.s, 0] }); }
+        for (let j = 0; j + 1 < n; j++) { wall.quad(v + j, v + j + 1, v + n + j + 1, v + n + j); } continue;
+      }
+      // The ceiling in two halves, each with the distance from its wall, where the row of lamps hangs.
+      for (const side of [-1, 1]) { const v = wall.count; for (const [q, m] of [[a, 1], [a, 0], [b, 0], [b, 1]] as [Station, number][]) { const L = m * side * (Ws(q, side) + .35) * q.k, X = q.x + q.ty * L, Y = q.y - q.tx * L, z = zAt(q, 0); wall.v(X, roofAt(z, X, Y), -Y, 0, -1, 0, { aWall: [2, q.s, m ? 0 : Ws(q, side) + .35] }); } if (side < 0) wall.quad(v, v + 3, v + 2, v + 1); else wall.quad(v, v + 1, v + 2, v + 3); }
     }
-    // Piers under long decks
-    if (e.lev > 0) for (let s = 14; s < e.len - 8; s += 32) {
-      const q = st.reduce((p, c) => Math.abs(c.s - s) < Math.abs(p.s - s) ? c : p); if (q.o < 4.5) continue;
-      if (blocked(q.x, q.y, e, q.o)) continue;
-      const g = terrainAt(t, q.x, q.y) - .5, z = zAt(q, 0) - 1.25, r = Math.min(1.1, W * .22), hw = W * .7;
-      box(q.x, q.y, q.tx, q.ty, r, r, g, z - .9); box(q.x, q.y, q.tx, q.ty, .8, hw, z - 1, z);
-    }
-  }
-  function box(cx: number, cy: number, tx: number, ty: number, a: number, b: number, lo: number, hi: number) {
-    const c = [[a, b], [-a, b], [-a, -b], [a, -b]].map(([u, v]) => [cx + tx * u + ty * v, cy + ty * u - tx * v]);
-    for (let i = 0; i < 4; i++) { const p = c[i], q = c[(i + 1) % 4], n = norm(p[0] + q[0] - 2 * cx, p[1] + q[1] - 2 * cy), v = wall.count, at = { aWall: [0, 0] };
-      wall.v(p[0], lo, -p[1], n[0], 0, -n[1], at); wall.v(q[0], lo, -q[1], n[0], 0, -n[1], at); wall.v(q[0], hi, -q[1], n[0], 0, -n[1], at); wall.v(p[0], hi, -p[1], n[0], 0, -n[1], at);
-      wall.i.push(v, v + 2, v + 1, v, v + 3, v + 2); }
   }
   function cap(x0: number, y0: number, x1: number, y1: number, a0: number, b0: number, a1: number, b1: number, z0: number, z1: number, side: number, s: number) {
-    const v = wall.count, at = { aWall: [0, s] }; wall.v(x0, z0, -y0, 0, 1, 0, at); wall.v(x1, z1, -y1, 0, 1, 0, at); wall.v(a1, z1, -b1, 0, 1, 0, at); wall.v(a0, z0, -b0, 0, 1, 0, at);
+    const v = wall.count, at = { aWall: [4, s, 0] }; wall.v(x0, z0, -y0, 0, 1, 0, at); wall.v(x1, z1, -y1, 0, 1, 0, at); wall.v(a1, z1, -b1, 0, 1, 0, at); wall.v(a0, z0, -b0, 0, 1, 0, at);
     if (side > 0) wall.quad(v, v + 3, v + 2, v + 1); else wall.quad(v, v + 1, v + 2, v + 3);
   }
   function hits(x: number, y: number, self: Edge, f: (e: Edge, o: number) => boolean): boolean {
@@ -158,7 +158,6 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
     return false;
   }
   function joins(self: Edge, x: number, y: number, o: number) { return hits(x, y, self, (_, q) => Math.abs(q - o) < 1.5); }
-  function blocked(x: number, y: number, self: Edge, o: number) { return hits(x, y, self, (_, q) => q < o - 2); }
 
   function paintDecals(e: Edge) {
     const put = (dir: 1 | -1, s: number, lat: number, len: number, w: number, tile: number, flip = false) => {
@@ -193,7 +192,16 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
         walk.v(x0, z0 - .1, -y0, d[1], 0, d[0], at); walk.v(x1, z1 - .1, -y1, d[1], 0, d[0], at); walk.v(x1, z1 + lift, -y1, d[1], 0, d[0], at); walk.v(x0, z0 + lift, -y0, d[1], 0, d[0], at); walk.quad(v, v + 1, v + 2, v + 3); } }
   };
   for (const f of t.fillets) slab(f, 2, .012, false);
+  /** Paving laid on the ground of one outline, in cells that follow the terrain. */
+  const stone = (r: Float32Array) => {
+    const cs = 1000 / (t.hn - 1), S = cs / Math.max(1, Math.round(cs / 6)); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let i = 0; i < r.length; i += 2) { x0 = Math.min(x0, r[i]); x1 = Math.max(x1, r[i]); y0 = Math.min(y0, r[i + 1]); y1 = Math.max(y1, r[i + 1]); }
+    const cut = (p: number[], k: 0 | 1, at: number, s: 1 | -1) => { const o: number[] = []; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) { const a = (p[j + k] - at) * s, b = (p[i + k] - at) * s; if (a >= 0 !== b >= 0) { const u = a / (a - b); o.push(p[j] + (p[i] - p[j]) * u, p[j + 1] + (p[i + 1] - p[j + 1]) * u); } if (b >= 0) o.push(p[i], p[i + 1]); } return o; };
+    for (let j = Math.floor(y0 / S); j * S < y1; j++) { const row = cut(cut([...r], 1, j * S, 1), 1, (j + 1) * S, -1); if (row.length < 6) continue; for (let i = Math.floor(x0 / S); i * S < x1; i++) {
+      const p = cut(cut(row, 0, i * S, 1), 0, (i + 1) * S, -1); if (p.length < 6) continue; const tri = earcut(p), b = walk.count; for (let k = 0; k < p.length; k += 2) walk.v(p[k], terrainAt(t, p[k], p[k + 1]) - GROUND_DROP + .03, -p[k + 1], 0, 1, 0, { aKind: [5] });
+      for (let k = 0; k < tri.length; k += 3) { const [a, c, d] = [tri[k], tri[k + 1], tri[k + 2]], cr = (p[c * 2] - p[a * 2]) * (p[d * 2 + 1] - p[a * 2 + 1]) - (p[d * 2] - p[a * 2]) * (p[c * 2 + 1] - p[a * 2 + 1]); if (cr > 0) walk.i.push(b + a, b + c, b + d); else walk.i.push(b + a, b + d, b + c); } } }
+  };
   for (const s of t.sidewalks) slab(s, 0, KERB, true);
+  if (detail > 0) for (const g of t.ground) if (g.k === 3 && STONE.some(([, x, y]) => x > t.ox && y > t.oy && x < t.ox + 1000 && y < t.oy + 1000 && inPoly(g.rings[0], x - t.ox, y - t.oy))) stone(g.rings[0]);
   for (const m of t.medians) slab(m, 1, KERB, true);
 
   // Terrain
@@ -208,7 +216,7 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
     const { o, h } = flatten(w.rings), tri = earcut(o, h), b = water.count; for (let i = 0; i < o.length; i += 2) water.v(o[i], w.z, -o[i + 1], 0, 1, 0, { aW: [0] }); for (const i of tri) water.i.push(b + i);
     for (let ri = 0; ri < w.rings.length; ri++) { const r = w.rings[ri]; for (let i = 0; i < r.length; i += 2) { const c = (i + 2) % r.length, x0 = r[i], y0 = r[i + 1], x1 = r[c], y1 = r[c + 1];
       if ((x0 < .2 && x1 < .2) || (y0 < .2 && y1 < .2) || (x0 > 999.8 && x1 > 999.8) || (y0 > 999.8 && y1 > 999.8)) continue;
-      const d = norm(x1 - x0, y1 - y0), v = wall.count, at = { aWall: [3, w.z] }; wall.v(x0, w.z - .6, -y0, -d[1], 0, -d[0], at); wall.v(x1, w.z - .6, -y1, -d[1], 0, -d[0], at); wall.v(x1, G(x1, y1), -y1, -d[1], 0, -d[0], at); wall.v(x0, G(x0, y0), -y0, -d[1], 0, -d[0], at); wall.i.push(v, v + 1, v + 2, v, v + 2, v + 3, v, v + 2, v + 1, v, v + 3, v + 2); } }
+      const d = norm(x1 - x0, y1 - y0), v = wall.count, at = { aWall: [3, w.z, 0] }; wall.v(x0, w.z - .6, -y0, -d[1], 0, -d[0], at); wall.v(x1, w.z - .6, -y1, -d[1], 0, -d[0], at); wall.v(x1, G(x1, y1), -y1, -d[1], 0, -d[0], at); wall.v(x0, G(x0, y0), -y0, -d[1], 0, -d[0], at); wall.i.push(v, v + 1, v + 2, v, v + 2, v + 3, v, v + 2, v + 1, v, v + 3, v + 2); } }
   }
   fixWinding(water);
 
@@ -239,7 +247,7 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
         const x0 = r[a], y0 = r[a + 1], x1 = r[c], y1 = r[c + 1], l = Math.hypot(x1 - x0, y1 - y0); if (l < .05) continue;
         const nx = (y1 - y0) / l, nz = (x1 - x0) / l, v = b.count;
         const V = (x: number, y: number, z: number, U: number) => b.v(x, z, -y, nx, 0, nz, { aFace: [U, z - z0, l, hgt], aB: [kind, seed / 65536, inferred, 0], aRoof });
-        V(x0, y0, z0 - 1, 0); V(x1, y1, z0 - 1, l); V(x1, y1, zt, l); V(x0, y0, zt, 0); b.quad(v, v + 1, v + 2, v + 3); if (para && l > .5) coping(b, r, a, c, ccw, nx, nz, l, zt, z1, hgt, kind, seed, inferred, aRoof); u += l; if (bal) out.wall(bal, x0, y0, x1, y1, l, z0, hgt);
+        V(x0, y0, z0 - 1, 0); V(x1, y1, z0 - 1, l); V(x1, y1, zt, l); V(x0, y0, zt, 0); b.quad(v, v + 1, v + 2, v + 3); if (para && l > .5) coping(b, r, a, c, ccw, nx, nz, l, zt, z1, hgt, kind, seed, inferred, aRoof); u += l; if (bal) out.wall(bal, x0, y0, x1, y1, l, z0, hgt, inferred % 4 < 2);
       }
     }
     const o0 = rings[0];
@@ -266,13 +274,13 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
 
 const inPoly = (r: ArrayLike<number>, x: number, y: number) => { let c = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > y !== r[j + 1] > y && x < (r[j] - r[i]) * (y - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; return c; };
 const fr = (v: number) => v - Math.floor(v), mixN = (a: number, b: number, t: number) => a + (b - a) * t;
-interface BalStyle { s: number; bay: number; min: number; fh: number; type: number; rgb: number[] }
+interface BalStyle { s: number; bay: number; min: number; fh: number; type: number; rgb: number[]; /** a row of shops stands below: their boards reach to 4.1 m, so the first floor has no balcony */ shops: boolean }
 /** The same choice the facade shader makes, so slab and railing stand in front of the recess it draws. */
 export function balconies(kind: number, s: number, H: number): BalStyle | null {
   if (kind === 1 || kind === 3 || kind === 5 || kind === 8 || kind === 10 || kind >= 12 || H < 6) return null; const r1 = fr(s * 17.31), r2 = fr(s * 91.7), r3 = fr(s * 313.1), r4 = fr(s * 733.7);
   if ((kind === 2 && (H > 16 || r4 > .55)) || (kind === 6 && H > 50 && r4 > .3) || (H > 85 && r4 > .38)) return null; const tower = H > 42, style = tower ? .2 + .55 * r2 : r2; if (style < .3 || style > .8) return null;
   const c = r3 < .24 ? [.62, .60, .545] : r3 < .52 ? [.58, .50, .385] : r3 < .74 ? [.55, .44, .315] : r3 < .9 ? [.50, .485, .455] : [.46, .315, .235];
-  return { s, bay: mixN(2.9, 4.1, r1), min: tower ? .25 : .45, fh: kind === 4 ? 4.8 : 3.3, type: r3 < .4 ? 0 : r3 < .75 ? 1 : 2, rgb: c.map(v => v * (.88 + .2 * r1) * 1.05) };
+  return { s, bay: mixN(2.9, 4.1, r1), min: tower ? .25 : .45, fh: kind === 4 ? 4.8 : 3.3, type: r3 < .4 ? 0 : r3 < .75 ? 1 : 2, rgb: c.map(v => v * (.88 + .2 * r1) * 1.05), shops: (kind === 0 || kind === 6 || kind === 7) && H > 8 && H < 70 };
 }
 /** Places of the outdoor units on the walls, the same choice as in facade.ts. The function returned takes the wall length and calls back with the metres along the wall and the height. */
 export function wallUnits(kind: number, s: number, H: number): ((L: number, f: (u: number, h: number) => void) => void) | null {
@@ -284,14 +292,14 @@ export function wallUnits(kind: number, s: number, H: number): ((L: number, f: (
 class BalconyList {
   private cells = new Map<number, { m: number[]; c: number[]; t: number[]; lo: number; hi: number }>(); private grid = new Map<number, Building[]>();
   constructor(t: Tile) { for (const b of t.buildings) for (let a = Math.floor((b.minx - 2) / 50); a <= Math.floor((b.maxx + 2) / 50); a++) for (let c = Math.floor((b.miny - 2) / 50); c <= Math.floor((b.maxy + 2) / 50); c++) (this.grid.get(a * 100 + c) ?? this.grid.set(a * 100 + c, []).get(a * 100 + c)!).push(b); }
-  wall(q: BalStyle, x0: number, y0: number, x1: number, y1: number, L: number, z0: number, H: number) {
+  wall(q: BalStyle, x0: number, y0: number, x1: number, y1: number, L: number, z0: number, H: number, ground: boolean) {
     const n = Math.max(1, Math.floor(L / q.bay + .3)), w = L / n; if (w < 2.4) return; const dx = (x1 - x0) / L, dy = (y1 - y0) / L, nx = dy, ny = -dx, seed = fr(q.s * 97);
     // No balcony where a neighbour stands against the wall.
     for (const u of [.2, .5, .8]) { const X = x0 + dx * L * u + nx * 1.6, Y = y0 + dy * L * u + ny * 1.6; for (const b of this.grid.get(Math.floor(X / 50) * 100 + Math.floor(Y / 50)) ?? []) if (X > b.minx && X < b.maxx && Y > b.miny && Y < b.maxy && inPoly(b.rings[0], X, Y)) return; }
     for (let i = 0; i < n; i++) if (fr(i * .618034 + seed) >= q.min) {
       const x = x0 + dx * w * (i + .5), y = y0 + dy * w * (i + .5), k = Math.min(3, Math.max(0, Math.floor(x / 250))) * 4 + Math.min(3, Math.max(0, Math.floor(y / 250))), c = this.cells.get(k) ?? this.cells.set(k, { m: [], c: [], t: [], lo: 1e9, hi: -1e9 }).get(k)!;
       // Unit model: x along the wall, y up, z out of the wall.
-      for (let f = 1; f * q.fh + q.fh * .6 < H - 1; f++) { const z = z0 + f * q.fh; c.m.push(dx * w * .96, 0, -dy * w * .96, 0, 0, 1, 0, 0, nx, 0, -ny, 0, x, z, -y, 1); c.c.push(...q.rgb); c.t.push(q.type); c.lo = Math.min(c.lo, z); c.hi = Math.max(c.hi, z); }
+      for (let f = q.shops && ground && L > 7 ? 2 : 1; f * q.fh + q.fh * .6 < H - 1; f++) { const z = z0 + f * q.fh; c.m.push(dx * w * .96, 0, -dy * w * .96, 0, 0, 1, 0, 0, nx, 0, -ny, 0, x, z, -y, 1); c.c.push(...q.rgb); c.t.push(q.type); c.lo = Math.min(c.lo, z); c.hi = Math.max(c.hi, z); }
     }
   }
   done(): Balconies[] { return [...this.cells].map(([k, c]) => { const x = Math.floor(k / 4) * 250 + 125, y = (c.lo + c.hi) / 2, z = -(k % 4 * 250 + 125); let r = 0; for (let i = 12; i < c.m.length; i += 16) r = Math.max(r, Math.hypot(c.m[i] - x, c.m[i + 1] - y, c.m[i + 2] - z)); return { x, y, z, r: r + 3, m: Float32Array.from(c.m), c: Float32Array.from(c.c), t: Float32Array.from(c.t) }; }); }
@@ -319,15 +327,22 @@ export function arrowTile(l: string[]): number {
 }
 /** Ground cover painted into one texture per tile. */
 export function paintSplat(t: Tile, size: number, green: Uint8Array | null = null): ImageBitmap | null {
+/** A bed or a ring of lawn under 8 m wide. The satellite sees 10 m, so it cannot tell that such a strip is dry. */
+const slim = (r: Float32Array) => { let a = 0, l = 0; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) { a += r[j] * r[i + 1] - r[i] * r[j + 1]; l += Math.hypot(r[i] - r[j], r[i + 1] - r[j + 1]); } return Math.abs(a) < 8 * l; };
   if (typeof OffscreenCanvas === 'undefined') return null;
   const c = new OffscreenCanvas(size, size), g = c.getContext('2d')!, k = size / 1000, dense = t.buildings.length > 120;
   g.fillStyle = dense ? '#a9a59b' : '#cfae7c'; g.fillRect(0, 0, size, size);
-  for (const p of t.ground) { g.fillStyle = GROUND[p.k] ?? '#c2a679'; g.beginPath(); for (const r of p.rings) { for (let i = 0; i < r.length; i += 2) i ? g.lineTo(r[i] * k, size - r[i + 1] * k) : g.moveTo(r[0] * k, size - r[1] * k); g.closePath(); } g.fill('evenodd'); }
+  const cover = (p: Tile['ground'][number]) => { g.fillStyle = GROUND[p.k] ?? '#c2a679'; g.beginPath(); for (const r of p.rings) { for (let i = 0; i < r.length; i += 2) i ? g.lineTo(r[i] * k, size - r[i + 1] * k) : g.moveTo(r[0] * k, size - r[1] * k); g.closePath(); } g.fill('evenodd'); }; t.ground.forEach(cover);
+  // The verge of a motorway and the ground under its ramps is sand and gravel on the pictures, not paving. Mapped car parks, pitches, parks and water stay.
+  g.strokeStyle = '#c9ab7d'; g.lineCap = 'butt'; g.lineJoin = 'round'; for (const e of t.edges) if (e.cls < 2 && !(e.flags & (EF.TUNNEL | EF.COVERED))) { g.lineWidth = 2 * (e.hw + 9) * k; g.beginPath(); for (let i = 0; i < e.x.length; i++) i ? g.lineTo((e.x[i] - t.ox) * k, size - (e.y[i] - t.oy) * k) : g.moveTo((e.x[0] - t.ox) * k, size - (e.y[0] - t.oy) * k); g.stroke(); }
+  for (const p of t.ground) if (VERGE.has(p.k)) cover(p);
   // What the satellite measured goes over the labels of the map: first parks without green get dry, then lawns get green. The blades of grass read the same mask.
+  // Cars wear the plots between the houses down to sand, see plotLayout.ts. No other ground is as yellow as this, the shader knows the sand lots by it.
+  const sand = t.street?.plots?.sand; if (sand) { const q = new OffscreenCanvas(250, 250), h = q.getContext('2d')!, im = h.createImageData(250, 250); for (let j = 0; j < 250; j++) for (let i = 0; i < 250; i++) im.data.set([216, 164, 92, sand[j * 250 + i] * 255], ((249 - j) * 250 + i) * 4); h.putImageData(im, 0, 0); g.drawImage(q, 0, 0, size, size); t.street!.plots!.sand = undefined; }
   const picture = (n: number, rgb: number[], alpha: (i: number, j: number) => number) => { const q = new OffscreenCanvas(n, n), h = q.getContext('2d')!, im = h.createImageData(n, n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const o = (j * n + i) * 4; im.data[o] = rgb[0]; im.data[o + 1] = rgb[1]; im.data[o + 2] = rgb[2]; im.data[o + 3] = alpha(i, j) * 255; } h.putImageData(im, 0, 0); return q; };
   const lawn = t.street?.lawn; if (green && lawn) {
     const dry = picture(128, [196, 172, 126], (i, j) => .75 * Math.max(0, Math.min(1, (.34 - green[j * 128 + i] / 255) / .2)));
-    for (const p of t.ground) if (p.k === 1 || p.k === 13) { g.save(); g.beginPath(); for (const r of p.rings) { for (let i = 0; i < r.length; i += 2) i ? g.lineTo(r[i] * k, size - r[i + 1] * k) : g.moveTo(r[0] * k, size - r[1] * k); g.closePath(); } g.clip('evenodd'); g.drawImage(dry, 0, 0, size, size); g.restore(); }
+    for (const p of t.ground) if ((p.k === 1 || p.k === 13) && !slim(p.rings[0])) { g.save(); g.beginPath(); for (const r of p.rings) { for (let i = 0; i < r.length; i += 2) i ? g.lineTo(r[i] * k, size - r[i + 1] * k) : g.moveTo(r[0] * k, size - r[1] * k); g.closePath(); } g.clip('evenodd'); g.drawImage(dry, 0, 0, size, size); g.restore(); }
     g.drawImage(picture(500, [109, 138, 69], (i, j) => { const o = (499 - j) * 2 * 1000 + i * 2; return ((lawn[o] === 1 ? 1 : 0) + (lawn[o + 1] === 1 ? 1 : 0) + (lawn[o + 1000] === 1 ? 1 : 0) + (lawn[o + 1001] === 1 ? 1 : 0)) / 4; }), 0, 0, size, size);
   }
   // Paved aprons around buildings ground them in the scene.
@@ -335,4 +350,7 @@ export function paintSplat(t: Tile, size: number, green: Uint8Array | null = nul
   for (const b of t.buildings) if (b.h > 9) { const r = b.rings[0]; g.beginPath(); for (let i = 0; i < r.length; i += 2) i ? g.lineTo(r[i] * k, size - r[i + 1] * k) : g.moveTo(r[0] * k, size - r[1] * k); g.closePath(); g.stroke(); }
   return c.transferToImageBitmap();
 }
+/** Ground that stays beside a motorway: water, green, airport, pitch, farm, car park, golf. */ const VERGE = new Set([0, 1, 6, 7, 8, 11, 13]);
 const GROUND = ['#2d6f78', '#6d8a45', '#d9bd8b', '#aaa195', '#b8a88f', '#a59a88', '#8e8c88', '#5f8f55', '#8b8d4f', '#b39a74', '#8d7a66', '#6f7072', '#a59b67', '#6b9a48'];
+/** Quarters with lanes of sandstone: a point in the mapped ground of each. The outline is OpenStreetMap, the paving an estimate from the look of the place. */
+const STONE: readonly [string, number, number][] = [['Al Seef', 381, 2142.2], ['Al Seef east', 893.5, 1780.7], ['Al Fahidi', -37.8, 2140.6], ['Al Fahidi east', 54.8, 2130.3]];

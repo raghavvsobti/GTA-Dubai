@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { env } from './materials';
 import { maps, SETS } from './textures';
+import { plateSheet } from './plates';
 
 /** Materials for things that stand still: plants, tree pictures, street furniture, parked cars and painted bays. All follow the shared uniforms in `env`. */
 const flat = (r: number, g: number, b: number, a: number, srgb: boolean) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, a]), 1, 1); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return { value: t as THREE.Texture }; };
@@ -93,31 +94,72 @@ export function thingMaterial(): THREE.MeshStandardMaterial {
   });
 }
 
+/** Painted bars of a hatched area. They lie on the road, so they win against it at any distance. */
+export function barMaterial(): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .65, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 });
+  return build(m, 'dd-bars', '', '', {}, { color_fragment: '{float w=n1(vW.xz*3.)*.5+n1(vW.xz*11.)*.5;diffuseColor.rgb=vec3(.60,.595,.565)*mix(.62,1.,smoothstep(.2,.55,w))*(1.-.4*uWet);}', emissivemap_fragment: LAMPS });
+}
+/** The boards of building sites: three pictures of 4.8 by 2.4 m beside each other, in three colours. The developer is invented. */
+function printed() {
+  const W = 512, H = 256, c = document.createElement('canvas'); c.width = W * 3; c.height = H * 3; const g = c.getContext('2d')!, tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const draw = () => {
+    const say = (s: string, x: number, y: number, px: number, w: number, max: number) => { do g.font = `${w} ${px--}px "Readex Pro Variable", "Noto Naskh Arabic", Arial, sans-serif`; while (g.measureText(s).width > max && px > 10); g.fillText(s, x, y); };
+    [['#12555a', '#e9dcc0', '#1d7177'], ['#8d3f22', '#f3e4cc', '#a9552f'], ['#1b2c50', '#e4d3a4', '#2b4374']].forEach(([a, b, m], r) => {
+      const y = r * H; g.fillStyle = a; g.fillRect(0, y, W * 3, H); g.textAlign = 'center'; g.textBaseline = 'middle';
+      // The name with a shell and a leaf as its mark.
+      g.strokeStyle = b; g.lineWidth = 5; for (let k = -3; k <= 3; k++) { g.beginPath(); g.moveTo(92, y + 152); g.quadraticCurveTo(92 + k * 9, y + 112, 92 + k * 15, y + 92 + Math.abs(k) * 5); g.stroke(); }
+      g.fillStyle = b; say('نجم الجسر للمساكن', 318, y + 92, 48, 600, 330); say('NAJM AL JISR HOMES', 318, y + 150, 36, 600, 340); g.fillRect(150, y + 184, 336, 4);
+      // Towers and palms as a silhouette.
+      g.fillStyle = m; for (let k = 0, x = W + 14; x < W * 2 - 40; k++) { const w = 26 + k * 37 % 34, h = 60 + k * 71 % 118; g.fillRect(x, y + H - h, w, h); g.fillStyle = a; for (let q = y + H - h + 10; q < y + H - 8; q += 13) for (let z = x + 5; z < x + w - 6; z += 9) g.fillRect(z, q, 5, 7); g.fillStyle = m; x += w + 7; } g.fillStyle = b; g.fillRect(W, y + H - 12, W, 12);
+      for (const x of [W + 70, W + 250, W + 420]) { g.fillRect(x - 2, y + H - 62, 5, 52); g.lineWidth = 4; for (let k = -3; k <= 3; k++) { g.beginPath(); g.moveTo(x, y + H - 60); g.quadraticCurveTo(x + k * 7, y + H - 82 + Math.abs(k) * 3, x + k * 10, y + H - 66 + Math.abs(k) * 7); g.stroke(); } }
+      g.fillStyle = b; say('منازل جديدة', W * 2.5, y + 88, 62, 600, 420); say('NEW HOMES', W * 2.5, y + 156, 54, 500, 420); g.fillStyle = m; g.fillRect(W * 2 + 20, y + 18, 8, H - 36); g.fillRect(W * 3 - 28, y + 18, 8, H - 36);
+    }); tex.needsUpdate = true;
+  };
+  draw(); void Promise.all([500, 600].map(w => document.fonts?.load(`${w} 40px "Readex Pro Variable"`, 'Aأ5'))).then(draw, () => {}); return tex;
+}
+/** Hoarding round a building site: ribbed sheet metal in the colour of the instance, dust at the foot, galvanised posts and concrete feet. */
+export function hoardingMaterial(): THREE.MeshStandardMaterial {
+  const uPrint = { value: printed() };
+  return build(new THREE.MeshStandardMaterial({ roughness: .55, metalness: .1 }), 'dd-hoarding', 'attribute float aKind;varying float vK;varying vec3 vP,vN;\n', 'varying float vK;varying vec3 vP,vN;uniform sampler2D uPrint;\n', { begin_vertex: 'vK=aKind;vP=position;vN=normal;' }, {
+    color_fragment: '{float w=n1(vec2(vP.x+vW.x*.3,vP.y)*1.7),f=fwidth(vP.x),r=mix(1.,.86+.14*sin(vP.x*41.9),smoothstep(.09,.03,f));if(vK<.5&&diffuseColor.r<-.5){float n=floor(-diffuseColor.r-.5);vec2 q=vec2(.5-vP.x/4.84,vP.y/2.4),k=vec2(mod(n,3.),floor(n/3.));diffuseColor.rgb=(vN.z<-.5?textureGrad(uPrint,(vec2(k.x,2.-k.y)+clamp(q,.004,.996))/3.,dFdx(vP.xy)*vec2(.0689,.1389),dFdy(vP.xy)*vec2(.0689,.1389)).rgb:vec3(.62,.61,.58)*r)*(.90+.14*w)*mix(1.,r,.35);}else if(vK<.5)diffuseColor.rgb*=r*(.86+.2*w);else if(vK<1.5)diffuseColor.rgb=vec3(.36,.37,.37);else diffuseColor.rgb=vec3(.42,.40,.36)*(.8+.3*w);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.33,.22),clamp((1.-smoothstep(0.,.9,vP.y+w*.4))*.55+uDust*.25,0.,.8));diffuseColor.rgb*=1.-.22*uWet;}',
+    normal_fragment_maps: 'if(vK<.5){float f=fwidth(vP.x),a=cos(vP.x*41.9)*.45*smoothstep(.09,.03,f);normal=normalize(normal+a*normalize(dFdx(-vViewPosition)*sign(dFdx(vP.x))+dFdy(-vViewPosition)*sign(dFdy(vP.x))*.001));}', emissivemap_fragment: LAMPS }, { uPrint });
+}
+/** Two ruts pressed into sand, darker in the middle, with small ridges of loose sand beside them. They fade at both ends. The colour of the instance is their strength. */
+export function rutMaterial(): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ roughness: 1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+  return build(m, 'dd-ruts', 'varying vec2 vM;\n', 'varying vec2 vM;\n', { begin_vertex: 'vM=position.xz;' }, { color_fragment: '{float g=diffuseColor.r,n=n1(vW.xz*2.3),n2=n1(vW.xz*9.),d=abs(abs(vM.y)-.76)+(n-.5)*.07,rut=1.-smoothstep(.10,.20,d),rim=smoothstep(.13,.21,d)*(1.-smoothstep(.22,.42,d)),end=smoothstep(2.65,2.25,abs(vM.x)),f=fwidth(vM.x),tread=mix(1.,.8+.2*sin(vM.x*39.),smoothstep(.08,.03,f)*rut);diffuseColor.rgb=mix(vec3(.60,.49,.35),vec3(.33,.255,.17)*tread,rut)*(1.-.4*uWet);diffuseColor.a=g*end*(rut*(.42+.3*n2)+rim*.24*n);if(diffuseColor.a<.01)discard;}', emissivemap_fragment: LAMPS });
+}
+/** Welded wire mesh, 5 by 20 cm, as one sheet. A wire is thinner than a pixel from a few metres on, so the shader works out how much of the pixel it covers. Nothing flickers. */
+export function wireMaterial(): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ color: 0x8e9290, roughness: .55, metalness: .4, side: THREE.DoubleSide, transparent: true, depthWrite: false });
+  return build(m, 'dd-wire', 'varying vec2 vM;\n', 'varying vec2 vM;\nfloat wire(float x,float p,float w){float f=max(fwidth(x),1e-5),d=abs(fract(x/p+.5)-.5)*p;return f>p?w/p:clamp((w+f)*.5-d,0.,min(w,f))/f;}\n', { begin_vertex: 'vM=vec2(length(instanceMatrix[0].xyz)*uv.x,uv.y*length(instanceMatrix[1].xyz));' }, { color_fragment: '{float a=wire(vM.x,.05,.005),b=wire(vM.y,.2,.005);diffuseColor.a=1.-(1.-a)*(1.-b);if(diffuseColor.a<.004)discard;}', emissivemap_fragment: LAMPS });
+}
+
 /** Parked cars use the traffic models with lamps off. The seed decides how dusty a car is: some have stood for weeks. */
 /**
  * Every vehicle, moving or parked. aPart: 0 fixed colour, 1 paint, 2 glass, 3 headlamp, 4 rear lamp, 5 and 6 left and right indicator, 7 wheel (turns about aHub), 8 beacon, 9 lit face, 10 driver.
  * One texel of state per instance: bits (brake 1, left 2, right 4, siren 8, or -1 for a parked car), light 0 to 1, metres driven.
  */
 export function fleetMaterial(state: THREE.DataTexture): THREE.MeshStandardMaterial {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, envMapIntensity: 1.5 }), V = 'attribute vec3 aORM;attribute float aPart;attribute vec2 aHub;uniform sampler2D tState;varying vec3 vO;varying vec4 vI;flat varying vec3 vS;flat varying float vP;\n';
-  return build(m, 'dd-fleet', V, 'varying vec3 vO;varying vec4 vI;flat varying vec3 vS;flat varying float vP;\nfloat bit(float n){return mod(floor(vS.x/n),2.);}\n', {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, envMapIntensity: 1.5 }), V = 'attribute vec3 aORM;attribute float aPart;attribute vec2 aHub;uniform sampler2D tState;varying vec3 vO,vL;varying vec4 vI;varying vec2 vU;flat varying vec3 vS;flat varying float vP;\n';
+  return build(m, 'dd-fleet', V, 'uniform sampler2D tPlates;varying vec3 vO,vL;varying vec4 vI;varying vec2 vU;flat varying vec3 vS;flat varying float vP;\nfloat bit(float n){return mod(floor(vS.x/n),2.);}\n', {
     '=color_vertex': `${INST}vO=aORM;vP=floor(aPart+.5);{int k=int(getIndirectIndex(gl_DrawID));vS=texelFetch(tState,ivec2(k%64,k/64),0).xyz;}vColor=vec4(color.rgb*(vP==1.?vI.rgb:vec3(1.)),1.);`,
     beginnormal_vertex: 'float wA=0.;if(vP==7.&&vS.x>=0.){wA=-vS.z/max(aHub.y,.1);objectNormal.xy=mat2(cos(wA),sin(wA),-sin(wA),cos(wA))*objectNormal.xy;}',
-    begin_vertex: 'if(vP==7.&&vS.x>=0.)transformed.xy=aHub+mat2(cos(wA),sin(wA),-sin(wA),cos(wA))*(transformed.xy-aHub);if(vP==10.&&vS.x<0.)transformed=vec3(0.,.4,0.);',
+    begin_vertex: 'if(vP==7.&&vS.x>=0.)transformed.xy=aHub+mat2(cos(wA),sin(wA),-sin(wA),cos(wA))*(transformed.xy-aHub);if(vP==10.&&vS.x<0.)transformed=vec3(0.,.4,0.);vL=position;vU=vec2(-1.);if(vP==9.&&aHub.x>.5){float k=floor(fract(vI.a*917.31+vI.r*7.7)*128.);vU=(vec2(mod(k,8.),15.-floor(k/8.))+clamp(aHub-1.,0.,1.))/vec2(8.,16.);}',
   }, {
-    color_fragment: `float dirt;{vec3 w=inverseTransformDirection(normalize(vNormal),viewMatrix);dirt=clamp(vI.a*vI.a*vI.a*vI.a*(.12+.45*smoothstep(.2,.95,w.y))+uDust*.4,0.,.75)*(.6+.4*n1(vW.xz*3.+vW.y*2.))*(1.-.7*uWet);if(vS.x>=0.)dirt*=.5;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.40,.32,.22),dirt*.62);}`,
+    color_fragment: `if(vU.x>=0.)diffuseColor.rgb=texture2D(tPlates,vU).rgb*.86;float dirt;{vec3 w=inverseTransformDirection(normalize(vNormal),viewMatrix);dirt=clamp(vI.a*vI.a*vI.a*vI.a*(.12+.45*smoothstep(.2,.95,w.y))+uDust*.4,0.,.75)*(.6+.4*n1(vW.xz*3.+vW.y*2.))*(1.-.7*uWet);if(vS.x>=0.)dirt*=.5;if(vP==1.){dirt=max(dirt,smoothstep(.62,.25,vL.y)*(.15+.3*n1(vL.xy*6.))*(1.-.7*uWet));float sl=1.-abs(dot(normalize(vNormal),normalize(vViewPosition)));diffuseColor.rgb*=1.-.22*sl*sl;}diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.40,.32,.22),dirt*.62);}`,
     roughnessmap_fragment: 'roughnessFactor=mix(vP==1.?.17:min(vO.y,max(.2,vO.y*.75)),.7,dirt*.8);', metalnessmap_fragment: 'metalnessFactor=vO.z*(1.-dirt);', aomap_fragment: 'reflectedLight.indirectDiffuse*=vO.x;reflectedLight.indirectSpecular*=vO.x*vO.x;',
-    emissivemap_fragment: /* glsl */`${LAMPS.replace('.13', '.055')}if(vP==9.)totalEmissiveRadiance+=vColor.rgb*(.15+1.6*uNight);
+    emissivemap_fragment: /* glsl */`${LAMPS.replace('.13', '.055')}if(vP==9.)totalEmissiveRadiance+=vU.x>=0.?diffuseColor.rgb*(vS.x>=0.?.5*vS.y:0.)*uNight:vColor.rgb*(.15+1.6*uNight);
 if(vS.x>=0.&&vP>2.5&&vP<8.5){float e=vS.y;if(vP==3.)totalEmissiveRadiance+=(vColor.r-vColor.b>.3?vColor.rgb:vColor.rgb*vec3(1.,.95,.86))*(.08+e*3.5);
 else if(vP==4.)totalEmissiveRadiance+=vec3(1.,.05,.03)*(.25+vColor.r)*(.08+e*.7+bit(1.)*3.2);
 else if(vP==5.)totalEmissiveRadiance+=vec3(1.,.42,.03)*bit(2.)*3.5;else if(vP==6.)totalEmissiveRadiance+=vec3(1.,.42,.03)*bit(4.)*3.5;
 else if(vP==8.){float ph=uTime*3.2+(vColor.r>vColor.b?.5:0.);totalEmissiveRadiance+=pow(vColor.rgb,vec3(.8))*(.15+bit(8.)*5.*step(fract(ph),.45)*step(.4,fract(ph*4.)));}}`,
-  }, { tState: { value: state } });
+  }, { tState: { value: state }, tPlates: { value: plateSheet() } });
 }
 /** Panes of the near vehicles. The windscreen is clear, the other panes are tinted, as most cars here have them. */
 export function fleetGlass(): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ color: 0x06080a, roughness: .04, metalness: 0, transparent: true, depthWrite: false, envMapIntensity: 1.7 });
-  return build(m, 'dd-fleet-glass', 'varying float vC;\n', 'varying float vC;\n', { beginnormal_vertex: 'vC=smoothstep(.2,.35,objectNormal.x);' }, { color_fragment: 'diffuseColor.a=mix(.62,.2,vC);{float f=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),4.);diffuseColor.a=mix(diffuseColor.a,.92,f*.8);}' });
+  return build(m, 'dd-fleet-glass', 'attribute float aPart;flat varying float vP;varying float vC;\n', 'flat varying float vP;varying float vC;\n', { beginnormal_vertex: 'vC=smoothstep(.2,.35,objectNormal.x);vP=floor(aPart+.5);' }, { color_fragment: 'diffuseColor.a=mix(.62,.2,vC);if(vP==3.)diffuseColor.a=.04;else if(vP==4.)diffuseColor=vec4(.16,.004,.005,.5);{float f=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),4.);diffuseColor.a=mix(diffuseColor.a,.92,f*.8);}' });
 }
 
 /** Painted and dusty things in a batch with aORM and aPart. */

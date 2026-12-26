@@ -41,7 +41,7 @@ export default () => car('gclass', {
       { on: 'side', pts: [[1.98, 1.005], [-2.18, 1.012]], w: 0.014, h: 0.02, sty: CHROME, fine: true },
     ],
     handles: [[0.12, 1.085, 0], [-1.0, 1.085, 0]], sillBlack: 0.2, plateF: 0.54, plateR: 0.62, mirror: [0.72, 1.26, 0.94], roofRails: false,
-    wheel: { spokes: 5, pair: 2, width: 0.05, tip: 0.045, dish: 0.03, rim: 0.265, dark: true }, caliper: 0xb3261c,
+    wheel: { spokes: 5, pair: 2, width: 0.05, tip: 0.045, dish: 0.03, rim: 0.268, two: true, arms: [[[0, -0.09, 0.036], [0.5, -0.12, 0.034], [1, -0.23, 0.05]], [[0, 0.09, 0.036], [0.5, 0.12, 0.034], [1, 0.23, 0.05]]] }, caliper: 0xb3261c,
     extra: k => {
       const side = (g: ReturnType<typeof rbox>, sty: typeof BLACK, m: ReturnType<typeof T>, paint = false) => (paint ? k.paint : k.trim).add(g, sty, m);
       // spare wheel in its round steel cover, off centre as on the car

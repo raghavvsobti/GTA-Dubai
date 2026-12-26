@@ -6,7 +6,8 @@ import type { ParkedCar } from '../core/parked';
 import { layoutPortal, pairTime } from '../core/salik';
 import { Traffic, type Agent } from '../core/traffic';
 import { EF, type LanePos } from '../core/types';
-import { boxHit, SPECS, Vehicle, type Controls } from '../core/vehicle';
+import { nearest, sense, type Box, type Sense } from '../core/sensors';
+import { boxHit, SPECS, Vehicle, type Controls, type Lever } from '../core/vehicle';
 import { angle, type World } from '../core/world';
 import type { Density, Mission, Mode } from './api';
 
@@ -30,7 +31,7 @@ export class Drive {
   /** route pieces around the car, so a fork does not flip the position to the wrong branch */
   private near = new Set<number>(); private nearAt = -1;
   private pAcc = 0; private sAcc = 0; private rAcc = 0; private pathAcc = 0; private snapT = 0; private indSteer = 0; private indHead = 0; private seen = new WeakMap<object, { t: number; v: number; done: boolean }>(); private tipT = -20; private tipKey = ''; private lastLimit = 0; private via: { x: number; y: number }[]; private maneuverPark = 0; private lampT = 0; private lamps: { x: number; y: number; r: number }[] = []; private stood: ParkedCar[] = []; private gateAt = { x: 1e9, y: 0, edge: -1 }; private passes: { gate: string; t: number; h: number; paid: boolean }[] = []; private stuck = 0;
-  /** solid things of the practice yard, the pedals without the shift to reverse at a standstill, and a car that waits for a pedal */ touch: ((c: Vehicle) => void) | null = null; noReverse = false; still = false;
+  /** solid things of the practice yard, the pedals without the shift to reverse at a standstill, and a car that waits for a pedal */ touch: ((c: Vehicle) => void) | null = null; noReverse = false; still = false; /** cones, kerbs and walls of the yard, for the parking sensors */ solids: (() => Box[]) | null = null;
   last: Controls = { steer: 0, throttle: 0, brake: 0, handbrake: false };
 
   constructor(readonly o: DriveOptions) {
@@ -48,7 +49,7 @@ export class Drive {
   }
   locate() { const c = this.car, prev = this.pos; this.pos = this.o.world.locate(c.x, c.y, c.z, c.heading, prev?.edge.id, this.near); }
   fill() { this.traffic.step(SIM, this.player(), true); for (let i = 0; i < 20; i++) this.traffic.step(SIM, this.player()); }
-  player() { const c = this.car; return { pos: this.pos, x: c.x, y: c.y, z: c.z, v: Math.abs(c.vx), h: c.heading, len: c.spec.length, wid: c.spec.width, ind: (this.ind === 'left' ? -1 : this.ind === 'right' ? 1 : 0) as -1 | 0 | 1 }; }
+  player() { const c = this.car; return { pos: this.pos, x: c.x, y: c.y, z: c.z, v: Math.abs(c.vx), h: c.heading, len: c.spec.length, wid: c.spec.width, ind: (this.ind === 'left' ? -1 : this.ind === 'right' ? 1 : 0) as -1 | 0 | 1, gear: c.gear }; }
 
   indicate(d: 'left' | 'right' | 'hazard' | 'off') { this.ind = this.ind === d ? 'off' : d; this.indSteer = 0; this.indHead = this.car.heading; }
 
@@ -56,10 +57,21 @@ export class Drive {
   step(dt: number, raw: Controls, env: Env) {
     if (this.done) return; dt = Math.min(dt, .1); this.pAcc += dt; this.sAcc += dt;
     while (this.pAcc >= PHYS) {
-      this.pAcc -= PHYS; if (this.still && raw.throttle < .05 && raw.brake < .05) raw = { ...raw, handbrake: true }; const c = this.noReverse ? raw : this.car.autoReverse(raw, PHYS); this.last = c; this.car.step(PHYS, c, env.wet); this.collide();
+      this.pAcc -= PHYS; if (this.still && raw.throttle < .05 && raw.brake < .05) raw = { ...raw, handbrake: true }; const c = this.noReverse ? this.car.held(raw) : this.car.autoReverse(raw, PHYS); this.last = c; this.car.step(PHYS, c, env.wet); this.collide();
     }
     while (this.sAcc >= SIM) { this.sAcc -= SIM; this.tick(SIM, raw, env); }
   }
+
+  /** The player moves the selector. 'no' = this task or this gearbox does not have the position. */
+  choose(k: Lever): 'ok' | 'fast' | 'no' { return this.noReverse && k === 'R' ? 'no' : this.car.choose(k); }
+  /** What the sensors in the bumpers measure: traffic, parked cars, posts, trees, walls and the cones of the yard. */
+  around(): Sense {
+    const c = this.car, near = (z: number) => Math.abs(z - c.z) < 2, boxes: Box[] = [...this.stood.filter(q => near(q.z)), ...(this.o.parked ?? []).map(q => ({ x: q.x, y: q.y, h: q.h, len: 4.6, wid: 1.82 })), ...(this.solids?.() ?? [])], walls: [number, number, number, number][] = [];
+    for (const a of this.traffic.near(c.x, c.y)) if (near(a.z)) boxes.push(a); for (const { t, b } of this.o.world.buildingsNear(c.x, c.y)) { const x = c.x - t.ox, y = c.y - t.oy; if (x < b.minx - 6 || x > b.maxx + 6 || y < b.miny - 6 || y > b.maxy + 6) continue; const r = b.rings[0]; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) walls.push([r[j] + t.ox, r[j + 1] + t.oy, r[i] + t.ox, r[i + 1] + t.oy]); }
+    return sense(c, { boxes, posts: this.lamps, walls });
+  }
+  /** Metres to a thing right in front of the nose. */
+  get nose() { return nearest(this.around().front); }
 
   /** Fault in a crash with traffic. You are clear when you stood still, or when you held your lane and the other car ran into your rear or moved across in front of you. */
   private rammed: { a: Agent; t: number } | null = null;
@@ -86,7 +98,7 @@ export class Drive {
 
   private tick(dt: number, raw: Controls, env: Env) {
     const c = this.car; this.t += dt; this.locate(); const p = this.pos, v = Math.abs(c.vx); this.traffic.step(dt, this.player());
-    if ((this.lampT -= dt) < 0) { this.lampT = .25; this.lamps = []; for (const t of this.o.world.tiles.values()) if (c.x > t.ox - 40 && c.x < t.ox + 1040 && c.y > t.oy - 40 && c.y < t.oy + 1040) for (const l of t.street ? [t.lamps] : [t.lamps, t.palms]) for (const q of l) { const x = t.ox + q.x, y = t.oy + q.y; if (Math.abs(x - c.x) < 14 && Math.abs(y - c.y) < 14) this.lamps.push({ x, y, r: .12 }); } const near = this.o.world.parked; this.stood = near.cars(c.x, c.y, 18); for (const q of near.posts(c.x, c.y, 14)) if (Math.abs(q.z - c.z) < 2) this.lamps.push(q); for (const q of this.o.graph.gantries) if (Math.abs(q.x - c.x) < 60 && Math.abs(q.y - c.y) < 60) for (const l of layoutPortal(this.o.world, q)?.legs ?? []) if (!l.deck) this.lamps.push({ x: q.x + Math.sin(q.h) * l.lat, y: q.y - Math.cos(q.h) * l.lat, r: .4 }); }
+    if ((this.lampT -= dt) < 0) { this.lampT = .25; this.lamps = []; for (const t of this.o.world.tiles.values()) if (c.x > t.ox - 40 && c.x < t.ox + 1040 && c.y > t.oy - 40 && c.y < t.oy + 1040) for (const l of t.street ? [t.lamps] : [t.lamps, t.palms]) for (const q of l) { const x = t.ox + q.x, y = t.oy + q.y; if (Math.abs(x - c.x) < 14 && Math.abs(y - c.y) < 14 && !(l === t.lamps && this.o.world.side.replaced(q, t.ox, t.oy))) this.lamps.push({ x, y, r: .12 }); } for (const e of this.o.world.edgesNear(c.x, c.y)) { const v = this.o.world.side.of(e), at = (q: { x: number; y: number }, z: number, r: number) => { if (Math.abs(q.x - c.x) < 14 && Math.abs(q.y - c.y) < 14 && Math.abs(z - c.z) < 2) this.lamps.push({ x: q.x, y: q.y, r }); }; for (const q of v.masts) at(q, q.z, .22); for (const q of v.columns) at(q, q.g, .75); } const near = this.o.world.parked; this.stood = near.cars(c.x, c.y, 18); for (const q of near.posts(c.x, c.y, 14)) if (Math.abs(q.z - c.z) < 2) this.lamps.push(q); for (const q of this.o.graph.gantries) if (Math.abs(q.x - c.x) < 60 && Math.abs(q.y - c.y) < 60) for (const l of layoutPortal(this.o.world, q)?.legs ?? []) if (!l.deck) this.lamps.push({ x: q.x + Math.sin(q.h) * l.lat, y: q.y - Math.cos(q.h) * l.lat, r: .4 }); }
     this.selfCancel();
     if (p) { this.roads.set(p.edge.name, (this.roads.get(p.edge.name) ?? 0) + v * dt); this.salik(p.edge.id); }
 

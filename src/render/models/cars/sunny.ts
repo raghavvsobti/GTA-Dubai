@@ -1,5 +1,5 @@
 /** Nissan Sunny, N18. */
-import { CHROME, GLOSS, block, car, lamp, reflector, shape, skirt } from './kit';
+import { wheel, CHROME, GLOSS, block, car, lamp, reflector, shape, skirt } from './kit';
 
 export default () => car('sunny', {
   fo: 0.86, arch: 0.342, tyre: 0.195, corner: [0.82, 0.62], n: [2.45, 2.9], ground: 0.175,
@@ -37,7 +37,7 @@ export default () => car('sunny', {
       { on: 'side', pts: [[-1.04, 1.06], [-1.36, 1.16]], w: [0.03, 0.05], h: 0.004, sty: GLOSS },
     ],
     handles: [[0.0, 0.875, 0], [-0.9, 0.915, 0]], plateF: 0.355, plateR: 0.8, mirror: [0.78, 1.0, 0.85], fin: -0.95,
-    wheel: { spokes: 7, pair: 1, width: 0.055, tip: 0.04, dish: 0.028, rim: 0.196 },
+    wheel: wheel('y7', 0.202),
   },
   cabin: { eye: [-0.06, 1.18, -0.35], dashX: 0.64, trim: 0x232325, seat: 0x2a2b2e, accent: 0x33353a, rearX: -0.82 }, plate: '00118',
 });

@@ -1,0 +1,1229 @@
+[
+  {
+    "id": "szr-umm-al-sheif-7-1",
+    "op": "edge.set",
+    "src": "w500282585@29",
+    "near": [
+      55.228712,
+      25.156587
+    ],
+    "set": {
+      "lanes": [
+        7,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "RTA widened Sheikh Zayed Road from six to seven lanes before the exit to Umm Al Sheif Street, for traffic from Abu Dhabi. RTA states 700 metres and the exit. The section from the last merge to the exit, 576 metres, is our own placement.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/completion-of-700-metre-expansion-on-sheikh-zayed-road , RTA, 9 September 2025: \"completed a 700-metre road widening on Sheikh Zayed Road for traffic near to Umm Al Sheif Street exit. The upgrade expanded the lanes from six to seven\""
+  },
+  {
+    "id": "szr-umm-al-sheif-7-2",
+    "op": "edge.set",
+    "src": "w500282585@29",
+    "near": [
+      55.230222,
+      25.158793
+    ],
+    "set": {
+      "lanes": [
+        7,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "RTA widened Sheikh Zayed Road from six to seven lanes before the exit to Umm Al Sheif Street, for traffic from Abu Dhabi. RTA states 700 metres and the exit. The section from the last merge to the exit, 576 metres, is our own placement.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/completion-of-700-metre-expansion-on-sheikh-zayed-road , RTA, 9 September 2025: \"completed a 700-metre road widening on Sheikh Zayed Road for traffic near to Umm Al Sheif Street exit. The upgrade expanded the lanes from six to seven\""
+  },
+  {
+    "id": "szr-burj-khalifa-7-1",
+    "op": "edge.set",
+    "src": "w497732382@24",
+    "near": [
+      55.267158,
+      25.199432
+    ],
+    "set": {
+      "lanes": [
+        7,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "RTA widened Sheikh Zayed Road from six to seven lanes near Burj Khalifa/Dubai Mall Metro Station, for traffic from Abu Dhabi towards the Trade Centre. RTA states two kilometres, the station and the direction. The section from the station to the split 2.1 kilometres later is our own placement. Pictures of 2021 to 2023 show five lanes at the station and seven after the service road joins.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/traffic-expansion-on-sheikh-zayed-road-near-burj-khalifa-dubai-mall-metro-station , RTA, 10 August 2026: \"completed a 2-kilometre widening on Sheikh Zayed Road by adding a new lane for traffic coming from Abu Dhabi, near Burj Khalifa/Dubai Mall Metro Station and heading towards World Trade Centre Intersection. The widening increases the number of lanes from six to seven\""
+  },
+  {
+    "id": "szr-burj-khalifa-7-2",
+    "op": "edge.set",
+    "src": "w497732382@24",
+    "near": [
+      55.26874,
+      25.201648
+    ],
+    "set": {
+      "lanes": [
+        7,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "RTA widened Sheikh Zayed Road from six to seven lanes near Burj Khalifa/Dubai Mall Metro Station, for traffic from Abu Dhabi towards the Trade Centre. RTA states two kilometres, the station and the direction. The section from the station to the split 2.1 kilometres later is our own placement. Pictures of 2021 to 2023 show five lanes at the station and seven after the service road joins.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/traffic-expansion-on-sheikh-zayed-road-near-burj-khalifa-dubai-mall-metro-station , RTA, 10 August 2026: \"completed a 2-kilometre widening on Sheikh Zayed Road by adding a new lane for traffic coming from Abu Dhabi, near Burj Khalifa/Dubai Mall Metro Station and heading towards World Trade Centre Intersection. The widening increases the number of lanes from six to seven\""
+  },
+  {
+    "id": "szr-burj-khalifa-7-3",
+    "op": "edge.set",
+    "src": "w497732382@24",
+    "near": [
+      55.270278,
+      25.203891
+    ],
+    "set": {
+      "lanes": [
+        7,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "RTA widened Sheikh Zayed Road from six to seven lanes near Burj Khalifa/Dubai Mall Metro Station, for traffic from Abu Dhabi towards the Trade Centre. RTA states two kilometres, the station and the direction. The section from the station to the split 2.1 kilometres later is our own placement. Pictures of 2021 to 2023 show five lanes at the station and seven after the service road joins.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/traffic-expansion-on-sheikh-zayed-road-near-burj-khalifa-dubai-mall-metro-station , RTA, 10 August 2026: \"completed a 2-kilometre widening on Sheikh Zayed Road by adding a new lane for traffic coming from Abu Dhabi, near Burj Khalifa/Dubai Mall Metro Station and heading towards World Trade Centre Intersection. The widening increases the number of lanes from six to seven\""
+  },
+  {
+    "id": "szr-burj-khalifa-7-4",
+    "op": "edge.set",
+    "src": "w497732382@24",
+    "near": [
+      55.271817,
+      25.206133
+    ],
+    "set": {
+      "lanes": [
+        7,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "RTA widened Sheikh Zayed Road from six to seven lanes near Burj Khalifa/Dubai Mall Metro Station, for traffic from Abu Dhabi towards the Trade Centre. RTA states two kilometres, the station and the direction. The section from the station to the split 2.1 kilometres later is our own placement. Pictures of 2021 to 2023 show five lanes at the station and seven after the service road joins.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/traffic-expansion-on-sheikh-zayed-road-near-burj-khalifa-dubai-mall-metro-station , RTA, 10 August 2026: \"completed a 2-kilometre widening on Sheikh Zayed Road by adding a new lane for traffic coming from Abu Dhabi, near Burj Khalifa/Dubai Mall Metro Station and heading towards World Trade Centre Intersection. The widening increases the number of lanes from six to seven\""
+  },
+  {
+    "id": "szr-burj-khalifa-7-5",
+    "op": "edge.set",
+    "src": "w497732382@24",
+    "near": [
+      55.273355,
+      25.208375
+    ],
+    "set": {
+      "lanes": [
+        7,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "RTA widened Sheikh Zayed Road from six to seven lanes near Burj Khalifa/Dubai Mall Metro Station, for traffic from Abu Dhabi towards the Trade Centre. RTA states two kilometres, the station and the direction. The section from the station to the split 2.1 kilometres later is our own placement. Pictures of 2021 to 2023 show five lanes at the station and seven after the service road joins.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/traffic-expansion-on-sheikh-zayed-road-near-burj-khalifa-dubai-mall-metro-station , RTA, 10 August 2026: \"completed a 2-kilometre widening on Sheikh Zayed Road by adding a new lane for traffic coming from Abu Dhabi, near Burj Khalifa/Dubai Mall Metro Station and heading towards World Trade Centre Intersection. The widening increases the number of lanes from six to seven\""
+  },
+  {
+    "id": "szr-burj-khalifa-7-6",
+    "op": "edge.set",
+    "src": "w497739678@15",
+    "near": [
+      55.27465,
+      25.210226
+    ],
+    "set": {
+      "lanes": [
+        7,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "RTA widened Sheikh Zayed Road from six to seven lanes near Burj Khalifa/Dubai Mall Metro Station, for traffic from Abu Dhabi towards the Trade Centre. RTA states two kilometres, the station and the direction. The section from the station to the split 2.1 kilometres later is our own placement. Pictures of 2021 to 2023 show five lanes at the station and seven after the service road joins.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/traffic-expansion-on-sheikh-zayed-road-near-burj-khalifa-dubai-mall-metro-station , RTA, 10 August 2026: \"completed a 2-kilometre widening on Sheikh Zayed Road by adding a new lane for traffic coming from Abu Dhabi, near Burj Khalifa/Dubai Mall Metro Station and heading towards World Trade Centre Intersection. The widening increases the number of lanes from six to seven\""
+  },
+  {
+    "id": "szr-burj-khalifa-7-7",
+    "op": "edge.set",
+    "src": "w497739678@15",
+    "near": [
+      55.275672,
+      25.211701
+    ],
+    "set": {
+      "lanes": [
+        7,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "RTA widened Sheikh Zayed Road from six to seven lanes near Burj Khalifa/Dubai Mall Metro Station, for traffic from Abu Dhabi towards the Trade Centre. RTA states two kilometres, the station and the direction. The section from the station to the split 2.1 kilometres later is our own placement. Pictures of 2021 to 2023 show five lanes at the station and seven after the service road joins.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/traffic-expansion-on-sheikh-zayed-road-near-burj-khalifa-dubai-mall-metro-station , RTA, 10 August 2026: \"completed a 2-kilometre widening on Sheikh Zayed Road by adding a new lane for traffic coming from Abu Dhabi, near Burj Khalifa/Dubai Mall Metro Station and heading towards World Trade Centre Intersection. The widening increases the number of lanes from six to seven\""
+  },
+  {
+    "id": "szr-burj-khalifa-7-8",
+    "op": "edge.set",
+    "src": "w497739680@16",
+    "near": [
+      55.276801,
+      25.213362
+    ],
+    "set": {
+      "lanes": [
+        7,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "RTA widened Sheikh Zayed Road from six to seven lanes near Burj Khalifa/Dubai Mall Metro Station, for traffic from Abu Dhabi towards the Trade Centre. RTA states two kilometres, the station and the direction. The section from the station to the split 2.1 kilometres later is our own placement. Pictures of 2021 to 2023 show five lanes at the station and seven after the service road joins.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/traffic-expansion-on-sheikh-zayed-road-near-burj-khalifa-dubai-mall-metro-station , RTA, 10 August 2026: \"completed a 2-kilometre widening on Sheikh Zayed Road by adding a new lane for traffic coming from Abu Dhabi, near Burj Khalifa/Dubai Mall Metro Station and heading towards World Trade Centre Intersection. The widening increases the number of lanes from six to seven\""
+  },
+  {
+    "id": "szr-before-2nd-december-7-1",
+    "op": "edge.set",
+    "src": "w497743992@15",
+    "near": [
+      55.283125,
+      25.222608
+    ],
+    "set": {
+      "lanes": [
+        7,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "The five lanes in the map were an estimate. After the ramp from Trade Centre Street joins, seven lanes run to the exit for 2nd December Street.",
+    "evidence": "https://kartaview.org/details/3432077/359 , KartaView picture 1242686937 of 2021-02-22, CC BY-SA 4.0: six rows of lane lines between the two edge lines, seven lanes ; https://kartaview.org/details/8094857/685 , KartaView picture 1834525273 of 2023-10-28, CC BY-SA 4.0: the same count 250 metres later"
+  },
+  {
+    "id": "szr-before-2nd-december-7-2",
+    "op": "edge.set",
+    "src": "w497743992@15",
+    "near": [
+      55.284167,
+      25.224135
+    ],
+    "set": {
+      "lanes": [
+        7,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "The five lanes in the map were an estimate. After the ramp from Trade Centre Street joins, seven lanes run to the exit for 2nd December Street.",
+    "evidence": "https://kartaview.org/details/3432077/359 , KartaView picture 1242686937 of 2021-02-22, CC BY-SA 4.0: six rows of lane lines between the two edge lines, seven lanes ; https://kartaview.org/details/8094857/685 , KartaView picture 1834525273 of 2023-10-28, CC BY-SA 4.0: the same count 250 metres later"
+  },
+  {
+    "id": "szr-abu-dhabi-border-4",
+    "op": "edge.set",
+    "src": "w439405717@14",
+    "near": [
+      54.956253,
+      24.909846
+    ],
+    "set": {
+      "lanes": [
+        4,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "The four lanes in the map were an estimate. A picture confirms them.",
+    "evidence": "https://kartaview.org/details/3849729/244 , KartaView picture 1377960081 of 2020-02-20, CC BY-SA 4.0: three rows of lane lines between the two yellow edge lines, four lanes"
+  },
+  {
+    "id": "al-khail-ras-al-khor-6-1",
+    "op": "edge.set",
+    "src": "w484802080@17",
+    "near": [
+      55.304407,
+      25.200254
+    ],
+    "set": {
+      "lanes": [
+        6,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "The five and four lanes in the map were an estimate. Pictures of 2023 show six lanes on this part of Al Khail Road towards Abu Dhabi.",
+    "evidence": "https://kartaview.org/details/6796697/410 , KartaView picture 1699281609 of 2023-02-26, CC BY-SA 4.0: five rows of lane lines between the two yellow edge lines, six lanes ; https://kartaview.org/details/6796697/406 , KartaView picture 1699281545 of 2023-02-26, CC BY-SA 4.0: the same count ; https://kartaview.org/details/6796697/422 , KartaView picture 1699281801 of 2023-02-26, CC BY-SA 4.0: the same count 315 metres later"
+  },
+  {
+    "id": "al-khail-ras-al-khor-6-2",
+    "op": "edge.set",
+    "src": "w484802080@17",
+    "near": [
+      55.301658,
+      25.199332
+    ],
+    "set": {
+      "lanes": [
+        6,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "The five and four lanes in the map were an estimate. Pictures of 2023 show six lanes on this part of Al Khail Road towards Abu Dhabi.",
+    "evidence": "https://kartaview.org/details/6796697/410 , KartaView picture 1699281609 of 2023-02-26, CC BY-SA 4.0: five rows of lane lines between the two yellow edge lines, six lanes ; https://kartaview.org/details/6796697/406 , KartaView picture 1699281545 of 2023-02-26, CC BY-SA 4.0: the same count ; https://kartaview.org/details/6796697/422 , KartaView picture 1699281801 of 2023-02-26, CC BY-SA 4.0: the same count 315 metres later"
+  },
+  {
+    "id": "al-khail-ras-al-khor-6-3",
+    "op": "edge.set",
+    "src": "w484802080@17",
+    "near": [
+      55.29979,
+      25.198414
+    ],
+    "set": {
+      "lanes": [
+        6,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "The five and four lanes in the map were an estimate. Pictures of 2023 show six lanes on this part of Al Khail Road towards Abu Dhabi.",
+    "evidence": "https://kartaview.org/details/6796697/410 , KartaView picture 1699281609 of 2023-02-26, CC BY-SA 4.0: five rows of lane lines between the two yellow edge lines, six lanes ; https://kartaview.org/details/6796697/406 , KartaView picture 1699281545 of 2023-02-26, CC BY-SA 4.0: the same count ; https://kartaview.org/details/6796697/422 , KartaView picture 1699281801 of 2023-02-26, CC BY-SA 4.0: the same count 315 metres later"
+  },
+  {
+    "id": "al-khail-design-district-exit-6",
+    "op": "edge.set",
+    "src": "w484802076@8",
+    "near": [
+      55.292721,
+      25.190947
+    ],
+    "set": {
+      "lanes": [
+        6,
+        0
+      ],
+      "turn_lanes": "through|through|through|through|right|right"
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "Map last edited in April 2021, picture newer. Four lanes go on towards Deira and two lanes, cut off by posts, leave for Dubai Design District. The map had one exit lane.",
+    "evidence": "https://kartaview.org/details/6315161/1095 , KartaView picture 1644929881 of 2022-11-06, CC BY-SA 4.0: three rows of lane lines left of the posts, one row right of them, sign Dubai Design District with an arrow to the right ; https://kartaview.org/details/6950889/760 , KartaView picture 1704617929 of 2023-03-15, CC BY-SA 4.0: the same posts and two exit lanes"
+  },
+  {
+    "id": "ras-al-khor-to-al-khail-4-1",
+    "op": "edge.set",
+    "src": "w456255481@9",
+    "near": [
+      55.294775,
+      25.183244
+    ],
+    "set": {
+      "lanes": [
+        4,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "RTA added a fourth lane on Ras Al Khor Road towards Al Khail Road. RTA names the start at the Financial Centre Street intersection and the end at Al Khail Road southbound. The map sections between these two points are our own placement.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/adding-new-lanes-and-traffic-solutions-on-ras-al-khor-and-al-khail-roads , RTA, 28 July 2026: \"adding a new lane on Ras Al Khor Road towards Al Khail Road, extending from the Financial Centre Street intersection to Al Khail Road southbound. This widened the road from three to four lanes\""
+  },
+  {
+    "id": "ras-al-khor-to-al-khail-4-2",
+    "op": "edge.set",
+    "src": "w500275747@7",
+    "near": [
+      55.294012,
+      25.183272
+    ],
+    "set": {
+      "lanes": [
+        4,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "RTA added a fourth lane on Ras Al Khor Road towards Al Khail Road. RTA names the start at the Financial Centre Street intersection and the end at Al Khail Road southbound. The map sections between these two points are our own placement.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/adding-new-lanes-and-traffic-solutions-on-ras-al-khor-and-al-khail-roads , RTA, 28 July 2026: \"adding a new lane on Ras Al Khor Road towards Al Khail Road, extending from the Financial Centre Street intersection to Al Khail Road southbound. This widened the road from three to four lanes\""
+  },
+  {
+    "id": "ras-al-khor-to-al-khail-4-3",
+    "op": "edge.set",
+    "src": "w500275749@10",
+    "near": [
+      55.292289,
+      25.183293
+    ],
+    "set": {
+      "lanes": [
+        4,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "RTA added a fourth lane on Ras Al Khor Road towards Al Khail Road. RTA names the start at the Financial Centre Street intersection and the end at Al Khail Road southbound. The map sections between these two points are our own placement.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/adding-new-lanes-and-traffic-solutions-on-ras-al-khor-and-al-khail-roads , RTA, 28 July 2026: \"adding a new lane on Ras Al Khor Road towards Al Khail Road, extending from the Financial Centre Street intersection to Al Khail Road southbound. This widened the road from three to four lanes\""
+  },
+  {
+    "id": "ras-al-khor-to-al-khail-4-4",
+    "op": "edge.set",
+    "src": "w500275749@10",
+    "near": [
+      55.289686,
+      25.183058
+    ],
+    "set": {
+      "lanes": [
+        4,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "RTA added a fourth lane on Ras Al Khor Road towards Al Khail Road. RTA names the start at the Financial Centre Street intersection and the end at Al Khail Road southbound. The map sections between these two points are our own placement.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/adding-new-lanes-and-traffic-solutions-on-ras-al-khor-and-al-khail-roads , RTA, 28 July 2026: \"adding a new lane on Ras Al Khor Road towards Al Khail Road, extending from the Financial Centre Street intersection to Al Khail Road southbound. This widened the road from three to four lanes\""
+  },
+  {
+    "id": "ras-al-khor-to-al-khail-4-5",
+    "op": "edge.set",
+    "src": "w50223326@20",
+    "near": [
+      55.283716,
+      25.181859
+    ],
+    "set": {
+      "lanes": [
+        4,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "RTA added a fourth lane on Ras Al Khor Road towards Al Khail Road. RTA names the start at the Financial Centre Street intersection and the end at Al Khail Road southbound. The map sections between these two points are our own placement.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/adding-new-lanes-and-traffic-solutions-on-ras-al-khor-and-al-khail-roads , RTA, 28 July 2026: \"adding a new lane on Ras Al Khor Road towards Al Khail Road, extending from the Financial Centre Street intersection to Al Khail Road southbound. This widened the road from three to four lanes\""
+  },
+  {
+    "id": "ras-al-khor-to-al-khail-4-6",
+    "op": "edge.set",
+    "src": "w153820600@14",
+    "near": [
+      55.281547,
+      25.180715
+    ],
+    "set": {
+      "lanes": [
+        4,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "RTA added a fourth lane on Ras Al Khor Road towards Al Khail Road. RTA names the start at the Financial Centre Street intersection and the end at Al Khail Road southbound. The map sections between these two points are our own placement.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/adding-new-lanes-and-traffic-solutions-on-ras-al-khor-and-al-khail-roads , RTA, 28 July 2026: \"adding a new lane on Ras Al Khor Road towards Al Khail Road, extending from the Financial Centre Street intersection to Al Khail Road southbound. This widened the road from three to four lanes\""
+  },
+  {
+    "id": "ras-al-khor-exit-25-2-1",
+    "op": "edge.set",
+    "src": "w50372776@20",
+    "near": [
+      55.283687,
+      25.181954
+    ],
+    "set": {
+      "lanes": [
+        2,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "RTA widened Exit 25 from one to two lanes over 500 metres. The first two sections of the ramp still had one lane in the map, the third had two. Together they measure 520 metres.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/opening-new-exit-towards-ras-al-khor-road-from-financial-centre-street , RTA, 31 July 2025: \"Exit 25 from Ras Al Khor Road to Al Khail Road in the direction of Al Meydan Street was widened from a single lane to two lanes over a 500-metre stretch\""
+  },
+  {
+    "id": "ras-al-khor-exit-25-2-2",
+    "op": "edge.set",
+    "src": "w483740579@11",
+    "near": [
+      55.28227,
+      25.181252
+    ],
+    "set": {
+      "lanes": [
+        2,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "RTA widened Exit 25 from one to two lanes over 500 metres. The first two sections of the ramp still had one lane in the map, the third had two. Together they measure 520 metres.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/opening-new-exit-towards-ras-al-khor-road-from-financial-centre-street , RTA, 31 July 2025: \"Exit 25 from Ras Al Khor Road to Al Khail Road in the direction of Al Meydan Street was widened from a single lane to two lanes over a 500-metre stretch\""
+  },
+  {
+    "id": "smbz-before-umm-suqeim-8-1",
+    "op": "edge.set",
+    "src": "w500277973@8",
+    "near": [
+      55.230685,
+      25.053594
+    ],
+    "set": {
+      "lanes": [
+        8,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "Map last edited in August 2022, pictures newer. Eight lanes run here towards Sharjah after two motorways join. The map had seven.",
+    "evidence": "https://kartaview.org/details/7385065/435 , KartaView picture 1740049913 of 2023-06-11, CC BY-SA 4.0: seven rows of lane lines between the two yellow edge lines, eight lanes ; https://kartaview.org/details/7385065/452 , KartaView picture 1740050185 of 2023-06-11, CC BY-SA 4.0: the same count 450 metres later"
+  },
+  {
+    "id": "smbz-before-umm-suqeim-8-2",
+    "op": "edge.set",
+    "src": "w500277973@8",
+    "near": [
+      55.233032,
+      25.053952
+    ],
+    "set": {
+      "lanes": [
+        8,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "Map last edited in August 2022, pictures newer. Eight lanes run here towards Sharjah after two motorways join. The map had seven.",
+    "evidence": "https://kartaview.org/details/7385065/435 , KartaView picture 1740049913 of 2023-06-11, CC BY-SA 4.0: seven rows of lane lines between the two yellow edge lines, eight lanes ; https://kartaview.org/details/7385065/452 , KartaView picture 1740050185 of 2023-06-11, CC BY-SA 4.0: the same count 450 metres later"
+  },
+  {
+    "id": "smbz-before-umm-suqeim-8-3",
+    "op": "edge.set",
+    "src": "w500277973@8",
+    "near": [
+      55.235393,
+      25.054224
+    ],
+    "set": {
+      "lanes": [
+        8,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "Map last edited in August 2022, pictures newer. Eight lanes run here towards Sharjah after two motorways join. The map had seven.",
+    "evidence": "https://kartaview.org/details/7385065/435 , KartaView picture 1740049913 of 2023-06-11, CC BY-SA 4.0: seven rows of lane lines between the two yellow edge lines, eight lanes ; https://kartaview.org/details/7385065/452 , KartaView picture 1740050185 of 2023-06-11, CC BY-SA 4.0: the same count 450 metres later"
+  },
+  {
+    "id": "smbz-mirdif-9",
+    "op": "edge.set",
+    "src": "w499975196@10",
+    "near": [
+      55.405062,
+      25.245198
+    ],
+    "set": {
+      "lanes": [
+        9,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "Map last edited in August 2022, picture newer. The nine lanes of the section before go on to the exit. The map had eight.",
+    "evidence": "https://kartaview.org/details/7385065/1553 , KartaView picture 1740067897 of 2023-06-11, CC BY-SA 4.0: eight rows of lane lines between the two yellow edge lines, nine lanes"
+  },
+  {
+    "id": "smbz-mirdif-6-1",
+    "op": "edge.set",
+    "src": "w167276186@17",
+    "near": [
+      55.406495,
+      25.254006
+    ],
+    "set": {
+      "lanes": [
+        6,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "Map last edited in July 2022, pictures newer. Six lanes run through. The map had four between six and eight.",
+    "evidence": "https://kartaview.org/details/6327545/1578 , KartaView picture 1648574889 of 2022-11-10, CC BY-SA 4.0: five rows of lane lines between the two yellow edge lines, six lanes ; https://kartaview.org/details/7385065/1595 , KartaView picture 1740068569 of 2023-06-11, CC BY-SA 4.0: the same lane positions half a year later"
+  },
+  {
+    "id": "smbz-mirdif-6-2",
+    "op": "edge.set",
+    "src": "w167276186@17",
+    "near": [
+      55.407279,
+      25.256535
+    ],
+    "set": {
+      "lanes": [
+        6,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "Map last edited in July 2022, pictures newer. Six lanes run through. The map had four between six and eight.",
+    "evidence": "https://kartaview.org/details/6327545/1578 , KartaView picture 1648574889 of 2022-11-10, CC BY-SA 4.0: five rows of lane lines between the two yellow edge lines, six lanes ; https://kartaview.org/details/7385065/1595 , KartaView picture 1740068569 of 2023-06-11, CC BY-SA 4.0: the same lane positions half a year later"
+  },
+  {
+    "id": "smbz-sharjah-industrial-5-1",
+    "op": "edge.set",
+    "src": "w375186880@20",
+    "near": [
+      55.424132,
+      25.281038
+    ],
+    "set": {
+      "lanes": [
+        5,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "Map last edited in November 2022, pictures newer. After the exit to Industrial Areas 15 and 17 five lanes go on until the next ramp joins. The map had six.",
+    "evidence": "https://kartaview.org/details/7385065/1716 , KartaView picture 1740070505 of 2023-06-11, CC BY-SA 4.0: four rows of lane lines between the two yellow edge lines, five lanes ; https://kartaview.org/details/7385065/1726 , KartaView picture 1740070665 of 2023-06-11, CC BY-SA 4.0: the same count ; https://kartaview.org/details/7385065/1737 , KartaView picture 1740070841 of 2023-06-11, CC BY-SA 4.0: the same count 700 metres after the first"
+  },
+  {
+    "id": "smbz-sharjah-industrial-5-2",
+    "op": "edge.set",
+    "src": "w375186880@20",
+    "near": [
+      55.42536,
+      25.283164
+    ],
+    "set": {
+      "lanes": [
+        5,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "Map last edited in November 2022, pictures newer. After the exit to Industrial Areas 15 and 17 five lanes go on until the next ramp joins. The map had six.",
+    "evidence": "https://kartaview.org/details/7385065/1716 , KartaView picture 1740070505 of 2023-06-11, CC BY-SA 4.0: four rows of lane lines between the two yellow edge lines, five lanes ; https://kartaview.org/details/7385065/1726 , KartaView picture 1740070665 of 2023-06-11, CC BY-SA 4.0: the same count ; https://kartaview.org/details/7385065/1737 , KartaView picture 1740070841 of 2023-06-11, CC BY-SA 4.0: the same count 700 metres after the first"
+  },
+  {
+    "id": "smbz-sharjah-industrial-5-3",
+    "op": "edge.set",
+    "src": "w375186880@20",
+    "near": [
+      55.426697,
+      25.285234
+    ],
+    "set": {
+      "lanes": [
+        5,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "Map last edited in November 2022, pictures newer. After the exit to Industrial Areas 15 and 17 five lanes go on until the next ramp joins. The map had six.",
+    "evidence": "https://kartaview.org/details/7385065/1716 , KartaView picture 1740070505 of 2023-06-11, CC BY-SA 4.0: four rows of lane lines between the two yellow edge lines, five lanes ; https://kartaview.org/details/7385065/1726 , KartaView picture 1740070665 of 2023-06-11, CC BY-SA 4.0: the same count ; https://kartaview.org/details/7385065/1737 , KartaView picture 1740070841 of 2023-06-11, CC BY-SA 4.0: the same count 700 metres after the first"
+  },
+  {
+    "id": "smbz-sharjah-industrial-5-4",
+    "op": "edge.set",
+    "src": "w375186880@20",
+    "near": [
+      55.42825,
+      25.287176
+    ],
+    "set": {
+      "lanes": [
+        5,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "Map last edited in November 2022, pictures newer. After the exit to Industrial Areas 15 and 17 five lanes go on until the next ramp joins. The map had six.",
+    "evidence": "https://kartaview.org/details/7385065/1716 , KartaView picture 1740070505 of 2023-06-11, CC BY-SA 4.0: four rows of lane lines between the two yellow edge lines, five lanes ; https://kartaview.org/details/7385065/1726 , KartaView picture 1740070665 of 2023-06-11, CC BY-SA 4.0: the same count ; https://kartaview.org/details/7385065/1737 , KartaView picture 1740070841 of 2023-06-11, CC BY-SA 4.0: the same count 700 metres after the first"
+  },
+  {
+    "id": "smbz-ras-al-khor-6-1",
+    "op": "edge.set",
+    "src": "w499936474@11",
+    "near": [
+      55.39673,
+      25.190533
+    ],
+    "set": {
+      "lanes": [
+        6,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "Map last edited in September 2022, pictures newer. Six lanes run through towards Abu Dhabi, as before and after this part. The map had five.",
+    "evidence": "https://kartaview.org/details/7199289/1493 , KartaView picture 1724429641 of 2023-05-07, CC BY-SA 4.0: five rows of lane lines, six lanes ; https://kartaview.org/details/7199289/1503 , KartaView picture 1724429801 of 2023-05-07, CC BY-SA 4.0: the same count ; https://kartaview.org/details/7199289/1513 , KartaView picture 1724429961 of 2023-05-07, CC BY-SA 4.0: the same count 500 metres after the first"
+  },
+  {
+    "id": "smbz-ras-al-khor-6-2",
+    "op": "edge.set",
+    "src": "w499936474@11",
+    "near": [
+      55.396856,
+      25.188156
+    ],
+    "set": {
+      "lanes": [
+        6,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "Map last edited in September 2022, pictures newer. Six lanes run through towards Abu Dhabi, as before and after this part. The map had five.",
+    "evidence": "https://kartaview.org/details/7199289/1493 , KartaView picture 1724429641 of 2023-05-07, CC BY-SA 4.0: five rows of lane lines, six lanes ; https://kartaview.org/details/7199289/1503 , KartaView picture 1724429801 of 2023-05-07, CC BY-SA 4.0: the same count ; https://kartaview.org/details/7199289/1513 , KartaView picture 1724429961 of 2023-05-07, CC BY-SA 4.0: the same count 500 metres after the first"
+  },
+  {
+    "id": "smbz-ras-al-khor-6-3",
+    "op": "edge.set",
+    "src": "w499936474@11",
+    "near": [
+      55.396959,
+      25.185779
+    ],
+    "set": {
+      "lanes": [
+        6,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "Map last edited in September 2022, pictures newer. Six lanes run through towards Abu Dhabi, as before and after this part. The map had five.",
+    "evidence": "https://kartaview.org/details/7199289/1493 , KartaView picture 1724429641 of 2023-05-07, CC BY-SA 4.0: five rows of lane lines, six lanes ; https://kartaview.org/details/7199289/1503 , KartaView picture 1724429801 of 2023-05-07, CC BY-SA 4.0: the same count ; https://kartaview.org/details/7199289/1513 , KartaView picture 1724429961 of 2023-05-07, CC BY-SA 4.0: the same count 500 metres after the first"
+  },
+  {
+    "id": "smbz-ras-al-khor-6-4",
+    "op": "edge.set",
+    "src": "w499936474@11",
+    "near": [
+      55.396985,
+      25.183399
+    ],
+    "set": {
+      "lanes": [
+        6,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "Map last edited in September 2022, pictures newer. Six lanes run through towards Abu Dhabi, as before and after this part. The map had five.",
+    "evidence": "https://kartaview.org/details/7199289/1493 , KartaView picture 1724429641 of 2023-05-07, CC BY-SA 4.0: five rows of lane lines, six lanes ; https://kartaview.org/details/7199289/1503 , KartaView picture 1724429801 of 2023-05-07, CC BY-SA 4.0: the same count ; https://kartaview.org/details/7199289/1513 , KartaView picture 1724429961 of 2023-05-07, CC BY-SA 4.0: the same count 500 metres after the first"
+  },
+  {
+    "id": "smbz-exit-55-3",
+    "op": "edge.set",
+    "src": "w10607749@19",
+    "near": [
+      55.404409,
+      25.217392
+    ],
+    "set": {
+      "lanes": [
+        3,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "RTA widened Exit 55 from Sheikh Mohammed bin Zayed Road to Al Rebat Street to three lanes. The map had one lane up to the fork, where one and two lanes go on.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/widening-of-exit-55-to-al-rabat-street , RTA, 23 July 2024: \"surface expansion of Exit 55 leading to Al Rebat Street. The scope of works, which spanned 600 metres, involved increasing the traffic overlap distance and adding a new lane, bringing the total number of lanes to three\""
+  },
+  {
+    "id": "emirates-road-al-amardi-8-1",
+    "op": "edge.set",
+    "src": "w496755065@10",
+    "near": [
+      55.562589,
+      25.231028
+    ],
+    "set": {
+      "lanes": [
+        8,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "RTA added two lanes over five kilometres of Emirates Road, from Sharjah towards Wadi Al Amardi. RTA does not state start and end. These 4.1 kilometres are our own placement: the part between the Sharjah border and the Al Amardi Street exit that every five kilometre section covers.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/opening-two-new-lanes-on-the-emirates-road-on-30-august-2026 , RTA, 27 August 2026: \"open a 5-kilometre expansion of Emirates Road on 30th August, adding two new lanes for traffic flowing from the Emirate of Sharjah towards Wadi Al Amardi Area ... increasing the number of lanes from 6 to 8\""
+  },
+  {
+    "id": "emirates-road-al-amardi-8-2",
+    "op": "edge.set",
+    "src": "w496755065@10",
+    "near": [
+      55.561321,
+      25.228304
+    ],
+    "set": {
+      "lanes": [
+        8,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "RTA added two lanes over five kilometres of Emirates Road, from Sharjah towards Wadi Al Amardi. RTA does not state start and end. These 4.1 kilometres are our own placement: the part between the Sharjah border and the Al Amardi Street exit that every five kilometre section covers.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/opening-two-new-lanes-on-the-emirates-road-on-30-august-2026 , RTA, 27 August 2026: \"open a 5-kilometre expansion of Emirates Road on 30th August, adding two new lanes for traffic flowing from the Emirate of Sharjah towards Wadi Al Amardi Area ... increasing the number of lanes from 6 to 8\""
+  },
+  {
+    "id": "emirates-road-al-amardi-8-3",
+    "op": "edge.set",
+    "src": "w496755065@10",
+    "near": [
+      55.560053,
+      25.225579
+    ],
+    "set": {
+      "lanes": [
+        8,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "RTA added two lanes over five kilometres of Emirates Road, from Sharjah towards Wadi Al Amardi. RTA does not state start and end. These 4.1 kilometres are our own placement: the part between the Sharjah border and the Al Amardi Street exit that every five kilometre section covers.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/opening-two-new-lanes-on-the-emirates-road-on-30-august-2026 , RTA, 27 August 2026: \"open a 5-kilometre expansion of Emirates Road on 30th August, adding two new lanes for traffic flowing from the Emirate of Sharjah towards Wadi Al Amardi Area ... increasing the number of lanes from 6 to 8\""
+  },
+  {
+    "id": "emirates-road-al-amardi-8-4",
+    "op": "edge.set",
+    "src": "w496755065@10",
+    "near": [
+      55.558783,
+      25.222855
+    ],
+    "set": {
+      "lanes": [
+        8,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "RTA added two lanes over five kilometres of Emirates Road, from Sharjah towards Wadi Al Amardi. RTA does not state start and end. These 4.1 kilometres are our own placement: the part between the Sharjah border and the Al Amardi Street exit that every five kilometre section covers.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/opening-two-new-lanes-on-the-emirates-road-on-30-august-2026 , RTA, 27 August 2026: \"open a 5-kilometre expansion of Emirates Road on 30th August, adding two new lanes for traffic flowing from the Emirate of Sharjah towards Wadi Al Amardi Area ... increasing the number of lanes from 6 to 8\""
+  },
+  {
+    "id": "emirates-road-al-amardi-8-5",
+    "op": "edge.set",
+    "src": "w496755065@10",
+    "near": [
+      55.557516,
+      25.220318
+    ],
+    "set": {
+      "lanes": [
+        8,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "RTA added two lanes over five kilometres of Emirates Road, from Sharjah towards Wadi Al Amardi. RTA does not state start and end. These 4.1 kilometres are our own placement: the part between the Sharjah border and the Al Amardi Street exit that every five kilometre section covers.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/opening-two-new-lanes-on-the-emirates-road-on-30-august-2026 , RTA, 27 August 2026: \"open a 5-kilometre expansion of Emirates Road on 30th August, adding two new lanes for traffic flowing from the Emirate of Sharjah towards Wadi Al Amardi Area ... increasing the number of lanes from 6 to 8\""
+  },
+  {
+    "id": "emirates-road-al-amardi-8-6",
+    "op": "edge.set",
+    "src": "w496755065@10",
+    "near": [
+      55.556367,
+      25.21792
+    ],
+    "set": {
+      "lanes": [
+        8,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "RTA added two lanes over five kilometres of Emirates Road, from Sharjah towards Wadi Al Amardi. RTA does not state start and end. These 4.1 kilometres are our own placement: the part between the Sharjah border and the Al Amardi Street exit that every five kilometre section covers.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/opening-two-new-lanes-on-the-emirates-road-on-30-august-2026 , RTA, 27 August 2026: \"open a 5-kilometre expansion of Emirates Road on 30th August, adding two new lanes for traffic flowing from the Emirate of Sharjah towards Wadi Al Amardi Area ... increasing the number of lanes from 6 to 8\""
+  },
+  {
+    "id": "emirates-road-al-amardi-8-7",
+    "op": "edge.set",
+    "src": "w496755065@10",
+    "near": [
+      55.555036,
+      25.21544
+    ],
+    "set": {
+      "lanes": [
+        8,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "RTA added two lanes over five kilometres of Emirates Road, from Sharjah towards Wadi Al Amardi. RTA does not state start and end. These 4.1 kilometres are our own placement: the part between the Sharjah border and the Al Amardi Street exit that every five kilometre section covers.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/opening-two-new-lanes-on-the-emirates-road-on-30-august-2026 , RTA, 27 August 2026: \"open a 5-kilometre expansion of Emirates Road on 30th August, adding two new lanes for traffic flowing from the Emirate of Sharjah towards Wadi Al Amardi Area ... increasing the number of lanes from 6 to 8\""
+  },
+  {
+    "id": "emirates-road-al-amardi-8-8",
+    "op": "edge.set",
+    "src": "w496755065@10",
+    "near": [
+      55.55355,
+      25.212868
+    ],
+    "set": {
+      "lanes": [
+        8,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "RTA added two lanes over five kilometres of Emirates Road, from Sharjah towards Wadi Al Amardi. RTA does not state start and end. These 4.1 kilometres are our own placement: the part between the Sharjah border and the Al Amardi Street exit that every five kilometre section covers.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/opening-two-new-lanes-on-the-emirates-road-on-30-august-2026 , RTA, 27 August 2026: \"open a 5-kilometre expansion of Emirates Road on 30th August, adding two new lanes for traffic flowing from the Emirate of Sharjah towards Wadi Al Amardi Area ... increasing the number of lanes from 6 to 8\""
+  },
+  {
+    "id": "emirates-road-al-amardi-8-9",
+    "op": "edge.set",
+    "src": "w496755065@10",
+    "near": [
+      55.551915,
+      25.210373
+    ],
+    "set": {
+      "lanes": [
+        8,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "RTA added two lanes over five kilometres of Emirates Road, from Sharjah towards Wadi Al Amardi. RTA does not state start and end. These 4.1 kilometres are our own placement: the part between the Sharjah border and the Al Amardi Street exit that every five kilometre section covers.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/opening-two-new-lanes-on-the-emirates-road-on-30-august-2026 , RTA, 27 August 2026: \"open a 5-kilometre expansion of Emirates Road on 30th August, adding two new lanes for traffic flowing from the Emirate of Sharjah towards Wadi Al Amardi Area ... increasing the number of lanes from 6 to 8\""
+  },
+  {
+    "id": "emirates-road-al-amardi-8-10",
+    "op": "edge.set",
+    "src": "w496755064@4",
+    "near": [
+      55.550924,
+      25.208997
+    ],
+    "set": {
+      "lanes": [
+        8,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "RTA added two lanes over five kilometres of Emirates Road, from Sharjah towards Wadi Al Amardi. RTA does not state start and end. These 4.1 kilometres are our own placement: the part between the Sharjah border and the Al Amardi Street exit that every five kilometre section covers.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/opening-two-new-lanes-on-the-emirates-road-on-30-august-2026 , RTA, 27 August 2026: \"open a 5-kilometre expansion of Emirates Road on 30th August, adding two new lanes for traffic flowing from the Emirate of Sharjah towards Wadi Al Amardi Area ... increasing the number of lanes from 6 to 8\""
+  },
+  {
+    "id": "emirates-road-al-amardi-8-11",
+    "op": "edge.set",
+    "src": "w698054479@8",
+    "near": [
+      55.550175,
+      25.208015
+    ],
+    "set": {
+      "lanes": [
+        8,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "RTA added two lanes over five kilometres of Emirates Road, from Sharjah towards Wadi Al Amardi. RTA does not state start and end. These 4.1 kilometres are our own placement: the part between the Sharjah border and the Al Amardi Street exit that every five kilometre section covers.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/opening-two-new-lanes-on-the-emirates-road-on-30-august-2026 , RTA, 27 August 2026: \"open a 5-kilometre expansion of Emirates Road on 30th August, adding two new lanes for traffic flowing from the Emirate of Sharjah towards Wadi Al Amardi Area ... increasing the number of lanes from 6 to 8\""
+  },
+  {
+    "id": "emirates-road-al-amardi-8-12",
+    "op": "edge.set",
+    "src": "w698054479@8",
+    "near": [
+      55.548583,
+      25.205972
+    ],
+    "set": {
+      "lanes": [
+        8,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "RTA added two lanes over five kilometres of Emirates Road, from Sharjah towards Wadi Al Amardi. RTA does not state start and end. These 4.1 kilometres are our own placement: the part between the Sharjah border and the Al Amardi Street exit that every five kilometre section covers.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/opening-two-new-lanes-on-the-emirates-road-on-30-august-2026 , RTA, 27 August 2026: \"open a 5-kilometre expansion of Emirates Road on 30th August, adding two new lanes for traffic flowing from the Emirate of Sharjah towards Wadi Al Amardi Area ... increasing the number of lanes from 6 to 8\""
+  },
+  {
+    "id": "emirates-road-al-amardi-8-13",
+    "op": "edge.set",
+    "src": "w698054479@8",
+    "near": [
+      55.546531,
+      25.203617
+    ],
+    "set": {
+      "lanes": [
+        8,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "RTA added two lanes over five kilometres of Emirates Road, from Sharjah towards Wadi Al Amardi. RTA does not state start and end. These 4.1 kilometres are our own placement: the part between the Sharjah border and the Al Amardi Street exit that every five kilometre section covers.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/opening-two-new-lanes-on-the-emirates-road-on-30-august-2026 , RTA, 27 August 2026: \"open a 5-kilometre expansion of Emirates Road on 30th August, adding two new lanes for traffic flowing from the Emirate of Sharjah towards Wadi Al Amardi Area ... increasing the number of lanes from 6 to 8\""
+  },
+  {
+    "id": "emirates-road-al-amardi-8-14",
+    "op": "edge.set",
+    "src": "w698054479@8",
+    "near": [
+      55.544362,
+      25.201352
+    ],
+    "set": {
+      "lanes": [
+        8,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "RTA added two lanes over five kilometres of Emirates Road, from Sharjah towards Wadi Al Amardi. RTA does not state start and end. These 4.1 kilometres are our own placement: the part between the Sharjah border and the Al Amardi Street exit that every five kilometre section covers.",
+    "evidence": "https://www.rta.ae/wps/portal/rta/ae/home/news-and-media/all-news/NewsDetails/opening-two-new-lanes-on-the-emirates-road-on-30-august-2026 , RTA, 27 August 2026: \"open a 5-kilometre expansion of Emirates Road on 30th August, adding two new lanes for traffic flowing from the Emirate of Sharjah towards Wadi Al Amardi Area ... increasing the number of lanes from 6 to 8\""
+  },
+  {
+    "id": "sheikh-rashid-underpass-4-1",
+    "op": "edge.set",
+    "src": "w634995677@10",
+    "near": [
+      55.298609,
+      25.238068
+    ],
+    "set": {
+      "lanes": [
+        4,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "The map had no lane tag here and the count was estimated as four. The pictures confirm four lanes before, at and after the underpass, so the count is no longer an estimate.",
+    "evidence": "https://kartaview.org/details/7434841/1255 , KartaView picture 1744054953 of 2023-06-17, CC BY-SA 4.0: three rows of lane lines between the two yellow edge lines, four lanes ; https://kartaview.org/details/7434841/1260 , KartaView picture 1744055033 of 2023-06-17, CC BY-SA 4.0: the same count at the start of the underpass ; https://kartaview.org/details/7434841/1278 , KartaView picture 1744055321 of 2023-06-17, CC BY-SA 4.0: the same count after the underpass"
+  },
+  {
+    "id": "sheikh-rashid-underpass-4-2",
+    "op": "edge.set",
+    "src": "w634995677@10",
+    "near": [
+      55.296844,
+      25.238936
+    ],
+    "set": {
+      "lanes": [
+        4,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "The map had no lane tag here and the count was estimated as four. The pictures confirm four lanes before, at and after the underpass, so the count is no longer an estimate.",
+    "evidence": "https://kartaview.org/details/7434841/1255 , KartaView picture 1744054953 of 2023-06-17, CC BY-SA 4.0: three rows of lane lines between the two yellow edge lines, four lanes ; https://kartaview.org/details/7434841/1260 , KartaView picture 1744055033 of 2023-06-17, CC BY-SA 4.0: the same count at the start of the underpass ; https://kartaview.org/details/7434841/1278 , KartaView picture 1744055321 of 2023-06-17, CC BY-SA 4.0: the same count after the underpass"
+  },
+  {
+    "id": "sheikh-rashid-underpass-4-3",
+    "op": "edge.set",
+    "src": "w634995673@8",
+    "near": [
+      55.295386,
+      25.239665
+    ],
+    "set": {
+      "lanes": [
+        4,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "The map had no lane tag here and the count was estimated as four. The pictures confirm four lanes before, at and after the underpass, so the count is no longer an estimate.",
+    "evidence": "https://kartaview.org/details/7434841/1255 , KartaView picture 1744054953 of 2023-06-17, CC BY-SA 4.0: three rows of lane lines between the two yellow edge lines, four lanes ; https://kartaview.org/details/7434841/1260 , KartaView picture 1744055033 of 2023-06-17, CC BY-SA 4.0: the same count at the start of the underpass ; https://kartaview.org/details/7434841/1278 , KartaView picture 1744055321 of 2023-06-17, CC BY-SA 4.0: the same count after the underpass"
+  },
+  {
+    "id": "sheikh-rashid-underpass-4-4",
+    "op": "edge.set",
+    "src": "w480067228@19",
+    "near": [
+      55.29388,
+      25.240584
+    ],
+    "set": {
+      "lanes": [
+        4,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "The map had no lane tag here and the count was estimated as four. The pictures confirm four lanes before, at and after the underpass, so the count is no longer an estimate.",
+    "evidence": "https://kartaview.org/details/7434841/1255 , KartaView picture 1744054953 of 2023-06-17, CC BY-SA 4.0: three rows of lane lines between the two yellow edge lines, four lanes ; https://kartaview.org/details/7434841/1260 , KartaView picture 1744055033 of 2023-06-17, CC BY-SA 4.0: the same count at the start of the underpass ; https://kartaview.org/details/7434841/1278 , KartaView picture 1744055321 of 2023-06-17, CC BY-SA 4.0: the same count after the underpass"
+  },
+  {
+    "id": "sheikh-rashid-underpass-4-5",
+    "op": "edge.set",
+    "src": "w480067228@19",
+    "near": [
+      55.291892,
+      25.241655
+    ],
+    "set": {
+      "lanes": [
+        4,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "The map had no lane tag here and the count was estimated as four. The pictures confirm four lanes before, at and after the underpass, so the count is no longer an estimate.",
+    "evidence": "https://kartaview.org/details/7434841/1255 , KartaView picture 1744054953 of 2023-06-17, CC BY-SA 4.0: three rows of lane lines between the two yellow edge lines, four lanes ; https://kartaview.org/details/7434841/1260 , KartaView picture 1744055033 of 2023-06-17, CC BY-SA 4.0: the same count at the start of the underpass ; https://kartaview.org/details/7434841/1278 , KartaView picture 1744055321 of 2023-06-17, CC BY-SA 4.0: the same count after the underpass"
+  },
+  {
+    "id": "szr-trade-centre-tunnel-2-1",
+    "op": "edge.set",
+    "src": "w497743993@19",
+    "near": [
+      55.286372,
+      25.227468
+    ],
+    "set": {
+      "lanes": [
+        2,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "Our derivation. The map counts the two lanes to Umm Hurair Street twice: once on the motorway and once as a road of their own beside it. With six lanes the opposite carriageways overlap. Four fit between the walls, two on the motorway and two beside it.",
+    "evidence": "https://kartaview.org/details/3432077/397 , KartaView picture 1242687089 of 2021-02-22, CC BY-SA 4.0: two lanes, a solid white line, two lanes, then the wall. Four lanes in the whole tube ; https://kartaview.org/details/3432077/398 , KartaView picture 1242687093 of 2021-02-22, CC BY-SA 4.0: the same count at the end of the tunnel ; https://kartaview.org/details/8094857/708 , KartaView picture 1834525641 of 2023-10-28, CC BY-SA 4.0: the same count before the tunnel, walls on both sides ; https://kartaview.org/details/8094857/713 , KartaView picture 1834525721 of 2023-10-28, CC BY-SA 4.0: the same line and both walls inside the tunnel ; OpenStreetMap way 497743993, destination:lanes: lanes 3 and 4 lead to Umm Hurair Street and Oud Maitha Road, the same targets as the road of two lanes that the map draws beside it",
+    "confidence": "medium",
+    "note": "The map edit of 2026-10-28 is newer than the pictures, check again at the next update."
+  },
+  {
+    "id": "szr-trade-centre-tunnel-2-2",
+    "op": "edge.set",
+    "src": "w497743993@19",
+    "near": [
+      55.287608,
+      25.228654
+    ],
+    "set": {
+      "lanes": [
+        2,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "Our derivation. The map counts the two lanes to Umm Hurair Street twice: once on the motorway and once as a road of their own beside it. With six lanes the opposite carriageways overlap. Four fit between the walls, two on the motorway and two beside it.",
+    "evidence": "https://kartaview.org/details/3432077/397 , KartaView picture 1242687089 of 2021-02-22, CC BY-SA 4.0: two lanes, a solid white line, two lanes, then the wall. Four lanes in the whole tube ; https://kartaview.org/details/3432077/398 , KartaView picture 1242687093 of 2021-02-22, CC BY-SA 4.0: the same count at the end of the tunnel ; https://kartaview.org/details/8094857/708 , KartaView picture 1834525641 of 2023-10-28, CC BY-SA 4.0: the same count before the tunnel, walls on both sides ; https://kartaview.org/details/8094857/713 , KartaView picture 1834525721 of 2023-10-28, CC BY-SA 4.0: the same line and both walls inside the tunnel ; OpenStreetMap way 497743993, destination:lanes: lanes 3 and 4 lead to Umm Hurair Street and Oud Maitha Road, the same targets as the road of two lanes that the map draws beside it",
+    "confidence": "medium",
+    "note": "The map edit of 2026-10-28 is newer than the pictures, check again at the next update."
+  },
+  {
+    "id": "szr-trade-centre-tunnel-2-3",
+    "op": "edge.set",
+    "src": "w10550038@31",
+    "near": [
+      55.289707,
+      25.229552
+    ],
+    "set": {
+      "lanes": [
+        2,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "Our derivation. The map counts the two lanes to Umm Hurair Street twice: once on the motorway and once as a road of their own beside it. With six lanes the opposite carriageways overlap. Four fit between the walls, two on the motorway and two beside it.",
+    "evidence": "https://kartaview.org/details/3432077/397 , KartaView picture 1242687089 of 2021-02-22, CC BY-SA 4.0: two lanes, a solid white line, two lanes, then the wall. Four lanes in the whole tube ; https://kartaview.org/details/3432077/398 , KartaView picture 1242687093 of 2021-02-22, CC BY-SA 4.0: the same count at the end of the tunnel ; https://kartaview.org/details/8094857/708 , KartaView picture 1834525641 of 2023-10-28, CC BY-SA 4.0: the same count before the tunnel, walls on both sides ; https://kartaview.org/details/8094857/713 , KartaView picture 1834525721 of 2023-10-28, CC BY-SA 4.0: the same line and both walls inside the tunnel ; OpenStreetMap way 497743993, destination:lanes: lanes 3 and 4 lead to Umm Hurair Street and Oud Maitha Road, the same targets as the road of two lanes that the map draws beside it",
+    "confidence": "medium",
+    "note": "The map edit of 2026-10-28 is newer than the pictures, check again at the next update."
+  },
+  {
+    "id": "szr-trade-centre-tunnel-2-4",
+    "op": "edge.set",
+    "src": "w10550044@37",
+    "near": [
+      55.292389,
+      25.230177
+    ],
+    "set": {
+      "lanes": [
+        2,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "Our derivation. The map counts the two lanes to Umm Hurair Street twice: once on the motorway and once as a road of their own beside it. With six lanes the opposite carriageways overlap. Four fit between the walls, two on the motorway and two beside it.",
+    "evidence": "https://kartaview.org/details/3432077/397 , KartaView picture 1242687089 of 2021-02-22, CC BY-SA 4.0: two lanes, a solid white line, two lanes, then the wall. Four lanes in the whole tube ; https://kartaview.org/details/3432077/398 , KartaView picture 1242687093 of 2021-02-22, CC BY-SA 4.0: the same count at the end of the tunnel ; https://kartaview.org/details/8094857/708 , KartaView picture 1834525641 of 2023-10-28, CC BY-SA 4.0: the same count before the tunnel, walls on both sides ; https://kartaview.org/details/8094857/713 , KartaView picture 1834525721 of 2023-10-28, CC BY-SA 4.0: the same line and both walls inside the tunnel ; OpenStreetMap way 497743993, destination:lanes: lanes 3 and 4 lead to Umm Hurair Street and Oud Maitha Road, the same targets as the road of two lanes that the map draws beside it",
+    "confidence": "medium",
+    "note": "The map edit of 2026-10-28 is newer than the pictures, check again at the next update."
+  },
+  {
+    "id": "szr-trade-centre-tunnel-2-5",
+    "op": "edge.set",
+    "src": "w10550044@37",
+    "near": [
+      55.294981,
+      25.230769
+    ],
+    "set": {
+      "lanes": [
+        2,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-25",
+    "reason": "Our derivation. The map counts the two lanes to Umm Hurair Street twice: once on the motorway and once as a road of their own beside it. With six lanes the opposite carriageways overlap. Four fit between the walls, two on the motorway and two beside it.",
+    "evidence": "https://kartaview.org/details/3432077/397 , KartaView picture 1242687089 of 2021-02-22, CC BY-SA 4.0: two lanes, a solid white line, two lanes, then the wall. Four lanes in the whole tube ; https://kartaview.org/details/3432077/398 , KartaView picture 1242687093 of 2021-02-22, CC BY-SA 4.0: the same count at the end of the tunnel ; https://kartaview.org/details/8094857/708 , KartaView picture 1834525641 of 2023-10-28, CC BY-SA 4.0: the same count before the tunnel, walls on both sides ; https://kartaview.org/details/8094857/713 , KartaView picture 1834525721 of 2023-10-28, CC BY-SA 4.0: the same line and both walls inside the tunnel ; OpenStreetMap way 497743993, destination:lanes: lanes 3 and 4 lead to Umm Hurair Street and Oud Maitha Road, the same targets as the road of two lanes that the map draws beside it",
+    "confidence": "medium",
+    "note": "The map edit of 2026-10-28 is newer than the pictures, check again at the next update."
+  }
+]

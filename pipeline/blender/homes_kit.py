@@ -14,9 +14,9 @@ def paint(name, col, rough=.5, metal=0., set=None, size=None, two=False, **k):
     mat(name, col, rough, metal, set, size, **k); m = bpy.data.materials[name]; m['_grain'] = 1 if set in ('oak', 'oak_wide', 'veneer', 'metal_brushed') else 0; m.use_backface_culling = not two; return name
 def basics(wall=0xe9e3d8, trim=0xf2efe8, wood=0xa97c50):
     """The materials that every home uses."""
-    paint('wall', wall, .86, set='paint', bump=.8); paint('ceil', 0xf1eee8, .9, set='ceiling'); paint('trim', trim, .42); paint('white', 0xeeebe4, .34); paint('dark', 0x1c1c1e, .42); paint('rubber', 0x232325, .8)
-    paint('steel', 0xc3c4c4, .3, 1., set='metal_brushed'); paint('chrome', 0xd9dadb, .08, 1.); paint('brass', 0xb8925a, .28, 1.); paint('black', 0x1a1a1b, .5, .6); paint('wood', wood, .5, set='veneer'); paint('dwood', 0x5a3b26, .46, set='veneer')
-    paint('print', 0xffffff, .55, pic='homes_print', max=4096); paint('ceramic', 0xe8e2d6, .22); paint('leaf', 0x3d5a2c, .38, two=True); paint('soil', 0x33271d, .95); paint('teal', 0x1c6a6b, .2); paint('case', 0xb5532d, .38, set='plastic', bump=1.4)
+    paint('wall', wall, .86, set='paint', bump=.8); paint('ceil', 0xf1eee8, .9, set='paint', bump=.8); paint('trim', trim, .42); paint('white', 0xeeebe4, .34); paint('dark', 0x1c1c1e, .42); paint('rubber', 0x232325, .8)
+    paint('steel', 0xc3c4c4, .3, 1.); paint('chrome', 0xd9dadb, .08, 1.); paint('brass', 0xb8925a, .28, 1.); paint('black', 0x1a1a1b, .5, .6); paint('wood', wood, .5, set='veneer'); paint('dwood', 0x5a3b26, .46, set='veneer')
+    paint('print', 0xffffff, .55, pic='homes_print', max=4096); paint('ceramic', 0xe8e2d6, .22); paint('leaf', 0x3d5a2c, .38, two=True); paint('soil', 0x33271d, .95); paint('teal', 0x1c6a6b, .2); paint('case', 0xb5532d, .38, bump=1.4)
     mat('glass', 0xdfe8e6, .03, alpha=.10); mat('glass_dark', 0x101214, .05, alpha=.82)
 
 
@@ -241,7 +241,7 @@ def tv(w=1.24, z=0, stand=True, screen='screen_tv'):
     if stand: [tube('dark', smooth_path([(s * w * .32, -.11, z - .055), (s * w * .32, 0, z + .005), (s * w * .32, .11, z - .055)], 4), .007, 8) for s in (-1, 1)]
 def throw(m, P, w, turn=0, seed=0, fold=.012):
     """Blanket laid over furniture along the way P of (y, z), seen from the side. It hangs in soft folds where it falls."""
-    Q = smooth_path([(0, *p) for p in P], 7); L = [0]; r = random.Random(seed); a = [(r.uniform(.8, 2.6), r.uniform(0, 6), r.uniform(.4, 1)) for _ in range(5)]
+    Q = [Vector(p) for p in smooth_path([(0, *p) for p in P], 7)]; L = [0]; r = random.Random(seed); a = [(r.uniform(.8, 2.6), r.uniform(0, 6), r.uniform(.4, 1)) for _ in range(5)]
     for i in range(1, len(Q)): L.append(L[-1] + (Q[i] - Q[i - 1]).length)
     def f(u, v):
         t = v * L[-1]; i = min(max(1, next((k for k, l in enumerate(L) if l >= t), len(L) - 1)), len(L) - 1); g = (t - L[i - 1]) / (L[i] - L[i - 1]); p = Q[i - 1].lerp(Q[i], g); d = (Q[i] - Q[i - 1]).normalized(); n = Vector((0, d.z, -d.y)); n = n if n.z > 0 or (abs(n.z) < .3 and n.y < 0) else -n

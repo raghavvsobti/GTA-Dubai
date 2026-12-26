@@ -4,7 +4,11 @@ import { useHud, useRoadNames, useStore, useUi } from '../ctx';
 import { Icon, ManeuverIcon } from '../icons';
 import { Btn, LaneStrip } from '../parts';
 import { CallBar, RideBar, YardPanel } from '../story';
+import { BendSign, LapBox } from './Lap';
 import { Minimap } from './Minimap';
+import { Gears, RearPanel } from './Reverse';
+import { usePlay } from '../play/use';
+import { RadioKey, RadioTalk } from './Radio';
 import { Touch } from './Touch';
 
 const CAMERAS: CameraMode[] = ['cockpit', 'chase', 'bonnet', 'bumper', 'top'];
@@ -12,11 +16,11 @@ const CAMERAS: CameraMode[] = ['cockpit', 'chase', 'bonnet', 'bumper', 'top'];
 const step = (d: number) => d > 950 ? Math.round(d / 100) * 100 : d > 200 ? Math.round(d / 50) * 50 : Math.max(0, Math.round(d / 10) * 10);
 
 export function Hud() {
-  const { api, tr, input, settings } = useUi(), touch = input === 'touch' || input === 'tilt', ride = useHud(h => h.ride), yard = useHud(h => !!h.yard), over = useHud(h => !!h.yard?.result);
-  return <main class={`hud ${touch ? 'hud-touch' : ''} ${settings.touchSwap ? 'hud-swap' : ''}`}>
-    {yard ? <Yard /> : <Gantry />}<Call />
+  const { api, tr, input, settings } = useUi(), touch = input === 'touch' || input === 'tilt', ride = useHud(h => h.ride), yard = useHud(h => !!h.yard), over = useHud(h => !!h.yard?.result), rear = useHud(h => !!h.rear?.picture || !!h.rear?.zones), lap = useHud(h => !!h.track);
+  return <main class={`hud ${touch ? 'hud-touch' : ''} ${settings.touchSwap ? 'hud-swap' : ''} ${yard ? 'hud-yard' : ''}`}>
+    {yard ? <Yard /> : !rear && (lap ? <BendSign /> : <Gantry />)}<RearPanel /><Call />
     <div class="hud-map"><Minimap /><Where /></div>
-    <div class="hud-end"><div class="hud-top">{!ride && !yard && <Score />}<button class="tool" aria-label={tr('act_camera')} onClick={() => { const c = CAMERAS[(CAMERAS.indexOf(api.settings.value.camera) + 1) % CAMERAS.length]; api.setCamera(c); }}><Icon n="camera" /></button><button class="tool" aria-label={tr('act_pause')} data-back onClick={() => api.pause()}><Icon n="pause" /></button></div><Task /><Signal /></div>
+    <div class="hud-end"><div class="hud-top">{!ride && !yard && !lap && <Score />}{!ride && <RadioKey />}<button class="tool" aria-label={tr('act_camera')} onClick={() => { const c = CAMERAS[(CAMERAS.indexOf(api.settings.value.camera) + 1) % CAMERAS.length]; api.setCamera(c); }}><Icon n="camera" /></button><button class="tool" aria-label={tr('act_pause')} data-back onClick={() => api.pause()}><Icon n="pause" /></button></div>{lap ? <LapBox /> : <Task />}<Signal />{!ride && <RadioTalk />}</div>
     <div class="hud-low"><Parking /><Voice /><Road /><Cluster /></div>
     {touch && !ride && !over && <Touch />}{ride && <RideBar onSkip={() => api.endDrive()} />}
   </main>;
@@ -72,21 +76,25 @@ function Road() {
   return <section key={raw} class={`road-plate ${named ? '' : 'road-plain'}`} aria-live="polite">{ref && ref !== road && <span class="ref" dir="ltr">{ref}</span>}<b>{road}</b>{named && second && <span lang={other} dir={other === 'ar' ? 'rtl' : 'ltr'}>{second}</span>}</section>;
 }
 
+/** no comparison at this place */
+const NONE = -1000;
 function Score() {
   const { tr, fmt } = useUi(), score = useHud(h => Math.round(h.score)), graded = useHud(h => h.score >= 0);
-  return graded ? <div class="score"><small>{tr('score')}</small><b>{fmt.num(score)}</b></div> : null;
+  const best = useHud(h => h.best?.score ?? -1), diff = useHud(h => h.best?.diff ?? NONE), { w } = usePlay(); if (!graded) return null;
+  // The same place on the way, never the time: a faster drive shows no plus here.
+  return <div class="score"><small>{tr('score')}</small><b>{fmt.num(score)}</b>{best >= 0 && <span class="score-best" title={w('best')}><small>{w('best')} {fmt.num(Math.round(best))}</small>{diff !== NONE && <b class={diff < 0 ? 'score-less' : ''}><span aria-hidden="true" dir="ltr">{diff > 0 ? '+' : ''}{fmt.num(diff)}</span><span class="sr">{diff ? w(diff > 0 ? 'best_up' : 'best_down', { n: fmt.num(Math.abs(diff)) }) : w('best_same')}</span></b>}</span>}</div>;
 }
 
 /** Speed, limit and the lamps a driver checks on a real dashboard. */
 function Cluster() {
-  const { tr, api, settings } = useUi(), manual = useHud(h => h.manual), speed = useHud(h => Math.round(Math.abs(h.speed))), limit = useHud(h => h.limit), est = useHud(h => h.limitEstimated), gear = useHud(h => h.gear), over = speed - limit > 2 ? speed - limit : 0;
+  const { tr, api, input } = useUi(), touch = input === 'touch' || input === 'tilt', ride = useHud(h => h.ride), manual = useHud(h => h.manual), speed = useHud(h => Math.round(Math.abs(h.speed))), limit = useHud(h => h.limit), est = useHud(h => h.limitEstimated), gear = useHud(h => h.gear), over = speed - limit > 2 ? speed - limit : 0;
   const ind = useHud(h => h.indicator), blink = useHud(h => h.blink), lights = useHud(h => h.lights), belt = useHud(h => h.seatbelt), hand = useHud(h => h.handbrake);
   const lamp = (side: 'left' | 'right') => <span class={`turn turn-${side} ${(ind === side || ind === 'hazard') && blink ? 'turn-on' : ''}`} aria-label={ind === side ? tr(side === 'left' ? 'act_indicatorLeft' : 'act_indicatorRight') : undefined}><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d={side === 'left' ? 'M1 10L10 2v5h9v6h-9v5z' : 'M19 10L10 2v5H1v6h9v5z'} fill="currentColor" /></svg></span>;
   return <section class={`cluster ${limit && over > 0 ? 'cluster-over' : ''}`} dir="ltr">
     {lamp('left')}
     <div class="speed"><b>{speed}</b><small>{limit && over > 0 ? tr('over_by', { n: over }) : tr('kmh')}</small></div>
     {limit > 0 && <div class={`limit ${est ? 'limit-est' : ''}`} aria-label={`${tr('limit')} ${limit}${est ? `, ${tr('est')}` : ''}`}><b>{limit}</b>{est && <small>{tr('est')}</small>}</div>}
-    <button type="button" class="gear" aria-label={`${tr('act_reverse')}, ${gear}`} title={tr('act_reverse')} onPointerDown={e => e.preventDefault()} onClick={() => { api.action('gearDown', true); api.action('gearDown', false); }}><b>{gear}</b>{!manual && <kbd>{settings.keys.gearDown[0]?.replace('Key', '')}</kbd>}</button>
+    {manual ? <button type="button" class="gear" aria-label={`${tr('act_reverse')}, ${gear}`} title={tr('act_reverse')} onPointerDown={e => e.preventDefault()} onClick={() => { api.action('gearDown', true); api.action('gearDown', false); }}><b>{gear}</b></button> : touch && !ride ? null : ride ? <div class="gear"><b>{gear}</b></div> : <Gears />}
     <div class="lamps">{lights !== 'off' && <span class={`lamp lamp-${lights}`} aria-label={tr(`lights_${lights}`)}><Icon n={lights} size={20} /></span>}{hand && <span class="lamp lamp-bad" aria-label={tr('handbrake')}><Icon n="handbrake" size={20} /></span>}{!belt && <span class="lamp lamp-bad" aria-label={tr('belt')}><Icon n="belt" size={20} /></span>}</div>
     {lamp('right')}
   </section>;

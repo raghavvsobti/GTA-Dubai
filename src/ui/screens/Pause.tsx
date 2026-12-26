@@ -4,7 +4,7 @@ import { Icon } from '../icons';
 import { Bi, Btn } from '../parts';
 import { keyName } from './Settings';
 
-const SHOWN: Action[] = ['throttle', 'brake', 'left', 'right', 'indicatorLeft', 'indicatorRight', 'handbrake', 'lights', 'horn', 'seatbelt', 'camera', 'reset'];
+const SHOWN: Action[] = ['throttle', 'brake', 'left', 'right', 'indicatorLeft', 'indicatorRight', 'handbrake', 'gearR', 'gearD', 'lights', 'horn', 'seatbelt', 'camera', 'reset'];
 
 export function Pause() {
   const { api, tr, open, input } = useUi(), s = useStore(api.settings);

@@ -8,6 +8,7 @@ import numpy as np, pyarrow.parquet as pq, shapely
 import overrides
 from config import RAW, BUILD
 from geo import Terrain, load_boundary, to_local
+from grade import LIMIT, ease
 
 T0 = time.time()
 def log(*a): print(f"[{time.time()-T0:5.1f}s]", *a, flush=True)
@@ -27,6 +28,7 @@ ONEWAY, LINK, BRIDGE, TUNNEL, ROUNDABOUT, PRIVATE, TOLL, UNPAVED, COVERED = (1 <
 # Confidence bits: set means inferred
 CF_LANES, CF_SPEED, CF_WIDTH, CF_TURN, CF_ELEV = 1, 2, 4, 8, 16
 CLEAR = 6.6
+CLEAR_MAIN = 7.7  # over a motorway or trunk road: 5.5 m free under a girder of about 2 m
 CHUNK = 350.0
 
 def num(v):
@@ -293,7 +295,7 @@ def main():
     dead = drop_dead_arrows(E)
     n, stale = overrides.apply_edges(E, overrides.load("edge.set", "edge.close"), name_list); log("corrections applied to", n, "edges")
     fill_from_neighbours(E, dead)
-    solve_elevation(E, node_xy, ter, dubai)
+    over = solve_elevation(E, node_xy, ter, dubai)
 
     inc = collections.defaultdict(list)
     for e in E: inc[e["a"]].append(e["id"]); inc[e["b"]].append(e["id"])
@@ -359,7 +361,7 @@ def main():
         if lines[j].distance(p) < 1.5 and E[j]["c"] < 9:
             crossings.append((j, float(lines[j].project(p)), t.get("crossing", ""), t.get("crossing:markings", "") or t.get("crossing_ref", "")))
     pts = {k: [(x, y) for x, y, *_ in feats[k]] for k in ("street_lamp", "bus_stop")}
-    pickle.dump(dict(E=E, node_xy=node_xy, names=name_list, bans=bans, signs=signs, exits=exits, controllers=controllers,
+    pickle.dump(dict(E=E, node_xy=node_xy, over=over, names=name_list, bans=bans, signs=signs, exits=exits, controllers=controllers,
                      stops=stops, posts=posts, crossings=crossings, pts=pts, classes=CLASSES), open(BUILD / "net.pkl", "wb"))
     stat = collections.Counter()
     for e in E:
@@ -510,7 +512,7 @@ def drop_dead_arrows(E, reach=300.0):
 
 def solve_elevation(E, node_xy, ter, dubai):
     """Vertical profiles. OSM gives layer order, not height, so heights are
-    estimated: decks clear the road below by CLEAR metres and approach ramps
+    estimated: decks clear the road below by CLEAR metres, a motorway or trunk road by CLEAR_MAIN, and approach ramps
     follow a maximum grade. All results carry the CF_ELEV bit."""
     lines = np.array([shapely.LineString(e["P"]) for e in E], dtype=object)
     lev = np.array([e["lev"] for e in E])
@@ -593,7 +595,7 @@ def solve_elevation(E, node_xy, ter, dubai):
             for u, l, x, y in X:
                 if lev[u] != k or lev[l] < 0: continue
                 lo = max((off[v] + up[v] for v in at(l, x, y, hw[u])), default=0)
-                need = min(max(lo, 0) + CLEAR, 30)
+                need = min(max(lo, 0) + (CLEAR_MAIN if E[l]["c"] < 2 and not E[l]["f"] & LINK else CLEAR), 30)
                 for v in at(u, x, y, hw[l] + 2):
                     if off[v] + up[v] < need - .05: seeds[v] = max(seeds.get(v, 0), need); changed += 1
             if it == 0 and k == 1:
@@ -616,6 +618,7 @@ def solve_elevation(E, node_xy, ter, dubai):
         n = (W.dot(s) / np.maximum(deg, 1e-9)) * .5 + s * .5
         s = np.where(act & ~hard, n, s)
     s[np.abs(s) < .03] = 0
+    before = s; s = ease(s, G); log("heights eased to a grade of", LIMIT, "at", int((np.abs(s - before) > .02).sum()), "points")
     bad = 0
     for u, l, x, y in X:
         if s[at(u, x, y, 1)[0]] - s[at(l, x, y, 1)[0]] < 4.5: bad += 1
@@ -623,6 +626,8 @@ def solve_elevation(E, node_xy, ter, dubai):
     for e, ids in zip(E, vid):
         e["o"] = s[ids]
         if np.abs(e["o"]).max() > .05 or e["lev"]: e["cf"] |= CF_ELEV
+    # Where a road passes over another one: (upper, lower, x, y). The next step must not take that height away.
+    return X
 
 def build_signals(E, nxy, inc, pts, tree, lines, kd):
     """Cluster signal nodes into junction controllers with one phase per approach

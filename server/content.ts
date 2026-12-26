@@ -27,7 +27,7 @@ export function checkProfile(p: unknown): string[] {
 
 const MODES = ['free', 'navigate', 'commute', 'school', 'assessment', 'mission', 'memory', 'hazard', 'parking', 'explore'];
 const KINDS = ['journey', 'lesson', 'assessment', 'hazard', 'parking', 'daily', 'weekly'];
-const WEATHER = ['clear', 'haze', 'fog', 'rain', 'dust', 'sandstorm'];
+const WEATHER = ['clear', 'clouds', 'overcast', 'drizzle', 'rain', 'storm', 'haze', 'fog', 'dust', 'sandstorm'];
 const DENSITY = ['empty', 'light', 'normal', 'peak', 'jam'];
 const MISSION_KEYS = ['id', 'title', 'mode', 'from', 'to', 'via', 'brief', 'objectives', 'hazards', 'reward', 'level', 'kind', 'weather', 'time', 'density'];
 export const slug = (v: unknown): v is string => typeof v === 'string' && /^[a-z0-9][a-z0-9_-]{1,63}$/.test(v);

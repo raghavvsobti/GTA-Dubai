@@ -2,16 +2,18 @@
 import type { SightGroup } from '../landmarks';
 
 const glsl = /* glsl */`
-else if ( kind == 110 ) { // gold shell. x runs around the arch from the ridge, y along the track. Bands of dark glass cross both flanks
-  vec2 q = vWall.xy; bool hall = q.y < 90.0; float a = abs( q.x ), fw = max( fwidth( q.x ), fwidth( q.y ) ), e = max( fw, 0.02 ), far = smoothstep( 0.5, 1.6, fw );
-  float bay = abs( fract( ( q.y + 6.0 ) / 12.0 ) - 0.5 ) * 12.0, taper = 1.0 - smoothstep( 40.0, 50.0, abs( q.y ) ), low = 17.2, high = mix( 15.0, 9.2, taper );
-  float band = hall ? smoothstep( -e, e, bay - 1.9 ) * smoothstep( -e, e, a - high ) * ( 1.0 - smoothstep( -e, e, a - low ) ) * step( 8.0, abs( q.y ) + 2.1 ) : 0.0;
+else if ( kind == 110 ) { // gold shell. x runs around the arch from the ridge, 74.4 m in all and folded back so that both flanks are alike, y along the track. Bands of dark glass cross both flanks
+  vec2 q = vWall.xy; bool hall = q.y < 90.0; float a = min( abs( q.x ), 74.4 - q.x ), fw = max( fwidth( q.x ), fwidth( q.y ) ), e = max( fw, 0.02 ), far = smoothstep( 0.5, 1.6, fw );
+  // Seven stations on seven pictures: the shell is whole in the middle. Towards both ends it only covers the roof, its edge runs down to the middle in a curve with a pale rib. Beside it stand grey slats with strips of dark glass. The belly is pale concrete
+  float edge = mix( 60.0, 9.0, smoothstep( 4.0, 19.0, a ) ), out_ = abs( q.y ) - edge, ew = max( fwidth( out_ ), 0.02 ), band = hall ? smoothstep( -ew, ew, out_ ) : 0.0, rib = hall ? smoothstep( -ew, ew, out_ + 0.1 ) * ( 1.0 - smoothstep( -ew, ew, out_ - 0.95 ) ) : 0.0, belly = hall ? smoothstep( -e, e, a - 25.0 ) : 0.0;
   // panels: rows around the arch, each one set off against the next
   vec2 g = vec2( q.y / 3.0, a / 1.25 ); g.x += 0.5 * mod( floor( g.y ), 2.0 ); vec2 w = max( fwidth( g ), vec2( 1e-4 ) ); w.x = min( w.x, 0.6 ); float joint = max( cover( g.x, 0.02, w.x ), cover( g.y, 0.045, w.y ) ) * ( 1.0 - 0.5 * far ), r = mix( h21( floor( g ) + 5.0 ), 0.5, far );
   vec3 metal = diffuseColor.rgb * ( 0.80 + 0.36 * r ) * ( 1.0 - 0.55 * joint ); metal = mix( metal, metal * vec3( 1.12, 1.10, 1.02 ) + 0.03, smoothstep( 11.0, 19.0, a ) );
-  vec2 pane = vec2( q.y / 1.5, a / 2.0 ), pw = max( fwidth( pane ), vec2( 1e-4 ) ), size = vec2( 6.0, 2.0 ); float bar = max( cover( pane.x, 0.05, pw.x ), cover( pane.y, 0.05, pw.y ) );
+  vec2 pane = vec2( q.y / 2.4, a / 1.6 ), pw = max( fwidth( pane ), vec2( 1e-4 ) ), size = vec2( 6.0, 2.0 ); float bar = max( cover( pane.x, 0.05, pw.x ), cover( pane.y, 0.05, pw.y ) );
   vec3 day = glaze( vec2( mod( q.y, 6.0 ), 2.0 - mod( a, 2.0 ) ), size, vec2( floor( q.y / 6.0 ), floor( a / 2.0 ) ), floor( pane ), vec3( 0.20, 0.23, 0.25 ), 1.25, 1.0 - bar, far ); day = mix( day, vec3( 0.09, 0.09, 0.088 ), bar );
-  diffuseColor.rgb = mix( metal, day, band ); fRough = mix( fRough + 0.10 * ( r - 0.5 ), mix( 0.07, 0.4, bar ), band ); fMetal *= 1.0 - band; fGlass *= band; fTilt = fTilt * band + ( gT * ( r - 0.5 ) + gU * ( fract( r * 7.0 ) - 0.5 ) ) * 0.035 * ( 1.0 - band ) * ( 1.0 - far );
+  float row = floor( a / 2.48 ), slat = ( 1.0 - smoothstep( 0.60, 0.60 + max( fwidth( a ) / 0.62, 0.03 ), abs( fract( a / 0.62 ) - 0.5 ) * 2.0 ) ), sw = smoothstep( 0.35, 1.1, fwidth( a ) / 0.62 ), wide = step( 0.22, h21( vec2( row, floor( ( q.y + a * 0.55 ) / 9.0 ) ) ) ); slat = mix( slat, 0.62, sw ) * wide; day = mix( day, vec3( 0.135, 0.150, 0.172 ) * ( 0.94 + 0.12 * r ) * ( 0.62 + 0.38 * smoothstep( 0.10, 0.62, fract( a / 0.62 ) ) ), slat ); bar = max( bar, slat );
+  day = mix( day, vec3( 0.56, 0.545, 0.50 ), rib ); bar = max( bar, rib );
+  diffuseColor.rgb = mix( mix( metal, day, max( band, rib ) ), vec3( 0.200, 0.222, 0.250 ) * ( 0.94 + 0.12 * r ) * ( 1.0 - 0.35 * joint ), belly ); band = max( max( band, rib ) * ( 1.0 - belly ), 0.0 ); fRough = mix( fRough + 0.10 * ( r - 0.5 ), mix( 0.07, 0.4, bar ), band ); fMetal *= ( 1.0 - band ) * ( 1.0 - belly ); fRough = mix( fRough, 0.8, belly ); fGlass *= band * ( 1.0 - bar ); fTilt = fTilt * band + ( gT * ( r - 0.5 ) + gU * ( fract( r * 7.0 ) - 0.5 ) ) * 0.035 * ( 1.0 - band ) * ( 1.0 - far );
   fEmit = fEmit * band + metal * vec3( 1.0, 0.72, 0.40 ) * ( 1.0 - band ) * ( 0.10 + 0.42 * smoothstep( 8.0, 19.0, a ) );
 } else if ( kind == 111 ) { // lining of the hall: ribs of light panels and two lines of lamps. Lamps burn by day too
   vec2 q = vWall.xy, g = vec2( q.y / 2.0, q.x / 1.6 ), w = max( fwidth( g ), vec2( 1e-4 ) ); float a = abs( q.x ), joint = max( cover( g.x, 0.03, w.x ), cover( g.y, 0.03, w.y ) ), e = max( fwidth( q.x ), 0.03 ), lamp = 1.0 - smoothstep( 0.22 - e, 0.22 + e, abs( a - 4.6 ) );

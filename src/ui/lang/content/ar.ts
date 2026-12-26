@@ -193,8 +193,11 @@ export default {
   'Hold still for two seconds': 'ابقَ ثابتاً ثانيتين',
   'Cars beside the bay': 'سيارات بجانب الموقف',
   // Missions: daily and weekly
-  'Today’s drive. It changes at midnight.': 'رحلة اليوم. تتغيّر عند منتصف الليل.',
-  'Finish with grade B or better': 'أنهِ الرحلة بتقدير B أو أفضل',
+  'One route a day, the same for everybody. A new one comes at midnight in Dubai.': 'مسار واحد كل يوم، هو نفسه للجميع. يأتي مسار جديد عند منتصف الليل في دبي.',
+  'Follow the rules on the whole way': 'اتبع القواعد طوال الطريق',
+  'Brake and steer smoothly': 'اضغط الفرامل ووجّه السيارة بسلاسة',
+  'Stay in the correct lane': 'التزم بالمسار الصحيح',
+  'Arrive inside the time window. There are no points for a fast drive': 'صل ضمن الوقت المحدد. لا نقاط للقيادة السريعة',
   'Different weather each day': 'طقس مختلف كل يوم',
   'One tour each week with stops on the way.': 'جولة كل أسبوع مع محطات في الطريق.',
   'Visit every stop': 'زُر كل محطة',

@@ -104,6 +104,10 @@ The police list gives no section and no date per street. A newer mapped limit ca
 - There is no hidden change of this buffer. RTA and Dubai Police announced on 17 December 2026 that it ends on 1 March 2027. Until then nothing changes. From then the posted limit is the radar limit, RTA [10].
 - From 1 March 2027 buses and heavy vehicles have a maximum of 80 km/h and delivery motorcycles 100 km/h, RTA [10].
 
+## Minimum speeds
+
+`public/world/manifest.json` lists them under `min_speed`, for example `{"60": [edge ids]}`. The list holds roads with an OpenStreetMap `minspeed` tag only. All of them have 60 today. A road without the tag is not in the list, even if a picture shows a minimum. One such place is Sheikh Zayed Road near Business Bay, in [KartaView picture 1834522793](https://kartaview.org/details/8094857/530) of October 2023.
+
 ## Changes that are announced but not in force
 
 Do not put these into the map before their date.

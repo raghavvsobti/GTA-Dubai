@@ -52,8 +52,8 @@ function dress(id: string, plate: string, st: Partial<Style>, more: (k: Kit) => 
 function taxi(): CarDef {
   return dress('camry', '07415', { paintSty: CREAM, bands: [{ f: q => 1.262 - q.y, sty: { c: 0xffffff, r: 0.26, p: 1 } }] }, k => {
     const x = -0.12, y = k.d.roofY(x), h = 0.15; k.once.add(box(0.12, 0.03, 0.5), BASE, T(x, y + 0.012, 0)); k.once.add(roofBox(k, 0.17, h, 0.62, 0.025), LIT, T(x, y + 0.03 + h / 2, 0));
-    for (const f of ['f', 'b'] as const) { const s = f === 'f' ? 1 : -1; board(k.once, k, 'TAXI', 0.085, [x + s * 0.0875, y + 0.063, s * 0.15], f, INK); board(k.once, k, 'تاكسي', 0.085, [x + s * 0.0875, y + 0.07, -s * 0.16], f, INK); }
-    sides(w => { word(k, 'TAXI', 0.115, w, -0.62, 0.62, INK); if (k.hi) word(k, 'تاكسي', 0.12, w, 0.42, 0.625, INK); });
+    for (const f of ['f', 'b'] as const) { const s = f === 'f' ? 1 : -1; board(k.once, k, 'TAXI', 0.066, [x + s * 0.0875, y + 0.072, s * 0.165], f, INK); board(k.once, k, 'تاكسي', 0.066, [x + s * 0.0875, y + 0.078, -s * 0.145], f, INK); }
+    sides(w => { word(k, 'TAXI', 0.115, w, -0.62, 0.62, INK); word(k, 'تاكسي', 0.12, w, 0.42, 0.625, INK); });
   });
 }
 /** White with a green band that rises to the back, and a thin light green line above it. */
@@ -70,10 +70,12 @@ function defence(): CarDef {
 /** Small white saloon of the driving school. The full model gets its roof box in the game (learner.ts), so only the traffic version carries one here. */
 function school(): CarDef {
   return dress('corolla', '04102', { paintSty: WHITE, bars: [{ on: 'side', pts: [[0.98, 0.5], [-0.85, 0.52]], w: 0.06, h: 0.004, sty: YELLOW }] }, k => {
-    const plateL = (on: Where, a: number, y: number, h: number) => { const e2 = k.hi ? 0.005 : 0.011, s = h * 0.72, p = (u: number, v: number): V3 => { const e = on === 'left' ? -1 : 1, q = on === 'front' || on === 'rear' ? k.S.on(on, Math.abs(a + u), y + v) : k.S.on('side', a + u, y + v), f = on === 'front' || on === 'rear' ? (a + u < 0 ? -1 : 1) : e; return [q.x + q.nx * e2, q.y + q.ny * e2, f * (q.z + q.nz * e2)]; }; const flip = on === 'left' || on === 'front', n = k.hi ? 6 : 1, at = (i: number) => s * (2 * i / n - 1);
-      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const c: V3[] = [p(at(i), at(j)), p(at(i + 1), at(j)), p(at(i + 1), at(j + 1)), p(at(i), at(j + 1))]; k.once.add(flip ? quad(c[1], c[0], c[3], c[2]) : quad(c[0], c[1], c[2], c[3]), { c: 0xffffff, r: 0.4 }); }
-      if (k.hi) word(k, 'L', h, on, a, y - h / 2, RED, 0.012, 0.03); else word(k, 'L', h, on, a, y - h / 2, RED); };
-    plateL('right', 0.42, 0.7, 0.2); plateL('left', 0.42, 0.7, 0.2); plateL('rear', 0.5, 0.88, 0.13); plateL('front', 0.42, 0.7, 0.11);
+    // the letter is on flat cards: one lies on the bonnet, one on the boot, one stands beside the number plate; the doors carry it on their skin
+    const card = (at: V3, u: V3, v: V3, h: number) => { const n: V3 = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], w = h * 0.86, p = (a: number, c: number, e: number): V3 => [at[0] + u[0] * a + v[0] * c + n[0] * e, at[1] + u[1] * a + v[1] * c + n[1] * e, at[2] + u[2] * a + v[2] * c + n[2] * e], q = w / 2, t = h / 2, C: [number, number][] = [[-q, -t], [q, -t], [q, t], [-q, t]], sty = { c: 0xf6f6f3, r: 0.4 };
+      k.once.add(quad(p(...C[0], 0.004), p(...C[1], 0.004), p(...C[2], 0.004), p(...C[3], 0.004)), sty); for (let i = 0; i < 4; i++) { const A = C[i], B = C[(i + 1) % 4]; k.once.add(quad(p(...A, -0.012), p(...B, -0.012), p(...B, 0.004), p(...A, 0.004)), sty); }
+      const g = letters.L.hi, o: Prim = { p: [], n: [], i: g.i }, m = h * 0.7; for (let i = 0; i < g.p.length; i += 2) { o.p.push(...p(g.p[i] * m, g.p[i + 1] * m - m / 2, 0.006)); o.n.push(...n); } k.once.add(o, RED); };
+    const tilt = Math.atan2(0.075, 0.4), rear = k.S.on('rear', 0.385, 0.93); card([1.72, 0.872, 0], [0, 0, -1], [-Math.cos(tilt), Math.sin(tilt), 0], 0.24); card([-1.92, 1.081, 0], [0, 0, 1], [1, 0, 0], 0.22); card([rear.x - 0.012, 0.93, 0.385], [0, 0, 1], [0.1, 0.995, 0], 0.16);
+    sides(w => word(k, 'L', 0.2, w, 0.42, 0.6, RED, k.hi ? 0.012 : undefined, k.hi ? 0.03 : 0));
     if (k.hi) return; const x = -0.1, y = k.d.roofY(x), h = 0.2; k.once.add(box(0.24, h, 0.92), LIT, T(x, y + 0.02 + h / 2, 0)); board(k.once, k, 'LEARNER', 0.1, [x + 0.123, y + 0.075, 0], 'f', INK); board(k.once, k, 'LEARNER', 0.1, [x - 0.123, y + 0.075, 0], 'b', INK);
   });
 }

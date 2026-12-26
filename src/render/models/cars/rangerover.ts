@@ -1,5 +1,5 @@
 /** Land Rover Range Rover, L460. */
-import { DARK, GLOSS, SATIN, block, car, lamp, shape, skirt } from './kit';
+import { wheel, DARK, GLOSS, SATIN, block, car, lamp, shape, skirt } from './kit';
 
 export default () => car('rangerover', {
   fo: 0.875, arch: 0.45, tyre: 0.285, corner: [0.62, 0.52], n: [3.1, 3.4], ground: 0.26,
@@ -38,7 +38,7 @@ export default () => car('rangerover', {
       { on: 'side', pts: [[1.0, 0.505], [-0.9, 0.505]], w: 0.014, h: 0.008, sty: SATIN },
     ],
     handles: [[0.0, 0.99, 0], [-1.08, 0.995, 0]], handleFlush: true, sillBlack: 0.08, plateF: 0.72, plateR: 0.62, mirror: [0.72, 1.225, 1.0], fin: -1.95,
-    wheel: { spokes: 5, pair: 2, width: 0.055, tip: 0.05, dish: 0.03, twist: 0.06, rim: 0.281, dark: true },
+    wheel: wheel('v5', 0.281, { col: 0x2b2e32 }),
   },
   cabin: { eye: [-0.04, 1.51, -0.43], dashX: 0.68, trim: 0x3a2c24, seat: 0xb59a7c, accent: 0xa08466, floor: 0.45, rearX: -0.94 }, plate: '00460',
 });

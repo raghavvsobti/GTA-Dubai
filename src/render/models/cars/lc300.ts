@@ -1,5 +1,5 @@
 /** Toyota Land Cruiser, 300 series. */
-import { CHROME, DARK, SATIN, SILVER, block, car, lamp, reflector, shape, skirt } from './kit';
+import { wheel, CHROME, DARK, SATIN, SILVER, block, car, lamp, reflector, shape, skirt } from './kit';
 
 export default () => car('lc300', {
   fo: 0.95, arch: 0.462, tyre: 0.27, corner: [0.6, 0.4], n: [3.5, 5], ground: 0.3,
@@ -43,7 +43,7 @@ export default () => car('lc300', {
       { on: 'side', pts: [[1.0, 0.62], [-0.78, 0.64]], w: 0.03, h: 0.01, sty: CHROME },
     ],
     handles: [[0.05, 1.03, 0], [-1.0, 1.045, 0]], sillBlack: 0.05, plateF: 0.63, plateR: 0.96, mirror: [0.78, 1.26, 0.98], roofRails: true, exhaust: [0.68, 0.4], fin: -1.85,
-    wheel: { spokes: 6, pair: 2, width: 0.05, tip: 0.04, dish: 0.03, rim: 0.236 },
+    wheel: wheel('six', 0.262, { two: true, nuts: 6 }),
   },
   cabin: { eye: [0, 1.53, -0.42], dashX: 0.76, trim: 0x8b7a63, seat: 0xb9a88c, accent: 0xa8967a, floor: 0.5, rearX: -0.86 }, plate: '00300',
 });

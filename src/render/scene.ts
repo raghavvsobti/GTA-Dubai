@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Weather } from '../game/api';
 import type { Tile } from '../core/types';
 import { packed } from '../core/paths';
+import type { Tapers } from '../core/tapers';
 import { World } from '../core/world';
 import { applySky, env, makeMaterials, skyMaterial, skyState, type Materials } from './materials';
 import type { Geo, TileMeshes } from './mesh';
@@ -72,7 +73,7 @@ export class Scene3 {
     applySky(k, this.sunDir);
     this.sun.set(k.sun, k.sunI); if (moon) { this.sun.set(new THREE.Color(.55, .66, 1), .10 * k.clear); this.sunDir.set(.4, .8, .35).normalize(); }
     // The reflection sky holds all ambient light by day, warm ground bounce included. streetLight adds the lamps at night.
-    const fog = this.scene.fog as THREE.FogExp2; fog.density = k.fog; fog.color.copy(k.horizon); this.scene.background = null; this.sky.visible = true; this.stars.material.opacity = k.clear > .5 ? night * .8 : 0;
+    const fog = this.scene.fog as THREE.FogExp2; fog.density = k.fog; fog.color.copy(k.horizon).multiplyScalar(k.air[1]); this.scene.background = null; this.sky.visible = true; this.stars.material.opacity = k.clear > .5 ? night * .8 : 0;
     this.renderer.toneMappingExposure = k.exposure;
     const rt = this.pm.fromScene(this.envScene, 0, .1, 13000); this.envRT?.dispose(); this.envRT = rt; this.scene.environment = rt.texture; this.scene.environmentIntensity = 1.28 - .28 * night;
   }
@@ -108,6 +109,7 @@ export class Scene3 {
     this.camera.getWorldDirection(D); this.sun.update(V.set(x - this.ox, this.world.terrain(x, y), -(y - this.oy)), D.x * 40, D.z * 40, this.sunDir);
     this.sky.position.copy(this.camera.position); this.stars.position.copy(this.camera.position);
   }
+  /** Before the first tile. The workers cannot see the road network beyond their tile. */ setTapers(tapers: Tapers) { for (const w of this.workers) w.postMessage({ tapers }); }
   ready(x: number, y: number, r = 350) { for (let i = Math.floor((x - r) / 1000); i <= Math.floor((x + r) / 1000); i++) for (let j = Math.floor((y - r) / 1000); j <= Math.floor((y + r) / 1000); j++) { const k = `${i}_${j}`; if (this.have.has(k) && !this.loaded.has(k)) return false; } return true; }
   get failing() { return this.stats.failed; }
 

@@ -24,7 +24,7 @@ const endNode = (e: Edge, d: Dir) => d === 1 ? e.b : e.a;
 /** What the road network allows: turns, lanes and the shared area of each junction. Everything is worked out once, when a car first asks. */
 export class Ways {
   private sg = new Map<number, Signal>(); private hub = new Map<number, SignalController>(); private tiles = new Map<string, Tile>();
-  private su = new Map<number, Step[]>(); private pr = new Map<number, { edge: Edge; dir: Dir }[]>(); private zo = new Map<number, Zone | null>(); private mv = new Map<number, Move[]>(); private hp = new Map<number, number>(); private sh = new Map<number, number>(); private wy = new Map<string, Way>(); private cl = new Map<number, Clash | null>(); private jn = new Map<number, Join[]>(); private hd = new Map<number, number>(); private ow = new Map<number, [number, number]>(); private seq = 0;
+  private su = new Map<number, Step[]>(); private pr = new Map<number, { edge: Edge; dir: Dir }[]>(); private zo = new Map<number, Zone | null>(); private mv = new Map<number, Move[]>(); private hp = new Map<number, number>(); private sh = new Map<number, number>(); private wy = new Map<string, Way>(); private cl = new Map<number, Clash | null>(); private jn = new Map<number, Join[]>(); private hd = new Map<number, number>(); private tp = new Map<number, number[]>(); private ow = new Map<number, [number, number]>(); private seq = 0;
   constructor(private w: World) {}
 
   /** Forgets what touches map tiles that came or went. Cars are never near those, so nothing they use changes. */
@@ -34,7 +34,7 @@ export class Ways {
     this.sg.clear(); this.hub.clear(); for (const t of T.values()) for (const c of t.signals) for (const q of c.ap) { const e = this.w.edges.get(q.edge); if (e) { this.sg.set(q.edge * 2 + (q.dir === 1 ? 0 : 1), { c, phase: q.phase, s: q.s }); this.hub.set(endNode(e, q.dir), c); } }
     const drop = (e: Edge) => { for (const k of [e.id * 2, e.id * 2 + 1]) { this.su.delete(k); this.pr.delete(k); this.mv.delete(k); this.hd.delete(k); this.as.delete(k); this.bl.delete(k); this.fl.delete(e.id); } }, node = (n: number, deep: number) => { for (const m of this.zo.get(n)?.nodes ?? [n]) { this.zo.delete(m); for (const e of this.w.nodes.get(m) ?? []) { drop(e); if (deep) node(e.a === m ? e.b : e.a, deep - 1); } } };
     if (this.zo.size || this.su.size) for (const t of go) for (const e of t.edges) { drop(e); for (const n of [e.a, e.b]) if (this.zo.has(n) || this.w.nodes.get(n)?.some(q => q.tile !== e.tile)) node(n, 1); }
-    this.wy.clear(); this.cl.clear(); this.jn.clear(); this.ow.clear(); return true;
+    this.wy.clear(); this.cl.clear(); this.jn.clear(); this.ow.clear(); this.tp.clear(); return true;
   }
   /** World.at without the height, which costs most of the time there. */
   /** The road goes on straight before its start and after its end. */
@@ -44,11 +44,13 @@ export class Ways {
   }
   /** Where the lane you are in meets the lane you turn into: `out` metres after the end of this road (before it in a right turn), `into` metres from the start of the next one. */
   corner(e: Edge, d: Dir, lat: number, s: Step, l: number): { out: number; into: number; lat: number } {
-    const p = this.pose(e, d, e.len, lat), q = this.pose(s.edge, s.dir, 0, 0), nl = laneCentre(s.edge, s.dir, l), t = angle(q.h - p.h), c = Math.cos(q.h), k = Math.sin(q.h), dx = p.x - q.x, dy = p.y - q.y, on = dx * c + dy * k, side = dx * k - dy * c, m = Math.sin(t), far = s.edge.len * .45;
+    const E = this.tip(e, d), S = this.tip(s.edge, s.dir), nl = laneCentre(s.edge, s.dir, l), t = angle(S[7] - E[3]), c = S[5], k = S[6], dx = E[0] - E[2] * lat - S[4], dy = E[1] + E[8] * lat - S[9], on = dx * c + dy * k, side = dx * k - dy * c, m = Math.sin(t), far = s.edge.len * .45;
     if (Math.abs(s.turn) >= .5 && Math.abs(t) > .4 && Math.abs(t) < 2.7) { const out = (nl - side) / m, into = on + out * Math.cos(t); if (Math.abs(out) < 16 && Math.abs(into) < 16) return { out: Math.max(-e.len * .45, out), into: Math.min(far, into), lat: nl }; }
     if (Math.abs(s.turn) > 2.6) return { out: 0, into: 0, lat: nl };
     return { out: 0, into: Math.max(-8, Math.min(far, on)), lat: Math.abs(side) < s.edge.hw + 14 ? side : nl };
   }
+  /** Both ends of a road once and for all: x, y, sin, heading at its end, then x, cos, sin, heading at its start, cos at the end, y at the start. */
+  private tip(e: Edge, d: Dir): number[] { const k = key(e, d); let t = this.tp.get(k); if (!t) { const p = this.pose(e, d, e.len, 0), q = this.pose(e, d, 0, 0); this.tp.set(k, t = [p.x, p.y, -Math.sin(p.h), p.h, q.x, Math.cos(q.h), Math.sin(q.h), q.h, -Math.cos(p.h), q.y]); } return t; }
   /** The front axle, which may already be on the next road. */
   axle(e: Edge, d: Dir, l: number, s: number, lat: number, hops: Step[], i = 0): { x: number; y: number; h: number } {
     for (let n = hops[i]; n && s > e.len - 16; n = hops[++i]) { const nl = this.hop(e, d, l, n), c = this.corner(e, d, lat, n, nl); if (s < e.len + c.out) break; s += c.into - e.len - c.out; e = n.edge; d = n.dir; l = nl; lat = c.lat; } return this.pose(e, d, s, lat);

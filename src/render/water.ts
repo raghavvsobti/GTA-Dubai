@@ -23,7 +23,7 @@ export const waterU = {
 /** Distance to the shore for sand and water. x: metres, y: beach. Needs uShore, uShoreOn, uOrg. */
 export const SHORE = 'uniform sampler2D uShore;uniform float uShoreOn;uniform vec2 uOrg;\n#define SHORE_AT(p) texture2D(uShore,((p)+vec2(uOrg.x,-uOrg.y))/4000.).xy\n';
 export const WATER_LIB = /* glsl */`#define WAVE_B .953
-${SHORE}uniform sampler2D uSea,uLine,uMir;uniform vec4 uSeaBox;uniform mat4 uMirM;uniform float uMirY,uMirOn,uMirP,uClear;uniform vec3 uZen,uHor,uSunC,uSunV,uGnd;uniform vec4 uBoat[6];uniform float uBoats;
+${SHORE}uniform sampler2D uSea,uLine,uMir;uniform vec4 uSeaBox;uniform mat4 uMirM;uniform float uMirY,uMirOn,uMirP,uClear;uniform vec3 uZen,uHor,uSunC,uSunV,uGnd,uAir;uniform vec4 uBoat[6];uniform float uBoats;
 vec2 wN=vec2(0.);float wS=0.,wF=0.,wW=1.;
 vec2 wsl(vec4 v,float S){return vec2(v.x-.5,.5-v.y)*10.*S;}
 // share of the slope that the mip levels swallow. e counts levels below 4096 px. It comes back as roughness
@@ -31,7 +31,7 @@ float wlost(float e,float a,float b){return 1.-exp(-b*max(e-a,0.));}
 vec3 wlamps(vec3 r,float s){ if(uNight<.02) return vec3(0.); float y=max(r.y,0.),az=atan(r.x,-r.z)/6.2831853+.5; vec4 l=texture2D(uLine,vec2(az,.5)); float u=az*760.,i=floor(u),f=fract(u)-.5,g=az*190.,j=floor(g),q=fract(g)-.5,h=h21(vec2(i,5.)),m=h21(vec2(j,9.));
  vec3 a=(h<.66?vec3(1.,.62,.28):h<.92?vec3(1.,.86,.66):vec3(.45,.72,1.))*exp(-f*f*30.)*smoothstep(.55,1.,h21(vec2(i,2.)))*1.3+(m<.75?vec3(1.,.68,.34):vec3(.55,.75,1.))*exp(-q*q*14.)*smoothstep(.62,1.,h21(vec2(j,4.)))*.8;
  return a*uNight*(.10+l.g)*smoothstep(0.,.03,l.r)*exp(-y/(.03+l.r*.35+s*.8)); }
-vec3 wsky(vec3 r,float s){ float y=max(r.y,0.),c=max(dot(r,uSunV),0.); vec3 k=mix(uZen,uHor,pow(1.-y,4.2))+uSunC*(.030*pow(c,5.)+.075*pow(c,mix(40.,14.,min(1.,s*6.)))+.10*pow(c,mix(420.,40.,min(1.,s*6.))))*(.35+.65*uClear);
+vec3 wsky(vec3 r,float s){ float y=max(r.y,0.),c=max(dot(r,uSunV),0.); vec3 k=mix(uZen*uAir.x,uHor*uAir.y,pow(1.-y,uAir.z))+uSunC*(.030*pow(c,5.)+.075*pow(c,mix(40.,14.,min(1.,s*6.)))+.10*pow(c,mix(420.,40.,min(1.,s*6.))))*(.35+.65*uClear);
  float az=atan(r.x,-r.z)/6.2831853+.5; vec4 l=texture2D(uLine,vec2(az,.5)); float w=.012+s*1.1,b=smoothstep(l.r+w,l.r-w,y)*smoothstep(0.,.02,l.r);
  vec3 wall=mix(uGnd*1.05,uHor*.62,.25+.6*l.b); k=mix(k,wall,b*.8);
  return k; }
@@ -91,7 +91,7 @@ const HARD = new Set([3, 4, 5, 6, 9, 10, 11]);
 /** Shore lines of one tile. Lines with water on both sides are seams of the map data. A beach is a shore of the open sea, 320 m of water in front, with nothing built behind it: the sand itself is seldom drawn in the map. */
 function coast(t: Tile, n: number, ground: (x: number, y: number) => number): Coast {
   const wet = new Uint8Array(n * n), hard = new Uint8Array(n * n), s: number[] = [], pos: number[] = [], nor: number[] = [], uv: number[] = [], ix: number[] = [], at = (m: Uint8Array, x: number, y: number) => { const i = Math.floor(x * n / 1000), j = Math.floor((1000 - y) * n / 1000); return i < 0 || j < 0 || i >= n || j >= n ? -1 : m[j * n + i]; };
-  for (const w of t.water) inTile(w.rings, n, wet); if (t.water.length) for (const g of t.ground) if (HARD.has(g.k)) inTile(g.rings, n, hard);
+  if (!t.water.length) return { seg: new Float32Array(0), wet, sand: null }; for (const w of t.water) inTile(w.rings, n, wet); for (const g of t.ground) if (HARD.has(g.k)) inTile(g.rings, n, hard);
   for (const w of t.water) for (const r of w.rings) { const N = r.length / 2, sea = new Float32Array(N * 2), beach = new Uint8Array(N); for (let i = 0; i < r.length; i += 2) {
     const c = (i + 2) % r.length, x0 = r[i], y0 = r[i + 1], x1 = r[c], y1 = r[c + 1]; if (edge(x0, x1) || edge(y0, y1)) continue; const l = Math.hypot(x1 - x0, y1 - y0); if (l < .05) continue;
     const nx = (y1 - y0) / l, ny = -(x1 - x0) / l, mx = (x0 + x1) / 2, my = (y0 + y1) / 2, p = at(wet, mx + nx * 3, my + ny * 3), q = at(wet, mx - nx * 3, my - ny * 3); if (p === 1 && q === 1) continue; const k = p === 1 ? -1 : 1; let b = 1; for (const e of [4, 11, 20]) if (at(hard, mx + nx * e * k, my + ny * e * k) === 1) b = 0; for (const e of [40, 120, 220, 320]) if (at(wet, mx - nx * e * k, my - ny * e * k) === 0) b = 0;
@@ -108,7 +108,7 @@ function coast(t: Tile, n: number, ground: (x: number, y: number) => number): Co
 const F16 = THREE.DataUtils.toHalfFloat, FARSEA = F16(64);
 /** Signed distance to the nearest shore line, from the lines of the tile and its neighbours. Two sweeps carry the nearest line from cell to cell. */
 function* field(t: Tile, n: number, wet: Uint8Array, of: (dx: number, dy: number) => Seg | null): Generator<void, Uint16Array> {
-  const out = new Uint16Array(n * n * 2), S: number[] = [], k = 1000 / n; for (let dx = -1; dx < 2; dx++) for (let dy = -1; dy < 2; dy++) { const g = of(dx, dy); if (!g) continue; for (let i = 0; i < g.length; i += 5) { const a = g[i] + dx * 1000, b = g[i + 1] + dy * 1000, c = g[i + 2] + dx * 1000, d = g[i + 3] + dy * 1000; if (Math.max(a, c) < -60 || Math.min(a, c) > 1060 || Math.max(b, d) < -60 || Math.min(b, d) > 1060) continue; S.push(a, 1000 - b, c, 1000 - d, g[i + 4]); } } void t;
+  const out = new Uint16Array(n * n * 2), S: number[] = [], k = 1000 / n; for (let dx = -1; dx < 2; dx++) for (let dy = -1; dy < 2; dy++) { const g = of(dx, dy); yield; if (!g) continue; for (let i = 0; i < g.length; i += 5) { const a = g[i] + dx * 1000, b = g[i + 1] + dy * 1000, c = g[i + 2] + dx * 1000, d = g[i + 3] + dy * 1000; if (Math.max(a, c) < -60 || Math.min(a, c) > 1060 || Math.max(b, d) < -60 || Math.min(b, d) > 1060) continue; S.push(a, 1000 - b, c, 1000 - d, g[i + 4]); } } void t;
   if (!S.length) { for (let i = 0; i < n * n; i++) out[i * 2] = wet[i] ? FARSEA : F16(-64); return out; }
   const s = Float32Array.from(S), id = new Int32Array(n * n).fill(-1), D = new Float32Array(n * n).fill(1e9); let hit = 0;
   const q = (x: number, y: number, i: number) => { const a = s[i], b = s[i + 1], u = s[i + 2] - a, v = s[i + 3] - b, w = Math.max(0, Math.min(1, ((x - a) * u + (y - b) * v) / (u * u + v * v))), e = x - a - u * w, f = y - b - v * w; return e * e + f * f; };

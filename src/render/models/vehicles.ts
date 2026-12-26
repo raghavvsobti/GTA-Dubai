@@ -43,7 +43,7 @@ export function buildCar(id: string, colour: string): CarModel {
   // a livery without vehicle colour still needs a paint mesh: a small block hidden under the floor
   if (!paint.verts) paint.add(box(0.02, 0.02, 0.02), { c: 0xffffff, r: 0.3, p: 1 }, T(0, d.low(0) + 0.05, 0));
   const mesh = (b: Buf, m: THREE.Material, parent: THREE.Object3D, name: string) => { const q = new THREE.Mesh(b.geo({ alpha: m.userData.alpha, rm: m.userData.rm }), m); q.name = name; parent.add(q); return q; };
-  for (const x of [d.xF, d.xR]) buildCaliper(trim, x, d.wheelR, d.zWheel - 0.05, st.wheel.rim * 0.62, st.caliper ?? 0x5a5d61);
+  for (const [x, s] of [[d.xF, -1], [d.xR, 1]]) buildCaliper(trim, x, d.wheelR, d.zWheel - 0.026, Math.min(st.wheel.rim - 0.045, st.wheel.rim * (st.wheel.disc ?? 0.78)) * 0.88, st.caliper ?? 0x6a6d71, s);
   const tm = PH(true); mesh(paint, tm, body, 'paint'); mesh(trim, tm, body, 'trim');
   mesh(lens.append(glass), PH(false, true), body, 'glass');
   for (const [n, b] of Object.entries({ head, tail, brake, left, right, reverse: rev })) mesh(b, PH(false), body, n);

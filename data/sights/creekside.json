@@ -1308,6 +1308,101 @@
    "height_note": "The map gives 30 m for the building. No published height of the roof was found; its top at 49 m is an estimate from photos. The size of the roof, 426 by 56 m, is published."
   },
   {
+   "id": "meydan_turf",
+   "name": "Meydan turf track",
+   "ar": "مضمار ميدان العشبي",
+   "hi": "मेदान टर्फ़ ट्रैक",
+   "x": 554,
+   "y": -9677.4,
+   "rot": 0,
+   "size": [
+    1091.5,
+    1632.5
+   ],
+   "height": 8.4,
+   "open": true,
+   "clear": 0,
+   "source": "OpenStreetMap relation 2265521 through Overture (leisure=track, sport=horse_racing), 2025-02-17. Its inner edge measures 2,393 m; the published length of the turf course is 2,400 m.",
+   "height_note": "The height is that of the winning post, an estimate. Rails, bands of the mower and the place of the post are representative, not surveyed."
+  },
+  {
+   "id": "meydan_sand",
+   "name": "Meydan sand track",
+   "ar": "مضمار ميدان الرملي",
+   "hi": "मेदान रेत ट्रैक",
+   "x": 442.8,
+   "y": -9835.2,
+   "rot": 0,
+   "size": [
+    704.1,
+    767.4
+   ],
+   "height": 14.08,
+   "open": true,
+   "clear": 0,
+   "source": "OpenStreetMap relation 9220920 through Overture (leisure=track, surface=sand), 2025-02-10. Its inner edge measures 1,733 m; the published length is 1,750 m. Screen: 107.52 by 10.88 m, Mitsubishi Electric and Sojitz, 28 January 2010, https://www.sojitz.com/en/news/2010/01/20100128.php Sand bed in the infield: OpenStreetMap relation 18677839. Three buildings: ways 1126168701, 1135047251, 1135047252. The Microsoft outline 1f331f7e in the infield is no building: OpenStreetMap relation 18712545 (2025-02-16) maps planted lettering on that spot.",
+   "height_note": "The height is that of the long screen. Its size is published. Its place in the infield, its legs and the rails are estimates. The map gives no use and no height for the three buildings: plain technical blocks of 4.2 m, an estimate.",
+   "clear_poly": [
+    [
+     [
+      395.14,
+      -9773.62
+     ],
+     [
+      409.83,
+      -9755.02
+     ],
+     [
+      399.19,
+      -9746.71
+     ],
+     [
+      384.51,
+      -9765.32
+     ]
+    ],
+    [
+     [
+      141.8,
+      -10084.25
+     ],
+     [
+      120.23,
+      -10092.91
+     ],
+     [
+      122.25,
+      -10097.87
+     ],
+     [
+      143.82,
+      -10089.2
+     ]
+    ],
+    [
+     [
+      117.8,
+      -10100.06
+     ],
+     [
+      113.6,
+      -10101.74
+     ],
+     [
+      115.06,
+      -10105.33
+     ],
+     [
+      119.26,
+      -10103.64
+     ]
+    ]
+   ],
+   "no_building": [
+    "1f331f7e-3474-47ad-8e5e-a90f01edb459"
+   ]
+  },
+  {
    "id": "raffles_wafi",
    "name": "Raffles Dubai",
    "ar": "رافلز دبي",

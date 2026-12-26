@@ -15,7 +15,7 @@ T0 = time.time()
 def log(*a): print(f"[{time.time()-T0:5.1f}s]", *a, flush=True)
 from config import WORLD
 OUT = WORLD
-ONEWAY, LINK, BRIDGE, TUNNEL, ROUNDABOUT, PRIVATE, TOLL, UNPAVED, COVERED = (1 << i for i in range(9))
+ONEWAY, LINK, BRIDGE, TUNNEL, ROUNDABOUT, PRIVATE, TOLL, UNPAVED, COVERED, RACEWAY = (1 << i for i in range(10))
 # Ground kinds. Client palette uses the same order.
 G = dict(water=0, green=1, sand=2, paved=3, residential=4, industrial=5, airport=6, pitch=7, farm=8, construction=9, rock=10, parking=11, scrub=12, golf=13)
 LU = {"grass": "green", "garden": "green", "park": "green", "village_green": "green", "flowerbed": "green", "meadow": "green", "plant_nursery": "farm",
@@ -76,9 +76,9 @@ def prep_buildings(region, net, landmarks):
     lms = [(m["id"], shapely.union_all([shapely.Point(p).buffer(m.get("clear", 30)) for p in [(m["x"], m["y"]), *m.get("clear_at", [])]] + [shapely.make_valid(shapely.Polygon(q)) for q in m.get("clear_poly", [])])) for m in landmarks]
     q, m = shapely.STRtree(shapely.points(xy)).query([z for _, z in lms], predicate="contains"); in_lm = {}
     for a, b in sorted(zip(q.tolist(), m.tolist())): in_lm[b] = lms[a][0]
-    out = []
+    out = []; gone = {b for m in landmarks for b in m.get("no_building", [])}  # ids of machine-made outlines that are no buildings, with the reason in the row
     for i, x in enumerate(r):
-        if x["is_underground"] or area[i] < 12: continue
+        if x["is_underground"] or area[i] < 12 or x["id"] in gone: continue
         k = kind_of.get(x["class"]); inferred = False
         if k is None: k = {"religious": 5, "education": 7, "medical": 7, "civic": 7, "industrial": 3, "commercial": 2, "outbuilding": 8}.get(x["subtype"])
         h = known[i]
@@ -173,7 +173,7 @@ def tile(t):
             if r.is_empty: continue
             if m == 0:
                 gr.append(r); any_r.append(r)
-                if 1 < e["c"] <= 8 and not e["f"] & UNPAVED: urban.append(shapely.buffer(l, hw + (2.6 if e["c"] != 8 else 1.3), cap_style="round", quad_segs=2))
+                if 1 < e["c"] <= 8 and not e["f"] & (UNPAVED | RACEWAY): urban.append(shapely.buffer(l, hw + (2.6 if e["c"] != 8 else 1.3), cap_style="round", quad_segs=2))
                 if e["c"] <= 4: major.append(r)
             elif m < 0 and not e["f"] & (TUNNEL | COVERED): trench.append(ribbon(l, hw + .4)); any_r.append(r)
     U = shapely.union_all(gr, grid_size=.02) if gr else shapely.Polygon()

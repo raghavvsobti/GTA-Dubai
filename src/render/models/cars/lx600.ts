@@ -1,5 +1,5 @@
 /** Lexus LX 600, 2022. */
-import { CHROME, DARK, SATIN, SILVER, block, car, lamp, reflector, shape, skirt } from './kit';
+import { wheel, CHROME, DARK, SATIN, SILVER, block, car, lamp, reflector, shape, skirt } from './kit';
 
 export default () => car('lx600', {
   fo: 1.0, arch: 0.465, tyre: 0.27, corner: [0.62, 0.4], n: [3.3, 4.8], ground: 0.29,
@@ -40,7 +40,7 @@ export default () => car('lx600', {
       { on: 'side', pts: [[0.78, 1.2], [-1.2, 1.225], [-1.75, 1.243], [-2.04, 1.5], [-2.14, 1.69]], w: 0.016, h: 0.006, sty: CHROME, round: 0.05 },
     ],
     handles: [[0.03, 1.02, 0], [-1.04, 1.035, 0]], sillBlack: 0.05, plateF: 0.6, plateR: 0.95, mirror: [0.75, 1.255, 0.98], roofRails: true, fin: -1.85,
-    wheel: { spokes: 8, pair: 2, width: 0.035, tip: 0.026, dish: 0.03, rim: 0.284 },
+    wheel: wheel('multi', 0.286, { two: true }),
   },
   cabin: { eye: [-0.02, 1.52, -0.42], dashX: 0.72, trim: 0x2a1f1c, seat: 0x7c3a28, accent: 0x8c4632, floor: 0.5, rearX: -0.88 }, plate: '00600',
 });

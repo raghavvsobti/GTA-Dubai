@@ -20,6 +20,6 @@
     {"id": "jw_marquis", "name": "JW Marriott Marquis", "ar": "جي دبليو ماريوت ماركيز", "hi": "जेडब्ल्यू मैरियट मार्क्विस", "x": -4222.8, "y": -6568.7, "rot": 50.5, "size": [149.3, 47.0], "height": 355, "clear": 10, "clear_at": [[-4260, -6604], [-4197, -6529]]},
     {"id": "rose_rayhaan", "name": "Rose Rayhaan", "ar": "روز ريحان", "hi": "रोज़ रेहान", "x": -2359.0, "y": -3691.9, "rot": 57.8, "size": [26.6, 24.0], "height": 333, "height_note": "The map gives 315 m, used for the top of the building with its sphere. The finial tip is the published 333 m.", "clear": 8},
     {"id": "princess_tower", "name": "Princess Tower", "ar": "برج الأميرة", "hi": "प्रिंसेस टावर", "x": -15457.3, "y": -17311.4, "rot": 44.2, "size": [40.1, 37.7], "height": 414, "clear": 10},
-    {"id": "deira_clocktower", "name": "Deira Clocktower", "ar": "برج ساعة ديرة", "hi": "देइरा क्लॉक टावर", "x": 2663.7, "y": 1511.2, "rot": -2.8, "size": [30.0, 23.3], "height": 20, "height_note": "The map has no height and we found no published one. 20 m is an estimate.", "clear": 10}
+    {"id": "deira_clocktower", "name": "Deira Clocktower", "ar": "برج ساعة ديرة", "hi": "देइरा क्लॉक टावर", "x": 2663.7, "y": 1511.2, "rot": -2.8, "size": [30.0, 23.3], "height": 20, "height_note": "The map has no height and we found no published one. 20 m is an estimate. The lawn around it is OpenStreetMap way 1419367482, the fountain is node 13042905083. The map draws a star of grass only. The full lawn, the eight palms, the paved way and the flower beds are an estimate.", "clear": 10, "group": "oldtown"}
   ]
 }

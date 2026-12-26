@@ -17,10 +17,17 @@ def door(b, k, x, w, z0, z1, frame=BLACK, leaves=2):
     b.add(k, rect(x - w / 2, z0, x + w / 2, z1), frame, 1)
     for i in range(leaves): a = x - w / 2 + w * i / leaves; c = a + w / leaves; b.add(k, rr(a + .05, z0 + .14, c - .05, z1 - .06, .04), GLASS, 1)
 def head(b, y, z, w=.34, h=.17):
-    b.add('f', both(rr(y - w / 2 - .05, z - h / 2 - .04, y + w / 2 + .06, z + h / 2 + .04, .06)), BLACK, 1); b.add('f', both(rr(y - w / 2, z - h / 2, y + w * .28, z + h / 2, .05)), HEAD, 2); q = rr(y + w * .32, z - h / 2, y + w / 2 + .02, z + h / 2, .02); b.add('f', q, INDL, 1); b.add('f', flipx(q), INDR, 1)
+    b.add('f', both(rr(y - w / 2 - .05, z - h / 2 - .04, y + w / 2 + .06, z + h / 2 + .04, .06)), BLACK, 1); b.add('f', both(rr(y - w / 2, z - h / 2, y + w * .28, z + h / 2, .05)), lampface(b.m), 2); q = rr(y + w * .32, z - h / 2, y + w / 2 + .02, z + h / 2, .02); b.add('f', q, INDL, 1); b.add('f', flipx(q), INDR, 1)
+    if b.m.L == 0: # two units behind one glass
+        r = min(h * .42, w * .19)
+        for e in (1, -1):
+            b.after.append(lambda e=e: [bowl(b.m, b.s, 'f', e * (y - w * .5 + w * k), z, r, HEAD) for k in (.20, .58)])
+        b.after.append(lambda: cover(b, 'f', both(rr(y - w / 2 - .01, z - h / 2 - .01, y + w / 2 + .03, z + h / 2 + .01, .05))))
 def tails(b, y, z, w=.14, h=.62):
     b.add('b', both(rr(y - w / 2 - .02, z - h / 2 - .02, y + w / 2 + .02, z + h / 2 + .02, .04)), BLACK, 1); b.add('b', both(rr(y - w / 2, z - h * .02, y + w / 2, z + h / 2, .03)), TAIL, 2); b.add('b', both(rr(y - w / 2, z - h / 2, y + w / 2, z - h * .30, .02)), REV, 0)
     q = rr(y - w / 2, z - h * .28, y + w / 2, z - h * .05, .02); b.add('b', flipx(q), INDL, 1); b.add('b', q, INDR, 1) # the reader's left at the back is the left side of the bus
+    if b.m.L == 0: # round units on the red part
+        r = min(w * .42, h * .13); [b.after.append(lambda e=e, k=k: bowl(b.m, b.s, 'b', e * y, z + h * k, r, TAIL, st(0x5a0a0c, .25, .2), .012, 12)) for e in (1, -1) for k in (.13, .37)]
 def wipers(m, s, z, y=.5):
     if m.L == 0: [m.add(tube([(s.front(abs(a), z) + .03, a, z), (s.front(abs(c), z + .55) + .035, c, z + .55)], .012, 4), BLACK, solid=False) for a, c in ((y, y - .42), (-y + .1, -y - .32))]
 def cabin(m, x, y=.62, z=.75, shirt=SHIRT): seat(m, x - .1, y, z - .42, .5); person(m, x - .05, y, z + .08, shirt=shirt, arms=.46); steering(m, x + .48, y, z + .42, .24, .9); m.add(box((x + .75, 0, z - .05), (.5, 2.0, .65)), PLASTIC)
@@ -91,7 +98,7 @@ def bus_artic(m, rear=False):
 
 
 def bus_double(m, opened=False):
-    l, h = (11.0, 4.15) if opened else (13.0, 4.2); sh = bus_shell(l, 2.55, h - (.62 if opened else 0), rake=.42, r=.22, tuck=.06); b = Body(m, sh, RED if opened else WHITE); r = .5; wheels = (l / 2 - 2.75, -l / 2 + 3.1) + (() if opened else (-l / 2 + 1.75,)); z1, z2, z3, z4 = 1.10, 2.02, 2.72, 3.62
+    m.round = 28 if opened else 16; l, h = (11.0, 4.15) if opened else (13.0, 4.2); sh = bus_shell(l, 2.55, h - (.62 if opened else 0), rake=.42, r=.22, tuck=.06); b = Body(m, sh, RED if opened else WHITE); r = .5; wheels = (l / 2 - 2.75, -l / 2 + 3.1) + (() if opened else (-l / 2 + 1.75,)); z1, z2, z3, z4 = 1.10, 2.02, 2.72, 3.62
     if opened:
         b.wall(rect(-99, 0, 99, .62), DRED); b.wall(poly((-l / 2 - 1, 2.15), (l / 2 + 1, 2.15), (l / 2 + 1, 2.5), (-l / 2 - 1, 2.8)), CREAM, 2); b.wall(rect(-99, 2.1, 99, 2.16), YELLOW, 1); b.wall(rect(-l / 2 + .7, z1 - .05, 99, z2 + .06), BLACK)
         T = [(-4.6, .5), (-3.9, .34), (-3.4, .42), (-2.7, .62), (-2.45, 1.0), (-2.3, .55), (-1.5, .36), (-.8, .52)]; b.wall(shapely.union_all([rect(x - .16, 2.72, x + .16, 2.80 + q * .42) for x, q in T] + [poly((x - .16, 2.80 + q * .42), (x + .16, 2.80 + q * .42), (x, 2.88 + q * .48)) for x, q in T]), st(0xe99a2c, .35), 1) # a skyline of our own
@@ -105,7 +112,7 @@ def bus_double(m, opened=False):
     if not opened: b.add('f', rr(-1.12, z3 - .1, 1.12, z4 + .12, .1), BLACK, 2); b.add('f', rr(-1.06, z3, 1.06, z4 + .04, .08), GLASS, 2); b.add('b', rr(-.95, z3, .95, z4, .08), DARKGLASS, 1)
     b.add('b', rect(-.75, .6, .75, 1.35), BLACK, 1); tails(b, 1.08, 1.2); b.add('b', rr(-.35, z2 + .1, .35, z2 + .28, .02), BOARD, 1); grille(b, m, .7, .65, 7, .1)
     if opened: b.wall(rect(-99, 3.35, 99, 99), None); b.add('fb', rect(-9, 3.35, 9, 9), None)
-    b.build((TRIM, .38)); t = ('CITY TOUR', 'جولة المدينة') if opened else ('X22', 'المارينا'); b.text('f', t[0], .11 if opened else .13, -.48 if opened else -.68, z2 + .18, AMBER); b.text('f', t[1], .11 if opened else .13, .45 if opened else .18, z2 + .185, AMBER)
+    b.build((TRIM, .38)); t = ('CITY TOUR', 'جولة المدينة') if opened else ('X22', 'المارينا'); b.text('f', t[0], .11 if opened else .13, -.54 if opened else -.68, z2 + .18, AMBER); b.text('f', t[1], .11 if opened else .13, .54 if opened else .18, z2 + .185, AMBER)
     if opened: b.text('lr', 'CITY TOUR', .30, 2.4, 2.86, WHITE, 1); b.text('lr', 'جولة المدينة', .25, 2.4, 2.24, RED, 0)
     else: b.text('lr', 'BUS', .15, -2.2, .56, WHITE); b.text('b', 'X22', .13, 0, z2 + .13, AMBER)
     plate(m, sh.front(.2, .44) + .015, .49, 1); plate(m, -l / 2 - .012, .44, -1); wipers(m, sh, z1 - .1); [mirror(m, l / 2 - .22, e * 1.2, 1.8, .42, .26) for e in (1, -1)]
@@ -130,7 +137,7 @@ def bus_feeder(m):
 
 
 def bus_school(m):
-    l, h = 11.26, 3.1; Y, YD = st(0xf4a900, .4, .05), st(0x15171a, .5); sh = bus_shell(l, 2.5, h - .06, rake=.10, r=.16, lean=.12, tuck=.04, sill=.42); b = Body(m, sh, Y); zb, zt = 1.42, 2.36; r = .5; wheels = (3.05, -2.75)
+    m.round = 22; l, h = 11.26, 3.1; Y, YD = st(0xf4a900, .4, .05), st(0x15171a, .5); sh = bus_shell(l, 2.5, h - .06, rake=.10, r=.16, lean=.12, tuck=.04, sill=.42); b = Body(m, sh, Y); zb, zt = 1.42, 2.36; r = .5; wheels = (3.05, -2.75)
     for z in (.86, 1.30, 2.48): b.wall(rect(-99, z, 99, z + .055), YD, 1)
     arches(b, m, wheels, r, 1.24, more=.1); xs = list(np.linspace(-l / 2 + .35, l / 2 - 2.0, 9)); b.wall(rect(xs[0], zb - .04, 99, zt + .04), YD); windows(b, 'lr', xs, zb, zt, .05); b.wall(rr(l / 2 - 1.9, zb, l / 2 - .55, zt, .05), GLASS, 1); door(b, 'r', l / 2 - 1.15, .95, .46, zt, YD, 2)
     [b.wall(rect(x, zb + .49, x2, zb + .515), YD, 0) for x, x2 in zip(xs, xs[1:])]
@@ -138,8 +145,8 @@ def bus_school(m):
     b.add('b', rr(-.9, zb + .05, .9, zt, .07), DARKGLASS, 1); tails(b, 1.02, 1.05, .15, .5); [b.add(k, both(Point(1.06, h - .32).buffer(.085, quad_segs=3)), TAIL if k == 'b' else st(0xd9731a, .3), 1) for k in 'fb']
     for i in range(7): b.add('fb', poly((-1.25 + i * .4, .46), (-1.05 + i * .4, .46), (-.85 + i * .4, .66), (-1.05 + i * .4, .66)), YD, 0)
     b.build((TRIM, .6))
-    for k in 'fb': b.text(k, 'SCHOOL BUS', .105, -.52, zt + .26, INK, 1); b.text(k, 'حافلة مدرسية', .115, .48, zt + .27, INK, 0)
-    b.text('lr', 'SCHOOL BUS', .27, 1.05, .97, INK, 1); b.text('lr', 'حافلة مدرسية', .27, -1.15, 1.0, INK, 0); b.text('lr', 'No. 12', .12, -l / 2 + 1.3, .56, INK)
+    for k in 'fb': b.text(k, 'SCHOOL BUS', .088, -.54, zt + .27, INK, 1); b.text(k, 'حافلة مدرسية', .096, .475, zt + .275, INK, 0)
+    b.text('lr', 'SCHOOL BUS', .21, 1.35, 1.0, INK, 1); b.text('lr', 'حافلة مدرسية', .21, -.98, 1.02, INK, 0); b.text('lr', 'No. 12', .12, -l / 2 + 1.3, .56, INK)
     if m.L < 2: # stop arm behind the driver's window, folded
         x = l / 2 - 2.35; o = [(x + .24 * cos(pi / 8 + pi / 4 * k), 1.29, 1.12 + .24 * sin(pi / 8 + pi / 4 * k)) for k in range(8)]; m.add((o, [tuple(range(8))[::-1]]), RED, solid=False); m.add((o, [tuple(range(8))]), RED, solid=False)
         if m.L == 0: text(m, 'STOP', .10, side(1.30, 1.13, x), WHITE); text(m, 'قف', .10, side(1.30, .97, x), WHITE)
@@ -159,7 +166,7 @@ def bus_staff(m):
 
 
 def bus_coach(m):
-    l, h = 12.3, 3.75; sh = bus_shell(l, 2.55, h - .06, rake=.55, r=.24, lean=.3, tuck=.06); b = Body(m, sh, PAINT); zb, zt = 1.78, 2.95; r = .5; wheels = (3.35, -2.35, -3.65); STR = st(0xc99a3d, .3, .4)
+    m.round = 18; l, h = 12.3, 3.75; sh = bus_shell(l, 2.55, h - .06, rake=.55, r=.24, lean=.3, tuck=.06); b = Body(m, sh, PAINT); zb, zt = 1.78, 2.95; r = .5; wheels = (3.35, -2.35, -3.65); STR = st(0xc99a3d, .3, .4)
     b.wall(rect(-99, 0, 99, .5), PLASTIC, 1); b.wall(rect(-l / 2 + .4, zb - .07, 99, zt + .10), BLACK); b.wall(poly((-99, .98), (1.0, .98), (4.4, 1.71), (4.0, 1.71), (.8, 1.12), (-99, 1.12)), STR, 1); b.wall(poly((-99, 1.2), (.6, 1.2), (3.4, 1.71), (3.0, 1.71), (.5, 1.30), (-99, 1.30)), st(0x8c8f94, .3, .4), 0); arches(b, m, wheels, r, 1.27)
     windows(b, 'lr', list(np.linspace(-l / 2 + .55, l / 2 - 2.1, 7)), zb, zt, .02, style=DARKGLASS); b.add('l', rr(l / 2 - 2.0, zb - .28, l / 2 - .78, zt - .45, .06), GLASS, 1); door(b, 'r', l / 2 - 1.42, .98, .42, zt - .5, BLACK, 1)
     for x in (-1.6, -.3, 1.0): b.wall(line((x, .52), (x + 1.24, .52), (x + 1.24, .97), (x, .97), (x, .52)), PLASTIC, 0) # luggage doors

@@ -1,5 +1,5 @@
 /** GMC Yukon, fifth generation of 2021. */
-import { BLACK, CHROME, DARK, GLOSS, SATIN, SILVER, block, car, lamp, shape, skirt } from './kit';
+import { wheel, BLACK, CHROME, DARK, GLOSS, SATIN, SILVER, block, car, lamp, shape, skirt } from './kit';
 
 export default () => car('yukon', {
   fo: 0.985, arch: 0.462, tyre: 0.28, corner: [0.5, 0.36], n: [3.8, 5.2], ground: 0.27,
@@ -42,7 +42,7 @@ export default () => car('yukon', {
       { on: 'side', pts: [[1.06, 0.62], [-0.85, 0.62]], w: 0.03, h: 0.008, sty: CHROME },
     ],
     handles: [[0.12, 1.03, 0], [-1.0, 1.035, 0]], sillBlack: 0.06, plateF: 0.6, plateR: 0.98, mirror: [0.9, 1.29, 1.0], roofRails: true, exhaust: [0.72, 0.4], fin: -2.0,
-    wheel: { spokes: 6, pair: 2, width: 0.055, tip: 0.045, dish: 0.03, rim: 0.265 },
+    wheel: wheel('six2', 0.268, { nuts: 6 }),
   },
   cabin: { eye: [0.1, 1.55, -0.45], dashX: 0.86, trim: 0x2a2a2c, seat: 0x3a3532, accent: 0x55483d, floor: 0.5, rearX: -0.82 }, plate: '00904',
 });

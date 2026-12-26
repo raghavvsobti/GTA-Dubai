@@ -114,6 +114,19 @@ All four allow commercial use. GPL adds source duties if you distribute the soft
 
 Result: do not import Dubai Pulse, RTA or Makani data until each owner confirms the licence in writing. Makani terms also conflict with ODbL share-alike, because ODbL does not let us add limits on use.
 
+### KartaView dashcam pictures
+
+| Question | Finding | Status |
+| --- | --- | --- |
+| Licence | Pictures are CC BY-SA 4.0. Each contributor keeps the credit. | Excerpt |
+| Use in this project | The AI agent that builds the map counts lanes and reads signs by eye. The number goes into the map with a link to the picture. | Our practice |
+| Pictures in the game or the repository | None. They stay in the local build cache. | Our practice |
+| Credits | `data/reference/drives.csv` holds picture, contributor, licence and link. | Our practice |
+
+A lane count is a fact, not a copy of the picture. Ask the lawyer to confirm this reading before we charge money.
+
+RTA news pages work the same way. We take the fact, such as "Exit 55 has three lanes", and link the page. We copy no RTA data set.
+
 ### Satellite imagery
 
 - Sentinel-2 is free for commercial use. Credit it as "Contains modified Copernicus Sentinel data [Year]". [Legal notice](https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice) (excerpt). We know its best resolution as 10 metres, which is too coarse for lanes. We did not check that number.

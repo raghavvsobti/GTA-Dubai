@@ -123,6 +123,5 @@ function Todo(p: PhoneProps) {
   </>;
 }
 
-/** The lock screen picture: the skyline at dusk. */
-const Wallpaper = () => <svg class="st-paper" viewBox="0 0 300 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="st-dusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b2a33" /><stop offset=".5" stop-color="#1d5d64" /><stop offset=".8" stop-color="#c9b48a" /><stop offset="1" stop-color="#f0c078" /></linearGradient></defs>
-  <rect width="300" height="600" fill="url(#st-dusk)" /><circle cx="206" cy="470" r="26" fill="#fbe6b6" /><g fill="#3d6467"><path d="M0 560V470h22v-18h20v34h18v-60h16v134zM222 560V430l20-14v144zM248 560V462h22v-26h30v124zM176 560v-70h26v70z" /><path fill="#2b4b50" d="M116 560l5-120 7-6 4-92 6-6 3-96 3 96 6 6 4 92 7 6 5 120z" /></g><path fill="#15282f" d="M0 556H300V600H0z" /></svg>;
+/** The picture of the start screen, taken from the game, is the wallpaper too. */
+const Wallpaper = () => <picture class="st-paper" aria-hidden="true"><source type="image/avif" srcset="./assets/cover/tall-720.avif" /><img src="./assets/cover/tall-720.webp" alt="" decoding="async" draggable={false} /></picture>;

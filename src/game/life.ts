@@ -46,6 +46,9 @@ const OWN: Record<string, Text> = {
 export const FOR_SALE: Home[] = PROPERTIES.filter(p => OWN[p.id]).map(p => ({ id: p.id, step: 5, name: OWN[p.id], district: p.district, x: p.x, y: p.y, room: 'penthouse', rent: 0, price: p.price, garage: p.garage }));
 export const homes = (): Home[] => [...RENTS, ...FOR_SALE];
 export const homeOf = (id: string): Home | null => RENTS.find(h => h.id === id) ?? null;
+/** What the windows of a home show: the pictures homes_<name>_day and _night, taken in the game at the place of the home. A partition has no window. */
+const VIEW: Record<string, string> = { deira: 'deira', 'jvc-studio': 'jvc', 'jvc-one': 'jvc', 'jvc-two': 'jvc', 'marina-one': 'marina', 'marina-two': 'canal', marina: 'marina', bay: 'bay', downtown: 'downtown', palm: 'palm', jumeirah: 'jumeirah', mirdif: 'mirdif' };
+export const homeView = (id: string) => VIEW[id.replace(/^own-/, '')] ?? '';
 /** Five percent of the rent of a year. */
 export const depositFor = (h: Home) => Math.round(h.rent * 12 * .05);
 

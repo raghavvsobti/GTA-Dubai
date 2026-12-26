@@ -19,7 +19,7 @@ const paint = (r: Room, mat: string, col: number, power = 1) => { const m = r.ma
 const office = (g: G, w: number, h: number) => { g.fillStyle = '#dfe7e6'; g.fillRect(0, 0, w, h); g.fillStyle = TEAL; g.fillRect(0, 0, w, h * .09); box(g, w * .03, h * .14, w * .22, h * .8, 8, '#fff'); box(g, w * .28, h * .14, w * .69, h * .3, 8, '#fff'); box(g, w * .28, h * .48, w * .69, h * .46, 8, '#fff'); box(g, w * .31, h * .18, w * .11, h * .22, 6, '#b9c8c6'); for (let i = 0; i < 4; i++) box(g, w * .45, h * (.19 + i * .055), w * (.42 - i * .07), h * .022, 3, '#93a8a5'); for (let i = 0; i < 9; i++) { box(g, w * .05, h * (.19 + i * .08), w * (.1 + .015 * (i * 7 % 5)), h * .024, 3, i === 2 ? CORAL : '#a9bab7'); } for (let i = 0; i < 6; i++) { box(g, w * .31, h * (.53 + i * .066), w * .2, h * .024, 3, '#a9bab7'); box(g, w * .56, h * (.53 + i * .066), w * (.12 + .03 * (i * 5 % 4)), h * .024, 3, '#c6d2d0'); box(g, w * .87, h * (.525 + i * .066), w * .06, h * .034, 6, i < 4 ? GREEN : '#d9a441'); } };
 
 export function medicalHall(r: Room): RoomScript {
-  let now = 209, mine = false, t = 0; const at = (n: number) => 1 + n % 3;
+  let now = 209, mine = false, t = 0, give = -1; show(r, 'papers', false); const at = (n: number) => 1 + n % 3;
   const board = live(r, 'token', 1280, 724, (g, w, h) => {
     g.fillStyle = '#0f2c2e'; g.fillRect(0, 0, w, h); g.fillStyle = TEAL; g.fillRect(0, 0, w, 116); text(g, 'Now serving', 48, 60, 54, '#fff', 500); text(g, 'الرقم الحالي', w - 48, 60, 58, '#cfe6e2', 500, 'right'); const hot = now === 214;
     box(g, 40, 150, 740, h - 190, 28, hot ? CORAL : '#173d40'); text(g, String(now), 410, 360, 330, '#fff', 600, 'center'); text(g, `Counter ${at(now)}`, 84, h - 100, 60, '#fff', 500); text(g, `نافذة ${at(now)}`, 736, h - 100, 60, '#fff', 500, 'right');
@@ -31,7 +31,7 @@ export function medicalHall(r: Room): RoomScript {
   });
   const desk = live(r, 'desk', 768, 448, office), counters = [1, 2, 3].map(c => live(r, 'c' + c, 512, 352, (g, w, h) => { g.fillStyle = '#0f2c2e'; g.fillRect(0, 0, w, h); let n = now; while (at(n) !== c) n--; const hot = n === 214; if (hot) { g.fillStyle = CORAL; g.fillRect(0, 0, w, h); } text(g, String(c), 34, 60, 70, hot ? '#fff' : '#7fb3ab', 600); text(g, String(n), w / 2, 208, 190, '#fff', 600, 'center'); }));
   const all = () => { board.go(); counters.forEach(c => c.go()); };
-  return { act(s) { if (s === 'token') { mine = true; t = 1.6; kiosk.go(); } else if (s === 'form' && now < 214) { now = 214; all(); } }, step(dt) { if (mine && now < 214 && (t -= dt) < 0) { now++; t = .8; all(); } }, close() { for (const p of [board, kiosk, desk, ...counters]) p.end(); } };
+  return { act(s) { if (s === 'token') { mine = true; t = 1.6; kiosk.go(); } else if (s === 'form') { give = .5; if (now < 214) { now = 214; all(); } } }, step(dt) { if (give > 0 && (give -= dt) <= 0) show(r, 'papers', true); if (mine && now < 214 && (t -= dt) < 0) { now++; t = .8; all(); } }, close() { for (const p of [board, kiosk, desk, ...counters]) p.end(); } };
 }
 
 export function bloodRoom(r: Room): RoomScript {
@@ -46,7 +46,7 @@ function chest(g: G, w: number, h: number) {
   for (let i = 0; i < 9; i++) for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * 3, 8 + i * 6.6); g.bezierCurveTo(s * 20, 2 + i * 6.6, s * (27 + i * .6), 10 + i * 7, s * (30 - (i > 6 ? 3 : 0)), 20 + i * 6.8); g.stroke(); } g.fillStyle = 'rgba(225,232,234,.6)'; for (let i = 0; i < 13; i++) { g.beginPath(); g.roundRect(-3.2, 2 + i * 6.6, 6.4, 5.4, 1.4); g.fill(); } g.strokeStyle = 'rgba(225,232,234,.75)'; g.lineWidth = 2.6; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * 4, 8); g.quadraticCurveTo(s * 16, 1, s * 31, 8); g.stroke(); } g.restore();
 }
 export function xrayRoom(r: Room): RoomScript {
-  let on = 0, done = false; const lamp = live(r, 'warn', 512, 160, (g, w, h) => { g.fillStyle = on > 0 ? '#ff3b1c' : '#3a120b'; g.fillRect(0, 0, w, h); text(g, 'X-RAY ON', 28, h / 2 + 4, 66, on > 0 ? '#fff' : '#7a2c1e', 600); text(g, 'الأشعة', w - 26, h / 2, 60, on > 0 ? '#fff' : '#7a2c1e', 600, 'right'); });
+  let on = 0, done = false; const lamp = live(r, 'warn', 512, 160, (g, w, h) => { g.fillStyle = on > 0 ? '#ff3b1c' : '#3a120b'; g.fillRect(0, 0, w, h); text(g, 'X-RAY ON', 28, h / 2 + 4, 54, on > 0 ? '#fff' : '#7a2c1e', 600); text(g, 'الأشعة', w - 26, h / 2, 50, on > 0 ? '#fff' : '#7a2c1e', 600, 'right'); });
   const wall = live(r, 'wall', 1100, 628, (g, w, h) => {
     g.fillStyle = on > 0 ? CORAL : done ? '#1d6b50' : '#17343f'; g.fillRect(0, 0, w, h); const [e, a] = on > 0 ? ['Hold your breath', 'احبس نفسك'] : done ? ['Thank you', 'شكراً'] : ['Chest to the plate', 'الصدر على اللوح']; text(g, e, 60, h * .74, 78, '#fff', 500); text(g, a, w - 60, h * .90, 78, '#d5e8e6', 500, 'right');
     g.strokeStyle = g.fillStyle = '#fff'; g.lineWidth = 16; g.lineCap = 'round'; const x = w / 2 - 40, y = h * .16; g.beginPath(); g.arc(x, y, 34, 0, 7); g.fill(); g.beginPath(); g.roundRect(x - 36, y + 46, 72, 180, 30); g.fill(); g.beginPath(); g.moveTo(x + 24, y + 70); g.lineTo(x + 62, y + 130); g.lineTo(x + 92, y + 96); g.stroke(); g.beginPath(); g.roundRect(x + 100, y + 16, 20, 150, 6); g.fill();

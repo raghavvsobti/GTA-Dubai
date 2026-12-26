@@ -29,30 +29,30 @@ Sizes in millimetres: length, width without mirrors, height, then wheelbase. Pri
 | Id | Car | Neutral name | Size | Wheelbase | Price | Source | Level |
 |---|---|---|---|--:|--:|---|---|
 | `sunny` | Nissan Sunny | Sahil 1.6 | 4496 × 1740 × 1455 | 2618 | 61,500 | uae.yallamotor.com Nissan Sunny 2024; mass from the N18 data sheet | verified_secondary |
-| `corolla` | Toyota Corolla | Nakhla | 4630 × 1780 × 1435 | 2700 | 82,000 | Toyota press data, E210 sedan 1.6 | unverified |
-| `civic` | Honda Civic | Shamal | 4678 × 1802 × 1415 | 2735 | 99,000 | Honda press data, FE sedan 2.0 | unverified |
-| `pajero` | Mitsubishi Pajero | Wadi | 4900 × 1875 × 1870 | 2780 | 99,000 | Mitsubishi press data, V93 3.8 V6; price of a used one | unverified |
-| `tucson` | Hyundai Tucson | Rimal | 4630 × 1865 × 1665 | 2755 | 112,000 | Hyundai press data, NX4 long wheelbase 1.6 T | unverified |
-| `camry` | Toyota Camry | Wahat 2.5 | 4885 × 1840 × 1445 | 2825 | 114,000 | Toyota press data, XV70 2.5 | unverified |
-| `sportage` | Kia Sportage | Rimal S | 4660 × 1865 × 1660 | 2755 | 115,000 | Kia press data, NQ5 long wheelbase 1.6 T | unverified |
-| `hilux` | Toyota Hilux | Jabal | 5325 × 1855 × 1815 | 3085 | 128,000 | Toyota press data, Hilux double cab 4.0 V6 | unverified |
-| `mini` | MINI Cooper | Bujair | 3821 × 1727 × 1414 | 2495 | 135,000 | MINI press data, F56 Cooper | unverified |
+| `corolla` | Toyota Corolla | Nakhla | 4630 × 1780 × 1435 | 2700 | 82,000 | paultan.org Corolla 1.8E, auto-data.net E210 | verified_secondary |
+| `civic` | Honda Civic | Shamal | 4678 × 1802 × 1415 | 2735 | 99,000 | paultan.org Civic E (FE1); auto-data.net has a wheelbase of 2736 | verified_secondary |
+| `pajero` | Mitsubishi Pajero | Wadi | 4900 × 1875 × 1870 | 2780 | 99,000 | goo-net-exchange.com V93W Long Exceed; price of a used one | verified_secondary |
+| `tucson` | Hyundai Tucson | Rimal | 4630 × 1865 × 1665 | 2755 | 112,000 | carsguide.com.au Tucson 2025, paultan.org NX4 | verified_secondary |
+| `camry` | Toyota Camry | Wahat 2.5 | 4885 × 1840 × 1445 | 2825 | 114,000 | paultan.org Camry 2.5V 2019 | verified_secondary |
+| `sportage` | Kia Sportage | Rimal S | 4660 × 1865 × 1660 | 2755 | 115,000 | kia.com/my Sportage specification | verified_secondary |
+| `hilux` | Toyota Hilux | Jabal | 5325 × 1855 × 1815 | 3085 | 128,000 | media.toyota.co.uk Hilux technical specification 2022, double cab | verified_secondary |
+| `mini` | MINI Cooper | Bujair | 3821 × 1727 × 1414 | 2495 | 135,000 | paultan.org Cooper 3 Door F56 2014; later trims are 3876 long | verified_secondary |
 | `jetour` | Jetour T2 | Badia | 4785 × 2006 × 1880 | 2800 | 144,000 | uae.yallamotor.com Jetour T2 2025 | verified_secondary |
 | `fortuner` | Toyota Fortuner | Hajar | 4795 × 1855 × 1835 | 2745 | 153,900 | uae.yallamotor.com Toyota Fortuner 2024 4.0; mass from the Toyota data sheet | verified_secondary |
-| `modely` | Tesla Model Y | Barq | 4751 × 1921 × 1624 | 2890 | 199,000 | Tesla owner manual and press data, Long Range AWD | unverified |
-| `f150` | Ford F-150 | Qafila | 5885 × 2030 × 1961 | 3693 | 215,000 | Ford press data, 2021 SuperCrew 5.5 ft box 3.5 V6 | unverified |
-| `mustang` | Ford Mustang GT | Faras | 4789 × 1916 × 1381 | 2720 | 225,000 | Ford press data, S550 GT 5.0 | unverified |
+| `modely` | Tesla Model Y | Barq | 4751 × 1921 × 1624 | 2890 | 199,000 | tesla.com owner manual 2020 to 2024; height from carwow.co.uk | verified_secondary |
+| `f150` | Ford F-150 | Qafila | 5885 × 2030 × 1961 | 3693 | 215,000 | carspecs.us F-150 2021 SuperCrew 5.5 ft; that page gives a wheelbase of 3683 | verified_secondary |
+| `mustang` | Ford Mustang GT | Faras | 4789 × 1916 × 1381 | 2720 | 225,000 | carexpert.com.au Mustang 2019 to 2022 (length, width, wheelbase); height 1381 from vehiclescore.co.uk, 1387 in Australia | verified_secondary |
 | `yukon` | GMC Yukon | Khali | 5334 × 2057 × 1943 | 3071 | 270,000 | autoblog.com GMC Yukon 2021 SLT 4x4 | verified_secondary |
 | `patrol` | Nissan Patrol | Sahra V8 | 5175 × 1995 × 1940 | 3075 | 289,000 | carsales.com.au Patrol 2023 (dimensions); drivearabia.com Patrol 2023 (power, mass) | verified_secondary |
-| `lc300` | Toyota Land Cruiser | Liwa | 4985 × 1980 × 1945 | 2850 | 319,000 | Toyota press data, 300 series 3.5 V6 | unverified |
-| `x5` | BMW X5 | Zafir | 4922 × 2004 × 1745 | 2975 | 359,000 | BMW press data, G05 xDrive40i | unverified |
-| `p911` | Porsche 911 Carrera | Saqr | 4519 × 1852 × 1298 | 2450 | 495,000 | Porsche press data, 992 Carrera | unverified |
-| `lx600` | Lexus LX 600 | Majlis | 5100 × 1990 × 1885 | 2850 | 510,000 | Lexus press data, LX 600 | unverified |
-| `sclass` | Mercedes-Benz S 500 | Noor | 5289 × 1954 × 1503 | 3216 | 620,000 | Mercedes-Benz press data, V223 S 500 4MATIC | unverified |
-| `rangerover` | Land Rover Range Rover | Qasr | 5052 × 2047 × 1870 | 2997 | 740,000 | JLR press data, L460 P530 | unverified |
-| `gclass` | Mercedes-Benz G 63 | Hisn | 4873 × 1984 × 1966 | 2890 | 950,000 | Mercedes-Benz press data, W463A G 63 | unverified |
+| `lc300` | Toyota Land Cruiser | Liwa | 4985 × 1980 × 1945 | 2850 | 319,000 | zigwheels.com Land Cruiser 300; carsguide.com.au has 4980 and 1950 | verified_secondary |
+| `x5` | BMW X5 | Zafir | 4922 × 2004 × 1745 | 2975 | 359,000 | wikipedia.org BMW X5 (G05), auto-data.net | verified_secondary |
+| `p911` | Porsche 911 Carrera | Saqr | 4519 × 1852 × 1298 | 2450 | 495,000 | newsroom.porsche.com 992.2 sheet (wheelbase); stuttcars.com 992 Carrera S (length, width); height 1289 to 1303 on wikipedia.org | verified_secondary |
+| `lx600` | Lexus LX 600 | Majlis | 5100 × 1990 × 1885 | 2850 | 510,000 | carsguide.com.au LX600 2022 to 2025 | verified_secondary |
+| `sclass` | Mercedes-Benz S 500 | Noor | 5289 × 1954 × 1503 | 3216 | 620,000 | auto-data.net and carexpert.com.au V223 S 500 4MATIC | verified_secondary |
+| `rangerover` | Land Rover Range Rover | Qasr | 5052 × 2047 × 1870 | 2997 | 740,000 | wikipedia.org Range Rover (L460); width from carsized.com | verified_secondary |
+| `gclass` | Mercedes-Benz G 63 | Hisn | 4873 × 1984 × 1966 | 2890 | 950,000 | parkers.co.uk G-Class (length), carexpert.com.au (wheelbase), carsized.com (width; height 1969 there) | verified_secondary |
 
-Levels: `verified_secondary` means read on the named page in December 2026. `unverified` means written from memory of the press data and not read again on a page. Check these rows before you quote them.
+Levels: `verified_secondary` means that the size was found on the named page or in a search extract of it in December 2026. Power, mass and price of the rows without a second source are still from memory. Check them before you quote them. `data/vehicles.json` keeps these rows at `unverified` and names the page for the size as `sizeSource`. Where pages differ, the row says so. All differences are below 1.5 percent.
 
 ## Comparison with the real cars
 
@@ -60,21 +60,45 @@ No photo of a real car was at hand during the work: Wikimedia Commons refused th
 
 Known differences:
 
-- One wheel family with changed spokes, colour and size. The real wheel designs are not copied.
+- The wheel designs belong to this game. Diameter, width and number of spokes suit the car, the pattern is not a copy.
 - One cabin layout with changed colours, seats and height. The real dashboards are not copied.
-- Bumper and lamp details are simpler than on the real cars.
+- Grilles and lamps follow the size and place on the real car. Their inner pattern is our own.
 - One trim level and one model year per car.
+
+## Details
+
+- **Body.** The outside skin and the liveries keep all their triangles from the source file to the game. Only hidden trim, wheels and cabin are thinned out.
+- **Wheels.** Rim size follows the tyre size. Spokes have depth, behind them sit a brake disc and a calliper. Tyres have grooves and a stepped side wall. `src/render/models/wheels.ts` holds the designs.
+- **Paint.** `paintMaterial` in `materials.ts` adds metal flakes, slight orange peel in the clear coat and dust at the sills. The flakes fade with distance, so they do not flicker.
+- **Plates.** `src/render/plates.ts` draws them. The car of the player has a plate of 2048 by 433 pixels with raised letters. Traffic shares one sheet of 4096 by 2048 pixels with 128 numbers.
+- **Cabin.** The driver display and the centre screen are 2048 by 1024 pixels each, half of that on phones. Leather and plastic get their grain in the shader. Seams on the dashboard and the steering wheel are modelled.
 
 ## How a car is made
 
 1. `src/render/models/cars/<id>.ts` describes one car: outline, sections, lamps, grille, window line, wheels, cabin. Every form of the car comes from this file.
 2. `src/render/models/vehicles.ts` builds the car for the player: cabin, instruments, glass, lamps, wheels that turn and steer. 120,000 triangles at most.
-3. `src/render/models/lods.ts` builds the car for traffic and parking: near (9,000 triangles at most, with driver and glass), mid (1,600), far (250).
-4. `art/build.sh <id>` or `art/build.sh traffic_cars` finishes the meshes in Blender and writes `public/assets/models`.
+3. `src/render/models/lods.ts` builds the car for traffic and parking: near (12,000 triangles at most, with driver and glass), mid (3,000), far (600).
+4. `src/render/models/close.ts` joins the car of step 2 to one mesh for the last metres: 38,000 to 54,000 triangles, with driver, cabin and lamps. It is a file of its own, `traffic_close.glb`, and loads after the game has started.
+5. `art/build.sh <id>` or `art/build.sh traffic_cars` finishes the meshes in Blender and writes `public/assets/models`. `art/bake.mjs` does the same step without Blender: it subdivides the seats and bakes the occlusion with rays.
+
+### Bodies made of panels
+
+The G 63 has a newer body. The other cars follow one after the other.
+
+1. `pipeline/blender/cars_<id>.py` describes the car as sheets of steel: sides, face, rear, bonnet, roof. Python with numpy, scipy and shapely is enough, Blender is not needed. `cars_kit.py` holds the tools, `cars_cabin.py` the cabin.
+2. Doors, lamps and grille are cut out of the sheets. Each panel gets a rolled edge and a gap of 4 mm. Behind the gaps lies a dark inner wall.
+3. The levels for traffic are built from the same sheets with fewer stations. Nothing is thinned out afterwards, so highlights stay even. The level for the far distance is one closed skin that is laid over the body.
+4. `cars_make.py` writes the body into the export of the car. Wheels, steering wheel and wipers stay. `art/bodies.mjs` puts the levels into the two traffic files. `art/build.sh` does both.
 
 The taxi and the school car that the story uses are the Camry and the Corolla with a livery, `src/render/models/heavy.ts`.
 
-`src/render/fleet.ts` draws all moving and parked vehicles in one batch, and the glass of the near ones in a second. The distance to the camera sets the level. Medium: full model up to 25 m (8 moving and 6 parked cars at most), middle level up to 80 m, box after that. High: 40 m and 120 m. Low: middle level up to 45 m. Cars behind the camera count as farther away. `share` in the data file sets how often a model appears. `paint` sets its colours.
+`src/render/fleet.ts` draws all moving and parked vehicles in one batch, and the glass of the near ones in a second. The distance to the camera sets the level. Medium: full model up to 25 m (8 moving and 6 parked cars at most), middle level up to 80 m, box after that. High: 40 m and 120 m. Low: middle level up to 45 m. On high, up to 3 moving and 3 parked cars within 12 m use the full body. On ultra it is 5 and 5 within 18 m. Cars behind the camera count as farther away. `share` in the data file sets how often a model appears. `paint` sets its colours.
+
+## Riders and drivers of the working vehicles
+
+Riders of motorbikes, bicycles and scooters and the drivers of buses and trucks are people from Microsoft Rocketbox (MIT licence, see `docs/CHARACTERS.md`). `pipeline/blender/transit_people.mjs` takes the bodies out, `transit_people.py` seats them, bends arms and legs so that hands and feet reach the machine, and sets the clothes. The result with few triangles is `transit_people.npz`. Helmets are our own work.
+
+The fuel truck shows the orange plate 30/1202 and the red diamond of class 3, as the road rules for diesel (ADR) ask for.
 
 ## Number plates
 

@@ -98,7 +98,7 @@ def _add(mesh, m, keep=None, light=1., uv=None):
 def _box_uv(me, grain=None, world=False, off=None):
     """Box projection in metres: every face takes the plane it looks along. v runs along the grain."""
     n = len(me.loops); co = np.empty(len(me.vertices) * 3, F); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3); vi = np.empty(n, np.int32); me.loops.foreach_get('vertex_index', vi)
-    pn = np.empty(len(me.polygons) * 3, F); me.polygons.foreach_get('normal', pn); pn = pn.reshape(-1, 3); tot = np.empty(len(me.polygons), np.int32); me.polygons.foreach_get('loop_total', tot); ax = np.repeat(np.abs(pn).argmax(1), tot)
+    pn = np.empty(len(me.polygons) * 3, F); me.polygons.foreach_get('normal', pn); pn = pn.reshape(-1, 3) @ (np.array(_M[-1].to_3x3(), F).T if world else np.eye(3, dtype=F)); tot = np.empty(len(me.polygons), np.int32); me.polygons.foreach_get('loop_total', tot); ax = np.repeat(np.abs(pn).argmax(1), tot)
     p = co[vi] if not world else (co[vi] @ np.array(_M[-1].to_3x3(), F).T + np.array(_M[-1].translation, F)); g = 'xyz'.index(grain) if grain else -1; uv = np.empty((n, 2), F)
     for a in range(3):
         o = [k for k in range(3) if k != a]; u, v = o
@@ -409,7 +409,7 @@ def finish(rid, box, mark, range=4., exposure=1., bloom=0., env=1., key=None, li
         k = o.data.materials[0]['_kind']; o.hide_render = k == 'solid' and o in solid or k != 'solid'
     for m in {s.material for s in B.material_slots}:
         t = m.node_tree; n = t.nodes.new('ShaderNodeTexImage'); n.image = im; n.name = '_bake'; t.nodes.active = n; p = t.nodes['Principled BSDF']; m['_metal'] = p.inputs['Metallic'].default_value; p.inputs['Metallic'].default_value = 0
-    for when in light:
+    for when in [w for w in light if w not in os.environ.get('SKIP', '').split(',')]:  # SKIP=day after a build that stopped half way, the raw light is still in OUT
         for o in LIGHTS: o.hide_render = bool(o['only']) and o['only'] != when
         im.pixels.foreach_set(np.zeros(side * side * 4, F)); _only(B); log('bake', when, side, spp); bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, margin=2, margin_type='ADJACENT_FACES', use_clear=True, uv_layer='light'); px = np.empty(side * side * 4, F); im.pixels.foreach_get(px); px = px.reshape(side, side, 4)[::-1]; np.save(f'{OUT}/{rid}_{when}_raw.npy', px.astype(np.float16)); a = _denoise(px[..., :3], px[..., 3] > .5); np.save(f'{OUT}/{rid}_{when}.npy', a); log('light', when, 'mean', a[px[..., 3] > .5].mean(), '99%', np.percentile(a, 99))
         x = np.clip(a / range, 0, 1); x = np.where(x < .0031308, 12.92 * x, 1.055 * np.maximum(x, 1e-9) ** (1 / 2.4) - .055); noise = np.random.default_rng(1)
@@ -429,11 +429,22 @@ def finish(rid, box, mark, range=4., exposure=1., bloom=0., env=1., key=None, li
     SC.frame_set(-20)
     for n, m in REST.items(): bpy.data.objects[n].matrix_world = m  # the file shows things as they stand before the first step
     _only(*done, *EMPTIES); raw = f'{OUT}/{rid}_raw.glb'; bpy.ops.export_scene.gltf(filepath=raw, export_format='GLB', use_selection=True, export_extras=True, export_apply=False, export_yup=True, export_materials='EXPORT', export_image_format='NONE', export_cameras=False, export_lights=False, export_animations=True, export_animation_mode='NLA_TRACKS', export_merge_animation='NLA_TRACK', export_normals=True, export_tangents=False, export_attributes=False)
+    _rest(raw)
     import shutil; os.makedirs(f'{ASSETS}/models', exist_ok=True)
     tmp = f'{ROOT}/.rooms_pack_{rid}.mjs'; shutil.copy(f'{ROOT}/pipeline/blender/rooms_pack.mjs', tmp)
     try: print(subprocess.run(['node', tmp, raw, f'{ASSETS}/models/room_{rid}.glb'], cwd=ROOT, check=True, capture_output=True, text=True).stdout)
     finally: os.remove(tmp)
     size = [round(box[k + 3] - box[k], 3) for k in (0, 1, 2)]; log('done, put this into src/core/roomSize.ts:', f"'{rid}': {size}"); sys.stdout.flush(); os._exit(0)  # bpy sometimes hangs on the way out
+
+
+def _rest(raw):
+    """Writes where each moving thing stands before the first step. The exporter takes its place from the animation instead."""
+    import struct
+    if not REST: return
+    b = open(raw, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20 + n]); hit = 0
+    for q in j['nodes']:
+        if q.get('name') in REST: t, r, _ = REST[q['name']].decompose(); q['translation'] = [t.x, t.z, -t.y]; q['rotation'] = [r.x, r.z, -r.y, r.w]; hit += 1
+    assert hit == len(REST), f'{hit} of {len(REST)} moving things found'; c = json.dumps(j, separators=(',', ':')).encode(); c += b' ' * (-len(c) % 4); r = b[20 + n:]; open(raw, 'wb').write(b[:8] + struct.pack('<II', 20 + len(c) + len(r), len(c)) + b[16:20] + c + r)
 
 
 def _join_bake(obs):

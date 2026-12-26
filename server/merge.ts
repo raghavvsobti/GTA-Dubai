@@ -61,7 +61,7 @@ function life(base: Profile | null, w: Profile, l: Profile): { life?: LifeState;
 }
 
 /** Fields this file has no own rule for, such as sets a later version adds: a list of ids or a record of dates keeps what both sides have. */
-const KNOWN = new Set(['id', 'name', 'created', 'updated', 'rev', 'xp', 'level', 'money', 'cars', 'activeCar', 'properties', 'home', 'commutes', 'saved', 'recent', 'history', 'achievements', 'skills', 'districts', 'roads', 'streak', 'missionsDone', 'distance', 'discovered', 'lastRentDay', 'story', 'life']);
+const KNOWN = new Set(['id', 'name', 'created', 'updated', 'rev', 'xp', 'level', 'money', 'cars', 'activeCar', 'properties', 'home', 'commutes', 'saved', 'recent', 'history', 'achievements', 'skills', 'districts', 'roads', 'streak', 'missionsDone', 'distance', 'discovered', 'lastRentDay', 'story', 'life', 'play', 'sky']);
 function others(w: object, l: object): object {
   const out: Record<string, unknown> = {}, words = (v: unknown): v is string[] => Array.isArray(v) && v.every(t => typeof t === 'string'), dates = (v: unknown): v is Record<string, string> => v !== null && typeof v === 'object' && !Array.isArray(v) && Object.values(v).every(t => typeof t === 'string');
   for (const [k, a] of Object.entries(w)) { const b = (l as Record<string, unknown>)[k]; if (KNOWN.has(k) || b === undefined) continue; if (words(a) && words(b)) out[k] = union(a, b, String); else if (dates(a) && dates(b)) out[k] = records(a, b, earlier); }
@@ -80,7 +80,7 @@ export function mergeProfiles(base: Profile | null, a: Profile, b: Profile, pay:
   const twice = Object.keys(w.story?.done ?? {}).filter(k => l.story?.done[k] && !base?.story?.done[k]).reduce((n, k) => n + pay(k, l.story!.choices[k]), 0);
   const home = life(base, w, l);
   return {
-    ...l, ...w, ...others(w, l), ...(home.life ? { life: home.life } : {}),
+    ...l, ...w, ...others(w, l), ...(home.life ? { life: home.life } : {}), ...(w.play || l.play ? { play: { v: 1 as const, best: records(w.play?.best, l.play?.best, max), cards: !!w.play?.cards || !!l.play?.cards, ...(w.play?.lap || l.play?.lap ? { lap: !w.play?.lap || l.play?.lap && l.play.lap.time < w.play.lap.time ? l.play!.lap : w.play.lap } : {}) } } : {}), ...(w.sky || l.sky ? { sky: (l.sky?.t ?? -1) > (w.sky?.t ?? -1) ? l.sky : w.sky } : {}),
     created: earlier(a.created, b.created), updated: later(a.updated, b.updated), rev: max(a.rev, b.rev),
     xp: max(a.xp, b.xp), level: max(a.level, b.level), distance: max(a.distance, b.distance),
     // Both sides spent and earned from the same starting balance.

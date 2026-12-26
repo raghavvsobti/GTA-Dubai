@@ -42,8 +42,8 @@ def fields(b):
             v = b[i:i+8]; i += 8
         yield f, v
 
-def block_at(off, span=300_000):
-    """First block starting at or after off: (start, end, kind)."""
+def block_data(off, span=300_000):
+    """First block starting at or after off: (start, end, unpacked bytes)."""
     buf = rng(off, off + span)
     for m in re.finditer(rb"\x0a\x07OSMData\x18", buf):
         p = m.start() - 4
@@ -57,12 +57,14 @@ def block_at(off, span=300_000):
         body = p + 4 + hl
         data = buf[body:body+size] if body + size <= len(buf) else rng(off+body, off+body+size-1)
         d = dict(fields(data))
-        raw = zlib.decompress(d[3]) if 3 in d else d[1]
-        for f, v in fields(raw):
-            if f == 2:
-                kind = next(fields(v))[0]
-                return start, off + body + size, {1: "node", 2: "node", 3: "way", 4: "rel"}[kind]
-    return block_at(off + span - 100, span * 4)
+        return start, off + body + size, zlib.decompress(d[3]) if 3 in d else d[1]
+    return block_data(off + span - 100, span * 4)
+
+def block_at(off):
+    """First block starting at or after off: (start, end, kind)."""
+    a, b, raw = block_data(off)
+    kind = next(fields(next(v for f, v in fields(raw) if f == 2)))[0]
+    return a, b, {1: "node", 2: "node", 3: "way", 4: "rel"}[kind]
 
 def find(kinds, lo, hi):
     """Offset of the first block whose type is in kinds."""

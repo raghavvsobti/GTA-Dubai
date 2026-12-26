@@ -1,10 +1,13 @@
 import type { Drive } from './drive';
 import type { Weather } from './api';
 import { type Air, Ambience } from './ambience';
+import type { Station } from './play/stations';
+import { Radio, type Over } from './radio';
 
+const HEAVY = new Set(['bus', 'truck', 'fire', 'service', 'delivery']);
 /** All sound is synthesised on the device. There are no sample files. */
 export class Audio {
-  private c: AudioContext | null = null; private out!: GainNode; private fx!: GainNode; private mus!: GainNode; private e: { osc: OscillatorNode[]; g: GainNode; f: BiquadFilterNode } | null = null; private n!: Record<'tyre' | 'wind' | 'skid' | 'rain' | 'intake', { g: GainNode; f: BiquadFilterNode }>; private horn!: GainNode; private siren!: { g: GainNode; o: OscillatorNode; p: StereoPannerNode }; private blink = false; private nextNote = 0; private vol = .7; private music = .2; private ev = false;
+  private c: AudioContext | null = null; private out!: GainNode; private fx!: GainNode; private e: { osc: OscillatorNode[]; g: GainNode; f: BiquadFilterNode } | null = null; private n!: Record<'tyre' | 'wind' | 'skid' | 'rain' | 'intake', { g: GainNode; f: BiquadFilterNode }>; private horn!: GainNode; private siren!: { g: GainNode; o: OscillatorNode; p: StereoPannerNode }; private blink = false; private vol = .7; private music = .2; private ev = false;
   /** Browsers allow sound only after a user action. */
   unlock() {
     this.unlockVoice(); if (this.c) { if (this.c.state !== 'running') void this.c.resume().catch(() => {}); return; } // iPhones also report "interrupted", after a call for example
@@ -14,7 +17,7 @@ export class Audio {
   private spoken = false;
   private unlockVoice() { if (this.spoken || typeof speechSynthesis === 'undefined' || speechSynthesis.speaking || speechSynthesis.pending) return; const u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.onstart = u.onend = () => { this.spoken = true; }; u.onerror = e => { this.spoken = e.error !== 'not-allowed'; }; speechSynthesis.speak(u); }
   private build() {
-    const c = this.c!, comp = c.createDynamicsCompressor(); this.out = c.createGain(); this.out.gain.value = this.vol; this.fx = c.createGain(); this.fx.gain.value = 0; this.mus = c.createGain(); this.mus.gain.value = this.music * .35; this.fx.connect(comp); this.mus.connect(comp); comp.connect(this.out); this.out.connect(c.destination);
+    const c = this.c!, comp = c.createDynamicsCompressor(); this.out = c.createGain(); this.out.gain.value = this.vol; this.fx = c.createGain(); this.fx.gain.value = 0; this.fx.connect(comp); comp.connect(this.out); this.out.connect(c.destination);
     const g = c.createGain(), f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 400; f.Q.value = 1.2; g.gain.value = 0; f.connect(g); g.connect(this.fx); const osc = ([['sawtooth', .34], ['square', .16], ['triangle', .5], ['sawtooth', .12]] as [OscillatorType, number][]).map(([t, a]) => { const o = c.createOscillator(), q = c.createGain(); o.type = t; q.gain.value = a; o.connect(q); q.connect(f); o.start(); return o; }); this.e = { osc, g, f };
     const buf = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = buf.getChannelData(0); let b = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; b = b * .97 + w * .03; d[i] = w * .5 + b * 3; }
     const noise = (type: BiquadFilterType, fr: number, q: number) => { const s = c.createBufferSource(), ff = c.createBiquadFilter(), gg = c.createGain(); s.buffer = buf; s.loop = true; s.playbackRate.value = .8 + Math.random() * .4; ff.type = type; ff.frequency.value = fr; ff.Q.value = q; gg.gain.value = 0; s.connect(ff); ff.connect(gg); gg.connect(this.fx); s.start(); return { g: gg, f: ff }; };
@@ -22,7 +25,7 @@ export class Audio {
     this.horn = c.createGain(); this.horn.gain.value = 0; for (const h of [420, 525]) { const o = c.createOscillator(); o.type = 'square'; o.frequency.value = h; const l = c.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = 1800; o.connect(l); l.connect(this.horn); o.start(); } this.horn.connect(this.fx);
     { const o = c.createOscillator(), gg = c.createGain(), p = c.createStereoPanner(); o.type = 'triangle'; gg.gain.value = 0; o.connect(gg); gg.connect(p); p.connect(this.fx); o.start(); this.siren = { g: gg, o, p }; }
   }
-  set(vol: number, music: number) { this.vol = vol; this.music = music; if (this.c) { this.out.gain.setTargetAtTime(vol, this.c.currentTime, .05); this.mus.gain.setTargetAtTime(music * .35, this.c.currentTime, .2); this.amb?.level(music); } }
+  set(vol: number, music: number) { this.vol = vol; this.music = music; if (this.c) { this.out.gain.setTargetAtTime(vol, this.c.currentTime, .05); this.amb?.level(music); } }
   /** Music and air of an outing. null = silence. */
   stage(kind: Air | null) { if (!this.c || !kind && !this.amb) return; this.amb ??= new Ambience(this.c, this.out); this.amb.level(this.music); this.amb.play(kind); } amb: Ambience | null = null;
   mute(on: boolean) { if (this.c) this.fx.gain.setTargetAtTime(on ? 0 : 1, this.c.currentTime, .08); }
@@ -32,11 +35,19 @@ export class Audio {
     const f = this.ev ? 90 + v * 14 : Math.max(20, d.car.rpm / 60 * 2); [1, .5, 1.005, 2].forEach((m, i) => to(this.e!.osc[i].frequency, f * m)); to(this.e.f.frequency, (this.ev ? 500 : 180) + d.car.rpm * .16 + th * 900); to(this.e.g.gain, (this.ev ? .015 + v * .0012 : .10 + th * .13 + d.car.rpm / s.redline * .06) * (inside ? .65 : 1)); to(this.n.intake.g.gain, this.ev ? 0 : th * .05); to(this.n.intake.f.frequency, 150 + d.car.rpm * .09);
     const rough = d.car.offWheels >= 2 ? 2.2 : 1; to(this.n.tyre.g.gain, Math.min(.22, v * .006) * rough); to(this.n.tyre.f.frequency, 180 + v * 22 * (rough > 1 ? .6 : 1)); to(this.n.wind.g.gain, Math.min(.2, v * v * .00016) * (inside ? .7 : 1)); to(this.n.wind.f.frequency, 400 + v * 14); to(this.n.skid.g.gain, d.car.paved ? Math.min(.22, d.car.slip * 1.4 + d.car.spin * .05) * Math.min(1, v / 4) : 0); to(this.n.rain.g.gain, weather === 'rain' ? .09 : 0, .5); to(this.horn.gain, horn ? .14 : 0, .01);
     const a = d.traffic.agents.find(q => q.siren); if (a) { const dx = a.x - d.car.x, dy = a.y - d.car.y, l = Math.hypot(dx, dy), r = (dx * Math.sin(d.car.heading) - dy * Math.cos(d.car.heading)) / Math.max(l, 1); to(this.siren.g.gain, .16 / (1 + (l / 45) ** 2)); to(this.siren.o.frequency, 850 + Math.sin(t * 4.2) * 350, .03); to(this.siren.p.pan, r, .1); } else to(this.siren.g.gain, 0, .2);
-    if (blink !== this.blink) { this.blink = blink; if (d.ind !== 'off') this.tick(blink ? 1500 : 1150, .03, .02); } if (this.music > 0) this.pad(t);
+    this.backing(d);
+    if (blink !== this.blink) { this.blink = blink; if (d.ind !== 'off') this.tick(blink ? 1500 : 1150, .03, .02); }
   }
+  /** The radio of the car. It goes through the same mixer as the car, so it stops with the pause. */
+  private set1: Radio | null = null; radio(s: Station, over: Over) { if (!this.c || !this.e || s === 'off' && !this.set1) return; (this.set1 ??= new Radio(this.c, this.fx)).step(s, this.music, over); }
   tick(f: number, g: number, l: number) { const c = this.c; if (!c) return; const o = c.createOscillator(), q = c.createGain(); o.type = 'square'; o.frequency.value = f; q.gain.setValueAtTime(g, c.currentTime); q.gain.exponentialRampToValueAtTime(.0001, c.currentTime + l); o.connect(q); q.connect(this.fx); o.start(); o.stop(c.currentTime + l + .02); }
+  /** Parking sensors. gap = seconds between two beeps, 0 = one long tone, null = silence. */
+  private beepT = 0;
+  sensor(gap: number | null, front: boolean) { const c = this.c; if (!c || gap === null) return; if (c.currentTime < this.beepT) return; this.beepT = c.currentTime + Math.max(.1, gap); this.tone(front ? 1480 : 1050, .07, gap ? .055 : .12); }
+  private tone(f: number, g: number, l: number) { const c = this.c!, o = c.createOscillator(), q = c.createGain(), t = c.currentTime; o.type = 'sine'; o.frequency.value = f; q.gain.setValueAtTime(0, t); q.gain.linearRampToValueAtTime(g, t + .006); q.gain.setValueAtTime(g, t + l); q.gain.linearRampToValueAtTime(0, t + l + .02); o.connect(q); q.connect(this.fx); o.start(); o.stop(t + l + .04); }
+  /** Trucks and buses warn while they back up. The nearest one within 60 m is heard. */
+  private backT = 0;
+  private backing(d: Drive) { const t = this.c!.currentTime; if (t < this.backT) return; let m = 60; for (const a of d.traffic.agents) if (a.back > 0 && HEAVY.has(a.kind)) m = Math.min(m, Math.hypot(a.x - d.car.x, a.y - d.car.y)); if (m >= 60) return; this.backT = t + .95; this.tone(1250, .09 / (1 + (m / 14) ** 2), .42); }
   chime(good: boolean) { if (!this.c) return; const c = this.c; (good ? [660, 880] : [440, 350]).forEach((f, i) => { const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + i * .11; o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.09, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .35); o.connect(g); g.connect(this.out); o.start(t); o.stop(t + .4); }); }
   crash(v: number) { const c = this.c; if (!c) return; const l = .25 + Math.min(.5, v * .03), b = c.createBuffer(1, c.sampleRate * l, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / d.length * 7); const s = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900 + v * 120; g.gain.value = Math.min(.8, .15 + v * .06); s.buffer = b; s.connect(f); f.connect(g); g.connect(this.fx); s.start(); }
-  /** Slow generated chords in a Hijaz-like scale. */
-  private pad(t: number) { if (t < this.nextNote) return; this.nextNote = t + 3.2; const c = this.c!, sc = [0, 1, 4, 5, 7, 8, 10], r = 110; for (let i = 0; i < 3; i++) { const o = c.createOscillator(), g = c.createGain(), n = sc[Math.floor(Math.random() * 7)] + (i ? 12 : 0); o.type = i ? 'sine' : 'triangle'; o.frequency.value = r * 2 ** (n / 12); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.22 / (i + 1), t + 1.4); g.gain.linearRampToValueAtTime(0, t + 5.5); o.connect(g); g.connect(this.mus); o.start(t); o.stop(t + 5.6); } }
 }

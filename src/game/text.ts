@@ -2,6 +2,9 @@ import type { Lang } from './api';
 
 /** Lines the simulation needs beyond the interface dictionaries. */
 const T = {
+  wx_overcast: ['Clouds are coming in.', 'الغيوم تتجمع.', 'बादल घिर रहे हैं।'], wx_drizzle: ['Light rain. The road is wet, keep more distance.', 'مطر خفيف. الطريق مبلل، اترك مسافة أكبر.', 'हल्की बारिश। सड़क गीली है, ज़्यादा दूरी रखें।'], wx_rain: ['Rain. Double your gap.', 'مطر. ضاعف المسافة بينك وبين السيارة أمامك.', 'बारिश। आगे की गाड़ी से दूरी दोगुनी करें।'], wx_storm: ['Thunderstorm. Slow down and double your gap.', 'عاصفة رعدية. خفف السرعة وضاعف المسافة.', 'गरज के साथ बारिश। धीमे हों और दूरी दोगुनी करें।'],
+  wx_fog: ['Fog. Low beam on, slow down.', 'ضباب. شغّل الضوء المنخفض وخفف السرعة.', 'कोहरा। लो बीम जलाएँ, धीमे हों।'], wx_dust: ['Dust in the air. Slow down and leave more space.', 'غبار في الجو. خفف السرعة واترك مسافة أكبر.', 'हवा में धूल है। धीमे हों और ज़्यादा जगह छोड़ें।'], wx_sandstorm: ['Sandstorm. Slow down, low beam on.', 'عاصفة رملية. خفف السرعة وشغّل الضوء المنخفض.', 'रेत का तूफ़ान। धीमे हों, लो बीम जलाएँ।'],
+  lights_fog: ['You drive in fog without lights. Turn on low beam.', 'تقود في الضباب بلا أضواء. شغّل الضوء المنخفض.', 'आप कोहरे में बिना लाइट चला रहे हैं। लो बीम जलाएँ।'],
   limit_down: ['The limit is {n} now. Ease off.', 'الحد الآن {n}. خفف السرعة.', 'अब सीमा {n} है। रफ़्तार घटाएँ।'],
   limit_ahead: ['The next road has a limit of {n}. Slow down in time.', 'حد الطريق التالي {n}. خفف مبكرًا.', 'अगली सड़क की सीमा {n} है। समय पर धीमे हों।'],
   roundabout_ahead: ['Roundabout ahead. Slow down and give way to the left.', 'دوار أمامك. خفف وأعط الأولوية لمن على يسارك.', 'आगे गोल चक्कर है। धीमे हों और बाईं ओर वालों को रास्ता दें।'],
@@ -20,6 +23,15 @@ const T = {
   road_ramp: ['Ramp to {n}', 'مدخل إلى {n}', '{n} की ओर रैंप'], road_ramp2: ['Ramp to {n} or {m}', 'مدخل إلى {n} أو {m}', '{n} या {m} की ओर रैंप'], road_ramp0: ['Ramp', 'مدخل', 'रैंप'],
   road_roundabout: ['Roundabout at {n}', 'دوار عند {n}', '{n} पर गोल चक्कर'], road_roundabout0: ['Roundabout', 'دوار', 'गोल चक्कर'], road_service: ['Service road near {n}', 'طريق خدمة قرب {n}', '{n} के पास सर्विस रोड'], road_service0: ['Service road', 'طريق خدمة', 'सर्विस रोड'],
   road_street: ['Unnamed street near {n}', 'شارع بلا اسم قرب {n}', '{n} के पास बिना नाम की सड़क'], road_street0: ['Unnamed street', 'شارع بلا اسم', 'बिना नाम की सड़क'], road_track: ['Track near {n}', 'درب قرب {n}', '{n} के पास कच्चा रास्ता'], road_track0: ['Track', 'درب', 'कच्चा रास्ता'],
+  gear_stop: ['Slow down first. {g} works when the car almost stands.', 'خفف السرعة أولاً. يعمل الوضع {g} عندما تكاد السيارة تتوقف.', 'पहले धीमे हों। {g} तब लगेगा जब गाड़ी लगभग रुक जाए।'],
+  gear_stop_p: ['Stop first, then select P.', 'توقف أولاً ثم اختر P.', 'पहले रुकें, फिर P चुनें।'],
+  gear_no: ['This task has no reverse gear.', 'لا يُستخدم الرجوع في هذه المهمة.', 'इस काम में रिवर्स गियर नहीं है।'],
+  rev_keys: ['To drive backwards, stop and press {r}. The accelerator then drives backwards. {d} goes back to forwards.', 'للرجوع إلى الخلف توقف واضغط {r}. عندها تتحرك السيارة إلى الخلف بدواسة الوقود. زر {d} يعيدك إلى الأمام.', 'पीछे चलने के लिए रुकें और {r} दबाएँ। फिर एक्सेलरेटर से गाड़ी पीछे चलेगी। {d} से फिर आगे।'],
+  rev_touch: ['To drive backwards, stop and tap R beside the pedals. The accelerator then drives backwards. D goes back to forwards.', 'للرجوع إلى الخلف توقف والمس R بجانب الدواسات. عندها تتحرك السيارة إلى الخلف بدواسة الوقود. الوضع D يعيدك إلى الأمام.', 'पीछे चलने के लिए रुकें और पैडल के पास R दबाएँ। फिर एक्सेलरेटर से गाड़ी पीछे चलेगी। D से फिर आगे।'],
+  rev_pad: ['To drive backwards, stop and press B. The right trigger then drives backwards. Press B again for forwards.', 'للرجوع إلى الخلف توقف واضغط B. عندها تتحرك السيارة إلى الخلف بالزناد الأيمن. اضغط B مرة أخرى للأمام.', 'पीछे चलने के लिए रुकें और B दबाएँ। फिर दाएँ ट्रिगर से गाड़ी पीछे चलेगी। आगे के लिए B फिर दबाएँ।'],
+  rev_hold: ['You also get R with a new press on the brake at a standstill. Hold it for a moment.', 'يمكنك أيضاً الرجوع بالضغط على الفرامل من جديد والسيارة متوقفة. استمر بالضغط لحظة.', 'रुकी गाड़ी में ब्रेक फिर से दबाकर थोड़ी देर पकड़ने से भी R लगता है।'],
+  rev_manual: ['To drive backwards, stop and press {k} until the gear shows R.', 'للرجوع إلى الخلف توقف واضغط {k} حتى يظهر الوضع R.', 'पीछे चलने के लिए रुकें और {k} दबाएँ जब तक गियर R न दिखे।'],
+  rev_manual_touch: ['To drive backwards, stop and tap minus beside the pedals until the gear shows R.', 'للرجوع إلى الخلف توقف والمس علامة الناقص بجانب الدواسات حتى يظهر الوضع R.', 'पीछे चलने के लिए रुकें और पैडल के पास माइनस दबाएँ जब तक गियर R न दिखे।'],
   belt_touch: ['Fasten your belt before you move', 'اربط حزام الأمان قبل التحرك', 'चलने से पहले बेल्ट बाँधें'],
   need_licence: ['You have no licence yet. Follow the story to the road test.', 'ليست لديك رخصة بعد. تابع القصة حتى اختبار الطريق.', 'आपके पास अभी लाइसेंस नहीं है। कहानी में रोड टेस्ट तक आगे बढ़ें।'],
   road_off: ['Off the road, near {n}', 'خارج الطريق، قرب {n}', 'सड़क से बाहर, {n} के पास'],

@@ -141,6 +141,36 @@ def wasl_plaza(m, L):
                     V = [p for r in o for p in r]; m.add((V, [x for j in range(n) for x in ((3 * j, 3 * j + 1, 3 * j + 4, 3 * j + 3), (3 * j + 1, 3 * j + 2, 3 * j + 5, 3 * j + 4))]), rib, angle=80, solid=False)
 
 
+def wasl_ring(m, L):
+    """The five houses around the dome. Outlines from the map; 10 floors and 50 m for the offices, 12 floors and 55 m for the hotels (Skyscraper Center). The look of the walls is an estimate:
+    an open arcade at the foot, pale floor edges, upright blades, some bays behind carved screens."""
+    pale, sand, glass, dim, screen, top = st(0xe9e4d8, .6), st(0xcdbb98, .65), st(0x8fa3aa, .16, .45, 7), st(0x6f7f86, .2, .3, 7), st(0xe6dfce, .7, 0, 80), st(0xc9c4b8, .9)
+    for k, (i, H, n) in enumerate((('office4', 50, 10), ('hotel', 55, 12), ('hotel2', 55, 12), ('office3', 50, 10), ('office2', 50, 10))):
+        P = ccw(plan('wasl_ring', i)); R = np.random.default_rng(45 + k); z0 = 8.4; h = (H - z0 - 1.2) / (n - 2); I = off(P, -1.1); trim = pale if k % 2 == 0 else sand
+        if L == 2: shell(m, P, -1.2, H, glass, top); [ribbon(m, P, z0 + j * h - .6, z0 + j * h + .7, trim) for j in range(0, n - 1, 2)]; c = centre(P) if k in (0, 3, 4) else None; c and bx(m, (*c, H + .9), (13, 8, 2.9), sand); None if c else bx(m, (*Vector(P[0]).lerp(Vector(centre(P)), .3), H + .9), (5, 5, 3.6), sand); continue
+        shell(m, off(P, -4.2 if L == 0 else -3.2), -1.2, z0, dim); m.add(loft([at(P, z0 - .9), at(P, z0)], True, False), pale, angle=30, solid=False)  # arcade with its ceiling
+        for a, b, v, w, l in edges(P, 5):
+            c = max(1, round(l / 6.4)); [bx(m, (*(a + v * (.6 + (l - 1.2) * j / c) - w * .6), z0 / 2 - 1), (.95, .95, z0 + .2), pale, math.atan2(v.y, v.x)) for j in range(c + 1)]
+        shell(m, I if L == 0 else off(P, -.5), z0, H - 1.2, glass, None)
+        for j in range(n - 1): z = z0 + j * h; ledge(m, I if L == 0 else off(P, -.5), z - .35 if j else z - .02, .8 if j else .5, 1.1 if L == 0 else .5, trim)
+        for a, b, v, w, l in edges(P, 3):
+            c = max(1, round(l / 4.4)); u = l / c
+            for e in range(c):
+                p = a + v * u * e
+                if L == 0:
+                    for g in (0, 1, 2): fin(m, p + v * (u * g / 3 + .2) - w * .95, (w.x, w.y), z0, H, .98, .16 if g else .34, trim, back=0, top=False)
+                    for j in range(n - 2):
+                        if R.random() < .26: z = z0 + j * h + .45; A, B = p + v * .4 - w * .10, p + v * (u + .05) - w * .10; wall(m, tuple(A), tuple(B), z, z + h - .8, screen)
+                elif e % 2 == 0: fin(m, p + v * .3 - w * .5, (w.x, w.y), z0, H, .55, .45, trim, back=0, top=False)
+        shell(m, P, H - 1.2, H, trim); m.add(loft([at(off(P, -.5), H - .1), at(off(P, -.5), H - 1.0)], False, True), trim, angle=30, solid=False) if L == 0 else None; m.add((at(P, H - .55), [tuple(range(len(P)))]), top, solid=False)
+        # plant behind a slatted screen, and the lift house
+        a, b, v, w, l = max(edges(P), key=lambda e: e[4]); t = math.atan2(v.y, v.x); c = Vector((float(np.mean([p[0] for p in P])), float(np.mean([p[1] for p in P])))) if k in (0, 3, 4) else a + v * l / 2 - w * 9
+        if L == 0:
+            bx(m, (*c, H + .9), (15, 8, 2.9), sand, t); [bx(m, (*(c + v * (q * 3.0)), H + 2.6), (2.0, 5.6, .5), st(0x9aa0a2, .5, .4), t) for q in (-2, -1, 0, 1, 2)]
+            for q in (-9.6, 9.6): bx(m, (*(c + v * q), H + .4), (2.4, 3.6, 2.0), pale, t)
+        else: bx(m, (*c, H + .9), (15, 8, 2.9), sand, t)
+
+
 # ---------------------------------------------------------------- Alif, the mobility pavilion: three lobes under steel bands, 30 m
 def alif(m, L):
     P = round_(plan('alif', 'base'), (132, 66, 30)[L], 2); n = len(P); H = 30; steel, dark, glass, roof = st(0xc9ced1, .24, .92), st(0x33383c, .5, .3), st(0x9fb0b6, .2, .4, 7), st(0xb9b6ad, .85); q = Vector(centre(P)); d = [(Vector(p) - q).length for p in P]; lo, hi = min(d), max(d)
@@ -785,7 +815,7 @@ def autodrome_track(m, L):
         for i in range(12): c = Vector((x, y)) - u * (6 + 8 * i) * J['dir'] + v * (3 if i % 2 else -3); [quad(m, [(*(c + u * p + v * q), z + .2) for p, q in w], white) for w in (((0, -1.3), (.18, -1.3), (.18, 1.3), (0, 1.3)), ((-1.6, 1.15), (0, 1.15), (0, 1.3), (-1.6, 1.3)), ((-1.6, -1.3), (0, -1.3), (0, -1.15), (-1.6, -1.15)))]
 
 
-ALL_P = dict(hindu_temple=hindu_temple, wasl_plaza=wasl_plaza, alif=alif, uae_pavilion=uae_pavilion, terra=terra, expo_portal=expo_portal, motiongate=motiongate, motiongate_hall=motiongate_hall,
+ALL_P = dict(hindu_temple=hindu_temple, wasl_plaza=wasl_plaza, wasl_ring=wasl_ring, alif=alif, uae_pavilion=uae_pavilion, terra=terra, expo_portal=expo_portal, motiongate=motiongate, motiongate_hall=motiongate_hall,
     legoland_dubai=legoland_dubai, legoland_miniland=legoland_miniland, legoland_castle=legoland_castle, legoland_hotel=legoland_hotel, legoland_water_park=legoland_water_park,
     real_madrid_world=real_madrid_world, real_madrid_coaster=real_madrid_coaster, real_madrid_flyer=real_madrid_flyer, riverland_dubai=riverland_dubai,
     img_worlds=img_worlds, gv_gate=gv_gate, gv_landmarks=gv_landmarks, gv_wheel=gv_wheel, autodrome=autodrome, autodrome_stand=autodrome_stand, autodrome_track=autodrome_track); FLAT = ('autodrome_track',)

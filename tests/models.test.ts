@@ -57,13 +57,14 @@ describe('people', () => {
 
 describe('shipped files', () => {
   const at = (f: string) => new URL(`../public/assets/models/${f}`, import.meta.url), list = existsSync(at('manifest.json')) ? JSON.parse(readFileSync(at('manifest.json'), 'utf8')) as { id: string; tris: number; calls: number }[] : [];
-  it.each([...PLAYER, 'traffic_cars', 'people'])('%s.glb is Draco compressed', id => {
+  it.each([...PLAYER, 'traffic_cars', 'walkers/people'])('%s.glb is Draco compressed', id => {
     const b = readFileSync(at(id + '.glb')), json = JSON.parse(b.toString('utf8', 20, 20 + b.readUInt32LE(12))); expect(json.extensionsRequired).toContain('KHR_draco_mesh_compression');
     const names = new Set(json.nodes.map((n: { name: string }) => n.name)); if (PLAYER.includes(id)) for (const n of [id, 'body', 'paint', 'steering', 'wheelFL', 'mirrorCentre', 'wiper1']) expect(names.has(n), n).toBe(true); else if (id === 'traffic_cars') for (const k of Object.keys(LIGHT)) for (const l of ['near', 'mid', 'far', 'glass']) expect(names.has(`${k}_${l}`)).toBe(true);
   });
   it('traffic LODs are inside the shipped budget', () => {
     const b = readFileSync(at('traffic_cars.glb')), j = JSON.parse(b.toString('utf8', 20, 20 + b.readUInt32LE(12))), n = (name: string) => { const m = j.nodes.find((q: { name: string }) => q.name === name).mesh; return j.meshes[m].primitives.reduce((t: number, p: { indices: number }) => t + j.accessors[p.indices].count / 3, 0); };
-    for (const k of Object.keys(LIGHT)) { expect(n(k + '_near') + n(k + '_glass'), k).toBeLessThanOrEqual(9000); expect(n(k + '_near'), k).toBeGreaterThanOrEqual(3000); expect(n(k + '_mid'), k).toBeLessThanOrEqual(1600); expect(n(k + '_far'), k).toBeLessThan(250); }
+    // 12,000 / 3,000 / 600 since the bodies with their own panels (docs/VEHICLES.md)
+    for (const k of Object.keys(LIGHT)) { expect(n(k + '_near') + n(k + '_glass'), k).toBeLessThanOrEqual(12_000); expect(n(k + '_near'), k).toBeGreaterThanOrEqual(3000); expect(n(k + '_mid'), k).toBeLessThanOrEqual(3000); expect(n(k + '_far'), k).toBeLessThan(600); }
   });
   it.each(PLAYER)('%s is inside the shipped budget', id => { const e = list.find(q => q.id === id)!; expect(e.tris).toBeLessThanOrEqual(120_000); expect(e.calls).toBeLessThan(25); expect(readFileSync(at(id + '.glb')).length).toBeLessThan(1_500_000); });
 });

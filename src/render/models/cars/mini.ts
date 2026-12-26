@@ -1,5 +1,5 @@
 /** MINI Cooper three door hatch, F56. */
-import { BLACK, CHROME, GLOSS, car, lamp, reflector, shape, skirt, type V2 } from './kit';
+import { wheel, BLACK, CHROME, GLOSS, car, lamp, reflector, shape, skirt, type V2 } from './kit';
 
 const oval = (a: number, y: number, ra: number, ry: number, n = 14): V2[] => Array.from({ length: n }, (_, i) => { const t = i / n * Math.PI * 2; return [a + Math.cos(t) * ra, y + Math.sin(t) * ry]; });
 const loop = (p: V2[]): V2[] => [...p, p[0], p[1]];
@@ -46,7 +46,7 @@ export default () => car('mini', {
     ],
     cladding: 0.045, handles: [[-0.18, 0.865, 0]], sillBlack: 0.09, plateF: 0.33, plateR: 0.7, mirror: [0.66, 0.99, 0.83], fin: -1.25, exhaust: [0.14, 0.27],
     bands: [{ f: q => Math.max(1.545 - q.v, q.s - 0.86), sty: { c: 0x0b0c0e, r: 0.12 } }],
-    wheel: { spokes: 5, pair: 2, width: 0.045, tip: 0.035, dish: 0.02, rim: 0.208, dark: true },
+    wheel: wheel('v5', 0.222, { two: true }),
   },
   cabin: { eye: [-0.12, 1.1, -0.34], dashX: 0.52, trim: 0x26282b, seat: 0x26282c, accent: 0x40454c, rearX: -0.82, tail: -1.6 }, plate: '00205',
 });

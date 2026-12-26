@@ -1,5 +1,5 @@
 /** Tesla Model Y. */
-import { BLACK, GLOSS, block, car, lamp, reflector, shape, skirt } from './kit';
+import { wheel, BLACK, GLOSS, block, car, lamp, reflector, shape, skirt } from './kit';
 
 export default () => car('modely', {
   fo: 0.86, arch: 0.385, tyre: 0.255, corner: [0.84, 0.58], n: [2.6, 3.1], ground: 0.18,
@@ -26,7 +26,7 @@ export default () => car('modely', {
     blacks: [skirt(0.22), skirt(0.4, true), shape([[0, 0.4, 0], [0.62, 0.4, 0.02], [0.56, 0.5, 0.03], [0, 0.5, 0]], BLACK, 0.004, true), reflector(0.86, 1.06, 0.55, 0.025)],
     bars: [{ on: 'rear', pts: [[0, 1.19], [0.7, 1.18]], w: 0.03, h: 0.022, sty: GLOSS }],
     handles: [[-0.08, 0.905, 0], [-1.02, 0.94, 0]], handleFlush: true, sillBlack: 0.07, cladding: 0.03, plateF: 0.42, plateR: 0.79, mirror: [0.8, 1.055, 0.92],
-    wheel: { spokes: 5, pair: 2, width: 0.055, tip: 0.045, dish: 0.018, twist: 0.12, rim: 0.241, dark: true },
+    wheel: wheel('turbine', 0.252, { col: 0x3a3e43 }),
   },
   cabin: { eye: [0.0, 1.3, -0.38], dashX: 0.7, trim: 0x1f2022, seat: 0x222326, accent: 0x7a5a3a, rearX: -0.86 }, plate: '00346',
 });

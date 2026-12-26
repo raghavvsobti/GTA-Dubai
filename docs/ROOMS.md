@@ -49,6 +49,10 @@ finish('studio', box=(-3, -2, 0, 3, 2, 2.8), mark=(0, 0, 0, 90), light=('day', '
 
 Shapes: `box`, `slab`, `round_rect`, `rings`, `lathe`, `cyl`, `path` with `tube`, `cushion`, `card`, `wall`. Light: `lamp`, `area`, `spot`, `sun`, each with `only='day'` or `'night'`. All keep a radius on their edges and get their texture place in metres.
 
+Rows of thin things, such as wood slats or blinds, go into `gang()`, with `cell()` before each piece. The row then shares one smooth piece of the light map. Without it each slat gets a few texels of its own and looks blotchy.
+
+Things that move go into `moving(name)`, and `swing(name, step, keys)` moves them when that step starts. `moving(name, air=.3)` is for things that are hidden at first: they hang higher while the light is baked, so they leave no dark spot.
+
 ## Rules for a model
 
 Units are metres, z is up, the floor is z = 0. The game uses the same x, y and z.
@@ -59,7 +63,7 @@ Units are metres, z is up, the floor is z = 0. The game uses the same x, y and z
 | `cam_a`, `cam_b`, `cam_c` | empties at the eye: wide, face of the player, face of the other person. Properties `aim` [x, y, z] and `fov`, vertical degrees on 16:9 |
 | `cam_<step>` | optional close picture while the player does this step |
 | `extra_<n>` | a person who belongs to the room. +x is where they look. Properties `pose` and `seed` |
-| `go_...` | a person takes this place and pose when a step starts, made with `go(step, who, x, y, turn, pose)` |
+| `go_...` | a person takes this place and pose when a step starts (step `start`: from the beginning), made with `go(step, who, x, y, turn, pose)` |
 | `gaze_...` | a person looks at this place while a step runs, made with `gaze(step, who, p)` |
 | `hand_...` | a hand goes there while a step runs, made with `hand(step, side, p, fingers, palm, who)` in the kit. p is the wrist |
 | `act_<step>` | animation clip, plays once on `act('<step>')` |
