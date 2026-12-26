@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest';
-import { GAP, heard, RIDE, rideTime, Story, type Host } from '../src/game/story/engine';
+import { AHEAD, GAP, heard, PAUSE, QUIET, RIDE, rideTime, Story, type Host } from '../src/game/story/engine';
 import { LOOK, type Beat, type Script, type StoryState, type Text } from '../src/game/story/types';
 import { mergeProfiles } from '../server/merge';
 import { newProfile, readProfile } from '../src/game/save';
@@ -54,7 +54,7 @@ describe('story', () => {
   });
   test('one press ends a scene, a call, a chat and a card, and a choice stays open', async () => {
     const { y, state } = setup(); await y.play(); y.skipTalk(); expect(y.view.value.beat!.id).toBe('ring'); y.skipTalk(); expect(y.view.value.beat!.id).toBe('taxi'); y.result({ ...DONE, completed: false }); await y.play(); expect(y.view.value.beat!.id).toBe('flat');
-    y.skipTalk(); expect(y.view.value.beat!.id).toBe('flat'); y.choose('y'); expect(y.view.value.beat!.id).toBe('file'); y.skipTalk(); expect(y.licence).toBe('learner'); state().beat = 'end'; await y.play(); y.skipTalk(); expect(state().beat).toBe('');
+    y.skipTalk(); expect(y.view.value.beat!.id).toBe('flat'); y.choose('y'); expect(y.view.value.beat!.id).toBe('file'); y.skipTalk(); expect(y.licence).toBe('learner'); for (const k of ['paper', 'exam', 'cones', 'road']) state().done[k] = 'x'; state().beat = 'end'; await y.play(); y.skipTalk(); expect(state().beat).toBe('');
   });
   test('the end of a part says what it brought, and the next part is prepared while one plays', async () => {
     let s: StoryState | null = null; const ready: string[] = [], y = new Story({ ...script, beats: [beats[1], beats[3], base('file', { t: 'chat', from: 'friend', lines: L('f'), gives: 'learner', opens: T('Lessons on the road') }), beats[9]] as Beat[] }, { load: () => s, save: q => { s = q; }, show: () => {}, drive: async () => {}, prepare: b => { ready.push(b.id); } });
@@ -70,7 +70,9 @@ describe('story', () => {
   });
   test('a look ahead counts with every end and leaves no mark on the lessons or the tests', async () => {
     let s: StoryState | null = null; const log: string[] = [], y = new Story({ ...script, beats: [base('later', { t: 'drive', mission: 's-later', pass: 0, ahead: true, lines: L('one', 'two') }), beats[9]] as Beat[] }, { load: () => s, save: q => { s = q; }, show: k => { log.push(k); }, drive: async () => { log.push('drive'); } });
-    y.begin(LOOK); await y.play(); expect(log).toEqual(['drive']); expect(y.licence).toBe('none'); expect(y.result({ completed: false, score: 0, critical: true, km: 1, min: 1 })).toBe(true); expect(s!.beat).toBe('end'); expect(s!.lessons).toEqual({ km: 0, min: 0 }); expect(s!.tests.road.tries).toBe(0); expect(y.view.value.failed).toBe(false);
+    y.begin(LOOK); await y.play(); expect(log).toEqual(['drive']); expect(y.licence).toBe('none'); expect(y.result({ completed: false, score: 0, critical: true, km: 1, min: 1 })).toBe(true); expect(s!.beat).toBe('end'); expect(s!.lessons).toEqual({ km: 0, min: 0 }); expect(s!.tests.road.tries).toBe(0); expect(y.view.value.failed).toBe(false); expect(s!.done).toEqual({}); // no mark: it is not the past
+    // It talks by the clock after a quiet start, and the cut comes by itself.
+    y.begin(LOOK); await y.play(); y.rewind(); const at: number[] = []; let t = 0, cut = false; while (!cut && t < 200) { cut = y.tick(.1, 0); t += .1; const l = y.view.value.call?.line?.text.en; if (l && at.length < (l === 'one' ? 1 : 2)) at.push(t); } expect(at[0]).toBeGreaterThan(QUIET); expect(at[1] - at[0]).toBeGreaterThan(PAUSE); expect(t).toBeCloseTo(AHEAD, 0); expect(s!.beat).toBe('later'); y.result({ ...DONE, completed: true }); expect(s!.beat).toBe('end'); y.skipTalk(); expect(s!.beat).toBe('');
   });
   test('the voice in the yard follows the clock', async () => {
     let s: StoryState | null = null; const y = new Story({ ...script, beats: [base('cones', { t: 'yard', tasks: ['brake'], test: false, lines: L('slow', 'now brake') }), beats[9]] as Beat[] }, { load: () => s, save: q => { s = q; }, show: () => {}, drive: async () => {} });
@@ -81,6 +83,12 @@ describe('story', () => {
     s = { ...s!, beat: 'old' }; expect(y.beat!.id).toBe('cones'); y.refresh(); expect(s!.beat).toBe('cones'); expect(s!.licence).toBe('learner'); // the permit lies behind this part
     s = { ...s!, beat: 'first', licence: 'none' }; y.refresh(); expect([s!.beat, s!.licence]).toEqual(['land', 'none']); s = { ...s!, beat: 'gone', licence: 'full' }; y.refresh(); expect([s!.beat, s!.licence]).toEqual(['cones', 'full']);
     s = { ...s!, beat: 'lost' }; y.refresh(); expect(y.beat).toBeNull(); expect(s!.beat).toBe('lost'); s = { ...s!, beat: '' }; y.refresh(); expect(s!.beat).toBe('');
+  });
+  test('a save from an older order plays the parts that moved in front of it and no part twice', async () => {
+    // Older order: land, ring, file, taxi. The save waits at taxi and has file behind it, flat is new in front of it.
+    const { y, state } = setup(); Object.assign(state(), { beat: 'taxi', licence: 'learner', done: { land: 'x', ring: 'x', file: 'x' } }); await y.play(); y.result(DONE); expect(state().beat).toBe('flat'); await y.play(); y.choose('y'); expect(state().beat).toBe('paper'); expect(Object.keys(state().done)).toEqual(['land', 'ring', 'file', 'taxi', 'flat']);
+    // A save that waits at a part which moved back: the parts between come first, then the story goes on behind it.
+    const z = setup(); Object.assign(z.state(), { beat: 'cones', done: { land: 'x', ring: 'x' } }); await z.y.play(); z.y.result(DONE); expect(z.state().beat).toBe('taxi'); z.y.result(DONE); await z.y.play(); z.y.choose('y'); z.y.skipTalk(); z.y.theory(0, false); z.y.theory(90, true); expect(z.state().beat).toBe('road');
   });
   test('hanging up keeps the call open', async () => { const { y, log } = setup(); await y.play(); y.next(); y.next(); y.hangUp(); expect(log.at(-1)).toBe('menu:null'.replace('null', '')); expect(y.view.value.beat!.id).toBe('ring'); expect(y.view.value.call).toBeNull(); });
   test('a player without a story has a licence', () => { const { y } = setup(); y.skip(); expect(y.licence).toBe('full'); expect(y.view.value.state).toBeNull(); });

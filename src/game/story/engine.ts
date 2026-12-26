@@ -18,9 +18,16 @@ const talk = (b: Beat | null): Line[] => b && 'lines' in b && b.lines ? b.lines 
 export const GAP = .6;
 /** Seconds a ride lasts: its lines in a row, then the car stops. Never longer than RIDE. */
 export const RIDE = 25, rideTime = (lines: Line[]) => Math.min(RIDE, lines.reduce((a, l) => a + GAP + heard(l), GAP + 1));
+/** The look ahead that opens the story: seconds until the cut to the airport, seconds of road before the first word, and seconds between two lines. */
+export const AHEAD = 85, QUIET = 10, PAUSE = 9;
 const order: Licence[] = ['none', 'learner', 'full'];
 
 const fits = (b: Beat, choices: Record<string, string>) => !b.when || b.when.is.includes(choices[b.when.choice]);
+/** The part after b: the first one behind b that is on the way of the player and not done. In a save from an older order of the script, parts that moved in front of b are still open: they come first, and parts that are done do not come twice. */
+function follows(L: Beat[], b: Beat, s: StoryState): Beat | null {
+  const i = L.indexOf(b); let k = i - 1; while (k >= 0 && !s.done[L[k].id]) k--; if (k < 0) k = i;
+  return L.slice(Math.min(k, i) + 1).find(q => q !== b && !s.done[q.id] && fits(q, s.choices)) ?? null;
+}
 
 /** Walks the player through the script. It knows no 3D and no DOM, so tests play the whole story in a moment. */
 export class Story implements StoryApi {
@@ -83,7 +90,7 @@ export class Story implements StoryApi {
   skipScene() { if (this.beat?.t === 'scene' || this.beat?.t === 'task') this.finish(); }
   skipTalk() { const t = this.beat?.t; if (t === 'scene' || t === 'task' || t === 'call' || t === 'chat' || t === 'card') this.finish(); }
   /** The part that follows b on the way the player chose. */
-  private after(b: Beat): Beat | null { if (this.trip) { const t = this.trip; return t.beats.slice(t.beats.indexOf(b) + 1).find(q => fits(q, t.choices)) ?? null; } const L = this.script.beats, c = this.state?.choices ?? {}; return L.slice(L.indexOf(b) + 1).find(q => fits(q, c)) ?? null; }
+  private after(b: Beat): Beat | null { if (this.trip) { const t = this.trip; return t.beats.slice(t.beats.indexOf(b) + 1).find(q => fits(q, t.choices)) ?? null; } const s = this.state; return s ? follows(this.script.beats, b, s) : null; }
   /** The person calls again, nothing is lost. */
   hangUp() { if (this.beat?.t !== 'call') return; this.reset(); this.refresh(); void this.host.show('menu', null); }
   choose(id: string) {
@@ -113,19 +120,20 @@ export class Story implements StoryApi {
 
   /** Lines during a drive, a ride or a yard run. part = share of the way that lies behind the car. On a drive the lines follow the way, on a ride and in the yard the clock. True = the ride is over, the game stops the car. */
   tick(dt: number, part: number): boolean {
-    const b = this.beat; if (b?.t !== 'drive' && b?.t !== 'ride' && b?.t !== 'yard') return false; const lines = talk(b), d = this.side, timed = b.t !== 'drive'; this.clock += dt;
-    if (d.i >= 0) { d.left -= dt; if (d.left > 0) return false; this.said = d.i + 1; d.i = -1; this.wait = GAP; this.refresh(); return false; }
+    const b = this.beat; if (b?.t !== 'drive' && b?.t !== 'ride' && b?.t !== 'yard') return false; const lines = talk(b), d = this.side, ahead = b.t === 'drive' && !!b.ahead, timed = b.t !== 'drive' || ahead; this.clock += dt;
+    if (ahead && this.clock >= AHEAD) return true; if (ahead && !this.said && d.i < 0 && this.clock < QUIET) return false; // first the road, the dusk and the radio, then the phone
+    if (d.i >= 0) { d.left -= dt; if (d.left > 0) return false; this.said = d.i + 1; d.i = -1; this.wait = ahead ? PAUSE : GAP; this.refresh(); return false; }
     if (b.t === 'ride' && this.clock >= RIDE) return true; const i = this.said; if (i >= lines.length) return b.t === 'ride' && !!lines.length && (this.wait -= dt) <= -1;
     if (timed ? (this.wait -= dt) <= 0 : part >= i / (lines.length + .5) * .92 + .01) { d.i = i; d.left = timed ? heard(lines[i]) : reading(lines[i]); this.refresh(); } return false;
   }
   /** Where a new drive starts to talk. */
   rewind() { this.said = 0; this.clock = 0; this.wait = GAP; this.side = { i: -1, left: 0 }; } private said = 0; private wait = GAP;
 
-  /** Ends the waiting beat, pays, hands over documents and moves on. */
+  /** Ends the waiting beat, pays, hands over documents and moves on. A look ahead leaves no mark in done: it is not the past of the hero. */
   private finish(flow = true) {
-    const b = this.beat; if (!b) return; if (this.trip) return this.along(this.trip, flow); const s = this.state!, L = this.script.beats, n = L.slice(L.indexOf(b) + 1).find(q => fits(q, s.choices)) ?? null, licence: Licence = b.gives === 'licence' ? 'full' : b.gives === 'learner' ? 'learner' : s.licence;
+    const b = this.beat; if (!b) return; if (this.trip) return this.along(this.trip, flow); const s = this.state!, n = follows(this.script.beats, b, s), licence: Licence = b.gives === 'licence' ? 'full' : b.gives === 'learner' ? 'learner' : s.licence;
     const paid = (b.money ?? 0) + (b.t === 'choice' ? b.options.find(o => o.id === s.choices[b.id])?.money ?? 0 : 0); this.won = { beat: b.id, money: paid, ...(b.gives ? { gives: b.gives } : {}), opens: b.opens ?? null };
-    this.reset(); this.rewind(); this.host.save({ ...s, beat: n?.id ?? '', licence, done: { ...s.done, [b.id]: new Date().toISOString() }, unread: n && (n.t === 'chat' || n.t === 'choice') ? [...s.unread, n.id] : s.unread }, { money: b.money, car: b.gives === 'car', ...(b.month ? { month: b.id } : {}), ...(n ? {} : { end: true }) }); this.refresh(); this.onward(n, flow);
+    this.reset(); this.rewind(); this.host.save({ ...s, beat: n?.id ?? '', licence, done: b.t === 'drive' && b.ahead ? s.done : { ...s.done, [b.id]: new Date().toISOString() }, unread: n && (n.t === 'chat' || n.t === 'choice') ? [...s.unread, n.id] : s.unread }, { money: b.money, car: b.gives === 'car', ...(b.month ? { month: b.id } : {}), ...(n ? {} : { end: true }) }); this.refresh(); this.onward(n, flow);
   }
   private along(t: NonNullable<Story['trip']>, flow: boolean) {
     do t.i++; while (t.i < t.beats.length && !fits(t.beats[t.i], t.choices)); const n = t.beats[t.i] ?? null; this.reset(); this.rewind(); if (!n) { this.trip = null; t.end({ choices: t.choices, money: t.money }); } this.refresh(); this.onward(n, flow);

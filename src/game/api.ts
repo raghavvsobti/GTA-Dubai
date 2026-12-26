@@ -42,7 +42,7 @@ export interface Hud {
     kind: ManeuverKind; dist: number; exitNo: number; ref: string; toward: string[]; road: string; lanes: LaneAdvice | null; shift: number; shiftUrgent: boolean;
     after: ManeuverKind | null; remaining: number; eta: number; offRoute: boolean; /** hidden in memory mode and at high commute familiarity */ hidden: boolean;
   };
-  score: number; coach: Coach[]; signal: null | { state: 'red' | 'amber' | 'green'; dist: number };
+  score: number; /** nothing is counted in this drive: Explore mode or the look ahead of the story. No score, no coach, the limit is information only */ explore?: boolean; coach: Coach[]; signal: null | { state: 'red' | 'amber' | 'green'; dist: number };
   parking: null | { dist: number; angle: number; inside: boolean; hold: number };
   /** what the yard says, null elsewhere */ yard: null | { task: YardTask; title: string; text: string; tries: number; score: number; test: boolean; /** the yard is not on the real map, no official product */ note?: string; at?: number; of?: number; /** seconds */ left?: number; /** km/h to reach, 0 = none */ speed?: number; result?: YardOutcome | null };
   /** set while the car is in R. picture = the rear camera works on this device; zones = metres to the next thing, left, middle, right as the driver sees them, Infinity = free */ rear: null | { picture: boolean; zones: Zones | null; front: Zones | null };
@@ -125,7 +125,7 @@ export interface GameApi {
   /** the 99 places of the Places screen */ readonly sights: SightsApi;
   go(s: Screen): void;
   /** story = begin with the character creator and the arrival in Dubai. Without it the player has a licence at once. */
-  createProfile(name: string, story?: boolean): void;
+  /** story = the story of the expat begins, with the wheel in the hands at once. play false = the story waits on the menu, for a player who wants to explore first. */ createProfile(name: string, story?: boolean, play?: boolean): void;
   /** Opens the screen that changes the look of the player's figure. */ openLook(): void;
   /** The part of the screen beside the controls, in shares of 1. The figure stands in its middle. */ frameHero(free: { x: number; y: number; w: number; h: number }): void;
   readonly story: StoryApi & { readonly view: Store<StoryView> };
@@ -139,10 +139,12 @@ export interface GameApi {
   plan(from: PlacePoint | null, to: PlacePoint, via: PlacePoint[], opt: RouteOptions): Route[];
   previewMission(id: string): Promise<MissionPreview | null>;
   previewTrip(from: PlacePoint | null, to: PlacePoint, route: Route, mode: Mode): MissionPreview;
-  start(o: { mode: Mode; mission?: string; from?: PlacePoint | null; to?: PlacePoint; route?: Route; commute?: string; /** the waiting part of the story */ story?: boolean; /** a track day */ track?: boolean; /** hour and weather of this drive, instead of the usual ones */ sky?: Fixed }): Promise<void>;
+  start(o: { mode: Mode; mission?: string; from?: PlacePoint | null; to?: PlacePoint; route?: Route; commute?: string; /** the waiting part of the story */ story?: boolean; /** a track day */ track?: boolean; /** Explore mode only: id of any car of the game */ car?: string; /** hour and weather of this drive, instead of the usual ones */ sky?: Fixed }): Promise<void>;
   /** Hour and weather of your choice while you drive. The weather comes over in eight seconds. null = the world clock again. */
   setSky(sky: Fixed | null): void;
   startFree(at?: PlacePoint): Promise<void>;
+  /** Explore Dubai: no rules, no score, no fines, no rewards. Open without a licence and without the story. What is left out stays as it was in the last call: place (first the Burj Khalifa), car (first your own or the first of the list), hour (first dusk) and weather (first clear). During a drive it is the fast travel. */
+  explore(o?: { at?: PlacePoint; car?: string; hour?: number; weather?: Weather }): Promise<void>;
   /** The circuit of the map, null while the map has none. */ readonly circuit: Circuit | null;
   /** A track day: the car waits before the start line. */ startTrack(): Promise<void>;
   resume(): void; pause(): void; endDrive(): void; restart(): void; resetCar(): void;
