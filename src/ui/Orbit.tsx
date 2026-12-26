@@ -4,7 +4,7 @@ import { CarArt } from './CarArt';
 import { useSize, useUi } from './ctx';
 
 /** A clear area below this height has no room for a car. */
-const MIN_STAGE = 170;
+const MIN_STAGE = 90;
 /** Finger spread that equals one zoom step. */
 const PINCH = Math.log(1.1);
 
@@ -33,7 +33,7 @@ export function Stage({ car, colour, cls }: { car: CarSpec; colour: string; cls:
   const { api } = useUi(), [box, size] = useSize<HTMLDivElement>(), room = size.h >= MIN_STAGE;
   useEffect(() => {
     if (!room) { api.stage(null); return; }
-    const r = box.current!.getBoundingClientRect(); api.stage(car.id, colour, (r.left + r.width / 2) / innerWidth, (r.top + r.height / 2) / innerHeight);
+    const r = box.current!.getBoundingClientRect(); api.stage(car.id, colour, (r.left + r.width / 2) / innerWidth, (r.top + r.height / 2) / innerHeight, r.width / innerWidth, r.height / innerHeight);
   }, [car.id, colour, size.w, size.h]);
   useEffect(() => () => api.stage(null), []);
   return <div class={cls} ref={box}>{room && <Orbit>{!hasWebGL() && <CarArt category={car.category} colour={colour} />}</Orbit>}</div>;

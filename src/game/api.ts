@@ -157,8 +157,8 @@ export interface GameApi {
   action(a: Action, down: boolean): void;
   touch(v: { steer?: number; throttle?: number; brake?: number }): void;
   setCamera(c: CameraMode): void;
-  /** Show a real 3D car behind a see-through part of the screen (garage, showroom, menu). null hides it. cx, cy = centre of the clear area, 0..1 of the window. */
-  stage(spec: string | null, colour?: string, cx?: number, cy?: number): void;
+  /** Show a real 3D car behind a see-through part of the screen (garage, showroom, menu). null hides it. cx, cy = centre of the clear area, 0..1 of the window; w, h = its size, the whole car stands inside it. */
+  stage(spec: string | null, colour?: string, cx?: number, cy?: number, w?: number, h?: number): void;
   /** Live look into the 3D model of a home, for screens without a car. null closes it. orbit() turns the view. cx, cy as in stage(). */
   room(id: RoomId | null, cx?: number, cy?: number, home?: string): void;
   /** Arc-rotate camera: drag in CSS pixels, zoom in wheel or pinch steps (positive = closer). Works on the stage, in replay, when paused and in the outside views. */
