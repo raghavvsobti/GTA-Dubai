@@ -94,7 +94,7 @@ const losses = (): number[] => { try { return (JSON.parse(sessionStorage.getItem
 /** Place of the menu picture: the street to look for, and the camera there. off = angle beside the line to the Burj Khalifa. */
 /** Id of the rule about a crash. */
 const HIT = RULES.find(r => r.detector === 'collision')?.id;
-const STAGE = { x: -4876, y: -4177, yaw: -.4, off: .01, el: .05, dist: 6.2 };
+const STAGE = { x: -4876, y: -4177, yaw: -.4, off: -.12, el: .05, dist: 6.2, hour: 17.8, wet: .35 };
 /** Lamps of a parked car after dark. */
 const PARKED = { lights: 'low', ind: 'off', wipers: false, last: { brake: 0 }, car: { gear: 0, park: true, kmh: 0, rpm: 0, manual: false, spec: { redline: 1 } } } as unknown as Drive;
 /** The same hours as in src/render/rooms.ts, which loads only with the first room. */
@@ -186,8 +186,8 @@ export class Game implements GameApi {
   /** The clock and the weather of this player. A profile from the account can be ahead of this device. */
   private skyId = ''; private loadSky() { const p = this.profile.value; if (p.id === this.skyId && (this.drive || (p.sky?.t ?? 0) <= this.sky.t + 1)) return; this.skyId = p.id; this.sky.load(p.id, p.sky); }
   private keepSky() { const p = this.profile.value, s = this.sky.save(); if (this.hasProfile && p.id === this.skyId && s.t > (p.sky?.t ?? 0) + 5) this.profile.patch({ sky: s }); }
-  /** Menu and garage show the hour and the weather of the world clock, without fog and sand in front of the car. */
-  private homeSky(force = false) { this.sky.hold(null, this.settings.value); this.hour = this.sky.hour; this.weather(force); }
+  /** Menu and garage: always the last hour of sun, clear, with the light on the front and the side of the car and the road still wet from a shower. The world clock stays as it is. */
+  private homeSky(force = false) { this.sky.hold(null, this.settings.value); this.hour = STAGE.hour; this.wet = STAGE.wet; this.s3.setSky(STAGE.hour, steady('clear'), STAGE.wet, force); }
   /** A scene, a room or a place on show sets its own hour and has clear weather. */
   private air() { return this.drive ? this.sky.now : this.hour !== this.sky.hour ? steady('clear') : badSight(this.sky.now.kind) && !this.sky.now.rain ? steady('haze') : this.sky.now; }
   private weather(force = false) { const n = this.air(); this.wet = this.drive || n === this.sky.now ? this.sky.wet : 0; this.s3.setSky(this.hour, n, this.wet, force); }
@@ -235,10 +235,10 @@ export class Game implements GameApi {
   private shownHome = ''; private homeRun = 0; private homeAt = { x: .5, y: .5 };
   room(id: RoomId | null, cx = .5, cy = .5, home = '') {
     const s = this.scene; if (!id) { if (s instanceof RoomStage) this.closeStage(); else this.roomRun++; return; } this.homeAt = { x: cx, y: cy }; const free = () => { const { x: cx, y: cy } = this.homeAt; if (this.scene) this.scene.free = Math.abs(cx - .5) + Math.abs(cy - .5) < .02 ? null : { x: cx - Math.min(cx, 1 - cx), y: cy - Math.min(cy, 1 - cy), w: 2 * Math.min(cx, 1 - cx), h: 2 * Math.min(cy, 1 - cy) }; };
-    const v = this.profile.value, mine = !!home && home === (lifeOf(v).home || v.home), key = `${id} ${homeView(home)} ${mine}`; if (s?.room?.id === id && s.room.night === isNight(this.hour) && this.shownHome === key) { free(); return; } if (this.shownHome === key && this.homeRun === this.roomRun) return; /* still on its way */ this.shownHome = key;
+    const v = this.profile.value, mine = !!home && home === (lifeOf(v).home || v.home), key = `${id} ${homeView(home)} ${mine}`; if (s?.room?.id === id && s.room.night === isNight(this.sky.hour) && this.shownHome === key) { free(); return; } if (this.shownHome === key && this.homeRun === this.roomRun) return; /* still on its way */ this.shownHome = key;
     const look = v.story?.look ?? LOOK, me: CastMember[] = mine ? [{ who: 'hero', pose: 'sit', right: 0, ahead: 0, turn: 0 }] : [];
     const run = this.homeRun = ++this.roomRun;
-    void (mine ? this.people() : Promise.resolve(null)).then(cast => { if (run !== this.roomRun) return false; this.homeRun = run + 1; return this.enter(id, this.hour, cast, me, look, homeView(home)); }).then(ok => { if (!ok) return; this.homeRun = 0; free(); if (mine && this.scene instanceof RoomStage) this.scene.act(isNight(this.hour) ? 'home-stand' : 'home-sit'); }).catch(e => { this.homeRun = 0; console.warn('room', id, e); });
+    void (mine ? this.people() : Promise.resolve(null)).then(cast => { if (run !== this.roomRun) return false; this.homeRun = run + 1; return this.enter(id, this.sky.hour, cast, me, look, homeView(home)); }).then(ok => { if (!ok) return; this.homeRun = 0; free(); if (mine && this.scene instanceof RoomStage) this.scene.act(isNight(this.sky.hour) ? 'home-stand' : 'home-sit'); }).catch(e => { this.homeRun = 0; console.warn('room', id, e); });
   }
   /** The part after the one on show is known. Its code, its people and its files are fetched now, into the cache of the browser, so that the part opens faster. Nothing is drawn and nothing changes on the screen. */
   private warmed = '';
@@ -553,7 +553,7 @@ export class Game implements GameApi {
     if (COVERED.has(scr)) { if (now < this.nextWarm) return; const t0 = performance.now(); this.paint(scr, dt); this.nextWarm = performance.now() + Math.max(1000, (performance.now() - t0) * 4); } else this.paint(scr, dt);
   }
   /** Hour and weather of your choice in the middle of a drive, for free play and the story. null = the world clock again. See WorldSky.set. */
-  setSky(f: Fixed | null) { this.sky.set(f, this.settings.value); this.hour = this.sky.hour; if (this.drive) this.weather(); }
+  setSky(f: Fixed | null) { this.sky.set(f, this.settings.value); if (this.drive) { this.hour = this.sky.hour; this.weather(); } }
   /** One step of the world clock while you drive. */
   private world(d: Drive, dt: number) {
     const w = this.sky, L = this.lang; w.step(dt, this.settings.value); this.hour = w.hour; d.traffic.clock.hour = w.hour; this.weather();
