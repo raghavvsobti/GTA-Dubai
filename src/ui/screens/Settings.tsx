@@ -154,7 +154,7 @@ function Account() {
 const REPORTS = ['road', 'lanes', 'speed', 'turn', 'name'] as const;
 function Data() {
   const { api, tr, tx, toast } = useUi(), m = api.manifest, [kind, setKind] = useState<typeof REPORTS[number]>('road'), [note, setNote] = useState('');
-  return <div class="data"><p>{tr('d_notice')}</p><p dir="ltr">{tr('attribution')}</p>
+  return <div class="data"><p>{tr('d_notice')}</p><p dir="ltr">{tr('attribution')}</p><p class="hint">{tr('d_voices')}</p>
     {m ? <><p class="hint">{tr('d_version', { v: m.map_version })}</p><h2>{tr('d_known')}</h2><Points ic="info" items={m.known.map(tx)} /><h2>{tr('d_sources')}</h2><dl class="sources">{m.sources.map(s => <div key={s.name}><dt>{s.name}</dt><dd dir="ltr">{s.version}</dd><dd dir="ltr">{s.licence}</dd></div>)}</dl></> : <p class="hint">{tr('d_no_manifest')}</p>}
     <h2>{tr('report')}</h2><p class="hint">{tr('rep_d')}</p>
     <form class="account" onSubmit={e => { e.preventDefault(); api.reportMapError(kind, note.trim()); setNote(''); toast(tr('rep_done')); }}><Seg label={tr('rep_kind')} value={kind} onPick={setKind} items={REPORTS.map(id => ({ id, label: tr(`rep_${id}`) }))} /><label>{tr('rep_note')}<textarea required rows={3} maxLength={400} value={note} onInput={e => setNote(e.currentTarget.value)} /></label><div class="acts"><Btn look="go" type="submit">{tr('rep_send')}</Btn></div></form>

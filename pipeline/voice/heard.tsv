@@ -1,0 +1,856 @@
+lang	role	clip	wrong_percent	retakes	text	given_to_engine	written_by_whisper
+en	hr	c339cdcfb6eb	39	0	Six months. Your salary: AED 10,000 from today. And a bonus of AED 3,000.	Six months. Your salary: ten thousand dirhams from today. And a bonus of three thousand dirhams.	6 months, your salary, 10,000 Durams from today, and a bonus of 3,000 Durams.
+en	hr	02aa82eeb3d7	38	0	AED 8,500 a month. And AED 3,000 today, to start your life here.	Eight thousand five hundred dirhams a month. And three thousand dirhams today, to start your life here.	8,500 durams a month and 3,000 durams today to start your life here.
+en	hr	78073726c27a	31	0	The bar has eleven juices. I planned the evening: mango at ten, mint at eleven.	The bar has eleven juices. I planned the evening: mango at ten, mint at eleven.	The bar has 11 juices. Plan the evening. Mango at 10, mint at 11.
+en	instructor	aec4dbf0253e	27	0	Speed up to thirty. When I call, brake hard.	Speed up to thirty. When I call, brake hard.	Speed up to 30 when a call break hard.
+en	hr	103b6476d426	26	0	{name}? Leena, HR. Welcome to Noor Freight.	Leena, H R. Welcome to Noor Freight.	Lena HR, welcome to Norfrate.
+en	instructor	1ec3095258cc	25	0	Two: two seconds of gap. Three: the phone stays in the bag.	Two: two seconds of gap. Three: the phone stays in the bag.	2. 2 seconds of gap 3. The phone stays in the bag
+en	friend	3c2b1c68f106	24	0	School buses and bicycles here. Forty means forty.	School buses and bicycles here. Forty means forty.	School buses and bicycles here, 40 means 40.
+en	friend	373fe3d8af8b	20	0	A colleague sells his Sunny. Grey, 96,000 km, AED 7,000. Honest car.	A colleague sells his Sunny. Grey, ninety-six thousand kilometres, seven thousand dirhams. Honest car.	A colleague sells his sonny, grey 96,000 km, 7,000 Durams, honest car.
+en	friend	430ab8e86ce6	18	0	The law says AED 20,000 to 100,000, prison, or both. Mango costs 25.	The law says twenty thousand to one hundred thousand dirhams, prison, or both. Mango costs twenty-five.	The law says 20,000 to 100,000 durams, prison, or both. Mango costs 25.
+en	guide	8be948b64ff8	18	0	Saif here. White car, in front of your door. Bring water and closed shoes.	Sife here. White car, in front of your door. Bring water and closed shoes.	Scythe here, white car in front of your door, bring water and clothes, choose.
+en	agent	390dab49b469	17	0	Tenancy contract, one year. AED 220 for the registration.	Tenancy contract, one year. Two hundred and twenty dirhams for the registration.	tenancy contract one year 220 Durams for the registration
+en	coach	4782d8ea69a3	17	0	Salik toll gate ahead.	Sahlik toll gate ahead.	Solic tool gate ahead.
+en	coach	ce9979d28dbb	16	0	Reach 30 km/h. Brake fully when the examiner calls "Stop".	Reach thirty kilometres an hour. Brake fully when the examiner calls Stop.	Reach 30 kilometers an hour. Break fully when the examiner calls stop.
+en	coach	7964ce05cf44	15	0	All manoeuvres are done.	All manoeuvres are done.	All maneuvers are done.
+en	instructor	ede0e1c456da	15	0	Three seconds of signal. Two seconds of gap. Trucks stay on the right.	Three seconds of signal. Two seconds of gap. Trucks stay on the right.	3 seconds of signal, 2 seconds of gap, trucks stay on the right.
+en	coach	44da432d1a70	14	0	Accelerate in a straight line to 30 km/h. Look ahead.	Accelerate in a straight line to thirty kilometres an hour. Look ahead.	Accelerate in a straight line to 30 kilometers an hour. Look ahead.
+en	hr	64217fb5880f	14	0	{name}! At the office I am HR. Here I am the dance floor.	At the office I am H R. Here I am the dance floor.	at the office M.H.R. Here come the dance floor.
+en	tour	ab6b0b0adc70	14	0	Dubai Marina. People dug the canal between the towers. It is about three kilometres long.	Dubai Marina. People dug the canal between the towers. It is about three kilometres long.	Due by Marina, people dug the canal between the towers. It is about 3 kilometers long.
+en	friend	494249077d7f	12	0	Twenty floors up. Mango juice in the glass, the whole city below.	Twenty floors up. Mango juice in the glass, the whole city below.	20 floors up, mango juice in the glass the whole city below.
+en	guide	48a3ca16f0f7	12	0	I am Saif. The sun went down behind the big dune. Now tea.	I am Sife. The sun went down behind the big dune. Now tea.	M. Seif, the sun went down behind the big dune, now T.
+en	tour	58eec011b082	11	0	Ain Dubai, the big wheel on Bluewaters. The tour ends here.	Ain Dubai, the big wheel on Bluewaters. The tour ends here.	Ained you by the big wheel on Blue Waters. The tour ends here.
+en	clerk	e1e7971da82b	10	0	Chest to the plate, chin up.	Chest to the plate, chin up.	Chest of the plate chin up.
+en	friend	344c83818a7d	10	0	Saif drives us over the dunes. He lets air out of the tyres first.	Sife drives us over the dunes. He lets air out of the tyres first.	Scythe drives us over the dunes, he lets air out of the tires first.
+en	friend	488ec48d286b	10	0	Two studios today. Deira: cheap, old, near the creek.	Two studios today. Dayra: cheap, old, near the creek.	Two studios today, they're a cheap old near the creek.
+en	coach	523fe2e39aa0	9	0	The limit is 90 now. Ease off.	The limit is ninety now. Ease off.	The limit is 19 now. Ease off.
+en	coach	7562552f5a51	8	0	Brake earlier and more gently.	Brake earlier and more gently.	Break earlier and more gently.
+en	examiner	c5fa35e2f27e	8	0	Passed. Drive every day the way you drove today.	Passed. Drive every day the way you drove today.	Past, drive every day the way you drove today.
+en	flatmate	3800aa1b1b91	8	0	Behind our thin wall I heard your alarm. Here I hear only water.	Behind our thin wall I heard your alarm. Here I hear only water.	Behind our thin wall heard your alarm. Here, here only water.
+en	flatmate	dab525ae5026	8	0	Mine turns her head. I think she likes the bread.	Mine turns her head. I think she likes the bread.	Mind turns her head, thinks she likes the bread.
+en	friend	3429b53b494c	8	0	Arjun here! Hotel in Al Rigga, ten nights paid by the company.	Arjoon here! Hotel in Al Rigga, ten nights paid by the company.	Arjun here, Hotel in Al Riga, 10 nights paid by the company.
+en	friend	39d21de54a46	8	0	Think about it after payday. Now look up: the Burj.	Think about it after payday. Now look up: the Boorj.	Think about it after payday, now look up the Borge.
+en	flatmate	0d5d65db7218	7	0	I see lamps on the water. Park here, I smell the grill.	I see lamps on the water. Park here, I smell the grill.	See lamps on the water. Park here as smell the grill.
+en	guide	beed5c21463e	7	0	Up there we stop. In ten minutes the sun does the talking.	Up there we stop. In ten minutes the sun does the talking.	Up there we stop. In 10 minutes the sun does the talking.
+en	guide	3876783609f6	6	0	We walk ten minutes, no more. She carried people this morning, now she wants her dates.	We walk ten minutes, no more. She carried people this morning, now she wants her dates.	We walked 10 minutes no more, she carried people this morning, now she wants her dates.
+en	instructor	158d3ebcb81c	6	0	I am Salma. Closed yard, my own brake. The road needs a permit.	I am Salma. Closed yard, my own brake. The road needs a permit.	"I'm Salma, closed yard my own break. The road needs a permit."
+en	tour	63326b7d5fe8	6	0	We crossed to Deira. The Gold Souk is on foot only, behind the first row of shops.	We crossed to Dayra. The Gold Sook is on foot only, behind the first row of shops.	We cross to Derra. The goldsook is on foot only behind the first row of shops.
+en	tour	edcf32cdcad4	6	0	Burj Khalifa. The tower steps back in a spiral as it rises. Stop before you look up.	Boorj Kaleefa. The tower steps back in a spiral as it rises. Stop before you look up.	Borge Califa, the tower steps back in a spiral as it rises. Stop before you look up.
+en	flatmate	05dcb5dee419	5	0	My bread has a paper bag. Even the camel is safe.	My bread has a paper bag. Even the camel is safe.	My bread is a paper bag. Even the camel is safe.
+en	instructor	9a5efbda0ad6	5	0	Today I say nothing. Drive as if I am the examiner.	Today I say nothing. Drive as if I am the examiner.	Today say nothing. Drive as if I'm the examiner.
+en	friend	0c7279ad27aa	4	0	I screamed on every dune. And {name}? Questions about tyre pressure.	I screamed on every dune. And next to me? Questions about tyre pressure.	Screamed on every dune and next to me questions about tire pressure.
+en	friend	4f0adf2c5ce0	4	0	The sail over there is a hotel. One night costs more than my first car.	The sail over there is a hotel. One night costs more than my first car.	The sale over there is a hotel. One night costs more than my first car.
+en	friend	aceabba61c3f	4	0	Leena from your office is there too. She dances. I said nothing.	Leena from your office is there too. She dances. I said nothing.	Lena from your office is there too. She dances, said nothing.
+en	hr	29052f60d5a0	4	0	The panels under us light up in time. I counted, they are never late.	The panels under us light up in time. I counted, they are never late.	The panels under us light up in time. Accounted, they are never late.
+en	hr	c98b385b9edd	4	0	Here. Next: medical test and fingerprints, for visa and Emirates ID.	Here. Next: medical test and fingerprints, for visa and Emirates I D.	Here, next, medical test in fingerprints for VISA and Emirates ID.
+en	instructor	e9b8a416736f	4	0	{name}. No scratches on your car. I checked.	No scratches on your car. I checked.	No scratches on your car. Checked.
+en	tour	8d1eaf87087e	4	0	Burj Al Arab stands on its own island. It is closed for restoration, so we look at it from the road.	Boorj Al Arab stands on its own island. It is closed for restoration, so we look at it from the road.	Borge al Arab stands on its own island. It is closed for restoration, so we look at it from the road.
+en	tour	b76e5b6161d0	4	0	Dubai Frame. One side looks to the old city, the other to the new one. We drive to the new one.	Dubai Frame. One side looks to the old city, the other to the new one. We drive to the new one.	Due by frame, one side looks to the old city, the other to the new one. We drive to the new one.
+en	tour	f333eaae9c4a	4	0	One Za'abeel. The long bridge high above joins the two towers and crosses the highway.	One Za'abeel. The long bridge high above joins the two towers and crosses the highway.	One Zabil, the long bridge high above joins the two towers and crosses the highway.
+en	clerk	82c6b8b105ff	3	0	Too dry. A little cream, then once more.	Too dry. A little cream, then once more.	To dry a little cream then once more.
+en	family	09cb1843bca4	3	0	I fly home tomorrow, {name}. I came to see if you are well.	I fly home tomorrow. I came to see if you are well.	I fly home tomorrow, came to see if you are well.
+en	friend	375666a8f0dc	3	0	Here is the key. Grey Sunny, one owner, cold air.	Here is the key. Grey Sunny, one owner, cold air.	Here is the key, Gray Sunny One Owner Cold Air.
+en	friend	898d8b134ed8	3	0	She made a table for it. With colours.	She made a table for it. With colours.	She made a table for it with colors.
+en	friend	c79792795867	3	0	Leena, tonight you are not in the office.	Leena, tonight you are not in the office.	Lena, tonight you are not in the office.
+en	guide	1dfb0d58f2d4	3	0	See the small tracks? A fox. We keep to our own line and leave its home alone.	See the small tracks? A fox. We keep to our own line and leave its home alone.	See the small tracks of Fox. We keep to our own line and leave its home alone.
+en	tour	596da607a3c8	3	0	We start at Al Seef. The buildings on the creek repeat the old houses of coral stone and wood.	We start at Al Seef. The buildings on the creek repeat the old houses of coral stone and wood.	We start at Al Sif. The buildings on the creek repeat the old houses of Coral Stone and Wood.
+en	clerk	b6fdcf31f792	2	0	Emirates ID. Passport, please. Then four fingers on the glass.	Emirates I D. Passport, please. Then four fingers on the glass.	Emirates a D, passport please then four fingers on the glass.
+en	examiner	67302fb924ef	2	0	{name}? Yousuf, your examiner. In this game it is not an official RTA test.	Yoosuf, your examiner. In this game it is not an official R T A test.	You surf your examiner, in this game, it is not an official RT a test.
+en	flatmate	5a219b13e89a	2	0	Joel, from Cebu. I sleep behind this wall. It is thin, sorry.	Joel, from Cebu. I sleep behind this wall. It is thin, sorry.	Joel from Cebu. Sleep behind this wall. It is thin, sorry.
+en	friend	5c860f0e1d25	2	0	My car, your licence, one evening. Do not scratch my child.	My car, your licence, one evening. Do not scratch my child.	My car your license one evening, do not scratch my child.
+en	friend	857220a9af8b	2	0	Your Indian licence does not count here. We start from zero.	Your Indian licence does not count here. We start from zero.	Your Indian license does not count here. We start from zero.
+en	guide	3ca282f93333	2	0	Coffee with cardamom. The cup is small, so nobody has to hurry.	Coffee with cardamom. The cup is small, so nobody has to hurry.	Coffee with cardemom, the cup is small so nobody has to hurry.
+en	guide	3e9d5cabddb4	2	0	Good. Now the tyre has a big foot. On the road back we fill it again.	Good. Now the tyre has a big foot. On the road back we fill it again.	Good now the tire has a big foot. On the road back we fill it again.
+en	hr	16864f4790cb	2	0	I have a friend who wants to learn to drive. More on Monday.	I have a friend who wants to learn to drive. More on Monday.	Have a friend who wants to learn to drive. More on Monday.
+en	hr	f2e6eeefa308	2	0	I sat down on the wrong side of your car. No laughing.	I sat down on the wrong side of your car. No laughing.	sat down on the wrong side of your car, no laughing.
+en	instructor	2ebfe80bec8b	2	0	Before the yard test. Practise first. Now back to the car.	Before the yard test. Practise first. Now back to the car.	Before the yard test, practice first, now back to the car.
+en	instructor	86b43fb9b450	2	0	Zero is a good place. Belt, mirrors, signal. Sit in, Leena.	Zero is a good place. Belt, mirrors, signal. Sit in, Leena.	Zero is a good place. Belt mirrors signal, sit in Lena.
+en	tour	9052e8ddbeaf	2	0	The Deira Clocktower. For many years this roundabout was the gate to the city.	The Dayra Clocktower. For many years this roundabout was the gate to the city.	The Dara Clock Tower, for many years this roundabout was the gate to the city.
+en	tour	ba660d65ae2d	2	0	Jumeirah Mosque, white stone with two minarets. We follow the coast from here.	Joomayra Mosque, white stone with two minarets. We follow the coast from here.	Jumerah Mosque, White Stone with two minarets. We follow the coast from here.
+en	flatmate	b93f6c06ed42	1	0	Everybody on this deck eats my bread, and nobody knows it. I call this a good evening.	Everybody on this deck eats my bread, and nobody knows it. I call this a good evening.	Everybody on this deck eats my bread and nobody knows it. Call this a good evening.
+en	agent	ca6766613fb5	0	0	Two keys and a parking card. Welcome home.	Two keys and a parking card. Welcome home.	Two keys and a parking card, welcome home.
+en	clerk	55acdacae624	0	0	Medical test for the visa. Sit down, arm on the cushion.	Medical test for the visa. Sit down, arm on the cushion.	Medical test for the visa. Sit down arm on the cushion.
+en	clerk	5ed6fd1407ab	0	0	All done. The card comes with your visa.	All done. The card comes with your visa.	All done, the card comes with your Visa.
+en	clerk	852794435136	0	0	Keep it with you. Bank, SIM card, driving school: all ask for it.	Keep it with you. Bank, SIM card, driving school: all ask for it.	Keep it with you, Bank, SIM, Card, Driving, School, All ask for it.
+en	clerk	89ba5dcba2b2	0	0	Done. The X-ray is next door.	Done. The X-ray is next door.	Done the x-ray is next door.
+en	clerk	a79e31d3c8a7	0	0	Clear. Result: fit to work. It goes to your company.	Clear. Result: fit to work. It goes to your company.	Clear result fit to work, it goes to your company.
+en	clerk	cd6a30e6ead4	0	0	Your visa is in the system. One moment, your card is here.	Your visa is in the system. One moment, your card is here.	Your visa is in the system, one moment your card is here.
+en	coach	00ca1a31cdcc	0	0	Press the accelerator, then release the handbrake.	Press the accelerator, then release the handbrake.	Press the accelerator, then release the handbrake.
+en	coach	07480eb3fc41	0	0	Lane data here is an estimate. You will probably need to move 3 lanes to the left. Check the signs.	Lane data here is an estimate. You will probably need to move three lanes to the left. Check the signs.	Lane data here is an estimate. You will probably need to move three lanes to the left. Check the signs.
+en	coach	08b460392359	0	0	Move 3 lanes to the right when it is safe.	Move three lanes to the right when it is safe.	Move three lanes to the right when it is safe.
+en	coach	09ab3c2184e3	0	0	Keep left now.	Keep left now.	Keep left now.
+en	coach	0a4f9db12cef	0	0	Match the traffic speed and merge when there is a gap.	Match the traffic speed and merge when there is a gap.	Match the traffic speed and merge when there is a gap.
+en	coach	0c66117651c9	0	0	The limit is 40 now. Ease off.	The limit is forty now. Ease off.	The limit is 40 now, ease off.
+en	coach	109cc144f0cf	0	0	Take the third exit at the roundabout now.	Take the third exit at the roundabout now.	Take the third exit at the roundabout now.
+en	coach	11285f4ae0e0	0	0	You are slow for this lane. Move right or keep up.	You are slow for this lane. Move right or keep up.	You are slow for this lane. Move right or keep up.
+en	coach	13193e93bbce	0	0	This lane is for buses and taxis. Move out.	This lane is for buses and taxis. Move out.	This lane is for buses and taxis. Move out.
+en	coach	139ca76eb081	0	0	Fasten your seat belt.	Fasten your seat belt.	Fasten your seat belt.
+en	coach	1693f6afe209	0	0	You are facing traffic. Stop and turn around safely.	You are facing traffic. Stop and turn around safely.	You are facing traffic. Stop and turn around safely.
+en	coach	170ab1075629	0	0	You drive in fog without lights. Turn on low beam.	You drive in fog without lights. Turn on low beam.	You drive in fog without lights. Turn on low beam.
+en	coach	190df817ed7d	0	0	The limit is 120 now. Ease off.	The limit is one hundred and twenty now. Ease off.	The limit is 120 now. Ease off.
+en	coach	1acd446bd36d	0	0	Give way to people on the crossing.	Give way to people on the crossing.	Give way to people on the crossing.
+en	coach	1bc0f2a3c62f	0	0	Stop at the line when the light is red.	Stop at the line when the light is red.	Stop at the line when the light is red.
+en	coach	1ea9a23aa73b	0	0	Move 4 lanes to the left when it is safe.	Move four lanes to the left when it is safe.	Move four lanes to the left when it is safe.
+en	coach	2164b2a929d6	0	0	Straighten the wheel. Look in both mirrors.	Straighten the wheel. Look in both mirrors.	Straighten the wheel, look in both mirrors.
+en	coach	233a21c3047b	0	0	Keep the yellow box clear. Enter only when your exit is free.	Keep the yellow box clear. Enter only when your exit is free.	Keep the yellow box clear. Enter only when your exit is free.
+en	coach	25c10a8e70c4	0	0	Lane data here is an estimate. You will probably need to move 2 lanes to the right. Check the signs.	Lane data here is an estimate. You will probably need to move two lanes to the right. Check the signs.	Lane data here is an estimate. You will probably need to move two lanes to the right. Check the signs.
+en	coach	2ba3f44f45de	0	0	You have left the road. Slow down and steer back.	You have left the road. Slow down and steer back.	You have left the road, slow down and steer back.
+en	coach	2de042b01630	0	0	Choose your lane before the roundabout.	Choose your lane before the roundabout.	Choose your lane before the roundabout.
+en	coach	2e02f5fae6e2	0	0	Take the sharp left now.	Take the sharp left now.	Take the sharp left now.
+en	coach	2f6c16205345	0	0	The next road has a limit of 30. Slow down in time.	The next road has a limit of thirty. Slow down in time.	The next road has a limit of 30, slow down in time.
+en	coach	305fa7c23ce0	0	0	Move 2 lanes to the left when it is safe.	Move two lanes to the left when it is safe.	Move two lanes to the left when it is safe.
+en	coach	323067c01743	0	0	Line up slowly and stay inside the bay.	Line up slowly and stay inside the bay.	Line up slowly and stay inside the bay.
+en	coach	32c6b8884ea3	0	0	To drive backwards, stop and tap minus beside the pedals until the gear shows R.	To drive backwards, stop and tap minus beside the pedals until the gear shows R.	To drive backwards, stop and tap minus beside the pedals until the gear shows R.
+en	coach	35ecb4de2a2e	0	0	Reverse slowly. Turn the wheel fully right.	Reverse slowly. Turn the wheel fully right.	Reverse slowly, turn the wheel fully right.
+en	coach	36bd06bf192c	0	0	The next road has a limit of 80. Slow down in time.	The next road has a limit of eighty. Slow down in time.	The next road has a limit of 80, slow down in time.
+en	coach	3abfc653bcce	0	0	Take the exit on the right now.	Take the exit on the right now.	Take the exit on the right now.
+en	coach	3afa44b11d0a	0	0	Start driving now.	Start driving now.	Start driving now.
+en	coach	3deac23db3b9	0	0	Move one lane to the left when it is safe.	Move one lane to the left when it is safe.	Move one lane to the left when it is safe.
+en	coach	3f6ec3a8880e	0	0	We have a new route. Keep driving.	We have a new route. Keep driving.	We have a new route, keep driving.
+en	coach	4433bed6880f	0	0	An emergency vehicle is behind you. Move over and let it pass.	An emergency vehicle is behind you. Move over and let it pass.	An emergency vehicle is behind you. Move over and let it pass.
+en	coach	4455bb614b32	0	0	Lane data here is an estimate. You will probably need to move 3 lanes to the right. Check the signs.	Lane data here is an estimate. You will probably need to move three lanes to the right. Check the signs.	Lane data here is an estimate. You will probably need to move three lanes to the right. Check the signs.
+en	coach	46b4623c8e09	0	0	Move off.	Move off.	Move off.
+en	coach	47055b1dfe8e	0	0	Turn right now.	Turn right now.	Turn right now.
+en	coach	487002cc07d1	0	0	You cannot make a U-turn here. Use the next opening.	You cannot make a U-turn here. Use the next opening.	You cannot make a U turn here. Use the next opening.
+en	coach	497d16a5731e	0	0	Reverse into the bay on your right. Stop between the lines and hold the handbrake.	Reverse into the bay on your right. Stop between the lines and hold the handbrake.	Reverse into the bay on your right. Stop between the lines and hold the handbrake.
+en	coach	4ab24b63f988	0	0	Move 3 lanes to the left when it is safe.	Move three lanes to the left when it is safe.	Move three lanes to the left when it is safe.
+en	coach	4c94348d21e3	0	0	Drive along the arrows to the blue box. Stop inside it.	Drive along the arrows to the blue box. Stop inside it.	Drive along the arrows to the blue box. Stop inside it.
+en	coach	514164e35b2a	0	0	Ease off. You are above the limit.	Ease off. You are above the limit.	Ease off, you are above the limit.
+en	coach	529a93a3ea4b	0	0	School zone. Slow down and watch for children.	School zone. Slow down and watch for children.	School zone, slow down and watch for children.
+en	coach	558c7181c5c9	0	0	Hold the handbrake for two seconds.	Hold the handbrake for two seconds.	Hold the handbrake for two seconds.
+en	coach	5b53197e6e86	0	0	The limit is 100 now. Ease off.	The limit is one hundred now. Ease off.	The limit is 100 now. Ease off.
+en	coach	5d08c5544c42	0	0	Steer smoothly. Check first, then move.	Steer smoothly. Check first, then move.	Steer smoothly, check first, then move.
+en	coach	6032dba67512	0	0	The next road has a limit of 110. Slow down in time.	The next road has a limit of one hundred and ten. Slow down in time.	The next road has a limit of 110. Slow down in time.
+en	coach	611bcd39805f	0	0	To drive backwards, stop and press B. The right trigger then drives backwards. Press B again for forwards.	To drive backwards, stop and press B. The right trigger then drives backwards. Press B again for forwards.	To drive backwards, stop and press B. The right trigger then drives backwards. Press B again for forwards.
+en	coach	61c207df151c	0	0	Take the sharp right now.	Take the sharp right now.	Take the sharp right now.
+en	coach	62d74a2bccf9	0	0	Take the exit on the left now.	Take the exit on the left now.	Take the exit on the left now.
+en	coach	63871f633c2a	0	0	The shoulder is for emergencies. Move back to a lane.	The shoulder is for emergencies. Move back to a lane.	The shoulder is for emergencies. Move back to a lane.
+en	coach	65ca0b4b7857	0	0	Lane data here is an estimate. You will probably need to move 4 lanes to the right. Check the signs.	Lane data here is an estimate. You will probably need to move four lanes to the right. Check the signs.	Lane data here is an estimate. You will probably need to move four lanes to the right. Check the signs.
+en	coach	67a210d848e1	0	0	You also get R with a new press on the brake at a standstill. Hold it for a moment.	You also get R with a new press on the brake at a standstill. Hold it for a moment.	You also get R with a new press on the brake at a standstill. Hold it for a moment.
+en	coach	6b8622e34551	0	0	Indicate before you move across.	Indicate before you move across.	Indicate before you move across.
+en	coach	6d2d9cc823bc	0	0	The limit is 20 now. Ease off.	The limit is twenty now. Ease off.	The limit is 20 now. Ease off.
+en	coach	6f4f6963c7db	0	0	The limit is 50 now. Ease off.	The limit is fifty now. Ease off.	The limit is 50 now. Ease off.
+en	coach	71b7d1c2bb54	0	0	Take the first exit at the roundabout now.	Take the first exit at the roundabout now.	Take the first exit at the roundabout now.
+en	coach	75e5a54c1a9e	0	0	You have arrived.	You have arrived.	You have arrived.
+en	coach	79e2dbfc711f	0	0	You are too close. Leave more space.	You are too close. Leave more space.	You are too close, leave more space.
+en	coach	7cc3abec264a	0	0	Lane data here is an estimate. You will probably need to move one lane to the right. Check the signs.	Lane data here is an estimate. You will probably need to move one lane to the right. Check the signs.	Lane data here is an estimate. You will probably need to move one lane to the right. Check the signs.
+en	coach	83cad15a2054	0	0	Keep right now.	Keep right now.	Keep right now.
+en	coach	8619865eb827	0	0	The next road has a limit of 60. Slow down in time.	The next road has a limit of sixty. Slow down in time.	The next road has a limit of 60, slow down in time.
+en	coach	8733e53e38b9	0	0	Lane data here is an estimate. You will probably need to move 4 lanes to the left. Check the signs.	Lane data here is an estimate. You will probably need to move four lanes to the left. Check the signs.	Lane data here is an estimate. You will probably need to move four lanes to the left. Check the signs.
+en	coach	8826de779196	0	0	Do not stop here. Drive on to a safe place.	Do not stop here. Drive on to a safe place.	Do not stop here. Drive on to a safe place.
+en	coach	89e3c15b0a66	0	0	It is too late to change lanes. Stay calm and continue. We will find a new route.	It is too late to change lanes. Stay calm and continue. We will find a new route.	It is too late to change lanes. Stay calm and continue. We will find a new route.
+en	coach	8b701331fa00	0	0	The next road has a limit of 140. Slow down in time.	The next road has a limit of one hundred and forty. Slow down in time.	The next road has a limit of 140. Slow down in time.
+en	coach	8cba3e8f07f4	0	0	Fasten the belt. Check the mirror.	Fasten the belt. Check the mirror.	Fasten the belt, check the mirror.
+en	coach	8e9457c4c580	0	0	The limit is 80 now. Ease off.	The limit is eighty now. Ease off.	The limit is 80 now. Ease off.
+en	coach	8ec1d2dd4269	0	0	The next road has a limit of 20. Slow down in time.	The next road has a limit of twenty. Slow down in time.	The next road has a limit of 20, slow down in time.
+en	coach	9114c49e42cd	0	0	Turn left now.	Turn left now.	Turn left now.
+en	coach	93bdb688b42d	0	0	Stop!	Stop!	Stop.
+en	coach	947112e4dbea	0	0	This try is over. You start again from the blue box.	This try is over. You start again from the blue box.	This try is over. You start again from the blue box.
+en	coach	96f0b59ba33e	0	0	The limit is 30 now. Ease off.	The limit is thirty now. Ease off.	The limit is 30 now. Ease off.
+en	coach	9b98749fe691	0	0	The next road has a limit of 50. Slow down in time.	The next road has a limit of fifty. Slow down in time.	The next road has a limit of 50, slow down in time.
+en	coach	9e533009846a	0	0	The next road has a limit of 70. Slow down in time.	The next road has a limit of seventy. Slow down in time.	The next road has a limit of 70, slow down in time.
+en	coach	9f24bcc60eb0	0	0	You are in the bay. Stop and hold the handbrake.	You are in the bay. Stop and hold the handbrake.	You are in the bay. Stop and hold the handbrake.
+en	coach	9ff876cbf5b3	0	0	Stop. Check that everyone is safe.	Stop. Check that everyone is safe.	Stop, check that everyone is safe.
+en	coach	a122e2065ed8	0	0	Turn the wheel fully left. Keep reversing slowly.	Turn the wheel fully left. Keep reversing slowly.	Turn the wheel fully left. Keep reversing slowly.
+en	coach	a515065cffa2	0	0	The limit is 70 now. Ease off.	The limit is seventy now. Ease off.	The limit is 70 now. Ease off.
+en	coach	a6fe52621876	0	0	The limit is 60 now. Ease off.	The limit is sixty now. Ease off.	The limit is 60 now, ease off.
+en	coach	a9a475c93b07	0	0	Take the fourth exit at the roundabout now.	Take the fourth exit at the roundabout now.	Take the fourth exit at the roundabout now.
+en	coach	aa0e33334723	0	0	Move one lane to the right when it is safe.	Move one lane to the right when it is safe.	Move one lane to the right when it is safe.
+en	coach	adbd6450bdd9	0	0	The limit is 140 now. Ease off.	The limit is one hundred and forty now. Ease off.	The limit is 140 now. Ease off.
+en	coach	b15b8b270c42	0	0	This lane leaves the road. Change lanes if you want to stay on.	This lane leaves the road. Change lanes if you want to stay on.	This lane leaves the road. Change lanes if you want to stay on.
+en	coach	b2337fd2c2c5	0	0	Lane data here is an estimate. You will probably need to move 2 lanes to the left. Check the signs.	Lane data here is an estimate. You will probably need to move two lanes to the left. Check the signs.	Lane data here is an estimate. You will probably need to move two lanes to the left. Check the signs.
+en	coach	b384660c320e	0	0	Roundabout ahead. Slow down and give way to the left.	Roundabout ahead. Slow down and give way to the left.	Round about ahead, slow down and give way to the left.
+en	coach	b66e3aa3fdeb	0	0	The limit is 110 now. Ease off.	The limit is one hundred and ten now. Ease off.	The limit is 110 now. Ease off.
+en	coach	b8ad3f4c7a07	0	0	Drive past the bay, then reverse into it. Stop between the lines and hold the handbrake.	Drive past the bay, then reverse into it. Stop between the lines and hold the handbrake.	Drive past the bay, then reverse into it. Stop between the lines and hold the handbrake.
+en	coach	c06ddd86d519	0	0	Signal right. Drive past the bay and stop.	Signal right. Drive past the bay and stop.	Signal right, drive past the bay and stop.
+en	coach	c174aecd435c	0	0	Drive up slowly. Stop close to the white line.	Drive up slowly. Stop close to the white line.	Drive up slowly, stop close to the white line.
+en	coach	c334c11525a3	0	0	It is dark. Turn on your headlights.	It is dark. Turn on your headlights.	It is dark. Turn on your headlights.
+en	coach	c511160cebf5	0	0	Bear left now.	Bear left now.	Bear left now.
+en	coach	c7a459241b8c	0	0	Stop on the slope before the white line. Hold the handbrake, then move off without rolling back.	Stop on the slope before the white line. Hold the handbrake, then move off without rolling back.	Stop on the slope before the white line. Hold the handbrake, then move off without rolling back.
+en	coach	c9a8b565e769	0	0	Bear right now.	Bear right now.	Bear right now.
+en	coach	cc5ab069b93e	0	0	Check your mirrors before you move.	Check your mirrors before you move.	Check your mirrors before you move.
+en	coach	cc8f1790e49c	0	0	This lane does not go your way. Follow its arrow.	This lane does not go your way. Follow its arrow.	This lane does not go your way. Follow its arrow.
+en	coach	d0c7047ac65f	0	0	The other driver caused this. It does not count against you.	The other driver caused this. It does not count against you.	The other driver caused this. It does not count against you.
+en	coach	d79245e97502	0	0	Signal right. Turn when the bay opens on your right.	Signal right. Turn when the bay opens on your right.	Signal right, turn when the bay opens on your right.
+en	coach	d809b18cc78e	0	0	Drive forward into the green bay. Stop between the lines and hold the handbrake.	Drive forward into the green bay. Stop between the lines and hold the handbrake.	Drive forward into the Green Bay. Stop between the lines and hold the handbrake.
+en	coach	da14feba739c	0	0	Come to a full stop at the stop sign.	Come to a full stop at the stop sign.	Come to a full stop at the stop sign.
+en	coach	ddb1e96275f7	0	0	Stop on the shoulder only in an emergency. Put your hazard lights on.	Stop on the shoulder only in an emergency. Put your hazard lights on.	Stop on the shoulder only in an emergency. Put your hazard lights on.
+en	coach	e68ba5c5937e	0	0	Move 2 lanes to the right when it is safe.	Move two lanes to the right when it is safe.	Move two lanes to the right when it is safe.
+en	coach	e903ac273914	0	0	Make a U-turn now.	Make a U-turn now.	Make a U-turn now.
+en	coach	ea8873186285	0	0	Lane data here is an estimate. You will probably need to move one lane to the left. Check the signs.	Lane data here is an estimate. You will probably need to move one lane to the left. Check the signs.	Lane data here is an estimate. You will probably need to move one lane to the left. Check the signs.
+en	coach	eb2b0c72b0a6	0	0	The next road has a limit of 90. Slow down in time.	The next road has a limit of ninety. Slow down in time.	The next road has a limit of 90, slow down in time.
+en	coach	eb6325eae989	0	0	Move 4 lanes to the right when it is safe.	Move four lanes to the right when it is safe.	Move four lanes to the right when it is safe.
+en	coach	ec4919bce774	0	0	Take the second exit at the roundabout now.	Take the second exit at the roundabout now.	Take the second exit at the roundabout now.
+en	coach	f3be7c360a31	0	0	Take the sixth exit at the roundabout now.	Take the sixth exit at the roundabout now.	Take the sixth exit at the roundabout now.
+en	coach	f4d1eea31719	0	0	The next road has a limit of 40. Slow down in time.	The next road has a limit of forty. Slow down in time.	The next road has a limit of 40. Slow down in time.
+en	coach	f88905f416ed	0	0	The next road has a limit of 100. Slow down in time.	The next road has a limit of one hundred. Slow down in time.	The next road has a limit of 100. Slow down in time.
+en	coach	fcdf0ccc9edb	0	0	Take the fifth exit at the roundabout now.	Take the fifth exit at the roundabout now.	Take the fifth exit at the roundabout now.
+en	coach	fd1e9c3bc2d5	0	0	The next road has a limit of 120. Slow down in time.	The next road has a limit of one hundred and twenty. Slow down in time.	The next road has a limit of 120. Slow down in time.
+en	coach	fd21ffef051a	0	0	Do not cross a solid line.	Do not cross a solid line.	Do not cross a solid line.
+en	coach	ff15d31cfe0b	0	0	To drive backwards, stop and tap R beside the pedals. The accelerator then drives backwards. D goes back to forwards.	To drive backwards, stop and tap R beside the pedals. The accelerator then drives backwards. D goes back to forwards.	To drive backwards, stop and tap R beside the pedals. The accelerator then drives backwards. D goes back to forwards.
+en	driver	3285eccbcc0b	0	0	Wrong door, my friend. Here the driver sits on the left.	Wrong door, my friend. Here the driver sits on the left.	Wrong door, my friend. Here the driver sits on the left.
+en	driver	826c3681fd9d	0	0	In Dubai you say three things: exit, lane, building.	In Dubai you say three things: exit, lane, building.	In Dubai you say three things. Exit Lane Building.
+en	examiner	0c6412ccd38c	0	0	At the end of this street, turn. Choose your lane in time.	At the end of this street, turn. Choose your lane in time.	At the end of this street turn, choose your lane in time.
+en	examiner	1cfdd19dfbb5	0	0	Then belt, mirrors, and drive when it is safe.	Then belt, mirrors, and drive when it is safe.	then belt mirrors and drive when it is safe.
+en	examiner	2cf56e4c0e36	0	0	Park where it is safe, then switch off the engine.	Park where it is safe, then switch off the engine.	Park where it is safe, then switch off the engine.
+en	examiner	e06aeba41690	0	0	A short city route. Score 75 or more. One dangerous mistake ends it.	A short city route. Score seventy-five or more. One dangerous mistake ends it.	A short city route, score 75 or more, one dangerous mistake ends it.
+en	examiner	ef77138dbb49	0	0	Engine off. Two small things: one late signal, one wide turn.	Engine off. Two small things: one late signal, one wide turn.	Engine off, two small things, one late signal, one wide turn.
+en	family	0b4b5516c9c5	0	0	Do not hurry. I have four bags and a lot of time.	Do not hurry. I have four bags and a lot of time.	Do not hurry, I have four bags and a lot of time.
+en	family	1662bf50613d	0	0	I sit in front. Which door?	I sit in front. Which door?	I sit in front which door?
+en	family	2ac835afcd6d	0	0	You have a door, a car and a friend. I sleep well now.	You have a door, a car and a friend. I sleep well now.	You have a door, a car, and a friend. I sleep well now.
+en	family	3cf47bba8a15	0	0	So many lanes. How do you know which one is yours?	So many lanes. How do you know which one is yours?	So many lanes, how do you know which one is yours?
+en	family	6930b7115e43	0	0	Keep some for food. A driver with an empty stomach is no driver.	Keep some for food. A driver with an empty stomach is no driver.	Keep some for food. A driver with an empty stomach is no driver.
+en	family	912ec0d3df3a	0	0	{name}! So thin! Four bags: three are food.	So thin! Four bags: three are food.	So thin four bags three are food.
+en	family	9e4cbbd8aaeb	0	0	{name}, we landed. Is it true, rain in Dubai?	We landed. Is it true, rain in Dubai?	We landed, is it true, rain in Dubai?
+en	family	b5e9802abcbc	0	0	{name}! Did you eat? And who is this Salma?	Did you eat? And who is this Salma?	Did you eat and who is this Salma?
+en	family	ca9ca9987d27	0	0	The whole world in one evening? The mother of Arjun saw only half.	The whole world in one evening? The mother of Arjoon saw only half.	The whole world in one evening, the mother of Arjun saw only half.
+en	family	d87892a69d1d	0	0	You drive like your father. Slowly. It is a compliment.	You drive like your father. Slowly. It is a compliment.	You drive like your father, slowly it is a compliment.
+en	flatmate	0d55fe39b897	0	0	My grandfather built boats like this one, all of wood. He said a boat has to creak, or it sleeps.	My grandfather built boats like this one, all of wood. He said a boat has to creak, or it sleeps.	My grandfather built boats like this one, all of wood. He said a boat has to creak or it sleeps.
+en	flatmate	37a3a7b456ef	0	0	{name}, Joel here. Inspectors came. Our wall has no permit.	Joel here. Inspectors came. Our wall has no permit.	Joel here inspectors came. Our wall has no permit.
+en	flatmate	4136ed746bbb	0	0	Keep the lamp until then. Eyes on the road now.	Keep the lamp until then. Eyes on the road now.	Keep the lamp until then. Eyes on the road now.
+en	flatmate	4cc7013b9c1c	0	0	We have one month to move out. The deposit comes back.	We have one month to move out. The deposit comes back.	We have one month to move out. The deposit comes back.
+en	flatmate	5723a92da8f1	0	0	The boat leaves at eight. I start work at four, so we eat fast and look slowly.	The boat leaves at eight. I start work at four, so we eat fast and look slowly.	The boat leaves at eight. I start work at four so we eat fast and look slowly.
+en	flatmate	938acfb804bd	0	0	Look up. Every lit window is somebody who still washes the dishes.	Look up. Every lit window is somebody who still washes the dishes.	Look up, every lit window is somebody who still washes the dishes.
+en	flatmate	c76821aedce2	0	0	Marina streets go one way around the water. Miss the exit and we see everything twice.	Marina streets go one way around the water. Miss the exit and we see everything twice.	Marina streets go one way around the water. Miss the exit and we see everything twice.
+en	flatmate	cdc2f1c3a210	0	0	Take one for my mother. She thinks I live in a bakery.	Take one for my mother. She thinks I live in a bakery.	Take one for my mother. She thinks I live in a bakery.
+en	flatmate	e536d81dc401	0	0	Take my lamp. The first night in a new city is too dark.	Take my lamp. The first night in a new city is too dark.	Take my lamp. The first night in a new city is too dark.
+en	flatmate	ed74d72db6d2	0	0	My stomach went left. We went right.	My stomach went left. We went right.	My stomach went left, we went right.
+en	friend	03affcf4897f	0	0	Swim where the flag is green and the lifeguard sits. Last one in buys the juice.	Swim where the flag is green and the lifeguard sits. Last one in buys the juice.	Swim where the flag is green and the lifeguard sits. Last one in buys the juice.
+en	friend	04f38d7f7171	0	0	Leave nothing on the seats. In this heat even a lipstick turns into soup.	Leave nothing on the seats. In this heat even a lipstick turns into soup.	Leave nothing on the seats. In this heat, even a lipstick turns into soup.
+en	friend	050973c0f184	0	0	You drive, so your glass holds juice tonight. The limit at the wheel is zero, no small sip.	You drive, so your glass holds juice tonight. The limit at the wheel is zero, no small sip.	You drive so your glass holds juice tonight. The limit at the wheel is zero, no small sip.
+en	friend	34cff69baccd	0	0	Fog in the valley. Low beam, never high beam. It blinds you.	Fog in the valley. Low beam, never high beam. It blinds you.	Fog in the valley, low beam never high beam it blinds you.
+en	friend	3641cb39f59b	0	0	Friday, open day at my old driving school. Your turn, {name}.	Friday, open day at my old driving school. Your turn.	Friday, open day at my old driving school, your turn.
+en	friend	36d6d725bd2b	0	0	There is the building. Slow down for the car park, the ramp is steep.	There is the building. Slow down for the car park, the ramp is steep.	There is the building, slow down for the car park, the ramp is steep.
+en	friend	37f595b2ab32	0	0	Saturday night. Everybody drives to the same three streets.	Saturday night. Everybody drives to the same three streets.	Saturday night, everybody drives to the same three streets.
+en	friend	618ed90d82c3	0	0	And this one in JVC: new, quiet, with parking. It costs more.	And this one in J V C: new, quiet, with parking. It costs more.	And this one in JVC, new quiet with parking, it costs more.
+en	friend	624a9960efbd	0	0	Left, right, and now pretend you look for a parking space.	Left, right, and now pretend you look for a parking space.	Left, right, and now pretend you look for a parking space.
+en	friend	7a9a21e81104	0	0	A year ago you opened the wrong door of a taxi. One year!	A year ago you opened the wrong door of a taxi. One year!	A year ago you opened the wrong door of a taxi, one year.
+en	friend	8e262c33b808	0	0	Registration and insurance are in the glove box. It is yours.	Registration and insurance are in the glove box. It is yours.	Registration and insurance are in the glove box. It is yours.
+en	friend	91d7c6d9aa9a	0	0	{name}! One year in Dubai today. Where are you?	One year in Dubai today. Where are you?	One year in Dubai today, where are you?
+en	friend	933bf8badf38	0	0	No towers, no signals. Only the road, the sand and the camels.	No towers, no signals. Only the road, the sand and the camels.	No towers, no signals, only the road, the sand and the camels.
+en	friend	c278a2ef0ac3	0	0	You made it. Look at the window first, then at the prices.	You made it. Look at the window first, then at the prices.	You made it, look at the window first, then at the prices.
+en	friend	cd4a9cd82972	0	0	No, you bought my second one. The first had a door made of tape.	No, you bought my second one. The first had a door made of tape.	No, you bought my second one. The first had a door made of tape.
+en	friend	e1e6572f2d79	0	0	And water. The sun here works harder than both of us.	And water. The sun here works harder than both of us.	And water, the sun here works harder than both of us.
+en	friend	f8acd39aeb71	0	0	Sunglasses on. The low sun sits right at the end of every street.	Sunglasses on. The low sun sits right at the end of every street.	Sunglasses on, the low sun sits right at the end of every street.
+en	guide	048a6a3969bb	0	0	Bread is good. Two more cars wait at the sand. We never go in alone.	Bread is good. Two more cars wait at the sand. We never go in alone.	Bread is good, two more cars wait at the sand, we never go in alone.
+en	guide	2a7ed7ef4ef3	0	0	Put your hand in. Warm on top, cold below. The desert packs for the night.	Put your hand in. Warm on top, cold below. The desert packs for the night.	Put your hand in warm on top, cold below, the desert packs for the night.
+en	guide	384dc0396cd0	0	0	This bag comes back full. Camels eat plastic, and it kills them.	This bag comes back full. Camels eat plastic, and it kills them.	This bag comes back full, camels eat plastic and it kills them.
+en	guide	54f01fa22b28	0	0	They were there all the time. You only had to turn off the lamps.	They were there all the time. You only had to turn off the lamps.	They were there all the time, you only had to turn off the lamps.
+en	guide	579c8e7e0ee3	0	0	A driver who asks is a driver who comes back. Welcome any evening.	A driver who asks is a driver who comes back. Welcome any evening.	A driver who asks is a driver who comes back, welcome any evening.
+en	guide	5974a31fc1d6	0	0	Lean back when she stands up, and once more when she sits down.	Lean back when she stands up, and once more when she sits down.	Lean back when she stands up, and once more when she sits down.
+en	guide	5e6f40b32384	0	0	The falcon on the stand has worked all afternoon. She rests now, so do we.	The falcon on the stand has worked all afternoon. She rests now, so do we.	The Falcon on the stand has worked all afternoon. She rests now so do we.
+en	guide	66ad02eadfd0	0	0	The light. A dune with no shadow fools you every time.	The light. A dune with no shadow fools you every time.	The light, a dune with no shadow, fools you every time.
+en	guide	6d9a5ed91897	0	0	Shake the cup when you have enough. If not, we pour until sunrise.	Shake the cup when you have enough. If not, we pour until sunrise.	Shake the cup when you have enough, if not we pour until sunrise.
+en	guide	9f662f170f9f	0	0	One car in front, one behind. The first one looks for the way, the last one counts us.	One car in front, one behind. The first one looks for the way, the last one counts us.	One car in front, one behind, the first one looks for the way, the last one counts us.
+en	guide	be4bb7936c2c	0	0	Now hold the grip over the door, not the driver.	Now hold the grip over the door, not the driver.	Now hold the grip over the door, not the driver.
+en	guide	deb402aca62f	0	0	Belts on, all three. No belt, no dune.	Belts on, all three. No belt, no dune.	Belt's on all three, no Belt, no Dune.
+en	guide	e556dd896f63	0	0	No bread for her. Hold the saddle, not the rope, and let her find the way.	No bread for her. Hold the saddle, not the rope, and let her find the way.	No bread for her, hold the saddle not the rope and let her find the way.
+en	guide	e667a8857086	0	0	From 35 down to 15. Hold the valve and count with me.	From thirty-five down to fifteen. Hold the valve and count with me.	From 35 down to 15, hold the valve and count with me.
+en	hr	286f243458d8	0	0	Now find your own window.	Now find your own window.	Now find your own window.
+en	hr	2b0e3bd150a7	0	0	Which door?	Which door?	Which door?
+en	hr	3cb163230e6a	0	0	You sound like a teacher.	You sound like a teacher.	You sound like a teacher.
+en	hr	75fefb85b667	0	0	One picture for the office. Straight face, please, it is for the wall.	One picture for the office. Straight face, please, it is for the wall.	One picture for the office. Straight face please, it is for the wall.
+en	hr	7bd6e102f52c	0	0	The friend is me. Take me to your driving school on Friday.	The friend is me. Take me to your driving school on Friday.	The friend is me. Take me to your driving school on Friday.
+en	hr	9c8dd9770d65	0	0	Here we are. The lift is faster than any car, and it has no speed cameras.	Here we are. The lift is faster than any car, and it has no speed cameras.	Here we are. The lift is faster than any car and it has no speed cameras.
+en	hr	ae7addac93da	0	0	And the last line says how everybody gets home. Keys and glasses never mix.	And the last line says how everybody gets home. Keys and glasses never mix.	And the last line says how everybody gets home. Keys and glasses never mix.
+en	hr	bcf0bdc201c8	0	0	See the thin line of light? It is my metro. Nine years, and I never saw it whole.	See the thin line of light? It is my metro. Nine years, and I never saw it whole.	See the thin line of light? It is my Metro. Nine years and I never saw it whole.
+en	hr	cce0a0d6e0a3	0	0	The office never had a floor like this. One more song, then water, then home.	The office never had a floor like this. One more song, then water, then home.	The office never had a floor like this. One more song, then water, then home.
+en	hr	cda5ec59292d	0	0	We go up for the blue hour. The sun is gone and the lamps wake up.	We go up for the blue hour. The sun is gone and the lamps wake up.	We go up for the blue hour. The sun is gone and the lamps wake up.
+en	hr	df53b47824ab	0	0	You blinked. We keep it. Everybody on the wall blinks.	You blinked. We keep it. Everybody on the wall blinks.	You blinked, we keep it. Everybody on the wall blinks.
+en	hr	ebd8204dcf97	0	0	Many people on foot near the fountain. Slow, and look at both sides of each crossing.	Many people on foot near the fountain. Slow, and look at both sides of each crossing.	Many people on foot near the fountain. Slow, and look at both sides of each crossing.
+en	instructor	1ad259c6abd8	0	0	Now the road. Belt, mirrors, signal. We drive on the right here.	Now the road. Belt, mirrors, signal. We drive on the right here.	Now the road. Belt mirrors signal. We drive on the right here.
+en	instructor	1ae846577710	0	0	Signal right before your exit. The others read your car, not your mind.	Signal right before your exit. The others read your car, not your mind.	Signal right before your exit. The others read your car, not your mind.
+en	instructor	1fc1a0935c04	0	0	Clean lane change. Keep it for the test.	Clean lane change. Keep it for the test.	Clean lane change, keep it for the test.
+en	instructor	558dab757cb6	0	0	People on foot go first here. Always.	People on foot go first here. Always.	People on foot go first here, always.
+en	instructor	59d4a9a81447	0	0	Your exit comes. Move right one lane at a time. Time for the test.	Your exit comes. Move right one lane at a time. Time for the test.	Your exit comes. Move right one lane at a time. Time for the test.
+en	instructor	6266ccd6de97	0	0	Theory in three rules. One: the limit is a limit, not a goal.	Theory in three rules. One: the limit is a limit, not a goal.	Theory in three rules. One, the limit is a limit, not a goal.
+en	instructor	6fa344066832	0	0	Theory passed, I heard. Now read the arrows on the road.	Theory passed, I heard. Now read the arrows on the road.	Theory passed I heard. Now read the arrows on the road.
+en	instructor	784751ce4632	0	0	Dark clothes near the beach. Slow down at every crossing.	Dark clothes near the beach. Slow down at every crossing.	Dark clothes near the beach, slow down at every crossing.
+en	instructor	7b043b82c272	0	0	Your hand looks for the gear on the left. It is on the right now.	Your hand looks for the gear on the left. It is on the right now.	Your hand looks for the gear on the left. It is on the right now.
+en	instructor	837cbaae9771	0	0	Five tasks: parallel, garage, angle, the hill and the hard stop.	Five tasks: parallel, garage, angle, the hill and the hard stop.	Five tasks parallel garage angle, the hill and the hard stop.
+en	instructor	b39fd8623ab8	0	0	Low beam on. At night you see half, so you keep double the gap.	Low beam on. At night you see half, so you keep double the gap.	Low beam on. At night you see half so you keep double the gap.
+en	instructor	bd9e01e8a8a0	0	0	Slow down early. Who is inside the ring goes first.	Slow down early. Who is inside the ring goes first.	Slow down early, who is inside the ring goes first.
+en	instructor	bec697f73faa	0	0	Mirror, signal, look over the shoulder, move. In this order.	Mirror, signal, look over the shoulder, move. In this order.	Mirror signal look over the shoulder move in this order.
+en	instructor	ccea11e8a69f	0	0	Use the whole ramp. Match the speed of the traffic, then merge.	Use the whole ramp. Match the speed of the traffic, then merge.	Use the whole ramp. Match the speed of the traffic, then merge.
+en	instructor	de1ac87fc9f3	0	0	Amber means stop when it is safe. It never means faster.	Amber means stop when it is safe. It never means faster.	Amber means stop when it is safe. It never means faster.
+en	instructor	f6aba1f2a8d9	0	0	The left lane is for passing. After it, back to the right.	The left lane is for passing. After it, back to the right.	The left lane is for passing, after it back to the right.
+en	instructor	f7a487cf3de4	0	0	Slow is smooth. Touch a cone today, not in the test.	Slow is smooth. Touch a cone today, not in the test.	Slow is smooth. Touch a cone today, not in the test.
+en	instructor	fe0ed9c7a881	0	0	Good. Signal three seconds before every move. Every time.	Good. Signal three seconds before every move. Every time.	Good signal three seconds before every move, every time.
+en	tour	0c72a8dfd30e	0	0	Atlantis closes the view at the top of the Palm. The crescent road runs behind it.	Atlantis closes the view at the top of the Palm. The crescent road runs behind it.	Atlantis closes the view at the top of the palm. The Crescent Road runs behind it.
+en	tour	38a3f0829900	0	0	Al Shindagha stands where the creek meets the sea. The ruling family lived here.	Al Shindaga stands where the creek meets the sea. The ruling family lived here.	Al Shindaga stands where the creek meets the sea. The ruling family lived here.
+en	tour	86d66faa1802	0	0	The Museum of the Future. The lines on the ring are Arabic writing, and they are its windows.	The Museum of the Future. The lines on the ring are Arabic writing, and they are its windows.	The Museum of the Future. The lines on the ring are Arabic writing and they are its windows.
+en	tour	9e7a0e3fbd78	0	0	This is Al Fahidi. The square towers on the roofs are wind towers. They cooled the rooms below.	This is Al Faheedy. The square towers on the roofs are wind towers. They cooled the rooms below.	This is Al-Fahidi. The square towers on the roofs are wind towers. They cooled the rooms below.
+en	tour	c5d53a6eed2d	0	0	DIFC. The Gate is the wide arch at the end of the avenue.	D I F C. The Gate is the wide arch at the end of the avenue.	D.I.F.C. The gate is the wide arch at the end of the avenue.
+en	tour	dba7de0c6806	0	0	The Opus. A glass cube with a hole in the middle, by Zaha Hadid.	The Opus. A glass cube with a hole in the middle, by Zaha Hadeed.	The Opus, a glass cube with a hole in the middle by Zaha Hadid.
+en	tour	ee4999a338a0	0	0	Al Fahidi Fort. The oldest building in the city, and its first museum.	Al Faheedy Fort. The oldest building in the city, and its first museum.	Al Fahidi Fort, the oldest building in the city and its first museum.
+en	tour	fe31db94213c	0	0	Kite Beach. On windy days you see the kites from the road.	Kite Beach. On windy days you see the kites from the road.	Kite Beach, on windy days you see the kites from the road.
+ar	coach	a874ef99eaab	50	4	قف!	قف!	أف
+ar	friend	080749bca082	32	4	حافلات مدرسية ودراجات هنا. أربعون تعني أربعين.	حافلات مدرسية ودراجات هنا. أربعون تعني أربعين.	حافلات مدرسية ودراجات هنا 40 تعني 40
+ar	tour	1eb91b42c670	25	0	ذا أوبوس. مكعب زجاجي في وسطه فراغ، من تصميم زها حديد.	ذا أوبوس. مكعب زجاجي في وسطه فراغ، من تصميم زها حديد.	The Obus مكعب زجاج في وسط فراغ من تصميم زهة حديد
+ar	friend	12008da9d162	24	0	زميل لي يبيع سيارته صني. رمادية، 96,000 كم، 7,000 درهم. سيارة أمينة.	زميل لي يبيع سيارته صني. رمادية، ستة وتسعين ألف كيلومتر، سبعة آلاف درهم. سيارة أمينة.	زميل ليبيع سيارة وصني رمادية 96 ألف كيلومتر 7 ألاف درهم سيارة أمينة
+ar	coach	6297df71c5f4	22	4	الآن، انطلق.	الآن، انطلق.	الآن طلق
+ar	hr	0d8339c20149	20	0	أي باب؟	أي باب؟	أي بب
+ar	coach	95325f9a8781	18	1	اصطفّ ببطء وابقَ داخل الموقف.	اصطفّ ببطء وابقَ داخل الموقف.	استفى ببطواب قداخل الموقف
+ar	hr	62c373956d9d	18	0	في البار أحد عشر عصيراً. خططت للسهرة: مانجو في العاشرة ونعناع في الحادية عشرة.	في البار أحد عشر عصيراً. خططت للسهرة: مانجو في العاشرة ونعناع في الحادية عشرة.	في البر 11 عصيرا خططة للسهراء ما نجو في العاشرة ونعناع في الحادي عشره
+ar	coach	227e8a1c8c95	17	0	اصل إلى 30 كم/س. اضغط الفرامل بالكامل عندما يقول الفاحص "قف".	اصل إلى ثلاثين كيلومتر في الساعة. اضغط الفرامل بالكامل عندما يقول الفاحص قف.	أصل إلى 30 كم في الساعة أضغط الفرامل بالكامل عندما يقول الفاحس قف
+ar	coach	6eb7a0fa826a	17	0	توقف تماماً عند لوحة قف.	توقف تماماً عند لوحة قف.	توقف تمامة عند الوحقف
+ar	coach	724ab31d5764	17	0	الآن، انعطف بشدة يميناً.	الآن، انعطف بشدة يميناً.	الآن نعطف بشديمين
+ar	coach	776cc62a71e3	17	1	الآن، انعطف بشدة يساراً.	الآن، انعطف بشدة يساراً.	الآن نعطف بشتتي ساراً
+ar	coach	f5af8ebe4107	17	0	حد الطريق التالي 40. خفف مبكرًا.	حد الطريق التالي أربعين. خفف مبكرًا.	حد الطريق تالي 40 خفم بكران
+ar	instructor	6e890d0961c6	17	0	زد السرعة إلى ثلاثين. وعندما أنادي، اكبح بقوة.	زد السرعة إلى ثلاثين. وعندما أنادي، اكبح بقوة.	زد السرعة إلى 30 وعندما أنادي أكبح بقوة
+ar	coach	553b23a17e32	16	0	حد الطريق التالي 100. خفف مبكرًا.	حد الطريق التالي مئة. خفف مبكرًا.	حد الطريق التالي مئات خفم بكران
+ar	hr	cc68c8e82030	16	0	صورة للمكتب. بوجه جاد من فضلك، ستُعلّق على الجدار.	صورة للمكتب. بوجه جاد من فضلك، ستُعلّق على الجدار.	صورة اللي المكتب وججاد من فضلك ستعلق على الجدار
+ar	coach	69bf2127842d	15	0	ثبّت فرامل اليد لثانيتين.	ثبّت فرامل اليد لثانيتين.	ثبت فرامل يدي ثانيتين
+ar	clerk	9dd85c42af73	14	0	الصدر إلى اللوح، والذقن إلى الأعلى.	الصدر إلى اللوح، والذقن إلى الأعلى.	الصدر إلى اللوح والذق إلى العلاق
+ar	coach	20cb13079f79	14	0	لقد وصلت.	لقد وصلت.	لقد وصل
+ar	coach	91d00917e040	14	0	اربط الحزام وافحص المرآة.	اربط الحزام وافحص المرآة.	ربط الحزام وفحصل مرآة
+ar	coach	d1482c471c5a	14	0	بوابة سالك أمامك.	بوابة سالك أمامك.	بوابط سلك أمامك
+ar	coach	7e7b8e720319	13	3	افرمل مبكراً وبلطف.	افرمل مبكراً وبلطف.	افريم المبكرا وبلطف
+ar	coach	6004e92d341e	12	0	لا تعبر الخط المتصل.	لا تعبر الخط المتصل.	لا تبرح الخط المتصل
+ar	coach	79b49561d9a5	12	0	تسارع في خط مستقيم إلى 30 كم/س. انظر إلى الأمام.	تسارع في خط مستقيم إلى ثلاثين كيلومتر في الساعة. انظر إلى الأمام.	تسارع في خط مستقيم إلى 30 كيلومتر في الساعة. انظر إلى الأمام.
+ar	coach	ef554b5493e5	12	0	اصعد ببطء. توقف قرب الخط الأبيض.	اصعد ببطء. توقف قرب الخط الأبيض.	أصعب ببطاء توقف قرب الخط الأبياض
+ar	hr	964a2820274f	12	0	لم تكن في المكتب أرضية كهذه. أغنية أخرى، ثم ماء، ثم البيت.	لم تكن في المكتب أرضية كهذه. أغنية أخرى، ثم ماء، ثم البيت.	لم تكن في المكتب رضيك هذي أغني أخرى ثم ما ثم البيت
+ar	hr	edc17fe31466	12	0	والآن ابحث عن نافذتك.	والآن ابحث عن نافذتك.	والآن بحث عن نافتك
+ar	coach	a370c1fa8659	11	0	اختر مسارك قبل الدوّار.	اختر مسارك قبل الدوّار.	اختر مسارق قبل الدور
+ar	examiner	4382aea47967	11	0	أطفئ المحرك. ملاحظتان صغيرتان: إشارة متأخرة وانعطاف واسع.	أطفئ المحرك. ملاحظتان صغيرتان: إشارة متأخرة وانعطاف واسع.	أطفال محرك بلاحظتان صغيرتان إشارة تم تأخر ونعطاف واسع
+ar	family	24a0e33a0e4e	11	0	{name}! هل أكلت؟ ومن هي سلمى هذه؟	هل أكلت؟ ومن هي سلمى هذه؟	هل أكلت من هيسلم هذه؟
+ar	hr	474bf7baecbd	11	0	المربعات تحتنا تضيء مع الإيقاع. راقبتها، لا تتأخر أبداً.	المربعات تحتنا تضيء مع الإيقاع. راقبتها، لا تتأخر أبداً.	المربعة تحت نتضيء مع الإقاع عراقبتها لا تتأخر أبدًا
+ar	tour	54590f2d5e97	11	0	عين دبي، العجلة الكبيرة على بلوواترز. هنا تنتهي الجولة.	عين دبي، العجلة الكبيرة على بلوواترز. هنا تنتهي الجولة.	عند باي العجل الكبير على بلواترز هنا تنتهي الجولة
+ar	agent	00780938c9a3	10	0	عقد إيجار لسنة واحدة. 220 درهماً للتسجيل.	عقد إيجار لسنة واحدة. مئتين وعشرين درهماً للتسجيل.	عقد يجار لسنت واحدة مائتين وعشرين درهم للتسجيل
+ar	coach	0f3118b97868	10	0	حد الطريق التالي 110. خفف مبكرًا.	حد الطريق التالي مئة وعشرة. خفف مبكرًا.	حد الطريق التالي مائة و عشرة خف مكرا
+ar	coach	eae0c5c3d22d	10	0	حد الطريق التالي 120. خفف مبكرًا.	حد الطريق التالي مئة وعشرين. خفف مبكرًا.	حد الطريق التالي مائة وعشرين خفم بكرن
+ar	family	14ee8b8eff2f	10	0	أسافر غداً يا {name}. جئت لأطمئن عليك.	أسافر غداً. جئت لأطمئن عليك.	السافر غداً جئت لأطمئ عليك
+ar	flatmate	c4079d8b1be8	10	0	جملي يدير رأسه نحوي. أظن أنه يحب الخبز.	جملي يدير رأسه نحوي. أظن أنه يحب الخبز.	جملي يدي الرأسه نحوي أظن أنه يحب الخبس
+ar	guide	32b3ba6cb393	10	0	والآن أمسك المقبض فوق الباب، لا السائق.	والآن أمسك المقبض فوق الباب، لا السائق.	والآن أمسك المقبض فوق الباب لسائق
+ar	guide	4fa8e59b3447	10	0	نمشي عشر دقائق لا أكثر. حملت الناس هذا الصباح، والآن تريد تمرها.	نمشي عشر دقائق لا أكثر. حملت الناس هذا الصباح، والآن تريد تمرها.	نمش 10 دقائق لاكثر حملت الناس هذا الصباح والآن تريد تمرها
+ar	clerk	c7412ee831d3	9	0	سليم. النتيجة: لياقة للعمل. تذهب إلى شركتك.	سليم. النتيجة: لياقة للعمل. تذهب إلى شركتك.	سليم النتيجة ليقل العمل تذهب إلى شركتك
+ar	coach	1d0f69c4c412	9	0	بيانات المسارات هنا تقديرية. قد تحتاج إلى الانتقال مسارين إلى اليمين. تأكد من اللوحات.	بيانات المسارات هنا تقديرية. قد تحتاج إلى الانتقال مسارين إلى اليمين. تأكد من اللوحات.	بيانات المصارات هنة قدرية قد تحتاج إلى الانتقال مسارين إلى اليمن تأكد من الوحات
+ar	coach	393ccdc91790	9	0	حد الطريق التالي 140. خفف مبكرًا.	حد الطريق التالي مئة وأربعين. خفف مبكرًا.	حد الطريق التالي مئث وأربعين خفوا بكرا
+ar	coach	8834e3b6b435	9	0	الآن، اسلك المخرج على اليسار.	الآن، اسلك المخرج على اليسار.	الآن اسلك المخرج على الياسان
+ar	coach	91513e86035f	9	0	الحد الآن 50. خفف السرعة.	الحد الآن خمسين. خفف السرعة.	الحد الآن خمسين خفل سرعة
+ar	coach	f27337cdac6c	9	0	أنت قريب جداً. اترك مسافة أكبر.	أنت قريب جداً. اترك مسافة أكبر.	انت قريب جدا اترك مساعة فأكبر
+ar	examiner	44f3f22de73c	9	0	ناجح. قُد كل يوم كما قدت اليوم.	ناجح. قُد كل يوم كما قدت اليوم.	ناجح. قد كل يوم كمعدت اليوم
+ar	flatmate	9e5d2bdd5815	9	0	انظر إلى الأعلى. كل نافذة مضاءة شخص ما زال يغسل الصحون.	انظر إلى الأعلى. كل نافذة مضاءة شخص ما زال يغسل الصحون.	أنظر إلى العلاة كل نافذ مضاءة شخص ما زال يغسل الصحون
+ar	flatmate	bedb4d81727f	9	0	كل من على هذا السطح يأكل خبزي ولا يعرف ذلك. هذا مساء جميل.	كل من على هذا السطح يأكل خبزي ولا يعرف ذلك. هذا مساء جميل.	كل على هذا الصطح يأكل خبز ولا يعرف ذلك هذا مساء جميل
+ar	friend	1028cc97b571	9	0	والماء. الشمس هنا تعمل أكثر منا نحن الاثنين.	والماء. الشمس هنا تعمل أكثر منا نحن الاثنين.	والماء الشمس هنا تعمل أكثر مننا نحن لثنين
+ar	guide	2cd37214eda5	9	0	قهوة بالهيل. الفنجان صغير حتى لا يستعجل أحد.	قهوة بالهيل. الفنجان صغير حتى لا يستعجل أحد.	"قاهوا بالهيل" الفنجان صغير حتى لا يستعج لحد
+ar	instructor	1d1507e89988	9	0	الصفر مكان جيد. الحزام، المرايا، الإشارة. اركبي يا لينا.	الصفر مكان جيد. الحزام، المرايا، الإشارة. اركبي يا لينا.	الصفر مكان جيد الحزام المرايا الإشارة أركب لنا
+ar	instructor	8dfbdf1bf6ac	9	0	الهدوء يعني السلاسة. المس القمع اليوم، لا في الاختبار.	الهدوء يعني السلاسة. المس القمع اليوم، لا في الاختبار.	الهدوء يعني السلاسة المسلقى مع اليوم لا في اختبار
+ar	instructor	8e270181fa64	9	0	أنا سلمى. ساحة مغلقة، ولدي مكبح خاص. الطريق يحتاج إلى تصريح.	أنا سلمى. ساحة مغلقة، ولدي مكبح خاص. الطريق يحتاج إلى تصريح.	أنا سلمة، ساحة مغلقة ولدي مكبخ خاص طريق يحتاج إلى تصريح
+ar	tour	9bd38fe2195d	9	0	عبرنا إلى ديرة. سوق الذهب للمشاة فقط، خلف أول صف من المحلات.	عبرنا إلى ديرة. سوق الذهب للمشاة فقط، خلف أول صف من المحلات.	عبرنا إلى ديره سوق الذهاب المشات فط خلف أول صف من المحلات
+ar	coach	4f1a5f256724	8	0	أنت بطيء في هذا المسار. انتقل يميناً أو جارِ السير.	أنت بطيء في هذا المسار. انتقل يميناً أو جارِ السير.	أنت بطيئ في هذا المسار أنت قليمينا أو جارس سير
+ar	coach	7173ac2fe58b	8	0	حد الطريق التالي 20. خفف مبكرًا.	حد الطريق التالي عشرين. خفف مبكرًا.	حد الطريق التالي 20 خفم بكرن
+ar	coach	81caedd8b066	8	0	حد الطريق التالي 70. خفف مبكرًا.	حد الطريق التالي سبعين. خفف مبكرًا.	حد الطريق التالي 70 خفم بكران
+ar	coach	9ecd2656ecdf	8	2	حد الطريق التالي 30. خفف مبكرًا.	حد الطريق التالي ثلاثين. خفف مبكرًا.	حد الطريق التالي 30 خفم بكر
+ar	flatmate	bfed77f65e94	8	0	أرى مصابيح على الماء. اركن هنا، رائحة الشواء وصلت.	أرى مصابيح على الماء. اركن هنا، رائحة الشواء وصلت.	أرى مصابيح للماء، أركن هنا رائحة الشواء وصلت
+ar	friend	c02049cde42b	8	0	استوديوهان اليوم. ديرة: رخيص وقديم وقريب من الخور.	استوديوهان اليوم. ديرة: رخيص وقديم وقريب من الخور.	استديوهان اليوم ديرا رخيس وقديم وقريب من الخور
+ar	guide	81befa5dbf29	8	0	سنتوقف هناك في الأعلى. بعد عشر دقائق تتكلم الشمس.	سنتوقف هناك في الأعلى. بعد عشر دقائق تتكلم الشمس.	سنتوقف هناك في الأعلى بعد 10 دقائق تتكلم الشمس
+ar	hr	7b3990eefe27	8	0	{name}؟ أنا لينا من الموارد البشرية. أهلاً بك في نور للشحن.	أنا لينا من الموارد البشرية. أهلاً بك في نور للشحن.	أنا لينة من الموارد بشرية أهلا بك في نور للشحن
+ar	instructor	6bf04cc14e43	8	0	ملابس داكنة قرب الشاطئ. خفف السرعة عند كل معبر.	ملابس داكنة قرب الشاطئ. خفف السرعة عند كل معبر.	ملابس داكي نقرب الشاطئ خفف السرع عند كل معبر
+ar	tour	978081f2180e	8	0	كايت بيتش. في الأيام العاصفة ترى الطائرات الورقية من الطريق.	كايت بيتش. في الأيام العاصفة ترى الطائرات الورقية من الطريق.	كايت بيتش في الأيام العاصفة رطائرات الورقية من الطريق
+ar	clerk	465ea32a18cf	7	0	الفحص الطبي للإقامة. تفضل بالجلوس، والذراع على الوسادة.	الفحص الطبي للإقامة. تفضل بالجلوس، والذراع على الوسادة.	الفحص طبيل الإقامة تفضل بالجلوس والذراع على الوسادة
+ar	coach	2ca0714240de	7	0	حد الطريق التالي 90. خفف مبكرًا.	حد الطريق التالي تسعين. خفف مبكرًا.	حد الطريق التالي تسعين خفم بكران
+ar	coach	2e3f9423722c	7	1	الآن، انعطف يساراً.	الآن، انعطف يساراً.	الآن انعط فيه ساراً
+ar	coach	5aeaf32cdc4a	7	0	الآن، اسلك المخرج الثالث عند الدوّار.	الآن، اسلك المخرج الثالث عند الدوّار.	الآن سلك المخرج الثالث عند الدور
+ar	coach	95c117d172e5	7	0	اترك المربع الأصفر خالياً. ادخله فقط إذا كان مخرجك سالكاً.	اترك المربع الأصفر خالياً. ادخله فقط إذا كان مخرجك سالكاً.	اترك المربع الأصفر خالياً ادخلوا فقط إذا كان مخججك سالكاً
+ar	coach	991697f301ae	7	3	الآن، الزم اليسار.	الآن، الزم اليسار.	الآن الزمال يصار
+ar	coach	cb6635818110	7	0	منطقة مدارس. أبطئ وانتبه للأطفال.	منطقة مدارس. أبطئ وانتبه للأطفال.	منطقة مدارس أبطع وانتبه الأطفال
+ar	coach	cbe36b845d8f	7	0	حد الطريق التالي 50. خفف مبكرًا.	حد الطريق التالي خمسين. خفف مبكرًا.	حد الطريق التالي خمسين خف مبكران
+ar	family	35bccc619332	7	0	لك باب وسيارة وصديق. الآن أنام مطمئنة.	لك باب وسيارة وصديق. الآن أنام مطمئنة.	لكباب وسيارة وصديق الآن أنا مطمئنا
+ar	friend	648362f1b487	7	0	ضباب في الوادي. ضوء منخفض، لا العالي أبداً. إنه يعمي العينين.	ضباب في الوادي. ضوء منخفض، لا العالي أبداً. إنه يعمي العينين.	ضباب في الوادي ضؤ منخفض لا العالي أبدا إنه يعمل عينين
+ar	guide	9a4fc940d181	7	0	معك سيف. سيارة بيضاء أمام بابك. أحضر ماء وحذاء مغلقاً.	معك سيف. سيارة بيضاء أمام بابك. أحضر ماء وحذاء مغلقاً.	معك سيف سيارة بيضاء من بابك أحضر ماء وحذاء مغلقا
+ar	hr	133f26290b8c	7	0	ستة أشهر. راتبك 10,000 درهم من اليوم. ومكافأة قدرها 3,000 درهم.	ستة أشهر. راتبك عشرة آلاف درهم من اليوم. ومكافأة قدرها ثلاثة آلاف درهم.	ستة أشهر راتبك عشر تلاف درهم من اليوم ومكافة أقدرها ثلاثة ألاف درهم
+ar	instructor	4318d715a51c	7	0	تغيير مسار نظيف. احتفظ به للاختبار.	تغيير مسار نظيف. احتفظ به للاختبار.	تغيير مسار نظيف احتفظ بهي الاختبار
+ar	instructor	a8030266442a	7	0	خمس مهام: الوقوف الموازي، المرآب، الزاوية، المرتفع، والتوقف المفاجئ.	خمس مهام: الوقوف الموازي، المرآب، الزاوية، المرتفع، والتوقف المفاجئ.	5 مهام الوقوف الموازي المرأاب الزاوية المرتفع والتوقف المفاجي
+ar	clerk	5443c31b104c	6	0	إقامتك في النظام. لحظة واحدة، بطاقتك هنا.	إقامتك في النظام. لحظة واحدة، بطاقتك هنا.	إقامتك في النظام لأحظة واحدة بطاقةك هنا
+ar	coach	1b418f277c02	6	0	تقود في الضباب بلا أضواء. شغّل الضوء المنخفض.	تقود في الضباب بلا أضواء. شغّل الضوء المنخفض.	تقود في الضباب لا أضواءة شغل الضوء المنخفض
+ar	coach	776207fb01bf	6	0	انتقل مسارين إلى اليمين عندما يكون ذلك آمناً.	انتقل مسارين إلى اليمين عندما يكون ذلك آمناً.	انتقل مصارين إلى اليمن عندما يكون ذلك آمناً
+ar	coach	aa3bd9afd97a	6	0	دوار أمامك. خفف وأعط الأولوية لمن على يسارك.	دوار أمامك. خفف وأعط الأولوية لمن على يسارك.	دوار أمامك خفو أعاط الأولوية لمن على يسارك
+ar	flatmate	efdbc70a236d	6	0	{name}، معك جويل. جاء المفتشون. جدارنا بلا تصريح.	معك جويل. جاء المفتشون. جدارنا بلا تصريح.	ماحك جويل جاء المفتشون جدارنا بلا تصريح
+ar	friend	43611302d87a	6	0	عشرون طابقاً إلى الأعلى. عصير مانجو في الكأس، والمدينة كلها تحتنا.	عشرون طابقاً إلى الأعلى. عصير مانجو في الكأس، والمدينة كلها تحتنا.	عشرون طابقا إلى الأعلى أصير منجوف الكأس والمدينة كلها تحتنا
+ar	guide	ca87899eb906	6	0	مِل إلى الخلف عندما تقف، ومرة أخرى عندما تجلس.	مِل إلى الخلف عندما تقف، ومرة أخرى عندما تجلس.	ميل إلى الخلف عندما تقف ومرت أخرى عندما تجلس
+ar	hr	b784b069e446	6	0	ذلك الخط الرفيع من الضوء هو مترو كل يوم. تسع سنوات ولم أره كاملاً.	ذلك الخط الرفيع من الضوء هو مترو كل يوم. تسع سنوات ولم أره كاملاً.	ذلك الخطر رفيع من الضوء هو مترو كل يوم تسع سنوات ومأره كاملا
+ar	tour	12f1f4397dd7	6	0	هذا حي الفهيدي. الأبراج المربعة على الأسطح هي البراجيل. كانت تبرّد الغرف تحتها.	هذا حي الفهيدي. الأبراج المربعة على الأسطح هي البراجيل. كانت تبرّد الغرف تحتها.	هذا حي الفهدي الأبراجي المربع على الأصطح هي البراجيل كانت تبرد الغرف تحتها
+ar	coach	01f1df5cfadd	5	0	حلّ الظلام. شغّل المصابيح.	حلّ الظلام. شغّل المصابيح.	حل الضلام شغل المصابيح
+ar	coach	1eab99f701bd	5	0	الحد الآن 70. خفف السرعة.	الحد الآن سبعين. خفف السرعة.	الحد الآن 70 خف السرعة
+ar	coach	41424fade4e4	5	0	للرجوع إلى الخلف توقف والمس علامة الناقص بجانب الدواسات حتى يظهر الوضع R.	للرجوع إلى الخلف توقف والمس علامة الناقص بجانب الدواسات حتى يظهر الوضع آر.	لرجوع إلى الخلف توقف والمسع لامة الناقس بجانب الدواصات حتى يظهر الوضع آر
+ar	coach	6591058ac3bb	5	0	أدر المقود إلى اليسار بالكامل. تابع الرجوع ببطء.	أدر المقود إلى اليسار بالكامل. تابع الرجوع ببطء.	أدر المقود إلى اليسار بالكامل تابع الرجوع بيبطو
+ar	coach	84be05bf7d93	5	0	الآن، انحرف قليلاً يميناً.	الآن، انحرف قليلاً يميناً.	الآن نحرف قليلا يمينا
+ar	coach	b9265b5de4dd	5	0	بيانات المسارات هنا تقديرية. قد تحتاج إلى الانتقال مساراً واحداً إلى اليمين. تأكد من اللوحات.	بيانات المسارات هنا تقديرية. قد تحتاج إلى الانتقال مساراً واحداً إلى اليمين. تأكد من اللوحات.	بيانات المسارات هنا تقدرية قد تحتاج إلى الانتقال مسار واحدة إلى اليمن تأكد من اللوحات
+ar	family	08710f19b987	5	0	العالم كله في أمسية واحدة؟ أم أرجون رأت نصفه فقط.	العالم كله في أمسية واحدة؟ أم أرجون رأت نصفه فقط.	العالم كله في أمسي واحدة أم أرجون رأت نصف فقط
+ar	family	6751f8b2ce3f	5	0	{name}، هبطنا. هل صحيح أن في دبي مطراً؟	هبطنا. هل صحيح أن في دبي مطراً؟	هبطنا هل صحيح ان في دبي مطرن؟
+ar	flatmate	7ea47f0248cb	5	0	القارب يغادر في الثامنة. عملي يبدأ في الرابعة، لذلك نأكل بسرعة وننظر ببطء.	القارب يغادر في الثامنة. عملي يبدأ في الرابعة، لذلك نأكل بسرعة وننظر ببطء.	القارب يغادر في الثامنة عمل يبدأ في الرابعة لذلك نأكل بسرعة وننظر بيبطو
+ar	flatmate	f39e60d2f77c	5	0	خلف جدارنا الرقيق كنت أسمع منبهك. هنا لا أسمع إلا الماء.	خلف جدارنا الرقيق كنت أسمع منبهك. هنا لا أسمع إلا الماء.	خلف جدار الرقيق كنت أسمع من بهك هنا لا أسمع إلا الماء
+ar	friend	050a4d4b4848	5	0	هذا هو المبنى. خفف السرعة عند الموقف، فالمنحدر حاد.	هذا هو المبنى. خفف السرعة عند الموقف، فالمنحدر حاد.	هذا هو المبنى خف السرعة عند الموقف في المنحدر حاد
+ar	friend	24bccbd6bcd1	5	0	صنعت جدولاً لذلك. وبالألوان.	صنعت جدولاً لذلك. وبالألوان.	صنعت جدولا لذلك وباللوان
+ar	friend	70133641d6ac	5	0	لينا، الليلة لست في المكتب.	لينا، الليلة لست في المكتب.	لين الليلة لست في المكتب
+ar	friend	b884847a92ab	5	0	معك أرجون! فندق في الرقة، والشركة دفعت عشر ليال.	معك أرجون! فندق في الرقة، والشركة دفعت عشر ليال.	معك رجون فندق في الريقة والشركة دفعت عشر ليال
+ar	guide	0e61275947d5	5	0	السائق الذي يسأل هو السائق الذي يعود. أهلاً بك في أي مساء.	السائق الذي يسأل هو السائق الذي يعود. أهلاً بك في أي مساء.	السائق الذي يسأله والسائق الذي يعود أهلا بك في أي مساعد
+ar	hr	2e67e3da113c	5	0	مشاة كثيرون قرب النافورة. تمهل وانظر إلى جانبي كل معبر.	مشاة كثيرون قرب النافورة. تمهل وانظر إلى جانبي كل معبر.	مشات كثيرون قرب النافورة تمهل ونظر إلى جانبي كل معبر
+ar	hr	db2acb040614	5	0	كلامك مثل كلام المعلمين.	كلامك مثل كلام المعلمين.	كلامك مثل كلام المعالمين
+ar	instructor	012f3c354b2b	5	0	النظري في ثلاث قواعد. الأولى: الحد الأقصى حد، وليس هدفاً.	النظري في ثلاث قواعد. الأولى: الحد الأقصى حد، وليس هدفاً.	النظري في ثلاث قواعد الأولى الحد الأقصاد وليس هدفاً
+ar	tour	0111098722ea	5	0	برج خليفة. يتدرج البرج بشكل لولبي كلما ارتفع. توقف قبل أن تنظر إلى الأعلى.	برج خليفة. يتدرج البرج بشكل لولبي كلما ارتفع. توقف قبل أن تنظر إلى الأعلى.	برج خليفة يتدرج البرج بشكل ولا بيكلم ارتفع توقف قبل ان تنظر إلى الأعلى
+ar	tour	d657b0a2cede	5	0	يقع أتلانتس في أعلى النخلة. ويمر خلفه طريق الهلال.	يقع أتلانتس في أعلى النخلة. ويمر خلفه طريق الهلال.	يقع أتلاً تسفيع على النخلة ويمر خلفه طريق الهلال
+ar	clerk	0c58f3d8b187	4	0	أبقها معك. البنك وشريحة الهاتف ومدرسة القيادة: الكل يطلبها.	أبقها معك. البنك وشريحة الهاتف ومدرسة القيادة: الكل يطلبها.	أبقها معك البنك وشريحة الهاتف ودرسة القيادة الكلي طلها
+ar	coach	129856ee2070	4	1	حد الطريق التالي 80. خفف مبكرًا.	حد الطريق التالي ثمانين. خفف مبكرًا.	حد الطريق التالي 80 خف مبكرا
+ar	coach	250211d1dcfe	4	0	الآن، اسلك المخرج الأول عند الدوّار.	الآن، اسلك المخرج الأول عند الدوّار.	الآن إسلك المخرج الأول عند الدور
+ar	coach	442bd1d71f19	4	0	الآن، اسلك المخرج على اليمين.	الآن، اسلك المخرج على اليمين.	الآن اسلك المخرج على اليمن
+ar	coach	85daee9c77e9	4	0	أعطِ الأولوية للمشاة على المعبر.	أعطِ الأولوية للمشاة على المعبر.	أعط الأولوية للمشات على المعبر
+ar	coach	92a6edb39afc	4	0	خرجت عن الطريق. أبطئ وعد إليه.	خرجت عن الطريق. أبطئ وعد إليه.	خرجت عن الطريق أبطأ وعد إليه
+ar	coach	9d373a9d050f	4	0	عدّل المقود. انظر في المرآتين.	عدّل المقود. انظر في المرآتين.	عدل المقود انظر في المرأاتين
+ar	coach	b1eff54e5a41	4	0	حد الطريق التالي 60. خفف مبكرًا.	حد الطريق التالي ستين. خفف مبكرًا.	حد الطريق التالي ستين خف مبكرا
+ar	flatmate	8869f8fe0e45	4	0	معدتي ذهبت يساراً ونحن ذهبنا يميناً.	معدتي ذهبت يساراً ونحن ذهبنا يميناً.	معدتي ذهبت يسارا ونحن ذهبنا يمينة
+ar	friend	48ba38691f77	4	0	وهذا في قرية جميرا الدائرية: جديد وهادئ ومعه موقف. لكنه أغلى.	وهذا في قرية جميرا الدائرية: جديد وهادئ ومعه موقف. لكنه أغلى.	وهذا في قرية جميرة الدائرية جديد وهادئ ومعه موقف لكنه أغلا
+ar	friend	774a62ef1060	4	0	القانون يقول من 20,000 إلى 100,000 درهم، أو السجن، أو كلاهما. والمانجو بـ 25.	القانون يقول من عشرين ألف إلى مئة ألف درهم، أو السجن، أو كلاهما. والمانجو بخمسة وعشرين.	القانون يقول من عشرين الف إلى مائة الف درهم أو السجن أو كلاهما والمنج بخمسة وعشرين
+ar	friend	7d43bddf827b	4	0	{name}! اليوم أكملت عاماً في دبي. أين أنت؟	اليوم أكملت عاماً في دبي. أين أنت؟	اليوم أكمل تعامل في دبي أين أنت؟
+ar	friend	8015a92f78b7	4	0	يسار، يمين، والآن كأنك تبحث عن موقف.	يسار، يمين، والآن كأنك تبحث عن موقف.	يصار يمين والآن كأنك تبحث عن موقف
+ar	guide	d47423430def	4	0	الأحزمة للجميع. لا حزام، لا كثبان.	الأحزمة للجميع. لا حزام، لا كثبان.	الأحزم للجميع لا حزام لا كثبان
+ar	instructor	065a9258c393	4	0	اليوم لا أقول شيئاً. قُد كأنني الفاحص.	اليوم لا أقول شيئاً. قُد كأنني الفاحص.	اليوم لا أقول شيئاً قد كأنني الفاحس
+ar	instructor	618aed067a24	4	0	الثانية: مسافة ثانيتين. الثالثة: الهاتف يبقى في الحقيبة.	الثانية: مسافة ثانيتين. الثالثة: الهاتف يبقى في الحقيبة.	الثانية مسافة ثانيتين الثالثة الهاتف يبقى الحقيبة
+ar	instructor	e487e2bbabb0	4	0	شغّل الضوء المنخفض. في الليل ترى النصف، فاترك ضعف المسافة.	شغّل الضوء المنخفض. في الليل ترى النصف، فاترك ضعف المسافة.	شغل الضوء المنخفض في الليترا النصف فاترك ضعف المسافة
+ar	instructor	e81523b65170	4	0	المشاة لهم الأولوية هنا. دائماً.	المشاة لهم الأولوية هنا. دائماً.	المشالهم الأولوية هنا دائما
+ar	instructor	ff2695b1045e	4	0	{name}. لا خدوش على سيارتك. تأكدت بنفسي.	لا خدوش على سيارتك. تأكدت بنفسي.	لا خدوش على سيارتك تأكد بنفسي
+ar	agent	c4b5e24b5c24	3	0	مفتاحان وبطاقة موقف. أهلاً بك في بيتك.	مفتاحان وبطاقة موقف. أهلاً بك في بيتك.	مفتحان وبطاقة موقف أهلا بك في بيتك
+ar	clerk	82e132b34adc	3	0	انتهينا. الأشعة في الغرفة المجاورة.	انتهينا. الأشعة في الغرفة المجاورة.	انتهينا الأشع في الغرفة المجاورة
+ar	clerk	e0242dbea1cb	3	0	انتهى كل شيء. البطاقة تأتي مع إقامتك.	انتهى كل شيء. البطاقة تأتي مع إقامتك.	انتهى كل شيء البطاقة تأتي معي قامتك
+ar	coach	007d928b6a85	3	0	بيانات المسارات هنا تقديرية. قد تحتاج إلى الانتقال 3 مسارات إلى اليمين. تأكد من اللوحات.	بيانات المسارات هنا تقديرية. قد تحتاج إلى الانتقال ثلاثة مسارات إلى اليمين. تأكد من اللوحات.	بيانات المسارات هنا تقدرية قد تحتاج إلى الانتقال ثلاثة مسارات إلى اليمن تأكد من اللوحات
+ar	coach	241ebd3075b4	3	0	للرجوع إلى الخلف توقف والمس R بجانب الدواسات. عندها تتحرك السيارة إلى الخلف بدواسة الوقود. الوضع D يعيدك إلى الأمام.	للرجوع إلى الخلف توقف والمس آر بجانب الدواسات. عندها تتحرك السيارة إلى الخلف بدواسة الوقود. الوضع دي يعيدك إلى الأمام.	لرجوع إلى الخلف توقف والمسار بجانب الدواصات عندها تتحرك السيارة إلى الخلف بدواصة الوقود الوضع دي يعيدك إلى الأمام
+ar	coach	2bb82b33ea86	3	0	الآن، اسلك المخرج الثاني عند الدوّار.	الآن، اسلك المخرج الثاني عند الدوّار.	الآن اسلك المخرج الثاني عند الدور
+ar	coach	3c0156ad160d	3	0	الآن، اسلك المخرج الخامس عند الدوّار.	الآن، اسلك المخرج الخامس عند الدوّار.	الآن أسلك المخرج الخامس عند الدور
+ar	coach	4ff25f57b82f	3	0	ارجع ببطء. أدر المقود إلى اليمين بالكامل.	ارجع ببطء. أدر المقود إلى اليمين بالكامل.	أرجع ببطط أدر المقود إلى اليمين بالكامل
+ar	coach	510a02426170	3	0	هذا المسار للحافلات وسيارات الأجرة. اخرج منه.	هذا المسار للحافلات وسيارات الأجرة. اخرج منه.	هذا المسار لحافلات وسيارات الأجرة أخرج منه
+ar	coach	66b010c58548	3	0	الآن، اسلك المخرج السادس عند الدوّار.	الآن، اسلك المخرج السادس عند الدوّار.	الآن إسلك المخرج السادس عند الدور
+ar	coach	71997ef4e34f	3	0	بيانات المسارات هنا تقديرية. قد تحتاج إلى الانتقال 4 مسارات إلى اليسار. تأكد من اللوحات.	بيانات المسارات هنا تقديرية. قد تحتاج إلى الانتقال أربعة مسارات إلى اليسار. تأكد من اللوحات.	بيانات المسارات هنا تقدرية قد تحتاج إلى الانتقال أربع مسارات إلى اليسار تأكد من اللوحات
+ar	coach	78df246eefb0	3	0	طابق سرعة السيارات واندمج عندما تجد فراغاً.	طابق سرعة السيارات واندمج عندما تجد فراغاً.	طبق سرعة السيارات واندمج عندما تجد فراغا
+ar	coach	7a5f67dca00e	3	0	الآن، اسلك المخرج الرابع عند الدوّار.	الآن، اسلك المخرج الرابع عند الدوّار.	الآن اسلك المخرج الرابع عند الدور
+ar	coach	a5e969e83983	3	0	بيانات المسارات هنا تقديرية. قد تحتاج إلى الانتقال مسارين إلى اليسار. تأكد من اللوحات.	بيانات المسارات هنا تقديرية. قد تحتاج إلى الانتقال مسارين إلى اليسار. تأكد من اللوحات.	بيانات المسارات هنا تقدرية قد تحتاج إلى الانتقال مسارين إلى اليسار تأكد من الوحات
+ar	coach	f213ec7c8f60	3	0	هذا المسار لا يؤدي إلى وجهتك. اتبع سهمه.	هذا المسار لا يؤدي إلى وجهتك. اتبع سهمه.	هذا المسار لا يؤدي إلى وجهتك تبعسهمه
+ar	driver	46e0ba896732	3	0	الباب الخطأ يا صديقي. هنا يجلس السائق على اليسار.	الباب الخطأ يا صديقي. هنا يجلس السائق على اليسار.	الباب الخطى يا صديقي هنا يجلس السائق على اليسار
+ar	driver	c5b16e0f4a43	3	0	في دبي تقول ثلاثة أشياء: المخرج، المسار، المبنى.	في دبي تقول ثلاثة أشياء: المخرج، المسار، المبنى.	في دبي تقول ثلاثة عشياء المخرج المسار المبنى
+ar	family	17f9ee296726	3	0	قيادتك مثل قيادة أبيك. بهدوء. هذا مديح.	قيادتك مثل قيادة أبيك. بهدوء. هذا مديح.	قيادتك مثل قيادة أبيك بهدو هذا مديح
+ar	family	4e17f6907dc8	3	0	لا داعي للعجلة. معي أربع حقائب ووقت كثير.	لا داعي للعجلة. معي أربع حقائب ووقت كثير.	لا داعي للعجلة معي أربع حقائب وقت كثير
+ar	flatmate	d73c14f7f67f	3	0	أمامنا شهر واحد للخروج. التأمين يعود إلينا.	أمامنا شهر واحد للخروج. التأمين يعود إلينا.	أمامنا شهر واحد الخروج التأمين يعود إلينا
+ar	friend	01f660cf2f6b	3	0	التسجيل والتأمين في درج السيارة. إنها لك.	التسجيل والتأمين في درج السيارة. إنها لك.	التسجيل والتأمين في درج السيارة إنهلك
+ar	friend	435f04209524	3	0	سيف يقودنا فوق الكثبان. يخفف هواء الإطارات أولاً.	سيف يقودنا فوق الكثبان. يخفف هواء الإطارات أولاً.	سيف يقودنا فوق الكثبان يخفف هواة الإطارات أولاً
+ar	friend	4d293f049b1f	3	0	هذا هو المفتاح. صني رمادية، مالك واحد، وتكييف بارد.	هذا هو المفتاح. صني رمادية، مالك واحد، وتكييف بارد.	هذا هو المفتاح صني رمادية مالك واحد وتكيف بارد
+ar	friend	8e5806946822	3	0	لينا من مكتبك هناك أيضاً. إنها ترقص. أنا لم أقل شيئاً.	لينا من مكتبك هناك أيضاً. إنها ترقص. أنا لم أقل شيئاً.	لين من مكتبك هناك أيضا انها ترقص أنا لم أقل شيئا
+ar	guide	2e3d2a2408b8	3	0	هز الفنجان عندما تكتفي. وإلا نصب لك حتى الشروق.	هز الفنجان عندما تكتفي. وإلا نصب لك حتى الشروق.	هزل فنجان عندما تكتفي وإلا نصب لك حتى الشروق
+ar	guide	bb650653d4a4	3	0	إلى الضوء. الكثيب الذي بلا ظل هو الذي يخدعك.	إلى الضوء. الكثيب الذي بلا ظل هو الذي يخدعك.	الى الضوى الكثيب الذي بلا ظل هو الذي يخدعك
+ar	hr	f8826a47af41	3	0	وصلنا. المصعد أسرع من أي سيارة، ولا رادارات فيه.	وصلنا. المصعد أسرع من أي سيارة، ولا رادارات فيه.	وصلنا المصعد أسرع من أي سيارة ولا ردارات فيه
+ar	instructor	3f272c875360	3	0	المسار الأيسر للتجاوز. بعده نعود إلى اليمين.	المسار الأيسر للتجاوز. بعده نعود إلى اليمين.	المسار الأيسر للتجاوز بعده نعود إلى اليمن
+ar	instructor	7342e9a9b311	3	0	استخدم المنحدر كله. ساوِ سرعة السير، ثم اندمج.	استخدم المنحدر كله. ساوِ سرعة السير، ثم اندمج.	استخدم المنحدر كله ساوي سرعة السير ثم اندمج
+ar	instructor	c95351178e17	3	0	خفف السرعة مبكراً. من في داخل الدوار يمر أولاً.	خفف السرعة مبكراً. من في داخل الدوار يمر أولاً.	خف السرعة مبكرا من في داخل الدوار يمر أولا
+ar	tour	02183d5cd70c	3	0	مسجد جميرا، حجر أبيض ومئذنتان. من هنا نتبع الساحل.	مسجد جميرا، حجر أبيض ومئذنتان. من هنا نتبع الساحل.	مسجد جميرا حجر أبيض ومأذنتان من هنا نتبع الساحل
+ar	tour	07deec831fba	3	0	دبي مارينا. الماء بين الأبراج قناة حفرها الناس، طولها نحو ثلاثة كيلومترات.	دبي مارينا. الماء بين الأبراج قناة حفرها الناس، طولها نحو ثلاثة كيلومترات.	دبي مارينة الماء بين الأبراج قنات حفرها الناس طولها نحو ثلاثة كيلومترات
+ar	coach	01c546416174	2	0	انتقل مساراً واحداً إلى اليسار عندما يكون ذلك آمناً.	انتقل مساراً واحداً إلى اليسار عندما يكون ذلك آمناً.	انتقل مسار واحدا إلى اليسار عندما يكون ذلك آمنا
+ar	coach	03a113f50a05	2	0	أشر إلى اليمين. انعطف عندما يظهر الموقف على يمينك.	أشر إلى اليمين. انعطف عندما يظهر الموقف على يمينك.	أشر إلى اليمن أن عطف عندما يظهر الموقف على يمينك
+ar	coach	0694ce28333e	2	0	توقف على كتف الطريق في الطوارئ فقط. شغّل أضواء التحذير.	توقف على كتف الطريق في الطوارئ فقط. شغّل أضواء التحذير.	توقف على كتف الطريق في الطوارئ فقط شغل أدواء التحذير
+ar	coach	a3b694f8aa88	2	0	انتقل مساراً واحداً إلى اليمين عندما يكون ذلك آمناً.	انتقل مساراً واحداً إلى اليمين عندما يكون ذلك آمناً.	انتقل مسار واحدا إلى اليمين عندما يكون ذلك آمنا
+ar	coach	b3972ba4a24a	2	0	انتقل 3 مسارات إلى اليمين عندما يكون ذلك آمناً.	انتقل ثلاثة مسارات إلى اليمين عندما يكون ذلك آمناً.	انتقل ثلاثة مسارات إلى اليمن عندما يكون ذلك آمناً
+ar	coach	d84a4ac9edfc	2	0	انتقل 4 مسارات إلى اليمين عندما يكون ذلك آمناً.	انتقل أربعة مسارات إلى اليمين عندما يكون ذلك آمناً.	انتقل أربعة مسارات إلى اليمن عندما يكون ذلك آمنا
+ar	coach	d8bba1c22605	2	0	فات أوان تغيير المسار. ابقَ هادئاً وتابع. سنجد لك طريقاً جديداً.	فات أوان تغيير المسار. ابقَ هادئاً وتابع. سنجد لك طريقاً جديداً.	فات أوان تغيير المسار، ابقى هادئا وتابع سنجد لك طريقا جديدا
+ar	examiner	075a19ee66d8	2	0	في نهاية هذا الشارع انعطف. اختر مسارك في الوقت المناسب.	في نهاية هذا الشارع انعطف. اختر مسارك في الوقت المناسب.	في نهاية هذا الشارع عن عطف اختر مسارك في الوقت المناسب
+ar	examiner	197018888d46	2	0	{name}؟ أنا يوسف، الفاحص. في هذه اللعبة ليس اختباراً رسمياً من هيئة الطرق والمواصلات.	أنا يوسف، الفاحص. في هذه اللعبة ليس اختباراً رسمياً من هيئة الطرق والمواصلات.	أنا يوسف الفاحس في هذه اللعبة ليس اختبارا رسميا من هيئة الطرق والمواصلات
+ar	examiner	745dafdd86dc	2	0	إذن الحزام، المرايا، ثم الانطلاق عندما يكون الطريق آمناً.	إذن الحزام، المرايا، ثم الانطلاق عندما يكون الطريق آمناً.	إذاً الحزام المرايا ثم الإنطلاق عندما يكون الطريق آمناً
+ar	flatmate	a78ff1599c64	2	0	شوارع المارينا باتجاه واحد حول الماء. إن فاتنا المخرج رأينا كل شيء مرتين.	شوارع المارينا باتجاه واحد حول الماء. إن فاتنا المخرج رأينا كل شيء مرتين.	شوارع المارينا بالتجاه واحد حول الماء انفاتنا المخرج رأينا كل شيء مرتين
+ar	friend	074609efde36	2	0	صرخت عند كل كثيب. أما {name}؟ أسئلة عن ضغط الإطارات.	صرخت عند كل كثيب. أما مَن بجانبي؟ أسئلة عن ضغط الإطارات.	صرخت عند كل كثيب أما من بجانبي أسئل عن ضغط الإطارات
+ar	friend	29cbbb13e2d7	2	0	أنت تقود، إذن كأسك عصير الليلة. الحد خلف المقود صفر، ولا رشفة صغيرة.	أنت تقود، إذن كأسك عصير الليلة. الحد خلف المقود صفر، ولا رشفة صغيرة.	أنت تقود إذا كأسك عصير الليلة الحد خلف المقود صفر ولا رشفة صغيرة
+ar	friend	42364426c7ce	2	0	لا تترك شيئاً على المقاعد. في هذا الحر يصبح أحمر الشفاه حساء.	لا تترك شيئاً على المقاعد. في هذا الحر يصبح أحمر الشفاه حساء.	لا تترك شيئا على المقاعد في هذا الحر يصبح أحمر الشفاه حساب
+ar	friend	7cccf2d04d33	2	0	ليلة السبت. الجميع يتجه إلى الشوارع الثلاثة نفسها.	ليلة السبت. الجميع يتجه إلى الشوارع الثلاثة نفسها.	ليلة السبت الجميع يتجه إلى الشوارع الثلاث نفسها
+ar	friend	b25089e0c929	2	0	ذلك الشراع هناك فندق. ليلة واحدة فيه أغلى من سيارتي الأولى.	ذلك الشراع هناك فندق. ليلة واحدة فيه أغلى من سيارتي الأولى.	ذلك الشراع هناك فندق ليلة واحد فيه أغلى من سيارتي الأولى
+ar	friend	c5c6a017a59e	2	0	ضع النظارة الشمسية. الشمس المنخفضة تجلس في نهاية كل شارع.	ضع النظارة الشمسية. الشمس المنخفضة تجلس في نهاية كل شارع.	ضع النظار الشمسية الشمس المنخفضة تجلس في نهاية كل شارع
+ar	friend	f8c923be3d0c	2	0	الجمعة، يوم مفتوح في مدرسة القيادة التي تعلمت فيها. دورك يا {name}.	الجمعة، يوم مفتوح في مدرسة القيادة التي تعلمت فيها. دورك.	الجمعة يوم مفتوح في مدرس القيادة التي تعلمت فيها دورك
+ar	guide	77ab4bcbaefd	2	0	الصقر على الحامل عمل طوال العصر. يرتاح الآن ونحن أيضاً.	الصقر على الحامل عمل طوال العصر. يرتاح الآن ونحن أيضاً.	الصغر على الحامل عمل طوال العصر يرتاح الآن ونحن أيضاً
+ar	guide	820ed648710f	2	0	هل ترى الآثار الصغيرة؟ ثعلب. نبقى على خطنا ونترك بيته بسلام.	هل ترى الآثار الصغيرة؟ ثعلب. نبقى على خطنا ونترك بيته بسلام.	هل ترى الآثار الصغيرة؟ فعلب نبقى على خطنا ونترك بيته بسلام
+ar	guide	f7c2c31ac72a	2	0	سيارة أمامنا وأخرى خلفنا. الأولى تبحث عن الطريق، والأخيرة تعدّنا.	سيارة أمامنا وأخرى خلفنا. الأولى تبحث عن الطريق، والأخيرة تعدّنا.	سيارة أمامنا وأخرى خلفنا. الأولى تبحث عن الطريق والأخيرة عدنا.
+ar	guide	fcbce2f4f2c0	2	0	جيد. صار للإطار قدم كبيرة. ونملؤه من جديد قبل طريق العودة.	جيد. صار للإطار قدم كبيرة. ونملؤه من جديد قبل طريق العودة.	جيد صار للأطار قدام كبيرة ونملؤه من جديد قبل طريق العودة
+ar	hr	7ecfc71c8bc1	2	0	الصديقة هي أنا. خذني إلى مدرسة القيادة يوم الجمعة.	الصديقة هي أنا. خذني إلى مدرسة القيادة يوم الجمعة.	الصديقة هي أنا خذني إلى مدسة القيادة يوم الجمعة
+ar	hr	96fff5e34f02	2	0	أغمضت عينيك. سنحتفظ بها. كل من على ذلك الجدار مغمض العينين.	أغمضت عينيك. سنحتفظ بها. كل من على ذلك الجدار مغمض العينين.	أغمضت عينيك سنحتفظ بها كلما على ذلك الجدار مغمض العينين
+ar	hr	d0ee4647a549	2	0	والسطر الأخير يقول كيف يعود كل واحد إلى بيته. المفاتيح والكؤوس لا تجتمع.	والسطر الأخير يقول كيف يعود كل واحد إلى بيته. المفاتيح والكؤوس لا تجتمع.	والصطر الأخير يقول كيف يعود كل واحد إلى بيته المفاتيح والكؤوس لا تجتمع
+ar	hr	e8c32e97f2cf	2	0	8,500 درهم في الشهر. و3,000 درهم اليوم لتبدأ حياتك هنا.	ثمانية آلاف وخمسمئة درهم في الشهر. وثلاثة آلاف درهم اليوم لتبدأ حياتك هنا.	ثمانية ألف وخمس مئة درهم في الشهر وثلاثة ألاف درهم اليوم لتبدأ حياتك هنا
+ar	instructor	3abf1ed6ea85	2	0	أشر يميناً قبل مخرجك. الآخرون يقرؤون سيارتك، لا أفكارك.	أشر يميناً قبل مخرجك. الآخرون يقرؤون سيارتك، لا أفكارك.	أشر يمينا قبل مخرجك. الأخرون يقرأون سيارتك لا أفكارك.
+ar	instructor	57e3a7d84b7a	2	0	المرآة، الإشارة، نظرة فوق الكتف، ثم الانتقال. بهذا الترتيب.	المرآة، الإشارة، نظرة فوق الكتف، ثم الانتقال. بهذا الترتيب.	المرأة الإشارة نظر فوق الكتف ثم الانتقال بهذا الترتيب
+ar	instructor	e480247df83f	2	0	يدك تبحث عن ناقل الحركة على اليسار. إنه على اليمين الآن.	يدك تبحث عن ناقل الحركة على اليسار. إنه على اليمين الآن.	يدك تبحث عن ناقل الحركة على اليسار إنه على اليمن الآن
+ar	instructor	e8c615549e67	2	0	الآن الطريق. الحزام، المرايا، الإشارة. هنا نقود على اليمين.	الآن الطريق. الحزام، المرايا، الإشارة. هنا نقود على اليمين.	الآن الطريق الحزام المرايا الإشارة هنا نقود على اليمن
+ar	tour	75f4f598e219	2	0	مركز دبي المالي العالمي. البوابة هي القوس العريض في نهاية الجادة.	مركز دبي المالي العالمي. البوابة هي القوس العريض في نهاية الجادة.	مركز دبي المال العالمي البوابة هي القوس العريض في نهاية الجادة
+ar	tour	ac87567a6ef8	2	0	تقع الشندغة عند التقاء الخور بالبحر. هنا سكنت العائلة الحاكمة.	تقع الشندغة عند التقاء الخور بالبحر. هنا سكنت العائلة الحاكمة.	تقع الشندغة عند التقاء الخور بالبحر هنا سكنت العائل الحاكمة
+ar	tour	bbb5ddc16962	2	0	نبدأ من السيف. المباني على الخور تحاكي البيوت القديمة من حجر المرجان والخشب.	نبدأ من السيف. المباني على الخور تحاكي البيوت القديمة من حجر المرجان والخشب.	نبدأ من السيف المباني على الخور تحاك البيوت القديمة من حجر المرجان والخشب
+ar	coach	2d5541cf3970	1	0	للرجوع إلى الخلف توقف واضغط B. عندها تتحرك السيارة إلى الخلف بالزناد الأيمن. اضغط B مرة أخرى للأمام.	للرجوع إلى الخلف توقف واضغط بي. عندها تتحرك السيارة إلى الخلف بالزناد الأيمن. اضغط بي مرة أخرى للأمام.	للرجوع إلى الخلف توقف وضغط بي عندها تتحرك السيارة إلى الخلف بالزناد الأيمن اضغط بي مرة أخرى للأمام
+ar	coach	598e6ba9523d	1	0	بيانات المسارات هنا تقديرية. قد تحتاج إلى الانتقال 4 مسارات إلى اليمين. تأكد من اللوحات.	بيانات المسارات هنا تقديرية. قد تحتاج إلى الانتقال أربعة مسارات إلى اليمين. تأكد من اللوحات.	بيانات المسارات هنا تقديرية قد تحتاج إلى الإنتقال أربعة مسارات إلى اليمن تأكد من اللوحات
+ar	coach	bef32776d924	1	0	بيانات المسارات هنا تقديرية. قد تحتاج إلى الانتقال مساراً واحداً إلى اليسار. تأكد من اللوحات.	بيانات المسارات هنا تقديرية. قد تحتاج إلى الانتقال مساراً واحداً إلى اليسار. تأكد من اللوحات.	بيانات المسارات هنا تقدرية قد تحتاج إلى الانتقال مسارا واحدا إلى اليسار تأكد من اللوحات
+ar	clerk	28b656299e55	0	0	جافة جداً. قليل من الكريم، ثم مرة أخرى.	جافة جداً. قليل من الكريم، ثم مرة أخرى.	جافة جدا قليل من الكريم ثم مرة أخرى
+ar	clerk	b28a1ef3c109	0	0	الهوية الإماراتية. جواز السفر من فضلك. ثم أربع أصابع على الزجاج.	الهوية الإماراتية. جواز السفر من فضلك. ثم أربع أصابع على الزجاج.	الهوية الإماراتية جواز السفر من فضلك ثم أربع أصابع على الزجاج
+ar	coach	015a6b5545a6	0	0	توقف. تأكد من سلامة الجميع.	توقف. تأكد من سلامة الجميع.	توقف تأكد من سلامة الجميع
+ar	coach	0d0aa320446b	0	0	انظر في المرايا قبل أن تنتقل.	انظر في المرايا قبل أن تنتقل.	انظر في المرايا قبل أن تنتقل
+ar	coach	1826bdfdf4d2	0	0	انتقل 3 مسارات إلى اليسار عندما يكون ذلك آمناً.	انتقل ثلاثة مسارات إلى اليسار عندما يكون ذلك آمناً.	انتقل ثلاثة مسارات إلى اليسار عندما يكون ذلك آمنا
+ar	coach	1a3417ed756e	0	0	انتقل 4 مسارات إلى اليسار عندما يكون ذلك آمناً.	انتقل أربعة مسارات إلى اليسار عندما يكون ذلك آمناً.	انتقل أربعة مسارات إلى اليسار عندما يكون ذلك آمنا
+ar	coach	3f6f8a48f644	0	0	كتف الطريق للطوارئ. عد إلى المسار.	كتف الطريق للطوارئ. عد إلى المسار.	كتف الطريق للطواري عد إلى المسار
+ar	coach	3f9fae96685b	0	0	توقف عند الخط والإشارة حمراء.	توقف عند الخط والإشارة حمراء.	توقف عند الخط والإشارة حمراء
+ar	coach	43b2260583c7	0	0	السائق الآخر تسبب في هذا الحادث. لن يُحسب عليك.	السائق الآخر تسبب في هذا الحادث. لن يُحسب عليك.	السائق الآخر تسبب في هذا الحادث لن يحسب عليك
+ar	coach	44ef0f16057e	0	0	الآن، انعطف يميناً.	الآن، انعطف يميناً.	الآن أن عطف يمينا
+ar	coach	4b5836b3fb5d	0	0	لدينا طريق جديد. تابع القيادة.	لدينا طريق جديد. تابع القيادة.	لدينا طريق جديد تابع القيادة
+ar	coach	52ce07188b8c	0	0	استخدم الإشارة قبل أن تنتقل.	استخدم الإشارة قبل أن تنتقل.	استخدم الإشارة قبل أن تنتقل
+ar	coach	586585c29ebd	0	0	أنت عكس السير. توقف واستدر بأمان.	أنت عكس السير. توقف واستدر بأمان.	انت عكس السير توقف واستدرب أمان
+ar	coach	5b63fa07e03a	0	0	ارجع إلى الموقف على يمينك. توقف بين الخطوط وثبّت فرامل اليد.	ارجع إلى الموقف على يمينك. توقف بين الخطوط وثبّت فرامل اليد.	أرجع إلى الموقف على يمينك توقف بين الخطوط وثبت فرامل اليد
+ar	coach	63be4c670a81	0	0	الحد الآن 100. خفف السرعة.	الحد الآن مئة. خفف السرعة.	الحد الآن 100 خفف السرعة
+ar	coach	644a9cd5a8b4	0	0	الآن، انحرف قليلاً يساراً.	الآن، انحرف قليلاً يساراً.	الآن انحرف قليلا يسارا
+ar	coach	6597fb9d6545	0	0	أنت داخل الموقف. توقف وثبّت فرامل اليد.	أنت داخل الموقف. توقف وثبّت فرامل اليد.	أنت داخل الموقف توقف وثبت فرامل اليد
+ar	coach	71efa13a9425	0	0	تجاوز الموقف ثم ارجع إليه. توقف بين الخطوط وثبّت فرامل اليد.	تجاوز الموقف ثم ارجع إليه. توقف بين الخطوط وثبّت فرامل اليد.	تجاوز الموقف ثم أرجع إليه توقف بين الخطوط وثبت فرامل اليد
+ar	coach	74f242885086	0	0	توقف على المنحدر قبل الخط الأبيض. ثبّت فرامل اليد ثم انطلق من دون رجوع.	توقف على المنحدر قبل الخط الأبيض. ثبّت فرامل اليد ثم انطلق من دون رجوع.	توقف على المنحدر قبل الخط الأبيض ثبت فرامل اليد ثم انطلق من دون رجوع
+ar	coach	769fc09faf65	0	0	تقدم إلى الموقف الأخضر. توقف بين الخطوط وثبّت فرامل اليد.	تقدم إلى الموقف الأخضر. توقف بين الخطوط وثبّت فرامل اليد.	تقدم إلى الموقف الأخضر توقف بين الخطوط وثبت فرامل اليد
+ar	coach	80d5ac43a586	0	0	الحد الآن 80. خفف السرعة.	الحد الآن ثمانين. خفف السرعة.	الحد الآن 80 خفف السرعة
+ar	coach	88b93f3f341f	0	0	الحد الآن 40. خفف السرعة.	الحد الآن أربعين. خفف السرعة.	الحد الآن 40 خفف السرعة
+ar	coach	8b9ad7aeafd3	0	0	الآن، الزم اليمين.	الآن، الزم اليمين.	الآن الزمال يمين
+ar	coach	914db8506261	0	0	أشر إلى اليمين. تجاوز الموقف وتوقف.	أشر إلى اليمين. تجاوز الموقف وتوقف.	أشر إلى اليمين تجاوز الموقف وتوقف
+ar	coach	933fcaa97367	0	0	خفّف سرعتك. أنت فوق الحد.	خفّف سرعتك. أنت فوق الحد.	خفف سرعتك انت فوق الحد
+ar	coach	963339fa0f45	0	0	الحد الآن 20. خفف السرعة.	الحد الآن عشرين. خفف السرعة.	الحد الآن 20 خفف السرعة
+ar	coach	9760da2a831b	0	0	الحد الآن 60. خفف السرعة.	الحد الآن ستين. خفف السرعة.	الحد الآن 60 خفف السرعة
+ar	coach	9e0da647aac6	0	0	الدوران ممنوع هنا. استخدم الفتحة التالية.	الدوران ممنوع هنا. استخدم الفتحة التالية.	الدوران ممنوع هنا استخدم الفتحة التالية
+ar	coach	9e5e55adb818	0	0	الحد الآن 120. خفف السرعة.	الحد الآن مئة وعشرين. خفف السرعة.	الحد الآن 120 خفف السرعة
+ar	coach	ac8c518c7a0b	0	0	هذا المسار يخرج من الطريق. غيّر مسارك إذا أردت البقاء عليه.	هذا المسار يخرج من الطريق. غيّر مسارك إذا أردت البقاء عليه.	هذا المسار يخرج من الطريق غير مسارك إذا أردت البقاء عليه
+ar	coach	b83a37cd5a14	0	0	الحد الآن 110. خفف السرعة.	الحد الآن مئة وعشرة. خفف السرعة.	الحد الآن 110 خفف السرعة
+ar	coach	b97638bd6b14	0	0	الحد الآن 90. خفف السرعة.	الحد الآن تسعين. خفف السرعة.	الحد الآن تسعين خفف السرعة
+ar	coach	be4d673965f1	0	0	وجّه السيارة بسلاسة. انظر أولاً ثم انتقل.	وجّه السيارة بسلاسة. انظر أولاً ثم انتقل.	وجه السيارة بسلاسة انظر أولا ثم انتقل
+ar	coach	c268fc3158e0	0	0	خلفك مركبة طوارئ. أفسح لها الطريق.	خلفك مركبة طوارئ. أفسح لها الطريق.	خلفك مركبة طواري أفسح لها الطريق
+ar	coach	c3f5cef15eb3	0	0	اتبع الأسهم إلى المربع الأزرق وتوقف داخله.	اتبع الأسهم إلى المربع الأزرق وتوقف داخله.	اتبع الأسهم إلى المربع الأزرق وتوقف داخله
+ar	coach	c6a6843cf8ee	0	0	اضغط دواسة الوقود ثم حرر فرامل اليد.	اضغط دواسة الوقود ثم حرر فرامل اليد.	اضغط دواسة الوقود ثم حرر فرامل اليد
+ar	coach	c7e55e5e6679	0	0	الآن، استدر للخلف.	الآن، استدر للخلف.	الآن استدر للخلف
+ar	coach	caf7dd79ea1e	0	0	لا تتوقف هنا. تابع إلى مكان آمن.	لا تتوقف هنا. تابع إلى مكان آمن.	لا تتوقف هنا تابع إلى مكان آمن
+ar	coach	d4545c3e27aa	0	2	اكتملت كل المناورات.	اكتملت كل المناورات.	اكتملت كل المناورات
+ar	coach	d7abfd565ce5	0	0	انتقل مسارين إلى اليسار عندما يكون ذلك آمناً.	انتقل مسارين إلى اليسار عندما يكون ذلك آمناً.	انتقل مسارين إلى اليسار عندما يكون ذلك آمناً
+ar	coach	d9d2c82a5df5	0	2	انطلق.	انطلق.	انطلق
+ar	coach	e2e50b786d30	0	0	يمكنك أيضاً الرجوع بالضغط على الفرامل من جديد والسيارة متوقفة. استمر بالضغط لحظة.	يمكنك أيضاً الرجوع بالضغط على الفرامل من جديد والسيارة متوقفة. استمر بالضغط لحظة.	يمكنك أيضاً الرجوع بالضغط على الفرامل من جديد والسيارة متوقفة استمر بالضغط لحظة
+ar	coach	ed053e9bba38	0	0	الحد الآن 140. خفف السرعة.	الحد الآن مئة وأربعين. خفف السرعة.	الحد الآن 140 خفف السرعة
+ar	coach	ed1a84a41dc7	0	0	انتهت هذه المحاولة. ستبدأ من جديد من المربع الأزرق.	انتهت هذه المحاولة. ستبدأ من جديد من المربع الأزرق.	انتهت هذه المحاولة ستبدأ من جديد من المربع الأزرق
+ar	coach	ef5d4a58b426	0	1	اربط حزام الأمان.	اربط حزام الأمان.	اربط حزام الأمان
+ar	coach	f44d38957c62	0	0	بيانات المسارات هنا تقديرية. قد تحتاج إلى الانتقال 3 مسارات إلى اليسار. تأكد من اللوحات.	بيانات المسارات هنا تقديرية. قد تحتاج إلى الانتقال ثلاثة مسارات إلى اليسار. تأكد من اللوحات.	بيانات المسارات هنا تقديرية قد تحتاج إلى الانتقال ثلاثة مسارات إلى اليسار تأكد من اللوحات
+ar	coach	f6dcfb87bfbb	0	0	الحد الآن 30. خفف السرعة.	الحد الآن ثلاثين. خفف السرعة.	الحد الآن 30 خفف السرعة
+ar	examiner	47c428073996	0	0	أوقف السيارة في مكان آمن، ثم أطفئ المحرك.	أوقف السيارة في مكان آمن، ثم أطفئ المحرك.	أوقف السيارة في مكان آمن ثم أطفئ المحرك
+ar	examiner	bbc823ba39e7	0	0	مسار قصير في المدينة. 75 نقطة أو أكثر. خطأ خطير واحد ينهي الاختبار.	مسار قصير في المدينة. خمسة وسبعين نقطة أو أكثر. خطأ خطير واحد ينهي الاختبار.	مسار قصير في المدينة 75 نقطة أو أكثر خطأ خطير واحد ينهي الاختبار
+ar	family	58a7a75f776c	0	0	أبقِ شيئاً للطعام. السائق الجائع ليس سائقاً.	أبقِ شيئاً للطعام. السائق الجائع ليس سائقاً.	أبق شيئا للطعام السائق الجائع ليس سائقا
+ar	family	6fda97c8c777	0	0	أجلس في الأمام. أي باب؟	أجلس في الأمام. أي باب؟	أجلس في الأمام أي باب
+ar	family	ac582753e0fc	0	0	{name}! ما هذا النحول! أربع حقائب: ثلاث منها طعام.	ما هذا النحول! أربع حقائب: ثلاث منها طعام.	ما هذا النحول؟ أربع حقائب ثلاث منها طعام
+ar	family	d2afbcb12e2e	0	0	كل هذه المسارات. كيف تعرف أيها لك؟	كل هذه المسارات. كيف تعرف أيها لك؟	كل هذه المسارات كيف تعرف أيهالك؟
+ar	flatmate	1abe7719ced1	0	0	التقط واحدة لأمي. تظن أنني أعيش في المخبز.	التقط واحدة لأمي. تظن أنني أعيش في المخبز.	التقط واحدة لأمي تظن أنني أعيش في المخبز
+ar	flatmate	3a163b7e38df	0	0	كان جدي يبني قوارب كهذا، كلها من الخشب. كان يقول إن القارب الذي لا يصرّ نائم.	كان جدي يبني قوارب كهذا، كلها من الخشب. كان يقول إن القارب الذي لا يصرّ نائم.	كان جدي يبني قواربك هذا كلها من الخشب كان يقول إن القارب الذي لا يصر نائم
+ar	flatmate	b2d9b062fa66	0	0	خذ مصباحي. الليلة الأولى في مدينة جديدة مظلمة جداً.	خذ مصباحي. الليلة الأولى في مدينة جديدة مظلمة جداً.	خذ مصباحي الليلة الأولى في مدينة جديدة مظلمة جدا
+ar	flatmate	bd1342ed9966	0	0	أنا جويل من سيبو. أنام خلف هذا الجدار. إنه رقيق، آسف.	أنا جويل من سيبو. أنام خلف هذا الجدار. إنه رقيق، آسف.	أنا جويل من سيبو أنا مخلف هذا الجدار إنه رقيق آسف
+ar	flatmate	eb6f0522a678	0	0	أبقِ المصباح معك حتى ذلك اليوم. والآن العينان على الطريق.	أبقِ المصباح معك حتى ذلك اليوم. والآن العينان على الطريق.	أبق المصباح معك حتى ذلك اليوم والآن العينان على الطريق
+ar	flatmate	edad7c1f0fba	0	0	خبزي في كيس من الورق. حتى الجمل في أمان.	خبزي في كيس من الورق. حتى الجمل في أمان.	خبزي في كيس من الورق حتى الجمل في أمان
+ar	friend	153c524e14e0	0	0	تلك كانت الثانية. الأولى كان بابها من الشريط اللاصق.	تلك كانت الثانية. الأولى كان بابها من الشريط اللاصق.	تلك كانت الثانية، الأولى كان بابها من الشريط اللاصق
+ar	friend	37cf8adab53d	0	0	وصلت أخيراً. انظر إلى النافذة أولاً ثم إلى الأسعار.	وصلت أخيراً. انظر إلى النافذة أولاً ثم إلى الأسعار.	وصلت أخيرا انظر إلى النافذة أولا ثم إلى الأسعار
+ar	friend	4ceb5de3988d	0	0	فكر فيها بعد الراتب. والآن انظر إلى الأعلى: البرج.	فكر فيها بعد الراتب. والآن انظر إلى الأعلى: البرج.	فكر فيها بعد الراتب والآن انظر إلى الأعلى البرج
+ar	friend	6261858c0efe	0	0	قبل عام فتحت الباب الخطأ في سيارة الأجرة. عام كامل!	قبل عام فتحت الباب الخطأ في سيارة الأجرة. عام كامل!	قبل عام فتحت الباب الخطأ في سيارة الأجرة عام كامل
+ar	friend	64f686d6038d	0	0	رخصتك الهندية لا تُقبل هنا. نبدأ من الصفر.	رخصتك الهندية لا تُقبل هنا. نبدأ من الصفر.	رخصتك الهندية لا تقبل هنا نبدأ من الصفر
+ar	friend	9c2bde7cd3a5	0	0	سيارتي، رخصتك، وأمسية واحدة. إياك أن تُخدش طفلتي.	سيارتي، رخصتك، وأمسية واحدة. إياك أن تُخدش طفلتي.	سيارتي رخصتك وأمسية واحدة إياك أن تخدش طفلتي
+ar	friend	f1d42392b0be	0	0	لا أبراج ولا إشارات. فقط الطريق والرمل والجمال.	لا أبراج ولا إشارات. فقط الطريق والرمل والجمال.	لا أبراج ولا إشارات فقط الطريق والرمل والجمال
+ar	friend	faa211eaa292	0	0	اسبح حيث العلم أخضر والمنقذ في مكانه. الأخير يدفع ثمن العصير.	اسبح حيث العلم أخضر والمنقذ في مكانه. الأخير يدفع ثمن العصير.	اسبح حيث العلم أخضر والمنقذ في مكانه. الأخير يدفع ثمن العصير.
+ar	guide	49f02439dd7f	0	0	هذا الكيس يعود ممتلئاً. الجمال تأكل البلاستيك فيقتلها.	هذا الكيس يعود ممتلئاً. الجمال تأكل البلاستيك فيقتلها.	هذا الكيس يعود ممتلئا الجمال تأكل البلاستيك فيقتلها
+ar	guide	6a537edb15fa	0	0	لا خبز للجمال. أمسك السرج لا الحبل، ودعها تجد الطريق.	لا خبز للجمال. أمسك السرج لا الحبل، ودعها تجد الطريق.	لا خبز للجمال أمسك السرج لا الحبل ودعها تجد الطريق
+ar	guide	c8ab20392cc4	0	0	كانت هناك طوال الوقت. كان عليك فقط أن تطفئ المصابيح.	كانت هناك طوال الوقت. كان عليك فقط أن تطفئ المصابيح.	كانت هناك طوال الوقت كان عليك فقط أن تطفئ المصابيح
+ar	guide	cdf7a94ecdfe	0	0	أنا سيف. غابت الشمس خلف الكثيب الكبير. والآن الشاي.	أنا سيف. غابت الشمس خلف الكثيب الكبير. والآن الشاي.	أنا سيف غابت الشمس خلف الكثيب الكبير والآن الشاي
+ar	guide	e5a502f19263	0	0	من 35 إلى 15. اضغط على الصمام وعدّ معي.	من خمسة وثلاثين إلى خمسة عشر. اضغط على الصمام وعدّ معي.	من 35 إلى 15 اضغط على الصمام وعد معي
+ar	guide	edd3bfd3bbb1	0	0	أدخل يدك. دافئ في الأعلى وبارد في الأسفل. الصحراء تستعد لليل.	أدخل يدك. دافئ في الأعلى وبارد في الأسفل. الصحراء تستعد لليل.	ادخل يدك دافئ في الاعلى وبارد في الأسفل الصحراء تستعد لليل
+ar	guide	f5eb123bd7ce	0	0	الخبز جيد. سيارتان تنتظران عند الرمل. لا ندخل وحدنا أبداً.	الخبز جيد. سيارتان تنتظران عند الرمل. لا ندخل وحدنا أبداً.	الخبز جيد سيارتان تنتظران عند الرمل لا ندخل وحدنا أبدًا
+ar	hr	4dd76804085a	0	0	جلست في الجهة الخطأ من سيارتك. ممنوع الضحك.	جلست في الجهة الخطأ من سيارتك. ممنوع الضحك.	جلست في الجهة الخطأ من سيارتك ممنوع الضحك
+ar	hr	b5421cde5600	0	0	هنا. بعدها الفحص الطبي والبصمات، من أجل الإقامة والهوية الإماراتية.	هنا. بعدها الفحص الطبي والبصمات، من أجل الإقامة والهوية الإماراتية.	هنا، بعدها الفحص الطبي والبصمات من أجل الإقامة والهوية الإماراتية
+ar	hr	dd7a536734d6	0	0	لي صديقة تريد أن تتعلم القيادة. التفاصيل يوم الاثنين.	لي صديقة تريد أن تتعلم القيادة. التفاصيل يوم الاثنين.	لي صديقة تريد أن تتعلم القيادة التفاصيل يوم الأثنين
+ar	hr	e44dcdc2483a	0	0	{name}! في المكتب أنا الموارد البشرية. هنا أنا حلبة الرقص.	في المكتب أنا الموارد البشرية. هنا أنا حلبة الرقص.	في المكتب أنا الموارد البشرية هنا أنا حلبة الرقص
+ar	hr	e752bdb5ef0a	0	0	نصعد في الساعة الزرقاء. الشمس غابت والمصابيح تستيقظ.	نصعد في الساعة الزرقاء. الشمس غابت والمصابيح تستيقظ.	نصعد في الساعة الزرقاء الشمس غابت والمصابيح تستيقظ
+ar	instructor	19a483480768	0	0	مخرجك يقترب. انتقل يميناً مساراً بعد مسار. حان وقت الاختبار.	مخرجك يقترب. انتقل يميناً مساراً بعد مسار. حان وقت الاختبار.	مخرجك يقترب انتقل يمينا مسارا بعد مسار حان وقت الاختبار
+ar	instructor	2203dce6bb72	0	0	سمعت بنجاحك في النظري. الآن اقرأ الأسهم على الطريق.	سمعت بنجاحك في النظري. الآن اقرأ الأسهم على الطريق.	سمعت بنجاحك في النظري الآن أقرأ الأسهم على الطريق
+ar	instructor	6a251cb641dc	0	0	جيد. أشر ثلاث ثوان قبل كل حركة. في كل مرة.	جيد. أشر ثلاث ثوان قبل كل حركة. في كل مرة.	جيد أشر ثلاث ثوان قبل كل حركة في كل مرة
+ar	instructor	84021e1acef1	0	0	قبل اختبار الساحة. التدريب أولاً. والآن نعود إلى السيارة.	قبل اختبار الساحة. التدريب أولاً. والآن نعود إلى السيارة.	قبل اختبار الساحة التدريب اولاً والان نعود الى السيارة
+ar	instructor	e6ca41071352	0	0	ثلاث ثوان من الإشارة. ثانيتان من المسافة. الشاحنات تبقى في اليمين.	ثلاث ثوان من الإشارة. ثانيتان من المسافة. الشاحنات تبقى في اليمين.	ثلاث ثوان من الإشارة ثانيتان من المسافة الشاحنات تبقى في اليمين
+ar	instructor	edeaf0da2d62	0	0	الأصفر يعني التوقف إن كان آمناً. لا يعني أبداً زيادة السرعة.	الأصفر يعني التوقف إن كان آمناً. لا يعني أبداً زيادة السرعة.	الأصفر يعني التوقف إن كان آمنا لا يعني أبدا زيادة السرعة
+ar	tour	3cb21bb06cd1	0	0	متحف المستقبل. الخطوط على الحلقة كتابة عربية، وهي نوافذ المبنى.	متحف المستقبل. الخطوط على الحلقة كتابة عربية، وهي نوافذ المبنى.	متحف المستقبل الخطوط على الحلقة كتابة عربية وهي نوافذ المبنى
+ar	tour	454abcca5533	0	0	برج ساعة ديرة. كان هذا الدوار بوابة المدينة لسنوات طويلة.	برج ساعة ديرة. كان هذا الدوار بوابة المدينة لسنوات طويلة.	برج ساعة ديره كان هذا الدوار بوابة المدينة لسنوات طويلة
+ar	tour	634e698f24d9	0	0	برواز دبي. جانب يطل على المدينة القديمة والآخر على الجديدة. نحن متجهون إلى الجديدة.	برواز دبي. جانب يطل على المدينة القديمة والآخر على الجديدة. نحن متجهون إلى الجديدة.	برواز دبي جانب يطل على المدينة القديمة والآخر على الجديدة نحن متجهون إلى الجديدة
+ar	tour	ae0654218d85	0	0	يقف برج العرب على جزيرته الخاصة. هو مغلق للترميم، لذلك ننظر إليه من الطريق.	يقف برج العرب على جزيرته الخاصة. هو مغلق للترميم، لذلك ننظر إليه من الطريق.	يقف برج العرب على جزيرته الخاصة هو مغلق للترميم لذلك ننظر إليه من الطريق
+ar	tour	e13e977880d3	0	0	ون زعبيل. الجسر الطويل في الأعلى يصل البرجين ويمتد فوق الطريق السريع.	ون زعبيل. الجسر الطويل في الأعلى يصل البرجين ويمتد فوق الطريق السريع.	ونزعبيل الجسر الطويل في الأعلى يصل البرجين ويمتد فوق الطريق السريع
+ar	tour	f0c668c5afa4	0	0	حصن الفهيدي. أقدم مبنى في المدينة وأول متحف فيها.	حصن الفهيدي. أقدم مبنى في المدينة وأول متحف فيها.	حصن الفهيدي أقدم مبنى في المدينة وأول متحف فيها
+hi	guide	d18b74a3aa35	197	0	मैं सैफ़। सूरज बड़े टीले के पीछे डूब गया। अब चाय।	मैं सैफ़। सूरज बड़े टीले के पीछे डूब गया। अब चाय।	मैं सैझ्ट्ट्ट्ट्ट्ट्ट्ट्ट्ट्ट्ट्ट्ट्ट्ट्ट्ट्ट्ट्ट्ट्ट्ट्ट्ट्ट्ट्ट्ट्ट्ट्ट्ट्ट्ट्
+hi	coach	8f9b4d42d559	181	0	स्टॉप के निशान पर पूरी तरह रुकें।	स्टॉप के निशान पर पूरी तरह रुकें।	अदिए तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो
+hi	coach	2908b8a86199	168	0	अब सीमा 120 है। रफ़्तार घटाएँ।	अब सीमा एक सौ बीस है। रफ़्तार घटाएँ।	अप सीमा एकसो बीस है रफ्तार गताई अप सीमा एकसो बीस है रफ्तार गताई अप सीमा एकसो बीस है रफ्
+hi	coach	c223d4626a6a	167	0	अब सीमा 20 है। रफ़्तार घटाएँ।	अब सीमा बीस है। रफ़्तार घटाएँ।	अप सीमा बीस है रफ्तार गठाई अप सीमा बीस है रफ्तार गठाई अप सीमा बीस है रफ्त
+hi	instructor	f54c767534c8	162	0	दूसरा: दो सेकंड की दूरी। तीसरा: फ़ोन बैग में रहता है।	दूसरा: दो सेकंड की दूरी। तीसरा: फ़ोन बैग में रहता है।	2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2. 2
+hi	coach	eec10f80ffad	119	0	धीरे पीछे लें। स्टीयरिंग पूरा दाएँ घुमाएँ।	धीरे पीछे लें। स्टीयरिंग पूरा दाएँ घुमाएँ।	दीरे पीछे ले वेटाए खाए खाए खाए खाए खाए खाए खाए खाए खाए खाए खाए खाए खाए खाए
+hi	coach	3bcc481b1f58	100	0	रुको!	रुको!	जो कोवा
+hi	coach	43a88753db2b	66	0	स्टीयरिंग पूरा बाएँ घुमाएँ। धीरे पीछे लेते रहें।	स्टीयरिंग पूरा बाएँ घुमाएँ। धीरे पीछे लेते रहें।	अदिरे पिछे लेते रहें
+hi	coach	d81673620117	64	0	अँधेरा है। हेडलाइट जलाएँ।	अँधेरा है। हेडलाइट जलाएँ।	अन्तीरा हे हिदलाई चिलाई
+hi	coach	570f4ce8c857	53	0	अब तेज़ दाएँ मुड़ें।	अब तेज़ दाएँ मुड़ें।	अप तेस डाई मुरे
+hi	friend	0a7fdd9d05cf	52	0	यहाँ स्कूल बसें और साइकिलें हैं। चालीस मतलब चालीस।	यहाँ स्कूल बसें और साइकिलें हैं। चालीस मतलब चालीस।	यहां school बसे और साइकिले हैं 40 मतलप 40
+hi	coach	5acd7db74d4d	51	0	सीधी रेखा में 30 किमी/घंटा तक गति बढ़ाएँ। आगे देखें।	सीधी रेखा में तीस किलोमीटर प्रति घंटा तक गति बढ़ाएँ। आगे देखें।	सीदी रेखा में 30 km प्रतिग़न्ता तक गती बरहाय आगी देखे.
+hi	coach	6fa50ef093fc	50	0	आगे बढ़ें।	आगे बढ़ें।	आगी बड़े
+hi	coach	7fd8b9a7145f	50	0	अब दाएँ मुड़ें।	अब दाएँ मुड़ें।	अप दाई मुरे
+hi	coach	23c5bc2246bb	47	0	अब तेज़ बाएँ मुड़ें।	अब तेज़ बाएँ मुड़ें।	अप तेस बाई मुरे
+hi	coach	ce537a7a4b10	46	0	आप पहुँच गए हैं।	आप पहुँच गए हैं।	आप पहुझ कै है
+hi	friend	a93e236883dd	43	0	न टावर, न सिग्नल। सिर्फ़ सड़क, रेत और ऊँट।	न टावर, न सिग्नल। सिर्फ़ सड़क, रेत और ऊँट।	न तावर न सिगनल शिर्फ सर्ड अक रेथ अर उन.
+hi	coach	849dc7588fcb	42	0	अब यू-टर्न लें।	अब यू-टर्न लें।	अप यूटन ले
+hi	coach	9cdf905245a7	42	0	अब बाएँ मुड़ें।	अब बाएँ मुड़ें।	अब बाई मुरे
+hi	instructor	fd3773ded59f	40	0	अच्छा। हर चाल से तीन सेकंड पहले इंडिकेटर। हर बार।	अच्छा। हर चाल से तीन सेकंड पहले इंडिकेटर। हर बार।	अच्छा हर चाल से 3 सेकंट पहले Indicator हर भार.
+hi	hr	a7644d6144f4	39	0	अब अपनी खिड़की ढूँढिए।	अब अपनी खिड़की ढूँढिए।	अब अपनी किरकी दूंदिये
+hi	instructor	60c644f984bd	39	0	तीन सेकंड इंडिकेटर। दो सेकंड की दूरी। ट्रक दाईं ओर रहते हैं।	तीन सेकंड इंडिकेटर। दो सेकंड की दूरी। ट्रक दाईं ओर रहते हैं।	3 सेक्कंड इन्रिकेटर, 2 सेक्कंड की दूरी त्रक्दाईन और रहते हैं
+hi	instructor	05ec237be0a1	37	0	हाथ गियर बाईं तरफ़ ढूँढ रहा है। अब वह दाईं तरफ़ है।	हाथ गियर बाईं तरफ़ ढूँढ रहा है। अब वह दाईं तरफ़ है।	हात گीर बाइन तरव तूँट रहा है अब वहदाइन तरव है
+hi	coach	8ff42fe2b30e	36	0	सीट बेल्ट लगाएँ।	सीट बेल्ट लगाएँ।	शीट बेल्त लगाये
+hi	coach	929a2958120d	36	0	अब बाएँ रहें।	अब बाएँ रहें।	अब बाई रहे
+hi	hr	e1127997e5e7	36	0	कौन सा दरवाज़ा?	कौन सा दरवाज़ा?	कोंण सा दर्वाजा
+hi	coach	ac49399fe445	35	0	अब बाएँ ओर निकास लें।	अब बाएँ ओर निकास लें।	अब भाई और निकास ले
+hi	friend	337482f7c981	35	0	बाएँ, दाएँ, और अब ऐसे जैसे पार्किंग ढूँढ रहे हो।	बाएँ, दाएँ, और अब ऐसे जैसे पार्किंग ढूँढ रहे हो।	बाए डाई और अब आप आफे जैसे पारकिंग दून रहे हो
+hi	guide	a9a4cbd0ccc6	35	0	वे हमेशा वहीं थे। बस बत्तियाँ बुझानी थीं।	वे हमेशा वहीं थे। बस बत्तियाँ बुझानी थीं।	वे हमेंशा वही ते, बस बत्या भुजानी ती.
+hi	coach	c5dbf76477d2	33	0	अब गोल चक्कर पर छठा निकास लें।	अब गोल चक्कर पर छठा निकास लें।	अब ओल चकर पर चटा निकास ले
+hi	coach	cc647be335c7	33	0	स्टीयरिंग सीधा करें। दोनों शीशे देखें।	स्टीयरिंग सीधा करें। दोनों शीशे देखें।	अद्री रिंग सीदा करे दोनो शीषे देखे.
+hi	tour	94057f35a0e7	33	0	DIFC। गेट वह चौड़ी मेहराब है जो रास्ते के आख़िर में है।	डी आई एफ़ सी। गेट वह चौड़ी मेहराब है जो रास्ते के आख़िर में है।	दी आी अी अी फ्सी गेट वहाट चाटी मेहराब है जो रास्ते के आगर में है
+hi	clerk	83f15264efa7	32	0	वीज़ा का मेडिकल टेस्ट। बैठिए, बाँह तकिए पर रखिए।	वीज़ा का मेडिकल टेस्ट। बैठिए, बाँह तकिए पर रखिए।	वीजा का मेडिकल टेस्ट, बैठ्टिये, बान तक्ये पर रखिये.
+hi	coach	22f8d3a0124d	32	0	अगली सड़क की सीमा 70 है। समय पर धीमे हों।	अगली सड़क की सीमा सत्तर है। समय पर धीमे हों।	अग्ली सरग की सीमा सतर है समें पर दीमे हो
+hi	coach	5c0b2f4d072e	32	0	अगली सड़क की सीमा 80 है। समय पर धीमे हों।	अगली सड़क की सीमा अस्सी है। समय पर धीमे हों।	अग्ली सरग की सीमा असी है समें पर दीमे हो
+hi	family	498afef337a3	32	0	मैं आगे बैठूँगी। कौन सा दरवाज़ा?	मैं आगे बैठूँगी। कौन सा दरवाज़ा?	मैं आगे बेट हूंगी कोंसा दर्वाजा
+hi	hr	ea4aca33b267	32	0	आँखें बंद आईं। यही रखेंगे। उस दीवार पर सबकी आँखें बंद हैं।	आँखें बंद आईं। यही रखेंगे। उस दीवार पर सबकी आँखें बंद हैं।	आंके बन्द आईन यही रखेंगे उस दिवार पर सब की आंके बन्द हैं
+hi	clerk	fb41052a9eef	31	0	Emirates ID। पासपोर्ट दीजिए। फिर चार उँगलियाँ शीशे पर।	एमिरेट्स आई डी। पासपोर्ट दीजिए। फिर चार उँगलियाँ शीशे पर।	अमरेट्स आएदी पास्पोर्ट दीजे फिर्चार उंगल्या शीषे पर.
+hi	coach	12b66cfcce46	31	0	30 किमी/घंटा तक पहुँचें। परीक्षक के "रुको" कहने पर पूरा ब्रेक लगाएँ।	तीस किलोमीटर प्रति घंटा तक पहुँचें। परीक्षक के रुको कहने पर पूरा ब्रेक लगाएँ।	30 km, प्रतिग अंता थक पहाँचे परिक्षक के रुको कहने पर पूरा ब्रेक लगाए.
+hi	hr	21d7574f84a2	31	0	{name}! दफ़्तर में मैं HR हूँ। यहाँ मैं डांस फ़्लोर हूँ।	दफ़्तर में मैं एच आर हूँ। यहाँ मैं डांस फ़्लोर हूँ।	दव्तर में में एचार हूं, यहां में दास फलोर हूं
+hi	instructor	1a0b92ce4f90	31	0	समुद्र तट के पास गहरे कपड़े। हर क्रॉसिंग पर धीमे।	समुद्र तट के पास गहरे कपड़े। हर क्रॉसिंग पर धीमे।	सम्मुद्र तद्के पास गेहरे कप्रे हर क्रोसिंग पर्दी में
+hi	instructor	6b4001dac977	31	0	धीमा मतलब सधा हुआ। कोन आज छुओ, टेस्ट में नहीं।	धीमा मतलब सधा हुआ। कोन आज छुओ, टेस्ट में नहीं।	दीमा मतलप सदह हुँआ कोन आज शो तेस्ट में नहीं
+hi	instructor	9dff3e8d78fd	31	0	तीस तक रफ़्तार बढ़ाओ। जब मैं कहूँ, ज़ोर से ब्रेक।	तीस तक रफ़्तार बढ़ाओ। जब मैं कहूँ, ज़ोर से ब्रेक।	30 तक रफ्तार बरहाव, जब में कहु, जोर से ब्रेक.
+hi	coach	600cb531cac2	30	0	गोल चक्कर से पहले लेन चुनें।	गोल चक्कर से पहले लेन चुनें।	गोल चकर से पहली लेंचूने
+hi	coach	e4b396292ab2	30	0	आप जगह के अंदर हैं। रुकें और हैंडब्रेक पकड़े रखें।	आप जगह के अंदर हैं। रुकें और हैंडब्रेक पकड़े रखें।	आप चगागा के अंदर है, रुके और हैंद ब्रेक पक्रे रखे.
+hi	examiner	de18c3907767	30	0	इंजन बंद। दो छोटी बातें: एक देर का इंडिकेटर, एक चौड़ा मोड़।	इंजन बंद। दो छोटी बातें: एक देर का इंडिकेटर, एक चौड़ा मोड़।	इंजन बन्द, तो चोटी बाते एक देर का इन्रिकेटर एक चारा मोर.
+hi	flatmate	fd0a625af24d	30	0	तब तक लैंप रखो। अब नज़र सड़क पर।	तब तक लैंप रखो। अब नज़र सड़क पर।	तब देक लेंप रख हो अब नजर साड़क पर
+hi	coach	295a9da65a4b	29	0	अब हल्का बाएँ मुड़ें।	अब हल्का बाएँ मुड़ें।	अब हल्का बाई मुरे
+hi	coach	29838cc14a9c	29	0	अब सीमा 110 है। रफ़्तार घटाएँ।	अब सीमा एक सौ दस है। रफ़्तार घटाएँ।	अप सीमा 110 है, रफ्तार गताई.
+hi	coach	a837c1b9d407	29	0	आप बहुत पास हैं। ज़्यादा दूरी रखें।	आप बहुत पास हैं। ज़्यादा दूरी रखें।	आप बहुत पास है जीआदा दूरी रके
+hi	coach	ac223448ab94	29	0	गति घटाएँ। आप सीमा से ऊपर हैं।	गति घटाएँ। आप सीमा से ऊपर हैं।	गति गटाय आप सीमा से उपर है
+hi	examiner	44be1f286602	29	0	इस सड़क के आख़िर में मुड़िए। लेन समय पर चुनिए।	इस सड़क के आख़िर में मुड़िए। लेन समय पर चुनिए।	इस सरग के आजिर में मूरिये लेन समय पर चूनिये
+hi	guide	2145b4e16888	29	0	35 से 15 तक। वॉल्व दबाए रखें और मेरे साथ गिनें।	पैंतीस से पंद्रह तक। वॉल्व दबाए रखें और मेरे साथ गिनें।	प्यन्ती से पन्द्रह तक वाव्व दबाई रखें और मेरे साथ गिने.
+hi	instructor	e4f31144ac68	29	0	यार्ड टेस्ट से पहले। पहले अभ्यास। अब वापस कार में।	यार्ड टेस्ट से पहले। पहले अभ्यास। अब वापस कार में।	यार तेस्त से पहले पहले अभ्यास अब वाप्फ्व्कार में
+hi	coach	31952df2185b	28	0	इस लेन के लिए आप धीमे हैं। दाएँ जाएँ या गति मिलाएँ।	इस लेन के लिए आप धीमे हैं। दाएँ जाएँ या गति मिलाएँ।	इस लेन के लिए आप दीम है, दाई जाई यागती मिलाए.
+hi	coach	5fa40564b196	28	0	अगली सड़क की सीमा 60 है। समय पर धीमे हों।	अगली सड़क की सीमा साठ है। समय पर धीमे हों।	अगली सरग की सीमा साथ है समें पर दीमे हो
+hi	coach	ac9d6a3b256a	28	0	अगली सड़क की सीमा 120 है। समय पर धीमे हों।	अगली सड़क की सीमा एक सौ बीस है। समय पर धीमे हों।	अगली सरग की सीमा एक सो भीस है समें पर दीमे हो.
+hi	coach	3ce2126050a8	27	0	जगह से आगे जाएँ, फिर पीछे लेकर अंदर आएँ। रेखाओं के बीच रुकें और हैंडब्रेक पकड़े रखें।	जगह से आगे जाएँ, फिर पीछे लेकर अंदर आएँ। रेखाओं के बीच रुकें और हैंडब्रेक पकड़े रखें।	जगाजा से आगे जाए फिर पीछे लेकर अंदर आए रेखाव के बीछ रुके और हैंड़ेग पक्रे रखे.
+hi	coach	8e92f7095b3a	27	0	स्कूल क्षेत्र। धीमे चलें और बच्चों का ध्यान रखें।	स्कूल क्षेत्र। धीमे चलें और बच्चों का ध्यान रखें।	श्कूल क्शेत्र दीमे चले और बच्छो का दियान रखे.
+hi	coach	90d091b8fbbc	27	0	सड़क का किनारा आपात स्थिति के लिए है। लेन में लौटें।	सड़क का किनारा आपात स्थिति के लिए है। लेन में लौटें।	सदक्का किनारा आपादस्तिति किलिये है, लेन में लोटे.
+hi	coach	a024a5095950	27	0	अब दाएँ रहें।	अब दाएँ रहें।	अब दाए रहे
+hi	coach	a0bde867aea3	27	0	अब गोल चक्कर पर दूसरा निकास लें।	अब गोल चक्कर पर दूसरा निकास लें।	अब गोल चकर पर, तुस्रा निकास ले
+hi	coach	c20cac830e13	27	0	अगली सड़क की सीमा 100 है। समय पर धीमे हों।	अगली सड़क की सीमा एक सौ है। समय पर धीमे हों।	अगली सरग की सीमा एक सो है समें पर दीमे हो.
+hi	driver	198f292bc5bf	27	0	ग़लत दरवाज़ा, दोस्त। यहाँ ड्राइवर बाईं तरफ़ बैठता है।	ग़लत दरवाज़ा, दोस्त। यहाँ ड्राइवर बाईं तरफ़ बैठता है।	गलत दर्वाजा डोस्त यहां द्रीवर बाईं तरव बैट्ता है.
+hi	friend	7bc002c4949a	27	0	तनख़्वाह के बाद सोचना। अब ऊपर देखो: Burj।	तनख़्वाह के बाद सोचना। अब ऊपर देखो: बुर्ज।	तंग्वाह के बाद सुछना अब उपर देखो भूर्ज
+hi	friend	bc1ec6ae9c4d	27	0	वहीं तैरना जहाँ झंडा हरा हो और लाइफ़गार्ड बैठा हो। जो आख़िर में पहुँचे, जूस उसी का।	वहीं तैरना जहाँ झंडा हरा हो और लाइफ़गार्ड बैठा हो। जो आख़िर में पहुँचे, जूस उसी का।	वही तेरना जहान्दा हरा हो और लाइव कार बेथा हो जो आफिर में पहुट्चे जूस उसी का.
+hi	agent	4bdfd30d8c6d	26	0	दो चाबियाँ और पार्किंग कार्ड। घर में स्वागत है।	दो चाबियाँ और पार्किंग कार्ड। घर में स्वागत है।	तो चाभिया और पारकिंकार गर में स्वागत है!
+hi	clerk	9f2aa986c4d6	26	0	हो गया। एक्स-रे बगल के कमरे में है।	हो गया। एक्स-रे बगल के कमरे में है।	हु गया एकसरी बगल की कमरी में है
+hi	coach	22cf9fe1bb9c	26	0	अगली सड़क की सीमा 110 है। समय पर धीमे हों।	अगली सड़क की सीमा एक सौ दस है। समय पर धीमे हों।	अगली सरग की सीमा एक सोदस है, समें पर दीमे हो.
+hi	coach	35bea1d68033	26	0	अगली सड़क की सीमा 40 है। समय पर धीमे हों।	अगली सड़क की सीमा चालीस है। समय पर धीमे हों।	अग्ली सरग की सीमा चालीस है समें पर दीमे हो
+hi	coach	42f8fc954099	26	0	दायाँ इंडिकेटर दें। दाईं ओर जगह खुलते ही मुड़ें।	दायाँ इंडिकेटर दें। दाईं ओर जगह खुलते ही मुड़ें।	दाया इंडिकेटर दे दाई और जगाह खोलते ही मुरे.
+hi	coach	689326f4a106	26	0	यह प्रयास खत्म हुआ। आप नीले बॉक्स से फिर शुरू करेंगे।	यह प्रयास खत्म हुआ। आप नीले बॉक्स से फिर शुरू करेंगे।	यह प्रयास कद्महूँआ आप नीले बोख से फिर शूरू करेंगे.
+hi	coach	de90ea33e930	26	0	सीधे हरी जगह में जाएँ। रेखाओं के बीच रुकें और हैंडब्रेक पकड़े रखें।	सीधे हरी जगह में जाएँ। रेखाओं के बीच रुकें और हैंडब्रेक पकड़े रखें।	सीदे हरी जगह में जाए रेखाव के भीछ रुके और हैंद ब्रेक पक्रे रके.
+hi	coach	f556ba846443	26	0	दो सेकंड तक हैंडब्रेक पकड़े रखें।	दो सेकंड तक हैंडब्रेक पकड़े रखें।	तो सेकन्ड तक हैंब्रेक पक्डे रखे.
+hi	guide	b7abb7143fd4	26	0	सैफ़ बोल रहा हूँ। सफ़ेद गाड़ी, आपके दरवाज़े पर। पानी और बंद जूते ले आइए।	सैफ़ बोल रहा हूँ। सफ़ेद गाड़ी, आपके दरवाज़े पर। पानी और बंद जूते ले आइए।	सैझफ भोल रहा हूं सफेद गारी आपके दर्वाजे पर पानी और बन्द जुटे ले आये.
+hi	guide	d89e0133b3f2	26	0	जब ऊँटनी उठे तो पीछे झुकिए, और जब बैठे तब भी।	जब ऊँटनी उठे तो पीछे झुकिए, और जब बैठे तब भी।	जब उंटनी उठे तो पीछे जूक्ये और जब बैठे तभ भी.
+hi	coach	27e4f83879bd	25	0	अगली सड़क की सीमा 20 है। समय पर धीमे हों।	अगली सड़क की सीमा बीस है। समय पर धीमे हों।	अगली सरग की सीमा बीस है समें पर दीमे हो
+hi	coach	51e0c38288af	25	0	दाईं ओर की जगह में पीछे लेकर पार्क करें। रेखाओं के बीच रुकें और हैंडब्रेक पकड़े रखें।	दाईं ओर की जगह में पीछे लेकर पार्क करें। रेखाओं के बीच रुकें और हैंडब्रेक पकड़े रखें।	दाई ओर की जगाँ में पिछे लेकर पार्क करे रेखाव के भीछ रुके और हैंब्रेक पक्रे रके.
+hi	coach	52d5f68a87f1	25	0	अब सीमा 60 है। रफ़्तार घटाएँ।	अब सीमा साठ है। रफ़्तार घटाएँ।	अब सीमा साथ है रफ्तार गटाई
+hi	coach	6be14f1db64c	25	0	अब गोल चक्कर पर पाँचवाँ निकास लें।	अब गोल चक्कर पर पाँचवाँ निकास लें।	अब गोल चकर पर पांच्वा निकासले
+hi	coach	9358d0cf3cae	25	0	अगली सड़क की सीमा 30 है। समय पर धीमे हों।	अगली सड़क की सीमा तीस है। समय पर धीमे हों।	अगली सरग की सीमा तीस है, समें पर दीमे हो.
+hi	coach	d42137d79897	25	0	अब सीमा 30 है। रफ़्तार घटाएँ।	अब सीमा तीस है। रफ़्तार घटाएँ।	अब सीमा तीस है रफ्तार गताई
+hi	coach	d76cb72220e5	25	0	सीट बेल्ट लगाएँ। शीशा देखें।	सीट बेल्ट लगाएँ। शीशा देखें।	शीट बेल्ट लगाय शीशा देखे.
+hi	flatmate	e7f5e0e481ee	25	0	उस पतली दीवार के पीछे तुम्हारा अलार्म सुनाई देता था। यहाँ सिर्फ़ पानी।	उस पतली दीवार के पीछे तुम्हारा अलार्म सुनाई देता था। यहाँ सिर्फ़ पानी।	उस्पत्ली दिवार के पीछे तुमारा राडम सूनाई देता था यहां सर्फ पानी.
+hi	friend	3c2daaa03c71	25	0	घाटी में कोहरा। लो बीम, हाई बीम कभी नहीं। वह आँखें चौंधिया देती है।	घाटी में कोहरा। लो बीम, हाई बीम कभी नहीं। वह आँखें चौंधिया देती है।	गाती में कोहरा लो भीम, हाई भीम कभी नहीं, वहे आंके चूंदिया देती है.
+hi	friend	dd4309e426c6	25	0	यह रही चाबी। ग्रे Sunny, एक मालिक, ठंडा एसी।	यह रही चाबी। ग्रे सनी, एक मालिक, ठंडा एसी।	यहर ही चाभी ग्रिस्सनी एक मालिक ठ्दाएसी
+hi	guide	f710e6cba47e	25	0	बढ़िया। अब टायर का पैर बड़ा हो गया। वापसी की सड़क से पहले फिर भरेंगे।	बढ़िया। अब टायर का पैर बड़ा हो गया। वापसी की सड़क से पहले फिर भरेंगे।	बर ही आब टायर का पैर बडा हो गया वाप्सिकी सरक से पहले फिर बहरेंगे
+hi	tour	bb78f2994c1e	25	0	यह अल फ़हीदी है। छतों पर बनी चौकोर मीनारें हवा की मीनारें हैं। वे नीचे के कमरों को ठंडा रखती थीं।	यह अल फ़हीदी है। छतों पर बनी चौकोर मीनारें हवा की मीनारें हैं। वे नीचे के कमरों को ठंडा रखती थीं।	यह आल पहीदी है, चतो पर बनी चोकोर मिनारे हवाकी मिनारे है, वे नीचे के कमरो को तन्डा रकती थी.
+hi	tour	da5e305df94e	25	0	भविष्य का संग्रहालय। छल्ले पर बनी लकीरें अरबी लिखावट हैं और वही इसकी खिड़कियाँ हैं।	भविष्य का संग्रहालय। छल्ले पर बनी लकीरें अरबी लिखावट हैं और वही इसकी खिड़कियाँ हैं।	बवविश्यका संग्रहालाय चल्ले पर बनी लकीरे अरभी लिखाववत है और वही इसकी किरक्या है
+hi	coach	2aa4d353702c	24	0	अब दाएँ ओर निकास लें।	अब दाएँ ओर निकास लें।	अब दाई ओर निकास ले
+hi	coach	3ece31909984	24	0	अगली सड़क की सीमा 50 है। समय पर धीमे हों।	अगली सड़क की सीमा पचास है। समय पर धीमे हों।	अगली सरग की सीमा पचास है समें पर दीमे हो
+hi	coach	7cf92153627b	24	0	अगली सड़क की सीमा 140 है। समय पर धीमे हों।	अगली सड़क की सीमा एक सौ चालीस है। समय पर धीमे हों।	अगली सरडग की सीमा एक सो चालीस है समें पर दीमे हो.
+hi	coach	9e9754622f35	24	0	आप सड़क से उतर गए हैं। धीमे हों और वापस आएँ।	आप सड़क से उतर गए हैं। धीमे हों और वापस आएँ।	आप सदक से उतर गय है, दीमे हो और वापस आए.
+hi	coach	acc27c11bdcb	24	0	ट्रैफ़िक की गति से चलें और जगह मिलने पर मिल जाएँ।	ट्रैफ़िक की गति से चलें और जगह मिलने पर मिल जाएँ।	त्रापिक की गती से चले और जगा हम मिलने पर मिलजाए.
+hi	coach	bf14fe03fad3	24	0	आराम से मोड़ें। पहले देखें, फिर बढ़ें।	आराम से मोड़ें। पहले देखें, फिर बढ़ें।	आराम से मोडे पहली देखे फिर बडे.
+hi	coach	eb613474c833	24	0	अब सीमा 100 है। रफ़्तार घटाएँ।	अब सीमा एक सौ है। रफ़्तार घटाएँ।	अब सीमा एक सो है रफ्तार गताए.
+hi	coach	f99e51594957	24	0	अब हल्का दाएँ मुड़ें।	अब हल्का दाएँ मुड़ें।	अब हल्का दाई मुडे
+hi	driver	d6f76d9596a5	24	0	दुबई में तीन चीज़ें बताते हैं: एग्ज़िट, लेन, बिल्डिंग।	दुबई में तीन चीज़ें बताते हैं: एग्ज़िट, लेन, बिल्डिंग।	दूबी में 3 चीजे बताते है एक्जिट लेन बिल्रिंग
+hi	flatmate	ba34a8f0fdd1	24	0	मेरा पेट बाएँ गया, हम दाएँ।	मेरा पेट बाएँ गया, हम दाएँ।	मेरा पेट बाई गया हम दाई
+hi	friend	51ac0e5f0a2f	24	0	{name}! आज दुबई में पूरा एक साल। कहाँ हो?	आज दुबई में पूरा एक साल। कहाँ हो?	आज दॉभी में पुरा एक साल कहा हो
+hi	friend	cc8615414a09	24	0	मेरा एक साथी अपनी Sunny बेच रहा है। ग्रे, 96,000 किमी, 7,000 दिरहम। ईमानदार गाड़ी।	मेरा एक साथी अपनी सनी बेच रहा है। ग्रे, छियानवे हज़ार किलोमीटर, सात हज़ार दिरहम। ईमानदार गाड़ी।	मेरा एक सात्ती अपनी सनी भेछ रहा है गरे च्यामबे हाजार किलोमीतर सात हाजार दिरहम इमान्दार गाडी
+hi	instructor	f25496cde86d	24	0	लो बीम जलाओ। रात में आधा दिखता है, इसलिए दूरी दुगनी।	लो बीम जलाओ। रात में आधा दिखता है, इसलिए दूरी दुगनी।	लो भीम जलाओ रात मे आदह दिकता है, इसलिये दूरी दूगनी.
+hi	tour	01f210aa39b5	24	0	ऐन दुबई, ब्लूवॉटर्स का बड़ा पहिया। सैर यहाँ पूरी होती है।	ऐन दुबई, ब्लूवॉटर्स का बड़ा पहिया। सैर यहाँ पूरी होती है।	अन दूभी ब्लुवाटर्स का बड़ा पहया सेर यहां पूरी होती है
+hi	agent	24c7408430b8	23	0	किराये का कॉन्ट्रैक्ट, एक साल। रजिस्ट्रेशन के 220 दिरहम।	किराये का कॉन्ट्रैक्ट, एक साल। रजिस्ट्रेशन के दो सौ बीस दिरहम।	किराये का कोंत्रیکٹ एक साल रजिस्टरेशन के 220 दिरहम
+hi	coach	29cb5a6606c5	23	0	अब सीमा 70 है। रफ़्तार घटाएँ।	अब सीमा सत्तर है। रफ़्तार घटाएँ।	अब सीमा सत्तर है रफ्तार गदाई
+hi	coach	4f5d91aac6af	23	0	यहाँ यू-टर्न मना है। अगले कट से मुड़ें।	यहाँ यू-टर्न मना है। अगले कट से मुड़ें।	यहां यूटरन मना है अगले कच्से मुडे
+hi	coach	59236b1f29c0	23	0	अब सीमा 90 है। रफ़्तार घटाएँ।	अब सीमा नब्बे है। रफ़्तार घटाएँ।	अप सीमा नब्बे है रफ्तार गटाई
+hi	coach	aedf0afeb9e7	23	0	अब सीमा 80 है। रफ़्तार घटाएँ।	अब सीमा अस्सी है। रफ़्तार घटाएँ।	अब सीमा अस्सी है रफ्तार गठाई
+hi	coach	dd1f241a99ab	23	0	अब सीमा 140 है। रफ़्तार घटाएँ।	अब सीमा एक सौ चालीस है। रफ़्तार घटाएँ।	अब सीमा एक सो चालीस है रफ्तार गताई
+hi	examiner	90db9acc2f85	23	0	जहाँ सुरक्षित हो वहाँ रोकिए, फिर इंजन बंद कीजिए।	जहाँ सुरक्षित हो वहाँ रोकिए, फिर इंजन बंद कीजिए।	जहाई सुरक्षित हो वहा रोके फिर इंजन बन्द कीजे
+hi	guide	ec4504b6cb94	23	0	हाथ अंदर डालिए। ऊपर गर्म, नीचे ठंडी। रेगिस्तान रात की तैयारी करता है।	हाथ अंदर डालिए। ऊपर गर्म, नीचे ठंडी। रेगिस्तान रात की तैयारी करता है।	हात अंदर डालिये, उपर गर्म, नीछे ठन्दी, रेगिस्टान राद की तेयारी करता है.
+hi	instructor	660356cdb9f1	23	0	पाँच काम: पैरेलल, गैराज, तिरछी पार्किंग, चढ़ाई और अचानक ब्रेक।	पाँच काम: पैरेलल, गैराज, तिरछी पार्किंग, चढ़ाई और अचानक ब्रेक।	पाचकाम पेरेलल, गेराज तिर्छी पारकिँ, चरहाई और अचानक प्रेक.
+hi	instructor	9ba296976306	23	0	आज मैं कुछ नहीं कहूँगी। ऐसे चलाओ जैसे मैं परीक्षक हूँ।	आज मैं कुछ नहीं कहूँगी। ऐसे चलाओ जैसे मैं परीक्षक हूँ।	आज में कुछ नहीं कहंगी, आजे चलाओ जैसे मैं परिक्षक हो.
+hi	tour	d952d9ba0a7f	23	0	देरा का घंटाघर। कई साल तक यह गोल चक्कर शहर का दरवाज़ा था।	देरा का घंटाघर। कई साल तक यह गोल चक्कर शहर का दरवाज़ा था।	देरा का गंता गर कैई साल तक यहे गोल चकर शहर का दर्वाजा था.
+hi	clerk	f75af32dd332	22	0	बहुत सूखी हैं। थोड़ी क्रीम, फिर एक बार और।	बहुत सूखी हैं। थोड़ी क्रीम, फिर एक बार और।	बहुट सुकी है, फोडी क्रीम फिर एक बार और.
+hi	coach	8aca669f0cef	22	0	रुकें। देखें कि सब सुरक्षित हैं।	रुकें। देखें कि सब सुरक्षित हैं।	रूकें देखें की सब सुरक्षिद है
+hi	coach	a60c185f4ffc	22	0	अब सीमा 40 है। रफ़्तार घटाएँ।	अब सीमा चालीस है। रफ़्तार घटाएँ।	अब सीमा 40 है रफ्तार गटाई
+hi	coach	bf6a4188aa42	22	0	एक्सीलेटर दबाएँ, फिर हैंडब्रेक छोड़ें।	एक्सीलेटर दबाएँ, फिर हैंडब्रेक छोड़ें।	अग्सी लेटर दबाई फिर हैंब्रेक छोडे.
+hi	coach	c28be90d6bc0	22	0	यहाँ न रुकें। किसी सुरक्षित जगह तक आगे बढ़ें।	यहाँ न रुकें। किसी सुरक्षित जगह तक आगे बढ़ें।	यहान ना रुके किसी सुरक्शित जगह तक आगे बड़े.
+hi	guide	35a4e0dfd740	22	0	अब दरवाज़े के ऊपर वाला हैंडल पकड़ें, ड्राइवर को नहीं।	अब दरवाज़े के ऊपर वाला हैंडल पकड़ें, ड्राइवर को नहीं।	अब दर्वाजे के उपर वाला हेंडल पक्रे द्राईवर को नहीं
+hi	hr	b1b735153fce	22	0	फव्वारे के पास बहुत लोग पैदल हैं। धीरे चलिए, हर क्रॉसिंग पर दोनों ओर देखिए।	फव्वारे के पास बहुत लोग पैदल हैं। धीरे चलिए, हर क्रॉसिंग पर दोनों ओर देखिए।	पवारे के पास बहुत लोग पैदल हैं, दिरे चलिये, हर क्रोसिंग पर दोनो और देखिये.
+hi	instructor	820b7aced86d	22	0	मैं सलमा। बंद यार्ड है, ब्रेक मेरे पास भी है। सड़क के लिए परमिट चाहिए।	मैं सलमा। बंद यार्ड है, ब्रेक मेरे पास भी है। सड़क के लिए परमिट चाहिए।	मैं सल्मा बन्द्यार है, ब्रेक मेरे पास भी है, सरदक के लिए परमिच चाहिए.
+hi	instructor	e21158aee392	22	0	अब सड़क। बेल्ट, शीशे, इंडिकेटर। यहाँ गाड़ी दाईं तरफ़ चलती है।	अब सड़क। बेल्ट, शीशे, इंडिकेटर। यहाँ गाड़ी दाईं तरफ़ चलती है।	अप सदक भेल्ट, शीषे, इंडिकेटर यहां गाडी डाईं तरफ जलती है.
+hi	coach	4afd97c84b8c	21	0	अगली सड़क की सीमा 90 है। समय पर धीमे हों।	अगली सड़क की सीमा नब्बे है। समय पर धीमे हों।	अगली सरग की सीमा नबबे है समय पर दीमे हो
+hi	coach	7d9c1531d32e	21	0	सुरक्षित होने पर 3 लेन दाईं ओर जाएँ।	सुरक्षित होने पर तीन लेन दाईं ओर जाएँ।	सुरक्षित होने पर 3 लें डाई और जाए.
+hi	coach	bf84af3e2d54	21	0	पीला बॉक्स खाली रखें। आगे जगह हो तभी जाएँ।	पीला बॉक्स खाली रखें। आगे जगह हो तभी जाएँ।	पीला बोट्स खाली रखे आगे जगह हू तभी जाए.
+hi	flatmate	25d82db825eb	21	0	ऊपर देखो। हर जलती खिड़की में कोई अब भी बर्तन धो रहा है।	ऊपर देखो। हर जलती खिड़की में कोई अब भी बर्तन धो रहा है।	उपर देख हो, हर जलती किरकी में कोई अभी बरतन दो रहा है.
+hi	flatmate	a7398c57176b	21	0	मेरी ऊँटनी मुड़कर देख रही है। शायद रोटी पसंद है।	मेरी ऊँटनी मुड़कर देख रही है। शायद रोटी पसंद है।	मेरी उंछनी मुरकर देक्रही है, शायद रोटी पसंद है.
+hi	flatmate	c1b8395df9fe	21	0	मेरी रोटी काग़ज़ के थैले में है। ऊँट भी सुरक्षित।	मेरी रोटी काग़ज़ के थैले में है। ऊँट भी सुरक्षित।	मेरी रोटी कागज के ठहले में है, उंट भी सुरक्षेट.
+hi	friend	3cdf8e08852d	21	0	और यह JVC वाला: नया, शांत, पार्किंग के साथ। पर महँगा।	और यह जे वी सी वाला: नया, शांत, पार्किंग के साथ। पर महँगा।	और यहे जेवीसी वाला नया शान्त पारकिंके साथ परमहन्गा
+hi	friend	3f80eb1bf6c3	21	0	बीस मंज़िल ऊपर। गिलास में आम का जूस, नीचे पूरा शहर।	बीस मंज़िल ऊपर। गिलास में आम का जूस, नीचे पूरा शहर।	20 मनदिल उपर गिलास में आम का जूस नीचे पूरा शहर.
+hi	friend	af109ec9aac1	21	0	वह दूसरी थी। पहली का दरवाज़ा टेप का बना था।	वह दूसरी थी। पहली का दरवाज़ा टेप का बना था।	वहे दूस्री फी पहली का दर्वाजा तेप का बना था.
+hi	guide	b7c65fba1e75	21	0	इसे रोटी नहीं। काठी पकड़िए, रस्सी नहीं, और रास्ता इसे ढूँढने दीजिए।	इसे रोटी नहीं। काठी पकड़िए, रस्सी नहीं, और रास्ता इसे ढूँढने दीजिए।	इसे रोटी नहीं काथी पक्रिये रस्सी नहीं और रास्ता इसे दूंदने दीजिये.
+hi	hr	307f1a37b617	21	0	{name}? मैं लीना, HR से। Noor Freight में स्वागत है।	मैं लीना, एच आर से। नूर फ़्रेट में स्वागत है।	मेलीना एचार से नूर्फ्रेट में सवागत है.
+hi	hr	82e5152e82d2	21	0	यहाँ। आगे मेडिकल टेस्ट और फ़िंगरप्रिंट, वीज़ा और Emirates ID के लिए।	यहाँ। आगे मेडिकल टेस्ट और फ़िंगरप्रिंट, वीज़ा और एमिरेट्स आई डी के लिए।	यहां आगे मेटिकल तेस्ट और फिंगर प्रिंट, वीजा और ठ्रेज़ आईदी के लिए.
+hi	instructor	57160f1af89e	21	0	निकलने से पहले दायाँ इंडिकेटर। लोग गाड़ी पढ़ते हैं, मन नहीं।	निकलने से पहले दायाँ इंडिकेटर। लोग गाड़ी पढ़ते हैं, मन नहीं।	निकलने से पहली डाया अंदिकेटर लोग गारी परते है, मन नहीं.
+hi	tour	5ea2bf3da26b	21	0	द ओपस। काँच का घन जिसके बीच में खाली जगह है। इसे ज़ाहा हदीद ने बनाया।	द ओपस। काँच का घन जिसके बीच में खाली जगह है। इसे ज़ाहा हदीद ने बनाया।	दा अपस, काचका गन जिसके भीछ में खाली जगा है, इसे जाह, हदीद ने बनाया.
+hi	tour	c32b28333a91	21	0	बुर्ज अल अरब अपने ही द्वीप पर है। मरम्मत के लिए बंद है, इसलिए हम इसे सड़क से देखते हैं।	बुर्ज अल अरब अपने ही द्वीप पर है। मरम्मत के लिए बंद है, इसलिए हम इसे सड़क से देखते हैं।	बूर्ज आल आरब अपने ही दूईप पर है, मरम्मत के लिए बन्द है, इसलिये हम इसे सरक से देकते हैं.
+hi	tour	e36509485952	21	0	दुबई मरीना। इमारतों के बीच का पानी लोगों की खोदी हुई नहर है, लगभग तीन किलोमीटर लंबी।	दुबई मरीना। इमारतों के बीच का पानी लोगों की खोदी हुई नहर है, लगभग तीन किलोमीटर लंबी।	दूभी मरीना इमार्तो के भीच का पानी लोगों की खोदि हूँई नहर है लग भग 3 किलो मीटर लंबी.
+hi	clerk	6437e19d7409	20	0	आपका वीज़ा सिस्टम में है। एक पल, आपका कार्ड यहीं है।	आपका वीज़ा सिस्टम में है। एक पल, आपका कार्ड यहीं है।	अपका वीजा सिस्तम में है, एक पल अपका कार यही है.
+hi	coach	05d12c862816	20	0	अब गोल चक्कर पर चौथा निकास लें।	अब गोल चक्कर पर चौथा निकास लें।	अब गोल चकर पर चोथा निकास ले
+hi	coach	61c36c35fd97	20	0	सुरक्षित होने पर 2 लेन दाईं ओर जाएँ।	सुरक्षित होने पर दो लेन दाईं ओर जाएँ।	सुरक्षित होने पर दोलें डाईन और जाए.
+hi	coach	883e5ae80b37	20	0	आगे गोल चक्कर है। धीमे हों और बाईं ओर वालों को रास्ता दें।	आगे गोल चक्कर है। धीमे हों और बाईं ओर वालों को रास्ता दें।	आगे गोल चकर है, दीमे हो और बाईन ओर वालो को रास्ता दे.
+hi	coach	c106319f4590	20	0	किनारे पर सिर्फ़ आपात स्थिति में रुकें। हैज़र्ड लाइट चालू करें।	किनारे पर सिर्फ़ आपात स्थिति में रुकें। हैज़र्ड लाइट चालू करें।	किनारी پर सर्फ आपाथ स्थिती में रुके, हैजर्द लाइट चालू करे.
+hi	coach	e0b3f961d5cb	20	0	सुरक्षित होने पर एक लेन दाईं ओर जाएँ।	सुरक्षित होने पर एक लेन दाईं ओर जाएँ।	सुरक्षित होने पर एक लें डाईन और जाए.
+hi	examiner	e5c698fdb22e	20	0	शहर का छोटा रास्ता। 75 या ज़्यादा अंक। एक ख़तरनाक ग़लती और टेस्ट ख़त्म।	शहर का छोटा रास्ता। पचहत्तर या ज़्यादा अंक। एक ख़तरनाक ग़लती और टेस्ट ख़त्म।	शहर का चोटा रास्ता, पच्ठटर या जियादा अंक, एक हतरनाक गलती और टेस्ठ अत्म.
+hi	friend	803bdd22a5aa	20	0	अर्जुन बोल रहा हूँ! Al Rigga का होटल, दस रातें कंपनी की।	अर्जुन बोल रहा हूँ! अल रिग्गा का होटल, दस रातें कंपनी की।	अर्जुन बोल रहा हूं आल्रिगा का होतल दस राते कमपनी की
+hi	hr	96de384a888a	20	0	एक तस्वीर दफ़्तर के लिए। गंभीर चेहरा रखिए, दीवार पर लगेगी।	एक तस्वीर दफ़्तर के लिए। गंभीर चेहरा रखिए, दीवार पर लगेगी।	एक तस्वीर डफ्तर के लिए गंबहीर चेहरा रख्ये दिवार पर लगेगी.
+hi	hr	bf2437a6d3bc	20	0	पहुँच गए। लिफ़्ट हर कार से तेज़ है, और उसमें कोई स्पीड कैमरा नहीं।	पहुँच गए। लिफ़्ट हर कार से तेज़ है, और उसमें कोई स्पीड कैमरा नहीं।	पहुटगगय लिफ्त हर कार से तेज हैं और उसमें कोई स्पीट केम्रा नहीं
+hi	tour	61bd42cd9880	20	0	अल शिंदग़ा वहाँ है जहाँ क्रीक समुद्र से मिलती है। शासक परिवार यहाँ रहता था।	अल शिंदग़ा वहाँ है जहाँ क्रीक समुद्र से मिलती है। शासक परिवार यहाँ रहता था।	आल शीन्गा वहा है, जहां क्रीक समवद्र से मिलती है शासक परवार यहां रहेता था.
+hi	tour	ab85746db10d	20	0	काइट बीच। तेज़ हवा वाले दिन सड़क से पतंगें दिखती हैं।	काइट बीच। तेज़ हवा वाले दिन सड़क से पतंगें दिखती हैं।	काइत भीछ तेज हवावाले दिन सरडख से पतंगे दिखती हैं
+hi	clerk	2525dc4754b9	19	0	सब हो गया। कार्ड वीज़ा के साथ आएगा।	सब हो गया। कार्ड वीज़ा के साथ आएगा।	सब हो गया कार वीजा के साथाएगा
+hi	clerk	fe02a4b381a0	19	0	इसे साथ रखिए। बैंक, सिम कार्ड, ड्राइविंग स्कूल: सब यही माँगते हैं।	इसे साथ रखिए। बैंक, सिम कार्ड, ड्राइविंग स्कूल: सब यही माँगते हैं।	इसे साथ रख्ये बैंक सिम्कार ड्रीविंग स्कूल सब यही माँगते है
+hi	coach	2d60b9aefc50	19	0	ठोस लाइन पार न करें।	ठोस लाइन पार न करें।	तोस लाइन पार नकरे
+hi	coach	3c8b12bacdc5	19	0	धीरे ऊपर जाएँ। सफेद रेखा के पास रुकें।	धीरे ऊपर जाएँ। सफेद रेखा के पास रुकें।	दीरे उपर जाए सफेद रेखा के पास रुके.
+hi	coach	6abdc7ad3150	19	0	सुरक्षित होने पर 4 लेन दाईं ओर जाएँ।	सुरक्षित होने पर चार लेन दाईं ओर जाएँ।	सुरक्षित होने पर चार लें डाई और जाए.
+hi	coach	7006f48bdad1	19	0	अब गोल चक्कर पर तीसरा निकास लें।	अब गोल चक्कर पर तीसरा निकास लें।	अब गोल चकर पर, तीस्रा निकास ले.
+hi	coach	75d650263b91	19	0	नया रास्ता मिल गया है। चलते रहें।	नया रास्ता मिल गया है। चलते रहें।	नया रास्ता मिल गया है, चलती रही.
+hi	coach	80f9db8a835c	19	0	लाल बत्ती पर लाइन से पहले रुकें।	लाल बत्ती पर लाइन से पहले रुकें।	लाल बद्ती पर लाईन से पहली रुके
+hi	coach	899a4546d680	19	0	सुरक्षित होने पर 4 लेन बाईं ओर जाएँ।	सुरक्षित होने पर चार लेन बाईं ओर जाएँ।	सुरक्शित होने पर चार लें बाई और जाए.
+hi	coach	f642900b2d53	19	0	अब लेन बदलने में देर हो गई है। शांत रहें और चलते रहें। हम नया रास्ता बना देंगे।	अब लेन बदलने में देर हो गई है। शांत रहें और चलते रहें। हम नया रास्ता बना देंगे।	अब लेन बदलनी में दीर हुगगगग, शाथ रहें और चलती रहें, हम नया रास्ता बना देंगे.
+hi	family	a724508096b1	19	0	तुम्हारे पास दरवाज़ा है, गाड़ी है, दोस्त है। अब मुझे चैन की नींद आएगी।	तुम्हारे पास दरवाज़ा है, गाड़ी है, दोस्त है। अब मुझे चैन की नींद आएगी।	तुमहारे पास दर्वाजा है, गारी है, दोस्त है, अब मुझे च्यान की नीदाएगी.
+hi	family	d8249d520261	19	0	{name}! खाना खाया? और यह सलमा कौन है?	खाना खाया? और यह सलमा कौन है?	खाना खाया और ये सल्मकोन है
+hi	family	e8476b0fe2a8	19	0	कल मैं घर लौट रही हूँ, {name}। देखने आई थी कि तुम ठीक हो या नहीं।	कल मैं घर लौट रही हूँ। देखने आई थी कि तुम ठीक हो या नहीं।	कल मैं गर लोट रही हूं, देखने आइ ती कि तुम छीक हो या नहीं?
+hi	flatmate	41bdcf510343	19	0	{name}, जोएल बोल रहा हूँ। इंस्पेक्टर आए थे। हमारी दीवार का परमिट नहीं है।	जोएल बोल रहा हूँ। इंस्पेक्टर आए थे। हमारी दीवार का परमिट नहीं है।	जोल बोल रहा हूं इंस्पेक्तर आये ते हमारी दिवार का परमिट नहीं है
+hi	guide	11ff10806c4d	19	0	अड्डे पर बैठी बाज़ ने पूरी दोपहर काम किया। अब वह आराम करेगी, और हम भी।	अड्डे पर बैठी बाज़ ने पूरी दोपहर काम किया। अब वह आराम करेगी, और हम भी।	अड़े पर भेछी भाजने पूरी दोपर काम किया अब वहा आराम करेगी और हम भी.
+hi	guide	31c4b94d7d4f	19	0	ऊपर रुकेंगे। दस मिनट में सूरज बोलेगा।	ऊपर रुकेंगे। दस मिनट में सूरज बोलेगा।	उपर रुकेंगे, दस मिन्नट में सूरज भोलेगा.
+hi	guide	a562be53201a	19	0	तीनों बेल्ट बाँधें। बेल्ट नहीं तो टीला नहीं।	तीनों बेल्ट बाँधें। बेल्ट नहीं तो टीला नहीं।	तीनो बेल्ट बान्दे बेल्ट नहीं तो टीला नहीं
+hi	hr	78ec72d4ffb9	19	0	मैं आपकी गाड़ी में ग़लत तरफ़ बैठ गई। हँसना मना है।	मैं आपकी गाड़ी में ग़लत तरफ़ बैठ गई। हँसना मना है।	मैं आपकी गारी में गलत तरफ बैट कै, हंसना मना है.
+hi	instructor	493a5c74aca3	19	0	सुना, थ्योरी पास हो गई। अब सड़क के तीर पढ़ो।	सुना, थ्योरी पास हो गई। अब सड़क के तीर पढ़ो।	सुना थ्योरी पास हो गई अप सरक के तीर पड हो.
+hi	coach	12b7ee929af7	18	0	आप उलटी दिशा में हैं। रुकें और सुरक्षित मुड़ें।	आप उलटी दिशा में हैं। रुकें और सुरक्षित मुड़ें।	आप उल्ती दिशा में है, रुके और सुरक्षित मुडे.
+hi	coach	209f7c9c7eb0	18	0	धीरे से सीध में आएँ और लाइनों के अंदर रहें।	धीरे से सीध में आएँ और लाइनों के अंदर रहें।	दीरे से सीद में आए और लाईनो के अंदर रहें
+hi	coach	2ef7d3aa859c	18	0	पीछे चलने के लिए रुकें और B दबाएँ। फिर दाएँ ट्रिगर से गाड़ी पीछे चलेगी। आगे के लिए B फिर दबाएँ।	पीछे चलने के लिए रुकें और बी दबाएँ। फिर दाएँ ट्रिगर से गाड़ी पीछे चलेगी। आगे के लिए बी फिर दबाएँ।	पीचे चलने के लिए रुके और भी दबाए फिर दाए त्रगर से गारी पीचे चलेगी आगे के लिए भी फिर दबाए.
+hi	coach	54bd314e1f66	18	0	क्रॉसिंग पर पैदल लोगों को पहले जाने दें।	क्रॉसिंग पर पैदल लोगों को पहले जाने दें।	क्रोस्सिंग पर पैदल लोगों को पहली जाने दे.
+hi	coach	626a08997195	18	0	आप कोहरे में बिना लाइट चला रहे हैं। लो बीम जलाएँ।	आप कोहरे में बिना लाइट चला रहे हैं। लो बीम जलाएँ।	आप को हरी में बिना लाइट चला रहे हैं, लो भीम चलाई.
+hi	coach	6f737e956d94	18	0	यह लेन बस और टैक्सी के लिए है। इससे निकलें।	यह लेन बस और टैक्सी के लिए है। इससे निकलें।	यहलेन बस और तक्सी के लिए है, इसे निकले.
+hi	coach	bae1366f3309	18	0	आगे सालिक टोल गेट है।	आगे सालिक टोल गेट है।	अगे सालिक तोल गेट है
+hi	family	02320dd513a5	18	0	{name}! कितना वज़न घट गया है! चार बैग: तीन में खाना है।	कितना वज़न घट गया है! चार बैग: तीन में खाना है।	कित्ना वदन गछ कया है, चार बैग तीन में खाना है.
+hi	family	7bdbce36315c	18	0	तुम्हारी ड्राइविंग तुम्हारे पिता जैसी है। धीमी। यह तारीफ़ है।	तुम्हारी ड्राइविंग तुम्हारे पिता जैसी है। धीमी। यह तारीफ़ है।	तुमहारी ड्रीविं तुमहारे पिता जैसी है, दीमी यह तारीफ है.
+hi	family	88c99aa8d7cd	18	0	{name}, जहाज़ उतर गया। सच में दुबई में बारिश?	जहाज़ उतर गया। सच में दुबई में बारिश?	जहाज उतर गया सच में दूभी में बारेश
+hi	flatmate	c5bf4dc7fe48	18	0	पानी पर बत्तियाँ दिख रही हैं। यहीं पार्क करो, ग्रिल की ख़ुशबू आ रही है।	पानी पर बत्तियाँ दिख रही हैं। यहीं पार्क करो, ग्रिल की ख़ुशबू आ रही है।	पानी पर बत्या दिक्रहे हैं यही पार्क करो ग्रिल की खुश्बू आरही है
+hi	friend	732ac553b149	18	0	गाड़ी तुम्हारे हाथ में है, तो आज गिलास में जूस। सीमा शून्य है, एक घूँट भी नहीं।	गाड़ी तुम्हारे हाथ में है, तो आज गिलास में जूस। सीमा शून्य है, एक घूँट भी नहीं।	गारी तमहरे हाथ में है, तो आज गिलास में जूस, सीमा शूने है एक गूंट पी नहीं.
+hi	friend	7f8e4f98243a	18	0	मेरी कार, तुम्हारा लाइसेंस, एक शाम। मेरी बच्ची पर खरोंच नहीं।	मेरी कार, तुम्हारा लाइसेंस, एक शाम। मेरी बच्ची पर खरोंच नहीं।	मेरी कार तुमहारा लासेंस एक शाम मेरी भच्छी पर करोज नहीं
+hi	guide	938ef3da398c	18	0	यह थैला भरकर लौटता है। ऊँट प्लास्टिक खा लेते हैं और मर जाते हैं।	यह थैला भरकर लौटता है। ऊँट प्लास्टिक खा लेते हैं और मर जाते हैं।	यह थहला बफरकर लोटता है, उंट पलास्टिक खालेते हैं और मर जाते हैं.
+hi	instructor	086f3a71536b	18	0	निकास आ रहा है। एक एक लेन करके दाईं ओर। अब टेस्ट का समय है।	निकास आ रहा है। एक एक लेन करके दाईं ओर। अब टेस्ट का समय है।	निकास आराहा है, एक एक लेन कर की दाईन ओर अप टेस्ट का समे है.
+hi	instructor	439ef9e31b28	18	0	थ्योरी तीन नियमों में। पहला: सीमा सीमा है, लक्ष्य नहीं।	थ्योरी तीन नियमों में। पहला: सीमा सीमा है, लक्ष्य नहीं।	त्योरी तीन नीमो में पहला सीमा सीमा है लक्ष नहीं.
+hi	instructor	750b38a058d5	18	0	शून्य अच्छी जगह है। बेल्ट, शीशे, इंडिकेटर। बैठिए, लीना।	शून्य अच्छी जगह है। बेल्ट, शीशे, इंडिकेटर। बैठिए, लीना।	शून्या अच्छी जगा है, बेल्ट, शीषे, इंडिकेटर बैठिये लीना.
+hi	tour	6733be1039cf	18	0	हम अल सीफ़ से शुरू करते हैं। क्रीक पर बनी इमारतें मूँगे के पत्थर और लकड़ी के पुराने घरों जैसी हैं।	हम अल सीफ़ से शुरू करते हैं। क्रीक पर बनी इमारतें मूँगे के पत्थर और लकड़ी के पुराने घरों जैसी हैं।	हम आल्सीव से शूरूकरते हैं. क्रीक पर बनी इमारते मुंगे के पत्धर और लक्री के पुराने गरो जैसी हैं.
+hi	tour	99ce05b5e253	18	0	जुमैरा मस्जिद, सफ़ेद पत्थर और दो मीनारें। यहाँ से हम तट के साथ चलते हैं।	जुमैरा मस्जिद, सफ़ेद पत्थर और दो मीनारें। यहाँ से हम तट के साथ चलते हैं।	जुमेरा मस्छिद, सपेद पत्ठर, और दो मिनारे यहां से हम तट्के साथ चलते हैं.
+hi	clerk	23a49cccaaac	17	0	सीना प्लेट से लगाइए, ठोड़ी ऊपर।	सीना प्लेट से लगाइए, ठोड़ी ऊपर।	सीना प्लेट से लगा ए तोडी उपर.
+hi	coach	1aaa81a3e081	17	0	दायाँ इंडिकेटर दें। जगह से आगे जाकर रुकें।	दायाँ इंडिकेटर दें। जगह से आगे जाकर रुकें।	दाया इंडिकेटर दे जगहा से आगे जाकर रुके.
+hi	coach	1cd6957f0c2d	17	0	सुरक्षित होने पर 2 लेन बाईं ओर जाएँ।	सुरक्षित होने पर दो लेन बाईं ओर जाएँ।	सुरक्षित होने पर दो लें बाईन और जाए.
+hi	coach	c319635d98cc	17	0	लेन बदलने से पहले शीशे देखें।	लेन बदलने से पहले शीशे देखें।	लेन बड़ने से पहले शीषे देखें
+hi	coach	dccfbfbf38bc	17	0	सुरक्षित होने पर 3 लेन बाईं ओर जाएँ।	सुरक्षित होने पर तीन लेन बाईं ओर जाएँ।	सुरक्षित होने पर 3 लें बाई और जाए.
+hi	examiner	f0bd3f52b94b	17	0	पास। हर दिन वैसे चलाइए जैसे आज चलाया।	पास। हर दिन वैसे चलाइए जैसे आज चलाया।	पास रर दिन वैसे चलाये जैसे आज चलाया
+hi	flatmate	227b258fead0	17	0	मैं जोएल, Cebu से। इस दीवार के पीछे सोता हूँ। दीवार पतली है, माफ़ करना।	मैं जोएल, सेबू से। इस दीवार के पीछे सोता हूँ। दीवार पतली है, माफ़ करना।	मैं जो इल सेबू से इस दिवार के पीछे सोता हूं दिवार पत्ली है माप करना
+hi	flatmate	85cf8de17aeb	17	0	एक तस्वीर मेरी माँ के लिए। उन्हें लगता है मैं बेकरी में रहता हूँ।	एक तस्वीर मेरी माँ के लिए। उन्हें लगता है मैं बेकरी में रहता हूँ।	अग तस्वीर मेरी मां के लिए उनहे लगता है मैं बेक्री में रहता हूं
+hi	friend	27f42ce2de39	17	0	आ ही गए। पहले खिड़की देखो, फिर क़ीमतें।	आ ही गए। पहले खिड़की देखो, फिर क़ीमतें।	आही गए पहले किरकी देखो फिर कीमते.
+hi	friend	43adf5008255	17	0	तुम्हारे दफ़्तर की लीना भी वहाँ है। वह नाचती है। मैंने कुछ नहीं कहा।	तुम्हारे दफ़्तर की लीना भी वहाँ है। वह नाचती है। मैंने कुछ नहीं कहा।	तुम्हारे दव्टर की लीना भी वहां है, वहां नाच्ती है, मैंने कुछ नहीं कहा.
+hi	friend	8ccb42226f1e	17	0	सीट पर कुछ मत छोड़ना। इस गर्मी में लिपस्टिक भी सूप बन जाती है।	सीट पर कुछ मत छोड़ना। इस गर्मी में लिपस्टिक भी सूप बन जाती है।	चीट पर कुछ मच चोरना इस गर्मी में लिपस्तिक भी सुप बन जाती है
+hi	guide	ae4d20e75cc2	17	0	रोशनी। जिस टीले की छाया न हो, वही धोखा देता है।	रोशनी। जिस टीले की छाया न हो, वही धोखा देता है।	रोशनी जिस टीले की च्याना हो, वही दोखा देता है.
+hi	hr	c7eeb67920e0	17	0	छह महीने। आज से तनख़्वाह 10,000 दिरहम। और 3,000 दिरहम का बोनस।	छह महीने। आज से तनख़्वाह दस हज़ार दिरहम। और तीन हज़ार दिरहम का बोनस।	6 महीने आज से तंग्वाह दस हसार दिरहम और तीन हसार दिरहम का बोनस.
+hi	hr	dfd747b1cf1a	17	0	और आख़िरी पंक्ति में लिखा है कि कौन घर कैसे जाएगा। चाबी और जाम कभी साथ नहीं।	और आख़िरी पंक्ति में लिखा है कि कौन घर कैसे जाएगा। चाबी और जाम कभी साथ नहीं।	और आहेरी पंक्ती में लिखा है कोन गर कैसे जाएगा? चाभी और जाम कभी साथ नहीं
+hi	clerk	2d200361e6ff	16	0	साफ़ है। नतीजा: काम के लिए फ़िट। यह कंपनी को जाएगा।	साफ़ है। नतीजा: काम के लिए फ़िट। यह कंपनी को जाएगा।	साफ हैं नतीजा काम के लिए पिट यह कम्पनी को जाएगा.
+hi	coach	577e35bdb254	16	0	ढलान पर सफेद रेखा से पहले रुकें। हैंडब्रेक पकड़ें, फिर पीछे लुढ़के बिना चलें।	ढलान पर सफेद रेखा से पहले रुकें। हैंडब्रेक पकड़ें, फिर पीछे लुढ़के बिना चलें।	दलान पर सफेद रेखा से पहले रुके, हैंब्रेक पक्रे, फिर पीछे लुडके बिना चले.
+hi	coach	81ba88ec0127	16	0	पीछे चलने के लिए रुकें और पैडल के पास माइनस दबाएँ जब तक गियर R न दिखे।	पीछे चलने के लिए रुकें और पैडल के पास माइनस दबाएँ जब तक गियर आर न दिखे।	पीछे चलने के लिए रुके और पेरल के पास माझनस दबाई जब तक गेर आर नदिखे.
+hi	coach	94af4b28d43e	16	0	अब सीमा 50 है। रफ़्तार घटाएँ।	अब सीमा पचास है। रफ़्तार घटाएँ।	अब सीमा पचास है रफ्तार गटाए
+hi	coach	b2c69098fca8	16	0	अब गोल चक्कर पर पहला निकास लें।	अब गोल चक्कर पर पहला निकास लें।	अब गोल चकर पर पहला निकास ले
+hi	coach	bf3d9fa1a872	16	0	पीछे चलने के लिए रुकें और पैडल के पास R दबाएँ। फिर एक्सेलरेटर से गाड़ी पीछे चलेगी। D से फिर आगे।	पीछे चलने के लिए रुकें और पैडल के पास आर दबाएँ। फिर एक्सेलरेटर से गाड़ी पीछे चलेगी। डी से फिर आगे।	पीछे चलने के लिए रूके और पैरल के पास आर दबाए फिर एक से लिटर से गारी पीछे चलेगी दी से फिर आगे.
+hi	examiner	bca34d4f3c24	16	0	{name}? मैं यूसुफ़, आपका परीक्षक। इस गेम में यह RTA का आधिकारिक टेस्ट नहीं है।	मैं यूसुफ़, आपका परीक्षक। इस गेम में यह आर टी ए का आधिकारिक टेस्ट नहीं है।	मैं यूसोफ आपका परीक्षक इस गेम में यहे अर्टी एका अदिकारिक टेस्त नहीं है
+hi	flatmate	24387d6b77a4	16	0	मेरा लैंप रख लो। नए शहर की पहली रात बहुत अंधेरी होती है।	मेरा लैंप रख लो। नए शहर की पहली रात बहुत अंधेरी होती है।	मेरा लंप रख लो नाई शहर की पहली राद बहुत अंदेरी होती है
+hi	instructor	dfb78349a43b	16	0	पहले से धीमे हो जाओ। जो चक्कर के अंदर है, वह पहले जाता है।	पहले से धीमे हो जाओ। जो चक्कर के अंदर है, वह पहले जाता है।	पहले सी दीमे हो जाओ, जो चकर के अंदर है, वह पहली जाता है.
+hi	tour	3de5eef75537	16	0	पाम के सिरे पर अटलांटिस है। हिलाल वाली सड़क उसके पीछे से जाती है।	पाम के सिरे पर अटलांटिस है। हिलाल वाली सड़क उसके पीछे से जाती है।	पाम के सिरे पर अतलान्तिस है, हिलाल वाली सरक उसके पीचे से जाती है.
+hi	tour	900ca93da30f	16	0	बुर्ज ख़लीफ़ा। ऊपर जाते हुए इमारत घुमावदार ढंग से पतली होती है। ऊपर देखने से पहले गाड़ी रोकें।	बुर्ज ख़लीफ़ा। ऊपर जाते हुए इमारत घुमावदार ढंग से पतली होती है। ऊपर देखने से पहले गाड़ी रोकें।	बूर्ज खलीपा उपर जाते हुए इमारत गुमाव्दार दंग से पतली होती है उपर देखने से पहले गारी रोके
+hi	coach	537c55d5dc10	15	0	तीरों के साथ नीले बॉक्स तक चलाएँ। उसके अंदर रुकें।	तीरों के साथ नीले बॉक्स तक चलाएँ। उसके अंदर रुकें।	तीरोंके साथ नीले बाख्स तक चलाए उसके अंदर रुके.
+hi	flatmate	71001e250d9b	15	0	मेरे दादा ऐसी ही लकड़ी की नावें बनाते थे। कहते थे, नाव चरमराए नहीं तो सो रही है।	मेरे दादा ऐसी ही लकड़ी की नावें बनाते थे। कहते थे, नाव चरमराए नहीं तो सो रही है।	मेरे दादा आसी ही लक्री की नावे बनाते ते, कहते ते नाव चरम्राए नहीं तो सो रही है.
+hi	flatmate	d2f4f421b2c5	15	0	निकलने के लिए एक महीना है। डिपॉज़िट वापस मिलेगा।	निकलने के लिए एक महीना है। डिपॉज़िट वापस मिलेगा।	निकलने के लिए एक महीना है, दिपोजित वापस मलेगा.
+hi	friend	6959434c9a9f	15	0	वह रही इमारत। पार्किंग से पहले धीरे, ढलान खड़ी है।	वह रही इमारत। पार्किंग से पहले धीरे, ढलान खड़ी है।	वहरही इमारत पारकिंग से पहले दीरे दलान कडी है.
+hi	friend	96a9d9695048	15	0	सैफ़ हमें टीलों पर ले जाएगा। पहले वह टायरों की हवा कम करता है।	सैफ़ हमें टीलों पर ले जाएगा। पहले वह टायरों की हवा कम करता है।	सैझफ हमे टीलो पर लेजाएगा पहले वह टाईरो की हवाकम करता है
+hi	friend	f940ed3e2c79	15	0	रजिस्ट्रेशन और बीमा डैशबोर्ड के ख़ाने में हैं। अब यह तुम्हारी है।	रजिस्ट्रेशन और बीमा डैशबोर्ड के ख़ाने में हैं। अब यह तुम्हारी है।	रजिस्ट्रेशन और भीमा देश्पोर्ड के खाने में हैं अब यह तुमहारी है
+hi	guide	a100af613383	15	0	जो ड्राइवर पूछता है, वही लौटकर आता है। किसी भी शाम स्वागत है।	जो ड्राइवर पूछता है, वही लौटकर आता है। किसी भी शाम स्वागत है।	जो डरीवर पुछता है, वही लोटकर आता है, किसी भी शाम स्वागत है.
+hi	hr	5b0980343b0a	15	0	हम नीले पहर में ऊपर जाएँगे। सूरज जा चुका है और बत्तियाँ जाग रही हैं।	हम नीले पहर में ऊपर जाएँगे। सूरज जा चुका है और बत्तियाँ जाग रही हैं।	हम नीले पहर में उपर जाएंगे, सूरज जा चुका है और बत्या जाग रही है.
+hi	instructor	f85e50482168	15	0	पूरा रैंप इस्तेमाल करो। ट्रैफ़िक की रफ़्तार पकड़ो, फिर मिलो।	पूरा रैंप इस्तेमाल करो। ट्रैफ़िक की रफ़्तार पकड़ो, फिर मिलो।	पूरा रेंप इस्तेमाल करो, च्रैपिक की रफ्तार पक्रो फिर मिलो.
+hi	tour	05e7ebef01df	15	0	दुबई फ़्रेम। एक ओर पुराना शहर दिखता है, दूसरी ओर नया। हम नए शहर की ओर चलते हैं।	दुबई फ़्रेम। एक ओर पुराना शहर दिखता है, दूसरी ओर नया। हम नए शहर की ओर चलते हैं।	तुबी फ्रेम एक ओर पुराना शहर दिखता है, तुस्री ओर नया हम नय शहर की ओर चलते हैं.
+hi	coach	a231fd0e1583	14	0	पहले और धीरे ब्रेक लगाएँ।	पहले और धीरे ब्रेक लगाएँ।	पहले और दीरे ब्रेक लगाए.
+hi	family	58f87a8db561	14	0	एक शाम में पूरी दुनिया? अर्जुन की माँ ने तो बस आधी देखी।	एक शाम में पूरी दुनिया? अर्जुन की माँ ने तो बस आधी देखी।	एक शाम में पूरी दुनिया अजुन की माने तो बस आदी देकी.
+hi	friend	62b167fad997	14	0	शनिवार की रात। सब उन्हीं तीन सड़कों की तरफ़ जा रहे हैं।	शनिवार की रात। सब उन्हीं तीन सड़कों की तरफ़ जा रहे हैं।	शनिवार की रात सब उनही तीन सरको की तरफ जारहे हैं.
+hi	friend	a1c8bd90a521	14	0	धूप का चश्मा लगाओ। ढलता सूरज हर गली के आख़िर में बैठा है।	धूप का चश्मा लगाओ। ढलता सूरज हर गली के आख़िर में बैठा है।	दूप का चश्मा लगाओ दलता सुरज हर गली के आहिर में बैठा है.
+hi	guide	9cbbad12c550	14	0	बस दस मिनट चलेंगे। सुबह इसने लोगों को ढोया है, अब इसे खजूर चाहिए।	बस दस मिनट चलेंगे। सुबह इसने लोगों को ढोया है, अब इसे खजूर चाहिए।	बस दस मिन्नट चलेंगे सुभहा इसने लोगों को दोया है अब इसे खजूर चाहिए.
+hi	instructor	7954dc1b08d9	14	0	साफ़ लेन बदली। टेस्ट के लिए यही रखो।	साफ़ लेन बदली। टेस्ट के लिए यही रखो।	साफलेन बद्ली टेस्ट के लिए यही रख हो
+hi	coach	306a9315d45e	13	0	सुरक्षित होने पर एक लेन बाईं ओर जाएँ।	सुरक्षित होने पर एक लेन बाईं ओर जाएँ।	सुरक्षित होने पर एक लें बाईन ओर जाए.
+hi	coach	5bb2c55a1f79	13	0	अब चलना शुरू करें।	अब चलना शुरू करें।	अब चलना शुरूकरे
+hi	flatmate	0c170282e7f5	13	0	Marina की सड़कें पानी के चारों ओर एक तरफ़ा हैं। निकास छूटा तो सब कुछ दो बार दिखेगा।	मरीना की सड़कें पानी के चारों ओर एक तरफ़ा हैं। निकास छूटा तो सब कुछ दो बार दिखेगा।	मरीना की सरके पानी के चारों और एक तरफा हैं निकास छुटा तो सब कुछ तोब बार दिखेगा
+hi	friend	333cf851c46a	13	0	शुक्रवार, मेरे पुराने ड्राइविंग स्कूल का ओपन डे। तुम्हारी बारी, {name}।	शुक्रवार, मेरे पुराने ड्राइविंग स्कूल का ओपन डे। तुम्हारी बारी।	शुक्रवार मेरे पुराने द्राइविंग स्कूल का अपन दे तुमहारी भारी
+hi	friend	f1a136044784	13	0	आज दो स्टूडियो। Deira: सस्ता, पुराना, क्रीक के पास।	आज दो स्टूडियो। देरा: सस्ता, पुराना, क्रीक के पास।	आज दो स्टूरीो देरा सस्ता पुराना क्रीक के पास
+hi	guide	1e682a74e3ea	13	0	रोटी अच्छी बात है। रेत के पास दो गाड़ियाँ और हैं। हम कभी अकेले अंदर नहीं जाते।	रोटी अच्छी बात है। रेत के पास दो गाड़ियाँ और हैं। हम कभी अकेले अंदर नहीं जाते।	रोटी अच्छी बात है, रेट के पास दो गार्या और है. हम कभी अकेले अंदर नहीं जाते.
+hi	guide	f49f1692bada	13	0	इलायची वाला क़हवा। प्याला छोटा है, ताकि किसी को जल्दी न हो।	इलायची वाला क़हवा। प्याला छोटा है, ताकि किसी को जल्दी न हो।	इलाएजी वाला कहवा प्याला चोटा है ताकी किसी को जल्दी नहो
+hi	instructor	96595a1f2460	13	0	{name}। तुम्हारी कार पर कोई खरोंच नहीं। मैंने देख लिया।	तुम्हारी कार पर कोई खरोंच नहीं। मैंने देख लिया।	तुम्हारी कार पर कोई करोच नहीं मैंनी देख लिया
+hi	tour	0ba81a744056	13	0	वन ज़ाबील। ऊपर का लंबा पुल दोनों इमारतों को जोड़ता है और हाईवे के ऊपर से जाता है।	वन ज़ाबील। ऊपर का लंबा पुल दोनों इमारतों को जोड़ता है और हाईवे के ऊपर से जाता है।	वन जाभील उपर का लंबा पूल दोनो इमार्तों को जोडता है और हाईवेके उपर से जाता है
+hi	tour	d5bc618163c2	13	0	हम देरा पहुँच गए। गोल्ड सूक़ में केवल पैदल जाते हैं। वह दुकानों की पहली क़तार के पीछे है।	हम देरा पहुँच गए। गोल्ड सूक़ में केवल पैदल जाते हैं। वह दुकानों की पहली क़तार के पीछे है।	हम देरा पहुझगगाई, गोल्ड सुक में केवल पैडल जाते हैं, वह दुकानो की पहली कतार के पीछे हैं.
+hi	coach	0a127ba8c10d	12	0	लेन बदलने से पहले इंडिकेटर दें।	लेन बदलने से पहले इंडिकेटर दें।	लेन बदलने से पहले अंडिकेटर दे
+hi	coach	41bfcc044d1a	12	0	यहाँ लेन की जानकारी अनुमान है। शायद आपको एक लेन बाईं ओर जाना होगा। संकेत देखें।	यहाँ लेन की जानकारी अनुमान है। शायद आपको एक लेन बाईं ओर जाना होगा। संकेत देखें।	यहां लेन की जानकारी अनुमान है, शाएद आपको एक लेन बाईन और जाना होगा, संकेत देखे.
+hi	coach	b7faa7c05675	12	0	यहाँ लेन की जानकारी अनुमान है। शायद आपको 2 लेन दाईं ओर जाना होगा। संकेत देखें।	यहाँ लेन की जानकारी अनुमान है। शायद आपको दो लेन दाईं ओर जाना होगा। संकेत देखें।	यहां लेन की जानकारी अनुमान है, शायद आपको दो लेन ताईन और जाना होगा संकेत देखे.
+hi	coach	e4302394306b	12	0	सभी अभ्यास पूरे हुए।	सभी अभ्यास पूरे हुए।	सभी अभ्यास पूरे होए
+hi	examiner	ff25ce165743	12	0	तो बेल्ट, शीशे, और जब सुरक्षित हो तब चलिए।	तो बेल्ट, शीशे, और जब सुरक्षित हो तब चलिए।	तो बेल्ट, शीशे और जब सुरक्षिद हो तब चालीए.
+hi	family	d08fb1a6dd49	12	0	कुछ खाने के लिए रखो। ख़ाली पेट वाला ड्राइवर, ड्राइवर नहीं होता।	कुछ खाने के लिए रखो। ख़ाली पेट वाला ड्राइवर, ड्राइवर नहीं होता।	कुछ खाने के लिए रख हो, हाली पेट वाला ड्राईवर, ड्राईवर नहीं होता.
+hi	friend	033a9e91d0e8	12	0	वह पाल जैसी चीज़ एक होटल है। एक रात मेरी पहली गाड़ी से महँगी है।	वह पाल जैसी चीज़ एक होटल है। एक रात मेरी पहली गाड़ी से महँगी है।	वहपाल जैसी चीज एक होतल है, एक रात मेरी पहली गारी से महांगी है.
+hi	guide	1ea4bec933bd	12	0	बस हो जाए तो प्याला हिला दीजिए। नहीं तो सुबह तक भरते रहेंगे।	बस हो जाए तो प्याला हिला दीजिए। नहीं तो सुबह तक भरते रहेंगे।	बस हो जाये तो प्याला हिला दीजिये, नहीं तो सुबहा तक भरते रहेंगे.
+hi	guide	d1e9b05a429f	12	0	छोटे निशान दिख रहे हैं? लोमड़ी। हम अपनी लकीर पर रहते हैं, उसका घर नहीं छेड़ते।	छोटे निशान दिख रहे हैं? लोमड़ी। हम अपनी लकीर पर रहते हैं, उसका घर नहीं छेड़ते।	चोटे निशान दिख रहे हैं, लोमरी, हम अपनी लकीर पर रहते हैं, उसका गर नहीं चेरते.
+hi	hr	756430d31c18	12	0	यह तो टीचर की बोली है।	यह तो टीचर की बोली है।	यह तो टीटर की बोली है
+hi	hr	7daf352db037	12	0	मेरी एक दोस्त गाड़ी सीखना चाहती है। बाक़ी सोमवार को।	मेरी एक दोस्त गाड़ी सीखना चाहती है। बाक़ी सोमवार को।	मेरी एक दोस्त गारी सीखना चाहती है, बाकी सुम्वार को.
+hi	hr	8c175bde69e1	12	0	दफ़्तर में ऐसा फ़र्श कभी था ही नहीं। एक गाना और, फिर पानी, फिर घर।	दफ़्तर में ऐसा फ़र्श कभी था ही नहीं। एक गाना और, फिर पानी, फिर घर।	दफ्तर में आसा फर्ष कभी ताही नहीं एक गाना और फिर पानी फिर गर.
+hi	hr	967e054f5d63	12	0	महीने के 8,500 दिरहम। और आज 3,000 दिरहम, यहाँ की शुरुआत के लिए।	महीने के आठ हज़ार पाँच सौ दिरहम। और आज तीन हज़ार दिरहम, यहाँ की शुरुआत के लिए।	महीने के 8500 दिरहम और आज 3,000 दिरहम यहां की शुर्वात के लिए
+hi	instructor	c6d4b3ec8302	12	0	बाईं लेन आगे निकलने के लिए है। उसके बाद वापस दाईं ओर।	बाईं लेन आगे निकलने के लिए है। उसके बाद वापस दाईं ओर।	बाई लेन आगे निकलने किलिए है, उसके बाद वापस दाईन ओर.
+hi	tour	5e5f37470d74	12	0	अल फ़हीदी क़िला। शहर की सबसे पुरानी इमारत और उसका पहला संग्रहालय।	अल फ़हीदी क़िला। शहर की सबसे पुरानी इमारत और उसका पहला संग्रहालय।	आल पहीदी खिला शहर की सब से पुरानी इमारत और उसका पहला संग्रहाले
+hi	coach	2a6d3719f1ee	11	0	यहाँ लेन की जानकारी अनुमान है। शायद आपको 4 लेन दाईं ओर जाना होगा। संकेत देखें।	यहाँ लेन की जानकारी अनुमान है। शायद आपको चार लेन दाईं ओर जाना होगा। संकेत देखें।	यहां लेन की जान्कारी अनुमान है, शायद आपको चार लेन दाईन ओर जाना होगा, संकेत देखे.
+hi	coach	38863b4e2e79	11	0	यहाँ लेन की जानकारी अनुमान है। शायद आपको 2 लेन बाईं ओर जाना होगा। संकेत देखें।	यहाँ लेन की जानकारी अनुमान है। शायद आपको दो लेन बाईं ओर जाना होगा। संकेत देखें।	यहां लेन की जानकारी अनुमान है, शायद आपको दो लेन बाईन और जाना होगा, संकेत देखे.
+hi	coach	3ea74d20018f	11	0	यहाँ लेन की जानकारी अनुमान है। शायद आपको एक लेन दाईं ओर जाना होगा। संकेत देखें।	यहाँ लेन की जानकारी अनुमान है। शायद आपको एक लेन दाईं ओर जाना होगा। संकेत देखें।	यहां लेन की जानकारी अनुमान है, शायद आपको एक लेन दाईन और जाना होगा संकेत देखे.
+hi	coach	6a14e81e82f5	11	0	यहाँ लेन की जानकारी अनुमान है। शायद आपको 3 लेन बाईं ओर जाना होगा। संकेत देखें।	यहाँ लेन की जानकारी अनुमान है। शायद आपको तीन लेन बाईं ओर जाना होगा। संकेत देखें।	यहां लेन की जानकारी अनुमान है, शायद आपको तीन लेन बाईन ओर जाना होगा, संकेट देखे.
+hi	coach	9c5dfd520be8	11	0	यहाँ लेन की जानकारी अनुमान है। शायद आपको 4 लेन बाईं ओर जाना होगा। संकेत देखें।	यहाँ लेन की जानकारी अनुमान है। शायद आपको चार लेन बाईं ओर जाना होगा। संकेत देखें।	यहां लेन की जानकारी अनुमान है, शायद आपको चार लेन बाईन ओर जाना होगा, संकेट देखे.
+hi	coach	9d0f5e058216	11	0	यहाँ लेन की जानकारी अनुमान है। शायद आपको 3 लेन दाईं ओर जाना होगा। संकेत देखें।	यहाँ लेन की जानकारी अनुमान है। शायद आपको तीन लेन दाईं ओर जाना होगा। संकेत देखें।	यहां लेन की जानकारी अनुमान है, शायद आपको तीन लेन दाईन ओर जाना होगा, संकेट देखे.
+hi	coach	d120b64fb613	11	0	यह टक्कर दूसरे ड्राइवर की गलती थी। इसका असर आपके स्कोर पर नहीं होगा।	यह टक्कर दूसरे ड्राइवर की गलती थी। इसका असर आपके स्कोर पर नहीं होगा।	यह तक्कर दूस्रे ड्राईवर की गल्ती थी इसका असर आपके स्कोर पर नहीं होगा.
+hi	family	8b406038ae1b	11	0	जल्दी मत करना। मेरे पास चार बैग और बहुत समय है।	जल्दी मत करना। मेरे पास चार बैग और बहुत समय है।	जल्दी मत करना मेरे पास चार बेग और भहुत समय है
+hi	friend	749dc2669ef3	11	0	तुम्हारा भारतीय लाइसेंस यहाँ नहीं चलता। शुरू से शुरू।	तुम्हारा भारतीय लाइसेंस यहाँ नहीं चलता। शुरू से शुरू।	तुम्हारा भार्ती लाइसेंस यहान नहीं चलता शुरू से शुरू
+hi	friend	c8af03668b79	11	0	इन्होंने इसकी तालिका बनाई है। रंगों के साथ।	इन्होंने इसकी तालिका बनाई है। रंगों के साथ।	इनहोंने इसकी तालिका बनाई है रंगो के साथ
+hi	hr	37b37762158b	11	0	वह दोस्त मैं ही हूँ। शुक्रवार को मुझे अपने ड्राइविंग स्कूल ले चलिए।	वह दोस्त मैं ही हूँ। शुक्रवार को मुझे अपने ड्राइविंग स्कूल ले चलिए।	वह दोस्त मैही हूं, शुक्रवार को मुझे अपने द्राइविंग स्कूल ले चलीए.
+hi	hr	8fcceedf07a0	11	0	रोशनी की वह पतली लकीर मेरी मेट्रो है। नौ साल में उसे पूरा कभी नहीं देखा।	रोशनी की वह पतली लकीर मेरी मेट्रो है। नौ साल में उसे पूरा कभी नहीं देखा।	रोशनी की वहध पतली लकीर मेरी मेट्रो है, नोस साल में उसे पुरा कभी नहीं देखा.
+hi	hr	fd24a4611b6c	11	0	बार में ग्यारह तरह के जूस हैं। मेरी योजना: दस बजे आम, ग्यारह बजे पुदीना।	बार में ग्यारह तरह के जूस हैं। मेरी योजना: दस बजे आम, ग्यारह बजे पुदीना।	बार में ग्यारा तरह के जूस हैं मेरी योजना दस पचे आम ग्यारा बजे पुदीना
+hi	coach	b3f03a7f5dbe	10	0	रुकी गाड़ी में ब्रेक फिर से दबाकर थोड़ी देर पकड़ने से भी R लगता है।	रुकी गाड़ी में ब्रेक फिर से दबाकर थोड़ी देर पकड़ने से भी आर लगता है।	रूकी गारी में ब्रेक फिर से दबाकर थोडी देर पकरने से भी आर लकता है.
+hi	friend	64d3f18a0101	10	0	और पानी। यहाँ सूरज हम दोनों से ज़्यादा काम करता है।	और पानी। यहाँ सूरज हम दोनों से ज़्यादा काम करता है।	और पानी यहां सूरज हम दोनो से ज्यादा काम करता है.
+hi	guide	7f8764a0caf3	10	0	एक गाड़ी आगे, एक पीछे। पहली रास्ता देखती है, आख़िरी हमें गिनती है।	एक गाड़ी आगे, एक पीछे। पहली रास्ता देखती है, आख़िरी हमें गिनती है।	एक गारी आगे एक पीछे पहली रास्ता देकती है आखरी हमें गिनती है
+hi	instructor	08fb8bdf8fef	10	0	शीशा, इंडिकेटर, कंधे के ऊपर नज़र, फिर लेन। इसी क्रम में।	शीशा, इंडिकेटर, कंधे के ऊपर नज़र, फिर लेन। इसी क्रम में।	शीशा इंडिकेटर कंदे के उपर नजर फिर लेन इसीक्रम में
+hi	instructor	d4fb7bb41129	10	0	पीली बत्ती का मतलब: सुरक्षित हो तो रुको। तेज़ चलो, यह कभी नहीं।	पीली बत्ती का मतलब: सुरक्षित हो तो रुको। तेज़ चलो, यह कभी नहीं।	पीली बद्ति का मतलब सुरक्षित हो तो रुको, तेज चलो यहा कभी नहीं.
+hi	instructor	d9130dcfae9c	10	0	यहाँ पैदल लोग पहले जाते हैं। हमेशा।	यहाँ पैदल लोग पहले जाते हैं। हमेशा।	यहाँ पेदल लोग पहले जाते हैं हमेशा
+hi	coach	0146aaeec015	9	0	पीछे आपात वाहन है। किनारे होकर रास्ता दें।	पीछे आपात वाहन है। किनारे होकर रास्ता दें।	पीछे आपात वाहन है, किनारे होकर रास्ता दे.
+hi	coach	427bba76fa3c	9	0	यह लेन सड़क से बाहर जाती है। इसी सड़क पर रहना हो तो लेन बदलें।	यह लेन सड़क से बाहर जाती है। इसी सड़क पर रहना हो तो लेन बदलें।	यह लेन सड़क से बाहर जाती है, इसी सड़क पर रहना हो, तो लेन बडले.
+hi	flatmate	66195fbe9856	9	0	नाव आठ बजे निकलती है। मेरा काम चार बजे शुरू होता है, तो खाएँगे जल्दी और देखेंगे धीरे।	नाव आठ बजे निकलती है। मेरा काम चार बजे शुरू होता है, तो खाएँगे जल्दी और देखेंगे धीरे।	नाव आत बजे निकलती हैं मेरा काम चार बजे शुरू होता हैं तो खाएंगे जल्दी और देखेंगे दीरे.
+hi	friend	3d47a75de1be	9	0	साल भर पहले तुमने टैक्सी का ग़लत दरवाज़ा खोला था। पूरा एक साल!	साल भर पहले तुमने टैक्सी का ग़लत दरवाज़ा खोला था। पूरा एक साल!	साल बहर पहले तुमने टैक्सी का गलत दर्वाजा खोला था पूरा एक साल.
+hi	friend	620239f553a5	9	0	क़ानून कहता है 20,000 से 100,000 दिरहम, जेल, या दोनों। आम का जूस 25 का है।	क़ानून कहता है बीस हज़ार से एक लाख दिरहम, जेल, या दोनों। आम का जूस पच्चीस का है।	कानुन कहता है 20,000 से 1,00,000 दिरहम, जेल या दोनो आमक जूस 25 का है.
+hi	coach	846b205ca81d	8	0	यह लेन आपके रास्ते नहीं जाती। इसका तीर मानें।	यह लेन आपके रास्ते नहीं जाती। इसका तीर मानें।	यहलेन आपके रास्ते नहीं जाती, इसका तीर माने.
+hi	flatmate	cd7f518fe891	8	0	इस डेक पर सब मेरी रोटी खा रहे हैं, और किसी को पता नहीं। अच्छी शाम इसी को कहते हैं।	इस डेक पर सब मेरी रोटी खा रहे हैं, और किसी को पता नहीं। अच्छी शाम इसी को कहते हैं।	इस देक पर सब मेरी रोटी खार हैं और किसी को पता नहीं अच्छी शाम इसी को कहते हैं
+hi	friend	a966cac87a4e	8	0	मैं हर टीले पर चिल्लाया। और {name}? टायर के प्रेशर के सवाल।	मैं हर टीले पर चिल्लाया। और मेरे बगल में? टायर के प्रेशर के सवाल।	मैं हर तीले पर चिल्लाया और मेरे बगल में तायर के प्रेशर के सवाल.
+hi	friend	f676f86bc481	7	0	लीना, आज रात आप दफ़्तर में नहीं हैं।	लीना, आज रात आप दफ़्तर में नहीं हैं।	लीना आज रात आप दफ्तर में नहीं है
+hi	hr	86aaafc16baa	6	0	नीचे के पैनल ताल पर जलते हैं। मैंने गिना है, कभी देर नहीं करते।	नीचे के पैनल ताल पर जलते हैं। मैंने गिना है, कभी देर नहीं करते।	निचे के पैनल ताल पर जलते हैं मैंने गिना है कभी देर नहीं करतें
+hi	family	4846eb84c050	5	0	इतनी सारी लेन। कैसे पता चलता है कि अपनी कौन सी है?	इतनी सारी लेन। कैसे पता चलता है कि अपनी कौन सी है?	इतनी सारी लेन कैसे पता चलता है कि अपनी कोन सी है?
