@@ -50,16 +50,24 @@ function Entry({ step, go, user: fixed = '' }: { step: Exclude<Step, 'welcome'>;
 const Card = ({ title, children, foot, id }: { title: string; children: ComponentChildren; foot?: ComponentChildren; id?: string }) =>
   <div class="ob acc-card"><header class="acc-top"><h1 id={id} tabIndex={-1}>{title}</h1></header><div class="ob-body">{children}</div>{foot && <footer class="sheet-foot">{foot}</footer>}</div>;
 
+type Gone = '' | 'no_server' | 'setup' | 'database';
+const TOLD = { no_server: 'srv_no', setup: 'srv_setup', database: 'srv_db' } as const;
+/** A text, or in its place what is wrong with the server. All of them lie in one cell and only one is visible, so the answer of the server changes no size and no button moves under a finger. */
+function Server({ gone, ask, lead }: { gone: Gone; ask: () => void; lead?: boolean }) {
+  const w = useWords(), off = (k: Gone) => gone === k ? '' : 'acc-off';
+  return <div class="acc-server" role="status"><p class={`${lead ? 'acc-lead' : 'hint'} ${off('')}`}>{w(lead ? 'lead' : 'guest_d')}</p>
+    {(Object.keys(TOLD) as (keyof typeof TOLD)[]).map(k => <div key={k} class={`problem ${off(k)}`}><p>{w(TOLD[k])}</p><Btn look="quiet" ic="restart" onClick={ask}>{w('retry')}</Btn></div>)}</div>;
+}
+
 /** First screen for a new visitor. onDone(true) = a story is loaded. onDone(false) = signed in, but the account is still empty. */
 export function Account({ start = 'welcome', onDone, onGuest }: { start?: Step; onDone: (played: boolean) => void; onGuest: () => void }) {
-  const { api, lang } = useUi(), w = useWords(), [sync, s] = useSync(), [step, setStep] = useState<Step>(start), [gone, setGone] = useState<'' | 'no_server' | 'setup' | 'database'>(''), title = useRef<HTMLDivElement>(null);
+  const { api, lang } = useUi(), w = useWords(), [sync, s] = useSync(), [step, setStep] = useState<Step>(start), [gone, setGone] = useState<Gone>(''), title = useRef<HTMLDivElement>(null), was = useRef(false);
   const ask = () => void sync.reach().then(setGone), signed = s.mode === 'account' && s.save !== 'expired' && !s.ask;
   useEffect(ask, []); useEffect(() => { if (signed) onDone(sync.loaded()); }, [signed]);
-  useEffect(() => { if (step !== start) title.current?.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true }); }, [step]);
+  useLayoutEffect(() => { if (step === start && !was.current) return; was.current = true; title.current?.querySelector('.ob-body')?.scrollTo(0, 0); title.current?.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true }); }, [step]);
   return <Front plain><div class="front-slot" ref={title}><Card title={w(step === 'welcome' ? 'title' : step)} foot={<>{step !== 'welcome' && <Btn data-back onClick={() => setStep('welcome')}>{w('back')}</Btn>}<Btn look={step === 'welcome' ? 'plain' : 'quiet'} onClick={onGuest}>{w('guest')}</Btn></>}>
       {step === 'welcome' && <Seg label={dict(lang).name} value={lang} onPick={l => api.settings.patch({ lang: l })} items={languages.map(id => ({ id, label: dict(id).name }))} />}
-      {gone && <div class="problem" role="status"><p>{w(gone === 'no_server' ? 'srv_no' : gone === 'setup' ? 'srv_setup' : 'srv_db')}</p><Btn look="quiet" ic="restart" onClick={ask}>{w('retry')}</Btn></div>}
-      {step === 'welcome' ? <><p class="acc-lead">{w('lead')}</p><div class="stack"><Btn look="go" ic="plus" onClick={() => setStep('new')}>{w('new')}</Btn><Btn ic="user" onClick={() => setStep('in')}>{w('in')}</Btn></div><p class="hint">{w('guest_d')}</p></> : <Entry step={step} go={setStep} />}
+      {step === 'welcome' ? <><Server lead gone={gone} ask={ask} /><div class="stack"><Btn look="go" ic="plus" onClick={() => setStep('new')}>{w('new')}</Btn><Btn ic="user" onClick={() => setStep('in')}>{w('in')}</Btn></div><p class="hint">{w('guest_d')}</p></> : <><Entry step={step} go={setStep} /><Server gone={gone} ask={ask} /></>}
     </Card>
   </div></Front>;
 }
