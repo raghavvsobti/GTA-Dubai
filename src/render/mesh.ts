@@ -192,7 +192,16 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
         walk.v(x0, z0 - .1, -y0, d[1], 0, d[0], at); walk.v(x1, z1 - .1, -y1, d[1], 0, d[0], at); walk.v(x1, z1 + lift, -y1, d[1], 0, d[0], at); walk.v(x0, z0 + lift, -y0, d[1], 0, d[0], at); walk.quad(v, v + 1, v + 2, v + 3); } }
   };
   for (const f of t.fillets) slab(f, 2, .012, false);
+  /** Paving laid on the ground of one outline, in cells that follow the terrain. */
+  const stone = (r: Float32Array) => {
+    const cs = 1000 / (t.hn - 1), S = cs / Math.max(1, Math.round(cs / 6)); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let i = 0; i < r.length; i += 2) { x0 = Math.min(x0, r[i]); x1 = Math.max(x1, r[i]); y0 = Math.min(y0, r[i + 1]); y1 = Math.max(y1, r[i + 1]); }
+    const cut = (p: number[], k: 0 | 1, at: number, s: 1 | -1) => { const o: number[] = []; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) { const a = (p[j + k] - at) * s, b = (p[i + k] - at) * s; if (a >= 0 !== b >= 0) { const u = a / (a - b); o.push(p[j] + (p[i] - p[j]) * u, p[j + 1] + (p[i + 1] - p[j + 1]) * u); } if (b >= 0) o.push(p[i], p[i + 1]); } return o; };
+    for (let j = Math.floor(y0 / S); j * S < y1; j++) { const row = cut(cut([...r], 1, j * S, 1), 1, (j + 1) * S, -1); if (row.length < 6) continue; for (let i = Math.floor(x0 / S); i * S < x1; i++) {
+      const p = cut(cut(row, 0, i * S, 1), 0, (i + 1) * S, -1); if (p.length < 6) continue; const tri = earcut(p), b = walk.count; for (let k = 0; k < p.length; k += 2) walk.v(p[k], terrainAt(t, p[k], p[k + 1]) - GROUND_DROP + .03, -p[k + 1], 0, 1, 0, { aKind: [5] });
+      for (let k = 0; k < tri.length; k += 3) { const [a, c, d] = [tri[k], tri[k + 1], tri[k + 2]], cr = (p[c * 2] - p[a * 2]) * (p[d * 2 + 1] - p[a * 2 + 1]) - (p[d * 2] - p[a * 2]) * (p[c * 2 + 1] - p[a * 2 + 1]); if (cr > 0) walk.i.push(b + a, b + c, b + d); else walk.i.push(b + a, b + d, b + c); } } }
+  };
   for (const s of t.sidewalks) slab(s, 0, KERB, true);
+  if (detail > 0) for (const g of t.ground) if (g.k === 3 && STONE.some(([, x, y]) => x > t.ox && y > t.oy && x < t.ox + 1000 && y < t.oy + 1000 && inPoly(g.rings[0], x - t.ox, y - t.oy))) stone(g.rings[0]);
   for (const m of t.medians) slab(m, 1, KERB, true);
 
   // Terrain
@@ -328,6 +337,8 @@ const slim = (r: Float32Array) => { let a = 0, l = 0; for (let i = 0, j = r.leng
   g.strokeStyle = '#c9ab7d'; g.lineCap = 'butt'; g.lineJoin = 'round'; for (const e of t.edges) if (e.cls < 2 && !(e.flags & (EF.TUNNEL | EF.COVERED))) { g.lineWidth = 2 * (e.hw + 9) * k; g.beginPath(); for (let i = 0; i < e.x.length; i++) i ? g.lineTo((e.x[i] - t.ox) * k, size - (e.y[i] - t.oy) * k) : g.moveTo((e.x[0] - t.ox) * k, size - (e.y[0] - t.oy) * k); g.stroke(); }
   for (const p of t.ground) if (VERGE.has(p.k)) cover(p);
   // What the satellite measured goes over the labels of the map: first parks without green get dry, then lawns get green. The blades of grass read the same mask.
+  // Cars wear the plots between the houses down to sand, see plotLayout.ts. No other ground is as yellow as this, the shader knows the sand lots by it.
+  const sand = t.street?.plots?.sand; if (sand) { const q = new OffscreenCanvas(250, 250), h = q.getContext('2d')!, im = h.createImageData(250, 250); for (let j = 0; j < 250; j++) for (let i = 0; i < 250; i++) im.data.set([216, 164, 92, sand[j * 250 + i] * 255], ((249 - j) * 250 + i) * 4); h.putImageData(im, 0, 0); g.drawImage(q, 0, 0, size, size); t.street!.plots!.sand = undefined; }
   const picture = (n: number, rgb: number[], alpha: (i: number, j: number) => number) => { const q = new OffscreenCanvas(n, n), h = q.getContext('2d')!, im = h.createImageData(n, n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const o = (j * n + i) * 4; im.data[o] = rgb[0]; im.data[o + 1] = rgb[1]; im.data[o + 2] = rgb[2]; im.data[o + 3] = alpha(i, j) * 255; } h.putImageData(im, 0, 0); return q; };
   const lawn = t.street?.lawn; if (green && lawn) {
     const dry = picture(128, [196, 172, 126], (i, j) => .75 * Math.max(0, Math.min(1, (.34 - green[j * 128 + i] / 255) / .2)));
@@ -341,3 +352,5 @@ const slim = (r: Float32Array) => { let a = 0, l = 0; for (let i = 0, j = r.leng
 }
 /** Ground that stays beside a motorway: water, green, airport, pitch, farm, car park, golf. */ const VERGE = new Set([0, 1, 6, 7, 8, 11, 13]);
 const GROUND = ['#2d6f78', '#6d8a45', '#d9bd8b', '#aaa195', '#b8a88f', '#a59a88', '#8e8c88', '#5f8f55', '#8b8d4f', '#b39a74', '#8d7a66', '#6f7072', '#a59b67', '#6b9a48'];
+/** Quarters with lanes of sandstone: a point in the mapped ground of each. The outline is OpenStreetMap, the paving an estimate from the look of the place. */
+const STONE: readonly [string, number, number][] = [['Al Seef', 381, 2142.2], ['Al Seef east', 893.5, 1780.7], ['Al Fahidi', -37.8, 2140.6], ['Al Fahidi east', 54.8, 2130.3]];

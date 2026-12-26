@@ -456,6 +456,8 @@ def clocktower(m, L):
             ink = st(0x15181c, .4); hand = lambda t, l, w, o, b=0.0: m.add(([fc(sin(t) * b + cos(t) * w, cos(t) * b - sin(t) * w, o), fc(sin(t) * l, cos(t) * l, o), fc(sin(t) * b - cos(t) * w, cos(t) * b + sin(t) * w, o), fc(-sin(t) * .18 * (b == 0), -cos(t) * .18 * (b == 0), o)], [(0, 1, 2, 3)]), ink, solid=False)
             [hand(2 * pi * j / 12, r * .97, .085 if j % 3 == 0 else .05, .19, r * (.70 if j % 3 == 0 else .82)) for j in range(12)] if L == 0 else None  # the hands turn in the game: src/render/models/sights/oldtown.ts
     skin(m, [at([(x * 1.0, y) for x, y in ccw([(1.62, -1.62), (1.62, 1.62), (-1.62, 1.62), (-1.62, -1.62)])], h) for h in (10.9, 14.5)], white, cap0=edge, cap1=edge, angle=20)
+    for t in (DEG(-52),):  # one paved way from the kerb over the lawn, an estimate
+        d, s = Vector((cos(t), sin(t))), Vector((-sin(t), cos(t))) * 1.15; A, B = d * 12.6, d * 31.0; m.add((([(*(A - s), .07), (*(B - s), .07), (*(B + s), .07), (*(A + s), .07)]), [(0, 1, 2, 3)]), cream, solid=False)
     if L < 2:
         for h, o in ((10.8, .3), (14.3, .35)): ledge(m, [(1.62, -1.62), (1.62, 1.62), (-1.62, 1.62), (-1.62, -1.62)], h, .32, o, cream)
         R = np.random.default_rng(22)  # flower beds in the ring of grass, an estimate
