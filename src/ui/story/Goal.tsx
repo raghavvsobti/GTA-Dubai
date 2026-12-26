@@ -1,4 +1,5 @@
 import type { ComponentChildren } from 'preact';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { photo } from '../../core/photos';
 import { STORY_MISSIONS } from '../../game/story/missions';
 import type { Beat, StoryView, Who } from '../../game/story/types';
@@ -8,7 +9,7 @@ import { Icon } from '../icons';
 import { Pic } from '../parts';
 import { verb } from './logic';
 import { Glyph, useWord } from './parts';
-import { say } from './words';
+import { say, type Word } from './words';
 
 /** Why the last try did not count. The words of the script come first. */
 export function Failed({ view }: { view: StoryView }) {
@@ -41,4 +42,21 @@ export function StoryPlate({ view, art = ART.story, face, onPlay, onPhone }: Sto
     progress={<span class="now-way" role="img" aria-label={`${t('progress')}: ${fmt.num(Math.round(view.progress * 100))}%`}><i style={{ width: `${view.progress * 100}%` }} /></span>}>
     <Failed view={view} />{b && <div class="now-go"><button type="button" class="btn btn-go" onClick={onPlay}><span>{t(verb(b, view.failed))}</span></button><Money aed={b.money} /></div>}
   </NowCard>;
+}
+
+type Won = NonNullable<StoryView['won']>;
+/** What a part of the story brought, as short lines. */
+export function useWon() {
+  const { lang, fmt } = useUi(), t = useWord();
+  return (w: Won): { ic: 'star' | 'doc' | 'wallet'; text: string }[] => [...(w.money > 0 ? [{ ic: 'wallet' as const, text: `\u2066+${fmt.money(w.money)}\u2069` }] : []), ...(w.gives ? [{ ic: 'doc' as const, text: w.gives === 'car' ? t('won_car') : t(`doc_${w.gives}` as Word) }] : []), ...(w.opens ? [{ ic: 'star' as const, text: say(w.opens, lang) }] : [])];
+}
+export const WonIcon = ({ ic }: { ic: 'star' | 'doc' | 'wallet' }) => ic === 'doc' ? <Glyph n="doc" /> : <Icon n={ic === 'star' ? 'star' : 'check'} />;
+
+/** The reward runs across the top for a moment, then the next step stands below it. It takes no press. */
+export function WonStrip({ view, name, show }: { view: StoryView; name: string; show: boolean }) {
+  const { lang } = useUi(), t = useWord(), lines = useWon(), w = view.won, seen = useRef(w?.beat ?? ''), [on, set] = useState<Won | null>(null);
+  useEffect(() => { if (!w) { seen.current = ''; return; } if (w.beat === seen.current || !show) { if (!show) seen.current = w.beat; return; } seen.current = w.beat; if (lines(w).length) set(w); }, [w, show]);
+  useEffect(() => { if (!on) return; globalThis.dispatchEvent?.(new Event('dd-win')); const id = setTimeout(() => set(null), 3200); return () => clearTimeout(id); }, [on]);
+  if (!on || !show) return null; const b = view.beat;
+  return <div class="won" role="status"><ul>{lines(on).map(l => <li key={l.text}><WonIcon ic={l.ic} /><b dir="auto">{l.text}</b></li>)}</ul>{b && <p dir="auto"><small>{t('won_next')}</small> {say(b.goal, lang, name)}</p>}</div>;
 }

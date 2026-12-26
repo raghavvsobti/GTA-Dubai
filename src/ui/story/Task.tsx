@@ -12,15 +12,14 @@ import { nameOf, say } from './words';
 export interface TaskSceneProps { view: StoryView; name: string; /** the player starts to act, once for each step */ onAct?(step: string): void; /** the step is over */ onNext(): void; onSkipScene(): void }
 /** A scene in a room with something to do. A person speaks, the player acts, the person answers. view.line is the index of the step. */
 export function TaskScene({ view, name, onAct, onNext, onSkipScene }: TaskSceneProps) {
-  const { lang, place, fmt } = useUi(), t = useWord(), beat = view.beat?.t === 'task' ? view.beat : null, all = beat?.steps ?? [], i = Math.max(0, Math.min(view.line, all.length - 1)), step = all[i], [sure, setSure] = useState(false);
-  useEffect(() => { if (!sure) return; const id = setTimeout(() => setSure(false), 4000); return () => clearTimeout(id); }, [sure]);
+  const { lang, place, fmt } = useUi(), t = useWord(), beat = view.beat?.t === 'task' ? view.beat : null, all = beat?.steps ?? [], i = Math.max(0, Math.min(view.line, all.length - 1)), step = all[i];
   if (!beat || !step) return null;
   return <main class="st-scene st-task" aria-label={say(beat.title, lang, name)}>
     {(beat.room || beat.live) && <Orbit cls="st-look" />}
     <header class="st-bar st-bar-top">
       <div class="st-where"><b>{place(beat.at)}</b><small>{t('day', { n: fmt.num(beat.day) })}</small></div>
       <Dashes n={all.length} at={i + 1} label={t('step_of', { n: fmt.num(i + 1), of: fmt.num(all.length) })} />
-      <button type="button" class="btn st-ghost" data-back onClick={() => sure ? onSkipScene() : setSure(true)}><span>{t(sure ? 'skip_sure' : 'skip')}</span></button>
+      <button type="button" class="btn st-ghost" data-back aria-label={t('skip_scene')} onClick={onSkipScene}><span>{t('skip')}</span><Icon n="next" size={18} flip /></button>
     </header>
     <StepView key={`${beat.id}/${i}`} step={step} goal={say(beat.goal, lang, name)} name={name} look={view.state?.look} onAct={() => onAct?.(step.id)} onNext={onNext} />
   </main>;

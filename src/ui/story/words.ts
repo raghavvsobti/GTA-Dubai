@@ -19,7 +19,7 @@ const WORDS = {
   back: T('Back', 'رجوع', 'वापस'),
   seat: T('Change view', 'غيّر زاوية الرؤية', 'नज़ारा बदलें'),
   skip: T('Skip', 'تخطي', 'छोड़ें'), skip_scene: T('Skip the scene', 'تخطي المشهد', 'दृश्य छोड़ें'),
-  skip_sure: T('Skip all lines?', 'تخطي كل الجمل؟', 'सब छोड़ें?'),
+  run: T('Hold to go faster', 'اضغط مطوّلاً للتسريع', 'तेज़ी से बढ़ने के लिए दबाए रखें'), won_car: T('Your own car', 'سيارتك الخاصة', 'आपकी अपनी कार'), won_next: T('Next', 'التالي', 'आगे'),
   log: T('Past lines', 'الجمل السابقة', 'पिछली बातें'),
   line_of: T('Line {n} of {of}', 'الجملة {n} من {of}', 'बात {n}, कुल {of}'),
   goal: T('Your next step', 'خطوتك التالية', 'आपका अगला कदम'),

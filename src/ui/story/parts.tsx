@@ -35,16 +35,22 @@ export function useReveal(words: string[], key: string, still: boolean): [shown:
 }
 export const Words = ({ list, shown }: { list: string[]; shown: number }) => <span aria-hidden="true">{list.slice(0, shown).join('')}<span class="st-rest">{list.slice(shown).join('')}</span></span>;
 
-/** Space or Enter goes on when no control has the focus. A held key does not run through the lines. */
-export function useAdvance(go: () => void) {
-  const cur = useRef(go); cur.current = go;
+/** A press this long runs, one line each RUN_STEP ms. */
+const RUN_AFTER = 420, RUN_STEP = 150;
+/** Space or Enter goes on when no control has the focus. With `run`, a held key, button or finger goes through the lines fast.
+ *  `down` starts a held press of the pointer, `ran` tells a click that its press already went through lines. */
+export function useAdvance(go: () => void, run?: () => void) {
+  const cur = useRef({ go, run }), id = useRef<ReturnType<typeof setTimeout>>(undefined), done = useRef(false), at = useRef({ x: 0, y: 0 }); cur.current = { go, run };
+  const stop = () => clearTimeout(id.current), start = () => { stop(); done.current = false; const step = () => { if (!cur.current.run) return; done.current = true; cur.current.run(); id.current = setTimeout(step, RUN_STEP); }; if (cur.current.run) id.current = setTimeout(step, RUN_AFTER); };
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key !== ' ' && e.key !== 'Enter') return; if (e.repeat) { e.preventDefault(); return; }
-      const el = document.activeElement; if (el && el !== document.body && el.matches('button, a, input, textarea, [tabindex]')) return; e.preventDefault(); cur.current();
-    };
-    addEventListener('keydown', key); return () => removeEventListener('keydown', key);
+      const el = document.activeElement, main = !!el?.matches('[data-run]'); if (el && el !== document.body && !main && el.matches('button, a, input, textarea, [tabindex]')) return; start(); if (main) return; e.preventDefault(); cur.current.go();
+    }, move = (e: PointerEvent) => { if (Math.hypot(e.clientX - at.current.x, e.clientY - at.current.y) > 9) stop(); };
+    addEventListener('keydown', key); addEventListener('keyup', stop); addEventListener('pointerup', stop); addEventListener('pointercancel', stop); addEventListener('pointermove', move); addEventListener('blur', stop);
+    return () => { stop(); removeEventListener('keydown', key); removeEventListener('keyup', stop); removeEventListener('pointerup', stop); removeEventListener('pointercancel', stop); removeEventListener('pointermove', move); removeEventListener('blur', stop); };
   }, []);
+  return { down: (e: { clientX: number; clientY: number }) => { at.current = { x: e.clientX, y: e.clientY }; start(); }, ran: () => { const r = done.current; done.current = false; return r; } };
 }
 /** Puts the focus on the main button when a screen opens or changes. */
 export function useFocus<T extends HTMLElement>(dep: unknown) { const ref = useRef<T>(null), { input } = useUi(); useEffect(() => { ref.current?.focus({ preventScroll: true, focusVisible: input === 'keyboard' || input === 'gamepad' } as FocusOptions); }, [dep]); return ref; }

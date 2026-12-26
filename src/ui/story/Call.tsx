@@ -10,21 +10,21 @@ import { Aloud, Glyph, HangUp, useAdvance, useFocus, useReveal, useStill, useWor
 import { nameOf, roleOf, say } from './words';
 
 export interface CallProps { who: Who; ringing: boolean; line: Line | null; name: string; onAnswer(): void; onHangUp(): void }
-export interface CallScreenProps extends CallProps { onNext(): void; look?: Look }
+export interface CallScreenProps extends CallProps { onNext(): void; /** ends the whole call */ onSkip?(): void; look?: Look }
 
 /** The inside of a call. Phone shows it on its own screen. */
-export function CallView({ who, ringing, line, name, look, onAnswer, onHangUp, onNext }: CallScreenProps) {
+export function CallView({ who, ringing, line, name, look, onAnswer, onHangUp, onNext, onSkip }: CallScreenProps) {
   const { lang, fmt } = useUi(), t = useWord(), still = useStill(), text = line && !ringing ? say(line.text, lang, name) : '', list = useMemo(() => pieces(text), [text]), [shown, all] = useReveal(list, text, still), main = useFocus<HTMLButtonElement>(ringing), [sec, setSec] = useState(0);
-  const go = () => ringing ? onAnswer() : shown < list.length ? all() : onNext(); useAdvance(go);
+  const go = () => ringing ? onAnswer() : shown < list.length ? all() : onNext(), press = useAdvance(go, ringing ? undefined : onNext), tap = () => { if (!press.ran()) go(); };
   useEffect(() => { if (ringing) { setSec(0); return; } const id = setInterval(() => setSec(s => s + 1), 1000); return () => clearInterval(id); }, [ringing]);
   const caller = nameOf(who, lang, name), other = line && line.who !== who;
   return <section class={`st-call ${ringing ? 'st-ringing' : ''}`} aria-label={t('call_with', { who: caller })}>
-    <header><h2 dir="auto">{caller}</h2><p>{ringing ? roleOf(who, lang) : fmt.timer(sec)}</p></header>
+    <header>{!ringing && onSkip && <button type="button" class="btn st-ghost st-skip" onClick={onSkip}><span>{t('skip')}</span><Icon n="next" size={18} flip /></button>}<h2 dir="auto">{caller}</h2><p>{ringing ? roleOf(who, lang) : fmt.timer(sec)}</p></header>
     <div class="st-call-face"><i /><i /><Face who={who} look={look} size={9} /></div>
-    {ringing ? <p class="st-call-state" role="status">{t('incoming')}</p> : <div class="st-call-line" onClick={go}>{line?.photo && <Shot photo={line.photo} name={name} look={look} />}{other && <b dir="auto">{nameOf(line.who, lang, name)}</b>}<p dir="auto"><Words list={list} shown={shown} /></p><Aloud>{`${line ? nameOf(line.who, lang, name) : ''}: ${text}`}</Aloud></div>}
+    {ringing ? <p class="st-call-state" role="status">{t('incoming')}</p> : <div class="st-call-line" onPointerDown={press.down} onClick={tap}>{line?.photo && <Shot photo={line.photo} name={name} look={look} />}{other && <b dir="auto">{nameOf(line.who, lang, name)}</b>}<p dir="auto"><Words list={list} shown={shown} /></p><Aloud>{`${line ? nameOf(line.who, lang, name) : ''}: ${text}`}</Aloud></div>}
     <footer>
       <button type="button" class="st-round st-round-stop" onClick={onHangUp}><HangUp /><span>{t(ringing ? 'decline' : 'hang_up')}</span></button>
-      <button ref={main} type="button" class="st-round st-round-go" onClick={go}>{ringing ? <Glyph n="call" size={28} /> : <Icon n="chevron" size={30} flip />}<span>{t(ringing ? 'answer' : 'next')}</span></button>
+      <button ref={main} type="button" class="st-round st-round-go" data-run onPointerDown={press.down} onClick={tap}>{ringing ? <Glyph n="call" size={28} /> : <Icon n="chevron" size={30} flip />}<span>{t(ringing ? 'answer' : 'next')}</span></button>
     </footer>
   </section>;
 }

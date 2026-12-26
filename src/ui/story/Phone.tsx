@@ -11,7 +11,7 @@ import { Dashes, Glyph, useAdvance, useFocus, useMedia, useWord, type GlyphName 
 import { Transcript } from './Talk';
 import { nameOf, roleOf, say, type Word } from './words';
 
-export interface PhoneProps { view: StoryView; script: Script; name: string; onPlay(): void; onNext(): void; onChoose(option: string): void; onRead(beat: string): void; onClose(): void; onAnswer(): void; onHangUp(): void }
+export interface PhoneProps { view: StoryView; script: Script; name: string; onPlay(): void; onNext(): void; onChoose(option: string): void; onRead(beat: string): void; onClose(): void; onAnswer(): void; onHangUp(): void; /** ends the running call or chat at once */ onSkip?(): void }
 type App = 'messages' | 'calls' | 'documents' | 'todo';
 const APPS: [App, GlyphName][] = [['messages', 'chat'], ['calls', 'call'], ['documents', 'doc'], ['todo', 'list']];
 /** A chat or choice that already runs, so the phone opens on it. */
@@ -30,7 +30,7 @@ export function Phone(q: PhoneProps) {
   const play = () => { const x = b && (b.t === 'chat' || b.t === 'choice') ? list.find(q => q.who === b.from) : null; if (x && !x.unread) { setApp('messages'); setWho(x.who); } else if (x && b!.t === 'choice') read(x); else p.onPlay(); };
   const busy = !!l && !(l.shown.length === 0), title = thread ? nameOf(thread.who, lang) : open ? t('calls') : shown ? t(shown) : '', up = () => { if (open) setOpen(null); else if (who) setWho(null); else go(null); };
 
-  if (view.call && b?.t === 'call') return <main class="st-phone-room"><div class="st-phone" data-side={side}><CallView who={view.call.from} ringing={view.call.ringing} line={view.call.line} name={name} look={view.state?.look} onAnswer={p.onAnswer} onHangUp={p.onHangUp} onNext={p.onNext} /></div></main>;
+  if (view.call && b?.t === 'call') return <main class="st-phone-room"><div class="st-phone" data-side={side}><CallView who={view.call.from} ringing={view.call.ringing} line={view.call.line} name={name} look={view.state?.look} onAnswer={p.onAnswer} onHangUp={p.onHangUp} onNext={p.onNext} onSkip={p.onSkip} /></div></main>;
   return <main class="st-phone-room" aria-label={t('phone')}><div class="st-phone" data-side={side} data-app={app ?? 'home'} data-talk={talking}>
     <div class="st-status"><span>{t('day', { n: fmt.num(b?.day ?? script.beats.at(-1)?.day ?? 1) })}</span><button type="button" class="st-close" aria-label={t('close_phone')} onClick={p.onClose} data-back={(side ? !who && !open : !app) || undefined}><Icon n="close" size={22} /></button></div>
     {(!app || side) && <div class="st-home"><Wallpaper />
@@ -38,7 +38,7 @@ export function Phone(q: PhoneProps) {
       <nav class="st-apps" aria-label={t('apps')}>{APPS.map(([a, ic]) => { const n = a === 'messages' ? unread : a === 'calls' ? missed : 0; return <button key={a} type="button" aria-current={side && shown === a ? 'page' : undefined} onClick={() => go(a)}><span class={`st-app-icon st-app-${a}`}><Glyph n={ic} size={30} />{n > 0 && <em aria-hidden="true">{fmt.num(n)}</em>}</span><span>{t(a)}</span>{n > 0 && <span class="st-aloud">{a === 'messages' ? t('unread', { n: fmt.num(n) }) : t('wants_call')}</span>}</button>; })}</nav>
     </div>}
     {shown && <section class="st-app" aria-label={title}>
-      <header class="st-app-head">{(app && !side || who || open) && <button type="button" class="tool" aria-label={t('back')} onClick={up} data-back><Icon n="back" flip /></button>}{thread && <Face who={thread.who} look={view.state?.look} size={2.5} />}<div><h2 dir="auto">{title}</h2>{thread && <small>{roleOf(thread.who, lang)}</small>}</div></header>
+      <header class="st-app-head">{(app && !side || who || open) && <button type="button" class="tool" aria-label={t('back')} onClick={up} data-back><Icon n="back" flip /></button>}{thread && <Face who={thread.who} look={view.state?.look} size={2.5} />}<div><h2 dir="auto">{title}</h2>{thread && <small>{roleOf(thread.who, lang)}</small>}</div>{busy && !l!.asks && p.onSkip && <button type="button" class="btn st-ghost st-skip" onClick={p.onSkip}><span>{t('skip')}</span><Icon n="next" size={18} flip /></button>}</header>
       {thread ? <Chat key={thread.who} {...p} thread={thread} now={l} />
         : <div class="st-app-body">
           {shown === 'messages' && <Inbox list={list} onOpen={read} />}
@@ -74,15 +74,15 @@ function Chat({ view, name, thread, now, onNext, onChoose }: PhoneProps & { thre
   useEffect(() => { if (!next) return; const id = setTimeout(() => cur.current(), pause(last ? say(last.text, lang) : '', say(next.text, lang)) + (mine ? 1200 : 0)); return () => clearTimeout(id); }, [key, !!next]);
   // Stays at the newest message, also when a picture or the answer field changes the room.
   useEffect(() => { const el = body.current; if (!el || typeof ResizeObserver === 'undefined') return; const o = new ResizeObserver(() => { el.scrollTop = el.scrollHeight; }); o.observe(el); o.observe(inner.current!); return () => o.disconnect(); }, []);
-  const go = () => { if (now && !now.asks) onNext(); }; useAdvance(go);
+  const go = () => { if (now && !now.asks) onNext(); }, press = useAdvance(go, now && !now.asks ? onNext : undefined), tap = () => { if (!press.ran()) go(); };
   return <>
-    <div class="st-chat" ref={body} role="log" aria-label={t('chat_with', { who })} tabIndex={0} onClick={() => { if (next) onNext(); }}><div ref={inner}>
+    <div class="st-chat" ref={body} role="log" aria-label={t('chat_with', { who })} tabIndex={0} onPointerDown={press.down} onClick={() => { if (!press.ran() && next) onNext(); }}><div ref={inner}>
       {thread.parts.map((part, i) => <section key={part.beat.id}>{(!i || thread.parts[i - 1].day !== part.day) && <p class="st-date">{t('day', { n: fmt.num(part.day) })}</p>}
         {part.lines.map((m, j) => { const again = j > 0 && part.lines[j - 1].who === m.who, me = m.who === 'hero'; return <div key={j} class={`st-msg ${me ? 'st-mine' : ''} ${again ? 'again' : ''} ${part.live ? 'st-new' : ''}`}><span class="st-aloud">{nameOf(m.who, lang, name)}: </span>{!me && m.who !== thread.who && !again && <b dir="auto">{nameOf(m.who, lang)}</b>}{m.photo && <Shot photo={m.photo} name={name} look={look} day={part.day} />}<p dir="auto">{say(m.text, lang, name)}</p></div>; })}</section>)}
       {next && !mine && <div class="st-msg st-typing" role="status" aria-label={t('typing', { who: nameOf(next.who, lang) })}><i /><i /><i /></div>}
     </div></div>
     {now && b?.t === 'choice' && now.asks ? <div class="st-options" role="group" aria-label={t('your_answer')}>{b.options.map((o, i) => <button key={o.id} ref={i ? undefined : main} type="button" onClick={() => onChoose(o.id)}><span dir="auto"><b>{say(o.text, lang, name)}</b>{o.note && <small>{say(o.note, lang, name)}</small>}{o.home && <small class="st-with-icon"><Icon n="home" size={16} />{t('new_home')}</small>}</span><Money aed={o.money} own /></button>)}</div>
-      : now && <div class="st-composer"><p class={mine ? '' : 'st-idle'} dir="auto">{mine ? say(next!.text, lang, name) : ''}</p><button ref={main} type="button" class={`btn ${next && !mine ? 'st-soft' : 'btn-go'}`} onClick={go}>{mine && <Glyph n="send" size={20} flip />}<span>{t(mine ? 'send' : next ? 'skip_wait' : 'cont')}</span></button></div>}
+      : now && <div class="st-composer"><p class={mine ? '' : 'st-idle'} dir="auto">{mine ? say(next!.text, lang, name) : ''}</p><button ref={main} type="button" data-run class={`btn ${next && !mine ? 'st-soft' : 'btn-go'}`} onPointerDown={press.down} onClick={tap}>{mine && <Glyph n="send" size={20} flip />}<span>{t(mine ? 'send' : next ? 'skip_wait' : 'cont')}</span></button></div>}
   </>;
 }
 
