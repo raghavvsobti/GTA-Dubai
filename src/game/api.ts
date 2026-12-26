@@ -3,6 +3,7 @@
 import type { Circuit, Spoil } from './play/track';
 import type { SyncApi } from './sync';
 import type { Store } from '../core/store';
+import type { Drawn, Resolution } from '../render/resolution';
 import type { RoadGraph, Route, RouteOptions } from '../core/graph';
 import type { RoomId, StoryApi, StoryState, StoryView, YardTask } from './story/types';
 import type { SightsApi } from './sights';
@@ -98,7 +99,7 @@ export interface Profile {
   /** the world clock. Older saves get it in readProfile */ sky?: SkyState;
 }
 export interface Settings {
-  lang: Lang; voice: boolean; volume: number; /** volume of the radio */ music: number; radio: Station; /** show the car of your best drive */ ghost: boolean; /** the coloured line on the circuit */ trackLine: boolean; units: 'kmh'; quality: Quality; fpsCap: 0 | 30 | 60; textScale: number; colourblind: boolean; reduceMotion: boolean; highContrast: boolean;
+  lang: Lang; voice: boolean; volume: number; /** volume of the radio */ music: number; radio: Station; /** show the car of your best drive */ ghost: boolean; /** the coloured line on the circuit */ trackLine: boolean; units: 'kmh'; quality: Quality; /** lines of the picture: as many as the frame rate allows, a fixed number, or every pixel of the screen */ resolution: Resolution; fpsCap: 0 | 30 | 60; textScale: number; colourblind: boolean; reduceMotion: boolean; highContrast: boolean;
   camera: CameraMode; transmission: 'auto' | 'manual'; /** the brake held at a standstill selects R */ holdReverse: boolean; /** parking sensors: beeps and picture, picture only, off */ sensors: 'sound' | 'picture' | 'off'; /** the right mirror shows the rear wheel while you reverse */ mirrorDip: boolean; /** the hint about reversing was shown */ reverseHint: boolean; input: InputKind | 'auto'; steerSensitivity: number; steerDeadzone: number; tiltRange: number; touchLayout: 'wheel' | 'buttons' | 'tilt'; touchSwap: boolean; touchScale: number;
   keys: Record<Action, string[]>; density: Density; /** auto = it changes by itself */ weather: Weather | 'auto'; /** the hour that stays when time does not move on */ time: number; /** day and night follow the world clock */ timeFlow: boolean; /** settings since the world clock */ skyV: 1; coach: 'full' | 'errors' | 'off'; minimap: 'north' | 'heading'; assists: { abs: boolean; tc: boolean; steer: boolean };
 }
@@ -118,6 +119,8 @@ export interface GameApi {
   readonly preview: Store<MissionPreview | null>;
   readonly activeRoute: Store<Route | null>;
   readonly error: Store<string>;
+  /** pixels of the picture now: w and h are drawn, cw and ch are the canvas, nw and nh the screen */
+  readonly drawn: Store<Drawn>;
   readonly graph: RoadGraph | null;
   readonly cars: CarSpec[]; readonly properties: PropertySpec[]; readonly missions: Mission[]; readonly lessons: Mission[];
   readonly manifest: { /** race tracks of the map */ raceways?: unknown; map_version: string; attribution: string; known: string[]; sources: { name: string; version: string; licence: string }[] } | null;
@@ -168,7 +171,8 @@ export interface GameApi {
   /** The part of the screen where the picture of the rear camera goes, in CSS pixels. null = no panel. */
   rearView(box: { x: number; y: number; w: number; h: number } | null): void;
   /** A picture of the 3D view as it is now, without the interface. */
-  snap(): Promise<Blob | null>;
+  /** photo = drawn once more for the camera button: 3840 pixels wide on a computer, with the best light and edges whatever the tier */
+  snap(photo?: boolean): Promise<Blob | null>;
   /** The three cards before the first drive were shown. */ cardsDone(): void; /** They are on the screen now: the car stands still and takes no input. */ cardsDue(): boolean;
   /** Your best drive of a mission lies on this device. */ hasBest(id: string): boolean;
   /** On the desert ride: from the seat to a camera outside and back. */

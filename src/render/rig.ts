@@ -34,7 +34,7 @@ export class CarRig {
   }
   private glass = new Windscreen();
   /** Drops on the windscreen. picture = the frame before, small. */
-  drops(dt: number, cockpit: boolean, rain: number, wiping: boolean, picture: THREE.Texture | null) { const c = this.s.renderer.domElement; this.glass.update(dt, cockpit, rain, wiping, this.wipe % (Math.PI * 2), picture, c.width, c.height); }
+  drops(dt: number, cockpit: boolean, rain: number, wiping: boolean, picture: THREE.Texture | null) { const c = this.s.view; this.glass.update(dt, cockpit, rain, wiping, this.wipe % (Math.PI * 2), picture, c.x, c.y); }
   /** The right mirror looks down at the rear wheel and the kerb. */ dip = false;
   /** One mirror per frame keeps the cost to a fraction of a view. The medium tier has small mirrors, a shorter view and every second frame. */
   renderMirrors(cockpit: boolean) {

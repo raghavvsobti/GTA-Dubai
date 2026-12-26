@@ -59,11 +59,16 @@ function Game({ s, set }: P) {
   </>;
 }
 
+/** What the game draws now, in pixels. */
+function Drawn() {
+  const { api, tr } = useUi(), d = useStore(api.drawn), size = (w: number, h: number) => `\u2066${w} × ${h}\u2069`; return <>{tr(d.w < d.cw ? 's_res_sharp' : 's_res_draws', { d: size(d.w, d.h), c: size(d.cw, d.ch) })}</>;
+}
 function Picture({ s, set }: P) {
   const { tr, fmt } = useUi(), opts = useOptions(), pct = (n: number) => `${fmt.num(n * 100)}%`;
   return <>
     <Group>
       <Field label={tr('s_quality')} stack><Seg label={tr('s_quality')} value={s.quality} onPick={quality => set({ quality })} items={opts(['auto', 'low', 'medium', 'high', 'ultra'] as const, 'quality')} /></Field>
+      <Field label={tr('s_res')} hint={<Drawn />} stack><Seg label={tr('s_res')} value={s.resolution} onPick={resolution => set({ resolution })} items={opts(['auto', 1080, 1440, 2160, 'native'] as const, 'res')} /></Field>
       <Field label={tr('s_fps')}><Seg label={tr('s_fps')} value={s.fpsCap} onPick={fpsCap => set({ fpsCap })} items={opts([30, 60, 0] as const, 'fps')} /></Field>
     </Group>
     <Group title={tr('s_screen')}>

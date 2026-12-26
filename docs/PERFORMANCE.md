@@ -30,7 +30,23 @@ On 4 shared CPU cores, Node 22, no GPU. `PERF=out.json npx vitest run tests/perf
 - Car paint mirrors the street on high and ultra. The game redraws one side of the reflection cube at a time.
 - Grass blades are one draw call: up to 16,000 tufts within 26 m on high, 34,000 within 36 m on ultra. Placing them takes about 1 ms per frame for 16 frames, once per 5 m of travel. Medium and low show the ground picture alone.
 - Mirrors draw one per frame, in turn, and only in the cockpit.
-- The game lowers the tier when frames take too long, and raises it once when there is room.
+- The frame rate decides the resolution, then the tier. See the next part.
+
+## Picture size and frame rate
+
+`src/render/resolution.ts` works out the pixels, `src/game/governor.ts` holds the frame rate, `src/render/post.ts` draws the frame.
+
+- The canvas has the real pixels of the screen, up to 2160 lines. Ultra and the setting Native take every pixel of a larger screen. Before, a tier capped the pixel ratio: a phone with ratio 3 drew 852 x 393 of its 2556 x 1179 pixels.
+- Setting Resolution: Auto, 1080p, 1440p, 4K, Native. A fixed choice is drawn exactly and never above the screen. The settings screen shows the number, for example "Draws 3840 x 2160".
+- On Auto the scene is drawn at 100, 85, 75, 66, 58 or 50 percent of that size in each direction. The last pass stretches it to the canvas with a Catmull-Rom filter and sharpens it. Text and HUD are DOM and stay sharp.
+- Frames below 82 percent of the target for three seconds take one step of resolution away. Far below, the step is as large as the missing frames ask for. A tier above low never goes under 66 percent. Then a phone gives up a quarter of the far streets, then the tier goes down.
+- Steady frames give the pixels back, then try the next tier, up to ultra. A step up that fails is undone and not tried again for one minute, then two, then four. A tier on trial loads its large textures only after it has held for 30 seconds.
+- The target is 60, or the FPS cap of the player.
+- What a graphics chip held is stored in localStorage `dd.gfx` and used at the next start. An unknown chip starts on high on a computer and medium on a phone. Software rendering starts on low.
+- `?q=high` fixes the tier and the size, so tools get the same pixels every time. `?res=auto` (or 1080, 1440, 2160, native) sets the resolution for one run.
+- Edges: MSAA with 2 samples on medium and 4 on high and ultra (2 on high above 6 million pixels), then FXAA on medium and SMAA on high and ultra on the finished picture.
+- Occlusion from depth at half size on medium (4 directions, 3 steps), high and ultra (6 directions, 4 steps).
+- The camera button draws the frame once more, 3840 pixels wide on a computer, with 4 samples, occlusion, bloom, SMAA and 4096 shadow maps, whatever the tier.
 
 ## How textures arrive
 

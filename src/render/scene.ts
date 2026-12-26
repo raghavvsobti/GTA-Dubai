@@ -12,12 +12,12 @@ import { applySky, SKY_ORDER, skyMaterial, skyState, skyU, starField, type SkySt
 import type { Geo, TileMeshes } from './mesh';
 import { BIG_SHADOW, Sun } from './sun';
 
-export interface Tier { name: 'low' | 'medium' | 'high' | 'ultra'; pixel: number; radius: number; shadow: number; splat: number; detail: number; aniso: number; props: number; /** cars at the busiest hour, and people, in the 360 and 160 m around you */ traffic: number; people: number; mirrors: boolean; balcony: number; msaa: boolean }
+export interface Tier { name: 'low' | 'medium' | 'high' | 'ultra'; radius: number; shadow: number; splat: number; detail: number; aniso: number; props: number; /** cars at the busiest hour, and people, in the 360 and 160 m around you */ traffic: number; people: number; mirrors: boolean; balcony: number; msaa: boolean }
 export const TIERS: Record<Tier['name'], Tier> = {
-  low: { name: 'low', pixel: .8, radius: 900, shadow: 0, splat: 256, detail: 0, aniso: 2, props: 220, traffic: 45, people: 30, mirrors: false, balcony: -999, msaa: false },
-  medium: { name: 'medium', pixel: 1, radius: 1300, shadow: 1024, splat: 512, detail: 1, aniso: 4, props: 420, traffic: 100, people: 70, mirrors: false, balcony: 130, msaa: true },
-  high: { name: 'high', pixel: 1.5, radius: 1900, shadow: 2048, splat: 512, detail: 1, aniso: 8, props: 700, traffic: 160, people: 110, mirrors: true, balcony: 300, msaa: true },
-  ultra: { name: 'ultra', pixel: 2, radius: 2600, shadow: 4096, splat: 1024, detail: 1, aniso: 16, props: 1000, traffic: 210, people: 150, mirrors: true, balcony: 480, msaa: true },
+  low: { name: 'low', radius: 900, shadow: 0, splat: 256, detail: 0, aniso: 2, props: 220, traffic: 45, people: 30, mirrors: false, balcony: -999, msaa: false },
+  medium: { name: 'medium', radius: 1300, shadow: 1024, splat: 512, detail: 1, aniso: 16, props: 420, traffic: 100, people: 70, mirrors: false, balcony: 130, msaa: true },
+  high: { name: 'high', radius: 1900, shadow: 2048, splat: 512, detail: 1, aniso: 16, props: 700, traffic: 160, people: 110, mirrors: true, balcony: 300, msaa: true },
+  ultra: { name: 'ultra', radius: 2600, shadow: 4096, splat: 1024, detail: 1, aniso: 16, props: 1000, traffic: 210, people: 150, mirrors: true, balcony: 480, msaa: true },
 };
 
 const V = new THREE.Vector3(), D = new THREE.Vector3();
@@ -58,10 +58,14 @@ export class Scene3 {
   }
 
   applyTier(t: Tier) {
-    this.tier = t; this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, t.pixel)); this.renderer.shadowMap.enabled = t.shadow > 0; this.sun.tier(t.shadow); this.clouds.tier(t.name);
+    this.tier = t; this.renderer.shadowMap.enabled = t.shadow > 0; this.sun.tier(t.shadow); this.clouds.tier(t.name);
     env.uFar.value = t.radius; this.resize();
   }
-  resize() { const c = this.renderer.domElement, w = c.clientWidth || innerWidth, h = c.clientHeight || innerHeight; this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); }
+  /** For a photo: shadow maps of this size in the next picture. applyTier brings back those of the tier. */
+  shadows(size: number) { this.renderer.shadowMap.enabled = size > 0; this.sun.tier(size); for (const l of this.sun.lights) l.shadow.needsUpdate = true; }
+  /** Pixels the scene is drawn with. gl_FragCoord runs over these, they are fewer than the canvas has while the resolution is lowered. */ readonly view = new THREE.Vector2(1, 1);
+  /** ratio = canvas pixels for each CSS pixel, see resolution.ts. The game works it out from the screen, the setting and the frame rate. */
+  resize(ratio = this.renderer.getPixelRatio()) { const c = this.renderer.domElement, w = c.clientWidth || innerWidth, h = c.clientHeight || innerHeight; this.renderer.setPixelRatio(ratio); this.renderer.setSize(w, h, false); this.view.set(c.width, c.height); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); }
 
   /** Solar position for Dubai at the March equinox. Good enough for light and shade. Colours and exposure come from skyState. Small steps follow the clock, so shadows wander and nothing jumps. */
   setSky(hour: number, now: Now, wet: number, force = false) {
@@ -123,12 +127,12 @@ export class Scene3 {
     this.sky.position.copy(this.camera.position); this.stars.position.copy(this.camera.position);
   }
   /** Before the first tile. The workers cannot see the road network beyond their tile. */ setTapers(tapers: Tapers) { for (const w of this.workers) w.postMessage({ tapers }); }
+  /** Tiles around a point: how many are built, and how many there are. */
+  around(x: number, y: number, r: number): { got: number; of: number } { let got = 0, of = 0; for (let i = Math.floor((x - r) / 1000); i <= Math.floor((x + r) / 1000); i++) for (let j = Math.floor((y - r) / 1000); j <= Math.floor((y + r) / 1000); j++) { const k = `${i}_${j}`; if (this.have.has(k)) { of++; if (this.loaded.has(k)) got++; } } return { got, of }; }
   ready(x: number, y: number, r = 350) { for (let i = Math.floor((x - r) / 1000); i <= Math.floor((x + r) / 1000); i++) for (let j = Math.floor((y - r) / 1000); j <= Math.floor((y + r) / 1000); j++) { const k = `${i}_${j}`; if (this.have.has(k) && !this.loaded.has(k)) return false; } return true; }
   get failing() { return this.stats.failed; }
 
   private request(key: string, w: number) { const id = ++this.seq; this.pending.set(key, id); this.byId.set(id, key); this.load[w]++; this.workers[w].postMessage({ id, url: new URL(packed(`${this.base}t/${key}.json.gz`), location.href).href, city: new URL(`${this.base}city/${key}.webp`, location.href).href, detail: this.tier.detail, splat: this.tier.splat }); }
-  /** Tiles around a point: how many are built, and how many there are. */
-  around(x: number, y: number, r: number): { got: number; of: number } { let got = 0, of = 0; for (let i = Math.floor((x - r) / 1000); i <= Math.floor((x + r) / 1000); i++) for (let j = Math.floor((y - r) / 1000); j <= Math.floor((y + r) / 1000); j++) { const k = `${i}_${j}`; if (this.have.has(k)) { of++; if (this.loaded.has(k)) got++; } } return { got, of }; }
   private receive(w: number, m: any) {
     if (m.fetched) { this.stats.fetched++; return; } this.load[w]--; const key = this.byId.get(m.id)!; this.byId.delete(m.id); this.pending.delete(key);
     if (m.error) { this.stats.failed++; console.warn('tile', key, m.error); this.retry.set(key, performance.now() + 4000); return; }
