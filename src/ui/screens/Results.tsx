@@ -58,7 +58,7 @@ function Details({ r, onBack }: { r: JourneyResult; onBack: () => void }) {
     <section class="verdict">
       <header class="sheet-sign"><button class="sign-back" data-back aria-label={w('r_less')} onClick={onBack}><Icon n="back" flip /></button><div class="brief-title"><h1>{w('r_more')}</h1><p>{r.mission ? mission(r.mission).title : tr(`mode_${r.mode}`)}</p></div><span class={`grade grade-${r.grade}`} aria-hidden="true">{r.grade === 'Fail' ? <Icon n="close" /> : r.grade}</span></header>
       <div class="sheet-body">
-        {r.daily && <DailyParts d={r.daily} time={r.time} />}{r.best && !r.daily && r.best.was !== null && <p class="kept">{w('d_before', { n: fmt.num(Math.round(r.best.was)) })}</p>}
+        {r.daily && <DailyParts d={r.daily} time={r.time} />}{r.best && !r.daily && r.best.was !== null && <p class="kept">{w('d_before', { n: fmt.num(Math.round(r.best.was)) })}</p>}{r.shift && <p class="kept" dir="auto">{r.shift.goal ? w(r.shift.goal.left > 0 ? 'sh_pay' : 'sh_ready', { p: fmt.num(r.shift.pay), l: fmt.num(r.shift.goal.left), h: r.shift.goal.name }) : w('sh_plain', { p: fmt.num(r.shift.pay) })} {w('sh_parcels', { k: fmt.num(r.shift.delivered - r.shift.late), n: fmt.num(r.shift.of), s: fmt.num(r.shift.smooth) })}</p>}
         <h2>{tr('r_skills')}</h2>
         <ul class="ranked">{measured.map(k => <li key={k}><span>{tr(`skill_${k}`)}</span><Bar value={r.skills[k]} tone={r.skills[k]! < 60 ? 'low' : undefined} /><b>{fmt.num(r.skills[k]!)}</b></li>)}</ul>
         {measured.length < SKILLS.length && <p class="hint">{tr('r_not_measured')}: {fmt.list(SKILLS.filter(k => r.skills[k] === null).map(k => tr(`skill_${k}`)))}</p>}

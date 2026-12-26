@@ -3,6 +3,7 @@ import { contentLines } from '../../../game/sightsText';
 export default {
   // Missions: journeys
   'Al Karama to Burj Khalifa': 'Al Karama से Burj Khalifa',
+  'Parcel shift: Business Bay': 'पार्सल शिफ़्ट: Business Bay', 'Three parcels from Noor Freight to three doors. Stop at each door. The window is wide: a calm drive pays best.': 'Noor Freight से तीन पार्सल, तीन दरवाज़ों तक। हर दरवाज़े पर रुकें। समय काफ़ी है: शांत ड्राइव सबसे ज़्यादा कमाती है।', 'Stop at each door': 'हर दरवाज़े पर रुकें', 'Drive every leg without a mistake': 'हर हिस्सा बिना ग़लती के चलाएँ', 'Hand over each parcel inside the window': 'हर पार्सल समय के भीतर दें', 'Narrow streets between the towers': 'टावरों के बीच तंग सड़कें', 'People at the hotel doors': 'होटल के दरवाज़ों पर लोग',
   'Leave the grid of Karama, join Sheikh Zayed Road and take the Downtown exit.': 'Karama की गलियों से निकलें, Sheikh Zayed Road पर आएँ और Downtown का निकास लें।',
   'Pick your lane before each junction': 'हर चौराहे से पहले अपनी लेन चुनें',
   'Merge at the speed of the traffic': 'ट्रैफ़िक की गति से मिलें',

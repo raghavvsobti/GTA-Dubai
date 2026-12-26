@@ -60,6 +60,7 @@ export interface Mission {
   id: string; title: string; mode: Mode; from: PlacePoint; to: PlacePoint; via?: PlacePoint[];
   brief: string; objectives: string[]; hazards: string[]; reward: number; level: number; kind: 'journey' | 'lesson' | 'assessment' | 'hazard' | 'parking' | 'daily' | 'weekly';
   weather?: Weather; time?: number; density?: Density;
+  /** a delivery shift: the via points and the end are doors, see src/game/shift.ts */ shift?: boolean;
 }
 export interface MissionPreview { mission: Mission; route: Route; maneuvers: Maneuver[]; signs: string[]; lanesMappedShare: number }
 
@@ -76,6 +77,8 @@ export interface JourneyResult {
   /** the car you drove */ car?: { spec: string; colour: string };
   /** laps of a track day */ track?: { laps: { time: number; clean: boolean; no: number; why?: Spoil }[]; best: number | null; was: number | null; name: string; ar: string };
   /** set when the drive belonged to the story */ story?: { beat: string; passed: boolean };
+  /** set after a delivery shift: parcels, legs without a finding, and what is still missing for the next home (name in the language of the player, null when there is none) */
+  shift?: { delivered: number; of: number; late: number; smooth: number; base: number; bonus: number; pay: number; goal: { name: string; left: number } | null };
 }
 
 /** The recording of the last drive. The game updates it in place. Times are seconds from its first moment. */

@@ -119,7 +119,13 @@ export const PROPERTIES: PropertySpec[] = [
   H('downtown', 'Downtown penthouse', 'Downtown Dubai', 'penthouse', 1200000, 2800, 4, -2700, -5000, 'The fountain is your neighbour.'),
 ];
 
-export const MISSIONS = () => [...JOURNEYS, ...ASSESSMENTS, ...HAZARDS, ...PARKING, ...timed()];
+/** Delivery shifts: parcels to a few doors inside a wide time window. The via points and the end are the doors. The pay comes from src/game/shift.ts, the reward here is its best case. */
+export const SHIFTS: Mission[] = [
+  { ...M('shift-bay', 'journey', 'Parcel shift: Business Bay', pl('Noor Freight, Business Bay', 'نور للشحن، الخليج التجاري', -3188, -6700, 'commercial', 'Business Bay'), pl('Ramada Downtown Dubai', 'رمادا داون تاون دبي', -2776, -5776, 'hotel', 'Downtown Dubai'), 1, 180, 'Three parcels from Noor Freight to three doors. Stop at each door. The window is wide: a calm drive pays best.', ['Stop at each door', 'Drive every leg without a mistake', 'Hand over each parcel inside the window'], ['Narrow streets between the towers', 'People at the hotel doors'],
+    { via: [pl('DAMAC Maison Canal Views', 'داماك ميزون كانال فيوز', -4002, -6695, 'hotel', 'Business Bay'), pl('ME Dubai Hotel', 'فندق مي دبي', -3831, -6996, 'hotel', 'Business Bay')], time: 17.2, density: 'light' }), shift: true },
+];
+
+export const MISSIONS = () => [...JOURNEYS, ...SHIFTS, ...ASSESSMENTS, ...HAZARDS, ...PARKING, ...timed()];
 
 /** Which lesson trains which skill. Used for the advice after a drive. */
 /** Where "Drive now" on the first screen leads. */
