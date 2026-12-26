@@ -110,6 +110,11 @@ else if ( kind == 13 ) { // concrete lattice with round openings in front of dar
   vec2 g = vec2( vWall.x / 2.4, vWall.z / 1.8 ), w = max( fwidth( g ), vec2( 1e-4 ) ); diffuseColor.rgb *= 1.0 - 0.28 * max( cover( g.x, 0.015, w.x ), cover( g.y, 0.02, w.y ) );
 }
 `;
+/** Every facade kind has its own branch. As one "else if" chain they sit 23 levels deep, and some drivers (the Android emulator, for one) refuse that with "memory exhausted".
+ *  The kinds exclude each other, so the branches stand side by side. A second branch for the same kind keeps its "else". */
+export function flatKinds(glsl: string): string { let last = ''; return glsl.replace(/^(\} ?)?(else )?if \( kind (?:==|>=) (\d+)/gm, (all, close = '', els, k) => { const same = k === last; last = k; return els && !same ? all.replace('else ', '') : all; }); }
+/** What decides the look of each wall: the shared facades and those of one group. */
+export const facadePattern = (glsl = '') => flatKinds(PATTERN.trimEnd() + '\n' + glsl);
 const mats = new Map<string, THREE.MeshStandardMaterial>();
 /** One material per group: each program holds the shared facades and its own. */
 export function landmarkMaterial(group = '', { glsl = '', head = '', uniforms }: SightGroup = {}): THREE.Material {
@@ -119,7 +124,7 @@ export function landmarkMaterial(group = '', { glsl = '', head = '', uniforms }:
     s.uniforms.uNightL = nightUniform; s.uniforms.uTimeL = timeUniform; Object.assign(s.uniforms, uniforms?.());
     s.vertexShader = 'attribute vec3 aORM; attribute float aKind; attribute vec2 aWall; varying vec3 vORM; varying float vKind; varying vec3 vWall;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vORM = aORM; vKind = aKind; vWall = vec3( aWall, position.y );');
     s.fragmentShader = 'uniform float uNightL; varying vec3 vORM; varying float vKind; varying vec3 vWall;\n' + FACADES + head + '\n' + s.fragmentShader
-      .replace('#include <roughnessmap_fragment>', PATTERN.trimEnd() + '\n' + glsl + '\nfloat roughnessFactor = fRough;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = fMetal;')
+      .replace('#include <roughnessmap_fragment>', facadePattern(glsl) + '\nfloat roughnessFactor = fRough;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = fMetal;')
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor = mix( material.specularColor, fF0, fGlass ); material.specularColorBlended = mix( material.specularColorBlended, fF0, fGlass );')
       .replace('#include <normal_fragment_maps>', 'normal = normalize( normal + fTilt );').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += fEmit * uNightL;')
       .replace('#include <aomap_fragment>', `
