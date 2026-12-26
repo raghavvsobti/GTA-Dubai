@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { CameraMode, Weather } from '../game/api';
+import { Arm, free, inBlocks, type Block } from '../core/arm';
 import { inside, type Vehicle } from '../core/vehicle';
 import type { Drive } from '../game/drive';
 import type { CarModel } from './models/assemble';
@@ -15,7 +16,7 @@ export class CarRig {
   set(m: CarModel, id: string, colour: string) {
     if (this.model) { this.holder.remove(this.model.root); this.model.root.traverse(o => { const q = (o as THREE.Mesh).material as THREE.Material | undefined; q?.dispose?.(); }); } this.model = m; this.id = id; this.colour = colour; this.holder.add(m.root); this.spot.position.set(m.dims.length / 2, .75, 0); this.spot.target.position.set(m.dims.length / 2 + 30, -1.2, .6); this.mirrors();
   }
-  private mirrors() { const m = this.model!; this.mir.forEach(r => r.dispose()); this.mir = []; this.mats = []; if (!this.s.tier.mirrors) return; for (const [k, w, h] of [['centre', 512, 160], ['left', 256, 192], ['right', 256, 192]] as const) { const rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType }); rt.texture.wrapS = THREE.RepeatWrapping; rt.texture.repeat.x = -1; rt.texture.offset.x = 1; this.mir.push(rt); const q = new THREE.MeshBasicMaterial({ map: rt.texture }); this.mats.push(q); m.mirrors[k].material = q; } }
+  private mirrors() { const m = this.model!; this.mir.forEach(r => r.dispose()); this.mir = []; this.mats = []; const full = this.s.tier.mirrors, small = full ? 1 : .5; if (this.s.tier.name === 'low') return; this.mcam.far = full ? 900 : 220; for (const [k, w, h] of [['centre', 512, 160], ['left', 256, 192], ['right', 256, 192]] as const) { const rt = new THREE.WebGLRenderTarget(w * small, h * small, { type: THREE.HalfFloatType }); rt.texture.wrapS = THREE.RepeatWrapping; rt.texture.repeat.x = -1; rt.texture.offset.x = 1; this.mir.push(rt); const q = new THREE.MeshBasicMaterial({ map: rt.texture }); this.mats.push(q); m.mirrors[k].material = q; } }
   pose(p: Pose, v: number, dt: number) {
     const m = this.model; if (!m) return; const H = this.holder; H.visible = true; this.s.p(p.x, p.y, p.z, H.position); H.rotation.set(0, p.h, 0); m.root.rotation.order = 'YZX'; m.body.rotation.z = p.pitch; m.body.rotation.x = p.roll; this.spin -= v * dt / m.dims.wheelRadius; m.wheels.forEach((w, i) => { w.rotation.z = this.spin; if (i < 2) w.rotation.y = p.steer; }); m.steeringWheel.rotation.x = -p.steer * 13;
   }
@@ -29,9 +30,9 @@ export class CarRig {
     if (d) (m.interior.userData.screens as { set(k: number, p: number, g: string): void } | null)?.set(Math.round(d.car.kmh), d.car.rpm / d.car.spec.redline, d.car.gear < 0 ? 'R' : d.car.park ? 'P' : d.car.gear === 0 ? 'N' : d.car.manual ? String(d.car.gear) : 'D');
   }
   /** The right mirror looks down at the rear wheel and the kerb. */ dip = false;
-  /** One mirror per frame keeps the cost to a fraction of a view. */
+  /** One mirror per frame keeps the cost to a fraction of a view. The medium tier has small mirrors, a shorter view and every second frame. */
   renderMirrors(cockpit: boolean) {
-    const m = this.model; if (!cockpit || !m || !this.mir.length) return; const k = this.turn++ % 3, rt = this.mir[k], g = [m.mirrors.centre, m.mirrors.left, m.mirrors.right][k], r = this.s.renderer; g.getWorldPosition(V); const h = this.holder.rotation.y + Math.PI + (k === 1 ? -.16 : k === 2 ? .16 : 0); this.mcam.fov = k ? 30 : 17; this.mcam.aspect = rt.width / rt.height; this.mcam.updateProjectionMatrix(); this.mcam.position.copy(V); if (!k) this.mcam.position.set(this.holder.position.x - Math.cos(this.holder.rotation.y) * m.dims.length * .48, V.y, this.holder.position.z + Math.sin(this.holder.rotation.y) * m.dims.length * .48); this.mcam.lookAt(this.mcam.position.x + Math.cos(h) * 10, this.mcam.position.y - (k === 2 && this.dip ? 4.5 : .25), this.mcam.position.z - Math.sin(h) * 10);
+    const m = this.model; if (!cockpit || !m || !this.mir.length) return; const n = this.turn++; if (!this.s.tier.mirrors && n > 5 && n % 2) return; const k = (this.s.tier.mirrors || n < 6 ? n : n >> 1) % 3, rt = this.mir[k], g = [m.mirrors.centre, m.mirrors.left, m.mirrors.right][k], r = this.s.renderer; g.getWorldPosition(V); const h = this.holder.rotation.y + Math.PI + (k === 1 ? -.16 : k === 2 ? .16 : 0); this.mcam.fov = k ? 30 : 17; this.mcam.aspect = rt.width / rt.height; this.mcam.updateProjectionMatrix(); this.mcam.position.copy(V); if (!k) this.mcam.position.set(this.holder.position.x - Math.cos(this.holder.rotation.y) * m.dims.length * .48, V.y, this.holder.position.z + Math.sin(this.holder.rotation.y) * m.dims.length * .48); this.mcam.lookAt(this.mcam.position.x + Math.cos(h) * 10, this.mcam.position.y - (k === 2 && this.dip ? 4.5 : .25), this.mcam.position.z - Math.sin(h) * 10);
     const old = r.getRenderTarget(), sh = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false; this.holder.visible = !!k && false; r.setRenderTarget(rt); r.clear(); r.render(this.s.scene, this.mcam); r.setRenderTarget(old); r.shadowMap.autoUpdate = sh; this.holder.visible = true;
   }
 }
@@ -40,7 +41,8 @@ export class CarRig {
 export class CameraRig {
   mode: CameraMode = 'chase'; back = false; look = 0; private pos = new THREE.Vector3(); private aim = new THREE.Vector3(); private yaw = 0; private init = false; private shake = 0; private az = -.7; private el = .22; private dist = 6.4; private azT = -.7; private elT = .22; private distT = 6.4; private touched = 0; reduce = false; auto = 0;
   constructor(private s: Scene3) { s.onRebase.push((dx, dy) => { this.pos.x -= dx; this.pos.z += dy; }); }
-  reset() { this.init = false; }
+  reset() { this.init = false; this.arm.reset(); this.short = 1; }
+  /** vehicles near the car, for the arm of the camera */ blocks: readonly Block[] = []; private arm = new Arm(); private short = 1;
   orbit(dx: number, dy: number, zoom = 0) { this.azT -= dx * .0062; this.elT = clamp(this.elT + dy * .0045, -.04, 1.45); this.distT = clamp(this.distT * Math.pow(.9, zoom), 2.6, 60); this.touched = 6; }
   arc(az: number, el: number, dist: number) { this.az = this.azT = az; this.el = this.elT = el; this.dist = this.distT = dist; }
   bump(v: number) { if (!this.reduce) this.shake = Math.min(.5, this.shake + v * .03); }
@@ -48,14 +50,15 @@ export class CameraRig {
   /** Arc-rotate view around a point. shiftX, shiftY move the target inside the frame for menus. */
   arcRotate(t: THREE.Vector3, h: number, dt: number, shiftX = 0, shiftY = 0, floor = -1e9) {
     const c = this.s.camera, k = 1 - Math.exp(-dt * 9); if (this.auto && this.touched <= 0) this.azT += this.auto * dt; this.touched -= dt; this.az += (this.azT - this.az) * k; this.el += (this.elT - this.el) * k; this.dist += (this.distT - this.dist) * k; const a = h + this.az, ce = Math.cos(this.el);
-    V.set(t.x - Math.cos(a) * ce * this.dist, t.y + Math.sin(this.el) * this.dist, t.z + Math.sin(a) * ce * this.dist); V.y = Math.max(V.y, floor + .25); if (floor > -1e8) this.unblock(t, V); c.position.copy(V); c.up.set(0, 1, 0); c.lookAt(t); this.fov(shiftX || shiftY ? 34 : 50); const w = c.aspect * 1000; if (shiftX || shiftY) c.setViewOffset(w, 1000, -shiftX * w, -shiftY * 1000, w, 1000); else if (c.view) c.clearViewOffset(); this.init = false;
+    V.set(t.x - Math.cos(a) * ce * this.dist, t.y + Math.sin(this.el) * this.dist, t.z + Math.sin(a) * ce * this.dist); V.y = Math.max(V.y, floor + .25); if (floor > -1e8) this.unblock(t, V, dt); c.position.copy(V); c.up.set(0, 1, 0); c.lookAt(t); this.fov(shiftX || shiftY ? 34 : 50); const w = c.aspect * 1000; if (shiftX || shiftY) c.setViewOffset(w, 1000, -shiftX * w, -shiftY * 1000, w, 1000); else if (c.view) c.clearViewOffset(); this.init = false;
   }
-  /** Pulls the camera in front of any wall between the car and the view point. */
-  private unblock(t: THREE.Vector3, q: THREE.Vector3) {
-    const w = this.s.world, n = Math.ceil(t.distanceTo(q) / .5); for (let i = 5; i <= n; i++) {
-      const k = i / n, X = t.x + (q.x - t.x) * k + this.s.ox, Y = -(t.z + (q.z - t.z) * k) + this.s.oy, z = t.y + (q.y - t.y) * k;
-      for (const h of w.buildingsNear(X, Y)) { const b = h.b, x = X - h.t.ox, y = Y - h.t.oy; if (x < b.minx || x > b.maxx || y < b.miny || y > b.maxy || !inside(b.rings[0], x, y)) continue; const g = w.terrain(X, Y); if (z < g + b.h && z > g + b.mh) { q.lerpVectors(t, q, Math.max(.12, (i - 1.2) / n)); return; } }
-    }
+  private solid = (X: number, Y: number, z: number, m: number) => {
+    if (inBlocks(this.blocks, X, Y, z, m)) return true; const w = this.s.world; for (const h of w.buildingsNear(X, Y)) { const b = h.b, x = X - h.t.ox, y = Y - h.t.oy; if (x < b.minx - m || x > b.maxx + m || y < b.miny - m || y > b.maxy + m) continue; const g = w.terrain(X, Y); if (z > g + b.h || z < g + b.mh) continue; const q = m * .7; if (inside(b.rings[0], x, y) || inside(b.rings[0], x + q, y) || inside(b.rings[0], x - q, y) || inside(b.rings[0], x, y + q) || inside(b.rings[0], x, y - q)) return true; } return false;
+  };
+  private at3 = (p: THREE.Vector3) => ({ x: p.x + this.s.ox, y: -p.z + this.s.oy, z: p.y });
+  /** Pulls the camera in front of any wall or vehicle between the car and the view point. */
+  private unblock(t: THREE.Vector3, q: THREE.Vector3, dt: number) {
+    const a = this.at3(t), b = this.at3(q), k = free(a, b, .6, this.solid); this.short = Math.min(this.short + (k - this.short) * (1 - Math.exp(-dt * (k < this.short ? 9 : 2))), free(a, b, .25, this.solid)); q.lerpVectors(t, q, Math.max(.12, this.short));
   }
   private fov(f: number) { const c = this.s.camera, a = c.aspect < 1 ? f * 1.22 : f; if (Math.abs(c.fov - a) > .01) { c.fov = a; c.updateProjectionMatrix(); } }
 
@@ -70,7 +73,8 @@ export class CameraRig {
     else {
       const L = m.dims.length, D = L * .95 + 1.9 + v * .035, up = m.dims.height * .95 + .75; let d = h - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); this.yaw = this.init ? this.yaw + d * (1 - Math.exp(-dt * (3.2 + v * .12))) : h; const drag = this.touched > 0 ? 1 : 0; if (this.touched > 0) this.touched -= dt; else { this.azT += (0 - this.azT) * (1 - Math.exp(-dt * 2)); this.elT += (.2 - this.elT) * (1 - Math.exp(-dt * 2)); } void drag; this.az += (this.azT - this.az) * (1 - Math.exp(-dt * 10)); this.el += (this.elT - this.el) * (1 - Math.exp(-dt * 10));
       const a = this.yaw + b + this.az - this.look * .8, ce = Math.cos(this.el - .2); V.set(H.position.x - Math.cos(a) * D * ce, H.position.y + up + Math.sin(this.el - .2) * D, H.position.z + Math.sin(a) * D * ce); const gz = this.s.world.surface(V.x + this.s.ox, -V.z + this.s.oy, V.y).z + .6; V.y = Math.max(V.y, gz);
-      if (!this.init || this.pos.distanceToSquared(V) > 900) this.pos.copy(V); else { this.pos.x = V.x; this.pos.z = V.z; this.pos.y += (V.y - this.pos.y) * (1 - Math.exp(-dt * 8)); } c.position.copy(this.pos); this.unblock(W.set(H.position.x, H.position.y + m.dims.height * .8, H.position.z), c.position); c.up.set(0, 1, 0); V.set(H.position.x + Math.cos(a) * 2.2, H.position.y + m.dims.height * .78, H.position.z - Math.sin(a) * 2.2); c.lookAt(V); this.fov(56 + v * .22);
+      if (!this.init || this.pos.distanceToSquared(V) > 900) this.pos.copy(V); else { this.pos.x = V.x; this.pos.z = V.z; this.pos.y += (V.y - this.pos.y) * (1 - Math.exp(-dt * 8)); } c.position.copy(this.pos);
+      const T = this.at3(W.set(H.position.x, H.position.y + m.dims.height * .8, H.position.z)), P = this.at3(this.pos), e0 = this.el - .2, R = D, q = this.arm.step(T, l => { const e = Math.min(1.45, e0 + l), r = R * Math.cos(e); return { x: T.x - Math.cos(a) * r, y: T.y - Math.sin(a) * r, z: P.z + (Math.sin(e) - Math.sin(e0)) * R }; }, this.solid, dt, !this.init); c.position.set(q.x - this.s.ox, q.z, -(q.y - this.s.oy)); c.up.set(0, 1, 0); const lead = 2.2 - Math.min(2.6, this.arm.lift * 3 + (1 - this.arm.cut) * 2); V.set(H.position.x + Math.cos(a) * lead, H.position.y + m.dims.height * .78, H.position.z - Math.sin(a) * lead); c.lookAt(V); this.fov(56 + v * .22);
     }
     this.init = true; if (this.shake > .01) { c.position.y += Math.sin(performance.now() * .07) * this.shake * .08; c.rotateZ(Math.sin(performance.now() * .05) * this.shake * .01); }
   }
