@@ -88,9 +88,11 @@ describe('settings and saves', () => {
     const e = (deg: number) => skyState(deg, steady('clear')).exposure; for (let d = -12; d < 80; d++) expect(e(d + 1)).toBeLessThanOrEqual(e(d) + 1e-9); expect(e(60)).toBeLessThan(.65); expect(e(1)).toBeCloseTo(1.42);
   });
   test('the light sensor of the car', () => {
-    const s = new LampSensor(); s.start(false); expect(s.step(false, 'off')).toBe('off'); expect(s.step(true, 'off')).toBe('low'); expect(s.step(true, 'low')).toBe('low'); expect(s.step(false, 'low')).toBe('off');
+    const s = new LampSensor(); expect(s.start(true, 'free', false)).toBe('low'); expect(s.start(false, 'explore', false)).toBe('off'); expect(s.step(false, 'off')).toBe('off'); expect(s.step(true, 'off')).toBe('low'); expect(s.step(true, 'low')).toBe('low'); expect(s.step(false, 'low')).toBe('off');
     /* the driver switches off at night: it stays off, and what he switched on stays on in the morning */
     s.step(true, 'off'); s.hand(); expect(s.step(true, 'off')).toBe('off'); expect(s.step(false, 'off')).toBe('off'); expect(s.step(true, 'high')).toBe('high'); expect(s.step(false, 'high')).toBe('high');
+    for (const [mode, yard] of [['school', false], ['assessment', false], ['mission', true]] as const) { expect(s.start(true, mode, yard), mode).toBe('off'); expect(s.step(true, 'off')).toBe('off'); s.start(false, mode, yard); expect(s.step(true, 'off')).toBe('off'); expect(s.step(false, 'low')).toBe('low'); }
+    /* the autopilot of a taxi ride has no hand for the switch */ expect(s.start(true, 'school', false, true)).toBe('low');
   });
   test('wipers go up the glass, not into the bonnet', () => {
     const m = buildCar('sunny', '#ffffff'), tip = (a: number) => { m.wipers[0].rotation.y = a; m.root.updateMatrixWorld(true); return m.wipers[0].localToWorld(new Vector3(0, 0, .6)); };

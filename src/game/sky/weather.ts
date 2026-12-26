@@ -80,11 +80,12 @@ export function trafficAir(n: Now, wet: number): { slow: number; gap: number } {
 export const lightsOn = (n: Now) => badSight(n.kind) || n.rain > .1;
 /** The light sensor of the car. Low beam goes on when it gets dark or the sight gets bad, and off again after that. The switch of the driver counts more: after a press it waits for the next change. */
 export class LampSensor {
-  private need = false; private mine = false;
-  start(need: boolean) { this.need = this.mine = need; }
+  private need = false; private mine = false; private off = false;
+  /** Lessons, the yard and the tests teach the lights, so there the sensor is off and the driver does it from the first metre. Gives the light at the start. */
+  start(need: boolean, mode: string, yard: boolean, auto = false): 'off' | 'low' { this.off = !auto && (yard || mode === 'school' || mode === 'assessment'); this.need = need; this.mine = need && !this.off; return this.mine ? 'low' : 'off'; }
   /** The driver used the switch. */ hand() { this.mine = false; }
   step(need: boolean, now: 'off' | 'low' | 'high'): 'off' | 'low' | 'high' {
-    if (need === this.need) return now; this.need = need; if (need) { this.mine = now === 'off'; return this.mine ? 'low' : now; }
+    if (this.off || need === this.need) return now; this.need = need; if (need) { this.mine = now === 'off'; return this.mine ? 'low' : now; }
     const off = this.mine; this.mine = false; return off ? 'off' : now;
   }
 }
