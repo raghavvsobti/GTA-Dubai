@@ -56,7 +56,7 @@ One shift for now: three parcels from Noor Freight in Business Bay to three door
 
 Your own picture of each of the 99 places: "Photo of this place" in the pause menu (`src/game/photos.ts`).
 
-- The car has to stand, one of the 99 places has to be near, and the place has to be within 40 degrees of the middle of the picture. Otherwise a note says to stop, or which way to turn the car.
+- The car has to stand, one of the 99 places has to be near, and the place has to be within 40 degrees of the middle of the picture. Otherwise a note says to stop, or which way to turn the car. A part of the place has to be in the frame of the camera with no house in front of it, else a note asks for a free view.
 - The profile keeps the numbers of the places with a photo. The pictures themselves (640 pixels) stay in the store of the browser on this device.
 - A photo gives no XP and no money. It works in Explore mode too.
 
