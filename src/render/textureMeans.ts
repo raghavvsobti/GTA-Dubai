@@ -26,7 +26,7 @@ export const MEANS: Record<string, readonly [number, number, number, number]> = 
 };
 /** Bytes of the files that are loaded before play. */
 export const BYTES: Record<string, number> = {
-  '1024/facade_parts.ktx2': 746436,
+  '1024/facade_parts.ktx2': 707511,
   '1024/facade_rooms.ktx2': 663766,
   '512/asphalt_albedo.ktx2': 68815,
   '512/asphalt_new_albedo.ktx2': 60014,
