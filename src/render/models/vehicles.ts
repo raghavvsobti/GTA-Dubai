@@ -4,7 +4,7 @@
  * Driving the parts:
  *  - wheels[i].rotation.z = -distance / wheelRadius (rolls forward), wheels[0|1].rotation.y = -steer to turn right (order YXZ is set)
  *  - steeringWheel.rotation.x = angle, positive turns right
- *  - wipers[i].rotation.y sweeps from 0 (parked) to about 1.45
+ *  - wipers[i].rotation.y sweeps from 0 (parked) to about -1.45 (up the glass)
  *  - mirrors: u runs left to right as the driver sees the glass, v upwards. A mirror image must be flipped in u.
  *  - interior.userData.screens?.set(kmh, power 0..1, gear) redraws the driver display
  */

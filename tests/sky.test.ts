@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { Vector3 } from 'three';
 import { describe, expect, test } from 'vitest';
 import { mergeProfiles } from '../server/merge';
 import { checkMission } from '../server/content';
@@ -5,6 +7,7 @@ import type { Weather } from '../src/game/api';
 import { dict, languages } from '../src/ui/i18n';
 import { SPECS, Vehicle } from '../src/core/vehicle';
 import type { World } from '../src/core/world';
+import { buildCar } from '../src/render/models/vehicles';
 import { newProfile, readProfile, readSkyWish } from '../src/game/save';
 import { DAY, hourAt, NIGHT, nextHour, readSky, RISE, ROUND, seedOf, SET, START } from '../src/game/sky/clock';
 import { WorldSky, type SkyWish } from '../src/game/sky/live';
@@ -72,6 +75,10 @@ describe('settings and saves', () => {
   test('a story or free play can set hour and weather in the middle of a drive', () => {
     const w = new WorldSky(), s = { ...AUTO, weather: 'clear' as const }; w.load('s', { v: 1, t: 4000 }); w.hold(null, s); w.step(1, s); w.set({ weather: 'rain', hour: 17.8, runs: true }, s); expect(w.hour).toBeCloseTo(17.8); w.step(.1, s); expect(w.now.rain).toBeLessThan(.1);
     for (let i = 0; i < 1200; i++) w.step(.5, s); expect(w.now.kind).toBe('rain'); expect(w.wet).toBeGreaterThan(.8); expect(w.hour).toBeCloseTo(19.25, 1); expect(w.t).toBe(4001); w.set({ weather: 'fog' }, s); for (let i = 0; i < 40; i++) w.step(.5, s); expect(w.now.kind).toBe('fog'); expect(w.hour).toBeCloseTo(hourAt(4001)); w.set(null, s); for (let i = 0; i < 40; i++) w.step(.5, s); expect(w.now.kind).toBe('clear'); expect(w.t).toBeGreaterThan(4001);
+  });
+  test('wipers go up the glass, not into the bonnet', () => {
+    const m = buildCar('sunny', '#ffffff'), tip = (a: number) => { m.wipers[0].rotation.y = a; m.root.updateMatrixWorld(true); return m.wipers[0].localToWorld(new Vector3(0, 0, .6)); };
+    const parked = tip(0), up = tip(-1.45); expect(up.y).toBeGreaterThan(parked.y + .2); expect(up.x).toBeLessThan(parked.x - .2); expect(readFileSync('src/render/rig.ts', 'utf8')).toContain('w.rotation.y = -a');
   });
   test('lightning in a thunderstorm only', () => { const w = new WorldSky(), n = (k: Weather) => { const s = { ...AUTO, weather: k }; w.hold(null, s); let c = 0; for (let i = 0; i < 4000; i++) { w.step(.1, s); if (w.flash) { c++; expect(w.flash.dist).toBeGreaterThan(500); expect(w.flash.power).toBeLessThanOrEqual(1); } } return c; }; w.load('c', undefined); expect(n('storm')).toBeGreaterThan(10); expect(n('rain')).toBe(0); });
   test('an old save loads, and the clock goes on where it was', () => {

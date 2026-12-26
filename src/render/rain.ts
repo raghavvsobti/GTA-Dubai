@@ -11,7 +11,7 @@ const OUT = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n
 export interface Near { holder: THREE.Object3D; model: CarModel | null; lights: number; vx: number }
 export interface Splash { x: number; y: number; z: number; h: number; v: number; len: number; wid: number }
 
-const FALL = 9, DROPS = { low: 1200, medium: 3600, high: 7000, ultra: 9000 } as const, CARS = 10, PUFFS = 22;
+const FALL = 9, DROPS = { low: 1200, medium: 5000, high: 8500, ultra: 11000 } as const, CARS = 10, PUFFS = 22;
 /** Falling rain, blowing sand and the spray behind wheels. Two draw calls, no work per drop on the processor. */
 export class Falling {
   private g: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>; private s: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>; private last = new THREE.Vector3(); private vel = new THREE.Vector3(); private wind = new THREE.Vector3();
@@ -61,12 +61,12 @@ export class Windscreen {
   attach(m: CarModel) {
     this.o?.removeFromParent(); this.o?.geometry.dispose(); const g = m.wipers[0].parent!, h = m.wipers[1].parent!, len = (w: THREE.Object3D) => { const b = new THREE.Box3(); w.traverse(q => { const s = q as THREE.Mesh; if (s.geometry) { s.geometry.computeBoundingBox(); b.union(s.geometry.boundingBox!); } }); return [Math.max(.03, b.max.z * .07), b.max.z]; };
     g.updateMatrix(); const at = h.position.clone().applyMatrix4(g.matrix.clone().invert()), [a0, a1] = len(m.wipers[0]), [b0, b1] = len(m.wipers[1]), W = m.dims.width * .96, z0 = -W / 2 - g.position.z; this.u.uA.value.set(0, 0, a0, a1); this.u.uB.value.set(at.x, at.z, b0, b1);
-    const p = new THREE.PlaneGeometry(1.1, W); p.rotateX(-Math.PI / 2); p.translate(.50, .012, z0 + W / 2);
+    const p = new THREE.PlaneGeometry(1.1, W); p.rotateX(-Math.PI / 2); p.translate(-.50, .012, z0 + W / 2); /* up the glass is minus x */
     const mat = this.o?.material ?? new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: this.u, vertexShader: 'varying vec2 vP;void main(){vP=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `uniform sampler2D tS;uniform vec2 uSize;uniform vec4 uA,uB;uniform float uW,uOn,uAmt,uAge,uT;varying vec2 vP;${NOISE}
 /* Seconds since a blade was here. The blade swings as in CarRig.lamps. */
-float since(vec4 w){ vec2 q=vP-w.xy; float r=length(q),a=atan(q.x,q.y); if(r<w.z||r>w.w||a<0.||a>1.45||uOn<.5)return uAge; vec2 k=acos(clamp(1.-2.*(a+vec2(-.03,.03))/1.45,-1.,1.)); /* up, then down; it pushes the water ahead of it */ return min(mod(uW-k.x,6.2831853),mod(uW-6.2831853+k.y,6.2831853))/4.4; }
+float since(vec4 w){ vec2 q=vP-w.xy; float r=length(q),a=atan(-q.x,q.y); if(r<w.z||r>w.w||a<0.||a>1.45||uOn<.5)return uAge; vec2 k=acos(clamp(1.-2.*(a+vec2(-.03,.03))/1.45,-1.,1.)); /* up, then down; it pushes the water ahead of it */ return min(mod(uW-k.x,6.2831853),mod(uW-6.2831853+k.y,6.2831853))/4.4; }
 vec4 layer(vec2 p,float cell,float age,float rate,float slide){ vec2 g=p/cell,i=floor(g),f=g-i; vec4 o=vec4(0.); for(int a=0;a<2;a++)for(int b=0;b<2;b++){ vec2 c=i+vec2(float(a),float(b))*sign(f-.5)*vec2(1.); vec2 h=r2(c+7.3),k=r2(c*1.7+31.); float born=h.x*rate; if(age<born)continue; float sz=(.12+.30*k.x*k.x)*min(1.,.45+(age-born)*1.6); vec2 at=c+.5+(k-.5)*.55; at.x+=slide*fract(h.y*9.+uT*(.03+.05*k.y))*.9; vec2 d=(g-at)*vec2(.88,1.); d.y+=sin(d.x*7.+k.y*6.)*.05; float l=length(d)/sz; if(l<1.){ float z=sqrt(1.-l*l); o=vec4(d/sz*(.55+.45*l),smoothstep(1.,.82,l),z); } } return o; }
-void main(){ float s=min(since(uA),since(uB)),amt=clamp(uAmt,0.,1.); if(amt<.01)discard; float rate=mix(5.,1.15,amt); vec2 p=vP; vec4 a=layer(p,.0085,s,rate*1.1,0.),b=layer(p+3.1,.021,s,rate*2.6,-1.); vec4 d=b.z>.02?b:a; float film=smoothstep(.0,.5,s)*.10*amt; /* a thin smear right behind the blade */ float sm=uOn*smoothstep(.10,.0,s)*.35*amt;
+void main(){ float s=min(since(uA),since(uB)),amt=clamp(uAmt,0.,1.); if(amt<.01)discard; float rate=mix(5.,1.15,amt); vec2 p=vP; vec4 a=layer(p,.0085,s,rate*1.1,0.),b=layer(p+3.1,.021,s,rate*2.6,1.); vec4 d=b.z>.02?b:a; float film=smoothstep(.0,.5,s)*.10*amt; /* a thin smear right behind the blade */ float sm=uOn*smoothstep(.10,.0,s)*.35*amt;
  vec2 uv=gl_FragCoord.xy/uSize; if(d.z<.02){ vec3 c=texture2D(tS,uv+(r2(floor(vP*900.))-.5)*.006).rgb; gl_FragColor=vec4(c,max(film,sm)); }
  else { vec2 dx=dFdx(vP),dy=dFdy(vP); float det=dx.x*dy.y-dx.y*dy.x; vec2 n=d.xy; vec2 w=vec2(dy.y*n.x-dy.x*n.y,-dx.y*n.x+dx.x*n.y)/det; w/=max(length(w),1e-6); w*=length(n); vec2 q=clamp(uv-w*vec2(.075,.13)*(.4+length(n)),.01,.99); vec3 c=texture2D(tS,q).rgb; float rim=smoothstep(.55,1.,length(n)); c*=1.-.45*rim; vec3 hi=texture2D(tS,vec2(clamp(uv.x,.1,.9),.93)).rgb; c+=hi*.55*smoothstep(.40,.15,length(n-vec2(-.42,.2)))+hi*.12; gl_FragColor=vec4(c,d.z*.94); }
  ${OUT}}` });
