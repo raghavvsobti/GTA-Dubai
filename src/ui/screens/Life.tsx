@@ -33,7 +33,7 @@ function Show({ title, car, colour, onPaint, act, lead, children, foot, strip }:
   return <Frame title={title} note={<Balance />} act={act} strip={strip} view={<Turn car={car} colour={colour} />} card={<><header><h2>{tx(car.name)}</h2><small>{[tr(`cat_${car.category}`), tr(`drive_${car.drive}`), `${w('g_seats')}: ${fmt.num(SEATS[car.id] ?? 5)}`].join(' · ')}</small></header>{lead}<Bars car={car} />{children}<Paints value={colour} onPick={onPaint} /><p class="show-note">{foot}</p></>} />;
 }
 /** One car of the row. The picked one stays in sight. */
-function CarTile({ car, colour, on, tag, sub, onPick }: { car: CarSpec; colour: string; on: boolean; tag?: preact.ComponentChildren; sub?: string; onPick: () => void }) {
+export function CarTile({ car, colour, on, tag, sub, onPick }: { car: CarSpec; colour: string; on: boolean; tag?: preact.ComponentChildren; sub?: string; onPick: () => void }) {
   const { tx } = useUi(), box = useInRow(on);
   return <button ref={box} class="car-tile" aria-pressed={on} onClick={onPick}><CarPhoto car={car} colour={colour} />{tag && <span class="tile-tag">{tag}</span>}<b>{tx(car.name)}</b>{sub && <small>{sub}</small>}</button>;
 }

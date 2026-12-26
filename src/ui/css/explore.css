@@ -1,7 +1,11 @@
-/* Explore Dubai: the choice of place, car, hour and weather. Dark glass, chips and picture tiles as on the other sheets. */
-.x { display: grid; gap: 1.25rem; padding-bottom: 1rem; }
-.x-set { display: grid; gap: .625rem; min-width: 0; } .x-set h2 { margin: 0; font-size: 1.0625rem; font-weight: 600; }
-.x-line { display: flex; align-items: center; gap: .5rem; margin: 0; font-size: .9375rem; color: var(--amber); } .x-line svg { flex: none; }
-.x-find { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; } .x-find .search { flex: 1 1 16rem; }
-.x-gives { margin: 0; flex: 1 1 14rem; font-size: .875rem; opacity: .85; }
-.x .tiles .tile { min-height: 9.5rem; } .sheet-full .x .tiles { grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); gap: .75rem; }
+/* Explore Dubai: the places are the big pictures, car, hour and weather stand beside them, below them on a phone. */
+.x { display: grid; gap: 1.5rem; align-items: start; } .x-line { display: flex; align-items: center; gap: .5rem; margin: 0; font-size: .9375rem; color: var(--sand); } .dd .sheet-body .x-line { max-width: none; } .x-line svg { flex: none; }
+.x-where, .x-side, .x-set { display: grid; gap: .875rem; min-width: 0; } .x-side { gap: 1.25rem; padding: 1.125rem; border-radius: 1.25rem; background: var(--surface); } .x-set h2 { margin: 0; font-size: 1.0625rem; font-weight: 600; } .x-side .field { padding: 0; border: 0; }
+.x-find { display: flex; flex-wrap: wrap; gap: .625rem; align-items: center; } .x-find .search { flex: 1 1 16rem; margin: 0; } .x-gives { margin: 0; font-size: .875rem; color: var(--ink-soft); }
+.dd .x-areas { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-block: .125rem; } .x-areas .toggle { flex: none; }
+.x-cars { display: flex; gap: .625rem; overflow-x: auto; padding: .25rem; margin: -.25rem; scrollbar-width: thin; scrollbar-color: var(--line) transparent; } .x-cars .car-tile { width: 9.5rem; } .x-cars .car-tile > :is(.car-photo, .car-art) { height: 5rem; }
+.dd .x .tiles .tile { min-height: 10.5rem; } .sheet-full .x .tiles { grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); gap: .75rem; }
+@media (orientation: landscape) and (min-width: 700px) { .x { grid-template-columns: minmax(0, 1fr) minmax(17rem, 25rem); } .x-side { position: sticky; top: 0; } }
+@media (orientation: landscape) and (max-height: 480px) { .x { gap: 1rem; grid-template-columns: minmax(0, 1fr) 17.5rem; } .x-side { position: static; padding: .75rem; } .dd .x .tiles .tile { min-height: 7.5rem; } .sheet-full .x .tiles { grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr)); } }
+@media (orientation: portrait) { .sheet-full .x .tiles { margin-inline: calc(var(--pad) * -1); padding-inline: var(--pad); overflow-x: auto; scrollbar-width: none; } .x-areas { margin-inline: calc(var(--pad) * -1); padding-inline: var(--pad); } .sheet-full .x .tiles { grid-template: repeat(2, auto) / none; grid-auto-flow: column; grid-auto-columns: min(44vw, 13rem); } .dd .x .tiles .tile { min-height: 9rem; } }
+.x-side .field { min-width: 0; } .x-side .slide { flex: 1 1 0; min-width: 0; } .x-side .slide input { min-width: 0; flex: 1; width: 100%; }

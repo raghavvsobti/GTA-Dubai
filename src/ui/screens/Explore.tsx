@@ -8,6 +8,7 @@ import { useStore, useUi } from '../ctx';
 import { photoOf } from '../art';
 import { Icon, SKY_ICON } from '../icons';
 import { Btn, Sheet, Slide, Tile } from '../parts';
+import { CarTile } from './Life';
 
 const SKIES: Weather[] = ['clear', 'clouds', 'overcast', 'drizzle', 'rain', 'storm', 'haze', 'fog', 'dust', 'sandstorm'];
 /** Districts that most people look for first. Every other one is found by its name. */
@@ -24,17 +25,20 @@ export function Explore() {
   const name = (r: PlacePoint) => lang === 'ar' && r.ar || lang === 'hi' && r.hi || r.name, same = (r: PlacePoint) => !!at && at.x === r.x && at.y === r.y, pick = (r: PlacePoint | null) => { last.at = r; setAt(r); };
   const go = () => { Object.assign(last, { car, hour, weather }); void api.explore({ ...(at ? { at } : {}), car, hour, weather }); };
   const place = (s: Sight) => endPoint(s);
-  return <Sheet wide title={moving ? 'x_travel' : 'x_title'} note={<p class="x-line"><Icon n="info" size={20} /><span>{tr('x_line')}</span></p>}
-    foot={<><p class="x-gives">{tr('x_gives')}</p><Btn look="go" ic="play" onClick={go}>{at ? `${tr('x_start')}: ${name(at)}` : tr('x_start')}</Btn></>}>
+  return <Sheet wide title={moving ? 'x_travel' : 'x_title'} foot={<Btn look="go" ic="play" onClick={go}>{at ? `${tr('x_start')}: ${name(at)}` : tr('x_start')}</Btn>}>
+    <p class="x-line"><Icon n="info" size={20} /><span>{tr('x_line')}</span></p>
     <div class="x">
-      <section class="x-set"><h2>{tr('x_car')}</h2><div class="toggles" role="radiogroup" aria-label={tr('x_car')}>{CARS.map(c => <button key={c.id} type="button" class="toggle" role="radio" aria-checked={c.id === car} aria-pressed={c.id === car} onClick={() => { last.car = c.id; setCar(c.id); }}>{c.id === own && <Icon n="check" size={16} />}<span dir="ltr">{c.name}</span></button>)}</div></section>
-      <section class="x-set"><Slide label={tr('x_time')} value={hour} min={0} max={23.75} step={.25} show={fmt.clock(hour * 3600)} onPick={setHour} />
-        <div class="sky" role="radiogroup" aria-label={tr('s_weather')}>{SKIES.map(k => <button key={k} type="button" role="radio" aria-checked={weather === k} onClick={() => setWeather(k)}><Icon n={SKY_ICON[k]} size={24} /><span>{tr(`weather_${k}`)}</span></button>)}</div></section>
-      <section class="x-set x-where"><h2>{tr('x_place')}</h2>
+      <section class="x-where" aria-label={tr('x_place')}>
         <div class="x-find"><label class="search"><Icon n="search" size={20} /><input type="search" placeholder={tr('x_find')} aria-label={tr('x_find')} value={q} onInput={e => setQ(e.currentTarget.value)} /></label><Btn ic="pin" onClick={() => api.explorePick()}>{tr('x_map')}</Btn></div>
-        <div class="toggles">{(found.length ? found : areas).map(r => <button key={`${r.name}${r.x}`} type="button" class="toggle" aria-pressed={same(r)} onClick={() => pick(same(r) ? null : r)}><Icon n={r.kind === 'district' ? 'layers' : r.kind === 'road' ? 'road' : 'pin'} size={16} /><span dir="auto">{name(r)}</span></button>)}</div>
-        <div class="tiles">{shown.map(s => <Tile key={s.n} art={photoOf(s.n)} title={nameIn(s, lang)} sub={s.district} tag={String(s.n)} aria-pressed={same(place(s))} onClick={() => pick(same(place(s)) ? null : place(s))} />)}</div>
+        <div class="toggles x-areas">{(found.length ? found : areas).map(r => <button key={`${r.name}${r.x}`} type="button" class="toggle" aria-pressed={same(r)} onClick={() => pick(same(r) ? null : r)}><Icon n={r.kind === 'district' ? 'layers' : r.kind === 'road' ? 'road' : 'pin'} size={16} /><span dir="auto">{name(r)}</span></button>)}</div>
+        <div class="tiles">{shown.map(s => <Tile key={s.n} art={photoOf(s.n)} title={nameIn(s, lang)} sub={s.district} aria-pressed={same(place(s))} onClick={() => pick(same(place(s)) ? null : place(s))} />)}</div>
       </section>
+      <div class="x-side">
+        <section class="x-set"><h2>{tr('x_car')}</h2><div class="x-cars">{CARS.map(c => <CarTile key={c.id} car={c} colour={p.cars.find(o => o.spec === c.id)?.colour ?? '#b9c4c2'} on={c.id === car} onPick={() => { last.car = c.id; setCar(c.id); }} />)}</div></section>
+        <section class="x-set"><Slide label={tr('x_time')} value={hour} min={0} max={23.75} step={.25} show={fmt.clock(hour * 3600)} onPick={setHour} />
+          <div class="sky" role="radiogroup" aria-label={tr('s_weather')}>{SKIES.map(k => <button key={k} type="button" role="radio" aria-checked={weather === k} onClick={() => setWeather(k)}><Icon n={SKY_ICON[k]} size={24} /><span>{tr(`weather_${k}`)}</span></button>)}</div></section>
+        <p class="x-gives">{tr('x_gives')}</p>
+      </div>
     </div>
   </Sheet>;
 }
