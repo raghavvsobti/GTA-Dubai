@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import type { ComponentChildren } from 'preact';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Incident, JourneyResult } from '../../game/api';
 import { lapText } from '../../game/play/track';
 import { SHARE } from '../../game/play/daily';
@@ -27,12 +28,31 @@ export function Results() {
 /** Goes on after a drive: a story drive leads straight into the next part. */
 const useOn = () => { const { api } = useUi(); return (r: JourneyResult) => { if (r.story) void api.story.play(); else api.go('menu'); }; };
 
+interface News { key: string; ic: ComponentChildren; small?: string; text: string; tip?: boolean }
+/** What a drive brought, the most important first. */
+function useNews(r: JourneyResult): News[] {
+  const { api, tr, tx, mission, fmt, lang } = useUi(), { w } = usePlay(), p = useStore(api.profile), view = useStore(api.story.view), lines = useWon(), won = r.story?.passed && view.won?.beat === r.story.beat ? view.won : null, goal = r.story?.passed && view.beat ? say(view.beat.goal, lang, p.name) : '', tip = r.incidents[0] ? tx(r.incidents[0].fix) : r.practice[0] ? tx(r.practice[0]) : '';
+  const opens = r.levelUp ? api.missions.filter(m => m.level === p.level).slice(0, 2) : [], d = r.daily;
+  return [...(won ? lines(won).map(l => ({ key: l.text, ic: <WonIcon ic={l.ic} />, text: l.text })) : []), ...(goal ? [{ key: 'goal', ic: <Icon n="flag" />, small: w('next'), text: goal }] : []), ...(r.levelUp ? [{ key: 'level', ic: <Icon n="star" />, text: tr('r_level_up', { n: fmt.num(p.level) }) }] : []),
+    ...(d ? [{ key: 'daily', ic: <Icon n="star" />, small: w('d_result'), text: fmt.num(d.score) + (d.was === null || d.score > d.was ? `, ${w('d_new')}` : '') }] : []), ...opens.map(m => ({ key: m.id, ic: <Icon n="road" />, small: w('r_new'), text: mission(m).title })), ...r.achievements.map(a => ({ key: a, ic: <Icon n="shield" />, small: tr('r_award'), text: tx(a) })),
+    ...(r.best?.saved ? [{ key: 'best', ic: <Icon n="check" />, text: w('best_saved') }] : []), ...(tip ? [{ key: 'tip', ic: <Icon n="info" />, small: w('r_tip2'), text: tip, tip: true }] : [])];
+}
+const Piece = ({ n }: { n: News }) => <>{n.ic}<span>{n.small && <small>{n.small}</small>}{n.tip ? n.text : <b dir="auto">{n.text}</b>}</span></>;
+/** The news of a drive in two rows, on a phone held sideways in one. The rest waits in the details. */
+function Chips({ news, onMore }: { news: News[]; onMore: () => void }) {
+  const { fmt } = useUi(), { w } = usePlay(), box = useRef<HTMLUListElement>(null), [fit, setFit] = useState(news.length), [size, setSize] = useState('');
+  useEffect(() => { const f = () => setSize(`${innerWidth} ${innerHeight}`); addEventListener('resize', f); return () => removeEventListener('resize', f); }, []);
+  useLayoutEffect(() => { setFit(news.length); }, [size, news.length]);
+  useLayoutEffect(() => { const e = box.current; if (!e || fit < 2) return; const rows = new Set(Array.from(e.children ?? []).map(c => (c as HTMLElement).offsetTop + (c as HTMLElement).offsetHeight)).size; if (rows > (innerHeight <= 480 ? 1 : 2)) setFit(fit - 1); });
+  const rest = news.length - fit; return <ul class="win-new" ref={box}>{news.slice(0, fit).map(n => <li key={n.key} class={n.tip ? 'win-tip' : ''}><Piece n={n} /></li>)}{rest > 0 && <li class="win-rest"><Btn onClick={onMore}>{w('r_also', { n: fmt.num(rest) })}</Btn></li>}</ul>;
+}
+
 /** First the reward: the grade, the points on their way to the account, what is open now, one thing for next time. */
 function Win({ r, onMore }: { r: JourneyResult; onMore: () => void }) {
-  const { api, tr, tx, mission, fmt, lang } = useUi(), { w } = usePlay(), p = useStore(api.profile), on = useOn(), bad = r.grade === 'Fail' || !r.completed || r.story?.passed === false;
+  const { api, tr, tx, mission, fmt } = useUi(), { w } = usePlay(), p = useStore(api.profile), on = useOn(), bad = r.grade === 'Fail' || !r.completed || r.story?.passed === false;
   useEffect(() => { if (!bad) globalThis.dispatchEvent?.(new Event('dd-win')); }, []);
   const score = useCount(r.overall, 0, 150), xp = useCount(p.xp, p.xp - r.xp, 700), money = useCount(p.money, p.money - r.reward, 700), low = xpFor(p.level), pct = Math.max(0, Math.min(100, (xp - low) / (xpFor(p.level + 1) - low) * 100));
-  const opens = r.levelUp ? api.missions.filter(m => m.level === p.level).slice(0, 2) : [], view = useStore(api.story.view), lines = useWon(), won = r.story?.passed && view.won?.beat === r.story.beat ? view.won : null, goal = r.story?.passed && view.beat ? say(view.beat.goal, lang, p.name) : '', tip = r.incidents[0] ? tx(r.incidents[0].fix) : r.practice[0] ? tx(r.practice[0]) : '';
+  const news = useNews(r);
   return <main class={`win ${bad ? 'win-bad' : ''}`}>
     <header class="win-top"><span class="win-chip"><small>{tr('level', { n: fmt.num(p.level) })}</small><Bar value={pct} />{r.xp > 0 && <b class="win-plus" dir="ltr">+{tr('u_xp', { n: fmt.num(r.xp) })}</b>}</span><span class="win-chip"><b>{fmt.money(Math.round(money))}</b>{r.reward > 0 && <b class="win-plus" dir="ltr">+{fmt.num(r.reward)}</b>}</span></header>
     <section class="win-main">
@@ -40,12 +60,7 @@ function Win({ r, onMore }: { r: JourneyResult; onMore: () => void }) {
       <div class="win-text"><h1>{tr(r.story ? r.story.passed ? 'st_pass' : 'st_fail' : r.completed ? 'r_done' : 'r_stopped')}</h1><p dir="auto">{r.criticalFail ? `${tr('r_critical')}: ${tx(r.criticalFail)}` : r.shift ? /* a shift is played for its pay: what it brought, and what is still missing for the next home */ r.shift.goal ? w(r.shift.goal.left > 0 ? 'sh_pay' : 'sh_ready', { p: fmt.num(r.shift.pay), l: fmt.num(r.shift.goal.left), h: r.shift.goal.name }) : w('sh_plain', { p: fmt.num(r.shift.pay) }) : r.mission ? mission(r.mission).title : tr(`mode_${r.mode}`)}</p>
         <p class="win-facts">{!bad && <Stars score={r.overall} size={30} />}<b>{fmt.num(Math.round(score))}<small> / {fmt.num(100)}</small></b><span>{fmt.dist(r.distance)}</span><span>{fmt.time(r.time)}</span></p></div>
     </section>
-    <ul class="win-new">
-      {won && lines(won).map(l => <li key={l.text}><WonIcon ic={l.ic} /><b dir="auto">{l.text}</b></li>)}{goal && <li><Icon n="flag" /><span><small>{w('next')}</small><b dir="auto">{goal}</b></span></li>}
-      {r.levelUp && <li><Icon n="star" /><b>{tr('r_level_up', { n: fmt.num(p.level) })}</b></li>}{opens.map(m => <li key={m.id}><Icon n="road" /><span><small>{w('r_new')}</small><b>{mission(m).title}</b></span></li>)}
-      {r.achievements.map(a => <li key={a}><Icon n="shield" /><span><small>{tr('r_award')}</small><b>{tx(a)}</b></span></li>)}{r.daily && <li><Icon n="star" /><span><small>{w('d_result')}</small><b>{fmt.num(r.daily.score)}{(r.daily.was === null || r.daily.score > r.daily.was) && `, ${w('d_new')}`}</b></span></li>}{r.best?.saved && <li><Icon n="check" /><b>{w('best_saved')}</b></li>}
-      {tip && <li class="win-tip"><Icon n="info" /><span><small>{w('r_tip2')}</small>{tip}</span></li>}
-    </ul>
+    <Chips news={news} onMore={onMore} />
     <footer class="win-acts">{bad ? <Btn look="go" ic="restart" onClick={() => r.story ? void api.story.play() : api.restart()}>{tr(r.story ? 'st_again' : 'r_again')}</Btn> : <Btn look="go" onClick={() => on(r)}>{tr('r_continue')}</Btn>}<Btn class="win-more" ic="flag" onClick={onMore}>{w('r_more')}</Btn>{!r.story && !bad && <Btn ic="restart" onClick={() => api.restart()}>{tr('r_again')}</Btn>}{(bad || r.story) && <Btn data-back ic="home" onClick={() => api.go('menu')}>{tr('open_menu')}</Btn>}</footer>
   </main>;
 }
@@ -53,12 +68,13 @@ function Win({ r, onMore }: { r: JourneyResult; onMore: () => void }) {
 function Details({ r, onBack }: { r: JourneyResult; onBack: () => void }) {
   const { api, tr, tx, mission, watch, fmt } = useUi(), [at, setAt] = useState(-1), [share, setShare] = useState(false), on = useOn();
   const routes = useMemo(() => [{ line: r.path, main: true }], [r]), pins = useMemo<Pin[]>(() => r.incidents.map((i, n) => ({ x: i.x, y: i.y, kind: 'fault', text: String(n + 1), active: n === at })), [r, at]);
-  const { w } = usePlay(), measured = SKILLS.filter(k => r.skills[k] !== null).sort((a, b) => r.skills[a]! - r.skills[b]!);
+  const { w } = usePlay(), news = useNews(r).filter(n => !n.tip), measured = SKILLS.filter(k => r.skills[k] !== null).sort((a, b) => r.skills[a]! - r.skills[b]!);
   return <main class={`results ${r.path.length > 3 ? '' : 'results-bare'}`}>
     <section class="verdict">
       <header class="sheet-sign"><button class="sign-back" data-back aria-label={w('r_less')} onClick={onBack}><Icon n="back" flip /></button><div class="brief-title"><h1>{w('r_more')}</h1><p>{r.mission ? mission(r.mission).title : tr(`mode_${r.mode}`)}</p></div><span class={`grade grade-${r.grade}`} aria-hidden="true">{r.grade === 'Fail' ? <Icon n="close" /> : r.grade}</span></header>
       <div class="sheet-body">
         {r.daily && <DailyParts d={r.daily} time={r.time} />}{r.best && !r.daily && r.best.was !== null && <p class="kept">{w('d_before', { n: fmt.num(Math.round(r.best.was)) })}</p>}{r.shift && <p class="kept" dir="auto">{r.shift.goal ? w(r.shift.goal.left > 0 ? 'sh_pay' : 'sh_ready', { p: fmt.num(r.shift.pay), l: fmt.num(r.shift.goal.left), h: r.shift.goal.name }) : w('sh_plain', { p: fmt.num(r.shift.pay) })} {w('sh_parcels', { k: fmt.num(r.shift.delivered - r.shift.late), n: fmt.num(r.shift.of), s: fmt.num(r.shift.smooth) })}</p>}
+        {news.length > 0 && <><h2>{w('r_brought')}</h2><ul class="news">{news.map(n => <li key={n.key}><Piece n={n} /></li>)}</ul></>}
         <h2>{tr('r_skills')}</h2>
         <ul class="ranked">{measured.map(k => <li key={k}><span>{tr(`skill_${k}`)}</span><Bar value={r.skills[k]} tone={r.skills[k]! < 60 ? 'low' : undefined} /><b>{fmt.num(r.skills[k]!)}</b></li>)}</ul>
         {measured.length < SKILLS.length && <p class="hint">{tr('r_not_measured')}: {fmt.list(SKILLS.filter(k => r.skills[k] === null).map(k => tr(`skill_${k}`)))}</p>}
