@@ -32,12 +32,14 @@
 - Salik prices with VAT, the peak hours and the gate list rest on secondary sources.
 - The practice test is not the RTA test and has no link to the RTA.
 - Get a lawyer's review before you charge money: traffic rules, building images, data licences, consumer law.
+- Arabic voice: the model Supertonic 3 has the licence OpenRAIL-M. We read its summary and its rules of use, not the full text. Read the full text before the game earns money. If it does not fit, take `"ar"` out of `langs` of the engine `supertonic` in `pipeline/voice/cast.json` and run `make.py`: the Arabic clips go, and the voice of the device reads Arabic. See `docs/VOICES.md`.
 
 ## Game
 
 - All texts exist in English, Arabic and Hindi. No native speaker has read the Arabic and Hindi text yet.
 - Street names with more than one Arabic form on the map show in the language the map gives. Commute names stay as you typed them.
-- The voice depends on the voices of your device.
+- Voices are recorded clips of computer speech. Nobody has listened to them: they were measured and written down by a machine. See `docs/VOICES.md`.
+- Navigation by voice: the spoken distance is the nearest of 12 fixed ones, the number of an exit is not spoken, and a street outside the 380 recorded names is not spoken. All three stay on the screen. "Device voice for the rest" in the settings reads them with the voice of your device, which depends on the device.
 - Replay shows your car on the real streets. It does not show the other cars and people, because the game does not record them. It keeps the last hour.
 - Computer cars do not crash into each other and do not park.
 - Fault in a crash is an estimate. The game clears you when you stood still, held your lane, or got hit from behind. The police decide with more facts.
