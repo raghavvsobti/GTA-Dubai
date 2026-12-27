@@ -25,7 +25,7 @@ Arabic (folder ar)
   The list of rules above is the usual one of OpenRAIL-M, not a quote. Read the text at
   https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE before the game is sold.
   To ship without Arabic clips: take "ar" out of the languages of "supertonic" in
-  pipeline/voice/cast.json and run make.py. Arabic lines are then text without a voice.
+  pipeline/voice/cast.json and run make.py. The voice of the device then reads Arabic.
   Run with sherpa-onnx by the k2-fsa project (Apache License 2.0).
   https://github.com/k2-fsa/sherpa-onnx
 

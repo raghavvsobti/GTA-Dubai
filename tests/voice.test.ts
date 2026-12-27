@@ -11,12 +11,15 @@ import type { Beat, Line } from '../src/game/story/types';
 import { bestVoice } from '../src/game/voice/browser';
 import { lineKey, SAID } from '../src/game/voice/key';
 import manifestJson from '../src/game/voice/manifest.json';
+import type { RoadGraph } from '../src/core/graph';
+import { aheadLines, DISTANCES, navLines, roadLine, rowName, spokenDist } from '../src/game/voice/nav';
 import { following, spokenLines, Talk, type Manifest, type Parts, type Sound } from '../src/game/voice/player';
+import roadsJson from '../pipeline/voice/roads.json';
 
 const LANGS: Lang[] = ['en', 'ar', 'hi'], manifest = manifestJson as unknown as Manifest, DIR = 'public/assets/voice';
 /** Languages that an engine of cast.json speaks. A language without one has no clips: the browser voice speaks it. */
 const RECORDED = LANGS.filter(L => Object.values(castJson.engines).some(e => (e.langs as string[]).includes(L)));
-type Row = { beat?: string; kind?: string; who: string; role: string; text: Record<Lang, string>; key: Record<Lang, string>; spoken?: boolean };
+type Row = { beat?: string; kind?: string; src?: string; id?: string; who: string; role: string; text: Record<Lang, string>; key: Record<Lang, string>; spoken?: boolean };
 /** The exporter runs once, the way make.py runs it. */
 const exported: { story: Row[]; coach: Row[] } = (() => { const f = join(mkdtempSync(join(tmpdir(), 'voice-')), 'lines.json'); execFileSync(process.execPath, ['pipeline/voice/export.mjs', f], { stdio: ['ignore', 'ignore', 'ignore'] }); return JSON.parse(readFileSync(f, 'utf8')); })();
 /** Every line of the sources, found without the exporter: any object with a speaker and a text in three languages. */
@@ -34,15 +37,16 @@ describe('exporter of the voice pipeline', () => {
     const seen = new Set(exported.story.map(l => `${l.who}|${l.text.en}`)); for (const l of all) expect(seen.has(`${l.who}|${l.text.en}`), l.text.en).toBe(true);
   });
   it('has the same number of texts in each language, none of them empty', () => {
-    for (const l of [...exported.story, ...exported.coach]) for (const L of LANGS) { expect(l.text[L]?.trim().length, `${L}: ${l.text.en}`).toBeGreaterThan(0); expect(l.key[L]).toBe(lineKey(l.who, l.text[L])); }
-    const count = LANGS.map(L => new Set(voiced.map(l => l.key[L])).size); expect(count[1]).toBe(count[0]); expect(count[2]).toBe(count[0]);
+    // a street has no Arabic text where the map has no Arabic name for it
+    for (const l of [...exported.story, ...exported.coach]) for (const L of LANGS) { if (l.src === 'road' && L === 'ar' && !l.text[L]) continue; expect(l.text[L]?.trim().length, `${L}: ${l.text.en}`).toBeGreaterThan(0); expect(l.key[L]).toBe(lineKey(l.who, l.text[L])); }
+    const count = LANGS.map(L => new Set(voiced.filter(l => l.src !== 'road').map(l => l.key[L])).size); expect(count[1]).toBe(count[0]); expect(count[2]).toBe(count[0]);
   });
   it('speaks scenes, calls, rides, drives, the yard and tasks, and leaves the hero and written messages silent', () => {
     for (const l of exported.story) expect(l.spoken, `${l.kind} ${l.who}: ${l.text.en}`).toBe(['scene', 'call', 'ride', 'drive', 'yard', 'task'].includes(l.kind!) && l.who !== 'hero' && l.who !== 'system');
     for (const b of beats) for (let l = following(b, null); l; l = following(b, l)) expect(spoken.some(q => q.who === l!.who && q.text.en === l!.text.en), l.text.en).toBe(true);
   });
   it('gives the coach, the yard and the tour guide only sentences without a gap to fill', () => {
-    expect(exported.coach.length).toBeGreaterThan(80); for (const c of exported.coach) { expect(c.who).toBe(SAID); for (const L of LANGS) expect(c.text[L]).not.toMatch(/[{}]/); }
+    expect(exported.coach.length).toBeGreaterThan(80); for (const c of exported.coach) { expect(c.who).toBe(SAID); for (const L of LANGS) if (c.src !== 'road' || c.text[L]) expect(c.text[L]).not.toMatch(/[{}]/); }
   });
 });
 
@@ -50,7 +54,7 @@ describe('recorded clips', () => {
   it('cover every spoken line in every recorded language, and every file is there', () => {
     const lost: string[] = [];
     for (const L of LANGS) if (!RECORDED.includes(L)) expect(Object.keys(manifest[L]).length, `${L} has no engine in cast.json`).toBe(0);
-    for (const l of voiced) for (const L of RECORDED) { const e = manifest[L][l.key[L]]; if (!e || !existsSync(`${DIR}/${L}/${e[0]}.${manifest.ext}`)) lost.push(`${L} ${l.role}: ${l.text[L]}`); }
+    for (const l of voiced) for (const L of RECORDED) { if (!l.text[L]) continue; /* a street without an Arabic name has no Arabic clip */ const e = manifest[L][l.key[L]]; if (!e || !existsSync(`${DIR}/${L}/${e[0]}.${manifest.ext}`)) lost.push(`${L} ${l.role}: ${l.text[L]}`); }
     expect(lost.length, `${lost.length} lines have no clip. Run pipeline/voice/make.py. First ones:\n${lost.slice(0, 5).join('\n')}`).toBe(0);
   });
   it('have no file that no line uses', () => {
@@ -64,8 +68,32 @@ describe('recorded clips', () => {
   });
   it('speak at a pace a person can follow', () => {
     // Characters per second of the text on the screen. Arabic is written without short vowels, so its lines have fewer characters.
-    const slow: string[] = []; for (const l of voiced) for (const L of LANGS) { const e = manifest[L][l.key[L]]; if (!e || l.text[L].length < 12) continue; /* one word such as Stop! has no pace */ const pace = l.text[L].replace(/\{name\}[!,.?،]?\s*/, '').length / e[1]; if (pace < 6 || pace > 26) slow.push(`${L} ${pace.toFixed(1)}/s: ${l.text[L]}`); }
+    const slow: string[] = []; for (const l of voiced) for (const L of LANGS) { const e = l.text[L] ? manifest[L][l.key[L]] : null; if (!e || l.text[L].length < 12) continue; /* one word such as Stop! has no pace */ const pace = l.text[L].replace(/\{name\}[!,.?،]?\s*/, '').length / e[1]; if (pace < 6 || pace > 26) slow.push(`${L} ${pace.toFixed(1)}/s: ${l.text[L]}`); }
     expect(slow, slow.join('\n')).toEqual([]);
+  });
+  it('say every turn of the navigation at every spoken distance, in three languages', () => {
+    const g = { roadName: () => '' } as unknown as RoadGraph, lost: string[] = [];
+    const kinds = ['right', 'left', 'slight_right', 'slight_left', 'sharp_right', 'sharp_left', 'keep_right', 'keep_left', 'exit_right', 'exit_left', 'uturn'];
+    const has = (key: string, p: Record<string, number>, L: Lang) => { const n = navLines({ key, p }, L, g); if (n.clips.length !== 1 || !manifest[L][lineKey(SAID, n.clips[0])]) lost.push(`${L} ${key} ${JSON.stringify(p)}: ${n.clips[0]}`); };
+    for (const L of RECORDED) {
+      for (const k of [...kinds, 'depart']) has(`now_${k}`, {}, L);
+      for (const exit of [1, 2, 3, 4, 5, 6]) has('now_roundabout', { exit }, L);
+      // any distance the guidance can give, also one between two spoken ones
+      for (const m of [40, 50, 70, 100, 130, 160, 200, 250, 350, 450, 550, 700, 900, 1100, 1300, 1700, 2600]) { for (const k of kinds) has(`in_${k}`, { m }, L); for (const exit of [1, 2, 3, 4, 5, 6]) has('in_roundabout', { m, exit }, L); if (m <= 250) has('arrive_soon', { m }, L); }
+      for (const k of ['merge', 'reroute', 'arrived', 'exit_only', 'too_late']) has(k, {}, L);
+      for (const k of ['move_right', 'move_left']) for (const n of [1, 2, 3, 4, 5, 6]) for (const est of [0, 1]) has(k, { n, est }, L);
+    }
+    expect(lost.length, lost.slice(0, 8).join('\n')).toBe(0);
+  });
+  it('name the chosen streets: English and Hindi always, Arabic where the map has the name in Arabic letters', () => {
+    const rows = roadsJson.names as [string, string, string][], lost: string[] = [], count = { en: 0, ar: 0, hi: 0 };
+    expect(rows.length).toBeGreaterThan(300); expect(rows.length).toBeLessThanOrEqual(400);
+    for (const r of rows) for (const L of RECORDED) {
+      const arabic = !r[0] || (!!r[1] && !/[A-Za-z]/.test(r[1])); if (L === 'ar' && !arabic) continue;
+      if (manifest[L][lineKey(SAID, roadLine(rowName(r, L), L))]) count[L]++; else lost.push(`${L}: ${rowName(r, L)}`);
+    }
+    expect(lost.length, lost.slice(0, 8).join('\n')).toBe(0);
+    if (RECORDED.includes('en')) expect(count.en).toBe(rows.length); if (RECORDED.includes('ar')) expect(count.ar).toBeGreaterThan(rows.length * .7);
   });
   it('stay under 45 MB in all', () => {
     let bytes = 0; for (const L of LANGS) for (const f of existsSync(`${DIR}/${L}`) ? readdirSync(`${DIR}/${L}`) : []) bytes += statSync(`${DIR}/${L}/${f}`).size;
@@ -81,6 +109,7 @@ class FakeSound implements Sound {
   end() { this.playing = false; this.onended?.(); }
 }
 const LIST: Manifest = { v: 1, ext: 'mp3', en: { [lineKey('friend', 'Hello {name}.')]: ['aaa', 2.5], [lineKey('friend', 'Second line.')]: ['bbb', 1.5], [lineKey(SAID, 'Check your mirrors.')]: ['ccc', 1.2] }, ar: {}, hi: { [lineKey('friend', 'नमस्ते।')]: ['ddd', 1] } };
+const NAV: Manifest = { v: 1, ext: 'mp3', en: { [lineKey(SAID, 'In 300 metres, turn right.')]: ['t01', 2.1], [lineKey(SAID, 'Turn right now.')]: ['t02', 1.2], [lineKey(SAID, 'Onto Al Wasl Road.')]: ['r01', 1.4] }, ar: {}, hi: {} };
 function rig(o: { manifest?: Manifest | null; load?: (url: string) => Promise<string>; patience?: number } = {}) {
   const sound = new FakeSound(), said: { text: string; tag: string; volume: number }[] = [], loads: string[] = []; let speaking = false, stops = 0;
   const parts: Parts = {
@@ -113,6 +142,36 @@ describe('voice player', () => {
     r.talk.coach('Check your mirrors.', turn); await settle(); expect(r.sound.played.at(-1)).toContain('ccc.mp3'); expect(r.said.length).toBe(1); // a clip wins over the voice of the device
     const lost = rig({ load: () => Promise.reject(new Error('404')) }); lost.talk.coach('Check your mirrors.', turn); await settle(); expect(lost.said.map(s => s.text)).toEqual(['Check your mirrors.']);
     const broken = rig(); broken.talk.coach('Check your mirrors.', turn); await settle(); broken.sound.onerror?.(); broken.sound.onerror?.(); expect(broken.said.length).toBe(1); expect(broken.sound.playing).toBe(false);
+  });
+  it('plays the clips of the navigation one after the other: the turn, then the street', async () => {
+    const r = rig({ manifest: NAV }); r.talk.chain(['In 300 metres, turn right.', 'Onto Al Wasl Road.'], opt); await settle();
+    expect(r.loads.length).toBe(2); expect(r.sound.played.map(u => u.slice(-7))).toEqual(['t01.mp3']); expect(r.talk.busy).toBe(true); // both are in memory before the first starts
+    r.sound.end(); await settle(); expect(r.sound.played.map(u => u.slice(-7))).toEqual(['t01.mp3', 'r01.mp3']); expect(r.talk.busy).toBe(true);
+    r.sound.end(); await settle(); expect(r.talk.busy).toBe(false); expect(r.said).toEqual([]);
+  });
+  it('leaves a street without a clip out of the speech and never calls the voice of the device for it', async () => {
+    const r = rig({ manifest: NAV }); r.talk.chain(['In 300 metres, turn right.', 'Onto 99z Street.'], { ...opt, plain: 'In 340 metres, turn right onto 99z Street.' }); await settle();
+    expect(r.sound.played.map(u => u.slice(-7))).toEqual(['t01.mp3']); r.sound.end(); await settle(); expect(r.talk.busy).toBe(false); expect(r.said).toEqual([]);
+    const lost = rig({ manifest: NAV, load: url => url.includes('r01') ? Promise.reject(new Error('404')) : Promise.resolve('blob:' + url) }); lost.talk.chain(['In 300 metres, turn right.', 'Onto Al Wasl Road.'], opt); await settle();
+    expect(lost.sound.played.length).toBe(1); lost.sound.end(); await settle(); expect(lost.talk.busy).toBe(false); expect(lost.said).toEqual([]);
+    const none = rig({ manifest: NAV }); none.talk.chain(['A turn that has no clip.', 'Onto Al Wasl Road.'], opt); await settle(); expect(none.sound.played).toEqual([]); expect(none.said).toEqual([]); // a street alone says nothing
+  });
+  it('with the voice of the device switched on, lets it read the whole sentence when a part has no clip, and never mixes the two', async () => {
+    const on = { ...opt, device: true, plain: 'In 340 metres, turn right onto 99z Street.' };
+    const r = rig({ manifest: NAV }); r.talk.chain(['In 300 metres, turn right.', 'Onto 99z Street.'], on); await settle(); expect(r.sound.played).toEqual([]); expect(r.said.map(s => s.text)).toEqual([on.plain]);
+    r.talk.chain(['In 300 metres, turn right.', 'Onto Al Wasl Road.'], on); await settle(); expect(r.sound.played.length).toBe(1); expect(r.said.length).toBe(1); // every part has a clip: the clips speak
+    r.talk.chain([], on); await settle(); expect(r.said.length).toBe(2); // an exit number that no clip says
+    r.talk.chain([], opt); await settle(); expect(r.said.length).toBe(2);
+    const late = rig({ manifest: NAV, load: url => url.includes('r01') ? Promise.reject(new Error('404')) : Promise.resolve('blob:' + url) }); late.talk.chain(['In 300 metres, turn right.', 'Onto Al Wasl Road.'], on); await settle();
+    late.sound.end(); await settle(); expect(late.said).toEqual([]); // the turn was heard: nothing is read a second time
+  });
+  it('gives a language without any clip to the voice of the device, so it is not left without a voice', async () => {
+    const r = rig(); r.talk.coach('انعطف يميناً الآن.', { ...opt, lang: 'ar' }); await settle(); expect(r.said).toEqual([{ text: 'انعطف يميناً الآن.', tag: 'ar-SA', volume: .9 }]); expect(r.sound.played).toEqual([]);
+    r.talk.chain(['بعد 300 متر، انعطف يميناً.', 'إلى شارع الوصل.'], { ...opt, lang: 'ar', plain: 'بعد 340 متر، انعطف يميناً إلى شارع الوصل.' }); await settle(); expect(r.said.at(-1)?.text).toBe('بعد 340 متر، انعطف يميناً إلى شارع الوصل.');
+    r.talk.coach('A sentence of the coach that has no clip yet.', opt); await settle(); expect(r.said.length).toBe(2); // English has clips: a sentence without one stays silent
+  });
+  it('fetches the clips of the next turns ahead', async () => {
+    const r = rig({ manifest: NAV }); r.talk.warm(['Turn right now.', 'Onto Al Wasl Road.', 'Onto 99z Street.'], 'en'); await settle(); expect(r.loads.map(u => u.slice(-7))).toEqual(['t02.mp3', 'r01.mp3']); expect(r.sound.played).toEqual([]);
   });
   it('never waits for a clip: a slow one starts when it is there, as long as its line is still on', async () => {
     let arrive!: (a: string) => void; const r = rig({ load: () => new Promise<string>(ok => { arrive = ok; }), patience: 20 }); r.talk.say('friend', 'Second line.', opt);
@@ -153,6 +212,32 @@ describe('voice player', () => {
     const scene = beats.find(b => b.t === 'scene' && b.lines.filter(l => l.who !== 'hero').length > 1) as Extract<Beat, { t: 'scene' }>, first = following(scene, null)!;
     expect(first.who).not.toBe('hero'); const next = following(scene, first); expect(next && scene.lines.indexOf(next)).toBeGreaterThan(scene.lines.indexOf(first)); expect(following(scene, scene.lines.at(-1)!)).toBeNull(); expect(following(null, null)).toBeNull();
     const task = beats.find(b => b.t === 'task') as Extract<Beat, { t: 'task' }>, said = task.steps.flatMap(s => [s.say, s.after]).filter(Boolean); expect(following(task, null)).toBe(said.find(l => l!.who !== 'hero'));
+  });
+});
+
+describe('words of the navigation', () => {
+  const g = { roadName: (e: number, lang: Lang = 'en') => e === 7 ? (lang === 'ar' ? 'شارع الوصل' : 'Al Wasl Road') : '' } as unknown as RoadGraph;
+  it('rounds a distance to the nearest one that has a clip', () => {
+    expect([40, 50, 74, 76, 340, 360, 450, 950, 1200, 1300, 1800, 5000].map(spokenDist)).toEqual([50, 50, 50, 100, 300, 400, 400, 1000, 1000, 1500, 2000, 2000]);
+    expect(DISTANCES).toEqual([...DISTANCES].sort((a, b) => a - b));
+  });
+  it('says the turn without the street and the street as a sentence of its own', () => {
+    const p = { m: 340, road: 7, exit: 0, ref: '', named: 1 };
+    expect(navLines({ key: 'in_right', p }, 'en', g)).toEqual({ clips: ['In 300 metres, turn right.', 'Onto Al Wasl Road.'], full: 'In 340 metres, turn right onto Al Wasl Road.', whole: true });
+    expect(navLines({ key: 'now_left', p }, 'ar', g).clips).toEqual(['الآن، انعطف يساراً.', 'إلى شارع الوصل.']);
+    expect(navLines({ key: 'now_left', p }, 'hi', g).clips).toEqual(['अब बाएँ मुड़ें।', 'Al Wasl Road']);
+    expect(navLines({ key: 'in_right', p: { ...p, named: 0 } }, 'en', g).clips).toEqual(['In 300 metres, turn right.']);
+    expect(navLines({ key: 'now_uturn', p }, 'en', g).clips).toEqual(['Make a U-turn now.']);
+    expect(navLines({ key: 'arrive_soon', p: { m: 180 } }, 'en', g).clips).toEqual(['Your destination is 200 metres ahead.']);
+    expect(navLines({ key: 'reroute' }, 'en', g).clips.length).toBe(1);
+  });
+  it('tells when the clips leave out the number of an exit', () => {
+    const n = navLines({ key: 'in_exit_right', p: { m: 800, road: 7, exit: 0, ref: '41', named: 1 } }, 'en', g);
+    expect(n.whole).toBe(false); expect(n.full).toContain('exit 41'); expect(n.clips[0]).toBe('In 800 metres, take the exit on the right.');
+  });
+  it('lists the clips of the turns ahead', () => {
+    const turn = (kind: string, road: number) => ({ kind, road, exitNo: 2, ref: '', at: 0, arc: 0, toward: [], lanes: null, angle: 0 }) as never;
+    expect(aheadLines([turn('right', 7), null, turn('roundabout', 3), turn('arrive', 7), turn('straight', 7)], 'en', g)).toEqual(['Turn right now.', 'Onto Al Wasl Road.', 'Take the second exit at the roundabout now.']);
   });
 });
 

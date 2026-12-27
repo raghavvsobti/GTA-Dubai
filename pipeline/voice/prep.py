@@ -59,6 +59,22 @@ def ar_number(n: int) -> str:
     return ('مليون' if k == 1 else 'مليونين' if k == 2 else ar_number(k) + ' مليون') + (' و' + ar_number(r) if r else '')
 
 
+EN_NTH = {'one': 'first', 'two': 'second', 'three': 'third', 'five': 'fifth', 'eight': 'eighth', 'nine': 'ninth', 'twelve': 'twelfth'}
+
+
+def en_nth(n: int) -> str:
+    """2 gives second, 20 twentieth, 21 twenty-first."""
+    head, sep, last = en_number(n).rpartition('-')
+    return head + sep + (EN_NTH.get(last) or (last[:-1] + 'ieth' if last.endswith('y') else last + 'th'))
+
+
+def en_road(n: str) -> str:
+    """The number of a road as people say it: E11 eleven, E311 three eleven, E102 one oh two."""
+    if len(n) < 3: return en_number(int(n))
+    rest = int(n[1:])
+    return EN_ONES[int(n[0])] + ' ' + ('hundred' if rest == 0 else 'oh ' + EN_ONES[rest] if rest < 10 else en_number(rest))
+
+
 NUMBER = {'en': en_number, 'ar': ar_number, 'hi': hi_number}
 POINT = {'en': ' point ', 'ar': ' فاصلة ', 'hi': ' दशमलव '}
 
@@ -83,7 +99,12 @@ EN_WORDS = {
     'RTA': 'R T A', 'HR': 'H R', 'ID': 'I D', 'SMS': 'S M S', 'UAE': 'U A E', 'AC': 'A C', 'DIFC': 'D I F C', 'JBR': 'J B R', 'JVC': 'J V C', 'GPS': 'G P S', 'ATM': 'A T M', 'SUV': 'S U V',
     'Arjun': 'Arjoon', 'Yousuf': 'Yoosuf', 'Saif': 'Sife', 'Quoz': 'Kooz', 'Qusais': 'Koosays', 'Deira': 'Dayra', 'Fahidi': 'Faheedy', 'Khalifa': 'Kaleefa', 'Burj': 'Boorj',
     'Ejari': 'Ejahry', 'Salik': 'Sahlik', 'Souk': 'Sook', 'Shindagha': 'Shindaga', 'Hadid': 'Hadeed', 'Jumeirah': 'Joomayra', 'Satwa': 'Sutwa', 'Mankhool': 'Mankool',
-    'Karama': 'Karahma', 'Hatta': 'Hutta', 'Meydan': 'Maydahn', 'Barsha': 'Bursha', 'Garhoud': 'Garhood', 'Mirdif': 'Mirdiff', 'Suqeim': 'Sookaym', 'Umm': 'Oom', 'Oud': 'Ood', 'Lahbab': 'Lahbahb',
+    'Karama': 'Karahma', 'karama': 'Karahma',
+    # Words of the street names. Each spelling was checked against the sounds espeak-ng makes of it, not against an ear.
+    'Zayed': 'Zaayid', 'Nahyan': 'Nahyaan', 'Qudra': 'Koodra', 'Quds': 'Koods', 'Khail': 'Kyle', 'Ain': 'Ayn', 'Ittihad': 'Ittihahd', 'Ettihad': 'Ettihahd', 'Abdulaziz': 'Abdul Azeez', 'Saud': 'Sa-ood',
+    'Jumeira': 'Joomayra', 'Baniyas': 'Bani Yas', 'Shnas': 'Shinass', 'St': 'Street', 'Dhaid': 'Dyed', 'Hurair': 'Hoo-rair', 'Naif': 'Naayif', 'Urouba': 'Orooba', 'Gharbi': 'Garbee', 'Souq': 'Sook',
+    'Shiekh': 'Sheikh', 'Raod': 'Road', 'Marrakech': 'Marrakesh', 'Maleha': 'Maleeha', 'Maliha': 'Maleeha', 'Tahnoun': 'Tahnoon', 'Ras': 'Rahss', 'Latifa': 'Lateefa', 'Ahmed': 'Ahmad', 'Battuta': 'Batuta',
+    'Corniche': 'Corneesh', 'Riyadh': 'Riyahd', 'Jaber': 'Jahber', 'Hamar': 'Hamahr', 'Salah': 'Salahh', 'Sabah': 'Sabahh', 'Hatta': 'Hutta', 'Meydan': 'Maydahn', 'Barsha': 'Bursha', 'Garhoud': 'Garhood', 'Mirdif': 'Mirdiff', 'Suqeim': 'Sookaym', 'Umm': 'Oom', 'Oud': 'Ood', 'Lahbab': 'Lahbahb',
 }
 # Hindi lines keep the names of places in Latin letters. The engine reads Devanagari, so every such word needs an entry here.
 HI_WORDS = {
@@ -98,7 +119,7 @@ HI_WORDS = {
     'Kite': 'काइट', 'Market': 'मार्केट', 'Expo': 'एक्सपो', 'Sports': 'स्पोर्ट्स', 'Arabian': 'अरेबियन', 'Ranches': 'रैंचेज़', 'International': 'इंटरनेशनल', 'Meydan': 'मेदान', 'Lahbab': 'लहबाब',
 }
 # Arabic lines have Latin letters only for the gears.
-AR_WORDS = {'B': 'بي', 'D': 'دي', 'R': 'آر', 'P': 'بي', 'N': 'إن', 'AED': 'درهم'}
+AR_WORDS = {'B': 'بي', 'D': 'دي', 'R': 'آر', 'P': 'بي', 'N': 'إن', 'AED': 'درهم', 'E': 'إي'}
 WORDS = {'en': EN_WORDS, 'ar': AR_WORDS, 'hi': HI_WORDS}
 
 
@@ -142,6 +163,18 @@ def prepare(text: str, lang: str) -> tuple[str, list[str]]:
     t = name(text, lang, flags)
     t = t.replace('“', '"').replace('”', '"').replace('’', "'").replace('‘', "'").replace('…', '.')
     t = re.sub(r'\s*[–—]\s*', ', ', t)
+    # Street names of the map: "(north)" is a note for the eye, a hyphen between two places is not spoken, E311 is said letter and number.
+    t = re.sub(r'\s*\([^)]*\)', '', t)
+    t = re.sub(r'\s+-\s+|(?<=[\u0621-\u064a])-(?=[\u0621-\u064a])', ' ', t)
+    if lang == 'ar': t = re.sub(r'(?<![A-Za-z])([ED])\s?(\d{1,3})(?![\dA-Za-z])', r'\1 \2', t)
+    elif lang == 'en':
+        t = re.sub(r'(?<![A-Za-z])([ED])\s?(\d{1,3})(?![\dA-Za-z])', lambda m: m.group(1) + ' ' + en_road(m.group(2)), t)
+        t = re.sub(r'\b(\d{1,2})(?:st|nd|rd|th)\b', lambda m: en_nth(int(m.group(1))), t)
+        t = re.sub(r'\b(\d{1,3}) ?([a-d]?)(?= (?:[Ss]treet|[Rr]oad)\b)', lambda m: (en_road(m.group(1)) if len(m.group(1)) == 3 else m.group(1)) + (' ' + m.group(2).upper() if m.group(2) else ''), t)
+        t = re.sub(r'\b(\d+)([A-D])\b', r'\1 \2', t)
+        t = re.sub(r'\b1\.5 kilometres', 'one and a half kilometres', t)
+    if lang == 'ar': t = re.sub(r'1\.5 كيلومتر', 'كيلومتر ونصف', t)
+    if lang == 'hi': t = re.sub(r'1\.5 किलोमीटर', 'डेढ़ किलोमीटर', t)
     if lang == 'en':
         t = re.sub(r'AED\s*(' + NUM + r'(?:\s+to\s+' + NUM + r')?)', r'\1 dirhams', t)
         t = re.sub(r'(\d)\s*km/h', r'\1 kilometres an hour', t)

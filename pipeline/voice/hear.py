@@ -75,6 +75,7 @@ def main() -> None:
     ap.add_argument('--whisper', required=True, help='folder with the three files of sherpa-onnx-whisper-small')
     ap.add_argument('--lines', help='JSON written by export.mjs. Without it the exporter runs now')
     ap.add_argument('--langs', default=','.join(make.LANGS))
+    ap.add_argument('--src', default='', help='only these sources, for example nav,road')
     ap.add_argument('--out', default=str(make.HERE / 'heard.tsv'))
     ap.add_argument('--all', action='store_true', help='check every clip of the chosen languages again, also those that have a row in the table')
     ap.add_argument('--retake', type=int, default=0, help='make a Supertonic clip above the limit again, so many times at most')
@@ -90,17 +91,19 @@ def main() -> None:
             if len(r) == 8 and (r[0], r[2]) in live and not (a.all and r[0] in langs): rows[(r[0], r[2])] = r
     retaken: dict[tuple[str, str], float] = {}
     for lang in langs:
-        ear = Ear(Path(a.whisper), lang); engine = None
-        for c in [c for c in clips if c['lang'] == lang]:
+        ears: dict[str, Ear] = {}; engine = None
+        for c in [c for c in clips if c['lang'] == lang and (not a.src or c['src'] in a.src.split(','))]:
             f = make.clip_path(c, ext)
             if not f.exists() or (lang, c['hash']) in rows: continue
+            # a street name in a Hindi line is read with English sounds, so the ear listens for English there
+            ear = ears.get(c['read']) or ears.setdefault(c['read'], Ear(Path(a.whisper), c['read']))
             bad, got = ear.wrong(c, decode(f), 16000); takes = 0
             while bad > LIMIT and takes < a.retake and c['engine'] == 'supertonic':
                 if engine is None: engine = make.ENGINES[c['engine']](Path(a.models), cast['engines'][c['engine']])
                 takes += 1; x, rate = engine.say(c['spoken'], lang, c['voice']); x, info = make.finish(x, rate, fmt)
                 b, g = ear.wrong(c, x, fmt['rate'])
                 if b < bad: bad, got = b, g; make.encode(x, f, fmt); retaken[(lang, c['hash'])] = info['sec']; print(f"{lang} {c['role']} {c['hash']} take {takes}: {b:.0f}% wrong, kept", flush=True)
-            rows[(lang, c['hash'])] = [lang, c['role'], c['hash'], f'{bad:.0f}', str(takes), c['text'], c['spoken'], got.replace('\t', ' ')]
+            rows[(lang, c['hash'])] = [lang, 'street' if c['src'] == 'road' else c['role'], c['hash'], f'{bad:.0f}', str(takes), c['text'], c['spoken'], got.replace('\t', ' ')]
     if retaken:  # a new take has a new length
         old = make.read_manifest(); known = {(l, h): sec for l in make.LANGS for h, sec in (old.get(l) or {}).values()}; known.update(retaken)
         make.write_manifest(clips, ext, known)

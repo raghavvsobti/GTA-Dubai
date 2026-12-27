@@ -20,8 +20,8 @@ export interface Parts {
 }
 export interface Say {
   lang: Lang; /** 0..1 */ volume: number;
-  /** true = the voice of the device may read this text when it has no clip. Only for a text that is made at run time, such as a turn with a street name. Without it a text without a clip stays silent: the player reads it on the screen. */ device?: boolean;
-  /** what the voice of the device reads. Without it, the text itself */ plain?: string;
+  /** true = the voice of the device reads a text that has no clip. It is a setting of the player and is off at first. Without it a text without a clip stays silent: the player reads it on the screen. */ device?: boolean;
+  /** what the voice of the device reads. Without it, the texts themselves */ plain?: string;
 }
 
 const base = () => new URL(`${(import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? './'}assets/voice/`, typeof document === 'undefined' ? 'http://localhost/' : document.baseURI).href;
@@ -46,7 +46,7 @@ export function following(beat: Beat | null, line: Line | null): Line | null {
 /** The spoken lines of a beat, in their order. Lines of the hero and written messages have no voice. */
 export function spokenLines(beat: Beat | null): Line[] { const out: Line[] = []; for (let l = following(beat, null); l; l = following(beat, l)) out.push(l); return out; }
 
-/** Speaks the lines of the story and the fixed sentences of the coach with recorded clips. A line without a clip is silent and stays text on the screen. The voice of the device reads only a text that is made at run time, when the caller allows it, and never together with a clip. */
+/** Speaks the lines of the story, the sentences of the coach and the navigation with recorded clips. A text without a clip is silent and stays text on the screen. The voice of the device reads such a text only where the player has switched it on, then the whole of it, and never together with a clip. */
 export class Talk {
   private list: Manifest | null | undefined; private asked: Promise<Manifest | null> | null = null; private el: Sound | null = null; private turn = 0; private playing = false;
   /** clips in memory, newest last */ private kept = new Map<string, Promise<string | null>>();
@@ -80,23 +80,35 @@ export class Talk {
   /** Stops the clip and the browser voice. */
   stop() { this.turn++; this.playing = false; if (this.el) { this.el.onended = this.el.onerror = null; this.el.pause(); } this.p.speech.stop(); }
 
+  /** Fetches clips of the coach or the navigation that come soon, such as the street names of the next turns. */
+  warm(texts: string[], lang: Lang) { for (const t of texts.slice(0, KEEP / 2)) this.preload(SAID, t, lang); }
+
   /** Speaks a line: `who` is the speaker of a story line, or SAID for the coach and the guide. Whatever spoke before stops. */
-  say(who: string, text: string, o: Say): void { this.stop(); if (text) void this.run(this.turn, who, text, o); }
+  say(who: string, text: string, o: Say): void { this.stop(); if (text) void this.run(this.turn, who, [text], o); }
   /** A sentence of the coach, the yard or the tour guide. */
   coach(text: string, o: Say) { this.say(SAID, text, o); }
+  /** Sentences of the navigation, one clip after the other: the turn, then the street. A later sentence without a clip is left out. With the voice of the device switched on, it reads the whole instead, so no word is lost and the two voices never mix. An empty list is for a text that the clips cannot say in full. */
+  chain(texts: string[], o: Say): void { this.stop(); if (texts.length || o.plain) void this.run(this.turn, SAID, texts, o); }
 
-  private async run(turn: number, who: string, text: string, o: Say) {
-    const now = () => turn === this.turn; let failed = false, late: ReturnType<typeof setTimeout> | undefined;
-    /** No clip: silence, or the voice of the device where the caller allows it. It speaks once, and only when the clip is silent. */
-    const fail = () => { clearTimeout(late); if (failed || !now()) return; failed = true; this.playing = false; if (this.el) { this.el.onended = this.el.onerror = null; this.el.pause(); } if (o.device) this.p.speech.speak(o.plain ?? text, this.p.tag(o.lang), o.volume); };
+  private async run(turn: number, who: string, texts: string[], say: Say) {
+    const now = () => turn === this.turn; let failed = false, done = 0, late: ReturnType<typeof setTimeout> | undefined, o = say;
+    /** No clip: silence, or the voice of the device where the player has switched it on. It speaks once, and never after a clip of the same text has been heard to its end. */
+    const fail = () => { clearTimeout(late); if (failed || !now()) return; failed = true; this.playing = false; if (this.el) { this.el.onended = this.el.onerror = null; this.el.pause(); } if (o.device && !done) this.p.speech.speak(o.plain ?? texts.join(' '), this.p.tag(o.lang), o.volume); };
     if (this.list === undefined) await this.ready(); if (!now()) return;
-    const e = this.entry(who, text, o.lang); if (!e) return fail();
+    // A language that has no clip at all (its engine was taken out of cast.json) is read by the voice of the device, or it would have no voice.
+    if (this.list && !Object.keys(this.list[o.lang] ?? {}).length) o = { ...o, device: true };
+    const found = texts.map(t => this.entry(who, t, o.lang)); if (!found[0] || o.device && found.some(e => !e)) return fail();
     this.playing = true; // from here on the radio is turned down and the coach waits
     if (o.device) late = setTimeout(fail, this.p.patience); // without the voice of the device there is nothing to change to: the clip starts when it is there, as long as its line is still on
-    const address = await this.fetch(this.url(o.lang, e[0]));
-    if (!now() || failed) { clearTimeout(late); return; } if (!address) return fail();
-    const el = this.el ??= this.p.sound(); el.onended = () => { if (now()) this.playing = false; }; el.onerror = fail;
-    el.src = address; el.volume = Math.max(0, Math.min(1, o.volume));
-    try { await el.play(); clearTimeout(late); } catch { fail(); }
+    // every clip is in memory before the first one starts, so the next follows without a wait
+    const all = await Promise.all(found.filter(e => !!e).map(e => this.fetch(this.url(o.lang, e![0]))));
+    if (!now() || failed) { clearTimeout(late); return; } if (!all[0]) return fail();
+    const rest = all.filter((a): a is string => !!a), el = this.el ??= this.p.sound(); el.volume = Math.max(0, Math.min(1, o.volume));
+    const next = async () => {
+      const address = rest.shift(); if (!address) { this.playing = false; return; }
+      el.onended = () => { done++; if (now() && !failed) void next(); }; el.onerror = fail; el.src = address;
+      try { await el.play(); clearTimeout(late); } catch { fail(); }
+    };
+    await next();
   }
 }

@@ -70,13 +70,16 @@ def plan(data: dict, cast: dict) -> list[dict]:
         role = cast['roles'].get(line['role'])
         if not role: raise SystemExit(f"cast.json has no role {line['role']}")
         for lang in LANGS:
-            text = line['text'][lang]
-            spoken, flags = prepare(text, lang)
+            text = line['text'].get(lang)
             engine = engine_of(cast, lang)
-            if not engine: continue
-            spec = {'recipe': RECIPE, 'engine': engine, 'model': {k: v for k, v in cast['engines'][engine].items() if k != 'langs'}, 'voice': role[lang], 'format': cast['format'], 'text': spoken}
+            if not text or not engine: continue
+            # A street name has no sentence around it. Hindi shows it in Latin letters, so the Hindi voice reads it with the sounds of English.
+            read = (line.get('read') or {}).get(lang, lang)
+            spoken, flags = prepare(text.replace("'", '') if line.get('src') == 'road' and read == 'en' else text, read)
+            voice = role[lang] if read == lang else {**role[lang], 'g2p': 'en-us' if read == 'en' else read}
+            spec = {'recipe': RECIPE, 'engine': engine, 'model': {k: v for k, v in cast['engines'][engine].items() if k != 'langs'}, 'voice': voice, 'format': cast['format'], 'text': spoken}
             h = hashlib.sha1(json.dumps(spec, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:12]
-            c = clips.setdefault((lang, h), {'lang': lang, 'hash': h, 'role': line['role'], 'engine': engine, 'voice': role[lang], 'text': text, 'spoken': spoken, 'flags': flags, 'keys': [], 'story': 'beat' in line, 'line': n})
+            c = clips.setdefault((lang, h), {'lang': lang, 'hash': h, 'role': line['role'], 'src': line.get('src', 'story'), 'read': read, 'engine': engine, 'voice': voice, 'text': text, 'spoken': spoken, 'flags': flags, 'keys': [], 'story': 'beat' in line, 'line': n})
             if line['key'][lang] not in c['keys']: c['keys'].append(line['key'][lang])
     return list(clips.values())
 
@@ -260,6 +263,7 @@ def main() -> None:
     ap.add_argument('--langs', default=','.join(LANGS))
     ap.add_argument('--roles', default='', help='only these roles, for example friend,guide')
     ap.add_argument('--part', default='', choices=['', 'story', 'fixed'], help='story = lines of the story and the outings, fixed = coach, yard and tour guide')
+    ap.add_argument('--src', default='', help='only these sources: story, coach, yard, text, tour, nav, road')
     ap.add_argument('--limit', type=int, default=0, help='stop after so many new clips')
     ap.add_argument('--sample', action='store_true', help='one line each of four people in every language')
     ap.add_argument('--dry', action='store_true', help='say what would be made')
@@ -271,7 +275,7 @@ def main() -> None:
     cast = load_cast(); fmt = cast['format']; ext = fmt['ext']
     clips = plan(export_lines(a.lines), cast)
     langs = [l for l in a.langs.split(',') if l]
-    todo = [c for c in clips if c['lang'] in langs and (not a.roles or c['role'] in a.roles.split(',')) and (not a.part or (a.part == 'story') == c['story'])]
+    todo = [c for c in clips if c['lang'] in langs and (not a.roles or c['role'] in a.roles.split(',')) and (not a.part or (a.part == 'story') == c['story']) and (not a.src or c['src'] in a.src.split(','))]
     if a.sample:
         todo = []
         for role in ('friend', 'instructor', 'guide', 'examiner'):
@@ -314,7 +318,7 @@ def main() -> None:
         del engine
 
     m = write_manifest(clips, ext, known)
-    full = not a.sample and not a.roles and not a.part and not a.limit and set(langs) == set(LANGS)
+    full = not a.sample and not a.roles and not a.part and not a.src and not a.limit and set(langs) == set(LANGS)
     if full and not a.keep:
         used = {(c['lang'], c['hash']) for c in clips}
         for lang in LANGS:
