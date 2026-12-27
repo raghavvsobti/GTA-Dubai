@@ -33,34 +33,34 @@
  },
  {
   "id": "f150",
-  "blender": 7108140,
-  "packed": 4920100,
-  "draco": 469060,
-  "tris": 118938,
+  "blender": 6101036,
+  "packed": 4242144,
+  "draco": 454504,
+  "tris": 118420,
   "calls": 22
  },
  {
   "id": "fortuner",
-  "blender": 7118912,
-  "packed": 4962996,
-  "draco": 463364,
-  "tris": 119149,
+  "blender": 6073452,
+  "packed": 4228040,
+  "draco": 467184,
+  "tris": 118431,
   "calls": 22
  },
  {
   "id": "gclass",
-  "blender": 6219776,
-  "packed": 4318004,
-  "draco": 470012,
-  "tris": 118530,
+  "blender": 6217892,
+  "packed": 4316696,
+  "draco": 470044,
+  "tris": 118529,
   "calls": 22
  },
  {
   "id": "hilux",
-  "blender": 7102920,
-  "packed": 4953572,
-  "draco": 452788,
-  "tris": 119022,
+  "blender": 6142372,
+  "packed": 4261516,
+  "draco": 455524,
+  "tris": 118703,
   "calls": 22
  },
  {
@@ -73,10 +73,10 @@
  },
  {
   "id": "lc300",
-  "blender": 6122052,
-  "packed": 4289532,
-  "draco": 465884,
-  "tris": 118977,
+  "blender": 6126356,
+  "packed": 4293628,
+  "draco": 465464,
+  "tris": 118976,
   "calls": 22
  },
  {
@@ -129,10 +129,10 @@
  },
  {
   "id": "patrol",
-  "blender": 6133892,
-  "packed": 4285368,
-  "draco": 470272,
-  "tris": 118967,
+  "blender": 6134836,
+  "packed": 4287112,
+  "draco": 469768,
+  "tris": 118959,
   "calls": 22
  },
  {
@@ -193,18 +193,18 @@
  },
  {
   "id": "traffic_cars",
-  "blender": 26526524,
-  "packed": 20526560,
-  "draco": 2364068,
-  "tris": 349467,
+  "blender": 26611140,
+  "packed": 20690080,
+  "draco": 2352608,
+  "tris": 349868,
   "calls": 112
  },
  {
   "id": "traffic_close",
-  "blender": 100944740,
-  "packed": 79168104,
-  "draco": 7007180,
-  "tris": 1307407,
+  "blender": 98968292,
+  "packed": 77728168,
+  "draco": 6781340,
+  "tris": 1290758,
   "calls": 56
  },
  {
@@ -233,10 +233,10 @@
  },
  {
   "id": "yukon",
-  "blender": 7193464,
-  "packed": 5028524,
-  "draco": 460128,
-  "tris": 119311,
+  "blender": 6139104,
+  "packed": 4292064,
+  "draco": 460624,
+  "tris": 118953,
   "calls": 22
  }
 ]

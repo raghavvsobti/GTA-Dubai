@@ -9,11 +9,11 @@ half = lambda g: g.intersection(rect(0, 0, 3, 3))
 bump = lambda d, w: max(0., 1 - (d / w) ** 2) ** 2
 
 
-def wide(sh, f, cx, cy, r, p, a0, a1, z0, w, fall, n, inner=.80):
+def wide(sh, f, cx, cy, r, p, a0, a1, z0, w, fall, n, inner=.80, over=None):
     """Arch lip that grows out of the wing. It stands proud of the wing everywhere, also where the wing swells past z0, and ends in a fine step."""
     rows = []; P_ = []; O = [a0 + (a1 - a0) * i / n for i in range(n + 1)]; step = .0022
     def rad(a): c, q = math.cos(a), math.sin(a); return c, q, (abs(c) ** p + abs(q) ** p) ** (-1 / p)
-    def skin(a, g): c, q, k = rad(a); return sh.at(*f(cx + c * (r * k + g), cy + q * (r * k + g)))[0][2]
+    def skin(a, g): c, q, k = rad(a); x, y = cx + c * (r * k + g), cy + q * (r * k + g); z = sh.at(*f(x, y))[0][2]; return max(z, over(x, y)) if over else z
     F = np.linspace(a0, a1, 89); base = A([max(skin(a, g) for g in (.006, w * .5, w)) for a in F]); top = np.maximum(z0, base + .0035); near = A([1 - ease(min(1., max(0., z - b_ - .012) / .014)) for z, b_ in zip(top, base)])
     top = top - (top - base - .0035) * near * A([1 - ease(min(1., min(a - a0, a1 - a) / .45)) for a in F]) # a low lip runs out flush at its ends
     pad = np.pad(top, 6, mode='edge'); top = np.maximum(np.convolve(pad, np.hanning(15)[1:-1] / np.hanning(15).sum(), 'valid'), base + .0025)
@@ -52,7 +52,7 @@ def build(s, q=0):
     C.c = c; C.saloon = True; one = s.boot or s.bed; C.skins = [] # panels of the lower body for the liveries
     F = c.F = lambda z, y, o=0.: (lambda p: p[0] + p[1] * o)(B.at(*front(abs(z), y))) * A([1, 1, 1 if z >= 0 else -1]); c.Rr = lambda z, y, o=0.: (lambda p: p[0] + p[1] * o)(B.at(*rear(abs(z), y))) * A([1, 1, 1 if z >= 0 else -1])
     op = mapped(half(s.grille), front) if s.grille else None; opw = op.union(rect(op.bounds[0], -1, op.bounds[2], .01)) if op and op.bounds[1] < .012 else op or Polygon(); lamp = c.lamp = mapped(s.lamp, front, .02); holes = [aF.buffer(.012), aR.buffer(.012), lamp.buffer(.004)] + ([op.buffer(.01)] if op else [])
-    ylow = yu(xn, s.apron); wing = Polygon([(yu(1, sill + .06), V(dA)), (yu(1, sill + .06), V(XF)), (ylow, V(xn - .28)), (ylow, -1), (UT, -1), (UT, V(dA))])
+    ylow = yu(xn, s.apron); wing = Polygon([(yu(1, sill), V(dA)), (yu(1, sill), V(XF)), (ylow, V(xn - .28)), (ylow, -1), (UT, -1), (UT, V(dA))])
     if q < 3: C.panel(B, wing.difference(aF).difference(lamp).difference(opw), PAINT, only=lambda u, v: v > .01)
     door = lambda a, b: soft([(yu(0, sill), V(b)), (yu(0, sill), V(a)), (ub + .002, V(a), 0), (ub + .002, V(b), 0)], .045)
     if q < 3: C.panel(B, door(dB, dA), PAINT, only=keep); s.coupe or C.panel(B, door(dC, dB).difference(aR.buffer(.012)), PAINT, only=keep)
@@ -69,7 +69,10 @@ def build(s, q=0):
     Ts = lambda a, b: [a] + sorted([i / n for i in range(n + 1) if min(a, b) + .012 < i / n < max(a, b) - .012], reverse=a > b) + [b] # edges bend only where the sheet bends, or they would wave
     gR, gm = G.row(2, .5), G.v[-1]; al = lambda t: G.row(1, 1.) + .012; X = lambda x: (lambda t: G.find(t, 0, x, G.row(1, 0), gR)); w0, w1 = g.get('panes', (.072, .905)); lean = g['quarter']; e_ = float(G.at(w1, gR)[0][0]) + .014 # back edge of the last side pane: a straight line that stays on the side of the car
     if lean[0] + lean[1] * w1 < e_: x0_ = lean[0] + lean[1] * w0; k_ = (e_ - x0_) / (w1 - w0); lean = (x0_ - k_ * w0, k_)
-    lx = lambda t: lean[0] + lean[1] * t; hq = min(w1, (dC - .080 - lean[0]) / lean[1]) if lean[1] > 1e-6 else w1; ahead = Polygon([(t, G.find(t, 0, lx(t) + .030, 0, gR)) for t in Ts(0., 1.)] + [(1., -1), (0., -1)])
+    lx = lambda t: lean[0] + lean[1] * t; hq = min(w1, (dC - .080 - lean[0]) / lean[1]) if lean[1] > 1e-6 else w1
+    if 'bow' in g: # the line over the panes comes down to the waist in one bow: x at the waist, x at the upper edge, power
+        q0, q1, qp = g['bow']; ka, kb, kt_ = g.get('kick', (-9., -9., 1.)); lx = lambda t: max(ka + (kb - ka) * (t - w0) / (kt_ - w0) if t < kt_ else -9., q0 + (q1 - q0) * min(1., max(0., (t - w0) / (w1 - w0))) ** qp, float(G.at(t, gR)[0][0]) + .012); hq = next((t for t in np.linspace(w0, w1, 60) if lx(t) > dC - .080), w1)
+    ahead = Polygon([(t, G.find(t, 0, lx(t) + .030, 0, gR)) for t in Ts(0., 1.)] + [(1., -1), (0., -1)])
     W4 = lambda a, b, r, h1=None: (lambda h: Polygon([(t, a(t)) for t in Ts(h, w0)] + [(t, b(t)) for t in Ts(w0, h)]).buffer(-r).buffer(r))(h1 or w1); wF = W4(lambda t: al(t) + .050, X(dB + .035), .016); wR = W4(X(dB - .035), X(dC + .035), .016); wR = wR if hq == w1 or s.coupe else wR.intersection(ahead).buffer(-.02).buffer(.02); wQ = W4(X(dC - .035), lambda t: G.find(t, 0, lx(t), 0, gR), g.get('round', .03) if hq == w1 or s.coupe else .014, None if s.coupe else hq)
     wW = Polygon([(.045, 0), (.045, G.row(1, 0) - .012), (.950, G.row(1, 0) - .012), (.950, 0)]).union(Polygon([(.045, -.3), (.045, .3), (.950, .3), (.950, -.3)])).buffer(-.03).buffer(.03).intersection(rect(0, 0, 1, 9)); rz = lambda z: (lambda t: G.find(t, 2, z, gR)); bw_ = g.get('back', (.20, .90, .66, .60)); wB = Polygon([(bw_[0], rz(bw_[2])(bw_[0])), (bw_[0], gm + .3), (bw_[1], gm + .3), (bw_[1], rz(bw_[3])(bw_[1]))]).buffer(-.04).buffer(.04).intersection(rect(0, 0, 1, gm)); wins = (wF, wR, wW, wB) if s.bed else (wF, wQ, wW, wB) if s.coupe else (wF, wR, wQ, wW, wB)
     wg = lambda w: w.union(rect(w.bounds[0], -1, w.bounds[2], .01)) if w is wW else w.union(rect(w.bounds[0], gm - .01, w.bounds[2], gm + 1)) if w is wB else w
@@ -88,7 +91,10 @@ def build(s, q=0):
         m = loft(rows, closed=False, deg=60); sy('trim', m if m.N[:, 1].sum() > 0 else m.flip(), RUB)
     if s.belt: sy('trim', strip(G, [(.030, v) for v in np.linspace(al(0) + .01, G.find(.03, 0, s.beltend, 0, gR), 14)], .003, rbar(.020, .010, .003)), s.belt)
     if s.frame: # bright line over the panes and down behind the last one
-        vq = lambda t: G.find(t, 0, lx(t) - .014, 0, gR); a = [(w1 + .018, v) for v in np.linspace(al(w1) + .045, vq(w1), 16)] + [(t, vq(t)) for t in Ts(w1 - .05, .05)]; sy('trim', strip(G, a, .002, rbar(.014, .007, .002)), s.frame)
+        vq = lambda t: G.find(t, 0, lx(t) - .014, 0, gR); a = [(w1 + .018, v) for v in np.linspace(al(w1) + .045, vq(w1), 16)] + [(t, vq(t)) for t in Ts(w1 - .05, .034 if 'bow' in g else .05)]; sy('trim', strip(G, a, .002, rbar(.014, .007, .002)), s.frame)
+
+    if g.get('fin') and q < 4: # black field between the last pane and the rear window, the roof seems to float
+        h_ = g['fin']; rw = rz(bw_[2]); zf = [.05, .05 + (h_ - .05) * .35, .05 + (h_ - .05) * .7, h_]; sy('trim', Cut(G, Polygon([(t, G.find(t, 0, lx(t) - .010, 0, gR)) for t in zf] + [(t, G.find(t, 0, lx(t) - .010, 0, gR) * (1 - w) + (rw(t) - .02) * w) for t, w in ((h_ * .9, .30), (h_ * .62, .72), (h_ * .45, 1.), (.05, 1.))]).buffer(0).union(Polygon([(t, G.find(t, 0, lx(t) + .05, 0, gR)) for t in zf] + [(t, G.find(t, 0, lx(t) - .02, 0, gR)) for t in zf[::-1]]).buffer(0)).difference(wQ).difference(wR).buffer(-.003).buffer(.003), .0014).mesh, GLOSS)
 
     # roof
     # its edge follows the upper edge of the body all round, so nothing stands out
@@ -107,20 +113,24 @@ def build(s, q=0):
         xa_ = b['mid'][0][0]; F_ = A([B.at(ub - .002, v)[0] for v in np.linspace(0, V(xe - .05), 160)]); zq = np.maximum.accumulate(F_[:, 2] + np.arange(160) * 1e-6); order = np.argsort(F_[:, 0]); xq = lambda z: float(np.interp(min(z, .985 * zq[-1]), zq, F_[:, 0])); tf = lambda u: (X0(u) - xe) / (xa_ - xe)
         def gx(z, u): a = xq(z) + min(0., xa_ - xq(0)); return xe + (a + b.get('nose', 0) - xe) * tf(u) - .020 * (z / .8) ** 2 * (1 - tf(u))
         zt = lambda x: float(np.interp(x, F_[order, 0], zq[order])); ht = lambda x: float(np.interp(x, F_[order, 0], F_[order, 1])); lay_ = lambda u, z, y: (lambda x: (x, y, min(z, zt(x) + .002)))(gx(z, u))
-        O = Sheet(hp.us(.14, N(7, 2)), [Line(0, lambda u: h(u) + b['lines'][0][1] * k(u), 0, 0, 3)] + [Line(z, lambda u, z=z, d=d: h(u) + d * k(u) + (ht(gx(z, u)) - by(gx(z, u))) * 0, r, 0, sg, 6) for z, d, r, sg in b['lines'][1:]] + [Line(hw, lambda u: ht(gx(hw, u)) + .002)], lay_, q).out((0, 1, 0)); c.O = O; c.s_hood = lambda x: hp.at(0, x); u1 = hp.at(0, xe + .005)
+        O = Sheet(hp.us(.14, N(7, 2)), [Line(0, lambda u: h(u) + b['lines'][0][1] * k(u), 0, .0015 if s.boot else 0, 3)] + [Line(z, lambda u, z=z, d=d: h(u) + d * k(u), *((r * 1.8, .0035, N(4, sg), 7) if s.boot else (r, 0, sg, 6))) for z, d, r, sg in b['lines'][1:]] + [Line(hw, lambda u: ht(gx(hw, u)) + .002)], lay_, q).out((0, 1, 0)); c.O = O; c.s_hood = lambda x: hp.at(0, x); u1 = hp.at(0, xe + .005)
         if b.get('seam') and q < 3: # wings that rise beside the bonnet: the joint runs inside them
             za, zb = b['seam']; J = [(u, O.find(u, 2, min(za + (zb - za) * (1 - tf(u)) , .96 * zt(gx(za, u))))) for u in np.linspace(.004, u1, N(14, 6))]; C.panel(O, Polygon([(.004, -1)] + J + [(u1, -1)]), PAINT, gap=.002, only=lambda u, v: v > .01); C.panel(O, Polygon([(.004, O.v[-1] - .001)] + J + [(u1, O.v[-1] - .001)]), PAINT, gap=.002, only=lambda u, v: v < O.v[-1] - .01 and u > .02)
         else: C.panel(O, rect(.004, -1, u1, O.v[-1] - .001), PAINT, gap=0, only=lambda u, v: v > .01)
     else:
         O = Sheet(hp.us(.14, N(7, 2)), [Line(0, lambda u: h(u) + b['lines'][0][1] * k(u), 0, 0, 3)] + [Line(z, lambda u, d=d: h(u) + d * k(u), r, 0, sg, 6) for z, d, r, sg in b['lines'][1:]] + [Line(hw, (lambda u: by(X0(u) - back(hw, u)) + .002) if b.get('lift') else (lambda u: min(h(u) - .022, by(X0(u)) + .006)))], lambda u, z, y: (X0(u) - back(z, u), y + (0 if z > hw - .001 else b.get('lift', 0) * max(0, z - .35) ** 2 * (1 - ease((b['mid'][0][0] - X0(u)) / .5))), z), q).out((0, 1, 0)); c.O = O; c.s_hood = lambda x: hp.at(0, x); C.panel(O, rect(.004, -1, hp.at(0, xe + .005), O.v[-1] - .001), PAINT, gap=0, only=lambda u, v: v > .01)
     if s.boot: # lid with its lip, and the strips beside it that belong to the wings
-        b = s.boot; tp = Prof(*b['mid']); tX = lambda u: tp(u)[0]; tY = lambda u: tp(u)[1]; xa, xf_ = b['mid'][0][0], b['mid'][-1][0]; kt = lambda u: ease((tX(u) - xa) / .14); E_ = A([B.at(ub - .002, v)[0] for v in np.linspace(V(xf_ + .05), mid, 120)])[::-1]; zm = np.maximum.accumulate(E_[:, 2]); xr = lambda z: float(np.interp(min(z, .982 * zm[-1]), zm, E_[:, 0])); zs = lambda x: float(np.interp(x, E_[:, 0], zm)) + .003; go = lambda z, u: (lambda a: a + (xf_ - a) * (tX(u) - xa) / (xf_ - xa))(xr(z) + xa - xr(0)) # the edge follows the wings
+        b = dict(s.boot)
+        if 'bow' in g: # the lid ends where it meets the rear window
+            yl = b['mid'][-1][1]; xl = next((float(rx(t)) for t in np.linspace(0, .8, 161) if yb(rx(t)) + (yt(rx(t)) - yb(rx(t))) * t >= yl), b['mid'][-1][0]); b['mid'] = [*b['mid'][:-1], (xl + .012, yl)]
+        tp = Prof(*b['mid']); tX = lambda u: tp(u)[0]; tY = lambda u: tp(u)[1]; xa, xf_ = b['mid'][0][0], b['mid'][-1][0]; kt = lambda u: ease((tX(u) - xa) / .14); E_ = A([B.at(ub - .002, v)[0] for v in np.linspace(V(xf_ + .05), mid, 120)])[::-1]; zm = np.maximum.accumulate(E_[:, 2]); xr = lambda z: float(np.interp(min(z, .982 * zm[-1]), zm, E_[:, 0])); zs = lambda x: float(np.interp(x, E_[:, 0], zm)) + .003; go = lambda z, u: (lambda a: a + (xf_ - a) * (tX(u) - xa) / (xf_ - xa))(xr(z) + xa - xr(0)) # the edge follows the wings
         ye = lambda z: float(np.interp(min(z, .982 * zm[-1]), zm, E_[:, 1])) + .002; low = lambda z, u: (min(0., ye(z) - b['mid'][0][1]) - .008) * (1 - min(1., u / tp.key[1])) # the lower edge of the lip reaches down to the edge of the tail
-        D = Sheet(tp.us(.10, N(6, 2)), [Line(0, lambda u: tY(u) + low(0, u), 0, 0, 3)] + [Line(z, lambda u, z=z, d=d: tY(u) + d * kt(u) + low(z, u), r, 0, sg, 6) for z, d, r, sg in b['lines']] + [Line(b['half'], lambda u: float(np.interp(go(b['half'], u), E_[:, 0], E_[:, 1])) + .002)], lambda u, z, y: (lambda x: (x, y, min(z, zs(x))))(go(z, u)), q).out((0, 1, 0)); vg = D.find(.03, 2, float(B.at(ub - .01, vt)[0][2]))
+        xc_ = xr(.9 * zm[-1]) # behind this line the lip stands free over the tail
+        D = Sheet(tp.us(.10, N(6, 2)), [Line(0, lambda u: tY(u) + low(0, u), 0, 0, N(8, 3))] + [Line(z, lambda u, z=z, d=d: tY(u) + d * kt(u) + low(z, u), r, 0, N(max(sg, 6), sg), 6) for z, d, r, sg in b['lines']] + [Line(b['half'], lambda u: float(np.interp(go(b['half'], u), E_[:, 0], E_[:, 1])) + .002)], lambda u, z, y: (lambda x: (x, y, min(z, zs(x + max(0., xr(0) - xa) * (xf_ - tX(u)) / (xf_ - xa))) if x > xc_ else z))(go(z, u)), q).out((0, 1, 0)); vg = D.find(.03, 2, float(B.at(ub - .01, vt)[0][2]))
         if q < 3: C.panel(D, rect(.004, -1, tp.len, vg), PAINT, only=lambda u, v: v > .01); C.panel(D, rect(.004, vg, tp.len, D.v[-1] - .001), PAINT, only=lambda u, v: v < D.v[-1] - .01 and u > .02)
         else: C.panel(D, rect(.004, -1, tp.len, D.v[-1] - .001), PAINT, gap=0, only=lambda u, v: v > .01)
         c.D, c.tp = D, tp
-        if q < 3: K_ = s.cabin; xs, xe_ = K_['seats'][1] - .17, xf_ - .03; ad('cabin', rbox(xs - xe_, .02, 2 * K_['w'] + .10, .008, ((xs + xe_) / 2, tp(tp.len)[1] - .095, 0)), st(0x1c1c1e, .9)); ad('cabin', rbox(.02, .50, 2 * K_['w'] + .10, .008, (xe_, tp(tp.len)[1] - .34, 0)), st(0x1c1c1e, .9)) # shelf behind the seats and the wall to the boot
+        if q < 3: K_ = s.cabin; xs, xe_ = K_['seats'][1] - .17, xf_ - .03; ws_ = min(K_['w'] + .05, bw_[2] + .02); ad('cabin', rbox(xs - xe_, .02, 2 * ws_, .008, ((xs + xe_) / 2, tp(tp.len)[1] - .095, 0)), st(0x1c1c1e, .9)); ad('cabin', rbox(.02, .50, 2 * ws_, .008, (xe_, tp(tp.len)[1] - .34, 0)), st(0x1c1c1e, .9)) # shelf behind the seats and the wall to the boot
     if s.bed: # open load bed: rail along the walls, liner, floor and the wall behind the cab
         b = s.bed; xa, xb, wi, fl = b['x0'], b['x1'], b['w'], b['floor']; O_ = A([B.at(ub - .002, v)[0] for v in np.linspace(V(xa - .004), mid, N(70, 24) if q < 3 else 12)]); I_ = [(max(p[0], xb), min(p[2], wi)) for p in O_]
         m = loft([[(p[0], p[1] - .004, p[2]), (p[0], p[1] + .010, p[2] - .004), (x + (p[0] - x) * .12, p[1] + .012, z + (p[2] - z) * .12), (x, p[1] + .006, z), (x, fl, z)] for p, (x, z) in zip(O_, I_)], closed=False, deg=50); m = m if m.N[:, 1].sum() > 0 else m.flip(); sy('trim', m, PLAS)
@@ -128,7 +138,7 @@ def build(s, q=0):
         if q < 2: [ad('trim', rbox(xa - xb - .10, .010, .035, .003, ((xa + xb) / 2, fl + .004, z), n=1), PLAS) for z in np.linspace(-wi + .12, wi - .12, 9)]
         y_ = float(np.interp((xa + xb) / 2, O_[::-1, 0], O_[::-1, 1])) + .016; C.far.append(('trim', facet([(xa, y_, -wi), (xb, y_, -wi), (xb, y_, wi), (xa, y_, wi)], [(3, 2, 1, 0)]), st(0x0b0c0d, .9)))
     cx_, cy_ = sx(0) + .045, yb(sx(0)) + .035
-    if q < 4: sy('trim', loft([[(x + .010 - .10 * (z / .78) ** 2, y - .006 - .050 * (z / .78) ** 4, z) for z in np.linspace(0, .805, 12)] for x, y in ((cx_ + .115, cy_ + .020), (cx_ + .095, cy_ + .044), (cx_ - .01, cy_ + .030))], closed=False, deg=50).fix(), PLAS); sy('trim', rbox(.17, .05, .16, .014, (cx_ - .080, cy_ - .046, .748)), PLAS)
+    if q < 4: sy('trim', loft([[(x + .010 - .10 * (z / .78) ** 2, y - .006 - .050 * (z / .78) ** 4, z) for z in np.linspace(0, .805, 12)] for x, y in ((cx_ + .115, cy_ + .020), (cx_ + .095, cy_ + .044), (cx_ - .01, cy_ + .030))], closed=False, deg=50).fix(), PLAS); sy('trim', rbox(.12, .04, .12, .012, (cx_ - .090, cy_ - .072, .715)) if s.boot else rbox(.17, .05, .16, .014, (cx_ - .080, cy_ - .046, .748)), PLAS)
 
     # head lamps; from the near level on a dark face with the light on it
     lite = q > 1
@@ -146,7 +156,7 @@ def build(s, q=0):
 
     # bumpers
     def bumper(p, sg, cx, cuts):
-        ps = Prof(*p['side']); e = lambda u: ps(u)[0]; x0, zc, xc, rc, xe_ = p['plan']; we = p.get('width', .9835); S = Sheet(ps.us(.10, N(4, 2)), [Line(0, lambda u: sg * (x0 - e(u)), 0, 0, 5), Line(zc, lambda u: sg * (x0 - p.get('bow', .02) - e(u)), 1.0, 0, 2, 5), Line(lambda u: we - .0155 - e(u), lambda u: sg * (xc - e(u) * .8), rc, 0, 4, 9), Line(lambda u: we - e(u) * .6, sg * xe_)], lambda u, z, x: (x, ps(u)[1], z), q).out((sg, 0, 0)); u = lambda y: ps.at(1, y, ps.key[1]); fr = lambda z, y: (u(y), S.find(u(y), 2, z)); r = R + .002; edge = []
+        ps = Prof(*p['side']); e = lambda u: ps(u)[0]; x0, zc, xc, rc, xe_ = p['plan']; we = p.get('width', .9835); S = Sheet(ps.us(.10, N(4, 2)), [Line(0, lambda u: sg * (x0 - e(u)), 0, 0, 5), Line(zc, lambda u: sg * (x0 - p.get('bow', .02) - e(u)), 1.0, 0, 2, 5), Line(lambda u: we - .0155 - e(u), lambda u: sg * (xc - e(u) * .8), rc, 0, 4, 9), Line(lambda u: we - e(u) * .6, sg * xe_)], lambda u, z, x: (x, ps(u)[1] + (ease((ps(u)[1] - .30) / .30) * (rise(x) - rise(sg * p['flush'])) * ff(ps.seg and ps(ps.len)[1]) if 'flush' in p else 0), z), q).out((sg, 0, 0)); u = lambda y: ps.at(1, y, ps.key[1]); fr = lambda z, y: (u(y), S.find(u(y), 2, z)); r = R + .014; edge = []
         for i in range(ne := (25, 17, 9, 6, 4)[q]): w = ps.len * i / (ne - 1); y = ps(w)[1]; edge.append((w, S.find(w, 0, cx + sg * r * max(0, 1 - max(0, (y - WR) / r) ** AP) ** (1 / AP))))
         g = Polygon(edge + [(ps.len, -1), (0, -1)]); clear = g.buffer(-.055); C.panel(S, g.difference(shapely.union_all([mapped(o, fr).intersection(clear) for o in cuts])) if cuts else g, p.get('sty', PAINT), 'trim' if 'sty' in p else 'paint', gap=0, only=lambda u_, v: v > .01)
         for o in cuts: m = mapped(o, fr).intersection(clear); (sy('trim', well(S, m, .045), GLOSS) if q < 2 else 0); sy('trim', Cut(S, m.buffer(.006), -.043 if q < 2 else -.012).mesh, DARK)
@@ -156,8 +166,23 @@ def build(s, q=0):
     (xp, yp), (xq, yq) = s.plates; ad('trim', rbox(.03, .128, .54, .006, (xp - .0165, yp, 0)), BLK); ad('trim', rbox(.03, .135, .56, .006, (xq + .0175, yq, 0)), BLK); C.plates((xp, yp, 1), (xq, yq, -1)); s.face(c); s.back(c)
 
     # arches, liners, step
+    def over(p, S, sg): # side of a bumper that lies flush with the body: the lip runs over it too
+        if 'flush' not in p: return None
+        ps = Prof(*p['side']); y1 = ps(ps.len)[1]; y0_ = ps(ps.key[1])[1]
+        def z(x, y):
+            d = (rise(x) - rise(sg * p['flush'])) * ff(y1) * ease((y - .30) / .30)
+            if y - d > y1 - .004 or sg * (x - p['plan'][4]) < 0: return -9.
+            u = ps.at(1, max(y - d, y0_), ps.key[1]); return S.at(u, S.find(u, 0, x, S.row(2, .5)))[0][2]
+        return z
     for cx in (XF, XR):
-        a0, a1 = (.10, math.pi + .20) if cx == XF else (-.20, math.pi - .10); m = wide(B, side, cx, WR, R, AP, a0, a1, s.lip, s.lipw, s.fall, (22, 18, 12, 8, 5)[q]); sy('trim' if s.cladding else 'paint', m, s.cladding or PAINT); sy('trim', lathe([(.05, .50)] + [(R + .010, z) for z in ((.50, .70, s.housing) if q < 3 else (.50, s.housing))], N(24, 10), axis=2, at=(cx, WR, 0), a0=-12, a1=192, see=(cx, WR, .7)), DARK)
+        a0, a1 = (.10, math.pi + .20) if cx == XF else (-.20, math.pi - .10); m = wide(B, side, cx, WR, R, AP, a0, a1, s.lip, s.lipw, s.fall, (22, 18, 12, 8, 5)[q], over=over(s.bumper if cx == XF else s.bumperR, c.BS if cx == XF else c.RS, 1 if cx == XF else -1)); sy('trim' if s.cladding else 'paint', m, s.cladding or PAINT); sy('trim', lathe([(.05, .50)] + [(R + .010, z) for z in ((.50, .70, s.housing) if q < 3 else (.50, s.housing))] + ([(R + .075, s.housing + .001)] if q < 3 else []), N(24, 10), axis=2, at=(cx, WR, 0), a0=-12, a1=192, see=(cx, WR, .7)), DARK)
+    for cx, S, sg in ((XF, c.BS, 1), (XR, c.RS, -1)) if q < 3 else (): # splash wall with the outline of the bumper, and a tray, so that nobody looks through the wheel opening into the hollow bumper
+        xw = cx + sg * (R + .016); pick = lambda n, k: np.unique(np.linspace(0, n - 1, min(n, k)).astype(int)); E = []
+        for i in pick(S.P.shape[0], (12, 8, 5)[q]): p = S.P[i][::-1]; E.append((float(np.interp(sg * xw, np.maximum.accumulate(sg * p[:, 0]), p[:, 1])), max(0., float(np.interp(sg * xw, np.maximum.accumulate(sg * p[:, 0]), p[:, 2])) - .007)))
+        E.append((max(WR + .02, E[-1][0]), min(E[-1][1], s.housing))); n_ = len(E); sy('trim', facet([(xw, y, 0) for y, z in E] + [(xw, y, z) for y, z in E], [(i, i + 1, n_ + i + 1, n_ + i) for i in range(n_ - 1)], out=(xw + sg * .2, .3, .4)), DARK)
+        p = S.P[0]; p = p[sg * p[:, 0] > sg * xw + .004]; p = p[pick(len(p), (12, 8, 5)[q])]; n_ = len(p); yt_ = E[0][0] + .004
+        sy('trim', facet([(x - sg * .008, yt_, max(0., z - .008)) for x, _, z in p] + [(xw, yt_, max(0., z - .008)) for x, _, z in p] + [(xw, yt_, E[0][1])], [(i, i + 1, n_ + i + 1, n_ + i) for i in range(n_ - 1)] + [(n_ - 1, 2 * n_, 2 * n_ - 1)], out=(xw + sg * .1, 9, .4)), DARK)
+    if q < 4: ya_ = sill + .012; xa_, xb_ = XF - R - .02, XR + R + .02; sy('trim', facet([(xa_, ya_, 0), (xb_, ya_, 0), (xb_, ya_, W - .05), (xa_, ya_, W - .05)], [(0, 1, 2, 3)], out=(0, 9, .4)), DARK) # closed floor from sill to sill, no sun falls through
     if s.step and q < 4: l = XF - XR - 2 * R - .20; m = (XF + XR) / 2; sy('trim', rbox(l, .045, .15, .016, (m, s.step, W - .05)), BLK); sy('trim', rbox(l - .04, .006, .10, .002, (m, s.step + .024, W - .04), n=1), SATIN)
     if s.mould and q < 3: y, sty = s.mould; [(sy('trim', strip(B, [side(x, y - .013) for x in np.linspace(a, b, 6)], .004, rbar(.040, .016, .006, 3), deg=60), PLAS), sy('trim', strip(B, [side(x, y) for x in np.linspace(a - .004, b + .004, 6)], .011, rbar(.010, .006, .002)), sty)) for a, b in ((dA - .006, dB + .006), (dB - .006, XR + R + .055))]
     ad('trim', rbox(XF - XR + (s.under[2] if len(s.under) > 2 else 1.45), .06, s.under[1], .02, ((XF + XR) / 2 - .1, s.under[0], 0), n=1), DARK)
@@ -185,7 +210,7 @@ def ladder(c, path, bars, col=SATIN, h=.024, deep=.036, frame=CHROME, fw=1., mes
     ad, F, fine = c.ad, c.F, c.fine; gc = dense(path, .10).exterior.coords[:-1]
     if frame and c.q < 4: ad('trim', sweep([F(z, y, .002) for z, y in gc], [(-.020 * fw, -.012), (-.020 * fw, .008), (-.014 * fw, .017), (-.002, .020), (.010 * fw, .016), (.016 * fw, .006), (.018 * fw, -.035)], (1, 0, 0), closed=True, deg=40), frame)
     c.sy('trim', Cut(c.B, mapped(half(path), c.front).buffer(.012), -.055).mesh, DARK)
-    if c.q < 2: ad('trim', sweep([F(z, y, 0) for z, y in gc], [(.001, -.002), (.001, -.060), (-.001, -.060), (-.001, -.002)], (1, 0, 0), closed=True, deg=30), DARK) # dark walls behind the frame
+    if c.q < 2: ad('trim', sweep([F(z, y, 0) for z, y in gc], [(.001, -.002), (.001, -.085), (-.001, -.085), (-.001, -.002)], (1, 0, 0), closed=True, deg=30), DARK) # dark walls behind the frame
     y0, y1 = path.bounds[1], path.bounds[3]; w = h / 2
     for y in bars if c.q < 3 else ([(y0 + y1) / 2] if c.q == 3 else ()): a = LineString([(-2, y), (2, y)]).intersection(path).bounds[2] + .004; ad('trim', sweep([F(z, y, -.010) for z in np.linspace(-a, a, 13)], [(-w, -.03), (-w, -.004), (-w * .6, .003), (w * .6, .003), (w, -.004), (w, -.03)], (1, 0, 0), deg=40), col)
     for z in up if c.q < 3 else (): a = LineString([(z, 0), (z, 2)]).intersection(path).bounds; [ad('trim', sweep([F(e, a[1], -.010), F(e, a[3], -.010)], [(-w, -.03), (-w, -.004), (-w * .6, .003), (w * .6, .003), (w, -.004), (w, -.03)], (1, 0, 0), deg=40), col) for e in ((z, -z) if z else (z,))]
@@ -207,7 +232,7 @@ def slats(c, g, n, sty=BLK, rear=False):
 
 def lip(c, y, w, sty=BLK):
     """Thin lip under the front bumper, it follows the outline."""
-    c.sy('trim', strip(c.BS, [c.fr(z, y) for z in np.linspace(0, w, 14 if c.fine else 6)], .002, rbar(.034, .018, .005, 3), deg=60), sty)
+    c.sy('trim', strip(c.BS, [c.fr(z, y) for z in np.linspace(0, w, 40 if c.fine else 12)], .002, rbar(.034, .018, .005, 3), deg=60), sty)
 
 
 def diffuser(c, pts, sty=GLOSS, fins=0):
