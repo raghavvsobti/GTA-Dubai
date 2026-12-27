@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { gltfLoader } from './load';
 import { dress } from './props';
+import { openRoads } from './openings';
 
 export const LANDMARK_IDS = ['burj_khalifa', 'museum_future', 'dubai_frame', 'burj_al_arab', 'atlantis', 'ain_dubai', 'emirates_office', 'emirates_hotel', 'cayan', 'jumeirah_beach',
   'dwtc', 'difc_gate', 'index_tower', 'address_downtown', 'address_sky_view', 'dubai_opera', 'jw_marquis', 'rose_rayhaan', 'princess_tower', 'deira_clocktower'] as const;
@@ -187,5 +188,5 @@ export async function loadLandmark(id: string, row?: LandmarkRow): Promise<THREE
       return ['near', 'mid', 'far'].map(n => { const g = got[n]; if (!g) throw new Error(`landmarks_${model}.glb has no "${n}"`); return g; });
     }); files.set(model, f); f.catch(() => files.delete(model));
   }
-  try { const g = await sightGroup(row?.group); return toLOD(id, await f, landmarkMaterial(g.glsl ? row!.group : '', g)); } catch (e) { console.warn(`[landmarks] ${id} not used, simple shape instead:`, e); return fallbackLandmark(id, row); }
+  try { const g = await sightGroup(row?.group); return toLOD(id, row ? await openRoads(row.id, await f) : await f, landmarkMaterial(g.glsl ? row!.group : '', g)); } catch (e) { console.warn(`[landmarks] ${id} not used, simple shape instead:`, e); return fallbackLandmark(id, row); }
 }

@@ -1,11 +1,13 @@
 // What of the landmark models stands in the way of a car: outlines for src/core/marks.ts.
 // usage: node tools/solidModels.mjs [ids...]   reads public/assets/models/landmarks_*.glb, writes public/world/marks.json.gz
+// Run tools/landmarkCuts.mjs first: the openings for roads are cut out before the outline is taken, so picture and list match.
 // Each model is cut into two layers above its ground: 0.35 to 2 m (cars) and 2 to 6.5 m (camera). Whatever a car of 1.4 m cannot reach from outside is solid. Slopes that a car can climb and flat tops do not count, their walls do.
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import draco3d from 'draco3d';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { gunzipSync, gzipSync } from 'node:zlib';
+import { cutModel } from '../src/core/cuts.ts';
 
 const LAYERS = [[.35, 2], [2, 6.5]], WAY = .7, FIT = .16, OUT = 'public/world/marks.json.gz', DIR = 'public/assets/models/';
 /** Islands out at sea and boats: no car comes near. */ const SEA = /^(world_|yacht)/;
@@ -54,5 +56,11 @@ function thin(l, tol) {
 
 const only = process.argv.slice(2), old = only.length && existsSync(OUT) ? JSON.parse(gunzipSync(readFileSync(OUT))).models : {};
 const ids = readdirSync(DIR).filter(f => /^landmarks_.*\.glb$/.test(f)).map(f => f.slice(10, -4)).filter(id => !SEA.test(id) && (!only.length || only.includes(id)));
-for (const id of ids) { const t0 = Date.now(), tris = triangles(await io.read(`${DIR}landmarks_${id}.glb`)); old[id] = LAYERS.map(([a, b]) => layer(tris, a, b)); console.log(id.padEnd(24), old[id].map(l => `${l.length} rings ${l.reduce((a, r) => a + r.length / 2, 0)} corners`).join(', '), `${Date.now() - t0} ms`); }
+const world = f => { const b = readFileSync(`public/world/${f}`); return JSON.parse((f.endsWith('gz') ? gunzipSync(b) : b).toString()); }, rows = world('landmarks.json').landmarks, cuts = world('cuts.json.gz').cuts;
+const outline = (name, tris) => { const t0 = Date.now(); old[name] = LAYERS.map(([a, b]) => layer(tris, a, b)); console.log(name.padEnd(30), old[name].map(l => `${l.length} rings ${l.reduce((a, r) => a + r.length / 2, 0)} corners`).join(', '), `${Date.now() - t0} ms`); };
+for (const id of ids) {
+  const flat = new Float32Array(triangles(await io.read(`${DIR}landmarks_${id}.glb`)).flatMap(t => [...t])), own = rows.filter(r => (r.model ?? r.id) === id && cuts[r.id]);
+  if (!own.some(r => r.id === id)) outline(id, [flat]);
+  for (const r of own) outline(r.id, [/* for the outline also what lies flat just under the road: it is no wall */ cutModel(flat, cuts[r.id], -.5)]);
+}
 const models = Object.fromEntries(Object.entries(old).sort(([a], [b]) => a < b ? -1 : 1)), gz = gzipSync(JSON.stringify({ note: 'Outlines of the landmark models, made by tools/solidModels.mjs. Units: 5 cm, x forward and z right, each corner as the way from the one before, per layer.', layers: LAYERS, models }), { level: 9 }); writeFileSync(OUT, gz); console.log(`${ids.length} models, ${(gz.length / 1024).toFixed(0)} KiB`);
