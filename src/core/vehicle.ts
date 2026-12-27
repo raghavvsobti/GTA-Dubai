@@ -4,6 +4,7 @@ import { halfAt } from './tapers';
 import cars from '../../data/vehicles.json';
 import { OLD_CARS } from './carIds';
 import { Solid, SOLID_N, touches, type Push } from './solids';
+import { glance } from './glance';
 import type { World } from './world';
 import type { Edge } from './types';
 
@@ -43,6 +44,7 @@ export class Vehicle {
   pitch = 0; roll = 0; private pv = 0; private rv = 0;
   steer = 0; rpm = 800; /** -1 reverse, 0 neutral, 1.. */ gear = 1; manual = false; /** R was chosen with the lever, so the pedals do not swap */ byLever = false; private want: -1 | 0 | 1 = 0; private wantT = 0; /** the selector stands in P */ park = false; /** the brake held at a standstill selects R */ holdReverse = true; /** the brake was free since the car stopped, so the next press is a new one */ private fresh = true; private shiftT = 0; spin = 0; slip = 0; esc = false;
   ax = 0; ay = 0; wheels = [0, 0, 0, 0]; edge: Edge | null = null; paved = true; offWheels = 0; onDeck = false; airborne = false; /** three or four wheels on loose sand, see SAND in ground.ts */ onSand = false; /** on the drive over the sand the sand gives way sideways: the car slides a little in a bend and down a side slope */ slides = false; private sandAt = { x: 1e9, y: 1e9, is: false };
+  /** the last place where something solid was touched */ rub: { x: number; y: number; nx: number; ny: number; kind: Solid } | null = null;
   contacts: Contact[] = []; damage = 0; private hold = 0; assists: Assists = { abs: true, tc: true, steer: true };
   constructor(public spec: VehicleSpec, private world: World) {}
   get speed() { return hyp(this.vx, this.vy); }
@@ -50,14 +52,14 @@ export class Vehicle {
 
   place(x: number, y: number, heading: number, z?: number) {
     this.x = x; this.y = y; this.heading = heading; this.z = this.world.surface(x, y, z ?? this.world.terrain(x, y)).z;
-    this.vx = this.vy = this.yaw = this.vz = this.pitch = this.roll = this.pv = this.rv = 0; this.gear = 1; this.byLever = this.park = false; this.want = this.hold = 0; this.fresh = true; this.contacts.length = 0;
+    this.vx = this.vy = this.yaw = this.vz = this.pitch = this.roll = this.pv = this.rv = 0; this.gear = 1; this.byLever = this.park = false; this.want = this.hold = 0; this.fresh = true; this.contacts.length = 0; this.rub = null; this.touch = 0; this.knock = 0;
   }
 
   step(dt: number, c: Controls, wet: number) {
     const s = this.spec, W = this.world, m = s.mass, L = s.wheelbase, a = L * (1 - s.front), b = L * s.front;
     // Steering: rate limited, and the lock narrows with speed like a real driver's hands.
     const lock = this.assists.steer ? s.maxSteer / (1 + (this.speed / 15) ** 1.7) + .012 : s.maxSteer, target = -c.steer * lock, rate = (this.assists.steer ? 1.5 : 2.6) * dt; this.steer += Math.max(-rate, Math.min(rate, target - this.steer));
-    const ch = Math.cos(this.heading), sh = Math.sin(this.heading);
+    const ch = Math.cos(this.heading), sh = Math.sin(this.heading), vy0 = this.vy, yaw0 = this.yaw;
     // Wheel contact heights
     let off = 0, hz = 0; this.onDeck = false;
     for (let i = 0; i < 4; i++) {
@@ -115,7 +117,8 @@ export class Vehicle {
     let mz = a * (Fyf * cs + Fxf * sn) - b * Fyr; const lim = .92 * mu * G / Math.max(vw, 3); this.esc = this.assists.tc && vw > 5 && !c.handbrake && (Math.abs(this.yaw) > lim || Math.abs(ar) > .14); if (this.esc) { const ex = this.yaw - clamp(this.yaw, lim); mz -= clamp(ex * Iz * 9 - Math.sign(ar) * Math.max(0, Math.abs(ar) - .14) * Iz * 20, m * mu * G * s.track * .32); this.vx -= Math.min(1.8 * dt, this.vx * .1); }
     this.yaw = (this.yaw + mz / Iz * dt) * bl + ky * (1 - bl);
     // Brakes and tyres hold a stopped car on a slope.
-    const holding = (c.brake > .05 || c.handbrake) && Math.abs(this.vx) < .35 && Math.abs(vx0) < .5; if (holding || (c.brake > .05 && Math.sign(this.vx) !== Math.sign(vx0) && vx0 !== 0)) { this.vx = 0; this.vy = 0; this.yaw = 0; }
+    const holding = (c.brake > .05 || c.handbrake) && Math.abs(this.vx) < .35 && Math.abs(vx0) < .5; if (this.knock > 0) { /* a skid: what the hit gave fades on sliding tyres */ this.knock -= dt; const a = yaw0 * dt, vy = vy0 - Math.sign(vy0) * Math.min(Math.abs(vy0), 7 * dt), x = this.vx; this.vx = x + vy * a; this.vy = vy - x * a; this.yaw = yaw0 - Math.sign(yaw0) * Math.min(Math.abs(yaw0), 3.5 * dt); this.esc = false; }
+    else if (holding || (c.brake > .05 && Math.sign(this.vx) !== Math.sign(vx0) && vx0 !== 0)) { this.vx = 0; this.vy = 0; this.yaw = 0; }
     this.ax += ((this.vx - vx0) / dt - this.ax) * Math.min(1, dt * 14); this.ay += (this.vx * this.yaw - this.ay) * Math.min(1, dt * 14);
     this.heading += this.yaw * dt; if (this.heading > Math.PI) this.heading -= 2 * Math.PI; else if (this.heading < -Math.PI) this.heading += 2 * Math.PI;
     const c2 = Math.cos(this.heading), s2 = Math.sin(this.heading); this.x += (c2 * this.vx - s2 * this.vy) * dt; this.y += (s2 * this.vx + c2 * this.vy) * dt;
@@ -165,6 +168,13 @@ export class Vehicle {
     const s = this.spec, c = Math.cos(this.heading), n = Math.sin(this.heading), l = s.length / 2 + pad, w = s.width / 2 + pad; return [[l, w], [l, -w], [-l, -w], [-l, w]].map(([f, t]) => [this.x + c * f - n * t, this.y + n * f + c * t]);
   }
 
+  /** seconds the car skids after a hard push: the tyres hold less and do not steer it */ knock = 0;
+  /** asked before the car bounces off something that could give way: true = it is a moving body now */ gives: ((x: number, y: number, kind: Solid, speed: number) => boolean) | null = null;
+  /** Another body has pushed the car: its speed over the ground and its spin after the hit, v = how fast they met. */
+  pushed(wx: number, wy: number, yaw: number, v: number, px: number, py: number, kind: Contact['kind']) {
+    const c = Math.cos(this.heading), s = Math.sin(this.heading); this.vx = c * wx + s * wy; this.vy = c * wy - s * wx; this.yaw = clamp(yaw, 4); if (v > 2) this.knock = Math.min(1, .3 + v * .06); this.touch = 1;
+    if (v > .8) { this.contacts.push({ kind, speed: v, x: px, y: py }); this.damage = Math.min(1, this.damage + Math.max(0, v - 1.5) ** 1.5 / 160); }
+  }
   /** Push out along n and remove the closing speed. Returns the impact speed. */
   hit(nx: number, ny: number, depth: number, px: number, py: number, kind: Contact['kind'], ov = 0, bounce = -1): number {
     this.x += nx * depth; this.y += ny * depth;
@@ -180,19 +190,22 @@ export class Vehicle {
     // Parapets: leaving a deck or a cutting sideways means hitting its wall. Walls open where another road joins.
     if (this.edge) for (const [px, py] of this.corners()) {
       const q = W.surface(px, py, this.z, this.edge); if (Math.abs(q.z - this.z) <= 1.3) continue;
-      const e = this.edge, p = W.project(e, this.x, this.y), c = W.project(e, px, py), over = Math.abs(c.lat) - halfAt(e, c.s, c.lat); if (over > Math.max((p.s < 9 || p.s > e.len - 9) && (e.hw < 3 || (W.nodes.get(p.s < e.len / 2 ? e.a : e.b)?.length ?? 0) > 2) ? 2.4 : 0, W.solids?.room(e, c.s) ?? 0) && over < 3.4) { const sd = Math.sign(p.lat) || 1, nx = -Math.sin(p.h) * sd, ny = Math.cos(p.h) * sd; this.hit(nx, ny, over + .01, px, py, 'barrier'); }
+      const e = this.edge, p = W.project(e, this.x, this.y), c = W.project(e, px, py), over = Math.abs(c.lat) - halfAt(e, c.s, c.lat); if (over > Math.max((p.s < 9 || p.s > e.len - 9) && (e.hw < 3 || (W.nodes.get(p.s < e.len / 2 ? e.a : e.b)?.length ?? 0) > 2) ? 2.4 : 0, W.solids?.room(e, c.s) ?? 0) && over < 3.4) { const sd = Math.sign(p.lat) || 1, nx = -Math.sin(p.h) * sd, ny = Math.cos(p.h) * sd; this.hit(nx, ny, over + .01, px, py, 'barrier'); this.touch = 1; this.rub = { x: px, y: py, nx, ny, kind: Solid.BARRIER }; }
     }
     // Two rounds, so that one wall does not push the car into the next. A long push is spread over some steps.
     if (this.pass) return; for (let round = 0; round < 3; round++) {
       const l = W.solids?.near(this.x, this.y); if (!l) return; const { n, d } = l, c = Math.cos(this.heading), S = Math.sin(this.heading), R = hl + hw; let any = false, x = this.x, y = this.y;
       for (let i = 0, q = 0; i < n; i++, q += SOLID_N) {
         const r = R + d[q + 4] + d[q + 5], dx = d[q] - x, dy = d[q + 1] - y; if (dx > r || dx < -r || dy > r || dy < -r || d[q + 7] < this.z + .25 || d[q + 6] > this.z + 1.3 || !touches(x, y, c, S, hl, hw, d, q, PUSH)) continue;
+        if ((k0 => k0 === Solid.CAR || k0 === Solid.THING)(d[q + 8]) && this.gives?.(d[q], d[q + 1], d[q + 8], this.speed)) continue;
         any = true; this.touch = 1; if (round === 2) { this.wedged = Math.max(this.wedged, PUSH.d); continue; } const k = d[q + 8], deep = Math.min(PUSH.d + .004, .3);
         this.hit(PUSH.nx, PUSH.ny, deep, PUSH.x, PUSH.y, k === Solid.HOUSE || k === Solid.MODEL ? 'building' : k === Solid.BARRIER || k === Solid.PIER ? 'barrier' : k === Solid.CAR ? 'vehicle' : 'object'); x = this.x; y = this.y;
+        this.rub = { x: PUSH.x, y: PUSH.y, nx: PUSH.nx, ny: PUSH.ny, kind: k };
         this.scrape = Math.max(this.scrape, Math.abs((c * this.vx - S * this.vy) * -PUSH.ny + (S * this.vx + c * this.vy) * PUSH.nx));
       }
       if (!any) break;
     }
+    /* for a quarter of a second after a touch the nose still swings along the thing */ if (this.rub && this.touch > .75) glance(this, this.rub.nx, this.rub.ny, 1 / 120);
   }
 }
 const PUSH: Push = { nx: 0, ny: 0, d: 0, x: 0, y: 0 };

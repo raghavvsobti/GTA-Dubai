@@ -21,7 +21,7 @@ export function Hud() {
   const pads = touch && !ride && !over;
   return <main class={`hud ${touch ? 'hud-touch' : ''} ${pads ? 'hud-pads' : ''} ${settings.touchSwap ? 'hud-swap' : ''} ${yard ? 'hud-yard' : ''}`}>
     {!over && <Orbit cls="hud-look" />}
-    <div class="hud-ahead">{yard ? <Yard /> : !rear && (lap ? <BendSign /> : <Gantry />)}<RearPanel /><Parking /><Voice /></div>{!pads && <Call />}
+    <div class="hud-ahead">{yard ? <Yard /> : !rear && (lap ? <BendSign /> : <Gantry />)}<RearPanel /><Parking /><Voice /><Held /></div>{!pads && <Call />}
     <div class="hud-map"><div class="map-frame"><Minimap /><Road /></div><Where />{!pads && !yard && <Zoom />}{pads && <><Call /><RadioTalk /></>}</div>
     <div class="hud-end"><div class="hud-top">{!ride && !yard && !lap && !free && <Score />}{!ride && <RadioKey />}<button class="tool" aria-label={tr('act_camera')} onClick={() => { const c = CAMERAS[(CAMERAS.indexOf(api.settings.value.camera) + 1) % CAMERAS.length]; api.setCamera(c); }}><Icon n="camera" /></button><button class="tool" aria-label={tr('act_pause')} data-back onClick={() => api.pause()}><Icon n="pause" /></button></div>{!ride && !yard && !lap && <PhotoKey />}<SandStop />{lap ? <LapBox /> : <Task />}<Signal />{!ride && !pads && <RadioTalk />}</div>
     <Low pads={pads} />
@@ -126,6 +126,9 @@ function Cluster() {
     {lamp('right')}
   </section>;
 }
+
+/** The car is caught: what holds it and what to press. */
+function Held() { const t = useHud(h => h.stuck ?? ''); return t ? <div class="voice voice-warn" role="status"><Icon n="hazard" size={22} /><p>{t}</p></div> : null; }
 
 const VOICE_MS = 6500;
 /** The newest instructor line. The game may drop it early, and it never stays longer than VOICE_MS. */

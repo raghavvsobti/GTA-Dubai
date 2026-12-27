@@ -5,10 +5,11 @@ import { homeOf, migrate, newLife, type LifeState } from './life';
 import { newPlay, readPlay } from './play/daily';
 import { isStation } from './play/stations';
 import { newSky, readSky } from './sky/clock';
+import type { Kept } from './tripKeep';
 import { isWeather } from './sky/weather';
 
 const KEY = { profile: 'dd.profile', settings: 'dd.settings', base: 'dd.base', trip: 'dd.trip', acct: 'dd.account', bak: 'dd.profile.bak' };
-export interface Trip { at: number; o: { mode: string; mission?: string; commute?: string; from?: PlacePoint | null; to?: PlacePoint; bay?: boolean }; x: number; y: number; z: number; h: number; t: number; belt: boolean; lights: 'off' | 'low' | 'high'; /** the world clock at that moment */ sky?: number }
+export interface Trip { at: number; o: { mode: string; mission?: string; commute?: string; from?: PlacePoint | null; to?: PlacePoint; bay?: boolean }; x: number; y: number; z: number; h: number; t: number; belt: boolean; lights: 'off' | 'low' | 'high'; /** the world clock at that moment */ sky?: number; /** what the drive has counted, see tripKeep.ts */ keep?: Kept }
 export interface Account { token: string; user: string; rev: number; last: string }
 
 export const KEYS: Record<Action, string[]> = { throttle: ['KeyW', 'ArrowUp'], brake: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], handbrake: ['Space'], indicatorLeft: ['KeyQ'], indicatorRight: ['KeyE'], hazard: ['KeyX'], lights: ['KeyL'], highBeam: ['KeyK'], wipers: ['KeyP'], horn: ['KeyH'], camera: ['KeyC'], zoomIn: ['Equal', 'NumpadAdd'], zoomOut: ['Minus', 'NumpadSubtract'], lookBack: ['KeyB'], mirrorLeft: ['KeyZ'], mirrorRight: ['KeyV'], gearUp: ['KeyR'], gearDown: ['KeyF'], gearP: ['Digit1'], gearR: ['Digit2'], gearN: ['Digit3'], gearD: ['Digit4'], seatbelt: ['KeyN'], pause: ['Escape'], map: ['KeyM'], reset: ['Backspace'], radioPrev: ['Comma'], radioNext: ['Period'] };

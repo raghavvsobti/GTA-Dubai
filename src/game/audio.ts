@@ -8,6 +8,7 @@ const HEAVY = new Set(['bus', 'truck', 'fire', 'service', 'delivery']);
 /** All sound is synthesised on the device. There are no sample files. */
 export class Audio {
   private c: AudioContext | null = null; private out!: GainNode; private fx!: GainNode; private e: { osc: OscillatorNode[]; g: GainNode; f: BiquadFilterNode } | null = null; private n!: Record<'tyre' | 'wind' | 'skid' | 'rain' | 'intake', { g: GainNode; f: BiquadFilterNode }>; private horn!: GainNode; private siren!: { g: GainNode; o: OscillatorNode; p: StereoPannerNode }; private blink = false; private vol = .7; private music = .2; private ev = false;
+  /** For sounds that live in their own file, null before the first press. */ get bus() { return this.c ? { c: this.c, out: this.fx } : null; }
   /** Browsers allow sound only after a user action. */
   unlock() {
     this.unlockVoice(); if (this.c) { if (this.c.state !== 'running') void this.c.resume().catch(() => {}); return; } // iPhones also report "interrupted", after a call for example

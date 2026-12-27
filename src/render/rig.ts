@@ -103,6 +103,7 @@ export class CameraRig {
   /** the hand of the driver: round, up at the towers, and the zoom */ readonly hand = new LookAround(); private driving = false;
   orbit(dx: number, dy: number, zoom = 0) { if (this.driving) { this.hand.drag(dx, dy, zoom); return; } this.azT -= dx * .0062; this.elT = clamp(this.elT + dy * .0045, -.04, 1.45); this.distT = clamp(this.distT * Math.pow(.9, zoom), 2.6, 60); this.touched = 6; }
   arc(az: number, el: number, dist: number) { this.az = this.azT = az; this.el = this.elT = el; this.dist = this.distT = this.home = dist; } private home = 6.4;
+  /** While the car is caught the camera behind it turns to the side where it is caught. */ swing(az: number) { this.azT = az; this.elT = .5; this.touched = .5; }
   bump(v: number) { if (!this.reduce) this.shake = Math.min(.5, this.shake + v * .03); }
 
   /** Arc-rotate view around a point. shiftX, shiftY move the target inside the frame for menus. room: this car stays whole inside the free part of the screen. */

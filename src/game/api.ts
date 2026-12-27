@@ -52,7 +52,7 @@ export interface Hud {
   /** the photo stop of the drive over the sand: the words on its two buttons */ sandStop?: { take: string; on: string } | null;
   objective: string; /** hour of the day, 0 to 24 */ clock: number; weather: Weather; fps: number; damage: number; money: number;
   traffic: { x: number; y: number; h: number }[];
-  mapReady: boolean; notice: string;
+  /** why the car does not move and how to get away, see game/stuck.ts */ stuck?: string; mapReady: boolean; notice: string;
   /** your best drive of this mission: its final score, and your score minus its score at the same place. null = none, or switched off */ best: null | { score: number; diff: number | null };
   /** a track day on the circuit, null elsewhere. t = seconds of this lap, null before the first pass of the start line */ track: null | { t: number | null; no: number; last: { time: number; clean: boolean } | null; best: number | null; clean: boolean; /** why this lap does not count */ why?: Spoil | null; /** seconds against your best lap at the same place */ gap: number | null; /** the next bend: metres to its brake point, negative inside the zone, and the speed at its slowest place */ bend: { dist: number; kmh: number; way: 'left' | 'right'; n: number } | null };
   /** what the radio shows. null = off */ radio: null | { station: Station; line: string; /** the line comes from the traffic of the simulation */ news: boolean };

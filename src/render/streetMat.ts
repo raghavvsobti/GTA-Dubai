@@ -136,6 +136,8 @@ export function wireMaterial(): THREE.MeshStandardMaterial {
 }
 
 /** Parked cars use the traffic models with lamps off. The seed decides how dusty a car is: some have stood for weeks. */
+/** A dent from a crash: the fourth number of the state says where (eighths of a circle from the nose towards the right) and how deep. */
+const DENT = '{int k=int(getIndirectIndex(gl_DrawID));float dn=texelFetch(tState,ivec2(k%64,k/64),0).w;if(dn>0.&&vP!=7.){float an=floor(dn)*.785398;vec2 d=vec2(cos(an),sin(an)),q=position.xz/vec2(2.2,.92);float w=smoothstep(.5,1.,dot(normalize(q),d))*smoothstep(.55,.95,length(q))*step(.2,position.y)*step(position.y,1.5),j=fract(sin(dot(floor(position.xz*7.+position.y*5.),vec2(12.9,78.2)))*437.5);transformed.xz-=d*fract(dn)*w*(.3+.35*j);if(vP==1.)vColor.rgb*=1.-w*fract(dn)*(.5+j);}}';
 /**
  * Every vehicle, moving or parked. aPart: 0 fixed colour, 1 paint, 2 glass, 3 headlamp, 4 rear lamp, 5 and 6 left and right indicator, 7 wheel (turns about aHub), 8 beacon, 9 lit face, 10 driver.
  * One texel of state per instance: bits (brake 1, left 2, right 4, siren 8, or -1 for a parked car), light 0 to 1, metres driven.
@@ -145,7 +147,7 @@ export function fleetMaterial(state: THREE.DataTexture): THREE.MeshStandardMater
   return build(m, 'dd-fleet', V, 'uniform sampler2D tPlates;varying vec3 vO,vL;varying vec4 vI;varying vec2 vU;flat varying vec3 vS;flat varying float vP;\nfloat bit(float n){return mod(floor(vS.x/n),2.);}\n', {
     '=color_vertex': `${INST}vO=aORM;vP=floor(aPart+.5);{int k=int(getIndirectIndex(gl_DrawID));vS=texelFetch(tState,ivec2(k%64,k/64),0).xyz;}vColor=vec4(color.rgb*(vP==1.?vI.rgb:vec3(1.)),1.);`,
     beginnormal_vertex: 'float wA=0.;if(vP==7.&&vS.x>=0.){wA=-vS.z/max(aHub.y,.1);objectNormal.xy=mat2(cos(wA),sin(wA),-sin(wA),cos(wA))*objectNormal.xy;}',
-    begin_vertex: 'if(vP==7.&&vS.x>=0.)transformed.xy=aHub+mat2(cos(wA),sin(wA),-sin(wA),cos(wA))*(transformed.xy-aHub);if(vP==10.&&vS.x<0.)transformed=vec3(0.,.4,0.);vL=position;vU=vec2(-1.);if(vP==9.&&aHub.x>.5){float k=floor(fract(vI.a*917.31+vI.r*7.7)*128.);vU=(vec2(mod(k,8.),15.-floor(k/8.))+clamp(aHub-1.,0.,1.))/vec2(8.,16.);}',
+    begin_vertex: 'if(vP==7.&&vS.x>=0.)transformed.xy=aHub+mat2(cos(wA),sin(wA),-sin(wA),cos(wA))*(transformed.xy-aHub);if(vP==10.&&vS.x<0.)transformed=vec3(0.,.4,0.);vL=position;vU=vec2(-1.);if(vP==9.&&aHub.x>.5){float k=floor(fract(vI.a*917.31+vI.r*7.7)*128.);vU=(vec2(mod(k,8.),15.-floor(k/8.))+clamp(aHub-1.,0.,1.))/vec2(8.,16.);}'+DENT,
   }, {
     color_fragment: `if(vU.x>=0.)diffuseColor.rgb=texture2D(tPlates,vU).rgb*.86;float dirt;{vec3 w=inverseTransformDirection(normalize(vNormal),viewMatrix);dirt=clamp(vI.a*vI.a*vI.a*vI.a*(.12+.45*smoothstep(.2,.95,w.y))+uDust*.4,0.,.75)*(.6+.4*n1(vW.xz*3.+vW.y*2.))*(1.-.7*uWet);if(vS.x>=0.)dirt*=.5;if(vP==1.){dirt=max(dirt,smoothstep(.62,.25,vL.y)*(.15+.3*n1(vL.xy*6.))*(1.-.7*uWet));float sl=1.-abs(dot(normalize(vNormal),normalize(vViewPosition)));diffuseColor.rgb*=1.-.22*sl*sl;}diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.40,.32,.22),dirt*.62);}`,
     roughnessmap_fragment: 'roughnessFactor=mix(vP==1.?.17:min(vO.y,max(.2,vO.y*.75)),.7,dirt*.8);', metalnessmap_fragment: 'metalnessFactor=vO.z*(1.-dirt);', aomap_fragment: 'reflectedLight.indirectDiffuse*=vO.x;reflectedLight.indirectSpecular*=vO.x*vO.x;',
