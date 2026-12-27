@@ -1,3 +1,4 @@
+import { hyp } from './hyp';
 import { coarseAt, fineAt } from './dunes';
 import { Parked } from './parked';
 import { halfAt } from './tapers';
@@ -77,7 +78,7 @@ export class World {
       const d = (ax + dx * t - x) ** 2 + (ay + dy * t - y) ** 2;
       if (d < best) { best = d; bi = i; bt = t; }
     }
-    const dx = e.x[bi] - e.x[bi - 1], dy = e.y[bi] - e.y[bi - 1], l = Math.hypot(dx, dy) || 1e-6;
+    const dx = e.x[bi] - e.x[bi - 1], dy = e.y[bi] - e.y[bi - 1], l = hyp(dx, dy) || 1e-6;
     const px = e.x[bi - 1] + dx * bt, py = e.y[bi - 1] + dy * bt;
     const along = ((x - px) * dx + (y - py) * dy) / l, lat = ((x - px) * dy - (y - py) * dx) / l;
     return { s: e.s[bi - 1] + l * bt, lat, over: Math.abs(along), i: bi, t: bt, h: Math.atan2(dy, dx), o: e.o[bi - 1] + (e.o[bi] - e.o[bi - 1]) * bt, d: Math.sqrt(best) };
