@@ -26,6 +26,13 @@ describe('shaders before the first picture', () => {
     for (let n = 1; n <= 3; n++) { warm.step(); expect(r.log).toHaveLength(n); expect(shown(warm, l).filter(Boolean)).toHaveLength(n); }
     expect(l.every(m => m.visible)).toBe(true); warm.step(); await Promise.resolve(); expect(done).toBe(true);
   });
+  it('links for as long as a picture takes when the device is slow, and one a picture when it is fast', () => {
+    const pictures = (paint: number, link: number) => {
+      let t = 0; const r = card(), scene = new THREE.Scene(), l = Array.from({ length: 60 }, (_, i) => mesh('p' + i)); scene.add(...l); const push = r.log.push.bind(r.log); r.log.push = (...x: string[]) => { t += link; return push(...x); };
+      const warm = new Warm(r as never, scene, new THREE.Camera(), () => null, () => t); let n = 0; while (r.log.length < 60 && n < 99) { warm.step(); shown(warm, l); t += paint; n++; } return n;
+    };
+    expect(pictures(3000, 100)).toBeLessThan(9); expect(pictures(16, 100)).toBe(60);
+  });
   it('shows a new piece with a known program in the same picture, and never hides what was drawn', () => {
     const { scene, warm } = make(), a = mesh('ground'); scene.add(a); warm.step(); shown(warm, [a]);
     const b = mesh('ground'); scene.add(b); (a.material as THREE.Material).needsUpdate = true; warm.step();
