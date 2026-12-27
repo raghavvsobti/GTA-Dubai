@@ -26,6 +26,8 @@ export const TIERS: Record<Tier['name'], Tier> = {
 
 const V = new THREE.Vector3(), D = new THREE.Vector3();
 interface Loaded { group: THREE.Group; tile: Tile; mats: THREE.Material[]; geos: THREE.BufferGeometry[]; tex: THREE.Texture[]; dynamic: THREE.Object3D[]; cells: THREE.InstancedMesh[]; parts: THREE.Mesh[] }
+/** Distances to the edges of lawns and paving, one texel per metre: turf.ts. */
+const landTexture = (t: Tile, aniso: number) => { const l = t.street?.land; if (!l) return null; const x = new THREE.DataTexture(l.d, l.n, l.n, THREE.RGFormat, THREE.UnsignedByteType); x.minFilter = THREE.LinearMipmapLinearFilter; x.magFilter = THREE.LinearFilter; x.generateMipmaps = true; x.anisotropy = Math.min(4, aniso); x.unpackAlignment = 1; x.needsUpdate = true; return x; };
 /** One balcony, one metre wide: floor slab, front railing and two sides. */
 let balcony: THREE.BufferGeometry | null = null; const pane = (w: number, h: number) => new THREE.PlaneGeometry(w, h); const balconyGeo = () => balcony ??= mergeGeometries([pane(1, 1.12).rotateX(-Math.PI / 2).translate(0, .17, .56), pane(1, 1.12).rotateX(Math.PI / 2).translate(0, 0, .56), pane(1, .17).translate(0, .085, 1.12), pane(1.12, .17).rotateY(-Math.PI / 2).translate(-.5, .085, .56), pane(1.12, .17).rotateY(Math.PI / 2).translate(.5, .085, .56),
   pane(1, .93).translate(0, .635, 1.12), pane(1, .93).rotateY(Math.PI).translate(0, .635, 1.075), pane(1, .05).rotateX(-Math.PI / 2).translate(0, 1.1, 1.095), pane(1.07, .93).rotateY(-Math.PI / 2).translate(-.5, .635, .535), pane(1.07, .93).rotateY(Math.PI / 2).translate(.5, .635, .535), pane(1, .035).translate(0, 1.2, 1.12), pane(1, .05).rotateX(-Math.PI / 2).translate(0, 1.218, 1.095)])!;
@@ -90,7 +92,7 @@ export class Scene3 {
   }
   /** Light and reflections of the world from the sky. Between two pictures of it the light follows by a factor, so a change of weather needs only a few of them. */
   private bake(force = false) {
-    const k = this.look!, b = this.baked, n = this.now, turn = !b || b.now.from !== n.from || b.now.to !== n.to ? 1 : Math.abs(b.now.k - n.k), day = 1.28 - .28 * k.night;
+    const k = this.look!, b = this.baked, n = this.now, turn = !b || b.now.from !== n.from || b.now.to !== n.to ? 1 : Math.abs(b.now.k - n.k), /* more sky light in the shade under a high sun, less in the evening, when long shadows give the picture its depth */ day = 1.46 + .32 * THREE.MathUtils.smoothstep(this.sunDir.y, .20, .55) * (1 - k.night) - .46 * k.night;
     if (force || !b || Math.abs(b.hour - this.hour) > 1 / 9 || turn > .13 || Math.abs(Math.log(k.light / b.light)) > .16) { const rt = this.pm.fromScene(this.envScene, 0, .1, 13000); this.envRT?.dispose(); this.envRT = rt; this.scene.environment = rt.texture; this.baked = { hour: this.hour, now: { ...n }, light: k.light }; this.scene.environmentIntensity = day; }
     else this.scene.environmentIntensity = day * k.light / b.light;
   }
@@ -160,7 +162,7 @@ export class Scene3 {
     const group = new THREE.Group(), L: Loaded = { group, tile: t, mats: [], geos: [], tex: [], dynamic: [], cells: [], parts: [] };
     const add = (g: Geo | null, mat: THREE.Material, cast: boolean, recv: boolean, order = 0) => { if (!g) return; const b = this.geo(g), o = new THREE.Mesh(b, mat); o.castShadow = cast; o.receiveShadow = recv; if (cast) o.layers.enable(BIG_SHADOW); o.renderOrder = order; o.matrixAutoUpdate = false; group.add(o); L.geos.push(b); };
     let tex: THREE.Texture | null = null; if (m.splat) { tex = new THREE.Texture(m.splat as any); tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = this.tier.aniso; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.needsUpdate = true; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.repeat.set(1, -1); tex.offset.set(0, 1); L.tex.push(tex); }
-    const gm = this.mats.ground(tex); if (!tex) gm.color.set(0xc4a679); L.mats.push(gm);
+    const gm = this.mats.ground(tex); if (!tex) gm.color.set(0xc4a679); L.mats.push(gm); const land = landTexture(t, this.tier.aniso); if (land) { L.tex.push(land); gm.userData.uniforms.uLand.value = land; gm.userData.uniforms.uLandOn.value = 1; }
     add(m.ground, gm, false, true); add(m.water, this.mats.water, false, true); add(m.walk, this.mats.walk, false, true); add(m.road, this.mats.road, false, true, 1); add(m.decal, this.mats.decal, false, true, 2); add(m.wall, this.mats.wall, true, true); for (const b of m.buildings) add(b, this.mats.building, true, true);
     for (const c of m.balconies) { const g = balconyGeo().clone(); g.setAttribute('aT', new THREE.InstancedBufferAttribute(c.t, 1)); const o = new THREE.InstancedMesh(g, this.mats.balcony, c.t.length); o.instanceMatrix = new THREE.InstancedBufferAttribute(c.m, 16); o.instanceColor = new THREE.InstancedBufferAttribute(c.c, 3); o.boundingSphere = new THREE.Sphere(new THREE.Vector3(c.x, c.y, c.z), c.r); o.castShadow = o.receiveShadow = true; o.matrixAutoUpdate = false; o.visible = false; group.add(o); L.cells.push(o); L.geos.push(g); }
     for (const c of m.parts) { const o = dressMesh(c, this.mats.dress); o.visible = false; if (c.reach) o.layers.enable(BIG_SHADOW); group.add(o); L.parts.push(o); L.geos.push(o.geometry); }

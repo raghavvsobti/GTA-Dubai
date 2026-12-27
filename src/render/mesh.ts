@@ -131,7 +131,7 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
     const tA = begins(e, 0, e.trimA), tB = begins(e, 1, e.trimB);
     const [la, lb] = ends(e), lit = lampKind(e) < 2 ? (e.id * 7 % 20) + 6 + 32 * la + 128 * lb + (e.cls <= 4 ? 512 : 0) : -1; /* place of the first lamp, the light at both ends, and 38 m from lamp to lamp instead of 42 as in pipeline/05_build_tiles.py */
     const zAt = (q: Station, lat: number) => { const c = terrainAt(t, q.x, q.y), w = Math.min(1, Math.abs(q.o) / .5), x = q.x + q.ty * lat, y = q.y - q.tx * lat; return (w >= 1 ? c : c * w + terrainAt(t, x, y) * (1 - w)) + q.o + lift; };
-    const paint = paints(e) ? 1 : 0, flags = (e.flags & EF.ONEWAY ? 1 : 0) + (paint ? 2 : 0) + (unp ? 4 : 0) + (e.cls <= 1 ? 8 : 0) + (sigEdge.has(e.id + '_1') ? 16 : 0) + (sigEdge.has(e.id + '_-1') ? 32 : 0) + (e.flags & EF.TUNNEL ? 64 : 0) + (e.cls >= 8 ? 128 : 0) + besides(e, st), /* closes the seam to the next tube */ seam = Math.floor(flags / 256) % 2 ? .8 : 0;
+    const paint = paints(e) ? 1 : 0, flags = (e.flags & EF.ONEWAY ? 1 : 0) + (paint ? 2 : 0) + (unp ? 4 : 0) + (e.cls <= 1 ? 8 : 0) + (sigEdge.has(e.id + '_1') ? 16 : 0) + (sigEdge.has(e.id + '_-1') ? 32 : 0) + (e.flags & EF.TUNNEL ? 64 : 0) + (e.cls >= 8 ? 128 : 0) + besides(e, st) + /* a deck in the air: steel joints across it */ (e.flags & EF.BRIDGE && Math.min(...e.o) > 2 ? 1024 : 0), /* closes the seam to the next tube */ seam = Math.floor(flags / 256) % 2 ? .8 : 0;
     // Pieces of a motorway reach under each other at a joint, where their ends are not quite parallel.
     if (e.cls < 2 && st.length > 1) for (const [q, d] of [[st[0], -.4], [st[st.length - 1], .4]] as const) if (!(d < 0 ? e.trimA : e.trimB)) { const r = { ...q, x: q.x + q.tx * d, y: q.y + q.ty * d, s: q.s + d }; under.add(r); if (d < 0) st.unshift(r); else st.push(r); }
     // Where the road opens on the right it needs a seam in the middle, because the shader reads the width of each side.
@@ -281,9 +281,11 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
       for (let i = 0; i < r.length; i += 2) { let a = i, c = (i + 2) % r.length; if (!ccw) [a, c] = [c, a];
         const x0 = r[a], y0 = r[a + 1], x1 = r[c], y1 = r[c + 1]; for (const [u, w] of lanes.free(x0, y0, x1, y1)) face(x0 + (x1 - x0) * u, y0 + (y1 - y0) * u, x0 + (x1 - x0) * w, y0 + (y1 - y0) * w, lift); } }
   };
-  const face = (x0: number, y0: number, x1: number, y1: number, lift: number) => { const d = norm(x1 - x0, y1 - y0), z0 = H.at(x0, y0), z1 = H.at(x1, y1), v = walk.count, at = { aKind: [3] }; walk.v(x0, z0 - .1, -y0, d[1], 0, d[0], at); walk.v(x1, z1 - .1, -y1, d[1], 0, d[0], at); walk.v(x1, z1 + lift, -y1, d[1], 0, d[0], at); walk.v(x0, z0 + lift, -y0, d[1], 0, d[0], at); walk.quad(v, v + 1, v + 2, v + 3);
-    // A row of darker stones on top, so that two floors never meet in a bare line.
-    const n = [-d[1] * .17, d[0] * .17], top = { aKind: [6] }, w = walk.count; walk.v(x0, z0 + lift + .012, -y0, 0, 1, 0, top); walk.v(x1, z1 + lift + .012, -y1, 0, 1, 0, top); walk.v(x1 + n[0], z1 + lift + .012, -y1 - n[1], 0, 1, 0, top); walk.v(x0 + n[0], z0 + lift + .012, -y0 - n[1], 0, 1, 0, top); walk.quad(w, w + 1, w + 2, w + 3); };
+  /** A kerb stone: the painted face, a round edge that catches the light, and the painted top. The normals of the top lean outwards a little, so the shader knows which way the row runs. */
+  const face = (x0: number, y0: number, x1: number, y1: number, lift: number) => { const d = norm(x1 - x0, y1 - y0), z0 = H.at(x0, y0), z1 = H.at(x1, y1), up = lift + .012, nx = d[1], nz = d[0], at = { aKind: [3] }, top = { aKind: [6] };
+    const row = (inn: number, z: number, o: number, u: number, a: { aKind: number[] }) => { const X = -d[1] * inn, Y = d[0] * inn; walk.v(x0 + X, z0 + z, -y0 - Y, nx * o, u, nz * o, a); walk.v(x1 + X, z1 + z, -y1 - Y, nx * o, u, nz * o, a); };
+    const v = walk.count, quad = (k: number) => walk.quad(v + k, v + k + 1, v + k + 3, v + k + 2); if (detail < 1) { row(0, -.1, 1, 0, at); row(0, up, 1, 0, at); row(0, up, .2, .98, top); row(.17, up, .2, .98, top); quad(0); quad(4); return; }
+    /* one sloping side whose normals turn from the face to the top looks round */ row(0, -.1, 1, 0, at); row(0, up - .025, 1, 0, at); row(0, up - .025, 1, 0, top); row(.025, up, .2, .98, top); row(.17, up, .2, .98, top); quad(0); quad(4); quad(6); };
   for (const f of t.fillets) slab(f, 2, .012, false);
   /** Paving laid on the ground of one outline, in cells that follow the terrain. */
   const stone = (r: Float32Array) => {
@@ -294,6 +296,9 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
       for (let k = 0; k < tri.length; k += 3) { const [a, c, d] = [tri[k], tri[k + 1], tri[k + 2]], cr = (p[c * 2] - p[a * 2]) * (p[d * 2 + 1] - p[a * 2 + 1]) - (p[d * 2] - p[a * 2]) * (p[c * 2 + 1] - p[a * 2 + 1]); if (cr > 0) walk.i.push(b + a, b + c, b + d); else walk.i.push(b + a, b + d, b + c); } } }
   };
   for (const s of t.sidewalks) slab(s, 0, KERB, true);
+  // Ribbed yellow slabs in the pavement where a marked crossing begins. Only where the map has pavement at all four corners.
+  if (detail > 0) for (const c of t.crossings) { const e = t.edges.find(q => q.id === c.edge); if (!e || c.kind === 'unmarked' || e.cls > 7 || c.s < 2.5 || c.s > e.len - 2.5) continue; let i = 1; while (i < e.s.length - 1 && e.s[i] < c.s) i++; const l = e.s[i] - e.s[i - 1] || 1, dx = (e.x[i] - e.x[i - 1]) / l, dy = (e.y[i] - e.y[i - 1]) / l, X = e.x[i - 1] + dx * (c.s - e.s[i - 1]) - t.ox, Y = e.y[i - 1] + dy * (c.s - e.s[i - 1]) - t.oy; if (Math.abs(e.o[i]) > .3) continue; const R = e.hw + 6, close = t.sidewalks.filter(r => { const q = r[0]; let l = 1e9, h = -1e9, b = 1e9, u = -1e9; for (let k = 0; k < q.length; k += 2) { l = Math.min(l, q[k]); h = Math.max(h, q[k]); b = Math.min(b, q[k + 1]); u = Math.max(u, q[k + 1]); } return l < X + R && h > X - R && b < Y + R && u > Y - R; }); if (!close.length) continue;
+    for (const side of [1, -1]) for (let off = e.hw + .1; off < e.hw + 3; off += .15) { const P = [[off, -1.6], [off + .64, -1.6], [off + .64, 1.6], [off, 1.6]].map(([a, b]) => [X + dy * a * side + dx * b, Y - dx * a * side + dy * b]), on = close.some(r => P.every(([x, y]) => inPoly(r[0], x, y) && !r.slice(1).some(h => inPoly(h, x, y)))); if (!on) continue; const v = walk.count; for (const [x, y] of P) walk.v(x, H.at(x, y) + KERB + .016, -y, dx, 1, -dy, { aKind: [7] }); side > 0 ? walk.quad(v, v + 1, v + 2, v + 3) : walk.quad(v + 1, v, v + 3, v + 2); break; } }
   if (detail > 0) for (const g of t.ground) if (g.k === 3 && STONE.some(([, x, y]) => x > t.ox && y > t.oy && x < t.ox + 1000 && y < t.oy + 1000 && inPoly(g.rings[0], x - t.ox, y - t.oy))) stone(g.rings[0]);
   for (const m of t.medians) slab(m, 1, KERB, true);
 
@@ -502,7 +507,8 @@ const slim = (r: Float32Array) => { let a = 0, l = 0; for (let i = 0, j = r.leng
   if (typeof OffscreenCanvas === 'undefined') return null;
   const c = new OffscreenCanvas(size, size), g = c.getContext('2d')!, k = size / 1000, dense = t.buildings.length > 120;
   g.fillStyle = dense ? '#a9a59b' : '#cfae7c'; g.fillRect(0, 0, size, size);
-  const cover = (p: Tile['ground'][number]) => { g.fillStyle = GROUND[p.k] ?? '#c2a679'; g.beginPath(); for (const r of p.rings) { for (let i = 0; i < r.length; i += 2) i ? g.lineTo(r[i] * k, size - r[i + 1] * k) : g.moveTo(r[0] * k, size - r[1] * k); g.closePath(); } g.fill('evenodd'); }; t.ground.forEach(cover);
+  /* lawns with an outline of their own (turf.ts) get their green in the shader, here lies the soil under them */ const soil = !!t.street?.land, bed = new Set([1, 7, 13]);
+  const cover = (p: Tile['ground'][number]) => { g.fillStyle = soil && bed.has(p.k) ? '#bb9f74' : GROUND[p.k] ?? '#c2a679'; g.beginPath(); for (const r of p.rings) { for (let i = 0; i < r.length; i += 2) i ? g.lineTo(r[i] * k, size - r[i + 1] * k) : g.moveTo(r[0] * k, size - r[1] * k); g.closePath(); } g.fill('evenodd'); }; t.ground.forEach(cover);
   // The verge of a motorway and the ground under its ramps is sand and gravel on the pictures, not paving. Mapped car parks, pitches, parks and water stay.
   g.strokeStyle = '#c9ab7d'; g.lineCap = 'butt'; g.lineJoin = 'round'; for (const e of t.edges) if (e.cls < 2 && !(e.flags & (EF.TUNNEL | EF.COVERED))) { g.lineWidth = 2 * (e.hw + 9) * k; g.beginPath(); for (let i = 0; i < e.x.length; i++) i ? g.lineTo((e.x[i] - t.ox) * k, size - (e.y[i] - t.oy) * k) : g.moveTo((e.x[0] - t.ox) * k, size - (e.y[0] - t.oy) * k); g.stroke(); }
   for (const p of t.ground) if (VERGE.has(p.k)) cover(p);
@@ -510,7 +516,7 @@ const slim = (r: Float32Array) => { let a = 0, l = 0; for (let i = 0, j = r.leng
   // Cars wear the plots between the houses down to sand, see plotLayout.ts. No other ground is as yellow as this, the shader knows the sand lots by it.
   const sand = t.street?.plots?.sand; if (sand) { const q = new OffscreenCanvas(250, 250), h = q.getContext('2d')!, im = h.createImageData(250, 250); for (let j = 0; j < 250; j++) for (let i = 0; i < 250; i++) im.data.set([216, 164, 92, sand[j * 250 + i] * 255], ((249 - j) * 250 + i) * 4); h.putImageData(im, 0, 0); g.drawImage(q, 0, 0, size, size); t.street!.plots!.sand = undefined; }
   const picture = (n: number, rgb: number[], alpha: (i: number, j: number) => number) => { const q = new OffscreenCanvas(n, n), h = q.getContext('2d')!, im = h.createImageData(n, n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const o = (j * n + i) * 4; im.data[o] = rgb[0]; im.data[o + 1] = rgb[1]; im.data[o + 2] = rgb[2]; im.data[o + 3] = alpha(i, j) * 255; } h.putImageData(im, 0, 0); return q; };
-  const lawn = t.street?.lawn; if (green && lawn) {
+  const lawn = t.street?.lawn; if (green && lawn && !soil) {
     const dry = picture(128, [196, 172, 126], (i, j) => .75 * Math.max(0, Math.min(1, (.34 - green[j * 128 + i] / 255) / .2)));
     for (const p of t.ground) if ((p.k === 1 || p.k === 13) && !slim(p.rings[0])) { g.save(); g.beginPath(); for (const r of p.rings) { for (let i = 0; i < r.length; i += 2) i ? g.lineTo(r[i] * k, size - r[i + 1] * k) : g.moveTo(r[0] * k, size - r[1] * k); g.closePath(); } g.clip('evenodd'); g.drawImage(dry, 0, 0, size, size); g.restore(); }
     g.drawImage(picture(500, [109, 138, 69], (i, j) => { const o = (499 - j) * 2 * 1000 + i * 2; return ((lawn[o] === 1 ? 1 : 0) + (lawn[o + 1] === 1 ? 1 : 0) + (lawn[o + 1000] === 1 ? 1 : 0) + (lawn[o + 1001] === 1 ? 1 : 0)) / 4; }), 0, 0, size, size);

@@ -17,6 +17,7 @@ import { terrainAt } from '../core/world';
 import { look, roofHut, wallsOf } from './grammar';
 import { baseOf, wallUnits } from './mesh';
 import { plots } from './plotLayout';
+import { land } from './turf';
 
 /** Measured greenery of one tile: 128 by 128 values from 0 to 255, row 0 is the north edge. */
 export type Green = Uint8Array;
@@ -106,8 +107,16 @@ export function layoutStreet(t: Tile, green: Green | null, detail = 1): Street {
     park(x, y, h) { if (cars.length >= MAX_CARS || !slot(x, y, h, 5.4, 2.3, 0)) return false; take(x, y, h, 5.4, 2.4, 0); put(x, y, h, 5.3, null); return true; }, shrub: (x, y, h, k) => low(Item.SHRUB, x, y, h, k, 1, 1) });
   mapped(); furnish(); plant(); if (detail) bare.shrubs(); roofs(); awnings();
   // Near a road first, so a very green tile loses plants in the middle of a park and not on the street.
-  if (items.length > MAX_ITEMS) items.length = MAX_ITEMS; return { cars: sortRows(cars, CAR), bays: sortRows(bays, BAY), items: sortRows([...items, ...roofed], ITEM), green: green ? 'measured' : 'land use', lawn: lawns(), plots: bare.done() };
+  if (items.length > MAX_ITEMS) items.length = MAX_ITEMS; const lawn = lawns(), four = (i: number, j: number, b: number) => { const k = j * 2 * W + i * 2; return m.d[k] & b || m.d[k + 1] & b || m.d[k + W] & b || m.d[k + W + 1] & b; };
+  /* straight edges for lawns, and where the paving ends: turf.ts */ const ends = green && detail ? land(t, lawn, { lush, kind: ground, need: k => k === G.GREEN || k === G.GOLF ? .3 : k === G.PAVED || k === G.PARKING ? .6 : .42, hard: (i, j) => !!(m.d[(j * 2 + 1) * W + i * 2 + 1] & (M.ROAD | M.HOUSE | M.WATER | M.WALK | M.MEDIAN | M.PARK)), busy: (i, j) => !!four(i, j, M.USED | M.TURF | M.HOUSE | M.ROAD), sure: sure() }) : undefined;
+  return { cars: sortRows(cars, CAR), bays: sortRows(bays, BAY), items: sortRows([...items, ...roofed], ITEM), green: green ? 'measured' : 'land use', lawn, ...(ends ? { land: ends } : {}), plots: bare.done() };
 
+  /** Outlines of BED and ISLAND in metres of the tile. */
+  function sure(): number[][] {
+    const l: number[][] = BED.filter(([, q]) => q[0] > ox && q[1] > oy && q[0] < ox + 1000 && q[1] < oy + 1000).map(([, q]) => q.map((v, i) => v - (i % 2 ? oy : ox)));
+    for (const [, X, Y, r, way] of ISLAND) { const cx = X - ox, cy = Y - oy, w = way * Math.PI / 180; if (cx < -r || cy < -r || cx > 1000 + r || cy > 1000 + r) continue; const q: number[] = []; for (const R of [r, 11.5]) { const c = Math.asin(1.6 / R), n = 40; for (let i = 0; i <= n; i++) { const u = R === r ? i / n : 1 - i / n, h = w + c + (2 * Math.PI - 2 * c) * u; q.push(cx + Math.cos(h) * R, cy + Math.sin(h) * R); } } l.push(q); }
+    return l;
+  }
   /** Grass keeps half a metre away from everything else. */
   function lawns() {
     const d = new Uint8Array(LAWN * LAWN), no = M.ROAD | M.HOUSE | M.WATER | M.WALK | M.PARK | M.USED | M.TURF; if (detail < 1) return d;
