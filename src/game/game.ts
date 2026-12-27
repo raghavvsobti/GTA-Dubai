@@ -96,7 +96,7 @@ const losses = (): number[] => { try { return (JSON.parse(sessionStorage.getItem
 /** Place of the menu picture: the street to look for, and the camera there. off = angle beside the line to the Burj Khalifa. */
 /** Id of the rule about a crash. */
 const HIT = RULES.find(r => r.detector === 'collision')?.id;
-const STAGE = { x: -4876, y: -4177, yaw: -.4, off: -.12, el: .05, dist: 6.2, hour: 17.8, wet: .35 };
+const STAGE = { x: -4876, y: -4177, side: .5, yaw: -.78, off: -.5, el: .05, dist: 6.2, hour: 17.8, wet: .35 };
 /** Lamps of a parked car after dark. */
 const PARKED = { lights: 'low', ind: 'off', wipers: false, last: { brake: 0 }, car: { gear: 0, park: true, kmh: 0, rpm: 0, manual: false, spec: { redline: 1 } } } as unknown as Drive;
 /** The same hours as in src/render/rooms.ts, which loads only with the first room. */
@@ -590,7 +590,7 @@ export class Game implements GameApi {
   private stageT = 0; private toBurj = 0; private shown = false;
   private showStage(dt: number) {
     const S = this.s3; if (this.screen.value !== 'loading' && !this.stagePose) {
-      this.focus = { ...STAGE }; if (S.ready(STAGE.x, STAGE.y, 40)) { let b: { x: number; y: number; z: number; h: number } | null = null, bd = 1e9; for (const e of S.world.edges.values()) { if (e.cls < 3 || e.cls > 7 || e.len < 40 || e.o.some(v => Math.abs(v) > .2)) continue; for (const dir of e.lb ? [1, -1] as const : [1] as const) { const p = S.world.at(e, dir, e.len / 2, e.hw * .45), t = Math.atan2(P.burj.y - p.y, P.burj.x - p.x) - p.h, q = Math.hypot(p.x - STAGE.x, p.y - STAGE.y) + 120 * Math.abs(Math.abs(Math.atan2(Math.sin(t), Math.cos(t))) - 3.1); if (q < bd) { bd = q; b = p; } } }
+      this.focus = { ...STAGE }; if (S.ready(STAGE.x, STAGE.y, 40)) { let b: { x: number; y: number; z: number; h: number } | null = null, bd = 1e9; for (const e of S.world.edges.values()) { if (e.cls < 3 || e.cls > 7 || e.len < 40 || e.o.some(v => Math.abs(v) > .2)) continue; for (const dir of e.lb ? [1, -1] as const : [1] as const) { const p = S.world.at(e, dir, e.len / 2, e.hw * .45 - STAGE.side), t = Math.atan2(P.burj.y - p.y, P.burj.x - p.x) - p.h, q = Math.hypot(p.x - STAGE.x, p.y - STAGE.y) + 120 * Math.abs(Math.abs(Math.atan2(Math.sin(t), Math.cos(t))) - 3.1); if (q < bd) { bd = q; b = p; } } }
         if (b) { this.stagePose = { x: b.x, y: b.y, z: S.world.surface(b.x, b.y, b.z).z, h: b.h + STAGE.yaw, pitch: 0, roll: 0, steer: .18 }; this.focus = { x: b.x, y: b.y }; this.toBurj = Math.atan2(P.burj.y - b.y, P.burj.x - b.x) - this.stagePose.h; this.stageView(); } }
     }
     S.update(this.focus.x, this.focus.y, 0, 0, dt); const p = this.stagePose; this.rig.holder.visible = !!p; if (!p) { S.camera.position.set(0, 60, 0); return; } this.rig.pose(p, 0, dt); this.rig.lamps(this.nightLevel() > .3 ? PARKED : null, false, dt, .3); S.world.parked.keepClear(p.x, p.y, 14); const t = this.rig.holder.position.clone(), menu = this.screen.value === 'menu', g = this.stg, calm = this.settings.value.reduceMotion; t.y += .7; if (this.shown !== menu) { this.shown = menu; if (menu) this.stageView(); }

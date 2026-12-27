@@ -13,12 +13,20 @@ import { cabin } from './models/materials';
 export interface Pose { x: number; y: number; z: number; h: number; pitch: number; roll: number; steer: number }
 const V = new THREE.Vector3(), W = new THREE.Vector3(), clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
+/** The dark under a car: sky light does not reach the ground there, in the shade of a house and at night too, where the sun draws no shadow. Works on every tier. p = metres from the middle of the car. */
+const UNDER = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+const underMat = () => new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, toneMapped: false, uniforms: { uSize: { value: new THREE.Vector4() }, uWheel: { value: [0, 1, 2, 3].map(() => new THREE.Vector2()) } },
+  vertexShader: 'uniform vec4 uSize;varying vec2 p;void main(){p=position.xz*uSize.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(p.x,0.,p.y,1.);}',
+  fragmentShader: 'uniform vec4 uSize;uniform vec2 uWheel[4];varying vec2 p;void main(){vec2 q=abs(p)-uSize.zw+.45;float d=length(max(q,0.))+min(max(q.x,q.y),0.)-.45,k=1.-.70*(1.-smoothstep(-.45,.50,d));for(int i=0;i<4;i++){vec2 w=(p-uWheel[i])/vec2(.36,.20);k*=1.-.80*exp(-dot(w,w));}gl_FragColor=vec4(0.,0.,0.,1.-k);}',
+});
+
 /** The player's car, its lamps, wheels and mirrors. */
 export class CarRig {
-  model: CarModel | null = null; id = ''; colour = ''; private spin = 0; private wipe = 0; private spot = new THREE.SpotLight(0xfff0d8, 0, 130, .62, .55, 1.1); private mir: THREE.WebGLRenderTarget[] = []; private mcam = new THREE.PerspectiveCamera(24, 2.6, .3, 900); private turn = 0; private mats: THREE.Material[] = []; readonly holder = new THREE.Group();
-  constructor(private s: Scene3) { this.holder.rotation.order = 'YZX'; s.scene.add(this.holder); this.spot.castShadow = false; this.holder.add(this.spot, this.spot.target); this.holder.visible = false; }
+  model: CarModel | null = null; id = ''; colour = ''; private spin = 0; private wipe = 0; private spot = new THREE.SpotLight(0xfff0d8, 0, 130, .62, .55, 1.1); private mir: THREE.WebGLRenderTarget[] = []; private mcam = new THREE.PerspectiveCamera(24, 2.6, .3, 900); private turn = 0; private mats: THREE.Material[] = []; readonly holder = new THREE.Group(); private under = new THREE.Mesh(UNDER, underMat());
+  constructor(private s: Scene3) { this.holder.rotation.order = 'YZX'; s.scene.add(this.holder); this.spot.castShadow = false; this.under.position.y = .06; /* the road is drawn up to 3 cm above the height of the wheels */ this.under.frustumCulled = false; this.under.name = 'under'; this.holder.add(this.spot, this.spot.target, this.under); this.holder.visible = false; }
   set(m: CarModel, id: string, colour: string) {
-    if (this.model) { this.holder.remove(this.model.root); this.model.root.traverse(o => { const q = (o as THREE.Mesh).material as THREE.Material | undefined; q?.dispose?.(); }); } this.model = m; this.glass.attach(m); this.id = id; this.colour = colour; this.holder.add(m.root); this.spot.position.set(m.dims.length / 2 + .3, .75, 0); /* in front of the nose, or it lights the bumper */ this.spot.target.position.set(m.dims.length / 2 + 30, -1.2, .6); this.mirrors();
+    if (this.model) { this.holder.remove(this.model.root); this.model.root.traverse(o => { const q = (o as THREE.Mesh).material as THREE.Material | undefined; q?.dispose?.(); }); } this.model = m; this.glass.attach(m); this.id = id; this.colour = colour; this.holder.add(m.root); const D = m.dims, u = this.under.material.uniforms; u.uSize.value.set(D.length + 1.6, D.width + 1.6, D.length / 2, D.width / 2); m.root.updateMatrixWorld(true); m.wheels.forEach((w, i) => { const q = m.root.worldToLocal(w.getWorldPosition(V)); u.uWheel.value[i].set(q.x, q.z); }); this.spot.position.set(m.dims.length / 2 + .3, .75, 0); /* in front of the nose, or it lights the bumper */ this.spot.target.position.set(m.dims.length / 2 + 30, -1.2, .6); this.mirrors();
   }
   private mirrors() { const m = this.model!; this.mir.forEach(r => r.dispose()); this.mir = []; this.mats = []; const full = this.s.tier.mirrors, small = full ? 1 : .5; if (this.s.tier.name === 'low') return; this.mcam.far = full ? 900 : 220; for (const [k, w, h] of [['centre', 512, 160], ['left', 256, 192], ['right', 256, 192]] as const) { const rt = new THREE.WebGLRenderTarget(w * small, h * small, { type: THREE.HalfFloatType }); rt.texture.wrapS = THREE.RepeatWrapping; rt.texture.repeat.x = -1; rt.texture.offset.x = 1; this.mir.push(rt); const q = new THREE.MeshBasicMaterial({ map: rt.texture }); this.mats.push(q); m.mirrors[k].material = q; } }
   pose(p: Pose, v: number, dt: number) {
