@@ -35,12 +35,12 @@ jobs:
       - run: npm ci
       - run: npm test
 
-  # Two halves side by side: a slow machine took over 40 minutes for all of it. The second half takes every part the first one does not name.
+  # Three parts side by side: a slow machine took over 40 minutes for two of them. The last one takes every part the others do not name.
   browser:
     needs: web
     strategy:
       fail-fast: false
-      matrix: { include: [{ half: a, parts: '--only start,short,mission,explore' }, { half: b, parts: '--skip start,short,mission,explore' }] }
+      matrix: { include: [{ half: a, parts: '--only start,short,mission,explore' }, { half: b, parts: '--only story' }, { half: c, parts: '--skip start,short,mission,explore,story' }] }
     runs-on: ubuntu-latest
     timeout-minutes: 55
     steps:
