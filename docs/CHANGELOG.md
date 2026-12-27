@@ -1,5 +1,44 @@
 # Changelog
 
+## 0.3.0, 27 December 2026
+
+**Play**
+
+- Explore Dubai: the whole map without rules, points or fines. Pick a place, a car, the hour and the weather. A chip takes you to the desert near Al Lahbab.
+- The story plays without stops at the menu. One press skips a talk, rides end within 25 seconds.
+- Parcel shift in Business Bay: three parcels, three doors, paid per parcel.
+- Photo spots at each of the 99 places. The place has to be in the picture.
+- The theory test has a short form: 10 questions, 7 correct answers to pass. The full test stays as a choice.
+- Sand has its own grip. Four driven wheels go further than two.
+- The light sensor sets low beam at dusk. In lessons and tests the lights stay your job.
+
+**Cars**
+
+- Sixteen cars have new bodies made of single panels: Land Cruiser, Patrol, G 63, Fortuner, Yukon, F-150, Hilux, Tucson, Sportage, Pajero, Jetour, LX 600, X5, Range Rover, Camry and the taxi. The police Camry and the Civil Defence pickup follow them.
+- The screen in the dashboard is live: map, next turn, clock, radio, way driven and to go.
+- Each car has a studio picture in its own paint.
+
+**City**
+
+- Street lamps, palms and bus shelters stand where the map has them. An error in our tile code had moved them in most of the city.
+- Houses, signs and barriers stop the car. A wall never reaches into a lane.
+- Shops with 64 rooms behind the glass, awnings, grilles, laundry, chillers and tanks on the roofs.
+- Glass towers reflect the towers across the road.
+- Dunes near Al Lahbab, two by two km. Their shapes are estimated.
+- The ground is dark under cars and people, so they stand on the street.
+
+**Picture and sound**
+
+- A resolution setting up to 4K and native.
+- Recorded voices for the story, the coach and the tour guide in English, Arabic and Hindi. All voices are synthetic. No native speaker has checked them yet.
+
+**Repairs**
+
+- A van and an SUV no longer overlap in a hairpin.
+- The autopilot stays in the exit lane when an ambulance comes from behind.
+- The note under the route sign and the goal no longer cover each other.
+- The buttons of the first screen no longer move when a font comes late.
+
 ## 0.2.0, 25 December 2026
 
 - Day and night: two hours of driving from sunrise to sunset, one hour of night, saved with your profile.

@@ -43,7 +43,9 @@ function Chips({ news, onMore }: { news: News[]; onMore: () => void }) {
   const { fmt } = useUi(), { w } = usePlay(), box = useRef<HTMLUListElement>(null), [fit, setFit] = useState(news.length), [size, setSize] = useState('');
   useEffect(() => { const f = () => setSize(`${innerWidth} ${innerHeight}`); addEventListener('resize', f); return () => removeEventListener('resize', f); }, []);
   useLayoutEffect(() => { setFit(news.length); }, [size, news.length]);
-  useLayoutEffect(() => { const e = box.current; if (!e?.children || fit < 2) return; const rows = new Set([...e.children].map(c => (c as HTMLElement).offsetTop + (c as HTMLElement).offsetHeight)).size; if (rows > (innerHeight <= 480 ? 1 : 2)) setFit(fit - 1); });
+  const trim = () => { const e = box.current; if (!e?.children) return; const rows = new Set([...e.children].map(c => (c as HTMLElement).offsetTop + (c as HTMLElement).offsetHeight)).size; if (rows > (innerHeight <= 480 ? 1 : 2)) setFit(n => n < 2 ? n : n - 1); };
+  useLayoutEffect(trim); /* a font that comes late, or larger text, makes the list higher without a new drawing */
+  useEffect(() => { if (!box.current || typeof ResizeObserver === 'undefined') return; const o = new ResizeObserver(trim); o.observe(box.current); return () => o.disconnect(); }, []);
   const rest = news.length - fit; return <ul class="win-new" ref={box}>{news.slice(0, fit).map(n => <li key={n.key} class={n.tip ? 'win-tip' : ''}><Piece n={n} /></li>)}{rest > 0 && <li class="win-rest"><Btn onClick={onMore}>{w('r_also', { n: fmt.num(rest) })}</Btn></li>}</ul>;
 }
 
