@@ -153,7 +153,7 @@ export class Game implements GameApi {
   private contextLost() {
     if (this.dead) return; this.persistTrip(); this.dead = true; const now = Date.now(), l = [...losses(), now]; try { sessionStorage.setItem('dd-gl-lost', JSON.stringify(l)); } catch { /* private mode */ }
     const stop = () => { this.error.set(say('gl_lost', this.settings.value.lang)); this.screen.set('error'); }; if (l.length > 2 || !losses().length) { stop(); return; }
-    let done = false; const again = () => { if (done) return; done = true; location.reload(); }; this.canvas.addEventListener('webglcontextrestored', again, { once: true });
+    let done = false, held = false; const again = () => { if (done) return; if (this.screen.value === 'onboarding') { /* no 3D is on the screen and somebody types a name or a password: the new start waits for the next step, the profile is saved by then */ if (!held) { held = true; const off = this.screen.subscribe(() => { off(); setTimeout(again); }); } return; } done = true; location.reload(); }; this.canvas.addEventListener('webglcontextrestored', again, { once: true });
     const wait = () => setTimeout(() => { if (done) return; if (document.hidden) wait(); else again(); }, 4000); wait();
   }
   private fail(m: string) { if (this.dead) return; this.dead = true; this.persistTrip(); this.error.set(m); this.screen.set('error'); }
