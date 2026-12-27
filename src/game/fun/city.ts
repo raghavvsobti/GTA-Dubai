@@ -9,6 +9,12 @@ export function districtsOf(sights: readonly { n: number; district: string }[]):
   return out;
 }
 
+/** Metres from one of the 99 places at which the player is in its district. The map's own district is the one with the nearest middle, which near an edge is another one. */
+export const AT_PLACE = 600;
+export function districtAt(sights: readonly { district: string; ax: number; ay: number }[], x: number, y: number): string {
+  let best = '', d = AT_PLACE; for (const s of sights) { const k = Math.hypot(s.ax - x, s.ay - y); if (s.district && k < d) { d = k; best = s.district; } } return best;
+}
+
 /** Experience of the profile for what Explore gives. The same as the story counts. */
 export const XP = { job: 40, stamp: 25, district: 20 };
 

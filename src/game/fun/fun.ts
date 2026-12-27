@@ -7,7 +7,7 @@ import type { Scene3 } from '../../render/scene';
 import type { Hud, Lang, PlacePoint, Profile } from '../api';
 import { photosIn } from '../photos';
 import { nameIn, type Sight } from '../sights';
-import { districtKey, districtsOf, exploredIn, nextFirst, Surprise, XP } from './city';
+import { districtAt, districtKey, districtsOf, exploredIn, nextFirst, Surprise, XP } from './city';
 import { levelFor } from '../content';
 import { jobKey, Job, topPay, type Car, type Done, type Kind, type Spot } from './job';
 import { REWARDS, type Reward } from './rewards';
@@ -54,7 +54,7 @@ export class Fun implements FunApi {
     const L = this.h.lang(), c = this.car;
     if (this.moment && (this.momentT -= dt) <= 0) { this.moment = null; this.uiT = 0; }
     if ((this.cityT += dt) >= 1) {
-      const t = this.cityT; this.cityT = 0; const d = this.h.district(c.x, c.y); if (d !== this.here) { this.here = d; this.hereT = 0; } this.hereT += t;
+      const t = this.cityT; this.cityT = 0; const d = districtAt(this.h.sights(), c.x, c.y) || this.h.district(c.x, c.y); if (d !== this.here) { this.here = d; this.hereT = 0; } this.hereT += t;
       const all = districtsOf(this.h.sights()), info = all.get(d), seen = exploredIn(this.h.profile().value.discovered);
       if (info && this.hereT >= 6 && !seen.has(d) && !this.moment) {
         this.earn(0, XP.district, districtKey(d));
