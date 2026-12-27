@@ -61,7 +61,7 @@ export class LampField {
    * The picture is drawn again when the car has left the middle by 10 m, when tiles came or went, and every two seconds.
    */
   update(x: number, y: number, tiles: Tile[], ox: number, oy: number, level: number, dt: number) {
-    this.light.intensity = 1.25 * level; if (level < .02) return; this.now += (this.white - this.now) * Math.min(1, dt * .8); this.light.color.setRGB(1, .78 + .13 * this.now, -(.5 + .27 * this.now));
+    this.light.intensity = 1.25 * level; if (level < .02) return; this.now += (this.white - this.now) * Math.min(1, dt * .8); this.light.color.setRGB(1, .78 + .16 * this.now, -(.5 + .35 * this.now));
     const gx = Math.round(x / STEP) * STEP, gy = Math.round(y / STEP) * STEP; this.wait -= dt;
     if (gx === this.cx && gy === this.cy && this.seen === tiles.length && this.wait > 0) return; this.cx = gx; this.cy = gy; this.seen = tiles.length; this.wait = 2;
     // the lamps near the middle and the height of their feet
