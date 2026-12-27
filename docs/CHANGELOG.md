@@ -23,6 +23,7 @@
 
 **People**
 
+- People on the pavement of a bend stay there when a car comes round. Before, some stepped onto the road.
 - People walk, jog and run like people, each in their own way, in long gowns too. The player walks to the car door.
 
 **Interface**
