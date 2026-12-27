@@ -72,7 +72,7 @@ for (const s of order) {
       game.cam.update = () => { game.debug.drive.car.vx = 0; S.p(c.x, c.y, w.terrain(c.x, c.y) + c.up, A); const [X, Y, Z] = v.at ?? [s.x, s.y, s.h * .47]; S.p(X, Y, w.terrain(X, Y) + Z, B); const q = S.camera; q.position.copy(A); q.up.set(0, 1, 0); q.lookAt(B); if (q.fov !== fov) { q.fov = fov; q.updateProjectionMatrix(); } q.updateMatrixWorld(); if (game.rig) game.rig.holder.visible = false; };
     }, [s, v, shot]);
     // The models near the camera load in the background. The picture waits for the last of them.
-    let old = -1; for (let i = 0; i < 20; i++) { await p.waitForTimeout(800); const n = await p.evaluate(() => game.debug.actors.sights.stats.loaded * 1e6 + game.debug.scene.stats.tiles); if (n === old && i > 2) break; old = n; }
+    let old = -1; for (let i = 0; i < 20; i++) { await p.waitForTimeout(800); const n = await p.evaluate(() => game.debug.actors.sights.stats.loaded * 1e6 + game.debug.scene.stats.tiles); if (n === old && i > 2 && await p.evaluate(([x, y]) => game.debug.scene.boards?.idle(x, y) ?? true, [shot.x, shot.y])) break; old = n; }
     const t4 = Date.now(); await p.setViewportSize({ width: W, height: H }); await p.evaluate(() => { game.debug.scene.renderer.render = window.draw; }); await p.evaluate(() => new Promise(q => { let n = 2; const f = () => n-- ? requestAnimationFrame(f) : q(); f(); }));
     await p.evaluate(() => { game.debug.scene.renderer.render = () => {}; }); const png = await p.screenshot(); if (big) writeFileSync(join(big, String(s.n).padStart(3, '0') + '.png'), png);
     if (cams) { console.log(s.n, `${Math.round((Date.now() - t0) / 1000)} s`); continue; }

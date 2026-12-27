@@ -14,6 +14,7 @@ import type { Geo, TileMeshes } from './mesh';
 import { BIG_SHADOW, Sun } from './sun';
 import { dressMesh, dressSeed, dressU, wearU } from './dress';
 import { LampField } from './lamps';
+import { BoardStore } from './boards';
 
 export interface Tier { name: 'low' | 'medium' | 'high' | 'ultra'; radius: number; shadow: number; splat: number; detail: number; aniso: number; props: number; /** cars at the busiest hour, and people, in the 360 and 160 m around you */ traffic: number; people: number; mirrors: boolean; balcony: number; /** how far wall parts are seen, for the three kinds of reach in grammar.ts */ dress: [number, number, number]; msaa: boolean }
 export const TIERS: Record<Tier['name'], Tier> = {
@@ -42,7 +43,7 @@ export class Scene3 {
   private sky = new Sky(); private sun: Sun; private hemi = new THREE.HemisphereLight(0xbfd6ea, 0xb09a78, .6);
   private pm: THREE.PMREMGenerator; private envRT: THREE.WebGLRenderTarget | null = null; private envScene = new THREE.Scene(); private stars = starField(); readonly clouds: Clouds;
   private loaded = new Map<string, Loaded>(); private pending = new Map<string, number>(); private queue: { tile: Tile; mesh: TileMeshes }[] = []; private workers: Worker[] = []; private load: number[] = []; private seq = 0; private byId = new Map<number, string>();
-  private have: Set<string>; private retry = new Map<string, number>(); private far: THREE.Object3D | null = null;
+  private have: Set<string>; private retry = new Map<string, number>(); /** tiles with real shop names */ shops: Set<string> | null = null; readonly boards: BoardStore; private far: THREE.Object3D | null = null;
   sunDir = new THREE.Vector3(0, 1, 0); hour = 10; now: Now = steady('clear'); /** 0 to 1: street lamps and car lamps are on, at night and under dark clouds */ lamps = 0; /** weak flashes, for reduced motion */ calm = false; private look: SkyState | null = null; private baked: { hour: number; now: Now; light: number } | null = null; private strike = { t: 9, power: 0 };
 
   constructor(canvas: HTMLCanvasElement, tiles: string[], private base: string, tier: Tier) {
@@ -53,7 +54,7 @@ export class Scene3 {
     this.mats = makeMaterials(tier.name === 'low' ? 1 : 2); this.lampField.light.decay = tier.name === 'low' ? 2 : 0; if (this.mats.decal.map) this.mats.decal.map.anisotropy = tier.aniso;
     this.pm = new THREE.PMREMGenerator(this.renderer);
     this.sky.scale.setScalar(12000); this.sun = new Sun(this.scene); this.scene.add(this.sky, this.hemi, this.root, this.lampField.light, this.lampField.light.target);
-    if (tier.name !== 'low') this.scene.add(dressSeed(this.mats.dress)); this.scene.add(this.stars); this.sky.material.dispose(); this.sky.geometry.dispose(); this.sky.material = skyMaterial(); (this.sky as THREE.Mesh).geometry = new THREE.IcosahedronGeometry(1, 5); this.sky.renderOrder = SKY_ORDER; /* last of the solid things, so hidden sky costs nothing */ this.sky.frustumCulled = false; const ref = new THREE.Mesh(this.sky.geometry, skyMaterial(true)); ref.scale.setScalar(12000); ref.frustumCulled = false; this.envScene.add(ref);
+    this.boards = new BoardStore(this.renderer, tier); this.scene.add(this.boards.seed()); if (tier.name !== 'low') this.scene.add(dressSeed(this.mats.dress)); this.scene.add(this.stars); this.sky.material.dispose(); this.sky.geometry.dispose(); this.sky.material = skyMaterial(); (this.sky as THREE.Mesh).geometry = new THREE.IcosahedronGeometry(1, 5); this.sky.renderOrder = SKY_ORDER; /* last of the solid things, so hidden sky costs nothing */ this.sky.frustumCulled = false; const ref = new THREE.Mesh(this.sky.geometry, skyMaterial(true)); ref.scale.setScalar(12000); ref.frustumCulled = false; this.envScene.add(ref);
     this.clouds = new Clouds(this.renderer, { a: skyU.uPa, b: skyU.uPb, k: skyU.uPk, on: skyU.uPOn }); void this.clouds.load(new URL(`${import.meta.env.BASE_URL}assets/far/clouds.webp`, document.baseURI).href).then(() => { this.baked = null; }).catch(e => console.warn('clouds', e));
     this.scene.fog = new THREE.FogExp2(0xc8d2d8, .00018);
     const n = Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 4) - 2));
@@ -127,7 +128,7 @@ export class Scene3 {
     const far = (t: Tile) => Math.hypot(t.ox + 500 - x, t.oy + 500 - y); do { let n = 0; for (let i = 1; i < this.queue.length; i++) if (far(this.queue[i].tile) < far(this.queue[n].tile)) n = i; const q = this.queue.splice(n, 1)[0]; if (q) this.upload(q.tile, q.mesh); } while (this.queue.length && !this.ready(x, y, 60));
     this.stats.tiles = this.loaded.size; this.stats.pending = this.pending.size + this.queue.length;
     for (const l of this.loaded.values()) for (const c of l.cells) { const b = c.boundingSphere!.center; c.visible = Math.hypot(b.x + l.tile.ox - x, b.z - l.tile.oy + y) < (this.fine < 0 ? -999 : this.tier.balcony * this.fine) + 125; }
-    this.dressed(x, y);
+    this.dressed(x, y); this.boards.update(x, y);
     this.camera.getWorldDirection(D); this.sun.update(V.set(x - this.ox, this.world.terrain(x, y), -(y - this.oy)), D.x * 40, D.z * 40, this.sunDir, this.look && this.clouds.out.on.value ? { cover: this.look.layer.cover, dark: .82 * (1 - this.look.layer.even) * Math.min(1, this.look.layer.cover * 2.4), moved: this.clouds.moved, ox: this.ox, oy: this.oy } : null);
     if (this.look && this.clouds.update(dt, x, y, this.look.sunI > 0 || this.look.night < .9 ? env.uSunDir.value : this.sunDir, this.look.layer) && !this.baked) this.setSky(this.hour, this.now, env.uWet.value, true);
     this.sky.position.copy(this.camera.position); this.stars.position.copy(this.camera.position);
@@ -143,7 +144,7 @@ export class Scene3 {
   ready(x: number, y: number, r = 350) { for (let i = Math.floor((x - r) / 1000); i <= Math.floor((x + r) / 1000); i++) for (let j = Math.floor((y - r) / 1000); j <= Math.floor((y + r) / 1000); j++) { const k = `${i}_${j}`; if (this.have.has(k) && !this.loaded.has(k)) return false; } return true; }
   get failing() { return this.stats.failed; }
 
-  private request(key: string, w: number) { const id = ++this.seq, [tx, ty] = key.split('_').map(Number), beside: Record<string, string> = {}, at = (k: string) => new URL(packed(`${this.base}t/${k}.json.gz`), location.href).href; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const k = `${tx + i}_${ty + j}`; if (k !== key && this.have.has(k)) beside[k] = at(k); } this.pending.set(key, id); this.byId.set(id, key); this.load[w]++; this.workers[w].postMessage({ id, url: at(key), beside, city: new URL(`${this.base}city/${key}.webp`, location.href).href, detail: this.tier.detail, splat: this.tier.splat }); }
+  private request(key: string, w: number) { const id = ++this.seq, [tx, ty] = key.split('_').map(Number), beside: Record<string, string> = {}, at = (k: string) => new URL(packed(`${this.base}t/${k}.json.gz`), location.href).href; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const k = `${tx + i}_${ty + j}`; if (k !== key && this.have.has(k)) beside[k] = at(k); } this.pending.set(key, id); this.byId.set(id, key); this.load[w]++; this.workers[w].postMessage({ id, url: at(key), shops: this.shops?.has(key) ? new URL(packed(`${this.base}shops/${key}.json.gz`), location.href).href : undefined, beside, city: new URL(`${this.base}city/${key}.webp`, location.href).href, detail: this.tier.detail, splat: this.tier.splat }); }
   private receive(w: number, m: any) {
     if (m.fetched) { this.stats.fetched++; return; } this.load[w]--; const key = this.byId.get(m.id)!; this.byId.delete(m.id); this.pending.delete(key);
     if (m.error) { this.stats.failed++; console.warn('tile', key, m.error); this.retry.set(key, performance.now() + 4000); return; }
@@ -163,9 +164,10 @@ export class Scene3 {
     add(m.ground, gm, false, true); add(m.water, this.mats.water, false, true); add(m.walk, this.mats.walk, false, true); add(m.road, this.mats.road, false, true, 1); add(m.decal, this.mats.decal, false, true, 2); add(m.wall, this.mats.wall, true, true); for (const b of m.buildings) add(b, this.mats.building, true, true);
     for (const c of m.balconies) { const g = balconyGeo().clone(); g.setAttribute('aT', new THREE.InstancedBufferAttribute(c.t, 1)); const o = new THREE.InstancedMesh(g, this.mats.balcony, c.t.length); o.instanceMatrix = new THREE.InstancedBufferAttribute(c.m, 16); o.instanceColor = new THREE.InstancedBufferAttribute(c.c, 3); o.boundingSphere = new THREE.Sphere(new THREE.Vector3(c.x, c.y, c.z), c.r); o.castShadow = o.receiveShadow = true; o.matrixAutoUpdate = false; o.visible = false; group.add(o); L.cells.push(o); L.geos.push(g); }
     for (const c of m.parts) { const o = dressMesh(c, this.mats.dress); o.visible = false; if (c.reach) o.layers.enable(BIG_SHADOW); group.add(o); L.parts.push(o); L.geos.push(o.geometry); }
+    if (m.boards) group.add(this.boards.add(t.key, m.boards, t.ox, t.oy));
     group.position.set(t.ox - this.ox, 0, -(t.oy - this.oy)); this.root.add(group); this.sun.touch(); this.loaded.set(t.key, L); for (const f of this.onTile) f(t, group);
   }
-  private drop(k: string) { const l = this.loaded.get(k)!; for (const f of this.onDrop) f(k); this.root.remove(l.group); l.geos.forEach(g => g.dispose()); l.mats.forEach(m => m.dispose()); l.tex.forEach(t => { (t.image as ImageBitmap)?.close?.(); t.dispose(); }); this.loaded.delete(k); this.world.remove(k); }
+  private drop(k: string) { const l = this.loaded.get(k)!; for (const f of this.onDrop) f(k); this.boards.drop(k); this.root.remove(l.group); l.geos.forEach(g => g.dispose()); l.mats.forEach(m => m.dispose()); l.tex.forEach(t => { (t.image as ImageBitmap)?.close?.(); t.dispose(); }); this.loaded.delete(k); this.world.remove(k); }
   onRebase: ((dx: number, dy: number) => void)[] = [];
   private rebase(x: number, y: number) { this.sun.touch(); const nx = Math.round(x / 500) * 500, ny = Math.round(y / 500) * 500, dx = nx - this.ox, dy = ny - this.oy; this.ox = nx; this.oy = ny; for (const l of this.loaded.values()) l.group.position.set(l.tile.ox - nx, 0, -(l.tile.oy - ny)); if (this.far) this.far.position.set(-nx, 0, ny); this.camera.position.x -= dx; this.camera.position.z += dy; for (const f of this.onRebase) f(dx, dy); }
   /** World metres to render space. */

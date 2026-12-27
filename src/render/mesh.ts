@@ -9,11 +9,13 @@ import { isCanopy } from '../core/fuel';
 import { paints } from '../core/mesh-paint';
 import { deckAt, sandy, TUBE, tubeWall } from '../core/roadside';
 import { grown } from '../core/tapers';
-import { Dresser, fr, hasBalcony, jutBays, look, oldHouses, mixN, stepped, trimOf, wallsOf, type Jut, type Look, type Parts, type Wall } from './grammar';
+import { LOWEST, type Stretch } from '../core/fronts';
+import { BoardPlan, frontOf, type Boards } from './boardPlan';
+import { Dresser, fr, hasBalcony, jutBays, look, oldHouses, mixN, shopKind, stepped, trimOf, wallsOf, type Jut, type Look, type Parts, type Wall } from './grammar';
 
 /** Plain buffers. Built in a worker, uploaded on the main thread. x east, y up, z south, relative to the tile corner. */
 export interface Geo { pos: Float32Array; nor?: Float32Array; idx: Uint32Array; attrs: Record<string, { size: number; data: Float32Array }>; box: [number, number, number, number, number, number] }
-export interface TileMeshes { ground: Geo | null; water: Geo | null; road: Geo | null; walk: Geo | null; wall: Geo | null; decal: Geo | null; buildings: Geo[]; balconies: Balconies[]; /** what stands out of the walls, see grammar.ts */ parts: Parts[]; splat: ImageBitmap | null }
+export interface TileMeshes { ground: Geo | null; water: Geo | null; road: Geo | null; walk: Geo | null; wall: Geo | null; decal: Geo | null; buildings: Geo[]; balconies: Balconies[]; /** real names, see boardPlan.ts */ boards: Boards | null; /** what stands out of the walls, see grammar.ts */ parts: Parts[]; splat: ImageBitmap | null }
 /** Balconies of one 250 m cell as instances: matrix, colour, railing type. */
 export interface Balconies { x: number; y: number; z: number; r: number; m: Float32Array; c: Float32Array; t: Float32Array }
 
@@ -312,7 +314,7 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
   fixWinding(water);
 
   // Buildings, split in four for culling
-  const B = [0, 1, 2, 3].map(() => new Builder({ aFace: 4, aB: 4, aRoof: 3 })), out = new BalconyList(t), kit = new Dresser(t);
+  const B = [0, 1, 2, 3].map(() => new Builder({ aFace: 4, aB: 4, aRoof: 3 })), out = new BalconyList(t), kit = new Dresser(t), boards = new BoardPlan(t, kit, detail > 0 ? 48 : 28);
   const lin = (v: number) => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
   /** Mean measured colour over the footprint. Zero means not measured, the shader then picks a common roof colour. */
   const roofOf = (r: Float32Array): number[] => {
@@ -330,9 +332,9 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
   /** Height of the wall above the roof. Mosques, warehouses, sheds and small huts have none. bare: something stands on this roof. */
   const parapet = (r: Float32Array, kind: number, hgt: number, bare: boolean) => { if (detail < 1 || bare || hgt < 3 || kind === 3 || kind === 5 || kind === 10) return 0; const a = Math.abs(area2(r)) / 2; return a < 45 ? 0 : hgt > 60 ? 1.5 : .95; };
   const extrude = (b: Builder, rings: Float32Array[], z0: number, z1: number, kind: number, seed: number, roof: number, rh: number, inferred: number, bare = false, gate?: Gate, under = false, /** one step of a tower that gets narrower: from where it starts, and the height of the whole */ step?: { from: number; H: number }) => {
-    const hgt = step?.H ?? z1 - z0, foot = step?.from ?? z0 - (under ? 0 : 1), para = roof && rh > .2 ? 0 : parapet(rings[0], kind, hgt, bare), zt = z1 + para, aRoof = roofOf(rings[0]), bal = detail > 0 ? balconies(kind, seed / 65536, hgt, inferred % 4 < 2, Math.floor(inferred / 64) - 1) : null;
+    const hgt = step?.H ?? z1 - z0, foot = step?.from ?? z0 - (under ? 0 : 1), para = roof && rh > .2 ? 0 : parapet(rings[0], kind, hgt, bare), zt = z1 + para, aRoof = roofOf(rings[0]), real = boards.F && !under && !bare && inferred % 4 < 2 && !(step && step.from > z0) && hgt >= LOWEST && !NO_SHOPS.has(kind), bal = detail > 0 ? balconies(kind, seed / 65536, hgt, inferred % 4 < 2, Math.floor(inferred / 64) - 1) : null;
     let front: Wall[] = [], style: Look | null = null;
-    if (detail > 0 && !gate && !under && !(roof && rh > .2) && hgt > 2.6) { style = look(kind, seed / 65536, hgt, inferred % 4 < 2, inferred % 32 > 15, Math.floor(inferred / 64) - 1); front = wallsOf(rings[0], area2(rings[0]) > 0); for (const w of front) w.tight = out.tight(w.x0, w.y0, w.dx, w.dy, w.L); if (!step && inferred % 4 < 2) kit.jut(style, front, z0, zt); kit.house(style, front, z0, zt, para, Math.abs(area2(rings[0])) / 2, foot); }
+    if (detail > 0 && !gate && !under && !(roof && rh > .2) && hgt > 2.6) { style = look(kind, seed / 65536, hgt, inferred % 4 < 2, inferred % 32 > 15, Math.floor(inferred / 64) - 1); front = wallsOf(rings[0], area2(rings[0]) > 0); for (const w of front) w.tight = out.tight(w.x0, w.y0, w.dx, w.dy, w.L); if (real) for (const w of front) w.hold = boards.hold(style, w, boards.on(w.x0, w.y0, w.x0 + w.dx * w.L, w.y0 + w.dy * w.L, w.L)); if (!step && inferred % 4 < 2) kit.jut(style, front, z0, zt); kit.house(style, front, z0, zt, para, Math.abs(area2(rings[0])) / 2, foot); }
     for (let ri = 0; ri < rings.length; ri++) {
       const r = rings[ri], ccw = area2(r) > 0 === (ri === 0); let u = 0;
       for (let i = 0; i < r.length; i += 2) {
@@ -342,7 +344,7 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
         // 4 and 8 mark a sharp outer corner at the start and at the end of the wall. The shader gives it a bevel.
         const turn = (i: number, q: number, s: number) => { const dx = (r[q] - r[i]) * s, dy = (r[q + 1] - r[i + 1]) * s, k = Math.hypot(dx, dy) || 1; return (dy / k * nx + dx / k * nz) < .9 && (dx * nx - dy * nz) * s < 0; }, N = r.length, w = ccw ? 2 : N - 2, mark = detail > 0 ? inferred + (turn(a, (a + N - w) % N, -1) ? 4 : 0) + (turn(c, (c + w) % N, 1) ? 8 : 0) : inferred;
         const V = (x: number, y: number, z: number, U: number) => b.v(x, z, -y, nx, 0, nz, { aFace: [U, z - z0, l, hgt], aB: [kind, seed / 65536, mark, 0], aRoof });
-        const cut = !!gate && holes(b, gate, x0, y0, x1, y1, l, foot, zt, z1, V); if (!cut) { V(x0, y0, foot, 0); V(x1, y1, foot, l); V(x1, y1, zt, l); V(x0, y0, zt, 0); b.quad(v, v + 1, v + 2, v + 3); } if (para && l > .5 && !(cut && gate!.cut)) coping(b, r, a, c, ccw, nx, nz, l, zt, z1, hgt, kind, seed, inferred, aRoof); u += l; if (bal && !gate && !(step && step.from > z0)) out.wall(bal, x0, y0, x1, y1, l, z0, z1 - z0, inferred % 4 < 2, ri ? undefined : front.find(w => w.juts && Math.abs(w.x0 - x0) + Math.abs(w.y0 - y0) < .1)?.juts);
+        const cut = !!gate && holes(b, gate, x0, y0, x1, y1, l, foot, zt, z1, V), shop = real && !ri ? boards.on(x0, y0, x1, y1, l, gate) : [], here = shop.length ? front.find(w => Math.abs(w.x0 - x0) + Math.abs(w.y0 - y0) < .1) ?? { x0, y0, dx: nz, dy: nx, L: l, ta: 0, tb: 0, ca: false, cb: false } : null; if (here) boards.wall(style, here, shop, z0, z1, here === front.reduce((a, w) => w.L > a.L ? w : a, front[0] ?? here)); if (!cut && shop.some(s => !s.f.type)) shopFronts(shop, l, hgt > 8 && hgt < 70 && l > 7 && shopKind(kind), (u, z, w) => b.v(x0 + (x1 - x0) * u / l, z, -y0 - (y1 - y0) * u / l, nx, 0, nz, { aFace: [u, z - z0, l, hgt], aB: [kind, seed / 65536, mark, w], aRoof }), (v: number) => b.quad(v, v + 1, v + 2, v + 3), foot, z0 + SHOP_TOP, zt); else if (!cut) { V(x0, y0, foot, 0); V(x1, y1, foot, l); V(x1, y1, zt, l); V(x0, y0, zt, 0); b.quad(v, v + 1, v + 2, v + 3); } if (para && l > .5 && !(cut && gate!.cut)) coping(b, r, a, c, ccw, nx, nz, l, zt, z1, hgt, kind, seed, inferred, aRoof); u += l; if (bal && !gate && !(step && step.from > z0)) out.wall(bal, x0, y0, x1, y1, l, z0, z1 - z0, inferred % 4 < 2, ri ? undefined : front.find(w => w.juts && Math.abs(w.x0 - x0) + Math.abs(w.y0 - y0) < .1)?.juts, !!here && !!style && boards.hold(style, here, shop) > 0);
       }
     }
     // Pieces of the upper storeys that stand forward: front and both cheeks with the windows of the wall behind them.
@@ -394,21 +396,29 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
   };
   const q4 = (x: number, y: number) => B[(x > 500 ? 1 : 0) + (y > 500 ? 2 : 0)];
   const old = oldHouses(t);
+  /** Letters on the highest storey. top: its outline, which may be smaller than that on the ground. */
+  const crown = (r: Float32Array, top: Float32Array, z: number) => { const s = area2(r) > 0; for (let i = 0; i < r.length; i += 2) { const j = (i + 2) % r.length, [a, c] = s ? [i, j] : [j, i]; if (Math.hypot(r[c] - r[a], r[c + 1] - r[a + 1]) > 5) boards.crown(wallsOf(top, area2(top) > 0), r[a], r[a + 1], r[c], r[c + 1], z); } };
   for (const b of t.buildings) {
     if (b.kind === 9 || b.flags & 4) continue;
     if (detail < 1 && b.h < 6 && (b.maxx - b.minx) * (b.maxy - b.miny) < 120) continue;
     if (b.kind === 11 && detail >= 1 && isCanopy(t.ox + (b.minx + b.maxx) / 2, t.oy + (b.miny + b.maxy) / 2)) continue; // src/render/roadside.ts draws it
-    const g = baseOf(b, t), steps = detail > 0 ? stepped(b) : null;
+    const g = baseOf(b, t), steps = detail > 0 ? stepped(b) : null; if (boards.F && b.h > 20 && b.mh <= 1.5 && b.kind < 9) crown(b.rings[0], steps ? steps[steps.length - 1].ring : b.rings[0], g + b.h);
     if (steps) { for (const q of steps) extrude(q4(b.minx, b.miny), [q.ring], g, g + q.top, b.kind, b.seed, 0, 0, (b.flags & 1) + 64 * ((b.paint ?? -1) + 1), false, undefined, false, { from: q.from ? g + q.from : g - 1, H: b.h }); continue; }
     extrude(q4(b.minx, b.miny), b.rings, g + b.mh, g + b.h, b.kind, b.seed, 0, 0, (b.flags & 1) + (b.mh > 1.5 ? 2 : 0) + (old.has(b) ? 16 : 0) + 64 * ((b.paint ?? -1) + 1), b.kind === 11, b.kind === 11 ? undefined : b.gate, b.kind === 11);
     if (b.posts) for (let i = 0; i < b.posts.length; i += 2) { const x = b.posts[i], y = b.posts[i + 1]; extrude(q4(b.minx, b.miny), [Float32Array.of(x - .14, y - .14, x + .14, y - .14, x + .14, y + .14, x - .14, y + .14)], g, g + b.mh, 11, b.seed, 0, 0, 2, true); }
   }
-  for (const p of t.parts) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let i = 0; i < p.rings[0].length; i += 2) { x0 = Math.min(x0, p.rings[0][i]); x1 = Math.max(x1, p.rings[0][i]); y0 = Math.min(y0, p.rings[0][i + 1]); y1 = Math.max(y1, p.rings[0][i + 1]); } const g = terrainAt(t, p.rings[0][0], p.rings[0][1]); extrude(q4(p.rings[0][0], p.rings[0][1]), p.rings, g + p.mh, g + p.h - (p.roof ? p.rh : 0), p.kind, 4000 + Math.round(p.h * 7) % 9000, p.roof, p.rh, p.mh > 1.5 ? 2 : 0, t.parts.some(q => q !== p && q.h > p.h + 1 && q.mh < p.h + 1 && q.rings[0][0] > x0 - 2 && q.rings[0][0] < x1 + 2 && q.rings[0][1] > y0 - 2 && q.rings[0][1] < y1 + 2), p.gate); }
+  for (const p of t.parts) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let i = 0; i < p.rings[0].length; i += 2) { x0 = Math.min(x0, p.rings[0][i]); x1 = Math.max(x1, p.rings[0][i]); y0 = Math.min(y0, p.rings[0][i + 1]); y1 = Math.max(y1, p.rings[0][i + 1]); } const g = terrainAt(t, p.rings[0][0], p.rings[0][1]); if (boards.F && p.h > 20 && p.mh <= 1.5 && p.kind < 9 && !p.roof) crown(p.rings[0], p.rings[0], g + p.h); extrude(q4(p.rings[0][0], p.rings[0][1]), p.rings, g + p.mh, g + p.h - (p.roof ? p.rh : 0), p.kind, 4000 + Math.round(p.h * 7) % 9000, p.roof, p.rh, p.mh > 1.5 ? 2 : 0, t.parts.some(q => q !== p && q.h > p.h + 1 && q.mh < p.h + 1 && q.rings[0][0] > x0 - 2 && q.rings[0][0] < x1 + 2 && q.rings[0][1] > y0 - 2 && q.rings[0][1] < y1 + 2), p.gate); }
 
-  return { ground: ground.done(), water: water.done(), road: road.done(), walk: walk.done(), wall: wall.done(), decal: decal.done(), buildings: B.map(b => b.done()).filter((b): b is Geo => !!b), balconies: out.done(), parts: kit.done(), splat: null };
+  return { ground: ground.done(), water: water.done(), road: road.done(), walk: walk.done(), wall: wall.done(), decal: decal.done(), buildings: B.map(b => b.done()).filter((b): b is Geo => !!b), balconies: out.done(), boards: boards.finish(), parts: kit.done(), splat: null };
 }
 
 const inPoly = (r: ArrayLike<number>, x: number, y: number) => { let c = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > y !== r[j + 1] > y && x < (r[j] - r[i]) * (y - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; return c; };
+/** Mosques, car parks, landmarks, building sites and open roofs have no shop fronts. */ const NO_SHOPS = new Set([5, 8, 9, 10, 11]), /** top of the shops: here the slab over the boards begins */ SHOP_TOP = 4.14;
+/** A wall with real shops: a strip for each of them with the number of its room, -1 - room - 64 for the left half of a unit, - 128 for the right one. The rest of a house without shops of its own is marked with -.5, so that no window is cut by a board. */
+function shopFronts(l: Stretch[], L: number, own: boolean, V: (u: number, z: number, w: number) => number, quad: (v: number) => void, foot: number, mid: number, top: number) {
+  const q = (a: number, b: number, lo: number, hi: number, w: number) => { if (b - a < .01) return; const v = V(a, lo, w); V(b, lo, w); V(b, hi, w); V(a, hi, w); quad(v); }, rest = own ? 0 : -.5; let at = 0;
+  for (const s of l) { if (s.f.type) continue; const a = Math.max(at, s.a), b = Math.min(L, s.b); q(at, a, foot, mid, rest); q(a, b, foot, mid, -1 - s.f.room - 64 * (s.f.half + 4 * frontOf(s.f))); at = Math.max(at, b); } q(at, L, foot, mid, rest); q(0, L, mid, top, rest);
+}
 interface BalStyle { s: number; bay: number; min: number; fh: number; /** foot of the first storey above the ground storey */ base: number; type: number; rgb: number[]; look: Look }
 /** The same choice the facade shader makes, so slab and railing stand in front of the recess it draws. */
 export function balconies(kind: number, s: number, H: number, ground = true, rgb = -1): BalStyle | null {
@@ -426,13 +436,13 @@ class BalconyList {
   constructor(t: Tile) { for (const b of t.buildings) for (let a = Math.floor((b.minx - 2) / 50); a <= Math.floor((b.maxx + 2) / 50); a++) for (let c = Math.floor((b.miny - 2) / 50); c <= Math.floor((b.maxy + 2) / 50); c++) (this.grid.get(a * 100 + c) ?? this.grid.set(a * 100 + c, []).get(a * 100 + c)!).push(b); }
   /** A neighbour stands against the wall: no balcony there. */
   tight(x0: number, y0: number, dx: number, dy: number, L: number) { for (const u of [.2, .5, .8]) { const X = x0 + dx * L * u + dy * 1.6, Y = y0 + dy * L * u - dx * 1.6; for (const b of this.grid.get(Math.floor(X / 50) * 100 + Math.floor(Y / 50)) ?? []) if (X > b.minx && X < b.maxx && Y > b.miny && Y < b.maxy && inPoly(b.rings[0], X, Y)) return true; } return false; }
-  wall(q: BalStyle, x0: number, y0: number, x1: number, y1: number, L: number, z0: number, H: number, ground: boolean, juts?: Jut[]) {
+  wall(q: BalStyle, x0: number, y0: number, x1: number, y1: number, L: number, z0: number, H: number, ground: boolean, juts?: Jut[], /** shops with real names stand below */ held = false) {
     const n = Math.max(1, Math.floor(L / q.bay + .3)), w = L / n; if (w < 2.4) return; const dx = (x1 - x0) / L, dy = (y1 - y0) / L, nx = dy, ny = -dx, off = (i: number) => juts?.find(j => (i + .5) * w > j.a && (i + .5) * w < j.b)?.d ?? 0, has = (i: number, o = i) => i >= 0 && i < n && hasBalcony(q.look, i, 2, w) && off(i) === off(o);
     if (this.tight(x0, y0, dx, dy, L)) return;
     for (let i = 0; i < n; i++) if (has(i)) {
       /* two in a row share one long slab */ const a = has(i - 1, i) ? 0 : .02, e = has(i + 1, i) ? 1 : .98, W = w * (e - a), o = off(i), x = x0 + dx * w * (i + (a + e) / 2) + nx * o, y = y0 + dy * w * (i + (a + e) / 2) + ny * o, k = Math.min(3, Math.max(0, Math.floor(x / 250))) * 4 + Math.min(3, Math.max(0, Math.floor(y / 250))), c = this.cells.get(k) ?? this.cells.set(k, { m: [], c: [], t: [], lo: 1e9, hi: -1e9 }).get(k)!;
       // Unit model: x along the wall, y up, z out of the wall.
-      for (let f = q.look.shops && ground ? 2 : 1, h = 0; (h = q.base + (f - 1) * q.fh) + q.fh * .6 < H - 1; f++) { const z = z0 + h; c.m.push(dx * W, 0, -dy * W, 0, 0, 1, 0, 0, nx, 0, -ny, 0, x, z, -y, 1); c.c.push(...q.rgb); c.t.push(q.type); c.lo = Math.min(c.lo, z); c.hi = Math.max(c.hi, z); }
+      for (let f = q.look.shops && ground || held ? 2 : 1, h = 0; (h = q.base + (f - 1) * q.fh) + q.fh * .6 < H - 1; f++) { const z = z0 + h; c.m.push(dx * W, 0, -dy * W, 0, 0, 1, 0, 0, nx, 0, -ny, 0, x, z, -y, 1); c.c.push(...q.rgb); c.t.push(q.type); c.lo = Math.min(c.lo, z); c.hi = Math.max(c.hi, z); }
     }
   }
   done(): Balconies[] { return [...this.cells].map(([k, c]) => { const x = Math.floor(k / 4) * 250 + 125, y = (c.lo + c.hi) / 2, z = -(k % 4 * 250 + 125); let r = 0; for (let i = 12; i < c.m.length; i += 16) r = Math.max(r, Math.hypot(c.m[i] - x, c.m[i + 1] - y, c.m[i + 2] - z)); return { x, y, z, r: r + 3, m: Float32Array.from(c.m), c: Float32Array.from(c.c), t: Float32Array.from(c.t) }; }); }

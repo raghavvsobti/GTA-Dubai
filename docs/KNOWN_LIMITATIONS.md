@@ -20,7 +20,7 @@
 - The free satellite pictures show 10 m per pixel. They give ground colour, roof colour and green areas. They show no lane lines and no facades. Sharper pictures need a paid licence.
 - Trees stand where the satellite sees green. A single small tree on a bare street is missing.
 - Parked cars have flat dark glass without a cabin.
-- Shop signs show invented strokes. Real brands need permission.
+- Real shop names hang where Overture places knows a shop: about every tenth front in Al Karama and Deira, every fourth in Dubai Marina. All other signs are made up. A name can be old, and its place on the wall can be some metres off. There are no logos. Ask a lawyer about trade marks before the game earns money. Houses with a model of their own and malls carry no shop boards.
 - Shading creases show on some boot lids up close. Dust strips show where side lanes merge.
 - Reference photos guide colours and materials. No photo is in the game, because of licences and the UAE rules on pictures of buildings.
 

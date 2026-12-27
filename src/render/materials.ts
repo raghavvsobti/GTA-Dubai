@@ -92,7 +92,7 @@ vec4 hajar(vec3 w,vec3 S,float slope,float fw,float gf,out vec2 T){vec2 q=w.xz+w
 `;
 const shoreU = { uShore: waterU.uShore, uShoreOn: waterU.uShoreOn, uOrg: waterU.uOrg };
 let quality = 2;
-function patched(p: THREE.MeshStandardMaterialParameters, s: Patch, key: string) {
+export function patched(p: THREE.MeshStandardMaterialParameters, s: Patch, key: string) {
   const m = new THREE.MeshStandardMaterial(p), sets = s.sets ?? [], Q = quality;
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, env, m.userData.uniforms ?? {}); for (const k of sets) { sh.uniforms[`t_${k}`] = maps[`t_${k}`]; sh.uniforms[`n_${k}`] = maps[`n_${k}`]; }

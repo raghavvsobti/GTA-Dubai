@@ -18,4 +18,5 @@ run 4 13_rail.py
 run 5 05_build_tiles.py
 run 6 06_build_index.py
 run 6 12_sights.py
+run 6 17_shops.py
 run 7 07_build_far.py

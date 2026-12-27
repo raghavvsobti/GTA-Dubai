@@ -12,6 +12,7 @@ Checked 24 December 2026. See [MAP_LICENSING.md](MAP_LICENSING.md) for the licen
 | Lane checks | [KartaView](https://kartaview.org/) dashcam pictures | 2020 to 2023 | CC BY-SA 4.0 | Lane counts by eye, sign texts. No picture ships |
 | Road works | [RTA news](https://www.rta.ae/) | Checked 25 December 2026 | Facts with a link to the page | New lanes and exits |
 | Petrol stations | Overture places of the kind `gas_station` and buildings of the class `roof` | 2026-12-16.0 | Places: CDLA Permissive 2.0, Apache 2.0 or CC0, by source. Buildings: ODbL | Canopies beside main roads. `pipeline/16_fuel.py` writes `data/roadside/fuel.json`, without names or brands |
+| Shops and names of houses | Overture places and `names` of Overture buildings | 2026-12-16.0 | Places: CDLA Permissive 2.0, Apache 2.0 or CC0, by source. Buildings: ODbL | Names on boards, in English and Arabic as they stand in the data. `pipeline/17_shops.py` writes `public/world/shops/` and `public/world/shops.json.gz` |
 | Ground height | [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) | Not versioned | Credit per source | Terrain |
 
 The version values come from `pipeline/config.py`.
@@ -70,3 +71,13 @@ The version values come from `pipeline/config.py`.
 2. Check the [Overture attribution file](https://github.com/OvertureMaps/docs/blob/main/docs/_generated_attribution.mdx) for new sources.
 3. Update the credits text.
 4. Publish the new derived database with the release.
+
+## Shops: what the data holds and what it does not
+
+`pipeline/17_shops.py` reads 121,814 places of the emirate and its surroundings. These steps leave rows out: outside the map, no trade with a front on the street, confidence under 0.5 (0.45 for a known chain), closed, a person, a home business, an advert, an office or an address on an upper floor, an address in another district, and a point that four or more places share. The same shop twice within 60 m becomes one, also when one row is English and the other Arabic. The step prints the count of each reason.
+
+- A shop goes to the nearest wall that looks at a street and has room, in the order of the points along the wall. It never crosses a street. A place farther than 25 m from its point carries a mark in the data.
+- Bars, shops for alcohol, tobacco and vapes, and massage places are left out on purpose.
+- Shops inside a mall stay in the search. They have no board on the street.
+- Overture lists only a part of the shops. In Al Karama 11 % of the fronts at a street carry a real name, in Deira 8 %, in Al Barsha 1 9 %, in Dubai Marina 24 %, in JLT 18 %. All other fronts keep made up signs.
+- A point in Overture can be old or some metres off. Nobody checked the shops on the street.

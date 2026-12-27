@@ -54,6 +54,7 @@ export interface Tile {
   signals: SignalController[]; signs: SignBoard[]; posts?: RoadPost[]; stops: StopPoint[]; crossings: Crossing[];
   rails: { k: number; line: Float32Array }[];
   /** parked cars, plants and street furniture, laid out by src/render/streetLayout.ts */ street?: import('./parked').Street;
+  /** real shops of this tile, only while the worker builds it */ fronts?: import('./fronts').Fronts;
   /** the sidewalks once more in flat arrays: only these leave the tile worker, `sidewalks` is empty in the game */ pave?: import('./pavement').Pavement;
 }
 

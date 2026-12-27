@@ -70,7 +70,7 @@ const dull = (c: RGB, f: number) => c.map(v => Math.min(.72, v * f)), STONE: RGB
 /** Colour of bands, cornices and other trim of a house. */
 export const trimOf = (l: Look): RGB => { const q = fr(l.s * 277.9); return q < .5 ? WHITE : q < .78 ? dull(l.paint, 1.14) : q < .9 ? STONE : dull(l.paint, .62); };
 /** One wall as the grammar sees it. ta, tb: how far a part of one metre depth has to reach over the corner at both ends, 0 at an inner corner. */
-export interface Wall { x0: number; y0: number; dx: number; dy: number; L: number; ta: number; tb: number; /** a sharp outer corner */ ca: boolean; cb: boolean; juts?: Jut[]; /** a neighbour leaves no room for balconies */ tight?: boolean; /** direction in 65536 steps, set when a part is put there */ turn?: number }
+export interface Wall { x0: number; y0: number; dx: number; dy: number; L: number; ta: number; tb: number; /** a sharp outer corner */ ca: boolean; cb: boolean; juts?: Jut[]; /** a neighbour leaves no room for balconies */ tight?: boolean; /** metres above the ground that real shop fronts take, on a house without shops of its own */ hold?: number; /** direction in 65536 steps, set when a part is put there */ turn?: number }
 /** Upper storeys of some bays stand forward over the pavement, as in Al Karama and Deira. a, b: metres along the wall, d: how far, z: their underside, top. */
 export interface Jut { a: number; b: number; d: number; z: number; top: number }
 /** Side of a cell for each reach, metres. */ const CELL = [62.5, 250, 500], CAP = 160000, SKY = 2; /** Reach of a part, see Parts. */ export const NEAR = 0, STREET = 1;
@@ -102,6 +102,8 @@ export class Dresser {
   private against(x: number, y: number) { let h = 0; for (const b of this.grid.get(Math.floor(x / 50) * 100 + Math.floor(y / 50)) ?? []) if (b.h > h && x > b.minx && x < b.maxx && y > b.miny && y < b.maxy && inPoly(b.rings[0], x, y)) h = b.h; return h; }
   /** From which height on a wall is free, for parts of this depth. */
   free(w: Wall, d: number) { let h = 0; for (const u of [.12, .5, .88]) { const X = w.x0 + w.dx * w.L * u + w.dy * d, Y = w.y0 + w.dy * w.L * u - w.dx * d; h = Math.max(h, this.against(X, Y)); } return h; }
+  /** Nothing stands and no road runs around a point in front of a wall. */
+  clear(w: Wall, u: number, d: number, r: number) { const x = w.x0 + w.dx * u + w.dy * d, y = w.y0 + w.dy * u - w.dx * d; return this.against(x, y) === 0 && !this.road(x, y, r); }
   /** A road runs within r metres of its edge line here. */
   private lanes?: [Tile['edges'][number], number, number, number, number][];
   private road(x: number, y: number, r: number) { x += this.t.ox; y += this.t.oy; this.lanes ??= this.t.edges.map(e => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let i = 0; i < e.x.length; i++) { a = Math.min(a, e.x[i]); c = Math.max(c, e.x[i]); b = Math.min(b, e.y[i]); d = Math.max(d, e.y[i]); } return [e, a - e.hw, b - e.hw, c + e.hw, d + e.hw]; });
@@ -142,7 +144,7 @@ export class Dresser {
     const white = WHITE, stone = STONE, trim = trimOf(l);
     const long = walls.reduce((a, w) => w.L > a.L ? w : a, walls[0]), z = (f: number) => z0 + l.st.base + (f - 1) * l.st.fh;
     for (const w of walls) {
-      const L = w.L; if (L < .4) continue; const from = up ? foot - z0 : this.free(w, .5), deep = up ? 1 : from > 0 ? from : this.free(w, 2), open = Math.max(z0 + from, foot); if (open > zt - 1) continue; if (w.juts) for (const j of w.juts) { const c = q2 < .7 ? trim : P; this.box(w, (j.a + j.b) / 2, j.z - .3, j.b - j.a + .04, .3, j.d + .02, c, B, STREET, 0); this.box(w, (j.a + j.b) / 2, zt - .02, j.b - j.a, .1, j.d + .2, c, B, SKY, -.2 - j.d); if (para) this.box(w, (j.a + j.b) / 2, zt, j.b - j.a + .1, .25 + .5 * q4, .3, c, B, SKY, -.24); } const cnt = Math.max(1, Math.floor(L / l.bay + .3)), cw = L / cnt;
+      const L = w.L; if (L < .4) continue; const hold = up ? 0 : w.hold ?? 0, from = up ? foot - z0 : Math.max(hold, this.free(w, .5)), deep = up ? 1 : from > hold ? from : this.free(w, 2), open = Math.max(z0 + from, foot); if (open > zt - 1) continue; if (w.juts) for (const j of w.juts) { const c = q2 < .7 ? trim : P; this.box(w, (j.a + j.b) / 2, j.z - .3, j.b - j.a + .04, .3, j.d + .02, c, B, STREET, 0); this.box(w, (j.a + j.b) / 2, zt - .02, j.b - j.a, .1, j.d + .2, c, B, SKY, -.2 - j.d); if (para) this.box(w, (j.a + j.b) / 2, zt, j.b - j.a + .1, .25 + .5 * q4, .3, c, B, SKY, -.24); } const cnt = Math.max(1, Math.floor(L / l.bay + .3)), cw = L / cnt;
       if (l.curtain) { this.glass(l, w, z0, zt, open, L, q1, q2, q3, q4); continue; }
       if (k === 3) { // warehouse: concrete foot, steel columns, gutter
         const c = dull(P, .8); if (!from) this.band(w, z0, 1.15, .09, [.40, .38, .34], MAT.STONE); this.band(w, zt - .42, .42, .24, dull(c, 1.1), MAT.METAL); if (L > 5) for (let u = .2, n = Math.max(1, Math.round((L - .4) / 6)), i = 0; i <= n; i++) this.box(w, u + (L - .4) * i / n, open, .24, zt - .4 - open, .16, c, MAT.METAL, STREET); continue;
@@ -167,12 +169,12 @@ export class Dresser {
       if (ribs && L > 3) for (let i = 0; i <= cnt; i++) { if (T && i % 2 && !bal(i) && !bal(i - 1)) continue; const e = T ? .55 : .34; this.box(w, Math.min(L - e / 2, Math.max(e / 2, i * cw)), Math.max(open, z0 + (l.shops ? 4.2 : 0)), e, zt - .3 - Math.max(open, z0 + (l.shops ? 4.2 : 0)), T ? .34 : .17, scheme === 4 ? trim : P, B, STREET); }
       // Cheeks: walls that close a stack of balconies at both sides, from the first to the roof. The slabs hang between them.
       const cheeks = !ribs && deep === 0 && (T ? q3 > .4 : q3 > .45); if (deep === 0) for (let i = 0; i <= cnt; i++) {
-        if (bal(i) && run < 0) run = i; if (run >= 0 && (!bal(i) || i > run && step(i))) { const a = run * cw, b = i * cw, y = z(l.shops && L > 7 ? 2 : 1), e = zt - para - y; run = bal(i) ? i : -1; if (e < 2) continue;
+        if (bal(i) && run < 0) run = i; if (run >= 0 && (!bal(i) || i > run && step(i))) { const a = run * cw, b = i * cw, y = Math.max(z(l.shops && L > 7 ? 2 : 1), hold ? z0 + 4.4 : 0), e = zt - para - y; run = bal(i) ? i : -1; if (e < 2) continue;
           if (cheeks) { for (const u of [a + .09, b - .09]) this.box(w, u, y, .18, e + .25, 1.16, trim, B, STREET); if (q2 > .3) this.box(w, (a + b) / 2, y + e, b - a, .25, 1.22, trim, B, STREET); }
           else for (let j = 1; j < Math.round((b - a) / cw); j++) this.box(w, a + j * cw, y, .1, e - .4, 1.06, P, B, NEAR); }
       }
       // What the people of the house put there.
-      const put: Put = (...a) => this.box(...a); if (!deep) for (let i = 0; i < cnt; i++) if (bal(i)) for (let f = l.shops ? 2 : 1; f < l.st.n; f++) balconyLife(put, l, w, (i + .5) * cw, z(f), cw, l.st.fh, i, f);
+      const put: Put = (...a) => this.box(...a); if (!deep) for (let i = 0; i < cnt; i++) if (bal(i)) for (let f = l.shops || hold ? 2 : 1; f < l.st.n; f++) balconyLife(put, l, w, (i + .5) * cw, z(f), cw, l.st.fh, i, f);
       if (l.style < .8) wallPipes(put, l, w, cnt, cw, Math.max(open, z0 + (l.shops ? 4.4 : .1)), zt - para, i => bal(i) || bal(i - 1) || step(i) || ribs); if (para && !deep) roofDishes(put, l, w, zt - para, para);
       // Windows: a sill under each, on some houses a hood or a whole surround.
       if (H < 75) { const frame = scheme === 3 ? 2 : scheme === 2 || q4 > .7 ? 1 : 0, mx = frame > 1 ? .10 : 0; for (let i = 0; i < cnt; i++) for (let f = 0; f < l.st.n; f++) { const o = opening(l, i, f, cw, L, cnt); if (!o) continue; const y = z0 + o.y, u = (i + .5) * cw, W = o.hw * 2 + .2; if (y - .1 < open || y + o.h + .3 > zt - para) continue;
@@ -182,7 +184,7 @@ export class Dresser {
       // The roof line: a raised piece over the stairs or at the corners.
       if (para && L > 9 && open < zt && !T) { const hi = .55 + 1.1 * q4, inner = -.24; if (q3 > .3 && q1 < .75) { const n = L > 26 ? 2 : 1; for (let i = 0; i < n; i++) { const e = Math.min(cw * (1 + Math.floor(q2 * 3)), L * .5 / n), u = n === 1 ? L * (.3 + .4 * r2) : L * (.2 + .6 * i); this.box(w, u, zt - .5, e, hi + .5, .34, q2 < .5 ? trim : P, B, STREET, inner); this.box(w, u, zt + hi, e + .16, .12, .5, trim, B, STREET, inner - .08); } }
         else if (q1 < .9) for (const u of [.9, L - .9]) this.box(w, u, zt - .5, 1.8, hi + .3, .34, P, B, STREET, inner); }
-      if (!T && !l.shops && L > 9 && !deep && w === long && !this.road(w.x0 + w.dx * L / 2 + w.dy * 1.5, w.y0 + w.dy * L / 2 - w.dx * 1.5, 2.6)) this.portal(w, (Math.floor(cnt / 2) + .5) * cw, z0, trim, stone);
+      if (!T && !l.shops && !hold && L > 9 && !deep && w === long && !this.road(w.x0 + w.dx * L / 2 + w.dy * 1.5, w.y0 + w.dy * L / 2 - w.dx * 1.5, 2.6)) this.portal(w, (Math.floor(cnt / 2) + .5) * cw, z0, trim, stone);
     }
     if (!l.curtain || H < 45) this.roof(l, walls, zt - para, area); if ((l.tower || l.curtain) && zt > z0 + H - 1) this.crown(l, walls, zt, trim, area, q1, q4);
   }

@@ -1,20 +1,23 @@
 import raw from '../../data/roadside/fuel.json';
+import brands from '../../data/roadside/fuel_brands.json';
 import { onRoad } from './guideSigns';
 import type { World } from './world';
 
+export interface Brand { chain: number; en: string; ar: string }
 /**
  * Petrol stations along the main roads. The canopies are mapped, see pipeline/16_fuel.py: place, size and direction.
- * The number of islands, the columns and the sign beside the road are ours. The brand is invented.
+ * The number of islands, the columns and the sign beside the road are ours. The game hangs
+ * the real brand on the canopy where the map knows it (pipeline/17_shops.py). The others carry an invented one.
  */
 export interface Station {
-  x: number; y: number; z: number; /** direction of the long side */ h: number; long: number; wide: number;
+  x: number; y: number; z: number; /** direction of the long side */ h: number; long: number; wide: number; /** the name that the map knows, and its row in data/shop_chains.json. The invented one stays away then */ brand: Brand | null;
   /** columns of the canopy, islands with a pump, x, y */ columns: [number, number][]; pumps: [number, number][];
   /** the tall sign: its broad side faces the drivers */ sign: { x: number; y: number; z: number; h: number } | null;
 }
 export const CANOPIES = raw as [number, number, number, number, number, number, number][];
 /** Half length and half width of an island. */
 export const ISLAND = [2.6, .62] as const;
-const SPACE = 8.6;
+const SPACE = 8.6, BRANDS = new Map((brands as unknown as [number, number, number, string, string][]).map(b => [`${b[0]},${b[1]}`, { chain: b[2], en: b[3], ar: b[4] }]));
 
 const inRing = (r: Float32Array, x: number, y: number) => { let c = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > y !== r[j + 1] > y && x < (r[j] - r[i]) * (y - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; return c; };
 
@@ -37,7 +40,7 @@ export function station(w: World, c: typeof CANOPIES[number]): Station {
     if ([-2, -1, 0, 1, 2].some(k => onRoad(w, px + ux * k, py + uy * k, pz, 1.6)) || w.buildingsNear(px, py).some(({ t, b }) => inRing(b.rings[0], px - t.ox, py - t.oy)) || [...w.edgesNear(px, py)].some(e => { const p = w.project(e, px, py); return p.over < 1 && p.d < e.hw + 3 && w.centreZ(e, p.i, p.t) - pz > 3; })) continue;
     sign = { x: px, y: py, z: pz, h: Math.atan2(uy, ux) + Math.PI / 2 }; break;
   }
-  return { x, y, z, h, long, wide, columns, pumps, sign };
+  return { x, y, z, h, long, wide, brand: BRANDS.get(`${x},${y}`) ?? null, columns, pumps, sign };
 }
 
 /** The stations of the loaded tiles. */

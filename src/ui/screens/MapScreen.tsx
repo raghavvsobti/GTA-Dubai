@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { Mode, PlacePoint } from '../../game/api';
+import { gapOf } from '../../game/shops';
 import type { Route, RouteOptions } from '../../core/graph';
 import { useSize, useStore, useUi } from '../ctx';
 import { Icon } from '../icons';
@@ -16,9 +17,9 @@ const samePlace = (a: PlacePoint, b: PlacePoint) => a.x === b.x && a.y === b.y;
 
 export const usePlaceName = () => useUi().place;
 
-function PlaceList({ items, onPick, onRemove }: { items: PlacePoint[]; onPick: (p: PlacePoint) => void; onRemove?: (p: PlacePoint) => void }) {
-  const name = usePlaceName(), { tr, area } = useUi();
-  return <ul class="places">{items.map(p => <li key={`${p.x},${p.y},${p.name}`}><button class="place" onClick={() => onPick(p)}><Icon n="pin" size={20} /><span><b>{name(p)}</b>{p.district && <small>{area(p.district)}</small>}</span></button>{onRemove && <button class="tool" aria-label={tr('remove')} onClick={() => onRemove(p)}><Icon n="close" size={18} /></button>}</li>)}</ul>;
+function PlaceList({ items, far, onPick, onRemove }: { items: PlacePoint[]; /** shows how far a shop is */ far?: boolean; onPick: (p: PlacePoint) => void; onRemove?: (p: PlacePoint) => void }) {
+  const name = usePlaceName(), { tr, area, fmt } = useUi();
+  return <ul class="places">{items.map(p => <li key={`${p.x},${p.y},${p.name}`}><button class="place" onClick={() => onPick(p)}><Icon n="pin" size={20} /><span><b>{name(p)}</b>{p.district && <small>{area(p.district)}{far && gapOf(p) !== undefined && ` · ${fmt.dist(gapOf(p)!)}`}</small>}</span></button>{onRemove && <button class="tool" aria-label={tr('remove')} onClick={() => onRemove(p)}><Icon n="close" size={18} /></button>}</li>)}</ul>;
 }
 
 /** What the map knows, district by district, and how it was checked. */
@@ -74,7 +75,7 @@ export function MapScreen() {
           {(to || from) && <div class="stops">{point(tr('from'), from, 'from', () => setFrom(null))}{via.map((v, i) => <div key={i}>{point(tr('stop_n', { n: i + 1 }), v, 'stop', () => setVia(via.filter(x => !samePlace(x, v))))}</div>)}{to && point(tr('to'), to, 'to', () => setTo(null))}</div>}
           {(!to || slot !== 'to') && <>
             <label class="search"><Icon n="search" size={20} /><input type="search" placeholder={slot === 'from' ? tr('from') : tr('search_ph')} aria-label={tr('search_ph')} value={q} onInput={e => setQ(e.currentTarget.value)} /></label>
-            {q.trim().length > 1 ? results.length ? <PlaceList items={results} onPick={p => place(p, slot)} /> : <Empty ic="search">{tr('no_results', { q })}</Empty>
+            {q.trim().length > 1 ? results.length ? <PlaceList far items={results} onPick={p => place(p, slot)} /> : <Empty ic="search">{tr('no_results', { q })}</Empty>
               : <><p class="hint">{tr('pick_dest')}</p><Seg label={tr('saved')} value={list} onPick={setList} items={[{ id: 'recent', label: tr('recent') }, { id: 'saved', label: tr('saved') }]} />
                 {(list === 'saved' ? profile.saved : profile.recent).length ? <PlaceList items={list === 'saved' ? profile.saved : profile.recent} onPick={p => place(p, slot)} /> : list === 'saved' && <Empty ic="star">{tr('no_saved')}</Empty>}</>}
           </>}
