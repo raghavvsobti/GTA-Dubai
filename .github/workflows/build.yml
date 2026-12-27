@@ -35,8 +35,12 @@ jobs:
       - run: npm ci
       - run: npm test
 
+  # Two halves side by side: a slow machine took over 40 minutes for all of it. The second half takes every part the first one does not name.
   browser:
     needs: web
+    strategy:
+      fail-fast: false
+      matrix: { include: [{ half: a, parts: '--only start,short,mission,explore' }, { half: b, parts: '--skip start,short,mission,explore' }] }
     runs-on: ubuntu-latest
     timeout-minutes: 55
     steps:
@@ -48,12 +52,13 @@ jobs:
         with: { name: web, path: dist }
       - run: npm i --no-save $PLAYWRIGHT && npx playwright install --with-deps chromium
       - run: node tests/e2e/hud.mjs --shots e2e/hud
+        if: matrix.half == 'a'
         timeout-minutes: 10
-      - run: node tests/e2e/drive.mjs --out e2e
+      - run: node tests/e2e/drive.mjs ${{ matrix.parts }} --out e2e
         timeout-minutes: 40
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: e2e, path: e2e, if-no-files-found: ignore }
+        with: { name: 'e2e-${{ matrix.half }}', path: e2e, if-no-files-found: ignore }
 
   # Sign up, sign in on a second device and the shared story, against a real PostgreSQL that lives only as long as this job.
   accounts:

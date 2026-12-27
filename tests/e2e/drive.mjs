@@ -1,10 +1,10 @@
 // End to end against the production build: first start, a short drive with its replay, a whole mission, crash recovery, offline start.
-// Usage: npx vite build && node tests/e2e/drive.mjs [--browser chromium|firefox|webkit] [--out dir] [--dist dir] [--only a,b]
+// Usage: npx vite build && node tests/e2e/drive.mjs [--browser chromium|firefox|webkit] [--out dir] [--dist dir] [--only a,b] [--skip a,b]
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 const engines = createRequire(import.meta.url)('playwright');
-const arg = (n, d) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : d; }, out = arg('--out', 'test-results'), only = arg('--only', '').split(',').filter(Boolean), PORT = +arg('--port', 4391), name = arg('--browser', 'chromium'), URL_ = `http://localhost:${PORT}/index.html`; mkdirSync(out, { recursive: true });
+const arg = (n, d) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : d; }, out = arg('--out', 'test-results'), only = arg('--only', '').split(',').filter(Boolean), skip = arg('--skip', '').split(',').filter(Boolean), PORT = +arg('--port', 4391), name = arg('--browser', 'chromium'), URL_ = `http://localhost:${PORT}/index.html`; mkdirSync(out, { recursive: true });
 const srv = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--port', String(PORT), '--strictPort', '--bypass-lock', '--outDir', arg('--dist', 'dist')], { stdio: ['ignore', 'pipe', 'inherit'] }); process.on('exit', () => srv.kill());
 await new Promise((ok, no) => { setTimeout(() => no(new Error('the preview server gave no address in 60 s')), 60000).unref(); srv.stdout.on('data', d => String(d).includes('Local') && ok()); /* CI output has colour codes inside "Local:" */ srv.on('exit', c => no(new Error('the preview server stopped, code ' + c))); });
 /** Runners have no graphics card. Chromium brings a software one. Firefox needs a window (run it under xvfb) and uses the one of the system. */
@@ -125,5 +125,5 @@ const tests = {
     await screen(p, ['menu', 'error']).catch(() => {}); check(await p.evaluate(() => window.game?.screen.value) === 'menu', 'the game starts without a connection'); await p.screenshot({ path: `${out}/offline.png` }); if (p.errs.length) console.log('   ', p.errs.slice(0, 5)); await p.context().close();
   },
 };
-const run = Object.entries(tests).filter(([k]) => !only.length || only.includes(k)); for (const [k, f] of run) { console.log(k); try { await f(); } catch (e) { check(false, `${k}: ${String(e.message).split('\n')[0]}`); /* what stood on the page */ for (const c of browser.contexts()) for (const p of c.pages()) console.log('   ', await p.evaluate(() => [window.game?.screen.value, `graphics lost: ${sessionStorage.getItem('dd-gl-lost') ?? 'no'}`, document.body.innerText.replace(/\s+/g, ' ').slice(0, 300)].join(' | ')).catch(x => String(x).slice(0, 200))); } for (const c of browser.contexts()) await c.close().catch(() => {}); /* a part that failed must not keep a game running */ }
+const run = Object.entries(tests).filter(([k]) => (!only.length || only.includes(k)) && !skip.includes(k)); for (const [k, f] of run) { console.log(k); try { await f(); } catch (e) { check(false, `${k}: ${String(e.message).split('\n')[0]}`); /* what stood on the page */ for (const c of browser.contexts()) for (const p of c.pages()) console.log('   ', await p.evaluate(() => [window.game?.screen.value, `graphics lost: ${sessionStorage.getItem('dd-gl-lost') ?? 'no'}`, document.body.innerText.replace(/\s+/g, ' ').slice(0, 300)].join(' | ')).catch(x => String(x).slice(0, 200))); } for (const c of browser.contexts()) await c.close().catch(() => {}); /* a part that failed must not keep a game running */ }
 await browser.close(); srv.kill(); console.log(fails.length ? `${fails.length} FAILED` : 'ALL PASSED'); process.exit(fails.length ? 1 : 0);
