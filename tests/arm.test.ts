@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { inHouse } from '../src/core/passages';
 import { Arm, free, inBlocks, type Block, type P3 } from '../src/core/arm';
 
 /** Your car stands at 0 and looks along x. The camera of the game: 6.4 m behind the roof line. */
@@ -19,5 +20,9 @@ describe('the camera behind the car', () => {
   });
   test('it does not swing to and fro at a van that stands still', () => { const a = new Arm(), l = [van(1)]; settle(a, solid(l)); const z: number[] = []; for (let i = 0; i < 300; i++) z.push(a.step(T, at, solid(l), dt).z); expect(Math.max(...z) - Math.min(...z)).toBeLessThan(.02); });
   test('after a move of the car the camera stands right at once', () => { const l = [van(1)], p = new Arm().step(T, at, solid(l), dt, true); expect(inBlocks(l, p.x, p.y, p.z, .25)).toBe(false); expect(p.z).toBeGreaterThan(2.8); });
+  test('with no free place at all the camera stays out of your own car', () => { const a = new Arm(); let p = at(0); for (let i = 0; i < 240; i++) p = a.step(T, at, () => true, dt, i === 0, CAR / 2 + .5); expect(dist(p, T)).toBeCloseTo(CAR / 2 + .5, 5); });
+  test('a courtyard and a passage of a house are open, its walls are not', () => {
+    const b = { h: 25, mh: 0, rings: [[0, 0, 60, 0, 60, 60, 0, 60], [10, 10, 50, 10, 50, 50, 10, 50]] }; expect(inHouse(b, 5, 30, 3, 0, 0)).toBe(true); expect(inHouse(b, 30, 30, 3, 0, 0)).toBe(false); expect(inHouse(b, 5, 30, 26, 0, 0)).toBe(false); expect(inHouse(b, 70, 30, 3, 0, 0)).toBe(false);
+  });
   test('a vehicle beside the car changes nothing', () => { const p = settle(new Arm(), solid([{ ...van(1), x: 0, y: 3.2 }])); expect(dist(p, at(0))).toBeLessThan(.01); });
 });
