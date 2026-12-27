@@ -39,6 +39,10 @@
 
 - Cars at a roundabout no longer wait in a circle for ever when one of them waits for you.
 
+**Slow devices**
+
+- A graphics chip that falls behind while you drive gets no further picture until it has caught up. Before, pictures piled up and the wheel answered late.
+
 **Crash**
 
 - A damaged car shows it: broken lamps and dents, then a raised bonnet with steam and half the power, then an engine fire with smoke. After the fire a black wreck stays until you put the car back.

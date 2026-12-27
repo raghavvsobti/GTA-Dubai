@@ -12,10 +12,10 @@ jobs:
           - { sha: 4d3c945, turn: 1, gpu: swiftshader_indirect, watch: 1 }
           - { sha: 4d3c945, turn: 2, gpu: swiftshader_indirect, watch: 1 }
           - { sha: 4d3c945, turn: 3, gpu: swiftshader_indirect, watch: 0 }
-          - { sha: d03afa1, turn: 1, gpu: swiftshader_indirect, watch: 1 }
+          - { sha: head, turn: 2, gpu: swiftshader_indirect, watch: 1 }
           - { sha: 57e0708, turn: 1, gpu: swiftshader_indirect, watch: 1 }
-          - { sha: 57e0708, turn: 2, gpu: swiftshader_indirect, watch: 1 }
-          - { sha: a13fb9d, turn: 1, gpu: swiftshader_indirect, watch: 1 }
+          - { sha: head, turn: 3, gpu: swiftshader_indirect, watch: 1 }
+          - { sha: head, turn: 4, gpu: swiftshader_indirect, watch: 1 }
           - { sha: head, turn: 1, gpu: swiftshader_indirect, watch: 0 }
           - { sha: head, turn: 1, gpu: swangle_indirect, watch: 1 }
           - { sha: head, turn: 2, gpu: swangle_indirect, watch: 1 }
