@@ -13,6 +13,7 @@ import { grown, halfAt } from '../core/tapers';
 /** Half width that covers both sides of a piece between two vertices. */ const wideAt = (e: Edge, i: number) => e.grow ? e.hw + Math.max(grown(e, e.s[i - 1]), grown(e, e.s[i])) : e.hw;
 import { boxHit, inside } from '../core/vehicle';
 import { terrainAt } from '../core/world';
+import { look, roofHut, wallsOf } from './grammar';
 import { baseOf, wallUnits } from './mesh';
 import { plots } from './plotLayout';
 
@@ -270,7 +271,7 @@ export function layoutStreet(t: Tile, green: Green | null, detail = 1): Street {
   }
 
   // Roofs: lift house, tanks, chillers, exhausts, laundry and dishes, laid out along the longest wall so that nothing overlaps -----------
-  function roofs() {
+  function roofs() { const rnd = random('roofs' + t.key);
     if (detail < 1) return; for (const b of t.buildings) {
       if (b.h < 4 || b.h > 70 || b.mh > 1 || b.kind === 9 || b.kind === 11 || b.kind === 5 || b.kind === 10 || b.flags & 4 || roofed.length > 5200) continue; const r = b.rings[0], z = baseOf(b, t) + b.h; let a = 0, best = 0, area = 0;
       for (let i = 0, k = r.length - 2; i < r.length; k = i, i += 2) { const dx = r[i] - r[k], dy = r[i + 1] - r[k + 1], l = Math.hypot(dx, dy); area += r[k] * r[i + 1] - r[i] * r[k + 1]; if (l > best) { best = l; a = Math.atan2(dy, dx); } } area = Math.abs(area) / 2; if (area < 50) continue;
@@ -278,6 +279,7 @@ export function layoutStreet(t: Tile, green: Green | null, detail = 1): Street {
       const put: number[][] = []; /** Half sizes in metres. near: 0 the middle of the roof, 1 its edge. */ const stand = (type: Item, hu: number, hv: number, near = .5, turn = 0) => {
         for (let k = 0; k < 9; k++) { const e = near > .8 ? (rnd() < .5 ? 0 : 1) : .5 + (rnd() - .5) * (.3 + near), f = .5 + (rnd() - .5) * (.3 + near), u = Math.min(u1 - hu - .7, Math.max(u0 + hu + .7, u0 + (u1 - u0) * f)), v = Math.min(v1 - hv - .7, Math.max(v0 + hv + .7, v0 + (v1 - v0) * e)); if (u1 - u0 < hu * 2 + 1.4 || v1 - v0 < hv * 2 + 1.4) return; if (put.some(q => Math.abs(q[0] - u) < q[2] + hu + .6 && Math.abs(q[1] - v) < q[3] + hv + .6)) continue;
           let ok = true; for (let i = -1; i <= 1 && ok; i++) for (let j = -1; j <= 1 && ok; j++) { const p = u + i * (hu + .4), q = v + j * (hv + .4), x = p * c - q * s, y = p * s + q * c; ok = inside(r, x, y) && !!(m.get(x, y) & M.HOUSE); for (let h = 1; ok && h < b.rings.length; h++) ok = !inside(b.rings[h], x, y); } if (!ok) continue; const x = u * c - v * s, y = u * s + v * c; if (x < 0 || y < 0 || x >= 1000 || y >= 1000) return; put.push([u, v, hu, hv]); roofed.push([x, y, z, a + turn + (rnd() < .5 ? Math.PI : 0), 1, type, rnd()]); return; } };
+      { /* the head of the stairs, built by grammar.ts, and the pipes along the longest wall */ const W = wallsOf(r, turn(r) > 0), q = roofHut(look(b.kind, b.seed / 65536, b.h), W, area); if (q) { const X = q.w.x0 + q.w.dx * q.u - q.w.dy * (.3 + q.deep / 2), Y = q.w.y0 + q.w.dy * q.u + q.w.dx * (.3 + q.deep / 2), k = Math.abs(q.w.dx * c + q.w.dy * s), hu = (q.len * k + q.deep * (1 - k)) / 2, hv = (q.deep * k + q.len * (1 - k)) / 2; put.push([X * c + Y * s, Y * c - X * s, hu, hv]); } }
       const villa = b.kind === 1 || b.h < 7.5, shed = b.kind === 3, big = area > 900, home = b.kind === 0 && b.h < 30;
       if (shed) { if (rnd() < .5) stand(Item.VENTS, 1.8, .9); if (rnd() < .35) stand(Item.PACK, 1.6, .7); continue; }
       if (villa) { stand(Item.DRUMS, .8, 1.5, .6); if (area > 160 && rnd() < .5) stand(Item.PACK, 1.6, .7, .7); if (rnd() < .5) stand(Item.SPLIT, .4, 1.5, .8); if (area > 240 && rnd() < .3) stand(Item.SKYLIGHT, 1.7, 1, .1); if (rnd() < .55) stand(Item.DISH, .5, .5, 1); if (rnd() < .2) stand(Item.LAUNDRY, 2.3, 1, .6); continue; }
@@ -286,13 +288,14 @@ export function layoutStreet(t: Tile, green: Green | null, detail = 1): Street {
       if (rnd() < .8) stand(Item.VENTS, 1.8, .9, .7); if (big && rnd() < .4) stand(Item.SKYLIGHT, 1.7, 1, .4); for (let k = 0; k < (home ? 3 : 1); k++) if (rnd() < .7) stand(Item.DISH, .5, .5, 1);
     }
   }
+  /** Twice the area, positive when the ring turns left. */ function turn(r: ArrayLike<number>) { let a = 0; for (let i = 0, k = r.length - 2; i < r.length; k = i, i += 2) a += r[k] * r[i + 1] - r[i] * r[k + 1]; return a; }
   /** Walls of a building that are at least min long: start point, direction, length and the normal that points out. */
   function walls(b: Building, min: number, f: (x: number, y: number, ux: number, uy: number, l: number, nx: number, ny: number) => void) { const r = b.rings[0]; let a = 0; for (let i = 0, k = r.length - 2; i < r.length; k = i, i += 2) a += r[k] * r[i + 1] - r[i] * r[k + 1]; const g = a > 0 ? 1 : -1; for (let i = 0; i < r.length; i += 2) { const j = (i + 2) % r.length, dx = r[j] - r[i], dy = r[j + 1] - r[i + 1], l = Math.hypot(dx, dy); if (l >= min) f(r[i], r[i + 1], dx / l, dy / l, l, dy / l * g, -dx / l * g); } }
   /** What hangs on the walls: units beside the windows, and awnings, lamps, boards and pots at the shops. The shop grid is that of facade.ts. */
-  function awnings() {
+  /* a stream of its own: how many units hang on the walls does not move the pots on the pavement */ function awnings() { const unit = random('units' + t.key), rnd = random('front' + t.key);
     if (detail < 1) return; let units = 0; for (const b of t.buildings) {
       if (b.mh > 1 || b.flags & 4 || b.kind === 9) continue; const z0 = baseOf(b, t), q = wallUnits(b.kind, b.seed / 65536, b.h), clear = (x: number, y: number) => !opened(b, x + ox, y + oy) && !houses.get(Math.floor(x / 40) * 1000 + Math.floor(y / 40))?.some(q => x > q.minx && x < q.maxx && y > q.miny && y < q.maxy && inside(q.rings[0], x, y)), free = (x: number, y: number, nx: number, ny: number) => x > 1 && y > 1 && x < 999 && y < 999 && clear(x + nx * .03, y + ny * .03) && !(m.get(x + nx * .8, y + ny * .8) & (M.HOUSE | M.ROAD) || m.get(x + nx * 1.6, y + ny * 1.6) & (M.HOUSE | M.ROAD));
-      if (q && units < 7000) walls(b, 3, (x0, y0, ux, uy, l, nx, ny) => { q(l, (u, h) => { const x = x0 + ux * u, y = y0 + uy * u; if (h < 24 && free(x, y, nx, ny)) { units++; roofed.push([x + nx * .03, y + ny * .03, z0 + h, Math.atan2(ny, nx), 1, Item.WALL_AC, rnd()]); } }); });
+      if (q && units < 7000) walls(b, 3, (x0, y0, ux, uy, l, nx, ny) => { q(l, (u, h, forward) => { if (forward) return; const x = x0 + ux * u, y = y0 + uy * u; if (h < 24 && free(x, y, nx, ny)) { units++; roofed.push([x + nx * .03, y + ny * .03, z0 + h, Math.atan2(ny, nx), 1, Item.WALL_AC, unit()]); } }); });
       // Rain pipes with cables where the shader of facade.ts draws them, one piece for two storeys. They start above the shops.
       if (b.kind === 0 && b.h > 7.5 && b.h < 32 && units < 7000 && b.seed / 65536 * 733.7 % 1 < .62) walls(b, 6, (x0, y0, ux, uy, l, nx, ny) => { const x = x0 + ux * .34, y = y0 + uy * .34; if (free(x, y, nx, ny)) for (let z = b.h > 8 && l > 7 ? 4.2 : 0; z + 6.6 < b.h + .4; z += 6.6) roofed.push([x + nx * .03, y + ny * .03, z0 + z, Math.atan2(ny, nx), 1, Item.PIPES, rnd()]); });
       if (b.h <= 8 || b.h >= 70 || b.kind > 4 && b.kind < 6 || b.kind === 1 || b.kind === 2 || b.kind === 3 || b.kind >= 8 || roofed.length > 14000) continue; const tint = rnd(), style = rnd(), kinds = [Item.AWNING, Item.AWN_ROLL, Item.AWN_DOME];

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { FACADE, FACADE_LIB } from './facade';
 import { env } from './env';
+import { dressU, PART_ATTR, PART_PLACE } from './dress';
 import { skyU } from './sky';
 import { SHORE, WATER, WATER_LIB, WATER_LIGHT, waterU } from './water';
 import { colourless, SETS, bare, maps, parts, rooms, satellite, signs, touchTextures, type SetName } from './textures';
@@ -251,9 +252,30 @@ vec4 ribbon(float x,float y){float n=floor(x/64.);x-=n*64.+14.;if(mod(n,2.)>.5)x
     color: /* glsl */`{ vec2 p=vec2(vP.x*vWd+vP.z,-vW.y); at(p); TX t=${T('plaster', 'p')}; use(t); vec3 c=diffuseColor.rgb*t.c; float rail=step(.17,vP.y);
  if(rail>.5&&vT>.5){ if(vT<1.5){ float u=(abs(vP.z)<1.07?vP.z:vP.x*vWd)/.11,w=fwidth(u),b=1.-smoothstep(.16-w*.5,.16+w*.5,abs(fract(u)-.5)); b=mix(b,.34,smoothstep(.5,1.4,w)); b=max(b,step(1.04,vP.y)); diffuseColor.a=b; c=vec3(.10,.095,.09); gRough=.45; gMetal=.5; }
   else { float cap=step(1.05,vP.y); c=mix(vec3(.24,.36,.38),vec3(.55),cap); gRough=mix(.08,.35,cap); gMetal=.75; } }
+ if(vP.y>1.125){ if(vT>.5) discard; c=vec3(.30,.31,.32); gRough=.4; gMetal=.5; }
+ if(rail<.5&&vWN.y<-.5) gAO=.45; /* the ceiling of the storey below */
  diffuseColor.rgb=mix(c,vec3(.42,.33,.23),uDust*.22)*(1.-.18*uWet); if(diffuseColor.a<.02) discard; }`,
     emissive: 'totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.72,.42)*uNight*.07;',
   }, 'balcony');
+
+  /** Parts of the walls, boxes from grammar.ts. vL is the place on the box in metres, vS its size, so the edges can be worn and the root at the wall lies in shade. */
+  const dress = (reach: number) => { const m = patched({ roughness: .85, metalness: 0 }, {
+    sets: ['plaster', 'concrete'], vert: PART_ATTR + 'varying vec3 vL;flat varying vec3 vS;flat varying vec4 vC;\n', vertMain: PART_PLACE + 'vL=vec3((position.x+.5)*partS.x,position.y*partS.y,position.z*partS.z);vS=partS;vC=vec4(aTone.rgb*aTone.rgb*1.53787e-5,mod(aTone.a+.01,16.));vW=(modelMatrix*vec4(transformed,1.)).xyz;vWN=partN;transformedNormal=normalMatrix*partN;vNormal=normalize(transformedNormal);',
+    frag: 'varying vec3 vL;flat varying vec3 vS;flat varying vec4 vC;',
+    color: /* glsl */`{ vec3 N=normalize(vWN); float K=floor(vC.w+.5); vec2 p=abs(N.y)>.5?vW.xz:vec2(dot(vW.xz,abs(N.x)>abs(N.z)?vec2(.17,1.):vec2(1.,.17)),-vW.y); at(p); float px=length(fwidth(vL)); vec3 c=vC.rgb;
+ if(K>7.5&&K<8.5){ /* leaves */ vec2 q=(abs(N.y)>.5?vL.xz:abs(dot(vWN,vec3(vWN.x,0.,vWN.z)))>.5?vec2(vL.x+vL.z,vL.y):vL.xy); vec2 e=vec2(abs(vL.x/vS.x-.5),abs(vL.y/vS.y-.5))*2.; float h=wn(q+vC.r*91.,13.)*.6+wn(q*1.7+3.,31.)*.4; if(h<.30+.42*dot(e,e)*.5) discard; c*=.55+1.1*h; gRough=.7; gAO*=.45+.55*vL.y/vS.y; }
+ else if(K>8.5&&K<9.5){ vec2 q=vL.xy/vS.xy*2.-1.; float r=length(q); if(r>1.) discard; vec3 Ta=normalize(vec3(N.z,1e-5,-N.x)); gB=-(Ta*q.x+vec3(0.,q.y,0.))*.45; c*=.94+.06*step(.93,r); c=mix(c,vec3(.12),1.-smoothstep(.05,.08,r)); c*=.85+.2*wn(vL.xy+vC.r*40.,2.); gRough=.55; }
+ else if(K>6.5&&K<7.5){ float f_=vL.x*21.+sin(vL.y*3.+vL.x*5.)*.8; vec3 Ta=normalize(vec3(N.z,1e-5,-N.x)); gB=Ta*cos(f_)*.35; c*=.86+.14*sin(f_); c*=mix(1.,.55+.45*step(.5,fract(vL.x*5.5)),step(.62,fract(vC.r*61.)*step(vS.y,1.))); gRough=.95; }
+ else if(K<1.5||K>5.5){ TX t; if(K>.5&&K<1.5) t=${T('concrete', 'p')}; else t=${T('plaster', 'p')}; use(t); vec3 Ta=normalize(vec3(N.z,1e-5,-N.x)); gB=abs(N.y)>.5?flatB(t.n.xy)*.6:(Ta*t.n.x+vec3(0.,t.n.y,0.))*.7; c*=mix(vec3(1.),t.c,.75);
+  /* dust on top, rain marks that run down the front from the upper edge, edges rubbed lighter */
+  c=mix(c,vec3(.40,.35,.27),smoothstep(.5,1.,N.y)*.45); float run=smoothstep(.50,.80,wn(vec2(p.x+7.,vW.y*.05),3.1))*smoothstep(.9,0.,vS.y-vL.y)*step(abs(N.y),.5); c*=1.-.20*run; c*=.90+.14*wn(p,.35);
+  if(px<.05){ vec2 e=min(vL.xy,vS.xy-vL.xy); float w=1.-smoothstep(.02,.05,px),q=min(e.x,e.y); c*=1.+.14*w*(1.-smoothstep(.0,.025,q)); }
+  if(K>5.5) gRough=.6; }
+ else if(K<2.5){ gRough=.42; gMetal=.35; } else if(K<3.5){ gRough=.5; gMetal=.4; } else if(K<4.5){ gRough=.06; gMetal=.55; } else gRough=.6;
+ /* no sun map holds the shade right under a slab and in the corner at the wall */ gAO*=mix(1.,.42,smoothstep(-.3,-.9,N.y)); gAO*=mix(.62,1.,smoothstep(0.,.22,vL.z+step(vS.z,.12)*.2));
+ diffuseColor.rgb=mix(c,vec3(.42,.33,.23),uDust*.22)*(1.-.18*uWet); }`,
+    emissive: 'totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.72,.42)*uNight*.07; if(vC.w>4.5&&vC.w<5.5) totalEmissiveRadiance+=vC.rgb*uNight*2.2;',
+  }, 'dress'); m.userData.uniforms = { ...dressU, uClass: { value: reach } }; return m; };
 
   /** key and base add the Sentinel-2 colour of that map tile. Without them the painted ground map is used alone.
    *  Open land (aOpen) carries ripples and the light of long dunes (2 marks a mesh that has real dunes, it keeps the ripples only), lawns and the ground beside buildings and roads carry plain soil. In the tiles of the Hajar (uHajar) slopes turn to rock and flat ground to gravel. Heights are never changed, only the light. */
@@ -330,7 +352,7 @@ vec4 ribbon(float x,float y){float n=floor(x/64.);x-=n*64.+14.;if(mod(n,2.)>.5)x
     light: '{ vec3 v=normalize(vW-cameraPosition); float b=max(dot(v,uSunDir),0.); reflectedLight.directDiffuse+=reflectedLight.directDiffuse/max(diffuseColor.rgb,vec3(.02))*vec3(.150,.200,.022)*(.25+.75*vTip)*(.30+1.6*b*b*b)*min(1.6,.5/max(uSunDir.y,.12)); reflectedLight.directSpecular*=.35; }',
     emissive: 'totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.74,.44)*.05*uNight;',
   }, 'grass'); grass.userData.uniforms = { uEye: { value: new THREE.Vector3() } }; grass.name = 'grass';
-  return { road, walk, wall, water, building, balcony, ground, far, decal, grass };
+  return { road, walk, wall, water, building, balcony, dress: [0, 1, 2].map(dress), ground, far, decal, grass };
 }
 export type Materials = ReturnType<typeof makeMaterials>;
 
