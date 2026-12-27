@@ -1,6 +1,7 @@
 import type { RoadGraph } from '../core/graph';
 import { toLocal } from '../core/geo';
 import type { PlacePoint } from './api';
+import { SZR } from './fun/chips';
 
 export type PlaceRow = [en: string, ar: string, x: number, y: number, kind: string, score: number, src: string, district: number, hi?: string];
 export type DistrictRow = [en: string, ar: string, x: number, y: number, type: string];
@@ -21,7 +22,7 @@ export class Places {
     for (const d of this.districts) { const s = Math.max(rate(norm(d[0])), rate(norm(d[1] ?? ''))); if (s) hits.push([s + 12 - far(d[2], d[3]), { name: d[0], ar: d[1] || undefined, x: d[2], y: d[3], kind: 'district', district: '' }]); }
     if (!this.roads) { const seen = new Map<number, number>(), g = this.g; for (let e = 0; e < g.m; e++) { const n = g.name[e]; if (n >= 0 && (!seen.has(n) || g.cls[e] < g.cls[seen.get(n)!])) seen.set(n, e); } this.roads = [...seen].map(([n, e]) => ({ k: norm(g.names[n][0]) + '|' + norm(g.names[n][1]) + '|' + norm(g.names[n][2]), en: g.names[n][0], ar: g.names[n][1], e })); }
     for (const r of this.roads) { const s = Math.max(...r.k.split('|').map(rate)); if (s < 38) continue; const p = this.g.poly(r.e * 2), i = p.length >> 2 << 1; hits.push([s - 8 - this.g.cls[r.e], { name: r.en || r.ar, ar: r.ar || undefined, x: p[i], y: p[i + 1], kind: 'road', district: this.district(p[i], p[i + 1]) }]); }
-    hits.sort((a, b) => b[0] - a[0]); const out: PlacePoint[] = []; for (const [, p] of hits) { if (out.some(o => o.name === p.name && Math.hypot(o.x - p.x, o.y - p.y) < (p.kind === 'road' ? 4000 : 900))) continue; out.push(p); if (out.length >= limit) break; } return out;
+    hits.sort((a, b) => b[0] - a[0]); const out: PlacePoint[] = []; for (const [, p] of hits) { /* the long road is one choice, between the towers */ if (p.kind === 'road' && p.name.startsWith(SZR.name)) { if (!out.some(o => o.name === SZR.name && o.kind === 'road')) out.push({ ...SZR }); if (out.length >= limit) break; continue; } if (out.some(o => o.name === p.name && Math.hypot(o.x - p.x, o.y - p.y) < (p.kind === 'road' ? 4000 : 900))) continue; out.push(p); if (out.length >= limit) break; } return out;
   }
   describe(x: number, y: number): PlacePoint { const s = this.g.snap(x, y), d = this.district(x, y); return { name: (s && this.g.roadName(s.edge)) || d || 'Map point', ar: (s && this.g.roadName(s.edge, 'ar')) || undefined, x, y, kind: 'point', district: d }; }
 }

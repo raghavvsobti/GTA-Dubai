@@ -34,7 +34,7 @@ export interface SignBoard { from: number; to: number; node: number; labels: str
 export interface StopPoint { edge: number; s: number; kind: 'stop' | 'give_way'; dir: Dir }
 export interface Crossing { edge: number; s: number; kind: string }
 export interface PointObj { x: number; y: number; h: number; o: number; k: number }
-export interface Building { h: number; mh: number; kind: number; flags: number; seed: number; rings: Float32Array[]; minx: number; miny: number; maxx: number; maxy: number; /** roads that run through, see passages.ts */ gate?: import('./passages').Gate; /** posts of an open roof: x, y, x, y in the tile */ posts?: number[] }
+export interface Building { h: number; mh: number; kind: number; flags: number; seed: number; rings: Float32Array[]; minx: number; miny: number; maxx: number; maxy: number; /** facade colour from the map, 4 bit each for red, green, blue */ paint?: number; /** roads that run through, see passages.ts */ gate?: import('./passages').Gate; /** posts of an open roof: x, y, x, y in the tile */ posts?: number[] }
 export interface BuildingPart { h: number; mh: number; kind: number; roof: number; rh: number; rings: Float32Array[]; gate?: import('./passages').Gate }
 
 /** Heights on a fine grid: (n + 1) points along one side of the tile. rough: 1 for each cell of the coarse grid (side cells along one side) where the fine ground differs from the coarse one. */
@@ -54,6 +54,7 @@ export interface Tile {
   signals: SignalController[]; signs: SignBoard[]; posts?: RoadPost[]; stops: StopPoint[]; crossings: Crossing[];
   rails: { k: number; line: Float32Array }[];
   /** parked cars, plants and street furniture, laid out by src/render/streetLayout.ts */ street?: import('./parked').Street;
+  /** real shops of this tile, only while the worker builds it */ fronts?: import('./fronts').Fronts;
   /** the sidewalks once more in flat arrays: only these leave the tile worker, `sidewalks` is empty in the game */ pave?: import('./pavement').Pavement;
 }
 

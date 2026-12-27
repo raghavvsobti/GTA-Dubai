@@ -1,0 +1,1074 @@
+[
+{
+"name": "West Zone",
+"match": "\\b(new )?west ?zone\\b",
+"ground": "#0b7a3b",
+"ink": "#ffffff",
+"room": "supermarket",
+"ar": ""
+},
+{
+"name": "LuLu Hypermarket",
+"match": "^lulu (hyper|super|express|market|center|centre|fresh|karama|barsha|village)|^lulu$",
+"ground": "#0a7d3e",
+"ink": "#ffffff",
+"room": "supermarket",
+"ar": ""
+},
+{
+"name": "LuLu Exchange",
+"match": "^lulu (international )?exchange",
+"ground": "#0a6b38",
+"ink": "#ffd84a",
+"room": "exchange",
+"ar": ""
+},
+{
+"name": "Carrefour",
+"match": "^carrefour|كارفور",
+"ground": "#f4f5f3",
+"ink": "#1d4f9e",
+"room": "supermarket",
+"ar": ""
+},
+{
+"name": "Spinneys",
+"match": "^spinneys",
+"ground": "#0f5a34",
+"ink": "#ffffff",
+"room": "supermarket",
+"ar": ""
+},
+{
+"name": "Choithrams",
+"match": "^choithram|^t\\.? ?choithram",
+"ground": "#c5232b",
+"ink": "#ffffff",
+"room": "supermarket",
+"ar": ""
+},
+{
+"name": "Waitrose",
+"match": "^waitrose",
+"ground": "#5d7a2a",
+"ink": "#ffffff",
+"room": "supermarket",
+"ar": ""
+},
+{
+"name": "Al Maya Supermarket",
+"match": "^al ?maya (super|hyper|express|fresh|market|lal)|^al ?maya$",
+"ground": "#c8202a",
+"ink": "#ffffff",
+"room": "supermarket",
+"ar": ""
+},
+{
+"name": "Nesto Hypermarket",
+"match": "^nesto",
+"ground": "#d2232c",
+"ink": "#ffffff",
+"room": "supermarket",
+"ar": ""
+},
+{
+"name": "Viva",
+"match": "^viva (super|food|market|discount)|^viva$",
+"ground": "#e0262d",
+"ink": "#ffffff",
+"room": "supermarket",
+"ar": ""
+},
+{
+"name": "Grandiose",
+"match": "^grandiose",
+"ground": "#20242a",
+"ink": "#ffffff",
+"room": "supermarket",
+"ar": ""
+},
+{
+"name": "Union Coop",
+"match": "^union co",
+"ground": "#0f6fa8",
+"ink": "#ffffff",
+"room": "supermarket",
+"ar": ""
+},
+{
+"name": "W Mart Supermarket",
+"match": "^w ?mart",
+"ground": "#0d6fb3",
+"ink": "#ffffff",
+"room": "supermarket",
+"ar": ""
+},
+{
+"name": "Al Madina Supermarket",
+"match": "^al ?madina (super|hyper)",
+"ground": "#c4252c",
+"ink": "#ffffff",
+"room": "supermarket",
+"ar": ""
+},
+{
+"name": "Zoom",
+"match": "^zoom( |$)(?!phone)",
+"ground": "#e87722",
+"ink": "#ffffff",
+"room": "grocery",
+"ar": ""
+},
+{
+"name": "Géant Express",
+"match": "^g[eé]ant",
+"ground": "#c8202a",
+"ink": "#ffffff",
+"room": "supermarket",
+"ar": ""
+},
+{
+"name": "Circle K",
+"match": "^circle ?k",
+"ground": "#cf2a27",
+"ink": "#ffffff",
+"room": "grocery",
+"ar": ""
+},
+{
+"name": "Day to Day",
+"match": "^day ?to ?day",
+"ground": "#d8232a",
+"ink": "#ffe04a",
+"room": "clothes",
+"ar": ""
+},
+{
+"name": "Brands For Less",
+"match": "^brands for less|^bfl",
+"ground": "#1c1c1e",
+"ink": "#ffffff",
+"room": "clothes",
+"ar": ""
+},
+{
+"name": "Starbucks",
+"match": "^starbucks|^ستاربكس",
+"ground": "#1a5c41",
+"ink": "#ffffff",
+"room": "coffee",
+"ar": "ستاربكس"
+},
+{
+"name": "Costa Coffee",
+"match": "^costa( coffee|$)|^كوستا",
+"ground": "#5f1b2e",
+"ink": "#ffffff",
+"room": "coffee",
+"ar": ""
+},
+{
+"name": "Tim Hortons",
+"match": "^tim horton|^تيم هورتنز",
+"ground": "#b3202a",
+"ink": "#ffffff",
+"room": "coffee",
+"ar": ""
+},
+{
+"name": "Caribou Coffee",
+"match": "^caribou|^كاريبو",
+"ground": "#2a4a63",
+"ink": "#ffffff",
+"room": "coffee",
+"ar": "كاريبو كوفي"
+},
+{
+"name": "Dunkin'",
+"match": "^dunkin",
+"ground": "#f5f2ee",
+"ink": "#dd4f12",
+"room": "coffee",
+"ar": ""
+},
+{
+"name": "Krispy Kreme",
+"match": "^krispy kreme|^كرسبي كريم",
+"ground": "#0f6b43",
+"ink": "#ffffff",
+"room": "sweets",
+"ar": ""
+},
+{
+"name": "Caffè Nero",
+"match": "^caff[eè] nero",
+"ground": "#1a1b1e",
+"ink": "#ffffff",
+"room": "coffee",
+"ar": ""
+},
+{
+"name": "Gloria Jean's Coffees",
+"match": "^gloria jean",
+"ground": "#4d2a1a",
+"ink": "#ffffff",
+"room": "coffee",
+"ar": ""
+},
+{
+"name": "Second Cup",
+"match": "^second cup",
+"ground": "#2b2522",
+"ink": "#ffffff",
+"room": "coffee",
+"ar": ""
+},
+{
+"name": "Coffee Planet",
+"match": "^coffee planet",
+"ground": "#22262a",
+"ink": "#ffffff",
+"room": "coffee",
+"ar": ""
+},
+{
+"name": "Peet's Coffee",
+"match": "^peet'?s coffee",
+"ground": "#3a2418",
+"ink": "#ffffff",
+"room": "coffee",
+"ar": ""
+},
+{
+"name": "FiLLi",
+"match": "^filli( |$)",
+"ground": "#6b1f24",
+"ink": "#ffffff",
+"room": "cafeteria",
+"ar": ""
+},
+{
+"name": "Karak House",
+"match": "^karak house",
+"ground": "#7a3f1c",
+"ink": "#ffffff",
+"room": "cafeteria",
+"ar": ""
+},
+{
+"name": "Pret A Manger",
+"match": "^pret a manger",
+"ground": "#7b1f2e",
+"ink": "#ffffff",
+"room": "coffee",
+"ar": ""
+},
+{
+"name": "KFC",
+"match": "^kfc( |$)|^كنتاكي|^دجاج كنتاكي",
+"ground": "#b8202a",
+"ink": "#ffffff",
+"room": "dining",
+"ar": ""
+},
+{
+"name": "McDonald's",
+"match": "^mc ?donald|^ماكدونالدز",
+"ground": "#b02418",
+"ink": "#ffc72c",
+"room": "dining",
+"ar": "ماكدونالدز"
+},
+{
+"name": "Burger King",
+"match": "^burger king|^برجر كنج",
+"ground": "#5a2a18",
+"ink": "#f5ebdc",
+"room": "dining",
+"ar": ""
+},
+{
+"name": "Subway",
+"match": "^subway|^صب واي",
+"ground": "#0c6b3b",
+"ink": "#ffd23a",
+"room": "dining",
+"ar": "صب واي"
+},
+{
+"name": "Pizza Hut",
+"match": "^pizza hut|^بيتزا هت",
+"ground": "#b8242a",
+"ink": "#ffffff",
+"room": "dining",
+"ar": "بيتزا هت"
+},
+{
+"name": "Domino's Pizza",
+"match": "^domino'?s|^دومينوز",
+"ground": "#1c5a92",
+"ink": "#ffffff",
+"room": "dining",
+"ar": "دومينوز بيتزا"
+},
+{
+"name": "Papa Johns",
+"match": "^papa john'?s",
+"ground": "#1d5c43",
+"ink": "#ffffff",
+"room": "dining",
+"ar": ""
+},
+{
+"name": "Hardee's",
+"match": "^hardee'?s",
+"ground": "#b3262a",
+"ink": "#ffd23a",
+"room": "dining",
+"ar": ""
+},
+{
+"name": "Texas Chicken",
+"match": "^texas chicken",
+"ground": "#c8372a",
+"ink": "#ffffff",
+"room": "dining",
+"ar": ""
+},
+{
+"name": "Popeyes",
+"match": "^popeyes",
+"ground": "#d9601f",
+"ink": "#ffffff",
+"room": "dining",
+"ar": ""
+},
+{
+"name": "Chicking",
+"match": "^chicking",
+"ground": "#c4262c",
+"ink": "#ffd84a",
+"room": "dining",
+"ar": ""
+},
+{
+"name": "Al Baik",
+"match": "^al ?baik",
+"ground": "#c4262c",
+"ink": "#ffffff",
+"room": "dining",
+"ar": ""
+},
+{
+"name": "Chowking",
+"match": "^chowking",
+"ground": "#c4262c",
+"ink": "#ffffff",
+"room": "dining",
+"ar": ""
+},
+{
+"name": "Jollibee",
+"match": "^jollibee",
+"ground": "#c4262c",
+"ink": "#ffffff",
+"room": "dining",
+"ar": ""
+},
+{
+"name": "Nando's",
+"match": "^nando'?s",
+"ground": "#20201f",
+"ink": "#e9432d",
+"room": "dining",
+"ar": ""
+},
+{
+"name": "Shake Shack",
+"match": "^shake shack",
+"ground": "#26292b",
+"ink": "#ffffff",
+"room": "dining",
+"ar": ""
+},
+{
+"name": "Five Guys",
+"match": "^five guys",
+"ground": "#c4262c",
+"ink": "#ffffff",
+"room": "dining",
+"ar": ""
+},
+{
+"name": "Wendy's",
+"match": "^wendy'?s",
+"ground": "#b8242a",
+"ink": "#ffffff",
+"room": "dining",
+"ar": ""
+},
+{
+"name": "Baskin Robbins",
+"match": "^baskin[ -]?rob+ins",
+"ground": "#e7458b",
+"ink": "#ffffff",
+"room": "sweets",
+"ar": ""
+},
+{
+"name": "Cold Stone Creamery",
+"match": "^cold ?stone",
+"ground": "#7d1f2c",
+"ink": "#ffffff",
+"room": "sweets",
+"ar": ""
+},
+{
+"name": "Cinnabon",
+"match": "^cinnabon",
+"ground": "#7a3b22",
+"ink": "#ffffff",
+"room": "sweets",
+"ar": ""
+},
+{
+"name": "London Dairy",
+"match": "^london dairy",
+"ground": "#2c2a55",
+"ink": "#ffffff",
+"room": "sweets",
+"ar": ""
+},
+{
+"name": "Pappa Roti",
+"match": "^papp?a ?roti",
+"ground": "#6b3a1e",
+"ink": "#ffffff",
+"room": "coffee",
+"ar": ""
+},
+{
+"name": "Zaatar w Zeit",
+"match": "^zaatar w",
+"ground": "#55702c",
+"ink": "#ffffff",
+"room": "dining",
+"ar": ""
+},
+{
+"name": "Gazebo",
+"match": "^gazebo",
+"ground": "#5a1c20",
+"ink": "#f0c469",
+"room": "thali",
+"ar": ""
+},
+{
+"name": "Bikanervala",
+"match": "^bikanervala",
+"ground": "#b8242a",
+"ink": "#ffffff",
+"room": "sweets",
+"ar": ""
+},
+{
+"name": "Kamat",
+"match": "^kamat( |$)",
+"ground": "#8d2a1c",
+"ink": "#ffffff",
+"room": "thali",
+"ar": ""
+},
+{
+"name": "Paul",
+"match": "^paul( |$)(?!.*(clinic|salon))",
+"ground": "#1d1d1f",
+"ink": "#ffffff",
+"room": "bakery",
+"ar": ""
+},
+{
+"name": "Aster Pharmacy",
+"match": "^aster pharm",
+"ground": "#0f8a5f",
+"ink": "#ffffff",
+"room": "pharmacy",
+"ar": ""
+},
+{
+"name": "Aster Clinic",
+"match": "^aster (medical|clinic)",
+"ground": "#0f8a5f",
+"ink": "#ffffff",
+"room": "clinic",
+"ar": ""
+},
+{
+"name": "LIFE Pharmacy",
+"match": "^life pharm",
+"ground": "#0f8a3f",
+"ink": "#ffffff",
+"room": "pharmacy",
+"ar": ""
+},
+{
+"name": "BinSina Pharmacy",
+"match": "^bin ?sina",
+"ground": "#0f6fb0",
+"ink": "#ffffff",
+"room": "pharmacy",
+"ar": ""
+},
+{
+"name": "Boots",
+"match": "^boots( |$)(?!.*(shoe|rental))",
+"ground": "#1b2a5e",
+"ink": "#ffffff",
+"room": "pharmacy",
+"ar": ""
+},
+{
+"name": "Medcare",
+"match": "^medcare",
+"ground": "#12658f",
+"ink": "#ffffff",
+"room": "clinic",
+"ar": ""
+},
+{
+"name": "Supercare Pharmacy",
+"match": "^supercare",
+"ground": "#1d8a6a",
+"ink": "#ffffff",
+"room": "pharmacy",
+"ar": ""
+},
+{
+"name": "Thumbay Pharmacy",
+"match": "^thumbay pharm",
+"ground": "#0d6a70",
+"ink": "#ffffff",
+"room": "pharmacy",
+"ar": ""
+},
+{
+"name": "Emirates NBD",
+"match": "^emirates nbd|^بنك الإمارات دبي",
+"ground": "#0a2a6b",
+"ink": "#ffffff",
+"room": "agency",
+"ar": "بنك الإمارات دبي الوطني"
+},
+{
+"name": "Emirates Islamic",
+"match": "^emirates islamic",
+"ground": "#4d1f6b",
+"ink": "#ffffff",
+"room": "agency",
+"ar": ""
+},
+{
+"name": "Dubai Islamic Bank",
+"match": "^dubai islamic bank|^dib( |$)",
+"ground": "#0d6b4f",
+"ink": "#ffffff",
+"room": "agency",
+"ar": ""
+},
+{
+"name": "Mashreq",
+"match": "^mashreq",
+"ground": "#e2571e",
+"ink": "#ffffff",
+"room": "agency",
+"ar": ""
+},
+{
+"name": "ADCB",
+"match": "^adcb|^abu dhabi commercial bank",
+"ground": "#b8202e",
+"ink": "#ffffff",
+"room": "agency",
+"ar": ""
+},
+{
+"name": "FAB",
+"match": "^first abu dhabi bank|^fab( |$)",
+"ground": "#0b3a86",
+"ink": "#ffffff",
+"room": "agency",
+"ar": ""
+},
+{
+"name": "Commercial Bank of Dubai",
+"match": "^commercial bank of dubai|^cbd( |$)",
+"ground": "#0f4f8f",
+"ink": "#ffffff",
+"room": "agency",
+"ar": ""
+},
+{
+"name": "RAKBANK",
+"match": "^rak ?bank",
+"ground": "#c4262c",
+"ink": "#ffffff",
+"room": "agency",
+"ar": ""
+},
+{
+"name": "HSBC",
+"match": "^hsbc",
+"ground": "#f3f3f0",
+"ink": "#c4161c",
+"room": "agency",
+"ar": ""
+},
+{
+"name": "Standard Chartered",
+"match": "^standard chartered",
+"ground": "#0d3f8a",
+"ink": "#ffffff",
+"room": "agency",
+"ar": ""
+},
+{
+"name": "Al Ansari Exchange",
+"match": "^al ?ansari exchange|^الأنصاري للصرافة",
+"ground": "#0c3b6e",
+"ink": "#ffffff",
+"room": "exchange",
+"ar": "الأنصاري للصرافة"
+},
+{
+"name": "Al Fardan Exchange",
+"match": "^al ?fardan exchange",
+"ground": "#0e3f7e",
+"ink": "#ffffff",
+"room": "exchange",
+"ar": ""
+},
+{
+"name": "Al Rostamani International Exchange",
+"match": "^al ?rostamani",
+"ground": "#12518f",
+"ink": "#ffffff",
+"room": "exchange",
+"ar": ""
+},
+{
+"name": "UAE Exchange",
+"match": "^uae exchange",
+"ground": "#c4262c",
+"ink": "#ffffff",
+"room": "exchange",
+"ar": ""
+},
+{
+"name": "Western Union",
+"match": "^western union",
+"ground": "#202022",
+"ink": "#ffdd1f",
+"room": "exchange",
+"ar": ""
+},
+{
+"name": "Joyalukkas Exchange",
+"match": "^joyalukkas exchange",
+"ground": "#7a1c30",
+"ink": "#ffffff",
+"room": "exchange",
+"ar": ""
+},
+{
+"name": "Joyalukkas",
+"match": "^joyalukkas",
+"ground": "#7a1c30",
+"ink": "#f0d49a",
+"room": "jewellery",
+"ar": ""
+},
+{
+"name": "Malabar Gold & Diamonds",
+"match": "^malabar gold",
+"ground": "#6b1a33",
+"ink": "#f0d49a",
+"room": "jewellery",
+"ar": ""
+},
+{
+"name": "Damas",
+"match": "^damas( |$)",
+"ground": "#23263a",
+"ink": "#e6d3a6",
+"room": "jewellery",
+"ar": ""
+},
+{
+"name": "Kalyan Jewellers",
+"match": "^kalyan",
+"ground": "#7a1c22",
+"ink": "#f0d49a",
+"room": "jewellery",
+"ar": ""
+},
+{
+"name": "Jawhara Jewellery",
+"match": "^jawhara",
+"ground": "#3a2a55",
+"ink": "#f0e0c0",
+"room": "jewellery",
+"ar": ""
+},
+{
+"name": "Liali Jewellery",
+"match": "^liali",
+"ground": "#2b2b33",
+"ink": "#f0e0c0",
+"room": "jewellery",
+"ar": ""
+},
+{
+"name": "etisalat",
+"match": "^etisalat|^e&( |$)|^اتصالات",
+"ground": "#1f7a3d",
+"ink": "#ffffff",
+"room": "phones",
+"ar": ""
+},
+{
+"name": "du",
+"match": "^du( |$)(?!.*(jour|pont|cafe|pain|sol))",
+"ground": "#0a86c4",
+"ink": "#ffffff",
+"room": "phones",
+"ar": ""
+},
+{
+"name": "Sharaf DG",
+"match": "^sharaf ?dg",
+"ground": "#d4242c",
+"ink": "#ffffff",
+"room": "electronics",
+"ar": ""
+},
+{
+"name": "Emax",
+"match": "^emax",
+"ground": "#d62f2a",
+"ink": "#ffffff",
+"room": "electronics",
+"ar": ""
+},
+{
+"name": "Jumbo",
+"match": "^jumbo( electronics|$)",
+"ground": "#20408f",
+"ink": "#ffffff",
+"room": "electronics",
+"ar": ""
+},
+{
+"name": "Axiom Telecom",
+"match": "^axiom",
+"ground": "#1f3f7f",
+"ink": "#ffffff",
+"room": "phones",
+"ar": ""
+},
+{
+"name": "Max",
+"match": "^max fashion|^max$",
+"ground": "#1d4fa0",
+"ink": "#ffffff",
+"room": "clothes",
+"ar": ""
+},
+{
+"name": "Splash",
+"match": "^splash( fashion|$)",
+"ground": "#1f1f21",
+"ink": "#ffffff",
+"room": "clothes",
+"ar": ""
+},
+{
+"name": "Centrepoint",
+"match": "^centrepoint",
+"ground": "#2a4f9e",
+"ink": "#ffffff",
+"room": "clothes",
+"ar": "سنتربوينت"
+},
+{
+"name": "Babyshop",
+"match": "^baby ?shop$|^babyshop",
+"ground": "#4aa0cf",
+"ink": "#ffffff",
+"room": "toys",
+"ar": ""
+},
+{
+"name": "Shoemart",
+"match": "^shoe ?mart",
+"ground": "#b8242a",
+"ink": "#ffffff",
+"room": "shoes",
+"ar": ""
+},
+{
+"name": "Lifestyle",
+"match": "^lifestyle$",
+"ground": "#e06a1f",
+"ink": "#ffffff",
+"room": "clothes",
+"ar": ""
+},
+{
+"name": "Home Centre",
+"match": "^home cent",
+"ground": "#b8242a",
+"ink": "#ffffff",
+"room": "furniture",
+"ar": ""
+},
+{
+"name": "Pan Home",
+"match": "^pan ?(home|emirates)",
+"ground": "#2a3b55",
+"ink": "#ffffff",
+"room": "furniture",
+"ar": ""
+},
+{
+"name": "Danube Home",
+"match": "^danube home",
+"ground": "#c4262c",
+"ink": "#ffffff",
+"room": "furniture",
+"ar": ""
+},
+{
+"name": "IKEA",
+"match": "^ikea",
+"ground": "#0f4fa0",
+"ink": "#ffd800",
+"room": "furniture",
+"ar": ""
+},
+{
+"name": "Skechers",
+"match": "^skechers",
+"ground": "#15305f",
+"ink": "#ffffff",
+"room": "shoes",
+"ar": ""
+},
+{
+"name": "Bata",
+"match": "^bata( |$)",
+"ground": "#c4262c",
+"ink": "#ffffff",
+"room": "shoes",
+"ar": ""
+},
+{
+"name": "Miniso",
+"match": "^miniso",
+"ground": "#c4262c",
+"ink": "#ffffff",
+"room": "toys",
+"ar": ""
+},
+{
+"name": "Daiso",
+"match": "^daiso",
+"ground": "#c8327a",
+"ink": "#ffffff",
+"room": "toys",
+"ar": ""
+},
+{
+"name": "Dr. Nutrition",
+"match": "^dr\\.? ?nutrition|^دكتور نيوترشن",
+"ground": "#1f6b2f",
+"ink": "#ffffff",
+"room": "pharmacy",
+"ar": "دكتور نيوترشن"
+},
+{
+"name": "Arabian Oud",
+"match": "^arabian oud",
+"ground": "#2a1d14",
+"ink": "#e0c080",
+"room": "perfume",
+"ar": ""
+},
+{
+"name": "Ajmal Perfumes",
+"match": "^ajmal",
+"ground": "#4a1f3a",
+"ink": "#f0d8a8",
+"room": "perfume",
+"ar": ""
+},
+{
+"name": "Rasasi",
+"match": "^rasasi",
+"ground": "#3a2a1c",
+"ink": "#f0d8a8",
+"room": "perfume",
+"ar": ""
+},
+{
+"name": "Ahmed Al Maghribi Perfumes",
+"match": "^ahmed al ?maghribi",
+"ground": "#2c2a28",
+"ink": "#e0c080",
+"room": "perfume",
+"ar": ""
+},
+{
+"name": "Taif Al Emarat Perfume",
+"match": "taif al emarat|^طيف الإمارات",
+"ground": "#5a3a1c",
+"ink": "#f4e0b0",
+"room": "perfume",
+"ar": "طيف الإمارات للعطور"
+},
+{
+"name": "Swiss Arabian",
+"match": "^swiss arabian",
+"ground": "#3a1f2a",
+"ink": "#e8cfa0",
+"room": "perfume",
+"ar": ""
+},
+{
+"name": "Yateem Optician",
+"match": "^yateem",
+"ground": "#1f3f7f",
+"ink": "#ffffff",
+"room": "optics",
+"ar": ""
+},
+{
+"name": "Al Jaber Optical",
+"match": "^al ?jaber optic",
+"ground": "#c4262c",
+"ink": "#ffffff",
+"room": "optics",
+"ar": ""
+},
+{
+"name": "Champion Cleaners",
+"match": "^champion cleaner",
+"ground": "#1f4fa0",
+"ink": "#ffffff",
+"room": "laundry",
+"ar": ""
+},
+{
+"name": "Emirates Post",
+"match": "^emirates post(?!.*(box|shelter))|^بريد الإمارات",
+"ground": "#b8242a",
+"ink": "#ffffff",
+"room": "cargo",
+"ar": "بريد الإمارات"
+},
+{
+"name": "Aramex",
+"match": "^aramex(?!.*locker)",
+"ground": "#d4322c",
+"ink": "#ffffff",
+"room": "cargo",
+"ar": ""
+},
+{
+"name": "DHL",
+"match": "^dhl",
+"ground": "#f0c000",
+"ink": "#c4161c",
+"room": "cargo",
+"ar": ""
+},
+{
+"name": "Fitness First",
+"match": "^fitness first",
+"ground": "#c4262c",
+"ink": "#ffffff",
+"room": "gym",
+"ar": ""
+},
+{
+"name": "GymNation",
+"match": "^gym ?nation",
+"ground": "#20202a",
+"ink": "#ffffff",
+"room": "gym",
+"ar": ""
+},
+{
+"name": "ENOC",
+"match": "^enoc|^اينوك|^إينوك",
+"ground": "#12418f",
+"ink": "#ffffff",
+"room": "fuel",
+"ar": "اينوك"
+},
+{
+"name": "EPPCO",
+"match": "^eppco",
+"ground": "#12418f",
+"ink": "#ffffff",
+"room": "fuel",
+"ar": ""
+},
+{
+"name": "Emarat",
+"match": "^emarat( |$)|^محطة.*إمارات",
+"ground": "#1f7a4a",
+"ink": "#ffffff",
+"room": "fuel",
+"ar": ""
+},
+{
+"name": "ADNOC",
+"match": "^adnoc|^أدنوك|^ادنوك",
+"ground": "#0f4f9e",
+"ink": "#ffffff",
+"room": "fuel",
+"ar": "أدنوك"
+},
+{
+"name": "Autopro",
+"match": "^auto ?pro( |$)",
+"ground": "#c4262c",
+"ink": "#ffffff",
+"room": "tyres",
+"ar": ""
+},
+{
+"name": "ACE",
+"match": "^ace( hardware|$)|futtaim ace",
+"ground": "#c4262c",
+"ink": "#ffffff",
+"room": "hardware",
+"ar": ""
+},
+{
+"name": "Jotun",
+"match": "^jotun",
+"ground": "#14406f",
+"ink": "#ffffff",
+"room": "paints",
+"ar": ""
+},
+{
+"name": "Pet Corner",
+"match": "^pet corner",
+"ground": "#2a6b8f",
+"ink": "#ffffff",
+"room": "pets",
+"ar": ""
+}
+]

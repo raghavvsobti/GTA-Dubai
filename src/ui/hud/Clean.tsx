@@ -1,6 +1,7 @@
 /** The drive screen of a phone that steers by tilting: speed, one arrow, a round map, pause, two pedals. The rest comes when it is needed. */
 import { pressOf } from '../../core/tilt';
 import { DoorKey } from '../foot/DoorKey';
+import { FunHud } from '../fun/FunHud';
 import '../css/clean.css';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { CameraMode } from '../../game/api';
@@ -41,6 +42,7 @@ export function Clean({ Call, Photo, Sand, Parking, Signal, Held }: Parts) {
   return <main class={`hud hud-clean ${settings.touchSwap ? 'hud-swap' : ''}`} style={{ '--ts': settings.touchScale / settings.textScale }}>
     <Orbit cls="hud-look" />
     <TiltSensor listen={listen} />
+    <FunHud />
     <Zone kind="brake" /><Zone kind="throttle" />
     <div class="hud-ahead">{!rear && (lap ? <BendSign /> : <Arrow />)}<RearPanel /><Parking /><Plate /><Notes /><Held /><Call /><RadioTalk />{lap && <LapBox />}<Sand />{!lap && <Photo />}</div>
     <div class="cl-map"><div class="cl-round"><Minimap /></div>{rules && <Signal />}</div>

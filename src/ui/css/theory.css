@@ -21,7 +21,7 @@
 .th-leave { display: grid; gap: .875rem; padding-top: 1rem; }
 
 .th-clipintro { display: grid; gap: .875rem; justify-items: start; } .th-clips { display: grid; gap: .875rem; }
-.clip { position: relative; border-radius: var(--r); overflow: hidden; background: var(--night); aspect-ratio: 16 / 9; touch-action: manipulation; direction: ltr; } .clip canvas { display: block; width: 100%; height: 100%; } .clip-time { position: absolute; inset: auto 0 0; height: .3125rem; background: rgb(11 42 51 / .6); } .clip-time i { display: block; height: 100%; width: 0; background: var(--paint); }
+.clip { position: relative; border-radius: var(--r); overflow: hidden; background: var(--night); aspect-ratio: 16 / 9; touch-action: manipulation; direction: ltr; } .clip canvas { display: block; width: 100%; height: 100%; } .clip-time { position: absolute; inset: auto 0 0; height: .3125rem; background: rgb(var(--shade) / .6); } .clip-time i { display: block; height: 100%; width: 0; background: var(--paint); }
 .clip-play { display: grid; gap: .75rem; } .clip-press { min-height: 4.5rem; font-size: 1.375rem !important; touch-action: none; } .clip-count { min-height: 1.5rem; text-align: center; } .clip-side { display: grid; gap: .75rem; align-content: start; justify-items: start; } .th-verdict { display: flex; gap: .5rem; } .th-verdict .ic { margin-top: .125rem; }
 
 .th-result { display: grid; gap: .875rem; } .th-plate { display: flex; align-items: center; gap: 1rem; padding: 1.125rem 1.5rem; } .th-plate h2 { font-size: 1.5rem; } .th-fail { background: var(--stop); box-shadow: inset 0 0 0 .1875rem var(--stop), inset 0 0 0 .3125rem var(--paint); }

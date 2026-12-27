@@ -1,5 +1,5 @@
 import '../css/sights.css';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { awardCount, awardDone, endPoint, findSights, nameIn, seenIn, type Sight, type SightsApi, type SightTag } from '../../game/sights';
 import { photosIn } from '../../game/photos';
 import { AWARDS, inLang, TOURS, UI } from '../../game/sightsText';
@@ -8,7 +8,7 @@ import { dict } from '../i18n';
 import { Icon, type IconName } from '../icons';
 import { photoOf } from '../art';
 import { Orbit } from '../Orbit';
-import { Bar, Btn, Empty, Pic, Seg, Sheet, Tabs, Tile } from '../parts';
+import { Bar, Behind, Btn, Empty, Frame, Pic, Seg, Sheet, Shot } from '../parts';
 
 type Tag = SightTag | 'all' | 'todo';
 type Tab = 'places' | 'tours' | 'rewards';
@@ -22,74 +22,51 @@ const useDay = () => { const { lang } = useUi(); return (d: string) => new Date(
 function useOwn(n: number, taken: boolean) {
   const { api } = useUi(), [url, set] = useState(''); useEffect(() => { let u = '', on = taken; if (taken) void api.photoOf(n).then(b => { if (b && on) set(u = URL.createObjectURL(b)); }); return () => { on = false; set(''); if (u) URL.revokeObjectURL(u); }; }, [n, taken]); return url;
 }
-/** Picture with the number of the place, like an exit number on a sign. Without a picture the number stands alone. */
-function Photo({ s, big }: { s: Sight; big?: boolean }) {
-  const { api } = useUi(), w = useWord(), own = useOwn(s.n, photosIn(useStore(api.profile).discovered).has(s.n)), [gone, set] = useState(false); useEffect(() => set(false), [s.n]);
-  if (own) return <span class={`sight-pic ${big ? 'sight-pic-big' : ''}`}><img src={own} alt="" onError={() => set(true)} /><b>{s.n}</b><span class="tile-tag"><Icon n="camera" size={16} />{w('yours')}</span></span>;
-  return <span class={`sight-pic ${big ? 'sight-pic-big' : ''}`} aria-hidden="true">{!gone && <img src={photoOf(s.n)} alt="" width={480} height={300} loading={big ? 'eager' : 'lazy'} decoding="async" onError={() => set(true)} />}<b>{s.n}</b></span>;
-}
 function State({ s }: { s: Sight }) {
   const w = useWord(), day = useDay(), { lang } = useUi(); return <span class={`sight-state sight-${s.status}`}><Icon n={STATE[s.status]} size={16} /><span><b>{w(s.status)}</b>{lang === 'ar' ? '، ' : ', '}{s.checked ? w('on', { d: day(s.checked) }) : s.dated ? w('dated', { d: day(s.dated) }) : w('undated')}</span></span>;
 }
 
 export function Sights({ sights }: { sights: SightsApi }) {
   const { api, tab, lang } = useUi(), w = useWord(), list = useStore(sights.list), view = useStore(sights.view), p = useStore(api.profile), seen = useMemo(() => seenIn(p.discovered), [p.discovered]), photos = useMemo(() => photosIn(p.discovered), [p.discovered]);
-  const [part, setPart] = useState<Tab>(tab === 'tours' || tab === 'rewards' ? tab : 'places'), [q, setQ] = useState(''), [tag, setTag] = useState<Tag>('all'), [near, setNear] = useState(false), [pick, setPick] = useState<number | null>(+tab || null), top = useRef(0), last = useRef(0);
+  const [part, setPart] = useState<Tab>(tab === 'tours' || tab === 'rewards' ? tab : 'places'), [q, setQ] = useState(''), [tag, setTag] = useState<Tag>('all'), [near, setNear] = useState(false), [pick, setPick] = useState<number | null>(+tab || null);
   useEffect(() => () => { void sights.show(null); }, []);
   const from = sights.from(), dist = (s: Sight) => Math.hypot(s.x - from.x, s.y - from.y);
   const shown = useMemo(() => { const l = findSights(list, q), a = (q.trim() ? l : list).filter(s => tag === 'all' || (tag === 'todo' ? !seen.has(s.n) : s.tags.includes(tag))); return near ? [...a].sort((x, y) => dist(x) - dist(y)) : a; }, [list, q, tag, near, seen, from.x, from.y, lang]);
-  const s = pick === null ? null : list.find(x => x.n === pick) ?? null, open = (n: number) => { last.current = n; setPick(n); };
-  if (s && view) return <PlaceView s={s} sights={sights} near={shown.length > 1 && shown.includes(s) ? shown : list} onPick={open} />;
-  if (s) return <Card s={s} sights={sights} seen={seen.has(s.n)} onBack={() => setPick(null)} />;
-  return <Sheet wide title="p_places" note={<div class="sight-sum"><b>{w('seenOf', { n: seen.size, of: sights.total })} · {w('photosOf', { n: photos.size, of: sights.total })}</b><Bar value={seen.size / sights.total * 100} /></div>} side={<Tabs label={w('places')} value={part} onPick={setPart} items={(['places', 'tours', 'rewards'] as const).map(id => ({ id, label: w(id) }))} />}>
-    {part === 'tours' ? <Tours sights={sights} seen={seen} /> : part === 'rewards' ? <Rewards seen={seen} /> : !list.length ? <Empty ic="pin">{w('empty')}</Empty> : <>
-      <div class="sight-find"><label class="search"><Icon n="search" size={20} /><input type="search" placeholder={w('search')} aria-label={w('search')} value={q} onInput={e => setQ(e.currentTarget.value)} /></label>
-        <div class="toggles chips" role="group" aria-label={w('filter')}><button class="toggle" aria-pressed={near} onClick={() => setNear(!near)}><Icon n="locate" size={16} />{w('near')}</button>{TAGS.map(k => <button key={k} class="toggle" aria-pressed={k === tag} onClick={() => setTag(k)}>{w(k)}</button>)}</div></div>
-      <p class="sr" aria-live="polite">{w('found', { n: shown.length })}</p>
-      {shown.length ? <Tiles list={shown} seen={seen} photos={photos} dist={dist} top={top} last={last.current} onPick={open} /> : <Empty ic="search">{w('none')}</Empty>}
-      <p class="hint">{w('line')} {w('how')}</p>
-    </>}
-  </Sheet>;
+  const s = shown.find(x => x.n === pick) ?? shown[0] ?? null, tabs = <Seg label={w('places')} value={part} onPick={setPart} items={(['places', 'tours', 'rewards'] as const).map(id => ({ id, label: w(id) }))} />, sum = `${w('seenOf', { n: seen.size, of: sights.total })} · ${w('photosOf', { n: photos.size, of: sights.total })}`;
+  if (view && pick !== null && list.some(x => x.n === pick)) return <PlaceView s={list.find(x => x.n === pick)!} sights={sights} near={shown.length > 1 && shown.some(x => x.n === pick) ? shown : list} onPick={setPick} />;
+  if (part !== 'places' || !list.length) return <Sheet wide title="p_places" note={tabs}>{part === 'tours' ? <Tours sights={sights} seen={seen} /> : part === 'rewards' ? <Rewards seen={seen} /> : <Empty ic="pin">{w('empty')}</Empty>}</Sheet>;
+  const find = <div class="toggles chips" role="group" aria-label={w('filter')}><label class="search"><Icon n="search" size={20} /><input type="search" placeholder={w('search')} aria-label={w('search')} value={q} onInput={e => setQ(e.currentTarget.value)} /></label><button class="toggle" aria-pressed={near} onClick={() => setNear(!near)}><Icon n="locate" size={16} />{w('near')}</button>{TAGS.map(k => <button key={k} class="toggle" aria-pressed={k === tag} onClick={() => setTag(k)}>{w(k)}</button>)}<span class="sr" aria-live="polite">{w('found', { n: shown.length })}</span></div>;
+  return <Frame title="p_places" cls="show-places" note={tabs} view={s ? <PlacePhoto s={s} taken={photos.has(s.n)} /> : <div class="show-back" />} steps={find}
+    card={s ? <Card s={s} seen={seen.has(s.n)} sum={sum} /> : <p>{w('none')}</p>} act={s && <CardActs s={s} sights={sights} onShow={() => { setPick(s.n); void sights.show(s.n); }} />}
+    strip={shown.map(x => <SightTile key={x.n} s={x} on={x === s} seen={seen.has(x.n)} photo={photos.has(x.n)} dist={dist(x)} onPick={setPick} />)} />;
 }
+/** Your own picture of the place, else the picture of the game. */
+function PlacePhoto({ s, taken }: { s: Sight; taken: boolean }) { const own = useOwn(s.n, taken); return <Behind src={own || photoOf(s.n)} />; }
 
-/** All tiles stay in the page, so search in page, screen readers and arrow keys reach every one. The browser lays out and paints only those on the screen (content-visibility). */
-function Tiles({ list, seen, photos, dist, top, last, onPick }: { list: Sight[]; seen: Set<number>; photos: Set<number>; dist: (s: Sight) => number; top: { current: number }; last: number; onPick: (n: number) => void }) {
-  const box = useRef<HTMLUListElement>(null);
-  useLayoutEffect(() => {
-    const b = box.current!.closest('.sheet-body') as HTMLElement; b.scrollTop = top.current; if (last) box.current!.querySelector<HTMLElement>(`[data-n="${last}"]`)?.focus({ preventScroll: true });
-    const keep = () => { top.current = b.scrollTop; }; b.addEventListener('scroll', keep, { passive: true }); return () => b.removeEventListener('scroll', keep);
-  }, []);
-  return <ul class="tiles sights" ref={box}>{list.map(s => <SightTile key={s.n} s={s} seen={seen.has(s.n)} photo={photos.has(s.n)} dist={dist(s)} onPick={onPick} />)}</ul>;
-}
-function SightTile({ s, seen, photo, dist, onPick }: { s: Sight; seen: boolean; photo: boolean; dist: number; onPick: (n: number) => void }) {
-  const { lang, area, fmt } = useUi(), w = useWord(), own = useOwn(s.n, photo);
-  return <li class="sight"><Tile data-n={s.n} art={own || photoOf(s.n)} title={nameIn(s, lang)} onClick={() => onPick(s.n)} tag={photo ? <><Icon n="camera" size={16} />{w('yours')}</> : seen && <><Icon n="flag" size={16} />{w('seen')}</>}
-    sub={s.status === 'open' ? <span>{area(s.district)} · {fmt.dist(dist)}</span> : <><Icon n={STATE[s.status]} size={16} /><span>{w(s.status)} · {fmt.dist(dist)}</span></>} /></li>;
+/** All pictures stay in the page, so screen readers and arrow keys reach every one. The browser lays out and paints only those on the screen (content-visibility). */
+function SightTile({ s, on, seen, photo, dist, onPick }: { s: Sight; on: boolean; seen: boolean; photo: boolean; dist: number; onPick: (n: number) => void }) {
+  const { lang, fmt } = useUi(), w = useWord(), own = useOwn(s.n, photo);
+  return <Shot id={s.n} art={own || photoOf(s.n)} title={nameIn(s, lang)} on={on} onPick={() => onPick(s.n)} tag={photo ? <><Icon n="camera" size={16} />{w('yours')}</> : seen && <><Icon n="flag" size={16} />{w('seen')}</>} sub={s.status === 'open' ? fmt.dist(dist) : `${w(s.status)} · ${fmt.dist(dist)}`} />;
 }
 
 /** Straight to the drive, with guidance. The road ends at the point that the map build found for the place. */
 function useDriveTo(sights: SightsApi) { const { api } = useUi(); return (s: Sight) => { void sights.show(null); void api.start({ mode: 'navigate', to: endPoint(s) }); }; }
 
-function Card({ s, sights, seen, onBack }: { s: Sight; sights: SightsApi; seen: boolean; onBack: () => void }) {
-  const { api, tr, tx, area, fmt, lang } = useUi(), w = useWord(), go = useDriveTo(sights), ok = api.licensed(), head = useRef<HTMLHeadingElement>(null), [road, setRoad] = useState<{ d: number; t: number } | null | undefined>(undefined);
-  const at = lang === 'ar' ? 1 : lang === 'hi' ? 2 : 0, look = s.look[at] ?? '', other = lang === 'ar' ? s.name : s.ar;
-  // The card shows first, the route search follows.
-  useEffect(() => { head.current?.focus({ preventScroll: true }); const id = setTimeout(() => { const r = api.plan(null, endPoint(s), [], {})[0]; setRoad(r ? { d: r.length, t: r.time } : null); }, 60); return () => clearTimeout(id); }, [s.n]);
-  return <Sheet title="p_places" onBack={onBack} foot={<>{sights.canShow() && <Btn ic="camera" onClick={() => void sights.show(s.n)}>{w('show')}</Btn>}<Btn look="go" ic="play" disabled={!ok} onClick={() => go(s)}>{ok ? w('drive') : tr('needs_licence')}</Btn></>}>
-    <article class="sight-card">
-      <Photo s={s} big />
-      <div><h2 ref={head} tabIndex={-1}><span class="sr">{w('number', { n: s.n })}. </span>{nameIn(s, lang)}</h2>{other && <p lang={lang === 'ar' ? 'en' : 'ar'} dir={lang === 'ar' ? 'ltr' : 'rtl'} class="sight-other">{other}</p>}</div>
-      <p class={`sight-seen ${seen ? '' : 'sight-not'}`}><Icon n={seen ? 'flag' : 'pin'} size={20} /><span>{w(seen ? 'seen' : 'unseen')}</span></p>
-      {look && <p>{look}</p>}
-      <dl class="sight-facts">
-        <div><dt>{w('state')}</dt><dd><State s={s} /></dd></div><div><dt>{w('district')}</dt><dd>{area(s.district)}</dd></div>
-        {s.inside && <div><dt>{w('inside')}</dt><dd>{s.inside[at] || s.inside[0]}</dd></div>}
-        <div><dt>{w('route')}</dt><dd>{road === undefined ? tr('b_loading') : road ? w('routeV', { d: fmt.dist(road.d), t: fmt.time(road.t) }) : w('noRoute')}</dd></div>
-        {s.walk > 60 && <div><dt>{w('walk')}</dt><dd>{fmt.dist(s.walk)}</dd></div>}
-      </dl>
-      <details class="sight-src"><summary>{w('sources')}</summary><p><b>{w('srcPos')}</b> <span dir="auto">{tx(s.src)}</span></p><p><b>{w('state')}</b> <span dir="auto">{tx(s.status_src)}</span></p></details>
-    </article>
-  </Sheet>;
+function CardActs({ s, sights, onShow }: { s: Sight; sights: SightsApi; onShow: () => void }) {
+  const { api, tr } = useUi(), w = useWord(), go = useDriveTo(sights), ok = api.licensed();
+  return <>{ok ? <Btn look="go" ic="play" onClick={() => go(s)}>{w('drive')}</Btn> : <p class="show-short"><Icon n="lock" size={22} />{tr('needs_licence')}</p>}{sights.canShow() && <Btn ic="camera" onClick={onShow}>{w('show')}</Btn>}</>;
+}
+function Card({ s, seen, sum }: { s: Sight; seen: boolean; sum: string }) {
+  const { api, tr, tx, area, fmt, lang } = useUi(), w = useWord(), [road, setRoad] = useState<{ d: number; t: number } | null | undefined>(undefined), at = lang === 'ar' ? 1 : lang === 'hi' ? 2 : 0, look = s.look[at] ?? '', other = lang === 'ar' ? s.name : s.ar;
+  // The card shows first, the route search follows once the row stands still.
+  useEffect(() => { setRoad(undefined); const id = setTimeout(() => { const r = api.plan(null, endPoint(s), [], {})[0]; setRoad(r ? { d: r.length, t: r.time } : null); }, 350); return () => clearTimeout(id); }, [s.n]);
+  return <><header><h2><span class="sr">{w('number', { n: s.n })}. </span>{nameIn(s, lang)}</h2>{other && <small lang={lang === 'ar' ? 'en' : 'ar'} dir={lang === 'ar' ? 'ltr' : 'rtl'}>{other}</small>}</header>
+    <p class="sight-line">{area(s.district)} · {road === undefined ? tr('b_loading') : road ? w('routeV', { d: fmt.dist(road.d), t: fmt.time(road.t) }) : w('noRoute')}</p>
+    <p class={`sight-seen ${seen ? '' : 'sight-not'}`}><Icon n={seen ? 'flag' : 'pin'} size={20} /><span>{w(seen ? 'seen' : 'unseen')}</span></p>
+    {look && <p>{look}</p>}
+    <dl class="sight-facts"><div><dt>{w('state')}</dt><dd><State s={s} /></dd></div>{s.inside && <div><dt>{w('inside')}</dt><dd>{s.inside[at] || s.inside[0]}</dd></div>}{s.walk > 60 && <div><dt>{w('walk')}</dt><dd>{fmt.dist(s.walk)}</dd></div>}</dl>
+    <p class="show-note">{sum}. {w('line')} {w('how')}</p>
+    <details class="sight-src"><summary>{w('sources')}</summary><p><b>{w('srcPos')}</b> <span dir="auto">{tx(s.src)}</span></p><p><b>{w('state')}</b> <span dir="auto">{tx(s.status_src)}</span></p></details></>;
 }
 
 /** The real scene fills the screen and the camera circles the place. A plate at the bottom holds the controls. */

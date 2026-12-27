@@ -44,6 +44,13 @@ export function StoryPlate({ view, art = ART.story, face, onPlay, onPhone }: Sto
   </NowCard>;
 }
 
+/** Below the word Continue: what comes next, the day, and how far the story has come. */
+export function StoryNext({ view }: { view: StoryView }) {
+  const { lang, fmt, api } = useUi(), t = useWord(), name = useStore(api.profile).name, { beat: b, chapter } = view; if (!b) return null;
+  return <span class="story-next"><span class="story-goal" dir="auto">{say(b.goal, lang, name)}</span><span class="story-where"><span dir="auto">{[t('day', { n: fmt.num(b.day) }), chapter && say(chapter.title, lang, name)].filter(Boolean).join(' · ')}</span><Money aed={b.money} family={b.t === 'call' && b.from === 'family'} /></span>
+    <span class="lane-way" role="img" aria-label={`${t('progress')}: ${fmt.num(Math.round(view.progress * 100))}%`}>{Array.from({ length: 12 }, (_, i) => <i key={i} class={view.progress * 12 >= i + .5 ? 'on' : ''} />)}</span><Failed view={view} /></span>;
+}
+
 type Won = NonNullable<StoryView['won']>;
 /** What a part of the story brought, as short lines. */
 export function useWon() {

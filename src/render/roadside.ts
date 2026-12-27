@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import type { Brand, Station } from '../core/fuel';
+import { signBoards } from './boardPlan';
 import { decked, Side, walled, type Row } from '../core/roadside';
 import { gltfLoader } from './models/load';
 import type { Scene3 } from './scene';
@@ -13,7 +15,7 @@ const GROUP = 4;
 
 /** Draws the rails, barriers, fences and masts that src/core/roadside.ts lays out. One draw call for all shapes, one for the wire mesh. */
 export class Roadside {
-  readonly group = new THREE.Group(); ready = false; private batch!: Batch; private wire!: THREE.InstancedMesh; private bars!: THREE.InstancedMesh; private px = 1e9; private py = 0; private rev = -1; private dirty = true; private wait = 0;
+  readonly group = new THREE.Group(); ready = false; private batch!: Batch; private wire!: THREE.InstancedMesh; private bars!: THREE.InstancedMesh; private px = 1e9; private py = 0; private rev = -1; private dirty = true; private wait = 0; /** real names on the tall signs of petrol stations */ private names = new Map<string, THREE.Mesh>();
   constructor(private s: Scene3) { s.scene.add(this.group); s.onRebase.push(() => { this.dirty = true; }); }
 
   async load(base: string) {
@@ -35,6 +37,10 @@ export class Roadside {
     this.dirty = !this.place(x, y); this.px = x; this.py = y; if (this.dirty) this.wait = 6;
   }
 
+  private brand(f: Station, a: NonNullable<Station['sign']>, b: Brand) {
+    const key = `fuel ${f.x},${f.y},${a.x},${a.y}`; let m = this.names.get(key); if (!m) { m = this.s.boards.add(key, signBoards(b), a.x - 500, a.y - 500); this.names.set(key, m); this.group.add(m); }
+    this.s.p(a.x, a.y, a.z, m.position); m.rotation.y = a.h; m.updateMatrix(); return key;
+  }
   /** Returns false while roads are still being laid out: a few milliseconds a turn, the near ones first. */
   private place(x: number, y: number) {
     const s = this.s, w = s.world, k = Math.min(1.3, .45 + s.tier.props / 1000), far = Math.min(s.tier.radius, 1000 * k), B = this.batch, t0 = performance.now(); let done = true, wires = 0, bars = 0; B.begin();
@@ -50,12 +56,13 @@ export class Roadside {
       for (const r of v.rows) if (r.kind !== Side.TUBE) this.row(r, x, y, k, far * .75, put);
       for (const f of v.fence) for (let i = 3; i < f.length; i += 3) { const d = Math.hypot(f[i] - x, f[i + 1] - y); if (d > 190 * k) continue; const dx = f[i] - f[i - 3], dy = f[i + 1] - f[i - 2], l = Math.hypot(dx, dy), h = Math.atan2(dy, dx), p = Math.atan2(f[i + 2] - f[i - 1], l); put('fence', d, 26 * k, 1e9, this.mat(f[i - 3], f[i - 2], f[i - 1], h, p, l / 3)); if (wires < this.wire.instanceMatrix.count) this.wire.setMatrixAt(wires++, this.mat(f[i - 3], f[i - 2], f[i - 1] + .1, h, p, l, 1.8)); }
     }
-    for (const f of w.side.fuel.near(x, y, far)) {
+    const seen = new Set<string>(); for (const f of w.side.fuel.near(x, y, far)) {
       const d = Math.hypot(f.x - x, f.y - y); put('fuelRoof', d, 90 * k, 300 * k, this.mat(f.x, f.y, f.z, f.h, 0, f.long / 24, 1, f.wide / 16));
-      if (f.sign) { const q = Math.hypot(f.sign.x - x, f.sign.y - y); put('fuelSign', q, 110 * k, 260 * k, this.mat(f.sign.x, f.sign.y, f.sign.z, f.sign.h)); } if (d > 320 * k) continue;
+      if (f.sign) { const q = Math.hypot(f.sign.x - x, f.sign.y - y); put('fuelSign', q, 110 * k, 260 * k, this.mat(f.sign.x, f.sign.y, f.sign.z, f.sign.h)); if (f.brand && q < 260 * k) seen.add(this.brand(f, f.sign, f.brand)); } if (d > 320 * k) continue;
       for (const c of f.columns) put('fuelPost', d, 60 * k, 160 * k, this.mat(c[0], c[1], f.z, f.h)); for (const p of f.pumps) put('fuelPump', d, 55 * k, 150 * k, this.mat(p[0], p[1], f.z, f.h + Math.PI / 2));
-      for (let i = 0; i < 4 && d < 220 * k; i++) { const a = f.h + i * Math.PI / 2, r = (i & 1 ? f.long : f.wide) / 2; put('fuelName', d, 110 * k, 220 * k, this.mat(f.x + Math.sin(a) * r, f.y - Math.cos(a) * r, f.z, a)); }
+      for (let i = 0; i < 4 && !f.brand && d < 220 * k; i++) { const a = f.h + i * Math.PI / 2, r = (i & 1 ? f.long : f.wide) / 2; put('fuelName', d, 110 * k, 220 * k, this.mat(f.x + Math.sin(a) * r, f.y - Math.cos(a) * r, f.z, a)); }
     }
+    for (const [q, m] of this.names) if (!seen.has(q)) { this.group.remove(m); s.boards.drop(q); this.names.delete(q); }
     B.end(); this.bars.count = bars; this.bars.visible = bars > 0; this.bars.instanceMatrix.needsUpdate = true; this.wire.count = wires; this.wire.visible = wires > 0; this.wire.instanceMatrix.needsUpdate = true; return done;
   }
 

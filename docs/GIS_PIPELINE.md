@@ -15,6 +15,7 @@
 | `04e_clear_crossings.py` | Gives room to crossings where one road passes too low over another |
 | `05_build_tiles.py` | 4,900 tiles of 1 km |
 | `06_build_index.py` | Routing graph, names, places, districts, Salik gates, manifest |
+| `17_shops.py` | Real shops and names of houses on the walls of the tiles, search list. Run it after every build of the tiles |
 | `07_build_far.py`, `08_satellite.py` | Horizon ground and Sentinel-2 ground colour |
 | `09_reference_photos.py` | The photo catalogue. No photo ships |
 

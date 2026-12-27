@@ -192,3 +192,13 @@ Remove the names of sources that our tiles do not use. The Overture `sources` co
 - Recheck hosting plans. Free tiers may ban commercial use.
 - ODbL covers data only. It gives no right to brand names, logos, building designs or the RTA, Salik and Dubai Police marks. We did not research UAE rules on those. Get advice before release.
 - We did not research UAE rules on publishing map data. Get advice on that too.
+
+## Names of shops and houses
+
+The boards show names from Overture places and Overture buildings. A name in a data set under an open licence is still the name of a business.
+
+- The licence covers the data, not the trade mark. All names and trade marks stay with their owners. The game claims no link to any of them.
+- The game shows names in plain letters of its own font. A large chain gets one colour field near its known colour (`data/shop_chains.json`). There is no logo, no copied lettering and no mascot.
+- Real names on a street are common in films and games, but the rules differ by country, and the UAE protects trade marks by law. **Ask a lawyer before the game earns money, runs adverts or enters a store.**
+- An owner who does not want a name in the game can ask for it. Add the name to `DROP` in `pipeline/17_shops.py` and run the step again.
+- The sources of the places we read are Meta, Foursquare, Microsoft, AllThePlaces, Uberall, PinMeTo, OpenTravel and DAC. Foursquare data is under Apache 2.0 and asks for its notice. The credits page needs the line "Places: Overture Maps Foundation, Meta, Microsoft, Foursquare".

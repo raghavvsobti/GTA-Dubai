@@ -1,6 +1,7 @@
 /** Turns a car tree, from a GLB or from the builder, into the parts the game drives. The conventions are in vehicles.ts. */
 import * as THREE from 'three';
 import { glassMaterial, lampMaterial, paintMaterial, screenMaterial, trimMaterial } from './materials';
+import { plateMaterial } from './finish';
 import { screenTexture } from './textures';
 import { plateMaps } from '../plates';
 
@@ -34,7 +35,7 @@ export function assemble(root: THREE.Group, colour: string): CarModel {
   paint.material = paintMaterial(colour); paint.castShadow = true; (paint.material as THREE.Material).shadowSide = THREE.DoubleSide; /* the shell is open below, light must not pass between bumper and floor */ glass.material = glassMaterial(); glass.renderOrder = 5;
   for (const n of ['trim', 'cabin', 'steeringWheel', 'wiperBlade0', 'wiperBlade1', 'wheelFL', 'wheelFR', 'wheelRL', 'wheelRR']) { const m = get<THREE.Mesh>(n); m.material = n === 'cabin' || n === 'steeringWheel' ? inside : tm; m.castShadow = n === 'trim' || n.startsWith('wheel'); }
   const lights = Object.fromEntries(Object.entries(LAMPS).map(([k, [c, off]]) => { const m = get<THREE.Mesh>(k); m.material = lampMaterial(c, off); return [k, [m]]; })) as unknown as CarModel['lights'];
-  { const p = plateMaps(u.plate); get<THREE.Mesh>('plates').material = new THREE.MeshPhysicalMaterial({ map: p?.map ?? null, bumpMap: p?.bump ?? null, bumpScale: 1.6, roughness: 0.42, clearcoat: 0.5, clearcoatRoughness: 0.2 }); }
+  { const p = plateMaps(u.plate); get<THREE.Mesh>('plates').material = plateMaterial(p?.map ?? null, p?.bump ?? null); }
   const s = screenTexture(u.fast ? 320 : 240); get<THREE.Mesh>('screens').material = screenMaterial(s?.texture ?? null, s?.middle ?? null); interior.userData.screens = s;
   const mirrors = { left: get<THREE.Mesh>('mirrorLeft'), right: get<THREE.Mesh>('mirrorRight'), centre: get<THREE.Mesh>('mirrorCentre') }; for (const m of Object.values(mirrors)) m.material = new THREE.MeshStandardMaterial({ color: 0xcfd6db, metalness: 1, roughness: 0.03 });
   seatMirror(mirrors.centre, get<THREE.Mesh>('cabin'));

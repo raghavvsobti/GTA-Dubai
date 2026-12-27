@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { Mode, PlacePoint } from '../../game/api';
+import { gapOf } from '../../game/shops';
 import type { Route, RouteOptions } from '../../core/graph';
 import { useSize, useStore, useUi } from '../ctx';
 import { Icon } from '../icons';
@@ -8,6 +9,7 @@ import { useCoverage } from '../map/coverage';
 import type { Pin } from '../map/view';
 import { Btn, Credit, Empty, Seg } from '../parts';
 import { Briefing } from './Briefing';
+import { fw } from '../../game/fun/words';
 
 type Slot = 'from' | 'to' | 'stop';
 const TRIP_MODES = ['navigate', 'memory', 'assessment'] as const;
@@ -15,9 +17,9 @@ const samePlace = (a: PlacePoint, b: PlacePoint) => a.x === b.x && a.y === b.y;
 
 export const usePlaceName = () => useUi().place;
 
-function PlaceList({ items, onPick, onRemove }: { items: PlacePoint[]; onPick: (p: PlacePoint) => void; onRemove?: (p: PlacePoint) => void }) {
-  const name = usePlaceName(), { tr, area } = useUi();
-  return <ul class="places">{items.map(p => <li key={`${p.x},${p.y},${p.name}`}><button class="place" onClick={() => onPick(p)}><Icon n="pin" size={20} /><span><b>{name(p)}</b>{p.district && <small>{area(p.district)}</small>}</span></button>{onRemove && <button class="tool" aria-label={tr('remove')} onClick={() => onRemove(p)}><Icon n="close" size={18} /></button>}</li>)}</ul>;
+function PlaceList({ items, far, onPick, onRemove }: { items: PlacePoint[]; /** shows how far a shop is */ far?: boolean; onPick: (p: PlacePoint) => void; onRemove?: (p: PlacePoint) => void }) {
+  const name = usePlaceName(), { tr, area, fmt } = useUi();
+  return <ul class="places">{items.map(p => <li key={`${p.x},${p.y},${p.name}`}><button class="place" onClick={() => onPick(p)}><Icon n="pin" size={20} /><span><b>{name(p)}</b>{p.district && <small>{area(p.district)}{far && gapOf(p) !== undefined && ` · ${fmt.dist(gapOf(p)!)}`}</small>}</span></button>{onRemove && <button class="tool" aria-label={tr('remove')} onClick={() => onRemove(p)}><Icon n="close" size={18} /></button>}</li>)}</ul>;
 }
 
 /** What the map knows, district by district, and how it was checked. */
@@ -31,7 +33,7 @@ function Coverage() {
 }
 
 export function MapScreen() {
-  const { api, tr, tx, area, fmt, back, tab, toast, open } = useUi(), profile = useStore(api.profile), name = usePlaceName();
+  const { api, tr, tx, area, fmt, back, tab, toast, open, lang } = useUi(), profile = useStore(api.profile), name = usePlaceName();
   const [from, setFrom] = useState<PlacePoint | null>(null), [to, setTo] = useState<PlacePoint | null>(null), [via, setVia] = useState<PlacePoint[]>([]), [picked, setPicked] = useState<PlacePoint | null>(null);
   const [slot, setSlot] = useState<Slot>('to'), [q, setQ] = useState(''), [list, setList] = useState<'recent' | 'saved'>('recent'), [opt, setOpt] = useState<RouteOptions>({});
   const [routes, setRoutes] = useState<Route[] | null>(null), [sel, setSel] = useState(0), [mode, setMode] = useState<Mode>('navigate'), [cover, setCover] = useState(false), [naming, setNaming] = useState<string | null>(null), [brief, setBrief] = useState(false), [busy, setBusy] = useState(false);
@@ -47,7 +49,9 @@ export function MapScreen() {
   const place = (p: PlacePoint, s: Slot) => { setPicked(null); setQ(''); if (s === 'from') setFrom(p); else if (s === 'to') setTo(p); else setVia([...via, p]); setSlot('to'); };
   const route = routes?.[sel], car = { x: api.hud.x, y: api.hud.y };
   const lines = useMemo(() => (routes ?? []).map((r, i) => ({ line: r.line, main: i === sel })), [routes, sel]);
+  const todo = useMemo(() => api.fun.pins(), []), near = picked && todo.map(p => ({ p, d: Math.hypot(p.x - picked.x, p.y - picked.y) })).filter(q => q.d < 150).sort((a, b) => a.d - b.d)[0]?.p;
   const pins = useMemo<Pin[]>(() => [
+    ...todo.map((p): Pin => ({ x: p.x, y: p.y, kind: 'job', text: p.kind })),
     from ? { ...from, kind: 'from' } : { ...car, kind: 'car', heading: api.hud.heading }, ...via.map((p, i): Pin => ({ ...p, kind: 'stop', text: String(i + 1) })), ...(to ? [{ ...to, kind: 'to' } as Pin] : []), ...(picked ? [{ ...picked, kind: 'place', active: true } as Pin] : []),
   ], [from, to, via, picked]);
   const focus = route ? route.line : picked ? [picked.x, picked.y] : to ? [to.x, to.y] : [car.x - 5000, car.y - 3500, car.x + 5000, car.y + 3500];
@@ -66,12 +70,12 @@ export function MapScreen() {
       <header class="sheet-sign"><button class="sign-back" aria-label={tr('back')} data-back onClick={back}><Icon n="back" flip /></button><h1>{tr('map')}</h1></header>
       <div class="sheet-body">
         {cover ? <Coverage /> : picked ? <div class="picked"><h2>{name(picked)}</h2>{picked.district && <p>{area(picked.district)}</p>}
-          <div class="stack"><Btn look="go" ic="flag" onClick={() => place(picked, 'to')}>{tr('set_to')}</Btn><Btn ic="free" onClick={() => void api.startFree(picked)}>{tr(api.hud.travel ? 'x_jump' : 'drive_from_here')}</Btn><Btn ic="locate" onClick={() => place(picked, 'from')}>{tr('set_from')}</Btn>{to && <Btn ic="plus" onClick={() => place(picked, 'stop')}>{tr('add_stop')}</Btn>}<Btn ic="star" onClick={() => { api.savePlace(picked); toast(tr('place_saved')); }}>{tr('save_place')}</Btn><Btn look="quiet" onClick={() => setPicked(null)}>{tr('cancel')}</Btn></div>
+          {near && <><p dir="auto"><b>{near.title}</b></p><div class="stack"><Btn look="go" ic="play" onClick={() => { api.resume(); api.fun.start(near.id); }}>{fw('start', lang)}</Btn></div></>}<div class="stack"><Btn look="go" ic="flag" onClick={() => place(picked, 'to')}>{tr('set_to')}</Btn><Btn ic="free" onClick={() => void api.startFree(picked)}>{tr(api.hud.travel ? 'x_jump' : 'drive_from_here')}</Btn><Btn ic="locate" onClick={() => place(picked, 'from')}>{tr('set_from')}</Btn>{to && <Btn ic="plus" onClick={() => place(picked, 'stop')}>{tr('add_stop')}</Btn>}<Btn ic="star" onClick={() => { api.savePlace(picked); toast(tr('place_saved')); }}>{tr('save_place')}</Btn><Btn look="quiet" onClick={() => setPicked(null)}>{tr('cancel')}</Btn></div>
         </div> : <>
           {(to || from) && <div class="stops">{point(tr('from'), from, 'from', () => setFrom(null))}{via.map((v, i) => <div key={i}>{point(tr('stop_n', { n: i + 1 }), v, 'stop', () => setVia(via.filter(x => !samePlace(x, v))))}</div>)}{to && point(tr('to'), to, 'to', () => setTo(null))}</div>}
           {(!to || slot !== 'to') && <>
             <label class="search"><Icon n="search" size={20} /><input type="search" placeholder={slot === 'from' ? tr('from') : tr('search_ph')} aria-label={tr('search_ph')} value={q} onInput={e => setQ(e.currentTarget.value)} /></label>
-            {q.trim().length > 1 ? results.length ? <PlaceList items={results} onPick={p => place(p, slot)} /> : <Empty ic="search">{tr('no_results', { q })}</Empty>
+            {q.trim().length > 1 ? results.length ? <PlaceList far items={results} onPick={p => place(p, slot)} /> : <Empty ic="search">{tr('no_results', { q })}</Empty>
               : <><p class="hint">{tr('pick_dest')}</p><Seg label={tr('saved')} value={list} onPick={setList} items={[{ id: 'recent', label: tr('recent') }, { id: 'saved', label: tr('saved') }]} />
                 {(list === 'saved' ? profile.saved : profile.recent).length ? <PlaceList items={list === 'saved' ? profile.saved : profile.recent} onPick={p => place(p, slot)} /> : list === 'saved' && <Empty ic="star">{tr('no_saved')}</Empty>}</>}
           </>}

@@ -35,12 +35,12 @@ jobs:
       - run: npm ci
       - run: npm test
 
-  # Two halves side by side: a slow machine took over 40 minutes for all of it. The second half takes every part the first one does not name.
+  # Three parts side by side: a slow machine took over 40 minutes for two of them. The last one takes every part the others do not name.
   browser:
     needs: web
     strategy:
       fail-fast: false
-      matrix: { include: [{ half: a, parts: '--only start,short,mission,explore' }, { half: b, parts: '--skip start,short,mission,explore' }] }
+      matrix: { include: [{ half: a, parts: '--only start,short,mission,explore' }, { half: b, parts: '--only story' }, { half: c, parts: '--skip start,short,mission,explore,story' }] }
     runs-on: ubuntu-latest
     timeout-minutes: 55
     steps:
@@ -177,8 +177,9 @@ jobs:
       - name: Allow the emulator to use KVM
         run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - name: Start the app on an emulator
+        # The emulator has two graphics drivers without a graphics chip. The older one, swiftshader_indirect, ends the whole emulator at the start of a drive: with 0.6.0 in every try, with 0.5.0 in one of three. With the newer one the drive starts.
         uses: reactivecircus/android-emulator-runner@v2
-        with: { api-level: 34, arch: x86_64, target: google_apis, profile: pixel_7, cores: 4, ram-size: 4096M, heap-size: 512M, disable-animations: true, emulator-options: '-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim', script: bash tests/e2e/android.sh }
+        with: { api-level: 34, arch: x86_64, target: google_apis, profile: pixel_7, cores: 4, ram-size: 4096M, heap-size: 512M, disable-animations: true, emulator-options: '-no-window -gpu swangle_indirect -noaudio -no-boot-anim', script: bash tests/e2e/android.sh }
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: android-smoke, path: android-smoke, if-no-files-found: ignore }

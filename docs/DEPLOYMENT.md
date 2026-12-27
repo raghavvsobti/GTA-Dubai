@@ -11,7 +11,7 @@ A platform counts as **tested** only when its packaged build started and drove t
 | Linux x64 | AppImage | yes | Tested: starts and drives | no |
 | Windows x64 | installer and zip | yes | Tested: starts and drives | no |
 | macOS, Apple chip | dmg and zip, unsigned | yes | Tested: starts and drives. Intel Macs are not tested | no |
-| Android | debug APK, unsigned AAB | yes | Tested on an Android 14 emulator: starts and drives | no |
+| Android | debug APK, unsigned AAB | yes | Tested on an Android 14 emulator: starts and drives. Not tested on a real phone | no |
 | iOS and iPadOS | simulator app | yes | **Start screen only.** The app installs, opens and shows its start screen on an iPhone 17 Pro simulator. No test has driven a car on iOS yet | no |
 | Web, Safari and Firefox | same files | yes | not tested | no |
 

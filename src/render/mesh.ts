@@ -9,21 +9,24 @@ import { isCanopy } from '../core/fuel';
 import { paints } from '../core/mesh-paint';
 import { deckAt, sandy, TUBE, tubeWall } from '../core/roadside';
 import { grown } from '../core/tapers';
+import { LOWEST, type Stretch } from '../core/fronts';
+import { BoardPlan, frontOf, type Boards } from './boardPlan';
+import { Dresser, fr, hasBalcony, jutBays, look, oldHouses, mixN, shopKind, stepped, trimOf, wallsOf, type Jut, type Look, type Parts, type Wall } from './grammar';
 
 /** Plain buffers. Built in a worker, uploaded on the main thread. x east, y up, z south, relative to the tile corner. */
 export interface Geo { pos: Float32Array; nor?: Float32Array; idx: Uint32Array; attrs: Record<string, { size: number; data: Float32Array }>; box: [number, number, number, number, number, number] }
-export interface TileMeshes { ground: Geo | null; water: Geo | null; road: Geo | null; walk: Geo | null; wall: Geo | null; decal: Geo | null; buildings: Geo[]; balconies: Balconies[]; splat: ImageBitmap | null }
+export interface TileMeshes { ground: Geo | null; water: Geo | null; road: Geo | null; walk: Geo | null; wall: Geo | null; decal: Geo | null; buildings: Geo[]; balconies: Balconies[]; /** real names, see boardPlan.ts */ boards: Boards | null; /** what stands out of the walls, see grammar.ts */ parts: Parts[]; splat: ImageBitmap | null }
 /** Balconies of one 250 m cell as instances: matrix, colour, railing type. */
 export interface Balconies { x: number; y: number; z: number; r: number; m: Float32Array; c: Float32Array; t: Float32Array }
 
 const KERB = .15;
 
 class Builder {
-  p: number[] = []; n: number[] = []; i: number[] = []; a: Record<string, number[]> = {};
-  constructor(private spec: Record<string, number>, private normals = true) { for (const k in spec) this.a[k] = []; }
+  p: number[] = []; n: number[] = []; i: number[] = []; a: Record<string, number[]> = {}; private l: [string, number[]][] = [];
+  constructor(private spec: Record<string, number>, private normals = true) { for (const k in spec) this.l.push([k, this.a[k] = []]); }
   get count() { return this.p.length / 3; }
   v(x: number, y: number, z: number, nx: number, ny: number, nz: number, at: Record<string, number[]>) {
-    this.p.push(x, y, z); if (this.normals) this.n.push(nx, ny, nz); for (const k in this.spec) this.a[k].push(...at[k]); return this.count - 1;
+    this.p.push(x, y, z); if (this.normals) this.n.push(nx, ny, nz); for (let i = 0; i < this.l.length; i++) { const q = this.l[i], d = at[q[0]], o = q[1]; if (d.length === 4) o.push(d[0], d[1], d[2], d[3]); else if (d.length === 3) o.push(d[0], d[1], d[2]); else o.push(...d); } return this.count - 1;
   }
   quad(a: number, b: number, c: number, d: number) { this.i.push(a, b, c, a, c, d); }
   done(): Geo | null {
@@ -128,7 +131,7 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
     const tA = begins(e, 0, e.trimA), tB = begins(e, 1, e.trimB);
     const [la, lb] = ends(e), lit = lampKind(e) < 2 ? (e.id * 7 % 20) + 6 + 32 * la + 128 * lb + (e.cls <= 4 ? 512 : 0) : -1; /* place of the first lamp, the light at both ends, and 38 m from lamp to lamp instead of 42 as in pipeline/05_build_tiles.py */
     const zAt = (q: Station, lat: number) => { const c = terrainAt(t, q.x, q.y), w = Math.min(1, Math.abs(q.o) / .5), x = q.x + q.ty * lat, y = q.y - q.tx * lat; return (w >= 1 ? c : c * w + terrainAt(t, x, y) * (1 - w)) + q.o + lift; };
-    const paint = paints(e) ? 1 : 0, flags = (e.flags & EF.ONEWAY ? 1 : 0) + (paint ? 2 : 0) + (unp ? 4 : 0) + (e.cls <= 1 ? 8 : 0) + (sigEdge.has(e.id + '_1') ? 16 : 0) + (sigEdge.has(e.id + '_-1') ? 32 : 0) + (e.flags & EF.TUNNEL ? 64 : 0) + (e.cls >= 8 ? 128 : 0) + besides(e, st), /* closes the seam to the next tube */ seam = Math.floor(flags / 256) % 2 ? .8 : 0;
+    const paint = paints(e) ? 1 : 0, flags = (e.flags & EF.ONEWAY ? 1 : 0) + (paint ? 2 : 0) + (unp ? 4 : 0) + (e.cls <= 1 ? 8 : 0) + (sigEdge.has(e.id + '_1') ? 16 : 0) + (sigEdge.has(e.id + '_-1') ? 32 : 0) + (e.flags & EF.TUNNEL ? 64 : 0) + (e.cls >= 8 ? 128 : 0) + besides(e, st) + /* a deck in the air: steel joints across it */ (e.flags & EF.BRIDGE && Math.min(...e.o) > 2 ? 1024 : 0), /* closes the seam to the next tube */ seam = Math.floor(flags / 256) % 2 ? .8 : 0;
     // Pieces of a motorway reach under each other at a joint, where their ends are not quite parallel.
     if (e.cls < 2 && st.length > 1) for (const [q, d] of [[st[0], -.4], [st[st.length - 1], .4]] as const) if (!(d < 0 ? e.trimA : e.trimB)) { const r = { ...q, x: q.x + q.tx * d, y: q.y + q.ty * d, s: q.s + d }; under.add(r); if (d < 0) st.unshift(r); else st.push(r); }
     // Where the road opens on the right it needs a seam in the middle, because the shader reads the width of each side.
@@ -278,9 +281,11 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
       for (let i = 0; i < r.length; i += 2) { let a = i, c = (i + 2) % r.length; if (!ccw) [a, c] = [c, a];
         const x0 = r[a], y0 = r[a + 1], x1 = r[c], y1 = r[c + 1]; for (const [u, w] of lanes.free(x0, y0, x1, y1)) face(x0 + (x1 - x0) * u, y0 + (y1 - y0) * u, x0 + (x1 - x0) * w, y0 + (y1 - y0) * w, lift); } }
   };
-  const face = (x0: number, y0: number, x1: number, y1: number, lift: number) => { const d = norm(x1 - x0, y1 - y0), z0 = H.at(x0, y0), z1 = H.at(x1, y1), v = walk.count, at = { aKind: [3] }; walk.v(x0, z0 - .1, -y0, d[1], 0, d[0], at); walk.v(x1, z1 - .1, -y1, d[1], 0, d[0], at); walk.v(x1, z1 + lift, -y1, d[1], 0, d[0], at); walk.v(x0, z0 + lift, -y0, d[1], 0, d[0], at); walk.quad(v, v + 1, v + 2, v + 3);
-    // A row of darker stones on top, so that two floors never meet in a bare line.
-    const n = [-d[1] * .17, d[0] * .17], top = { aKind: [6] }, w = walk.count; walk.v(x0, z0 + lift + .012, -y0, 0, 1, 0, top); walk.v(x1, z1 + lift + .012, -y1, 0, 1, 0, top); walk.v(x1 + n[0], z1 + lift + .012, -y1 - n[1], 0, 1, 0, top); walk.v(x0 + n[0], z0 + lift + .012, -y0 - n[1], 0, 1, 0, top); walk.quad(w, w + 1, w + 2, w + 3); };
+  /** A kerb stone: the painted face, a round edge that catches the light, and the painted top. The normals of the top lean outwards a little, so the shader knows which way the row runs. */
+  const face = (x0: number, y0: number, x1: number, y1: number, lift: number) => { const d = norm(x1 - x0, y1 - y0), z0 = H.at(x0, y0), z1 = H.at(x1, y1), up = lift + .012, nx = d[1], nz = d[0], at = { aKind: [3] }, top = { aKind: [6] };
+    const row = (inn: number, z: number, o: number, u: number, a: { aKind: number[] }) => { const X = -d[1] * inn, Y = d[0] * inn; walk.v(x0 + X, z0 + z, -y0 - Y, nx * o, u, nz * o, a); walk.v(x1 + X, z1 + z, -y1 - Y, nx * o, u, nz * o, a); };
+    const v = walk.count, quad = (k: number) => walk.quad(v + k, v + k + 1, v + k + 3, v + k + 2); if (detail < 1) { row(0, -.1, 1, 0, at); row(0, up, 1, 0, at); row(0, up, .2, .98, top); row(.17, up, .2, .98, top); quad(0); quad(4); return; }
+    /* one sloping side whose normals turn from the face to the top looks round */ row(0, -.1, 1, 0, at); row(0, up - .025, 1, 0, at); row(0, up - .025, 1, 0, top); row(.025, up, .2, .98, top); row(.17, up, .2, .98, top); quad(0); quad(4); quad(6); };
   for (const f of t.fillets) slab(f, 2, .012, false);
   /** Paving laid on the ground of one outline, in cells that follow the terrain. */
   const stone = (r: Float32Array) => {
@@ -291,6 +296,9 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
       for (let k = 0; k < tri.length; k += 3) { const [a, c, d] = [tri[k], tri[k + 1], tri[k + 2]], cr = (p[c * 2] - p[a * 2]) * (p[d * 2 + 1] - p[a * 2 + 1]) - (p[d * 2] - p[a * 2]) * (p[c * 2 + 1] - p[a * 2 + 1]); if (cr > 0) walk.i.push(b + a, b + c, b + d); else walk.i.push(b + a, b + d, b + c); } } }
   };
   for (const s of t.sidewalks) slab(s, 0, KERB, true);
+  // Ribbed yellow slabs in the pavement where a marked crossing begins. Only where the map has pavement at all four corners.
+  if (detail > 0) for (const c of t.crossings) { const e = t.edges.find(q => q.id === c.edge); if (!e || c.kind === 'unmarked' || e.cls > 7 || c.s < 2.5 || c.s > e.len - 2.5) continue; let i = 1; while (i < e.s.length - 1 && e.s[i] < c.s) i++; const l = e.s[i] - e.s[i - 1] || 1, dx = (e.x[i] - e.x[i - 1]) / l, dy = (e.y[i] - e.y[i - 1]) / l, X = e.x[i - 1] + dx * (c.s - e.s[i - 1]) - t.ox, Y = e.y[i - 1] + dy * (c.s - e.s[i - 1]) - t.oy; if (Math.abs(e.o[i]) > .3) continue; const R = e.hw + 6, close = t.sidewalks.filter(r => { const q = r[0]; let l = 1e9, h = -1e9, b = 1e9, u = -1e9; for (let k = 0; k < q.length; k += 2) { l = Math.min(l, q[k]); h = Math.max(h, q[k]); b = Math.min(b, q[k + 1]); u = Math.max(u, q[k + 1]); } return l < X + R && h > X - R && b < Y + R && u > Y - R; }); if (!close.length) continue;
+    for (const side of [1, -1]) for (let off = e.hw + .1; off < e.hw + 3; off += .15) { const P = [[off, -1.6], [off + .64, -1.6], [off + .64, 1.6], [off, 1.6]].map(([a, b]) => [X + dy * a * side + dx * b, Y - dx * a * side + dy * b]), on = close.some(r => P.every(([x, y]) => inPoly(r[0], x, y) && !r.slice(1).some(h => inPoly(h, x, y)))); if (!on) continue; const v = walk.count; for (const [x, y] of P) walk.v(x, H.at(x, y) + KERB + .016, -y, dx, 1, -dy, { aKind: [7] }); side > 0 ? walk.quad(v, v + 1, v + 2, v + 3) : walk.quad(v + 1, v, v + 3, v + 2); break; } }
   if (detail > 0) for (const g of t.ground) if (g.k === 3 && STONE.some(([, x, y]) => x > t.ox && y > t.oy && x < t.ox + 1000 && y < t.oy + 1000 && inPoly(g.rings[0], x - t.ox, y - t.oy))) stone(g.rings[0]);
   for (const m of t.medians) slab(m, 1, KERB, true);
 
@@ -311,7 +319,7 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
   fixWinding(water);
 
   // Buildings, split in four for culling
-  const B = [0, 1, 2, 3].map(() => new Builder({ aFace: 4, aB: 4, aRoof: 3 })), out = new BalconyList(t);
+  const B = [0, 1, 2, 3].map(() => new Builder({ aFace: 4, aB: 4, aRoof: 3 })), out = new BalconyList(t), kit = new Dresser(t), boards = new BoardPlan(t, kit, detail > 0 ? 48 : 28);
   const lin = (v: number) => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
   /** Mean measured colour over the footprint. Zero means not measured, the shader then picks a common roof colour. */
   const roofOf = (r: Float32Array): number[] => {
@@ -328,8 +336,10 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
   };
   /** Height of the wall above the roof. Mosques, warehouses, sheds and small huts have none. bare: something stands on this roof. */
   const parapet = (r: Float32Array, kind: number, hgt: number, bare: boolean) => { if (detail < 1 || bare || hgt < 3 || kind === 3 || kind === 5 || kind === 10) return 0; const a = Math.abs(area2(r)) / 2; return a < 45 ? 0 : hgt > 60 ? 1.5 : .95; };
-  const extrude = (b: Builder, rings: Float32Array[], z0: number, z1: number, kind: number, seed: number, roof: number, rh: number, inferred: number, bare = false, gate?: Gate, under = false) => {
-    const hgt = z1 - z0, para = roof && rh > .2 ? 0 : parapet(rings[0], kind, hgt, bare), zt = z1 + para, aRoof = roofOf(rings[0]), bal = detail > 0 ? balconies(kind, seed / 65536, hgt) : null;
+  const extrude = (b: Builder, rings: Float32Array[], z0: number, z1: number, kind: number, seed: number, roof: number, rh: number, inferred: number, bare = false, gate?: Gate, under = false, /** one step of a tower that gets narrower: from where it starts, and the height of the whole */ step?: { from: number; H: number }) => {
+    const hgt = step?.H ?? z1 - z0, foot = step?.from ?? z0 - (under ? 0 : 1), para = roof && rh > .2 ? 0 : parapet(rings[0], kind, hgt, bare), zt = z1 + para, aRoof = roofOf(rings[0]), real = boards.F && !under && !bare && inferred % 4 < 2 && !(step && step.from > z0) && hgt >= LOWEST && !NO_SHOPS.has(kind), bal = detail > 0 ? balconies(kind, seed / 65536, hgt, inferred % 4 < 2, Math.floor(inferred / 64) - 1) : null;
+    let front: Wall[] = [], style: Look | null = null;
+    if (detail > 0 && !gate && !under && !(roof && rh > .2) && hgt > 2.6) { style = look(kind, seed / 65536, hgt, inferred % 4 < 2, inferred % 32 > 15, Math.floor(inferred / 64) - 1); front = wallsOf(rings[0], area2(rings[0]) > 0); for (const w of front) w.tight = out.tight(w.x0, w.y0, w.dx, w.dy, w.L); if (real) for (const w of front) w.hold = boards.hold(style, w, boards.on(w.x0, w.y0, w.x0 + w.dx * w.L, w.y0 + w.dy * w.L, w.L)); if (!step && inferred % 4 < 2) kit.jut(style, front, z0, zt); kit.house(style, front, z0, zt, para, Math.abs(area2(rings[0])) / 2, foot); }
     for (let ri = 0; ri < rings.length; ri++) {
       const r = rings[ri], ccw = area2(r) > 0 === (ri === 0); let u = 0;
       for (let i = 0; i < r.length; i += 2) {
@@ -339,8 +349,13 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
         // 4 and 8 mark a sharp outer corner at the start and at the end of the wall. The shader gives it a bevel.
         const turn = (i: number, q: number, s: number) => { const dx = (r[q] - r[i]) * s, dy = (r[q + 1] - r[i + 1]) * s, k = Math.hypot(dx, dy) || 1; return (dy / k * nx + dx / k * nz) < .9 && (dx * nx - dy * nz) * s < 0; }, N = r.length, w = ccw ? 2 : N - 2, mark = detail > 0 ? inferred + (turn(a, (a + N - w) % N, -1) ? 4 : 0) + (turn(c, (c + w) % N, 1) ? 8 : 0) : inferred;
         const V = (x: number, y: number, z: number, U: number) => b.v(x, z, -y, nx, 0, nz, { aFace: [U, z - z0, l, hgt], aB: [kind, seed / 65536, mark, 0], aRoof });
-        const cut = !!gate && holes(b, gate, x0, y0, x1, y1, l, z0 - (under ? 0 : 1), zt, z1, V); if (!cut) { V(x0, y0, z0 - (under ? 0 : 1), 0); V(x1, y1, z0 - (under ? 0 : 1), l); V(x1, y1, zt, l); V(x0, y0, zt, 0); b.quad(v, v + 1, v + 2, v + 3); } if (para && l > .5 && !(cut && gate!.cut)) coping(b, r, a, c, ccw, nx, nz, l, zt, z1, hgt, kind, seed, inferred, aRoof); u += l; if (bal && !gate) out.wall(bal, x0, y0, x1, y1, l, z0, hgt, inferred % 4 < 2);
+        const cut = !!gate && holes(b, gate, x0, y0, x1, y1, l, foot, zt, z1, V), shop = real && !ri ? boards.on(x0, y0, x1, y1, l, gate) : [], here = shop.length ? front.find(w => Math.abs(w.x0 - x0) + Math.abs(w.y0 - y0) < .1) ?? { x0, y0, dx: nz, dy: nx, L: l, ta: 0, tb: 0, ca: false, cb: false } : null; if (here) boards.wall(style, here, shop, z0, z1, here === front.reduce((a, w) => w.L > a.L ? w : a, front[0] ?? here)); if (!cut && shop.some(s => !s.f.type)) shopFronts(shop, l, hgt > 8 && hgt < 70 && l > 7 && shopKind(kind), (u, z, w) => b.v(x0 + (x1 - x0) * u / l, z, -y0 - (y1 - y0) * u / l, nx, 0, nz, { aFace: [u, z - z0, l, hgt], aB: [kind, seed / 65536, mark, w], aRoof }), (v: number) => b.quad(v, v + 1, v + 2, v + 3), foot, z0 + SHOP_TOP, zt); else if (!cut) { V(x0, y0, foot, 0); V(x1, y1, foot, l); V(x1, y1, zt, l); V(x0, y0, zt, 0); b.quad(v, v + 1, v + 2, v + 3); } if (para && l > .5 && !(cut && gate!.cut)) coping(b, r, a, c, ccw, nx, nz, l, zt, z1, hgt, kind, seed, inferred, aRoof); u += l; if (bal && !gate && !(step && step.from > z0)) out.wall(bal, x0, y0, x1, y1, l, z0, z1 - z0, inferred % 4 < 2, ri ? undefined : front.find(w => w.juts && Math.abs(w.x0 - x0) + Math.abs(w.y0 - y0) < .1)?.juts, !!here && !!style && boards.hold(style, here, shop) > 0);
       }
+    }
+    // Pieces of the upper storeys that stand forward: front and both cheeks with the windows of the wall behind them.
+    for (const w of front) for (const j of w.juts ?? []) {
+      const nx = w.dy, ny = -w.dx, top = j.top + .02, at = (u: number, o: number): [number, number] => [w.x0 + w.dx * u + nx * o, w.y0 + w.dy * u + ny * o], face = (a: [number, number], c: [number, number], U0: number, U1: number, L: number) => { const k = Math.hypot(c[0] - a[0], c[1] - a[1]), mx = (c[1] - a[1]) / k, my = -(c[0] - a[0]) / k, v = b.count, V = (p: [number, number], z: number, U: number) => b.v(p[0], z, -p[1], mx, 0, -my, { aFace: [U, z - z0, L, hgt], aB: [kind, seed / 65536, inferred + 32, 0], aRoof }); V(a, j.z, U0); V(c, j.z, U1); V(c, top, U1); V(a, top, U0); b.quad(v, v + 1, v + 2, v + 3); };
+      face(at(j.a, j.d), at(j.b, j.d), j.a, j.b, w.L); face(at(j.a, 0), at(j.a, j.d), 0, j.d, j.d); face(at(j.b, j.d), at(j.b, 0), 0, j.d, j.d);
     }
     if (gate && !under) lining(rings, gate, z0, gate.cut ? (x, y, z, nx, ny, s, l) => b.v(x, z, -y, nx, 0, -ny, { aFace: [s, z - z0, l, hgt], aB: [kind, seed / 65536, inferred, 0], aRoof }) : null, b, z1); if (under) lidOf(rings, z0, 1.9);
     const o0 = rings[0];
@@ -385,46 +400,54 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
       p = q; was = ok; } } }
   };
   const q4 = (x: number, y: number) => B[(x > 500 ? 1 : 0) + (y > 500 ? 2 : 0)];
+  const old = oldHouses(t);
+  /** Letters on the highest storey. top: its outline, which may be smaller than that on the ground. */
+  const crown = (r: Float32Array, top: Float32Array, z: number) => { const s = area2(r) > 0; for (let i = 0; i < r.length; i += 2) { const j = (i + 2) % r.length, [a, c] = s ? [i, j] : [j, i]; if (Math.hypot(r[c] - r[a], r[c + 1] - r[a + 1]) > 5) boards.crown(wallsOf(top, area2(top) > 0), r[a], r[a + 1], r[c], r[c + 1], z); } };
   for (const b of t.buildings) {
     if (b.kind === 9 || b.flags & 4) continue;
     if (detail < 1 && b.h < 6 && (b.maxx - b.minx) * (b.maxy - b.miny) < 120) continue;
     if (b.kind === 11 && detail >= 1 && isCanopy(t.ox + (b.minx + b.maxx) / 2, t.oy + (b.miny + b.maxy) / 2)) continue; // src/render/roadside.ts draws it
-    const g = baseOf(b, t); extrude(q4(b.minx, b.miny), b.rings, g + b.mh, g + b.h, b.kind, b.seed, 0, 0, (b.flags & 1) + (b.mh > 1.5 ? 2 : 0), b.kind === 11, b.kind === 11 ? undefined : b.gate, b.kind === 11);
+    const g = baseOf(b, t), steps = detail > 0 ? stepped(b) : null; if (boards.F && b.h > 20 && b.mh <= 1.5 && b.kind < 9) crown(b.rings[0], steps ? steps[steps.length - 1].ring : b.rings[0], g + b.h);
+    if (steps) { for (const q of steps) extrude(q4(b.minx, b.miny), [q.ring], g, g + q.top, b.kind, b.seed, 0, 0, (b.flags & 1) + 64 * ((b.paint ?? -1) + 1), false, undefined, false, { from: q.from ? g + q.from : g - 1, H: b.h }); continue; }
+    extrude(q4(b.minx, b.miny), b.rings, g + b.mh, g + b.h, b.kind, b.seed, 0, 0, (b.flags & 1) + (b.mh > 1.5 ? 2 : 0) + (old.has(b) ? 16 : 0) + 64 * ((b.paint ?? -1) + 1), b.kind === 11, b.kind === 11 ? undefined : b.gate, b.kind === 11);
     if (b.posts) for (let i = 0; i < b.posts.length; i += 2) { const x = b.posts[i], y = b.posts[i + 1]; extrude(q4(b.minx, b.miny), [Float32Array.of(x - .14, y - .14, x + .14, y - .14, x + .14, y + .14, x - .14, y + .14)], g, g + b.mh, 11, b.seed, 0, 0, 2, true); }
   }
-  for (const p of t.parts) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let i = 0; i < p.rings[0].length; i += 2) { x0 = Math.min(x0, p.rings[0][i]); x1 = Math.max(x1, p.rings[0][i]); y0 = Math.min(y0, p.rings[0][i + 1]); y1 = Math.max(y1, p.rings[0][i + 1]); } const g = terrainAt(t, p.rings[0][0], p.rings[0][1]); extrude(q4(p.rings[0][0], p.rings[0][1]), p.rings, g + p.mh, g + p.h - (p.roof ? p.rh : 0), p.kind, 4000 + Math.round(p.h * 7) % 9000, p.roof, p.rh, p.mh > 1.5 ? 2 : 0, t.parts.some(q => q !== p && q.h > p.h + 1 && q.mh < p.h + 1 && q.rings[0][0] > x0 - 2 && q.rings[0][0] < x1 + 2 && q.rings[0][1] > y0 - 2 && q.rings[0][1] < y1 + 2), p.gate); }
+  for (const p of t.parts) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let i = 0; i < p.rings[0].length; i += 2) { x0 = Math.min(x0, p.rings[0][i]); x1 = Math.max(x1, p.rings[0][i]); y0 = Math.min(y0, p.rings[0][i + 1]); y1 = Math.max(y1, p.rings[0][i + 1]); } const g = terrainAt(t, p.rings[0][0], p.rings[0][1]); if (boards.F && p.h > 20 && p.mh <= 1.5 && p.kind < 9 && !p.roof) crown(p.rings[0], p.rings[0], g + p.h); extrude(q4(p.rings[0][0], p.rings[0][1]), p.rings, g + p.mh, g + p.h - (p.roof ? p.rh : 0), p.kind, 4000 + Math.round(p.h * 7) % 9000, p.roof, p.rh, p.mh > 1.5 ? 2 : 0, t.parts.some(q => q !== p && q.h > p.h + 1 && q.mh < p.h + 1 && q.rings[0][0] > x0 - 2 && q.rings[0][0] < x1 + 2 && q.rings[0][1] > y0 - 2 && q.rings[0][1] < y1 + 2), p.gate); }
 
-  return { ground: ground.done(), water: water.done(), road: road.done(), walk: walk.done(), wall: wall.done(), decal: decal.done(), buildings: B.map(b => b.done()).filter((b): b is Geo => !!b), balconies: out.done(), splat: null };
+  return { ground: ground.done(), water: water.done(), road: road.done(), walk: walk.done(), wall: wall.done(), decal: decal.done(), buildings: B.map(b => b.done()).filter((b): b is Geo => !!b), balconies: out.done(), boards: boards.finish(), parts: kit.done(), splat: null };
 }
 
 const inPoly = (r: ArrayLike<number>, x: number, y: number) => { let c = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > y !== r[j + 1] > y && x < (r[j] - r[i]) * (y - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; return c; };
-const fr = (v: number) => v - Math.floor(v), mixN = (a: number, b: number, t: number) => a + (b - a) * t;
-interface BalStyle { s: number; bay: number; min: number; fh: number; type: number; rgb: number[]; /** a row of shops stands below: their boards reach to 4.1 m, so the first floor has no balcony */ shops: boolean }
-/** The same choice the facade shader makes, so slab and railing stand in front of the recess it draws. */
-export function balconies(kind: number, s: number, H: number): BalStyle | null {
-  if (kind === 1 || kind === 3 || kind === 5 || kind === 8 || kind === 10 || kind >= 12 || H < 6) return null; const r1 = fr(s * 17.31), r2 = fr(s * 91.7), r3 = fr(s * 313.1), r4 = fr(s * 733.7);
-  if ((kind === 2 && (H > 16 || r4 > .55)) || (kind === 6 && H > 50 && r4 > .3) || (H > 85 && r4 > .38)) return null; const tower = H > 42, style = tower ? .2 + .55 * r2 : r2; if (style < .3 || style > .8) return null;
-  const c = r3 < .24 ? [.62, .60, .545] : r3 < .52 ? [.58, .50, .385] : r3 < .74 ? [.55, .44, .315] : r3 < .9 ? [.50, .485, .455] : [.46, .315, .235];
-  return { s, bay: mixN(2.9, 4.1, r1), min: tower ? .25 : .45, fh: kind === 4 ? 4.8 : 3.3, type: r3 < .4 ? 0 : r3 < .75 ? 1 : 2, rgb: c.map(v => v * (.88 + .2 * r1) * 1.05), shops: (kind === 0 || kind === 6 || kind === 7) && H > 8 && H < 70 };
+/** Mosques, car parks, landmarks, building sites and open roofs have no shop fronts. */ const NO_SHOPS = new Set([5, 8, 9, 10, 11]), /** top of the shops: here the slab over the boards begins */ SHOP_TOP = 4.14;
+/** A wall with real shops: a strip for each of them with the number of its room, -1 - room - 64 for the left half of a unit, - 128 for the right one. The rest of a house without shops of its own is marked with -.5, so that no window is cut by a board. */
+function shopFronts(l: Stretch[], L: number, own: boolean, V: (u: number, z: number, w: number) => number, quad: (v: number) => void, foot: number, mid: number, top: number) {
+  const q = (a: number, b: number, lo: number, hi: number, w: number) => { if (b - a < .01) return; const v = V(a, lo, w); V(b, lo, w); V(b, hi, w); V(a, hi, w); quad(v); }, rest = own ? 0 : -.5; let at = 0;
+  for (const s of l) { if (s.f.type) continue; const a = Math.max(at, s.a), b = Math.min(L, s.b); q(at, a, foot, mid, rest); q(a, b, foot, mid, -1 - s.f.room - 64 * (s.f.half + 4 * frontOf(s.f))); at = Math.max(at, b); } q(at, L, foot, mid, rest); q(0, L, mid, top, rest);
 }
-/** Places of the outdoor units on the walls, the same choice as in facade.ts. The function returned takes the wall length and calls back with the metres along the wall and the height. */
-export function wallUnits(kind: number, s: number, H: number): ((L: number, f: (u: number, h: number) => void) => void) | null {
-  if (kind === 1 || kind === 3 || kind === 5 || kind === 8 || kind === 10 || kind >= 12 || H < 6 || H >= 27) return null; const r1 = fr(s * 17.31), r2 = fr(s * 91.7), r4 = fr(s * 733.7); if (kind === 2 && (H > 16 || r4 > .55)) return null;
-  const fh = kind === 4 ? 4.8 : 3.3, bay = mixN(2.9, 4.1, r1), style = H > 26 && r2 < .3 ? .86 : r2, few = mixN(.3, .92, fr(s * 29.3)); if (style >= .8) return null;
-  const bal = (i: number, w: number) => style >= .3 && fr(i * .618034 + fr(s * 97)) >= .45 && w >= 2.4;
-  return (L, f) => { const n = Math.max(1, Math.floor(L / bay + .3)), w = L / n; for (let i = 1; i < n; i++) if (!bal(i, w) && !bal(i - 1, w)) for (let l = 1; l < Math.floor(H / fh) - 1 && l * fh + fh < H - 1; l++) if (fr(i * .618034 * 1.7 + l * .7548777 + fr(s * 53)) >= few) f(i * w, l * fh + .41 * fh - .33); };
+interface BalStyle { s: number; bay: number; min: number; fh: number; /** foot of the first storey above the ground storey */ base: number; type: number; rgb: number[]; look: Look }
+/** The same choice the facade shader makes, so slab and railing stand in front of the recess it draws. */
+export function balconies(kind: number, s: number, H: number, ground = true, rgb = -1): BalStyle | null {
+  if (kind === 1 || kind === 3 || kind === 5 || kind === 8 || kind === 10 || kind >= 12 || H < 6) return null; const l = look(kind, s, H, ground, false, rgb); if (l.curtain || l.style < .3 || l.style > .8) return null; const [r1, , r3] = l.r;
+  return { s, bay: mixN(2.9, 4.1, r1), min: l.tower ? .25 : .45, fh: l.st.fh, base: l.st.base, type: r3 < .4 ? 0 : r3 < .75 ? 1 : 2, rgb: fr(s * 401.7) > .45 || r3 < .4 ? [...trimOf(l)] : l.paint.map(v => v * 1.05), look: l };
+}
+/** Places of the outdoor units on the walls, the same choice as in facade.ts. The function returned takes the wall length and calls back with the metres along the wall and the height. forward: the unit hangs on a piece of the wall that may stand forward, grammar.ts builds it. */
+export function wallUnits(kind: number, s: number, H: number): ((L: number, f: (u: number, h: number, forward: boolean) => void) => void) | null {
+  if (kind === 1 || kind === 3 || kind === 5 || kind === 8 || kind === 10 || kind >= 12 || H < 6 || H >= 27) return null; const l = look(kind, s, H); if (l.curtain || l.style >= .8) return null;
+  const { fh, base, n: N } = l.st, few = mixN(.3, .78, fr(s * 29.3)), bal = (i: number, w: number) => hasBalcony(l, i, 2, w);
+  return (L, f) => { const n = Math.max(1, Math.floor(L / l.bay + .3)), w = L / n, juts = jutBays(l, L); for (let i = 1; i < n; i++) if (!juts.some(j => i === j[0] || i === j[1]) && !bal(i, w) && !bal(i - 1, w)) for (let k = 1; k < N - 1; k++) if (fr(i * .618034 * 1.7 + k * .7548777 + fr(s * 53)) >= few) f(i * w, base + (k - 1) * fh + .41 * fh - .33, juts.some(j => i > j[0] && i < j[1])); };
 }
 class BalconyList {
   private cells = new Map<number, { m: number[]; c: number[]; t: number[]; lo: number; hi: number }>(); private grid = new Map<number, Building[]>();
   constructor(t: Tile) { for (const b of t.buildings) for (let a = Math.floor((b.minx - 2) / 50); a <= Math.floor((b.maxx + 2) / 50); a++) for (let c = Math.floor((b.miny - 2) / 50); c <= Math.floor((b.maxy + 2) / 50); c++) (this.grid.get(a * 100 + c) ?? this.grid.set(a * 100 + c, []).get(a * 100 + c)!).push(b); }
-  wall(q: BalStyle, x0: number, y0: number, x1: number, y1: number, L: number, z0: number, H: number, ground: boolean) {
-    const n = Math.max(1, Math.floor(L / q.bay + .3)), w = L / n; if (w < 2.4) return; const dx = (x1 - x0) / L, dy = (y1 - y0) / L, nx = dy, ny = -dx, seed = fr(q.s * 97);
-    // No balcony where a neighbour stands against the wall.
-    for (const u of [.2, .5, .8]) { const X = x0 + dx * L * u + nx * 1.6, Y = y0 + dy * L * u + ny * 1.6; for (const b of this.grid.get(Math.floor(X / 50) * 100 + Math.floor(Y / 50)) ?? []) if (X > b.minx && X < b.maxx && Y > b.miny && Y < b.maxy && inPoly(b.rings[0], X, Y)) return; }
-    for (let i = 0; i < n; i++) if (fr(i * .618034 + seed) >= q.min) {
-      const x = x0 + dx * w * (i + .5), y = y0 + dy * w * (i + .5), k = Math.min(3, Math.max(0, Math.floor(x / 250))) * 4 + Math.min(3, Math.max(0, Math.floor(y / 250))), c = this.cells.get(k) ?? this.cells.set(k, { m: [], c: [], t: [], lo: 1e9, hi: -1e9 }).get(k)!;
+  /** A neighbour stands against the wall: no balcony there. */
+  tight(x0: number, y0: number, dx: number, dy: number, L: number) { for (const u of [.2, .5, .8]) { const X = x0 + dx * L * u + dy * 1.6, Y = y0 + dy * L * u - dx * 1.6; for (const b of this.grid.get(Math.floor(X / 50) * 100 + Math.floor(Y / 50)) ?? []) if (X > b.minx && X < b.maxx && Y > b.miny && Y < b.maxy && inPoly(b.rings[0], X, Y)) return true; } return false; }
+  wall(q: BalStyle, x0: number, y0: number, x1: number, y1: number, L: number, z0: number, H: number, ground: boolean, juts?: Jut[], /** shops with real names stand below */ held = false) {
+    const n = Math.max(1, Math.floor(L / q.bay + .3)), w = L / n; if (w < 2.4) return; const dx = (x1 - x0) / L, dy = (y1 - y0) / L, nx = dy, ny = -dx, off = (i: number) => juts?.find(j => (i + .5) * w > j.a && (i + .5) * w < j.b)?.d ?? 0, has = (i: number, o = i) => i >= 0 && i < n && hasBalcony(q.look, i, 2, w) && off(i) === off(o);
+    if (this.tight(x0, y0, dx, dy, L)) return;
+    for (let i = 0; i < n; i++) if (has(i)) {
+      /* two in a row share one long slab */ const a = has(i - 1, i) ? 0 : .02, e = has(i + 1, i) ? 1 : .98, W = w * (e - a), o = off(i), x = x0 + dx * w * (i + (a + e) / 2) + nx * o, y = y0 + dy * w * (i + (a + e) / 2) + ny * o, k = Math.min(3, Math.max(0, Math.floor(x / 250))) * 4 + Math.min(3, Math.max(0, Math.floor(y / 250))), c = this.cells.get(k) ?? this.cells.set(k, { m: [], c: [], t: [], lo: 1e9, hi: -1e9 }).get(k)!;
       // Unit model: x along the wall, y up, z out of the wall.
-      for (let f = q.shops && ground && L > 7 ? 2 : 1; f * q.fh + q.fh * .6 < H - 1; f++) { const z = z0 + f * q.fh; c.m.push(dx * w * .96, 0, -dy * w * .96, 0, 0, 1, 0, 0, nx, 0, -ny, 0, x, z, -y, 1); c.c.push(...q.rgb); c.t.push(q.type); c.lo = Math.min(c.lo, z); c.hi = Math.max(c.hi, z); }
+      for (let f = q.look.shops && ground || held ? 2 : 1, h = 0; (h = q.base + (f - 1) * q.fh) + q.fh * .6 < H - 1; f++) { const z = z0 + h; c.m.push(dx * W, 0, -dy * W, 0, 0, 1, 0, 0, nx, 0, -ny, 0, x, z, -y, 1); c.c.push(...q.rgb); c.t.push(q.type); c.lo = Math.min(c.lo, z); c.hi = Math.max(c.hi, z); }
     }
   }
   done(): Balconies[] { return [...this.cells].map(([k, c]) => { const x = Math.floor(k / 4) * 250 + 125, y = (c.lo + c.hi) / 2, z = -(k % 4 * 250 + 125); let r = 0; for (let i = 12; i < c.m.length; i += 16) r = Math.max(r, Math.hypot(c.m[i] - x, c.m[i + 1] - y, c.m[i + 2] - z)); return { x, y, z, r: r + 3, m: Float32Array.from(c.m), c: Float32Array.from(c.c), t: Float32Array.from(c.t) }; }); }
@@ -435,9 +458,13 @@ export const baseOf = (b: Building, t: Tile) => Math.min(terrainAt(t, b.minx, b.
 /** 1 on open land, 0 beside buildings and roads, with a wide soft border. The ground shader keeps wind ripples and dunes for open land. */
 function openLand(t: Tile) {
   const N = 40, S = 1000 / N, W = N + 1, f = new Float32Array(W * W).fill(t.buildings.length > 120 ? 0 : 1), ease = (a: number, b: number, d: number) => { d = Math.max(0, Math.min(1, (d - a) / (b - a))); return d * d * (3 - 2 * d); };
-  const near = (x0: number, y0: number, x1: number, y1: number, r: number, v: (x: number, y: number) => number) => { for (let j = Math.max(0, Math.ceil((y0 - r) / S)); j <= Math.min(N, (y1 + r) / S); j++) for (let i = Math.max(0, Math.ceil((x0 - r) / S)); i <= Math.min(N, (x1 + r) / S); i++) { const k = j * W + i; if (f[k]) f[k] = Math.min(f[k], v(i * S, j * S)); } };
-  for (const b of t.buildings) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const r = b.rings[0]; for (let i = 0; i < r.length; i += 2) { x0 = Math.min(x0, r[i]); x1 = Math.max(x1, r[i]); y0 = Math.min(y0, r[i + 1]); y1 = Math.max(y1, r[i + 1]); } near(x0, y0, x1, y1, 170, (x, y) => ease(25, 170, Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1)))); }
-  for (const e of t.edges) for (let i = 1; i < e.x.length; i++) { const ax = e.x[i - 1] - t.ox, ay = e.y[i - 1] - t.oy, dx = e.x[i] - t.ox - ax, dy = e.y[i] - t.oy - ay, l = dx * dx + dy * dy || 1e-9; near(Math.min(ax, ax + dx), Math.min(ay, ay + dy), Math.max(ax, ax + dx), Math.max(ay, ay + dy), e.hw + 90, (x, y) => { const k = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l)); return ease(8, 90, Math.hypot(ax + dx * k - x, ay + dy * k - y) - e.hw); }); }
+  // The nearest house and the nearest road for each point of the grid first, the soft border once at the end.
+  const house = new Float64Array(W * W).fill(1e9), road = new Float64Array(W * W).fill(1e9), from = (a: number, r: number) => Math.max(0, Math.ceil((a - r) / S)), to = (a: number, r: number) => Math.min(N, Math.floor((a + r) / S));
+  if (f[0]) { for (const b of t.buildings) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const r = b.rings[0]; for (let i = 0; i < r.length; i += 2) { x0 = Math.min(x0, r[i]); x1 = Math.max(x1, r[i]); y0 = Math.min(y0, r[i + 1]); y1 = Math.max(y1, r[i + 1]); }
+    for (let j = from(y0, 170), J = to(y1, 170), I0 = from(x0, 170), I = to(x1, 170); j <= J; j++) { const b2 = Math.max(y0 - j * S, 0, j * S - y1) ** 2; for (let i = I0, k = j * W + I0; i <= I; i++, k++) { const a = Math.max(x0 - i * S, 0, i * S - x1), d = a * a + b2; if (d < house[k]) house[k] = d; } } }
+  for (const e of t.edges) { const r = e.hw + 90; for (let n = 1; n < e.x.length; n++) { const ax = e.x[n - 1] - t.ox, ay = e.y[n - 1] - t.oy, dx = e.x[n] - t.ox - ax, dy = e.y[n] - t.oy - ay, l = dx * dx + dy * dy || 1e-9;
+    for (let j = from(Math.min(ay, ay + dy), r), J = to(Math.max(ay, ay + dy), r), I0 = from(Math.min(ax, ax + dx), r), I = to(Math.max(ax, ax + dx), r); j <= J; j++) for (let i = I0, k = j * W + I0; i <= I; i++, k++) { const x = i * S - ax, y = j * S - ay, q = Math.max(0, Math.min(1, (x * dx + y * dy) / l)), d = Math.sqrt((dx * q - x) ** 2 + (dy * q - y) ** 2) - e.hw; if (d < road[k]) road[k] = d; } } }
+  for (let k = 0; k < f.length; k++) f[k] = Math.min(f[k], ease(25, 170, Math.sqrt(house[k])), ease(8, 90, road[k])); }
   return (x: number, y: number) => { const u = Math.max(0, Math.min(N - .001, x / S)), v = Math.max(0, Math.min(N - .001, y / S)), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * W + i; return (f[k] * (1 - a) + f[k + 1] * a) * (1 - b) + (f[k + W] * (1 - a) + f[k + W + 1] * a) * b; };
 }
 
@@ -480,7 +507,8 @@ const slim = (r: Float32Array) => { let a = 0, l = 0; for (let i = 0, j = r.leng
   if (typeof OffscreenCanvas === 'undefined') return null;
   const c = new OffscreenCanvas(size, size), g = c.getContext('2d')!, k = size / 1000, dense = t.buildings.length > 120;
   g.fillStyle = dense ? '#a9a59b' : '#cfae7c'; g.fillRect(0, 0, size, size);
-  const cover = (p: Tile['ground'][number]) => { g.fillStyle = GROUND[p.k] ?? '#c2a679'; g.beginPath(); for (const r of p.rings) { for (let i = 0; i < r.length; i += 2) i ? g.lineTo(r[i] * k, size - r[i + 1] * k) : g.moveTo(r[0] * k, size - r[1] * k); g.closePath(); } g.fill('evenodd'); }; t.ground.forEach(cover);
+  /* lawns with an outline of their own (turf.ts) get their green in the shader, here lies the soil under them */ const soil = !!t.street?.land, bed = new Set([1, 7, 13]);
+  const cover = (p: Tile['ground'][number]) => { g.fillStyle = soil && bed.has(p.k) ? '#bb9f74' : GROUND[p.k] ?? '#c2a679'; g.beginPath(); for (const r of p.rings) { for (let i = 0; i < r.length; i += 2) i ? g.lineTo(r[i] * k, size - r[i + 1] * k) : g.moveTo(r[0] * k, size - r[1] * k); g.closePath(); } g.fill('evenodd'); }; t.ground.forEach(cover);
   // The verge of a motorway and the ground under its ramps is sand and gravel on the pictures, not paving. Mapped car parks, pitches, parks and water stay.
   g.strokeStyle = '#c9ab7d'; g.lineCap = 'butt'; g.lineJoin = 'round'; for (const e of t.edges) if (e.cls < 2 && !(e.flags & (EF.TUNNEL | EF.COVERED))) { g.lineWidth = 2 * (e.hw + 9) * k; g.beginPath(); for (let i = 0; i < e.x.length; i++) i ? g.lineTo((e.x[i] - t.ox) * k, size - (e.y[i] - t.oy) * k) : g.moveTo((e.x[0] - t.ox) * k, size - (e.y[0] - t.oy) * k); g.stroke(); }
   for (const p of t.ground) if (VERGE.has(p.k)) cover(p);
@@ -488,7 +516,7 @@ const slim = (r: Float32Array) => { let a = 0, l = 0; for (let i = 0, j = r.leng
   // Cars wear the plots between the houses down to sand, see plotLayout.ts. No other ground is as yellow as this, the shader knows the sand lots by it.
   const sand = t.street?.plots?.sand; if (sand) { const q = new OffscreenCanvas(250, 250), h = q.getContext('2d')!, im = h.createImageData(250, 250); for (let j = 0; j < 250; j++) for (let i = 0; i < 250; i++) im.data.set([216, 164, 92, sand[j * 250 + i] * 255], ((249 - j) * 250 + i) * 4); h.putImageData(im, 0, 0); g.drawImage(q, 0, 0, size, size); t.street!.plots!.sand = undefined; }
   const picture = (n: number, rgb: number[], alpha: (i: number, j: number) => number) => { const q = new OffscreenCanvas(n, n), h = q.getContext('2d')!, im = h.createImageData(n, n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const o = (j * n + i) * 4; im.data[o] = rgb[0]; im.data[o + 1] = rgb[1]; im.data[o + 2] = rgb[2]; im.data[o + 3] = alpha(i, j) * 255; } h.putImageData(im, 0, 0); return q; };
-  const lawn = t.street?.lawn; if (green && lawn) {
+  const lawn = t.street?.lawn; if (green && lawn && !soil) {
     const dry = picture(128, [196, 172, 126], (i, j) => .75 * Math.max(0, Math.min(1, (.34 - green[j * 128 + i] / 255) / .2)));
     for (const p of t.ground) if ((p.k === 1 || p.k === 13) && !slim(p.rings[0])) { g.save(); g.beginPath(); for (const r of p.rings) { for (let i = 0; i < r.length; i += 2) i ? g.lineTo(r[i] * k, size - r[i + 1] * k) : g.moveTo(r[0] * k, size - r[1] * k); g.closePath(); } g.clip('evenodd'); g.drawImage(dry, 0, 0, size, size); g.restore(); }
     g.drawImage(picture(500, [109, 138, 69], (i, j) => { const o = (499 - j) * 2 * 1000 + i * 2; return ((lawn[o] === 1 ? 1 : 0) + (lawn[o + 1] === 1 ? 1 : 0) + (lawn[o + 1000] === 1 ? 1 : 0) + (lawn[o + 1001] === 1 ? 1 : 0)) / 4; }), 0, 0, size, size);

@@ -20,8 +20,7 @@ def haunch(c, x1): # coupes: paint from behind the side window to the rear windo
 
 def back(c):
     haunch(c, -1.98); c.sy('trim', Cut(c.B, mapped(rect(.0, .770, .455, .955), c.rear), .002).mesh, GLOSS); diffuser(c, [(-.68, .20), (.68, .20), (.58, .400), (-.58, .400)], fins=4)
-    if c.q < 3:
-        for z in (.60, .72): c.sy('trim', lathe([(.044, 0), (.047, -.05), (.052, -.052), (.053, -.046), (.053, .03)], 20 if c.fine else 10, axis=0, at=(c.Rb(z, .275)[0] + .042, .275, z)), CHROME)
+    for z in (.585, .700): tip(c, c.Rb(z, .30)[0] - .012, .275, z, .100, .100)
 
 
 def tails(c): # three upright bars on either side

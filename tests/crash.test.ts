@@ -51,7 +51,7 @@ describe('bushes, people, marks', () => {
   });
   test('people step aside, and the car stops before somebody who is still there', () => {
     const c = new Vehicle(SPECS.sahra, flat()); c.place(0, 0, 0, 0); c.vx = 8; const q = { x: 9, y: .1, z: 0, phase: 0 } as never as { x: number; y: number }; for (let i = 0; i < 30; i++) aside([q as never], c, 1 / 30); expect(Math.abs(q.y)).toBeGreaterThan(c.spec.width / 2 + .3);
-    const near = { x: c.spec.length / 2 + .5, y: 0, z: 0, phase: 0 }; aside([near as never], c, 1 / 30); expect(c.vx).toBe(0); expect(near.x).toBeGreaterThan(c.spec.length / 2 + .8);
+    c.vx = 2; const near = { x: c.spec.length / 2 + .5, y: 0, z: 0, phase: 0 }; aside([near as never], c, 1 / 30); expect(c.vx).toBe(0); expect(near.x).toBeGreaterThan(c.spec.length / 2 + .8);
   });
   test('dents: a small touch leaves none, the list stays short, the place is on the car', () => {
     const l: Dent[] = []; expect(addDent(l, { x: 2, z: 0, v: 1 })).toBe(false); for (let i = 0; i < 9; i++) addDent(l, { x: i - 4, z: 0, v: 5 }); expect(l.length).toBe(MAX_DENTS);

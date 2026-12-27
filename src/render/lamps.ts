@@ -20,7 +20,7 @@ const N = 128, SIDE = 320, HIGH = 600, STEP = 10;
  */
 const UP = [7, 10, 5.75], ARM = 2.5, WIDE = 1.15, REACH = 3.4;
 /** The masts of a motorway have a stronger lamp that throws its light over all lanes: how much more light, and WIDE for them. */
-const FAST = 1.7, FAST_WIDE = 1.5;
+const FAST = 1.7, FAST_WIDE = 1.35;
 /** For each lamp of a tile: 1 when it stands 1 m beside a motorway, its ramps too, or a trunk road. A ramp of a trunk road has the lamps of a street, it often ends among houses. */
 const besides = new WeakMap<object, Uint8Array>();
 function fast(t: Tile) {
@@ -51,6 +51,7 @@ export class LampField {
   /** Add it and its target to the scene. Its strength is 0 by day, so the count of lights never changes and no shader is built again at dusk. */
   readonly light = new THREE.SpotLight(0xffffff, 0, 0, Math.atan(SIDE / 2 / HIGH), 0, 0);
   private sum = new Float32Array(N * N * 5); private px = new Uint16Array(N * N * 4); private tex = new THREE.DataTexture(this.px, N, N, THREE.RGBAFormat, THREE.HalfFloatType);
+  /** Share of motorway masts near the car, and the colour that follows it: warm in the streets, nearly white on a motorway. */ private white = 0; private now = 0;
   private cx = 1e9; private cy = 1e9; private seen = -1; private wait = 0;
   /** Lamps in the picture, for the tests and the debug view. */ count = 0;
   constructor() { const t = this.tex; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.generateMipmaps = false; t.needsUpdate = true; this.light.map = t; this.light.color.setRGB(1, .78, -.5); this.light.shadow.camera.far = HIGH * 3; }
@@ -60,13 +61,13 @@ export class LampField {
    * The picture is drawn again when the car has left the middle by 10 m, when tiles came or went, and every two seconds.
    */
   update(x: number, y: number, tiles: Tile[], ox: number, oy: number, level: number, dt: number) {
-    this.light.intensity = 1.25 * level; if (level < .02) return;
+    this.light.intensity = 1.25 * level; if (level < .02) return; this.now += (this.white - this.now) * Math.min(1, dt * .8); this.light.color.setRGB(1, .78 + .16 * this.now, -(.5 + .35 * this.now));
     const gx = Math.round(x / STEP) * STEP, gy = Math.round(y / STEP) * STEP; this.wait -= dt;
     if (gx === this.cx && gy === this.cy && this.seen === tiles.length && this.wait > 0) return; this.cx = gx; this.cy = gy; this.seen = tiles.length; this.wait = 2;
     // the lamps near the middle and the height of their feet
-    const l: number[] = []; let foot = 0;
-    for (const t of tiles) { const f = fast(t); for (let q = 0; q < f.length; q++) { const p = t.lamps[q], R = SIDE / 2 + (f[q] ? UP[1] * FAST_WIDE * REACH : 40), arm = p.k < 2 ? ARM : 0, wx = t.ox + p.x + Math.cos(p.h) * arm, wy = t.oy + p.y + Math.sin(p.h) * arm; if (Math.abs(wx - gx) > R || Math.abs(wy - gy) > R) continue; const z = terrainAt(t, p.x, p.y) + p.o; l.push(wx - ox, z, -(wy - oy), (UP[p.k] ?? 7) * (f[q] ? FAST_WIDE : WIDE), f[q] ? FAST : 1); foot += z; } }
-    const n = this.count = l.length / 5; foot = n ? foot / n : 0;
+    const l: number[] = []; let foot = 0, all = .001, masts = 0;
+    for (const t of tiles) { const f = fast(t); for (let q = 0; q < f.length; q++) { const p = t.lamps[q], R = SIDE / 2 + (f[q] ? UP[1] * FAST_WIDE * REACH : 40), arm = p.k < 2 ? ARM : 0, wx = t.ox + p.x + Math.cos(p.h) * arm, wy = t.oy + p.y + Math.sin(p.h) * arm; if (Math.abs(wx - gx) > R || Math.abs(wy - gy) > R) continue; const z = terrainAt(t, p.x, p.y) + p.o, near = Math.max(0, 1 - Math.hypot(wx - x, wy - y) / 70); all += near; if (f[q]) masts += near; l.push(wx - ox, z, -(wy - oy), (UP[p.k] ?? 7) * (f[q] ? FAST_WIDE : WIDE), f[q] ? FAST : 1); foot += z; } }
+    this.white = masts / all; const n = this.count = l.length / 5; foot = n ? foot / n : 0;
     const L = this.light, cx = gx - ox, cz = -(gy - oy); L.position.set(cx, foot + HIGH, cz); L.target.position.set(cx, foot, cz); L.updateMatrixWorld(); L.target.updateMatrixWorld(); L.shadow.updateMatrices(L);
     // where a place on the ground lies in the picture: three.js decides how the picture is turned, so ask its matrix
     const uv = (wx: number, wz: number) => { A.set(wx, foot, wz, 1).applyMatrix4(L.shadow.matrix); return [A.x / A.w, A.y / A.w]; }, c = uv(cx, cz), ex = uv(cx + 1, cz), ez = uv(cx, cz + 1);

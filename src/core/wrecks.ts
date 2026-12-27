@@ -2,26 +2,27 @@
 import { contactPoint, impulse, inertia, last, resting, stepCar, stepThing, thingResting, walls, type Box, type Mover, type Thing } from './bodies';
 import { Item } from './parked';
 import { MODELS } from './models';
+import { Burn, MEDIUM } from './burn';
 import { Solid, SOLID_N } from './solids';
 import type { Agent, Traffic, Kind } from './traffic';
 import { boxHit, type Vehicle } from './vehicle';
 import { angle, laneCentre, type World } from './world';
 
 export const MAX = 24;
-/** kilograms by kind of vehicle. Motorbikes and bicycles are left alone: nobody is thrown off. */
-const MASS: Partial<Record<Kind, number>> = { sedan: 1500, suv: 2200, hatch: 1200, pickup: 2200, van: 2600, taxi: 1600, police: 2000, ambulance: 3500, service: 5000, truck: 9000, bus: 12000, fire: 14000 };
+/** kilograms by kind of vehicle. Motorbikes and bicycles slide and turn upright: nobody is thrown off. */
+const MASS: Partial<Record<Kind, number>> = { sedan: 1500, suv: 2200, hatch: 1200, pickup: 2200, van: 2600, taxi: 1600, police: 2000, ambulance: 3500, service: 5000, truck: 9000, bus: 12000, fire: 14000, motorcycle: 260, delivery: 260, cyclist: 100 };
 /** What gives way: kilograms, half length, half width, height. Trunks, lamp posts, signals, columns and houses are not here and stop the car. */
 export const PROPS: Partial<Record<number, readonly [m: number, hl: number, hw: number, tall: number]>> = {
   [Item.BIN]: [25, .28, .28, 1.1], [Item.BENCH]: [60, .8, .3, .8], [Item.BOLLARD]: [8, .1, .1, .9], [Item.METER]: [40, .16, .16, 1.5], [Item.CONE]: [4, .2, .2, .7], [Item.BARRIER]: [45, .6, .25, .8], [Item.PLANTER]: [220, .5, .5, .7], [Item.NAME_SIGN]: [25, .08, .08, 2.4], [Item.SHOP_BOARD]: [12, .25, .2, .9], [Item.POTS]: [30, .25, .25, .6] };
 
-export interface Car { a: Agent; b: Box; z: number; /** kind of the life it had: it can drive back */ driver: boolean; t: number; calm: number; back: boolean }
-export interface Tip { t: Thing; d: Float32Array; o: number; type: number; seed: number; scale: number; ground: number; calm: number; /** instance in the drawing, -1 none */ slot: number }
+export interface Car { a: Agent; b: Box; z: number; /** kind of the life it had: it can drive back */ driver: boolean; t: number; calm: number; back: boolean; /** damage 0 to 1 */ hurt: number; burn: Burn }
+export interface Tip { t: Thing; d: Float32Array; o: number; type: number; seed: number; scale: number; ground: number; calm: number; /** instance in the drawing, -1 none */ slot: number; leaf?: number; board?: number }
 
 const P = { x: 0, y: 0 }, me: Mover = { x: 0, y: 0, vx: 0, vy: 0, w: 0, m: 1, I: 1 };
 
 export class Wrecks {
   cars: Car[] = []; private seq = -1;
-  constructor(private w: World, private traffic: Traffic) { w.parked.unknock(); }
+  constructor(private w: World, private traffic: Traffic) { w.parked.unknock(); w.standing.stand(); }
   get tips(): Tip[] { return this.w.parked.tipped as Tip[]; }
   private of(a: Agent) { return this.cars.find(q => q.a === a); }
 
@@ -29,7 +30,7 @@ export class Wrecks {
   loose(a: Agent): Car | null {
     const was = this.of(a); if (was) { was.calm = 0; was.back = false; return was; }
     const m = MASS[a.kind]; if (!m || a.rear || a.tow || this.cars.length + this.tips.length >= MAX) return null;
-    const c = Math.cos(a.h), s = Math.sin(a.h), q: Car = { a, b: { x: a.x, y: a.y, h: a.h, vx: c * a.v, vy: s * a.v, w: 0, m, I: inertia(m, a.len, a.wid), hl: a.len / 2, hw: a.wid / 2 }, z: a.z, driver: a.id > 0, t: 0, calm: 0, back: false };
+    const c = Math.cos(a.h), s = Math.sin(a.h), q: Car = { a, b: { x: a.x, y: a.y, h: a.h, vx: c * a.v, vy: s * a.v, w: 0, m, I: inertia(m, a.len, a.wid), hl: a.len / 2, hw: a.wid / 2 }, z: a.z, driver: a.id > 0, t: 0, calm: 0, back: false, hurt: 0, burn: new Burn() };
     a.loose = true; a.v = 0; a.a = 0; a.crashed = 99; a.claims.length = 0; this.cars.push(q); return q;
   }
   /** The parked car that stands at (x, y) leaves its place in the list and becomes a body. */
@@ -39,7 +40,7 @@ export class Wrecks {
     if (!found || this.cars.length + this.tips.length >= MAX) return null; const { d, off, i, o } = found, model = d[o + 5], M = MODELS[model], h = d[o + 3];
     let edge = null, s = 0, lat = 0, near = 30; for (const e of W.edgesNear(found.x, found.y)) { const p = W.project(e, found.x, found.y), far = Math.abs(p.lat) + p.over; if (far < near) { near = far; edge = e; s = p.s; lat = p.lat; } }
     if (!edge) return null; off[i] |= 4; W.parked.knocked();
-    const a = { id: this.seq--, kind: M.kind, model, tint: d[o + 6], u: ((d[o] * 7.13 + d[o + 1] * 3.7) % 1 + 1) % 1, rear: null, tow: null, trail: [], colour: 0xffffff, edge, dir: 1, s, lane: -9, lat, v: 0, a: 0, len: M.len, wid: M.wid, path: [], claims: [], odo: 0, tail: { e: edge, d: 1, l: 0, at: 0 }, ok: null, fixed: null, target: 0, changing: 0, wait: 0, cool: 9, f: 1, T: 1, am: 1, sloppy: false, x: found.x, y: found.y, z: d[o + 2], h, pitch: d[o + 4], rx: found.x, ry: found.y, braking: false, ind: 0, siren: false, hold: 0, crashed: 0, stay: 0, rest: 0, give: 0, gave: 0, honked: false, mon: null, on: null, pass: 0, run: null, due: false, sees: null, slip: 0, squeeze: 0, back: 0, by: null, free: 0, cut: -9, warned: false } as unknown as Agent;
+    const a = { id: this.seq--, kind: M.kind, model, tint: d[o + 6], u: ((d[o] * 7.13 + d[o + 1] * 3.7) % 1 + 1) % 1, rear: null, tow: null, trail: [], colour: 0xffffff, edge, dir: 1, s, lane: -9, lat, v: 0, a: 0, len: M.len, wid: M.wid, path: [], claims: [], odo: 0, tail: { e: edge, d: 1, l: 0, at: 0 }, ok: null, fixed: null, target: 0, changing: 0, wait: 0, cool: 9, f: 1, T: 1, am: 1, sloppy: false, x: found.x, y: found.y, z: d[o + 2], h, pitch: d[o + 4], rx: found.x, ry: found.y, braking: false, ind: 0, siren: false, hold: 0, crashed: 0, stay: 0, rest: 0, give: 0, gave: 0, honked: false, held: -9, mon: null, on: null, pass: 0, run: null, due: false, sees: null, slip: 0, squeeze: 0, back: 0, by: null, free: 0, cut: -9, warned: false } as unknown as Agent;
     this.traffic.agents.push(a); return this.loose(a);
   }
   /** A thing of the street (a row of items) is knocked off its place. */
@@ -55,15 +56,16 @@ export class Wrecks {
 
   /** A hit between the car of the player and a body: both get the impulse. Returns the closing speed. */
   private meet(c: Vehicle, b: Box, nx: number, ny: number, depth: number, kind: 'vehicle' | 'object'): number {
-    const C = Math.cos(c.heading), S = Math.sin(c.heading), s = c.spec; me.x = c.x; me.y = c.y; me.vx = C * c.vx - S * c.vy; me.vy = S * c.vx + C * c.vy; me.w = c.yaw; me.m = s.mass; me.I = s.mass * 1.9;
+    const C = Math.cos(c.heading), S = Math.sin(c.heading), s = c.spec; me.x = c.x; me.y = c.y; me.vx = C * c.vx - S * c.vy; me.vy = S * c.vx + C * c.vy; me.w = c.yaw; me.m = s.mass * s.strength; me.I = s.mass * 1.9;
     contactPoint({ x: c.x, y: c.y, h: c.heading, hl: s.length / 2, hw: s.width / 2 } as Box, b, nx, ny, P);
     // Apart first, the lighter one further.
     const share = b.m / (s.mass + b.m); c.x += nx * depth * share; c.y += ny * depth * share; b.x -= nx * depth * (1 - share); b.y -= ny * depth * (1 - share);
     const v = impulse(me, b, nx, ny, P.x, P.y); if (v > 0) c.pushed(me.vx, me.vy, me.w, v, P.x, P.y, kind); return v;
   }
-  /** Which side of a car was hit and how deep, for the drawing: whole number = eighth of the circle from the nose towards the right, fraction = depth. */
+  /** A hit: the damage it adds, and which side was hit and how deep, for the drawing: whole number = eighth of the circle from the nose towards the right, fraction = depth. */
   private dent(q: Car, x: number, y: number, v: number) {
-    if (v < 1.5) return; const c = Math.cos(q.b.h), s = Math.sin(q.b.h), dx = x - q.b.x, dy = y - q.b.y, f = dx * c + dy * s, r = dx * s - dy * c, at = (Math.round(Math.atan2(r / q.b.hw, f / q.b.hl) / (Math.PI / 4)) + 8) % 8, deep = Math.min(.9, v * .07);
+    if (v < 1.5) return; q.hurt = Math.min(1, q.hurt + (v - 1.5) ** 1.5 / 160 * Math.min(1, 2200 / q.b.m)); q.burn.hit(q.hurt, v); if (q.hurt >= MEDIUM) q.driver = false; // a wreck stays where it is
+    const c = Math.cos(q.b.h), s = Math.sin(q.b.h), dx = x - q.b.x, dy = y - q.b.y, f = dx * c + dy * s, r = dx * s - dy * c, at = (Math.round(Math.atan2(r / q.b.hw, f / q.b.hl) / (Math.PI / 4)) + 8) % 8, deep = Math.min(.9, v * .07);
     if (deep > (q.a.dent ?? 0) % 1) q.a.dent = at + deep;
   }
 
@@ -72,7 +74,7 @@ export class Wrecks {
     const s = c.spec, hl = s.length / 2, hw = s.width / 2;
     for (const q of this.cars) { const b = q.b; if (Math.abs(b.x - c.x) > 16 || Math.abs(b.y - c.y) > 16 || Math.abs(q.z - c.z) > 2.2) continue; const k = boxHit(c.x, c.y, c.heading, s.length, s.width, b.x, b.y, b.h, b.hl * 2, b.hw * 2); if (!k) continue; const v = this.meet(c, b, k.nx, k.ny, k.d + .003, 'vehicle'); c.touch = 1; c.rub = { x: P.x, y: P.y, nx: k.nx, ny: k.ny, kind: Solid.CAR }; if (v > .5) { q.calm = 0; q.back = false; this.dent(q, P.x, P.y, v); } }
     for (const q of this.tips) { const t = q.t; if (Math.abs(t.x - c.x) > 8 || Math.abs(t.y - c.y) > 8 || t.tilt > 1.2 || t.z > c.z + 1.4) continue; const k = boxHit(c.x, c.y, c.heading, s.length, s.width, t.x, t.y, t.h, t.hl * 2, t.hw * 2); if (!k) continue; const v = this.meet(c, t, k.nx, k.ny, k.d + .003, 'object'); if (v > .5) this.throw_(q); }
-    for (const q of this.cars) this.drive(q, dt, c, hl, hw);
+    for (const q of this.cars) { q.burn.step(dt, q.hurt); q.a.stage = q.burn.stage(q.hurt); this.drive(q, dt, c, hl, hw); }
     for (let i = this.tips.length - 1; i >= 0; i--) {
       const q = this.tips[i], t = q.t; if (q.calm > 0) { q.calm += dt; if (q.calm > 60 && Math.hypot(t.x - c.x, t.y - c.y) > 90) { this.back(q); this.tips.splice(i, 1); } continue; }
       stepThing(t, dt, q.ground); if (t.vx || t.vy) walls(t, this.w.solids.near(t.x, t.y), t.z + .1, t.z + .5); if (thingResting(t, q.ground)) q.calm = dt;
@@ -119,8 +121,8 @@ export class Wrecks {
   }
 
   /** The car of the player is about to meet something solid that can give way. True: it is a body now. */
-  knock(x: number, y: number, kind: number, speed: number): boolean {
-    if (speed < .8) return false; if (kind === Solid.CAR) return !!this.parked(x, y); return kind === Solid.THING && !!this.thing(x, y);
+  knock(x: number, y: number, kind: number, speed: number, dir = 0): boolean {
+    if (speed < .8) return false; if (kind === Solid.CAR) return !!this.parked(x, y); if (kind === Solid.POST) return speed > 4 && this.w.standing.fell(x, y, dir); return kind === Solid.THING && !!this.thing(x, y);
   }
   /** Things that are not solid, the cones: the car knocks them over by driving through. */
   cones(c: Vehicle) {
