@@ -78,6 +78,17 @@ export const steadyWet = (w: Weather) => Math.min(1, KIND[w].rain ? .42 + KIND[w
 export function trafficAir(n: Now, wet: number): { slow: number; gap: number } { const s = (w: Weather) => { const m = KIND[w].sight; return m < 200 ? .45 : m < 1000 ? .2 : m < 1700 ? .16 : m < 5000 && w !== 'haze' ? .08 : 0; }, slow = s(n.from) + (s(n.to) - s(n.from)) * n.k; return { slow: Math.max(slow, wet * .08), gap: Math.max(wet * .9, slow * 3) }; }
 /** Drivers have their lights on: rain, fog, sand and thick clouds. */
 export const lightsOn = (n: Now) => badSight(n.kind) || n.rain > .1;
+/** The light sensor of the car. Low beam goes on when it gets dark or the sight gets bad, and off again after that. The switch of the driver counts more: after a press it waits for the next change. */
+export class LampSensor {
+  private need = false; private mine = false; private off = false;
+  /** Lessons, the yard and the tests teach the lights, so there the sensor is off and the driver does it from the first metre. Gives the light at the start. */
+  start(need: boolean, mode: string, yard: boolean, auto = false): 'off' | 'low' { this.off = !auto && (yard || mode === 'school' || mode === 'assessment'); this.need = need; this.mine = need && !this.off; return this.mine ? 'low' : 'off'; }
+  /** The driver used the switch. */ hand() { this.mine = false; }
+  step(need: boolean, now: 'off' | 'low' | 'high'): 'off' | 'low' | 'high' {
+    if (this.off || need === this.need) return now; this.need = need; if (need) { this.mine = now === 'off'; return this.mine ? 'low' : now; }
+    const off = this.mine; this.mine = false; return off ? 'off' : now;
+  }
+}
 
 /** Missions without a sky of their own get the same fair one for everybody on that day, so scores stay comparable. day = number of the calendar day in Dubai. */
 export function fairSky(day: number): { weather: Weather; hour: number } { const d = ((day % 35) + 35) % 35; return { weather: (['clear', 'clouds', 'clear', 'haze', 'clouds', 'clear', 'overcast'] as const)[d % 7], hour: [9, 16.5, 11, 15, 17][d % 5] }; }

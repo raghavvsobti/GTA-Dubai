@@ -27,7 +27,7 @@ export class Autopilot {
     const m = N.next; let want = this.lane; if (m && !on && N.goodNow && N.goodNow[this.lane] === false && N.dist < Math.max(600, v * 45)) { let b = 99; N.goodNow.forEach((g, i) => { if (g && Math.abs(i - this.lane) < Math.abs(b - this.lane)) b = i; }); if (b !== 99) want = this.lane + Math.sign(b - this.lane); }
     // Your lane ends where the road gets narrower: move over in time. The lane beside goes first.
     let ends = Infinity; if (!on && want === this.lane) for (let i = k, far = p.edge.len - p.s, l = this.lane; i < arcs.length - 1 && far < Math.max(220, v * 10); i++) { const a = E(arcs[i]), b = E(arcs[i + 1]); if (!a || !b) break; const st: Step = { edge: b.e, dir: b.dir, turn: angle(w.at(b.e, b.dir, 0, 0).h - w.at(a.e, a.dir, a.e.len, 0).h) }, j = d.traffic.ways.joins(a.e, a.dir, l, st).find(q => q.edge === a.e && q.dir === a.dir && !q.first); if (j) { const o = this.lane + Math.sign(j.lane - l); if (o >= 0 && o < n && (N.goodNow?.[o] !== false || N.dist > far + 300)) { want = o; ends = far; } break; } l = d.traffic.ways.hop(a.e, a.dir, l, st); far += b.e.len; }
-    const siren = d.traffic.agents.some(a => { if (!a.siren || a.edge !== p.edge || a.dir !== p.dir || a.lane !== this.lane) return false; const b = p.s - a.s; return b > 0 && b < 90; }); if (siren) { const o = [this.lane + 1, this.lane - 1].filter(l => l >= 0 && l < n); want = o.find(l => this.clear(l, v)) ?? o[0] ?? want; }
+    const siren = d.traffic.agents.some(a => { if (!a.siren || a.edge !== p.edge || a.dir !== p.dir || a.lane !== this.lane) return false; const b = p.s - a.s; return b > 0 && b < 90; }); if (siren) { const o = [this.lane + 1, this.lane - 1].filter(l => l >= 0 && l < n && (N.goodNow?.[l] !== false || N.dist > v * 12 + 60)); /* close to your exit you stay in its lane and leave the road to it */ want = o.find(l => this.clear(l, v)) ?? o[0] ?? want; }
     // Free road to the car in front of the bonnet. Pulling out needs room, or the corner hits it.
     let gap = 99, lv = 0; const hc = Math.cos(c.heading), hs = Math.sin(c.heading); for (const a of d.traffic.agents) { const dx = a.x - c.x, dy = a.y - c.y; if (Math.abs(dx) + Math.abs(dy) > 45 || Math.abs(a.z - c.z) > 3) continue; const f = dx * hc + dy * hs, l = dy * hc - dx * hs, q = f - (a.len + c.spec.length) / 2; if (f > 0 && Math.abs(l) < (a.wid + c.spec.width) / 2 + .15 && Math.abs(angle(a.h - c.heading)) < .8 && q < gap) { gap = q; lv = a.v; } }
     this.hold -= dt; let slot = Infinity; const left = p.edge.len - p.s;
@@ -102,6 +102,8 @@ export class Autopilot {
   }
   /** Speed that still stops behind whatever stands in front of the bonnet. */
   private room(): number { const c = this.d.car, h = Math.cos(c.heading), k = Math.sin(c.heading); let vt = 99; for (const a of this.d.traffic.agents) { const dx = a.x - c.x, dy = a.y - c.y, f = dx * h + dy * k, l = Math.abs(dy * h - dx * k), x = Math.abs(Math.sin(a.h - c.heading)); if (f < 0 || f > 40 || Math.abs(a.z - c.z) > 3 || l > (a.wid * (1 - x) + a.len * x + c.spec.width) / 2 + .3) continue; vt = Math.min(vt, Math.max(0, a.v * Math.cos(a.h - c.heading)) + Math.sqrt(3.4 * Math.max(0, f - (a.len * (1 - x) + a.wid * x + c.spec.length) / 2 - 1.6))); } return vt; }
+  /** Stands after backing up. The gas that stops a car in R would push it forward once the gearbox is back in D, against the car it has made room for. A brake below .3 does not select R again. */
+  private stand(): Controls { if (this.d.car.gear < 0) this.d.car.select(1); return { steer: 0, throttle: 0, brake: .28, handbrake: false }; }
   /** Two cars wait for each other: back up a little when the road behind is free, then let the other one go. */
   private unjam(pts: { x: number; y: number }[]): Controls | null {
     const c = this.d.car; if ((this.jam > 4 || this.creep > 0) && this.backing <= 0) {
@@ -109,7 +111,7 @@ export class Autopilot {
     }
     if (this.jam < 5 && this.backing <= 0) return null; if (this.backing <= 0) { this.backing = 2.6; this.jam = 0; }
     this.backing -= 1 / 30; const ch = Math.cos(c.heading), sh = Math.sin(c.heading), busy = this.d.traffic.agents.some(a => { const dx = a.x - c.x, dy = a.y - c.y, f = dx * ch + dy * sh; return f < 0 && f > -9 && Math.abs(-dx * sh + dy * ch) < 1.2 + a.wid / 2 + Math.abs(Math.sin(a.h - c.heading)) * a.len / 2 && Math.abs(a.z - c.z) < 3; });
-    if (busy) { this.backing = 0; return null; } if (c.gear >= 0 && !c.select(-1)) return { steer: 0, throttle: 0, brake: 1, handbrake: false }; return this.backing > .8 ? { steer: 0, throttle: 0, brake: c.vx > -1.6 ? .25 : 0, handbrake: false } : HALT;
+    if (busy) { this.backing = 0; return null; } if (c.gear >= 0 && !c.select(-1)) return { steer: 0, throttle: 0, brake: 1, handbrake: false }; return this.backing > .8 ? { steer: 0, throttle: 0, brake: c.vx > -1.6 ? .25 : 0, handbrake: false } : c.vx < -.4 ? HALT : this.stand();
   }
   /** Metres until the car, on the arc it really drives, touches another one. 99 when it does not. */
   private touch(pts: { x: number; y: number }[], v: number): number {

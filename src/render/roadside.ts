@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import { decked, Side, type Row } from '../core/roadside';
+import { decked, Side, walled, type Row } from '../core/roadside';
 import { gltfLoader } from './models/load';
 import type { Scene3 } from './scene';
 import { Batch, plain } from './street';
 import { barMaterial, thingMaterial, wireMaterial } from './streetMat';
 
-const MODELS = ['rail', 'railEnd', 'railEndL', 'wall', 'fence', 'mast', 'tee', 'bow', 'flex', 'pierShaft', 'pierHead'] as const, LODS = ['near', 'mid', 'far'] as const;
+const MODELS = ['rail', 'railEnd', 'railEndL', 'wall', 'fence', 'mast', 'tee', 'bow', 'flex', 'pierShaft', 'pierHead', 'fuelRoof', 'fuelPost', 'fuelPump', 'fuelName', 'fuelSign'] as const, LODS = ['near', 'mid', 'far'] as const;
 type Model = typeof MODELS[number];
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YZX'), P = new THREE.Vector3(), S = new THREE.Vector3(), WHITE = new THREE.Vector4(1, 1, 1, .5), SAND = new THREE.Vector4(1.16, .87, .60, .5);
 /** Panels that become one piece far away. */
@@ -22,7 +22,7 @@ export class Roadside {
       const o = g.scene.getObjectByName(`${n}_${l}`) as THREE.Mesh | undefined; if (!o?.geometry) throw new Error(`no model ${n}_${l}`); const r = new THREE.BufferGeometry(), a = o.geometry.attributes;
       for (const [to, from] of [['position', a.position], ['normal', a.normal], ['color', a.color], ['aORM', a._orm ?? a.aORM], ['aGlow', a._part ?? a.aPart]] as const) r.setAttribute(to, plain(from as THREE.BufferAttribute)); r.setIndex(o.geometry.index); geos.push(r);
     }
-    const k = this.s.tier.props / 700; this.batch = new Batch(geos, thingMaterial(), Math.round(900 + 1500 * k)); const n = Math.round(120 + 260 * k);
+    const k = this.s.tier.props / 700; this.batch = new Batch(geos, thingMaterial(), Math.round(980 + 1500 * k)); const n = Math.round(120 + 260 * k);
     this.wire = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).translate(.5, .5, 0), wireMaterial(), n); this.wire.frustumCulled = false; this.wire.count = 0; this.wire.renderOrder = 2;
     this.bars = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), barMaterial(), 260); this.bars.frustumCulled = false; this.bars.receiveShadow = true; this.bars.count = 0;
     this.group.add(this.batch.mesh, this.wire, this.bars); this.ready = this.dirty = true;
@@ -39,7 +39,7 @@ export class Roadside {
   private place(x: number, y: number) {
     const s = this.s, w = s.world, k = Math.min(1.3, .45 + s.tier.props / 1000), far = Math.min(s.tier.radius, 1000 * k), B = this.batch, t0 = performance.now(); let done = true, wires = 0, bars = 0; B.begin();
     const put = (m: Model, d: number, near: number, mid: number, q: THREE.Matrix4, sand = false) => B.add(MODELS.indexOf(m) * 3 + (d < near ? 0 : d < mid ? 1 : 2), q, sand ? SAND : WHITE);
-    const list: { e: import('../core/types').Edge; d: number }[] = []; for (const t of w.tiles.values()) if (Math.max(Math.abs(t.ox + 500 - x), Math.abs(t.oy + 500 - y)) < far + 700) for (const e of t.edges) if (e.cls < 8 && (e.cls < 2 || e.lev > 0 || decked(e))) { const n = e.x.length >> 1, d = Math.max(0, Math.hypot(e.x[n] - x, e.y[n] - y) - e.len * .6); if (d < far) list.push({ e, d }); }
+    const list: { e: import('../core/types').Edge; d: number }[] = []; for (const t of w.tiles.values()) if (Math.max(Math.abs(t.ox + 500 - x), Math.abs(t.oy + 500 - y)) < far + 700) for (const e of t.edges) if (e.cls < 8 && (e.cls < 2 || e.lev > 0 || decked(e) || walled(e))) { const n = e.x.length >> 1, d = Math.max(0, Math.hypot(e.x[n] - x, e.y[n] - y) - e.len * .6); if (d < far) list.push({ e, d }); }
     list.sort((a, b) => a.d - b.d);
     for (const { e } of list) {
       if (!w.side.has(e) && performance.now() - t0 > 5) { done = false; continue; } const v = w.side.of(e);
@@ -47,8 +47,14 @@ export class Roadside {
       for (const c of v.columns) { const d = Math.hypot(c.x - x, c.y - y); if (d > far * .8) continue; const H = c.z - c.g, q = Math.min(1, H * .55 / 2.6); put('pierHead', d, 60 * k, 220 * k, this.mat(c.x, c.y, c.z, c.h, 0, 1, q, c.wide / 5.4), c.sand); put('pierShaft', d, 60 * k, 220 * k, this.mat(c.x, c.y, c.g - .5, c.h, 0, 1, H + .5 - 2.6 * q + .02, c.wide / 5.4), c.sand); }
       for (const b of v.bars) { const d = Math.hypot(b.x - x, b.y - y); if (d < 260 * k && bars < 260) this.bars.setMatrixAt(bars++, this.mat(b.x, b.y, b.z + .05, b.h, 0, b.len, 1, .42)); }
       for (let i = 0; i < v.flex.length; i += 3) { const d = Math.hypot(v.flex[i] - x, v.flex[i + 1] - y); if (d < 260 * k) put('flex', d, 30 * k, 110 * k, this.mat(v.flex[i], v.flex[i + 1], v.flex[i + 2] + .03, 0)); }
-      for (const r of v.rows) this.row(r, x, y, k, far * .75, put);
+      for (const r of v.rows) if (r.kind !== Side.TUBE) this.row(r, x, y, k, far * .75, put);
       for (const f of v.fence) for (let i = 3; i < f.length; i += 3) { const d = Math.hypot(f[i] - x, f[i + 1] - y); if (d > 190 * k) continue; const dx = f[i] - f[i - 3], dy = f[i + 1] - f[i - 2], l = Math.hypot(dx, dy), h = Math.atan2(dy, dx), p = Math.atan2(f[i + 2] - f[i - 1], l); put('fence', d, 26 * k, 1e9, this.mat(f[i - 3], f[i - 2], f[i - 1], h, p, l / 3)); if (wires < this.wire.instanceMatrix.count) this.wire.setMatrixAt(wires++, this.mat(f[i - 3], f[i - 2], f[i - 1] + .1, h, p, l, 1.8)); }
+    }
+    for (const f of w.side.fuel.near(x, y, far)) {
+      const d = Math.hypot(f.x - x, f.y - y); put('fuelRoof', d, 90 * k, 300 * k, this.mat(f.x, f.y, f.z, f.h, 0, f.long / 24, 1, f.wide / 16));
+      if (f.sign) { const q = Math.hypot(f.sign.x - x, f.sign.y - y); put('fuelSign', q, 110 * k, 260 * k, this.mat(f.sign.x, f.sign.y, f.sign.z, f.sign.h)); } if (d > 320 * k) continue;
+      for (const c of f.columns) put('fuelPost', d, 60 * k, 160 * k, this.mat(c[0], c[1], f.z, f.h)); for (const p of f.pumps) put('fuelPump', d, 55 * k, 150 * k, this.mat(p[0], p[1], f.z, f.h + Math.PI / 2));
+      for (let i = 0; i < 4 && d < 220 * k; i++) { const a = f.h + i * Math.PI / 2, r = (i & 1 ? f.long : f.wide) / 2; put('fuelName', d, 110 * k, 220 * k, this.mat(f.x + Math.sin(a) * r, f.y - Math.cos(a) * r, f.z, a)); }
     }
     B.end(); this.bars.count = bars; this.bars.visible = bars > 0; this.bars.instanceMatrix.needsUpdate = true; this.wire.count = wires; this.wire.visible = wires > 0; this.wire.instanceMatrix.needsUpdate = true; return done;
   }

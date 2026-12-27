@@ -52,5 +52,6 @@ Truck bans follow the notice for 1 October 2026: Sheikh Zayed Road and Beirut St
 ```
 bash pipeline/blender/transit.sh <work folder> <python with bpy, shapely, fonttools, brotli and uharfbuzz>
 python pipeline/13_rail.py
+node tools/piers.mjs
 npx vitest run tests/rail.test.ts tests/heavy.test.ts
 ```

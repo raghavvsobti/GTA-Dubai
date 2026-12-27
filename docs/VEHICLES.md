@@ -83,7 +83,7 @@ Known differences:
 
 ### Bodies made of panels
 
-In the game with such a body: G 63, Land Cruiser with its police version, Patrol. The others have a source file already and follow group by group. The taxi, the learner car, the two police cars and the pickup of the Civil Defence are the same cars with a livery.
+In the game with such a body: G 63, Land Cruiser with its police version, Patrol, Fortuner, Yukon, F-150, Hilux with the pickup of the Civil Defence, Tucson, Sportage, Pajero, Jetour, LX 600, X5, Range Rover, Camry with the taxi and its police version, Corolla, Civic, Sunny. The others have a source file already and follow group by group. The taxi, the learner car, the two police cars and the pickup of the Civil Defence are the same cars with a livery.
 
 1. `pipeline/blender/cars_<id>.py` describes the car as sheets of steel: sides, face, rear, bonnet, roof. Python with numpy, scipy and shapely is enough, Blender is not needed. `cars_kit.py` holds the tools, `cars_cabin.py` the cabin. `cars_suv.py` turns a list of outlines, lines and lamps into a wagon, a saloon (`boot`), a coupe (`coupe`) or a pickup (`bed`). The G 63 is drawn by itself in `cars_gclass.py`. `cars_livery.py` lays bands, words and roof lights on the panels.
 2. Doors, lamps and grille are cut out of the sheets. Each lamp has a dark housing, bars of light and a clear or red cover. Grilles are open and have real bars. Each panel gets a rolled edge and a gap of 4 mm. Behind the gaps lies a dark inner wall.

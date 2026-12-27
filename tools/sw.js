@@ -1,5 +1,5 @@
 /* Drive Dubai service worker. vite.config.ts fills in VERSION and SHELL at build time. */
-const VERSION = '__VERSION__', SHELL = __SHELL__, APP = 'dd-app-' + VERSION, SEEN_MAX = 500;
+const VERSION = '__VERSION__', SHELL = __SHELL__, APP = 'dd-app-' + VERSION, SEEN_MAX = 500, VOICE_MAX = 1500;
 self.addEventListener('install', e => e.waitUntil(caches.open(APP).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('dd-app-') && n !== APP).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 let map = null;
@@ -20,7 +20,12 @@ async function world(req) {
   const r = await fetch(req); if (r.ok && r.status === 200) { const c = r.clone(); void seen.put(req.url, c).then(async () => { const k = await seen.keys(); if (k.length > SEEN_MAX) for (const q of k.filter(q => q.url.includes('/t/')).slice(0, k.length - SEEN_MAX)) await seen.delete(q); }).catch(() => {}); } return r;
 }
 async function app(req) { const c = await caches.open(APP), hit = await c.match(req, { ignoreSearch: req.mode === 'navigate', ignoreVary: true }) ?? (req.mode === 'navigate' ? await c.match('./index.html', { ignoreVary: true }) : null); if (hit) return hit; const kept = await (await caches.open('dd-world-' + await mapVersion())).match(req.url, { ignoreVary: true }); if (kept) return kept; const r = await fetch(req); if (r.ok && r.status === 200) void c.put(req.url, r.clone()).catch(() => {}); return r; }
+/** A recorded voice clip is named after its content, so a clip that was heard once stays, also after an update. Only clips that were played or downloaded with the offline pack are kept, which means the chosen language only. */
+async function voice(req) {
+  const c = await caches.open('dd-voice'), hit = await c.match(req.url, { ignoreVary: true }) ?? await (await caches.open('dd-world-' + await mapVersion())).match(req.url, { ignoreVary: true }); if (hit) return hit;
+  const r = await fetch(req); if (r.ok && r.status === 200) void c.put(req.url, r.clone()).then(async () => { const k = await c.keys(); for (const q of k.slice(0, Math.max(0, k.length - VOICE_MAX))) await c.delete(q); }).catch(() => {}); return r;
+}
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== self.location.origin || u.pathname.includes('/api/') || u.pathname.includes('/admin')) return;
-  const scope = new URL(self.registration.scope).pathname, p = u.pathname.slice(scope.length); e.respondWith(p === 'world/manifest.json' ? manifest(e.request) : p.startsWith('world/') ? world(e.request) : app(e.request));
+  const scope = new URL(self.registration.scope).pathname, p = u.pathname.slice(scope.length); e.respondWith(p === 'world/manifest.json' ? manifest(e.request) : p.startsWith('world/') ? world(e.request) : p.startsWith('assets/voice/') ? voice(e.request) : app(e.request));
 });

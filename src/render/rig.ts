@@ -4,20 +4,32 @@ import { Arm, free, inBlocks, type Block } from '../core/arm';
 import { inside, type Vehicle } from '../core/vehicle';
 import type { Drive } from '../game/drive';
 import type { CarModel } from './models/assemble';
+import type { ScreenDraw } from './models/textures';
 import type { Scene3 } from './scene';
 import { stageFit, type Box, type Free } from './stageFit';
 import { CHASE, liftFor } from './driveFit';
 import { Windscreen } from './rain';
+import { cabin } from './models/materials';
+import { UNDER_SHAPE } from './under';
 
 export interface Pose { x: number; y: number; z: number; h: number; pitch: number; roll: number; steer: number }
-const V = new THREE.Vector3(), W = new THREE.Vector3(), clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+const V = new THREE.Vector3(), W = new THREE.Vector3(), clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v)), hhmm = (h: number) => { const m = Math.floor(h * 60) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+
+/** The dark under a car: sky light does not reach the ground there, in the shade of a house and at night too, where the sun draws no shadow. Works on every tier. p = metres from the middle of the car. */
+const UNDER = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+const underMat = () => new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, toneMapped: false, uniforms: { uSize: { value: new THREE.Vector4() }, uWheel: { value: [0, 1, 2, 3].map(() => new THREE.Vector2()) } },
+  vertexShader: 'uniform vec4 uSize;varying vec2 p;void main(){p=position.xz*uSize.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(p.x,0.,p.y,1.);}',
+  fragmentShader: `uniform vec4 uSize;uniform vec2 uWheel[4];varying vec2 p;${UNDER_SHAPE}
+void main(){float k=underBody(p,uSize.zw);for(int i=0;i<4;i++)k*=underTyre(p,uWheel[i]);gl_FragColor=vec4(0.,0.,0.,1.-k);}`, // the shape is the one of traffic and walkers, under.ts
+});
 
 /** The player's car, its lamps, wheels and mirrors. */
 export class CarRig {
-  model: CarModel | null = null; id = ''; colour = ''; private spin = 0; private wipe = 0; private spot = new THREE.SpotLight(0xfff0d8, 0, 130, .62, .55, 1.1); private mir: THREE.WebGLRenderTarget[] = []; private mcam = new THREE.PerspectiveCamera(24, 2.6, .3, 900); private turn = 0; private mats: THREE.Material[] = []; readonly holder = new THREE.Group();
-  constructor(private s: Scene3) { this.holder.rotation.order = 'YZX'; s.scene.add(this.holder); this.spot.castShadow = false; this.holder.add(this.spot, this.spot.target); this.holder.visible = false; }
+  model: CarModel | null = null; id = ''; colour = ''; private spin = 0; private wipe = 0; private spot = new THREE.SpotLight(0xfff0d8, 0, 130, .62, .55, 1.1); private mir: THREE.WebGLRenderTarget[] = []; private mcam = new THREE.PerspectiveCamera(24, 2.6, .3, 900); private turn = 0; private mats: THREE.Material[] = []; readonly holder = new THREE.Group(); private under = new THREE.Mesh(UNDER, underMat());
+  constructor(private s: Scene3) { this.holder.rotation.order = 'YZX'; s.scene.add(this.holder); this.spot.castShadow = false; this.under.position.y = .06; /* the road is drawn up to 3 cm above the height of the wheels */ this.under.frustumCulled = false; this.under.name = 'under'; this.holder.add(this.spot, this.spot.target, this.under); this.holder.visible = false; }
   set(m: CarModel, id: string, colour: string) {
-    if (this.model) { this.holder.remove(this.model.root); this.model.root.traverse(o => { const q = (o as THREE.Mesh).material as THREE.Material | undefined; q?.dispose?.(); }); } this.model = m; this.glass.attach(m); this.id = id; this.colour = colour; this.holder.add(m.root); this.spot.position.set(m.dims.length / 2 + .3, .75, 0); /* in front of the nose, or it lights the bumper */ this.spot.target.position.set(m.dims.length / 2 + 30, -1.2, .6); this.mirrors();
+    if (this.model) { this.holder.remove(this.model.root); this.model.root.traverse(o => { const q = (o as THREE.Mesh).material as THREE.Material | undefined; q?.dispose?.(); }); } this.model = m; this.glass.attach(m); this.id = id; this.colour = colour; this.holder.add(m.root); const D = m.dims, u = this.under.material.uniforms; u.uSize.value.set(D.length + 1.6, D.width + 1.6, D.length / 2, D.width / 2); m.root.updateMatrixWorld(true); m.wheels.forEach((w, i) => { const q = m.root.worldToLocal(w.getWorldPosition(V)); u.uWheel.value[i].set(q.x, q.z); }); this.spot.position.set(m.dims.length / 2 + .3, .75, 0); /* in front of the nose, or it lights the bumper */ this.spot.target.position.set(m.dims.length / 2 + 30, -1.2, .6); this.mirrors();
   }
   private mirrors() { const m = this.model!; this.mir.forEach(r => r.dispose()); this.mir = []; this.mats = []; const full = this.s.tier.mirrors, small = full ? 1 : .5; if (this.s.tier.name === 'low') return; this.mcam.far = full ? 900 : 220; for (const [k, w, h] of [['centre', 512, 160], ['left', 256, 192], ['right', 256, 192]] as const) { const rt = new THREE.WebGLRenderTarget(w * small, h * small, { type: THREE.HalfFloatType }); rt.texture.wrapS = THREE.RepeatWrapping; rt.texture.repeat.x = -1; rt.texture.offset.x = 1; this.mir.push(rt); const q = new THREE.MeshBasicMaterial({ map: rt.texture }); this.mats.push(q); m.mirrors[k].material = q; } }
   pose(p: Pose, v: number, dt: number) {
@@ -31,15 +43,17 @@ export class CarRig {
     on('head', L === 'high' ? 9 : L === 'low' ? 5 : .4); on('tail', L === 'off' ? 0 : 2.8); on('brake', d && d.last.brake > .03 ? 6 : 0); on('left', blink && (i === 'left' || i === 'hazard') ? 6 : 0); on('right', blink && (i === 'right' || i === 'hazard') ? 6 : 0); on('reverse', d && d.car.gear < 0 ? 4 : 0);
     this.spot.intensity = (L === 'off' ? 0 : L === 'high' ? 420 : 130) * beam; this.spot.penumbra = beam < 1 ? 1 : .55; this.spot.angle = L === 'high' ? .5 : .46; this.spot.target.position.y = L === 'high' ? .2 : -2.2;
     this.wipe += dt * (d?.wipers ? 4.4 : 0); const a = d?.wipers ? (1 - Math.cos(this.wipe)) / 2 * 1.45 : Math.max(0, -m.wipers[0].rotation.y - dt * 3); for (const w of m.wipers) w.rotation.y = -a; /* the mount's x points down to the bonnet, so up the glass is minus */
-    if (d) (m.interior.userData.screens as { set(k: number, p: number, g: string): void } | null)?.set(Math.round(d.car.kmh), d.car.rpm / d.car.spec.redline, d.car.gear < 0 ? 'R' : d.car.park ? 'P' : d.car.gear === 0 ? 'N' : d.car.manual ? String(d.car.gear) : 'D');
+    const red = d?.car.spec.redline ?? 6400, full = red > 8000 ? 16000 : 8000; if (d) this.screens?.set(Math.round(Math.abs(d.car.kmh)), d.car.rpm / full, d.car.gear < 0 ? 'R' : d.car.park ? 'P' : d.car.gear === 0 ? 'N' : d.car.manual ? String(d.car.gear) : 'D', undefined, d.traffic ? { clock: hhmm(d.traffic.clock.hour), belt: !d.belt, handbrake: !!d.last.handbrake, left: blink && (i === 'left' || i === 'hazard'), right: blink && (i === 'right' || i === 'hazard'), lights: L, braking: d.last.brake > .03, full, red } : undefined);
   }
+  /** Both screens of the dashboard. */
+  get screens() { return (this.model?.interior.userData.screens ?? null) as ScreenDraw | null; }
   private glass = new Windscreen();
   /** Drops on the windscreen. picture = the frame before, small. */
   drops(dt: number, cockpit: boolean, rain: number, wiping: boolean, picture: THREE.Texture | null) { const c = this.s.view; this.glass.update(dt, cockpit, rain, wiping, this.wipe % (Math.PI * 2), picture, c.x, c.y); }
   /** The right mirror looks down at the rear wheel and the kerb. */ dip = false;
   /** One mirror per frame keeps the cost to a fraction of a view. The medium tier has small mirrors, a shorter view and every second frame. */
   renderMirrors(cockpit: boolean) {
-    const m = this.model; if (!cockpit || !m || !this.mir.length) return; const n = this.turn++; if (!this.s.tier.mirrors && n > 5 && n % 2) return; const k = (this.s.tier.mirrors || n < 6 ? n : n >> 1) % 3, rt = this.mir[k], g = [m.mirrors.centre, m.mirrors.left, m.mirrors.right][k], r = this.s.renderer; g.getWorldPosition(V); const h = this.holder.rotation.y + Math.PI + (k === 1 ? -.16 : k === 2 ? .16 : 0); this.mcam.fov = k ? 30 : 17; this.mcam.aspect = rt.width / rt.height; this.mcam.updateProjectionMatrix(); this.mcam.position.copy(V); if (!k) this.mcam.position.set(this.holder.position.x - Math.cos(this.holder.rotation.y) * m.dims.length * .48, V.y, this.holder.position.z + Math.sin(this.holder.rotation.y) * m.dims.length * .48); this.mcam.lookAt(this.mcam.position.x + Math.cos(h) * 10, this.mcam.position.y - (k === 2 && this.dip ? 4.5 : .25), this.mcam.position.z - Math.sin(h) * 10);
+    cabin.on.value = cockpit ? 1 : 0; /* light inside the car, only in the view from the seat */ const m = this.model; if (!cockpit || !m || !this.mir.length) return; const n = this.turn++; if (!this.s.tier.mirrors && n > 5 && n % 2) return; const k = (this.s.tier.mirrors || n < 6 ? n : n >> 1) % 3, rt = this.mir[k], g = [m.mirrors.centre, m.mirrors.left, m.mirrors.right][k], r = this.s.renderer; g.getWorldPosition(V); const h = this.holder.rotation.y + Math.PI + (k === 1 ? -.16 : k === 2 ? .16 : 0); this.mcam.fov = k ? 30 : 17; this.mcam.aspect = rt.width / rt.height; this.mcam.updateProjectionMatrix(); this.mcam.position.copy(V); if (!k) this.mcam.position.set(this.holder.position.x - Math.cos(this.holder.rotation.y) * m.dims.length * .48, V.y, this.holder.position.z + Math.sin(this.holder.rotation.y) * m.dims.length * .48); this.mcam.lookAt(this.mcam.position.x + Math.cos(h) * 10, this.mcam.position.y - (k === 2 && this.dip ? 4.5 : .25), this.mcam.position.z - Math.sin(h) * 10);
     const old = r.getRenderTarget(), sh = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false; this.holder.visible = !!k && false; r.setRenderTarget(rt); r.clear(); r.render(this.s.scene, this.mcam); r.setRenderTarget(old); r.shadowMap.autoUpdate = sh; this.holder.visible = true;
   }
 }

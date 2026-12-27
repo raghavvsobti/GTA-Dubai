@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { env } from '../env';
 
 const AO_CHUNK = `float ambientOcclusion = vORM.x; reflectedLight.indirectDiffuse *= ambientOcclusion;
 #if defined( USE_CLEARCOAT )
@@ -19,25 +20,34 @@ export function patchORM(m: THREE.MeshStandardMaterial, rm = true): void {
   };
   m.customProgramCacheKey = () => 'ddORM' + rm; m.userData.rm = true;
 }
+/**
+ * Light inside the car for the view from the seat. The sky map does not know the roof, and dark leather under it came out black on the screen.
+ * By day it stands for the light of the windows and the bounce from the road, at night for the glow of the displays. on = 1 in the view from the seat.
+ * fill = strength by day and at night. By day it comes from above and from the windscreen, follows the light on the road outside (warm and about half at 17:00, less under rain clouds),
+ * and a part that has light already gets little: black leather stays black with grain, light and shade, a light headliner does not glare.
+ * Polished black plastic and metal (the back of the mirror) get none. The world outside is not touched.
+ */
+export const cabin = { on: { value: 0 }, fill: { value: new THREE.Vector2(6.6, .16) } }, NONE = { value: 0 };
 /** Fine noise in the space of the car, sharp at any distance: leather and moulded plastic get their grain from it. */
 const NOISE3 = /* glsl */`vec3 cHash( vec3 p ) { p = fract( p * vec3( .1031, .11369, .13787 ) ); p += dot( p, p.yzx + 19.19 ); return fract( ( p.xxy + p.yzz ) * p.zyx ); }
 float cNoise( vec3 p ) { vec3 i = floor( p ), f = fract( p ); f = f * f * ( 3. - 2. * f ); vec2 e = vec2( 0., 1. ); return mix( mix( mix( cHash( i ).x, cHash( i + e.yxx ).x, f.x ), mix( cHash( i + e.xyx ).x, cHash( i + e.yyx ).x, f.x ), f.y ), mix( mix( cHash( i + e.xxy ).x, cHash( i + e.yxy ).x, f.x ), mix( cHash( i + e.xyy ).x, cHash( i + 1. ).x, f.x ), f.y ), f.z ); }
 `;
-export function trimMaterial(): THREE.MeshStandardMaterial {
+/** inside = the parts of the cabin, they take the light of `cabin`. Both kinds share one shader. */
+export function trimMaterial(inside = false): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, shadowSide: THREE.DoubleSide }); patchORM(m); const before = m.onBeforeCompile;
   m.onBeforeCompile = (s, r) => {
-    before.call(m, s, r); s.vertexShader = 'varying vec3 vCar;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vCar = position;');
+    before.call(m, s, r); s.uniforms.uCabin = inside ? cabin.on : NONE; s.uniforms.uFill = cabin.fill; s.uniforms.uNight = env.uNight; s.uniforms.uSunDir = env.uSunDir; s.vertexShader = 'varying vec3 vCar;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vCar = position;');
     // cells of about 1.6 mm with creases between them, only where the surface is neither metal nor polished
-    s.fragmentShader = 'varying vec3 vCar;\n' + NOISE3 + s.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+    s.fragmentShader = 'varying vec3 vCar;uniform float uCabin,uNight;uniform vec2 uFill;uniform vec3 uSunDir;\n' + NOISE3 + s.fragmentShader.replace('reflectedLight.indirectDiffuse *= ambientOcclusion;', 'reflectedLight.indirectDiffuse *= ambientOcclusion; if ( uCabin > 0. ) { float own = smoothstep( .15, .4, vORM.y ) * ( 1. - vORM.z ), side = .5 + .5 * dot( normal, normalize( viewMatrix[ 1 ].xyz * .8 + vec3( 0., 0., -.6 ) ) ), have = dot( reflectedLight.directDiffuse + reflectedLight.indirectDiffuse, vec3( .2126, .7152, .0722 ) ),  sun = smoothstep( 0., .7, uSunDir.y ), road = 1.;\n#if NUM_DIR_LIGHTS > 0\n road = min( 1., dot( directionalLights[ 0 ].color, vec3( .2126, .7152, .0722 ) ) * max( uSunDir.y, 0. ) / 4.5 ); /* the light on the road outside: low sun and rain clouds dim the cabin too */\n#endif\n vec3 day = mix( vec3( 1., .84, .64 ), vec3( 1., .97, .92 ), sun ) * ( uFill.x * ( .3 + .7 * road ) ) * ( diffuseColor.rgb * .05 + .035 ) * ( .3 + .7 * side ) * ( .5 + .5 * ambientOcclusion ) / ( 1. + have * 120. ), night = vec3( .45, .62, 1. ) * uFill.y * ( diffuseColor.rgb * .1 + .035 ) * ( .35 + .65 * ambientOcclusion ); reflectedLight.indirectDiffuse += uCabin * own * mix( day, night, uNight ); }').replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 { vec3 q = vCar * 620.; float w = max( length( dFdx( q ) ), length( dFdy( q ) ) ), k = ( 1. - vORM.z ) * smoothstep( .42, .6, vORM.y ) * .55 / ( 1. + w * w * 3. );
 if ( k > .02 ) { float n = cNoise( q ); vec3 g = vec3( cNoise( q + vec3( .3, 0., 0. ) ), cNoise( q + vec3( 0., .3, 0. ) ), cNoise( q + vec3( 0., 0., .3 ) ) ) - n; normal = normalize( normal - ( viewMatrix * vec4( g, 0. ) ).xyz * k ); roughnessFactor = clamp( roughnessFactor + ( .5 - n ) * k * .5, .05, 1. ); } }`);
   };
-  m.customProgramCacheKey = () => 'ddTrim2'; return m;
+  m.customProgramCacheKey = () => 'ddTrim5'; if (inside) m.userData.cabin = cabin; return m;
 }
 /** Both dashboard screens in one mesh: the left half of the UV shows the driver display, the right half the centre screen. A thin glass lies on top. */
-export function screenMaterial(driver: THREE.Texture | null, centre: THREE.Texture | null): THREE.MeshStandardMaterial {
+export function screenMaterial(driver: THREE.Texture | null, centre: { value: THREE.Texture } | null): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.12, emissive: 0xffffff, emissiveMap: driver, emissiveIntensity: driver ? 0.85 : 0 }); if (!driver || !centre) return m;
-  m.onBeforeCompile = s => { s.uniforms.tCentre = { value: centre }; s.fragmentShader = 'uniform sampler2D tCentre;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= ( vEmissiveMapUv.x < .5 ? texture2D( emissiveMap, vec2( vEmissiveMapUv.x * 2., vEmissiveMapUv.y ) ) : texture2D( tCentre, vec2( vEmissiveMapUv.x * 2. - 1., vEmissiveMapUv.y ) ) ).rgb;'); };
+  m.onBeforeCompile = s => { s.uniforms.tCentre = centre; s.fragmentShader = 'uniform sampler2D tCentre;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= ( vEmissiveMapUv.x < .5 ? texture2D( emissiveMap, vec2( vEmissiveMapUv.x * 2., vEmissiveMapUv.y ) ) : texture2D( tCentre, vec2( vEmissiveMapUv.x * 2. - 1., vEmissiveMapUv.y ) ) ).rgb;'); };
   m.customProgramCacheKey = () => 'ddScreen'; return m;
 }
 const PAINT_HEAD = /* glsl */`varying vec3 vCar;

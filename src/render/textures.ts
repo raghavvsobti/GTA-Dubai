@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+import type { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+import { unpacker } from './ktx';
 import { BYTES, MEANS, ROOMS, ROOMS_SIZE } from './textureMeans';
 import { TextureQueue, type Job } from './textureQueue';
 
@@ -94,7 +95,7 @@ const EMPTY = new Uint8Array(0); // The GPU holds the only copy. A lost context 
 /** After a lost context nothing of the old textures is left on the card. */
 function empty() { loaded.clear(); bare.value = .5; for (const s of ORDER) for (const k of kinds(s)) maps[`${k === 'albedo' ? 't' : 'n'}_${s}`].value = standIn(s, k); rooms.value = tinyRooms(); parts.value = noParts; signs.value = flat(0, 0, 0, 255, false); }
 async function stream() {
-  const r = renderer!, t = tier!; queue?.stop(); loader ??= new KTX2Loader().setTranscoderPath(new URL(`${base}basis/`, document.baseURI).href).setWorkerLimit(desk() ? 4 : 2).detectSupport(r);
+  const r = renderer!, t = tier!; queue?.stop(); loader ??= unpacker(r, `${base}basis/`);
   if (t === 'low' && loaded.has('parts')) { bare.value = .5; const old = loaded.get('parts')!; parts.value = noParts; old.tex.dispose(); loaded.delete('parts'); }
   const q: TextureQueue = queue = new TextureQueue({ lanes: rank => rank <= NEAR ? 6 : rank < 5 ? 4 : 2 }), live = () => queue === q, fresh = !loaded.size;
   const jobs: Job[] = texturePlan(t).filter(p => (fresh || p.rank > NEAR && !(p.rank === 3 && loaded.has(p.key))) && loaded.get(p.key)?.size !== p.size).map(p => ({ key: p.key, rank: p.rank, bytes: p.bytes, run: got => p.what === 'signs' ? boards(r, live, p.size, got) : p.what in SETS ? ground(r, t, live, p.what as SetName, p.kind, p.size, got) : facade(r, t, live, p.what as keyof typeof ARRAYS, p.size, got) }));

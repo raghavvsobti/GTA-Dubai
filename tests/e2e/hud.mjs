@@ -10,13 +10,15 @@ const need = p => { for (const r of [join(ROOT, 'x.js'), ...(process.env.NODE_PA
 const at = `http://localhost:${port}/`, up = () => fetch(at + 'index.html').then(r => r.ok, () => false), vite = await up() ? null : spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--port', String(port), '--strictPort'], { cwd: ROOT, stdio: 'ignore' }); process.on('exit', () => vite?.kill()); for (let i = 0; vite && i < 150 && !await up(); i++) await new Promise(q => setTimeout(q, 200));
 const HTML = '<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><style>html,body{height:100%}body{margin:0;background:#5d6a6c}#car{position:fixed;border:2px dashed #ff0;box-sizing:border-box}</style></head><body><div id=world></div><div id=car></div><div id=ui></div><script type=module src=/src/ui/dev/main.tsx></script></body></html>';
 const car = JSON.parse(readFileSync(join(ROOT, 'data/vehicles.json'), 'utf8')).models.reduce((a, b) => a.wid * a.h * a.len > b.wid * b.h * b.len ? a : b);
-const SIZES = [[740, 360], [800, 450], [1280, 720], [390, 844]];
+const SIZES = [[740, 360], [800, 450], [960, 540], [1280, 720], [768, 1024], [390, 844]];
 /** roof: two things to read at once, there the space above the roof of the car is enough. */
 const CASES = [
   { name: 'drive', set: "mock.hud.notice = { en: 'Indicate before you move across.', ar: 'استخدم الإشارة قبل أن تنتقل.' }[document.documentElement.lang === 'ar' ? 'ar' : 'en']" },
   { name: 'near the turn', set: 'mock.hud.notice = null; near = true' },
   { name: 'near, note', roof: true, set: 'near = true' },
   { name: 'long note', roof: true, set: "mock.hud.notice = 'Explore mode has no rules. Real roads have. Learn them in the story and the school.'" },
+  { name: 'note and goal', roof: true, set: "mock.hud.notice = 'Parcel handed in. Leena has one worry less today.'; mock.hud.objective = 'Drive to Noor Freight, Business Bay'" },
+  { name: 'two lines and goal', roof: true, set: "mock.hud.notice = 'The car is driving itself. Press any pedal to take over.'; mock.hud.objective = 'Drive to Desert near Al Lahbab'" },
   { name: 'call', set: "mock.story.view.set({ ...mock.story.view.value, call: { from: 'friend', ringing: false, line: { who: 'friend', text: { en: 'Take the second exit and keep right. I wait at the metro station.', ar: 'خذ المخرج الثاني وابق يمينا. أنتظرك عند محطة المترو.', hi: 'दूसरा एग्ज़िट लें और दाएँ रहें।' } } } })" },
   { name: 'photo of a place', set: "Object.defineProperty(mock.hud, 'speed', { configurable: true, get: () => 0, set() {} }); mock.sights.list.set([{ n: 1, x: 0, y: 0, r: 1e9 }])" },
   { name: 'yard', roof: true, set: "mock.hud.yard = { title: 'Garage parking', text: 'Drive forward past the bay, then reverse in slowly between the cones.', tries: 1, score: 92, at: 2, of: 5, left: 74, test: true, note: '', speed: 0, result: null }" },
@@ -28,8 +30,8 @@ for (const input of ['touch', 'keyboard']) for (const [mode, q] of [['en', 'lang
  await p.setViewportSize({ width: 800, height: 450 }); await p.goto(`${at}hud.html?screen=driving&extra&input=${input}&${q}`); await p.waitForFunction('window.ready');
   // The coach of the workbench speaks now and then, and the next turn is far away: both are set here.
   await p.evaluate(() => { let nav = null; window.near = false; Object.defineProperty(mock.hud, 'coach', { get: () => [], set() {} }); Object.defineProperty(mock.hud, 'nav', { get: () => nav && near ? { ...nav, dist: 350, shift: 1, shiftUrgent: true, after: 'right', ref: '50', toward: ['Al Safa Street', 'Al Sukook Street'], lanes: { count: 5, good: [3, 4], exitOnly: [4], trust: 'estimated' } } : nav, set(v) { nav = v; } }); });
- for (const c of mode === '130 %' ? CASES.slice(0, 4) : CASES) {
-  await p.evaluate('near = false; Object.defineProperty(mock.hud, "speed", { configurable: true, writable: true, value: 82 }); Object.assign(mock.hud, { yard: null, rear: null, ride: false }); mock.story.view.set({ ...mock.story.view.value, call: null })'); await p.evaluate(CASES[0].set); if (c.set) await p.evaluate(c.set);
+ for (const c of mode === '130 %' ? CASES.slice(0, 6) : CASES) {
+  await p.evaluate('near = false; Object.defineProperty(mock.hud, "speed", { configurable: true, writable: true, value: 82 }); Object.assign(mock.hud, { yard: null, rear: null, ride: false }); mock.story.view.set({ ...mock.story.view.value, call: null })'); await p.evaluate("mock.hud.objective = 'Change lanes three times'"); await p.evaluate(CASES[0].set); if (c.set) await p.evaluate(c.set);
   for (const [w, h] of SIZES) { if (input === 'touch' && w < h) continue; await p.setViewportSize({ width: w, height: h }); await p.waitForFunction("!!document.querySelector('.voice') === !!mock.hud.notice"); await p.waitForTimeout(c.name.startsWith('photo') ? 700 : 200);
     const r = await p.evaluate(async ([car, roof]) => {
       const { chaseBox, liftFor } = await import('/src/render/driveFit.ts'), W = innerWidth, H = innerHeight, B = chaseBox(car, W / H, 0, liftFor(car, W / H, window.floor ?? 1)), top = (roof ? B.top : B.horizon) * H, out = [];
@@ -40,4 +42,14 @@ for (const input of ['touch', 'keyboard']) for (const [mode, q] of [['en', 'lang
       for (const [k, s] of [['speed', '.speed b'], ['limit', '.limit b'], ['road', '.road-plate b'], ...(document.querySelector('.st-yard, .rear') ? [] : [['next turn', '.nav-dist']])]) if (!document.querySelector(s)?.getBoundingClientRect().width) out.push(`${k} is not on the screen`); return out;
     }, [car, !!c.roof]); if (c.name.startsWith('photo') && !await p.isVisible('.photo-key')) r.push('the photo button is missing'); n++; bad += r.length; for (const x of r) console.log(`${input} ${mode} ${c.name} ${w}x${h}: ${x}`); if (shots) await p.screenshot({ path: join(shots, `${input}-${mode.slice(0, 3)}-${c.name.replace(/\W+/g, '-')}-${w}.png`) }); }
 } }
+// The result of a drive with five pieces of news: grade, stars and news have their own places, and the news takes two rows at most.
+for (const [mode, q] of [['en', 'lang=en'], ['ar', 'lang=ar'], ['hi', 'lang=hi'], ['130 %', 'lang=en&text=1.3']]) for (const [w, h] of [...SIZES, [360, 640]]) {
+  await p.setViewportSize({ width: w, height: h }); await p.goto(`${at}hud.html?screen=menu&still&${q}`); await p.waitForFunction('window.ready');
+  await p.evaluate(() => { const r = mock.result.value, own = mock.missions.filter(m => m.id !== r.mission?.id).slice(0, 2).map(m => m.level = mock.profile.value.level); mock.result.set({ ...r, id: 'news', levelUp: !!own.length, completed: true, grade: 'A', overall: 100, criticalFail: null, story: null, incidents: [], practice: [], achievements: ['First journey', 'Night driver'], best: { was: 80, saved: true } }); mock.screen.set('results'); }); await p.waitForSelector('.win-new li'); await p.evaluate(() => document.fonts.ready.then(() => 0)); /* the wide letters of a late font make a third row */ await p.waitForTimeout(250);
+  const r = await p.evaluate(large => { const out = [], box = e => e.getBoundingClientRect(), L = [...document.querySelectorAll('.win-grade, .win-text h1, .win-text > p, .win-new > li, .win-acts > *')].map(e => [e.className || e.tagName, box(e), e.closest('.win-acts') ? 1 : 0]);
+    L.forEach(([n, a, s], i) => { if (a.left < -1 || a.right > innerWidth + 1) out.push(`${n} is off the screen`); for (const [m, b, t] of L.slice(i + 1)) if (s === t && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) out.push(`${n} covers ${m}`); });
+    const chips = [...document.querySelectorAll('.win-new > li')], rows = new Set(chips.map(c => Math.round(box(c).bottom))).size, more = document.querySelector('.win-rest'); if (rows > 2) out.push(`the news takes ${rows} rows`); if (!more && chips.length < 5) out.push('news is missing without a word'); if (more && !new RegExp(String(6 - (chips.length - 1))).test(more.textContent)) out.push(`the button says ${more.textContent} for ${chips.length - 1} of 6`);
+    if (innerHeight >= 450 && !(large && innerWidth < 390)) { const w = document.querySelector('.win'); if (w.scrollHeight > w.clientHeight + 1) out.push('the result has to be scrolled'); } return out; }, mode === '130 %');
+  n++; bad += r.length; for (const x of r) console.log(`result ${mode} ${w}x${h}: ${x}`); if (shots) await p.screenshot({ path: join(shots, `result-${mode.slice(0, 3)}-${w}.png`) });
+}
 console.log(`${n} screens with the ${car.id}, ${bad} problems`); await b.close(); process.exit(bad ? 1 : 0);

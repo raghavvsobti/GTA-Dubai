@@ -8,7 +8,7 @@ const flat = (r: number, g: number, b: number, a: number, srgb: boolean) => { co
 /** From pipeline/blender/build.sh: colour with alpha, then normal x, normal y, light through the leaf, occlusion. */
 export const plantMaps = { leafC: flat(90, 110, 60, 0, true), leafD: flat(128, 128, 0, 255, false), treeC: flat(90, 110, 60, 0, true), treeD: flat(128, 128, 0, 255, false) };
 /** Side length in metres of the square picture of each tree, in the order of TREES in pipeline/blender/plants.py. */
-const PICTURE = [9.6, 9.0, 8.4, 8.0];
+const PICTURE = [9.6, 9.0, 8.4, 8.0, 8.4, 9.2, 8.6, 5.4];
 /** The place the near lists were made for, in render space. Tree pictures closer than uCut hide, because the real tree stands there. */
 export const near = { uCentre: { value: new THREE.Vector2() }, uCut: { value: 110 } };
 
@@ -49,7 +49,7 @@ const EDGE = /* glsl */`
 `;
 /** Sunlight that shines through thin leaves towards the eye, shadows included. */
 const THROUGH = /* glsl */`{float b=max(0.,dot(normal,-directLight.direction)),e=pow(max(0.,dot(geometryViewDir,-directLight.direction)),3.);reflectedLight.directDiffuse+=directLight.color*diffuseColor.rgb*vec3(1.12,1.1,.55)*gThin*(b*.30+.06+e*.5)*RECIPROCAL_PI*THIN;}`;
-const SHADE = 'reflectedLight.indirectDiffuse*=mix(.3,1.15,gOcc);reflectedLight.indirectSpecular*=gOcc*gOcc;reflectedLight.directDiffuse*=mix(.55,1.,gOcc);reflectedLight.directSpecular=min(reflectedLight.directSpecular*.35*gOcc,vec3(.35));' /* a card seen from the edge must not flash white */;
+const SHADE = 'reflectedLight.indirectDiffuse*=mix(.18,1.15,gOcc);reflectedLight.indirectSpecular*=gOcc*gOcc;reflectedLight.directDiffuse*=mix(.55,1.,gOcc);reflectedLight.directSpecular=min(reflectedLight.directSpecular*.35*gOcc,vec3(.35));' /* a card seen from the edge must not flash white */;
 /** Street lamps do not light single objects, so plants and cars get a little warm light at night, as the pavement does. */
 const LAMPS = 'totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.74,.44)*.13*uNight;';
 const TINT = 'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.36,.28,.19)*(.4+dot(diffuseColor.rgb,vec3(.6))),uDust*.35);diffuseColor.rgb*=1.-.28*uWet;';
@@ -74,13 +74,13 @@ export function plantDepth(): THREE.MeshDepthMaterial {
 
 /** Trees far away: a picture that turns to the camera. Attributes: iP place and scale, iQ kind, seed. */
 export function pictureMaterial(soft: boolean): THREE.MeshStandardMaterial {
-  const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .7, alphaToCoverage: soft }); if (soft) m.defines = { ...m.defines, SOFT_EDGE: 1 }; const [a, b, c, d] = PICTURE.map(v => v.toFixed(1));
-  return build(m, 'dd-tree-far', 'attribute vec4 iP;attribute vec2 iQ;uniform vec2 uCentre;uniform float uCut;varying vec2 vL;varying vec3 vR,vF;varying float vS;\n', 'varying vec2 vL;varying vec3 vR,vF;varying float vS;uniform sampler2D treeC,treeD;float gThin,gOcc;\n#define THIN .9\n', {
-    begin_vertex: /* glsl */`{vec3 c=iP.xyz;vec2 e=cameraPosition.xz-c.xz;e/=max(length(e),.01);vF=vec3(e.x,0.,e.y);vR=vec3(vF.z,0.,-vF.x);vS=iQ.y;float q=(iQ.x<.5?${a}:iQ.x<1.5?${b}:iQ.x<2.5?${c}:${d})*iP.w;
+  const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .7, alphaToCoverage: soft }); if (soft) m.defines = { ...m.defines, SOFT_EDGE: 1 };
+  return build(m, 'dd-tree-far', `const float SIDE[8]=float[8](${PICTURE.map(v => v.toFixed(1)).join()});attribute vec4 iP;attribute vec2 iQ;uniform vec2 uCentre;uniform float uCut;varying vec2 vL;varying vec3 vR,vF;varying float vS;\n`, 'varying vec2 vL;varying vec3 vR,vF;varying float vS;uniform sampler2D treeC,treeD;float gThin,gOcc;\n#define THIN .9\n', {
+    begin_vertex: /* glsl */`{vec3 c=iP.xyz;vec2 e=cameraPosition.xz-c.xz;e/=max(length(e),.01);vF=vec3(e.x,0.,e.y);vR=vec3(vF.z,0.,-vF.x);vS=iQ.y;float q=SIDE[int(iQ.x+.5)]*iP.w;
 transformed=c+vR*position.x*q+vec3(0.,position.y*q-.12*iP.w,0.);if(distance(c.xz,uCentre)<uCut)transformed=vec3(0.,-9999.,0.);
-vL=vec2((iQ.x+.004+(position.x+.5)*.992)*.25,(floor(fract(iQ.y*7.)*2.)+.996-position.y*.992)*.5);}`,
+vL=vec2((iQ.x+.004+(position.x+.5)*.992)*.125,(floor(fract(iQ.y*7.)*2.)+.996-position.y*.992)*.5);}`,
   }, {
-    map_fragment: `${CUT('treeC', 'vec2(2048.,1024.)')}${EDGE}vec4 D=texture2D(treeD,vL);gThin=D.z;gOcc=D.w;diffuseColor=vec4(tone(L.rgb)*(.9+.2*fract(vS*13.)),L.a);${TINT}`, '=normal_fragment_begin': 'float faceDirection=1.;vec3 normal,nonPerturbedNormal;{vec2 n=D.xy*2.-1.;normal=normalize((viewMatrix*vec4(vR*n.x+vec3(0.,n.y,0.)+vF*sqrt(max(0.,1.-dot(n,n))),0.)).xyz);nonPerturbedNormal=normal;}', '=normal_fragment_maps': '',
+    map_fragment: `${CUT('treeC', 'vec2(4096.,1024.)')}${EDGE}vec4 D=texture2D(treeD,vL);gThin=D.z;gOcc=D.w;diffuseColor=vec4(tone(L.rgb)*(.9+.2*fract(vS*13.)),L.a);${TINT}`, '=normal_fragment_begin': 'float faceDirection=1.;vec3 normal,nonPerturbedNormal;{vec2 n=D.xy*2.-1.;normal=normalize((viewMatrix*vec4(vR*n.x+vec3(0.,n.y,0.)+vF*sqrt(max(0.,1.-dot(n,n))),0.)).xyz);nonPerturbedNormal=normal;}', '=normal_fragment_maps': '',
     lights_fragment_begin: THROUGH, aomap_fragment: SHADE, emissivemap_fragment: LAMPS,
   }, { treeC: plantMaps.treeC, treeD: plantMaps.treeD, ...near });
 }

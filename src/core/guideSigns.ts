@@ -25,6 +25,8 @@ export interface Guide {
 }
 export type Names = readonly (readonly string[])[];
 
+/** Gantries whose real place a photo shows: photo, metres to the exit on the board, x, y. Measured from the size of the boards and the lane dashes, good to about 15 m. */
+export const PLACED: readonly (readonly [number, number, number, number])[] = [[1699185769, 1000, 9765, -5260], [1541055737, 0, -3474, -8769]];
 const DEG = Math.PI / 180, LOOK = 45;
 /** Rows of a roadside board from top to bottom. */
 export const ROW: Record<Arrow, number> = { up: 0, slight_left: 1, left: 2, uturn: 3, slight_right: 4, right: 5 };
@@ -197,7 +199,11 @@ export function planApproach(w: World, signs: SignBoard[], names: Names, avoid: 
 
   const blocked = (o: Spot) => avoid.some(q => Math.hypot(q.x - o.x, q.y - o.y) < APART);
   const gantry = (dist: number, d: number): Guide | null => {
-    for (let k = 0; k < 15; k++) {
+    const usual = stand(dist, d); if (!usual) return null; const c = Math.cos(usual.h), s = Math.sin(usual.h), p = PLACED.find(q => q[1] === dist && Math.abs((q[2] - usual.x) * s - (q[3] - usual.y) * c) < 15 && Math.abs((q[2] - usual.x) * c + (q[3] - usual.y) * s) < 150); if (!p) return usual;
+    return stand(dist, usual.back - (p[2] - usual.x) * c - (p[3] - usual.y) * s) ?? usual;
+  };
+  const stand = (dist: number, d: number): Guide & { back: number } | null => {
+    if (d < 4) return null; for (let k = 0; k < 15; k++) {
       const back = d + k * 11, sp = back > run - 6 ? null : spot(chain, back); if (!sp) return null; const { a, s } = sp, E = a.edge; if (E.flags & (EF.TUNNEL | EF.COVERED) || !lanesOf(a)) continue;
       const map = laneMap(a, from, use, split), only = dist > 1500, idx = use.map((_, i) => i).filter(i => !only || !use[i].through), ps = idx.map(i => panel(i, dist, 2)); if (!ps.length) return null;
       const n = lanesOf(a), c = (l: number) => laneCentre(E, a.dir, l), mean = (l: number[]) => l.reduce((q, v) => q + v, 0) / l.length;
@@ -216,7 +222,7 @@ export function planApproach(w: World, signs: SignBoard[], names: Names, avoid: 
       const lat = spread(ps.map(p => p.w), want, lo, hi, gap); ps.forEach((p, j) => { p.lat = lat[j]; p.down = p.down.filter(l => Math.abs(l - p.lat) < p.w / 2 - .5 * em); });
       if (roofed(w, a, s, Math.max(Math.abs(lo), Math.abs(hi)))) continue;
       const o = w.at(E, a.dir, s, 0); if (blocked(o)) continue; const z = w.surface(o.x, o.y, o.z, E).z, H = Math.max(...ps.map(p => p.h));
-      return { key: `${g.from}_${g.node}_${dist}`, kind: arm ? 'arm' : 'gantry', theme, edge: E.id, dir: a.dir, s, dist, node: g.node, x: o.x, y: o.y, z, h: o.h, posts: [L, R].filter(q => !!q), panels: ps, em, under: UNDER, top: UNDER + H, joined, ahead };
+      return { key: `${g.from}_${g.node}_${dist}`, kind: arm ? 'arm' : 'gantry', theme, edge: E.id, dir: a.dir, s, dist, node: g.node, x: o.x, y: o.y, z, h: o.h, posts: [L, R].filter(q => !!q), panels: ps, em, under: UNDER, top: UNDER + H, joined, ahead, back };
     }
     return null;
   };

@@ -11,6 +11,7 @@ export interface WheelStyle {
 const TAU = Math.PI * 2;
 export const wheelColours = (w: WheelStyle, part = 0): { face: Sty; side: Sty; rim: Sty } => {
   const face: Sty = w.col !== undefined ? { c: w.col, r: 0.36, m: 0.6, p: part } : w.dark && !w.two ? { c: 0x3a3e43, r: 0.36, m: 0.5, p: part } : { c: 0xc6c9cd, r: 0.32, m: 0.55, p: part }; // lacquered metal: a bare mirror is black at night
+  if (w.col !== undefined && w.col < 0x404040) return { face, side: { c: 0x868c92, r: 0.36, m: 0.55, p: part }, rim: { c: 0x6a7076, r: 0.36, m: 0.55, p: part } }; // black wheel: brighter flanks and lip, so that the spokes read at night
   const side: Sty = w.two || w.dark ? { c: 0x34383c, r: 0.42, m: 0.45, p: part } : { ...face, r: 0.4 }; return { face, side, rim: w.two || w.dark ? side : face };
 };
 /** Arms that follow from the short description. */

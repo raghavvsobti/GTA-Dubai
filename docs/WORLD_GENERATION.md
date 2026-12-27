@@ -15,6 +15,7 @@ A worker reads a tile, unzips it and builds these meshes: ground, water, road, p
 - Behind the glass are 64 rooms, also from Blender (`pipeline/blender/shop_rooms.py`): 52 shops, six homes, four offices, a hotel room and a lobby. Each picture knows how deep every point lies, so the view shifts when you drive by. The shop fits the trade on its sign. No goods carry a brand.
 - Walls end in a parapet with a bevelled edge. Far tiles have none.
 - `pipeline/blender/facades.sh` rebuilds these pictures.
+- `tools/shopsigns.mjs` draws the 88 shop boards. All names are invented. The fonts have the OFL or the Apache licence and stay outside the repository: the head of the script lists them.
 - Balconies are real geometry near you: slab, railing and sides. The builder skips walls with a neighbour in front. Farther away the shader draws them.
 - Roof colour is the satellite colour of that roof, averaged over the footprint. Small roofs mix with the ground beside them, because one pixel is 10 m wide.
 - Ground colour comes from satellite images at 10 m, mixed with detailed sand, grass and paver textures.
@@ -27,6 +28,10 @@ Street lamps, signals, signs, palms, bus stops and barriers are instances. One d
 - `pipeline/blender/landmarks_city.py` builds Dubai World Trade Centre, The Gate, Index Tower, Address Downtown, Address Sky View, Dubai Opera, JW Marriott Marquis, Rose Rayhaan, Princess Tower and Deira Clocktower. Run `landmarks_city.sh` in the same folder.
 
 `data/landmarks.json` holds the place, the size and the height of each one. `height_note` says when the height is not from the map. Source buildings within `clear` metres of the place, or of a point in `clear_at`, are not drawn. Their outlines still stop cars.
+
+## Roofs and walls
+
+`pipeline/blender/roofs.py` builds chillers, rooftop units, water tanks, lift houses, skylights, exhausts, laundry lines, wall units, wall lamps, folding boards, pots, rain pipes with cables, and three awnings (striped on a frame, rolled out on arms, round), each in three levels. `streetLayout.ts` puts them on flat roofs along the longest wall, so that none overlap, and on shop fronts. They are representative, not surveyed.
 
 ## Street life
 
@@ -89,8 +94,22 @@ The full street in Al Karama was measured last. The other rows are from just bef
 
 Beyond the radius you see a skyline of simple boxes and a horizon image. The browser test drives 9 km and holds at most 13 tiles.
 
+## Estimated dunes
+
+The dunes near Al Lahbab are ESTIMATED. They are not in the map data and no real dune stands where one stands in the game.
+
+- Why: the height data has a 25 m grid. It shows soft hills near Al Lahbab (up to 13 m in 200 m, slopes up to 3 degrees) and no dune. A real dune has a steep side of about 30 degrees that is 5 to 25 m long, so the grid has smoothed it away.
+- Where: one field of 2 by 2 km east of the village, x 31000 to 33000, y -24000 to -22000, four tiles. `DUNES` in `src/core/dunes.ts`.
+- How: a formula lays ridges across the wind, 135 m apart. The wind comes from the north west. The side that faces it rises at 9 degrees, the side behind the crest falls at 25.5. Crests are 3 to 12 m high. A lower ridge is shorter, not flatter. Ridges swing a little, change their height along the crest and have gaps. With the change along the crest the steepest place is 11.3 degrees on a wind side and 26.8 on a lee side.
+- The sand lies on top of the measured ground and never digs into it. Between the ridges the ground is the height data, to the millimetre.
+- No sand within 60 m of a road or a house. From there the height grows over 200 m. No sand within 25 m of the edge of the field, the full height 225 m inside it. The roads and houses near the field are a list in `src/core/dunes.keep.ts`. A test writes that list from the tiles and fails when the map has changed: `UPDATE_DUNES=1 npx vitest run tests/dunes.test.ts`.
+- One ground for everything: the worker that reads a tile adds the sand on a grid of 5 m (`Tile.fine`). The drawn ground, the wheels, the camera, people and plants all read that grid through `terrainAt`. A coarse cell with sand in it is drawn in cells of 5 m, the others as before, and a fan of triangles joins the two without a gap. `tests/dunes.test.ts` compares the drawn ground with the ground under a wheel and under the camera at 1,000 places.
+- Cost: the ground of a tile without dunes has 3,200 triangles. The four tiles with dunes have 14,668 to 40,280, together 125,748. The sand of the four tiles takes about 200 ms to lay, once, in the worker.
+- Driving: every car of the game climbs the wind side of the highest dune from a standstill. Only four driven wheels climb the steep side. From 60 places on and between the dunes each kind of drive gets away, forwards or in reverse.
+
 ## Limits
 
+- Dune shapes near Al Lahbab are estimated, see above. The game says so where the place is chosen.
 - Roof shapes, facade patterns, balcony positions and shop positions are plausible, not surveyed.
 - Bridge height comes from layer order. OSM has almost no measured heights here.
 - Parking areas inside malls are simplified.

@@ -1,0 +1,35 @@
+Recorded voices of Drive Dubai
+==============================
+
+The clips in this folder are computer speech. No clip is a recording of a person, and no
+voice copies a real person. They were made ahead of time on our own machine with the two
+speech models below, from the lines of the game. How they are made: docs/VOICES.md.
+
+English and Hindi (folders en, hi)
+  Kokoro-82M v1.0, by hexgrad. Model and voices: Apache License 2.0.
+  https://github.com/hexgrad/kokoro
+  Run with kokoro-onnx by thewh1teagle (MIT License).
+  https://github.com/thewh1teagle/kokoro-onnx
+
+Arabic (folder ar)
+  Supertonic 3, Copyright (c) 2025 Supertone Inc.
+  Source of the model: https://huggingface.co/Supertone/supertonic-3
+  Source of the code:  https://github.com/supertone-inc/supertonic (MIT License)
+  Licence of the model: OpenRAIL-M. It is free, also for a product that is sold. It is not
+  an open source licence in the strict sense: it comes with rules of use. A licence of this
+  family forbids, among other things, to break the law with the model, to harm or deceive
+  people, to pass computer speech off as a real person without saying so, and to harass or
+  defame anyone. The clips here are lines of a game, spoken by invented people.
+  Not read: the full text of this licence. The files of the model name the licence, the
+  text itself is on huggingface.co, which the machine that made the clips could not reach.
+  The list of rules above is the usual one of OpenRAIL-M, not a quote. Read the text at
+  https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE before the game is sold.
+  To ship without Arabic clips: take "ar" out of the languages of "supertonic" in
+  pipeline/voice/cast.json and run make.py. The voice of the device then reads Arabic.
+  Run with sherpa-onnx by the k2-fsa project (Apache License 2.0).
+  https://github.com/k2-fsa/sherpa-onnx
+
+For Kokoro, espeak-ng (GPL v3 or later) turns letters into sounds on our machine while
+the clips are made. No part of espeak-ng is in the game.
+
+The game ships the clips only, not the models.

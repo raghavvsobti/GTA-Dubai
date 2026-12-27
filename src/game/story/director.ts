@@ -1,6 +1,7 @@
 import { EF, type Edge } from '../../core/types';
 import { Traffic } from '../../core/traffic';
 import { inside } from '../../core/vehicle';
+import * as THREE from 'three';
 import type { World } from '../../core/world';
 import type { Grip } from '../../render/cast';
 import type { Room, RoomShot } from '../../render/rooms';
@@ -11,7 +12,7 @@ import type { Beat, CastMember, Look, Spot, Who } from './types';
 export interface CastLike {
   load(): Promise<void>; set(m: CastMember[], spot: { x: number; y: number; z: number; h: number }, look: Look): void; update(dt: number, speaking: Who | null, night: number): void;
   shot(kind: 'wide' | 'two' | 'close', who?: Who): { eye: [number, number, number]; aim: [number, number, number] }; clear(): void;
-  /** for rooms */ seats?: boolean; /** id of the room, for the people who work there */ room?: string; reach?(who: Who, side: 'L' | 'R', g: Grip | null): void; stare?(who: Who, at: Grip['to'] | null): void; go?(who: Who, right: number, ahead: number, turn: number, pose: CastMember['pose']): void; watch?(eye: [number, number, number]): void; /** takes portraits for the interface */ studio?(r: Scene3['renderer']): void;
+  /** one person alone on the screen */ fine?: boolean; /** for rooms */ seats?: boolean; /** id of the room, for the people who work there */ room?: string; reach?(who: Who, side: 'L' | 'R', g: Grip | null): void; stare?(who: Who, at: Grip['to'] | null): void; go?(who: Who, right: number, ahead: number, turn: number, pose: CastMember['pose']): void; watch?(eye: [number, number, number]): void; /** takes portraits for the interface */ studio?(r: Scene3['renderer']): void;
 }
 type Shot = ReturnType<CastLike['shot']>;
 
@@ -58,17 +59,20 @@ export class Stage implements Show {
   step(dt: number, night: number, still: boolean) {
     this.t += dt; this.traffic.step(dt, this.eye()); this.cast.update(dt, this.who, night); const c = this.s.camera, a = this.want, k = still ? 0 : Math.sin(this.t * .22) * .12;
     const f = this.free, fov = f ? Math.min(75, 34 / f.h) : c.aspect < 1 ? 46 : 34; if (Math.abs(c.fov - fov) > .01) { c.fov = fov; c.updateProjectionMatrix(); }
-    if (f) c.setViewOffset(1000, 1000, (.5 - f.x - f.w / 2) * 1000, (.5 - f.y - f.h / 2) * 1000, 1000, 1000); else if (c.view) c.clearViewOffset();
+    shift(c, f);
     this.s.p(a.eye[0] - Math.sin(this.spot.h) * k, a.eye[1] + Math.cos(this.spot.h) * k, a.eye[2] + k * .3, c.position); const t = this.s.p(a.aim[0], a.aim[1], a.aim[2]); c.up.set(0, 1, 0); c.lookAt(t);
   }
   close() { this.cast.clear(); this.s.world.parked.release(); }
 }
 
+/** Moves the middle of the picture into the free part of the screen. Three takes the aspect from the sizes, so they must have the shape of the screen or everybody looks wide. */
+export function shift(c: THREE.PerspectiveCamera, f: { x: number; y: number; w: number; h: number } | null | undefined) { const W = c.aspect; if (f) c.setViewOffset(W, 1, (.5 - f.x - f.w / 2) * W, .5 - f.y - f.h / 2, W, 1); else if (c.view) c.clearViewOffset(); }
+
 const deg = Math.PI / 180;
 /** Shows one scene in a room: the people of the beat and of the room, and three cameras that the model brings along. Without people it is a view to look around in. */
 export class RoomStage implements Show {
-  readonly traffic = null; free: Show['free'] = null; private want: RoomShot; private who: Who | null = null; private cut = 0; private t = 0; private hands = ''; private yaw = 0; private pitch = 0; private yawT = 0; private pitchT = 0; private zoom = 1; private zoomT = 1; private light: number; private all: CastMember[];
-  constructor(private s: Scene3, readonly room: Room, private cast: CastLike | null, members: CastMember[], look: Look) {
+  readonly traffic = null; free: Show['free'] = null; protected want: RoomShot; private who: Who | null = null; private cut = 0; private t = 0; private hands = ''; private yaw = 0; private pitch = 0; private yawT = 0; private pitchT = 0; private zoom = 1; private zoomT = 1; private light: number; protected all: CastMember[];
+  constructor(protected s: Scene3, readonly room: Room, protected cast: CastLike | null, members: CastMember[], look: Look) {
     this.light = s.renderer.toneMappingExposure; const m = room.mark; this.want = this.shot('a'); room.cue = step => this.grip(step, false);
     // A full floor is for strong devices. The others see the people next to the talk.
     const most = room.tier === 'low' ? 14 : room.tier === 'medium' ? 24 : 99, near = (e: { x: number; y: number }) => Math.hypot(e.x - m.x, e.y - m.y), others = room.extras.length > most ? [...room.extras].sort((p, q) => near(p) - near(q)).slice(0, most) : room.extras;
@@ -106,9 +110,31 @@ export class RoomStage implements Show {
     this.yaw += (this.yawT - this.yaw) * e; this.pitch += (this.pitchT - this.pitch) * e; this.zoom += (this.zoomT - this.zoom) * e;
     // A narrow screen sees more above and below, so that the sides stay in the picture.
     const wide = f ? f.w / f.h * c.aspect : c.aspect, half = Math.tan(a.fov / 2 * deg) * this.zoom * Math.max(1, Math.min(1.75, 1.6 / wide)) / (f ? f.h : 1), fov = Math.min(100, 2 * Math.atan(half) / deg); if (Math.abs(c.fov - fov) > .01) { c.fov = fov; c.updateProjectionMatrix(); }
-    if (f) c.setViewOffset(1000, 1000, (.5 - f.x - f.w / 2) * 1000, (.5 - f.y - f.h / 2) * 1000, 1000, 1000); else if (c.view) c.clearViewOffset();
+    shift(c, f);
     const dx = a.aim[0] - a.eye[0], dy = a.aim[1] - a.eye[1], d = Math.hypot(dx, dy), az = Math.atan2(dy, dx) + this.yaw + (view ? k : 0), el = Math.max(-1.2, Math.min(1.2, Math.atan2(a.aim[2] - a.eye[2], d) + this.pitch)), sx = -dy / d * k * (view ? 0 : 1), sy = dx / d * k * (view ? 0 : 1);
     c.position.set(a.eye[0] + sx, a.eye[2], -(a.eye[1] + sy)); c.up.set(0, 1, 0); c.lookAt(c.position.x + Math.cos(az) * Math.cos(el), c.position.y + Math.sin(el), c.position.z - Math.sin(az) * Math.cos(el)); this.room.before(c);
   }
   close() { this.cast?.clear(); if (this.cast) { this.cast.seats = false; this.cast.room = undefined; } this.room.close(); this.s.renderer.toneMappingExposure = this.light; if (this.s.camera.view) this.s.camera.clearViewOffset(); }
+}
+
+/** Where the player stands for the first picture: in the corner flat, two metres from the glass, with the skyline behind. Place, and the way to the camera. */
+const LOOK_SPOT = { x: 4.1, y: 7.3, h: -.95 };
+/** The character screen: one person at the window at dusk with a key light, a soft fill and a cool edge from the window. A finger turns the person, two fingers or the wheel go from the face to the whole figure. */
+export class LookStage extends RoomStage {
+  private turn = .22; private turnT = .22; /** -1 the face, 0 from the hip up, 1 the whole person */ private near = 0; private nearT = 0; private lights: THREE.Object3D[] = [];
+  constructor(s: Scene3, room: Room, cast: CastLike, look: Look) {
+    room.mark = { ...LOOK_SPOT, z: 0 }; cast.fine = true; super(s, room, cast, [{ who: 'hero', pose: 'stand', right: 0, ahead: 0, turn: 0 }], look);
+    const { x, y, h } = LOOK_SPOT, lamp = (c: number, power: number, a: number, d: number, z: number, cone: number) => { const l = new THREE.SpotLight(c, power, 9, cone, .9, 1.6); l.position.set(x + Math.cos(h + a) * d, z, -(y + Math.sin(h + a) * d)); l.target.position.set(x, 1.15, -y); room.scene.add(l, l.target); this.lights.push(l, l.target); return l; };
+    room.key.intensity = 0; const key = lamp(0xffe2c6, 24, .62, 2.6, 2.05, .55); lamp(0xe6e4ff, 13, -.6, 2.7, 1.65, .55); lamp(0xff9e8a, 26, 2.5, 1.9, 2.2, .55); lamp(0x8fa8ff, 22, -2.4, 1.9, 2.3, .55);
+    if (s.renderer.shadowMap.enabled) { room.key.castShadow = false; key.castShadow = true; key.shadow.mapSize.setScalar(2048); key.shadow.bias = -.0006; key.shadow.normalBias = .01; key.shadow.radius = 6; key.shadow.camera.near = .6; key.shadow.camera.far = 7; }
+  }
+  override orbit(dx: number, _dy: number, zoom = 0) { this.turnT += dx * .009; this.nearT = Math.max(-1, Math.min(1, this.nearT - zoom * .16)); }
+  override speak() {}
+  override step(dt: number, night: number, still: boolean) {
+    const e = 1 - Math.exp(-dt * 7), { x, y, h } = LOOK_SPOT, c = this.s.camera, f = this.free, tall = f ? f.w / f.h * c.aspect : c.aspect; this.turn += (this.turnT - this.turn) * e; this.near += (this.nearT - this.near) * e;
+    // Half the height of the picture at the person, in metres. The room camera widens narrow pictures, that is taken out again.
+    const u = this.near, d = 3.1, half = (u < 0 ? .55 * .38 ** -u : .55 * 1.95 ** u) * Math.max(1, .92 / tall), aim = u < 0 ? 1.36 - u * .27 : 1.36 - u * .42; this.want = { eye: [x + Math.cos(h) * d, y + Math.sin(h) * d, 1.68], aim: [x, y, aim], fov: 2 * Math.atan(half / d / Math.max(1, Math.min(1.75, 1.6 / tall))) / deg };
+    this.cast!.go!('hero', 0, 0, this.turn / deg, 'stand'); super.step(dt, night, still);
+  }
+  override close() { this.cast!.fine = false; for (const l of this.lights) { l.removeFromParent(); (l as THREE.SpotLight).dispose?.(); } super.close(); }
 }

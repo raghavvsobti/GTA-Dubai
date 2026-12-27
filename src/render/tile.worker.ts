@@ -1,6 +1,9 @@
-import { clearRoads, decodeTile, gunzip } from '../core/tile';
+import { besideKeys, clearRoads, decodeTile, gunzip, reaching } from '../core/tile';
+import { openHouses } from '../core/passages';
+import type { Edge, Tile } from '../core/types';
 import { taperTile, type Tapers } from '../core/tapers';
-import { buildTile, paintSplat, type Geo } from './mesh';
+import { packPavement } from '../core/pavement';
+import { buildTile, kerbTop, paintSplat, type Geo } from './mesh';
 import { layoutStreet } from './streetLayout';
 
 /** Satellite picture of the tile, 128 by 256: surface colour above, greenery below. Null when the browser has no canvas in workers or the file cannot be read. */
@@ -12,18 +15,28 @@ async function city(url: string): Promise<{ roofs: Uint8ClampedArray; green: Uin
 }
 
 /** Places where the lane count of a motorway changes, for all tiles. */ let joints: Tapers | null = null;
-self.onmessage = async (ev: MessageEvent<{ id: number; url: string; city: string; detail: number; splat: number; tapers?: Tapers }>) => {
+/** Roads of the tiles read last for a neighbour, so that a row of tiles reads each file once. */ const lately = new Map<string, Edge[]>();
+/** Roads of the tiles beside this one, for walls at the border. A tile that cannot be read is left out. */
+async function around(t: Tile, urls: Record<string, string>): Promise<Edge[]> {
+  const out: Edge[] = [];
+  for (const k of besideKeys(t)) { if (!urls[k]) continue; try {
+    let q = lately.get(k); if (!q) { const r = await fetch(urls[k]); if (!r.ok) continue; q = taperTile(decodeTile(JSON.parse(new TextDecoder().decode(await gunzip(await r.arrayBuffer())))), joints).edges; lately.set(k, q); if (lately.size > 8) lately.delete(lately.keys().next().value!); }
+    out.push(...reaching(t, { edges: q } as Tile));
+  } catch { /* the walls at this border stay as the tile alone gives them */ } }
+  return out;
+}
+self.onmessage = async (ev: MessageEvent<{ id: number; url: string; city: string; detail: number; splat: number; beside?: Record<string, string>; tapers?: Tapers }>) => {
   if (ev.data.tapers) { joints = ev.data.tapers; return; } const { id, url, city: cityUrl, detail, splat } = ev.data;
   try {
     const seen = city(cityUrl), r = await fetch(url); if (!r.ok) throw new Error(`${r.status} ${url}`);
     const zip = await r.arrayBuffer(); (self as any).postMessage({ id, fetched: true });
     const raw = await gunzip(zip), tile = clearRoads(taperTile(decodeTile(JSON.parse(new TextDecoder().decode(raw))), joints));
-    const sat = await seen, t0 = performance.now(), mesh = buildTile(tile, detail, sat?.roofs ?? null); tile.street = layoutStreet(tile, sat?.green ?? null); mesh.splat = paintSplat(tile, splat, sat?.green ?? null);
+    const near = await around(tile, ev.data.beside ?? {}), sat = await seen; openHouses(tile, near.length ? [...tile.edges, ...near] : tile.edges); const t0 = performance.now(), mesh = buildTile(tile, detail, sat?.roofs ?? null, near); tile.street = layoutStreet(tile, sat?.green ?? null); mesh.splat = paintSplat(tile, splat, sat?.green ?? null);
     const tr: Transferable[] = []; const add = (g: Geo | null) => { if (!g) return; tr.push(g.pos.buffer as ArrayBuffer, g.idx.buffer as ArrayBuffer); if (g.nor) tr.push(g.nor.buffer as ArrayBuffer); for (const k in g.attrs) tr.push(g.attrs[k].data.buffer as ArrayBuffer); };
     [mesh.ground, mesh.water, mesh.road, mesh.walk, mesh.wall, mesh.decal, ...mesh.buildings].forEach(add); if (mesh.splat) tr.push(mesh.splat); for (const c of mesh.balconies) tr.push(c.m.buffer as ArrayBuffer, c.c.buffer as ArrayBuffer, c.t.buffer as ArrayBuffer);
     for (const q of [tile.street.cars, tile.street.bays, tile.street.items]) tr.push(q.d.buffer as ArrayBuffer, q.at.buffer as ArrayBuffer, q.off.buffer as ArrayBuffer); tr.push(tile.street.lawn.buffer as ArrayBuffer); if (tile.street.plots) tr.push(tile.street.plots.fence.buffer as ArrayBuffer, tile.street.plots.tracks.buffer as ArrayBuffer);
     // Polygons are already meshed. Send only what the simulation reads.
-    const lean = { ...tile, fillets: [], sidewalks: [], medians: [], ground: [], patch: [], parts: [] };
+    const pave = packPavement(tile.sidewalks, tile.fillets, kerbTop(tile)), lean = { ...tile, fillets: [], sidewalks: [], medians: [], ground: [], patch: [], parts: [], pave }; tr.push(pave.d.buffer as ArrayBuffer, pave.z.buffer as ArrayBuffer, pave.ring.buffer as ArrayBuffer, pave.shape.buffer as ArrayBuffer);
     (self as any).postMessage({ id, tile: lean, mesh, ms: performance.now() - t0 }, tr);
   } catch (e) { (self as any).postMessage({ id, error: String(e) }); }
 };

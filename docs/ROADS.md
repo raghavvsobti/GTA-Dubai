@@ -56,9 +56,19 @@ Which lane begins or ends is an estimate. The map does not say it. `tests/tapers
 
 No palms stand in rows at the edge of a motorway. Behind the rail lie sand, shrubs, hedges and flower beds, then broad trees. The satellite decides how much green there is. The kind of each plant is an estimate.
 
+Where the ground beside a motorway is sand, tufts of dry grass stand along the rail and low grey shrubs behind it. Photos 1699185769 and 1738138169 show this. On all other dry stretches it is an estimate.
+
+Broad trees have six shapes: ghaf, neem, a flat umbrella, an old ghaf with several stems, a tall uneven one and a young thin one. Each tree has its own size between 0.8 and 1.2 of the model. They stand in groups with gaps.
+
 At 1637366425 the ground beside the road and under the viaduct is dry, with low shrubs and no trees. The game follows this within 150 m. Other interchanges keep the satellite green.
 
 Before Business Bay, photo 1834522793 shows a concrete wall on the right with the metro viaduct behind it. The game has the wall there and plants no trees between road and viaduct.
+
+## Petrol stations
+
+The canopies are in the map: 73 roofs near a motorway, trunk or primary road that belong to a petrol station. `pipeline/16_fuel.py` writes place, size and direction to `data/roadside/fuel.json`. `src/core/fuel.ts` adds columns, pump islands and the tall sign. Their number and places are estimates. Nothing stands in a lane, and a car can hit all of it.
+
+The brand is invented: Rimal, which means sands. No real brand is shown. The station of photo 1699185769 is in the map at 89 m from the road.
 
 ## Sky by day
 
@@ -66,14 +76,86 @@ Twelve photos show a pale sky, nearly white at the horizon. Damp air and dust ma
 
 ## Trade Centre tunnel
 
-Photo 1834525721 shows yellow light, a row of round lamps along each side and flag colours on the wall. The painting in the game is our own drawing. The lamp distance of 10 m is an estimate.
+Photo 1834525721 shows orange light, a row of round lamps along each wall, a dark ceiling, yellow tiles and flag colours with two red blocks on the wall. The painting in the game is our own drawing. The lamp distance of 7 m is an estimate.
 
-Open point: the photo shows four lanes and a wall on both sides of the northbound tube. The map has six lanes there, so the two directions overlap by about 7 m of paving and the game has no wall between them. The wall appears by itself once the map has the right lane count.
+The northbound side has two motorway lanes and two lanes to Umm Hurair Street. One solid white line separates the pairs, as in the photo. The distance between the pairs comes from the map and is wider than in the photo.
+
+A wall separates the two directions wherever their paved edges touch in a tunnel or a cutting. It takes the middle of the room that the lanes leave free, here 10 to 80 cm. It is 14 cm thick, which is thinner than a real one. You can hit it.
 
 ## Direction boards
 
 The exit tab is white with dark text: the word in Arabic and English, one above the other, and a large number. Photo 1721944329 shows it.
 
+The map has no positions of gantries. Two stand where a photo shows them, good to about 15 m: the one for Exit 55 on Sheikh Mohammed Bin Zayed Road (1699185769) and the one for Al Meydan Street beside Al Khail Road (1541055737). All others stand at 2000, 1000 and 500 m and at the exit, which is an estimate. The names on them come from the map and can differ from the photo.
+
 ## Minimum speed
 
 A blue disc with 60 hangs below the limit where OpenStreetMap has the tag `minspeed`. The list is `min_speed` in `public/world/manifest.json`. Photo 1834522793 near Business Bay shows such a disc too, but the map has no tag there, so the game shows none.
+
+One pair of boards in Jebel Ali stands where photo 1738138169 shows it. All others follow our rule for repeats.
+
+## Nothing stands in a lane
+
+The lane always wins. These rules hold on every level, for ramps and bridges too.
+
+| Thing | Rule | File |
+|---|---|---|
+| Walls of ramps, cuttings and tunnels | Cut metre by metre where another road joins, passes above or below | `src/render/mesh.ts` |
+| Rails and concrete barriers | End where they would enter a lane of any road at their height | `src/core/roadside.ts` |
+| Tall lamps | Left out where a road runs above them | `src/core/roadside.ts` |
+| Pavements and medians | End at the lane edge, with a kerb. The map data lays some of them across service roads | `src/render/kerbCut.ts` |
+| Signal posts | Stand right of the stop line. Where a turning lane runs there, further out, left of the road, up to 24 m before the line or up to 10 m behind it | `src/core/signals.ts` |
+| Lamps, palms, bus shelters, trees, building fences | Also know the roads of the next tile | `src/core/world.ts`, `src/core/parked.ts` |
+| Metro columns | Move up to 3 m into a median or a verge, else the deck spans the road. The track stays | `tools/piers.ts` |
+
+Houses on a road:
+
+- A house below 16 m on a road without a mark for a roof ends 1 m beside the road, with the roof cut too. The outline is probably wrong there.
+- A higher house and a car park keep their upper floors. The road runs through a passage with walls, a ceiling and at least 4.7 m of free height. So does a road that the map marks as covered. That the passage looks like this is an estimate.
+- At a sharp corner of a narrow road the houses stand back further, up to 3 m beside the road until 14 m before and after the corner. A car with a turning circle of 11 m needs that room. How far the real houses stand back is not known.
+- An open roof stands on posts beside the lanes, at least 4.7 m high over a road.
+- `opened()` in `src/core/passages.ts` is the one rule for what is open. The mesh and the collisions use it.
+
+`tests/intact.test.ts` checks about 50 kinds of things in the 30 tiles that had most faults. `npm run test:roads` checks the whole map, run it before a release. A pavement counts as a fault when it lies more than 5 cm inside of a lane, a post when any part of it does. A house wall may reach 15 cm and a ramp wall 30 cm into the outer lane at a bend.
+
+After new tiles run `node tools/beside.mjs`. It lists the tiles where a road of the next tile crosses a house or a pavement. After `pipeline/13_rail.py` run `node tools/piers.mjs`.
+
+Two kinds stay open, because the map data itself is wrong there. The test prints their number:
+
+- Decks and ramps that run less than 3.4 m above a lane of another road. The lanes there are too many or too wide for the distance between the two roads.
+- Roads through the outline of a landmark. The outline is not drawn, the model is. The solid models are checked by the traffic tests.
+
+### Counts on the whole map
+
+Places where a thing stands in a lane. "Before" is commit 67462ef. "After" is commit 0bc9b78.
+
+| Thing | Before | After |
+|---|--:|--:|
+| Kerb of a pavement | 24877 | 0 |
+| Drawn pavement | not listed | 1 |
+| Wall of a ramp or passage | 3849 | 1 |
+| Drawn wall of a house | not listed | 8 |
+| Concrete barrier | 1369 | 0 |
+| Road through a house | 1181 | 8 |
+| Lamp | 980 | 0 |
+| Kerb of a median | 576 | 0 |
+| Plot fence | 547 | 0 |
+| Road under an open roof | 502 | 0 |
+| Signal post | 459 | 1 |
+| Palm of the map | 245 | 0 |
+| Road marked as covered in a house | 226 | 1 |
+| Date palm | 116 | 0 |
+| Bus shelter | 44 | 2 |
+| Washingtonia | 29 | 1 |
+| Tall lamp | 28 | 0 |
+| Ghaf | 10 | 0 |
+| Neem | 8 | 0 |
+| Steel rail | 6 | 0 |
+| Metro column | 1 | 0 |
+| Leg of a toll gate | 1 | 1 |
+| Post of an open roof | not listed | 1 |
+| Shrub | not listed | 3 |
+
+The check before the change used wrong positions for lamps, palms and bus shelters. It added the tile origin twice. Commit 11ee67b repaired this. So the "before" counts of these three kinds are not reliable. The metro column count of the first check was 182. That was a reading error of the check, and the right count is 1.
+
+The data is wrong in two more kinds. They are not faults: 382 roads through a landmark model and 272 decks too low above a lane.

@@ -63,8 +63,8 @@ def fan(m):
     x0, x1, z0, z1, k = -.75, .75, .55, 2.2, 1.72; m.wall([(x0, x1, z0, z1)]); m.mould(x0, x1, z0, z1, .11, .035); m.frame(x0, x1, z0, z1, .11, .05, .09, WHITE); m.bar(x0 + .05, x1 - .05, k - .03, k + .03, .112, .2, WHITE); [m.sash(a, b, z0 + .05, k - .03, .13, WHITE, .055, h) for a, b, h in ((x0 + .05, -.005, 1), (.005, x1 - .05, -1))]; [m.sash(a, b, k + .03, z1 - .05, .13, WHITE, .045) for a, b in ((x0 + .05, -.005), (.005, x1 - .05))]; m.sill(-.90, .90, z0, STONE, .07, .06); m.streaks = ((-.9, -.62, .49, .8), (.62, .9, .49, .8))
 def french(m):
     x0, x1, z0, z1 = -.8, .8, .16, 2.34; m.wall([(x0, x1, z0, z1)]); m.frame(x0, x1, z0, z1, .13, .05, .09, ALU); [m.sash(a, b, z0 + .05, z1 - .05, .15, ALU, .07, h) for a, b, h in ((x0 + .05, -.004, 1), (.004, x1 - .05, -1))]; [m.box(s * .05, .13, 1.12, .014, .03, .14, INOX, .3) for s in (-1, 1)]; m.sill(-.9, .9, z0, STONE, .10, .05)
-    for z in (.26, 1.16): m.bar(-.88, .88, z, z + .035, -.105, -.07, 0x2a2c2e, .5)
-    [m.cyl(x, -.0875, .28, .009, .9, 0x2a2c2e, 8, rough=.5) for x in np.linspace(-.84, .84, 17)]; [m.bar(s * .87 - .02, s * .87 + .02, .24, 1.2, -.11, .0, 0x2a2c2e, .5) for s in (-1, 1)]; m.lathe(0, -.0875, .70, [(.10, -.006), (.115, 0), (.10, .006)], 0x2a2c2e, 24, .5, axis='y'); m.streaks = ((-.9, .9, .1, .6),)
+    # The railing is a layer of its own in the shader, grid() in facade.ts: as part of a height field its bars turn into deep slabs at an angle.
+    m.streaks = ((-.9, .9, .1, .6),)
 def mashrab(m):
     x0, x1, z0, z1 = -.78, .78, .42, 2.16; m.wall([(x0, x1, z0, z1)]); m.glass(x0, x1, z0, z1, .22, 0x14100c); m.frame(x0, x1, z0, z1, -.045, .09, .16, WOOD, .6); m.bar(-.035, .035, z0, z1, -.04, .06, WOOD, .6); m.bar(x0, x1, 1.62, 1.69, -.042, .06, WOOD, .6); m.bar(x0 - .06, x1 + .06, z1, z1 + .09, -.09, .05, WOOD, .6); m.bar(x0 - .06, x1 + .06, z0 - .08, z0, -.09, .05, WOOD, .6)
     q = .115
@@ -83,9 +83,7 @@ def arch(m):
         R = [(x1 + w, z0 - .02)] + [((x1 + w) * math.cos(t), zc + (x1 + w) * math.sin(t)) for t in np.linspace(0, pi, n + 1)] + [(-x1 - w, z0 - .02)]; I = [(x1, z0 - .02)] + A + [(-x1, z0 - .02)]; L = len(R); V = [(p[0], -out, p[1]) for p in I] + [(p[0], -out, p[1]) for p in R] + [(p[0], 0, p[1]) for p in R] + [(p[0], .02, p[1]) for p in I]; m.add(V, [q for i in range(L - 1) for q in ((i, i + 1, L + i + 1, L + i), (L + i, L + i + 1, 2 * L + i + 1, 2 * L + i), (3 * L + i, 3 * L + i + 1, i + 1, i))], P(1.1), .9)
     m.bar(-.03, .03, z0, zc + x1 - .02, .14, .2, WHITE); m.bar(-x1, x1, zc - .03, zc + .03, .14, .2, WHITE); [m.bar(-x1, x1, z - .012, z + .012, .15, .2, WHITE) for z in (z0 + .42, z0 + .82)]; [m.tube([(0, .165, zc), (.6 * math.cos(t), .165, zc + .6 * math.sin(t))], .012, WHITE, 6, rough=.42) for t in (pi / 4, 3 * pi / 4)]; m.tube([(p[0] * .97, .165, zc + (p[1] - zc) * .97) for p in A], .025, WHITE, 8, rough=.42); [m.bar(s * .6 - .02, s * .6 + .02, z0, zc, .14, .2, WHITE) for s in (-1, 1)]; m.sill(-.82, .82, z0, STONE, .07, .06); m.streaks = ((-.8, -.5, .33, .8), (.5, .8, .33, .8))
 def grille(m):
-    x0, x1, z0, z1 = -.8, .8, .70, 2.02; m.wall([(x0, x1, z0, z1)]); slider(m, x0, x1, z0, z1, ALU, .13); m.bar(-.9, .9, .64, .70, -.04, .16, P(.95), .9); c = 0xb9b7ad; [m.cyl(x, -.03, z0 - .02, .008, z1 - z0 + .04, c, 8, rough=.5) for x in np.linspace(x0 + .04, x1 - .04, 13)]; [m.bar(x0 - .03, x1 + .03, z, z + .028, -.036, -.026, c, .5) for z in (z0 + .02, 1.34, z1 - .05)]
-    for k in range(6): x = x0 + .165 + k * .254; m.lathe(x, -.03, 1.53, [(.062, -.005), (.073, 0), (.062, .005)], c, 20, .5, axis='y')
-    [m.box(s * .82, -.015, z, .03, .05, .03, c, .5) for s in (-1, 1) for z in (.74, 1.94)]; m.streaks = ((-.9, .9, .62, 1.),)
+    x0, x1, z0, z1 = -.8, .8, .70, 2.02; m.wall([(x0, x1, z0, z1)]); slider(m, x0, x1, z0, z1, ALU, .13); m.bar(-.9, .9, .64, .70, -.04, .16, P(.95), .9); m.streaks = ((-.9, .9, .62, 1.),)
 def villa(m):
     x0, x1, z0, z1 = -.62, .62, .34, 2.24; m.wall([(x0, x1, z0, z1)]); m.mould(x0, x1, z0, z1, .15, .04, STONE, True); m.frame(x0, x1, z0, z1, .12, .05, .09, BRONZE); m.sash(x0 + .05, x1 - .05, z0 + .05, 1.72, .14, BRONZE, .055, 1); m.sash(x0 + .05, x1 - .05, 1.76, z1 - .05, .14, BRONZE, .05); m.bar(x0, x1, 1.72, 1.76, .125, .2, BRONZE); m.bar(x0 - .24, x1 + .24, z1 + .15, z1 + .23, -.09, .02, STONE, .6); m.streaks = ((-.85, .85, .16, .7),)
 

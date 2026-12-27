@@ -25,7 +25,7 @@ export function plots(y: Yard) {
       const qx = px + Math.cos(h) * PIECE, qy = py + Math.sin(h) * PIECE; if (!wide((px + qx) / 2, (py + qy) / 2, h, 1.5) || !wide(qx, qy, h, 1.5)) break;
       const a = y.low(px, py), b = y.low(qx, qy); l.push((px + qx) / 2, (py + qy) / 2, (a + b) / 2 + .03, h, Math.atan2(b - a, PIECE), force * (.75 + rnd() * .25)); px = qx; py = qy; h += bend + (rnd() - .5) * sway; bend *= .97;
     }
-    if (i > 1) tracks.push(...l); return i;
+    /* the mask knows a wall to half a metre, so a piece this close to one is left out. The rest of the plot stays as it is. */ if (i > 1) for (let k = 0; k < l.length; k += TRACK) if (![[.5, .5], [.5, -.5], [-.5, .5], [-.5, -.5]].some(o => y.house(l[k] + o[0], l[k + 1] + o[1]))) tracks.push(...l.slice(k, k + TRACK)); return i;
   };
   /** First bare point beside a road, behind the kerb and the pavement. */
   const edge = (e: Edge, side: Side, s: number) => { for (let d = .8; d < 9; d += .6) { const p = y.by(e, side, s, e.hw + d); if (Math.abs(p.o) > .3) return null; if (bare(p.x, p.y)) return { ...p, d }; } return null; };
@@ -43,16 +43,16 @@ export function plots(y: Yard) {
 
   // Cars on the sand. A plot between the houses fills row by row, two rows to an aisle, fuller near the entrance; on wide open land two rows face one aisle at the road. Only near houses, where people look for a place.
   for (const e of t.edges) if (e.cls >= 5 && e.cls <= 8 && e.len > 40 && quiet(e) && !(e.flags & EF.PRIVATE)) for (const side of [1, -1] as const) for (let s = 14 + rnd() * 20; s < e.len - 14; s += 34 + rnd() * 20) {
-    const u = rnd(); if (lots >= MAX_LOT) continue; const p = edge(e, side, s); if (!p) continue; const h = p.h - Math.PI / 2, c = Math.cos(h), q = Math.sin(h), id = piece[cell(p.x + c * 9, p.y + q * 9)], plot = id > 0 && size[id] < 16000; if (plot ? used.has(id) : u > .5) continue; const w = y.place(p.x, p.y); if (w === 'open' || w === 'villas' && u > .1) continue;
+    const u = rnd(); if (lots >= MAX_LOT) continue; const p = edge(e, side, s); if (!p) continue; const h = p.h - Math.PI / 2, c = Math.cos(h), q = Math.sin(h), id = piece[cell(p.x + c * 9, p.y + q * 9)], plot = id > 0 && size[id] < 16000; if (plot ? used.has(id) : u > .5) continue; const w = y.place(p.x, p.y), /* between houses people walk: cars stay within 24 m of the kerb */ dense = w === 'blocks' || w === 'old'; if (w === 'open' || w === 'villas' && u > .1) continue;
     if (plot && size[id] > 500) {
       used.add(id); const full = u > .85 ? .25 : .62 + rnd() * .33, cross = 13 + rnd() * 5; let got = 0; for (let k = 0; k < N * N; k++) if (piece[k] === id) { sand[k] = 1; painted = true; }
       for (let k = 0; k < 13; k++) { const lane = (k + 1 >> 1) * (k & 1 ? 1 : -1) * 16.4; let n = 0; for (const r of [1, -1]) for (let i = 0; i < 15 && lots < MAX_LOT && got < 150; i++) {
-        const v = 2.3 + i * 2.65 + (rnd() - .5) * .25, a = lane + r * (5.6 + (rnd() - .5) * .6); if (Math.abs(v - cross) < 3.4 || rnd() > full * (1.1 - Math.hypot(v, a) * .006)) continue; const x = p.x + c * v - q * a, z = p.y + q * v + c * a; if (piece[cell(x, z)] !== id || !near(x, z, h) && (size[id] < 2500 || !served(x, z, c, q, 43))) continue;
+        const v = 2.3 + i * 2.65 + (rnd() - .5) * .25, a = lane + r * (5.6 + (rnd() - .5) * .6); if (Math.abs(v - cross) < 3.4 || rnd() > full * (1.1 - Math.hypot(v, a) * .006)) continue; const x = p.x + c * v - q * a, z = p.y + q * v + c * a; if (piece[cell(x, z)] !== id || !near(x, z, h) && (size[id] < 2500 || dense || !served(x, z, c, q, 43))) continue;
         if (y.park(x, z, h + (rnd() < .75 ? r : -r) * Math.PI / 2 + (rnd() - .5) * .12)) { lots++; got++; n++; } }
         if (n > 1) for (const o of [-1, .8]) for (const v of [.3, cross + 1]) run(p.x + c * v - q * (lane + o), p.y + q * v + c * (lane + o), h + (rnd() - .5) * .04, v < 1 ? 3 : 6, 0, .95, .03); }
       if (got) for (const r of [1, -1]) for (const o of [0, 1.6]) run(p.x + c * (cross + o - .8), p.y + q * (cross + o - .8), h + r * Math.PI / 2, 12, 0, .8, .03); continue;
     }
-    let n = 0; for (; n < 12; n++) { const v = 1 + n * 2.7; let ok = true; for (let a = -9; a <= 9 && ok; a += 2.25) ok = bare(p.x + c * (v + 1.3) - q * a, p.y + q * (v + 1.3) + c * a); if (!ok) break; } if (n < 4) continue;
+    const deep = dense ? Math.floor((24.4 - p.d) / 2.7) : 12; let n = 0; for (; n < deep; n++) { const v = 1 + n * 2.7; let ok = true; for (let a = -9; a <= 9 && ok; a += 2.25) ok = bare(p.x + c * (v + 1.3) - q * a, p.y + q * (v + 1.3) + c * a); if (!ok) break; } if (n < 4) continue;
     const fill = .45 + rnd() * .4; let got = 0; for (const r of [1, -1]) for (let i = 0; i < n && lots < MAX_LOT; i++) { if (rnd() > fill) continue; const v = 2.3 + i * 2.7 + (rnd() - .5) * .2, a = r * (6.2 + (rnd() - .5) * .7), x = p.x + c * v - q * a, z = p.y + q * v + c * a; if (y.park(x, z, h + r * Math.PI / 2 + (rnd() - .5) * .14)) { lots++; got++; if (rnd() < .5) run(p.x + c * v - q * r * .6, p.y + q * v + c * r * .6, h + r * 1.2, 1, r * .25, .6); } }
     if (got) { for (let v = 0; v < n * 2.7 + 4; v += 2) for (let a = -11; a <= 11; a += 2) dust(p.x + c * v - q * a, p.y + q * v + c * a); for (const o of [-1.1, .9]) run(p.x + c * .3 - q * o, p.y + q * .3 + c * o, h + (rnd() - .5) * .04, Math.ceil(n * 2.7 / PIECE), 0, .9, .03); }
   }

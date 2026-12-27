@@ -21,7 +21,15 @@ const room = (w: World, x: number, y: number, z: number) => { let d = 99; for (c
 
 describe('guard rails', () => {
   it('stand outside the paved shoulder of every road, also between the posts', () => {
-    for (const [k, a] of Object.entries(A)) { let bad = 0, n = 0; for (const { r } of a.rows) for (let i = 3; i < r.p.length; i += 3) for (const t of [0, .5]) { n++; const f = (o: number) => r.p[i + o] + (r.p[i - 3 + o] - r.p[i + o]) * t; if (room(a.w, f(0), f(1), f(2)) < HALF - .02) bad++; } expect(n, k).toBeGreaterThan(2000); expect(bad / n, k).toBeLessThan(.002); }
+    for (const [k, a] of Object.entries(A)) { let bad = 0, n = 0; for (const { r } of a.rows) if (r.kind !== Side.TUBE) for (let i = 3; i < r.p.length; i += 3) for (const t of [0, .5]) { n++; const f = (o: number) => r.p[i + o] + (r.p[i - 3 + o] - r.p[i + o]) * t; if (room(a.w, f(0), f(1), f(2)) < HALF - .02) bad++; } expect(n, k).toBeGreaterThan(2000); expect(bad / n, k).toBeLessThan(.002); }
+  });
+  it('the wall between the two directions of the Trade Centre tunnel stands beside every lane and has no gap', async () => {
+    const g = await loadGraph(), w = await loadWorld(square(-3, -3, 0, -1), tapers(g)); w.side.graph = g; let len = 0, all = 0;
+    for (const e of w.edges.values()) { const tubes = w.side.of(e).rows.filter(r => r.kind === Side.TUBE); const c = w.at(e, 1, e.len / 2, 0); if (!(e.flags & EF.TUNNEL) || Math.hypot(c.x + 1050, c.y + 1700) > 300) continue; if (e.lf === 4 && tubes.length) all += e.len; for (const r of tubes) for (let i = 0; i < r.p.length; i += 3) {
+      if (i) len += Math.hypot(r.p[i] - r.p[i - 3], r.p[i + 1] - r.p[i - 2]);
+      for (const q of w.edgesNear(r.p[i], r.p[i + 1])) { const p = w.project(q, r.p[i], r.p[i + 1]); if (p.over < .1 && Math.abs(w.centreZ(q, p.i, p.t) - r.p[i + 2]) < 1.5 && Math.cos(p.h - Math.atan2(e.y[1] - e.y[0], e.x[1] - e.x[0])) ** 2 > .9) expect(Math.abs(p.lat), `${e.id} beside ${q.id}`).toBeGreaterThan((q.lf + q.lb) * q.lw / 2 + .04); }
+    } }
+    expect(all).toBeGreaterThan(250); expect(len / all).toBeGreaterThan(.85);
   });
   it('are open wherever a lane leaves or joins', () => {
     let ways = 0; const shut: string[] = [];
@@ -63,7 +71,7 @@ describe('models', () => {
   it('are light enough for hundreds of pieces', async () => {
     const f = 'public/assets/roadside/roadside.glb'; expect(readFileSync(f).length).toBeLessThan(160e3); const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'draco3d.decoder': await draco3d.createDecoderModule() }), doc = await io.read(f), tris: Record<string, number> = {};
     for (const n of doc.getRoot().listNodes()) for (const p of n.getMesh()?.listPrimitives() ?? []) tris[n.getName()] = (tris[n.getName()] ?? 0) + p.getIndices()!.getCount() / 3;
-    for (const n of ['rail', 'railEnd', 'railEndL', 'wall', 'fence', 'mast', 'tee', 'bow', 'flex', 'metroHead', 'pierShaft', 'pierHead']) { expect(tris[`${n}_near`], n).toBeLessThan(2000); expect(tris[`${n}_mid`], n).toBeLessThan(320); if (n !== 'metroHead') expect(tris[`${n}_far`], n).toBeLessThan(60); }
+    for (const n of ['fuelRoof', 'fuelPost', 'fuelPump', 'fuelName', 'fuelSign', 'rail', 'railEnd', 'railEndL', 'wall', 'fence', 'mast', 'tee', 'bow', 'flex', 'metroHead', 'pierShaft', 'pierHead']) { expect(tris[`${n}_near`], n).toBeLessThan(2000); expect(tris[`${n}_mid`], n).toBeLessThan(320); if (n !== 'metroHead') expect(tris[`${n}_far`], n).toBeLessThan(60); }
   });
 });
 

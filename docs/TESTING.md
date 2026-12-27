@@ -22,6 +22,7 @@
 | `profile.test.ts` | Saves, broken saves, full disk, rewards, levels, rule sources, all three languages complete |
 | `lang.test.ts` | Every mission, lesson, achievement, rule, car, home, area and interface key exists in English, Arabic and Hindi, with the same numbers in it |
 | `replay.test.ts` | Play, pause, seek, speed, marks, a drive too long to keep, a car that was put back on the road |
+| `intact.test.ts` | Nothing solid stands in a lane: posts, lamps, trees, rails, walls, houses, kerbs, columns. 30 tiles, or the whole map with `npm run test:roads` before a release |
 | `perf.test.ts` | Meshing, lookup and routing time, and no leftover data after a tile leaves |
 | `models.test.ts`, `props.test.ts` | Every model: size, parts, triangle budget, lamps, fallback |
 | `server/*.test.ts` | Accounts, saves, corrections, admin and security rules of the server |

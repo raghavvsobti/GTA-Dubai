@@ -32,20 +32,23 @@
 - Salik prices with VAT, the peak hours and the gate list rest on secondary sources.
 - The practice test is not the RTA test and has no link to the RTA.
 - Get a lawyer's review before you charge money: traffic rules, building images, data licences, consumer law.
+- Arabic voice: the model Supertonic 3 has the licence OpenRAIL-M. We read its summary and its rules of use, not the full text. Read the full text before the game earns money. If it does not fit, take `"ar"` out of `langs` of the engine `supertonic` in `pipeline/voice/cast.json` and run `make.py`: the Arabic clips go, and the voice of the device reads Arabic. See `docs/VOICES.md`.
 
 ## Game
 
 - All texts exist in English, Arabic and Hindi. No native speaker has read the Arabic and Hindi text yet.
 - Street names with more than one Arabic form on the map show in the language the map gives. Commute names stay as you typed them.
-- The voice depends on the voices of your device.
+- Voices are recorded clips of computer speech. Nobody has listened to them: they were measured and written down by a machine. See `docs/VOICES.md`.
+- Navigation by voice: the spoken distance is the nearest of 12 fixed ones, the number of an exit is not spoken, and a street outside the 380 recorded names is not spoken. All three stay on the screen. "Device voice for the rest" in the settings reads them with the voice of your device, which depends on the device.
 - Replay shows your car on the real streets. It does not show the other cars and people, because the game does not record them. It keeps the last hour.
 - Computer cars do not crash into each other and do not park.
 - Fault in a crash is an estimate. The game clears you when you stood still, held your lane, or got hit from behind. The police decide with more facts.
 - The test driver makes mistakes. See `TESTING.md`.
 - Explore mode: people on foot do not step out of the way of a car that leaves the road, and the car has no contact with them. It drives through them, nobody is hurt. On a crossing they wait for a fast car. There is no police chase. Awards for groups of places are not given in Explore mode, they come with the next place seen in a mode with rules.
-- Photo spots: the picture counts by the angle between the camera and the place, not by what is in front of it. A house between the car and the place does not stop the photo. The pictures are kept on one device and do not travel with the account, only the list of places does.
+- Photo spots: the game checks five points over the middle of the place, from near the ground to the top. One of them has to be inside the frame with no house on the line to it. Trees, cars, signs and bridges are not checked, so a palm in front does not stop the photo. The pictures are kept on one device and do not travel with the account, only the list of places does.
 - Parcel shift and the small stops in the story: there is one shift, in Business Bay. A door has no marker in the 3D street, the route line and the goal line lead to it. Standing at a door is not checked against parking rules. None of this has been played in a browser yet, only in the simulation without pictures.
-- Dunes: the player cannot drive the dunes. The desert safari is a ride with the guide. Off the road every car has the same lower grip, sand has no drag of its own.
+- Bad connection in the story: a room file that hangs counts as failed after 12 s without a byte. The people of the story (one file for all of them) have no such limit, and a hanging request is not cancelled, only left behind.
+- Desert: the sand near Al Lahbab can be driven in Explore mode. The height data (25 m grid) shows soft hills there, up to 13 m in 200 m and slopes up to 3 degrees, and no dune shapes. So one field of 2 by 2 km has dune shapes from a formula. They are estimated: no real dune stands where one stands in the game. The map data is unchanged. A car has no sideways slip on a slope and does not roll over, so a steep side can be crossed along its length. The sand has one colour and no ripples, and tyres leave no tracks. The grip and drag of sand are estimated. Sand throws no dust yet. Traffic and people stay on the roads, so the desert is empty.
 - The look ahead at the start of the story lasts 85 seconds on the clock of the game. On a device that draws fewer than ten pictures a second this clock runs slower than a watch.
 - No multiplayer and no walking, by your decision.
 

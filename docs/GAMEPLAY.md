@@ -39,6 +39,8 @@ Explore mode has no rules. Real roads have. Learn them in the story and the scho
 - You choose the place (any of the 99 places, a district, a road, a point on the map), any car of the game, the hour and the weather. The first drive starts at the Burj Khalifa at dusk in clear weather. The pause menu has "Fast travel" for a new place, car or sky.
 - The world stays solid: a wall is a wall, the car takes damage and sounds like it. The reset key puts the car back on the road and repairs it for free. The cars of your garage take no wear.
 - The mode "Free roam" with rules and score stays for players with a licence.
+- The desert: the chip "Lahbab desert" starts at the end of a side road, on the sand, with the dunes 350 m straight ahead, and sets the Patrol. The sheet says "Dune shapes are estimated." The dunes are a field of 2 by 2 km: crests of 3 to 12 m, a soft side of 9 degrees to the wind, a steep side of 25 degrees behind. Nothing is won there, not for speed and not for a jump. Every car may drive on the sand and climbs the soft side of the highest dune. The steep side needs four driven wheels. Sand has its own table (`SAND` in `src/core/ground.ts`, estimated values): four driven wheels have grip 0.62 and drag 0.07, two have grip 0.50 and drag 0.11, and 0.04 more at a standstill that is gone at 15 km/h. The sand never takes more than 70 % of what the driven wheels can push, so no car gets stuck for good. Land without a shape in the map counts as sand, in the town too.
+- The map ends 7 km east of that start. The car is turned back 150 m before the last piece of the map, with a note.
 
 ### Parcel shift
 
@@ -54,7 +56,7 @@ One shift for now: three parcels from Noor Freight in Business Bay to three door
 
 Your own picture of each of the 99 places: "Photo of this place" in the pause menu (`src/game/photos.ts`).
 
-- The car has to stand, one of the 99 places has to be near, and the place has to be within 40 degrees of the middle of the picture. Otherwise a note says to stop, or which way to turn the car.
+- The car has to stand, one of the 99 places has to be near, and the place has to be within 40 degrees of the middle of the picture. Otherwise a note says to stop, or which way to turn the car. A part of the place has to be in the frame of the camera with no house in front of it, else a note asks for a free view.
 - The profile keeps the numbers of the places with a photo. The pictures themselves (640 pixels) stay in the store of the browser on this device.
 - A photo gives no XP and no money. It works in Explore mode too.
 
@@ -68,7 +70,7 @@ The weather changes by itself. A spell lasts 10 to 35 minutes and turns into the
 - The road gets wet slowly and dries slowly. Grip falls with the water on it, by up to 30 percent.
 - Traffic drives slower and keeps more distance in rain, fog and sand.
 - Your wipers start and stop with the rain. The key still works.
-- The instructor asks for low beam at night and in fog. In rain and dust the game only gives a tip, because our rule source names night and fog.
+- The car has a light sensor: low beam goes on when it gets dark or the sight gets bad, and off again after that. Your own switch counts more. In lessons, in the yard and in the tests the sensor is off, there the lights are your job from the start. If you drive without light, the instructor asks for low beam at night and in fog. In rain and dust the game only gives a tip, because our rule source names night and fog.
 - The line under the small map shows the hour and the weather.
 
 Settings, Driving: "Weather" changes by itself or stays at one kind. "Day and night" moves on or stays at the hour you pick.

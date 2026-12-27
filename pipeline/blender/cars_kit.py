@@ -53,7 +53,8 @@ class Sheet:
         P = []; N = []; L = []
         for u in s.us:
             p, t = s.section(u); e = 1e-4; pa, pb = s.section(u - e)[0], s.section(u + e)[0]; tu = (pb - pa) / (2 * e); n = np.cross(tu, t); P.append(p); N.append(unit(n)); L.append(np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))])
-        s.P, s.N = A(P), A(N); s.L = A(L); s.v = s.L.mean(axis=0); s.v = np.maximum.accumulate(s.v + np.arange(len(s.v)) * 1e-6)
+        s.P, s.N = A(P), A(N); s.L = A(L); mid = np.abs(s.P[:, 0, 2]) < 1e-6; s.N[mid, 0, 2] = 0; s.N[mid, 0] = unit(s.N[mid, 0]) if mid.any() else s.N[mid, 0] # no fold at the middle of the car
+        s.v = s.L.mean(axis=0); s.v = np.maximum.accumulate(s.v + np.arange(len(s.v)) * 1e-6)
     def out(s, d):
         """Makes the normals look along d at the middle of the sheet."""
         i, j = len(s.us) // 2, s.P.shape[1] // 2

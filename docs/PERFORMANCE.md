@@ -17,6 +17,18 @@ On 4 shared CPU cores, Node 22, no GPU. `PERF=out.json npx vitest run tests/perf
 | Tiles in memory during a 9 km drive | 13 at most |
 | Main script, gzip | about 345 KB |
 
+After the change that keeps every lane free, on the high tier:
+
+| Place | Draw calls | Triangles |
+|---|--:|--:|
+| Mall | 288 | 3.15 million |
+| Cut | 297 | 2.57 million |
+| Cut 2 | 140 | 0.87 million |
+| Passage | 174 | 1.26 million |
+| Kerb | 154 | 2.05 million |
+
+The function `buildTile` took about 1.0 to 1.5 times the CPU time of the older code. This comes from four tiles on a busy machine.
+
 **No frame rate from a real graphics card or phone exists yet.** The build machine draws in software and reaches about 10 frames per second. That number says nothing about your device. Open the game with `?debug` to see your own.
 
 ## How it stays fast

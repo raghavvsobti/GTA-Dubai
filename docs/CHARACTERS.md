@@ -98,7 +98,7 @@ Phone, clipboard, pen, suitcase and chair are simple shapes in `cast.ts`.
 
 ## Limits
 
-- The lips do not follow the words. The game has no recorded voices.
+- The lips do not follow the words. The voices are recorded clips of computer speech, see [Voices](VOICES.md).
 - Clothes bend with the bones. Cloth does not swing.
 - A collar shows uneven edges when the camera is closer than about one metre, and the jacket of the instructor cuts a little into her headscarf.
 - People in the streets do not talk or sit. A phone is the only thing they carry.

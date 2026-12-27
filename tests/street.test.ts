@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { MODELS } from '../src/core/models';
-import { BAY, CAR, ITEM, Item, outline, type Rows } from '../src/core/parked';
+import { BAY, CAR, ITEM, Item, onRoof, onWall, outline, type Rows } from '../src/core/parked';
 import { Traffic } from '../src/core/traffic';
 import { EF, type Edge, type Tile } from '../src/core/types';
 import { boxHit, inside } from '../src/core/vehicle';
@@ -40,7 +40,7 @@ test('plants and furniture stand off the road, and roof objects stand on roofs',
     const t = await loadTile(k), w = new World(); w.add(t); const mapped = new Set(t.palms.map(p => `${Math.fround(p.x)} ${Math.fround(p.y)}`)); let roofs = 0, seen = 0;
     each(t.street!.items, ITEM, (d, o) => {
       const x = d[o], y = d[o + 1], kind = d[o + 5], house = home(w, t, t.ox + x, t.oy + y);
-      if (kind >= Item.AC && kind <= Item.DISH) { roofs++; expect(house).toBe(true); return; } if (kind === Item.AWNING) { expect(house, `${k} awning inside a house`).toBe(false); return; } if (mapped.has(`${x} ${y}`)) seen++;
+      if (onRoof(kind)) { roofs++; expect(house).toBe(true); return; } if (onWall(kind)) { expect(house, `${k} awning, unit or lamp inside a house`).toBe(false); return; } if (mapped.has(`${x} ${y}`)) seen++;
       else expect(house, `${k} item ${kind} in a house`).toBe(false); for (const e of w.edgesNear(t.ox + x, t.oy + y)) if (real(e)) expect(dist(e, t.ox + x, t.oy + y), `${k} item ${kind} on a road`).toBeGreaterThan(e.hw - .5);
     }); expect(seen).toBeGreaterThanOrEqual(mapped.size * .9); expect(roofs).toBeGreaterThan(0);
   }

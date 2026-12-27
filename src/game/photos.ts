@@ -27,6 +27,22 @@ export function aim(list: Sight[], c: { x: number; y: number; v: number; look: n
   return Math.abs(best.off) <= PHOTO.angle ? { ok: true, s: best.s } : { ok: false, why: 'turn', s: best.s, turn: Math.round(best.off) };
 }
 
+/** A point in metres, z as high as the ground of the game counts. */
+export interface Spot3 { x: number; y: number; z: number }
+/** Is the straight line from a to b free of houses? roof = top of the house that stands at a point, -Infinity where none stands. The last `own` metres before b are not asked: the place itself is not in its own way. */
+export function clear(a: Spot3, b: Spot3, roof: (x: number, y: number) => number, own = 0): boolean {
+  const d = Math.hypot(b.x - a.x, b.y - a.y), end = d - own; for (let s = 3; s < end; s += 3) { const k = s / d; if (roof(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k) > a.z + (b.z - a.z) * k) return false; } return true;
+}
+/** Points of a place over its middle, from near the ground to the top. */
+export const marks = (s: Sight, ground: number): Spot3[] => [.15, .35, .55, .75, .95].map(k => ({ x: s.x, y: s.y, z: ground + s.h * k }));
+/**
+ * Is the place in the picture? One of its marks has to lie inside the frame with no house between it and the camera.
+ * Inside a wide place the answer is yes. eye = the camera, ground = height of the ground at the place, inFrame = the test of the real camera.
+ */
+export function shows(s: Sight, eye: Spot3, ground: number, inFrame: (p: Spot3) => boolean, roof: (x: number, y: number) => number): boolean {
+  if (Math.hypot(s.x - eye.x, s.y - eye.y) < s.r) return true; return marks(s, ground).some(m => inFrame(m) && clear(eye, m, roof, s.r + 10));
+}
+
 /** Width and height of the kept picture: the longer side is PHOTO.size, never larger than the frame. */
 export function fit(w: number, h: number): [number, number] { const k = Math.min(1, PHOTO.size / Math.max(w, h, 1)); return [Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))]; }
 

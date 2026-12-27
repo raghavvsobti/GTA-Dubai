@@ -150,13 +150,93 @@ def pier_head(m, lod):
     R = [[(x, y, -2.6 + 2.6 * h) for x, y in section(2.4 + 3.0 * t, 1.7 + 1.9 * t, .55 - .3 * t, k)] for h, t in P]; R.append([(x, y, 0) for x, y, _ in R[-1]]); m.add(loft(R, cap0=False), CONC, angle=32)
 
 
+# Petrol station with an invented brand, "Rimal" (sands). Colours, name and mark are our own.
+PLUM, SUN, WHITE_, GREY_ = st(0x4a1f3d, .35, .1), st(0xe08a2c, .35, .1), st(0xf1f0ec, .32, .05), st(0x9a9c9b, .5, .2)
+CANOPY = 5.15
+
+
+def dunes(m, at, w, h, steps):
+    """The mark: a sun over two dunes, on a surface at(u, v)."""
+    c = [(u / steps * 2 - 1) for u in range(steps + 1)]; low = lambda t: h * (-.42 + .16 * math.cos(3.0 * t + .5)); top = lambda t: h * (-.10 + .22 * math.sin(2.6 * t + .9))
+    for f, g, s in ((low, lambda t: -h * .5, PLUM), (top, lambda t: low(t) + .07 * h, SUN)):
+        V = [tuple(at(w * .5 * t, k(t))) for t in c for k in (g, f)]; m.add((V, [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(steps)]), s, solid=False)
+    n = max(6, steps * 2); V = [tuple(at(.13 * w + .13 * h * math.cos(2 * pi * i / n), .34 * h + .13 * h * math.sin(2 * pi * i / n))) for i in range(n)]; m.add((V, [tuple(range(n))]), SUN, solid=False)
+
+
+def fuel_roof(m, lod):
+    """The canopy and the slab under it, 24 m by 16 m. The game stretches it to the mapped size."""
+    near = lod == 'near'; X, Y, z = 12, 8, CANOPY; m.add(box((0, 0, .02), (25.5, 18.5, .10)), st(0xa29f97, .85, 0, 5), 0)
+    if lod == 'far': m.add(box((0, 0, z + .55), (24, 16, 1.1)), WHITE_); m.add(box((0, 0, z + .20), (24.06, 16.06, .34)), PLUM); return
+    m.add(box((0, 0, z + .62), (23.6, 15.6, .9)), WHITE_)
+    # the edge: a white band, a plum band with a thin orange line above it
+    for a, b, o, s in ((.42, 1.12, 0, WHITE_), (.02, .36, .03, PLUM), (.36, .42, .045, SUN)):
+        for q, w, c in ((0, 24, -Y), (0, 24, Y)): m.add(box((0, c + math.copysign(1, c) * (o - .07), z + (a + b) / 2), (w + 2 * o, .14, b - a)), s, .02 if near else 0, 1)
+        for c in (-X, X): m.add(box((c + math.copysign(1, c) * (o - .07), 0, z + (a + b) / 2), (.14, 16 + 2 * o, b - a)), s, .02 if near else 0, 1)
+    if near:
+        for i in range(12): m.add(box((-11 + 2 * i, 0, z + .165), (.03, 15.7, .012)), GREY_)
+        for i in range(4): m.add(cyl((-9 + 6 * i, 6.6, z + 1.05), (-9 + 6 * i, 6.6, z + 1.35), .10, n=10), GREY_)
+        for i in range(-3, 4): m.add(box((4 * i, 0, .073), (.02, 18.4, .006)), GROOVE)
+    for i in range(4):
+        for j in range(3): x, y = -9 + 6 * i, -5 + 5 * j; near and m.add(box((x, y, z + .15), (.62, .62, .06)), GREY_, .015); m.add(box((x, y, z + .115), (.50, .50, .02)), GLOW)
+
+
+def fuel_post(m, lod):
+    near = lod == 'near'; m.add(extrude(rrect(.46, .46, .06, 4 if near else 1), 0, CANOPY + .2, 'z'), WHITE_, angle=40)
+    if lod == 'far': return
+    m.add(extrude(rrect(.48, .48, .06, 4 if near else 1), 3.6, 4.1, 'z'), PLUM, angle=40); m.add(extrude(rrect(.60, .60, .06, 3 if near else 1), 0, .9, 'z'), st(0x77797a, .35, .7), .015 if near else 0, angle=40)
+
+
+def fuel_pump(m, lod):
+    """An island 5.2 m long with one pump for both sides, two steel hoops and a bin."""
+    near = lod == 'near'
+    if lod == 'far': m.add(box((0, 0, .09), (5.0, 1.24, .2)), CONC)
+    else: m.add(extrude(rrect(5.2, 1.24, .5, 6 if near else 2), 0, .19, 'z'), CONC, .02 if near else 0)
+    if lod == 'far': m.add(box((0, 0, 1.2), (1.15, .62, 2.0)), WHITE_); m.add(box((0, 0, 2.1), (1.2, .66, .3)), PLUM); return
+    m.add(extrude(rrect(5.24, 1.28, .5, 6 if near else 2), .02, .12, 'z', cap=False), st(0xd9a514, .6), solid=False)
+    b = .025 if near else 0; m.add(box((0, 0, .72), (1.10, .56, 1.06)), WHITE_, b); m.add(box((0, 0, 1.55), (1.10, .50, .60)), DARK, b); m.add(box((0, 0, 2.02), (1.22, .62, .34)), PLUM, b); near and m.add(box((0, 0, 1.84), (1.24, .64, .03)), SUN)
+    for s in (-1, 1):
+        m.add(box((-.12, s * .255, 1.60), (.52, .02, .34)), st(0x9fc4d8, .2, 0, 1)); m.add(box((.36, s * .255, 1.55), (.22, .02, .26)), BLACK)
+        for i, c in enumerate((PLUM, SUN, st(0x2f7d4f, .4))):
+            x = -.36 + .30 * i; m.add(box((x, s * .29, 1.02), (.20, .05, .40)), c, .01 if near else 0)
+            if near: m.add(tube([(x, s * .32, 1.12), (x, s * .40, 1.02), (x + .02, s * .37, .90)], .022, 5), BLACK, angle=60); m.add(tube([(x + .02, s * .36, .92), (x + .05, s * .46, .45), (x + .10, s * .40, .34), (x + .13, s * .33, .60), (x + .13, s * .28, 1.24)], .016, 4), BLACK, angle=60)
+        m.add(tube([(s * 2.1, -.42, .1), (s * 2.1, -.42, .95), (s * 2.1, -.30, 1.08), (s * 2.1, .30, 1.08), (s * 2.1, .42, .95), (s * 2.1, .42, .1)], .045, 10 if near else 4), st(0xc9cbcc, .3, .9), angle=60)
+    if near: m.add(box((1.35, 0, .62), (.36, .36, .86)), DARK, .03)
+    if near: m.add(text_plate(('95', .11), lambda u, v: (-.12 + u, -.268, 1.60 + v)), BLACK, solid=False); m.add(text_plate(('95', .11), lambda u, v: (-.12 - u, .268, 1.60 + v)), BLACK, solid=False)
+
+
+def text_plate(t, at, tol=.012):
+    from transit_kit import flat
+    from transit_letters import letters
+    return flat(letters(t[0], t[1], True, 2), at, t[1] * tol)
+
+
+def fuel_name(m, lod):
+    """The name on the edge of the canopy. It faces -y."""
+    z = CANOPY + .77
+    if lod != 'far': dunes(m, lambda u, v: (-1.75 + u, -.012, z + v), .95, .62, 10 if lod == 'near' else 4)
+    tol = .02 if lod == 'near' else .07
+    if lod == 'far': m.add(box((-.05, -.006, z), (1.4, .012, .28)), PLUM); m.add(box((1.75, -.006, z - .04), (1.3, .012, .24)), PLUM); return
+    for t, h, x in (('Rimal', .36, -.05), ('\u0631\u0645\u0627\u0644', .44, 1.75)): m.add(text_plate((t, h), lambda u, v: (x + u, -.012, z - h * .5 + v), tol), PLUM, solid=False)
+
+
+def fuel_sign(m, lod):
+    """The tall sign beside the road, 9.6 m high. The broad sides face along x."""
+    near = lod == 'near'; b = .03 if near else 0; m.add(box((0, 0, .10), (1.1, 3.0, .5)), CONC, .03 if near else 0); m.add(box((0, 0, 3.0), (.52, 2.30, 5.6)), PLUM, b); m.add(box((0, 0, 7.7), (.56, 2.36, 3.8)), WHITE_, b); m.add(box((0, 0, 5.80), (.60, 2.40, .10)), SUN, .01 if near else 0)
+    for s in (-1, 1):
+        at = lambda u, v, o=0.0: (s * (.292 + o), s * u, v)
+        if lod == 'far': m.add(([at(-.75, 7.95), at(.75, 7.95), at(.75, 8.85), at(-.75, 8.85)], [(0, 1, 2, 3)]), SUN, solid=False); continue
+        dunes(m, lambda u, v: at(u, 8.62 + v), 1.75, 1.25, 12 if near else 2); tol = .02; flat = lambda u, v, w, h: ([at(u - w / 2, v - h / 2), at(u + w / 2, v - h / 2), at(u + w / 2, v + h / 2), at(u - w / 2, v + h / 2)], [(0, 1, 2, 3)])
+        m.add(text_plate(('\u0631\u0645\u0627\u0644', .52), lambda u, v: at(u, 7.16 + v), tol) if near else flat(0, 7.34, 1.3, .30), PLUM, solid=False); m.add(text_plate(('Rimal', .42), lambda u, v: at(u, 6.32 + v), tol) if near else flat(0, 6.47, 1.2, .26), PLUM, solid=False)
+        for i, t in enumerate(('98', '95', '91')): z = 4.7 - 1.05 * i; m.add(box((s * .27, 0, z), (.02, 1.9, .82)), BLACK, .008 if near else 0); m.add(text_plate((t, .48), lambda u, v: (s * .288, s * (u - .45), z - .24 + v), tol) if near else flat(-.45, z, .56, .36), st(0xffd9a0, .4, 0, 1), solid=False); m.add(box((s * .284, s * .45, z), (.012, .62, .34)), st(0xffb347, .4, 0, 1))
+
+
 class Mirror(Model):
     """The same piece for the other end of a row."""
     def add(s, vf, style, *a, **k): return super().add(([(p[0], -p[1], p[2]) for p in vf[0]], [tuple(reversed(f)) for f in vf[1]]), style, *a, **k)
 
 
 # id: builder, reach of the baked shade, stands on the ground
-ALL = dict(rail=(rail, .4, True), railEnd=(rail_end, .4, True), railEndL=(rail_end, .4, True), wall=(wall, .5, True), fence=(fence, .3, True), mast=(mast, .6, True), tee=(tee, .3, False), bow=(bow, .4, True), flex=(flex, .2, True), metroHead=(metro_head, .8, False), pierShaft=(pier_shaft, .5, False), pierHead=(pier_head, .8, False))
+ALL = dict(rail=(rail, .4, True), railEnd=(rail_end, .4, True), railEndL=(rail_end, .4, True), wall=(wall, .5, True), fence=(fence, .3, True), mast=(mast, .6, True), tee=(tee, .3, False), bow=(bow, .4, True), flex=(flex, .2, True), fuelRoof=(fuel_roof, 1.2, True), fuelPost=(fuel_post, .5, True), fuelPump=(fuel_pump, .5, True), fuelName=(fuel_name, .05, False), fuelSign=(fuel_sign, .5, True), metroHead=(metro_head, .8, False), pierShaft=(pier_shaft, .5, False), pierHead=(pier_head, .8, False))
 
 
 def main():

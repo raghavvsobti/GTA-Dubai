@@ -36,6 +36,17 @@ class Prep(unittest.TestCase):
         assert prepare('Qwerty चलिए।', 'hi')[1] == ['latin:Qwerty']
         assert prepare('Plain text.', 'en') == ('Plain text.', [])
 
+    def test_street_names_and_distances_of_the_navigation(self):
+        say = lambda t, l='en': prepare(t, l)[0]
+        assert say('Onto E311.') == 'Onto E three eleven.' and say('Onto D54.') == 'Onto D fifty-four.' and say('Onto E102.') == 'Onto E one oh two.'
+        assert say('إلى E11.', 'ar') == 'إلى إي أحد عشر.' and say('إلى D54.', 'ar') == 'إلى دي أربعة وخمسين.'
+        assert say('Onto Sheikh Zayed Road (north).') == 'Onto Sheikh Zaayid Road.'
+        assert say('Onto Dubai - Al Ain Road.') == 'Onto Dubai Al Ayn Road.' and say('إلى طريق دبي-حتا.', 'ar') == 'إلى طريق دبي حتا.'
+        assert say('Onto 2nd December Street.') == 'Onto second December Street.' and say('Onto 21st Street.') == 'Onto twenty-first Street.'
+        assert say('Onto 15a street.') == 'Onto fifteen A street.' and say('Onto 318 Street.') == 'Onto three eighteen Street.'
+        assert say('AED 8,500 a month.') == 'Eight thousand five hundred dirhams a month.'  # "500 a" is no street
+        assert say('In 1.5 kilometres, turn right.') == 'In one and a half kilometres, turn right.'
+        assert say('بعد 1.5 كيلومتر، انعطف يميناً.', 'ar') == 'بعد كيلومتر ونصف، انعطف يميناً.' and say('1.5 किलोमीटर बाद, दाएँ मुड़ें।', 'hi') == 'डेढ़ किलोमीटर बाद, दाएँ मुड़ें।'
 
 if __name__ == '__main__':
     unittest.main()

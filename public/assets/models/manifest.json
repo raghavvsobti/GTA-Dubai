@@ -1,10 +1,10 @@
 [
  {
   "id": "camry",
-  "blender": 7126868,
-  "packed": 4916704,
-  "draco": 471260,
-  "tris": 119109,
+  "blender": 6044896,
+  "packed": 4221988,
+  "draco": 465548,
+  "tris": 118821,
   "calls": 22
  },
  {
@@ -17,74 +17,74 @@
  },
  {
   "id": "civic",
-  "blender": 7117672,
-  "packed": 4895020,
-  "draco": 471252,
-  "tris": 119154,
+  "blender": 6021664,
+  "packed": 4206328,
+  "draco": 459956,
+  "tris": 118834,
   "calls": 22
  },
  {
   "id": "corolla",
-  "blender": 7104652,
-  "packed": 4862416,
-  "draco": 471072,
-  "tris": 119258,
+  "blender": 6026204,
+  "packed": 4214956,
+  "draco": 462928,
+  "tris": 118848,
   "calls": 22
  },
  {
   "id": "f150",
-  "blender": 7108140,
-  "packed": 4920100,
-  "draco": 469060,
-  "tris": 118938,
+  "blender": 6101036,
+  "packed": 4242144,
+  "draco": 454504,
+  "tris": 118420,
   "calls": 22
  },
  {
   "id": "fortuner",
-  "blender": 7118912,
-  "packed": 4962996,
-  "draco": 463364,
-  "tris": 119149,
+  "blender": 6073452,
+  "packed": 4228040,
+  "draco": 467184,
+  "tris": 118431,
   "calls": 22
  },
  {
   "id": "gclass",
-  "blender": 6219776,
-  "packed": 4318004,
-  "draco": 470012,
-  "tris": 118530,
+  "blender": 6217892,
+  "packed": 4316696,
+  "draco": 470044,
+  "tris": 118529,
   "calls": 22
  },
  {
   "id": "hilux",
-  "blender": 7102920,
-  "packed": 4953572,
-  "draco": 452788,
-  "tris": 119022,
+  "blender": 6142372,
+  "packed": 4261516,
+  "draco": 455524,
+  "tris": 118703,
   "calls": 22
  },
  {
   "id": "jetour",
-  "blender": 7039388,
-  "packed": 4900872,
-  "draco": 458636,
-  "tris": 119347,
+  "blender": 6061084,
+  "packed": 4206072,
+  "draco": 453624,
+  "tris": 118555,
   "calls": 22
  },
  {
   "id": "lc300",
-  "blender": 6122052,
-  "packed": 4289532,
-  "draco": 465884,
-  "tris": 118977,
+  "blender": 6126356,
+  "packed": 4293628,
+  "draco": 465464,
+  "tris": 118976,
   "calls": 22
  },
  {
   "id": "lx600",
-  "blender": 7111784,
-  "packed": 4912332,
-  "draco": 486208,
-  "tris": 118726,
+  "blender": 6123556,
+  "packed": 4256440,
+  "draco": 473204,
+  "tris": 118725,
   "calls": 22
  },
  {
@@ -121,18 +121,18 @@
  },
  {
   "id": "pajero",
-  "blender": 7077244,
-  "packed": 4947276,
-  "draco": 461544,
-  "tris": 119379,
+  "blender": 6110428,
+  "packed": 4271076,
+  "draco": 456884,
+  "tris": 118586,
   "calls": 22
  },
  {
   "id": "patrol",
-  "blender": 6133892,
-  "packed": 4285368,
-  "draco": 470272,
-  "tris": 118967,
+  "blender": 6134836,
+  "packed": 4287112,
+  "draco": 469768,
+  "tris": 118959,
   "calls": 22
  },
  {
@@ -145,10 +145,10 @@
  },
  {
   "id": "rangerover",
-  "blender": 7214076,
-  "packed": 5034388,
-  "draco": 461160,
-  "tris": 119297,
+  "blender": 6058768,
+  "packed": 4213664,
+  "draco": 455864,
+  "tris": 118518,
   "calls": 22
  },
  {
@@ -169,42 +169,42 @@
  },
  {
   "id": "sportage",
-  "blender": 7096276,
-  "packed": 4869148,
-  "draco": 482452,
-  "tris": 118537,
+  "blender": 6121728,
+  "packed": 4203632,
+  "draco": 478964,
+  "tris": 118019,
   "calls": 22
  },
  {
   "id": "sunny",
-  "blender": 7139340,
-  "packed": 4846892,
-  "draco": 473972,
-  "tris": 119258,
+  "blender": 6052864,
+  "packed": 4225976,
+  "draco": 465364,
+  "tris": 118750,
   "calls": 22
  },
  {
   "id": "taxi_camry",
-  "blender": 7895708,
-  "packed": 5566104,
-  "draco": 501444,
-  "tris": 119072,
+  "blender": 6134896,
+  "packed": 4338664,
+  "draco": 470272,
+  "tris": 118660,
   "calls": 22
  },
  {
   "id": "traffic_cars",
-  "blender": 26526524,
-  "packed": 20526560,
-  "draco": 2364068,
-  "tris": 349467,
+  "blender": 27377564,
+  "packed": 21518788,
+  "draco": 2461376,
+  "tris": 358883,
   "calls": 112
  },
  {
   "id": "traffic_close",
-  "blender": 100944740,
-  "packed": 79168104,
-  "draco": 7007180,
-  "tris": 1307407,
+  "blender": 91743768,
+  "packed": 72442876,
+  "draco": 6148524,
+  "tris": 1247101,
   "calls": 56
  },
  {
@@ -217,26 +217,26 @@
  },
  {
   "id": "tucson",
-  "blender": 7033112,
-  "packed": 4923352,
-  "draco": 494276,
-  "tris": 119359,
+  "blender": 6102724,
+  "packed": 4257544,
+  "draco": 469384,
+  "tris": 118940,
   "calls": 22
  },
  {
   "id": "x5",
-  "blender": 7138048,
-  "packed": 4972108,
-  "draco": 476280,
-  "tris": 119350,
+  "blender": 6131420,
+  "packed": 4280276,
+  "draco": 473224,
+  "tris": 118918,
   "calls": 22
  },
  {
   "id": "yukon",
-  "blender": 7193464,
-  "packed": 5028524,
-  "draco": 460128,
-  "tris": 119311,
+  "blender": 6139104,
+  "packed": 4292064,
+  "draco": 460624,
+  "tris": 118953,
   "calls": 22
  }
 ]

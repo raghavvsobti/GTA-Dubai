@@ -1,3 +1,5 @@
+import { hyp } from './hyp';
+import { GROUND, groundOf, SAND, sandDrag } from './ground';
 import { halfAt } from './tapers';
 import cars from '../../data/vehicles.json';
 import { OLD_CARS } from './carIds';
@@ -39,10 +41,10 @@ export class Vehicle {
   x = 0; y = 0; z = 0; heading = 0; vx = 0; vy = 0; yaw = 0; vz = 0;
   pitch = 0; roll = 0; private pv = 0; private rv = 0;
   steer = 0; rpm = 800; /** -1 reverse, 0 neutral, 1.. */ gear = 1; manual = false; /** R was chosen with the lever, so the pedals do not swap */ byLever = false; private want: -1 | 0 | 1 = 0; private wantT = 0; /** the selector stands in P */ park = false; /** the brake held at a standstill selects R */ holdReverse = true; /** the brake was free since the car stopped, so the next press is a new one */ private fresh = true; private shiftT = 0; spin = 0; slip = 0; esc = false;
-  ax = 0; ay = 0; wheels = [0, 0, 0, 0]; edge: Edge | null = null; paved = true; offWheels = 0; onDeck = false; airborne = false;
+  ax = 0; ay = 0; wheels = [0, 0, 0, 0]; edge: Edge | null = null; paved = true; offWheels = 0; onDeck = false; airborne = false; /** three or four wheels on loose sand, see SAND in ground.ts */ onSand = false; private sandAt = { x: 1e9, y: 1e9, is: false };
   contacts: Contact[] = []; damage = 0; private hold = 0; assists: Assists = { abs: true, tc: true, steer: true };
   constructor(public spec: VehicleSpec, private world: World) {}
-  get speed() { return Math.hypot(this.vx, this.vy); }
+  get speed() { return hyp(this.vx, this.vy); }
   get kmh() { return Math.abs(this.vx) * 3.6; }
 
   place(x: number, y: number, heading: number, z?: number) {
@@ -62,7 +64,9 @@ export class Vehicle {
       this.wheels[i] = q.z; hz += q.z / 4; if (!q.edge && !q.paved) off++; if (q.deck) this.onDeck = true; if (i === 0) this.edge = q.edge;
     }
     this.offWheels = off; this.paved = off < 3;
-    const mu = s.grip * (off >= 3 ? .58 : this.edge && this.edge.flags & 128 ? .68 : 1.0) * (1 - .30 * wet * (off < 3 ? 1 : 0));
+    // The kind of ground is asked for again after two metres, not with every step.
+    if (off >= 3) { const q = this.sandAt; if (Math.abs(this.x - q.x) + Math.abs(this.y - q.y) > 2) { q.x = this.x; q.y = this.y; q.is = groundOf(W.tiles, this.x, this.y) === GROUND.sand; } this.onSand = q.is; } else this.onSand = false;
+    const mu = s.grip * (this.onSand ? SAND[s.drive].grip : off >= 3 ? .58 : this.edge && this.edge.flags & 128 ? .68 : 1.0) * (1 - .30 * wet * (off < 3 ? 1 : 0));
     // Ride height and attitude
     const zErr = hz - this.z; this.airborne = zErr < -.35;
     if (this.airborne) { this.vz -= G * dt; this.z += this.vz * dt; } else { const k = Math.min(1, dt * 26); this.vz = zErr * k / dt; this.z += Math.max(-.9, Math.min(.9, zErr)) * k; }
@@ -95,7 +99,7 @@ export class Vehicle {
     const tyre = (al: number, N: number, mu_: number, B: number) => -mu_ * N * Math.sin((this.assists.tc ? 1.2 : 1.42) * Math.atan(B * al));
     const ef = Math.sqrt(Math.max(.05, 1 - (Fxf / cf) ** 2)), er = Math.sqrt(Math.max(.05, 1 - (Fxr / cr) ** 2));
     const Fyf = tyre(af, Nf, mu * (lockF ? .3 : .94), 9.5) * ef, Fyr = tyre(ar, Nr, mu * (lockR ? .45 : 1), 11) * er; this.slip = Math.max(0, Math.max(Math.abs(af), Math.abs(ar)) - .12);
-    const drag = .5 * 1.17 * s.cda * vw * Math.abs(vw), roll = Math.sign(vw) * Math.min(1, Math.abs(vw)) * m * G * (off >= 3 ? .075 : .012), grade = m * G * Math.sin(gp);
+    const drag = .5 * 1.17 * s.cda * vw * Math.abs(vw), roll = Math.sign(vw) * Math.min(1, Math.abs(vw)) * m * G * (this.onSand ? sandDrag(s.drive, mu, s.drive === 'awd' ? 1 : s.drive === 'fwd' ? s.front : 1 - s.front, vw, Math.sin(gp)) : off >= 3 ? .075 : .012), grade = m * G * Math.sin(gp);
     const cs = Math.cos(this.steer), sn = Math.sin(this.steer); let fx = Fxf * cs - Fyf * sn + Fxr - drag - roll - grade, fy = Fyf * cs + Fxf * sn + Fyr; if (this.airborne) { fx = -drag; fy = 0; }
     const Iz = m * a * b * 1.12, AX = fx / m, AY = fy / m;
     // Below walking pace tyre slip is ill-defined: blend to a rolling kinematic model.
