@@ -87,6 +87,8 @@ const TAXI = { spec: 'taxi_camry', colour: '#c4161c', damage: 0 }, SCHOOL_CAR = 
 const FRIEND_CAR = { spec: 'corolla', colour: '#d9dadb', odometer: 0, damage: 0 }, FIRST_CAR = { spec: 'sunny', colour: '#7c8a94', odometer: 96400e3, damage: 18 };
 export const query = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
 /** Test aid: simulation steps per frame. Play always uses one. */
+/** The browser has drawn what the page shows now. A tab in the background draws nothing, there it ends after 0.4 s. */
+const painted = () => new Promise<void>(q => { setTimeout(q, 400); requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(q))); });
 /** Screens with an opaque drawn background. */
 const COVERED = new Set<Screen>(['loading', 'onboarding', 'error']);
 /** localStorage: what the graphics chip of this device held, see governor.ts */
@@ -131,15 +133,21 @@ export class Game implements GameApi {
   private async bin(p: string) { const r = await fetch(packed(this.base + p)); if (!r.ok || r.headers.get('content-type')?.includes('html')) { console.error('map file missing', p); throw new Error(say('map_missing', this.settings.value.lang)); } return r.arrayBuffer(); }
   private async json<T>(p: string): Promise<T> { return JSON.parse(new TextDecoder().decode(await gunzip(await this.bin(p)))); }
 
+  /** The first choice stands on the screen before the city is loaded. A step that needs the city waits here behind the loading panel; the last one counts. */
+  up = false; private later: (() => unknown) | null = null;
+  private city(f: () => unknown) { if (this.up || this.dead) return true; this.later = f; this.screen.set('loading'); return false; }
+
   async boot() {
-    try {
+    const known = this.hasProfile; try {
       if (typeof DecompressionStream === 'undefined') throw new Error(say('old_browser', this.lang));
+      // A new player chooses while the city loads. The files of the city start after the choice is painted, so they do not hold it up.
+      if (!known && !query.has('m') && !query.has('free')) { this.screen.set('onboarding'); await painted(); }
       const step = (stage: string, pct: number) => this.loading.set({ stage, pct }); step('map', 5); this.manifest = await (await fetch(this.base + 'manifest.json', { cache: 'no-cache' })).json(); step('roads', 15); const [graph, idx] = await Promise.all([RoadGraph.load(p => this.bin(p)), this.json<{ places: any[]; districts: any[] }>('places.json.gz')]); this.graph = graph; graph.setSalik(this.manifest.salik); step('places', 45); this.places = new Places(idx.places, idx.districts, graph);
       this.offline = makeOffline(this.manifest.tiles, this.manifest.bytes, this.base, this.manifest.map_version, () => [...textureUrls(this.tierName), ...this.talk.urls(this.settings.value.lang)]); this.tierName = this.pickTier(); try { this.s3 = new Scene3(this.canvas, this.manifest.tiles, this.base, this.tier()); } catch (e) { throw /webgl/i.test(String(e)) ? new Error(say('no_webgl', this.settings.value.lang)) : e; } this.s3.onTile.push((t, g) => addSatellite(g, t.key, this.base)); void setTextures(this.s3.renderer, this.tierName, './assets/textures/'); this.post = new Post(this.s3.renderer, this.s3.scene, this.s3.camera, TIERS[this.tierName]); this.canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.contextLost(); });
       this.actors = new Actors(this.s3, codeLibrary()); this.actors.street.names = graph.names; this.s3.world.side.graph = graph; this.s3.setTapers(tapers(graph)); this.s3.world.minSpeed = new Map(Object.entries((this.manifest.min_speed ?? {}) as Record<string, number[]>).flatMap(([v, l]) => l.map(e => [e, +v] as [number, number]))); this.actors.salik.setGates(this.manifest.salik, graph); this.rig = new CarRig(this.s3); this.cam = new CameraRig(this.s3); this.rain = new Falling(this.s3); this.input = new Input(() => this.settings.value, (a, d) => this.action(a, d), () => this.screen.value === 'driving' && !this.cardsDue()); step('graphics', 60); void this.extras();
       addEventListener('resize', () => this.resize()); const ratio = () => matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener('change', () => { this.resize(); ratio(); }, { once: true }); ratio(); /* another screen, or the zoom of the browser */ for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, () => this.audio.unlock(), { passive: true }); document.addEventListener('visibilitychange', () => { if (document.hidden) { this.persistTrip(); if (this.screen.value === 'driving') this.pause(); } }); addEventListener('pagehide', () => this.persistTrip());
-      this.applySettings(); this.homeSky(true); const c = this.car(); await this.putCar(c.spec, c.colour); const f = this.focus; this.s3.update(f.x, f.y, 0, 0, .016); this.last = performance.now(); requestAnimationFrame(t => this.frame(t)); await this.waitTiles(f.x, f.y, 60, 98); step('ready', 100); this.hud.mapReady = true; this.daily();
-      const t = save.trip(); if (t && this.hasProfile && !query.has('fresh')) { try { await this.recover(t); return; } catch (e) { console.warn('trip not restored', e); save.setTrip(null); } } this.screen.set(this.hasProfile ? 'menu' : 'onboarding');
+      this.applySettings(); this.homeSky(true); const c = this.car(); await this.putCar(c.spec, c.colour); /* the street of the menu picture: showStage looks there too, so the wait and the loading mean the same place */ const f = this.focus = { x: STAGE.x, y: STAGE.y }; this.s3.update(f.x, f.y, 0, 0, .016); this.last = performance.now(); requestAnimationFrame(t => this.frame(t)); await this.waitTiles(f.x, f.y, 60, 98); step('ready', 100); this.hud.mapReady = true; this.daily();
+      this.up = true; const t = save.trip(); if (t && known && !query.has('fresh')) { try { await this.recover(t); return; } catch (e) { console.warn('trip not restored', e); save.setTrip(null); } } const l = this.later; this.later = null; if (l) await l(); else if (this.screen.value === 'loading') this.screen.set(this.hasProfile ? 'menu' : 'onboarding');
     } catch (e) { console.error(e); this.fail(e instanceof TypeError && /fetch|load failed|network/i.test(e.message) ? say('map_missing', this.lang) : e instanceof Error ? e.message : String(e)); }
   }
   /** Models, skyline and the far map arrive after the first picture. Each one is optional. */
@@ -255,7 +263,8 @@ export class Game implements GameApi {
       for (let i = Math.floor((at.x - 450) / 1000); i <= Math.floor((at.x + 450) / 1000); i++) for (let j = Math.floor((at.y - 450) / 1000); j <= Math.floor((at.y + 450) / 1000); j++) if (have.has(`${i}_${j}`)) get(packed(`${this.base}t/${i}_${j}.json.gz`));
     }, 300);
   }
-  private async showStory(k: 'scene' | 'card' | 'phone' | 'theory' | 'menu' | 'create', b: Beat | null) {
+  private async showStory(k: 'scene' | 'card' | 'phone' | 'theory' | 'menu' | 'create', b: Beat | null): Promise<void> {
+    if (!this.city(() => this.showStory(k, b))) return;
     if (this.drive) this.leave(); if (this.backdrop.value !== null) this.backdrop.set(null); if (k !== 'scene' && k !== 'create') { if (k === 'menu' || k === 'theory') this.closeStage(); else this.stageRun++; this.go(k); return; }
     const place = b?.t === 'scene' || b?.t === 'task' ? b : null, inside = place?.room ?? (place?.live === 'camp' ? 'camp' : undefined);
     if (place?.live && !inside) { const look = this.story.state?.look ?? LOOK; this.closeStage(); this.screen.set('loading'); this.loading.set({ stage: 'streets', pct: 20 }); const run = this.stageRun; try { if (await this.openLive(place, look) && run === this.stageRun) { this.go(k); this.lines(); } return; } catch (e) { console.warn('outing', place.live, e); if (run !== this.stageRun) return; } }
@@ -288,8 +297,8 @@ export class Game implements GameApi {
   }
 
   // Trips -----------------------------------------------------------------------------------------------------------
-  go(s: Screen) { if (s === 'driving' && !this.drive) return; if (s === 'menu') this.pickExplore = false; this.newDay(); if (s === 'results' || s === 'replay') this.ghost?.hide(); if (s !== 'driving') this.keepSky(); if (s === 'menu') this.story.leaveVisit(); this.audio.mute(s !== 'driving'); if (s !== 'driving') this.input?.release(); if (this.screen.value === 'replay' && s !== 'replay') this.rp = false; if (['menu', 'garage', 'showroom', 'property'].includes(s)) { if (this.drive) this.leave(); this.closeStage(); } this.screen.set(s); }
-  createProfile(name: string, story = false, play = true) { this.hasProfile = true; this.profile.set({ ...newProfile(name), ...(story ? { properties: [], home: null, cars: [], life: newLife(-1) } : {}) }); this.daily(); if (story) { this.story.begin(LOOK); if (play) void this.story.play(); else this.screen.set('menu'); } else { this.story.refresh(); this.screen.set('menu'); } }
+  go(s: Screen) { if (s === 'driving' && !this.drive || s !== 'onboarding' && s !== 'error' && s !== 'loading' && !this.city(() => this.go(s))) return; if (s === 'menu') this.pickExplore = false; this.newDay(); if (s === 'results' || s === 'replay') this.ghost?.hide(); if (s !== 'driving') this.keepSky(); if (s === 'menu') this.story.leaveVisit(); this.audio.mute(s !== 'driving'); if (s !== 'driving') this.input?.release(); if (this.screen.value === 'replay' && s !== 'replay') this.rp = false; if (['menu', 'garage', 'showroom', 'property'].includes(s)) { if (this.drive) this.leave(); this.closeStage(); } this.screen.set(s); }
+  createProfile(name: string, story = false, play = true) { this.hasProfile = true; this.profile.set({ ...newProfile(name), ...(story ? { properties: [], home: null, cars: [], life: newLife(-1) } : {}) }); this.daily(); if (story) { this.story.begin(LOOK); if (play) void this.story.play(); else this.go('menu'); } else { this.story.refresh(); this.go('menu'); } }
   openLook() { void this.showStory('create', null); }
   frameHero(free: { x: number; y: number; w: number; h: number }) { this.heroFree = free; if (this.scene && this.screen.value === 'create') this.scene.free = free; } private heroFree: Show['free'] = null; private dressed = '';
   search(q: string, limit = 10) { return this.places?.search(q, limit, this.hud) ?? []; }
@@ -309,6 +318,7 @@ export class Game implements GameApi {
   async start(o: StartOptions) {
     // From the map of Explore mode, and while an Explore drive is open, every start is a fast travel: no route, no rules.
     if (!o.story && o.mode !== 'explore' && !o.track && (this.pickExplore || this.loose && this.drive && !this.inStory)) return this.explore({ at: o.to ?? o.from ?? undefined });
+    if (!this.city(() => this.start(o))) return;
     if (!mayStart(o, this.licensed())) { this.note(say('need_licence', this.lang), 7); this.go('menu'); return; } const beat = o.story ? this.story.beat : null, ahead = beat?.t === 'drive' && !!beat.ahead; this.loose = ahead || o.mode === 'explore'; this.closeStage();
     const g = this.graph!, com = o.commute ? this.profile.value.commutes.find(c => c.id === o.commute) : null, m = this.find(o.mission); if (com) o = { ...o, from: com.from, to: com.to, mode: 'commute' }; if (m) o = { ...o, mode: m.mode, from: m.from, to: m.to }; const inYard = beat?.t === 'yard' ? beat : null, from = inYard ? YARD_AT : o.from ?? this.here(), to = inYard ? null : o.to ?? null; this.leave(); this.mission = m; this.trackDay = !!o.track; this.screen.set('loading'); this.loading.set({ stage: 'route', pct: 10 });
     try {
@@ -521,7 +531,7 @@ export class Game implements GameApi {
   coverage() { return this.json<CoverageRow[]>('coverage.json.gz'); }
   exportSave() { return JSON.stringify({ app: 'drive-dubai', v: 1, profile: this.profile.value }); }
   importSave(s: string) { const p = save.read(s); if (!p) return false; this.hasProfile = true; this.profile.set({ ...p, updated: new Date().toISOString() }); this.story.refresh(); return true; }
-  wipe() { this.leave(); save.wipe(); this.bests.clear(); this.hasProfile = false; this.profile.set(newProfile('Driver')); this.story.refresh(); this.screen.set('onboarding'); }
+  wipe() { this.later = null; this.leave(); save.wipe(); this.bests.clear(); this.hasProfile = false; this.profile.set(newProfile('Driver')); this.story.refresh(); this.screen.set('onboarding'); }
 
   // Voice and instructor ----------------------------------------------------------------------------------------------
   private note(t: string, s: number) { this.hud.notice = t; this.noticeT = s; }

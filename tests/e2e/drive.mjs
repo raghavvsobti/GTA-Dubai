@@ -1,7 +1,8 @@
 // End to end against the production build: first start, a short drive with its replay, a whole mission, crash recovery, offline start.
 // Usage: npx vite build && node tests/e2e/drive.mjs [--browser chromium|firefox|webkit] [--out dir] [--dist dir] [--only a,b] [--skip a,b]
 import { spawn } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
 import { createRequire } from 'node:module';
 const engines = createRequire(import.meta.url)('playwright');
 const arg = (n, d) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : d; }, out = arg('--out', 'test-results'), only = arg('--only', '').split(',').filter(Boolean), skip = arg('--skip', '').split(',').filter(Boolean), PORT = +arg('--port', 4391), name = arg('--browser', 'chromium'), URL_ = `http://localhost:${PORT}/index.html`; mkdirSync(out, { recursive: true });
@@ -16,6 +17,20 @@ const T0 = Date.now(), check = (ok, what) => { console.log(ok ? '  ok  ' : '  FA
 async function page(o = {}) { const c = await browser.newContext({ viewport: { width: 800, height: 450 }, serviceWorkers: 'block', ...o }), p = await c.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !new URL(m.location().url || 'http://x/').pathname.startsWith('/api/')) p.errs.push(m.text()); }); /* No account server runs beside this test, the game has to cope with that. accounts.mjs covers the server. */ return p; }
 const expectWait = async f => { const end = Date.now() + 30000; while (!f()) { if (Date.now() > end) throw new Error('no answer to wait for'); await new Promise(r => setTimeout(r, 50)); } };
 const tests = {
+  // A new player chooses while the city loads. ?early gives the game object before the city stands, the other parts get it afterwards.
+  async first() {
+    const seen = () => { addEventListener('DOMContentLoaded', () => { new MutationObserver((_, o) => { if (!document.querySelector('.front-play')) return; o.disconnect(); requestAnimationFrame(() => setTimeout(() => { window.choice = performance.now(); })); }).observe(document.body, { childList: true, subtree: true }); }); };
+    const open = async o => { const p = await page(o); await p.addInitScript(seen); await p.goto(URL_ + '?test&early&fresh&q=low', { waitUntil: 'commit' }); await p.waitForFunction(() => window.choice && performance.getEntriesByType('resource').some(e => e.name.includes('/world/graph')), null, { timeout: 120000 }); return p; };
+    const boxes = p => p.evaluate(() => JSON.stringify([...document.querySelectorAll('.front h1, .front button, .front input')].map(e => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round); })));
+    // What the page asked for before the choice was drawn, with the sizes of a server that packs text, as Vercel does.
+    let p = await open({ viewport: { width: 390, height: 700 }, deviceScaleFactor: 3 }); const t = await p.evaluate(() => ({ choice: Math.round(window.choice), city: Math.round(performance.getEntriesByType('resource').find(e => e.name.includes('/world/')).startTime), files: performance.getEntriesByType('resource').filter(e => e.startTime < window.choice).map(e => new URL(e.name).pathname) }));
+    const size = f => { const at = `${arg('--dist', 'dist')}${f}`; if (!existsSync(at)) return 0; const b = readFileSync(at); return /\.(js|css|json|svg|html)$/.test(f) ? gzipSync(b).length : b.length; }, mb = ['/index.html', ...new Set(t.files)].reduce((n, f) => n + size(f), 0) / 1e6;
+    check(mb > .3 && mb < 2, `${mb.toFixed(2)} MB in ${t.files.length} files load before the first choice, which stands after ${t.choice} ms`); check(t.city >= t.choice - 50, `the files of the city start after the choice is drawn (${t.city} ms)`);
+    const a = await boxes(p); await p.waitForFunction(() => game.up, null, { timeout: 180000 }); await p.waitForTimeout(500); const b = await boxes(p); check(a === b && a.length > 40 && await p.evaluate(() => game.screen.value) === 'onboarding', 'nothing moves when the city is there' + (a === b ? '' : ` ${a} ${b}`)); check(!p.errs.length, 'no errors ' + p.errs.slice(0, 2)); await p.context().close();
+    // Play before the city stands: the loading panel, then the drive.
+    p = await open({}); await p.route('**/world/t/**', async r => { await new Promise(ok => setTimeout(ok, 1500)); await r.continue().catch(() => {}); }); await p.getByRole('button', { name: 'Play now' }).click(); await p.locator('.front-card input[autocomplete=nickname]').fill('Noor'); await p.getByRole('button', { name: 'First driving lesson' }).click(); const s = await p.evaluate(() => [game.screen.value, game.up]); check(s[0] === 'loading' && !s[1], `a choice before the city stands shows the loading panel (${s})`); await p.screenshot({ path: `${out}/${name}-first-wait.png` });
+    await screen(p, ['driving', 'error', 'menu']); check(await p.evaluate(() => game.screen.value === 'driving' && game.profile.value.name === 'Noor'), 'then the drive of that choice starts ' + await p.evaluate(() => game.error.value)); check(!p.errs.length, 'no errors ' + p.errs.slice(0, 2)); await p.context().close();
+  },
   async start() {
     // The answer of the account server comes at any time. It must not move a button under a finger.
     const q = await page(), waits = []; await q.route('**/api/v1/health', r => new Promise(ok => waits.push((status, code) => ok(r.fulfill({ status, contentType: status === 502 ? 'text/plain' : 'application/json', body: JSON.stringify(code ? { error: { code } } : {}) }))))); await q.goto(URL_ + '?test'); await screen(q, ['onboarding']);
