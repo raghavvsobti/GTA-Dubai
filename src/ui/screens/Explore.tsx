@@ -27,7 +27,7 @@ export function Explore() {
   const name = (r: PlacePoint) => lang === 'ar' && r.ar || lang === 'hi' && r.hi || r.kind === 'district' && SHORT[r.name] || r.name, same = (r: PlacePoint) => !!at && at.x === r.x && at.y === r.y, pick = (r: PlacePoint | null) => { last.at = r; setAt(r); /* the sand asks for four driven wheels: the Patrol is set, any other car may be chosen after it */ if (r === DESERT) { last.car = DESERT.car; setCar(DESERT.car); } };
   const go = () => { Object.assign(last, { car, hour, weather }); void api.explore({ ...(at ? { at } : {}), car, hour, weather }); };
   const place = (s: Sight) => endPoint(s);
-  return <Sheet wide title={moving ? 'x_travel' : 'x_title'} foot={<Btn look="go" ic="play" onClick={go}>{at ? `${tr('x_start')}: ${name(at)}` : tr('x_start')}</Btn>}>
+  return <Sheet wide title={moving ? 'x_travel' : 'x_title'} foot={moving && at ? <><Btn ic="free" onClick={go}>{tr('x_jump')}</Btn><Btn look="go" ic="flag" onClick={() => { if (api.guideTo(at)) api.resume(); }}>{`${tr('x_way')}: ${name(at)}`}</Btn></> : <Btn look="go" ic="play" onClick={go}>{at ? `${tr('x_start')}: ${name(at)}` : tr('x_start')}</Btn>}>
     <p class="x-line"><Icon n="info" size={20} /><span>{tr('x_line')}</span></p>
     <div class="x">
       <section class="x-where" aria-label={tr('x_place')}>

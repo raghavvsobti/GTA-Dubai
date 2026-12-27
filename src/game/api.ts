@@ -108,7 +108,7 @@ export interface Settings {
   camera: CameraMode; transmission: 'auto' | 'manual'; /** the brake held at a standstill selects R */ holdReverse: boolean; /** parking sensors: beeps and picture, picture only, off */ sensors: 'sound' | 'picture' | 'off'; /** the right mirror shows the rear wheel while you reverse */ mirrorDip: boolean; /** the hint about reversing was shown */ reverseHint: boolean; input: InputKind | 'auto'; steerSensitivity: number; steerDeadzone: number; tiltRange: number; touchLayout: 'wheel' | 'buttons' | 'tilt'; touchSwap: boolean; touchScale: number;
   keys: Record<Action, string[]>; density: Density; /** auto = it changes by itself */ weather: Weather | 'auto'; /** the hour that stays when time does not move on */ time: number; /** day and night follow the world clock */ timeFlow: boolean; /** settings since the world clock */ skyV: 1; coach: 'full' | 'errors' | 'off'; minimap: 'north' | 'heading'; assists: { abs: boolean; tc: boolean; steer: boolean };
 }
-export type Action = 'throttle' | 'brake' | 'left' | 'right' | 'handbrake' | 'indicatorLeft' | 'indicatorRight' | 'hazard' | 'lights' | 'highBeam' | 'wipers' | 'horn' | 'camera' | 'lookBack' | 'mirrorLeft' | 'mirrorRight' | 'gearUp' | 'gearDown' | 'gearP' | 'gearR' | 'gearN' | 'gearD' | 'seatbelt' | 'pause' | 'map' | 'reset' | 'radioPrev' | 'radioNext';
+export type Action = 'throttle' | 'brake' | 'left' | 'right' | 'handbrake' | 'indicatorLeft' | 'indicatorRight' | 'hazard' | 'lights' | 'highBeam' | 'wipers' | 'horn' | 'camera' | 'lookBack' | 'mirrorLeft' | 'mirrorRight' | 'gearUp' | 'gearDown' | 'gearP' | 'gearR' | 'gearN' | 'gearD' | 'seatbelt' | 'pause' | 'map' | 'reset' | 'radioPrev' | 'radioNext' | 'zoomIn' | 'zoomOut';
 
 export interface Progress { stage: string; pct: number }
 export interface CoverageRow { d: string; ar: string; x: number; y: number; status: string; km: number; km_main?: number; km_lanes?: number; km_speed?: number; km_connected?: number }
@@ -177,6 +177,8 @@ export interface GameApi {
   room(id: RoomId | null, cx?: number, cy?: number, home?: string): void;
   /** Arc-rotate camera: drag in CSS pixels, zoom in wheel or pinch steps (positive = closer). Works on the stage, in replay, when paused and in the outside views. */
   orbit(dx: number, dy: number, zoom?: number): void;
+  /** Explore mode: the running drive gets a route to this place, the car stays where it is. null = no route. false = no way was found. */
+  guideTo(to: PlacePoint | null, route?: Route, via?: PlacePoint[]): boolean;
   /** The part of the screen where the picture of the rear camera goes, in CSS pixels. null = no panel. */
   /** Upper edge of the part of the drive screen that stands in front of the car, 0 to 1. 1 = nothing. The view from behind moves up by what is missing. */
   hudFloor(y: number): void;

@@ -5,6 +5,9 @@
 **Play**
 
 - You steer over the dunes yourself on the desert safari: behind Saif over two crests, to a photo stop at sunset. You can ride with him instead.
+- Look around while you drive: drag with the mouse or a finger, up to the top of the Burj Khalifa. The right stick of a gamepad does the same. The view goes back behind the car when you drive on.
+- Zoom from a close view to the whole district: mouse wheel, two fingers on a phone, the plus and minus buttons or keys.
+- A goal on the map of Explore Dubai shows the way there with direction signs and voice. Before, it moved the car there at once. "Jump there" is a button of its own.
 
 **Cars**
 
@@ -26,6 +29,7 @@
 
 - No material needs more than 16 textures. Apple devices and many phones draw no more than that. A test checks it for each material of the city.
 - The camera behind the car no longer ends up inside the car in courtyards and passages, for example in Dubai Marina.
+- The first note of a drive waits until the street is on the screen. On a slow device it was gone before.
 - After it backs up for another car, the self-driving car stops and no longer rolls into it.
 
 **Also new since the first entry of 0.3.0, live before this version**
