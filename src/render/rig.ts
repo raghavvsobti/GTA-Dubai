@@ -10,6 +10,7 @@ import { stageFit, type Box, type Free } from './stageFit';
 import { CHASE, liftFor } from './driveFit';
 import { Windscreen } from './rain';
 import { cabin } from './models/materials';
+import { UNDER_SHAPE } from './under';
 
 export interface Pose { x: number; y: number; z: number; h: number; pitch: number; roll: number; steer: number }
 const V = new THREE.Vector3(), W = new THREE.Vector3(), clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v)), hhmm = (h: number) => { const m = Math.floor(h * 60) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
@@ -19,7 +20,8 @@ const UNDER = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 const underMat = () => new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, toneMapped: false, uniforms: { uSize: { value: new THREE.Vector4() }, uWheel: { value: [0, 1, 2, 3].map(() => new THREE.Vector2()) } },
   vertexShader: 'uniform vec4 uSize;varying vec2 p;void main(){p=position.xz*uSize.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(p.x,0.,p.y,1.);}',
-  fragmentShader: 'uniform vec4 uSize;uniform vec2 uWheel[4];varying vec2 p;void main(){vec2 q=abs(p)-uSize.zw+.45;float d=length(max(q,0.))+min(max(q.x,q.y),0.)-.45,k=1.-.70*(1.-smoothstep(-.45,.50,d));for(int i=0;i<4;i++){vec2 w=(p-uWheel[i])/vec2(.36,.20);k*=1.-.80*exp(-dot(w,w));}gl_FragColor=vec4(0.,0.,0.,1.-k);}',
+  fragmentShader: `uniform vec4 uSize;uniform vec2 uWheel[4];varying vec2 p;${UNDER_SHAPE}
+void main(){float k=underBody(p,uSize.zw);for(int i=0;i<4;i++)k*=underTyre(p,uWheel[i]);gl_FragColor=vec4(0.,0.,0.,1.-k);}`, // the shape is the one of traffic and walkers, under.ts
 });
 
 /** The player's car, its lamps, wheels and mirrors. */

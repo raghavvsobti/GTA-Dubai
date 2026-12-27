@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { MODELS, pickModel, type Model } from '../core/models';
+import { Under } from './under';
 import type { Agent, Kind } from '../core/traffic';
 import { loadModelFile } from './models/load';
 import type { Scene3 } from './scene';
@@ -17,6 +18,8 @@ type Shape = [near: number, mid: number, far: number, glass: number];
 type Painted = Model & { paint?: [string, number][] };
 /** Vehicles in motion, and parts that hang on them. Parked cars use the slots after these. */
 const MOVING = 220, GLASS = 48, STILL = 24, W = 64;
+/** Slots of the dark patches on the ground: cars that move, cars that stand, people (actors.ts fills those). Beyond NEAR metres from the eye there is none. */
+export const U_MOVE = 96, U_PARK = 160, U_FEET = 64, U_NEAR = 85;
 /** Written by the traffic simulation. */
 type Mover = Agent & { model?: number; rear?: { x: number; y: number; h: number } | null };
 /** Reach of the full and the middle level in metres from the eye, and how many moving and parked cars get the full one. */
@@ -37,8 +40,8 @@ function batch(geos: THREE.BufferGeometry[], mat: THREE.Material, cap: number) {
 export class Fleet {
   readonly group = new THREE.Group(); ready = false; /** Reach of the parked cars, set by quality. */ private k: number; private reach: (typeof REACH)[string];
   private body!: THREE.BatchedMesh; private glass!: THREE.BatchedMesh; private shape = new Map<string, Shape>(); private paints = new Map<number, { c: THREE.Color[]; w: number[] }>(); private state!: THREE.DataTexture; private cap = 0;
-  private near: Close | null = null; private wasM = 0; private wasP = 0; private wasG = 0; private wasS = GLASS; private px = 1e9; private py = 0; private pvx = 0; private pvy = 0; private rev = -1; private dirty = true; private order: { a: Mover; d: number }[] = [];
-  constructor(private s: Scene3) { this.k = Math.min(1.45, .25 + s.tier.props * .00107); this.reach = REACH[s.tier.name] ?? REACH.medium; s.scene.add(this.group); const d = () => { this.dirty = true; }; s.onTile.push(d); s.onDrop.push(d); s.onRebase.push(d); }
+  private near: Close | null = null; private wasM = 0; private wasP = 0; private wasG = 0; private wasS = GLASS; private px = 1e9; private py = 0; private pvx = 0; private pvy = 0; private rev = -1; private dirty = true; private order: { a: Mover; d: number }[] = []; /** the dark under every car and person near the eye, one draw call */ readonly under = new Under(U_MOVE + U_PARK + U_FEET); private wasU = 0; private wasUP = 0;
+  constructor(private s: Scene3) { this.k = Math.min(1.45, .25 + s.tier.props * .00107); this.reach = REACH[s.tier.name] ?? REACH.medium; s.scene.add(this.group); this.group.add(this.under.mesh); const d = () => { this.dirty = true; }; s.onTile.push(d); s.onDrop.push(d); s.onRebase.push(d); }
 
   async load() {
     if (this.ready) return; const files = await Promise.all(['traffic_cars', 'traffic_heavy'].map(f => loadModelFile(f).catch(e => { console.warn(`[models] ${f}.glb is missing`, e); return null; })));
@@ -64,25 +67,26 @@ export class Fleet {
   private of(kind: Kind, model: number | undefined, id: number) { return model !== undefined && model >= 0 ? model : pickModel(kind, id); }
 
   update(agents: Mover[], x: number, y: number, night: number) {
-    if (!this.ready) return; const D = this.state.image.data as Float32Array, blink = performance.now() % 700 < 350, B = this.body; let n = 0, g = 0, k = 0; const K = this.near;
+    if (!this.ready) return; const D = this.state.image.data as Float32Array, blink = performance.now() % 700 < 350, B = this.body; let n = 0, g = 0, k = 0, un = 0; const K = this.near, U = this.under;
     // levels follow the eye, not the car of the player
     const e = this.s.camera, ex = e.position.x + this.s.ox, ey = this.s.oy - e.position.z, [N, F, many] = this.reach; e.getWorldDirection(P); const vx = P.x, vy = -P.z; x = ex; y = ey;
     const L = this.order; L.length = 0; for (const a of agents) { const dx = a.x - x, dy = a.y - y; let d = Math.hypot(dx, dy, e.position.y - a.z); if (dx * vx + dy * vy < -3) d *= 1.7; L.push({ a, d }); } L.sort((p, q) => p.d - q.d);
     const put = (s: Shape, d: number, m: THREE.Matrix4, bits: number, odo: number, id = '') => { const f = K && d < K.reach && k < K.moving ? K.at.get(id) : undefined; if (K && f) { const t = K.state.image.data as Float32Array; t[k * 4] = bits; t[k * 4 + 1] = Math.max(.05, night); t[k * 4 + 2] = odo; this.full(K, k++, f, m); return; } if (n >= MOVING) return; const near = d < N && g < many; B.setMatrixAt(n, m); B.setGeometryIdAt(n, s[near ? 0 : d < F ? 1 : 2]); B.setColorAt(n, C); if (n >= this.wasM) B.setVisibleAt(n, true); D[n * 4] = bits; D[n * 4 + 1] = Math.max(.05, night); D[n * 4 + 2] = odo; n++; if (near && s[3] >= 0) { this.glass.setMatrixAt(g, m); this.glass.setGeometryIdAt(g, s[3]); if (g >= this.wasG) this.glass.setVisibleAt(g, true); g++; } };
     for (const { a, d } of L) {
       const i = this.of(a.kind, a.model, a.id), q = MODELS[i], s = q && this.shape.get(q.id); if (!s) continue; const hz = a.crashed > 0, u = hash(a.id), c = this.paint(i, u, choose(SHARE, u)); C.set(c.r, c.g, c.b, .15 * u);
-      const bits = (a.braking ? 1 : 0) + ((a.ind === -1 || hz) && blink ? 2 : 0) + ((a.ind === 1 || hz) && blink ? 4 : 0) + (a.siren ? 8 : 0); put(s, d, this.mat(a.x, a.y, a.z, a.h, a.pitch), bits, a.odo % 1000, q.id);
+      const bits = (a.braking ? 1 : 0) + ((a.ind === -1 || hz) && blink ? 2 : 0) + ((a.ind === 1 || hz) && blink ? 4 : 0) + (a.siren ? 8 : 0); { const m = this.mat(a.x, a.y, a.z, a.h, a.pitch); if (d < U_NEAR && un < U_MOVE) U.car(un++, m, q.len, q.wid); put(s, d, m, bits, a.odo % 1000, q.id); }
       const r = a.rear, t = r && this.shape.get(`${q.id}_rear`); if (r && t) put(t, Math.hypot(r.x - x, r.y - y), this.mat(r.x, r.y, a.z, r.h, a.pitch), bits, a.odo % 1000);
     }
     for (let i = n; i < this.wasM; i++) B.setVisibleAt(i, false); if (this.glass) for (let i = g; i < this.wasG; i++) this.glass.setVisibleAt(i, false); this.wasM = n; this.wasG = g; if (this.glass) this.glass.visible = g > 0 || this.wasS > GLASS; this.state.needsUpdate = true; if (K) { for (let i = k; i < K.wasM; i++) { K.body.setVisibleAt(i, false); K.glass.setVisibleAt(i, false); } K.wasM = k; K.state.needsUpdate = true; }
     const w = this.s.world.parked; if (this.dirty || this.rev !== w.rev || Math.hypot(x - this.px, y - this.py) > 4 || vx * this.pvx + vy * this.pvy < 0.8 * Math.hypot(vx, vy)) { this.dirty = false; this.rev = w.rev; this.px = x; this.py = y; const h = Math.hypot(vx, vy) || 1; this.pvx = vx / h; this.pvy = vy / h; this.park(x, y); }
+    U.clear(un, this.wasU); this.wasU = un; U.sent();
   }
   /** Looks at the parked cars again when the camera moved 4 m or turned, a tile came or went, or cars had to make room. */
   private park(x: number, y: number) {
-    const B = this.body, R = 250 * this.k, G = this.glass, [N, F, , many] = this.reach, W = this.s.world.parked, l: number[] = [], rank = (dx: number, dy: number) => Math.hypot(dx, dy) * (dx * this.pvx + dy * this.pvy < -3 ? 1.7 : 1); let n = MOVING, g = GLASS;
+    const B = this.body, R = 250 * this.k, G = this.glass, [N, F, , many] = this.reach, W = this.s.world.parked, l: number[] = [], rank = (dx: number, dy: number) => Math.hypot(dx, dy) * (dx * this.pvx + dy * this.pvy < -3 ? 1.7 : 1); let n = MOVING, g = GLASS, up = 0;
     if (many) W.each('cars', x, y, N, (t, d, o) => { const r = rank(t.ox + d[o] - x, t.oy + d[o + 1] - y); if (r < N) l.push(r); }); l.sort((p, q) => p - q); const K = this.near, best = K ? l.filter(r => r < K.reach).slice(0, K.parked).pop() ?? 0 : 0; let kn = 0; const full = l.length ? l[Math.min(many, l.length) - 1] + 1e-6 : 0;
-    W.each('cars', x, y, R, (t, d, o) => { const px = t.ox + d[o], py = t.oy + d[o + 1], r = Math.hypot(px - x, py - y); if (r > R || n >= this.cap) return; const i = d[o + 5], s = this.shape.get(MODELS[i].id); if (!s) return; const u = ((d[o] * 7.13 + d[o + 1] * 3.7) % 1 + 1) % 1, c = this.paint(i, u, d[o + 6]); C.set(c.r, c.g, c.b, u); const m = this.mat(px, py, d[o + 2], d[o + 3], d[o + 4]), fk = K && kn < K.parked && rank(px - x, py - y) <= best ? K.at.get(MODELS[i].id) : undefined; if (K && fk) { this.full(K, K.moving + kn++, fk, m); return; } B.setMatrixAt(n, m); const near = rank(px - x, py - y) <= full && g < GLASS + STILL && s[3] >= 0; if (near) { G.setMatrixAt(g, M); G.setGeometryIdAt(g, s[3]); if (g >= this.wasS) G.setVisibleAt(g, true); g++; } B.setGeometryIdAt(n, s[near ? 0 : r < F ? 1 : 2]); B.setColorAt(n, C); if (n >= this.wasP) B.setVisibleAt(n, true); n++; });
-    for (let i = n; i < this.wasP; i++) B.setVisibleAt(i, false); this.wasP = n; if (K) { for (let i = kn; i < K.wasP; i++) { K.body.setVisibleAt(K.moving + i, false); K.glass.setVisibleAt(K.moving + i, false); } K.wasP = kn; } if (G) for (let i = g; i < this.wasS; i++) G.setVisibleAt(i, false); this.wasS = g;
+    W.each('cars', x, y, R, (t, d, o) => { const px = t.ox + d[o], py = t.oy + d[o + 1], r = Math.hypot(px - x, py - y); if (r > R || n >= this.cap) return; const i = d[o + 5], s = this.shape.get(MODELS[i].id); if (!s) return; const u = ((d[o] * 7.13 + d[o + 1] * 3.7) % 1 + 1) % 1, c = this.paint(i, u, d[o + 6]); C.set(c.r, c.g, c.b, u); const m = this.mat(px, py, d[o + 2], d[o + 3], d[o + 4]); if (r < U_NEAR && up < U_PARK) this.under.car(U_MOVE + up++, m, MODELS[i].len, MODELS[i].wid); const fk = K && kn < K.parked && rank(px - x, py - y) <= best ? K.at.get(MODELS[i].id) : undefined; if (K && fk) { this.full(K, K.moving + kn++, fk, m); return; } B.setMatrixAt(n, m); const near = rank(px - x, py - y) <= full && g < GLASS + STILL && s[3] >= 0; if (near) { G.setMatrixAt(g, M); G.setGeometryIdAt(g, s[3]); if (g >= this.wasS) G.setVisibleAt(g, true); g++; } B.setGeometryIdAt(n, s[near ? 0 : r < F ? 1 : 2]); B.setColorAt(n, C); if (n >= this.wasP) B.setVisibleAt(n, true); n++; });
+    for (let i = n; i < this.wasP; i++) B.setVisibleAt(i, false); this.wasP = n; if (K) { for (let i = kn; i < K.wasP; i++) { K.body.setVisibleAt(K.moving + i, false); K.glass.setVisibleAt(K.moving + i, false); } K.wasP = kn; } if (G) for (let i = g; i < this.wasS; i++) G.setVisibleAt(i, false); this.wasS = g; this.under.clear(U_MOVE + up, U_MOVE + this.wasUP); this.wasUP = up;
   }
   get stats() { return { moving: this.wasM, glass: this.wasG, parked: Math.max(0, this.wasP - MOVING), full: this.wasS - GLASS, close: (this.near?.wasM ?? 0) + (this.near?.wasP ?? 0) }; }
 }

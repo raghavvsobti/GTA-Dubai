@@ -3,7 +3,7 @@ import { light } from '../core/signals';
 import type { Agent, Traffic } from '../core/traffic';
 import type { Tile } from '../core/types';
 import type { Library, PropKey } from './library';
-import { Fleet } from './fleet';
+import { Fleet, U_FEET, U_MOVE, U_PARK } from './fleet';
 import type { Scene3 } from './scene';
 import { Lawn } from './lawn';
 import { Strollers } from '../core/strollers';
@@ -24,7 +24,7 @@ const inst = (g: THREE.BufferGeometry, m: THREE.Material, n: number, cast: boole
 export class Actors {
   private crowd = new Crowd(); /** people in the covered lanes of the souks */ private strolls = new Strollers();
   private group = new THREE.Group(); private peds: THREE.InstancedMesh[] = []; private props = new Map<PropKey, { near: THREE.InstancedMesh; far: THREE.InstancedMesh }>(); private sig!: THREE.InstancedMesh; private sigState!: THREE.InstancedBufferAttribute; private sigs: { x: number; y: number; z: number; h: number; c: any; phase: number }[] = [];
-  private dirty = true; private px = 1e9; private py = 0; private skyline: THREE.InstancedMesh | null = null; private skyData: number[][] = []; private signs = new Map<string, THREE.Group>();
+  private dirty = true; private wasFeet = 0; private px = 1e9; private py = 0; private skyline: THREE.InstancedMesh | null = null; private skyData: number[][] = []; private signs = new Map<string, THREE.Group>();
   /** plants, bays and furniture */ readonly street: Street; /** every vehicle, moving or parked */ readonly fleet: Fleet; readonly lawn: Lawn; /** direction boards */ readonly guides: Gantries;
   /** speed limit boards */ readonly limits: LimitSigns;
   /** toll gates */ readonly salik: Salik; /** landmarks and other places with their own model */ readonly sights: Sights; /** metro, tram and monorail */ readonly transit: Transit; /** guard rails and masts of the motorways */ readonly roadside: Roadside; /** fences and tyre tracks on bare plots */ readonly plots: PlotLook;
@@ -47,6 +47,7 @@ export class Actors {
     this.sights.update(camX, camY, dt, this.lib.night[0]?.value ?? 0); this.street.update(); this.roadside.update(); this.plots.update(); this.lawn.update(); this.guides.update(camX, camY); this.limits.update(); this.salik.update(camX, camY); if (this.dirty || Math.hypot(camX - this.px, camY - this.py) > 40) { this.dirty = false; this.px = camX; this.py = camY; this.place(camX, camY); this.sky(); }
     this.fleet.update(tr?.agents ?? [], camX, camY, this.lib.night[0]?.value ?? 0); this.transit.update(camX, camY, dt, this.s.hour, this.lib.night[0]?.value ?? 0);
     const pc = [0, 0, 0, 0]; const souk = this.strolls.step(Math.min(dt, .1), camX, camY, Math.round(this.s.tier.people * .5)); this.crowd.update(souk.length ? [...tr?.peds ?? [], ...souk] : tr?.peds ?? [], this.s.camera.position, (x, y, z, h) => this.mat(x, y, z, h), dt, this.lib.night[0]?.value ?? 0); if (this.crowd.ready || this.crowd.coming) { for (const o of this.peds) o.count = 0; } else { for (const p of tr?.peds ?? []) { const v = p.variant % 4, o = this.peds[v], i = pc[v]; if (i >= 48) continue; pc[v]++; o.setMatrixAt(i, this.mat(p.x, p.y, p.z, p.h)); (o.geometry.attributes.aPhase as THREE.InstancedBufferAttribute).setX(i, p.v > .1 ? p.phase : 0); } this.peds.forEach((o, i) => { o.count = pc[i]; o.instanceMatrix.needsUpdate = true; o.geometry.attributes.aPhase.needsUpdate = true; }); }
+    { const U = this.fleet.under, at = U_MOVE + U_PARK; let n = 0; for (const l of [tr?.peds ?? [], souk]) for (const q of l) { if (n >= U_FEET) break; if ((q as { seat?: string }).seat || Math.hypot(q.x - camX, q.y - camY) > 60) continue; U.feet(at + n++, this.s.p(q.x, q.y, q.z, V)); } U.clear(at + n, at + this.wasFeet); this.wasFeet = n; U.sent(); /* the dark under the feet, in the draw call of the cars */ }
     if (tr) { this.sigs.forEach((q, i) => { const l = light(q.c, q.phase, tr.time).state; this.sigState.setX(i, l === 'red' ? 1 : l === 'amber' ? 2 : 3); }); this.sigState.needsUpdate = true; }
   }
 
