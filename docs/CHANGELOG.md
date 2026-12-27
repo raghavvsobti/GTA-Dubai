@@ -26,6 +26,7 @@
 
 **City**
 
+- The walls that stop a car stand where they are drawn: the outlines of 239 landmarks were turned by a wrong angle. The invisible wall in front of the Burj Khalifa is gone.
 - Roads that run through a mall or another landmark are open: Mall of the Emirates, Ibn Battuta Mall, Wafi, Nakheel Mall and Wild Wadi.
 
 **Story**
