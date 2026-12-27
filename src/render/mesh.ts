@@ -277,7 +277,9 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
       for (let i = 0; i < r.length; i += 2) { let a = i, c = (i + 2) % r.length; if (!ccw) [a, c] = [c, a];
         const x0 = r[a], y0 = r[a + 1], x1 = r[c], y1 = r[c + 1]; for (const [u, w] of lanes.free(x0, y0, x1, y1)) face(x0 + (x1 - x0) * u, y0 + (y1 - y0) * u, x0 + (x1 - x0) * w, y0 + (y1 - y0) * w, lift); } }
   };
-  const face = (x0: number, y0: number, x1: number, y1: number, lift: number) => { const d = norm(x1 - x0, y1 - y0), z0 = H.at(x0, y0), z1 = H.at(x1, y1), v = walk.count, at = { aKind: [3] }; walk.v(x0, z0 - .1, -y0, d[1], 0, d[0], at); walk.v(x1, z1 - .1, -y1, d[1], 0, d[0], at); walk.v(x1, z1 + lift, -y1, d[1], 0, d[0], at); walk.v(x0, z0 + lift, -y0, d[1], 0, d[0], at); walk.quad(v, v + 1, v + 2, v + 3); };
+  const face = (x0: number, y0: number, x1: number, y1: number, lift: number) => { const d = norm(x1 - x0, y1 - y0), z0 = H.at(x0, y0), z1 = H.at(x1, y1), v = walk.count, at = { aKind: [3] }; walk.v(x0, z0 - .1, -y0, d[1], 0, d[0], at); walk.v(x1, z1 - .1, -y1, d[1], 0, d[0], at); walk.v(x1, z1 + lift, -y1, d[1], 0, d[0], at); walk.v(x0, z0 + lift, -y0, d[1], 0, d[0], at); walk.quad(v, v + 1, v + 2, v + 3);
+    // A row of darker stones on top, so that two floors never meet in a bare line.
+    const n = [-d[1] * .17, d[0] * .17], top = { aKind: [6] }, w = walk.count; walk.v(x0, z0 + lift + .012, -y0, 0, 1, 0, top); walk.v(x1, z1 + lift + .012, -y1, 0, 1, 0, top); walk.v(x1 + n[0], z1 + lift + .012, -y1 - n[1], 0, 1, 0, top); walk.v(x0 + n[0], z0 + lift + .012, -y0 - n[1], 0, 1, 0, top); walk.quad(w, w + 1, w + 2, w + 3); };
   for (const f of t.fillets) slab(f, 2, .012, false);
   /** Paving laid on the ground of one outline, in cells that follow the terrain. */
   const stone = (r: Float32Array) => {

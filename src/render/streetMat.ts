@@ -189,3 +189,13 @@ diffuseColor.rgb=mix(c,vec3(.42,.33,.22),uDust*.4*mid)*(1.-.45*uWet);}`,
 export function nameMaterial(map: THREE.Texture): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ map, roughness: .35 }); return build(m, 'dd-name', 'attribute vec2 aCell;\n', '', { uv_vertex: 'vMapUv=vec2((uv.x+aCell.x)*.5,1.-(1.-uv.y+aCell.y)*.15625);' }, { emissivemap_fragment: 'totalEmissiveRadiance+=diffuseColor.rgb*.25*uNight;' });
 }
+
+/** Light that falls out of the shops onto the ground at night: one flat piece in front of each shop. It makes the floor brighter and keeps its picture, so it needs to know nothing about the floor. It is drawn before the dark patches under cars and people. */
+export function shopLight(n: number): THREE.InstancedMesh {
+  const g = new THREE.PlaneGeometry(1, 1, 6, 1).rotateX(-Math.PI / 2).translate(.5, 0, 0).scale(13, 1, 7.6); g.setAttribute('aSeed', new THREE.InstancedBufferAttribute(new Float32Array(n), 1));
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, side: THREE.DoubleSide, uniforms: { uNight: env.uNight },
+    // The piece comes 4.5 % closer to the eye along the line of sight. So kerbs and small slopes do not cut it, and on the screen it stays where it is.
+    vertexShader: 'attribute float aSeed;varying vec3 vL;void main(){vL=vec3(position.x,position.z,aSeed);vec4 p=modelViewMatrix*instanceMatrix*vec4(position,1.);p.xyz*=.955;gl_Position=projectionMatrix*p;}',
+    fragmentShader: 'uniform float uNight;varying vec3 vL;void main(){float d=vL.x,a=1./(1.+d*d*.05)*(1.-smoothstep(3.,13.,d))*smoothstep(3.8,1.6-min(d*.12,1.),abs(vL.y))*smoothstep(-.05,.25,d);vec3 c=mix(vec3(1.,.80,.56),vec3(.88,.96,1.),step(.62,fract(vL.z*7.3)));gl_FragColor=vec4(c*a*uNight*(1.5+.9*fract(vL.z*31.7)),1.);}' });
+  const o = new THREE.InstancedMesh(g, m, n); o.count = 0; o.frustumCulled = false; o.renderOrder = .5; return o;
+}

@@ -3,7 +3,8 @@ import { unpacker } from './ktx';
 import { Item, isAwning, onRoof } from '../core/parked';
 import { gltfLoader, loadModelFile } from './models/load';
 import type { Scene3 } from './scene';
-import { bayMaterial, nameMaterial, near, pictureMaterial, plantDepth, plantMaps, plantMaterial, thingMaterial } from './streetMat';
+import { env } from './materials';
+import { bayMaterial, nameMaterial, near, pictureMaterial, plantDepth, plantMaps, plantMaterial, shopLight, thingMaterial } from './streetMat';
 
 /** File name of each plant and thing, in the order of Item. */
 const PLANTS = ['datePalm', 'washingtonia', 'ghaf', 'neem', 'bougainvillea', 'hedge', 'shrub', 'flowers', 'scrub', 'dryGrass', 'umbrella', 'oldGhaf', 'tallTree', 'youngTree'] as const, SCRUB = 8, UMBRELLA = 10;
@@ -34,7 +35,7 @@ export class Batch {
 /** Draws plants, parking bays and street furniture round the camera. The layout comes with each tile, see streetLayout.ts. */
 export class Street {
   readonly group = new THREE.Group(); ready = false; /** road names by index, from the road graph */ names: readonly (readonly string[])[] = [];
-  private plants!: Batch; private things!: Batch; private bays!: THREE.InstancedMesh; private boards!: THREE.InstancedMesh; private far!: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.Material>; private farCap = 0;
+  private plants!: Batch; private things!: Batch; private bays!: THREE.InstancedMesh; private glow!: THREE.InstancedMesh; private boards!: THREE.InstancedMesh; private far!: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.Material>; private farCap = 0;
   private px = 1e9; private py = 0; private rev = -1; private dirty = true; private thingShape = new Map<number, [number, number, number]>(); private canvas: HTMLCanvasElement | null = null; private written = '-';
   constructor(private s: Scene3) { s.scene.add(this.group); const d = () => { this.dirty = true; }; s.onTile.push(d); s.onDrop.push(d); s.onRebase.push(d); }
 
@@ -49,7 +50,7 @@ export class Street {
     const leafy: THREE.BufferGeometry[] = []; for (const p of PLANTS) for (const l of ['near', 'mid', 'far']) { const i = PLANTS.indexOf(p); leafy.push(pick(plants, `${p}_${(i < 4 || i >= UMBRELLA) && l === 'far' ? 'mid' : l}`, LEAF)); }
     const k = Math.max(.4, T.props / 700); this.plants = new Batch(leafy, plantMaterial(soft), Math.round(2600 * k)); this.plants.mesh.customDepthMaterial = plantDepth();
     const things: THREE.BufferGeometry[] = []; for (const [src, list] of [[street, THINGS], [props, SHARED], [roofs, UP]] as const) if (src) for (const [i, n] of Object.entries(list)) { const a = things.length, three = src === roofs; this.thingShape.set(+i, [a, a + 1, three ? a + 2 : a + 1]); for (const l of three ? ['near', 'mid', 'far'] : ['near', 'far']) things.push(pick(src, `${n}_${l}`, THING)); } this.things = new Batch(things, thingMaterial(), Math.round(3000 * k));
-    const nb = Math.round(1100 * k); this.bays = new THREE.InstancedMesh(bayGeometry(nb), bayMaterial(), nb); this.bays.receiveShadow = true; this.bays.frustumCulled = false; this.bays.renderOrder = 1;
+    const nb = Math.round(1100 * k); this.bays = new THREE.InstancedMesh(bayGeometry(nb), bayMaterial(), nb); this.bays.receiveShadow = true; this.bays.frustumCulled = false; this.bays.renderOrder = 1; this.glow = shopLight(Math.round(420 * k)); this.s.scene.add(this.glow);
     this.far = new THREE.Mesh(new THREE.InstancedBufferGeometry(), pictureMaterial(soft)); this.far.frustumCulled = false; this.far.receiveShadow = true; this.grow(3000);
     const cv = this.canvas = document.createElement('canvas'); cv.width = cv.height = 1024; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = T.aniso; this.boards = new THREE.InstancedMesh(boardGeometry(), nameMaterial(tx), 12); this.boards.frustumCulled = false; this.boards.count = 0;
     this.group.add(this.plants.mesh, this.things.mesh, this.bays, this.far, this.boards); this.ready = this.dirty = true;
@@ -62,7 +63,7 @@ export class Street {
   private mat(x: number, y: number, z: number, h: number, pitch = 0, roll = 0, sx = 1, sy = 1, sz = 1) { this.s.p(x, y, z, P); return M.compose(P, Q.setFromEuler(E.set(-roll, h, pitch)), S.set(sx, sy, sz)); }
   /** Looks again when the camera moved 8 m, a tile came or went, or cars had to make room. */
   update() {
-    if (!this.ready) return; const s = this.s, c = s.camera.position, x = c.x + s.ox, y = s.oy - c.z, w = s.world.parked, all = this.dirty || this.rev !== w.rev; if (!all && Math.hypot(x - this.px, y - this.py) < 8) return;
+    if (!this.ready) return; this.glow.visible = env.uNight.value > .01 && this.glow.count > 0; const s = this.s, c = s.camera.position, x = c.x + s.ox, y = s.oy - c.z, w = s.world.parked, all = this.dirty || this.rev !== w.rev; if (!all && Math.hypot(x - this.px, y - this.py) < 8) return;
     if (all) this.trees(); this.dirty = false; this.rev = w.rev; this.px = x; this.py = y; this.place(x, y);
   }
   /** Pictures of every tree in the loaded tiles. */
@@ -72,16 +73,17 @@ export class Street {
     n = 0; each((ox, oy, d, o) => { a.setXYZW(n, ox + d[o] - s.ox, d[o + 2], s.oy - oy - d[o + 1], d[o + 4] * grownTo(d[o + 5], d[o + 6])); b.setXY(n++, form(d[o + 5], d[o + 6]), d[o + 6]); }); g.instanceCount = n; a.needsUpdate = b.needsUpdate = true;
   }
   private place(x: number, y: number) {
-    const s = this.s, w = s.world.parked, k = Math.min(1.45, .25 + s.tier.props * .00107), few = Math.min(1, s.tier.props / 560), [A, B] = [this.plants, this.things], cut = 105 * k; near.uCut.value = cut; near.uCentre.value.set(x - s.ox, s.oy - y); A.begin(); B.begin();
+    const s = this.s, w = s.world.parked, k = Math.min(1.45, .25 + s.tier.props * .00107), few = Math.min(1, s.tier.props / 560), [A, B] = [this.plants, this.things], cut = 105 * k; near.uCut.value = cut; near.uCentre.value.set(x - s.ox, s.oy - y); A.begin(); B.begin(); let glows = 0;
     const signs: number[][] = [], leaf = (type: number, lod: number, m: THREE.Matrix4, seed: number) => { const v = .88 + seed * .24, u = (seed * 7.3) % 1; /* straw, grey green, and what the picture has */ const [r, g, b] = type === SCRUB + 1 ? [2.1, 1.1, 1.75] : type === SCRUB ? [.95, .72, .9] : [1, 1, 1]; A.add(type * 3 + lod, m, C.set(v * (.94 + u * .14) * r, v * g, v * (.9 + u * .1) * b, seed)); };
     w.each('items', x, y, 215 * k, (t, d, o) => {
       const px = t.ox + d[o], py = t.oy + d[o + 1], r = Math.hypot(px - x, py - y), type = d[o + 5], seed = d[o + 6], h = d[o + 3], q = d[o + 4];
       if (type <= Item.NEEM) { if (r < cut) { const f = form(type, seed), z = q * grownTo(type, seed); leaf(f < 4 ? f : f - 4 + UMBRELLA, r < 30 * k ? 0 : 1, this.mat(px, py, d[o + 2], h, 0, 0, z, z, z), seed); } return; }
       if (type < Item.BIN || type >= Item.SCRUB) { const dry = type >= Item.SCRUB; if (r > (dry ? 120 : 150) * k || seed > few || r > (dry ? 45 : 75) * k && (dry || type === Item.SHRUB || type === Item.BOUGAINVILLEA) && seed > .6) return; leaf(dry ? type - Item.SCRUB + SCRUB : type, r < 24 * k ? 0 : r < 70 * k ? 1 : 2, this.mat(px, py, d[o + 2], h, 0, 0, q, q, q), seed); return; }
+      if (type === Item.SHOP_LIGHT) { if (r < 130 * k && glows < this.glow.instanceMatrix.count) { this.glow.setMatrixAt(glows, this.mat(px, py, d[o + 2], h, 0, 0, 1, 1, q)); (this.glow.geometry.attributes.aSeed as THREE.InstancedBufferAttribute).setX(glows++, seed); } return; }
       const roof = onRoof(type), wall = type === Item.WALL_AC; if (r > (roof ? 210 : isAwning(type) ? 170 : type === Item.PIPES ? 90 : type > Item.AWNING ? 60 : 110) * k && !(wall && r < 58) || (roof || wall) && seed > few) return; const g = this.thingShape.get(type); if (!g) return; const c = isAwning(type) ? CLOTH[Math.floor(seed * CLOTH.length)] : type === Item.LIFT ? PAINT[Math.floor(seed * PAINT.length)] : PLASTIC[(o / 7) % 2]; C.set(c.r, c.g, c.b, seed % 1); B.add(g[r < (roof ? 45 : 26) * k ? 0 : r < 100 * k ? 1 : 2], this.mat(px, py, d[o + 2], h, 0, 0, q, q, q), C);
       if (type === Item.PLANTER && r < 70 * k) leaf(seed < .5 ? Item.SHRUB : Item.BOUGAINVILLEA, r < 24 * k ? 0 : 1, this.mat(px, py, d[o + 2] + .5, h + seed * 6, 0, 0, .8, .75, .8), seed); if (type === Item.NAME_SIGN && r < 60) signs.push([r, px, py, d[o + 2], h, seed]);
     });
-    A.end(); B.end();
+    A.end(); B.end(); this.glow.count = glows; this.glow.instanceMatrix.needsUpdate = this.glow.geometry.attributes.aSeed.needsUpdate = true;
     let n = 0; const size = this.bays.geometry.attributes.aSize as THREE.InstancedBufferAttribute, cap = this.bays.instanceMatrix.count; w.each('bays', x, y, 190 * k, (t, d, o) => { if (n >= cap) return; this.bays.setMatrixAt(n, this.mat(t.ox + d[o], t.oy + d[o + 1], d[o + 2], d[o + 3], d[o + 4], d[o + 5], d[o + 7], 1, d[o + 6])); size.setXYZ(n++, d[o + 6], d[o + 7], ((d[o] * 3.1 + d[o + 1]) % 1 + 1) % 1); });
     this.bays.count = n; this.bays.visible = n > 0; this.bays.instanceMatrix.needsUpdate = size.needsUpdate = true; this.write(signs);
   }
