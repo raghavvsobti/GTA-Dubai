@@ -8,6 +8,7 @@ import { Orbit } from '../Orbit';
 import { Btn, LaneStrip } from '../parts';
 import { CallBar, RideBar, YardPanel } from '../story';
 import { BendSign, LapBox } from './Lap';
+import { DoorKey } from '../foot/DoorKey';
 import { Minimap } from './Minimap';
 import { Gears, RearPanel } from './Reverse';
 import { usePlay } from '../play/use';
@@ -23,7 +24,7 @@ export function Hud() {
     {!over && <Orbit cls="hud-look" />}
     <div class="hud-ahead">{yard ? <Yard /> : !rear && (lap ? <BendSign /> : <Gantry />)}<RearPanel /><Parking /><Voice /><Held /></div>{!pads && <Call />}
     <div class="hud-map"><div class="map-frame"><Minimap /><Road /></div><Where />{!pads && !yard && <Zoom />}{pads && <><Call /><RadioTalk /></>}</div>
-    <div class="hud-end"><div class="hud-top">{!ride && !yard && !lap && !free && <Score />}{!ride && <RadioKey />}<button class="tool" aria-label={tr('act_camera')} onClick={() => { const c = CAMERAS[(CAMERAS.indexOf(api.settings.value.camera) + 1) % CAMERAS.length]; api.setCamera(c); }}><Icon n="camera" /></button><button class="tool" aria-label={tr('act_pause')} data-back onClick={() => api.pause()}><Icon n="pause" /></button></div>{!ride && !yard && !lap && <PhotoKey />}<SandStop />{lap ? <LapBox /> : <Task />}<Signal />{!ride && !pads && <RadioTalk />}</div>
+    <div class="hud-end"><div class="hud-top">{!ride && !yard && !lap && !free && <Score />}{!ride && <RadioKey />}<button class="tool" aria-label={tr('act_camera')} onClick={() => { const c = CAMERAS[(CAMERAS.indexOf(api.settings.value.camera) + 1) % CAMERAS.length]; api.setCamera(c); }}><Icon n="camera" /></button><button class="tool" aria-label={tr('act_pause')} data-back onClick={() => api.pause()}><Icon n="pause" /></button></div>{!ride && !yard && !lap && <><DoorKey /><PhotoKey /></>}<SandStop />{lap ? <LapBox /> : <Task />}<Signal />{!ride && !pads && <RadioTalk />}</div>
     <Low pads={pads} />
     {pads && <Touch />}{ride && <RideBar onSkip={() => api.endDrive()} />}
   </main>;

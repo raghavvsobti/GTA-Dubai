@@ -1,0 +1,140 @@
+/** The player gets out of the car, walks and runs, and gets in again. Knows no rules and no mode: the host says when it is allowed, so Explore and the story can both use it. */
+import type { Block } from '../../core/arm';
+import { exitAt, REACH, reach } from '../../core/door';
+import { MODELS } from '../../core/models';
+import { FOOT, Person, type Body } from '../../core/person';
+import { EF } from '../../core/types';
+import type { Ped } from '../../core/walkers';
+import { halfAt } from '../../core/tapers';
+import { laneCentre } from '../../core/world';
+import type { Cast } from '../../render/cast';
+import { fromLook } from '../../render/castPeople';
+import type { FootFigure } from '../../render/foot/figure';
+import { FootCamera } from '../../render/foot/camera';
+import type { Scene3 } from '../../render/scene';
+import type { Action, Hud, Lang, Settings } from '../api';
+import { SIM, type Drive } from '../drive';
+import type { Input } from '../input';
+import { gap, nameIn, type Sight } from '../sights';
+import { photosIn } from '../photos';
+import type { Look } from '../story/types';
+import { footText, hello, type FootKey } from './text';
+
+/** What the screen shows. can = you may get out now, near = the car is in reach. */
+export interface FootHud { on: boolean; can: boolean; near: boolean; run: boolean; /** metres to the car, and where it stands */ dist: number; carX: number; carY: number; carH: number; /** a place that you stand in front of */ sight: { n: number; name: string; text: string; photo: boolean } | null; /** somebody greets you */ hello: string; /** a car is too near to step out */ held: boolean }
+export interface FootApi { /** out of the car or in again, whatever is possible */ door(): void; /** the car on the nearest road beside you */ bring(): void; /** the stick on the screen, -1 to 1, y is ahead */ stick(x: number, y: number): void; run(on: boolean): void; /** nearer or further camera */ view(): void }
+/** Where the person stood, for a reload. */
+export interface FootTrip { x: number; y: number; z: number; h: number; yaw: number }
+
+export interface FootHost {
+  drive(): Drive | null; /** may the player leave the car in this drive? */ may(): boolean; scene(): Scene3; hud: Hud; lang(): Lang; settings(): Settings; input(): Input; hour(): number; look(): Look;
+  /** the people of the game, with a group for them in the scene */ cast(): Promise<Cast>; /** where the clips for walking are */ clips: string;
+  note(text: string, seconds: number): void; key(a: Action): string; /** clock, weather and light go on */ world(d: Drive, dt: number): void; sights(): Sight[]; seen(): string[]; /** the book of places goes on */ visit(dt: number, p: Person, yaw: number): void; focus(x: number, y: number): void;
+  /** out: the car is seen from outside, so its inside, mirrors and drops on the glass rest */ out(on: boolean): void; /** back in the car */ back(): void; /** a short dark moment that covers a jump */ blink(): void; step(kind: string, v: number, left: boolean): void; quiet(): void; roadText(edge: number, dir: 1 | -1): string; district(x: number, y: number): string; save(): void;
+}
+const FAR = 26;
+
+export class OnFoot implements FootApi {
+  person: Person | null = null; cam: FootCamera | null = null; figure: FootFigure | null = null; private d: Drive | null = null; private fresh = true; private run0 = 0; private touch = { x: 0, y: 0, run: false }; private acc = 0; private pend: FootTrip | null = null; private hudT = 0; private sightT = 0; private saveT = 0; private stillT = 0;
+  private greetT = 12; private lastHello = -1; private talk: { q: Ped; t: number } | null = null; private warned = false; private warm = false; private helped = false; private wish = { x: 0, y: 0, run: false }; private loading: Promise<void> | null = null; private ind: Drive['ind'] = 'off';
+  constructor(private h: FootHost) { h.hud.foot = this.hud; }
+  readonly hud: FootHud = { on: false, can: false, near: false, run: false, dist: 0, carX: 0, carY: 0, carH: 0, sight: null, hello: '', held: false };
+  get on() { return !!this.d; }
+  private say(k: FootKey, s = 5, p: Record<string, string | number> = {}) { this.h.note(footText(k, this.h.lang(), p), s); }
+
+  // The car ----------------------------------------------------------------------------------------------------------
+  private own(d: Drive): Body { const c = d.car; return { x: c.x, y: c.y, z: c.z, h: c.heading, len: c.spec.length, wid: c.spec.width, v: 0 }; }
+  /** Cars near a place that may move. */
+  private cars(d: Drive, x: number, y: number, r: number): Body[] { const l: Body[] = []; for (const a of d.traffic.agents) if (Math.abs(a.x - x) + Math.abs(a.y - y) < r + a.len) l.push({ x: a.x, y: a.y, z: a.z, h: a.h, len: a.len, wid: a.wid, v: a.back > 0 ? -1.3 : a.v }); return l; }
+  private can(d: Drive | null) { return !!d && !this.on && this.h.may() && Math.abs(d.car.kmh) < 3 && Math.abs(d.car.vx) < .9; }
+  door() { if (this.on) this.getIn(); else this.getOut(); }
+  getOut(): boolean {
+    const d = this.h.drive(); if (!d || this.on || !this.h.may()) return false; if (!this.can(d)) { this.say('moving', 3); return false; }
+    const c = this.own(d), w = this.h.scene().world, p = this.person?.w === w ? this.person : this.person = new Person(w), q = exitAt(p, c, this.cars(d, c.x, c.y, 90)); if (typeof q === 'string') { this.say(q, 5); return false; }
+    this.begin(d, q.x, q.y, q.z, q.h, d.car.heading); if (!this.helped) { this.helped = true; const k = this.h.input().kind, L = this.h.lang(); this.h.note(k === 'touch' || k === 'tilt' || k === 'keyboard' && globalThis.matchMedia?.('(pointer: coarse)').matches ? footText('help_touch', L) : k === 'gamepad' ? footText('help_pad', L) : footText('help_keys', L, { m: (['throttle', 'left', 'brake', 'right'] as const).map(a => this.h.key(a)).join(' '), r: this.h.key('run').replace(/Left$|Right$/, ''), d: this.h.key('door') }), 9); }
+    return true;
+  }
+  /** The person stands here now, the car waits. */
+  private begin(d: Drive, x: number, y: number, z: number, h: number, yaw: number) {
+    const c = d.car, w = this.h.scene().world, p = this.person?.w === w ? this.person : this.person = new Person(w); this.d = d; c.vx = c.vy = c.yaw = 0; c.steer = 0; this.ind = d.ind === 'hazard' ? 'hazard' : 'off'; d.ind = 'hazard'; p.place(x, y, z, h); this.cam ??= new FootCamera(this.h.scene()); this.cam.reset(yaw); this.fresh = true; this.hud.on = true; this.hud.hello = ''; this.hud.sight = null; this.greetT = 9; this.stillT = 0; this.h.input().release(); this.touch = { x: 0, y: 0, run: false }; this.h.hud.nav = null; this.h.hud.signal = null; this.h.blink(); this.h.quiet(); this.load(); this.h.save();
+  }
+  getIn(): boolean {
+    const d = this.d, p = this.person; if (!d || !p) return false; const c = this.own(d), l = reach(p, c); if (l > REACH || Math.abs(c.z - p.z) > 2) { this.say('away', 5, { n: Math.round(l) }); return false; }
+    this.stop(); d.ind = this.ind === 'hazard' ? 'hazard' : 'off'; this.h.input().release(); this.h.blink(); this.h.back(); this.h.save(); return true;
+  }
+  /** Ends the walk without the car, for example when the drive is over. */
+  stop() { const d = this.d; this.d = null; this.pend = null; this.talk = null; this.hud.on = this.hud.near = this.hud.can = this.hud.run = this.hud.held = false; this.hud.sight = null; this.hud.hello = ''; if (d) { d.traffic.eye = null; d.traffic.guests.update(this.h.scene().world, null); } this.figure?.dispose(); this.figure = null; this.h.out(false); this.run0++; this.loading = null; }
+  /** The drive is gone: so is the walk. */
+  check() { if (this.d && (this.d !== this.h.drive() || this.d.done)) this.stop(); }
+  bring() {
+    const d = this.d, p = this.person; if (!d || !p) return; const w = this.h.scene().world, len = d.car.spec.length, wid = d.car.spec.width; let best: { x: number; y: number; h: number; z: number; e: number; d: number } | null = null; const seen = new Set<number>();
+    for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) for (const e of w.edgesNear(p.x + i * 48, p.y + j * 48)) {
+      if (seen.has(e.id)) continue; seen.add(e.id); if (e.len < len + 5 || e.flags & (EF.TUNNEL | EF.COVERED)) continue; const q = w.project(e, p.x, p.y);
+      for (const o of [0, 7, -7, 14, -14, 22, -22]) { const s = Math.max(len / 2 + 2, Math.min(e.len - len / 2 - 2, q.s + o)); for (const dir of e.flags & EF.ONEWAY ? [1] as const : q.lat > 0 ? [1, -1] as const : [-1, 1] as const) {
+        const n = dir === 1 ? e.lf : e.lb; if (!n) continue; const m = w.at(e, dir, dir === 1 ? s : e.len - s, laneCentre(e, dir, n - 1)), D = Math.hypot(m.x - p.x, m.y - p.y), cost = D + (e.cls < 2 ? 70 : 0) + (dir === -1 !== q.lat <= 0 ? 6 : 0) + (Math.abs(m.o) > 1 ? 30 : 0) + Math.abs(m.z - p.z) * 4; if (D < 3.4 || D > 190 || best && best.d <= cost) continue;
+        const b: Body = { ...m, len: len + 1.5, wid: wid + .4, v: 0 }; if (this.cars(d, m.x, m.y, 14).some(a => Math.hypot(a.x - m.x, a.y - m.y) < (a.len + b.len) / 2 + Math.abs(a.v) * 1.5)) continue; best = { x: m.x, y: m.y, h: m.h, z: m.z, e: e.id, d: cost };
+      } }
+    }
+    if (!best) { this.say('noroad', 5); return; } const c = d.car; w.parked.keepClear(best.x, best.y, 9); c.place(best.x, best.y, best.h, best.z); d.locate(); d.ind = 'hazard'; this.say('brought', 6, { n: Math.round(Math.hypot(c.x - p.x, c.y - p.y)) }); this.h.save();
+  }
+
+  // Controls ---------------------------------------------------------------------------------------------------------
+  stick(x: number, y: number) { this.h.input().kind = 'touch'; this.touch.x = x; this.touch.y = y; } run(on: boolean) { this.touch.run = on; }
+  view() { if (this.cam) this.cam.near = !this.cam.near; }
+  /** A key or a button. true = it belongs to the walk. */
+  action(a: Action, down: boolean): boolean {
+    const pad = this.h.input().kind === 'gamepad'; if (a === 'door') { if (down) this.door(); return true; } if (!this.on) { if (a === 'camera' && down && pad && this.can(this.h.drive())) return this.getOut(); return false; }
+    if (a === 'map') return false; if (!down) return true; if (a === 'camera') { if (pad && this.hud.near) this.getIn(); else this.view(); } else if (a === 'reset') this.bring(); return true;
+  }
+  orbit(dx: number, dy: number, zoom: number) { this.cam?.orbit(dx, dy, zoom); }
+  private read() {
+    const I = this.h.input(), H = I.held, s = this.h.settings(), w = this.wish; I.read(1 / 60, 0); let x = (H.has('right') ? 1 : 0) - (H.has('left') ? 1 : 0), y = (H.has('throttle') ? 1 : 0) - (H.has('brake') ? 1 : 0), run = H.has('run') || H.has('handbrake') || this.touch.run; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
+    if (Math.hypot(this.touch.x, this.touch.y) > l) { x = this.touch.x; y = this.touch.y; } if (s.input !== 'keyboard' && s.input !== 'touch') { const g = [...navigator.getGamepads?.() ?? []].find(q => q?.connected); if (g) { const X = g.axes[0] ?? 0, Y = -(g.axes[1] ?? 0), m = Math.hypot(X, Y); if (m > .18 && m > Math.hypot(x, y)) { const k = Math.min(1, (m - .18) / .75) / m; x = X * k; y = Y * k; if (I.kind !== 'wheel') I.kind = 'gamepad'; } } }
+    const a = this.cam!.yaw; w.x = Math.cos(a) * y + Math.sin(a) * x; w.y = Math.sin(a) * y - Math.cos(a) * x; w.run = run;
+  }
+
+  // Every picture ----------------------------------------------------------------------------------------------------
+  /** Before you get out: the button, and the figure loads while the car stands. */
+  private wait(dt: number) { const d = this.h.drive(), can = this.can(d); this.hud.can = can; this.stillT = can ? this.stillT + dt : 0; if (this.stillT > .8 && !this.warm) { this.warm = true; this.load(); } }
+  /** Moves the person and the streets. true = you are on foot, so nothing drives. */
+  step(dt: number): boolean {
+    this.check(); const d = this.d, p = this.person; if (!d || !p) { this.wait(dt); return false; } const S = this.h.scene(), at = this.pend ?? p; if (!S.ready(at.x, at.y, 60)) { this.say('loading', 1); return true; }
+    if (this.pend) { const q = this.pend; this.pend = null; p.place(q.x, q.y, q.z, q.h); this.fresh = true; }
+    this.read(); this.h.world(d, dt); const own = this.own(d), bodies = [...this.cars(d, p.x, p.y, 95), own], peds: Ped[] = []; for (const q of d.traffic.peds) if (!q.seat && Math.abs(q.x - p.x) < 7 && Math.abs(q.y - p.y) < 7) peds.push(q);
+    for (let left = Math.min(dt, .1); left > 1e-5; left -= 1 / 30) p.step(Math.min(left, 1 / 30), this.wish, bodies, peds);
+    d.car.vx = d.car.vy = d.car.yaw = 0; for (this.acc = Math.min(.1, this.acc + dt); this.acc >= SIM; this.acc -= SIM) { const T = d.traffic; T.eye = { x: p.x, y: p.y, h: this.cam!.yaw }; T.guests.update(S.world, { x: p.x, y: p.y, z: p.z, h: p.h, v: p.v }); d.t += SIM; T.step(SIM, d.player()); }
+    this.h.visit(dt, p, this.cam!.yaw); this.meet(dt, d, p, peds); if ((this.saveT -= dt) < 0) { this.saveT = 4; this.h.save(); } this.fill(dt, d, p, own); return true;
+  }
+  /** Somebody on the pavement looks at you and says hello, now and then. */
+  private meet(dt: number, d: Drive, p: Person, near: Ped[]) {
+    const k = this.talk; if (k) { k.t -= dt; const a = Math.atan2(p.y - k.q.y, p.x - k.q.x) - k.q.h, e = Math.atan2(Math.sin(a), Math.cos(a)); if (k.q.still > 0) k.q.h += Math.max(-4 * dt, Math.min(4 * dt, e)); if (k.t <= 0 || Math.hypot(k.q.x - p.x, k.q.y - p.y) > 9) { this.talk = null; this.hud.hello = ''; } return; }
+    if ((this.greetT -= dt) > 0 || p.v > 2.4) return; const yaw = this.cam!.yaw, q = near.find(q => { const x = q.x - p.x, y = q.y - p.y, l = Math.hypot(x, y); return l > .9 && l < 4.2 && !q.cross && !q.mate && !q.n && (x * Math.cos(yaw) + y * Math.sin(yaw)) / l > .55 && Math.cos(q.h - Math.atan2(-y, -x)) > -.2 && Math.abs(q.z - p.z) < 1; }); if (!q) return;
+    this.greetT = 22 + Math.random() * 30; const t = hello(this.h.lang(), this.h.hour(), Math.random(), this.lastHello); this.lastHello = t.i; this.hud.hello = t.text; this.talk = { q, t: 3.4 }; if (q.still <= 0) { q.still = 3; q.clip = 'talk'; q.now = 0; q.sure = false; } void d;
+  }
+  private fill(dt: number, d: Drive, p: Person, own: Body) {
+    const h = this.h.hud, f = this.hud, L = this.h.lang(); h.speed = 0; h.x = p.x; h.y = p.y; h.heading = this.cam!.yaw; h.indicator = d.ind; f.run = this.wish.run && p.v > 2; f.held = p.held > 0 && (this.wish.x !== 0 || this.wish.y !== 0); if ((this.hudT -= dt) > 0) return; this.hudT = .12; const l = reach(p, own); f.dist = l; f.near = l < REACH && Math.abs(own.z - p.z) < 2; f.carX = own.x; f.carY = own.y; f.carH = own.h;
+    h.traffic = d.traffic.agents.map(a => ({ x: a.x, y: a.y, h: a.h })); h.district = this.h.district(p.x, p.y); h.clock = this.h.hour(); const w = this.h.scene().world; let near = 60, e = p.foot.edge, dir: 1 | -1 = 1; if (!e) for (const q of w.edgesNear(p.x, p.y)) { const k = w.project(q, p.x, p.y), g = Math.abs(k.lat) - halfAt(q, k.s, k.lat) + k.over + (q.name < 0 ? 12 : 0); if (g < near && Math.abs(w.at(q, 1, k.s, 0).z - p.z) < 4) { near = g; e = q; dir = q.flags & EF.ONEWAY || k.lat > 0 ? 1 : -1; } } if (e) { h.road = this.h.roadText(e.id, dir); h.roadNamed = e.name >= 0; h.roadRef = ''; }
+    if ((this.sightT -= .12) > 0) return; this.sightT = .5; let s: Sight | null = null, bd = 55; for (const q of this.h.sights()) { const g = gap(q, p.x, p.y), a = Math.atan2(q.y - p.y, q.x - p.x) - this.cam!.yaw, inside = Math.hypot(q.x - p.x, q.y - p.y) < q.r; if (g < bd && (inside || Math.cos(a) > .4 && this.open(p, q))) { bd = g; s = q; } } const i = { en: 0, ar: 1, hi: 2 }[L]; f.sight = s && { n: s.n, name: nameIn(s, L), text: s.look[i] || s.look[0] || '', photo: !photosIn(this.h.seen()).has(s.n) };
+  }
+  /** No house stands between the eyes and a place, up to 45 m. */
+  private open(p: Person, s: Sight) { const w = this.h.scene().world, l = Math.hypot(s.x - p.x, s.y - p.y), end = Math.min(45, l - s.r - 5); for (let d = 1.5; d < end; d += 1.5) if (w.solids.inside(p.x + (s.x - p.x) / l * d, p.y + (s.y - p.y) / l * d, p.z + 1.7)) return false; return true; }
+  /** The figure, the camera and the city around the person. false = you sit in the car. */
+  show(dt: number, playing: boolean): boolean {
+    this.check(); const d = this.d, p = this.person, c = this.cam; if (!d || !p || !c) return false; this.h.out(true); const S = this.h.scene(), at = this.pend ?? p; if (this.pend) { p.x = at.x; p.y = at.y; p.z = at.z; } const F = this.figure, t = playing ? dt : 0;
+    const L = this.h.input().look, dz = (v: number) => Math.abs(v) < .14 ? 0 : Math.sign(v) * (Math.abs(v) - .14) / .86, own = this.own(d), blocks: Block[] = [{ ...own, high: 1.6 }]; for (const q of S.world.parked.cars(p.x, p.y, 9)) blocks.push({ x: q.x, y: q.y, z: q.z, h: q.h, len: q.len, wid: q.wid, high: MODELS[q.model]?.h ?? 2 }); for (const a of d.traffic.agents) if (Math.abs(a.x - p.x) + Math.abs(a.y - p.y) < 9 + a.len) blocks.push({ x: a.x, y: a.y, z: a.z, h: a.h, len: a.len, wid: a.wid, high: MODELS[a.model]?.h ?? 2 });
+    if (F) { const k = this.talk?.q; F.f.looks = !!k; if (k) S.p(k.x, k.y, k.z + 1.55, F.f.look); F.update(p, t, this.fresh); } const seen = c.update(p, blocks, dt, playing ? { x: dz(L.x), y: dz(L.y) } : { x: 0, y: 0 }, !playing, this.h.input().held.has('lookBack') ? Math.PI : 0); if (F) F.f.root.visible = seen; this.fresh = false; this.h.focus(p.x, p.y); S.update(p.x, p.y, Math.cos(p.h) * p.v * 3, Math.sin(p.h) * p.v * 3, dt); return true;
+  }
+  /** Loads the figure and its clips, once. */
+  private load() {
+    if (this.figure || this.loading) return; const run = this.run0; this.loading = (async () => {
+      const [cast, m] = await Promise.all([this.h.cast(), import('../../render/foot/figure')]), clips = await m.footClips(this.h.clips); if (run !== this.run0 || !this.d) return; cast.addClips(clips.clips); const S = this.h.scene(), p = this.person!, f = cast.person(fromLook(this.h.look()), 5, 'hero'); f.setPose('stand'); f.root.visible = false; await f.ready; if (run !== this.run0 || !this.d) { f.dispose(); return; }
+      this.figure = new m.FootFigure(f, clips, (x, y, z, o) => { S.p(x, y, z, o); }, (x, y, z) => p.ground.at(x, y, z, undefined, FOOT.step + .1).z); this.figure.onStep = (left, v) => this.h.step(p.foot.on, v, left); this.fresh = true;
+    })().catch(e => { if (!this.warned) { this.warned = true; console.warn('figure on foot', e); } }).finally(() => { this.loading = null; });
+  }
+
+  // A reload ---------------------------------------------------------------------------------------------------------
+  keep(): FootTrip | undefined { const p = this.pend ?? this.person; return this.d && p ? { x: p.x, y: p.y, z: p.z, h: p.h, yaw: this.cam?.yaw ?? p.h } : undefined; }
+  restore(t: FootTrip | undefined) { const d = this.h.drive(); if (!t || !d || ![t.x, t.y, t.z, t.h].every(Number.isFinite) || !this.h.may() || Math.hypot(t.x - d.car.x, t.y - d.car.y) > 6000) return; this.begin(d, t.x, t.y, t.z, t.h, Number.isFinite(t.yaw) ? t.yaw : t.h); this.pend = { ...t }; this.helped = true; }
+  /** the place of the person for others: photos, distances */ get spot() { const p = this.person; return this.d && p ? { x: p.x, y: p.y, z: p.z, vx: 0, heading: p.h } : null; }
+}
+export { FAR };

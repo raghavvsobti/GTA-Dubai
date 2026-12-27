@@ -103,7 +103,8 @@ export class Figure {
     for (const s of ['L', 'R']) { const o = new THREE.Mesh(...sole()); o.renderOrder = 1; o.frustumCulled = false; o.scale.set(.15, 1, .30); this.root.add(o); this.soles.push([o, this.bones['foot' + s]]); }
     this.show();
   }
-  /** Soft dark spots under the shoes. */ private soles: [THREE.Mesh, THREE.Bone][] = [];
+  /** moves the bones instead of the clips of this figure, see foot/figure.ts */ mover: ((dt: number) => void) | null = null; clipOf(name: string) { return this.b.rig[this.p.body].clips.get(name); }
+  /** Soft dark spots under the shoes. */ readonly soles: [THREE.Mesh, THREE.Bone][] = [];
   /** false = the place draws its own */ set grounded(v: boolean) { this.off = !v; for (const [o] of this.soles) o.visible = v; }
   /** A mesh that bends with the skeleton. */
   private mesh(q: Part, mat: THREE.Material) { const s = new THREE.SkinnedMesh(q.geo, mat); s.bind(this.skel, m0.identity()); if (q.shapes && !q.level) { s.morphTargetInfluences = q.shapes.map(() => 0); this.morphs.push({ m: s, i: Object.fromEntries(q.shapes.map((k, i) => [k, i])) }); } s.frustumCulled = false; s.castShadow = s.receiveShadow = true; if (mat.alphaToCoverage) s.onBeforeRender = soften; this.root.add(s); (q.level ? this.far : this.near).push(s); return s; }
@@ -136,7 +137,7 @@ export class Figure {
   /** World place of the eyes, in the space of the parent. */
   eyeAt(o: THREE.Vector3) { return this.bones.head.getWorldPosition(o).add(v0.set(0, UP[this.p.body], 0)); }
   update(dt: number, still = false) {
-    this.t += dt; if (!this.fixed && this.met >= 0 && (this.pose === 'wave' || this.pose === 'handshake') && (this.met += dt) > (this.act?.getClip().duration ?? 0) - .45) { this.met = -1; this.clipFor(); } if (this.speaks !== this.spoke) { this.spoke = this.speaks; this.clipFor(); } for (const [o, q] of this.base) o.quaternion.copy(q); if (this.lag >= 0 && this.act) this.act.time = (beat.t + this.lag + 99 * this.act.getClip().duration - dt) % this.act.getClip().duration; this.mixer.update(dt); this.stamp(); for (const [o, q] of this.base) q.copy(o.quaternion); if (still) return;
+    this.t += dt; if (!this.fixed && this.met >= 0 && (this.pose === 'wave' || this.pose === 'handshake') && (this.met += dt) > (this.act?.getClip().duration ?? 0) - .45) { this.met = -1; this.clipFor(); } if (this.speaks !== this.spoke) { this.spoke = this.speaks; this.clipFor(); } for (const [o, q] of this.base) o.quaternion.copy(q); if (this.lag >= 0 && this.act) this.act.time = (beat.t + this.lag + 99 * this.act.getClip().duration - dt) % this.act.getClip().duration; if (this.mover) this.mover(dt); else this.mixer.update(dt); this.stamp(); for (const [o, q] of this.base) q.copy(o.quaternion); if (still) return;
     // look at the target with neck, head and eyes
     let y = 0, p = 0; if (this.looks) { this.root.updateWorldMatrix(true, false); this.bones.head.getWorldPosition(v0); const s = v0.y + .07; v0.copy(this.look).sub(v0); const up = this.look.y - s; const a = this.root.getWorldQuaternion(q0).invert(); v0.y = 0; v0.applyQuaternion(a); const d = Math.hypot(v0.x, v0.z); y = Math.atan2(v0.x, v0.z); p = -Math.atan2(up, Math.max(.3, d)); if (Math.abs(y) > 2.2) y = p = 0; else { this.bones.head.updateWorldMatrix(true, false); C.set(0, 0, 1).applyQuaternion(this.bones.head.getWorldQuaternion(q1)).applyQuaternion(a); y -= Math.atan2(C.x, C.z) * .9; p += Math.asin(clamp(C.y, -1, 1)) * .9; } }
     // a recorded head may lean, but not more than five degrees

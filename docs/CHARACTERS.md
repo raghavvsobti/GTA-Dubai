@@ -18,6 +18,7 @@ No figure shows a real person. The pipeline removes badges, brands and word mark
 | `public/assets/models/cast/512`, `1024`, `2048`, `4096` | the large pictures. The faces of the main people have 4096 pixels |
 | `src/render/castFiles.json` | sizes, skin tones and mean colours of all pieces |
 | `public/assets/models/outings_clips.bin` | dances and other motions of the outings |
+| `public/assets/models/foot_clips.bin` | walk, run, sprint and turn of the player on foot, with the metres of each step, from `foot_clips.py` |
 | `public/assets/models/walkers/` | 24 people for the streets: meshes, pictures in two sizes, steps |
 | `src/render/walkers.json` | head and body of each of them, and the rows of their clips |
 

@@ -11,7 +11,7 @@ import { word } from './accountText';
 
 type Tab = 'game' | 'picture' | 'sound' | 'controls' | 'account';
 const TABS: Tab[] = ['game', 'picture', 'sound', 'controls', 'account'];
-const ACTIONS: Action[] = ['throttle', 'brake', 'left', 'right', 'handbrake', 'indicatorLeft', 'indicatorRight', 'hazard', 'lights', 'highBeam', 'wipers', 'horn', 'seatbelt', 'camera', 'zoomIn', 'zoomOut', 'lookBack', 'mirrorLeft', 'mirrorRight', 'gearP', 'gearR', 'gearN', 'gearD', 'gearUp', 'gearDown', 'radioPrev', 'radioNext', 'map', 'reset', 'pause'];
+const ACTIONS: Action[] = ['throttle', 'brake', 'left', 'right', 'handbrake', 'indicatorLeft', 'indicatorRight', 'hazard', 'lights', 'highBeam', 'wipers', 'horn', 'seatbelt', 'camera', 'zoomIn', 'zoomOut', 'lookBack', 'mirrorLeft', 'mirrorRight', 'gearP', 'gearR', 'gearN', 'gearD', 'gearUp', 'gearDown', 'radioPrev', 'radioNext', 'map', 'reset', 'pause', 'door', 'run'];
 
 /** Names for key codes that read badly as they are. */
 export const keyName = (code: string) => code.replace(/^(Key|Digit)/, '').replace('Arrow', '').replace(/(Left|Right)$/, (m, _p, at) => at ? ` ${m}` : m).replace('Control', 'Ctrl').trim();

@@ -32,6 +32,7 @@ export interface Coach { id: number; tone: 'info' | 'warn' | 'bad' | 'good'; tex
 /** Updated in place every frame. Read it from requestAnimationFrame, do not subscribe. */
 export interface YardOutcome { passed: boolean; score: number; reasons: string[]; tasks: { title: string; passed: boolean; score: number; faults: string[] }[] }
 export interface Hud {
+  /** on foot */ foot?: import('./foot/onFoot').FootHud;
   speed: number; limit: number; limitEstimated: boolean; gear: string; rpm: number; manual: boolean;
   steer: number; throttle: number; brake: number; handbrake: boolean;
   indicator: 'off' | 'left' | 'right' | 'hazard'; blink: boolean; lights: 'off' | 'low' | 'high'; wipers: boolean; seatbelt: boolean;
@@ -108,12 +109,13 @@ export interface Settings {
   camera: CameraMode; transmission: 'auto' | 'manual'; /** the brake held at a standstill selects R */ holdReverse: boolean; /** parking sensors: beeps and picture, picture only, off */ sensors: 'sound' | 'picture' | 'off'; /** the right mirror shows the rear wheel while you reverse */ mirrorDip: boolean; /** the hint about reversing was shown */ reverseHint: boolean; input: InputKind | 'auto'; steerSensitivity: number; steerDeadzone: number; tiltRange: number; touchLayout: 'wheel' | 'buttons' | 'tilt'; touchSwap: boolean; touchScale: number;
   keys: Record<Action, string[]>; density: Density; /** auto = it changes by itself */ weather: Weather | 'auto'; /** the hour that stays when time does not move on */ time: number; /** day and night follow the world clock */ timeFlow: boolean; /** settings since the world clock */ skyV: 1; coach: 'full' | 'errors' | 'off'; minimap: 'north' | 'heading'; assists: { abs: boolean; tc: boolean; steer: boolean };
 }
-export type Action = 'throttle' | 'brake' | 'left' | 'right' | 'handbrake' | 'indicatorLeft' | 'indicatorRight' | 'hazard' | 'lights' | 'highBeam' | 'wipers' | 'horn' | 'camera' | 'lookBack' | 'mirrorLeft' | 'mirrorRight' | 'gearUp' | 'gearDown' | 'gearP' | 'gearR' | 'gearN' | 'gearD' | 'seatbelt' | 'pause' | 'map' | 'reset' | 'radioPrev' | 'radioNext' | 'zoomIn' | 'zoomOut';
+export type Action = 'throttle' | 'brake' | 'left' | 'right' | 'handbrake' | 'indicatorLeft' | 'indicatorRight' | 'hazard' | 'lights' | 'highBeam' | 'wipers' | 'horn' | 'camera' | 'lookBack' | 'mirrorLeft' | 'mirrorRight' | 'gearUp' | 'gearDown' | 'gearP' | 'gearR' | 'gearN' | 'gearD' | 'seatbelt' | 'pause' | 'map' | 'reset' | 'radioPrev' | 'radioNext' | 'zoomIn' | 'zoomOut' | 'door' | 'run';
 
 export interface Progress { stage: string; pct: number }
 export interface CoverageRow { d: string; ar: string; x: number; y: number; status: string; km: number; km_main?: number; km_lanes?: number; km_speed?: number; km_connected?: number }
 
 export interface GameApi {
+  /** out of the car and on foot, see foot/onFoot.ts */ readonly foot: import('./foot/onFoot').FootApi;
   readonly hud: Hud;
   readonly screen: Store<Screen>;
   readonly profile: Store<Profile>;

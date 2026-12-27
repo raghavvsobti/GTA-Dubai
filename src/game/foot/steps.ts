@@ -1,0 +1,7 @@
+/** Footsteps, made on the device like every other sound: a short soft knock of the heel and the brush of the sole. */
+let noise: AudioBuffer | null = null;
+export function footstep(m: { c: AudioContext; out: AudioNode } | null, ground: string, v: number, left: boolean) {
+  if (!m || m.c.state !== 'running') return; const { c, out } = m, t = c.currentTime, fast = Math.min(1, v / 4.5), loud = (.035 + .06 * fast) * (.85 + Math.random() * .3), soft = ground === 'ground'; if (!noise || noise.sampleRate !== c.sampleRate) { noise = c.createBuffer(1, c.sampleRate * .3, c.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const p = c.createStereoPanner(); p.pan.value = left ? -.12 : .12; p.connect(out); const hit = (f: number, q: number, g: number, l: number, at: number) => { const s = c.createBufferSource(), b = c.createBiquadFilter(), k = c.createGain(); s.buffer = noise; s.playbackRate.value = .8 + Math.random() * .4; b.type = 'bandpass'; b.frequency.value = f * (.92 + Math.random() * .16); b.Q.value = q; k.gain.setValueAtTime(0, t + at); k.gain.linearRampToValueAtTime(g, t + at + .004); k.gain.exponentialRampToValueAtTime(.0001, t + at + l); s.connect(b); b.connect(k); k.connect(p); s.start(t + at, Math.random() * .1); s.stop(t + at + l + .02); };
+  if (soft) { hit(620, .5, loud * 1.4, .11, 0); hit(1500, .4, loud * .5, .14, .03); } else { hit(210, 1.2, loud * 3, .06, 0); hit(1900, .8, loud * .55, .035, 0); hit(2600, .5, loud * .28, .07, .05); }
+}
