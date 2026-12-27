@@ -8,13 +8,20 @@ export type Post = readonly [x: number, y: number, r: number, z0: number, z1: nu
 const C = 50, key = (i: number, j: number) => i * 100003 + j;
 /** Posts and columns that are laid out somewhere else: metro, speed limit signs, direction boards. Give a group again to replace it. */
 export class Standing {
-  private groups = new Map<string, Map<number, Post[]>>();
+  private groups = new Map<string, Map<number, Post[]>>(); /** thin sign posts a car has knocked over: not solid any more, and drawn lying */ down: { x: number; y: number; dir: number; at: number }[] = [];
   constructor(private s: Solids) { s.add((x0, y0, x1, y1, put) => this.near(x0, y0, x1, y1, put)); }
   set(name: string, posts: Iterable<Post>) {
     const m = new Map<number, Post[]>(); for (const p of posts) { const k = key(Math.floor(p[0] / C), Math.floor(p[1] / C)), l = m.get(k); if (l) l.push(p); else m.set(k, [p]); } if (!m.size && !this.groups.get(name)?.size) return; this.groups.set(name, m); this.s.renew();
   }
+  /** A car has hit the post at (x, y): if it is a thin one of a speed sign, it goes over towards dir. */
+  fell(x: number, y: number, dir: number): boolean {
+    const p = this.groups.get('limits')?.get(key(Math.floor(x / C), Math.floor(y / C)))?.find(p => p[2] <= .06 && Math.hypot(p[0] - x, p[1] - y) < .1); if (!p) return false;
+    this.down.push({ x: p[0], y: p[1], dir, at: performance.now() }); if (this.down.length > 4) this.down.shift(); this.s.renew(); return true;
+  }
+  /** A new drive: they stand again. */
+  stand() { if (this.down.length) { this.down.length = 0; this.s.renew(); } }
   private near(x0: number, y0: number, x1: number, y1: number, put: Put) {
-    for (let i = Math.floor((x0 - 2) / C); i <= Math.floor((x1 + 2) / C); i++) for (let j = Math.floor((y0 - 2) / C); j <= Math.floor((y1 + 2) / C); j++) for (const m of this.groups.values()) { const l = m.get(key(i, j)); if (l) for (const p of l) put(p[0], p[1], p[6] ?? NaN, p[2] * 2, p[2] * 2, p[3], p[4], p[5]); }
+    for (let i = Math.floor((x0 - 2) / C); i <= Math.floor((x1 + 2) / C); i++) for (let j = Math.floor((y0 - 2) / C); j <= Math.floor((y1 + 2) / C); j++) for (const m of this.groups.values()) { const l = m.get(key(i, j)); if (l) for (const p of l) if (!this.down.some(d => d.x === p[0] && d.y === p[1])) put(p[0], p[1], p[6] ?? NaN, p[2] * 2, p[2] * 2, p[3], p[4], p[5]); }
   }
 }
 /** Columns of the viaducts, legs and towers of the footbridges, with the sizes of src/render/transit.ts. */

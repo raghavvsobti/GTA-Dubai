@@ -11,7 +11,7 @@ def face(c):
 
 def back(c):
     c.sy('trim', strip(c.B, [(c.yu(-2.55, 1.105), v) for v in np.linspace(c.rear(.66, 1.08)[1], c.mid, 9)], .004, rbar(.050, .016, .006, 3), deg=60), CHROME); blade(c, .415, .66, rear=True); c.sy('trim', strip(c.RS, [c.rf(z, .60) for z in np.linspace(.70, .86, 5)], .0015, rbar(.036, .006, .002), deg=60), st(0x7a0709, .15))
-    if c.q < 3: [c.sy('trim', lathe([(.036, 0), (.039, -.06), (.044, -.062), (.045, -.056), (.045, .03)], 18 if c.fine else 10, axis=0, at=(-2.62, .375, z)), CHROME) for z in (.72, .82)]
+    [tip(c, c.Rb(z, .42)[0] + .010, .385, z, .092, .086, .034) for z in (.640, .740)]
 
 
 def tails(c): # tall upright lamp: bright edge like a C, brake bar inside

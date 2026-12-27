@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { gltfLoader } from './load';
+import { wearU } from '../dress';
 import { dress } from './props';
 import { openRoads } from './openings';
 
@@ -43,6 +44,8 @@ uniform float uTimeL;
 float h21( vec2 p ) { p = fract( p * vec2( 0.1031, 0.1137 ) ); p += dot( p, p.yx + 33.33 ); return fract( ( p.x + p.y ) * p.y * 7.13 ); }
 // share of the pixel covered by the first w of every unit cell: a box filter, so far facades settle to an even tone
 float cover( float x, float w, float fw ) { float a = x - fw * 0.5, b = x + fw * 0.5; return clamp( ( floor( b ) * w + min( fract( b ), w ) - floor( a ) * w - min( fract( a ), w ) ) / fw, 0.0, 1.0 ); }
+// noise and its slope
+vec3 wearN( vec2 p ) { vec2 i = floor( p ), f = p - i, u = f * f * ( 3.0 - 2.0 * f ), d = 6.0 * f * ( 1.0 - f ); float a = h21( i ), b = h21( i + vec2( 1.0, 0.0 ) ), c = h21( i + vec2( 0.0, 1.0 ) ), e = h21( i + 1.0 ), k = a - b - c + e; return vec3( a + ( b - a ) * u.x + ( c - a ) * u.y + k * u.x * u.y, d * ( vec2( b - a, c - a ) + k * u.yx ) ); }
 float seg( vec2 p, vec2 a, vec2 b ) { p -= a; b -= a; return length( p - b * clamp( dot( p, b ) / dot( b, b ), 0.0, 1.0 ) ); }
 /** Coated glass with a room behind it. p: metres from the lower left corner of the room's window, s: size of that window, id: the room, tint: what the coating mirrors straight on (0 to 1),
  *  lamp: light at night, 0 is a dark room, a: share of the pixel that is glass, far: 1 where the panes melt into one tone. Returns the colour by day, sets fGlass, fF0, fTilt and fEmit. */
@@ -114,6 +117,16 @@ else if ( kind == 13 ) { // concrete lattice with round openings in front of dar
 /** Every facade kind has its own branch. As one "else if" chain they sit 23 levels deep, and some drivers (the Android emulator, for one) refuse that with "memory exhausted".
  *  The kinds exclude each other, so the branches stand side by side. A second branch for the same kind keeps its "else". */
 export function flatKinds(glsl: string): string { let last = ''; return glsl.replace(/^(\} ?)?(else )?if \( kind (?:==|>=) (\d+)/gm, (all, close = '', els, k) => { const same = k === last; last = k; return els && !same ? all.replace('else ', '') : all; }); }
+/** Close to the camera stone, plaster and metal get grain, dust near the ground, rain marks and joints that catch the light. Nothing is seen from far away, and the low tier leaves it out (uWear is 0). */
+export const WEAR = /* glsl */`
+{ float px = max( length( dFdx( vAt ) ), length( dFdy( vAt ) ) ), w = uWear * ( 1.0 - fGlass ) * ( 1.0 - smoothstep( 0.07, 0.34, px ) );
+if ( w > 0.01 && kind != 11 ) { vec3 n = normalize( vFace ); bool flat_ = abs( n.y ) > 0.7; vec2 p = flat_ ? vAt.xz : vec2( dot( vAt.xz, normalize( vec2( - n.z, n.x ) + 1e-5 ) ), vAt.y ); float fine = 1.0 - smoothstep( 0.012, 0.07, px ), metal = smoothstep( 0.4, 0.8, fMetal );
+  vec3 a = wearN( p * 1.3 ), b = wearN( p * 7.0 + 3.0 ), c = fine > 0.0 ? wearN( p * 31.0 ) : vec3( 0.5, 0.0, 0.0 ); float g = 0.22 * a.x + ( 0.16 * b.x + 0.20 * c.x * fine ) * ( 1.0 - 0.7 * metal ); diffuseColor.rgb *= mix( 1.0, 0.76 + g * 0.9, w );
+  if ( ! flat_ ) { float run = smoothstep( 0.52, 0.80, wearN( vec2( p.x * 2.3, p.y * 0.09 ) ).x ) * smoothstep( 0.25, 0.75, a.x + 0.2 ); diffuseColor.rgb *= 1.0 - 0.20 * run * w; diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 0.62 + vec3( 0.135, 0.105, 0.068 ), w * 0.6 * smoothstep( 1.6, 0.0, p.y + a.x ) ); }
+  else diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 0.7 + vec3( 0.13, 0.105, 0.072 ), w * 0.45 * smoothstep( 0.35, 0.75, a.x ) );
+  fTilt += ( gT * ( b.y * 0.5 + c.y * fine ) + ( flat_ ? vec3( 0.0 ) : gU * ( b.z * 0.5 + c.z * fine ) ) ) * 0.10 * w * ( 1.0 - 0.6 * metal ); fRough = clamp( fRough + 0.12 * ( b.x - 0.5 ) * w, 0.04, 1.0 );
+  if ( kind == 12 || kind == 17 ) { vec2 q = abs( fract( vec2( vWall.x / 2.4, vWall.z / 1.8 ) + 0.5 ) - 0.5 ) * vec2( 2.4, 1.8 ), e = ( 1.0 - smoothstep( 0.012, 0.012 + px * 1.5, q ) ) * min( 1.0, 0.03 / max( px, 0.001 ) ), id = floor( vec2( vWall.x / 2.4, vWall.z / 1.8 ) ); diffuseColor.rgb *= ( 1.0 - 0.35 * max( e.x, e.y ) * w ) * mix( 1.0, 0.94 + 0.12 * h21( id + 5.0 ), w ); fTilt += gU * e.y * 0.3 * w; } } }
+`;
 /** What decides the look of each wall: the shared facades and those of one group. */
 export const facadePattern = (glsl = '') => flatKinds(PATTERN.trimEnd() + '\n' + glsl);
 const mats = new Map<string, THREE.MeshStandardMaterial>();
@@ -122,10 +135,10 @@ export function landmarkMaterial(group = '', { glsl = '', head = '', uniforms }:
   const old = mats.get(group); if (old) return old;
   const m = new THREE.MeshStandardMaterial({ vertexColors: true }); m.name = 'landmarks' + (group && '_' + group); mats.set(group, m);
   m.onBeforeCompile = s => {
-    s.uniforms.uNightL = nightUniform; s.uniforms.uTimeL = timeUniform; Object.assign(s.uniforms, uniforms?.());
-    s.vertexShader = 'attribute vec3 aORM; attribute float aKind; attribute vec2 aWall; varying vec3 vORM; varying float vKind; varying vec3 vWall;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vORM = aORM; vKind = aKind; vWall = vec3( aWall, position.y );');
-    s.fragmentShader = 'uniform float uNightL; varying vec3 vORM; varying float vKind; varying vec3 vWall;\n' + FACADES + head + '\n' + s.fragmentShader
-      .replace('#include <roughnessmap_fragment>', facadePattern(glsl) + '\nfloat roughnessFactor = fRough;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = fMetal;')
+    s.uniforms.uNightL = nightUniform; s.uniforms.uTimeL = timeUniform; s.uniforms.uWear = wearU; Object.assign(s.uniforms, uniforms?.());
+    s.vertexShader = 'attribute vec3 aORM; attribute float aKind; attribute vec2 aWall; varying vec3 vORM; varying float vKind; varying vec3 vWall; varying vec3 vAt; varying vec3 vFace;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vORM = aORM; vKind = aKind; vWall = vec3( aWall, position.y ); vAt = position; vFace = normal;');
+    s.fragmentShader = 'uniform float uNightL; varying vec3 vORM; varying float vKind; varying vec3 vWall; varying vec3 vAt; varying vec3 vFace; uniform float uWear;\n' + FACADES + head + '\n' + s.fragmentShader
+      .replace('#include <roughnessmap_fragment>', facadePattern(glsl) + WEAR + '\nfloat roughnessFactor = fRough;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = fMetal;')
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor = mix( material.specularColor, fF0, fGlass ); material.specularColorBlended = mix( material.specularColorBlended, fF0, fGlass );')
       .replace('#include <normal_fragment_maps>', 'normal = normalize( normal + fTilt );').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += fEmit * uNightL;')
       .replace('#include <aomap_fragment>', `

@@ -1,5 +1,44 @@
 # Changelog
 
+## 0.6.0
+
+**Real shops**
+
+- 20,000 shops carry their real names, in English and Arabic, on the house where they stand in Dubai. A West Zone in Al Barsha or Al Karama is where it is in real life.
+- Behind the glass is the room that fits the trade. A supermarket has a long board, papers with offers and trolleys.
+- Hotels, towers and other houses with a name show it over the entrance, high ones also near the top.
+- The search finds shops: "West Zone" lists the branches, the nearest first, and "Show the way" leads to the door. "Coffee", "pharmacy" or "supermarket" work too, also in Arabic and Hindi.
+- Signs stay made up where the map data knows no shop.
+
+**Explore Dubai**
+
+- You choose your car first: 23 cars, with bars for top speed, 0 to 100, pull, strength in a crash, sand and grip. "Change car" is in the pause menu.
+- Things to do: take passengers and parcels, coffee runs, parking spots, districts to explore and a book with 99 stamps. There is always a next goal.
+
+**City and roads**
+
+- Buildings have depth: bays, piers and sills, balconies with washing, plants and blinds, air conditioners, tanks and stair houses on the roofs, towers with crowns and set backs, warm dusty paint.
+- Roads show use: wheel tracks, an oil line, repairs with tar joints, cracks, worn paint, dust at the kerb. Empty ground has stones, weeds and relief. Motorways at night are dark asphalt with pools of white light.
+- Cars have a cabin behind the glass, lamps with depth and paint that carries sky and horizon. The Porsche 911 follows the outline of a side photo. Benches, bins, signs and bus stops have bevels and wear.
+
+**People**
+
+- People walk, jog and run like people, each in their own way, in long gowns too. The player walks to the car door.
+
+**Interface**
+
+- New menu with Explore Dubai first, then the story, then the garage. New showroom, garage, first start and drive screen, with larger pictures and fewer boxes.
+
+**Crash**
+
+- A damaged car shows it: broken lamps and dents, then a raised bonnet with steam and half the power, then an engine fire with smoke. After the fire a black wreck stays until you put the car back.
+- A strong car takes less damage from the same hit.
+- People get out of the way when they have the time. A person who is hit falls by physics, sits up, stands up and walks off. There is no blood and no reward. In the story and in drives with rules the drive ends.
+
+**Loading**
+
+- When the server slows a visitor down, map and asset files wait for the pause the server asks for and load afterwards. The city gets no holes.
+
 ## 0.5.0
 
 **Walk**

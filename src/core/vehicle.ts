@@ -12,6 +12,7 @@ export interface VehicleSpec {
   id: string; mass: number; wheelbase: number; track: number; length: number; width: number; cgh: number; /** share of weight on the front axle */ front: number;
   wheelR: number; powerKw: number; torque: number; redline: number; gears: number[]; final: number; drive: 'fwd' | 'rwd' | 'awd'; ev?: boolean;
   brake: number; grip: number; cda: number; maxSteer: number; spring: number; damper: number; /** driveline share that reaches the road */ eff: number; /** electronic limit, km/h */ vmax: number;
+  /** how much of a hit the body takes and how far it pushes others: 1 = a middle sedan of 1.6 t. A game number from mass and body type. */ strength: number; /** rolling resistance on loose sand, times: a low sports car ploughs */ sandy: number;
 }
 /** Nobody drives faster backwards, and an electric car has one gear only. */
 const REVERSE_KMH = 30;
@@ -22,7 +23,7 @@ type Row = (typeof cars.models)[number] & { ev?: boolean };
 /** Size, weight, power and drive come from data/vehicles.json. Weight share, height of the mass, grip and springs follow the body type. */
 function spec(m: Row): VehicleSpec {
   const tall = m.kind === 'suv' || m.kind === 'pickup', sport = m.category === 'sports', big = m.mass > 2300;
-  return { ...base, id: m.id, mass: m.mass, wheelbase: m.wheelbase, track: m.track, length: m.len, width: m.wid, wheelR: m.wheelR, powerKw: Math.round(m.hp * .7355), torque: m.torque, drive: m.drive as VehicleSpec['drive'], cda: m.cda, vmax: m.topSpeed - 1, eff: EFF[m.id] ?? .85,
+  return { ...base, id: m.id, mass: m.mass, wheelbase: m.wheelbase, track: m.track, length: m.len, width: m.wid, wheelR: m.wheelR, powerKw: Math.round(m.hp * .7355), torque: m.torque, drive: m.drive as VehicleSpec['drive'], cda: m.cda, vmax: m.topSpeed - 1, eff: EFF[m.id] ?? .85, sandy: sport ? 1.6 : 1, strength: Math.round(Math.min(1.5, Math.max(.7, Math.sqrt(m.mass / 1600) * (m.kind === 'pickup' ? 1.12 : tall ? 1.08 : sport ? .85 : 1))) * 100) / 100,
     front: m.id === 'p911' ? .40 : m.ev ? .49 : m.drive === 'fwd' ? .61 : m.kind === 'pickup' ? .57 : .53, cgh: m.ev ? .5 : sport ? .47 : m.kind === 'pickup' ? .75 : m.h > 1.8 ? .73 : tall ? .64 : .54, grip: m.id === 'mustang' ? 1.3 : sport ? 1.18 : m.h > 1.8 ? .94 : m.category === 'luxury' ? 1.05 : tall ? .98 : 1, brake: sport ? 1.15 : base.brake,
     spring: sport ? 40000 : big ? 40000 : tall ? 32000 : m.mass > 1900 ? 30000 : base.spring, damper: sport ? 4000 : big ? 3800 : tall ? 3000 : base.damper, redline: m.ev ? 16000 : sport ? 7400 : big || m.kind === 'pickup' ? 5800 : base.redline, final: base.final, ...(m.ev ? { ev: true, gears: [1], final: 9 } : {}) };
 }
@@ -45,7 +46,7 @@ export class Vehicle {
   steer = 0; rpm = 800; /** -1 reverse, 0 neutral, 1.. */ gear = 1; manual = false; /** R was chosen with the lever, so the pedals do not swap */ byLever = false; private want: -1 | 0 | 1 = 0; private wantT = 0; /** the selector stands in P */ park = false; /** the brake held at a standstill selects R */ holdReverse = true; /** the brake was free since the car stopped, so the next press is a new one */ private fresh = true; private shiftT = 0; spin = 0; slip = 0; esc = false;
   ax = 0; ay = 0; wheels = [0, 0, 0, 0]; edge: Edge | null = null; paved = true; offWheels = 0; onDeck = false; airborne = false; /** three or four wheels on loose sand, see SAND in ground.ts */ onSand = false; /** on the drive over the sand the sand gives way sideways: the car slides a little in a bend and down a side slope */ slides = false; private sandAt = { x: 1e9, y: 1e9, is: false };
   /** the last place where something solid was touched */ rub: { x: number; y: number; nx: number; ny: number; kind: Solid } | null = null;
-  contacts: Contact[] = []; damage = 0; private hold = 0; assists: Assists = { abs: true, tc: true, steer: true };
+  /** share of the engine that is left after a crash, see burn.ts */ power = 1; contacts: Contact[] = []; damage = 0; private hold = 0; assists: Assists = { abs: true, tc: true, steer: true };
   constructor(public spec: VehicleSpec, private world: World) {}
   get speed() { return hyp(this.vx, this.vy); }
   get kmh() { return Math.abs(this.vx) * 3.6; }
@@ -84,8 +85,9 @@ export class Vehicle {
     this.shiftT = Math.max(0, this.shiftT - dt); if (!this.manual) this.autoShift(c, wheelRpm);
     const x = this.rpm / s.redline, curve = s.ev ? 1 : .62 + .9 * x - .55 * x * x - .25 * Math.max(0, x - .85), peak = s.powerKw * 1000 / Math.max(this.rpm / 9.549, 1);
     let drive = this.gear === 0 || this.shiftT > 0 ? 0 : Math.min(s.torque * curve, peak) * c.throttle * ratio * s.eff / s.wheelR * (this.gear < 0 ? -1 : 1); if (this.rpm > s.redline) drive = 0; drive *= Math.min(1, Math.max(0, ((this.gear < 0 ? REVERSE_KMH : s.vmax) + 1 - Math.abs(vw) * 3.6) / 3));
-    if (!s.ev && this.gear === 1 && !c.brake && !this.manual && c.throttle < .05 && this.vx < 1.8) drive += m * .28; // idle creep
-    if (this.gear < 0 && !c.brake && c.throttle < .05 && this.vx > -1.4 && !this.manual) drive -= m * .25;
+    drive *= this.power;
+    if (this.power > 0 && !s.ev && this.gear === 1 && !c.brake && !this.manual && c.throttle < .05 && this.vx < 1.8) drive += m * .28; // idle creep
+    if (this.power > 0 && this.gear < 0 && !c.brake && c.throttle < .05 && this.vx > -1.4 && !this.manual) drive -= m * .25;
     const engBrake = c.throttle < .03 && Math.abs(vw) > 1 ? -Math.sign(vw) * m * (s.ev ? .9 : .22 + .10 * Math.min(ratio / 8, 1.4)) : 0;
 
     // Axle loads with longitudinal transfer
@@ -104,7 +106,7 @@ export class Vehicle {
     const ef = Math.sqrt(Math.max(.05, 1 - (Fxf / cf) ** 2)), er = Math.sqrt(Math.max(.05, 1 - (Fxr / cr) ** 2));
     // Sand gives way sideways: the tyres take up a bend more slowly there, the tail slides a little before it holds.
     const soft = this.onSand && this.slides ? SAND_SIDE : 1, Fyf = tyre(af, Nf, mu * (lockF ? .3 : .94), 9.5 * soft) * ef, Fyr = tyre(ar, Nr, mu * (lockR ? .45 : 1), 11 * soft * soft) * er; this.slip = Math.max(0, Math.max(Math.abs(af), Math.abs(ar)) - .12);
-    const drag = .5 * 1.17 * s.cda * vw * Math.abs(vw), roll = Math.sign(vw) * Math.min(1, Math.abs(vw)) * m * G * (this.onSand ? sandDrag(s.drive, mu, s.drive === 'awd' ? 1 : s.drive === 'fwd' ? s.front : 1 - s.front, vw, Math.sin(gp)) : off >= 3 ? .075 : .012), grade = m * G * Math.sin(gp);
+    const drag = .5 * 1.17 * s.cda * vw * Math.abs(vw), roll = Math.sign(vw) * Math.min(1, Math.abs(vw)) * m * G * (this.onSand ? sandDrag(s.drive, mu, s.drive === 'awd' ? 1 : s.drive === 'fwd' ? s.front : 1 - s.front, vw, Math.sin(gp), s.sandy) : off >= 3 ? .075 : .012), grade = m * G * Math.sin(gp);
     const cs = Math.cos(this.steer), sn = Math.sin(this.steer); let fx = Fxf * cs - Fyf * sn + Fxr - drag - roll - grade, fy = Fyf * cs + Fxf * sn + Fyr;
     // On a side slope of sand a moving car slides down the slope. A car that stands stays where it is.
     if (this.onSand && this.slides) fy += m * G * Math.sin(gr) * Math.min(1, Math.abs(vw) / 4); if (this.airborne) { fx = -drag; fy = 0; }
@@ -173,7 +175,7 @@ export class Vehicle {
   /** Another body has pushed the car: its speed over the ground and its spin after the hit, v = how fast they met. */
   pushed(wx: number, wy: number, yaw: number, v: number, px: number, py: number, kind: Contact['kind']) {
     const c = Math.cos(this.heading), s = Math.sin(this.heading); this.vx = c * wx + s * wy; this.vy = c * wy - s * wx; this.yaw = clamp(yaw, 4); if (v > 2) this.knock = Math.min(1, .3 + v * .06); this.touch = 1;
-    if (v > .8) { this.contacts.push({ kind, speed: v, x: px, y: py }); this.damage = Math.min(1, this.damage + Math.max(0, v - 1.5) ** 1.5 / 160); }
+    if (v > .8) { this.contacts.push({ kind, speed: v, x: px, y: py }); this.damage = Math.min(1, this.damage + Math.max(0, v - 1.5) ** 1.5 / 160 / this.spec.strength); }
   }
   /** Push out along n and remove the closing speed. Returns the impact speed. */
   hit(nx: number, ny: number, depth: number, px: number, py: number, kind: Contact['kind'], ov = 0, bounce = -1): number {
@@ -181,7 +183,7 @@ export class Vehicle {
     const c = Math.cos(this.heading), s = Math.sin(this.heading); let wx = c * this.vx - s * this.vy, wy = s * this.vx + c * this.vy; const rx = px - this.x, ry = py - this.y, cvx = wx - this.yaw * ry, cvy = wy + this.yaw * rx, vn = cvx * nx + cvy * ny - ov;
     if (vn >= 0) return 0; if (bounce < 0) bounce = (.1 + .3 * Math.exp(vn / 5)) * Math.min(1, -vn / 2); /* bumpers spring back, a hard crash eats the speed */ const m = this.spec.mass, I = m * 1.9, rn = rx * ny - ry * nx, j = -(1 + bounce) * vn / (1 / m + rn * rn / I), tx = -ny, ty = nx, vt = cvx * tx + cvy * ty, jt = -Math.sign(vt) * Math.min(Math.abs(vt) * m * .3, j * .35);
     wx += (nx * j + tx * jt) / m; wy += (ny * j + ty * jt) / m; this.yaw += (rn * j + (rx * ty - ry * tx) * jt) / I * .7; this.yaw = clamp(this.yaw, 4); this.vx = c * wx + s * wy; this.vy = -s * wx + c * wy;
-    const v = -vn; if (v > .8) { this.contacts.push({ kind, speed: v, x: px, y: py }); this.damage = Math.min(1, this.damage + Math.max(0, v - 1.5) ** 1.5 / 160); } return v;
+    const v = -vn; if (v > .8) { this.contacts.push({ kind, speed: v, x: px, y: py }); this.damage = Math.min(1, this.damage + Math.max(0, v - 1.5) ** 1.5 / 160 / this.spec.strength); } return v;
   }
 
   /** how deep the car still sits in a solid after it was pushed out, metres */ wedged = 0; /** speed along a wall that the car rubs, for sound and sparks */ scrape = 0; /** seconds, 1 at the moment the car touches a solid */ touch = 0; /** solids do not count within 15 m of this place, see Drive.rescue */ pass: { x: number; y: number } | null = null;
@@ -197,7 +199,7 @@ export class Vehicle {
       const l = W.solids?.near(this.x, this.y); if (!l) return; const { n, d } = l, c = Math.cos(this.heading), S = Math.sin(this.heading), R = hl + hw; let any = false, x = this.x, y = this.y;
       for (let i = 0, q = 0; i < n; i++, q += SOLID_N) {
         const r = R + d[q + 4] + d[q + 5], dx = d[q] - x, dy = d[q + 1] - y; if (dx > r || dx < -r || dy > r || dy < -r || d[q + 7] < this.z + .25 || d[q + 6] > this.z + 1.3 || !touches(x, y, c, S, hl, hw, d, q, PUSH)) continue;
-        if ((k0 => k0 === Solid.CAR || k0 === Solid.THING)(d[q + 8]) && this.gives?.(d[q], d[q + 1], d[q + 8], this.speed)) continue;
+        if ((k0 => k0 === Solid.CAR || k0 === Solid.THING || k0 === Solid.POST)(d[q + 8]) && this.gives?.(d[q], d[q + 1], d[q + 8], this.speed)) continue;
         any = true; this.touch = 1; if (round === 2) { this.wedged = Math.max(this.wedged, PUSH.d); continue; } const k = d[q + 8], deep = Math.min(PUSH.d + .004, .3);
         this.hit(PUSH.nx, PUSH.ny, deep, PUSH.x, PUSH.y, k === Solid.HOUSE || k === Solid.MODEL ? 'building' : k === Solid.BARRIER || k === Solid.PIER ? 'barrier' : k === Solid.CAR ? 'vehicle' : 'object'); x = this.x; y = this.y;
         this.rub = { x: PUSH.x, y: PUSH.y, nx: PUSH.nx, ny: PUSH.ny, kind: k };

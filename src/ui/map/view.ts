@@ -1,8 +1,9 @@
 import type { CoverageRow, Lang } from '../../game/api';
+import { drawIcon, MARK_COLOUR, type MarkKind } from '../../render/funMarks';
 import type { RoadGraph } from '../../core/graph';
 import { MAP, RoadTiles, type Cam } from './tiles';
 
-export type PinKind = 'from' | 'to' | 'stop' | 'place' | 'home' | 'forsale' | 'fault' | 'car';
+export type PinKind = 'from' | 'to' | 'stop' | 'place' | 'home' | 'forsale' | 'fault' | 'car' | 'job';
 export interface Pin { x: number; y: number; kind: PinKind; text?: string; heading?: number; active?: boolean }
 export interface Layer {
   lang: Lang; districts: CoverageRow[]; coverage: boolean; routes: { line: ArrayLike<number>; main: boolean }[]; pins: Pin[]; gulf: string;
@@ -120,7 +121,7 @@ export class MapEngine {
   private overlay() {
     const { ctx, layer, dpr, cam } = this; if (!layer) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    if (cam.k < .09) { ctx.font = `300 ${Math.min(24, 13 + cam.k * 260)}px ${FONT}`; ctx.fillStyle = '#5f8f96'; ctx.fillText(layer.gulf, this.sx(-15500), this.sy(1500)); }
+    if (cam.k < .09) { ctx.font = `300 ${Math.min(24, 13 + cam.k * 260)}px ${FONT}`; ctx.fillStyle = '#8f9197'; ctx.fillText(layer.gulf, this.sx(-15500), this.sy(1500)); }
     for (const r of [...layer.routes].sort((a, b) => +a.main - +b.main)) {
       trace(ctx, r.line, this.sx, this.sy); const w = r.main ? 6 : 4;
       ctx.lineWidth = w + 4; ctx.strokeStyle = MAP.casing; ctx.stroke(); ctx.lineWidth = w; ctx.strokeStyle = r.main ? MAP.route : MAP.alt; ctx.setLineDash(r.main ? [] : [1, 8]); ctx.stroke(); ctx.setLineDash([]);
@@ -130,7 +131,7 @@ export class MapEngine {
       const x = this.sx(l.x), y = this.sy(l.y); if (x < -90 || y < -30 || x > this.w + 90 || y > this.h + 30) continue;
       ctx.font = `${l.kind === 'road' ? 500 : l.kind === 'shield' ? 700 : 600} ${l.size}px ${FONT}`;
       if (l.kind === 'shield') { ctx.fillStyle = MAP.label; ctx.beginPath(); ctx.roundRect(x - l.w / 2 - 5, y - 9, l.w + 10, 18, 3); ctx.fill(); ctx.fillStyle = MAP.ground; ctx.fillText(l.text, x, y + .5); continue; }
-      ctx.save(); ctx.translate(x, y + (layer.coverage && l.kind === 'district' ? 24 : 0)); ctx.rotate(l.angle); ctx.lineWidth = 4; ctx.strokeStyle = MAP.halo; ctx.strokeText(l.text, 0, 0); ctx.fillStyle = l.kind === 'road' ? '#c9d4cf' : MAP.label; ctx.fillText(l.text, 0, 0); ctx.restore();
+      ctx.save(); ctx.translate(x, y + (layer.coverage && l.kind === 'district' ? 24 : 0)); ctx.rotate(l.angle); ctx.lineWidth = 4; ctx.strokeStyle = MAP.halo; ctx.strokeText(l.text, 0, 0); ctx.fillStyle = l.kind === 'road' ? '#cdcbc5' : MAP.label; ctx.fillText(l.text, 0, 0); ctx.restore();
     }
     for (const p of layer.pins) this.pin(p);
   }
@@ -140,7 +141,7 @@ export class MapEngine {
     const { ctx, layer } = this, shown = new Set(this.labels.filter(l => l.kind === 'district').map(l => l.x * 1e6 + l.y));
     for (const d of layer!.districts) {
       if (!shown.has(d.x * 1e6 + d.y)) continue; const x = this.sx(d.x), y = this.sy(d.y), share = d.km_main ? (d.km_lanes ?? 0) / d.km_main : 0;
-      ctx.beginPath(); ctx.arc(x, y, 14, 0, 7); ctx.fillStyle = MAP.casing; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#3f6269'; ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, y, 14, 0, 7); ctx.fillStyle = MAP.casing; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#5b5d64'; ctx.stroke();
       ctx.beginPath(); ctx.arc(x, y, 14, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, share)); ctx.strokeStyle = MAP.route; ctx.stroke();
       ctx.font = `700 12px ${FONT}`; ctx.fillStyle = MAP.label; ctx.fillText(layer!.statusMark(d), x, y + 1);
     }
@@ -149,7 +150,10 @@ export class MapEngine {
   private pin(p: Pin) {
     const { ctx } = this, x = this.sx(p.x), y = this.sy(p.y); if (x < -40 || y < -40 || x > this.w + 40 || y > this.h + 60) return;
     ctx.save(); ctx.translate(x, y);
-    if (p.kind === 'car') {
+    if (p.kind === 'job') {
+      // A thing to do in Explore Dubai: the round sign of the street, text = its kind.
+      const k = p.text as MarkKind; ctx.beginPath(); ctx.arc(0, 0, 11, 0, 7); ctx.fillStyle = MARK_COLOUR[k]; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fbfaf4'; ctx.stroke(); ctx.scale(.2, .2); ctx.translate(-50, -50); drawIcon(ctx, k);
+    } else if (p.kind === 'car') {
       ctx.rotate(-(p.heading ?? 0) + Math.PI / 2); ctx.beginPath(); ctx.moveTo(0, -13); ctx.lineTo(9, 10); ctx.lineTo(0, 5); ctx.lineTo(-9, 10); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.lineWidth = 5; ctx.strokeStyle = MAP.casing; ctx.stroke(); ctx.fill();
     } else if (p.kind === 'from') {
       ctx.beginPath(); ctx.arc(0, 0, 7, 0, 7); ctx.lineWidth = 9; ctx.strokeStyle = MAP.casing; ctx.stroke(); ctx.lineWidth = 5; ctx.strokeStyle = '#fff'; ctx.stroke();

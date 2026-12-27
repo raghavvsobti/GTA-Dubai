@@ -3,10 +3,12 @@ import { Monitor, type Finding } from '../core/rules';
 import { Navigator, type Phrase } from '../core/guidance';
 import type { RoadGraph, Route, RouteOptions, Snap } from '../core/graph';
 import { Solid, SOLID_N } from '../core/solids';
-import { aside } from '../core/aside';
+import { stepBack } from '../core/aside';
+import { People } from './people';
 import { crush } from '../core/crush';
 import { glance } from '../core/glance';
 import { Wrecks } from '../core/wrecks';
+import { Burn } from '../core/burn';
 import { pairTime } from '../core/salik';
 import { Traffic, type Agent } from '../core/traffic';
 import { EF, type Edge, type LanePos } from '../core/types';
@@ -20,7 +22,7 @@ export interface DriveOptions { world: World; graph: RoadGraph; car: string; mod
 export interface Env { wet: number; night: boolean }
 export type DriveEvent =
   | { t: 'say'; phrase: Phrase } | { t: 'finding'; f: Finding } | { t: 'tip'; key: string; p?: Record<string, string | number> } | { t: 'reroute'; route: Route } | { t: 'noroute' }
-  | { t: 'hazard'; kind: string; ok: boolean; time: number } | { t: 'toll'; gate: string; /** the other gate of the pair was paid less than an hour ago */ paid: boolean } | { t: 'arrived' } | { t: 'impact'; speed: number; kind: string; /** where the car was touched */ x?: number; y?: number } | /** the car goes through bushes or flowers */ { t: 'bush'; speed: number; x: number; y: number } | /** the car was inside something or off the map, and stands on the road again */ { t: 'back'; why: Lost } | { t: 'parked'; score: number };
+  | { t: 'hazard'; kind: string; ok: boolean; time: number } | { t: 'toll'; gate: string; /** the other gate of the pair was paid less than an hour ago */ paid: boolean } | { t: 'arrived' } | { t: 'impact'; speed: number; kind: string; /** where the car was touched */ x?: number; y?: number } | { t: 'person'; what: 'jump' | 'hit' | 'hard' | 'scold' } | /** the car goes through bushes or flowers */ { t: 'bush'; speed: number; x: number; y: number } | /** the car was inside something or off the map, and stands on the road again */ { t: 'back'; why: Lost } | { t: 'parked'; score: number };
 
 export type Lost = 'wall' | 'water' | 'edge';
 export const PHYS = 1 / 120, SIM = 1 / 30, FRAME = 7;
@@ -40,7 +42,7 @@ export class Drive {
   last: Controls = { steer: 0, throttle: 0, brake: 0, handbrake: false };
 
   constructor(readonly o: DriveOptions) {
-    this.car = new Vehicle(SPECS[o.car] ?? SPECS.sahra, o.world); this.traffic = new Traffic(o.world, o.seed ?? 7); this.wrecks = new Wrecks(o.world, this.traffic); this.car.gives = (x, y, k, v) => this.wrecks.knock(x, y, k, v); this.traffic.density = o.density; if (o.maxTraffic) this.traffic.max = o.maxTraffic;
+    this.car = new Vehicle(SPECS[o.car] ?? SPECS.sahra, o.world); this.traffic = new Traffic(o.world, o.seed ?? 7); this.wrecks = new Wrecks(o.world, this.traffic); this.car.gives = (x, y, k, v) => this.wrecks.knock(x, y, k, v, Math.atan2(y - this.car.y, x - this.car.x)); this.traffic.density = o.density; if (o.maxTraffic) this.traffic.max = o.maxTraffic;
     this.traffic.mistakes = o.mode === 'hazard' ? 3 : o.mode === 'school' ? .15 : .5; this.monitor = new Monitor(o.world, o.graph, this.traffic); this.monitor.schools = o.schools ?? [];
     this.route = o.route; if (o.route) this.nav = new Navigator(o.graph, o.route); this.bay = o.bay ?? null; this.via = o.via ? [...o.via] : [];
     o.world.parked.release(); if (o.bay) o.world.parked.keepClear(o.bay.x, o.bay.y, 15);
@@ -87,8 +89,8 @@ export class Drive {
   }
   /** Contacts with things that stand still, once each: a car that rubs along a wall does not crash 120 times a second. */
   private heard = 0; private last1 = { t: -9, v: 0 };
-  private hear() { const l = this.car.contacts; for (let i = Math.min(this.heard, l.length); i < l.length; i++) { const q = l[i]; if (this.t - this.last1.t < .3 && q.speed < this.last1.v * 1.3) continue; this.last1 = { t: this.t, v: q.speed }; this.events.push({ t: 'impact', speed: q.speed, kind: q.kind, x: q.x, y: q.y }); } this.heard = l.length; }
-  private wrecks!: Wrecks;
+  private hear() { const l = this.car.contacts; for (let i = Math.min(this.heard, l.length); i < l.length; i++) { const q = l[i]; this.burn.hit(this.car.damage, q.speed); if (this.t - this.last1.t < .3 && q.speed < this.last1.v * 1.3) continue; this.last1 = { t: this.t, v: q.speed }; this.events.push({ t: 'impact', speed: q.speed, kind: q.kind, x: q.x, y: q.y }); } this.heard = l.length; }
+  /** fire after a heavy crash, see core/burn.ts */ readonly burn = new Burn(); wrecks!: Wrecks; people: People | null = null;
   private collide() {
     const c = this.car, s = c.spec; this.hear(); this.touch?.(c);
     for (const a of this.traffic.near(c.x, c.y)) {
@@ -143,7 +145,7 @@ export class Drive {
   }
 
   private tick(dt: number, raw: Controls, env: Env) {
-    const c = this.car; this.t += dt; this.locate(); this.rescue(dt, raw.throttle); const p = this.pos, v = Math.abs(c.vx); this.traffic.step(dt, this.player()); this.soft(dt); this.wrecks.cones(this.car);
+    const c = this.car; this.t += dt; this.locate(); this.rescue(dt, raw.throttle); const p = this.pos, v = Math.abs(c.vx); this.traffic.step(dt, this.player()); this.burn.step(dt, this.car.damage); this.car.power = this.burn.power(this.car.damage); this.soft(dt); this.wrecks.cones(this.car);
     this.selfCancel();
     if (p) { this.roads.set(p.edge.name, (this.roads.get(p.edge.name) ?? 0) + v * dt); this.salik(p.edge.id); }
 
@@ -165,7 +167,7 @@ export class Drive {
   }
 
   /** Bushes bend under the car, people step out of its way. */
-  private soft(dt: number) { const c = this.car, q = crush(this.o.world.parked, c, dt); if (q.fresh) this.events.push({ t: 'bush', speed: c.speed, x: q.x, y: q.y }); aside(this.traffic.peds, c, dt); }
+  private soft(dt: number) { const c = this.car, q = crush(this.o.world.parked, c, dt); if (q.fresh) this.events.push({ t: 'bush', speed: c.speed, x: q.x, y: q.y }); (this.people ??= new People(this)).step(dt); if (this.burn.t >= 0 && this.burn.t < 40) stepBack(this.traffic.peds, c, dt); for (const q of this.wrecks.cars) if (q.burn.t >= 0 && q.burn.t < 40) stepBack(this.traffic.peds, q.b, dt); }
 
   /** The gate reads the tag when the car crosses the line under the gantry, on a road that passes below it. */
   private salik(edge: number) {

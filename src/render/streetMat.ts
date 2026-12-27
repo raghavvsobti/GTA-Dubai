@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { env } from './materials';
 import { maps, SETS } from './textures';
+import { STREET, gloss } from './models/finish';
+import { WEAR_COLOUR, WEAR_HEAD } from './models/wear';
 import { plateSheet } from './plates';
 
 /** Materials for things that stand still: plants, tree pictures, street furniture, parked cars and painted bays. All follow the shared uniforms in `env`. */
@@ -48,8 +50,8 @@ const EDGE = /* glsl */`
 #endif
 `;
 /** Sunlight that shines through thin leaves towards the eye, shadows included. */
-const THROUGH = /* glsl */`{float b=max(0.,dot(normal,-directLight.direction)),e=pow(max(0.,dot(geometryViewDir,-directLight.direction)),3.);reflectedLight.directDiffuse+=directLight.color*diffuseColor.rgb*vec3(1.12,1.1,.55)*gThin*(b*.30+.06+e*.5)*RECIPROCAL_PI*THIN;}`;
-const SHADE = 'reflectedLight.indirectDiffuse*=mix(.18,1.15,gOcc);reflectedLight.indirectSpecular*=gOcc*gOcc;reflectedLight.directDiffuse*=mix(.55,1.,gOcc);reflectedLight.directSpecular=min(reflectedLight.directSpecular*.35*gOcc,vec3(.35));' /* a card seen from the edge must not flash white */;
+const THROUGH = /* glsl */`{float b=max(0.,dot(normal,-directLight.direction)),e=pow(max(0.,dot(geometryViewDir,-directLight.direction)),3.);reflectedLight.directDiffuse+=directLight.color*diffuseColor.rgb*vec3(1.12,1.1,.55)*gThin*(b*.42+.07+e*.6)*RECIPROCAL_PI*THIN;}`;
+const SHADE = 'reflectedLight.indirectDiffuse*=mix(.32,1.20,gOcc);reflectedLight.indirectSpecular*=gOcc*gOcc;reflectedLight.directDiffuse*=mix(.55,1.,gOcc);reflectedLight.directSpecular=min(reflectedLight.directSpecular*.35*gOcc,vec3(.35));' /* a card seen from the edge must not flash white */;
 /** Street lamps do not light single objects, so plants and cars get a little warm light at night, as the pavement does. */
 const LAMPS = 'totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.74,.44)*.13*uNight;';
 const TINT = 'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.36,.28,.19)*(.4+dot(diffuseColor.rgb,vec3(.6))),uDust*.35);diffuseColor.rgb*=1.-.28*uWet;';
@@ -88,9 +90,9 @@ vL=vec2((iQ.x+.004+(position.x+.5)*.992)*.125,(floor(fract(iQ.y*7.)*2.)+.996-pos
 /** Street furniture. Part 1 glows at night, part 5 takes the colour of the instance. */
 export function thingMaterial(): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide });
-  return build(m, 'dd-thing', 'attribute vec3 aORM;attribute float aGlow;varying vec3 vO;varying float vG;varying vec4 vI;\n', 'varying vec3 vO;varying float vG;varying vec4 vI;\n', { '=color_vertex': `${INST}vO=aORM;vG=aGlow;vColor=vec4(color.rgb*(aGlow>4.5?vI.rgb:vec3(1.)),1.);` }, {
-    color_fragment: `{float up=smoothstep(.3,.9,inverseTransformDirection(normalize(vNormal),viewMatrix).y),d=n1(vW.xz*2.+vW.y)*.5+.5;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.36,.29,.2),(.10+.14*up+uDust*.3)*d);}diffuseColor.rgb*=1.-.22*uWet;`,
-    roughnessmap_fragment: 'roughnessFactor=mix(vO.y,min(vO.y,.3),uWet*.6);', metalnessmap_fragment: 'metalnessFactor=vO.z;', aomap_fragment: 'reflectedLight.indirectSpecular*=vO.x*vO.x;', emissivemap_fragment: `${LAMPS}if(vG>.5&&vG<1.5)totalEmissiveRadiance+=vec3(1.,.8,.52)*uNight*mix(.5,4.,smoothstep(.2,.9,diffuseColor.g));`,
+  return build(m, 'dd-thing2', 'attribute vec3 aORM;attribute float aGlow;varying vec3 vO;varying float vG;varying vec4 vI,vWear;\n', WEAR_HEAD.replace('varying vec4 vWear;', '') + 'varying vec3 vO;varying float vG;varying vec4 vI,vWear;\n', { begin_vertex: 'vWear=vec4(position,1.-step(.5,aGlow)*step(aGlow,4.5));', '=color_vertex': `${INST}vO=aORM;vG=aGlow;vColor=vec4(color.rgb*(aGlow>4.5?vI.rgb:vec3(1.)),1.);` }, {
+    color_fragment: `{float up=smoothstep(.3,.9,inverseTransformDirection(normalize(vNormal),viewMatrix).y),d=n1(vW.xz*2.+vW.y)*.5+.5;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.36,.29,.2),(.10+.14*up+uDust*.3)*d);}diffuseColor.rgb*=1.-.22*uWet;` + WEAR_COLOUR,
+    roughnessmap_fragment: 'roughnessFactor=mix(mix(vO.y,.85,gWear),min(vO.y,.3),uWet*.6);', metalnessmap_fragment: 'metalnessFactor=vO.z*(1.-gWear);', aomap_fragment: 'reflectedLight.indirectSpecular*=vO.x*vO.x;', emissivemap_fragment: `${LAMPS}if(vG>.5&&vG<1.5)totalEmissiveRadiance+=vec3(1.,.8,.52)*uNight*mix(.5,4.,smoothstep(.2,.9,diffuseColor.g));`,
   });
 }
 
@@ -137,14 +139,19 @@ export function wireMaterial(): THREE.MeshStandardMaterial {
 
 /** Parked cars use the traffic models with lamps off. The seed decides how dusty a car is: some have stood for weeks. */
 /** A dent from a crash: the fourth number of the state says where (eighths of a circle from the nose towards the right) and how deep. */
-const DENT = '{int k=int(getIndirectIndex(gl_DrawID));float dn=texelFetch(tState,ivec2(k%64,k/64),0).w;if(dn>0.&&vP!=7.){float an=floor(dn)*.785398;vec2 d=vec2(cos(an),sin(an)),q=position.xz/vec2(2.2,.92);float w=smoothstep(.5,1.,dot(normalize(q),d))*smoothstep(.55,.95,length(q))*step(.2,position.y)*step(position.y,1.5),j=fract(sin(dot(floor(position.xz*7.+position.y*5.),vec2(12.9,78.2)))*437.5);transformed.xz-=d*fract(dn)*w*(.3+.35*j);if(vP==1.)vColor.rgb*=1.-w*fract(dn)*(.5+j);}}';
+const DENT = '{int k=int(getIndirectIndex(gl_DrawID));float code=texelFetch(tState,ivec2(k%64,k/64),0).w,st=floor(code/8.),dn=code-st*8.;if(dn>0.&&vP!=7.){float an=floor(dn)*.785398;vec2 d=vec2(cos(an),sin(an)),q=position.xz/vec2(2.2,.92);float w=smoothstep(.5,1.,dot(normalize(q),d))*smoothstep(.55,.95,length(q))*step(.2,position.y)*step(position.y,1.5),j=fract(sin(dot(floor(position.xz*7.+position.y*5.),vec2(12.9,78.2)))*437.5);transformed.xz-=d*fract(dn)*w*(.3+.35*j);if(vP==1.)vColor.rgb*=1.-w*fract(dn)*(.5+j);if(w>.4&&(vP==3.||vP==4.))vColor.rgb*=.08;}if(st>=2.){float h=smoothstep(.7,.95,position.y)*smoothstep(.9,1.25,position.x)*(1.-smoothstep(1.9,2.3,position.x))*(1.-smoothstep(.6,.85,abs(position.z)));transformed.y+=h*(.2+.05*sin(position.z*13.));}if(st>=3.){float n=fract(sin(dot(floor(position.xz*5.),vec2(12.9,78.2)))*437.5),f=st>3.5?1.:smoothstep(-.2,1.4,position.x);vColor.rgb=mix(vColor.rgb,vec3(.018,.015,.013)+vec3(.05,.025,.01)*step(.8,n),f*(st>3.5?.96:.75));}}';
+/** Lacquer of cars in traffic and at the kerb: the mirrored street of finish.ts in the one reflection these cars have. */
+const COAT: Part = {
+  lights_physical_fragment: 'if(vP==1.){material.specularColor=vec3(uGloss.x*.8*(1.-dirt*.8));material.specularColorBlended=mix(material.specularColor,diffuseColor.rgb,metalnessFactor);}',
+  lights_fragment_maps: 'if(vP==1.)radiance*=.7*ddStreet(inverseTransformDirection(reflect(-geometryViewDir,geometryNormal),viewMatrix));',
+};
 /**
  * Every vehicle, moving or parked. aPart: 0 fixed colour, 1 paint, 2 glass, 3 headlamp, 4 rear lamp, 5 and 6 left and right indicator, 7 wheel (turns about aHub), 8 beacon, 9 lit face, 10 driver.
  * One texel of state per instance: bits (brake 1, left 2, right 4, siren 8, or -1 for a parked car), light 0 to 1, metres driven.
  */
 export function fleetMaterial(state: THREE.DataTexture): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, envMapIntensity: 1.5 }), V = 'attribute vec3 aORM;attribute float aPart;attribute vec2 aHub;uniform sampler2D tState;varying vec3 vO,vL;varying vec4 vI;varying vec2 vU;flat varying vec3 vS;flat varying float vP;\n';
-  return build(m, 'dd-fleet', V, 'uniform sampler2D tPlates;varying vec3 vO,vL;varying vec4 vI;varying vec2 vU;flat varying vec3 vS;flat varying float vP;\nfloat bit(float n){return mod(floor(vS.x/n),2.);}\n', {
+  return build(m, 'dd-fleet2', V, 'uniform sampler2D tPlates;varying vec3 vO,vL;varying vec4 vI;varying vec2 vU;flat varying vec3 vS;flat varying float vP;\n'+STREET+'float bit(float n){return mod(floor(vS.x/n),2.);}\n', {
     '=color_vertex': `${INST}vO=aORM;vP=floor(aPart+.5);{int k=int(getIndirectIndex(gl_DrawID));vS=texelFetch(tState,ivec2(k%64,k/64),0).xyz;}vColor=vec4(color.rgb*(vP==1.?vI.rgb:vec3(1.)),1.);`,
     beginnormal_vertex: 'float wA=0.;if(vP==7.&&vS.x>=0.){wA=-vS.z/max(aHub.y,.1);objectNormal.xy=mat2(cos(wA),sin(wA),-sin(wA),cos(wA))*objectNormal.xy;}',
     begin_vertex: 'if(vP==7.&&vS.x>=0.)transformed.xy=aHub+mat2(cos(wA),sin(wA),-sin(wA),cos(wA))*(transformed.xy-aHub);if(vP==10.&&vS.x<0.)transformed=vec3(0.,.4,0.);vL=position;vU=vec2(-1.);if(vP==9.&&aHub.x>.5){float k=floor(fract(vI.a*917.31+vI.r*7.7)*128.);vU=(vec2(mod(k,8.),15.-floor(k/8.))+clamp(aHub-1.,0.,1.))/vec2(8.,16.);}'+DENT,
@@ -153,10 +160,11 @@ export function fleetMaterial(state: THREE.DataTexture): THREE.MeshStandardMater
     roughnessmap_fragment: 'roughnessFactor=mix(vP==1.?.17:min(vO.y,max(.2,vO.y*.75)),.7,dirt*.8);', metalnessmap_fragment: 'metalnessFactor=vO.z*(1.-dirt);', aomap_fragment: 'reflectedLight.indirectDiffuse*=vO.x;reflectedLight.indirectSpecular*=vO.x*vO.x;',
     emissivemap_fragment: /* glsl */`${LAMPS.replace('.13', '.055')}if(vP==9.)totalEmissiveRadiance+=vU.x>=0.?diffuseColor.rgb*(vS.x>=0.?.5*vS.y:0.)*uNight:vColor.rgb*(.15+1.6*uNight);
 if(vS.x>=0.&&vP>2.5&&vP<8.5){float e=vS.y;if(vP==3.)totalEmissiveRadiance+=(vColor.r-vColor.b>.3?vColor.rgb:vColor.rgb*vec3(1.,.95,.86))*(.08+e*3.5);
-else if(vP==4.)totalEmissiveRadiance+=vec3(1.,.05,.03)*(.25+vColor.r)*(.08+e*.7+bit(1.)*3.2);
+else if(vP==4.)totalEmissiveRadiance+=vec3(1.,.05,.03)*(.25+vColor.r)*(.08+e*1.+bit(1.)*5.)+vec3(.9)*bit(1.)*vColor.r;
 else if(vP==5.)totalEmissiveRadiance+=vec3(1.,.42,.03)*bit(2.)*3.5;else if(vP==6.)totalEmissiveRadiance+=vec3(1.,.42,.03)*bit(4.)*3.5;
 else if(vP==8.){float ph=uTime*3.2+(vColor.r>vColor.b?.5:0.);totalEmissiveRadiance+=pow(vColor.rgb,vec3(.8))*(.15+bit(8.)*5.*step(fract(ph),.45)*step(.4,fract(ph*4.)));}}`,
-  }, { tState: { value: state }, tPlates: { value: plateSheet() } });
+    ...COAT,
+  }, { ...gloss, uLive: { value: 0 }, tState: { value: state }, tPlates: { value: plateSheet() } });
 }
 /** Panes of the near vehicles. The windscreen is clear, the other panes are tinted, as most cars here have them. */
 export function fleetGlass(): THREE.MeshStandardMaterial {
@@ -167,10 +175,10 @@ export function fleetGlass(): THREE.MeshStandardMaterial {
 /** Painted and dusty things in a batch with aORM and aPart. */
 export function parkedMaterial(): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, envMapIntensity: 1.6 });
-  return build(m, 'dd-parked', 'attribute vec3 aORM;attribute float aPart;varying vec3 vO;varying vec4 vI;\n', 'varying vec3 vO;varying vec4 vI;\n', { '=color_vertex': `${INST}vO=aORM;vColor=vec4(color.rgb*(abs(aPart-1.)<.5?vI.rgb:vec3(1.)),1.);` }, {
+  return build(m, 'dd-parked2', 'attribute vec3 aORM;attribute float aPart;varying vec3 vO;varying vec4 vI;flat varying float vP;\n', 'varying vec3 vO;varying vec4 vI;flat varying float vP;\n' + STREET, { '=color_vertex': `${INST}vO=aORM;vP=floor(aPart+.5);vColor=vec4(color.rgb*(abs(aPart-1.)<.5?vI.rgb:vec3(1.)),1.);` }, {
     color_fragment: `float dirt;{vec3 w=inverseTransformDirection(normalize(vNormal),viewMatrix);dirt=clamp(vI.a*vI.a*vI.a*vI.a*(.12+.45*smoothstep(.2,.95,w.y))+uDust*.4,0.,.75)*(.6+.4*n1(vW.xz*3.+vW.y*2.))*(1.-.7*uWet);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.40,.32,.22),dirt*.62);}`,
-    roughnessmap_fragment: 'roughnessFactor=mix(min(vO.y,max(.2,vO.y*.75)),.7,dirt*.8);', metalnessmap_fragment: 'metalnessFactor=vO.z*(1.-dirt);', aomap_fragment: 'reflectedLight.indirectDiffuse*=vO.x;reflectedLight.indirectSpecular*=vO.x*vO.x;', emissivemap_fragment: LAMPS.replace('.13', '.055'),
-  });
+    roughnessmap_fragment: 'roughnessFactor=mix(min(vO.y,max(.2,vO.y*.75)),.7,dirt*.8);', metalnessmap_fragment: 'metalnessFactor=vO.z*(1.-dirt);', aomap_fragment: 'reflectedLight.indirectDiffuse*=vO.x;reflectedLight.indirectSpecular*=vO.x*vO.x;', emissivemap_fragment: LAMPS.replace('.13', '.055'), ...COAT,
+  }, { ...gloss, uLive: { value: 0 } });
 }
 
 /** Marked parking bays. aSize: width and length in metres, seed. aKind 1 is the concrete wheel stop, 2 the sandy shoulder. */

@@ -18,8 +18,8 @@ def face(c): # two frames with upright bars
 
 
 def back(c):
-    diffuser(c, [(-.80, .30), (.80, .30), (.70, .455), (-.70, .455)], fins=4); c.sy('trim', strip(c.RS, [c.rf(z, .545) for z in np.linspace(.70, .86, 5)], .0015, rbar(.030, .006, .002), deg=60), st(0x7a0709, .15)); c.sy('trim', strip(c.B, [(c.yu(-2.3, .930), v) for v in np.linspace(c.rear(.30, .93)[1], c.mid, 7)], .002, rbar(.008, .008, .003), deg=60), CHROME)
-    if c.q < 3: [c.sy('trim', sweep([(-2.405, .345 + dy, .560 + dz) for dz, dy in rrect(.200, .070, .025, 3)], [(-.006, -.05), (-.006, .008), (.006, .008), (.006, -.05)], (-1, 0, 0), closed=True, deg=40), CHROME)]
+    diffuser(c, [(-.80, .30), (.80, .30), (.70, .455), (-.70, .455)]); c.sy('trim', strip(c.RS, [c.rf(z, .545) for z in np.linspace(.70, .86, 5)], .0015, rbar(.030, .006, .002), deg=60), st(0x7a0709, .15)); c.sy('trim', strip(c.B, [(c.yu(-2.3, .930), v) for v in np.linspace(c.rear(.30, .93)[1], c.mid, 7)], .002, rbar(.008, .008, .003), deg=60), CHROME)
+    tip(c, c.Rb(.56, .36)[0] - .006, .352, .56, .205, .078, .022)
 
 
 def tails(c): # flat L of light, bent down at the outer end

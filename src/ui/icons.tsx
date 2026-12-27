@@ -18,7 +18,7 @@ const PATHS = {
 export type IconName = keyof typeof PATHS;
 
 export function Icon({ n, size = 24, flip }: { n: IconName; size?: number; flip?: boolean }) {
-  return <svg class={flip ? 'ic flip' : 'ic'} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={PATHS[n]} /></svg>;
+  return <svg class={flip ? 'ic flip' : 'ic'} width={`${size / 16}rem`} height={`${size / 16}rem`} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={PATHS[n]} /></svg>;
 }
 
 /** Arrow head at x, y pointing along a, degrees clockwise from up. */
@@ -41,7 +41,7 @@ const other: Record<string, ComponentChildren> = {
 
 export function ManeuverIcon({ kind, size = 48 }: { kind: ManeuverKind; size?: number }) {
   const left = kind.endsWith('left'), art = left ? right[kind.replace('left', 'right')] : right[kind] ?? other[kind] ?? other.straight;
-  return <svg class="mv" width={size} height={size} viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linejoin="round" aria-hidden="true"><g transform={left ? 'matrix(-1 0 0 1 32 0)' : undefined}>{art}</g></svg>;
+  return <svg class="mv" width={`${size / 16}rem`} height={`${size / 16}rem`} viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linejoin="round" aria-hidden="true"><g transform={left ? 'matrix(-1 0 0 1 32 0)' : undefined}>{art}</g></svg>;
 }
 
 const LANE: Record<string, ComponentChildren> = {

@@ -9,7 +9,7 @@ def face(c): # closed nose: only the joint of the bonnet, the lamps and the low 
 
 
 def back(c):
-    diffuser(c, [(-.76, .25), (.76, .25), (.64, .430), (-.64, .430)], sty=PLAS, fins=3); c.sy('trim', strip(c.RS, [c.rf(z, .520) for z in np.linspace(.68, .84, 5)], .0015, rbar(.024, .006, .002), deg=60), st(0x7a0709, .15))
+    diffuser(c, [(-.76, .25), (.76, .25), (.64, .430), (-.64, .430)], sty=PLAS); c.sy('trim', strip(c.RS, [c.rf(z, .520) for z in np.linspace(.68, .84, 5)], .0015, rbar(.024, .006, .002), deg=60), st(0x7a0709, .15))
     c.sy('paint', strip(c.B, [(c.yu(-2.3, 1.150), v) for v in np.linspace(c.rear(.74, 1.1)[1], c.mid, 13)], .006, rbar(.030, .046, .010, 3), deg=60), PAINT) # small lip on the lid
 
 
@@ -25,7 +25,7 @@ def tail_lamp(c):
 CAR = dict(id='modely', follow=True, rooftint=GLASS, xf=1.5155, xr=-1.3745, wr=.356, arch=.394, ap=2.05, foot=.30, doors=(.990, -.120, -1.165), width=.937, swell=.022, lip=.9545, lipw=.020, fall=.05, housing=.82, under=(.23, 1.42), cards=.46, step=None, cladding=PLAS, sill=.325, sillsty=PLAS, gate=.70, apron=.560, apronR=.660, handle=.880,
     side=[(.076, .205), (.018, .255, .03), (.004, .46, 1.2), (.004, .72, .8), (.028, .870, .30), (.105, .985)], nose=((.20, .10), (.36, .015), (.50, 0), (.64, .012), (.75, .045), (.85, .105), (.985, .22)), tail=((.20, .13), (.38, .03), (.56, 0), (.78, .008), (.92, .026), (.985, .036)),
     plan=dict(nose=(2.364, .42, 2.319), front=(1.954, .64), rear=(-2.124, .46), tail=-2.342, crown=.016, bow=.012), rise=lambda x: .006 + (1.0 - x) * .030 + .060 * ease((-.90 - x) / 1.10) - .092 * ease((x - 1.0) / 1.25),
-    house=dict(top=lambda x: 1.542 - .070 * ((x + .20) / 1.05) ** 2, screen=lambda t: 1.180 - 1.000 * t - .05 * t * (1 - t), side=lambda t: .838 - .215 * t + .080 * t * (1 - t), rear=lambda t: -2.150 + .800 * t - .02 * t * (1 - t), quarter=(-1.820, .620), corner=.24, round=.030, panes=(.080, .885), back=(.12, .93, .62, .52)), belt=GLOSS, frame=GLOSS, beltend=-1.86,
+    house=dict(top=lambda x: 1.542 - .070 * ((x + .20) / 1.05) ** 2, screen=lambda t: 1.180 - 1.000 * t - .05 * t * (1 - t), side=lambda t: .838 - .215 * t + .080 * t * (1 - t), rear=lambda t: -2.150 + .800 * t - .02 * t * (1 - t), quarter=(-1.820, .620), corner=.24, round=.030, panes=(.080, .885), back=(.10, .94, .675, .555)), belt=GLOSS, frame=GLOSS, beltend=-1.86,
     roof=[(.165, 1.518), (.090, 1.560, .18), (-.32, 1.622, 1.9), (-.90, 1.592, 1.7), (-1.360, 1.470)], roofw=.60,
     bonnet=dict(mid=[(2.278, .790), (2.222, .850, .11), (1.70, .990, 2.0), (1.130, 1.062)], half=.8225, sweep=1.5, lines=[(0, -.002), (.26, -.002, .30, 1), (.50, .004, .12, 1), (.66, .000, .20, 1)]),
     lamp=soft([(.560, .660), (.70, .640), (.82, .665), (.905, .815), (.84, .800), (.70, .728)], .012), drl=[([(.585, .672), (.70, .706), (.80, .766), (.878, .802)], .010, False)], eyes=[(.715, .676, .020), (.785, .702, .020)], blink=[([(z, .690 + .9 * (z - .80)) for z in np.linspace(.815, .872, 4)], .007)], grille=None,

@@ -33,8 +33,8 @@ export const SAND = { awd: { grip: .62, drag: .07, soft: 0 }, fwd: { grip: .5, d
  * Nobody gets stuck for good: the sand never takes more than 70 % of what the driven wheels can push after the slope has had its part, so a car that has grip always pulls away.
  * mu = grip of the tyres on this ground, share = part of the weight on the driven wheels, v in m/s, slope = sine of the slope under the car.
  */
-export function sandDrag(drive: keyof typeof SAND, mu: number, share: number, v: number, slope: number): number {
-  const s = SAND[drive], want = s.drag + s.soft * Math.max(0, 1 - Math.abs(v) / SAND_FLOAT); return Math.max(.03, Math.min(want, mu * share * .7 - Math.abs(slope)));
+export function sandDrag(drive: keyof typeof SAND, mu: number, share: number, v: number, slope: number, low = 1): number {
+  const s = SAND[drive], want = (s.drag + s.soft * Math.max(0, 1 - Math.abs(v) / SAND_FLOAT)) * low; return Math.max(.03, Math.min(want, mu * share * .7 - Math.abs(slope)));
 }
 
 /** Metres by which the ground of the map is drawn under the height that the wheels of the physics read: roads and paving lie on top of it. A car on the open sand is drawn down by the same, or it floats. */

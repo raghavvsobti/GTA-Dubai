@@ -6,7 +6,7 @@ import type { Pin } from '../map/view';
 import { hasWebGL, Orbit } from '../Orbit';
 import { ART, photoOf, usePhotos } from '../art';
 import { Btn, Frame, Pic, Seg, useInRow } from '../parts';
-import { Amount, Balance, Bill, useLife } from './parts';
+import { Amount, Bill, useLife } from './parts';
 import { Plan } from './Plan';
 import { ROOM_SIZE } from '../../core/roomSize';
 import type { PropertySpec } from '../../game/api';
@@ -29,7 +29,7 @@ export function Homes() {
   const move = () => { if (!pick) return; if (own) { api.setHome(pick.mine); toast(w('moved')); } else toast(api.life.move(pick.id) ? w('moved') : tr('buy_failed')); };
   const act = !pick || pick.id === home ? undefined : !free ? <p class="show-short"><Icon n="lock" size={20} />{w('later')}</p> : short > 0 ? <p class="show-short"><Icon n="lock" size={20} />{w('short', { m: fmt.money(short) })}</p>
     : sale && !own ? <Btn look="go" onClick={move}>{tr('buy_for', { p: fmt.money(pick.price!) })}</Btn> : <Btn look="go" ic="home" onClick={move}>{w('move')}</Btn>, live = <><Icon n="home" size={16} />{w('here')}</>;
-  return <Frame title="homes" cls="lf-homes" note={<><Seg label={w('show')} value={side} onPick={setSide} items={[{ id: 'room', label: w('room') }, { id: 'map', label: w('map') }]} /><Balance /></>} act={act}
+  return <Frame title="homes" cls="lf-homes" note={<Seg label={w('show')} value={side} onPick={setSide} items={[{ id: 'room', label: w('room') }, { id: 'map', label: w('map') }]} />} act={act}
     view={side === 'map' ? <div class="show-view lf-map"><MapView label={tr('homes')} pins={pins} focus={pick ? [pick.x, pick.y] : list.flatMap(h => [h.x, h.y])} focusKey={pick?.id ?? ''} maxK={.09} inset={{ l: 20, r: 20, t: 20, b: 20 }} onTap={near} /></div> : pick ? <RoomView home={pick} art={photo(pick)} /> : null}
     card={pick && <><header><h2 dir="auto">{txt(pick.name)}</h2><small>{area(pick.district)}</small></header>{pick.id === home && <p class="lf-here">{live}</p>}
       <div class="lf-what"><p>{w(`h${pick.step}_note`)}</p><Plan step={pick.step} /></div>{!(sale && !pick.price) && <p class="lf-price"><b>{sale ? fmt.money(pick.price!) : w('month', { m: fmt.money(pick.rent) })}</b></p>}

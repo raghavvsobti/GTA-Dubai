@@ -1,0 +1,14 @@
+/* The lettering of the big words: Overpass follows the letters of highway signs, Noto Kufi and Khand carry the same weight in Arabic and Hindi. All three are open fonts (OFL, src/ui/fonts). Running text stays in Readex Pro and Mukta. */
+@font-face { font-family: Gantry; font-weight: 100 900; font-display: swap; src: url('../fonts/overpass-latin-wght-normal.woff2') format('woff2'); ascent-override: 96%; descent-override: 24%; line-gap-override: 0%; unicode-range: U+20-7E, U+A0-FF, U+131, U+152-153, U+2009, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2044, U+2212; }
+@font-face { font-family: Gantry; font-weight: 100 900; font-display: swap; src: url('../fonts/noto-kufi-arabic-arabic-wght-normal.woff2') format('woff2'); unicode-range: U+600-6FF, U+750-77F, U+FB50-FBC2, U+FE70-FEFC; }
+@font-face { font-family: Gantry; font-weight: 100 900; font-display: swap; src: url('../fonts/khand-devanagari-700-normal.woff2') format('woff2'); size-adjust: 112%; unicode-range: U+901-97F, U+20B9; }
+
+/* One scale. Between two steps lies at least a quarter. */
+.dd { --face: Gantry, 'Readex Pro Variable', Mukta, sans-serif;
+  --t-hero: clamp(2.5rem, min(6vw, 11vh), 5rem); --t-title: clamp(2rem, min(4.4vw, 8vh), 3.5rem); --t-head: 1.5rem; --t-mid: 1.125rem; --t-small: .875rem; }
+.dd :is(h1, h2, h3) { font-family: var(--face); font-weight: 800; } .dd h1 { font-weight: 900; } .dd :is([lang='ar'], [lang='hi']) :is(h1, h2, h3), .dd:is([lang='ar'], [lang='hi']) { letter-spacing: 0; }
+
+/* A desk monitor and a television keep the same picture: the letters grow with the glass. */
+@media (min-width: 1800px) and (min-height: 940px) { :root { font-size: calc(19px * var(--text-scale, 1)); } }
+@media (min-width: 2400px) and (min-height: 1200px) { :root { font-size: calc(24px * var(--text-scale, 1)); } }
+@media (min-width: 3400px) and (min-height: 1800px) { :root { font-size: calc(36px * var(--text-scale, 1)); } }

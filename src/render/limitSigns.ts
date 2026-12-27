@@ -27,6 +27,7 @@ export class LimitSigns {
 
   update() {
     const s = this.s, c = s.camera.position, x = c.x + s.ox, y = s.oy - c.z; this.work(x, y);
+    const down = s.world.standing.down, now = performance.now(); DOWN.value.forEach((v, i) => { const q = down[i]; if (q) v.set(q.x - s.ox, s.oy - q.y, q.dir, 1.45 * Math.min(1, ((now - q.at) / 650) ** 2) + 1e-3); else v.set(0, 0, 0, 0); });
     if (this.dirty || this.ox !== s.ox || this.oy !== s.oy || Math.hypot(x - this.px, y - this.py) > MOVE) this.fill(x, y);
   }
   /** Lays out the nearest tile that is new or got a new neighbour. The old boards stay until the new ones are ready. */
@@ -79,12 +80,15 @@ function picture(aniso: number) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; return t;
 }
 
-const VERT = 'attribute vec4 iA,iB;attribute vec2 iC;attribute float aPart;\n';
+/** posts a car has knocked over: place in the scene, the way it fell, how far */
+const DOWN = { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) };
+const VERT = 'attribute vec4 iA,iB;attribute vec2 iC;attribute float aPart;uniform vec4 uDown[4];\n';
 /** Turns the shared shape into one board. iA: foot and heading, iB: disc size, height of its middle, ends of the post, iC: cell, 1 for an estimate plus 2 under a tunnel ceiling. */
 const PLACE = /* glsl */`{float q=iB.x,k=cos(iA.w),j=sin(iA.w),e=step(2.5,aPart);vec3 p;
 if(aPart<.5){float r=.026+q*.026;p=vec3(position.x*r,mix(iB.z,iB.w,position.y),position.z*r);}
 else p=vec3(-(.038+q*.026)+position.x*.012,iB.y+position.y*q,position.z*q)*(e>.5&&mod(iC.y,2.)<.5?0.:1.);
-transformed=vec3(p.x*k+p.z*j,p.y,p.z*k-p.x*j)+iA.xyz;}`;
+transformed=vec3(p.x*k+p.z*j,p.y,p.z*k-p.x*j)+iA.xyz;
+for(int i=0;i<4;i++)if(uDown[i].w>0.&&distance(iA.xz,uDown[i].xy)<.2){vec3 r=transformed-iA.xyz,f=vec3(cos(uDown[i].z),0.,-sin(uDown[i].z));float a=uDown[i].w,o=dot(r,f),y=r.y;r+=f*(o*cos(a)+y*sin(a)-o);r.y=y*cos(a)-o*sin(a)+.04;transformed=iA.xyz+r;}}`;
 const TURN = 'objectNormal=vec3(normal.x*cos(iA.w)+normal.z*sin(iA.w),normal.y,normal.z*cos(iA.w)-normal.x*sin(iA.w));';
 const FOG = /* glsl */`
 #ifdef USE_FOG
@@ -99,7 +103,7 @@ if(vP.x>.5){IncidentLight q;vec3 back=vec3(0.);for(int i=0;i<NUM_SPOT_LIGHTS;i++
 `;
 function material(map: THREE.Texture) {
   const m = new THREE.MeshStandardMaterial({ map, roughness: .5 }); m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, env); const put = (src: string, p: Record<string, string>) => { for (const k in p) { const c = `#include <${k}>`; if (!src.includes(c)) throw new Error(`limit signs: no ${c}`); src = src.replace(c, () => p[k]); } return src; };
+    Object.assign(s.uniforms, env, { uDown: DOWN }); const put = (src: string, p: Record<string, string>) => { for (const k in p) { const c = `#include <${k}>`; if (!src.includes(c)) throw new Error(`limit signs: no ${c}`); src = src.replace(c, () => p[k]); } return src; };
     s.vertexShader = `${VERT}varying vec3 vW;varying vec2 vP;\n` + put(s.vertexShader, { beginnormal_vertex: `#include <beginnormal_vertex>\n${TURN}`, begin_vertex: `#include <begin_vertex>\n${PLACE}vW=transformed;vP=vec2(abs(aPart-1.)<.5||abs(aPart-3.)<.5?1.:0.,step(1.5,iC.y));`, uv_vertex: `#include <uv_vertex>\n{float c=aPart>2.5?${PLATE}.:iC.x;vMapUv=vec2((mod(c,${COLS}.)+uv.x)/${COLS}.,1.-(floor(c/${COLS}.)+1.-uv.y)/${ROWS}.);}` });
     s.fragmentShader = 'uniform float uNight,uWet,uDust;uniform vec3 uSunDir,uFogSun,uFogC;varying vec3 vW;varying vec2 vP;\n' + put(s.fragmentShader, {
       map_fragment: `if(vP.x>.5){diffuseColor=texture2D(map,vMapUv);diffuseColor.rgb*=.82;}else diffuseColor.rgb=vec3(.40,.42,.43);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.40,.32,.22),.05+uDust*.25);`,
@@ -109,4 +113,4 @@ function material(map: THREE.Texture) {
   };
   m.customProgramCacheKey = () => 'dd-limits'; return m;
 }
-function depth() { const m = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide }); m.onBeforeCompile = s => { s.vertexShader = VERT + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n${PLACE}`); }; m.customProgramCacheKey = () => 'dd-limits-depth'; return m; }
+function depth() { const m = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide }); m.onBeforeCompile = s => { s.uniforms.uDown = DOWN; s.vertexShader = VERT + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n${PLACE}`); }; m.customProgramCacheKey = () => 'dd-limits-depth'; return m; }

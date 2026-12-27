@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { FunHud } from '../fun/FunHud';
 import type { CameraMode } from '../../game/api';
 import { aim, photosIn } from '../../game/photos';
 import { useHud, useRoadNames, useStore, useUi } from '../ctx';
@@ -30,6 +31,7 @@ export function Hud() {
     <div class="hud-map"><div class="map-frame"><Minimap /><Road /></div><Where />{!pads && !yard && <Zoom />}{pads && <><Call /><RadioTalk /></>}</div>
     <div class="hud-end"><div class="hud-top">{!ride && !yard && !lap && !free && <Score />}{!ride && <RadioKey />}<button class="tool" aria-label={tr('act_camera')} onClick={() => { const c = CAMERAS[(CAMERAS.indexOf(api.settings.value.camera) + 1) % CAMERAS.length]; api.setCamera(c); }}><Icon n="camera" /></button><button class="tool" aria-label={tr('act_pause')} data-back onClick={() => api.pause()}><Icon n="pause" /></button></div>{!ride && !yard && !lap && <><DoorKey /><PhotoKey /></>}<SandStop />{lap ? <LapBox /> : <Task />}<Signal />{!ride && !pads && <RadioTalk />}</div>
     <Low pads={pads} />
+    <FunHud />
     {pads && <Touch />}{ride && <RideBar onSkip={() => api.endDrive()} />}<SkipAhead />
   </main>;
 }

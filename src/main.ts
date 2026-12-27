@@ -1,8 +1,10 @@
 import { Game, query } from './game/game';
 import { mountUI } from './ui';
+import { bePatient } from './core/patient';
+bePatient();
 
 // The first screen is drawn once, with its own fonts: a font that comes later changes the width of every word and moves the buttons. The page asks for them in index.html. A slow line waits 0.4 s for them at most.
-const face = (f: string, t: string) => document.fonts?.load(`1rem ${f}`, t); await Promise.race([Promise.all([face("'Readex Pro Variable'", 'A\u0627'), face('Mukta', '\u0939')]).catch(() => { /* the fonts of the device */ }), new Promise(f => setTimeout(f, 400))]);
+const face = (f: string, t: string) => document.fonts?.load(`1rem ${f}`, t); await Promise.race([Promise.all([face("'Readex Pro Variable'", 'A\u0627'), face('Mukta', '\u0939'), face('Gantry', { ar: '\u0627', hi: '\u0939' }[navigator.language.slice(0, 2)] ?? 'A')]).catch(() => { /* the fonts of the device */ }), new Promise(f => setTimeout(f, 400))]);
 
 const game = new Game(document.getElementById('view') as HTMLCanvasElement); mountUI(document.getElementById('ui')!, game);
 // The tests and the packed apps read "onboarding" as "the game stands". The choice of a new player shows before that, so they learn of it when the city is there. ?early gives the game object at once.

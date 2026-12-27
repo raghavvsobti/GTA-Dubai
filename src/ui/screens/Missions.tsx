@@ -1,9 +1,10 @@
+import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { Commute, Mission, MissionPreview } from '../../game/api';
 import { useStore, useUi } from '../ctx';
 import { ART, usePhotos } from '../art';
 import { Icon } from '../icons';
-import { Bar, Btn, Empty, Sheet, Stars, Tabs, Tile } from '../parts';
+import { Bar, Behind, Btn, Empty, Frame, Points, Sheet, Shot, Stars, Tabs } from '../parts';
 import { Briefing } from './Briefing';
 import { usePlaceName } from './MapScreen';
 
@@ -33,13 +34,16 @@ function useBriefing() {
   return { view, load, busy };
 }
 
-/** The missions as pictures: the ones you drive now first, the closed ones after them. The next one that you have not driven is large. */
-function MissionTiles({ list, busy, other, onPick, kinds }: { list: Mission[]; busy: string; other: string; onPick: (id: string) => void; kinds?: boolean }) {
-  const { api, tr, mission, fmt } = useUi(), p = useStore(api.profile), paper = !api.licensed(), far = useLengths(list), art = useArt(list, other), shut = (m: Mission) => paper || m.level > p.level;
-  const sorted = [...list].sort((a, b) => +shut(a) - +shut(b)), next = sorted.find(m => !shut(m) && !p.missionsDone[m.id])?.id; if (next) sorted.unshift(...sorted.splice(sorted.findIndex(m => m.id === next), 1));
-  return <div class="tiles">{sorted.map(m => { const d = far(m), done = p.missionsDone[m.id] ?? 0, score = p.play?.best[m.id]; return <Tile key={m.id} class={m.id === next ? 'tile-next' : ''} data-mission={m.id} art={art.get(m.id) ?? other} title={mission(m).title} aria-busy={busy === m.id}
-    lock={paper ? tr('needs_licence') : shut(m) ? tr('needs_level', { n: m.level }) : undefined} tag={m.reward > 0 && fmt.money(m.reward)} onClick={() => onPick(m.id)}
-    sub={busy === m.id ? tr('b_loading') : <><span>{[kinds && OWN_KIND.has(m.kind) && tr(`kind_${m.kind}`), d > 0 && fmt.dist(d)].filter(Boolean).join(' · ')}</span>{score !== undefined ? <Stars score={score} /> : done > 0 && <Icon n="check" size={18} />}</>} />; })}</div>;
+/** The missions as large pictures in one row: the ones you drive now first, the closed ones after them. The first that you have not driven fills the screen. */
+function Drives({ title, list, brief, other, side, kinds, hint }: { title: 'missions' | 'school'; list: Mission[]; brief: ReturnType<typeof useBriefing>; other: string; side?: ComponentChildren; kinds?: boolean; hint?: string }) {
+  const { api, tr, mission, fmt } = useUi(), p = useStore(api.profile), paper = !api.licensed(), far = useLengths(list), art = useArt(list, other), shut = (m: Mission) => paper || m.level > p.level, [at, setAt] = useState('');
+  const sorted = [...list].sort((a, b) => +shut(a) - +shut(b)), m = list.find(x => x.id === at) ?? sorted.find(x => !shut(x) && !p.missionsDone[x.id]) ?? sorted[0], text = m && mission(m), score = m && p.play?.best[m.id];
+  if (!m) return <Sheet wide title={title} side={side}><Empty ic="flag">{tr('no_missions')}</Empty></Sheet>;
+  const facts = [kinds || OWN_KIND.has(m.kind) ? tr(`kind_${m.kind}`) : '', far(m) > 0 ? fmt.dist(far(m)) : '', m.reward > 0 ? fmt.money(m.reward) : ''].filter(Boolean), busy = brief.busy === m.id;
+  return <Frame title={title} cls="show-drives" view={<Behind src={art.get(m.id) ?? other} />} steps={side}
+    card={<><header><h2>{text!.title}</h2><small>{facts.join(' · ')}</small></header>{score !== undefined ? <Stars score={score} /> : p.missionsDone[m.id] ? <p class="show-done"><Icon n="check" size={20} />{tr('r_done')}</p> : null}{text!.brief && <p>{text!.brief}</p>}{text!.objectives.length > 0 && <Points ic="check" items={text!.objectives.slice(0, 3)} />}{hint && <p class="show-note">{hint}</p>}</>}
+    act={shut(m) ? <p class="show-short"><Icon n="lock" size={22} />{paper ? tr('needs_licence') : tr('needs_level', { n: m.level })}</p> : <Btn look="go" ic="road" data-mission={m.id} disabled={busy} onClick={() => brief.load(m.id)}>{tr(busy ? 'b_loading' : 'start')}</Btn>}
+    strip={sorted.map(x => <Shot key={x.id} id={x.id} art={art.get(x.id) ?? other} title={mission(x).title} on={x.id === m.id} tag={shut(x) ? <><Icon n="lock" size={16} />{paper ? null : tr('level', { n: x.level })}</> : p.play?.best[x.id] !== undefined ? <Stars score={p.play.best[x.id]} /> : p.missionsDone[x.id] ? <Icon n="check" size={16} /> : null} onPick={() => setAt(x.id)} />)} />;
 }
 
 export function Missions() {
@@ -47,12 +51,8 @@ export function Missions() {
   useEffect(() => { if (api.missions.some(m => m.id === tab)) brief.load(tab); }, []);
   const kinds = useMemo(() => [...new Set(api.missions.map(m => m.kind))], []), list = useMemo(() => api.missions.filter(m => kind === 'all' || m.kind === kind), [kind]);
   if (brief.view) return brief.view;
-  return <Sheet wide title={view} side={<Tabs label={tr('missions')} value={view} onPick={setView} items={[{ id: 'missions', label: tr('missions') }, { id: 'commutes', label: tr('commutes') }]} />}>
-    {view === 'commutes' ? <Commutes /> : <>
-      <div class="toggles chips">{(['all', ...kinds] as const).map(k => <button key={k} class="toggle" aria-pressed={k === kind} onClick={() => setKind(k)}>{tr(k === 'all' ? 'all' : `kind_${k}`)}</button>)}</div>
-      {list.length ? <MissionTiles kinds={kind === 'all'} list={list} busy={brief.busy} other={ART.missions} onPick={brief.load} /> : <Empty ic="flag">{tr('no_missions')}</Empty>}
-    </>}
-  </Sheet>;
+  if (view === 'commutes') return <Sheet wide title={view} side={<Tabs label={tr('missions')} value={view} onPick={setView} items={[{ id: 'missions', label: tr('missions') }, { id: 'commutes', label: tr('commutes') }]} />}><Commutes /></Sheet>;
+  return <Drives title="missions" kinds={kind === 'all'} list={list} brief={brief} other={ART.missions} side={<div class="toggles chips">{(['all', ...kinds] as const).map(k => <button key={k} class="toggle" aria-pressed={k === kind} onClick={() => setKind(k)}>{tr(k === 'all' ? 'all' : `kind_${k}`)}</button>)}<button class="toggle" aria-pressed={false} onClick={() => setView('commutes')}><Icon n="commute" size={18} />{tr('commutes')}</button></div>} />;
 }
 
 function Commutes() {
@@ -72,5 +72,5 @@ export function School() {
   const { api, tr, tab } = useUi(), brief = useBriefing();
   useEffect(() => { if (api.lessons.some(m => m.id === tab)) brief.load(tab); }, []);
   if (brief.view) return brief.view;
-  return <Sheet wide title="school"><p class="hint">{tr('school_d')}</p><MissionTiles list={api.lessons} busy={brief.busy} other={ART.school} onPick={brief.load} /></Sheet>;
+  return <Drives title="school" list={api.lessons} brief={brief} other={ART.school} hint={tr('school_d')} />;
 }

@@ -40,14 +40,16 @@ export class Lawn {
     // A median beside a ramp rises with it, as in mesh.ts. One answer per two metres is enough.
     const seen = new Map<number, number>(), ramp = (X: number, Y: number) => { const k = Math.floor(X / 2) * 1e6 + Math.floor(Y / 2); let o = seen.get(k); if (o === undefined) { o = 0; let best = 12; for (const e of w.edgesNear(X, Y)) if (e.o.some(v => Math.abs(v) > .02)) { const q = w.project(e, X, Y), r = Math.max(0, Math.abs(q.lat) - e.hw) + q.over; if (r < best && Math.abs(q.o) < 1.6) { best = r; o = q.o; } } o *= 1 - best / 12; seen.set(k, o); } return o; };
     const i0 = Math.round(x / GAP), j0 = Math.round(y / GAP), N = Math.ceil(far / GAP), put = (i: number, j: number) => {
-      const h = hash(i, j), d = Math.hypot(i - i0, j - j0) * GAP, cut = cutAt(h, R); if (d > cut + LEAD || n >= this.cap) return; const k = hash(j, i + 7), q = hash(i + 31, j + 17), X = (i + k - .5) * GAP, Y = (j + q - .5) * GAP, tx = Math.floor(X / 1000), ty = Math.floor(Y / 1000), t = w.tiles.get(`${tx}_${ty}`), kind = t?.street?.lawn[Math.floor(Y - ty * 1000) * LAWN + Math.floor(X - tx * 1000)]; if (!kind) return;
-      a[n * 4] = X - s.ox; a[n * 4 + 1] = w.terrain(X, Y) + (kind === 2 ? .17 + ramp(X, Y) : -.11); a[n * 4 + 2] = s.oy - Y; a[n * 4 + 3] = q * 6.283; b[n * 2] = Math.min(.999, k) + kind - 1; b[n * 2 + 1] = cut; n++;
+      const h = hash(i, j), d = Math.hypot(i - i0, j - j0) * GAP, cut = cutAt(h, R); if (d > cut + LEAD || n >= this.cap) return; const k = hash(j, i + 7), q = hash(i + 31, j + 17), X = (i + k - .5) * GAP, Y = (j + q - .5) * GAP, tx = Math.floor(X / 1000), ty = Math.floor(Y / 1000), t = w.tiles.get(`${tx}_${ty}`), kind = t?.street?.lawn[Math.floor(Y - ty * 1000) * LAWN + Math.floor(X - tx * 1000)]; if (!kind) return; /* on bare soil a dry weed here and there, more of them in patches */ if (kind === 3 && hash(i + 977, j - 353) > .0028 * patch(X, Y)) return;
+      a[n * 4] = X - s.ox; a[n * 4 + 1] = w.terrain(X, Y) + (kind === 2 ? .17 + ramp(X, Y) : -.12); a[n * 4 + 2] = s.oy - Y; a[n * 4 + 3] = q * 6.283; b[n * 2] = Math.min(.999, k) + kind - 1; b[n * 2 + 1] = cut; n++;
     };
     put(i0, j0); for (let r = 1; r <= N && n < this.cap; r++) { for (let u = -r; u < r; u++) { put(i0 + u, j0 - r); put(i0 + r, j0 + u); put(i0 - u, j0 + r); put(i0 - r, j0 - u); } yield; }
     return n;
   }
 }
 
+/** 0 to 4: how many weeds stand around a point, in patches of some 9 m. */
+const patch = (x: number, y: number) => { const a = x / 9, b = y / 9, i = Math.floor(a), j = Math.floor(b), u = a - i, v = b - j, n = (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v; return Math.max(0, n - .38) * 9; };
 /** Fourteen bent blades of five points, 6 to 13 cm high, inside a circle of 15 cm. aSide is half the width of the blade at that point. */
 function tuft() {
   const pos: number[] = [], nor: number[] = [], up: number[] = [], side: number[] = [], face: number[] = [], ix: number[] = []; for (let i = 0; i < 14; i++) {
