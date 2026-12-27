@@ -5,6 +5,9 @@ import { taperTile, type Tapers } from '../core/tapers';
 import { packPavement } from '../core/pavement';
 import { buildTile, kerbTop, paintSplat, type Geo } from './mesh';
 import { layoutStreet } from './streetLayout';
+import { bePatient } from '../core/patient';
+
+bePatient();
 
 /** Satellite picture of the tile, 128 by 256: surface colour above, greenery below. Null when the browser has no canvas in workers or the file cannot be read. */
 async function city(url: string): Promise<{ roofs: Uint8ClampedArray; green: Uint8Array } | null> {

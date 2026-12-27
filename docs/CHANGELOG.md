@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0
+
+**Loading**
+
+- When the server slows a visitor down, map and asset files wait for the pause the server asks for and load afterwards. The city gets no holes.
+
 ## 0.5.0
 
 **Walk**
