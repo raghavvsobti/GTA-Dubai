@@ -16,6 +16,7 @@ import { addSatellite } from '../render/materials';
 import { Post } from '../render/post';
 import { nearProgress, nearReady, retryTextures, setTextures, textureState, textureUrls, texturesReady } from '../render/textures';
 import { Probe } from '../render/probe';
+import type { MarkFile } from '../core/marks';
 import type { LandmarkRow } from '../render/models/landmarks';
 import { beepGap, nearest, type Sense } from '../core/sensors';
 import type { Lever } from '../core/vehicle';
@@ -62,7 +63,7 @@ import type { Cast } from '../render/cast';
 import { AIR } from './ambience';
 import { beat } from '../render/outings/lights';
 import type { LiveStage } from '../render/outings/live';
-import { findSpot, LookStage, RoomStage, Stage, type CastLike, type Show } from './story/director';
+import { findSpot, RoomStage, Stage, type CastLike, type Show } from './story/director';
 import { Story } from './story/engine';
 import { STORY_MISSIONS } from './story/missions';
 import { OUTING_BEATS, OUTING_MISSIONS } from './story/outings';
@@ -153,7 +154,7 @@ export class Game implements GameApi {
   /** Models, skyline and the far map arrive after the first picture. Each one is optional. */
   private async extras() {
     try { const { blendLibrary } = await import('../render/blend'), l = await blendLibrary(); this.actors.setLibrary(l); this.nights = [...l.night, ...this.nights]; } catch (e) { console.warn('models', e); }
-    try { const { nightUniform } = await import('../render/models/landmarks'); this.nights = [...this.nights, nightUniform]; const d = await (await fetch(this.base + 'landmarks.json')).json() as { landmarks: LandmarkRow[] }; await this.actors.sights.set(d.landmarks); } catch (e) { console.warn('landmarks', e); }
+    try { const { nightUniform } = await import('../render/models/landmarks'); this.nights = [...this.nights, nightUniform]; const d = await (await fetch(this.base + 'landmarks.json')).json() as { landmarks: LandmarkRow[] }; /* without the outlines the city is still drawn */ try { const { Marks } = await import('../core/marks'); this.s3.world.solids.show(new Marks(d.landmarks, await this.json<MarkFile>('marks.json.gz'))); } catch (e) { console.warn('marks', e); } await this.actors.sights.set(d.landmarks); } catch (e) { console.warn('landmarks', e); }
     try { const [f, d] = await Promise.all(['sights.json', 'landmarks.json'].map(async q => (await fetch(this.base + q)).json())); this.missions.push(...this.sights.load(f as SightsFile, (d as { landmarks: LandmarkRow[] }).landmarks)); } catch (e) { console.warn('places', e); }
     try { const f = await this.json<{ x0: number; y0: number; w: number; h: number; step: number; cols: number; rows: number; z: number[] }>('far.json.gz'); const { farTerrain } = await import('../render/far'); this.s3.setFar(farTerrain(f, this.base + 'far.webp', this.s3)); } catch (e) { console.warn('far terrain', e); }
     try { this.actors.setSkyline(await this.json<number[][]>('skyline.json.gz'), new THREE.MeshStandardMaterial({ roughness: .55, metalness: .15 })); } catch (e) { console.warn('skyline', e); }
@@ -234,14 +235,14 @@ export class Game implements GameApi {
   private lineAt = 0;
   /** Goes up with every new part of the story and every drive. A part that finishes loading later than that is out of date and must not take the screen. */
   private stageRun = 0;
-  private closeStage() { if (this.backdrop.value !== null) this.backdrop.set(null); this.portrait(false); this.audio.stage(null); this.stageRun++; this.roomRun++; this.scene?.close(); this.scene = null; if (this.post) { this.post.scene = this.s3.scene; this.post.back = null; this.post.mood = null; } }
+  private closeStage() { if (this.backdrop.value !== null) this.backdrop.set(null); this.audio.stage(null); this.stageRun++; this.roomRun++; this.scene?.close(); this.scene = null; if (this.post) { this.post.scene = this.s3.scene; this.post.back = null; this.post.mood = null; } }
   private people() { return this.cast ??= import('../render/cast').then(async m => { const c: CastLike = new m.Cast(this.folk, (x, y, z, o) => { if (this.scene?.room || this.folk.parent !== this.s3.scene) o.set(x, z, -y); else this.s3.p(x, y, z, o); }); await c.load(); return c; }).catch(e => { this.cast = null; throw e; }); }
   /** Opens the screen for a part of the story. Scenes load their street first. When the 3D people do not load, the words still show. */
   private roomRun = 0;
   /** Opens a room in front of the city. false = the model is missing or another screen came first. */
   private async enter(id: RoomId, hour: number, cast: CastLike | null, members: CastMember[], look: Look, view = '', sign: () => void = () => {}) {
-    const run = ++this.roomRun, { Room } = await import('../render/rooms'); if (cast && (id === 'club' || id === 'camp')) await import('../render/outings/clips').then(m => m.learn(cast as Cast)); const room = await Room.open(id, this.s3, view === 'look' && this.tierName === 'low' ? 'medium' : this.tierName, hour, null, view === 'look' ? 'downtown' : view, sign); if (run !== this.roomRun || !this.post) { room.close(); return false; }
-    this.scene?.close(); room.scene.add(this.folk); this.scene = view === 'look' && cast ? new LookStage(this.s3, room, cast, look) : new RoomStage(this.s3, room, cast, members, look); this.post.scene = room.scene; this.post.mood = room.info.bloom; this.rig.holder.visible = false; if (cast) this.audio.stage(AIR[id] ?? null); return true;
+    const run = ++this.roomRun, { Room } = await import('../render/rooms'); if (cast && (id === 'club' || id === 'camp')) await import('../render/outings/clips').then(m => m.learn(cast as Cast)); const room = await Room.open(id, this.s3, this.tierName, hour, null, view, sign); if (run !== this.roomRun || !this.post) { room.close(); return false; }
+    this.scene?.close(); room.scene.add(this.folk); this.scene = new RoomStage(this.s3, room, cast, members, look); this.post.scene = room.scene; this.post.mood = room.info.bloom; this.rig.holder.visible = false; if (cast) this.audio.stage(AIR[id] ?? null); return true;
   }
   /** A live look into a home behind a see-through part of the screen. In the own home the player sits on the sofa, or stands at the window in the evening. */
   private shownHome = ''; private homeRun = 0; private homeAt = { x: .5, y: .5 };
@@ -271,10 +272,6 @@ export class Game implements GameApi {
     if (place && inside) {
       const look = this.story.state?.look ?? LOOK; this.closeStage(); this.screen.set('loading'); this.loading.set({ stage: 'streets', pct: 40 }); const run = this.stageRun;
       try { const live = () => run === this.stageRun, cast = await tried(() => this.people(), live); if (run !== this.stageRun) return; this.loading.set({ stage: 'streets', pct: 70 }); this.folk.removeFromParent(); const open = await tried(() => alive(sign => this.enter(inside, place.hour, cast, place.cast, look, '', sign)), live); if (run !== this.stageRun) return; if (open) { this.dressed = JSON.stringify(look); this.go(k); this.lines(); return; } } catch (e) { console.warn('room', inside, e); if (run !== this.stageRun) return; this.plain(k, place.at); return; }
-    }
-    if (k === 'create') {
-      const look = this.story.state?.look ?? LOOK; this.closeStage(); this.screen.set('loading'); this.loading.set({ stage: 'streets', pct: 30 }); const run = this.stageRun;
-      try { const cast = await this.people(); if (run !== this.stageRun) return; this.loading.set({ stage: 'streets', pct: 60 }); this.folk.removeFromParent(); this.hour = 19; const open = await this.enter('twobed', 19, cast, [], look, 'look'); if (run !== this.stageRun) return; if (open) { this.scene!.free = this.heroFree; this.dressed = JSON.stringify(look); this.portrait(true); this.go(k); return; } } catch (e) { console.warn('look', e); if (run !== this.stageRun) return; }
     }
     this.s3.scene.add(this.folk); const sc = place, own = sc?.t === 'scene' ? sc.spot : undefined, at = own ?? sc?.at ?? P.karama, look = this.story.state?.look ?? LOOK; this.closeStage(); this.screen.set('loading'); this.loading.set({ stage: 'streets', pct: 20 }); const run = this.stageRun;
     try {
