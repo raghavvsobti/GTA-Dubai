@@ -1,3 +1,4 @@
+import { hyp } from './hyp';
 import { EF, type Dir, type Edge, type SignalController, type Tile } from './types';
 import { angle, laneCentre, type World } from './world';
 import { boxHit } from './vehicle';
@@ -75,7 +76,7 @@ export class Ways {
     const was = this.zo.get(n); if (was !== undefined) return was; const W = this.w, c = this.hub.get(n); if (!c && !this.crosses(n)) { this.zo.set(n, null); return null; }
     const nodes = new Set([n]), todo = [n]; const cx = c?.x ?? 0, cy = c?.y ?? 0, r = c ? c.r * 1.05 + 1 : 0;
     while (todo.length && nodes.size < 16) { const m = todo.pop()!; for (const e of W.nodes.get(m) ?? []) {
-      if (!real(e) || this.sg.has(e.id * 2) || this.sg.has(e.id * 2 + 1)) continue; const o = e.a === m ? e.b : e.a; if (nodes.has(o) || this.zo.get(o)) continue; const q = o === e.a ? 0 : e.x.length - 1, inside = c && Math.hypot(e.x[q] - cx, e.y[q] - cy) < r;
+      if (!real(e) || this.sg.has(e.id * 2) || this.sg.has(e.id * 2 + 1)) continue; const o = e.a === m ? e.b : e.a; if (nodes.has(o) || this.zo.get(o)) continue; const q = o === e.a ? 0 : e.x.length - 1, inside = c && hyp(e.x[q] - cx, e.y[q] - cy) < r;
       if (inside || e.len < 16 && (this.hub.has(o) ? this.hub.get(o) === c : this.crosses(o) || this.loops(o))) { nodes.add(o); todo.push(o); } } }
     let ring = false, best = 99; for (const m of nodes) for (const e of W.nodes.get(m) ?? []) if (real(e)) { if (e.flags & EF.ROUNDABOUT) ring = true; best = Math.min(best, rank(e)); } const z: Zone = { id: ++this.seq, nodes, ring, best }; for (const m of nodes) this.zo.set(m, z); return z;
   }
@@ -110,7 +111,7 @@ export class Ways {
   /** The lane a car reaches on the next road. Sharp turns keep the order of the lanes, all others go on where the lane points. */
   hop(e: Edge, d: Dir, l: number, s: Step): number {
     const k = (key(e, d) * 8 + l) * 1048576 + key(s.edge, s.dir), was = this.hp.get(k); if (was !== undefined) return was; const n = lanesOf(e, d), m = lanesOf(s.edge, s.dir), o = this.succ(e, d); let r = 0;
-    if (Math.abs(s.turn) > .6) r = mapLane(l, n, m, s.turn); else if (o.length > 1 && o[0].edge !== s.edge) r = o[0].turn > s.turn ? Math.max(0, m - 1 - (n - 1 - l)) : Math.min(m - 1, l); else { const q = this.w.at(e, d, e.len, laneCentre(e, d, l)); let b = 1e9; for (let j = 0; j < m; j++) { const o = this.w.at(s.edge, s.dir, 0, laneCentre(s.edge, s.dir, j)), v = Math.hypot(o.x - q.x, o.y - q.y); if (v < b - .01) { b = v; r = j; } } }
+    if (Math.abs(s.turn) > .6) r = mapLane(l, n, m, s.turn); else if (o.length > 1 && o[0].edge !== s.edge) r = o[0].turn > s.turn ? Math.max(0, m - 1 - (n - 1 - l)) : Math.min(m - 1, l); else { const q = this.w.at(e, d, e.len, laneCentre(e, d, l)); let b = 1e9; for (let j = 0; j < m; j++) { const o = this.w.at(s.edge, s.dir, 0, laneCentre(s.edge, s.dir, j)), v = hyp(o.x - q.x, o.y - q.y); if (v < b - .01) { b = v; r = j; } } }
     this.hp.set(k, r); return r;
   }
   /** Metres to the right that line a car up with its lane on the next road. */
@@ -121,7 +122,7 @@ export class Ways {
 
   /** Lanes that come together with this one at the end of the road, outside junctions: they reach the same lane, or run too close to be used side by side. `len` is how far before the end that starts, `first` says that this lane has the right of way. */
   joins(e: Edge, d: Dir, lane: number, s: Step): Join[] {
-    const k = (key(e, d) * 8 + lane) * 1048576 + key(s.edge, s.dir); let l = this.jn.get(k); if (l) return l; l = []; this.jn.set(k, l); const t = this.hop(e, d, lane, s), off = (f: Edge, fd: Dir, j: number) => { const q = this.w.at(f, fd, f.len, laneCentre(f, fd, j)), o = this.w.at(s.edge, s.dir, 0, laneCentre(s.edge, s.dir, t)); return rank(f) * 10 + Math.hypot(q.x - o.x, q.y - o.y) + key(f, fd) % 7 * .001 + j * .0001; }, mine = off(e, d, lane), h = this.w.at(e, d, e.len, 0).h;
+    const k = (key(e, d) * 8 + lane) * 1048576 + key(s.edge, s.dir); let l = this.jn.get(k); if (l) return l; l = []; this.jn.set(k, l); const t = this.hop(e, d, lane, s), off = (f: Edge, fd: Dir, j: number) => { const q = this.w.at(f, fd, f.len, laneCentre(f, fd, j)), o = this.w.at(s.edge, s.dir, 0, laneCentre(s.edge, s.dir, t)); return rank(f) * 10 + hyp(q.x - o.x, q.y - o.y) + key(f, fd) % 7 * .001 + j * .0001; }, mine = off(e, d, lane), h = this.w.at(e, d, e.len, 0).h;
     for (const p of this.pred(s.edge, s.dir)) { if (!real(p.edge) || Math.abs(angle(this.w.at(p.edge, p.dir, p.edge.len, 0).h - h)) > .7) continue; for (let j = 0; j < lanesOf(p.edge, p.dir); j++) {
       const same = p.edge === e && p.dir === d; if (same && (j === lane || !this.moves(e, d).some(m => m.ok[j] && m.hops[0].edge === s.edge && m.hops[0].dir === s.dir))) continue; let goes = false; for (const q of this.succ(p.edge, p.dir)) if (this.hop(p.edge, p.dir, j, q) === t && q.edge === s.edge && q.dir === s.dir) goes = true; if (same) { if (goes) l.push({ edge: e, dir: d, lane: j, len: 20, first: mine < off(e, d, j) }); continue; }
       let len = goes ? 3 : 0; const ps = this.succ(p.edge, p.dir).find(q => q.edge === s.edge && q.dir === s.dir) ?? null, near = (u: number) => Math.max(0, 1 - u / 16), /* the map cuts the road beside into pieces: go on with the piece before it */ prev = this.pred(p.edge, p.dir).find(q => real(q.edge) && q.edge !== e && lanesOf(q.edge, q.dir) === lanesOf(p.edge, p.dir) && Math.abs(angle(this.w.at(q.edge, q.dir, q.edge.len, 0).h - this.w.at(p.edge, p.dir, 0, 0).h)) < .3);
@@ -195,14 +196,14 @@ export class Ways {
   clash(a: Way, b: Way): Clash | null {
     if (a.id > b.id) { const r = this.clash(b, a); return r && { a0: r.b0, a1: r.b1, b0: r.a0, b1: r.a1 }; }
     const k = a.id * 1048576 + b.id, was = this.cl.get(k); if (was !== undefined) return was; let c: Clash | null = null;
-    for (const p of a.rear ? [a, a.rear] : [a]) for (const q of b.rear ? [b, b.rear] : [b]) { const R = Math.hypot(p.len + q.len, a.wid + b.wid) / 2 + .2;
+    for (const p of a.rear ? [a, a.rear] : [a]) for (const q of b.rear ? [b, b.rear] : [b]) { const R = hyp(p.len + q.len, a.wid + b.wid) / 2 + .2;
       for (let i = 0; i < a.n; i++) for (let j = 0; j < b.n; j++) { const dx = p.x[i] - q.x[j], dy = p.y[i] - q.y[j], D = dx * dx + dy * dy; if (D > R * R) { j += Math.max(0, Math.floor(Math.sqrt(D) - R - .5)); continue; } if (c && i >= c.a0 && i <= c.a1 && j >= c.b0 && j <= c.b1) continue; if (boxHit(p.x[i], p.y[i], p.h[i], p.len, a.wid + .15, q.x[j], q.y[j], q.h[j], q.len, b.wid + .15)) c = c ? { a0: Math.min(c.a0, i), a1: Math.max(c.a1, i), b0: Math.min(c.b0, j), b1: Math.max(c.b1, j) } : { a0: i, a1: i, b0: j, b1: j }; } }
     this.cl.set(k, c); return c;
   }
 }
 /** Heading of a body whose front axle is pulled to a point, `ds` metres further on. The path has a corner where two roads meet: the body turns through it towards the new road `to`, and never swings round the other way. */
 export function follow(fx: number, fy: number, rx: number, ry: number, wb: number, h: number, to: number, ds: number): number {
-  const dx = fx - rx, dy = fy - ry, l = Math.hypot(dx, dy), t = Math.atan2(dy, dx), m = .55 * ds, d = angle(t - h); if (l > wb * 2.2) return to; if (Math.abs(d) <= m) return t; const g = angle(to - h); return Math.abs(d) < 1 ? h + Math.sign(d) * m : h + Math.sign(g) * Math.min(m, Math.abs(g));
+  const dx = fx - rx, dy = fy - ry, l = hyp(dx, dy), t = Math.atan2(dy, dx), m = .55 * ds, d = angle(t - h); if (l > wb * 2.2) return to; if (Math.abs(d) <= m) return t; const g = angle(to - h); return Math.abs(d) < 1 ? h + Math.sign(d) * m : h + Math.sign(g) * Math.min(m, Math.abs(g));
 }
 /** Keep the side of the road: right lanes stay right when the lane count changes. */
 export function mapLane(l: number, n: number, m: number, turn: number) { if (n === m) return l; if (turn < -.5) return Math.max(0, m - 1 - (n - 1 - l)); if (turn > .5) return Math.min(m - 1, l); return Math.max(0, Math.min(m - 1, m > n ? l + (l >= n / 2 ? m - n : 0) : Math.round(l * (m - 1) / Math.max(1, n - 1)))); }

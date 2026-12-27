@@ -1,3 +1,4 @@
+import { hyp } from './hyp';
 import { GROUND, groundOf, SAND, sandDrag } from './ground';
 import { halfAt } from './tapers';
 import cars from '../../data/vehicles.json';
@@ -43,7 +44,7 @@ export class Vehicle {
   ax = 0; ay = 0; wheels = [0, 0, 0, 0]; edge: Edge | null = null; paved = true; offWheels = 0; onDeck = false; airborne = false; /** three or four wheels on loose sand, see SAND in ground.ts */ onSand = false; private sandAt = { x: 1e9, y: 1e9, is: false };
   contacts: Contact[] = []; damage = 0; private hold = 0; assists: Assists = { abs: true, tc: true, steer: true };
   constructor(public spec: VehicleSpec, private world: World) {}
-  get speed() { return Math.hypot(this.vx, this.vy); }
+  get speed() { return hyp(this.vx, this.vy); }
   get kmh() { return Math.abs(this.vx) * 3.6; }
 
   place(x: number, y: number, heading: number, z?: number) {
