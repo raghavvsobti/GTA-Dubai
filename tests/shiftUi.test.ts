@@ -24,3 +24,8 @@ describe('the result of a parcel shift', () => {
     const root = await card({ ...SHIFT, pay: 0, goal: { name: 'the studio', left: 1600 } }, { grade: 'Fail', criticalFail: 'Ran a red light', reward: 0 }), head = root.all(e => e.cls().includes(' win-text '))[0]; expect(head.text).toContain('Ran a red light'); expect(head.text).not.toContain('AED 0');
   });
 });
+
+test('a new level names the drives it opens, not the one that has ended', async () => {
+  const api = await createMock('en'), [own, other] = api.missions; own.level = other.level = api.profile.value.level; api.result.set({ ...api.result.value!, id: 'level', grade: 'A', completed: true, story: undefined, track: undefined, mission: own, levelUp: true }); extra.api = api;
+  const news = (await show(h(Results, {}))).all(e => e.cls().includes(' win-new '))[0].text; expect(news).toContain(other.title); expect(news).not.toContain(own.title);
+});

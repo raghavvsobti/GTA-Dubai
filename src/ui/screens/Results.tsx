@@ -32,7 +32,7 @@ interface News { key: string; ic: ComponentChildren; small?: string; text: strin
 /** What a drive brought, the most important first. */
 function useNews(r: JourneyResult): News[] {
   const { api, tr, tx, mission, fmt, lang } = useUi(), { w } = usePlay(), p = useStore(api.profile), view = useStore(api.story.view), lines = useWon(), won = r.story?.passed && view.won?.beat === r.story.beat ? view.won : null, goal = r.story?.passed && view.beat ? say(view.beat.goal, lang, p.name) : '', tip = r.incidents[0] ? tx(r.incidents[0].fix) : r.practice[0] ? tx(r.practice[0]) : '';
-  const opens = r.levelUp ? api.missions.filter(m => m.level === p.level).slice(0, 2) : [], d = r.daily;
+  const opens = r.levelUp ? api.missions.filter(m => m.level === p.level && m.id !== r.mission?.id).slice(0, 2) : [], d = r.daily;
   return [...(won ? lines(won).map(l => ({ key: l.text, ic: <WonIcon ic={l.ic} />, text: l.text })) : []), ...(goal ? [{ key: 'goal', ic: <Icon n="flag" />, small: w('next'), text: goal }] : []), ...(r.levelUp ? [{ key: 'level', ic: <Icon n="star" />, text: tr('r_level_up', { n: fmt.num(p.level) }) }] : []),
     ...(d ? [{ key: 'daily', ic: <Icon n="star" />, small: w('d_result'), text: fmt.num(d.score) + (d.was === null || d.score > d.was ? `, ${w('d_new')}` : '') }] : []), ...opens.map(m => ({ key: m.id, ic: <Icon n="road" />, small: w('r_new'), text: mission(m).title })), ...r.achievements.map(a => ({ key: a, ic: <Icon n="shield" />, small: tr('r_award'), text: tx(a) })),
     ...(r.best?.saved ? [{ key: 'best', ic: <Icon n="check" />, text: w('best_saved') }] : []), ...(tip ? [{ key: 'tip', ic: <Icon n="info" />, small: w('r_tip2'), text: tip, tip: true }] : [])];
