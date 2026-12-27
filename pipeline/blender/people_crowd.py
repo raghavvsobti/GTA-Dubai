@@ -16,7 +16,8 @@ BONES = ['hips', 'spine', 'mid', 'chest', 'neck', 'head', 'clavL', 'armL', 'fore
 BODY, HEAD, HAIR, IRIS = (0, 0, .5, 1), (.5, 0, .5, .625), (.5, .625, .4375, .375), (.9375, .625, .0625, .125)
 SKIN, HAIRY = 7, 6  # parts 0 to 5 are those of REGION in people_make.py
 # clip -> recordings for body a and b, seconds, frames of the picture. Everything but the walk loops while a person stands
-STILL = dict(stand=(('m_idle_neutral_05', 0, 12), ('f_idle_neutral_05', 0, 12), 48), phone=(('m_cell_phone_talk_01', 3, 11), ('m_cell_phone_talk_01', 3, 11), 32), text=(('m_cell_phone_textmessage', 4, 12), ('f_cell_phone_textmessage', 4, 12), 32), look=(('m_idle_neutral_03', 0, 10), ('f_idle_neutral_02', 0, 10), 40))
+STILL = dict(stand=(('m_idle_neutral_05', 0, 12), ('f_idle_neutral_05', 0, 12), 48), phone=(('m_cell_phone_talk_01', 3, 11), ('m_cell_phone_talk_01', 3, 11), 24), text=(('m_cell_phone_textmessage', 4, 12), ('f_cell_phone_textmessage', 4, 12), 24), look=(('m_idle_neutral_03', 0, 10), ('f_idle_neutral_02', 0, 10), 40),
+             talk=(('m_gestic_talk_neutral_02', 0, 10), ('f_gestic_talk_neutral_02', 0, 10), 36), listen=(('m_gestic_listen_neutral_02', 9, 19), ('f_gestic_listen_neutral_01', 0, 10), 24), sit=(('m_sit_chair_idle_neutral_01', 0, 8), ('f_sit_chair_idle_neutral_01', 0, 8), 12))
 STEPS = 32
 
 
@@ -33,6 +34,13 @@ def phone(body):
     """A phone in the right hand. The shader folds it to a point while nobody holds one."""
     x, y, z = hand(body).T; F = np.column_stack([[x[0], -x[1], -x[2]], [-y[0], y[1], y[2]], [-z[0], z[1], z[2]]]); c, s = np.cos(-.42), np.sin(-.42); B = np.array([[i, j, k] for i in (-1, 1) for j in (-1, 1) for k in (-1, 1)], float) * [.45, 7.4, 3.6]; B = B @ np.array([[1, 0, 0], [0, c, s], [0, -s, c]]) + [2.6, -8.2, .8]
     Q = np.array([[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]]); V = bones(body)['handR'][1] + (B @ F.T)[Q].reshape(-1, 3); T = np.array([[4 * i, 4 * i + a, 4 * i + a + 1] for i in range(6) for a in (1, 2)]); N = np.repeat(np.cross(V[1::4] - V[0::4], V[2::4] - V[0::4]), 4, 0); return V, T, N / np.linalg.norm(N, axis=1, keepdims=True)
+
+
+def bag(body):
+    """A paper bag from a shop in the left hand, with two handles. It hangs along the fingers. The shader folds it too."""
+    x, y, z = hand(body).T; F = np.column_stack([x, y, z]); at = bones(body)['handL'][1]; Q = np.array([[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]]); V = []
+    for (a, b, c), (u, v, w) in ((((0, -36, 0), (5, 15, 13)),) + tuple((((g * 3.2, -15, k * 5), (.25, 6.5, .35)) for g in (-1, 1) for k in (-1, 1))) + tuple((((g * 3.2, -8.8, 0), (.25, .35, 5.3)) for g in (-1, 1)))): B = np.array([[i, j, k] for i in (-1, 1) for j in (-1, 1) for k in (-1, 1)], float) * [u, v, w] + [a, b, c]; V.append(at + (B @ F.T)[Q].reshape(-1, 3))
+    V = np.vstack(V); T = np.array([[4 * i, 4 * i + a, 4 * i + a + 1] for i in range(len(V) // 4) for a in (1, 2)]); N = np.repeat(np.cross(V[1::4] - V[0::4], V[2::4] - V[0::4]), 4, 0); return V, T, N / np.linalg.norm(N, axis=1, keepdims=True)
 
 
 def tint(tmp, name, uv):
@@ -71,8 +79,9 @@ def person(tmp, root, H, B, cast, regions, head_zones, bust, joined, short):
     for q, uv, k, l in out: V.append(q.V); T.append(q.T + o0); N.append(q.N); U.append(uv); W.append(few(q.W, a.body)); o0 += len(q.V); X.append(np.column_stack([np.full(len(q.V), k), np.full(len(q.V), l)])); t = np.clip((SEAT[a.body][1] - 7 - q.V[:, 1:2]) / 5, 0, 1); S.append(np.tile(own if k == 0 else one, (len(q.V), 1)) if k != SKIN else 1 + (low - 1) * t)
     e = eye(a.body, 8)
     for s in 'LR': c = bones(a.body)['eye' + s][1]; v = e[0] + c; V.append(v); T.append(e[1] + o0); N.append(e[2]); U.append(place(np.column_stack([e[3][:, 0], 1 - e[3][:, 1]]), IRIS)); w = np.zeros((len(v), len(BONES))); w[:, BONES.index('head')] = 1; W.append(w); X.append(np.tile([5, .5], (len(v), 1))); S.append(np.ones((len(v), 3))); o0 += len(v)
-    pv, pt, pn = phone(a.body); w = np.zeros((24, len(BONES))); w[:, BONES.index('handR')] = 1; V.append(pv); T.append(pt + o0); N.append(pn); U.append(np.tile([.97, .9], (24, 1))); W.append(w); X.append(np.tile([5, .5], (24, 1))); S.append(np.ones((24, 3)))
-    V, T, N, U, W, X, S = map(np.vstack, (V, T, N, U, W, X, S)); ao = sky(V, T, N, (V[:o0], T[:-12]), 24); ao[o0:] = 1; P = np.zeros(len(V)); P[o0:] = 1
+    o1 = o0
+    for (pv, pt, pn), k in ((phone(a.body), 'handR'), (bag(a.body), 'handL')): n = len(pv); w = np.zeros((n, len(BONES))); w[:, BONES.index(k)] = 1; V.append(pv); T.append(pt + o1); N.append(pn); U.append(np.tile([.97, .9], (n, 1))); W.append(w); X.append(np.tile([5, .5], (n, 1))); S.append(np.ones((n, 3))); o1 += n
+    V, T, N, U, W, X, S = map(np.vstack, (V, T, N, U, W, X, S)); ao = sky(V, T, N, (V[:o0], T[(T < o0).all(1)]), 24); ao[o0:] = 1; P = np.zeros(len(V)); P[o0:] = 1; P[o0 + 24:] = .5
     T = T[~((X[T, 0] == SKIN).all(1) & (ao[T].max(1) < .16))]  # the inside of the mouth
     return a.body, V, T, N, U, W, X, S, ao, P
 

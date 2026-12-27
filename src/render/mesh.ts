@@ -70,6 +70,9 @@ class HeightField {
   }
 }
 
+/** Height of the drawn pavement of a tile, and of its rounded road corners. */
+export const kerbTop = (t: Tile) => { const H = new HeightField(t); return (x: number, y: number, corner: boolean) => H.at(x, y) + (corner ? .012 : KERB); };
+
 interface Station { x: number; y: number; o: number; s: number; tx: number; ty: number; k: number }
 /** Even stations with mitred normals. */
 function stations(e: Edge, t: Tile, step: number): Station[] {

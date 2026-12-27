@@ -2,7 +2,8 @@ import { besideKeys, clearRoads, decodeTile, gunzip, reaching } from '../core/ti
 import { openHouses } from '../core/passages';
 import type { Edge, Tile } from '../core/types';
 import { taperTile, type Tapers } from '../core/tapers';
-import { buildTile, paintSplat, type Geo } from './mesh';
+import { packPavement } from '../core/pavement';
+import { buildTile, kerbTop, paintSplat, type Geo } from './mesh';
 import { layoutStreet } from './streetLayout';
 
 /** Satellite picture of the tile, 128 by 256: surface colour above, greenery below. Null when the browser has no canvas in workers or the file cannot be read. */
@@ -35,7 +36,7 @@ self.onmessage = async (ev: MessageEvent<{ id: number; url: string; city: string
     [mesh.ground, mesh.water, mesh.road, mesh.walk, mesh.wall, mesh.decal, ...mesh.buildings].forEach(add); if (mesh.splat) tr.push(mesh.splat); for (const c of mesh.balconies) tr.push(c.m.buffer as ArrayBuffer, c.c.buffer as ArrayBuffer, c.t.buffer as ArrayBuffer);
     for (const q of [tile.street.cars, tile.street.bays, tile.street.items]) tr.push(q.d.buffer as ArrayBuffer, q.at.buffer as ArrayBuffer, q.off.buffer as ArrayBuffer); tr.push(tile.street.lawn.buffer as ArrayBuffer); if (tile.street.plots) tr.push(tile.street.plots.fence.buffer as ArrayBuffer, tile.street.plots.tracks.buffer as ArrayBuffer);
     // Polygons are already meshed. Send only what the simulation reads.
-    const lean = { ...tile, fillets: [], sidewalks: [], medians: [], ground: [], patch: [], parts: [] };
+    const pave = packPavement(tile.sidewalks, tile.fillets, kerbTop(tile)), lean = { ...tile, fillets: [], sidewalks: [], medians: [], ground: [], patch: [], parts: [], pave }; tr.push(pave.d.buffer as ArrayBuffer, pave.z.buffer as ArrayBuffer, pave.ring.buffer as ArrayBuffer, pave.shape.buffer as ArrayBuffer);
     (self as any).postMessage({ id, tile: lean, mesh, ms: performance.now() - t0 }, tr);
   } catch (e) { (self as any).postMessage({ id, error: String(e) }); }
 };
