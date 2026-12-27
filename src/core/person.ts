@@ -4,8 +4,8 @@ import { SOLID_N } from './solids';
 import type { World } from './world';
 
 export const FOOT = {
-  /** half the width of the shoulders */ body: .28, tall: 1.8, /** a kerb or a step, up and down */ step: .32, walk: 1.4, run: 4.5, /** m/s², starting and stopping */ start: 5, stop: 7.5,
-  /** radians a second on the spot, at a walk and at a run */ spin: 6.5, bend: 5, lean: 3.6, /** things lower than this are stepped over */ low: .2,
+  /** half the width of the shoulders */ body: .28, tall: 1.8, /** a kerb or a step, up and down */ step: .32, walk: 1.5, /** who walks on and on goes a little faster */ brisk: 2, jog: 3.5, run: 6, /** seconds until the fast walk and until the run */ warm: 4, up: .9, /** m/s², starting and stopping. A stop from a run is harder. */ start: 4.2, stop: 6,
+  /** radians a second on the spot, at a walk and at a run */ spin: 5, bend: 3.8, lean: 2.6, /** things lower than this are stepped over */ low: .2,
 } as const;
 /** x, y = where to, in the axes of the map; the length is how far the stick is pushed, 0 to 1. */
 export interface Wish { x: number; y: number; run: boolean }
@@ -19,7 +19,7 @@ export const danger = (v: number) => Math.abs(v) < .8 ? 0 : 1 + Math.abs(v) * .5
 
 export class Person {
   x = 0; y = 0; z = 0; h = 0; /** m/s, as the feet go */ v = 0; /** radians a second */ turn = 0; /** metres walked since the start */ way = 0; foot: Foot = footing();
-  /** seconds since the last step back in front of a car */ shy = 99; /** a car that is too near to step in front of it, for the note on the screen */ held = 0;
+  /** seconds since the last step back in front of a car */ shy = 99; /** a car that is too near to step in front of it, for the note on the screen */ held = 0; /** seconds at a walk and at a run */ private long = 0; private fast = 0;
   private f = footing(); private along: number | null = null; private p = { x: 0, y: 0 };
   readonly ground: Footing;
   constructor(readonly w: World) { this.ground = new Footing(w); }
@@ -70,10 +70,15 @@ export class Person {
     const f = this.ground.at(this.x, this.y, this.z, this.f); if (Math.abs(f.z - this.z) > .001) { this.z = f.z; this.foot.z = f.z; } if (!this.solid(this.x, this.y, this.z)) return;
     for (let r = .3; r < 14; r += r < 2 ? .25 : .6) for (let k = 0, n = Math.ceil(r * 8); k < n; k++) { const a = k / n * Math.PI * 2, x = this.x + Math.cos(a) * r, y = this.y + Math.sin(a) * r; if (this.free(x, y, this.z, bodies)) { this.place(x, y, this.z, this.h); return; } }
   }
+  /** Walk, fast walk, jog, run: a light push of the stick is slower, and a run begins as a jog. */
+  private pace(dt: number, go: boolean, run: boolean, push: number): number {
+    const F = FOOT; this.long = go && !run && push > .9 ? this.long + dt : 0; this.fast = go && run ? this.fast + dt : 0; if (!go) return 0;
+    if (run) return push < .75 || this.fast < F.up ? F.brisk + (F.jog - F.brisk) * Math.max(.4, Math.min(1, push / .75)) : F.run; return this.long > F.warm ? F.brisk : F.walk * Math.max(.45, Math.min(1, push / .9));
+  }
   /** One step of time. bodies = cars near by, people = the ones on the pavement, who are pushed softly. */
   step(dt: number, wish: Wish, bodies: readonly Body[] = [], people: readonly Round[] = []) {
     dt = Math.min(dt, .1); const F = FOOT, push = Math.min(1, Math.hypot(wish.x, wish.y)), go = push > .06; this.shy += dt; this.held = Math.max(0, this.held - dt);
-    this.settle(bodies); let want = go ? Math.atan2(wish.y, wish.x) : this.h, top = go ? wish.run ? F.walk + (F.run - F.walk) * Math.max(.4, push) : F.walk * Math.max(.45, push) : 0;
+    this.settle(bodies); let want = go ? Math.atan2(wish.y, wish.x) : this.h, top = this.pace(dt, go, wish.run, push);
     // Along a wall the body looks where it goes.
     if (go && this.along !== null && Math.abs(angle(this.along - want)) < 1.35) want = this.along;
     // A car that cannot stop any more: out of its way first, at a run.
@@ -81,7 +86,7 @@ export class Person {
     if (flee > 0) { this.shy = 0; this.held = 1.2; const l = Math.min(flee, 3.4 * dt), x = this.x, y = this.y; this.move(fx * l, fy * l, bodies); if (Math.hypot(this.x - x, this.y - y) < l * .3) this.move(-fx * l, -fy * l, bodies); this.v = Math.max(0, this.v - 12 * dt); this.way += l; this.along = null; return; }
     const d = angle(want - this.h), rate = this.v < .4 ? F.spin : this.v < 2 ? F.bend : F.bend + (F.lean - F.bend) * Math.min(1, (this.v - 2) / 2), t = go ? Math.max(-rate, Math.min(rate, d * 9)) : 0; this.turn += (t - this.turn) * Math.min(1, dt * 14); let da = this.turn * dt; if (go && Math.abs(da) > Math.abs(d) && da * d > 0) da = d; this.h = angle(this.h + da);
     // Who faces the other way turns first and then goes.
-    const face = Math.max(0, Math.cos(d)); top *= Math.abs(d) > 1.9 && this.v < 1 ? 0 : .25 + .75 * face; const dv = top - this.v; this.v += Math.max(-F.stop * dt, Math.min(F.start * dt, dv)); if (this.v < .02 && !top) this.v = 0;
+    const face = Math.max(0, Math.cos(d)); top *= Math.abs(d) > 1.9 && this.v < 1 ? 0 : .25 + .75 * face; const dv = top - this.v; this.v += Math.max(-(F.stop + this.v * .95) * dt, Math.min(F.start * dt, dv)); if (this.v < .02 && !top) this.v = 0;
     let l = this.v * dt, dx = Math.cos(this.h) * l, dy = Math.sin(this.h) * l;
     // Nobody steps in front of a car that is too near.
     if (l > 0) for (const b of bodies) if (Person.risk(b, this.x + dx + Math.cos(this.h) * .25, this.y + dy + Math.sin(this.h) * .25, this.z, .25)) { this.held = 1.2; this.v = Math.max(0, this.v - 14 * dt); l = 0; break; }

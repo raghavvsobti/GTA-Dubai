@@ -1,6 +1,8 @@
 /** The player gets out of the car, walks and runs, and gets in again. Knows no rules and no mode: the host says when it is allowed, so Explore and the story can both use it. */
+import { Vector3 } from 'three';
+import { Approach } from '../../core/approach';
 import type { Block } from '../../core/arm';
-import { exitAt, REACH, reach } from '../../core/door';
+import { BESIDE, exitAt, REACH, reach } from '../../core/door';
 import { MODELS } from '../../core/models';
 import { FOOT, Person, type Body } from '../../core/person';
 import { EF } from '../../core/types';
@@ -38,6 +40,7 @@ const FAR = 26;
 export class OnFoot implements FootApi {
   private down = new Down(); person: Person | null = null; cam: FootCamera | null = null; figure: FootFigure | null = null; private d: Drive | null = null; private fresh = true; private run0 = 0; private touch = { x: 0, y: 0, run: false }; private acc = 0; private pend: FootTrip | null = null; private hudT = 0; private sightT = 0; private saveT = 0; private stillT = 0;
   private greetT = 12; private lastHello = -1; private talk: { q: Ped; t: number } | null = null; private warned = false; private warm = false; private helped = false; private wish = { x: 0, y: 0, run: false }; private loading: Promise<void> | null = null; private ind: Drive['ind'] = 'off';
+  /** on the way to the door */ private to: Approach | null = null;
   constructor(private h: FootHost) { h.hud.foot = this.hud; }
   readonly hud: FootHud = { on: false, can: false, near: false, run: false, dist: 0, carX: 0, carY: 0, carH: 0, sight: null, hello: '', held: false };
   get on() { return !!this.d; }
@@ -59,12 +62,13 @@ export class OnFoot implements FootApi {
   private begin(d: Drive, x: number, y: number, z: number, h: number, yaw: number) {
     const c = d.car, w = this.h.scene().world, p = this.person?.w === w ? this.person : this.person = new Person(w); this.d = d; c.vx = c.vy = c.yaw = 0; c.steer = 0; this.ind = d.ind === 'hazard' ? 'hazard' : 'off'; d.ind = 'hazard'; p.place(x, y, z, h); this.cam ??= new FootCamera(this.h.scene()); this.cam.reset(yaw); this.fresh = true; this.hud.on = true; this.hud.hello = ''; this.hud.sight = null; this.greetT = 9; this.stillT = 0; this.h.input().release(); this.touch = { x: 0, y: 0, run: false }; this.h.hud.nav = null; this.h.hud.signal = null; this.h.blink(); this.h.quiet(); this.load(); this.h.save();
   }
-  getIn(): boolean {
+  getIn(force = false): boolean {
     const d = this.d, p = this.person; if (!d || !p) return false; const c = this.own(d), l = reach(p, c); if (l > REACH || Math.abs(c.z - p.z) > 2) { this.say('away', 5, { n: Math.round(l) }); return false; }
+    if (l > BESIDE && !force) { if (this.to) return true; const q = exitAt(p, c, this.cars(d, c.x, c.y, 90)); if (typeof q === 'string') { this.say(q, 5); return false; } this.to = new Approach(p, c, q); this.talk = null; this.hud.hello = ''; return true; }
     this.stop(); d.ind = this.ind === 'hazard' ? 'hazard' : 'off'; this.h.input().release(); this.h.blink(); this.h.back(); this.h.save(); return true;
   }
   /** Ends the walk without the car, for example when the drive is over. */
-  stop() { const d = this.d; this.d = null; this.pend = null; this.talk = null; this.hud.on = this.hud.near = this.hud.can = this.hud.run = this.hud.held = false; this.hud.sight = null; this.hud.hello = ''; if (d) { d.traffic.eye = null; d.traffic.guests.update(this.h.scene().world, null); } this.figure?.dispose(); this.figure = null; this.h.out(false); this.run0++; this.loading = null; }
+  stop() { this.leave(); const d = this.d; this.d = null; this.pend = null; this.talk = null; this.hud.on = this.hud.near = this.hud.can = this.hud.run = this.hud.held = false; this.hud.sight = null; this.hud.hello = ''; if (d) { d.traffic.eye = null; d.traffic.guests.update(this.h.scene().world, null); } this.figure?.dispose(); this.figure = null; this.h.out(false); this.run0++; this.loading = null; }
   /** The drive is gone: so is the walk. */
   check() { if (this.d && (this.d !== this.h.drive() || this.d.done)) this.stop(); }
   bring() {
@@ -77,6 +81,15 @@ export class OnFoot implements FootApi {
       } }
     }
     if (!best) { this.say('noroad', 5); return; } const c = d.car; w.parked.keepClear(best.x, best.y, 9); c.place(best.x, best.y, best.h, best.z); if (c.power === 0) c.damage = 0; /* the burnt one is replaced */ d.locate(); d.ind = 'hazard'; this.say('brought', 6, { n: Math.round(Math.hypot(c.x - p.x, c.y - p.y)) }); this.h.save();
+  }
+
+  /** The stick is stronger than the way to the door. */
+  private leave() { if (!this.to) return; this.figure?.f.reach('L', null); this.figure?.f.reach('R', null); this.to = null; }
+  /** Walks to the door, puts a hand on it and gets in. true = you sit in the car. */
+  private walkIn(dt: number, p: Person): boolean {
+    const a = this.to; if (!a) return false; if (Math.hypot(this.wish.x, this.wish.y) > .2) { this.leave(); return false; } const r = a.step(p, dt); if (r === 'lost') { this.leave(); if (reach(p, a.c) <= BESIDE) return this.getIn(true); this.say('away', 5, { n: Math.round(reach(p, a.c)) }); return false; } if (r === 'in') return this.getIn(true); Object.assign(this.wish, a.wish);
+    if (a.state === 'open' && this.figure && a.to.side) { const q = a.handle(), S = this.h.scene(), v = () => new Vector3(), at = (x: number, y: number, z: number) => { const o = v(); S.p(x, y, z, o); return o; }, o = at(p.x, p.y, p.z), dir = (x: number, y: number, z: number) => at(p.x + x, p.y + y, p.z + z).sub(o), c = Math.cos(p.h), s = Math.sin(p.h); this.figure.f.reach(q.hand, { to: at(q.x, q.y, a.c.z + .98), fingers: dir(c * .8, s * .8, .25), palm: dir(c * .25, s * .25, -1) }); }
+    return false;
   }
 
   // Controls ---------------------------------------------------------------------------------------------------------
@@ -101,7 +114,7 @@ export class OnFoot implements FootApi {
   step(dt: number): boolean {
     this.check(); const d = this.d, p = this.person; if (!d || !p) { this.wait(dt); return false; } const S = this.h.scene(), at = this.pend ?? p; if (!S.ready(at.x, at.y, 60)) { this.say('loading', 1); return true; }
     if (this.pend) { const q = this.pend; this.pend = null; p.place(q.x, q.y, q.z, q.h); this.fresh = true; }
-    this.read(); this.h.world(d, dt); const own = this.own(d), bodies = [...this.cars(d, p.x, p.y, 95), own], peds: Ped[] = []; for (const q of d.traffic.peds) if (!q.seat && Math.abs(q.x - p.x) < 7 && Math.abs(q.y - p.y) < 7) peds.push(q);
+    this.read(); if (this.walkIn(dt, p)) return false; this.h.world(d, dt); const own = this.own(d), bodies = [...this.cars(d, p.x, p.y, 95), own], peds: Ped[] = []; for (const q of d.traffic.peds) if (!q.seat && Math.abs(q.x - p.x) < 7 && Math.abs(q.y - p.y) < 7) peds.push(q);
     if (!this.down.step(p, dt, bodies)) for (let left = Math.min(dt, .1); left > 1e-5; left -= 1 / 30) p.step(Math.min(left, 1 / 30), this.wish, bodies, peds);
     d.car.vx = d.car.vy = d.car.yaw = 0; for (this.acc = Math.min(.1, this.acc + dt); this.acc >= SIM; this.acc -= SIM) { const T = d.traffic; T.eye = { x: p.x, y: p.y, h: this.cam!.yaw }; T.guests.update(S.world, { x: p.x, y: p.y, z: p.z, h: p.h, v: p.v }); d.t += SIM; T.step(SIM, d.player()); }
     this.h.visit(dt, p, this.cam!.yaw); this.meet(dt, d, p, peds); if ((this.saveT -= dt) < 0) { this.saveT = 4; this.h.save(); } this.fill(dt, d, p, own); return true;

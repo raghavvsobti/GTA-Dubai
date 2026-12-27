@@ -18,8 +18,8 @@ No figure shows a real person. The pipeline removes badges, brands and word mark
 | `public/assets/models/cast/512`, `1024`, `2048`, `4096` | the large pictures. The faces of the main people have 4096 pixels |
 | `src/render/castFiles.json` | sizes, skin tones and mean colours of all pieces |
 | `public/assets/models/outings_clips.bin` | dances and other motions of the outings |
-| `public/assets/models/foot_clips.bin` | walk, run, sprint and turn of the player on foot, with the metres of each step, from `foot_clips.py` |
-| `public/assets/models/walkers/` | 24 people for the streets: meshes, pictures in two sizes, steps |
+| `public/assets/models/foot_clips.bin` | five gaits of the player on foot from a stroll to a fast run and a look around, with the metres of each step, from `foot_clips.py` |
+| `public/assets/models/walkers/` | 24 people for the streets: meshes, pictures in two sizes, steps. `gaits.bin` has seven more ways to walk for each body, from `people_gaits.py`: at ease, old, in a hurry, on the phone, typing, with a bag, in a gown |
 | `src/render/walkers.json` | head and body of each of them, and the rows of their clips |
 
 The tiers are `high`, `medium` and `low`. The game loads a piece when a scene needs it. A player who drives without the story never downloads the cast.
@@ -73,6 +73,7 @@ Phone, clipboard, pen, suitcase and chair are simple shapes in `cast.ts`.
 
 - Each figure has three levels: 3,400 triangles up to 24 m, 1,200 up to 62 m, 510 beyond. Head and body are made simpler apart, so the head keeps its shape. Weak devices leave out the first level.
 - The table `WEAR` holds the colours of the clothes, `MIX` says how often a figure comes and how brown its skin may be.
+- `wayOf` in `src/render/models/gaits.ts` says how somebody walks: with what the hands hold, in a gown, at that age and in that hurry. Everybody starts at an own place in the step.
 - The files are loaded when the first people are near, not at the start of the game.
 - `src/core/strollers.ts` moves the people in the covered lanes of the souks. They stop at the windows.
 
