@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { cutMesh, type CutFile } from '../../core/cuts';
+import { packed } from '../../core/paths';
 import { gunzip } from '../../core/tile';
 
 /** The openings for roads in the drawn landmark models, from public/world/cuts.json.gz. Its walls and ceilings are of stone. */
 let file: Promise<CutFile['cuts']> | null = null;
-const cuts = () => file ??= (async () => { const base = (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? './', r = await fetch(`${base}world/cuts.json.gz`); if (!r.ok) throw new Error(`cuts.json.gz ${r.status}`); return (JSON.parse(new TextDecoder().decode(await gunzip(await r.arrayBuffer()))) as CutFile).cuts; })().catch(e => { console.warn('[cuts]', e); file = null; return {} as CutFile['cuts']; });
+const cuts = () => file ??= (async () => { const base = (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? './', r = await fetch(`${base}world/${packed('cuts.json.gz')}`); if (!r.ok) throw new Error(`cuts.json.gz ${r.status}`); return (JSON.parse(new TextDecoder().decode(await gunzip(await r.arrayBuffer()))) as CutFile).cuts; })().catch(e => { console.warn('[cuts]', e); file = null; return {} as CutFile['cuts']; });
 const STONE = [.42, .38, .32], PANELS = 12;
 
 export async function openRoads(id: string, geos: THREE.BufferGeometry[]): Promise<THREE.BufferGeometry[]> {
