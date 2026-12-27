@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Action } from '../../game/api';
 import { onFrame, useHud, useUi } from '../ctx';
 import { Icon, type IconName } from '../icons';
+import { TiltOffer, TiltSensor, useMotion } from './motion';
 import { Gears } from './Reverse';
 import type { Key } from '../i18n';
 
@@ -9,8 +10,8 @@ import type { Key } from '../i18n';
 const LOCK = 135;
 
 /** Sends a held button to the game. Works with several fingers at once. */
-function Hold({ a, label, children, cls = '' }: { a: Action; label: Key; children: preact.ComponentChildren; cls?: string }) {
-  const { api, tr } = useUi(), [down, set] = useState(false), send = (v: boolean) => { set(v); api.action(a, v); };
+export function Hold({ a, label, children, cls = '' }: { a: Action; label: Key; children: preact.ComponentChildren; cls?: string }) {
+  const { api, tr } = useUi(), [down, set] = useState(false), held = useRef(false), send = (v: boolean) => { held.current = v; set(v); api.action(a, v); }; useEffect(() => () => { if (held.current) api.action(a, false); }, [a]);
   return <button class={`touch-btn ${cls}`} data-down={down} aria-label={tr(label)} onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); send(true); }} onPointerUp={() => send(false)} onPointerCancel={() => send(false)} onContextMenu={e => e.preventDefault()}>{children}</button>;
 }
 
@@ -36,23 +37,12 @@ function Wheel() {
   </div>;
 }
 
-/** iOS asks for permission before a page may read motion, so tilt needs one tap there. */
-function Tilt() {
-  const { api, tr, settings } = useUi(), motion = window.DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> } | undefined, [ok, setOk] = useState(!motion?.requestPermission);
-  useEffect(() => {
-    if (!ok) return;
-    const read = (e: DeviceOrientationEvent) => { const flip = (screen.orientation?.angle ?? 90) === 270 ? -1 : 1, v = (e.beta ?? 0) * flip / settings.tiltRange, dead = settings.steerDeadzone; api.touch({ steer: Math.abs(v) < dead ? 0 : Math.max(-1, Math.min(1, v)) }); };
-    addEventListener('deviceorientation', read); return () => { removeEventListener('deviceorientation', read); api.touch({ steer: 0 }); };
-  }, [ok, settings.tiltRange, settings.steerDeadzone]);
-  return ok ? null : <button class="btn btn-go" onClick={() => void motion?.requestPermission?.().then(r => setOk(r === 'granted'))}><span>{tr('tilt_allow')}</span></button>;
-}
-
 export function Touch() {
-  const { settings } = useUi(), manual = useHud(h => h.manual), yard = useHud(h => !!h.yard), layout = settings.input === 'tilt' ? 'tilt' : settings.touchLayout;
+  const { settings } = useUi(), manual = useHud(h => h.manual), yard = useHud(h => !!h.yard), { layout, offer, allow, listen } = useMotion();
   const small = (a: Action, n: IconName) => <Hold a={a} label={`act_${a}`}><Icon n={n} size={24} /></Hold>;
   return <div class="touch" dir="ltr" style={{ '--ts': settings.touchScale / settings.textScale }}>
     <div class="touch-steer">
-      {layout === 'wheel' ? <Wheel /> : layout === 'buttons' ? <div class="steer-btns"><Hold a="left" label="act_left" cls="big"><Icon n="back" size={36} /></Hold><Hold a="right" label="act_right" cls="big"><Icon n="chevron" size={36} /></Hold></div> : <Tilt />}
+      {layout === 'wheel' ? <Wheel /> : layout === 'buttons' ? <div class="steer-btns"><Hold a="left" label="act_left" cls="big"><Icon n="back" size={36} /></Hold><Hold a="right" label="act_right" cls="big"><Icon n="chevron" size={36} /></Hold></div> : <TiltSensor listen={listen} />}{offer && <TiltOffer allow={allow} />}
       <div class="touch-ind"><Hold a="indicatorLeft" label="act_indicatorLeft"><svg viewBox="0 0 20 20" width="24" height="24"><path d="M1 10L10 2v5h9v6h-9v5z" fill="currentColor" /></svg></Hold><Hold a="indicatorRight" label="act_indicatorRight"><svg viewBox="0 0 20 20" width="24" height="24"><path d="M19 10L10 2v5H1v6h9v5z" fill="currentColor" /></svg></Hold></div>
     </div>
     <div class="touch-side">{small('handbrake', 'handbrake')}{small('lights', 'low')}{small('horn', 'horn')}{small('seatbelt', 'belt')}{yard && <Hold a="mirrorRight" label="act_mirrorRight"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 17h4l2-3M7 6h12a2 2 0 0 1 2 2v5a3 3 0 0 1-3 3h-7a4 4 0 0 1-4-4z" /></svg></Hold>}</div>

@@ -109,6 +109,7 @@ export interface Settings {
   lang: Lang; voice: boolean; /** the voice of the device reads what has no recorded clip. Off: such a text stays on the screen only */ deviceVoice: boolean; volume: number; /** volume of the radio */ music: number; radio: Station; /** show the car of your best drive */ ghost: boolean; /** the coloured line on the circuit */ trackLine: boolean; units: 'kmh'; quality: Quality; /** lines of the picture: as many as the frame rate allows, a fixed number, or every pixel of the screen */ resolution: Resolution; fpsCap: 0 | 30 | 60; textScale: number; colourblind: boolean; reduceMotion: boolean; highContrast: boolean;
   camera: CameraMode; transmission: 'auto' | 'manual'; /** the brake held at a standstill selects R */ holdReverse: boolean; /** parking sensors: beeps and picture, picture only, off */ sensors: 'sound' | 'picture' | 'off'; /** the right mirror shows the rear wheel while you reverse */ mirrorDip: boolean; /** the hint about reversing was shown */ reverseHint: boolean; input: InputKind | 'auto'; steerSensitivity: number; steerDeadzone: number; tiltRange: number; touchLayout: 'wheel' | 'buttons' | 'tilt'; touchSwap: boolean; touchScale: number;
   keys: Record<Action, string[]>; density: Density; /** auto = it changes by itself */ weather: Weather | 'auto'; /** the hour that stays when time does not move on */ time: number; /** day and night follow the world clock */ timeFlow: boolean; /** settings since the world clock */ skyV: 1; coach: 'full' | 'errors' | 'off'; minimap: 'north' | 'heading'; assists: { abs: boolean; tc: boolean; steer: boolean };
+  /** phone: little on the screen, or every key */ touchScreen: 'clean' | 'all'; /** touchLayout was never chosen by hand, so a phone may take tilt */ touchAuto: boolean; vibrate: boolean; /** an iPhone was offered tilt once */ tiltAsked: boolean;
 }
 export type Action = 'throttle' | 'brake' | 'left' | 'right' | 'handbrake' | 'indicatorLeft' | 'indicatorRight' | 'hazard' | 'lights' | 'highBeam' | 'wipers' | 'horn' | 'camera' | 'lookBack' | 'mirrorLeft' | 'mirrorRight' | 'gearUp' | 'gearDown' | 'gearP' | 'gearR' | 'gearN' | 'gearD' | 'seatbelt' | 'pause' | 'map' | 'reset' | 'radioPrev' | 'radioNext' | 'zoomIn' | 'zoomOut' | 'door' | 'run';
 
@@ -172,7 +173,7 @@ export interface GameApi {
   /** Next camera angle in the replay. */
   replayView(): void;
   action(a: Action, down: boolean): void;
-  touch(v: { steer?: number; throttle?: number; brake?: number }): void;
+  touch(v: { steer?: number; throttle?: number; brake?: number; /** from the motion sensor, its dead zone already taken out */ tilt?: number }): void;
   setCamera(c: CameraMode): void;
   /** Show a real 3D car behind a see-through part of the screen (garage, showroom, menu). null hides it. cx, cy = centre of the clear area, 0..1 of the window; w, h = its size, the whole car stands inside it. */
   stage(spec: string | null, colour?: string, cx?: number, cy?: number, w?: number, h?: number): void;

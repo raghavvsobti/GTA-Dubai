@@ -14,13 +14,16 @@ import { Minimap } from './Minimap';
 import { Gears, RearPanel } from './Reverse';
 import { usePlay } from '../play/use';
 import { RadioKey, RadioTalk } from './Radio';
+import { Clean, useClean } from './Clean';
+import { useComfort } from './comfort';
 import { Touch } from './Touch';
 
 const CAMERAS: CameraMode[] = ['cockpit', 'chase', 'bonnet', 'bumper', 'top'];
 
 export function Hud() {
   const { api, tr, input, settings } = useUi(), touch = input === 'touch' || input === 'tilt', ride = useHud(h => h.ride), yard = useHud(h => !!h.yard), over = useHud(h => !!h.yard?.result), rear = useHud(h => !!h.rear?.picture || !!h.rear?.zones), lap = useHud(h => !!h.track), free = useHud(h => !!h.explore);
-  const pads = touch && !ride && !over;
+  const pads = touch && !ride && !over, clean = useClean(); useComfort(touch);
+  if (clean && pads && !yard) return <Clean Call={Call} Photo={PhotoKey} Sand={SandStop} Parking={Parking} Signal={Signal} Held={Held} />;
   return <main class={`hud ${touch ? 'hud-touch' : ''} ${pads ? 'hud-pads' : ''} ${settings.touchSwap ? 'hud-swap' : ''} ${yard ? 'hud-yard' : ''}`}>
     {!over && <Orbit cls="hud-look" />}
     <div class="hud-ahead">{yard ? <Yard /> : !rear && (lap ? <BendSign /> : <Gantry />)}<RearPanel /><Parking /><Voice /><Held /></div>{!pads && <Call />}

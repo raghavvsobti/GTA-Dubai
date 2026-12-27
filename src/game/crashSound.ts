@@ -27,10 +27,10 @@ export class Scrape {
     const t = this.c!.currentTime; this.g.gain.setTargetAtTime(level * (.7 + Math.random() * .6), t, .03); this.f.frequency.setTargetAtTime((what === 'metal' ? 2300 : 750) + v * 40 + Math.random() * 300, t, .03); this.f.Q.value = what === 'metal' ? 5 : 1.2;
   }
 }
-/** Phones and gamepads shake where the browser can. */
+/** Gamepads shake where the browser can. Phones do it in phone.ts, with its own switch in the settings. */
 export function shake(s: number) {
   try {
-    if (s < .04) return; navigator.vibrate?.(Math.round(20 + 200 * s));
+    if (s < .04) return;
     for (const p of navigator.getGamepads?.() ?? []) void (p as any)?.vibrationActuator?.playEffect?.('dual-rumble', { duration: 80 + 320 * s, strongMagnitude: Math.min(1, .2 + s), weakMagnitude: Math.min(1, .4 + s) })?.catch?.(() => {});
   } catch { /* not every browser allows it */ }
 }

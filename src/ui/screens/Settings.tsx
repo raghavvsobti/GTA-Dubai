@@ -3,6 +3,7 @@ import type { Action, Settings as S } from '../../game/api';
 import { useStore, useUi } from '../ctx';
 import { STATIONS } from '../../game/play/stations';
 import { usePlay } from '../play/use';
+import { PhoneRows } from '../hud/PhoneRows';
 import { dict, languages, type Key } from '../i18n';
 import { Icon, SKY_ICON } from '../icons';
 import { Bar, Btn, Empty, Field, Points, Seg, Sheet, Slide, Switch, Tabs } from '../parts';
@@ -118,8 +119,7 @@ function Controls({ s, set }: P) {
     <Field label={tr('s_input')} stack><Seg label={tr('s_input')} value={s.input} onPick={input => set({ input })} items={opts(['auto', 'touch', 'keyboard', 'gamepad', 'wheel'] as const, 'input')} /></Field>
     <Slide label={tr('s_sens')} value={s.steerSensitivity} min={.3} max={2} step={.05} show={`${fmt.num(s.steerSensitivity * 100)}%`} onPick={steerSensitivity => set({ steerSensitivity })} />
     <Slide label={tr('s_dead')} value={s.steerDeadzone} min={0} max={.3} step={.01} show={`${fmt.num(s.steerDeadzone * 100)}%`} onPick={steerDeadzone => set({ steerDeadzone })} />
-    <Field label={tr('s_touch')}><Seg label={tr('s_touch')} value={s.touchLayout} onPick={touchLayout => set({ touchLayout })} items={opts(['wheel', 'buttons', 'tilt'] as const, 'touch')} /></Field>
-    {s.touchLayout === 'tilt' && <Slide label={tr('s_tilt')} value={s.tiltRange} min={10} max={60} step={1} show={tr('u_deg', { n: s.tiltRange })} onPick={tiltRange => set({ tiltRange })} />}
+    <PhoneRows s={s} set={set} />
     <Slide label={tr('s_scale')} value={s.touchScale} min={.8} max={1.4} step={.05} show={`${fmt.num(s.touchScale * 100)}%`} onPick={touchScale => set({ touchScale })} />
     <Switch label={tr('s_swap')} value={s.touchSwap} onPick={touchSwap => set({ touchSwap })} />
     </Group>
