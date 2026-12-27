@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.5.0
+
+**Walk**
+
+- You get out of the car in Explore Dubai, walk, run and look around. Keyboard, touch and gamepad work. Cars brake for you.
+- "Bring my car" fetches the car when you are far away from it. Places tell you their name and a sentence, and you take their photo on foot.
+
+**Crash**
+
+- A hit pushes and turns other cars by their weight. Afterwards they put on the hazard lights and drive back into their lane.
+- Bollards, bins, benches, planters and boards tip over. Trees and lamp posts stop the car. Motorbikes, bicycles and sign poles do not move yet.
+- Your car gets dents. "Put car back on road" repairs them. The car slides along a wall at a flat angle, and no longer stops dead.
+- When the car is stuck, a line and a ring say what holds it and how to get away.
+- A reload of the page keeps the score of the drive.
+
+**Phone**
+
+- A phone steers by tilting. The screen shows the road, a small map, the speed and one pedal under each thumb. Everything else is behind one button. The settings bring back the wheel and all keys.
+- An iPhone asks once if the game may read the motion sensor. Without a sensor the wheel stays.
+- Vibration for a contact, a kerb and a wrong lane, with a switch in the settings. The Android app uses the whole screen.
+
+**Story**
+
+- The opening is short and has a Skip button. The medical test and the fingerprints are one step each.
+- You drive for pay in the yard of the driving school before you have your licence. A bar shows how many shifts are left to your used car.
+
 ## 0.4.0, 27 December 2026
 
 **Play**
