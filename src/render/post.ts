@@ -20,7 +20,7 @@ const mat = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>, d
 const FINAL = /* glsl */`
 #include <common>
 #include <tonemapping_pars_fragment>
-uniform sampler2D tC,tB,tA;uniform float uBloom,uSeed,uNight,uAo;uniform vec4 uLook;uniform vec2 uPx,uFull;varying vec2 vU;
+uniform sampler2D tC,tB,tA;uniform float uBloom,uSeed,uNight,uAo;uniform vec4 uLook;uniform float uRich;uniform vec2 uPx,uFull;varying vec2 vU;
 void main(){
  vec3 c=texture2D(tC,vU).rgb;
 #ifdef SHARP
@@ -34,10 +34,14 @@ void main(){
  c+=texture2D(tB,vU).rgb*uBloom;
 #endif
  /* Contrast around middle grey in scene light, before the film curve: sun and shade move apart, hues stay. */
- c=max(pow(max(c,vec3(0.))/.18,vec3(uLook.x))*.18,c*.8); /* the deepest shade loses a fifth at most, leaves keep their inside */
+ vec3 p=max(c,vec3(0.)); /* the light of the scene, for the last line of the grade */
+ c=max(pow(p/.18,vec3(uLook.x))*.18,c*.8); /* the deepest shade loses a fifth at most, leaves keep their inside */
  c=TONE(c);
  /* Grade: deeper shadows, richer colour, warm lights against cool shade. */
  {c=max(c-uLook.y,0.)/(1.-uLook.y);float l=dot(c,vec3(.2126,.7152,.0722));c=max(mix(vec3(l),c,uLook.z),0.);c=mix(c,c*c*(3.-2.*c),uLook.w*(1.-uNight*.6));c*=mix(vec3(.985,1.,1.025),vec3(1.018,1.003,.975),smoothstep(.05,.6,l));}
+ /* A dark colour with a strong hue keeps it. The film curve has a deep toe and the grade cuts weak channels to nothing, so dark blue car paint in the sun came out black.
+    By day no channel of such a colour falls below a line of its own, at a bit under half of the straight line through middle grey: more makes blue and red paint chalky. Green bears up to twice as much. Grey shade, white walls and bright colours are not touched. */
+ {float v=max(p.r,max(p.g,p.b)),s=(v-min(p.r,min(p.g,p.b)))/max(v,1e-5);c=max(c,p*(uRich*(1.+clamp((p.g-max(p.r,p.b))/max(v,1e-5),0.,1.))*smoothstep(.3,.8,s)*(1.-smoothstep(.1,.5,v*uRich/.27))));}
  vec2 q=vU-.5; c*=1.-dot(q,q)*.16; c=mix(c*12.92,1.055*pow(max(c,vec3(0.)),vec3(.41666))-.055,step(vec3(.0031308),c));
  float n=fract(52.9829189*fract(dot(gl_FragCoord.xy+uSeed,vec2(.06711056,.00583715))))-.5; gl_FragColor=vec4(c+n/255.,1.); // The dither hides banding in the sky.
 }`;
@@ -89,7 +93,7 @@ export class Post {
   /** How dark corners and contact get: the occlusion is raised to this power. cut: what is brighter than this glows at night, in scene light. glow: how much of it comes back. */
   shade = 1; cut = .32; glow = .16;
   /** The look of the finished picture. punch: contrast around middle grey in scene light, by day. black: what is taken off the darkest values, by day. colour: saturation. curve: share of an S curve on the display values, by day (the night keeps .19). reach: metres over which corners darken. */
-  look = { punch: 1.18, black: .005, colour: 1.13, curve: .30, reach: 2.4 };
+  look = { punch: 1.18, black: .005, colour: 1.13, curve: .30, reach: 2.4, rich: .27 };
   /** Parts of the tier set by hand: for a screen that shows one figure, and to measure what each part costs. {} gives the tier back. */
   private tune: Partial<(typeof SPEC)[PostTier]> = {}; private get spec() { return { ...SPEC[this.tier], ...this.tune }; } setTune(t: Partial<(typeof SPEC)[PostTier]>) { this.tune = t; this.free(); }
   /** A small copy of the frame before, for drops on glass. Only while someone needs it. */
@@ -146,10 +150,10 @@ export class Post {
       this.chain.forEach((c, i) => { d.tC.value = src; d.uPx.value.set(1 / (c.width * 2), 1 / (c.height * 2)); d.uCut.value = i ? 0 : this.cut; this.pass(this.down, c); src = c.texture; });
       const u = this.upm.uniforms; for (let i = n - 2; i >= 0; i--) { u.tC.value = src; u.tB.value = this.chain[i].texture; u.uPx.value.set(.5 / this.chain[i + 1].width, .5 / this.chain[i + 1].height); this.pass(this.upm, this.up[i]); src = this.up[i].texture; }
     }
-    if (!this.final || this.tone !== r.toneMapping) { this.final?.dispose(); this.tone = r.toneMapping; this.final = mat(FINAL, { tC: { value: null }, tB: { value: null }, tA: { value: null }, uBloom: { value: 0 }, uSeed: { value: 0 }, uPx: { value: new THREE.Vector2() }, uFull: { value: new THREE.Vector2() }, uNight: env.uNight, uAo: { value: 1 }, uLook: { value: new THREE.Vector4() }, toneMappingExposure: { value: 1 } }, { TONE: TONE[r.toneMapping] ?? 'saturate' }); }
+    if (!this.final || this.tone !== r.toneMapping) { this.final?.dispose(); this.tone = r.toneMapping; this.final = mat(FINAL, { tC: { value: null }, tB: { value: null }, tA: { value: null }, uBloom: { value: 0 }, uSeed: { value: 0 }, uPx: { value: new THREE.Vector2() }, uFull: { value: new THREE.Vector2() }, uNight: env.uNight, uAo: { value: 1 }, uLook: { value: new THREE.Vector4() }, uRich: { value: 0 }, toneMappingExposure: { value: 1 } }, { TONE: TONE[r.toneMapping] ?? 'saturate' }); }
     const f = this.final, u = f.uniforms, want = { ...(s.ao > 1 ? { SHARP: '' } : {}), ...(this.ao ? { AO: '' } : {}), ...(glow > 0 ? { BLOOM: '' } : {}) } as Record<string, string>;
     if (('AO' in f.defines) !== ('AO' in want) || ('BLOOM' in f.defines) !== ('BLOOM' in want) || ('SHARP' in f.defines) !== ('SHARP' in want)) { f.defines = { TONE: f.defines.TONE, ...want }; f.needsUpdate = true; }
-    u.tC.value = rt.texture; u.tB.value = this.up[0]?.texture ?? null; u.tA.value = this.ao?.texture ?? null; if (this.ao) u.uPx.value.set(1 / this.ao.width, 1 / this.ao.height); u.uFull.value.set(1 / rt.width, 1 / rt.height); u.uBloom.value = glow * this.glow; u.uAo.value = this.shade; { const k = this.look, d = Math.max(0, 1 - env.uNight.value * 3.3) /* full from 5 degrees of sun up, nothing from 1 degree down: dusk and night keep their picture */; (u.uLook.value as THREE.Vector4).set(1 + (k.punch - 1) * d, k.black * d, k.colour, .19 + (k.curve - .19) * d); } u.uSeed.value = this.frame = (this.frame + 5.588238) % 64; u.toneMappingExposure.value = r.toneMappingExposure;
+    u.tC.value = rt.texture; u.tB.value = this.up[0]?.texture ?? null; u.tA.value = this.ao?.texture ?? null; if (this.ao) u.uPx.value.set(1 / this.ao.width, 1 / this.ao.height); u.uFull.value.set(1 / rt.width, 1 / rt.height); u.uBloom.value = glow * this.glow; u.uAo.value = this.shade; { const k = this.look, d = Math.max(0, 1 - env.uNight.value * 3.3) /* full from 5 degrees of sun up, nothing from 1 degree down: dusk and night keep their picture */; (u.uLook.value as THREE.Vector4).set(1 + (k.punch - 1) * d, k.black * d, k.colour, .19 + (k.curve - .19) * d); u.uRich.value = k.rich * d * r.toneMappingExposure / .6; } u.uSeed.value = this.frame = (this.frame + 5.588238) % 64; u.toneMappingExposure.value = r.toneMappingExposure;
     // The finished picture: an edge filter at the drawn size, then the stretch to the canvas. A frame that needs neither goes straight out.
     const edge = this.edge(), grow = this.ow !== rt.width || this.oh !== rt.height, px = this.fx.uniforms.resolution.value as THREE.Vector2; px.set(1 / rt.width, 1 / rt.height);
     if (edge === 'none' && !grow) this.pass(f, out);
