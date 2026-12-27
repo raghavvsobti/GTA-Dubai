@@ -102,6 +102,8 @@ export class Autopilot {
   }
   /** Speed that still stops behind whatever stands in front of the bonnet. */
   private room(): number { const c = this.d.car, h = Math.cos(c.heading), k = Math.sin(c.heading); let vt = 99; for (const a of this.d.traffic.agents) { const dx = a.x - c.x, dy = a.y - c.y, f = dx * h + dy * k, l = Math.abs(dy * h - dx * k), x = Math.abs(Math.sin(a.h - c.heading)); if (f < 0 || f > 40 || Math.abs(a.z - c.z) > 3 || l > (a.wid * (1 - x) + a.len * x + c.spec.width) / 2 + .3) continue; vt = Math.min(vt, Math.max(0, a.v * Math.cos(a.h - c.heading)) + Math.sqrt(3.4 * Math.max(0, f - (a.len * (1 - x) + a.wid * x + c.spec.length) / 2 - 1.6))); } return vt; }
+  /** Stands after backing up. The gas that stops a car in R would push it forward once the gearbox is back in D, against the car it has made room for. A brake below .3 does not select R again. */
+  private stand(): Controls { if (this.d.car.gear < 0) this.d.car.select(1); return { steer: 0, throttle: 0, brake: .28, handbrake: false }; }
   /** Two cars wait for each other: back up a little when the road behind is free, then let the other one go. */
   private unjam(pts: { x: number; y: number }[]): Controls | null {
     const c = this.d.car; if ((this.jam > 4 || this.creep > 0) && this.backing <= 0) {
@@ -109,7 +111,7 @@ export class Autopilot {
     }
     if (this.jam < 5 && this.backing <= 0) return null; if (this.backing <= 0) { this.backing = 2.6; this.jam = 0; }
     this.backing -= 1 / 30; const ch = Math.cos(c.heading), sh = Math.sin(c.heading), busy = this.d.traffic.agents.some(a => { const dx = a.x - c.x, dy = a.y - c.y, f = dx * ch + dy * sh; return f < 0 && f > -9 && Math.abs(-dx * sh + dy * ch) < 1.2 + a.wid / 2 + Math.abs(Math.sin(a.h - c.heading)) * a.len / 2 && Math.abs(a.z - c.z) < 3; });
-    if (busy) { this.backing = 0; return null; } if (c.gear >= 0 && !c.select(-1)) return { steer: 0, throttle: 0, brake: 1, handbrake: false }; return this.backing > .8 ? { steer: 0, throttle: 0, brake: c.vx > -1.6 ? .25 : 0, handbrake: false } : HALT;
+    if (busy) { this.backing = 0; return null; } if (c.gear >= 0 && !c.select(-1)) return { steer: 0, throttle: 0, brake: 1, handbrake: false }; return this.backing > .8 ? { steer: 0, throttle: 0, brake: c.vx > -1.6 ? .25 : 0, handbrake: false } : c.vx < -.4 ? HALT : this.stand();
   }
   /** Metres until the car, on the arc it really drives, touches another one. 99 when it does not. */
   private touch(pts: { x: number; y: number }[], v: number): number {
