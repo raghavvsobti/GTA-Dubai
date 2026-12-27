@@ -22,6 +22,15 @@ describe('people and cars', () => {
     for (let i = 0; i < 60; i++) { aside([q], c, 1 / 30, { hit: () => ++hit > 0, jump: () => jumped++ }); c.x += c.vx / 30; }
     expect(hit).toBe(0); expect(Math.abs(q.y)).toBeGreaterThan(c.spec.width / 2 + .3); expect(c.vx).toBe(12);
   });
+  test('in a bend people on the pavement straight ahead stay there, and somebody on the arc gets out of the way', () => {
+    // A bend of 18 m to the left and to the right, forwards and backwards, at 23 km/h. The outer pavement begins 2 m beside the line.
+    for (const t of [1, -1]) for (const dir of [1, -1]) {
+      const c = new Vehicle(SPECS.sahra, flat()), R = 18; c.place(0, 0, 0, 0); c.vx = 6.4 * dir; const at = (a: number, out: number) => ped(Math.sin(a) * (R + out) * dir, t * (R - Math.cos(a) * (R + out)));
+      const walkers = [2.4, 3, 3.6].flatMap(o => [.4, .5, .6, .7].map(a => at(a, o))), was = walkers.map(q => [q.x, q.y]), on = at(.85, .1); let hit = 0;
+      for (let i = 0; i < 70; i++) { c.yaw = c.vx / R * t; aside([...walkers, on], c, 1 / 30, { hit: () => ++hit > 0, jump: () => {} }); const h = c.heading + c.yaw / 60; c.x += Math.cos(h) * c.vx / 30; c.y += Math.sin(h) * c.vx / 30; c.heading += c.yaw / 30; }
+      expect(hit).toBe(0); walkers.forEach((q, i) => expect(Math.hypot(q.x - was[i][0], q.y - was[i][1])).toBeLessThan(.02)); expect(Math.abs(Math.hypot(on.x, on.y - t * R) - R)).toBeGreaterThan(c.spec.width / 2 + .3);
+    }
+  });
   test('a hit body falls, stays above the ground, out of the wall and out of the car, and is down', () => {
     const f = new Falls(), q = ped(6), car: Box = { x: 3.5, y: 0, z: 0, h: 0, len: 4.6, wid: 1.9, top: .95, vx: 12, vy: 0 }; expect(f.hit(q, { x: 3.5, y: 0, heading: 0, vx: 12 })).toBe(true); expect(q.down).toBe(true); expect(f.hit(q, { x: 3.5, y: 0, heading: 0, vx: 12 })).toBe(false);
     for (let i = 0; i < 150; i++) {
