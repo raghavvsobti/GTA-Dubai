@@ -15,6 +15,20 @@
 - You choose your car first: 23 cars, with bars for top speed, 0 to 100, pull, strength in a crash, sand and grip. "Change car" is in the pause menu.
 - Things to do: take passengers and parcels, coffee runs, parking spots, districts to explore and a book with 99 stamps. There is always a next goal.
 
+**City and roads**
+
+- Buildings have depth: bays, piers and sills, balconies with washing, plants and blinds, air conditioners, tanks and stair houses on the roofs, towers with crowns and set backs, warm dusty paint.
+- Roads show use: wheel tracks, an oil line, repairs with tar joints, cracks, worn paint, dust at the kerb. Empty ground has stones, weeds and relief. Motorways at night are dark asphalt with pools of white light.
+- Cars have a cabin behind the glass, lamps with depth and paint that carries sky and horizon. The Porsche 911 follows the outline of a side photo. Benches, bins, signs and bus stops have bevels and wear.
+
+**People**
+
+- People walk, jog and run like people, each in their own way, in long gowns too. The player walks to the car door.
+
+**Interface**
+
+- New menu with Explore Dubai first, then the story, then the garage. New showroom, garage, first start and drive screen, with larger pictures and fewer boxes.
+
 **Crash**
 
 - A damaged car shows it: broken lamps and dents, then a raised bonnet with steam and half the power, then an engine fire with smoke. After the fire a black wreck stays until you put the car back.
