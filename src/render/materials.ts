@@ -121,10 +121,14 @@ float lampEnd(float k){return k<.5?.30:k<1.5?.44:k<2.5?0.:.68;}`,
  float f=floor(vL.w+.5),lw=vL.z,tot=(vL.x+vL.y)*lw,x=vR.x+tot*.5,s=vR.y; vec2 p=vW.xz; at(p);
  float big=wn(p,.06),med=wn(p,.7),age=fract(vM.w*.37); float inLane=step(0.,x)*step(x,tot);
  /* Ribbons overlap in a junction. run is 0 there and 1 along the road, so inside it only world-space terms are left and all ribbons match. */
- float dA=s-vM.x,dB=vR.z-s-vM.y,jd=min(vM.x>.05?dA:99.,vM.y>.05?dB:99.),run=smoothstep(3.,14.,jd);
- bool hw=bit(f,8.); /* paving added on the right where a lane begins or ends, src/core/tapers.ts */ float ex=hw&&vR.x>0.?max(0.,vR.w-tot*.5-2.22):0.;
+ /* A negative number at an end without a junction of its own says where the own asphalt of the piece begins, see begins() in mesh.ts. */
+ bool mot=bit(f,8.); float tA=mot?abs(vM.x):vM.x,tB=mot?abs(vM.y):vM.y;
+ float dA=s-tA,dB=vR.z-s-tB,jd=min(tA>.05?dA:99.,tB>.05?dB:99.),run=smoothstep(3.,14.,jd);
+ /* own: metres past the line where the own surface begins. js: the same for a motorway piece that ends among streets, inside it is a street like them. */
+ float own=min(tA>.05?dA:s+min(tA,0.),tB>.05?dB:vR.z-s+min(tB,0.)),js=min(vM.x<-.05?dA:99.,vM.y<-.05?dB:99.);
+ bool hw=mot&&js>0.; /* paving added on the right where a lane begins or ends, src/core/tapers.ts */ float ex=hw&&vR.x>0.?max(0.,vR.w-tot*.5-2.22):0.;
  /* Motorways: dark, smooth and a little blue. In five dashcam pictures the asphalt has 0.15 to 0.21 of the light of the white paint. */
- float fresh=hw?1.:smoothstep(.34,.26,age)*smoothstep(-.12,.12,jd); /* a relaid piece is only a little darker, half way to a new repair */ vec3 newC=hw?vec3(.074,.0765,.079):mix(vec3(.088,.086,.083),vec3(.115,.110,.104),fresh);
+ float fresh=hw?1.:mot?0.:smoothstep(.34,.26,age)*smoothstep(-.12,.12,own); /* a relaid piece is only a little darker, half way to a new repair */ vec3 newC=hw?vec3(.074,.0765,.079):mix(vec3(.088,.086,.083),vec3(.115,.110,.104),fresh);
 #if QUALITY>1
  vec2 pc2=vec2(s/17.,floor(x/lw));float ph2=h21(vec2(floor(pc2.x),pc2.y+floor(vM.w+.5)*3.)),px=fract(pc2.x)*17.,pw=4.+9.*h21(vec2(ph2*91.,3.)),py=fract(x/lw)*lw;
  /* No two repairs have the same width, their edges are cut by hand, and the tar in the joint is worn away in places. A straight dark frame looks like a fault of the picture. */
@@ -147,8 +151,8 @@ float lampEnd(float k){return k<.5?.30:k<1.5?.44:k<2.5?0.:.68;}`,
  /* Paving joints: a thin one along each lane line, right beside the dashes, that comes and goes, and one across the whole road where a day of work ended. */
  if((hw||tot>6.)&&run>.01){float jl=(fract(x/lw+.5)-.5)*lw-.13,jw=.45*ln(jl,.018)*smoothstep(.35,.6,wn(vec2(s,floor(x/lw+.5)*37.+vM.w),.03))*inLane,jt=h21(vec2(floor(s/70.),vM.w)),ja=ln(mod(s,70.)-8.-54.*jt,.05);as*=1.-(.42*jw+.38*ja)*run;as*=1.+.05*run*(step(8.+54.*jt,mod(s,70.))-.5)*step(.4,jt);}
  float cr=wn(p,.22)*.86+wn(p,1.6)*.14-.5,ca=fwidth(cr);float crack=(1.-smoothstep(.004,.004+ca+.008,abs(cr)))*smoothstep(.52,.66,wn(p+37.,.05))*min(1.,.014/max(ca,.001))*(hw?.8:1.-fresh)*mix(1.,step(.5,age),run);
- /* where a relaid piece begins, a joint of tar with an uneven edge */
- if(!hw&&age<.32){float jn=min(vM.x>.05?abs(dA):s,vM.y>.05?abs(dB):vR.z-s),jt=.05+.09*wn(p+5.,.22)+.03*wn(p,.05),jf=fwidth(s);seal=max(seal,(1.-smoothstep(jt-jf*.5,jt+jf*.5+.01,jn))*min(1.,jt/max(jf,.001))*(.7+.3*wn(p,.9)));}
+ /* where a relaid piece begins, and where a motorway piece begins among streets, a joint of tar with an uneven edge, straight across the lane */
+ if(mot?js<.4:age<.32){float jn=mot?abs(js):abs(own),jt=.05+.09*wn(p+5.,.22)+.03*wn(p,.05),jf=fwidth(s);seal=max(seal,(1.-smoothstep(jt-jf*.5,jt+jf*.5+.01,jn))*min(1.,jt/max(jf,.001))*(.7+.3*wn(p,.9)));}
  seal=max(seal,crack*.28); as=mix(as,vec3(.030),seal*.75); gRough=mix(gRough,.55,seal*.6);
 #endif
  float ed=vR.w-abs(vR.x),sn=wn(p,.9)*.6+wn(p,.12)*.8; float sandy=(1.-smoothstep(.0,.15+1.1*sn*sn,ed))*(bit(f,8.)?.30:.75)*run; sandy=max(sandy,uDust*smoothstep(.25,1.5,sn+.25*uDust)*.62);
@@ -188,6 +192,7 @@ float lampEnd(float k){return k<.5?.30:k<1.5?.44:k<2.5?0.:.68;}`,
     color: /* glsl */`{ vec2 p=vW.xz; vec3 c; TX t;
  if(vK<.5){ at(p); t=${T('pavers', 'p', 8)}; float a=wn(p,.008),b=wn(p+91.,.012); c=t.c*vec3(1.10,1.07,1.02)*mix(mix(vec3(.37,.295,.225),vec3(.335,.31,.275),smoothstep(.45,.6,a)),vec3(.33,.20,.145),smoothstep(.68,.76,b)*.8)*(.86+.28*wn(p,.09)); use(t); gB=flatB(t.n.xy); float d=uDust*.5+.18*smoothstep(.55,.9,wn(p,.3)); c=mix(c,vec3(.34,.265,.185),d); }
  else if(vK<1.5){ at(p); float g=sward(p,1.); TX a=${T('sand', 'p')},b=${T('grass', 'p')}; g=clamp(g+(b.n.w-.6)*g*(1.-g)*4.,0.,1.); t=mx(a,b,g); c=mix(a.c*vec3(.29,.225,.16),b.c*vec3(.074,.094,.038)*turf(p),g); use(t); gB=flatB(t.n.xy); }
+ else if(vK>5.5){ at(p*1.7); t=${T('kerb', 'p*1.7')}; c=t.c*vec3(.235,.215,.19)*(.85+.3*wn(p,.5)); use(t); gB=flatB(t.n.xy*.6); }
  else if(vK>4.5){ /* sandstone of the old quarters: rows of cut slabs, sand in the joints */ at(p); t=${T('kerb', 'p')}; vec2 g=vec2(p.x*.94+p.y*.34,p.y*.94-p.x*.34)/vec2(.80,.42); float rw=floor(g.y); g.x+=h21(vec2(rw,3.))*7.; vec2 id=floor(g),q=abs(fract(g)-.5),a=fwidth(g); float fa=smoothstep(.25,.9,max(a.x,a.y)),j=max(smoothstep(.482-a.x,.494,q.x),smoothstep(.468-a.y,.486,q.y))*(1.-fa),r=mix(h21(id),.5,fa),u=wn(p,.12); c=mix(vec3(.47,.345,.205),vec3(.52,.405,.265),r)*(.84+.22*r)*(.88+.24*u)*mix(vec3(1.),t.c,.4); c=mix(c,vec3(.27,.19,.11),j*.6); use(t); gB=flatB(t.n.xy*.35); gRough=.86; }
  else if(vK<2.5){ at(p); t=${T('asphalt', 'p')}; c=t.c*vec3(.142,.134,.125)*(.86+.28*wn(p,.06)+.10*(wn(p,.7)-.5)); use(t); gB=flatB(t.n.xy); }
  else { vec3 N=normalize(vWN),Ta=vec3(N.z,0.,-N.x); float u=abs(Ta.x)>abs(Ta.z)?p.x:p.y; vec2 k=vec2(u,-vW.y*1.5); at(k); t=${T('kerb', 'k')}; use(t); float lum=dot(t.c,vec3(.333)),chip=1.-smoothstep(.55,.78,lum),aa=clamp(fwidth(u*.5),.0001,.5),b=smoothstep(-aa,aa,abs(fract(u*.5)-.5)-.25); b=mix(b,.5,smoothstep(.25,.5,aa)); float st=wn(p,.008);
