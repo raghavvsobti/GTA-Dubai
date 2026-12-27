@@ -20,11 +20,12 @@
 **Speed**
 
 - The page answers while the city loads. The longest freeze in our test fell from 6.5 to 1.6 seconds or less. We measured this without a graphics card.
-- A slow device builds more of the city per picture while it loads.
+- A slow device builds more of the city per picture while it loads, and it gets no new hidden picture before the last one is finished.
 
 **Repairs**
 
 - No material needs more than 16 textures. Apple devices and many phones draw no more than that. A test checks it for each material of the city.
+- The camera behind the car no longer ends up inside the car in courtyards and passages, for example in Dubai Marina.
 - After it backs up for another car, the self-driving car stops and no longer rolls into it.
 
 **Also new since the first entry of 0.3.0, live before this version**
