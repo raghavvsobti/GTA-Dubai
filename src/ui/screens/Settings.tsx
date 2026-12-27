@@ -91,6 +91,7 @@ function Sound({ s, set }: P) {
     <Group>
       <Slide label={tr('s_volume')} value={s.volume} min={0} max={1} step={.05} show={pct(s.volume)} onPick={volume => set({ volume })} />
       <Switch label={tr('s_voice')} value={s.voice} onPick={voice => set({ voice })} />
+      {s.voice && <Switch label={tr('s_device_voice')} hint={tr('s_device_voice_d')} value={!!s.deviceVoice} onPick={deviceVoice => set({ deviceVoice })} />}
       <Field label={tr('s_sensors')} stack><Seg label={tr('s_sensors')} value={s.sensors} onPick={sensors => set({ sensors })} items={opts(['sound', 'picture', 'off'] as const, 'sensors')} /></Field>
     </Group>
     <Group>

@@ -56,6 +56,7 @@ import { SHIFTS } from './content';
 import { nameIn } from './sights';
 import { makeOffline } from './offline';
 import { browserParts, Talk } from './voice/player';
+import { aheadLines, navLines, type NavLines, type Turn } from './voice/nav';
 import { Tape } from './replay';
 import type { Cast } from '../render/cast';
 import { AIR } from './ambience';
@@ -279,7 +280,7 @@ export class Game implements GameApi {
   }
   private spoken = ''; /** recorded voices first, the browser voice where a clip is missing */ private talk = new Talk(browserParts(l => dict(l).voice));
   private speakLine(l: Line) {
-    const s = this.settings.value; if (!s.voice || l.who === 'hero' || l.who === 'system') return; const t = l.text[s.lang]; this.speaking = performance.now(); this.talk.say(l.who, t, { lang: s.lang, volume: Math.min(1, s.volume + .2) });
+    const s = this.settings.value; if (!s.voice || l.who === 'hero' || l.who === 'system') return; const t = l.text[s.lang]; this.speaking = performance.now(); this.talk.say(l.who, t, { lang: s.lang, volume: Math.min(1, s.volume + .2), device: !!s.deviceVoice });
   }
   private showScene(dt: number) { const S = this.s3, L = this.scene as Partial<LiveStage> & Show, f = L.focus ?? this.focus, l = this.screen.value === 'create' ? this.story.state?.look : null, k = l ? JSON.stringify(l) : ''; if (l && k !== this.dressed) { this.dressed = k; this.scene!.dress(l); } this.rig.holder.visible = false; if (!this.scene!.room) S.update(f.x, f.y, 0, 0, dt); beat.calm = this.settings.value.reduceMotion; const song = this.audio.amb?.clock; if (song != null && this.scene!.room) beat.t = song - dt; this.scene!.step(dt, this.nightLevel(), beat.calm); if (L.speed !== undefined) this.audio.amb?.drive(L.speed, L.pull ?? 0);
     // The lines of a ride go on by themselves. The player can still tap to read faster.
@@ -525,7 +526,11 @@ export class Game implements GameApi {
   // Voice and instructor ----------------------------------------------------------------------------------------------
   private note(t: string, s: number) { this.hud.notice = t; this.noticeT = s; }
   /** device = a text that is made at run time, such as a turn with a street name: the voice of the device may read it. Every other text has a recorded clip or stays silent. */
-  private voice(text: string, urgent = false, device = false) { const s = this.settings.value; if (!s.voice || !text || this.hud.ride || this.screen.value !== 'driving') return; if (this.talk.busy && !urgent && performance.now() - this.speaking < 6000) return; this.speaking = performance.now(); this.talk.coach(text, { lang: s.lang, volume: Math.min(1, s.volume + .2), device }); }
+  /** A sentence of the coach, or an instruction of the navigation: its clips one after the other. The voice of the device reads only where the player has switched it on. */
+  private voice(text: string | NavLines, urgent = false) { const s = this.settings.value; if (!s.voice || !text || this.hud.ride || this.screen.value !== 'driving') return; if (this.talk.busy && !urgent && performance.now() - this.speaking < 6000) return; this.speaking = performance.now(); const o = { lang: s.lang, volume: Math.min(1, s.volume + .2), device: !!s.deviceVoice }; if (typeof text === 'string') this.talk.coach(text, o); else this.talk.chain(o.device && !text.whole ? [] : text.clips, { ...o, plain: text.full }); }
+  /** The clips of the next two turns are fetched when the turn comes up: a street name is loaded only for the route that is driven. */
+  private turnAhead: Turn = null;
+  private warmTurns(next: Turn, after: Turn) { if (next === this.turnAhead) return; this.turnAhead = next; const s = this.settings.value; if (next && s.voice && this.graph) this.talk.warm(aheadLines([next, after], s.lang, this.graph), s.lang); }
   private coach(tone: 'info' | 'warn' | 'bad' | 'good', text: string, rule?: string, secs = 6) { if (!text) return; const now = performance.now() / 1000; this.hud.coach = [...this.hud.coach.filter(c => c.until > now && c.text !== text).slice(-2), { id: ++this.coachId, tone, text, rule, until: now + secs }]; }
   private familiar() { const o = this.opts; return o?.commute ? this.profile.value.commutes.find(c => c.id === o.commute)?.familiarity ?? 0 : 0; }
   /** Guidance fades as you learn a commute, and stays off in memory mode. A wrong turn brings it back. */
@@ -534,7 +539,7 @@ export class Game implements GameApi {
     const s = this.settings.value, L = s.lang, d = this.drive!; for (const e of list) {
       if (this.yard && ['finding', 'tip', 'hazard', 'say', 'toll'].includes(e.t) || !heard(e, this.loose)) continue; // road rules do not count in the yard, and nothing counts in Explore mode or a look ahead
       if (e.t === 'finding') this.shift?.spoil(); // a leg with a finding loses its bonus
-      if (e.t === 'say') { const k = (e.phrase as Phrase).key; if (this.hidden() && !['reroute', 'arrived', 'arrive_soon', 'too_late'].includes(k)) continue; if (this.familiar() >= 55 && k.startsWith('in_')) continue; this.voice(speak(e.phrase, L, this.graph!), k.startsWith('now_'), true); }
+      if (e.t === 'say') { const k = (e.phrase as Phrase).key; if (this.hidden() && !['reroute', 'arrived', 'arrive_soon', 'too_late'].includes(k)) continue; if (this.familiar() >= 55 && k.startsWith('in_')) continue; this.voice(navLines(e.phrase, L, this.graph!), k.startsWith('now_')); }
       else if (e.t === 'finding') { const cr = e.f.severity === 'critical'; if (s.coach === 'off' && !cr) continue; const t = e.f.det === 'lights_at_night' && !this.dark() ? say('lights_fog', L) : coachText(e.f.det, L) ?? tx(e.f.detail, L); this.coach(e.f.severity === 'minor' ? 'warn' : 'bad', t, e.f.det); if (s.coach === 'full') this.voice(t); }
       else if (e.t === 'tip') { if (s.coach !== 'full' || this.opts?.mode === 'assessment') continue; const t = hasText(e.key) ? say(e.key, L, e.p) : coachText(e.key, L, e.p) ?? ''; this.coach('info', t); this.voice(t); }
       else if (e.t === 'hazard') { if (s.coach !== 'off') this.coach(e.ok ? 'good' : 'warn', e.ok ? say('hazard_ok', L, { n: e.time.toFixed(1) }) : say('hazard_late', L)); }
@@ -617,7 +622,7 @@ export class Game implements GameApi {
     const h = this.hud, c = d.car, p = d.pos, g = this.graph!, L = this.lang; h.speed = c.kmh; h.rpm = c.rpm; h.manual = c.manual; h.gear = c.manual && c.gear > 0 ? String(c.gear) : c.selector; h.steer = -c.steer / c.spec.maxSteer; h.throttle = d.last.throttle; h.brake = d.last.brake; h.handbrake = d.last.handbrake; h.indicator = d.ind; h.blink = blink; h.lights = d.lights; h.wipers = d.wipers; h.seatbelt = d.belt; h.x = c.x; h.y = c.y; h.heading = c.heading; h.clock = this.hour; h.weather = this.sky.now.kind; h.damage = Math.round(c.damage * 100); h.money = this.profile.value.money; h.parking = d.bay ? (({ dist, angle, inside }) => ({ dist, angle, inside, hold: d.holdT }))(bayState(d.bay, c.x, c.y, c.heading, c.spec.length, c.spec.width)) : null;
     if ((this.hudT -= dt) > 0) return; this.hudT = .1; if (p) { this.offRoad = 0; const e = p.edge; h.limit = e.speed; h.limitEstimated = !!(e.cf & 2); h.road = this.roadText(e.id, p.dir); h.roadNamed = !!g.roadName(e.id); h.roadRef = g.roadRef(e.id); h.lanes = p.lanes; h.own = p.lane; h.lanesEstimated = !!(e.cf & 1); const s = d.traffic.signalFor(e, p.dir), l = s && light(s.c, s.phase, d.traffic.time), q = s ? s.s - p.s : -1; h.signal = l && q > -2 && q < 160 ? { state: l.state, dist: Math.max(0, q) } : null; } else { h.own = -1; h.signal = null; if (++this.offRoad > 12) { const q = g.snap(c.x, c.y, { named: true, radius: 3000 }) ?? g.snap(c.x, c.y); h.limit = 0; h.roadRef = ''; h.roadNamed = false; h.road = q ? say('road_off', L, { n: this.roadText(q.edge, 1) }) : ''; } }
     if (this.track) h.limit = 0; this.yardHud(); h.explore = this.loose; h.travel = this.loose && !this.inStory; h.score = this.loose ? 100 : d.monitor.overall().score; if (this.loose && h.coach.length) h.coach = []; h.traffic = d.traffic.agents.map(a => ({ x: a.x, y: a.y, h: a.h })); const now = performance.now() / 1000; if (h.coach.some(q => q.until < now)) h.coach = h.coach.filter(q => q.until >= now); const dn = this.places.district(c.x, c.y); h.district = L === 'ar' ? this.places.districtAr(dn) : dn;
-    const n = d.nav?.now, m = n?.next; h.nav = n && m ? { kind: m.kind, dist: n.dist, exitNo: m.exitNo, ref: m.ref, toward: m.toward, road: g.roadName(m.road, L), lanes: m.lanes, shift: n.shift, shiftUrgent: n.shiftUrgent, after: n.after?.kind ?? null, remaining: n.remaining, eta: n.eta, offRoute: n.offRoute, hidden: this.hidden() } : null; h.nextRoad = h.nav?.road ?? '';
+    const n = d.nav?.now, m = n?.next; this.warmTurns(m, n?.after); h.nav = n && m ? { kind: m.kind, dist: n.dist, exitNo: m.exitNo, ref: m.ref, toward: m.toward, road: g.roadName(m.road, L), lanes: m.lanes, shift: n.shift, shiftUrgent: n.shiftUrgent, after: n.after?.kind ?? null, remaining: n.remaining, eta: n.eta, offRoute: n.offRoute, hidden: this.hidden() } : null; h.nextRoad = h.nav?.road ?? '';
     for (const k in P) { const q = P[k as keyof typeof P]; if (q.kind !== 'district' && Math.hypot(q.x - c.x, q.y - c.y) < 420 && !this.seenPlaces.has(q.name) && !this.sights.covers(q)) { this.seenPlaces.add(q.name); if (!this.profile.value.discovered.includes(q.name)) this.note(say('new_place', L, { n: placeName(q, L) }), 4); } }
   }
   private yardHud() {
