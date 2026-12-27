@@ -11,6 +11,7 @@ Checked 24 December 2026. See [MAP_LICENSING.md](MAP_LICENSING.md) for the licen
 | Lane and turn tags | [OpenStreetMap](https://www.openstreetmap.org/copyright) planet file | planet-261221 | ODbL | Lane counts, turn lanes, roundabouts, tolls |
 | Lane checks | [KartaView](https://kartaview.org/) dashcam pictures | 2020 to 2023 | CC BY-SA 4.0 | Lane counts by eye, sign texts. No picture ships |
 | Road works | [RTA news](https://www.rta.ae/) | Checked 25 December 2026 | Facts with a link to the page | New lanes and exits |
+| Petrol stations | Overture places of the kind `gas_station` and buildings of the class `roof` | 2026-12-16.0 | Places: CDLA Permissive 2.0, Apache 2.0 or CC0, by source. Buildings: ODbL | Canopies beside main roads. `pipeline/16_fuel.py` writes `data/roadside/fuel.json`, without names or brands |
 | Ground height | [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) | Not versioned | Credit per source | Terrain |
 
 The version values come from `pipeline/config.py`.

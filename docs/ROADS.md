@@ -124,3 +124,38 @@ Two kinds stay open, because the map data itself is wrong there. The test prints
 
 - Decks and ramps that run less than 3.4 m above a lane of another road. The lanes there are too many or too wide for the distance between the two roads.
 - Roads through the outline of a landmark. The outline is not drawn, the model is. The solid models are checked by the traffic tests.
+
+### Counts on the whole map
+
+Places where a thing stands in a lane. "Before" is commit 67462ef. "After" is commit 0bc9b78.
+
+| Thing | Before | After |
+|---|--:|--:|
+| Kerb of a pavement | 24877 | 0 |
+| Drawn pavement | not listed | 1 |
+| Wall of a ramp or passage | 3849 | 1 |
+| Drawn wall of a house | not listed | 8 |
+| Concrete barrier | 1369 | 0 |
+| Road through a house | 1181 | 8 |
+| Lamp | 980 | 0 |
+| Kerb of a median | 576 | 0 |
+| Plot fence | 547 | 0 |
+| Road under an open roof | 502 | 0 |
+| Signal post | 459 | 1 |
+| Palm of the map | 245 | 0 |
+| Road marked as covered in a house | 226 | 1 |
+| Date palm | 116 | 0 |
+| Bus shelter | 44 | 2 |
+| Washingtonia | 29 | 1 |
+| Tall lamp | 28 | 0 |
+| Ghaf | 10 | 0 |
+| Neem | 8 | 0 |
+| Steel rail | 6 | 0 |
+| Metro column | 1 | 0 |
+| Leg of a toll gate | 1 | 1 |
+| Post of an open roof | not listed | 1 |
+| Shrub | not listed | 3 |
+
+The check before the change used wrong positions for lamps, palms and bus shelters. It added the tile origin twice. Commit 11ee67b repaired this. So the "before" counts of these three kinds are not reliable. The metro column count of the first check was 182. That was a reading error of the check, and the right count is 1.
+
+The data is wrong in two more kinds. They are not faults: 382 roads through a landmark model and 272 decks too low above a lane.
