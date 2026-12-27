@@ -14,7 +14,7 @@ export interface ShiftPay { delivered: number; of: number; /** parcels handed ov
 export class Shift {
   /** one entry for each parcel handed over */ readonly legs: { late: boolean; smooth: boolean }[] = []; t = 0; private stop: SideStop | null; private spoilt = false;
   /** stops = the doors on the way, in order. The last door is the end of the route: arrive() hands over its parcel. window in seconds. */
-  constructor(private stops: { x: number; y: number }[], readonly window: number) { this.stop = stops.length ? new SideStop(stops[0]) : null; }
+  constructor(private stops: { x: number; y: number }[], readonly window: number, private rates: { per: number; smooth: number } = SHIFT) { this.stop = stops.length ? new SideStop(stops[0]) : null; }
   get of() { return this.stops.length + 1; }
   /** Number of the parcel on board, from 1. */ get now() { return Math.min(this.legs.length + 1, this.of); }
   /** The door the parcel on board goes to, null on the last leg: its door is the end of the route. */ get door() { return this.stop?.at ?? null; }
@@ -28,7 +28,7 @@ export class Shift {
     return done;
   }
   /** The car stands at the end of the route: the last parcel. */ arrive() { if (this.legs.length < this.of) this.hand(); this.stop = null; }
-  pay(): ShiftPay { const paid = this.legs.filter(l => !l.late), smooth = paid.filter(l => l.smooth).length, base = paid.length * SHIFT.per, bonus = smooth * SHIFT.smooth; return { delivered: this.legs.length, of: this.of, late: this.legs.length - paid.length, smooth, base, bonus, pay: base + bonus }; }
+  pay(): ShiftPay { const paid = this.legs.filter(l => !l.late), smooth = paid.filter(l => l.smooth).length, base = paid.length * this.rates.per, bonus = smooth * this.rates.smooth; return { delivered: this.legs.length, of: this.of, late: this.legs.length - paid.length, smooth, base, bonus, pay: base + bonus }; }
 }
 /** The window of a shift in seconds, from the time a calm driver needs for the route. Whole minutes. */
 export const windowFor = (routeSeconds: number, doors: number) => Math.ceil((routeSeconds * SHIFT.wide + doors * 20) / 60) * 60;

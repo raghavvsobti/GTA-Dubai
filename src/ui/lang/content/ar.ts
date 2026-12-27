@@ -3,6 +3,7 @@ import { contentLines } from '../../../game/sightsText';
 export default {
   // Missions: journeys
   'Al Karama to Burj Khalifa': 'من الكرامة إلى برج خليفة',
+  'Short shift: parcels': 'وردية قصيرة: طرود', 'Short shift: a passenger': 'وردية قصيرة: راكب', 'One parcel to a door and the signed papers back. Care pays: brake softly, signal, stop at the door.': 'طرد إلى باب وعودة بالأوراق الموقعة. العناية لها أجر: اكبح بلطف، أشر، وتوقف عند الباب.', 'Stop at the door': 'توقّف عند الباب', 'Pick up a passenger and drive them to the office. Smooth braking, indicators and a calm stop pay best.': 'خذ راكباً وأوصله إلى المكتب. الكبح السلس والإشارات والتوقف الهادئ أجرها أفضل.', 'Stop for the passenger': 'توقّف لأجل الراكب',
   'Parcel shift: Business Bay': 'وردية الطرود: الخليج التجاري', 'Three parcels from Noor Freight to three doors. Stop at each door. The window is wide: a calm drive pays best.': 'ثلاثة طرود من نور للشحن إلى ثلاثة أبواب. توقّف عند كل باب. المهلة واسعة: القيادة الهادئة تكسب أكثر.', 'Stop at each door': 'توقّف عند كل باب', 'Drive every leg without a mistake': 'قُد كل مرحلة من دون خطأ', 'Hand over each parcel inside the window': 'سلّم كل طرد ضمن المهلة', 'Narrow streets between the towers': 'شوارع ضيقة بين الأبراج', 'People at the hotel doors': 'أشخاص عند أبواب الفنادق',
   'Leave the grid of Karama, join Sheikh Zayed Road and take the Downtown exit.': 'اخرج من شوارع الكرامة، وادخل شارع الشيخ زايد، ثم خذ مخرج وسط المدينة.',
   'Pick your lane before each junction': 'اختر مسارك قبل كل تقاطع',

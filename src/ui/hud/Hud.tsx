@@ -7,6 +7,7 @@ import { Icon, ManeuverIcon, SKY_ICON } from '../icons';
 import { Orbit } from '../Orbit';
 import { Btn, LaneStrip } from '../parts';
 import { CallBar, RideBar, YardPanel } from '../story';
+import { SkipAhead, ShiftPaid } from '../shifts';
 import { BendSign, LapBox } from './Lap';
 import { DoorKey } from '../foot/DoorKey';
 import { Minimap } from './Minimap';
@@ -26,7 +27,7 @@ export function Hud() {
     <div class="hud-map"><div class="map-frame"><Minimap /><Road /></div><Where />{!pads && !yard && <Zoom />}{pads && <><Call /><RadioTalk /></>}</div>
     <div class="hud-end"><div class="hud-top">{!ride && !yard && !lap && !free && <Score />}{!ride && <RadioKey />}<button class="tool" aria-label={tr('act_camera')} onClick={() => { const c = CAMERAS[(CAMERAS.indexOf(api.settings.value.camera) + 1) % CAMERAS.length]; api.setCamera(c); }}><Icon n="camera" /></button><button class="tool" aria-label={tr('act_pause')} data-back onClick={() => api.pause()}><Icon n="pause" /></button></div>{!ride && !yard && !lap && <><DoorKey /><PhotoKey /></>}<SandStop />{lap ? <LapBox /> : <Task />}<Signal />{!ride && !pads && <RadioTalk />}</div>
     <Low pads={pads} />
-    {pads && <Touch />}{ride && <RideBar onSkip={() => api.endDrive()} />}
+    {pads && <Touch />}{ride && <RideBar onSkip={() => api.endDrive()} />}<SkipAhead />
   </main>;
 }
 
@@ -53,7 +54,7 @@ function Yard() {
   if (!y) return null; const r = y.result;
   if (!r) return <YardPanel yard={y} />;
   return <section class="yard-result" role="dialog" aria-label={y.title}><h2 class={r.passed ? 'yard-ok' : 'yard-no'}><Icon n={r.passed ? 'check' : 'restart'} size={28} />{tr(r.passed ? 'st_pass' : 'st_fail')}</h2>
-    <ul>{r.tasks.map((t, i) => <li key={i} class={t.passed ? '' : 'yard-no'}><b>{t.title}</b><span>{fmt.num(Math.round(t.score))}</span>{t.faults.map(f => <small key={f}>{f}</small>)}</li>)}</ul>{r.reasons.map(q => <p key={q}>{q}</p>)}
+    <ShiftPaid aed={y.pay} /><ul>{r.tasks.map((t, i) => <li key={i} class={t.passed ? '' : 'yard-no'}><b>{t.title}</b><span>{fmt.num(Math.round(t.score))}</span>{t.faults.map(f => <small key={f}>{f}</small>)}</li>)}</ul>{r.reasons.map(q => <p key={q}>{q}</p>)}
     <div class="acts"><Btn look="go" onClick={() => r.passed ? api.endDrive() : api.restart()}>{tr(r.passed ? 'st_go' : 'st_again')}</Btn>{!r.passed && <Btn look="quiet" onClick={() => api.go('menu')}>{tr('open_menu')}</Btn>}</div><small>{y.note}</small>
   </section>;
 }

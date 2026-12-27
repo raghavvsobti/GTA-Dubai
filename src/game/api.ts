@@ -44,9 +44,9 @@ export interface Hud {
     kind: ManeuverKind; dist: number; exitNo: number; ref: string; toward: string[]; road: string; lanes: LaneAdvice | null; shift: number; shiftUrgent: boolean;
     after: ManeuverKind | null; remaining: number; eta: number; offRoute: boolean; /** hidden in memory mode and at high commute familiarity */ hidden: boolean;
   };
-  score: number; /** nothing is counted in this drive: Explore mode or the look ahead of the story. No score, no coach, the limit is information only */ explore?: boolean; /** an Explore drive: the pause menu offers fast travel */ travel?: boolean; coach: Coach[]; signal: null | { state: 'red' | 'amber' | 'green'; dist: number };
+  score: number; /** nothing is counted in this drive: Explore mode or the look ahead of the story. No score, no coach, the limit is information only */ explore?: boolean; /** an Explore drive: the pause menu offers fast travel */ travel?: boolean; /** the look ahead of the story: it has a Skip button */ ahead?: boolean; coach: Coach[]; signal: null | { state: 'red' | 'amber' | 'green'; dist: number };
   parking: null | { dist: number; angle: number; inside: boolean; hold: number };
-  /** what the yard says, null elsewhere */ yard: null | { task: YardTask; title: string; text: string; tries: number; score: number; test: boolean; /** the yard is not on the real map, no official product */ note?: string; at?: number; of?: number; /** seconds */ left?: number; /** km/h to reach, 0 = none */ speed?: number; result?: YardOutcome | null };
+  /** what the yard says, null elsewhere */ yard: null | { task: YardTask; title: string; text: string; tries: number; score: number; test: boolean; /** the yard is not on the real map, no official product */ note?: string; at?: number; of?: number; /** seconds */ left?: number; /** km/h to reach, 0 = none */ speed?: number; result?: YardOutcome | null; /** AED of a paid shift, with the result */ pay?: number };
   /** set while the car is in R. picture = the rear camera works on this device; zones = metres to the next thing, left, middle, right as the driver sees them, Infinity = free */ rear: null | { picture: boolean; zones: Zones | null; front: Zones | null };
   /** somebody else drives */ ride: boolean;
   /** off the roads, for the small map: the track of the guide, as x, y pairs up to where he is, and his car */ guide?: { line: ArrayLike<number>; n: number; x: number; y: number } | null;
@@ -63,7 +63,7 @@ export interface Mission {
   id: string; title: string; mode: Mode; from: PlacePoint; to: PlacePoint; via?: PlacePoint[];
   brief: string; objectives: string[]; hazards: string[]; reward: number; level: number; kind: 'journey' | 'lesson' | 'assessment' | 'hazard' | 'parking' | 'daily' | 'weekly';
   weather?: Weather; time?: number; density?: Density;
-  /** a delivery shift: the via points and the end are doors, see src/game/shift.ts */ shift?: boolean;
+  /** a delivery shift: the via points and the end are doors, see src/game/shift.ts */ shift?: boolean; /** pay of each leg, without it SHIFT */ rates?: { per: number; smooth: number; wide: number }; /** a passenger, not parcels */ rider?: boolean;
 }
 export interface MissionPreview { mission: Mission; route: Route; maneuvers: Maneuver[]; signs: string[]; lanesMappedShare: number }
 
@@ -99,6 +99,7 @@ export interface Profile {
   commutes: Commute[]; saved: PlacePoint[]; recent: PlacePoint[]; history: Omit<JourneyResult, 'path'>[]; achievements: Record<string, string>;
   skills: Record<SkillKey, number>; districts: Record<string, number>; roads: Record<string, number>; streak: { days: number; last: string }; missionsDone: Record<string, number>;
   distance: number; discovered: string[]; lastRentDay: string;
+  /** pay of the shifts and what the used car took from it, src/game/shifts.ts */ shifts?: string[];
   /** null = no story, full licence. Saves from before the story have none. */ story?: StoryState | null;
   /** rented home, months and evenings out. home is null while the player rents. Older saves get it in readProfile */ life?: LifeState;
   /** best scores of missions and daily drives. Older saves get it in readProfile */ play?: PlayState;

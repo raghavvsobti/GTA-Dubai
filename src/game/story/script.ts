@@ -1,4 +1,5 @@
 import { P } from '../content';
+import { JOB } from '../shifts';
 import { SP } from './missions';
 import type { Beat, CastMember, Chapter, Line, Pose, Script, Step, Text, Who } from './types';
 
@@ -34,42 +35,34 @@ const LANDING: Beat[] = [
       me('Sheikh Zayed Road. My car, my lane, the Burj ahead.', 'شارع الشيخ زايد. سيارتي، مساري، والبرج أمامي.', 'Sheikh Zayed Road। अपनी गाड़ी, अपनी लेन, सामने Burj।'),
       arjun('A year ago you opened the wrong door of a taxi. One year!', 'قبل عام فتحت الباب الخطأ في سيارة الأجرة. عام كامل!', 'साल भर पहले तुमने टैक्सी का ग़लत दरवाज़ा खोला था। पूरा एक साल!')] },
   { id: 'earlier', chapter: 'landing', day: 1, t: 'card', title: T('One year earlier', 'قبل عام', 'एक साल पहले'), goal: T('Start your first evening in Dubai.', 'ابدأ أمسيتك الأولى في دبي.', 'दुबई में अपनी पहली शाम शुरू करें।'),
-    text: T('One year earlier. Dubai Airport. One suitcase, one job offer, 36 degrees.', 'قبل عام. مطار دبي. حقيبة واحدة، عرض عمل واحد، و36 درجة.', 'एक साल पहले। Dubai Airport। एक सूटकेस, एक नौकरी, 36 डिग्री।') },
+    text: T('One year earlier. Dubai Airport.', 'قبل عام. مطار دبي.', 'एक साल पहले। Dubai Airport।') },
   { id: 'taxi-ride', chapter: 'landing', day: 1, t: 'ride', mission: 's-airport-hotel', money: -35, title: T('Taxi to the hotel', 'سيارة الأجرة إلى الفندق', 'होटल तक टैक्सी'), goal: T('Ride to your hotel in Al Rigga.', 'اذهب إلى فندقك في الرقة.', 'Al Rigga के अपने होटल तक जाएँ।'), lines: [
     cabbie('Wrong door, my friend. Here the driver sits on the left.', 'الباب الخطأ يا صديقي. هنا يجلس السائق على اليسار.', 'ग़लत दरवाज़ा, दोस्त। यहाँ ड्राइवर बाईं तरफ़ बैठता है।'),
-    cabbie('In Dubai you say three things: exit, lane, building.', 'في دبي تقول ثلاثة أشياء: المخرج، المسار، المبنى.', 'दुबई में तीन चीज़ें बताते हैं: एग्ज़िट, लेन, बिल्डिंग।'),
-    arjun('Arjun here! Hotel in Al Rigga, ten nights paid by the company.', 'معك أرجون! فندق في الرقة، والشركة دفعت عشر ليال.', 'अर्जुन बोल रहा हूँ! Al Rigga का होटल, दस रातें कंपनी की।'),
-    arjun('Your Indian licence does not count here. We start from zero.', 'رخصتك الهندية لا تُقبل هنا. نبدأ من الصفر.', 'तुम्हारा भारतीय लाइसेंस यहाँ नहीं चलता। शुरू से शुरू।')] },
+    arjun('Arjun here! Your Indian licence does not count yet. In Dubai we start from zero.', 'معك أرجون! رخصتك الهندية لا تُقبل هنا بعد. في دبي نبدأ من الصفر.', 'अर्जुन बोल रहा हूँ! भारतीय लाइसेंस यहाँ अभी नहीं चलता। दुबई में शुरू से शुरू।')] },
 ];
 
 const WEEK: Beat[] = [
   { id: 'contract', chapter: 'week', day: 2, t: 'scene', at: SP.office, hour: 8.6, money: 3000, gives: 'contract', title: T('The contract', 'العقد', 'कॉन्ट्रैक्ट'), goal: T('Sign your contract at Noor Freight.', 'وقّع عقدك في نور للشحن.', 'Noor Freight में अपना कॉन्ट्रैक्ट साइन करें।'),
     cast: pair('hr', 'clipboard', 'listen', [extra(21, 'phone', -2, 1.8, 180), extra(5, 'walk', 2.4, 2.2, 0)]), lines: [
-      leena('{name}? Leena, HR. Welcome to Noor Freight.', '{name}؟ أنا لينا من الموارد البشرية. أهلاً بك في نور للشحن.', '{name}? मैं लीना, HR से। Noor Freight में स्वागत है।'),
-      leena('AED 8,500 a month. And AED 3,000 today, to start your life here.', '8,500 درهم في الشهر. و3,000 درهم اليوم لتبدأ حياتك هنا.', 'महीने के 8,500 दिरहम। और आज 3,000 दिरहम, यहाँ की शुरुआत के लिए।'),
-      me('Where do I sign?', 'أين أوقّع؟', 'साइन कहाँ करना है?'),
-      leena('Here. Next: medical test and fingerprints, for visa and Emirates ID.', 'هنا. بعدها الفحص الطبي والبصمات، من أجل الإقامة والهوية الإماراتية.', 'यहाँ। आगे मेडिकल टेस्ट और फ़िंगरप्रिंट, वीज़ा और Emirates ID के लिए।')] },
-  { id: 'medical-blood', chapter: 'week', day: 4, t: 'task', at: SP.medical, room: 'blood-room', hour: 9.6, cast: desk(1.2), title: T('Blood test', 'فحص الدم', 'ख़ून की जाँच'), goal: T('Give a blood sample for the visa.', 'أعطِ عينة دم من أجل الإقامة.', 'वीज़ा के लिए ख़ून का नमूना दें।'), steps: [
-    step('sit', 'press', T('Sit down', 'اجلس', 'बैठें'), clerk('Medical test for the visa. Sit down, arm on the cushion.', 'الفحص الطبي للإقامة. تفضل بالجلوس، والذراع على الوسادة.', 'वीज़ा का मेडिकल टेस्ट। बैठिए, बाँह तकिए पर रखिए।')),
-    step('tourniquet', 'press', T('Hold out your arm', 'مدّ ذراعك', 'बाँह आगे करें')),
-    step('sample', 'hold', T('Hold still', 'اثبت', 'स्थिर रहें'), undefined, undefined, 3),
-    step('plaster', 'press', T('Press the plaster', 'اضغط على اللاصق', 'पट्टी दबाएँ'), undefined, clerk('Done. The X-ray is next door.', 'انتهينا. الأشعة في الغرفة المجاورة.', 'हो गया। एक्स-रे बगल के कमरे में है।'))] },
-  { id: 'medical-xray', chapter: 'week', day: 4, t: 'task', at: SP.medical, room: 'xray-room', hour: 9.9, cast: desk(-1.6), title: T('Chest X-ray', 'أشعة الصدر', 'छाती का एक्स-रे'), goal: T('Take the chest X-ray.', 'أجرِ أشعة الصدر.', 'छाती का एक्स-रे करवाएँ।'), steps: [
-    step('stand', 'press', T('Step to the plate', 'قف أمام اللوح', 'प्लेट के सामने खड़े हों'), clerk('Chest to the plate, chin up.', 'الصدر إلى اللوح، والذقن إلى الأعلى.', 'सीना प्लेट से लगाइए, ठोड़ी ऊपर।')),
-    step('hold', 'hold', T('Hold your breath', 'احبس نفسك', 'साँस रोकें'), undefined, undefined, 4),
-    step('done', 'press', T('Breathe out', 'ازفر', 'साँस छोड़ें'), undefined, clerk('Clear. Result: fit to work. It goes to your company.', 'سليم. النتيجة: لياقة للعمل. تذهب إلى شركتك.', 'साफ़ है। नतीजा: काम के लिए फ़िट। यह कंपनी को जाएगा।'))] },
-  // Invented for the game, docs/LICENCE_JOURNEY.md: a closed yard on an open day, the instructor has her own brake. The road stays shut until the permit.
-  { id: 'open-day', chapter: 'week', day: 5, t: 'yard', tasks: ['brake'], test: false, title: T('Open day at the driving school', 'اليوم المفتوح في مدرسة القيادة', 'ड्राइविंग स्कूल का ओपन डे'), goal: T('Try the school car in the closed yard.', 'جرّب سيارة المدرسة في الساحة المغلقة.', 'बंद यार्ड में स्कूल की कार आज़माएँ।'), lines: [
-    arjun('Friday, open day at my old driving school. Your turn, {name}.', 'الجمعة، يوم مفتوح في مدرسة القيادة التي تعلمت فيها. دورك يا {name}.', 'शुक्रवार, मेरे पुराने ड्राइविंग स्कूल का ओपन डे। तुम्हारी बारी, {name}।'),
+      leena('AED 8,500 a month, and AED 3,000 today. Sign here, {name}.', '8,500 درهم في الشهر، و3,000 درهم اليوم. وقّع هنا يا {name}.', 'महीने के 8,500 दिरहम, और आज 3,000। यहाँ साइन कीजिए, {name}।'),
+      leena('We also pay for drives in a closed yard. Try it today.', 'وندفع أيضاً مقابل القيادة في ساحة مغلقة. جرّب اليوم.', 'बंद यार्ड में गाड़ी चलाने के पैसे भी मिलते हैं। आज आज़माएँ।')] },
+  // Invented for the game, docs/LICENCE_JOURNEY.md: a closed yard, the instructor has her own brake. The road stays shut until the permit. The company pays for the trial.
+  { id: 'open-day', chapter: 'week', day: 3, t: 'yard', tasks: ['brake'], test: false, job: JOB, title: T('Paid trial', 'تجربة مدفوعة', 'पैसे वाला ट्रायल'), goal: T('Brake well in the closed yard and get paid.', 'اكبح جيداً في الساحة المغلقة واقبض أجرك.', 'बंद यार्ड में अच्छा ब्रेक लगाएँ और पैसे पाएँ।'), lines: [
+    arjun('Your company rents my old driving school. Paid trial, {name}!', 'شركتك تستأجر مدرسة القيادة التي تعلمت فيها. تجربة مدفوعة يا {name}!', 'तुम्हारी कंपनी मेरा पुराना ड्राइविंग स्कूल किराए पर लेती है। पैसे वाला ट्रायल, {name}!'),
     salma('I am Salma. Closed yard, my own brake. The road needs a permit.', 'أنا سلمى. ساحة مغلقة، ولدي مكبح خاص. الطريق يحتاج إلى تصريح.', 'मैं सलमा। बंद यार्ड है, ब्रेक मेरे पास भी है। सड़क के लिए परमिट चाहिए।'),
     salma('Speed up to thirty. When I call, brake hard.', 'زد السرعة إلى ثلاثين. وعندما أنادي، اكبح بقوة.', 'तीस तक रफ़्तार बढ़ाओ। जब मैं कहूँ, ज़ोर से ब्रेक।')] },
+  { id: 'medical-blood', chapter: 'week', day: 4, t: 'task', at: SP.medical, room: 'blood-room', hour: 9.6, cast: desk(1.2), title: T('Blood test', 'فحص الدم', 'ख़ून की जाँच'), goal: T('Give a blood sample for the visa.', 'أعطِ عينة دم من أجل الإقامة.', 'वीज़ा के लिए ख़ून का नमूना दें।'), steps: [
+    step('tourniquet', 'hold', T('Hold still', 'اثبت', 'स्थिर रहें'), clerk('Visa medical. Arm here, please.', 'الفحص الطبي. ذراعك هنا من فضلك.', 'वीज़ा मेडिकल। बाँह यहाँ रखिए।'), undefined, 2)] },
+  { id: 'medical-xray', chapter: 'week', day: 4, t: 'task', at: SP.medical, room: 'xray-room', hour: 9.9, cast: desk(-1.6), title: T('Chest X-ray', 'أشعة الصدر', 'छाती का एक्स-रे'), goal: T('Take the chest X-ray.', 'أجرِ أشعة الصدر.', 'छाती का एक्स-रे करवाएँ।'), steps: [
+    step('hold', 'hold', T('Hold your breath', 'احبس نفسك', 'साँस रोकें'), undefined, clerk('Clear. Fit to work.', 'سليم. لياقة للعمل.', 'साफ़ है। काम के लिए फ़िट।'), 3)] },
+  { id: 'shift-park', chapter: 'week', day: 5, t: 'yard', tasks: ['angle'], test: false, job: { ...JOB, car: 'hilux' }, title: T('Paid shift', 'وردية مدفوعة', 'पैसे वाली शिफ़्ट'), goal: T('Park the company pickup in its bay.', 'أوقف بيك أب الشركة في موقفه.', 'कंपनी का पिकअप उसकी जगह पर पार्क करें।'), lines: [
+    salma('The pickup stays in the closed yard. Signal, then slowly into the bay.', 'البيك أب يبقى في الساحة المغلقة. أشر، ثم ادخل الموقف ببطء.', 'पिकअप बंद यार्ड में ही रहता है। इंडिकेटर, फिर धीरे से जगह में।'),
+    salma('Careful work pays more. Nobody pays for speed here.', 'العمل بعناية أجره أكثر. لا أحد يدفع هنا للسرعة.', 'ध्यान से काम के ज़्यादा पैसे। यहाँ रफ़्तार के पैसे कोई नहीं देता।')] },
   { id: 'biometrics', chapter: 'week', day: 6, t: 'task', at: SP.eid, room: 'id-counter', hour: 10.4, cast: desk(1.5), title: T('Fingerprints', 'البصمات', 'फ़िंगरप्रिंट'), goal: T('Give your fingerprints for the Emirates ID.', 'أعطِ بصماتك من أجل الهوية الإماراتية.', 'Emirates ID के लिए फ़िंगरप्रिंट दें।'), steps: [
-    step('passport', 'press', T('Hand over the passport', 'سلّم جواز السفر', 'पासपोर्ट दें'), clerk('Emirates ID. Passport, please. Then four fingers on the glass.', 'الهوية الإماراتية. جواز السفر من فضلك. ثم أربع أصابع على الزجاج.', 'Emirates ID। पासपोर्ट दीजिए। फिर चार उँगलियाँ शीशे पर।')),
-    step('fingers', 'fingers', T('Fingers on the glass', 'الأصابع على الزجاج', 'उँगलियाँ शीशे पर'), undefined, clerk('Too dry. A little cream, then once more.', 'جافة جداً. قليل من الكريم، ثم مرة أخرى.', 'बहुत सूखी हैं। थोड़ी क्रीम, फिर एक बार और।')),
-    step('cream', 'press', T('Take the cream', 'خذ الكريم', 'क्रीम लें')),
-    step('fingers', 'fingers', T('Fingers once more', 'الأصابع مرة أخرى', 'उँगलियाँ एक बार और')),
-    step('look', 'look', T('Look into the camera', 'انظر إلى الكاميرا', 'कैमरे में देखें')),
-    step('sign', 'sign', T('Sign on the pad', 'وقّع على اللوح', 'पैड पर साइन करें'), undefined, clerk('All done. The card comes with your visa.', 'انتهى كل شيء. البطاقة تأتي مع إقامتك.', 'सब हो गया। कार्ड वीज़ा के साथ आएगा।'))] },
+    step('fingers', 'fingers', T('Fingers on the glass', 'الأصابع على الزجاج', 'उँगलियाँ शीशे पर'), clerk('Four fingers on the glass, please.', 'أربع أصابع على الزجاج من فضلك.', 'चार उँगलियाँ शीशे पर रखिए।'), clerk('Done. Your card comes with the visa.', 'تم. البطاقة تأتي مع الإقامة.', 'हो गया। कार्ड वीज़ा के साथ आएगा।'))] },
+  { id: 'shift-garage', chapter: 'week', day: 7, t: 'yard', tasks: ['garage'], test: false, job: { ...JOB, car: 'hilux' }, title: T('Paid shift', 'وردية مدفوعة', 'पैसे वाली शिफ़्ट'), goal: T('Back the pickup into the garage bay.', 'أدخل البيك أب إلى المرآب بالرجوع إلى الخلف.', 'पिकअप को पीछे करके गैराज में लगाएँ।'), lines: [
+    arjun('Another paid shift! Save it, {name}. A used car is not far.', 'وردية مدفوعة أخرى! ادخر يا {name}. السيارة المستعملة ليست بعيدة.', 'एक और पैसे वाली शिफ़्ट! बचाओ, {name}। पुरानी गाड़ी दूर नहीं।'),
+    salma('Backwards is slow. Mirrors, signal, and stop before you are sure.', 'الرجوع يكون ببطء. المرايا، الإشارة، وتوقف إن لم تكن واثقاً.', 'पीछे धीरे चलते हैं। शीशे, इंडिकेटर, और शक हो तो रुक जाओ।')] },
 ];
 
 const HOME: Beat[] = [
@@ -83,9 +76,11 @@ const HOME: Beat[] = [
       reply: [arjun('The cheapest! And a long bus ride to think about life.', 'الأرخص! ورحلة طويلة في الحافلة للتفكير.', 'सबसे सस्ता! और बस में सोचने के लिए लंबा समय।')] }] },
   { id: 'first-night', chapter: 'home', day: 10, t: 'scene', at: P.karama, room: 'partition', hour: 22.6, cast: pair('flatmate', 'talk', 'listen'), title: T('The thin wall', 'الجدار الرقيق', 'पतली दीवार'), goal: T('Meet your flatmate.', 'تعرّف على شريك السكن.', 'अपने फ़्लैटमेट से मिलें।'), lines: [
     joel('Joel, from Cebu. I sleep behind this wall. It is thin, sorry.', 'أنا جويل من سيبو. أنام خلف هذا الجدار. إنه رقيق، آسف.', 'मैं जोएल, Cebu से। इस दीवार के पीछे सोता हूँ। दीवार पतली है, माफ़ करना।'),
-    me('{name}, from India. Nine days in Dubai.', '{name}، من الهند. تسعة أيام في دبي.', '{name}, भारत से। दुबई में नौ दिन हुए।'),
     joel('Take my lamp. The first night in a new city is too dark.', 'خذ مصباحي. الليلة الأولى في مدينة جديدة مظلمة جداً.', 'मेरा लैंप रख लो। नए शहर की पहली रात बहुत अंधेरी होती है।'),
     me('Thank you. It comes back the day I move out.', 'شكراً. أعيده يوم أنتقل من هنا.', 'शुक्रिया। यहाँ से जाने के दिन यह लौट आएगा।')] },
+  { id: 'shift-late', chapter: 'home', day: 12, t: 'yard', tasks: ['angle'], test: false, job: { ...JOB, car: 'hilux' }, title: T('Paid shift', 'وردية مدفوعة', 'पैसे वाली शिफ़्ट'), goal: T('Earn the rent back in the closed yard.', 'استرجع جزءاً من الإيجار في الساحة المغلقة.', 'बंद यार्ड में किराये के कुछ पैसे कमाएँ।'), lines: [
+    arjun('Rent is paid, the pocket is empty. One more shift, {name}?', 'دفعت الإيجار والجيب فارغ. وردية أخرى يا {name}؟', 'किराया गया, जेब ख़ाली। एक शिफ़्ट और, {name}?'),
+    salma('Look in the mirror before you move. Then signal.', 'انظر في المرآة قبل أن تتحرك. ثم أشر.', 'चलने से पहले शीशा देखो। फिर इंडिकेटर।')] },
 ];
 
 const LEARNER: Beat[] = [
@@ -93,9 +88,7 @@ const LEARNER: Beat[] = [
     text: T('One month later. Leena writes: visa approved. Your first salary is in the account.', 'بعد شهر. لينا تكتب: تمت الموافقة على الإقامة. راتبك الأول في الحساب.', 'एक महीने बाद। लीना का संदेश: वीज़ा मंज़ूर। पहली तनख़्वाह खाते में है।') },
   { id: 'emirates-id', chapter: 'learner', day: 32, t: 'task', at: SP.eid, room: 'id-counter', hour: 12.8, gives: 'eid', cast: desk(1.5), title: T('Emirates ID', 'الهوية الإماراتية', 'Emirates ID'), goal: T('Collect your Emirates ID.', 'استلم هويتك الإماراتية.', 'अपना Emirates ID लें।'),
     opens: T('The driving school opens your file now', 'مدرسة القيادة تفتح ملفك الآن', 'अब ड्राइविंग स्कूल आपकी फ़ाइल खोलता है'), steps: [
-    step('passport', 'press', T('Show the passport', 'أظهر جواز السفر', 'पासपोर्ट दिखाएँ'), clerk('Your visa is in the system. One moment, your card is here.', 'إقامتك في النظام. لحظة واحدة، بطاقتك هنا.', 'आपका वीज़ा सिस्टम में है। एक पल, आपका कार्ड यहीं है।')),
-    step('card', 'press', T('Take the card', 'خذ البطاقة', 'कार्ड लें')),
-    step('keep', 'press', T('Put it in your wallet', 'ضعها في محفظتك', 'इसे बटुए में रखें'), undefined, clerk('Keep it with you. Bank, SIM card, driving school: all ask for it.', 'أبقها معك. البنك وشريحة الهاتف ومدرسة القيادة: الكل يطلبها.', 'इसे साथ रखिए। बैंक, सिम कार्ड, ड्राइविंग स्कूल: सब यही माँगते हैं।'))] },
+    step('card', 'press', T('Take the card', 'خذ البطاقة', 'कार्ड लें'), clerk('Your visa is in. Here is your card.', 'إقامتك وصلت. هذه بطاقتك.', 'वीज़ा आ गया। यह रहा आपका कार्ड।'))] },
   { id: 'file-open', chapter: 'learner', day: 34, t: 'choice', from: 'clerk', gives: 'learner', title: T('Dunes Driving Institute', 'معهد ديونز للقيادة', 'Dunes Driving Institute'), goal: T('Open your traffic file and choose your training hours.', 'افتح ملفك المروري واختر ساعات التدريب.', 'ट्रैफ़िक फ़ाइल खुलवाएँ और प्रशिक्षण के घंटे चुनें।'),
     opens: T('Lessons on the road with Salma', 'دروس على الطريق مع سلمى', 'सलमा के साथ सड़क पर लेसन'),
     ask: T('Traffic file open. How old is your licence from home? Price with lessons and first tests.', 'فُتح ملفك المروري. كم عمر رخصتك من بلدك؟ السعر يشمل الدروس والمحاولة الأولى لكل اختبار.', 'ट्रैफ़िक फ़ाइल खुल गई। देश का लाइसेंस कितना पुराना है? क़ीमत में लेसन और पहले टेस्ट शामिल हैं।'), options: [
@@ -120,6 +113,9 @@ const LEARNER: Beat[] = [
       salma('Mirror, signal, look over the shoulder, move. In this order.', 'المرآة، الإشارة، نظرة فوق الكتف، ثم الانتقال. بهذا الترتيب.', 'शीशा, इंडिकेटर, कंधे के ऊपर नज़र, फिर लेन। इसी क्रम में।'),
       salma('The left lane is for passing. After it, back to the right.', 'المسار الأيسر للتجاوز. بعده نعود إلى اليمين.', 'बाईं लेन आगे निकलने के लिए है। उसके बाद वापस दाईं ओर।')] },
   { id: 'theory-practice', chapter: 'learner', day: 44, t: 'theory', kind: 'practice', title: T('Theory practice', 'تدريب نظري', 'थ्योरी अभ्यास'), goal: T('Practise the theory questions.', 'تدرّب على الأسئلة النظرية.', 'थ्योरी के सवालों का अभ्यास करें।') },
+  { id: 'shift-theory', chapter: 'learner', day: 45, t: 'yard', tasks: ['angle'], test: false, job: { ...JOB, car: 'hilux' }, title: T('Paid shift', 'وردية مدفوعة', 'पैसे वाली शिफ़्ट'), goal: T('Park the company pickup before the theory test.', 'أوقف بيك أب الشركة قبل الاختبار النظري.', 'थ्योरी टेस्ट से पहले कंपनी का पिकअप पार्क करें।'), lines: [
+    salma('One paid shift before the test. Your head needs a break.', 'وردية مدفوعة قبل الاختبار. رأسك يحتاج إلى استراحة.', 'टेस्ट से पहले एक पैसे वाली शिफ़्ट। दिमाग़ को थोड़ा आराम।'),
+    salma('Mirror, signal, then into the bay. Slowly.', 'المرآة، الإشارة، ثم إلى الموقف. ببطء.', 'शीशा, इंडिकेटर, फिर जगह में। धीरे।')] },
   { id: 'theory-test', chapter: 'learner', day: 46, t: 'theory', kind: 'test', title: T('Theory test', 'الاختبار النظري', 'थ्योरी टेस्ट'), goal: T('Pass the theory test. It is not an official RTA test.', 'انجح في الاختبار النظري. ليس اختباراً رسمياً من هيئة الطرق والمواصلات.', 'थ्योरी टेस्ट पास करें। यह RTA का आधिकारिक टेस्ट नहीं है।') },
 ];
 
@@ -152,10 +148,6 @@ const WHEEL: Beat[] = [
 ];
 
 const TEST: Beat[] = [
-  { id: 'yard-passed', chapter: 'test', day: 75, t: 'chat', from: 'friend', title: T('The cones', 'الأقماع', 'कोन'), goal: T('Tell Arjun about the yard test.', 'أخبر أرجون عن اختبار الساحة.', 'अर्जुन को यार्ड टेस्ट के बारे में बताएँ।'), lines: [
-    arjun('And? Did the cones survive?', 'وماذا حدث؟ هل نجت الأقماع؟', 'तो? कोन बच गए?'),
-    me('All five tasks passed. One cone still shakes.', 'نجاح في المهام الخمس. قمع واحد ما زال يرتجف.', 'पाँचों काम पास। एक कोन अब भी काँप रहा है।'),
-    arjun('Now the road test. Salma checks you first, then the highway.', 'الآن اختبار الطريق. سلمى تقيّمك أولاً، ثم الطريق السريع.', 'अब रोड टेस्ट। पहले सलमा की जाँच, फिर हाईवे।')] },
   { id: 'assessment', chapter: 'test', day: 79, t: 'drive', mission: 's-assessment', pass: 70, title: T('Internal assessment', 'التقييم الداخلي', 'संस्थान का मूल्यांकन'), goal: T('Drive the assessment without help.', 'قُد التقييم من دون مساعدة.', 'बिना मदद के मूल्यांकन ड्राइव करें।'),
     retry: T('Salma lets you repeat it. Correct lane at every junction, no major mistake.', 'سلمى تسمح لك بالإعادة. المسار الصحيح عند كل تقاطع، ومن دون خطأ كبير.', 'सलमा दोबारा मौक़ा देती हैं। हर चौराहे पर सही लेन, कोई बड़ी ग़लती नहीं।'), lines: [
       salma('Today I say nothing. Drive as if I am the examiner.', 'اليوم لا أقول شيئاً. قُد كأنني الفاحص.', 'आज मैं कुछ नहीं कहूँगी। ऐसे चलाओ जैसे मैं परीक्षक हूँ।'),
@@ -316,6 +308,7 @@ const CITY: Beat[] = [
 
 /** Parts of the older, longer script and where a save that waits at one of them goes on. */
 const MOVED: Record<string, string> = {
+  'yard-passed': 'assessment',
   dubai: 'one-year', landed: 'one-year', 'arjun-first': 'one-year', 'taxi-rank': 'taxi-ride', 'check-in': 'contract', nol: 'contract', 'office-ride': 'contract', medical: 'medical-blood', 'result-medical': 'biometrics', coffee: 'first-home',
   'hotel-ends': 'first-home', 'flat-ride': 'first-home', viewing: 'first-home', 'move-in': 'first-night', 'kitchen-list': 'visa', month: 'visa', 'the-plan': 'file-open', hours: 'file-open', permit: 'lesson-start', 'theory-call': 'theory-test',
   'theory-passed': 'lesson-start', 'training-car': 'lesson-start', 'yard-talk': 'yard-training', 'yard-call': 'yard-test', feedback: 'lesson-highway', eve: 'examiner', 'keys-call': 'burj-drive', 'the-offer': 'payday-three', 'flat-check': 'club-way',

@@ -1,4 +1,5 @@
 import vehicles from '../../data/vehicles.json';
+import { SHORT_RATES } from './shifts';
 import { nameOf } from '../core/models';
 import { dailyMission, dubaiDay } from './play/daily';
 import type { CarSpec, Density, Mission, Mode, PlacePoint, PropertySpec, SkillKey, Weather } from './api';
@@ -123,6 +124,11 @@ export const PROPERTIES: PropertySpec[] = [
 export const SHIFTS: Mission[] = [
   { ...M('shift-bay', 'journey', 'Parcel shift: Business Bay', pl('Noor Freight, Business Bay', 'نور للشحن، الخليج التجاري', -3188, -6700, 'commercial', 'Business Bay'), pl('Ramada Downtown Dubai', 'رمادا داون تاون دبي', -2776, -5776, 'hotel', 'Downtown Dubai'), 1, 180, 'Three parcels from Noor Freight to three doors. Stop at each door. The window is wide: a calm drive pays best.', ['Stop at each door', 'Drive every leg without a mistake', 'Hand over each parcel inside the window'], ['Narrow streets between the towers', 'People at the hotel doors'],
     { via: [pl('DAMAC Maison Canal Views', 'داماك ميزون كانال فيوز', -4002, -6695, 'hotel', 'Business Bay'), pl('ME Dubai Hotel', 'فندق مي دبي', -3831, -6996, 'hotel', 'Business Bay')], time: 17.2, density: 'light' }), shift: true },
+  // Short shifts of about three to four minutes, for the car fund of src/game/shifts.ts.
+  { ...M('short-parcel', 'journey', 'Short shift: parcels', pl('Noor Freight, Business Bay', 'نور للشحن، الخليج التجاري', -3188, -6700, 'commercial', 'Business Bay'), pl('Noor Freight, Business Bay', 'نور للشحن، الخليج التجاري', -3188, -6700, 'commercial', 'Business Bay'), 1, 400, 'One parcel to a door and the signed papers back. Care pays: brake softly, signal, stop at the door.', ['Stop at the door', 'Drive every leg without a mistake'], ['Narrow streets between the towers'],
+    { via: [pl('DAMAC Maison Canal Views', 'داماك ميزون كانال فيوز', -4002, -6695, 'hotel', 'Business Bay')], time: 10.5, density: 'light' }), shift: true, rates: SHORT_RATES },
+  { ...M('short-ride', 'journey', 'Short shift: a passenger', pl('ME Dubai Hotel', 'فندق مي دبي', -3831, -6996, 'hotel', 'Business Bay'), pl('Noor Freight, Business Bay', 'نور للشحن، الخليج التجاري', -3188, -6700, 'commercial', 'Business Bay'), 1, 400, 'Pick up a passenger and drive them to the office. Smooth braking, indicators and a calm stop pay best.', ['Stop for the passenger', 'Drive every leg without a mistake'], ['People at the hotel doors'],
+    { via: [pl('DAMAC Maison Canal Views', 'داماك ميزون كانال فيوز', -4002, -6695, 'hotel', 'Business Bay')], time: 16.5, density: 'light' }), shift: true, rates: SHORT_RATES, rider: true },
 ];
 
 export const MISSIONS = () => [...JOURNEYS, ...SHIFTS, ...ASSESSMENTS, ...HAZARDS, ...PARKING, ...timed()];

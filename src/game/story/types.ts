@@ -55,7 +55,7 @@ export type Beat = Base & (
   /** The theory test: practice, or the test that counts. */
   | { t: 'theory'; kind: 'practice' | 'test' }
   /** Manoeuvres in the training yard. test = no help, all in a row, one failed manoeuvre ends it. */
-  | { t: 'yard'; tasks: YardTask[]; test: boolean; /** the voice beside you, by the clock */ lines?: Line[] }
+  | { t: 'yard'; tasks: YardTask[]; test: boolean; /** the voice beside you, by the clock */ lines?: Line[]; /** a paid shift in a closed yard: the pay follows the care, src/game/shifts.ts */ job?: import('../shifts').Job }
 );
 export type BeatType = Beat['t'];
 export type YardTask = 'parallel' | 'garage' | 'angle' | 'hill' | 'brake';
