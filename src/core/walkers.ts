@@ -1,5 +1,6 @@
 import { EF, type Crossing, type Dir, type Edge, type Tile } from './types';
 import { inside } from './vehicle';
+import { walled } from './roadside';
 import { halfAt } from './tapers';
 import type { World } from './world';
 import { toLocal } from './geo';
@@ -38,7 +39,7 @@ export class Walkers {
   private room(e: Edge, sd: number, i: number): boolean { let n = 0; for (const d of [1, -1]) for (let k = i, a = this.strip(e, sd, i), b = 0; a && n < 10; k += d, n++, a = b) { b = this.strip(e, sd, k + d); if (!b || Math.abs(a - b) > 1.5) break; } return n >= 10; }
   /** Both ends of a crossing are free to stand on. */
   private kerbs(c: Crossing, e: Edge): boolean { let ok = this.kb.get(c); if (ok === undefined) { ok = [1, -1].every(sd => [.5, 1.4].every(m => { const q = this.w.at(e, 1, c.s, sd * (halfAt(e, c.s, sd) + m)); return !this.taken(q.x, q.y, q.z); })); this.kb.set(c, ok); } return ok; }
-  private foot(e: Edge) { return e.cls >= 2 && e.cls <= 7 && !(e.flags & (EF.TUNNEL | EF.LINK | EF.PRIVATE)) && !e.o.some(v => Math.abs(v) > .4); }
+  private foot(e: Edge) { return e.cls >= 2 && e.cls <= 7 && !(e.flags & (EF.TUNNEL | EF.LINK | EF.PRIVATE)) && !e.o.some(v => Math.abs(v) > .4) && !walled(e) /* a concrete wall stands along it */; }
 
   step(dt: number, p: { x: number; y: number; h: number }, cap: number, start: boolean, cars: Cars) {
     this.sync(); this.peds = this.peds.filter(q => Math.hypot(q.x - p.x, q.y - p.y) < 210 && this.w.edges.get(q.e.id) === q.e);

@@ -33,6 +33,8 @@ const LANE = 100;
 /** A board this close to the edge of a bigger road looks as if it belonged to it. */
 export const BESIDE = 7;
 const STEP = 3;
+/** Boards on motorways whose real place a photo shows: photo, x, y, compass heading of the drivers. */
+export const PLACED: readonly (readonly [number, number, number, number])[] = [[1738138169, -25504, -33534, 250]];
 
 /** Class groups that share one row of boards: main roads, streets, service roads. */
 const group = (e: Edge) => e.cls <= Cls.TERTIARY ? e.flags & EF.LINK ? 1 : 0 : e.cls <= Cls.UNCLASSIFIED ? 2 : 3;
@@ -135,9 +137,10 @@ export function* limitSteps(w: World, t: Tile): Generator<void, LimitSign[], voi
         const cls = Math.min(9, ...inflow.map(r => r.e.cls)), turn = g === 0 ? !prev || cls <= Cls.TERTIARY || e.name >= 0 && e.name !== name : g === 2 ? cls <= Cls.TERTIARY : g === 3 && left[i] >= LANE && cls <= Cls.UNCLASSIFIED; if (turn) due = at + trimIn + PAST[e.cls];
       }
       if (e.name >= 0) name = e.name;
+      let fix = Infinity; if (e.cls === Cls.MOTORWAY && g === 0) for (const [, x, y, h] of PLACED) if (Math.abs(x - e.x[0]) < e.len + 9 && Math.abs(y - e.y[0]) < e.len + 9) { const p = w.project(e, x, y); if (p.over < .5 && p.d < e.hw + 3 && Math.cos((90 - h) * Math.PI / 180 - p.h - (q.d === 1 ? 0 : Math.PI)) > .9) fix = at + (q.d === 1 ? p.s : e.len - p.s); }
       if (g < 3 || !parking(e)) for (let s = at + trimIn + 2, hi = at + e.len - trimOut - 3; s <= hi; s += STEP) {
-        const want = due >= 0 ? now || e.speed !== shown ? due : Math.max(due, last + AGAIN[e.cls]) : gap && g < 2 ? last + gap : Infinity; if (want > hi) break; if (s < want) s += Math.ceil((want - s) / STEP) * STEP; if (s > hi) break;
-        const b = stand(q, s - at, 1); if (!b) { yield; continue; } keep(b, mine); if (twoSided(e)) { const m = stand(q, s - at, -1); if (m) keep(m, mine); } last = s; shown = e.speed; due = -1; now = false;
+        if (s > fix + STEP) fix = Infinity; const want = Math.min(fix, due >= 0 ? now || e.speed !== shown ? due : Math.max(due, last + AGAIN[e.cls]) : gap && g < 2 ? last + gap : Infinity); if (want > hi) break; if (s < want) s += Math.ceil((want - s) / STEP) * STEP; if (s > hi) break;
+        const b = stand(q, s - at, 1); if (!b) { yield; continue; } keep(b, mine); if (twoSided(e)) { const m = stand(q, s - at, -1); if (m) keep(m, mine); } last = s; shown = e.speed; due = -1; now = false; if (s >= fix) fix = Infinity;
       }
       at += e.len;
     }

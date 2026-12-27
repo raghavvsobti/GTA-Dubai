@@ -1,4 +1,5 @@
 import { fineGround } from './dunes';
+import { BESIDE } from './beside';
 import { grown } from './tapers';
 import type { Edge, Tile, PointObj, Dir } from './types';
 
@@ -34,6 +35,14 @@ export function decodeEdge(r: any[], ox: number, oy: number, tile: string): Edge
 
 /** The map tags a direction for some stops. The rest belong to the drivers who reach the nearer end of a two-way road. */
 function stopDir(s: any[], edges: Edge[]): Dir { if (s[3] === 'forward') return 1; const e = edges.find(q => q.id === s[0]); if (!e || !e.lb) return 1; return s[3] === 'backward' || s[1] < e.len / 2 ? -1 : 1; }
+
+/** Tiles beside this one whose roads can reach the slopes, bridges and tunnels here, and those whose roads run through a house or a pavement here (beside.ts). A road belongs to one tile and reaches at most 175 m beyond it. */
+export function besideKeys(t: Tile): string[] {
+  const r = new Set<string>(), R = 175, S = 1000; for (const e of t.edges) for (let i = 0; i < e.x.length; i++) if (Math.abs(e.o[i]) > .3) { const x = e.x[i] - t.ox, y = e.y[i] - t.oy; for (const a of x < R ? x > S - R ? [-1, 0, 1] : [-1, 0] : x > S - R ? [0, 1] : [0]) for (const b of y < R ? [-1, 0] : y > S - R ? [0, 1] : [0]) if (a || b) r.add(`${t.tx + a}_${t.ty + b}`); }
+  for (const k of BESIDE[t.key] ?? []) r.add(k); return [...r];
+}
+/** The roads of a tile beside this one that reach into it or come near it. */
+export const reaching = (t: Tile, other: Tile) => other.edges.filter(e => e.x.some((x, i) => x > t.ox - 200 && x < t.ox + 1200 && e.y[i] > t.oy - 200 && e.y[i] < t.oy + 1200));
 
 export function decodeTile(j: any, size = 1000): Tile {
   const [tx, ty] = j.t, ox = tx * size, oy = ty * size, hn: number = j.hn, key = `${tx}_${ty}`;

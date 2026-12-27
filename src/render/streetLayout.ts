@@ -1,6 +1,7 @@
 import { MODELS } from '../core/models';
 import { BAY, CAR, ITEM, Item, LAWN, outline, parkModel, sortRows, type Street } from '../core/parked';
 import { EF, type Building, type Edge, type Tile } from '../core/types';
+import { opened } from '../core/passages';
 import { walled } from '../core/roadside';
 import { grown, halfAt } from '../core/tapers';
 /** Dry ground with low shrubs and no trees, as a picture shows it: photo, x, y, metres. */ const DRY: readonly [number, number, number, number][] = [[1637366425, -16636, -19763, 150]];
@@ -289,7 +290,7 @@ export function layoutStreet(t: Tile, green: Green | null, detail = 1): Street {
   /** What hangs on the walls: units beside the windows, and awnings, lamps, boards and pots at the shops. The shop grid is that of facade.ts. */
   function awnings() {
     if (detail < 1) return; let units = 0; for (const b of t.buildings) {
-      if (b.mh > 1 || b.flags & 4 || b.kind === 9) continue; const z0 = baseOf(b, t), q = wallUnits(b.kind, b.seed / 65536, b.h), clear = (x: number, y: number) => !houses.get(Math.floor(x / 40) * 1000 + Math.floor(y / 40))?.some(q => x > q.minx && x < q.maxx && y > q.miny && y < q.maxy && inside(q.rings[0], x, y)), free = (x: number, y: number, nx: number, ny: number) => x > 1 && y > 1 && x < 999 && y < 999 && clear(x + nx * .03, y + ny * .03) && !(m.get(x + nx * .8, y + ny * .8) & (M.HOUSE | M.ROAD) || m.get(x + nx * 1.6, y + ny * 1.6) & (M.HOUSE | M.ROAD));
+      if (b.mh > 1 || b.flags & 4 || b.kind === 9) continue; const z0 = baseOf(b, t), q = wallUnits(b.kind, b.seed / 65536, b.h), clear = (x: number, y: number) => !opened(b, x + ox, y + oy) && !houses.get(Math.floor(x / 40) * 1000 + Math.floor(y / 40))?.some(q => x > q.minx && x < q.maxx && y > q.miny && y < q.maxy && inside(q.rings[0], x, y)), free = (x: number, y: number, nx: number, ny: number) => x > 1 && y > 1 && x < 999 && y < 999 && clear(x + nx * .03, y + ny * .03) && !(m.get(x + nx * .8, y + ny * .8) & (M.HOUSE | M.ROAD) || m.get(x + nx * 1.6, y + ny * 1.6) & (M.HOUSE | M.ROAD));
       if (q && units < 7000) walls(b, 3, (x0, y0, ux, uy, l, nx, ny) => { q(l, (u, h) => { const x = x0 + ux * u, y = y0 + uy * u; if (h < 24 && free(x, y, nx, ny)) { units++; roofed.push([x + nx * .03, y + ny * .03, z0 + h, Math.atan2(ny, nx), 1, Item.WALL_AC, rnd()]); } }); });
       // Rain pipes with cables where the shader of facade.ts draws them, one piece for two storeys. They start above the shops.
       if (b.kind === 0 && b.h > 7.5 && b.h < 32 && units < 7000 && b.seed / 65536 * 733.7 % 1 < .62) walls(b, 6, (x0, y0, ux, uy, l, nx, ny) => { const x = x0 + ux * .34, y = y0 + uy * .34; if (free(x, y, nx, ny)) for (let z = b.h > 8 && l > 7 ? 4.2 : 0; z + 6.6 < b.h + .4; z += 6.6) roofed.push([x + nx * .03, y + ny * .03, z0 + z, Math.atan2(ny, nx), 1, Item.PIPES, rnd()]); });

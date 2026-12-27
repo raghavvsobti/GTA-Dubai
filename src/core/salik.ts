@@ -35,7 +35,7 @@ export function layoutPortal(w: World, q: Omit<Gantry, 'gate'>): Portal | null {
   const stand = (at: number, side: number): Leg => {
     const d = deck.get(at)!; if (d.up) return { lat: at + side * .34, z: d.z, deck: true };
     // Next to the shoulder, or further out when another road runs there.
-    for (let o = HALF + .55; o < 9; o += .25) { const lat = at + side * o, x = q.x + rx * lat, y = q.y + ry * lat; if (clearOf(w, x, y, d.z, HALF + .1)) return { lat, z: w.terrain(x, y), deck: false }; } return { lat: at + side * (HALF + .3), z: d.z, deck: false };
+    for (let o = HALF + .55; o < 26; o += .25) { const lat = at + side * o, x = q.x + rx * lat, y = q.y + ry * lat; if (clearOf(w, x, y, d.z, HALF + .1)) return { lat, z: w.terrain(x, y), deck: false }; } return { lat: at + side * (HALF + .3), z: d.z, deck: false };
   };
   legs.push(stand(spans[0][0], -1)); let r = spans[0][1], at = r; for (const [a, b] of spans.slice(1)) { if (a - r > 2 && !deck.get(at)!.up) { const lat = (a + r) / 2, x = q.x + rx * lat, y = q.y + ry * lat; if (clearOf(w, x, y, deck.get(at)!.z, HALF + .1)) legs.push({ lat, z: w.terrain(x, y), deck: false }); } if (b > r) { r = b; at = b; } } legs.push(stand(at, 1));
   return { legs, lanes, spans, hi, lo };
