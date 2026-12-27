@@ -36,12 +36,13 @@ export interface Contact { kind: 'building' | 'barrier' | 'vehicle' | 'object'; 
 export interface Assists { abs: boolean; tc: boolean; steer: boolean }
 
 const G = 9.81;
+/** Share of the sideways stiffness of the tyres that is left on loose sand. An estimate by feel, not measured. */ const SAND_SIDE = .6;
 /** Load-sensitive bicycle model with four suspension points. Heading is counter-clockwise from east. */
 export class Vehicle {
   x = 0; y = 0; z = 0; heading = 0; vx = 0; vy = 0; yaw = 0; vz = 0;
   pitch = 0; roll = 0; private pv = 0; private rv = 0;
   steer = 0; rpm = 800; /** -1 reverse, 0 neutral, 1.. */ gear = 1; manual = false; /** R was chosen with the lever, so the pedals do not swap */ byLever = false; private want: -1 | 0 | 1 = 0; private wantT = 0; /** the selector stands in P */ park = false; /** the brake held at a standstill selects R */ holdReverse = true; /** the brake was free since the car stopped, so the next press is a new one */ private fresh = true; private shiftT = 0; spin = 0; slip = 0; esc = false;
-  ax = 0; ay = 0; wheels = [0, 0, 0, 0]; edge: Edge | null = null; paved = true; offWheels = 0; onDeck = false; airborne = false; /** three or four wheels on loose sand, see SAND in ground.ts */ onSand = false; private sandAt = { x: 1e9, y: 1e9, is: false };
+  ax = 0; ay = 0; wheels = [0, 0, 0, 0]; edge: Edge | null = null; paved = true; offWheels = 0; onDeck = false; airborne = false; /** three or four wheels on loose sand, see SAND in ground.ts */ onSand = false; /** on the drive over the sand the sand gives way sideways: the car slides a little in a bend and down a side slope */ slides = false; private sandAt = { x: 1e9, y: 1e9, is: false };
   contacts: Contact[] = []; damage = 0; private hold = 0; assists: Assists = { abs: true, tc: true, steer: true };
   constructor(public spec: VehicleSpec, private world: World) {}
   get speed() { return hyp(this.vx, this.vy); }
@@ -69,7 +70,8 @@ export class Vehicle {
     const mu = s.grip * (this.onSand ? SAND[s.drive].grip : off >= 3 ? .58 : this.edge && this.edge.flags & 128 ? .68 : 1.0) * (1 - .30 * wet * (off < 3 ? 1 : 0));
     // Ride height and attitude
     const zErr = hz - this.z; this.airborne = zErr < -.35;
-    if (this.airborne) { this.vz -= G * dt; this.z += this.vz * dt; } else { const k = Math.min(1, dt * 26); this.vz = zErr * k / dt; this.z += Math.max(-.9, Math.min(.9, zErr)) * k; }
+    // Soft sand takes the wheels in at once: the car follows the dune, it does not lag behind the slope and sink into it or float over it.
+    if (this.onSand && Math.abs(zErr) <= .35) { this.vz = zErr / dt; this.z = hz; } else if (this.airborne) { this.vz -= G * dt; this.z += this.vz * dt; } else { const k = Math.min(1, dt * 26); this.vz = zErr * k / dt; this.z += Math.max(-.9, Math.min(.9, zErr)) * k; }
     const gp = Math.atan2((this.wheels[0] + this.wheels[1] - this.wheels[2] - this.wheels[3]) / 2, L), gr = Math.atan2((this.wheels[1] + this.wheels[3] - this.wheels[0] - this.wheels[2]) / 2, s.track);
     const kp = s.spring * 4 / m, cd = s.damper * 4 / m;
     this.pv += ((gp + this.ax * s.cgh / (L * kp) * 1.5 - this.pitch) * kp - this.pv * cd) * dt; this.pitch += this.pv * dt; this.rv += ((gr - this.ay * s.cgh / (s.track * kp) * 1.6 - this.roll) * kp - this.rv * cd) * dt; this.roll += this.rv * dt;
@@ -98,9 +100,12 @@ export class Vehicle {
     const spd = Math.max(Math.abs(vw), .6), sg = vw >= 0 ? 1 : -1, af = Math.atan2(this.vy + a * this.yaw, spd) - this.steer * sg, ar = Math.atan2(this.vy - b * this.yaw, spd);
     const tyre = (al: number, N: number, mu_: number, B: number) => -mu_ * N * Math.sin((this.assists.tc ? 1.2 : 1.42) * Math.atan(B * al));
     const ef = Math.sqrt(Math.max(.05, 1 - (Fxf / cf) ** 2)), er = Math.sqrt(Math.max(.05, 1 - (Fxr / cr) ** 2));
-    const Fyf = tyre(af, Nf, mu * (lockF ? .3 : .94), 9.5) * ef, Fyr = tyre(ar, Nr, mu * (lockR ? .45 : 1), 11) * er; this.slip = Math.max(0, Math.max(Math.abs(af), Math.abs(ar)) - .12);
+    // Sand gives way sideways: the tyres take up a bend more slowly there, the tail slides a little before it holds.
+    const soft = this.onSand && this.slides ? SAND_SIDE : 1, Fyf = tyre(af, Nf, mu * (lockF ? .3 : .94), 9.5 * soft) * ef, Fyr = tyre(ar, Nr, mu * (lockR ? .45 : 1), 11 * soft * soft) * er; this.slip = Math.max(0, Math.max(Math.abs(af), Math.abs(ar)) - .12);
     const drag = .5 * 1.17 * s.cda * vw * Math.abs(vw), roll = Math.sign(vw) * Math.min(1, Math.abs(vw)) * m * G * (this.onSand ? sandDrag(s.drive, mu, s.drive === 'awd' ? 1 : s.drive === 'fwd' ? s.front : 1 - s.front, vw, Math.sin(gp)) : off >= 3 ? .075 : .012), grade = m * G * Math.sin(gp);
-    const cs = Math.cos(this.steer), sn = Math.sin(this.steer); let fx = Fxf * cs - Fyf * sn + Fxr - drag - roll - grade, fy = Fyf * cs + Fxf * sn + Fyr; if (this.airborne) { fx = -drag; fy = 0; }
+    const cs = Math.cos(this.steer), sn = Math.sin(this.steer); let fx = Fxf * cs - Fyf * sn + Fxr - drag - roll - grade, fy = Fyf * cs + Fxf * sn + Fyr;
+    // On a side slope of sand a moving car slides down the slope. A car that stands stays where it is.
+    if (this.onSand && this.slides) fy += m * G * Math.sin(gr) * Math.min(1, Math.abs(vw) / 4); if (this.airborne) { fx = -drag; fy = 0; }
     const Iz = m * a * b * 1.12, AX = fx / m, AY = fy / m;
     // Below walking pace tyre slip is ill-defined: blend to a rolling kinematic model.
     const bl = Math.min(1, Math.max(0, (Math.abs(vw) - 1.5) / 3)), vx0 = this.vx;
@@ -115,8 +120,15 @@ export class Vehicle {
     this.heading += this.yaw * dt; if (this.heading > Math.PI) this.heading -= 2 * Math.PI; else if (this.heading < -Math.PI) this.heading += 2 * Math.PI;
     const c2 = Math.cos(this.heading), s2 = Math.sin(this.heading); this.x += (c2 * this.vx - s2 * this.vy) * dt; this.y += (s2 * this.vx + c2 * this.vy) * dt;
     this.collideWorld();
+    if (this.onSand && !this.airborne) this.settle();
   }
 
+  /** On the dunes the wheels are read once more where the step has put them, under the wheels as they are drawn. Else the body lags one step and sinks into a steep side. */
+  private settle() {
+    const ch = Math.cos(this.heading), sh = Math.sin(this.heading), l = this.spec.wheelbase / 2, t = this.spec.track / 2;
+    for (let i = 0; i < 4; i++) { const fx = i < 2 ? l : -l, lat = (i % 2 ? -1 : 1) * t; this.wheels[i] = this.world.surface(this.x + ch * fx - sh * lat, this.y + sh * fx + ch * lat, this.z, this.edge).z; }
+    const w = this.wheels, z = (w[0] + w[1] + w[2] + w[3]) / 4; if (Math.abs(z - this.z) <= .35) this.z = z;
+  }
   private autoShift(c: Controls, wr: number) {
     const s = this.spec, n = s.gears.length;
     // Brake at standstill, held for a moment, selects reverse; throttle selects drive.

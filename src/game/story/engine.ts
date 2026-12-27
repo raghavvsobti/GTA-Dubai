@@ -136,7 +136,7 @@ export class Story implements StoryApi {
   private finish(flow = true) {
     const b = this.beat; if (!b) return; if (this.trip) return this.along(this.trip, flow); const s = this.state!, n = follows(this.script.beats, b, s), licence: Licence = b.gives === 'licence' ? 'full' : b.gives === 'learner' ? 'learner' : s.licence;
     const paid = (b.money ?? 0) + (b.t === 'choice' ? b.options.find(o => o.id === s.choices[b.id])?.money ?? 0 : 0); this.won = { beat: b.id, money: paid, ...(b.gives ? { gives: b.gives } : {}), opens: b.opens ?? null };
-    this.reset(); this.rewind(); this.host.save({ ...s, beat: n?.id ?? '', licence, done: b.t === 'drive' && b.ahead ? s.done : { ...s.done, [b.id]: new Date().toISOString() }, unread: n && (n.t === 'chat' || n.t === 'choice') ? [...s.unread, n.id] : s.unread }, { money: b.money, car: b.gives === 'car', ...(b.month ? { month: b.id } : {}), ...(n ? {} : { end: true }) }); this.refresh(); this.onward(n, flow);
+    this.reset(); this.rewind(); this.host.save({ ...s, beat: n?.id ?? '', licence, done: b.t === 'drive' && b.ahead ? s.done : { ...s.done, [b.id]: new Date().toISOString() }, unread: n && (n.t === 'chat' || n.t === 'choice') ? [...s.unread, n.id] : s.unread }, { money: b.money, car: b.gives === 'car', ...(b.month ? { month: b.month === true ? b.id : b.month } : {}), ...(n ? {} : { end: true }) }); this.refresh(); this.onward(n, flow);
   }
   private along(t: NonNullable<Story['trip']>, flow: boolean) {
     do t.i++; while (t.i < t.beats.length && !fits(t.beats[t.i], t.choices)); const n = t.beats[t.i] ?? null; this.reset(); this.rewind(); if (!n) { this.trip = null; t.end({ choices: t.choices, money: t.money }); } this.refresh(); this.onward(n, flow);

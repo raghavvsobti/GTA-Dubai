@@ -48,6 +48,7 @@ export interface Hud {
   /** what the yard says, null elsewhere */ yard: null | { task: YardTask; title: string; text: string; tries: number; score: number; test: boolean; /** the yard is not on the real map, no official product */ note?: string; at?: number; of?: number; /** seconds */ left?: number; /** km/h to reach, 0 = none */ speed?: number; result?: YardOutcome | null };
   /** set while the car is in R. picture = the rear camera works on this device; zones = metres to the next thing, left, middle, right as the driver sees them, Infinity = free */ rear: null | { picture: boolean; zones: Zones | null; front: Zones | null };
   /** somebody else drives */ ride: boolean;
+  /** the photo stop of the drive over the sand: the words on its two buttons */ sandStop?: { take: string; on: string } | null;
   objective: string; /** hour of the day, 0 to 24 */ clock: number; weather: Weather; fps: number; damage: number; money: number;
   traffic: { x: number; y: number; h: number }[];
   mapReady: boolean; notice: string;

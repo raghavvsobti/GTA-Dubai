@@ -21,7 +21,7 @@ export function Hud() {
   return <main class={`hud ${touch ? 'hud-touch' : ''} ${pads ? 'hud-pads' : ''} ${settings.touchSwap ? 'hud-swap' : ''} ${yard ? 'hud-yard' : ''}`}>
     <div class="hud-ahead">{yard ? <Yard /> : !rear && (lap ? <BendSign /> : <Gantry />)}<RearPanel /><Parking /><Voice /></div>{!pads && <Call />}
     <div class="hud-map"><div class="map-frame"><Minimap /><Road /></div><Where />{pads && <><Call /><RadioTalk /></>}</div>
-    <div class="hud-end"><div class="hud-top">{!ride && !yard && !lap && !free && <Score />}{!ride && <RadioKey />}<button class="tool" aria-label={tr('act_camera')} onClick={() => { const c = CAMERAS[(CAMERAS.indexOf(api.settings.value.camera) + 1) % CAMERAS.length]; api.setCamera(c); }}><Icon n="camera" /></button><button class="tool" aria-label={tr('act_pause')} data-back onClick={() => api.pause()}><Icon n="pause" /></button></div>{!ride && !yard && !lap && <PhotoKey />}{lap ? <LapBox /> : <Task />}<Signal />{!ride && !pads && <RadioTalk />}</div>
+    <div class="hud-end"><div class="hud-top">{!ride && !yard && !lap && !free && <Score />}{!ride && <RadioKey />}<button class="tool" aria-label={tr('act_camera')} onClick={() => { const c = CAMERAS[(CAMERAS.indexOf(api.settings.value.camera) + 1) % CAMERAS.length]; api.setCamera(c); }}><Icon n="camera" /></button><button class="tool" aria-label={tr('act_pause')} data-back onClick={() => api.pause()}><Icon n="pause" /></button></div>{!ride && !yard && !lap && <PhotoKey />}<SandStop />{lap ? <LapBox /> : <Task />}<Signal />{!ride && !pads && <RadioTalk />}</div>
     <Low pads={pads} />
     {pads && <Touch />}{ride && <RideBar onSkip={() => api.endDrive()} />}
   </main>;
@@ -129,6 +129,12 @@ function Voice() {
   }), notice = useHud(h => h.notice), c = api.hud.coach.find(x => x.id === id);
   if (!c && !notice) return null;
   return <div class={`voice voice-${c?.tone ?? 'info'}`} role="status" key={c?.id ?? notice}><Icon n={!c || c.tone === 'info' ? 'info' : c.tone === 'good' ? 'check' : c.tone === 'warn' ? 'hazard' : 'close'} size={22} /><p>{c && <b>{tr(`tone_${c.tone}`)}</b>} {c?.text ?? notice}</p></div>;
+}
+
+/** The photo stop of the drive over the sand: your picture of the sunset, or straight on to the camp. */
+function SandStop() {
+  const { api } = useUi(), take = useHud(h => h.sandStop?.take ?? ''), on = useHud(h => h.sandStop?.on ?? '');
+  return take ? <><button type="button" class="photo-key" onClick={() => void api.photo()}><Icon n="camera" size={20} /><span>{take}</span></button><button type="button" class="photo-key" onClick={() => api.endDrive()}><Icon n="flag" size={20} /><span>{on}</span></button></> : null;
 }
 
 /** Beside one of the 99 places, while the car stands: take your own picture. Gone when you have it. */

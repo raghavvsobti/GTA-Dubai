@@ -22,7 +22,7 @@ describe('homes', () => {
   });
   test('the old deposit comes back, a step down brings money', () => { const p = moveTo(free({ money: 90000 }), 'marina-two')!, q = moveTo(p, 'part-intl')!; expect(moveCost(p, 'part-intl').pay).toBe(1000 + 600 - 7860); expect(q.money).toBe(p.money + 6260); });
   test('a bought home has no rent and stays', () => { const p = moveTo(free({ money: 9e6 }), 'mirdif')!; expect(p).toMatchObject({ home: 'mirdif', properties: ['mirdif'], life: { home: '', deposit: 0 } }); expect(month(p).rent).toBe(0); const q = moveTo(p, 'deira')!; expect(q.properties).toEqual(['mirdif']); const r = moveTo(q, 'mirdif')!; expect(r.money).toBe(q.money + 1980); });
-  test('in the story the ladder opens with the first studio', () => { const s = { licence: 'full' as const, beat: 'winter' }; expect(mayMove(story({}))).toBe(false); expect(mayMove(story(s, { life: { ...newLife(-1), home: 'part-karama' } }))).toBe(false); expect(mayMove(story(s, { life: { ...newLife(-1), home: 'deira' } }))).toBe(true); });
+  test('in the story the ladder opens with the first studio', () => { const s = { licence: 'full' as const, beat: 'airport-drive' }; expect(mayMove(story({}))).toBe(false); expect(mayMove(story(s, { life: { ...newLife(-1), home: 'part-karama' } }))).toBe(false); expect(mayMove(story(s, { life: { ...newLife(-1), home: 'deira' } }))).toBe(true); });
   test('a home from the story: one change after a reload does not bring the old deposit twice', () => { const a = housed(free({ money: 1000 }), 'part-karama'), b = housed(a, 'deira'), c = housed(b, 'jvc-studio', true); expect(b.money).toBe(1960); expect(c.money).toBe(1960); expect(c.life!.deposit).toBe(2700); });
 });
 
@@ -44,13 +44,13 @@ describe('evenings out', () => {
   test('nobody goes without a licence, without money or twice on one evening', () => {
     expect(mayGo(story({}), 'dhow')).toBe(false); expect(mayGo(free({ money: 100 }), 'dhow')).toBe(false); const p = free({ money: 1000 }); expect(mayGo(p, 'dhow')).toBe(true); let q = wentOut(p, 'dhow', 'taxi'); expect(q.money).toBe(1000 - 180 - 130); expect(mayGo(q, 'dhow')).toBe(false); for (let i = 0; i < 3; i++) q = lived(q); expect(mayGo(q, 'dhow')).toBe(true); expect(q.life!.out.dhow).toBe(1);
   });
-  test('club and safari open with their evening in the story', () => { const s = { licence: 'full' as const, beat: 'winter' }; expect(mayGo(story(s, { money: 5000 }), 'club')).toBe(false); expect(mayGo(story({ ...s, done: { 'club-night': 'x' } }, { money: 5000 }), 'club')).toBe(true); });
+  test('club and safari open with their evening in the story', () => { const s = { licence: 'full' as const, beat: 'airport-drive' }; expect(mayGo(story(s, { money: 5000 }), 'club')).toBe(false); expect(mayGo(story({ ...s, done: { 'club-night': 'x' } }, { money: 5000 }), 'club')).toBe(true); });
 });
 
 describe('older saves', () => {
   const old = (o: object, p: object) => { const { life: _, ...v } = { ...newProfile('A'), ...p, story: o && { ...newStory(SCRIPT, LOOK), ...o } } as Profile; return readProfile(JSON.stringify(v))!; };
   test('in the first weeks the home becomes a partition of the same district, and the difference comes back', () => { const p = old({ beat: 'visa', done: { 'first-home': 'x' }, choices: { 'first-home': 'karama' } }, { money: 3000, home: 'karama', properties: ['karama'] }); expect(p).toMatchObject({ money: 3000 + 5600 - 2560, home: null, properties: [], life: { home: 'part-karama', deposit: 960, from: -1 } }); expect(readProfile(JSON.stringify(p))).toEqual(p); });
-  test('who is past the first commute keeps the home', () => { const p = old({ beat: 'winter', licence: 'full', done: { 'first-home': 'x', commute: 'x' }, choices: { 'first-home': 'deira' } }, { money: 3000, home: 'deira', properties: ['deira'] }); expect(p).toMatchObject({ money: 3000, home: 'deira', properties: ['deira'], life: { home: '', from: -1 } }); });
+  test('who is past the first commute keeps the home', () => { const p = old({ beat: 'airport-drive', licence: 'full', done: { 'first-home': 'x', commute: 'x' }, choices: { 'first-home': 'deira' } }, { money: 3000, home: 'deira', properties: ['deira'] }); expect(p).toMatchObject({ money: 3000, home: 'deira', properties: ['deira'], life: { home: '', from: -1 } }); });
   test('without a story, and after it, nothing changes', () => { const p = readProfile(JSON.stringify({ ...newProfile('A'), money: 77, life: undefined }))!; expect(p).toMatchObject({ money: 77, home: 'karama', properties: ['karama'], life: { home: '', from: 0 } }); });
   test('a broken life becomes a clean one', () => { const p = readProfile(JSON.stringify({ ...newProfile('A'), life: { home: 'castle', drives: 'x', months: { a: 'b', c: 4 } } }))!; expect(p.life).toMatchObject({ home: '', drives: 0, months: { c: 4 } }); });
 });

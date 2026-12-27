@@ -69,7 +69,7 @@ describe('missions', () => {
     for (const p of Object.values(SP)) expect(p.ar, p.name).toMatch(/[\u0600-\u06ff]/); expect(Object.keys(STORY_WORDS.ar)).toEqual(Object.keys(STORY_WORDS.hi)); for (const v of Object.values(STORY_WORDS.ar)) expect(v).toMatch(/[\u0600-\u06ff]/);
   });
   test('every place lies within 120 m of a public road', () => { const pts = [...Object.values(SP), ...L.flatMap(b => b.t === 'scene' || b.t === 'task' ? [b.at] : [])]; for (const p of pts) expect(g.snap(p.x, p.y)?.d ?? 999, p.name).toBeLessThan(120); });
-  test('every story mission has a route of a fair length', () => { for (const m of STORY_MISSIONS) { const r = go(m); expect(r, m.id).toBeTruthy(); expect(r!.length, m.id).toBeGreaterThan(1500); expect(r!.length, m.id).toBeLessThan(15000); } });
+  test('every story mission has a route of a fair length. The stretch over the sand has none: it starts where a road ends and leads off the roads', () => { const sand = L.flatMap(b => b.t === 'drive' && b.sand ? [b.mission] : []); expect(sand).toEqual(['s-safari-sand']); for (const m of STORY_MISSIONS) { if (sand.includes(m.id)) { expect(m.to, m.id).toBe(m.from); expect(m.reward, m.id).toBe(0); expect(g.snap(m.from.x, m.from.y)!.d, m.id).toBeLessThan(30); continue; } const r = go(m); expect(r, m.id).toBeTruthy(); expect(r!.length, m.id).toBeGreaterThan(1500); expect(r!.length, m.id).toBeLessThan(15000); } });
   test('rides are short, the player only watches', () => { for (const b of L) if (b.t === 'ride') expect(go(mission(b.mission)!)!.length, b.id).toBeLessThan(6000); });
   test('the road test is a short city route', () => { const r = go(mission('s-road-test')!)!; expect(r.length).toBeGreaterThan(2000); expect(r.length).toBeLessThan(5000); /* it was 2500: every drive of the story is shorter now */ });
   test('the highway lesson uses Sheikh Zayed Road', () => { const r = go(mission('s-lesson-highway')!)!; expect(r.arcs.some(a => g.roadName(a >> 1).startsWith('Sheikh Zayed Road'))).toBe(true); });
@@ -82,7 +82,7 @@ describe('money and papers', () => {
     const pay = (p: Profile, n: number, id: string): Profile => { expect(p.money + n, id).toBeGreaterThanOrEqual(0); return { ...p, money: p.money + n }; };
     for (const b of L) runs = runs.flatMap(r => {
       if (b.when && !b.when.is.includes(r.p.story!.choices[b.when.choice])) return [r]; const s = r.p.story!, base: Profile = { ...r.p, story: { ...s, done: { ...s.done, [b.id]: 'x' } }, cars: b.gives === 'car' ? [{ spec: 'x', colour: '', odometer: 0, damage: 0 }] : r.p.cars };
-      const end = (p: Profile, name: string): Run => { let q = pay(p, b.money ?? 0, `${name} ${b.id}`); if (b.month) { q = payMonth(q, b.id); expect(q.life!.late, `${name} ${b.id}`).toBe(0); } return { p: q, name, at: { ...r.at, [b.id]: q.money } }; };
+      const end = (p: Profile, name: string): Run => { let q = pay(p, b.money ?? 0, `${name} ${b.id}`); if (b.month) { q = payMonth(q, b.month === true ? b.id : b.month); expect(q.life!.late, `${name} ${b.id}`).toBe(0); } return { p: q, name, at: { ...r.at, [b.id]: q.money } }; };
       return b.t !== 'choice' ? [end(base, r.name)] : b.options.map(o => { const name = `${r.name} ${o.id}`; let p = pay({ ...base, story: { ...base.story!, choices: { ...s.choices, [b.id]: o.id } } }, o.money ?? 0, `${name} ${b.id}`); if (o.home) p = housed(p, o.home); return end(p, name); });
     });
     return runs;
@@ -141,7 +141,7 @@ describe('pace', () => {
   });
   test('after the licence one drive is in a car that a friend lends, a real car and not the own one, and never before the licence', () => {
     const lic = at(b => b.gives === 'licence'), lent = L.filter((b): b is Extract<Beat, { t: 'drive' }> => b.t === 'drive' && !!b.car); expect(lent.length).toBeGreaterThanOrEqual(1);
-    for (const b of lent) { expect(L.indexOf(b), b.id).toBeGreaterThan(lic); expect(b.ahead, b.id).toBeUndefined(); expect(CARS.some(c => c.id === b.car), `${b.id}: ${b.car}`).toBe(true); expect(b.car, b.id).not.toBe('sunny'); expect(b.goal.en, b.id).toMatch(/Arjun|Leena|Salma/); }
+    for (const b of lent) { expect(L.indexOf(b), b.id).toBeGreaterThan(lic); expect(b.ahead, b.id).toBeUndefined(); expect(CARS.some(c => c.id === b.car), `${b.id}: ${b.car}`).toBe(true); expect(b.car, b.id).not.toBe('sunny'); expect(b.goal.en, b.id).toMatch(/Arjun|Leena|Salma|Saif/); }
   });
   test('three drives after the licence have a small stop on the way: fuel, a photo, a parcel. The route leads past it with a short detour', async () => {
     const g = await loadGraph(), lic = at(b => b.gives === 'licence'), S = L.filter((b): b is Extract<Beat, { t: 'drive' }> => b.t === 'drive' && !!b.stop); expect(S.length).toBe(3); expect(new Set(S.map(b => b.stop!.kind)).size).toBe(3);
