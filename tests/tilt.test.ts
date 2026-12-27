@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEAD, OFFSET, roll, shape, steering, Tilt, type SteerWish } from '../src/core/tilt';
+import { DEAD, OFFSET, roll, shape, steering, Tilt, type SteerWish, pressOf } from '../src/core/tilt';
 
 const D = 180 / Math.PI;
 /** The two sensor angles for a phone held in front of the driver: leaned back by lean, turned like a wheel by turn, screen at angle. */
@@ -53,4 +53,10 @@ describe('what steers', () => {
   });
   it('waits for a yes on an iPhone', () => { expect(steering({ ...w, ask: true })).toBe('wheel'); expect(steering({ ...w, ask: true, auto: false, layout: 'tilt' })).toBe('tilt'); });
   it('keeps a choice made by hand', () => { expect(steering({ ...w, auto: false })).toBe('wheel'); expect(steering({ ...w, auto: false, layout: 'buttons' })).toBe('buttons'); });
+});
+
+describe('a thumb on the clean screen', () => {
+  it('drives well from the middle of the drawn pedal, which stands 12 to 84 px over the edge', () => {
+    expect(pressOf(48, 150)).toBeGreaterThan(.5); expect(pressOf(48, 150)).toBeLessThan(.7); expect(pressOf(84, 150)).toBe(1); expect(pressOf(14, 150)).toBe(.25); expect(pressOf(42, 150)).toBeGreaterThan(.4);
+  });
 });

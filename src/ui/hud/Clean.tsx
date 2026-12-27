@@ -1,4 +1,5 @@
 /** The drive screen of a phone that steers by tilting: speed, one arrow, a round map, pause, two pedals. The rest comes when it is needed. */
+import { pressOf } from '../../core/tilt';
 import { DoorKey } from '../foot/DoorKey';
 import '../css/clean.css';
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -65,7 +66,7 @@ function Zone({ kind }: { kind: 'throttle' | 'brake' }) {
   const { api, tr } = useUi(), el = useRef<HTMLDivElement>(null);
   const set = (v: number) => { el.current!.style.setProperty('--press', String(v)); el.current!.setAttribute('aria-valuenow', v.toFixed(2)); api.touch({ [kind]: v }); };
   // The travel of the pedal is at the bottom of the area, as long as the pedal of the screen with all keys.
-  const press = (e: PointerEvent) => { const r = el.current!.getBoundingClientRect(), h = Math.min(r.height, 150); set(Math.max(.12, Math.min(1, (r.bottom - e.clientY - h * .12) / (h * .76)))); };
+  const press = (e: PointerEvent) => { const r = el.current!.getBoundingClientRect(), h = Math.min(r.height, 150); set(pressOf(r.bottom - e.clientY, h)); };
   useEffect(() => () => { api.touch({ [kind]: 0 }); }, []);
   return <div class={`cl-zone cl-${kind}`} ref={el} role="slider" aria-label={tr(kind === 'throttle' ? 'gas' : 'brake')} aria-valuemin={0} aria-valuemax={1} aria-valuenow={0} onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); press(e); }} onPointerMove={e => { if (e.currentTarget.hasPointerCapture(e.pointerId)) press(e); }} onPointerUp={() => set(0)} onPointerCancel={() => set(0)} onContextMenu={e => e.preventDefault()}>
     <span class="cl-sign" aria-hidden="true"><i />{kind === 'throttle' ? <svg viewBox="0 0 32 56" width="32" height="56"><path d="M9 3h14l3 47a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z" /><path class="cl-rib" d="M11 14h10M11 24h10M11 34h10M11 44h10" /></svg> : <svg viewBox="0 0 48 40" width="48" height="40"><rect x="3" y="5" width="42" height="30" rx="7" /><path class="cl-rib" d="M11 14h26M11 20h26M11 26h26" /></svg>}</span>

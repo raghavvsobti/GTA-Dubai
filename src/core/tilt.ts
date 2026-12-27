@@ -55,3 +55,6 @@ export function steering(w: SteerWish): Steering {
   if (!w.forced && w.auto && (!w.coarse || w.ask)) return 'wheel';
   return w.motion && !w.dead ? 'tilt' : 'wheel';
 }
+
+/** How hard a finger presses, by its height over the lower edge. The middle of the drawn pedal is a good half, its upper end is all. */
+export const pressOf = (up: number, h: number) => Math.max(.25, Math.min(1, (up - h * .06) / (h * .45)));
