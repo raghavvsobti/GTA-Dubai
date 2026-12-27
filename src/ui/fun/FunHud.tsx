@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { FunItem, FunJob, FunState } from '../../game/fun/fun';
 import { fw, three } from '../../game/fun/words';
 import { MARK_COLOUR, drawIcon, type MarkKind } from '../../render/funMarks';
+import { photoOf } from '../art';
 import { useHud, useStore, useUi } from '../ctx';
 import { Icon } from '../icons';
 
@@ -19,6 +20,7 @@ export function FunHud() {
   return <>
     {(s.on || s.stamp) && <div class="fun">{s.job ? <JobCard j={s.job} /> : s.result ? <Result r={s.result} /> : s.near.length > 0 && <Near list={s.near} />}</div>}
     {s.stamp && <Stamp s={s.stamp} />}
+    {s.moment && !s.stamp && <Card m={s.moment} />}
   </>;
 }
 
@@ -28,9 +30,9 @@ function Near({ list }: { list: FunItem[] }) {
   const { api, tr, fmt, lang } = useUi(), moving = useHud(h => Math.abs(h.speed) > 8), [open, set] = useState<boolean | null>(null), shown = open ?? false;
   // A press on the button holds until the car starts to roll: then the list is out of the way again.
   useEffect(() => { if (moving) set(null); }, [moving]);
-  return <section class={`fun-near ${shown ? 'fun-open' : ''}`} aria-label={fw('near', lang)}>
-    <button type="button" class="fun-tab" aria-expanded={shown} onClick={e => { set(!shown); e.currentTarget.blur(); }}><Kind k={list[0].kind} size={24} /><span><b>{fw('near', lang)}</b><small>{list[0].title}</small></span><span class="fun-dist">{far(list[0].dist, fmt.num, tr)}</span></button>
-    {shown && <ul>{list.map(i => <li key={i.id}><button type="button" onClick={e => { api.fun.start(i.id); set(null); e.currentTarget.blur(); }}><Kind k={i.kind} /><span><b dir="auto">{i.title}</b><small>{far(i.dist, fmt.num, tr)}{i.pay > 0 && ` · ${fw('up_to', lang, { n: fmt.num(i.done ? Math.round(i.pay / 4) : i.pay) })}`}{i.done && ` · ${fw('done_tag', lang)}`}</small></span></button></li>)}
+  return <section class={`fun-near ${shown ? 'fun-open' : ''}`} aria-label={fw('goal', lang)}>
+    <button type="button" class="fun-tab" aria-expanded={shown} onClick={e => { set(!shown); e.currentTarget.blur(); }}><Kind k={list[0].kind} size={24} /><span><b>{fw('goal', lang)}</b><small>{list[0].title}</small></span><span class="fun-dist">{far(list[0].dist, fmt.num, tr)}</span></button>
+    {shown && <ul>{list.map(i => <li key={i.id}><button type="button" onClick={e => { api.fun.start(i.id); set(null); e.currentTarget.blur(); }}><Kind k={i.kind} /><span><b dir="auto">{i.title}</b><small>{far(i.dist, fmt.num, tr)}{i.pay > 0 && ` · ${fw('up_to', lang, { n: fmt.num(i.done ? Math.round(i.pay / 4) : i.pay) })}`}{i.done && ` · ${fw('done_tag', lang)}`}{i.lucky && ` · ${fw('double', lang)}`}</small></span></button></li>)}
       <li><button type="button" class="fun-book" onClick={() => { api.pause(); window.dispatchEvent(new CustomEvent('dd-book')); }}><Icon n="star" size={20} /><span><b>{fw('book', lang)}</b></span></button></li></ul>}
   </section>;
 }
@@ -61,6 +63,14 @@ function Result({ r }: { r: NonNullable<FunState['result']> }) {
     <p class="fun-care">{care}{r.again && ` · ${fw('again', lang)}`}</p>
     <button type="button" class="fun-leave" onClick={() => api.fun.dismiss()}>{fw('ok', lang)}</button>
   </section>;
+}
+
+/** A short moment on the screen: a district explored, or something nice that happens. A press puts it away. */
+function Card({ m }: { m: NonNullable<FunState['moment']> }) {
+  const { api } = useUi();
+  return <button type="button" class={`fun-moment fun-${m.kind}`} key={m.title} aria-live="polite" onClick={() => api.fun.dismiss()}>
+    {m.picture !== undefined && <img src={photoOf(m.picture)} alt="" />}<span><b dir="auto">{m.title}</b><small dir="auto">{m.line}</small></span>
+  </button>;
 }
 
 /** The stamp comes down on the page. */

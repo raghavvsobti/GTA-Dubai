@@ -50,6 +50,7 @@ import { Audio } from './audio';
 import { Autopilot } from './autopilot';
 import { findBay } from './bays';
 import { Fun, type FunHost } from './fun/fun';
+import { fw } from './fun/words';
 import { dressPlate } from '../render/funPlate';
 import { ACHIEVEMENTS, ASSESSMENTS, CARS, GOOD, HAZARDS, JOURNEYS, LESSONS, P, PARKING, PROPERTIES, TRAINS, dayKey, levelFor, rewardFor, timed, type BayKind } from './content';
 import { bayState, Drive, type DriveEvent } from './drive';
@@ -132,7 +133,7 @@ export class Game implements GameApi {
     visit: async (x, y) => { this.closeStage(); this.rig.holder.visible = false; this.focus = { x, y }; await this.waitTiles(x, y, 20, 95, 300); }, leave: () => { this.stagePose = null; this.homeSky(); }, sky: h => { this.hour = h; this.weather(); } });
   private base = 'world/';
   /** Things to do in Explore Dubai: fares, parcels, parking spots, coffee and the stamps of the book, see fun/fun.ts. */
-  readonly fun = new Fun({ profile: () => this.profile, hud: this.hud, lang: () => this.lang, graph: () => this.graph!, scene: () => this.s3, world: () => this.s3.world, sights: () => this.sights.list.value, guide: to => { this.guideTo(to, undefined, [], false); }, guiding: () => !!this.activeRoute.value, reduced: () => this.settings.value.reduceMotion, note: (t, s) => this.note(t, s), chime: ok => this.audio.chime(ok), stampSound: () => this.audio.stamp(), jolt: () => this.audio.tick(170, .05, .09) } satisfies FunHost);
+  readonly fun = new Fun({ profile: () => this.profile, hud: this.hud, lang: () => this.lang, graph: () => this.graph!, scene: () => this.s3, world: () => this.s3.world, sights: () => this.sights.list.value, guide: to => { this.guideTo(to, undefined, [], false); }, guiding: () => !!this.activeRoute.value, district: (x, y) => this.places.district(x, y), districtName: n => this.districtName(n), reduced: () => this.settings.value.reduceMotion, note: (t, s) => this.note(t, s), chime: ok => this.audio.chime(ok), stampSound: () => this.audio.stamp(), jolt: () => this.audio.tick(170, .05, .09) } satisfies FunHost);
 
   constructor(private canvas: HTMLCanvasElement) {
     const p = save.profile(); this.hasProfile = !!p; this.profile = new Store(p ?? newProfile('Driver')); this.profile.subscribe(v => { if (this.hasProfile) save.setProfile(v); }); this.settings.subscribe(s => { save.setSettings(s); this.applySettings(); });
@@ -416,7 +417,7 @@ export class Game implements GameApi {
   /** Nothing is counted in this drive: Explore mode, or the look ahead that opens the story. No coach, no fines, no score, no reward. */ private loose = false; private looseSaid = false;
   /** Explore mode has every car of the game. The garage of the story stays as it is. */
   private anyCar(id?: string) { const cars = this.profile.value.cars, k = CARS.find(c => c.id === (id ?? this.lastExplore.car))?.id ?? cars[this.profile.value.activeCar]?.spec ?? FIRST_CAR.spec; return { spec: k, colour: this.profile.value.xpaint ?? cars.find(c => c.spec === k)?.colour ?? ownLook(k), odometer: 0, damage: 0 }; }
-  private looseNote(ahead: boolean) { const L = this.lang, touch = this.input.kind === 'touch' || this.input.kind === 'tilt' || matchMedia('(pointer: coarse)').matches; if (ahead) this.note(touch ? say('ahead_touch', L) : say('ahead_keys', L, { k: (['throttle', 'left', 'brake', 'right'] as const).map(a => this.key(a).replace('Arrow', '')).join(' ') }), 12); else if (!this.looseSaid) { this.looseSaid = true; this.note(say('explore_rules', L), 12); } }
+  private looseNote(ahead: boolean) { const L = this.lang, touch = this.input.kind === 'touch' || this.input.kind === 'tilt' || matchMedia('(pointer: coarse)').matches; if (ahead) this.note(touch ? say('ahead_touch', L) : say('ahead_keys', L, { k: (['throttle', 'left', 'brake', 'right'] as const).map(a => this.key(a).replace('Arrow', '')).join(' ') }), 12); else if (!this.looseSaid) { this.looseSaid = true; this.note(fw('explore', L), 12); } }
   private lastExplore: { at?: PlacePoint; car?: string; hour?: number; weather?: Weather } = {}; private pickExplore = false;
   /** The map, to choose where an Explore drive starts: the next start from it is one. */
   guideTo(to: PlacePoint | null, route?: Route, via: PlacePoint[] = [], /* a leg of a job is no place to remember */ keep = true): boolean {
@@ -425,6 +426,7 @@ export class Game implements GameApi {
     const r = route ?? this.plan(null, to, via, {})[0], end = g.snap(to.x, to.y); if (!r || !end) { this.note(say('trip_lost', L), 6); return false; }
     d.guide(r, { x: end.x, y: end.y }, via); this.activeRoute.set(r); if (this.opts) this.opts = { ...this.opts, to, route: undefined }; if (keep) this.remember(to); this.hud.objective = say('drive_to', L, { n: placeName(to, L) }); return true;
   }
+  swapCar(car: string) { if (!this.drive || !this.loose || this.inStory) return; void this.explore({ at: this.here(), to: this.opts?.to, car, hour: this.hour, weather: this.sky.now.kind }); }
   explorePick() { this.pickExplore = true; this.go('map'); }
   /** Explore Dubai: any place, any car, any hour, no rules and no rewards. Open from the first start. */
   async explore({ to, route, ...o }: { at?: PlacePoint; to?: PlacePoint; route?: Route; car?: string; hour?: number; weather?: Weather } = {}) { this.pickExplore = false; /* a goal without a start: the drive begins where the player is and shows the way */ const begin = to && !o.at ? startFor(to, this.drive ? this.here() : this.lastExplore.at ?? this.home(), [P.burj, P.karama]) : null; const w = this.lastExplore = { ...this.lastExplore, ...o }; if (this.drive) this.finish(false, 'travel', true); await this.start({ mode: 'explore', from: to && !o.at ? begin! : w.at ?? P.burj, to, route, car: w.car, sky: { hour: w.hour ?? EXPLORE.hour, weather: w.weather ?? EXPLORE.weather, runs: true } }); /* at the desert the car stands on the sand behind the end of the road and looks at the dunes */ const d = this.drive, at = w.at; if (d && at && !to && at.x === DESERT.x && at.y === DESERT.y) { const s = DESERT.start; d.car.place(s.x, s.y, s.h); this.cam.reset(); } }

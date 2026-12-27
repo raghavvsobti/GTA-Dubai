@@ -19,7 +19,7 @@ import { Bar, Btn, Empty, Frame, Sheet, useInRow } from '../parts';
 const SEATS: Record<string, number> = { mini: 4, p911: 4, mustang: 4, fortuner: 7, pajero: 7, lc300: 7, lx600: 7, patrol: 8, yukon: 8 };
 const PAINT: [hex: string, name: Key][] = PAINTS.map((hex, i) => [hex, (['col_white', 'col_silver', 'col_black', 'col_sand', 'col_teal', 'col_blue', 'col_red', 'col_amber'] as const)[i]]);
 
-function Paints({ value, onPick }: { value: string; onPick: (hex: string) => void }) {
+export function Paints({ value, onPick }: { value: string; onPick: (hex: string) => void }) {
   const { tr, api, lang } = useUi(), stamps = photosIn(useStore(api.profile).discovered).size;
   // The paints of the sticker book come after the eight of every car.
   const all = [...PAINT.map(([hex, name]) => [hex, tr(name)]), ...unlocked(stamps).filter(r => r.paint).map(r => [r.paint!, three(r.name, lang)])];
@@ -46,7 +46,7 @@ export function CarTile({ car, colour, on, tag, sub, onPick }: { car: CarSpec; c
 }
 
 /** The clear area with the car: drag, pinch, arrow keys or the round keys turn it. */
-function Turn({ car, colour }: { car: CarSpec; colour: string }) {
+export function Turn({ car, colour }: { car: CarSpec; colour: string }) {
   const { api, tx, toast } = useUi(), { w } = usePlay(), turn = (x: number, zoom = 0) => api.orbit(x, 0, zoom);
   const photo = async () => { const b = await api.snap(true); if (!b) { toast(w('g_photo_no')); return; } const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `drive-dubai-${car.id}.jpg`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast(w('g_photo_ok')); };
   return <div class="turntable" role="group" aria-label={`${w('g_turn')}: ${tx(car.name)}`} onKeyDown={e => { if ((e.target as HTMLElement).closest('.turn-keys') && e.key.startsWith('Arrow')) return; const x = e.key === 'ArrowLeft' ? 60 : e.key === 'ArrowRight' ? -60 : 0; if (!x) return; e.preventDefault(); turn(x); }}>

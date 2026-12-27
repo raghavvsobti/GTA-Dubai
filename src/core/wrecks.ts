@@ -55,7 +55,7 @@ export class Wrecks {
 
   /** A hit between the car of the player and a body: both get the impulse. Returns the closing speed. */
   private meet(c: Vehicle, b: Box, nx: number, ny: number, depth: number, kind: 'vehicle' | 'object'): number {
-    const C = Math.cos(c.heading), S = Math.sin(c.heading), s = c.spec; me.x = c.x; me.y = c.y; me.vx = C * c.vx - S * c.vy; me.vy = S * c.vx + C * c.vy; me.w = c.yaw; me.m = s.mass; me.I = s.mass * 1.9;
+    const C = Math.cos(c.heading), S = Math.sin(c.heading), s = c.spec; me.x = c.x; me.y = c.y; me.vx = C * c.vx - S * c.vy; me.vy = S * c.vx + C * c.vy; me.w = c.yaw; me.m = s.mass * s.strength; me.I = s.mass * 1.9;
     contactPoint({ x: c.x, y: c.y, h: c.heading, hl: s.length / 2, hw: s.width / 2 } as Box, b, nx, ny, P);
     // Apart first, the lighter one further.
     const share = b.m / (s.mass + b.m); c.x += nx * depth * share; c.y += ny * depth * share; b.x -= nx * depth * (1 - share); b.y -= ny * depth * (1 - share);

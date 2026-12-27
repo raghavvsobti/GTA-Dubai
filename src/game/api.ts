@@ -139,6 +139,7 @@ export interface GameApi {
   readonly manifest: { /** race tracks of the map */ raceways?: unknown; map_version: string; attribution: string; known: string[]; sources: { name: string; version: string; licence: string }[] } | null;
 
   /** the 99 places of the Places screen */ readonly sights: SightsApi;
+  /** Explore: the same place, hour and goal in another car. */ swapCar(car: string): void;
   /** things to do in Explore Dubai */ readonly fun: import('./fun/fun').FunApi;
   go(s: Screen): void;
   /** story = begin with the character creator and the arrival in Dubai. Without it the player has a licence at once. */
