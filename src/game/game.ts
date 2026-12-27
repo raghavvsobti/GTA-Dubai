@@ -105,8 +105,8 @@ const TAXI = { spec: 'taxi_camry', colour: '#c4161c', damage: 0 }, SCHOOL_CAR = 
 const FRIEND_CAR = { spec: 'corolla', colour: '#d9dadb', odometer: 0, damage: 0 }, FIRST_CAR = { spec: 'sunny', colour: '#7c8a94', odometer: 96400e3, damage: 18 };
 export const query = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
 /** Test aid: simulation steps per frame. Play always uses one. */
-/** The browser has drawn what the page shows now. A tab in the background draws nothing, there it ends after 0.4 s. */
-const painted = () => new Promise<void>(q => { setTimeout(q, 400); requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(q))); });
+/** The browser has drawn what the page shows now. A tab in the background draws nothing, there it ends after 0.9 s. */
+const painted = () => new Promise<void>(q => { setTimeout(q, 900); /* the interface draws one step after the change of the screen */ setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(q))), 30); });
 /** Screens with an opaque drawn background. */
 const COVERED = new Set<Screen>(['loading', 'onboarding', 'error']);
 /** localStorage: what the graphics chip of this device held, see governor.ts */
