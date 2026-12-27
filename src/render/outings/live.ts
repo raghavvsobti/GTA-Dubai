@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Show } from '../../game/story/director';
+import { shift, type Show } from '../../game/story/director';
 import type { CastMember, LiveId, Look, Pose, Who } from '../../game/story/types';
 import { type Cast, type Figure, fromLook, fromSeed, NAMED, type Person } from '../cast';
 import type { Scene3 } from '../scene';
@@ -59,7 +59,7 @@ export class Eye {
   /** Vertical angle for a wide screen. A narrow one sees more above and below. */
   lens(fov: number, f: Show['free']) {
     const c = this.s.camera, wide = f ? f.w / f.h * c.aspect : c.aspect, half = Math.tan(fov * Math.PI / 360) * Math.max(1, Math.min(1.75, 1.45 / wide)) / (f ? f.h : 1), v = Math.min(100, Math.atan(half) * 360 / Math.PI); if (Math.abs(c.fov - v) > .01) { c.fov = v; c.updateProjectionMatrix(); } this.fov = v;
-    if (f) c.setViewOffset(1000, 1000, (.5 - f.x - f.w / 2) * 1000, (.5 - f.y - f.h / 2) * 1000, 1000, 1000); else if (c.view) c.clearViewOffset(); return this.fov;
+    shift(c, f); return this.fov;
   }
 }
 export const sunOf = (s: Scene3) => s.scene.children.find(o => (o as THREE.DirectionalLight).isDirectionalLight) as THREE.DirectionalLight;
