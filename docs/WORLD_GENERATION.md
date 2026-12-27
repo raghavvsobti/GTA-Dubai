@@ -15,6 +15,7 @@ A worker reads a tile, unzips it and builds these meshes: ground, water, road, p
 - Behind the glass are 64 rooms, also from Blender (`pipeline/blender/shop_rooms.py`): 52 shops, six homes, four offices, a hotel room and a lobby. Each picture knows how deep every point lies, so the view shifts when you drive by. The shop fits the trade on its sign. No goods carry a brand.
 - Walls end in a parapet with a bevelled edge. Far tiles have none.
 - `pipeline/blender/facades.sh` rebuilds these pictures.
+- `tools/shopsigns.mjs` draws the 88 shop boards. All names are invented. The fonts have the OFL or the Apache licence and stay outside the repository: the head of the script lists them.
 - Balconies are real geometry near you: slab, railing and sides. The builder skips walls with a neighbour in front. Farther away the shader draws them.
 - Roof colour is the satellite colour of that roof, averaged over the footprint. Small roofs mix with the ground beside them, because one pixel is 10 m wide.
 - Ground colour comes from satellite images at 10 m, mixed with detailed sand, grass and paver textures.
@@ -27,6 +28,10 @@ Street lamps, signals, signs, palms, bus stops and barriers are instances. One d
 - `pipeline/blender/landmarks_city.py` builds Dubai World Trade Centre, The Gate, Index Tower, Address Downtown, Address Sky View, Dubai Opera, JW Marriott Marquis, Rose Rayhaan, Princess Tower and Deira Clocktower. Run `landmarks_city.sh` in the same folder.
 
 `data/landmarks.json` holds the place, the size and the height of each one. `height_note` says when the height is not from the map. Source buildings within `clear` metres of the place, or of a point in `clear_at`, are not drawn. Their outlines still stop cars.
+
+## Roofs and walls
+
+`pipeline/blender/roofs.py` builds chillers, rooftop units, water tanks, lift houses, skylights, exhausts, laundry lines, wall units, wall lamps, folding boards, pots, rain pipes with cables, and three awnings (striped on a frame, rolled out on arms, round), each in three levels. `streetLayout.ts` puts them on flat roofs along the longest wall, so that none overlap, and on shop fronts. They are representative, not surveyed.
 
 ## Street life
 

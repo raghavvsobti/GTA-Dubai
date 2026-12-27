@@ -186,7 +186,7 @@ export const FACADE = /* glsl */`{
 #if QUALITY>1
     on*=smoothstep(44.,50.,distance(vW,cameraPosition)); /* models take over */
 #endif
-    float ac=on*bxw(au_,ac0,ac1,aU)*bxw(fv,.315,.505,aV),shd=on*bxw(au_,ac0+.02,ac1+.03,aU)*bxw(fv,.27,.34,aV); base*=1.-.45*shd*(1.-ac); vec2 fan=vec2((au_-ac0)*cw-.30,(fv-.41)*fh); vec3 au=mix(vec3(.60,.59,.56),vec3(.13),1.-smoothstep(.21,.21+px,length(fan))); base=mix(base,au*(.85+.3*fract(ah*9.)),ac); gWin*=1.-ac; glass*=1.-ac; gMetal*=1.-ac; gEm*=1.-ac; gLit*=1.-ac; gB*=1.-ac;
+    float ac=on*bxw(au_,ac0,ac1,aU)*bxw(fv,.315,.505,aV),shd=on*bxw(au_,ac0+.02,ac1+.03,aU)*bxw(fv,.27,.34,aV); base*=1.-.45*shd*(1.-ac); vec2 fan=vec2((au_-ac0)*cw-.30,(fv-.41)*fh); vec3 au=mix(vec3(.60,.59,.56),vec3(.30),1.-smoothstep(.21,.21+px,length(fan))); base=mix(base,au*(.85+.3*fract(ah*9.)),ac); gWin*=1.-ac; glass*=1.-ac; gMetal*=1.-ac; gEm*=1.-ac; gLit*=1.-ac; gB*=1.-ac;
     // Rust and water marks under each unit.
     float drip=on*bxw(au_,ac0+.28/cw,ac0+.42/cw,.02)*smoothstep(0.,.33,fv)*step(fv,.33); base*=1.-.25*drip*(.5+.5*wn(vec2(U*9.,Y*.7),1.));
 #if QUALITY>1

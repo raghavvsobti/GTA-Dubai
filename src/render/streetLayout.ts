@@ -11,7 +11,7 @@ import { grown, halfAt } from '../core/tapers';
 /** Half width that covers both sides of a piece between two vertices. */ const wideAt = (e: Edge, i: number) => e.grow ? e.hw + Math.max(grown(e, e.s[i - 1]), grown(e, e.s[i])) : e.hw;
 import { boxHit, inside } from '../core/vehicle';
 import { terrainAt } from '../core/world';
-import { baseOf } from './mesh';
+import { baseOf, wallUnits } from './mesh';
 import { plots } from './plotLayout';
 
 /** Measured greenery of one tile: 128 by 128 values from 0 to 255, row 0 is the north edge. */
@@ -267,22 +267,41 @@ export function layoutStreet(t: Tile, green: Green | null, detail = 1): Street {
     for (const l of nodes.values()) { const q = l.filter(k => k.e.name >= 0 && k.e.cls >= 4 && k.e.cls < 8); if (l.length < 3 || new Set(q.map(k => k.e.name)).size < 2) continue; const k = q[0], e = k.e, s = e.a === q[0].e.a && Math.hypot(e.x[0] - ox - k.x, e.y[0] - oy - k.y) < 1 ? Math.max(...l.map(z => z.e.hw)) + 2.6 : e.len - Math.max(...l.map(z => z.e.hw)) - 2.6; if (s < 2 || s > e.len - 2) continue; const p = by(e, 1, s, e.hw + 1.6); if (m.get(p.x, p.y) & M.WALK && !(m.get(p.x, p.y) & (M.ROAD | M.USED | M.HOUSE))) { add(Item.NAME_SIGN, p.x, p.y, p.h, 1); items[items.length - 1][6] = e.name; } }
   }
 
-  // Roofs: chillers, water tanks and satellite dishes near the edge, where the street sees them ----------------------
+  // Roofs: lift house, tanks, chillers, exhausts, laundry and dishes, laid out along the longest wall so that nothing overlaps -----------
   function roofs() {
     if (detail < 1) return; for (const b of t.buildings) {
-      if (b.h < 5 || b.h > 46 || b.mh > 1 || b.kind === 9 || b.kind === 11 || b.kind === 5 || b.kind === 10 || b.flags & 4 || roofed.length > 1600) continue; const r = b.rings[0], z = baseOf(b, t) + b.h, n = b.kind === 1 || b.h < 10 ? 1 : 2 + (b.seed % 3); let cx = 0, cy = 0; for (let i = 0; i < r.length; i += 2) { cx += r[i]; cy += r[i + 1]; } cx /= r.length / 2; cy /= r.length / 2;
-      for (let k = 0; k < n * 2; k++) { const i = Math.floor(rnd() * r.length / 2) * 2, j = (i + 2) % r.length, u = .2 + rnd() * .6, x0 = r[i] + (r[j] - r[i]) * u, y0 = r[i + 1] + (r[j + 1] - r[i + 1]) * u, l = Math.hypot(r[j] - r[i], r[j + 1] - r[i + 1]) || 1, d = Math.hypot(cx - x0, cy - y0) || 1, type = k === 0 ? Item.TANK : k % 3 === 1 ? Item.DISH : Item.AC, inset = type === Item.DISH ? .8 : 2.6; if (d < inset + 1.5 || l < 5) continue; const x = x0 + (cx - x0) / d * inset, y = y0 + (cy - y0) / d * inset, s = type === Item.AC ? 1.2 : .6; let ok = inside(r, x, y); for (const a of [-1, 1]) for (const q of [-1, 1]) ok &&= !!(m.get(x + a * s, y + q * s) & M.HOUSE); if (ok) roofed.push([x, y, z, Math.atan2(r[j + 1] - r[i + 1], r[j] - r[i]), type === Item.AC ? .75 : 1, type, rnd()]); }
+      if (b.h < 4 || b.h > 70 || b.mh > 1 || b.kind === 9 || b.kind === 11 || b.kind === 5 || b.kind === 10 || b.flags & 4 || roofed.length > 5200) continue; const r = b.rings[0], z = baseOf(b, t) + b.h; let a = 0, best = 0, area = 0;
+      for (let i = 0, k = r.length - 2; i < r.length; k = i, i += 2) { const dx = r[i] - r[k], dy = r[i + 1] - r[k + 1], l = Math.hypot(dx, dy); area += r[k] * r[i + 1] - r[i] * r[k + 1]; if (l > best) { best = l; a = Math.atan2(dy, dx); } } area = Math.abs(area) / 2; if (area < 50) continue;
+      const c = Math.cos(a), s = Math.sin(a); let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (let i = 0; i < r.length; i += 2) { const u = r[i] * c + r[i + 1] * s, v = r[i + 1] * c - r[i] * s; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
+      const put: number[][] = []; /** Half sizes in metres. near: 0 the middle of the roof, 1 its edge. */ const stand = (type: Item, hu: number, hv: number, near = .5, turn = 0) => {
+        for (let k = 0; k < 9; k++) { const e = near > .8 ? (rnd() < .5 ? 0 : 1) : .5 + (rnd() - .5) * (.3 + near), f = .5 + (rnd() - .5) * (.3 + near), u = Math.min(u1 - hu - .7, Math.max(u0 + hu + .7, u0 + (u1 - u0) * f)), v = Math.min(v1 - hv - .7, Math.max(v0 + hv + .7, v0 + (v1 - v0) * e)); if (u1 - u0 < hu * 2 + 1.4 || v1 - v0 < hv * 2 + 1.4) return; if (put.some(q => Math.abs(q[0] - u) < q[2] + hu + .6 && Math.abs(q[1] - v) < q[3] + hv + .6)) continue;
+          let ok = true; for (let i = -1; i <= 1 && ok; i++) for (let j = -1; j <= 1 && ok; j++) { const p = u + i * (hu + .4), q = v + j * (hv + .4), x = p * c - q * s, y = p * s + q * c; ok = inside(r, x, y) && !!(m.get(x, y) & M.HOUSE); for (let h = 1; ok && h < b.rings.length; h++) ok = !inside(b.rings[h], x, y); } if (!ok) continue; const x = u * c - v * s, y = u * s + v * c; if (x < 0 || y < 0 || x >= 1000 || y >= 1000) return; put.push([u, v, hu, hv]); roofed.push([x, y, z, a + turn + (rnd() < .5 ? Math.PI : 0), 1, type, rnd()]); return; } };
+      const villa = b.kind === 1 || b.h < 7.5, shed = b.kind === 3, big = area > 900, home = b.kind === 0 && b.h < 30;
+      if (shed) { if (rnd() < .5) stand(Item.VENTS, 1.8, .9); if (rnd() < .35) stand(Item.PACK, 1.6, .7); continue; }
+      if (villa) { stand(Item.DRUMS, .8, 1.5, .6); if (area > 160 && rnd() < .5) stand(Item.PACK, 1.6, .7, .7); if (rnd() < .5) stand(Item.SPLIT, .4, 1.5, .8); if (area > 240 && rnd() < .3) stand(Item.SKYLIGHT, 1.7, 1, .1); if (rnd() < .55) stand(Item.DISH, .5, .5, 1); if (rnd() < .2) stand(Item.LAUNDRY, 2.3, 1, .6); continue; }
+      if (area > 130) stand(Item.LIFT, 2.2, 1.9, .1); stand(Item.PANEL_TANK, 1.6, 1.3, .4); if (big) stand(Item.PANEL_TANK, 1.6, 1.3, .5);
+      const n = Math.min(5, 1 + Math.floor(area / 420)); if (home) { for (let k = 0; k < n + 1; k++) stand(Item.SPLIT, .4, 1.5, .8); if (rnd() < .6) stand(Item.LAUNDRY, 2.3, 1, .6); if (rnd() < .5) stand(Item.PACK, 1.7, .7, .7); } else for (let k = 0; k < n; k++) stand(k % 3 < 2 && area > 260 ? Item.CHILLER : Item.PACK, k % 3 < 2 && area > 260 ? 3 : 1.7, 1.2, .7);
+      if (rnd() < .8) stand(Item.VENTS, 1.8, .9, .7); if (big && rnd() < .4) stand(Item.SKYLIGHT, 1.7, 1, .4); for (let k = 0; k < (home ? 3 : 1); k++) if (rnd() < .7) stand(Item.DISH, .5, .5, 1);
     }
   }
   /** Walls of a building that are at least min long: start point, direction, length and the normal that points out. */
   function walls(b: Building, min: number, f: (x: number, y: number, ux: number, uy: number, l: number, nx: number, ny: number) => void) { const r = b.rings[0]; let a = 0; for (let i = 0, k = r.length - 2; i < r.length; k = i, i += 2) a += r[k] * r[i + 1] - r[i] * r[k + 1]; const g = a > 0 ? 1 : -1; for (let i = 0; i < r.length; i += 2) { const j = (i + 2) % r.length, dx = r[j] - r[i], dy = r[j + 1] - r[i + 1], l = Math.hypot(dx, dy); if (l >= min) f(r[i], r[i + 1], dx / l, dy / l, l, dy / l * g, -dx / l * g); } }
-  /** Shop awnings on the ground floor of apartment and office blocks, where the wall faces a street. */
+  /** What hangs on the walls: units beside the windows, and awnings, lamps, boards and pots at the shops. The shop grid is that of facade.ts. */
   function awnings() {
-    if (detail < 1) return; for (const b of t.buildings) {
-      if (b.h < 8 || b.mh > 1 || b.kind > 4 && b.kind !== 0 || b.kind === 1 || b.kind === 3 || b.flags & 4 || roofed.length > 2600 || rnd() < .25) continue; const tint = rnd();
-      walls(b, 9, (x0, y0, ux, uy, l, nx, ny) => {
-        let road = false; for (let q = 3; q <= 15 && !road; q += 2) road = !!(m.get(x0 + ux * l / 2 + nx * q, y0 + uy * l / 2 + ny * q) & M.ROAD); if (!road) return;
-        const n = Math.floor((l - 3) / 5.2); for (let k = 0; k < n; k++) { if (rnd() < .42) continue; const u = l / 2 + (k - (n - 1) / 2) * 5.2, x = x0 + ux * u, y = y0 + uy * u; if (x < 2 || y < 2 || x > 998 || y > 998 || m.get(x + nx * .8, y + ny * .8) & (M.HOUSE | M.ROAD) || m.get(x + nx * 1.6, y + ny * 1.6) & (M.HOUSE | M.ROAD)) continue; roofed.push([x + nx * .03, y + ny * .03, ter(x + nx, y + ny) + .15, Math.atan2(ny, nx), 1, Item.AWNING, rnd() < .5 ? tint : rnd()]); }
+    if (detail < 1) return; let units = 0; for (const b of t.buildings) {
+      if (b.mh > 1 || b.flags & 4 || b.kind === 9) continue; const z0 = baseOf(b, t), q = wallUnits(b.kind, b.seed / 65536, b.h), clear = (x: number, y: number) => !houses.get(Math.floor(x / 40) * 1000 + Math.floor(y / 40))?.some(q => x > q.minx && x < q.maxx && y > q.miny && y < q.maxy && inside(q.rings[0], x, y)), free = (x: number, y: number, nx: number, ny: number) => x > 1 && y > 1 && x < 999 && y < 999 && clear(x + nx * .03, y + ny * .03) && !(m.get(x + nx * .8, y + ny * .8) & (M.HOUSE | M.ROAD) || m.get(x + nx * 1.6, y + ny * 1.6) & (M.HOUSE | M.ROAD));
+      if (q && units < 7000) walls(b, 3, (x0, y0, ux, uy, l, nx, ny) => { q(l, (u, h) => { const x = x0 + ux * u, y = y0 + uy * u; if (h < 24 && free(x, y, nx, ny)) { units++; roofed.push([x + nx * .03, y + ny * .03, z0 + h, Math.atan2(ny, nx), 1, Item.WALL_AC, rnd()]); } }); });
+      // Rain pipes with cables where the shader of facade.ts draws them, one piece for two storeys. They start above the shops.
+      if (b.kind === 0 && b.h > 7.5 && b.h < 32 && units < 7000 && b.seed / 65536 * 733.7 % 1 < .62) walls(b, 6, (x0, y0, ux, uy, l, nx, ny) => { const x = x0 + ux * .34, y = y0 + uy * .34; if (free(x, y, nx, ny)) for (let z = b.h > 8 && l > 7 ? 4.2 : 0; z + 6.6 < b.h + .4; z += 6.6) roofed.push([x + nx * .03, y + ny * .03, z0 + z, Math.atan2(ny, nx), 1, Item.PIPES, rnd()]); });
+      if (b.h <= 8 || b.h >= 70 || b.kind > 4 && b.kind < 6 || b.kind === 1 || b.kind === 2 || b.kind === 3 || b.kind >= 8 || roofed.length > 14000) continue; const tint = rnd(), style = rnd(), kinds = [Item.AWNING, Item.AWN_ROLL, Item.AWN_DOME];
+      walls(b, 7, (x0, y0, ux, uy, l, nx, ny) => {
+        let road = false; for (let q = 3; q <= 15 && !road; q += 2) road = !!(m.get(x0 + ux * l / 2 + nx * q, y0 + uy * l / 2 + ny * q) & M.ROAD); if (!road) return; const A = Math.atan2(ny, nx), n = Math.max(1, Math.floor(l / 5.4 + .5)), w = l / n;
+        for (let k = 0; k < n; k++) {
+          const u = (k + .5) * w, x = x0 + ux * u, y = y0 + uy * u; if (!free(x, y, nx, ny)) continue; if (rnd() < style * .75) roofed.push([x + nx * .03, y + ny * .03, z0 - .13, A, 1, rnd() < .15 ? kinds[Math.floor(rnd() * 3)] : kinds[Math.floor(style * 9) % 3], rnd() < .5 ? tint : rnd()]);
+          else if (rnd() < .5) for (const e of [.02, .98]) { const X = x0 + ux * w * (k + e) + nx * .03, Y = y0 + uy * w * (k + e) + ny * .03; if (clear(X, Y)) roofed.push([X, Y, z0 + .2, A, 1, Item.WALL_LAMP, rnd()]); }
+          const low = (type: Item, along: number, out: number) => { const X = x + ux * along + nx * out, Y = y + uy * along + ny * out; if (X > 1 && Y > 1 && X < 999 && Y < 999 && m.free(X, Y, .5, M.HOUSE | M.ROAD | M.WATER) && offRoad(X, Y, .7) && !kept(X, Y, 4)) roofed.push([X, Y, lay(X, Y), A, 1, type, rnd()]); };
+          if (rnd() < .22) low(Item.POTS, w * .5 - .5, .75); if (rnd() < .16) low(Item.SHOP_BOARD, (rnd() - .5) * 2, 1.7);
+        }
       });
     }
   }
