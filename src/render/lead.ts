@@ -3,21 +3,22 @@ import { loadCar } from './models/load';
 import type { CarModel } from './models/assemble';
 import type { Scene3 } from './scene';
 import { Spray } from './outings/spray';
+import { GROUND_DROP, seat } from '../core/ground';
 
 /** A car that somebody else drives ahead of you, off the roads: the guide on the sand. It is a full car with its shadow and its lamps. Where it stands and how solid it is, the game decides. */
 export class LeadCar {
-  private holder = new THREE.Group(); private m: CarModel | null = null; private want = ''; private spin = 0;
+  private holder = new THREE.Group(); private m: CarModel | null = null; private wheelY: number[] = []; private want = ''; private spin = 0;
   // The dark under the car: on the low tier nothing casts a shadow, and a car without one floats over the sand.
   private under = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, vertexShader: 'varying vec2 u; void main() { u = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec2 u; void main() { vec2 q = abs(u); float a = (1. - smoothstep(.62, 1., q.x)) * (1. - smoothstep(.5, 1., q.y)); gl_FragColor = vec4(0., 0., 0., .5 * a); }' }));
   constructor(private s: Scene3) { this.holder.visible = false; this.holder.rotation.order = 'YZX'; this.under.position.y = .07; this.under.renderOrder = 2; this.holder.add(this.under); s.scene.add(this.holder); }
   get ready() { return !!this.m; }
   async load(id: string, colour: string) {
     const k = id + colour; if (this.want === k) return; this.want = k; const m = await loadCar(id, colour); if (this.want !== k) return; if (this.m) this.holder.remove(this.m.root);
-    this.m = m; this.holder.add(m.root); this.under.scale.set(m.dims.length + 1.3, 1, m.dims.width + 1.3);
+    this.m = m; this.wheelY = m.wheels.map(w => w.position.y); this.holder.add(m.root); this.under.scale.set(m.dims.length + 1.3, 1, m.dims.width + 1.3);
   }
-  /** v = speed in m/s for the wheels. pitch = nose up, roll = right side down. Hidden until the model is there. */
-  pose(p: { x: number; y: number; z: number; h: number; pitch: number; roll?: number; braking?: boolean } | null, v: number, dt: number, lights = false) {
-    const m = this.m, on = !!p && !!m; this.holder.visible = on; if (!on || !m || !p) return; this.s.p(p.x, p.y, p.z, this.holder.position); this.holder.rotation.set(p.roll ?? 0, p.h, p.pitch); this.spin -= v * dt / m.dims.wheelRadius; for (const w of m.wheels) w.rotation.z = this.spin;
+  /** It stands on the sand as drawn, see seat(). v = speed in m/s for the wheels. Hidden until the model is there. */
+  pose(p: { x: number; y: number; h: number; braking?: boolean } | null, v: number, dt: number, lights = false) {
+    const m = this.m, on = !!p && !!m; this.holder.visible = on; if (!on || !m || !p) return; const q = seat(p.x, p.y, p.h, m.wheels.map(w => w.position), (x, y) => this.s.world.terrain(x, y) - GROUND_DROP); this.s.p(p.x, p.y, q.z, this.holder.position); this.holder.rotation.set(q.roll, p.h, q.pitch); m.wheels.forEach((w, i) => { w.position.y = this.wheelY[i] + q.lift[i]; }); this.spin -= v * dt / m.dims.wheelRadius; for (const w of m.wheels) w.rotation.z = this.spin;
     const lamp = (k: keyof CarModel['lights'], i: number) => { for (const q of m.lights[k]) (q.material as THREE.MeshStandardMaterial).emissiveIntensity = i; }; lamp('head', lights ? 5 : .4); lamp('tail', lights ? 2.8 : 0); lamp('brake', p.braking ? 6 : 0); lamp('left', 0); lamp('right', 0); lamp('reverse', 0);
   }
   dispose() { this.want = ''; this.s.scene.remove(this.holder); if (this.m) this.m.root.traverse(o => { const q = (o as THREE.Mesh).material as THREE.Material | undefined; q?.dispose?.(); }); this.m = null; this.under.geometry.dispose(); (this.under.material as THREE.Material).dispose(); }

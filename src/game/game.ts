@@ -21,6 +21,7 @@ import type { MarkFile } from '../core/marks';
 import type { LandmarkRow } from '../render/models/landmarks';
 import { beepGap, nearest, type Sense } from '../core/sensors';
 import type { Lever, Vehicle } from '../core/vehicle';
+import { GROUND_DROP } from '../core/ground';
 import { RearCam } from '../render/rearcam';
 import { nextStation } from './play/stations';
 import { HOLD, report, talkAt, TIPS } from './play/talk';
@@ -46,7 +47,7 @@ import { Autopilot } from './autopilot';
 import { findBay } from './bays';
 import { ACHIEVEMENTS, ASSESSMENTS, CARS, GOOD, HAZARDS, JOURNEYS, LESSONS, P, PARKING, PROPERTIES, TRAINS, dayKey, levelFor, rewardFor, timed, type BayKind } from './content';
 import { bayState, Drive, type DriveEvent } from './drive';
-import { SAND, SandRun, sandAt, sandStart } from './sandrun';
+import { SAND, SAND_TRACK, SandRun, sandAt, sandStart } from './sandrun';
 import { LeadCar, SandTrail } from '../render/lead';
 import { Input } from './input';
 import { FOR_SALE, homeAgain, homeOf, homeView, housed, lifeOf, lived, mayGo, moveTo, newLife, payMonth, settled, wentOut, type LifeState, type Way } from './life';
@@ -348,12 +349,12 @@ export class Game implements GameApi {
   /** The stretch over the sand behind the guide, in the story: his car on his line, solid for the car of the player. Nothing is counted there. */ private sand: { run: SandRun; car: LeadCar; trail: SandTrail; t: number; /** the photo stop at sunset is open */ stop: boolean; /** seconds until the part ends after the picture, 0 = not yet */ left: number; over: boolean } | null = null;
   private async toSand(d: Drive) {
     const s = sandStart(), w = this.s3.world, z = (x: number, y: number) => w.surface(x, y, w.terrain(x, y)).z; this.focus = { x: s.x, y: s.y }; await this.waitTiles(s.x, s.y, 20, 95); d.car.place(s.x, s.y, s.h, z(s.x, s.y)); d.car.slides = true; d.locate(); this.cam.reset();
-    const run = new SandRun(z), car = new LeadCar(this.s3), trail = new SandTrail(this.s3, z, s); for (let m = 0; m <= SAND.ahead; m += .8) { const p = sandAt(m); trail.mark(1, p.x, p.y, p.h); } this.sand = { run, car, trail, t: 0, stop: false, left: 0, over: false }; d.touch = c => run.touch(c); d.solids = () => [run.box()]; await car.load(SAND.car, SAND.white).catch(e => console.warn('lead car', e));
+    const run = new SandRun(z), car = new LeadCar(this.s3), trail = new SandTrail(this.s3, (x, y) => w.terrain(x, y) - GROUND_DROP, s); for (let m = 0; m <= SAND.ahead; m += .8) { const p = sandAt(m); trail.mark(1, p.x, p.y, p.h); } this.sand = { run, car, trail, t: 0, stop: false, left: 0, over: false }; d.touch = c => run.touch(c); d.solids = () => [run.box()]; await car.load(SAND.car, SAND.white).catch(e => console.warn('lead car', e));
   }
   /** One step behind the guide. He waits by himself. A player who is far from him reads where he is. */
   private sandStep(dt: number, d: Drive) { const s = this.sand; if (!s) return; const c = d.car; s.run.step(dt, c.x, c.y, c.vx);
     if (s.left > 0 && (s.left -= dt) <= 0) s.over = true;
-    const q = s.run.pose; s.trail.step(dt, [{ x: c.x, y: c.y, h: c.heading, v: c.vx, slip: Math.min(1, c.slip * 4) }, { x: q.x, y: q.y, h: q.h, v: s.run.v, slip: 0 }]);
+    const q = s.run.pose; this.hud.guide = { line: SAND_TRACK, n: Math.floor(s.run.s / 2) + 1, x: q.x, y: q.y }; s.trail.step(dt, [{ x: c.x, y: c.y, h: c.heading, v: c.vx, slip: Math.min(1, c.slip * 4) }, { x: q.x, y: q.y, h: q.h, v: s.run.v, slip: 0 }]);
     if (s.run.done) { if (!s.stop) { s.stop = true; this.hud.sandStop = { take: say('sand_take', this.lang), on: say('sand_on', this.lang) }; this.hud.objective = say('sand_stop_obj', this.lang); this.note(say('sand_stop', this.lang), 9); this.audio.chime(true); /* the view turns to the west, where the sun goes down behind both cars */ this.cam.arc(Math.PI - c.heading + .26, .11, Math.max(16, s.run.far(c.x, c.y) * 1.25)); } return; }
     const far = s.run.far(c.x, c.y); if (far < 70) s.t = 4; else if ((s.t -= dt) <= 0) { s.t = 15; this.note(say('sand_wait', this.lang, { n: Math.round(far / 10) * 10 }), 7); } }
   /** The view of the photo stop: between both cars, into the sunset. A finger still turns it. */
@@ -415,7 +416,7 @@ export class Game implements GameApi {
     }
   }
   private endYard() { const r = this.yard!.result, d = this.drive!; if (!r) this.story.result({ completed: false, score: 0, critical: false, km: d.monitor.dist / 1000, min: d.t / 60 }); this.leave(); if (r?.passed && this.story.flows) void this.story.play(); else this.go('menu'); }
-  private leave() { if (this.drive) this.reversing(this.drive, 0, false); this.run = null; this.track = null; this.hud.track = null; this.hits = 0; this.lineOn?.dispose(); this.lineOn = null; this.sand?.car.dispose(); this.sand?.trail.dispose(); this.sand = null; this.hud.sandStop = null; this.hud.best = null; this.ghost?.hide(); this.box = null; this.yardView?.dispose(); this.yard?.dispose(); this.kit?.remove(); this.yardView = this.yard = this.kit = null; this.hud.yard = null; this.hud.ride = false; this.inStory = false; this.drive = null; this.auto = null; this.mission = null; this.opts = null; this.activeRoute.set(null); this.rp = false; save.setTrip(null); if (this.bayMesh) { this.s3.scene.remove(this.bayMesh); this.bayMesh = null; } this.hud.nav = null; this.hud.signal = null; this.hud.parking = null; this.hud.coach = []; this.hud.traffic = []; this.stagePose = null; this.homeSky(); this.keepSky(); this.audio.mute(true); this.talk.stop(); }
+  private leave() { if (this.drive) this.reversing(this.drive, 0, false); this.run = null; this.track = null; this.hud.track = null; this.hits = 0; this.lineOn?.dispose(); this.lineOn = null; this.sand?.car.dispose(); this.sand?.trail.dispose(); this.sand = null; this.hud.sandStop = null; this.hud.guide = null; this.hud.best = null; this.ghost?.hide(); this.box = null; this.yardView?.dispose(); this.yard?.dispose(); this.kit?.remove(); this.yardView = this.yard = this.kit = null; this.hud.yard = null; this.hud.ride = false; this.inStory = false; this.drive = null; this.auto = null; this.mission = null; this.opts = null; this.activeRoute.set(null); this.rp = false; save.setTrip(null); if (this.bayMesh) { this.s3.scene.remove(this.bayMesh); this.bayMesh = null; } this.hud.nav = null; this.hud.signal = null; this.hud.parking = null; this.hud.coach = []; this.hud.traffic = []; this.stagePose = null; this.homeSky(); this.keepSky(); this.audio.mute(true); this.talk.stop(); }
   resume() { if (this.drive && !this.drive.arrived) this.go('driving'); } pause() { if (this.screen.value !== 'driving') return; this.persistTrip(); this.go('paused'); this.talk.stop(); }
   restart() { const o = this.opts ?? this.lastRun; if (o?.track) { void this.startTrack(); return; } if (o?.story) void this.story.play(); else if (o) void this.start(o); } endDrive() { if (this.yard) this.endYard(); else if (this.track && this.drive && !this.drive.done) this.endTrack(); else if (this.drive) this.finish(false, 'ended'); }
   /** Your own picture of one of the 99 places. The car stands, the place is near and the camera looks at it. The note says what is missing. */

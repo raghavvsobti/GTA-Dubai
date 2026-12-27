@@ -13,10 +13,13 @@ import { SCRIPT } from '../src/game/story/script';
 import type { Beat } from '../src/game/story/types';
 import { say } from '../src/game/text';
 import { loadGraph, loadTile } from './util';
+import { GROUND_DROP, seat } from '../src/core/ground';
+import { buildTile, type Geo } from '../src/render/mesh';
 
 const mission = (id: string) => STORY_MISSIONS.find(m => m.id === id);
+let graph: Awaited<ReturnType<typeof loadGraph>>;
 const w = new World(), dt = 1 / 60, deg = (rise: number) => Math.atan(rise) * 180 / Math.PI, z = (x: number, y: number) => w.surface(x, y, w.terrain(x, y)).z;
-beforeAll(async () => { const joints = tapers(await loadGraph()); for (const k of ['31_-22', '32_-22', '31_-23', '32_-23']) w.add(await loadTile(k, joints)); }, 120000);
+beforeAll(async () => { graph = await loadGraph(); const joints = tapers(graph); for (const k of ['31_-22', '32_-22', '31_-23', '32_-23']) w.add(await loadTile(k, joints)); }, 120000);
 
 const slider = (id: string) => Object.assign(new Vehicle(SPECS[id], w), { slides: true }); // as the game sets it for this drive
 
@@ -33,8 +36,8 @@ function follow(id: string, o: { sec?: number; gap?: number; top?: number; wait?
 }
 
 describe('the line over the sand', () => {
-  test('it starts at the end of the road, is about 600 m long and stays on free sand: no road and no house beside it', () => {
-    expect(Math.hypot(L.x[0] - DESERT.start.x, L.y[0] - DESERT.start.y)).toBeLessThan(1); expect(Math.hypot(L.x[0] - SP.dunes.x, L.y[0] - SP.dunes.y)).toBeLessThan(40); expect(L.length).toBeGreaterThan(520); expect(L.length).toBeLessThan(720);
+  test('it starts on the open sand past the end of the road, is about 600 m long and stays on free sand: no road and no house beside it', () => {
+    const past = Math.hypot(L.x[0] - DESERT.start.x, L.y[0] - DESERT.start.y); expect(past).toBeGreaterThan(70); expect(past).toBeLessThan(90); expect(Math.hypot(DESERT.start.x - SP.dunes.x, DESERT.start.y - SP.dunes.y)).toBeLessThan(40); /* no road near the start: beside one the ground is drawn without ripples */ expect(graph.snap(L.x[0], L.y[0])?.d ?? 999).toBeGreaterThan(65); expect(L.length).toBeGreaterThan(520); expect(L.length).toBeLessThan(720);
     for (let i = 0; i < L.n; i++) { expect(groundOf(w.tiles, L.x[i], L.y[i]), `${i * 2} m`).toBe(GROUND.sand); if (i * 2 > 40) { expect(freeOf(L.x[i], L.y[i]), `${i * 2} m`).toBeGreaterThan(30); expect(w.edgesNear(L.x[i], L.y[i]).length + w.buildingsNear(L.x[i], L.y[i]).length, `${i * 2} m`).toBe(0); } }
     for (let i = 1; i < L.n; i++) expect(Math.abs(Math.atan2(Math.sin(L.h[i] - L.h[i - 1]), Math.cos(L.h[i] - L.h[i - 1]))), `bend at ${i * 2} m`).toBeLessThan(.08); // 2 m of line turn less than 5 degrees: a bend of 25 m or wider
   });
@@ -96,6 +99,33 @@ describe('the wheels on the sand', () => {
       }
       expect(run.done).toBe(true); expect(mine, `own car, top ${top}`).toBeLessThan(.1); expect(his, `car of Saif, top ${top}`).toBeLessThan(.1);
     }
+  });
+});
+
+describe('the wheels on the sand as it is drawn', () => {
+  /** The height of the drawn ground: the triangles of the mesh of the tile, not the formula behind them. */
+  class Drawn {
+    private cells = new Map<number, number[]>();
+    constructor(private g: Geo, private ox: number, private oy: number) { const p = g.pos, I = g.idx; for (let k = 0; k < I.length; k += 3) { const xs = [0, 1, 2].map(i => p[I[k + i] * 3]), ys = [0, 1, 2].map(i => -p[I[k + i] * 3 + 2]); for (let i = Math.floor(Math.min(...xs) / 10); i <= Math.floor(Math.max(...xs) / 10); i++) for (let j = Math.floor(Math.min(...ys) / 10); j <= Math.floor(Math.max(...ys) / 10); j++) { let l = this.cells.get(i * 1000 + j); if (!l) this.cells.set(i * 1000 + j, l = []); l.push(k); } } }
+    at(x: number, y: number) {
+      const p = this.g.pos, I = this.g.idx, X = x - this.ox, Y = y - this.oy; let top = -Infinity;
+      for (const k of this.cells.get(Math.floor(X / 10) * 1000 + Math.floor(Y / 10)) ?? []) { const [a, b, c] = [I[k] * 3, I[k + 1] * 3, I[k + 2] * 3], ax = p[a], ay = -p[a + 2], bx = p[b] - ax, by = -p[b + 2] - ay, cx = p[c] - ax, cy = -p[c + 2] - ay, d = bx * cy - cx * by; if (!d) continue; const u = ((X - ax) * cy - cx * (Y - ay)) / d, v = (bx * (Y - ay) - (X - ax) * by) / d; if (u >= -1e-6 && v >= -1e-6 && u + v <= 1 + 1e-6) top = Math.max(top, p[a + 1] + u * (p[b + 1] - p[a + 1]) + v * (p[c + 1] - p[a + 1])); }
+      return top;
+    }
+  }
+  test('all four wheels of both cars stand on the drawn mesh within 3 cm, over the whole route', () => {
+    const drawn = new Map([...w.tiles.values()].map(t => [`${Math.floor(t.ox / 1000)}_${Math.floor(t.oy / 1000)}`, new Drawn(buildTile(t, 1).ground!, t.ox, t.oy)])), mesh = (x: number, y: number) => drawn.get(`${Math.floor(x / 1000)}_${Math.floor(y / 1000)}`)!.at(x, y), sand = (x: number, y: number) => w.terrain(x, y) - GROUND_DROP;
+    const spec = SPECS[SAND.car], wheels = [[1, -1], [1, 1], [-1, -1], [-1, 1]].map(([f, r]) => ({ x: f * spec.wheelbase / 2, z: r * spec.track / 2 }));
+    /** The tyre as the screen draws it: turned as the model is, in the order x, z, y, and lifted on its spring. */
+    const worst = (x: number, y: number, h: number) => { const q = seat(x, y, h, wheels, sand); return Math.max(...wheels.map((o, i) => { const v = new THREE.Vector3(o.x, q.lift[i], o.z).applyEuler(new THREE.Euler(q.roll, h, q.pitch, 'YZX')); return Math.abs(q.z + v.y - mesh(x + v.x, y - v.z)); })); };
+    const s = sandStart(), car = slider(SAND.car), run = new SandRun(z); car.place(s.x, s.y, s.h, z(s.x, s.y)); let at = 0, mine = 0, his = 0;
+    for (let t = 0, n = 0; t < 240 && !run.done; t += dt, n++) {
+      for (let k = 0; k < 40 && Math.hypot(sandAt(at + 2).x - car.x, sandAt(at + 2).y - car.y) < Math.hypot(sandAt(at).x - car.x, sandAt(at).y - car.y); k++) at += 2;
+      const aim = sandAt(Math.min(run.length, at + 14)), want = Math.atan2(aim.y - car.y, aim.x - car.x), err = Math.atan2(Math.sin(want - car.heading), Math.cos(want - car.heading)), far = run.far(car.x, car.y);
+      car.step(dt, { steer: Math.max(-1, Math.min(1, -err * 2.2)), throttle: far > 20 && car.vx < 12 ? .7 : 0, brake: far < 14 ? .8 : 0, handbrake: false }, 0); run.touch(car); run.step(dt, car.x, car.y, car.vx);
+      if (n % 6 === 0) { const o = run.pose; mine = Math.max(mine, worst(car.x, car.y, car.heading)); his = Math.max(his, worst(o.x, o.y, o.h)); }
+    }
+    expect(run.done).toBe(true); expect(mine, 'own car').toBeLessThan(.03); expect(his, 'car of Saif').toBeLessThan(.03);
   });
 });
 

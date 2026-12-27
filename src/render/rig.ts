@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { CameraMode } from '../game/api';
 import { Arm, free, inBlocks, type Block } from '../core/arm';
+import { GROUND_DROP, seat } from '../core/ground';
 import { inHouse } from '../core/passages';
 import type { Vehicle } from '../core/vehicle';
 import type { Drive } from '../game/drive';
@@ -59,14 +60,17 @@ export class CarRig {
   model: CarModel | null = null; id = ''; colour = ''; private spin = 0; private wipe = 0; private spot = new THREE.SpotLight(0xfff0d8, 0, 130, .62, .55, 1.1); private mir: THREE.WebGLRenderTarget[] = []; private mcam = new THREE.PerspectiveCamera(24, 2.6, .3, 900); private turn = 0; private mats: THREE.Material[] = []; readonly holder = new THREE.Group(); private under = new THREE.Mesh(UNDER, underMat());
   constructor(private s: Scene3) { this.holder.rotation.order = 'YZX'; s.scene.add(this.holder); this.spot.castShadow = false; this.under.position.y = .06; /* the road is drawn up to 3 cm above the height of the wheels */ this.under.frustumCulled = false; this.under.name = 'under'; this.holder.add(this.spot, this.spot.target, this.under); this.holder.visible = false; }
   set(m: CarModel, id: string, colour: string) {
-    if (this.model) { this.holder.remove(this.model.root); this.model.root.traverse(o => { const q = (o as THREE.Mesh).material as THREE.Material | undefined; q?.dispose?.(); }); } this.model = m; this.glass.attach(m); this.id = id; this.colour = colour; this.holder.add(m.root); const D = m.dims, u = this.under.material.uniforms; u.uSize.value.set(D.length + 1.6, D.width + 1.6, D.length / 2, D.width / 2); m.root.updateMatrixWorld(true); m.wheels.forEach((w, i) => { const q = m.root.worldToLocal(w.getWorldPosition(V)); u.uWheel.value[i].set(q.x, q.z); }); this.spot.position.set(m.dims.length / 2 + .3, .75, 0); /* in front of the nose, or it lights the bumper */ this.spot.target.position.set(m.dims.length / 2 + 30, -1.2, .6); this.mirrors();
+    if (this.model) { this.holder.remove(this.model.root); this.model.root.traverse(o => { const q = (o as THREE.Mesh).material as THREE.Material | undefined; q?.dispose?.(); }); } this.model = m; this.wheelY = m.wheels.map(w => w.position.y); this.glass.attach(m); this.id = id; this.colour = colour; this.holder.add(m.root); const D = m.dims, u = this.under.material.uniforms; u.uSize.value.set(D.length + 1.6, D.width + 1.6, D.length / 2, D.width / 2); m.root.updateMatrixWorld(true); m.wheels.forEach((w, i) => { const q = m.root.worldToLocal(w.getWorldPosition(V)); u.uWheel.value[i].set(q.x, q.z); }); this.spot.position.set(m.dims.length / 2 + .3, .75, 0); /* in front of the nose, or it lights the bumper */ this.spot.target.position.set(m.dims.length / 2 + 30, -1.2, .6); this.mirrors();
   }
   private mirrors() { const m = this.model!; this.mir.forEach(r => r.dispose()); this.mir = []; this.mats = []; const full = this.s.tier.mirrors, small = full ? 1 : .5; if (this.s.tier.name === 'low') return; this.mcam.far = full ? 900 : 220; for (const [k, w, h] of [['centre', 512, 160], ['left', 256, 192], ['right', 256, 192]] as const) { const rt = new THREE.WebGLRenderTarget(w * small, h * small, { type: THREE.HalfFloatType }); rt.texture.wrapS = THREE.RepeatWrapping; rt.texture.repeat.x = -1; rt.texture.offset.x = 1; this.mir.push(rt); const q = new THREE.MeshBasicMaterial({ map: rt.texture }); this.mats.push(q); m.mirrors[k].material = q; } }
   pose(p: Pose, v: number, dt: number) {
     const m = this.model; if (!m) return; const H = this.holder; H.visible = true; this.s.p(p.x, p.y, p.z, H.position); H.rotation.set(0, p.h, 0); m.root.rotation.order = 'YZX'; m.body.rotation.z = p.pitch; m.body.rotation.x = p.roll; this.spin -= v * dt / m.dims.wheelRadius; m.wheels.forEach((w, i) => { w.rotation.z = this.spin; if (i < 2) w.rotation.y = p.steer; }); m.steeringWheel.rotation.x = -p.steer * 13;
   }
-  /** Wheel heights lift the whole car onto slopes. */
-  ground(c: Vehicle) { const w = c.wheels, m = this.model; if (!m) return; const p = Math.atan2((w[0] + w[1] - w[2] - w[3]) / 2, c.spec.wheelbase), r = Math.atan2((w[1] + w[3] - w[0] - w[2]) / 2, c.spec.track); this.holder.rotation.order = 'YZX'; this.holder.rotation.z = p; this.holder.rotation.x = -r; m.body.rotation.z = clamp(c.pitch - p, -.1, .1); m.body.rotation.x = -clamp(c.roll - r, -.12, .12); }
+  private wheelY: number[] = [];
+  /** Wheel heights lift the whole car onto slopes. On loose sand the car sits on the sand as it is drawn, every wheel on its own. */
+  ground(c: Vehicle) { const w = c.wheels, m = this.model; if (!m) return; let p = Math.atan2((w[0] + w[1] - w[2] - w[3]) / 2, c.spec.wheelbase), r = Math.atan2((w[1] + w[3] - w[0] - w[2]) / 2, c.spec.track), lift: number[] | null = null;
+    if (c.onSand && !c.airborne) { const q = seat(c.x, c.y, c.heading, m.wheels.map(o => o.position), (x, y) => this.s.world.terrain(x, y) - GROUND_DROP); p = q.pitch; r = -q.roll; lift = q.lift; this.holder.position.y = q.z; }
+    m.wheels.forEach((o, i) => { o.position.y = this.wheelY[i] + (lift?.[i] ?? 0); }); this.holder.rotation.order = 'YZX'; this.holder.rotation.z = p; this.holder.rotation.x = -r; m.body.rotation.z = clamp(c.pitch - p, -.1, .1); m.body.rotation.x = -clamp(c.roll - r, -.12, .12); }
   /** beam = share of the light on the road. Less than 1 has a soft edge, for a parked car in a picture. */
   lamps(d: Drive | null, blink: boolean, dt: number, beam = 1) {
     const m = this.model; if (!m) return; const on = (k: keyof CarModel['lights'], v: number) => { for (const q of m.lights[k]) (q.material as THREE.MeshStandardMaterial).emissiveIntensity = v; }, L = d?.lights ?? 'off', i = d?.ind ?? 'off';

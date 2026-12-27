@@ -1,4 +1,5 @@
 import earcut from 'earcut';
+import { GROUND_DROP } from '../core/ground';
 import { EF, type Edge, type Fine, type Tile, type Building } from '../core/types';
 import { laneCentre, terrainAt } from '../core/world';
 import { duneAt, roughAt } from '../core/dunes';
@@ -15,7 +16,7 @@ export interface TileMeshes { ground: Geo | null; water: Geo | null; road: Geo |
 /** Balconies of one 250 m cell as instances: matrix, colour, railing type. */
 export interface Balconies { x: number; y: number; z: number; r: number; m: Float32Array; c: Float32Array; t: Float32Array }
 
-const GROUND_DROP = .12, KERB = .15;
+const KERB = .15;
 
 class Builder {
   p: number[] = []; n: number[] = []; i: number[] = []; a: Record<string, number[]> = {};

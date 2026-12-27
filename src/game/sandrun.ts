@@ -4,13 +4,14 @@ import { DESERT } from './explore';
 
 /**
  * The stretch over the sand behind Saif, in the dune field near Al Lahbab. The dune shapes are estimated, see src/core/dunes.ts.
- * Saif drives ahead on a fixed line: over flat sand to the foot of a dune, up its soft side, slowly over the crest and down the steep side, and up the soft side of the next dune, where he turns along its ridge and stops: the photo stop, with the low sun in the west.
+ * Saif drives ahead on a fixed line that starts on the open sand past the end of the road: over flat sand to the foot of a dune, up its soft side, slowly over the crest and down the steep side, and up the soft side of the next dune, where he turns along its ridge and stops: the photo stop, with the low sun in the west.
  * Nothing is counted: no score, no time, no reward for speed or for a jump. Saif waits when you fall back, and he is as solid as any car.
  */
 /** d = metres with the wind from the first crest, side = metres along the ridge to the north east */
 const CREST = { x: 31995, y: -22210 }, on = (d: number, side = 0) => ({ x: CREST.x + D.wx * d - D.wy * side, y: CREST.y + D.wy * d + D.wx * side }), STEP = 2;
 export const SAND = {
   /** the car of the guide and the one he lends: a Land Cruiser */ car: 'lc300', white: '#f1f0ec', sand: '#b9a27c',
+  /** metres of the line from the end of the road to where both cars begin */ from: 80,
   /** metres between the two cars at the start, the gap at which Saif drives on at his own pace, and the gap at which he stands and waits */ ahead: 26, near: 34, wait: 56,
   /** his pace in m/s on flat sand, up a soft side, and over a crest and down a steep side */ flat: 9, up: 7, crest: 3,
   /** corners of his line: from the end of the road to the foot of the first dune, then with the wind over two dunes and along the second ridge */ line: [{ x: DESERT.start.x, y: DESERT.start.y }, on(-172), on(-60), on(0), on(60), on(96), on(126, -18), on(132, -58)],
@@ -23,17 +24,21 @@ export interface LeadPose { x: number; y: number; z: number; h: number; pitch: n
 function lay() {
   let p: { x: number; y: number }[] = [...SAND.line];
   for (let k = 0; k < 3; k++) { const q = [p[0]]; for (let i = 0; i < p.length - 1; i++) { const a = p[i], b = p[i + 1]; q.push({ x: a.x * .75 + b.x * .25, y: a.y * .75 + b.y * .25 }, { x: a.x * .25 + b.x * .75, y: a.y * .25 + b.y * .75 }); } q.push(p[p.length - 1]); p = q; }
-  const x: number[] = [p[0].x], y: number[] = [p[0].y]; let left = STEP;
+  let x: number[] = [p[0].x], y: number[] = [p[0].y]; let left = STEP;
   for (let i = 1; i < p.length; i++) { let ax = p[i - 1].x, ay = p[i - 1].y, l = Math.hypot(p[i].x - ax, p[i].y - ay); while (l >= left) { ax += (p[i].x - ax) * left / l; ay += (p[i].y - ay) * left / l; l -= left; left = STEP; x.push(ax); y.push(ay); } left -= l; }
+  // The first metres lie beside the road, where the ground is drawn as plain soil without ripples: the drive begins past them, on the open sand.
+  x = x.slice(SAND.from / STEP); y = y.slice(SAND.from / STEP);
   const n = x.length, v = new Array<number>(n).fill(0), h = new Array<number>(n).fill(0);
   for (let i = 0; i < n; i++) { const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1); h[i] = Math.atan2(y[b] - y[a], x[b] - x[a]); const g = (duneAt(x[b], y[b]) - duneAt(x[a], y[a])) / ((b - a) * STEP); v[i] = g < -.12 ? SAND.crest : g > .05 ? SAND.up : SAND.flat; }
   v[n - 1] = 0; for (let i = n - 2; i >= 0; i--) v[i] = Math.min(v[i], Math.sqrt(v[i + 1] ** 2 + 2 * 1.6 * STEP)); // he brakes early and softly: 1.6 m/s² before a crest and before the stop
   return { x, y, h, v, n, length: (n - 1) * STEP };
 }
 export const SAND_LINE = lay();
+/** The line as x, y pairs every 2 m, for the small map. */
+export const SAND_TRACK = SAND_LINE.x.flatMap((x, i) => [x, SAND_LINE.y[i]]);
 /** A place on the line, s metres from its start. */
 export const sandAt = (s: number) => { const L = SAND_LINE, u = Math.max(0, Math.min(L.n - 1, s / STEP)), i = Math.min(L.n - 2, u | 0), f = u - i; return { x: L.x[i] + (L.x[i + 1] - L.x[i]) * f, y: L.y[i] + (L.y[i + 1] - L.y[i]) * f, h: L.h[f < .5 ? i : i + 1], v: L.v[i] + (L.v[i + 1] - L.v[i]) * f }; };
-/** Where the player starts: at the end of the road, the nose on the line. */
+/** Where the player starts: on the open sand past the end of the road, the nose on the line. */
 export const sandStart = () => { const p = sandAt(0); return { x: p.x, y: p.y, h: sandAt(6).h }; };
 
 export class SandRun {

@@ -8,7 +8,7 @@ export function Minimap() {
   useFrame(now => {
     const c = canvas.current, g = api.graph, h = api.hud, l = last.current; if (!c || !g || !size.w || now - l.t < 32) return;
     const dpr = Math.min(devicePixelRatio || 1, 2), key = `${size.w}${size.h}${settings.minimap}${route?.length ?? 0}${!!h.nav?.hidden}`;
-    if (l.done && l.key === key && Math.abs(h.x - l.x) + Math.abs(h.y - l.y) < .4 && Math.abs(h.heading - l.h) < .004 && !h.traffic.length) return;
+    if (l.done && l.key === key && Math.abs(h.x - l.x) + Math.abs(h.y - l.y) < .4 && Math.abs(h.heading - l.h) < .004 && !h.traffic.length && !h.guide) return;
     if (l.key !== key) { c.width = size.w * dpr; c.height = size.h * dpr; }
     const done = drawDriveMap(c.getContext('2d', { alpha: false })!, g, h, route?.line ?? null, size.w, size.h, dpr, settings.minimap === 'heading');
     Object.assign(l, { x: h.x, y: h.y, h: h.heading, t: now, done, key });
