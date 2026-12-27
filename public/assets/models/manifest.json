@@ -17,18 +17,18 @@
  },
  {
   "id": "civic",
-  "blender": 7117672,
-  "packed": 4895020,
-  "draco": 471252,
-  "tris": 119154,
+  "blender": 6021664,
+  "packed": 4206328,
+  "draco": 459956,
+  "tris": 118834,
   "calls": 22
  },
  {
   "id": "corolla",
-  "blender": 7104652,
-  "packed": 4862416,
-  "draco": 471072,
-  "tris": 119258,
+  "blender": 6026204,
+  "packed": 4214956,
+  "draco": 462928,
+  "tris": 118848,
   "calls": 22
  },
  {
@@ -177,10 +177,10 @@
  },
  {
   "id": "sunny",
-  "blender": 7139340,
-  "packed": 4846892,
-  "draco": 473972,
-  "tris": 119258,
+  "blender": 6052864,
+  "packed": 4225976,
+  "draco": 465364,
+  "tris": 118750,
   "calls": 22
  },
  {
@@ -193,18 +193,18 @@
  },
  {
   "id": "traffic_cars",
-  "blender": 27257360,
-  "packed": 21338516,
-  "draco": 2476016,
-  "tris": 356480,
+  "blender": 27377564,
+  "packed": 21518788,
+  "draco": 2461376,
+  "tris": 358883,
   "calls": 112
  },
  {
   "id": "traffic_close",
-  "blender": 92697120,
-  "packed": 73051180,
-  "draco": 6317328,
-  "tris": 1247500,
+  "blender": 91743768,
+  "packed": 72442876,
+  "draco": 6148524,
+  "tris": 1247101,
   "calls": 56
  },
  {

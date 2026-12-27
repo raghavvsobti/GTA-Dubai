@@ -12,7 +12,7 @@ node art/export.mjs "$work/raw" "$@"
 [ $# -gt 0 ] || set -- $(ls "$work/raw" | sed -n 's/\.json$//p')
 cars=(); people=(); for id in "$@"; do if [ "$id" = people ]; then people+=("$id"); else cars+=("$id"); fi; done
 # Bodies made of panels (pipeline/blender/cars_<id>.py, needs numpy, scipy and shapely). Their traffic levels go into traffic_cars and traffic_close, so export those in the same run.
-ready=" gclass lc300 patrol fortuner yukon f150 hilux tucson sportage pajero jetour lx600 x5 rangerover camry taxi_camry " # bodies that are in the game; the other cars_<id>.py join this list group by group
+ready=" gclass lc300 patrol fortuner yukon f150 hilux tucson sportage pajero jetour lx600 x5 rangerover camry taxi_camry corolla civic sunny " # bodies that are in the game; the other cars_<id>.py join this list group by group
 panels=(); for id in "${cars[@]}"; do [[ "$ready" != *" $id "* ]] || panels+=("$id"); done
 [ ! -f "$work/raw/traffic_cars.json" ] || [ ! -f "$work/raw/traffic_close.json" ] || panels+=(police_lc defence_pickup police_camry) # only in traffic
 if [ ${#panels[@]} -gt 0 ]; then
