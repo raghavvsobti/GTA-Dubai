@@ -42,6 +42,15 @@
 
 ## 0.5.0
 
+**A new face**
+
+- All screens follow the roads of Dubai: large letters of the road signs, lane paint, green and blue boards, one yellow button. The city fills the screen.
+- Explore Dubai comes first in the menu, the story second, the garage third. School, missions and everything with a score have one place in the second row. You stand beside your car.
+- The first start asks for a name and shows two pictures: Explore Dubai or Live the story.
+- Your progress is a driving licence with street plates and stamps.
+- The drive screen on a computer is smaller: the next turn hangs as a gantry sign, the small map has brighter roads and shows only cars near you.
+- Everything works with keys and gamepad, on phones upright and across, on large monitors, and in Arabic and Hindi.
+
 **Walk**
 
 - You get out of the car in Explore Dubai, walk, run and look around. Keyboard, touch and gamepad work. Cars brake for you.
