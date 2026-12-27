@@ -1,10 +1,10 @@
 [
  {
   "id": "camry",
-  "blender": 7126868,
-  "packed": 4916704,
-  "draco": 471260,
-  "tris": 119109,
+  "blender": 6044896,
+  "packed": 4221988,
+  "draco": 465548,
+  "tris": 118821,
   "calls": 22
  },
  {
@@ -185,26 +185,26 @@
  },
  {
   "id": "taxi_camry",
-  "blender": 7895708,
-  "packed": 5566104,
-  "draco": 501444,
-  "tris": 119072,
+  "blender": 6134896,
+  "packed": 4338664,
+  "draco": 470272,
+  "tris": 118660,
   "calls": 22
  },
  {
   "id": "traffic_cars",
-  "blender": 27029588,
-  "packed": 21037372,
-  "draco": 2454140,
-  "tris": 353807,
+  "blender": 27257360,
+  "packed": 21338516,
+  "draco": 2476016,
+  "tris": 356480,
   "calls": 112
  },
  {
   "id": "traffic_close",
-  "blender": 93602688,
-  "packed": 73536112,
-  "draco": 6448520,
-  "tris": 1245101,
+  "blender": 92697120,
+  "packed": 73051180,
+  "draco": 6317328,
+  "tris": 1247500,
   "calls": 56
  },
  {
