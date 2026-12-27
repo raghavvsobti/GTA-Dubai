@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { LAMP_UP } from '../core/tile';
 import { light, signalPost } from '../core/signals';
 import type { Agent, Traffic } from '../core/traffic';
 import type { Tile } from '../core/types';
@@ -53,12 +54,12 @@ export class Actors {
 
   /** places of the signal posts, found again when a tile comes or goes */ private stood = new WeakMap<object, [number, ReturnType<typeof signalPost>]>();
   private place(cx: number, cy: number) {
-    const S = this.s, R = Math.min(S.tier.radius, 1500), lists: Record<string, [number, number, number, number, number][]> = { palm: [], lamp: [], lampShort: [], busStop: [] }, w = S.world; this.sigs = [];
+    const S = this.s, R = Math.min(S.tier.radius, 1500), lists: Record<string, [number, number, number, number, number, number][]> = { palm: [], lamp: [], lampShort: [], busStop: [] }, w = S.world; this.sigs = [];
     for (const t of w.tiles.values()) {
-      if (Math.max(Math.abs(t.ox + 500 - cx), Math.abs(t.oy + 500 - cy)) > R + 500) continue; const add = (k: string, l: Tile['lamps']) => { for (const p of l) { if (k === 'lamp' && w.side.replaced(p, t.ox, t.oy)) continue; const x = p.x + t.ox, y = p.y + t.oy, d = Math.hypot(x - cx, y - cy); if (d < R * (k === 'busStop' ? .5 : 1)) lists[k === 'lamp' && p.k ? 'lampShort' : k].push([d, x, y, w.terrain(x, y) + p.o, p.h]); } }; if (!this.street.ready) add('palm', t.palms); add('lamp', t.lamps); add('busStop', t.bus);
+      if (Math.max(Math.abs(t.ox + 500 - cx), Math.abs(t.oy + 500 - cy)) > R + 500) continue; const add = (k: string, l: Tile['lamps']) => { for (const p of l) { if (k === 'lamp' && w.side.replaced(p, t.ox, t.oy)) continue; const x = p.x + t.ox, y = p.y + t.oy, d = Math.hypot(x - cx, y - cy); if (d < R * (k === 'busStop' ? .5 : 1)) lists[k === 'lamp' && p.k === 2 ? 'lampShort' : k].push([d, x, y, w.terrain(x, y) + p.o, p.h, k === 'lamp' && !p.k ? LAMP_UP[0] / LAMP_UP[1] : 1]); } }; if (!this.street.ready) add('palm', t.palms); add('lamp', t.lamps); add('busStop', t.bus);
       for (const c of t.signals) for (const a of c.ap) { const e = w.edges.get(a.edge); if (!e || this.sigs.length >= 160) continue; let c0 = this.stood.get(a); if (c0?.[0] !== w.side.rev) this.stood.set(a, c0 = [w.side.rev, signalPost(w, e, a.dir, a.s)]); const p = c0[1], d = Math.hypot(p.x - cx, p.y - cy); if (d < 500) this.sigs.push({ x: p.x, y: p.y, z: w.surface(p.x, p.y, p.z).z, h: p.h, c, phase: a.phase }); }
     }
-    for (const [k, l] of Object.entries(lists)) { l.sort((a, b) => a[0] - b[0]); const o = this.props.get(k as PropKey)!, cap = o.near.instanceMatrix.count, fc = o.far.instanceMatrix.count; let i = 0, j = 0; for (const [d, x, y, z, h] of l) { const m = this.mat(x, y, z, h + (k === 'palm' ? x * 7 : 0)); if (k === 'palm') { const q = .8 + ((x * 13.7 + y * 3.1) % 1 + 1) % 1 * .45; m.scale(new THREE.Vector3(q, q, q)); } if (d < 170 && i < cap) o.near.setMatrixAt(i++, m); else if (j < fc) o.far.setMatrixAt(j++, m); } o.near.count = i; o.far.count = j; o.near.instanceMatrix.needsUpdate = o.far.instanceMatrix.needsUpdate = true; }
+    for (const [k, l] of Object.entries(lists)) { l.sort((a, b) => a[0] - b[0]); const o = this.props.get(k as PropKey)!, cap = o.near.instanceMatrix.count, fc = o.far.instanceMatrix.count; let i = 0, j = 0; for (const [d, x, y, z, h, up] of l) { const m = this.mat(x, y, z, h + (k === 'palm' ? x * 7 : 0)); if (k === 'palm') { const q = .8 + ((x * 13.7 + y * 3.1) % 1 + 1) % 1 * .45; m.scale(new THREE.Vector3(q, q, q)); } else if (up < 1) m.scale(new THREE.Vector3(1, up, 1)); if (d < 170 && i < cap) o.near.setMatrixAt(i++, m); else if (j < fc) o.far.setMatrixAt(j++, m); } o.near.count = i; o.far.count = j; o.near.instanceMatrix.needsUpdate = o.far.instanceMatrix.needsUpdate = true; }
     this.sigs.forEach((q, i) => this.sig.setMatrixAt(i, this.mat(q.x, q.y, q.z, q.h))); this.sig.count = this.sigs.length; this.sig.instanceMatrix.needsUpdate = true; void HIDE; void this.seed;
     this.boards(cx, cy);
   }
