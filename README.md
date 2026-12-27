@@ -4,11 +4,11 @@
 
 ![A villa street in the morning, with date palms and parked cars. Screenshot from the game, ultra tier.](docs/images/villa-street.jpg)
 
-Explore Dubai in a game. You drive and walk through the whole emirate in 3D on its real road network, choose from 23 cars, find 99 places, and live the story of a newcomer from the first hotel night to the first own car.
+Explore Dubai in a game. The whole emirate stands open in 3D on its real road network: take any car, get out and walk, find the places, take a job, see day turn to night. Beside it runs a story: you land with one suitcase and make the city your home, licence and road test included.
 
 The map holds 25,026 km of road, built from open data. No road on it is invented. Where the source has no lane count or speed limit, the game estimates it and says so on screen. Facades, trees along the kerb and parked cars are generated.
 
-**This is a game, not an official RTA product. The driving test in the story is not an RTA test. All traffic is simulated.**
+**This is a game. It is not an official RTA product, and its practice test is not an RTA test. All traffic is simulated.**
 
 ## Start
 

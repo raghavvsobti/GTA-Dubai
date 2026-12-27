@@ -23,6 +23,7 @@ import { CardTurn } from '../render/cardTurn';
 import { Warm } from '../render/warm';
 import { nearProgress, nearReady, retryTextures, setTextures, textureState, textureUrls, texturesReady } from '../render/textures';
 import { Probe } from '../render/probe';
+import { MenuPerson } from './menuPerson';
 import type { MarkFile } from '../core/marks';
 import type { LandmarkRow } from '../render/models/landmarks';
 import { beepGap, nearest, type Sense } from '../core/sensors';
@@ -119,7 +120,7 @@ const losses = (): number[] => { try { return (JSON.parse(sessionStorage.getItem
 /** Place of the menu picture: the street to look for, and the camera there. off = angle beside the line to the Burj Khalifa. */
 /** Id of the rule about a crash. */
 const HIT = RULES.find(r => r.detector === 'collision')?.id;
-const STAGE = { x: -4876, y: -4177, side: .5, yaw: -.78, off: -.5, el: .05, dist: 6.2, hour: 17.8, wet: .35 };
+const STAGE = { x: -4876, y: -4177, side: .5, yaw: -.78, off: -.22, el: .05, dist: 6.2, hour: 17.8, wet: .35 };
 /** Lamps of a parked car after dark. */
 const PARKED = { lights: 'low', ind: 'off', wipers: false, last: { brake: 0 }, car: { gear: 0, park: true, kmh: 0, rpm: 0, manual: false, spec: { redline: 1 } } } as unknown as Drive;
 /** The same hours as in src/render/rooms.ts, which loads only with the first room. */
@@ -256,6 +257,8 @@ export class Game implements GameApi {
   /** Goes up with every new part of the story and every drive. A part that finishes loading later than that is out of date and must not take the screen. */
   private stageRun = 0;
   private closeStage() { if (this.backdrop.value !== null) this.backdrop.set(null); this.portrait(false); this.audio.stage(null); this.stageRun++; this.roomRun++; this.scene?.close(); this.scene = null; if (this.post) { this.post.scene = this.s3.scene; this.post.back = null; this.post.mood = null; } }
+  /** The player stands beside the car on the menu, src/game/menuPerson.ts. */
+  private beside = new MenuPerson({ people: async () => { const c = await this.people(); if (this.folk.parent !== this.s3.scene) this.s3.scene.add(this.folk); return c; }, ground: (x, y, z) => this.s3.world.surface(x, y, z).z, look: () => this.story.state?.look ?? LOOK, night: () => Math.max(.7, this.nightLevel()), toEye: (x, y, z) => { const o = this.s3.p(x, y, z, new THREE.Vector3()), e = this.s3.camera.position; return [e.x - o.x, o.z - e.z, z + e.y - o.y]; } });
   private people() { return this.cast ??= import('../render/cast').then(async m => { const c: CastLike = new m.Cast(this.folk, (x, y, z, o) => { if (this.scene?.room || this.folk.parent !== this.s3.scene) o.set(x, z, -y); else this.s3.p(x, y, z, o); }); await c.load(); return c; }).catch(e => { this.cast = null; throw e; }); }
   /** Opens the screen for a part of the story. Scenes load their street first. When the 3D people do not load, the words still show. */
   private roomRun = 0;
@@ -628,6 +631,7 @@ export class Game implements GameApi {
       this.world(d, dt); if (!this.hud.ride) this.sights.drive(dt, { x: d.car.x, y: d.car.y, z: d.car.z, heading: d.car.heading, v: d.car.vx, limit: d.pos?.edge.speed ?? 0, road: d.pos && { cls: d.pos.edge.cls, lane: d.pos.lane } }); const ev = d.events.splice(0); this.buzz.step(ev, d.car.offWheels, d.car.speed, this.settings.value.vibrate && !this.hud.ride, now); if (ev.length) this.events(ev); if ((this.tripT -= dt) < 0) { this.tripT = 5; this.persistTrip(); } this.sideStep(dt, d); this.shiftStep(dt, d); this.fun.step(dt, d.car, d.pos?.edge.speed ?? 0, this.loose && !this.inStory && this.opts?.mode === 'explore'); if (this.inStory && this.drive && (this.story.tick(dt * WARP, d.nav && d.route ? 1 - d.nav.now.remaining / Math.max(1, d.route.length) : this.sand?.run.part ?? 0) || this.sand?.over)) this.finish(true, 'arrived'); /* a burning car ends a drive where the rules count, with nothing won */ if (!d.done && d.burn.t > 6 && !this.loose && endsDrive(d.o.mode, this.inStory, !!this.mission)) this.finish(false, 'burnt'); if (!d.done && (d.people?.since ?? -1) > 3.5 && !this.loose && endsDrive(d.o.mode, this.inStory, !!this.mission)) this.finish(false, 'person');
     }
     if (this.drive && !this.rp) { const c = this.drive.car; this.rig.pose({ x: c.x, y: c.y, z: c.z, h: c.heading, pitch: 0, roll: 0, steer: c.steer }, scr === 'driving' ? c.vx : 0, dt); this.rig.ground(c); this.feel.body(dt); this.rig.lamps(this.drive, blink, dt); if (this.sand) this.sand.car.pose(this.sand.run.pose, scr === 'driving' ? this.sand.run.v : 0, dt, this.drive.lights !== 'off'); this.focus = { x: c.x, y: c.y }; const h = c.heading, v = c.vx * 7; if (scr === 'paused' || scr === 'results') { const t = this.rig.holder.position.clone(); t.y += .9; this.cam.auto = .05; this.cam.arcRotate(t, h, dt, 0, 0, c.z); } else if (this.sand?.stop && c.speed < 2) this.sandView(this.sand.run, c, dt); else { this.cam.auto = 0; this.cam.blocks = this.vehicles(this.drive, dt); { const H = this.input.held, k = this.input.look, z = (H.has('zoomIn') ? 1 : 0) - (H.has('zoomOut') ? 1 : 0), x = Math.abs(k.x) > .15 ? k.x : 0, y = Math.abs(k.y) > .15 ? k.y : 0; if (x || y || z) this.cam.orbit(x * dt * 420, y * dt * 320, z * dt * 9); } this.cam.update(this.rig, Math.abs(c.vx), dt); this.feel.eye(); } if (!this.foot.show(dt, scr === 'driving')) S.update(c.x, c.y, Math.cos(h) * v, Math.sin(h) * v, dt); this.yardView?.update(dt); }
+    this.beside.frame(dt, !this.rp && !this.drive && !this.scene && !this.sights.view.value && this.screen.value === 'menu' && this.rig.model && this.tierName !== 'low' ? this.stagePose : null, this.settings.value.reduceMotion);
     this.foot.check(); if (this.rp) this.play(dt); else if (!this.drive) { if (this.scene) this.showScene(dt); else if (!this.sights.frame(dt, this.settings.value.reduceMotion)) this.showStage(dt); }
     this.feel.frame(this.rp ? null : this.drive, dt, scr === 'driving'); const f = this.focus; this.actors.update(this.rp ? null : this.drive?.traffic ?? this.scene?.traffic ?? null, f.x, f.y, dt); this.falling(dt, scr === 'driving'); for (const n of this.nights) n.value = this.nightLevel(); if (this.drive && scr === 'driving' && !this.foot.on) { this.reversing(this.drive, dt, true); this.showBest(this.drive, dt); this.radio(this.drive, dt); this.audio.update(this.drive, this.cam.mode === 'cockpit', this.horn, blink, this.sky.now); this.fillHud(this.drive, blink, dt); }
     if (COVERED.has(scr) && !this.turn?.free()) return;

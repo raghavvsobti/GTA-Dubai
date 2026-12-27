@@ -9,6 +9,11 @@ function move(page: HTMLElement, way: Way) {
   const root = top(page);
   const all = [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(e => e.offsetParent && e.tagName !== 'CANVAS'), cur = document.activeElement as HTMLElement | null;
   if (!cur || !all.includes(cur)) { (root.querySelector<HTMLElement>('.btn-go') ?? all[0])?.focus(); return; }
+  if (way === 'left' || way === 'right') {
+    // A row with one value takes the sideways keys itself, and so does a slider under the gamepad.
+    if (!cur.dispatchEvent(new CustomEvent('dd-step', { bubbles: true, cancelable: true, detail: (way === 'right') === (getComputedStyle(cur).direction !== 'rtl') ? 1 : -1 }))) return;
+    if (cur instanceof HTMLInputElement && cur.type === 'range') { if (way === 'right') cur.stepUp(); else cur.stepDown(); cur.dispatchEvent(new Event('input', { bubbles: true })); cur.dispatchEvent(new Event('change', { bubbles: true })); return; }
+  }
   const c = cur.getBoundingClientRect(), up = way === 'up' || way === 'down', back = way === 'up' || way === 'left', mid = (r: DOMRect) => up ? r.top + r.height / 2 : r.left + r.width / 2, side = (r: DOMRect) => up ? r.left + r.width / 2 : r.top + r.height / 2; let best: HTMLElement | null = null, score = Infinity;
   // First what lies fully on that side, the nearest edge wins. What only leans to that side comes after it.
   for (const e of all) {
@@ -34,12 +39,14 @@ export function focusNavigation(root: HTMLElement, screen: Store<Screen>) {
     const way = e.key.startsWith('Arrow') ? e.key.slice(5).toLowerCase() as Way : null;
     if (way && !(isText(document.activeElement) && (way === 'left' || way === 'right'))) { move(root, way); e.preventDefault(); }
   });
-  let held = '', timer = 0;
+  // With keys or a gamepad the mark is on the new screen at once: on what is chosen, else on the main button.
+  screen.subscribe(() => { if (root.dataset.keys !== undefined) setTimeout(() => { if (screen.value === 'driving' || document.activeElement && document.activeElement !== document.body) return; const box = top(root); box.querySelector<HTMLElement>('.word[data-on="true"], .show-strip :is([aria-pressed="true"], [aria-checked="true"]), .side-tabs [aria-selected="true"], .btn-go')?.focus({ preventScroll: true }); }, 60); });
+  let held = '', timer = 0, again = 0;
   const poll = () => {
     const p = navigator.getGamepads?.().find(Boolean); if (!p) { timer = 0; return; }
     timer = requestAnimationFrame(poll);
     const b = (i: number) => p.buttons[i]?.pressed, now = b(12) || p.axes[1] < -.6 ? 'up' : b(13) || p.axes[1] > .6 ? 'down' : b(14) || p.axes[0] < -.6 ? 'left' : b(15) || p.axes[0] > .6 ? 'right' : b(0) ? 'ok' : b(1) ? 'back' : '';
-    if (now === held) return; held = now; before = screen.value; if (!active() || !now) return; root.dataset.keys = '';
+    /* a way that is held goes on, like on a console */ const t = performance.now(), more = now === held && now !== 'ok' && now !== 'back' && !!now && t > again; if (now === held && !more) return; again = t + (more ? 130 : 420); held = now; before = screen.value; if (!active() || !now) return; root.dataset.keys = '';
     if (now === 'ok') (document.activeElement as HTMLElement | null)?.click(); else if (now === 'back') goBack(root); else move(root, now as Way);
   };
   addEventListener('gamepadconnected', () => { if (!timer) timer = requestAnimationFrame(poll); });

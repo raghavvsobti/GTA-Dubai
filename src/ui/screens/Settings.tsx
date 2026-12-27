@@ -6,7 +6,7 @@ import { usePlay } from '../play/use';
 import { PhoneRows } from '../hud/PhoneRows';
 import { dict, languages, type Key } from '../i18n';
 import { Icon, SKY_ICON } from '../icons';
-import { Bar, Btn, Empty, Field, Points, Seg, Sheet, Slide, Switch, Tabs } from '../parts';
+import { Bar, Btn, Empty, Field, Points, Seg, Sheet, Slide, Step, Switch, Tabs } from '../parts';
 import { AccountPanel } from './Account';
 import { word } from './accountText';
 
@@ -21,7 +21,7 @@ export function Settings() {
   const { api, tr, tab } = useUi(), [view, setView] = useState<Tab>(TABS.includes(tab as Tab) ? tab as Tab : tab ? 'account' : 'game'), Panel = { game: Game, picture: Picture, sound: Sound, controls: Controls, account: Account }[view];
   return <Sheet wide title="settings" side={<Tabs label={tr('settings')} value={view} onPick={setView} items={TABS.map(id => ({ id, label: tr(`s_${id}`) }))} />}><div class={`sets sets-${view}`}><Panel s={useStore(api.settings)} set={p => api.settings.patch(p)} /></div></Sheet>;
 }
-/** Rows that belong together, on one card. */
+/** Rows that belong together, under one heading. */
 const Group = ({ title, children }: { title?: string; children: preact.ComponentChildren }) => <section class="set">{title && <h2>{title}</h2>}{children}</section>;
 interface P { s: S; set: (p: Partial<S>) => void }
 
@@ -45,7 +45,7 @@ function Game({ s, set }: P) {
     <Group title={tr('s_world')}>
       <Field label={tr('s_flow')} hint={tr('s_flow_d')} stack><Seg label={tr('s_flow')} value={s.timeFlow ? 'moves' : 'fixed'} onPick={v => set({ timeFlow: v === 'moves' })} items={opts(['moves', 'fixed'] as const, 'flow')} /></Field>
       {!s.timeFlow && <Slide label={tr('s_time')} value={s.time} min={0} max={23.75} step={.25} show={fmt.clock(s.time * 3600)} onPick={time => set({ time })} />}
-      <Field label={tr('s_weather')} hint={tr('s_weather_d')} stack><div class="sky" role="radiogroup" aria-label={tr('s_weather')}>{opts(['auto', 'clear', 'clouds', 'overcast', 'drizzle', 'rain', 'storm', 'haze', 'fog', 'dust', 'sandstorm'] as const, 'weather').map(o => <button key={o.id} type="button" role="radio" aria-checked={s.weather === o.id} onClick={() => set({ weather: o.id })}><Icon n={o.id === 'auto' ? 'restart' : SKY_ICON[o.id]} size={24} /><span>{o.label}</span></button>)}</div></Field>
+      <Field label={tr('s_weather')} hint={tr('s_weather_d')}><Step label={tr('s_weather')} value={s.weather} onPick={weather => set({ weather })} items={opts(['auto', 'clear', 'clouds', 'overcast', 'drizzle', 'rain', 'storm', 'haze', 'fog', 'dust', 'sandstorm'] as const, 'weather').map(o => ({ ...o, ic: o.id === 'auto' ? 'restart' as const : SKY_ICON[o.id] }))} /></Field>
       <Field label={tr('s_density')} stack><Seg label={tr('s_density')} value={s.density} onPick={density => set({ density })} items={opts(['empty', 'light', 'normal', 'peak', 'jam'] as const, 'density')} /></Field>
     </Group>
     <Group title={tr('s_help')}>

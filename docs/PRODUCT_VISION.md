@@ -1,33 +1,35 @@
 # Product vision
 
-Drive Dubai is a game to explore Dubai. You drive and walk through the whole emirate on its real road network, and you live there.
+Drive Dubai lets you explore Dubai by a game, and live a life in it.
 
-## The three parts, in this order
+## Two pillars
 
-1. **Explore Dubai.** Pick any of the cars, go anywhere, get out and walk. Take people and parcels, find the 99 places, collect stamps. No licence, no score, no lessons.
-2. **Live the story.** You land with one suitcase and make Dubai your home: hotel, job, medical test, Emirates ID, a bed in a shared flat, then a studio and more. The driving licence is one chapter of this life.
-3. **Garage.** Cars with different power, weight, strength and grip.
+1. **Explore Dubai.** The heart of the game and the first thing a new player does. The open city, any car, on foot, places, jobs, stamps, money, day and night. Nobody teaches, warns or lectures here.
+2. **The story of the newcomer.** Life in Dubai from the first suitcase to a home. The licence, the lessons, the theory and the road test are chapters in it, not the frame of the game.
+
+Driving school, rules, scores and the instructor live inside the story and in the modes that a player opens for them.
 
 ## Who it is for
 
-- People who want to see Dubai and play in it.
-- People who live in Dubai and look for their own street.
-- People who plan to move there.
+- People who want to see Dubai, know it or miss it.
+- People who live there as newcomers and find their own days in the story.
+- Players who like an open city, at 14 and at 40.
 
-## What makes it different
+## What makes it its own
 
 - Every road comes from open map data. The project never invents a road.
-- The names of the roads, the exits, the Salik gates and the signs stand where they stand in Dubai.
-- Estimated data carries a label in the source tables, and where the player relies on it, on screen.
+- The city is recognisable: its towers, old quarters, beaches, desert and metro.
+- A life around the car: home, rent, work, friends, going out.
+- Estimated data carries a label where rules count. A player always knows which lane counts and limits are a guess.
 
 ## Principles
 
-1. Fun comes first. Explore Dubai does not lecture. Rules count in the story, the missions and the driving school.
-2. Nobody earns anything for hurting people. No blood, and no child is ever hit.
-3. Simulated is called simulated. Traffic, signal timing, weather and pedestrians are not live data.
-4. The game works offline after a download and needs no account. An account saves the game for other devices.
-5. It has no link to the RTA or any authority, and says so once.
+1. Exploring earns rewards. Speed and hitting people earn nothing, and there is no blood.
+2. Where a drive has rules, a dangerous act fails it. Good marks elsewhere do not hide it.
+3. Simulated is called simulated. Traffic, signal timing and pedestrians are not live data.
+4. The game works offline after a download and needs no account.
+5. It has no link to the RTA or any authority, and says so.
 
 ## Scope decided by the owner
 
-Single player. Exploring by car and on foot, and a life around it: wallet, cars, homes, rent. Realistic graphics. Free tools. Personal project first, money later.
+Driving and walking. Single player. A life around the car: wallet, cars, homes, rent. Realistic graphics. Free tools. Personal project first, money later.

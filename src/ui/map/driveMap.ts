@@ -26,7 +26,7 @@ export function drawDriveMap(ctx: CanvasRenderingContext2D, g: RoadGraph, h: Hud
     ctx.beginPath(); ctx.arc(X, Y, (m.active ? 7 : 4.5) * dpr, 0, 7); ctx.fillStyle = MARK_COLOUR[m.kind]; ctx.fill(); ctx.lineWidth = (m.active ? 2.5 : 1.5) * dpr; ctx.strokeStyle = '#fbfaf4'; ctx.stroke();
   }
   if (h.foot?.on) footCar(ctx, h.foot, px, py, w, hgt, dpr, rot);
-  ctx.fillStyle = '#d5e2de'; for (const t of h.traffic) { ctx.beginPath(); ctx.arc(px(t.x), py(t.y), 2.4 * dpr, 0, 7); ctx.fill(); }
+  /* only the cars you can see, small and quiet: far ones would be loose dots without a meaning */ ctx.fillStyle = '#a9abb2'; for (const t of h.traffic) { if (Math.abs(t.x - h.x) + Math.abs(t.y - h.y) > 110) continue; ctx.beginPath(); ctx.arc(px(t.x), py(t.y), 1.8 * dpr, 0, 7); ctx.fill(); }
   ctx.translate(px(h.x), py(h.y)); ctx.rotate(Math.PI / 2 - h.heading); ctx.scale(dpr, dpr);
   ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(8, 9); ctx.lineTo(0, 4.5); ctx.lineTo(-8, 9); ctx.closePath(); ctx.lineWidth = 4; ctx.strokeStyle = MAP.casing; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.fill();
   return done;

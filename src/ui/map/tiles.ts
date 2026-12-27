@@ -5,12 +5,12 @@ import { Cls, EF } from '../../core/types';
 export interface Cam { x: number; y: number; k: number; rot: number }
 
 /** The map is Dubai from the air at night: sodium light on the main roads, the rest fades out. */
-export const MAP = { ground: '#0b2a33', casing: '#071e25', route: '#f5a623', alt: '#dfe8e4', label: '#eef2ea', halo: '#0b2a33' };
+export const MAP = { ground: '#1c1e23', casing: '#0d0e11', route: '#ffc629', alt: '#f8f5ed', label: '#f8f5ed', halo: '#1c1e23' };
 const STYLE: Record<number, { colour: string; min: number; metres: number; from: number }> = {
-  [Cls.MOTORWAY]: { colour: '#f0cf98', min: 1.5, metres: 16, from: 0 }, [Cls.TRUNK]: { colour: '#dcbd8a', min: 1.2, metres: 14, from: 0 }, [Cls.PRIMARY]: { colour: '#b3a582', min: 1, metres: 12, from: 0 },
-  [Cls.SECONDARY]: { colour: '#8d9486', min: .9, metres: 10, from: .022 }, [Cls.TERTIARY]: { colour: '#6d8684', min: .8, metres: 9, from: .045 },
-  [Cls.RESIDENTIAL]: { colour: '#47676d', min: .7, metres: 7, from: .1 }, [Cls.LIVING]: { colour: '#47676d', min: .7, metres: 6, from: .1 }, [Cls.UNCLASSIFIED]: { colour: '#4c6c71', min: .7, metres: 7, from: .08 },
-  [Cls.SERVICE]: { colour: '#325159', min: .6, metres: 4.5, from: .28 }, [Cls.TRACK]: { colour: '#3d4f49', min: .5, metres: 4, from: .2 },
+  [Cls.MOTORWAY]: { colour: '#f0ece2', min: 1.5, metres: 16, from: 0 }, [Cls.TRUNK]: { colour: '#dedbd2', min: 1.2, metres: 14, from: 0 }, [Cls.PRIMARY]: { colour: '#cbc8c1', min: 1, metres: 12, from: 0 },
+  [Cls.SECONDARY]: { colour: '#b9b8b6', min: .9, metres: 10, from: .022 }, [Cls.TERTIARY]: { colour: '#a4a5a9', min: .8, metres: 9, from: .045 },
+  [Cls.RESIDENTIAL]: { colour: '#888a91', min: .7, metres: 7, from: .1 }, [Cls.LIVING]: { colour: '#888a91', min: .7, metres: 6, from: .1 }, [Cls.UNCLASSIFIED]: { colour: '#8b8d94', min: .7, metres: 7, from: .08 },
+  [Cls.SERVICE]: { colour: '#65676f', min: .6, metres: 4.5, from: .28 }, [Cls.TRACK]: { colour: '#5a554b', min: .5, metres: 4, from: .2 },
 };
 const ORDER = [Cls.TRACK, Cls.SERVICE, Cls.LIVING, Cls.RESIDENTIAL, Cls.UNCLASSIFIED, Cls.TERTIARY, Cls.SECONDARY, Cls.PRIMARY, Cls.TRUNK, Cls.MOTORWAY];
 
@@ -35,6 +35,9 @@ export class RoadTiles {
     for (let i = 0; i < g.n; i++) { const x = g.nx[i], y = g.ny[i]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     this.bounds = { x0: x0 / 10, y0: y0 / 10, x1: x1 / 10, y1: y1 / 10 };
   }
+
+  /** Builds the index before the first drive, in short slices beside the frames. Without it the small map stays empty for the first seconds. */
+  warm() { if (this.warming || this.group >= GROUPS.length) return; this.warming = true; const go = () => { this.index(performance.now() + 8); if (this.group < GROUPS.length) setTimeout(go, 16); }; setTimeout(go, 400); } private warming = false;
 
   /** Builds the index in slices, main roads first. */
   private index(until: number) {

@@ -4,6 +4,7 @@ import type { LaneAdvice } from '../core/guidance';
 import { useUi } from './ctx';
 import type { Key } from './i18n';
 import { Icon, LaneArrow, type IconName } from './icons';
+import { Status } from './Status';
 
 type BtnProps = Omit<JSX.IntrinsicElements['button'], 'icon'> & { look?: 'go' | 'plain' | 'quiet' | 'danger'; ic?: IconName; children?: ComponentChildren };
 export function Btn({ look = 'plain', ic, children, class: cls = '', ...rest }: BtnProps) {
@@ -32,29 +33,54 @@ interface SheetProps { title: Key; children: ComponentChildren; foot?: Component
 export function Sheet({ title, children, foot, side, onBack, note, wide }: SheetProps) {
   const { back, tr } = useUi();
   return <main class={wide ? 'sheet sheet-full' : 'sheet'}>
-    <header class="sheet-sign"><button class="sign-back" aria-label={tr('back')} onClick={onBack ?? back} data-back><Icon n="back" flip /></button><h1>{tr(title)}</h1>{note && <div class="sheet-note">{note}</div>}</header>
+    <header class="sheet-sign"><button class="sign-back" aria-label={tr('back')} onClick={onBack ?? back} data-back><Icon n="back" flip /></button><h1>{tr(title)}</h1>{note && <div class="sheet-note">{note}</div>}{wide && <Status />}</header>
     {side}
     <div class="sheet-body">{children}</div>
     {foot && <footer class="sheet-foot">{foot}</footer>}
   </main>;
 }
 
-interface FrameProps { title: Key; /** beside the money */ note?: ComponentChildren; /** what fills the screen */ view: ComponentChildren; card: ComponentChildren; act?: ComponentChildren; /** above the row of tiles */ steps?: ComponentChildren; strip: ComponentChildren; cls?: string }
-/** One thing fills the screen: a car, a room, an evening. Its card is at the side, the others are in a row below. */
+interface FrameProps { title: Key; /** before the hour, the level and the money */ note?: ComponentChildren; /** what fills the screen */ view: ComponentChildren; card: ComponentChildren; act?: ComponentChildren; /** above the row of pictures */ steps?: ComponentChildren; strip: ComponentChildren; cls?: string }
+/** One thing fills the screen: a car, a room, a place, a drive. Its words lie on the picture, the others slide by in a row below. */
 export function Frame({ title, note, view, card, act, steps, strip, cls = '' }: FrameProps) {
   const { back, tr } = useUi();
   return <main class={`show ${cls}`}>
-    <header class="show-top"><button class="sign-back" aria-label={tr('back')} data-back onClick={back}><Icon n="back" flip /></button><h1>{tr(title)}</h1>{note}</header>
-    <section class="show-card glass"><div class="show-info">{card}</div>{act && <footer>{act}</footer>}</section>
     {view}
-    <div class="show-row">{steps}<div class="show-strip">{strip}</div></div>
+    <header class="show-top"><button class="sign-back" aria-label={tr('back')} data-back onClick={back}><Icon n="back" flip /></button><h1>{tr(title)}</h1>{note}<Status /></header>
+    <section class="show-card"><div class="show-info">{card}</div>{act && <footer>{act}</footer>}</section>
+    <div class="show-row">{steps}<Strip>{strip}</Strip></div>
   </main>;
 }
-/** Keeps the picked tile of a row in sight. */
-export function useInRow(on: boolean) { const box = useRef<HTMLButtonElement>(null); useEffect(() => { if (on) box.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); }, [on]); return box; }
+/** The row slides with the wheel of the mouse, a finger, the arrow keys and the gamepad. With keys the picture under the mark is the one that fills the screen. */
+function Strip({ children }: { children: ComponentChildren }) {
+  return <div class="show-strip" onFocusCapture={e => { const b = (e.target as HTMLElement).closest<HTMLElement>('[aria-pressed="false"], [aria-checked="false"]'); if (b && b.closest<HTMLElement>('.dd')?.dataset.keys !== undefined) b.click(); }} onWheel={e => { const b = e.currentTarget; if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && b.scrollWidth > b.clientWidth) b.scrollLeft += e.deltaY * (getComputedStyle(b).direction === 'rtl' ? -1 : 1); }}>{children}</div>;
+}
+/** The picture behind a frame. A new one comes in over the old one. */
+export function Behind({ src }: { src: string }) {
+  const [two, set] = useState<[string, string]>(['', src]); if (two[1] !== src) set([two[1], src]);
+  return <div class="show-back" aria-hidden="true">{two[0] && <Pic key={`a${two[0]}`} src={two[0]} eager />}<Pic key={`b${two[1]}`} src={two[1]} eager /></div>;
+}
+/** One picture of the row in a frame. */
+export function Shot({ id, art, title, sub, tag, on, onPick }: { id: string | number; art: string; title: string; sub?: ComponentChildren; tag?: ComponentChildren; on: boolean; onPick(): void }) {
+  const box = useInRow(on);
+  return <button ref={box} type="button" class="car-tile" data-n={id} aria-pressed={on} onClick={onPick}><span class="car-photo"><Pic src={art} /></span>{tag && <span class="tile-tag">{tag}</span>}<b dir="auto">{title}</b>{sub && <small>{sub}</small>}</button>;
+}
+/** Keeps the picked picture of a row in sight. Only the row moves, never the screen around it. */
+export function useInRow(on: boolean) {
+  const box = useRef<HTMLButtonElement>(null);
+  useEffect(() => { const e = box.current, row = e?.closest?.<HTMLElement>('.show-strip'); if (!on || !e || !row?.scrollBy) return; const a = e.getBoundingClientRect(), b = row.getBoundingClientRect(); row.scrollBy({ left: a.left + a.width / 2 - b.left - b.width / 2, behavior: row.closest('[data-still="false"]') ? 'smooth' : 'auto' }); }, [on]);
+  return box;
+}
 
 export function Tabs<T extends string>({ items, value, onPick, label }: { items: { id: T; label: string }[]; value: T; onPick: (v: T) => void; label: string }) {
   return <nav class="tabs" aria-label={label}>{items.map(i => <button key={i.id} aria-current={i.id === value ? 'page' : undefined} onClick={() => onPick(i.id)}>{i.label}</button>)}</nav>;
+}
+
+/** One value of many, with a key to each side. The sideways keys and the gamepad turn it too. */
+export function Step<T extends string>({ items, value, onPick, label }: { items: { id: T; label: string; ic?: IconName }[]; value: T; onPick: (v: T) => void; label: string }) {
+  const { tr } = useUi(), i = Math.max(0, items.findIndex(x => x.id === value)), box = useRef<HTMLDivElement>(null), go = (d: number) => onPick(items[(i + d + items.length) % items.length].id), last = useRef(go); last.current = go;
+  useEffect(() => { const e = box.current, f = (x: Event) => { x.preventDefault(); last.current((x as CustomEvent<number>).detail); }; e?.addEventListener('dd-step', f); return () => e?.removeEventListener('dd-step', f); }, []);
+  return <div class="step" role="group" aria-label={label} ref={box}><button type="button" class="tool" aria-label={`${label}, ${tr('back')}`} onClick={() => go(-1)}><Icon n="back" flip /></button><b role="status">{items[i].ic && <Icon n={items[i].ic} />}{items[i].label}</b><button type="button" class="tool" aria-label={`${label}, ${tr('next')}`} onClick={() => go(1)}><Icon n="chevron" flip /></button></div>;
 }
 
 /** Pick one of a few values. */
