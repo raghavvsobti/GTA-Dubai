@@ -4,6 +4,7 @@ import { aim, photosIn } from '../../game/photos';
 import { useHud, useRoadNames, useStore, useUi } from '../ctx';
 import { nearly } from '../format';
 import { Icon, ManeuverIcon, SKY_ICON } from '../icons';
+import { Orbit } from '../Orbit';
 import { Btn, LaneStrip } from '../parts';
 import { CallBar, RideBar, YardPanel } from '../story';
 import { BendSign, LapBox } from './Lap';
@@ -19,12 +20,19 @@ export function Hud() {
   const { api, tr, input, settings } = useUi(), touch = input === 'touch' || input === 'tilt', ride = useHud(h => h.ride), yard = useHud(h => !!h.yard), over = useHud(h => !!h.yard?.result), rear = useHud(h => !!h.rear?.picture || !!h.rear?.zones), lap = useHud(h => !!h.track), free = useHud(h => !!h.explore);
   const pads = touch && !ride && !over;
   return <main class={`hud ${touch ? 'hud-touch' : ''} ${pads ? 'hud-pads' : ''} ${settings.touchSwap ? 'hud-swap' : ''} ${yard ? 'hud-yard' : ''}`}>
+    {!over && <Orbit cls="hud-look" />}
     <div class="hud-ahead">{yard ? <Yard /> : !rear && (lap ? <BendSign /> : <Gantry />)}<RearPanel /><Parking /><Voice /></div>{!pads && <Call />}
-    <div class="hud-map"><div class="map-frame"><Minimap /><Road /></div><Where />{pads && <><Call /><RadioTalk /></>}</div>
-    <div class="hud-end"><div class="hud-top">{!ride && !yard && !lap && !free && <Score />}{!ride && <RadioKey />}<button class="tool" aria-label={tr('act_camera')} onClick={() => { const c = CAMERAS[(CAMERAS.indexOf(api.settings.value.camera) + 1) % CAMERAS.length]; api.setCamera(c); }}><Icon n="camera" /></button><button class="tool" aria-label={tr('act_pause')} data-back onClick={() => api.pause()}><Icon n="pause" /></button></div>{!ride && !yard && !lap && <PhotoKey />}{lap ? <LapBox /> : <Task />}<Signal />{!ride && !pads && <RadioTalk />}</div>
+    <div class="hud-map"><div class="map-frame"><Minimap /><Road /></div><Where />{!pads && !yard && <Zoom />}{pads && <><Call /><RadioTalk /></>}</div>
+    <div class="hud-end"><div class="hud-top">{!ride && !yard && !lap && !free && <Score />}{!ride && <RadioKey />}<button class="tool" aria-label={tr('act_camera')} onClick={() => { const c = CAMERAS[(CAMERAS.indexOf(api.settings.value.camera) + 1) % CAMERAS.length]; api.setCamera(c); }}><Icon n="camera" /></button><button class="tool" aria-label={tr('act_pause')} data-back onClick={() => api.pause()}><Icon n="pause" /></button></div>{!ride && !yard && !lap && <PhotoKey />}<SandStop />{lap ? <LapBox /> : <Task />}<Signal />{!ride && !pads && <RadioTalk />}</div>
     <Low pads={pads} />
     {pads && <Touch />}{ride && <RideBar onSkip={() => api.endDrive()} />}
   </main>;
+}
+
+/** Nearer and farther, held or tapped. The wheel of the mouse and the keys do the same, two fingers on a phone. */
+function Zoom() {
+  const { api, tr } = useUi(), key = (a: 'zoomIn' | 'zoomOut', n: 'plus' | 'minus') => <button class="tool" aria-label={tr(`act_${a}`)} onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); api.orbit(0, 0, a === 'zoomIn' ? 1.5 : -1.5); api.action(a, true); }} onPointerUp={() => api.action(a, false)} onPointerCancel={() => api.action(a, false)} onClick={e => { if (!e.detail) api.orbit(0, 0, a === 'zoomIn' ? 3 : -3); }} onContextMenu={e => e.preventDefault()}><Icon n={n} /></button>;
+  return <div class="hud-zoom">{key('zoomIn', 'plus')}{key('zoomOut', 'minus')}</div>;
 }
 
 /** The bar with speed, limit and gear. In a corner with a keyboard, between the thumbs on a phone. Where it stands in front of the car, the game moves the picture up. */
@@ -129,6 +137,12 @@ function Voice() {
   }), notice = useHud(h => h.notice), c = api.hud.coach.find(x => x.id === id);
   if (!c && !notice) return null;
   return <div class={`voice voice-${c?.tone ?? 'info'}`} role="status" key={c?.id ?? notice}><Icon n={!c || c.tone === 'info' ? 'info' : c.tone === 'good' ? 'check' : c.tone === 'warn' ? 'hazard' : 'close'} size={22} /><p>{c && <b>{tr(`tone_${c.tone}`)}</b>} {c?.text ?? notice}</p></div>;
+}
+
+/** The photo stop of the drive over the sand: your picture of the sunset, or straight on to the camp. */
+function SandStop() {
+  const { api } = useUi(), take = useHud(h => h.sandStop?.take ?? ''), on = useHud(h => h.sandStop?.on ?? '');
+  return take ? <><button type="button" class="photo-key" onClick={() => void api.photo()}><Icon n="camera" size={20} /><span>{take}</span></button><button type="button" class="photo-key" onClick={() => api.endDrive()}><Icon n="flag" size={20} /><span>{on}</span></button></> : null;
 }
 
 /** Beside one of the 99 places, while the car stands: take your own picture. Gone when you have it. */

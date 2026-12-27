@@ -1,4 +1,10 @@
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import { describe, expect, test } from 'vitest';
+import { layoutLimits } from '../src/core/limitSigns';
+import { Marks, type MarkRow } from '../src/core/marks';
+import { Rail } from '../src/core/rail';
+import { limitPosts, railPosts } from '../src/core/standing';
 import { SOLID_N, Solid } from '../src/core/solids';
 import { tapers } from '../src/core/tapers';
 import { World } from '../src/core/world';
@@ -7,8 +13,9 @@ import { Drive } from '../src/game/drive';
 import { blocked, turns } from './sweep';
 import { loadGraph, loadTile } from './util';
 
+const file = (f: string) => { const b = readFileSync(new URL(`../public/world/${f}`, import.meta.url)); return JSON.parse((f.endsWith('gz') ? gunzipSync(b) : b).toString()); }, ROWS: MarkRow[] = file('landmarks.json').landmarks, marks = new Marks(ROWS, file('marks.json.gz')), rail = new Rail(file('rail.json.gz'));
 const DT = 1 / 120, g = await loadGraph(), joints = tapers(g);
-async function around(x: number, y: number, r = 1): Promise<World> { const w = new World(); w.side.graph = g; for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) try { w.add(await loadTile(`${Math.floor(x / 1000) + i}_${Math.floor(y / 1000) + j}`, joints)); } catch { /* the edge of the map */ } return w; }
+async function around(x: number, y: number, r = 1): Promise<World> { const w = new World(); w.side.graph = g; w.solids.show(marks); w.standing.set('rail', railPosts(rail)); for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) try { w.add(await loadTile(`${Math.floor(x / 1000) + i}_${Math.floor(y / 1000) + j}`, joints)); } catch { /* the edge of the map */ } return w; }
 const start = (w: World, x: number, y: number, car = 'sahra', seed = 7) => { const s = g.snap(x, y)!, d = new Drive({ world: w, graph: g, car, mode: 'free', mission: null, route: null, dest: null, density: 'empty', maxTraffic: 1, seed }); d.placeAt(s); return d; };
 const cross = (ax: number, ay: number, bx: number, by: number, cx: number, cy: number, dx: number, dy: number) => { const o = (px: number, py: number, qx: number, qy: number, rx: number, ry: number) => (qx - px) * (ry - py) - (qy - py) * (rx - px); return o(ax, ay, bx, by, cx, cy) * o(ax, ay, bx, by, dx, dy) < 0 && o(cx, cy, dx, dy, ax, ay) * o(cx, cy, dx, dy, bx, by) < 0; };
 
@@ -46,9 +53,29 @@ describe('the player and solid things', () => {
     const run = (kmh: number, a: number) => { const c = new Vehicle(SPECS.sahra, w); c.place(0, 0, a, 0); c.vx = kmh / 3.6; let far = 0, back = 0; for (let k = 0; k < 480; k++) { c.step(DT, { steer: 0, throttle: 0, brake: 0, handbrake: false }, 0); far = Math.max(far, c.x); back = Math.max(back, far - c.x); expect(c.x).toBeLessThan(10); } return { back, y: c.y, dmg: c.damage, n: c.contacts.length }; };
     const l = [20, 40, 80, 160].map(v => run(v, 0)); for (let i = 0; i < 4; i++) { expect(l[i].back).toBeGreaterThan(.5); expect(l[i].back).toBeLessThan(20); expect(l[i].n).toBeLessThan(4); if (i) { expect(l[i].back).toBeGreaterThan(l[i - 1].back); expect(l[i].dmg).toBeGreaterThan(l[i - 1].dmg); } } const s = run(80, 1.3); expect(s.y).toBeGreaterThan(30); expect(s.dmg).toBeLessThan(.15);
   });
+  const drive = (w: World, x: number, y: number, z: number, h: number, kmh: number) => { const c = new Vehicle(SPECS.sahra, w); c.place(x, y, h, z); c.vx = kmh / 3.6; const l: number[] = []; for (let k = 0; k < 360; k++) { c.step(DT, { steer: 0, throttle: .5, brake: 0, handbrake: false }, 0); l.push(c.x, c.y); } return { c, l }; };
+  /** A car starts d metres before a thing and drives at its middle. The thing has to be free from one side at least. */
+  const at = (w: World, x: number, y: number, d: number, what: string) => { let ran = 0; for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, X = x - Math.cos(a) * d, Y = y - Math.sin(a) * d, z = w.terrain(X, Y); if (Math.abs(z - w.terrain(x, y)) > .6 || w.solids.inside(X, Y, z)) continue; let clear = true; for (let q = -3; q < d - 4 && clear; q += 1) for (const o of [-1.3, 0, 1.3]) if (w.solids.hit(X + Math.cos(a) * q - Math.sin(a) * o, Y + Math.sin(a) * q + Math.cos(a) * o, z + .7, .2) || w.surface(X + Math.cos(a) * q, Y + Math.sin(a) * q, z).z > z + .5) clear = false; if (!clear) continue; ran++; const { c, l } = drive(w, X, Y, z, a, 50); let min = 99; for (let k = 0; k < l.length; k += 2) min = Math.min(min, Math.hypot(l[k] - x, l[k + 1] - y)); expect(c.contacts.length, `${what} at ${x.toFixed(0)}, ${y.toFixed(0)} from ${i * 30} degrees`).toBeGreaterThan(0); expect(min, what).toBeGreaterThan(.6); } return ran; };
+  test('metro columns stop a car', async () => {
+    const w = await around(-1100, -1700); const col = rail.piers.filter(p => p[4] === 1 && Math.hypot(p[0] + 1100, p[1] + 1700) < 1200).map(p => [p[0] - Math.sin(p[3]) * p[6], p[1] + Math.cos(p[3]) * p[6]]); expect(col.length).toBeGreaterThan(10); let n = 0; for (const p of col.slice(0, 25)) n += at(w, p[0], p[1], 9, 'metro column'); expect(n).toBeGreaterThan(10);
+  });
+  test('bus shelters stop a car', async () => {
+    /* Every shelter stands in the list, only one that reaches into a lane is left out. */ const w = await around(1500, 2500), t = w.tiles.get('1_2')!, bus = t.bus.map(b => [t.ox + b.x + Math.sin(b.h) * .9, t.oy + b.y - Math.cos(b.h) * .9]); let kept = 0, n = 0; expect(bus.length).toBeGreaterThan(3);
+    for (const [x, y] of bus) { const lane = w.edgesNear(x, y).some(e => { const p = w.project(e, x, y); return p.over < 3 && Math.abs(p.lat) < e.hw + 2.7; }); if (w.solids.hit(x, y, w.terrain(x, y) + .7, .05)) { kept++; n += at(w, x, y, 8, 'bus shelter'); } else expect(lane, `shelter at ${x.toFixed(0)}, ${y.toFixed(0)} is missing and no lane is near`).toBe(true); } expect(kept).toBeGreaterThan(2); expect(n).toBeGreaterThan(0);
+  });
+  test('posts of speed limit signs are solid', async () => {
+    const w = await around(460, 330), t = w.tiles.get('0_0')!; let n = 0; const signs = layoutLimits(w, t); w.standing.set('limits', limitPosts(signs)); for (const s of signs.filter(q => q.mount === 0).slice(0, 30)) { const { n: m, d } = w.solids.near(s.x, s.y); for (let i = 0, o = 0; i < m; i++, o += SOLID_N) if (d[o + 8] === Solid.POST && Math.hypot(d[o] - s.x, d[o + 1] - s.y) < .02) { n++; break; } } expect(n).toBeGreaterThan(15);
+  });
+  test('fences round building sites stop a car', async () => {
+    let n = 0, all = 0; for (const k of ['-2_-4', '-4_-7']) { const [a, b] = k.split('_').map(Number), w = await around(a * 1000 + 500, b * 1000 + 500), t = w.tiles.get(k)!, f = t.street!.plots!.fence; all += f.length / 5; for (let o = 0; o < f.length && n < 8; o += 5 * 7) n += at(w, t.ox + f[o], t.oy + f[o + 1], 9, 'building fence'); } expect(all).toBeGreaterThan(20); expect(n).toBeGreaterThan(5);
+  });
+  test.each(['burj_khalifa', 'museum_future', 'dubai_frame', 'atlantis', 'dubai_opera', 'deira_clocktower', 'jumeirah_mosque', 'etihad_museum'])('%s stops a car from all sides', async id => {
+    const r = ROWS.find(q => q.id === id)!; const W = await around(r.x, r.y); let hit = 0; const low = marks.at(r.x, r.y).find(q => q.low && q.x === r.x && q.y === r.y); for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8; for (let d = 12; d < 160; d += 3) { const X = r.x - Math.cos(a) * d, Y = r.y - Math.sin(a) * d, z = W.terrain(X, Y); if (W.solids.inside(X, Y, z) || W.solids.hit(X, Y, z + .7, 3)) continue; const { c } = drive(W, X, Y, z, a, 90); if (c.contacts.length) hit++; expect(W.solids.inside(c.x, c.y, c.z), `${id} from ${i * 22.5} degrees`).toBe(false); break; } } expect(low, id).toBeTruthy(); expect(hit, id).toBeGreaterThan(5);
+  });
   test('a solid that stands in a lane by mistake gives way after twenty seconds, a wall beside the road never does', async () => {
     const w = await around(-2060, -5330), d = start(w, -2060, -5330), c = d.car, go = (s: number) => { for (let t = 0; t < s; t += 1 / 30) d.step(1 / 30, { steer: 0, throttle: .3, brake: 0, handbrake: false }, { wet: 0, night: false }); }; const x = c.x + Math.cos(c.heading) * 12, y = c.y + Math.sin(c.heading) * 12, h = c.heading;
-    w.solids.add((_a, _b, _c, _d, put) => put(x, y, h + Math.PI / 2, 9, .2, c.z - 5, c.z + 5, Solid.THING)); go(15); const on = (c.x - x) * Math.cos(h) + (c.y - y) * Math.sin(h); expect(on).toBeLessThan(0); expect(d.gaveWay.length).toBe(0); go(14); expect(d.gaveWay.length).toBe(1); expect((c.x - x) * Math.cos(h) + (c.y - y) * Math.sin(h)).toBeGreaterThan(1); go(4); expect(c.pass).toBe(null);
+    const near = w.solids.near.bind(w.solids), row = [x, y, Math.cos(h + Math.PI / 2), Math.sin(h + Math.PI / 2), 4.5, .1, c.z - 5, c.z + 5, Solid.THING, 0];
+    w.solids.add((_a, _b, _c, _d, put) => put(x, y, h + Math.PI / 2, 9, .2, c.z - 5, c.z + 5, Solid.THING)); expect(w.solids.hit(x, y, c.z + .7, .1)).toBe(false); /* the list leaves it out, so it goes in by force */ w.solids.near = (X, Y) => { const l = near(X, Y); return { n: l.n + 1, d: Float64Array.from([...l.d, ...row]) }; }; go(15); const on = (c.x - x) * Math.cos(h) + (c.y - y) * Math.sin(h); expect(on).toBeLessThan(0); expect(d.gaveWay.length).toBe(0); go(14); expect(d.gaveWay.length).toBe(1); expect((c.x - x) * Math.cos(h) + (c.y - y) * Math.sin(h)).toBeGreaterThan(1); go(4); expect(c.pass).toBe(null);
   });
   test('a car that is put back twice at one place goes on further along the road the third time', async () => {
     const w = await around(-2060, -5330), d = start(w, -2060, -5330), c = d.car, at: [number, number][] = []; for (let i = 0; i < 90; i++) d.step(1 / 30, { steer: 0, throttle: .3, brake: 0, handbrake: false }, { wet: 0, night: false }); const x = c.x, y = c.y;

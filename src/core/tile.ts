@@ -87,6 +87,8 @@ export async function gunzip(buf: ArrayBuffer | Uint8Array): Promise<ArrayBuffer
   return new Response(new Blob([u as BlobPart]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }
 
+/** Height of the light over the foot by the kind of a lamp: 0 a mast on a street, 1 on a main road, 2 a lantern, where the map has a single lamp. The arm of a mast reaches LAMP_ARM metres along h, over the road. */
+export const LAMP_UP: readonly number[] = [7, 10, 5.75], LAMP_ARM = 2.5;
 /** The ends of roads where the way on goes back by more than 115 degrees, 1 for the a end, 2 for the b end. A car swings out there. */
 function tight(edges: Edge[]) {
   const at = new Map<number, { e: Edge; bit: number; h: number; into: boolean; from: boolean }[]>(), l = new Map<Edge, number>(); for (const e of edges) if (e.cls < 9 && e.x.length > 1) for (const bit of [1, 2]) { const n = e.x.length, u = bit < 2 ? 1 : -1, i = u > 0 ? 0 : n - 1, k = u > 0 ? e.a : e.b; let j = i + u; while (e.x[j + u] !== undefined && Math.abs(e.s[j] - e.s[i]) < 8) j += u; (at.get(k) ?? at.set(k, []).get(k)!).push({ e, bit, h: Math.atan2(e.y[j] - e.y[i], e.x[j] - e.x[i]), into: (bit < 2 ? e.lb : e.lf) > 0, from: (bit < 2 ? e.lf : e.lb) > 0 }); }
@@ -99,7 +101,7 @@ export function clearRoads(t: Tile, edges = t.edges): Tile {
   /** The way out of the first road that a thing with this radius and height stands in, null when it is free. */
   const out = (p: PointObj, pad: number, top: number, swing = 0): [number, number] | null => { const x = p.x + t.ox, y = p.y + t.oy; for (const e of cells.get(k(Math.floor(p.x / 50), Math.floor(p.y / 50))) ?? []) { const b = swing ? T.get(e) ?? 0 : 0; if (swing && !b) continue; for (let i = 1; i < e.x.length; i++) { const dx = e.x[i] - e.x[i - 1], dy = e.y[i] - e.y[i - 1], u = Math.max(0, Math.min(1, ((x - e.x[i - 1]) * dx + (y - e.y[i - 1]) * dy) / (dx * dx + dy * dy || 1))), qx = x - e.x[i - 1] - dx * u, qy = y - e.y[i - 1] - dy * u, d = Math.hypot(qx, qy), w = e.hw + (e.grow ? Math.max(grown(e, e.s[i - 1]), grown(e, e.s[i])) : 0) + pad, S = e.s[i - 1] + (e.s[i] - e.s[i - 1]) * u, o = e.o[i - 1] + (e.o[i] - e.o[i - 1]) * u - p.o; if (d < w && o > -4.9 && o < top && !(swing && !(b & 1 && S < swing || b & 2 && S > e.len - swing))) return d > .1 ? [qx / d * (w - d + .05), qy / d * (w - d + .05)] : [0, 0]; } } return null; };
   const free = (pad: number, top: (p: PointObj) => number) => (p: PointObj) => { if (out(p, pad, top(p))) return []; let q = p; for (let n = 0; n < 2; n++) { const m = out(q, P, top(p), 14); if (!m) break; q = { ...q, x: q.x + m[0], y: q.y + m[1] }; } return q === p || !out(q, pad, top(p)) ? [q] : []; };
-  t.lamps = t.lamps.flatMap(free(.25, p => p.k ? 6.2 : 10.4)); t.palms = t.palms.flatMap(free(.5, () => 9));
+  t.lamps = t.lamps.flatMap(free(.25, p => LAMP_UP[p.k] + .4)); t.palms = t.palms.flatMap(free(.5, () => 9));
   t.bus = t.bus.flatMap(p => { let q = p; for (let n = 0; n < 3; n++) { const m = out(q, 1.35, 3.1); if (!m) return [q]; q = { ...q, x: q.x + m[0], y: q.y + m[1] }; if (Math.hypot(q.x - p.x, q.y - p.y) > 5) break; } return []; }); return t;
 }
 const boxes = new WeakMap<Tile, number[]>();

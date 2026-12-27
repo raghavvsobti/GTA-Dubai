@@ -3,7 +3,7 @@ import { FACADE, FACADE_LIB } from './facade';
 import { env } from './env';
 import { skyU } from './sky';
 import { SHORE, WATER, WATER_LIB, WATER_LIGHT, waterU } from './water';
-import { SETS, bare, maps, parts, rooms, satellite, signs, touchTextures, type SetName } from './textures';
+import { colourless, SETS, bare, maps, parts, rooms, satellite, signs, touchTextures, type SetName } from './textures';
 
 export { env };
 
@@ -37,13 +37,21 @@ TX tx(sampler2D A,sampler2D B,vec2 p,float size,vec3 mean,float snap){
 #endif
  o.n.xy=o.n.xy*2.-1.;return o;}
 TX mx(TX a,TX b,float t){a.c=mix(a.c,b.c,t);a.n=mix(a.n,b.n,t);return a;}
+TX tn(sampler2D B,vec2 p,float size){
+ vec2 uv=p/size,dx=gDx/size,dy=gDy/size;TX o;o.c=vec3(1.);
+#if QUALITY>1
+ float l=wn(p,.16)*7.,i=floor(l);vec2 a=fract(sin(i*vec2(3.1,7.7)+1.)*43.7),b=fract(sin((i+1.)*vec2(3.1,7.7)+1.)*43.7);o.n=mix(textureGrad(B,uv+a,dx,dy),textureGrad(B,uv+b,dx,dy),smoothstep(.2,.8,l-i));
+#else
+ o.n=textureGrad(B,uv,dx,dy);
+#endif
+ o.n.xy=o.n.xy*2.-1.;return o;}
 void use(TX t){gRough=t.n.z;gAO=t.n.w;}
 vec3 flatB(vec2 n){return vec3(n.x,0.,-n.y);}
 `;
 const g3 = (v: readonly number[]) => `vec3(${v.map(x => x.toFixed(4)).join(',')})`;
 /** Sizes are rounded so that 500 m holds a whole number of tiles. */
 const SIZE: Record<SetName, number> = { asphalt: 4, asphalt_new: 4, concrete: 4, plaster: 4, pavers: 3.125, kerb: 2, sand: 6.25, grass: 2.5, metal: 2, glass: 3.125, water: 12.5, sea: 100 };
-const T = (s: SetName, p: string, snap = 0) => `tx(t_${s},n_${s},${p},${SIZE[s].toFixed(3)},${g3(SETS[s].mean)},${snap.toFixed(1)})`;
+const T = (s: SetName, p: string, snap = 0) => colourless(s) ? `tn(n_${s},${p},${SIZE[s].toFixed(3)})` : `tx(t_${s},n_${s},${p},${SIZE[s].toFixed(3)},${g3(SETS[s].mean)},${snap.toFixed(1)})`;
 
 /** Haze is added before tone mapping, so the picture matches with and without the post chain. */
 const FOG = /* glsl */`
@@ -88,7 +96,7 @@ function patched(p: THREE.MeshStandardMaterialParameters, s: Patch, key: string)
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, env, m.userData.uniforms ?? {}); for (const k of sets) { sh.uniforms[`t_${k}`] = maps[`t_${k}`]; sh.uniforms[`n_${k}`] = maps[`n_${k}`]; }
     sh.vertexShader = HEAD + (s.vert ?? '') + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz;vWN=normal;\n${s.vertMain ?? ''}`);
-    sh.fragmentShader = `#define QUALITY ${Q}\n` + HEAD + sets.map(k => `uniform sampler2D ${k === 'water' || k === 'sea' ? '' : `t_${k},`}n_${k};`).join('') + NOISE + SAMPLE + (s.frag ?? '') + '\n' + sh.fragmentShader
+    sh.fragmentShader = `#define QUALITY ${Q}\n` + HEAD + sets.map(k => `uniform sampler2D ${colourless(k) ? '' : `t_${k},`}n_${k};`).join('') + NOISE + SAMPLE + (s.frag ?? '') + '\n' + sh.fragmentShader
       .replace('#include <map_fragment>', `#include <map_fragment>\ngB=vec3(0.);gRough=roughness;gAO=1.;gMetal=metalness;\n${s.color ?? ''}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nroughnessFactor=gRough;${s.rough ?? ''}`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\nmetalnessFactor=gMetal;${s.metal ?? ''}`)
@@ -116,15 +124,19 @@ export function makeMaterials(q: number) {
     frag: /* glsl */`varying vec4 vR,vL,vM;varying vec2 vH;float gPaint,gPud;vec3 gLamp;
 float ln(float d,float w){float a=fwidth(d);return (1.-smoothstep(w*.5-a*.5,w*.5+a*.75,abs(d)))*min(1.,w/max(a,.0001));}
 bool bit(float f,float b){return mod(floor(f/b+.001),2.)>.5;}
-float lampEnd(float k){return k<.5?.30:k<1.5?.44:k<2.5?0.:.68;}`,
+/* m: the even light where a motorway goes on */ float lampEnd(float k,float m){return k<.5?.30:k<1.5?m:k<2.5?0.:.68;}`,
     color: /* glsl */`{
  float f=floor(vL.w+.5),lw=vL.z,tot=(vL.x+vL.y)*lw,x=vR.x+tot*.5,s=vR.y; vec2 p=vW.xz; at(p);
  float big=wn(p,.06),med=wn(p,.7),age=fract(vM.w*.37); float inLane=step(0.,x)*step(x,tot);
  /* Ribbons overlap in a junction. run is 0 there and 1 along the road, so inside it only world-space terms are left and all ribbons match. */
- float dA=s-vM.x,dB=vR.z-s-vM.y,jd=min(vM.x>.05?dA:99.,vM.y>.05?dB:99.),run=smoothstep(3.,14.,jd);
- bool hw=bit(f,8.); /* paving added on the right where a lane begins or ends, src/core/tapers.ts */ float ex=hw&&vR.x>0.?max(0.,vR.w-tot*.5-2.22):0.;
+ /* A negative number at an end without a junction of its own says where the own asphalt of the piece begins, see begins() in mesh.ts. */
+ bool mot=bit(f,8.); float tA=mot?abs(vM.x):vM.x,tB=mot?abs(vM.y):vM.y;
+ float dA=s-tA,dB=vR.z-s-tB,jd=min(tA>.05?dA:99.,tB>.05?dB:99.),run=smoothstep(3.,14.,jd);
+ /* own: metres past the line where the own surface begins. js: the same for a motorway piece that ends among streets, inside it is a street like them. */
+ float own=min(tA>.05?dA:s+min(tA,0.),tB>.05?dB:vR.z-s+min(tB,0.)),js=min(vM.x<-.05?dA:99.,vM.y<-.05?dB:99.);
+ bool hw=mot&&js>0.; /* paving added on the right where a lane begins or ends, src/core/tapers.ts */ float ex=hw&&vR.x>0.?max(0.,vR.w-tot*.5-2.22):0.;
  /* Motorways: dark, smooth and a little blue. In five dashcam pictures the asphalt has 0.15 to 0.21 of the light of the white paint. */
- float fresh=hw?1.:smoothstep(.34,.26,age)*smoothstep(-.12,.12,jd); /* a relaid piece is only a little darker, half way to a new repair */ vec3 newC=hw?vec3(.074,.0765,.079):mix(vec3(.088,.086,.083),vec3(.115,.110,.104),fresh);
+ float fresh=hw?1.:mot?0.:smoothstep(.34,.26,age)*smoothstep(-.12,.12,own); /* a relaid piece is only a little darker, half way to a new repair */ vec3 newC=hw?vec3(.074,.0765,.079):mix(vec3(.088,.086,.083),vec3(.115,.110,.104),fresh);
 #if QUALITY>1
  vec2 pc2=vec2(s/17.,floor(x/lw));float ph2=h21(vec2(floor(pc2.x),pc2.y+floor(vM.w+.5)*3.)),px=fract(pc2.x)*17.,pw=4.+9.*h21(vec2(ph2*91.,3.)),py=fract(x/lw)*lw;
  /* No two repairs have the same width, their edges are cut by hand, and the tar in the joint is worn away in places. A straight dark frame looks like a fault of the picture. */
@@ -142,13 +154,13 @@ float lampEnd(float k){return k<.5?.30:k<1.5?.44:k<2.5?0.:.68;}`,
  float lp=fract(x/lw),tr=exp(-pow((abs(lp-.5)-.23)/.09,2.))*inLane,oil=exp(-pow((lp-.5)/.10,2.))*inLane*run;tr*=run;
  if(hw){ /* darker where the wheels run, a faint line of oil in the middle, paler towards the lane lines */ as*=1.-.12*tr-.08*oil*(.4+.6*wn(vec2(s,x*3.),.05))+.07*smoothstep(.34,.5,abs(lp-.5))*inLane+.07*(wn(p,.35)-.5)+.05*(wn(p,2.3)-.5); as*=1.+.10*smoothstep(.1,.5,abs(vR.x)-tot*.5-ex); }
  else as*=1.-.11*tr+.05*smoothstep(.34,.5,abs(lp-.5))*inLane*run-.09*oil*(.4+.6*wn(vec2(s,x*3.),.05))+(1.-even)*fresh*(.22*(wn(p,.35)-.5)+.12*(wn(p,2.3)-.5));
- /* wheels polish the asphalt: at a low view angle the sky shines in the two tracks */ gRough=mix(gRough,.56,.72*tr);
+ /* wheels polish the asphalt a little: against a low sun the two tracks have a soft sheen. Much smoother than the rest they turn into white stripes there */ gRough*=1.-.07*tr;
 #if QUALITY>1
  /* Paving joints: a thin one along each lane line, right beside the dashes, that comes and goes, and one across the whole road where a day of work ended. */
  if((hw||tot>6.)&&run>.01){float jl=(fract(x/lw+.5)-.5)*lw-.13,jw=.45*ln(jl,.018)*smoothstep(.35,.6,wn(vec2(s,floor(x/lw+.5)*37.+vM.w),.03))*inLane,jt=h21(vec2(floor(s/70.),vM.w)),ja=ln(mod(s,70.)-8.-54.*jt,.05);as*=1.-(.42*jw+.38*ja)*run;as*=1.+.05*run*(step(8.+54.*jt,mod(s,70.))-.5)*step(.4,jt);}
  float cr=wn(p,.22)*.86+wn(p,1.6)*.14-.5,ca=fwidth(cr);float crack=(1.-smoothstep(.004,.004+ca+.008,abs(cr)))*smoothstep(.52,.66,wn(p+37.,.05))*min(1.,.014/max(ca,.001))*(hw?.8:1.-fresh)*mix(1.,step(.5,age),run);
- /* where a relaid piece begins, a joint of tar with an uneven edge */
- if(!hw&&age<.32){float jn=min(vM.x>.05?abs(dA):s,vM.y>.05?abs(dB):vR.z-s),jt=.05+.09*wn(p+5.,.22)+.03*wn(p,.05),jf=fwidth(s);seal=max(seal,(1.-smoothstep(jt-jf*.5,jt+jf*.5+.01,jn))*min(1.,jt/max(jf,.001))*(.7+.3*wn(p,.9)));}
+ /* where a relaid piece begins, and where a motorway piece begins among streets, a joint of tar with an uneven edge, straight across the lane */
+ if(mot?js<.4:age<.32){float jn=mot?abs(js):abs(own),jt=.05+.09*wn(p+5.,.22)+.03*wn(p,.05),jf=fwidth(s);seal=max(seal,(1.-smoothstep(jt-jf*.5,jt+jf*.5+.01,jn))*min(1.,jt/max(jf,.001))*(.7+.3*wn(p,.9)));}
  seal=max(seal,crack*.28); as=mix(as,vec3(.030),seal*.75); gRough=mix(gRough,.55,seal*.6);
 #endif
  float ed=vR.w-abs(vR.x),sn=wn(p,.9)*.6+wn(p,.12)*.8; float sandy=(1.-smoothstep(.0,.15+1.1*sn*sn,ed))*(bit(f,8.)?.30:.75)*run; sandy=max(sandy,uDust*smoothstep(.25,1.5,sn+.25*uDust)*.62);
@@ -172,7 +184,7 @@ float lampEnd(float k){return k<.5?.30:k<1.5?.44:k<2.5?0.:.68;}`,
  if(uRain>.02){ /* a ring is 4 cm wide: it goes before it is thinner than two pixels */ float px=length(fwidth(vViewPosition)),fd=1.-smoothstep(.007,.019,px); if(fd>.01){ vec2 rp=vec2(0.); for(int k=0;k<2;k++){ float K=float(k); vec2 g=p*(2.9+K*1.9)+K*.37,i=floor(g); float h=h21(i+K*17.),tt=uTime*1.25+h*9.,n=mod(floor(tt),61.),a=fract(tt); vec2 d=g-i-.5-(vec2(h21(i+n*3.1),h21(i.yx+n*5.7))-.5)*.4; float r=length(d),o=r-a*.40; rp+=d/max(r,.01)*sin(o*55.)*exp(-o*o*420.)*(1.-a)*step(h21(i+n+2.),.25+uRain*.7); } gB+=vec3(rp.x,0.,rp.y)*(.10+.75*gPud)*soak*fd; } }
 #endif
  gLamp=vec3(0.);
- if(vM.z>=0.&&uNight>.01){ float LZ=floor(vM.z+.5),L0=mod(LZ,32.),ea=lampEnd(mod(floor(LZ/32.),4.)),eb=lampEnd(floor(LZ/128.)); /* at a joint both pieces reach the same light */ float fa=vM.x>.05?smoothstep(3.,14.,dA):smoothstep(0.,12.,s),fb=vM.y>.05?smoothstep(3.,14.,dB):smoothstep(0.,12.,vR.z-s); float gap=vR.w>5.5?38.:42.,q=mod(s-L0+gap*.5,gap)-gap*.5; vec2 d=vec2(q,vR.w-2.-vR.x)*vec2(.055,.075); gLamp=vec3(1.,.72,.42)*mix(eb,mix(ea,bit(f,8.)?.44:exp(-dot(d,d)*1.6)+.10,fa),fb)*.62; /* masts of 19 m and more light a motorway evenly */
+ if(vM.z>=0.&&uNight>.01){ float LZ=floor(vM.z+.5),L0=mod(LZ,32.),ea=lampEnd(mod(floor(LZ/32.),4.),mot&&vM.x>-.05?1.2:.44),eb=lampEnd(mod(floor(LZ/128.),4.),mot&&vM.y>-.05?1.2:.44); /* at a joint both pieces reach the same light */ float fa=vM.x>.05?smoothstep(3.,14.,dA):smoothstep(0.,12.,s),fb=vM.y>.05?smoothstep(3.,14.,dB):smoothstep(0.,12.,vR.z-s); float gap=LZ>511.5?38.:42.,q=mod(s-L0+gap*.5,gap)-gap*.5; vec2 d=vec2(q,vR.w-2.-vR.x)*vec2(.055,.075); gLamp=vec3(1.,.72,.42)*mix(eb,mix(ea,mot?mix(.44,1.2,smoothstep(0.,14.,js)):exp(-dot(d,d)*1.6)+.10,fa),fb)*.62; /* masts of 19 m and more light a motorway evenly, and stronger than a street: its asphalt is only half as bright. A piece of it that runs among streets has their light. src/render/lamps.ts adds the pools of the 10 m masts */
 #if QUALITY>1
   if(uWet>.01){ vec2 ax=dFdx(vR.xy),ay=dFdy(vR.xy);float det=gDx.x*gDy.y-gDx.y*gDy.x;vec3 r=reflect(normalize(vW-cameraPosition),vec3(0.,1.,0.)); if(abs(det)>1e-9){vec2 k=vec2(r.x*gDy.y-r.z*gDy.x,gDx.x*r.z-gDx.y*r.x)/det,h=vR.yx+(ax*k.x+ay*k.y).yx*(9./max(r.y,.02)); h.x=mod(h.x-L0+gap*.5,gap)-gap*.5; h.y-=vR.w-2.; float sp=.10+.9*(1.-gPud); gLamp*=1.-.45*uWet; gLamp+=vec3(1.,.76,.46)*exp(-h.x*h.x/(18.+500.*sp*sp)-h.y*h.y/(.35+7.*sp*sp))*(.55+1.6*gPud)*(.06+.94*pow(1.-r.y,4.))/max(.05,dot(diffuseColor.rgb,vec3(.333)))*uWet*.42*fa*fb; }}
 #endif
@@ -188,6 +200,7 @@ float lampEnd(float k){return k<.5?.30:k<1.5?.44:k<2.5?0.:.68;}`,
     color: /* glsl */`{ vec2 p=vW.xz; vec3 c; TX t;
  if(vK<.5){ at(p); t=${T('pavers', 'p', 8)}; float a=wn(p,.008),b=wn(p+91.,.012); c=t.c*vec3(1.10,1.07,1.02)*mix(mix(vec3(.37,.295,.225),vec3(.335,.31,.275),smoothstep(.45,.6,a)),vec3(.33,.20,.145),smoothstep(.68,.76,b)*.8)*(.86+.28*wn(p,.09)); use(t); gB=flatB(t.n.xy); float d=uDust*.5+.18*smoothstep(.55,.9,wn(p,.3)); c=mix(c,vec3(.34,.265,.185),d); }
  else if(vK<1.5){ at(p); float g=sward(p,1.); TX a=${T('sand', 'p')},b=${T('grass', 'p')}; g=clamp(g+(b.n.w-.6)*g*(1.-g)*4.,0.,1.); t=mx(a,b,g); c=mix(a.c*vec3(.29,.225,.16),b.c*vec3(.074,.094,.038)*turf(p),g); use(t); gB=flatB(t.n.xy); }
+ else if(vK>5.5){ at(p*1.7); t=${T('kerb', 'p*1.7')}; c=t.c*vec3(.235,.215,.19)*(.85+.3*wn(p,.5)); use(t); gB=flatB(t.n.xy*.6); }
  else if(vK>4.5){ /* sandstone of the old quarters: rows of cut slabs, sand in the joints */ at(p); t=${T('kerb', 'p')}; vec2 g=vec2(p.x*.94+p.y*.34,p.y*.94-p.x*.34)/vec2(.80,.42); float rw=floor(g.y); g.x+=h21(vec2(rw,3.))*7.; vec2 id=floor(g),q=abs(fract(g)-.5),a=fwidth(g); float fa=smoothstep(.25,.9,max(a.x,a.y)),j=max(smoothstep(.482-a.x,.494,q.x),smoothstep(.468-a.y,.486,q.y))*(1.-fa),r=mix(h21(id),.5,fa),u=wn(p,.12); c=mix(vec3(.47,.345,.205),vec3(.52,.405,.265),r)*(.84+.22*r)*(.88+.24*u)*mix(vec3(1.),t.c,.4); c=mix(c,vec3(.27,.19,.11),j*.6); use(t); gB=flatB(t.n.xy*.35); gRough=.86; }
  else if(vK<2.5){ at(p); t=${T('asphalt', 'p')}; c=t.c*vec3(.142,.134,.125)*(.86+.28*wn(p,.06)+.10*(wn(p,.7)-.5)); use(t); gB=flatB(t.n.xy); }
  else { vec3 N=normalize(vWN),Ta=vec3(N.z,0.,-N.x); float u=abs(Ta.x)>abs(Ta.z)?p.x:p.y; vec2 k=vec2(u,-vW.y*1.5); at(k); t=${T('kerb', 'k')}; use(t); float lum=dot(t.c,vec3(.333)),chip=1.-smoothstep(.55,.78,lum),aa=clamp(fwidth(u*.5),.0001,.5),b=smoothstep(-aa,aa,abs(fract(u*.5)-.5)-.25); b=mix(b,.5,smoothstep(.25,.5,aa)); float st=wn(p,.008);

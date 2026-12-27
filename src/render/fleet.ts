@@ -43,16 +43,25 @@ export class Fleet {
   private near: Close | null = null; private wasM = 0; private wasP = 0; private wasG = 0; private wasS = GLASS; private px = 1e9; private py = 0; private pvx = 0; private pvy = 0; private rev = -1; private dirty = true; private order: { a: Mover; d: number }[] = []; /** the dark under every car and person near the eye, one draw call */ readonly under = new Under(U_MOVE + U_PARK + U_FEET); private wasU = 0; private wasUP = 0;
   constructor(private s: Scene3) { this.k = Math.min(1.45, .25 + s.tier.props * .00107); this.reach = REACH[s.tier.name] ?? REACH.medium; s.scene.add(this.group); this.group.add(this.under.mesh); const d = () => { this.dirty = true; }; s.onTile.push(d); s.onDrop.push(d); s.onRebase.push(d); }
 
-  async load() {
-    if (this.ready) return; const files = await Promise.all(['traffic_cars', 'traffic_heavy'].map(f => loadModelFile(f).catch(e => { console.warn(`[models] ${f}.glb is missing`, e); return null; })));
-    const geos: THREE.BufferGeometry[] = [], panes: THREE.BufferGeometry[] = [], byName = new Map<string, THREE.Mesh>(); for (const f of files) f?.scene.traverse(o => { if ((o as THREE.Mesh).geometry) byName.set(o.name, o as THREE.Mesh); });
+  /** Lorries and buses come in their own file. It is asked for when the city stands (rest), so it does not hold that up. A drive waits for `whole`. */
+  whole: Promise<unknown> = Promise.resolve(); rest: () => void = () => { this.after = true; }; private after = false;
+  load() { if (this.ready) return this.whole; const later = new Promise<void>(f => { if (this.after) f(); else this.rest = f; }); return this.whole = this.fill(later); }
+  private async fill(later: Promise<void>) {
+    const byName = new Map<string, THREE.Mesh>(), get = async (name: string) => { const f = await loadModelFile(name).catch(e => { console.warn(`[models] ${name}.glb is missing`, e); return null; }); f?.scene.traverse(o => { if ((o as THREE.Mesh).geometry) byName.set(o.name, o as THREE.Mesh); }); };
+    await get('traffic_cars'); this.build(byName); await later; await get('traffic_heavy'); const pick = this.build(byName); if (pick) void this.loadClose(pick, byName);
+  }
+  /** The two batches, made again when more shapes are here. The materials stay, so no shader is built twice. */
+  private build(byName: Map<string, THREE.Mesh>) {
+    const geos: THREE.BufferGeometry[] = [], panes: THREE.BufferGeometry[] = []; this.shape.clear();
     const pick = (name: string) => { const o = byName.get(name); if (!o) return null; const g = o.geometry, r = new THREE.BufferGeometry(), n = g.attributes.position.count; for (const [to, k] of [['position', 3], ['normal', 3], ['color', 3], ['aORM', 3], ['aPart', 1], ['aHub', 2]] as const) { const a = g.attributes[to]; r.setAttribute(to, a ? plain(a, k) : new THREE.BufferAttribute(new Float32Array(n * k).fill(to === 'aORM' ? .5 : 0), k)); } r.setIndex(g.index); o.updateWorldMatrix(true, false); r.applyMatrix4(o.matrixWorld); r.computeBoundingSphere(); r.computeBoundingBox(); return r; };
     const add = (id: string) => { const [n, m, f, g] = NAMES.map(l => pick(`${id}_${l}`)); if (!n) return false; const put = (l: THREE.BufferGeometry[], q: THREE.BufferGeometry | null, or: number) => q ? l.push(q) - 1 : or, a = put(geos, n, 0), b = put(geos, m, a), c = put(geos, f, b); this.shape.set(id, [a, b, c, put(panes, g, -1)]); return true; };
-    MODELS.forEach((m, i) => { if (add(m.id)) add(`${m.id}_rear`); else console.warn(`[models] no shape for ${m.id}`); const p = (m as Painted).paint; if (p?.length) this.paints.set(i, { c: lin(p.map(q => q[0])), w: p.map(q => q[1]) }); });
+    MODELS.forEach((m, i) => { if (add(m.id)) add(`${m.id}_rear`); const p = (m as Painted).paint; if (p?.length) this.paints.set(i, { c: lin(p.map(q => q[0])), w: p.map(q => q[1]) }); });
     if (!geos.length) return; this.cap = MOVING + Math.round(1500 * Math.max(.4, this.s.tier.props / 700));
-    const h = Math.ceil(this.cap / W), t = this.state = new THREE.DataTexture(new Float32Array(W * h * 4), W, h, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; for (let i = MOVING; i < this.cap; i++) t.image.data![i * 4] = -1;
-    this.body = batch(geos, fleetMaterial(t), this.cap); this.body.castShadow = true; this.group.add(this.body); if (panes.length) { this.glass = batch(panes, fleetGlass(), GLASS + STILL); this.glass.renderOrder = 4; this.group.add(this.glass); } this.ready = this.dirty = true; void this.loadClose(pick, byName);
+    const h = Math.ceil(this.cap / W), t = this.state ??= new THREE.DataTexture(new Float32Array(W * h * 4), W, h, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; for (let i = MOVING; i < this.cap; i++) t.image.data![i * 4] = -1;
+    for (const old of [this.body, this.glass]) if (old) { this.group.remove(old); old.dispose(); } this.wasM = this.wasP = this.wasG = 0; this.wasS = GLASS;
+    this.body = batch(geos, (this.mats ??= [fleetMaterial(t), fleetGlass()])[0], this.cap); this.body.castShadow = true; this.group.add(this.body); if (panes.length) { this.glass = batch(panes, this.mats[1], GLASS + STILL); this.glass.renderOrder = 4; this.group.add(this.glass); } this.ready = this.dirty = true; return pick;
   }
+  private mats: [THREE.Material, THREE.Material] | null = null;
   /** Fetches the full bodies when the road is already up. Until then, and without the file, the lighter ones stay. */
   private async loadClose(pick: (name: string) => THREE.BufferGeometry | null, byName: Map<string, THREE.Mesh>) {
     const c = CLOSE[this.s.tier.name]; if (!c) return; const f = await loadModelFile('traffic_close').catch(() => null); if (!f) return; f.scene.traverse(o => { if ((o as THREE.Mesh).geometry) byName.set(o.name, o as THREE.Mesh); });

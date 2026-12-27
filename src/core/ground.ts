@@ -36,3 +36,17 @@ export const SAND = { awd: { grip: .62, drag: .07, soft: 0 }, fwd: { grip: .5, d
 export function sandDrag(drive: keyof typeof SAND, mu: number, share: number, v: number, slope: number): number {
   const s = SAND[drive], want = s.drag + s.soft * Math.max(0, 1 - Math.abs(v) / SAND_FLOAT); return Math.max(.03, Math.min(want, mu * share * .7 - Math.abs(slope)));
 }
+
+/** Metres by which the ground of the map is drawn under the height that the wheels of the physics read: roads and paving lie on top of it. A car on the open sand is drawn down by the same, or it floats. */
+export const GROUND_DROP = .12;
+/**
+ * How a car is drawn on loose sand, so that all four tyres touch the ground that is drawn. wheels = where the model has them: x forward, z right, from the middle of the car, in the order FL FR RL RR.
+ * ground = height of the drawn sand. z = height of the middle of the car, pitch = nose up, roll = turn about the long axis (the holder of the model turns x, then z, then y), lift = what each wheel moves on its own spring.
+ */
+export function seat(x: number, y: number, h: number, wheels: readonly { x: number; z: number }[], ground: (x: number, y: number) => number) {
+  const ch = Math.cos(h), sh = Math.sin(h), at = (f: number, r: number) => ground(x + ch * f + sh * r, y + sh * f - ch * r), g = wheels.map(w => at(w.x, w.z)), [a, b, c, d] = wheels;
+  const pitch = Math.atan((g[0] + g[1] - g[2] - g[3]) / 2 / ((a.x + b.x - c.x - d.x) / 2)), roll = Math.atan((g[0] + g[2] - g[1] - g[3]) / 2 / ((b.z + d.z - a.z - c.z) / 2)), sp = Math.sin(pitch), cp = Math.cos(pitch), sr = Math.sin(roll), cr = Math.cos(roll);
+  // Where the tyres stand once the car is tilted, and how high the sand is there.
+  const q = wheels.map(w => ({ y: w.x * sp - w.z * sr * cp, g: at(w.x * cp + w.z * sr * sp, w.z * cr) })), z = q.reduce((s, w) => s + w.g - w.y, 0) / q.length;
+  return { z, pitch, roll, lift: q.map(w => (w.g - z - w.y) / (cp * cr)) };
+}

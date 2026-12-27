@@ -1,6 +1,7 @@
 /** Metro viaduct, monorail beams, tram tracks, footbridges and the trains near the player. Data: public/world/rail.json.gz, timetable: src/core/rail.ts, trains: public/assets/models/trains.glb.
  *  The stations are landmarks (data/sights/metro.json). Trains follow a simulated timetable, never live data. */
 import * as THREE from 'three';
+import { railPosts } from '../core/standing';
 import { CONSIST, Rail, type Pier, type Pose, type Run, type Train } from '../core/rail';
 import { landmarkMaterial, sightGroup } from './models/landmarks';
 import { gltfLoader } from './models/load';
@@ -81,7 +82,7 @@ export class Transit {
     void Promise.all([Rail.load(base + 'world/'), sightGroup('metro'), gltfLoader().loadAsync(base + 'assets/models/trains.glb'), gltfLoader().loadAsync(base + 'assets/roadside/roadside.glb').catch(() => null)]).then(([r, g, t, h]) => { this.mat = landmarkMaterial('metro', g); this.trains(t.scene); this.setRail(r, (['near', 'mid'] as const).map(l => { const o = h?.scene.getObjectByName(`metroHead_${l}`) as THREE.Mesh | undefined; return o ? painted(o.geometry) : capital(); })); }, e => console.warn('metro not drawn', e));
   }
   private setRail(r: Rail, heads: THREE.BufferGeometry[]) {
-    this.rail = r; const cut = (N: Node[], len: number, make: (n: Node[], near: boolean, ox: number, oy: number) => Mesher) => { for (let i = 0; i < N.length - 1; i += len) { const q = N.slice(i, i + len + 1), a = q[q.length >> 1], x = a.x, y = a.y; this.pieces.push({ x, y, r: Math.max(...q.map(n => Math.hypot(n.x - x, n.y - y))), make: near => make(q, near, x, y), tile: `${Math.floor(x / 1000)}_${Math.floor(y / 1000)}` }); } };
+    this.rail = r; this.s.world.standing.set('rail', railPosts(r)); const cut = (N: Node[], len: number, make: (n: Node[], near: boolean, ox: number, oy: number) => Mesher) => { for (let i = 0; i < N.length - 1; i += len) { const q = N.slice(i, i + len + 1), a = q[q.length >> 1], x = a.x, y = a.y; this.pieces.push({ x, y, r: Math.max(...q.map(n => Math.hypot(n.x - x, n.y - y))), make: near => make(q, near, x, y), tile: `${Math.floor(x / 1000)}_${Math.floor(y / 1000)}` }); } };
     for (const d of r.decks) { const N = nodes(d.c, 4, 2, 3, d.w), a = N[0], b = N[N.length - 1]; cut(N, 24, (q, near, ox, oy) => { const m = new Mesher(); if (d.k === 1) { girder(m, q, ox, oy, near); if (q[0] === a && a.z - a.g < -3) portal(m, a, 1, ox, oy); if (q[q.length - 1] === b && b.z - b.g < -3) portal(m, b, -1, ox, oy); } else beam(m, q, ox, oy); return m; }); }
     for (const t of r.runs) if (t.line === 'tram') { const c: number[] = []; for (let i = 0; i < t.x.length; i++) { const n = i ? Math.max(1, Math.round((t.s[i] - t.s[i - 1]) / 12)) : 1; for (let k = 1; k <= n; k++) { const u = k / n, j = Math.max(0, i - 1); c.push(t.x[j] + (t.x[i] - t.x[j]) * u, t.y[j] + (t.y[i] - t.y[j]) * u, t.z[j] + (t.z[i] - t.z[j]) * u); } }
       cut(nodes(c, 3, 2, -1), 32, (q, _near, ox, oy) => { const m = new Mesher(), w = this.s.world; street(m, q.map(n => { const g = w.terrain(n.x, n.y); return Math.abs(n.z - g) < .8 ? { ...n, z: Math.max(g, w.terrain(n.x + n.lx * 1.4, n.y + n.ly * 1.4), w.terrain(n.x - n.lx * 1.4, n.y - n.ly * 1.4)) } : n; }), ox, oy); return m; }); }

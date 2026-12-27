@@ -33,6 +33,8 @@ Street lamps, signals, signs, palms, bus stops and barriers are instances. One d
 
 `pipeline/blender/roofs.py` builds chillers, rooftop units, water tanks, lift houses, skylights, exhausts, laundry lines, wall units, wall lamps, folding boards, pots, rain pipes with cables, and three awnings (striped on a frame, rolled out on arms, round), each in three levels. `streetLayout.ts` puts them on flat roofs along the longest wall, so that none overlap, and on shop fronts. They are representative, not surveyed.
 
+At night each shop lights the ground in front of it (`shopLight` in `streetMat.ts`).
+
 ## Street life
 
 Plants, parked cars and street furniture fill the space beside the lanes. `src/render/streetLayout.ts` places them when the worker builds a tile. The same tile always gives the same street.

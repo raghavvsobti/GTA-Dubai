@@ -27,7 +27,7 @@ interface Base {
   title: Text; /** what the player has to do now, one short sentence */ goal: Text;
   /** money that comes in (positive) or goes out (negative) when the beat is done, in AED */ money?: number;
   /** a document the player owns after this beat */ gives?: 'visa' | 'eid' | 'contract' | 'learner' | 'licence' | 'car';
-  /** A month ends here: the wage comes in, the rent of the home and the living costs go out. src/game/life.ts counts them. */ month?: boolean;
+  /** A month ends here: the wage comes in, the rent of the home and the living costs go out. src/game/life.ts counts them. A name stands for the month of a part that left the script: who was paid there is not paid again. */ month?: boolean | string;
   /** The beat plays only when the player chose one of these options in an earlier choice. */ when?: { choice: string; is: string[] };
   /** What the player has from now on, in a few words: a car, a home, a place to go. The interface shows it when the beat is done. */ opens?: Text;
 }
@@ -51,7 +51,7 @@ export type Beat = Base & (
   /** Somebody else drives and the player looks out of the window. lines play along the way. */
   | { t: 'ride'; mission: string; lines: Line[] }
   /** The player drives. pass = lowest score that counts, 0 = arriving is enough. lines play along the way as a call or as the voice of the person beside you. */
-  | { t: 'drive'; mission: string; pass: number; exam?: 'road'; lines?: Line[]; /** shown after a failed try */ retry?: Text; /** A look ahead: the hero drives the own car, long after the licence. Every end counts and nothing is scored. */ ahead?: true; /** A car somebody lends for this drive, by its id. It goes back after the drive and leaves no wear on the car of the hero. Only after the licence. */ car?: string; /** A small thing on the way: the route leads past it and the car stands there for a moment. Nothing is won, the drive passes without it. Only after the licence. */ stop?: { kind: 'fuel' | 'photo' | 'parcel'; x: number; y: number; hint: Text; done: Text } }
+  | { t: 'drive'; mission: string; pass: number; exam?: 'road'; lines?: Line[]; /** shown after a failed try */ retry?: Text; /** A look ahead: the hero drives the own car, long after the licence. Every end counts and nothing is scored. */ ahead?: true; /** A stretch over the sand behind the guide, off the roads: his car leads, there is no route, nothing is scored and the part ends where he stops. Only after the licence. */ sand?: true; /** A car somebody lends for this drive, by its id. It goes back after the drive and leaves no wear on the car of the hero. Only after the licence. */ car?: string; /** A small thing on the way: the route leads past it and the car stands there for a moment. Nothing is won, the drive passes without it. Only after the licence. */ stop?: { kind: 'fuel' | 'photo' | 'parcel'; x: number; y: number; hint: Text; done: Text } }
   /** The theory test: practice, or the test that counts. */
   | { t: 'theory'; kind: 'practice' | 'test' }
   /** Manoeuvres in the training yard. test = no help, all in a row, one failed manoeuvre ends it. */

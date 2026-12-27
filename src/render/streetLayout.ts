@@ -1,4 +1,5 @@
 import { MODELS } from '../core/models';
+import { duneAt } from '../core/dunes';
 import { BAY, CAR, ITEM, Item, LAWN, outline, parkModel, sortRows, type Street } from '../core/parked';
 import { EF, type Building, type Edge, type Tile } from '../core/types';
 import { opened } from '../core/passages';
@@ -242,7 +243,7 @@ export function layoutStreet(t: Tile, green: Green | null, detail = 1): Street {
       const x = (i + rnd()) * 6, y = (j + rnd()) * 6, g = lush(x, y), u = rnd(), v = rnd(); if (g < .07) continue; const k = ground(x, y), home = k === G.HOMES || k === 0 && t.buildings.length > 150, desert = k === G.SAND || k === G.SCRUB || k === G.ROCK || !k && !home, park = k === G.GREEN || k === G.GOLF;
       const share = park ? .17 : k === G.FARM ? .55 : desert ? .3 : home ? .42 : .34, small = share + (park ? .1 : .4);
       if (u < g * share) tree(desert ? v < .85 ? Item.GHAF : Item.DATE_PALM : k === G.FARM ? v < .85 ? Item.DATE_PALM : Item.NEEM : v < .4 ? Item.DATE_PALM : v < .5 ? Item.WASHINGTONIA : v < .86 ? Item.NEEM : Item.GHAF, x, y, .72 + rnd() * .5, .9);
-      else if (u < g * small) low(home && v < .5 ? Item.BOUGAINVILLEA : Item.SHRUB, x, y, rnd() * 6.28, .7 + rnd() * .6, 1.1, 1.1);
+      else if (u < g * small) low(home && v < .5 ? Item.BOUGAINVILLEA : duneAt(t.ox + x, t.oy + y) > 0 ? Item.SCRUB /* on a dune grows nothing that flowers */ : Item.SHRUB, x, y, rnd() * 6.28, .7 + rnd() * .6, 1.1, 1.1);
     }
   }
 
@@ -296,9 +297,11 @@ export function layoutStreet(t: Tile, green: Green | null, detail = 1): Street {
       if (b.kind === 0 && b.h > 7.5 && b.h < 32 && units < 7000 && b.seed / 65536 * 733.7 % 1 < .62) walls(b, 6, (x0, y0, ux, uy, l, nx, ny) => { const x = x0 + ux * .34, y = y0 + uy * .34; if (free(x, y, nx, ny)) for (let z = b.h > 8 && l > 7 ? 4.2 : 0; z + 6.6 < b.h + .4; z += 6.6) roofed.push([x + nx * .03, y + ny * .03, z0 + z, Math.atan2(ny, nx), 1, Item.PIPES, rnd()]); });
       if (b.h <= 8 || b.h >= 70 || b.kind > 4 && b.kind < 6 || b.kind === 1 || b.kind === 2 || b.kind === 3 || b.kind >= 8 || roofed.length > 14000) continue; const tint = rnd(), style = rnd(), kinds = [Item.AWNING, Item.AWN_ROLL, Item.AWN_DOME];
       walls(b, 7, (x0, y0, ux, uy, l, nx, ny) => {
-        let road = false; for (let q = 3; q <= 15 && !road; q += 2) road = !!(m.get(x0 + ux * l / 2 + nx * q, y0 + uy * l / 2 + ny * q) & M.ROAD); if (!road) return; const A = Math.atan2(ny, nx), n = Math.max(1, Math.floor(l / 5.4 + .5)), w = l / n;
+        let far = 3; while (far <= 21 && !(m.get(x0 + ux * l / 2 + nx * far, y0 + uy * l / 2 + ny * far) & M.ROAD)) far += 2; if (far > 21) return; const A = Math.atan2(ny, nx), n = Math.max(1, Math.floor(l / 5.4 + .5)), w = l / n;
         for (let k = 0; k < n; k++) {
-          const u = (k + .5) * w, x = x0 + ux * u, y = y0 + uy * u; if (!free(x, y, nx, ny)) continue; if (rnd() < style * .75) roofed.push([x + nx * .03, y + ny * .03, z0 - .13, A, 1, rnd() < .15 ? kinds[Math.floor(rnd() * 3)] : kinds[Math.floor(style * 9) % 3], rnd() < .5 ? tint : rnd()]);
+          const u = (k + .5) * w, x = x0 + ux * u, y = y0 + uy * u; if (!free(x, y, nx, ny)) continue; { const gx = x + nx * 1.4, gy = y + ny * 1.4; if (gx > 0 && gy > 0 && gx < 1000 && gy < 1000) roofed.push([x + nx * .05, y + ny * .05, lay(gx, gy), A, w / 5.4, Item.SHOP_LIGHT, ((x * 13.7 + y * 3.1) % 1 + 1) % 1]); }
+          if (far > 15) continue; // light for every shop front, goods and awnings only close to a road
+          if (rnd() < style * .75) roofed.push([x + nx * .03, y + ny * .03, z0 - .13, A, 1, rnd() < .15 ? kinds[Math.floor(rnd() * 3)] : kinds[Math.floor(style * 9) % 3], rnd() < .5 ? tint : rnd()]);
           else if (rnd() < .5) for (const e of [.02, .98]) { const X = x0 + ux * w * (k + e) + nx * .03, Y = y0 + uy * w * (k + e) + ny * .03; if (clear(X, Y)) roofed.push([X, Y, z0 + .2, A, 1, Item.WALL_LAMP, rnd()]); }
           const low = (type: Item, along: number, out: number) => { const X = x + ux * along + nx * out, Y = y + uy * along + ny * out; if (X > 1 && Y > 1 && X < 999 && Y < 999 && m.free(X, Y, .5, M.HOUSE | M.ROAD | M.WATER) && offRoad(X, Y, .7) && !kept(X, Y, 4)) roofed.push([X, Y, lay(X, Y), A, 1, type, rnd()]); };
           if (rnd() < .22) low(Item.POTS, w * .5 - .5, .75); if (rnd() < .16) low(Item.SHOP_BOARD, (rnd() - .5) * 2, 1.7);

@@ -1,4 +1,5 @@
 import { halfAt } from './tapers';
+import { inside } from './vehicle';
 import { terrainAt } from './world';
 import { EF, type Building, type BuildingPart, type Edge, type Tile } from './types';
 
@@ -10,6 +11,10 @@ export interface Gate { roads: Edge[]; hi: number; /** metres that stay free bes
 /** Houses lower than this end beside a road that has no mark for a roof. Higher ones and car parks keep their upper floors: there the road is a driveway below them. */ const PLAIN = 16, PARK = 8;
 /** The one rule for what is open in a house. The mesh draws it, src/core/solids.ts collides with it. x and y in metres of the map. */
 export const opened = (b: { gate?: Gate }, x: number, y: number): boolean => !!b.gate && (!!roadAt(b.gate.roads, x, y, b.gate.pad, undefined, b.gate.shut) || inTurn(b.gate, x, y));
+/** Is a point in a house, z metres above the ground? A courtyard is open sky, and so is a passage that a road takes through the house, up to its ceiling. x and y in metres of the tile, ox and oy its corner on the map. */
+export function inHouse(b: { h: number; mh: number; rings: ArrayLike<number>[]; gate?: Gate }, x: number, y: number, z: number, ox: number, oy: number): boolean {
+  if (z > b.h || z < b.mh || !inside(b.rings[0], x, y)) return false; for (let i = 1; i < b.rings.length; i++) if (inside(b.rings[i], x, y)) return false; return !(b.gate && z < b.gate.hi && opened(b, x + ox, y + oy));
+}
 export const inTurn = (g: Gate, x: number, y: number) => g.turns.some(q => (q[0] - x) ** 2 + (q[1] - y) ** 2 < q[2] * q[2]);
 /** Metres behind the end of a road to the wall that closes it, on top of the gap. */ export const END = .1;
 const ROOF = 11, LANDMARK = 9;

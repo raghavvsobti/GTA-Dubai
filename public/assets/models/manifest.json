@@ -89,34 +89,34 @@
  },
  {
   "id": "mini",
-  "blender": 7171916,
-  "packed": 4692544,
-  "draco": 458784,
-  "tris": 108944,
+  "blender": 6119912,
+  "packed": 4252320,
+  "draco": 474788,
+  "tris": 118889,
   "calls": 22
  },
  {
   "id": "modely",
-  "blender": 7099732,
-  "packed": 4916548,
-  "draco": 465720,
-  "tris": 119054,
+  "blender": 6041724,
+  "packed": 4182476,
+  "draco": 462252,
+  "tris": 118607,
   "calls": 22
  },
  {
   "id": "mustang",
-  "blender": 7070112,
-  "packed": 4835620,
-  "draco": 474504,
-  "tris": 119265,
+  "blender": 6066404,
+  "packed": 4209640,
+  "draco": 457808,
+  "tris": 118991,
   "calls": 22
  },
  {
   "id": "p911",
-  "blender": 7056840,
-  "packed": 4608252,
-  "draco": 447572,
-  "tris": 106904,
+  "blender": 6086484,
+  "packed": 4189976,
+  "draco": 466780,
+  "tris": 118975,
   "calls": 22
  },
  {
@@ -153,18 +153,18 @@
  },
  {
   "id": "school_car",
-  "blender": 7825048,
-  "packed": 5494096,
-  "draco": 493900,
-  "tris": 119158,
+  "blender": 6120080,
+  "packed": 4309180,
+  "draco": 464228,
+  "tris": 118755,
   "calls": 22
  },
  {
   "id": "sclass",
-  "blender": 7113452,
-  "packed": 4906248,
-  "draco": 478020,
-  "tris": 118765,
+  "blender": 6102620,
+  "packed": 4266956,
+  "draco": 470096,
+  "tris": 118800,
   "calls": 22
  },
  {
@@ -193,18 +193,18 @@
  },
  {
   "id": "traffic_cars",
-  "blender": 27377564,
-  "packed": 21518788,
-  "draco": 2461376,
-  "tris": 358883,
+  "blender": 27746264,
+  "packed": 21816356,
+  "draco": 2541084,
+  "tris": 364689,
   "calls": 112
  },
  {
   "id": "traffic_close",
-  "blender": 91743768,
-  "packed": 72442876,
-  "draco": 6148524,
-  "tris": 1247101,
+  "blender": 89073288,
+  "packed": 70384864,
+  "draco": 6013784,
+  "tris": 1238198,
   "calls": 56
  },
  {

@@ -12,6 +12,7 @@ import { townLight } from './town';
 import { applySky, SKY_ORDER, skyMaterial, skyState, skyU, starField, type SkyState } from './sky';
 import type { Geo, TileMeshes } from './mesh';
 import { BIG_SHADOW, Sun } from './sun';
+import { LampField } from './lamps';
 
 export interface Tier { name: 'low' | 'medium' | 'high' | 'ultra'; radius: number; shadow: number; splat: number; detail: number; aniso: number; props: number; /** cars at the busiest hour, and people, in the 360 and 160 m around you */ traffic: number; people: number; mirrors: boolean; balcony: number; msaa: boolean }
 export const TIERS: Record<Tier['name'], Tier> = {
@@ -47,9 +48,9 @@ export class Scene3 {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, /* Post owns multisampling */ powerPreference: 'high-performance', reversedDepthBuffer: true } as THREE.WebGLRendererParameters);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = .92; this.renderer.shadowMap.enabled = tier.shadow > 0; this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.info.autoReset = false;
-    this.mats = makeMaterials(tier.name === 'low' ? 1 : 2); if (this.mats.decal.map) this.mats.decal.map.anisotropy = tier.aniso;
+    this.mats = makeMaterials(tier.name === 'low' ? 1 : 2); this.lampField.light.decay = tier.name === 'low' ? 2 : 0; if (this.mats.decal.map) this.mats.decal.map.anisotropy = tier.aniso;
     this.pm = new THREE.PMREMGenerator(this.renderer);
-    this.sky.scale.setScalar(12000); this.sun = new Sun(this.scene); this.scene.add(this.sky, this.hemi, this.root);
+    this.sky.scale.setScalar(12000); this.sun = new Sun(this.scene); this.scene.add(this.sky, this.hemi, this.root, this.lampField.light, this.lampField.light.target);
     this.scene.add(this.stars); this.sky.material.dispose(); this.sky.geometry.dispose(); this.sky.material = skyMaterial(); (this.sky as THREE.Mesh).geometry = new THREE.IcosahedronGeometry(1, 5); this.sky.renderOrder = SKY_ORDER; /* last of the solid things, so hidden sky costs nothing */ this.sky.frustumCulled = false; const ref = new THREE.Mesh(this.sky.geometry, skyMaterial(true)); ref.scale.setScalar(12000); ref.frustumCulled = false; this.envScene.add(ref);
     this.clouds = new Clouds(this.renderer, { a: skyU.uPa, b: skyU.uPb, k: skyU.uPk, on: skyU.uPOn }); void this.clouds.load(new URL(`${import.meta.env.BASE_URL}assets/far/clouds.webp`, document.baseURI).href).then(() => { this.baked = null; }).catch(e => console.warn('clouds', e));
     this.scene.fog = new THREE.FogExp2(0xc8d2d8, .00018);
@@ -97,12 +98,11 @@ export class Scene3 {
     const s = this.strike; if (s.t > 1.2) { if (this.glow) { this.glow = 0; skyU.uFlash.value.w = 0; } return; } s.t += dt; const t = s.t, v = this.calm ? Math.sin(Math.min(1, t / .9) * Math.PI) : t < .07 ? 1 : t < .15 ? .35 : t < .24 ? .85 : .85 * Math.exp(-(t - .24) * 5.5); this.glow = v * s.power; skyU.uFlash.value.w = this.glow * (.35 + .65 * env.uNight.value);
   }
 
-  /** Street lamps around the car light people, cars, trees and plots from above. Out in the desert the night stays dark. */
-  private lampAt = 0; private lampN = 0; private lampI = 0;
+  /** Street lamps around the car light the ground, walls, people and cars: lamps.ts. Out in the desert the night stays dark. This light here is only the flash of lightning. */
+  readonly lampField = new LampField(); private tiles: Tile[] = [];
   private streetLight(x: number, y: number, dt: number) {
-    const night = env.uNight.value, g = this.glow; if (night < .02) { this.lampI = 0; this.hemi.color.setRGB(.72, .82, 1); this.hemi.groundColor.setRGB(.4, .45, .55); this.hemi.intensity = g * .9; return; }
-    if ((this.lampAt -= dt) <= 0) { this.lampAt = .6; let n = 0; for (const { tile: t } of this.loaded.values()) { if (Math.abs(t.ox + 500 - x) > 640 || Math.abs(t.oy + 500 - y) > 640) continue; for (const l of t.lamps) if (Math.abs(l.x + t.ox - x) < 130 && Math.abs(l.y + t.oy - y) < 130) n++; } this.lampN = Math.min(1, n / 7); }
-    const want = night * .62 * this.lampN; this.lampI += (want - this.lampI) * Math.min(1, dt * 1.5); const w = this.lampI / Math.max(.001, this.lampI + g * .8); this.hemi.color.setRGB(.72 + .28 * w, .82 - .02 * w, 1 - .44 * w); this.hemi.groundColor.setRGB(.34, .26 + .15 * (1 - w), .18 + .34 * (1 - w)); this.hemi.intensity = this.lampI + g * .8;
+    const night = env.uNight.value, g = this.glow, l = this.tiles; l.length = 0; for (const q of this.loaded.values()) l.push(q.tile); this.lampField.update(x, y, l, this.ox, this.oy, night, dt);
+    this.hemi.color.setRGB(.72, .82, 1); if (night < .02) { this.hemi.groundColor.setRGB(.4, .45, .55); this.hemi.intensity = g * .9; } else { this.hemi.groundColor.setRGB(.34, .41, .52); this.hemi.intensity = g * .8; }
   }
   setFar(o: THREE.Object3D) { this.far = o; this.scene.add(o); }
 

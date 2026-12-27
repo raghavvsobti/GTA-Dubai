@@ -31,10 +31,12 @@ const flat = (r: number, g: number, b: number, a: number, srgb: boolean) => { co
 
 /** Waves: slope, height and breaking crests, no colour. See art/textures/make_water.py. */
 const isWave = (s: SetName) => s === 'water' || s === 'sea';
+/** Sets without a colour map. That of glass was one plain grey, and the wall of a building has no texture unit to spare for it: many devices, all of Apple, have 16. */
+export const colourless = (s: SetName) => isWave(s) || s === 'glass';
 /** Shared uniforms. Materials hold these objects, so a new tier appears everywhere when `value` changes. */
 /** Until a file is here its average colour, slope and roughness stand in for it. */
 const standIn = (s: SetName, k: Kind) => { const [r, g, b, a] = MEANS[`${s}_${k}`]; return flat(r, g, b, a, k === 'albedo'); };
-export const maps = Object.fromEntries(ORDER.flatMap(s => [[`t_${s}`, { value: (isWave(s) ? flat(255, 255, 255, 255, true) : standIn(s, 'albedo')) as THREE.Texture }], [`n_${s}`, { value: standIn(s, 'nra') as THREE.Texture }]])) as Record<`t_${SetName}` | `n_${SetName}`, { value: THREE.Texture }>;
+export const maps = Object.fromEntries(ORDER.flatMap(s => [[`t_${s}`, { value: (colourless(s) ? flat(255, 255, 255, 255, true) : standIn(s, 'albedo')) as THREE.Texture }], [`n_${s}`, { value: standIn(s, 'nra') as THREE.Texture }]])) as Record<`t_${SetName}` | `n_${SetName}`, { value: THREE.Texture }>;
 
 /** Boards of the shops, white lettering on black. Drawn by tools/shopsigns.mjs. */
 export const signs = { value: flat(0, 0, 0, 255, false) as THREE.Texture }; const signUrl = (t: TextureTier) => new URL(`${base}shopsigns_${TIER_SIZE[t] > 1024 ? 4096 : 2048}.webp`, document.baseURI).href;
@@ -52,7 +54,7 @@ const FAR_SETS = new Set<SetName>(['kerb', 'metal', 'glass']);
 const NEAR_SETS = new Set<SetName>(['asphalt', 'asphalt_new', 'pavers', 'plaster', 'concrete']); const desk = () => typeof matchMedia === 'function' && !matchMedia('(pointer: coarse)').matches;
 const sizeOf = (s: SetName, n: number) => n === 4096 && FAR_SETS.has(s) ? 2048 : n === 2048 && NEAR_SETS.has(s) && desk() ? 4096 : n;
 const url = (s: SetName, k: Kind, size: number) => new URL(`${base}${size}/${s}_${k}.ktx2`, document.baseURI).href;
-const kinds = (s: SetName): Kind[] => isWave(s) ? ['nra'] : ['albedo', 'nra'];
+const kinds = (s: SetName): Kind[] => colourless(s) ? ['nra'] : ['albedo', 'nra'];
 
 /** Relief of the old quarters, see heritage.ts. */ export const heritageSize = (t: TextureTier | null) => !t || t === 'low' || !desk() ? 512 : 1024, heritageUrl = (n: number) => new URL(`${base}${n}/heritage.ktx2`, document.baseURI).href;
 /** Plants, street furniture, awnings and roof units, see street.ts. */ const STREET = ['plants.glb', 'street.glb', 'roofs.glb', 'leaf_color.ktx2', 'leaf_data.ktx2', 'tree_color.ktx2', 'tree_data.ktx2'];

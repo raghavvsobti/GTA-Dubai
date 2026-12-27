@@ -1,4 +1,6 @@
 import { reach } from './tile';
+import { signalPost } from './signals';
+import type { Marks } from './marks';
 import { layoutPortal } from './salik';
 import { END, opened } from './passages';
 import { CAR, ITEM, SOLID } from './parked';
@@ -39,8 +41,10 @@ const roofs = new WeakMap<Tile, Building[]>(); /** Open roofs of a tile that sta
 export class Solids {
   private cells = new Map<number, Solids0>(); private rev = -1; private turns = new Map<Edge, number[]>();
   /** more things of a part of the map: x0, y0, x1, y1 and a function that takes them. Called when a cell of 25 m is built */ private more: ((x0: number, y0: number, x1: number, y1: number, put: Put) => void)[] = [];
+  private marks: Marks | null = null; /** places of the signal posts as in src/render/actors.ts */ private stood = new WeakMap<object, [number, ReturnType<typeof signalPost>]>();
   constructor(private w: World) {}
   add(f: (x0: number, y0: number, x1: number, y1: number, put: Put) => void) { this.more.push(f); this.cells.clear(); }
+  /** Landmark models, when they are loaded. */ show(m: Marks) { this.marks = m; this.cells.clear(); }
   /** Something in `add` has changed. */ renew() { this.cells.clear(); }
   /** Solids within 4 m of the cell of 25 m around a point. */
   near(x: number, y: number): Solids0 {
@@ -49,13 +53,15 @@ export class Solids {
   private build(i: number, j: number): Solids0 {
     const w = this.w, x0 = i * CELL - PAD, y0 = j * CELL - PAD, x1 = x0 + CELL + 2 * PAD, y1 = y0 + CELL + 2 * PAD, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, R = CELL / 2 + PAD, out: number[] = [];
     const row: Row = (x, y, c, s, hl, hw, z0, z1, kind, joined) => { const a = Math.abs(c) * hl + Math.abs(s) * hw || hl, b = Math.abs(s) * hl + Math.abs(c) * hw || hl; if (x + a > x0 && x - a < x1 && y + b > y0 && y - b < y1) out.push(x, y, c, s, hl, hw, z0, z1, kind, joined); };
-    const put: Put = (x, y, h, len, wid, z0, z1, kind, joined = 0) => row(x, y, Math.cos(h), Math.sin(h), len / 2, wid / 2, z0, z1, kind, joined), post = (x: number, y: number, r: number, z0: number, z1: number, kind: Solid) => { if (x > x0 - r && x < x1 + r && y > y0 - r && y < y1 + r) out.push(x, y, 0, 0, r, r, z0, z1, kind, 0); };
+    const post = (x: number, y: number, r: number, z0: number, z1: number, kind: Solid) => { if (x > x0 - r && x < x1 + r && y > y0 - r && y < y1 + r) out.push(x, y, 0, 0, r, r, z0, z1, kind, 0); }, put: Put = (x, y, h, len, wid, z0, z1, kind, joined = 0) => h === h ? row(x, y, Math.cos(h), Math.sin(h), len / 2, wid / 2, z0, z1, kind, joined) : post(x, y, len / 2, z0, z1, kind);
+    /* A mapped lane always wins over a thing that stands in it. */ const clear: Put = (x, y, h, len, wid, z0, z1, kind, joined) => { const c = Math.cos(h) * len / 2, s = Math.sin(h) * len / 2, r = h === h ? wid / 2 : len / 2, u = h === h && len > .8; for (const k of u ? [-1, 0, 1] : [0]) if (this.paved(x + (u ? c * k : 0), y + (u ? s * k : 0), z0 - 1, z1, r, undefined, kind === Solid.POST ? .4 : 0)) return; put(x, y, h, len, wid, z0, z1, kind, joined); };
     const seen = new Set<unknown>(), es: Edge[] = [], bs: { t: Tile; b: Building }[] = [], at: Box4 = [x0, y0, x1, y1];
     for (const X of [x0, cx, x1]) for (const Y of [y0, cy, y1]) {
       for (const q of w.buildingsNear(X, Y)) if (!seen.has(q.b)) { seen.add(q.b); if (q.t.ox + q.b.maxx > x0 && q.t.ox + q.b.minx < x1 && q.t.oy + q.b.maxy > y0 && q.t.oy + q.b.miny < y1 && q.b.mh <= 2) bs.push(q); }
       for (const e of w.edgesNear(X, Y)) if (!seen.has(e)) { seen.add(e); const o = box(e), m = o[4] + 1; if (o[0] - m < x1 && o[2] + m > x0 && o[1] - m < y1 && o[3] + m > y0) es.push(e); }
     }
     const bends = this.bends(es); for (const { t, b } of bs) this.house(t, b, es, bends, at, row);
+    if (this.marks) for (const X of [x0, x1]) for (const Y of [y0, y1]) for (const q of this.marks.at(X, Y)) { if (seen.has(q)) continue; seen.add(q); const b = q.b; if (b.maxx < x0 || b.minx > x1 || b.maxy < y0 || b.miny > y1) continue; const g = q.base ?? w.terrain(q.x, q.y); this.house(q.t, b, es, bends, at, row, g); for (let k = 0, p = q.posts; k < p.length; k += 3) if (p[k] > x0 - 1 && p[k] < x1 + 1 && p[k + 1] > y0 - 1 && p[k + 1] < y1 + 1 && !(es.length && this.paved(p[k], p[k + 1], g - 2, g + b.h, p[k + 2] + .3, undefined, 1))) post(p[k], p[k + 1], p[k + 2], g + (b.mh || -1), g + b.h, Solid.MODEL); }
     for (const e of es) { this.road(e, bends, at, row); const v = w.side.of(e); for (const m of v.masts) post(m.x, m.y, .22, m.z - 1, m.z + 6, Solid.POST); for (const c of v.columns) post(c.x, c.y, .75, c.g - 1, c.z, Solid.PIER); }
     w.parked.each('cars', cx, cy, R + 3, (t, d, o) => { const m = MODELS[d[o + 5]]; put(t.ox + d[o], t.oy + d[o + 1], d[o + 3], m.len, m.wid, d[o + 2], d[o + 2] + m.h, Solid.CAR); });
     w.parked.each('items', cx, cy, R + 1, (t, d, o) => { const s = SOLID[d[o + 5]]; if (s) post(t.ox + d[o], t.oy + d[o + 1], s * Math.min(1.3, d[o + 4]), d[o + 2] - .5, d[o + 2] + (d[o + 5] < 4 ? 4 : 1), d[o + 5] < 4 ? Solid.TREE : Solid.THING); });
@@ -63,9 +69,15 @@ export class Solids {
       const B = reach(t); if (B[0] > x1 || B[2] < x0 || B[1] > y1 || B[3] < y0) continue;
       for (const l of t.street ? [t.lamps] : [t.lamps, t.palms]) for (const q of l) { const x = t.ox + q.x, y = t.oy + q.y; if (x > x0 && x < x1 && y > y0 && y < y1 && !(l === t.lamps && w.side.replaced(q, t.ox, t.oy))) { const z = w.terrain(x, y) + q.o; post(x, y, .12, z - .5, z + 6, l === t.lamps ? Solid.POST : Solid.TREE); } }
     }
+    for (let a = Math.floor((x0 - 1) / 1000); a <= Math.floor((x1 + 1) / 1000); a++) for (let b = Math.floor((y0 - 1) / 1000); b <= Math.floor((y1 + 1) / 1000); b++) {
+      const t = w.tiles.get(`${a}_${b}`); if (!t) continue; /* the glass back and the end of a bus shelter, its bench */
+      for (const q of t.bus) { const x = t.ox + q.x, y = t.oy + q.y; if (Math.abs(x - cx) > R + 4 || Math.abs(y - cy) > R + 4) continue; const z = w.terrain(x, y) + q.o, s = Math.sin(q.h), c = Math.cos(q.h); clear(x + s * .9, y - c * .9, q.h, 5.1, .08, z - .3, z + 2.6, Solid.THING); clear(x - c * 2.6, y - s * 2.6, q.h, .18, 1.75, z - .3, z + 2.6, Solid.THING); }
+      const f = t.street?.plots?.fence; if (f) for (let o = 0; o < f.length; o += 5) { const x = t.ox + f[o], y = t.oy + f[o + 1]; if (Math.abs(x - cx) < R + 3 && Math.abs(y - cy) < R + 3) clear(x, y, f[o + 3], 4.84, .1, f[o + 2] - .3, f[o + 2] + 2.4, Solid.THING, 3); }
+      for (const g of t.signals) for (const q of g.ap) { const e = w.edges.get(q.edge); if (!e) continue; const m = w.at(e, q.dir, q.s, 0); if (Math.abs(m.x - cx) > R + 45 || Math.abs(m.y - cy) > R + 45) continue; let c = this.stood.get(q); if (c?.[0] !== w.side.rev) this.stood.set(q, c = [w.side.rev, signalPost(w, e, q.dir, q.s)]); const p = c[1]; if (p.x > x0 - 1 && p.x < x1 + 1 && p.y > y0 - 1 && p.y < y1 + 1) post(p.x, p.y, .12, p.z - .5, p.z + 6, Solid.POST); }
+    }
     for (const q of w.side.graph?.gantries ?? []) if (Math.abs(q.x - cx) < R + 40 && Math.abs(q.y - cy) < R + 40) for (const l of layoutPortal(w, q)?.legs ?? []) if (!l.deck) post(q.x + Math.sin(q.h) * l.lat, q.y - Math.cos(q.h) * l.lat, .4, l.z - 1, l.z + 6, Solid.POST);
     for (const f of w.side.fuel.near(cx, cy, R + 30)) { for (const c of f.columns) post(c[0], c[1], .3, f.z - .5, f.z + 5, Solid.POST); for (const p of f.pumps) put(p[0], p[1], f.h + Math.PI / 2, 4.6, .9, f.z - .5, f.z + 1.8, Solid.THING); if (f.sign) put(f.sign.x, f.sign.y, f.sign.h + Math.PI / 2, 3, 1.1, f.sign.z - .5, f.sign.z + 9, Solid.POST); }
-    for (const f of this.more) f(x0, y0, x1, y1, put);
+    for (const f of this.more) f(x0, y0, x1, y1, clear);
     return out.length ? { n: out.length / SOLID_N, d: Float64Array.from(out) } : NONE;
   }
 
@@ -90,10 +102,10 @@ export class Solids {
     for (const e of es) for (let i = 1; i < e.x.length - 1; i++) { const a = Math.atan2(e.y[i] - e.y[i - 1], e.x[i] - e.x[i - 1]), b = Math.atan2(e.y[i + 1] - e.y[i], e.x[i + 1] - e.x[i]); if (Math.cos(a - b) < .82) l.push([e.x[i], e.y[i], (e.hw + 1.6) ** 2]); } return l; }
 
   /** The walls of a house. Where a road goes through it, the wall is open and the passage gets walls on both sides. */
-  private house(t: Tile, b: Building, es: readonly Edge[], bends: readonly [number, number, number][], at: Box4, row: Row) {
+  private house(t: Tile, b: Building, es: readonly Edge[], bends: readonly [number, number, number][], at: Box4, row: Row, base?: number) {
     const [x0, y0, x1, y1] = at;
-    const w = this.w, g = w.terrain(t.ox + (b.minx + b.maxx) / 2, t.oy + (b.miny + b.maxy) / 2), z1 = g + b.h, G = b.gate, open = G ? (x: number, y: number) => opened(b, x, y) : (x: number, y: number) => es.length > 0 && (this.paved(x, y, g - 2, z1, GAP, undefined, 1) || bends.some(q => (q[0] - x) ** 2 + (q[1] - y) ** 2 < q[2]));
-    const wall = (ax: number, ay: number, bx: number, by: number, joined: number) => { const l = Math.hypot(bx - ax, by - ay); if (l < .02) return; const zg = Math.min(w.terrain(ax, ay), w.terrain(bx, by)); row((ax + bx) / 2, (ay + by) / 2, (bx - ax) / l, (by - ay) / l, l / 2, .06, zg + (b.mh || -1), Math.max(zg, g) + b.h, Solid.HOUSE, joined); };
+    const w = this.w, g = base ?? w.terrain(t.ox + (b.minx + b.maxx) / 2, t.oy + (b.miny + b.maxy) / 2), z1 = g + b.h, G = b.gate, open = G ? (x: number, y: number) => opened(b, x, y) : (x: number, y: number) => es.length > 0 && (this.paved(x, y, g - 2, z1, GAP, undefined, 1) || bends.some(q => (q[0] - x) ** 2 + (q[1] - y) ** 2 < q[2]));
+    const wall = (ax: number, ay: number, bx: number, by: number, joined: number) => { const l = Math.hypot(bx - ax, by - ay); if (l < .02) return; const zg = base ?? Math.min(w.terrain(ax, ay), w.terrain(bx, by)); row((ax + bx) / 2, (ay + by) / 2, (bx - ax) / l, (by - ay) / l, l / 2, .06, zg + (b.mh || -1), Math.max(zg, g) + b.h, base === undefined ? Solid.HOUSE : Solid.MODEL, joined); };
     for (const r of b.rings) for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) {
       const ax = r[j] + t.ox, ay = r[j + 1] + t.oy, bx = r[i] + t.ox, by = r[i + 1] + t.oy; if (Math.max(ax, bx) < x0 || Math.min(ax, bx) > x1 || Math.max(ay, by) < y0 || Math.min(ay, by) > y1) continue; if (!es.length) { wall(ax, ay, bx, by, 3); continue; }
       // Of a long wall only the part in this cell is looked at.
@@ -137,6 +149,7 @@ export class Solids {
 
   /** Does a point of a car lie inside a house, outside of the road that goes through it? */
   inside(x: number, y: number, z: number): boolean {
+    if (this.marks) for (const { b, x: mx, y: my, base, low } of this.marks.at(x, y)) { if (!low || x < b.minx || x > b.maxx || y < b.miny || y > b.maxy || !inRings(b.rings, x, y)) continue; const g = base ?? this.w.terrain(mx, my); if (z < g + b.h - .3 && z > g - 2 && !this.paved(x, y, g - 2, g + b.h, GAP, undefined, 1) && !this.bends(this.w.edgesNear(x, y)).some(q => (q[0] - x) ** 2 + (q[1] - y) ** 2 < q[2])) return true; }
     for (const { t, b } of this.w.buildingsNear(x, y)) { const X = x - t.ox, Y = y - t.oy; if (b.mh > 2 || X < b.minx || X > b.maxx || Y < b.miny || Y > b.maxy || !inRings(b.rings, X, Y)) continue; const g = this.w.terrain(x, y); if (z > g + b.h - .3 || z < g - 2) continue; if (b.gate ? !opened(b, x, y) : !this.paved(x, y, g - 2, g + b.h, GAP, undefined, 1) && !this.bends(this.w.edgesNear(x, y)).some(q => (q[0] - x) ** 2 + (q[1] - y) ** 2 < q[2])) return true; } return false;
   }
   /** Is a point in the air inside a solid, with a margin? For the camera. */

@@ -4,11 +4,11 @@ import type { Edge, Tile } from './types';
 import { boxHit, inside } from './vehicle';
 
 /** Everything that stands still beside the road. The tile worker lays it out (src/render/streetLayout.ts), this file answers questions about it. */
-export const enum Item { DATE_PALM, WASHINGTONIA, GHAF, NEEM, BOUGAINVILLEA, HEDGE, SHRUB, FLOWERS, BIN, BENCH, FEEDER, BOLLARD, METER, CONE, BARRIER, PLANTER, AC, TANK, DISH, NAME_SIGN, AWNING, CHILLER, PACK, SPLIT, PANEL_TANK, DRUMS, LIFT, SKYLIGHT, LAUNDRY, VENTS, WALL_AC, WALL_LAMP, SHOP_BOARD, POTS, AWN_ROLL, AWN_DOME, PIPES, SCRUB, DRY_GRASS, COUNT }
+export const enum Item { DATE_PALM, WASHINGTONIA, GHAF, NEEM, BOUGAINVILLEA, HEDGE, SHRUB, FLOWERS, BIN, BENCH, FEEDER, BOLLARD, METER, CONE, BARRIER, PLANTER, AC, TANK, DISH, NAME_SIGN, AWNING, CHILLER, PACK, SPLIT, PANEL_TANK, DRUMS, LIFT, SKYLIGHT, LAUNDRY, VENTS, WALL_AC, WALL_LAMP, SHOP_BOARD, POTS, AWN_ROLL, AWN_DOME, PIPES, SHOP_LIGHT, SCRUB, DRY_GRASS, COUNT }
 /** Stands on a roof. */ export const onRoof = (k: number) => k >= Item.AC && k <= Item.DISH || k >= Item.CHILLER && k <= Item.VENTS;
-/** Hangs on a wall. */ export const onWall = (k: number) => k === Item.AWNING || k === Item.WALL_AC || k === Item.WALL_LAMP || k >= Item.AWN_ROLL && k <= Item.PIPES; /** Cloth over a shop. */ export const isAwning = (k: number) => k === Item.AWNING || k === Item.AWN_ROLL || k === Item.AWN_DOME;
+/** Hangs on a wall. */ export const onWall = (k: number) => k === Item.AWNING || k === Item.WALL_AC || k === Item.WALL_LAMP || k >= Item.AWN_ROLL && k <= Item.SHOP_LIGHT; /** Cloth over a shop. */ export const isAwning = (k: number) => k === Item.AWNING || k === Item.AWN_ROLL || k === Item.AWN_DOME;
 /** Radius in metres that a car can hit, 0 when it only brushes leaves or when the thing is on a roof. */
-export const SOLID: readonly number[] = [.32, .26, .2, .22, 0, 0, 0, 0, .28, .4, .45, .1, .16, 0, .4, .5, 0, 0, 0, .06, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, .25, .25, 0, 0, 0, 0, 0];
+export const SOLID: readonly number[] = [.32, .26, .2, .22, 0, 0, 0, 0, .28, .4, .45, .1, .16, 0, .4, .5, 0, 0, 0, .06, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, .25, .25, 0, 0, 0, 0, 0, 0];
 /** What parks beside a road, in the order of the mixes in streetLayout.ts. */
 export const CAR_KINDS: readonly Kind[] = ['sedan', 'suv', 'hatch', 'pickup', 'van', 'taxi'];
 /** A model of that kind that is no longer than max metres. The same seed gives the same model. */

@@ -1,5 +1,44 @@
 # Changelog
 
+## 0.4.0, 27 December 2026
+
+**Play**
+
+- You steer over the dunes yourself on the desert safari: behind Saif over two crests, to a photo stop at sunset. You can ride with him instead.
+- Look around while you drive: drag with the mouse or a finger, up to the top of the Burj Khalifa. The right stick of a gamepad does the same. The view goes back behind the car when you drive on.
+- Zoom from a close view to the whole district: mouse wheel, two fingers on a phone, the plus and minus buttons or keys.
+- A goal on the map of Explore Dubai shows the way there with direction signs and voice. Before, it moved the car there at once. "Jump there" is a button of its own.
+
+**Cars**
+
+- S-Class, MINI, 911, Mustang, Model Y and the learner car have new bodies and garage pictures.
+
+**City**
+
+- Each street lamp lights its own piece of road. Sheikh Zayed Road and the other motorways have stronger lamps and an even light.
+- Head lamps throw a beam on the road. Shops light the pavement in front of them.
+- Signal posts, metro columns, sign posts, bus shelters and landmark models stop the car. A test drives all 20 missions through them.
+- The wheel tracks have no white stripes against a low sun. Dark paint keeps its colour in the sun.
+
+**Speed**
+
+- The page answers while the city loads. The longest freeze in our test fell from 6.5 to 1.6 seconds or less. We measured this without a graphics card.
+- A slow device builds more of the city per picture while it loads, and it gets no new hidden picture before the last one is finished.
+
+**Repairs**
+
+- No material needs more than 16 textures. Apple devices and many phones draw no more than that. A test checks it for each material of the city.
+- The camera behind the car no longer ends up inside the car in courtyards and passages, for example in Dubai Marina.
+- The first note of a drive waits until the street is on the screen. On a slow device it was gone before.
+- After it backs up for another car, the self-driving car stops and no longer rolls into it.
+
+**Also new since the first entry of 0.3.0, live before this version**
+
+- Navigation speaks whole sentences with recorded clips and 380 street names, in three languages.
+- 24 street people walk on the pavement, cross at crossings and go around posts.
+- Walls, rails and houses no longer stand in lanes. 28 places are still open.
+- Corolla, Civic and Sunny have new bodies. Play now is there at once, while the city loads behind it.
+
 ## 0.3.0, 27 December 2026
 
 **Play**

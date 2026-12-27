@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { AR, EN, HEAD_H, LARGE, PAD, ROW, SHIELD, TAB_H, planApproach, refWidth, thin, wayAr, type Arrow, type Guide, type Names, type Panel, type Ref, type Spot, type Theme } from '../core/guideSigns';
 import type { SignBoard } from '../core/types';
 import { env } from './materials';
+import { guidePosts } from '../core/standing';
 import type { Scene3 } from './scene';
 
 /** Text, border and ground of a board. Blue for the E routes, green for the D routes, white for local streets, brown for sights. */
@@ -107,7 +108,7 @@ export class Gantries {
     if (this.work) {
       const all = !this.plans.length; while (this.work.length && (all || performance.now() - t0 < slice)) this.next.push(...planApproach(w, this.work.pop()!, this.names(), this.avoid())); this.stats.plan = Math.max(this.stats.plan * .98, performance.now() - t0);
       if (!this.work.length) {
-        this.work = null; const old = new Set(this.plans.map(g => g.key)); this.plans = thin(this.next); this.sx = 1e9;
+        this.work = null; const old = new Set(this.plans.map(g => g.key)); this.plans = thin(this.next); w.standing.set('guides', guidePosts(this.plans)); this.sx = 1e9;
         // An advance board whose exit was not loaded yet must not pop up in front of the car.
         if (!all) for (const g of this.plans) if (g.dist && !old.has(g.key) && Math.hypot(g.x - x, g.y - y) < 280) this.held.add(g.key);
       }

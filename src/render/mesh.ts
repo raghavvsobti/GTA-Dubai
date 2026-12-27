@@ -1,4 +1,5 @@
 import earcut from 'earcut';
+import { GROUND_DROP } from '../core/ground';
 import { EF, type Edge, type Fine, type Tile, type Building } from '../core/types';
 import { laneCentre, terrainAt } from '../core/world';
 import { duneAt, roughAt } from '../core/dunes';
@@ -15,7 +16,7 @@ export interface TileMeshes { ground: Geo | null; water: Geo | null; road: Geo |
 /** Balconies of one 250 m cell as instances: matrix, colour, railing type. */
 export interface Balconies { x: number; y: number; z: number; r: number; m: Float32Array; c: Float32Array; t: Float32Array }
 
-const GROUND_DROP = .12, KERB = .15;
+const KERB = .15;
 
 class Builder {
   p: number[] = []; n: number[] = []; i: number[] = []; a: Record<string, number[]> = {};
@@ -108,11 +109,24 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
   for (const e of [...t.edges, ...beside]) { const s = new Set<number>(); for (let i = 1; i < e.x.length; i++) for (let a = Math.floor((Math.min(e.x[i], e.x[i - 1]) - t.ox - e.hw) / 50); a <= Math.floor((Math.max(e.x[i], e.x[i - 1]) - t.ox + e.hw) / 50); a++) for (let b = Math.floor((Math.min(e.y[i], e.y[i - 1]) - t.oy - e.hw) / 50); b <= Math.floor((Math.max(e.y[i], e.y[i - 1]) - t.oy + e.hw) / 50); b++) s.add(a * 100 + b); for (const k of s) (edgeCells.get(k) ?? edgeCells.set(k, []).get(k)!).push(e); }
 
   const ends = lampEnds(t);
+  /*
+   * Where the own asphalt of a piece begins, for the road shader, as a negative number at an end without a junction of its own (trim 0).
+   * A motorway piece that ends among streets: so far from the end it lies over them and takes their asphalt, its dark asphalt begins straight across the lane.
+   * A street that meets the next piece of the same road at an angle: so far from the end the two lie over each other, a relaid surface begins after that.
+   */
+  const meet = new Map<number, Edge[]>(); for (const e of t.edges) for (const n of e.a === e.b ? [e.a] : [e.a, e.b]) { const l = meet.get(n); if (l) l.push(e); else meet.set(n, [e]); }
+  const away = (e: Edge, end: number) => { const m = e.x.length - 1, i = end ? m : 0, j = end ? Math.max(0, m - 2) : Math.min(2, m), x = e.x[j] - e.x[i], y = e.y[j] - e.y[i], l = Math.hypot(x, y) || 1; return [x / l, y / l]; };
+  const relaid = (e: Edge) => (e.id % 97) * .37 % 1 < .34; // as the shader reads it
+  const begins = (e: Edge, end: number, trim: number) => { if (trim) return trim; const n = end ? e.b : e.a, d = away(e, end); let need = 0;
+    for (const f of meet.get(n) ?? []) { if (f === e) continue; const q = away(f, f.a === n ? 0 : 1), s = Math.abs(d[0] * q[1] - d[1] * q[0]), co = d[0] * q[0] + d[1] * q[1];
+      if (e.cls < 2) { if (f.cls >= 2) need = Math.max(need, s < .42 ? 1 : f.hw / s + 2); } else if (f.cls >= 2 && co < -.5 && s > .02 && relaid(e) && !relaid(f)) need = Math.max(need, e.hw * s / -co + .15); }
+    return -Math.min(need, e.cls < 2 ? 40 : 3, e.len * .4); };
   for (const e of t.edges) {
     const st = stations(e, t, 14), under = new Set<Station>(), W = e.hw, base = road.count, unp = e.flags & EF.UNPAVED ? 1 : 0;
     // Lower classes sit a hair lower so a main road covers a side road at the junction.
     const lift = .03 - e.cls * .003 - (e.flags & EF.LINK ? .002 : 0);
-    const [la, lb] = ends(e), lit = lampKind(e) < 2 ? (e.id * 7 % 20) + 6 + 32 * la + 128 * lb : -1; /* place of the first lamp and the light at both ends */
+    const tA = begins(e, 0, e.trimA), tB = begins(e, 1, e.trimB);
+    const [la, lb] = ends(e), lit = lampKind(e) < 2 ? (e.id * 7 % 20) + 6 + 32 * la + 128 * lb + (e.cls <= 4 ? 512 : 0) : -1; /* place of the first lamp, the light at both ends, and 38 m from lamp to lamp instead of 42 as in pipeline/05_build_tiles.py */
     const zAt = (q: Station, lat: number) => { const c = terrainAt(t, q.x, q.y), w = Math.min(1, Math.abs(q.o) / .5), x = q.x + q.ty * lat, y = q.y - q.tx * lat; return (w >= 1 ? c : c * w + terrainAt(t, x, y) * (1 - w)) + q.o + lift; };
     const paint = paints(e) ? 1 : 0, flags = (e.flags & EF.ONEWAY ? 1 : 0) + (paint ? 2 : 0) + (unp ? 4 : 0) + (e.cls <= 1 ? 8 : 0) + (sigEdge.has(e.id + '_1') ? 16 : 0) + (sigEdge.has(e.id + '_-1') ? 32 : 0) + (e.flags & EF.TUNNEL ? 64 : 0) + (e.cls >= 8 ? 128 : 0) + besides(e, st), /* closes the seam to the next tube */ seam = Math.floor(flags / 256) % 2 ? .8 : 0;
     // Pieces of a motorway reach under each other at a joint, where their ends are not quite parallel.
@@ -122,7 +136,7 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
     const hem = new Map<Station, number[]>(), lanes = (e.lf + e.lb) * e.lw / 2; for (const q of st) hem.set(q, paint ? [clearOf(e, q, .12 - lanes), clearOf(e, q, lanes + grown(e, q.s) - .12)] : [3, 3]);
     for (const q of st) for (const [lat, H] of open ? [[-W, W], [0, W], [0, W + grown(e, q.s)], [W + grown(e, q.s), W + grown(e, q.s)]] : [[-W, W], [W + seam, W + seam]]) {
       const L = lat * q.k + Math.sign(lat) * .05; // The overlap closes hairlines between neighbours.
-      road.v(q.x + q.ty * L, zAt(q, L) - (under.has(q) ? .008 : 0), -(q.y - q.tx * L), 0, 1, 0, { aRoad: [lat, q.s, e.len, H], aLane: [e.lf, e.lb, e.lw, flags], aMisc: [e.trimA, e.trimB, lit, e.id % 97], aHem: hem.get(q)! });
+      road.v(q.x + q.ty * L, zAt(q, L) - (under.has(q) ? .008 : 0), -(q.y - q.tx * L), 0, 1, 0, { aRoad: [lat, q.s, e.len, H], aLane: [e.lf, e.lb, e.lw, flags], aMisc: [tA, tB, lit, e.id % 97], aHem: hem.get(q)! });
     }
     for (let i = 0; i < st.length - 1; i++) for (let c = 0; c < cols; c += 2) { const a = base + i * cols + c; road.quad(a, a + 1, a + cols + 1, a + cols); }
     if (e.o.some(v => Math.abs(v) > .3) || e.flags & EF.TUNNEL) structure(e, st, W, zAt);
@@ -264,7 +278,9 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
       for (let i = 0; i < r.length; i += 2) { let a = i, c = (i + 2) % r.length; if (!ccw) [a, c] = [c, a];
         const x0 = r[a], y0 = r[a + 1], x1 = r[c], y1 = r[c + 1]; for (const [u, w] of lanes.free(x0, y0, x1, y1)) face(x0 + (x1 - x0) * u, y0 + (y1 - y0) * u, x0 + (x1 - x0) * w, y0 + (y1 - y0) * w, lift); } }
   };
-  const face = (x0: number, y0: number, x1: number, y1: number, lift: number) => { const d = norm(x1 - x0, y1 - y0), z0 = H.at(x0, y0), z1 = H.at(x1, y1), v = walk.count, at = { aKind: [3] }; walk.v(x0, z0 - .1, -y0, d[1], 0, d[0], at); walk.v(x1, z1 - .1, -y1, d[1], 0, d[0], at); walk.v(x1, z1 + lift, -y1, d[1], 0, d[0], at); walk.v(x0, z0 + lift, -y0, d[1], 0, d[0], at); walk.quad(v, v + 1, v + 2, v + 3); };
+  const face = (x0: number, y0: number, x1: number, y1: number, lift: number) => { const d = norm(x1 - x0, y1 - y0), z0 = H.at(x0, y0), z1 = H.at(x1, y1), v = walk.count, at = { aKind: [3] }; walk.v(x0, z0 - .1, -y0, d[1], 0, d[0], at); walk.v(x1, z1 - .1, -y1, d[1], 0, d[0], at); walk.v(x1, z1 + lift, -y1, d[1], 0, d[0], at); walk.v(x0, z0 + lift, -y0, d[1], 0, d[0], at); walk.quad(v, v + 1, v + 2, v + 3);
+    // A row of darker stones on top, so that two floors never meet in a bare line.
+    const n = [-d[1] * .17, d[0] * .17], top = { aKind: [6] }, w = walk.count; walk.v(x0, z0 + lift + .012, -y0, 0, 1, 0, top); walk.v(x1, z1 + lift + .012, -y1, 0, 1, 0, top); walk.v(x1 + n[0], z1 + lift + .012, -y1 - n[1], 0, 1, 0, top); walk.v(x0 + n[0], z0 + lift + .012, -y0 - n[1], 0, 1, 0, top); walk.quad(w, w + 1, w + 2, w + 3); };
   for (const f of t.fillets) slab(f, 2, .012, false);
   /** Paving laid on the ground of one outline, in cells that follow the terrain. */
   const stone = (r: Float32Array) => {

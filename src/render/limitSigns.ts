@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { apart, LIMITS, limitSteps, MIN_SIZE, MINS, Mount, type LimitSign } from '../core/limitSigns';
+import { limitPosts } from '../core/standing';
 import type { Tile } from '../core/types';
 import { env } from './materials';
 import type { Scene3 } from './scene';
@@ -38,6 +39,7 @@ export class LimitSigns {
     const j = this.job; let r; do r = j.g.next(); while (!r.done && performance.now() - t0 < limit); this.stats.slice = Math.max(this.stats.slice, performance.now() - t0); if (!r.done) return;
     this.job = null; if (this.s.world.tiles.get(j.t.key) !== j.t) return; this.kept.set(j.t.key, { t: j.t, sig: j.sig, raw: r.value, own: r.value }); this.dirty = true;
     for (const k of this.kept.values()) if (Math.abs(k.t.tx - j.t.tx) < 2 && Math.abs(k.t.ty - j.t.ty) < 2) k.own = apart(k.raw, [...this.kept.values()].filter(q => q !== k && Math.abs(q.t.tx - k.t.tx) < 2 && Math.abs(q.t.ty - k.t.ty) < 2).flatMap(q => q.raw));
+    this.s.world.standing.set('limits', limitPosts([...this.kept.values()].flatMap(q => q.own)));
   }
   private fill(x: number, y: number) {
     const t0 = performance.now(), s = this.s, R = this.reach, [A, B, C] = this.a.map(a => a.array as Float32Array); this.dirty = false; this.look = true; this.px = x; this.py = y; this.ox = s.ox; this.oy = s.oy; let n = 0; const list: [number, LimitSign][] = [];

@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'vitest';
+import { signalPost } from '../src/core/signals';
 import { SOLID_N, Solid } from '../src/core/solids';
 import { tapers } from '../src/core/tapers';
+import { LAMP_UP } from '../src/core/tile';
 import type { Edge, Tile } from '../src/core/types';
 import { World } from '../src/core/world';
 import { blocked } from './sweep';
@@ -17,7 +19,7 @@ const kerb = (w: World, q: { x: number; y: number; z: number }, lo = -99, hi = 9
 describe('lamps, palms and bus shelters', () => {
   test.each(TILES)('stand beside the roads of tile %s, not on them, and the solid ones stand where they are drawn', async k => {
     const { w, t } = await around(k); expect(t.lamps.length).toBeGreaterThan(50); let near = 0;
-    for (const l of t.lamps) { const q = drawn(w, t, l); if (kerb(w, q).m < 5) near++; expect(kerb(w, q, -4.5, l.k ? 6 : 10).m, `lamp at ${q.x.toFixed(1)}, ${q.y.toFixed(1)}`).toBeGreaterThan(0); }
+    for (const l of t.lamps) { const q = drawn(w, t, l); if (kerb(w, q).m < 5) near++; expect(kerb(w, q, -4.5, LAMP_UP[l.k]).m, `lamp at ${q.x.toFixed(1)}, ${q.y.toFixed(1)}`).toBeGreaterThan(0); }
     expect(near / t.lamps.length, 'lamps beside a road').toBeGreaterThanOrEqual(.9);
     for (const p of t.palms) { const q = drawn(w, t, p); expect(kerb(w, q, -4.5, 8).m, `palm at ${q.x.toFixed(1)}, ${q.y.toFixed(1)}`).toBeGreaterThan(0); }
     for (const b of t.bus) { const q = drawn(w, t, b); expect(kerb(w, q, -4.5, 3).m, `shelter at ${q.x.toFixed(1)}, ${q.y.toFixed(1)}`).toBeGreaterThan(1.3); }
@@ -28,6 +30,9 @@ describe('lamps, palms and bus shelters', () => {
   }, 120e3);
   test('the lamp in the U-turn near Media City stands clear of the bumper of a car that swings round', async () => {
     const { w } = await around('-10_-14'), e = w.edges.get(117206)!; let n = 0; for (const t of w.tiles.values()) for (const l of t.lamps) { const q = drawn(w, t, l), p = w.project(e, q.x, q.y); if (p.over > .3 || p.s > 12 || Math.abs(p.lat) > 9) continue; n++; expect(Math.abs(p.lat) - e.hw).toBeGreaterThan(1.9); } expect(n).toBeGreaterThan(0);
+  }, 60e3);
+  test('signal posts stand beside the roads and do not reach through a bridge', async () => {
+    let n = 0; const bad: string[] = []; for (const k of ['-1_-1', '-5_-8', '0_0']) { const { w, t } = await around(k); for (const c of t.signals) for (const a of c.ap) { const e = w.edges.get(a.edge); if (!e) continue; const p = signalPost(w, e, a.dir, a.s); n++; const m = kerb(w, p, -3, 7).m; if (m < 0) bad.push(`${k} road ${e.id} at ${p.x.toFixed(0)}, ${p.y.toFixed(0)}: ${m.toFixed(1)}`); } } expect(n).toBeGreaterThan(15); expect(bad).toEqual([]);
   }, 60e3);
   test('shelters stand along the road with their back to it turned away', async () => {
     let near = 0, by = 0, along = 0, n = 0; for (const k of TILES) { const { w, t } = await around(k); for (const b of t.bus) { const q = drawn(w, t, b), r = kerb(w, q); n++; /* the map has some of them at the back of a wide pavement, up to 13 m */ if (r.m < 10) near++; if (r.m > 5) continue; by++; const c = Math.cos(b.h - r.h); /* the glass wall, measured from the same road */ const wall = w.project(r.by!, q.x + Math.sin(b.h) * .9, q.y - Math.cos(b.h) * .9); if (Math.abs(c) > .9 && Math.abs(wall.lat) - r.by!.hw > r.m) along++; } }
