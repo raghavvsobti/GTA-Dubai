@@ -21,12 +21,14 @@ export function fromLook(l: Look): Person {
   const c = CLOTH[l.colour] ?? CLOTH[1], wear = BODIES[l.body][l.outfit] ?? BODIES[l.body][0], wrap = l.hair === 5;
   return P(l.body, HEADS[l.body][l.hair] ?? HEADS[l.body][1], wear, { skin: SKIN[l.skin] ?? SKIN[3], hair: wrap ? null : HAIR[l.hairColour] ?? HAIR[0], glasses: l.glasses, beard: l.body === 'a' ? [0, .5, .95][l.beard] : 0, dye: { top: c, ...(l.outfit === 0 && l.body === 'a' ? { bottom: l.colour === 2 ? 0x8d8577 : 0x2b3140 } : {}) } });
 }
+/** Millimetres that glasses move forward on a face, so that the rims stand clear of cheeks and brows. */
+export const SPECS: Record<string, number> = { business_f01: 12, business_f04: 8, business_m05: 12, business_m06: 16, construction_m03: 10, construction_m08: 12, f_a03: 7, f_a05: 8, f_a06: 11, f_a07: 9, f_a08: 9, f_a10: 10, f_a15: 12, f_party_02: 8, guest_msheikh: 22, m_a02: 12, m_a03: 14, m_a04: 15, m_a06: 9, m_a07: 13, m_a08: 20, m_a09: 6, m_a10: 8, m_a12: 10, m_a15: 16, m_a17: 11, m_a19: 22, m_a21: 13, medical_f01: 4, medical_f02: 8, medical_m01: 11, wood_m01: 11 };
 /** Deep black with a soft shine. */
 const ABAYA: Partial<Person> = { satin: true, dye: { top: 0x121216, bottom: 0x121216 } };
 /** The people with a name. */
 export const NAMED: Record<Exclude<Who, 'hero' | 'system'>, () => Person> = {
   friend: () => P('a', 'm_a17', 'wood_m01', { tall: 1.01, smile: .85 }),
-  hr: () => P('b', 'f_a08', 'business_f03', { dye: { top: 0xd6c4a6, bottom: 0xece4d6, inner: 0xf2efe8 }, tall: 1.01, smile: .85 }),
+  hr: () => P('b', 'business_f04', 'business_f03', { dye: { top: 0xd6c4a6, bottom: 0xece4d6, inner: 0xf2efe8 }, tall: 1.01, smile: .85 }),
   agent: () => P('a', 'm_a07', 'm_a07', { tall: 1.03 }),
   instructor: () => P('b', 'f_a06', 'f_a06', { glasses: true, dye: { top: 0x1c5a60, bottom: 0x23282c }, tall: 1.01 }),
   examiner: () => P('a', 'business_m05', 'business_m06', { skin: 0xa9744e, dye: { top: 0xcfd9dc, bottom: 0x1d2836 }, tall: .99 }),
