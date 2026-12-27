@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.4.0, 27 December 2026
+
+**Play**
+
+- You steer over the dunes yourself on the desert safari: behind Saif over two crests, to a photo stop at sunset. You can ride with him instead.
+
+**Cars**
+
+- S-Class, MINI, 911, Mustang, Model Y and the learner car have new bodies and garage pictures.
+
+**City**
+
+- Each street lamp lights its own piece of road. Sheikh Zayed Road and the other motorways have stronger lamps and an even light.
+- Head lamps throw a beam on the road. Shops light the pavement in front of them.
+- Signal posts, metro columns, sign posts, bus shelters and landmark models stop the car. A test drives all 20 missions through them.
+- The wheel tracks have no white stripes against a low sun. Dark paint keeps its colour in the sun.
+
+**Speed**
+
+- The page answers while the city loads. The longest freeze in our test fell from 6.5 to 1.6 seconds or less. We measured this without a graphics card.
+- A slow device builds more of the city per picture while it loads.
+
+**Repairs**
+
+- No material needs more than 16 textures. Apple devices and many phones draw no more than that. A test checks it for each material of the city.
+- After it backs up for another car, the self-driving car stops and no longer rolls into it.
+
+**Also new since the first entry of 0.3.0, live before this version**
+
+- Navigation speaks whole sentences with recorded clips and 380 street names, in three languages.
+- 24 street people walk on the pavement, cross at crossings and go around posts.
+- Walls, rails and houses no longer stand in lanes. 28 places are still open.
+- Corolla, Civic and Sunny have new bodies. Play now is there at once, while the city loads behind it.
+
 ## 0.3.0, 27 December 2026
 
 **Play**
