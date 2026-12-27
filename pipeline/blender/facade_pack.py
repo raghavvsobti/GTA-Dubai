@@ -22,6 +22,7 @@ def main():
         f = os.path.join(src, n + '.npy')
         if not os.path.exists(f): print('missing', n); continue
         a = fit(np.load(f).astype(np.float32), 1024, 512); rgb = np.clip(a[..., :3], 0, None); m = np.median(rgb.mean(2)); k = np.clip(.26 / max(m, .01), .55, 2.6); rgb = rgb * k; rgb = np.where(rgb > .7, .7 + .3 * (1 - np.exp(-(rgb - .7) / .3)), rgb)  # every room gets a like brightness, lamps keep some shape
+        d = a[..., 3]; a[..., 3] = np.minimum(ndimage.grey_opening(d, size=(5, 15)), ndimage.grey_opening(d, size=(13, 5)))  # gaps of a few centimetres between thin things are filled, or their edges break into teeth at a flat angle
         q = np.concatenate([np.sqrt(np.clip(rgb, 0, 1)), a[..., 3:]], 2); x, y = i % 4 * 1024, i % 32 // 4 * 512; L[i // 32][y:y + 512, x:x + 1024] = np.round(np.clip(q, 0, 1) * 255)
     for i, l in enumerate(L): Image.fromarray(l).save(os.path.join(out, f'rooms_{i}.png'), compress_level=1)
     L = [np.full((N, N, 4), 128, np.uint8) for _ in range(2)]

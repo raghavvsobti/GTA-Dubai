@@ -557,7 +557,7 @@ def office4(m):
 def hotel(m): m.shell(0xd8cab2, 0x7a6450, D=4.4, warm=2, lamp='cove', back=0x8a6a4c); m.bed(-.6, 2.9, 1.8, 0, 0xf6f3ec, 0x24405a, 0x5a3e28); [m.lathe(-.6 + s * 1.3, 3.8, .75, [(.13, 0), (.09, .2)], (1, .8, .55), 12, light=.9) for s in (-1, 1)]; m.sofa(2.1, 2.2, .9, -90, 0x5a6a62, 0xd9a14a); m.poster(-.6, 4.37, 1.5, 1.6, .7, kind='dune', frame=0xc9a14a); drapes(m, 0xc8b490, (-2.9, -1.9), (1.8, 2.9))
 def lobby(m):
     m.shell(0xe6dccb, 0xd9cfbe, D=5., warm=2, lamp='cove', back=0x8a6a48, tile=.9); m.counter(0, 4., 2.6, .7, 1.1, col=0x5a3e28, panel=0x8a6a48); [m.box(-2.6 + i * .52, 4.95, 0, .3, .06, H, 0xa8835a, .4) for i in range(11)]; m.sofa(-1.9, 2., 1.7, 90, 0x8a7a68, 0xc8553a); m.sofa(1.9, 2., 1.7, -90, 0x8a7a68, 0xc8553a); m.table(0, 2., 1., 1., .4, round_=True, chairs=0, set_=False); m.plant(-2.4, 3.8, 1.9); m.plant(2.4, 3.8, 1.9)
-    for i in range(16): a = i * pi / 8; m.lathe(.45 * math.cos(a), 2.2 + .45 * math.sin(a), 2.1 + .1 * (i % 3), [(.03, 0), (.04, .1), (.02, .3)], (1, .85, .62), 8, light=1.2)
+    # No hanging lamps here: one depth picture has no sides, so at a flat angle their edges break into teeth.
 
 
 def cell(i):
