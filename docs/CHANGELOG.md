@@ -5,6 +5,7 @@
 **Walk**
 
 - You get out of the car in Explore Dubai, walk, run and look around. Keyboard, touch and gamepad work. Cars brake for you.
+- A place chosen on the first screen of Explore Dubai is the goal now: the drive starts where you are and shows the way. "Jump there" starts it at the place.
 - "Bring my car" fetches the car when you are far away from it. Places tell you their name and a sentence, and you take their photo on foot.
 
 **Crash**

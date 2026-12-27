@@ -28,6 +28,11 @@ export function leavesMap(has: (key: string) => boolean, x: number, y: number, h
 export const ROLL = 24;
 export function roll(car: { vx: number; gear: number; spec: { gears: number[]; ev?: boolean } }, v = ROLL) { car.vx = v; car.gear = car.spec.ev ? 1 : Math.max(1, car.spec.gears.length - 1); }
 
+/** Where a drive to a goal begins: where the player is, or else the first known place that lies far enough away for a drive. */
+export function startFor<T extends { x: number; y: number }>(to: { x: number; y: number }, here: T, others: readonly T[], least = 900): T {
+  const far = (p: T) => Math.hypot(p.x - to.x, p.y - to.y) >= least; return far(here) ? here : others.find(far) ?? here;
+}
+
 /** May a drive start? Explore mode and the story open without a licence. Every other mode needs the full licence. */
 export const mayStart = (o: { mode: Mode; story?: boolean }, licensed: boolean) => licensed || !!o.story || o.mode === 'explore';
 

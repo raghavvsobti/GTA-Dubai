@@ -55,7 +55,7 @@ import { SAND, SAND_TRACK, SandRun, sandAt, sandStart } from './sandrun';
 import { LeadCar, SandTrail } from '../render/lead';
 import { Input } from './input';
 import { FOR_SALE, homeAgain, homeOf, homeView, housed, lifeOf, lived, mayGo, moveTo, newLife, payMonth, settled, wentOut, type LifeState, type Way } from './life';
-import { DESERT, EXPLORE, heard, leavesMap, mapOnly, mayStart, roll } from './explore';
+import { DESERT, EXPLORE, heard, leavesMap, mapOnly, mayStart, roll, startFor } from './explore';
 import { SideStop } from './story/stop';
 import { aim, album, fit, photoKey, photosIn, shows } from './photos';
 import { inside as inRing } from '../core/ground';
@@ -423,7 +423,7 @@ export class Game implements GameApi {
   }
   explorePick() { this.pickExplore = true; this.go('map'); }
   /** Explore Dubai: any place, any car, any hour, no rules and no rewards. Open from the first start. */
-  async explore({ to, route, ...o }: { at?: PlacePoint; to?: PlacePoint; route?: Route; car?: string; hour?: number; weather?: Weather } = {}) { this.pickExplore = false; const w = this.lastExplore = { ...this.lastExplore, ...o }; if (this.drive) this.finish(false, 'travel', true); await this.start({ mode: 'explore', from: w.at ?? this.lastExplore.at ?? P.burj, to, route, car: w.car, sky: { hour: w.hour ?? EXPLORE.hour, weather: w.weather ?? EXPLORE.weather, runs: true } }); /* at the desert the car stands on the sand behind the end of the road and looks at the dunes */ const d = this.drive, at = w.at; if (d && at && at.x === DESERT.x && at.y === DESERT.y) { const s = DESERT.start; d.car.place(s.x, s.y, s.h); this.cam.reset(); } }
+  async explore({ to, route, ...o }: { at?: PlacePoint; to?: PlacePoint; route?: Route; car?: string; hour?: number; weather?: Weather } = {}) { this.pickExplore = false; /* a goal without a start: the drive begins where the player is and shows the way */ const begin = to && !o.at ? startFor(to, this.drive ? this.here() : this.lastExplore.at ?? this.home(), [P.burj, P.karama]) : null; const w = this.lastExplore = { ...this.lastExplore, ...o }; if (this.drive) this.finish(false, 'travel', true); await this.start({ mode: 'explore', from: to && !o.at ? begin! : w.at ?? P.burj, to, route, car: w.car, sky: { hour: w.hour ?? EXPLORE.hour, weather: w.weather ?? EXPLORE.weather, runs: true } }); /* at the desert the car stands on the sand behind the end of the road and looks at the dunes */ const d = this.drive, at = w.at; if (d && at && !to && at.x === DESERT.x && at.y === DESERT.y) { const s = DESERT.start; d.car.place(s.x, s.y, s.h); this.cam.reset(); } }
   /** The practice yard of the driving institute, while a yard beat runs. */
   /** what the yard shift that just ended paid, for the result card */ private jobPay = 0; private yard: YardRun | null = null; private yardView: YardView | null = null; private kit: { remove(): void } | null = null;
   private yardEvents(d: Drive) {

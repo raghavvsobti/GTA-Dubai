@@ -158,7 +158,7 @@ export interface GameApi {
   setSky(sky: Fixed | null): void;
   startFree(at?: PlacePoint): Promise<void>;
   /** Explore Dubai: no rules, no score, no fines, no rewards. Open without a licence and without the story. What is left out stays as it was in the last call: place (first the Burj Khalifa), car (first your own or the first of the list), hour (first dusk) and weather (first clear). During a drive it is the fast travel. */
-  explore(o?: { at?: PlacePoint; car?: string; hour?: number; weather?: Weather }): Promise<void>;
+  explore(o?: { /** the car starts there */ at?: PlacePoint; /** the way there is shown, the car starts where the player is */ to?: PlacePoint; car?: string; hour?: number; weather?: Weather }): Promise<void>;
   /** Opens the map to choose the place of an Explore drive. The next start from the map is that drive. */
   explorePick(): void;
   /** The circuit of the map, null while the map has none. */ readonly circuit: Circuit | null;
