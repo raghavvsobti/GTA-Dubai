@@ -1,3 +1,4 @@
+import { reach } from './tile';
 import { layoutPortal } from './salik';
 import { CAR, ITEM, SOLID } from './parked';
 import { MODELS } from './models';
@@ -56,8 +57,8 @@ export class Solids {
     for (const e of es) { this.road(e, bends, at, row); const v = w.side.of(e); for (const m of v.masts) post(m.x, m.y, .22, m.z - 1, m.z + 6, Solid.POST); for (const c of v.columns) post(c.x, c.y, .75, c.g - 1, c.z, Solid.PIER); }
     w.parked.each('cars', cx, cy, R + 3, (t, d, o) => { const m = MODELS[d[o + 5]]; put(t.ox + d[o], t.oy + d[o + 1], d[o + 3], m.len, m.wid, d[o + 2], d[o + 2] + m.h, Solid.CAR); });
     w.parked.each('items', cx, cy, R + 1, (t, d, o) => { const s = SOLID[d[o + 5]]; if (s) post(t.ox + d[o], t.oy + d[o + 1], s * Math.min(1.3, d[o + 4]), d[o + 2] - .5, d[o + 2] + (d[o + 5] < 4 ? 4 : 1), d[o + 5] < 4 ? Solid.TREE : Solid.THING); });
-    for (let a = Math.floor((x0 - 1) / 1000); a <= Math.floor((x1 + 1) / 1000); a++) for (let b = Math.floor((y0 - 1) / 1000); b <= Math.floor((y1 + 1) / 1000); b++) {
-      const t = w.tiles.get(`${a}_${b}`); if (!t) continue; for (const l of t.street ? [t.lamps] : [t.lamps, t.palms]) for (const q of l) { const x = t.ox + q.x, y = t.oy + q.y; if (x > x0 && x < x1 && y > y0 && y < y1 && !(l === t.lamps && w.side.replaced(q, t.ox, t.oy))) { const z = w.terrain(x, y) + q.o; post(x, y, .12, z - .5, z + 6, l === t.lamps ? Solid.POST : Solid.TREE); } }
+    for (const t of w.tiles.values()) { /* a tile also holds the lamps of its roads that run on outside */ const B = reach(t); if (B[0] > x1 || B[2] < x0 || B[1] > y1 || B[3] < y0) continue;
+      for (const l of t.street ? [t.lamps] : [t.lamps, t.palms]) for (const q of l) { const x = t.ox + q.x, y = t.oy + q.y; if (x > x0 && x < x1 && y > y0 && y < y1 && !(l === t.lamps && w.side.replaced(q, t.ox, t.oy))) { const z = w.terrain(x, y) + q.o; post(x, y, .12, z - .5, z + 6, l === t.lamps ? Solid.POST : Solid.TREE); } }
     }
     for (const q of w.side.graph?.gantries ?? []) if (Math.abs(q.x - cx) < R + 40 && Math.abs(q.y - cy) < R + 40) for (const l of layoutPortal(w, q)?.legs ?? []) if (!l.deck) post(q.x + Math.sin(q.h) * l.lat, q.y - Math.cos(q.h) * l.lat, .4, l.z - 1, l.z + 6, Solid.POST);
     for (const f of this.more) f(x0, y0, x1, y1, put);

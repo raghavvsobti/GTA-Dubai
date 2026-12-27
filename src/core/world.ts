@@ -2,6 +2,7 @@ import { coarseAt, fineAt } from './dunes';
 import { Parked } from './parked';
 import { halfAt } from './tapers';
 import { Roadside } from './roadside';
+import { clearNext } from './tile';
 import { Solids } from './solids';
 import { EF, type Edge, type LanePos, type Tile, type Dir, type Building } from './types';
 
@@ -34,7 +35,7 @@ export class World {
           const k = ck(i, j); (this.bcells.get(k) ?? this.bcells.set(k, []).get(k)!).push({ t, b });
         }
     }
-    this.parked.add(t); this.side.touch(t.ox, t.oy);
+    clearNext(this.tiles.values(), t); this.parked.add(t); this.side.touch(t.ox, t.oy);
   }
 
   remove(key: string) {

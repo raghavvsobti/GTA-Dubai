@@ -56,7 +56,7 @@ function* site(w: World, t: Tile): Generator<void, void, void> {
   yield; const own = new Map(t.edges.map(e => [e.id, e])), on = (id: number, dir: Dir, m: number, lat: number, r: number) => { const e = own.get(id); if (e) { const p = w.at(e, dir, m, lat); dot(p.x, p.y, r); } };
   for (const c of t.signals) for (const a of c.ap) on(a.edge, a.dir, a.s, (own.get(a.edge)?.hw ?? 0) + .9, APART);
   for (const q of t.stops) { const e = own.get(q.edge); if (e) on(q.edge, q.dir, q.dir === 1 ? q.s : e.len - q.s, e.hw + .9, APART); }
-  for (const q of t.posts ?? []) dot(q.x, q.y, APART); for (const b of t.bus) dot(b.x, b.y, 4); for (const l of t.lamps) dot(l.x, l.y, 1.2);
+  for (const q of t.posts ?? []) dot(q.x, q.y, APART); for (const b of t.bus) dot(t.ox + b.x, t.oy + b.y, 4); for (const l of t.lamps) dot(t.ox + l.x, t.oy + l.y, 1.2);
   // Where src/core/guideSigns.ts puts the posts of the direction boards at a junction.
   for (const b of t.signs) { const e = own.get(b.from); if (!e || e.cls > 7) continue; const d: Dir = e.b === b.node ? 1 : -1; for (const back of e.cls < 2 ? [30, 62] : [24, 32, 38]) if (e.len > back) for (const l of [e.hw + .9, -e.hw - .9]) on(b.from, d, e.len - back, l, APART); }
   // Where people cross, along the whole width.
