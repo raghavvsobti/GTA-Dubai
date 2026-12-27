@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Tile } from '../core/types';
+import { EF, type Tile } from '../core/types';
 import { terrainAt } from '../core/world';
 
 /**
@@ -19,6 +19,16 @@ const N = 128, SIDE = 320, HIGH = 600, STEP = 10;
  * WIDE: the pool is wider than that height alone gives, the lantern throws its light along the street. REACH: a pool ends so many heights out.
  */
 const UP = [7, 10, 5.75], ARM = 2.5, WIDE = 1.15, REACH = 3.4;
+/** The masts of a motorway have a stronger lamp that throws its light over all lanes: how much more light, and WIDE for them. */
+const FAST = 1.7, FAST_WIDE = 1.5;
+/** For each lamp of a tile: 1 when it stands 1 m beside a motorway, its ramps too, or a trunk road. A ramp of a trunk road has the lamps of a street, it often ends among houses. */
+const besides = new WeakMap<object, Uint8Array>();
+function fast(t: Tile) {
+  let r = besides.get(t.lamps); if (r) return r; besides.set(t.lamps, r = new Uint8Array(t.lamps.length)); const roads = t.edges.filter(e => !(e.flags & EF.TUNNEL) && (e.cls === 0 || e.cls === 1 && !(e.flags & EF.LINK)));
+  t.lamps.forEach((p, n) => { if (p.k !== 1) return; const x = t.ox + p.x, y = t.oy + p.y; for (const e of roads) for (let i = 1; i < e.x.length; i++) {
+    const dx = e.x[i] - e.x[i - 1], dy = e.y[i] - e.y[i - 1], u = Math.max(0, Math.min(1, ((x - e.x[i - 1]) * dx + (y - e.y[i - 1]) * dy) / (dx * dx + dy * dy || 1))); if (Math.abs(Math.hypot(e.x[i - 1] + dx * u - x, e.y[i - 1] + dy * u - y) - e.hw - 1) < .6) { r[n] = 1; return; } } });
+  return r;
+}
 
 const FIELD = /* glsl */`if ( spotLight.color.b < 0.0 ) {
 				vec2 fu = abs( spotLightCoord.xy - 0.5 ); float fm = length( spotColor.rgb );
@@ -54,20 +64,20 @@ export class LampField {
     const gx = Math.round(x / STEP) * STEP, gy = Math.round(y / STEP) * STEP; this.wait -= dt;
     if (gx === this.cx && gy === this.cy && this.seen === tiles.length && this.wait > 0) return; this.cx = gx; this.cy = gy; this.seen = tiles.length; this.wait = 2;
     // the lamps near the middle and the height of their feet
-    const R = SIDE / 2 + 40, l: number[] = []; let foot = 0;
-    for (const t of tiles) { for (const p of t.lamps) { const arm = p.k < 2 ? ARM : 0, wx = t.ox + p.x + Math.cos(p.h) * arm, wy = t.oy + p.y + Math.sin(p.h) * arm; if (Math.abs(wx - gx) > R || Math.abs(wy - gy) > R) continue; const z = terrainAt(t, p.x, p.y) + p.o; l.push(wx - ox, z, -(wy - oy), (UP[p.k] ?? 7) * WIDE); foot += z; } }
-    const n = this.count = l.length / 4; foot = n ? foot / n : 0;
+    const l: number[] = []; let foot = 0;
+    for (const t of tiles) { const f = fast(t); for (let q = 0; q < f.length; q++) { const p = t.lamps[q], R = SIDE / 2 + (f[q] ? UP[1] * FAST_WIDE * REACH : 40), arm = p.k < 2 ? ARM : 0, wx = t.ox + p.x + Math.cos(p.h) * arm, wy = t.oy + p.y + Math.sin(p.h) * arm; if (Math.abs(wx - gx) > R || Math.abs(wy - gy) > R) continue; const z = terrainAt(t, p.x, p.y) + p.o; l.push(wx - ox, z, -(wy - oy), (UP[p.k] ?? 7) * (f[q] ? FAST_WIDE : WIDE), f[q] ? FAST : 1); foot += z; } }
+    const n = this.count = l.length / 5; foot = n ? foot / n : 0;
     const L = this.light, cx = gx - ox, cz = -(gy - oy); L.position.set(cx, foot + HIGH, cz); L.target.position.set(cx, foot, cz); L.updateMatrixWorld(); L.target.updateMatrixWorld(); L.shadow.updateMatrices(L);
     // where a place on the ground lies in the picture: three.js decides how the picture is turned, so ask its matrix
     const uv = (wx: number, wz: number) => { A.set(wx, foot, wz, 1).applyMatrix4(L.shadow.matrix); return [A.x / A.w, A.y / A.w]; }, c = uv(cx, cz), ex = uv(cx + 1, cz), ez = uv(cx, cz + 1);
     const ux = ex[0] - c[0], vx = ex[1] - c[1], uz = ez[0] - c[0], vz = ez[1] - c[1], det = ux * vz - uz * vx, S = this.sum; S.fill(0); if (Math.abs(det) < 1e-12) return;
     const per = Math.hypot(ux, vx) * N; // texels per metre
     for (let i = 0; i < n; i++) {
-      const lx = l[i * 4], lf = l[i * 4 + 1], lz = l[i * 4 + 2], a = l[i * 4 + 3], reach = a * REACH, pu = (c[0] + (lx - cx) * ux + (lz - cz) * uz) * N, pv = (c[1] + (lx - cx) * vx + (lz - cz) * vz) * N, r = reach * per;
+      const lx = l[i * 5], lf = l[i * 5 + 1], lz = l[i * 5 + 2], a = l[i * 5 + 3], power = l[i * 5 + 4], reach = a * REACH, pu = (c[0] + (lx - cx) * ux + (lz - cz) * uz) * N, pv = (c[1] + (lx - cx) * vx + (lz - cz) * vz) * N, r = reach * per;
       for (let j = Math.max(0, Math.floor(pv - r)); j <= Math.min(N - 1, Math.ceil(pv + r)); j++) for (let k = Math.max(0, Math.floor(pu - r)); k <= Math.min(N - 1, Math.ceil(pu + r)); k++) {
         const du = (k + .5) / N - c[0], dv = (j + .5) / N - c[1], dx = lx - (cx + (du * vz - dv * uz) / det), dz = lz - (cz + (dv * ux - du * vx) / det), d2 = dx * dx + dz * dz, e = 1 - d2 / (reach * reach); if (e <= 0) continue;
         // a lamp at the height a over the ground: under it the light is 1 and comes from above, further out it is weaker and comes from the side
-        const w = a * a / Math.pow(d2 + a * a, 1.5) * e * e, o = (j * N + k) * 5; S[o] += dx * w; S[o + 1] += a * w; S[o + 2] += dz * w; S[o + 3] += w * lf; S[o + 4] += w;
+        const s2 = d2 + a * a, w = power * a * a / (s2 * Math.sqrt(s2)) * e * e, o = (j * N + k) * 5; S[o] += dx * w; S[o + 1] += a * w; S[o + 2] += dz * w; S[o + 3] += w * lf; S[o + 4] += w;
       }
     }
     const P = this.px, hf = h16(foot); for (let i = 0; i < N * N; i++) { const o = i * 5, q = i * 4, w = S[o + 4]; if (w > 0) { P[q] = h16(S[o]); P[q + 1] = h16(S[o + 1]); P[q + 2] = h16(S[o + 2]); P[q + 3] = h16(S[o + 3] / w); } else { P[q] = P[q + 1] = P[q + 2] = 0; P[q + 3] = hf; } }
