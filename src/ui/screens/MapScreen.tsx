@@ -8,6 +8,7 @@ import { useCoverage } from '../map/coverage';
 import type { Pin } from '../map/view';
 import { Btn, Credit, Empty, Seg } from '../parts';
 import { Briefing } from './Briefing';
+import { fw } from '../../game/fun/words';
 
 type Slot = 'from' | 'to' | 'stop';
 const TRIP_MODES = ['navigate', 'memory', 'assessment'] as const;
@@ -31,7 +32,7 @@ function Coverage() {
 }
 
 export function MapScreen() {
-  const { api, tr, tx, area, fmt, back, tab, toast, open } = useUi(), profile = useStore(api.profile), name = usePlaceName();
+  const { api, tr, tx, area, fmt, back, tab, toast, open, lang } = useUi(), profile = useStore(api.profile), name = usePlaceName();
   const [from, setFrom] = useState<PlacePoint | null>(null), [to, setTo] = useState<PlacePoint | null>(null), [via, setVia] = useState<PlacePoint[]>([]), [picked, setPicked] = useState<PlacePoint | null>(null);
   const [slot, setSlot] = useState<Slot>('to'), [q, setQ] = useState(''), [list, setList] = useState<'recent' | 'saved'>('recent'), [opt, setOpt] = useState<RouteOptions>({});
   const [routes, setRoutes] = useState<Route[] | null>(null), [sel, setSel] = useState(0), [mode, setMode] = useState<Mode>('navigate'), [cover, setCover] = useState(false), [naming, setNaming] = useState<string | null>(null), [brief, setBrief] = useState(false), [busy, setBusy] = useState(false);
@@ -47,7 +48,9 @@ export function MapScreen() {
   const place = (p: PlacePoint, s: Slot) => { setPicked(null); setQ(''); if (s === 'from') setFrom(p); else if (s === 'to') setTo(p); else setVia([...via, p]); setSlot('to'); };
   const route = routes?.[sel], car = { x: api.hud.x, y: api.hud.y };
   const lines = useMemo(() => (routes ?? []).map((r, i) => ({ line: r.line, main: i === sel })), [routes, sel]);
+  const todo = useMemo(() => api.fun.pins(), []), near = picked && todo.map(p => ({ p, d: Math.hypot(p.x - picked.x, p.y - picked.y) })).filter(q => q.d < 150).sort((a, b) => a.d - b.d)[0]?.p;
   const pins = useMemo<Pin[]>(() => [
+    ...todo.map((p): Pin => ({ x: p.x, y: p.y, kind: 'job', text: p.kind })),
     from ? { ...from, kind: 'from' } : { ...car, kind: 'car', heading: api.hud.heading }, ...via.map((p, i): Pin => ({ ...p, kind: 'stop', text: String(i + 1) })), ...(to ? [{ ...to, kind: 'to' } as Pin] : []), ...(picked ? [{ ...picked, kind: 'place', active: true } as Pin] : []),
   ], [from, to, via, picked]);
   const focus = route ? route.line : picked ? [picked.x, picked.y] : to ? [to.x, to.y] : [car.x - 5000, car.y - 3500, car.x + 5000, car.y + 3500];
@@ -66,7 +69,7 @@ export function MapScreen() {
       <header class="sheet-sign"><button class="sign-back" aria-label={tr('back')} data-back onClick={back}><Icon n="back" flip /></button><h1>{tr('map')}</h1></header>
       <div class="sheet-body">
         {cover ? <Coverage /> : picked ? <div class="picked"><h2>{name(picked)}</h2>{picked.district && <p>{area(picked.district)}</p>}
-          <div class="stack"><Btn look="go" ic="flag" onClick={() => place(picked, 'to')}>{tr('set_to')}</Btn><Btn ic="free" onClick={() => void api.startFree(picked)}>{tr(api.hud.travel ? 'x_jump' : 'drive_from_here')}</Btn><Btn ic="locate" onClick={() => place(picked, 'from')}>{tr('set_from')}</Btn>{to && <Btn ic="plus" onClick={() => place(picked, 'stop')}>{tr('add_stop')}</Btn>}<Btn ic="star" onClick={() => { api.savePlace(picked); toast(tr('place_saved')); }}>{tr('save_place')}</Btn><Btn look="quiet" onClick={() => setPicked(null)}>{tr('cancel')}</Btn></div>
+          {near && <><p dir="auto"><b>{near.title}</b></p><div class="stack"><Btn look="go" ic="play" onClick={() => { api.resume(); api.fun.start(near.id); }}>{fw('start', lang)}</Btn></div></>}<div class="stack"><Btn look="go" ic="flag" onClick={() => place(picked, 'to')}>{tr('set_to')}</Btn><Btn ic="free" onClick={() => void api.startFree(picked)}>{tr(api.hud.travel ? 'x_jump' : 'drive_from_here')}</Btn><Btn ic="locate" onClick={() => place(picked, 'from')}>{tr('set_from')}</Btn>{to && <Btn ic="plus" onClick={() => place(picked, 'stop')}>{tr('add_stop')}</Btn>}<Btn ic="star" onClick={() => { api.savePlace(picked); toast(tr('place_saved')); }}>{tr('save_place')}</Btn><Btn look="quiet" onClick={() => setPicked(null)}>{tr('cancel')}</Btn></div>
         </div> : <>
           {(to || from) && <div class="stops">{point(tr('from'), from, 'from', () => setFrom(null))}{via.map((v, i) => <div key={i}>{point(tr('stop_n', { n: i + 1 }), v, 'stop', () => setVia(via.filter(x => !samePlace(x, v))))}</div>)}{to && point(tr('to'), to, 'to', () => setTo(null))}</div>}
           {(!to || slot !== 'to') && <>

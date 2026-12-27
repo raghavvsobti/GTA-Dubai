@@ -1,8 +1,9 @@
 import type { CoverageRow, Lang } from '../../game/api';
+import { drawIcon, MARK_COLOUR, type MarkKind } from '../../render/funMarks';
 import type { RoadGraph } from '../../core/graph';
 import { MAP, RoadTiles, type Cam } from './tiles';
 
-export type PinKind = 'from' | 'to' | 'stop' | 'place' | 'home' | 'forsale' | 'fault' | 'car';
+export type PinKind = 'from' | 'to' | 'stop' | 'place' | 'home' | 'forsale' | 'fault' | 'car' | 'job';
 export interface Pin { x: number; y: number; kind: PinKind; text?: string; heading?: number; active?: boolean }
 export interface Layer {
   lang: Lang; districts: CoverageRow[]; coverage: boolean; routes: { line: ArrayLike<number>; main: boolean }[]; pins: Pin[]; gulf: string;
@@ -149,7 +150,10 @@ export class MapEngine {
   private pin(p: Pin) {
     const { ctx } = this, x = this.sx(p.x), y = this.sy(p.y); if (x < -40 || y < -40 || x > this.w + 40 || y > this.h + 60) return;
     ctx.save(); ctx.translate(x, y);
-    if (p.kind === 'car') {
+    if (p.kind === 'job') {
+      // A thing to do in Explore Dubai: the round sign of the street, text = its kind.
+      const k = p.text as MarkKind; ctx.beginPath(); ctx.arc(0, 0, 11, 0, 7); ctx.fillStyle = MARK_COLOUR[k]; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fbfaf4'; ctx.stroke(); ctx.scale(.2, .2); ctx.translate(-50, -50); drawIcon(ctx, k);
+    } else if (p.kind === 'car') {
       ctx.rotate(-(p.heading ?? 0) + Math.PI / 2); ctx.beginPath(); ctx.moveTo(0, -13); ctx.lineTo(9, 10); ctx.lineTo(0, 5); ctx.lineTo(-9, 10); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.lineWidth = 5; ctx.strokeStyle = MAP.casing; ctx.stroke(); ctx.fill();
     } else if (p.kind === 'from') {
       ctx.beginPath(); ctx.arc(0, 0, 7, 0, 7); ctx.lineWidth = 9; ctx.strokeStyle = MAP.casing; ctx.stroke(); ctx.lineWidth = 5; ctx.strokeStyle = '#fff'; ctx.stroke();

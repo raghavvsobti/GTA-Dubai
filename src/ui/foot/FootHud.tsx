@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { footText } from '../../game/foot/text';
 import { useHud, useRoadNames, useUi } from '../ctx';
+import { FunHud } from '../fun/FunHud';
 import { Hud } from '../hud/Hud';
 import { Minimap } from '../hud/Minimap';
 import { Icon } from '../icons';
@@ -13,6 +14,7 @@ function FootScreen() {
   const { api, lang, tr, input, settings } = useUi(), touch = input === 'touch' || input === 'tilt', near = useHud(h => !!h.foot?.near), dist = useHud(h => { const d = h.foot?.dist ?? 0; return d < 10 ? Math.round(d) : Math.round(d / 5) * 5; }), t = (k: Parameters<typeof footText>[0]) => footText(k, lang), { fmt } = useUi();
   return <main class={`hud foot ${touch ? 'foot-touch' : ''} ${settings.touchSwap ? 'foot-swap' : ''}`}>
     <div class="foot-map"><div class="map-frame"><Minimap /><Street /></div><Area /></div>
+    <FunHud />
     <div class="foot-mid"><Notice /><Greeting /></div>
     <div class="foot-keys"><button class="tool" aria-label={t('view')} title={t('view')} onClick={() => api.foot.view()}><Icon n="camera" /></button><button class="tool" aria-label={tr('act_pause')} data-back onClick={() => api.pause()}><Icon n="pause" /></button></div>
     <Sight />

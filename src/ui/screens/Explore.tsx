@@ -3,6 +3,9 @@ import { useMemo, useState } from 'preact/hooks';
 import type { PlacePoint, Weather } from '../../game/api';
 import { CARS } from '../../game/content';
 import { DESERT, EXPLORE } from '../../game/explore';
+import { SZR } from '../../game/fun/chips';
+import { fw } from '../../game/fun/words';
+import { photosIn } from '../../game/photos';
 import { endPoint, findSights, nameIn, type Sight } from '../../game/sights';
 import { useStore, useUi } from '../ctx';
 import { photoOf } from '../art';
@@ -20,15 +23,15 @@ const last: { at: PlacePoint | null; car: string; hour: number; weather: Weather
 
 /** Explore Dubai: where, in which car, at which hour and in which weather. Also the fast travel of a running drive. */
 export function Explore() {
-  const { api, tr, fmt, lang, tab } = useUi(), list = useStore(api.sights.list), p = useStore(api.profile), own = p.cars[p.activeCar]?.spec ?? '', moving = tab === 'travel';
+  const { api, tr, fmt, lang, tab, open } = useUi(), list = useStore(api.sights.list), p = useStore(api.profile), own = p.cars[p.activeCar]?.spec ?? '', moving = tab === 'travel';
   const [at, setAt] = useState<PlacePoint | null>(last.at), [car, setCar] = useState(last.car || own || CARS[0].id), [hour, setHour] = useState(last.hour), [weather, setWeather] = useState<Weather>(last.weather), [q, setQ] = useState('');
-  const areas = useMemo(() => [...AREAS.map(n => api.search(n, 40).find(r => r.kind === 'district' && r.name === n)).filter((r): r is PlacePoint => !!r), DESERT as PlacePoint], []);
+  const areas = useMemo(() => [SZR as PlacePoint, ...AREAS.map(n => { const l = api.search(n, 40); return l.find(r => r.kind === 'district' && r.name === n) ?? l.find(r => r.name === n); /* Palm Jumeirah: a place of the same name stands for the district */ }).filter((r): r is PlacePoint => !!r), DESERT as PlacePoint], []);
   const found = useMemo(() => q.trim().length > 1 ? api.search(q, 8) : [], [q]), shown = useMemo(() => q.trim() ? findSights(list, q) : list, [list, q, lang]);
   const name = (r: PlacePoint) => lang === 'ar' && r.ar || lang === 'hi' && r.hi || r.kind === 'district' && SHORT[r.name] || r.name, same = (r: PlacePoint) => !!at && at.x === r.x && at.y === r.y, pick = (r: PlacePoint | null) => { last.at = r; setAt(r); /* the sand asks for four driven wheels: the Patrol is set, any other car may be chosen after it */ if (r === DESERT) { last.car = DESERT.car; setCar(DESERT.car); } };
   const go = (jump: boolean) => { Object.assign(last, { car, hour, weather }); void api.explore({ ...(at ? jump ? { at } : { to: at } : {}), car, hour, weather }); };
   const place = (s: Sight) => endPoint(s);
   return <Sheet wide title={moving ? 'x_travel' : 'x_title'} foot={at ? <><Btn ic="free" onClick={() => go(true)}>{tr('x_jump')}</Btn><Btn look="go" ic="flag" onClick={() => { if (!moving) go(false); else if (api.guideTo(at)) api.resume(); }}>{`${tr('x_way')}: ${name(at)}`}</Btn></> : <Btn look="go" ic="play" onClick={() => go(true)}>{tr('x_start')}</Btn>}>
-    <p class="x-line"><Icon n="info" size={20} /><span>{tr('x_line')}</span></p>
+    <div class="x-top"><p class="x-line"><Icon n="info" size={20} /><span>{tr('x_line')}</span></p><Btn ic="star" onClick={() => open('explore', 'book')}>{fw('book', lang)} · {fmt.num(photosIn(p.discovered).size)}/{fmt.num(api.sights.total)}</Btn></div>
     <div class="x">
       <section class="x-where" aria-label={tr('x_place')}>
         <div class="x-find"><label class="search"><Icon n="search" size={20} /><input type="search" placeholder={tr('x_find')} aria-label={tr('x_find')} value={q} onInput={e => setQ(e.currentTarget.value)} /></label><Btn ic="pin" onClick={() => api.explorePick()}>{tr('x_map')}</Btn></div>

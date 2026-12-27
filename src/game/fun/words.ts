@@ -1,0 +1,48 @@
+/** The words of the things to do in Explore Dubai: English, Arabic, Hindi. */
+import type { Lang } from '../api';
+
+const W = {
+  near: ['Near you', 'بالقرب منك', 'आपके पास'],
+  todo: ['Things to do', 'ما يمكنك فعله', 'करने के काम'],
+  k_fare: ['Passenger', 'راكب', 'सवारी'], k_parcel: ['Parcel run', 'توصيل طرود', 'पार्सल पहुँचाना'], k_park: ['Parking spot', 'موقف دقيق', 'पार्किंग स्पॉट'], k_cup: ['Coffee to go', 'قهوة للطريق', 'साथ ले जाने वाली कॉफ़ी'], k_stamp: ['Stamp', 'طابع', 'स्टैम्प'],
+  to: ['to {n}', 'إلى {n}', '{n} तक'], at: ['at {n}', 'في {n}', '{n} पर'],
+  go_fare: ['Stop beside the passenger.', 'توقف بجانب الراكب.', 'सवारी के पास रुकें।'],
+  go_parcel: ['Stop at the parcels.', 'توقف عند الطرود.', 'पार्सल के पास रुकें।'],
+  go_cup: ['Stop at the coffee cup.', 'توقف عند كوب القهوة.', 'कॉफ़ी के कप के पास रुकें।'],
+  go_park: ['Stop with the whole car inside the marked bay.', 'توقف والسيارة كلها داخل خطوط الموقف.', 'पूरी कार निशान वाली जगह के अंदर रोकें।'],
+  go_stamp: ['Stop near it, look at it, take the photo.', 'توقف قربه، انظر إليه، والتقط الصورة.', 'पास रुकें, उसकी ओर देखें, फ़ोटो लें।'],
+  c_fare: ['Take your passenger to {n}. Drive smoothly.', 'أوصل الراكب إلى {n}. قد بسلاسة.', 'सवारी को {n} तक ले जाएँ। आराम से चलाएँ।'],
+  c_parcel: ['Take the parcel to {n}.', 'أوصل الطرد إلى {n}.', 'पार्सल {n} तक पहुँचाएँ।'],
+  c_cup: ['Bring the coffee to {n}. Brake early, turn gently.', 'أوصل القهوة إلى {n}. اكبح مبكرا وانعطف بلطف.', 'कॉफ़ी {n} तक ले जाएँ। जल्दी ब्रेक लगाएँ, धीरे मुड़ें।'],
+  l_fare: ['Passenger on board.', 'ركب الراكب.', 'सवारी बैठ गई।'], l_parcel: ['Parcels loaded.', 'تم تحميل الطرود.', 'पार्सल रख लिए गए।'], l_cup: ['The coffee is in the car.', 'القهوة في السيارة.', 'कॉफ़ी कार में है।'],
+  leg: ['Parcel handed over. One more.', 'تم تسليم الطرد. بقي واحد.', 'पार्सल दे दिया। एक और बाकी है।'],
+  spilt: ['The cup is empty. Get a new one any time.', 'فرغ الكوب. خذ كوبا جديدا متى شئت.', 'कप खाली हो गया। जब चाहें नया लें।'],
+  jolt: ['Jolt', 'هزة', 'झटका'],
+  cup: ['Coffee', 'القهوة', 'कॉफ़ी'], ride: ['Ride', 'الرحلة', 'सफ़र'],
+  up_to: ['up to AED {n}', 'حتى {n} درهم', 'AED {n} तक'],
+  leave: ['Leave', 'اترك', 'छोड़ें'], ok: ['OK', 'حسنا', 'ठीक'], more: ['Show more', 'المزيد', 'और देखें'], start: ['Start', 'ابدأ', 'शुरू करें'],
+  done: ['Well done', 'أحسنت', 'बहुत बढ़िया'],
+  earned: ['+ AED {n}', '+ {n} درهم', '+ AED {n}'],
+  r_fare: ['Your passenger gives {n} of 5 stars', 'تقييم الراكب: {n} من 5', 'सवारी ने 5 में से {n} स्टार दिए'],
+  r_cup: ['{n}% of the coffee arrived', 'وصل {n}% من القهوة', '{n}% कॉफ़ी पहुँची'],
+  r_parcel: ['All parcels delivered', 'تم تسليم كل الطرود', 'सारे पार्सल पहुँच गए'],
+  r_smooth: ['Nothing was shaken', 'لم يهتز شيء', 'कुछ नहीं हिला'],
+  r_park: ['Parked inside the lines', 'ركنت داخل الخطوط', 'लाइनों के अंदर पार्क किया'],
+  r_straight: ['Parked straight inside the lines', 'ركنت مستقيما داخل الخطوط', 'लाइनों के अंदर सीधा पार्क किया'],
+  again: ['Done before, so it pays a quarter', 'أنجزته من قبل، لذا يدفع الربع', 'पहले कर चुके हैं, इसलिए एक चौथाई भुगतान'],
+  done_tag: ['Done once', 'أنجز', 'हो चुका'],
+  book: ['Sticker book', 'ألبوم الطوابع', 'स्टिकर बुक'],
+  stamps: ['{k} of {n} stamps', '{k} من {n} طابعا', '{n} में से {k} स्टैम्प'],
+  new_stamp: ['New stamp', 'طابع جديد', 'नया स्टैम्प'],
+  next: ['Next reward at {n} stamps: {r}', 'المكافأة التالية عند {n}: {r}', 'अगला इनाम {n} स्टैम्प पर: {r}'],
+  unlocked: ['Unlocked: {r}', 'فتحت: {r}', 'खुल गया: {r}'],
+  locked: ['At {n} stamps', 'عند {n} طابعا', '{n} स्टैम्प पर'],
+  how: ['Drive to a place, stop there and take the photo. Press an empty stamp to start there.', 'قد إلى مكان وتوقف والتقط الصورة. اضغط على طابع فارغ لتبدأ من هناك.', 'किसी जगह जाएँ, रुकें और फ़ोटो लें। वहाँ से शुरू करने के लिए खाली स्टैम्प दबाएँ।'],
+  rewards: ['Your rewards', 'مكافآتك', 'आपके इनाम'],
+  paint: ['Paint in Explore', 'لون السيارة في الاستكشاف', 'एक्सप्लोर में रंग'],
+  plate: ['Number plate', 'لوحة السيارة', 'नंबर प्लेट'],
+  usual: ['As usual', 'المعتاد', 'सामान्य'],
+} as const satisfies Record<string, readonly [string, string, string]>;
+export type FunKey = keyof typeof W;
+export const fw = (k: FunKey, l: Lang, p: Record<string, string | number> = {}): string => W[k][l === 'ar' ? 1 : l === 'hi' ? 2 : 0].replace(/\{(\w+)\}/g, (_, n) => String(p[n] ?? ''));
+export const three = (t: readonly [string, string, string], l: Lang) => t[l === 'ar' ? 1 : l === 'hi' ? 2 : 0] || t[0];

@@ -9,6 +9,9 @@ import { Icon } from '../icons';
 import { Balance } from '../life/parts';
 import { Stage } from '../Orbit';
 import { carPhoto, ownLook, PAINTS } from '../paints';
+import { photosIn } from '../../game/photos';
+import { unlocked } from '../../game/fun/rewards';
+import { three } from '../../game/fun/words';
 import { usePlay } from '../play/use';
 import { Bar, Btn, Empty, Frame, Sheet, useInRow } from '../parts';
 
@@ -17,8 +20,10 @@ const SEATS: Record<string, number> = { mini: 4, p911: 4, mustang: 4, fortuner: 
 const PAINT: [hex: string, name: Key][] = PAINTS.map((hex, i) => [hex, (['col_white', 'col_silver', 'col_black', 'col_sand', 'col_teal', 'col_blue', 'col_red', 'col_amber'] as const)[i]]);
 
 function Paints({ value, onPick }: { value: string; onPick: (hex: string) => void }) {
-  const { tr } = useUi();
-  return <div class="paints" role="radiogroup" aria-label={tr('colour')}>{PAINT.map(([hex, name]) => <button key={hex} role="radio" aria-checked={hex === value} aria-label={tr(name)} title={tr(name)} style={{ '--swatch': hex }} onClick={() => onPick(hex)} />)}</div>;
+  const { tr, api, lang } = useUi(), stamps = photosIn(useStore(api.profile).discovered).size;
+  // The paints of the sticker book come after the eight of every car.
+  const all = [...PAINT.map(([hex, name]) => [hex, tr(name)]), ...unlocked(stamps).filter(r => r.paint).map(r => [r.paint!, three(r.name, lang)])];
+  return <div class="paints" role="radiogroup" aria-label={tr('colour')}>{all.map(([hex, name]) => <button key={hex} role="radio" aria-checked={hex === value} aria-label={name} title={name} style={{ '--swatch': hex }} onClick={() => onPick(hex)} />)}</div>;
 }
 
 /** Five bars. Each one fills against the strongest car of the game; quicker to 100 is a longer bar. */
