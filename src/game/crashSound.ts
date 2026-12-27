@@ -34,3 +34,17 @@ export function shake(s: number) {
     for (const p of navigator.getGamepads?.() ?? []) void (p as any)?.vibrationActuator?.playEffect?.('dual-rumble', { duration: 80 + 320 * s, strongMagnitude: Math.min(1, .2 + s), weakMagnitude: Math.min(1, .4 + s) })?.catch?.(() => {});
   } catch { /* not every browser allows it */ }
 }
+/** Steam hisses, a fire roars low and crackles. Set the levels every frame, 0 to 1 each. */
+export class Burning {
+  private c: AudioContext | null = null; private steam!: GainNode; private roar!: GainNode; private next = 0;
+  set(bus: Bus | null, steam: number, fire: number) {
+    if (!bus || this.c !== bus.c) { if (!bus || !steam && !fire) return; const c = this.c = bus.c, loop = (type: BiquadFilterType, f: number, q: number) => { const n = c.createBufferSource(), F = c.createBiquadFilter(), g = c.createGain(); n.buffer = hiss(c); n.loop = true; F.type = type; F.frequency.value = f; F.Q.value = q; g.gain.value = 0; n.connect(F); F.connect(g); g.connect(bus.out); n.start(); return g; }; this.steam = loop('highpass', 3800, .4); this.roar = loop('lowpass', 420, .8); }
+    const c = this.c!, t = c.currentTime; this.steam.gain.setTargetAtTime(steam * (.06 + Math.random() * .02), t, .15); this.roar.gain.setTargetAtTime(fire * (.22 + Math.random() * .1), t, .1);
+    if (fire > .05 && t > this.next) { this.next = t + .03 + Math.random() * .22; const n = c.createBufferSource(), F = c.createBiquadFilter(), g = c.createGain(); n.buffer = hiss(c); F.type = 'bandpass'; F.frequency.value = 900 + Math.random() * 3200; F.Q.value = 2; g.gain.setValueAtTime(fire * (.08 + Math.random() * .25), t); g.gain.exponentialRampToValueAtTime(.001, t + .025); n.connect(F); F.connect(g); g.connect(bus.out); n.start(t, Math.random() * .9); n.stop(t + .04); }
+  }
+}
+/** The engine coughs a few times and stands. */
+export function dying(bus: Bus) {
+  const { c, out } = bus, t = c.currentTime, o = c.createOscillator(), F = c.createBiquadFilter(), g = c.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(52, t); o.frequency.exponentialRampToValueAtTime(17, t + 1.6); F.type = 'lowpass'; F.frequency.value = 340;
+  g.gain.setValueAtTime(.0001, t); for (const [at, v] of [[0, .3], [.3, .24], [.62, .2], [1, .14]]) { g.gain.linearRampToValueAtTime(v, t + at + .03); g.gain.exponentialRampToValueAtTime(.02, t + at + .22); } g.gain.exponentialRampToValueAtTime(.001, t + 1.7); o.connect(F); F.connect(g); g.connect(out); o.start(t); o.stop(t + 1.75);
+}

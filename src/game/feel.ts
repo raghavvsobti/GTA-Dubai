@@ -7,15 +7,20 @@ import { addDent, BREAKS, Dents, onCar, type Dent } from '../render/dents';
 import type { Scene3 } from '../render/scene';
 import type { InputKind, Lang, Settings } from './api';
 import type { Audio } from './audio';
-import { crashSound, Scrape, shake, strength, type Stuff } from './crashSound';
+import { stepBack } from '../core/aside';
+import { FIRE, fumes, LIGHT, MEDIUM, type Stage } from '../core/burn';
+import { EMIT, Fire, type Source } from '../render/fire';
+import { env } from '../render/env';
+import { burnLine } from './burnText';
+import { Burning, crashSound, dying, Scrape, shake, strength, type Stuff } from './crashSound';
 import type { Drive, DriveEvent } from './drive';
 import { lookSide, Stuck, stuckText } from './stuck';
 
-export interface Host { s3: () => Scene3; rig: () => CarRig; cam: () => CameraRig; audio: Audio; settings: () => Settings; input: () => InputKind; lang: () => Lang; /** the line about a caught car, '' = none */ say: (t: string) => void; /** the car that stands in the menu or the garage */ shown: () => { spec: string; damage: number } | null; /** the practice yard says its own things */ quiet: () => boolean }
+export interface Host { s3: () => Scene3; rig: () => CarRig; cam: () => CameraRig; audio: Audio; settings: () => Settings; input: () => InputKind; lang: () => Lang; /** the line about a caught car, '' = none */ say: (t: string) => void; /** the car that stands in the menu or the garage */ shown: () => { spec: string; damage: number } | null; /** the practice yard says its own things */ quiet: () => boolean; /** out of the car, on foot */ onFoot: () => boolean; wind: () => number }
 const stuffOf = (kind: string, rub: Solid | undefined): Stuff => kind === 'building' ? 'stone' : rub === Solid.TREE && kind === 'object' ? 'stone' : 'metal';
 
 export class Feel {
-  private marks = new Map<string, Dent[]>(); private dents = new Dents(); private debris: Debris | null = null; private scrape = new Scrape(); private stuck = new Stuck(); private line = ''; private hold = 0; private rustled = 0; private drive: Drive | null = null;
+  private fire: Fire | null = null; private burning = new Burning(); private stage: Stage = 0; private marks = new Map<string, Dent[]>(); private dents = new Dents(); private debris: Debris | null = null; private scrape = new Scrape(); private stuck = new Stuck(); private line = ''; private hold = 0; private rustled = 0; private drive: Drive | null = null;
   private nod = 0; private nodV = 0; private lean = 0; private leanV = 0; private kick = new THREE.Vector3(); private seen: { x: number; y: number; z: number } | null = null;
   constructor(private h: Host) {}
   private bits() { return this.debris ??= new Debris(this.h.s3()); }
@@ -28,7 +33,7 @@ export class Feel {
     const s = strength(e.speed), x = e.x ?? c.x, y = e.y ?? c.y, what = stuffOf(e.kind, c.rub?.kind), mark = onCar(c, x, y, e.speed), glass = e.speed > BREAKS && e.kind !== 'barrier';
     addDent(this.list(c.spec.id), mark);
     if (bus) { crashSound(bus, what, e.speed); if (glass) crashSound(bus, 'glass', e.speed); }
-    this.bits().burst(what, x, y, c.z, Math.round(5 + 30 * s)); if (glass) this.bits().burst('glass', x, y, c.z, Math.round(8 + 24 * s));
+    /* nothing flies off where a person was met */ if (e.kind !== 'person') this.bits().burst(what, x, y, c.z, Math.round(5 + 30 * s)); if (glass && e.kind !== 'person') this.bits().burst('glass', x, y, c.z, Math.round(8 + 24 * s));
     shake(s); if (calm) return;
     // The body nods towards the hit and swings back, the view is thrown the same way.
     this.nodV -= Math.sign(mark.x) * s * 1.5 * Math.min(1, Math.abs(mark.x) / (c.spec.length / 3)); this.leanV += Math.sign(mark.z) * s * 1.7;
@@ -44,11 +49,15 @@ export class Feel {
 
   frame(d: Drive | null, dt: number, driving: boolean) {
     const rig = this.h.rig(), A = this.h.audio; if (d !== this.drive) { this.drive = d; this.stuck.reset(); this.tell(''); this.debris?.mark(null); this.seen = null; }
-    const shown = d ? { spec: d.car.spec.id, damage: d.car.damage * 100 } : this.h.shown();
-    if (rig.model && shown) { const l = this.list(shown.spec); if (shown.damage <= 0) l.length = 0; else if (!l.length && shown.damage > 3) l.push({ x: rig.model.dims.length / 2, z: rig.model.dims.width * .3, v: 1.5 + shown.damage * .08 }); this.dents.show(rig.model, l); }
-    this.debris?.update(dt);
+    /* made before the first crash, so that nothing is built in that moment */ this.bits(); this.fire ??= new Fire(this.h.s3(), this.h.s3().tier.name === 'low');
+    const shown = d ? { spec: d.car.spec.id, damage: d.car.damage * 100 } : this.h.shown(), calm = this.h.settings().reduceMotion, rain = env.uRain.value; if (d) { d.burn.off = this.h.quiet(); if (d.done || this.h.onFoot()) { /* the car is not stepped now, the fire goes on */ d.burn.step(dt, d.car.damage); if (d.burn.t >= 0 && d.burn.t < FIRE) stepBack(d.traffic.peds, d.car, dt); for (const q of d.wrecks.cars) { q.burn.step(dt, q.hurt); q.a.stage = q.burn.stage(q.hurt); } } }
+    const hurt = (shown?.damage ?? 0) / 100, stage: Stage = d ? d.burn.stage(d.car.damage) : hurt >= MEDIUM ? 2 : hurt >= LIGHT ? 1 : 0, own = fumes(stage, d?.burn.t ?? 0, rain), flick = calm ? .85 : .7 + .3 * Math.random();
+    if (rig.model && shown) { const l = this.list(shown.spec); if (shown.damage <= 0) l.length = 0; else if (!l.length && shown.damage > 3) l.push({ x: rig.model.dims.length / 2, z: rig.model.dims.width * .3, v: 1.5 + shown.damage * .08 }); this.dents.show(rig.model, l, { stage, soot: own.soot, burnt: own.burnt, glow: own.flame * flick }); }
+    this.debris?.update(dt); this.smoke(d, own, stage, calm, driving);
     if (!d || !driving) { this.scrape.set(A.bus, 'metal', 0); return; }
     const c = d.car, rubs = c.touch > .99 && c.scrape > 1, what = stuffOf(c.rub?.kind === Solid.HOUSE || c.rub?.kind === Solid.MODEL ? 'building' : 'barrier', c.rub?.kind); this.scrape.set(A.bus, what, rubs ? c.scrape : 0); if (rubs && c.scrape > 4 && c.rub && Math.random() < dt * 30) this.bits().burst(what, c.rub.x, c.rub.y, c.z, 3);
+    if (d.burn.t >= 0 && !d.done && !this.h.onFoot()) { this.hold = 1; this.seen = null; this.bits().mark(null); this.tell(burnLine(this.h.lang(), stage === 4)); return; }
+    if (this.h.onFoot()) { this.tell(''); return; }
     if (this.h.quiet()) return;
     const why = this.stuck.step(dt, c, d.last.throttle, d.last.handbrake);
     if (why) {
@@ -58,6 +67,20 @@ export class Feel {
     this.bits().mark(this.line && c.speed < 1.5 ? this.seen : null);
     // While the foot is still on a pedal the camera holds the caught corner in view.
     if (why && this.seen) { const ch = Math.cos(c.heading), sh = Math.sin(c.heading), dx = this.seen.x - c.x, dy = this.seen.y - c.y; this.h.cam().swing(lookSide(dx * ch + dy * sh, dy * ch - dx * sh)); }
+  }
+  /** Smoke and fire of the own car and of the nearest wrecks. */
+  private smoke(d: Drive | null, own: ReturnType<typeof fumes>, stage: Stage, calm: boolean, driving: boolean) {
+    const list: Source[] = [], A = this.h.audio, rain = env.uRain.value; let steam = 0, fire = 0;
+    if (d) {
+      const c = d.car, m = this.h.rig().model;
+      if (stage >= 2 && m) { const f = m.dims.length * .34; list.push({ x: c.x + Math.cos(c.heading) * f, y: c.y + Math.sin(c.heading) * f, z: c.z + m.dims.height * .6, h: c.heading, ground: c.z, steam: stage === 4 ? -1 : own.steam, smoke: own.smoke, flame: own.flame }); steam = own.steam * .8; fire = own.flame; }
+      if (stage >= 3 && this.stage < 3 && this.stage > 0 && A.bus) dying(A.bus);
+      const far = (q: { b: { x: number; y: number } }) => Math.hypot(q.b.x - c.x, q.b.y - c.y);
+      for (const q of d.wrecks.cars.filter(q => (q.a.stage ?? 0) >= 2 && far(q) < 160).sort((a, b) => far(a) - far(b)).slice(0, EMIT - list.length)) {
+        const b = q.b, u = fumes(q.a.stage as Stage, q.burn.t, rain), f = b.hl * .65, near = Math.max(0, 1 - far(q) / 30); list.push({ x: b.x + Math.cos(b.h) * f, y: b.y + Math.sin(b.h) * f, z: q.z + .95, h: b.h, ground: q.z, steam: q.a.stage === 4 ? -1 : u.steam, smoke: u.smoke, flame: u.flame }); steam = Math.max(steam, u.steam * near * .6); fire = Math.max(fire, u.flame * near);
+      }
+    }
+    this.stage = stage; this.fire!.set(list, this.h.wind(), calm); this.burning.set(A.bus, driving ? steam : 0, driving ? fire : 0);
   }
   private tell(t: string) { if (t !== this.line) { this.line = t; this.h.say(t); } }
 }

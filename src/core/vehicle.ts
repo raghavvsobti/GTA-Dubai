@@ -46,7 +46,7 @@ export class Vehicle {
   steer = 0; rpm = 800; /** -1 reverse, 0 neutral, 1.. */ gear = 1; manual = false; /** R was chosen with the lever, so the pedals do not swap */ byLever = false; private want: -1 | 0 | 1 = 0; private wantT = 0; /** the selector stands in P */ park = false; /** the brake held at a standstill selects R */ holdReverse = true; /** the brake was free since the car stopped, so the next press is a new one */ private fresh = true; private shiftT = 0; spin = 0; slip = 0; esc = false;
   ax = 0; ay = 0; wheels = [0, 0, 0, 0]; edge: Edge | null = null; paved = true; offWheels = 0; onDeck = false; airborne = false; /** three or four wheels on loose sand, see SAND in ground.ts */ onSand = false; /** on the drive over the sand the sand gives way sideways: the car slides a little in a bend and down a side slope */ slides = false; private sandAt = { x: 1e9, y: 1e9, is: false };
   /** the last place where something solid was touched */ rub: { x: number; y: number; nx: number; ny: number; kind: Solid } | null = null;
-  contacts: Contact[] = []; damage = 0; private hold = 0; assists: Assists = { abs: true, tc: true, steer: true };
+  /** share of the engine that is left after a crash, see burn.ts */ power = 1; contacts: Contact[] = []; damage = 0; private hold = 0; assists: Assists = { abs: true, tc: true, steer: true };
   constructor(public spec: VehicleSpec, private world: World) {}
   get speed() { return hyp(this.vx, this.vy); }
   get kmh() { return Math.abs(this.vx) * 3.6; }
@@ -85,8 +85,9 @@ export class Vehicle {
     this.shiftT = Math.max(0, this.shiftT - dt); if (!this.manual) this.autoShift(c, wheelRpm);
     const x = this.rpm / s.redline, curve = s.ev ? 1 : .62 + .9 * x - .55 * x * x - .25 * Math.max(0, x - .85), peak = s.powerKw * 1000 / Math.max(this.rpm / 9.549, 1);
     let drive = this.gear === 0 || this.shiftT > 0 ? 0 : Math.min(s.torque * curve, peak) * c.throttle * ratio * s.eff / s.wheelR * (this.gear < 0 ? -1 : 1); if (this.rpm > s.redline) drive = 0; drive *= Math.min(1, Math.max(0, ((this.gear < 0 ? REVERSE_KMH : s.vmax) + 1 - Math.abs(vw) * 3.6) / 3));
-    if (!s.ev && this.gear === 1 && !c.brake && !this.manual && c.throttle < .05 && this.vx < 1.8) drive += m * .28; // idle creep
-    if (this.gear < 0 && !c.brake && c.throttle < .05 && this.vx > -1.4 && !this.manual) drive -= m * .25;
+    drive *= this.power;
+    if (this.power > 0 && !s.ev && this.gear === 1 && !c.brake && !this.manual && c.throttle < .05 && this.vx < 1.8) drive += m * .28; // idle creep
+    if (this.power > 0 && this.gear < 0 && !c.brake && c.throttle < .05 && this.vx > -1.4 && !this.manual) drive -= m * .25;
     const engBrake = c.throttle < .03 && Math.abs(vw) > 1 ? -Math.sign(vw) * m * (s.ev ? .9 : .22 + .10 * Math.min(ratio / 8, 1.4)) : 0;
 
     // Axle loads with longitudinal transfer
@@ -198,7 +199,7 @@ export class Vehicle {
       const l = W.solids?.near(this.x, this.y); if (!l) return; const { n, d } = l, c = Math.cos(this.heading), S = Math.sin(this.heading), R = hl + hw; let any = false, x = this.x, y = this.y;
       for (let i = 0, q = 0; i < n; i++, q += SOLID_N) {
         const r = R + d[q + 4] + d[q + 5], dx = d[q] - x, dy = d[q + 1] - y; if (dx > r || dx < -r || dy > r || dy < -r || d[q + 7] < this.z + .25 || d[q + 6] > this.z + 1.3 || !touches(x, y, c, S, hl, hw, d, q, PUSH)) continue;
-        if ((k0 => k0 === Solid.CAR || k0 === Solid.THING)(d[q + 8]) && this.gives?.(d[q], d[q + 1], d[q + 8], this.speed)) continue;
+        if ((k0 => k0 === Solid.CAR || k0 === Solid.THING || k0 === Solid.POST)(d[q + 8]) && this.gives?.(d[q], d[q + 1], d[q + 8], this.speed)) continue;
         any = true; this.touch = 1; if (round === 2) { this.wedged = Math.max(this.wedged, PUSH.d); continue; } const k = d[q + 8], deep = Math.min(PUSH.d + .004, .3);
         this.hit(PUSH.nx, PUSH.ny, deep, PUSH.x, PUSH.y, k === Solid.HOUSE || k === Solid.MODEL ? 'building' : k === Solid.BARRIER || k === Solid.PIER ? 'barrier' : k === Solid.CAR ? 'vehicle' : 'object'); x = this.x; y = this.y;
         this.rub = { x: PUSH.x, y: PUSH.y, nx: PUSH.nx, ny: PUSH.ny, kind: k };

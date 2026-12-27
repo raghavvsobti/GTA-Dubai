@@ -19,6 +19,7 @@ import { gap, nameIn, type Sight } from '../sights';
 import { photosIn } from '../photos';
 import type { Look } from '../story/types';
 import { footText, hello, type FootKey } from './text';
+import { Down } from './down';
 
 /** What the screen shows. can = you may get out now, near = the car is in reach. */
 export interface FootHud { on: boolean; can: boolean; near: boolean; run: boolean; /** metres to the car, and where it stands */ dist: number; carX: number; carY: number; carH: number; /** a place that you stand in front of */ sight: { n: number; name: string; text: string; photo: boolean } | null; /** somebody greets you */ hello: string; /** a car is too near to step out */ held: boolean }
@@ -35,7 +36,7 @@ export interface FootHost {
 const FAR = 26;
 
 export class OnFoot implements FootApi {
-  person: Person | null = null; cam: FootCamera | null = null; figure: FootFigure | null = null; private d: Drive | null = null; private fresh = true; private run0 = 0; private touch = { x: 0, y: 0, run: false }; private acc = 0; private pend: FootTrip | null = null; private hudT = 0; private sightT = 0; private saveT = 0; private stillT = 0;
+  private down = new Down(); person: Person | null = null; cam: FootCamera | null = null; figure: FootFigure | null = null; private d: Drive | null = null; private fresh = true; private run0 = 0; private touch = { x: 0, y: 0, run: false }; private acc = 0; private pend: FootTrip | null = null; private hudT = 0; private sightT = 0; private saveT = 0; private stillT = 0;
   private greetT = 12; private lastHello = -1; private talk: { q: Ped; t: number } | null = null; private warned = false; private warm = false; private helped = false; private wish = { x: 0, y: 0, run: false }; private loading: Promise<void> | null = null; private ind: Drive['ind'] = 'off';
   constructor(private h: FootHost) { h.hud.foot = this.hud; }
   readonly hud: FootHud = { on: false, can: false, near: false, run: false, dist: 0, carX: 0, carY: 0, carH: 0, sight: null, hello: '', held: false };
@@ -75,7 +76,7 @@ export class OnFoot implements FootApi {
         const b: Body = { ...m, len: len + 1.5, wid: wid + .4, v: 0 }; if (this.cars(d, m.x, m.y, 14).some(a => Math.hypot(a.x - m.x, a.y - m.y) < (a.len + b.len) / 2 + Math.abs(a.v) * 1.5)) continue; best = { x: m.x, y: m.y, h: m.h, z: m.z, e: e.id, d: cost };
       } }
     }
-    if (!best) { this.say('noroad', 5); return; } const c = d.car; w.parked.keepClear(best.x, best.y, 9); c.place(best.x, best.y, best.h, best.z); d.locate(); d.ind = 'hazard'; this.say('brought', 6, { n: Math.round(Math.hypot(c.x - p.x, c.y - p.y)) }); this.h.save();
+    if (!best) { this.say('noroad', 5); return; } const c = d.car; w.parked.keepClear(best.x, best.y, 9); c.place(best.x, best.y, best.h, best.z); if (c.power === 0) c.damage = 0; /* the burnt one is replaced */ d.locate(); d.ind = 'hazard'; this.say('brought', 6, { n: Math.round(Math.hypot(c.x - p.x, c.y - p.y)) }); this.h.save();
   }
 
   // Controls ---------------------------------------------------------------------------------------------------------
@@ -101,7 +102,7 @@ export class OnFoot implements FootApi {
     this.check(); const d = this.d, p = this.person; if (!d || !p) { this.wait(dt); return false; } const S = this.h.scene(), at = this.pend ?? p; if (!S.ready(at.x, at.y, 60)) { this.say('loading', 1); return true; }
     if (this.pend) { const q = this.pend; this.pend = null; p.place(q.x, q.y, q.z, q.h); this.fresh = true; }
     this.read(); this.h.world(d, dt); const own = this.own(d), bodies = [...this.cars(d, p.x, p.y, 95), own], peds: Ped[] = []; for (const q of d.traffic.peds) if (!q.seat && Math.abs(q.x - p.x) < 7 && Math.abs(q.y - p.y) < 7) peds.push(q);
-    for (let left = Math.min(dt, .1); left > 1e-5; left -= 1 / 30) p.step(Math.min(left, 1 / 30), this.wish, bodies, peds);
+    if (!this.down.step(p, dt, bodies)) for (let left = Math.min(dt, .1); left > 1e-5; left -= 1 / 30) p.step(Math.min(left, 1 / 30), this.wish, bodies, peds);
     d.car.vx = d.car.vy = d.car.yaw = 0; for (this.acc = Math.min(.1, this.acc + dt); this.acc >= SIM; this.acc -= SIM) { const T = d.traffic; T.eye = { x: p.x, y: p.y, h: this.cam!.yaw }; T.guests.update(S.world, { x: p.x, y: p.y, z: p.z, h: p.h, v: p.v }); d.t += SIM; T.step(SIM, d.player()); }
     this.h.visit(dt, p, this.cam!.yaw); this.meet(dt, d, p, peds); if ((this.saveT -= dt) < 0) { this.saveT = 4; this.h.save(); } this.fill(dt, d, p, own); return true;
   }
@@ -122,7 +123,7 @@ export class OnFoot implements FootApi {
   show(dt: number, playing: boolean): boolean {
     this.check(); const d = this.d, p = this.person, c = this.cam; if (!d || !p || !c) return false; this.h.out(true); const S = this.h.scene(), at = this.pend ?? p; if (this.pend) { p.x = at.x; p.y = at.y; p.z = at.z; } const F = this.figure, t = playing ? dt : 0;
     const L = this.h.input().look, dz = (v: number) => Math.abs(v) < .14 ? 0 : Math.sign(v) * (Math.abs(v) - .14) / .86, own = this.own(d), blocks: Block[] = [{ ...own, high: 1.6 }]; for (const q of S.world.parked.cars(p.x, p.y, 9)) blocks.push({ x: q.x, y: q.y, z: q.z, h: q.h, len: q.len, wid: q.wid, high: MODELS[q.model]?.h ?? 2 }); for (const a of d.traffic.agents) if (Math.abs(a.x - p.x) + Math.abs(a.y - p.y) < 9 + a.len) blocks.push({ x: a.x, y: a.y, z: a.z, h: a.h, len: a.len, wid: a.wid, high: MODELS[a.model]?.h ?? 2 });
-    if (F) { const k = this.talk?.q; F.f.looks = !!k; if (k) S.p(k.x, k.y, k.z + 1.55, F.f.look); F.update(p, t, this.fresh); } const seen = c.update(p, blocks, dt, playing ? { x: dz(L.x), y: dz(L.y) } : { x: 0, y: 0 }, !playing, this.h.input().held.has('lookBack') ? Math.PI : 0); if (F) F.f.root.visible = seen; this.fresh = false; this.h.focus(p.x, p.y); S.update(p.x, p.y, Math.cos(p.h) * p.v * 3, Math.sin(p.h) * p.v * 3, dt); return true;
+    if (F) { const k = this.talk?.q; F.f.looks = !!k; if (k) S.p(k.x, k.y, k.z + 1.55, F.f.look); F.update(p, t, this.fresh); if (this.down.t >= 0) F.f.root.rotateX(-1.5 * this.down.lies); } const seen = c.update(p, blocks, dt, playing ? { x: dz(L.x), y: dz(L.y) } : { x: 0, y: 0 }, !playing, this.h.input().held.has('lookBack') ? Math.PI : 0); if (F) F.f.root.visible = seen; this.fresh = false; this.h.focus(p.x, p.y); S.update(p.x, p.y, Math.cos(p.h) * p.v * 3, Math.sin(p.h) * p.v * 3, dt); return true;
   }
   /** Loads the figure and its clips, once. */
   private load() {

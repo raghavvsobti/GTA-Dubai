@@ -34,7 +34,7 @@ export class Batch {
   get count() { return this.n; }
 }
 
-const N = new THREE.Matrix4(), AX = new THREE.Vector3();
+const N = new THREE.Matrix4(), AT = new THREE.Matrix4(), AX = new THREE.Vector3();
 
 /** Draws plants, parking bays and street furniture round the camera. The layout comes with each tile, see streetLayout.ts. */
 export class Street {
@@ -72,7 +72,8 @@ export class Street {
   }
   /** A thing that tips about the edge of its foot, on the side it falls to. */
   private fall(q: Tip) { const t = q.t, m = this.mat(t.x, t.y, t.z, t.h, 0, 0, q.scale, q.scale, q.scale); if (!t.tilt) return m; const ex = Math.cos(t.fall), ez = -Math.sin(t.fall), r = t.hw; this.s.p(t.x, t.y, t.z, P); m.premultiply(N.makeTranslation(-P.x - ex * r, -P.y, -P.z - ez * r)).premultiply(N.makeRotationAxis(AX.set(ez, 0, -ex), t.tilt)); return m.premultiply(N.makeTranslation(P.x + ex * r, P.y, P.z + ez * r)); }
-  private fallen() { const l = this.s.world.parked.tipped as Tip[]; for (const q of l) if (q.slot >= 0 && q.calm < .5) { this.things.mesh.setMatrixAt(q.slot, this.fall(q)); } }
+  private sprout(q: Tip) { return this.fall(q).multiply(N.makeTranslation(0, .5, 0)).multiply(AT.makeScale(.8, .75, .8)); }
+  private fallen() { const l = this.s.world.parked.tipped as Tip[]; for (const q of l) if (q.slot >= 0 && q.calm < .5) { this.things.mesh.setMatrixAt(q.slot, this.fall(q)); if (q.type === Item.PLANTER) this.plants.mesh.setMatrixAt(q.leaf!, this.sprout(q)); if (q.type === Item.NAME_SIGN && this.boards.count) { this.boards.setMatrixAt(q.board!, this.fall(q)); this.boards.instanceMatrix.needsUpdate = true; } } }
   /** Pictures of every tree in the loaded tiles. */
   private trees() {
     const s = this.s, each = (f: (ox: number, oy: number, d: Float32Array, o: number) => void) => { for (const t of s.world.tiles.values()) if (t.street) { const q = t.street.items; for (let i = 0; i < q.n; i++) if (!q.off[i] && q.d[i * 7 + 5] <= Item.NEEM) f(t.ox, t.oy, q.d, i * 7); } };
@@ -91,7 +92,10 @@ export class Street {
       if (type === Item.PLANTER && r < 70 * k) leaf(seed < .5 ? Item.SHRUB : Item.BOUGAINVILLEA, r < 24 * k ? 0 : 1, this.mat(px, py, d[o + 2] + .5, h + seed * 6, 0, 0, .8, .75, .8), seed); if (type === Item.NAME_SIGN && r < 60) signs.push([r, px, py, d[o + 2], h, seed]);
     });
     // things that a crash knocked over: they are moved by wrecks.ts, their places here are written every frame
-    for (const q of w.tipped as Tip[]) { const g = this.thingShape.get(q.type); q.slot = -1; if (!g || Math.hypot(q.t.x - x, q.t.y - y) > 150) continue; const c = PLASTIC[(q.o / 7) % 2]; C.set(c.r, c.g, c.b, q.seed % 1); q.slot = B.count; B.add(g[0], this.fall(q), C); }
+    for (const q of w.tipped as Tip[]) { const g = this.thingShape.get(q.type); q.slot = -1; if (!g || Math.hypot(q.t.x - x, q.t.y - y) > 150) continue; const c = PLASTIC[(q.o / 7) % 2]; C.set(c.r, c.g, c.b, q.seed % 1); q.slot = B.count; B.add(g[0], this.fall(q), C);
+      // its plant goes with a planter, its name boards with a post
+      if (q.type === Item.PLANTER) { q.leaf = A.count; leaf(q.seed < .5 ? Item.SHRUB : Item.BOUGAINVILLEA, 1, this.sprout(q), q.seed); }
+      if (q.type === Item.NAME_SIGN) { q.board = signs.length /* distance 0: they stay first when sorted */; signs.push([0, q.t.x, q.t.y, q.t.z, q.t.h, q.seed]); } }
     A.end(); B.end(); this.glow.count = glows; this.glow.instanceMatrix.needsUpdate = this.glow.geometry.attributes.aSeed.needsUpdate = true;
     let n = 0; const size = this.bays.geometry.attributes.aSize as THREE.InstancedBufferAttribute, cap = this.bays.instanceMatrix.count; w.each('bays', x, y, 190 * k, (t, d, o) => { if (n >= cap) return; this.bays.setMatrixAt(n, this.mat(t.ox + d[o], t.oy + d[o + 1], d[o + 2], d[o + 3], d[o + 4], d[o + 5], d[o + 7], 1, d[o + 6])); size.setXYZ(n++, d[o + 6], d[o + 7], ((d[o] * 3.1 + d[o + 1]) % 1 + 1) % 1); });
     this.bays.count = n; this.bays.visible = n > 0; this.bays.instanceMatrix.needsUpdate = size.needsUpdate = true; this.write(signs);
