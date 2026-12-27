@@ -4,7 +4,7 @@ import type { Beat, Licence, Line, Look, Script, Step, StoryApi, StoryState, Sto
 /** What the story needs from the game. */
 export interface Host {
   load(): StoryState | null;
-  /** Saves the state together with money, a new home and the first car. */ save(s: StoryState | null, o?: { money?: number; home?: string; car?: boolean; /** the player answered before and answers once more */ again?: boolean; /** id of a beat that ends a month */ month?: string; /** the last beat is done */ end?: boolean }): void;
+  /** Saves the state together with money, a new home and the first car. */ save(s: StoryState | null, o?: { money?: number; home?: string; car?: boolean; /** the player answered before and answers once more */ again?: boolean; /** id of a beat that ends a month */ month?: string; /** the last beat is done */ end?: boolean; /** AED of a paid shift in money */ shift?: number }): void;
   /** Shows a beat that needs the 3D city or an own screen. phone = calls, chats and choices. */ show(k: 'scene' | 'card' | 'phone' | 'theory' | 'menu', b: Beat | null): Promise<void> | void;
   /** The hands of the player do a step in a room. */ act?(step: string): void;
   /** ride = somebody else drives. */ drive(b: Extract<Beat, { t: 'drive' | 'ride' | 'yard' }>): Promise<void>;
@@ -27,7 +27,8 @@ const fits = (b: Beat, choices: Record<string, string>) => !b.when || b.when.is.
 /** The part after b: the first one behind b that is on the way of the player and not done. In a save from an older order of the script, parts that moved in front of b are still open: they come first, and parts that are done do not come twice. */
 function follows(L: Beat[], b: Beat, s: StoryState): Beat | null {
   const i = L.indexOf(b); let k = i - 1; while (k >= 0 && !s.done[L[k].id]) k--; if (k < 0) k = i;
-  return L.slice(Math.min(k, i) + 1).find(q => q !== b && !s.done[q.id] && fits(q, s.choices)) ?? null;
+  // A paid shift that came into the script behind the back of a save does not send the player back to it.
+  return L.slice(Math.min(k, i) + 1).find(q => q !== b && !s.done[q.id] && fits(q, s.choices) && !(q.t === 'yard' && q.job && L.slice(L.indexOf(q) + 1).some(z => s.done[z.id]))) ?? null;
 }
 
 /** Walks the player through the script. It knows no 3D and no DOM, so tests play the whole story in a moment. */
@@ -107,14 +108,14 @@ export class Story implements StoryApi {
   read(id: string) { const s = this.state; if (s?.unread.includes(id)) { this.host.save({ ...s, unread: s.unread.filter(q => q !== id) }); this.refresh(); } }
 
   /** The end of a drive, a ride or a yard run that belongs to the waiting beat. */
-  result(r: { completed: boolean; score: number; critical: boolean; km: number; min: number }) {
+  result(r: { completed: boolean; score: number; critical: boolean; km: number; min: number; /** AED of a paid shift */ pay?: number }) {
     const b = this.beat, s = this.state; this.side = { i: -1, left: 0 }; if (!b || !s && !this.trip) return false;
     // A ride and a look ahead have nothing to pass: every end counts, also the skip.
     if (b.t === 'ride' || b.t === 'drive' && b.ahead) { this.finish(false); return true; }
     if (b.t !== 'drive' && b.t !== 'yard') return false;
     if (s && !this.trip && s.licence !== 'full') this.host.save({ ...s, lessons: { km: s.lessons.km + r.km, min: s.lessons.min + r.min } });
     const ok = r.completed && !r.critical && r.score >= (b.t === 'drive' ? b.pass : 0); if (b.t === 'yard' && b.test) this.score('yard', r.score, ok); if (b.t === 'drive' && b.exam) this.score('road', r.score, ok);
-    if (ok) this.finish(false); else this.miss(); return ok;
+    if (ok) this.finish(false, r.pay); else this.miss(); return ok;
   }
   private miss() { this.failed = true; this.refresh(); }
   private score(k: 'theory' | 'yard' | 'road', v: number, ok: boolean) { const s = this.state; if (!s || this.trip) return; const t = s.tests[k]; this.host.save({ ...s, tests: { ...s.tests, [k]: { tries: t.tries + 1, best: Math.max(t.best, Math.round(v)), passed: t.passed || ok } } }); }
@@ -133,10 +134,10 @@ export class Story implements StoryApi {
   rewind() { this.said = 0; this.clock = 0; this.wait = GAP; this.side = { i: -1, left: 0 }; } private said = 0; private wait = GAP;
 
   /** Ends the waiting beat, pays, hands over documents and moves on. A look ahead leaves no mark in done: it is not the past of the hero. */
-  private finish(flow = true) {
+  private finish(flow = true, shift = 0) {
     const b = this.beat; if (!b) return; if (this.trip) return this.along(this.trip, flow); const s = this.state!, n = follows(this.script.beats, b, s), licence: Licence = b.gives === 'licence' ? 'full' : b.gives === 'learner' ? 'learner' : s.licence;
-    const paid = (b.money ?? 0) + (b.t === 'choice' ? b.options.find(o => o.id === s.choices[b.id])?.money ?? 0 : 0); this.won = { beat: b.id, money: paid, ...(b.gives ? { gives: b.gives } : {}), opens: b.opens ?? null };
-    this.reset(); this.rewind(); this.host.save({ ...s, beat: n?.id ?? '', licence, done: b.t === 'drive' && b.ahead ? s.done : { ...s.done, [b.id]: new Date().toISOString() }, unread: n && (n.t === 'chat' || n.t === 'choice') ? [...s.unread, n.id] : s.unread }, { money: b.money, car: b.gives === 'car', ...(b.month ? { month: b.month === true ? b.id : b.month } : {}), ...(n ? {} : { end: true }) }); this.refresh(); this.onward(n, flow);
+    const paid = (b.money ?? 0) + shift + (b.t === 'choice' ? b.options.find(o => o.id === s.choices[b.id])?.money ?? 0 : 0); this.won = { beat: b.id, money: paid, ...(b.gives ? { gives: b.gives } : {}), opens: b.opens ?? null };
+    this.reset(); this.rewind(); this.host.save({ ...s, beat: n?.id ?? '', licence, done: b.t === 'drive' && b.ahead ? s.done : { ...s.done, [b.id]: new Date().toISOString() }, unread: n && (n.t === 'chat' || n.t === 'choice') ? [...s.unread, n.id] : s.unread }, { money: (b.money ?? 0) + shift || b.money, ...(shift ? { shift } : {}), car: b.gives === 'car', ...(b.month ? { month: b.month === true ? b.id : b.month } : {}), ...(n ? {} : { end: true }) }); this.refresh(); this.onward(n, flow);
   }
   private along(t: NonNullable<Story['trip']>, flow: boolean) {
     do t.i++; while (t.i < t.beats.length && !fits(t.beats[t.i], t.choices)); const n = t.beats[t.i] ?? null; this.reset(); this.rewind(); if (!n) { this.trip = null; t.end({ choices: t.choices, money: t.money }); } this.refresh(); this.onward(n, flow);

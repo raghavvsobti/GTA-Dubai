@@ -44,6 +44,8 @@ export class Parked {
   /** goes up when anything changes, so the renderer knows when to look again */ rev = 0;
   private clear: { x: number; y: number; r: number }[] = [];
   constructor(private w: Ground) {}
+  /** things that were knocked over, see wrecks.ts */ tipped: unknown[] = []; private out4 = false;
+  /** A car or a thing has left its place, or is back. */ knocked() { this.out4 = true; this.rev++; }
 
   add(t: Tile) {
     this.rev++; if (t.street) { const s = t.street; for (let c = 0; c < N * N; c++) this.check(t, s, c, true); for (const q of this.clear) this.wipe(t, q.x, q.y, q.r); }
@@ -78,7 +80,8 @@ export class Parked {
   keepClear(x: number, y: number, r: number) { if (this.clear.some(q => q.r >= r && Math.hypot(q.x - x, q.y - y) < 1)) return; this.clear.push({ x, y, r }); for (const t of this.w.tiles.values()) this.wipe(t, x, y, r); this.rev++; }
   private wipe(t: Tile, x: number, y: number, r: number) { const s = t.street; if (!s || x < t.ox - r - 4 || y < t.oy - r - 4 || x > t.ox + 1004 + r || y > t.oy + 1004 + r) return; for (const [q, n, p] of [[s.cars, CAR, 2.4], [s.bays, BAY, 2.4], [s.items, ITEM, .4]] as const) for (let i = 0; i < q.n; i++) if (!(q.off[i] & 1) && Math.hypot(t.ox + q.d[i * n] - x, t.oy + q.d[i * n + 1] - y) < r + p) q.off[i] |= 2; }
   /** Gives back what keepClear took. */
-  release() { if (!this.clear.length) return; this.clear = []; for (const t of this.w.tiles.values()) if (t.street) for (const q of [t.street.cars, t.street.bays, t.street.items]) for (let i = 0; i < q.n; i++) q.off[i] &= 1; this.rev++; }
+  /** A new drive: what the last one knocked over stands again. */ unknock() { if (!this.out4) return; this.out4 = false; this.tipped.length = 0; for (const t of this.w.tiles.values()) if (t.street) for (const q of [t.street.cars, t.street.items]) for (let i = 0; i < q.n; i++) q.off[i] &= 3; this.rev++; }
+  release() { if (!this.clear.length && !this.out4) return; this.clear = []; this.out4 = false; this.tipped.length = 0; for (const t of this.w.tiles.values()) if (t.street) for (const q of [t.street.cars, t.street.bays, t.street.items]) for (let i = 0; i < q.n; i++) q.off[i] &= 1; this.rev++; }
 
   /** Calls f for every row within reach of a point. Cells decide, so f also sees rows a little further away. */
   each(what: 'cars' | 'bays' | 'items', x: number, y: number, r: number, f: (t: Tile, d: Float32Array, o: number) => void) {

@@ -1,10 +1,11 @@
 import type { RoadGraph } from '../../core/graph';
 import type { Hud } from '../../game/api';
+import { footCar } from '../foot/map';
 import { MAP, RoadTiles, type Cam } from './tiles';
 
 /** The map around the car: roads, the route, other cars and your arrow. For the small map of the drive screen and for the screen in the dashboard. w, h = size, times dpr = pixels. False = tiles are missing, draw again soon. */
 export function drawDriveMap(ctx: CanvasRenderingContext2D, g: RoadGraph, h: Hud, line: ArrayLike<number> | null, w: number, hgt: number, dpr: number, up: boolean, budget = 3): boolean {
-  const rot = up ? h.heading - Math.PI / 2 : 0, k = Math.max(.17, .42 - Math.abs(h.speed) * .0019) * (h.guide ? 2.4 : 1) /* on the sand there are no roads: closer, so that the track shows */, ahead = up ? hgt * .2 / k : 0;
+  const rot = up ? h.heading - Math.PI / 2 : 0, k = Math.max(.17, .42 - Math.abs(h.speed) * .0019) * (h.guide ? 2.4 : h.foot?.on ? 2.6 : 1) /* on the sand there are no roads: closer, so that the track shows */, ahead = up ? hgt * .2 / k : 0;
   const cam: Cam = { x: h.x + Math.cos(h.heading) * ahead, y: h.y + Math.sin(h.heading) * ahead, k, rot };
   const done = RoadTiles.of(g).draw(ctx, cam, w, hgt, dpr, budget);
   const s = k * dpr, px = (x: number) => (x - cam.x) * s, py = (y: number) => (cam.y - y) * s;
@@ -18,6 +19,7 @@ export function drawDriveMap(ctx: CanvasRenderingContext2D, g: RoadGraph, h: Hud
     ctx.beginPath(); for (let i = 0; i < q.n; i++) ctx.lineTo(px(q.line[i * 2]), py(q.line[i * 2 + 1])); ctx.lineTo(px(q.x), py(q.y)); ctx.lineWidth = 7 * dpr; ctx.strokeStyle = MAP.casing; ctx.stroke(); ctx.lineWidth = 4 * dpr; ctx.strokeStyle = MAP.route; ctx.stroke();
     ctx.beginPath(); ctx.arc(px(q.x), py(q.y), 6 * dpr, 0, 7); ctx.lineWidth = 3 * dpr; ctx.strokeStyle = MAP.casing; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.fill();
   }
+  if (h.foot?.on) footCar(ctx, h.foot, px, py, w, hgt, dpr, rot);
   ctx.fillStyle = '#d5e2de'; for (const t of h.traffic) { ctx.beginPath(); ctx.arc(px(t.x), py(t.y), 2.4 * dpr, 0, 7); ctx.fill(); }
   ctx.translate(px(h.x), py(h.y)); ctx.rotate(Math.PI / 2 - h.heading); ctx.scale(dpr, dpr);
   ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(8, 9); ctx.lineTo(0, 4.5); ctx.lineTo(-8, 9); ctx.closePath(); ctx.lineWidth = 4; ctx.strokeStyle = MAP.casing; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.fill();

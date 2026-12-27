@@ -83,3 +83,5 @@ button.gear { background: none; border: 0; padding: .25rem; min-width: 2.75rem; 
 .hud-map .hud-zoom { position: absolute; bottom: 0; inset-inline-start: calc(100% + .5rem); display: flex; flex-direction: column; gap: .375rem; }
 @media (orientation: portrait) { .hud-map .hud-zoom { inset-inline-start: 0; bottom: calc(100% + .5rem); flex-direction: row-reverse; } }
 @media (max-width: 480px) { .hud-map .hud-zoom { display: none; } }
+.dd .hud .hud-ahead:has(.yard-result) { top: 0; bottom: 0; align-content: center; } .dd .hud .hud-ahead > .yard-result { position: static; translate: none; }
+.shift-pay { display: grid; gap: .5rem; text-align: center; } .shift-pay > strong { font-size: 2.75rem; line-height: 1.1; font-variant-numeric: tabular-nums; }

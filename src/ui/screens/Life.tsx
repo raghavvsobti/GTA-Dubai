@@ -1,3 +1,4 @@
+import { CarFund, OwnedAct } from '../shifts';
 import { useMemo, useState } from 'preact/hooks';
 import { REAL_NAMES } from '../../core/models';
 import type { CarSpec } from '../../game/api';
@@ -57,7 +58,7 @@ function CarPhoto({ car, colour }: { car: CarSpec; colour?: string }) {
 export function Garage() {
   const { w } = usePlay(), { api, tr, tx, fmt, open, toast } = useUi(), p = useStore(api.profile), [at, setAt] = useState(p.activeCar), i = Math.min(at, p.cars.length - 1), own = p.cars[i], spec = own && api.cars.find(c => c.id === own.spec);
   const spaces = api.carSpaces();
-  if (!own || !spec) return <Sheet title="garage" note={<Balance />}><Empty ic="garage" action={<Btn look="go" onClick={() => open('showroom')}>{tr('showroom')}</Btn>}>{tr('g_empty')}</Empty></Sheet>;
+  if (!own || !spec) return <Sheet title="garage" note={<Balance />}><Empty ic="garage" action={<Btn look="go" onClick={() => open('showroom')}>{tr('showroom')}</Btn>}>{tr('g_empty')}<CarFund /></Empty></Sheet>;
   // The game quotes no price before the repair, so the button names the action and the toast names the cost.
   const repair = () => { const cost = api.repairCar(i); if (cost > 0) toast(`${tr('repaired')}. ${fmt.money(cost)}`); }, parked = spaces > 0 ? ` ${tr('parked_n', { n: p.cars.length, of: spaces })}` : '';
   return <Show title="garage" car={spec} colour={own.colour} onPaint={hex => api.paintCar(i, hex)} foot={w('g_price_d') + parked}
@@ -71,7 +72,7 @@ export function Showroom() {
   const { w } = usePlay(), { api, tr, tx, fmt, toast } = useUi(), p = useStore(api.profile), cars = useMemo(() => [...api.cars].sort((a, b) => a.price - b.price), [api]), [id, setId] = useState(cars[0]?.id), [colour, setColour] = useState(() => ownLook(cars[0]?.id ?? '')), car = cars.find(c => c.id === id);
   if (!car) return <Sheet title="showroom"><Empty ic="showroom">{tr('loading')}</Empty></Sheet>;
   const short = car.price - p.money, spaces = api.carSpaces(), full = p.cars.length >= spaces, buy = () => toast(tr(api.buyCar(car.id, colour) ? 'bought_car' : 'buy_failed'));
-  const act = full ? <Btn look="go" ic="home" onClick={() => api.go('property')}>{w('g_homes')}</Btn> : short > 0 ? <p class="show-short"><Icon n="lock" size={20} />{tr('short_by', { p: fmt.money(short) })}</p> : <Btn look="go" onClick={buy}>{tr('buy_for', { p: fmt.money(car.price) })}</Btn>;
+  const mine = p.cars.findIndex(o => o.spec === car.id), act = mine >= 0 ? <OwnedAct index={mine} /> : full ? <Btn look="go" ic="home" onClick={() => api.go('property')}>{w('g_homes')}</Btn> : short > 0 ? <p class="show-short"><Icon n="lock" size={20} />{tr('short_by', { p: fmt.money(short) })}</p> : <Btn look="go" onClick={buy}>{tr('buy_for', { p: fmt.money(car.price) })}</Btn>;
   return <Show title="showroom" car={car} colour={colour} onPaint={setColour} act={act} foot={`${w('g_price_d')}${REAL_NAMES ? ` ${tr('car_names')}` : ''}`}
-    strip={cars.map(c => <CarTile key={c.id} car={c} on={c.id === id} sub={fmt.money(c.price)} tag={p.cars.some(o => o.spec === c.id) && <><Icon n="check" size={16} />{tr('owned')}</>} onPick={() => { setId(c.id); setColour(ownLook(c.id)); }} />)} lead={<p>{full ? w('g_full', { n: fmt.num(spaces) }) : tx(car.blurb)}</p>} />;
+    strip={cars.map(c => <CarTile key={c.id} car={c} on={c.id === id} sub={fmt.money(c.price)} tag={p.cars.some(o => o.spec === c.id) && <><Icon n="check" size={16} />{tr('owned')}</>} onPick={() => { setId(c.id); setColour(ownLook(c.id)); }} />)} lead={<><p>{full ? w('g_full', { n: fmt.num(spaces) }) : tx(car.blurb)}</p><CarFund /></>} />;
 }

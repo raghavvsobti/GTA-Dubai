@@ -1,20 +1,20 @@
 import type { Action, InputKind, Settings } from './api';
 import type { Controls } from '../core/vehicle';
 
-const HELD: Action[] = ['throttle', 'brake', 'left', 'right', 'handbrake', 'horn', 'lookBack', 'mirrorLeft', 'mirrorRight', 'zoomIn', 'zoomOut'];
+const HELD: Action[] = ['throttle', 'brake', 'left', 'right', 'handbrake', 'horn', 'lookBack', 'mirrorLeft', 'mirrorRight', 'zoomIn', 'zoomOut', 'run'];
 /** Standard gamepad layout. */
 const PAD: [number, Action][] = [[0, 'handbrake'], [1, 'gearDown'], [2, 'horn'], [3, 'camera'], [4, 'indicatorLeft'], [5, 'indicatorRight'], [8, 'map'], [9, 'pause'], [10, 'mirrorLeft'], [11, 'mirrorRight'], [12, 'lights'], [13, 'hazard'], [14, 'seatbelt'], [15, 'wipers']];
 const isWheel = (id: string) => /wheel|g25|g27|g29|g920|g923|t150|t248|t300|tmx|fanatec|moza|simagic/i.test(id);
 
 /** Turns keys, touch, gamepads and steering wheels into pedal and wheel positions. */
 export class Input {
-  held = new Set<Action>(); kind: InputKind = 'keyboard'; private touch = { steer: 0, throttle: 0, brake: 0 }; private steer = 0; private th = 0; private br = 0; private pad: boolean[] = []; private off: (() => void)[] = []; look = { x: 0, y: 0 };
+  held = new Set<Action>(); kind: InputKind = 'keyboard'; private touch = { steer: 0, throttle: 0, brake: 0, tilt: 0 }; private steer = 0; private th = 0; private br = 0; private pad: boolean[] = []; private off: (() => void)[] = []; look = { x: 0, y: 0 };
   constructor(private s: () => Settings, private press: (a: Action, down: boolean) => void, private active: () => boolean) {
     const key = (e: KeyboardEvent, down: boolean) => { if ((e.target as HTMLElement)?.closest?.('input,textarea,select')) return; const k = this.s().keys; for (const a in k) if (k[a as Action].includes(e.code)) { if (!this.active() && a !== 'pause') { if (!down) this.held.delete(a as Action); continue; } if (down && e.repeat) { e.preventDefault(); return; } e.preventDefault(); this.kind = 'keyboard'; this.set(a as Action, down); } };
     const on = (t: EventTarget, n: string, f: (e: any) => void) => { t.addEventListener(n, f); this.off.push(() => t.removeEventListener(n, f)); }; on(window, 'keydown', e => key(e, true)); on(window, 'keyup', e => key(e, false)); on(window, 'blur', () => this.release());
   }
   set(a: Action, down: boolean) { if (HELD.includes(a)) { if (this.held.has(a) === down) return; down ? this.held.add(a) : this.held.delete(a); } this.press(a, down); }
-  release() { for (const a of [...this.held]) this.set(a, false); this.touch = { steer: 0, throttle: 0, brake: 0 }; this.steer = this.th = this.br = 0; }
+  release() { for (const a of [...this.held]) this.set(a, false); this.touch = { steer: 0, throttle: 0, brake: 0, tilt: 0 }; this.steer = this.th = this.br = 0; }
   setTouch(v: Partial<Input['touch']>) { this.kind = 'touch'; Object.assign(this.touch, v); }
 
   read(dt: number, speed: number): Controls {
@@ -22,7 +22,7 @@ export class Input {
     // Keys give full lock, so the wheel moves gradually and slower at speed.
     const rate = (dir ? (Math.sign(dir) !== Math.sign(this.steer) && this.steer ? 5 : 2.4 / (1 + speed / 28)) : 3.6) * dt * s.steerSensitivity; this.steer += Math.max(-rate, Math.min(rate, dir - this.steer)); const up = (v: number, on: boolean, a: number, r: number) => on ? Math.min(1, v + a * dt) : Math.max(0, v - r * dt);
     this.th = up(this.th, H.has('throttle'), 2.2, 6); this.br = up(this.br, H.has('brake'), 2.4, 8); const dz = (v: number) => Math.abs(v) < s.steerDeadzone ? 0 : Math.sign(v) * (Math.abs(v) - s.steerDeadzone) / (1 - s.steerDeadzone);
-    const cand = [this.steer, dz(this.touch.steer) * s.steerSensitivity, g.steer]; let st = 0; for (const c of cand) if (Math.abs(c) > Math.abs(st)) st = c;
+    const cand = [this.steer, dz(this.touch.steer) * s.steerSensitivity, this.touch.tilt, g.steer]; let st = 0; for (const c of cand) if (Math.abs(c) > Math.abs(st)) st = c;
     return { steer: Math.max(-1, Math.min(1, st)), throttle: Math.max(this.th, this.touch.throttle, g.throttle), brake: Math.max(this.br, this.touch.brake, g.brake), handbrake: H.has('handbrake') };
   }
   private gamepad(s: Settings) {

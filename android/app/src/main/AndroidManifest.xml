@@ -43,4 +43,6 @@
 
     <uses-feature android:glEsVersion="0x00030000" android:required="true" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- navigator.vibrate in the WebView: a short shake for a contact, a kerb and a wrong lane -->
+    <uses-permission android:name="android.permission.VIBRATE" />
 </manifest>

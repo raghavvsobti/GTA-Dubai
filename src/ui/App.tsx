@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { GameApi, Screen } from '../game/api';
 import { Ctx, makeText, useInput, useStore, type UiCtx } from './ctx';
-import { Hud } from './hud/Hud';
+import { OnRoad } from './foot/FootHud';
 import { dict } from './i18n';
 import { Orbit } from './Orbit';
 import { photoOf } from './art';
@@ -69,7 +69,7 @@ export function App({ api, root }: { api: GameApi; root: HTMLElement }) {
       case 'phone': return <Phone view={v} script={s.script} name={name} onPlay={() => void s.play()} onNext={() => s.next()} onChoose={o => s.choose(o)} onRead={b => s.read(b)} onAnswer={() => s.answer()} onHangUp={() => s.hangUp()} onSkip={() => s.skipTalk()} onClose={() => api.go('menu')} />;
       case 'create': return <CreateHero look={v.state?.look ?? FIRST_LOOK} name={name} onChange={l => s.setLook(l)} onDone={() => { if (Object.keys(v.state?.done ?? {}).length > 1) api.go('menu'); else void s.play(); }} onFree={f => api.frameHero(f)} />;
       case 'theory': return v.beat?.t === 'theory' ? <Theory key={v.beat.id} kind={v.beat.kind} onDone={(score, passed) => { s.theory(score, passed); }} onBack={() => api.go('menu')} /> : null;
-      case 'driving': return <Hud />; case 'paused': return <Pause />; case 'results': return <Results />; case 'replay': return <Replay />; case 'error': return <ErrorScreen />;
+      case 'driving': return <OnRoad />; case 'paused': return <Pause />; case 'results': return <Results />; case 'replay': return <Replay />; case 'error': return <ErrorScreen />;
     }
   };
   return <Ctx.Provider value={ui}>

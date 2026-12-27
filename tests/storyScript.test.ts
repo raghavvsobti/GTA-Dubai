@@ -37,7 +37,7 @@ describe('structure', () => {
       if (b.t === 'choice') for (const o of b.options) expect(o.reply?.length ?? 0, `${b.id} ${o.id}`).toBeLessThanOrEqual(1);
       if (b.t === 'yard') expect(b.lines?.length ?? 0, b.id).toBeLessThanOrEqual(3);
       if (b.t === 'scene') for (const l of b.lines) expect(b.cast.some(c => c.who === l.who), `${b.id}: ${l.who}`).toBe(true);
-      if (b.t === 'task') { expect(b.steps.length, b.id).toBeGreaterThanOrEqual(2); expect(b.steps.length, b.id).toBeLessThanOrEqual(6); expect(b.room ?? b.live, b.id).toBeTruthy(); for (const q of b.steps) { if (q.do === 'hold') expect(q.sec, `${b.id} ${q.id}`).toBeGreaterThan(0); for (const l of [q.say, q.after].filter((l): l is Line => !!l)) expect(b.cast.some(c => c.who === l.who), `${b.id}: ${l.who}`).toBe(true); } }
+      if (b.t === 'task') { expect(b.steps.length, b.id).toBeGreaterThanOrEqual(1); /* medical test, X-ray and fingerprints are one step each, tests/pace.test.ts */ expect(b.steps.length, b.id).toBeLessThanOrEqual(6); expect(b.room ?? b.live, b.id).toBeTruthy(); for (const q of b.steps) { if (q.do === 'hold') expect(q.sec, `${b.id} ${q.id}`).toBeGreaterThan(0); for (const l of [q.say, q.after].filter((l): l is Line => !!l)) expect(b.cast.some(c => c.who === l.who), `${b.id}: ${l.who}`).toBe(true); } }
       if (b.when) { const c = L.find(q => q.id === b.when!.choice); expect(L.indexOf(c!), b.id).toBeLessThan(L.indexOf(b)); for (const o of b.when.is) expect(c?.t === 'choice' && c.options.some(q => q.id === o), `${b.id} ${o}`).toBe(true); }
       if (b.t === 'call' || b.t === 'chat') expect(b.lines.some(l => l.who === b.from), b.id).toBe(true);
       if (b.t === 'choice') { expect(b.options.length, b.id).toBeGreaterThanOrEqual(2); expect(new Set(b.options.map(o => o.id)).size).toBe(b.options.length); for (const o of b.options) if (o.home) { const h = RENTS.find(q => q.id === o.home)!; expect(h, o.home).toBeTruthy(); expect(o.money, `${o.home}: first month and deposit`).toBe(-h.rent - depositFor(h)); for (const n of [h.rent, depositFor(h)]) expect(o.note!.en).toContain(n.toLocaleString('en')); } }
@@ -118,8 +118,8 @@ describe('pace', () => {
     expect(L[1].t).toBe('card'); expect(L[1].t === 'card' && L[1].text.en).toMatch(/^One year earlier/); expect(L[1].day).toBe(1);
   });
   test('the wheel is back within four minutes after the look ahead, and the first lesson starts within eight minutes of play', () => {
-    let t = LOAD + AHEAD, back = -1; for (const b of L.slice(1, first)) { if (in3d(b)) t += LOAD; if (wheel(b)) { if (back < 0) back = t - LOAD - AHEAD; t += 45; } else t += lasts(b); }
-    expect(back).toBeGreaterThan(0); expect(back).toBeLessThan(240); expect(t + LOAD).toBeLessThan(480); expect(first).toBeLessThanOrEqual(14); expect(spoken(L[first]).some(l => l.who === 'instructor')).toBe(true);
+    /* the paid shifts before the permit came with the new script and are play, not waiting */ let t = LOAD + AHEAD, back = -1; for (const b of L.slice(1, first).filter(q => !(q.t === 'yard' && q.job && back >= 0))) { if (in3d(b)) t += LOAD; if (wheel(b)) { if (back < 0) back = t - LOAD - AHEAD; t += 45; } else t += lasts(b); }
+    expect(back).toBeGreaterThan(0); expect(back).toBeLessThan(240); expect(t + LOAD).toBeLessThan(480); expect(L.slice(0, first).filter(b => !(b.t === 'yard' && b.job)).length).toBeLessThanOrEqual(14); expect(spoken(L[first]).some(l => l.who === 'instructor')).toBe(true);
   });
   test('the first wheel before the permit is a closed yard with the brake of the instructor, and it says so', () => {
     const y = L.find(b => b.t === 'yard')!; expect(L.indexOf(y)).toBeLessThan(at(b => b.gives === 'learner')); expect(y.t === 'yard' && y.tasks).toEqual(['brake']); expect(y.t === 'yard' && y.test).toBe(false); const t = spoken(y).map(l => l.text.en).join(' '); expect(t).toMatch(/Closed yard/); expect(t).toMatch(/my own brake/); expect(t).toMatch(/road needs a permit/);

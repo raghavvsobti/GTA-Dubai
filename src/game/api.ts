@@ -32,6 +32,7 @@ export interface Coach { id: number; tone: 'info' | 'warn' | 'bad' | 'good'; tex
 /** Updated in place every frame. Read it from requestAnimationFrame, do not subscribe. */
 export interface YardOutcome { passed: boolean; score: number; reasons: string[]; tasks: { title: string; passed: boolean; score: number; faults: string[] }[] }
 export interface Hud {
+  /** on foot */ foot?: import('./foot/onFoot').FootHud;
   speed: number; limit: number; limitEstimated: boolean; gear: string; rpm: number; manual: boolean;
   steer: number; throttle: number; brake: number; handbrake: boolean;
   indicator: 'off' | 'left' | 'right' | 'hazard'; blink: boolean; lights: 'off' | 'low' | 'high'; wipers: boolean; seatbelt: boolean;
@@ -43,16 +44,16 @@ export interface Hud {
     kind: ManeuverKind; dist: number; exitNo: number; ref: string; toward: string[]; road: string; lanes: LaneAdvice | null; shift: number; shiftUrgent: boolean;
     after: ManeuverKind | null; remaining: number; eta: number; offRoute: boolean; /** hidden in memory mode and at high commute familiarity */ hidden: boolean;
   };
-  score: number; /** nothing is counted in this drive: Explore mode or the look ahead of the story. No score, no coach, the limit is information only */ explore?: boolean; /** an Explore drive: the pause menu offers fast travel */ travel?: boolean; coach: Coach[]; signal: null | { state: 'red' | 'amber' | 'green'; dist: number };
+  score: number; /** nothing is counted in this drive: Explore mode or the look ahead of the story. No score, no coach, the limit is information only */ explore?: boolean; /** an Explore drive: the pause menu offers fast travel */ travel?: boolean; /** the look ahead of the story: it has a Skip button */ ahead?: boolean; coach: Coach[]; signal: null | { state: 'red' | 'amber' | 'green'; dist: number };
   parking: null | { dist: number; angle: number; inside: boolean; hold: number };
-  /** what the yard says, null elsewhere */ yard: null | { task: YardTask; title: string; text: string; tries: number; score: number; test: boolean; /** the yard is not on the real map, no official product */ note?: string; at?: number; of?: number; /** seconds */ left?: number; /** km/h to reach, 0 = none */ speed?: number; result?: YardOutcome | null };
+  /** what the yard says, null elsewhere */ yard: null | { task: YardTask; title: string; text: string; tries: number; score: number; test: boolean; /** the yard is not on the real map, no official product */ note?: string; at?: number; of?: number; /** seconds */ left?: number; /** km/h to reach, 0 = none */ speed?: number; result?: YardOutcome | null; /** AED of a paid shift, with the result */ pay?: number };
   /** set while the car is in R. picture = the rear camera works on this device; zones = metres to the next thing, left, middle, right as the driver sees them, Infinity = free */ rear: null | { picture: boolean; zones: Zones | null; front: Zones | null };
   /** somebody else drives */ ride: boolean;
   /** off the roads, for the small map: the track of the guide, as x, y pairs up to where he is, and his car */ guide?: { line: ArrayLike<number>; n: number; x: number; y: number } | null;
   /** the photo stop of the drive over the sand: the words on its two buttons */ sandStop?: { take: string; on: string } | null;
   objective: string; /** hour of the day, 0 to 24 */ clock: number; weather: Weather; fps: number; damage: number; money: number;
   traffic: { x: number; y: number; h: number }[];
-  mapReady: boolean; notice: string;
+  /** why the car does not move and how to get away, see game/stuck.ts */ stuck?: string; mapReady: boolean; notice: string;
   /** your best drive of this mission: its final score, and your score minus its score at the same place. null = none, or switched off */ best: null | { score: number; diff: number | null };
   /** a track day on the circuit, null elsewhere. t = seconds of this lap, null before the first pass of the start line */ track: null | { t: number | null; no: number; last: { time: number; clean: boolean } | null; best: number | null; clean: boolean; /** why this lap does not count */ why?: Spoil | null; /** seconds against your best lap at the same place */ gap: number | null; /** the next bend: metres to its brake point, negative inside the zone, and the speed at its slowest place */ bend: { dist: number; kmh: number; way: 'left' | 'right'; n: number } | null };
   /** what the radio shows. null = off */ radio: null | { station: Station; line: string; /** the line comes from the traffic of the simulation */ news: boolean };
@@ -62,7 +63,7 @@ export interface Mission {
   id: string; title: string; mode: Mode; from: PlacePoint; to: PlacePoint; via?: PlacePoint[];
   brief: string; objectives: string[]; hazards: string[]; reward: number; level: number; kind: 'journey' | 'lesson' | 'assessment' | 'hazard' | 'parking' | 'daily' | 'weekly';
   weather?: Weather; time?: number; density?: Density;
-  /** a delivery shift: the via points and the end are doors, see src/game/shift.ts */ shift?: boolean;
+  /** a delivery shift: the via points and the end are doors, see src/game/shift.ts */ shift?: boolean; /** pay of each leg, without it SHIFT */ rates?: { per: number; smooth: number; wide: number }; /** a passenger, not parcels */ rider?: boolean;
 }
 export interface MissionPreview { mission: Mission; route: Route; maneuvers: Maneuver[]; signs: string[]; lanesMappedShare: number }
 
@@ -98,6 +99,7 @@ export interface Profile {
   commutes: Commute[]; saved: PlacePoint[]; recent: PlacePoint[]; history: Omit<JourneyResult, 'path'>[]; achievements: Record<string, string>;
   skills: Record<SkillKey, number>; districts: Record<string, number>; roads: Record<string, number>; streak: { days: number; last: string }; missionsDone: Record<string, number>;
   distance: number; discovered: string[]; lastRentDay: string;
+  /** pay of the shifts and what the used car took from it, src/game/shifts.ts */ shifts?: string[];
   /** null = no story, full licence. Saves from before the story have none. */ story?: StoryState | null;
   /** rented home, months and evenings out. home is null while the player rents. Older saves get it in readProfile */ life?: LifeState;
   /** best scores of missions and daily drives. Older saves get it in readProfile */ play?: PlayState;
@@ -107,13 +109,15 @@ export interface Settings {
   lang: Lang; voice: boolean; /** the voice of the device reads what has no recorded clip. Off: such a text stays on the screen only */ deviceVoice: boolean; volume: number; /** volume of the radio */ music: number; radio: Station; /** show the car of your best drive */ ghost: boolean; /** the coloured line on the circuit */ trackLine: boolean; units: 'kmh'; quality: Quality; /** lines of the picture: as many as the frame rate allows, a fixed number, or every pixel of the screen */ resolution: Resolution; fpsCap: 0 | 30 | 60; textScale: number; colourblind: boolean; reduceMotion: boolean; highContrast: boolean;
   camera: CameraMode; transmission: 'auto' | 'manual'; /** the brake held at a standstill selects R */ holdReverse: boolean; /** parking sensors: beeps and picture, picture only, off */ sensors: 'sound' | 'picture' | 'off'; /** the right mirror shows the rear wheel while you reverse */ mirrorDip: boolean; /** the hint about reversing was shown */ reverseHint: boolean; input: InputKind | 'auto'; steerSensitivity: number; steerDeadzone: number; tiltRange: number; touchLayout: 'wheel' | 'buttons' | 'tilt'; touchSwap: boolean; touchScale: number;
   keys: Record<Action, string[]>; density: Density; /** auto = it changes by itself */ weather: Weather | 'auto'; /** the hour that stays when time does not move on */ time: number; /** day and night follow the world clock */ timeFlow: boolean; /** settings since the world clock */ skyV: 1; coach: 'full' | 'errors' | 'off'; minimap: 'north' | 'heading'; assists: { abs: boolean; tc: boolean; steer: boolean };
+  /** phone: little on the screen, or every key */ touchScreen: 'clean' | 'all'; /** touchLayout was never chosen by hand, so a phone may take tilt */ touchAuto: boolean; vibrate: boolean; /** an iPhone was offered tilt once */ tiltAsked: boolean;
 }
-export type Action = 'throttle' | 'brake' | 'left' | 'right' | 'handbrake' | 'indicatorLeft' | 'indicatorRight' | 'hazard' | 'lights' | 'highBeam' | 'wipers' | 'horn' | 'camera' | 'lookBack' | 'mirrorLeft' | 'mirrorRight' | 'gearUp' | 'gearDown' | 'gearP' | 'gearR' | 'gearN' | 'gearD' | 'seatbelt' | 'pause' | 'map' | 'reset' | 'radioPrev' | 'radioNext' | 'zoomIn' | 'zoomOut';
+export type Action = 'throttle' | 'brake' | 'left' | 'right' | 'handbrake' | 'indicatorLeft' | 'indicatorRight' | 'hazard' | 'lights' | 'highBeam' | 'wipers' | 'horn' | 'camera' | 'lookBack' | 'mirrorLeft' | 'mirrorRight' | 'gearUp' | 'gearDown' | 'gearP' | 'gearR' | 'gearN' | 'gearD' | 'seatbelt' | 'pause' | 'map' | 'reset' | 'radioPrev' | 'radioNext' | 'zoomIn' | 'zoomOut' | 'door' | 'run';
 
 export interface Progress { stage: string; pct: number }
 export interface CoverageRow { d: string; ar: string; x: number; y: number; status: string; km: number; km_main?: number; km_lanes?: number; km_speed?: number; km_connected?: number }
 
 export interface GameApi {
+  /** out of the car and on foot, see foot/onFoot.ts */ readonly foot: import('./foot/onFoot').FootApi;
   readonly hud: Hud;
   readonly screen: Store<Screen>;
   readonly profile: Store<Profile>;
@@ -154,7 +158,7 @@ export interface GameApi {
   setSky(sky: Fixed | null): void;
   startFree(at?: PlacePoint): Promise<void>;
   /** Explore Dubai: no rules, no score, no fines, no rewards. Open without a licence and without the story. What is left out stays as it was in the last call: place (first the Burj Khalifa), car (first your own or the first of the list), hour (first dusk) and weather (first clear). During a drive it is the fast travel. */
-  explore(o?: { at?: PlacePoint; car?: string; hour?: number; weather?: Weather }): Promise<void>;
+  explore(o?: { /** the car starts there */ at?: PlacePoint; /** the way there is shown, the car starts where the player is */ to?: PlacePoint; car?: string; hour?: number; weather?: Weather }): Promise<void>;
   /** Opens the map to choose the place of an Explore drive. The next start from the map is that drive. */
   explorePick(): void;
   /** The circuit of the map, null while the map has none. */ readonly circuit: Circuit | null;
@@ -169,7 +173,7 @@ export interface GameApi {
   /** Next camera angle in the replay. */
   replayView(): void;
   action(a: Action, down: boolean): void;
-  touch(v: { steer?: number; throttle?: number; brake?: number }): void;
+  touch(v: { steer?: number; throttle?: number; brake?: number; /** from the motion sensor, its dead zone already taken out */ tilt?: number }): void;
   setCamera(c: CameraMode): void;
   /** Show a real 3D car behind a see-through part of the screen (garage, showroom, menu). null hides it. cx, cy = centre of the clear area, 0..1 of the window; w, h = its size, the whole car stands inside it. */
   stage(spec: string | null, colour?: string, cx?: number, cy?: number, w?: number, h?: number): void;

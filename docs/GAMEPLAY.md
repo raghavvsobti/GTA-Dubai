@@ -30,7 +30,7 @@ Details: [STORY.md](STORY.md), [LICENCE_JOURNEY.md](LICENCE_JOURNEY.md), [THEORY
 
 ### Explore Dubai
 
-Explore mode has no rules. Real roads have. Learn them in the story and the school. The game says this line on the card of the mode and once at the start of a session.
+Exploring Dubai is the heart of the game. Nobody teaches or warns here: lessons and rules belong to the story and the driving school.
 
 - It is open from the first start: "Play now", then "Explore Dubai". No licence and no part of the story is needed. The story waits on the menu.
 - Nothing is counted: no coach, no score, no fines, no black points, no list of mistakes, no result at the end. The speedometer shows the limit as information. Traffic lights work for the traffic.

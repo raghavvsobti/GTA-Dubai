@@ -4,14 +4,14 @@ One expat, one friend on the phone, one licence. The script is in `src/game/stor
 
 ## The arc
 
-The game opens one year later: your own car on Sheikh Zayed Road at dusk, the towers lit, Arjun on the speaker. It lasts 85 seconds, any end counts, nothing is scored. Then the card "One year earlier" and the airport. Day 1 is a Sunday in early September.
+The game opens one year later: your own car on Sheikh Zayed Road at dusk, the towers lit, Arjun on the speaker. It is about 2 km from the Downtown exit to the Burj Khalifa, any end counts, nothing is scored, and a Skip button stands on the screen. Then the card "One year earlier" and the airport. Day 1 is a Sunday in early September.
 
 | Chapter | Days | What happens | What changes for the player |
 |---|---|---|---|
-| Landing | 1 | The wrong door of the taxi, a ride of 25 seconds to the hotel in Deira | You are a passenger |
-| First week | 2 to 6 | Contract, blood sample, X-ray, an open day in the yard of the school, fingerprints | First time at a wheel: a closed yard, the brake of the instructor |
-| A place to live | 9 to 10 | Three partitions to choose from, the first night behind a thin wall | First decision that costs money |
-| The learner | 31 to 46 | Visa, Emirates ID at the counter, traffic file with the choice of hours, first lesson on the road, eye test, lectures, lane lesson, theory test | Learning permit, and a lesson right after it |
+| Landing | 1 | The wrong door of the taxi, a short ride to the hotel in Deira | You are a passenger |
+| First week | 2 to 7 | Contract, a paid trial in the closed yard of the school, blood sample, X-ray, a paid shift with the company pickup, fingerprints, another shift. Each of the three desks is one step | You drive in a closed yard from day 3, and you are paid |
+| A place to live | 9 to 12 | Three partitions to choose from, the first night behind a thin wall, a late shift | First decision that costs money |
+| The learner | 31 to 46 | Visa, Emirates ID at the counter, traffic file with the choice of hours, first lesson on the road, eye test, lectures, lane lesson, a shift, theory test | Learning permit, and a lesson right after it |
 | Behind the wheel | 49 to 75 | Signals, roundabouts, money home, night lesson, yard training, yard test | You drive with Salma |
 | The road test | 75 to 94 | Internal assessment, highway, examiner Yousuf | Full licence |
 | Your car, your door | 95 to 115 | Arjun lends his car for a drive to the Burj Khalifa and sells it to you, first commute with Joel on the speaker: the wall has no permit. A club night, the first studio, a desert safari: Saif asks whether you drive his second Land Cruiser behind him over two dunes or ride with him | Own car, own door |
@@ -59,6 +59,13 @@ Five threads run through the whole story. Keep them alive when you add beats.
 - Nothing rewards alcohol. Who drives, drinks juice. The text before the club names the zero rule and its fine.
 - Lessons, rides and tests have a reward of 0. The wage comes from the job, after rent and food.
 
+## Paid shifts and the used car
+
+- Between the contract and the licence the hero is paid for driving where no licence is needed: closed yards only (`job` on a `yard` beat, `JOB` in `src/game/shifts.ts`). No part has him drive on a public road without a licence. AED 300 for finishing and up to 100 for care, a quarter less for each fault or extra try. Speed is never paid.
+- The pay of the shifts is noted in `profile.shifts`. AED 1,500 of it is the down payment of a used Sunny (2011, 212,000 km), about four shifts. The garage and the showroom show a bar with the shifts that are missing. It is taken with a full licence.
+- After the licence the menu offers two short shifts, a parcel and a passenger (`SHIFTS` with `rates` in `src/game/content.ts`): 150 to 210 seconds for a careful drive, AED 400 at most, 150 for each leg and 50 more for a leg without a finding. Every door has to be served: the drive does not end without it, a passed door waits and the route leads back, and without the passenger there is no pay. `tests/shortShifts.test.ts` drives each one.
+- A save of 0.3.0 gets no shift that lies behind its place (`tests/saves030.test.ts`).
+
 ## Beats
 
 The kinds are `card`, `scene`, `task`, `call`, `chat`, `choice`, `ride`, `drive`, `theory` and `yard`. A `task` is a scene with things to do. Its steps are `press`, `hold`, `fingers`, `look` and `sign`. A scene or a task with `room` plays in a room, with `live` in a place of an outing.
@@ -95,10 +102,11 @@ Without any reward from a drive, in AED, after the beat. Least spent: the cheape
 
 ### Pace
 
-The story has 57 parts, two of them only after a choice (the drive to the club, the stretch over the sand), and about 160 lines. `tests/storyScript.test.ts` holds these limits, at a reading speed of one second for a line and one more for every 15 letters:
+The story has 60 parts, two of them only after a choice (the drive to the club, the stretch over the sand), and about 160 lines. `tests/storyScript.test.ts` holds these limits, at a reading speed of one second for a line and one more for every 15 letters:
 
 - The first part is a drive (`ahead: true`). No talk and no card stands in front of it. The car is already rolling at 86 km/h in its lane (`roll()` in `src/game/explore.ts`): without a pedal it slows down, with the foot down it keeps its speed.
-- The wheel is back within four minutes after it (the open day in the yard), and the first lesson on the road starts within eight minutes of play. At most 14 parts stand before the first lesson, there are 13.
+- The wheel is back within four minutes after it (the paid trial in the yard), and the first lesson on the road starts within eight minutes of play, the paid shifts not counted. At most 14 parts stand before the first lesson, the paid shifts not counted.
+- Up to the drive to the Burj Khalifa no stretch without the car is longer than about a minute, by the estimate of `src/game/story/pace.ts`. `tests/pace.test.ts` writes the table to `test-results/story-pace.txt`.
 - After the first lesson the wheel is never more than two parts away, on every way through the story.
 - No part without the wheel lasts longer than 40 seconds, a task for the hands no longer than 45.
 - A ride ends by the clock after 25 seconds at the latest, also when not every line was said.

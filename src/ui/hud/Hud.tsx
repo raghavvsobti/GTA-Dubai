@@ -7,25 +7,30 @@ import { Icon, ManeuverIcon, SKY_ICON } from '../icons';
 import { Orbit } from '../Orbit';
 import { Btn, LaneStrip } from '../parts';
 import { CallBar, RideBar, YardPanel } from '../story';
+import { SkipAhead, ShiftPaid } from '../shifts';
 import { BendSign, LapBox } from './Lap';
+import { DoorKey } from '../foot/DoorKey';
 import { Minimap } from './Minimap';
 import { Gears, RearPanel } from './Reverse';
 import { usePlay } from '../play/use';
 import { RadioKey, RadioTalk } from './Radio';
+import { Clean, useClean } from './Clean';
+import { useComfort } from './comfort';
 import { Touch } from './Touch';
 
 const CAMERAS: CameraMode[] = ['cockpit', 'chase', 'bonnet', 'bumper', 'top'];
 
 export function Hud() {
   const { api, tr, input, settings } = useUi(), touch = input === 'touch' || input === 'tilt', ride = useHud(h => h.ride), yard = useHud(h => !!h.yard), over = useHud(h => !!h.yard?.result), rear = useHud(h => !!h.rear?.picture || !!h.rear?.zones), lap = useHud(h => !!h.track), free = useHud(h => !!h.explore);
-  const pads = touch && !ride && !over;
+  const pads = touch && !ride && !over, clean = useClean(); useComfort(touch);
+  if (clean && pads && !yard) return <Clean Call={Call} Photo={PhotoKey} Sand={SandStop} Parking={Parking} Signal={Signal} Held={Held} />;
   return <main class={`hud ${touch ? 'hud-touch' : ''} ${pads ? 'hud-pads' : ''} ${settings.touchSwap ? 'hud-swap' : ''} ${yard ? 'hud-yard' : ''}`}>
     {!over && <Orbit cls="hud-look" />}
-    <div class="hud-ahead">{yard ? <Yard /> : !rear && (lap ? <BendSign /> : <Gantry />)}<RearPanel /><Parking /><Voice /></div>{!pads && <Call />}
+    <div class="hud-ahead">{yard ? <Yard /> : !rear && (lap ? <BendSign /> : <Gantry />)}<RearPanel /><Parking /><Voice /><Held /></div>{!pads && <Call />}
     <div class="hud-map"><div class="map-frame"><Minimap /><Road /></div><Where />{!pads && !yard && <Zoom />}{pads && <><Call /><RadioTalk /></>}</div>
-    <div class="hud-end"><div class="hud-top">{!ride && !yard && !lap && !free && <Score />}{!ride && <RadioKey />}<button class="tool" aria-label={tr('act_camera')} onClick={() => { const c = CAMERAS[(CAMERAS.indexOf(api.settings.value.camera) + 1) % CAMERAS.length]; api.setCamera(c); }}><Icon n="camera" /></button><button class="tool" aria-label={tr('act_pause')} data-back onClick={() => api.pause()}><Icon n="pause" /></button></div>{!ride && !yard && !lap && <PhotoKey />}<SandStop />{lap ? <LapBox /> : <Task />}<Signal />{!ride && !pads && <RadioTalk />}</div>
+    <div class="hud-end"><div class="hud-top">{!ride && !yard && !lap && !free && <Score />}{!ride && <RadioKey />}<button class="tool" aria-label={tr('act_camera')} onClick={() => { const c = CAMERAS[(CAMERAS.indexOf(api.settings.value.camera) + 1) % CAMERAS.length]; api.setCamera(c); }}><Icon n="camera" /></button><button class="tool" aria-label={tr('act_pause')} data-back onClick={() => api.pause()}><Icon n="pause" /></button></div>{!ride && !yard && !lap && <><DoorKey /><PhotoKey /></>}<SandStop />{lap ? <LapBox /> : <Task />}<Signal />{!ride && !pads && <RadioTalk />}</div>
     <Low pads={pads} />
-    {pads && <Touch />}{ride && <RideBar onSkip={() => api.endDrive()} />}
+    {pads && <Touch />}{ride && <RideBar onSkip={() => api.endDrive()} />}<SkipAhead />
   </main>;
 }
 
@@ -52,7 +57,7 @@ function Yard() {
   if (!y) return null; const r = y.result;
   if (!r) return <YardPanel yard={y} />;
   return <section class="yard-result" role="dialog" aria-label={y.title}><h2 class={r.passed ? 'yard-ok' : 'yard-no'}><Icon n={r.passed ? 'check' : 'restart'} size={28} />{tr(r.passed ? 'st_pass' : 'st_fail')}</h2>
-    <ul>{r.tasks.map((t, i) => <li key={i} class={t.passed ? '' : 'yard-no'}><b>{t.title}</b><span>{fmt.num(Math.round(t.score))}</span>{t.faults.map(f => <small key={f}>{f}</small>)}</li>)}</ul>{r.reasons.map(q => <p key={q}>{q}</p>)}
+    <ShiftPaid aed={y.pay} /><ul>{r.tasks.map((t, i) => <li key={i} class={t.passed ? '' : 'yard-no'}><b>{t.title}</b><span>{fmt.num(Math.round(t.score))}</span>{t.faults.map(f => <small key={f}>{f}</small>)}</li>)}</ul>{r.reasons.map(q => <p key={q}>{q}</p>)}
     <div class="acts"><Btn look="go" onClick={() => r.passed ? api.endDrive() : api.restart()}>{tr(r.passed ? 'st_go' : 'st_again')}</Btn>{!r.passed && <Btn look="quiet" onClick={() => api.go('menu')}>{tr('open_menu')}</Btn>}</div><small>{y.note}</small>
   </section>;
 }
@@ -126,6 +131,9 @@ function Cluster() {
     {lamp('right')}
   </section>;
 }
+
+/** The car is caught: what holds it and what to press. */
+function Held() { const t = useHud(h => h.stuck ?? ''); return t ? <div class="voice voice-warn" role="status"><Icon n="hazard" size={22} /><p>{t}</p></div> : null; }
 
 const VOICE_MS = 6500;
 /** The newest instructor line. The game may drop it early, and it never stays longer than VOICE_MS. */
