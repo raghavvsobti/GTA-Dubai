@@ -2,6 +2,17 @@
 
 ## 0.6.0
 
+**Explore Dubai**
+
+- You choose your car first: 23 cars, with bars for top speed, 0 to 100, pull, strength in a crash, sand and grip. "Change car" is in the pause menu.
+- Things to do: take passengers and parcels, coffee runs, parking spots, districts to explore and a book with 99 stamps. There is always a next goal.
+
+**Crash**
+
+- A damaged car shows it: broken lamps and dents, then a raised bonnet with steam and half the power, then an engine fire with smoke. After the fire a black wreck stays until you put the car back.
+- A strong car takes less damage from the same hit.
+- People get out of the way when they have the time. A person who is hit falls by physics, sits up, stands up and walks off. There is no blood and no reward. In the story and in drives with rules the drive ends.
+
 **Loading**
 
 - When the server slows a visitor down, map and asset files wait for the pause the server asks for and load afterwards. The city gets no holes.
