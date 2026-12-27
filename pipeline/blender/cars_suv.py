@@ -185,7 +185,7 @@ def build(s, q=0):
     if q < 4: ya_ = sill + .012; xa_, xb_ = XF - R - .02, XR + R + .02; sy('trim', facet([(xa_, ya_, 0), (xb_, ya_, 0), (xb_, ya_, W - .05), (xa_, ya_, W - .05)], [(0, 1, 2, 3)], out=(0, 9, .4)), DARK) # closed floor from sill to sill, no sun falls through
     if s.step and q < 4: l = XF - XR - 2 * R - .20; m = (XF + XR) / 2; sy('trim', rbox(l, .045, .15, .016, (m, s.step, W - .05)), BLK); sy('trim', rbox(l - .04, .006, .10, .002, (m, s.step + .024, W - .04), n=1), SATIN)
     if s.mould and q < 3: y, sty = s.mould; [(sy('trim', strip(B, [side(x, y - .013) for x in np.linspace(a, b, 6)], .004, rbar(.040, .016, .006, 3), deg=60), PLAS), sy('trim', strip(B, [side(x, y) for x in np.linspace(a - .004, b + .004, 6)], .011, rbar(.010, .006, .002)), sty)) for a, b in ((dA - .006, dB + .006), (dB - .006, XR + R + .055))]
-    ad('trim', rbox(XF - XR + (s.under[2] if len(s.under) > 2 else 1.45), .06, s.under[1], .02, ((XF + XR) / 2 - .1, s.under[0], 0), n=1), DARK)
+    lu_ = (XF - XR + (s.under[2] if len(s.under) > 2 else 1.45)) / 2; mu_ = (XF + XR) / 2 - .1; ub0, ub1 = max(mu_ - lu_, XR - R - .05), min(mu_ + lu_, XF + R + .05); ad('trim', rbox(ub1 - ub0, .06, s.under[1], .02, ((ub0 + ub1) / 2, s.under[0], 0), n=1), DARK) # ends behind the bumpers, its corners must not come through them
 
     # handles, mirrors, fin, rear wiper
     for x in ((dB + .14,) if s.coupe else (dB + .14, dC + .15)) if q < 3 else ():

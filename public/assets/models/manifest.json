@@ -65,10 +65,10 @@
  },
  {
   "id": "jetour",
-  "blender": 7039388,
-  "packed": 4900872,
-  "draco": 458636,
-  "tris": 119347,
+  "blender": 6061084,
+  "packed": 4206072,
+  "draco": 453624,
+  "tris": 118555,
   "calls": 22
  },
  {
@@ -81,10 +81,10 @@
  },
  {
   "id": "lx600",
-  "blender": 7111784,
-  "packed": 4912332,
-  "draco": 486208,
-  "tris": 118726,
+  "blender": 6123556,
+  "packed": 4256440,
+  "draco": 473204,
+  "tris": 118725,
   "calls": 22
  },
  {
@@ -121,10 +121,10 @@
  },
  {
   "id": "pajero",
-  "blender": 7077244,
-  "packed": 4947276,
-  "draco": 461544,
-  "tris": 119379,
+  "blender": 6110428,
+  "packed": 4271076,
+  "draco": 456884,
+  "tris": 118586,
   "calls": 22
  },
  {
@@ -145,10 +145,10 @@
  },
  {
   "id": "rangerover",
-  "blender": 7214076,
-  "packed": 5034388,
-  "draco": 461160,
-  "tris": 119297,
+  "blender": 6058768,
+  "packed": 4213664,
+  "draco": 455864,
+  "tris": 118518,
   "calls": 22
  },
  {
@@ -169,10 +169,10 @@
  },
  {
   "id": "sportage",
-  "blender": 7096276,
-  "packed": 4869148,
-  "draco": 482452,
-  "tris": 118537,
+  "blender": 6121728,
+  "packed": 4203632,
+  "draco": 478964,
+  "tris": 118019,
   "calls": 22
  },
  {
@@ -193,18 +193,18 @@
  },
  {
   "id": "traffic_cars",
-  "blender": 26611140,
-  "packed": 20690080,
-  "draco": 2352608,
-  "tris": 349868,
+  "blender": 27029588,
+  "packed": 21037372,
+  "draco": 2454140,
+  "tris": 353807,
   "calls": 112
  },
  {
   "id": "traffic_close",
-  "blender": 98968292,
-  "packed": 77728168,
-  "draco": 6781340,
-  "tris": 1290758,
+  "blender": 93602688,
+  "packed": 73536112,
+  "draco": 6448520,
+  "tris": 1245101,
   "calls": 56
  },
  {
@@ -217,18 +217,18 @@
  },
  {
   "id": "tucson",
-  "blender": 7033112,
-  "packed": 4923352,
-  "draco": 494276,
-  "tris": 119359,
+  "blender": 6102724,
+  "packed": 4257544,
+  "draco": 469384,
+  "tris": 118940,
   "calls": 22
  },
  {
   "id": "x5",
-  "blender": 7138048,
-  "packed": 4972108,
-  "draco": 476280,
-  "tris": 119350,
+  "blender": 6131420,
+  "packed": 4280276,
+  "draco": 473224,
+  "tris": 118918,
   "calls": 22
  },
  {
