@@ -1,0 +1,26 @@
+# Finds the change after which the Android emulator stops at the start of a drive. Runs only when this file changes, and goes away when the answer is there.
+name: android-search
+on: { push: { paths: ['.github/workflows/android-search.yml'] } }
+concurrency: { group: 'android-search-${{ github.ref }}', cancel-in-progress: true }
+permissions: { contents: read }
+jobs:
+  search:
+    strategy:
+      fail-fast: false
+      matrix: { sha: [1cf3f9d, 762ef11, 9bff4e3, af2f532, 1580a81, head], turn: [1, 2] }
+    name: ${{ matrix.sha }} ${{ matrix.turn }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 80 }
+      - run: "[ '${{ matrix.sha }}' = head ] || { cp tests/e2e/android.sh tests/e2e/webview.mjs /tmp/; git checkout -q ${{ matrix.sha }}; cp /tmp/android.sh /tmp/webview.mjs tests/e2e/; }; git log --oneline -1"
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci && npx vite build && node tools/mobile.mjs && npx cap sync android
+      - run: cd android && chmod +x gradlew && ./gradlew --no-daemon assembleDebug
+      - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with: { api-level: 34, arch: x86_64, target: google_apis, profile: pixel_7, cores: 4, ram-size: 4096M, heap-size: 512M, disable-animations: true, emulator-options: '-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim', script: bash tests/e2e/android.sh }

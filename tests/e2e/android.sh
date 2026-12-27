@@ -5,7 +5,11 @@ set -euo pipefail
 mkdir -p android-smoke; adb shell wm size 480x960; adb shell wm density 200; adb logcat -c || true
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk; adb shell am start -n ae.drivedubai.app/.MainActivity
 for i in $(seq 60); do S=$(adb shell "cat /proc/net/unix" | grep -o 'webview_devtools_remote_[0-9]*' | head -1 || true); [ -n "$S" ] && break; sleep 2; done; adb forward tcp:9333 "localabstract:$S"
+# Memory of the machine, of the emulator and of the device, every 15 seconds. A device that runs out of it stops without a word.
+watch() { while sleep 15; do echo "  mem: machine $(free -m | awk '/^Mem/{print $7}') MB free, emulator $(ps -eo rss,pcpu,args | awk '/qemu-system/ && !/awk/{print int($1/1024) " MB cpu " $2; exit}'), device $(timeout 8 adb shell 'grep -E "MemAvail|SwapFree" /proc/meminfo | tr -s " \n" " "; ps -A -o RSS,NAME --sort=-RSS | sed -n 2,4p | tr -s " \n" " "' 2>/dev/null || echo 'does not answer')"; done; }
+watch & W=$!
 R=0; node tests/e2e/webview.mjs 9333 || R=$?
-adb exec-out screencap -p > android-smoke/screen.png || true; adb logcat -d > android-smoke/logcat.txt || true
+kill "$W" || true; sudo -n dmesg 2>/dev/null | grep -iE 'out of memory|oom-kill|segfault' | tail -5 || true
+timeout 60 adb exec-out screencap -p > android-smoke/screen.png || true; timeout 60 adb logcat -d > android-smoke/logcat.txt || true
 echo '--- app log'; grep -iE 'chromium|capacitor|fatal|lowmemorykiller|am_crash|am_proc_died|render process|ae\.drivedubai' android-smoke/logcat.txt | cut -c1-260 | tail -60 || true
 exit "$R"
