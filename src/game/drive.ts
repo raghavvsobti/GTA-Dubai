@@ -16,7 +16,7 @@ import { angle, type World } from '../core/world';
 import type { Density, Mission, Mode } from './api';
 
 export interface Bay { x: number; y: number; h: number; w: number; l: number }
-export interface DriveOptions { world: World; graph: RoadGraph; car: string; mode: Mode; mission: Mission | null; route: Route | null; dest: { x: number; y: number } | null; via?: { x: number; y: number }[]; routeOpt?: RouteOptions; density: Density; maxTraffic?: number; seed?: number; bay?: Bay | null; /** cars that stand beside a practice bay */ parked?: { x: number; y: number; h: number }[]; schools?: { x: number; y: number }[]; practice?: boolean }
+export interface DriveOptions { world: World; graph: RoadGraph; car: string; mode: Mode; mission: Mission | null; route: Route | null; dest: { x: number; y: number } | null; via?: { x: number; y: number }[]; /** the via points are doors: each stays until collected() is called, so the drive does not end without them */ collect?: boolean; routeOpt?: RouteOptions; density: Density; maxTraffic?: number; seed?: number; bay?: Bay | null; /** cars that stand beside a practice bay */ parked?: { x: number; y: number; h: number }[]; schools?: { x: number; y: number }[]; practice?: boolean }
 export interface Env { wet: number; night: boolean }
 export type DriveEvent =
   | { t: 'say'; phrase: Phrase } | { t: 'finding'; f: Finding } | { t: 'tip'; key: string; p?: Record<string, string | number> } | { t: 'reroute'; route: Route } | { t: 'noroute' }
@@ -193,8 +193,10 @@ export class Drive {
     this.route = r; this.nav = new Navigator(o.graph, r); this.near.clear(); this.reroutes++; this.events.push({ t: 'reroute', route: r });
   }
 
+  /** The door the car has to stop at next, and the call that it did. */ get door() { return this.o.collect ? this.via[0] : undefined; } collected() { this.via.shift(); }
+
   private arrival(v: number) {
-    const d = this.o.dest!, c = this.car, dd = Math.hypot(d.x - c.x, d.y - c.y); this.via = this.via.filter(q => Math.hypot(q.x - c.x, q.y - c.y) > 45);
+    const d = this.o.dest!, c = this.car, dd = Math.hypot(d.x - c.x, d.y - c.y); if (!this.o.collect) this.via = this.via.filter(q => Math.hypot(q.x - c.x, q.y - c.y) > 45);
     if (this.via.length || this.arrived) return; if ((dd < 40 && v < 1) || (this.nav!.now.remaining < 12 && dd < 60)) { this.arrived = true; this.events.push({ t: 'arrived' }); }
   }
 

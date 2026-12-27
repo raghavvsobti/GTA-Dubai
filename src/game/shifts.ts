@@ -5,7 +5,7 @@ import type { Profile } from './api';
 export interface Job { base: number; care: number; car?: string }
 export const JOB: Job = { base: 300, care: 100 };
 /** The short shifts of the menu pay more for each leg than the parcel round, so that one of them counts about as much as a yard shift. */
-export const SHORT_RATES = { per: 150, smooth: 50, wide: 1.6 };
+export const SHORT_RATES = { per: 150, smooth: 50, wide: 1.6, must: true };
 /** A quarter of the care money goes with each fault (belt, mirror, signal, kerb, cone, line, late or early brake) and with each extra try. Time is not counted. */
 export function yardPay(job: Job, r: { passed: boolean; tasks: { attempts: number; faults: readonly unknown[] }[] }): number {
   if (!r.passed) return 0; const slips = r.tasks.reduce((n, t) => n + t.faults.length + t.attempts - 1, 0); return job.base + Math.round(job.care * Math.max(0, 1 - slips / 4) / 5) * 5;

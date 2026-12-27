@@ -45,6 +45,8 @@ const T = {
   shift_done: ['Parcel {k} of {n} handed over.', 'سُلّم الطرد {k} من {n}.', 'पार्सल {k} / {n} दे दिया।'],
   used_car: ['your used car', 'سيارتك المستعملة', 'आपकी पुरानी कार'],
   ride_obj: ['{k} of {n} legs · {m} min left', 'المرحلة {k} من {n} · بقيت {m} د', 'हिस्सा {k} / {n} · {m} मिनट बाक़ी'],
+  ride_missed: ['Your passenger waits here. Follow the way back.', 'الراكب ينتظرك هنا. اتبع طريق العودة.', 'आपकी सवारी यहाँ इंतज़ार कर रही है। लौटने के रास्ते पर चलें।'],
+  door_missed: ['The parcel is for that door. Follow the way back.', 'الطرد لذلك الباب. اتبع طريق العودة.', 'पार्सल उसी दरवाज़े का है। लौटने के रास्ते पर चलें।'],
   ride_in: ['Your passenger is on board. Drive gently.', 'الراكب في السيارة. قُد بلطف.', 'सवारी बैठ गई। आराम से चलाएँ।'],
   shift_late: ['The window is closed. A parcel pays nothing now.', 'انتهت المهلة. الطرد لا يُدفع عنه الآن.', 'समय ख़त्म। अब पार्सल के पैसे नहीं मिलेंगे।'],
   sand_obj: ['Follow Saif over the sand', 'اتبع سيف فوق الرمل', 'रेत पर सैफ़ के पीछे चलें'],
