@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { CameraMode } from '../../game/api';
 import { aim, photosIn } from '../../game/photos';
 import { useHud, useRoadNames, useStore, useUi } from '../ctx';
+import { nearly } from '../format';
 import { Icon, ManeuverIcon, SKY_ICON } from '../icons';
 import { Btn, LaneStrip } from '../parts';
 import { CallBar, RideBar, YardPanel } from '../story';
@@ -13,8 +14,6 @@ import { RadioKey, RadioTalk } from './Radio';
 import { Touch } from './Touch';
 
 const CAMERAS: CameraMode[] = ['cockpit', 'chase', 'bonnet', 'bumper', 'top'];
-/** Rounds a distance the way road signs do, so the number does not flicker. */
-const step = (d: number) => d > 950 ? Math.round(d / 100) * 100 : d > 200 ? Math.round(d / 50) * 50 : Math.max(0, Math.round(d / 10) * 10);
 
 export function Hud() {
   const { api, tr, input, settings } = useUi(), touch = input === 'touch' || input === 'tilt', ride = useHud(h => h.ride), yard = useHud(h => !!h.yard), over = useHud(h => !!h.yard?.result), rear = useHud(h => !!h.rear?.picture || !!h.rear?.zones), lap = useHud(h => !!h.track), free = useHud(h => !!h.explore);
@@ -59,9 +58,9 @@ function Call() {
 /** The next decision, built like the sign over the road. */
 function Gantry() {
   const { api, tr, fmt, lang } = useUi(), nav = () => api.hud.nav;
-  const state = useHud(h => !h.nav ? 'none' : h.nav.hidden ? 'hidden' : h.nav.offRoute ? 'off' : 'on'), kind = useHud(h => h.nav?.kind ?? 'straight'), dist = useHud(h => step(h.nav?.dist ?? 0)), road = useHud(h => h.nav?.road ?? ''), exitNo = useHud(h => h.nav?.exitNo ?? 0), ref = useHud(h => h.nav?.ref ?? ''), after = useHud(h => h.nav?.after ?? '');
+  const state = useHud(h => !h.nav ? 'none' : h.nav.hidden ? 'hidden' : h.nav.offRoute ? 'off' : 'on'), kind = useHud(h => h.nav?.kind ?? 'straight'), dist = useHud(h => nearly(h.nav?.dist ?? 0)), road = useHud(h => h.nav?.road ?? ''), exitNo = useHud(h => h.nav?.exitNo ?? 0), ref = useHud(h => h.nav?.ref ?? ''), after = useHud(h => h.nav?.after ?? '');
   const toward = useHud(h => h.nav?.toward.join('|') ?? ''), lanesKey = useHud(h => { const l = h.nav?.lanes; return l ? `${l.count}${l.good.join()}${l.exitOnly.join()}${l.trust}${l.arrows?.join('/') ?? ''}` : ''; }), own = useHud(h => h.nav?.lanes && h.nav.lanes.count === h.lanes ? h.own : -1);
-  const shift = useHud(h => h.nav?.shift ?? 0), urgent = useHud(h => !!h.nav?.shiftUrgent), remaining = useHud(h => h.nav ? step(h.nav.remaining) : 0), eta = useHud(h => h.nav ? Math.max(1, Math.round(h.nav.eta / 60)) : 0);
+  const shift = useHud(h => h.nav?.shift ?? 0), urgent = useHud(h => !!h.nav?.shiftUrgent), remaining = useHud(h => h.nav ? nearly(h.nav.remaining) : 0), eta = useHud(h => h.nav ? Math.max(1, Math.round(h.nav.eta / 60)) : 0);
   const lanes = useMemo(() => nav()?.lanes ?? null, [lanesKey]), [name, second] = useRoadNames()(road);
   // The full sign shows for four seconds after a change. Between two decisions one line is enough, near the turn it is full again.
   const fresh = `${state}|${kind}|${road}|${shift}|${dist < 400 ? 0 : dist < 1600 ? 1 : 2}`, [seen, setSeen] = useState(''), slim = seen === fresh && dist >= 400; useEffect(() => { const id = setTimeout(() => setSeen(fresh), 4000); return () => clearTimeout(id); }, [fresh]);
@@ -143,7 +142,7 @@ function PhotoKey() {
 function Task() { const text = useHud(h => h.objective); return text ? <div class="task"><Icon n="flag" size={18} /><span>{text}</span></div> : null; }
 
 function Signal() {
-  const { tr, fmt } = useUi(), state = useHud(h => h.signal && h.signal.dist < 160 ? h.signal.state : ''), dist = useHud(h => h.signal ? step(h.signal.dist) : 0);
+  const { tr, fmt } = useUi(), state = useHud(h => h.signal && h.signal.dist < 160 ? h.signal.state : ''), dist = useHud(h => h.signal ? nearly(h.signal.dist) : 0);
   if (!state) return null;
   return <div class={`signal signal-${state}`} role="status"><span class="signal-head"><i /><i /><i /></span><span><b>{tr(`sig_${state}`)}</b><small>{fmt.dist(dist)}</small></span></div>;
 }

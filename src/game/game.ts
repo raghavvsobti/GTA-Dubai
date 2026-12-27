@@ -22,6 +22,7 @@ import type { Lever } from '../core/vehicle';
 import { RearCam } from '../render/rearcam';
 import { nextStation } from './play/stations';
 import { HOLD, report, talkAt, TIPS } from './play/talk';
+import { Dash } from '../render/dash';
 import { ownLook } from '../ui/paints';
 import { pw, whyText } from '../ui/play/words';
 import { RULES } from '../core/rules';
@@ -581,7 +582,12 @@ export class Game implements GameApi {
   }
   private nextWarm = 0;
   private paint(scr: Screen, dt: number) {
-    const S = this.s3; this.rig.renderMirrors(scr === 'driving' && this.cam.mode === 'cockpit'); this.reflect(); if (this.bayMesh) this.s3.p(this.bayMesh.userData.x, this.bayMesh.userData.y, this.bayMesh.userData.z, this.bayMesh.position); if (this.post) this.post.render(dt); else S.render(); if (scr === 'driving' && this.hud.rear?.picture) this.back?.overlay(this.box);
+    const S = this.s3; this.rig.renderMirrors(scr === 'driving' && this.cam.mode === 'cockpit'); this.dashboard(scr); this.reflect(); if (this.bayMesh) this.s3.p(this.bayMesh.userData.x, this.bayMesh.userData.y, this.bayMesh.userData.z, this.bayMesh.position); if (this.post) this.post.render(dt); else S.render(); if (scr === 'driving' && this.hud.rear?.picture) this.back?.overlay(this.box);
+  }
+  /** The live screen in the dashboard. It costs time only while the driver looks at it. */
+  private dash: Dash | null = null; private dashboard(scr: Screen) {
+    const s = this.rig.screens, d = this.drive; if (!s) return; if (!d || scr !== 'driving' && scr !== 'paused') { s.show(null); return; } if (scr !== 'driving' || this.cam.mode !== 'cockpit' || !this.graph) return;
+    (this.dash ??= new Dash()).update(performance.now(), this.hud, this.graph, this.activeRoute.value?.line ?? null, this.lang, d.monitor.dist); s.show(this.dash.texture);
   }
   /** Street reflections on the car, on the two upper tiers. The cockpit view does not show the paint, so it pauses there. */
   private probe: Probe | null = null; private reflect() { const n = this.tierName, on = (n === 'high' || n === 'ultra') && this.rig.holder.visible && !!this.rig.model; if (!on) { this.probe?.dispose(); this.probe = null; return; } if (this.drive && this.cam.mode === 'cockpit') { this.probe?.release(); return; } (this.probe ??= new Probe(this.s3.renderer, this.s3.scene)).update(this.rig.holder, this.rig.model!.interior, .9, n === 'ultra' ? 1 : 2); }

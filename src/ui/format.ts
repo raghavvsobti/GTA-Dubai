@@ -5,6 +5,8 @@ export interface Formatter {
   num(n: number, digits?: number): string; dist(m: number): string; time(s: number): string; money(n: number): string; clock(seconds: number): string; timer(seconds: number): string; date(iso: string): string; list(items: string[]): string;
 }
 
+/** A distance as a guide says it: 10 m steps near by, then 50 m, then 100 m. */
+export const nearly = (d: number) => d > 950 ? Math.round(d / 100) * 100 : d > 200 ? Math.round(d / 50) * 50 : Math.max(0, Math.round(d / 10) * 10);
 /** Numbers, distances and times in the player's language. */
 export function formatter(lang: Lang): Formatter {
   const locale = dict(lang).locale, num = (n: number, digits = 0) => n.toLocaleString(locale, { maximumFractionDigits: digits });

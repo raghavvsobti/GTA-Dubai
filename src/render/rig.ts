@@ -4,6 +4,7 @@ import { Arm, free, inBlocks, type Block } from '../core/arm';
 import { inside, type Vehicle } from '../core/vehicle';
 import type { Drive } from '../game/drive';
 import type { CarModel } from './models/assemble';
+import type { ScreenDraw } from './models/textures';
 import type { Scene3 } from './scene';
 import { stageFit, type Box, type Free } from './stageFit';
 import { CHASE, liftFor } from './driveFit';
@@ -11,7 +12,7 @@ import { Windscreen } from './rain';
 import { cabin } from './models/materials';
 
 export interface Pose { x: number; y: number; z: number; h: number; pitch: number; roll: number; steer: number }
-const V = new THREE.Vector3(), W = new THREE.Vector3(), clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+const V = new THREE.Vector3(), W = new THREE.Vector3(), clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v)), hhmm = (h: number) => { const m = Math.floor(h * 60) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
 
 /** The dark under a car: sky light does not reach the ground there, in the shade of a house and at night too, where the sun draws no shadow. Works on every tier. p = metres from the middle of the car. */
 const UNDER = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
@@ -40,8 +41,10 @@ export class CarRig {
     on('head', L === 'high' ? 9 : L === 'low' ? 5 : .4); on('tail', L === 'off' ? 0 : 2.8); on('brake', d && d.last.brake > .03 ? 6 : 0); on('left', blink && (i === 'left' || i === 'hazard') ? 6 : 0); on('right', blink && (i === 'right' || i === 'hazard') ? 6 : 0); on('reverse', d && d.car.gear < 0 ? 4 : 0);
     this.spot.intensity = (L === 'off' ? 0 : L === 'high' ? 420 : 130) * beam; this.spot.penumbra = beam < 1 ? 1 : .55; this.spot.angle = L === 'high' ? .5 : .46; this.spot.target.position.y = L === 'high' ? .2 : -2.2;
     this.wipe += dt * (d?.wipers ? 4.4 : 0); const a = d?.wipers ? (1 - Math.cos(this.wipe)) / 2 * 1.45 : Math.max(0, -m.wipers[0].rotation.y - dt * 3); for (const w of m.wipers) w.rotation.y = -a; /* the mount's x points down to the bonnet, so up the glass is minus */
-    if (d) (m.interior.userData.screens as { set(k: number, p: number, g: string): void } | null)?.set(Math.round(d.car.kmh), d.car.rpm / d.car.spec.redline, d.car.gear < 0 ? 'R' : d.car.park ? 'P' : d.car.gear === 0 ? 'N' : d.car.manual ? String(d.car.gear) : 'D');
+    const red = d?.car.spec.redline ?? 6400, full = red > 8000 ? 16000 : 8000; if (d) this.screens?.set(Math.round(Math.abs(d.car.kmh)), d.car.rpm / full, d.car.gear < 0 ? 'R' : d.car.park ? 'P' : d.car.gear === 0 ? 'N' : d.car.manual ? String(d.car.gear) : 'D', undefined, d.traffic ? { clock: hhmm(d.traffic.clock.hour), belt: !d.belt, handbrake: !!d.last.handbrake, left: blink && (i === 'left' || i === 'hazard'), right: blink && (i === 'right' || i === 'hazard'), lights: L, braking: d.last.brake > .03, full, red } : undefined);
   }
+  /** Both screens of the dashboard. */
+  get screens() { return (this.model?.interior.userData.screens ?? null) as ScreenDraw | null; }
   private glass = new Windscreen();
   /** Drops on the windscreen. picture = the frame before, small. */
   drops(dt: number, cockpit: boolean, rain: number, wiping: boolean, picture: THREE.Texture | null) { const c = this.s.view; this.glass.update(dt, cockpit, rain, wiping, this.wipe % (Math.PI * 2), picture, c.x, c.y); }
