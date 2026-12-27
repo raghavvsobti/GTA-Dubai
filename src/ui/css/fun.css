@@ -73,3 +73,4 @@
   .show.pick > .show-row { display: grid; grid-area: strip; min-width: 0; gap: .25rem; } .dd .show.pick .show-row > .chips { grid-area: auto; margin: 0; max-width: none; padding-inline: .5rem; }
 }
 @media (orientation: portrait) { .show.pick .show-card { max-height: 56dvh; } .show.pick .show-info { gap: .375rem; } .show.pick .show-info h2 { font-size: 1.5rem; } .show.pick .spec-bars { gap: .125rem; } }
+@media (max-height: 420px) { .dd .hud > .fun-moment { top: 36%; } }
