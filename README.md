@@ -4,11 +4,11 @@
 
 ![A villa street in the morning, with date palms and parked cars. Screenshot from the game, ultra tier.](docs/images/villa-street.jpg)
 
-Learn to drive in Dubai on its real road network. You steer a car through the whole emirate in 3D, follow lane guidance, meet traffic, and get a review that shows each mistake and how to fix it.
+Explore Dubai in a game. You drive and walk through the whole emirate in 3D on its real road network, choose from 23 cars, find 99 places, and live the story of a newcomer from the first hotel night to the first own car.
 
 The map holds 25,026 km of road, built from open data. No road on it is invented. Where the source has no lane count or speed limit, the game estimates it and says so on screen. Facades, trees along the kerb and parked cars are generated.
 
-**This is a learning game. It is not an official RTA product, and its practice test is not an RTA test. All traffic is simulated.**
+**This is a game, not an official RTA product. The driving test in the story is not an RTA test. All traffic is simulated.**
 
 ## Start
 
@@ -17,7 +17,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173. Pick the mission "Al Karama to Burj Khalifa".
+Open http://localhost:5173. Pick "Explore Dubai".
 
 | Key | Action |
 |---|---|
