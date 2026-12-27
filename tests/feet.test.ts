@@ -19,4 +19,9 @@ describe('feet of the people in the street', () => {
     let seed = 11; const k = new Walkers(w, () => (seed = (seed * 16807) % 2147483647) / 2147483647), bad: string[] = []; let n = 0; for (let i = 0; i < 600; i++) { k.step(.1, { x, y, h: 0 }, 90, !i, { clear: () => true }); if (i % 60) continue; for (const q of k.peds) { if (q.seat) continue; n++; const g = h(q.x, q.y, q.z + .5), d = q.z - g; if (Math.abs(d) > .03) bad.push(`${d > 0 ? 'floats' : 'sinks'} ${(d * 100).toFixed(0)} cm at ${q.x.toFixed(1)} ${q.y.toFixed(1)}${q.cross ? ' on a crossing' : ''}`); } }
     expect(n).toBeGreaterThan(300); expect(bad).toEqual([]);
   }, 240000);
+  it.each([['Karama', 471, 333], ['Downtown', -3300, -4700]] as const)('nobody stands in somebody else, at crossings too: %s', async (_, x, y) => {
+    const w = await loadWorld(square(Math.floor((x - 230) / 1000), Math.floor((y - 230) / 1000), Math.floor((x + 230) / 1000), Math.floor((y + 230) / 1000))); for (const t of w.tiles.values()) t.pave = packPavement(t.sidewalks, t.fillets, kerbTop(t));
+    let seed = 11, n = 0, two = 0; const k = new Walkers(w, () => (seed = (seed * 16807) % 2147483647) / 2147483647); for (let i = 0; i < 1800; i++) { k.step(.1, { x, y, h: 0 }, 90, !i, { clear: () => true }); n += k.peds.length; k.peds.forEach((p, a) => { for (let b = 0; b < a; b++) if (Math.hypot(p.x - k.peds[b].x, p.y - k.peds[b].y) < .36) two++; }); }
+    expect(n).toBeGreaterThan(50000); expect(two / n, 'share of the time').toBeLessThan(.004); // was .010 in Karama and .028 Downtown; the rest is people who pass each other
+  }, 240000);
 });
