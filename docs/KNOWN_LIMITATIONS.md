@@ -54,6 +54,7 @@
 
 ## Platforms and server
 
+- Android runs on an emulator only, with its newer graphics driver (`swangle_indirect`). With the older one (`swiftshader_indirect`) the whole emulator stops at the start of a drive. The exact cause is not known. A test on a real, small phone is open.
 - The server takes the date of the map from the file time of the manifest. After a fresh copy of the map, the list of open rebuild steps is too short. Rebuild the map before you copy it.
 - See the matrix in `DEPLOYMENT.md`. Store builds need your signing keys and developer accounts.
 - The server has no password reset by email. It needs a reverse proxy for HTTPS.
