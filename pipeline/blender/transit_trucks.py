@@ -244,10 +244,27 @@ def sprinter(m, h, base, layers=(), glass_back=True, roof=None, rear_dark=False)
     b.after.append(lambda: ([bowl(m, sh, 'f', e * y, z, c, HEAD, n=12) for e in (1, -1) for y, z, c in ((.685, .785, .050), (.80, .85, .046))], cover(b, 'f', both(q.buffer(.012, quad_segs=1)))) if m.L == 0 else None)
     tails(b, .87, 1.22, .12, .62); b.add('b', rect(-.006, .5, .006, h - .3), PLASTIC, 0); b.add('b', rect(-9, 0, 9, .44), PLASTIC, 1)
     if glass_back: b.add('b', both(rr(.06, 1.32, .72, 1.95, .05)), DARKGLASS, 1)
+    van_tail(m, b, l, w, h, (.79, .56, h - .32), .40, True); b.add('b', LineString([(-.79, .56), (-.79, h - .32), (.79, h - .32), (.79, .56), (-.79, .56)]).buffer(.0065, cap_style='flat', join_style='mitre'), PLASTIC, 0)
     b.build((TRIM, .8)); plate(m, sh.front(.2, .56) + .015, .57, 1); plate(m, -l / 2 - .012, .80, -1); wipers(m, sh, 1.27, .5); [mirror(m, f - 1.42, e * 1.0, 1.32, .30, .13, .14) for e in (1, -1)]
     for x in ws: axle(m, x, w - .05, r, .22, rim=st(0xb4b8ba, .35, .5), holes=6)
     if m.L == 0: [seat(m, f - 2.08, e * .5, .42, .5) for e in (1, -1)]; person(m, f - 2.05, .5, .92, arms=.44); steering(m, f - 1.58, .5, 1.22, .19, .5); m.add(box((f - 1.2, 0, 1.05), (.42, 1.6, .36)), PLASTIC); m.add(box((f - 2.42, 0, 1.3), (.04, 1.75, 1.7)), TRIM); m.add(box((f - 1.7, 0, .5), (1.5, 1.8, .05)), FLOOR)
     return b, sh
+def van_tail(m, b, l, w, h, gate, y0=.42, doors=False):
+    """What a van has at its back: bumper with a step, seam and hinges of the gate, handle, wiper, third brake lamp and a rain gutter. gate = half width, bottom, top."""
+    if m.L: return
+    X = lambda y, z: -l / 2 + .04 * max(0, z - .9) + .05 * (y / (w / 2)) ** 2 + .10 * max(0, (z - (h - .14)) / .14) ** 2; g, z0, z1 = gate; DK = st(0x2b2d2f, .6)
+    m.add(box((-l / 2 + .010, 0, y0 + .035), (.11, w - .16, .17)), DK, .028, 2); m.add(box((-l / 2 - .038, 0, y0 + .118), (.05, .92, .010)), st(0x3c3f42, .8), .003)
+    if doors: # two wings: hinges outside, a rod lock on the right one
+        for s_ in (-1, 1):
+            for z in (z0 + .22, (z0 + z1) / 2, z1 - .16): m.add(box((X(g, z) - .010, s_ * (g + .015), z), (.030, .085, .045)), DK, .006)
+        m.add(cyl((X(.10, z0) - .016, -.085, z0 + .05), (X(.10, z1) - .016, -.085, z1 - .05), .010, n=6), STEEL, solid=False); m.add(box((X(.1, 1.0) - .024, -.085, z0 + .42), (.022, .030, .17)), BLACK, .005)
+    else:
+        for y in (-.42, .42): m.add(box((X(y, z1) - .012, y, z1 + .035), (.034, .10, .030)), DK, .006)
+        m.add(box((X(0, 1.0) - .012, 0, z0 + .355), (.030, .50, .034)), DK, .008); m.add(cyl((X(0, 1.20) - .004, .06, 1.195), (X(0, 1.2) - .034, .06, 1.195), .020, n=8), BLACK, solid=False); m.add(tube([(X(0, 1.2) - .028, .06, 1.195), (X(.3, 1.26) - .024, -.20, 1.235), (X(.5, 1.3) - .020, -.50, 1.250)], .008, 4), BLACK, solid=False)
+    m.add(box((X(0, z1) - .016, 0, z1 + (.085 if not doors else .10)), (.030, .30, .026)), TAIL, .006)
+    for s_ in (-1, 1): m.add(box((X(.7, y0) - .004, s_ * (w / 2 - .27), y0 + .035), (.10, .16, .034)), TAIL, .004)
+
+
 def van_panel(m): sprinter(m, 2.59, PAINT)
 def ambulance(m):
     l = 5.93; f = l / 2; O = st(0xd8231f, .32); YL = st(0xf0d21c, .35); L_ = [('lr', rect(-99, .72, 99, .98), YL, 2)] + [('lr', rect(-l / 2 + i * .52, .72, -l / 2 + .26 + i * .52, .85), O, 0) for i in range(11)] + [('lr', rect(-l / 2 + .26 + i * .52, .85, -l / 2 + .52 + i * .52, .98), O, 0) for i in range(11)] + [('lr', poly((-9, 2.12), (f - 2.4, 2.12), (f - 2.6, 2.22), (-9, 2.22)), O, 1), ('f', rect(-9, .88, 9, .95), O, 0), ('lr', rr(-l / 2 + .5, 1.42, -l / 2 + 1.5, 1.98, .05), DARKGLASS, 1), ('b', rect(-9, .50, 9, .72), YL, 1)]
@@ -263,7 +280,8 @@ def van_hiace(m):
     b.wall(line((f - 1.94, .40), (f - 3.16, .40), (f - 3.16, 1.8), w=.013), PLASTIC, 0); b.wall(rect(-99, .60, f - 1.2, .625), PLASTIC, 0); b.after.append(lambda: [m.add(box((x, e * (sh.hw(1.02) + .006), 1.02), (.18, .024, .03)), PLASTIC, bevel=.006) for x, S in ((f - 1.76, (1, -1)), (f - 2.08, (-1,))) for e in S] if m.L == 0 else None)
     b.add('f', rr(-.80, 1.12, .80, 1.80, .07), BLACK, 1); b.add('f', rr(-.775, 1.15, .775, 1.77, .07), GLASS, 2); b.add('f', rr(-.55, .60, .55, .80, .03), CHROME, 1); b.add('f', rr(-.52, .63, .52, .77, .03), BLACK, 1); b.add('f', rr(-.62, .32, .62, .46, .04), BLACK, 1); q = poly((.56, .66), (.86, .68), (.89, .92), (.80, .95), (.60, .82)); b.add('f', both(q.buffer(.015, quad_segs=1)), BLACK, 1); b.add('f', both(q), lampface(m), 2); g = rect(.80, .7, .9, .95).intersection(q); b.add('f', g, INDL, 1); b.add('f', flipx(g), INDR, 1)
     b.after.append(lambda: ([bowl(m, sh, 'f', e * y, z, c, HEAD, n=12) for e in (1, -1) for y, z, c in ((.655, .745, .044), (.745, .80, .040))], cover(b, 'f', both(q.buffer(.012, quad_segs=1)))) if m.L == 0 else None)
-    tails(b, .81, 1.15, .11, .55); b.add('b', rr(-.68, 1.22, .68, 1.80, .08), DARKGLASS, 1); b.add('b', rect(-9, 0, 9, .42), PLASTIC, 1); b.add('b', rr(-.3, .98, .3, 1.04, .02), CHROME, 0)
+    tails(b, .81, 1.15, .11, .55); b.add('b', rr(-.68, 1.22, .68, 1.80, .08), DARKGLASS, 1); b.add('b', rect(-9, 0, 9, .42), PLASTIC, 1); b.add('b', rr(-.30, .80, .30, .965, .02), st(0x24272a, .5), 0)
+    van_tail(m, b, l, w, h, (.72, .62, 1.96)); b.add('b', LineString([(-.70, .62), (-.74, 1.10), (-.70, 1.96), (.70, 1.96), (.74, 1.10), (.70, .62), (-.70, .62)]).buffer(.0065, cap_style='flat', join_style='mitre'), PLASTIC, 0)
     b.build((TRIM, .8)); plate(m, sh.front(.2, .5) + .015, .53, 1); plate(m, -l / 2 - .012, .88, -1); wipers(m, sh, 1.17, .45); [mirror(m, f - 1.12, e * .92, 1.18, .26, .12, .13) for e in (1, -1)]
     for x in ws: axle(m, x, w - .05, r, .2, rim=st(0xb4b8ba, .35, .5), holes=6)
     if m.L == 0: [seat(m, f - 1.62, e * .45, .38, .5) for e in (1, -1)]; person(m, f - 1.58, .45, .86, arms=.44); steering(m, f - 1.12, .45, 1.14, .19, .5); m.add(box((f - .82, 0, .98), (.4, 1.5, .3)), PLASTIC); m.add(box((f - 1.95, 0, 1.15), (.04, 1.6, 1.4)), TRIM); m.add(box((f - 1.3, 0, .46), (1.4, 1.6, .05)), FLOOR)

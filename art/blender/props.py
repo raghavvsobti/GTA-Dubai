@@ -290,6 +290,14 @@ def bus_shelter(m, near):
         for x in (-1.7, -.3, 1.1): m.add(box((x, D / 2 - .42, .32), (.06, .34, .42)), frame, .008)
         for x in (-L / 3, 0, L / 3): m.add(box((x, D / 2 - .05, .28), (L / 3 - .1, .05, .06)), frame)
         m.add(box((0, -.05, H - .02), (L - .5, .12, .04)), LAMP); m.add(cyl((-L / 2 - .55, -D / 2, 0), (-L / 2 - .55, -D / 2, 2.9), .04, n=8), frame, angle=60); m.add(box((-L / 2 - .55, -D / 2, 2.62), (.05, .5, .5)), st(0x1b4f8f, .4), .02)
+        frit, plate_ = st(0xdfe6e6, .7), st(0x8f9698, .45, .6)
+        for z in (1.02, 1.12, 1.62): m.add(box((0, D / 2 - .064, z), (L - .3, .006, .035 if z != 1.12 else .012)), frit); m.add(box((-L / 2 + .014, 0, z), (.006, D - .3, .035 if z != 1.12 else .012)), frit) # marks on the glass, so that nobody walks into it
+        for x in (-L / 2, -L / 6, L / 6, L / 2): m.add(box((x, D / 2 - .05, .128), (.17, .17, .016)), plate_); [m.add(cyl((x + q * .06, D / 2 - .11, .136), (x + q * .06, D / 2 - .11, .150), .011, n=4), plate_, solid=False) for q in (-1, 1)]
+        m.add(box((-1.72, D / 2 - .085, 1.52), (.74, .035, 1.02)), DARK, .008); m.add(([(-1.72 + a, D / 2 - .1045, 1.52 + c) for a, c in ((-.33, -.47), (.33, -.47), (.33, .47), (-.33, .47))], [(0, 1, 2, 3)]), st(0xe4e6e0, .35, 0, 1), solid=False) # case of the timetable
+        for i, (w, c) in enumerate(((.52, 0xb3262b), (.40, 0x2c5f9e), (.46, 0x3d7a4a), (.34, 0x6b6e70))): m.add(box((-1.72 - .28 + w / 2, D / 2 - .107, 1.88 - .15 * i), (w, .004, .035)), st(c, .5))
+        for x in (-.98, .42): m.add(tube([(x, D / 2 - .24, .59), (x, D / 2 - .26, .78), (x, D / 2 - .56, .78), (x, D / 2 - .58, .59)], .016, 4), plate_, solid=False) # arm rests
+        for x in (-1.8, -.6, .6, 1.8): m.add(box((x, D / 2 - .10, H + .165), (.03, .30, .02)), plate_)
+        m.add(box((0, -D / 2 - .345, H + .045), (L + .5, .012, .07)), st(0xa8252a, .4), .003) # red band along the front edge
     else: m.add(box((0, -.05, H - .02), (L - .5, .12, .04)), LAMP)
 
 

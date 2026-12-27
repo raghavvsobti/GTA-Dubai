@@ -19,15 +19,23 @@ def bin_(m, near):
     for x, y in ((-.22, -.22), (.22, -.22), (.22, .22), (-.22, .22)): m.add(box((x, y, 1.22), (.05, .05, .30)), st(0x2f6b45, .5))
     if near:
         m.add(box((0, 0, 1.095), (.36, .36, .01)), BLACK)
-        for a in range(4): c, s = math.cos(a * pi / 2), math.sin(a * pi / 2); m.add(box((c * .235, s * .235, .56), (.012, .30, .62), a * pi / 2), st(0xb7a98c, .8), .004); m.add(box((c * .243, s * .243, .78), (.01, .12, .12), a * pi / 2), st(0x2f6b45, .5))
+        for a in range(4): c, s = math.cos(a * pi / 2), math.sin(a * pi / 2); m.add(box((c * .235, s * .235, .56), (.012, .30, .62), a * pi / 2), st(0xb7a98c, .8), .004); m.add(box((c * .243, s * .243, .78), (.01, .12, .12), a * pi / 2), st(0x2f6b45, .5)); bolts(m, [(c * .241 - s * t, s * .241 + c * t, z) for t in (-.125, .125) for z in (.28, .84)], (c, s, 0), .009, .004)
+        m.add(cyl((.241, .10, .56), (.250, .10, .56), .016, n=8), INOX, solid=False); [m.add(box((x, y, 1.10), (.075, .075, .02)), st(0x24543a, .5), .003) for x, y in ((-.22, -.22), (.22, -.22), (.22, .22), (-.22, .22))]
+
+
+def bolts(m, pts, axis, r=.011, h=.007, sty=INOX):
+    """Round screw heads at pts. axis = the way they look."""
+    for p in pts: m.add(cyl(p, tuple(q + a * h for q, a in zip(p, axis)), r, n=6), sty, solid=False)
 
 
 def bench(m, near):
+    boards = [st(c, .62) for c in (0x8a5f3c, 0x7d5535, 0x94683f, 0x84593a, 0x79502f)]
     for y in (-.72, .72):
         m.add(extrude([(-.24, 0), (.26, 0), (.26, .06), (.20, .06), (.20, .40), (-.22, .40), (-.22, .06), (-.24, .06)], y - .035, y + .035, 'y'), DARK, .006 if near else 0); m.add(box((.255, y, .63), (.05, .06, .50), 0, .16), DARK)
     n = 5 if near else 1
-    for i in range(n): m.add(box((-.20 + .40 * i / max(1, n - 1) if n > 1 else 0, 0, .43), (.085 if n > 1 else .48, 1.8, .035)), WOOD, .008 if near else 0)
-    for i in range(3 if near else 1): m.add(box((.262 + .028 * i, 0, .58 + .13 * i) if near else (.29, 0, .71), (.03, 1.8, .10 if near else .36), 0, .16), WOOD, .008 if near else 0)
+    for i in range(n): m.add(box((-.20 + .40 * i / max(1, n - 1) if n > 1 else 0, 0, .43), (.085 if n > 1 else .48, 1.8, .035)), boards[i] if near else WOOD, .008 if near else 0)
+    for i in range(3 if near else 1): m.add(box((.262 + .028 * i, 0, .58 + .13 * i) if near else (.29, 0, .71), (.03, 1.8, .10 if near else .36), 0, .16), boards[(i * 2 + 1) % 5] if near else WOOD, .008 if near else 0)
+    if near: bolts(m, [(-.20 + .10 * i, y, .447) for i in range(5) for y in (-.72, .72)], (0, 0, 1)); bolts(m, [(.245 + .028 * i, y, .58 + .13 * i) for i in range(3) for y in (-.72, .72)], (-1, 0, .16)); bolts(m, [(x, y, .06) for x in (.23,) for y in (-.72, .72)], (0, 0, 1), .016, .012, STEEL)
 
 
 def feeder(m, near):
@@ -36,7 +44,7 @@ def feeder(m, near):
         for y in (-.28, .28):
             m.add(box((-.206, y, .73), (.012, .52, 1.08)), st(0xc2c0b6, .5, .1), .004); m.add(box((-.216, y - .20, .74), (.02, .025, .16)), STEEL, .004)
             for k in range(5): m.add(box((-.215, y, 1.06 + k * .035), (.01, .32, .012)), DARK)
-        m.add(([(-.214, .28 + .075, .86), (-.214, .28 - .075, .86), (-.214, .28, .99)], [(0, 1, 2)]), st(0xe8b80e, .5), solid=False); m.add(box((-.216, .28, .915), (.004, .012, .055)), BLACK)
+        m.add(([(-.214, .28 + .075, .86), (-.214, .28 - .075, .86), (-.214, .28, .99)], [(0, 1, 2)]), st(0xe8b80e, .5), solid=False); m.add(box((-.216, .28, .915), (.004, .012, .055)), BLACK); [m.add(cyl((-.212, y, z - .04), (-.212, y, z + .04), .010, n=6), STEEL, solid=False) for y in (-.545, .545) for z in (.32, 1.14)]; bolts(m, [(-.225, y, .14) for y in (-.52, .52)], (0, 0, 1), .014, .014)
 
 
 def glyph_p(m, x, y, z, h, s):
@@ -48,7 +56,7 @@ def meter(m, near):
     b = .02 if near else 0; o = st(0xd8681a, .42); m.add(box((0, 0, .04), (.40, .46, .08)), CONC, b * .5); m.add(extrude(rrect(.27, .38, .06, 3 if near else 1), .08, 1.62, 'z'), o, b * .5, 2); m.add(extrude([(-.17, 1.62), (.15, 1.62), (.15, 1.80), (-.04, 1.86)], -.20, .20, 'y'), st(0x3d4448, .45, .3), b * .6)
     m.add(box((0, 0, 2.02), (.05, .05, .36)), STEEL); m.add(box((0, 0, 2.21), (.34, .46, .025), 0, .3), st(0x0f172b, .12), .005 if near else 0); m.add(box((.0, 0, 2.52), (.05, .42, .42)), st(0x1c4f96, .4), .012 if near else 0); m.add(box((0, 0, 2.3), (.05, .05, .16)), STEEL)
     if near:
-        m.add(box((-.142, 0, 1.36), (.02, .26, .30)), BLACK, .005); m.add(([(-.154, a, 1.40 + c) for a, c in ((.10, -.065), (-.10, -.065), (-.10, .065), (.10, .065))], [(0, 1, 2, 3)]), st(0x9fc0a8, .25, 0, 1), solid=False); m.add(box((-.146, .05, 1.10), (.02, .12, .12)), DARK, .004); m.add(box((-.146, -.09, 1.10), (.03, .06, .10)), st(0x2f8f4e, .5), .004); m.add(box((-.146, 0, .90), (.02, .17, .07)), BLACK, .004)
+        m.add(box((-.142, 0, 1.36), (.02, .26, .30)), BLACK, .005); m.add(([(-.154, a, 1.40 + c) for a, c in ((.10, -.065), (-.10, -.065), (-.10, .065), (.10, .065))], [(0, 1, 2, 3)]), st(0x9fc0a8, .25, 0, 1), solid=False); m.add(box((-.146, .05, 1.10), (.02, .12, .12)), DARK, .004); m.add(box((-.146, -.09, 1.10), (.03, .06, .10)), st(0x2f8f4e, .5), .004); m.add(box((-.146, 0, .90), (.02, .17, .07)), BLACK, .004); m.add(box((-.137, 0, .42), (.008, .27, .52)), st(0xc65d15, .45), .003); m.add(cyl((-.141, .10, .60), (-.149, .10, .60), .013, n=8), INOX, solid=False); bolts(m, [(x, y, .08) for x in (-.17, .17) for y in (-.20, .20)], (0, 0, 1), .012, .012)
         glyph_p(m, -.028, 0, 2.52, .28, st(0xf4f4f2, .4)); glyph_p(m, .028, 0, 2.52, .28, st(0xf4f4f2, .4))
 
 
@@ -69,6 +77,9 @@ def barrier(m, near):
 
 def planter(m, near):
     b = .03 if near else 0; m.add(loft([[(x * k, y * k, z) for x, y in rrect(1.0, 1.0, .06, 2 if near else 1)] for k, z in ((.86, 0), (1.0, .56), (1.0, .62), (.88, .62), (.87, .52))], True, True), st(0xcfc8b8, .85), .008 if near else 0, angle=25); m.add(box((0, 0, .53), (.86, .86, .02)), st(0x4a3524, .95))
+    if near: # a shadow line under the rim, feet, and a drain on two sides
+        for a in range(4): c, s = math.cos(a * pi / 2), math.sin(a * pi / 2); k = .86 / 2 + .14 / 2 * .47 / .56; m.add(box((c * (k + .003), s * (k + .003), .47), (.012, .90, .020), a * pi / 2), st(0x8f897c, .95), solid=False)
+        for s in (-1, 1): m.add(cyl((s * .436, .0, .07), (s * .447, .0, .07), .022, n=8), DARK, solid=False)
 
 
 def dish(m, near):
