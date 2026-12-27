@@ -28,7 +28,16 @@
 
 **Interface**
 
-- New menu with Explore Dubai first, then the story, then the garage. New showroom, garage, first start and drive screen, with larger pictures and fewer boxes.
+- New menu with Explore Dubai first, then the story, then the garage. School, missions and everything with a score have one place in the second row. You stand beside your car.
+- The first start asks for a name and shows two pictures: Explore Dubai or Live the story.
+- All screens follow the roads of Dubai: large letters of the road signs, lane paint, green and blue boards, one yellow button. New showroom and garage.
+- Your progress is a driving licence with street plates and stamps.
+- The drive screen is smaller: the next turn hangs as a gantry sign, the small map has brighter roads and shows only cars near you.
+- Keys and gamepad reach all screens, on phones upright and across, on large monitors, and in Arabic and Hindi.
+
+**Traffic**
+
+- Cars at a roundabout no longer wait in a circle for ever when one of them waits for you.
 
 **Crash**
 
@@ -41,15 +50,6 @@
 - When the server slows a visitor down, map and asset files wait for the pause the server asks for and load afterwards. The city gets no holes.
 
 ## 0.5.0
-
-**A new face**
-
-- All screens follow the roads of Dubai: large letters of the road signs, lane paint, green and blue boards, one yellow button. The city fills the screen.
-- Explore Dubai comes first in the menu, the story second, the garage third. School, missions and everything with a score have one place in the second row. You stand beside your car.
-- The first start asks for a name and shows two pictures: Explore Dubai or Live the story.
-- Your progress is a driving licence with street plates and stamps.
-- The drive screen on a computer is smaller: the next turn hangs as a gantry sign, the small map has brighter roads and shows only cars near you.
-- Everything works with keys and gamepad, on phones upright and across, on large monitors, and in Arabic and Hindi.
 
 **Walk**
 
