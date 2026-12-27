@@ -7,8 +7,21 @@ jobs:
   search:
     strategy:
       fail-fast: false
-      matrix: { sha: [1cf3f9d, 762ef11, 9bff4e3, af2f532, 1580a81, head], turn: [1, 2] }
-    name: ${{ matrix.sha }} ${{ matrix.turn }}
+      matrix:
+        include:
+          - { sha: 4d3c945, turn: 1, gpu: swiftshader_indirect, watch: 1 }
+          - { sha: 4d3c945, turn: 2, gpu: swiftshader_indirect, watch: 1 }
+          - { sha: 4d3c945, turn: 3, gpu: swiftshader_indirect, watch: 0 }
+          - { sha: d03afa1, turn: 1, gpu: swiftshader_indirect, watch: 1 }
+          - { sha: 57e0708, turn: 1, gpu: swiftshader_indirect, watch: 1 }
+          - { sha: 57e0708, turn: 2, gpu: swiftshader_indirect, watch: 1 }
+          - { sha: a13fb9d, turn: 1, gpu: swiftshader_indirect, watch: 1 }
+          - { sha: head, turn: 1, gpu: swiftshader_indirect, watch: 0 }
+          - { sha: head, turn: 1, gpu: swangle_indirect, watch: 1 }
+          - { sha: head, turn: 2, gpu: swangle_indirect, watch: 1 }
+          - { sha: head, turn: 1, gpu: lavapipe, watch: 1 }
+          - { sha: head, turn: 2, gpu: lavapipe, watch: 1 }
+    name: ${{ matrix.sha }} ${{ matrix.gpu }} ${{ matrix.turn }} watch${{ matrix.watch }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -22,5 +35,9 @@ jobs:
       - run: npm ci && npx vite build && node tools/mobile.mjs && npx cap sync android
       - run: cd android && chmod +x gradlew && ./gradlew --no-daemon assembleDebug
       - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - run: sudo apt-get install -y -q gdb > /dev/null || true
       - uses: reactivecircus/android-emulator-runner@v2
-        with: { api-level: 34, arch: x86_64, target: google_apis, profile: pixel_7, cores: 4, ram-size: 4096M, heap-size: 512M, disable-animations: true, emulator-options: '-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim', script: bash tests/e2e/android.sh }
+        with: { api-level: 34, arch: x86_64, target: google_apis, profile: pixel_7, cores: 4, ram-size: 4096M, heap-size: 512M, disable-animations: true, emulator-options: '-no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim', script: bash tests/e2e/android.sh }
+        env: { WATCH: '${{ matrix.watch }}' }
+      - if: always()
+        run: for f in android-smoke/threads*.txt; do echo "== $f"; head -c 60000 "$f"; done || true
