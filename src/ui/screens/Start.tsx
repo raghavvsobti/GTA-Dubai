@@ -5,11 +5,12 @@ import { useStore, useUi } from '../ctx';
 import type { Key } from '../i18n';
 import { Btn } from '../parts';
 import { Icon } from '../icons';
+import { Wait } from '../Wait';
 import { usePlay } from '../play/use';
 
-export function Loading() {
+export function Loading({ cards }: { /** something else is there to read */ cards?: boolean }) {
   const { api, tr, fmt } = useUi(), { stage, pct } = useStore(api.loading), p = Math.max(0, Math.min(100, pct));
-  return <Front bar={<div class="front-load" role="progressbar" aria-valuenow={Math.round(p)} aria-valuemin={0} aria-valuemax={100} aria-label={tr('loading')}><span class="front-track"><i style={{ width: `${p}%` }} /></span><span>{stage ? tr(`load_${stage}` as Key) : tr('load_wait')}</span><b>{fmt.num(p)}%</b></div>} />;
+  return <Front bar={<div class="front-load" role="progressbar" aria-valuenow={Math.round(p)} aria-valuemin={0} aria-valuemax={100} aria-label={tr('loading')}><span class="front-track"><i style={{ width: `${p}%` }} /></span><span>{stage ? tr(`load_${stage}` as Key) : tr('load_wait')}</span><b>{fmt.num(p)}%</b></div>}>{!cards && <Wait />}</Front>;
 }
 
 export function ErrorScreen() {
