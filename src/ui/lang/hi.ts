@@ -5,7 +5,7 @@ import { OUTING_WORDS } from '../../game/story/outings';
 const content = { ...OUTING_WORDS.hi, ...STORY_WORDS.hi, ...base };
 
 const ui: Dict['ui'] = {
-  app: 'ड्राइव दुबई', tagline: 'असली सड़कें, चलाने से पहले सीखें',
+  app: 'ड्राइव दुबई', tagline: 'दुबई घूमें और यहाँ जिएँ',
   back: 'वापस', close: 'बंद करें', cancel: 'रद्द करें', save: 'सहेजें', delete: 'हटाएँ', next: 'आगे', retry: 'फिर कोशिश करें', on: 'चालू', off: 'बंद', start: 'शुरू करें', level: 'स्तर {n}',
   u_km: '{n} किमी', u_m: '{n} मी', u_min: '{n} मिनट', u_h: '{h} घं {m} मि', u_sec: '{n} से', u_aed: 'AED {n}', u_kmh: '{n} किमी/घं', kmh: 'किमी/घं', u_mb: '{n} MB', u_xp: '{n} XP',
   attribution: '© OpenStreetMap contributors, Overture Maps Foundation',
@@ -61,7 +61,7 @@ const ui: Dict['ui'] = {
   sev_critical: 'गंभीर', sev_major: 'बड़ी', sev_minor: 'छोटी', ver_verified_primary: 'सरकारी पेज से मिलाया गया', ver_verified_secondary: 'अख़बारों से, सरकारी पेज से नहीं', ver_other: 'जाँचा नहीं गया',
   replay: 'रीप्ले', r_exit: 'नतीजों पर वापस', rp_all: 'पूरी ड्राइव देखें', rp_play: 'चलाएँ', rp_pause: 'रोकें', rp_prev: 'पिछली गलती', rp_next: 'अगली गलती', rp_bar: 'ड्राइव में स्थान', rp_time: '{len} में से {at}', rp_speed: 'रीप्ले की गति', rp_mark: 'गलती {n}: {name}, {t} पर', rp_view: 'नज़रिया बदलें', rp_wait: 'सड़क लोड हो रही है', rp_clean: 'इस ड्राइव में कोई गलती नहीं',
   // explore
-  x_title: 'दुबई घूमें', x_travel: 'तुरंत पहुँचें', x_photo: 'इस जगह की फ़ोटो', x_line: 'एक्सप्लोर मोड में कोई नियम नहीं। असली सड़कों पर हैं। उन्हें कहानी और स्कूल में सीखें।', x_gives: 'जिन जगहों से गुज़रें वे देखी मानी जाएँगी। इलाक़े और सड़कें नक्शे में जुड़ेंगी। न स्कोर, न पैसा, न XP।', x_start: 'चलें', x_place: 'कहाँ जाना है', x_find: 'जगह, इलाक़ा या सड़क', x_map: 'नक्शे से चुनें', x_car: 'गाड़ी', x_time: 'समय',
+  x_title: 'दुबई घूमें', x_travel: 'तुरंत पहुँचें', x_photo: 'इस जगह की फ़ोटो', x_line: 'पूरा दुबई खुला है। कहीं भी जाएँ, उतरें, पैदल घूमें, फ़ोटो लें।', x_gives: 'जिन जगहों से गुज़रें वे देखी मानी जाएँगी। इलाक़े और सड़कें नक्शे में जुड़ेंगी।', x_start: 'चलें', x_place: 'कहाँ जाना है', x_find: 'जगह, इलाक़ा या सड़क', x_map: 'नक्शे से चुनें', x_car: 'गाड़ी', x_time: 'समय',
 };
 
 const dist = (m: number) => m >= 1000 ? `${+(m / 1000).toFixed(1)} किलोमीटर` : `${m} मीटर`;

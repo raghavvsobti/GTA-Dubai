@@ -1,7 +1,7 @@
 import type { SayContext } from '../i18n';
 
 const ui = {
-  app: 'Drive Dubai', tagline: 'Learn the real roads before you drive them',
+  app: 'Drive Dubai', tagline: 'Explore and live in Dubai',
   // common
   back: 'Back', close: 'Close', cancel: 'Cancel', save: 'Save', delete: 'Delete', next: 'Next', retry: 'Try again', on: 'On', off: 'Off', start: 'Start', level: 'Level {n}',
   u_km: '{n} km', u_m: '{n} m', u_min: '{n} min', u_h: '{h} h {m} min', u_sec: '{n} s', u_aed: 'AED {n}', u_kmh: '{n} km/h', kmh: 'km/h', u_mb: '{n} MB', u_xp: '{n} XP',
@@ -76,7 +76,7 @@ const ui = {
   // replay
   replay: 'Replay', r_exit: 'Back to results', rp_all: 'Watch the whole drive', rp_play: 'Play', rp_pause: 'Pause', rp_prev: 'Previous mistake', rp_next: 'Next mistake', rp_bar: 'Position in the drive', rp_time: '{at} of {len}', rp_speed: 'Replay speed', rp_mark: 'Mistake {n}: {name}, at {t}', rp_view: 'Change view', rp_wait: 'Loading the street', rp_clean: 'No mistakes in this drive',
   // explore
-  x_title: 'Explore Dubai', x_travel: 'Fast travel', x_photo: 'Photo of this place', x_line: 'Explore mode has no rules. Real roads have. Learn them in the story and the school.', x_gives: 'Places you pass count as seen. Districts and roads fill your map. No score, no money, no XP.', x_start: 'Drive', x_place: 'Where to', x_find: 'Place, district or road', x_map: 'Pick on the map', x_car: 'Car', x_time: 'Time',
+  x_title: 'Explore Dubai', x_travel: 'Fast travel', x_photo: 'Photo of this place', x_line: 'All of Dubai is open. Drive anywhere, get out, walk, take photos.', x_gives: 'Places you pass count as seen. Districts and roads fill your map.', x_start: 'Drive', x_place: 'Where to', x_find: 'Place, district or road', x_map: 'Pick on the map', x_car: 'Car', x_time: 'Time',
 };
 
 const dist = (m: number) => m >= 1000 ? `${+(m / 1000).toFixed(1)} kilometre${m === 1000 ? '' : 's'}` : `${m} metres`;

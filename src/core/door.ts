@@ -17,4 +17,4 @@ export function exitAt(p: Person, c: Body, others: readonly Body[]): Exit | 'spa
 /** Metres from a person to the side of the car. */
 export function reach(p: { x: number; y: number }, c: Body) { const dx = p.x - c.x, dy = p.y - c.y, k = Math.cos(c.h), s = Math.sin(c.h); return Math.hypot(Math.max(0, Math.abs(dx * k + dy * s) - c.len / 2), Math.max(0, Math.abs(dy * k - dx * s) - c.wid / 2)); }
 /** From here one can get in. */
-export const REACH = 1.7;
+export const REACH = 5;

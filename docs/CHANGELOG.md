@@ -6,6 +6,8 @@
 
 - You get out of the car in Explore Dubai, walk, run and look around. Keyboard, touch and gamepad work. Cars brake for you.
 - A place chosen on the first screen of Explore Dubai is the goal now: the drive starts where you are and shows the way. "Jump there" starts it at the place.
+- You get into your car from up to 5 m away.
+- Explore Dubai opens without a line about rules.
 - "Bring my car" fetches the car when you are far away from it. Places tell you their name and a sentence, and you take their photo on foot.
 
 **Crash**
@@ -21,6 +23,10 @@
 - A phone steers by tilting. The screen shows the road, a small map, the speed and one pedal under each thumb. Everything else is behind one button. The settings bring back the wheel and all keys.
 - An iPhone asks once if the game may read the motion sensor. Without a sensor the wheel stays.
 - Vibration for a contact, a kerb and a wrong lane, with a switch in the settings. The Android app uses the whole screen.
+
+**City**
+
+- Roads that run through a mall or another landmark are open: Mall of the Emirates, Ibn Battuta Mall, Wafi, Nakheel Mall and Wild Wadi.
 
 **Story**
 

@@ -16,7 +16,7 @@ const CASES = [
   { name: 'drive', set: "mock.hud.notice = { en: 'Indicate before you move across.', ar: 'استخدم الإشارة قبل أن تنتقل.' }[document.documentElement.lang === 'ar' ? 'ar' : 'en']" },
   { name: 'near the turn', set: 'mock.hud.notice = null; near = true' },
   { name: 'near, note', roof: true, set: 'near = true' },
-  { name: 'long note', roof: true, set: "mock.hud.notice = 'Explore mode has no rules. Real roads have. Learn them in the story and the school.'" },
+  { name: 'long note', roof: true, set: "mock.hud.notice = 'All of Dubai is open. Drive anywhere, get out, walk, take photos.'" },
   { name: 'note and goal', roof: true, set: "mock.hud.notice = 'Parcel handed in. Leena has one worry less today.'; mock.hud.objective = 'Drive to Noor Freight, Business Bay'" },
   { name: 'two lines and goal', roof: true, set: "mock.hud.notice = 'The car is driving itself. Press any pedal to take over.'; mock.hud.objective = 'Drive to Desert near Al Lahbab'" },
   { name: 'call', set: "mock.story.view.set({ ...mock.story.view.value, call: { from: 'friend', ringing: false, line: { who: 'friend', text: { en: 'Take the second exit and keep right. I wait at the metro station.', ar: 'خذ المخرج الثاني وابق يمينا. أنتظرك عند محطة المترو.', hi: 'दूसरा एग्ज़िट लें और दाएँ रहें।' } } } })" },

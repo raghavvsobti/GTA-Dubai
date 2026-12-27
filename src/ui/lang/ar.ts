@@ -5,7 +5,7 @@ import { OUTING_WORDS } from '../../game/story/outings';
 const content = { ...OUTING_WORDS.ar, ...STORY_WORDS.ar, ...base };
 
 const ui: Dict['ui'] = {
-  app: 'قُد في دبي', tagline: 'تعلّم الطرق الحقيقية قبل أن تقودها',
+  app: 'قُد في دبي', tagline: 'استكشف دبي وعِش فيها',
   back: 'رجوع', close: 'إغلاق', cancel: 'إلغاء', save: 'حفظ', delete: 'حذف', next: 'التالي', retry: 'حاول مجدداً', on: 'مفعّل', off: 'متوقف', start: 'ابدأ', level: 'المستوى {n}',
   u_km: '{n} كم', u_m: '{n} م', u_min: '{n} دقيقة', u_h: '{h} س {m} د', u_sec: '{n} ث', u_aed: '{n} درهم', u_kmh: '{n} كم/س', kmh: 'كم/س', u_mb: '{n} م.ب', u_xp: '{n} نقطة خبرة',
   attribution: '© OpenStreetMap contributors, Overture Maps Foundation',
@@ -61,7 +61,7 @@ const ui: Dict['ui'] = {
   sev_critical: 'جسيم', sev_major: 'كبير', sev_minor: 'بسيط', ver_verified_primary: 'مطابق للصفحة الرسمية', ver_verified_secondary: 'من تقارير صحفية، لا من الصفحة الرسمية', ver_other: 'غير مؤكد',
   replay: 'الإعادة', r_exit: 'العودة إلى النتائج', rp_all: 'شاهد الرحلة كاملة', rp_play: 'تشغيل', rp_pause: 'إيقاف مؤقت', rp_prev: 'الخطأ السابق', rp_next: 'الخطأ التالي', rp_bar: 'الموضع في الرحلة', rp_time: '{at} من {len}', rp_speed: 'سرعة الإعادة', rp_mark: 'الخطأ {n}: {name}، عند {t}', rp_view: 'غيّر زاوية الرؤية', rp_wait: 'جارٍ تحميل الشارع', rp_clean: 'لا أخطاء في هذه الرحلة',
   // explore
-  x_title: 'استكشف دبي', x_travel: 'انتقال سريع', x_photo: 'صورة لهذا المكان', x_line: 'وضع الاستكشاف بلا قواعد. الطرق الحقيقية لها قواعد. تعلّمها في القصة والمدرسة.', x_gives: 'الأماكن التي تمر بها تُحسب. الأحياء والطرق تملأ خريطتك. بلا نقاط وبلا مال وبلا خبرة.', x_start: 'انطلق', x_place: 'إلى أين', x_find: 'مكان أو حي أو طريق', x_map: 'اختر من الخريطة', x_car: 'السيارة', x_time: 'الوقت',
+  x_title: 'استكشف دبي', x_travel: 'انتقال سريع', x_photo: 'صورة لهذا المكان', x_line: 'كل دبي مفتوحة أمامك. قُد حيث تشاء، انزل وامشِ والتقط الصور.', x_gives: 'الأماكن التي تمر بها تُحسب. الأحياء والطرق تملأ خريطتك.', x_start: 'انطلق', x_place: 'إلى أين', x_find: 'مكان أو حي أو طريق', x_map: 'اختر من الخريطة', x_car: 'السيارة', x_time: 'الوقت',
 };
 
 const dist = (m: number) => m >= 1000 ? (m === 1000 ? 'كيلومتر واحد' : m === 2000 ? 'كيلومترين' : `${+(m / 1000).toFixed(1)} كيلومتر`) : m <= 10 ? `${m} أمتار` : m === 100 ? 'مئة متر' : m === 200 ? 'مئتي متر' : `${m} متر`;
