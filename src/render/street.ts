@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+import { unpacker } from './ktx';
 import { Item, isAwning, onRoof } from '../core/parked';
 import { gltfLoader, loadModelFile } from './models/load';
 import type { Scene3 } from './scene';
@@ -41,9 +41,9 @@ export class Street {
   /** Loads the models and pictures. Until then, and if a file is missing, the game draws its simple palms. */
   async load(base: string) {
     if (this.ready) return; const T = this.s.tier, soft = T.msaa, keys = ['leafC', 'leafD', 'treeC', 'treeD'] as const, url = (f: string) => new URL(`${base}assets/plants/${f}`, document.baseURI).href;
-    const ktx = new KTX2Loader().setTranscoderPath(new URL(`${base}assets/textures/basis/`, document.baseURI).href).setWorkerLimit(1).detectSupport(this.s.renderer);
+    const ktx = unpacker(this.s.renderer, `${base}assets/textures/basis/`);
     const [plants, street, props, roofs, ...tex] = await Promise.all([gltfLoader().loadAsync(url('plants.glb')), gltfLoader().loadAsync(url('street.glb')), loadModelFile('props'), gltfLoader().loadAsync(url('roofs.glb')).catch(e => { console.warn('roof models not used', e); return null; }), ...['leaf_color', 'leaf_data', 'tree_color', 'tree_data'].map(f => ktx.loadAsync(url(`${f}.ktx2`)))]);
-    tex.forEach((t, i) => { t.colorSpace = i % 2 ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.anisotropy = Math.min(4, T.aniso); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true; plantMaps[keys[i]].value = t; }); ktx.dispose();
+    tex.forEach((t, i) => { t.colorSpace = i % 2 ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.anisotropy = Math.min(4, T.aniso); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true; plantMaps[keys[i]].value = t; });
     const pick = (g: { scene: THREE.Group }, name: string, map: Record<string, string>) => { const o = g.scene.getObjectByName(name) as THREE.Mesh | undefined; if (!o?.geometry) throw new Error(`no model ${name}`); const r = new THREE.BufferGeometry(); for (const [to, from] of Object.entries(map)) { const a = from.split('|').map(k => o.geometry.attributes[k]).find(Boolean); if (!a) throw new Error(`${name} has no ${from}`); r.setAttribute(to, plain(a)); } r.setIndex(o.geometry.index); o.updateWorldMatrix(true, false); r.applyMatrix4(o.matrixWorld); r.computeBoundingSphere(); r.computeBoundingBox(); return r; };
     const LEAF = { position: 'position', normal: 'normal', uv: 'uv', aLeaf: 'color' }, THING = { position: 'position', normal: 'normal', color: 'color', aORM: '_orm|aORM', aGlow: '_part|aPart' };
     const leafy: THREE.BufferGeometry[] = []; for (const p of PLANTS) for (const l of ['near', 'mid', 'far']) { const i = PLANTS.indexOf(p); leafy.push(pick(plants, `${p}_${(i < 4 || i >= UMBRELLA) && l === 'far' ? 'mid' : l}`, LEAF)); }

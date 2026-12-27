@@ -1,6 +1,6 @@
 /** People on the pavements: 24 figures from the avatar library in three levels of detail, one material, one picture array, bones on the graphics chip. Every walker has its own step, clothes colour and height. Files: pipeline/blender/people_crowd.py */
 import * as THREE from 'three';
-import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+import { unpacker } from '../ktx';
 import data from '../walkers.json';
 import { loadModelFile } from './load';
 
@@ -59,14 +59,14 @@ export class Crowd {
   /** Where the files come from. They are loaded when the first people are near, not at the start of the game. small = pictures for phones and weak devices. */
   use(r: THREE.WebGLRenderer, small: boolean, base = './') { this.from = [r, small, base]; }
   async load() {
-    if (this.ready || this.coming || !this.from) return; this.coming = true; const [r, small, base] = this.from, url = (f: string) => new URL(`${base}assets/${f}`, document.baseURI).href; this.low = small; const ktx = new KTX2Loader().setTranscoderPath(url('textures/basis/')).setWorkerLimit(1).detectSupport(r);
+    if (this.ready || this.coming || !this.from) return; this.coming = true; const [r, small, base] = this.from, url = (f: string) => new URL(`${base}assets/${f}`, document.baseURI).href; this.low = small; const ktx = unpacker(r, url('textures/basis/'));
     try {
       const [g, raw, pic] = await Promise.all([loadModelFile('walkers/people'), fetch(url('models/walkers/steps.bin')).then(a => { if (!a.ok) throw new Error('steps ' + a.status); return a.arrayBuffer(); }), ktx.loadAsync(url(`models/walkers/people${small ? '_small' : ''}.ktx2`))]);
       const steps = new THREE.DataTexture(new Uint16Array(raw), BONES.length * 3, ROWS, THREE.RGBAFormat, THREE.HalfFloatType); steps.needsUpdate = true; pic.anisotropy = small ? 1 : 4;
       const mat = skinned(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }), steps, pic), depth = skinned(new THREE.MeshDepthMaterial({ side: THREE.DoubleSide }), steps, null), dyn = (n: number) => new THREE.InstancedBufferAttribute(new Float32Array(CAP * n), n).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedBufferAttribute;
       for (let l = 0; l < 3; l++) for (let v = 0; v < WALKERS; v++) { const src = g.scene.getObjectByName(`walker${v}_${l}`) as THREE.Mesh; if (!src) throw new Error(`no walker ${v} ${l}`); const geo = src.geometry.clone(); geo.setAttribute('aRow', dyn(4)); geo.setAttribute('aTop', dyn(4)); geo.setAttribute('aLow', dyn(4)); const o = new THREE.InstancedMesh(geo, mat, CAP); o.count = 0; o.visible = false; o.frustumCulled = false; o.castShadow = l === 0 || small && l === 1; o.receiveShadow = true; o.customDepthMaterial = depth; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.group.add(o); this.lod[l].push(o); }
       this.ready = true;
-    } finally { this.coming = false; ktx.dispose(); }
+    } finally { this.coming = false; }
   }
   /** mat gives the place of a figure in render space, where eye is the camera. */
   update(list: readonly Walker[], eye: { x: number; z: number }, mat: (x: number, y: number, z: number, h: number) => THREE.Matrix4, dt = 1 / 60, night = 0) {

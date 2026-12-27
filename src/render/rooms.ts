@@ -1,6 +1,6 @@
 /** Rooms of the story: a clinic, a flat, a club. A room is a scene of its own, so the city sleeps while it is open. Rules for the models: docs/ROOMS.md. */
 import * as THREE from 'three';
-import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+import { unpacker } from './ktx';
 import type { Pose, RoomId, Who } from '../game/story/types';
 import { gltfLoader } from './models/load';
 import type { Scene3, Tier } from './scene';
@@ -96,8 +96,6 @@ function patch(m: THREE.MeshStandardMaterial, k: Kind, u: Record<string, { value
   m.defines = { ...m.defines, ...(k.tiled ? { TILED: '' } : {}), ...(k.mirror ? { MIRROR: '' } : {}) }; m.customProgramCacheKey = () => `room ${k.tiled} ${k.mirror} ${alpha}`; return m;
 }
 
-let ktx: KTX2Loader | null = null, ktxFor: THREE.WebGLRenderer | null = null;
-function unpacker(r: THREE.WebGLRenderer) { if (!ktx || ktxFor !== r) { ktx?.dispose(); ktx = new KTX2Loader().setTranscoderPath(file('textures/basis/')).setWorkerLimit(2).detectSupport(r); ktxFor = r; } return ktx; }
 const blank = (r: number, g: number, b: number, a: number) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, a]), 1, 1); t.needsUpdate = true; return t; };
 
 /** A picture that code draws, on the meshes with the material `screen_<name>`. */
@@ -142,7 +140,7 @@ export class Room {
   /** Pictures and materials for every mesh. */
   private async dress(root: THREE.Group, sign: () => void = () => {}) {
     const R = this.s3.renderer, T = this.tier, wait: Promise<unknown>[] = [], sets = new Map<string, Promise<THREE.Texture>>(), any = R.capabilities.getMaxAnisotropy(), full = T === 'high' || T === 'ultra', aniso = Math.min(any, { low: 2, medium: 4, high: 8, ultra: 16 }[T]);
-    const packed = (set: string, kind: 'albedo' | 'nra', max: number) => { const n = Math.min(ROOM_TEX[T], max), k = `rooms/${n}/${set}_${kind}.ktx2`; let p = sets.get(k); if (!p) sets.set(k, p = unpacker(R).loadAsync(file(k), sign).then(t => { sign(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.colorSpace = kind === 'albedo' ? THREE.SRGBColorSpace : THREE.NoColorSpace; this.tex.push(t); return t; })); return p; };
+    const packed = (set: string, kind: 'albedo' | 'nra', max: number) => { const n = Math.min(ROOM_TEX[T], max), k = `rooms/${n}/${set}_${kind}.ktx2`; let p = sets.get(k); if (!p) sets.set(k, p = unpacker(R, file('textures/basis/')).loadAsync(file(k), sign).then(t => { sign(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.colorSpace = kind === 'albedo' ? THREE.SRGBColorSpace : THREE.NoColorSpace; this.tex.push(t); return t; })); return p; };
     const picture = (f: string) => new THREE.TextureLoader().loadAsync(file(f)).then(t => { sign(); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; this.tex.push(t); return t; });
     const now = this.info.light.includes(this.night ? 'night' : 'day') ? this.night ? 'night' : 'day' : this.info.light[0], light = await picture(`rooms/${Math.min(ROOM_TEX[T], this.info.side ?? 4096)}/${this.id}_${now}.webp`); light.channel = 1; light.generateMipmaps = false; light.minFilter = THREE.LinearFilter; light.anisotropy = 1;
     const made = new Map<THREE.Material, THREE.Material | null>(), make = (src: THREE.MeshStandardMaterial): THREE.Material | null => {

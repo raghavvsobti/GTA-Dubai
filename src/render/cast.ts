@@ -5,7 +5,7 @@ import { beat } from './outings/lights';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+import { unpacker } from './ktx';
 import type { CastMember, Look, Pose, Who } from '../game/story/types';
 import files from './castFiles.json';
 import { bodyMat, dropMaterials, eyeMat, hairMat, headMat, lamp, lens, Pictures, plain, type RGB, soften } from './castMaterials';
@@ -28,14 +28,12 @@ const url = (f: string) => new URL(`${(import.meta as unknown as { env?: { BASE_
 /** Heads whose picture has heavy eye shadow that goes away. The others keep their make-up. */
 const BARE = new Set(['f_a08', 'f_a07', 'f_a06', 'f_a15', 'medical_f01']);
 const desk = () => typeof matchMedia === 'function' && !matchMedia('(pointer: coarse)').matches;
-/** KTX2Loader wants to know which packed formats the graphics chip reads. A context for a moment answers that without the renderer of the game. */
-function chip() { const c = document.createElement('canvas').getContext('webgl2'), has = (n: string) => !!c?.getExtension(n); const r = { isWebGLRenderer: true, extensions: { has, get: (n: string) => c?.getExtension(n) } }; return { r: r as unknown as THREE.WebGLRenderer, end: () => c?.getExtension('WEBGL_lose_context')?.loseContext() }; }
 /** Skeletons, clips and small things for everybody, and the heads and bodies that somebody has asked for. */
 export class Bank {
   readonly rig = {} as Record<Body, Rig>; readonly geo = new Map<string, THREE.BufferGeometry>(); readonly pieces = new Map<string, Part[]>(); private asked = new Map<string, Promise<Part[]>>();
   constructor(readonly pics: Pictures, readonly tier: CastTier, private loader: GLTFLoader | null = null) {}
   static async open(): Promise<Bank> {
-    const t = textureState().tier, c = chip(), ktx = new KTX2Loader().setTranscoderPath(new URL('../../textures/basis/', url('')).href).setWorkerLimit(2).detectSupport(c.r); c.end();
+    const t = textureState().tier, ktx = unpacker(null, new URL('../../textures/basis/', url('')).href);
     const b = new Bank(new Pictures(ktx, (n, s) => url(`${s}/${n}.ktx2`), t === 'low' ? 2 : 8), t === 'low' ? 'low' : t === 'medium' ? 'medium' : 'high', new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(ktx)), g = await b.loader!.loadAsync(url('rig.glb'));
     g.scene.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh && !(m as THREE.SkinnedMesh).isSkinnedMesh) b.geo.set(o.name, m.geometry); }); await b.small(g);
     for (const k of ['a', 'b'] as const) { const s = (g.scene.getObjectByName('rig_' + k) as THREE.SkinnedMesh).skeleton, n = s.bones.map(x => x.name); b.rig[k] = { names: n.map(x => x.slice(0, -2)), parent: s.bones.map(x => n.indexOf(x.parent?.name ?? '')), at: s.bones.map(x => x.position.clone()), inverse: s.boneInverses, clips: new Map(g.animations.filter(a => a.name.endsWith('_' + k)).map(a => [a.name.slice(0, -2), a])) }; }
