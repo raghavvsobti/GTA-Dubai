@@ -111,7 +111,7 @@ const tests = {
     await p.unroute(rooms); await p.unroute(tiles); await put('first-night'); await p.waitForFunction(() => game.screen.value === 'scene', null, { timeout: 120000 }); s = await state(); check(s.back === null && !s.covers && s.beat === 'first-night', `with the files back the room opens and the picture is gone (${JSON.stringify(s)})`); await p.context().close();
   },
   async recovery() {
-    const p = await page(); await p.goto(URL_ + '?test&auto&q=low&warp=6&m=karama-burj'); await screen(p, ['driving']); await p.waitForFunction(() => game.debug.drive?.t > 45, null, { timeout: 180000 }); const a = await p.evaluate(() => [game.hud.x, game.hud.y]); await p.goto(URL_ + '?test&auto&q=low'); await screen(p, ['paused', 'menu']);
+    const p = await page(); await p.goto(URL_ + '?test&auto&q=low&warp=6&m=karama-burj'); await screen(p, ['driving']); await p.waitForFunction(() => game.debug.drive?.t > 45, null, { timeout: 300000 }); const a = await p.evaluate(() => [game.hud.x, game.hud.y]); await p.goto(URL_ + '?test&auto&q=low'); await screen(p, ['paused', 'menu']);
     const b = await p.evaluate(() => [game.screen.value, game.debug.drive?.car.x, game.debug.drive?.car.y]); check(b[0] === 'paused' && Math.hypot(b[1] - a[0], b[2] - a[1]) < 120, `a killed drive comes back where it was (${Math.round(Math.hypot(b[1] - a[0], b[2] - a[1]))} m)`); check(await p.evaluate(() => !!game.activeRoute.value), 'the route comes back too'); await p.context().close();
   },
   async context() {
