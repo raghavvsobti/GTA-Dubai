@@ -3,7 +3,7 @@ import { FACADE, FACADE_LIB } from './facade';
 import { env } from './env';
 import { skyU } from './sky';
 import { SHORE, WATER, WATER_LIB, WATER_LIGHT, waterU } from './water';
-import { SETS, bare, maps, parts, rooms, satellite, signs, touchTextures, type SetName } from './textures';
+import { colourless, SETS, bare, maps, parts, rooms, satellite, signs, touchTextures, type SetName } from './textures';
 
 export { env };
 
@@ -37,13 +37,21 @@ TX tx(sampler2D A,sampler2D B,vec2 p,float size,vec3 mean,float snap){
 #endif
  o.n.xy=o.n.xy*2.-1.;return o;}
 TX mx(TX a,TX b,float t){a.c=mix(a.c,b.c,t);a.n=mix(a.n,b.n,t);return a;}
+TX tn(sampler2D B,vec2 p,float size){
+ vec2 uv=p/size,dx=gDx/size,dy=gDy/size;TX o;o.c=vec3(1.);
+#if QUALITY>1
+ float l=wn(p,.16)*7.,i=floor(l);vec2 a=fract(sin(i*vec2(3.1,7.7)+1.)*43.7),b=fract(sin((i+1.)*vec2(3.1,7.7)+1.)*43.7);o.n=mix(textureGrad(B,uv+a,dx,dy),textureGrad(B,uv+b,dx,dy),smoothstep(.2,.8,l-i));
+#else
+ o.n=textureGrad(B,uv,dx,dy);
+#endif
+ o.n.xy=o.n.xy*2.-1.;return o;}
 void use(TX t){gRough=t.n.z;gAO=t.n.w;}
 vec3 flatB(vec2 n){return vec3(n.x,0.,-n.y);}
 `;
 const g3 = (v: readonly number[]) => `vec3(${v.map(x => x.toFixed(4)).join(',')})`;
 /** Sizes are rounded so that 500 m holds a whole number of tiles. */
 const SIZE: Record<SetName, number> = { asphalt: 4, asphalt_new: 4, concrete: 4, plaster: 4, pavers: 3.125, kerb: 2, sand: 6.25, grass: 2.5, metal: 2, glass: 3.125, water: 12.5, sea: 100 };
-const T = (s: SetName, p: string, snap = 0) => `tx(t_${s},n_${s},${p},${SIZE[s].toFixed(3)},${g3(SETS[s].mean)},${snap.toFixed(1)})`;
+const T = (s: SetName, p: string, snap = 0) => colourless(s) ? `tn(n_${s},${p},${SIZE[s].toFixed(3)})` : `tx(t_${s},n_${s},${p},${SIZE[s].toFixed(3)},${g3(SETS[s].mean)},${snap.toFixed(1)})`;
 
 /** Haze is added before tone mapping, so the picture matches with and without the post chain. */
 const FOG = /* glsl */`
@@ -88,7 +96,7 @@ function patched(p: THREE.MeshStandardMaterialParameters, s: Patch, key: string)
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, env, m.userData.uniforms ?? {}); for (const k of sets) { sh.uniforms[`t_${k}`] = maps[`t_${k}`]; sh.uniforms[`n_${k}`] = maps[`n_${k}`]; }
     sh.vertexShader = HEAD + (s.vert ?? '') + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz;vWN=normal;\n${s.vertMain ?? ''}`);
-    sh.fragmentShader = `#define QUALITY ${Q}\n` + HEAD + sets.map(k => `uniform sampler2D ${k === 'water' || k === 'sea' ? '' : `t_${k},`}n_${k};`).join('') + NOISE + SAMPLE + (s.frag ?? '') + '\n' + sh.fragmentShader
+    sh.fragmentShader = `#define QUALITY ${Q}\n` + HEAD + sets.map(k => `uniform sampler2D ${colourless(k) ? '' : `t_${k},`}n_${k};`).join('') + NOISE + SAMPLE + (s.frag ?? '') + '\n' + sh.fragmentShader
       .replace('#include <map_fragment>', `#include <map_fragment>\ngB=vec3(0.);gRough=roughness;gAO=1.;gMetal=metalness;\n${s.color ?? ''}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nroughnessFactor=gRough;${s.rough ?? ''}`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\nmetalnessFactor=gMetal;${s.metal ?? ''}`)

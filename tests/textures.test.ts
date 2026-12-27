@@ -2,7 +2,7 @@ import { existsSync, statSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { BYTES, MEANS, ROOMS, ROOMS_SIZE } from '../src/render/textureMeans';
 import { TextureQueue, type Job } from '../src/render/textureQueue';
-import { NEAR, SETS, maps, rooms, texturePlan, texturesReady, type TextureTier } from '../src/render/textures';
+import { NEAR, SETS, colourless, maps, rooms, texturePlan, texturesReady, type TextureTier } from '../src/render/textures';
 
 const DIR = 'public/assets/textures/', TIERS: TextureTier[] = ['low', 'medium', 'high', 'ultra'], quiet = { wait: () => Promise.resolve() };
 
@@ -37,7 +37,7 @@ describe('plan of the textures', () => {
 
 describe('stand-ins', () => {
   test('every texture has its average until it is here, none is black', () => {
-    for (const s of Object.keys(SETS) as (keyof typeof SETS)[]) { const wave = s === 'water' || s === 'sea', n = MEANS[`${s}_nra`]; expect(n, s).toBeDefined(); expect([...(maps[`n_${s}`].value.image as { data: Uint8Array }).data]).toEqual([...n]); if (wave) continue; const c = MEANS[`${s}_albedo`]; expect(Math.min(...c), s).toBeGreaterThan(40); expect([...(maps[`t_${s}`].value.image as { data: Uint8Array }).data]).toEqual([...c]); }
+    for (const s of Object.keys(SETS) as (keyof typeof SETS)[]) { const plain = colourless(s), n = MEANS[`${s}_nra`]; expect(n, s).toBeDefined(); expect([...(maps[`n_${s}`].value.image as { data: Uint8Array }).data]).toEqual([...n]); if (plain) continue; const c = MEANS[`${s}_albedo`]; expect(Math.min(...c), s).toBeGreaterThan(40); expect([...(maps[`t_${s}`].value.image as { data: Uint8Array }).data]).toEqual([...c]); }
   });
   test('the rooms start as a small picture with colour and depth', () => {
     const d = (rooms.value.image as { data: Uint8Array }).data; expect(atob(ROOMS).length).toBe(ROOMS_SIZE * ROOMS_SIZE * 8); expect(d.length).toBe(ROOMS_SIZE * ROOMS_SIZE * 8); let light = 0; for (let i = 0; i < d.length; i += 4) light += d[i] + d[i + 1] + d[i + 2]; expect(light / (d.length / 4 * 3)).toBeGreaterThan(90);
