@@ -56,7 +56,9 @@ export interface OnSand { x: number; y: number; h: number; v: number; slip: numb
 export class SandTrail {
   private ruts: Ruts[]; private spray: Spray; private o: { x: number; y: number }; private sun = new THREE.Color(); private sky = new THREE.Color();
   constructor(private s: Scene3, private z: (x: number, y: number) => number, at: { x: number; y: number }) {
-    this.o = { x: at.x, y: at.y }; this.ruts = [new Ruts(s, z, this.o), new Ruts(s, z, this.o)]; this.spray = new Spray({ low: 500, medium: 1100, high: 2400, ultra: 3400 }[s.tier.name]); s.scene.add(this.spray.mesh); this.put(); s.onRebase.push(this.put);
+    this.o = { x: at.x, y: at.y }; this.ruts = [new Ruts(s, z, this.o), new Ruts(s, z, this.o)]; this.spray = new Spray({ low: 500, medium: 1100, high: 2400, ultra: 3400 }[s.tier.name]); s.scene.add(this.spray.mesh); this.put();
+    // Thinner and paler than the spray of the close pictures on the dunes: here the camera looks through it at the car ahead.
+    const m = this.spray.mesh.material; m.vertexShader = m.vertexShader.replace('vA=mix(.20*', 'vA=mix(.15*'); m.fragmentShader = m.fragmentShader.replace('vec3(.47,.29,.165)', 'vec3(.46,.34,.23)'); s.onRebase.push(this.put);
   }
   private put = () => { for (const q of [...this.ruts.map(r => r.mesh), this.spray.mesh]) this.s.p(this.o.x, this.o.y, 0, q.position); };
   /** The rut of car i goes through this place. */ mark(i: number, x: number, y: number, h: number) { this.ruts[i].add(x, y, h); }
@@ -66,7 +68,10 @@ export class SandTrail {
       const cs = Math.cos(c.h), sn = Math.sin(c.h), n = dt * this.spray.n * .07 * Math.min(1, speed / 7) * (.6 + 2 * c.slip) * Math.sign(c.v);
       for (const side of [-.83, .83]) { const x = c.x - cs * 1.7 - sn * side, y = c.y - sn * 1.7 + cs * side; this.spray.emit(x - this.o.x, this.z(x, y) + .08, -(y - this.o.y), -cs * c.v * .28, 1.3 + c.slip * 1.6, sn * c.v * .28, 1.2, Math.abs(n), .45); }
     }
-    const L = this.s.scene.children.find(o => (o as THREE.DirectionalLight).isDirectionalLight) as THREE.DirectionalLight; this.spray.step(dt, this.sun.copy(L.color).multiplyScalar(L.intensity * .2), this.sky.copy((this.s.scene.fog as THREE.FogExp2).color).multiplyScalar(.75));
+    const L = this.s.scene.children.find(o => (o as THREE.DirectionalLight).isDirectionalLight) as THREE.DirectionalLight;
+    // The evening light is orange and the dust would take that colour twice, it looked like fire. It gets a light of little colour.
+    const pale = (c: THREE.Color, k: number) => { const g = .2126 * c.r + .7152 * c.g + .0722 * c.b; return c.setRGB(c.r * .25 + g * .75, c.g * .25 + g * .75, c.b * .25 + g * .75).multiplyScalar(k); };
+    this.spray.step(dt, pale(this.sun.copy(L.color), L.intensity * .34), pale(this.sky.copy((this.s.scene.fog as THREE.FogExp2).color), 1.45));
   }
   dispose() { const l = this.s.onRebase, i = l.indexOf(this.put); if (i >= 0) l.splice(i, 1); this.ruts.forEach(r => r.dispose()); this.spray.dispose(); }
 }

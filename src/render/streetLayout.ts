@@ -1,4 +1,5 @@
 import { MODELS } from '../core/models';
+import { duneAt } from '../core/dunes';
 import { BAY, CAR, ITEM, Item, LAWN, outline, parkModel, sortRows, type Street } from '../core/parked';
 import { EF, type Building, type Edge, type Tile } from '../core/types';
 import { opened } from '../core/passages';
@@ -242,7 +243,7 @@ export function layoutStreet(t: Tile, green: Green | null, detail = 1): Street {
       const x = (i + rnd()) * 6, y = (j + rnd()) * 6, g = lush(x, y), u = rnd(), v = rnd(); if (g < .07) continue; const k = ground(x, y), home = k === G.HOMES || k === 0 && t.buildings.length > 150, desert = k === G.SAND || k === G.SCRUB || k === G.ROCK || !k && !home, park = k === G.GREEN || k === G.GOLF;
       const share = park ? .17 : k === G.FARM ? .55 : desert ? .3 : home ? .42 : .34, small = share + (park ? .1 : .4);
       if (u < g * share) tree(desert ? v < .85 ? Item.GHAF : Item.DATE_PALM : k === G.FARM ? v < .85 ? Item.DATE_PALM : Item.NEEM : v < .4 ? Item.DATE_PALM : v < .5 ? Item.WASHINGTONIA : v < .86 ? Item.NEEM : Item.GHAF, x, y, .72 + rnd() * .5, .9);
-      else if (u < g * small) low(home && v < .5 ? Item.BOUGAINVILLEA : Item.SHRUB, x, y, rnd() * 6.28, .7 + rnd() * .6, 1.1, 1.1);
+      else if (u < g * small) low(home && v < .5 ? Item.BOUGAINVILLEA : duneAt(t.ox + x, t.oy + y) > 0 ? Item.SCRUB /* on a dune grows nothing that flowers */ : Item.SHRUB, x, y, rnd() * 6.28, .7 + rnd() * .6, 1.1, 1.1);
     }
   }
 
