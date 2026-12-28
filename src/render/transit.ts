@@ -178,20 +178,24 @@ vec3 saloon(vec3 o,vec3 d,float id){
   { float ts=(s*.80-o.z)/(abs(d.z)<1e-3?s*1e-3:d.z); vec3 p=o+d*ts; float u=fract(p.x*1.9)-.5,on=step(.32,tH(vec2(floor(p.x*.38),id+3.))); if(ts>0.&&p.y>LO&&p.y<1.86&&abs(u)<.43&&on>0.){ c=mix(vec3(.05,.12,.30),vec3(.16,.26,.44),smoothstep(1.5,1.86,p.y))*(.7+.3*smoothstep(.45,.2,abs(u))); t=ts; } }
   /* people stand in two rows, the nearer row last */
   for(int k=0;k<2;k++){ float z=s*(k==0?.42:-.30),tp=(z-o.z)/(abs(d.z)<1e-3?s*1e-3:d.z); if(tp<=0.)continue; vec3 p=o+d*tp; float cell=floor(p.x*1.25),h=tH(vec2(cell,id+float(k)*17.)),u=(fract(p.x*1.25)-.5)*.8+(tH(vec2(cell,id+9.))-.5)*.28,top=2.62+.22*tH(vec2(cell,id+5.));
-    if(h<.36){ float y=p.y,head=length(vec2(u*1.15,(y-top+.12))),body=abs(u)-mix(.20,.13,smoothstep(top-.42,top-.26,y)); vec3 cl=h<.09?vec3(.62,.61,.57):h<.16?vec3(.03,.03,.035):h<.24?vec3(.10,.18,.33):vec3(.33,.13,.10);
-      if(head<.118){ c=mix(vec3(.26,.15,.09),vec3(.02,.017,.015),smoothstep(-.02,.03,y-top+.10)); t=tp; } else if(body<0.&&y<top-.24){ c=cl*(.55+.45*smoothstep(-.2,-.02,-abs(u))) *(y<1.62?.45:1.); t=tp; } }
+    if(h<.36){ float dy=top-p.y,x=abs(u),robe=h<.16?1.:0.; vec3 cl=h<.09?vec3(.62,.61,.57):h<.16?vec3(.03,.03,.035):h<.24?vec3(.10,.18,.33):vec3(.33,.13,.10),skin=vec3(.26,.15,.09);
+      /* outline by the depth under the crown: neck, round shoulders, arms, hips, two legs or a robe */
+      float w=dy<.30?mix(.05,.10,smoothstep(.24,.30,dy)):dy<.40?.10+.115*sqrt(clamp((dy-.30)/.10,0.,1.)):dy<.95?mix(.215,.185,(dy-.40)/.55):mix(.17,mix(.12,.20,robe),clamp((dy-.95)/.6,0.,1.));
+      vec2 e=vec2(u/.078,(dy-.12)/.118); float face=dot(e,e);
+      if(face<1.){ c=mix(skin,h<.09?vec3(.60,.59,.55):vec3(.02,.017,.015),max(smoothstep(.10,.06,dy),smoothstep(.45,.75,abs(e.x))*step(dy,h<.16?.3:.13)))*(1.1-.5*face); t=tp; }
+      else if(dy>.22&&x<w&&!(robe<.5&&dy>1.&&x<.016)){ vec3 b=dy<.27&&robe<.5?skin:dy>.93&&robe<.5?vec3(.045,.05,.065):cl; c=b*(1.12-.6*(x*x)/(w*w)); if(robe<.5&&dy>.46&&dy<.92)c*=1.-.45*smoothstep(.016,.004,abs(x-.145)); t=tp; } }
     /* grab poles */ float px=abs(fract(p.x/1.6+.5)-.5)*1.6; if(k==1&&px<.017&&p.y<HI)c=vec3(.75,.55,.08);
   }
   return c;
 }
 `;
 function trainMaterial(night: { value: number }, room: { value: number }) {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true }); m.name = 'trains'; m.customProgramCacheKey = () => 'dd-trains2'; m.onBeforeCompile = s => {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true }); m.name = 'trains'; m.customProgramCacheKey = () => 'dd-trains3'; m.onBeforeCompile = s => {
     s.uniforms.uN = night; s.uniforms.uRoom = room; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aORM;attribute float aPart,aTail;varying vec3 vO,vL,vE;varying float vP,vT;flat varying float vId;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=aORM;vP=aPart;vT=aTail;vL=position;vE=transpose(mat3(instanceMatrix))*((inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz-instanceMatrix[3].xyz);vId=float(gl_InstanceID)*7.;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vO,vL,vE;varying float vP,vT;flat varying float vId;uniform float uN,uRoom;int TP;' + SALOON)
-      .replace('#include <roughnessmap_fragment>', 'TP=int(vP+.5);float roughnessFactor=vO.y;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vO.z;')
+      .replace('#include <roughnessmap_fragment>', 'TP=int(vP+.5);if(TP==2&&uRoom>.5)diffuseColor.rgb*=.12;/* tinted glass: what it shows is the room and the sky */float roughnessFactor=vO.y;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vO.z;')
       // Behind the windows the saloon is lit all day: ceiling lamps above, dark seats and people below.
-      .replace('#include <emissivemap_fragment>', 'if(TP==2&&uRoom>.5&&dot(vL-vE,vL-vE)<16900.){totalEmissiveRadiance+=saloon(vL,normalize(vL-vE),vId)*mix(.42,.80,uN);}else if(TP==2){float up=smoothstep(1.7,2.7,vL.y),who=step(.45,fract(sin(floor(vL.x*1.7)*12.9+floor(vL.z)*7.)*43758.5));vec3 room=mix(vec3(.10,.16,.24),vec3(1.,.93,.80),up)*(1.-.45*who*(1.-up));totalEmissiveRadiance+=room*mix(.05,.95,uN);}if(TP==3)totalEmissiveRadiance+=mix(vec3(1.,.96,.88)*mix(.5,4.,uN),vec3(1.,.03,.02)*mix(.4,2.2,uN),vT);if(TP==9)totalEmissiveRadiance+=vColor.rgb*mix(.5,1.5,uN);')
+      .replace('#include <emissivemap_fragment>', 'if(TP==2&&uRoom>.5&&dot(vL-vE,vL-vE)<16900.){totalEmissiveRadiance+=saloon(vL,normalize(vL-vE),vId)*mix(.34,.80,uN);}else if(TP==2){float up=smoothstep(1.7,2.7,vL.y),who=step(.45,fract(sin(floor(vL.x*1.7)*12.9+floor(vL.z)*7.)*43758.5));vec3 room=mix(vec3(.10,.16,.24),vec3(1.,.93,.80),up)*(1.-.45*who*(1.-up));totalEmissiveRadiance+=room*mix(.05,.95,uN);}if(TP==3)totalEmissiveRadiance+=mix(vec3(1.,.96,.88)*mix(.5,4.,uN),vec3(1.,.03,.02)*mix(.4,2.2,uN),vT);if(TP==9)totalEmissiveRadiance+=vColor.rgb*mix(.5,1.5,uN);')
       .replace('#include <aomap_fragment>', '#if defined( USE_ENVMAP ) && defined( STANDARD )\nreflectedLight.indirectSpecular *= computeSpecularOcclusion( saturate( dot( geometryNormal, geometryViewDir ) ), vO.x, material.roughness );\n#endif');
   }; return m;
 }

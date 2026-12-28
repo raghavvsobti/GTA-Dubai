@@ -238,7 +238,7 @@ def build(s, q=0):
     if q < 3 and not one: t0 = bw_[0] + .04; p = lambda z, t, o=.012: (lambda e: tuple((e[0] + e[1] * o) * A([1, 1, 1 if z >= 0 else -1])))(G.at(t, G.find(t, 2, max(.001, abs(z)), gR))); ad('trim', tube([p(0, t0), p(-.2, t0 + .03), p(-.42, t0 + .05)], .006, 6), BLK); e = p(0, t0 - .03, 0); ad('trim', lathe([(0, -.03), (.022, -.028), (.026, 0)], 16, at=e, see=(-9, e[1], 0)), BLK)
 
     # cabin
-    K = dict(vents='flat', w=.775, zs=.42, second=st(0x1a1a1c, .6), liner=st(0xa8a29a, .9), visor=(0, 0, 0)); K.update(s.cabin); xh = sx(.93) - .02; yh = yt(xh); K['visor'] = (xh - .10, yh - .045 - dm * 1.15, -8); K['mirror'] = (xh - .02, yh - .175); K['screen'] = min(K['screen'], sx(0) - .02); cc.cabin(C, K, q)
+    K = dict(vents='flat', eye=s.eye, w=.775, zs=.42, second=st(0x1a1a1c, .6), liner=st(0xa8a29a, .9), visor=(0, 0, 0)); K.update(s.cabin); xh = sx(.93) - .02; yh = yt(xh); K['visor'] = (xh - .10, yh - .045 - dm * 1.15, -8); K['mirror'] = (xh - .02, yh - .175); K['screen'] = min(K['screen'], sx(0) - .02); cc.cabin(C, K, q)
     cc.lining(C, G, (.03, .93), .945, lambda t: al(t) - .008, lambda x: (yt(x) - .035 - dm * .95, sz(.95) - .045), (sx(.94) + .010, rx(.95) + .02), K['liner'], q)
     lo_, hi_ = dB + .04, dA - .07; ct = top + .012; cc.card(C, B, side, lo_, hi_, s.cards, ct, .085, K); s.coupe or cc.card(C, B, side, dC + .16, dB - .05, s.cards, ct + .005, .085, K); s.bed or C.sym('cabin', Cut(B, mapped(rect(max(-2.1, xt + .35), ct - .212, dC, ct + .01), side), -.06).mesh.flip(), BLK)
     ex, ey, ez = s.eye; C.wheels = [(XF, WR, WR), (XR, WR, WR)]; C.extras = {'eye': [ex, ey, ez], 'bonnetCam': [1.35, hi + .39, 0], 'bumperCam': [L['nose'][0] + .1, .62, 0]}; return C

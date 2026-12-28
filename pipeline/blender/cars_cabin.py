@@ -79,7 +79,7 @@ def cabin(C, k, q=0):
         ad(sweep([(dx + .024 + bow(z), dt - .052, z) for z in zz], [(-.002, -.003), (.002, -.003), (.002, .003), (-.002, .003)], (0, 1, 0)), MET); ad(sweep([(dx + .029 + bow(z), dt - .138, z) for z in zz], [(-.002, -.003), (.002, -.003), (.002, .003), (-.002, .003)], (0, 1, 0)), MET)
         # slot for the air on the windscreen, small speakers in the corners, glove box
         ad(rbox(.034, .005, 1.5 * w, .002, (W - .085, dt + .001, 0), n=1), BLACK); [ad(rbox(.0035, .0035, 1.46 * w, .001, (W - .085 + i * .009, dt + .0045, 0), n=1), PIANO) for i in (-1, 0, 1)]
-        for z in (-w + .13, w - .13): ad(lathe([(.040, -.004), (.040, .004), (.036, .0055), (.035, .003)], 28, axis=1, at=(W - .17, dt + .002, z), see=(W - .17, 9, z)), MET); ad(lathe([(.035, .003), (.018, .005), (0, .0055)], 22, axis=1, at=(W - .17, dt + .002, z), see=(W - .17, 9, z)), CARPET)
+        for z in (-w + .13, w - .13): ad(lathe([(.040, -.010), (.040, .002), (.037, .0032), (.035, .001), (0, .0015)], 28, axis=1, at=(W - .17, dt - .003, z), see=(W - .17, 9, z)), PIANO)
         ad(rbox(.014, .125, w - .27, .010, (dx + .024, dt - .235, (w + .17) / 2 + .01), n=2).rot(2, 18, (dx + .024, dt - .235, 0)), SOFT); ad(rbox(.010, .012, .09, .004, (dx + .008, dt - .195, (w + .17) / 2 + .01), n=1), MET)
     # vents
     for z in (-w + .10, w - .10): vent(C, dx + .022 + bow(z), dt - .095, z, .034)
@@ -87,8 +87,9 @@ def cabin(C, k, q=0):
         for z in (-.055, .055): vent(C, dx + .026, dt - .095, z, .030)
     else: ad(rbox(.02, .05, .30, .006, (dx + .026, dt - .095, 0)), PIANO); [ad(rbox(.012, .004, .27, .001, (dx + .014, dt - .095 + i * .012, 0), n=1), MET if i == 0 else BLACK) for i in (-1, 0, 1)]
     # one glass panel with both screens, a brow behind it
-    s0, s1, sy = -zs - .150, .170, dt + .070; h = .118; sx = dx + .055; tl = 9; T = lambda m: m.rot(2, -tl, (sx, sy, 0)); ad(T(rbox(.022, h + .022, s1 - s0 + .03, .008, (sx + .013, sy, (s0 + s1) / 2))), PIANO); P, U = [], []; I = []
-    for i, (a, b, u0) in enumerate(((s0, -zs + .150, 0.), (-.150, .165, .5))):
+    ey = k.get('eye'); low = bool(ey) and (ey[1] - dt - .140) / (dx + .064 - ey[0]) < .115; b_, c0, c1, h, sy = (.125, -.130, .120, .095, dt + .045) if low else (.150, -.150, .165, .118, dt + .070); s0, s1 = -zs - b_, c1 + .005; sx = dx + .055; # low cars get flat screens, else they hide the road
+    tl = 9; T = lambda m: m.rot(2, -tl, (sx, sy, 0)); ad(T(rbox(.022, h + .022, s1 - s0 + .03, .008, (sx + .013, sy, (s0 + s1) / 2))), PIANO); P, U = [], []; I = []
+    for i, (a, b, u0) in enumerate(((s0, -zs + b_, 0.), (c0, c1, .5))):
         g = T(Mesh([(sx, sy - h / 2, a), (sx, sy - h / 2, b), (sx, sy + h / 2, b), (sx, sy + h / 2, a)], [(-1, 0, 0)] * 4, [(0, 1, 2), (0, 2, 3)]).fix()); P += list(g.P); U += [(u0 + .002, 0), (u0 + .498, 0), (u0 + .498, 1), (u0 + .002, 1)]; I += [tuple(v + i * 4 for v in f) for f in g.F]; n_ = g.N[0]
     C.quads['screens'] = (P, [n_] * len(P), U, I)
     # console with lever pad, cups and arm rest
@@ -142,7 +143,7 @@ def lining(C, G, us, header, ap, roof, xs, liner, q=0):
     if q > 1: return
     n = 14 if q == 0 else 5; end = G.v[-1]; bar = lambda w, h: rrect(w, h, min(w, h) * .42, 3); add = lambda m: C.sym('cabin', m, liner)
     add(strip(G, [(header, v) for v in np.linspace(0, ap(header), n)], -.040, bar(.085, .040), deg=60)); add(strip(G, [(header, v) for v in np.linspace(ap(header), end, n * 3 // 2)], -.044, bar(.080, .040), deg=60))
-    add(strip(G, [(u, ap(u) - .022) for u in np.linspace(us[0], us[1], 7)], -.036, bar(.096, .036), deg=60)) # reaches the black edge of the windscreen
+    g = [G.at(u, ap(u) - .022) for u in np.linspace(us[0], us[1], 7)]; line = [p_ - n_ * .036 for p_, n_ in g]; line = [line[0] + unit(line[0] - line[1]) * .085] + line; add(sweep(line, bar(.096, .036), [g[0][1]] + [n_ for _, n_ in g], deg=60)) # reaches the black edge of the windscreen, its foot stands in the dashboard
     R = A([G.at(us[1], v)[0] for v in np.linspace(0, end, 160)]); h = len(R) // 2; f = lambda z, L, g: float(np.interp(abs(z), L[:, 2], L[:, 0])) + g; first = R[:int(np.argmax(R[:h, 0] + R[:h, 2])) + 1]; last = R[h + int(np.argmax(R[h:, 2] - R[h:, 0])):][::-1] # front and rear edge of the opening, seen from above
     def spot(k, t):
         x = xs[0] + (xs[1] - xs[0]) * k; y, w = roof(x); z = t * w; a, b = min(xs[0], f(z, first, -.030)), max(xs[1], f(z, last, .030)); return (a + (b - a) * k, y + .022 * (1 - abs(t) ** 4), z)

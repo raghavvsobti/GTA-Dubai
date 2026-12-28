@@ -141,9 +141,10 @@ export function wireMaterial(): THREE.MeshStandardMaterial {
 /** A dent from a crash: the fourth number of the state says where (eighths of a circle from the nose towards the right) and how deep. */
 const DENT = '{int k=int(getIndirectIndex(gl_DrawID));float code=texelFetch(tState,ivec2(k%64,k/64),0).w,st=floor(code/8.),dn=code-st*8.;if(dn>0.&&vP!=7.){float an=floor(dn)*.785398;vec2 d=vec2(cos(an),sin(an)),q=position.xz/vec2(2.2,.92);float w=smoothstep(.5,1.,dot(normalize(q),d))*smoothstep(.55,.95,length(q))*step(.2,position.y)*step(position.y,1.5),j=fract(sin(dot(floor(position.xz*7.+position.y*5.),vec2(12.9,78.2)))*437.5);transformed.xz-=d*fract(dn)*w*(.3+.35*j);if(vP==1.)vColor.rgb*=1.-w*fract(dn)*(.5+j);if(w>.4&&(vP==3.||vP==4.))vColor.rgb*=.08;}if(st>=2.){float h=smoothstep(.7,.95,position.y)*smoothstep(.9,1.25,position.x)*(1.-smoothstep(1.9,2.3,position.x))*(1.-smoothstep(.6,.85,abs(position.z)));transformed.y+=h*(.2+.05*sin(position.z*13.));}if(st>=3.){float n=fract(sin(dot(floor(position.xz*5.),vec2(12.9,78.2)))*437.5),f=st>3.5?1.:smoothstep(-.2,1.4,position.x);vColor.rgb=mix(vColor.rgb,vec3(.018,.015,.013)+vec3(.05,.025,.01)*step(.8,n),f*(st>3.5?.96:.75));}}';
 /** Lacquer of cars in traffic and at the kerb: the mirrored street of finish.ts in the one reflection these cars have. A smooth fixed colour is lacquer too: taxis, buses and police cars have no paint of their own. */
+/** Light livery colours (taxi, bus, police) get a stronger mirror than paint: on cream by day nothing else shows. */
 const LACQUER = '(vP==1.||(vP<.5&&vO.y<.315&&vO.z<.12))';
 const COAT: Part = {
-  lights_physical_fragment: `if(${LACQUER}){material.specularColor=vec3(uGloss.x*.8*(1.-dirt*.8));material.specularColorBlended=mix(material.specularColor,diffuseColor.rgb,metalnessFactor);}`,
+  lights_physical_fragment: `if(${LACQUER}){material.specularColor=vec3(uGloss.x*(vP<.5?1.7:.8)*(1.-dirt*.8));material.specularColorBlended=mix(material.specularColor,diffuseColor.rgb,metalnessFactor);}`,
   lights_fragment_maps: `if(${LACQUER}){vec3 cR=inverseTransformDirection(reflect(-geometryViewDir,geometryNormal),viewMatrix);radiance=radiance*.7*ddStreet(cR)+ddCity(cR)*.7;}`,
 };
 /**
@@ -151,8 +152,8 @@ const COAT: Part = {
  * One texel of state per instance: bits (brake 1, left 2, right 4, siren 8, or -1 for a parked car), light 0 to 1, metres driven.
  */
 export function fleetMaterial(state: THREE.DataTexture): THREE.MeshStandardMaterial {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, envMapIntensity: 1.5 }), V = 'attribute vec3 aORM;attribute float aPart;attribute vec2 aHub;uniform sampler2D tState;varying vec3 vO,vL;varying vec4 vI;varying vec2 vU;flat varying vec3 vS;flat varying float vP;\n';
-  return build(m, 'dd-fleet6', V, 'uniform sampler2D tPlates;varying vec3 vO,vL;varying vec4 vI;varying vec2 vU;flat varying vec3 vS;flat varying float vP;\n'+STREET+CITY+'float bit(float n){return mod(floor(vS.x/n),2.);}\n', {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, envMapIntensity: 1.5, shadowSide: THREE.DoubleSide /* bodies are open below: with one side only, the sun drew stripes into the shadow under a car */ }), V = 'attribute vec3 aORM;attribute float aPart;attribute vec2 aHub;uniform sampler2D tState;varying vec3 vO,vL;varying vec4 vI;varying vec2 vU;flat varying vec3 vS;flat varying float vP;\n';
+  return build(m, 'dd-fleet8', V, 'uniform sampler2D tPlates;varying vec3 vO,vL;varying vec4 vI;varying vec2 vU;flat varying vec3 vS;flat varying float vP;\n'+STREET+CITY+'float bit(float n){return mod(floor(vS.x/n),2.);}\n', {
     '=color_vertex': `${INST}vO=aORM;vP=floor(aPart+.5);{int k=int(getIndirectIndex(gl_DrawID));vS=texelFetch(tState,ivec2(k%64,k/64),0).xyz;}vColor=vec4(color.rgb*(vP==1.?vI.rgb:vec3(1.)),1.);`,
     beginnormal_vertex: 'float wA=0.;if(vP==7.&&vS.x>=0.){wA=-vS.z/max(aHub.y,.1);objectNormal.xy=mat2(cos(wA),sin(wA),-sin(wA),cos(wA))*objectNormal.xy;}',
     begin_vertex: 'if(vP==7.&&vS.x>=0.)transformed.xy=aHub+mat2(cos(wA),sin(wA),-sin(wA),cos(wA))*(transformed.xy-aHub);if(vP==10.&&vS.x<0.)transformed=vec3(0.,.4,0.);vL=position;vU=vec2(-1.);if(vP==9.&&aHub.x>.5){float k=floor(fract(vI.a*917.31+vI.r*7.7)*128.);vU=(vec2(mod(k,8.),15.-floor(k/8.))+clamp(aHub-1.,0.,1.))/vec2(8.,16.);}'+DENT,
@@ -161,7 +162,7 @@ export function fleetMaterial(state: THREE.DataTexture): THREE.MeshStandardMater
     roughnessmap_fragment: `roughnessFactor=mix(${LACQUER}?.17:min(vO.y,max(.2,vO.y*.75)),.7,dirt*.8);`, metalnessmap_fragment: 'metalnessFactor=vO.z*(1.-dirt)*(vP==7.?.4:1.);', aomap_fragment: 'reflectedLight.indirectDiffuse*=vO.x;reflectedLight.indirectSpecular*=vO.x*vO.x;',
     emissivemap_fragment: /* glsl */`${LAMPS.replace('.13', '.055')}if(vP==9.)totalEmissiveRadiance+=vU.x>=0.?diffuseColor.rgb*(vS.x>=0.?.5*vS.y:0.)*uNight:vColor.rgb*(.15+1.6*uNight);
 if(vS.x>=0.&&vP>2.5&&vP<8.5){float e=vS.y;if(vP==3.)totalEmissiveRadiance+=(vColor.r-vColor.b>.3?vColor.rgb:vColor.rgb*vec3(1.,.95,.86))*(.08+e*3.5);
-else if(vP==4.)totalEmissiveRadiance+=vec3(1.,.05,.03)*(.25+vColor.r)*(.08+e*1.+bit(1.)*5.)+vec3(.9)*bit(1.)*vColor.r;
+else if(vP==4.)totalEmissiveRadiance+=vec3(1.,mix(.012,.05,uNight),mix(.008,.03,uNight))*(.25+vColor.r)*(.08+e*1.+bit(1.)*5.)+vec3(.9)*uNight*bit(1.)*vColor.r;
 else if(vP==5.)totalEmissiveRadiance+=vec3(1.,.42,.03)*bit(2.)*3.5;else if(vP==6.)totalEmissiveRadiance+=vec3(1.,.42,.03)*bit(4.)*3.5;
 else if(vP==8.){float ph=uTime*3.2+(vColor.r>vColor.b?.5:0.);totalEmissiveRadiance+=pow(vColor.rgb,vec3(.8))*(.15+bit(8.)*5.*step(fract(ph),.45)*step(.4,fract(ph*4.)));}}`,
     ...COAT,
@@ -176,7 +177,7 @@ export function fleetGlass(): THREE.MeshStandardMaterial {
 /** Painted and dusty things in a batch with aORM and aPart. */
 export function parkedMaterial(): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, envMapIntensity: 1.6 });
-  return build(m, 'dd-parked6', 'attribute vec3 aORM;attribute float aPart;varying vec3 vO;varying vec4 vI;flat varying float vP;\n', 'varying vec3 vO;varying vec4 vI;flat varying float vP;\n' + STREET + CITY, { '=color_vertex': `${INST}vO=aORM;vP=floor(aPart+.5);vColor=vec4(color.rgb*(abs(aPart-1.)<.5?vI.rgb:vec3(1.)),1.);` }, {
+  return build(m, 'dd-parked7', 'attribute vec3 aORM;attribute float aPart;varying vec3 vO;varying vec4 vI;flat varying float vP;\n', 'varying vec3 vO;varying vec4 vI;flat varying float vP;\n' + STREET + CITY, { '=color_vertex': `${INST}vO=aORM;vP=floor(aPart+.5);vColor=vec4(color.rgb*(abs(aPart-1.)<.5?vI.rgb:vec3(1.)),1.);` }, {
     color_fragment: `float dirt;{vec3 w=inverseTransformDirection(normalize(vNormal),viewMatrix);dirt=clamp(vI.a*vI.a*vI.a*vI.a*(.12+.45*smoothstep(.2,.95,w.y))+uDust*.4,0.,.75)*(.6+.4*n1(vW.xz*3.+vW.y*2.))*(1.-.7*uWet);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.40,.32,.22),dirt*.62);}`,
     roughnessmap_fragment: 'roughnessFactor=mix(min(vO.y,max(.2,vO.y*.75)),.7,dirt*.8);', metalnessmap_fragment: 'metalnessFactor=vO.z*(1.-dirt)*(vP==7.?.4:1.);', aomap_fragment: 'reflectedLight.indirectDiffuse*=vO.x;reflectedLight.indirectSpecular*=vO.x*vO.x;', emissivemap_fragment: LAMPS.replace('.13', '.055'), ...COAT,
   }, { ...gloss, uLive: { value: 0 } });

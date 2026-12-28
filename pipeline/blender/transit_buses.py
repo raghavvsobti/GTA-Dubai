@@ -43,10 +43,13 @@ def rows(m, x0, x1, z, pitch=.78, style=SEAT, y=.72, w=.92, skip=(), h=.68, over
         x -= pitch
 def floor(m, x0, x1, w, z, style=FLOOR): m.add(box(((x0 + x1) / 2, 0, z - .03), (x0 - x1, w, .06)), style)
 def poles(m, xs, z0, z1, y=.32):
-    for x in xs: e = 1 if int(x * 3) % 2 else -1; m.add(cyl((x, y * e, z0), (x, y * e, z1), .017, n=5, cap0=False, cap1=False), YELLOW, angle=80, solid=False)
+    for x in xs: e = 1 if int(x * 3) % 2 else -1; m.add(cyl((x, y * e, z0), (x, y * e, z1), .017, n=5, cap0=False, cap1=False), lit(YELLOW), angle=80, solid=False)
 def stripes(b, x, z0, z1, n, w, style, slant=.5, where='lr', lvl=0):
     for i in range(n): a = x + i * w * 2; b.add(where, poly((a, z0), (a + w, z0), (a + w + slant, z1), (a + slant, z1)), style, lvl)
-def lining_lamps(m, l, z): m.add(box((0, 0, z), (l - 1.6, .22, .03)), st(0xfff4e0, .4, 0, 9))
+def lit(style, k=.17):
+    """The colour in the light of the saloon. Part 9 glows at night, so it takes a small share only, else seats look like neon. Not for the floor: it shows in the wheel arches."""
+    return (*(c * k for c in style[:3]), *style[3:-1], 9)
+def lining_lamps(m, l, z): m.add(box((0, 0, z), (l - 1.6, .22, .03)), st(0xfff4e0, .4, 0, 9)); m.add(box((0, 0, z + .03), (l - 1.5, 2.1, .02)), lit(st(0xe8e4d8, .8, 0, 9), .30))
 def arches(b, m, wheels, r, hw, d=.62, more=.07):
     for x in wheels: b.wall(arch(x, r + more), None, 1); well(m, x, r + more, hw, d)
 def grille(b, m, y, z, n, step=.09, where='b'):
@@ -73,7 +76,7 @@ def bus_city(m):
     plate(m, sh.front(.2, .44) + .015, .49, 1); plate(m, -l / 2 - .012, .44, -1); wipers(m, sh, zb - .1); lampbar(m, -.6, 0, h - .22, 1.7, AC, 3.6, .22); [mirror(m, l / 2 - .22, e * 1.2, 1.95, .42, .26) for e in (1, -1)]
     for x in wheels: axle(m, x, 2.46, r, .28, dual=x < 0)
     if m.L == 0:
-        floor(m, l / 2 - .3, -l / 2 + .1, 2.4, .36); cabin(m, l / 2 - 1.15); rows(m, l / 2 - 2.9, -l / 2 + .7, .42, .84, over=wheels, skip=[(x - w * .75, x + w * .75 + .1, -1) for x, w in doors]); poles(m, np.arange(-l / 2 + 1.5, l / 2 - 2, 1.7), .4, h - .35); lining_lamps(m, l, h - .29)
+        floor(m, l / 2 - .3, -l / 2 + .1, 2.4, .36); cabin(m, l / 2 - 1.15); rows(m, l / 2 - 2.9, -l / 2 + .7, .42, .84, lit(SEAT), over=wheels, skip=[(x - w * .75, x + w * .75 + .1, -1) for x, w in doors]); poles(m, np.arange(-l / 2 + 1.5, l / 2 - 2, 1.7), .4, h - .35); lining_lamps(m, l, h - .29)
         for e in (1, -1): m.add(tube([(l / 2 - 2.4, e * .4, h - .72), (-l / 2 + .8, e * .4, h - .72)], .015, 4), YELLOW, solid=False)
 
 
@@ -96,7 +99,7 @@ def bus_artic(m, rear=False):
     lampbar(m, .3 if rear else -.4, 0, h - .22, 1.7, AC, 2.6, .22)
     for x in wheels: axle(m, x, 2.46, r, .28, dual=rear or x < 0)
     if m.L == 0:
-        floor(m, l / 2 - .3, -l / 2 + .3, 2.4, .36); rows(m, l / 2 - (.9 if rear else 2.9), -l / 2 + .7, .42, .84, over=wheels, skip=[(x - w * .75, x + w * .75 + .1, -1) for x, w in doors]); poles(m, np.arange(-l / 2 + 1.2, l / 2 - 1, 1.7), .4, h - .35); lining_lamps(m, l, h - .29)
+        floor(m, l / 2 - .3, -l / 2 + .3, 2.4, .36); rows(m, l / 2 - (.9 if rear else 2.9), -l / 2 + .7, .42, .84, lit(SEAT), over=wheels, skip=[(x - w * .75, x + w * .75 + .1, -1) for x, w in doors]); poles(m, np.arange(-l / 2 + 1.2, l / 2 - 1, 1.7), .4, h - .35); lining_lamps(m, l, h - .29)
         if not rear: cabin(m, l / 2 - 1.15)
 
 
@@ -121,7 +124,7 @@ def bus_double(m, opened=False):
     plate(m, sh.front(.2, .44) + .015, .49, 1); plate(m, -l / 2 - .012, .44, -1); wipers(m, sh, z1 - .1); [mirror(m, l / 2 - .22, e * 1.2, 1.8, .42, .26) for e in (1, -1)]
     for x in wheels: axle(m, x, 2.46, r, .28, dual=x == wheels[1])
     if m.L == 0 or opened: m.add(box((-.3, 0, 2.38), (l - .9, 2.36, .08)), FLOOR)
-    if m.L == 0: floor(m, l / 2 - .3, -l / 2 + .1, 2.4, .36); cabin(m, l / 2 - 1.15); rows(m, l / 2 - 2.9, -l / 2 + .7, .42, 1.0, over=wheels, skip=[(x - w * .75, x + w * .75 + .1, -1) for x, w in D]); rows(m, l / 2 - 1.5, -l / 2 + .7, 2.42, .9 if opened else 1.0, st(0xd98a1f, .7) if opened else SEAT); lining_lamps(m, l, 2.30)
+    if m.L == 0: floor(m, l / 2 - .3, -l / 2 + .1, 2.4, .36); cabin(m, l / 2 - 1.15); rows(m, l / 2 - 2.9, -l / 2 + .7, .42, 1.0, lit(SEAT), over=wheels, skip=[(x - w * .75, x + w * .75 + .1, -1) for x, w in D]); rows(m, l / 2 - 1.5, -l / 2 + .7, 2.42, .9 if opened else 1.0, st(0xd98a1f, .7) if opened else lit(SEAT)); lining_lamps(m, l, 2.30); [lining_lamps(m, l, h - .30) for _ in (0,) if not opened]
     if opened and m.L < 2: # rail and a low windscreen
         q = [(l / 2 - .9, 1.17, 3.55), (-l / 2 + .25, 1.17, 3.55), (-l / 2 + .25, -1.17, 3.55), (l / 2 - .9, -1.17, 3.55)]; m.add(tube(q, .02, 4), CHROME, solid=False); [m.add(cyl((float(x), e * 1.17, 3.3), (float(x), e * 1.17, 3.55), .015, n=4), CHROME, solid=False) for e in (1, -1) for x in np.arange(-l / 2 + .4, l / 2 - 1, 1.2)]
         for d in (0, 1): V = [(l / 2 - .72, -1.1, 3.35), (l / 2 - .72, 1.1, 3.35), (l / 2 - .95, 1.1, 3.95), (l / 2 - .95, -1.1, 3.95)]; quadd(m.glass if m.cut else m, V[::-1] if d else V, GLASS if m.cut else DARKGLASS)
@@ -136,7 +139,7 @@ def bus_feeder(m):
     windows(b, 'lr', list(np.linspace(-l / 2 + .7, l / 2 - 1.95, 5)), zb, zt); b.wall(rr(l / 2 - 1.9, zb - .25, l / 2 - .62, zt, .06), GLASS, 1); D = [(l / 2 - 1.2, 1.05), (.25, 1.2)]; [door(b, 'r', x, w, .36, zt + .02) for x, w in D]; rta_front(b, zb, zt, h, 1.10); rta_back(b, m, zb, zt, .92)
     b.build((TRIM, .38)); b.text('f', 'F13', .14, -.62, zt + .115, AMBER); b.text('f', 'مترو', .14, .25, zt + .115, AMBER); b.text('lr', 'BUS', .14, -.95, .56, WHITE); plate(m, sh.front(.2, .44) + .015, .49, 1); plate(m, -l / 2 - .012, .44, -1); wipers(m, sh, zb - .1); lampbar(m, -.3, 0, h - .18, 1.5, AC, 2.2, .18); [mirror(m, l / 2 - .22, e * 1.13, 1.9, .4, .25) for e in (1, -1)]
     for x in wheels: axle(m, x, 2.32, r, .26, dual=x < 0, holes=6)
-    if m.L == 0: floor(m, l / 2 - .3, -l / 2 + .1, 2.25, .36); cabin(m, l / 2 - 1.1, .56); rows(m, l / 2 - 2.8, -l / 2 + .6, .42, .82, y=.66, w=.86, over=wheels, skip=[(x - w * .75, x + w * .75 + .1, -1) for x, w in D]); poles(m, np.arange(-l / 2 + 1.5, l / 2 - 2, 1.5), .4, h - .3); lining_lamps(m, l, h - .25)
+    if m.L == 0: floor(m, l / 2 - .3, -l / 2 + .1, 2.25, .36); cabin(m, l / 2 - 1.1, .56); rows(m, l / 2 - 2.8, -l / 2 + .6, .42, .82, lit(SEAT), y=.66, w=.86, over=wheels, skip=[(x - w * .75, x + w * .75 + .1, -1) for x, w in D]); poles(m, np.arange(-l / 2 + 1.5, l / 2 - 2, 1.5), .4, h - .3); lining_lamps(m, l, h - .25)
 
 
 def bus_school(m):
