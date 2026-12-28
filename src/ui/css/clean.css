@@ -50,3 +50,4 @@
 .hud-clean.cl-by-wheel > .cl-brake-side { flex-direction: row; align-items: center; } .hud-clean.hud-swap.cl-by-wheel > .cl-brake-side { flex-direction: row-reverse; }
 @media (orientation: portrait) { .hud.hud-clean.cl-by-wheel > .cl-steer { bottom: calc(var(--b) - .5rem); } .hud-clean .cl-steer .touch-wheel { width: calc(7rem * var(--ts)); height: calc(7rem * var(--ts)); } .hud.hud-clean.cl-by-wheel > .cl-brake-side { bottom: calc(var(--b) + 6.625rem * var(--ts)); } }
 @media (orientation: portrait) { .hud.hud-clean.cl-by-wheel > .cl-low { left: 57%; } .hud.hud-clean.hud-swap.cl-by-wheel > .cl-low { left: 43%; } }
+@media (orientation: portrait) { .dd[dir] .hud.hud-clean > .st-ride { top: auto; bottom: calc(var(--b) + 4rem); inset-inline: auto; left: 50%; transform: translateX(-50%); } }

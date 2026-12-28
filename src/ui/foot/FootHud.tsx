@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { footText } from '../../game/foot/text';
 import { useHud, useRoadNames, useUi } from '../ctx';
 import { FunHud } from '../fun/FunHud';
-import { Plate } from '../hud/Clean';
+import { Plate, reading, useFresh } from '../hud/Clean';
 import { Hud } from '../hud/Hud';
 import { Minimap } from '../hud/Minimap';
 import { GangBar, GangFront, GangPads, useGang } from '../gang/GangHud';
@@ -30,7 +30,8 @@ function FootScreen() {
 function Away() { const { lang, fmt } = useUi(), dist = useHud(h => { const d = h.foot?.dist ?? 0; return d < 10 ? Math.round(d) : Math.round(d / 5) * 5; }); return <span class="foot-dist"><i aria-hidden="true" /><span>{footText('car', lang)}</span><b dir="ltr">{fmt.dist(dist)}</b></span>; }
 function Area() { const a = useHud(h => h.district); return <b class="foot-area" dir="auto">{a}</b>; }
 function Street() { const { lang } = useUi(), raw = useHud(h => h.road), named = useHud(h => h.roadNamed), [road, second] = useRoadNames()(raw), o = lang === 'ar' ? 'en' : 'ar'; return road ? <section key={raw} class={`road-plate ${named ? '' : 'road-plain'}`} aria-live="polite"><b>{road}</b>{named && second && <span lang={o} dir={o === 'ar' ? 'rtl' : 'ltr'}>{second}</span>}</section> : null; }
-function Notice() { const { lang } = useUi(), n = useHud(h => h.notice), held = useHud(h => !!h.foot?.held); return n || held ? <div class="voice" role="status"><Icon n={held ? 'hazard' : 'info'} size={22} /><p>{held ? footText('held', lang) : n}</p></div> : null; }
+/** On a phone a note leaves after a few seconds; what holds you stays. */
+function Notice() { const { lang, hands } = useUi(), all = useHud(h => h.notice), fresh = useFresh(all ?? '', reading(all ?? '')), n = hands !== 'touch' || fresh ? all : null, held = useHud(h => !!h.foot?.held); return n || held ? <div class="voice" role="status"><Icon n={held ? 'hazard' : 'info'} size={22} /><p>{held ? footText('held', lang) : n}</p></div> : null; }
 /** The words of somebody on the pavement. */
 function Greeting() { const s = useHud(h => h.foot?.hello ?? ''); return s ? <p class="foot-hello" role="status" dir="auto">{s}</p> : null; }
 

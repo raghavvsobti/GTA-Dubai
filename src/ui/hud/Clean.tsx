@@ -27,7 +27,7 @@ export function useClean(): boolean { return useUi().settings.touchScreen === 'c
 const HONK = new Set(['duck', 'key', 'rescue', 'stunt', 'treasure', 'valet']);
 
 /** True for ms after key changed to a new text. */
-function useFresh(key: string, ms: number) {
+export function useFresh(key: string, ms: number) {
   const [gone, set] = useState('');
   useEffect(() => { set(''); const id = setTimeout(() => set(key), ms); return () => clearTimeout(id); }, [key]);
   return !!key && gone !== key;
@@ -108,7 +108,7 @@ export function Plate() {
 }
 
 /** Three seconds, longer only for a sentence that needs more to read. */
-const reading = (t: string) => Math.max(3000, Math.min(7000, t.length * 60));
+export const reading = (t: string) => Math.max(3000, Math.min(7000, t.length * 60));
 /** The newest line of the instructor or of the game, else a new goal. One at a time, on top, then the road is free again. */
 function Notes() {
   const { api, tr } = useUi(), id = useHud(h => h.coach[h.coach.length - 1]?.id ?? -1), notice = useHud(h => h.notice), goal = useHud(h => h.objective);
