@@ -91,9 +91,10 @@ describe('where the dunes lie', () => {
 describe('the shape of the dunes', () => {
   /** Slopes of the formula, split by the side of the dune. A point counts for a side when the ground rises, or falls, the way the wind blows on both sides of it. So the crest line itself counts for neither. */
   const slopes = () => {
-    const o = { lee: [] as number[], wind: [] as number[] }, E = 1.5;
+    const o = { lee: [] as number[], wind: [] as number[], own: [] as number[] }, E = 1.5;
     for (let y = D.y0 + 2; y < D.y1; y += 3) for (let x = D.x0 + 2; x < D.x1; x += 3) {
       const h = duneAt(x, y); if (h <= 0) continue; const a = duneAt(x - E * D.wx, y - E * D.wy), b = duneAt(x + E * D.wx, y + E * D.wy), up = a < h && h < b, down = a > h && h > b; if (!up && !down) continue;
+      if (down && room(x, y) * D.high > h + 4) o.own.push(deg(Math.hypot(duneAt(x + .5, y) - duneAt(x - .5, y), duneAt(x, y + .5) - duneAt(x, y - .5)))); /* lee sides that no shoulder beside a road has cut */
       (up ? o.wind : o.lee).push(deg(Math.hypot(duneAt(x + .5, y) - duneAt(x - .5, y), duneAt(x, y + .5) - duneAt(x, y - .5))));
     }
     return o;
@@ -104,11 +105,11 @@ describe('the shape of the dunes', () => {
       for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = t.off[j * w + i], b = t.off[j * w + i + 1], d = t.off[(j + 1) * w + i], e = t.off[(j + 1) * w + i + 1]; top = Math.max(top, a); steep = Math.max(steep, Math.hypot((b - a) / s, (e - b) / s), Math.hypot((e - d) / s, (d - a) / s)); } }
     return { top, steep: deg(steep) };
   };
-  test('crests of 3 to 12 m, a soft side of 8 to 12 degrees to the wind, a steep side of up to 28 behind', () => {
+  test('crests of up to 33 m, a soft side of 8 to 12 degrees to the wind, a steep side of up to 28 behind', () => {
     const s = slopes(), g = drawn(), share = (l: number[], a: number, b: number) => l.filter(v => v >= a && v <= b).length / l.length, most = (l: number[]) => l.reduce((m, v) => Math.max(m, v), 0);
-    expect(g.top).toBeGreaterThan(11); expect(g.top).toBeLessThanOrEqual(D.high + .001); expect(g.steep, 'steepest triangle of the ground').toBeLessThanOrEqual(28);
+    expect(g.top).toBeGreaterThan(22); expect(g.top).toBeLessThanOrEqual(D.high + .001); expect(g.steep, 'steepest triangle of the ground').toBeLessThanOrEqual(28);
     expect(most(s.wind), 'steepest place on a wind side').toBeLessThanOrEqual(12); expect(most(s.lee), 'steepest place on a lee side').toBeLessThanOrEqual(28);
-    expect(share(s.wind, 8, 12), 'wind sides between 8 and 12 degrees').toBeGreaterThan(.6); expect(share(s.lee, 20, 28), 'lee sides between 20 and 28 degrees').toBeGreaterThan(.6);
+    expect(share(s.wind, 8, 12), 'wind sides between 8 and 12 degrees').toBeGreaterThan(.6); expect(share(s.own, 20, 28), 'lee sides between 20 and 28 degrees').toBeGreaterThan(.6);
     // The wind side is the long one.
     expect(s.wind.length).toBeGreaterThan(s.lee.length * 2);
   });
@@ -117,7 +118,7 @@ describe('the shape of the dunes', () => {
     const tops: number[] = []; let flat = 0, all = 0;
     for (let c = -400; c < 2400; c += 40) { let up = 0; for (let s = -400; s < 2800; s += 2) { const x = D.x0 + s * D.wx - c * D.wy, y = D.y0 + s * D.wy + c * D.wx; if (x < D.x0 || x > D.x1 || y < D.y0 || y > D.y1) continue; const h = duneAt(x, y); all++; if (h > 0) up = Math.max(up, h); else { flat++; if (up > 0) { tops.push(up); up = 0; } } } }
     const high = tops.filter(h => h >= 9).length, mid = tops.filter(h => h >= D.low && h < 9).length;
-    expect(high, 'crests of 9 m and more').toBeGreaterThan(40); expect(mid, 'crests of 3 to 9 m').toBeGreaterThan(40); expect(flat / all, 'share of flat ground between the dunes').toBeGreaterThan(.6);
+    expect(high, 'crests of 9 m and more').toBeGreaterThan(40); expect(mid, 'crests of 3 to 9 m').toBeGreaterThan(15); expect(tops.filter(h => h >= 15).length, 'crests of 15 m and more').toBeGreaterThan(80); expect(flat / all, 'share of flat ground between the dunes').toBeGreaterThan(.4);
   });
   test('the formula gives the same sand on every call and for every tile that asks', () => {
     const a = duneTile(31, -23)!, b = duneTile(32, -23)!, n = a.n, w = n + 1; for (let j = 0; j <= n; j++) { expect(a.off[j * w + n]).toBe(b.off[j * w]); expect(a.off[j * w + n]).toBe(Math.fround(duneAt(32000, -23000 + j * D.step))); }
@@ -156,8 +157,8 @@ describe('one ground for the picture, the wheels and the camera', () => {
   const places = () => {
     const o: [number, number][] = []; let seed = 20261226; const r = () => { seed = (Math.imul(seed, 1103515245) + 12345) >>> 0; return seed / 4294967296; };
     while (o.length < 600) { const x = D.x0 + r() * 2000, y = D.y0 + r() * 2000; if (duneAt(x, y) > .5) o.push([x, y]); }
-    while (o.length < 850) o.push([D.x0 + r() * 2000, D.y0 + r() * 2000]);
-    while (o.length < 1000) { const v = r() * 2000, e = (r() - .5) * 12, k = o.length % 6; o.push(k < 2 ? [32000 + (k ? e : 0), D.y0 + v] : k < 4 ? [D.x0 + v, -23000 + (k === 3 ? e : 0)] : k === 4 ? [D.x0 + (r() < .5 ? e + 6.1 : 2000 - 6.1 + e), D.y0 + v] : [D.x0 + v, D.y0 + (r() < .5 ? e + 6.1 : 2000 - 6.1 + e)]); }
+    while (o.length < 850) { const x = D.x0 + r() * 2000, y = D.y0 + r() * 2000; if (freeOf(x, y) > 0) o.push([x, y]); /* not on a road: those have their own height */ }
+    while (o.length < 1000) { const v = r() * 2000, last = o.at(-1)!; if (freeOf(last[0], last[1]) <= 0) o.pop(); const e = (r() - .5) * 12, k = o.length % 6; o.push(k < 2 ? [32000 + (k ? e : 0), D.y0 + v] : k < 4 ? [D.x0 + v, -23000 + (k === 3 ? e : 0)] : k === 4 ? [D.x0 + (r() < .5 ? e + 6.1 : 2000 - 6.1 + e), D.y0 + v] : [D.x0 + v, D.y0 + (r() < .5 ? e + 6.1 : 2000 - 6.1 + e)]); }
     return o;
   };
   test('at 1,000 places the drawn ground, the ground under a wheel and the ground the camera stays above are the same height', () => {
@@ -193,7 +194,16 @@ describe('one ground for the picture, the wheels and the camera', () => {
   test('what the dunes cost: triangles of the ground and the time to build a tile', () => {
     const tri = duneTiles().map(k => drawn.get(k)!.tris), plain = drawn.get('33_-23')!.tris, all = tri.reduce((a, b) => a + b, 0);
     console.log(`ground triangles: ${plain} in a tile without dunes, ${tri.join(', ')} in the four with dunes, ${all} in all. Tile build ${ms.slice(0, 4).map(v => Math.round(v)).join(', ')} ms with dunes, ${ms.slice(4).map(v => Math.round(v)).join(', ')} ms without.`);
-    expect(plain).toBe(3200); for (const n of tri) expect(n).toBeLessThan(45000); expect(all).toBeLessThan(135000);
+    expect(plain).toBe(3200); for (const n of tri) expect(n).toBeLessThan(70000); expect(all).toBeLessThan(220000);
+  });
+});
+
+describe('the view where Explore starts', () => {
+  test('from the eye beside the car, within 32 degrees of straight ahead, the crests of at least three dunes stand one behind or beside the other', () => {
+    const s = { x: 31653, y: -21820, h: -1.6 }, eye = w.terrain(s.x, s.y) + 1.7, seen: { a: number; d: number; n: number }[] = [];
+    for (let a = -.56; a <= .56; a += .04) { let m = -9, up = false, h = 0, at = 0; for (let d = 60; d < 1500; d += 4) { const x = s.x + Math.cos(s.h + a) * d, y = s.y + Math.sin(s.h + a) * d; if (y < D.y0 || x < D.x0 || x > D.x1) break; const z = w.terrain(x, y), v = (z - eye) / d; if (v > m) { m = v; up = true; h = duneAt(x, y); at = d; continue; }
+      if (up && h > 8) { const q = seen.find(o => a - o.a < .09 && Math.abs(at - o.d) < Math.max(60, o.d * .16)); if (q) { q.a = a; q.d = at; q.n++; } else seen.push({ a, d: at, n: 1 }); } up = false; } }
+    expect(seen.filter(o => o.n >= 3).length, JSON.stringify(seen.map(o => [Math.round(o.d), o.n]))).toBeGreaterThanOrEqual(3);
   });
 });
 

@@ -48,12 +48,12 @@ describe('the dunes south of the Al Qudra lakes', () => {
     let sand = 0, all = 0; for (let y = D.y0; y <= D.y1; y += 5) for (let x = D.x0; x <= D.x1; x += 5) { all++; if (!(duneAt(x, y) > 0)) continue; sand++; expect(freeOf(x, y)).toBeGreaterThan(D.clear); } expect(sand / all).toBeGreaterThan(.15); expect(sand / all, 'flat ground stays between the dunes').toBeLessThan(.55);
     for (let v = 0; v <= 2000; v += 5) for (const [x, y] of [[D.x0 + v, D.y0 + 20], [D.x0 + v, D.y1 - 20], [D.x0 + 20, D.y0 + v], [D.x1 - 20, D.y0 + v]]) expect(duneAt(x, y)).toBe(0); expect(room(8000, -47000)).toBe(1);
   });
-  test('crests up to 6 m, wind sides under 12 degrees, lee sides under 28', () => {
+  test('crests up to 9 m, wind sides under 12 degrees, lee sides under 28', () => {
     let top = 0, steep = 0; for (const key of duneTiles(D)) { const [tx, ty] = key.split('_').map(Number), t = duneTile(tx, ty)!, n = t.n, W = n + 1; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = t.off[j * W + i], b = t.off[j * W + i + 1], d = t.off[(j + 1) * W + i], e = t.off[(j + 1) * W + i + 1]; top = Math.max(top, a); steep = Math.max(steep, Math.hypot((b - a) / 5, (e - b) / 5), Math.hypot((e - d) / 5, (d - a) / 5)); } }
-    expect(top).toBeGreaterThan(5); expect(top).toBeLessThanOrEqual(6.001); expect(deg(steep)).toBeLessThanOrEqual(28);
+    expect(top).toBeGreaterThan(7); expect(top).toBeLessThanOrEqual(D.high + .001); expect(deg(steep)).toBeLessThanOrEqual(28);
   });
   test('the light knows the crest where the ground has it: highest at the line, lower on both sides', () => {
-    let seen = 0; for (const F of [D, DUNES]) for (let y = F.y0 + 300; y < F.y1 - 300; y += 13) for (let x = F.x0 + 300; x < F.x1 - 300; x += 13) { const [q, H] = crestAt(x, y), h = duneAt(x, y); expect(crestAt(x, y)[2] < 0, `${x} ${y}`).toBe(h > 0); if (h > 2) expect(H, `${x} ${y}`).toBeGreaterThanOrEqual(h - 1e-9); if (H > 1 && Math.abs(q) < .5) { seen++; expect(h).toBeGreaterThan(H * .8); } } expect(seen).toBeGreaterThan(50);
+    let seen = 0, high = 0, lit = 0; for (const F of [D, DUNES]) for (let y = F.y0 + 300; y < F.y1 - 300; y += 13) for (let x = F.x0 + 300; x < F.x1 - 300; x += 13) { const [q, H] = crestAt(x, y), h = duneAt(x, y); expect(crestAt(x, y)[2] < 0, `${x} ${y}`).toBe(h > 0); if (H > 0) expect(H, `${x} ${y}`).toBeGreaterThanOrEqual(h - 1e-9); if (H > 1 && Math.abs(q) < .5) { seen++; expect(h).toBeGreaterThan(H * .8); } if (h > 5) { high++; if (H > 0) lit++; } } expect(seen).toBeGreaterThan(50); expect(lit / high, 'high sand that has its crest light').toBeGreaterThan(.75);
   });
   test('the drawn ground is the ground under the wheels', () => {
     const t = w.tiles.get('8_-47')!, g = buildTile(t, 1).ground!; expect(g.attrs.aDune.size).toBe(3); let worst = 0; for (let i = 0; i < g.pos.length; i += 3) { const x = g.pos[i], y = -g.pos[i + 2]; if (x < .01 || y < .01 || x > 999.9 || y > 999.9) continue; worst = Math.max(worst, Math.abs(g.pos[i + 1] + .12 - terrainAt(t, x, y))); } expect(worst).toBeLessThan(.001);

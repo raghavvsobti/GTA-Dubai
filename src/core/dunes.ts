@@ -16,19 +16,20 @@ export const DUNES = {
   /** metres from the edge of the field to the full height */ edge: 200,
   /** metres to a road or a house without any dune, and the metres after that up to the full height */ clear: 60, fade: 200,
   /** the way the sand travels, a unit vector: to the south east */ wx: .819152, wy: -.573576,
-  /** metres from one ridge to the next, and where the crest lies in that strip */ gap: 135, top: .72,
-  /** metres: lowest crest that counts as a dune, highest crest */ low: 3, high: 12,
-  /** slope of the side that faces the wind and of the side behind the crest, as rise over run: 9 and 25.5 degrees */ windward: .1584, lee: .477,
+  /** metres from one ridge to the next, and where the crest lies in that strip */ gap: 286, top: .765,
+  /** metres: how far a crest swings to and fro in long and in short bends, and how far each crest does it on its own */ sway: 104, bend: 30, own: 36,
+  /** metres: lowest crest that counts as a dune, highest crest */ low: 6, high: 33,
+  /** slope of the side that faces the wind and of the side behind the crest, as rise over run: 9 and 24.2 degrees */ windward: .1584, lee: .45,
 } as const;
 /**
  * Low pale dunes in the empty desert south of the Al Qudra lakes. ESTIMATED like the field of Lahbab, by the same formula and the same rules: 2 by 2 km without a road, a house or water on them in the map.
  * They are lower and closer together, with wide gaps. Their slopes are those of the high ones, so every car that climbs there climbs here.
  */
-export const QUDRA = { ...DUNES, x0: 7000, y0: -48000, x1: 9000, y1: -46000, gap: 95, high: 6 } as const;
+export const QUDRA = { ...DUNES, x0: 7000, y0: -48000, x1: 9000, y1: -46000, gap: 150, low: 3, high: 9, sway: 70, bend: 12, own: 20 } as const;
 interface Keep { roads: number[][]; houses: number[] }
-interface Dunes { x0: number; y0: number; x1: number; y1: number; step: number; edge: number; clear: number; fade: number; wx: number; wy: number; gap: number; top: number; low: number; high: number; windward: number; lee: number }
+interface Dunes { x0: number; y0: number; x1: number; y1: number; step: number; edge: number; clear: number; fade: number; wx: number; wy: number; gap: number; top: number; sway: number; bend: number; own: number; low: number; high: number; windward: number; lee: number }
 /** Where the round foot of the wind side ends, as a share of its run, and the same for the toe behind. The ground shader draws the light of the crest from these two numbers. */
-export const FOOT = .3, TOE = .2;
+export const FOOT = .3, TOE = .3;
 
 /** A number from 0 to 1 for a whole number, the same on every machine. */
 const rnd = (i: number, k: number) => { let h = Math.imul(i ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(k + 0x7f4a7c15, 0xc2b2ae35); h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 12; return (h >>> 0) / 4294967296; };
@@ -38,10 +39,12 @@ const soft = (v: number) => v <= 0 ? 0 : v >= 1 ? 1 : v * v * (3 - 2 * v);
 /** A ramp from 0 to 1 that starts round and then runs straight. Its steepest part is 1 / (1 - r / 2). */
 const ramp = (u: number, r: number) => (u < r ? u * u / (2 * r) : u - r / 2) / (1 - r / 2);
 
+/** Height on a ridge from its numbers, 0 beside it. */
+const rise = ([q, H, w, l]: [number, number, number, number]) => q <= -w || q >= l ? 0 : H * (q <= 0 ? ramp((q + w) / w, FOOT) : ramp((l - q) / l, TOE));
 const CELL = 100;
 /** One field of dunes: its shape, and the roads and houses it keeps away from. seed: another field has other ridges. */
 class Field {
-  private cells: number[][][] | null = null; private rows = new Map<number, number>();
+  private cells: number[][][] | null = null;
   readonly reach: number; private gx: number; private gy: number; private gw: number; private gh: number; private top: number;
   constructor(readonly d: Dunes, private keep: Keep, private seed: number) { const R = this.reach = d.clear + d.fade; this.gx = Math.floor((d.x0 - R) / CELL); this.gy = Math.floor((d.y0 - R) / CELL); this.gw = Math.ceil((d.x1 + R) / CELL) - this.gx; this.gh = Math.ceil((d.y1 + R) / CELL) - this.gy; this.top = d.gap * d.top; }
   /** Roads and houses near the field, sorted into cells of 100 m. */
@@ -58,44 +61,47 @@ class Field {
     for (const i of homes) { const d = Math.hypot(houses[i] - x, houses[i + 1] - y) - houses[i + 2]; if (d < best) best = d; }
     return best;
   }
+  /**
+   * Metres of sand at a point. A shoulder of 11 degrees rises from every road, every house and the edge of the field, and no dune stands higher than it.
+   * So the ground beside a road stays flat, and no slope gets steeper where a dune meets the shoulder: there the two run into each other.
+   */
+  sand(x: number, y: number): number {
+    const r = this.ridge(x, y); if (!r) return 0; const v = rise(r); if (v <= 0) return 0; const cap = this.d.high * this.room(x, y);
+    if (cap <= 0) return 0; const k = Math.min(4, .3 * cap), e = Math.max(0, 1 - Math.abs(v - cap) / k); return Math.max(0, Math.min(v, cap) - e * e * k / 4);
+  }
   room(x: number, y: number): number {
     // No sand in the cells along the edge: there the fine ground meets the coarse ground of the next tile.
-    const D = this.d, e = Math.min(x - D.x0, D.x1 - x, y - D.y0, D.y1 - y) - 25; if (e <= 0) return 0; const f = this.freeOf(x, y); if (f <= D.clear) return 0; return soft(e / D.edge) * soft((f - D.clear) / D.fade);
+    const D = this.d, e = Math.min(x - D.x0, D.x1 - x, y - D.y0, D.y1 - y) - 25; if (e <= 0) return 0; const f = this.freeOf(x, y); if (f <= D.clear) return 0; const up = (v: number) => ramp(Math.min(1, v), FOOT); return Math.min(up(e / D.edge), up((f - D.clear) / D.fade));
   }
   /** The line of the ridges swings a little. Metres along the wind, for a place across it. */
-  private swing(c: number) { return 56 * noise(c / 310, 11 + this.seed) + 14 * noise(c / 97, 12 + this.seed); }
-  /** Height of the crest of ridge k at a place across the wind, before roads and edges take from it. A ridge has gaps. */
-  private crest(k: number, c: number) { return this.d.high * soft((noise(c / 430 + k * 17.31, 13 + k + this.seed) - .22) / .5); }
+  private swing(c: number) { return this.d.sway * noise(c / 360, 11 + this.seed) + this.d.bend * noise(c / 130, 12 + this.seed); }
+  /** Where the crest of ridge k lies in its strip: each one bends a little on its own, so no two lines run side by side. */
+  private topOf(k: number, c: number) { return this.top - this.d.own * noise(c / 290 + k * 7.73, 40 + k + this.seed); }
+  /** Height of the crest of ridge k at a place across the wind, before roads and edges take from it. It rises and sinks along the ridge, and here and there the ridge has a gap to drive through. */
+  private crest(k: number, c: number) { const n = k + this.seed; return this.d.high * (.52 + .44 * noise(c / 270 + k * 5.31, 60 + n) + .10 * noise(c / 140, 90 + n)) * soft((noise(c / 900 + k * 17.31, 13 + n) + .06) / .55); }
   /** Rise of both sides for a lean of the ridge line: metres of run for each metre of height. */
-  private runs(c: number): [up: number, down: number] { const lean = (this.swing(c + 1) - this.swing(c - 1)) / 2, g = Math.sqrt(1 + lean * lean); return [g / (this.d.windward * (1 - FOOT / 2)), g / (this.d.lee * (1 - TOE / 2))]; }
-  /**
-   * How much of ridge k may stand on the line across the wind with number i (one line every 5 m): the least room along the whole way from its foot to its toe.
-   * So a ridge has one height on such a line, the slopes along the wind stay as they are meant, and no part of it reaches into the 60 m.
-   */
-  private share(k: number, i: number): number {
-    const key = k * 65536 + i, had = this.rows.get(key); if (had !== undefined) return had;
-    const D = this.d, TOP = this.top, c = i * ROW, h = this.crest(k, c); let m = h > 0 ? 1 : 0;
-    if (m) { const [up, down] = this.runs(c), from = TOP - Math.min(h * up, TOP), to = TOP + Math.min(h * down, D.gap - TOP), s0 = k * D.gap - this.swing(c), n = Math.ceil((to - from) / 8); for (let j = 0; j <= n && m > 0; j++) { const s = s0 + from + (to - from) * j / n; m = Math.min(m, this.room(D.x0 + s * D.wx - c * D.wy, D.y0 + s * D.wy + c * D.wx)); } }
-    this.rows.set(key, m); return m;
-  }
+  private runs(k: number, c: number): [up: number, down: number] { const lean = (this.swing(c + 1) - this.topOf(k, c + 1) - this.swing(c - 1) + this.topOf(k, c - 1)) / 2, g = Math.sqrt(1 + lean * lean); return [g / (this.d.windward * (1 - FOOT / 2)), g / (this.d.lee * (1 - TOE / 2))]; }
   has(x: number, y: number) { const D = this.d; return x > D.x0 && x < D.x1 && y > D.y0 && y < D.y1; }
+  /** The ridge as far as the ground has its shape. Where a shoulder cuts it, there is no crest to draw. */
+  private shown(x: number, y: number) { const r = this.ridge(x, y); return r && r[0] > -r[2] - 8 && r[0] < r[3] + 8 && (v => v + Math.min(3, v / 2) > this.d.high * this.room(x, y))(rise(r)) ? null : r; }
   light(x: number, y: number): [number, number, number] {
-    const { gap, wx, wy, x0, y0, high } = this.d, r = this.ridge(x, y), X = x - x0, Y = y - y0, s = X * wx + Y * wy + this.swing(Y * wx - X * wy), q = s - Math.floor(s / gap) * gap - this.top, [, H, w, l] = r ?? [0, 0, 0, 0];
-    const past = r ? Math.min(20, Math.max(-w - q, q - l)) : 20, edge = q < 7.5 - this.top || q > gap - this.top - 7.5 && q > l; if (r && past < 8 && !edge) return [q, H, past];
+    const l = this.lit(x, y), h = this.sand(x, y); /* on a shoulder the third number follows the sand itself: 0 where it ends beside a road */ if (h > 0 ? l[2] >= 0 || !l[1] : l[2] <= 0) l[2] = h > 0 ? -Math.min(20, .01 + 4 * h) : Math.min(20, Math.max(.01, this.d.clear - this.freeOf(x, y))); return l;
+  }
+  private lit(x: number, y: number): [number, number, number] {
+    const { gap, wx, wy, x0, y0, high } = this.d, r = this.shown(x, y), X = x - x0, Y = y - y0, c = Y * wx - X * wy, s = X * wx + Y * wy + this.swing(c), k = Math.floor(s / gap), top = this.topOf(k, c), q = s - k * gap - top, [, H, w, l] = r ?? [0, 0, 0, 0];
+    const past = r ? Math.min(20, Math.max(-w - q, q - l)) : 20, edge = q < 7.5 - top || q > gap - top - 7.5 && q > l; if (r && past < 8 && !edge) return [q, H, past];
     // In front of this ridge, but nearer to the toe of the one before it.
     return [q < -w && q + gap - 2.33 * high < -w - q ? q + gap : q, 0, past];
   }
   /** The ridge at a point: metres behind its crest line along the wind (less than 0 on the wind side), its height there, and the length of both sides. Null where none stands in this strip. */
   ridge(x: number, y: number): [behind: number, high: number, up: number, down: number] | null {
-    const D = this.d, TOP = this.top, X = x - D.x0, Y = y - D.y0, c = Y * D.wx - X * D.wy, s = X * D.wx + Y * D.wy + this.swing(c), k = Math.floor(s / D.gap), q = s - k * D.gap;
-    const i = Math.floor(c / ROW), f = c / ROW - i, a = this.share(k, i), b = this.share(k, i + 1); if (a <= 0 && b <= 0) return null;
+    const D = this.d, X = x - D.x0, Y = y - D.y0, c = Y * D.wx - X * D.wy, s = X * D.wx + Y * D.wy + this.swing(c), k = Math.floor(s / D.gap), q = s - k * D.gap, TOP = this.topOf(k, c);
     // The ridge line is not square to the wind where it swings: the slopes are measured along the steepest way.
-    const [up, down] = this.runs(c);
-    // The crest line stays where it is when the ridge gets lower. Only the foot on the wind side moves, as the horns of a real dune do.
-    const H = Math.min(this.crest(k, c) * (a + (b - a) * f), .97 * TOP / up, .97 * (D.gap - TOP) / down); return H < .05 ? null : [q - TOP, H, H * up, H * down];
+    const [up, down] = this.runs(k, c);
+    const most = .97 * Math.min(TOP / up, (D.gap - TOP) / down), h = this.crest(k, c), H = h * most / (h ** 6 + most ** 6) ** (1 / 6); return H < .05 ? null : [q - TOP, H, H * up, H * down];
   }
 }
-const ROW = 5, LAHBAB = new Field(DUNES, KEEP, 0), FIELDS = [LAHBAB, new Field(QUDRA, KEEP_QUDRA, 500)], fieldAt = (x: number, y: number) => { for (const f of FIELDS) if (f.has(x, y)) return f; return null; };
+const LAHBAB = new Field(DUNES, KEEP, 1399), FIELDS = [LAHBAB, new Field(QUDRA, KEEP_QUDRA, 500)], fieldAt = (x: number, y: number) => { for (const f of FIELDS) if (f.has(x, y)) return f; return null; };
 
 /** Metres from a point to the nearest road edge or house, at most clear + fade. Far from every field it answers for the field of Lahbab. */
 export const freeOf = (x: number, y: number) => (fieldAt(x, y) ?? LAHBAB).freeOf(x, y);
@@ -108,8 +114,7 @@ export const room = (x: number, y: number) => fieldAt(x, y)?.room(x, y) ?? 0;
  * A lower ridge is shorter, not flatter, so the slopes stay the same where a dune fades out.
  */
 export function duneAt(x: number, y: number): number {
-  const r = fieldAt(x, y)?.ridge(x, y); if (!r) return 0; const [q, H, w, l] = r;
-  if (q <= -w || q >= l) return 0; return H * (q <= 0 ? ramp((q + w) / w, FOOT) : ramp((l - q) / l, TOE));
+  return fieldAt(x, y)?.sand(x, y) ?? 0;
 }
 /**
  * For the light, at one corner of the drawn ground: metres behind the nearest crest line (less than 0 on the wind side), the height of that ridge, and metres past its foot (less than 0 on it, 20 at most).
