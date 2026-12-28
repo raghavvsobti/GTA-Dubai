@@ -114,7 +114,7 @@ export function layoutStreet(t: Tile, green: Green | null, detail = 1, /** what 
   parkCars();
   const bare = plots({ t, rnd: random('plots' + t.key), bits: (x, y) => m.get(x, y) || (dry(x, y) || open(x, y) ? M.USED : 0), house: (x, y) => !!(m.get(x, y) & M.HOUSE), road: (x, y) => !!(m.get(x, y) & (M.ROAD | M.WALK)), kind: ground, lush, low: (x, y) => ter(x, y) - .12, place, by,
     park(x, y, h) { if (cars.length >= MAX_CARS || !slot(x, y, h, 5.4, 2.3, 0)) return false; take(x, y, h, 5.4, 2.4, 0); put(x, y, h, 5.3, null); return true; }, shrub: (x, y, h, k) => low(Item.SHRUB, x, y, h, k, 1, 1) });
-  mapped(); furnish(); plant(); if (detail) bare.shrubs(); roofs(); awnings();
+  mapped(); furnish(); plant(); desert(); if (detail) bare.shrubs(); roofs(); awnings();
   // Near a road first, so a very green tile loses plants in the middle of a park and not on the street.
   if (items.length > MAX_ITEMS) items.length = MAX_ITEMS; const open_ = bare.done(); /* The walk along a quay belongs to the people on it. What stood in the way goes, and nothing else moves. */ const quay = walks(t); if (quay.length) {
     const own = new Uint8Array(1e6), on = (x: number, y: number) => x >= 0 && y >= 0 && x < 1000 && y < 1000 && own[Math.floor(y) * 1000 + Math.floor(x)] === 1, off = (l: number[][], r: number) => { let n = 0; for (const q of l) if (!on(q[0], q[1]) && !(r && [[r, 0], [-r, 0], [0, r], [0, -r]].some(([a, b]) => on(q[0] + a, q[1] + b)))) l[n++] = q; l.length = n; };
@@ -287,6 +287,21 @@ export function layoutStreet(t: Tile, green: Green | null, detail = 1, /** what 
       const share = park ? .17 : k === G.FARM ? .55 : desert ? .3 : home ? .42 : .34, small = share + (park ? .1 : .4);
       if (u < g * share) tree(desert ? v < .85 ? Item.GHAF : Item.DATE_PALM : k === G.FARM ? v < .85 ? Item.DATE_PALM : Item.NEEM : v < .4 ? Item.DATE_PALM : v < .5 ? Item.WASHINGTONIA : v < .86 ? Item.NEEM : Item.GHAF, x, y, .72 + rnd() * .5, .9);
       else if (u < g * small) low(home && v < .5 ? Item.BOUGAINVILLEA : duneAt(t.ox + x, t.oy + y) > 0 ? Item.SCRUB /* on a dune grows nothing that flowers */ : Item.SHRUB, x, y, rnd() * 6.28, .7 + rnd() * .6, 1.1, 1.1);
+    }
+  }
+
+  /**
+   * Open desert that the satellite sees as bare: its pictures have 10 m, so a bush is not in them. ESTIMATED: low shrubs in loose groups with straw between them, and now and then a ghaf tree, thicker in the hollows.
+   * A stream of its own, so nothing else moves. Only in tiles with few houses, 12 m above the sea and higher, and away from roads.
+   */
+  function desert() {
+    if (t.buildings.length > 40 || terrainAt(t, 500, 500) < 12) return; const rnd = random('desert' + t.key), cell = 25, side = 1000 / cell, soft = (i: number, j: number) => { const h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263), q = Math.imul(h ^ h >>> 13, 1274126177); return ((q ^ q >>> 16) >>> 0) / 4294967296; };
+    for (let j = 0; j < side; j++) for (let i = 0; i < side; i++) {
+      // Groups of some 100 m: the mean of four numbers on a wide grid of the map.
+      const X = ox / cell + i, Y = oy / cell + j, u = X / 4, v = Y / 4, a = Math.floor(u), b = Math.floor(v), f = u - a, g = v - b, thick = (soft(a, b) * (1 - f) + soft(a + 1, b) * f) * (1 - g) + (soft(a, b + 1) * (1 - f) + soft(a + 1, b + 1) * f) * g, share = Math.max(0, thick - .30) * 2.2, one = rnd(), px = rnd(), py = rnd(), size = rnd(), kind = rnd();
+      if (one > share) continue; const x = (i + px) * cell, y = (j + py) * cell, k = ground(x, y); if (k && k !== G.SAND && k !== G.SCRUB || lush(x, y) >= .07) continue; const h = duneAt(ox + x, oy + y); if (h > 1.2) continue;
+      if (kind < .05 && h <= 0) { tree(Item.GHAF, x, y, .8 + size * .5, 1.4); continue; }
+      low(Item.SCRUB, x, y, size * 6.28, .75 + size * .85, 1.2, 1.2); for (let n = Math.floor(kind * 3.4); n > 0; n--) { const q = rnd() * 6.28, d = 1.6 + rnd() * 5; low(rnd() < .55 ? Item.DRY_GRASS : Item.SCRUB, x + Math.cos(q) * d, y + Math.sin(q) * d, q, .55 + rnd() * .6, .7, .7); }
     }
   }
 

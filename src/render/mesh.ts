@@ -3,7 +3,7 @@ import { GROUND_DROP } from '../core/ground';
 import type { Cuts } from './chop';
 import { EF, type Edge, type Fine, type Tile, type Building } from '../core/types';
 import { laneCentre, terrainAt } from '../core/world';
-import { duneAt, roughAt } from '../core/dunes';
+import { crestAt, duneAt, roughAt } from '../core/dunes';
 import { END, inRings, inTurn, opened, roadAt, roofLeft, strips, type Gate } from '../core/passages';
 import { LaneStrips } from './kerbCut';
 import { isCanopy } from '../core/fuel';
@@ -334,10 +334,10 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
   for (const m of t.medians) slab(m, 1, KERB, true);
 
   // Terrain
-  const ground = new Builder({ uv: 2, aOpen: 1 }, true), open = openLand(t), n = t.hn - 1, cs = 1000 / n, G = (x: number, y: number) => terrainAt(t, x, y) - GROUND_DROP;
+  const ground = new Builder(t.fine ? { uv: 2, aOpen: 1, aDune: 2 } : { uv: 2, aOpen: 1 }, true), open = openLand(t), n = t.hn - 1, cs = 1000 / n, G = (x: number, y: number) => terrainAt(t, x, y) - GROUND_DROP;
   if (t.fine) sandGround(t, t.fine, ground, open); else for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const x = i * cs, y = j * cs, nx = terrainAt(t, x - cs, y) - terrainAt(t, x + cs, y), ny = terrainAt(t, x, y - cs) - terrainAt(t, x, y + cs), l = Math.hypot(nx, ny, 2 * cs); ground.v(x, G(x, y), -y, nx / l, 2 * cs / l, -ny / l, { uv: [i / n, j / n], aOpen: [open(x, y)] }); }
   if (!t.fine) for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { if (t.skip?.[j * n + i]) continue; const a = j * (n + 1) + i, b = a + 1, c = a + n + 2, d = a + n + 1; ground.i.push(a, b, c, a, c, d); }
-  for (const p of t.patch) { const { o, h } = flatten(p), tri = earcut(o, h), b = ground.count; for (let i = 0; i < o.length; i += 2) ground.v(o[i], G(o[i], o[i + 1]), -o[i + 1], 0, 1, 0, { uv: [o[i] / 1000, o[i + 1] / 1000], aOpen: [open(o[i], o[i + 1])] }); const s = area2(p[0]) > 0; for (let i = 0; i < tri.length; i += 3) s ? ground.i.push(b + tri[i], b + tri[i + 1], b + tri[i + 2]) : ground.i.push(b + tri[i], b + tri[i + 2], b + tri[i + 1]); }
+  for (const p of t.patch) { const { o, h } = flatten(p), tri = earcut(o, h), b = ground.count; for (let i = 0; i < o.length; i += 2) ground.v(o[i], G(o[i], o[i + 1]), -o[i + 1], 0, 1, 0, { uv: [o[i] / 1000, o[i + 1] / 1000], aOpen: [open(o[i], o[i + 1])], aDune: FLAT }); const s = area2(p[0]) > 0; for (let i = 0; i < tri.length; i += 3) s ? ground.i.push(b + tri[i], b + tri[i + 1], b + tri[i + 2]) : ground.i.push(b + tri[i], b + tri[i + 2], b + tri[i + 1]); }
   fixWinding(ground);
 
   const water = new Builder({ aW: 1 }, true);
@@ -486,6 +486,7 @@ class BalconyList {
 
 export const baseOf = (b: Building, t: Tile) => Math.min(terrainAt(t, b.minx, b.miny), terrainAt(t, b.maxx, b.maxy), terrainAt(t, (b.minx + b.maxx) / 2, (b.miny + b.maxy) / 2));
 
+/** A corner of the ground without a dune. */ const FLAT = [0, 0];
 /** 1 on open land, 0 beside buildings and roads, with a wide soft border. The ground shader keeps wind ripples and dunes for open land. */
 function openLand(t: Tile) {
   const N = 40, S = 1000 / N, W = N + 1, f = new Float32Array(W * W).fill(t.buildings.length > 120 ? 0 : 1), ease = (a: number, b: number, d: number) => { d = Math.max(0, Math.min(1, (d - a) / (b - a))); return d * d * (3 - 2 * d); };
@@ -508,7 +509,7 @@ function sandGround(t: Tile, f: Fine, g: Builder, open: (x: number, y: number) =
   const n = f.n, w = n + 1, s = 1000 / n, side = f.side, per = n / side, cs = 1000 / side, id = new Int32Array(w * w).fill(-1);
   /** Beyond the tile the measured ground of the margin carries the sand of the formula, for the light on the last row. */
   const H = (x: number, y: number) => terrainAt(t, x, y) + (x < 0 || y < 0 || x > 1000 || y > 1000 ? duneAt(t.ox + x, t.oy + y) : 0), rough = (i: number, j: number) => roughAt(t.tx, t.ty, i, j, side);
-  const put = (x: number, y: number, d: number) => { const nx = H(x - d, y) - H(x + d, y), ny = H(x, y - d) - H(x, y + d), l = Math.hypot(nx, ny, 2 * d); return g.v(x, terrainAt(t, x, y) - GROUND_DROP, -y, nx / l, 2 * d / l, -ny / l, { uv: [x / 1000, y / 1000], aOpen: [open(x, y)] }); };
+  const put = (x: number, y: number, d: number) => { const nx = H(x - d, y) - H(x + d, y), ny = H(x, y - d) - H(x, y + d), l = Math.hypot(nx, ny, 2 * d); return g.v(x, terrainAt(t, x, y) - GROUND_DROP, -y, nx / l, 2 * d / l, -ny / l, { uv: [x / 1000, y / 1000], aOpen: [open(x, y)], aDune: crestAt(t.ox + x, t.oy + y) }); };
   /** A corner between four coarse cells without sand gets its light from the coarse ground, like the corner of the next tile. */
   const V = (i: number, j: number) => { const k = j * w + i; if (id[k] >= 0) return id[k]; const a = i / per, b = j / per, plain = i % per === 0 && j % per === 0 && !rough(a, b) && !rough(a - 1, b) && !rough(a, b - 1) && !rough(a - 1, b - 1); return id[k] = put(i * s, j * s, plain ? cs : s); };
   for (let b = 0; b < side; b++) for (let a = 0; a < side; a++) {
