@@ -15,7 +15,9 @@ export interface Route {
 /** cost and way back of each arc, the number of the search that wrote them, and of the one that has finished with the arc */
 interface Tables { g: Float64Array; from: Int32Array; stamp: Uint32Array; shut: Uint32Array; run: number }
 /** Arcs that a search looks at in one slice. */
-export const SLICE = 1000;
+export const SLICE = 256;
+/** Goes on with a search for one picture: at most so many slices, and no new one after so many milliseconds. True when it is still not done. */
+export function some<T>(it: Generator<void, T, void>, done: (r: T) => void, slices = 16, ms = 4, now = () => performance.now()): boolean { const end = now() + ms; for (let n = 0; n < slices && (!n || now() < end); n++) { const r = it.next(); if (r.done) { done(r.value); return false; } } return true; }
 export interface Snap { edge: number; dir: Dir; s: number; x: number; y: number; d: number }
 
 const SPEED_F = [.92, .85, .75, .68, .62, .55, .4, .55, .35, .4];

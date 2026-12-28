@@ -8,7 +8,7 @@ import { inHouse } from '../core/passages';
 import type { Vehicle } from '../core/vehicle';
 import type { Drive } from '../game/drive';
 import type { CarModel } from './models/assemble';
-import type { ScreenDraw } from './models/textures';
+import { PACE, type ScreenDraw } from './models/textures';
 import type { Scene3 } from './scene';
 import { stageFit, type Box, type Free } from './stageFit';
 import { CHASE, liftFor } from './driveFit';
@@ -79,8 +79,9 @@ export class CarRig {
     plateLight(m.root.getObjectByName('plates'), L !== 'off'); on('head', L === 'high' ? 9 : L === 'low' ? 5 : .4); on('tail', L === 'off' ? 0 : 3.6); on('brake', d && d.last.brake > .03 ? 13 : 0); on('left', blink && (i === 'left' || i === 'hazard') ? 6 : 0); on('right', blink && (i === 'right' || i === 'hazard') ? 6 : 0); on('reverse', d && d.car.gear < 0 ? 4 : 0);
     { const q = this.spot, x = m.dims.length / 2 - .1; q.color.setHex(0xffdcae); q.intensity = L === 'off' ? 0 : 16 * beam; q.angle = 2; q.penumbra = L === 'high' ? 1 : 0; q.decay = this.s.tier.name === 'low' ? 0 : m.dims.width / 2 - .28; q.position.set(x, .68, 0); q.target.position.set(x + 40, .68 - .0125 * 40, 0); /* the shape is BEAM, above */ }
     this.wipe += dt * (d?.wipers ? 4.4 : 0); const a = d?.wipers ? (1 - Math.cos(this.wipe)) / 2 * 1.45 : Math.max(0, -m.wipers[0].rotation.y - dt * 3); for (const w of m.wipers) w.rotation.y = -a; /* the mount's x points down to the bonnet, so up the glass is minus */
-    const red = d?.car.spec.redline ?? 6400, full = red > 8000 ? 16000 : 8000; if (d) this.screens?.set(Math.round(Math.abs(d.car.kmh)), d.car.rpm / full, d.car.gear < 0 ? 'R' : d.car.park ? 'P' : d.car.gear === 0 ? 'N' : d.car.manual ? String(d.car.gear) : 'D', undefined, d.traffic ? { clock: hhmm(d.traffic.clock.hour), belt: !d.belt, handbrake: !!d.last.handbrake, left: blink && (i === 'left' || i === 'hazard'), right: blink && (i === 'right' || i === 'hazard'), lights: L, braking: d.last.brake > .03, full, red } : undefined);
+    const red = d?.car.spec.redline ?? 6400, full = red > 8000 ? 16000 : 8000; if (d) this.screens?.set(Math.round(Math.abs(d.car.kmh)), d.car.rpm / full, d.car.gear < 0 ? 'R' : d.car.park ? 'P' : d.car.gear === 0 ? 'N' : d.car.manual ? String(d.car.gear) : 'D', undefined, d.traffic ? { clock: hhmm(d.traffic.clock.hour), belt: !d.belt, handbrake: !!d.last.handbrake, left: blink && (i === 'left' || i === 'hazard'), right: blink && (i === 'right' || i === 'hazard'), lights: L, braking: d.last.brake > .03, full, red } : undefined, this.seat ? PACE.seat : PACE.outside);
   }
+  /** The camera is in the car. */ seat = false;
   /** Both screens of the dashboard. */
   get screens() { return (this.model?.interior.userData.screens ?? null) as ScreenDraw | null; }
   private glass = new Windscreen();

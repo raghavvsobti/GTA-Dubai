@@ -1,7 +1,7 @@
 import { RULES } from '../core/rules';
 import { Monitor, type Finding } from '../core/rules';
 import { Navigator, type Phrase } from '../core/guidance';
-import type { RoadGraph, Route, RouteOptions, Snap } from '../core/graph';
+import { some, type RoadGraph, type Route, type RouteOptions, type Snap } from '../core/graph';
 import { Solid, SOLID_N } from '../core/solids';
 import { stepBack } from '../core/aside';
 import { People } from './people';
@@ -27,7 +27,7 @@ export type DriveEvent =
 export type Lost = 'wall' | 'water' | 'edge';
 export const PHYS = 1 / 120, SIM = 1 / 30, FRAME = 7;
 /** Frames keep x, y, z, heading, pitch, roll and steer at 10 Hz. */
-const REC = .1, /** slices of a route search in one step, see SLICE in graph.ts */ SLICES = 4;
+const REC = .1;
 
 /** One drive from start to result. Holds no renderer and no DOM, so tests run the same code as the game. */
 export class Drive {
@@ -190,7 +190,7 @@ export class Drive {
   replan() { this.reroute(true); this.reroutes = 0; this.events.length = 0; }
   /** A way that is being looked for, a few slices in every step: to a far goal it takes hundreds of milliseconds. */ private seek: Generator<void, Route | null, void> | null = null;
   private drop() { this.seek?.return(null); this.seek = null; }
-  private seeking(all = false) { for (let n = 0; this.seek && (all || n < SLICES); n++) { const r = this.seek.next(); if (r.done) { this.seek = null; this.found(r.value); } } }
+  private seeking(all = false) { if (this.seek) some(this.seek, r => { this.seek = null; this.found(r); }, all ? Infinity : undefined, all ? Infinity : undefined); }
   private found(r: Route | null) {
     if (!r) { this.events.push({ t: 'noroute' }); return; }
     this.route = r; this.nav = new Navigator(this.o.graph, r); this.near.clear(); this.reroutes++; this.events.push({ t: 'reroute', route: r });
