@@ -81,3 +81,6 @@ function school(): CarDef {
 }
 /** Vehicles of the library that are built from a private car. All others come from traffic_heavy.glb. */
 export const HEAVY: Record<string, () => CarDef> = { taxi_camry: taxi, police_camry: policeSaloon, police_lc: policeSuv, defence_pickup: defence, school_car: school };
+/** The fast patrol car. It has a file of its own, police.glb, which comes with the lorries. Fallback and wheels: the panels are cars_police_fast.py. */
+function policeFast(): CarDef { return dress('mustang', '00909', patrolBand(0.37, 0.55, 0.17, 1.0, -1.0), k => { lightBar(k, -0.36, 1.02); sides(w => { word(k, 'POLICE', 0.125, w, 0.16, 0.735, GREEN); word(k, 'شرطة', 0.115, w, -0.3, 0.45, WHITE); }); }); }
+export const POLICE: Record<string, () => CarDef> = { police_fast: policeFast };

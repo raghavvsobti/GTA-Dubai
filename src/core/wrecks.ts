@@ -5,12 +5,13 @@ import { MODELS } from './models';
 import { Burn, MEDIUM } from './burn';
 import { Solid, SOLID_N } from './solids';
 import type { Agent, Traffic, Kind } from './traffic';
+import type { Edge } from './types';
 import { boxHit, type Vehicle } from './vehicle';
 import { angle, laneCentre, type World } from './world';
 
 export const MAX = 24;
 /** kilograms by kind of vehicle. Motorbikes and bicycles slide and turn upright: nobody is thrown off. */
-const MASS: Partial<Record<Kind, number>> = { sedan: 1500, suv: 2200, hatch: 1200, pickup: 2200, van: 2600, taxi: 1600, police: 2000, ambulance: 3500, service: 5000, truck: 9000, bus: 12000, fire: 14000, motorcycle: 260, delivery: 260, cyclist: 100 };
+export const MASS: Partial<Record<Kind, number>> = { sedan: 1500, suv: 2200, hatch: 1200, pickup: 2200, van: 2600, taxi: 1600, police: 2000, ambulance: 3500, service: 5000, truck: 9000, bus: 12000, fire: 14000, motorcycle: 260, delivery: 260, cyclist: 100 };
 /** What gives way: kilograms, half length, half width, height. Trunks, lamp posts, signals, columns and houses are not here and stop the car. */
 export const PROPS: Partial<Record<number, readonly [m: number, hl: number, hw: number, tall: number]>> = {
   [Item.BIN]: [25, .28, .28, 1.1], [Item.BENCH]: [60, .8, .3, .8], [Item.BOLLARD]: [8, .1, .1, .9], [Item.METER]: [40, .16, .16, 1.5], [Item.CONE]: [4, .2, .2, .7], [Item.BARRIER]: [45, .6, .25, .8], [Item.PLANTER]: [220, .5, .5, .7], [Item.NAME_SIGN]: [25, .08, .08, 2.4], [Item.SHOP_BOARD]: [12, .25, .2, .9], [Item.POTS]: [30, .25, .25, .6] };
@@ -18,7 +19,7 @@ export const PROPS: Partial<Record<number, readonly [m: number, hl: number, hw: 
 export interface Car { a: Agent; b: Box; z: number; /** kind of the life it had: it can drive back */ driver: boolean; t: number; calm: number; back: boolean; /** damage 0 to 1 */ hurt: number; burn: Burn }
 export interface Tip { t: Thing; d: Float32Array; o: number; type: number; seed: number; scale: number; ground: number; calm: number; /** instance in the drawing, -1 none */ slot: number; leaf?: number; board?: number }
 
-const P = { x: 0, y: 0 }, me: Mover = { x: 0, y: 0, vx: 0, vy: 0, w: 0, m: 1, I: 1 };
+const P = { x: 0, y: 0 }, me: Mover = { x: 0, y: 0, vx: 0, vy: 0, w: 0, m: 1, I: 1 }, mine: Box = { ...me, h: 0, hl: 0, hw: 0 };
 
 export class Wrecks {
   cars: Car[] = []; private seq = -1;
@@ -37,12 +38,22 @@ export class Wrecks {
   parked(x: number, y: number): Car | null {
     let found: { d: Float32Array; off: Uint8Array; i: number; o: number; x: number; y: number } | null = null, best = .6 * .6;
     const W = this.w; for (const t of W.tiles.values()) { const q = t.street?.cars; if (!q || x < t.ox - 3 || y < t.oy - 3 || x > t.ox + 1003 || y > t.oy + 1003) continue; for (let i = 0; i < q.n; i++) { if (q.off[i]) continue; const o = i * 7, X = t.ox + q.d[o], Y = t.oy + q.d[o + 1], r = (X - x) ** 2 + (Y - y) ** 2; if (r < best) { best = r; found = { d: q.d, off: q.off, i, o, x: X, y: Y }; } } }
-    if (!found || this.cars.length + this.tips.length >= MAX) return null; const { d, off, i, o } = found, model = d[o + 5], M = MODELS[model], h = d[o + 3];
-    let edge = null, s = 0, lat = 0, near = 30; for (const e of W.edgesNear(found.x, found.y)) { const p = W.project(e, found.x, found.y), far = Math.abs(p.lat) + p.over; if (far < near) { near = far; edge = e; s = p.s; lat = p.lat; } }
+    if (!found || this.cars.length + this.tips.length >= MAX) return null; const { d, off, i, o } = found, model = d[o + 5], h = d[o + 3];
+    let edge: Edge | null = null, s = 0, lat = 0, near = 30; for (const e of W.edgesNear(found.x, found.y)) { const p = W.project(e, found.x, found.y), far = Math.abs(p.lat) + p.over; if (far < near) { near = far; edge = e; s = p.s; lat = p.lat; } }
     if (!edge) return null; off[i] |= 4; W.parked.knocked(found.x, found.y);
-    const a = { id: this.seq--, kind: M.kind, model, tint: d[o + 6], u: ((d[o] * 7.13 + d[o + 1] * 3.7) % 1 + 1) % 1, rear: null, tow: null, trail: [], colour: 0xffffff, edge, dir: 1, s, lane: -9, lat, v: 0, a: 0, len: M.len, wid: M.wid, path: [], claims: [], odo: 0, tail: { e: edge, d: 1, l: 0, at: 0 }, ok: null, fixed: null, target: 0, changing: 0, wait: 0, cool: 9, f: 1, T: 1, am: 1, sloppy: false, x: found.x, y: found.y, z: d[o + 2], h, pitch: d[o + 4], rx: found.x, ry: found.y, braking: false, ind: 0, siren: false, hold: 0, crashed: 0, stay: 0, rest: 0, give: 0, gave: 0, honked: false, held: -9, mon: null, on: null, pass: 0, run: null, due: false, sees: null, slip: 0, squeeze: 0, back: 0, by: null, free: 0, cut: -9, warned: false } as unknown as Agent;
+    const a = this.still(model, found.x, found.y, d[o + 2], h, d[o + 4], edge, s, lat); a.tint = d[o + 6]; a.u = ((d[o] * 7.13 + d[o + 1] * 3.7) % 1 + 1) % 1;
     this.traffic.agents.push(a); return this.loose(a);
   }
+  /** A vehicle without a driver, as the drawing and the traffic see it. */
+  private still(model: number, x: number, y: number, z: number, h: number, pitch: number, edge: Edge, s: number, lat: number): Agent { const M = MODELS[model]; return { id: this.seq--, kind: M.kind, model, rear: null, tow: null, trail: [], colour: 0xffffff, edge, dir: 1, s, lane: -9, lat, v: 0, a: 0, len: M.len, wid: M.wid, path: [], claims: [], odo: 0, tail: { e: edge, d: 1, l: 0, at: 0 }, ok: null, fixed: null, target: 0, changing: 0, wait: 0, cool: 9, f: 1, T: 1, am: 1, sloppy: false, x, y, z, h, pitch, rx: x, ry: y, braking: false, ind: 0, siren: false, hold: 0, crashed: 0, stay: 0, rest: 0, give: 0, gave: 0, honked: false, held: -9, mon: null, on: null, pass: 0, run: null, due: false, sees: null, slip: 0, squeeze: 0, back: 0, by: null, free: 0, cut: -9, warned: false } as unknown as Agent; }
+  /** A car is left standing here, with nobody in it. null: no road near by. */
+  leave(model: number, x: number, y: number, z: number, h: number, hurt: number, fire = -1): Agent | null {
+    let edge: Edge | null = null, s = 0, lat = 0, near = 60; for (const e of this.w.edgesNear(x, y)) { const p = this.w.project(e, x, y), far = Math.abs(p.lat) + p.over; if (far < near) { near = far; edge = e; s = p.s; lat = p.lat; } } if (!edge) return null;
+    if (this.cars.length + this.tips.length >= MAX) { let i = -1, far = 0; this.cars.forEach((q, k) => { const d = (q.b.x - x) ** 2 + (q.b.y - y) ** 2; if (d > far) { far = d; i = k; } }); if (i >= 0) { const [q] = this.cars.splice(i, 1), k = this.traffic.agents.indexOf(q.a); if (k >= 0) this.traffic.agents.splice(k, 1); } }
+    const a = this.still(model, x, y, z, h, 0, edge, s, lat); this.traffic.agents.push(a); const q = this.loose(a); if (q) { q.hurt = hurt; q.burn.t = fire; } return a;
+  }
+  /** Somebody gets in: the vehicle is no body of the traffic any more. Returns the body it had, with its damage. */
+  take(a: Agent): Car | null { const i = this.cars.findIndex(q => q.a === a), was = i >= 0 ? this.cars[i] : null; if (i >= 0) this.cars.splice(i, 1); const L = this.traffic.agents; for (const o of [a, a.rear, a.tow]) { const k = o ? L.indexOf(o) : -1; if (k >= 0) L.splice(k, 1); } return was; }
   /** A thing of the street (a row of items) is knocked off its place. */
   thing(x: number, y: number): Tip | null {
     if (this.cars.length + this.tips.length >= MAX) { const i = this.tips.findIndex(q => q.calm > 5); if (i < 0) return null; this.tips.splice(i, 1); }
@@ -55,9 +66,9 @@ export class Wrecks {
   private throw_(q: Tip) { const t = q.t, v = Math.hypot(t.vx, t.vy); t.fall = Math.atan2(t.vy, t.vx); t.vz = Math.min(3.5, v * .2 * Math.min(1, 40 / t.m)); t.tiltW = Math.min(7, v / t.tall * 1.4 * Math.min(1, 90 / t.m)); q.calm = 0; }
 
   /** A hit between the car of the player and a body: both get the impulse. Returns the closing speed. */
-  private meet(c: Vehicle, b: Box, nx: number, ny: number, depth: number, kind: 'vehicle' | 'object'): number {
+  meet(c: Vehicle, b: Box, nx: number, ny: number, depth: number, kind: 'vehicle' | 'object'): number {
     const C = Math.cos(c.heading), S = Math.sin(c.heading), s = c.spec; me.x = c.x; me.y = c.y; me.vx = C * c.vx - S * c.vy; me.vy = S * c.vx + C * c.vy; me.w = c.yaw; me.m = s.mass * s.strength; me.I = s.mass * 1.9;
-    contactPoint({ x: c.x, y: c.y, h: c.heading, hl: s.length / 2, hw: s.width / 2 } as Box, b, nx, ny, P);
+    mine.x = c.x; mine.y = c.y; mine.h = c.heading; mine.hl = s.length / 2; mine.hw = s.width / 2; contactPoint(mine, b, nx, ny, P);
     // Apart first, the lighter one further.
     const share = b.m / (s.mass + b.m); c.x += nx * depth * share; c.y += ny * depth * share; b.x -= nx * depth * (1 - share); b.y -= ny * depth * (1 - share);
     const v = impulse(me, b, nx, ny, P.x, P.y); if (v > 0) c.pushed(me.vx, me.vy, me.w, v, P.x, P.y, kind); return v;

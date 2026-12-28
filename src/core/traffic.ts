@@ -62,6 +62,7 @@ export class Traffic {
     for (const a of this.agents) { if (!a.loose || a.lane >= 0) put(this.lanes, key(a.edge, a.dir), a); put(this.grid, gk(a.x, a.y), a); for (const c of a.claims) if (c.go) put(this.live, c.w.zone.id, { a, c }); else if (c.start - a.odo < 90) put(this.queue, c.w.zone.id, { a, c }); else break; }
     for (const l of this.lanes.values()) for (let i = 1; i < l.length; i++) { const a = l[i]; let j = i; while (j > 0 && l[j - 1].s > a.s) { l[j] = l[j - 1]; j--; } l[j] = a; } for (const q of this.peds) if (q.cross && q.waitT < 0) put(this.xing, q.e.id, q);
     const G = this.guests; if (G.at) { put(this.grid, gk(G.body.x, G.body.y), G.body); for (const [id, q] of G.cross) put(this.xing, id, q); }
+    for (const b of this.extra) put(this.grid, gk(b.x, b.y), b);
   }
   /** all cars in the squares round this one, for one step of one car */ private beside: Agent[] = [];
   near(x: number, y: number, o: Agent[] = []): Agent[] { o.length = 0; const i = Math.floor(x / 30), j = Math.floor(y / 30); for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) { const l = this.grid.get(a * 100003 + b); if (l) for (const q of l) o.push(q); } return o; }
@@ -89,6 +90,8 @@ export class Traffic {
   /** A car with a part to play: this model at this place of the road, and it goes along these arcs. It keeps every rule of the others. */
   cast(p: PlayerState, o: { model: number; e: Edge; dir: Dir; s: number; arcs: Iterable<number>; f?: number; rgb?: string }): Agent | null { const a = this.spawn(p, true, undefined, o); if (!a) return null; a.want = new Set(o.arcs); if (o.f) a.f = o.f; a.rgb = o.rgb; a.sloppy = false; this.route(a, false); return a; }
   /** Another way for a car with a part, from where it is. */ aim(a: Agent, arcs: Iterable<number>) { a.want = new Set(arcs); if (!a.loose) this.route(a, false); }
+  /** Bodies of others that the drivers stop for: police cars in a chase, see src/game/police. They are not in `agents`. */ extra: Agent[] = [];
+  /** One patrol car among the others, out of sight. */ patrol(p: PlayerState): Agent | null { return this.spawn(p, false, 'police'); }
   private spawn(p: PlayerState, fill: boolean, forced?: Kind, part?: { model: number; e: Edge; dir: Dir; s: number }): Agent | null {
     const me = this.eye ?? p; // Half of the new cars start on the road ahead, out of clear sight, and most of them come towards you, so the road you look at is as full as the one behind you.
     const front = this.rnd() < (this.thin ? .9 : .5), ang = front ? me.h + (this.rnd() - .5) * 1.3 : this.rnd() * 6.283, m = fill ? 18 : 175, r = m + this.rnd() * (this.radius - m), c = this.w.edgesNear(me.x + Math.cos(ang) * r, me.y + Math.sin(ang) * r).filter(e => e.cls <= 7 && !(e.flags & (EF.PRIVATE | EF.UNPAVED)) && e.len > 14);
@@ -340,7 +343,7 @@ export class Traffic {
     // Last guard: nobody drives further into another car. The one behind gives way.
     const ch = Math.cos(a.h), sh = Math.sin(a.h); for (const o of near) { const dx = o.x - a.x, dy = o.y - a.y; if (o === a || o === a.rear || dx * ch + dy * sh < (wide && !rev ? -a.len * .4 : 0) !== rev || Math.abs(dx) + Math.abs(dy) > a.len + o.len || Math.abs(o.z - a.z) > 3) continue; const n = boxHit(a.x, a.y, a.h, a.len, a.wid, o.x, o.y, o.h, o.len, o.wid); if (!n || n.d < .12 || a.free > 0 && n.d < (this.t < (a.thin ?? 0) ? 1.1 : .5) || n.d < .6 && Math.cos(o.h - a.h) < -.85) continue; const b = boxHit(was[0], was[1], was[2], a.len, a.wid, o.x, o.y, o.h, o.len, o.wid); if (b && b.d >= n.d) continue; if (a.len <= 7 && !rev && dx * ch + dy * sh < 0) { a.stay = this.t + 1; continue; } /* beside you: go on straight, and move over later */ a.v = Math.min(a.v, Math.max(0, o.v * Math.cos(o.h - a.h) - .3)); a.a = 0; a.by = o; if (a.wait > 3 && Math.cos(o.h - a.h) < -.5) a.squeeze = 4; if (over) { this.longer(a, -more, odo0); a.path.unshift({ edge: a.edge, dir: a.dir, turn: over.turn }); a.edge = e; a.dir = over.dir; a.lane = lane0; if (a.rear) a.trail.shift(); a.changing = chg0; this.settle(a); } a.s = s0; a.lat = lat0; a.odo = odo0; a.x = was[0]; a.y = was[1]; a.h = was[2]; a.rx = was[3]; a.ry = was[4]; break; }
     const wc = a.claims.find(c => !c.go); a.on = a.v > .3 ? null : a.by ?? (lead && lead.gap - half < 5 ? lead.o ?? this.me : a.mon ?? (wc && wc.start - a.odo < 4 && wc.why !== 'light' ? wc.by : null) ?? (a.held === this.t ? this.me : null));
-    if (a.by && a.by !== this.guests.body && a.wait > 8) this.untie(a, a.by, p);
+    if (a.by && a.by !== this.guests.body && !this.extra.includes(a.by) && a.wait > 8) this.untie(a, a.by, p);
     if (a.rear) this.haul(a);
     if (a.wait > 100 && this.unseen(a.x, a.y, p)) a.x = 1e9;
   }

@@ -17,7 +17,7 @@ describe('towers that people know', () => {
   test('no step of any of them leaves the one below, nor the boxes of the far skyline', async () => {
     const keys = [...new Set((rows as [number, number, string][]).map(([x, y]) => `${Math.floor(x / 1000)}_${Math.floor(y / 1000)}`))]; let n = 0, slim = 0, of = 0;
     for (const k of keys) for (const b of (await loadTile(k)).buildings) { if (!b.shape) continue; n++; const s = stepped(b); if (!s) continue;
-      for (const [i, e] of s.entries()) { const name = `${k} ${i} ${b.h}`; expect(within(e.ring, b.rings[0], .02), name).toBe(true); if (b.shape.legs || !i) continue; expect(within(e.ring, s[i - 1].ring, .02), name).toBe(true); expect(e.from).toBeCloseTo(s[i - 1].top, 6); }
+      for (const [i, e] of s.entries()) { const name = `${k} ${i} ${b.h}`; expect(within(e.ring, b.rings[0], .02), name).toBe(true); if (b.shape.legs || b.shape.twin || b.shape.twist || !i) continue; expect(within(e.ring, s[i - 1].ring, .02), name).toBe(true); expect(e.from).toBeCloseTo(s[i - 1].top, 6); }
       /* a step that the photo shows is there, also on an outline with notches */ const want = b.shape.steps?.at(-1)![1] ?? 1; if (want < .75 && !b.shape.legs) { of++; if (area(s.at(-1)!.ring) < area(b.rings[0]) * .85) slim++; } }
     /* the other rows give only colour and glass, or the map draws the tower in parts */ expect(n).toBeGreaterThan(38); expect(slim / of).toBeGreaterThan(.9);
     for (const q of Object.values(STYLES)) if (q.steps) for (let i = 1; i < q.steps.length; i++) { expect(q.steps[i][1]).toBeLessThanOrEqual(q.steps[i - 1][1]); expect(q.steps[i][0]).toBeGreaterThan(q.steps[i - 1][0]); }
@@ -30,7 +30,18 @@ describe('towers that people know', () => {
   });
   test('the hotel with two legs is open between them and closed above', () => { const b = box(60, 26, 153); dressTower(b, 'dusit'); const s = stepped(b)!, at = (z: number) => s.filter(e => e.from <= z && e.top > z); expect(at(20).length).toBe(2); expect(at(120).length).toBe(1); expect(at(20).reduce((a, e) => a + area(e.ring), 0)).toBeLessThan(60 * 26 * .9); });
   test('a tower on a wide outline gets a base and a slim shaft inside it', () => { const b = box(80, 70, 110, 2), s = stepped(b)!; expect(s[0].top).toBeLessThan(30); expect(area(s[0].ring)).toBe(5600); expect(area(s[1].ring)).toBeLessThan(2700); expect(s[s.length - 1].top).toBe(110); });
-  test('the far skyline shows them with their steps', () => { const l = skylineRows([[-2013, -3128, 28, 29, 58, 242, 5], [9000, 9000, 40, 40, 0, 150, 6]]); expect(l.length).toBe(9); expect(l[8]).toEqual([9000, 9000, 40, 40, 0, 150, 6]); expect(Math.max(...l.map(r => r[5]))).toBe(242); expect(l[6][2]).toBeLessThan(6); });
+  test('the far skyline shows them with their steps', () => { const l = skylineRows([[-2013, -3128, 28, 29, 58, 242, 5], [9000, 9000, 40, 40, 0, 150, 6]], { add: [], drop: [] }), n = STYLES.tower.steps!.length; expect(l.length).toBe(n + 2); expect(l[n + 1]).toEqual([9000, 9000, 40, 40, 0, 150, 6]); expect(Math.max(...l.map(r => r[5]))).toBe(242); expect(l[n][2]).toBeLessThan(6); });
+});
+describe('towers that the map draws in parts', () => {
+  test('one with a shape of its own takes the place of its tallest part, the others get its colours', async () => {
+    const t = await loadTile('-2_-3'), at = (x: number, y: number) => t.buildings.filter(b => b.shape && x - t.ox > b.minx && x - t.ox < b.maxx && y - t.oy > b.miny && y - t.oy < b.maxy).map(b => b.h);
+    expect(at(-1655, -2095)).toContain(255); expect(at(-1787, -2383)).toContain(269); expect(at(-1771, -2359)).toContain(204);
+    const f = t.parts.filter(p => p.paint === STYLES.fairmont.rgb); expect(f.length).toBeGreaterThan(5); expect(f.filter(p => p.roof === 1).length).toBe(4); expect(f.some(p => p.ribs)).toBe(true);
+  });
+  test('the wrong height of the map gives way to the one of the row', async () => { const t = await loadTile('-3_-3'), b = t.buildings.find(b => b.shape && b.minx + t.ox < -2092 && b.maxx + t.ox > -2092 && b.miny + t.oy < -2893 && b.maxy + t.oy > -2893)!; expect(b.h).toBe(95); });
+  test('they stand in the far skyline too, once', () => { const l = skylineRows([]); for (const [x, y, h] of [[-1655, -2095, 255], [-3180, -4609, 303], [-3201, -5071, 282]]) expect(Math.max(...l.filter(r => Math.hypot(r[0] - x, r[1] - y) < 30).map(r => r[5]))).toBe(h); });
+  test('two towers side by side end in two crowns inside the outline', () => { const b = box(64, 20, 200); dressTower(b, 'shangrila'); const s = stepped(b)!; expect(s.filter(e => e.top === 200).length).toBe(2); for (const e of s) expect(within(e.ring, b.rings[0], .02)).toBe(true); });
+  test('a twisted tower has no gap between its pieces', () => { const b = box(40, 40, 303); dressTower(b, 'twisted'); const s = stepped(b)!; expect(s.length).toBeGreaterThan(12); expect(s.at(-1)!.top).toBe(303); for (let i = 1; i < s.length; i++) expect(s[i].from).toBeCloseTo(s[i - 1].top, 6); });
 });
 describe('rows of houses', () => {
   test('cover the block of the map and keep every shop unit in its place', () => {

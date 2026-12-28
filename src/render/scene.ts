@@ -1,3 +1,4 @@
+import { flash } from './police/flash';
 import { quarters } from './quarters';
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
@@ -7,7 +8,7 @@ import { packed } from '../core/paths';
 import type { Tapers } from '../core/tapers';
 import { World } from '../core/world';
 import { hyp } from '../core/hyp';
-import { replacePlain } from '../core/plain';
+import { levelPlain, replacePlain } from '../core/plain';
 import { along, onWay, soon, wanted } from './tileOrder';
 import { steady, type Now } from '../game/sky/weather';
 import { Clouds } from './clouds';
@@ -52,7 +53,7 @@ export class Scene3 {
   readonly root = new THREE.Group();
   onTile: TileHook[] = []; onDrop: ((key: string) => void)[] = [];
   readonly stats = { tileMs: [] as number[], tiles: 0, pending: 0, failed: 0, fetched: 0, /** messages of the workers that nobody has read yet */ inbox: 0, /** longest share of one picture for tiles, ms */ share: 0, /** plain pieces: made, times the car came on one, ms on them */ plain: { made: 0, times: 0, ms: 0 } };
-  private sky = new Sky(); private sun: Sun; private hemi = new THREE.HemisphereLight(0xbfd6ea, 0xb09a78, .6);
+  private sky = new Sky(); readonly sun: Sun; private hemi = new THREE.HemisphereLight(0xbfd6ea, 0xb09a78, .6);
   private pm: THREE.PMREMGenerator; private envRT: THREE.WebGLRenderTarget | null = null; private envScene = new THREE.Scene(); private stars = starField(); readonly clouds: Clouds;
   private loaded = new Map<string, Loaded>(); private pending = new Map<string, number>(); private queue: Waiting[] = []; private workers: Worker[] = []; private load: number[] = []; private seq = 0; private byId = new Map<number, string>();
   private have: Set<string>; private retry = new Map<string, number>(); /** tiles with real shop names */ shops: Set<string> | null = null; readonly boards: BoardStore; private far: THREE.Object3D | null = null;
@@ -63,7 +64,7 @@ export class Scene3 {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, /* Post owns multisampling */ powerPreference: 'high-performance', reversedDepthBuffer: true } as THREE.WebGLRendererParameters); /* three.js asks the card for its log after every new program and waits for the answer. Only somebody who works on the game reads that log. */ this.renderer.debug.checkShaderErrors = import.meta.env.DEV || typeof location === 'undefined' || /[?&](test|debug)\b/.test(location.search);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = .92; this.renderer.shadowMap.enabled = tier.shadow > 0; this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.info.autoReset = false;
-    this.mats = makeMaterials(tier.name === 'low' ? 1 : 2); this.lampField.light.decay = tier.name === 'low' ? 2 : 0; if (this.mats.decal.map) this.mats.decal.map.anisotropy = tier.aniso;
+    this.mats = makeMaterials(tier.name === 'low' ? 1 : 2); this.lampField.low = tier.name === 'low'; if (this.mats.decal.map) this.mats.decal.map.anisotropy = tier.aniso;
     this.pm = new THREE.PMREMGenerator(this.renderer);
     this.sky.scale.setScalar(12000); this.sun = new Sun(this.scene); this.scene.add(this.sky, this.hemi, this.root, this.lampField.light, this.lampField.light.target);
     this.boards = new BoardStore(this.renderer, tier); this.scene.add(this.boards.seed()); if (tier.name !== 'low') this.scene.add(dressSeed(this.mats.dress)); this.scene.add(this.stars); this.sky.material.dispose(); this.sky.geometry.dispose(); this.sky.material = skyMaterial(); (this.sky as THREE.Mesh).geometry = new THREE.IcosahedronGeometry(1, 5); this.sky.renderOrder = SKY_ORDER; /* last of the solid things, so hidden sky costs nothing */ this.sky.frustumCulled = false; const ref = new THREE.Mesh(this.sky.geometry, skyMaterial(true)); ref.scale.setScalar(12000); ref.frustumCulled = false; this.envScene.add(ref);
@@ -117,7 +118,7 @@ export class Scene3 {
   /** Street lamps around the car light the ground, walls, people and cars: lamps.ts. Out in the desert the night stays dark. This light here is only the flash of lightning. */
   readonly lampField = new LampField(); private tiles: Tile[] = [];
   private streetLight(x: number, y: number, dt: number) {
-    const night = env.uNight.value, g = this.glow, l = this.tiles; l.length = 0; for (const q of this.loaded.values()) l.push(q.tile); this.lampField.update(x, y, l, this.ox, this.oy, night, dt);
+    const night = env.uNight.value, g = this.glow, l = this.tiles; l.length = 0; for (const q of this.loaded.values()) l.push(q.tile); this.lampField.update(x, y, l, this.ox, this.oy, night, dt); this.lampField.move();
     this.hemi.color.setRGB(.72, .82, 1); if (night < .02) { this.hemi.groundColor.setRGB(.4, .45, .55); this.hemi.intensity = g * .9; } else { this.hemi.groundColor.setRGB(.34, .41, .52); this.hemi.intensity = g * .8; }
   }
   setFar(o: THREE.Object3D) { this.far = o; this.scene.add(o); }
@@ -135,7 +136,7 @@ export class Scene3 {
   }
   /** Pick tiles, send at most one per frame and not more than its share of A_PICTURE, keep the origin near the focus. ahead = look-ahead vector in metres. */
   update(x: number, y: number, ax: number, ay: number, dt: number) {
-    env.uTime.value += dt; this.flash(dt); this.streetLight(x, y, dt);
+    env.uTime.value += dt; flash(env.uTime.value, this.calm, env.uBeacon.value); this.flash(dt); this.streetLight(x, y, dt);
     if (Math.hypot(x - this.ox, y - this.oy) > 1500) this.rebase(x, y);
     if ((this.ask -= dt) <= 0 || hyp(x - this.ax, y - this.ay) > 8) { this.ask = .2; this.ax = x; this.ay = y; this.wish(x, y, ax, ay); }
     this.work(x, y);
@@ -165,7 +166,7 @@ export class Scene3 {
   private whole = false;
   private *bring(q: Waiting): Generator<boolean, void, void> {
     const t = q.tile, was = this.world.tiles.get(t.key); if (t.plain ? was !== t : this.real(t.key)) { (q.mesh.splat as ImageBitmap | null)?.close?.(); return; }
-    if (!was) { q.adding = this.world.adding(t); while (!q.adding.next().done) yield false; q.adding = undefined; yield false; }
+    if (!was) { q.adding = this.world.adding(t); while (!q.adding.next().done) yield false; q.adding = undefined; this.level(t); yield false; }
     const l = q.l = this.empty(t); for (const _ of this.pack(l, q.mesh)) yield false;
     while (!l.parcel.done) { l.parcel.send(this.whole ? Infinity : A_PICTURE * .75); yield true; }
     this.place(t, l, q.mesh.boards);
@@ -183,13 +184,19 @@ export class Scene3 {
   ready(x: number, y: number, r = 350, plain = false) { for (let i = Math.floor((x - r) / 1000); i <= Math.floor((x + r) / 1000); i++) for (let j = Math.floor((y - r) / 1000); j <= Math.floor((y + r) / 1000); j++) { const k = `${i}_${j}`; if (this.have.has(k) && !(plain ? this.loaded.has(k) : this.real(k))) return false; } return true; }
 
   /** Makes a plain piece of the map from the road graph, given by the game. */ standIn: ((key: string) => Tile) | null = null; /** plain pieces in the world */ private plains = new Set<string>(); private onPlain = false; /** the real piece is about to replace a plain one: the answer is called when it has */ onReal: ((key: string) => (() => void) | undefined) | null = null;
+  /** The shapes of a plain piece come from the worker with the least to do. Only the last order for a piece counts. */ private drawn = new Map<string, number>();
+  private draw(t: Tile) { const rev = ++this.seq; this.drawn.set(t.key, rev); this.workers[this.load.indexOf(Math.min(...this.load))].postMessage({ id: 0, plain: t, rev, detail: this.tier.detail, splat: this.tier.splat }); }
+  /** The plain pieces beside a real one that has come take over its heights, else there is a step at the border. */
+  private level(t: Tile) {
+    if (this.standIn && !t.plain) for (const [i, j] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const k = `${t.tx + i}_${t.ty + j}`, b = this.world.tiles.get(k); if (!b?.plain) continue; const now = this.standIn(k), settle = this.onReal?.(k); levelPlain(b, now); settle?.(); this.draw(b); }
+  }
   /** Before each step of a drive: there is ground under the car and in front of it, h = its direction, whatever the network does. A piece that is not here in time is replaced by a plain one, the real one takes its place later. True while the car is on a plain piece. */
   ground(x: number, y: number, h: number, dt: number): boolean {
     if (this.standIn) for (const k of along(this.have, x, y, h)) {
       const there = this.world.tiles.has(k), real = () => this.queue.find(q => q.tile.key === k && !q.tile.plain); let q = real(); if (there && !q?.adding) continue;
       /* it may lie among the messages that nobody has read yet */ while (!q && this.inbox.length) { const m = this.inbox.shift()!; this.receive(m.w, m.e.data); q = real(); }
       if (q) { /* it is on its way into the map, a few pictures more. That has to be done when the car is near */ if (along(this.have, x, y, h, 160).includes(k)) { for (const o of this.queue) this.enter(o); if (!there) (q.steps ??= this.bring(q)).next(); this.enter(q); } continue; }
-      const t = this.standIn(k); for (const o of this.queue) this.enter(o); this.world.add(t); this.plains.add(k); this.stats.plain.made++; this.workers[this.load.indexOf(Math.min(...this.load))].postMessage({ id: 0, plain: t, detail: this.tier.detail, splat: this.tier.splat });
+      const t = this.standIn(k); for (const o of this.queue) this.enter(o); this.world.add(t); this.plains.add(k); this.stats.plain.made++; this.draw(t);
     }
     const on = !!this.world.tiles.get(`${Math.floor(x / 1000)}_${Math.floor(y / 1000)}`)?.plain; if (on) { if (!this.onPlain) this.stats.plain.times++; this.stats.plain.ms += dt * 1000; } return this.onPlain = on;
   }
@@ -213,7 +220,7 @@ export class Scene3 {
   /** What the workers sent. A browser unpacks a message when its data is read, so that waits for its turn. */ private inbox: { w: number; e: MessageEvent }[] = []; private pieces = new Pieces();
   private receive(w: number, m: any) {
     if (m.roads || m.houses) { if (this.byId.has(m.id)) this.pieces.add(m); return; }
-    if (m.plain) { const t = this.world.tiles.get(m.plain); if (m.mesh && t?.plain && !this.loaded.has(t.key)) this.queue.push({ tile: t, mesh: m.mesh }); return; }
+    if (m.plain) { const t = this.world.tiles.get(m.plain); if (m.mesh && t?.plain && m.rev === this.drawn.get(t.key)) this.queue.push({ tile: t, mesh: m.mesh }); return; }
     if (!this.byId.has(m.id)) return; /* it was taken back */ if (m.fetched) { this.stats.fetched++; this.here.add(m.id); return; } this.load[w]--; const key = this.forget(m.id); this.ask = 0;
     if (m.error) { this.pieces.drop(m.id); this.stats.failed++; console.warn('tile', key, m.error); this.retry.set(key, performance.now() + 4000); return; }
     this.stats.tileMs.push(m.ms); this.queue.push({ tile: this.pieces.into(m.id, m.tile), mesh: m.mesh });
@@ -236,12 +243,12 @@ export class Scene3 {
     for (const c of m.parts) { const o = dressMesh(c, this.mats.dress); o.visible = false; if (c.reach) o.layers.enable(BIG_SHADOW); group.add(o); L.parts.push(o); L.geos.push(o.geometry); if (!(L.parts.length & 15)) yield; }
   }
   private place(t: Tile, L: Loaded, boards: TileMeshes['boards']) {
-    const there = this.loaded.get(t.key), was = this.world.tiles.get(t.key); if (there && (t.plain || !there.tile.plain) || t.plain && was !== t) { this.discard(L); return; }
-    if (was !== t) { const settle = this.onReal?.(t.key); if (there) this.drop(t.key); if (was) replacePlain(this.world, was, t); else this.world.add(t); this.plains.delete(t.key); settle?.(); }
+    const there = this.loaded.get(t.key), was = this.world.tiles.get(t.key); if (there && (t.plain ? there.tile !== t : !there.tile.plain) || t.plain && was !== t) { this.discard(L); return; }
+    if (was !== t) { const settle = this.onReal?.(t.key); if (there) this.drop(t.key); if (was) replacePlain(this.world, was, t); else this.world.add(t); this.plains.delete(t.key); settle?.(); this.level(t); } else if (there) this.drop(t.key, false); /* its shapes at the new height */
     const group = L.group; if (boards) group.add(this.boards.add(t.key, boards, t.ox, t.oy));
     group.position.set(t.ox - this.ox, 0, -(t.oy - this.oy)); this.root.add(group); this.sun.soon(); this.loaded.set(t.key, L); for (const f of this.onTile) f(t, group);
   }
-  private drop(k: string) { const l = this.loaded.get(k)!; for (const f of this.onDrop) f(k); this.boards.drop(k); this.root.remove(l.group); this.loaded.delete(k); this.plains.delete(k); this.world.remove(k); this.discard(l); }
+  private drop(k: string, world = true) { const l = this.loaded.get(k)!; for (const f of this.onDrop) f(k); this.boards.drop(k); this.root.remove(l.group); this.loaded.delete(k); if (world) { this.plains.delete(k); this.world.remove(k); } this.discard(l); }
   private discard(l: Loaded) { const old = this.trash, f = this.free(l); this.trash = old ? (function* () { yield* old; yield* f; })() : f; }
   /** What tiles that left still hold on the graphics card. */ private trash: Steps | null = null;
   private *free(l: Loaded): Steps { for (let i = 0; i < l.geos.length; i++) { l.geos[i].dispose(); if (!(i + 1 & 15)) yield; } yield; l.parcel.dispose(); l.mats.forEach(m => m.dispose()); l.tex.forEach(t => { (t.image as ImageBitmap)?.close?.(); t.dispose(); }); }

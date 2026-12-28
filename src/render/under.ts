@@ -14,6 +14,9 @@ float underFeet(vec2 p,float r){return 1.-.62*(1.-smoothstep(r*.25,r*1.6,length(
 /** How far the plane reaches past the body, and how high it lies over the height of the wheels: the drawn road is up to 3 cm above that. */
 export const UNDER_EDGE = .8, UNDER_UP = .06;
 
+/** Shoes: a dark core under the soles and a soft edge. The high settings paint into light, not into the colours of the screen. There the same share of dark looks much weaker, so it is brought to what the eye sees on low. */
+const SHOES = /* glsl */`float underShoes(vec2 p,float r){float k=underFeet(p,r)*(1.-.35*(1.-smoothstep(r*.1,r*.75,length(p*vec2(1.,1.15)))));return linearToOutputTexel(vec4(.5,.5,.5,1.)).g>.6?k:pow(k,2.);}`;
+
 const QUAD = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), M = new THREE.Matrix4(), NONE = new THREE.Matrix4().makeScale(0, 0, 0), Q = new THREE.Quaternion(), ONE = new THREE.Vector3(1, 1, 1), P = new THREE.Vector3();
 
 /**
@@ -28,15 +31,15 @@ export class Under {
     const m = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2,
       vertexShader: `attribute vec4 aSize;varying vec2 p;varying vec4 vS;varying float vF;void main(){vS=aSize;vec2 full=aSize.x>0.?aSize.xy+${UNDER_EDGE.toFixed(1)}:vec2(aSize.y*1.7);p=position.xz*2.*full;vec4 v=modelViewMatrix*instanceMatrix*vec4(p.x,${UNDER_UP.toFixed(2)},p.y,1.);vF=1.-smoothstep(55.,80.,-v.z);gl_Position=projectionMatrix*v;}`,
-      fragmentShader: `varying vec2 p;varying vec4 vS;varying float vF;${UNDER_SHAPE}
-void main(){float k=vS.x>0.?underBody(p,vS.xy)*underTyre(abs(p),vS.zw):underFeet(p,vS.y);gl_FragColor=vec4(0.,0.,0.,(1.-k)*vF);}`,
+      fragmentShader: `varying vec2 p;varying vec4 vS;varying float vF;${UNDER_SHAPE}${SHOES}
+void main(){float k=vS.x>0.?underBody(p,vS.xy)*underTyre(abs(p),vS.zw):vS.z>.5?underShoes(p,vS.y):underFeet(p,vS.y);gl_FragColor=vec4(0.,0.,0.,(1.-k)*vF);}`,
     });
     const o = this.mesh = new THREE.InstancedMesh(g, m, cap); o.frustumCulled = false; o.renderOrder = 1; o.name = 'under'; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < cap; i++) o.setMatrixAt(i, NONE);
   }
   /** A car: the matrix of its body (the origin on the road under its middle), length and width in metres. */
   car(i: number, m: THREE.Matrix4, len: number, wid: number) { if (i >= this.cap) return; this.fresh[i >> 4] = 1; this.mesh.setMatrixAt(i, m); this.size.setXYZW(i, len / 2, wid / 2, len * .31, wid / 2 - .12); }
-  /** A person: where the feet are, in the space of the scene, and the radius. */
-  feet(i: number, at: THREE.Vector3, r = .32) { if (i >= this.cap) return; this.fresh[i >> 4] = 1; this.mesh.setMatrixAt(i, M.compose(P.copy(at), Q.identity(), ONE)); this.size.setXYZW(i, 0, r, 0, 0); }
+  /** A person: where the feet are, in the space of the scene, and the radius. shoes = a person, not the foot of a plant. */
+  feet(i: number, at: THREE.Vector3, r = .32, shoes = false) { if (i >= this.cap) return; this.fresh[i >> 4] = 1; this.mesh.setMatrixAt(i, M.compose(P.copy(at), Q.identity(), ONE)); this.size.setXYZW(i, 0, r, shoes ? 1 : 0, 0); }
   /** Empties the slots from a up to b. */
   clear(a: number, b: number) { for (let i = a; i < Math.min(b, this.cap); i++) { this.fresh[i >> 4] = 1; this.mesh.setMatrixAt(i, NONE); } }
   /** Sends the slots that were written since the last picture. Called more than once in a picture it adds up. */

@@ -35,5 +35,5 @@ export class Bench {
 }
 /** Steers to a point at a speed. */
 export function to(r: Run, x: number, y: number, v: number, back = false): Controls {
-  const c = r.car, a = wrap(Math.atan2(y - c.y, x - c.x) - c.heading - (back ? Math.PI : 0)), s = c.vx * (back ? -1 : 1), e = v - s; return { steer: Math.max(-1, Math.min(1, -a * 2.2)) * (back ? -1 : 1), throttle: back ? 0 : e > 0 ? Math.min(1, e * .5) : 0, brake: e < -.6 ? Math.min(1, -e * .3) : 0, handbrake: false };
+  const c = r.car, a = wrap(Math.atan2(y - c.y, x - c.x) - c.heading - (back ? Math.PI : 0)), s = c.vx * (back ? -1 : 1), e = v - s; return { steer: Math.max(-1, Math.min(1, -a * 2.2)) * (back ? -1 : 1), throttle: back ? (e < -.6 ? Math.min(1, -e * .3) : 0) : e > 0 ? Math.min(1, e * .5) : 0, brake: back ? (e > 0 ? Math.min(1, e * .5) : 0) : e < -.6 ? Math.min(1, -e * .3) : 0, handbrake: false };
 }

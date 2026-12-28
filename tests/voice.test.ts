@@ -28,7 +28,7 @@ function linesOf(x: unknown, out: Line[] = []): Line[] {
   else if (x && typeof x === 'object') { const o = x as Record<string, unknown>; if (typeof o.who === 'string' && o.text && typeof (o.text as Line['text']).en === 'string') out.push(o as unknown as Line); else for (const q of Object.values(o)) linesOf(q, out); }
   return out;
 }
-const beats: Beat[] = [...SCRIPT.beats, ...Object.values(OUTING_BEATS).flatMap(b => b ?? [])];
+const beats: Beat[] = [...SCRIPT.beats, /* the part for saves from before the suitcase is spoken too */ SCRIPT.late!.beat, ...Object.values(OUTING_BEATS).flatMap(b => b ?? [])];
 const spoken = exported.story.filter(l => l.spoken), voiced = [...spoken, ...exported.coach];
 
 describe('exporter of the voice pipeline', () => {
@@ -211,7 +211,7 @@ describe('voice player', () => {
   it('finds the line that is spoken next', () => {
     const scene = beats.find(b => b.t === 'scene' && b.lines.filter(l => l.who !== 'hero').length > 1) as Extract<Beat, { t: 'scene' }>, first = following(scene, null)!;
     expect(first.who).not.toBe('hero'); const next = following(scene, first); expect(next && scene.lines.indexOf(next)).toBeGreaterThan(scene.lines.indexOf(first)); expect(following(scene, scene.lines.at(-1)!)).toBeNull(); expect(following(null, null)).toBeNull();
-    const task = beats.find(b => b.t === 'task') as Extract<Beat, { t: 'task' }>, said = task.steps.flatMap(s => [s.say, s.after]).filter(Boolean); expect(following(task, null)).toBe(said.find(l => l!.who !== 'hero'));
+    const task = beats.find(b => b.t === 'task' && /* at the belt only the hero talks, and the hero has no voice */ b.steps.some(s => [s.say, s.after].some(l => l && l.who !== 'hero'))) as Extract<Beat, { t: 'task' }>, said = task.steps.flatMap(s => [s.say, s.after]).filter(Boolean); expect(following(task, null)).toBe(said.find(l => l!.who !== 'hero'));
   });
 });
 

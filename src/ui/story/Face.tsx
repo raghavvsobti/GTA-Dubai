@@ -23,6 +23,9 @@ export const CAST: Record<Exclude<Who, 'hero' | 'system'>, Person> = {
   family: { look: L({ body: 'b', skin: 3, hair: 4, hairColour: 3, outfit: 3, colour: 3 }), back: '#e7d3b0', drape: '#d39a2d', rings: true },
   flatmate: { look: L({ skin: 1, hair: 2, outfit: 1, colour: 1 }), back: '#a9c9dc' },
   guide: { look: L({ skin: 2, hair: 0, beard: 2, outfit: 2, colour: 5 }), back: '#e0b070' },
+  rival: { look: L({ body: 'b', skin: 2, hair: 3, outfit: 4, colour: 3 }), back: '#f0a35e', rings: true },
+  elder: { look: L({ skin: 3, hair: 0, hairColour: 3, beard: 2, outfit: 2, colour: 0 }), back: '#cfc09a', brow: '#c3c8c8' },
+  auntie: { look: L({ body: 'b', skin: 2, hair: 4, hairColour: 3, outfit: 3, colour: 3 }), back: '#c7a9bd', rings: true },
 };
 /** The colour behind a person, also for the name in a chat list. */
 export const backOf = (who: Who) => who === 'hero' ? '#f3d59b' : who === 'system' ? '#0b2a33' : CAST[who].back;

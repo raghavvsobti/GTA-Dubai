@@ -26,6 +26,8 @@ export function leavesMap(has: (key: string) => boolean, x: number, y: number, h
 
 /** The look ahead starts rolling: the car is on its way on Sheikh Zayed Road, under the limit, in a gear that fits. A pedal is needed to keep the speed, so the first seconds have a use for it. */
 export const ROLL = 24;
+/** It rolls in the middle of the road, not in the lane that leaves at the next exit. */
+export const midLane = (w: { edges: { get(id: number): { lf: number; lb: number } | undefined } }, s: { edge: number; dir: number }) => { const e = w.edges.get(s.edge); return e ? (s.dir === 1 ? e.lf : e.lb) >> 1 : 99; };
 export function roll(car: { vx: number; gear: number; spec: { gears: number[]; ev?: boolean } }, v = ROLL) { car.vx = v; car.gear = car.spec.ev ? 1 : Math.max(1, car.spec.gears.length - 1); }
 
 /** Where a drive to a goal begins: where the player is, or else the first known place that lies far enough away for a drive. */

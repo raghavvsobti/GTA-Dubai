@@ -13,7 +13,7 @@ export interface Def {
   id: string; name: T3; /** one line that makes you want it */ hook: T3; /** what to do, five words or so */ rule: T3; bonus: T3;
   /** where its marker stands in the open city, and where it is */ at: Place & { place: T3 };
   /** its sign in the street, when it plays far from any road */ sign?: { x: number; y: number };
-  car: string; colour?: string; hour: number; weather?: Weather; /** no other cars around */ empty?: boolean; mins: number;
+  car: string; colour?: string; /** cars that it lends on the way: they are loaded before it starts */ lends?: readonly (readonly [car: string, colour: string])[]; hour: number; weather?: Weather; /** no other cars around */ empty?: boolean; mins: number;
   /** AED for three stars, the first time */ pay: number; item: { id: string; name: T3 };
   play(r: Run): Play;
 }

@@ -1,3 +1,4 @@
+import { paintNo as hash } from '../core/paintNo';
 import * as THREE from 'three';
 import { MODELS, pickModel, type Model } from '../core/models';
 import { Under } from './under';
@@ -16,7 +17,6 @@ const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0
 const nearest = (p: { d: number }, q: { d: number }) => p.d - q.d;
 /** What the lamps, wheels and dents of car i show. */
 function row(t: Rows, i: number, bits: number, night: number, odo: number, dent: number) { const d = t.t.image.data as Float32Array, o = i * 4; d[o] = bits; d[o + 1] = night; d[o + 2] = odo; d[o + 3] = dent; t.mark(Math.floor(i / W)); }
-const hash = (n: number) => { let h = Math.imul(n ^ 0x5bd1e995, 0x85ebca6b); h = Math.imul(h ^ h >>> 13, 0xc2b2ae35); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
 const choose = (w: number[], u: number) => { let s = 0; for (let i = 0; i < w.length; i++) s += w[i]; s *= u; for (let i = 0; i < w.length; i++) if ((s -= w[i]) < 0) return i; return w.length - 1; };
 /** Numbers of a shape in the batch: near, mid, far, glass. */
 type Shape = [near: number, mid: number, far: number, glass: number];
@@ -53,7 +53,7 @@ export class Fleet {
   load() { if (this.ready) return this.whole; const later = new Promise<void>(f => { if (this.after) f(); else this.rest = f; }); return this.whole = this.fill(later); }
   private async fill(later: Promise<void>) {
     const byName = new Map<string, THREE.Mesh>(), get = async (name: string) => { const f = await loadModelFile(name).catch(e => { console.warn(`[models] ${name}.glb is missing`, e); return null; }); f?.scene.traverse(o => { if ((o as THREE.Mesh).geometry) byName.set(o.name, o as THREE.Mesh); }); };
-    await get('traffic_cars'); this.build(byName); await later; await get('traffic_heavy'); const pick = this.build(byName); forgetModelFile('traffic_heavy'); if (pick) void this.loadClose(pick, byName);
+    await get('traffic_cars'); this.build(byName); await later; await get('traffic_heavy'); await get('police'); const pick = this.build(byName); forgetModelFile('traffic_heavy'); forgetModelFile('police'); if (pick) void this.loadClose(pick, byName);
   }
   /** The two batches, made again when more shapes are here. The materials stay, so no shader is built twice. */
   private build(byName: Map<string, THREE.Mesh>) {
@@ -69,7 +69,7 @@ export class Fleet {
   private mats: [THREE.Material, THREE.Material] | null = null;
   /** Fetches the full bodies when the road is already up. Until then, and without the file, the lighter ones stay. */
   private async loadClose(pick: (name: string) => THREE.BufferGeometry | null, byName: Map<string, THREE.Mesh>) {
-    const c = CLOSE[this.s.tier.name]; if (!c) return; const f = await loadModelFile('traffic_close').catch(() => null); forgetModelFile('traffic_close'); if (!f) return; f.scene.traverse(o => { if ((o as THREE.Mesh).geometry) byName.set(o.name, o as THREE.Mesh); });
+    const c = CLOSE[this.s.tier.name]; if (!c) return; const f = await loadModelFile('traffic_close').catch(() => null); forgetModelFile('traffic_close'); if (!f) return; const fast = await loadModelFile('police_close').catch(() => null); forgetModelFile('police_close'); for (const q of [f, fast]) q?.scene.traverse(o => { if ((o as THREE.Mesh).geometry) byName.set(o.name, o as THREE.Mesh); });
     const a: THREE.BufferGeometry[] = [], b: THREE.BufferGeometry[] = [], at = new Map<string, [number, number]>(); for (const id of this.shape.keys()) { const g = pick(`${id}_close`), p = pick(`${id}_pane`); if (g && p) at.set(id, [a.push(g) - 1, b.push(p) - 1]); } if (!a.length) return;
     const [reach, moving, parked] = c, n = moving + parked, t = new THREE.DataTexture(new Float32Array(W * 4), W, 1, THREE.RGBAFormat, THREE.FloatType); for (let i = moving; i < n; i++) t.image.data![i * 4] = -1; t.needsUpdate = true; const state = new Rows(t);
     const body = batch(a, fleetMaterial(t), n, state), glass = batch(b, fleetGlass(), n); body.castShadow = true; glass.renderOrder = 4; this.group.add(body, glass); this.near = { body, glass, at, state, reach, moving, parked, wasM: 0, wasP: 0 }; this.dirty = true;
@@ -78,6 +78,8 @@ export class Fleet {
   private full(q: Close, i: number, g: [number, number], m: THREE.Matrix4) { q.body.put(i, g[0], m, C); q.glass.put(i, g[1], m, null); }
   private mat(x: number, y: number, z: number, h: number, pitch = 0) { this.s.p(x, y, z, P); return M.compose(P, Q.setFromEuler(E.set(0, h, pitch)), ONE); }
   private paint(model: number, seed: number, general: number): THREE.Color { const p = this.paints.get(model); return p ? p.c[choose(p.w, seed)] : PAINTS[general]; }
+  /** The paint that a car of the street has, #rrggbb. */
+  hex(a: { model: number; id: number; tint?: number; u?: number; rgb?: string }) { if (a.rgb) return a.rgb; const u = a.u ?? hash(a.id); return '#' + this.paint(a.model, u, a.tint ?? choose(SHARE, u)).getHexString(); }
   private of(kind: Kind, model: number | undefined, id: number) { return model !== undefined && model >= 0 ? model : pickModel(kind, id); }
 
   /** The nearest cars first. Its rows are used again for each picture. */

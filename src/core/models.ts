@@ -2,9 +2,10 @@
 import type { Kind } from './traffic';
 import cars from '../../data/vehicles.json';
 import heavy from '../../data/vehicles_heavy.json';
+import police from '../../data/vehicles_police.json';
 
 export interface Model { id: string; kind: Kind; /** metres, without mirrors */ len: number; wid: number; h: number; /** weight inside its kind */ share: number; /** road classes it uses, 0 motorway .. 7 */ roads?: [min: number, max: number]; /** metres from the front bumper to the hinge of a vehicle that bends */ hinge?: number; ban?: string; make: string; model: string; neutral: string }
-export const MODELS = [...cars.models, ...heavy.models] as unknown as Model[];
+export const MODELS = [...cars.models, ...heavy.models, ...police.models] as unknown as Model[];
 /** One switch: false shows invented names everywhere, for the day the game gets sold. */
 export const REAL_NAMES: boolean = cars.realNames;
 export const nameOf = (m: { make: string; model: string; neutral: string }) => REAL_NAMES ? `${m.make} ${m.model}` : m.neutral;

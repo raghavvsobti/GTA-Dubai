@@ -7,6 +7,7 @@ const clamp = (v: number, a: number, b: number) => v < a ? a : v > b ? b : v, tu
 export class FootCamera {
   /** where it looks, radians counter-clockwise from east, and how far down */ yaw = 0; pitch = .16; private yawT = 0; private pitchT = .16; private zoom = 1; private cut = 1; private x = 0; private y = 0; private z = NaN; private px = 0; private py = 0; private pz = 0; private rest = 9; near = false; private distNow = 3.2; private hand = 1; private sideNow = .34;
   constructor(private s: Scene3) {}
+  private kick = 0; private kickT = 0; /** a small push of the view when a blow lands */ bump(v: number) { this.kick = Math.min(1.4, this.kick + v); this.kickT = 0; }
   /** Behind the person at once. */
   reset(h: number) { this.yaw = this.yawT = h; this.pitch = this.pitchT = .16; this.cut = 1; this.z = NaN; this.rest = 9; }
   orbit(dx: number, dy: number, zoom = 0) { this.yawT -= dx * .0062; this.pitchT = clamp(this.pitchT + dy * .0042, -.62, 1.15); this.zoom = clamp(this.zoom * Math.pow(.9, zoom), .45, 2.2); if (dx || dy) this.rest = 0; }
@@ -24,7 +25,7 @@ export class FootCamera {
     const beam = (q: P3, m: number) => { const L = Math.hypot(q.x - hx, q.y - hy, q.z - hz), n = Math.max(2, Math.ceil(L / .12)); for (let i = 1; i <= n; i++) { const u = i / n; if (solid(hx + (q.x - hx) * u, hy + (q.y - hy) * u, hz + (q.z - hz) * u, Math.min(m, .06 + u * L * .3))) return Math.max(0, (i - 1) / n); } return 1; };
     /* Over the shoulder that has more room. */ let s0 = beam(end(this.hand * wide), .28); if (s0 < .85) { const o = beam(end(-this.hand * wide), .28); if (o > s0 + .15) { this.hand = -this.hand; s0 = o; } } this.sideNow += (this.hand * wide - this.sideNow) * k(4); const q = end(this.sideNow), L = Math.hypot(q.x - hx, q.y - hy, q.z - hz);
     this.cut += (s0 - this.cut) * k(s0 < this.cut ? 14 : 2.2); this.cut = Math.min(this.cut, beam(q, .15)); const u = Math.max(.06, this.cut);
-    this.s.p(hx + (q.x - hx) * u, hy + (q.y - hy) * u, hz + (q.z - hz) * u, c.position); c.up.set(0, 1, 0); c.lookAt(c.position.x + Math.cos(a) * cp, c.position.y - sp - .02, c.position.z - Math.sin(a) * cp);
+    this.s.p(hx + (q.x - hx) * u, hy + (q.y - hy) * u, hz + (q.z - hz) * u, c.position); if (this.kick > .01) { /* ahead and down, then back: no trembling */ this.kickT += dt; const q = this.kick * Math.sin(Math.min(1, this.kickT / .16) * Math.PI) * .055; c.position.x += Math.cos(a) * q; c.position.z -= Math.sin(a) * q; c.position.y -= q * .45; if (this.kickT > .16) this.kick = 0; } c.up.set(0, 1, 0); c.lookAt(c.position.x + Math.cos(a) * cp, c.position.y - sp - .02, c.position.z - Math.sin(a) * cp);
     if (c.view) c.clearViewOffset(); const fov = (tall ? 62 : 52) + Math.max(0, p.v - 1.6) * 1.4; if (Math.abs(c.fov - fov) > .05) { c.fov += (fov - c.fov) * (this.rest > 8.9 ? 1 : k(5)); c.updateProjectionMatrix(); }
     /* too near: the figure would fill the picture from inside */ return u * L > .7;
   }

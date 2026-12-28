@@ -44,7 +44,9 @@
 - Computer cars do not crash into each other and do not park.
 - Fault in a crash is an estimate. The game clears you when you stood still, held your lane, or got hit from behind. The police decide with more facts.
 - The test driver makes mistakes. See `TESTING.md`.
-- Explore mode: people on foot step aside when they have the time. A person who is hit falls by physics, sits up and walks off. Nobody bleeds or dies, no ambulance comes, and there is no police chase. Awards for groups of places are not given in Explore mode, they come with the next place seen in a mode with rules.
+- Gangster mode: motorbikes, delivery bikes and bicycles stay with their riders. No showroom sells a car there. Offers have no button on a controller. People who are down disappear after about a minute.
+- Police chases are fiction, not the work of a real authority.
+- Explore mode: people on foot step aside when they have the time. A person who is hit falls by physics, sits up and walks off. Nobody bleeds or dies and no ambulance comes. Awards for groups of places are not given in Explore mode, they come with the next place seen in a mode with rules.
 - Photo spots: the game checks five points over the middle of the place, from near the ground to the top. One of them has to be inside the frame with no house on the line to it. Trees, cars, signs and bridges are not checked, so a palm in front does not stop the photo. The pictures are kept on one device and do not travel with the account, only the list of places does.
 - Parcel shift and the small stops in the story: there is one shift, in Business Bay. A door has no marker in the 3D street, the route line and the goal line lead to it. Standing at a door is not checked against parking rules. None of this has been played in a browser yet, only in the simulation without pictures.
 - Bad connection in the story: a room file that hangs counts as failed after 12 s without a byte. The people of the story (one file for all of them) have no such limit, and a hanging request is not cancelled, only left behind.

@@ -1,5 +1,5 @@
 import { Store } from '../../core/store';
-import type { Beat, Licence, Line, Look, Script, Step, StoryApi, StoryState, StoryView, TestScore, Who } from './types';
+import type { Beat, Licence, Line, Look, Script, Step, StoryApi, StoryState, StoryView, TestScore, When, Who } from './types';
 
 /** What the story needs from the game. */
 export interface Host {
@@ -20,15 +20,26 @@ export const GAP = .6;
 /** Seconds a ride lasts: its lines in a row, then the car stops. Never longer than RIDE. */
 export const RIDE = 25, rideTime = (lines: Line[]) => Math.min(RIDE, lines.reduce((a, l) => a + GAP + heard(l), GAP + 1));
 /** The look ahead that opens the story: seconds until the cut to the airport, seconds of road before the first word, and seconds between two lines. */
-export const AHEAD = 85, QUIET = 10, PAUSE = 9;
+export const AHEAD = 55, QUIET = 7, PAUSE = 6;
+/** Where a save goes on after the late part. */
+const BACK = '@back';
 const order: Licence[] = ['none', 'learner', 'full'];
 
-const fits = (b: Beat, choices: Record<string, string>) => !b.when || b.when.is.includes(choices[b.when.choice]);
+/** Do the answers of the player lead here? */
+export const meets = (w: When | undefined, c: Record<string, string>): boolean => !w || !!w.or && meets(w.or, c) || w.is.includes(c[w.choice]) && meets(w.and, c);
+/** The part as this player meets it: lines and people that belong to another answer are gone. The same object for the same answers. */
+const told = new WeakMap<Beat, Map<string, Beat>>();
+export function tell(b: Beat, c: Record<string, string>): Beat {
+  const lines = 'lines' in b && b.lines?.some(l => l.when), cast = 'cast' in b && b.cast.some(m => m.when); if (!lines && !cast) return b; const k = JSON.stringify(c), m = told.get(b) ?? told.set(b, new Map()).get(b)!;
+  if (!m.has(k)) m.set(k, { ...b, ...(lines ? { lines: b.lines!.filter(l => meets(l.when, c)) } : {}), ...(cast ? { cast: b.cast.filter(q => meets(q.when, c)) } : {}) } as Beat); return m.get(k)!;
+}
+const at = (L: Beat[], b: Beat) => L.findIndex(q => q.id === b.id);
+const fits = (b: Beat, choices: Record<string, string>) => meets(b.when, choices);
 /** The part after b: the first one behind b that is on the way of the player and not done. In a save from an older order of the script, parts that moved in front of b are still open: they come first, and parts that are done do not come twice. */
 function follows(L: Beat[], b: Beat, s: StoryState): Beat | null {
-  const i = L.indexOf(b); let k = i - 1; while (k >= 0 && !s.done[L[k].id]) k--; if (k < 0) k = i;
+  const i = at(L, b); let k = i - 1; while (k >= 0 && !s.done[L[k].id]) k--; if (k < 0) k = i;
   // A paid shift that came into the script behind the back of a save does not send the player back to it.
-  return L.slice(Math.min(k, i) + 1).find(q => q !== b && !s.done[q.id] && fits(q, s.choices) && !(q.t === 'yard' && q.job && L.slice(L.indexOf(q) + 1).some(z => s.done[z.id]))) ?? null;
+  return L.slice(Math.min(k, i) + 1).find(q => q.id !== b.id && !s.done[q.id] && fits(q, s.choices) && !(q.t === 'yard' && q.job && L.slice(L.indexOf(q) + 1).some(z => s.done[z.id]))) ?? null;
 }
 
 /** Walks the player through the script. It knows no 3D and no DOM, so tests play the whole story in a moment. */
@@ -40,9 +51,9 @@ export class Story implements StoryApi {
   constructor(readonly script: Script, private host: Host) { this.view = new Store<StoryView>(this.make()); }
 
   get state() { return this.host.load(); }
-  get beat(): Beat | null { if (this.trip) return this.trip.beats[this.trip.i]; const s = this.state; return s ? this.find(s.beat) : null; }
+  get beat(): Beat | null { if (this.trip) return this.trip.beats[this.trip.i]; const s = this.state, b = s && this.find(s.beat); return b ? tell(b, s.choices) : null; }
   /** A save from an older script waits at a beat that left it: the story goes on at the part that took its place. */
-  private find(id: string): Beat | null { const L = this.script.beats; for (let k = id, n = 0; k && n < 99; k = this.script.moved?.[k] ?? '', n++) { const b = L.find(q => q.id === k); if (b) return b; } return null; }
+  private find(id: string): Beat | null { const L = this.script.beats, late = this.script.late?.beat; if (late && id === late.id) return late; for (let k = id, n = 0; k && n < 99; k = this.script.moved?.[k] ?? '', n++) { const b = L.find(q => q.id === k); if (b) return b; } return null; }
   get licence(): Licence { return this.state?.licence ?? 'full'; }
   /** The next part follows without a stop at the menu: every part does, as long as one waits. */
   get flows() { return !!this.beat; }
@@ -50,12 +61,19 @@ export class Story implements StoryApi {
   refresh() { this.heal(); this.view.set(this.make()); }
   /** Writes the new place of an old save, with the documents of the parts that lie behind it. */
   private heal() {
-    const s = this.state; if (!s || !s.beat || this.script.beats.some(b => b.id === s.beat)) return; const b = this.find(s.beat); if (!b) return;
+    this.place(); const s = this.state, late = this.script.late; if (!s || !late || !s.beat || s.done[late.need] || s.beat === late.beat.id) return;
+    // The save stands behind a part that everything later speaks of: that part comes first, short, and the save keeps its place.
+    const L = this.script.beats, i = L.findIndex(b => b.id === s.beat), now = new Date().toISOString(), new_ = late.fresh.filter(id => !s.done[id] && L.slice(0, i).some(b => b.id === id)); if (!new_.length) return; const done = { ...s.done }, choices = { ...s.choices };
+    for (const id of new_) { done[id] = now; if (late.choices[id]) choices[id] ??= late.choices[id]; } if (i <= L.findIndex(b => b.id === late.need)) { this.host.save({ ...s, done, choices }); return; }
+    this.host.save({ ...s, beat: late.beat.id, done, choices: { ...choices, [BACK]: s.beat } });
+  }
+  private place() {
+    const s = this.state; if (!s || !s.beat || s.beat === this.script.late?.beat.id || this.script.beats.some(b => b.id === s.beat)) return; const b = this.find(s.beat); if (!b) return;
     const L = this.script.beats, had = L.slice(0, L.indexOf(b)).reduce<Licence>((a, q) => q.gives === 'licence' ? 'full' : q.gives === 'learner' && a === 'none' ? 'learner' : a, 'none');
     this.host.save({ ...s, beat: b.id, licence: order.indexOf(had) > order.indexOf(s.licence) ? had : s.licence });
   }
   private make(): StoryView {
-    const state = this.state, beat = this.beat, L = this.trip?.beats ?? this.script.beats, i = beat ? L.indexOf(beat) : L.length, driving = this.side.i >= 0, lines = talk(beat);
+    const state = this.state, beat = this.beat, L = this.trip?.beats ?? this.script.beats, i = beat ? at(L, beat) < 0 ? L.findIndex(b => b.id === state?.choices[BACK]) : at(L, beat) : L.length, driving = this.side.i >= 0, lines = talk(beat);
     const call: StoryView['call'] = driving ? { from: lines[this.side.i].who, ringing: false, line: lines[this.side.i] } : beat?.t === 'call' && (this.ringing || this.at >= 0) ? { from: beat.from, ringing: this.ringing, line: lines[this.at] ?? null } : null;
     return { state, beat, chapter: beat ? this.script.chapters.find(c => c.id === beat.chapter) ?? null : null, progress: L.length ? i / L.length : 1, line: this.at, acted: this.acted, visit: this.trip?.id ?? '', failed: this.failed, call, won: this.won };
   }
@@ -74,7 +92,7 @@ export class Story implements StoryApi {
   act(id: string) { const k = this.step()?.id; if (k && id !== k && id.startsWith(k + '-')) { this.host.act?.(id); return; } if (this.step()?.id !== id || this.acted) return; this.acted = true; this.host.act?.(id); this.refresh(); }
 
   async play() {
-    const b = this.beat; if (!b) return this.host.show('menu', null); this.reset(); const after = this.after(b); if (after) this.host.prepare?.(after);
+    const b = this.beat; if (!b) return this.host.show('menu', null); this.reset(); const next = this.after(b), after = next && this.state ? tell(next, this.state.choices) : next; if (after) this.host.prepare?.(after);
     if (b.t === 'drive' || b.t === 'ride' || b.t === 'yard') { this.refresh(); return this.host.drive(b); }
     if (b.t === 'call') this.ringing = true; else if (b.t === 'scene' || b.t === 'chat' || b.t === 'task') this.at = 0;
     if (b.t === 'chat' || b.t === 'choice') this.read(b.id);
@@ -92,7 +110,8 @@ export class Story implements StoryApi {
   skipScene() { if (this.beat?.t === 'scene' || this.beat?.t === 'task') this.finish(); }
   skipTalk() { const t = this.beat?.t; if (t === 'scene' || t === 'task' || t === 'call' || t === 'chat' || t === 'card') this.finish(); }
   /** The part that follows b on the way the player chose. */
-  private after(b: Beat): Beat | null { if (this.trip) { const t = this.trip; return t.beats.slice(t.beats.indexOf(b) + 1).find(q => fits(q, t.choices)) ?? null; } const s = this.state; return s ? follows(this.script.beats, b, s) : null; }
+  private after(b: Beat): Beat | null { if (this.trip) { const t = this.trip; return t.beats.slice(t.beats.indexOf(b) + 1).find(q => fits(q, t.choices)) ?? null; } const s = this.state; return s ? this.then(b, s) : null; }
+  private then(b: Beat, s: StoryState) { return b.id === this.script.late?.beat.id ? this.find(s.choices[BACK] ?? '') : follows(this.script.beats, b, s); }
   /** The person calls again, nothing is lost. */
   hangUp() { if (this.beat?.t !== 'call') return; this.reset(); this.refresh(); void this.host.show('menu', null); }
   choose(id: string) {
@@ -135,7 +154,7 @@ export class Story implements StoryApi {
 
   /** Ends the waiting beat, pays, hands over documents and moves on. A look ahead leaves no mark in done: it is not the past of the hero. */
   private finish(flow = true, shift = 0) {
-    const b = this.beat; if (!b) return; if (this.trip) return this.along(this.trip, flow); const s = this.state!, n = follows(this.script.beats, b, s), licence: Licence = b.gives === 'licence' ? 'full' : b.gives === 'learner' ? 'learner' : s.licence;
+    const b = this.beat; if (!b) return; if (this.trip) return this.along(this.trip, flow); const s = this.state!, n = this.then(b, s), licence: Licence = b.gives === 'licence' ? 'full' : b.gives === 'learner' ? 'learner' : s.licence;
     const paid = (b.money ?? 0) + shift + (b.t === 'choice' ? b.options.find(o => o.id === s.choices[b.id])?.money ?? 0 : 0); this.won = { beat: b.id, money: paid, ...(b.gives ? { gives: b.gives } : {}), opens: b.opens ?? null };
     this.reset(); this.rewind(); this.host.save({ ...s, beat: n?.id ?? '', licence, done: b.t === 'drive' && b.ahead ? s.done : { ...s.done, [b.id]: new Date().toISOString() }, unread: n && (n.t === 'chat' || n.t === 'choice') ? [...s.unread, n.id] : s.unread }, { money: (b.money ?? 0) + shift || b.money, ...(shift ? { shift } : {}), car: b.gives === 'car', ...(b.month ? { month: b.month === true ? b.id : b.month } : {}), ...(n ? {} : { end: true }) }); this.refresh(); this.onward(n, flow);
   }
@@ -149,4 +168,4 @@ export class Story implements StoryApi {
 export const heard = (l: Line) => Math.max(3, Math.min(8, 1.2 + Math.max(...Object.values(l.text).map(t => t.length)) * .055));
 /** Seconds a line stays on show during a drive: enough to read it twice. */
 export const reading = (l: Line) => Math.max(4, Math.min(11, 1.8 + Math.max(...Object.values(l.text).map(t => t.length)) * .075));
-export const isWho = (w: string): w is Who => ['hero', 'friend', 'hr', 'agent', 'instructor', 'examiner', 'clerk', 'driver', 'family', 'flatmate', 'guide', 'system'].includes(w);
+export const isWho = (w: string): w is Who => ['hero', 'friend', 'hr', 'agent', 'instructor', 'examiner', 'clerk', 'driver', 'family', 'flatmate', 'guide', 'rival', 'elder', 'auntie', 'system'].includes(w);

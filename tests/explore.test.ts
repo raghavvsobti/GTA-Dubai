@@ -7,12 +7,13 @@ import { Drive, type DriveEvent } from '../src/game/drive';
 import { GROUND, groundOf } from '../src/core/ground';
 import { SPECS } from '../src/core/vehicle';
 import { duneAt } from '../src/core/dunes';
-import { DESERT, EXPLORE, heard, leavesMap, mapOnly, mayStart, ROLL, roll } from '../src/game/explore';
+import { DESERT, EXPLORE, heard, leavesMap, mapOnly, mayStart, ROLL, midLane, roll } from '../src/game/explore';
 import type { Mode, Profile } from '../src/game/api';
 import { newProfile } from '../src/game/save';
 import { seenKey, SightBook, type Sight } from '../src/game/sights';
 import { AWARDS } from '../src/game/sightsText';
-import { STORY_MISSIONS } from '../src/game/story/missions';
+import { P } from '../src/game/content';
+import { SP, STORY_MISSIONS } from '../src/game/story/missions';
 import { Store } from '../src/core/store';
 import { loadGraph, loadTile } from './util';
 
@@ -28,9 +29,9 @@ describe('Explore mode', () => {
   test('the look ahead starts rolling on Sheikh Zayed Road, under the limit, and a foot on the pedal keeps the speed', async () => {
     const m = STORY_MISSIONS.find(q => q.id === 's-one-year')!, g = await loadGraph(), joints = tapers(g), man = JSON.parse(readFileSync('public/world/manifest.json', 'utf8')), have = new Set<string>(man.tiles);
     const a = g.snap(m.from.x, m.from.y)!, b = g.snap(m.to.x, m.to.y)!, r = g.route(g.leaving(a, b), b)!;
-    const run = async (throttle: number) => {
+    const start = g.leaving(a, b), run = async (throttle: number) => {
       const w = new World(), near = async (x: number, y: number) => { for (let i = Math.floor((x - 700) / 1000); i <= Math.floor((x + 700) / 1000); i++) for (let j = Math.floor((y - 700) / 1000); j <= Math.floor((y + 700) / 1000); j++) { const k = `${i}_${j}`; if (have.has(k) && !w.tiles.has(k)) w.add(await loadTile(k, joints)); } };
-      await near(a.x, a.y); const d = new Drive({ world: w, graph: g, car: 'sunny', mode: 'mission', mission: m, route: r, dest: { x: b.x, y: b.y }, density: 'empty', maxTraffic: 0, seed: 3 }); expect(d.placeAt(g.leaving(a, b))).toBe(true); roll(d.car); d.fill();
+      await near(a.x, a.y); const d = new Drive({ world: w, graph: g, car: 'sunny', mode: 'mission', mission: m, route: r, dest: { x: b.x, y: b.y }, density: 'empty', maxTraffic: 0, seed: 3 }); expect(d.placeAt(start, midLane(w, start))).toBe(true); roll(d.car); d.fill();
       const limit = d.pos!.edge.speed, at: number[] = []; let hits = 0; for (let n = 1; n <= 600; n++) { d.step(1 / 30, { steer: 0, throttle, brake: 0, handbrake: false }, { wet: 0, night: false }); if (n % 150 === 0) { at.push(d.car.vx); await near(d.car.x, d.car.y); } hits += d.events.filter(e => e.t === 'impact').length; d.events.length = 0; }
       return { limit, at, hits, on: !!d.pos };
     };
@@ -43,8 +44,8 @@ describe('Explore mode', () => {
   }, 180000);
 
   test('a run with speeding, a red light and a crash changes no score, fine, XP, money, skill or history, and the map is saved', async () => {
-    // A real drive on the signals lesson of the story, foot down all the way: the autopilot only steers.
-    const m = STORY_MISSIONS.find(q => q.id === 's-lesson-signals')!, g = await loadGraph(), joints = tapers(g), man = JSON.parse(readFileSync('public/world/manifest.json', 'utf8')), have = new Set<string>(man.tiles), w = new World();
+    // A real drive on the way of the signals lesson that the story had until 0.6.0, the same two places, foot down all the way: the autopilot only steers.
+    const m = { from: SP.sabah, to: P.mankhool }, g = await loadGraph(), joints = tapers(g), man = JSON.parse(readFileSync('public/world/manifest.json', 'utf8')), have = new Set<string>(man.tiles), w = new World();
     const a = g.snap(m.from.x, m.from.y)!, b = g.snap(m.to.x, m.to.y)!, r = g.route(g.leaving(a, b), b)!;
     const near = async (x: number, y: number) => { for (let i = Math.floor((x - 700) / 1000); i <= Math.floor((x + 700) / 1000); i++) for (let j = Math.floor((y - 700) / 1000); j <= Math.floor((y + 700) / 1000); j++) { const k = `${i}_${j}`; if (have.has(k) && !w.tiles.has(k)) w.add(await loadTile(k, joints)); } };
     await near(a.x, a.y); const d = new Drive({ world: w, graph: g, car: 'sahra', mode: 'explore', mission: null, route: r, dest: { x: b.x, y: b.y }, density: 'empty', maxTraffic: 0, seed: 3 }); expect(d.placeAt(g.leaving(a, b))).toBe(true); d.fill();

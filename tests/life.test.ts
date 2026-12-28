@@ -4,7 +4,7 @@ import { ASSESSMENTS, HAZARDS, JOURNEYS, levelFor, rewardFor } from '../src/game
 import { STORY_MISSIONS } from '../src/game/story/missions';
 import { depositFor, FOR_SALE, homeOf, homes, housed, lived, mayGo, mayMove, migrate, missionPay, month, moveCost, moveTo, newLife, nextMonth, outings, payMonth, RENTS, settled, wentOut } from '../src/game/life';
 import { newProfile, readProfile } from '../src/game/save';
-import { newStory } from '../src/game/story/engine';
+import { meets, newStory } from '../src/game/story/engine';
 import { SCRIPT } from '../src/game/story/script';
 import { LOOK } from '../src/game/story/types';
 
@@ -67,7 +67,7 @@ function climb(gap = 1, studio = 0) {
   const move = () => { const next = RENTS.filter(h => h.step === step() + 1).sort((a, b) => a.rent - b.rent)[0]; if (next && step() < 4 && !moveCost(p, next.id).short) p = moveTo(p, next.id) ?? p; };
   const look = () => { move(); const s = step(); if (s > 1) at[s] ??= n; };
   for (const b of SCRIPT.beats) {
-    if (b.when && !b.when.is.includes(p.story!.choices[b.when.choice])) continue; let s = { ...p.story!, done: { ...p.story!.done, [b.id]: 'x' }, licence: b.gives === 'licence' ? 'full' as const : p.story!.licence };
+    if (!meets(b.when, p.story!.choices)) continue; let s = { ...p.story!, done: { ...p.story!.done, [b.id]: 'x' }, licence: b.gives === 'licence' ? 'full' as const : p.story!.licence };
     if (b.t === 'drive') { drive(find(b.mission)); if (p.story!.licence === 'full') for (let i = 0; i < gap; i++) own(); }
     const o = b.t === 'choice' ? b.options[b.id === 'first-studio' ? studio : 0] : null; if (o) s = { ...s, choices: { ...s.choices, [b.id]: o.id } }; p = { ...p, story: s, money: p.money + (b.money ?? 0) + (o?.money ?? 0), cars: b.gives === 'car' ? [{ spec: 'x', colour: '', odometer: 0, damage: 0 }] : p.cars }; if (o?.home) p = housed(p, o.home); if (b.month) p = payMonth(p, b.id); if (b.id === 'studio-keys' || at[2] !== undefined) look(); curve.push([b.id, p.money]);
   }
