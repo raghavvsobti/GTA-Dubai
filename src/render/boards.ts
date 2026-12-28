@@ -58,7 +58,7 @@ interface Held { b: Boards; x: number; y: number; mesh: THREE.Mesh; mat: THREE.M
 export class BoardStore {
   private held = new Map<string, Held>(); private font = false; private cv: Ctx | null = null; private none = blank(); readonly stats = { boards: 0, names: 0, bytes: 0, write: 0, send: 0 };
   constructor(private r: THREE.WebGLRenderer, private tier: Tier) {
-    const ok = () => { this.font = true; }; if (typeof document !== 'undefined' && document.fonts) { void document.fonts.load(`600 40px "Readex Pro Variable"`, 'Aأ5').then(ok, ok); setTimeout(ok, 4000); } else ok();
+    const ok = () => { this.font = true; if (typeof document !== 'undefined') { /* the first name of a page takes long: the browser gets its fonts ready */ const c = this.pen(); for (const way of [1, 2]) write(c, { en: 'West Zone', ar: 'سوق', way, x: 0, y: 0, w: 300 }, 48); c.getImageData(0, 0, 8, 8); } }; if (typeof document !== 'undefined' && document.fonts) { void document.fonts.load(`600 40px "Readex Pro Variable"`, 'Aأ5').then(ok, ok); setTimeout(ok, 4000); } else ok();
   }
   private mesh(b: Boards, mat: THREE.Material) {
     const u = unit(), g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', u.attributes.position); g.setAttribute('normal', u.attributes.normal); g.setIndex(u.index); g.instanceCount = b.n; const I = (k: string, a: THREE.TypedArray, n: number, norm = false) => g.setAttribute(k, new THREE.InstancedBufferAttribute(a, n, norm));
@@ -70,14 +70,16 @@ export class BoardStore {
   /** x, y: corner of the tile */
   add(key: string, b: Boards, x: number, y: number) { const names = { value: this.none as THREE.Texture }, has = { value: 0 }, mat = boardMaterial(names, has), mesh = this.mesh(b, mat); this.held.set(key, { b, x, y, mesh, mat, names, has, tex: null, at: 0, data: null }); return mesh; }
   drop(key: string) { const h = this.held.get(key); if (!h) return; this.free(h); h.mesh.geometry.dispose(); h.mat.dispose(); this.held.delete(key); }
+  /** Where a picture takes more than 50 ms anyway, the names take a share of it, so they do not come minutes late. */ private last = 0;
+  private pen() { return this.cv ??= Object.assign(document.createElement('canvas'), { width: 1204, height: 64 }).getContext('2d', { willReadFrequently: true })!; }
   private free(h: Held) { h.tex?.dispose(); if (h.tex) this.stats.bytes -= h.b.H * ATLAS_W * 4 / 3; h.tex = null; h.data = null; h.at = 0; h.has.value = 0; h.names.value = this.none; }
   /** No tile near this place waits for its names. */
   idle(x: number, y: number, r = NEAR) { for (const h of this.held.values()) if (!h.tex && h.b.names.length && Math.hypot(Math.max(h.x - x, 0, x - h.x - 1000), Math.max(h.y - y, 0, y - h.y - 1000)) < Math.min(r, NEAR)) return false; return true; }
   /** Once a picture, with the place of the camera. Writes a few names of the nearest tile that still has none. */
   update(x: number, y: number) {
     let next: Held | null = null, far = NEAR; for (const h of this.held.values()) { const d = Math.hypot(Math.max(h.x - x, 0, x - h.x - 1000), Math.max(h.y - y, 0, y - h.y - 1000)); if (d > GONE) { if (h.data || h.tex) this.free(h); } else if (!h.tex && h.b.names.length && d < far) { far = d; next = h; } }
-    if (!next || !this.font) return; const h = next, { b } = h, t0 = performance.now(), c = this.cv ??= Object.assign(document.createElement('canvas'), { width: 1204, height: 64 }).getContext('2d', { willReadFrequently: true })!;
-    h.data ??= new Uint8Array(ATLAS_W * b.H); let n = 0; while (h.at < b.names.length && (n < 1 || performance.now() - t0 < SLICE)) { const q = b.names[h.at++]; write(c, q, b.px); const d = c.getImageData(0, 0, q.w, b.px).data; for (let j = 0; j < b.px; j++) for (let i = 0, o = (q.y + j) * ATLAS_W + q.x, k = j * q.w * 4; i < q.w; i++, k += 4) h.data[o + i] = d[k]; n++; } this.stats.names += n; this.stats.write = Math.max(this.stats.write, performance.now() - t0);
+    const t0 = performance.now(), slice = Math.max(SLICE, Math.min(60, (t0 - this.last - 50) * .3)); this.last = t0; if (!next || !this.font) return; const h = next, { b } = h, c = this.pen();
+    h.data ??= new Uint8Array(ATLAS_W * b.H); let n = 0; while (h.at < b.names.length && (n < 1 || performance.now() - t0 < slice)) { const q = b.names[h.at++]; write(c, q, b.px); const d = c.getImageData(0, 0, q.w, b.px).data; for (let j = 0; j < b.px; j++) for (let i = 0, o = (q.y + j) * ATLAS_W + q.x, k = j * q.w * 4; i < q.w; i++, k += 4) h.data[o + i] = d[k]; n++; } this.stats.names += n; this.stats.write = Math.max(this.stats.write, performance.now() - t0);
     if (h.at < b.names.length) return;
     const t1 = performance.now(), t = new THREE.DataTexture(h.data as Uint8Array<ArrayBuffer>, ATLAS_W, b.H, THREE.RedFormat); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = Math.min(8, this.tier.aniso); t.unpackAlignment = 1; t.needsUpdate = true; this.r.initTexture(t); t.image.data = null as never; h.data = null; h.tex = t; h.names.value = t; h.has.value = 1; this.stats.bytes += b.H * ATLAS_W * 4 / 3; this.stats.send = Math.max(this.stats.send, performance.now() - t1);
   }

@@ -79,5 +79,5 @@ The version values come from `pipeline/config.py`.
 - A shop goes to the nearest wall that looks at a street and has room, in the order of the points along the wall. It never crosses a street. A place farther than 25 m from its point carries a mark in the data.
 - Bars, shops for alcohol, tobacco and vapes, and massage places are left out on purpose.
 - Shops inside a mall stay in the search. They have no board on the street.
-- Overture lists only a part of the shops. In Al Karama 11 % of the fronts at a street carry a real name, in Deira 8 %, in Al Barsha 1 9 %, in Dubai Marina 24 %, in JLT 18 %. All other fronts keep made up signs.
+- Overture lists only a part of the shops. In Al Karama 11 % of the fronts at a street carry a real name, in Deira 8 %, in Al Barsha 1 9 %, in Dubai Marina 23 %, in JLT 17 %. Shops that say in their address that they are in a mall get no board on a street, the search finds them. All other fronts keep made up signs.
 - A point in Overture can be old or some metres off. Nobody checked the shops on the street.

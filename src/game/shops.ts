@@ -11,6 +11,7 @@ const WORDS: Record<string, string> = {
 };
 /** Metres from the player to a shop that the search found, at the moment of the search. Not part of the place, so a saved shop does not keep an old distance. */
 const GAPS = new WeakMap<PlacePoint, number>(); export const gapOf = (p: PlacePoint) => GAPS.get(p);
+/** Kinds of places that are shops too. */ const PLAIN = /^(commercial|retail)$/;
 type Near = { x: number; y: number } | undefined; const gap = (a: { x: number; y: number }, b: Near) => b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
 
 export class Shops {
@@ -30,6 +31,6 @@ export class Shops {
   /** Joins the answers of the map with the shops. A place or district of exactly that name stays first. */
   mix(q: string, places: PlacePoint[], near: Near, limit = 10): PlacePoint[] {
     const k = norm(q), shops = this.find(q, near, limit * 2); if (!shops.length) return places; const same = (a: PlacePoint, b: PlacePoint) => { const m = norm(a.name), n = norm(b.name); return gap(a, b) < (a.kind === 'shop' && b.kind === 'shop' ? 30 : 250) && (m === n || m.startsWith(n) || n.startsWith(m)); }, out: PlacePoint[] = [], add = (p: PlacePoint) => { if (out.length < limit && !out.some(o => same(o, p))) out.push(p); };
-    const first = places.filter(p => p.kind !== 'road' && (norm(p.name) === k || norm(p.ar ?? '') === k || p.kind === 'district' && norm(p.name).startsWith(k))); first.forEach(add); shops.filter(s => s.strong).slice(0, Math.max(3, limit - 2)).forEach(s => add(s.p)); places.forEach(add); shops.forEach(s => add(s.p)); if (near) for (const p of out) if (p.kind === 'shop') GAPS.set(p, gap(p, near)); return out;
+    /* another branch of the same name comes at its distance, not before the near ones */ const branch: PlacePoint[] = []; let first = places.filter(p => p.kind !== 'road' && (norm(p.name) === k || norm(p.ar ?? '') === k || p.kind === 'district' && norm(p.name).startsWith(k))); first = first.filter(p => !(PLAIN.test(p.kind) && shops.some(s => s.strong && norm(s.p.name) === norm(p.name)) && branch.push(p))); first.forEach(add); shops.filter(s => s.strong).slice(0, Math.max(3, limit - 2)).forEach(s => add(s.p)); places.filter(p => !branch.includes(p)).forEach(add); shops.forEach(s => add(s.p)); branch.forEach(add); if (near) for (const p of out) if (p.kind === 'shop') GAPS.set(p, gap(p, near)); return out;
   }
 }

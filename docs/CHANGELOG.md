@@ -4,10 +4,11 @@
 
 **Real shops**
 
-- 20,000 shops carry their real names, in English and Arabic, on the house where they stand in Dubai. A West Zone in Al Barsha or Al Karama is where it is in real life.
+- More than 19,000 shops carry their real names, in English and Arabic, on the house where they stand in Dubai. A West Zone in Al Barsha or Al Karama is where it is in real life.
 - Behind the glass is the room that fits the trade. A supermarket has a long board, papers with offers and trolleys.
 - Hotels, towers and other houses with a name show it over the entrance, high ones also near the top.
 - The search finds shops: "West Zone" lists the branches, the nearest first, and "Show the way" leads to the door. "Coffee", "pharmacy" or "supermarket" work too, also in Arabic and Hindi.
+- Most coffee runs begin at the door of a real cafe, and the game says its name.
 - Signs stay made up where the map data knows no shop.
 
 **Explore Dubai**

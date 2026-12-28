@@ -34,6 +34,7 @@ const NAMED = new Set(['hotel', 'shopping_mall', 'mall', 'museum', 'park', 'hosp
 
 export interface Source {
   graph: RoadGraph; main: Uint8Array; places: PlaceRow[]; /** name of the district of a point, three languages */ district(x: number, y: number): [string, string, string];
+  /** real cafes with a front on a street, from public/world/shops.json.gz: English and Arabic name, x, y of the door */ cafes?: readonly (readonly [en: string, ar: string, x: number, y: number])[];
   /** painted bays without a car within r of a point, beside a public road */ bays(x: number, y: number, r: number): Bay[];
   /** false where a car would stand inside a house or a landmark */ clear?(x: number, y: number, h: number): boolean;
 }
@@ -72,12 +73,15 @@ export function spotsFor(src: Source, chip: { x: number; y: number }, have: Spot
     if (count('park') >= WANT.park) break; if (!free(b.x, b.y)) continue; if (src.clear && !src.clear(b.x, b.y, b.h)) continue; const s = kerb(g, src.main, b.x, b.y, 25); if (!s || !kerb(g, src.main, +b.x.toFixed(1), +b.y.toFixed(1), 30)) continue;
     const n = road(s); out.push({ id: `park:${Math.round(b.x)},${Math.round(b.y)}`, k: 'park', x: +b.x.toFixed(1), y: +b.y.toFixed(1), h: +b.h.toFixed(3), w: +b.w.toFixed(2), l: +b.l.toFixed(2), at: n, to: [], m: Math.round(Math.max(AREA.way[0], Math.min(AREA.way[1], d(chip, b.x, b.y) * 1.3))) });
   }
-  for (const k of ['fare', 'cup', 'parcel'] as const) for (const { s } of roads) {
+  // The coffee comes from a real cafe: the job begins at the kerb in front of its door. Where the map knows none, any road will do.
+  const cafes: { s: Snap; at?: [string, string, string] }[] = (src.cafes ?? []).filter(c => c[0] && c[0].length < 30 && d(chip, c[2], c[3]) < reach).map(c => ({ c, k: hash(`cafe${c[0]}${c[2]}`) })).sort((a, b) => Math.floor(d(chip, a.c[2], a.c[3]) / (reach / 2)) - Math.floor(d(chip, b.c[2], b.c[3]) / (reach / 2)) || a.k - b.k).flatMap(({ c }) => { const s = kerb(g, src.main, c[2], c[3], 32); return s ? [{ s, at: [c[0], c[1] || c[0], c[0]] as [string, string, string] }] : []; });
+  const from = (k: Kind): { s: Snap; at?: [string, string, string] }[] => k === 'cup' ? [...cafes, ...roads] : roads;
+  for (const k of ['fare', 'cup', 'parcel'] as const) for (const { s, at } of from(k)) {
     if (count(k) >= WANT[k]) break; if (!free(s.x, s.y) || !kerb(g, src.main, Math.round(s.x), Math.round(s.y), 30) || src.clear && !src.clear(Math.round(s.x), Math.round(s.y), head(s))) continue; const id = `${k}:${Math.round(s.x)},${Math.round(s.y)}`, range = k === 'cup' ? AREA.cup : AREA.way;
     let to: Point[] = [], m = 0;
     if (k === 'parcel') { const a = named(s, id, [350, 1000]) ?? street(s, id, [350, 1000]); if (!a) continue; const b = named(a.b, id + 2, [300, 900], NAMED, [a.to[2]]) ?? street(a.b, id + 2, [300, 900]); if (!b) continue; to = [a.to, b.to]; m = a.m + b.m; }
     else { const a = named(s, id, range, k === 'cup' ? CAFE : NAMED) ?? street(s, id, range); if (!a) continue; to = [a.to]; m = a.m; }
-    out.push({ id, k, x: Math.round(s.x), y: Math.round(s.y), h: head(s), at: road(s), to, m });
+    out.push({ id, k, x: Math.round(s.x), y: Math.round(s.y), h: head(s), at: at ?? road(s), ...(at && { shop: 1 as const }), to, m });
   }
   return out;
 }

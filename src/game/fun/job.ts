@@ -8,7 +8,7 @@ export type Point = [x: number, y: number, en: string, ar: string, hi: string];
 export interface Spot {
   id: string; k: Kind; /** where the job begins: the kerb to stop at, or the middle of the bay */ x: number; y: number;
   /** direction of the road, or of the bay, radians */ h: number; /** size of the bay */ w?: number; l?: number;
-  /** the street or district it is in */ at: [en: string, ar: string, hi: string];
+  /** the street or district it is in */ at: [en: string, ar: string, hi: string]; /** `at` is the name of the real cafe in front of which the cup waits */ shop?: 1;
   /** where it goes, in order */ to: Point[]; /** metres of the way, a calm drive takes 1 to 4 minutes */ m: number;
 }
 export const STOP = { /** metres from the point that still count */ near: 18, /** seconds the car stands */ hold: 1.2, /** m/s */ still: .5, bay: 1.5, /** degrees that count as straight in a bay */ straight: 5 };
