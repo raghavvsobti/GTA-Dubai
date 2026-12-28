@@ -2,6 +2,7 @@
 import { type Footing, footingOf, footing, type Foot } from './footing';
 import { Leap, overWhat } from './jump';
 import { SOLID_N } from './solids';
+import { SWIM } from './swim';
 import type { World } from './world';
 
 export const FOOT = {
@@ -26,7 +27,13 @@ export class Person {
   constructor(readonly w: World) { this.ground = footingOf(w); }
 
   /** aiming: the way the body looks, null = where it goes; and the way of the feet beside it */ face: number | null = null; private sway = 0;
-  place(x: number, y: number, z: number, h: number) { this.x = x; this.y = y; this.h = h; this.v = this.turn = 0; this.ground.at(x, y, z, this.foot); this.z = this.foot.z; this.along = null; this.leap.stop(); }
+  /** may go into the water and swim there */ swims = false; /** metres of water over the ground here, 0 = dry */ deep = 0; /** height of the water */ level = 0;
+  /** no ground under the feet */ get swimming() { return this.deep > SWIM.feet && !this.leap.air; }
+  /** Where the feet are in this place: on the ground, or hanging in the water. */
+  private stand(f: Foot): number { if (!f.water || !this.swims) return f.z; const t = this.w.tiles.get(`${Math.floor(this.x / 1000)}_${Math.floor(this.y / 1000)}`); this.level = t?.water?.[0]?.z ?? this.level; return Math.max(f.z, this.level - SWIM.feet); }
+  /** Depth of now, after a step. */
+  private wade() { const f = this.foot; this.deep = f.water && this.swims ? Math.max(0, this.level - this.ground.at(this.x, this.y, this.z, this.f).z) : 0; }
+  place(x: number, y: number, z: number, h: number) { this.x = x; this.y = y; this.h = h; this.v = this.turn = 0; this.ground.at(x, y, z, this.foot); this.z = this.foot.z = this.stand(this.foot); this.along = null; this.leap.stop(); this.wade(); }
   /** May a person stand here? z = height of the feet. */
   free(x: number, y: number, z: number, bodies: readonly Body[] = [], room = 0): boolean {
     const f = this.ground.at(x, y, z, this.f); if (f.water || Math.abs(f.z - z) > .6) return false; return !this.solid(x, y, f.z, FOOT.body + room) && !bodies.some(b => this.touch(b, x, y, f.z, FOOT.body + room));
@@ -51,9 +58,9 @@ export class Person {
   }
   /** One short piece of the way. False when there is no room: nothing has changed then. */
   private go(dx: number, dy: number, bodies: readonly Body[], strict: boolean): boolean {
-    const p = this.p; p.x = this.x + dx; p.y = this.y + dy; this.out(p, this.z, bodies); if (!this.w.tiles.has(`${Math.floor(p.x / 1000)}_${Math.floor(p.y / 1000)}`)) return false; /* the map ends here */ const f = this.ground.at(p.x, p.y, this.z, this.f, FOOT.step); const air = this.leap.air; if (f.water && !this.foot.water || f.z - this.z > FOOT.step || this.z - f.z > (air ? .9 : FOOT.step)) return false; if (air && this.z - f.z > FOOT.step && !this.free(p.x, p.y, f.z)) return false;
+    const p = this.p; p.x = this.x + dx; p.y = this.y + dy; this.out(p, this.z, bodies); if (!this.w.tiles.has(`${Math.floor(p.x / 1000)}_${Math.floor(p.y / 1000)}`)) return false; /* the map ends here */ const f = this.ground.at(p.x, p.y, this.z, this.f, FOOT.step); const air = this.leap.air, wet = f.water && this.swims, sea = wet || this.foot.water && this.swims; if (wet) f.z = this.stand(f); if (f.water && !this.foot.water && !wet || f.z - this.z > FOOT.step || this.z - f.z > (air ? wet ? 9 : .9 : FOOT.step)) return false; if (air && !wet && this.z - f.z > FOOT.step && !this.free(p.x, p.y, f.z)) return false;
     // A bank that is too steep looks like many small steps: the ground a little further on counts too.
-    const l = Math.hypot(p.x - this.x, p.y - this.y); if (l > 1e-5) { const g = this.w.terrain(p.x + (p.x - this.x) / l * LOOK, p.y + (p.y - this.y) / l * LOOK), g0 = this.w.terrain(p.x, p.y); if (this.foot.on === 'ground' && f.on === 'ground' && Math.abs(g - g0) > LOOK) return false; }
+    const l = Math.hypot(p.x - this.x, p.y - this.y); if (l > 1e-5) { const g = this.w.terrain(p.x + (p.x - this.x) / l * LOOK, p.y + (p.y - this.y) / l * LOOK), g0 = this.w.terrain(p.x, p.y); if (!sea && this.foot.on === 'ground' && f.on === 'ground' && Math.abs(g - g0) > LOOK) return false; }
     if (this.solid(p.x, p.y, f.z)) return false; if (strict) for (const b of bodies) if (this.touch(b, p.x, p.y, f.z, FOOT.body - .02)) return false;
     this.x = p.x; this.y = p.y; this.z = f.z; const o = this.foot; this.foot = this.f; this.f = o; return true;
   }
@@ -69,7 +76,7 @@ export class Person {
   }
   /** The world has changed under or around the feet: streets that came later, a car that was put here. Back to the nearest free place. */
   settle(bodies: readonly Body[] = []) {
-    const f = this.ground.at(this.x, this.y, this.z, this.f); if (Math.abs(f.z - this.z) > .001) { this.z = f.z; this.foot.z = f.z; } if (!this.solid(this.x, this.y, this.z)) return;
+    const f = this.ground.at(this.x, this.y, this.z, this.f), g = this.stand(f); if (Math.abs(g - this.z) > .001) { this.z = g; this.foot.z = g; } if (!this.solid(this.x, this.y, this.z)) return;
     for (let r = .3; r < 14; r += r < 2 ? .25 : .6) for (let k = 0, n = Math.ceil(r * 8); k < n; k++) { const a = k / n * Math.PI * 2, x = this.x + Math.cos(a) * r, y = this.y + Math.sin(a) * r; if (this.free(x, y, this.z, bodies)) { this.place(x, y, this.z, this.h); return; } }
   }
   /** Walk, fast walk, jog, run: a light push of the stick is slower, and a run begins as a jog. */
@@ -85,11 +92,11 @@ export class Person {
   /** One step of time. bodies = cars near by, people = the ones on the pavement, who are pushed softly. */
   step(dt: number, wish: Wish, bodies: readonly Body[] = [], people: readonly Round[] = []) {
     dt = Math.min(dt, .1); if (this.leap.over) { const x = this.x, y = this.y, q = this.leap.way(dt)!; this.x = q.x; this.y = q.y; this.z = q.z; this.way += Math.hypot(q.x - x, q.y - y); this.turn = 0; this.along = null; this.shy += dt; this.v = Math.max(1.2, this.v - 5 * dt); if (!this.leap.over) { this.ground.at(q.x, q.y, q.z, this.foot); this.z = this.foot.z; } this.leap.fly(dt, 0); return; }
-    const z = this.z; this.walk(dt, wish, bodies, people); this.leap.fly(dt, this.z - z);
+    const z = this.z; this.walk(dt, wish, bodies, people); if (this.swims) this.wade(); this.leap.fly(dt, this.z - z);
   }
   private walk(dt: number, wish: Wish, bodies: readonly Body[], people: readonly Round[]) {
     const F = FOOT, air = this.leap.air, push = Math.min(1, Math.hypot(wish.x, wish.y)), go = push > .06; this.shy += dt; this.held = Math.max(0, this.held - dt);
-    this.settle(bodies); let want = go ? Math.atan2(wish.y, wish.x) : this.h, top = this.pace(dt, go, wish.run, push);
+    this.settle(bodies); let want = go ? Math.atan2(wish.y, wish.x) : this.h, top = this.pace(dt, go, wish.run, push); if (this.deep > .15) top = this.swimming ? Math.min(top, go ? wish.run ? SWIM.fast : SWIM.slow : 0) : top * Math.max(.35, 1 - this.deep * .6);
     // Along a wall the body looks where it goes.
     if (go && this.along !== null && Math.abs(angle(this.along - want)) < 1.35) want = this.along;
     // A car that cannot stop any more: out of its way first, at a run.

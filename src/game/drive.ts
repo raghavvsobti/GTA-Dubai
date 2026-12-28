@@ -28,8 +28,9 @@ export interface DriveOptions { world: World; graph: RoadGraph; car: string; mod
 export interface Env { wet: number; night: boolean }
 export type DriveEvent =
   | { t: 'say'; phrase: Phrase } | { t: 'finding'; f: Finding } | { t: 'tip'; key: string; p?: Record<string, string | number> } | { t: 'reroute'; route: Route } | { t: 'noroute' }
-  | { t: 'hazard'; kind: string; ok: boolean; time: number } | { t: 'toll'; gate: string; /** the other gate of the pair was paid less than an hour ago */ paid: boolean } | { t: 'arrived' } | { t: 'impact'; speed: number; kind: string; /** where the car was touched */ x?: number; y?: number } | { t: 'person'; what: 'jump' | 'hit' | 'hard' | 'scold' } | /** the car goes through bushes or flowers */ { t: 'bush'; speed: number; x: number; y: number } | /** the car was inside something or off the map, and stands on the road again */ { t: 'back'; why: Lost } | { t: 'parked'; score: number } | { t: 'police'; what: HeatEvent; level: number };
+  | { t: 'hazard'; kind: string; ok: boolean; time: number } | { t: 'toll'; gate: string; /** the other gate of the pair was paid less than an hour ago */ paid: boolean } | { t: 'arrived' } | { t: 'impact'; speed: number; kind: string; /** where the car was touched */ x?: number; y?: number } | { t: 'person'; what: 'jump' | 'hit' | 'hard' | 'scold' } | /** the car goes through bushes or flowers */ { t: 'bush'; speed: number; x: number; y: number } | /** the car was inside something or off the map, and stands on the road again */ { t: 'back'; why: Lost } | /** the car in the water */ { t: 'water'; what: WaterNews['t']; speed: number } | { t: 'parked'; score: number } | { t: 'police'; what: HeatEvent; level: number };
 
+import { Afloat, flood, type WaterNews } from '../core/water';
 export type Lost = 'wall' | 'water' | 'edge';
 export const PHYS = 1 / 120, SIM = 1 / 30, FRAME = 7;
 /** Frames keep x, y, z, heading, pitch, roll and steer at 10 Hz. */
@@ -48,7 +49,7 @@ export class Drive {
   last: Controls = { steer: 0, throttle: 0, brake: 0, handbrake: false };
 
   constructor(readonly o: DriveOptions) {
-    this.car = new Vehicle(SPECS[o.car] ?? SPECS.sahra, o.world); this.me.push(this.car); this.car.creep = o.mode === 'school' || o.mode === 'assessment' || o.mode === 'parking'; this.traffic = new Traffic(o.world, o.seed ?? 7); this.wrecks = new Wrecks(o.world, this.traffic); this.car.gives = (x, y, k, v) => this.wrecks.knock(x, y, k, v, Math.atan2(y - this.car.y, x - this.car.x)); this.traffic.density = o.density; if (o.maxTraffic) this.traffic.max = o.maxTraffic;
+    flood(o.world); this.afloat = new Afloat(o.world); this.car = new Vehicle(SPECS[o.car] ?? SPECS.sahra, o.world); this.me.push(this.car); this.car.creep = o.mode === 'school' || o.mode === 'assessment' || o.mode === 'parking'; this.traffic = new Traffic(o.world, o.seed ?? 7); this.wrecks = new Wrecks(o.world, this.traffic); this.car.gives = (x, y, k, v) => this.wrecks.knock(x, y, k, v, Math.atan2(y - this.car.y, x - this.car.x)); this.traffic.density = o.density; if (o.maxTraffic) this.traffic.max = o.maxTraffic;
     this.traffic.mistakes = o.mode === 'hazard' ? 3 : o.mode === 'school' ? .15 : .5; this.monitor = new Monitor(o.world, o.graph, this.traffic); this.monitor.schools = o.schools ?? [];
     this.route = o.route; if (o.route) this.nav = new Navigator(o.graph, o.route); this.bay = o.bay ?? null; this.via = o.via ? [...o.via] : [];
     if (o.police) { this.police = new Police({ world: o.world, traffic: this.traffic, wrecks: this.wrecks, seed: o.seed ?? 7, tell: (what, level) => this.events.push({ t: 'police', what, level }), release: () => this.release() }, o.police.view); this.police.most = o.police.calm ? 2 : 5; }
@@ -81,11 +82,23 @@ export class Drive {
   step(dt: number, raw: Controls, env: Env) {
     this.back(); if (this.done) return; dt = Math.min(dt, .1); this.pAcc += dt; this.sAcc += dt;
     while (this.pAcc >= PHYS) {
-      this.pAcc -= PHYS; if (this.still && raw.throttle < .05 && raw.brake < .05) raw = { ...raw, handbrake: true }; const c = this.police?.holds ? HELD : this.noReverse ? this.car.held(raw) : this.car.autoReverse(raw, PHYS); this.last = c; this.own.before(this.me); if (this.wrecks.cars.length) { this.loose.length = 0; for (const a of this.traffic.agents) if (a.loose) this.loose.push(a); this.rest.before(this.loose); } if (this.police?.units.length) this.units.before(this.police.units); this.car.step(PHYS, c, env.wet); this.wrecks.step(this.car, PHYS); this.police?.fast(PHYS, this.car); this.collide();
+      this.pAcc -= PHYS; if (this.still && raw.throttle < .05 && raw.brake < .05) raw = { ...raw, handbrake: true }; const c = this.police?.holds ? HELD : this.noReverse ? this.car.held(raw) : this.car.autoReverse(raw, PHYS); this.last = c; this.own.before(this.me); if (this.wrecks.cars.length) { this.loose.length = 0; for (const a of this.traffic.agents) if (a.loose) this.loose.push(a); this.rest.before(this.loose); } if (this.police?.units.length) this.units.before(this.police.units); this.wade(c, env.wet); this.wrecks.step(this.car, PHYS); this.police?.fast(PHYS, this.car); this.collide();
     }
     while (this.sAcc >= SIM) { this.sAcc -= SIM; this.mark(); this.tick(SIM, raw, env); }
   }
 
+  /** the car in the water, see core/water.ts */ readonly afloat: Afloat; private drops = 0; /** the game itself says what happens to a sunk car, else it stands on the road again after a moment */ keepsSunk = false;
+  private wade(c: Controls, wet: number) { const A = this.afloat; if (!A.on) this.car.step(PHYS, c, wet); A.step(PHYS, this.car, ++this.drops % 4 === 0); if (A.news.length) { for (const n of A.news) this.events.push({ t: 'water', what: n.t, speed: n.v }); A.news.length = 0; } }
+  /** The car swims and sinks while nobody sits in it. */
+  drift(dt: number) { for (let i = 0, n = Math.max(1, Math.round(Math.min(dt, .1) / PHYS)); i < n && this.afloat.on; i++) this.afloat.step(PHYS, this.car, false); this.afloat.news.splice(0).forEach(n => this.events.push({ t: 'water', what: n.t, speed: n.v })); if (this.afloat.dark) this.lights = 'off'; if (this.afloat.dead) this.car.power = 0; }
+  /** Out of the water: back on the road that is nearest. */
+  fished() { this.afloat.clear(); this.car.power = this.burn.power(this.car.damage); this.good.length = 0; const c = this.car, s = this.o.graph.snap(c.x, c.y, { radius: 1500 }); if (s && this.placeAt(s) || this.shore()) { this.further(4); this.locate(); this.stuck = 0; this.lost = 0; this.last1 = { t: this.t, v: 0 }; this.events.push({ t: 'back', why: 'water' }); } }
+
+  /** The nearest road of the pieces that are there. */
+  private shore(): boolean {
+    const c = this.car, w = this.o.world, seen = new Set<Edge>(); for (let r = 0; r < 2000; r += 48) for (let i = 0, n = Math.max(1, Math.ceil(r / 8)); i < n; i++) { const a = i / n * 6.283; let best: Edge | null = null, bd = 1e9; for (const e of w.edgesNear(c.x + Math.cos(a) * r, c.y + Math.sin(a) * r)) { if (seen.has(e)) continue; seen.add(e); if (e.len < 12 || e.cls > 8 || e.flags & (EF.TUNNEL | EF.COVERED | EF.CLOSED)) continue; const d = w.project(e, c.x, c.y).d; if (d < bd) { bd = d; best = e; } }
+      if (best) { const dir = best.lf ? 1 : -1, s = w.project(best, c.x, c.y).s, at = dir === 1 ? s : best.len - s, m = w.at(best, dir, at, 0); if (this.placeAt({ edge: best.id, dir, s: at * this.o.graph.arcLen(best.id * 2) / best.len, x: m.x, y: m.y, d: 0 })) return true; } } return false;
+  }
   /** The player moves the selector. 'no' = this task or this gearbox does not have the position. */
   choose(k: Lever): 'ok' | 'fast' | 'no' { return this.noReverse && k === 'R' ? 'no' : this.car.choose(k); }
   /** What the sensors in the bumpers measure: traffic, parked cars, posts, trees, walls and the cones of the yard. */
@@ -162,7 +175,7 @@ export class Drive {
   }
 
   private tick(dt: number, raw: Controls, env: Env) {
-    const c = this.car; this.t += dt; this.locate(); this.rescue(dt, raw.throttle); const p = this.pos, v = Math.abs(c.vx); this.traffic.step(dt, this.player()); this.burn.step(dt, this.car.damage); this.car.power = this.burn.power(this.car.damage); this.soft(dt); this.wrecks.cones(this.car);
+    const c = this.car; this.t += dt; this.locate(); this.rescue(dt, raw.throttle); const p = this.pos, v = Math.abs(c.vx); this.traffic.step(dt, this.player()); this.burn.step(dt, this.car.damage); this.car.power = this.afloat.dead ? 0 : this.burn.power(this.car.damage); if (this.afloat.stage === 'gone' && this.afloat.under > 1.4 && !this.keepsSunk) this.fished(); this.soft(dt); this.wrecks.cones(this.car);
     this.selfCancel();
     if (p) { this.roads.set(p.edge.name, (this.roads.get(p.edge.name) ?? 0) + v * dt); this.salik(p.edge.id); }
 
@@ -193,7 +206,7 @@ export class Drive {
   explosive() { return this.blasts ??= new Blasts(this.o.world, this.traffic, this.wrecks, this, b => { if (this.gang) this.gang.blast(b); else (this.people ??= new People(this)).blast(b); }); }
   /** Fires and blasts. While you are on foot nothing else moves the cars that were hit. */
   private boom(dt: number, foot: boolean) {
-    const B = this.blasts!, c = this.car; if (foot) { if (this.wrecks.cars.length || this.wrecks.tips.length) for (let i = 0; i < 4; i++) this.wrecks.step(c, dt / 4); if (B.fly > 0) for (let i = 0; i < 4; i++) c.step(dt / 4, HELD, 0); if (!this.gang) this.people?.rest(dt); } B.step(dt, !foot);
+    const B = this.blasts!, c = this.car; if (foot) { if (this.wrecks.cars.length || this.wrecks.tips.length) for (let i = 0; i < 4; i++) this.wrecks.step(c, dt / 4); if (this.afloat.on || B.fly > 0) for (let i = 0; i < 4; i++) this.wade(HELD, 0); if (!this.gang) this.people?.rest(dt); } B.step(dt, !foot);
   }
   /** For tests: a chase begins here. */ chase(level: 1 | 2 | 3 | 4 | 5, from?: { x: number; y: number; z: number; h: number; v: number }) { this.watch(0, null); this.police?.force(this.hunted, level, from); }
   /** After you were caught: the car stands at the next police station, or at a kerb near by. */

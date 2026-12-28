@@ -23,9 +23,11 @@ import type { Look } from '../story/types';
 import type { Target } from '../gang/cars';
 import { footText, hello, type FootKey } from './text';
 import { Down } from './down';
+import { outOver, Swim, SWIM, type SwimNews } from '../../core/swim';
+import { shoreNear } from '../../core/water';
 
 /** What the screen shows. can = you may get out now, near = the car is in reach. */
-export interface FootHud { on: boolean; can: boolean; near: boolean; run: boolean; /** metres to the car, and where it stands */ dist: number; carX: number; carY: number; carH: number; /** a place that you stand in front of */ sight: { n: number; name: string; text: string; photo: boolean } | null; /** somebody greets you */ hello: string; /** a car is too near to step out */ held: boolean }
+export interface FootHud { on: boolean; can: boolean; near: boolean; run: boolean; /** metres to the car, and where it stands */ dist: number; carX: number; carY: number; carH: number; /** a place that you stand in front of */ sight: { n: number; name: string; text: string; photo: boolean } | null; /** somebody greets you */ hello: string; /** a car is too near to step out */ held: boolean; /** strength of a swimmer 0 to 100, -1 = no need to know */ power?: number }
 export interface FootApi { /** out of the car or in again, whatever is possible */ door(): void; /** the car on the nearest road beside you */ bring(): void; /** the stick on the screen, -1 to 1, y is ahead */ stick(x: number, y: number): void; run(on: boolean): void; /** off the ground, or over a low thing in the way */ jump(): void; /** nearer or further camera */ view(): void }
 /** Where the person stood, for a reload. */
 export interface FootTrip { x: number; y: number; z: number; h: number; yaw: number }
@@ -35,6 +37,7 @@ export interface FootHost {
   /** the people of the game, with a group for them in the scene */ cast(): Promise<Cast>; /** where the clips for walking are */ clips: string;
   note(text: string, seconds: number): void; key(a: Action): string; /** clock, weather and light go on */ world(d: Drive, dt: number): void; sights(): Sight[]; seen(): string[]; /** the book of places goes on */ visit(dt: number, p: Person, yaw: number): void; focus(x: number, y: number): void;
   /** out: the car is seen from outside, so its inside, mirrors and drops on the glass rest */ out(on: boolean): void; /** back in the car */ back(): void; /** a short dark moment that covers a jump */ blink(): void; step(kind: string, v: number, left: boolean): void; quiet(): void; roadText(edge: number, dir: 1 | -1): string; district(x: number, y: number): string; save(): void;
+  /** in the water, and what a swimmer meets */ sea?(what: SwimNews | 'splash', p: Person): void;
   /** Gangster mode, null in every other drive */ rough?(): Rough | null;
 }
 const FAR = 26;
@@ -57,17 +60,27 @@ export class OnFoot implements FootApi {
   private own(d: Drive): Body { const c = d.car; return { x: c.x, y: c.y, z: c.z, h: c.heading, len: c.spec.length, wid: c.spec.width, v: 0 }; }
   /** Cars near a place that may move. */
   private cars(d: Drive, x: number, y: number, r: number): Body[] { const l: Body[] = []; for (const a of d.traffic.agents) if (Math.abs(a.x - x) + Math.abs(a.y - y) < r + a.len) l.push({ x: a.x, y: a.y, z: a.z, h: a.h, len: a.len, wid: a.wid, v: a.back > 0 ? -1.3 : a.v }); for (const a of d.traffic.extra) if (Math.abs(a.x - x) + Math.abs(a.y - y) < r + a.len) l.push({ x: a.x, y: a.y, z: a.z, h: a.h, len: a.len, wid: a.wid, v: a.v }); return l; }
-  private can(d: Drive | null) { return !!d && !this.on && this.h.may() && Math.abs(d.car.kmh) < 3 && Math.abs(d.car.vx) < .9; }
+  private can(d: Drive | null) { if (d?.afloat.on && !this.on && this.h.may()) return true; return !!d && !this.on && this.h.may() && Math.abs(d.car.kmh) < 3 && Math.abs(d.car.vx) < .9; }
   /** Seconds left in which the car brakes, because the player wants out while it rolls. */ private wantT = 0;
   /** The car stops for you: Enter at speed brakes, then you get out. */
   get leaving() { return this.wantT > 0; }
   door() { if (this.on) { this.getIn(); return; } const d = this.h.drive(); if (this.wantT > 0) { this.wantT = 0; return; } if (d && this.h.may() && !this.can(d)) { this.wantT = 9; return; } this.getOut(); }
   getOut(): boolean {
     const d = this.h.drive(); if (!d || this.on || !this.h.may()) return false; if (!this.can(d)) { this.say('moving', 3); return false; }
-    const c = this.own(d), w = this.h.scene().world, p = this.person?.w === w ? this.person : this.person = new Person(w), q = exitAt(p, c, this.cars(d, c.x, c.y, 90)); if (typeof q === 'string') { this.say(q, 5); return false; }
+    if (d.afloat.on) return this.window(d); const c = this.own(d), w = this.h.scene().world, p = this.person?.w === w ? this.person : this.person = new Person(w), q = exitAt(p, c, this.cars(d, c.x, c.y, 90)); if (typeof q === 'string') { this.say(q, 5); return false; }
     this.begin(d, q.x, q.y, q.z, q.h, d.car.heading); if (!this.helped && !this.h.rough?.()) { this.helped = true; const k = this.h.input().hands, L = this.h.lang(); this.h.note(k === 'touch' ? footText('help_touch', L) : k === 'pad' ? footText('help_pad', L) : footText('help_keys', L, { m: (['throttle', 'left', 'brake', 'right'] as const).map(a => this.h.key(a)).join(' '), r: this.h.key('run').replace(/Left$|Right$/, ''), j: this.h.key('handbrake'), d: this.h.key('door') }), 9); }
     return true;
   }
+  /** Out through the window of a car that floats. */
+  private window(d: Drive): boolean { const c = d.car, w = this.h.scene().world, side = c.spec.width / 2 + .7; for (const s of [1, -1]) { const x = c.x - Math.sin(c.heading) * side * s, y = c.y + Math.cos(c.heading) * side * s; if (w.solids.inside(x, y, c.z + .5)) continue; const was = [c.vx, c.vy, c.yaw]; this.begin(d, x, y, c.z, c.heading, c.heading); [c.vx, c.vy, c.yaw] = was; this.h.sea?.('splash', this.person!); return true; } return false; }
+  /** strength in the water */ readonly swim = new Swim(); private pushT = 0;
+  private water(dt: number, d: Drive, p: Person) {
+    const s = this.swim, on = p.swimming, H = this.h; s.step(dt, on, this.wish.run && p.v > 1, on ? shoreNear(p.w, p.x, p.y).d : 0); for (const n of s.news) H.sea?.(n, p); s.news.length = 0; this.hud.power = s.shows ? Math.round(s.power * 100) : -1; if (this.cam) this.cam.floor = p.deep > .2 ? p.level + .3 : -1e9;
+    /* against a wall: over it */ const go = Math.hypot(this.wish.x, this.wish.y) > .5; this.pushT = on && go && p.v < .35 ? this.pushT + dt : 0; if (this.pushT > .35) { this.pushT = 0; this.climb(p); } if (d.afloat.on) d.drift(dt);
+  }
+  private climb(p: Person) { const w = this.wish, o = outOver(p, Math.hypot(w.x, w.y) > .2 ? Math.atan2(w.y, w.x) : p.h, p.level); if (o && p.leap.start(o)) p.h = Math.atan2(o.y1 - o.y0, o.x1 - o.x0); }
+  /** Back on dry land at the nearest place, for who has no strength left. */
+  ashore() { const d = this.d, p = this.person; if (!d || !p) return; for (let r = 4; r < 1500; r += r < 60 ? 4 : 14) for (let i = 0, n = Math.ceil(r); i < n; i++) { const a = i / n * 6.283, x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r; if (!p.w.tiles.has(`${Math.floor(x / 1000)}_${Math.floor(y / 1000)}`)) continue; const z = p.w.surface(x, y, 2).z; if (!p.free(x, y, z, [], .4) || p.w.bed?.(x, y) != null) continue; this.swim.clear(); this.leave(); p.place(x, y, z, a); this.cam!.reset(a); this.cam!.floor = -1e9; this.fresh = true; this.h.blink(); this.h.save(); return; } }
   /** A blast. in = you sat in the car: you lie beside it, wherever there is room. away = the way it pushes. */
   blast(away: number): boolean {
     if (this.on) { const p = this.person!; if (this.pend) return true; this.leave(); this.down.throw(p, away); return true; } const d = this.h.drive(); if (!d || !this.h.may()) return false; const c = d.car, w = this.h.scene().world, p = this.person?.w === w ? this.person : this.person = new Person(w), all = this.cars(d, c.x, c.y, 60), me = this.own(d);
@@ -75,10 +88,10 @@ export class OnFoot implements FootApi {
   }
   /** The person stands here now, the car waits. */
   private begin(d: Drive, x: number, y: number, z: number, h: number, yaw: number) {
-    const c = d.car, w = this.h.scene().world, p = this.person?.w === w ? this.person : this.person = new Person(w); this.d = d; c.vx = c.vy = c.yaw = 0; c.steer = 0; this.ind = d.ind === 'hazard' ? 'hazard' : 'off'; d.ind = 'hazard'; p.place(x, y, z, h); this.cam ??= new FootCamera(this.h.scene()); this.cam.reset(yaw); this.fresh = true; this.hud.on = true; this.hud.hello = ''; this.hud.sight = null; this.greetT = 9; this.stillT = 0; this.h.input().release(); this.touch = { x: 0, y: 0, run: false }; this.padRun = false; this.h.hud.nav = null; this.h.hud.signal = null; this.h.blink(); this.h.quiet(); this.load(); this.h.save();
+    const c = d.car, w = this.h.scene().world, p = this.person?.w === w ? this.person : this.person = new Person(w); this.d = d; c.vx = c.vy = c.yaw = 0; c.steer = 0; this.ind = d.ind === 'hazard' ? 'hazard' : 'off'; d.ind = 'hazard'; p.swims = true; this.swim.clear(); this.hud.power = -1; p.place(x, y, z, h); this.cam ??= new FootCamera(this.h.scene()); this.cam.reset(yaw); this.fresh = true; this.hud.on = true; this.hud.hello = ''; this.hud.sight = null; this.greetT = 9; this.stillT = 0; this.h.input().release(); this.touch = { x: 0, y: 0, run: false }; this.padRun = false; this.h.hud.nav = null; this.h.hud.signal = null; this.h.blink(); this.h.quiet(); this.load(); this.h.save();
   }
   getIn(force = false): boolean {
-    const d = this.d, p = this.person; if (!d || !p || p.leap.on) return false; if (this.prey && !force) return true; const c = this.own(d), l = reach(p, c), R = this.h.rough?.(), t = R && !force && !this.to ? R.pick(p) : null; if (R && t && reach(p, t) < l) { const q = exitAt(p, t, [...this.cars(d, t.x, t.y, 60).filter(a => Math.hypot(a.x - t.x, a.y - t.y) > .5), c]); if (typeof q === 'string') { this.say(q, 4); return false; } this.to = new Approach(p, t, q); this.prey = t; this.seatT = -1; this.talk = null; this.hud.hello = ''; return true; } if (l > REACH || Math.abs(c.z - p.z) > 2) { this.say('away', 5, { n: Math.round(l) }); return false; }
+    const d = this.d, p = this.person; if (!d || !p || p.leap.on || p.swimming || d.afloat.on && !this.h.rough?.()) return false; if (this.prey && !force) return true; const c = this.own(d), l = reach(p, c), R = this.h.rough?.(), t = R && !force && !this.to ? R.pick(p) : null; if (R && t && reach(p, t) < l) { const q = exitAt(p, t, [...this.cars(d, t.x, t.y, 60).filter(a => Math.hypot(a.x - t.x, a.y - t.y) > .5), c]); if (typeof q === 'string') { this.say(q, 4); return false; } this.to = new Approach(p, t, q); this.prey = t; this.seatT = -1; this.talk = null; this.hud.hello = ''; return true; } if (l > REACH || Math.abs(c.z - p.z) > 2 || d.afloat.on) { this.say('away', 5, { n: Math.round(l) }); return false; }
     if (l > BESIDE && !force) { if (this.to) return true; const q = exitAt(p, c, this.cars(d, c.x, c.y, 90)); if (typeof q === 'string') { this.say(q, 5); return false; } this.to = new Approach(p, c, q); this.talk = null; this.hud.hello = ''; return true; }
     this.stop(); d.ind = this.ind === 'hazard' ? 'hazard' : 'off'; this.h.input().release(); this.h.blink(); this.h.back(); this.h.save(); return true;
   }
@@ -95,7 +108,7 @@ export class OnFoot implements FootApi {
         const b: Body = { ...m, len: len + 1.5, wid: wid + .4, v: 0 }; if (this.cars(d, m.x, m.y, 14).some(a => Math.hypot(a.x - m.x, a.y - m.y) < (a.len + b.len) / 2 + Math.abs(a.v) * 1.5)) continue; best = { x: m.x, y: m.y, h: m.h, z: m.z, e: e.id, d: cost };
       } }
     }
-    if (!best) { this.say('noroad', 5); return; } const c = d.car; w.parked.keepClear(best.x, best.y, 9); c.place(best.x, best.y, best.h, best.z); if (c.power === 0) c.damage = 0; /* the burnt one is replaced */ d.locate(); d.ind = 'hazard'; this.say('brought', 6, { n: Math.round(Math.hypot(c.x - p.x, c.y - p.y)) }); this.h.save();
+    if (!best) { this.say('noroad', 5); return; } const c = d.car; w.parked.keepClear(best.x, best.y, 9); c.place(best.x, best.y, best.h, best.z); if (d.afloat.on) { d.afloat.clear(); c.power = 1; } if (c.power === 0) c.damage = 0; /* the burnt one is replaced */ d.locate(); d.ind = 'hazard'; this.say('brought', 6, { n: Math.round(Math.hypot(c.x - p.x, c.y - p.y)) }); this.h.save();
   }
 
   /** The stick is stronger than the way to the door. */
@@ -109,7 +122,7 @@ export class OnFoot implements FootApi {
 
   // Controls ---------------------------------------------------------------------------------------------------------
   stick(x: number, y: number) { this.h.input().kind = 'touch'; this.touch.x = x; this.touch.y = y; } run(on: boolean) { this.touch.run = on; }
-  jump() { const d = this.d, p = this.person; if (!d || !p || this.pend || this.down.t >= 0) return; this.leave(); p.jump([...this.cars(d, p.x, p.y, 60), this.own(d)]); }
+  jump() { const d = this.d, p = this.person; if (!d || !p || this.pend || this.down.t >= 0) return; this.leave(); if (p.swimming) { this.climb(p); return; } p.jump([...this.cars(d, p.x, p.y, 60), this.own(d)]); }
   view() { if (this.cam) this.cam.near = !this.cam.near; }
   /** A key or a button. true = it belongs to the walk. */
   action(a: Action, down: boolean): boolean {
@@ -132,8 +145,8 @@ export class OnFoot implements FootApi {
     this.check(); const d = this.d, p = this.person; if (!d || !p) { this.wait(dt); return false; } const S = this.h.scene(), at = this.pend ?? p; if (!S.ready(at.x, at.y, 60, true)) { this.say('loading', 1); return true; }
     if (this.pend) { const q = this.find?.() ?? this.pend; this.find = null; this.pend = null; p.place(q.x, q.y, q.z, q.h); this.fresh = true; }
     const R = this.h.rough?.() ?? null; this.read(); if (this.walkIn(dt, p)) return false; R?.feet(this.wish, p); this.h.world(d, dt); const own = this.own(d), bodies = [...this.cars(d, p.x, p.y, 95), own], peds: Ped[] = []; for (const q of d.traffic.peds) if (!q.seat && Math.abs(q.x - p.x) < 7 && Math.abs(q.y - p.y) < 7 && !R?.lies(q)) peds.push(q);
-    if (d.police?.holds) this.wish.x = this.wish.y = 0; const up = this.down.t < 0; if (this.down.step(p, dt, bodies)) { p.leap.stop(); if (up) R?.knocked(); } else for (let left = Math.min(dt, .1); left > 1e-5; left -= 1 / 30) p.step(Math.min(left, 1 / 30), this.wish, bodies, peds);
-    d.car.vx = d.car.vy = d.car.yaw = 0; d.back(); for (this.acc = Math.min(.1, this.acc + dt); this.acc >= SIM; this.acc -= SIM) { const T = d.traffic; T.eye = { x: p.x, y: p.y, h: this.cam!.yaw }; T.guests.update(S.world, { x: p.x, y: p.y, z: p.z, h: p.h, v: p.v }); d.t += SIM; d.mark(); T.step(SIM, d.player()); d.watch(SIM, p); }
+    if (d.police?.holds) this.wish.x = this.wish.y = 0; const up = this.down.t < 0; if (this.down.step(p, dt, bodies)) { p.leap.stop(); if (up) R?.knocked(); } else for (let left = Math.min(dt, .1); left > 1e-5; left -= 1 / 30) { const fly = p.lift > .4 && p.foot.water; p.step(Math.min(left, 1 / 30), this.wish, bodies, peds); if (fly && !p.leap.air) this.h.sea?.('splash', p); } this.water(dt, d, p);
+    if (!d.afloat.on) d.car.vx = d.car.vy = d.car.yaw = 0; d.back(); for (this.acc = Math.min(.1, this.acc + dt); this.acc >= SIM; this.acc -= SIM) { const T = d.traffic; T.eye = { x: p.x, y: p.y, h: this.cam!.yaw }; T.guests.update(S.world, { x: p.x, y: p.y, z: p.z, h: p.h, v: p.v }); d.t += SIM; d.mark(); T.step(SIM, d.player()); d.watch(SIM, p); }
     if (d.freed) { d.freed = false; const c = this.own(d), q = exitAt(p, c, this.cars(d, c.x, c.y, 90)); if (typeof q !== 'string') { p.place(q.x, q.y, q.z, q.h); this.cam!.reset(d.car.heading); this.fresh = true; this.h.blink(); } }
     d.show(this.acc, false);
     this.h.visit(dt, p, this.cam!.yaw); if (!R) this.meet(dt, d, p, peds); if ((this.saveT -= dt) < 0) { this.saveT = 4; this.h.save(); } this.fill(dt, d, p, own); return true;
@@ -145,7 +158,7 @@ export class OnFoot implements FootApi {
     this.greetT = 22 + Math.random() * 30; const t = hello(this.h.lang(), this.h.hour(), Math.random(), this.lastHello); this.lastHello = t.i; this.hud.hello = t.text; this.talk = { q, t: 3.4 }; if (q.still <= 0) { q.still = 3; q.clip = 'talk'; q.now = 0; q.sure = false; } void d;
   }
   private fill(dt: number, d: Drive, p: Person, own: Body) {
-    const h = this.h.hud, f = this.hud, L = this.h.lang(); h.speed = 0; h.x = p.x; h.y = p.y; h.heading = this.cam!.yaw; h.indicator = d.ind; f.run = this.wish.run && p.v > 2; f.held = p.held > 0 && (this.wish.x !== 0 || this.wish.y !== 0); if ((this.hudT -= dt) > 0) return; this.hudT = .12; const l = reach(p, own), R = this.h.rough?.(), other = !!R && !this.to && !!R.pick(p); f.dist = l; f.near = other || l < REACH && Math.abs(own.z - p.z) < 2; f.carX = own.x; f.carY = own.y; f.carH = own.h;
+    const h = this.h.hud, f = this.hud, L = this.h.lang(); h.speed = 0; h.x = p.x; h.y = p.y; h.heading = this.cam!.yaw; h.indicator = d.ind; f.run = this.wish.run && p.v > 2; f.held = p.held > 0 && (this.wish.x !== 0 || this.wish.y !== 0); if ((this.hudT -= dt) > 0) return; this.hudT = .12; const l = reach(p, own), R = this.h.rough?.(), other = !!R && !this.to && !!R.pick(p); f.dist = l; f.near = other || !d.afloat.on && l < REACH && Math.abs(own.z - p.z) < 2; f.carX = own.x; f.carY = own.y; f.carH = own.h;
     h.traffic = d.traffic.agents.map(a => ({ x: a.x, y: a.y, h: a.h })); h.district = this.h.district(p.x, p.y); h.clock = this.h.hour(); const w = this.h.scene().world; let near = 60, e = p.foot.edge, dir: 1 | -1 = 1; if (!e) for (const q of w.edgesNear(p.x, p.y)) { const k = w.project(q, p.x, p.y), g = Math.abs(k.lat) - halfAt(q, k.s, k.lat) + k.over + (q.name < 0 ? 12 : 0); if (g < near && Math.abs(w.at(q, 1, k.s, 0).z - p.z) < 4) { near = g; e = q; dir = q.flags & EF.ONEWAY || k.lat > 0 ? 1 : -1; } } if (e) { h.road = this.h.roadText(e.id, dir); h.roadNamed = e.name >= 0; h.roadRef = ''; }
     if ((this.sightT -= .12) > 0) return; this.sightT = .5; let s: Sight | null = null, bd = 55; for (const q of this.h.sights()) { const g = gap(q, p.x, p.y), a = Math.atan2(q.y - p.y, q.x - p.x) - this.cam!.yaw, inside = Math.hypot(q.x - p.x, q.y - p.y) < q.r; if (g < bd && (inside || Math.cos(a) > .4 && this.open(p, q))) { bd = g; s = q; } } const i = { en: 0, ar: 1, hi: 2 }[L]; f.sight = s && { n: s.n, name: nameIn(s, L), text: s.look[i] || s.look[0] || '', photo: !photosIn(this.h.seen()).has(s.n) };
   }
@@ -155,13 +168,13 @@ export class OnFoot implements FootApi {
   show(dt: number, playing: boolean): boolean {
     this.check(); const d = this.d, p = this.person, c = this.cam; if (!d || !p || !c) return false; this.h.out(true); const S = this.h.scene(), at = this.pend ?? p; if (this.pend) { p.x = at.x; p.y = at.y; p.z = at.z; } const F = this.figure, t = playing ? dt : 0;
     const L = this.h.input().look, dz = (v: number) => Math.abs(v) < .14 ? 0 : Math.sign(v) * (Math.abs(v) - .14) / .86, own = this.own(d), blocks: Block[] = [{ ...own, high: 1.6 }]; for (const q of S.world.parked.cars(p.x, p.y, 9)) blocks.push({ x: q.x, y: q.y, z: q.z, h: q.h, len: q.len, wid: q.wid, high: MODELS[q.model]?.h ?? 2 }); for (const a of d.traffic.agents) if (Math.abs(a.x - p.x) + Math.abs(a.y - p.y) < 9 + a.len) blocks.push({ x: a.x, y: a.y, z: a.z, h: a.h, len: a.len, wid: a.wid, high: MODELS[a.model]?.h ?? 2 });
-    if (F) { const k = this.talk?.q; F.f.looks = !!k; if (k) S.p(k.x, k.y, k.z + 1.55, F.f.look); F.update(p, t, this.fresh); if (this.down.t >= 0) F.f.root.rotateX(-1.5 * this.down.lies); } const seen = c.update(p.lift ? { x: p.x, y: p.y, z: p.z + p.lift * .5, h: p.h, v: p.v } : p, blocks, dt, playing ? { x: dz(L.x), y: dz(L.y) } : { x: 0, y: 0 }, !playing, this.h.input().held.has('lookBack') ? Math.PI : 0); if (F) F.f.root.visible = seen; this.fresh = false; this.h.rough?.()?.picture(F, t); this.h.focus(p.x, p.y); S.update(p.x, p.y, Math.cos(p.h) * p.v * 3, Math.sin(p.h) * p.v * 3, dt); return true;
+    if (F) { const k = this.talk?.q; F.f.looks = !!k; if (k) S.p(k.x, k.y, k.z + 1.55, F.f.look); F.update(p, t, this.fresh); if (this.down.t >= 0) F.f.root.rotateX(-1.5 * this.down.lies); } const seen = c.update(p.swimming ? { x: p.x, y: p.y, z: p.level - .72, h: p.h, v: p.v } : p.lift ? { x: p.x, y: p.y, z: p.z + p.lift * .5, h: p.h, v: p.v } : p, blocks, dt, playing ? { x: dz(L.x), y: dz(L.y) } : { x: 0, y: 0 }, !playing, this.h.input().held.has('lookBack') ? Math.PI : 0); if (F) F.f.root.visible = seen; this.fresh = false; this.h.rough?.()?.picture(F, t); this.h.focus(p.x, p.y); S.update(p.x, p.y, Math.cos(p.h) * p.v * 3, Math.sin(p.h) * p.v * 3, dt); return true;
   }
   /** Loads the figure and its clips, once. */
   private load() {
     if (this.figure || this.loading) return; const run = this.run0; this.loading = (async () => {
       const [cast, m] = await Promise.all([this.h.cast(), import('../../render/foot/figure')]), clips = await m.footClips(this.h.clips); if (run !== this.run0 || !this.d) return; cast.addClips(clips.clips); const S = this.h.scene(), p = this.person!, f = cast.person(fromLook(this.h.look()), 5, 'hero'); f.setPose('stand'); f.root.visible = false; await f.ready; if (run !== this.run0 || !this.d) { f.dispose(); return; }
-      this.figure = new m.FootFigure(f, clips, (x, y, z, o) => { S.p(x, y, z, o); }, (x, y, z) => p.ground.at(x, y, z, undefined, FOOT.step + .1).z); this.figure.onStep = (left, v) => this.h.step(p.foot.on, v, left); this.fresh = true;
+      this.figure = new m.FootFigure(f, clips, (x, y, z, o) => { S.p(x, y, z, o); }, (x, y, z) => p.ground.at(x, y, z, undefined, FOOT.step + .1).z); this.figure.onStep = (left, v) => this.h.step(p.deep > .08 ? 'water' : p.foot.on, v, left); this.fresh = true;
     })().catch(e => { if (!this.warned) { this.warned = true; console.warn('figure on foot', e); } }).finally(() => { this.loading = null; });
   }
 

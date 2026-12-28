@@ -118,7 +118,7 @@ export class Wrecks {
   /** The drawing, the lights and the other drivers read the agent. */
   private place(q: Car) {
     const b = q.b, a = q.a, w = this.w; a.x = b.x; a.y = b.y; a.h = b.h; a.rx = b.x - Math.cos(b.h) * a.len * .3; a.ry = b.y - Math.sin(b.h) * a.len * .3;
-    q.z = w.surface(b.x, b.y, q.z).z; a.z = q.z + (q.up ?? 0); const p = w.project(a.edge, b.x, b.y); a.s = a.dir === 1 ? p.s : a.edge.len - p.s; a.lat = a.dir === 1 ? p.lat : -p.lat;
+    { const g = w.surface(b.x, b.y, q.z).z; /* into the water it falls, and there it sinks slowly */ if (g < q.z - .5 && w.bed) { q.z = Math.max(g, q.z - (q.z > g + 2.6 ? .045 : .008)); if (q.z < g + 2.6) { const k = .985; b.vx *= k; b.vy *= k; } } else q.z = g; } a.z = q.z + (q.up ?? 0); const p = w.project(a.edge, b.x, b.y); a.s = a.dir === 1 ? p.s : a.edge.len - p.s; a.lat = a.dir === 1 ? p.lat : -p.lat;
     a.lane = -9; const n = a.dir === 1 ? a.edge.lf : a.edge.lb; if (p.over < 2) for (let l = 0; l < n; l++) if (Math.abs(a.lat - laneCentre(a.edge, a.dir, l)) < 2.2) { a.lane = l; break; }
   }
   /** The place in a lane it can drive back to from where it lies, or null: then it stays aside. */

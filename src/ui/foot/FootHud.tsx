@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { footText } from '../../game/foot/text';
+import { waterText } from '../../game/waterText';
 import { useHud, useRoadNames, useUi } from '../ctx';
 import { FunHud } from '../fun/FunHud';
 import { Plate, reading, useFresh } from '../hud/Clean';
@@ -18,7 +19,7 @@ function FootScreen() {
   return <main class={`hud foot ${touch ? 'foot-touch' : ''} ${settings.touchSwap ? 'foot-swap' : ''}`}>
     <div class="foot-map"><div class="map-frame"><Minimap /><Heat />{!touch && <Street />}</div><GangBar />{touch ? gang && !near && <Away /> : <Area />}</div>
     {gang ? <GangFront /> : <FunHud />}
-    <div class="foot-mid"><PoliceCard />{touch && <Plate />}<Notice /><Greeting />{touch && <Sight />}</div>
+    <div class="foot-mid"><Strength /><PoliceCard />{touch && <Plate />}<Notice /><Greeting />{touch && <Sight />}</div>
     <div class="foot-keys"><button class="tool" aria-label={t('view')} title={t('view')} onClick={() => api.foot.view()}><Icon n="camera" /></button><button class="tool" aria-label={tr('act_pause')} data-back onClick={() => api.pause()}><Icon n="pause" /></button></div>
     {!touch && <Sight />}
     <div class="foot-car">{near ? <button type="button" class="photo-key foot-door" onClick={() => api.foot.door()}><Door /><span>{t('in')}</span><Cap a="door" /></button> : touch ? dist > 25 && !gang && <button type="button" class="foot-bring" onClick={() => api.foot.bring()}>{t('bring')}<b dir="ltr">{fmt.dist(dist)}</b></button> : <>
@@ -26,6 +27,8 @@ function FootScreen() {
     {touch && <><Pads /><GangPads /></>}
   </main>;
 }
+/** What is left of a swimmer. */
+function Strength() { const { lang, fmt } = useUi(), v = useHud(h => h.foot?.power ?? -1); return v < 0 ? null : <div class={`foot-power ${v < 33 ? 'foot-tired' : ''}`} role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={v} aria-label={`${waterText('power', lang)} ${fmt.num(v)}`}><span>{waterText('power', lang)}</span><i><b style={{ width: `${v}%` }} /></i></div>; }
 /** How far your car is. */
 function Away() { const { lang, fmt } = useUi(), dist = useHud(h => { const d = h.foot?.dist ?? 0; return d < 10 ? Math.round(d) : Math.round(d / 5) * 5; }); return <span class="foot-dist"><i aria-hidden="true" /><span>{footText('car', lang)}</span><b dir="ltr">{fmt.dist(dist)}</b></span>; }
 function Area() { const a = useHud(h => h.district); return <b class="foot-area" dir="auto">{a}</b>; }

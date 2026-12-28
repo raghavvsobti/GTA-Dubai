@@ -41,7 +41,7 @@ export class Footing {
       if (h < low) { low = h; lowOn = 'road'; } if (h > z + up) continue; if (h > best) { best = h; out.on = 'road'; } if (Math.abs(h - z) < .8 && (!out.edge || e.cls < out.edge.cls)) { out.edge = e; out.s = p.s; out.lat = p.lat; }
     }
     if (t) { const X = x - t.ox, Y = y - t.oy; for (const r of this.slabs(t, X, Y)) { const h = r.height(X, Y); if (h === null) continue; if (h < low) { low = h; lowOn = 'pave'; } if (h <= z + up && h >= best - .025) { best = Math.max(best, h); out.on = 'pave'; } } }
-    const g = T - (t?.pave?.z.length ? GROUND_DROP : 0); if (open) { if (g < low) { low = g; lowOn = 'ground'; } if (g <= z + up && g > best) { best = g; out.on = 'ground'; } }
+    const deep = w.bed?.(x, y) ?? null, g = deep ?? T - (t?.pave?.z.length ? GROUND_DROP : 0); if (open) { if (g < low) { low = g; lowOn = 'ground'; } if (g <= z + up && g > best) { best = g; out.on = 'ground'; } }
     if (best < -1e8) { best = low < 1e8 ? low : T; out.on = lowOn; } out.z = best; if (out.on !== 'road') out.edge = null; if (out.on === 'ground') out.water = this.water(x, y); return out;
   }
 }
