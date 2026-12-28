@@ -3,6 +3,7 @@ import { GROUND, groundOf, SAND, sandDrag } from './ground';
 import { halfAt } from './tapers';
 import cars from '../../data/vehicles.json';
 import { OLD_CARS } from './carIds';
+import { BIKES } from './bike';
 import { Solid, SOLID_N, touches, type Push } from './solids';
 import { glance } from './glance';
 import type { World } from './world';
@@ -30,6 +31,8 @@ function spec(m: Row): VehicleSpec {
 export const SPECS: Record<string, VehicleSpec> = Object.fromEntries((cars.models as Row[]).map(m => [m.id, spec(m)]));
 // Old saves name cars that are gone, and the taxi and the school car drive like the private car below the livery. These names answer, and a list of all cars does not show them.
 for (const [old, id] of Object.entries({ ...OLD_CARS, taxi_camry: 'camry', school_car: 'corolla' })) Object.defineProperty(SPECS, old, { value: SPECS[id] });
+
+for (const b of BIKES) Object.defineProperty(SPECS, b.id, { value: b.spec }); // two wheels, see bike.ts
 
 /** Positions of the selector of an automatic car. */
 export type Lever = 'P' | 'R' | 'N' | 'D';

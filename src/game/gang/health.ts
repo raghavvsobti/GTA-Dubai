@@ -1,7 +1,7 @@
 /** Your own health: a ring near the small map. It comes back by itself after some quiet seconds. */
 export const FULL = 100, /** seconds without a hit until it heals */ QUIET = 6, /** points a second */ HEAL = 22;
 /** What a blow takes: of a passer-by, of an officer, and the share that comes through a guard. */
-export const TAKES = { fist: 11, officer: 14, through: .2 } as const;
+export const TAKES = { fist: 11, officer: 14, through: .2, /** in the middle of a blast */ blast: 130 } as const;
 export class Health {
   v = FULL; since = 99;
   /** True when this was the last blow. */

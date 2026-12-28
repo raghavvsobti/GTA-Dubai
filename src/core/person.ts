@@ -25,6 +25,7 @@ export class Person {
   readonly ground: Footing; /** a jump or a climb */ readonly leap = new Leap(); /** metres between the feet and the ground */ get lift() { return this.leap.lift; }
   constructor(readonly w: World) { this.ground = new Footing(w); }
 
+  /** aiming: the way the body looks, null = where it goes; and the way of the feet beside it */ face: number | null = null; private sway = 0;
   place(x: number, y: number, z: number, h: number) { this.x = x; this.y = y; this.h = h; this.v = this.turn = 0; this.ground.at(x, y, z, this.foot); this.z = this.foot.z; this.along = null; this.leap.stop(); }
   /** May a person stand here? z = height of the feet. */
   free(x: number, y: number, z: number, bodies: readonly Body[] = [], room = 0): boolean {
@@ -94,10 +95,12 @@ export class Person {
     // A car that cannot stop any more: out of its way first, at a run.
     let flee = 0, fx = 0, fy = 0; for (const b of bodies) { const k = Person.risk(b, this.x, this.y, this.z); if (!k) continue; const side = (this.y - b.y) * Math.cos(b.h) - (this.x - b.x) * Math.sin(b.h), d = b.wid / 2 + F.body + .4 - Math.abs(side); if (d > flee) { flee = d; fx = -Math.sin(b.h) * k; fy = Math.cos(b.h) * k; } }
     if (flee > 0) { this.shy = 0; this.held = 1.2; const l = Math.min(flee, 3.4 * dt), x = this.x, y = this.y; this.move(fx * l, fy * l, bodies); if (Math.hypot(this.x - x, this.y - y) < l * .3) this.move(-fx * l, -fy * l, bodies); this.v = Math.max(0, this.v - 12 * dt); this.way += l; this.along = null; return; }
-    const d = angle(want - this.h), rate = this.v < .4 ? F.spin : this.v < 2 ? F.bend : F.bend + (F.lean - F.bend) * Math.min(1, (this.v - 2) / 2), t = go && !air ? Math.max(-rate, Math.min(rate, d * 9)) : 0; this.turn += (t - this.turn) * Math.min(1, dt * 14); let da = this.turn * dt; if (go && Math.abs(da) > Math.abs(d) && da * d > 0) da = d; this.h = angle(this.h + da);
+    const d = angle(want - this.h), rate = this.v < .4 ? F.spin : this.v < 2 ? F.bend : F.bend + (F.lean - F.bend) * Math.min(1, (this.v - 2) / 2), t = go && !air && this.face === null ? Math.max(-rate, Math.min(rate, d * 9)) : 0; this.turn += (t - this.turn) * Math.min(1, dt * 14); let da = this.turn * dt; if (go && Math.abs(da) > Math.abs(d) && da * d > 0) da = d; this.h = angle(this.h + da);
+    // Aiming: the body looks where the eye looks, the feet go where they are sent.
+    const eye = air ? null : this.face; if (eye !== null) { const e = angle(eye - this.h); this.turn = Math.max(-11, Math.min(11, e * 14)); this.h = angle(this.h + (Math.abs(this.turn * dt) > Math.abs(e) ? e : this.turn * dt)); this.sway += ((go ? angle(Math.atan2(wish.y, wish.x) - this.h) : this.sway) - this.sway) * (this.v < .1 ? 1 : Math.min(1, dt * 12)); }
     // Who faces the other way turns first and then goes.
-    const face = Math.max(0, Math.cos(d)); top *= Math.abs(d) > 1.9 && this.v < 1 ? 0 : .25 + .75 * face; /* in the air nothing speeds up or brakes */ const dv = air ? 0 : top - this.v; this.v += Math.max(-(F.stop + this.v * .95) * dt, Math.min(F.start * dt, dv)); if (this.v < .02 && !top && !air) this.v = 0;
-    let l = this.v * dt, dx = Math.cos(this.h) * l, dy = Math.sin(this.h) * l;
+    const face = Math.max(0, Math.cos(d)); top *= eye !== null ? 1 : Math.abs(d) > 1.9 && this.v < 1 ? 0 : .25 + .75 * face; /* in the air nothing speeds up or brakes */ const dv = air ? 0 : top - this.v; this.v += Math.max(-(F.stop + this.v * .95) * dt, Math.min(F.start * dt, dv)); if (this.v < .02 && !top && !air) this.v = 0;
+    const to = this.h + (eye !== null ? this.sway : 0); let l = this.v * dt, dx = Math.cos(to) * l, dy = Math.sin(to) * l;
     // Nobody steps in front of a car that is too near.
     if (l > 0) for (const b of bodies) if (Person.risk(b, this.x + dx + Math.cos(this.h) * .25, this.y + dy + Math.sin(this.h) * .25, this.z, .25)) { this.held = 1.2; this.v = Math.max(0, this.v - 14 * dt); l = 0; break; }
     for (const q of people) { const a = this.x - q.x, b = this.y - q.y, k = Math.hypot(a, b); if (k > .56 || k < 1e-4 || Math.abs(q.z - this.z) > 1.5) continue; const m = Math.min(.56 - k, 1.6 * dt) / k; dx += a * m; dy += b * m; l = Math.max(l, 1e-4); }

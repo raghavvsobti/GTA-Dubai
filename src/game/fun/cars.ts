@@ -4,10 +4,10 @@ import type { VehicleSpec } from '../../core/vehicle';
 import type { CarSpec } from '../api';
 
 export const FILTERS = ['all', 'small', 'family', '4x4', 'pickup', 'sport', 'luxury', 'electric'] as const;
-export type CarKind = Exclude<(typeof FILTERS)[number], 'all'>;
+export type CarKind = Exclude<(typeof FILTERS)[number], 'all'> | 'bike';
 /** The kinds of a car, the one that says it best first. */
 export function kindOf(c: CarSpec, s: VehicleSpec): CarKind[] {
-  const k: CarKind[] = [];
+  if (c.bike) return ['bike']; const k: CarKind[] = [];
   if (s.ev) k.push('electric');
   if (c.category === 'sports') k.push('sport');
   if (c.category === 'luxury') k.push('luxury');

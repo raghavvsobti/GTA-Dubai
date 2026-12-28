@@ -88,9 +88,9 @@ export class Fleet {
     L.sort(nearest); for (let i = agents.length; i < all.length; i++) all[i].a = agents[0]; /* holds no car that has gone */ if (!agents.length) all.length = 0; return L;
   }
   private rowsOf: { a: Mover; d: number }[] = []; /** cars in this picture so far: in the batch, with glass, as full bodies */ private n = 0; private g = 0; private fulls = 0;
-  private put(s: Shape, d: number, m: THREE.Matrix4, bits: number, odo: number, lit: number, id: string, dent: number) {
-    const K = this.near, f = K && d < K.reach && this.fulls < K.moving ? K.at.get(id) : undefined; if (K && f) { row(K.state, this.fulls, bits, lit, odo, dent); this.full(K, this.fulls++, f, m); return; }
-    if (this.n >= MOVING) return; const near = d < this.reach[0] && this.g < this.reach[2]; this.body.put(this.n, s[near ? 0 : d < this.reach[1] ? 1 : 2], m, C); row(this.rows, this.n++, bits, lit, odo, dent); if (near && s[3] >= 0 && dent < 32 /* a burnt car has no panes left */) this.glass.put(this.g++, s[3], m, null);
+  private put(s: Shape, d: number, m: THREE.Matrix4, bits: number, odo: number, lit: number, id: string, dent: number, open = false) {
+    const K = this.near, f = K && !open && d < K.reach && this.fulls < K.moving ? K.at.get(id) : undefined; if (K && f) { row(K.state, this.fulls, bits, lit, odo, dent); this.full(K, this.fulls++, f, m); return; }
+    if (this.n >= MOVING) return; const near = d < this.reach[0] && this.g < this.reach[2]; this.body.put(this.n, s[near ? 0 : d < this.reach[1] ? 1 : 2], m, C); row(this.rows, this.n++, bits, lit, odo, dent); if (near && s[3] >= 0 && !open && dent < 32 /* a burnt car has no panes left */) this.glass.put(this.g++, s[3], m, null);
   }
   update(agents: Mover[], x: number, y: number, night: number) {
     if (!this.ready) return; const blink = performance.now() % 700 < 350, lit = Math.max(.05, night), K = this.near, U = this.under; this.n = this.g = this.fulls = 0; let un = 0;
@@ -98,7 +98,7 @@ export class Fleet {
     const e = this.s.camera, ex = e.position.x + this.s.ox, ey = this.s.oy - e.position.z; e.getWorldDirection(P); const vx = P.x, vy = -P.z; x = ex; y = ey; const L = this.rank(agents, x, y, e.position.y, vx, vy);
     for (let j = 0; j < L.length; j++) {
       const a = L[j].a, d = L[j].d, i = this.of(a.kind, a.model, a.id), q = MODELS[i], s = q && this.shape.get(q.id); if (!s) continue; const hz = a.crashed > 0, u = a.u ?? hash(a.id), c = this.paint(i, u, a.tint ?? choose(SHARE, u)); if (a.rgb) { const q = RGB.set(a.rgb); C.set(q.r, q.g, q.b, .15 * u); } else C.set(c.r, c.g, c.b, .15 * u);
-      const bits = (a.braking ? 1 : 0) + ((a.ind === -1 || hz) && blink ? 2 : 0) + ((a.ind === 1 || hz) && blink ? 4 : 0) + (a.siren ? 8 : 0), m = this.mat(a.x, a.y, a.z, a.h, a.pitch); if (d < U_NEAR && un < U_MOVE) U.car(un++, m, q.len, q.wid); this.put(s, d, m, a.id < 0 || (a.stage ?? 0) >= 3 ? -1 : bits, a.odo % 1000, lit, q.id, (a.dent ?? 0) + 8 * (a.stage ?? 0));
+      const bits = (a.braking ? 1 : 0) + ((a.ind === -1 || hz) && blink ? 2 : 0) + ((a.ind === 1 || hz) && blink ? 4 : 0) + (a.siren ? 8 : 0), m = this.mat(a.x, a.y, a.z, a.h, a.pitch); if (d < U_NEAR && un < U_MOVE) U.car(un++, m, q.len, q.wid); this.put(s, d, m, a.id < 0 || (a.stage ?? 0) >= 3 ? -1 : bits, a.odo % 1000, lit, q.id, (a.dent ?? 0) + 8 * (a.stage ?? 0), a.open);
       const r = a.rear, t = r && this.shape.get(`${q.id}_rear`); if (r && t) this.put(t, Math.hypot(r.x - x, r.y - y), this.mat(r.x, r.y, a.z, r.h, a.pitch), bits, a.odo % 1000, lit, '', 0);
     }
     this.body.empty(this.n, this.wasM); this.wasM = this.n; if (this.glass) { this.glass.empty(this.g, this.wasG); this.glass.visible = this.g > 0 || this.wasS > GLASS; } this.wasG = this.g; if (K) { K.body.empty(this.fulls, K.wasM); K.glass.empty(this.fulls, K.wasM); K.wasM = this.fulls; }

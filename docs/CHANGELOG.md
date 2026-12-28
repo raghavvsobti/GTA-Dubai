@@ -23,6 +23,10 @@
 - The arrows at an exit begin where the wedge is wide enough.
 - The low wall beside Sheikh Zayed Road ends where a ramp joins.
 - A car that turns back at a dead end drives a half circle.
+- Phone and tablet screens rebuilt: only touch controls and touch words on a phone, only keys on a computer. The road stays free, the rest sits behind three dots.
+- Burning cars explode after a warning. In Explore you are thrown clear, unhurt. Never in the story, lessons or jobs.
+- Gangster mode: seven weapons, a dealer in a van, motorbikes, scooters and bicycles to ride, police who shoot back from level 3.
+- Two cars that block each other with full queues behind them sort it out.
 
 **Story and missions**
 

@@ -17,6 +17,7 @@ export function Gang() {
       <header class="sheet-sign"><button class="sign-back" aria-label={tr('back')} data-back onClick={back}><Icon n="back" flip /></button><div class="brief-title"><h1>{gw('title', lang)}</h1><p>{gw('fiction', lang)}</p></div></header>
       <div class="gang-body"><p>{gw('about', lang)}</p>
         {grown && <><dl class="facts"><div><dt class="fact-small">{RANKS[r].name[lang]}</dt><dd>{gw('rank', lang)}</dd></div><div><dt>{gw('aed', lang, { n: fmt.num(s.cash) })}</dt><dd>{gw('cash', lang)}</dd></div></dl>{next > 0 && <small class="hint">{gw('next', lang, { n: fmt.num(next) })}</small>}
+          {g.van() && <p class="gang-van"><Icon n="pin" size={20} /><span>{gw('vans', lang)}</span><b>{g.van()}</b></p>}
           <h2>{gw('goals', lang)}</h2><ul class="gang-goals">{g.today().map(q => <li key={q.id} data-done={q.done}><Icon n={q.done ? 'check' : 'star'} size={20} /><span>{GOALS[q.id].text[lang]}</span><b>{q.done ? gw('done', lang) : gw('aed', lang, { n: fmt.num(GOALS[q.id].pay) })}</b></li>)}</ul></>}</div>
       <footer class="sheet-foot">{grown ? <Btn look="go" ic="play" onClick={() => void g.play()}>{gw('play', lang)}</Btn> : <Btn look="go" ic="check" onClick={() => { g.grown(); set(true); }}>{gw('adult', lang)}</Btn>}</footer>
       <Hints items={['ok', 'back']} />
