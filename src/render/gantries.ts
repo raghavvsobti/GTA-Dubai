@@ -77,8 +77,8 @@ function material(map: THREE.Texture) {
     s.uniforms.uNight = env.uNight; s.uniforms.uWet = env.uWet; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aKind;varying float vKind;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvKind=aKind;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vKind;uniform float uNight,uWet;float K;vec3 gSign;')
       // A sharper mip level than usual: the letters have to be read from far away.
-      .replace('#include <map_fragment>', 'K=floor(vKind+.5);bool face=K==1.||K==3.;gSign=texture2D(map,vMapUv,-.7).rgb;diffuseColor.rgb=face?gSign:K==4.?vec3(.42,.40,.36):K==2.?vec3(.5):vec3(.33,.345,.35);')
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=face?.5:K==4.?.9:.46;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=K==0.?.35:0.;')
+      .replace('#include <map_fragment>', 'K=floor(vKind+.5);bool face=K==1.||K==3.;gSign=texture2D(map,vMapUv,-.7).rgb;diffuseColor.rgb=face?gSign:K==4.?vec3(.42,.40,.36):K==2.?vec3(.5):vec3(.40,.42,.43);')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=face?.5:K==4.?.9:.46;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=K==0.?.55:0.;')
       // At night: lamps under the gantry light the board from below, and the sheeting throws the headlights back to the driver.
       .replace('#include <emissivemap_fragment>', 'if(face)totalEmissiveRadiance+=gSign*uNight*((K==1.?.2:.04)+.28*smoothstep(150.,18.,length(vViewPosition)));if(K==2.)totalEmissiveRadiance+=vec3(1.,.93,.8)*uNight*2.2;');
   }; return m;

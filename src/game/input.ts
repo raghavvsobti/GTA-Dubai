@@ -1,3 +1,4 @@
+import { KeySteer, type Lane } from '../core/keySteer';
 import type { Action, InputKind, Settings } from './api';
 import type { Controls } from '../core/vehicle';
 
@@ -16,13 +17,13 @@ export class Input {
     const on = (t: EventTarget, n: string, f: (e: any) => void) => { t.addEventListener(n, f); this.off.push(() => t.removeEventListener(n, f)); }; on(window, 'keydown', e => key(e, true)); on(window, 'keyup', e => key(e, false)); on(window, 'blur', () => this.release()); on(window, 'pointerdown', () => { this.tabbed = false; });
   }
   set(a: Action, down: boolean) { if (HELD.includes(a)) { if (this.held.has(a) === down) return; down ? this.held.add(a) : this.held.delete(a); } this.press(a, down); }
-  release() { for (const a of [...this.held]) this.set(a, false); this.touch = { steer: 0, throttle: 0, brake: 0, tilt: 0 }; this.steer = this.th = this.br = 0; }
+  release() { for (const a of [...this.held]) this.set(a, false); this.touch = { steer: 0, throttle: 0, brake: 0, tilt: 0 }; this.steer = this.th = this.br = 0; this.hand.reset(); }
   setTouch(v: Partial<Input['touch']>) { this.kind = 'touch'; Object.assign(this.touch, v); }
 
-  read(dt: number, speed: number): Controls {
+  private hand = new KeySteer();
+  read(dt: number, speed: number, car: { lock: number; wheelbase: number; lane: Lane | null } = { lock: .61 / (1 + (speed / 15) ** 1.7) + .012, wheelbase: 2.8, lane: null }): Controls {
     const s = this.s(), H = this.held, dir = (H.has('right') ? 1 : 0) - (H.has('left') ? 1 : 0), g = this.gamepad(s);
-    // Keys give full lock, so the wheel moves gradually and slower at speed.
-    const rate = (dir ? (Math.sign(dir) !== Math.sign(this.steer) && this.steer ? 5 : 2.4 / (1 + speed / 28)) : 3.6) * dt * s.steerSensitivity; this.steer += Math.max(-rate, Math.min(rate, dir - this.steer)); const up = (v: number, on: boolean, a: number, r: number) => on ? Math.min(1, v + a * dt) : Math.max(0, v - r * dt);
+    this.steer = this.hand.step(dir, speed, dt, car.lock, car.wheelbase, s.steerSensitivity, car.lane, H.has('handbrake')); const up = (v: number, on: boolean, a: number, r: number) => on ? Math.min(1, v + a * dt) : Math.max(0, v - r * dt);
     this.th = up(this.th, H.has('throttle'), 2.2, 6); this.br = up(this.br, H.has('brake'), 9, 12); const dz = (v: number) => Math.abs(v) < s.steerDeadzone ? 0 : Math.sign(v) * (Math.abs(v) - s.steerDeadzone) / (1 - s.steerDeadzone);
     const cand = [this.steer, dz(this.touch.steer) * s.steerSensitivity, this.touch.tilt, g.steer]; let st = 0; for (const c of cand) if (Math.abs(c) > Math.abs(st)) st = c;
     return { steer: Math.max(-1, Math.min(1, st)), throttle: Math.max(this.th, this.touch.throttle, g.throttle), brake: Math.max(this.br, this.touch.brake, g.brake), handbrake: H.has('handbrake') };

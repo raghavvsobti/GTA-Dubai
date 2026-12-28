@@ -1,17 +1,17 @@
 import * as THREE from 'three';
 import { shift, type Show } from '../../game/story/director';
-import type { Beat, CastMember, LiveId, Look, Pose, Who } from '../../game/story/types';
+import type { CastMember, LiveId, Look, Pose, Who } from '../../game/story/types';
 import { type Cast, type Figure, fromLook, fromSeed, NAMED, type Person } from '../cast';
 import type { Scene3 } from '../scene';
 
 /** What a place of an outing gets from the game. */
-export interface LiveOptions { s: Scene3; cast: Cast; members: CastMember[]; look: Look; hour: number; /** the part that plays, and what the player chose so far */ beat?: Beat; choices?: Record<string, string> }
+export interface LiveOptions { s: Scene3; cast: Cast; members: CastMember[]; look: Look; hour: number }
 /** A place of an outing with its own stage in the open world. */
 export interface LiveStage extends Show {
   readonly id: LiveId; /** the lines go on by themselves */ readonly flow: boolean; /** map place the city streams around */ readonly focus: { x: number; y: number };
   /** the hands of the player did a step of a task */ act(step: string): void; rest(): void;
   /** a finger turns the camera around */ orbit(dx: number, dy: number, zoom?: number): void;
-  /** inside the car or outside. Places without a car ignore it */ view(v: 'in' | 'out' | 'auto'): void; readonly inside: boolean | null; /** m/s and 0..1, for the sound of a car */ readonly speed?: number; readonly pull?: number; /** a scene of its own that is drawn instead of the city */ readonly own?: THREE.Scene;
+  /** inside the car or outside. Places without a car ignore it */ view(v: 'in' | 'out' | 'auto'): void; readonly inside: boolean | null; /** m/s and 0..1, for the sound of a car */ readonly speed?: number; readonly pull?: number;
 }
 /** Place of a person in the space of the stage: x east, y north, z up in metres, h = heading. */
 export interface Slot { x: number; y: number; z: number; h: number; pose?: Pose; /** clip from outings_clips.bin, instead of a pose */ clip?: string; talk?: string; /** the head stays with the clip */ blind?: boolean }
@@ -20,7 +20,7 @@ interface One { who: Who | 'extra'; f: Figure; at: Slot; seed: number; now: stri
 const A = new THREE.Vector3(), B = new THREE.Vector3(), Q = new THREE.Quaternion();
 /** The people of a stage. Named ones speak, turn their heads and get close pictures. */
 export class Folk {
-  readonly list: One[] = []; /** everybody looks into the camera */ lens = false; who: Who | null = null; private before: Who | null = null;
+  readonly list: One[] = []; who: Who | null = null; private before: Who | null = null;
   constructor(private cast: Cast, private root: THREE.Object3D, private look: Look) {}
   put(who: Who | 'extra', at: Slot, seed = 1, p?: Person): One { const f = this.cast.person(p ?? (who === 'hero' || who === 'system' ? fromLook(this.look) : who === 'extra' ? fromSeed(seed, at.pose ?? (at.clip as Pose | undefined) ?? 'sit') : NAMED[who]()), seed * 3 + who.length * 11, who); this.root.add(f.root); const o: One = { who, f, at, seed, now: '', ride: false }; this.list.push(o); this.place(o); return o; }
   /** Sits a person in a car: the eyes land on this point of the body of the car. */
@@ -28,17 +28,12 @@ export class Folk {
     const o = this.put(who, { x: 0, y: 0, z: 0, h: 0, clip }, seed), r = o.f.root; o.ride = true; r.removeFromParent(); r.position.set(0, 0, 0); r.rotation.set(0, Math.PI / 2, 0); o.f.update(0, true); r.updateMatrixWorld(true); o.f.eyeAt(A); r.position.copy(eye).sub(A); body.add(r); return o;
   }
   private place(o: One) { if (!o.ride) { o.f.root.position.set(o.at.x, o.at.z, -o.at.y); o.f.root.rotation.y = o.at.h + Math.PI / 2; } const want = (o.who !== 'extra' && o.who === this.who && o.at.talk) || o.at.clip || '', k = want || 'p' + o.at.pose; if (k === o.now) return; o.now = k; if (want) o.f.motion(want, .5); else o.f.setPose(o.at.pose ?? 'stand', false); }
-  /** A picture of all: two rows, the short ones in front, the back row in the gaps. x = middle, z = front row, in the space of the stage. */
-  group(x: number, z: number) {
-    this.lens = true; const all = this.list.filter(o => o.who !== 'extra').sort((a, b) => a.f.eyeAt(A).y - b.f.eyeAt(B).y), front = Math.ceil(all.length / 2), wide = .68;
-    all.forEach((o, i) => { const back = i >= front, n = back ? all.length - front : front, k = back ? i - front : i; o.at = { ...o.at, x: x + (k - (n - 1) / 2) * wide + (back && n === front ? wide / 2 : 0), y: -(back ? z - .62 : z), h: -Math.PI / 2, pose: 'stand' } as Slot; this.place(o); });
-  }
   dress(look: Look) { this.look = look; for (const o of this.list) if (o.who === 'hero') { const old = o.f.root, up = old.parent!, f = this.cast.person(fromLook(look), 15, 'hero'); f.root.position.copy(old.position); f.root.rotation.copy(old.rotation); o.f.dispose(); up.add(f.root); (o as { f: Figure }).f = f; o.now = ''; this.place(o); } }
   speak(who: Who | null) { if (who === this.who) return; this.before = this.who; this.who = who; for (const o of this.list) this.place(o); }
   /** eye = place of the camera in render space. */
   update(dt: number, eye: THREE.Vector3, still: boolean) {
     const main = this.list.filter(o => o.who !== 'extra'), me = main.find(o => o.who === this.who);
-    for (const o of this.list) { o.f.root.getWorldPosition(A); const d = A.distanceTo(eye); o.f.setLevel(d > (o.who === 'extra' ? 6 : 16) ? 1 : 0); const to = o.who === 'extra' || o.at.blind ? undefined : o === me ? main.find(k => k !== o && k.who === this.before) ?? main.find(k => k !== o) : me; o.f.speaks = o === me; const l = this.lens && o.who !== 'extra'; o.f.looks = l || !!to; if (l) o.f.look.copy(eye); else if (to) to.f.eyeAt(o.f.look); o.f.update(dt, o.who === 'extra' && still && d > 12); }
+    for (const o of this.list) { o.f.root.getWorldPosition(A); const d = A.distanceTo(eye); o.f.setLevel(d > (o.who === 'extra' ? 6 : 16) ? 1 : 0); const to = o.who === 'extra' || o.at.blind ? undefined : o === me ? main.find(k => k !== o && k.who === this.before) ?? main.find(k => k !== o) : me; o.f.speaks = o === me; o.f.looks = !!to; if (to) to.f.eyeAt(o.f.look); o.f.update(dt, o.who === 'extra' && still && d > 12); }
   }
   /** Camera for one person: in front of the face, a little to one side, where nobody stands in the way. */
   shot(who: Who | null, dist = 1.85, floor?: (x: number, z: number) => number): { eye: THREE.Vector3; aim: THREE.Vector3 } | null {

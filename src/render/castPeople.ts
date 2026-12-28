@@ -37,9 +37,6 @@ export const NAMED: Record<Exclude<Who, 'hero' | 'system'>, () => Person> = {
   family: () => P('b', 'f_a07', 'f_a01', { skin: 0xb57f58, hair: 0x2a1c15, dye: { top: 0xc9857a, bottom: 0xe6dccb }, tall: .96 }),
   flatmate: () => P('a', 'm_a08', 'm_a16', { skin: 0xc4946a, hair: 0x2a1c15, tall: .97 }),
   guide: () => P('a', 'm_a21', 'm_a21', { tall: 1.02 }),
-  rival: () => P('b', 'f_a03', 'f_a05', { skin: 0xc08a60, hair: 0x1a1411, dye: { top: 0xe2611c, inner: 0xf4efe2, bottom: 0x24303a }, tall: 1.01, smile: .7 }),
-  elder: () => P('a', 'm_a19', 'm_a19', { tall: .96, smile: .7 }),
-  auntie: () => P('b', 'f_a10', 'f_a10', { skin: 0xc08a62, satin: true, dye: { top: 0x3a1f33, bottom: 0x3a1f33 }, tall: .94, smile: .85 }),
 };
 /** People who work in a room of the story and share one name there. */
 const STAFF: Record<string, () => Person> = { 'blood-room': () => P('b', 'medical_f01', 'medical_f01', { smile: .75 }), 'xray-room': () => P('a', 'm_a12', 'medical_m03', { smile: .36 }), 'medical-hall': () => P('b', 'medical_f02', 'medical_f02', { smile: .7 }) };

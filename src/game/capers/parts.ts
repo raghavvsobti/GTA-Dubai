@@ -18,11 +18,8 @@ export class Tower {
     const t = this.lean[this.floors - 1]; this.top = lim(hyp(t.x, t.y) * 6); return hit;
   }
   /** Sideways lean of each floor, for the picture on the screen, -1 to 1. */
-  get layers() { return this.lean.slice(0, standing(this.floors, this.whole)).map((q, i) => lim((q.y + this.slip[i].y) * 6, -1, 1)); }
+  get layers() { return this.lean.map((q, i) => lim((q.y + this.slip[i].y) * 6, -1, 1)); }
 }
-
-/** How many floors still stand. A cake that lost half of itself has a floor lying next to it. */
-export const standing = (floors: number, whole: number) => Math.max(1, floors - (whole <= .18 ? 3 : whole <= .34 ? 2 : whole <= .5 ? 1 : 0));
 
 /** Follow: can the player see it? near and wide as given, and no dune, ramp or house wall in between. */
 export function sees(r: Run, p: { x: number; y: number }, z: number, near: number, wide: number) {

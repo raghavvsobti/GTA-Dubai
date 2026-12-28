@@ -13,7 +13,7 @@ import { Buf, T, V2, V3, box, flat, mix, outline, rbox, tube } from './geo';
 import { addDetails, buildCaliper, buildShell, buildWheel, lodFor } from './shell';
 import { buildCabin } from './interior';
 import { REAL } from './cars';
-import { HEAVY, POLICE } from './heavy';
+import { HEAVY } from './heavy';
 import { assemble, type CarModel } from './assemble';
 
 export type { CarModel };
@@ -35,7 +35,7 @@ function mirrorMesh(poly: V2[], at: V3, aim: THREE.Vector3, name: string): THREE
 }
 
 export function buildCar(id: string, colour: string): CarModel {
-  const def = (REAL[id] ?? HEAVY[id] ?? POLICE[id] ?? REAL.camry)(), d = def.body, st = def.style, cab = def.cabin, sh = buildShell(d, st, lodFor(d, true)), P = sh.parts;
+  const def = (REAL[id] ?? HEAVY[id] ?? REAL.camry)(), d = def.body, st = def.style, cab = def.cabin, sh = buildShell(d, st, lodFor(d, true)), P = sh.parts;
   const root = new THREE.Group(), body = new THREE.Group(), interior = new THREE.Group(); root.name = id; body.name = 'body'; interior.name = 'interior'; root.add(body); body.add(interior);
   const paint = sym(P.paint), trim = sym(P.trim).append(P.once), lens = sym(P.lens), glass = sym(P.glass), head = sym(P.head), tail = sym(P.tail), brake = sym(P.brake), rev = sym(P.rev);
   // details are already symmetrical, so they go straight into the mirrored buffers

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { RoadGraph } from '../src/core/graph';
-import { levelPlain, plainTile, replacePlain, roughHeight } from '../src/core/plain';
+import { plainTile, replacePlain, roughHeight } from '../src/core/plain';
 import { tapers, taperTile, type Tapers } from '../src/core/tapers';
 import { decodeTile } from '../src/core/tile';
 import type { Tile } from '../src/core/types';
@@ -24,10 +24,6 @@ describe('a plain piece of the map', () => {
   it('joins the ground of the pieces beside it, and a road comes down from a bridge without a step', () => {
     const w = new World(); for (const k of ['-4_-4', '-2_-4', '-3_-5', '-3_-3']) w.add(real(k)); w.add(plainTile(g, w, '-3_-4', joints)); let worst = 0; for (let i = 5; i < 1000; i += 25) for (const [ax, ay, bx, by] of [[-3000.01, -4000 + i, -2999.99, -4000 + i], [-2000.01, -4000 + i, -1999.99, -4000 + i], [-3000 + i, -4000.01, -3000 + i, -3999.99], [-3000 + i, -3000.01, -3000 + i, -2999.99]]) worst = Math.max(worst, Math.abs(w.terrain(ax, ay) - w.terrain(bx, by))); expect(worst).toBeLessThan(.25);
     let joinsUp = 0; for (const e of w.edges.values()) if (e.tile === '-3_-4') { for (let i = 1; i < e.x.length; i++) expect(Math.abs(e.o[i] - e.o[i - 1])).toBeLessThan(.06 * (e.s[i] - e.s[i - 1]) + .05); for (const [n, o] of [[e.a, e.o[0]], [e.b, e.o[e.o.length - 1]]]) for (const q of w.nodes.get(n) ?? []) if (q.tile !== e.tile) { const u = q.a === n ? q.o[0] : q.o[q.o.length - 1]; if (Math.abs(u) > .5) { joinsUp++; expect(Math.abs(u - o)).toBeLessThan(.6); } } } expect(joinsUp).toBeGreaterThan(0);
-  }, 60000);
-  it('follows when the piece beside it gets its real heights: no step at the border, and the roads stay the same objects', () => {
-    const w = new World(), f = roughHeight(json('far.json.gz')), step = (k: string) => { const [x, y] = k.split('_').map(n => +n * 1000); let m = 0; for (let i = 5; i < 1000; i += 25) m = Math.max(m, Math.abs(w.terrain(x - .01, y + i) - w.terrain(x + .01, y + i))); return m; }, bridges = () => { let m = 0; for (const l of w.nodes.values()) for (const a of l) for (const b of l) if (a.tile !== b.tile) { const o = (e: typeof a) => e.a === e.b ? 0 : w.nodes.get(e.a) === l ? e.o[0] : e.o[e.o.length - 1]; m = Math.max(m, Math.abs(o(a) - o(b))); } return m; };
-    for (const [a, b] of [['-4_-4', '-3_-4'], ['81_-50', '82_-50']]) { const p = plainTile(g, w, a, joints, f); w.add(p); const q = plainTile(g, w, b, joints, f); w.add(q); const roads = [...q.edges]; replacePlain(w, p, real(a)); const before = step(b), high = bridges(); levelPlain(q, plainTile(g, w, b, joints, f)); expect(before, b).toBeGreaterThan(.2); expect(step(b), b).toBeLessThan(.25); expect(step(b)).toBeLessThan(before); expect(bridges()).toBeLessThanOrEqual(high); expect(q.edges.every((e, i) => e === roads[i] && w.edges.get(e.id) === e)).toBe(true); w.remove(a); w.remove(b); }
   }, 60000);
   it('carries a car, and gives way to the real one without taking the road from under it', () => {
     const w = new World(), p = plainTile(g, w, '0_0', joints); w.add(p); const e = p.edges.find(q => q.cls < 7 && q.len > 80 && !q.lb)!, at = w.at(e, 1, e.len / 2, 0), pos = w.locate(at.x, at.y, at.z, at.h)!; expect(pos.edge).toBe(e); expect(w.surface(at.x, at.y, at.z).paved).toBe(true); w.parked.add(p); w.solids; w.side.touch(0, 0);

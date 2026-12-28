@@ -62,7 +62,7 @@ def fine_(p, F, d):
 def word(C, w, h, x, y, sty, lift=.0022):
     """A word on both sides, its middle at x and y. It reads from outside on either side."""
     if C.q > 3: return
-    c = C.c; p, F = lettering(C, w, h); p, F = fine_(p, F, .06) if C.q < 2 else (p, F); lift = lift if C.q < 2 else max(lift, .008)
+    c = C.c; p, F = lettering(C, w, h); p, F = fine_(p, F, .06) if C.q < 2 else (p, F); lift = lift if C.q < 2 else .008
     for e in (1, -1):
         P, N = [], []
         for u, v in p: a, n = c.B.at(*c.side(x + e * u, y + v)); a = a + n * lift; P.append((a[0], a[1], e * a[2])); N.append((n[0], n[1], e * n[2]))

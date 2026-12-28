@@ -15,14 +15,13 @@ import { VOICES } from '../src/game/capers/voices';
 import { newProfile, readProfile } from '../src/game/save';
 import { appendFileSync } from 'node:fs';
 import { Bench, still, to } from './capersBench';
-import { NEEDS } from '../src/render/caperNeeds';
 import { Counter } from './capersDraw';
 import { loadGraph, Tiles } from './util';
 
 const log = (...a: unknown[]) => { if (process.env.CAPER_LOG) appendFileSync(process.env.CAPER_LOG, `${JSON.stringify(a)}\n`); };
 let g: RoadGraph; const draws = new Counter(); beforeAll(async () => { g = await loadGraph(); Bench.eye = b => draws.see(b); });
 /** Played first, counted here: the budget is 15 draw calls for the things of a caper. */
-afterAll(() => { if (process.env.CAPER_LOG) appendFileSync(process.env.CAPER_LOG, JSON.stringify([...draws.most]) + '\n'); if (process.env.CAPER_LOG) appendFileSync(process.env.CAPER_LOG + '.built', JSON.stringify([...draws.built].map(([k, s]) => [k, [...s].sort()])) + '\n'); for (const [id, n] of draws.most) expect(n, id).toBeLessThanOrEqual(15); /* nothing is built during the drive: the start card has it all */ for (const [id, s] of draws.built) expect([...s].filter(k => !NEEDS[id]?.includes(k)), id).toEqual([]); });
+afterAll(() => { if (process.env.CAPER_LOG) appendFileSync(process.env.CAPER_LOG, JSON.stringify([...draws.most]) + '\n'); for (const [id, n] of draws.most) expect(n, id).toBeLessThanOrEqual(15); });
 describe('closed places', () => {
   test('no road, house or water of the map lies under them', () => { const T = new Tiles(null); for (const { lot } of [VALET_AT, SET_AT]) { const f = free(T.world([`${Math.floor(lot.x / 1000)}_${Math.floor(lot.y / 1000)}`]), lot); expect(f).not.toBeNull(); expect(f!.hi - f!.lo).toBeLessThan(1); } });
 });
@@ -55,21 +54,19 @@ describe('the falcon', () => {
 });
 
 describe('the valet', () => {
-  /** Drives along the row and turns into the bay, nose first or tail first, and lets the car that rolls go by. In metres of the ground. */
-  const park = (wild = 0, back = true) => { let key = '', pts: [number, number][] = [], m = 0, last = 0, rear = false, cut = 0; return (r: import('../src/game/capers/run').Run) => {
+  /** Drives along the row and turns into the bay, nose first. In places of the ground: metres along and across. */
+  const park = (wild = 0) => { let key = '', pts: [number, number][] = [], m = 0; return (r: import('../src/game/capers/run').Run) => {
     const c = r.car, L = VALET_AT.lot, g = r.goal; if (!g) return still; const k = `${g.x},${g.y}`, X = g.x - L.x, up = g.y > L.y ? 1 : -1, y0 = 1.8 * up, R = 7;
-    if (k !== key) { key = k; m = 0; pts = []; rear = false; const tail = back && r.task![0].startsWith('Reverse'), end = tail ? X + R : X - R; for (let x = -20; x < end; x += .25) pts.push([x, x < -12 ? -5 + (y0 + 5) * (x + 20) / 8 : y0]); cut = tail ? pts.length : 1e9; for (let a = 0; a < Math.PI / 2; a += .03) pts.push([tail ? X + R - Math.sin(a) * R : X - R + Math.sin(a) * R, y0 + (R - Math.cos(a) * R) * up]); for (let y = y0 + R * up; Math.abs(y) < 24; y += .25 * up) pts.push([X, y]); }
-    const x = c.x - L.x, y = c.y - L.y, end = rear ? pts.length : Math.min(pts.length, cut); let bd = 1e9; for (let i = m; i < Math.min(end, m + 40); i++) { const d = Math.hypot(pts[i][0] - x, pts[i][1] - y); if (d < bd) { bd = d; m = i; } }
-    if (!rear && m >= cut - 3) { if (c.speed > .01) return still; rear = true; m = cut; c.select(-1); /* the lever */ }
-    const roll = r.props.find(p => p.kind === 'car' && p.v !== undefined), w = roll ? roll.x - L.x : 0, away = w < last; last = w; if (roll && r.task![0].startsWith('One') && Math.abs(y) < 4 && x > X - R - 1.5 && !(away && w < X - 7 || w < X - 14)) return still;
-    const q = pts[Math.min(end - 1, m + (rear ? 10 : 16))], left = Math.abs(g.y - L.y) - Math.abs(y); if (Math.abs(x - X) < 1.5 && left < .15 + wild) return still; const u = to(r, L.x + q[0], L.y + q[1], rear ? Math.min(2, .4 + left * .4) : Math.min(4.2, .5 + (cut < 1e9 ? (cut - m) * .12 : left * .45)) + wild, rear); return { ...u, steer: Math.max(-1, Math.min(1, u.steer * 1.5)) };
+    if (k !== key) { key = k; m = 0; pts = []; for (let x = -20; x < X - R; x += .25) pts.push([x, x < -12 ? -5 + (y0 + 5) * (x + 20) / 8 : y0]); for (let a = 0; a < Math.PI / 2; a += .03) pts.push([X - R + Math.sin(a) * R, y0 + (R - Math.cos(a) * R) * up]); for (let y = y0 + R * up; Math.abs(y) < 24; y += .25 * up) pts.push([X, y]); }
+    const x = c.x - L.x, y = c.y - L.y; let bd = 1e9; for (let i = m; i < Math.min(pts.length, m + 40); i++) { const d = Math.hypot(pts[i][0] - x, pts[i][1] - y); if (d < bd) { bd = d; m = i; } } const q = pts[Math.min(pts.length - 1, m + 16)], left = Math.abs(g.y - L.y) - Math.abs(y);
+    if (Math.abs(x - X) < 1.5 && left < .15 + wild) return still; const u = to(r, L.x + q[0], L.y + q[1], Math.min(4.2, .5 + left * .45) + wild); return { ...u, steer: Math.max(-1, Math.min(1, u.steer * 1.5)) };
   }; };
   test('four guests, four bays, and the horn finds the last car', () => {
     const b = new Bench(g, VALET), drive = park(); let t = 0, honks = 0, found = false;
-    const r = b.play({ max: 480, hands: r => { if (r.task?.[0] && !r.task[0].startsWith('Press')) return drive(r); t++; b.toot = t % 240 < 20; if (b.toot && t % 240 === 1) honks++; const L = VALET_AT.lot, c = r.car, his = r.props.find(p => p.kind === 'car' && p.blink); if (his && b.heard.at(-1)!.includes('That one')) found ||= r.far(his) < 9; return found ? still : to(r, c.x + 8, L.y + 6, 3); } });
-    log('valet', Math.round(r.t), r.over, r.meter?.v, b.heard.slice(-4), honks); expect(r.over?.won, JSON.stringify([r.t, r.count, r.goal, r.car.x - VALET_AT.lot.x, r.car.y - VALET_AT.lot.y])).toBe(true); expect(honks).toBeGreaterThan(1); expect(b.heard.join()).toContain('out of gear'); expect(r.t).toBeLessThan(480);
+    const r = b.play({ max: 480, hands: r => { if (!r.task?.[0].startsWith('Press')) return drive(r); t++; b.toot = t % 240 < 20; if (b.toot && t % 240 === 1) honks++; const L = VALET_AT.lot, c = r.car, his = r.props.find(p => p.kind === 'car' && p.blink); if (his && b.heard.at(-1)!.includes('That one')) found ||= r.far(his) < 9; return found ? still : to(r, c.x + 8, L.y + 6, 3); } });
+    log('valet', Math.round(r.t), r.over, r.meter?.v, b.heard.slice(-4), honks); expect(r.over?.won, JSON.stringify([r.t, r.count, r.goal, r.car.x - VALET_AT.lot.x, r.car.y - VALET_AT.lot.y])).toBe(true); expect(honks).toBeGreaterThan(1); expect(r.t).toBeLessThan(480);
   }, 120000);
-  test('who only stands around loses the mood, and nothing else', () => { const b = new Bench(g, VALET), r = b.play({ max: 200, hands: () => still }); expect(r.over?.won).toBe(false); expect(r.t).toBeGreaterThan(60); }, 60000);
+  test('who only stands around loses the mood, and nothing else', () => { const b = new Bench(g, VALET), r = b.play({ max: 200, hands: () => still }); expect(r.over?.won).toBe(false); expect(r.t).toBeGreaterThan(80); }, 60000);
 });
 describe('all capers', () => {
   const texts = (v: unknown, at: string, into: [string, T3][]) => { if (Array.isArray(v) && v.length === 3 && v.every(x => typeof x === 'string')) into.push([at, v as unknown as T3]); else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) texts(x, `${at}.${k}`, into); return into; };

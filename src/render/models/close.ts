@@ -4,7 +4,7 @@ import { Buf, exporting } from './geo';
 import { driver } from './lods';
 import { buildCar } from './vehicles';
 import { REAL } from './cars';
-import { HEAVY, POLICE } from './heavy';
+import { HEAVY } from './heavy';
 
 /** Part of every mesh of the tree. Missing names keep the part of the vertices. */
 const PART: Record<string, number> = { trim: 0, cabin: 0, steeringWheel: 0, wiperBlade0: 0, wiperBlade1: 0, paint: 1, head: 3, tail: 4, brake: 4, left: 5, right: 6, reverse: 0, screens: 0, plates: 9, mirrorLeft: 0, mirrorRight: 0, mirrorCentre: 0 };
@@ -14,7 +14,7 @@ const TINT: Record<string, number> = { head: 0xd6dde4, tail: 0x8c0a09, brake: 0x
 const KEEP: Record<string, [share: number, error: number, hold: number]> = { paint: [.62, .0006, .5], trim: [.4, .0012, .35], cabin: [.45, .0025, .3], steeringWheel: [.5, .002, .3] };
 
 export function closeCar(id: string): { close: THREE.BufferGeometry; pane: THREE.BufferGeometry } {
-  const was = exporting.on; exporting.on = false; const car = (() => { try { return buildCar(id, '#ffffff'); } finally { exporting.on = was; } })(), def = (REAL[id] ?? HEAVY[id] ?? POLICE[id])(), style = def.body; car.root.updateMatrixWorld(true);
+  const was = exporting.on; exporting.on = false; const car = (() => { try { return buildCar(id, '#ffffff'); } finally { exporting.on = was; } })(), def = (REAL[id] ?? HEAVY[id])(), style = def.body; car.root.updateMatrixWorld(true);
   type Out = Record<'position' | 'normal' | 'color' | 'aORM' | 'aPart' | 'aHub', number[]> & { ix: number[] }; const make = (): Out => ({ position: [], normal: [], color: [], aORM: [], aPart: [], aHub: [], ix: [] }), body = make(), pane = make(), v = new THREE.Vector3(), tint = new THREE.Color();
   const groups: [number, number, number, number, number][] = [];
   car.root.traverse(o => {

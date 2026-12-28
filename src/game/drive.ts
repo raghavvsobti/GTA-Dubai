@@ -16,22 +16,19 @@ import { EF, type Edge, type LanePos } from '../core/types';
 import { nearest, sense, type Box, type Sense } from '../core/sensors';
 import { boxHit, SPECS, Vehicle, type Controls, type Lever } from '../core/vehicle';
 import { angle, type World } from '../core/world';
-import { Police, type Me } from './police/police';
-import type { HeatEvent } from './police/heat';
-import type { PoliceView } from './police/types';
 import type { Density, Mission, Mode } from './api';
 
 export interface Bay { x: number; y: number; h: number; w: number; l: number }
-export interface DriveOptions { world: World; graph: RoadGraph; car: string; mode: Mode; mission: Mission | null; route: Route | null; dest: { x: number; y: number } | null; via?: { x: number; y: number }[]; /** the via points are doors: each stays until collected() is called, so the drive does not end without them */ collect?: boolean; routeOpt?: RouteOptions; density: Density; maxTraffic?: number; seed?: number; bay?: Bay | null; /** cars that stand beside a practice bay */ parked?: { x: number; y: number; h: number }[]; schools?: { x: number; y: number }[]; practice?: boolean; /** police that chases you, see police/police.ts: only in Explore and free drives. calm = never above level 2 */ police?: { calm: boolean; stations: readonly { x: number; y: number }[]; /** the object the screen reads */ view?: PoliceView } }
+export interface DriveOptions { world: World; graph: RoadGraph; car: string; mode: Mode; mission: Mission | null; route: Route | null; dest: { x: number; y: number } | null; via?: { x: number; y: number }[]; /** the via points are doors: each stays until collected() is called, so the drive does not end without them */ collect?: boolean; routeOpt?: RouteOptions; density: Density; maxTraffic?: number; seed?: number; bay?: Bay | null; /** cars that stand beside a practice bay */ parked?: { x: number; y: number; h: number }[]; schools?: { x: number; y: number }[]; practice?: boolean }
 export interface Env { wet: number; night: boolean }
 export type DriveEvent =
   | { t: 'say'; phrase: Phrase } | { t: 'finding'; f: Finding } | { t: 'tip'; key: string; p?: Record<string, string | number> } | { t: 'reroute'; route: Route } | { t: 'noroute' }
-  | { t: 'hazard'; kind: string; ok: boolean; time: number } | { t: 'toll'; gate: string; /** the other gate of the pair was paid less than an hour ago */ paid: boolean } | { t: 'arrived' } | { t: 'impact'; speed: number; kind: string; /** where the car was touched */ x?: number; y?: number } | { t: 'person'; what: 'jump' | 'hit' | 'hard' | 'scold' } | /** the car goes through bushes or flowers */ { t: 'bush'; speed: number; x: number; y: number } | /** the car was inside something or off the map, and stands on the road again */ { t: 'back'; why: Lost } | { t: 'parked'; score: number } | { t: 'police'; what: HeatEvent; level: number };
+  | { t: 'hazard'; kind: string; ok: boolean; time: number } | { t: 'toll'; gate: string; /** the other gate of the pair was paid less than an hour ago */ paid: boolean } | { t: 'arrived' } | { t: 'impact'; speed: number; kind: string; /** where the car was touched */ x?: number; y?: number } | { t: 'person'; what: 'jump' | 'hit' | 'hard' | 'scold' } | /** the car goes through bushes or flowers */ { t: 'bush'; speed: number; x: number; y: number } | /** the car was inside something or off the map, and stands on the road again */ { t: 'back'; why: Lost } | { t: 'parked'; score: number };
 
 export type Lost = 'wall' | 'water' | 'edge';
 export const PHYS = 1 / 120, SIM = 1 / 30, FRAME = 7;
 /** Frames keep x, y, z, heading, pitch, roll and steer at 10 Hz. */
-const HELD: Controls = { steer: 0, throttle: 0, brake: 1, handbrake: true }, REC = .1;
+const REC = .1;
 
 /** One drive from start to result. Holds no renderer and no DOM, so tests run the same code as the game. */
 export class Drive {
@@ -49,7 +46,6 @@ export class Drive {
     this.car = new Vehicle(SPECS[o.car] ?? SPECS.sahra, o.world); this.me.push(this.car); this.car.creep = o.mode === 'school' || o.mode === 'assessment' || o.mode === 'parking'; this.traffic = new Traffic(o.world, o.seed ?? 7); this.wrecks = new Wrecks(o.world, this.traffic); this.car.gives = (x, y, k, v) => this.wrecks.knock(x, y, k, v, Math.atan2(y - this.car.y, x - this.car.x)); this.traffic.density = o.density; if (o.maxTraffic) this.traffic.max = o.maxTraffic;
     this.traffic.mistakes = o.mode === 'hazard' ? 3 : o.mode === 'school' ? .15 : .5; this.monitor = new Monitor(o.world, o.graph, this.traffic); this.monitor.schools = o.schools ?? [];
     this.route = o.route; if (o.route) this.nav = new Navigator(o.graph, o.route); this.bay = o.bay ?? null; this.via = o.via ? [...o.via] : [];
-    if (o.police) { this.police = new Police({ world: o.world, traffic: this.traffic, wrecks: this.wrecks, seed: o.seed ?? 7, tell: (what, level) => this.events.push({ t: 'police', what, level }), release: () => this.release() }, o.police.view); this.police.most = o.police.calm ? 2 : 5; }
     o.world.parked.release(); if (o.bay) o.world.parked.keepClear(o.bay.x, o.bay.y, 15);
   }
 
@@ -65,21 +61,20 @@ export class Drive {
 
   indicate(d: 'left' | 'right' | 'hazard' | 'off') { this.ind = this.ind === d ? 'off' : d; this.indSteer = 0; this.indHead = this.car.heading; }
 
-  private own = new Between(['x', 'y', 'z', 'heading', 'steer', 'pitch', 'roll']); private rest = new Between(['x', 'y', 'z', 'h', 'phase']); private units = new Between(['x', 'y', 'z', 'h', 'steer']); private me: Vehicle[] = [];
+  private own = new Between(['x', 'y', 'z', 'heading', 'steer', 'pitch', 'roll']); private rest = new Between(['x', 'y', 'z', 'h', 'phase']); private me: Vehicle[] = [];
   /** For the picture: your car, the others and the people at the moment of this picture, which lies between two steps. t: time since the last step of the traffic. back() ends it, step() does so by itself. */
   show(t = this.sAcc, own = true) {
     this.back(); const T = this.traffic, k = this.pAcc / PHYS; if (own) this.own.show(this.me, k); const s = 1 + (t - PHYS) / SIM; this.loose.length = this.held.length = 0; for (const a of T.agents) (a.loose ? this.loose : this.held).push(a); this.rest.show(this.held, s); this.rest.show(this.loose, own ? k : 1); this.rest.show(T.peds, s);
-    const P = this.police; if (P && (P.units.length || P.officers.length || P.sky.length)) { this.units.show(P.units, own ? k : 1); this.rest.show(P.officers, s); this.rest.show(P.sky, s); }
   }
   private loose: Agent[] = []; private held: Agent[] = [];
-  back() { this.own.back(); this.rest.back(); this.units.back(); }
-  /** right before a step of the traffic */ mark() { this.rest.before(this.traffic.agents); this.rest.before(this.traffic.peds); const P = this.police; if (P && (P.officers.length || P.sky.length)) { this.rest.before(P.officers); this.rest.before(P.sky); } }
+  back() { this.own.back(); this.rest.back(); }
+  /** right before a step of the traffic */ mark() { this.rest.before(this.traffic.agents); this.rest.before(this.traffic.peds); }
 
   /** Advance by a frame. Physics runs at 120 Hz, everything else at 30 Hz. */
   step(dt: number, raw: Controls, env: Env) {
     this.back(); if (this.done) return; dt = Math.min(dt, .1); this.pAcc += dt; this.sAcc += dt;
     while (this.pAcc >= PHYS) {
-      this.pAcc -= PHYS; if (this.still && raw.throttle < .05 && raw.brake < .05) raw = { ...raw, handbrake: true }; const c = this.police?.holds ? HELD : this.noReverse ? this.car.held(raw) : this.car.autoReverse(raw, PHYS); this.last = c; this.own.before(this.me); if (this.wrecks.cars.length) { this.loose.length = 0; for (const a of this.traffic.agents) if (a.loose) this.loose.push(a); this.rest.before(this.loose); } if (this.police?.units.length) this.units.before(this.police.units); this.car.step(PHYS, c, env.wet); this.wrecks.step(this.car, PHYS); this.police?.fast(PHYS, this.car); this.collide();
+      this.pAcc -= PHYS; if (this.still && raw.throttle < .05 && raw.brake < .05) raw = { ...raw, handbrake: true }; const c = this.noReverse ? this.car.held(raw) : this.car.autoReverse(raw, PHYS); this.last = c; this.own.before(this.me); if (this.wrecks.cars.length) { this.loose.length = 0; for (const a of this.traffic.agents) if (a.loose) this.loose.push(a); this.rest.before(this.loose); } this.car.step(PHYS, c, env.wet); this.wrecks.step(this.car, PHYS); this.collide();
     }
     while (this.sAcc >= SIM) { this.sAcc -= SIM; this.mark(); this.tick(SIM, raw, env); }
   }
@@ -164,8 +159,8 @@ export class Drive {
     this.selfCancel();
     if (p) { this.roads.set(p.edge.name, (this.roads.get(p.edge.name) ?? 0) + v * dt); this.salik(p.edge.id); }
 
-    this.seeking(); const guided = this.nav, on = guided ? !guided.now.offRoute : null, before = c.contacts.length; this.police?.contacts(c);
-    for (const f of this.monitor.update({ dt, car: c, pos: p, ind: this.ind, belt: this.belt, lights: this.lights !== 'off', night: env.night, mirror: this.mirror, throttle: raw.throttle, brake: raw.brake, onRoute: on, practice: !!this.o.practice || !!this.bay, road: p ? this.o.graph.roadName(p.edge.id) : '' })) { this.events.push({ t: 'finding', f }); this.police?.finding(f.det); } this.heard = c.contacts.length; if (this.police) this.watch(dt, null);
+    this.seeking(); const guided = this.nav, on = guided ? !guided.now.offRoute : null, before = c.contacts.length;
+    for (const f of this.monitor.update({ dt, car: c, pos: p, ind: this.ind, belt: this.belt, lights: this.lights !== 'off', night: env.night, mirror: this.mirror, throttle: raw.throttle, brake: raw.brake, onRoute: on, practice: !!this.o.practice || !!this.bay, road: p ? this.o.graph.roadName(p.edge.id) : '' })) this.events.push({ t: 'finding', f }); this.heard = c.contacts.length;
     if (before && !c.contacts.length) for (const e of this.events) if (e.t === 'impact') this.stuck = 0;
     this.hazards(raw, v);
 
@@ -179,21 +174,6 @@ export class Drive {
     this.tips(v); if (this.bay) this.parking(dt, v);
     this.rAcc += dt; if (this.rAcc >= REC) { this.rAcc -= REC; this.frames.push(c.x, c.y, c.z, c.heading, c.pitch, c.roll, c.steer); if (this.frames.length > FRAME * 36000) this.frames.splice(0, FRAME * 600); }
     this.pathAcc += v * dt; if (this.pathAcc > 12 || !this.path.length) { this.pathAcc = 0; this.path.push(Math.round(c.x * 10) / 10, Math.round(c.y * 10) / 10); }
-  }
-
-  /** The police of this drive, or null. */ police: Police | null = null; /** you were caught on foot: your place is beside the car now */ freed = false; private hunted: Me = { x: .5, y: .5, z: .5, h: .5, v: .5, len: .5, wid: .5, foot: false, lights: false, tries: false };
-  /** One step of the police. who = you on foot; in the car the bodies have moved with the physics already. */
-  watch(dt: number, who: { x: number; y: number; z: number; h: number; v: number } | null) {
-    const P = this.police, c = this.car, m = this.hunted; if (!P) return; if (who) { for (let i = 0; i < 4; i++) P.fast(dt / 4, c); c.vx = c.vy = c.yaw = 0; c.contacts.length = 0; }
-    m.foot = !!who; m.x = (who ?? c).x; m.y = (who ?? c).y; m.z = (who ?? c).z; m.h = who ? who.h : c.heading; m.v = who ? who.v : c.vx; m.len = who ? .6 : c.spec.length; m.wid = who ? .6 : c.spec.width; m.lights = this.lights !== 'off'; m.tries = !who && c.power > 0 && (this.last.throttle > .3 || c.gear < 0 && this.last.brake > .3); P.tick(dt, m, this.player());
-  }
-  /** For tests: a chase begins here. */ chase(level: 1 | 2 | 3 | 4 | 5, from?: { x: number; y: number; z: number; h: number; v: number }) { this.watch(0, null); this.police?.force(this.hunted, level, from); }
-  /** After you were caught: the car stands at the next police station, or at a kerb near by. */
-  private release() {
-    const c = this.car, w = this.o.world, g = this.o.graph, x = c.x, y = c.y, ok = (s: Snap | null) => { if (!s || !w.edges.has(s.edge) || Math.hypot(s.x - x, s.y - y) < 40 || this.traffic.agents.some(a => Math.hypot(a.x - s.x, a.y - s.y) < 14 + a.len / 2)) return false; return this.placeAt(s) && !w.solids.hit(c.x, c.y, c.z + .7, 1); };
-    let done = false; const near = (this.o.police?.stations ?? []).filter(q => Math.hypot(q.x - x, q.y - y) < 900).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y)); for (const q of near) if (ok(g.snap(q.x, q.y, { radius: 300 }))) { done = true; break; }
-    for (const maxCls of [0, 1]) for (let i = 0; i < 24 && !done; i++) { const a = i * 2.4 + this.t, r = 70 + i * 7, s = g.snap(x + Math.cos(a) * r, y + Math.sin(a) * r, { radius: 300 }); if (s && (maxCls || g.cls[s.edge] >= 4 && g.cls[s.edge] <= 7) && ok(s)) done = true; }
-    if (!done) this.onward(); if (c.power === 0 || c.damage > .6) c.damage = c.power === 0 ? 0 : .6; this.lost = this.stuck = 0; this.good.length = 0; this.last1 = { t: this.t, v: 0 }; this.locate(); this.freed = true;
   }
 
   /** Bushes bend under the car, people step out of its way. */

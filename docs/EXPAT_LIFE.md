@@ -6,7 +6,7 @@ Plan and interfaces for the life part of the story. The story itself is in [STOR
 
 | Part | Story day | What the player does |
 |---|---|---|
-| Paper trail | 2 to 6 | Contract, X-ray (the blood sample is one line there), fingerprints. Each step happens in a room, with the hands of the player, in 30 to 45 seconds. The result of the medical test arrives with the visa |
+| Paper trail | 2 to 6 | Contract, blood sample, X-ray, fingerprints. Each step happens in a room, with the hands of the player, in 30 to 45 seconds. The result of the medical test arrives with the visa |
 | Partition | 9 to 109 | A bed behind a thin wall in a shared flat. Rent is small, so money goes home and into the licence |
 | Visa and Emirates ID | 31 to 32 | The visa is approved, the card is ready, the player collects it. The Emirates ID opens the traffic file |
 | Out of the partition | 101 to 111 | Inspectors check the shared flat. The wall has no permit. The player needs a studio, and has the money from work and missions |

@@ -64,22 +64,6 @@ At 1637366425 the ground beside the road and under the viaduct is dry, with low 
 
 Before Business Bay, photo 1834522793 shows a concrete wall on the right with the metro viaduct behind it. The game has the wall there and plants no trees between road and viaduct.
 
-## Sheikh Zayed Road, stretch by stretch
-
-`data/roadside/szr.json` says what stands at the right edge of both directions, read from KartaView dashcam pictures. Most are from 2022 and 2023, one stretch relies on 2020. Every row has a direction, a start and an end in km from the Trade Centre roundabout, one picture and its year. Four kinds exist: steel rail, concrete barrier, kerb, and open sand. A row can also have black and white kerb stones, red paving, a low white wall, the ribbed high wall of the cutting at km 3, a lawn, flower beds and hedges. `src/core/szr.ts` reads the file. Drawing, crashes and planting use the same rows.
-
-- The ends of the stretches are good to about 50 m. Heights, widths of lawns and distances of beds are estimates from the pictures.
-- Between the listed stretches the general rules of the roadside stay in force.
-- Five yellow lines cross all lanes at the places of the pictures. At two exits they cross only the exit lanes. The pictures show at least four lines about 5 m apart, the exact number is an estimate.
-- Where a ramp leaves, the wedge has white chevrons (1635185081). Where a ramp joins, it has straight bars (1487502217).
-- At km 21.6 towards the Trade Centre every lane is painted red for about 120 m, where the limit changes (1658128489, 1832651017). The white oval with the number and the small white teeth beside the paint are missing.
-- Lamps in the median carry light boxes from km 0.2 to 17, km 20.9 to 23.7 and km 28.5 to 37.8. Their pictures are our own and show no maker. The real ones are advertisements.
-- Bow lamps stand on both sides of each carriageway from km 5.0 to 6.05, on the bridge at Business Bay and before it.
-- Bushes hang over the high wall of the cutting at km 3 and small trees stand behind it (1242686605, 1695812585). Their places are estimates.
-- The median has a concrete barrier from km 2.85 to 3.27, and towards the Trade Centre from km 0.1 to 0.4 (1695812585, 1834525417).
-- The walkways to the metro stations are grey with a vaulted roof, dark glass and thin slats (1834523577, 1487545753). The advertising panels on them are missing.
-- Lane counts between an entry and the next exit were too low in the map. 35 pieces are corrected in `data/overrides/survey.json`, each with its pictures.
-
 ## Petrol stations
 
 The canopies are in the map: 73 roofs near a motorway, trunk or primary road that belong to a petrol station. `pipeline/16_fuel.py` writes place, size and direction to `data/roadside/fuel.json`. `src/core/fuel.ts` adds columns, pump islands and the tall sign. Their number and places are estimates. Nothing stands in a lane, and a car can hit all of it.

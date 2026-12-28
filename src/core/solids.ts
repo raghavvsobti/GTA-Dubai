@@ -57,8 +57,6 @@ export class Solids {
     const p = this.w.parked, l = p.tiles(this.rev); this.turns.clear(); if (!l) this.cells.clear(); else for (const k of this.cells.keys()) { const m = (k % K + K) % K, j = m > 50000 ? m - K : m, x = (k - j) / K * CELL, y = j * CELL; if (p.since(this.rev, x + CELL / 2, y + CELL / 2, CELL / 2 + PAD) || this.marks && [x - PAD, x + CELL + PAD].some(X => [y - PAD, y + CELL + PAD].some(Y => this.marks!.at(X, Y).some(q => /* it stands on the ground of a tile that came */ l.some(t => t.tx === Math.floor(q.x / 1000) && t.ty === Math.floor(q.y / 1000)))))) this.cells.delete(k); }
     this.rev = p.rev;
   }
-  /** The same list when somebody has asked for it before, else null: to make one takes too long for many cars. */
-  ready(x: number, y: number): Solids0 | null { return this.rev === this.w.parked.rev ? this.cells.get(key(Math.floor(x / CELL), Math.floor(y / CELL))) ?? null : null; }
   private build(i: number, j: number): Solids0 {
     const w = this.w, x0 = i * CELL - PAD, y0 = j * CELL - PAD, x1 = x0 + CELL + 2 * PAD, y1 = y0 + CELL + 2 * PAD, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, R = CELL / 2 + PAD, out: number[] = [];
     const row: Row = (x, y, c, s, hl, hw, z0, z1, kind, joined) => { const a = Math.abs(c) * hl + Math.abs(s) * hw || hl, b = Math.abs(s) * hl + Math.abs(c) * hw || hl; if (x + a > x0 && x - a < x1 && y + b > y0 && y - b < y1) out.push(x, y, c, s, hl, hw, z0, z1, kind, joined); };

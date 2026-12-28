@@ -12,7 +12,6 @@ export class Places {
   private keys: string[][]; private roads: { k: string; en: string; ar: string; e: number }[] | null = null;
   constructor(private rows: PlaceRow[], readonly districts: DistrictRow[], private g: RoadGraph) { this.keys = rows.map(r => [norm(r[0]), norm(r[1] ?? ''), norm(r[8] ?? '')]); }
   private point(r: PlaceRow): PlacePoint { return { name: r[0], ar: r[1] || undefined, hi: r[8], x: r[2], y: r[3], kind: r[4], district: this.districts[r[7]]?.[0] ?? '' }; }
-  /** Police stations, for the end of a chase. */ get stations(): { x: number; y: number }[] { return this.rows.filter(r => r[4] === 'police_station').map(r => ({ x: r[2], y: r[3] })); }
   district(x: number, y: number): string { let b = '', d = Infinity; for (const q of this.districts) { const k = (q[2] - x) ** 2 + (q[3] - y) ** 2; if (k < d) { d = k; b = q[0]; } } return d < 64e6 ? b : ''; }
   districtAr(n: string) { return this.districts.find(d => d[0] === n)?.[1] || n; }
   search(q: string, limit = 10, near?: { x: number; y: number }): PlacePoint[] {

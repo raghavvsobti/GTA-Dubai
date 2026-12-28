@@ -2,7 +2,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { into, out, type Lot } from '../game/capers/lot';
-import { standing } from '../game/capers/parts';
 import type { Run } from '../game/capers/run';
 import type { Prop } from '../game/capers/types';
 import { FLOORS, KIT } from './caperKit';
@@ -14,29 +13,19 @@ const M = new THREE.Matrix4(), N = new THREE.Matrix4(), Q = new THREE.Quaternion
 const at = (x: number, y: number, z: number, h = 0, pitch = 0, roll = 0, s = 1) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(roll, h, pitch, 'YZX')), new THREE.Vector3(s, s, s));
 /** Things that shine by themselves. */
 const GLOW = new Set(['flame', 'beam', 'bulb', 'tracker']);
-const CAP = 96, NIL = new THREE.Matrix4().makeScale(0, 0, 0);
+const CAP = 96;
 /** Cars and people of a caper as the city draws them. */
 export interface Extra { cars: Mover[]; folk: Walker[] }
 
 export class CaperView {
   private root = new THREE.Group(); private kinds = new Map<string, { m: THREE.InstancedMesh; n: number }>(); private solid = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .72, metalness: .04, side: THREE.DoubleSide }); private glow = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
-  private ground: THREE.Object3D | null = null; private rev = -1; private lot: Lot | null = null; private puffs: THREE.InstancedMesh | null = null; private smoke: THREE.MeshBasicMaterial | null = null; private floorY = { value: 0 }; private halo: THREE.MeshBasicMaterial | null = null; private t = 0; private boards = new Map<number, { o: THREE.Mesh; k: string }>(); private falls = new Map<number, number>(); private own: { dispose(): void }[] = [];
+  private ground: THREE.Object3D | null = null; private rev = -1; private lot: Lot | null = null; private puffs: THREE.InstancedMesh | null = null; private smoke: THREE.MeshBasicMaterial | null = null; private halo: THREE.MeshBasicMaterial | null = null; private t = 0; private boards = new Map<number, { o: THREE.Mesh; k: string }>(); private falls = new Map<number, number>(); private own: { dispose(): void }[] = [];
   readonly extra: Extra = { cars: [], folk: [] };
   constructor(private s: Scene3, private model: (id: string) => number) { s.scene.add(this.root); this.root.name = 'caper'; }
   private put(k: string, m: THREE.Matrix4, c: THREE.Color = WHITE) {
-    const q = this.kind(k); if (!q || q.n >= CAP) return; q.m.setMatrixAt(q.n, m); q.m.setColorAt(q.n++, c);
+    let q = this.kinds.get(k); if (!q) { const make = KIT[k]; if (!make) return; const g = make().geo(); if (!g.attributes.position.count) return; const o = new THREE.InstancedMesh(g, GLOW.has(k) ? this.glow : this.solid, CAP); o.frustumCulled = false; o.castShadow = !GLOW.has(k); o.receiveShadow = true; o.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 3).fill(1), 3); this.root.add(o); this.kinds.set(k, q = { m: o, n: 0 }); }
+    if (q.n >= CAP) return; q.m.setMatrixAt(q.n, m); q.m.setColorAt(q.n++, c);
   }
-  private kind(k: string) {
-    let q = this.kinds.get(k); if (q) return q; const make = KIT[k]; if (!make) return null; const g = make().geo(); if (!g.attributes.position.count) return null; const o = new THREE.InstancedMesh(g, GLOW.has(k) ? this.glow : this.solid, CAP); o.frustumCulled = false; o.castShadow = !GLOW.has(k); o.receiveShadow = true; o.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 3).fill(1), 3); this.root.add(o); this.kinds.set(k, q = { m: o, n: 0 }); return q;
-  }
-  /** Kinds of things that were built so far. */ get built() { return [...this.kinds.keys(), ...(this.puffs ? ['fog'] : [])]; }
-  private early: THREE.Object3D[] | null = null;
-  /** Behind the start card: every shape that this caper will show, and the cars that it lends, are built and go to the graphics card now, each as small as a point. So nothing is built, loaded or linked while you drive. */
-  prepare(kinds: readonly string[], cars: THREE.Object3D[]) { this.prepared(); this.let(); for (const k of kinds) if (k === 'fog') this.puff(); else this.kind(k); this.early = cars; for (const c of cars) { c.traverse(o => { o.frustumCulled = false; }); c.scale.setScalar(1e-4); this.root.add(c); } }
-  /** The start card goes. The materials stay until the end, so that their shaders stay linked. */
-  prepared() { for (const c of this.early ?? []) { c.removeFromParent(); this.kept.push(c); } this.early = null; }
-  private kept: THREE.Object3D[] = [];
-  private let() { for (const c of this.kept) c.traverse(o => { const m = (o as THREE.Mesh).material; for (const q of Array.isArray(m) ? m : m ? [m] : []) q.dispose(); }); this.kept = []; }
   /** x ahead, y left, z up of a thing, in the picture. */
   private base(p: Prop, z: number) { E.set(p.roll, p.h, p.pitch); S.setScalar(p.s); return M.compose(this.s.p(p.x, p.y, z, V), Q.setFromEuler(E), S); }
 
@@ -55,16 +44,13 @@ export class CaperView {
     }
     for (const [id, b] of this.boards) if (!boards.has(id)) { b.o.removeFromParent(); this.drop(b.o); this.boards.delete(id); }
     if (!fog && this.puffs) this.puffs.visible = false;
-    if (this.early) { for (const q of this.kinds.values()) if (!q.n) { q.m.setMatrixAt(0, NIL); q.n = 1; } if (this.puffs) this.puffs.visible = true; for (const c of this.early) c.position.copy(this.s.camera.position); }
     for (const q of this.kinds.values()) { q.m.count = q.n; q.m.visible = q.n > 0; if (q.n) { q.m.instanceMatrix.needsUpdate = true; q.m.instanceColor!.needsUpdate = true; } }
   }
   private thing(p: Prop, m: THREE.Matrix4, r: Run, night: number) {
     const c = p.hue ? C.set(p.hue) : WHITE, t = this.t;
     switch (p.kind) {
       case 'cake': { // every floor stands on the one below, moved and tipped with it
-        this.put('plate', m); let y = .03; const all = p.n.floors ?? 5, w = p.n.whole ?? 1, n = standing(all, w), hurt = Math.max(0, .85 - w); let k = 1;
-        /* what fell lies on the bed, squashed */ for (let i = n; i < all; i++) this.put(`floor${i}`, N.copy(m).multiply(at(-.52 + (all - 1 - i) * .1, .12, (i % 2 ? .4 : -.36), i, .5, i % 2 ? .9 : -.8, 1)));
-        for (let i = 0; i < n; i++) { const x = p.n[`x${i}`] ?? 0, l = p.n[`y${i}`] ?? 0; N.copy(m).multiply(at(x * 1.6, y, -l * 1.6, i * .3, -x * 1.5 - hurt * .13 * i, -l * 1.5 + hurt * .1 * i)); this.put(`floor${i}`, N); y += FLOORS[i][1]; k = i; } const x = p.n[`x${k}`] ?? 0, l = p.n[`y${k}`] ?? 0; if (all > 4) this.put('topper', w > .62 ? N.copy(m).multiply(at(x * 1.7, y, -l * 1.7, 0, -x * 1.9, -l * 1.9)) : N.copy(m).multiply(at(-.72, .06, .1, 1, 0, 1.45))); break; }
+        this.put('plate', m); let y = .03; const n = p.n.floors ?? 5; let k = 1; for (let i = 0; i < n; i++) { const x = p.n[`x${i}`] ?? 0, l = p.n[`y${i}`] ?? 0; N.copy(m).multiply(at(x * 1.6, y, -l * 1.6, i * .3, -x * 1.5, -l * 1.5)); this.put(`floor${i}`, N); y += FLOORS[i][1]; k = i; } const x = p.n[`x${k}`] ?? 0, l = p.n[`y${k}`] ?? 0; if (n > 4) this.put('topper', N.copy(m).multiply(at(x * 1.7, y, -l * 1.7, 0, -x * 1.9, -l * 1.9))); break; }
       case 'falcon': if (p.n.fly) { this.put('falcon', m); /* a red ribbon and a light above her, the tracker: she is found in a second */ for (let i = 0; i < 9; i++) this.put('ribbon', N.copy(m).multiply(at(-.62 - i * .3, Math.sin(t * 8 - i * .75) * .025 * (i + 1), 0, 0, 0, Math.cos(t * 8 - i * .75) * -.1 * Math.min(3, i)))); this.put('tracker', N.copy(m).multiply(at(0, .95 + Math.sin(t * 3) * .07, 0, t * 2))); const f = Math.sin(t * 9) * (p.roll ? .18 : .55) + .12; for (const s of [1, -1]) this.put('wing', N.copy(m).multiply(at(.06, .03, -s * .09, 0, 0, s * f)).multiply(S1[s === 1 ? 0 : 1])); } else this.put('perched', m); break;
       case 'gull': { this.put('gull', m); const f = Math.sin(t * 7) * .5 + .15; for (const s of [1, -1]) this.put('gullwing', N.copy(m).multiply(at(.05, .04, -s * .09, 0, 0, s * f)).multiply(S1[s === 1 ? 0 : 1])); break; }
       case 'rope': { const a = this.s.p(p.x, p.y, p.z ?? 0, new THREE.Vector3()), b = this.s.p(p.n.x ?? p.x, p.n.y ?? p.y, p.n.z ?? 0, new THREE.Vector3()), l = a.distanceTo(b); if (l < .2) break; Q.setFromUnitVectors(X1, b.clone().sub(a).divideScalar(l)); this.put('rod', N.compose(a, Q, S.set(l, 1, 1))); break; }
@@ -78,15 +64,11 @@ export class CaperView {
   }
   private man(p: Prop, z: number) { this.extra.folk.push(Object.assign((p as unknown as { walker?: object }).walker ??= {}, { x: p.x, y: p.y, z, h: p.h, v: p.v ?? 0, phase: p.n.phase ?? p.id * 1.7, variant: p.id % 4, clip: p.v ? undefined : p.clip ?? 'stand', figure: p.figure, shop: true, cap: false }) as unknown as Walker); }
 
-  private puff() {
-    if (!this.smoke) { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d')!; for (let i = 0; i < 26; i++) { const a = i * 2.4, d = 8 + (i * 37 % 26), x = 64 + Math.cos(a) * d, y = 64 + Math.sin(a) * d, q = g.createRadialGradient(x, y, 0, x, y, 26); q.addColorStop(0, 'rgba(255,255,255,.17)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); } const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; this.smoke = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, opacity: .8, color: 0xe6e8e9 });
-      /* no hard line where a sheet of smoke meets the ground or the camera: it fades out before */ this.smoke.onBeforeCompile = s => { s.uniforms.uFloor = this.floorY; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSoft; uniform float uFloor;').replace('#include <project_vertex>', '#include <project_vertex>\nvSoft = vec2((modelMatrix * instanceMatrix * vec4(transformed, 1.)).y - uFloor, -mvPosition.z);'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSoft;').replace('#include <alphamap_fragment>', '#include <alphamap_fragment>\ndiffuseColor.a *= smoothstep(.05, 2.2, vSoft.x) * smoothstep(2., 9., vSoft.y);'); }; this.own.push(map, this.smoke); }
-    if (!this.puffs) { const q = this.puffs = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), this.smoke, this.s.tier.name === 'low' ? 22 : 40); for (let i = 0; i < q.count; i++) q.setMatrixAt(i, NIL); q.renderOrder = 6; q.frustumCulled = false; this.root.add(q); this.own.push(q, q.geometry); } return this.puffs;
-  }
   /** Soft grey balls that drift over a place. */
   private fog(p: Prop, z: number, r: Run) {
-    const q = this.puff(), n = q.count; q.visible = true; const eye = this.s.camera.quaternion; this.floorY.value = this.s.p(p.x, p.y, z, V).y;
-    for (let i = 0; i < n; i++) { const a = i * 2.399, d = Math.sqrt((i + .5) / n) * (p.n.r ?? 20), u = (this.t * .06 + i * .37) % 1, X = p.x + Math.cos(a) * d + u * 5, Y = p.y + Math.sin(a) * d + u * 2; q.setMatrixAt(i, M.compose(this.s.p(X, Y, z + 1.8 + u * 3.6, V), eye, S.setScalar(7 + u * 6))); } q.instanceMatrix.needsUpdate = true; void r;
+    if (!this.smoke) { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d')!; for (let i = 0; i < 26; i++) { const a = i * 2.4, d = 8 + (i * 37 % 26), x = 64 + Math.cos(a) * d, y = 64 + Math.sin(a) * d, q = g.createRadialGradient(x, y, 0, x, y, 26); q.addColorStop(0, 'rgba(255,255,255,.17)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); } const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; this.smoke = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, opacity: .8, color: 0xe6e8e9 }); this.own.push(map, this.smoke); }
+    const n = this.s.tier.name === 'low' ? 22 : 40; let q = this.puffs; if (!q) { q = this.puffs = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), this.smoke, n); q.renderOrder = 6; q.frustumCulled = false; this.root.add(q); this.own.push(q, q.geometry); } q.visible = true; const eye = this.s.camera.quaternion;
+    for (let i = 0; i < n; i++) { const a = i * 2.399, d = Math.sqrt((i + .5) / n) * (p.n.r ?? 20), u = (this.t * .06 + i * .37) % 1, X = p.x + Math.cos(a) * d + u * 5, Y = p.y + Math.sin(a) * d + u * 2; q.setMatrixAt(i, M.compose(this.s.p(X, Y, z + .9 + u * 3.4, V), eye, S.setScalar(7 + u * 6))); } q.instanceMatrix.needsUpdate = true; void r;
   }
   /** A painted board with words, that stands where the thing stands. */
   private board(p: Prop, z: number) {
@@ -113,7 +95,7 @@ export class CaperView {
     for (const l of by.values()) { if (l.length < 2) continue; const G = mergeGeometries(l.map(o => { o.updateMatrix(); const q = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); if (o.material !== this.halo) q.deleteAttribute('uv'); return q.applyMatrix4(o.matrix); })); if (!G) continue; const a = l[0], m = new THREE.Mesh(G, a.material); m.castShadow = a.castShadow; m.receiveShadow = a.receiveShadow; m.renderOrder = a.renderOrder; for (const o of l) { o.removeFromParent(); o.geometry.dispose(); } g.add(m); }
   }
   private clear() { this.rev = -1; if (this.ground) { this.ground.removeFromParent(); this.drop(this.ground); this.ground = null; } this.lot = null; for (const b of this.boards.values()) { b.o.removeFromParent(); this.drop(b.o); } this.boards.clear(); this.falls.clear(); if (this.puffs) this.puffs.visible = false; }
-  dispose() { this.prepared(); this.let(); this.clear(); for (const q of this.kinds.values()) { q.m.geometry.dispose(); q.m.dispose(); } this.kinds.clear(); this.solid.dispose(); this.glow.dispose(); for (const o of this.own) o.dispose(); this.root.removeFromParent(); }
+  dispose() { this.clear(); for (const q of this.kinds.values()) { q.m.geometry.dispose(); q.m.dispose(); } this.kinds.clear(); this.solid.dispose(); this.glow.dispose(); for (const o of this.own) o.dispose(); this.root.removeFromParent(); }
 }
 /** The right wing is the left one in a mirror. */
 const X1 = new THREE.Vector3(1, 0, 0), S1 = [new THREE.Matrix4(), new THREE.Matrix4().makeScale(1, 1, -1)];

@@ -9,7 +9,6 @@ import { LaneStrips } from './kerbCut';
 import { isCanopy } from '../core/fuel';
 import { paints } from '../core/mesh-paint';
 import { deckAt, sandy, TUBE, tubeWall } from '../core/roadside';
-import { BACK, edging, highAt, kmOf, stretch } from '../core/szr';
 import { grown } from '../core/tapers';
 import { walks } from '../core/shore';
 import { towerCell, towerCells } from './squares';
@@ -288,28 +287,10 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
         const x0 = r[a], y0 = r[a + 1], x1 = r[c], y1 = r[c + 1]; for (const [u, w] of lanes.free(x0, y0, x1, y1)) face(x0 + (x1 - x0) * u, y0 + (y1 - y0) * u, x0 + (x1 - x0) * w, y0 + (y1 - y0) * w, lift); } }
   };
   /** A kerb stone: the painted face, a round edge that catches the light, and the painted top. The normals of the top lean outwards a little, so the shader knows which way the row runs. */
-  const face = (x0: number, y0: number, x1: number, y1: number, lift: number, /** .2 always black and white, .4 always plain stone, 0 by district */ look = 0) => { const d = norm(x1 - x0, y1 - y0), z0 = H.at(x0, y0), z1 = H.at(x1, y1), up = lift + .012, nx = d[1], nz = d[0], at = { aKind: [3 + look] }, top = { aKind: [6 + look] };
+  const face = (x0: number, y0: number, x1: number, y1: number, lift: number) => { const d = norm(x1 - x0, y1 - y0), z0 = H.at(x0, y0), z1 = H.at(x1, y1), up = lift + .012, nx = d[1], nz = d[0], at = { aKind: [3] }, top = { aKind: [6] };
     const row = (inn: number, z: number, o: number, u: number, a: { aKind: number[] }) => { const X = -d[1] * inn, Y = d[0] * inn; walk.v(x0 + X, z0 + z, -y0 - Y, nx * o, u, nz * o, a); walk.v(x1 + X, z1 + z, -y1 - Y, nx * o, u, nz * o, a); };
     const v = walk.count, quad = (k: number) => walk.quad(v + k, v + k + 1, v + k + 3, v + k + 2); if (detail < 1) { row(0, -.1, 1, 0, at); row(0, up, 1, 0, at); row(0, up, .2, .98, top); row(.17, up, .2, .98, top); quad(0); quad(4); return; }
     /* one sloping side whose normals turn from the face to the top looks round */ row(0, -.1, 1, 0, at); row(0, up - .025, 1, 0, at); row(0, up - .025, 1, 0, top); row(.025, up, .2, .98, top); row(.17, up, .2, .98, top); quad(0); quad(4); quad(6); };
-  if (detail > 0) for (const e of t.edges) edges(e);
-  /** The right edge of Sheikh Zayed Road where pictures show a kerb: the stones, red paving behind them, a low white wall or the high ribbed wall of the cutting. */
-  function edges(e: Edge) {
-    const part = stretch(e); if (!part) return; const st = stations(e, t, 14);
-    for (let i = 0; i < st.length - 1; i++) {
-      const a = st[i], b = st[i + 1], g = edging(part.dir, kmOf(e, part, (a.s + b.s) / 2)); if (!g || g.kind !== 'kerb' || Math.max(Math.abs(a.o), Math.abs(b.o)) > .3) continue;
-      const at = (q: Station, d: number) => { const L = (e.hw + grown(e, q.s) + d) * q.k; return [q.x + q.ty * L, q.y - q.tx * L]; }, [x0, y0] = at(a, .02), [x1, y1] = at(b, .02), m = (p: number, q: number, u: number) => p + (q - p) * u;
-      for (const [u0, u1] of pieces(e, x0, y0, x1, y1, a.ty, -a.tx, a.o, b.o)) {
-        // The row runs against the traffic, so that its face looks at the lanes.
-        face(m(x1, x0, 1 - u1), m(y1, y0, 1 - u1), m(x1, x0, 1 - u0), m(y1, y0, 1 - u0), KERB, g.paint ? .2 : .4);
-        const flat = (d0: number, d1: number, kind: number, z: number) => { const v = walk.count; for (const [u, d] of [[u0, d0], [u1, d0], [u1, d1], [u0, d1]]) { const [ax, ay] = at(a, d), [bx, by] = at(b, d), x = m(ax, bx, u), y = m(ay, by, u); walk.v(x, H.at(x, y) + z, -y, 0, 1, 0, { aKind: [kind] }); } walk.quad(v + 3, v + 2, v + 1, v); };
-        const up = (d: number, hi: (km: number) => number, kind: number, sx: 1 | -1) => { const v = wall.count, q = [u0, u1].map(u => { const [ax, ay] = at(a, d), [bx, by] = at(b, d), s = m(a.s, b.s, u); return { x: m(ax, bx, u), y: m(ay, by, u), s, h: hi(kmOf(e, part, s)) }; }); for (const [p, top] of [[q[0], 0], [q[1], 0], [q[1], 1], [q[0], 1]] as const) wall.v(p.x, H.at(p.x, p.y) + (top ? p.h : -.3), -p.y, a.ty * sx, 0, a.tx * sx, { aWall: [kind, p.s, top ? p.h : 0] }); if (sx > 0) wall.quad(v, v + 1, v + 2, v + 3); else wall.quad(v + 1, v, v + 3, v + 2); };
-        const lid = (d0: number, d1: number, hi: (km: number) => number, kind: number) => { const v = wall.count; for (const [u, d] of [[u0, d0], [u1, d0], [u1, d1], [u0, d1]]) { const [ax, ay] = at(a, d), [bx, by] = at(b, d), x = m(ax, bx, u), y = m(ay, by, u), s = m(a.s, b.s, u); wall.v(x, H.at(x, y) + hi(kmOf(e, part, s)), -y, 0, 1, 0, { aWall: [kind, s, 0] }); } wall.quad(v + 3, v + 2, v + 1, v); };
-        const tall = (km: number) => highAt(g, km), low = () => .95, km = kmOf(e, part, (a.s + b.s) / 2), high = highAt(g, km) > .5; if (g.brick) flat(.15, .15 + g.brick, .3, KERB + .01);
-        if (high) { up(BACK, tall, 5.2, -1); up(BACK + .4, tall, 5.2, 1); lid(BACK - .06, BACK + .46, tall, 4.2); } else if (g.wall) { up(g.wall, low, 4, -1); up(g.wall + .3, low, 4, 1); lid(g.wall, g.wall + .3, low, 4); }
-      }
-    }
-  }
   for (const f of t.fillets) slab(f, 2, .012, false);
   /** Paving laid on the ground of one outline, in cells that follow the terrain. */
   const stone = (r: Float32Array) => {
@@ -436,11 +417,11 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
     if (detail < 1 && b.h < 6 && (b.maxx - b.minx) * (b.maxy - b.miny) < 120) continue;
     if (b.kind === 11 && detail >= 1 && isCanopy(t.ox + (b.minx + b.maxx) / 2, t.oy + (b.miny + b.maxy) / 2)) continue; // src/render/roadside.ts draws it
     const g = baseOf(b, t), steps = detail > 0 || b.shape ? stepped(b) : null; if (boards.F && b.h > 20 && b.mh <= 1.5 && b.kind < 9) { /* a top step that is lower than the letters stands behind its ledge: then they go to the step below */ const k = steps ? steps.reduce((a, q, i) => q.top - q.from > 7 || !i ? i : a, 0) : 0; crown(b.rings[0], steps ? steps[k].ring : b.rings[0], g + (steps ? steps[k].top : b.h), tint(look(b.kind, b.seed / 65536, b.h, true, false, steps?.[k].rgb ?? b.paint ?? -1))); }
-    if (steps) { kit.known = !!b.shape; kit.ribs = b.shape?.ribs; kit.cross = b.shape?.cross; for (const q of steps) extrude(q4(b.minx, b.miny), [q.ring], g, g + q.top, b.kind, b.seed, 0, 0, (b.flags & 1) + 64 * ((q.rgb ?? b.paint ?? -1) + 1), false, q === steps[0] ? b.gate : undefined, false, { from: q.from ? g + q.from : g - 1, H: b.h }); kit.known = false; kit.ribs = kit.cross = undefined; const e = steps[steps.length - 1]; if (b.shape && detail > 0) kit.tip(b.shape, look(b.kind, b.seed / 65536, b.h, true, false, b.paint ?? -1), e.ring, g + e.top, g + b.h, steps[1].ring, g); continue; }
+    if (steps) { kit.known = !!b.shape; for (const q of steps) extrude(q4(b.minx, b.miny), [q.ring], g, g + q.top, b.kind, b.seed, 0, 0, (b.flags & 1) + 64 * ((q.rgb ?? b.paint ?? -1) + 1), false, q === steps[0] ? b.gate : undefined, false, { from: q.from ? g + q.from : g - 1, H: b.h }); kit.known = false; const e = steps[steps.length - 1]; if (b.shape && detail > 0) kit.tip(b.shape, look(b.kind, b.seed / 65536, b.h, true, false, b.paint ?? -1), e.ring, g + e.top, g + b.h, steps[1].ring, g); continue; }
     extrude(q4(b.minx, b.miny), b.rings, g + b.mh, g + b.h, b.kind, b.seed, 0, 0, (b.flags & 1) + (b.mh > 1.5 ? 2 : 0) + (old.has(b) ? 16 : 0) + 64 * ((b.paint ?? -1) + 1), b.kind === 11, b.kind === 11 ? undefined : b.gate, b.kind === 11);
     if (b.posts) for (let i = 0; i < b.posts.length; i += 2) { const x = b.posts[i], y = b.posts[i + 1]; extrude(q4(b.minx, b.miny), [Float32Array.of(x - .14, y - .14, x + .14, y - .14, x + .14, y + .14, x - .14, y + .14)], g, g + b.mh, 11, b.seed, 0, 0, 2, true); }
   }
-  for (const p of t.parts) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let i = 0; i < p.rings[0].length; i += 2) { x0 = Math.min(x0, p.rings[0][i]); x1 = Math.max(x1, p.rings[0][i]); y0 = Math.min(y0, p.rings[0][i + 1]); y1 = Math.max(y1, p.rings[0][i + 1]); } const g = terrainAt(t, p.rings[0][0], p.rings[0][1]); if (boards.F && p.h > 20 && p.mh <= 1.5 && p.kind < 9 && !p.roof) crown(p.rings[0], p.rings[0], g + p.h, tint(look(p.kind, (p.seed ?? 4000 + Math.round(p.h * 7) % 9000) / 65536, p.h, true, false, p.paint ?? -1))); kit.ribs = p.ribs; extrude(q4(p.rings[0][0], p.rings[0][1]), p.rings, g + p.mh, g + p.h - (p.roof ? p.rh : 0), p.kind, p.seed ?? 4000 + Math.round(p.h * 7) % 9000, p.roof, p.rh, (p.mh > 1.5 ? 2 : 0) + 64 * ((p.paint ?? -1) + 1), t.parts.some(q => q !== p && q.h > p.h + 1 && q.mh < p.h + 1 && q.rings[0][0] > x0 - 2 && q.rings[0][0] < x1 + 2 && q.rings[0][1] > y0 - 2 && q.rings[0][1] < y1 + 2), p.gate); kit.ribs = undefined; }
+  for (const p of t.parts) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let i = 0; i < p.rings[0].length; i += 2) { x0 = Math.min(x0, p.rings[0][i]); x1 = Math.max(x1, p.rings[0][i]); y0 = Math.min(y0, p.rings[0][i + 1]); y1 = Math.max(y1, p.rings[0][i + 1]); } const g = terrainAt(t, p.rings[0][0], p.rings[0][1]); if (boards.F && p.h > 20 && p.mh <= 1.5 && p.kind < 9 && !p.roof) crown(p.rings[0], p.rings[0], g + p.h, tint(look(p.kind, (4000 + Math.round(p.h * 7) % 9000) / 65536, p.h))); extrude(q4(p.rings[0][0], p.rings[0][1]), p.rings, g + p.mh, g + p.h - (p.roof ? p.rh : 0), p.kind, 4000 + Math.round(p.h * 7) % 9000, p.roof, p.rh, p.mh > 1.5 ? 2 : 0, t.parts.some(q => q !== p && q.h > p.h + 1 && q.mh < p.h + 1 && q.rings[0][0] > x0 - 2 && q.rings[0][0] < x1 + 2 && q.rings[0][1] > y0 - 2 && q.rings[0][1] < y1 + 2), p.gate); }
 
   return { ground: ground.done(), water: water.done(), road: road.done(), walk: walk.done(), wall: wall.done(), decal: decal.done(), buildings: B.map(b => b.done()).filter((b): b is Geo => !!b), balconies: out.done(), boards: boards.finish(), parts: kit.done(), splat: null };
 }

@@ -22,7 +22,7 @@ export interface LandmarkRow { id: string; x: number; y: number; rot: number; si
  *  Glass with rooms behind it: `diffuseColor.rgb = mix(diffuseColor.rgb, glaze(...), share)`. uTimeL holds the seconds.
  *  `head` holds declarations and functions for these branches, `uniforms` their values.
  *  `extra` puts moving or special parts under the model and returns a function that runs each frame while the place is near: t in seconds, night 0 to 1, hour of the game day. */
-export interface SightGroup { glsl?: string; head?: string; uniforms?(): Record<string, THREE.IUniform>; /** runs before each draw with the group's material: pictures that come later */ draw?(r: THREE.WebGLRenderer): void; extra?(id: string, root: THREE.Object3D): void | ((t: number, night: number, hour: number) => void) }
+export interface SightGroup { glsl?: string; head?: string; uniforms?(): Record<string, THREE.IUniform>; extra?(id: string, root: THREE.Object3D): void | ((t: number, night: number, hour: number) => void) }
 const GROUPS = import.meta.glob<{ default: SightGroup }>('./sights/*.ts');
 export async function sightGroup(name?: string): Promise<SightGroup> { const f = name && GROUPS[`./sights/${name}.ts`]; return f ? (await f()).default : {}; }
 /** 0 by day, 1 at night: lit windows, the museum script, the sail and the wheel lights. */
@@ -139,7 +139,7 @@ if ( w > 0.01 && kind != 11 ) { vec3 n = normalize( vFace ); bool flat_ = abs( n
 export const facadePattern = (glsl = '') => flatKinds(PATTERN.trimEnd() + '\n' + glsl);
 const mats = new Map<string, THREE.MeshStandardMaterial>();
 /** One material per group: each program holds the shared facades and its own. */
-export function landmarkMaterial(group = '', { glsl = '', head = '', uniforms, draw }: SightGroup = {}): THREE.Material {
+export function landmarkMaterial(group = '', { glsl = '', head = '', uniforms }: SightGroup = {}): THREE.Material {
   const old = mats.get(group); if (old) return old;
   const m = new THREE.MeshStandardMaterial({ vertexColors: true }); m.name = 'landmarks' + (group && '_' + group); mats.set(group, m);
   m.onBeforeCompile = s => {
@@ -154,7 +154,7 @@ export function landmarkMaterial(group = '', { glsl = '', head = '', uniforms, d
         reflectedLight.indirectSpecular *= computeSpecularOcclusion( saturate( dot( geometryNormal, geometryViewDir ) ), vORM.x, material.roughness );
       #endif`);
   };
-  m.customProgramCacheKey = () => 'ddLandmarks' + group; m.onBeforeRender = r => { timeUniform.value = performance.now() / 1000 % 3600; draw?.(r); }; return m;
+  m.customProgramCacheKey = () => 'ddLandmarks' + group; m.onBeforeRender = () => { timeUniform.value = performance.now() / 1000 % 3600; }; return m;
 }
 
 // ---------------------------------------------------------------- fallback
@@ -163,7 +163,7 @@ type Row = ['b' | 'c', number, number, number, number, number, number, number, n
 const S = 0xaab2b8, W = 0xe8e8e4, P = 0xd8a88e, Y = 0xc79a3e, B = 0xcbbfa6, G = 0xc3c1bb;
 const ROWS: Record<LandmarkId, Row[]> = {
   burj_khalifa: [...[30, 150, 270].flatMap(a => [[62, 120], [44, 330], [26, 520]].map(([l, h]) => ['b', Math.cos(a * Math.PI / 180) * l / 2, h / 2, -Math.sin(a * Math.PI / 180) * l / 2, 20 + Math.abs(Math.cos(a * Math.PI / 180)) * (l - 10), h, 20 + Math.abs(Math.sin(a * Math.PI / 180)) * (l - 10), S, 1] as Row)), ['c', 0, 305, 0, 24, 610, 24, S, 1], ['c', 0, 719, 0, 7, 218, 7, S, 0]],
-  museum_future: [['c', 0, 7, 0, 122, 14, 44, 0x5f7446, 0], ['b', 0, 20, -4, 80, 12, 24, S, 10], ['b', 0, 68, -5, 72, 14, 24, S, 10], ['b', -54, 42, -14, 14, 40, 18, S, 10], ['b', 38, 45, 3, 50, 46, 34, S, 10]],
+  museum_future: [['c', 0, 6, 0, 104, 12, 60, 0x5f7446, 0], ['b', 0, 20, 0, 60, 18, 26, S, 10], ['b', 0, 69, 0, 56, 16, 22, S, 10], ['b', -32, 44, 0, 18, 50, 24, S, 10], ['b', 32, 44, 0, 18, 50, 24, S, 10]],
   dubai_frame: [['b', -39.5, 75, 0, 14, 150, 14, Y, 9], ['b', 39.5, 75, 0, 14, 150, 14, Y, 9], ['b', 0, 143, 0, 65, 14, 14, Y, 9], ['b', 0, 5, 0, 65, 10, 14, Y, 7]],
   burj_al_arab: [['b', 10, 80, 0, 80, 160, 40, W, 6], ['b', 25, 205, -8, 50, 90, 26, W, 6], ['c', 60, 160, -24, 9, 321, 9, W, 0]],
   atlantis: [['b', -62, 30, -5, 90, 60, 28, P, 4], ['b', 72, 30, -5, 90, 60, 28, P, 4], ['b', -16, 40, -5, 22, 80, 32, P, 4], ['b', 28, 40, -5, 22, 80, 32, P, 4], ['b', 6, 62, -5, 24, 22, 26, P, 4]],

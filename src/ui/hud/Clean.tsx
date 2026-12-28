@@ -11,7 +11,6 @@ import { Icon, ManeuverIcon } from '../icons';
 import { Orbit } from '../Orbit';
 import { BendSign, LapBox } from './Lap';
 import { Minimap } from './Minimap';
-import { Heat, PoliceCard } from '../play/Heat';
 import { TiltSensor, useMotion } from './motion';
 import { RadioKey, RadioTalk } from './Radio';
 import { RearPanel } from './Reverse';
@@ -45,8 +44,8 @@ export function Clean({ Call, Photo, Sand, Parking, Signal, Held }: Parts) {
     <TiltSensor listen={listen} />
     <FunHud />
     <Zone kind="brake" /><Zone kind="throttle" />
-    <div class="hud-ahead"><PoliceCard />{!rear && (lap ? <BendSign /> : <Arrow />)}<RearPanel /><Parking /><Plate /><Notes /><Held /><Call /><RadioTalk />{lap && <LapBox />}<Sand />{!lap && <Photo />}</div>
-    <div class="cl-map"><div class="cl-round"><Minimap /></div><Heat />{rules && <Signal />}</div>
+    <div class="hud-ahead">{!rear && (lap ? <BendSign /> : <Arrow />)}<RearPanel /><Parking /><Plate /><Notes /><Held /><Call /><RadioTalk />{lap && <LapBox />}<Sand />{!lap && <Photo />}</div>
+    <div class="cl-map"><div class="cl-round"><Minimap /></div>{rules && <Signal />}</div>
     <div class="cl-top"><button type="button" class="tool cl-more" aria-label={word('more', lang)} aria-expanded={more} onClick={() => { setMore(!more); wake(); }}><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.2" /><circle cx="12" cy="12" r="2.2" /><circle cx="19" cy="12" r="2.2" /></svg></button><button type="button" class="tool" aria-label={tr('act_pause')} data-back onClick={() => api.pause()}><Icon n="pause" /></button></div>
     {more && <section class="cl-panel" dir="ltr" aria-label={word('more', lang)} onPointerDown={wake} onPointerUp={wake} onInput={wake}>
       {!rules && <><Ind side="left" /><Ind side="right" /></>}

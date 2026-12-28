@@ -51,9 +51,9 @@ describe('what drives and walks here', async () => {
     expect(starts).toBeGreaterThan(5); expect(bad).toEqual([]);
   }, 120000);
   test('trucks keep out of a road in the hours of its ban', async () => {
-    const SPOTS = [[-1208, -2274], [-3980, -5900], [-9946, -14600]], run = async (hour: number) => { let all = 0; for (const [x, y] of SPOTS) all += await at(hour, x, y); return all; }, at = async (hour: number, x: number, y: number) => { const s = await scene(x, y, CARS, 0, true); s.tr.names = g.names; s.tr.clock = { hour, day: 2 }; s.tr.agents.length = 0; s.tr.step(1 / 30, s.p, true); let n = 0; step(s.tr, s.p, 1800, i => { if (i % 30) return; for (const a of s.tr.agents) if (MODELS[a.model]?.ban === 'truck' && a.edge.name >= 0 && /^Sheikh Zayed Road/.test(g.names[a.edge.name][0])) n++; }); return n; };
+    const run = async (hour: number) => { const s = await scene(-1208, -2274, CARS, 0, true); s.tr.names = g.names; s.tr.clock = { hour, day: 2 }; s.tr.agents.length = 0; s.tr.step(1 / 30, s.p, true); let n = 0; step(s.tr, s.p, 1800, i => { if (i % 30) return; for (const a of s.tr.agents) if (MODELS[a.model]?.ban === 'truck' && a.edge.name >= 0 && /^Sheikh Zayed Road/.test(g.names[a.edge.name][0])) n++; }); return n; };
     expect(await run(12)).toBe(0); expect(await run(2)).toBeGreaterThan(0);
-  }, 240000);
+  }, 120000);
   test('the same seed gives the same cars and people', async () => {
     const run = async () => { const s = await scene(260, 900); step(s.tr, s.p, 900); return [s.tr.agents.map(a => [a.id, a.x, a.y, a.h]), s.tr.peds.map(q => [q.x, q.y, q.h])]; };
     expect(await run()).toEqual(await run());

@@ -47,7 +47,6 @@ function Game({ s, set }: P) {
       {!s.timeFlow && <Slide label={tr('s_time')} value={s.time} min={0} max={23.75} step={.25} show={fmt.clock(s.time * 3600)} onPick={time => set({ time })} />}
       <Field label={tr('s_weather')} hint={tr('s_weather_d')}><Step label={tr('s_weather')} value={s.weather} onPick={weather => set({ weather })} items={opts(['auto', 'clear', 'clouds', 'overcast', 'drizzle', 'rain', 'storm', 'haze', 'fog', 'dust', 'sandstorm'] as const, 'weather').map(o => ({ ...o, ic: o.id === 'auto' ? 'restart' as const : SKY_ICON[o.id] }))} /></Field>
       <Field label={tr('s_density')} stack><Seg label={tr('s_density')} value={s.density} onPick={density => set({ density })} items={opts(['empty', 'light', 'normal', 'peak', 'jam'] as const, 'density')} /></Field>
-      <Field label={tr('s_police')} hint={tr('s_police_d')} stack><Seg label={tr('s_police')} value={s.police} onPick={police => set({ police })} items={opts(['on', 'calm', 'off'] as const, 'police')} /></Field>
     </Group>
     <Group title={tr('s_help')}>
       <Field label={tr('s_coach')} stack><Seg label={tr('s_coach')} value={s.coach} onPick={coach => set({ coach })} items={opts(['full', 'errors', 'off'] as const, 'coach')} /></Field>

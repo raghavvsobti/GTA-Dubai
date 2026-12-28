@@ -44,12 +44,12 @@ function shapes(mesh: ReturnType<typeof buildTile>): Transferable[] {
   return tr;
 }
 /** Roads and ground of a plain piece. The page has the piece itself already. */
-function plain(tile: Tile, rev: number, detail: number, splat: number) {
-  try { const mesh = buildTile(tile, detail); mesh.splat = paintSplat(tile, splat); (self as any).postMessage({ plain: tile.key, rev, mesh }, shapes(mesh)); } catch (e) { console.warn('plain piece', tile.key, e); (self as any).postMessage({ plain: tile.key }); }
+function plain(tile: Tile, detail: number, splat: number) {
+  try { const mesh = buildTile(tile, detail); mesh.splat = paintSplat(tile, splat); (self as any).postMessage({ plain: tile.key, mesh }, shapes(mesh)); } catch (e) { console.warn('plain piece', tile.key, e); (self as any).postMessage({ plain: tile.key }); }
 }
 /** Requests on their way. A line that has died must not hold a worker: after 40 s the request ends and the page asks again. */ const open = new Map<number, AbortController>(), LONGEST = 40000;
-self.onmessage = async (ev: MessageEvent<{ id: number; url: string; shops?: string; city: string; detail: number; splat: number; beside?: Record<string, string>; tapers?: Tapers; /** the way ahead */ first?: boolean; /** take this request back */ stop?: number; /** a piece without a file, see core/plain */ plain?: Tile; /** number of the order for it */ rev?: number }>) => {
-  if (ev.data.tapers) { joints = ev.data.tapers; return; } if (ev.data.stop) { open.get(ev.data.stop)?.abort(); return; } if (ev.data.plain) { plain(ev.data.plain, ev.data.rev ?? 0, ev.data.detail, ev.data.splat); return; } const { id, url, city: cityUrl, detail, splat } = ev.data;
+self.onmessage = async (ev: MessageEvent<{ id: number; url: string; shops?: string; city: string; detail: number; splat: number; beside?: Record<string, string>; tapers?: Tapers; /** the way ahead */ first?: boolean; /** take this request back */ stop?: number; /** a piece without a file, see core/plain */ plain?: Tile }>) => {
+  if (ev.data.tapers) { joints = ev.data.tapers; return; } if (ev.data.stop) { open.get(ev.data.stop)?.abort(); return; } if (ev.data.plain) { plain(ev.data.plain, ev.data.detail, ev.data.splat); return; } const { id, url, city: cityUrl, detail, splat } = ev.data;
   const off = new AbortController(), late = setTimeout(() => off.abort(), LONGEST), signal = off.signal; open.set(id, off);
   try {
     const seen = city(cityUrl, signal), known = shopsOf(ev.data.shops, signal), r = await fetch(url, { signal, priority: ev.data.first ? 'high' : 'auto' }); if (!r.ok) throw new Error(`${r.status} ${url}`);

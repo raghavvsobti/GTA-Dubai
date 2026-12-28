@@ -104,7 +104,7 @@ export class World {
     for (const e of this.edgesNear(x, y)) {
       const p = this.project(e, x, y, ON);
       // Narrow raised ramps are wider at their corners than their lane width says.
-      const pad = e.hw < 3 && Math.abs(p.o) > .6 && (p.s < 9 || p.s > e.len - 9) ? 2.4 : .3;
+      const pad = e.hw < 4 && Math.abs(p.o) > .6 && (p.s < 9 || p.s > e.len - 9) ? 2.4 : .3;
       const H = halfAt(e, p.s, p.lat); if (Math.abs(p.lat) > H + pad || p.over > (pad > 1 ? 2.4 : .6)) continue;
       const w = Math.min(1, Math.abs(p.o) / .5), z = w >= 1 ? this.centreZ(e, p.i, p.t) : tz + p.o;
       if (z > zRef + 1.6) continue;

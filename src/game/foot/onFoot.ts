@@ -49,7 +49,7 @@ export class OnFoot implements FootApi {
   // The car ----------------------------------------------------------------------------------------------------------
   private own(d: Drive): Body { const c = d.car; return { x: c.x, y: c.y, z: c.z, h: c.heading, len: c.spec.length, wid: c.spec.width, v: 0 }; }
   /** Cars near a place that may move. */
-  private cars(d: Drive, x: number, y: number, r: number): Body[] { const l: Body[] = []; for (const a of d.traffic.agents) if (Math.abs(a.x - x) + Math.abs(a.y - y) < r + a.len) l.push({ x: a.x, y: a.y, z: a.z, h: a.h, len: a.len, wid: a.wid, v: a.back > 0 ? -1.3 : a.v }); for (const a of d.traffic.extra) if (Math.abs(a.x - x) + Math.abs(a.y - y) < r + a.len) l.push({ x: a.x, y: a.y, z: a.z, h: a.h, len: a.len, wid: a.wid, v: a.v }); return l; }
+  private cars(d: Drive, x: number, y: number, r: number): Body[] { const l: Body[] = []; for (const a of d.traffic.agents) if (Math.abs(a.x - x) + Math.abs(a.y - y) < r + a.len) l.push({ x: a.x, y: a.y, z: a.z, h: a.h, len: a.len, wid: a.wid, v: a.back > 0 ? -1.3 : a.v }); return l; }
   private can(d: Drive | null) { return !!d && !this.on && this.h.may() && Math.abs(d.car.kmh) < 3 && Math.abs(d.car.vx) < .9; }
   /** Seconds left in which the car brakes, because the player wants out while it rolls. */ private wantT = 0;
   /** The car stops for you: Enter at speed brakes, then you get out. */
@@ -120,10 +120,8 @@ export class OnFoot implements FootApi {
     this.check(); const d = this.d, p = this.person; if (!d || !p) { this.wait(dt); return false; } const S = this.h.scene(), at = this.pend ?? p; if (!S.ready(at.x, at.y, 60, true)) { this.say('loading', 1); return true; }
     if (this.pend) { const q = this.pend; this.pend = null; p.place(q.x, q.y, q.z, q.h); this.fresh = true; }
     this.read(); if (this.walkIn(dt, p)) return false; this.h.world(d, dt); const own = this.own(d), bodies = [...this.cars(d, p.x, p.y, 95), own], peds: Ped[] = []; for (const q of d.traffic.peds) if (!q.seat && Math.abs(q.x - p.x) < 7 && Math.abs(q.y - p.y) < 7) peds.push(q);
-    if (d.police?.holds) this.wish.x = this.wish.y = 0; if (this.down.step(p, dt, bodies)) p.leap.stop(); else for (let left = Math.min(dt, .1); left > 1e-5; left -= 1 / 30) p.step(Math.min(left, 1 / 30), this.wish, bodies, peds);
-    d.car.vx = d.car.vy = d.car.yaw = 0; d.back(); for (this.acc = Math.min(.1, this.acc + dt); this.acc >= SIM; this.acc -= SIM) { const T = d.traffic; T.eye = { x: p.x, y: p.y, h: this.cam!.yaw }; T.guests.update(S.world, { x: p.x, y: p.y, z: p.z, h: p.h, v: p.v }); d.t += SIM; d.mark(); T.step(SIM, d.player()); d.watch(SIM, p); }
-    if (d.freed) { d.freed = false; const c = this.own(d), q = exitAt(p, c, this.cars(d, c.x, c.y, 90)); if (typeof q !== 'string') { p.place(q.x, q.y, q.z, q.h); this.cam!.reset(d.car.heading); this.fresh = true; this.h.blink(); } }
-    d.show(this.acc, false);
+    if (this.down.step(p, dt, bodies)) p.leap.stop(); else for (let left = Math.min(dt, .1); left > 1e-5; left -= 1 / 30) p.step(Math.min(left, 1 / 30), this.wish, bodies, peds);
+    d.car.vx = d.car.vy = d.car.yaw = 0; d.back(); for (this.acc = Math.min(.1, this.acc + dt); this.acc >= SIM; this.acc -= SIM) { const T = d.traffic; T.eye = { x: p.x, y: p.y, h: this.cam!.yaw }; T.guests.update(S.world, { x: p.x, y: p.y, z: p.z, h: p.h, v: p.v }); d.t += SIM; d.mark(); T.step(SIM, d.player()); } d.show(this.acc, false);
     this.h.visit(dt, p, this.cam!.yaw); this.meet(dt, d, p, peds); if ((this.saveT -= dt) < 0) { this.saveT = 4; this.h.save(); } this.fill(dt, d, p, own); return true;
   }
   /** Somebody on the pavement looks at you and says hello, now and then. */

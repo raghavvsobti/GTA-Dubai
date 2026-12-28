@@ -66,6 +66,6 @@ describe('traffic', () => {
   it('asks for lorries and buses only when the city stands', async () => {
     const f = new Fleet({ tier: { name: 'low', props: 400 }, scene: new THREE.Scene(), world: { parked: { watch: () => ({}) } }, onTile: [], onDrop: [], onRebase: [] } as unknown as Scene3); vi.spyOn(console, 'warn').mockImplementation(() => {});
     void f.load(); await new Promise(r => setTimeout(r, 10)); expect(asked).toEqual(['traffic_cars']);
-    f.rest(); await f.whole; expect(asked).toEqual(['traffic_cars', 'traffic_heavy', 'police']);
+    f.rest(); await f.whole; expect(asked).toEqual(['traffic_cars', 'traffic_heavy']);
   });
 });

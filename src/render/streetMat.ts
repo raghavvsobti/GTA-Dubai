@@ -99,7 +99,7 @@ export function thingMaterial(): THREE.MeshStandardMaterial {
 /** Painted bars of a hatched area. They lie on the road, so they win against it at any distance. */
 export function barMaterial(): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .65, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 });
-  return build(m, 'dd-bars', '', '', {}, { color_fragment: '{float w=n1(vW.xz*3.)*.5+n1(vW.xz*11.)*.5;diffuseColor.rgb=diffuse*vColor.rgb*vec3(.60,.595,.565)*mix(.62,1.,smoothstep(.2,.55,w))*(1.-.4*uWet);}', emissivemap_fragment: LAMPS });
+  return build(m, 'dd-bars', '', '', {}, { color_fragment: '{float w=n1(vW.xz*3.)*.5+n1(vW.xz*11.)*.5;diffuseColor.rgb=vec3(.60,.595,.565)*mix(.62,1.,smoothstep(.2,.55,w))*(1.-.4*uWet);}', emissivemap_fragment: LAMPS });
 }
 /** The boards of building sites: three pictures of 4.8 by 2.4 m beside each other, in three colours. The developer is invented. */
 function printed() {
@@ -151,7 +151,7 @@ const COAT: Part = {
  */
 export function fleetMaterial(state: THREE.DataTexture): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, envMapIntensity: 1.5 }), V = 'attribute vec3 aORM;attribute float aPart;attribute vec2 aHub;uniform sampler2D tState;varying vec3 vO,vL;varying vec4 vI;varying vec2 vU;flat varying vec3 vS;flat varying float vP;\n';
-  return build(m, 'dd-fleet6', V, 'uniform vec2 uBeacon;uniform sampler2D tPlates;varying vec3 vO,vL;varying vec4 vI;varying vec2 vU;flat varying vec3 vS;flat varying float vP;\n'+STREET+CITY+'float bit(float n){return mod(floor(vS.x/n),2.);}\n', {
+  return build(m, 'dd-fleet5', V, 'uniform sampler2D tPlates;varying vec3 vO,vL;varying vec4 vI;varying vec2 vU;flat varying vec3 vS;flat varying float vP;\n'+STREET+CITY+'float bit(float n){return mod(floor(vS.x/n),2.);}\n', {
     '=color_vertex': `${INST}vO=aORM;vP=floor(aPart+.5);{int k=int(getIndirectIndex(gl_DrawID));vS=texelFetch(tState,ivec2(k%64,k/64),0).xyz;}vColor=vec4(color.rgb*(vP==1.?vI.rgb:vec3(1.)),1.);`,
     beginnormal_vertex: 'float wA=0.;if(vP==7.&&vS.x>=0.){wA=-vS.z/max(aHub.y,.1);objectNormal.xy=mat2(cos(wA),sin(wA),-sin(wA),cos(wA))*objectNormal.xy;}',
     begin_vertex: 'if(vP==7.&&vS.x>=0.)transformed.xy=aHub+mat2(cos(wA),sin(wA),-sin(wA),cos(wA))*(transformed.xy-aHub);if(vP==10.&&vS.x<0.)transformed=vec3(0.,.4,0.);vL=position;vU=vec2(-1.);if(vP==9.&&aHub.x>.5){float k=floor(fract(vI.a*917.31+vI.r*7.7)*128.);vU=(vec2(mod(k,8.),15.-floor(k/8.))+clamp(aHub-1.,0.,1.))/vec2(8.,16.);}'+DENT,
@@ -162,7 +162,7 @@ export function fleetMaterial(state: THREE.DataTexture): THREE.MeshStandardMater
 if(vS.x>=0.&&vP>2.5&&vP<8.5){float e=vS.y;if(vP==3.)totalEmissiveRadiance+=(vColor.r-vColor.b>.3?vColor.rgb:vColor.rgb*vec3(1.,.95,.86))*(.08+e*3.5);
 else if(vP==4.)totalEmissiveRadiance+=vec3(1.,.05,.03)*(.25+vColor.r)*(.08+e*1.+bit(1.)*5.)+vec3(.9)*bit(1.)*vColor.r;
 else if(vP==5.)totalEmissiveRadiance+=vec3(1.,.42,.03)*bit(2.)*3.5;else if(vP==6.)totalEmissiveRadiance+=vec3(1.,.42,.03)*bit(4.)*3.5;
-else if(vP==8.)totalEmissiveRadiance+=pow(vColor.rgb,vec3(.8))*(.15+bit(8.)*7.*(vColor.r>vColor.b?uBeacon.x:uBeacon.y));}`,
+else if(vP==8.){float ph=uTime*3.2+(vColor.r>vColor.b?.5:0.);totalEmissiveRadiance+=pow(vColor.rgb,vec3(.8))*(.15+bit(8.)*5.*step(fract(ph),.45)*step(.4,fract(ph*4.)));}}`,
     ...COAT,
   }, { ...gloss, uLive: { value: 0 }, tState: { value: state }, tPlates: { value: plateSheet() } });
 }

@@ -5,7 +5,6 @@ import { FunHud } from '../fun/FunHud';
 import { Hud } from '../hud/Hud';
 import { Minimap } from '../hud/Minimap';
 import { Icon } from '../icons';
-import { Heat, PoliceCard } from '../play/Heat';
 import { Cap, Door } from './DoorKey';
 
 /** The screen while you play: that of the car, or that of the person on foot. */
@@ -14,9 +13,9 @@ export function OnRoad() { const on = useHud(h => !!h.foot?.on); return on ? <Fo
 function FootScreen() {
   const { api, lang, tr, input, settings } = useUi(), touch = input === 'touch' || input === 'tilt', near = useHud(h => !!h.foot?.near), dist = useHud(h => { const d = h.foot?.dist ?? 0; return d < 10 ? Math.round(d) : Math.round(d / 5) * 5; }), t = (k: Parameters<typeof footText>[0]) => footText(k, lang), { fmt } = useUi();
   return <main class={`hud foot ${touch ? 'foot-touch' : ''} ${settings.touchSwap ? 'foot-swap' : ''}`}>
-    <div class="foot-map"><div class="map-frame"><Minimap /><Heat /><Street /></div><Area /></div>
+    <div class="foot-map"><div class="map-frame"><Minimap /><Street /></div><Area /></div>
     <FunHud />
-    <div class="foot-mid"><PoliceCard /><Notice /><Greeting /></div>
+    <div class="foot-mid"><Notice /><Greeting /></div>
     <div class="foot-keys"><button class="tool" aria-label={t('view')} title={t('view')} onClick={() => api.foot.view()}><Icon n="camera" /></button><button class="tool" aria-label={tr('act_pause')} data-back onClick={() => api.pause()}><Icon n="pause" /></button></div>
     <Sight />
     <div class="foot-car">{near ? <button type="button" class="photo-key foot-door" onClick={() => api.foot.door()}><Door /><span>{t('in')}</span><Cap a="door" /></button> : <>

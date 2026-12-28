@@ -15,7 +15,7 @@ export function StoryScene({ view, name, onNext, onSkipScene, faces = true }: St
   const { lang, place, fmt, api } = useUi(), t = useWord(), from = useRef({ x: 0, y: 0 }), still = useStill(), beat = view.beat?.t === 'scene' ? view.beat : null, lines = beat?.lines ?? [], i = Math.max(0, Math.min(view.line, lines.length - 1)), line = lines[i], text = line ? say(line.text, lang, name) : '';
   const list = useMemo(() => pieces(text), [text]), key = `${beat?.id}/${i}/${lang}`, [shown, all] = useReveal(list, key, still), [log, setLog] = useState(false), main = useFocus<HTMLButtonElement>(log);
   const next = () => { if (log) return; if (shown < list.length) all(); else onNext(); }, press = useAdvance(next, log ? undefined : onNext);
-  if (!beat || !line) return null; const who = line.name ? say(line.name, lang) : nameOf(line.who, lang, name), look = view.state?.look;
+  if (!beat || !line) return null; const who = nameOf(line.who, lang, name), look = view.state?.look;
   return <main class="st-scene" aria-label={say(beat.title, lang, name)} onPointerDown={e => { from.current = { x: e.clientX, y: e.clientY }; if (!(e.target as Element).closest?.('.st-bar-top, .st-log')) press.down(e); }} onClick={e => { if (!press.ran() && Math.hypot(e.clientX - from.current.x, e.clientY - from.current.y) < 9) next(); }}>
     {(beat.live || beat.room) && <Orbit cls="st-look" />}
     <header class="st-bar st-bar-top" onClick={e => e.stopPropagation()}>
@@ -39,9 +39,9 @@ export function StoryScene({ view, name, onNext, onSkipScene, faces = true }: St
 }
 
 /** Lines to read again, with who said them. */
-export function Transcript({ lines, name, view }: { lines: { who: Parameters<typeof nameOf>[0]; text: Parameters<typeof say>[0]; name?: Parameters<typeof say>[0] }[]; name: string; view: StoryView }) {
+export function Transcript({ lines, name, view }: { lines: { who: Parameters<typeof nameOf>[0]; text: Parameters<typeof say>[0] }[]; name: string; view: StoryView }) {
   const { lang } = useUi();
-  return <ol class="st-script">{lines.map((l, i) => { const again = i > 0 && lines[i - 1].who === l.who; return <li key={i} class={again ? 'again' : ''}>{again ? <span /> : <Face who={l.who} look={view.state?.look} size={2.25} />}<div>{!again && <b dir="auto">{l.name ? say(l.name, lang) : nameOf(l.who, lang, name)}</b>}<p dir="auto">{say(l.text, lang, name)}</p></div></li>; })}</ol>;
+  return <ol class="st-script">{lines.map((l, i) => { const again = i > 0 && lines[i - 1].who === l.who; return <li key={i} class={again ? 'again' : ''}>{again ? <span /> : <Face who={l.who} look={view.state?.look} size={2.25} />}<div>{!again && <b dir="auto">{nameOf(l.who, lang, name)}</b>}<p dir="auto">{say(l.text, lang, name)}</p></div></li>; })}</ol>;
 }
 
 export interface StoryCardProps { beat: Extract<Beat, { t: 'card' }>; onNext(): void }

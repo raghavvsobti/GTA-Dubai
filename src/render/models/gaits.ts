@@ -20,24 +20,6 @@ export function readGaits(buf: ArrayBuffer, first: number): { rows: Uint16Array;
     } at = move + (keys + 1) * 3;
   } return { rows, clips };
 }
-/** What only the police does, body a, made from foot_clips.bin: the fast run, and a stand with the right hand on the roof of a car. */
-export const RUN_ROWS = ROWS * 2;
-/** Which way the bones of the right arm point in the rest pose and with the hand on the roof: z ahead, x left, y up. */
-const ROOF: Record<string, [number[], number[]]> = { armR: [[-.1997, -.1924, .006], [-.12, -.02, .27]], foreR: [[-.0832, -.0894, .0486], [.02, .012, .13]], twistR: [[-.0832, -.0894, .0486], [.02, .012, .13]], handR: [[-.0832, -.0894, .0486], [.02, -.01, .13]] };
-export function readRun(buf: ArrayBuffer, first: number, names: readonly string[], clip = 'run', bent: typeof ROOF | null = null): { rows: Uint16Array; clip: [number, number, number] } {
-  const n = new DataView(buf).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))) as { clips: { name: string; body: string; keys: number; bones: [string, number, number][]; move: number; way: number }[]; rest: Record<string, [string, string | null, number, number, number][]> }, d = new Int16Array(buf, 4 + n), c = h.clips.find(q => q.name === clip && q.body === 'a')!, rest = h.rest.a, rows = new Uint16Array(ROWS * names.length * 12), half = THREE.DataUtils.toHalfFloat;
-  const track = new Map(c.bones.map(q => [q[0], q])), at = new Map(rest.map((q, i) => [q[0], i])), up = rest.map(q => q[1] === null ? -1 : at.get(q[1])!), J = rest.map(() => new THREE.Vector3()), D = rest.map(() => new THREE.Quaternion()), P = rest.map(() => new THREE.Vector3()), q = new THREE.Quaternion(), m = new THREE.Matrix4(), v = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3(); let o = 0; rest.forEach((b, i) => { J[i].set(b[2], b[3], b[4]); if (up[i] >= 0) J[i].add(J[up[i]]); });
-  for (let r = 0; r < ROWS; r++) {
-    const u = r / KEYS * (c.keys - 1), k = Math.min(c.keys - 2, Math.floor(u)), f = u - k;
-    rest.forEach((b, i) => { const t = track.get(b[0]), get = (key: number, to: THREE.Quaternion) => t ? to.fromArray(d, t[2] + (t[1] === 1 ? 0 : key) * 4).normalize() : to.identity(); get(k, D[i]).slerp(get(k + 1, q), f); const p = up[i]; if (p < 0) { const a = c.move + k * 3; P[i].set(...[0, 1, 2].map(x => (d[a + x] + (d[a + 3 + x] - d[a + x]) * f) / 1e4) as [number, number, number]); } else { D[i].premultiply(D[p]); const w = bent?.[b[0]]; if (w) D[i].setFromUnitVectors(A.set(...w[0] as [number, number, number]).normalize(), B.set(...w[1] as [number, number, number]).normalize()); P[i].set(b[2], b[3], b[4]).applyQuaternion(D[p]).add(P[p]); } });
-    for (const name of names) { const i = at.get(name)!, e = m.makeRotationFromQuaternion(D[i]).elements; v.copy(J[i]).applyQuaternion(D[i]).subVectors(P[i], v); const T = [v.z, v.y, -v.x]; [2, 1, 0].forEach((w, j) => { const s = w ? 1 : -1; for (let x = 0; x < 3; x++) rows[o++] = half(s * e[w + x * 4]); rows[o++] = half(T[j]); }); }
-  }
-  return { rows, clip: [first, KEYS, c.way] };
-}
-/** Both clips of the police in one block of RUN_ROWS rows. */
-export function readPolice(buf: ArrayBuffer, first: number, names: readonly string[]): { rows: Uint16Array; clips: Record<string, [number, number, number]> } {
-  const a = readRun(buf, first, names), b = readRun(buf, first + ROWS, names, 'around', ROOF), rows = new Uint16Array(a.rows.length * 2); rows.set(a.rows); rows.set(b.rows, a.rows.length); return { rows, clips: { run_a: a.clip, roof_a: [first + ROWS, KEYS, 14] } };
-}
 /** How somebody walks: with what the hands hold, in a gown, at that age and in that hurry. u = own number of the person, 0 to 1. */
 export function wayOf(p: { v: number; bag?: boolean }, gown: boolean, grey: boolean, holds: string, u: number): Way | 'walk' {
   if (p.bag) return 'carry'; if (holds === 'phone') return 'call'; if (holds === 'text' && u < .3) return 'type'; if (grey && u < .7) return 'old'; if (gown) return u < .7 ? 'gown' : 'ease'; return p.v > 1.42 ? 'brisk' : p.v < 1.14 || u < .2 ? 'ease' : 'walk';

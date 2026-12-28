@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { PICTURES } from '../../game/story/pictures';
-import type { Script, StoryState, StoryView, Who } from '../../game/story/types';
+import type { Script, StoryView, Who } from '../../game/story/types';
 import { useUi } from '../ctx';
 import { Icon } from '../icons';
 import { CallView } from './Call';
@@ -10,14 +9,11 @@ import { Failed, Money } from './Goal';
 import { calls, chapters, live, papers, pause, steps, threads, verb, wallet, type Doc, type Live, type Status, type Stop, type Thread } from './logic';
 import { Dashes, Glyph, useAdvance, useFocus, useMedia, useWord, type GlyphName } from './parts';
 import { Transcript } from './Talk';
-import { Old } from './Old';
 import { nameOf, roleOf, say, type Word } from './words';
 
 export interface PhoneProps { view: StoryView; script: Script; name: string; onPlay(): void; onNext(): void; onChoose(option: string): void; onRead(beat: string): void; onClose(): void; onAnswer(): void; onHangUp(): void; /** ends the running call or chat at once */ onSkip?(): void }
-type App = 'messages' | 'calls' | 'documents' | 'todo' | 'album';
-const APPS: [App, GlyphName][] = [['messages', 'chat'], ['calls', 'call'], ['documents', 'doc'], ['todo', 'list']], ALBUM: [App, GlyphName] = ['album', 'album'];
-/** The album is there from the first picture on. */
-const found = (s: StoryState | null) => PICTURES.filter(p => s?.done[p.beat]);
+type App = 'messages' | 'calls' | 'documents' | 'todo';
+const APPS: [App, GlyphName][] = [['messages', 'chat'], ['calls', 'call'], ['documents', 'doc'], ['todo', 'list']];
 /** A chat or choice that already runs, so the phone opens on it. */
 const running = (v: StoryView): Who | null => { const b = v.beat; return b && (v.state || v.visit) && (b.t === 'chat' && v.line >= 0 || b.t === 'choice' && (!!v.visit || !v.state!.unread.includes(b.id))) ? b.from : null; };
 
@@ -30,7 +26,6 @@ export function Phone(q: PhoneProps) {
   // The next beat opens its own chat.
   useEffect(() => { const w = running(view); if (w) { setApp('messages'); setWho(w); } }, [b?.id, view.line >= 0]);
   const go = (a: App | null) => { setApp(a); setWho(null); setOpen(null); }, unread = list.filter(x => x.unread).length, missed = b?.t === 'call' ? 1 : 0, shown = app ?? (side ? 'messages' : null), thread = who && shown === 'messages' ? list.find(x => x.who === who) ?? null : null, l = thread && b && 'from' in b && b.from === who ? live(view) : null;
-  const apps = found(view.state).length ? [...APPS, ALBUM] : APPS;
   const read = (x: Thread) => { setApp('messages'); setWho(x.who); if (b && (b.t === 'chat' || b.t === 'choice') && b.from === x.who && x.unread) { p.onRead(b.id); if (b.t === 'chat' && view.line < 0) p.onPlay(); } };
   const play = () => { const x = b && (b.t === 'chat' || b.t === 'choice') ? list.find(q => q.who === b.from) : null; if (x && !x.unread) { setApp('messages'); setWho(x.who); } else if (x && b!.t === 'choice') read(x); else p.onPlay(); };
   const busy = !!l && !(l.shown.length === 0), title = thread ? nameOf(thread.who, lang) : open ? t('calls') : shown ? t(shown) : '', up = () => { if (open) setOpen(null); else if (who) setWho(null); else go(null); };
@@ -40,7 +35,7 @@ export function Phone(q: PhoneProps) {
     <div class="st-status"><span>{t('day', { n: fmt.num(b?.day ?? script.beats.at(-1)?.day ?? 1) })}</span><button type="button" class="st-close" aria-label={t('close_phone')} onClick={p.onClose} data-back={(side ? !who && !open : !app) || undefined}><Icon n="close" size={22} /></button></div>
     {(!app || side) && <div class="st-home"><Wallpaper />
       <Goal {...p} onPlay={play} quiet={busy} />
-      <nav class="st-apps" data-n={apps.length} aria-label={t('apps')}>{apps.map(([a, ic]) => { const n = a === 'messages' ? unread : a === 'calls' ? missed : 0; return <button key={a} type="button" aria-current={side && shown === a ? 'page' : undefined} onClick={() => go(a)}><span class={`st-app-icon st-app-${a}`}><Glyph n={ic} size={30} />{n > 0 && <em aria-hidden="true">{fmt.num(n)}</em>}</span><span>{t(a)}</span>{n > 0 && <span class="st-aloud">{a === 'messages' ? t('unread', { n: fmt.num(n) }) : t('wants_call')}</span>}</button>; })}</nav>
+      <nav class="st-apps" aria-label={t('apps')}>{APPS.map(([a, ic]) => { const n = a === 'messages' ? unread : a === 'calls' ? missed : 0; return <button key={a} type="button" aria-current={side && shown === a ? 'page' : undefined} onClick={() => go(a)}><span class={`st-app-icon st-app-${a}`}><Glyph n={ic} size={30} />{n > 0 && <em aria-hidden="true">{fmt.num(n)}</em>}</span><span>{t(a)}</span>{n > 0 && <span class="st-aloud">{a === 'messages' ? t('unread', { n: fmt.num(n) }) : t('wants_call')}</span>}</button>; })}</nav>
     </div>}
     {shown && <section class="st-app" aria-label={title}>
       <header class="st-app-head">{(app && !side || who || open) && <button type="button" class="tool" aria-label={t('back')} onClick={up} data-back><Icon n="back" flip /></button>}{thread && <Face who={thread.who} look={view.state?.look} size={2.5} />}<div><h2 dir="auto">{title}</h2>{thread && <small>{roleOf(thread.who, lang)}</small>}</div>{busy && !l!.asks && p.onSkip && <button type="button" class="btn st-ghost st-skip" onClick={p.onSkip}><span>{t('skip')}</span><Icon n="next" size={18} flip /></button>}</header>
@@ -50,7 +45,6 @@ export function Phone(q: PhoneProps) {
           {shown === 'calls' && <Calls {...p} open={open} onOpen={setOpen} />}
           {shown === 'documents' && <Wallet {...p} />}
           {shown === 'todo' && <Todo {...p} />}
-          {shown === 'album' && <Album {...p} />}
         </div>}
       {!side && !busy && <Goal {...p} onPlay={play} small />}
     </section>}
@@ -100,13 +94,6 @@ function Calls({ script, view, name, open, onOpen }: PhoneProps & { open: string
 }
 
 /** Cards that lie on top of each other. The open one shows its whole face. */
-/** The twelve pictures of 1994. A found one turns over to the page of the notebook. The day the place was found stands below. */
-function Album({ view, name }: PhoneProps) {
-  const { lang, fmt } = useUi(), t = useWord(), have = found(view.state), [open, setOpen] = useState(have.at(-1)?.n ?? 0);
-  return <><p class="st-hint">{t('album_n', { n: fmt.num(have.length) })}</p>
-    <ul class="st-album">{PICTURES.map(p => { const got = have.includes(p), on = got && open === p.n; return <li key={p.n} data-open={on}>{got ? <button type="button" aria-expanded={on} onClick={() => setOpen(on ? 0 : p.n)}><Old n={p.n} lazy /><b dir="auto">{say(p.title, lang, name)}</b>{on && <><q dir="auto">{say(p.note, lang, name)}</q><small dir="auto">{say(p.now, lang, name)}</small></>}</button> : <span><i aria-hidden="true">{fmt.num(p.n)}</i><small>{t('album_empty')}</small></span>}</li>; })}</ul>
-    <p class="st-hint">{t('made_for_game')}</p></>;
-}
 function Wallet(p: PhoneProps) {
   const { script, view, name } = p, { fmt } = useUi(), t = useWord(), all = wallet(script, view.state), have = all.filter(d => d.day !== null), [open, setOpen] = useState<Doc | null>(have.at(-1)?.id ?? null);
   return <><p class="st-hint">{t('wallet', { n: fmt.num(have.length), of: fmt.num(all.length) })}</p>

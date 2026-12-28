@@ -106,8 +106,7 @@ def ball(c, r, R, n=6, m=3, colour=None):
 def seat_cars(raw, most=11_300):
     """Replaces the plain driver (part 10) of the traffic cars: full on the close level, the light copy on the near level where the budget allows it."""
     meta, _ = data(); keys = list(meta['people'])
-    for f in ('traffic_cars', 'traffic_close', 'police', 'police_close'):
-        if not os.path.exists(os.path.join(raw, f + '.json')): continue
+    for f in ('traffic_cars', 'traffic_close'):
         J = json.load(open(os.path.join(raw, f + '.json'))); b = open(os.path.join(raw, f + '.bin'), 'rb').read(); out, off = [], 0
         for k, n in enumerate(J['nodes']):
             if not n.get('mesh'): continue

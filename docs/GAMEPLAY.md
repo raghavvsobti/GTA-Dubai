@@ -2,7 +2,7 @@
 
 ## The story
 
-A new player picks the story, Explore Dubai or a first driving lesson. The story opens with the wheel in your hands: your own car on Sheikh Zayed Road, one year later, for 85 seconds. Then it goes back to the airport and the wrong suitcase. You find a flat, get your visa and Emirates ID, and earn the licence: eye test, lectures, theory test, yard test, road test. Your friend Arjun calls and writes, also while you drive. The phone keeps messages, documents, the licence steps and the to-do list.
+A new player picks the story, Explore Dubai or a first driving lesson. The story opens with the wheel in your hands: your own car on Sheikh Zayed Road, one year later, for 85 seconds. Then it goes back to the airport and one suitcase. You find a flat, get your visa and Emirates ID, and earn the licence: eye test, lectures, theory test, yard test, road test. Your friend Arjun calls and writes, also while you drive. The phone keeps messages, documents, the licence steps and the to-do list.
 
 - Before the licence you drive only with an instructor, in a car with the learner sign. The map, free roam, missions and the showroom stay closed.
 - Yard: parallel, garage and 60 degree parking, hill start, emergency brake. The yard is part of the game and not on the real map.
@@ -16,7 +16,7 @@ Details: [STORY.md](STORY.md), [LICENCE_JOURNEY.md](LICENCE_JOURNEY.md), [THEORY
 
 | Mode | What you do |
 |---|---|
-| Explore Dubai | No score, no rewards. The police chase you for what a patrol car sees, and a fine follows only when they catch you. Setting "Police": on, calm or off. Open from the first start, without a licence. See below |
+| Explore Dubai | No rules, no score, no fines, no rewards. Open from the first start, without a licence. See below |
 | Free roam | Drive where you like. The game notes new districts and landmarks |
 | Navigation | Pick any place in Dubai and follow lane guidance |
 | Learn my commute | Repeat your own route. Guidance fades as you learn it |

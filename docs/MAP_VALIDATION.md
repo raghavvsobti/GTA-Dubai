@@ -2,7 +2,7 @@
 
 `pipeline/update.py report` writes this file. Do not edit it by hand.
 
-Map version 2026.12.28. Automated checks: passed. Sources: Overture Maps 2026-12-16.0, OpenStreetMap planet planet-261221, AWS Terrain Tiles z12.
+Map version 2026.12.26c. Automated checks: passed. Sources: Overture Maps 2026-12-16.0, OpenStreetMap planet planet-261221, AWS Terrain Tiles z12.
 
 **No district has had a check on the ground.** Automated checks prove the data is consistent. They do not prove a road looks this way today. The status `unverified` stays until a person reviews a district in the admin tool.
 
@@ -27,7 +27,7 @@ Map version 2026.12.28. Automated checks: passed. Sources: Overture Maps 2026-12
 
 ## Lane counts against dashcam pictures
 
-The AI agent that builds this map counted the lanes by eye in 311 pictures from KartaView (CC BY-SA 4.0). No person has checked the counts. Every picture is older than the map file. Where the map was edited after the picture, the map stays and the difference goes into the open list. `data/overrides/survey.json` holds the corrections with their pictures and official pages.
+The AI agent that builds this map counted the lanes by eye in 286 pictures from KartaView (CC BY-SA 4.0). No person has checked the counts. Every picture is older than the map file. Where the map was edited after the picture, the map stays and the difference goes into the open list. `data/overrides/survey.json` holds the corrections with their pictures and official pages.
 
 | Road | Pictures compared | Agree | Corrected | Open |
 |---|--:|--:|--:|--:|
@@ -36,30 +36,12 @@ The AI agent that builds this map counted the lanes by eye in 311 pictures from 
 | Financial Centre Street | 2 | 1 | 0 | 1 |
 | Al Ittihad Road | 8 | 2 | 0 | 6 |
 | Sheikh Rashid Road | 13 | 8 | 3 | 2 |
-| Sheikh Zayed Road towards Abu Dhabi | 72 | 42 | 22 | 8 |
-| Sheikh Zayed Road towards Trade Centre | 85 | 55 | 20 | 10 |
+| Sheikh Zayed Road towards Abu Dhabi | 55 | 42 | 0 | 13 |
+| Sheikh Zayed Road towards Trade Centre | 77 | 55 | 9 | 13 |
 
 ### Corrections by our own derivation
 
 - **w497743993, w10550038, w10550044, set to {"lanes": [2, 0]}, confidence medium.** Our derivation. The map counts the two lanes to Umm Hurair Street twice: once on the motorway and once as a road of their own beside it. With six lanes the opposite carriageways overlap. Four fit between the walls, two on the motorway and two beside it. The map edit of 2026-10-28 is newer than the pictures, check again at the next update. Evidence: https://kartaview.org/details/3432077/397 , KartaView picture 1242687089 of 2021-02-22, CC BY-SA 4.0: two lanes, a solid white line, two lanes, then the wall. Four lanes in the whole tube ; https://kartaview.org/details/3432077/398 , KartaView picture 1242687093 of 2021-02-22, CC BY-SA 4.0: the same count at the end of the tunnel ; https://kartaview.org/details/8094857/708 , KartaView picture 1834525641 of 2023-10-28, CC BY-SA 4.0: the same count before the tunnel, walls on both sides ; https://kartaview.org/details/8094857/713 , KartaView picture 1834525721 of 2023-10-28, CC BY-SA 4.0: the same line and both walls inside the tunnel ; OpenStreetMap way 497743993, destination:lanes: lanes 3 and 4 lead to Umm Hurair Street and Oud Maitha Road, the same targets as the road of two lanes that the map draws beside it
-- **w496810776, set to {"lanes": [7, 0]}, confidence medium.** Lanes that join and leave between two ramps were missing. Towards Abu Dhabi seven lanes run from the ramp of 2nd December Street to the Museum of the Future. The map was edited after the pictures were taken, check again with newer pictures. Evidence: https://kartaview.org/details/6758601/282 , KartaView picture 1695811785 of 2023-02-14, CC BY-SA 4.0: six rows of lane lines between the two yellow edge lines, seven lanes ; https://kartaview.org/details/6758601/291 , KartaView picture 1695811929 of 2023-02-14, CC BY-SA 4.0: the same count ; https://kartaview.org/details/5179017/259 , KartaView picture 1487546905 of 2022-05-08, CC BY-SA 4.0: the same count in 2022
-- **w1134679175, set to {"lanes": [8, 0]}, confidence medium.** Before the exit to the Financial Centre two more lanes open on the right. The map was edited after the pictures were taken, check again with newer pictures. Evidence: https://kartaview.org/details/6758601/300 , KartaView picture 1695812073 of 2023-02-14, CC BY-SA 4.0: eight lanes ; https://kartaview.org/details/5179017/268 , KartaView picture 1487547049 of 2022-05-08, CC BY-SA 4.0: eight lanes, two of them to the exit, signs above
-- **w278072330, w1072302886, w457394759, set to {"lanes": [7, 0]}, confidence medium.** The ramp from the Defence interchange joins as a lane of its own and runs on to the exit before Business Bay. The map was edited after the pictures were taken, check again with newer pictures. Evidence: https://kartaview.org/details/6758601/351 , KartaView picture 1695812889 of 2023-02-14, CC BY-SA 4.0: six rows of lane lines, seven lanes ; https://kartaview.org/details/6758601/360 , KartaView picture 1695813033 of 2023-02-14, CC BY-SA 4.0: the same count ; https://kartaview.org/details/6758601/368 , KartaView picture 1695813161 of 2023-02-14, CC BY-SA 4.0: the same count ; https://kartaview.org/details/6758601/379 , KartaView picture 1695813337 of 2023-02-14, CC BY-SA 4.0: the same count, a solid line before the exit lane
-- **w1530674388, w457394758, set to {"lanes": [8, 0]}, confidence medium.** The two lanes of the ramp at Business Bay run on over the bridge to the next exit. The map was edited after the pictures were taken, check again with newer pictures. Evidence: https://kartaview.org/details/6758601/402 , KartaView picture 1695813705 of 2023-02-14, CC BY-SA 4.0: seven rows of lane lines, eight lanes ; https://kartaview.org/details/6758601/414 , KartaView picture 1695813897 of 2023-02-14, CC BY-SA 4.0: the same width on the bridge ; https://kartaview.org/details/6758601/427 , KartaView picture 1695814105 of 2023-02-14, CC BY-SA 4.0: six arrows straight on, a solid line, two arrows to the right
-- **w1559125379, set to {"lanes": [8, 0]}, confidence medium.** The two lanes that join after the Al Safa interchange run on to the next exit. The map was edited after the pictures were taken, check again with newer pictures. Evidence: https://kartaview.org/details/6758601/465 , KartaView picture 1695814713 of 2023-02-14, CC BY-SA 4.0: seven rows of lane lines, eight lanes ; https://kartaview.org/details/6758601/483 , KartaView picture 1695815001 of 2023-02-14, CC BY-SA 4.0: the same count ; https://kartaview.org/details/6758601/494 , KartaView picture 1695815177 of 2023-02-14, CC BY-SA 4.0: six lanes, a solid line, two lanes to the exit
-- **w278072329, set to {"lanes": [7, 0]}, confidence medium.** One of the two lanes that join runs on to the next exit. The map was edited after the pictures were taken, check again with newer pictures. Evidence: https://kartaview.org/details/6758601/564 , KartaView picture 1695816297 of 2023-02-14, CC BY-SA 4.0: six rows of lane lines, seven lanes
-- **w278072329, set to {"lanes": [7, 0]}, confidence medium.** One of the two lanes that join runs on to the next exit. The map was edited after the pictures were taken, check again with newer pictures. Evidence: https://kartaview.org/details/6758601/660 , KartaView picture 1695817833 of 2023-02-14, CC BY-SA 4.0: six rows of lane lines between the two yellow edge lines, seven lanes ; https://kartaview.org/details/5179017/694 , KartaView picture 1487553865 of 2022-05-08, CC BY-SA 4.0: the same count in 2022
-- **w786153391, set to {"lanes": [8, 0]}, confidence medium.** Before the exit to Al Manara Street two lanes run beside the six of the main road, towards the Trade Centre. The map was edited after the pictures were taken, check again with newer pictures. Evidence: https://kartaview.org/details/6757545/438 , KartaView picture 1695706393 of 2023-02-14, CC BY-SA 4.0: the signs above show six lanes ahead and two for the exit ; https://kartaview.org/details/6757545/450 , KartaView picture 1695706585 of 2023-02-14, CC BY-SA 4.0: seven rows of lane lines, eight lanes ; https://kartaview.org/details/6757545/453 , KartaView picture 1695706633 of 2023-02-14, CC BY-SA 4.0: six lanes, a solid line, two lanes to the exit
-- **w786153391, set to {"lanes": [8, 0]}, confidence medium.** The two lanes that join run on to the next exit, towards the Trade Centre. The map was edited after the pictures were taken, check again with newer pictures. Evidence: https://kartaview.org/details/6757545/404 , KartaView picture 1695705849 of 2023-02-14, CC BY-SA 4.0: eight lanes, one line lies in the shadow of the metro ; https://kartaview.org/details/6757545/389 , KartaView picture 1695705609 of 2023-02-14, CC BY-SA 4.0: the same
-- **w207697328, set to {"lanes": [7, 0]}, confidence medium.** One of the two lanes that join runs on to the next exit, towards the Trade Centre. The map was edited after the pictures were taken, check again with newer pictures. Evidence: https://kartaview.org/details/8094857/116 , KartaView picture 1834516169 of 2023-10-28, CC BY-SA 4.0: six rows of lane lines, seven lanes, short dashes beside the last one ; https://kartaview.org/details/8094857/124 , KartaView picture 1834516297 of 2023-10-28, CC BY-SA 4.0: the same count
-- **w1134794353, set to {"lanes": [8, 0]}, confidence medium.** Before the exit to Al Meydan Street two exit lanes run beside the main road, towards the Trade Centre. The map was edited after the pictures were taken, check again with newer pictures. Evidence: https://kartaview.org/details/5178793/574 , KartaView picture 1487498281 of 2022-05-08, CC BY-SA 4.0: straight arrows, a solid line, two lanes with arrows to the right ; https://kartaview.org/details/3849785/133 , KartaView picture 1377969573 of 2020-03-03, CC BY-SA 4.0: two exit lanes behind a solid line in 2020
-- **w10550037, set to {"lanes": [5, 0]}, confidence medium.** Right of four lanes runs a fifth from the last entry to the next exit. The map was edited after the pictures were taken, check again with newer pictures. Evidence: https://kartaview.org/details/5179017/194 , KartaView picture 1487545865 of 2022-05-08, CC BY-SA 4.0: four rows of lane lines between the two yellow edge lines, five lanes ; https://kartaview.org/details/6758601/231 , KartaView picture 1695810969 of 2023-02-14, CC BY-SA 4.0: the same
-- **w10550037, set to {"lanes": [6, 0]}, confidence medium.** Two exit lanes begin beside the four lanes of the main road. The map was edited after the pictures were taken, check again with newer pictures. Evidence: https://kartaview.org/details/6758601/235 , KartaView picture 1695811033 of 2023-02-14, CC BY-SA 4.0: six lanes, the two on the right with arrows to the right ; https://kartaview.org/details/5179017/199 , KartaView picture 1487545945 of 2022-05-08, CC BY-SA 4.0: five rows of lane lines between the yellow edge lines ; https://kartaview.org/details/6758601/245 , KartaView picture 1695811193 of 2023-02-14, CC BY-SA 4.0: four lanes, a double yellow line, two exit lanes
-- **w87352892, set to {"lanes": [2, 0]}, confidence medium.** The exit has two lanes where it leaves. The map was edited after the pictures were taken, check again with newer pictures. Evidence: https://kartaview.org/details/6758601/245 , KartaView picture 1695811193 of 2023-02-14, CC BY-SA 4.0: two lanes with arrows to the right behind a double yellow line
-- **w97819562, set to {"lanes": [2, 0]}, confidence medium.** The exit has two lanes where it leaves. The map was edited after the pictures were taken, check again with newer pictures. Evidence: https://kartaview.org/details/5179017/283 , KartaView picture 1487547289 of 2022-05-08, CC BY-SA 4.0: two lanes behind the solid line ; https://kartaview.org/details/6250057/443 , KartaView picture 1635185081 of 2022-10-23, CC BY-SA 4.0: the same
-- **w1559125376, set to {"lanes": [7, 0]}, confidence medium.** One of the two lanes that join runs on, towards the Trade Centre. The map was edited after the pictures were taken, check again with newer pictures. Evidence: https://kartaview.org/details/8094857/427 , KartaView picture 1834521145 of 2023-10-28, CC BY-SA 4.0: five rows of lane lines from the median and the joined lane beside them ; https://kartaview.org/details/3849785/124 , KartaView picture 1377969401 of 2020-03-03, CC BY-SA 4.0: seven lanes in 2020
-- **w1134794353, set to {"lanes": [8, 0]}, confidence medium.** Between the entry and the exit to Al Meydan Street, towards the Trade Centre. The map was edited after the pictures were taken, check again with newer pictures. Evidence: https://kartaview.org/details/3849785/127 , KartaView picture 1377969461 of 2020-03-03, CC BY-SA 4.0: eight lanes in 2020 ; https://kartaview.org/details/5178793/553 , KartaView picture 1487497945 of 2022-05-08, CC BY-SA 4.0: the lane that joins has its own line to the end
-- **w786153391, set to {"lanes": [7, 0]}, confidence medium.** Of eight lanes only one leaves for good at the exit before, its neighbour goes on, towards the Trade Centre. The map was edited after the pictures were taken, check again with newer pictures. Evidence: https://kartaview.org/details/8094857/261 , KartaView picture 1834518489 of 2023-10-28, CC BY-SA 4.0: six rows of lane lines, seven lanes ; https://kartaview.org/details/6757545/427 , KartaView picture 1695706217 of 2023-02-14, CC BY-SA 4.0: the same count ; https://kartaview.org/details/6757545/402 , KartaView picture 1695705817 of 2023-02-14, CC BY-SA 4.0: arrows before the exit: right only in the last lane, straight or right beside it
 
 ### Open differences
 
@@ -111,7 +93,12 @@ The AI agent that builds this map counted the lanes by eye in 311 pictures from 
 | Al Ittihad Road | [1242688765](https://kartaview.org/details/3432077/816) | 2021-02-22 | 4 | 5 | w573612822 | 2025-06-30 |
 | Sheikh Rashid Road | [1834528025](https://kartaview.org/details/8094857/857) | 2023-10-28 | 4 | 5 | w498660759 | 2026-09-15 |
 | Sheikh Rashid Road | [1448024969](https://kartaview.org/details/4728457/50) | 2022-03-08 | 5 | 4 | w1355269181 | 2026-07-02 |
+| Sheikh Zayed Road towards Abu Dhabi | [1695811033](https://kartaview.org/details/6758601/235) | 2023-02-14 | 6 | 4 | w10550037 | 2026-07-02 |
+| Sheikh Zayed Road towards Abu Dhabi | [1695811929](https://kartaview.org/details/6758601/291) | 2023-02-14 | 7 | 5 | w496810776 | 2026-07-02 |
 | Sheikh Zayed Road towards Abu Dhabi | [1695812697](https://kartaview.org/details/6758601/339) | 2023-02-14 | 5 | 6 | w278072330 | 2026-09-15 |
+| Sheikh Zayed Road towards Abu Dhabi | [1695813033](https://kartaview.org/details/6758601/360) | 2023-02-14 | 7 | 6 | w278072330 | 2026-09-15 |
+| Sheikh Zayed Road towards Abu Dhabi | [1695813337](https://kartaview.org/details/6758601/379) | 2023-02-14 | 7 | 6 | w457394759 | 2026-09-15 |
+| Sheikh Zayed Road towards Abu Dhabi | [1695814105](https://kartaview.org/details/6758601/427) | 2023-02-14 | 8 | 7 | w1134679176 | 2026-09-15 |
 | Sheikh Zayed Road towards Abu Dhabi | [1832668025](https://kartaview.org/details/8081737/248) | 2023-10-22 | 8 | 6 | w207696981 | 2026-07-02 |
 | Sheikh Zayed Road towards Abu Dhabi | [1738136457](https://kartaview.org/details/7363257/1065) | 2023-06-07 | 5 | 4 | w1135333973 | 2026-07-02 |
 | Sheikh Zayed Road towards Abu Dhabi | [1738140169](https://kartaview.org/details/7363257/1296) | 2023-06-07 | 5 | 4 | w207695184 | 2026-07-02 |
@@ -129,6 +116,9 @@ The AI agent that builds this map counted the lanes by eye in 311 pictures from 
 | Sheikh Zayed Road towards Trade Centre | [1832651337](https://kartaview.org/details/8081593/438) | 2023-10-21 | 8 | 6 | w207696972 | 2026-07-02 |
 | Sheikh Zayed Road towards Trade Centre | [1834516281](https://kartaview.org/details/8094857/123) | 2023-10-28 | 7 | 6 | w207697328 | 2026-09-15 |
 | Sheikh Zayed Road towards Trade Centre | [1695705817](https://kartaview.org/details/6757545/402) | 2023-02-14 | 8 | 6 | w786153391 | 2026-07-02 |
+| Sheikh Zayed Road towards Trade Centre | [1695706217](https://kartaview.org/details/6757545/427) | 2023-02-14 | 7 | 6 | w786153391 | 2026-07-02 |
+| Sheikh Zayed Road towards Trade Centre | [1377969401](https://kartaview.org/details/3849785/124) | 2020-03-03 | 7 | 6 | w1559125376 | 2026-09-15 |
+| Sheikh Zayed Road towards Trade Centre | [1377969461](https://kartaview.org/details/3849785/127) | 2020-03-03 | 8 | 6 | w1134794353 | 2026-09-15 |
 
 ## Districts with 5 km of road or more (490)
 
@@ -626,14 +616,3 @@ Lanes and limits show the share of the main roads.
 | Deira | 5 | 5 | 98 % | 30 % | 100 % | unverified |
 | Grayteesah | 5 | 2 | 0 % | 0 % | 100 % | unverified |
 | Velora | 5 | 4 | 0 % | 0 % | 100 % | unverified |
-
-## Towers of Sheikh Zayed Road, map against photos
-
-Compared with drive photos of 2022 and 2023 and older photos of single towers.
-
-- City Tower 1 is 363 m in the map. The photos show about 95 m (estimated).
-- Marina Plaza is 110 m in the map. Two photos show about 165 m (estimated).
-- Business Central Towers: the map has one of the two towers. The second is placed as its mirror image on the same block (estimated).
-- Arcades and showrooms near the Business Bay stretch have heights of 16 to 22 m read from photos (estimated).
-- Many garages and annexes have no height in the map and got one from their neighbours. Such houses above 45 m are now low in the whole city. The new height is a guess too.
-- Ariyana Tower and Bunyan Tower: 135 m and 93 m in the map, 140 m and 104 m measured from a photo. The map is kept.

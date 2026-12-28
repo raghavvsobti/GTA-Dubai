@@ -109,8 +109,6 @@ export function laneMap(at: Arc, sign: Arc, bs: Branch[], split: boolean): (numb
   const c = bs.map(lanesOf), sum = c.reduce((a, b) => a + b, 0); let i = 0;
   if (sum === n) return c.map(k => Array.from({ length: k }, () => i++));
   // One lane more behind the split than before it: the lane at the split serves both.
-  // One lane less: a lane of the road that goes on ends behind the split, as on Sheikh Zayed Road at km 2.3 (pictures 1487547049, 1695812265).
-  if (sum === n - 1 && bs.length === 2 && bs[0].through !== bs[1].through) { const k = bs[0].through ? n - c[1] : c[0]; return [Array.from({ length: k }, (_, q) => q), Array.from({ length: n - k }, (_, q) => k + q)]; }
   if (sum === n + 1 && bs.length === 2) return [Array.from({ length: c[0] }, (_, k) => k), Array.from({ length: c[1] }, (_, k) => n - c[1] + k)];
   return none;
 }
