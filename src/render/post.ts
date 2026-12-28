@@ -102,7 +102,7 @@ export class Post {
   /** The look of the finished picture. punch: contrast around middle grey in scene light, by day. black: what is taken off the darkest values, by day. colour: saturation. curve: share of an S curve on the display values, by day (the night keeps .19). reach: metres over which corners darken. */
   look = { punch: 1.10, black: .005, colour: 1.13, curve: .26, reach: 2.4, rich: .27 };
   /** The sun with its shadows, for beams in the air. null: none. */
-  sun: { lights: THREE.DirectionalLight[]; shaded: boolean } | null = null; /** How strong the beams are. */ beams = 1; private mir: THREE.WebGLRenderTarget | null = null; private lit: THREE.WebGLRenderTarget | null = null; private wet: THREE.ShaderMaterial | null = null; private air: THREE.ShaderMaterial | null = null; private clock = 0; private fresh = false;
+  sun: { lights: THREE.DirectionalLight[]; shaded: boolean } | null = null; /** How strong the beams are. */ beams = .6; private mir: THREE.WebGLRenderTarget | null = null; private lit: THREE.WebGLRenderTarget | null = null; private wet: THREE.ShaderMaterial | null = null; private air: THREE.ShaderMaterial | null = null; private clock = 0; private fresh = false;
   private get beamed() { return this.spec.ao > 1 && !!this.sun; }
   /** Parts of the tier set by hand: for a screen that shows one figure, and to measure what each part costs. {} gives the tier back. */
   private tune: Partial<(typeof SPEC)[PostTier]> = {}; private get spec() { return { ...SPEC[this.tier], ...this.tune }; } setTune(t: Partial<(typeof SPEC)[PostTier]>) { this.tune = t; this.free(); }
