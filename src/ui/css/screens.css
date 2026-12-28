@@ -88,3 +88,4 @@
 .pin-form { display: grid; gap: .75rem; margin-top: .5rem; } .pin-form .acts { display: flex; gap: .5rem; flex-wrap: wrap; } .pin-form input { width: 100%; }
 .trip-acts { display: flex; flex-wrap: wrap; gap: .5rem; } .trip-acts .btn { flex: 1 1 auto; padding-inline: .75rem !important; }
 .map-trip .sheet-foot { padding-inline: 1.25rem; }
+.route b, .route > span { white-space: nowrap; } .route small:last-child { max-width: 11rem; text-align: end; } .route { grid-template-columns: minmax(max-content, 1fr) auto !important; }

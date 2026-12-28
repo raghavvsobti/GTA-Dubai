@@ -25,6 +25,9 @@ describe('the running trip on the map', () => {
     for (const t of [a, b]) { expect(t.steps.at(-1)!.m.kind).toBe('arrive'); expect(t.steps.at(-1)!.dist).toBeCloseTo(t.remaining, 0); expect(Math.abs(t.steps.at(-1)!.time - t.eta)).toBeLessThan(20); t.steps.reduce((q, s) => { expect(s.dist).toBeGreaterThanOrEqual(q.dist); expect(s.time).toBeGreaterThanOrEqual(q.time); return s; }); expect(t.steps.every(s => s.dist > 0)).toBe(true); }
     /* each turn stands on the line of the route */ for (const s of a.steps) { let d = 1e9; for (let i = 0; i < r.line.length; i += 2) d = Math.min(d, Math.hypot(r.line[i] - s.x, r.line[i + 1] - s.y)); expect(d).toBeLessThan(40); }
   });
+  test('a new way counts in full before the car has moved', async () => {
+    const { g, r, nav } = await route(), t = tripOf(g, nav, KARAMA, { to: BURJ, via: [], free: true, hour: () => null }); expect(t.remaining).toBeCloseTo(r.length, 3); expect(t.eta).toBeCloseTo(r.time, 3); expect(nav.now.next).toBe(t.steps[0].m); expect(nav.now.dist).toBeCloseTo(t.steps[0].dist, 3);
+  });
   test('the toll gates of the way are the ones ahead', async () => {
     const { g, r, nav } = await route(); goTo(g, nav, 5); const t = tripOf(g, nav, KARAMA, { to: BURJ, via: [], free: true, hour: () => null }); expect([...new Set(t.gates.map(q => q.name))].sort()).toEqual([...r.tolls].filter(n => g.gantries.some(q => q.gate === n)).sort()); expect(t.at).toBeNull();
   });

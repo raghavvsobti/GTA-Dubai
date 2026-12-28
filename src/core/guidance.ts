@@ -150,6 +150,7 @@ export class Navigator {
   constructor(readonly g: RoadGraph, readonly route: Route) {
     this.maneuvers = buildManeuvers(g, route);
     let s = -route.startS, t = -route.startS / g.pace(route.arcs[0]); this.starts = route.arcs.map(a => { const v = s; s += g.arcLen(a); return v; }); this.secs = route.arcs.map(a => { const v = t; t += g.arcLen(a) / g.pace(a) + g.redAt(a); return v; });
+    /* before the first step, for a map that stands open: the whole way is ahead */ const N = this.now, k = this.maneuvers.findIndex(m => m.at > .5); N.remaining = route.length; N.eta = route.time; N.next = this.maneuvers[k] ?? null; N.after = k < 0 ? null : this.maneuvers[k + 1] ?? null; N.dist = N.next?.at ?? 0;
   }
 
   /** Seconds a drive needs from the start of the route to this metre. A slow street counts more than a motorway of the same length. */
