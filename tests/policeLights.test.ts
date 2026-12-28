@@ -22,3 +22,7 @@ it('a chase adds, removes, hides or shows no light, and makes no new object or m
   for (const night of [0, .5, 1]) for (const v of [calm, hot, calm, { ...hot, state: 'search' as const }, hot, calm]) for (let i = 0; i < 90; i++) { expect(run(v, night)).toEqual(first); if (v !== calm) { expect(look.calls).toBeLessThanOrEqual(4); expect(lampField.beacons.length).toBeLessThanOrEqual(8); if (night === 1 && i > 60) expect(lampField.beacons.length).toBeGreaterThan(5); } }
   expect(things(scene)).toEqual(made); look.dispose(); lampField.dispose();
 });
+it('the low tier builds its shaders without the lights that move, the others with them', () => {
+  const f = new LampField(), src = () => (THREE.ShaderChunk as Record<string, string>).lights_fragment_begin; f.low = true; expect(src()).toContain('spotLight.color.b < 0.0'); expect(src()).not.toMatch(/texelFetch|BEACON/); f.beacons.push({ x: 0, y: 1, z: 0, r: 1, g: 0, b: 0, range: 20, size: 3, cone: 0, dx: 0, dy: 0, dz: 0 }); f.light.intensity = 1; f.move(); expect(f.light.decay).toBe(2);
+  f.low = false; expect(src()).toContain('texelFetch'); expect(src()).not.toContain('BEACON'); f.move(); expect(f.light.decay).toBe(4); f.dispose();
+});
