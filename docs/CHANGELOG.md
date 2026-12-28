@@ -1,14 +1,31 @@
 # Changelog
 
+## 0.7.0
+
+**City and shops**
+
+- Towers that people know have their own shape, in the street and in the far skyline: steps, twin gables, lantern tops, a clock tower.
+- The far skyline has storeys, windows and lit rooms. Before, it was plain boxes.
+- Wide blocks have a base with a slim tower, long blocks are rows of houses.
+- Shops have small signs that stick out from the wall. Light falls from the shop onto the ground before it.
+- Shops inside a mall no longer hang on a house next door.
+- Most coffee runs begin at the door of a real cafe, and the game says its name.
+
+**People**
+
+- No hard patches on the chin and throat of the player and the friend.
+- On high and ultra: single hairs at forehead and temples, lashes, pores, the weave of cloth. Whoever waits shifts the weight, breathes and looks around.
+- Children with their parents, people with bags and caps, somebody at the bus stop.
+- Headscarves and ghutras lie on the shoulders.
+
 ## 0.6.0
 
 **Real shops**
 
-- More than 19,000 shops carry their real names, in English and Arabic, on the house where they stand in Dubai. A West Zone in Al Barsha or Al Karama is where it is in real life.
+- 20,000 shops carry their real names, in English and Arabic, on the house where they stand in Dubai. A West Zone in Al Barsha or Al Karama is where it is in real life.
 - Behind the glass is the room that fits the trade. A supermarket has a long board, papers with offers and trolleys.
 - Hotels, towers and other houses with a name show it over the entrance, high ones also near the top.
 - The search finds shops: "West Zone" lists the branches, the nearest first, and "Show the way" leads to the door. "Coffee", "pharmacy" or "supermarket" work too, also in Arabic and Hindi.
-- Most coffee runs begin at the door of a real cafe, and the game says its name.
 - Signs stay made up where the map data knows no shop.
 
 **Explore Dubai**
