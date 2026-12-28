@@ -90,7 +90,7 @@ export interface JourneyResult {
 export interface Clip { at: number; len: number; playing: boolean; speed: 1 | 2 | 4; /** the street around the car is still loading */ loading: boolean; /** one entry per incident, -1 when the recording no longer holds it */ marks: number[] }
 
 export interface CarSpec {
-  id: string; name: string; category: 'compact' | 'sedan' | 'suv' | 'luxury' | 'sports' | 'pickup' | 'ev'; price: number; power: number; mass: number; topSpeed: number; zeroTo100: number; drive: 'fwd' | 'rwd' | 'awd'; blurb: string;
+  id: string; name: string; category: 'compact' | 'sedan' | 'suv' | 'luxury' | 'sports' | 'pickup' | 'ev'; price: number; power: number; mass: number; topSpeed: number; zeroTo100: number; drive: 'fwd' | 'rwd' | 'awd'; blurb: string; /** two wheels: only in the choice of Explore, see fun/bikes.ts */ bike?: boolean;
 }
 export interface OwnedCar { spec: string; colour: string; odometer: number; damage: number }
 export interface PropertySpec { id: string; name: string; district: string; kind: 'studio' | 'apartment' | 'townhouse' | 'villa' | 'penthouse'; price: number; rent: number; garage: number; x: number; y: number; blurb: string }

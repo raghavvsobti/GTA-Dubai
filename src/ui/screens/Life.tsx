@@ -4,7 +4,7 @@ import { REAL_NAMES } from '../../core/models';
 import type { CarSpec } from '../../game/api';
 import { useStore, useUi } from '../ctx';
 import type { Key } from '../i18n';
-import { CarArt } from '../CarArt';
+import { BikeArt, CarArt } from '../CarArt';
 import { Icon } from '../icons';
 import { Stage } from '../Orbit';
 import { carPhoto, ownLook, PAINTS } from '../paints';
@@ -56,7 +56,7 @@ export function Turn({ car, colour }: { car: CarSpec; colour: string }) {
 
 /** The studio picture of a car, from tools/carPhotos.mjs. */
 function CarPhoto({ car, colour }: { car: CarSpec; colour?: string }) {
-  const src = carPhoto(car.id, colour), [gone, setGone] = useState(''); return gone === src ? <CarArt category={car.category} colour={colour ?? '#b9c4c2'} /> : <img class="car-photo car-cut" src={src} width={400} height={250} alt="" loading="lazy" decoding="async" onError={() => setGone(src)} />;
+  const src = carPhoto(car.id, colour), [gone, setGone] = useState(car.bike ? src : ''); return car.bike ? <BikeArt id={car.id} colour={colour ?? '#b9c4c2'} /> : gone === src ? <CarArt category={car.category} colour={colour ?? '#b9c4c2'} /> : <img class="car-photo car-cut" src={src} width={400} height={250} alt="" loading="lazy" decoding="async" onError={() => setGone(src)} />;
 }
 
 export function Garage() {

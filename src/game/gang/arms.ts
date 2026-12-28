@@ -35,7 +35,7 @@ export class Arsenal {
   reload(): boolean { const w = ARMS[this.now], s = this.stock[this.now]; if (this.loading >= 0 || !s || s[0] >= w.clip || !s[1]) return false; this.loading = w.reload; return true; }
   /** One step. on = the trigger is held. Returns 'shot', 'empty' (once for each press) or null. */
   step(dt: number, on: boolean): 'shot' | 'empty' | null {
-    const w = ARMS[this.now], fresh = on && !this.held; this.held = on; this.wait -= dt; this.bloom = Math.max(0, this.bloom - dt * 2.2);
+    const w = ARMS[this.now], fresh = on && !this.held; this.wait -= dt; /* a press that came a moment too early counts when the hand is ready */ this.held = on && (this.held || this.wait <= 0); this.bloom = Math.max(0, this.bloom - dt * 2.2);
     if (this.loading >= 0) { if ((this.loading -= dt) > 0) return null; this.loading = -1; const s = this.stock[this.now]; if (s) { const k = Math.min(w.clip - s[0], s[1]); s[0] += k; s[1] -= k; } }
     if (!w.clip || !on || !fresh && !w.auto || this.wait > 0) return null; const s = this.stock[this.now]; if (!s || !s[0]) { if (this.reload()) return null; if (isThrown(this.now)) this.now = 'fists'; return fresh ? 'empty' : null; }
     s[0]--; this.n++; this.wait = w.every; this.bloom = Math.min(1, this.bloom + (w.rays > 1 ? .5 : .16)); if (!s[0]) this.reload(); return 'shot';

@@ -28,7 +28,7 @@ export class RearCam {
     if (!this.can) return; this.target(); const r = this.s.renderer, old = r.getRenderTarget(); r.setRenderTarget(this.rt); r.compile(this.lines, this.cam, this.s.scene); r.setRenderTarget(null); r.compile(this.flat, this.eye); r.setRenderTarget(old);
   }
   update(rig: CarRig, c: Vehicle, on: boolean, cockpit: boolean, night: boolean, dt: number) {
-    on &&= this.can && !!rig.model; if (!on) { this.off(); return; } const r = this.s.renderer, m = rig.model!;
+    on &&= this.can && !!rig.model && !rig.model.bike; if (!on) { this.off(); return; } const r = this.s.renderer, m = rig.model!;
     this.target();
     // The camera of a real car sees more than an eye at night. Its picture is lifted, no lamp is added.
     this.quad.material.color.setScalar(night ? 3 : 1); this.paper.color.setScalar(night ? 3 : 1); this.screen(rig, cockpit); this.shown = true; if ((this.wait -= dt) > 0 && this.ready) return; this.wait = 1 / RATE[this.s.tier.name];

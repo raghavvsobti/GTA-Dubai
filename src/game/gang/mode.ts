@@ -18,6 +18,7 @@ import { Solid } from '../../core/solids';
 import type { World } from '../../core/world';
 import { fineOf, type HeatEvent } from '../police/heat';
 import { Brawl, type BrawlEvent } from './brawl';
+import { bikeOf } from '../../core/bike';
 import { change, haul, hold, lengthOf, likeOf, nearest, type Look, type Target } from './cars';
 import { GOALS, Goals, type Fact } from './goals';
 import { Sheet, type Deed } from './heat';
@@ -113,7 +114,7 @@ export class Gang implements GangApi, Rough {
   }
   /** Gives the player the picture of the car: his own model with this paint, or the one of the street. */
   private dress() {
-    const l = this.worn, m = MODELS[l.model], own = !!SPECS[m.id] && m.kind !== 'taxi' /* the street has the right roof for it */, run = ++this.run, id = own ? m.id : likeOf(l.model); this.real = false; this.mover = { id: Math.max(1, Math.abs(l.id)), kind: m.kind, model: l.model, tint: l.tint, u: l.u ?? paintNo(l.id), rgb: l.rgb, dent: l.dent, ind: 0, crashed: 0, odo: 0, rear: null, braking: false, siren: false, pitch: 0 } as unknown as Mover;
+    const l = this.worn, m = MODELS[l.model], two = bikeOf(m.id), own = !!two || !!SPECS[m.id] && m.kind !== 'taxi' /* the street has the right roof for it */, run = ++this.run, id = two ?? (own ? m.id : likeOf(l.model)); this.real = false; this.mover = { id: Math.max(1, Math.abs(l.id)), kind: m.kind, model: l.model, tint: l.tint, u: l.u ?? paintNo(l.id), rgb: l.rgb, dent: l.dent, ind: 0, crashed: 0, odo: 0, rear: null, braking: false, siren: false, pitch: 0 } as unknown as Mover;
     this.h.car(id, this.h.colour(l)).then(() => { if (run !== this.run) return; this.h.body(own ? null : { len: lengthOf(l.model), wid: m.wid, h: m.h }); this.real = own; }).catch(e => console.warn('car of the street', e));
   }
   lies(q: Ped) { const s = this.brawl?.of(q)?.state; return s === 'out' || s === 'fall'; }
@@ -134,6 +135,8 @@ export class Gang implements GangApi, Rough {
   felt(b: Boom) {
     const d = this.d, F = this.h.foot(), p = F.person, B = this.brawl; if (!d || !B || this.zero >= 0) return; const at = F.on && p ? p : d.car, l = Math.hypot(at.x - b.x, at.y - b.y), k = b.own && !F.on ? 1 : share(l, HURT * b.size); if (k <= 0 || Math.abs(at.z - b.z) > 4) return; if (F.on && k > .2) F.blast(Math.atan2(at.y - b.y, at.x - b.x)); B.shaken = 1; if (B.health.hit(TAKES.blast * k * (F.on || b.own ? 1 : .35))) { if (!F.on) F.blast(d.car.heading + Math.PI / 2); this.zero = 0; }
   }
+  /** Off the bike, v = how hard it hit. */
+  thrown(v: number) { const B = this.brawl; if (!this.d || !B || this.zero >= 0) return; B.shaken = 1; if (B.health.hit(Math.min(95, v * 3.2))) B.events.push({ t: 'zero' }); }
   private box(x: number, y: number, z: number, h: number, len: number, wid: number, top: number, v: number) { const b = this.pool[this.boxes.length] ??= {} as Box; b.x = x; b.y = y; b.z = z; b.h = h; b.len = len; b.wid = wid; b.top = top; b.vx = Math.cos(h) * v; b.vy = Math.sin(h) * v; this.boxes.push(b); }
   /** 30 a second, from Drive.watch. */
   step(dt: number, who: { x: number; y: number; z: number; h: number; v: number } | null) {

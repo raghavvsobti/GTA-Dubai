@@ -30,7 +30,7 @@ export class Wrecks {
   /** A vehicle of the traffic becomes a body. null: it is one of those that do not move. */
   loose(a: Agent): Car | null {
     const was = this.of(a); if (was) { was.calm = 0; was.back = false; return was; }
-    const m = MASS[a.kind]; if (!m || a.rear || a.tow || this.cars.length + this.tips.length >= MAX) return null;
+    const m = MASS[a.kind]; if (!m || !a.edge?.x /* the player on foot and the police are no cars of the road */ || a.rear || a.tow || this.cars.length + this.tips.length >= MAX) return null;
     const c = Math.cos(a.h), s = Math.sin(a.h), q: Car = { a, b: { x: a.x, y: a.y, h: a.h, vx: c * a.v, vy: s * a.v, w: 0, m, I: inertia(m, a.len, a.wid), hl: a.len / 2, hw: a.wid / 2 }, z: a.z, driver: a.id > 0, t: 0, calm: 0, back: false, hurt: 0, burn: new Burn() };
     a.loose = true; a.v = 0; a.a = 0; a.crashed = 99; a.claims.length = 0; this.cars.push(q); return q;
   }
