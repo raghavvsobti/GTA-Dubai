@@ -1,6 +1,23 @@
 # Changelog
 
-## Next
+## 0.7.2
+
+**Brakes**
+
+- The handbrake stops the car at once and holds it, also with the foot on the accelerator: from 60 km/h in about 10 m. With the wheel turned at speed the car still slides round.
+- The brake key reaches full force in about 0.1 s. Before, it took 0.4 s. From 100 km/h a family car stands after 38 m, before 46 m.
+- In the free game a car that stands stays where it is. In the driving school it still creeps like an automatic.
+
+**Smoother**
+
+- The quality no longer changes by itself while you drive. It changes in menus and at rest.
+- The search for a route runs in small pieces, so the picture goes on while it runs.
+- Textures of new parts of the city go to the graphics card in pieces.
+- The driver display is no longer redrawn 16 times a second when you look at the car from outside.
+
+**Missions**
+
+- Four new ones with their own ideas: The Cake, Valet, The Melon Job and The Falcon.
 
 **Map**
 
