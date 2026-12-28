@@ -1,3 +1,4 @@
+import { paintNo as hash } from '../core/paintNo';
 import * as THREE from 'three';
 import { MODELS, pickModel, type Model } from '../core/models';
 import { Under } from './under';
@@ -16,7 +17,6 @@ const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0
 const nearest = (p: { d: number }, q: { d: number }) => p.d - q.d;
 /** What the lamps, wheels and dents of car i show. */
 function row(t: Rows, i: number, bits: number, night: number, odo: number, dent: number) { const d = t.t.image.data as Float32Array, o = i * 4; d[o] = bits; d[o + 1] = night; d[o + 2] = odo; d[o + 3] = dent; t.mark(Math.floor(i / W)); }
-const hash = (n: number) => { let h = Math.imul(n ^ 0x5bd1e995, 0x85ebca6b); h = Math.imul(h ^ h >>> 13, 0xc2b2ae35); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
 const choose = (w: number[], u: number) => { let s = 0; for (let i = 0; i < w.length; i++) s += w[i]; s *= u; for (let i = 0; i < w.length; i++) if ((s -= w[i]) < 0) return i; return w.length - 1; };
 /** Numbers of a shape in the batch: near, mid, far, glass. */
 type Shape = [near: number, mid: number, far: number, glass: number];
@@ -78,6 +78,8 @@ export class Fleet {
   private full(q: Close, i: number, g: [number, number], m: THREE.Matrix4) { q.body.put(i, g[0], m, C); q.glass.put(i, g[1], m, null); }
   private mat(x: number, y: number, z: number, h: number, pitch = 0) { this.s.p(x, y, z, P); return M.compose(P, Q.setFromEuler(E.set(0, h, pitch)), ONE); }
   private paint(model: number, seed: number, general: number): THREE.Color { const p = this.paints.get(model); return p ? p.c[choose(p.w, seed)] : PAINTS[general]; }
+  /** The paint that a car of the street has, #rrggbb. */
+  hex(a: { model: number; id: number; tint?: number; u?: number; rgb?: string }) { if (a.rgb) return a.rgb; const u = a.u ?? hash(a.id); return '#' + this.paint(a.model, u, a.tint ?? choose(SHARE, u)).getHexString(); }
   private of(kind: Kind, model: number | undefined, id: number) { return model !== undefined && model >= 0 ? model : pickModel(kind, id); }
 
   /** The nearest cars first. Its rows are used again for each picture. */

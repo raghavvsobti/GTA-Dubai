@@ -18,7 +18,7 @@ import type { LaneAdvice, Maneuver, ManeuverKind } from '../core/guidance';
 export type Lang = 'en' | 'ar' | 'hi';
 export type Screen =
   | 'loading' | 'onboarding' | 'menu' | 'map' | 'missions' | 'places' | 'garage' | 'showroom' | 'property' | 'school' | 'progress'
-  | 'daily' | 'track' | 'out' | 'explore' | 'create' | 'scene' | 'card' | 'phone' | 'theory' | 'settings' | 'driving' | 'paused' | 'results' | 'replay' | 'error';
+  | 'daily' | 'track' | 'gang' | 'out' | 'explore' | 'create' | 'scene' | 'card' | 'phone' | 'theory' | 'settings' | 'driving' | 'paused' | 'results' | 'replay' | 'error';
 export type Mode = 'free' | 'navigate' | 'commute' | 'school' | 'assessment' | 'mission' | 'memory' | 'hazard' | 'parking' | 'explore';
 export type CameraMode = 'cockpit' | 'chase' | 'bonnet' | 'bumper' | 'top' | 'free';
 export type Weather = 'clear' | 'clouds' | 'overcast' | 'drizzle' | 'rain' | 'storm' | 'haze' | 'fog' | 'dust' | 'sandstorm';
@@ -144,6 +144,7 @@ export interface GameApi {
 
   /** the 99 places of the Places screen */ readonly sights: SightsApi;
   /** Explore: the same place, hour and goal in another car. */ swapCar(car: string): void;
+  /** Gangster mode: its save, its screen and its buttons */ readonly gang: import('./gang/mode').GangApi;
   /** short funny missions in Explore Dubai */ readonly capers: import('./capers/capers').CaperApi;
   /** things to do in Explore Dubai */ readonly fun: import('./fun/fun').FunApi;
   go(s: Screen): void;
@@ -163,7 +164,7 @@ export interface GameApi {
   /** The same a few milliseconds at a time, so the screen stays alive. Returns a function that gives it up. */ planSoon(from: PlacePoint | null, to: PlacePoint, via: PlacePoint[], opt: RouteOptions, done: (r: Route[]) => void): () => void;
   previewMission(id: string): Promise<MissionPreview | null>;
   previewTrip(from: PlacePoint | null, to: PlacePoint, route: Route, mode: Mode): MissionPreview;
-  start(o: { mode: Mode; mission?: string; from?: PlacePoint | null; to?: PlacePoint; route?: Route; commute?: string; /** the waiting part of the story */ story?: boolean; /** a track day */ track?: boolean; /** Explore mode only: id of any car of the game */ car?: string; /** hour and weather of this drive, instead of the usual ones */ sky?: Fixed }): Promise<void>;
+  start(o: { mode: Mode; mission?: string; from?: PlacePoint | null; to?: PlacePoint; route?: Route; commute?: string; /** the waiting part of the story */ story?: boolean; /** a track day */ track?: boolean; /** Explore mode only: Gangster mode, see gang/mode.ts */ gang?: boolean; /** Explore mode only: id of any car of the game */ car?: string; /** hour and weather of this drive, instead of the usual ones */ sky?: Fixed }): Promise<void>;
   /** Hour and weather of your choice while you drive. The weather comes over in eight seconds. null = the world clock again. */
   setSky(sky: Fixed | null): void;
   startFree(at?: PlacePoint): Promise<void>;

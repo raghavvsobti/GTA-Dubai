@@ -74,7 +74,7 @@ export class PoliceLook {
   }
   private walk(u: PoliceUnit, dt: number, n: number) {
     let m = this.men.get(u.id); if (!m) { const i = u.id % FIGURES.length, skin = .35 + (u.id * .37 % 1) * .4; this.men.set(u.id, m = { seen: n, walker: { x: u.x, y: u.y, z: u.z, h: u.h, v: 0, phase: u.id * 1.7, variant: 0, figure: FIGURES[i], cap: false, bag: false, dye: { ...UNIFORM, skin } as typeof UNIFORM } }); }
-    const w = m.walker; m.seen = n; w.x = u.x; w.y = u.y; w.z = u.z; w.h = u.h; w.v = Math.abs(u.v); w.phase += w.v * dt * PER_M; w.way = w.v > 2.3 ? 'run' : 'brisk'; w.clip = w.v < .12 ? u.sees ? 'talk' : 'stand' : undefined; this.folk.push(w);
+    const w = m.walker; m.seen = n; w.x = u.x; w.y = u.y; w.z = u.z; w.h = u.h; w.v = Math.abs(u.v); w.phase += w.v * dt * PER_M; w.way = w.v > 2.3 ? 'run' : 'brisk'; w.clip = w.v < .12 ? u.sees ? 'talk' : 'stand' : undefined; const f = u as PoliceUnit & Pick<Walker, 'row' | 'doll' | 'base'>; w.row = f.row; w.doll = f.doll; w.base = f.base; this.folk.push(w);
   }
   private fly(u: PoliceUnit, dt: number, night: number, you: { x: number; y: number } | null) {
     const o = this.air, s = this.s, b = this.bank; if (!o) return; let turn = u.h - b.h; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); if (!b.on) { b.on = true; b.roll = b.pitch = 0; b.v = u.v; turn = 0; } if (dt > 0) { const w = clamp(turn / dt * u.v * .05, -.34, .34), a = clamp(-u.v * .006 - (u.v - b.v) / dt * .03, -.26, .22); b.roll += (w - b.roll) * Math.min(1, dt * 1.6); b.pitch += (a - b.pitch) * Math.min(1, dt * 1.6); } b.h = u.h; b.v = u.v;

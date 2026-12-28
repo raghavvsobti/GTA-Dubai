@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { circuitRow, lapText } from '../../game/play/track';
 import { dailyId, dailyMission, dailyStreak, dubaiDay, newPlay } from '../../game/play/daily';
 import type { Mission } from '../../game/api';
+import { gw } from '../../game/gang/text';
 import { SaveMark } from './Account';
 import { ART, usePhotos } from '../art';
 import { useStore, useUi } from '../ctx';
@@ -51,6 +52,7 @@ export function Menu() {
   const main: WordItem[] = [
     { id: 'explore', title: w('x_go'), sub: w('x_sub'), go: () => open('explore') },
     told ? { id: 'go', title: w('o_story'), sub: <StoryNext view={v} />, go: () => void api.story.play() } : { id: 'go', title: tr('r_continue'), sub: <span dir="auto">{up.title}</span>, go: up.go },
+    { id: 'gang', title: gw('title', lang), sub: gw('sub', lang), go: () => open('gang') },
     { id: 'garage', title: tr('m_garage'), sub: own && car ? tx(car.name) : undefined, go: () => open('garage') }];
   const more: More[] = [
     { id: 'places', ic: 'camera', title: tr('p_places'), sub: w('m_seen', { n: fmt.num(seen), of: fmt.num(api.sights.total) }), go: () => open('places') }, { id: 'map', ic: 'pin', title: tr('map'), go: () => open('map') },

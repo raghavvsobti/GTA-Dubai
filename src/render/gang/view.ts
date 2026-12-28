@@ -1,0 +1,39 @@
+/** What a fight leaves in the picture: bundles of notes with a soft shine, and dust. Two shapes that repeat and one cloud of points, all there from the loading picture on, so nothing is built in the middle of a blow. */
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import type { Brawl, BrawlEvent } from '../../game/gang/brawl';
+import type { GangPicture } from '../../game/gang/mode';
+import type { FootFigure } from '../foot/figure';
+import type { Scene3 } from '../scene';
+import { Punches } from './punch';
+
+const BUNDLES = 12, DUST = 72, M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler(), ONE = new THREE.Vector3(), NONE = new THREE.Matrix4().makeScale(0, 0, 0);
+const box = (l: number, h: number, w: number, y: number, colour: number, turn = 0) => { const g = new THREE.BoxGeometry(l, h, w).rotateY(turn).translate(0, y, 0), c = new THREE.Color(colour), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
+/** A soft round spot. */
+const round = (pow: number) => { const n = 48, d = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { const r = Math.hypot((i % n + .5) / n * 2 - 1, (Math.floor(i / n) + .5) / n * 2 - 1); d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = 255; d[i * 4 + 3] = 255 * Math.max(0, 1 - r) ** pow; } const t = new THREE.DataTexture(d, n, n); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; };
+
+export class GangShow implements GangPicture {
+  private group = new THREE.Group(); private notes: THREE.InstancedMesh; private shine: THREE.InstancedMesh; private dust: THREE.Points; private t = 0; private next = 0; private live = 0; private punches = new Punches();
+  /** place on the map, speed, life left */ private d = Array.from({ length: DUST }, () => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, t: 0, long: 1, v: 0 })); private pos = new Float32Array(DUST * 3).fill(-1e4); private col = new Float32Array(DUST * 4);
+  constructor(private s: Scene3) {
+    const geo = mergeGeometries([box(.17, .035, .085, .018, 0x6f9a72), box(.166, .006, .081, .038, 0xd9dcc4), box(.034, .037, .088, .0195, 0xf2ead2), box(.165, .03, .083, .056, 0x86a986, .35), box(.033, .032, .086, .0565, 0xf2ead2, .35)])!;
+    this.notes = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .75, emissive: 0x4a6a3a, emissiveIntensity: .35 }), BUNDLES); this.shine = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.15, 1.15).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: round(1.8), color: 0xffd98a, transparent: true, opacity: .62, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }), BUNDLES);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(this.col, 4)); this.dust = new THREE.Points(g, new THREE.PointsMaterial({ size: .42, map: round(1.5), vertexColors: true, transparent: true, depthWrite: false, sizeAttenuation: true })); this.shine.renderOrder = 3; this.dust.renderOrder = 6; this.notes.name = 'notes'; this.shine.name = 'shine'; this.dust.name = 'dust';
+    for (const o of [this.notes, this.shine, this.dust]) { o.frustumCulled = false; this.group.add(o); } for (let i = 0; i < BUNDLES; i++) { this.notes.setMatrixAt(i, NONE); this.shine.setMatrixAt(i, NONE); } this.group.visible = false; s.scene.add(this.group);
+  }
+  /** Behind the loading picture. */ warm() { this.group.visible = true; }
+  event(e: BrawlEvent) {
+    if (e.t === 'blow') this.puff(e.x, e.y, e.z, e.hard ? 9 : 5, .5, .62); else if (e.t === 'drop') return;
+  }
+  private puff(x: number, y: number, z: number, n: number, v: number, a: number) { for (let i = 0; i < n; i++) { const q = this.d[this.next = (this.next + 1) % DUST], w = Math.random() * 6.28, s = v * (.4 + Math.random()); q.x = x + Math.cos(w) * .08; q.y = y + Math.sin(w) * .08; q.z = z + (Math.random() - .5) * .2; q.vx = Math.cos(w) * s; q.vy = Math.sin(w) * s; q.vz = .15 + Math.random() * .4; q.long = q.t = .35 + Math.random() * .4; q.v = a * (.5 + Math.random() * .5); } this.live = 1; }
+  private down = new WeakSet<object>();
+  frame(b: Brawl, dt: number) {
+    this.group.visible = true; this.t += dt; const s = this.s, L = b.notes; for (const c of b.cases) if (c.state === 'out' && c.t > .42 && !this.down.has(c)) { this.down.add(c); this.puff(c.q.x, c.q.y, c.q.z + .15, 14, .9, .5); }
+    for (let i = 0; i < BUNDLES; i++) { const n = L[i]; if (!n) { this.notes.setMatrixAt(i, NONE); this.shine.setMatrixAt(i, NONE); continue; } const k = Math.min(1, n.t / .45), up = Math.sin(k * Math.PI) * .45 * (1 - k * .3) + .03, big = n.n >= 1000 ? 1.7 : 1.35, far = Math.min(1, Math.max(0, (60 - n.t) / 3)); s.p(n.x, n.y, n.z + up, P); M.compose(P, Q.setFromEuler(E.set(0, n.id * 2.4 + (1 - k) * 7, (1 - k) * 2)), ONE.setScalar(big * far)); this.notes.setMatrixAt(i, M); s.p(n.x, n.y, n.z + .05, P); M.compose(P, Q.identity(), ONE.setScalar(k * far * (1 + .12 * Math.sin(this.t * 3 + n.id)))); this.shine.setMatrixAt(i, M); }
+    this.notes.instanceMatrix.needsUpdate = this.shine.instanceMatrix.needsUpdate = true; if (!this.live) return; let any = 0;
+    for (let i = 0; i < DUST; i++) { const q = this.d[i]; if (q.t <= 0) { this.pos[i * 3 + 1] = -1e4; continue; } any = 1; q.t -= dt; const f = Math.exp(-dt * 2.6); q.vx *= f; q.vy *= f; q.vz *= f; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; s.p(q.x, q.y, q.z, P); P.toArray(this.pos, i * 3); const a = Math.max(0, q.t / q.long); this.col[i * 4] = .74; this.col[i * 4 + 1] = .68; this.col[i * 4 + 2] = .58; this.col[i * 4 + 3] = a * q.v * .55; }
+    this.live = any; this.dust.geometry.attributes.position.needsUpdate = this.dust.geometry.attributes.color.needsUpdate = true;
+  }
+  pose(f: FootFigure, b: Brawl, p: { x: number; y: number; z: number; h: number }, dt: number) { this.punches.pose(f, b, p, dt, (x, y, z, o) => { this.s.p(x, y, z, o); }); }
+  hide() { this.group.visible = false; }
+}

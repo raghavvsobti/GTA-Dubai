@@ -15,6 +15,7 @@ import { Traffic, type Agent } from '../core/traffic';
 import { EF, type Edge, type LanePos } from '../core/types';
 import { nearest, sense, type Box, type Sense } from '../core/sensors';
 import { boxHit, SPECS, Vehicle, type Controls, type Lever } from '../core/vehicle';
+import type { Ped } from '../core/walkers';
 import { angle, type World } from '../core/world';
 import { Police, type Me } from './police/police';
 import type { HeatEvent } from './police/heat';
@@ -165,7 +166,7 @@ export class Drive {
     if (p) { this.roads.set(p.edge.name, (this.roads.get(p.edge.name) ?? 0) + v * dt); this.salik(p.edge.id); }
 
     this.seeking(); const guided = this.nav, on = guided ? !guided.now.offRoute : null, before = c.contacts.length; this.police?.contacts(c);
-    for (const f of this.monitor.update({ dt, car: c, pos: p, ind: this.ind, belt: this.belt, lights: this.lights !== 'off', night: env.night, mirror: this.mirror, throttle: raw.throttle, brake: raw.brake, onRoute: on, practice: !!this.o.practice || !!this.bay, road: p ? this.o.graph.roadName(p.edge.id) : '' })) { this.events.push({ t: 'finding', f }); this.police?.finding(f.det); } this.heard = c.contacts.length; if (this.police) this.watch(dt, null);
+    for (const f of this.monitor.update({ dt, car: c, pos: p, ind: this.ind, belt: this.belt, lights: this.lights !== 'off', night: env.night, mirror: this.mirror, throttle: raw.throttle, brake: raw.brake, onRoute: on, practice: !!this.o.practice || !!this.bay, road: p ? this.o.graph.roadName(p.edge.id) : '' })) { this.events.push({ t: 'finding', f }); this.police?.finding(f.det); } this.heard = c.contacts.length; if (this.police || this.gang) this.watch(dt, null);
     if (before && !c.contacts.length) for (const e of this.events) if (e.t === 'impact') this.stuck = 0;
     this.hazards(raw, v);
 
@@ -181,10 +182,10 @@ export class Drive {
     this.pathAcc += v * dt; if (this.pathAcc > 12 || !this.path.length) { this.pathAcc = 0; this.path.push(Math.round(c.x * 10) / 10, Math.round(c.y * 10) / 10); }
   }
 
-  /** The police of this drive, or null. */ police: Police | null = null; /** you were caught on foot: your place is beside the car now */ freed = false; private hunted: Me = { x: .5, y: .5, z: .5, h: .5, v: .5, len: .5, wid: .5, foot: false, lights: false, tries: false };
+  /** The police of this drive, or null. */ police: Police | null = null; /** you were caught on foot: your place is beside the car now */ freed = false; /** Gangster mode, see gang/mode.ts. Null in every other drive. */ gang: { step(dt: number, who: { x: number; y: number; z: number; h: number; v: number } | null): void; struck(q: Ped, c: { x: number; y: number; heading: number; vx: number }): boolean } | null = null; private hunted: Me = { x: .5, y: .5, z: .5, h: .5, v: .5, len: .5, wid: .5, foot: false, lights: false, tries: false };
   /** One step of the police. who = you on foot; in the car the bodies have moved with the physics already. */
   watch(dt: number, who: { x: number; y: number; z: number; h: number; v: number } | null) {
-    const P = this.police, c = this.car, m = this.hunted; if (!P) return; if (who) { for (let i = 0; i < 4; i++) P.fast(dt / 4, c); c.vx = c.vy = c.yaw = 0; c.contacts.length = 0; }
+    const P = this.police, c = this.car, m = this.hunted; this.gang?.step(dt, who); if (!P) return; if (who) { for (let i = 0; i < 4; i++) P.fast(dt / 4, c); c.vx = c.vy = c.yaw = 0; c.contacts.length = 0; }
     m.foot = !!who; m.x = (who ?? c).x; m.y = (who ?? c).y; m.z = (who ?? c).z; m.h = who ? who.h : c.heading; m.v = who ? who.v : c.vx; m.len = who ? .6 : c.spec.length; m.wid = who ? .6 : c.spec.width; m.lights = this.lights !== 'off'; m.tries = !who && c.power > 0 && (this.last.throttle > .3 || c.gear < 0 && this.last.brake > .3); P.tick(dt, m, this.player());
   }
   /** For tests: a chase begins here. */ chase(level: 1 | 2 | 3 | 4 | 5, from?: { x: number; y: number; z: number; h: number; v: number }) { this.watch(0, null); this.police?.force(this.hunted, level, from); }

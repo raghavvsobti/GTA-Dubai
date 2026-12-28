@@ -30,7 +30,7 @@ export class Police {
   readonly heat: Heat; readonly view: PoliceView; readonly units: Unit[] = []; readonly officers: Officer[] = []; /** the helicopter: one or none */ readonly sky: Heli[] = []; get heli(): Heli | null { return this.sky.length ? this.sky[0] : null; } readonly blocks: Block[] = []; readonly roads: Roads; readonly trail = new Trail(); readonly search = new Search(); private hide = new Hiding();
   private known: Known = { x: 0, y: 0, z: 0, h: 0, v: 0, g: new Ground(), len: 4.6, wid: 1.8, foot: false, age: 99 }; private me: Me | null = null; private mg = new Ground(); private list: PoliceUnit[] = []; private scene: Scene; private rnd: () => number; private seq = 0; private n = 0; private hist = new Float64Array(HIST * 5);
   private nextT = 0; private blockT = 3; private heliT = 0; private slowT = 0; private stood = 0; private idleT = 1; private crimeT = 0; private quick = 0; private hitT = -9; private hitX = 0; private t = 0; private moved = false; private goalWay = new Way(); private roleT = 0;
-  /** Setting "Police" is on: false = nothing new begins, what runs ends quietly. */ active = true;
+  /** officers who have to stand around you on foot before you are caught: 1, in Gangster mode 3 */ grip = 1; /** the level somebody has asked for, see want() */ private least = 0; /** Setting "Police" is on: false = nothing new begins, what runs ends quietly. */ active = true;
   constructor(readonly host: Host, view?: PoliceView) {
     this.view = view ?? emptyPolice(); this.view.units = this.list; this.view.blocks = this.blocks; this.roads = new Roads(host.world); this.rnd = SEED(host.seed * 31 + 5); this.heat = new Heat((e, l) => this.told(e, l));
     this.scene = { w: host.world, roads: this.roads, trail: this.trail, known: this.known, level: 0, units: this.units, peds: host.traffic.peds, near: (x, y, o) => host.traffic.near(x, y, o), rnd: this.rnd, zone: this.search.zone, searching: false, time: 0 }; this.show();
@@ -56,6 +56,10 @@ export class Police {
   crime(why: Why) {
     const h = this.heat; if (!this.active || !this.me || h.state === 'caught' || h.state === 'lost') return; if (h.on && h.state !== 'called') { if (why === 'person') h.raise('person', 3); return; }
     const q = this.witness(); if (q) { this.begin(q, why); return; } if (why === 'person' || why === 'rammed') { if (h.state === 'none') { this.know(this.me, 0); h.call(why, this.rnd()); } }
+  }
+  /** Gangster mode: at least this level. Who sees it begins at once, else somebody calls and it takes some seconds. */
+  want(level: number) {
+    const h = this.heat; if (!this.active || !this.me || h.state === 'caught' || h.state === 'lost') return; this.least = Math.max(this.least, level); if (h.state !== 'none') return; const q = this.witness(); if (q) this.begin(q, 'person'); else { this.know(this.me, 0); h.call('person', this.rnd()); }
   }
   private witness(): Agent | Unit | null {
     const m = this.me!, w = this.host.world, ok = (x: number, y: number, z: number, h: number) => inView(x, y, z, h, m.x, m.y, m.z, AHEAD, false) && clear(w, x, y, z + 1.3, m.x, m.y, m.z + 1);
@@ -95,7 +99,7 @@ export class Police {
     this.me = me; this.t += dt; const H = this.heat; if (H.state === 'none' && this.units.length < 2 && !this.officers.length && !this.heli) { if (!this.active) { if (this.units.length) this.clear(); return; } this.quiet(dt, me, p); if (this.heat.state === 'none') return; }
     const w = this.host.world, k = this.n++, fresh = this.eyes(dt, me, k); this.scene.level = H.level; this.scene.time = H.time; this.scene.peds = this.host.traffic.peds;
     if (H.on || H.state === 'caught') { const g = this.mg.look(w, me.x, me.y, me.z, me.v < -1 ? me.h + Math.PI : me.h, this.mg.edge); this.trail.lay(me.x, me.y, this.t); this.late(me, fresh, g); this.aim(); this.roads.step(POPS); }
-    H.step(dt, fresh, this.search.inside(me.x, me.y), Math.abs(me.v)); this.scene.searching = H.state === 'search' || H.state === 'called';
+    H.step(dt, fresh, this.search.inside(me.x, me.y), Math.abs(me.v)); this.scene.searching = H.state === 'search' || H.state === 'called'; if (this.least && H.on && H.state !== 'called') { while (H.level < this.least && H.raise('person')); this.least = 0; }
     if (H.state === 'chase') { const still = Math.abs(me.v) < 1 && !me.foot; this.stood = still ? this.stood + dt : 0; const slow = still && this.held(me); /* who still tries to get out has longer */ this.slowT = slow ? this.slowT + dt * (me.tries ? H.level < 3 ? .5 : .67 : 1) : Math.max(0, this.slowT - dt * 2); if (this.slowT > 3) { this.slowT = 0; H.catch(); } } else this.slowT = this.stood = 0;
     if (H.state === 'caught' && !this.moved && H.t > MOVED_AT) { this.moved = true; this.units.length = this.officers.length = this.blocks.length = 0; this.sky.length = 0; this.host.release(); } if (H.state === 'none') { this.goAway(); }
     if (H.state === 'chase' || H.state === 'search') { this.staff(dt, me); if (H.level >= 4) this.barrier(dt, me); } this.air(dt, me); this.walk(dt, me); this.gates(dt, me);
@@ -136,7 +140,7 @@ export class Police {
       const u = l[i]; if (u.mode === 'wreck' || u.mode === 'leave' || u.mode === 'post') { u.sees = false; if (i === turn) u.shown = this.open(u.x, u.y, u.z, me); continue; } const r = u.sees ? KEEP : AHEAD, q = inView(u.x, u.y, u.z, u.h, me.x, me.y, me.z, r, hid);
       if (i === turn) { u.shown = this.open(u.x, u.y, u.z, me); u.sees = q && u.shown; } else if (!q) u.sees = false; any ||= u.sees;
     }
-    for (let i = 0; i < this.officers.length; i++) { const o = this.officers[i], q = inView(o.x, o.y, o.z, o.h, me.x, me.y, me.z, 60, hid); if (turn === l.length + i) { o.shown = this.open(o.x, o.y, o.z, me); o.sees = q && o.shown; } else if (!q) o.sees = false; any ||= o.sees; }
+    for (let i = 0; i < this.officers.length; i++) { const o = this.officers[i]; if (o.out) { o.sees = false; continue; } const q = inView(o.x, o.y, o.z, o.h, me.x, me.y, me.z, 60, hid); if (turn === l.length + i) { o.shown = this.open(o.x, o.y, o.z, me); o.sees = q && o.shown; } else if (!q) o.sees = false; any ||= o.sees; }
     if (this.heli) { if (turn === n - 1) this.heli.sees = this.heli.spots(w, me.x, me.y, me.z, hid); any ||= this.heli.sees; } return any;
   }
   private open(x: number, y: number, z: number, me: Me) { const d2 = (x - me.x) ** 2 + (y - me.y) ** 2; return d2 < 90000 && clear(this.host.world, x, y, z + 1.3, me.x, me.y, me.z + 1); }
@@ -211,14 +215,14 @@ export class Police {
     // You sit in a jam and so do they: one of them comes to your door.
     if (!me.foot) { if (this.stood < 2.5 || u.officers || this.officers.length > 1 || Math.abs(u.v) > .5 || u.stuck < .4 && !u.fails && this.stood < 4 || d < 6 || d > 30 || !u.shown || Math.abs(u.z - me.z) > 2) return; u.mode = 'halt'; }
     else if ((u.mode === 'road' || u.mode === 'trail' || u.mode === 'near' || u.mode === 'search') && d < 24 && u.shown) u.mode = 'halt'; if (u.mode !== 'halt' || Math.abs(u.v) > .8 || u.officers || this.officers.length > 3 || d > 40) return;
-    const a = u.id % 2 ? 1 : -1, x = u.x - Math.sin(u.h) * (u.hw + .55) * a, y = u.y + Math.cos(u.h) * (u.hw + .55) * a; u.officers = 1; this.officers.push(new Officer(++this.seq, u, x, y, u.z, u.h + a * 1.2));
+    const a = u.id % 2 ? 1 : -1, x = u.x - Math.sin(u.h) * (u.hw + .55) * a, y = u.y + Math.cos(u.h) * (u.hw + .55) * a; u.officers = 1; const o = new Officer(++this.seq, u, x, y, u.z, u.h + a * 1.2); if (this.grip > 1) o.stop = 1.05; this.officers.push(o);
   }
   private walk(dt: number, me: Me) {
     if (!this.officers.length) { if (!me.foot && this.stood < 1) for (const u of this.units) if (u.mode === 'halt' && !u.officers && this.heat.on) u.mode = 'road'; return; } const w = this.host.world, on = this.heat.on;
-    for (let i = this.officers.length - 1; i >= 0; i--) {
+    let near = 0; for (let i = this.officers.length - 1; i >= 0; i--) {
       const o = this.officers[i], c = o.car, d = hyp(o.x - me.x, o.y - me.y); if (on && (me.foot && (d < 55 || o.sees) || this.stood > 1)) o.home = false; else if (!me.foot && Math.abs(me.v) > 2 || d > 70 || !on) o.home = true; const g = this.found.look(w, o.x, o.y, o.z, o.h); o.z += (g.z + (g.edge ? 0 : .05) - o.z) * Math.min(1, dt * 10);
-      const back = this.heat.state !== 'caught' && o.step(w, dt, me.x, me.y, this.trail, o.sees || o.shown); if (back || o.home && (!o.shown || o.t > 60) || !this.units.includes(c)) { this.officers.splice(i, 1); c.officers = 0; if (c.mode === 'halt') { c.mode = on ? 'road' : 'leave'; c.t = 0; } continue; }
-      if (me.foot && d < GRAB && this.heat.state === 'chase' && Math.abs(o.z - me.z) < 1.5) this.heat.catch();
+      const back = this.heat.state !== 'caught' && o.step(w, dt, me.x, me.y, this.trail, o.sees || o.shown); if (back || o.home && !o.out && (!o.shown || o.t > 60) || o.out && (d > 60 || o.dazed < 1e9 - 45) || !this.units.includes(c)) { this.officers.splice(i, 1); c.officers = 0; if (c.mode === 'halt') { c.mode = on ? 'road' : 'leave'; c.t = 0; } continue; }
+      if (me.foot && !o.out && d < (this.grip > 1 ? 1.75 : GRAB) && this.heat.state === 'chase' && Math.abs(o.z - me.z) < 1.5 && ++near >= this.grip) this.heat.catch();
     }
   }
   private air(dt: number, me: Me) {
