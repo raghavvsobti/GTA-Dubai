@@ -82,7 +82,7 @@ export class Drive {
   step(dt: number, raw: Controls, env: Env) {
     this.back(); if (this.done) return; dt = Math.min(dt, .1); this.pAcc += dt; this.sAcc += dt;
     while (this.pAcc >= PHYS) {
-      this.pAcc -= PHYS; if (this.still && raw.throttle < .05 && raw.brake < .05) raw = { ...raw, handbrake: true }; const c = this.police?.holds ? HELD : this.noReverse ? this.car.held(raw) : this.car.autoReverse(raw, PHYS); this.last = c; this.own.before(this.me); if (this.wrecks.cars.length) { this.loose.length = 0; for (const a of this.traffic.agents) if (a.loose) this.loose.push(a); this.rest.before(this.loose); } if (this.police?.units.length) this.units.before(this.police.units); if (this.fly) this.fly.step(PHYS, raw); else this.wade(c, env.wet); this.wrecks.step(this.car, PHYS); this.police?.fast(PHYS, this.car); if (!this.fly?.high()) this.collide();
+      this.pAcc -= PHYS; if (this.still && raw.throttle < .05 && raw.brake < .05) raw = { ...raw, handbrake: true }; const c = this.fly ? { ...raw, handbrake: false } : this.police?.holds ? HELD : this.noReverse ? this.car.held(raw) : this.car.autoReverse(raw, PHYS); this.last = c; this.own.before(this.me); if (this.wrecks.cars.length) { this.loose.length = 0; for (const a of this.traffic.agents) if (a.loose) this.loose.push(a); this.rest.before(this.loose); } if (this.police?.units.length) this.units.before(this.police.units); if (this.fly) this.fly.step(PHYS, raw); else this.wade(c, env.wet); this.wrecks.step(this.car, PHYS); this.police?.fast(PHYS, this.car); if (!this.fly?.high()) this.collide();
     }
     while (this.sAcc >= SIM) { this.sAcc -= SIM; this.mark(); this.tick(SIM, raw, env); }
   }

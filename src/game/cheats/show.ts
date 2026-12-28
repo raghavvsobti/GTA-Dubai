@@ -11,7 +11,7 @@ import { cheats } from './store';
 import type { Mount } from './mount';
 
 export interface ShowHost { scene(): Scene3; rig(): CarRig; actors(): Actors; cast(): Promise<Cast>; look(): Look; figure(): import('three').Object3D | null; calm(): boolean; bus(): { c: AudioContext; out: GainNode } | null; burst(what: 'stone' | 'water', x: number, y: number, z: number, n: number): void; foot(): boolean; /** the camera sits in or on the car */ close(): boolean; outside(): void }
-/** size of the two for the camera and the lamps */ const SIZE = { heli: { len: 11, wid: 2.6, h: 3.2 }, camel: { len: 3.4, wid: 1, h: 2.4 } } as const;
+/** size of the two for the camera and the lamps */ const SIZE = { heli: { len: 12.5, wid: 2.6, h: 3.2 }, camel: { len: 3.4, wid: 1, h: 2.4 } } as const;
 export class CheatShow {
   private mounts: Mounts | null = null; private looks: Looks; private on: 'heli' | 'camel' | null = null; private rotor: { g: GainNode; f: BiquadFilterNode } | null = null; private dustT = 0;
   constructor(private h: ShowHost) { this.looks = new Looks({ scene: h.scene, car: () => h.rig().model, mover: () => h.rig().bare && !this.on ? h.actors().extra?.cars[0] ?? null : null, crowd: () => h.actors()?.crowd ?? null, figure: h.figure, calm: h.calm }); }
@@ -21,7 +21,7 @@ export class CheatShow {
   mounted(m: Mount | null, dt: number) {
     const k = m && m.kind !== 'carpet' ? m.kind : null, R = this.h.rig(); if (k !== this.on) { this.on = k; this.mounts?.hide(); R.bare = !!k; R.body(k ? SIZE[k] : null); if (!k) this.hush(); } if (!m || !k || !this.mounts) return;
     const c = m.car, f = m.flight; R.bare = true; if (this.h.close() && !this.h.foot()) this.h.outside(); /* Gangster mode draws the car itself */ const E = this.h.actors().extra; if (E) E.cars = E.cars.filter(q => Math.hypot(q.x - c.x, q.y - c.y) > 1.2);
-    if (k === 'camel') { const w = this.h.scene().world; this.mounts.walk({ x: c.x, y: c.y, z: c.z, h: c.heading, v: c.vx }, dt, this.h.foot(), (x, y) => w.surface(x, y, c.z + .4).z); return; }
+    if (k === 'camel') { m.dark(); const w = this.h.scene().world; this.mounts.walk({ x: c.x, y: c.y, z: c.z, h: c.heading, v: c.vx }, dt, this.h.foot(), (x, y) => w.surface(x, y, c.z + .4).z); return; }
     if (!f) return; this.mounts.fly({ x: c.x, y: c.y, z: c.z, h: c.heading, nose: f.nose, lean: f.lean, rev: f.rev, high: !f.down }, dt); this.sound(f.rev, Math.hypot(f.u, f.vz));
     if (f.rev > .7 && f.over < 13 && (this.dustT -= dt) < 0) { this.dustT = .09; const a = Math.random() * 6.28, r = 3 + Math.random() * 4; this.h.burst(f.floor.on === 'water' ? 'water' : 'stone', c.x + Math.cos(a) * r, c.y + Math.sin(a) * r, f.floor.z + .5, Math.round(3 + 5 * (1 - f.over / 13))); }
   }

@@ -14,7 +14,7 @@ export class Mount {
     const c = d.car; this.spec = kind === 'heli' ? HELI_SPEC : kind === 'camel' ? CAMEL_SPEC : null; if (this.spec) c.spec = this.spec; if (d.afloat.on) { c.z = d.afloat.level; d.afloat.clear(); } this.flight = kind === 'camel' ? null : new Flight(kind === 'heli' ? HELI : CARPET, airOf(d.o.world), c.x, c.y, c.z, c.heading); this.was = c.heading;
     if (this.flight) d.fly = { step: (dt, raw) => this.step(dt, raw, true), high: () => this.high };
   }
-  get car() { return this.d.car; }
+  /** A camel has no lamps. */ dark() { this.d.lights = 'off'; } get car() { return this.d.car; }
   /** Not on the ground. On a roof or on water nobody gets out. */
   get high() { const f = this.flight; return !!f && (!f.down || f.floor.on !== 'ground'); }
   /** It comes down from the sky to you. */ come() { const f = this.flight, c = this.d.car; if (!f) return; f.move(c.x, c.y, c.z, c.heading); f.z = c.z += 34; f.rev = 1; this.was = c.heading; this.coming = true; }

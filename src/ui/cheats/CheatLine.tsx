@@ -10,18 +10,18 @@ import '../css/cheats.css';
 const OPEN = 'Backquote', LETTER = 'KeyL';
 const field = (e: Event) => /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as Element)?.tagName ?? '');
 export function CheatLine() {
-  const { api, lang, settings } = useUi(), s = useStore(api.cheats.state), [text, setText] = useState(''), box = useRef<HTMLInputElement>(null), now = useRef(text); now.current = text;
+  const { api, lang, settings } = useUi(), s = useStore(api.cheats.state), [text, setText] = useState(''), box = useRef<HTMLInputElement>(null), now = useRef(''), put = (v: string) => { now.current = v; setText(v); };
   useEffect(() => {
-    const C = api.cheats, shut = () => { C.line(false); setText(''); box.current?.blur(); };
+    const C = api.cheats, shut = () => { C.line(false); put(''); box.current?.blur(); };
     const stop = (e: Event) => { e.preventDefault(); e.stopImmediatePropagation(); };
     const key = (e: KeyboardEvent) => {
       if (C.state.value.line) {
         /* every letter belongs to the line, none to the car */ e.stopImmediatePropagation(); if (e.isComposing) return;
-        if (e.code === 'Escape' || e.code === OPEN) { stop(e); shut(); } else if (e.code === 'Enter' || e.code === 'NumpadEnter') { stop(e); if (e.repeat) return; if (!now.current.trim() || C.run(now.current).ok) shut(); else box.current?.select(); } else if (e.code === 'ArrowUp') { stop(e); setText(C.state.value.last); } else if (e.code === 'Tab') stop(e); else if (document.activeElement !== box.current) box.current?.focus(); return;
+        if (e.code === 'Escape' || e.code === OPEN) { stop(e); shut(); } else if (e.code === 'Enter' || e.code === 'NumpadEnter') { stop(e); if (e.repeat) return; if (!now.current.trim() || C.run(now.current).ok) shut(); else box.current?.select(); } else if (e.code === 'ArrowUp') { stop(e); put(C.state.value.last); } else if (e.code === 'Tab') stop(e); else if (document.activeElement !== box.current) { /* a quick finger: the field is not there yet */ if (e.key.length === 1 && !e.ctrlKey && !e.metaKey) { stop(e); put(now.current + e.key); } box.current?.focus(); } return;
       }
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || field(e)) return;
       if (e.code === 'Backspace' && e.shiftKey && C.hurt) { stop(e); C.run('GARAGE'); return; }
-      if (e.code === OPEN || e.code === LETTER && !e.shiftKey && !Object.values(settings.keys).some(l => l.includes(LETTER))) { stop(e); setText(''); C.line(true); }
+      if (e.code === OPEN || e.code === LETTER && !e.shiftKey && !Object.values(settings.keys).some(l => l.includes(LETTER))) { stop(e); put(''); C.line(true); }
     }, up = (e: KeyboardEvent) => { if (C.state.value.line) e.stopImmediatePropagation(); };
     addEventListener('keydown', key, true); addEventListener('keyup', up, true); return () => { removeEventListener('keydown', key, true); removeEventListener('keyup', up, true); if (C.state.value.line) C.line(false); };
   }, [api, settings.keys]);
@@ -29,7 +29,7 @@ export function CheatLine() {
   /* NOTEXT and MOVIE: the style sheet reads the codes from the page */ useEffect(() => { const r = document.documentElement; r.dataset.cheats = s.on.filter(c => c === 'NOTEXT' || c === 'MOVIE').join(' '); return () => { delete r.dataset.cheats; }; }, [s.on]);
   return <>
     <FlyPad />{s.on.includes('MOVIE') && <div class="cheat-bars" aria-hidden="true"><i /><i /></div>}
-    {s.line && <div class="cheat-line" role="dialog" aria-label={chw('title', lang)}><input ref={box} dir="ltr" value={text} maxLength={24} placeholder={chw('type', lang)} aria-label={chw('type', lang)} autocomplete="off" autocapitalize="characters" spellcheck={false} onInput={e => setText(e.currentTarget.value.replace(/`/g, ''))} onBlur={() => { if (api.cheats.state.value.line) setTimeout(() => { if (api.cheats.state.value.line) box.current?.focus(); }, 0); }} /><p aria-live="polite" class={s.say ? 'cheat-say' : ''}>{s.say || chw('how', lang)}</p></div>}
+    {s.line && <div class="cheat-line" role="dialog" aria-label={chw('title', lang)}><input ref={box} dir="ltr" value={text} maxLength={24} placeholder={chw('type', lang)} aria-label={chw('type', lang)} autocomplete="off" autocapitalize="characters" spellcheck={false} onInput={e => put(e.currentTarget.value.replace(/`/g, ''))} onBlur={() => { if (api.cheats.state.value.line) setTimeout(() => { if (api.cheats.state.value.line) box.current?.focus(); }, 0); }} /><p aria-live="polite" class={s.say ? 'cheat-say' : ''}>{s.say || chw('how', lang)}</p></div>}
     {!s.line && s.on.length > 0 && <div class="cheat-word" aria-label={`${chw('title', lang)}: ${s.on.join(', ')}`}>{chw('cheat', lang)}{s.on.length > 1 && <b>{s.on.length}</b>}</div>}
   </>;
 }

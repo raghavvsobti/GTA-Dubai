@@ -8,10 +8,10 @@ export class Fireworks {
   constructor(private s: Scene3) {
     const n = SLOTS * STARS, id = new Float32Array(n * 4), g = new THREE.BufferGeometry(); let a = 11; const rnd = () => (a = (a * 16807) % 2147483647) / 2147483647; for (let i = 0; i < n; i++) id.set([Math.floor(i / STARS), rnd(), rnd(), rnd()], i * 4);
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('aId', new THREE.BufferAttribute(id, 4));
-    this.o = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uAt: { value: this.at }, uHue: { value: this.hue }, uH: { value: 600 } },
+    this.o = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uAt: { value: this.at }, uHue: { value: this.hue }, uH: { value: 600 } },
       vertexShader: `attribute vec4 aId;uniform vec4 uAt[${SLOTS}];uniform float uHue[${SLOTS}],uH;varying vec4 vC;
 void main(){ int i=int(aId.x+.5); vec4 a=uAt[i]; float t=a.w; vC=vec4(0.); gl_PointSize=0.; gl_Position=vec4(2.,2.,2.,1.); if(t<0.||t>${LAST})return; float z=aId.y*2.-1.,w=aId.z*6.2832,r=sqrt(1.-z*z),k=t/${LAST}; vec3 d=vec3(r*cos(w),z,r*sin(w))*(aId.w<.3?.45:.92+.16*aId.w);
- vec3 p=a.xyz+d*3.6*(1.-exp(-t*3.2))-vec3(0.,1.1*t*t,0.); vec4 v=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*v; gl_PointSize=clamp(uH*.11*(1.-k*.6)/-v.z,1.5,26.); float h=uHue[i]+(aId.w<.3?.45:0.); vec3 c=clamp(abs(fract(h+vec3(0.,.667,.333))*6.-3.)-1.,0.,1.); c=mix(vec3(1.),c,.35+.6*smoothstep(0.,.3,k)); float tw=k>.55?.45+.55*sin(t*40.+aId.y*60.):1.; vC=vec4(c*2.6,(1.-k*k)*tw); }`,
+ vec3 p=a.xyz+d*3.6*(1.-exp(-t*3.2))-vec3(0.,1.1*t*t,0.); vec4 v=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*v; gl_PointSize=clamp(uH*.16*(1.-k*.6)/-v.z,2.,34.); float h=uHue[i]+(aId.w<.3?.45:0.); vec3 c=clamp(abs(fract(h+vec3(0.,.667,.333))*6.-3.)-1.,0.,1.); c=mix(vec3(1.),c,.55+.45*smoothstep(0.,.15,k)); float tw=k>.55?.45+.55*sin(t*40.+aId.y*60.):1.; vC=vec4(c*1.5,(1.-k*k)*tw); }`,
       fragmentShader: `varying vec4 vC;void main(){ float r=length(gl_PointCoord-.5)*2.; if(r>1.)discard; gl_FragColor=vec4(vC.rgb*(.5+.9*smoothstep(.5,0.,r)),vC.a*pow(1.-r,1.4));
 #include <tonemapping_fragment>
 #include <colorspace_fragment>

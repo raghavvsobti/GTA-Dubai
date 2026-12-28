@@ -61,7 +61,7 @@ export class Feel {
     if (d.burn.t >= 0 && !d.done && !this.h.onFoot()) { this.hold = 1; this.seen = null; this.bits().mark(null); this.tell(burnLine(this.h.lang(), stage === 4)); return; }
     if (this.h.onFoot()) { this.tell(''); return; }
     if (this.h.quiet()) return;
-    const why = this.stuck.step(dt, c, d.last.throttle, d.last.handbrake);
+    const why = this.stuck.step(dt, c, d.fly ? 0 : d.last.throttle, d.last.handbrake);
     if (why) {
       this.hold = 4; this.tell(stuckText(why, c, { kind: this.h.input(), keys: this.h.settings().keys, holdReverse: c.holdReverse }, this.h.lang()));
       if (c.touch > 0 && c.rub && why !== 'park' && why !== 'neutral' && why !== 'handbrake') this.seen = { x: c.rub.x, y: c.rub.y, z: c.z };

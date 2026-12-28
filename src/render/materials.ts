@@ -9,7 +9,7 @@ import { colourless, SETS, bare, maps, parts, rooms, satellite, signs, touchText
 export { env };
 
 type Patch = { vert?: string; vertMain?: string; frag?: string; color?: string; rough?: string; /** after the colour is written */ out?: string; metal?: string; emissive?: string; /** after all lights are summed */ light?: string; sets?: SetName[] };
-const HEAD = 'uniform float uNight,uWet,uRain,uTime,uDust,uFar,uSnow;uniform vec3 uSunDir,uFogSun,uFogC;varying vec3 vW,vWN;\n';
+const HEAD = 'uniform float uNight,uWet,uRain,uTime,uDust,uFar;uniform vec3 uSunDir,uFogSun,uFogC;varying vec3 vW,vWN;\n';
 /** Lattice noise repeats every 500 m. Tiles start at multiples of 1000 m and the render origin moves in steps of 500 m, so no seam ever shows. */
 const NOISE = /* glsl */`
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -99,15 +99,15 @@ vec4 pebble(vec2 p,float f,float share,float px,out vec2 n){vec2 q=p*f,i=floor(q
 `;
 const shoreU = { uShore: waterU.uShore, uShoreOn: waterU.uShoreOn, uOrg: waterU.uOrg };
 let quality = 2;
-/** Snow lies on what is flat, thinner where it is trodden. wn is the noise of all materials. */
+/** Snow lies on what is flat, thinner where it is trodden. wn is the noise of all materials. Never in the shaders of the low tier: there only the flakes fall. */
 const SNOW = 'if(uSnow>.001){ float up=normalize(vWN).y,sn=uSnow*smoothstep(.45,.80,up)*smoothstep(.10,.42,wn(vW.xz,.13)*.45+wn(vW.xz,.9)*.35+uSnow*.45); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.85,.92)*(.92+.08*wn(vW.xz,3.)),sn*.88); gB*=1.-sn*.7; gRough=mix(gRough,.78,sn); gMetal*=1.-sn; }';
 export function patched(p: THREE.MeshStandardMaterialParameters, s: Patch, key: string) {
   const m = new THREE.MeshStandardMaterial(p), sets = s.sets ?? [], Q = quality;
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, env, m.userData.uniforms ?? {}); for (const k of sets) { sh.uniforms[`t_${k}`] = maps[`t_${k}`]; sh.uniforms[`n_${k}`] = maps[`n_${k}`]; }
     sh.vertexShader = HEAD + (s.vert ?? '') + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz;vWN=normal;\n${s.vertMain ?? ''}`);
-    sh.fragmentShader = `#define QUALITY ${Q}\n` + HEAD + sets.map(k => `uniform sampler2D ${colourless(k) ? '' : `t_${k},`}n_${k};`).join('') + NOISE + SAMPLE + (s.frag ?? '') + '\n' + sh.fragmentShader
-      .replace('#include <map_fragment>', `#include <map_fragment>\ngB=vec3(0.);gRough=roughness;gAO=1.;gMetal=metalness;\n${s.color ?? ''}\n${key === 'water' ? '' : SNOW}`)
+    sh.fragmentShader = `#define QUALITY ${Q}\n` + HEAD + (Q > 1 ? 'uniform float uSnow;' : '') + sets.map(k => `uniform sampler2D ${colourless(k) ? '' : `t_${k},`}n_${k};`).join('') + NOISE + SAMPLE + (s.frag ?? '') + '\n' + sh.fragmentShader
+      .replace('#include <map_fragment>', `#include <map_fragment>\ngB=vec3(0.);gRough=roughness;gAO=1.;gMetal=metalness;\n${s.color ?? ''}\n${key === 'water' || Q <= 1 ? '' : SNOW}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nroughnessFactor=gRough;${s.rough ?? ''}`).replace('#include <opaque_fragment>', `#include <opaque_fragment>\n${s.out ?? ''}`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\nmetalnessFactor=gMetal;${s.metal ?? ''}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n{vec3 w=inverseTransformDirection(normal,viewMatrix);normal=normalize((viewMatrix*vec4(normalize(w+gB),0.)).xyz);}`)

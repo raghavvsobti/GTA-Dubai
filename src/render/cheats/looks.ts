@@ -9,19 +9,20 @@ import type { CarModel } from '../models/assemble';
 import { DIRT } from '../models/materials';
 import type { Crowd } from '../models/peds';
 import { Fireworks } from './fire';
+import { Flakes } from './flakes';
 
 type On = (id: CodeId) => boolean;
 export interface LooksHost { scene(): Scene3; car(): CarModel | null; /** the street draws the car of the player */ mover(): Mover | null; crowd(): Crowd | null; figure(): THREE.Object3D | null; calm(): boolean }
 /** where a camera looks: the car or the person */ export interface Aim { x: number; y: number; z: number; h: number; v: number; /** metres */ size: number }
-const BIG = 2.3, GOLD = '#c98a1b', C = new THREE.Color(), HSL = (t: number) => C.setHSL(t % 1, .85, .42), A = new THREE.Vector3(), T = new THREE.Vector3();
+const BIG = 2.3, GOLD = '#e0a526', C = new THREE.Color(), HSL = (t: number) => C.setHSL(t % 1, .85, .42), A = new THREE.Vector3(), T = new THREE.Vector3();
 type Coat = { m: THREE.MeshPhysicalMaterial; c: THREE.Color; metal: number; rough: number; env: number };
 export class Looks {
-  private t = 0; private coat: Coat | null = null; private rgb: { m: Mover; was: string | undefined } | null = null; private head: THREE.Object3D | null = null; private fire: Fireworks | null = null; private busy = false; private shot = 0; private shotT = 0; private spot = { x: 0, y: 0, z: 0 }; private up = 0;
+  private t = 0; private coat: Coat | null = null; private rgb: { m: Mover; was: string | undefined } | null = null; private head: THREE.Object3D | null = null; private fire: Fireworks | null = null; private flakes: Flakes | null = null; private busy = false; private shot = 0; private shotT = 0; private spot = { x: 0, y: 0, z: 0 }; private up = 0;
   constructor(private h: LooksHost) {}
   /** a shot has ended there */ burst(x: number, y: number, z: number) { this.fire?.burst(x, y, z); }
   /** Every picture. */
   frame(dt: number, on: On, any: boolean) {
-    const snow = env.uSnow, want = on('SNOWDUBAI') ? 1 : 0; if (snow.value !== want) snow.value = want ? Math.min(1, snow.value + dt * .4) : Math.max(0, snow.value - dt * .8); this.fire?.update(dt); if (!any && !this.busy) return; this.busy = any; this.t += dt;
+    const snow = env.uSnow, want = on('SNOWDUBAI') ? 1 : 0; if (snow.value !== want) snow.value = want ? Math.min(1, snow.value + dt * .4) : Math.max(0, snow.value - dt * .8); if (want) this.flakes ??= new Flakes(this.h.scene()); if (this.flakes) { this.flakes.amount = snow.value; this.flakes.update(dt); } this.fire?.update(dt); if (!any && !this.busy) return; this.busy = any; this.t += dt;
     if (on('FIREWORKS')) this.fire ??= new Fireworks(this.h.scene()); DIRT.value = on('CARWASH') ? 0 : 1; this.paint(on); const big = on('BIGHEAD') ? BIG : 1; this.h.crowd()?.heads(big);
     const f = this.h.figure(); let head: THREE.Object3D | null = null; if (f) f.traverse(o => { if (!head && (o as THREE.Bone).isBone && /^head/.test(o.name)) head = o; }); if (this.head && this.head !== head) this.head.scale.setScalar(1); this.head = big > 1 ? head : null; (head as THREE.Object3D | null)?.scale.setScalar(big);
   }
