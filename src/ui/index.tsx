@@ -12,6 +12,7 @@ import './css/front.css';
 import './css/play.css';
 import './css/tiles.css';
 import './css/game.css';
+import './css/hand.css';
 import type { GameApi } from '../game/api';
 import { App } from './App';
 import { clickSound } from './click';

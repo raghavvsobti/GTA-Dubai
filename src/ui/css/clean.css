@@ -28,7 +28,7 @@
 .dd:has(.hud-clean) .rotate { display: none; }
 @media (prefers-reduced-motion: reduce) { .hud-clean .voice, .cl-plate { animation-name: none; } }
 /* iPhone: the one question, above the wheel. */
-.hud .touch-steer .tilt-offer { pointer-events: auto; position: absolute; bottom: calc(100% + .5rem); left: 0; white-space: nowrap; min-height: 2.75rem; } .hud.hud-swap .touch-steer .tilt-offer { left: auto; right: 0; }
+.hud .touch-steer .tilt-offer { pointer-events: auto; position: absolute; bottom: calc(100% + .5rem); left: 0; white-space: nowrap; min-height: max(2.75rem, 44px); } .hud.hud-swap .touch-steer .tilt-offer { left: auto; right: 0; }
 @media (orientation: portrait) { .hud-clean:has(.cl-panel) > .hud-ahead { display: none; } }
 .hud-clean .cl-keys .foot-door { pointer-events: auto; justify-self: auto; }
 /* What holds the car and which way is out has to be read to the end. */
