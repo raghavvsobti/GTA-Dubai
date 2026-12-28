@@ -13,6 +13,12 @@
 - A car with a damaged engine drives off with the wheel fully turned. Before, a small car hummed and stayed.
 - No car appears close behind another one where a ramp runs onto a road.
 
+**On foot**
+
+- The feet stay on the ground when you run. Before, a foot slid up to 23 cm and the hips jumped.
+- The camera follows evenly, so the figure no longer shakes against the city.
+- Space jumps, or climbs over something low.
+
 ## 0.7.2
 
 **Brakes**
