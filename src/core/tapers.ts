@@ -51,3 +51,6 @@ export function taperTile(t: Tile, all: Tapers | null | undefined): Tile { if (a
 export function grown(e: Edge, s: number) { const g = e.grow; return g ? Math.max(g[0] && g[0] * Math.max(0, 1 - s / g[1]), g[2] && g[2] * Math.max(0, 1 - (e.len - s) / g[3])) : 0; }
 /** Paved half width on the side of `lat`, which is positive to the right of a to b. */
 export const halfAt = (e: Edge, s: number, lat: number) => e.grow && lat > 0 ? e.hw + grown(e, s) : e.hw;
+
+/** The surface of each kind of road is drawn this much over the ground, so that two that cross never flicker, metres. */
+export const roadLift = (e: Edge) => .03 - e.cls * .003 - (e.flags & EF.LINK ? .002 : 0);

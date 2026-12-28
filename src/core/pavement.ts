@@ -1,13 +1,13 @@
 import earcut from 'earcut';
-/** Paved shapes of a tile in flat arrays, so that the tile worker can hand them over without a copy. d = points x, y of all rings in metres in the tile, z = height of the paving at each point (empty when nobody measured it), ring = where each ring starts in d, shape = where each shape starts in ring. The first ring of a shape is its edge, the others are holes. The first `walk` shapes are sidewalks, the rest are rounded road corners, which only tell their height. */
+/** Paved shapes of a tile in flat arrays, so that the tile worker can hand them over without a copy. d = points x, y of all rings in metres in the tile, z = height of the paving at each point (empty when nobody measured it), ring = where each ring starts in d, shape = where each shape starts in ring. The first ring of a shape is its edge, the others are holes. The first `walk` shapes are sidewalks, then come rounded road corners and islands between carriageways, which only tell their height. */
 export interface Pavement { d: Float32Array; z: Float32Array; ring: Uint32Array; shape: Uint32Array; walk: number }
 
-export function packPavement(walks: readonly (readonly Float32Array[])[], corners: readonly (readonly Float32Array[])[] = [], top?: (x: number, y: number, corner: boolean) => number): Pavement {
-  const shapes = [...walks, ...corners], walk = walks.length;
+export function packPavement(walks: readonly (readonly Float32Array[])[], corners: readonly (readonly Float32Array[])[] = [], top?: (x: number, y: number, corner: boolean) => number, islands: readonly (readonly Float32Array[])[] = []): Pavement {
+  const shapes = [...walks, ...corners, ...islands], walk = walks.length;
   let n = 0, r = 0; for (const s of shapes) for (const q of s) { n += q.length; r++; }
   const d = new Float32Array(n), ring = new Uint32Array(r + 1), shape = new Uint32Array(shapes.length + 1); n = r = 0;
   shapes.forEach((s, i) => { shape[i] = r; for (const q of s) { ring[r++] = n; d.set(q, n); n += q.length; } }); ring[r] = n; shape[shapes.length] = r;
-  const z = new Float32Array(top ? n / 2 : 0); if (top) for (let i = 0, e = ring[shape[walk]] / 2; i < z.length; i++) z[i] = top(d[i * 2], d[i * 2 + 1], i >= e); return { d, z, ring, shape, walk };
+  const z = new Float32Array(top ? n / 2 : 0); if (top) for (let i = 0, e = ring[shape[walk]] / 2, f = ring[shape[walk + corners.length]] / 2; i < z.length; i++) z[i] = top(d[i * 2], d[i * 2 + 1], i >= e && i < f); return { d, z, ring, shape, walk };
 }
 /** One paved shape. Its triangles are the ones src/render/mesh.ts draws, made when somebody first walks on it. */
 export class Slab {
