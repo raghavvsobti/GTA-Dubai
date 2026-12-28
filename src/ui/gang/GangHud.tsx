@@ -13,9 +13,9 @@ export function useGang<T extends string | number | boolean>(pick: (v: GangView)
 const R = 17, ROUND = 2 * Math.PI * R;
 /** Beside the small map. */
 export function GangBar() {
-  const { lang, fmt } = useUi(), on = useGang(v => v.on), hp = useGang(v => Math.round(v.health)), cash = useGang(v => v.cash), guard = useGang(v => v.guard); if (!on) return null;
+  const { lang, fmt } = useUi(), on = useGang(v => v.on), hp = useGang(v => Math.round(v.health)), cash = useGang(v => v.cash), guard = useGang(v => v.guard), run = useGang(v => v.run); if (!on) return null;
   return <div class="gang-bar"><svg class={`gang-ring ${hp < 35 ? 'gang-low' : ''} ${guard ? 'gang-guard' : ''}`} viewBox="0 0 44 44" role="img" aria-label={`${gw('health', lang)} ${fmt.num(hp)}`}><circle class="gang-back" cx="22" cy="22" r={R} /><circle class="gang-hp" cx="22" cy="22" r={R} stroke-dasharray={`${ROUND * hp / 100} ${ROUND}`} transform="rotate(-90 22 22)" /><path d="M14 23.5v-6a2 2 0 0 1 4 0v-1.2a2 2 0 0 1 4 0v1.2a2 2 0 0 1 4 0v1.6a2 2 0 0 1 4 0V25c0 4-3 6.5-7.5 6.5S14 29 14 25z" /></svg>
-    <Rounds /><b class="gang-cash">{gw('aed', lang, { n: fmt.num(cash) })}</b></div>;
+    <Rounds /><b class="gang-cash" dir={run ? 'ltr' : undefined}>{run || gw('aed', lang, { n: fmt.num(cash) })}</b></div>;
 }
 /** What is loaded and what is beside it. */
 function Rounds() {
@@ -38,7 +38,7 @@ export function GangFront() {
   const { api, lang, fmt, hands } = useUi(), on = useGang(v => v.on), key = useGang(v => v.pops.map(p => p.id).join()), offers = useGang(v => v.offers.map(o => o.id + o.price).join()), dark = useGang(v => Math.round(v.dark * 20) / 20); void key; void offers; if (!on) return null; const v = api.gang.view, keys = hands === 'keys';
   return <>{dark > 0 && <div class="gang-dark" style={{ opacity: dark }} aria-hidden="true" />}<Dot /><Wheel /><CarFire /><div class="gang-mid">
     <div class="gang-pops" role="status">{v.pops.map(p => <p key={p.id} class={`gang-pop gang-${p.kind}`} dir="auto">{p.text}</p>)}</div>
-    {v.offers.length > 0 && <div class="gang-offers">{v.offers.map((o, i) => <button type="button" key={o.id} class="gang-offer" onClick={() => api.gang.buy(o.id)}>{keys && <kbd dir="ltr">{['7', '8', '9', '0', '-'][i] ?? ''}</kbd>}<span>{o.id in ARMS ? ARMS[o.id as ArmId].name[lang] + (o.more ? ` +${fmt.num(o.more)}` : '') : gw(o.id as 'paint', lang)}</span><b>{gw('aed', lang, { n: fmt.num(o.price) })}</b></button>)}</div>}</div></>;
+    {v.offers.length > 0 && <div class="gang-offers">{v.offers.map((o, i) => <button type="button" key={o.id} class="gang-offer" onClick={() => api.gang.buy(o.id)}>{keys && <kbd dir="ltr">{['7', '8', '9', '0', '-'][i] ?? ''}</kbd>}<span>{o.name ? o.name : o.id in ARMS ? ARMS[o.id as ArmId].name[lang] + (o.more ? ` +${fmt.num(o.more)}` : '') : gw(o.id as 'paint', lang)}</span>{o.price > 0 && <b>{gw('aed', lang, { n: fmt.num(o.price) })}</b>}</button>)}</div>}</div></>;
 }
 /** For the right thumb, beside run and jump. */
 export function GangPads() {

@@ -157,10 +157,10 @@ export class Fun implements FunApi {
   }
 
   /** The small map and the parking panel. */
-  fill() {
-    const h = this.h.hud, j = this.job; if (!this.on) { if (h.marks) h.marks = undefined; return; } if (j?.spot.k === 'park') h.parking = j.bay;
+  private drew = false; fill() {
+    const h = this.h.hud, j = this.job; if (!this.on) { /* points of another mode stay */ if (this.drew) { h.marks = undefined; this.drew = false; } return; } if (j?.spot.k === 'park') h.parking = j.bay;
     const t = this.target(), l: NonNullable<Hud['marks']> = []; for (const s of this.spots) if (Math.abs(s.x - h.x) < 900 && Math.abs(s.y - h.y) < 900 && s.id !== j?.spot.id) l.push({ x: s.x, y: s.y, kind: s.k, active: false });
-    if (t) l.push({ x: t.x, y: t.y, kind: j && j.phase === 'go' ? j.spot.k : this.sight ? 'stamp' : j?.spot.k === 'park' ? 'park' : 'goal', active: true }); h.marks = l;
+    if (t) l.push({ x: t.x, y: t.y, kind: j && j.phase === 'go' ? j.spot.k : this.sight ? 'stamp' : j?.spot.k === 'park' ? 'park' : 'goal', active: true }); h.marks = l; this.drew = true;
   }
 
   private list(): FunItem[] {
