@@ -53,7 +53,7 @@ export class Fleet {
   load() { if (this.ready) return this.whole; const later = new Promise<void>(f => { if (this.after) f(); else this.rest = f; }); return this.whole = this.fill(later); }
   private async fill(later: Promise<void>) {
     const byName = new Map<string, THREE.Mesh>(), get = async (name: string) => { const f = await loadModelFile(name).catch(e => { console.warn(`[models] ${name}.glb is missing`, e); return null; }); f?.scene.traverse(o => { if ((o as THREE.Mesh).geometry) byName.set(o.name, o as THREE.Mesh); }); };
-    await get('traffic_cars'); this.build(byName); await later; await get('traffic_heavy'); const pick = this.build(byName); forgetModelFile('traffic_heavy'); if (pick) void this.loadClose(pick, byName);
+    await get('traffic_cars'); this.build(byName); await later; await get('traffic_heavy'); await get('police'); const pick = this.build(byName); forgetModelFile('traffic_heavy'); forgetModelFile('police'); if (pick) void this.loadClose(pick, byName);
   }
   /** The two batches, made again when more shapes are here. The materials stay, so no shader is built twice. */
   private build(byName: Map<string, THREE.Mesh>) {
@@ -69,7 +69,7 @@ export class Fleet {
   private mats: [THREE.Material, THREE.Material] | null = null;
   /** Fetches the full bodies when the road is already up. Until then, and without the file, the lighter ones stay. */
   private async loadClose(pick: (name: string) => THREE.BufferGeometry | null, byName: Map<string, THREE.Mesh>) {
-    const c = CLOSE[this.s.tier.name]; if (!c) return; const f = await loadModelFile('traffic_close').catch(() => null); forgetModelFile('traffic_close'); if (!f) return; f.scene.traverse(o => { if ((o as THREE.Mesh).geometry) byName.set(o.name, o as THREE.Mesh); });
+    const c = CLOSE[this.s.tier.name]; if (!c) return; const f = await loadModelFile('traffic_close').catch(() => null); forgetModelFile('traffic_close'); if (!f) return; const fast = await loadModelFile('police_close').catch(() => null); forgetModelFile('police_close'); for (const q of [f, fast]) q?.scene.traverse(o => { if ((o as THREE.Mesh).geometry) byName.set(o.name, o as THREE.Mesh); });
     const a: THREE.BufferGeometry[] = [], b: THREE.BufferGeometry[] = [], at = new Map<string, [number, number]>(); for (const id of this.shape.keys()) { const g = pick(`${id}_close`), p = pick(`${id}_pane`); if (g && p) at.set(id, [a.push(g) - 1, b.push(p) - 1]); } if (!a.length) return;
     const [reach, moving, parked] = c, n = moving + parked, t = new THREE.DataTexture(new Float32Array(W * 4), W, 1, THREE.RGBAFormat, THREE.FloatType); for (let i = moving; i < n; i++) t.image.data![i * 4] = -1; t.needsUpdate = true; const state = new Rows(t);
     const body = batch(a, fleetMaterial(t), n, state), glass = batch(b, fleetGlass(), n); body.castShadow = true; glass.renderOrder = 4; this.group.add(body, glass); this.near = { body, glass, at, state, reach, moving, parked, wasM: 0, wasP: 0 }; this.dirty = true;

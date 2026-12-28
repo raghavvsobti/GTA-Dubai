@@ -222,5 +222,29 @@
   "draco": 459216,
   "tris": 118387,
   "calls": 22
+ },
+ {
+  "id": "police",
+  "blender": 1050680,
+  "packed": 830560,
+  "draco": 96644,
+  "tris": 13816,
+  "calls": 4
+ },
+ {
+  "id": "police_close",
+  "blender": 3153176,
+  "packed": 2499312,
+  "draco": 216152,
+  "tris": 44601,
+  "calls": 2
+ },
+ {
+  "id": "police_kit",
+  "blender": 833212,
+  "packed": 646520,
+  "draco": 58160,
+  "tris": 15140,
+  "calls": 3
  }
 ]

@@ -1,7 +1,7 @@
 // Puts the bodies of pipeline/blender/cars_make.py into the traffic files between export and bake.
 // usage: node art/bodies.mjs <rawDir> <ids...>
 // Wheels (part 7) and the driver (part 10) stay as the TypeScript builders made them, all the rest is replaced.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { MS, reduce } from './reduce.mjs';
 
@@ -10,7 +10,7 @@ const [raw, ...ids] = process.argv.slice(2), read = id => { const J = JSON.parse
 const MOST = { close: 54_000, near: 11_300, glass: 700, pane: 3000, mid: 2980, far: 590 };
 const pick = (m, keep) => { const at = m.attrs.aPart.data, map = new Map(), ix = []; for (let t = 0; t < m.index.length; t += 3) if (keep(at[m.index[t]])) for (let k = 0; k < 3; k++) { const i = m.index[t + k]; ix.push(map.get(i) ?? map.set(i, map.size).get(i)); } const o = { attrs: {}, index: Uint32Array.from(ix) }; for (const [k, q] of Object.entries(m.attrs)) { const d = new Float32Array(map.size * q.size); for (const [i, j] of map) for (let c = 0; c < q.size; c++) d[j * q.size + c] = q.data[i * q.size + c]; o.attrs[k] = { size: q.size, data: d }; } return o; };
 const join2 = (a, b) => { const n = a.attrs.position.data.length / 3, l = b.attrs.position.data.length / 3, o = { attrs: {}, index: new Uint32Array(a.index.length + b.index.length) }; o.index.set(a.index); o.index.set(b.index.map(i => i + n), a.index.length); for (const [k, q] of Object.entries(b.attrs)) { const d = new Float32Array((n + l) * q.size); if (a.attrs[k]) d.set(a.attrs[k].data); d.set(q.data, n * q.size); o.attrs[k] = { size: q.size, data: d }; } return o; };
-await MS.ready; const sets = ['traffic_cars', 'traffic_close'].map(id => [id, read(id)]);
+await MS.ready; const sets = ['traffic_cars', 'traffic_close', 'police', 'police_close'].filter(id => existsSync(join(raw, id + '.json'))).map(id => [id, read(id)]);
 for (const id of ids) for (const n of read(id + '_levels').nodes) for (const [, S] of sets) {
   const old = S.nodes.find(q => q.name === n.name), l = n.name.slice(id.length + 1); if (!old) continue; let m = n.mesh; const rest = pick(old.mesh, p => p === 7 || p === 10), size = q => q.index.length / 3, from = size(m) + size(rest);
   if (l === 'far') for (const e of [.06, .12, .25]) if (size(m) + size(rest) > MOST.far) reduce(m, MOST.far - size(rest), e, .15);

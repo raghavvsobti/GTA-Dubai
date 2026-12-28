@@ -1,3 +1,4 @@
+import { flash } from './police/flash';
 import { quarters } from './quarters';
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
@@ -63,7 +64,7 @@ export class Scene3 {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, /* Post owns multisampling */ powerPreference: 'high-performance', reversedDepthBuffer: true } as THREE.WebGLRendererParameters); /* three.js asks the card for its log after every new program and waits for the answer. Only somebody who works on the game reads that log. */ this.renderer.debug.checkShaderErrors = import.meta.env.DEV || typeof location === 'undefined' || /[?&](test|debug)\b/.test(location.search);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = .92; this.renderer.shadowMap.enabled = tier.shadow > 0; this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.info.autoReset = false;
-    this.mats = makeMaterials(tier.name === 'low' ? 1 : 2); this.lampField.light.decay = tier.name === 'low' ? 2 : 0; if (this.mats.decal.map) this.mats.decal.map.anisotropy = tier.aniso;
+    this.mats = makeMaterials(tier.name === 'low' ? 1 : 2); this.lampField.low = tier.name === 'low'; if (this.mats.decal.map) this.mats.decal.map.anisotropy = tier.aniso;
     this.pm = new THREE.PMREMGenerator(this.renderer);
     this.sky.scale.setScalar(12000); this.sun = new Sun(this.scene); this.scene.add(this.sky, this.hemi, this.root, this.lampField.light, this.lampField.light.target);
     this.boards = new BoardStore(this.renderer, tier); this.scene.add(this.boards.seed()); if (tier.name !== 'low') this.scene.add(dressSeed(this.mats.dress)); this.scene.add(this.stars); this.sky.material.dispose(); this.sky.geometry.dispose(); this.sky.material = skyMaterial(); (this.sky as THREE.Mesh).geometry = new THREE.IcosahedronGeometry(1, 5); this.sky.renderOrder = SKY_ORDER; /* last of the solid things, so hidden sky costs nothing */ this.sky.frustumCulled = false; const ref = new THREE.Mesh(this.sky.geometry, skyMaterial(true)); ref.scale.setScalar(12000); ref.frustumCulled = false; this.envScene.add(ref);
@@ -117,7 +118,7 @@ export class Scene3 {
   /** Street lamps around the car light the ground, walls, people and cars: lamps.ts. Out in the desert the night stays dark. This light here is only the flash of lightning. */
   readonly lampField = new LampField(); private tiles: Tile[] = [];
   private streetLight(x: number, y: number, dt: number) {
-    const night = env.uNight.value, g = this.glow, l = this.tiles; l.length = 0; for (const q of this.loaded.values()) l.push(q.tile); this.lampField.update(x, y, l, this.ox, this.oy, night, dt);
+    const night = env.uNight.value, g = this.glow, l = this.tiles; l.length = 0; for (const q of this.loaded.values()) l.push(q.tile); this.lampField.update(x, y, l, this.ox, this.oy, night, dt); this.lampField.move();
     this.hemi.color.setRGB(.72, .82, 1); if (night < .02) { this.hemi.groundColor.setRGB(.4, .45, .55); this.hemi.intensity = g * .9; } else { this.hemi.groundColor.setRGB(.34, .41, .52); this.hemi.intensity = g * .8; }
   }
   setFar(o: THREE.Object3D) { this.far = o; this.scene.add(o); }
@@ -135,7 +136,7 @@ export class Scene3 {
   }
   /** Pick tiles, send at most one per frame and not more than its share of A_PICTURE, keep the origin near the focus. ahead = look-ahead vector in metres. */
   update(x: number, y: number, ax: number, ay: number, dt: number) {
-    env.uTime.value += dt; this.flash(dt); this.streetLight(x, y, dt);
+    env.uTime.value += dt; flash(env.uTime.value, this.calm, env.uBeacon.value); this.flash(dt); this.streetLight(x, y, dt);
     if (Math.hypot(x - this.ox, y - this.oy) > 1500) this.rebase(x, y);
     if ((this.ask -= dt) <= 0 || hyp(x - this.ax, y - this.ay) > 8) { this.ask = .2; this.ax = x; this.ay = y; this.wish(x, y, ax, ay); }
     this.work(x, y);
