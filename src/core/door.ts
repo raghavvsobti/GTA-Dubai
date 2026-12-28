@@ -6,7 +6,7 @@ const GAP = .24;
 /** Beside the driver's door, else on the other side, else behind or in front of the car. 'space' = no room anywhere, 'cars' = somebody drives by now. */
 export function exitAt(p: Person, c: Body, others: readonly Body[]): Exit | 'space' | 'cars' {
   const ch = Math.cos(c.h), sh = Math.sin(c.h), side = c.wid / 2 + FOOT.body + GAP, end = c.len / 2 + FOOT.body + GAP; let risk = false;
-  const spots: [number, number, Exit['side']][] = []; for (const s of [1, -1] as const) for (const [f, more] of [[.3, 0], [-.3, 0], [.8, 0], [-.9, 0], [.3, .25], [1.4, 0], [-1.5, 0]]) spots.push([f, s * (side + more), s]); spots.push([-end, 0, 0], [end, 0, 0], [-end, .5, 0], [end, .5, 0]);
+  /* a lorry and a bus have their door far in front */ const nose = c.len > 6.4 ? c.len / 2 - 1.6 : 0; const spots: [number, number, Exit['side']][] = []; for (const s of [1, -1] as const) for (const [f, more] of [[.3, 0], [-.3, 0], [.8, 0], [-.9, 0], [.3, .25], [1.4, 0], [-1.5, 0]]) spots.push([f + nose, s * (side + more), s]); spots.push([-end, 0, 0], [end, 0, 0], [-end, .5, 0], [end, .5, 0]);
   for (const [f, l, s] of spots) {
     const x = c.x + ch * f - sh * l, y = c.y + sh * f + ch * l; if (!p.free(x, y, c.z, [c, ...others])) continue;
     // Nothing thin stands between the door and the place.

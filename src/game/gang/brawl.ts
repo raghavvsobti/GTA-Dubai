@@ -35,7 +35,7 @@ export class Brawl {
     let c = this.of(q); if (c) return c; const n = nature(this.seed(q), driver); if (cop) { n.hp = 5; n.answer = 'fight'; n.cash = 0; }
     c = { q, ped, cop, n, hp: n.hp, state: cop ? 'fight' : 'hit', t: 0, row: -1, hold: 0, vx: 0, vy: 0, paid: false, next: .7, swing: -1, landed: false, still: false, turn: 0 }; this.cases.push(c); if (ped) { ped.down = true; ped.seat = undefined; ped.clip = undefined; ped.still = 0; ped.cross = null; } return c;
   }
-  private to(c: Case, s: State) { c.state = s; c.t = 0; c.swing = -1; if (s === 'run' || s === 'fight' && !this.close(c, 2)) this.free(c); }
+  private to(c: Case, s: State) { /* who gets away calls the police */ if (s === 'run' && c.state !== 'run' && c.hp < c.n.hp) this.events.push({ t: 'deed', what: 'blow', seen: true }); c.state = s; c.t = 0; c.swing = -1; if (s === 'run' || s === 'fight' && !this.close(c, 2)) this.free(c); }
   private near = { x: 0, y: 0 }; private close(c: Case, r: number) { return (c.q.x - this.near.x) ** 2 + (c.q.y - this.near.y) ** 2 < r * r; }
   /** A row of bones: a free one, else that of the one who has been lying longest. */
   private bones(c: Case): Ragdoll | null {

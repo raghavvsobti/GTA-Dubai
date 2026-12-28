@@ -78,6 +78,8 @@ export class Fleet {
   private full(q: Close, i: number, g: [number, number], m: THREE.Matrix4) { q.body.put(i, g[0], m, C); q.glass.put(i, g[1], m, null); }
   private mat(x: number, y: number, z: number, h: number, pitch = 0) { this.s.p(x, y, z, P); return M.compose(P, Q.setFromEuler(E.set(0, h, pitch)), ONE); }
   private paint(model: number, seed: number, general: number): THREE.Color { const p = this.paints.get(model); return p ? p.c[choose(p.w, seed)] : PAINTS[general]; }
+  /** The paint that a car of the street has, #rrggbb. */
+  hex(a: { model: number; id: number; tint?: number; u?: number; rgb?: string }) { if (a.rgb) return a.rgb; const u = a.u ?? hash(a.id); return '#' + this.paint(a.model, u, a.tint ?? choose(SHARE, u)).getHexString(); }
   private of(kind: Kind, model: number | undefined, id: number) { return model !== undefined && model >= 0 ? model : pickModel(kind, id); }
 
   /** The nearest cars first. Its rows are used again for each picture. */

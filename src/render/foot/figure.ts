@@ -34,6 +34,7 @@ export class FootFigure {
     this.hipAt.copy(this.bone.hips.position); /* the streets are drawn a little over their height, so the dark spots come nearer to the eye */ const m = this.dark = (f.soles[0][0].material as THREE.MeshBasicMaterial).clone(); m.polygonOffsetFactor = m.polygonOffsetUnits = -8; for (const [o] of f.soles) o.material = m; this.body = new THREE.Mesh(f.soles[0][0].geometry, m); this.body.renderOrder = 1; f.root.add(this.body);
     f.mover = dt => this.step(dt); f.grounded = true;
   }
+  /** by their name without the body, for a pose on top of the walk: render/gang/punch.ts */ get bones() { return this.bone; }
   private now: Mover = { x: 0, y: 0, z: 0, h: 0, v: 0, turn: 0 };
   /** metres of a whole double step at the speed of now */ get way() { return this.b.way; }
   /** One picture. fresh = the person was put here. */

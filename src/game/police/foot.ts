@@ -11,21 +11,21 @@ import type { Unit } from './units';
 /** m/s: you sprint with 6 */ export const RUN = 5.4; /** metres: the hand on your shoulder */ export const GRAB = 1.1;
 const BODY = .3;
 export class Officer implements PoliceUnit {
-  readonly kind = 'officer' as const; v = 0; steer = 0; sees = false; siren = false; damage = 0; t = 0; /** on the way back to the car */ home = false; shown = true; private crumb = -1; private held = 0; private turn = 0;
+  readonly kind = 'officer' as const; v = 0; steer = 0; sees = false; siren = false; damage = 0; t = 0; /** on the way back to the car */ home = false; shown = true; /** Gangster mode: seconds without strength after a blow, down for good, and how near it comes, m */ dazed = 0; out = false; stop = .6; row?: number; doll?: Float32Array; base?: number; private crumb = -1; private held = 0; private turn = 0;
   constructor(readonly id: number, readonly car: Unit, public x: number, public y: number, public z: number, public h: number) {}
   /** true: back in the car. */
   step(w: World, dt: number, x: number, y: number, trail: Trail, straight: boolean): boolean {
-    this.t += dt; let tx = x, ty = y; const c = this.car;
+    this.t += dt; if (this.out || this.dazed > 0) { this.dazed -= dt; this.v = 0; return false; } let tx = x, ty = y; const c = this.car;
     if (this.home) { tx = c.x - Math.sin(c.h) * (c.hw + .5); ty = c.y + Math.cos(c.h) * (c.hw + .5); if ((tx - this.x) ** 2 + (ty - this.y) ** 2 < 1.2) return true; }
     else if (!straight) { // through the lanes, the way you ran
       const k = trail.near(this.x, this.y, 8, 60); if (k > this.crumb || this.crumb >= trail.n) this.crumb = k; if (this.crumb >= 0 && trail.n > 1 && this.crumb < trail.n - 1) { trail.at(this.crumb + 3 / STEP, SPOT); tx = SPOT.x; ty = SPOT.y; } }
-    const want = Math.atan2(ty - this.y, tx - this.x), d = Math.sqrt((tx - this.x) ** 2 + (ty - this.y) ** 2), a = angle(want + this.turn - this.h); this.h = angle(this.h + Math.max(-5 * dt, Math.min(5 * dt, a))); const top = d < .6 ? 0 : RUN * Math.max(.2, Math.cos(a)); this.v += Math.max(-9 * dt, Math.min(4 * dt, top - this.v));
-    const X = this.x, Y = this.y; this.x += Math.cos(this.h) * this.v * dt; this.y += Math.sin(this.h) * this.v * dt; this.out(w); const got = Math.sqrt((this.x - X) ** 2 + (this.y - Y) ** 2) / dt;
+    const want = Math.atan2(ty - this.y, tx - this.x), d = Math.sqrt((tx - this.x) ** 2 + (ty - this.y) ** 2), a = angle(want + this.turn - this.h); this.h = angle(this.h + Math.max(-5 * dt, Math.min(5 * dt, a))); const top = d < this.stop && !this.home ? 0 : RUN * Math.max(.2, Math.cos(a)); this.v += Math.max(-9 * dt, Math.min(4 * dt, top - this.v));
+    const X = this.x, Y = this.y; this.x += Math.cos(this.h) * this.v * dt; this.y += Math.sin(this.h) * this.v * dt; this.apart(w); const got = Math.sqrt((this.x - X) ** 2 + (this.y - Y) ** 2) / dt;
     // Held up by a corner: a few steps to the side.
     if (this.v > 2 && got < this.v * .35) { this.held += dt; if (this.held > .25) { this.turn = this.turn > 0 ? -1.2 : 1.2; this.held = -.7; } } else if (this.held < 0) this.held = Math.min(0, this.held + dt); else this.turn = this.held = 0; return false;
   }
   /** Out of walls and cars that stand. */
-  private out(w: World) {
+  private apart(w: World) {
     const l = w.solids.ready(this.x, this.y); if (!l) return; const d = l.d; for (let i = 0, q = 0; i < l.n; i++, q += 10) {
       if (d[q + 7] < this.z + .3 || d[q + 6] > this.z + 1.7) continue; const dx = this.x - d[q], dy = this.y - d[q + 1], c = d[q + 2], s = d[q + 3]; if (!c && !s) { const R = d[q + 4] + BODY, m = Math.sqrt(dx * dx + dy * dy); if (m < R && m > 1e-6) { this.x += dx / m * (R - m); this.y += dy / m * (R - m); } continue; }
       const a = dx * c + dy * s, b = dy * c - dx * s, A = d[q + 4], B = d[q + 5], u = Math.abs(a) - A, v = Math.abs(b) - B; if (u >= BODY || v >= BODY) continue; let pa = 0, pb = 0; if (u > v) pa = (BODY - u) * (a < 0 ? -1 : 1); else pb = (BODY - v) * (b < 0 ? -1 : 1); this.x += pa * c - pb * s; this.y += pa * s + pb * c; }
