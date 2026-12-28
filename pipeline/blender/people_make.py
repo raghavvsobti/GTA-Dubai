@@ -8,10 +8,10 @@ from people_glb import Glb
 from people_rig import SEAT, bones
 import people_guest as guest, people_pictures as pic
 
-HERE = os.path.dirname(os.path.abspath(__file__)); TMP, RB, *ARGS = sys.argv[1:]; os.makedirs(TMP, exist_ok=True); STEPS = [a for a in ARGS if a in ('rig', 'tiles', 'heads', 'bodies', 'pictures', 'crowd')]; NAMES = [a for a in ARGS if a not in STEPS]
+HERE = os.path.dirname(os.path.abspath(__file__)); TMP, RB, *ARGS = sys.argv[1:]; os.makedirs(TMP, exist_ok=True); STEPS = [a for a in ARGS if a in ('rig', 'tiles', 'heads', 'bodies', 'pictures', 'crowd', 'fine')]; NAMES = [a for a in ARGS if a not in STEPS]
 CAST = json.load(open(HERE + '/people_cast.json')); t0 = time.time(); say = lambda *a: print(f'[{time.time() - t0:6.1f}]', *a, flush=True)
 TIERS = ('high', 'medium', 'low'); S = 2.; REGION = ('skin', 'top', 'bottom', 'shoes', 'inner', 'fixed')
-short = lambda n: n.lower().replace('_male_', '_m').replace('_female_', '_f').replace('female_', 'f_').replace('male_', 'm_').replace('adult_', 'a')
+short = lambda n: n.lower().replace('_child_', '_c').replace('_male_', '_m').replace('_female_', '_f').replace('female_', 'f_').replace('male_', 'm_').replace('adult_', 'a')
 
 
 def islands(T, n):
@@ -211,7 +211,7 @@ def pictures(name, kind):
 
 
 def clean(a, name, part):
-    """Badges, brands and word marks go away: the place takes the cloth beside it. people_cast.json lists the boxes as x, y, w, h and the shift to the clean cloth, a plain colour, or a colour and the brightness of letters, in 2048 texels."""
+    """Badges, brands and word marks go away: the place takes the cloth beside it. people_cast.json lists the boxes as x, y, w, h and the shift to the clean cloth, a plain colour, a colour and the brightness of letters, or "fill" and the shift to clean threads, in 2048 texels."""
     from PIL import Image
     d = dict(a.pic); W = CAST.get(name, {}).get('clean', {}).get(part.split('_')[0])
     if not W: return d
@@ -221,6 +221,10 @@ def clean(a, name, part):
         im = Image.open(f); q = np.array(im)
         for x, y, w, h, *z in W:
             import scipy.ndimage as nd
+            if len(z) == 3 and z[0] == 'fill':  # a large print: light and folds run in from all sides, only the threads come from the cloth beside it
+                b = 24; A = q[y - b:y + h + b, x - b:x + w + b].astype(np.float32); B = q[y + z[2]:y + z[2] + h, x + z[1]:x + z[1] + w].astype(np.float32); F = nd.gaussian_filter(A, (5, 5, 0)); g = F[::8, ::8].copy(); f = np.zeros(g.shape[:2], bool); f[3:-3, 3:-3] = True; g[f] = g[~f].mean(0)
+                for _ in range(4000): g = np.where(f[..., None], (np.roll(g, 1, 0) + np.roll(g, -1, 0) + np.roll(g, 1, 1) + np.roll(g, -1, 1)) / 4, g)
+                yy, xx = np.mgrid[b:b + h, b:b + w] / 8; L = np.stack([nd.map_coordinates(g[..., c], [yy, xx], order=1, mode='nearest') for c in range(g.shape[2])], -1); k = np.zeros((h, w), np.float32); k[8:-8, 8:-8] = 1; k = nd.gaussian_filter(k, 4)[..., None]; q[y:y + h, x:x + w] = np.clip(A[b:-b, b:-b] * (1 - k) + (L + B - nd.gaussian_filter(B, (3, 3, 0))) * k, 0, 255); continue
             if len(z) == 3:
                 if suf == 'color': q[y:y + h, x:x + w, :3] = z
                 continue
@@ -246,9 +250,10 @@ def run():
     if 'tiles' in STEPS: tiles()
     if 'rig' in STEPS: import people_clips; people_clips.write(TMP, RB, CAST, say)
     if 'crowd' in STEPS: import people_crowd; people_crowd.write(TMP, RB, CAST, dict(regions=regions, head_zones=head_zones, bust=bust, joined=joined, short=short), say)
+    if 'fine' in STEPS: import people_fine; people_fine.write(TMP, RB, CAST, dict(regions=regions, head_zones=head_zones, bust=bust, joined=joined, short=short), say)
     for n in want:
         for k, st in (('h', 'heads'), ('b', 'bodies')):
-            if k not in CAST[n].get('use', 'hb'): continue
+            if k not in CAST[n].get('use', 'hb') + CAST[n].get('crowd', ''): continue
             if st in STEPS: make(n, k)
             if 'pictures' in STEPS: pictures(n, k)
 

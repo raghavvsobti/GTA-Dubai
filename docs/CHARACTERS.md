@@ -20,7 +20,8 @@ No figure shows a real person. The pipeline removes badges, brands and word mark
 | `public/assets/models/outings_clips.bin` | dances and other motions of the outings |
 | `public/assets/models/foot_clips.bin` | five gaits of the player on foot from a stroll to a fast run and a look around, with the metres of each step, from `foot_clips.py` |
 | `public/assets/models/walkers/` | 24 people for the streets: meshes, pictures in two sizes, steps. `gaits.bin` has seven more ways to walk for each body, from `people_gaits.py`: at ease, old, in a hurry, on the phone, typing, with a bag, in a gown |
-| `src/render/walkers.json` | head and body of each of them, and the rows of their clips |
+| `public/assets/models/walkers/fine.*` | the same 24 people and 14 more in finer meshes and pictures of 2048 x 1024 pixels, with two boys, a girl, sports clothes, office clothes, a bag and a cap. `fine.bin` has more clips: talk with the hands, listen, wait. Only high and ultra load them, 17 MB |
+| `src/render/walkers.json`, `walkersFine.json` | head and body of each of them, and the rows of their clips |
 
 The tiers are `high`, `medium` and `low`. The game loads a piece when a scene needs it. A player who drives without the story never downloads the cast.
 
@@ -36,6 +37,8 @@ The tiers are `high`, `medium` and `low`. The game loads a piece when a scene ne
 | `people_mocap.py`, `people_clips.py`, `people_anim.py` | recorded and coded clips |
 | `people_make.py` | runs the steps |
 | `people_crowd.py`, `people_crowd.json` | the 24 people of the streets and their steps |
+| `people_fine.py`, `people_fine.json`, `people_fine.mjs` | the finer people of the streets for high and ultra |
+| `people_drape.py` | lays headscarves and ghutras on the shoulders, takes hidden layers of cloth away, matches the colour of face and hands |
 | `people_pack.mjs` | far figures, KTX2 pictures, meshopt. It also decides how large each picture is |
 
 Rebuild everything with one command. It takes about two hours.
@@ -63,6 +66,15 @@ There is one clip for each `Pose`. Most of them are recordings of real motion. C
 
 Phone, clipboard, pen, suitcase and chair are simple shapes in `cast.ts`.
 
+## Up close on high and ultra
+
+- `src/render/castTrim.ts` takes loose skin of the source model away from throat and chin.
+- `src/render/castStrands.ts` grows single hairs on men whose hair is only painted, and lashes on the lids. They bend, blink and speak with the skin under them. A head of this kind costs about 6,200 more triangles and one more draw call.
+- `src/render/castFine.ts` adds pores, light through skin, the wet edge and the light in the eyes, and fluff on cloth.
+- `src/render/idle.ts` moves whoever waits: weight on one leg, breath, a look around.
+
+Low and medium do without all of this.
+
 ## Camera
 
 `Cast.shot` returns the place of the camera for a wide, a medium and a close picture. The buildings are on the right of a spot. The camera never goes further than 1.1 m to that side, it keeps out of people, and it prefers a view that nobody blocks.
@@ -72,6 +84,9 @@ Phone, clipboard, pen, suitcase and chair are simple shapes in `cast.ts`.
 `Crowd` in `src/render/models/peds.ts` draws 24 different figures with the heads, clothes and motions of the same library. A picture holds the bones of the clips, and the graphics chip bends each figure, so every person has a step of their own. People who wait stand, look around or hold a phone.
 
 - Each figure has three levels: 3,400 triangles up to 24 m, 1,200 up to 62 m, 510 beyond. Head and body are made simpler apart, so the head keeps its shape. Weak devices leave out the first level.
+- High and ultra use the finer people with four levels. Neighbours never look the same, some people wear caps, people come out of shops with bags, a child walks with its parents, and somebody waits at the bus stop (`src/core/life.ts`).
+- People near the player turn their eyes and heads to them (`src/render/models/pedsFine.ts`). Gowns swing with the step.
+- Cloth of somebody who has fallen lies on the ground and does not go through it.
 - The table `WEAR` holds the colours of the clothes, `MIX` says how often a figure comes and how brown its skin may be.
 - `wayOf` in `src/render/models/gaits.ts` says how somebody walks: with what the hands hold, in a gown, at that age and in that hurry. Everybody starts at an own place in the step.
 - The files are loaded when the first people are near, not at the start of the game.
@@ -83,7 +98,8 @@ Phone, clipboard, pen, suitcase and chair are simple shapes in `cast.ts`.
 |---|---|---|
 | Main people of the story, the three guests | face 4096, relief and clothes up to 2048 | 1024 |
 | Everybody else in a scene | 1024 | 512 |
-| People in the streets | 1024 x 512 for the whole person | 512 x 256 |
+| People in the streets, high and ultra | 2048 x 1024 with relief | 512 x 256 |
+| People in the streets, low and medium | 1024 x 512 for the whole person | 512 x 256 |
 
 `sizes()` in `people_pack.mjs` is the one place that sets them. All files of the cast stay under 120 MB, and a test checks it.
 
@@ -101,7 +117,7 @@ Phone, clipboard, pen, suitcase and chair are simple shapes in `cast.ts`.
 ## Limits
 
 - The lips do not follow the words. The voices are recorded clips of computer speech, see [Voices](VOICES.md).
-- Clothes bend with the bones. Cloth does not swing.
+- Clothes bend with the bones. Only gowns of the people in the streets swing, by a formula and not by a simulation.
 - A collar shows uneven edges when the camera is closer than about one metre, and the jacket of the instructor cuts a little into her headscarf.
-- People in the streets do not talk or sit. A phone is the only thing they carry.
+- People in the streets carry a phone, a bag or nothing. Children do not walk alone, and no car can hit them.
 - Every person with the same body has the same height, apart from small differences set in `fromSeed`.

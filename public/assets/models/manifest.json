@@ -8,14 +8,6 @@
   "calls": 22
  },
  {
-  "id": "cast",
-  "blender": 13993188,
-  "packed": 13993188,
-  "meshopt": 4881852,
-  "tris": 181035,
-  "calls": 14
- },
- {
   "id": "civic",
   "blender": 5918344,
   "packed": 4263928,
@@ -134,14 +126,6 @@
   "draco": 464848,
   "tris": 118554,
   "calls": 22
- },
- {
-  "id": "people",
-  "blender": 787604,
-  "packed": 787604,
-  "draco": 209428,
-  "tris": 22348,
-  "calls": 20
  },
  {
   "id": "rangerover",

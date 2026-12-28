@@ -45,6 +45,7 @@ export class Traffic {
   private lanes = new Map<number, Agent[]>(); private grid = new Map<number, Agent[]>(); private seq = 0; private t = 0; private emergencyT = 70; private live = new Map<number, { a: Agent; c: Claim }[]>(); private queue = new Map<number, { a: Agent; c: Claim }[]>(); private xing = new Map<number, Ped[]>();
   private rnd: () => number;
   constructor(private w: World, seed = 7) { this.ways = new Ways(w); this.rnd = dice(seed); this.walkers = new Walkers(w, dice(seed ^ 0x5bd1e995)); }
+  /** children may walk with their parents: only where there are figures for them */ set families(v: boolean) { this.walkers.families = v; }
   get peds(): Ped[] { return this.walkers.peds; }
   set peds(l: Ped[]) { this.walkers.peds = l; }
   private feet(p: PlayerState) { return { clear: (q: Ped) => this.crossable(q, p) }; }

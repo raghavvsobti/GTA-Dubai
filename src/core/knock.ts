@@ -19,10 +19,10 @@ export class Falls {
   private end(f: Fall) { f.stage = 'none'; f.q.down = false; f.q.row = undefined; f.q.doll = undefined; f.q.warn = 0; }
   get busy() { return this.list.some(f => f.stage !== 'none'); }
   /** Jumps with the arms up, only when there is room among the four. */
-  startle(q: Ped, towards: number) { const f = this.list.find(f => f.stage === 'none'); if (!f || q.down || q.seat) return; this.take(f, q, 'start'); f.h = towards; f.doll.stand(q.x, q.y, q.z, towards); }
+  startle(q: Ped, towards: number) { if (q.kin) return; const f = this.list.find(f => f.stage === 'none'); if (!f || q.down || q.seat) return; this.take(f, q, 'start'); f.h = towards; f.doll.stand(q.x, q.y, q.z, towards); }
   /** A car has reached somebody. False: no room, the car has to stop. */
   hit(q: Ped, c: Hitter): boolean {
-    let f = this.list.find(f => f.stage !== 'none' && f.q === q); if (f && f.stage !== 'start') return false; f ??= this.free(); if (!f) return false;
+    /* a child, or a parent with one: the car stops */ if (q.kin) return false; let f = this.list.find(f => f.stage !== 'none' && f.q === q); if (f && f.stage !== 'start') return false; f ??= this.free(); if (!f) return false;
     this.take(f, q, 'fall'); q.seat = undefined; f.h = q.h; f.hard = Math.abs(c.vx) >= HARD; f.doll.stand(q.x, q.y, q.z, q.h);
     const ch = Math.cos(c.heading), sh = Math.sin(c.heading), v = c.vx, side = (q.y - c.y) * ch - (q.x - c.x) * sh >= 0 ? 1 : -1, out = Math.min(3, Math.abs(v) * .25) * side, up = Math.min(2.5, Math.abs(v) * .16);
     // The bumper takes the legs first, so the body turns over towards the car and is carried or thrown.

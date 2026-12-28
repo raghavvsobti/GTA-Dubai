@@ -5,7 +5,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__)); FILE = os.path.join(HERE, 'rig.json'); BIP = 'Bip01 '
 # place between the eyes at rest, body a (man, 175 cm) and body b (woman, 164 cm). The avatars are scaled and moved so that their eyes are there
-SEAT = {'a': np.array([0, 163.6, 8.6]), 'b': np.array([0, 152.2, 7.9])}
+SEAT = {'a': np.array([0, 163.6, 8.6]), 'b': np.array([0, 152.2, 7.9]), 'c': np.array([0, 133.2, 7.5])}  # c = a child of ten, only in the streets
 unit = lambda v: np.asarray(v, float) / max(np.linalg.norm(v), 1e-9)
 FINGERS = dict(thumb=(0,), index=(1,), rest=(2, 3, 4))
 # bone of an avatar -> bone of the game. The forearm is split in two, see weights()
@@ -37,7 +37,7 @@ _J = {}
 def _load():
     if not _J:
         d = json.load(open(FILE))
-        for b in 'ab': _J[b] = {n: (p, np.array(a)) for n, p, a in d[b]['bones']}, np.array(d[b]['hand'])
+        for b in d: _J[b] = {n: (p, np.array(a)) for n, p, a in d[b]['bones']}, np.array(d[b]['hand'])
     return _J
 
 
@@ -59,5 +59,5 @@ if __name__ == '__main__':
     import sys
     from people_fbx import Scene
     d = {}
-    for b, f in (('a', 'Professions/Business_Male_05'), ('b', 'Professions/Business_Female_04')): B = Scene(f'{sys.argv[1]}/Assets/Avatars/{f}/Export/{f.split("/")[1]}_facial.fbx').bones(); J, H = table({n: w[:3, 3] for n, (_, w) in B.items()}, b); d[b] = dict(bones=[[n, p, np.round(a, 3).tolist()] for n, (p, a) in J.items()], hand=np.round(H, 5).tolist())
+    for b, f in (('a', 'Professions/Business_Male_05'), ('b', 'Professions/Business_Female_04'), ('c', 'Children/Male_Child_01')): B = Scene(f'{sys.argv[1]}/Assets/Avatars/{f}/Export/{f.split("/")[1]}_facial.fbx').bones(); J, H = table({n: w[:3, 3] for n, (_, w) in B.items()}, b); d[b] = dict(bones=[[n, p, np.round(a, 3).tolist()] for n, (p, a) in J.items()], hand=np.round(H, 5).tolist())
     json.dump(d, open(FILE, 'w'), separators=(',', ':')); print({b: len(d[b]['bones']) for b in d}); [print(b, n, p, a) for b in d for n, p, a in d[b]['bones'] if n[-1] != 'R']; print(d['a']['hand'], d['b']['hand'])
