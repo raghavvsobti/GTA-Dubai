@@ -1,4 +1,5 @@
 import { balconyLife, roll, roofDishes, wallPipes, type Put } from './life';
+import { narrower } from './shrink';
 import { solidSides, type Shape } from '../core/towers';
 import type { Building, Tile } from '../core/types';
 
@@ -305,8 +306,8 @@ function onBase(b: Building): Steps | null {
 /** A tower that people know, in the pieces of core/towers.ts. They end on whole storeys. */
 function known3(b: Building): Steps | null {
   const q = b.shape!, s = b.seed / 65536, l = look(b.kind, s, b.h), { fh, base } = gridOf(l), z = (f: number) => f >= 1 ? b.h : base + fh * Math.max(1, Math.round((f * b.h - base) / fh)); if (!plain(b)) return null; const r = b.rings[0], ok = convex(r, 6), steps = q.steps ?? [[1, 1]], pz = l.curtain ? podium(b.h) : l.st.base + fh, hull = ok || steps[0][0] > .1 ? r : core(r, 2600) ?? r;
-  const cut = (g: Float32Array) => q.sharp ? g : trimmed(g, 2.6, 1) ?? g, out: Steps = [{ ring: r, from: 0, top: pz }]; let from = pz; const [x, y] = along(r), [cx, cy] = middle(r);
-  for (const [i, [f, k]] of steps.entries()) { const top = z(f), rgb = q.roof && i >= q.roof[0] ? q.roof[1] : undefined; if (top <= from + .1) continue; const ring = k === 1 ? cut(r) : hull === r ? scaled(cut(r), k, [cx, cy]) : scaled(hull, Math.min(1, k / .42), middle(hull));
+  const cut = (g: Float32Array) => q.sharp ? g : trimmed(g, 2.6, 1) ?? g, out: Steps = [{ ring: r, from: 0, top: pz }]; let from = pz; let last: Float32Array = r; const [x, y] = along(r), [cx, cy] = middle(r);
+  for (const [i, [f, k]] of steps.entries()) { const top = z(f), rgb = q.roof && i >= q.roof[0] ? q.roof[1] : undefined; /* less than a storey and a half is no step */ if (top <= from + 5.1) { if (top === b.h && out.length > 1 && top > from) { out[out.length - 1].top = top; from = top; } continue; } const whole = cut(r), ring: Float32Array = k === 1 ? whole : hull !== r ? scaled(hull, Math.min(1, k / .42), middle(hull)) : convex(whole, 0) ? scaled(whole, k, [cx, cy]) : narrower(whole, k, last); last = ring;
     if (q.legs && from < q.legs[1] * b.h) { const end = Math.min(top, z(q.legs[1])), n = 6; let a = from; for (let i = 0; i < n; i++) { const e = i === n - 1 ? end : base + fh * Math.round((from + (end - from) * (i + 1) / n - base) / fh), g = q.legs[0] / 2 * Math.sqrt(1 - i / n), d = cx * x + cy * y; out.push({ ring: clip(r, x, y, d + g), from: a, top: e }, { ring: clip(r, -x, -y, g - d), from: a, top: e }); a = e; } if (top > end + .1) out.push({ ring, from: end, top }); }
     else out.push({ ring, from, top, rgb }); from = top; }
   return out.filter(e => e.ring.length > 5);

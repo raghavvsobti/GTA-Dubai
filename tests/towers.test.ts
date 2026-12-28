@@ -3,6 +3,8 @@ import { STYLES, dressTower, seedFor, skylineRows } from '../src/core/towers';
 import type { Building } from '../src/core/types';
 import { convex, look, shopUnits, sideOf, stepped, wallsOf } from '../src/render/grammar';
 import { rowHouses, withRows } from '../src/render/rows';
+import rows from '../data/towers.json';
+import { inset, narrower, within } from '../src/render/shrink';
 import { loadTile } from './util';
 
 const area = (r: ArrayLike<number>) => { let a = 0; for (let i = 0, k = r.length - 2; i < r.length; k = i, i += 2) a += r[k] * r[i + 1] - r[i] * r[k + 1]; return Math.abs(a) / 2; };
@@ -11,6 +13,17 @@ const box = (w: number, d: number, h: number, kind = 0, seed = 4321): Building =
 describe('towers that people know', () => {
   test('stand where the map has them and end at the height of the map', async () => {
     let n = 0; for (const k of ['-3_-4', '-3_-5', '-2_-3']) for (const b of (await loadTile(k)).buildings) { if (!b.shape) continue; n++; const s = stepped(b)!; expect(s.length).toBeGreaterThan(1); for (const e of s) { expect(e.top).toBeLessThanOrEqual(b.h + .01); expect(e.top).toBeGreaterThan(e.from); expect(area(e.ring)).toBeLessThanOrEqual(area(b.rings[0]) * 1.001); } } expect(n).toBeGreaterThan(8);
+  });
+  test('no step of any of them leaves the one below, nor the boxes of the far skyline', async () => {
+    const keys = [...new Set((rows as [number, number, string][]).map(([x, y]) => `${Math.floor(x / 1000)}_${Math.floor(y / 1000)}`))]; let n = 0, slim = 0, of = 0;
+    for (const k of keys) for (const b of (await loadTile(k)).buildings) { if (!b.shape) continue; n++; const s = stepped(b); if (!s) continue;
+      for (const [i, e] of s.entries()) { const name = `${k} ${i} ${b.h}`; expect(within(e.ring, b.rings[0], .02), name).toBe(true); if (b.shape.legs || !i) continue; expect(within(e.ring, s[i - 1].ring, .02), name).toBe(true); expect(e.from).toBeCloseTo(s[i - 1].top, 6); }
+      /* a step that the photo shows is there, also on an outline with notches */ const want = b.shape.steps?.at(-1)![1] ?? 1; if (want < .75 && !b.shape.legs) { of++; if (area(s.at(-1)!.ring) < area(b.rings[0]) * .85) slim++; } }
+    /* the other rows give only colour and glass, or the map draws the tower in parts */ expect(n).toBeGreaterThan(38); expect(slim / of).toBeGreaterThan(.9);
+    for (const q of Object.values(STYLES)) if (q.steps) for (let i = 1; i < q.steps.length; i++) { expect(q.steps[i][1]).toBeLessThanOrEqual(q.steps[i - 1][1]); expect(q.steps[i][0]).toBeGreaterThan(q.steps[i - 1][0]); }
+  }, 120000);
+  test('a wall moves inwards by the same distance everywhere, also in a notch', () => {
+    const u = Float32Array.of(0, 0, 60, 0, 60, 40, 40, 40, 40, 20, 20, 20, 20, 40, 0, 40), o = inset(u, 3)!; expect(o.length).toBe(16); for (const [x, y] of [[3, 3], [57, 3], [57, 37], [43, 37], [43, 17], [17, 17], [17, 37], [3, 37]]) expect(o.some((v, i) => i % 2 === 0 && Math.abs(v - x) < 1e-3 && Math.abs(o[i + 1] - y) < 1e-3)).toBe(true); expect(within(o, u)).toBe(true); expect(within(u, o)).toBe(false); expect(inset(u, 11)).toBeNull(); expect(within(narrower(u, .2, u), u)).toBe(true);
   });
   test('the seed gives the glass, the frame and the solid sides of the photo', () => {
     for (const [id, q] of Object.entries(STYLES)) { const b = box(32, 34, 220); dressTower(b, id); const l = look(b.kind, b.seed / 65536, b.h, true, false, b.paint!); expect(l.curtain, id).toBe(q.glass !== undefined); expect(sideOf(l, 40) > 0, id).toBe(!!q.sides); expect(seedFor(b.seed, q)).toBe(b.seed); }
