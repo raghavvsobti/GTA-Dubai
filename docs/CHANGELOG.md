@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.8.0
+
+**Gangster mode, a third way to play**
+
+- Fiction, for adults. Own save, own wallet, own entry in the menu. Story and Explore stay as they were.
+- Punch with F or a click: jab, cross, hook. Guard with G or the right button. Kick when you run. Jump with Space.
+- People run, give up their wallet or hit back. Who goes down drops cash, and you pick it up. No blood. Children, mosques, schools and hospitals are out of reach.
+- Enter takes any car, van, lorry or bus, also one with a driver inside. Your old one stays where it is. Motorbikes and bicycles stay with their riders.
+- Five ranks, three goals a day, paint, repair and a safe bed for your cash. At zero health you wake up near a hospital with 10% less.
+
+**Police chases in Explore**
+
+- Five levels of heat. Units join, box you in, close the road and send a helicopter. Out of sight you cool down, and the search zone lies on the map.
+- Caught: a fine by level, and your car stands at the next safe kerb. A chase never pays money. The setting "Police" has on, calm and off.
+
+**Graphics**
+
+- Wet roads mirror lamps, cars and shop fronts, from Medium up.
+- Sun beams stand in the air between towers, on High and Ultra.
+- The Museum of the Future and Sheikh Zayed Road are built anew from photos.
+- The arrows at an exit begin where the wedge is wide enough.
+
+**Story and missions**
+
+- New chapters, and 14 capers with goals of their own.
+
 ## 0.7.3
 
 **Smoother**
