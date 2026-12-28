@@ -8,6 +8,7 @@ import type { Fixed } from '../sky/live';
 import { cheats, clean, CODES, find, type CheatState, type Code, type CodeId } from './store';
 import { hop, mend, Tune } from './tune';
 import { Street } from './city';
+import { Bringer, type Brings, type CoatHost } from './bring';
 import { chw, codeText, type CheatWord } from './words';
 
 export interface CheatHost {
@@ -15,6 +16,7 @@ export interface CheatHost {
   /** the person on foot, null in the car */ person(): Person | null; swim(): Swim; /** Gangster mode is on */ gang(): boolean;
   settings(): { tc: boolean; density: Drive['traffic']['density']; police: boolean }; most(): number;
   sky(): { hour: number; weather: Weather }; setSky(f: Fixed | null): void; /** times the world clock */ clock(rate: number): void; /** the sky this drive began with */ first(): Fixed | null;
+  coat: CoatHost; /** Gangster mode wears the car itself */ wear(code: Brings): void; /** on foot: the car comes to the road beside you */ fetch(): void;
   /** the car has changed at once: a short dark moment */ blink(): void; sound(good: boolean): void; mended(): void;
 }
 export interface Answer { ok: boolean; text: string }
@@ -26,7 +28,8 @@ type Do = () => CheatWord | void;
 
 export class Cheats implements CheatApi {
   readonly state = cheats.state; private tune = new Tune(); private street = new Street(); private d: Drive | null = null; private wrong = 0; private told = false;
-  constructor(private h: CheatHost) {}
+  private bringer: Bringer;
+  constructor(private h: CheatHost) { this.bringer = new Bringer(h.coat); }
   get open() { return !!this.h.drive() && this.h.may(); }
   get gang() { return this.h.gang(); }
   rest(id: CodeId) { return cheats.rest(id); }
@@ -50,12 +53,14 @@ export class Cheats implements CheatApi {
   private gone(id: CodeId) { if (id === 'FASTCLOCK' || id === 'STOPCLOCK') this.sky({}); if (id === 'SNOWDUBAI') this.sky({ weather: this.h.first()?.weather ?? 'clear' }); }
   private sky(q: { hour?: number; weather?: Weather }) { const s = this.h.sky(); this.h.setSky({ hour: q.hour ?? s.hour, weather: q.weather ?? s.weather, runs: !cheats.on('STOPCLOCK') }); this.touched = true; } private touched = false;
   private weather(weather: Weather): Do { return () => { cheats.turn('SNOWDUBAI', false); this.sky({ weather }); }; }
+  private bring(code: Brings): Do { return () => { const d = this.d!, foot = !!this.h.person(), come = () => { this.h.blink(); if (foot) this.h.fetch(); }; if (d.afloat.on) d.fished(); if (this.h.gang()) { this.h.wear(code); come(); } else void this.bringer.bring(d, code).then(() => { if (this.d === d) come(); }).catch(e => console.warn('cheat car', e)); }; }
   private hour(hour: number): Do { return () => this.sky({ hour }); }
   private cops(level: (now: number) => number): Do { return () => { const d = this.d!, P = d.police; if (!P || !this.h.settings().police) return 'no_police'; cheats.turn('DAYOFF', false); cheats.turn('INVISIBLE', false); P.active = true; P.most = 5; this.more = true; d.chase(Math.max(1, Math.min(5, level(P.heat.on ? P.heat.level : 0))) as 1); }; }
   /** the police may go to level 5, whatever the setting says */ private more = false;
   private readonly go: Partial<Record<CodeId, Do>> = {
     GARAGE: () => { mend(this.d!); this.h.mended(); }, CHEATSOFF: () => this.off(),
     NOPOLICE: () => { this.d!.police?.quit(); }, DAYOFF: () => { this.d!.police?.quit(); }, MORECOPS: this.cops(n => n + 1), ALLCOPS: this.cops(() => 5), HELIHOME: () => { const P = this.d!.police; if (!P?.sky.length) return 'no_heli'; P.grounded = true; },
+    FASTLANE: this.bring('FASTLANE'), BIGDUNE: this.bring('BIGDUNE'), TWOWHEELS: this.bring('TWOWHEELS'), PEDALS: this.bring('PEDALS'), YELLOWCAB: this.bring('YELLOWCAB'), BIGBUS: this.bring('BIGBUS'), LONGHAUL: this.bring('LONGHAUL'),
     BLUESKY: this.weather('clear'), RAINYDAY: this.weather('rain'), SHAMAL: this.weather('sandstorm'), MORNINGFOG: this.weather('fog'), THUNDER: this.weather('storm'), HIGHNOON: this.hour(12), SUNSET: this.hour(17.55), MIDNIGHT: this.hour(0), SNOWDUBAI: () => this.sky({ weather: 'overcast' }),
   };
   /** The codes that this build can run: the page shows only these. */
@@ -66,6 +71,8 @@ export class Cheats implements CheatApi {
   /** A key or a button. */
   action(a: string, down: boolean): boolean { const d = this.h.drive(); if (a === 'horn' && down && d && this.d === d && !this.h.person() && cheats.on('HOPHOP')) hop(d); return false; }
 
+  /** Every picture, after everything has moved. */
+  frame(dt: number) { const d = this.d; if (d) this.bringer.frame(d, dt, !!this.h.person()); }
   /** Every picture, before anything moves. dt = seconds of the game. */
   step(dt: number, on: boolean) {
     const d = this.h.drive(); if (this.d && (this.d !== d || !this.open)) this.end(); if (!d || !this.d) return; if (on) for (const o of cheats.step(dt)) { this.gone(o); this.h.note(`${o} ${chw('off', this.h.lang())}.`, 4); } this.apply(on ? dt : 0);
@@ -79,5 +86,5 @@ export class Cheats implements CheatApi {
   private off() { for (const o of cheats.off()) this.gone(o); this.apply(0); if (this.touched) { this.touched = false; const f = this.h.first(), now = this.h.sky(); this.h.setSky(f && { ...f, hour: f.hour === undefined ? undefined : f.runs ? now.hour : f.hour }); } this.clear(); }
   private clear() { const d = this.d, s = this.h.settings(), p = this.h.person(), P = d?.police; this.tune.end(d, s.tc); this.street.end(d, s.density, this.h.most()); if (P) { P.blind = P.grounded = false; P.slow = 1; } if (p) { p.quick = 1; p.leap.spring = p.leap.pull = 1; } this.more = false; this.h.clock(1); }
   /** The drive is over. */
-  end() { if (this.d) { this.clear(); this.d = null; this.touched = false; } cheats.end(); }
+  end() { if (this.d) { this.clear(); this.bringer.end(); this.d = null; this.touched = false; } cheats.end(); }
 }

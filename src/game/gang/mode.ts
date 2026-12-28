@@ -19,7 +19,8 @@ import type { World } from '../../core/world';
 import { fineOf, type HeatEvent } from '../police/heat';
 import { Brawl, type BrawlEvent } from './brawl';
 import { bikeOf } from '../../core/bike';
-import { change, haul, hold, lengthOf, likeOf, nearest, type Look, type Target } from './cars';
+import { change, haul, hold, lengthOf, likeOf, nearest, specOf, type Look, type Target } from './cars';
+import { trailer } from '../cheats/bring';
 import { GOALS, Goals, type Fact } from './goals';
 import { Sheet, type Deed } from './heat';
 import { FULL, TAKES } from './health';
@@ -118,6 +119,7 @@ export class Gang implements GangApi, Rough {
   }
   /** Gives the player the picture of the car: his own model with this paint, or the one of the street. */
   /** The car has been repaired by somebody else than the garage. */ mended() { if (!this.d) return; this.worn.dent = undefined; if (this.mover) this.mover.dent = 0; this.guns?.mended(); }
+  /** Another car under you, where yours stands. */ wear(model: number) { const d = this.d; if (!d || model < 0) return; d.police?.keep(); this.worn = { model, id: 1, u: .5 }; this.rear = trailer(model, d.car); d.car.spec = specOf(model); d.car.damage = 0; d.burn.t = d.burn.blown = -1; d.car.place(d.car.x, d.car.y, d.car.heading, d.car.z); d.locate(); this.mended(); this.dress(); }
   private dress() {
     const l = this.worn, m = MODELS[l.model], two = bikeOf(m.id), own = !!two || !!SPECS[m.id] && m.kind !== 'taxi' /* the street has the right roof for it */, run = ++this.run, id = two ?? (own ? m.id : likeOf(l.model)); this.real = false; this.mover = { id: Math.max(1, Math.abs(l.id)), kind: m.kind, model: l.model, tint: l.tint, u: l.u ?? paintNo(l.id), rgb: l.rgb, dent: l.dent, ind: 0, crashed: 0, odo: 0, rear: null, braking: false, siren: false, pitch: 0 } as unknown as Mover;
     this.h.car(id, this.h.colour(l)).then(() => { if (run !== this.run) return; this.h.body(own ? null : { len: lengthOf(l.model), wid: m.wid, h: m.h }); this.real = own; }).catch(e => console.warn('car of the street', e));

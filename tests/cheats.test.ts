@@ -9,11 +9,12 @@ import { Swim } from '../src/core/swim';
 import { light, wave } from '../src/core/signals';
 import { gain } from '../src/game/gang/purse';
 import type { Drive } from '../src/game/drive';
+import { BRINGS, modelOf } from '../src/game/cheats/bring';
 import { begin } from './policeSim';
 
 const LANGS: Lang[] = ['en', 'ar', 'hi'], notes: string[] = [];
-let d: Drive, may = true, gang = false, clock = 1, sky: unknown = null, now = { hour: 9, weather: 'clear' as never };
-const host = (): CheatHost => ({ drive: () => d, may: () => may, playing: () => true, lang: () => 'en', note: t => { notes.push(t); }, release: () => {}, person: () => null, swim: () => swim, gang: () => gang, settings: () => ({ tc: true, density: 'normal', police: true }), most: () => 60, sky: () => now, setSky: f => { sky = f; if (f) now = { hour: f.hour ?? now.hour, weather: (f.weather ?? now.weather) as never }; }, clock: n => { clock = n; }, first: () => null, blink: () => {}, sound: () => {}, mended: () => {} });
+let drawn: readonly { model: number; rear: unknown }[] | null = null, d: Drive, may = true, gang = false, clock = 1, sky: unknown = null, now = { hour: 9, weather: 'clear' as never };
+const host = (): CheatHost => ({ drive: () => d, may: () => may, playing: () => true, lang: () => 'en', note: t => { notes.push(t); }, release: () => {}, person: () => null, swim: () => swim, gang: () => gang, settings: () => ({ tc: true, density: 'normal', police: true }), most: () => 60, sky: () => now, setSky: f => { sky = f; if (f) now = { hour: f.hour ?? now.hour, weather: (f.weather ?? now.weather) as never }; }, clock: n => { clock = n; }, first: () => null, coat: { car: async () => {}, own: async () => {}, body: () => {}, bare: () => {}, extra: l => { drawn = l; }, cockpit: () => false }, wear: () => {}, fetch: () => {}, blink: () => {}, sound: () => {}, mended: () => {} });
 const swim = new Swim(); let C: Cheats; const run = (n: number, ctl = { throttle: 0, brake: 0, steer: 0, handbrake: false }) => { for (let i = 0; i < n; i++) { C.step(1 / 30, true); d.step(1 / 30, ctl, { wet: 0, night: false }); } };
 beforeEach(async () => { cheats.end(); may = true; gang = false; notes.length = 0; sky = null; ({ d } = await begin('downtown', 3, { police: true })); C = new Cheats(host()); }, 60000);
 
@@ -37,6 +38,7 @@ describe('every switch', () => {
   test('CHEATSOFF ends them all, the drive still has no records', () => { d.traffic.max = 60; d.traffic.density = 'normal'; const was = facts(); for (const c of CODES) if (c.kind !== 'go') C.run(c.id); run(5); C.run('CHEATSOFF'); run(1); expect(cheats.any).toBe(false); expect(cheats.used).toBe(true); expect(facts()).toBe(was); C.end(); expect(cheats.used).toBe(false); });
 });
 describe('what they do', () => {
+  test('a bus, a truck and a bicycle take the place of the car', async () => { const x = d.car.x; for (const [c, len] of [['BIGBUS', 12.185], ['LONGHAUL', 4.46], ['PEDALS', 1.72], ['FASTLANE', 4.5], ['YELLOWCAB', 4.9]] as const) { C.run(c); await new Promise(r => setTimeout(r)); expect(Math.abs(d.car.spec.length - len), c).toBeLessThan(.3); expect(Math.abs(d.car.x - x)).toBeLessThan(1); C.frame(.03); if (c === 'BIGBUS' || c === 'YELLOWCAB') expect(drawn).toHaveLength(1); if (c === 'LONGHAUL') expect(drawn![0].rear).toBeTruthy(); if (c === 'PEDALS') expect(drawn).toBeNull(); run(10); } for (const c of Object.keys(BRINGS) as (keyof typeof BRINGS)[]) expect(modelOf(c), c).toBeGreaterThanOrEqual(0); });
   test('GARAGE mends the car and puts the fire out', () => { d.car.damage = .97; d.burn.t = 2; expect(C.hurt).toBe(true); C.run('garage'); expect(d.car.damage).toBe(0); expect(d.burn.t).toBe(-1); expect(C.hurt).toBe(false); run(30, { throttle: 1, brake: 0, steer: 0, handbrake: false }); expect(d.car.vx).toBeGreaterThan(1); });
   test('TURBO is faster, and the numbers of the real car stay', () => { const spec = d.car.spec, at = { ...d.car }, go = () => { d.car.place(at.x, at.y, at.heading, at.z); const v = { throttle: 1, brake: 0, steer: 0, handbrake: false }; for (let i = 0; i < 360; i++) { C.step(1 / 120, true); d.car.step(1 / 120, v as never, 0); } return d.car.vx; }; const plain = go(), kw = spec.powerKw; C.run('TURBO'); const fast = go(); expect(fast).toBeGreaterThan(plain * 1.25); expect(spec.powerKw).toBe(kw); });
   test('TANKCAR takes no damage', () => { C.run('TANKCAR'); C.step(.03, true); d.car.damage = .8; C.step(.03, true); expect(d.car.damage).toBe(0); });
