@@ -12,6 +12,7 @@ import { ROOM_GLSL } from '../facade';
 import { rooms } from '../textures';
 import { dress } from './props';
 import { openRoads } from './openings';
+import { waterU } from '../water';
 
 export const LANDMARK_IDS = ['burj_khalifa', 'museum_future', 'dubai_frame', 'burj_al_arab', 'atlantis', 'ain_dubai', 'emirates_office', 'emirates_hotel', 'cayan', 'jumeirah_beach',
   'dwtc', 'difc_gate', 'index_tower', 'address_downtown', 'address_sky_view', 'dubai_opera', 'jw_marquis', 'rose_rayhaan', 'princess_tower', 'deira_clocktower'] as const;
@@ -44,7 +45,7 @@ const vec3 GLS[16] = vec3[16]( vec3( 0.0 ), vec3( 0.27, 0.34, 0.41 ), vec3( 0.20
 float fRough, fMetal, fGlass; vec3 fEmit, fTilt, fF0;
 // Wall axes in view space (along, up) and the view ray into the building (along, up, inwards).
 vec3 gT, gU, gRay;
-uniform float uTimeL;
+uniform float uTimeL,uShoreOn;
 float h21( vec2 p ) { p = fract( p * vec2( 0.1031, 0.1137 ) ); p += dot( p, p.yx + 33.33 ); return fract( ( p.x + p.y ) * p.y * 7.13 ); }
 // share of the pixel covered by the first w of every unit cell: a box filter, so far facades settle to an even tone
 float cover( float x, float w, float fw ) { float a = x - fw * 0.5, b = x + fw * 0.5; return clamp( ( floor( b ) * w + min( fract( b ), w ) - floor( a ) * w - min( fract( a ), w ) ) / fw, 0.0, 1.0 ); }
@@ -143,7 +144,7 @@ export function landmarkMaterial(group = '', { glsl = '', head = '', uniforms, d
   const old = mats.get(group); if (old) return old;
   const m = new THREE.MeshStandardMaterial({ vertexColors: true }); m.name = 'landmarks' + (group && '_' + group); mats.set(group, m);
   m.onBeforeCompile = s => {
-    s.uniforms.uNightL = nightUniform; s.uniforms.uTimeL = timeUniform; s.uniforms.uWear = wearU; s.uniforms.uRooms = rooms; Object.assign(s.uniforms, uniforms?.());
+    s.uniforms.uNightL = nightUniform; s.uniforms.uTimeL = timeUniform; s.uniforms.uShoreOn = waterU.uShoreOn; s.uniforms.uWear = wearU; s.uniforms.uRooms = rooms; Object.assign(s.uniforms, uniforms?.());
     s.vertexShader = 'attribute vec3 aORM; attribute float aKind; attribute vec2 aWall; varying vec3 vORM; varying float vKind; varying vec3 vWall; varying vec3 vAt; varying vec3 vFace;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vORM = aORM; vKind = aKind; vWall = vec3( aWall, position.y ); vAt = position; vFace = normal;');
     s.fragmentShader = 'uniform float uNightL; varying vec3 vORM; varying float vKind; varying vec3 vWall; varying vec3 vAt; varying vec3 vFace; uniform float uWear;\n' + FACADES + head + '\n' + s.fragmentShader
       .replace('#include <roughnessmap_fragment>', facadePattern(glsl) + WEAR + '\nfloat roughnessFactor = fRough;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = fMetal;')

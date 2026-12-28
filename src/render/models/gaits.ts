@@ -24,15 +24,22 @@ export function readGaits(buf: ArrayBuffer, first: number): { rows: Uint16Array;
 export const RUN_ROWS = ROWS * 2;
 /** Which way the bones of the right arm point in the rest pose and with the hand on the roof: z ahead, x left, y up. */
 const ROOF: Record<string, [number[], number[]]> = { armR: [[-.1997, -.1924, .006], [-.12, -.02, .27]], foreR: [[-.0832, -.0894, .0486], [.02, .012, .13]], twistR: [[-.0832, -.0894, .0486], [.02, .012, .13]], handR: [[-.0832, -.0894, .0486], [.02, -.01, .13]] };
-export function readRun(buf: ArrayBuffer, first: number, names: readonly string[], clip = 'run', bent: typeof ROOF | null = null): { rows: Uint16Array; clip: [number, number, number] } {
-  const n = new DataView(buf).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))) as { clips: { name: string; body: string; keys: number; bones: [string, number, number][]; move: number; way: number }[]; rest: Record<string, [string, string | null, number, number, number][]> }, d = new Int16Array(buf, 4 + n), c = h.clips.find(q => q.name === clip && q.body === 'a')!, rest = h.rest.a, rows = new Uint16Array(ROWS * names.length * 12), half = THREE.DataUtils.toHalfFloat;
+const headOf = (b: ArrayBuffer) => JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, new DataView(b).getUint32(0, true)))) as { rest: Record<string, [string, string | null, number, number, number][]> };
+/** Four dances of the outings for the people on the pavement, both bodies, 8 seconds each. */
+export const DANCES = 4, DANCE_KEYS = 128, DANCE_ROWS = DANCES * 2 * (DANCE_KEYS + 1);
+export function readDances(buf: ArrayBuffer, bones: ArrayBuffer, first: number, names: readonly string[]): { rows: Uint16Array; clips: Record<string, [number, number, number]> } {
+  const rows = new Uint16Array(DANCE_ROWS * names.length * 12), clips: Record<string, [number, number, number]> = {}; let at = 0, row = first;
+  for (const body of ['a', 'b'] as const) for (let i = 1; i <= DANCES; i++) { const q = readRun(buf, row, names, `dance${i}`, null, { body, keys: DANCE_KEYS, bones }); rows.set(q.rows, at); at += q.rows.length; clips[`dance${i}_${body}`] = [row, DANCE_KEYS, 8]; row += DANCE_KEYS + 1; } return { rows, clips };
+}
+export function readRun(buf: ArrayBuffer, first: number, names: readonly string[], clip = 'run', bent: typeof ROOF | null = null, o_: { body: 'a' | 'b'; /** steps, with the first one again at the end */ keys: number; /** a file with the bones, when this one has none */ bones?: ArrayBuffer } = { body: 'a', keys: KEYS }): { rows: Uint16Array; clip: [number, number, number] } {
+  const n = new DataView(buf).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))) as { clips: { name: string; body: string; keys: number; bones: [string, number, number][]; move: number; way: number }[]; rest: Record<string, [string, string | null, number, number, number][]> }, d = new Int16Array(buf, 4 + n), c = h.clips.find(q => q.name === clip && q.body === o_.body)!, rest = (o_.bones ? headOf(o_.bones) : h).rest[o_.body], N = o_.keys, rows = new Uint16Array((N + 1) * names.length * 12), half = THREE.DataUtils.toHalfFloat;
   const track = new Map(c.bones.map(q => [q[0], q])), at = new Map(rest.map((q, i) => [q[0], i])), up = rest.map(q => q[1] === null ? -1 : at.get(q[1])!), J = rest.map(() => new THREE.Vector3()), D = rest.map(() => new THREE.Quaternion()), P = rest.map(() => new THREE.Vector3()), q = new THREE.Quaternion(), m = new THREE.Matrix4(), v = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3(); let o = 0; rest.forEach((b, i) => { J[i].set(b[2], b[3], b[4]); if (up[i] >= 0) J[i].add(J[up[i]]); });
-  for (let r = 0; r < ROWS; r++) {
-    const u = r / KEYS * (c.keys - 1), k = Math.min(c.keys - 2, Math.floor(u)), f = u - k;
+  for (let r = 0; r <= N; r++) {
+    const u = r / N * (c.keys - 1), k = Math.min(c.keys - 2, Math.floor(u)), f = u - k;
     rest.forEach((b, i) => { const t = track.get(b[0]), get = (key: number, to: THREE.Quaternion) => t ? to.fromArray(d, t[2] + (t[1] === 1 ? 0 : key) * 4).normalize() : to.identity(); get(k, D[i]).slerp(get(k + 1, q), f); const p = up[i]; if (p < 0) { const a = c.move + k * 3; P[i].set(...[0, 1, 2].map(x => (d[a + x] + (d[a + 3 + x] - d[a + x]) * f) / 1e4) as [number, number, number]); } else { D[i].premultiply(D[p]); const w = bent?.[b[0]]; if (w) D[i].setFromUnitVectors(A.set(...w[0] as [number, number, number]).normalize(), B.set(...w[1] as [number, number, number]).normalize()); P[i].set(b[2], b[3], b[4]).applyQuaternion(D[p]).add(P[p]); } });
     for (const name of names) { const i = at.get(name)!, e = m.makeRotationFromQuaternion(D[i]).elements; v.copy(J[i]).applyQuaternion(D[i]).subVectors(P[i], v); const T = [v.z, v.y, -v.x]; [2, 1, 0].forEach((w, j) => { const s = w ? 1 : -1; for (let x = 0; x < 3; x++) rows[o++] = half(s * e[w + x * 4]); rows[o++] = half(T[j]); }); }
   }
-  return { rows, clip: [first, KEYS, c.way] };
+  return { rows, clip: [first, N, c.way] };
 }
 /** Both clips of the police in one block of RUN_ROWS rows. */
 export function readPolice(buf: ArrayBuffer, first: number, names: readonly string[]): { rows: Uint16Array; clips: Record<string, [number, number, number]> } {

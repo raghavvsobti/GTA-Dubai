@@ -12,7 +12,7 @@ import type { Edge } from './types';
 export interface VehicleSpec {
   id: string; mass: number; wheelbase: number; track: number; length: number; width: number; cgh: number; /** share of weight on the front axle */ front: number;
   wheelR: number; powerKw: number; torque: number; redline: number; gears: number[]; final: number; drive: 'fwd' | 'rwd' | 'awd'; ev?: boolean;
-  brake: number; grip: number; cda: number; maxSteer: number; spring: number; damper: number; /** driveline share that reaches the road */ eff: number; /** electronic limit, km/h */ vmax: number;
+  /** a car made to slide: the engine takes this share of the grip of the rear wheels, so the tail goes out and stays out */ loose?: number; brake: number; grip: number; cda: number; maxSteer: number; spring: number; damper: number; /** driveline share that reaches the road */ eff: number; /** electronic limit, km/h */ vmax: number;
   /** how much of a hit the body takes and how far it pushes others: 1 = a middle sedan of 1.6 t. A game number from mass and body type. */ strength: number; /** rolling resistance on loose sand, times: a low sports car ploughs */ sandy: number;
 }
 /** Nobody drives faster backwards, and an electric car has one gear only. */
@@ -51,7 +51,7 @@ export class Vehicle {
   steer = 0; rpm = 800; /** -1 reverse, 0 neutral, 1.. */ gear = 1; manual = false; /** R was chosen with the lever, so the pedals do not swap */ byLever = false; private want: -1 | 0 | 1 = 0; private wantT = 0; /** the selector stands in P */ park = false; /** the brake held at a standstill selects R */ holdReverse = true; /** rolls off by itself in D and R, as an automatic does. Off in the free game: a car that stands stays where it is. */ creep = true; /** the brake was free since the car stopped, so the next press is a new one */ private fresh = true; private shiftT = 0; spin = 0; slip = 0; esc = false;
   ax = 0; ay = 0; wheels = [0, 0, 0, 0]; edge: Edge | null = null; paved = true; offWheels = 0; onDeck = false; airborne = false; /** three or four wheels on loose sand, see SAND in ground.ts */ onSand = false; /** on the drive over the sand the sand gives way sideways: the car slides a little in a bend and down a side slope */ slides = false; private sandAt = { x: 1e9, y: 1e9, is: false };
   /** the last place where something solid was touched */ rub: { x: number; y: number; nx: number; ny: number; kind: Solid } | null = null;
-  /** share of the engine that is left after a crash, see burn.ts */ power = 1; contacts: Contact[] = []; damage = 0; private hold = 0; assists: Assists = { abs: true, tc: true, steer: true };
+  /** share of the engine that is left after a crash, see burn.ts */ power = 1; /** share of the weight that pulls it down in the air, 1 = the real one */ pull = 1; contacts: Contact[] = []; damage = 0; private hold = 0; assists: Assists = { abs: true, tc: true, steer: true };
   constructor(public spec: VehicleSpec, private world: World) {}
   get speed() { return hyp(this.vx, this.vy); }
   get kmh() { return Math.abs(this.vx) * 3.6; }
@@ -79,7 +79,7 @@ export class Vehicle {
     // Ride height and attitude
     const zErr = hz - this.z; this.airborne = zErr < -.35;
     // Soft sand takes the wheels in at once: the car follows the dune, it does not lag behind the slope and sink into it or float over it.
-    if (this.onSand && Math.abs(zErr) <= .35) { this.vz = zErr / dt; this.z = hz; } else if (this.airborne) { this.vz -= G * dt; this.z += this.vz * dt; } else { const k = Math.min(1, dt * 26); this.vz = zErr * k / dt; this.z += Math.max(-.9, Math.min(.9, zErr)) * k; }
+    if (this.onSand && Math.abs(zErr) <= .35) { this.vz = zErr / dt; this.z = hz; } else if (this.airborne) { this.vz -= G * this.pull * dt; this.z += this.vz * dt; } else { const k = Math.min(1, dt * 26); this.vz = zErr * k / dt; this.z += Math.max(-.9, Math.min(.9, zErr)) * k; }
     const gp = Math.atan2((this.wheels[0] + this.wheels[1] - this.wheels[2] - this.wheels[3]) / 2, L), gr = Math.atan2((this.wheels[1] + this.wheels[3] - this.wheels[0] - this.wheels[2]) / 2, s.track);
     const kp = s.spring * 4 / m, cd = s.damper * 4 / m;
     this.pv += ((gp + this.ax * s.cgh / (L * kp) * 1.5 - this.pitch) * kp - this.pv * cd) * dt; this.pitch += this.pv * dt; this.rv += ((gr - this.ay * s.cgh / (s.track * kp) * 1.6 - this.roll) * kp - this.rv * cd) * dt; this.roll += this.rv * dt;
@@ -100,7 +100,7 @@ export class Vehicle {
     const dF = this.ax * m * s.cgh / L, Nf = Math.max(200, m * G * s.front - dF), Nr = Math.max(200, m * G * (1 - s.front) + dF);
     const sf = s.drive === 'fwd' ? 1 : s.drive === 'awd' ? .45 : 0; let Fxf = drive * sf + engBrake * sf, Fxr = drive * (1 - sf) + engBrake * (1 - sf);
     const cf = mu * Nf, cr = mu * Nr; this.spin = Math.max(Math.abs(Fxf) - cf, Math.abs(Fxr) - cr, 0) / (m * 2);
-    if (this.assists.tc) { Fxf = clamp(Fxf, cf * .9); Fxr = clamp(Fxr, cr * .9); } else { if (Math.abs(Fxf) > cf) Fxf = Math.sign(Fxf) * cf * .82; if (Math.abs(Fxr) > cr) Fxr = Math.sign(Fxr) * cr * .82; }
+    if (s.loose) { Fxf = clamp(Fxf, cf * .9); Fxr = clamp(Fxr, cr * s.loose); } else if (this.assists.tc) { Fxf = clamp(Fxf, cf * .9); Fxr = clamp(Fxr, cr * .9); } else { if (Math.abs(Fxf) > cf) Fxf = Math.sign(Fxf) * cf * .82; if (Math.abs(Fxr) > cr) Fxr = Math.sign(Fxr) * cr * .82; }
     const dirv = Math.abs(vw) > .08 ? Math.sign(vw) : 0; let Bf = c.brake * s.brake * m * G * .68, Br = c.brake * s.brake * m * G * .32; let lockR = false, lockF = false;
     if (this.assists.abs) { Bf = Math.min(Bf, cf * .96); Br = Math.min(Br, cr * .92); } else { if (Bf > cf) { Bf = cf * .78; lockF = true; } if (Br > cr) { Br = cr * .78; lockR = true; } }
     // The handbrake stops the car at once: straight ahead all four wheels hold, stronger than tyres do on a real road. With the wheel turned at speed the rear lets go and the car slides round.
@@ -123,7 +123,7 @@ export class Vehicle {
     this.vx += (AX + this.vy * this.yaw * bl) * dt; const ky = this.vx * Math.tan(this.steer) / L;
     this.vy = (this.vy + (AY - vx0 * this.yaw) * dt) * bl + ky * b * (1 - bl);
     // Stability control brakes single wheels when the car turns faster than its tyres carry.
-    let mz = a * (Fyf * cs + Fxf * sn) - b * Fyr; const lim = .92 * mu * G / Math.max(vw, 3); this.esc = this.assists.tc && vw > 5 && !c.handbrake && (Math.abs(this.yaw) > lim || Math.abs(ar) > .14); if (this.esc) { const ex = this.yaw - clamp(this.yaw, lim); mz -= clamp(ex * Iz * 9 - Math.sign(ar) * Math.max(0, Math.abs(ar) - .14) * Iz * 20, m * mu * G * s.track * .32); this.vx -= Math.min(1.8 * dt, this.vx * .1); }
+    let mz = a * (Fyf * cs + Fxf * sn) - b * Fyr; /* a car made to slide stays in the slide and does not go round */ if (s.loose && vw > 4 && Math.abs(ar) > .3) mz -= (this.yaw - clamp(this.yaw, mu * G / vw)) * Iz * Math.min(6, (Math.abs(ar) - .3) * 40); const lim = .92 * mu * G / Math.max(vw, 3); this.esc = this.assists.tc && vw > 5 && !c.handbrake && (Math.abs(this.yaw) > lim || Math.abs(ar) > .14); if (this.esc) { const ex = this.yaw - clamp(this.yaw, lim); mz -= clamp(ex * Iz * 9 - Math.sign(ar) * Math.max(0, Math.abs(ar) - .14) * Iz * 20, m * mu * G * s.track * .32); this.vx -= Math.min(1.8 * dt, this.vx * .1); }
     this.yaw = (this.yaw + mz / Iz * dt) * bl + ky * (1 - bl);
     // Brakes and tyres hold a stopped car on a slope.
     const holding = (c.brake > .05 || c.handbrake && !slide || !this.creep && c.throttle < .03 && !this.onSand) && Math.abs(this.vx) < .35 && Math.abs(vx0) < .5; if (this.knock > 0) { /* a skid: what the hit gave fades on sliding tyres */ this.knock -= dt; const a = yaw0 * dt, vy = vy0 - Math.sign(vy0) * Math.min(Math.abs(vy0), 7 * dt), x = this.vx; this.vx = x + vy * a; this.vy = vy - x * a; this.yaw = yaw0 - Math.sign(yaw0) * Math.min(Math.abs(yaw0), 3.5 * dt); this.esc = false; }

@@ -49,6 +49,9 @@ const EDGE = /* glsl */`
  if(L.a<.45)discard;L.a=1.;
 #endif
 `;
+/** Fine leaves of the ghaf and dry blades: from some metres away the small copies of their picture melt into one solid card. There gaps of two to three pixels keep the crown thin. The two cells of the leaf picture are those of kit.py. */
+const AIRY = /* glsl */`{vec2 k=vL*2048.;if(k.y>512.&&k.y<1024.&&k.x>768.&&k.x<1280.||k.x>1792.&&k.y>1536.){float m=.5*log2(max(max(dot(dFdx(k),dFdx(k)),dot(dFdy(k),dFdy(k))),1e-6)),f=smoothstep(.6,2.2,m);if(f>0.){float e=floor(m),q=mix(gapAt(k/exp2(e+1.2)),gapAt(k/exp2(e+2.2)),m-e);L.a=min(L.a,1.)*mix(1.,.10+.78*q,f);}}}`;
+const GAPS = 'float gapH(vec2 c){return fract(sin(dot(c,vec2(12.9898,78.233)))*43758.5453);}float gapAt(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gapH(i),gapH(i+vec2(1.,0.)),f.x),mix(gapH(i+vec2(0.,1.)),gapH(i+1.),f.x),f.y);}\n';
 /** Sunlight that shines through thin leaves towards the eye, shadows included. */
 const THROUGH = /* glsl */`{float b=max(0.,dot(normal,-directLight.direction)),e=pow(max(0.,dot(geometryViewDir,-directLight.direction)),3.);reflectedLight.directDiffuse+=directLight.color*diffuseColor.rgb*vec3(1.12,1.1,.55)*gThin*(b*.42+.07+e*.6)*RECIPROCAL_PI*THIN;}`;
 const SHADE = 'reflectedLight.indirectDiffuse*=mix(.32,1.20,gOcc);reflectedLight.indirectSpecular*=gOcc*gOcc;reflectedLight.directDiffuse*=mix(.55,1.,gOcc);reflectedLight.directSpecular=min(reflectedLight.directSpecular*.35*gOcc,vec3(.35));' /* a card seen from the edge must not flash white */;
@@ -58,8 +61,8 @@ const TINT = 'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.36,.28,.19)*(.4+dot(di
 
 export function plantMaterial(soft: boolean): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, shadowSide: THREE.DoubleSide, roughness: .62, alphaToCoverage: soft }); if (soft) m.defines = { ...m.defines, SOFT_EDGE: 1 };
-  return build(m, 'dd-plant', 'attribute vec3 aLeaf;varying vec3 vA;varying vec2 vL;varying vec4 vI;\n', 'varying vec3 vA;varying vec2 vL;varying vec4 vI;uniform sampler2D leafC,leafD;float gThin,gOcc;\n#define THIN 1.7\n', { begin_vertex: `vA=aLeaf;vL=uv;${INST}${WIND}`, '=color_vertex': '' }, {
-    '=color_fragment': '', map_fragment: `${CUT('leafC', '2048.')}${EDGE}vec4 D=texture2D(leafD,vL);gThin=D.z*vA.b;gOcc=vA.g*mix(.55,1.,D.w);diffuseColor=vec4(tone(L.rgb)*mix(vec3(1.),vI.rgb,step(.2,vA.b)),L.a);${TINT}`,
+  return build(m, 'dd-plant', 'attribute vec3 aLeaf;varying vec3 vA;varying vec2 vL;varying vec4 vI;\n', 'varying vec3 vA;varying vec2 vL;varying vec4 vI;uniform sampler2D leafC,leafD;float gThin,gOcc;\n#define THIN 1.7\n' + GAPS, { begin_vertex: `vA=aLeaf;vL=uv;${INST}${WIND}`, '=color_vertex': '' }, {
+    '=color_fragment': '', map_fragment: `${CUT('leafC', '2048.')}${AIRY}${EDGE}vec4 D=texture2D(leafD,vL);gThin=D.z*vA.b;gOcc=vA.g*mix(.55,1.,D.w);diffuseColor=vec4(tone(L.rgb)*mix(vec3(1.),vI.rgb,step(.2,vA.b)),L.a);${TINT}`,
     roughnessmap_fragment: 'roughnessFactor=mix(mix(.9,.58,step(.6,vA.b)),.32,uWet*.7);',
     // Card normals point out of the crown on both sides, so the back is not turned around.
     '=normal_fragment_begin': 'float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;',

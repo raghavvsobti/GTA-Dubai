@@ -2,8 +2,8 @@
 import type { Lang } from '../api';
 import { part } from './rand';
 
-export type Fact = { t: 'took'; id: string; kind: string } | { t: 'lost'; level: number } | { t: 'cash'; n: number } | { t: 'drove'; m: number; kind: string; heat: number } | { t: 'paint' } | { t: 'slept' } | { t: 'caught' };
-export type GoalId = 'taxi' | 'quick' | 'three' | 'heavy' | 'bus' | 'far' | 'paint' | 'bed' | 'three_stars';
+export type Fact = { t: 'took'; id: string; kind: string } | { t: 'lost'; level: number } | { t: 'cash'; n: number } | { t: 'drove'; m: number; kind: string; heat: number } | { t: 'paint' } | { t: 'slept' } | { t: 'caught' } | { t: 'jump'; m: number } | { t: 'haul' } | { t: 'dare' };
+export type GoalId = 'taxi' | 'quick' | 'three' | 'heavy' | 'bus' | 'far' | 'paint' | 'bed' | 'three_stars' | 'jumps' | 'long' | 'haul' | 'dare' | 'bike';
 interface Goal { pay: number; /** counts up to this */ of: number; text: Record<Lang, string> }
 export const GOALS: Readonly<Record<GoalId, Goal>> = {
   taxi: { pay: 500, of: 2, text: { en: 'Take a taxi, then lose the police from level 2', ar: 'خذ سيارة أجرة ثم اهرب من الشرطة من المستوى 2', hi: 'टैक्सी लो, फिर स्तर 2 की पुलिस से बच निकलो' } },
@@ -15,8 +15,13 @@ export const GOALS: Readonly<Record<GoalId, Goal>> = {
   paint: { pay: 250, of: 1, text: { en: 'Get new paint at a fuel station', ar: 'غيّر لون السيارة في محطة وقود', hi: 'पेट्रोल पंप पर नया रंग कराओ' } },
   bed: { pay: 200, of: 1, text: { en: 'Sleep in a safe house', ar: 'نم في بيت آمن', hi: 'सुरक्षित घर में सोओ' } },
   three_stars: { pay: 700, of: 1, text: { en: 'Get away from level 3', ar: 'اهرب من المستوى 3', hi: 'स्तर 3 से बच निकलो' } },
+  jumps: { pay: 500, of: 2, text: { en: 'Land two stunt jumps', ar: 'نفّذ قفزتين استعراضيتين', hi: 'दो स्टंट छलाँगें पूरी करो' } },
+  long: { pay: 600, of: 20, text: { en: 'Fly 20 metres off a ramp', ar: 'طِر 20 مترًا من منحدر', hi: 'रैंप से 20 मीटर उड़ो' } },
+  haul: { pay: 800, of: 1, text: { en: 'Stop the cash van', ar: 'أوقف شاحنة النقود', hi: 'कैश वैन रोको' } },
+  dare: { pay: 600, of: 1, text: { en: 'Win a challenge on waste ground', ar: 'اربح تحديًا في الأرض الخالية', hi: 'ख़ाली ज़मीन पर एक चुनौती जीतो' } },
+  bike: { pay: 350, of: 2000, text: { en: 'Ride 2 km on two wheels', ar: 'قد 2 كم على عجلتين', hi: 'दो पहियों पर 2 किमी चलो' } },
 };
-const IDS = Object.keys(GOALS) as GoalId[]; /** seconds for the quick thousand */ export const QUICK = 300;
+const TWO = new Set(['motorcycle', 'delivery', 'cyclist']); const IDS = Object.keys(GOALS) as GoalId[]; /** seconds for the quick thousand */ export const QUICK = 300;
 /** Three different ones, the same for everybody on the same day. */
 export const goalsOf = (day: number): GoalId[] => { const l = [...IDS]; return [0, 1, 2].map(i => l.splice(Math.floor(part(day, 11 + i) * l.length), 1)[0]); };
 
@@ -31,7 +36,8 @@ export class Goals {
     else if (f.t === 'lost') { if (f.level >= 2 && this.at.taxi === 1) set('taxi', 2); if (f.level >= 3) set('three_stars', 1); }
     else if (f.t === 'caught') { if (this.at.taxi) set('taxi', 0); }
     else if (f.t === 'cash') { this.in.push({ t, n: f.n }); while (this.in[0].t < t - QUICK) this.in.shift(); set('quick', this.in.reduce((a, b) => a + b.n, 0)); }
-    else if (f.t === 'drove') { if (f.kind === 'truck') add('heavy', f.m); if (f.kind === 'bus') add('bus', f.m); if (f.heat) set('far', 0); else add('far', f.m); }
+    else if (f.t === 'drove') { if (f.kind === 'truck') add('heavy', f.m); if (f.kind === 'bus') add('bus', f.m); if (TWO.has(f.kind)) add('bike', f.m); if (f.heat) set('far', 0); else add('far', f.m); }
+    else if (f.t === 'jump') { add('jumps', 1); set('long', Math.max(this.at.long ?? 0, Math.floor(f.m))); } else if (f.t === 'haul') set('haul', 1); else if (f.t === 'dare') set('dare', 1);
     else if (f.t === 'paint') set('paint', 1); else set('bed', 1);
     return out;
   }

@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.9.0
+
+**Dubai Mall, Zabeel Parking, and the roads of 2025 and 2026**
+
+- Drive into Zabeel Parking: from the street beside it. Three floors, two ramps, 891 bays, about half of them taken, lifts to the mall. Search for "Zabeel Parking" and the way leads to the entrance.
+- Drive into Grand Parking, inside the Dubai Mall: in from the boulevard or from the north, two floors, a ramp, lifts, a sign that parking is paid, no gate.
+- Inside a car park the small map shows the floor: outline, lanes with their direction, ramp, lifts and doors.
+- Every road that opened in 2025 and 2026 checked against the map, see `docs/NEW_ROADS.md`. The new bridges at the Trade Centre, in Oud Metha and on Al Qudra Road and the Al Khaleej Street tunnel have the lane counts of the authority, as search results quote them. The game marks them as estimated.
+- Traffic obeys the signs that forbid a turn. Only the navigation did so before.
+
+**Water, health and KHALAS**
+
+- Water has a bottom. A car wades, floats nose down, loses its engine and sinks. You swim, get tired and climb out over a quay. Depths are estimates, the map knows only the shore line.
+- Your health and your breath show beside the small map. Health comes back after a rest.
+- A blast, a crash, a fall, a fight, a shot, the sun at noon or the sea ends in KHALAS: a form with a stamp, then a hospital bed, a visitor and a bill. Shots and fights exist only in Gangster mode.
+
+**Desert and beach**
+
+- Lahbab has high dunes with sharp crests and red sand, Al Qudra lower and paler ones. Heights and places of the dunes are estimates.
+- Foam, a wet strip and clear shallows at the sea. The bay at Kite Beach is round. JBR has loungers and umbrellas on the sand, and they stop a car.
+- Tyre tracks and footprints in sand, camels at Lahbab, desert trees and shrubs.
+
+**65 cheat codes**
+
+- Type a code while you play, or open Cheats in the pause menu. They work in Explore, free drives and Gangster mode, not in the story. A drive with a cheat brings no records and no rank.
+- GARAGE or Shift and Backspace repairs the car, NOPOLICE ends a chase, CHOPPER brings a helicopter that you fly. The whole list stands in `docs/GAMEPLAY.md`.
+
 ## 0.8.0
 
 **Gangster mode, a third way to play**

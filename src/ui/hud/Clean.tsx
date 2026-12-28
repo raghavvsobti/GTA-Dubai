@@ -11,6 +11,7 @@ import { nearly } from '../format';
 import { Icon, ManeuverIcon } from '../icons';
 import { Orbit } from '../Orbit';
 import { BendSign, LapBox } from './Lap';
+import { Edge, Life } from '../foot/Life';
 import { Minimap } from './Minimap';
 import { Heat, PoliceCard } from '../play/Heat';
 import { TiltOffer, TiltSensor, useMotion } from './motion';
@@ -47,11 +48,11 @@ export function Clean({ Call, Photo, Sand, Parking, Signal, Held, Yard }: Parts)
   const key = gear === 'D' ? 'R' : 'D';
   return <main class={`hud hud-clean cl-by-${ride ? 'none' : layout} ${settings.touchSwap ? 'hud-swap' : ''} ${yard ? 'cl-yard' : ''}`} style={{ '--ts': settings.touchScale / settings.textScale }}>
     <Orbit cls="hud-look" />
-    <TiltSensor listen={listen} />
+    <Edge /><TiltSensor listen={listen} />
     {gang ? <GangFront /> : <FunHud />}
     {!ride && <><Zone kind="brake" /><Zone kind="throttle" />{layout === 'wheel' ? <div class="cl-steer"><Wheel /></div> : layout === 'buttons' && <div class="cl-steer" dir="ltr"><Hold a="left" label="act_left"><Icon n="back" size={34} /></Hold><Hold a="right" label="act_right"><Icon n="chevron" size={34} /></Hold></div>}</>}
     <div class="hud-ahead"><PoliceCard />{yard ? <Yard /> : !rear && (lap ? <BendSign /> : <Arrow />)}<RearPanel /><Parking /><Plate /><Notes /><Held /><Call /><RadioTalk />{lap && <LapBox />}<Sand />{!lap && !yard && !ride && <Photo />}{offer && !ride && <TiltOffer allow={allow} />}</div>
-    <div class="cl-map"><div class="cl-round"><Minimap /></div><Heat /><GangBar />{rules && <Signal />}</div>
+    <div class="cl-map"><div class="cl-round"><Minimap /></div><Heat /><Life /><GangBar />{rules && <Signal />}</div>
     <div class="cl-top"><button type="button" class="tool cl-more" aria-label={word('more', lang)} aria-expanded={more} onClick={() => { setMore(!more); wake(); }}><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.2" /><circle cx="12" cy="12" r="2.2" /><circle cx="19" cy="12" r="2.2" /></svg></button><button type="button" class="tool" aria-label={tr('act_pause')} data-back onClick={() => api.pause()}><Icon n="pause" /></button></div>
     {more && <section class="cl-panel" dir="ltr" aria-label={word('more', lang)} onPointerDown={wake} onPointerUp={wake} onInput={wake}>
       {!rules && !ride && <><Ind side="left" /><Ind side="right" /></>}

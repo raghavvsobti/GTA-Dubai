@@ -55,13 +55,14 @@ const PAINT_HEAD = /* glsl */`varying vec3 vCar;
 ${NOISE3}float gDust;
 `;
 /** Car paint: base coat with fine metal flakes that turn darker at a slant, clear coat with a slight orange peel, and dust along the sills. Solid white has few flakes. */
+/** 1 = the usual film of dust on the lower half, 0 = washed, see the code CARWASH */ export const DIRT = { value: 1 };
 export function paintMaterial(colour: string, metal?: number, rough = 0.32): THREE.MeshPhysicalMaterial {
   const c = baseCoat(colour), hsl = { h: 0, s: 0, l: 0 }; new THREE.Color(colour).getHSL(hsl); const solid = hsl.l > 0.8, m = new THREE.MeshPhysicalMaterial({ color: c, metalness: metal ?? (solid ? 0.12 : 0.55), roughness: rough, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1 }); patchORM(m, false);
   const before = m.onBeforeCompile, uFlake = { value: solid ? 0.05 : 0.17 }, uMetal = { value: solid ? 0 : 1 }, live = m.userData.live = { value: 0 };
   m.onBeforeCompile = (s, r) => {
-    before.call(m, s, r); s.uniforms.uFlake = uFlake; s.uniforms.uMetal = uMetal; s.uniforms.uLive = live; Object.assign(s.uniforms, gloss); s.vertexShader = 'varying vec3 vCar;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vCar = position;');
-    s.fragmentShader = 'uniform float uFlake,uMetal,uEdge;\n' + STREET + CITY + BEND + PAINT_HEAD + s.fragmentShader
-      .replace('#include <color_fragment>', '#include <color_fragment>\n gDust = smoothstep( .62, .22, vCar.y ) * ( .35 + .65 * cNoise( vCar * vec3( 5., 9., 5. ) ) ) * ( .5 + .5 * cNoise( vCar * 38. ) ) * .5; diffuseColor.rgb = mix( diffuseColor.rgb, vec3( .36, .29, .21 ), gDust * .55 );')
+    before.call(m, s, r); s.uniforms.uFlake = uFlake; s.uniforms.uMetal = uMetal; s.uniforms.uLive = live; s.uniforms.uDirt = DIRT; Object.assign(s.uniforms, gloss); s.vertexShader = 'varying vec3 vCar;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vCar = position;');
+    s.fragmentShader = 'uniform float uFlake,uMetal,uEdge,uDirt;\n' + STREET + CITY + BEND + PAINT_HEAD + s.fragmentShader
+      .replace('#include <color_fragment>', '#include <color_fragment>\n gDust = smoothstep( .62, .22, vCar.y ) * ( .35 + .65 * cNoise( vCar * vec3( 5., 9., 5. ) ) ) * ( .5 + .5 * cNoise( vCar * 38. ) ) * .5 * uDirt; diffuseColor.rgb = mix( diffuseColor.rgb, vec3( .36, .29, .21 ), gDust * .55 );')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix( roughnessFactor, .8, gDust );').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor *= 1. - gDust;')
       .replace('#include <clearcoat_normal_fragment_maps>', `#include <clearcoat_normal_fragment_maps>
 { vec3 q = vCar * 1500.; float w = max( length( dFdx( q ) ), length( dFdy( q ) ) ), k = uFlake / ( 1. + w * w * .6 ); normal = normalize( normal + ( cHash( floor( q ) ) - .5 ) * 2. * k );
@@ -76,7 +77,7 @@ material.clearcoatRoughness += ddBend( length( fwidth( normalize( vNormal ) ) ) 
  vec3 bsR = inverseTransformDirection( reflect( - geometryViewDir, geometryNormal ), viewMatrix ); radiance = radiance * mix( 1., ddStreet( bsR ), .6 ) + ddCity( bsR ) * .5;
 #endif`);
   };
-  m.customProgramCacheKey = () => 'ddPaint7'; return m;
+  m.customProgramCacheKey = () => 'ddPaint8'; return m;
 }
 /** Tinted panes and clear lamp covers: reflections stay at full strength whatever the tint. */
 export function glassMaterial(): THREE.MeshPhysicalMaterial {

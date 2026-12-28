@@ -5,6 +5,7 @@ import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 // @ts-expect-error draco3d has no types
 import draco3d from 'draco3d';
 import { cutModel, cutPoly, PAVE, planes, type CutFile, type Seg } from '../src/core/cuts';
+import { loungers } from '../src/core/loungers';
 import { Marks, type MarkFile, type MarkRow } from '../src/core/marks';
 import { tapers, halfAt } from '../src/core/tapers';
 import { EF, type Edge } from '../src/core/types';
@@ -20,6 +21,8 @@ export type Row = MarkRow & { clear_poly?: number[][][] };
 let io: Promise<NodeIO> | null = null;
 const reader = () => io ??= (async () => new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'draco3d.decoder': await draco3d.createDecoderModule() }))();
 const models = new Map<string, Promise<Float32Array | null>>();
+const json = (f: string) => JSON.parse(readFileSync(new URL(`../src/render/models/sights/${f}.json`, import.meta.url), 'utf8'));
+/** Umbrellas and loungers that the game draws on a beach beside the model. No opening is cut out of them. */ const beds = (id: string) => loungers(id === 'the_beach' ? json('jbr_seats') : json('coast')[id]?.seats ?? []);
 /** Triangles of the near model: x forward, y up, z right. */
 export function triangles(model: string): Promise<Float32Array | null> {
   let p = models.get(model); if (!p) models.set(model, p = (async () => {
@@ -79,7 +82,7 @@ export interface Count { /** pieces of road that run through a model: something 
 export async function landmarkLanes(cuts: CutFile = file('cuts.json.gz'), marks: MarkFile = file('marks.json.gz'), only?: string[], radians = false): Promise<Count> {
   const out: Count = { drawn: [], solid: [], bare: [], hanging: [] };
   for await (const p of placed(only)) {
-    const own = cuts.cuts[p.row.id], tris = own ? cutModel(p.tris, own) : p.tris, g = grid(tris), hang = own && !SPANNED.has(p.row.id) ? unsupported(p.tris, tris).count : 0, M = new Marks([radians ? { ...p.row, rot: p.row.rot * 180 / Math.PI } : p.row], marks), rings = new Set<NonNullable<ReturnType<Marks['at']>>[number]>();
+    const own = cuts.cuts[p.row.id], cut = own ? cutModel(p.tris, own) : p.tris, more = beds(p.row.id), tris = more.length ? Float32Array.from([...cut, ...more]) : cut, g = grid(tris), hang = own && !SPANNED.has(p.row.id) ? unsupported(p.tris, cut).count : 0, M = new Marks([radians ? { ...p.row, rot: p.row.rot * 180 / Math.PI } : p.row], marks), rings = new Set<NonNullable<ReturnType<Marks['at']>>[number]>();
     if (hang > 0) out.hanging.push(`${p.row.id} ${hang}`);
     // Every piece of the outline, as the game reads it, has to stand where something is drawn.
     const all = new Set<NonNullable<ReturnType<Marks['at']>>[number]>(), mine = marks.models[p.row.id] ?? marks.models[p.row.model ?? p.row.id];

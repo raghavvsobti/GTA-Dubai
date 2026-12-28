@@ -39,7 +39,7 @@ Exploring Dubai is the heart of the game. Nobody teaches or warns here: lessons 
 - You choose the place (any of the 99 places, a district, a road, a point on the map), any car of the game, the hour and the weather. The first drive starts at the Burj Khalifa at dusk in clear weather. The pause menu has "Fast travel" for a new place, car or sky.
 - The world stays solid: a wall is a wall, the car takes damage and sounds like it. The reset key puts the car back on the road and repairs it for free. The cars of your garage take no wear.
 - The mode "Free roam" with rules and score stays for players with a licence.
-- The desert: the chip "Lahbab desert" starts at the end of a side road, on the sand, with the dunes 350 m straight ahead, and sets the Patrol. The sheet says "Dune shapes are estimated." The dunes are a field of 2 by 2 km: crests of 3 to 12 m, a soft side of 9 degrees to the wind, a steep side of 25 degrees behind. Nothing is won there, not for speed and not for a jump. Every car may drive on the sand and climbs the soft side of the highest dune. The steep side needs four driven wheels. Sand has its own table (`SAND` in `src/core/ground.ts`, estimated values): four driven wheels have grip 0.62 and drag 0.07, two have grip 0.50 and drag 0.11, and 0.04 more at a standstill that is gone at 15 km/h. The sand never takes more than 70 % of what the driven wheels can push, so no car gets stuck for good. Land without a shape in the map counts as sand, in the town too.
+- The desert: the chip "Lahbab desert" starts on the sand beside the road along the south side of the field. The car looks north west, against the wind and beside the setting sun, at the steep side of a high dune in shade, a little over 200 m away. The chip sets the Patrol. The sheet says "Dune shapes are estimated." The dunes are a field of 2 by 2 km: long winding crests, most of them 15 to 24 m high, a soft side of 9 degrees to the wind, a steep side of 24 degrees behind. Nothing is won there, not for speed and not for a jump. Every car may drive on the sand and climbs the soft side of the highest dune. The steep side needs four driven wheels. Sand has its own table (`SAND` in `src/core/ground.ts`, estimated values): four driven wheels have grip 0.62 and drag 0.07, two have grip 0.50 and drag 0.11, and 0.04 more at a standstill that is gone at 15 km/h. The sand never takes more than 70 % of what the driven wheels can push, so no car gets stuck for good. Land without a shape in the map counts as sand, in the town too.
 - The map ends 7 km east of that start. The car is turned back 150 m before the last piece of the map, with a note.
 
 ### Parcel shift
@@ -129,3 +129,117 @@ Levels, 14 achievements, a daily streak, mastery per district and per road.
 | Touch | Wheel, buttons or tilt | Sides swap, size changes |
 
 Mirrors, indicators, belt, lights, wipers, horn and gear selector work, and the monitor reads them.
+
+## Cheat codes
+
+Type a code while you play, or open Cheats in the pause menu. The codes work in Explore, free drives and Gangster mode, not in the story. A drive with a cheat brings no records and no rank.
+
+### Your car
+
+| Code | What it does |
+|---|---|
+| GARAGE | Your car is repaired at once. Dents, fire, glass and tyres. |
+| CARWASH | The car is clean and shines. |
+| TURBO | Double power. |
+| GLUE | Tyres grip like glue. Fast bends work. |
+| DRIFTKING | Little grip. Long slides. |
+| TANKCAR | Nothing dents your car. |
+| HOPHOP | The car jumps when you press the horn. |
+| CARPET | The car flies. Gas climbs, brake sinks. |
+| SEABREEZE | The car drives over water. |
+| RAINBOW | The paint changes colour all the time. |
+| GOLDSOUK | Gold paint. |
+
+### Bring something
+
+| Code | What it does |
+|---|---|
+| CHOPPER | A helicopter comes for you. You fly it. |
+| FASTLANE | A supercar. |
+| BIGDUNE | A large 4x4 for the sand. |
+| TWOWHEELS | A motorbike. |
+| PEDALS | A bicycle. |
+| YELLOWCAB | A taxi. |
+| BIGBUS | A city bus. |
+| LONGHAUL | A heavy truck. |
+| SHIPOFSAND | A camel to ride. |
+
+### Police
+
+| Code | What it does |
+|---|---|
+| NOPOLICE | The police forget you at once. All levels are gone. |
+| DAYOFF | No police for five minutes. |
+| INVISIBLE | The police do not see you for two minutes. |
+| SLOWCOPS | Police cars drive at half speed. |
+| MORECOPS | One police level more. |
+| ALLCOPS | Level 5 at once. |
+| HELIHOME | The police helicopter flies home. |
+
+### You
+
+| Code | What it does |
+|---|---|
+| FRESHKARAK | Full strength at once. |
+| NOKHALAS | You do not die. |
+| SPRINTER | You run twice as fast. |
+| MOONJUMP | You jump very high. |
+| DEEPBREATH | You swim and dive without getting tired. |
+| BIGHEAD | Everybody has a big head. |
+
+### Gangster mode only
+
+| Code | What it does |
+|---|---|
+| CASHVAN | AED 10,000 in cash. |
+| TOYBOX | Every weapon. |
+| ENDLESS | Ammunition never runs out. |
+| BOOMFIST | Your punch throws cars. |
+| SLOWAIM | Time slows while you aim. |
+| FIREWORKS | Your shots end in fireworks. |
+| STICKY | Ten sticky bombs. |
+
+### Weather and time
+
+| Code | What it does |
+|---|---|
+| BLUESKY | Clear sky. |
+| RAINYDAY | Rain. |
+| SHAMAL | Sandstorm. |
+| MORNINGFOG | Fog. |
+| THUNDER | Storm with lightning. |
+| SNOWDUBAI | Snow in Dubai. |
+| HIGHNOON | 12:00. |
+| SUNSET | The hour before dark. |
+| MIDNIGHT | 00:00. |
+| FASTCLOCK | A day lasts five minutes. |
+| STOPCLOCK | The time stands still. |
+
+### The city
+
+| Code | What it does |
+|---|---|
+| EMPTYROADS | No traffic. |
+| RUSHHOUR | Heavy traffic. |
+| GREENWAVE | All traffic lights are green for you. |
+| ONLYTAXIS | Every car is a taxi. |
+| DANCEFLOOR | People on the street dance. |
+| LOWGRAVITY | Everything falls slowly. |
+| SLOWMO | Half speed. |
+
+### Travel and picture
+
+| Code | What it does |
+|---|---|
+| PINJUMP | You are at the pin on your map. |
+| SURPRISE | You are at a random famous place. |
+| UNSTUCK | Back on the nearest road. |
+| SKYVIEW | View from above. |
+| MOVIE | Film camera with black bars. |
+| NOTEXT | Hides all signs on the screen. |
+
+### Help
+
+| Code | What it does |
+|---|---|
+| CHEATSOFF | Every cheat ends. |

@@ -79,3 +79,7 @@ net.fill_from_neighbours(E, dead); assert [q["l"][0] for q in E] == [3, 3, 3] an
 rows = [json.dumps([i, 1, "", t, [], 0]) for i, t in ((10, {"minspeed": "60"}), (11, {"maxspeed": "100"}), (12, {"minspeed": "60 mph"}))]
 assert index.min_speeds([dict(id=5, src="w10@3"), dict(id=6, src="w11@1"), dict(id=7, src="w12@1"), dict(id=8, src="x")], rows) == {"60": [5]}
 print("manual corrections: PASS")
+
+# A number from a source nobody has read stays an estimate, others do not.
+E = [edge(0, 0, 1, "w1", [(0, 0), (100, 0)]), edge(1, 1, 2, "w2", [(100, 0), (900, 0)])]; rows = [dict(id="a", op="edge.set", src="w1", set=dict(lanes=[2, 0]), estimate=True), dict(id="b", op="edge.set", src="w2", set=dict(lanes=[2, 0]))]
+ov.apply_edges(E, rows); assert not (E[0]["cf"] | E[1]["cf"]) & 1; ov.mark_estimates(E, rows); assert E[0]["cf"] & 1 and not E[1]["cf"] & 1 and E[0]["l"] == (2, 0)

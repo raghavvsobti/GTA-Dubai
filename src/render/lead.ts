@@ -55,11 +55,12 @@ class Ruts {
 export interface OnSand { x: number; y: number; h: number; v: number; slip: number }
 /** What the wheels do to the sand: ruts behind both cars, and sand and dust that fly from the rear wheels. */
 export class SandTrail {
+  /** this trail draws the ruts of the player too */ static live = 0;
   private ruts: Ruts[]; private spray: Spray; private o: { x: number; y: number }; private sun = new THREE.Color(); private sky = new THREE.Color();
   constructor(private s: Scene3, private z: (x: number, y: number) => number, at: { x: number; y: number }) {
     this.o = { x: at.x, y: at.y }; this.ruts = [new Ruts(s, z, this.o), new Ruts(s, z, this.o)]; this.spray = new Spray({ low: 500, medium: 1100, high: 2400, ultra: 3400 }[s.tier.name]); s.scene.add(this.spray.mesh); this.put();
     // Thinner and paler than the spray of the close pictures on the dunes: here the camera looks through it at the car ahead.
-    const m = this.spray.mesh.material; m.vertexShader = m.vertexShader.replace('vA=mix(.20*', 'vA=mix(.15*'); m.fragmentShader = m.fragmentShader.replace('vec3(.47,.29,.165)', 'vec3(.46,.34,.23)'); s.onRebase.push(this.put);
+    const m = this.spray.mesh.material; m.vertexShader = m.vertexShader.replace('vA=mix(.20*', 'vA=mix(.15*'); m.fragmentShader = m.fragmentShader.replace('vec3(.47,.29,.165)', 'vec3(.46,.34,.23)'); s.onRebase.push(this.put); SandTrail.live++;
   }
   private put = () => { for (const q of [...this.ruts.map(r => r.mesh), this.spray.mesh]) this.s.p(this.o.x, this.o.y, 0, q.position); };
   /** The rut of car i goes through this place. */ mark(i: number, x: number, y: number, h: number) { this.ruts[i].add(x, y, h); }
@@ -74,5 +75,5 @@ export class SandTrail {
     const pale = (c: THREE.Color, k: number) => { const g = .2126 * c.r + .7152 * c.g + .0722 * c.b; return c.setRGB(c.r * .25 + g * .75, c.g * .25 + g * .75, c.b * .25 + g * .75).multiplyScalar(k); };
     this.spray.step(dt, pale(this.sun.copy(L.color), L.intensity * .34), pale(this.sky.copy((this.s.scene.fog as THREE.FogExp2).color), 1.45));
   }
-  dispose() { const l = this.s.onRebase, i = l.indexOf(this.put); if (i >= 0) l.splice(i, 1); this.ruts.forEach(r => r.dispose()); this.spray.dispose(); }
+  dispose() { SandTrail.live--; const l = this.s.onRebase, i = l.indexOf(this.put); if (i >= 0) l.splice(i, 1); this.ruts.forEach(r => r.dispose()); this.spray.dispose(); }
 }

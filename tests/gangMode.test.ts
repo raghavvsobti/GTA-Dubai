@@ -1,3 +1,4 @@
+import { cheats } from '../src/game/cheats/store';
 import { beforeAll, describe, expect, test } from 'vitest';
 import { exitAt } from '../src/core/door';
 import { MODELS } from '../src/core/models';
@@ -41,4 +42,9 @@ describe('Gangster mode in a drive', () => {
 });
 describe('the police of this mode', () => {
   test('an officer without strength stands still, and one who is out never catches', () => { const o = new Officer(1, { x: 0, y: 0, h: 0, hw: 1 } as never, 5, 5, 0, 0); o.dazed = .5; expect(o.step(d.o.world, .1, 9, 9, {} as never, true)).toBe(false); expect(o.x).toBe(5); o.out = true; o.dazed = 1e9; o.step(d.o.world, .1, 9, 9, {} as never, true); expect(o.v).toBe(0); expect(Police.prototype.want).toBeTypeOf('function'); });
+});
+
+test('the letters of a code are no keys of the fight, but a key let go is let go', () => {
+  const m = new Gang(host()) as unknown as { on: boolean; onKey(e: unknown): void; fire0: { key: boolean }; press(): void; begin(...a: unknown[]): void; end(): void }; m.begin(d, 'corolla', '#aa0000'); let taken = 0; m.press = () => {}; const key = (type: string) => m.onKey({ type, code: 'KeyF', key: 'f', target: null, repeat: false, preventDefault() {}, stopImmediatePropagation() { taken++; } });
+  try { key('keydown'); expect(m.fire0.key).toBe(true); expect(taken).toBe(1); cheats.state.patch({ line: true }); key('keyup'); expect(m.fire0.key).toBe(false); key('keydown'); expect(m.fire0.key).toBe(false); expect(taken).toBe(1); } finally { cheats.state.patch({ line: false }); m.end(); }
 });
