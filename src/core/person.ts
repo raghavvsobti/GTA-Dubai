@@ -108,7 +108,7 @@ export class Person {
     // Aiming: the body looks where the eye looks, the feet go where they are sent.
     const eye = air ? null : this.face; if (eye !== null) { const e = angle(eye - this.h); this.turn = Math.max(-11, Math.min(11, e * 14)); this.h = angle(this.h + (Math.abs(this.turn * dt) > Math.abs(e) ? e : this.turn * dt)); this.sway += ((go ? angle(Math.atan2(wish.y, wish.x) - this.h) : this.sway) - this.sway) * (this.v < .1 ? 1 : Math.min(1, dt * 12)); }
     // Who faces the other way turns first and then goes.
-    const face = Math.max(0, Math.cos(d)); top *= eye !== null ? 1 : Math.abs(d) > 1.9 && this.v < 1 ? 0 : .25 + .75 * face; /* in the air nothing speeds up or brakes */ const dv = air ? 0 : top - this.v; this.v += Math.max(-(F.stop + this.v * .95) * dt, Math.min(F.start * dt, dv)); if (this.v < .02 && !top && !air) this.v = 0;
+    const face = Math.max(0, Math.cos(d)); top *= eye !== null ? 1 : Math.abs(d) > 1.9 && this.v < 1 ? 0 : .25 + .75 * face; /* in the air nothing speeds up or brakes */ const dv = air ? 0 : top - this.v; this.v += Math.max(-(F.stop + this.v * .95) * dt, Math.min(F.start * this.quick * dt, dv)); if (this.v < .02 && !top && !air) this.v = 0;
     const to = this.h + (eye !== null ? this.sway : 0); let l = this.v * dt, dx = Math.cos(to) * l, dy = Math.sin(to) * l;
     // Nobody steps in front of a car that is too near.
     if (l > 0) for (const b of bodies) if (Person.risk(b, this.x + dx + Math.cos(this.h) * .25, this.y + dy + Math.sin(this.h) * .25, this.z, .25)) { this.held = 1.2; this.v = Math.max(0, this.v - 14 * dt); l = 0; break; }

@@ -34,7 +34,7 @@ export class Tune {
   end(d: Drive | null, tc: boolean) { if (this.lid) { this.lid.w.bed = this.lid.bed; this.lid.w.firm = false; this.lid = null; } if (d) { const c = d.car; if (this.base && c.spec === this.made) c.spec = this.base; c.pull = d.wrecks.pull = 1; if (c.assists.tc !== tc) c.assists = { ...c.assists, tc }; } this.base = this.made = null; this.key = ''; this.worst = 1; }
 }
 /** How hard the keys pull at the wheel: with more grip they may ask for more, and a slide wants a quick hand. */
-export const hand = (on: On) => on('GLUE') ? 1.8 : on('DRIFTKING') ? 1.4 : 1;
+export const hand = (on: On) => on('GLUE') || on('DRIFTKING') ? 1.8 : 1;
 /** GARAGE: no dent, no fire, no water in the engine. */
 export function mend(d: Drive) { const c = d.car; d.burn.t = d.burn.blown = -1; c.damage = 0; c.contacts.length = 0; if (d.afloat.on) d.fished(); c.power = 1; }
 /** HOPHOP. Only from the ground. */

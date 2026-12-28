@@ -11,13 +11,14 @@ const OPEN = 'Backquote', LETTER = 'KeyL';
 const field = (e: Event) => /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as Element)?.tagName ?? '');
 export function CheatLine() {
   const { api, lang, settings } = useUi(), s = useStore(api.cheats.state), [text, setText] = useState(''), box = useRef<HTMLInputElement>(null), now = useRef(''), put = (v: string) => { now.current = v; setText(v); };
+  /* the letters that came before the field stay in it */ const enter = () => { const b = box.current; if (!b) return; if (b.value !== now.current) b.value = now.current; b.focus(); };
   useEffect(() => {
     const C = api.cheats, shut = () => { C.line(false); put(''); box.current?.blur(); };
     const stop = (e: Event) => { e.preventDefault(); e.stopImmediatePropagation(); };
     const key = (e: KeyboardEvent) => {
       if (C.state.value.line) {
         /* every letter belongs to the line, none to the car */ e.stopImmediatePropagation(); if (e.isComposing) return;
-        if (e.code === 'Escape' || e.code === OPEN) { stop(e); shut(); } else if (e.code === 'Enter' || e.code === 'NumpadEnter') { stop(e); if (e.repeat) return; if (!now.current.trim() || C.run(now.current).ok) shut(); else box.current?.select(); } else if (e.code === 'ArrowUp') { stop(e); put(C.state.value.last); } else if (e.code === 'Tab') stop(e); else if (document.activeElement !== box.current) { /* a quick finger: the field is not there yet */ if (e.key.length === 1 && !e.ctrlKey && !e.metaKey) { stop(e); put(now.current + e.key); } box.current?.focus(); } return;
+        if (e.code === 'Escape' || e.code === OPEN) { stop(e); shut(); } else if (e.code === 'Enter' || e.code === 'NumpadEnter') { stop(e); if (e.repeat) return; if (!now.current.trim() || C.run(now.current).ok) shut(); else box.current?.select(); } else if (e.code === 'ArrowUp') { stop(e); put(C.state.value.last); } else if (e.code === 'Tab') stop(e); else if (document.activeElement !== box.current) { /* a quick finger: the field is not there yet */ if (e.key.length === 1 && !e.ctrlKey && !e.metaKey) { stop(e); put(now.current + e.key); } enter(); } return;
       }
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || field(e)) return;
       if (e.code === 'Backspace' && e.shiftKey && C.hurt) { stop(e); C.run('GARAGE'); return; }
@@ -25,7 +26,7 @@ export function CheatLine() {
     }, up = (e: KeyboardEvent) => { if (C.state.value.line) e.stopImmediatePropagation(); };
     addEventListener('keydown', key, true); addEventListener('keyup', up, true); return () => { removeEventListener('keydown', key, true); removeEventListener('keyup', up, true); if (C.state.value.line) C.line(false); };
   }, [api, settings.keys]);
-  useEffect(() => { if (s.line) box.current?.focus(); }, [s.line]);
+  useEffect(() => { if (s.line) enter(); }, [s.line]);
   /* NOTEXT and MOVIE: the style sheet reads the codes from the page */ useEffect(() => { const r = document.documentElement; r.dataset.cheats = s.on.filter(c => c === 'NOTEXT' || c === 'MOVIE').join(' '); return () => { delete r.dataset.cheats; }; }, [s.on]);
   return <>
     <FlyPad />{s.on.includes('MOVIE') && <div class="cheat-bars" aria-hidden="true"><i /><i /></div>}
