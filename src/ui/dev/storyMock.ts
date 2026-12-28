@@ -7,6 +7,7 @@ import { newStory, Story } from '../../game/story/engine';
 import { LOOK, type Look, type Script, type StoryState, type Text } from '../../game/story/types';
 import { SCRIPT } from '../../game/story/script';
 import { Ctx, makeText, useInput, useStore, type UiCtx } from '../ctx';
+import { hands } from '../../game/device';
 import { Hud } from '../hud/Hud';
 import { dict } from '../i18n';
 import { mountUI } from '../index';
@@ -92,9 +93,9 @@ export async function mountStory(root: HTMLElement, api: GameApi, q: URLSearchPa
     if (l && q.has('talk')) story.view.set({ ...story.view.value, call: { from: l.who, ringing: q.has('ring'), line: q.has('ring') ? null : l } }); return;
   }
   const Bench = () => {
-    const settings = useStore(api.settings), input = useInput(settings.input), view = useStore(story.view), [look, setLook] = useState<Look>(LOOK), [free, setFree] = useState({ x: 0, y: 0, w: 1, h: 1 }), { lang } = settings; document.documentElement.lang = lang; document.documentElement.style.setProperty('--text-scale', String(settings.textScale));
-    Object.assign(root, { dir: dict(lang).dir, lang }); Object.assign(root.dataset, { contrast: String(settings.highContrast), still: String(settings.reduceMotion), large: String(settings.textScale > 1.1), screen: part });
-    const ui = useMemo<UiCtx>(() => ({ api, settings, input, tab: '', ...makeText(lang as Lang, api), toast: console.info, watch() {}, open() {}, back() {} }), [settings, input]), log = (x: string) => () => { console.info(x); root.dataset.last = x; };
+    const settings = useStore(api.settings), [input, device] = useInput(settings.input), view = useStore(story.view), [look, setLook] = useState<Look>(LOOK), [free, setFree] = useState({ x: 0, y: 0, w: 1, h: 1 }), { lang } = settings; document.documentElement.lang = lang; document.documentElement.style.setProperty('--text-scale', String(settings.textScale));
+    Object.assign(root, { dir: dict(lang).dir, lang }); Object.assign(root.dataset, { contrast: String(settings.highContrast), still: String(settings.reduceMotion), large: String(settings.textScale > 1.1), screen: part, touch: String(hands(input) === 'touch'), device: device.finger ? 'hand' : 'desk' });
+    const ui = useMemo<UiCtx>(() => ({ api, settings, input, hands: hands(input), device, tab: '', ...makeText(lang as Lang, api), toast: console.info, watch() {}, open() {}, back() {} }), [settings, input, device]), log = (x: string) => () => { console.info(x); root.dataset.last = x; };
     const phone = { view, script, name, onPlay: () => void story.play(), onNext: () => story.next(), onChoose: (o: string) => story.choose(o), onRead: (b: string) => story.read(b), onClose: log('close'), onAnswer: () => story.answer(), onHangUp: () => story.hangUp() }, line = SAMPLE.beats.find(b => b.id === 'lesson-1')! as Extract<Script['beats'][number], { t: 'drive' }>;
     const parts: Record<string, () => ComponentChildren> = {
       task: () => h(TaskScene, { view, name, onAct: x => story.act(x), onNext: () => story.next(), onSkipScene: () => story.skipScene() }), homes: () => h(Homes, {}), out: () => h(Out, {}),

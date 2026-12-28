@@ -1,5 +1,6 @@
 /** Any car of the street: which one is in reach, how it drives, and the change from one to the other. No renderer. */
 import { HEAVY } from '../../core/burn';
+import { bikeOf } from '../../core/bike';
 import { reach, REACH } from '../../core/door';
 import { MODELS } from '../../core/models';
 import { paintNo } from '../../core/paintNo';
@@ -10,7 +11,7 @@ import { MASS } from '../../core/wrecks';
 import type { Drive } from '../drive';
 
 /** Faster than this nobody gets a door open, m/s (12 km/h). */ export const SLOW = 12 / 3.6;
-/** Things on two wheels are not cars. */ const NOT: ReadonlySet<Kind> = new Set(['motorcycle', 'delivery', 'cyclist', 'trailer'] as Kind[]);
+/** Can it be taken? Bikes too, but not the small standing scooter. */ const not = (model: number) => { const m = MODELS[model]; return m.kind === 'trailer' || m.kind === 'cyclist' && !bikeOf(m.id); };
 /** How it looks: with the same numbers the street draws the same paint and the same livery. */
 export interface Look { model: number; tint?: number; u?: number; rgb?: string; dent?: number; id: number }
 export interface Target extends Body { model: number; agent: Agent | null; /** somebody sits in it */ driver: boolean }
@@ -23,14 +24,14 @@ const made = new Map<number, VehicleSpec>();
 export const lengthOf = (model: number) => MODELS[model].hinge ?? MODELS[model].len;
 /** Every vehicle drives by its own size and weight; what nobody publishes is a design choice. */
 export function specOf(model: number): VehicleSpec {
-  const M = MODELS[model]; if (SPECS[M.id]) return SPECS[M.id]; let s = made.get(model); if (s) return s; const like = SPECS[likeOf(model)], mass = Math.max(like.mass * .8, Math.min(MASS[M.kind] ?? 2000, 1150 * (lengthOf(model) - 2.5))) * (M.hinge ? 1.25 : 1), k = mass / like.mass, big = mass > 4500, len = lengthOf(model);
+  const M = MODELS[model]; const two = bikeOf(M.id); if (two) return SPECS[two]; if (SPECS[M.id]) return SPECS[M.id]; let s = made.get(model); if (s) return s; const like = SPECS[likeOf(model)], mass = Math.max(like.mass * .8, Math.min(MASS[M.kind] ?? 2000, 1150 * (lengthOf(model) - 2.5))) * (M.hinge ? 1.25 : 1), k = mass / like.mass, big = mass > 4500, len = lengthOf(model);
   s = { ...like, id: like.id, mass, length: len, width: M.wid, wheelbase: Math.min(len * .72, Math.max(like.wheelbase, len * .52)), track: M.wid * .84, spring: like.spring * k, damper: like.damper * k, strength: Math.min(3, like.strength * Math.sqrt(k)), cda: Math.max(like.cda, M.wid * M.h * .62), ...(big ? { powerKw: Math.round(mass * .034), torque: like.torque * k * 1.05, redline: 4200, maxSteer: .72, cgh: .95, grip: .86, brake: .78, front: .4, wheelR: .5, vmax: 100, drive: 'rwd' as const } : { vmax: Math.min(like.vmax, M.kind === 'police' ? 220 : 150), cgh: Math.min(.8, Math.max(like.cgh, M.h * .34)) }) };
   made.set(model, s); return s;
 }
 const body = (x: number, y: number, z: number, h: number, len: number, wid: number, v: number) => ({ x, y, z, h, len, wid, v });
 /** The nearest car whose door can be opened now, parked or on the road. Nobody in it is a child: the traffic has none at the wheel. */
 export function nearest(d: Drive, p: { x: number; y: number; z: number; h: number }, r = REACH): Target | null {
-  let best: Target | null = null, bd = r; const look = (b: Body, model: number, agent: Agent | null) => { if (model < 0 || !MODELS[model] || NOT.has(MODELS[model].kind) || Math.abs(b.z - p.z) > 2) return; const l = reach(p, b); if (l >= bd || agent && d.wrecks.cars.some(q => q.a === agent && q.hurt >= HEAVY)) return; const f = Math.abs(b.v) < SLOW || l < 2 && ahead(b, p); if (!f) return; bd = l; best = { ...b, model, agent, driver: !!agent && agent.id > 0 }; };
+  let best: Target | null = null, bd = r; const look = (b: Body, model: number, agent: Agent | null) => { if (model < 0 || !MODELS[model] || not(model) || Math.abs(b.z - p.z) > 2) return; const l = reach(p, b); if (l >= bd || agent && d.wrecks.cars.some(q => q.a === agent && q.hurt >= HEAVY)) return; const f = Math.abs(b.v) < SLOW || l < 2 && ahead(b, p); if (!f) return; bd = l; best = { ...b, model, agent, driver: !!agent && agent.id > 0 }; };
   for (const a of d.traffic.agents) if (!a.tow && Math.abs(a.x - p.x) + Math.abs(a.y - p.y) < 24) look(body(a.x, a.y, a.z, a.h, a.len, a.wid, a.v), a.model, a);
   for (const q of d.o.world.parked.cars(p.x, p.y, 12)) look(body(q.x, q.y, q.z, q.h, q.len, q.wid, 0), q.model, null); return best;
 }

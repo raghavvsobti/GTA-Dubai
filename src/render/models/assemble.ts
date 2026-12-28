@@ -12,6 +12,7 @@ export interface CarModel {
   lights: { head: THREE.Mesh[]; tail: THREE.Mesh[]; brake: THREE.Mesh[]; left: THREE.Mesh[]; right: THREE.Mesh[]; reverse: THREE.Mesh[] };
   wipers: THREE.Object3D[]; eye: THREE.Vector3; bonnetCam: THREE.Vector3; bumperCam: THREE.Vector3;
   dims: { length: number; width: number; height: number; wheelbase: number; track: number; wheelRadius: number };
+  /** two wheels, see render/bike/model.ts */ bike?: import('../bike/model').BikeParts;
 }
 
 const LAMPS = { head: [0xffffff, 0.9], tail: [0xff1408, 0.25], brake: [0xff1006, 0.05], left: [0xff8a10, 0.05], right: [0xff8a10, 0.05], reverse: [0xffffff, 0.05] } as const;

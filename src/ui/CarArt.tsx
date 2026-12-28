@@ -25,3 +25,9 @@ export function CarArt({ category, colour }: { category: CarSpec['category']; co
     {[f, b].map(x => <g key={x}><circle cx={x} cy={75 - s.r} r={s.r + 2.5} fill="#0b2a33" opacity=".85" /><circle cx={x} cy={75 - s.r} r={s.r} fill="#1b2529" /><circle cx={x} cy={75 - s.r} r={s.r * .62} fill="#c4ccc8" /><path d={`M${x - s.r * .55} ${75 - s.r}h${s.r * 1.1}M${x} ${75 - s.r * 1.55}v${s.r * 1.1}`} stroke="#5b6a6c" stroke-width="2" /></g>)}
   </svg>;
 }
+
+/** The side of a motorbike, front to the left, on the same grid. */
+export function BikeArt({ id, colour }: { id: string; colour: string }) {
+  const s = id === 'bike_scooter' ? { r: 13, a: 66, b: 148 } : { r: 17, a: 62, b: 156 }, y = 74 - s.r, body = id === 'bike_scooter' ? 'M74 22L84 20L92 54H112L120 38Q140 30 162 36L158 46Q142 56 124 60H84Z' : id === 'bike_tour' ? 'M66 24L78 10L82 24Q92 18 106 24L112 32H140V26H170V36L160 48H138L124 60H92L76 40Z' : 'M62 32L74 20L86 26Q98 18 110 28L132 32L166 20L158 34L132 42L120 60H88L72 46Z';
+  return <svg class="car-art" viewBox="0 0 220 80" aria-hidden="true"><ellipse cx="110" cy="75" rx="70" ry="3.5" fill="#0b2a33" opacity=".22" />{[s.a, s.b].map(x => <g key={x}><circle cx={x} cy={y} r={s.r} fill="#1b2529" /><circle cx={x} cy={y} r={s.r * .66} fill="#c4ccc8" /><circle cx={x} cy={y} r={s.r * .5} fill="#1b2529" opacity=".35" /></g>)}<path d={`M${s.a} ${y}L80 18M${s.b} ${y}L112 52`} stroke="#5b666b" stroke-width="4" /><path d={body} fill={colour} stroke="#0b2a33" stroke-opacity=".35" stroke-linejoin="round" /><path d="M108 30Q124 26 140 31L138 36H112Z" fill="#1b2529" /><path d="M80 17L90 13" stroke="#1b2529" stroke-width="3.5" stroke-linecap="round" /></svg>;
+}

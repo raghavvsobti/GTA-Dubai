@@ -4,6 +4,7 @@ import { useStore, useUi } from '../ctx';
 import { STATIONS } from '../../game/play/stations';
 import { usePlay } from '../play/use';
 import { PhoneRows } from '../hud/PhoneRows';
+import { fits } from '../../game/device';
 import { dict, languages, type Key } from '../i18n';
 import { Icon, SKY_ICON } from '../icons';
 import { Bar, Btn, Empty, Field, Points, Seg, Sheet, Slide, Step, Switch, Tabs } from '../parts';
@@ -66,11 +67,11 @@ function Drawn() {
   const { api, tr } = useUi(), d = useStore(api.drawn), size = (w: number, h: number) => `\u2066${w} × ${h}\u2069`; return <>{tr(d.w < d.cw ? 's_res_sharp' : 's_res_draws', { d: size(d.w, d.h), c: size(d.cw, d.ch) })}</>;
 }
 function Picture({ s, set }: P) {
-  const { tr, fmt } = useUi(), opts = useOptions(), pct = (n: number) => `${fmt.num(n * 100)}%`;
+  const { tr, fmt, device, hands } = useUi(), { large } = fits(device, hands), opts = useOptions(), pct = (n: number) => `${fmt.num(n * 100)}%`;
   return <>
     <Group>
       <Field label={tr('s_quality')} stack><Seg label={tr('s_quality')} value={s.quality} onPick={quality => set({ quality })} items={opts(['auto', 'low', 'medium', 'high', 'ultra'] as const, 'quality')} /></Field>
-      <Field label={tr('s_res')} hint={<Drawn />} stack><Seg label={tr('s_res')} value={s.resolution} onPick={resolution => set({ resolution })} items={opts(['auto', 1080, 1440, 2160, 'native'] as const, 'res')} /></Field>
+      <Field label={tr('s_res')} hint={<Drawn />} stack><Seg label={tr('s_res')} value={s.resolution} onPick={resolution => set({ resolution })} items={opts((['auto', 1080, 1440, 2160, 'native'] as const).filter(r => large || r !== 1440 && r !== 2160 || r === s.resolution), 'res')} /></Field>
       <Field label={tr('s_fps')}><Seg label={tr('s_fps')} value={s.fpsCap} onPick={fpsCap => set({ fpsCap })} items={opts([30, 60, 0] as const, 'fps')} /></Field>
     </Group>
     <Group title={tr('s_screen')}>
@@ -105,7 +106,7 @@ function Sound({ s, set }: P) {
 }
 
 function Controls({ s, set }: P) {
-  const { tr, fmt, toast } = useUi(), opts = useOptions(), [wait, setWait] = useState<Action | null>(null);
+  const { tr, fmt, toast, device, hands } = useUi(), opts = useOptions(), fit = fits(device, hands), [wait, setWait] = useState<Action | null>(null);
   useEffect(() => {
     if (!wait) return;
     const take = (e: KeyboardEvent) => {
@@ -118,15 +119,16 @@ function Controls({ s, set }: P) {
   }, [wait, s.keys]);
   return <>
     <Group>
-    <Field label={tr('s_input')} stack><Seg label={tr('s_input')} value={s.input} onPick={input => set({ input })} items={opts(['auto', 'touch', 'keyboard', 'gamepad', 'wheel'] as const, 'input')} /></Field>
+    {fit.inputs.length > 2 && <Field label={tr('s_input')} stack><Seg label={tr('s_input')} value={fit.inputs.includes(s.input) ? s.input : 'auto'} onPick={input => set({ input })} items={opts(fit.inputs, 'input')} /></Field>}
+    {fit.touch && <PhoneRows s={s} set={set} />}
     <Slide label={tr('s_sens')} value={s.steerSensitivity} min={.3} max={2} step={.05} show={`${fmt.num(s.steerSensitivity * 100)}%`} onPick={steerSensitivity => set({ steerSensitivity })} />
-    <Slide label={tr('s_dead')} value={s.steerDeadzone} min={0} max={.3} step={.01} show={`${fmt.num(s.steerDeadzone * 100)}%`} onPick={steerDeadzone => set({ steerDeadzone })} />
-    <PhoneRows s={s} set={set} />
-    <Slide label={tr('s_scale')} value={s.touchScale} min={.8} max={1.4} step={.05} show={`${fmt.num(s.touchScale * 100)}%`} onPick={touchScale => set({ touchScale })} />
-    <Switch label={tr('s_swap')} value={s.touchSwap} onPick={touchSwap => set({ touchSwap })} />
+    {fit.pad && <Slide label={tr('s_dead')} value={s.steerDeadzone} min={0} max={.3} step={.01} show={`${fmt.num(s.steerDeadzone * 100)}%`} onPick={steerDeadzone => set({ steerDeadzone })} />}
+    {fit.touch && <><Slide label={tr('s_scale')} value={s.touchScale} min={.8} max={1.4} step={.05} show={`${fmt.num(s.touchScale * 100)}%`} onPick={touchScale => set({ touchScale })} />
+    <Switch label={tr('s_swap')} value={s.touchSwap} onPick={touchSwap => set({ touchSwap })} /></>}
     </Group>
-    <Group title={tr('s_keys')}><p class="hint">{tr('s_keys_d')}</p><p class="hint">{tr('s_pad_gear')}</p>
-    <ul class="keys">{ACTIONS.map(a => <li key={a}><button aria-pressed={wait === a} onClick={() => setWait(wait === a ? null : a)}><span>{tr(a === 'handbrake' ? 'act_space' : `act_${a}`)}</span>{wait === a ? <em>{tr('press_key')}</em> : <span class="caps" dir="ltr">{s.keys[a].map(k => <kbd key={k}>{keyName(k)}</kbd>)}</span>}</button></li>)}</ul></Group>
+    {fit.pad && <Group title={tr('input_gamepad')}><p class="hint">{tr('s_pad_gear')}</p></Group>}
+    {fit.keys && <Group title={tr('s_keys')}><p class="hint">{tr('s_keys_d')}</p>
+    <ul class="keys">{ACTIONS.map(a => <li key={a}><button aria-pressed={wait === a} onClick={() => setWait(wait === a ? null : a)}><span>{tr(a === 'handbrake' ? 'act_space' : `act_${a}`)}</span>{wait === a ? <em>{tr('press_key')}</em> : <span class="caps" dir="ltr">{s.keys[a].map(k => <kbd key={k}>{keyName(k)}</kbd>)}</span>}</button></li>)}</ul></Group>}
   </>;
 }
 

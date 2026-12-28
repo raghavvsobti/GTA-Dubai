@@ -9,7 +9,7 @@
 
 
 /* The weather choice of the Explore screen. */
-.sky { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.25rem, 1fr)); gap: .5rem; } .dd .sky button { min-height: 4.5rem; padding: .5rem .125rem; display: grid; justify-items: center; align-content: center; gap: .25rem; border-radius: var(--r); background: var(--surface); font-size: .875rem; line-height: 1.2; text-align: center; } .dd .sky button:hover { background: var(--haze-deep); } .dd .sky button[aria-checked='true'] { background: var(--paint); color: var(--tar); font-weight: 600; } @media (max-width: 480px) { .dd .sky button { font-size: .8125rem; } }
+.sky { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.25rem, 1fr)); gap: .5rem; } .dd .sky button { min-height: 4.5rem; padding: .5rem .125rem; display: grid; justify-items: center; align-content: center; gap: .25rem; border-radius: var(--r); background: var(--surface); font-size: .875rem; line-height: 1.2; text-align: center; } .dd .sky button:hover { background: var(--haze-deep); } .dd .sky button[aria-checked='true'] { background: var(--paint); color: var(--tar); font-weight: 600; } @media (max-width: 480px) { .dd .sky button { font-size: max(.8125rem, 12px); } }
 
 .results .brief-title { flex: 1; } .results .sheet-sign h1 { font-size: 1.5rem; }
 

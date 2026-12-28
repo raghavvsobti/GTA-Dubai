@@ -12,7 +12,7 @@ function parts(id: string): [string, THREE.Matrix4][] {
 export class RoofToy {
   private on = ''; private group: THREE.Group | null = null; private mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .65, side: THREE.DoubleSide });
   update(rig: CarRig, id: string | undefined) {
-    const k = id && rig.model ? `${id}|${rig.model.dims.height}` : ''; if (k === this.on) return; this.on = k; if (this.group) { this.group.removeFromParent(); this.group.traverse(o => (o as THREE.Mesh).geometry?.dispose()); this.group = null; } if (!k) return;
+    const k = id && rig.model && !rig.model.bike ? `${id}|${rig.model.dims.height}` : ''; if (k === this.on) return; this.on = k; if (this.group) { this.group.removeFromParent(); this.group.traverse(o => (o as THREE.Mesh).geometry?.dispose()); this.group = null; } if (!k) return;
     const g = this.group = new THREE.Group(); for (const [name, m] of parts(id!)) { const o = new THREE.Mesh(KIT[name]().geo(), this.mat); o.applyMatrix4(m); o.castShadow = true; g.add(o); } g.position.set(-.15, rig.model!.dims.height - .015, 0); rig.holder.add(g);
   }
 }

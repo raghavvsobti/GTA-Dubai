@@ -22,7 +22,7 @@ export const recentre = () => tilt.recentre();
 export const retry = () => { state.patch({ dead: false }); tilt.recentre(); };
 
 export function useMotion(): { layout: Steering; offer: boolean; allow: () => void; listen: boolean } {
-  const { api, settings, lang, toast } = useUi(), s = useStore(state), m = events(), ask = !!m?.requestPermission && apple(), coarse = matchMedia('(pointer: coarse)').matches;
+  const { api, settings, lang, toast, device } = useUi(), s = useStore(state), m = events(), ask = !!m?.requestPermission && apple(), coarse = device.finger;
   // A new drive takes its neutral from the hold at its start. A pause keeps it.
   useEffect(() => { if (watching) return; watching = true; api.screen.subscribe(v => { if (v !== 'driving' && v !== 'paused' && v !== 'settings' && v !== 'map') tilt.recentre(); }); }, []);
   const layout = steering({ layout: settings.touchLayout, auto: settings.touchAuto, forced: settings.input === 'tilt', motion: !!m, ask: ask && !s.granted, coarse, dead: s.dead });
@@ -58,6 +58,6 @@ export function TiltOffer({ allow }: { allow: () => void }) {
 
 /** In the pause menu, while the phone steers. */
 export function CentreRow() {
-  const { api, lang } = useUi(), { layout } = useMotion(); if (layout !== 'tilt' || !matchMedia('(pointer: coarse)').matches) return null;
+  const { api, lang, device, hands } = useUi(), { layout } = useMotion(); if (layout !== 'tilt' || !device.finger || hands !== 'touch') return null;
   return <button type="button" class="pause-row" onClick={() => { recentre(); api.resume(); }}><Icon n="phone" size={24} /><b>{word('centre', lang)}</b></button>;
 }

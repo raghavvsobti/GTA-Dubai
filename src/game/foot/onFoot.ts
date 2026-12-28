@@ -65,8 +65,13 @@ export class OnFoot implements FootApi {
   getOut(): boolean {
     const d = this.h.drive(); if (!d || this.on || !this.h.may()) return false; if (!this.can(d)) { this.say('moving', 3); return false; }
     const c = this.own(d), w = this.h.scene().world, p = this.person?.w === w ? this.person : this.person = new Person(w), q = exitAt(p, c, this.cars(d, c.x, c.y, 90)); if (typeof q === 'string') { this.say(q, 5); return false; }
-    this.begin(d, q.x, q.y, q.z, q.h, d.car.heading); if (!this.helped && !this.h.rough?.()) { this.helped = true; const k = this.h.input().kind, L = this.h.lang(); this.h.note(k === 'touch' || k === 'tilt' || k === 'keyboard' && globalThis.matchMedia?.('(pointer: coarse)').matches ? footText('help_touch', L) : k === 'gamepad' ? footText('help_pad', L) : footText('help_keys', L, { m: (['throttle', 'left', 'brake', 'right'] as const).map(a => this.h.key(a)).join(' '), r: this.h.key('run').replace(/Left$|Right$/, ''), j: this.h.key('handbrake'), d: this.h.key('door') }), 9); }
+    this.begin(d, q.x, q.y, q.z, q.h, d.car.heading); if (!this.helped && !this.h.rough?.()) { this.helped = true; const k = this.h.input().hands, L = this.h.lang(); this.h.note(k === 'touch' ? footText('help_touch', L) : k === 'pad' ? footText('help_pad', L) : footText('help_keys', L, { m: (['throttle', 'left', 'brake', 'right'] as const).map(a => this.h.key(a)).join(' '), r: this.h.key('run').replace(/Left$|Right$/, ''), j: this.h.key('handbrake'), d: this.h.key('door') }), 9); }
     return true;
+  }
+  /** A blast. in = you sat in the car: you lie beside it, wherever there is room. away = the way it pushes. */
+  blast(away: number): boolean {
+    if (this.on) { const p = this.person!; if (this.pend) return true; this.leave(); this.down.throw(p, away); return true; } const d = this.h.drive(); if (!d || !this.h.may()) return false; const c = d.car, w = this.h.scene().world, p = this.person?.w === w ? this.person : this.person = new Person(w), all = this.cars(d, c.x, c.y, 60), me = this.own(d);
+    for (const r of [4, 5.5, 7.5, 10]) for (let i = 0; i < 12; i++) { const a = away + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 6, x = c.x + Math.cos(a) * r, y = c.y + Math.sin(a) * r, z = w.surface(x, y, c.z).z; if (Math.abs(z - c.z) > 1.5 || p.solid(x, y, z + .1, .35) || [...all, me].some(b => { const X = x - b.x, Y = y - b.y, C = Math.cos(b.h), S = Math.sin(b.h); return Math.abs(X * C + Y * S) < b.len / 2 + .4 && Math.abs(Y * C - X * S) < b.wid / 2 + .4; })) continue; this.wantT = 0; this.begin(d, x, y, z, a + Math.PI, c.heading); this.down.throw(p, a); return true; } return false;
   }
   /** The person stands here now, the car waits. */
   private begin(d: Drive, x: number, y: number, z: number, h: number, yaw: number) {

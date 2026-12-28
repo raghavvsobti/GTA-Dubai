@@ -4,6 +4,7 @@ import type { Body, Person } from '../../core/person';
 
 export class Down {
   /** seconds since the knock, -1 = on the feet */ t = -1; private h = 0;
+  /** Thrown over by a blast, away = the way it pushes. */ throw(p: Person, away: number) { if (this.t >= 0) return; this.t = 0; this.h = away; p.v = 0; p.leap.stop(); }
   /** Looks for a car that reaches the person and moves the fall on. True while the person has no control. */
   step(p: Person, dt: number, bodies: readonly Body[]): boolean {
     if (this.t < 0) {
