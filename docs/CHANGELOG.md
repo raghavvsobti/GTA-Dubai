@@ -5,6 +5,7 @@
 **Smoother**
 
 - Other cars follow the lane as one unbroken line. Before, a car beside the middle line jumped by up to 0.4 m at every corner of a bend.
+- The driver display no longer stops the picture for a moment once a second while you look at the car from behind.
 - When the quality changes at rest, the last picture stays until the new one is ready.
 - When a piece of the map comes late, a plain road with paint, barriers and gantries stands there first. The car drives on.
 

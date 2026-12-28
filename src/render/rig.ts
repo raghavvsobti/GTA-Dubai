@@ -8,7 +8,7 @@ import { inHouse } from '../core/passages';
 import type { Vehicle } from '../core/vehicle';
 import type { Drive } from '../game/drive';
 import type { CarModel } from './models/assemble';
-import { PACE, type ScreenDraw } from './models/textures';
+import { displayPace, type ScreenDraw } from './models/textures';
 import type { Scene3 } from './scene';
 import { stageFit, type Box, type Free } from './stageFit';
 import { CHASE, liftFor } from './driveFit';
@@ -59,7 +59,7 @@ void main(){float k=underBody(p,uSize.zw);for(int i=0;i<4;i++)k*=underTyre(p,uWh
 
 /** The player's car, its lamps, wheels and mirrors. */
 export class CarRig {
-  model: CarModel | null = null; id = ''; colour = ''; private spin = 0; private wipe = 0; private spot = new THREE.SpotLight(0xfff0d8, 0, 130, .62, .55, 1.1); private mir: THREE.WebGLRenderTarget[] = []; private mcam = new THREE.PerspectiveCamera(24, 2.6, .3, 900); private turn = 0; private mats: THREE.Material[] = []; readonly holder = new THREE.Group(); private under = new THREE.Mesh(UNDER, underMat());
+  private due = displayPace(); model: CarModel | null = null; id = ''; colour = ''; private spin = 0; private wipe = 0; private spot = new THREE.SpotLight(0xfff0d8, 0, 130, .62, .55, 1.1); private mir: THREE.WebGLRenderTarget[] = []; private mcam = new THREE.PerspectiveCamera(24, 2.6, .3, 900); private turn = 0; private mats: THREE.Material[] = []; readonly holder = new THREE.Group(); private under = new THREE.Mesh(UNDER, underMat());
   constructor(private s: Scene3) { this.holder.rotation.order = 'YZX'; s.scene.add(this.holder); this.spot.castShadow = false; this.under.position.y = .06; /* the road is drawn up to 3 cm above the height of the wheels */ this.under.frustumCulled = false; this.under.name = 'under'; this.holder.add(this.under); this.holder.visible = false; this.beam.rotation.order = 'YZX'; this.beam.name = 'headlights'; this.beam.add(this.spot, this.spot.target); s.scene.add(this.beam); s.onRebase.push((dx, dy) => { /* the car moves along with the origin of the scene, or it is gone for one picture */ this.holder.position.x -= dx; this.holder.position.z += dy; this.aim(); }); }
   /** The head lamps go where the car goes, but they are not part of it: mirrors, the rear camera and the reflection leave out the car, and with a light less in the scene
    *  three.js needs another program for every material: 38 of them in one picture when somebody took the first reverse gear. Without the car the lamps are dark. */
@@ -85,9 +85,9 @@ export class CarRig {
     plateLight(m.root.getObjectByName('plates'), L !== 'off'); on('head', L === 'high' ? 9 : L === 'low' ? 5 : .4); on('tail', L === 'off' ? 0 : 3.6); on('brake', d && d.last.brake > .03 ? 13 : 0); on('left', blink && (i === 'left' || i === 'hazard') ? 6 : 0); on('right', blink && (i === 'right' || i === 'hazard') ? 6 : 0); on('reverse', d && d.car.gear < 0 ? 4 : 0);
     { const q = this.spot, x = m.dims.length / 2 - .1; q.color.setHex(0xffdcae); this.power = L === 'off' ? 0 : 16 * beam; q.angle = 2; q.penumbra = L === 'high' ? 1 : 0; q.decay = this.s.tier.name === 'low' ? 0 : m.dims.width / 2 - .28; q.position.set(x, .68, 0); q.target.position.set(x + 40, .68 - .0125 * 40, 0); /* the shape is BEAM, above */ this.aim(); }
     this.wipe += dt * (d?.wipers ? 4.4 : 0); const a = d?.wipers ? (1 - Math.cos(this.wipe)) / 2 * 1.45 : Math.max(0, -m.wipers[0].rotation.y - dt * 3); for (const w of m.wipers) w.rotation.y = -a; /* the mount's x points down to the bonnet, so up the glass is minus */
-    const red = d?.car.spec.redline ?? 6400, full = red > 8000 ? 16000 : 8000; if (d) this.screens?.set(Math.round(Math.abs(d.car.kmh)), d.car.rpm / full, d.car.gear < 0 ? 'R' : d.car.park ? 'P' : d.car.gear === 0 ? 'N' : d.car.manual ? String(d.car.gear) : 'D', undefined, d.traffic ? { clock: hhmm(d.traffic.clock.hour), belt: !d.belt, handbrake: !!d.last.handbrake, left: blink && (i === 'left' || i === 'hazard'), right: blink && (i === 'right' || i === 'hazard'), lights: L, braking: d.last.brake > .03, full, red } : undefined, this.seat ? PACE.seat : PACE.outside);
+    const red = d?.car.spec.redline ?? 6400, full = red > 8000 ? 16000 : 8000; if (d) this.screens?.set(Math.round(Math.abs(d.car.kmh)), d.car.rpm / full, d.car.gear < 0 ? 'R' : d.car.park ? 'P' : d.car.gear === 0 ? 'N' : d.car.manual ? String(d.car.gear) : 'D', undefined, d.traffic ? { clock: hhmm(d.traffic.clock.hour), belt: !d.belt, handbrake: !!d.last.handbrake, left: blink && (i === 'left' || i === 'hazard'), right: blink && (i === 'right' || i === 'hazard'), lights: L, braking: d.last.brake > .03, full, red } : undefined, this.due(this.seat, d.car.kmh));
   }
-  /** The camera is in the car. */ seat = false;
+  /** Somebody can read the display: the camera is in the car or goes round it. */ seat = false;
   /** Both screens of the dashboard. */
   get screens() { return (this.model?.interior.userData.screens ?? null) as ScreenDraw | null; }
   private glass = new Windscreen();
