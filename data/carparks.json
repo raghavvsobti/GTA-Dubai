@@ -1,0 +1,14 @@
+{
+ "note": "Car parks to drive into, see src/core/garage.ts. x and y lie on the last road that a route can reach, where the entrance lane begins: a lane that ends in a house is no part of the route network. rename: the entry of the same car park from OpenStreetMap, which moves to the entrance and stays for people who search its spelling.",
+ "carparks": [
+  {
+   "name": "Dubai Mall, Zabeel Parking",
+   "ar": "دبي مول، مواقف زعبيل",
+   "hi": "दुबई मॉल, ज़ाबील पार्किंग",
+   "x": -1571,
+   "y": -5045,
+   "rename": "Dubai Mall Zaabeel Parking Garage",
+   "src": "OpenStreetMap way 727330756, node 10060736552, road 812626887"
+  }
+ ]
+}

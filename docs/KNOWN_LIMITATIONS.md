@@ -12,6 +12,8 @@
 - Building heights without a map value are estimated. Roof shapes and facades are plausible, not real.
 - Recent road changes appear only after someone maps them in OpenStreetMap. The roads opened in 2025 and 2026 are checked one by one in `docs/NEW_ROADS.md`. The side bridges and loops at Al Qudra Road and Sheikh Zayed bin Hamdan Street (November 2026) are missing.
 - Signal timing is simulated.
+- Dubai Mall, Zabeel Parking: the outline, the street doors, the bridge into the upper floor, the main aisles and the place of the lifts follow OpenStreetMap. Three open floors, the ramps between them, bays, columns, letters, signs and the parked cars are ours. The height limit of 2.3 m is the mapped one of the Cinema and Grand car parks beside it. Nothing stops a van or a bus that is higher. The open part ends 178 m from the entrance, the real one goes on to 339 m. The second bridge, to a higher floor, ends at a closed wall. The building is drawn 16 m high, an estimate from its bridges.
+- The car parks Grand, Cinema and Fashion of the Dubai Mall cannot be entered yet.
 
 ## Graphics
 
