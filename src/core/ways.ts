@@ -53,6 +53,7 @@ export class Ways {
   corner(e: Edge, d: Dir, lat: number, s: Step, l: number, r: Corner = { out: 0, into: 0, lat: 0 }): Corner {
     const E = this.tip(e, d), S = this.tip(s.edge, s.dir), nl = laneCentre(s.edge, s.dir, l), t = angle(S[7] - E[3]), c = S[5], k = S[6], dx = E[0] - E[2] * lat - S[4], dy = E[1] + E[8] * lat - S[9], on = dx * c + dy * k, side = dx * k - dy * c, m = Math.sin(t), far = s.edge.len * .45;
     if (Math.abs(s.turn) >= .5 && Math.abs(t) > .4 && Math.abs(t) < 2.7) { const out = (nl - side) / m, into = on + out * Math.cos(t); if (Math.abs(out) < 16 && Math.abs(into) < 16) { r.out = Math.max(-e.len * .45, out); r.into = Math.min(far, into); r.lat = nl; return r; } }
+    /* back at a dead end: a half circle before the end, see axle */ if (s.edge === e && s.dir === -d) { r.out = 0; r.into = Math.min(Math.PI * Math.max(.5, (lat + nl) / 2), e.len * .45); r.lat = nl; return r; }
     if (Math.abs(s.turn) > 2.6) { r.out = r.into = 0; r.lat = nl; return r; }
     r.out = 0; r.into = Math.max(-8, Math.min(far, on)); r.lat = Math.abs(side) < s.edge.hw + 14 ? side : nl; return r;
   }
@@ -60,7 +61,7 @@ export class Ways {
   private tip(e: Edge, d: Dir): number[] { const k = key(e, d); let t = this.tp.get(k); if (!t) { const p = this.pose(e, d, e.len, 0), q = this.pose(e, d, 0, 0); this.tp.set(k, t = [p.x, p.y, -Math.sin(p.h), p.h, q.x, Math.cos(q.h), Math.sin(q.h), q.h, -Math.cos(p.h), q.y]); } return t; }
   /** The front axle, which may already be on the next road. */
   axle(e: Edge, d: Dir, l: number, s: number, lat: number, hops: Step[], i = 0, p?: Pose): Pose {
-    for (let n = hops[i]; n && s > e.len - 16; n = hops[++i]) { const nl = this.hop(e, d, l, n), c = this.corner(e, d, lat, n, nl, C); if (s < e.len + c.out) break; s += c.into - e.len - c.out; e = n.edge; d = n.dir; l = nl; lat = c.lat; } return this.pose(e, d, s, lat, p);
+    for (let n = hops[i]; n && s > e.len - 16; n = hops[++i]) { const nl = this.hop(e, d, l, n), c = this.corner(e, d, lat, n, nl, C); if (s < e.len + c.out) { if (n.edge === e && n.dir === -d && s > e.len - c.into) { const f = (s - e.len + c.into) / c.into * Math.PI, R = (lat + c.lat) / 2, q = this.pose(e, d, e.len - c.into + R * Math.sin(f), lat - R + R * Math.cos(f), p); q.h += f; return q; } break; } s += c.into - e.len - c.out; e = n.edge; d = n.dir; l = nl; lat = c.lat; } return this.pose(e, d, s, lat, p);
   }
   signal(e: Edge, d: Dir) { return this.sg.get(key(e, d)); }
   /** The light of the junction at the end of this road, or the one of a crossing far before it, where cars only stop at the line. */

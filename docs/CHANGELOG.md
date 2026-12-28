@@ -21,6 +21,8 @@
 - Sun beams stand in the air between towers, on High and Ultra.
 - The Museum of the Future and Sheikh Zayed Road are built anew from photos.
 - The arrows at an exit begin where the wedge is wide enough.
+- The low wall beside Sheikh Zayed Road ends where a ramp joins.
+- A car that turns back at a dead end drives a half circle.
 
 **Story and missions**
 

@@ -207,7 +207,7 @@ def museum(m, L):
         m.add((ring_(-18, -46, 11, 6.5, .08), [tuple(range(36))]), st(0x12181c, .05, .1), solid=False)
     if L == 0:  # shrubs that break the outline of the hill
         r = np.random.default_rng(5); B = lathe([(.02, -.5), (.75, -.25), (1, .25), (.7, .75), (.02, 1)], 6, (0, 0), False, False)
-        for _ in range(150):
+        for _ in range(138):
             i = int(r.integers(n)); k = float(r.choice(steps[3:8])) + float(r.uniform(-.03, .03)); x, y = P[i]; cx = min(max(x, -60), 52); cy = mid(cx); px, py = x + (cx - x) * k, y + (cy - y) * k; j = min(range(len(steps)), key=lambda t: abs(steps[t] - k)); z = R[j][i][2]; h = float(r.uniform(.5, 1.15))
             if np.linalg.norm(G[:, :, :2] - np.array([px, py]), axis=2).min() < 2 and z > 13: continue
             m.add(([(px + a * h * 1.3, py + b * h * 1.3, z + c * h - .1) for a, b, c in B[0]], B[1]), st([0x5d7340, 0x6d7f45, 0x4b6236, 0x7b8a55][int(r.integers(4))], .95), angle=80, solid=False)

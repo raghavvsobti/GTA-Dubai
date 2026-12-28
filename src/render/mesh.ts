@@ -299,14 +299,17 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
     for (let i = 0; i < st.length - 1; i++) {
       const a = st[i], b = st[i + 1], g = edging(part.dir, kmOf(e, part, (a.s + b.s) / 2)); if (!g || g.kind !== 'kerb' || Math.max(Math.abs(a.o), Math.abs(b.o)) > .3) continue;
       const at = (q: Station, d: number) => { const L = (e.hw + grown(e, q.s) + d) * q.k; return [q.x + q.ty * L, q.y - q.tx * L]; }, [x0, y0] = at(a, .02), [x1, y1] = at(b, .02), m = (p: number, q: number, u: number) => p + (q - p) * u;
-      for (const [u0, u1] of pieces(e, x0, y0, x1, y1, a.ty, -a.tx, a.o, b.o)) {
+      for (let [u0, u1] of pieces(e, x0, y0, x1, y1, a.ty, -a.tx, a.o, b.o)) {
         // The row runs against the traffic, so that its face looks at the lanes.
         face(m(x1, x0, 1 - u1), m(y1, y0, 1 - u1), m(x1, x0, 1 - u0), m(y1, y0, 1 - u0), KERB, g.paint ? .2 : .4);
         const flat = (d0: number, d1: number, kind: number, z: number) => { const v = walk.count; for (const [u, d] of [[u0, d0], [u1, d0], [u1, d1], [u0, d1]]) { const [ax, ay] = at(a, d), [bx, by] = at(b, d), x = m(ax, bx, u), y = m(ay, by, u); walk.v(x, H.at(x, y) + z, -y, 0, 1, 0, { aKind: [kind] }); } walk.quad(v + 3, v + 2, v + 1, v); };
         const up = (d: number, hi: (km: number) => number, kind: number, sx: 1 | -1) => { const v = wall.count, q = [u0, u1].map(u => { const [ax, ay] = at(a, d), [bx, by] = at(b, d), s = m(a.s, b.s, u); return { x: m(ax, bx, u), y: m(ay, by, u), s, h: hi(kmOf(e, part, s)) }; }); for (const [p, top] of [[q[0], 0], [q[1], 0], [q[1], 1], [q[0], 1]] as const) wall.v(p.x, H.at(p.x, p.y) + (top ? p.h : -.3), -p.y, a.ty * sx, 0, a.tx * sx, { aWall: [kind, p.s, top ? p.h : 0] }); if (sx > 0) wall.quad(v, v + 1, v + 2, v + 3); else wall.quad(v + 1, v, v + 3, v + 2); };
         const lid = (d0: number, d1: number, hi: (km: number) => number, kind: number) => { const v = wall.count; for (const [u, d] of [[u0, d0], [u1, d0], [u1, d1], [u0, d1]]) { const [ax, ay] = at(a, d), [bx, by] = at(b, d), x = m(ax, bx, u), y = m(ay, by, u), s = m(a.s, b.s, u); wall.v(x, H.at(x, y) + hi(kmOf(e, part, s)), -y, 0, 1, 0, { aWall: [kind, s, 0] }); } wall.quad(v + 3, v + 2, v + 1, v); };
         const tall = (km: number) => highAt(g, km), low = () => .95, km = kmOf(e, part, (a.s + b.s) / 2), high = highAt(g, km) > .5; if (g.brick) flat(.15, .15 + g.brick, .3, KERB + .01);
+        /* the wall stands further out than the kerb: it ends where a ramp has its lane there */ const off = high ? BACK : g.wall; if (!off) continue; const [k0, k1] = [u0, u1], [c0, d0] = at(a, off - .2), [c1, d1] = at(b, off - .2);
+        for (const [w0, w1] of pieces(e, c0, d0, c1, d1, a.ty, -a.tx, a.o, b.o)) { u0 = Math.max(k0, w0); u1 = Math.min(k1, w1); if (u1 - u0 < .01) continue;
         if (high) { up(BACK, tall, 5.2, -1); up(BACK + .4, tall, 5.2, 1); lid(BACK - .06, BACK + .46, tall, 4.2); } else if (g.wall) { up(g.wall, low, 4, -1); up(g.wall + .3, low, 4, 1); lid(g.wall, g.wall + .3, low, 4); }
+        }
       }
     }
   }
