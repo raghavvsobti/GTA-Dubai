@@ -24,10 +24,10 @@ export interface Street { /** the list itself: people who are gone leave it */ p
 const angle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), clampTurn = (d: number, m: number) => d > m ? m : d < -m ? -m : d;
 
 export class Brawl {
-  readonly fists = new Fists(); readonly health = new Health(); readonly cases: Case[] = []; readonly notes: Notes[] = []; readonly events: BrawlEvent[] = [];
+  readonly fists = new Fists(); readonly cases: Case[] = []; readonly notes: Notes[] = []; readonly events: BrawlEvent[] = [];
   /** a step towards the one who is meant, for the feet; 0 = none */ readonly lunge = { x: 0, y: 0 }; /** the one who is meant */ aim: Body | null = null; /** how hard you were hit just now, 1 to 0 */ shaken = 0;
   private dolls = Array.from({ length: ROWS }, () => ({ doll: new Ragdoll(), by: null as Case | null })); private seeds = new WeakMap<object, number>(); private id = 0; private where = { x: 0, y: 0, t: 9 }; private watchT = 0;
-  constructor(readonly s: Street) {}
+  /** health is that of the player in every mode */ constructor(readonly s: Street, readonly health = new Health()) {}
 
   private seed(q: object) { let n = this.seeds.get(q); if (n === undefined) this.seeds.set(q, n = Math.floor(this.s.rnd() * 2 ** 31)); return n; }
   of(q: Body): Case | undefined { for (const c of this.cases) if (c.q === q) return c; return undefined; }
@@ -150,7 +150,7 @@ export class Brawl {
     const a = Math.atan2(me.y - q.y, me.x - q.x); if (c.cop && far > 1.9) { this.free(c); if (far > 3) this.cases.splice(this.cases.indexOf(c), 1); return; }
     if (far > 1.12 && c.swing < 0) { if (c.cop && c.cop.dazed > 0) return; if (!c.cop) { if (far > 1.6) this.free(c); this.walk(c, dt, a, far > 3 ? COME * 1.5 : Math.min(COME, .6 + (far - 1) * 3)); } if (far > 1.6) return; }
     const D = this.bones(c); q.h = angle(q.h + clampTurn(angle(a - q.h), 7 * dt)); q.base = q.z; if (!c.cop) q.v = 0; if (c.swing < 0) { if ((c.next -= dt) <= 0 && far < 1.35) { c.swing = 0; c.landed = false; } }
-    else { c.swing += dt; if (!c.landed && c.swing > .3) { c.landed = true; if (far < 1.45 && !this.s.peace(me.x, me.y)) { const g = this.fists.guard && Math.cos(Math.atan2(q.y - me.y, q.x - me.x) - me.h) > .3; this.events.push({ t: 'blow', x: me.x, y: me.y, z: me.z + 1.35, hard: !g, mine: false }); this.shaken = g ? .3 : 1; if (this.health.hit(c.cop ? TAKES.officer : TAKES.fist, g)) { this.events.push({ t: 'zero' }); this.fists.stop(); } } } if (c.swing > .62) { c.swing = -1; c.next = .7 + this.s.rnd() * .9; } }
+    else { c.swing += dt; if (!c.landed && c.swing > .3) { c.landed = true; if (far < 1.45 && !this.s.peace(me.x, me.y)) { const g = this.fists.guard && Math.cos(Math.atan2(q.y - me.y, q.x - me.x) - me.h) > .3; this.events.push({ t: 'blow', x: me.x, y: me.y, z: me.z + 1.35, hard: !g, mine: false }); this.shaken = g ? .3 : 1; if (this.health.hit(c.cop ? TAKES.officer : TAKES.fist, g, Math.atan2(q.y - me.y, q.x - me.x))) { this.events.push({ t: 'zero' }); this.fists.stop(); } } } if (c.swing > .62) { c.swing = -1; c.next = .7 + this.s.rnd() * .9; } }
     D?.towards(q.x, q.y, q.z, q.h, c.swing < 0 ? GUARD : c.swing < .17 ? WIND : c.swing < .4 ? STRIKE : GUARD, Math.min(1, dt * (c.swing < 0 ? 9 : 17)));
   }
   /** Everything that runs ends: you wake up somewhere else. */

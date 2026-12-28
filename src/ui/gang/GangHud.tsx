@@ -1,4 +1,4 @@
-/** Gangster mode on the drive screen: a ring for your health and the cash beside the small map, what comes in, what can be bought here, and the dark when you are out. */
+/** Gangster mode on the drive screen: the cash beside the small map, what comes in, what can be bought here, and the dark when you are out. */
 import '../css/gang.css';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { ARMS, isThrown, type ArmId } from '../../game/gang/arms';
@@ -13,8 +13,8 @@ export function useGang<T extends string | number | boolean>(pick: (v: GangView)
 const R = 17, ROUND = 2 * Math.PI * R;
 /** Beside the small map. */
 export function GangBar() {
-  const { lang, fmt } = useUi(), on = useGang(v => v.on), hp = useGang(v => Math.round(v.health)), cash = useGang(v => v.cash), guard = useGang(v => v.guard), run = useGang(v => v.run); if (!on) return null;
-  return <div class="gang-bar"><svg class={`gang-ring ${hp < 35 ? 'gang-low' : ''} ${guard ? 'gang-guard' : ''}`} viewBox="0 0 44 44" role="img" aria-label={`${gw('health', lang)} ${fmt.num(hp)}`}><circle class="gang-back" cx="22" cy="22" r={R} /><circle class="gang-hp" cx="22" cy="22" r={R} stroke-dasharray={`${ROUND * hp / 100} ${ROUND}`} transform="rotate(-90 22 22)" /><path d="M14 23.5v-6a2 2 0 0 1 4 0v-1.2a2 2 0 0 1 4 0v1.2a2 2 0 0 1 4 0v1.6a2 2 0 0 1 4 0V25c0 4-3 6.5-7.5 6.5S14 29 14 25z" /></svg>
+  const { lang, fmt } = useUi(), on = useGang(v => v.on), cash = useGang(v => v.cash), run = useGang(v => v.run); if (!on) return null;
+  return <div class="gang-bar">
     <Rounds /><b class="gang-cash" dir={run ? 'ltr' : undefined}>{run || gw('aed', lang, { n: fmt.num(cash) })}</b></div>;
 }
 /** What is loaded and what is beside it. */

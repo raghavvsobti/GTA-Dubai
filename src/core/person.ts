@@ -12,7 +12,7 @@ export const FOOT = {
 /** x, y = where to, in the axes of the map; the length is how far the stick is pushed, 0 to 1. */
 export interface Wish { x: number; y: number; run: boolean }
 /** A car or another box that may move. v along its heading. */
-export interface Body { x: number; y: number; z: number; h: number; len: number; wid: number; v: number }
+export interface Body { x: number; y: number; z: number; h: number; len: number; wid: number; v: number; /** weight in kg and what it is, for cars of the street */ kg?: number; kind?: string; /** the car of the street itself */ of?: { v: number; crashed: number; braking: boolean } }
 export interface Round { x: number; y: number; z: number }
 const PIECE = .07, angle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), LOOK = .34;
 
