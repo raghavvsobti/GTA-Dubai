@@ -2,10 +2,12 @@ import type { RoadGraph } from '../../core/graph';
 import type { Hud } from '../../game/api';
 import { footCar } from '../foot/map';
 import { MAP, RoadTiles, type Cam } from './tiles';
+import type { PoliceView } from '../../game/police/types';
+import { drawPolice } from './police';
 import { MARK_COLOUR } from '../../render/funMarks';
 
 /** The map around the car: roads, the route, other cars and your arrow. For the small map of the drive screen and for the screen in the dashboard. w, h = size, times dpr = pixels. False = tiles are missing, draw again soon. */
-export function drawDriveMap(ctx: CanvasRenderingContext2D, g: RoadGraph, h: Hud, line: ArrayLike<number> | null, w: number, hgt: number, dpr: number, up: boolean, budget = 3): boolean {
+export function drawDriveMap(ctx: CanvasRenderingContext2D, g: RoadGraph, h: Hud, line: ArrayLike<number> | null, w: number, hgt: number, dpr: number, up: boolean, budget = 3, law: PoliceView | null = null): boolean {
   const rot = up ? h.heading - Math.PI / 2 : 0, k = Math.max(.17, .42 - Math.abs(h.speed) * .0019) * (h.guide ? 2.4 : h.foot?.on ? 2.6 : 1) /* on the sand there are no roads: closer, so that the track shows */, ahead = up ? hgt * .2 / k : 0;
   const cam: Cam = { x: h.x + Math.cos(h.heading) * ahead, y: h.y + Math.sin(h.heading) * ahead, k, rot };
   const done = RoadTiles.of(g).draw(ctx, cam, w, hgt, dpr, budget);
@@ -20,6 +22,7 @@ export function drawDriveMap(ctx: CanvasRenderingContext2D, g: RoadGraph, h: Hud
     ctx.beginPath(); for (let i = 0; i < q.n; i++) ctx.lineTo(px(q.line[i * 2]), py(q.line[i * 2 + 1])); ctx.lineTo(px(q.x), py(q.y)); ctx.lineWidth = 7 * dpr; ctx.strokeStyle = MAP.casing; ctx.stroke(); ctx.lineWidth = 4 * dpr; ctx.strokeStyle = MAP.route; ctx.stroke();
     ctx.beginPath(); ctx.arc(px(q.x), py(q.y), 6 * dpr, 0, 7); ctx.lineWidth = 3 * dpr; ctx.strokeStyle = MAP.casing; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.fill();
   }
+  if (law && (law.zone || law.units.length || law.blocks.length)) drawPolice(ctx, law, px, py, s, dpr, { x: h.x, y: h.y, edge: Math.min(w, hgt) * dpr * .43 });
   for (const m of h.marks ?? []) {
     // The one that is on stays at the edge of the map while it is out of sight, so it shows the way.
     let X = px(m.x), Y = py(m.y); if (m.active) { const far = Math.hypot(X, Y), most = Math.min(w, hgt) * dpr * .42; if (far > most) { X *= most / far; Y *= most / far; } }

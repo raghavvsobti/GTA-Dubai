@@ -18,7 +18,7 @@ export const PROPS: Partial<Record<number, readonly [m: number, hl: number, hw: 
 export interface Car { a: Agent; b: Box; z: number; /** kind of the life it had: it can drive back */ driver: boolean; t: number; calm: number; back: boolean; /** damage 0 to 1 */ hurt: number; burn: Burn }
 export interface Tip { t: Thing; d: Float32Array; o: number; type: number; seed: number; scale: number; ground: number; calm: number; /** instance in the drawing, -1 none */ slot: number; leaf?: number; board?: number }
 
-const P = { x: 0, y: 0 }, me: Mover = { x: 0, y: 0, vx: 0, vy: 0, w: 0, m: 1, I: 1 };
+const P = { x: 0, y: 0 }, me: Mover = { x: 0, y: 0, vx: 0, vy: 0, w: 0, m: 1, I: 1 }, mine: Box = { ...me, h: 0, hl: 0, hw: 0 };
 
 export class Wrecks {
   cars: Car[] = []; private seq = -1;
@@ -55,9 +55,9 @@ export class Wrecks {
   private throw_(q: Tip) { const t = q.t, v = Math.hypot(t.vx, t.vy); t.fall = Math.atan2(t.vy, t.vx); t.vz = Math.min(3.5, v * .2 * Math.min(1, 40 / t.m)); t.tiltW = Math.min(7, v / t.tall * 1.4 * Math.min(1, 90 / t.m)); q.calm = 0; }
 
   /** A hit between the car of the player and a body: both get the impulse. Returns the closing speed. */
-  private meet(c: Vehicle, b: Box, nx: number, ny: number, depth: number, kind: 'vehicle' | 'object'): number {
+  meet(c: Vehicle, b: Box, nx: number, ny: number, depth: number, kind: 'vehicle' | 'object'): number {
     const C = Math.cos(c.heading), S = Math.sin(c.heading), s = c.spec; me.x = c.x; me.y = c.y; me.vx = C * c.vx - S * c.vy; me.vy = S * c.vx + C * c.vy; me.w = c.yaw; me.m = s.mass * s.strength; me.I = s.mass * 1.9;
-    contactPoint({ x: c.x, y: c.y, h: c.heading, hl: s.length / 2, hw: s.width / 2 } as Box, b, nx, ny, P);
+    mine.x = c.x; mine.y = c.y; mine.h = c.heading; mine.hl = s.length / 2; mine.hw = s.width / 2; contactPoint(mine, b, nx, ny, P);
     // Apart first, the lighter one further.
     const share = b.m / (s.mass + b.m); c.x += nx * depth * share; c.y += ny * depth * share; b.x -= nx * depth * (1 - share); b.y -= ny * depth * (1 - share);
     const v = impulse(me, b, nx, ny, P.x, P.y); if (v > 0) c.pushed(me.vx, me.vy, me.w, v, P.x, P.y, kind); return v;

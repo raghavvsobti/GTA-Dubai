@@ -7,7 +7,7 @@ export const photos = new Store<Record<string, string>>({});
 /** Room of the open scene. Some people who share one name differ from room to room. */
 export const place = new Store<string | null>(null);
 /** People with a finished picture in assets/portraits. */
-const DONE = new Set(['friend', 'hr', 'agent', 'instructor', 'examiner', 'clerk', 'driver', 'family', 'flatmate', 'guide', 'clerk@blood-room', 'clerk@xray-room', 'clerk@medical-hall']);
+const DONE = new Set(['friend', 'hr', 'agent', 'instructor', 'examiner', 'clerk', 'driver', 'family', 'flatmate', 'guide', 'rival', 'elder', 'auntie', 'clerk@blood-room', 'clerk@xray-room', 'clerk@medical-hall']);
 let studio: Studio | null = null, busy = false; const queue: string[] = [], tried = new Set<string>(), KEEP = 'dd-photo';
 
 const add = (k: string, url: string) => { const all = Object.entries({ ...photos.value, [k]: url }); photos.set(Object.fromEntries(all.slice(-80))); };

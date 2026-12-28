@@ -5,11 +5,12 @@
 
 Plans come from OpenStreetMap (ODbL). sights_icons.json holds the tiers of the Burj Khalifa with their mapped heights. No photo is traced and no foreign model is used.
 Facade kinds 100 to 109 are in src/render/models/sights/icons.ts: 100 Burj curtain wall with the light show (none where u is beyond 500), 101 light lines of the wheel, 102 sail fabric, 103 sail tower side,
-104 beach hotel glass with white floor bands, 105 white wall with punched windows, 106 Atlantis rooms, 107 gold shell of the Frame, 108 white steel washed with light, 109 steel skin with script.
+104 beach hotel glass with white floor bands, 105 white wall with punched windows, 106 Atlantis rooms, 107 gold shell of the Frame, 108 white steel washed with light, 109 steel skin with script, 110 the lit entrance glass of the museum.
 """
 import os, sys, time, json
 sys.dont_write_bytecode = True; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from landmarks_city import *
+import sights_icons_ring as RING
 
 DATA = json.load(open(os.path.splitext(os.path.abspath(__file__))[0] + '.json'))
 V2 = lambda p: Vector((p[0], p[1]))
@@ -156,29 +157,60 @@ def burj_al_arab_(m, L):
         for s in (-1, 1): m.add(cyl(T(111, s * 5.6, 0), T(111, s * 5.6, 5.6), .3, n=10), white, angle=60, solid=False); f_ = [T(p, s * q, 0)[:2] for p, q in ((108.6, 12), (109.6, 13), (107.5, 24), (106.3, 23.5))]; slab(m, ccw(f_), 0, 1.0, st(0xd9d4c6, .6)); slab(m, ccw(off(ccw(f_), -.25)), 1.0, 1.05, st(0x3a8fa0, .06, .1), False)
 
 
-# ---------------------------------------------------------------- Museum of the Future, 77 m: an oval ring on a planted hill
+# ---------------------------------------------------------------- Museum of the Future, 77 m: a ring that is thick in the north east and slim in the south west, on a planted hill
+MUSEUM_UV = (320, 128)  # metres written into uv for once around the ring and once around the tube; icons.ts divides by the same numbers
+ARCHES = {1: [(-13.0, 0), (-9.5, 3.4), (-5.5, 6.9), (-1.0, 9.2), (3.5, 10.1), (8.0, 9.6), (12.0, 7.6), (16.5, 4.4), (22.0, 0)],  # outline of the entrance towards the road, seen in KartaView 5178793 (May 2022), x and height
+          -1: [(-34.0, 0), (-24.0, 4.0), (-14.5, 8.4), (-7.5, 11.0), (-2.5, 11.6), (1.2, 9.9), (2.6, 6.2), (3.8, 2.8), (6.2, 0)]}  # and of the one towards the forecourt, seen in Commons 178220739
+
+
+def curve(P, n):  # n points on a smooth line through P, at even distances
+    P = np.array(P, float); k = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]); t = np.linspace(0, k[-1], 400); Q = np.stack([np.interp(t, k, P[:, i]) for i in range(P.shape[1])], 1)
+    for _ in range(3): R = np.pad(Q, ((12, 12), (0, 0)), 'edge'); w = np.hanning(25); w /= w.sum(); R = np.stack([np.convolve(R[:, i], w, 'valid') for i in range(P.shape[1])], 1); R[0], R[-1] = Q[0], Q[-1]; Q = R
+    k = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))]); t = np.linspace(0, k[-1], n); return np.stack([np.interp(t, k, Q[:, i]) for i in range(P.shape[1])], 1)
+
+
 def museum(m, L):
-    N, K = ((144, 44), (64, 22), (28, 10))[L]; body = st(0xc9cdd0, .24, 1, 109); Z0, Z1 = 11.0, 77.0; e = 2 / 2.5
-    sec = lambda t: (Vector((39.5 * cos(t), 0, (Z0 + Z1) / 2 + (Z1 - Z0) / 2 * sin(t))), Vector((1.5 + 24.5 * cos(t), 0, 47.0 + 16.2 * sin(t))), 13.2 - 2.8 * sin(t))  # outer edge, edge of the eye, half depth
-    for half in (0, 1):  # the script stands upright on both halves, so the lower one runs the other way
-        rings, us, vs, prev = [], [0], [0], None
-        for i in range(N // 2 + 1):
-            t = pi * (half + i / (N // 2)); o, q, dep = sec(t); mid, h = (o + q) / 2, (o - q) / 2; rings.append([tuple(mid + h * (math.copysign(abs(cos(a)) ** e, cos(a))) + Vector((0, dep * math.copysign(abs(sin(a)) ** e, sin(a)), 0))) for a in (-2 * pi * k / K for k in range(K))])
-            if prev is not None: us.append(us[-1] + (mid - prev).length)
-            prev = mid
-        for k in range(K): vs.append(vs[-1] + math.dist(rings[len(rings) // 2][k], rings[len(rings) // 2][(k + 1) % K]))
-        s = 1 if half == 0 else -1; V, F = loft(rings, False, False); m.add((V, F), body, angle=80, solid=False, uv=[[(s * (us[i] - 0), s * vs[j]), (s * us[i], s * vs[j + 1]), (s * us[i + 1], s * vs[j + 1]), (s * us[i + 1], s * vs[j])] for i in range(N // 2) for j in range(K)], nrm=None)
+    N, K = ((192, 80), (80, 32), (32, 14))[L]; G = RING.grid(N, K); nr = RING.normals(G); V = G.reshape(-1, 3); q = lambda i, j: i * (K + 1) + j
+    F = [(q(i, j), q(i, j + 1), q(i + 1, j + 1), q(i + 1, j)) for i in range(N) for j in range(K)]; U = lambda i, j: (i / N * MUSEUM_UV[0], j / K * MUSEUM_UV[1]); f0 = F[N * K // 8]; a, b, c = (Vector(V[k]) for k in f0[:3]); flip = (b - a).cross(c - a).dot(Vector(nr.reshape(-1, 3)[f0[0]])) < 0
+    uv = [(U(i, j), U(i, j + 1), U(i + 1, j + 1), U(i + 1, j)) for i in range(N) for j in range(K)]
+    if flip: F, uv = [f[::-1] for f in F], [u[::-1] for u in uv]
+    m.add(([tuple(p) for p in V], F), st(0xc9cdd0, .12, 1, 109), solid=False, uv=[list(u) for u in uv], nrm=[tuple(n) for n in nr.reshape(-1, 3)])
+    # the hill: the mapped outline, steep sides, a flat back that carries the ring. Its edge rises over both entrances.
     P = [(-13.3, 20.7), (-65.5, 22.3), (-70.1, 20.6), (-72.8, 16.4), (-72.4, 11.5), (-69.4, 7.6), (-58.7, -1.7), (-46.7, -9.0), (-33.6, -14.0), (-17.2, -17.0), (26.7, -23.1), (46.2, -25.5), (54.6, -23.2), (61.2, -17.5), (64.6, -9.5), (64.2, -.7), (60.0, 7.0), (52.9, 12.1), (44.4, 13.7)]
-    n = (72, 36, 16)[L]; P = resample(ccw(P), n); g, g2, g3 = lin(0x6f8448), lin(0x58703a), lin(0x8f9a5c); prof = [(1, -.2), (.985, .6), (.93, 2.6), (.84, 5.6), (.72, 9.0), (.58, 12.0), (.42, 14.2), (.24, 15.4), (.02, 15.8)] if L < 2 else [(1, -.2), (.84, 5.6), (.5, 13.2), (.02, 15.8)]; c = (-3, -1)
-    f = lambda a, b: .5 + .5 * sin(a * .47 + 1.3 * sin(b * .31)) * cos(b * .53 + .9 * sin(a * .23)); R = [[(c[0] + (x - c[0]) * k, c[1] + (y - c[1]) * k, z + (.35 * f(x * 2, z * 3) if 0 < z < 15 and L == 0 else 0)) for x, y in P] for k, z in prof]; V, F = loft(R, False, True); m.add((V, F), st(0x5f8a3c, .95), angle=80, solid=False, col=[mix(mix(g2, g, f(p[0], p[1])), g3, .55 * f(p[1] * 2.3 + 4, p[0] * 1.7)) for p in V])
-    white, glass = st(0xe9e8e2, .5, 0, 17), st(0x9fb0b6, .3, .5, 7)
-    if L < 2:  # low white walls that wind up the hill, glazed doors on both long sides
-        for k0, k1, a0, a1 in ((.95, .80, .05, .45), (.80, .62, .46, .80), (.66, .46, .84, 1.22), (.93, .78, .55, .93)):
-            w = []; q = (28, 14)[L]
-            for i in range(q + 1): u = (a0 + (a1 - a0) * i / q) * n; j = int(u) % n; p = Vector(P[j]).lerp(Vector(P[(j + 1) % n]), u % 1); k = k0 + (k1 - k0) * i / q; w.append((c[0] + (p.x - c[0]) * k, c[1] + (p.y - c[1]) * k, lerpt([(a, b) for a, b in reversed(prof)], k)))
-            V = [(x, y, z - .6) for x, y, z in w] + [(x, y, z + 1.0) for x, y, z in w] + [(c[0] + (x - c[0]) * .985, c[1] + (y - c[1]) * .985, z + 1.0) for x, y, z in w]; q += 1; m.add((V, [(i, i + 1, q + i + 1, q + i) for i in range(q - 1)] + [(q + i, q + i + 1, 2 * q + i + 1, 2 * q + i) for i in range(q - 1)]), white, solid=False)
-        for x0, x1, y, s in ((4, 24, -22.5, -1), (-46, -22, 20.6, 1)):
-            q = ccw([(x0, y), (x1, y), (x1 - 3, y - s * 9), (x0 + 3, y - s * 9)]); shell(m, q, 0, 4.6, glass, st(0x5f8a3c, .95)); slab(m, ccw([(x0 - 1.2, y + s * 1.8), (x1 + 1.2, y + s * 1.8), (x1, y - s * 8), (x0, y - s * 8)]), 4.6, 5.2, st(0xe9e8e2, .5)); ledge(m, off(q, .3), 4.3, .22, -.2, st(0xffe6c0, .4, 0, 11), False)
+    n = (168, 72, 24)[L]; P = resample(ccw(P), n); crest = lambda x: float(np.interp(x, [-73, -64, -54, -42, -28, 0, 26, 38, 47, 56, 65], [2.5, 6.5, 10, 13, 16, 18.4, 18.4, 16, 11.5, 6.5, 2.5])); mid = lambda x: float(np.interp(x, [-73, -45, 0, 45, 65], [14, 8, 1, -5, -8]))
+    arch = lambda x, s: float(np.interp(x, [p[0] for p in ARCHES[s]], [p[1] for p in ARCHES[s]], 0, 0)); g, g2, g3 = lin(0x5f7440), lin(0x4c6134), lin(0x83904f); f = lambda a, b: .5 + .5 * sin(a * .47 + 1.3 * sin(b * .31)) * cos(b * .53 + .9 * sin(a * .23))
+    steps = [0, .10, .22, .36, .52, .70, 1] if L < 2 else [0, .3, 1]; R = []
+    if L == 0: steps = [0, .05, .11, .18, .26, .35, .46, .60, .78, 1]
+    for k in steps:
+        r = []
+        for x, y in P:
+            cx = min(max(x, -60), 52); cy = mid(cx); s = 1 if y > mid(x) else -1; a = arch(x, s) if -60 < x < 52 else 0; h = crest(x + (cx - x) * k); w = 1 - (1 - min(k / .62, 1)) ** 2.3; z = a + (max(h, a + .3) - a) * w; e = (.5 * f(x * 1.9 + k * 9, y * 1.7 + k * 31) if L == 0 and 0 < k < 1 else 0); r.append((x + (cx - x) * k, y + (cy - y) * k, z + e if k else a - (.3 if a < .05 else 0)))
+        R.append(r)
+    V, F = loft(R, False, False); m.add((V, F), st(0x54693a, .97), angle=80, solid=False, col=[mix(mix(g2, g, f(p[0] * 1.3, p[1] * 1.2 + p[2])), g3, .5 * f(p[1] * 2.3 + 4, p[0] * 1.7) * min(1, p[2] / 9)) for p in V])
+    m.add(([(x, y, z - .02) for x, y, z in R[-1]], [tuple(range(n))]), st(0x54693a, .97), solid=False)
+    # entrances: a white lip along the lawn, a white funnel, glass in thin black frames, a line of light under the lip
+    white, glass, lit = st(0xecebe6, .42, 0, 17), st(0xb9c3c6, .2, .2, 110), st(0xffd9a0, .4, 0, 11); edge = lambda x, s: max((s * y for a, b in zip(P, P[1:] + P[:1]) for y in ([a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0])] if (a[0] - x) * (b[0] - x) <= 0 and a[0] != b[0] else [])), default=16)
+    for s, A in ARCHES.items():
+        C = curve(A, (40, 18, 7)[L]); c = np.array([C[:, 0].mean(), 0]); y0 = [edge(x, s) for x, _ in C]; rows = []; prof = [(-.9, 1.03, .55), (.9, 1.03, .55), (1.0, 1.0, 0), (.4, .985, -.15), (-5.2, .80, -.6)] if L < 2 else [(-.9, 1.03, .55), (.9, 1.0, 0), (-5.2, .80, -.6)]
+        for d, k, up in prof: rows.append([(c[0] + (x - c[0]) * k, s * (y + d), max(z * (k if k < 1 else 1) + up * min(1, z / 1.5), 0)) for (x, z), y in zip(C, y0)])
+        V = [p for r in rows for p in r]; w = len(C); F = [(i * w + j, i * w + j + 1, (i + 1) * w + j + 1, (i + 1) * w + j) for i in range(len(rows) - 1) for j in range(w - 1)]; F = F if s > 0 else [q[::-1] for q in F]; m.add((V, F), white, angle=50, solid=False); back = rows[-1]
+        V = [(x, y, 0) for x, y, _ in back] + list(back); F = [(j, j + 1, w + j + 1, w + j)[::-s] for j in range(w - 1)]; m.add((V, F), glass, solid=False, uv=[[(V[k][0], V[k][2]) for k in q] for q in F])
+        if L < 2:
+            line = [(x, y - s * .25, z - .10) for x, y, z in rows[3]]; V = line + [(x, y - s * .22, z - .02) for x, y, z in line]; m.add((V, [(j, j + 1, w + j + 1, w + j)[::s] for j in range(w - 1)]), lit, solid=False)
+            m.add(([(x, s * (y + d), .06) for d in (-5.2, 1.0) for (x, _), y in zip(C, y0)], [(j, j + 1, w + j + 1, w + j)[::-s] for j in range(w - 1)]), st(0xd6d3cb, .5), solid=False)
+        if L == 0:  # revolving door
+            x = (6.0, -1.8)[s < 0]; y = s * (edge(x, s) - 3.6); V, F = lathe([(1.9, 0), (1.9, 3.2)], 20, (x, y), False, False); m.add((V, F), st(0xb9c3c6, .15, .2, 110), angle=60, solid=False, uv=[[(1.45 + .75 * (V[k][0] - x), V[k][2]) for k in q] for q in F]); m.add(lathe([(1.95, 3.2), (2.05, 3.25), (2.05, 3.6), (.01, 3.62)], 20, (x, y), False, False), st(0xc9ccce, .25, .9), angle=40, solid=False)
+    if L < 2:  # the paved forecourt with its curved white lines and the pool, outline as PAVED in src/render/streetLayout.ts
+        ring_ = lambda cx, cy, a, b, z, n=36, w=0: [(cx + (a - w) * cos(2 * pi * i / n), cy + (b - w) * sin(2 * pi * i / n), z) for i in range(n)]
+        Q = [(-70, 3), (-50, -12), (-15, -20), (28, -26), (30, -42), (12, -60), (-18, -70), (-48, -62), (-70, -38)]; Q = ccw(Q); m.add(([(x, y, .05) for x, y in Q], [tuple(range(len(Q)))]), st(0xbdb6a8, .7), solid=False)
+        for a in (13, 17, 25): V = ring_(-18, -46, a * 1.25, a * .8, .07) + ring_(-18, -46, a * 1.25, a * .8, .07, w=.3); m.add((V, [(i, (i + 1) % 36, 36 + (i + 1) % 36, 36 + i) for i in range(36)]), st(0xe9e6de, .6), solid=False)
+        m.add((ring_(-18, -46, 11, 6.5, .08), [tuple(range(36))]), st(0x12181c, .05, .1), solid=False)
+    if L == 0:  # shrubs that break the outline of the hill
+        r = np.random.default_rng(5); B = lathe([(.02, -.5), (.75, -.25), (1, .25), (.7, .75), (.02, 1)], 6, (0, 0), False, False)
+        for _ in range(150):
+            i = int(r.integers(n)); k = float(r.choice(steps[3:8])) + float(r.uniform(-.03, .03)); x, y = P[i]; cx = min(max(x, -60), 52); cy = mid(cx); px, py = x + (cx - x) * k, y + (cy - y) * k; j = min(range(len(steps)), key=lambda t: abs(steps[t] - k)); z = R[j][i][2]; h = float(r.uniform(.5, 1.15))
+            if np.linalg.norm(G[:, :, :2] - np.array([px, py]), axis=2).min() < 2 and z > 13: continue
+            m.add(([(px + a * h * 1.3, py + b * h * 1.3, z + c * h - .1) for a, b, c in B[0]], B[1]), st([0x5d7340, 0x6d7f45, 0x4b6236, 0x7b8a55][int(r.integers(4))], .95), angle=80, solid=False)
 
 
 def resample(P, n):

@@ -25,7 +25,7 @@ export async function collect() {
       else if (b.t === 'choice') b.options.forEach(o => (o.reply ?? []).forEach((l, i) => add(b.id, b.t, `${o.id}.${i}`, l)));
       else if ('lines' in b && b.lines) b.lines.forEach((l, i) => add(b.id, b.t, String(i), l));
     } };
-    walk(SCRIPT.beats); for (const id of Object.keys(OUTING_BEATS)) walk(OUTING_BEATS[id]);
+    walk([...SCRIPT.beats, SCRIPT.late.beat]); for (const id of Object.keys(OUTING_BEATS)) walk(OUTING_BEATS[id]);
 
     // Sentences of the coach, the yard and the tour guide that never change at run time.
     const coach = [], fixed = (src, id, role, t) => { if (LANGS.every(l => t[l] && !/\{\w+\}/.test(t[l]))) coach.push({ src, id, who: SAID, role, text: t, key: keys(SAID, t) }); };

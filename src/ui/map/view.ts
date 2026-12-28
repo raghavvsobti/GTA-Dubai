@@ -1,6 +1,8 @@
 import type { CoverageRow, Lang } from '../../game/api';
 import { drawIcon, MARK_COLOUR, type MarkKind } from '../../render/funMarks';
 import type { RoadGraph } from '../../core/graph';
+import type { PoliceView } from '../../game/police/types';
+import { drawPolice } from './police';
 import { MAP, RoadTiles, type Cam } from './tiles';
 
 export type PinKind = 'from' | 'to' | 'stop' | 'place' | 'home' | 'forsale' | 'fault' | 'car' | 'job' | 'tag' | 'gate' | 'turn' | 'mine';
@@ -8,7 +10,7 @@ export interface Pin { x: number; y: number; kind: PinKind; text?: string; headi
 /** main = the way you take, done = the part behind you */
 export interface MapLine { line: ArrayLike<number>; main: boolean; done?: boolean }
 export interface Layer {
-  lang: Lang; districts: CoverageRow[]; coverage: boolean; routes: MapLine[]; pins: Pin[]; gulf: string;
+  lang: Lang; districts: CoverageRow[]; coverage: boolean; routes: MapLine[]; pins: Pin[]; gulf: string; /** what the police shows at this moment */ police?: PoliceView | null;
   statusMark: (row: CoverageRow) => string;
 }
 export interface Insets { l: number; t: number; r: number; b: number }
@@ -135,6 +137,7 @@ export class MapEngine {
       if (l.kind === 'shield') { ctx.fillStyle = MAP.label; ctx.beginPath(); ctx.roundRect(x - l.w / 2 - 5, y - 9, l.w + 10, 18, 3); ctx.fill(); ctx.fillStyle = MAP.ground; ctx.fillText(l.text, x, y + .5); continue; }
       ctx.save(); ctx.translate(x, y + (layer.coverage && l.kind === 'district' ? 24 : 0)); ctx.rotate(l.angle); ctx.lineWidth = 4; ctx.strokeStyle = MAP.halo; ctx.strokeText(l.text, 0, 0); ctx.fillStyle = l.kind === 'road' ? '#cdcbc5' : MAP.label; ctx.fillText(l.text, 0, 0); ctx.restore();
     }
+    if (layer.police) drawPolice(ctx, layer.police, this.sx, this.sy, cam.k, 1);
     for (const p of layer.pins) this.pin(p);
   }
 

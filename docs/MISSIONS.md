@@ -7,9 +7,19 @@ A caper is a short mission with one idea, one rule of its own, a turn in the mid
 | Caper | Where | Idea | Turn | Extra | You keep |
 |---|---|---|---|---|---|
 | The Cake | Al Souk Al Kabeer | A wedding cake of five floors stands on your pickup. The bar shows how it leans. | The same flowers, the wrong bride: the wedding is at another hotel. She asks for the top floor. | All five floors arrive | A tiny cake for your roof |
-| Valet | Business Bay | Four guests, four cars, tight bays. The mood of the guests is the clock. | One guest forgot which car is his. The horn finds it. | Not a scratch on the yellow car | A valet cap |
-| The Melon Job | Dubai Studio City, closed film set | Jump, slide and stop on the star, three takes. | The director wants all of it in one take. | No melon is hurt | A clapperboard |
+| Valet | Business Bay | Four guests, four cars, and each parking has its own trouble: a tight bay, tail first, forty seconds, a car that rolls. The mood of the guests is the clock. | One guest forgot which car is his. The horn finds it. | Not a scratch on the yellow car | A valet cap |
+| Stunt Double (the film is called The Melon Job) | Dubai Studio City, closed film set | Jump, slide and stop on the star, three takes. | The director wants all of it in one take. | No melon is hurt | A clapperboard |
 | The Falcon | The dunes at Lahbab | Follow the falcon and keep her signal. | She lands on your roof. Now drive softly. | The signal never drops below half | A falcon for your roof |
+| The Karak Machine | Al Karama | Follow a green van. The bar has two bad ends: lost and seen. | The thief buys flowers, and his mother has the tea machine. | He never looks in the mirror | A tea glass |
+| Honk Back | The dunes at Lahbab | A sandstorm. Press the horn, listen, and pull three lost cars together. | The radio mast falls and you are lost as well. The way home is the big fire. | The rope never snaps | An ice cream |
+| Behind the Blue Cat | Al Karama | Three hot dinners. The customers describe signs, not addresses. | The last customer does not know where he is and keeps walking. | Every place at the first try | A blue cat |
+| The Key | Al Wasl | Bring a car for two million dirhams over the humps without a scratch. | The gull likes the paint. The horn keeps it away. | It arrives as clean as it left | A seagull |
+| The Grin | Dubai Autodrome | One lap against Rico, who says that he has never lost. | He runs dry in the last part. | Take him to the finish | Finish flags |
+| Camel TV | Al Marmoom side | You drive the camera car of a camel race with robot jockeys. | Number 7 turns round, and the race does not matter any more. | The flowers from close by | A robot jockey |
+| Three Riddles | Bur Dubai | No arrow and no route: think, stop at the place, press the horn. | The third answer is closer than you think. | No help | A treasure chest |
+| Omar Takes the Metro | Business Bay | You drive, he takes the train of the real timetable. The speed limit counts, a flash costs you 25 seconds. | He sleeps through his station. | Not one flash | A metro train |
+| Do Not Tell Dana | Al Karama | Collect the guests with a balloon arch on the roof. Dana sits in a taxi nearby and must not see it. | She goes home, and home is where the party is. | She never looks up | Balloons |
+| Seven Ducklings | Al Wasl | Rain, puddles, rubber ducklings on the street. Waves drive them away. | The seventh is a real one. | Not one wave | A captain duck |
 
 Rules that hold for all of them:
 
@@ -17,9 +27,10 @@ Rules that hold for all of them:
 - To fail costs nothing. "Again" starts a new try at once.
 - Three stars pay in full. A better medal pays the difference to the old one, the same medal again pays a tenth. Medals and things you won are keys in `discovered` of the profile (`caper:<id>:<stars>`, `caper:<id>:b`, `item:<item>`), so two devices can be merged and nothing is paid twice.
 - The arrows on the road lead to the goal wherever a caper has a route on public roads. Where you have to search, there is no route and there are no arrows.
+- A start card shows the first line while the shapes, the lent cars and the shaders of the caper load. Nothing is loaded or built during the drive. `src/render/caperNeeds.ts` lists the shapes, and the tests fail when one is missing there or when a caper needs more than 15 draw calls for its things.
 - People and firms in them are invented.
 
-A caper is one file in `src/game/capers/`: its texts in three languages and a script that reads from top to bottom. `run.ts` is what a script can use, `list.ts` is the shelf, `src/render/capers.ts` draws the things. `tests/capers.test.ts` plays every one of them on the real map without a browser.
+A caper is one file in `src/game/capers/`: its texts in three languages and a script that reads from top to bottom. `run.ts` is what a script can use, `list.ts` is the shelf, `src/render/capers.ts` draws the things. `tests/capers.test.ts` and `tests/capersPlay.test.ts` play every one of them on the real map without a browser.
 
 ## Drives
 
