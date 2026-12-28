@@ -29,6 +29,7 @@ const HIST = 24, Q = spot(), NEAR: Agent[] = [], POPS = 45;
 export class Police {
   readonly heat: Heat; readonly view: PoliceView; readonly units: Unit[] = []; readonly officers: Officer[] = []; /** the helicopter: one or none */ readonly sky: Heli[] = []; get heli(): Heli | null { return this.sky.length ? this.sky[0] : null; } readonly blocks: Block[] = []; readonly roads: Roads; readonly trail = new Trail(); readonly search = new Search(); private hide = new Hiding();
   private known: Known = { x: 0, y: 0, z: 0, h: 0, v: 0, g: new Ground(), len: 4.6, wid: 1.8, foot: false, age: 99 }; private me: Me | null = null; private mg = new Ground(); private list: PoliceUnit[] = []; private scene: Scene; private rnd: () => number; private seq = 0; private n = 0; private hist = new Float64Array(HIST * 5);
+  /** nobody sees you; share of the speed of its cars; the helicopter stays at home */ blind = false; slow = 1; grounded = false;
   private nextT = 0; private blockT = 3; private heliT = 0; private slowT = 0; private stood = 0; private idleT = 1; private crimeT = 0; private quick = 0; private hitT = -9; private hitX = 0; private t = 0; private moved = false; private goalWay = new Way(); private roleT = 0;
   /** officers who have to stand around you on foot before you are caught: 1, in Gangster mode 3 */ grip = 1; /** the level somebody has asked for, see want() */ private least = 0; /** Setting "Police" is on: false = nothing new begins, what runs ends quietly. */ active = true;
   constructor(readonly host: Host, view?: PoliceView) {
@@ -54,7 +55,7 @@ export class Police {
   // What starts it ----------------------------------------------------------------------------------------------------
   /** You have broken a rule. Counts only when police sees it. */
   crime(why: Why) {
-    const h = this.heat; if (!this.active || !this.me || h.state === 'caught' || h.state === 'lost') return; if (h.on && h.state !== 'called') { if (why === 'person') h.raise('person', 3); return; }
+    const h = this.heat; if (!this.active || this.blind || !this.me || h.state === 'caught' || h.state === 'lost') return; if (h.on && h.state !== 'called') { if (why === 'person') h.raise('person', 3); return; }
     const q = this.witness(); if (q) { this.begin(q, why); return; } if (why === 'person' || why === 'rammed') { if (h.state === 'none') { this.know(this.me, 0); h.call(why, this.rnd()); } }
   }
   /** Gangster mode: at least this level. Who sees it begins at once, else somebody calls and it takes some seconds. */
@@ -62,7 +63,7 @@ export class Police {
     const h = this.heat; if (!this.active || !this.me || h.state === 'caught' || h.state === 'lost') return; this.least = Math.max(this.least, level); if (h.state !== 'none') return; const q = this.witness(); if (q) this.begin(q, 'person'); else { this.know(this.me, 0); h.call('person', this.rnd()); }
   }
   private witness(): Agent | Unit | null {
-    const m = this.me!, w = this.host.world, ok = (x: number, y: number, z: number, h: number) => inView(x, y, z, h, m.x, m.y, m.z, AHEAD, false) && clear(w, x, y, z + 1.3, m.x, m.y, m.z + 1);
+    if (this.blind) return null; const m = this.me!, w = this.host.world, ok = (x: number, y: number, z: number, h: number) => inView(x, y, z, h, m.x, m.y, m.z, AHEAD, false) && clear(w, x, y, z + 1.3, m.x, m.y, m.z + 1);
     for (const u of this.units) if (u.mode === 'post' && ok(u.x, u.y, u.z, u.h)) return u; for (const a of this.host.traffic.agents) if (a.kind === 'police' && !a.loose && !a.tow && !a.rear && ok(a.x, a.y, a.z, a.h)) return a; return null;
   }
   /** The one who saw it takes up the chase from where it is. */
@@ -83,7 +84,7 @@ export class Police {
   // One step ----------------------------------------------------------------------------------------------------------
   /** The bodies, 120 a second. c is null while you are on foot. */
   fast(dt: number, c: Vehicle | null) {
-    const l = this.units; if (!l.length) return; for (let i = 0; i < l.length; i++) { const u = l[i]; u.move(dt); if (!c) continue; const dx = u.x - c.x, dy = u.y - c.y; if (dx * dx + dy * dy > 49 || Math.abs(u.z - c.z) > 2.2) continue; this.touch(u, c); }
+    const l = this.units; if (!l.length) return; for (let i = 0; i < l.length; i++) { const u = l[i]; u.move(dt); if (this.slow < 1) { const v = hyp(u.vx, u.vy), m = u.spec.top * this.slow; if (v > m) { u.vx *= m / v; u.vy *= m / v; } } if (!c) continue; const dx = u.x - c.x, dy = u.y - c.y; if (dx * dx + dy * dy > 49 || Math.abs(u.z - c.z) > 2.2) continue; this.touch(u, c); }
   }
   private touch(u: Unit, c: Vehicle) {
     const s = c.spec; if (!overlap(c.x, c.y, c.heading, s.length / 2, s.width / 2, u.x, u.y, u.h, u.hl, u.hw)) return; const { nx, ny } = HIT, d = HIT.d, C = Math.cos(c.heading), S = Math.sin(c.heading), mine = -((C * c.vx - S * c.vy) * nx + (S * c.vx + C * c.vy) * ny), his = u.vx * nx + u.vy * ny, n = c.contacts.length, still = u.mode === 'post' || u.mode === 'block' || u.mode === 'halt';
@@ -135,6 +136,7 @@ export class Police {
   // Eyes --------------------------------------------------------------------------------------------------------------
   /** Does anybody see you? One look past the houses for each step, in turns. */
   private eyes(dt: number, me: Me, k: number): boolean {
+    if (this.blind) { for (const u of this.units) u.sees = false; for (const o of this.officers) o.sees = false; if (this.heli) this.heli.sees = false; return false; }
     const w = this.host.world, l = this.units, n = l.length + this.officers.length + 1; if (!me.foot) this.hide.step(w, dt, me.x, me.y, me.z, me.v, me.lights); const hid = !me.foot && this.hide.hidden && this.heat.state !== 'chase'; let any = false; const turn = k % n;
     for (let i = 0; i < l.length; i++) {
       const u = l[i]; if (u.mode === 'wreck' || u.mode === 'leave' || u.mode === 'post') { u.sees = false; if (i === turn) u.shown = this.open(u.x, u.y, u.z, me); continue; } const r = u.sees ? KEEP : AHEAD, q = inView(u.x, u.y, u.z, u.h, me.x, me.y, me.z, r, hid);
@@ -226,8 +228,8 @@ export class Police {
     }
   }
   private air(dt: number, me: Me) {
-    const H = this.heat; if (!this.heli) { if (H.level < 5 || !H.on || (this.heliT -= dt) > 0) return; const a = me.h + Math.PI + (this.rnd() - .5) * 2; this.sky.push(new Heli(++this.seq, me.x + Math.cos(a) * 420, me.y + Math.sin(a) * 420, me.z + 48, a + Math.PI)); return; }
-    const h = this.heli, k = this.known, s = this.scene.searching; if (h.t > STAY || H.state === 'caught' || !H.on) h.leaves = true; h.step(this.host.world, dt, s ? this.search.zone.x : k.x, s ? this.search.zone.y : k.y, s, this.search.zone.r); if (h.leaves) { h.sees = false; if (hyp(h.x - me.x, h.y - me.y) > 450) { this.sky.length = 0; this.heliT = AWAY; } }
+    const H = this.heat; if (!this.heli) { if (this.grounded || H.level < 5 || !H.on || (this.heliT -= dt) > 0) return; const a = me.h + Math.PI + (this.rnd() - .5) * 2; this.sky.push(new Heli(++this.seq, me.x + Math.cos(a) * 420, me.y + Math.sin(a) * 420, me.z + 48, a + Math.PI)); return; }
+    const h = this.heli, k = this.known, s = this.scene.searching; if (this.grounded || h.t > STAY || H.state === 'caught' || !H.on) h.leaves = true; h.step(this.host.world, dt, s ? this.search.zone.x : k.x, s ? this.search.zone.y : k.y, s, this.search.zone.r); if (h.leaves) { h.sees = false; if (hyp(h.x - me.x, h.y - me.y) > 450) { this.sky.length = 0; this.heliT = AWAY; } }
   }
 
   // Another car -------------------------------------------------------------------------------------------------------

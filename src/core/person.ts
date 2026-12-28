@@ -1,6 +1,7 @@
 /** One person on foot, steered by the player: walks, runs and turns softly, steps over kerbs, slides along walls. No renderer, no clock, no chance: the same steps give the same way. */
 import { type Footing, footingOf, footing, type Foot } from './footing';
 import { Leap, overWhat } from './jump';
+import { garageCeiling } from './garage';
 import { SOLID_N } from './solids';
 import { SWIM } from './swim';
 import type { World } from './world';
@@ -26,6 +27,7 @@ export class Person {
   readonly ground: Footing; /** a jump or a climb */ readonly leap = new Leap(); /** metres between the feet and the ground */ get lift() { return this.leap.lift; }
   constructor(readonly w: World) { this.ground = footingOf(w); }
 
+  /** how much faster than a real person the feet go */ quick = 1;
   /** aiming: the way the body looks, null = where it goes; and the way of the feet beside it */ face: number | null = null; private sway = 0;
   /** may go into the water and swim there */ swims = false; /** metres of water over the ground here, 0 = dry */ deep = 0; /** height of the water */ level = 0;
   /** no ground under the feet */ get swimming() { return this.deep > SWIM.feet && !this.leap.air; }
@@ -82,7 +84,7 @@ export class Person {
   /** Walk, fast walk, jog, run: a light push of the stick is slower, and a run begins as a jog. */
   private pace(dt: number, go: boolean, run: boolean, push: number): number {
     const F = FOOT; this.long = go && !run && push > .9 ? this.long + dt : 0; this.fast = go && run ? this.fast + dt : 0; if (!go) return 0;
-    if (run) return push < .75 || this.fast < F.up ? F.brisk + (F.jog - F.brisk) * Math.max(.4, Math.min(1, push / .75)) : F.run; return this.long > F.warm ? F.brisk : F.walk * Math.max(.45, Math.min(1, push / .9));
+    if (run) return push < .75 || this.fast < F.up ? F.brisk + (F.jog - F.brisk) * Math.max(.4, Math.min(1, push / .75)) : F.run * this.quick; return this.long > F.warm ? F.brisk : F.walk * Math.max(.45, Math.min(1, push / .9));
   }
   /** Off the ground, or over a low thing that is in the way. The speed stays. False = not now. */
   jump(bodies: readonly Body[] = []): boolean {
@@ -92,7 +94,7 @@ export class Person {
   /** One step of time. bodies = cars near by, people = the ones on the pavement, who are pushed softly. */
   step(dt: number, wish: Wish, bodies: readonly Body[] = [], people: readonly Round[] = []) {
     dt = Math.min(dt, .1); if (this.leap.over) { const x = this.x, y = this.y, q = this.leap.way(dt)!; this.x = q.x; this.y = q.y; this.z = q.z; this.way += Math.hypot(q.x - x, q.y - y); this.turn = 0; this.along = null; this.shy += dt; this.v = Math.max(1.2, this.v - 5 * dt); if (!this.leap.over) { this.ground.at(q.x, q.y, q.z, this.foot); this.z = this.foot.z; } this.leap.fly(dt, 0); return; }
-    const z = this.z; this.walk(dt, wish, bodies, people); if (this.swims) this.wade(); this.leap.fly(dt, this.z - z);
+    const z = this.z; this.walk(dt, wish, bodies, people); if (this.swims) this.wade(); const L = this.leap, top = L.on ? garageCeiling(this.w, this.x, this.y, this.z) : null; L.fly(dt, this.z - z, top === null ? Infinity : top - this.z - 1.9);
   }
   private walk(dt: number, wish: Wish, bodies: readonly Body[], people: readonly Round[]) {
     const F = FOOT, air = this.leap.air, push = Math.min(1, Math.hypot(wish.x, wish.y)), go = push > .06; this.shy += dt; this.held = Math.max(0, this.held - dt);
@@ -106,7 +108,7 @@ export class Person {
     // Aiming: the body looks where the eye looks, the feet go where they are sent.
     const eye = air ? null : this.face; if (eye !== null) { const e = angle(eye - this.h); this.turn = Math.max(-11, Math.min(11, e * 14)); this.h = angle(this.h + (Math.abs(this.turn * dt) > Math.abs(e) ? e : this.turn * dt)); this.sway += ((go ? angle(Math.atan2(wish.y, wish.x) - this.h) : this.sway) - this.sway) * (this.v < .1 ? 1 : Math.min(1, dt * 12)); }
     // Who faces the other way turns first and then goes.
-    const face = Math.max(0, Math.cos(d)); top *= eye !== null ? 1 : Math.abs(d) > 1.9 && this.v < 1 ? 0 : .25 + .75 * face; /* in the air nothing speeds up or brakes */ const dv = air ? 0 : top - this.v; this.v += Math.max(-(F.stop + this.v * .95) * dt, Math.min(F.start * dt, dv)); if (this.v < .02 && !top && !air) this.v = 0;
+    const face = Math.max(0, Math.cos(d)); top *= eye !== null ? 1 : Math.abs(d) > 1.9 && this.v < 1 ? 0 : .25 + .75 * face; /* in the air nothing speeds up or brakes */ const dv = air ? 0 : top - this.v; this.v += Math.max(-(F.stop + this.v * .95) * dt, Math.min(F.start * this.quick * dt, dv)); if (this.v < .02 && !top && !air) this.v = 0;
     const to = this.h + (eye !== null ? this.sway : 0); let l = this.v * dt, dx = Math.cos(to) * l, dy = Math.sin(to) * l;
     // Nobody steps in front of a car that is too near.
     if (l > 0) for (const b of bodies) if (Person.risk(b, this.x + dx + Math.cos(this.h) * .25, this.y + dy + Math.sin(this.h) * .25, this.z, .25)) { this.held = 1.2; this.v = Math.max(0, this.v - 14 * dt); l = 0; break; }

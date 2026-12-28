@@ -1,4 +1,5 @@
 /** The ground for one person on foot: the height of what is drawn, and water. */
+import { garageFloor } from './garage';
 import { GROUND_DROP } from './ground';
 import { packPavement, Slab } from './pavement';
 import { halfAt, roadLift } from './tapers';
@@ -33,6 +34,7 @@ export class Footing {
   /** What a person at height z stands on here: the highest of the drawn layers that is no more than a step above the feet. */
   at(x: number, y: number, z: number, out: Foot = footing(), up = .5): Foot {
     out.edge = null; out.water = false; const own = this.w.overlay?.(x, y); if (typeof own === 'number') { out.z = own; out.on = 'yard'; return out; }
+    const floor = garageFloor(this.w, x, y, z); /* a car park, every floor of it */ if (floor !== null) { out.z = floor; out.on = 'yard'; return out; }
     const w = this.w, T = w.terrain(x, y), t = this.tile(x, y); let best = -1e9, low = 1e9, lowOn: Foot['on'] = 'ground', open = true; out.on = 'ground';
     for (const e of w.edgesNear(x, y)) {
       const p = w.project(e, x, y); if (p.over > .3 || Math.abs(p.lat) > halfAt(e, p.s, p.lat) + .1) continue; const k = Math.min(1, Math.abs(p.o) / .5), h = (k >= 1 ? w.centreZ(e, p.i, p.t) : k > 0 ? w.centreZ(e, p.i, p.t) * k + (T + p.o) * (1 - k) : T) + roadLift(e);

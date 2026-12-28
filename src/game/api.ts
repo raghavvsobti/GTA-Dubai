@@ -150,6 +150,7 @@ export interface GameApi {
   /** a karak or water at the counter in front of you */ drink(): void;
   /** the end of a life and the hospital after it */ readonly khalas: Pick<import('./khalas/khalas').Khalas, 'view' | 'press' | 'skip'>;
   /** short funny missions in Explore Dubai */ readonly capers: import('./capers/capers').CaperApi;
+  /** cheat codes in Explore, free drives and Gangster mode */ readonly cheats: import('./cheats/cheats').CheatApi;
   /** things to do in Explore Dubai */ readonly fun: import('./fun/fun').FunApi;
   go(s: Screen): void;
   /** story = begin with the character creator and the arrival in Dubai. Without it the player has a licence at once. */

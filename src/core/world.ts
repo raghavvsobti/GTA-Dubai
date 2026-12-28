@@ -78,6 +78,7 @@ export class World {
   buildingsNear(x: number, y: number) { return this.bcells.get(ck(Math.floor(x / CELL), Math.floor(y / CELL))) ?? []; }
 
   /** the tile of the last question: the next one is mostly about the same */ private here: Tile | null = null;
+  /** the water carries a car like a road, see the code SEABREEZE */ firm = false;
   /** height of the ground under water, null = land. See core/water.ts. Unset: the land goes on as if there were none */ bed: ((x: number, y: number) => number | null) | null = null; /** no sand is drawn on the lowest setting, so a beach is short there */ steepBeach = false; /** sand and jetties of the models, see core/shoal.ts */ shoals: Shoal[] = [];
   terrain(x: number, y: number): number {
     let t = this.here; if (!t || !(x >= t.ox && y >= t.oy && x < t.ox + TILE && y < t.oy + TILE) || this.tiles.get(t.key) !== t) { t = this.tiles.get(`${Math.floor(x / TILE)}_${Math.floor(y / TILE)}`) ?? null; if (t) this.here = t; }
@@ -117,7 +118,7 @@ export class World {
       const c = Math.abs(z - zRef) + .45 * Math.min(1.2, Math.abs(p.lat) / e.hw) - (e === on ? .1 : 0); if (c < bc) { bc = c; bz = z; be = e; deck = Math.abs(p.o) > .6; ed = H - Math.abs(p.lat); }
     }
     if (be) return { z: bz, edge: be, paved: !(be.flags & EF.UNPAVED), deck, edgeDist: ed };
-    return { z: this.bed?.(x, y) ?? tz, edge: null, paved: false, deck: false, edgeDist: 0 };
+    const wet = this.bed?.(x, y) ?? null; return { z: wet ?? tz, edge: null, paved: this.firm && wet !== null, deck: false, edgeDist: 0 };
   }
 
   centreZ(e: Edge, i: number, t: number) {

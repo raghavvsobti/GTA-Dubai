@@ -57,7 +57,9 @@ export class Brawl {
   /** The button. */
   punch(me: Me) { if (this.health.v <= 0) return; if (this.fists.press(me.v)) this.events.push({ t: 'swing', move: this.fists.move! }); }
   guard(on: boolean) { this.fists.guard = on && this.health.v > 0; }
+  /** BOOMFIST: where the blow lands */ boom: ((me: Me) => void) | null = null;
   private land(me: Me, m: Move) {
+    this.boom?.(me);
     const b = BLOWS[m], t = this.find(me, b.reach + .3 + (this.club ? .45 : 0), 1.15); if (!t) { for (const q of this.s.peds) if (!adult(q) && Math.hypot(q.x - me.x, q.y - me.y) < 3) { this.where.x = me.x; this.where.y = me.y; this.where.t = 0; break; } return; }
     if (this.s.peace(t.q.x, t.q.y) || this.s.peace(me.x, me.y)) { this.where.x = me.x; this.where.y = me.y; this.where.t = 0; this.events.push({ t: 'peace' }); return; }
     const a = Math.atan2(t.q.y - me.y, t.q.x - me.x), c = this.open(t.q, t.ped, t.cop); this.fists.meet(); const k = this.club && m !== 'kick' ? 1.7 : 1; this.blow(c, this.club && m !== 'kick' ? this.club : b.n, Math.cos(a) * b.push * k, Math.sin(a) * b.push * k, k > 1 || m === 'hook' || m === 'kick'); this.where.x = c.q.x; this.where.y = c.q.y; this.where.t = 0;

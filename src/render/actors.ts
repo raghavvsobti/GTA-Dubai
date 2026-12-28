@@ -39,7 +39,7 @@ const inst = (g: THREE.BufferGeometry, m: THREE.Material, n: number, cast: boole
 type Folk = Parameters<Crowd['update']>[0][number];
 /** Moving things and street furniture, drawn with instancing. Positions come from the simulation, never from here. */
 export class Actors {
-  private crowd = new Crowd(); /** people in the covered lanes of the souks */ private strolls = new Strollers();
+  readonly crowd = new Crowd(); /** people in the covered lanes of the souks */ private strolls = new Strollers();
   private group = new THREE.Group(); private peds: THREE.InstancedMesh[] = []; private props = new Map<PropKey, { near: THREE.InstancedMesh; far: THREE.InstancedMesh }>(); private sig!: THREE.InstancedMesh; private sigState!: THREE.InstancedBufferAttribute; private sigs: { x: number; y: number; z: number; h: number; c: any; phase: number }[] = [];
   private dirty = true; private wasFeet = 0; private px = 1e9; private py = 0; private skyline: THREE.InstancedMesh | null = null; private skyData: number[][] = []; private signs = new Map<string, THREE.Group>();
   /** plants, bays and furniture */ readonly street: Street; /** every vehicle, moving or parked */ readonly fleet: Fleet; readonly lawn: Lawn; readonly rubble: Rubble; readonly contact: Contact; readonly mounds: Mounds; /** direction boards */ readonly guides: Gantries;

@@ -17,6 +17,7 @@ import { burnLine } from './burnText';
 import { Burning, crashSound, dying, Scrape, shake, strength, type Stuff } from './crashSound';
 import type { Drive, DriveEvent } from './drive';
 import { lookSide, Stuck, stuckText } from './stuck';
+import { chw } from './cheats/words';
 
 export interface Host { s3: () => Scene3; rig: () => CarRig; cam: () => CameraRig; audio: Audio; settings: () => Settings; input: () => InputKind; lang: () => Lang; /** the line about a caught car, '' = none */ say: (t: string) => void; /** the car that stands in the menu or the garage */ shown: () => { spec: string; damage: number } | null; /** the practice yard says its own things */ quiet: () => boolean; /** out of the car, on foot */ onFoot: () => boolean; wind: () => number }
 const stuffOf = (kind: string, rub: Solid | undefined): Stuff => kind === 'building' ? 'stone' : rub === Solid.TREE && kind === 'object' ? 'stone' : 'metal';
@@ -61,10 +62,10 @@ export class Feel {
     if (d.burn.t >= 0 && !d.done && !this.h.onFoot()) { this.hold = 1; this.seen = null; this.bits().mark(null); this.tell(burnLine(this.h.lang(), stage === 4)); return; }
     if (this.h.onFoot()) { this.tell(''); return; }
     if (this.h.quiet()) return;
-    const why = this.stuck.step(dt, c, d.last.throttle, d.last.handbrake);
+    const why = this.stuck.step(dt, c, d.fly ? 0 : d.last.throttle, d.last.handbrake);
     if (why) {
-      this.hold = 4; this.tell(stuckText(why, c, { kind: this.h.input(), keys: this.h.settings().keys, holdReverse: c.holdReverse }, this.h.lang()));
-      if (c.touch > 0 && c.rub && why !== 'park' && why !== 'neutral' && why !== 'handbrake') this.seen = { x: c.rub.x, y: c.rub.y, z: c.z };
+      const camel = c.spec.id === 'cheat_camel', S = this.h.settings(), k = S.keys.brake?.[0]; this.hold = 4; if (camel) this.tell(this.h.input() === 'keyboard' && k ? chw('camel_keys', this.h.lang(), { k: k.replace(/^Key|^Digit|^Arrow/, '') }) : chw('camel_touch', this.h.lang())); else this.tell(stuckText(why, c, { kind: this.h.input(), keys: this.h.settings().keys, holdReverse: c.holdReverse }, this.h.lang()));
+      if (!camel && c.touch > 0 && c.rub && why !== 'park' && why !== 'neutral' && why !== 'handbrake') this.seen = { x: c.rub.x, y: c.rub.y, z: c.z };
     } else if (this.line) { this.hold -= dt * (c.speed > 1 ? 4 : 1); if (this.hold <= 0) { this.tell(''); this.seen = null; } }
     this.bits().mark(this.line && c.speed < 1.5 ? this.seen : null);
     // While the foot is still on a pedal the camera holds the caught corner in view.

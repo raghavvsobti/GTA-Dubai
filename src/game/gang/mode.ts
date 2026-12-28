@@ -23,7 +23,9 @@ import type { World } from '../../core/world';
 import { fineOf, type HeatEvent } from '../police/heat';
 import { Brawl, type BrawlEvent } from './brawl';
 import { bikeOf } from '../../core/bike';
-import { change, haul, hold, lengthOf, likeOf, nearest, type Look, type Target } from './cars';
+import { cheats } from '../cheats/store';
+import { change, haul, hold, lengthOf, likeOf, nearest, specOf, type Look, type Target } from './cars';
+import { trailer } from '../cheats/bring';
 import { GOALS, Goals, type Fact } from './goals';
 import { Sheet, type Deed } from './heat';
 import { FULL, TAKES, type Health } from './health';
@@ -101,6 +103,7 @@ export class Gang implements GangApi, Rough {
   pad(a: Action, down: boolean): boolean { if (!this.on || !this.h.input().byPad) return false; if (!this.h.foot().on) { if (a === 'radioNext' && this.view.car) { this.fire0.car = down; return true; } return false; } if (a === 'radioNext') { this.fire0.pad = down; if (down) this.press(); return true; } if (a === 'gearDown') { if (down) this.h.foot().jump(); return true; } return false; }
   private listen(on: boolean) { const f = on ? 'addEventListener' : 'removeEventListener'; if (typeof window === 'undefined') return; for (const n of ['keydown', 'keyup'] as const) window[f](n, this.onKey as EventListener, true); for (const n of ['mousedown', 'mouseup'] as const) window[f](n, this.onMouse as EventListener); window[f]('contextmenu', this.onMenu); window[f]('blur', this.onBlur); }
   private onKey = (e: KeyboardEvent) => {
+    /* a code is being typed: its letters are no keys of the fight, but a key let go is let go */ if (cheats.state.value.line) { if (e.type === 'keyup') { if (e.code === 'KeyG') this.hold0.key = false; if (e.code === 'KeyF' || e.code === 'KeyB') this.fire0.key = false; } return; }
     if (!this.on || !this.h.playing() || (e.target as HTMLElement)?.closest?.('input,textarea,select')) return; const down = e.type === 'keydown', mine = () => { e.preventDefault(); e.stopImmediatePropagation(); }, n = /^Digit([1-6])$/.exec(e.code), o = this.view.offers[OFFER_KEYS.indexOf(e.code as 'Digit7')];
     if (o) { mine(); if (down && !e.repeat) this.buy(o.id); return; } if (!down && e.code === 'KeyG') this.hold0.key = false; if (!down && (e.code === 'KeyF' || e.code === 'KeyB')) this.fire0.key = false; if (this.view.wheel && e.code === 'Escape') { mine(); if (down) this.wheel(false); return; } if (!this.h.foot().on) { if (e.code === 'KeyB' && this.view.car) { mine(); this.fire0.key = down; } return; } if (!this.holds) return; if (n) { mine(); if (down && !e.repeat && this.guns!.key(+n[1])) { this.view.wheel = false; this.fill(); } return; } if (e.code === 'KeyR' || e.code === 'KeyQ') { mine(); if (down && !e.repeat) { if (e.code === 'KeyQ') this.wheel(); else if (this.guns!.arms.reload()) gangSound(this.h.bus(), 'reload'); } return; }
     if (e.code === 'KeyF') { mine(); this.h.input().kind = 'keyboard'; this.fire0.key = down; if (down && !e.repeat) this.press(); } else if (e.code === 'KeyG') { mine(); this.hold0.key = down; }
@@ -121,6 +124,9 @@ export class Gang implements GangApi, Rough {
     this.worn = r.look; this.rear = r.rear; if (cash) this.extras?.van.taken(cash); const m = MODELS[r.look.model]; this.save.cars++; this.feed({ t: 'took', id: m.id, kind: m.kind }); d.police?.keep(); this.dress(); gangSound(this.h.bus(), 'fall'); this.keep(); return true;
   }
   /** Gives the player the picture of the car: his own model with this paint, or the one of the street. */
+  /** where a shot of yours ends, see cheats */ lands: ((p: { x: number; y: number; z: number }) => void) | null = null;
+  /** The car has been repaired by somebody else than the garage. */ mended() { if (!this.d) return; this.worn.dent = undefined; if (this.mover) this.mover.dent = 0; this.guns?.mended(); }
+  /** Another car under you, where yours stands. */ wear(model: number) { const d = this.d; if (!d || model < 0) return; d.police?.keep(); this.worn = { model, id: 1, u: .5 }; this.rear = trailer(model, d.car); d.car.spec = specOf(model); d.car.damage = 0; d.burn.t = d.burn.blown = -1; d.car.place(d.car.x, d.car.y, d.car.heading, d.car.z); d.locate(); this.mended(); this.dress(); }
   private dress() {
     const l = this.worn, m = MODELS[l.model], two = bikeOf(m.id), own = !!two || !!SPECS[m.id] && m.kind !== 'taxi' /* the street has the right roof for it */, run = ++this.run, id = two ?? (own ? m.id : likeOf(l.model)); this.real = false; this.mover = { id: Math.max(1, Math.abs(l.id)), kind: m.kind, model: l.model, tint: l.tint, u: l.u ?? paintNo(l.id), rgb: l.rgb, dent: l.dent, ind: 0, crashed: 0, odo: 0, rear: null, braking: false, siren: false, pitch: 0 } as unknown as Mover;
     this.h.car(id, this.h.colour(l)).then(() => { if (run !== this.run) return; this.h.body(own ? null : { len: lengthOf(l.model), wid: m.wid, h: m.h }); this.real = own; }).catch(e => console.warn('car of the street', e));
@@ -146,9 +152,9 @@ export class Gang implements GangApi, Rough {
     const d = this.d, F = this.h.foot(), p = F.person, B = this.brawl; if (!d || !B || this.zero >= 0) return; const at = F.on && p ? p : d.car, l = Math.hypot(at.x - b.x, at.y - b.y), k = b.own && !F.on ? 1 : share(l, HURT * b.size); if (k <= 0 || Math.abs(at.z - b.z) > 4) return; if (F.on && k > .2) F.blast(Math.atan2(at.y - b.y, at.x - b.x)); B.shaken = 1; if (B.health.hit(TAKES.blast * k * (F.on || b.own ? 1 : .35), false, l > .5 ? Math.atan2(b.y - at.y, b.x - at.x) : null)) { this.why = { cause: b.own && !F.on ? 'burned' : 'blast' }; if (!F.on) F.blast(d.car.heading + Math.PI / 2); this.zero = 0; }
   }
   /** No strength left in the water, or still in the car when it went down. */
-  drowned() { if (this.d && this.zero < 0) { this.brawl!.health.hit(999); this.why = { cause: 'drowned' }; this.zero = 0; } }
+  drowned() { if (cheats.on('NOKHALAS')) return; if (this.d && this.zero < 0) { this.brawl!.health.hit(999); this.why = { cause: 'drowned' }; this.zero = 0; } }
   /** Ended by something that only the drive knows: a crash, a fall, the sun. */
-  ended(f: Fate) { if (this.d && this.zero < 0) { this.brawl!.health.hit(999); this.why = f; this.zero = 0; } }
+  ended(f: Fate) { if (cheats.on('NOKHALAS')) return; if (this.d && this.zero < 0) { this.brawl!.health.hit(999); this.why = f; this.zero = 0; } }
   /** Off the bike, v = how hard it hit. */
   thrown(v: number) { const B = this.brawl; if (!this.d || !B || this.zero >= 0) return; B.shaken = 1; if (B.health.hit(Math.min(95, v * 3.2))) this.fate({ cause: 'crash', by: 'bike', kmh: v * 3.6 }); }
   private box(x: number, y: number, z: number, h: number, len: number, wid: number, top: number, v: number) { const b = this.pool[this.boxes.length] ??= {} as Box; b.x = x; b.y = y; b.z = z; b.h = h; b.len = len; b.wid = wid; b.top = top; b.vx = Math.cos(h) * v; b.vy = Math.sin(h) * v; this.boxes.push(b); }
@@ -220,7 +226,7 @@ export class Gang implements GangApi, Rough {
   /** Buttons of a controller that are held, and the next thing in the hand. */
   private stick(foot: boolean) { if (this.h.input().kind !== 'gamepad') { this.fire0.pad = this.padWas = false; return; } const b = [...navigator.getGamepads?.() ?? []].find(q => q?.connected)?.buttons; if (!b) return; if (!foot) return; const next = !!b[5]?.pressed; if (next && !this.padWas) this.guns!.arms.next(); this.padWas = next; if (this.armed) this.fire0.pad = !!b[7]?.pressed || !!b[2]?.pressed; }
   private seen(e: GunEvent, pic: GangPicture | null) {
-    const b = this.h.bus(), me = this.h.foot().person ?? this.d!.car; pic?.event(e, me); if (e.t === 'shot') { gangSound(b, e.arm as 'karak'); if (e.mine) this.h.shake(e.arm === 'haboob' ? .5 : .16); else gangSound(b, 'whizz'); } else if (e.t === 'spark') this.h.burst(e.what, e.x, e.y, e.z, e.n); else if (e.t === 'burst') gangSound(b, 'tyre'); else if (e.t === 'click' || e.t === 'throw' || e.t === 'stick') gangSound(b, e.t === 'click' && this.guns?.arms.loading !== undefined && this.guns.arms.loading >= 0 ? 'reload' : e.t); else if (e.t === 'flame') { gangSound(b, 'flame'); this.h.burst('glass', e.x, e.y, e.z, 16); }
+    const b = this.h.bus(), me = this.h.foot().person ?? this.d!.car; pic?.event(e, me); if (e.t === 'shot') { if (e.mine) for (const q of e.to) this.lands?.(q); gangSound(b, e.arm as 'karak'); if (e.mine) this.h.shake(e.arm === 'haboob' ? .5 : .16); else gangSound(b, 'whizz'); } else if (e.t === 'spark') this.h.burst(e.what, e.x, e.y, e.z, e.n); else if (e.t === 'burst') gangSound(b, 'tyre'); else if (e.t === 'click' || e.t === 'throw' || e.t === 'stick') gangSound(b, e.t === 'click' && this.guns?.arms.loading !== undefined && this.guns.arms.loading >= 0 ? 'reload' : e.t); else if (e.t === 'flame') { gangSound(b, 'flame'); this.h.burst('glass', e.x, e.y, e.z, 16); }
   }
   /** Without strength: dark, then the kerb of the nearest hospital. */
   private dim(dt: number) {
