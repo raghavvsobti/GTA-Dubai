@@ -119,7 +119,7 @@ export class OnFoot implements FootApi {
     if (this.pend) { const q = this.pend; this.pend = null; p.place(q.x, q.y, q.z, q.h); this.fresh = true; }
     this.read(); if (this.walkIn(dt, p)) return false; this.h.world(d, dt); const own = this.own(d), bodies = [...this.cars(d, p.x, p.y, 95), own], peds: Ped[] = []; for (const q of d.traffic.peds) if (!q.seat && Math.abs(q.x - p.x) < 7 && Math.abs(q.y - p.y) < 7) peds.push(q);
     if (!this.down.step(p, dt, bodies)) for (let left = Math.min(dt, .1); left > 1e-5; left -= 1 / 30) p.step(Math.min(left, 1 / 30), this.wish, bodies, peds);
-    d.car.vx = d.car.vy = d.car.yaw = 0; for (this.acc = Math.min(.1, this.acc + dt); this.acc >= SIM; this.acc -= SIM) { const T = d.traffic; T.eye = { x: p.x, y: p.y, h: this.cam!.yaw }; T.guests.update(S.world, { x: p.x, y: p.y, z: p.z, h: p.h, v: p.v }); d.t += SIM; T.step(SIM, d.player()); }
+    d.car.vx = d.car.vy = d.car.yaw = 0; d.back(); for (this.acc = Math.min(.1, this.acc + dt); this.acc >= SIM; this.acc -= SIM) { const T = d.traffic; T.eye = { x: p.x, y: p.y, h: this.cam!.yaw }; T.guests.update(S.world, { x: p.x, y: p.y, z: p.z, h: p.h, v: p.v }); d.t += SIM; d.mark(); T.step(SIM, d.player()); } d.show(this.acc, false);
     this.h.visit(dt, p, this.cam!.yaw); this.meet(dt, d, p, peds); if ((this.saveT -= dt) < 0) { this.saveT = 4; this.h.save(); } this.fill(dt, d, p, own); return true;
   }
   /** Somebody on the pavement looks at you and says hello, now and then. */

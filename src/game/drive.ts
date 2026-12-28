@@ -1,3 +1,4 @@
+import { Between } from '../core/between';
 import { RULES } from '../core/rules';
 import { Monitor, type Finding } from '../core/rules';
 import { Navigator, type Phrase } from '../core/guidance';
@@ -42,7 +43,7 @@ export class Drive {
   last: Controls = { steer: 0, throttle: 0, brake: 0, handbrake: false };
 
   constructor(readonly o: DriveOptions) {
-    this.car = new Vehicle(SPECS[o.car] ?? SPECS.sahra, o.world); this.car.creep = o.mode === 'school' || o.mode === 'assessment' || o.mode === 'parking'; this.traffic = new Traffic(o.world, o.seed ?? 7); this.wrecks = new Wrecks(o.world, this.traffic); this.car.gives = (x, y, k, v) => this.wrecks.knock(x, y, k, v, Math.atan2(y - this.car.y, x - this.car.x)); this.traffic.density = o.density; if (o.maxTraffic) this.traffic.max = o.maxTraffic;
+    this.car = new Vehicle(SPECS[o.car] ?? SPECS.sahra, o.world); this.me.push(this.car); this.car.creep = o.mode === 'school' || o.mode === 'assessment' || o.mode === 'parking'; this.traffic = new Traffic(o.world, o.seed ?? 7); this.wrecks = new Wrecks(o.world, this.traffic); this.car.gives = (x, y, k, v) => this.wrecks.knock(x, y, k, v, Math.atan2(y - this.car.y, x - this.car.x)); this.traffic.density = o.density; if (o.maxTraffic) this.traffic.max = o.maxTraffic;
     this.traffic.mistakes = o.mode === 'hazard' ? 3 : o.mode === 'school' ? .15 : .5; this.monitor = new Monitor(o.world, o.graph, this.traffic); this.monitor.schools = o.schools ?? [];
     this.route = o.route; if (o.route) this.nav = new Navigator(o.graph, o.route); this.bay = o.bay ?? null; this.via = o.via ? [...o.via] : [];
     o.world.parked.release(); if (o.bay) o.world.parked.keepClear(o.bay.x, o.bay.y, 15);
@@ -60,13 +61,22 @@ export class Drive {
 
   indicate(d: 'left' | 'right' | 'hazard' | 'off') { this.ind = this.ind === d ? 'off' : d; this.indSteer = 0; this.indHead = this.car.heading; }
 
+  private own = new Between(['x', 'y', 'z', 'heading', 'steer', 'pitch', 'roll']); private rest = new Between(['x', 'y', 'z', 'h', 'phase']); private me: Vehicle[] = [];
+  /** For the picture: your car, the others and the people at the moment of this picture, which lies between two steps. t: time since the last step of the traffic. back() ends it, step() does so by itself. */
+  show(t = this.sAcc, own = true) {
+    this.back(); const T = this.traffic, k = this.pAcc / PHYS; if (own) this.own.show(this.me, k); const s = 1 + (t - PHYS) / SIM; this.loose.length = this.held.length = 0; for (const a of T.agents) (a.loose ? this.loose : this.held).push(a); this.rest.show(this.held, s); this.rest.show(this.loose, own ? k : 1); this.rest.show(T.peds, s);
+  }
+  private loose: Agent[] = []; private held: Agent[] = [];
+  back() { this.own.back(); this.rest.back(); }
+  /** right before a step of the traffic */ mark() { this.rest.before(this.traffic.agents); this.rest.before(this.traffic.peds); }
+
   /** Advance by a frame. Physics runs at 120 Hz, everything else at 30 Hz. */
   step(dt: number, raw: Controls, env: Env) {
-    if (this.done) return; dt = Math.min(dt, .1); this.pAcc += dt; this.sAcc += dt;
+    this.back(); if (this.done) return; dt = Math.min(dt, .1); this.pAcc += dt; this.sAcc += dt;
     while (this.pAcc >= PHYS) {
-      this.pAcc -= PHYS; if (this.still && raw.throttle < .05 && raw.brake < .05) raw = { ...raw, handbrake: true }; const c = this.noReverse ? this.car.held(raw) : this.car.autoReverse(raw, PHYS); this.last = c; this.car.step(PHYS, c, env.wet); this.wrecks.step(this.car, PHYS); this.collide();
+      this.pAcc -= PHYS; if (this.still && raw.throttle < .05 && raw.brake < .05) raw = { ...raw, handbrake: true }; const c = this.noReverse ? this.car.held(raw) : this.car.autoReverse(raw, PHYS); this.last = c; this.own.before(this.me); if (this.wrecks.cars.length) { this.loose.length = 0; for (const a of this.traffic.agents) if (a.loose) this.loose.push(a); this.rest.before(this.loose); } this.car.step(PHYS, c, env.wet); this.wrecks.step(this.car, PHYS); this.collide();
     }
-    while (this.sAcc >= SIM) { this.sAcc -= SIM; this.tick(SIM, raw, env); }
+    while (this.sAcc >= SIM) { this.sAcc -= SIM; this.mark(); this.tick(SIM, raw, env); }
   }
 
   /** The player moves the selector. 'no' = this task or this gearbox does not have the position. */

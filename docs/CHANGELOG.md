@@ -10,6 +10,9 @@
 
 **Smoother**
 
+- The city no longer shakes while you drive. The game moves cars in fixed steps and the screen draws at its own pace, so some pictures held one step, some two, some none. At 120 km/h the city jumped by up to 27 cm. Now every picture shows the exact place between two steps.
+- Other cars and people moved only 30 times a second and jumped by up to 70 cm beside you. Now they glide in every picture.
+- The first shift into reverse no longer stops the picture.
 - The quality no longer changes by itself while you drive. It changes in menus and at rest.
 - The search for a route runs in small pieces, so the picture goes on while it runs.
 - Textures of new parts of the city go to the graphics card in pieces.
