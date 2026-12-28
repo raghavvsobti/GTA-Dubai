@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.1
+
+**City and shops**
+
+- Shops that stood on bare sand have a strip of paving with a kerb in front of them, and cars stand at its edge.
+- Trolleys have baskets and a rail. Papers on the glass are lit by the room at night. The names of large hotels and of towers are larger, dark by day on light walls and lit at night, and no balcony or ledge cuts them.
+- No parked car stands within 1.5 m of a shop door.
+- Dubai Mall, Mall of the Emirates, Burj Al Arab and other known places are named only where they stand, on the houses and in the search.
+
 ## 0.7.0
 
 **City and shops**

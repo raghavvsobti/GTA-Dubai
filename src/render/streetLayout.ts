@@ -24,12 +24,12 @@ import { land } from './turf';
 /** Measured greenery of one tile: 128 by 128 values from 0 to 255, row 0 is the north edge. */
 export type Green = Uint8Array;
 const S = 2, W = 1000 * S;
-const enum M { ROAD = 1, HOUSE = 2, WATER = 4, WALK = 8, MEDIAN = 16, PARK = 32, USED = 64, /** pitches and race tracks: mown short, nothing grows there */ TURF = 128 }
+export const enum M { ROAD = 1, HOUSE = 2, WATER = 4, WALK = 8, MEDIAN = 16, PARK = 32, USED = 64, /** pitches and race tracks: mown short, nothing grows there */ TURF = 128 }
 const G = { GREEN: 1, SAND: 2, PAVED: 3, HOMES: 4, INDUSTRY: 5, AIRPORT: 6, PITCH: 7, FARM: 8, SITE: 9, ROCK: 10, PARKING: 11, SCRUB: 12, GOLF: 13 };
 
 /** The tile as a picture with half a metre per pixel. Each bit says what covers the ground. */
-class Mask {
-  d = new Uint8Array(W * W); private xs: number[] = [];
+export class Mask {
+  d = new Uint8Array(W * W); /** no car stands here: paving that forecourts() laid (1), the first 1.7 m before shops and entrances (2) */ shut?: Mask; private xs: number[] = [];
   get(x: number, y: number) { const i = Math.floor(x * S), j = Math.floor(y * S); return i < 0 || j < 0 || i >= W || j >= W ? 0 : this.d[j * W + i]; }
   or(rings: ArrayLike<number>[], b: number) {
     const d = this.d; let y0 = 1e9, y1 = -1e9; for (const r of rings) for (let i = 1; i < r.length; i += 2) { y0 = Math.min(y0, r[i]); y1 = Math.max(y1, r[i]); }
@@ -55,21 +55,27 @@ const PAINT = [34, 12, 14, 9, 8, 13, 2.5, 2, 2, 1.5];
 const MAX_ITEMS = 5200, MAX_CARS = 5200;
 type Side = 1 | -1; type Place = 'villas' | 'old' | 'blocks' | 'works' | 'open';
 
-/**
- * Lays out what stands still in one tile: parked cars with their bays, plants, and street furniture.
- * Plants follow the measured greenery. Mapped trees always stand where the map has them. The rest is representative: plausible for the place, not surveyed.
- */
-export function layoutStreet(t: Tile, green: Green | null, detail = 1): Street {
-  const rnd = random('street' + t.key), m = new Mask(), cars: number[][] = [], bays: number[][] = [], items: number[][] = [], roofed: number[][] = [], ox = t.ox, oy = t.oy, kinds = new Uint8Array(250 * 250);
-  const ter = (x: number, y: number) => terrainAt(t, x, y), lay = (x: number, y: number) => { const q = m.get(x, y); return ter(x, y) + (q & (M.WALK | M.MEDIAN) ? .15 : q & M.ROAD ? .02 : -.12); };
-  /** Sand and plots lie higher than lay() says for a car. */ const lit = (x: number, y: number) => Math.max(lay(x, y), ter(x, y) + .04);
-
-  // What covers the ground ------------------------------------------------------------------------------------------
-  for (const g of t.ground) { if (g.k === G.PARKING) m.or(g.rings, M.PARK); if (g.k === G.PITCH) m.or(g.rings, M.TURF); coarse(kinds, g.rings, g.k); }
+/** What covers the ground of a tile. */
+export function cover(t: Tile): Mask {
+  const m = new Mask(), { ox, oy } = t; for (const g of t.ground) { if (g.k === G.PARKING) m.or(g.rings, M.PARK); if (g.k === G.PITCH) m.or(g.rings, M.TURF); }
   for (const s of t.sidewalks) m.or(s, M.WALK); for (const s of t.medians) m.or(s, M.MEDIAN); for (const w of t.water) m.or(w.rings, M.WATER);
   for (const e of t.edges) for (let i = 1; i < e.x.length; i++) { const dx = e.x[i] - e.x[i - 1], dy = e.y[i] - e.y[i - 1]; if (Math.max(e.o[i], e.o[i - 1]) < -3 && e.flags & (EF.TUNNEL | EF.COVERED)) continue; m.box((e.x[i] + e.x[i - 1]) / 2 - ox, (e.y[i] + e.y[i - 1]) / 2 - oy, Math.atan2(dy, dx), Math.hypot(dx, dy) + .6, wideAt(e, i) * 2, M.ROAD); }
   for (const f of t.fillets) m.or(f, M.ROAD);
   for (const b of t.buildings) m.or([b.rings[0]], M.HOUSE); for (const p of t.parts) m.or([p.rings[0]], M.HOUSE);
+  return m;
+}
+/**
+ * Lays out what stands still in one tile: parked cars with their bays, plants, and street furniture.
+ * Plants follow the measured greenery. Mapped trees always stand where the map has them. The rest is representative: plausible for the place, not surveyed.
+ */
+export function layoutStreet(t: Tile, green: Green | null, detail = 1, /** what forecourts() found */ given?: Mask): Street {
+  const m = given ?? cover(t);
+  const rnd = random('street' + t.key), cars: number[][] = [], bays: number[][] = [], items: number[][] = [], roofed: number[][] = [], ox = t.ox, oy = t.oy, kinds = new Uint8Array(250 * 250);
+  const ter = (x: number, y: number) => terrainAt(t, x, y), lay = (x: number, y: number) => { const q = m.get(x, y); return ter(x, y) + (q & (M.WALK | M.MEDIAN) ? .15 : q & M.ROAD ? .02 : -.12); };
+  /** Sand and plots lie higher than lay() says for a car. */ const lit = (x: number, y: number) => Math.max(lay(x, y), ter(x, y) + .04);
+
+  // What covers the ground ------------------------------------------------------------------------------------------
+  for (const g of t.ground) coarse(kinds, g.rings, g.k);
 
   // Junctions, crossings, signals, bus stops and overhead signs need room ----------------------------------------------
   const nodes = new Map<number, { e: Edge; x: number; y: number }[]>(), byId = new Map<number, Edge>();
@@ -154,7 +160,7 @@ export function layoutStreet(t: Tile, green: Green | null, detail = 1): Street {
   function slot(x: number, y: number, h: number, l: number, w: number, own: number, out = 1): boolean {
     for (const a of [-8, 0, 8]) for (const b of [-8, 0, 8]) for (const q of taken.get(cell(x + a, y + b)) ?? []) if (boxHit(x, y, h, l - .1, w - .1, q[0], q[1], q[2], q[3] - .1, q[4] - .1)) return false;
     if (x < 3 || y < 3 || x > 997 || y > 997) return false; let lo = 1e9, hi = -1e9;
-    return outline(x, y, h, l + .7, w + .5, (px, py) => !(m.get(px, py) & M.HOUSE)) && outline(x, y, h, l, w, (px, py) => { const z = ter(px, py); lo = Math.min(lo, z); hi = Math.max(hi, z); const q = m.get(px, py); return !(q & (M.ROAD | M.HOUSE | M.WATER | M.MEDIAN | M.USED)) && !kept(px, py, out) && hi - lo < .45 && offRoad(px, py, .06) && (!own || !!(q & own)); });
+    return outline(x, y, h, l + .7, w + .5, (px, py) => !(m.get(px, py) & M.HOUSE)) && outline(x, y, h, l, w, (px, py) => { const z = ter(px, py); lo = Math.min(lo, z); hi = Math.max(hi, z); const q = m.get(px, py); return !(q & (M.ROAD | M.HOUSE | M.WATER | M.MEDIAN | M.USED)) && !kept(px, py, out) && hi - lo < .45 && !m.shut?.get(px, py) && offRoad(px, py, .06) && (!own || !!(q & own)); });
   }
   /** The marked ground reaches from the lane to the back of the bay, so it covers the pavement strip that the map puts there. */
   function bay(x: number, y: number, h: number, w: number, l: number, lift: number) { const c = Math.cos(h) / 2, s = Math.sin(h) / 2, a = ter(x + c * l, y + s * l), b = ter(x - c * l, y - s * l), q = ter(x - s * w, y + c * w), r = ter(x + s * w, y - c * w); bays.push([x, y, (a + b) / 2 + lift, h, Math.atan2(a - b, l), Math.atan2(r - q, w), w, l]); }
@@ -201,7 +207,8 @@ export function layoutStreet(t: Tile, green: Green | null, detail = 1): Street {
       const open = (u: number, v: number) => !(m.get(x0 + ux * u + nx * v, y0 + uy * u + ny * v) & (M.WALK | M.MEDIAN | M.ROAD)), fill = .5 + rnd() * .4, h = Math.atan2(-ny, -nx);
       const stand = (u: number, v: number, th: number, n: number) => { const x = x0 + ux * u + nx * v, y = y0 + uy * u + ny * v; if (rnd() > fill || !reach(x0 + ux * u, y0 + uy * u, nx, ny) || !slot(x, y, h + th, n, 2.2, 0, 8)) return; take(x, y, h + th, n, 2.3, 0); put(x, y, h + th, n - .1, null); };
       // Nose to the wall where a whole car fits before the pavement, otherwise along the wall.
-      for (let u = 1.8; u < l - 1.4;) if (open(u, 5.6)) { stand(u, 3.45, 0, 5.4); u += 2.75; } else { if (u > 3 && u < l - 3 && open(u, 2.6)) { stand(u, 1.75, Math.PI / 2, 5.6); u += 3.3; } u += 2.75; }
+      /* paving of forecourts(): the car stands at its kerb */ const paved = (u: number) => { let v = 0; if (m !== given) return 0; while (v < 4.6 && m.get(x0 + ux * u + nx * (v + .5), y0 + uy * u + ny * (v + .5)) & M.WALK) v += .25; return v > 0 ? v + .35 : 0; };
+      for (let u = 1.8, p = 0; u < l - 1.4;) if ((p = paved(u)) > 0) { if (open(u, p + 5.3) && open(u, p + 2.6)) stand(u, p + 2.85, 0, 5.4); u += 2.75; } else if (open(u, 5.6)) { stand(u, 3.45, 0, 5.4); u += 2.75; } else { if (u > 3 && u < l - 3 && open(u, 2.6)) { stand(u, 1.75, Math.PI / 2, 5.6); u += 3.3; } u += 2.75; }
     }); }
   }
 

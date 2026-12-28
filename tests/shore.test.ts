@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { guarded, openSea, rails, Shore, shoreLines, walks, WATERSIDE, waterAt } from '../src/core/shore';
 import { halfAt } from '../src/core/tapers';
 import { EF } from '../src/core/types';
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { decodeTile } from '../src/core/tile';
 import { loadTile, loadWorld } from './util';
+
+/** The map alone, each tile read once: shores need no streets, cars or houses. */ const read = new Map<string, ReturnType<typeof shoreLines> & { ox: number; oy: number }>(), shoresOf = (key: string) => { let q = read.get(key); if (!q) { const t = decodeTile(JSON.parse(gunzipSync(readFileSync(new URL(`../public/world/t/${key}.json.gz`, import.meta.url))).toString())); read.set(key, q = { ...shoreLines(t, 512), ox: t.ox, oy: t.oy }); } return q; };
 
 /** Points with the shore they have in reality: name, x, y, kind, metres to look for a shore line. */
 const KNOWN: readonly [string, number, number, number, number][] = [
@@ -13,9 +18,9 @@ const KNOWN: readonly [string, number, number, number, number][] = [
 ];
 describe('shores', () => {
   it('have the kind that the place has', async () => {
-    const out: string[] = []; for (const [name, x, y, kind, far] of KNOWN) { let len = 0, all = 0; const seen: number[] = []; for (let i = Math.floor((x - far) / 1000); i <= Math.floor((x + far) / 1000); i++) for (let j = Math.floor((y - far) / 1000); j <= Math.floor((y + far) / 1000); j++) { const t = await loadTile(`${i}_${j}`); for (const q of shoreLines(t, 512).lines) { if (Math.hypot(t.ox + q.x0 - x, t.oy + q.y0 - y) > far) continue; const l = Math.hypot(q.x1 - q.x0, q.y1 - q.y0); all += l; seen[Math.round(q.kind * 2)] = (seen[Math.round(q.kind * 2)] ?? 0) + l; if (q.kind === kind) len += l; } } out.push(`${name}: ${Math.round(len)} of ${Math.round(all)} m`); expect.soft(all, name).toBeGreaterThan(40); expect.soft(len / all, `${name} ${seen.map(Math.round)}`).toBeGreaterThan(kind === Shore.QUAY ? .97 : kind === Shore.BANK ? .6 : .3); }
+    const out: string[] = []; for (const [name, x, y, kind, far] of KNOWN) { let len = 0, all = 0; const seen: number[] = []; for (let i = Math.floor((x - far) / 1000); i <= Math.floor((x + far) / 1000); i++) for (let j = Math.floor((y - far) / 1000); j <= Math.floor((y + far) / 1000); j++) { const t = shoresOf(`${i}_${j}`); for (const q of t.lines) { if (Math.hypot(t.ox + q.x0 - x, t.oy + q.y0 - y) > far) continue; const l = Math.hypot(q.x1 - q.x0, q.y1 - q.y0); all += l; seen[Math.round(q.kind * 2)] = (seen[Math.round(q.kind * 2)] ?? 0) + l; if (q.kind === kind) len += l; } } out.push(`${name}: ${Math.round(len)} of ${Math.round(all)} m`); expect.soft(all, name).toBeGreaterThan(40); expect.soft(len / all, `${name} ${seen.map(Math.round)}`).toBeGreaterThan(kind === Shore.QUAY ? .97 : kind === Shore.BANK ? .6 : .3); }
     if (process.env.SHORE_OUT) (await import('node:fs')).writeFileSync(process.env.SHORE_OUT, out.join('\n'));
-  }, 60000);
+  });
   it('are never a sea beach away from the sea', () => { for (const [, x, y, kind] of KNOWN.slice(0, 10)) if (kind !== Shore.BEACH) expect(openSea(x, y)).toBe(false); expect(openSea(-9500, -8300)).toBe(true); });
   it('have a walk with a hand rail on the canal, clear of roads, houses and water', async () => {
     for (const k of ['-4_-7', '-17_-19']) { const t = await loadTile(k), w = walks(t), r = rails(t); let len = 0; for (let i = 0; i < r.length; i += 5) len += r[i + 4]; expect(len, k).toBeGreaterThan(400); expect(r.length / 5, k).toBeLessThan(6000);
