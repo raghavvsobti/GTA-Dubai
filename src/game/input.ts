@@ -27,7 +27,7 @@ export class Input {
   private hand = new KeySteer();
   read(dt: number, speed: number, car: { lock: number; wheelbase: number; lane: Lane | null } = { lock: .61 / (1 + (speed / 15) ** 1.7) + .012, wheelbase: 2.8, lane: null }): Controls {
     const s = this.s(), H = this.held, dir = (H.has('right') ? 1 : 0) - (H.has('left') ? 1 : 0), g = this.gamepad(s);
-    this.steer = this.hand.step(dir, speed, dt, car.lock, car.wheelbase, s.steerSensitivity * hand(cheats.on), car.lane, H.has('handbrake')); const up = (v: number, on: boolean, a: number, r: number) => on ? Math.min(1, v + a * dt) : Math.max(0, v - r * dt);
+    this.steer = this.hand.step(dir, speed, dt, car.lock, car.wheelbase, s.steerSensitivity * hand(id => cheats.on(id)), car.lane, H.has('handbrake')); const up = (v: number, on: boolean, a: number, r: number) => on ? Math.min(1, v + a * dt) : Math.max(0, v - r * dt);
     this.th = up(this.th, H.has('throttle'), 2.2, 6); this.br = up(this.br, H.has('brake'), 9, 12); const dz = (v: number) => Math.abs(v) < s.steerDeadzone ? 0 : Math.sign(v) * (Math.abs(v) - s.steerDeadzone) / (1 - s.steerDeadzone);
     const cand = [this.steer, dz(this.touch.steer) * s.steerSensitivity, this.touch.tilt, g.steer]; let st = 0; for (const c of cand) if (Math.abs(c) > Math.abs(st)) st = c;
     return { steer: Math.max(-1, Math.min(1, st)), throttle: Math.max(this.th, this.touch.throttle, g.throttle), brake: Math.max(this.br, this.touch.brake, g.brake), handbrake: H.has('handbrake') };

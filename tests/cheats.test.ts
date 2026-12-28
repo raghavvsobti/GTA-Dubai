@@ -3,7 +3,9 @@ import { Vehicle } from '../src/core/vehicle';
 import { hand, tuned } from '../src/game/cheats/tune';
 import { seat } from '../src/core/ground';
 import { readFileSync } from 'node:fs';
-import { beforeEach, describe, expect, test } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { Input } from '../src/game/input';
+import { defaultSettings } from '../src/game/save';
 import type { Lang } from '../src/game/api';
 import { Cheats, type CheatHost } from '../src/game/cheats/cheats';
 import { cheats, clean, CODES, find, GROUPS } from '../src/game/cheats/store';
@@ -109,4 +111,9 @@ describe('car parks have a roof', () => {
 test('GLUE holds a bend and DRIFTKING slides through it, with the keys, and nobody spins', () => {
   const bend = (id: string) => { const c = d.car, was = c.spec, w = d.o.world, K = new KeySteer(), ride = new Vehicle(tuned(was, q => q === id), { ...w, tiles: w.tiles, overlay: null, terrain: () => 0, surface: () => ({ z: 0, edge: null, paved: true, deck: false, edgeDist: 9 }), solids: { near: () => ({ n: 0, d: [] }), hit: () => null } } as never); ride.assists = { ...ride.assists, tc: id !== 'DRIFTKING' }; ride.place(0, 0, 0, 0); ride.vx = 24; let slip = 0; for (let i = 0; i < 180; i++) { ride.step(1 / 60, { throttle: .8, brake: 0, steer: K.step(-1, ride.vx, 1 / 60, ride.lock, ride.spec.wheelbase, hand(q => q === id)), handbrake: false } as never, 0); slip = Math.max(slip, Math.abs(Math.atan2(ride.vy, ride.vx))); } return { turn: ride.heading, slip, v: ride.vx }; };
   const plain = bend(''), glue = bend('GLUE'), drift = bend('DRIFTKING'); expect(glue.turn).toBeGreaterThan(plain.turn * 1.8); expect(glue.slip).toBeLessThan(.2); expect(plain.slip).toBeLessThan(.12); expect(drift.slip).toBeGreaterThan(.35); expect(drift.slip).toBeLessThan(1); expect(drift.v).toBeGreaterThan(12);
+});
+
+test('the keys pull harder with GLUE, in the input of the game', () => {
+  const on = { addEventListener() {}, removeEventListener() {} }; vi.stubGlobal('window', on); vi.stubGlobal('document', on); const s = { ...defaultSettings(), input: 'keyboard' as const }, pull = () => { const i = new Input(() => s as never, () => {}, () => true); i.held.add('left'); let q = 0; for (let k = 0; k < 60; k++) q = i.read(1 / 60, 25).steer; return Math.abs(q); };
+  try { const a = pull(); expect(a).toBeGreaterThan(.05); C.run('GLUE'); expect(pull()).toBeGreaterThan(a * 1.5); } finally { vi.unstubAllGlobals(); }
 });
