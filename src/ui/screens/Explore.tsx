@@ -5,6 +5,9 @@ import { CARS } from '../../game/content';
 import { DESERT, EXPLORE } from '../../game/explore';
 import { SZR } from '../../game/fun/chips';
 import { fw } from '../../game/fun/words';
+import { CAPERS } from '../../game/capers/list';
+import { best } from '../../game/capers/pay';
+import { cw } from '../../game/capers/words';
 import { photosIn } from '../../game/photos';
 import { endPoint, findSights, nameIn, type Sight } from '../../game/sights';
 import { gapOf } from '../../game/shops';
@@ -36,9 +39,9 @@ export function Explore() {
   const name = (r: PlacePoint) => lang === 'ar' && r.ar || lang === 'hi' && r.hi || r.kind === 'district' && SHORT[r.name] || r.name, same = (r: PlacePoint) => !!at && at.x === r.x && at.y === r.y, pick = (r: PlacePoint | null) => { last.at = r; setAt(r); /* the sand asks for four driven wheels: the Patrol is set, any other car may be chosen after it */ if (r === DESERT) { last.car = DESERT.car; setCar(DESERT.car); } };
   const go = (jump: boolean) => { Object.assign(last, { car, hour, weather, at }); try { localStorage.setItem(KEEP, JSON.stringify(last)); } catch { /* no store in this browser: asked again next time */ } void api.explore({ ...(at ? jump ? { at } : { to: at } : {}), car, hour, weather }); };
   const place = (s: Sight) => endPoint(s), take = (id: string) => { last.car = id; setCar(id); };
-  if (picking) return <CarPick car={car} onPick={take} act={swap ? <Btn look="go" ic="check" onClick={() => { last.car = car; api.swapCar(car); }}>{fw('take', lang)}</Btn> : <>{before && <Btn look="go" ic="play" onClick={() => go(!at ? true : false)}>{fw('now', lang)}</Btn>}<Btn look={before ? undefined : 'go'} ic="pin" onClick={() => setPicking(false)}>{fw('where', lang)}</Btn></>} />;
+  if (picking) return <CarPick car={car} onPick={take} act={swap ? <Btn look="go" ic="check" onClick={() => { last.car = car; api.swapCar(car); }}>{fw('take', lang)}</Btn> : <>{before && <Btn look="go" ic="play" onClick={() => go(!at ? true : false)}>{fw('now', lang)}</Btn>}<Btn look={before ? undefined : 'go'} ic="pin" onClick={() => setPicking(false)}>{fw('where', lang)}</Btn>{!moving && <Btn ic="phone" onClick={() => open('explore', 'capers')}>{cw('shelf', lang)}</Btn>}</>} />;
   return <Sheet wide title={moving ? 'x_travel' : 'x_title'} foot={at ? <><Btn ic="free" onClick={() => go(true)}>{tr('x_jump')}</Btn><Btn look="go" ic="flag" onClick={() => { if (!moving) go(false); else if (api.guideTo(at)) api.resume(); }}>{`${tr('x_way')}: ${name(at)}`}</Btn></> : <Btn look="go" ic="play" onClick={() => go(true)}>{tr('x_start')}</Btn>}>
-    <div class="x-top"><p class="x-line"><Icon n="info" size={20} /><span>{fw('explore', lang)}</span></p><Btn ic="star" onClick={() => open('explore', 'book')}>{fw('book', lang)} · {fmt.num(photosIn(p.discovered).size)}/{fmt.num(api.sights.total)}</Btn></div>
+    <div class="x-top"><p class="x-line"><Icon n="info" size={20} /><span>{fw('explore', lang)}</span></p><Btn look="go" ic="phone" onClick={() => open('explore', 'capers')}>{cw('shelf', lang)} · {fmt.num(CAPERS.filter(d => best(p.discovered, d.id)).length)}/{fmt.num(CAPERS.length)}</Btn><Btn ic="star" onClick={() => open('explore', 'book')}>{fw('book', lang)} · {fmt.num(photosIn(p.discovered).size)}/{fmt.num(api.sights.total)}</Btn></div>
     <div class="x">
       <section class="x-where" aria-label={tr('x_place')}>
         <div class="x-find"><label class="search"><Icon n="search" size={20} /><input type="search" placeholder={tr('x_find')} aria-label={tr('x_find')} value={q} onInput={e => setQ(e.currentTarget.value)} /></label><Btn ic="pin" onClick={() => api.explorePick()}>{tr('x_map')}</Btn></div>

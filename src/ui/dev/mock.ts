@@ -13,6 +13,7 @@ import { gunzip } from '../../core/tile';
 import type { CarSpec, Clip, CoverageRow, GameApi, Hud, JourneyResult, Lang, Mission, MissionPreview, Mode, PlacePoint, Profile, PropertySpec, Screen, Settings } from '../../game/api';
 import { SightBook } from '../../game/sights';
 import type { FunState } from '../../game/fun/fun';
+import type { CaperState } from '../../game/capers/capers';
 import { coachText } from '../i18n';
 
 const place = (name: string, ar: string, x: number, y: number, district: string, kind = 'landmark'): PlacePoint => ({ name, ar, x, y, kind, district });
@@ -99,7 +100,7 @@ export async function createMock(lang: Lang): Promise<GameApi & { drive(on: bool
   const api: GameApi & { drive(on: boolean): void; stand: Store<Stand | null> } = {
     hud, screen, profile: prof, settings: new Store(settings(lang)), loading: new Store({ stage: '', pct: 62 }), backdrop: new Store<number | null>(null), result: new Store<JourneyResult | null>(result(path)), preview: new Store<MissionPreview | null>(null), activeRoute: new Store<Route | null>(main), error: new Store('The graphics context was lost.'), drawn: new Store({ cw: 3840, ch: 2160, w: 3264, h: 1836, nw: 3840, nh: 2160, scale: .85, ratio: 2 }),
     foot: { door: () => { if (hud.foot) hud.foot.on = !hud.foot.on; }, bring: () => log('bring', ''), stick: () => {}, run: () => {}, view: () => {} },
-    sights: book, swapCar() {}, fun: { state: new Store<FunState>({ on: false, near: [], job: null, result: null, stamp: null, moment: null }), start() {}, leave() {}, dismiss() {}, pins: () => [] }, graph, cars: CARS, properties: HOMES, missions: MISSIONS, lessons: LESSONS, manifest, go, drive: on => { driving = on; },
+    sights: book, swapCar() {}, fun: { state: new Store<FunState>({ on: false, near: [], job: null, result: null, stamp: null, moment: null }), start() {}, leave() {}, dismiss() {}, pins: () => [] }, capers: { state: new Store<CaperState>({ id: null, call: null, task: '', goal: null, meter: null, count: null, clock: null, choice: null, over: null, offer: null }), start() {}, retry() {}, leave() {}, answer() {}, phone() {}, picture: () => null, pins: () => [] }, graph, cars: CARS, properties: HOMES, missions: MISSIONS, lessons: LESSONS, manifest, go, drive: on => { driving = on; },
     createProfile: name => prof.patch({ name }), story: new Story({ chapters: [], beats: [] }, { load: () => null, save: () => {}, show: () => {}, drive: async () => {} }), licensed: () => true,
     search: (q, limit = 10) => { const k = q.toLowerCase(), hit = (index?.places ?? []).filter(p => p[0].toLowerCase().includes(k) || p[1].includes(q)).slice(0, limit).map(p => place(p[0], p[1], p[2], p[3], index!.districts[p[7]]?.[0] ?? '', p[4])); return hit.length ? hit : PLACES.filter(p => p.name.toLowerCase().includes(k) || p.ar!.includes(q)); },
     describe: near, districtName: n => api.settings.value.lang === 'ar' ? index?.districts.find(d => d[0] === n)?.[1] || n : n, plan: (from, to, via, opt) => plan(from ?? { ...KARAMA, x: hud.x, y: hud.y }, to, via, opt),

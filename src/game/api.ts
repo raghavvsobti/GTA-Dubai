@@ -52,7 +52,7 @@ export interface Hud {
   /** somebody else drives */ ride: boolean;
   /** off the roads, for the small map: the track of the guide, as x, y pairs up to where he is, and his car */ guide?: { line: ArrayLike<number>; n: number; x: number; y: number } | null;
   /** the photo stop of the drive over the sand: the words on its two buttons */ sandStop?: { take: string; on: string } | null;
-  /** Explore Dubai: points of the things to do, for the small map */ marks?: { x: number; y: number; kind: 'fare' | 'parcel' | 'park' | 'cup' | 'stamp' | 'goal'; active: boolean }[];
+  /** Explore Dubai: points of the things to do, for the small map */ marks?: { x: number; y: number; kind: 'fare' | 'parcel' | 'park' | 'cup' | 'stamp' | 'goal' | 'caper'; active: boolean }[];
   objective: string; /** hour of the day, 0 to 24 */ clock: number; weather: Weather; fps: number; damage: number; money: number;
   traffic: { x: number; y: number; h: number }[];
   /** why the car does not move and how to get away, see game/stuck.ts */ stuck?: string; mapReady: boolean; notice: string;
@@ -106,7 +106,7 @@ export interface Profile {
   /** rented home, months and evenings out. home is null while the player rents. Older saves get it in readProfile */ life?: LifeState;
   /** best scores of missions and daily drives. Older saves get it in readProfile */ play?: PlayState;
   /** the world clock. Older saves get it in readProfile */ sky?: SkyState;
-  /** number plate and Explore paint chosen from the sticker book, unset = as usual */ plate?: string; xpaint?: string;
+  /** number plate and Explore paint chosen from the sticker book, unset = as usual */ plate?: string; xpaint?: string; /** what a caper gave you, on the roof of the car in Explore */ roof?: string;
 }
 export interface Settings {
   lang: Lang; voice: boolean; /** the voice of the device reads what has no recorded clip. Off: such a text stays on the screen only */ deviceVoice: boolean; volume: number; /** volume of the radio */ music: number; radio: Station; /** show the car of your best drive */ ghost: boolean; /** the coloured line on the circuit */ trackLine: boolean; /** arrows on the road that lead to the goal */ wayLine: boolean; units: 'kmh'; quality: Quality; /** lines of the picture: as many as the frame rate allows, a fixed number, or every pixel of the screen */ resolution: Resolution; fpsCap: 0 | 30 | 60; textScale: number; colourblind: boolean; reduceMotion: boolean; highContrast: boolean;
@@ -141,6 +141,7 @@ export interface GameApi {
 
   /** the 99 places of the Places screen */ readonly sights: SightsApi;
   /** Explore: the same place, hour and goal in another car. */ swapCar(car: string): void;
+  /** short funny missions in Explore Dubai */ readonly capers: import('./capers/capers').CaperApi;
   /** things to do in Explore Dubai */ readonly fun: import('./fun/fun').FunApi;
   go(s: Screen): void;
   /** story = begin with the character creator and the arrival in Dubai. Without it the player has a licence at once. */

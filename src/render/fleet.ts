@@ -11,7 +11,7 @@ import { fleetGlass, fleetMaterial } from './streetMat';
 const lin = (l: (number | string)[]) => l.map(c => new THREE.Color(c));
 /** Dubai drives white. Order and shares as in PAINT of streetLayout.ts. */
 const PAINTS = lin([0xd8d8d5, 0xd2cdc1, 0xb7bbbe, 0x7d8184, 0x393c40, 0x141517, 0x74161a, 0x1c3150, 0xa8946f, 0x25463a]), SHARE = [34, 12, 14, 9, 8, 13, 2.5, 2, 2, 1.5];
-const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YZX'), P = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1), C = new THREE.Vector4();
+const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YZX'), P = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1), C = new THREE.Vector4(), RGB = new THREE.Color();
 const hash = (n: number) => { let h = Math.imul(n ^ 0x5bd1e995, 0x85ebca6b); h = Math.imul(h ^ h >>> 13, 0xc2b2ae35); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
 const choose = (w: number[], u: number) => { let s = u * w.reduce((a, b) => a + b, 0); for (let i = 0; i < w.length; i++) if ((s -= w[i]) < 0) return i; return w.length - 1; };
 /** Numbers of a shape in the batch: near, mid, far, glass. */
@@ -22,7 +22,7 @@ const MOVING = 220, GLASS = 48, STILL = 24, W = 64;
 /** Slots of the dark patches on the ground: cars that move, cars that stand, people (actors.ts fills those). Beyond NEAR metres from the eye there is none. */
 export const U_MOVE = 96, U_PARK = 160, U_FEET = 64, U_NEAR = 85;
 /** Written by the traffic simulation. */
-type Mover = Agent & { model?: number; rear?: { x: number; y: number; h: number } | null };
+export type Mover = Agent & { /** any paint */ rgb?: string; model?: number; rear?: { x: number; y: number; h: number } | null };
 /** Reach of the full and the middle level in metres from the eye, and how many moving and parked cars get the full one. */
 const REACH: Record<string, [near: number, mid: number, moving: number, parked: number]> = { low: [0, 45, 0, 0], medium: [25, 80, 8, 6], high: [40, 120, 16, 10], ultra: [50, 150, 28, 20] };
 const NAMES = ['near', 'mid', 'far', 'glass'] as const;
@@ -85,7 +85,7 @@ export class Fleet {
     const L = this.order; L.length = 0; for (const a of agents) { const dx = a.x - x, dy = a.y - y; let d = Math.hypot(dx, dy, e.position.y - a.z); if (dx * vx + dy * vy < -3) d *= 1.7; L.push({ a, d }); } L.sort((p, q) => p.d - q.d);
     const put = (s: Shape, d: number, m: THREE.Matrix4, bits: number, odo: number, id = '', dent = 0) => { const f = K && d < K.reach && k < K.moving ? K.at.get(id) : undefined; if (K && f) { const t = K.state.image.data as Float32Array; t[k * 4] = bits; t[k * 4 + 1] = Math.max(.05, night); t[k * 4 + 2] = odo; t[k * 4 + 3] = dent; this.full(K, k++, f, m); return; } if (n >= MOVING) return; const near = d < N && g < many; B.setMatrixAt(n, m); B.setGeometryIdAt(n, s[near ? 0 : d < F ? 1 : 2]); B.setColorAt(n, C); if (n >= this.wasM) B.setVisibleAt(n, true); D[n * 4] = bits; D[n * 4 + 1] = Math.max(.05, night); D[n * 4 + 2] = odo; D[n * 4 + 3] = dent; n++; if (near && s[3] >= 0 && dent < 32 /* a burnt car has no panes left */) { this.glass.setMatrixAt(g, m); this.glass.setGeometryIdAt(g, s[3]); if (g >= this.wasG) this.glass.setVisibleAt(g, true); g++; } };
     for (const { a, d } of L) {
-      const i = this.of(a.kind, a.model, a.id), q = MODELS[i], s = q && this.shape.get(q.id); if (!s) continue; const hz = a.crashed > 0, u = a.u ?? hash(a.id), c = this.paint(i, u, a.tint ?? choose(SHARE, u)); C.set(c.r, c.g, c.b, .15 * u);
+      const i = this.of(a.kind, a.model, a.id), q = MODELS[i], s = q && this.shape.get(q.id); if (!s) continue; const hz = a.crashed > 0, u = a.u ?? hash(a.id), c = this.paint(i, u, a.tint ?? choose(SHARE, u)); if (a.rgb) { const q = RGB.set(a.rgb); C.set(q.r, q.g, q.b, .15 * u); } else C.set(c.r, c.g, c.b, .15 * u);
       const bits = (a.braking ? 1 : 0) + ((a.ind === -1 || hz) && blink ? 2 : 0) + ((a.ind === 1 || hz) && blink ? 4 : 0) + (a.siren ? 8 : 0); { const m = this.mat(a.x, a.y, a.z, a.h, a.pitch); if (d < U_NEAR && un < U_MOVE) U.car(un++, m, q.len, q.wid); put(s, d, m, a.id < 0 || (a.stage ?? 0) >= 3 ? -1 : bits, a.odo % 1000, q.id, (a.dent ?? 0) + 8 * (a.stage ?? 0)); }
       const r = a.rear, t = r && this.shape.get(`${q.id}_rear`); if (r && t) put(t, Math.hypot(r.x - x, r.y - y), this.mat(r.x, r.y, a.z, r.h, a.pitch), bits, a.odo % 1000);
     }

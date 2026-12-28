@@ -6,6 +6,7 @@ import { MARK_COLOUR, drawIcon, type MarkKind } from '../../render/funMarks';
 import { photoOf } from '../art';
 import { useHud, useStore, useUi } from '../ctx';
 import { Icon } from '../icons';
+import { CaperHud } from './CaperHud';
 
 /** The round sign of a kind, the same as in the street. */
 export function Kind({ k, size = 28 }: { k: MarkKind; size?: number }) {
@@ -18,6 +19,7 @@ export function Kind({ k, size = 28 }: { k: MarkKind; size?: number }) {
 export function FunHud() {
   const { api } = useUi(), s = useStore(api.fun.state);
   return <>
+    <CaperHud />
     {(s.on || s.stamp) && <div class="fun">{s.job ? <JobCard j={s.job} /> : s.result ? <Result r={s.result} /> : s.near.length > 0 && <Near list={s.near} />}</div>}
     {s.stamp && <Stamp s={s.stamp} />}
     {s.moment && !s.stamp && <Card m={s.moment} />}
