@@ -34,7 +34,7 @@ for (const [old, id] of Object.entries({ ...OLD_CARS, taxi_camry: 'camry', schoo
 /** Positions of the selector of an automatic car. */
 export type Lever = 'P' | 'R' | 'N' | 'D';
 /** What the handbrake adds to the tyres, m/s2: 60 km/h to a stand in about 10 m. */
-const HAND = 5; /** and what a full press of the brake adds */ const FOOT = 1.5;
+const HAND = 5; /** and what a full press of the brake adds, less on tyres that hold well already */ const FOOT = 1.5;
 export interface Controls { steer: number; throttle: number; brake: number; handbrake: boolean }
 export interface Contact { kind: 'building' | 'barrier' | 'vehicle' | 'object'; speed: number; x: number; y: number; /** the other driver caused it */ other?: boolean }
 export interface Assists { abs: boolean; tc: boolean; steer: boolean }
@@ -101,7 +101,7 @@ export class Vehicle {
     const dirv = Math.abs(vw) > .08 ? Math.sign(vw) : 0; let Bf = c.brake * s.brake * m * G * .68, Br = c.brake * s.brake * m * G * .32; let lockR = false, lockF = false;
     if (this.assists.abs) { Bf = Math.min(Bf, cf * .96); Br = Math.min(Br, cr * .92); } else { if (Bf > cf) { Bf = cf * .78; lockF = true; } if (Br > cr) { Br = cr * .78; lockR = true; } }
     // The handbrake stops the car at once: straight ahead all four wheels hold, stronger than tyres do on a real road. With the wheel turned at speed the rear lets go and the car slides round.
-    let grab = c.brake > .95 && !this.airborne ? FOOT * mu * m : 0; if (c.handbrake) { if (slide) { Br = Math.max(Br, cr * .8); if (c.throttle < .1) Bf = Math.max(Bf, cf * .3); lockR = true; } else { Br = Math.max(Br, cr * .9); Bf = Math.max(Bf, cf * .96); grab = this.airborne ? 0 : HAND * mu * m; } }
+    let grab = c.brake > .95 && !this.airborne ? FOOT * mu * m / s.grip ** 2 : 0; if (c.handbrake) { if (slide) { Br = Math.max(Br, cr * .8); if (c.throttle < .1) Bf = Math.max(Bf, cf * .3); lockR = true; } else { Br = Math.max(Br, cr * .9); Bf = Math.max(Bf, cf * .96); grab = this.airborne ? 0 : HAND * mu * m; } }
     Fxf -= dirv * Bf; Fxr -= dirv * Br;
 
     // Lateral tyre forces with a friction ellipse
