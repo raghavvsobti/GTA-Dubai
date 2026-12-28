@@ -78,7 +78,7 @@ export class Brawl {
     if (c.hp <= 0) this.out(c, 0, 0, 0); else { this.to(c, 'fall'); c.still = false; this.events.push({ t: 'deed', what: 'blow', seen: this.seen(c) }); } return true;
   }
   /** Out of a car, through its door: falls, gets up, runs or fights. away = the way out of the door. */
-  pulled(q: Ped, away: number) { const c = this.open(q, q, null, true), d = this.bones(c); this.to(c, 'fall'); d?.push([Math.cos(away) * .9, Math.sin(away) * .9, .2], [Math.cos(away) * 2.1, Math.sin(away) * 2.1, .5]); }
+  pulled(q: Ped, away: number) { const c = this.open(q, q, null, true), d = this.bones(c); this.to(c, 'fall'); d?.push([Math.cos(away) * 1.2, Math.sin(away) * 1.2, .3], [Math.cos(away) * 1.5, Math.sin(away) * 1.5, .3]); }
 
   // The others --------------------------------------------------------------------------------------------------------
   /** Those near by scream, run, film or call. */

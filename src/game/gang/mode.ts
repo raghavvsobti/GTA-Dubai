@@ -96,7 +96,7 @@ export class Gang implements GangApi, Rough {
   }
   /** Gives the player the picture of the car: his own model with this paint, or the one of the street. */
   private dress() {
-    const l = this.worn, m = MODELS[l.model], own = !!SPECS[m.id], run = ++this.run, id = own ? m.id : likeOf(l.model); this.real = false; this.mover = { id: Math.max(1, Math.abs(l.id)), kind: m.kind, model: l.model, tint: l.tint, u: l.u ?? paintNo(l.id), rgb: l.rgb, dent: l.dent, ind: 0, crashed: 0, odo: 0, rear: null, braking: false, siren: false, pitch: 0 } as unknown as Mover;
+    const l = this.worn, m = MODELS[l.model], own = !!SPECS[m.id] && m.kind !== 'taxi' /* the street has the right roof for it */, run = ++this.run, id = own ? m.id : likeOf(l.model); this.real = false; this.mover = { id: Math.max(1, Math.abs(l.id)), kind: m.kind, model: l.model, tint: l.tint, u: l.u ?? paintNo(l.id), rgb: l.rgb, dent: l.dent, ind: 0, crashed: 0, odo: 0, rear: null, braking: false, siren: false, pitch: 0 } as unknown as Mover;
     this.h.car(id, this.h.colour(l)).then(() => { if (run !== this.run) return; this.h.body(own ? null : { len: lengthOf(l.model), wid: m.wid, h: m.h }); this.real = own; }).catch(e => console.warn('car of the street', e));
   }
   lies(q: Ped) { const s = this.brawl?.of(q)?.state; return s === 'out' || s === 'fall'; }

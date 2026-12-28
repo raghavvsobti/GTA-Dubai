@@ -2,6 +2,7 @@
 import { pressOf } from '../../core/tilt';
 import { DoorKey } from '../foot/DoorKey';
 import { FunHud } from '../fun/FunHud';
+import { GangBar, GangFront, useGang } from '../gang/GangHud';
 import '../css/clean.css';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { CameraMode } from '../../game/api';
@@ -35,7 +36,7 @@ const ARROW = { left: 'M1 10L10 2v5h9v6h-9v5z', right: 'M19 10L10 2v5H1v6h9v5z' 
 
 export function Clean({ Call, Photo, Sand, Parking, Signal, Held }: Parts) {
   const { api, tr, settings, lang } = useUi(), { listen } = useMotion();
-  const rear = useHud(h => !!h.rear?.picture || !!h.rear?.zones), lap = useHud(h => !!h.track), rules = useHud(h => !h.explore), manual = useHud(h => h.manual), still = useHud(h => Math.abs(h.speed) < 1.5), gear = useHud(h => h.gear), belt = useHud(h => h.seatbelt), hand = useHud(h => h.handbrake);
+  const rear = useHud(h => !!h.rear?.picture || !!h.rear?.zones), lap = useHud(h => !!h.track), rules = useHud(h => !h.explore), gang = useGang(v => v.on), manual = useHud(h => h.manual), still = useHud(h => Math.abs(h.speed) < 1.5), gear = useHud(h => h.gear), belt = useHud(h => h.seatbelt), hand = useHud(h => h.handbrake);
   const [more, setMore] = useState(false), idle = useRef(0);
   const wake = () => { clearTimeout(idle.current); idle.current = window.setTimeout(() => setMore(false), 4000); };
   useEffect(() => () => clearTimeout(idle.current), []);
@@ -43,10 +44,10 @@ export function Clean({ Call, Photo, Sand, Parking, Signal, Held }: Parts) {
   return <main class={`hud hud-clean ${settings.touchSwap ? 'hud-swap' : ''}`} style={{ '--ts': settings.touchScale / settings.textScale }}>
     <Orbit cls="hud-look" />
     <TiltSensor listen={listen} />
-    <FunHud />
+    {gang ? <GangFront /> : <FunHud />}
     <Zone kind="brake" /><Zone kind="throttle" />
     <div class="hud-ahead"><PoliceCard />{!rear && (lap ? <BendSign /> : <Arrow />)}<RearPanel /><Parking /><Plate /><Notes /><Held /><Call /><RadioTalk />{lap && <LapBox />}<Sand />{!lap && <Photo />}</div>
-    <div class="cl-map"><div class="cl-round"><Minimap /></div><Heat />{rules && <Signal />}</div>
+    <div class="cl-map"><div class="cl-round"><Minimap /></div><Heat /><GangBar />{rules && <Signal />}</div>
     <div class="cl-top"><button type="button" class="tool cl-more" aria-label={word('more', lang)} aria-expanded={more} onClick={() => { setMore(!more); wake(); }}><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.2" /><circle cx="12" cy="12" r="2.2" /><circle cx="19" cy="12" r="2.2" /></svg></button><button type="button" class="tool" aria-label={tr('act_pause')} data-back onClick={() => api.pause()}><Icon n="pause" /></button></div>
     {more && <section class="cl-panel" dir="ltr" aria-label={word('more', lang)} onPointerDown={wake} onPointerUp={wake} onInput={wake}>
       {!rules && <><Ind side="left" /><Ind side="right" /></>}

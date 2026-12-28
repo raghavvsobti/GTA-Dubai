@@ -110,7 +110,7 @@ export class OnFoot implements FootApi {
   action(a: Action, down: boolean): boolean {
     if (a === 'door') { if (down) this.door(); return true; } if (!this.on) return false; const pad = this.h.input().byPad;
     /* Space jumps, only Shift runs. On a controller the lower button is held to run and the left one jumps. */ if (a === 'handbrake' && pad) { this.padRun = down; return true; }
-    if (a === 'map') return false; if (!down) return true; if (a === 'handbrake' || a === 'radioNext' && pad) { this.jump(); return true; } if (a === 'camera') this.view(); else if (a === 'reset') this.bring(); return true;
+    if (a === 'map') return false; if (!down) return true; if (a === 'handbrake' || a === 'radioNext' && pad) { this.jump(); return true; } if (a === 'camera') this.view(); else if (a === 'reset' && !this.h.rough?.()) this.bring(); return true;
   }
   orbit(dx: number, dy: number, zoom: number) { this.cam?.orbit(dx, dy, zoom); }
   private read() {
