@@ -1,5 +1,5 @@
 /** Crash, scrape and rustle, all synthesised: noise and a few ringing tones. */
-export type Stuff = 'metal' | 'stone' | 'glass' | 'bush';
+export type Stuff = 'metal' | 'stone' | 'glass' | 'bush' | 'water';
 export interface Bus { c: AudioContext; out: AudioNode }
 /** Ringing parts (Hz, share) and the filtered noise of each material. */
 const KIT: Record<Stuff, { type: BiquadFilterType; f: number; q: number; long: number; ring: [number, number][] }> = {
@@ -7,6 +7,7 @@ const KIT: Record<Stuff, { type: BiquadFilterType; f: number; q: number; long: n
   stone: { type: 'lowpass', f: 900, q: .8, long: .45, ring: [[62, .8], [97, .4]] },
   glass: { type: 'highpass', f: 2800, q: .5, long: .5, ring: [[3130, .12], [4470, .09], [6020, .06]] },
   bush: { type: 'bandpass', f: 4200, q: .9, long: .4, ring: [] },
+  water: { type: 'lowpass', f: 1500, q: .6, long: .6, ring: [] },
 };
 /** 0 a touch, 1 a hard crash. v in m/s. */
 export const strength = (v: number) => Math.max(0, Math.min(1, (v - .6) / 12));

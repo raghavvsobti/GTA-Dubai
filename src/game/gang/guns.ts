@@ -4,6 +4,7 @@ import { MODELS } from '../../core/models';
 import type { Unit } from '../police/units';
 import type { Drive } from '../drive';
 import { ARMS, isGun, isThrown, type ArmId, type Arsenal } from './arms';
+import type { Board } from './dares';
 import { adult } from './folk';
 import type { Body, Brawl, Cop } from './brawl';
 import type { Ped } from '../../core/walkers';
@@ -11,15 +12,15 @@ import type { Deed } from './heat';
 import { flight, help, trace, wide, type Hit, type Part, type Shape, type V3 } from './shots';
 
 export type Stuff = 'metal' | 'stone' | 'glass';
-export type GunEvent = { t: 'shot'; arm: ArmId; x: number; y: number; z: number; /** where the rays end */ to: V3[]; mine: boolean } | { t: 'spark'; what: Stuff; x: number; y: number; z: number; n: number } | { t: 'burst'; x: number; y: number; z: number } | { t: 'click' } | { t: 'stick' } | { t: 'throw' } | { t: 'flame'; x: number; y: number; z: number } | { t: 'deed'; what: Deed; seen: boolean } | { t: 'peace' };
+export type GunEvent = { t: 'shot'; arm: ArmId; x: number; y: number; z: number; /** where the rays end */ to: V3[]; mine: boolean } | { t: 'spark'; what: Stuff; x: number; y: number; z: number; n: number } | { t: 'burst'; x: number; y: number; z: number } | { t: 'click' } | { t: 'stick' } | { t: 'throw' } | { t: 'flame'; x: number; y: number; z: number } | { t: 'deed'; what: Deed; seen: boolean } | { t: 'peace' } | { t: 'mark'; b: Board };
 /** Where the eye is and where it looks. */ export interface Sight { x: number; y: number; z: number; yaw: number; /** up is more than 0 */ pitch: number }
 export interface Fire { x: number; y: number; z: number; t: number }
-/** A car as something to hit. */ export interface Target extends Shape { a: Agent | null; u: Unit | null; own: boolean; parked: boolean }
+/** A car as something to hit. */ export interface Target extends Shape { a: Agent | null; u: Unit | null; own: boolean; parked: boolean; /** a board of a challenge */ mark?: Board }
 /** points until an engine burns */ export const ENGINE = 13; export const /** seconds a bottle burns, and how wide */ BURNS = 8, POOL = 2.3; const HURTS = 14, THROW = 14;
 const RAY = (yaw: number, pitch: number): V3 => ({ x: Math.cos(yaw) * Math.cos(pitch), y: Math.sin(yaw) * Math.cos(pitch), z: Math.sin(pitch) });
 
 export class Guns {
-  readonly events: GunEvent[] = []; readonly fires: Fire[] = []; /** in the air */ readonly bottles: { o: V3; v: V3; t: number; x: number; y: number; z: number }[] = []; /** the one that sticks, a = the car it is on */ bomb: { x: number; y: number; z: number; a: Agent | null; own: boolean; dx: number; dy: number; dz: number } | null = null;
+  /** boards that can be hit */ marks: readonly Board[] = []; readonly events: GunEvent[] = []; readonly fires: Fire[] = []; /** in the air */ readonly bottles: { o: V3; v: V3; t: number; x: number; y: number; z: number }[] = []; /** the one that sticks, a = the car it is on */ bomb: { x: number; y: number; z: number; a: Agent | null; own: boolean; dx: number; dy: number; dz: number } | null = null;
   /** seconds in which the arm stays up after a shot */ up = 0; /** how far the view was pushed up, for the camera */ kick = 0; /** what the dot is on */ on: 'person' | 'car' | null = null; private heat = new WeakMap<object, number>(); private burst = new WeakMap<object, number>(); private was = false; private lookT = 0;
   constructor(private d: Drive, private b: Brawl, public arms: Arsenal, private peace: (x: number, y: number) => boolean, private rnd: () => number = Math.random) {}
   /** The number key; the one that sticks stays in the hand until it has gone off. */
@@ -27,6 +28,7 @@ export class Guns {
   /** Cars that a shot can meet from here. */
   cars(o: V3, r: number, inside: boolean): Target[] {
     const d = this.d, l: Target[] = [], c = d.car; if (!inside) l.push({ x: c.x, y: c.y, z: c.z, h: c.heading, len: c.spec.length, wid: c.spec.width, high: c.spec.length > 6 ? 2.6 : 1.5, a: null, u: null, own: true, parked: false });
+    for (const m of this.marks) if (!m.down && Math.abs(m.x - o.x) < r && Math.abs(m.y - o.y) < r) l.push({ x: m.x, y: m.y, z: m.z, h: m.h, len: .16, wid: .95, high: 1.75, a: null, u: null, own: false, parked: false, mark: m });
     for (const a of d.traffic.agents) if (Math.abs(a.x - o.x) < r && Math.abs(a.y - o.y) < r) l.push({ x: a.x, y: a.y, z: a.z, h: a.h, len: a.len, wid: a.wid, high: MODELS[a.model]?.h ?? 1.5, a, u: null, own: false, parked: false });
     for (const u of d.police?.units ?? []) if (Math.abs(u.x - o.x) < r && Math.abs(u.y - o.y) < r) l.push({ x: u.x, y: u.y, z: u.z, h: u.h, len: u.hl * 2, wid: u.hw * 2, high: 1.6, a: null, u, own: false, parked: false });
     for (const q of d.o.world.parked.cars(o.x, o.y, Math.min(45, r))) l.push({ x: q.x, y: q.y, z: q.z, h: q.h, len: q.len, wid: q.wid, high: MODELS[q.model]?.h ?? 1.5, a: null, u: null, own: false, parked: true }); return l;
@@ -34,7 +36,7 @@ export class Guns {
   private folk(o: V3, r: number): Body[] { const l: Body[] = []; for (const q of this.d.traffic.peds) if (!q.seat && adult(q) && Math.abs(q.x - o.x) < r && Math.abs(q.y - o.y) < r && !this.b.lies(q)) l.push(q); for (const q of this.d.police?.officers ?? []) if (!q.out && Math.abs(q.x - o.x) < r && Math.abs(q.y - o.y) < r) l.push(q); return l; }
   private ray(o: V3, v: V3, reach: number, inside: boolean) { return trace(o, v, reach, this.d.o.world, this.folk(o, reach), this.cars(o, reach, inside)); }
   /** The turn that a thumb or a stick needs to be on somebody. */
-  assist(s: Sight, cone: number) { const l: V3[] = this.folk(s, 45).filter(q => !this.peace(q.x, q.y)); for (const u of this.d.police?.units ?? []) if (u.mode !== 'wreck') l.push({ x: u.x, y: u.y, z: u.z - .3 }); return help(s, s.yaw, s.pitch, l, cone, 45); }
+  assist(s: Sight, cone: number) { const l: V3[] = this.folk(s, 45).filter(q => !this.peace(q.x, q.y)); for (const m of this.marks) if (!m.down) l.push(m); for (const u of this.d.police?.units ?? []) if (u.mode !== 'wreck') l.push({ x: u.x, y: u.y, z: u.z - .3 }); return help(s, s.yaw, s.pitch, l, cone, 45); }
 
   /** One step, 30 a second. at = the one who shoots, eye = the view, null in a car. trigger = held, calm = aimed. */
   step(dt: number, me: { x: number; y: number; z: number; h: number }, eye: Sight | null, trigger: boolean, calm: boolean, soft: boolean) {
@@ -60,7 +62,7 @@ export class Guns {
   // Cars ----------------------------------------------------------------------------------------------------------------
   /** A hit on a car: sparks, a pane, a tyre, or the engine. */
   private car(q: Target, part: Part, n: number, at: V3, v: V3) {
-    const d = this.d, key = q.a ?? q.u ?? (q.own ? d.car : null); this.events.push({ t: 'spark', what: part === 'glass' ? 'glass' : 'metal', x: at.x, y: at.y, z: at.z, n: part === 'glass' ? 14 : 5 });
+    if (q.mark) { this.events.push({ t: 'spark', what: 'stone', x: at.x, y: at.y, z: at.z, n: 6 }); if (!q.mark.down) this.events.push({ t: 'mark', b: q.mark }); return; } const d = this.d, key = q.a ?? q.u ?? (q.own ? d.car : null); this.events.push({ t: 'spark', what: part === 'glass' ? 'glass' : 'metal', x: at.x, y: at.y, z: at.z, n: part === 'glass' ? 14 : 5 });
     if (q.parked) { const k = d.wrecks.parked(q.x, q.y); if (k) this.agent(k.a, part, n, at, v); return; } if (q.a) { this.agent(q.a, part, n, at, v); return; } const h = (this.heat.get(key!) ?? 0) + n * (part === 'engine' ? 1 : .3); this.heat.set(key!, h);
     if (q.u) { const u = q.u; u.damage = Math.min(1, u.damage + n * (part === 'engine' ? .035 : .012)); if (part === 'wheel') { u.hurt(4, 0); u.w += (this.rnd() - .5) * 1.6; } if (u.damage >= 1 && u.mode !== 'wreck') { u.mode = 'wreck'; u.siren = false; d.blasts?.at(u.x, u.y, u.z + .7, { mine: true }); } return; }
     const c = d.car; c.damage = Math.min(.95, c.damage + n * .008); if (part === 'wheel') this.events.push({ t: 'burst', ...pos(at) }); if (h >= ENGINE && d.blasts) { c.damage = Math.max(c.damage, .85); d.blasts.light(d.burn, undefined, true); }

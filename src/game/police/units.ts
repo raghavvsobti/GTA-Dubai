@@ -43,7 +43,8 @@ export class Unit implements PoliceUnit, Box {
     if (Math.abs(f) < .04 && Math.abs(l) < .04 && this.gas <= 0 && this.back <= 0) { this.vx = this.vy = 0; if (Math.abs(this.w) < .04) this.w = 0; }
   }
   /** Height and road under it, and the copy for the traffic. 30 a second. */
-  settle(w: World, dt: number) { const g = this.g.look(w, this.x, this.y, this.z, this.h, this.way.n ? this.way.e[0] : this.g.edge), d = g.z - this.z; if (Math.abs(d) > 3 || Math.abs(this.v) < .5 || !dt) { this.z += Math.abs(d) > 3 ? d : d * Math.min(1, dt * 14); this.vz = 0; } else this.vz = d * 14; const b = this.body; b.x = this.x; b.y = this.y; b.z = this.z; b.h = this.h; b.v = Math.abs(this.v); }
+  /** the last place on land */ private dryX = NaN; private dryY = 0;
+  settle(w: World, dt: number) { /* the police stays on the shore */ if (w.bed && this.g.look(w, this.x, this.y, this.z, this.h).out > .3 && w.bed(this.x, this.y) !== null) { if (this.dryX === this.dryX) { this.x = this.dryX; this.y = this.dryY; } this.vx = this.vy = this.v = 0; } else { this.dryX = this.x; this.dryY = this.y; } const g = this.g.look(w, this.x, this.y, this.z, this.h, this.way.n ? this.way.e[0] : this.g.edge), d = g.z - this.z; if (Math.abs(d) > 3 || Math.abs(this.v) < .5 || !dt) { this.z += Math.abs(d) > 3 ? d : d * Math.min(1, dt * 14); this.vz = 0; } else this.vz = d * 14; const b = this.body; b.x = this.x; b.y = this.y; b.z = this.z; b.h = this.h; b.v = Math.abs(this.v); }
   /** A hit that it takes. */
   hurt(v: number, k = 1) { if (v > .8) this.knock = Math.max(this.knock, Math.min(1.1, .15 + v * .07)); if (v > 1.5) this.damage = Math.min(1, this.damage + (v - 1.5) ** 1.5 / 130 * k * 1700 / this.m); if (this.damage >= 1 && this.mode !== 'wreck') { this.mode = 'wreck'; this.siren = false; } }
 }

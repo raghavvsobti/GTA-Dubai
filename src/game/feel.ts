@@ -71,7 +71,7 @@ export class Feel {
     if (why && this.seen) { const ch = Math.cos(c.heading), sh = Math.sin(c.heading), dx = this.seen.x - c.x, dy = this.seen.y - c.y; this.h.cam().swing(lookSide(dx * ch + dy * sh, dy * ch - dx * sh)); }
   }
   /** Sparks, dust or glass at a place, z is where it hits. */
-  burst(what: 'metal' | 'stone' | 'glass', x: number, y: number, z: number, n: number) { this.bits().burst(what, x, y, z - .45, n); }
+  burst(what: 'metal' | 'stone' | 'glass' | 'water', x: number, y: number, z: number, n: number) { this.bits().burst(what, x, y, z - .45, n); }
   private blasts: BlastShow | null = null; private quake = 0; private beepT = 0; private high = false;
   /** Cars that blow up: the picture, the noise, the shaking, and the alarm before it. */
   private boom(d: Drive | null, dt: number, driving: boolean) {
