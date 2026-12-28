@@ -1,6 +1,5 @@
 import { DUNES as D, duneAt } from '../core/dunes';
 import { boxHit, type Vehicle } from '../core/vehicle';
-import { DESERT } from './explore';
 
 /**
  * The stretch over the sand behind Saif, in the dune field near Al Lahbab. The dune shapes are estimated, see src/core/dunes.ts.
@@ -14,7 +13,7 @@ export const SAND = {
   /** metres of the line from the end of the road to where both cars begin */ from: 80,
   /** metres between the two cars at the start, the gap at which Saif drives on at his own pace, and the gap at which he stands and waits */ ahead: 26, near: 34, wait: 56,
   /** his pace in m/s on flat sand, up a soft side, and over a crest and down a steep side */ flat: 9, up: 7, crest: 3,
-  /** corners of his line: from the end of the road to the foot of the first dune, then with the wind over two dunes and along the second ridge */ line: [{ x: DESERT.start.x, y: DESERT.start.y }, on(-160), on(0), on(60), on(130), on(188), on(222, -44), on(211, -113)],
+  /** corners of his line: from the end of the road to the foot of the first dune, then with the wind over two dunes and along the second ridge */ line: [{ x: 31653, y: -21820 }, on(-160), on(0), on(60), on(130), on(188), on(222, -44), on(211, -113)],
   len: 4.98, wid: 1.98, base: 2.85, track: 1.67,
 } as const;
 

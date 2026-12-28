@@ -55,7 +55,10 @@ class Field {
     for (let i = 0; i < keep.houses.length; i += 3) { const r = keep.houses[i + 2]; put(keep.houses[i] - r, keep.houses[i + 1] - r, keep.houses[i] + r, keep.houses[i + 1] + r, 1, i); }
     return c;
   }
-  freeOf(x: number, y: number): number {
+  /** The last point asked for: the sand, the light and the shoulders ask for the same one in turn. */
+  private fx = NaN; private fy = NaN; private fv = 0; private rx = NaN; private ry = NaN; private rv: [number, number, number, number] | null = null;
+  freeOf(x: number, y: number): number { if (x !== this.fx || y !== this.fy) { this.fv = this.free(x, y); this.fx = x; this.fy = y; } return this.fv; }
+  private free(x: number, y: number): number {
     const { gx, gy, gw, gh, reach, keep: { roads, houses } } = this, a = Math.floor(x / CELL) - gx, b = Math.floor(y / CELL) - gy; if (a < 0 || b < 0 || a >= gw || b >= gh) return reach; const [near, homes] = (this.cells ??= this.sort())[b * gw + a]; let best = reach;
     for (const k of near) { const r = roads[k >> 12], i = k & 4095, ax = r[i - 2], ay = r[i - 1], dx = r[i] - ax, dy = r[i + 1] - ay, u = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1))), d = Math.hypot(ax + dx * u - x, ay + dy * u - y) - r[0]; if (d < best) best = d; }
     for (const i of homes) { const d = Math.hypot(houses[i] - x, houses[i + 1] - y) - houses[i + 2]; if (d < best) best = d; }
@@ -94,7 +97,8 @@ class Field {
     return [q < -w && q + gap - 2.33 * high < -w - q ? q + gap : q, 0, past];
   }
   /** The ridge at a point: metres behind its crest line along the wind (less than 0 on the wind side), its height there, and the length of both sides. Null where none stands in this strip. */
-  ridge(x: number, y: number): [behind: number, high: number, up: number, down: number] | null {
+  ridge(x: number, y: number): [behind: number, high: number, up: number, down: number] | null { if (x !== this.rx || y !== this.ry) { this.rv = this.ridgeAt(x, y); this.rx = x; this.ry = y; } return this.rv; }
+  private ridgeAt(x: number, y: number): [number, number, number, number] | null {
     const D = this.d, X = x - D.x0, Y = y - D.y0, c = Y * D.wx - X * D.wy, s = X * D.wx + Y * D.wy + this.swing(c), k = Math.floor(s / D.gap), q = s - k * D.gap, TOP = this.topOf(k, c);
     // The ridge line is not square to the wind where it swings: the slopes are measured along the steepest way.
     const [up, down] = this.runs(k, c);
@@ -125,8 +129,12 @@ export const crestAt = (x: number, y: number): [behind: number, high: number, pa
 /** Tiles with a part of a field. */
 export const duneTiles = (D: { x0: number; y0: number; x1: number; y1: number } = DUNES): string[] => { const o: string[] = []; for (let tx = Math.floor(D.x0 / 1000); tx * 1000 < D.x1; tx++) for (let ty = Math.floor(D.y0 / 1000); ty * 1000 < D.y1; ty++) o.push(`${tx}_${ty}`); return o; };
 
-/** The sand of one tile on the fine grid. off: metres at (n + 1) by (n + 1) points, rough: 1 for each cell of the coarse grid (side cells of them) with sand in it or on its rim. */
-export interface DuneTile { n: number; off: Float32Array; side: number; rough: Uint8Array }
+/** The sand of one tile on the fine grid. off: metres at (n + 1) by (n + 1) points, rough: 1 for each cell of the coarse grid (side cells of them) with sand in it or on its rim.
+ * split: 1 for each coarse cell that needs the fine grid: a crest, a steep face that bends, a foot. The others lie so flat that two triangles do.
+ * light: number n of crestAt at a point of the fine grid, each point worked out once. */
+export interface DuneTile { n: number; off: Float32Array; side: number; rough: Uint8Array; split: Uint8Array; light: (i: number, j: number, n: number) => number }
+/** What two large triangles may miss, metres: of the ground, and of the numbers of the light (metres to the crest, height of the ridge). The light counts where the sand is higher than over: at the round foot it has nothing to show. First near roads and houses, then more than 250 m from them. */
+const NEAR = { ground: .2, behind: 2, high: 1, over: .3 }, FAR = { ground: .5, behind: 4, high: 2.5, over: 1 };
 const made = new Map<string, DuneTile | null>();
 /** The sand of a tile of 1000 m, null where no field reaches. coarse = cells of the height grid along one side. */
 export function duneTile(tx: number, ty: number, coarse = 40): DuneTile | null {
@@ -134,20 +142,36 @@ export function duneTile(tx: number, ty: number, coarse = 40): DuneTile | null {
   const ox = tx * 1000, oy = ty * 1000; let t: DuneTile | null = null;
   const D = FIELDS.find(({ d }) => ox < d.x1 && ox + 1000 > d.x0 && oy < d.y1 && oy + 1000 > d.y0)?.d;
   if (D) {
-    const n = 1000 / D.step, w = n + 1, off = new Float32Array(w * w), rough = new Uint8Array(coarse * coarse), per = n / coarse; let any = false;
+    const n = 1000 / D.step, w = n + 1, off = new Float32Array(w * w), rough = new Uint8Array(coarse * coarse), split = new Uint8Array(coarse * coarse), per = n / coarse; let any = false;
     for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
       const v = duneAt(ox + i * D.step, oy + j * D.step); if (!(v > 0)) continue; off[j * w + i] = v; any = true;
       // A point on the rim of a coarse cell belongs to both cells.
       const a1 = Math.min(coarse - 1, Math.floor(i / per)), b1 = Math.min(coarse - 1, Math.floor(j / per)), a0 = i % per === 0 && i > 0 ? a1 - (i === n ? 0 : 1) : a1, b0 = j % per === 0 && j > 0 ? b1 - (j === n ? 0 : 1) : b1;
       for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) rough[b * coarse + a] = 1;
     }
-    if (any) t = { n, off, side: coarse, rough };
+    if (any) {
+      const L = new Float32Array(w * w * 3), known = new Uint8Array(w * w);
+      const light = (i: number, j: number, n: number) => { const k = j * w + i; if (!known[k]) { known[k] = 1; L.set(crestAt(ox + i * D.step, oy + j * D.step), k * 3); } return L[k * 3 + n]; };
+      /** Does a grid of numbers leave the two triangles of a coarse cell by more than e? */
+      const leaves = (i0: number, j0: number, f: (i: number, j: number) => number, e: number, on: (i: number, j: number) => boolean = () => true, step = 1) => {
+        const a = f(i0, j0), b = f(i0 + per, j0), c = f(i0 + per, j0 + per), d = f(i0, j0 + per);
+        for (let j = 0; j <= per; j += step) for (let i = 0; i <= per; i += step) { const u = i / per, v = j / per; if (on(i0 + i, j0 + j) && Math.abs(f(i0 + i, j0 + j) - (u >= v ? a + (b - a) * u + (c - b) * v : a + (d - a) * v + (c - d) * u)) > e) return true; } return false; };
+      for (let b = 0; b < coarse; b++) for (let a = 0; a < coarse; a++) {
+        const k = b * coarse + a, i = a * per, j = b * per; if (!rough[k]) continue;
+        const miss = freeOf(ox + (i + per / 2) * D.step, oy + (j + per / 2) * D.step) > 250 ? FAR : NEAR, on = (x: number, y: number) => off[y * w + x] > miss.over;
+        split[k] = +(leaves(i, j, (x, y) => off[y * w + x], miss.ground) || leaves(i, j, (x, y) => light(x, y, 1), miss.high, on, 2) || leaves(i, j, (x, y) => light(x, y, 0), miss.behind, on, 2));
+      }
+      t = { n, off, side: coarse, rough, split, light };
+    }
   }
   made.set(key, t); return t;
 }
 /** Has the coarse cell (i, j) of a tile sand in it? i and j may leave the tile: then the tile next to it answers. */
-export function roughAt(tx: number, ty: number, i: number, j: number, coarse = 40): boolean {
-  const a = Math.floor(i / coarse), b = Math.floor(j / coarse), t = duneTile(tx + a, ty + b, coarse); return !!t && t.rough[(j - b * coarse) * coarse + (i - a * coarse)] === 1;
+export const roughAt = (tx: number, ty: number, i: number, j: number, coarse = 40) => cellAt('rough', tx, ty, i, j, coarse);
+/** Is the coarse cell (i, j) drawn and driven on the fine grid? */
+export const splitAt = (tx: number, ty: number, i: number, j: number, coarse = 40) => cellAt('split', tx, ty, i, j, coarse);
+function cellAt(what: 'rough' | 'split', tx: number, ty: number, i: number, j: number, coarse: number): boolean {
+  const a = Math.floor(i / coarse), b = Math.floor(j / coarse), t = duneTile(tx + a, ty + b, coarse); return !!t && t[what][(j - b * coarse) * coarse + (i - a * coarse)] === 1;
 }
 
 /** Height from the measured grid of a tile: hn points along one side, hm cells of margin around. Each cell is two flat triangles, cut from its low corner to its high one, as the ground is drawn. */
@@ -167,5 +191,12 @@ export function fineAt(f: Fine, lx: number, ly: number): number {
 export function fineGround(tx: number, ty: number, hn: number, hm: number, h: Float32Array): Fine | null {
   const d = duneTile(tx, ty, hn - 1); if (!d) return null; const n = d.n, w = n + 1, s = 1000 / n, o = new Float32Array(w * w);
   for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) o[j * w + i] = coarseAt(hn, hm, h, i * s, j * s) + d.off[j * w + i];
-  return { n, h: o, side: d.side, rough: d.rough };
+  // A cell that is not split is two flat triangles, for the wheels as for the picture. Its sides are straight, so the cells beside it fit, in the next tile too.
+  const m = d.side, per = n / m, at = (i: number, j: number) => j * w + i;
+  for (let b = -1; b <= m; b++) for (let a = -1; a <= m; a++) {
+    const in_ = a >= 0 && b >= 0 && a < m && b < m; if (!in_ && (a < 0 || a === m) && (b < 0 || b === m)) continue; if (in_ ? !d.rough[b * m + a] || d.split[b * m + a] : !roughAt(tx, ty, a, b, m) || splitAt(tx, ty, a, b, m)) continue;
+    const i0 = a * per, j0 = b * per, I = (i: number) => Math.max(0, Math.min(n, i)), A = Math.max(0, i0), B = Math.max(0, j0), C = I(i0 + per), D = I(j0 + per), p = o[at(A, B)], q = o[at(C, B)], r = o[at(C, D)], s = o[at(A, D)];
+    for (let j = B; j <= D; j++) for (let i = A; i <= C; i++) { const u = (i - A) / per, v = (j - B) / per; o[at(i, j)] = A === C ? p + (s - p) * v : B === D ? p + (q - p) * u : u >= v ? p + (q - p) * u + (r - q) * v : p + (s - p) * v + (r - s) * u; }
+  }
+  return { n, h: o, side: d.side, rough: d.rough, split: d.split };
 }

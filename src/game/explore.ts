@@ -10,13 +10,13 @@ import type { DriveEvent } from './drive';
 export const EXPLORE = { /** dusk */ hour: 18.1, weather: 'clear' as Weather };
 
 /**
- * The dunes near Al Lahbab. A side road ends here, 350 m north of the first dune. The car that suits the sand has four driven wheels. Every car may go, see SAND in src/core/ground.ts.
- * start: where the car stands, on the sand behind the end of the road, and the way it looks: south, at the dunes. note: what the player reads when the place is chosen.
+ * The dunes near Al Lahbab. A road runs along the south side of the field here, 250 m from the first high crest. The car that suits the sand has four driven wheels. Every car may go, see SAND in src/core/ground.ts.
+ * start: where the car stands, on the flat sand beside the road, and the way it looks: north west, against the wind and beside the setting sun, so it sees the steep side of a high dune in shade. note: what the player reads when the place is chosen.
  * The dune shapes are estimated, see src/core/dunes.ts.
  */
 export const DESERT = {
-  name: 'Lahbab desert', ar: 'صحراء لهباب', hi: 'लहबाब रेगिस्तान', x: 31667, y: -21800, kind: 'nature', district: 'Lahbab', car: 'patrol', start: { x: 31653, y: -21820, h: -1.6 },
-  note: ['The road ends here and the dunes lie straight ahead. Dune shapes are estimated.', 'ينتهي الطريق هنا والكثبان أمامك مباشرة. أشكال الكثبان تقديرية.', 'सड़क यहाँ खत्म होती है और टीले ठीक सामने हैं। टीलों के आकार अनुमानित हैं।'],
+  name: 'Lahbab desert', ar: 'صحراء لهباب', hi: 'लहबाब रेगिस्तान', x: 32738, y: -23998, kind: 'nature', district: 'Lahbab', car: 'patrol', start: { x: 32725, y: -23974, h: 2.48 },
+  note: ['The dunes lie straight ahead. Dune shapes are estimated.', 'الكثبان أمامك مباشرة. أشكال الكثبان تقديرية.', 'टीले ठीक सामने हैं। टीलों के आकार अनुमानित हैं।'],
 };
 
 /** The map ends: true when the point `ahead` metres in front of the moving car lies in a piece of the map that does not exist. There the game has no ground, the car is turned back before it. */

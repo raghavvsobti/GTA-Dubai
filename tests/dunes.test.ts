@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { beforeAll, describe, expect, test } from 'vitest';
+import { DESERT } from '../src/game/explore';
 import { DUNES, duneAt, duneTile, duneTiles, freeOf, room, roughAt } from '../src/core/dunes';
 import { KEEP } from '../src/core/dunes.keep';
 import { decodeTile, gunzip } from '../src/core/tile';
@@ -194,16 +195,19 @@ describe('one ground for the picture, the wheels and the camera', () => {
   test('what the dunes cost: triangles of the ground and the time to build a tile', () => {
     const tri = duneTiles().map(k => drawn.get(k)!.tris), plain = drawn.get('33_-23')!.tris, all = tri.reduce((a, b) => a + b, 0);
     console.log(`ground triangles: ${plain} in a tile without dunes, ${tri.join(', ')} in the four with dunes, ${all} in all. Tile build ${ms.slice(0, 4).map(v => Math.round(v)).join(', ')} ms with dunes, ${ms.slice(4).map(v => Math.round(v)).join(', ')} ms without.`);
-    expect(plain).toBe(3200); for (const n of tri) expect(n).toBeLessThan(70000); expect(all).toBeLessThan(220000);
+    expect(plain).toBe(3200); for (const n of tri) expect(n).toBeLessThan(45000); expect(all).toBeLessThan(135000);
   });
 });
 
 describe('the view where Explore starts', () => {
-  test('from the eye beside the car, within 32 degrees of straight ahead, the crests of at least three dunes stand one behind or beside the other', () => {
-    const s = { x: 31653, y: -21820, h: -1.6 }, eye = w.terrain(s.x, s.y) + 1.7, seen: { a: number; d: number; n: number }[] = [];
-    for (let a = -.56; a <= .56; a += .04) { let m = -9, up = false, h = 0, at = 0; for (let d = 60; d < 1500; d += 4) { const x = s.x + Math.cos(s.h + a) * d, y = s.y + Math.sin(s.h + a) * d; if (y < D.y0 || x < D.x0 || x > D.x1) break; const z = w.terrain(x, y), v = (z - eye) / d; if (v > m) { m = v; up = true; h = duneAt(x, y); at = d; continue; }
-      if (up && h > 8) { const q = seen.find(o => a - o.a < .09 && Math.abs(at - o.d) < Math.max(60, o.d * .16)); if (q) { q.a = a; q.d = at; q.n++; } else seen.push({ a, d: at, n: 1 }); } up = false; } }
-    expect(seen.filter(o => o.n >= 3).length, JSON.stringify(seen.map(o => [Math.round(o.d), o.n]))).toBeGreaterThanOrEqual(3);
+  /** 29 lines of sight within 32 degrees of straight ahead. */
+  test('a high crest with its steep side in shade fills more than a third of the view, and a second crest stands beside or behind it', () => {
+    const s = DESERT.start, eye = w.terrain(s.x, s.y) + 1.7, seen: { a: number; d: number; n: number }[] = [], rays = 29; let tall = 0, dark = 0;
+    // The sun an hour before it sets: 18 degrees high in the west.
+    const az = 261 * Math.PI / 180, up = .318, sun = [Math.sin(az) * Math.cos(up), Math.cos(az) * Math.cos(up), Math.sin(up)], lit = (x: number, y: number) => sun[2] - (duneAt(x + 2, y) - duneAt(x - 2, y)) / 4 * sun[0] - (duneAt(x, y + 2) - duneAt(x, y - 2)) / 4 * sun[1];
+    for (let r = 0; r < rays; r++) { const a = (r - 14) * .04; let m = -9, up = false, h = 0, at = 0, shade = false; for (let d = 60; d < 1500; d += 4) { const x = s.x + Math.cos(s.h + a) * d, y = s.y + Math.sin(s.h + a) * d; if (y < D.y0 || x < D.x0 || x > D.x1) break; const z = w.terrain(x, y), v = (z - eye) / d; if (v > m) { m = v; up = true; h = duneAt(x, y); at = d; if (h > 5 && lit(x, y) <= 0) shade = true; continue; }
+      if (up && h > 8) { const q = seen.find(o => a - o.a < .09 && Math.abs(at - o.d) < Math.max(60, o.d * .16)); if (q) { q.a = a; q.d = at; q.n++; } else seen.push({ a, d: at, n: 1 }); } up = false; } tall = Math.max(tall, deg(m)); if (shade) dark++; }
+    expect(tall, 'degrees above the horizon').toBeGreaterThan(3.5); expect(dark / rays, 'share of the view with a steep side in shade').toBeGreaterThan(1 / 3); expect(seen.filter(o => o.n >= 3).length, JSON.stringify(seen.map(o => [Math.round(o.d), o.n]))).toBeGreaterThanOrEqual(2);
   });
 });
 

@@ -5,7 +5,6 @@ import { GROUND, groundOf } from '../src/core/ground';
 import { tapers } from '../src/core/tapers';
 import { boxHit, SPECS, Vehicle } from '../src/core/vehicle';
 import { World } from '../src/core/world';
-import { DESERT } from '../src/game/explore';
 import { SAND, SAND_LINE as L, SandRun, sandAt, sandStart } from '../src/game/sandrun';
 import { SP, STORY_MISSIONS } from '../src/game/story/missions';
 import { OUTING_BEATS } from '../src/game/story/outings';
@@ -37,7 +36,7 @@ function follow(id: string, o: { sec?: number; gap?: number; top?: number; wait?
 
 describe('the line over the sand', () => {
   test('it starts on the open sand past the end of the road, is about 600 m long and stays on free sand: no road and no house beside it', () => {
-    const past = Math.hypot(L.x[0] - DESERT.start.x, L.y[0] - DESERT.start.y); expect(past).toBeGreaterThan(70); expect(past).toBeLessThan(90); expect(Math.hypot(DESERT.start.x - SP.dunes.x, DESERT.start.y - SP.dunes.y)).toBeLessThan(40); /* no road near the start: beside one the ground is drawn without ripples */ expect(graph.snap(L.x[0], L.y[0])?.d ?? 999).toBeGreaterThan(65); expect(L.length).toBeGreaterThan(520); expect(L.length).toBeLessThan(720);
+    const past = Math.hypot(L.x[0] - SAND.line[0].x, L.y[0] - SAND.line[0].y); expect(past).toBeGreaterThan(70); expect(past).toBeLessThan(90); expect(Math.hypot(SAND.line[0].x - SP.dunes.x, SAND.line[0].y - SP.dunes.y)).toBeLessThan(40); /* no road near the start: beside one the ground is drawn without ripples */ expect(graph.snap(L.x[0], L.y[0])?.d ?? 999).toBeGreaterThan(65); expect(L.length).toBeGreaterThan(520); expect(L.length).toBeLessThan(720);
     for (let i = 0; i < L.n; i++) { expect(groundOf(w.tiles, L.x[i], L.y[i]), `${i * 2} m`).toBe(GROUND.sand); if (i * 2 > 40) { expect(freeOf(L.x[i], L.y[i]), `${i * 2} m`).toBeGreaterThan(30); expect(w.edgesNear(L.x[i], L.y[i]).length + w.buildingsNear(L.x[i], L.y[i]).length, `${i * 2} m`).toBe(0); } }
     for (let i = 1; i < L.n; i++) expect(Math.abs(Math.atan2(Math.sin(L.h[i] - L.h[i - 1]), Math.cos(L.h[i] - L.h[i - 1]))), `bend at ${i * 2} m`).toBeLessThan(.08); // 2 m of line turn less than 5 degrees: a bend of 25 m or wider
   });

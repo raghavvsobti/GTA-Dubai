@@ -4,7 +4,7 @@ import { GROUND_DROP } from '../core/ground';
 import type { Cuts } from './chop';
 import { EF, type Edge, type Fine, type Tile, type Building } from '../core/types';
 import { laneCentre, terrainAt } from '../core/world';
-import { crestAt, duneAt, roughAt } from '../core/dunes';
+import { coarseAt, duneAt, duneTile, roughAt, splitAt } from '../core/dunes';
 import { END, inRings, inTurn, opened, roadAt, roofLeft, strips, type Gate } from '../core/passages';
 import { LaneStrips } from './kerbCut';
 import { isCanopy } from '../core/fuel';
@@ -507,25 +507,27 @@ function openLand(t: Tile) {
 }
 
 /**
- * Ground of a tile with dunes. A coarse cell with sand in it is drawn in cells of 5 m, the others as before.
- * A coarse cell beside a fine one, in this tile or in the next, takes the fine points of the shared side into a fan around its middle. So no point of one cell lies loose on the side of another, and no gap opens.
+ * Ground of a tile with dunes. A coarse cell with a crest, a foot or a bend in it is drawn in cells of 5 m, the others as before: long wind sides and hollows too.
+ * A coarse cell beside a fine one, in this tile or in the next, takes the fine points of the shared side into its two flat triangles. So no point of one cell lies loose on the side of another, and no gap opens.
  * Every height comes from terrainAt, the one the wheels and the camera read.
  */
 function sandGround(t: Tile, f: Fine, g: Builder, open: (x: number, y: number) => number) {
   const n = f.n, w = n + 1, s = 1000 / n, side = f.side, per = n / side, cs = 1000 / side, id = new Int32Array(w * w).fill(-1);
-  /** Beyond the tile the measured ground of the margin carries the sand of the formula, for the light on the last row. */
-  const H = (x: number, y: number) => terrainAt(t, x, y) + (x < 0 || y < 0 || x > 1000 || y > 1000 ? duneAt(t.ox + x, t.oy + y) : 0), rough = (i: number, j: number) => roughAt(t.tx, t.ty, i, j, side);
-  const put = (x: number, y: number, d: number) => { const nx = H(x - d, y) - H(x + d, y), ny = H(x, y - d) - H(x, y + d), l = Math.hypot(nx, ny, 2 * d); return g.v(x, terrainAt(t, x, y) - GROUND_DROP, -y, nx / l, 2 * d / l, -ny / l, { uv: [x / 1000, y / 1000], aOpen: [open(x, y)], aDune: crestAt(t.ox + x, t.oy + y) }); };
+  /** For the light: the measured ground with the sand of the formula, so that a large triangle is lit like the dune it stands for, and the last row like the first of the next tile. */
+  const { off, light } = duneTile(t.tx, t.ty, side)!, H = (x: number, y: number) => coarseAt(t.hn, t.hm, t.h, x, y) + (x < 0 || y < 0 || x > 1000 || y > 1000 ? duneAt(t.ox + x, t.oy + y) : off[Math.round(y / s) * w + Math.round(x / s)]);
+  const rough = (i: number, j: number) => roughAt(t.tx, t.ty, i, j, side), split = (i: number, j: number) => splitAt(t.tx, t.ty, i, j, side);
+  const put = (x: number, y: number, d: number) => { const i = Math.round(x / s), j = Math.round(y / s), nx = H(x - d, y) - H(x + d, y), ny = H(x, y - d) - H(x, y + d), l = Math.hypot(nx, ny, 2 * d); return g.v(x, terrainAt(t, x, y) - GROUND_DROP, -y, nx / l, 2 * d / l, -ny / l, { uv: [x / 1000, y / 1000], aOpen: [open(x, y)], aDune: [light(i, j, 0), light(i, j, 1), light(i, j, 2)] }); };
   /** A corner between four coarse cells without sand gets its light from the coarse ground, like the corner of the next tile. */
   const V = (i: number, j: number) => { const k = j * w + i; if (id[k] >= 0) return id[k]; const a = i / per, b = j / per, plain = i % per === 0 && j % per === 0 && !rough(a, b) && !rough(a - 1, b) && !rough(a, b - 1) && !rough(a - 1, b - 1); return id[k] = put(i * s, j * s, plain ? cs : s); };
   for (let b = 0; b < side; b++) for (let a = 0; a < side; a++) {
     if (t.skip?.[b * side + a]) continue; const i0 = a * per, j0 = b * per, i1 = i0 + per, j1 = j0 + per;
-    if (f.rough[b * side + a]) { for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) g.quad(V(i, j), V(i + 1, j), V(i + 1, j + 1), V(i, j + 1)); continue; }
-    const S = rough(a, b - 1), E = rough(a + 1, b), N = rough(a, b + 1), W = rough(a - 1, b); if (!S && !E && !N && !W) { g.quad(V(i0, j0), V(i1, j0), V(i1, j1), V(i0, j1)); continue; }
-    // The middle lies on the cut of the cell, so the fan is the same two flat triangles.
-    const ring: number[] = [], c = put((a + .5) * cs, (b + .5) * cs, cs);
-    for (let i = i0; i < i1; i += S ? 1 : per) ring.push(V(i, j0)); for (let j = j0; j < j1; j += E ? 1 : per) ring.push(V(i1, j)); for (let i = i1; i > i0; i -= N ? 1 : per) ring.push(V(i, j1)); for (let j = j1; j > j0; j -= W ? 1 : per) ring.push(V(i0, j));
-    for (let k = 0; k < ring.length; k++) g.i.push(c, ring[k], ring[(k + 1) % ring.length]);
+    if (f.split[b * side + a]) { for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) g.quad(V(i, j), V(i + 1, j), V(i + 1, j + 1), V(i, j + 1)); continue; }
+    const S = split(a, b - 1), E = split(a + 1, b), N = split(a, b + 1), W = split(a - 1, b); if (!S && !E && !N && !W) { g.quad(V(i0, j0), V(i1, j0), V(i1, j1), V(i0, j1)); continue; }
+    // Each of the two flat triangles in turn: from Q over the points of P to M, then from the last of them over the points of M to Q.
+    const half = (P: number[], cut1: boolean, M: number[], cut2: boolean, Q: number[]) => {
+      const line = (a: number[], b: number[], cut: boolean) => { const o: number[] = [], m = cut ? per : 1; for (let k = 0; k <= m; k++) o.push(V(a[0] + (b[0] - a[0]) * k / m, a[1] + (b[1] - a[1]) * k / m)); return o; }, p = line(P, M, cut1), q = line(M, Q, cut2), z = V(Q[0], Q[1]), l = p.length - 1;
+      for (let k = 0; k < l - 1; k++) g.i.push(z, p[k], p[k + 1]); for (let k = 0; k < q.length - 1; k++) g.i.push(p[l - 1], q[k], q[k + 1]); };
+    half([i0, j0], S, [i1, j0], E, [i1, j1]); half([i1, j1], N, [i0, j1], W, [i0, j0]);
   }
 }
 
