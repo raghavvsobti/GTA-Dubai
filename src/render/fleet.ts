@@ -2,7 +2,7 @@ import { paintNo as hash } from '../core/paintNo';
 import * as THREE from 'three';
 import { MODELS, pickModel, type Model } from '../core/models';
 import { Under } from './under';
-import { Footing, footing } from '../core/footing';
+import { footing, footingOf, type Footing } from '../core/footing';
 const FOOT = footing();
 import type { Agent, Kind } from '../core/traffic';
 import { cardOnly } from './cardOnly';
@@ -92,7 +92,7 @@ export class Fleet {
   private feet: Footing | null = null; private ups = new WeakMap<Mover, [number, number]>();
   /** Where two roads lie over each other the higher one is drawn: a car close by stands on that one, front and rear on their own. */
   private onTop(a: Mover, len: number): [number, number] {
-    if (this.feet?.w !== this.s.world) this.feet = new Footing(this.s.world); let u = this.ups.get(a); const fresh = !u; if (!u) this.ups.set(a, u = [0, 0]); const c = Math.cos(a.h), s = Math.sin(a.h), p = Math.tan(a.pitch ?? 0);
+    if (this.feet?.w !== this.s.world) this.feet = footingOf(this.s.world); let u = this.ups.get(a); const fresh = !u; if (!u) this.ups.set(a, u = [0, 0]); const c = Math.cos(a.h), s = Math.sin(a.h), p = Math.tan(a.pitch ?? 0);
     for (let i = 0; i < 2; i++) { const f = (i ? -.3 : .3) * len, z = a.z + f * p, d = this.feet.at(a.x + c * f, a.y + s * f, z, FOOT, .45).z - z, g = d > 0 && d < .5 ? d : 0; u[i] += (g - u[i]) * (fresh ? 1 : .22); } return u;
   }
   private rowsOf: { a: Mover; d: number }[] = []; /** cars in this picture so far: in the batch, with glass, as full bodies */ private n = 0; private g = 0; private fulls = 0;

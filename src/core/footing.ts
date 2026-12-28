@@ -10,6 +10,10 @@ export interface Foot { z: number; on: 'pave' | 'road' | 'ground' | 'yard'; /** 
 const GRID = 40;
 export const footing = (): Foot => ({ z: 0, on: 'ground', edge: null, s: 0, lat: 0, water: false });
 
+const SHARED = new WeakMap<World, Footing>();
+/** One set of ground data for the cars and the player's car of a world: it is built once per tile. */
+export const footingOf = (w: World): Footing => { let f = SHARED.get(w); if (!f) SHARED.set(w, f = new Footing(w)); return f; };
+
 export class Footing {
   private pave = new Map<Tile, Map<number, Slab[]>>(); private wet = new WeakMap<Tile, Float32Array>();
   constructor(readonly w: World) {}

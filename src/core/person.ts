@@ -1,5 +1,5 @@
 /** One person on foot, steered by the player: walks, runs and turns softly, steps over kerbs, slides along walls. No renderer, no clock, no chance: the same steps give the same way. */
-import { Footing, footing, type Foot } from './footing';
+import { type Footing, footingOf, footing, type Foot } from './footing';
 import { Leap, overWhat } from './jump';
 import { SOLID_N } from './solids';
 import type { World } from './world';
@@ -23,7 +23,7 @@ export class Person {
   /** seconds since the last step back in front of a car */ shy = 99; /** a car that is too near to step in front of it, for the note on the screen */ held = 0; /** seconds at a walk and at a run */ private long = 0; private fast = 0;
   private f = footing(); private along: number | null = null; private p = { x: 0, y: 0 };
   readonly ground: Footing; /** a jump or a climb */ readonly leap = new Leap(); /** metres between the feet and the ground */ get lift() { return this.leap.lift; }
-  constructor(readonly w: World) { this.ground = new Footing(w); }
+  constructor(readonly w: World) { this.ground = footingOf(w); }
 
   /** aiming: the way the body looks, null = where it goes; and the way of the feet beside it */ face: number | null = null; private sway = 0;
   place(x: number, y: number, z: number, h: number) { this.x = x; this.y = y; this.h = h; this.v = this.turn = 0; this.ground.at(x, y, z, this.foot); this.z = this.foot.z; this.along = null; this.leap.stop(); }

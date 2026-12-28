@@ -12,7 +12,7 @@ import { displayPace, type ScreenDraw } from './models/textures';
 import type { Scene3 } from './scene';
 import { stageFit, type Box, type Free } from './stageFit';
 import { CHASE, liftFor } from './driveFit';
-import { Footing, footing } from '../core/footing';
+import { footing, footingOf, type Footing } from '../core/footing';
 import { Windscreen } from './rain';
 import { cabin } from './models/materials';
 import { UNDER_SHAPE } from './under';
@@ -84,7 +84,7 @@ export class CarRig {
   private wheelY: number[] = []; private feet: Footing | null = null; private under4 = [0, 0, 0, 0]; private last = 0;
   /** How much higher than the computed road the drawn one lies under each wheel: kerbs, islands, a second road that crosses. The picture follows it, the driving does not feel it. */
   private drawnUnder(c: Vehicle): number[] {
-    if (this.feet?.w !== this.s.world) this.feet = new Footing(this.s.world); const now = performance.now(), k = 1 - Math.exp(-Math.min(.1, (now - this.last) / 1000) * 16), q = this.under4, l = c.spec.wheelbase / 2, t = c.spec.track / 2, ch = Math.cos(c.heading), sh = Math.sin(c.heading); this.last = now;
+    if (this.feet?.w !== this.s.world) this.feet = footingOf(this.s.world); const now = performance.now(), k = 1 - Math.exp(-Math.min(.1, (now - this.last) / 1000) * 16), q = this.under4, l = c.spec.wheelbase / 2, t = c.spec.track / 2, ch = Math.cos(c.heading), sh = Math.sin(c.heading); this.last = now;
     for (let i = 0; i < 4; i++) { const f = i < 2 ? l : -l, b = i % 2 ? -t : t, z = c.wheels[i], d = c.airborne ? 0 : this.feet.at(c.x + ch * f - sh * b, c.y + sh * f + ch * b, z, FOOT, .45).z - z; q[i] += ((d > -.2 && d < .5 ? d : 0) - q[i]) * k; } return q;
   }
   /** Wheel heights lift the whole car onto slopes. On loose sand the car sits on the sand as it is drawn, every wheel on its own. */
