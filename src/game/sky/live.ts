@@ -15,7 +15,7 @@ const TURN = 8;
 /** Clock, weather and wet roads of one player. Holds no renderer, so tests run it. */
 export class WorldSky {
   t = newSky().t; seed = 1; wet = 0; hour = 8.5; now: Now = steady('clear'); /** set for one step when a new kind of weather has taken over */ turned: Weather | null = null; flash: Flash | null = null;
-  private fixed: Fixed | null = null; private own = 0; /** seconds since a fixed hour that runs */ private wish = ''; private fade: { from: Weather; k: number } | null = null; private next = 12; private kind: Weather = 'clear';
+  /** how much faster than usual a fixed hour runs on */ rate = 1; private fixed: Fixed | null = null; private own = 0; /** seconds since a fixed hour that runs */ private wish = ''; private fade: { from: Weather; k: number } | null = null; private next = 12; private kind: Weather = 'clear';
   constructor(private dice: () => number = Math.random) {}
 
   load(id: string, s: SkyState | undefined) { this.t = readSky(s).t; this.seed = seedOf(id); this.wet = wetAt(this.seed, this.t); }
@@ -34,7 +34,7 @@ export class WorldSky {
   }
   /** dt = 0 only looks: menus and pause. */
   step(dt: number, s: SkyWish) {
-    this.turned = null; this.flash = null; if (!this.held) this.t += dt; else this.own += Math.max(0, dt); if (this.fade && dt > 0 && (this.fade.k += dt / TURN) >= 1) this.fade = null; this.read(s); if (dt <= 0) return;
+    this.turned = null; this.flash = null; if (!this.held) this.t += dt; else this.own += Math.max(0, dt) * this.rate; if (this.fade && dt > 0 && (this.fade.k += dt / TURN) >= 1) this.fade = null; this.read(s); if (dt <= 0) return;
     this.wet = wetStep(this.wet, dt, this.now.rain, this.hour, this.now.kind); if (this.now.kind !== this.kind) this.turned = this.kind = this.now.kind;
     if (this.now.storm > .2 && (this.next -= dt) <= 0) { const r = this.dice; this.next = 7 + r() * 20; const d = 700 + r() * r() * 7000; this.flash = { az: r() * Math.PI * 2, dist: d, power: Math.min(1, .35 + 900 / d) * this.now.storm }; }
   }

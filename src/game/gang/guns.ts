@@ -33,6 +33,7 @@ export class Guns {
     for (const u of d.police?.units ?? []) if (Math.abs(u.x - o.x) < r && Math.abs(u.y - o.y) < r) l.push({ x: u.x, y: u.y, z: u.z, h: u.h, len: u.hl * 2, wid: u.hw * 2, high: 1.6, a: null, u, own: false, parked: false });
     for (const q of d.o.world.parked.cars(o.x, o.y, Math.min(45, r))) l.push({ x: q.x, y: q.y, z: q.z, h: q.h, len: q.len, wid: q.wid, high: MODELS[q.model]?.h ?? 1.5, a: null, u: null, own: false, parked: true }); return l;
   }
+  /** The shots in your car are forgotten. */ mended() { this.heat.delete(this.d.car); }
   private folk(o: V3, r: number): Body[] { const l: Body[] = []; for (const q of this.d.traffic.peds) if (!q.seat && adult(q) && Math.abs(q.x - o.x) < r && Math.abs(q.y - o.y) < r && !this.b.lies(q)) l.push(q); for (const q of this.d.police?.officers ?? []) if (!q.out && Math.abs(q.x - o.x) < r && Math.abs(q.y - o.y) < r) l.push(q); return l; }
   private ray(o: V3, v: V3, reach: number, inside: boolean) { return trace(o, v, reach, this.d.o.world, this.folk(o, reach), this.cars(o, reach, inside)); }
   /** The turn that a thumb or a stick needs to be on somebody. */

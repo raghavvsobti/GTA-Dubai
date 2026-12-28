@@ -1,5 +1,6 @@
 import { footText } from '../../game/foot/text';
 import { useHud, useUi } from '../ctx';
+import { Repair } from '../cheats/CheatLine';
 import { keyName } from '../screens/Settings';
 import '../css/foot.css';
 
@@ -8,5 +9,5 @@ export const Cap = ({ a }: { a: 'door' | 'run' | 'reset' | 'camera' }) => { cons
 /** In the car, while it stands: get out. */
 export function DoorKey() {
   const { api, lang } = useUi(), can = useHud(h => !!h.foot?.can);
-  return can ? <button type="button" class="photo-key foot-door" onClick={() => api.foot.door()}><Door /><span>{footText('out', lang)}</span><Cap a="door" /></button> : null;
+  return <><Repair />{can && <button type="button" class="photo-key foot-door" onClick={() => api.foot.door()}><Door /><span>{footText('out', lang)}</span><Cap a="door" /></button>}</>;
 }

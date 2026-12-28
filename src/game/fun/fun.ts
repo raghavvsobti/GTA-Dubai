@@ -12,6 +12,7 @@ import { levelFor } from '../content';
 import { jobKey, Job, topPay, type Car, type Done, type Kind, type Spot } from './job';
 import { REWARDS, type Reward } from './rewards';
 import { fw, three } from './words';
+import { cheats } from '../cheats/store';
 
 export interface Moment { kind: 'district' | 'gift' | 'double'; title: string; line: string; /** number of the place whose picture stands for the district */ picture?: number }
 export interface FunItem { id: string; kind: Kind | 'stamp' | 'goal'; /** this job pays double now */ lucky?: boolean; title: string; /** metres, in steps */ dist: number; /** the most it pays, 0 for a stamp */ pay: number; done: boolean }
@@ -45,7 +46,7 @@ export class Fun implements FunApi {
 
   /** Money and experience go to the one profile of the player: cars, homes and going out are bought with them. */
   private earn(money: number, xp: number, key?: string) {
-    const p = this.h.profile(), v = p.value, all = v.xp + xp;
+    const p = this.h.profile(), v = p.value, all = v.xp + (cheats.used ? 0 : xp);
     p.patch({ money: v.money + money, xp: all, level: Math.max(v.level, levelFor(all)), discovered: !key || v.discovered.includes(key) ? v.discovered : [...v.discovered, key], updated: new Date().toISOString() });
   }
   private show(m: Moment) { this.moment = m; this.momentT = 7; this.h.chime(true); this.uiT = 0; }

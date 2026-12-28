@@ -9,6 +9,7 @@ import { Minimap } from '../hud/Minimap';
 import { GangBar, GangFront, GangPads, useGang } from '../gang/GangHud';
 import { Icon } from '../icons';
 import { Heat, PoliceCard } from '../play/Heat';
+import { Repair } from '../cheats/CheatLine';
 import { Cap, Door } from './DoorKey';
 
 /** The screen while you play: that of the car, or that of the person on foot. */
@@ -22,7 +23,7 @@ function FootScreen() {
     <div class="foot-mid"><Strength /><PoliceCard />{touch && <Plate />}<Notice /><Greeting />{touch && <Sight />}</div>
     <div class="foot-keys"><button class="tool" aria-label={t('view')} title={t('view')} onClick={() => api.foot.view()}><Icon n="camera" /></button><button class="tool" aria-label={tr('act_pause')} data-back onClick={() => api.pause()}><Icon n="pause" /></button></div>
     {!touch && <Sight />}
-    <div class="foot-car">{near ? <button type="button" class="photo-key foot-door" onClick={() => api.foot.door()}><Door /><span>{t('in')}</span><Cap a="door" /></button> : touch ? dist > 25 && !gang && <button type="button" class="foot-bring" onClick={() => api.foot.bring()}>{t('bring')}<b dir="ltr">{fmt.dist(dist)}</b></button> : <>
+    <div class="foot-car"><Repair />{near ? <button type="button" class="photo-key foot-door" onClick={() => api.foot.door()}><Door /><span>{t('in')}</span><Cap a="door" /></button> : touch ? dist > 25 && !gang && <button type="button" class="foot-bring" onClick={() => api.foot.bring()}>{t('bring')}<b dir="ltr">{fmt.dist(dist)}</b></button> : <>
       <Away />{dist > 25 && !gang && <button type="button" class="foot-bring" onClick={() => api.foot.bring()}>{t('bring')}<Cap a="reset" /></button>}</>}</div>
     {touch && <><Pads /><GangPads /></>}
   </main>;

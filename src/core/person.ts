@@ -26,6 +26,7 @@ export class Person {
   readonly ground: Footing; /** a jump or a climb */ readonly leap = new Leap(); /** metres between the feet and the ground */ get lift() { return this.leap.lift; }
   constructor(readonly w: World) { this.ground = footingOf(w); }
 
+  /** how much faster than a real person the feet go */ quick = 1;
   /** aiming: the way the body looks, null = where it goes; and the way of the feet beside it */ face: number | null = null; private sway = 0;
   /** may go into the water and swim there */ swims = false; /** metres of water over the ground here, 0 = dry */ deep = 0; /** height of the water */ level = 0;
   /** no ground under the feet */ get swimming() { return this.deep > SWIM.feet && !this.leap.air; }
@@ -82,7 +83,7 @@ export class Person {
   /** Walk, fast walk, jog, run: a light push of the stick is slower, and a run begins as a jog. */
   private pace(dt: number, go: boolean, run: boolean, push: number): number {
     const F = FOOT; this.long = go && !run && push > .9 ? this.long + dt : 0; this.fast = go && run ? this.fast + dt : 0; if (!go) return 0;
-    if (run) return push < .75 || this.fast < F.up ? F.brisk + (F.jog - F.brisk) * Math.max(.4, Math.min(1, push / .75)) : F.run; return this.long > F.warm ? F.brisk : F.walk * Math.max(.45, Math.min(1, push / .9));
+    if (run) return push < .75 || this.fast < F.up ? F.brisk + (F.jog - F.brisk) * Math.max(.4, Math.min(1, push / .75)) : F.run * this.quick; return this.long > F.warm ? F.brisk : F.walk * Math.max(.45, Math.min(1, push / .9));
   }
   /** Off the ground, or over a low thing that is in the way. The speed stays. False = not now. */
   jump(bodies: readonly Body[] = []): boolean {

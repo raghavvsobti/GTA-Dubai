@@ -22,7 +22,7 @@ export interface Tip { t: Thing; d: Float32Array; o: number; type: number; seed:
 const P = { x: 0, y: 0 }, me: Mover = { x: 0, y: 0, vx: 0, vy: 0, w: 0, m: 1, I: 1 }, mine: Box = { ...me, h: 0, hl: 0, hw: 0 };
 
 export class Wrecks {
-  cars: Car[] = []; private seq = -1;
+  cars: Car[] = []; private seq = -1; /** share of the weight that pulls them down */ pull = 1;
   constructor(private w: World, private traffic: Traffic) { w.parked.unknock(); w.standing.stand(); }
   get tips(): Tip[] { return this.w.parked.tipped as Tip[]; }
   private of(a: Agent) { return this.cars.find(q => q.a === a); }
@@ -104,7 +104,7 @@ export class Wrecks {
   }
   /** In the air after a blast: up, a slow turn, and down again with one small jump. */
   private leap(q: Car, dt: number) {
-    q.vz = (q.vz ?? 0) - 9.81 * dt; q.up = (q.up ?? 0) + q.vz * dt; q.tip = (q.tip ?? 0) + (q.tipW ?? 0) * dt; q.calm = 0;
+    q.vz = (q.vz ?? 0) - 9.81 * this.pull * dt; q.up = (q.up ?? 0) + q.vz * dt; q.tip = (q.tip ?? 0) + (q.tipW ?? 0) * dt; q.calm = 0;
     if (q.up <= 0) { q.up = 0; q.vz = q.vz < -2.5 ? -q.vz * .22 : 0; q.tipW = -(q.tip ?? 0) * 6; if (!q.vz) { q.tip = 0; q.tipW = 0; } } this.place(q); q.a.pitch = q.tip;
   }
   /** A thing is thrown away from a place. */

@@ -15,13 +15,14 @@ export class Leap {
   /** the feet have left the ground */ get air() { return this.over !== null || this.lift > 0 || this.vz > 0; }
   /** 0 to 1 in the moment before the feet leave the ground */ get ready() { return this.wait < 0 ? 0 : 1 - this.wait / JUMP.ready; }
   /** up or down, m/s */ get speed() { return this.vz; }
+  /** how hard the legs push and how hard the ground pulls, 1 = a real person */ spring = 1; pull = 1;
   stop() { this.lift = this.vz = this.t = 0; this.wait = -1; this.over = null; }
   /** false = the last one is not over */
   start(over: Over | null = null): boolean { if (this.on || this.rest > 0) return false; this.t = 0; if (over) this.over = over; else this.wait = JUMP.ready; return true; }
   /** One step of time. dz = how much the ground under the feet came up since the last one: the height in the air does not follow it. */
   fly(dt: number, dz: number) {
-    this.down += dt; this.rest = Math.max(0, this.rest - dt); if (this.over) return; if (this.wait >= 0) { this.wait -= dt; if (this.wait > 0) return; dt = -this.wait; this.wait = -1; this.vz = V0; dz = 0; }
-    if (!this.lift && !this.vz) return; this.t += dt; this.lift += this.vz * dt - G * dt * dt / 2 - dz; this.vz -= G * dt; if (this.lift <= 0) this.land(-this.vz);
+    this.down += dt; this.rest = Math.max(0, this.rest - dt); if (this.over) return; if (this.wait >= 0) { this.wait -= dt; if (this.wait > 0) return; dt = -this.wait; this.wait = -1; this.vz = V0 * this.spring; dz = 0; }
+    if (!this.lift && !this.vz) return; this.t += dt; const g = G * this.pull; this.lift += this.vz * dt - g * dt * dt / 2 - dz; this.vz -= g * dt; if (this.lift <= 0) this.land(-this.vz);
   }
   /** Moves on in a climb. Returns the place of the feet, null when it is over. */
   way(dt: number): { x: number; y: number; z: number } | null {

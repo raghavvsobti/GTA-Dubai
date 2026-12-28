@@ -51,7 +51,7 @@ export class Vehicle {
   steer = 0; rpm = 800; /** -1 reverse, 0 neutral, 1.. */ gear = 1; manual = false; /** R was chosen with the lever, so the pedals do not swap */ byLever = false; private want: -1 | 0 | 1 = 0; private wantT = 0; /** the selector stands in P */ park = false; /** the brake held at a standstill selects R */ holdReverse = true; /** rolls off by itself in D and R, as an automatic does. Off in the free game: a car that stands stays where it is. */ creep = true; /** the brake was free since the car stopped, so the next press is a new one */ private fresh = true; private shiftT = 0; spin = 0; slip = 0; esc = false;
   ax = 0; ay = 0; wheels = [0, 0, 0, 0]; edge: Edge | null = null; paved = true; offWheels = 0; onDeck = false; airborne = false; /** three or four wheels on loose sand, see SAND in ground.ts */ onSand = false; /** on the drive over the sand the sand gives way sideways: the car slides a little in a bend and down a side slope */ slides = false; private sandAt = { x: 1e9, y: 1e9, is: false };
   /** the last place where something solid was touched */ rub: { x: number; y: number; nx: number; ny: number; kind: Solid } | null = null;
-  /** share of the engine that is left after a crash, see burn.ts */ power = 1; contacts: Contact[] = []; damage = 0; private hold = 0; assists: Assists = { abs: true, tc: true, steer: true };
+  /** share of the engine that is left after a crash, see burn.ts */ power = 1; /** share of the weight that pulls it down in the air, 1 = the real one */ pull = 1; contacts: Contact[] = []; damage = 0; private hold = 0; assists: Assists = { abs: true, tc: true, steer: true };
   constructor(public spec: VehicleSpec, private world: World) {}
   get speed() { return hyp(this.vx, this.vy); }
   get kmh() { return Math.abs(this.vx) * 3.6; }
@@ -79,7 +79,7 @@ export class Vehicle {
     // Ride height and attitude
     const zErr = hz - this.z; this.airborne = zErr < -.35;
     // Soft sand takes the wheels in at once: the car follows the dune, it does not lag behind the slope and sink into it or float over it.
-    if (this.onSand && Math.abs(zErr) <= .35) { this.vz = zErr / dt; this.z = hz; } else if (this.airborne) { this.vz -= G * dt; this.z += this.vz * dt; } else { const k = Math.min(1, dt * 26); this.vz = zErr * k / dt; this.z += Math.max(-.9, Math.min(.9, zErr)) * k; }
+    if (this.onSand && Math.abs(zErr) <= .35) { this.vz = zErr / dt; this.z = hz; } else if (this.airborne) { this.vz -= G * this.pull * dt; this.z += this.vz * dt; } else { const k = Math.min(1, dt * 26); this.vz = zErr * k / dt; this.z += Math.max(-.9, Math.min(.9, zErr)) * k; }
     const gp = Math.atan2((this.wheels[0] + this.wheels[1] - this.wheels[2] - this.wheels[3]) / 2, L), gr = Math.atan2((this.wheels[1] + this.wheels[3] - this.wheels[0] - this.wheels[2]) / 2, s.track);
     const kp = s.spring * 4 / m, cd = s.damper * 4 / m;
     this.pv += ((gp + this.ax * s.cgh / (L * kp) * 1.5 - this.pitch) * kp - this.pv * cd) * dt; this.pitch += this.pv * dt; this.rv += ((gr - this.ay * s.cgh / (s.track * kp) * 1.6 - this.roll) * kp - this.rv * cd) * dt; this.roll += this.rv * dt;

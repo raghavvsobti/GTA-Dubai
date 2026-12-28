@@ -146,6 +146,7 @@ export interface GameApi {
   /** Explore: the same place, hour and goal in another car. */ swapCar(car: string): void;
   /** Gangster mode: its save, its screen and its buttons */ readonly gang: import('./gang/mode').GangApi;
   /** short funny missions in Explore Dubai */ readonly capers: import('./capers/capers').CaperApi;
+  /** cheat codes in Explore, free drives and Gangster mode */ readonly cheats: import('./cheats/cheats').CheatApi;
   /** things to do in Explore Dubai */ readonly fun: import('./fun/fun').FunApi;
   go(s: Screen): void;
   /** story = begin with the character creator and the arrival in Dubai. Without it the player has a licence at once. */

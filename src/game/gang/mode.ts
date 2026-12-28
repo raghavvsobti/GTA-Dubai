@@ -117,6 +117,7 @@ export class Gang implements GangApi, Rough {
     this.worn = r.look; this.rear = r.rear; if (cash) this.extras?.van.taken(cash); const m = MODELS[r.look.model]; this.save.cars++; this.feed({ t: 'took', id: m.id, kind: m.kind }); d.police?.keep(); this.dress(); gangSound(this.h.bus(), 'fall'); this.keep(); return true;
   }
   /** Gives the player the picture of the car: his own model with this paint, or the one of the street. */
+  /** The car has been repaired by somebody else than the garage. */ mended() { if (!this.d) return; this.worn.dent = undefined; if (this.mover) this.mover.dent = 0; this.guns?.mended(); }
   private dress() {
     const l = this.worn, m = MODELS[l.model], two = bikeOf(m.id), own = !!two || !!SPECS[m.id] && m.kind !== 'taxi' /* the street has the right roof for it */, run = ++this.run, id = two ?? (own ? m.id : likeOf(l.model)); this.real = false; this.mover = { id: Math.max(1, Math.abs(l.id)), kind: m.kind, model: l.model, tint: l.tint, u: l.u ?? paintNo(l.id), rgb: l.rgb, dent: l.dent, ind: 0, crashed: 0, odo: 0, rear: null, braking: false, siren: false, pitch: 0 } as unknown as Mover;
     this.h.car(id, this.h.colour(l)).then(() => { if (run !== this.run) return; this.h.body(own ? null : { len: lengthOf(l.model), wid: m.wid, h: m.h }); this.real = own; }).catch(e => console.warn('car of the street', e));
