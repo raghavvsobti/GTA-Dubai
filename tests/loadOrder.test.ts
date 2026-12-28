@@ -6,7 +6,7 @@ import { Fleet } from '../src/render/fleet';
 import type { Scene3 } from '../src/render/scene';
 
 const asked = vi.hoisted(() => [] as string[]);
-vi.mock('../src/render/models/load', () => ({ loadModelFile: (name: string) => { asked.push(name); return Promise.reject(new Error('none')); } }));
+vi.mock('../src/render/models/load', () => ({ forgetModelFile: () => {}, loadModelFile: (name: string) => { asked.push(name); return Promise.reject(new Error('none')); } }));
 
 /** A card without parallel compile: every getUniforms of a new program is one wait for its link. */
 function card(parallel = false) {

@@ -11,6 +11,13 @@
 - Shops inside a mall no longer hang on a house next door.
 - Most coffee runs begin at the door of a real cafe, and the game says its name.
 
+**Navigation**
+
+- Yellow arrows lie on the road and lead to your goal: the lane you need, the turn, the exit. Switch them off under Settings, Screen.
+- With a goal of your own the offers nearby shrink to a small icon, and no tip covers the view.
+- Explore starts without the three lesson cards.
+- The search shows a district once.
+
 **People**
 
 - No hard patches on the chin and throat of the player and the friend.
