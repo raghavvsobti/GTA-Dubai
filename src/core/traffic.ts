@@ -350,7 +350,7 @@ export class Traffic {
   /** Two cars hold each other up. The one that is not inside a junction backs up, or the one that has the room for it. */
   private untie(a: Agent, o: Agent, p: PlayerState) {
     if (o.v > .3 || a.back > 0 || o.back > 0 || o.tow === a || o.by !== a && (a.wait < 14 || a.a > .2 || Math.cos(o.h - a.h) > .94)) return; const inside = (q: Agent) => q.claims.some(c => c.go && c.start < q.odo), can = (q: Agent) => this.roomBehind(q, p);
-    const q = [o, a].filter(can).sort((x, y) => +inside(x) - +inside(y) || y.id - x.id)[0]; if (q) { q.back = 9; q.rest = this.t + 25; } else if (a.wait > 30 && !this.backUp(o, p) && !this.backUp(a, p)) { a.free = 6; /* long queues behind both and a minute gone: squeeze by */ if (a.wait > 60) a.thin = this.t + 10; }
+    const q = [o, a].filter(can).sort((x, y) => +inside(x) - +inside(y) || y.id - x.id)[0]; if (q) { q.back = 9; q.rest = this.t + 25; } else if (a.wait > 30 && !this.backUp(o, p) && !this.backUp(a, p)) { a.free = 6; /* long queues behind both and a minute gone: one goes back the metre or two it has, the other squeezes by */ if (a.wait > 60) { a.thin = this.t + 10; const b = [o, a].find(k => k.id >= 0 && this.roomBehind(k, p, [.6, 1.2])); if (b) { const c = b === a ? o : a; b.back = 9; b.rest = this.t + 25; c.free = 9; c.thin = this.t + 10; } } }
   }
   /** How far back on its road a car may go: not into a junction, unless all have stood for long. */
   private floor(a: Agent) { return a.wait < 30 && this.ways.zoneAt(a.edge, a.dir === 1 ? -1 : 1) ? a.len / 2 + .3 : .3; }
