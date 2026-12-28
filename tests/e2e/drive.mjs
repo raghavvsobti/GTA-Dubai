@@ -111,7 +111,7 @@ const tests = {
   async still() {
     // A bad connection inside the story. The files of a room do not come: it is asked for two more times, then the part plays in front of a still picture of the area. The same for a street whose pieces of the city do not come. The car of the menu never stands behind the talk.
     const p = await page(); await p.goto(URL_ + '?test&q=low'); await screen(p, ['onboarding']); await p.evaluate(() => game.createProfile('Amal', true, false)); await screen(p, ['menu']);
-    const put = id => p.evaluate(id => { game.profile.set({ ...game.profile.value, story: { ...game.profile.value.story, beat: id } }); game.story.refresh(); void game.story.play(); }, id);
+    const put = id => p.evaluate(id => { game.profile.set({ ...game.profile.value, story: { ...game.profile.value.story, beat: id, done: { ...game.profile.value.story.done, 'case-open': 1 } /* who has not seen the suitcase gets that scene first */ } }); game.story.refresh(); void game.story.play(); }, id);
     const state = () => p.evaluate(() => { const e = document.querySelector('.st-still'), r = e?.getBoundingClientRect(); return { screen: game.screen.value, back: game.backdrop.value, covers: !!r && r.left <= 0 && r.top <= 0 && r.right >= innerWidth && r.bottom >= innerHeight, photo: !!e?.querySelector('i')?.style.backgroundImage, beat: game.story.view.value.beat?.id }; });
     const rooms = /\/models\/room_|\/assets\/rooms\//, tiles = /\/world\/t\//; let asked = 0; await p.route(rooms, r => { if (r.request().url().includes('/models/room_')) asked++; return r.abort(); });
     let t0 = Date.now(); await put('medical-xray'); await p.waitForFunction(() => game.screen.value === 'scene', null, { timeout: 90000 }); let s = await state();
