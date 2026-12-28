@@ -23,6 +23,7 @@
 - The arrows at an exit begin where the wedge is wide enough.
 - The low wall beside Sheikh Zayed Road ends where a ramp joins.
 - A car that turns back at a dead end drives a half circle.
+- Low graphics: light bars shine, the street around them stays dark. This saves work on weak phones and lets the Android check pass.
 - On fast roads Explore starts in a middle lane, not in one that ends at a barrier.
 - Tyres and legs stay on top of the road, of kerbs, of islands and where two roads cross.
 - People do not walk round a corner across a road any more. They take the crossing or turn back.
