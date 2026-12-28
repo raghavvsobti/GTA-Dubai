@@ -3,7 +3,7 @@ people_pack.mjs fine makes the files. python people_make.py TMP ROCKETBOX fine""
 import json, os
 import bpy  # noqa: F401  brings mathutils, which people_avatar.sky needs
 import numpy as np
-import people_crowd as pc, people_drape as pd, people_mocap as pm
+import people_calm, people_crowd as pc, people_drape as pd, people_mocap as pm
 from people_clips import loose
 from people_glb import Glb
 from people_rig import SEAT, bones, hand
@@ -12,6 +12,11 @@ W, H = 2048, 1024
 # clip -> recordings for the bodies, seconds, keys. Names that people_crowd.py has too are the same recording with twice the keys
 STILL = dict(talk=(('m_gestic_talk_neutral_02', 0, 12), ('f_gestic_talk_neutral_02', 0, 12), 96), talk2=(('m_gestic_talk_neutral_01', 0, 14), ('f_gestic_talk_neutral_01', 0, 14), 112), talk3=(('m_gestic_talk_relaxed_01', 0, 12), ('f_gestic_talk_relaxed_01', 0, 12), 96), listen=(('m_gestic_listen_neutral_02', 9, 21), ('f_gestic_listen_neutral_01', 0, 12), 48), listen2=(('m_gestic_listen_relaxed_01', 0, 12), ('f_gestic_listen_relaxed_01', 0, 12), 48),
              wait=(('m_idle_waiting_01', 0, 14), ('f_idle_waiting_01', 0, 14), 84), around=(('m_idle_look_around_01', 0, 12), ('f_idle_look_around_01', 0, 12), 72), rest=(('m_idle_breathe_01', 0, 10), ('f_idle_breathe_01', 0, 10), 40))
+
+# own ways to stand (people_stance.py): the recording that gives breath and looks, arms and the leg that carries
+OWN = dict(relax=('rest', dict(lean=1.)), folded=('listen2', dict(arms='folded', lean=-.8)), hold=('rest', dict(arms='clasp', lean=.7)), behind=('listen', dict(arms='back', lean=0.)), hip=('listen2', dict(arms='/hip', lean=-1.)), ask=('talk3', dict(arms='hip/', lean=.9, near=True)), idle=('wait', dict(lean=-1.)))
+LEANS = ('talk', 'talk2', 'talk3', 'listen', 'listen2', 'around')
+hash_of = lambda c: sum(map(ord, c)) % 2
 
 
 BARE = {'m_a21', 'm_a19', 'm_a15', 'construction_m08', 'construction_m03', 'f_c02'}  # something is on this head already
@@ -51,7 +56,9 @@ def atlas(tmp, head, body):
     C = np.zeros((H, W, 3), np.float32); R = np.zeros((H // 2, W // 2, 3), np.float32); R[:] = (.5, .5, 1)
     def put(A, f, r, only=None):
         if not os.path.exists(f): return
-        im = Image.open(f).convert('RGBA'); h, w = A.shape[:2]; x, y, a, b = round(r[0] * w), round(r[1] * h), round(r[2] * w), round(r[3] * h); q = np.stack([np.asarray(im.getchannel(k).resize((a, b), Image.LANCZOS), np.float32) for k in ((0, 1, 2) if only is None else (only,) * 3)], -1) / 255; A[y:y + b, x:x + a] = q
+        im = Image.open(f).convert('RGBA'); h, w = A.shape[:2]
+        if A is C and r is pc.HEAD: im = people_calm.calm(im).convert('RGBA')
+        x, y, a, b = round(r[0] * w), round(r[1] * h), round(r[2] * w), round(r[3] * h); q = np.stack([np.asarray(im.getchannel(k).resize((a, b), Image.LANCZOS), np.float32) for k in ((0, 1, 2) if only is None else (only,) * 3)], -1) / 255; A[y:y + b, x:x + a] = q
     for n, r in (('b_' + body, pc.BODY), ('h_' + head, pc.HEAD)): put(C, f'{tmp}/1024/{n}_c.png', r); put(R, f'{tmp}/1024/{n}_n.png', r)
     hair = f'{tmp}/1024/o_{head}_c.png'; put(C, hair, pc.HAIR); put(R, hair, pc.HAIR, 3); put(C, f'{tmp}/512/iris_c.png', pc.IRIS); return [Image.fromarray((np.clip(q, 0, 1) * 255 + .5).astype(np.uint8)) for q in (C, R)]
 
@@ -77,6 +84,7 @@ def write(tmp, root, cast, fn, say):
         u = (U[T].mean(1) - [pc.HEAD[0], pc.HEAD[1]]) / [pc.HEAD[2], pc.HEAD[3]]; T = T[~(skin[T[:, 0]] & (u[:, 0] < .30) & (u[:, 1] > .60) & (np.abs(V[T].mean(1)[:, 0]) < 4) & (V[T].mean(1)[:, 1] < pc.SEAT[body][1] - 5) & (V[T].mean(1)[:, 1] > pc.SEAT[body][1] - 16) & (V[T].mean(1)[:, 2] > 2.5))]  # rests of the mouth
         e = SEAT[body][1]; cloth = pd.cloth_of(short(A), X, U, picture, ph); held = ph > 0; name = short(A)
         if name not in WORKS: C, g_ = pd.matched(V, X, U, C, picture, w, [pc.BONES.index('handL'), pc.BONES.index('handR')], e)
+        V, T, N, U, w, X, C, ao, ph = people_calm.cover(short(B), body, V, T, N, U, w, X, C, ao, ph, picture, e); skin = X[:, 0] == pc.SKIN; held = ph > 0; cloth = np.append(cloth, np.zeros(len(V) - len(cloth), bool))
         if name in HOODS: C[skin] = 1.  # no neck shows: its colour made the chin pale
         if name == 'f_a10': T = T[~(skin[T].all(1) & (V[T][:, :, 1].min(1) < e - 12) & (V[T][:, :, 1].min(1) > e - 14) & (np.abs(V[T].mean(1)[:, 0]) < 5))]  # a strip of the throat hangs free under the chin
         if name in pd.SCARF: T, gone = pd.lining(V, T, N, X, ao, cloth); say('scarf', i, gone, int(cloth.sum()), 'mixed', int(((cloth[T].sum(1) % 3) > 0).sum()))
@@ -91,11 +99,14 @@ def write(tmp, root, cast, fn, say):
         at = dict(POSITION=g.acc((V / 100).astype(np.float32), 'VEC3', mm=True), NORMAL=g.acc((N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)).astype(np.float32), 'VEC3'), TEXCOORD_0=g.acc(U.astype(np.float32), 'VEC2'), _B=g.acc(u8(np.column_stack([j[:, 0] * 8, j[:, 1] * 8, w * 255, X[:, 0] * 32])), 'VEC4'), _M=g.acc(u8(np.column_stack([np.sqrt(np.clip(X[:, 1], 0, 1)) * 255, ao * 255, ph * 255, ao * 0])), 'VEC4'), _S=g.acc(u8(np.column_stack([np.sqrt(np.clip(C, 0, 4) / 4) * 255, ao * 0])), 'VEC4'))
         g.j['meshes'].append(dict(name=f'walker{i}', extras=dict(body=body, head=short(A), wear=short(B)), primitives=[dict(attributes=at, indices=g.acc(T.astype(np.uint32).ravel(), 'SCALAR', target=34963), material=0)])); g.j['scenes'][0]['nodes'].append(g.node(name=f'walker{i}', mesh=len(g.j['meshes']) - 1)); say('fine', i, A, B, len(T), len(V))
     rows, clips = [], {}
-    def add(name, body, q, m, K, size): clips[f'{name}_{body}'] = [sum(len(r) for r in rows), K, round(size, 3)]; rows.append(pc.bake(body, q, m, K))
+    def add(name, body, q, m, K, size, own=None): clips[f'{name}_{body}'] = [sum(len(r) for r in rows), K, round(size, 3)]; rows.append(pc.bake(body, q, m, K, own))
     for body in 'abc':
         if body == 'c': q, m, way = pc.stride(root, body); add('walk', body, loose(q, body, 3, 10), m, pc.STEPS, way)
         for c, (fa, fb, K) in dict(STILL, stand=(('m_idle_neutral_05', 0, 12), ('f_idle_neutral_05', 0, 12), 48), look=(('m_idle_neutral_03', 0, 10), ('f_idle_neutral_02', 0, 10), 40)).items():
             if c in ('stand', 'look') and body != 'c' or body == 'c' and c not in ('stand', 'look', 'around', 'rest', 'listen'): continue
-            f, t0, t1 = fb if body == 'b' else fa; ts, q, m = pm.way(root, f, body, t0, t1, 10, .8); add(c, body, loose(q, body, *((5, 13) if body != 'b' else (0, 12))), m, K, float(ts[-1]))
+            f, t0, t1 = fb if body == 'b' else fa; ts, q, m = pm.way(root, f, body, t0, t1, 10, .8); add(c, body, loose(q, body, *((5, 13) if body != 'b' else (0, 12))), m, K, float(ts[-1]), dict(lean=.55 if hash_of(c) else -.55, near=True) if c in LEANS else None)
+        for c, (of, own) in OWN.items():
+            if body == 'c' and c not in ('relax', 'hold') or body == 'b' and c == 'behind': continue
+            f, t0, t1 = STILL[of][1 if body == 'b' else 0]; ts, q, m = pm.way(root, f, body, t0, t1, 10, .8); add(c, body, loose(q, body, *((5, 13) if body != 'b' else (0, 12))), m, 36, float(ts[-1]), own)
     X = np.concatenate(rows); X = np.stack([X[:, :, 2], X[:, :, 1], -X[:, :, 0]], 2).astype(np.float16); X.tofile(f'{tmp}/fine/steps.bin')
     json.dump(dict(rows=len(X), clips=clips, eyes=dict(c=round(float(bones('c')['head'][1][1]) / 100, 3)), more=[[short(h), short(b), kind(h)] for h, b in L[len(json.load(open(pc.HERE + '/people_crowd.json'))):]]), open(f'{tmp}/fine/fine.json', 'w')); g.write(f'{tmp}/fine_raw.glb'); say('steps', X.shape, X.nbytes // 1024, 'KB', clips)

@@ -7,7 +7,7 @@ import { Falls } from '../src/core/knock';
 import { Walkers, type Ped } from '../src/core/walkers';
 import { World } from '../src/core/world';
 import { clipOf, FINE, gaze } from '../src/render/models/pedsFine';
-import { CLIPS, MORE_FIRST, PEOPLE, WALKERS } from '../src/render/models/peds';
+import { choose, CLIPS, MORE_FIRST, PEOPLE, WALKERS } from '../src/render/models/peds';
 import { loadTile } from './util';
 
 /** The shops of a tile, as the worker of the game reads them. */
@@ -32,5 +32,9 @@ describe('small scenes in the street', () => {
 });
 describe('people of the high settings', () => {
   it('are more, with children among them, each with a clip for all they do', () => { expect(PEOPLE.length).toBeGreaterThan(WALKERS + 10); expect(PEOPLE.some(p => p[2] === 'c')).toBe(true); for (const b of 'abc') for (const c of ['walk', 'stand', 'look', 'talk', 'listen', 'phone', 'text', 'sit']) { if (c === 'walk' && b !== 'c') continue; for (const u of [0, .3, .6, .99]) { const [at, n, s] = clipOf(c, b, u, CLIPS, MORE_FIRST); expect(at, c + b).toBeGreaterThanOrEqual(0); expect(at + n).toBeLessThan(MORE_FIRST + FINE.rows); expect(s).toBeGreaterThan(.5); } } });
+  it('close to each other wear different clothes, not only another head', () => {
+    let k = 0, same = 0; for (let g = 0; g < 200; g++) { const list = Array.from({ length: 5 }, (_, i) => ({ x: i * 1.5, y: 0, id: i })), has = new Map<unknown, number>(); for (const p of list) has.set(p, choose(p as never, list as never, q => has.get(q), false, () => ++k, true)[1]); same += 5 - new Set([...has.values()].map(v => PEOPLE[v][1])).size; }
+    expect(same).toBeLessThan(5);
+  });
   it('turn the head to you when you are near, never further than a neck goes, and look away again', () => { const n = { yaw: 0, pitch: 0 }, p = { x: 0, y: 0, z: 0, h: 0 }; let most = 0, on = 0; for (let i = 0; i < 1200; i++) { gaze(n, p, { x: 3, y: 2, z: 1.6 }, i / 30, 1 / 30, .2); most = Math.max(most, Math.abs(n.yaw)); if (Math.abs(n.yaw - Math.atan2(2, 3)) < .1) on++; } expect(on / 1200).toBeGreaterThan(.3); expect(on / 1200).toBeLessThan(.95); expect(most).toBeLessThan(1.1); for (let i = 0; i < 90; i++) gaze(n, p, { x: -3, y: 0, z: 1.6 }, i / 30, 1 / 30, .2); expect(Math.abs(n.yaw)).toBeLessThan(.35); });
 });

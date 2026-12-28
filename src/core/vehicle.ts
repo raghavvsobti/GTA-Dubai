@@ -61,7 +61,7 @@ export class Vehicle {
   step(dt: number, c: Controls, wet: number) {
     const s = this.spec, W = this.world, m = s.mass, L = s.wheelbase, a = L * (1 - s.front), b = L * s.front;
     // Steering: rate limited, and the lock narrows with speed like a real driver's hands.
-    const lock = this.assists.steer ? s.maxSteer / (1 + (this.speed / 15) ** 1.7) + .012 : s.maxSteer, target = -c.steer * lock, rate = (this.assists.steer ? 1.5 : 2.6) * dt; this.steer += Math.max(-rate, Math.min(rate, target - this.steer));
+    const lock = this.lock, target = -c.steer * lock, rate = (this.assists.steer ? 1.5 : 2.6) * dt; this.steer += Math.max(-rate, Math.min(rate, target - this.steer));
     const ch = Math.cos(this.heading), sh = Math.sin(this.heading), vy0 = this.vy, yaw0 = this.yaw;
     // Wheel contact heights
     let off = 0, hz = 0; this.onDeck = false;
@@ -111,12 +111,12 @@ export class Vehicle {
     // Sand gives way sideways: the tyres take up a bend more slowly there, the tail slides a little before it holds.
     const soft = this.onSand && this.slides ? SAND_SIDE : 1, Fyf = tyre(af, Nf, mu * (lockF ? .3 : .94), 9.5 * soft) * ef, Fyr = tyre(ar, Nr, mu * (lockR ? .45 : 1), 11 * soft * soft) * er; this.slip = Math.max(0, Math.max(Math.abs(af), Math.abs(ar)) - .12);
     const drag = .5 * 1.17 * s.cda * vw * Math.abs(vw), roll = Math.sign(vw) * Math.min(1, Math.abs(vw)) * m * G * (this.onSand ? sandDrag(s.drive, mu, s.drive === 'awd' ? 1 : s.drive === 'fwd' ? s.front : 1 - s.front, vw, Math.sin(gp), s.sandy) : off >= 3 ? .075 : .012), grade = m * G * Math.sin(gp);
-    const cs = Math.cos(this.steer), sn = Math.sin(this.steer); let fx = Fxf * cs - Fyf * sn + Fxr - drag - roll - grade - dirv * grab, fy = Fyf * cs + Fxf * sn + Fyr;
+    const cs = Math.cos(this.steer), sn = Math.sin(this.steer), /* below walking pace tyre slip is ill-defined: the car rolls, see the blend below. Without this a weak engine did not get the car off with the wheel turned */ bl = Math.min(1, Math.max(0, (Math.abs(vw) - 1.5) / 3)); let fx = Fxf * cs - Fyf * sn * Math.min(1, Math.abs(vw)) + Fxr - drag - roll - grade - dirv * grab, fy = Fyf * cs + Fxf * sn + Fyr;
     // On a side slope of sand a moving car slides down the slope. A car that stands stays where it is.
     if (this.onSand && this.slides) fy += m * G * Math.sin(gr) * Math.min(1, Math.abs(vw) / 4); if (this.airborne) { fx = -drag; fy = 0; }
     const Iz = m * a * b * 1.12, AX = fx / m, AY = fy / m;
     // Below walking pace tyre slip is ill-defined: blend to a rolling kinematic model.
-    const bl = Math.min(1, Math.max(0, (Math.abs(vw) - 1.5) / 3)), vx0 = this.vx;
+    const vx0 = this.vx;
     this.vx += (AX + this.vy * this.yaw * bl) * dt; const ky = this.vx * Math.tan(this.steer) / L;
     this.vy = (this.vy + (AY - vx0 * this.yaw) * dt) * bl + ky * b * (1 - bl);
     // Stability control brakes single wheels when the car turns faster than its tyres carry.
@@ -191,12 +191,18 @@ export class Vehicle {
   }
 
   /** how deep the car still sits in a solid after it was pushed out, metres */ wedged = 0; /** speed along a wall that the car rubs, for sound and sparks */ scrape = 0; /** seconds, 1 at the moment the car touches a solid */ touch = 0; /** solids do not count within 15 m of this place, see Drive.rescue */ pass: { x: number; y: number } | null = null;
+  /** Another road at the height of the car lies under this corner: in a turn the tail still stands on the road it comes from. That is no parapet. */
+  private onOther(e: Edge, x: number, y: number) {
+    const W = this.world; for (const o of W.edgesNear(x, y)) { if (o === e) continue; const q = W.project(o, x, y); if (q.over < 1 && Math.abs(q.lat) - halfAt(o, q.s, q.lat) < 1.2 && Math.abs((Math.abs(q.o) > .5 ? W.centreZ(o, q.i, q.t) : W.terrain(x, y) + q.o) - this.z) < 1.3) return true; }
+    return false;
+  }
+  /** The largest angle of the front wheels at this speed. */ get lock() { return this.assists.steer ? this.spec.maxSteer / (1 + (this.speed / 15) ** 1.7) + .012 : this.spec.maxSteer; }
   private collideWorld() {
     const W = this.world, s = this.spec, hl = s.length / 2, hw = s.width / 2; this.scrape = 0; this.wedged = 0; this.touch = Math.max(0, this.touch - 1 / 120); if (this.pass && (this.x - this.pass.x) ** 2 + (this.y - this.pass.y) ** 2 > 225) this.pass = null;
     // Parapets: leaving a deck or a cutting sideways means hitting its wall. Walls open where another road joins.
     if (this.edge) for (const [px, py] of this.corners()) {
       const q = W.surface(px, py, this.z, this.edge); if (Math.abs(q.z - this.z) <= 1.3) continue;
-      const e = this.edge, p = W.project(e, this.x, this.y), c = W.project(e, px, py), over = Math.abs(c.lat) - halfAt(e, c.s, c.lat); if (over > Math.max((p.s < 9 || p.s > e.len - 9) && (e.hw < 3 || (W.nodes.get(p.s < e.len / 2 ? e.a : e.b)?.length ?? 0) > 2) ? 2.4 : 0, W.solids?.room(e, c.s) ?? 0) && over < 3.4) { const sd = Math.sign(p.lat) || 1, nx = -Math.sin(p.h) * sd, ny = Math.cos(p.h) * sd; this.hit(nx, ny, over + .01, px, py, 'barrier'); this.touch = 1; this.rub = { x: px, y: py, nx, ny, kind: Solid.BARRIER }; }
+      const e = this.edge, p = W.project(e, this.x, this.y), c = W.project(e, px, py), over = Math.abs(c.lat) - halfAt(e, c.s, c.lat); if (!this.onOther(e, px, py) && over > Math.max((p.s < 9 || p.s > e.len - 9) && (e.hw < 3 || (W.nodes.get(p.s < e.len / 2 ? e.a : e.b)?.length ?? 0) > 2) ? 2.4 : 0, W.solids?.room(e, c.s) ?? 0) && over < 3.4) { const sd = Math.sign(c.lat) || 1 /* the side where the corner sticks out: in a tight turn the middle of the car may be on the other one */, nx = -Math.sin(p.h) * sd, ny = Math.cos(p.h) * sd; this.hit(nx, ny, Math.min(over + .01, .3), px, py, 'barrier'); this.touch = 1; this.rub = { x: px, y: py, nx, ny, kind: Solid.BARRIER }; }
     }
     // Two rounds, so that one wall does not push the car into the next. A long push is spread over some steps.
     if (this.pass) return; for (let round = 0; round < 3; round++) {

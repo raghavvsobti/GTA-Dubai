@@ -24,19 +24,20 @@ export interface Balconies { x: number; y: number; z: number; r: number; m: Floa
 
 const KERB = .15;
 
+/** Collects the points of a mesh in arrays that double when they are full. */
 class Builder {
-  p: number[] = []; n: number[] = []; i: number[] = []; a: Record<string, number[]> = {}; private l: [string, number[]][] = [];
-  constructor(private spec: Record<string, number>, private normals = true) { for (const k in spec) this.l.push([k, this.a[k] = []]); }
-  get count() { return this.p.length / 3; }
+  p: Float32Array | Float64Array; i: number[] = []; count = 0; private x0 = 1e9; private y0 = 1e9; private z0 = 1e9; private x1 = -1e9; private y1 = -1e9; private z1 = -1e9; private room = 512; private n = new Float32Array(3 * 512); private l: { k: string; size: number; d: Float32Array }[] = [];
+  constructor(spec: Record<string, number>, /** keeps the points in full precision, for fixWinding() */ exact = false) { this.p = exact ? new Float64Array(3 * 512) : new Float32Array(3 * 512); for (const k in spec) this.l.push({ k, size: spec[k], d: new Float32Array(spec[k] * 512) }); }
+  private grow() { const m = this.room *= this.room < 8192 ? 4 : 2, p = this.p instanceof Float64Array ? new Float64Array(3 * m) : new Float32Array(3 * m), n = new Float32Array(3 * m); p.set(this.p); n.set(this.n); this.p = p; this.n = n; for (const q of this.l) { const d = new Float32Array(q.size * m); d.set(q.d); q.d = d; } }
   v(x: number, y: number, z: number, nx: number, ny: number, nz: number, at: Record<string, number[]>) {
-    this.p.push(x, y, z); if (this.normals) this.n.push(nx, ny, nz); for (let i = 0; i < this.l.length; i++) { const q = this.l[i], d = at[q[0]], o = q[1]; if (d.length === 4) o.push(d[0], d[1], d[2], d[3]); else if (d.length === 3) o.push(d[0], d[1], d[2]); else o.push(...d); } return this.count - 1;
+    if (this.count === this.room) this.grow(); const c = this.count++, k = c * 3, p = this.p, n = this.n, l = this.l; p[k] = x; p[k + 1] = y; p[k + 2] = z; n[k] = nx; n[k + 1] = ny; n[k + 2] = nz;
+    if (x < this.x0) this.x0 = x; if (x > this.x1) this.x1 = x; if (y < this.y0) this.y0 = y; if (y > this.y1) this.y1 = y; if (z < this.z0) this.z0 = z; if (z > this.z1) this.z1 = z;
+    for (let i = 0; i < l.length; i++) { const q = l[i], s = q.size, d = at[q.k], o = q.d, b = c * s; for (let j = 0; j < s; j++) o[b + j] = d[j]; } return c;
   }
   quad(a: number, b: number, c: number, d: number) { this.i.push(a, b, c, a, c, d); }
   done(): Geo | null {
     if (!this.i.length) return null;
-    const box: Geo['box'] = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
-    for (let k = 0; k < this.p.length; k += 3) for (let d = 0; d < 3; d++) { box[d] = Math.min(box[d], this.p[k + d]); box[d + 3] = Math.max(box[d + 3], this.p[k + d]); }
-    return { pos: Float32Array.from(this.p), nor: this.normals ? Float32Array.from(this.n) : undefined, idx: Uint32Array.from(this.i), attrs: Object.fromEntries(Object.entries(this.a).map(([k, d]) => [k, { size: this.spec[k], data: Float32Array.from(d) }])), box };
+    const e = this.count * 3; return { pos: new Float32Array(this.p.subarray(0, e)), nor: this.n.slice(0, e), idx: new Uint32Array(this.i), attrs: Object.fromEntries(this.l.map(q => [q.k, { size: q.size, data: q.d.slice(0, this.count * q.size) }])), box: [this.x0, this.y0, this.z0, this.x1, this.y1, this.z1] };
   }
 }
 
@@ -46,6 +47,7 @@ const flatten = (rings: Float32Array[]) => {
 };
 export const area2 = (r: ArrayLike<number>) => { let a = 0; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) a += r[j] * r[i + 1] - r[i] * r[j + 1]; return a; };
 
+/** Light of the 256 steps of a colour in a picture. */ const LIN = Float64Array.from({ length: 256 }, (_, i) => { const v = i / 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; });
 /** Road height for points beside a road: nearest edge offset on top of the terrain. */
 class HeightField {
   private cells = new Map<number, Edge[]>();
@@ -300,7 +302,8 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
   };
   for (const s of t.sidewalks) slab(s, 0, KERB, true);
   // Ribbed yellow slabs in the pavement where a marked crossing begins. Only where the map has pavement at all four corners.
-  if (detail > 0) for (const c of t.crossings) { const e = t.edges.find(q => q.id === c.edge); if (!e || c.kind === 'unmarked' || e.cls > 7 || c.s < 2.5 || c.s > e.len - 2.5) continue; let i = 1; while (i < e.s.length - 1 && e.s[i] < c.s) i++; const l = e.s[i] - e.s[i - 1] || 1, dx = (e.x[i] - e.x[i - 1]) / l, dy = (e.y[i] - e.y[i - 1]) / l, X = e.x[i - 1] + dx * (c.s - e.s[i - 1]) - t.ox, Y = e.y[i - 1] + dy * (c.s - e.s[i - 1]) - t.oy; if (Math.abs(e.o[i]) > .3) continue; const R = e.hw + 6, close = t.sidewalks.filter(r => { const q = r[0]; let l = 1e9, h = -1e9, b = 1e9, u = -1e9; for (let k = 0; k < q.length; k += 2) { l = Math.min(l, q[k]); h = Math.max(h, q[k]); b = Math.min(b, q[k + 1]); u = Math.max(u, q[k + 1]); } return l < X + R && h > X - R && b < Y + R && u > Y - R; }); if (!close.length) continue;
+  const boxed = detail > 0 && t.crossings.length ? t.sidewalks.map(r => { const q = r[0]; let l = 1e9, h = -1e9, b = 1e9, u = -1e9; for (let k = 0; k < q.length; k += 2) { l = Math.min(l, q[k]); h = Math.max(h, q[k]); b = Math.min(b, q[k + 1]); u = Math.max(u, q[k + 1]); } return { r, l, h, b, u }; }) : [];
+  if (detail > 0) for (const c of t.crossings) { const e = t.edges.find(q => q.id === c.edge); if (!e || c.kind === 'unmarked' || e.cls > 7 || c.s < 2.5 || c.s > e.len - 2.5) continue; let i = 1; while (i < e.s.length - 1 && e.s[i] < c.s) i++; const l = e.s[i] - e.s[i - 1] || 1, dx = (e.x[i] - e.x[i - 1]) / l, dy = (e.y[i] - e.y[i - 1]) / l, X = e.x[i - 1] + dx * (c.s - e.s[i - 1]) - t.ox, Y = e.y[i - 1] + dy * (c.s - e.s[i - 1]) - t.oy; if (Math.abs(e.o[i]) > .3) continue; const R = e.hw + 6, close = boxed.filter(q => q.l < X + R && q.h > X - R && q.b < Y + R && q.u > Y - R).map(q => q.r); if (!close.length) continue;
     for (const side of [1, -1]) for (let off = e.hw + .1; off < e.hw + 3; off += .15) { const P = [[off, -1.6], [off + .64, -1.6], [off + .64, 1.6], [off, 1.6]].map(([a, b]) => [X + dy * a * side + dx * b, Y - dx * a * side + dy * b]), on = close.some(r => P.every(([x, y]) => inPoly(r[0], x, y) && !r.slice(1).some(h => inPoly(h, x, y)))); if (!on) continue; const v = walk.count; for (const [x, y] of P) walk.v(x, H.at(x, y) + KERB + .016, -y, dx, 1, -dy, { aKind: [7] }); side > 0 ? walk.quad(v, v + 1, v + 2, v + 3) : walk.quad(v + 1, v, v + 3, v + 2); break; } }
   if (detail > 0) for (const g of t.ground) if (g.k === 3 && STONE.some(([, x, y]) => x > t.ox && y > t.oy && x < t.ox + 1000 && y < t.oy + 1000 && inPoly(g.rings[0], x - t.ox, y - t.oy))) stone(g.rings[0]);
   /* the walk along a quay: a coping of stone at the water, then slabs */
@@ -309,13 +312,13 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
   for (const m of t.medians) slab(m, 1, KERB, true);
 
   // Terrain
-  const ground = new Builder({ uv: 2, aOpen: 1 }), open = openLand(t), n = t.hn - 1, cs = 1000 / n, G = (x: number, y: number) => terrainAt(t, x, y) - GROUND_DROP;
+  const ground = new Builder({ uv: 2, aOpen: 1 }, true), open = openLand(t), n = t.hn - 1, cs = 1000 / n, G = (x: number, y: number) => terrainAt(t, x, y) - GROUND_DROP;
   if (t.fine) sandGround(t, t.fine, ground, open); else for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const x = i * cs, y = j * cs, nx = terrainAt(t, x - cs, y) - terrainAt(t, x + cs, y), ny = terrainAt(t, x, y - cs) - terrainAt(t, x, y + cs), l = Math.hypot(nx, ny, 2 * cs); ground.v(x, G(x, y), -y, nx / l, 2 * cs / l, -ny / l, { uv: [i / n, j / n], aOpen: [open(x, y)] }); }
   if (!t.fine) for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { if (t.skip?.[j * n + i]) continue; const a = j * (n + 1) + i, b = a + 1, c = a + n + 2, d = a + n + 1; ground.i.push(a, b, c, a, c, d); }
   for (const p of t.patch) { const { o, h } = flatten(p), tri = earcut(o, h), b = ground.count; for (let i = 0; i < o.length; i += 2) ground.v(o[i], G(o[i], o[i + 1]), -o[i + 1], 0, 1, 0, { uv: [o[i] / 1000, o[i + 1] / 1000], aOpen: [open(o[i], o[i + 1])] }); const s = area2(p[0]) > 0; for (let i = 0; i < tri.length; i += 3) s ? ground.i.push(b + tri[i], b + tri[i + 1], b + tri[i + 2]) : ground.i.push(b + tri[i], b + tri[i + 2], b + tri[i + 1]); }
   fixWinding(ground);
 
-  const water = new Builder({ aW: 1 });
+  const water = new Builder({ aW: 1 }, true);
   for (const w of t.water) {
     const { o, h } = flatten(w.rings), tri = earcut(o, h), b = water.count; for (let i = 0; i < o.length; i += 2) water.v(o[i], w.z, -o[i + 1], 0, 1, 0, { aW: [0] }); for (const i of tri) water.i.push(b + i);
     for (let ri = 0; ri < w.rings.length; ri++) { const r = w.rings[ri]; for (let i = 0; i < r.length; i += 2) { const c = (i + 2) % r.length, x0 = r[i], y0 = r[i + 1], x1 = r[c], y1 = r[c + 1];
@@ -326,11 +329,10 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
 
   // Buildings, split in four for culling
   const B = [0, 1, 2, 3].map(() => new Builder({ aFace: 4, aB: 4, aRoof: 3 })), out = new BalconyList(t), kit = new Dresser(t), boards = new BoardPlan(t, kit, detail > 0 ? 48 : 28);
-  const lin = (v: number) => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
   /** Mean measured colour over the footprint. Zero means not measured, the shader then picks a common roof colour. */
   const roofOf = (r: Float32Array): number[] => {
     if (!seen) return [0, 0, 0]; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let i = 0; i < r.length; i += 2) { x0 = Math.min(x0, r[i]); x1 = Math.max(x1, r[i]); y0 = Math.min(y0, r[i + 1]); y1 = Math.max(y1, r[i + 1]); }
-    const c = [0, 0, 0]; let n = 0; const add = (x: number, y: number) => { const u = Math.max(0, Math.min(127, Math.round(x * .127))), v = Math.max(0, Math.min(127, Math.round((1000 - y) * .127))), k = (v * 128 + u) * 4; for (let d = 0; d < 3; d++) c[d] += lin(seen[k + d]); n++; };
+    const c = [0, 0, 0]; let n = 0; const add = (x: number, y: number) => { const u = Math.max(0, Math.min(127, Math.round(x * .127))), v = Math.max(0, Math.min(127, Math.round((1000 - y) * .127))), k = (v * 128 + u) * 4; for (let d = 0; d < 3; d++) c[d] += LIN[seen[k + d]]; n++; };
     for (let i = 1; i < 6; i++) for (let j = 1; j < 6; j++) { const x = x0 + (x1 - x0) * i / 6, y = y0 + (y1 - y0) * j / 6; if (inPoly(r, x, y)) add(x, y); } if (!n) add((x0 + x1) / 2, (y0 + y1) / 2); return c.map(v => Math.max(.02, v / n));
   };
   /** Top and back of the parapet along one wall, with a mitre at both corners. The normals lean over the outer edge, so the edge catches the light like a bevel. */
@@ -499,7 +501,7 @@ function sandGround(t: Tile, f: Fine, g: Builder, open: (x: number, y: number) =
 }
 
 function fixWinding(b: Builder) {
-  for (let i = 0; i < b.i.length; i += 3) { const [p, q, r] = [b.i[i] * 3, b.i[i + 1] * 3, b.i[i + 2] * 3], P = b.p; const cr = (P[q + 2] - P[p + 2]) * (P[r] - P[p]) - (P[q] - P[p]) * (P[r + 2] - P[p + 2]); if (cr < 0) { const s = b.i[i + 1]; b.i[i + 1] = b.i[i + 2]; b.i[i + 2] = s; } }
+  const P = b.p; for (let i = 0; i < b.i.length; i += 3) { const p = b.i[i] * 3, q = b.i[i + 1] * 3, r = b.i[i + 2] * 3, cr = (P[q + 2] - P[p + 2]) * (P[r] - P[p]) - (P[q] - P[p]) * (P[r + 2] - P[p + 2]); if (cr < 0) { const s = b.i[i + 1]; b.i[i + 1] = b.i[i + 2]; b.i[i + 2] = s; } }
 }
 
 /** Atlas cells: 0 stop bar, 1 zebra, 2 through, 3 right, 4 through+right, 5 u-turn left, 6 left+right, 7 slight right, 8 yield. Bit 16 mirrors. */

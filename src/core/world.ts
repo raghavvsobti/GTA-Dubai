@@ -5,6 +5,7 @@ import { halfAt } from './tapers';
 import { Roadside } from './roadside';
 import { clearNext } from './tile';
 import { Solids } from './solids';
+import { finish, type Steps } from './steps';
 import { Standing } from './standing';
 import { EF, type Edge, type LanePos, type Tile, type Dir, type Building } from './types';
 
@@ -28,21 +29,24 @@ export class World {
   private cells = new Map<number, Edge[]>();
   private bcells = new Map<number, { t: Tile; b: Building }[]>();
 
-  add(t: Tile) {
+  add(t: Tile) { finish(this.adding(t)); }
+  /** The same in steps of about a millisecond. Until the last one the rest of the game may not count on the tile, so it has to be far enough from the car. Nothing else may add a tile in between. */
+  *adding(t: Tile): Steps {
     if (this.tiles.has(t.key)) return;
-    this.tiles.set(t.key, t);
+    this.tiles.set(t.key, t); let n = 0;
     for (const e of t.edges) {
+      if (!(++n & 31)) yield;
       this.edges.set(e.id, e);
       for (const n of e.a === e.b ? [e.a] : [e.a, e.b]) (this.nodes.get(n) ?? this.nodes.set(n, []).get(n)!).push(e);
       this.eachCell(e, k => { (this.cells.get(k) ?? this.cells.set(k, []).get(k)!).push(e); });
     }
     for (const b of t.buildings) if (b.mh < 3 && b.kind !== 11) {
-      for (let i = Math.floor((t.ox + b.minx) / CELL); i <= Math.floor((t.ox + b.maxx) / CELL); i++)
+      if (!(++n & 127)) yield; for (let i = Math.floor((t.ox + b.minx) / CELL); i <= Math.floor((t.ox + b.maxx) / CELL); i++)
         for (let j = Math.floor((t.oy + b.miny) / CELL); j <= Math.floor((t.oy + b.maxy) / CELL); j++) {
           const k = ck(i, j); (this.bcells.get(k) ?? this.bcells.set(k, []).get(k)!).push({ t, b });
         }
     }
-    clearNext(this.tiles.values(), t); this.parked.add(t); this.side.touch(t.ox, t.oy);
+    yield* clearNext([...this.tiles.values()], t); yield* this.parked.adding(t); this.parked.moved(t, this.side.touch(t.ox, t.oy, t));
   }
 
   remove(key: string) {
@@ -53,8 +57,8 @@ export class World {
       for (const n of [e.a, e.b]) { const l = this.nodes.get(n)?.filter(q => q !== e); if (l?.length) this.nodes.set(n, l); else this.nodes.delete(n); }
       this.eachCell(e, k => { const l = this.cells.get(k)?.filter(q => q !== e); if (l?.length) this.cells.set(k, l); else this.cells.delete(k); });
     }
-    for (const [k, l] of this.bcells) { const m = l.filter(q => q.t !== t); if (m.length !== l.length) m.length ? this.bcells.set(k, m) : this.bcells.delete(k); }
-    this.parked.remove(); this.side.touch(t.ox, t.oy);
+    for (const b of t.buildings) if (b.mh < 3 && b.kind !== 11) for (let i = Math.floor((t.ox + b.minx) / CELL); i <= Math.floor((t.ox + b.maxx) / CELL); i++) for (let j = Math.floor((t.oy + b.miny) / CELL); j <= Math.floor((t.oy + b.maxy) / CELL); j++) { const k = ck(i, j), l = this.bcells.get(k), m = l?.filter(q => q.t !== t); if (l && m && m.length !== l.length) m.length ? this.bcells.set(k, m) : this.bcells.delete(k); }
+    this.parked.moved(t, this.side.touch(t.ox, t.oy, t));
   }
 
   private eachCell(e: Edge, f: (k: number) => void) {
@@ -100,7 +104,7 @@ export class World {
     for (const e of this.edgesNear(x, y)) {
       const p = this.project(e, x, y, ON);
       // Narrow raised ramps are wider at their corners than their lane width says.
-      const pad = e.hw < 3 && Math.abs(p.o) > .6 && (p.s < 9 || p.s > e.len - 9) ? 2.4 : .3;
+      const pad = e.hw < 4 && Math.abs(p.o) > .6 && (p.s < 9 || p.s > e.len - 9) ? 2.4 : .3;
       const H = halfAt(e, p.s, p.lat); if (Math.abs(p.lat) > H + pad || p.over > (pad > 1 ? 2.4 : .6)) continue;
       const w = Math.min(1, Math.abs(p.o) / .5), z = w >= 1 ? this.centreZ(e, p.i, p.t) : tz + p.o;
       if (z > zRef + 1.6) continue;

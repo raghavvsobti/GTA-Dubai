@@ -7,8 +7,10 @@ function canvas(k: number): [HTMLCanvasElement, G] | null {
 }
 const F = '"Readex Pro", "Segoe UI", Roboto, Arial, sans-serif', TAU = Math.PI * 2;
 export interface ScreenDraw { /** driver display */ texture: THREE.CanvasTexture; /** centre screen */ centre: THREE.CanvasTexture; /** what the material shows in the middle: the painted picture, or the live one after show() */ middle: { value: THREE.Texture }; show(live: THREE.Texture | null): void; set(kmh: number, power: number, gear: string, max?: number, tell?: Tell, /** at least so many ms between two pictures, see PACE */ wait?: number): void }
-/** The driver display is 2048 by 1024 pixels, and each new picture goes to the graphics card with all its small copies. So: ten a second for the driver, one a second for a camera outside, where the display is a few pixels large. */
-export const PACE = { seat: 100, outside: 1000 };
+/** The driver display is 2048 by 1024 pixels, and each new picture goes to the graphics card with all its small copies. So: ten a second for the driver. For a camera behind the car the display is a few pixels large: one picture when the car stops and none on the way, because one a second was a small jolt every second. */
+export const PACE = { seat: 100 };
+/** When the next picture of the display is due, see PACE. near = somebody can read it: the view from the seat, or the game stands and the camera goes round the car. */
+export function displayPace() { let stood = false; return (near: boolean, kmh: number) => { const stands = Math.abs(kmh) < .5, now = stands && !stood; stood = stands; return near ? PACE.seat : now ? 0 : Infinity; }; }
 /** What the driver display says beside speed and gear. Without it the car is parked and the lamps are off. */
 export interface Tell { clock: string; belt: boolean; handbrake: boolean; left: boolean; right: boolean; lights: 'off' | 'low' | 'high'; braking: boolean; /** full scale of the rev counter and where its red part starts, in rpm */ full: number; red: number }
 const text = (g: G, t: string, x: number, y: number, size: number, col: string, weight = 500, align: CanvasTextAlign = 'center') => { g.font = `${weight} ${size}px ${F}`; g.textAlign = align; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(t, x, y); };

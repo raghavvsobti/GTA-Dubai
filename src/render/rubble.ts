@@ -13,11 +13,12 @@ const TINT = [[.24, .215, .18], [.33, .27, .195], [.40, .36, .30], [.17, .15, .1
 /** Stones of 4 to 16 cm on the bare soil that turf.ts found. They only stand there to be seen: nothing hits them. One draw call. */
 export class Rubble {
   readonly mesh: THREE.InstancedMesh | null = null; private px = 1e9; private py = 0; private dirty = true; private reach = 0;
+  private news: ReturnType<Scene3['world']['parked']['watch']> = () => false;
   constructor(private s: Scene3) {
-    const q = REACH[s.tier.name]; if (!q) return; this.reach = q[0]; const m = this.mesh = new THREE.InstancedMesh(stone(), s.mats.stone, q[1]); m.count = 0; m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; m.setColorAt(0, COL); m.name = 'rubble'; s.scene.add(m); const d = () => { this.dirty = true; }; s.onTile.push(d); s.onDrop.push(d); s.onRebase.push(d);
+    const q = REACH[s.tier.name]; if (!q) return; this.reach = q[0]; const m = this.mesh = new THREE.InstancedMesh(stone(), s.mats.stone, q[1]); m.count = 0; m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; m.setColorAt(0, COL); m.name = 'rubble'; s.scene.add(m); const d = () => { this.dirty = true; }; s.onRebase.push(d); this.news = s.world.parked.watch();
   }
   update() {
-    const m = this.mesh; if (!m) return; const s = this.s, c = s.camera.position, x = c.x + s.ox, y = s.oy - c.z; if (!this.dirty && Math.hypot(x - this.px, y - this.py) < STEP) return; this.dirty = false; this.px = x; this.py = y;
+    const m = this.mesh; if (!m) return; const s = this.s, c = s.camera.position, x = c.x + s.ox, y = s.oy - c.z; if (!this.news(x, y, this.reach) && !this.dirty && Math.hypot(x - this.px, y - this.py) < STEP) return; this.dirty = false; this.px = x; this.py = y;
     const R = this.reach, i0 = Math.round(x / GAP), j0 = Math.round(y / GAP), N = Math.ceil(R / GAP), cap = m.instanceMatrix.count; let n = 0;
     for (let r = 0; r <= N && n < cap; r++) for (let a = -r; a <= r && n < cap; a++) for (let b = -r; b <= r && n < cap; b += Math.abs(a) === r ? 1 : Math.max(1, 2 * r)) {
       const i = i0 + a, j = j0 + b, h = hash(i, j), near = hash(Math.floor(i / 7), Math.floor(j / 7)); if (h > .015 + .17 * Math.max(0, near - .55)) continue; const X = (i + hash(j, i + 7)) * GAP, Y = (j + hash(i + 31, j + 17)) * GAP, d = Math.hypot(X - x, Y - y); if (d > R) continue;

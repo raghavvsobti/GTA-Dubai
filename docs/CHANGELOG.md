@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.7.3
+
+**Smoother**
+
+- Other cars follow the lane as one unbroken line. Before, a car beside the middle line jumped by up to 0.4 m at every corner of a bend.
+- The driver display no longer stops the picture for a moment once a second while you look at the car from behind.
+- When the quality changes at rest, the last picture stays until the new one is ready.
+- When a piece of the map comes late, a plain road with paint, barriers and gantries stands there first. The car drives on.
+
+**Driving**
+
+- Steering with the arrow keys is new. A press of 0.6 s moves the car over by one lane at 50, 100 and 140 km/h alike. It turns in softly, never asks for more than the tyres hold, and settles parallel to the lane when you let go.
+- Cars wait until the last person of a group has left the road, not only the first.
+- Sharp corners in underpasses no longer push the car into the wall.
+- A car with a damaged engine drives off with the wheel fully turned. Before, a small car hummed and stayed.
+- No car appears close behind another one where a ramp runs onto a road.
+- When two cars stand nose to nose in a jam, the cars behind them back up first and make room.
+- A bus at a busy roundabout gets a longer gap after a minute.
+- Two vehicles that block each other for a minute, with full queues behind both, squeeze past each other.
+- The self-driving car goes first after eight seconds when a car in the lane beside it waits too, and it keeps closer to its line in narrow streets.
+
+**On foot**
+
+- The feet stay on the ground when you run. Before, a foot slid up to 23 cm and the hips jumped.
+- The camera follows evenly, so the figure no longer shakes against the city.
+- Space jumps, or climbs over something low.
+
 ## 0.7.2
 
 **Brakes**
@@ -57,6 +84,7 @@
 - Enter gets you out of the car and in again. At speed the car brakes first. F does the same.
 - Click into the street and the mouse looks around. Click again to free it, Esc pauses.
 - New places for keys: E horn, H headlights, V view, C look back, Q radio, Z and X indicators, J hazard lights. A key that you moved yourself stays.
+- Space jumps when you are on foot, X does on a controller. In front of a crash barrier, a bench or a flower bed you climb over it. Only Shift runs, on a controller hold A.
 - Controller: Y out and in, RB handbrake, press the left stick for the horn and the right stick to look back, indicators on the cross.
 
 **Cars**

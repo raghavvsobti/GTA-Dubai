@@ -125,7 +125,7 @@ function Controls({ s, set }: P) {
     <Switch label={tr('s_swap')} value={s.touchSwap} onPick={touchSwap => set({ touchSwap })} />
     </Group>
     <Group title={tr('s_keys')}><p class="hint">{tr('s_keys_d')}</p><p class="hint">{tr('s_pad_gear')}</p>
-    <ul class="keys">{ACTIONS.map(a => <li key={a}><button aria-pressed={wait === a} onClick={() => setWait(wait === a ? null : a)}><span>{tr(`act_${a}`)}</span>{wait === a ? <em>{tr('press_key')}</em> : <span class="caps" dir="ltr">{s.keys[a].map(k => <kbd key={k}>{keyName(k)}</kbd>)}</span>}</button></li>)}</ul></Group>
+    <ul class="keys">{ACTIONS.map(a => <li key={a}><button aria-pressed={wait === a} onClick={() => setWait(wait === a ? null : a)}><span>{tr(a === 'handbrake' ? 'act_space' : `act_${a}`)}</span>{wait === a ? <em>{tr('press_key')}</em> : <span class="caps" dir="ltr">{s.keys[a].map(k => <kbd key={k}>{keyName(k)}</kbd>)}</span>}</button></li>)}</ul></Group>
   </>;
 }
 

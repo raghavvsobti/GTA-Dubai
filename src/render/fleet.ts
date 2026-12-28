@@ -44,8 +44,9 @@ function batch(geos: THREE.BufferGeometry[], mat: THREE.Material, cap: number, s
 export class Fleet {
   readonly group = new THREE.Group(); ready = false; /** Reach of the parked cars, set by quality. */ private k: number; private reach: (typeof REACH)[string];
   private body!: Herd; private glass!: Herd; private rows!: Rows; private shape = new Map<string, Shape>(); private paints = new Map<number, { c: THREE.Color[]; w: number[] }>(); private state!: THREE.DataTexture; private cap = 0;
-  private near: Close | null = null; private wasM = 0; private wasP = 0; private wasG = 0; private wasS = GLASS; private px = 1e9; private py = 0; private pvx = 0; private pvy = 0; private rev = -1; private dirty = true; private order: { a: Mover; d: number }[] = []; /** the dark under every car and person near the eye, one draw call */ readonly under = new Under(U_MOVE + U_PARK + U_FEET); private wasU = 0; private wasUP = 0;
-  constructor(private s: Scene3) { this.k = Math.min(1.45, .25 + s.tier.props * .00107); this.reach = REACH[s.tier.name] ?? REACH.medium; s.scene.add(this.group); this.group.add(this.under.mesh); const d = () => { this.dirty = true; }; s.onTile.push(d); s.onDrop.push(d); s.onRebase.push(d); }
+  private near: Close | null = null; private wasM = 0; private wasP = 0; private wasG = 0; private wasS = GLASS; private px = 1e9; private py = 0; private pvx = 0; private pvy = 0; private dirty = true; private order: { a: Mover; d: number }[] = []; /** the dark under every car and person near the eye, one draw call */ readonly under = new Under(U_MOVE + U_PARK + U_FEET); private wasU = 0; private wasUP = 0;
+  constructor(private s: Scene3) { this.k = Math.min(1.45, .25 + s.tier.props * .00107); this.reach = REACH[s.tier.name] ?? REACH.medium; s.scene.add(this.group); this.group.add(this.under.mesh); s.onRebase.push(() => { this.dirty = true; }); this.news = s.world.parked.watch(); }
+  private news: ReturnType<Scene3['world']['parked']['watch']>;
 
   /** Lorries and buses come in their own file. It is asked for when the city stands (rest), so it does not hold that up. A drive waits for `whole`. */
   whole: Promise<unknown> = Promise.resolve(); rest: () => void = () => { this.after = true; }; private after = false;
@@ -99,7 +100,7 @@ export class Fleet {
       const r = a.rear, t = r && this.shape.get(`${q.id}_rear`); if (r && t) this.put(t, Math.hypot(r.x - x, r.y - y), this.mat(r.x, r.y, a.z, r.h, a.pitch), bits, a.odo % 1000, lit, '', 0);
     }
     this.body.empty(this.n, this.wasM); this.wasM = this.n; if (this.glass) { this.glass.empty(this.g, this.wasG); this.glass.visible = this.g > 0 || this.wasS > GLASS; } this.wasG = this.g; if (K) { K.body.empty(this.fulls, K.wasM); K.glass.empty(this.fulls, K.wasM); K.wasM = this.fulls; }
-    const w = this.s.world.parked; if (this.dirty || this.rev !== w.rev || Math.hypot(x - this.px, y - this.py) > 4 || vx * this.pvx + vy * this.pvy < 0.8 * Math.hypot(vx, vy)) { this.dirty = false; this.rev = w.rev; this.px = x; this.py = y; const h = Math.hypot(vx, vy) || 1; this.pvx = vx / h; this.pvy = vy / h; this.park(x, y); }
+    if (this.news(x, y, 250 * this.k) || this.dirty || Math.hypot(x - this.px, y - this.py) > 4 || vx * this.pvx + vy * this.pvy < 0.8 * Math.hypot(vx, vy)) { this.dirty = false; this.px = x; this.py = y; const h = Math.hypot(vx, vy) || 1; this.pvx = vx / h; this.pvy = vy / h; this.park(x, y); }
     U.clear(un, this.wasU); this.wasU = un; U.sent();
   }
   /** Looks at the parked cars again when the camera moved 4 m or turned, a tile came or went, or cars had to make room. */

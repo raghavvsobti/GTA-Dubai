@@ -4,9 +4,10 @@ import { World } from '../src/core/world';
 import { Drive } from '../src/game/drive';
 import { loadGraph, loadTile } from './util';
 
+let map: Promise<World> | null = null;
 /** Largest jump of a picture against an even movement, metres: your car, and the cars around it as you see them from yours. */
 async function ride(hz: number, shown: boolean) {
-  const g = await loadGraph(), w = new World(); for (const k of ['-4_-6', '-5_-6', '-4_-7', '-5_-7', '-3_-6']) w.add(await loadTile(k).catch(() => null) as never);
+  const g = await loadGraph(), w = await (map ??= (async () => { const w = new World(); for (const k of ['-4_-6', '-5_-6', '-5_-7']) w.add(await loadTile(k)); return w; })());
   const d = new Drive({ world: w, graph: g, car: 'camry', mode: 'explore' as never, mission: null, route: null, dest: null as never, density: 'normal', maxTraffic: 60 }); expect(d.placeAt(g.snap(-3980, -5900)!)).toBe(true); d.fill(); d.car.vx = 33;
   const env = { wet: 0, night: false }, keep = { steer: 0, throttle: .35, brake: 0, handbrake: false }, was = new Map<object, { x: number; y: number }>(); let own = 0, others = 0, seen = 0, lx = d.car.x, ly = d.car.y, seed = 5; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   for (let i = 0; i < hz * 2; i++) {

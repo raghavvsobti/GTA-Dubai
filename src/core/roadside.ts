@@ -89,8 +89,11 @@ export class Roadside {
   /** petrol stations along the main roads */ readonly fuel: Fuel;
   constructor(private w: World) { this.fuel = new Fuel(w); }
 
-  /** A tile came or went: roads beside it may have new neighbours. */
-  touch(ox: number, oy: number) { this.rev++; this.fuel.touch(ox, oy); const m = 60; for (const id of this.known.keys()) { const e = this.w.edges.get(id); if (!e) { this.known.delete(id); this.wets.delete(id); continue; } const b = box(e); if (b[2] > ox - m && b[0] < ox + 1000 + m && b[3] > oy - m && b[1] < oy + 1000 + m) { this.known.delete(id); this.wets.delete(id); } } }
+  /** A tile came or went: roads beside it may have new neighbours. Gives back the roads whose rails are worked out anew. */
+  touch(ox: number, oy: number, t?: { edges: readonly Edge[] }): Edge[] {
+    this.rev++; this.fuel.touch(ox, oy); const m = 60, gone: Edge[] = []; /* its own roads may have been looked at while it came in steps */ if (t) for (const e of t.edges) { this.known.delete(e.id); this.wets.delete(e.id); }
+    for (const id of this.known.keys()) { const e = this.w.edges.get(id); if (!e) { this.known.delete(id); this.wets.delete(id); continue; } const b = box(e); if (b[2] > ox - m && b[0] < ox + 1000 + m && b[3] > oy - m && b[1] < oy + 1000 + m) { this.known.delete(id); this.wets.delete(id); gone.push(e); } } return gone;
+  }
   has(e: Edge) { return this.known.has(e.id); }
   of(e: Edge): Verge { let v = this.known.get(e.id); if (!v) this.known.set(e.id, v = this.build(e)), v.rows = v.rows.flatMap(r => r.kind === Side.TUBE ? [r] : this.clear(r)); return v; }
   /** The lane always wins: a rail or a barrier ends where it would enter a lane of any road at its height, metre by metre between the posts. */
@@ -231,6 +234,7 @@ function even(q: number[]) {
   for (let i = 0; i <= n; i++) { const t = L * i / n; while (j < s.length - 1 && s[j] < t) j++; const f = Math.min(1, (t - s[j - 1]) / (s[j] - s[j - 1] || 1)); for (let c = 0; c < 3; c++) o[i * 3 + c] = k[j * 3 - 3 + c] + (k[j * 3 + c] - k[j * 3 - 3 + c]) * f; } return o;
 }
 const boxes = new WeakMap<Edge, number[]>();
+/** The line of a road has changed. */ export const forgetSide = (e: Edge) => { boxes.delete(e); };
 const box = (e: Edge) => { let b = boxes.get(e); if (!b) { b = [1e9, 1e9, -1e9, -1e9]; for (let i = 0; i < e.x.length; i++) { b[0] = Math.min(b[0], e.x[i]); b[1] = Math.min(b[1], e.y[i]); b[2] = Math.max(b[2], e.x[i]); b[3] = Math.max(b[3], e.y[i]); } boxes.set(e, b); } return b; };
 const dir = (e: Edge, end: boolean) => { const i = end ? e.x.length - 1 : 1; return Math.atan2(e.y[i] - e.y[i - 1], e.x[i] - e.x[i - 1]); };
 

@@ -24,10 +24,10 @@ export class Stops {
     }
     this.parts.clear(); this.t = t;
   }
-  /** The road under the car is not there yet: pictures go on, the car stands still. One line for each such time. */
+  /** The real road under the car is not there yet: the car drives on over a plain one. One line for each such time. */
   ground(there: boolean, state: () => string) {
     if (!this.on) return; const t = this.now(); if (!there) { this.bare ||= t; return; } if (!this.bare) return; const ms = t - this.bare; this.bare = 0; if (ms <= LONG) return;
-    this.list.push({ at: t / 1000, ms, cause: 'no ground: the car waits for the road', state: state() }); this.count++; if (this.list.length > KEEP) this.list.shift();
+    this.list.push({ at: t / 1000, ms, cause: 'no ground yet: the road was late, a plain one stood in', state: state() }); this.count++; if (this.list.length > KEEP) this.list.shift();
   }
   text(head: string) { return [head, `${this.count} stops over ${LONG} ms, the last ${this.list.length}:`, ...this.list.map(s => `${s.at.toFixed(1)} s  ${Math.round(s.ms)} ms  ${s.state}  ${s.cause}`)].join('\n'); }
 }

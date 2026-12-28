@@ -1,3 +1,4 @@
+import { KeySteer, type Lane } from '../core/keySteer';
 import type { Action, InputKind, Settings } from './api';
 import type { Controls } from '../core/vehicle';
 
@@ -10,26 +11,26 @@ const isWheel = (id: string) => /wheel|g25|g27|g29|g920|g923|t150|t248|t300|tmx|
 
 /** Turns keys, touch, gamepads and steering wheels into pedal and wheel positions. */
 export class Input {
-  held = new Set<Action>(); kind: InputKind = 'keyboard'; private touch = { steer: 0, throttle: 0, brake: 0, tilt: 0 }; private steer = 0; private th = 0; private br = 0; private pad: boolean[] = []; /** the focus came with the Tab key, so Enter and Space belong to the button that has it */ private tabbed = false; private off: (() => void)[] = []; look = { x: 0, y: 0 };
+  held = new Set<Action>(); kind: InputKind = 'keyboard'; private touch = { steer: 0, throttle: 0, brake: 0, tilt: 0 }; private steer = 0; private th = 0; private br = 0; private pad: boolean[] = []; /** the focus came with the Tab key, so Enter and Space belong to the button that has it */ private tabbed = false; private off: (() => void)[] = []; look = { x: 0, y: 0 }; /** the button that is told now is one of a controller */ byPad = false;
   constructor(private s: () => Settings, private press: (a: Action, down: boolean) => void, private active: () => boolean) {
     const key = (e: KeyboardEvent, down: boolean) => { if ((e.target as HTMLElement)?.closest?.('input,textarea,select')) return; if (down) { if (e.code === 'Tab') this.tabbed = true; else if (this.tabbed && /^(Enter|NumpadEnter|Space)$/.test(e.code) && (e.target as HTMLElement)?.closest?.('button,a,[role="button"]')) return; else if (!/^(Shift|Enter|Space)/.test(e.code)) this.tabbed = false; } const k = this.s().keys; for (const a in k) if (k[a as Action].includes(e.code)) { if (!this.active() && a !== 'pause') { if (!down) this.held.delete(a as Action); continue; } if (down && e.repeat) { e.preventDefault(); return; } e.preventDefault(); this.kind = 'keyboard'; this.set(a as Action, down); } };
     const on = (t: EventTarget, n: string, f: (e: any) => void) => { t.addEventListener(n, f); this.off.push(() => t.removeEventListener(n, f)); }; on(window, 'keydown', e => key(e, true)); on(window, 'keyup', e => key(e, false)); on(window, 'blur', () => this.release()); on(window, 'pointerdown', () => { this.tabbed = false; });
   }
   set(a: Action, down: boolean) { if (HELD.includes(a)) { if (this.held.has(a) === down) return; down ? this.held.add(a) : this.held.delete(a); } this.press(a, down); }
-  release() { for (const a of [...this.held]) this.set(a, false); this.touch = { steer: 0, throttle: 0, brake: 0, tilt: 0 }; this.steer = this.th = this.br = 0; }
+  release() { for (const a of [...this.held]) this.set(a, false); this.touch = { steer: 0, throttle: 0, brake: 0, tilt: 0 }; this.steer = this.th = this.br = 0; this.hand.reset(); }
   setTouch(v: Partial<Input['touch']>) { this.kind = 'touch'; Object.assign(this.touch, v); }
 
-  read(dt: number, speed: number): Controls {
+  private hand = new KeySteer();
+  read(dt: number, speed: number, car: { lock: number; wheelbase: number; lane: Lane | null } = { lock: .61 / (1 + (speed / 15) ** 1.7) + .012, wheelbase: 2.8, lane: null }): Controls {
     const s = this.s(), H = this.held, dir = (H.has('right') ? 1 : 0) - (H.has('left') ? 1 : 0), g = this.gamepad(s);
-    // Keys give full lock, so the wheel moves gradually and slower at speed.
-    const rate = (dir ? (Math.sign(dir) !== Math.sign(this.steer) && this.steer ? 5 : 2.4 / (1 + speed / 28)) : 3.6) * dt * s.steerSensitivity; this.steer += Math.max(-rate, Math.min(rate, dir - this.steer)); const up = (v: number, on: boolean, a: number, r: number) => on ? Math.min(1, v + a * dt) : Math.max(0, v - r * dt);
+    this.steer = this.hand.step(dir, speed, dt, car.lock, car.wheelbase, s.steerSensitivity, car.lane, H.has('handbrake')); const up = (v: number, on: boolean, a: number, r: number) => on ? Math.min(1, v + a * dt) : Math.max(0, v - r * dt);
     this.th = up(this.th, H.has('throttle'), 2.2, 6); this.br = up(this.br, H.has('brake'), 9, 12); const dz = (v: number) => Math.abs(v) < s.steerDeadzone ? 0 : Math.sign(v) * (Math.abs(v) - s.steerDeadzone) / (1 - s.steerDeadzone);
     const cand = [this.steer, dz(this.touch.steer) * s.steerSensitivity, this.touch.tilt, g.steer]; let st = 0; for (const c of cand) if (Math.abs(c) > Math.abs(st)) st = c;
     return { steer: Math.max(-1, Math.min(1, st)), throttle: Math.max(this.th, this.touch.throttle, g.throttle), brake: Math.max(this.br, this.touch.brake, g.brake), handbrake: H.has('handbrake') };
   }
   private gamepad(s: Settings) {
     const none = { steer: 0, throttle: 0, brake: 0 }; if (s.input === 'keyboard' || s.input === 'touch' || !navigator.getGamepads) return none; const p = [...navigator.getGamepads()].find(q => q?.connected); if (!p) { return none; } const wheel = isWheel(p.id) || s.input === 'wheel';
-    const b = p.buttons.map(q => q.pressed); (wheel ? RIM : PAD).forEach(([i, a]) => { if (!!b[i] !== !!this.pad[i]) { if (this.active() || a === 'pause') this.set(a, !!b[i]); } }); this.pad = b; const x = p.axes[0] ?? 0, d = Math.abs(x) < s.steerDeadzone ? 0 : Math.sign(x) * (Math.abs(x) - s.steerDeadzone) / (1 - s.steerDeadzone);
+    const b = p.buttons.map(q => q.pressed); (wheel ? RIM : PAD).forEach(([i, a]) => { if (!!b[i] !== !!this.pad[i]) { if (this.active() || a === 'pause') { this.byPad = true; this.set(a, !!b[i]); this.byPad = false; } } }); this.pad = b; const x = p.axes[0] ?? 0, d = Math.abs(x) < s.steerDeadzone ? 0 : Math.sign(x) * (Math.abs(x) - s.steerDeadzone) / (1 - s.steerDeadzone);
     // Wheels report released pedals as +1 and pressed pedals as -1.
     const ped = (i: number) => p.axes[i] === undefined || p.axes[i] === 0 ? 0 : (1 - p.axes[i]) / 2, th = wheel ? ped(p.axes.length > 5 ? 5 : 2) : p.buttons[7]?.value ?? 0, br = wheel ? ped(p.axes.length > 5 ? 2 : 1) : p.buttons[6]?.value ?? 0; if (d || th > .05 || br > .05 || b.some(Boolean)) this.kind = wheel ? 'wheel' : 'gamepad'; if (!wheel) this.look = { x: p.axes[2] ?? 0, y: p.axes[3] ?? 0 };
     return { steer: wheel ? d * s.steerSensitivity : Math.sign(d) * Math.abs(d) ** 1.6 * s.steerSensitivity, throttle: th, brake: br };

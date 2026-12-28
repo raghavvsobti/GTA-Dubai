@@ -39,7 +39,7 @@ export class Wrecks {
     const W = this.w; for (const t of W.tiles.values()) { const q = t.street?.cars; if (!q || x < t.ox - 3 || y < t.oy - 3 || x > t.ox + 1003 || y > t.oy + 1003) continue; for (let i = 0; i < q.n; i++) { if (q.off[i]) continue; const o = i * 7, X = t.ox + q.d[o], Y = t.oy + q.d[o + 1], r = (X - x) ** 2 + (Y - y) ** 2; if (r < best) { best = r; found = { d: q.d, off: q.off, i, o, x: X, y: Y }; } } }
     if (!found || this.cars.length + this.tips.length >= MAX) return null; const { d, off, i, o } = found, model = d[o + 5], M = MODELS[model], h = d[o + 3];
     let edge = null, s = 0, lat = 0, near = 30; for (const e of W.edgesNear(found.x, found.y)) { const p = W.project(e, found.x, found.y), far = Math.abs(p.lat) + p.over; if (far < near) { near = far; edge = e; s = p.s; lat = p.lat; } }
-    if (!edge) return null; off[i] |= 4; W.parked.knocked();
+    if (!edge) return null; off[i] |= 4; W.parked.knocked(found.x, found.y);
     const a = { id: this.seq--, kind: M.kind, model, tint: d[o + 6], u: ((d[o] * 7.13 + d[o + 1] * 3.7) % 1 + 1) % 1, rear: null, tow: null, trail: [], colour: 0xffffff, edge, dir: 1, s, lane: -9, lat, v: 0, a: 0, len: M.len, wid: M.wid, path: [], claims: [], odo: 0, tail: { e: edge, d: 1, l: 0, at: 0 }, ok: null, fixed: null, target: 0, changing: 0, wait: 0, cool: 9, f: 1, T: 1, am: 1, sloppy: false, x: found.x, y: found.y, z: d[o + 2], h, pitch: d[o + 4], rx: found.x, ry: found.y, braking: false, ind: 0, siren: false, hold: 0, crashed: 0, stay: 0, rest: 0, give: 0, gave: 0, honked: false, held: -9, mon: null, on: null, pass: 0, run: null, due: false, sees: null, slip: 0, squeeze: 0, back: 0, by: null, free: 0, cut: -9, warned: false } as unknown as Agent;
     this.traffic.agents.push(a); return this.loose(a);
   }
@@ -49,7 +49,7 @@ export class Wrecks {
     let found: { d: Float32Array; off: Uint8Array; i: number; o: number; x: number; y: number } | null = null, best = .3 * .3;
     for (const t of this.w.tiles.values()) { const q = t.street?.items; if (!q || x < t.ox - 300 || y < t.oy - 300 || x > t.ox + 1300 || y > t.oy + 1300) continue; this.w.parked.each('items', x, y, 1, (u, d, o) => { if (u !== t || !PROPS[d[o + 5]]) return; const X = u.ox + d[o], Y = u.oy + d[o + 1], r = (X - x) ** 2 + (Y - y) ** 2; if (r < best) { best = r; found = { d: q.d, off: q.off, i: o / 7, o, x: X, y: Y }; } }); }
     if (!found) return null; const { d, off, i, o, x: X, y: Y } = found as { d: Float32Array; off: Uint8Array; i: number; o: number; x: number; y: number }, type = d[o + 5], [m, hl, hw, tall] = PROPS[type]!, z = d[o + 2];
-    off[i] |= 4; this.w.parked.knocked(); const tip: Tip = { t: { x: X, y: Y, h: d[o + 3], vx: 0, vy: 0, w: 0, m, I: inertia(m, hl * 2, hw * 2), hl, hw, z, vz: 0, tall, tilt: 0, tiltW: 0, fall: 0 }, d, o, type, seed: d[o + 6], scale: d[o + 4], ground: z, calm: 0, slot: -1 }; this.tips.push(tip); return tip;
+    off[i] |= 4; this.w.parked.knocked(X, Y); const tip: Tip = { t: { x: X, y: Y, h: d[o + 3], vx: 0, vy: 0, w: 0, m, I: inertia(m, hl * 2, hw * 2), hl, hw, z, vz: 0, tall, tilt: 0, tiltW: 0, fall: 0 }, d, o, type, seed: d[o + 6], scale: d[o + 4], ground: z, calm: 0, slot: -1 }; this.tips.push(tip); return tip;
   }
   /** The thing that was just knocked takes off the way it was pushed. */
   private throw_(q: Tip) { const t = q.t, v = Math.hypot(t.vx, t.vy); t.fall = Math.atan2(t.vy, t.vx); t.vz = Math.min(3.5, v * .2 * Math.min(1, 40 / t.m)); t.tiltW = Math.min(7, v / t.tall * 1.4 * Math.min(1, 90 / t.m)); q.calm = 0; }
@@ -81,7 +81,7 @@ export class Wrecks {
     }
     for (let i = this.cars.length - 1; i >= 0; i--) if (!this.cars[i].a.loose || !this.traffic.agents.includes(this.cars[i].a)) this.cars.splice(i, 1);
   }
-  private back(q: Tip) { for (const t of this.w.tiles.values()) { const r = t.street?.items; if (r && r.d === q.d) { r.off[q.o / 7] &= ~4; this.w.parked.knocked(); } } }
+  private back(q: Tip) { for (const t of this.w.tiles.values()) { const r = t.street?.items; if (r && r.d === q.d) { r.off[q.o / 7] &= ~4; this.w.parked.knocked(t.ox + r.d[q.o], t.oy + r.d[q.o + 1]); } } }
 
   private drive(q: Car, dt: number, c: Vehicle, hl: number, hw: number) {
     const b = q.b, a = q.a; q.t += dt;

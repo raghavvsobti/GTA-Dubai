@@ -76,7 +76,7 @@ const DETAIL = 260, TRAIN = 240, SEEN = 2200;
 
 export class Transit {
   readonly group = new THREE.Group(); rail: Rail | null = null; /** 0 Sunday .. 6 Saturday */ day = 1; private pieces: Piece[] = []; private mat: THREE.Material | null = null; private piers: THREE.InstancedMesh[] = []; private cars = new Map<string, { near: THREE.InstancedMesh; far: THREE.InstancedMesh; tn: THREE.InstancedBufferAttribute; tf: THREE.InstancedBufferAttribute; n: number; f: number }>(); private night = { value: 0 };
-  private active: Active[] = []; private clock = -1; private hour = -1; private look = 0; private px = 1e9; private py = 0; private dirty = true; /** seconds of the day of the simulated timetable */ get time() { return this.clock; } /** the trains go on from another second, as after a jump of the clock */ set(s: number) { this.clock = s; this.look = 0; }
+  private active: Active[] = []; private clock = -1; private hour = -1; private look = 0; private px = 1e9; private py = 0; private dirty = true; /** pieces still to be built, two in a picture */ private more = false; /** seconds of the day of the simulated timetable */ get time() { return this.clock; } /** the trains go on from another second, as after a jump of the clock */ set(s: number) { this.clock = s; this.look = 0; }
   constructor(private s: Scene3, base = './') {
     this.group.name = 'transit'; s.scene.add(this.group); s.onTile.push(() => { this.dirty = true; }); s.onDrop.push(() => { this.dirty = true; }); s.onRebase.push(() => { for (const p of this.pieces) for (const m of [p.near, p.far]) if (m) s.p(p.x, p.y, 0, m.position); this.dirty = true; });
     void Promise.all([Rail.load(base + 'world/'), sightGroup('metro'), gltfLoader().loadAsync(base + 'assets/models/trains.glb'), gltfLoader().loadAsync(base + 'assets/roadside/roadside.glb').catch(() => null)]).then(([r, g, t, h]) => { this.mat = landmarkMaterial('metro', g); this.trains(t.scene); this.setRail(r, (['near', 'mid'] as const).map(l => { const o = h?.scene.getObjectByName(`metroHead_${l}`) as THREE.Mesh | undefined; return o ? painted(o.geometry) : capital(); })); }, e => console.warn('metro not drawn', e));
@@ -105,11 +105,11 @@ export class Transit {
     this.piers.forEach((o, i) => { o.count = n[i]; o.instanceMatrix.needsUpdate = true; });
   }
   private statics(x: number, y: number) {
-    const R = this.s.tier.radius + 200, T = this.s.world.tiles; let budget = 2, more = false; const drop = (p: Piece, k: 'near' | 'far') => { const m = p[k]; if (m) { this.group.remove(m); m.geometry.dispose(); delete p[k]; } };
+    const R = this.s.tier.radius + 200, T = this.s.world.tiles; let budget = 3, more = false; const t0 = performance.now(); const drop = (p: Piece, k: 'near' | 'far') => { const m = p[k]; if (m) { this.group.remove(m); m.geometry.dispose(); delete p[k]; } };
     /* the nearest pieces first, so that a footbridge ahead does not wait for the viaduct behind */ const far = new Map(this.pieces.map(p => [p, Math.hypot(p.x - x, p.y - y) - p.r]));
     for (const p of this.pieces.sort((a, b) => far.get(a)! - far.get(b)!)) {
       const d = far.get(p)!, want = d < R && T.has(p.tile) ? d < DETAIL ? 'near' : 'far' : null; if (!want) { drop(p, 'near'); drop(p, 'far'); continue; } if (d > DETAIL + 120) drop(p, 'near');
-      if (!p[want]) { if (budget-- > 0) { const m = new THREE.Mesh(p.make(want === 'near').build(), this.mat!); m.castShadow = m.receiveShadow = true; this.s.p(p.x, p.y, 0, m.position); this.group.add(m); p[want] = m; } else more = true; }
+      if (!p[want]) { /* one, and up to two more when they are small */ if (budget-- === 3 || budget >= 0 && performance.now() - t0 < 2) { const m = new THREE.Mesh(p.make(want === 'near').build(), this.mat!); m.castShadow = m.receiveShadow = true; this.s.p(p.x, p.y, 0, m.position); this.group.add(m); p[want] = m; } else more = true; }
       const best = p[want] ?? p.near ?? p.far; for (const m of [p.near, p.far]) if (m) m.visible = m === best;
     } return more;
   }
@@ -132,7 +132,7 @@ export class Transit {
     const r = this.rail; if (!r) return; this.night.value = night;
     // The clock of the trains runs at real speed. The day of the game runs faster or stands still: it only sets the time after a jump.
     if (this.clock < 0 || Math.abs(hour - this.hour) > .2 && Math.abs(hour - this.hour) < 23.8) { this.clock = hour * 3600; this.look = 0; } this.hour = hour; this.clock += dt; if (this.clock >= 86400) { this.clock -= 86400; this.day = (this.day + 1) % 7; this.look = 0; }
-    if (this.dirty || Math.hypot(x - this.px, y - this.py) > 60) { this.px = x; this.py = y; this.columns(x, y); this.dirty = this.statics(x, y); }
+    const moved = this.dirty || Math.hypot(x - this.px, y - this.py) > 60; if (moved) { this.dirty = false; this.px = x; this.py = y; this.columns(x, y); } if (moved || this.more) this.more = this.statics(x, y);
     if ((this.look -= dt) <= 0) { this.look = .5; this.find(x, y); } for (const c of this.cars.values()) c.n = c.f = 0;
     for (const a of this.active) {
       const t = r.at(a.run, this.clock - a.start, a.n, a.t), C = CONSIST[a.run.line].cars; for (let i = 0; i < C.length; i++) {
