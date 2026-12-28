@@ -48,7 +48,7 @@ if ( k > .02 ) { float n = cNoise( q ); vec3 g = vec3( cNoise( q + vec3( .3, 0.,
 /** Both dashboard screens in one mesh: the left half of the UV shows the driver display, the right half the centre screen. A thin glass lies on top. */
 export function screenMaterial(driver: THREE.Texture | null, centre: { value: THREE.Texture } | null): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.12, emissive: 0xffffff, emissiveMap: driver, emissiveIntensity: driver ? 0.85 : 0 }); if (!driver || !centre) return m;
-  // The glass mirrors the roof liner, not the open sky, which washed the picture out by day. envMapIntensity does nothing here: three uses the value of the scene.
+  // The glass mirrors the roof liner, not the open sky. envMapIntensity does nothing here: three uses the value of the scene.
   m.onBeforeCompile = s => { s.uniforms.tCentre = centre; s.fragmentShader = 'uniform sampler2D tCentre;\n' + s.fragmentShader.replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\nradiance *= .06;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= ( vEmissiveMapUv.x < .5 ? texture2D( emissiveMap, vec2( vEmissiveMapUv.x * 2., vEmissiveMapUv.y ) ) : texture2D( tCentre, vec2( vEmissiveMapUv.x * 2. - 1., vEmissiveMapUv.y ) ) ).rgb;'); };
   m.customProgramCacheKey = () => 'ddScreen3'; return m;
 }
