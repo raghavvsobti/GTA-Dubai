@@ -19,7 +19,8 @@ import { Brawl, type BrawlEvent } from './brawl';
 import { change, haul, hold, lengthOf, likeOf, nearest, type Look, type Target } from './cars';
 import { GOALS, Goals, type Fact } from './goals';
 import { Sheet, type Deed } from './heat';
-import { FULL } from './health';
+import { FULL, TAKES } from './health';
+import { HURT, share, type Boom } from '../../core/blast';
 import { gain, hospital, lose, pay } from './purse';
 import { rankOf, RANKS } from './ranks';
 import { Safe, type Spot } from './safe';
@@ -108,6 +109,11 @@ export class Gang implements GangApi, Rough {
 
   // The drive -----------------------------------------------------------------------------------------------------------
   struck(q: Ped, c: { x: number; y: number; heading: number; vx: number }) { const ok = this.brawl!.struck(q, c.x, c.y, c.heading, c.vx); return ok; }
+  blast(b: Boom) { this.brawl!.blast(b.x, b.y, b.z, b.size); }
+  /** A blast reaches you: thrown over near by, and less strength the nearer it was. In the car that blew up it is the end. */
+  felt(b: Boom) {
+    const d = this.d, F = this.h.foot(), p = F.person, B = this.brawl; if (!d || !B || this.zero >= 0) return; const at = F.on && p ? p : d.car, l = Math.hypot(at.x - b.x, at.y - b.y), k = b.own && !F.on ? 1 : share(l, HURT * b.size); if (k <= 0 || Math.abs(at.z - b.z) > 4) return; if (F.on && k > .2) F.blast(Math.atan2(at.y - b.y, at.x - b.x)); B.shaken = 1; if (B.health.hit(TAKES.blast * k * (F.on || b.own ? 1 : .35))) { if (!F.on) F.blast(d.car.heading + Math.PI / 2); this.zero = 0; }
+  }
   private box(x: number, y: number, z: number, h: number, len: number, wid: number, top: number, v: number) { const b = this.pool[this.boxes.length] ??= {} as Box; b.x = x; b.y = y; b.z = z; b.h = h; b.len = len; b.wid = wid; b.top = top; b.vx = Math.cos(h) * v; b.vy = Math.sin(h) * v; this.boxes.push(b); }
   /** 30 a second, from Drive.watch. */
   step(dt: number, who: { x: number; y: number; z: number; h: number; v: number } | null) {

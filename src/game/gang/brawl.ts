@@ -77,6 +77,15 @@ export class Brawl {
     c.hp -= s >= 9 ? 9 : s >= 5 ? 3 : 1; d.push([ch * 1.05 + ox, sh * 1.05 + oy, up], [ch * .45 + ox, sh * .45 + oy, up * .6]); this.where.x = q.x; this.where.y = q.y; this.where.t = 0;
     if (c.hp <= 0) this.out(c, 0, 0, 0); else { this.to(c, 'fall'); c.still = false; this.events.push({ t: 'deed', what: 'blow', seen: this.seen(c) }); } return true;
   }
+  /** Something blows up: near by it is the end, further out people fall and run. Children and people in places of peace only step back. */
+  blast(x: number, y: number, z: number, size = 1) {
+    this.where.x = x; this.where.y = y; this.where.t = 0; const R = 8 * size, l: { q: Body; ped: Ped | null; cop: Cop | null; d: number }[] = []; for (const q of this.s.peds) l.push({ q, ped: q, cop: null, d: Math.hypot(q.x - x, q.y - y) }); for (const q of this.s.cops) if (!q.out) l.push({ q, ped: null, cop: q, d: Math.hypot(q.x - x, q.y - y) }); l.sort((a, b) => a.d - b.d); let any = false;
+    for (const k of l) {
+      if (k.d > 28 * size) break; const { q, ped, cop, d } = k; if (Math.abs(q.z - z) > 4 || ped && (!adult(ped) || this.of(q)?.state === 'out') || this.s.peace(q.x, q.y)) continue; any = true;
+      if (d >= R) { if (!ped || ped.down || ped.seat) continue; this.to(this.open(q, ped, null), 'run'); continue; }
+      const c = this.open(q, ped, cop), D = this.bones(c); if (!D) { if (ped) this.to(c, 'run'); continue; } const u = 1 - d / R, a = Math.atan2(q.y - y, q.x - x), v = 3 + 6 * u; c.hp -= 9 * u + 1; if (c.hp <= 0) this.out(c, 0, 0, 0); else { this.to(c, 'fall'); c.still = false; if (cop) cop.dazed = Math.max(cop.dazed, 3); } D.push([Math.cos(a) * v, Math.sin(a) * v, 2 + 3 * u], [Math.cos(a) * v * .8, Math.sin(a) * v * .8, 2 + 2.5 * u]);
+    } if (any) this.events.push({ t: 'scream' });
+  }
   /** Out of a car, through its door: falls, gets up, runs or fights. away = the way out of the door. */
   pulled(q: Ped, away: number) { const c = this.open(q, q, null, true), d = this.bones(c); this.to(c, 'fall'); d?.push([Math.cos(away) * 1.2, Math.sin(away) * 1.2, .3], [Math.cos(away) * 1.5, Math.sin(away) * 1.5, .3]); }
 
