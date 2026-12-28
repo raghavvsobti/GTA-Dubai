@@ -132,7 +132,7 @@ Mirrors, indicators, belt, lights, wipers, horn and gear selector work, and the 
 
 ## Cheat codes
 
-Type a code while you play, or open Cheats in the pause menu. The codes work in Explore, free drives and Gangster mode, not in the story. A drive with a cheat brings no records and no rank.
+Press L while you play, type the code and press Enter. On a phone or with a controller, open Pause and then Cheats. The codes work in Explore, free drives and Gangster mode, not in the story. A drive with a cheat brings no records and no rank.
 
 ### Your car
 

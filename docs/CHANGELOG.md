@@ -24,7 +24,7 @@
 
 **65 cheat codes**
 
-- Type a code while you play, or open Cheats in the pause menu. They work in Explore, free drives and Gangster mode, not in the story. A drive with a cheat brings no records and no rank.
+- Press L while you play, type the code and press Enter. On a phone or with a controller, open Pause and then Cheats. They work in Explore, free drives and Gangster mode, not in the story. A drive with a cheat brings no records and no rank.
 - GARAGE or Shift and Backspace repairs the car, NOPOLICE ends a chase, CHOPPER brings a helicopter that you fly. The whole list stands in `docs/GAMEPLAY.md`.
 
 ## 0.8.0
