@@ -67,6 +67,13 @@ def apply_edges(E, rows, names=()):
             if "lane_width" in v: e["lw"] = v["lane_width"]; e["cf"] &= ~CF_WIDTH
     return n, stale
 
+def mark_estimates(E, rows):
+    """`estimate`: nobody has read the source itself. The number stays, the game calls it an estimate. Run it after the
+    neighbours have been filled, or a neighbour would overwrite the number."""
+    for o in rows:
+        if o.get("estimate") and "lanes" in o["set"]:
+            for i in match_edges(E, o["src"], o.get("near"), o.get("all")): E[i]["cf"] |= CF_LANES
+
 def add_bans(E, rows):
     out, stale = [], []
     for o in rows:

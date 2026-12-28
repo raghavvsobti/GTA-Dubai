@@ -2,9 +2,9 @@
 
 What opened in Dubai from January 2025 to December 2026, and what our map shows of it. Checked on 28 December 2026 against the OpenStreetMap planet of 21 December 2026 and Overture of 16 December 2026.
 
-**Result:** almost every new road was in the map before this check, volunteers had drawn it. Clearly missing are the side bridges and loops of Al Qudra Road from November 2026. What was wrong were lane counts: 13 stretches had none in the source, so our build guessed them. They now have the count that the authority published (`data/overrides/roads2026.json`). No road was added: of the roads that we could prove open, none is mapped and left out by our build.
+**Result:** almost every new road was in the map before this check, volunteers had drawn it. Clearly missing are the side bridges and loops of Al Qudra Road from November 2026. What was wrong were lane counts: 13 stretches had none in the source, so our build guessed them. They now have the count that the authority published, as far as search results quote it (`data/overrides/roads2026.json`). No road was added: of the roads that we could prove open, none is mapped and left out by our build.
 
-**How far the sources go:** the pages of the Media Office, RTA, WAM and the newspapers could not be opened from the machine that did this check. Dates and numbers come from search results that quote these pages. Open the links before you rely on a number.
+**How far the sources go:** the pages of the Media Office, RTA, WAM and the newspapers could not be opened from the machine that did this check. Dates and numbers come from search results that quote these pages. Open the links before you rely on a number. For this reason all 65 rows of `data/overrides/roads2026.json` carry `confidence: medium` and `estimate: true`. The game uses the numbers but treats them as estimates: guidance says "Estimated lanes" there, and no lane boards hang over a fork that depends on them. After somebody has read the page of a project, delete `estimate` in its rows.
 
 | Project | Opened | In the map before | Done |
 |---|---|---|---|
