@@ -1,11 +1,12 @@
 import { beforeAll, describe, expect, test } from 'vitest';
+import { BITE, HOT, Reply, chance, cover } from '../src/game/gang/reply';
 import { Person } from '../src/core/person';
 import { exitAt } from '../src/core/door';
 import { Drive } from '../src/game/drive';
 import { ARMS, Arsenal, isGun, isThrown, ORDER, readStock, wares } from '../src/game/gang/arms';
 import { APART, finds, FINDS, kerb, spots } from '../src/game/gang/dealer';
 import { Brawl } from '../src/game/gang/brawl';
-import { ENGINE, Guns, type Sight } from '../src/game/gang/guns';
+import { ENGINE, Guns, type GunEvent, type Sight } from '../src/game/gang/guns';
 import { levelFor } from '../src/game/gang/heat';
 import { readGang } from '../src/game/gang/save';
 import { crate, flight, help, partOf, post, trace, wide } from '../src/game/gang/shots';
@@ -45,4 +46,14 @@ describe('in the street', () => {
   test('the one that sticks: first press puts it there, second press sets it off', () => { const e = eye(p.x + 3, p.y, p.z + .1); G.key(6); if (G.arms.now !== 'halwa') G.key(6); for (let k = 0; k < 20; k++) G.step(1 / 30, p, e, false, true, false); shoot(e); expect(G.bomb).toBeTruthy(); const n = d.blasts!.felt.length; shoot(e); expect(G.bomb).toBeNull(); expect(d.blasts!.felt.length).toBe(n + 1); expect(d.blasts!.felt.at(-1)!.mine).toBe(true); });
   test('the bottle flies, breaks and burns for a while', () => { G.arms.take('shamal'); const e = eye(p.x + 9, p.y, p.z); for (let k = 0; k < 40; k++) G.step(1 / 30, p, e, false, true, false); G.step(1 / 30, p, e, true, true, false); expect(G.bottles.length).toBe(1); for (let k = 0; k < 90; k++) G.step(1 / 30, p, e, false, true, false); expect(G.fires.length).toBe(1); expect(G.heatAt(G.fires[0], 1)).toBeGreaterThan(5); for (let k = 0; k < 300; k++) G.step(1 / 30, p, e, false, true, false); expect(G.fires.length).toBe(0); });
   test('a kerb without a wall for the van', () => { const k = kerb(d.o.world, d.o.graph, 300, 300, () => true)!; expect(Math.hypot(k.x - 300, k.y - 300)).toBeLessThan(400); expect(kerb(d.o.world, d.o.graph, 300, 300, () => false)).toBeNull(); });
+});
+describe('officers shoot back', () => {
+  const world = { surface: () => ({ z: 0 }), solids: { hit: () => false, inside: () => false } } as never, car = { x: 12, y: 0, h: Math.PI / 2, hw: .9, hl: 2.4 }, me = { x: 0, y: 0, z: 0, v: 0, foot: true };
+  const cop = () => ({ x: 14, y: 0, z: 0, h: 0, car, out: false, home: false, dazed: 0, shown: true, sees: true, post: null as { x: number; y: number } | null });
+  const go = (R: Reply, o: ReturnType<typeof cop>, s: number, level = 3, armed = false, v = 0) => { let n = 0; const ev: GunEvent[] = []; for (let i = 0; i < s * 30; i++) { n += R.step(1 / 30, level, true, armed, { ...me, v }, [o as never], ev); if (o.post) { o.x = o.post.x; o.y = o.post.y; } } return { n, shots: ev.filter(e => e.t === 'shot').length }; };
+  test('the place is on the far side of the car', () => { const p = cover(car, 0, 0); expect(p.x).toBeGreaterThan(car.x + .9); expect(cover(car, 24, 0).x).toBeLessThan(car.x - .9); const q = cover(car, 12, 20); expect(q.y).toBeLessThan(-.5); expect(Math.abs(q.x - 12)).toBeCloseTo(1.25, 2); });
+  test('never below level 3, never to somebody with empty hands, never in a place of peace', () => { const R = new Reply(world, () => [], () => false); R.hot = 99; expect(go(R, cop(), 10, 2).shots).toBe(0); expect(go(new Reply(world, () => [], () => false), cop(), 10).shots).toBe(0); const P = new Reply(world, () => [], () => true); P.hot = 99; expect(go(P, cop(), 10).shots).toBe(0); });
+  test('a second passes before the first shot, and there is time to run: three of them need more than 12 s', () => { const R = new Reply(world, () => [], () => false); expect(go(R, cop(), 1.2, 3, true).shots).toBe(0); let n = 0; for (let k = 0; k < 30; k++) n += go(new Reply(world, () => [], () => false), cop(), 12, 3, true).n; expect(n).toBeGreaterThan(30); expect(n / 30 * 3 * BITE).toBeLessThan(100); expect(chance(12, 6, 3)).toBeLessThan(chance(12, 0, 3) * .5); });
+  test('a car between you is cover', () => { const R = new Reply(world, () => [{ x: 5, y: 0, z: 0, h: Math.PI / 2, len: 6, wid: 2, high: 2.4, a: null, u: null, own: false, parked: true }], () => false); const q = go(R, cop(), 20, 5, true); expect(q.shots).toBeGreaterThan(4); expect(q.n).toBe(0); });
+  test('hands empty for a while: they come to catch you', () => { const R = new Reply(world, () => [], () => false), o = cop(); R.hot = HOT; go(R, o, 5); expect(o.post).toBeTruthy(); go(R, o, HOT); expect(o.post).toBeNull(); });
 });

@@ -25,7 +25,7 @@ export class Guns {
   /** The number key; the one that sticks stays in the hand until it has gone off. */
   key(k: number) { if (k === 6 && this.bomb && !this.arms.has('halwa') && this.arms.now !== 'halwa') { this.arms.now = 'halwa'; return true; } return this.arms.key(k); }
   /** Cars that a shot can meet from here. */
-  private cars(o: V3, r: number, inside: boolean): Target[] {
+  cars(o: V3, r: number, inside: boolean): Target[] {
     const d = this.d, l: Target[] = [], c = d.car; if (!inside) l.push({ x: c.x, y: c.y, z: c.z, h: c.heading, len: c.spec.length, wid: c.spec.width, high: c.spec.length > 6 ? 2.6 : 1.5, a: null, u: null, own: true, parked: false });
     for (const a of d.traffic.agents) if (Math.abs(a.x - o.x) < r && Math.abs(a.y - o.y) < r) l.push({ x: a.x, y: a.y, z: a.z, h: a.h, len: a.len, wid: a.wid, high: MODELS[a.model]?.h ?? 1.5, a, u: null, own: false, parked: false });
     for (const u of d.police?.units ?? []) if (Math.abs(u.x - o.x) < r && Math.abs(u.y - o.y) < r) l.push({ x: u.x, y: u.y, z: u.z, h: u.h, len: u.hl * 2, wid: u.hw * 2, high: 1.6, a: null, u, own: false, parked: false });
