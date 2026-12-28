@@ -1,6 +1,7 @@
 import { SHOP } from '../core/fronts';
 import { MODELS } from '../core/models';
 import { duneAt } from '../core/dunes';
+import { garageCars, garageRings } from '../core/garage';
 import { BAY, CAR, ITEM, Item, LAWN, outline, parkModel, sortRows, type Street } from '../core/parked';
 import { EF, type Building, type Edge, type Tile } from '../core/types';
 import { opened } from '../core/passages';
@@ -62,7 +63,7 @@ export function cover(t: Tile): Mask {
   for (const e of t.edges) for (let i = 1; i < e.x.length; i++) { const dx = e.x[i] - e.x[i - 1], dy = e.y[i] - e.y[i - 1]; if (Math.max(e.o[i], e.o[i - 1]) < -3 && e.flags & (EF.TUNNEL | EF.COVERED)) continue; m.box((e.x[i] + e.x[i - 1]) / 2 - ox, (e.y[i] + e.y[i - 1]) / 2 - oy, Math.atan2(dy, dx), Math.hypot(dx, dy) + .6, wideAt(e, i) * 2, M.ROAD); }
   for (const f of t.fillets) m.or(f, M.ROAD);
   for (const b of t.buildings) m.or([b.rings[0]], M.HOUSE); for (const p of t.parts) m.or([p.rings[0]], M.HOUSE);
-  return m;
+  for (const r of garageRings(t)) m.or([r], M.HOUSE); return m;
 }
 /**
  * Lays out what stands still in one tile: parked cars with their bays, plants, and street furniture.
@@ -126,7 +127,7 @@ export function layoutStreet(t: Tile, green: Green | null, detail = 1, /** what 
   // Lamps and benches on the landward side of the walk, the benches look at the water
   for (const { p } of quay) for (let i = 3; i < p.length - 1; i += 5) { const [x, y, nx, ny, w] = p[i]; if (w < 2.8) continue; const seat = i % 10 === 8, o = seat ? w - .8 : w - .3, X = x + nx * o, Y = y + ny * o, h = Math.atan2(nx, -ny); if (X > 2 && Y > 2 && X < 998 && Y < 998 && m.free(X, Y, .7, M.ROAD | M.HOUSE | M.WATER) && !kept(X, Y, 4)) items.push([X, Y, lay(X, Y) + .05, h, 1, seat ? Item.BENCH : Item.PARK_LAMP, 0]); }
   const rail = rails(t);
-  return { ...(rail.length ? { rail } : {}), cars: sortRows(cars, CAR), bays: sortRows(bays, BAY), items: sortRows([...items, ...roofed], ITEM), green: green ? 'measured' : 'land use', lawn, ...(ends ? { land: ends } : {}), plots: open_ };
+  return { ...(rail.length ? { rail } : {}), cars: sortRows([...cars, ...garageCars(t)], CAR), bays: sortRows(bays, BAY), items: sortRows([...items, ...roofed], ITEM), green: green ? 'measured' : 'land use', lawn, ...(ends ? { land: ends } : {}), plots: open_ };
 
   /** Outlines of BED and ISLAND in metres of the tile. */
   function sure(): number[][] {

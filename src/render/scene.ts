@@ -110,7 +110,7 @@ export class Scene3 {
   }
   /** Lightning: az and dist as in src/game/sky/live.ts. */
   lightning(f: { az: number; dist: number; power: number }) { const e = Math.atan2(900, f.dist); skyU.uFlash.value.set(Math.sin(f.az) * Math.cos(e), Math.sin(e), -Math.cos(f.az) * Math.cos(e), 0); this.strike = { t: 0, power: f.power * (this.calm ? .22 : 1) }; skyU.uBolt.value = !this.calm && f.dist < 5200 ? .2 + Math.abs(Math.sin(f.az * 91)) : 0; }
-  private glow = 0;
+  private glow = 0; /** light of the lamps on the cars in a car park at night, see garage.ts */ indoors = 0;
   private flash(dt: number) {
     const s = this.strike; if (s.t > 1.2) { if (this.glow) { this.glow = 0; skyU.uFlash.value.w = 0; } return; } s.t += dt; const t = s.t, v = this.calm ? Math.sin(Math.min(1, t / .9) * Math.PI) : t < .07 ? 1 : t < .15 ? .35 : t < .24 ? .85 : .85 * Math.exp(-(t - .24) * 5.5); this.glow = v * s.power; skyU.uFlash.value.w = this.glow * (.35 + .65 * env.uNight.value);
   }
@@ -119,7 +119,7 @@ export class Scene3 {
   readonly lampField = new LampField(); private tiles: Tile[] = [];
   private streetLight(x: number, y: number, dt: number) {
     const night = env.uNight.value, g = this.glow, l = this.tiles; l.length = 0; for (const q of this.loaded.values()) l.push(q.tile); this.lampField.update(x, y, l, this.ox, this.oy, night, dt); this.lampField.move();
-    this.hemi.color.setRGB(.72, .82, 1); if (night < .02) { this.hemi.groundColor.setRGB(.4, .45, .55); this.hemi.intensity = g * .9; } else { this.hemi.groundColor.setRGB(.34, .41, .52); this.hemi.intensity = g * .8; }
+    this.hemi.color.setRGB(.72, .82, 1); if (night < .02) { this.hemi.groundColor.setRGB(.4, .45, .55); this.hemi.intensity = g * .9; } else { this.hemi.groundColor.setRGB(.34, .41, .52); this.hemi.intensity = g * .8; } if (this.indoors) { this.hemi.color.setRGB(.95, .98, 1); this.hemi.groundColor.setRGB(.5, .5, .5); this.hemi.intensity += this.indoors; }
   }
   setFar(o: THREE.Object3D) { this.far = o; this.scene.add(o); }
 

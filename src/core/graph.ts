@@ -1,3 +1,4 @@
+import { GRAND, replaced } from './garage';
 import { EF, type Dir } from './types';
 import { gunzip } from './tile';
 import type { Gantry, Gate } from './salik';
@@ -58,6 +59,7 @@ export class RoadGraph {
     this.anyBan = new Uint8Array(this.m * 2); for (let i = 0; i < bn; i += 3) this.anyBan[this.arcInto(B[i], B[i + 1])] = 1;
     for (let i = 0; i < bn; i += 3) this.banSet.add(this.arcInto(B[i], B[i + 1]) * this.m * 2 + this.arcOut(B[i + 2], B[i + 1]));
     for (const [f, t, nd, labels] of h.signs) this.signMap.set(this.arcInto(f, nd) * this.m * 2 + this.arcOut(t, nd), labels);
+    /* aisles that a drawn car park stands in place of (garage.ts): no route goes through its walls */ for (let e = 0; e < this.m; e++) if (this.flags[e] & EF.COVERED && Math.abs(this.nx[this.a[e]] / 10 - GRAND.x) + Math.abs(this.ny[this.a[e]] / 10 - GRAND.y) < 700) { const p = this.poly(e * 2); if (replaced({ flags: this.flags[e], x: p.filter((_, i) => !(i % 2)), y: p.filter((_, i) => i % 2) })) this.flags[e] |= EF.CLOSED; }
     // Outgoing arcs per node
     const c = new Uint32Array(this.n + 1);
     for (let e = 0; e < this.m; e++) { if (this.flags[e] & EF.CLOSED) continue; c[this.a[e] + 1]++; if (!(this.flags[e] & EF.ONEWAY)) c[this.b[e] + 1]++; }

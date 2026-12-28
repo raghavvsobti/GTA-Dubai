@@ -1,4 +1,5 @@
 import { hyp } from './hyp';
+import { garageFloor, garageSolids } from './garage';
 import { coarseAt, fineAt } from './dunes';
 import { Parked } from './parked';
 import { halfAt } from './tapers';
@@ -26,6 +27,7 @@ export class World {
   /** all of it as boxes and posts, for collisions */ solids = new Solids(this);
   /** metro columns and sign posts, given by the parts that lay them out */ standing = new Standing(this.solids);
   /** height of a paved place that is not in the map data, null outside of it: the practice yard */ overlay: ((x: number, y: number) => number | null) | null = null;
+  constructor() { this.solids.add(garageSolids(this)); }
   private cells = new Map<number, Edge[]>();
   private bcells = new Map<number, { t: Tile; b: Building }[]>();
 
@@ -99,6 +101,7 @@ export class World {
   /** Road surface under a point. zRef picks the right deck where roads stack. */
   surface(x: number, y: number, zRef: number, on?: Edge | null): { z: number; edge: Edge | null; paved: boolean; deck: boolean; edgeDist: number } {
     const top = this.overlay?.(x, y); if (typeof top === 'number') return { z: top, edge: null, paved: true, deck: false, edgeDist: 9 };
+    const park = garageFloor(this, x, y, zRef); if (park !== null) return { z: park, edge: null, paved: true, deck: false, edgeDist: 9 };
     const tz = this.terrain(x, y);
     let bz = 0, bc = Infinity, be: Edge | null = null, deck = false, ed = 0;
     for (const e of this.edgesNear(x, y)) {
@@ -163,7 +166,8 @@ export class World {
       if (q.a === n && !(q === e && dir === -1)) out.push({ edge: q, dir: 1, turn: angle(endH(q, false) - h) });
       if (q.b === n && !(q.flags & EF.ONEWAY) && !(q === e && dir === 1)) out.push({ edge: q, dir: -1, turn: angle(endH(q, true) + Math.PI - h) });
     }
-    return out;
+    // Signs that forbid a turn count for the traffic as they do for the navigation. Where the map forbids every way on, it is wrong, and all stay open.
+    const g = this.side.graph; if (!g || out.length < 2) return out; const from = e.id * 2 + (dir === 1 ? 0 : 1), free = out.filter(q => !g.banned(from, q.edge.id * 2 + (q.dir === 1 ? 0 : 1))); return free.length ? free : out;
   }
 }
 

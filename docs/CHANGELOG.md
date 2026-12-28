@@ -2,6 +2,14 @@
 
 ## 0.8.0
 
+**Dubai Mall, Zabeel Parking, and the roads of 2025 and 2026**
+
+- Drive into Zabeel Parking: from the street beside it, or over the bridge from the upper Financial Centre Road. Three floors, two ramps, 891 bays, about half of them taken, lifts to the mall. Search for "Zabeel Parking" and the way leads to the entrance.
+- Drive into Grand Parking, inside the Dubai Mall: in from the boulevard or from the north, two floors, a ramp, lifts, a sign that parking is paid, no gate.
+- Inside a car park the small map shows the floor: outline, lanes with their direction, ramp, lifts and doors.
+- Every road that opened in 2025 and 2026 checked against the map, see `docs/NEW_ROADS.md`. The new bridges at the Trade Centre, in Oud Metha and on Al Qudra Road and the Al Khaleej Street tunnel have the lane counts of the authority, as search results quote them. The game marks them as estimated.
+- Traffic obeys the signs that forbid a turn. Only the navigation did so before.
+
 **Gangster mode, a third way to play**
 
 - Fiction, for adults. Own save, own wallet, own entry in the menu. Story and Explore stay as they were.

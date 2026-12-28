@@ -40,7 +40,7 @@ export interface Hud {
   road: string; /** the map has a name for this road */ roadNamed: boolean; roadRef: string; nextRoad: string; district: string;
   x: number; y: number; heading: number;
   /** lanes of the current road, left to right; own = index or -1; estimated = not mapped */
-  lanes: number; own: number; lanesEstimated: boolean;
+  lanes: number; own: number; lanesEstimated: boolean; /** floor of the car park the car is in, 0 the lowest */ park?: number;
   nav: null | {
     kind: ManeuverKind; dist: number; exitNo: number; ref: string; toward: string[]; road: string; lanes: LaneAdvice | null; shift: number; shiftUrgent: boolean;
     after: ManeuverKind | null; remaining: number; eta: number; offRoute: boolean; /** hidden in memory mode and at high commute familiarity */ hidden: boolean;

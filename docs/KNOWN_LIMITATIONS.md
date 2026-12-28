@@ -10,8 +10,12 @@
 - 24 pieces of road, mostly desert tracks, lie past the edge of the map. No route uses them.
 - Bridge and tunnel heights come from layer order. Only the bridges in `data/bridges.json` follow a published clearance.
 - Building heights without a map value are estimated. Roof shapes and facades are plausible, not real.
-- Recent road changes appear only after someone maps them in OpenStreetMap.
+- Recent road changes appear only after someone maps them in OpenStreetMap. The roads opened in 2025 and 2026 are checked one by one in `docs/NEW_ROADS.md`. The side bridges and loops at Al Qudra Road and Sheikh Zayed bin Hamdan Street (November 2026) are missing.
 - Signal timing is simulated.
+- Dubai Mall, Zabeel Parking: the outline, the street doors, the bridge into the upper floor, the main aisles and the place of the lifts follow OpenStreetMap. Three open floors, the ramps between them, bays, columns, letters, signs and the parked cars are ours. The height limit of 2.3 m is the mapped one of the Cinema and Grand car parks beside it. Nothing stops a van or a bus that is higher. The open part ends 178 m from the entrance, the real one goes on to 339 m. The second bridge, to a higher floor, ends at a closed wall. The building is drawn 16 m high, an estimate from its bridges.
+- Dubai Mall, Grand Parking: the entrance and the exit at the boulevard, the second way in from the north, the limit of 2.3 m, the main aisles with their directions and the house around it follow OpenStreetMap. The map does not say where Grand Parking ends and the Cinema car park begins, so the size of the floor is ours, and so are the second floor, the ramp, the cross aisles, bays, columns, letters and the lift lobby. In the map a spiral leads down from the bridge of the upper Financial Centre Road. Here that bridge turns round on the roof and has no way down into the car park.
+- Grand Parking has a sign that parking costs money and is charged through Salik. That comes from search summaries, the pages of the mall and of Salik could not be read. There is no price on it, because the summaries do not agree, and the game charges nothing. No gate stops a car.
+- The car parks Cinema and Fashion of the Dubai Mall cannot be entered yet as drawn car parks. The mapped aisles of the Cinema car park are open roads inside the hollow house.
 
 ## Graphics
 
