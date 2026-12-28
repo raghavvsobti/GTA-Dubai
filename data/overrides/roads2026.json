@@ -1,0 +1,1257 @@
+[
+  {
+    "id": "trade-centre-to-sheikh-khalifa-2-1",
+    "op": "edge.set",
+    "src": "w1484207490@4",
+    "near": [
+      55.286271,
+      25.226998
+    ],
+    "set": {
+      "lanes": [
+        2,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "RTA opened a two lane bridge of 1,000 metres from Sheikh Zayed Road to Sheikh Khalifa bin Zayed Street. The five pieces are 1,037 metres long together. The map has the bridge without a lane count.",
+    "evidence": "https://mediaoffice.ae/en/news/2026/february/27-02/rta-opens , Dubai Media Office, 27 February 2026: 1,000 metres, two lanes, up to 3,000 vehicles per hour. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "trade-centre-to-sheikh-khalifa-2-2",
+    "op": "edge.set",
+    "src": "w1484013689@5",
+    "near": [
+      55.287438,
+      25.228186
+    ],
+    "set": {
+      "lanes": [
+        2,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "RTA opened a two lane bridge of 1,000 metres from Sheikh Zayed Road to Sheikh Khalifa bin Zayed Street. The five pieces are 1,037 metres long together. The map has the bridge without a lane count.",
+    "evidence": "https://mediaoffice.ae/en/news/2026/february/27-02/rta-opens , Dubai Media Office, 27 February 2026: 1,000 metres, two lanes, up to 3,000 vehicles per hour. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "trade-centre-to-sheikh-khalifa-2-3",
+    "op": "edge.set",
+    "src": "w1484207487@7",
+    "near": [
+      55.289146,
+      25.229063
+    ],
+    "set": {
+      "lanes": [
+        2,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "RTA opened a two lane bridge of 1,000 metres from Sheikh Zayed Road to Sheikh Khalifa bin Zayed Street. The five pieces are 1,037 metres long together. The map has the bridge without a lane count.",
+    "evidence": "https://mediaoffice.ae/en/news/2026/february/27-02/rta-opens , Dubai Media Office, 27 February 2026: 1,000 metres, two lanes, up to 3,000 vehicles per hour. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "trade-centre-to-sheikh-khalifa-2-4",
+    "op": "edge.set",
+    "src": "w1484207488@5",
+    "near": [
+      55.290215,
+      25.23062
+    ],
+    "set": {
+      "lanes": [
+        2,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "RTA opened a two lane bridge of 1,000 metres from Sheikh Zayed Road to Sheikh Khalifa bin Zayed Street. The five pieces are 1,037 metres long together. The map has the bridge without a lane count.",
+    "evidence": "https://mediaoffice.ae/en/news/2026/february/27-02/rta-opens , Dubai Media Office, 27 February 2026: 1,000 metres, two lanes, up to 3,000 vehicles per hour. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "trade-centre-to-sheikh-khalifa-2-5",
+    "op": "edge.set",
+    "src": "w1484207489@4",
+    "near": [
+      55.291105,
+      25.232146
+    ],
+    "set": {
+      "lanes": [
+        2,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "RTA opened a two lane bridge of 1,000 metres from Sheikh Zayed Road to Sheikh Khalifa bin Zayed Street. The five pieces are 1,037 metres long together. The map has the bridge without a lane count.",
+    "evidence": "https://mediaoffice.ae/en/news/2026/february/27-02/rta-opens , Dubai Media Office, 27 February 2026: 1,000 metres, two lanes, up to 3,000 vehicles per hour. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "trade-centre-2nd-december-to-sheikh-rashid-2-1",
+    "op": "edge.set",
+    "src": "w1468447409@4",
+    "near": [
+      55.290181,
+      25.229072
+    ],
+    "set": {
+      "lanes": [
+        2,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "One of the two bridges for traffic from 2nd December Street, towards Sheikh Rashid Road. Two lanes each after the fork. The map has it without a lane count.",
+    "evidence": "https://mediaoffice.ae/en/news/2025/december/21-12/rta-opens-two-bridges , Dubai Media Office, 21 December 2025: two bridges, 2,000 metres together, about 6,000 vehicles per hour, two lanes each. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "trade-centre-2nd-december-to-sheikh-rashid-2-2",
+    "op": "edge.set",
+    "src": "w1572430813@1",
+    "near": [
+      55.291024,
+      25.22925
+    ],
+    "set": {
+      "lanes": [
+        2,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "One of the two bridges for traffic from 2nd December Street, towards Sheikh Rashid Road. Two lanes each after the fork. The map has it without a lane count.",
+    "evidence": "https://mediaoffice.ae/en/news/2025/december/21-12/rta-opens-two-bridges , Dubai Media Office, 21 December 2025: two bridges, 2,000 metres together, about 6,000 vehicles per hour, two lanes each. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "trade-centre-2nd-december-to-sheikh-rashid-2-3",
+    "op": "edge.set",
+    "src": "w1572430812@1",
+    "near": [
+      55.291724,
+      25.229554
+    ],
+    "set": {
+      "lanes": [
+        2,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "One of the two bridges for traffic from 2nd December Street, towards Sheikh Rashid Road. Two lanes each after the fork. The map has it without a lane count.",
+    "evidence": "https://mediaoffice.ae/en/news/2025/december/21-12/rta-opens-two-bridges , Dubai Media Office, 21 December 2025: two bridges, 2,000 metres together, about 6,000 vehicles per hour, two lanes each. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "trade-centre-2nd-december-to-sheikh-rashid-2-4",
+    "op": "edge.set",
+    "src": "w1468447406@2",
+    "near": [
+      55.293336,
+      25.229993
+    ],
+    "set": {
+      "lanes": [
+        2,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "One of the two bridges for traffic from 2nd December Street, towards Sheikh Rashid Road. Two lanes each after the fork. The map has it without a lane count.",
+    "evidence": "https://mediaoffice.ae/en/news/2025/december/21-12/rta-opens-two-bridges , Dubai Media Office, 21 December 2025: two bridges, 2,000 metres together, about 6,000 vehicles per hour, two lanes each. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "trade-centre-2nd-december-to-sheikh-rashid-2-5",
+    "op": "edge.set",
+    "src": "w1468447406@2",
+    "near": [
+      55.295523,
+      25.230641
+    ],
+    "set": {
+      "lanes": [
+        2,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "One of the two bridges for traffic from 2nd December Street, towards Sheikh Rashid Road. Two lanes each after the fork. The map has it without a lane count.",
+    "evidence": "https://mediaoffice.ae/en/news/2025/december/21-12/rta-opens-two-bridges , Dubai Media Office, 21 December 2025: two bridges, 2,000 metres together, about 6,000 vehicles per hour, two lanes each. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "trade-centre-2nd-december-to-al-majlis-2-1",
+    "op": "edge.set",
+    "src": "w1468447408@3",
+    "near": [
+      55.290015,
+      25.228945
+    ],
+    "set": {
+      "lanes": [
+        2,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "The other bridge for traffic from 2nd December Street, towards Al Majlis Street. Two lanes after the fork. The map has it without a lane count.",
+    "evidence": "https://mediaoffice.ae/en/news/2025/december/21-12/rta-opens-two-bridges , Dubai Media Office, 21 December 2025: two bridges, 2,000 metres together, about 6,000 vehicles per hour, two lanes each. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "trade-centre-al-bada-one-lane-1-1",
+    "op": "edge.set",
+    "src": "w1511491125@2",
+    "near": [
+      55.282725,
+      25.231042
+    ],
+    "set": {
+      "lanes": [
+        1,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "RTA opened a single lane bridge of about 500 metres for traffic out of Al Bada' to 2nd December Street. We take these three pieces for it: they start in Al Bada', join 2nd December Street and are 508 metres long. The name of the bridge is not in the map.",
+    "evidence": "https://mediaoffice.ae/en/news/2026/may/09-05/rta-opens-a-new-500-metre-bridge , Dubai Media Office, 9 May 2026: 500 metres, one lane, up to 1,200 vehicles per hour, from Al Bada' towards Sheikh Rashid Road and Al Mustaqbal Street. Read as a search result, the page itself could not be opened.",
+    "confidence": "medium",
+    "note": "Check again when the map carries a lane count."
+  },
+  {
+    "id": "trade-centre-al-bada-one-lane-1-2",
+    "op": "edge.set",
+    "src": "w1511491126@2",
+    "near": [
+      55.283558,
+      25.231972
+    ],
+    "set": {
+      "lanes": [
+        1,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "RTA opened a single lane bridge of about 500 metres for traffic out of Al Bada' to 2nd December Street. We take these three pieces for it: they start in Al Bada', join 2nd December Street and are 508 metres long. The name of the bridge is not in the map.",
+    "evidence": "https://mediaoffice.ae/en/news/2026/may/09-05/rta-opens-a-new-500-metre-bridge , Dubai Media Office, 9 May 2026: 500 metres, one lane, up to 1,200 vehicles per hour, from Al Bada' towards Sheikh Rashid Road and Al Mustaqbal Street. Read as a search result, the page itself could not be opened.",
+    "confidence": "medium",
+    "note": "Check again when the map carries a lane count."
+  },
+  {
+    "id": "trade-centre-al-bada-one-lane-1-3",
+    "op": "edge.set",
+    "src": "w1511491124@2",
+    "near": [
+      55.285334,
+      25.231383
+    ],
+    "set": {
+      "lanes": [
+        1,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "RTA opened a single lane bridge of about 500 metres for traffic out of Al Bada' to 2nd December Street. We take these three pieces for it: they start in Al Bada', join 2nd December Street and are 508 metres long. The name of the bridge is not in the map.",
+    "evidence": "https://mediaoffice.ae/en/news/2026/may/09-05/rta-opens-a-new-500-metre-bridge , Dubai Media Office, 9 May 2026: 500 metres, one lane, up to 1,200 vehicles per hour, from Al Bada' towards Sheikh Rashid Road and Al Mustaqbal Street. Read as a search result, the page itself could not be opened.",
+    "confidence": "medium",
+    "note": "Check again when the map carries a lane count."
+  },
+  {
+    "id": "trade-centre-al-majlis-to-2nd-december-2-1",
+    "op": "edge.set",
+    "src": "w1492234805@3",
+    "near": [
+      55.291314,
+      25.22882
+    ],
+    "set": {
+      "lanes": [
+        2,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "The last bridge of the project, open since 30 October 2026, for traffic from Al Majlis Street to 2nd December Street. Reports give this pair two lanes in each direction. No report states the count for the last bridge alone.",
+    "evidence": "https://www.khaleejtimes.com/uae/transport/final-bridge-dubai-world-trade-centre-roundabout-project-to-open-october-30 , Khaleej Times, October 2026: Al Majlis Street and 2nd December Street, two bridges, 2,000 metres, two lanes in each direction. Read as a search result, the page itself could not be opened.",
+    "confidence": "medium",
+    "note": "Check again when the map carries a lane count."
+  },
+  {
+    "id": "trade-centre-al-majlis-to-2nd-december-2-2",
+    "op": "edge.set",
+    "src": "w1492234804@3",
+    "near": [
+      55.290764,
+      25.229162
+    ],
+    "set": {
+      "lanes": [
+        2,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "The last bridge of the project, open since 30 October 2026, for traffic from Al Majlis Street to 2nd December Street. Reports give this pair two lanes in each direction. No report states the count for the last bridge alone.",
+    "evidence": "https://www.khaleejtimes.com/uae/transport/final-bridge-dubai-world-trade-centre-roundabout-project-to-open-october-30 , Khaleej Times, October 2026: Al Majlis Street and 2nd December Street, two bridges, 2,000 metres, two lanes in each direction. Read as a search result, the page itself could not be opened.",
+    "confidence": "medium",
+    "note": "Check again when the map carries a lane count."
+  },
+  {
+    "id": "trade-centre-al-majlis-to-2nd-december-2-3",
+    "op": "edge.set",
+    "src": "w1491234488@4",
+    "near": [
+      55.288996,
+      25.230041
+    ],
+    "set": {
+      "lanes": [
+        2,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "The last bridge of the project, open since 30 October 2026, for traffic from Al Majlis Street to 2nd December Street. Reports give this pair two lanes in each direction. No report states the count for the last bridge alone.",
+    "evidence": "https://www.khaleejtimes.com/uae/transport/final-bridge-dubai-world-trade-centre-roundabout-project-to-open-october-30 , Khaleej Times, October 2026: Al Majlis Street and 2nd December Street, two bridges, 2,000 metres, two lanes in each direction. Read as a search result, the page itself could not be opened.",
+    "confidence": "medium",
+    "note": "Check again when the map carries a lane count."
+  },
+  {
+    "id": "trade-centre-to-al-mustaqbal-2-1",
+    "op": "edge.set",
+    "src": "w1549528151@2",
+    "near": [
+      55.287212,
+      25.221374
+    ],
+    "set": {
+      "lanes": [
+        2,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "RTA opened a two lane bridge of 500 metres from the World Trade Centre and One Central towards Al Mustaqbal Street and Zaa'beel Palace Street. The map has it without a lane count.",
+    "evidence": "https://mediaoffice.ae/en/news/2026/august/13-08/rta-to-open-500-metre-bridge-on-friday , Dubai Media Office, 13 August 2026: 500 metres, two lanes, open from 14 August. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "trade-centre-to-al-mustaqbal-2-2",
+    "op": "edge.set",
+    "src": "w1549528152@2",
+    "near": [
+      55.288669,
+      25.220658
+    ],
+    "set": {
+      "lanes": [
+        2,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "RTA opened a two lane bridge of 500 metres from the World Trade Centre and One Central towards Al Mustaqbal Street and Zaa'beel Palace Street. The map has it without a lane count.",
+    "evidence": "https://mediaoffice.ae/en/news/2026/august/13-08/rta-to-open-500-metre-bridge-on-friday , Dubai Media Office, 13 August 2026: 500 metres, two lanes, open from 14 August. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "trade-centre-to-al-mustaqbal-2-3",
+    "op": "edge.set",
+    "src": "w1549528153@2",
+    "near": [
+      55.289485,
+      25.221542
+    ],
+    "set": {
+      "lanes": [
+        2,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "RTA opened a two lane bridge of 500 metres from the World Trade Centre and One Central towards Al Mustaqbal Street and Zaa'beel Palace Street. The map has it without a lane count.",
+    "evidence": "https://mediaoffice.ae/en/news/2026/august/13-08/rta-to-open-500-metre-bridge-on-friday , Dubai Media Office, 13 August 2026: 500 metres, two lanes, open from 14 August. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "al-khaleej-street-tunnel-3-1",
+    "op": "edge.set",
+    "src": "w1517501941@3",
+    "near": [
+      55.321728,
+      25.287923
+    ],
+    "set": {
+      "lanes": [
+        3,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "RTA opened the Al Khaleej Street tunnel in Deira with three lanes each way. The map has it without a lane count and part of it was estimated at four.",
+    "evidence": "https://www.wam.ae/en/article/c35hxku-rta-opens-1650-metre-khaleej-street-tunnel , WAM, 8 November 2026: 1,650 metres, three lanes in each direction, 12,000 vehicles per hour. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "al-khaleej-street-tunnel-3-2",
+    "op": "edge.set",
+    "src": "w1517501942@5",
+    "near": [
+      55.32221,
+      25.288321
+    ],
+    "set": {
+      "lanes": [
+        3,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "RTA opened the Al Khaleej Street tunnel in Deira with three lanes each way. The map has it without a lane count and part of it was estimated at four.",
+    "evidence": "https://www.wam.ae/en/article/c35hxku-rta-opens-1650-metre-khaleej-street-tunnel , WAM, 8 November 2026: 1,650 metres, three lanes in each direction, 12,000 vehicles per hour. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "al-khaleej-street-tunnel-3-3",
+    "op": "edge.set",
+    "src": "w1517501942@5",
+    "near": [
+      55.325702,
+      25.29149
+    ],
+    "set": {
+      "lanes": [
+        3,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "RTA opened the Al Khaleej Street tunnel in Deira with three lanes each way. The map has it without a lane count and part of it was estimated at four.",
+    "evidence": "https://www.wam.ae/en/article/c35hxku-rta-opens-1650-metre-khaleej-street-tunnel , WAM, 8 November 2026: 1,650 metres, three lanes in each direction, 12,000 vehicles per hour. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "al-khaleej-street-tunnel-3-4",
+    "op": "edge.set",
+    "src": "w1517501942@5",
+    "near": [
+      55.323473,
+      25.289431
+    ],
+    "set": {
+      "lanes": [
+        3,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "RTA opened the Al Khaleej Street tunnel in Deira with three lanes each way. The map has it without a lane count and part of it was estimated at four.",
+    "evidence": "https://www.wam.ae/en/article/c35hxku-rta-opens-1650-metre-khaleej-street-tunnel , WAM, 8 November 2026: 1,650 metres, three lanes in each direction, 12,000 vehicles per hour. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "al-khaleej-street-tunnel-3-5",
+    "op": "edge.set",
+    "src": "w1517501945@4",
+    "near": [
+      55.31564,
+      25.28328
+    ],
+    "set": {
+      "lanes": [
+        3,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "RTA opened the Al Khaleej Street tunnel in Deira with three lanes each way. The map has it without a lane count and part of it was estimated at four.",
+    "evidence": "https://www.wam.ae/en/article/c35hxku-rta-opens-1650-metre-khaleej-street-tunnel , WAM, 8 November 2026: 1,650 metres, three lanes in each direction, 12,000 vehicles per hour. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "al-khaleej-street-tunnel-3-6",
+    "op": "edge.set",
+    "src": "w1517501945@4",
+    "near": [
+      55.313134,
+      25.282148
+    ],
+    "set": {
+      "lanes": [
+        3,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "RTA opened the Al Khaleej Street tunnel in Deira with three lanes each way. The map has it without a lane count and part of it was estimated at four.",
+    "evidence": "https://www.wam.ae/en/article/c35hxku-rta-opens-1650-metre-khaleej-street-tunnel , WAM, 8 November 2026: 1,650 metres, three lanes in each direction, 12,000 vehicles per hour. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "al-khaleej-street-tunnel-3-7",
+    "op": "edge.set",
+    "src": "w1517501945@4",
+    "near": [
+      55.320291,
+      25.286592
+    ],
+    "set": {
+      "lanes": [
+        3,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "RTA opened the Al Khaleej Street tunnel in Deira with three lanes each way. The map has it without a lane count and part of it was estimated at four.",
+    "evidence": "https://www.wam.ae/en/article/c35hxku-rta-opens-1650-metre-khaleej-street-tunnel , WAM, 8 November 2026: 1,650 metres, three lanes in each direction, 12,000 vehicles per hour. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "al-khaleej-street-tunnel-3-8",
+    "op": "edge.set",
+    "src": "w1517501945@4",
+    "near": [
+      55.317918,
+      25.284649
+    ],
+    "set": {
+      "lanes": [
+        3,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "RTA opened the Al Khaleej Street tunnel in Deira with three lanes each way. The map has it without a lane count and part of it was estimated at four.",
+    "evidence": "https://www.wam.ae/en/article/c35hxku-rta-opens-1650-metre-khaleej-street-tunnel , WAM, 8 November 2026: 1,650 metres, three lanes in each direction, 12,000 vehicles per hour. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "al-khaleej-street-tunnel-3-9",
+    "op": "edge.set",
+    "src": "w1517501943@3",
+    "near": [
+      55.321869,
+      25.287827
+    ],
+    "set": {
+      "lanes": [
+        3,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "RTA opened the Al Khaleej Street tunnel in Deira with three lanes each way. The map has it without a lane count and part of it was estimated at four.",
+    "evidence": "https://www.wam.ae/en/article/c35hxku-rta-opens-1650-metre-khaleej-street-tunnel , WAM, 8 November 2026: 1,650 metres, three lanes in each direction, 12,000 vehicles per hour. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "al-khaleej-street-tunnel-3-10",
+    "op": "edge.set",
+    "src": "w1577645021@1",
+    "near": [
+      55.322229,
+      25.288133
+    ],
+    "set": {
+      "lanes": [
+        3,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "RTA opened the Al Khaleej Street tunnel in Deira with three lanes each way. The map has it without a lane count and part of it was estimated at four.",
+    "evidence": "https://www.wam.ae/en/article/c35hxku-rta-opens-1650-metre-khaleej-street-tunnel , WAM, 8 November 2026: 1,650 metres, three lanes in each direction, 12,000 vehicles per hour. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "al-khaleej-street-tunnel-3-11",
+    "op": "edge.set",
+    "src": "w1577645021@1",
+    "near": [
+      55.322951,
+      25.288768
+    ],
+    "set": {
+      "lanes": [
+        3,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "RTA opened the Al Khaleej Street tunnel in Deira with three lanes each way. The map has it without a lane count and part of it was estimated at four.",
+    "evidence": "https://www.wam.ae/en/article/c35hxku-rta-opens-1650-metre-khaleej-street-tunnel , WAM, 8 November 2026: 1,650 metres, three lanes in each direction, 12,000 vehicles per hour. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "al-khaleej-street-tunnel-3-12",
+    "op": "edge.set",
+    "src": "w1577645021@1",
+    "near": [
+      55.324281,
+      25.290038
+    ],
+    "set": {
+      "lanes": [
+        3,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "RTA opened the Al Khaleej Street tunnel in Deira with three lanes each way. The map has it without a lane count and part of it was estimated at four.",
+    "evidence": "https://www.wam.ae/en/article/c35hxku-rta-opens-1650-metre-khaleej-street-tunnel , WAM, 8 November 2026: 1,650 metres, three lanes in each direction, 12,000 vehicles per hour. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "al-khaleej-street-tunnel-3-13",
+    "op": "edge.set",
+    "src": "w1577645021@1",
+    "near": [
+      55.32615,
+      25.291657
+    ],
+    "set": {
+      "lanes": [
+        3,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "RTA opened the Al Khaleej Street tunnel in Deira with three lanes each way. The map has it without a lane count and part of it was estimated at four.",
+    "evidence": "https://www.wam.ae/en/article/c35hxku-rta-opens-1650-metre-khaleej-street-tunnel , WAM, 8 November 2026: 1,650 metres, three lanes in each direction, 12,000 vehicles per hour. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "al-khaleej-street-tunnel-3-14",
+    "op": "edge.set",
+    "src": "w1577645018@1",
+    "near": [
+      55.327568,
+      25.292622
+    ],
+    "set": {
+      "lanes": [
+        3,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "RTA opened the Al Khaleej Street tunnel in Deira with three lanes each way. The map has it without a lane count and part of it was estimated at four.",
+    "evidence": "https://www.wam.ae/en/article/c35hxku-rta-opens-1650-metre-khaleej-street-tunnel , WAM, 8 November 2026: 1,650 metres, three lanes in each direction, 12,000 vehicles per hour. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "al-khaleej-street-tunnel-3-15",
+    "op": "edge.set",
+    "src": "w1517501944@5",
+    "near": [
+      55.329251,
+      25.293464
+    ],
+    "set": {
+      "lanes": [
+        3,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "RTA opened the Al Khaleej Street tunnel in Deira with three lanes each way. The map has it without a lane count and part of it was estimated at four.",
+    "evidence": "https://www.wam.ae/en/article/c35hxku-rta-opens-1650-metre-khaleej-street-tunnel , WAM, 8 November 2026: 1,650 metres, three lanes in each direction, 12,000 vehicles per hour. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "al-khaleej-street-tunnel-3-16",
+    "op": "edge.set",
+    "src": "w1517501944@5",
+    "near": [
+      55.332626,
+      25.295731
+    ],
+    "set": {
+      "lanes": [
+        3,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "RTA opened the Al Khaleej Street tunnel in Deira with three lanes each way. The map has it without a lane count and part of it was estimated at four.",
+    "evidence": "https://www.wam.ae/en/article/c35hxku-rta-opens-1650-metre-khaleej-street-tunnel , WAM, 8 November 2026: 1,650 metres, three lanes in each direction, 12,000 vehicles per hour. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "al-khaleej-street-tunnel-3-17",
+    "op": "edge.set",
+    "src": "w1577645019@1",
+    "near": [
+      55.327398,
+      25.292685
+    ],
+    "set": {
+      "lanes": [
+        3,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "RTA opened the Al Khaleej Street tunnel in Deira with three lanes each way. The map has it without a lane count and part of it was estimated at four.",
+    "evidence": "https://www.wam.ae/en/article/c35hxku-rta-opens-1650-metre-khaleej-street-tunnel , WAM, 8 November 2026: 1,650 metres, three lanes in each direction, 12,000 vehicles per hour. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "al-khaleej-street-tunnel-3-18",
+    "op": "edge.set",
+    "src": "w1577645020@1",
+    "near": [
+      55.331598,
+      25.295205
+    ],
+    "set": {
+      "lanes": [
+        3,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "RTA opened the Al Khaleej Street tunnel in Deira with three lanes each way. The map has it without a lane count and part of it was estimated at four.",
+    "evidence": "https://www.wam.ae/en/article/c35hxku-rta-opens-1650-metre-khaleej-street-tunnel , WAM, 8 November 2026: 1,650 metres, three lanes in each direction, 12,000 vehicles per hour. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "al-khaleej-street-tunnel-3-19",
+    "op": "edge.set",
+    "src": "w1577645020@1",
+    "near": [
+      55.329022,
+      25.29353
+    ],
+    "set": {
+      "lanes": [
+        3,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "RTA opened the Al Khaleej Street tunnel in Deira with three lanes each way. The map has it without a lane count and part of it was estimated at four.",
+    "evidence": "https://www.wam.ae/en/article/c35hxku-rta-opens-1650-metre-khaleej-street-tunnel , WAM, 8 November 2026: 1,650 metres, three lanes in each direction, 12,000 vehicles per hour. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "al-qudra-studio-city-bridge-4-1",
+    "op": "edge.set",
+    "src": "w1414397073@6",
+    "near": [
+      55.255027,
+      25.040905
+    ],
+    "set": {
+      "lanes": [
+        4,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "RTA opened a bridge of 1,200 metres on Al Qudra Road over the link road between Arabian Ranches and Dubai Studio City, four lanes each way. The map has it without a lane count.",
+    "evidence": "https://mediaoffice.ae/en/news/2026/february/08-02/rta-opens-bridge-at-al-qudra-road-intersection , Dubai Media Office, 8 February 2026: four lanes in each direction. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "al-qudra-studio-city-bridge-4-2",
+    "op": "edge.set",
+    "src": "w1414397070@4",
+    "near": [
+      55.253666,
+      25.042893
+    ],
+    "set": {
+      "lanes": [
+        4,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "RTA opened a bridge of 1,200 metres on Al Qudra Road over the link road between Arabian Ranches and Dubai Studio City, four lanes each way. The map has it without a lane count.",
+    "evidence": "https://mediaoffice.ae/en/news/2026/february/08-02/rta-opens-bridge-at-al-qudra-road-intersection , Dubai Media Office, 8 February 2026: four lanes in each direction. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "al-qudra-studio-city-bridge-4-3",
+    "op": "edge.set",
+    "src": "w1476898846@4",
+    "near": [
+      55.252252,
+      25.045276
+    ],
+    "set": {
+      "lanes": [
+        4,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "RTA opened a bridge of 1,200 metres on Al Qudra Road over the link road between Arabian Ranches and Dubai Studio City, four lanes each way. The map has it without a lane count.",
+    "evidence": "https://mediaoffice.ae/en/news/2026/february/08-02/rta-opens-bridge-at-al-qudra-road-intersection , Dubai Media Office, 8 February 2026: four lanes in each direction. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "al-qudra-studio-city-bridge-4-4",
+    "op": "edge.set",
+    "src": "w1476898846@4",
+    "near": [
+      55.250947,
+      25.047609
+    ],
+    "set": {
+      "lanes": [
+        4,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "RTA opened a bridge of 1,200 metres on Al Qudra Road over the link road between Arabian Ranches and Dubai Studio City, four lanes each way. The map has it without a lane count.",
+    "evidence": "https://mediaoffice.ae/en/news/2026/february/08-02/rta-opens-bridge-at-al-qudra-road-intersection , Dubai Media Office, 8 February 2026: four lanes in each direction. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "al-qudra-studio-city-bridge-4-5",
+    "op": "edge.set",
+    "src": "w1476898846@4",
+    "near": [
+      55.251297,
+      25.046941
+    ],
+    "set": {
+      "lanes": [
+        4,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "RTA opened a bridge of 1,200 metres on Al Qudra Road over the link road between Arabian Ranches and Dubai Studio City, four lanes each way. The map has it without a lane count.",
+    "evidence": "https://mediaoffice.ae/en/news/2026/february/08-02/rta-opens-bridge-at-al-qudra-road-intersection , Dubai Media Office, 8 February 2026: four lanes in each direction. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "al-qudra-studio-city-bridge-4-6",
+    "op": "edge.set",
+    "src": "w1414397074@6",
+    "near": [
+      55.250754,
+      25.047525
+    ],
+    "set": {
+      "lanes": [
+        4,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "RTA opened a bridge of 1,200 metres on Al Qudra Road over the link road between Arabian Ranches and Dubai Studio City, four lanes each way. The map has it without a lane count.",
+    "evidence": "https://mediaoffice.ae/en/news/2026/february/08-02/rta-opens-bridge-at-al-qudra-road-intersection , Dubai Media Office, 8 February 2026: four lanes in each direction. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "al-qudra-studio-city-bridge-4-7",
+    "op": "edge.set",
+    "src": "w1414397074@6",
+    "near": [
+      55.252206,
+      25.045006
+    ],
+    "set": {
+      "lanes": [
+        4,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "RTA opened a bridge of 1,200 metres on Al Qudra Road over the link road between Arabian Ranches and Dubai Studio City, four lanes each way. The map has it without a lane count.",
+    "evidence": "https://mediaoffice.ae/en/news/2026/february/08-02/rta-opens-bridge-at-al-qudra-road-intersection , Dubai Media Office, 8 February 2026: four lanes in each direction. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "al-qudra-studio-city-bridge-4-8",
+    "op": "edge.set",
+    "src": "w1414397068@6",
+    "near": [
+      55.253509,
+      25.042802
+    ],
+    "set": {
+      "lanes": [
+        4,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "RTA opened a bridge of 1,200 metres on Al Qudra Road over the link road between Arabian Ranches and Dubai Studio City, four lanes each way. The map has it without a lane count.",
+    "evidence": "https://mediaoffice.ae/en/news/2026/february/08-02/rta-opens-bridge-at-al-qudra-road-intersection , Dubai Media Office, 8 February 2026: four lanes in each direction. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "al-qudra-studio-city-bridge-4-9",
+    "op": "edge.set",
+    "src": "w1414397071@7",
+    "near": [
+      55.254773,
+      25.040946
+    ],
+    "set": {
+      "lanes": [
+        4,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "RTA opened a bridge of 1,200 metres on Al Qudra Road over the link road between Arabian Ranches and Dubai Studio City, four lanes each way. The map has it without a lane count.",
+    "evidence": "https://mediaoffice.ae/en/news/2026/february/08-02/rta-opens-bridge-at-al-qudra-road-intersection , Dubai Media Office, 8 February 2026: four lanes in each direction. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "al-qudra-studio-city-bridge-4-10",
+    "op": "edge.set",
+    "src": "w1479150477@4",
+    "near": [
+      55.255688,
+      25.039788
+    ],
+    "set": {
+      "lanes": [
+        4,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "RTA opened a bridge of 1,200 metres on Al Qudra Road over the link road between Arabian Ranches and Dubai Studio City, four lanes each way. The map has it without a lane count.",
+    "evidence": "https://mediaoffice.ae/en/news/2026/february/08-02/rta-opens-bridge-at-al-qudra-road-intersection , Dubai Media Office, 8 February 2026: four lanes in each direction. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "al-qudra-studio-city-bridge-4-11",
+    "op": "edge.set",
+    "src": "w1479150477@4",
+    "near": [
+      55.256741,
+      25.03868
+    ],
+    "set": {
+      "lanes": [
+        4,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "RTA opened a bridge of 1,200 metres on Al Qudra Road over the link road between Arabian Ranches and Dubai Studio City, four lanes each way. The map has it without a lane count.",
+    "evidence": "https://mediaoffice.ae/en/news/2026/february/08-02/rta-opens-bridge-at-al-qudra-road-intersection , Dubai Media Office, 8 February 2026: four lanes in each direction. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "al-qudra-studio-city-bridge-4-12",
+    "op": "edge.set",
+    "src": "w1479150477@4",
+    "near": [
+      55.25838,
+      25.036938
+    ],
+    "set": {
+      "lanes": [
+        4,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "RTA opened a bridge of 1,200 metres on Al Qudra Road over the link road between Arabian Ranches and Dubai Studio City, four lanes each way. The map has it without a lane count.",
+    "evidence": "https://mediaoffice.ae/en/news/2026/february/08-02/rta-opens-bridge-at-al-qudra-road-intersection , Dubai Media Office, 8 February 2026: four lanes in each direction. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "al-qudra-sheikh-zayed-bin-hamdan-bridge-4-1",
+    "op": "edge.set",
+    "src": "w1476787221@6",
+    "near": [
+      55.258596,
+      25.036972
+    ],
+    "set": {
+      "lanes": [
+        4,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "RTA opened two bridges of 700 metres on Al Qudra Road over Sheikh Zayed bin Hamdan Al Nahyan Street, four lanes each. The map has them without a lane count.",
+    "evidence": "https://mediaoffice.ae/en/news/2026/august/09-08/rta , Dubai Media Office, 9 August 2026: 700 metres, four lanes, 6,000 vehicles per hour, together with the northern bridge of February. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "al-qudra-sheikh-zayed-bin-hamdan-bridge-4-2",
+    "op": "edge.set",
+    "src": "w1476787221@6",
+    "near": [
+      55.25682,
+      25.038878
+    ],
+    "set": {
+      "lanes": [
+        4,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "RTA opened two bridges of 700 metres on Al Qudra Road over Sheikh Zayed bin Hamdan Al Nahyan Street, four lanes each. The map has them without a lane count.",
+    "evidence": "https://mediaoffice.ae/en/news/2026/august/09-08/rta , Dubai Media Office, 9 August 2026: 700 metres, four lanes, 6,000 vehicles per hour, together with the northern bridge of February. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "al-qudra-sheikh-zayed-bin-hamdan-bridge-4-3",
+    "op": "edge.set",
+    "src": "w1476787222@4",
+    "near": [
+      55.260288,
+      25.035284
+    ],
+    "set": {
+      "lanes": [
+        4,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "RTA opened two bridges of 700 metres on Al Qudra Road over Sheikh Zayed bin Hamdan Al Nahyan Street, four lanes each. The map has them without a lane count.",
+    "evidence": "https://mediaoffice.ae/en/news/2026/august/09-08/rta , Dubai Media Office, 9 August 2026: 700 metres, four lanes, 6,000 vehicles per hour, together with the northern bridge of February. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "al-qudra-sheikh-zayed-bin-hamdan-bridge-4-4",
+    "op": "edge.set",
+    "src": "w1476787223@5",
+    "near": [
+      55.260156,
+      25.035173
+    ],
+    "set": {
+      "lanes": [
+        4,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "RTA opened two bridges of 700 metres on Al Qudra Road over Sheikh Zayed bin Hamdan Al Nahyan Street, four lanes each. The map has them without a lane count.",
+    "evidence": "https://mediaoffice.ae/en/news/2026/august/09-08/rta , Dubai Media Office, 9 August 2026: 700 metres, four lanes, 6,000 vehicles per hour, together with the northern bridge of February. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "oud-metha-asayel-to-wasl-club-2-1",
+    "op": "edge.set",
+    "src": "w1348438758@14",
+    "near": [
+      55.31257,
+      25.215053
+    ],
+    "set": {
+      "lanes": [
+        2,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "Bridge over Oud Maitha Road from Al Asayel Street to Al Wasl Club Street. The map has it without a lane count.",
+    "evidence": "https://mediaoffice.ae/en/news/2026/march/06-03/rta-opens-two-bridges-as-part-of-al-asayel-and-oud-maitha-streets-development-project , Dubai Media Office, 6 March 2026: first bridge, two lanes, about 2,400 vehicles per hour. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "oud-metha-asayel-to-wasl-club-2-2",
+    "op": "edge.set",
+    "src": "w1348438758@14",
+    "near": [
+      55.314121,
+      25.215235
+    ],
+    "set": {
+      "lanes": [
+        2,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "Bridge over Oud Maitha Road from Al Asayel Street to Al Wasl Club Street. The map has it without a lane count.",
+    "evidence": "https://mediaoffice.ae/en/news/2026/march/06-03/rta-opens-two-bridges-as-part-of-al-asayel-and-oud-maitha-streets-development-project , Dubai Media Office, 6 March 2026: first bridge, two lanes, about 2,400 vehicles per hour. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "oud-metha-wasl-club-to-al-khail-2-1",
+    "op": "edge.set",
+    "src": "w1348438760@11",
+    "near": [
+      55.322133,
+      25.213935
+    ],
+    "set": {
+      "lanes": [
+        2,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "Bridge from Al Wasl Club Street over Al Khail Road towards Business Bay Crossing. The map has it without a lane count.",
+    "evidence": "https://mediaoffice.ae/en/news/2026/march/06-03/rta-opens-two-bridges-as-part-of-al-asayel-and-oud-maitha-streets-development-project , Dubai Media Office, 6 March 2026: second bridge, two lanes. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "oud-metha-al-khail-to-asayel-3-1",
+    "op": "edge.set",
+    "src": "w1348438759@13",
+    "near": [
+      55.314047,
+      25.215366
+    ],
+    "set": {
+      "lanes": [
+        3,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "Bridge over Oud Maitha Road for traffic from Al Khail Road to Al Asayel Street through Al Wasl Club Street. The map has it without a lane count.",
+    "evidence": "https://mediaoffice.ae/en/news/2026/july/26-07/rta , Dubai Media Office, 26 July 2026: three lanes, 3,600 vehicles per hour. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "oud-metha-al-khail-to-asayel-3-2",
+    "op": "edge.set",
+    "src": "w1348438759@13",
+    "near": [
+      55.312398,
+      25.215125
+    ],
+    "set": {
+      "lanes": [
+        3,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "Bridge over Oud Maitha Road for traffic from Al Khail Road to Al Asayel Street through Al Wasl Club Street. The map has it without a lane count.",
+    "evidence": "https://mediaoffice.ae/en/news/2026/july/26-07/rta , Dubai Media Office, 26 July 2026: three lanes, 3,600 vehicles per hour. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "oud-metha-tunnel-1-1",
+    "op": "edge.set",
+    "src": "w1548319403@2",
+    "near": [
+      55.314999,
+      25.207334
+    ],
+    "set": {
+      "lanes": [
+        1,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "Tunnel from Dubai-Al Ain Road to the service road of Oud Metha Road. The map has it without a lane count.",
+    "evidence": "https://gulfnews.com/uae/transport/dubais-rta-opens-new-260-metre-tunnel-to-ease-traffic-on-dubai-al-ain-road-1.500635012 , Gulf News, 9 August 2026: 260 metres, one lane, 1,200 vehicles per hour. Read as a search result, the page itself could not be opened."
+  },
+  {
+    "id": "trade-centre-2nd-december-shared-4-1",
+    "op": "edge.set",
+    "src": "w1468447407@3",
+    "near": [
+      55.287301,
+      25.230638
+    ],
+    "set": {
+      "lanes": [
+        4,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "Our derivation. Three lanes from 2nd December Street and the single lane from Al Bada' make four before the fork, where two go to Sheikh Rashid Road and two to Al Majlis Street.",
+    "evidence": "https://mediaoffice.ae/en/news/2025/december/21-12/rta-opens-two-bridges , Dubai Media Office, 21 December 2025: two bridges of two lanes each ; https://mediaoffice.ae/en/news/2026/may/09-05/rta-opens-a-new-500-metre-bridge , Dubai Media Office, 9 May 2026: one lane from Al Bada'. Read as a search result, the page itself could not be opened.",
+    "confidence": "medium",
+    "note": "Check again when the map carries a lane count."
+  },
+  {
+    "id": "trade-centre-2nd-december-shared-4-2",
+    "op": "edge.set",
+    "src": "w1468447409@4",
+    "near": [
+      55.288643,
+      25.229667
+    ],
+    "set": {
+      "lanes": [
+        4,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "Our derivation. Three lanes from 2nd December Street and the single lane from Al Bada' make four before the fork, where two go to Sheikh Rashid Road and two to Al Majlis Street.",
+    "evidence": "https://mediaoffice.ae/en/news/2025/december/21-12/rta-opens-two-bridges , Dubai Media Office, 21 December 2025: two bridges of two lanes each ; https://mediaoffice.ae/en/news/2026/may/09-05/rta-opens-a-new-500-metre-bridge , Dubai Media Office, 9 May 2026: one lane from Al Bada'. Read as a search result, the page itself could not be opened.",
+    "confidence": "medium",
+    "note": "Check again when the map carries a lane count."
+  },
+  {
+    "id": "trade-centre-2nd-december-shared-3-1",
+    "op": "edge.set",
+    "src": "w1468447407@3",
+    "near": [
+      55.282829,
+      25.232629
+    ],
+    "set": {
+      "lanes": [
+        3,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "Our derivation. The slip road before the two bridges from 2nd December Street goes on from three mapped lanes.",
+    "evidence": "https://mediaoffice.ae/en/news/2025/december/21-12/rta-opens-two-bridges , Dubai Media Office, 21 December 2025: two bridges of two lanes each ; https://mediaoffice.ae/en/news/2026/may/09-05/rta-opens-a-new-500-metre-bridge , Dubai Media Office, 9 May 2026: one lane from Al Bada'. Read as a search result, the page itself could not be opened.",
+    "confidence": "medium",
+    "note": "Check again when the map carries a lane count."
+  },
+  {
+    "id": "trade-centre-2nd-december-shared-3-2",
+    "op": "edge.set",
+    "src": "w1468447407@3",
+    "near": [
+      55.285296,
+      25.231485
+    ],
+    "set": {
+      "lanes": [
+        3,
+        0
+      ]
+    },
+    "author": "map team",
+    "date": "2026-12-28",
+    "reason": "Our derivation. The slip road before the two bridges from 2nd December Street goes on from three mapped lanes.",
+    "evidence": "https://mediaoffice.ae/en/news/2025/december/21-12/rta-opens-two-bridges , Dubai Media Office, 21 December 2025: two bridges of two lanes each ; https://mediaoffice.ae/en/news/2026/may/09-05/rta-opens-a-new-500-metre-bridge , Dubai Media Office, 9 May 2026: one lane from Al Bada'. Read as a search result, the page itself could not be opened.",
+    "confidence": "medium",
+    "note": "Check again when the map carries a lane count."
+  }
+]

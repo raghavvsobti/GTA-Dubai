@@ -10,7 +10,7 @@
 - 24 pieces of road, mostly desert tracks, lie past the edge of the map. No route uses them.
 - Bridge and tunnel heights come from layer order. Only the bridges in `data/bridges.json` follow a published clearance.
 - Building heights without a map value are estimated. Roof shapes and facades are plausible, not real.
-- Recent road changes appear only after someone maps them in OpenStreetMap.
+- Recent road changes appear only after someone maps them in OpenStreetMap. The roads opened in 2025 and 2026 are checked one by one in `docs/NEW_ROADS.md`. The side bridges and loops at Al Qudra Road and Sheikh Zayed bin Hamdan Street (November 2026) are missing.
 - Signal timing is simulated.
 
 ## Graphics
