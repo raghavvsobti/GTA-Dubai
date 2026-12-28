@@ -1,3 +1,4 @@
+import { seat } from '../src/core/ground';
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, test } from 'vitest';
 import type { Lang } from '../src/game/api';
@@ -88,3 +89,5 @@ describe('Gangster mode', () => {
 describe('trips', () => { test('PINJUMP needs a pin, SURPRISE and UNSTUCK do not', () => { expect(C.run('PINJUMP').ok).toBe(false); pin = { x: 7, y: 8 }; expect(C.run('PINJUMP').ok).toBe(true); expect(C.run('SURPRISE').ok).toBe(true); expect(C.run('UNSTUCK').ok).toBe(true); expect(trips).toEqual([{ x: 7, y: 8 }, { x: 1, y: 2, name: 'Tower' }, 'road']); }); });
 
 test('every vehicle from a code drives away', async () => { const slow: string[] = []; for (const c of ['FASTLANE', 'BIGDUNE', 'TWOWHEELS', 'PEDALS', 'YELLOWCAB', 'BIGBUS', 'LONGHAUL'] as const) { C.run(c); await soon(); tickFor(3, go({ throttle: 1 })); if (d.car.vx < 1.5) slow.push(`${c} ${d.car.vx} gear ${d.car.gear} power ${d.car.power} park ${d.car.park}`); d.onward(); } expect(slow).toEqual([]); });
+
+test('a bike stands on open sand', () => { const line = [.7, .7, -.7, -.7].map(x => ({ x, z: 0 })), q = seat(5, 5, .3, line, x => x * .1); for (const v of [q.z, q.pitch, q.roll, ...q.lift]) expect(Number.isFinite(v)).toBe(true); expect(q.pitch).toBeGreaterThan(.05); });

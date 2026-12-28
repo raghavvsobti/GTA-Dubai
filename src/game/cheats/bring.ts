@@ -8,7 +8,7 @@ import { haul, lengthOf, likeOf, specOf } from '../gang/cars';
 import type { CodeId } from './store';
 
 export interface CoatHost {
-  /** loads a car of the garage for the player */ car(id: string, colour: string): Promise<void>; own(): Promise<void>; body(size: { len: number; wid: number; h: number } | null): void; bare(on: boolean): void; extra(l: Mover[] | null): void; cockpit(): boolean;
+  /** loads a car of the garage for the player */ car(id: string, colour: string): Promise<void>; own(): Promise<void>; body(size: { len: number; wid: number; h: number; tail?: number } | null): void; bare(on: boolean): void; extra(l: Mover[] | null): void; cockpit(): boolean;
 }
 /** Model and paint of what a code brings. */
 export const BRINGS = { FASTLANE: ['p911', '#d8a514'], BIGDUNE: ['patrol', '#e9e4d8'], TWOWHEELS: ['bike_sport', '#b3202a'], PEDALS: ['bike_pedal', '#1f6f8b'], YELLOWCAB: ['taxi_camry', '#e6c79a'], BIGBUS: ['bus_city', '#b8232f'], LONGHAUL: ['truck_container', '#dfe3e6'] } as const satisfies Partial<Record<CodeId, readonly [string, string]>>;
@@ -28,7 +28,7 @@ export class Bringer {
     const [id, colour] = BRINGS[code], n = ++this.run, k = index(id), two = bikeOf(id) ?? (id.startsWith('bike_') && SPECS[id] ? id : null), own = !!two || !!SPECS[id] && id !== 'taxi_camry', c = d.car, spec = own ? SPECS[two ?? id] : specOf(k);
     await this.h.car(own ? two ?? id : likeOf(k), colour); if (n !== this.run) return; const M = own ? null : MODELS[k], was = c.spec.length; this.on = true; c.spec = spec; d.car.damage = 0; d.burn.t = d.burn.blown = -1; c.power = 1; c.airborne = false; c.place(c.x, c.y, c.heading, c.z); d.locate();
     /* a longer one needs its room */ d.o.world.parked.keepClear(c.x, c.y, spec.length / 2 + 6); d.traffic.agents = d.traffic.agents.filter(a => a.id < 0 || Math.hypot(a.x - c.x, a.y - c.y) > (spec.length + was + a.len) / 2 + 1);
-    this.h.body(M && { len: lengthOf(k), wid: M.wid, h: M.h }); this.bare = !!M; this.m = M && { id: 1, kind: M.kind, model: k, u: .5, rgb: id === 'taxi_camry' ? undefined : colour, ind: 0, crashed: 0, odo: 0, rear: null, braking: false, siren: false, pitch: 0 } as unknown as Mover; this.rear = M && trailer(k, c); if (!M) { this.h.bare(false); this.h.extra(null); this.shown = false; }
+    this.h.body(M && { len: lengthOf(k), wid: M.wid, h: M.h, tail: trailer(k, c)?.len }); this.bare = !!M; this.m = M && { id: 1, kind: M.kind, model: k, u: .5, rgb: id === 'taxi_camry' ? undefined : colour, ind: 0, crashed: 0, odo: 0, rear: null, braking: false, siren: false, pitch: 0 } as unknown as Mover; this.rear = M && trailer(k, c); if (!M) { this.h.bare(false); this.h.extra(null); this.shown = false; }
   }
   /** Every picture. */
   frame(d: Drive, dt: number, foot: boolean) {

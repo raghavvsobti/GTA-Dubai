@@ -39,7 +39,7 @@ export class Flight {
   /** Metres over what is below. */ get over() { return Math.max(0, this.z - this.floor.z - this.s.hang); }
   /** Somebody else has moved it. */
   move(x: number, y: number, z: number, h: number) { this.x = x; this.y = y; this.z = z; this.h = h; this.vx = this.vy = this.vz = this.yaw = 0; this.ok = { x, y, z, h }; this.air.floor(x, y, z, this.floor); this.n = 0; }
-  private hurt(v: number) { if (v < 3.2 || this.hot > 0) return; this.hot = .4; this.knock = Math.max(this.knock, v); this.damage = Math.min(.95, this.damage + (v - 3) * .028); }
+  private hurt(v: number) { if (v < 3.2 || this.hot > 0) return; this.hot = .4; this.knock = Math.max(this.knock, v); this.damage = Math.min(.95, this.damage + (v - 3) * .019); }
   private free(x: number, y: number, z: number, h: number) { const c = Math.cos(h), s = Math.sin(h), z0 = z + .55, z1 = z + this.s.high; for (const [a, b] of this.s.feel) if (this.air.hits(x + a * c - b * s, y + a * s + b * c, z0, z1)) return false; return true; }
   /** crew: somebody sits in it. */
   step(dt: number, i: Stick, crew = true) {
