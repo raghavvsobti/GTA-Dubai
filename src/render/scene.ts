@@ -15,6 +15,7 @@ import { BIG_SHADOW, Sun } from './sun';
 import { dressMesh, dressSeed, dressU, wearU } from './dress';
 import { LampField } from './lamps';
 import { BoardStore } from './boards';
+import { cardOnly } from './cardOnly';
 
 export interface Tier { name: 'low' | 'medium' | 'high' | 'ultra'; radius: number; shadow: number; splat: number; detail: number; aniso: number; props: number; /** cars at the busiest hour, and people, in the 360 and 160 m around you */ traffic: number; people: number; mirrors: boolean; balcony: number; /** how far wall parts are seen, for the three kinds of reach in grammar.ts */ dress: [number, number, number]; msaa: boolean }
 export const TIERS: Record<Tier['name'], Tier> = {
@@ -155,7 +156,7 @@ export class Scene3 {
   private geo(g: Geo) {
     const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.BufferAttribute(g.pos, 3)); if (g.nor) b.setAttribute('normal', new THREE.BufferAttribute(g.nor, 3));
     for (const k in g.attrs) b.setAttribute(k, new THREE.BufferAttribute(g.attrs[k].data, g.attrs[k].size));
-    b.setIndex(new THREE.BufferAttribute(g.pos.length / 3 < 65536 ? Uint16Array.from(g.idx) : g.idx, 1)); b.boundingBox = new THREE.Box3(new THREE.Vector3(...g.box.slice(0, 3) as [number, number, number]), new THREE.Vector3(...g.box.slice(3) as [number, number, number])); b.boundingSphere = b.boundingBox.getBoundingSphere(new THREE.Sphere()); return b;
+    b.setIndex(new THREE.BufferAttribute(g.pos.length / 3 < 65536 ? Uint16Array.from(g.idx) : g.idx, 1)); b.boundingBox = new THREE.Box3(new THREE.Vector3(...g.box.slice(0, 3) as [number, number, number]), new THREE.Vector3(...g.box.slice(3) as [number, number, number])); b.boundingSphere = b.boundingBox.getBoundingSphere(new THREE.Sphere()); return cardOnly(b);
   }
   private upload(t: Tile, m: TileMeshes) {
     if (this.loaded.has(t.key)) return;
