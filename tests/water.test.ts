@@ -43,4 +43,8 @@ describe('a car in the water', () => {
     const p = shore('-10_-9', true), d = new Drive({ world: w, graph: g, car: 'camry', mode: 'explore', mission: null, route: null, dest: null, density: 'empty', seed: 3 }); d.car.gives = () => true; d.car.place(p.x, p.y, p.h); d.locate(); const got: string[] = []; for (let i = 0; i < 60 * 45 && !got.includes('back'); i++) { d.step(1 / 60, d.afloat.on ? REST : GAS, { wet: 0, night: false }); for (const e of d.events.splice(0)) got.push(e.t === 'water' ? e.what : e.t); }
     expect(got).toContain('gone'); expect(got).toContain('back'); expect(d.afloat.on).toBe(false); expect(d.car.power).toBe(1); expect(d.pos).toBeTruthy(); expect(waterAt(w.tiles, d.car.x, d.car.y) && !d.pos).toBe(false); d.step(.5, GAS, { wet: 0, night: false }); expect(d.afloat.on).toBe(false);
   });
+  test('in a tunnel under the sea the car stays dry, on every road of it', async () => {
+    const t = await loadWorld(['-19_-14', '-18_-14', '-19_-13', '-18_-13']); flood(t); let n = 0; for (const T of t.tiles.values()) for (const e of T.edges) { if (!(e.flags & EF.TUNNEL) || !(e.lf + e.lb)) continue; const dir = e.lf ? 1 : -1; for (let s = 3; s < e.len - 3; s += 15) for (let lane = 0; lane < (dir === 1 ? e.lf : e.lb); lane++) {
+      const m = t.at(e, dir, s, lane); if (!waterAt(t.tiles, m.x, m.y)) continue; n++; const c = new Vehicle(SPECS.corolla, t), a = new Afloat(t); c.place(m.x, m.y, m.h); c.z = m.z; for (let k = 0; k < 6; k++) a.step(DT, c, true); expect(a.stage, `${e.id} ${s} ${lane}`).toBe('dry'); } } expect(n).toBeGreaterThan(20);
+  }, 60000);
 });

@@ -57,6 +57,7 @@ export class Afloat {
   clear() { this.stage = 'dry'; this.t = this.deep = this.under = 0; }
   /** Is a corner or the middle of the car over water, with no road under it? The level is left in this.level. */
   private touches(c: Vehicle): boolean {
+    /* a road that carries the car keeps it dry, also in a tunnel under the sea */ const g = this.w.surface(c.x, c.y, c.z); if (g.edge && Math.abs(c.z - g.z) < 1.5) return false;
     let any = false; for (const [x, y] of [[c.x, c.y], ...c.corners()]) { const q = wetAt(this.w, x, y, this.q); if (q) { this.level = q.level; any = true; } } return any && this.level > -1e8;
   }
   /** After each step of the car, 120 a second. look = ask the map again. */
