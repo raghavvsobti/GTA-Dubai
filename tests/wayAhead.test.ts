@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { Navigator } from '../src/core/guidance';
 import type { Dir } from '../src/core/types';
@@ -27,8 +27,7 @@ describe('the arrows on the road', () => {
         const over = good ? Math.min(...good.map((ok, j) => ok ? Math.abs(j - lane) : 99)) : 0, room = 16 + CHANGE * over; /* behind the lane change the arrows lie in a lane that leads on */ if (good && over > 0 && over < 99 && len - s > room + 8) { let i = l.s.findIndex(v => v - N.progress > room); if (i < 0) i = l.s.length - 1; const j = Math.max(1, i), m = w.locate(l.x[i], l.y[i], l.z[i], Math.atan2(l.y[j] - l.y[j - 1], l.x[j] - l.x[j - 1]), e.id); if (m && m.edge === e && m.lane >= 0 && good[m.lane] === false) wrong.push(`${name} arc ${k} lane ${lane} ends in ${m.lane}`); }
       }
     }
-    writeFileSync(`test-results/way-${name.replace(/ /g, '-')}.txt`, JSON.stringify({ lines, points, off: off.length, gap: gap.length, bend: bend.length, wrong: wrong.length }) + '\n' + [...off.slice(0, 25), '--', ...gap.slice(0, 25), '--', ...bend.slice(0, 25), '--', ...wrong.slice(0, 15)].join('\n'));
-    expect(lines).toBeGreaterThan(60); expect(off.length / points).toBeLessThan(.004); expect(gap).toEqual([]); expect(bend).toEqual([]); expect(wrong).toEqual([]);
+    expect(lines).toBeGreaterThan(60); expect(off.length / points, off.slice(0, 9).join('; ')).toBeLessThan(.004); expect(gap).toEqual([]); expect(bend).toEqual([]); expect(wrong).toEqual([]);
   }, 200000);
 });
 const around = (x: number, y: number) => [-1, 0, 1].flatMap(i => [-1, 0, 1].map(j => `${Math.floor(x / 1000) + i}_${Math.floor(y / 1000) + j}`));

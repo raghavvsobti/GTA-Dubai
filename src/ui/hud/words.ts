@@ -2,6 +2,7 @@
 import type { Lang } from '../../game/api';
 
 const WORDS = {
+  mouse: ['The mouse looks around. Click again to free it.', 'الفأرة تنظر حولك. انقر مجدداً لتحريرها.', 'माउस से चारों ओर देखें। छोड़ने के लिए फिर क्लिक करें।'],
   offer: ['Steer by tilting', 'وجّه بإمالة الهاتف', 'फ़ोन झुकाकर स्टीयर करें'],
   nosensor: ['No motion sensor here. Steer with the wheel.', 'لا يوجد مستشعر حركة هنا. وجّه بعجلة القيادة.', 'यहाँ मोशन सेंसर नहीं है। व्हील से स्टीयर करें।'],
   denied: ['No access to motion. Steer with the wheel.', 'لا إذن لقراءة الحركة. وجّه بعجلة القيادة.', 'मोशन की अनुमति नहीं। व्हील से स्टीयर करें।'],

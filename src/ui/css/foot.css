@@ -22,3 +22,4 @@
 @media (orientation: portrait) {
   .foot .foot-map { width: min(11.5rem, 48vw); } .foot-mid { top: calc(var(--t) + 12.5rem); width: calc(100vw - 1.5rem); } .foot:not(.foot-touch) .foot-mid { top: calc(var(--t) + 3.5rem); } .dd .foot .foot-sight { inset: auto var(--rt) calc(var(--b) + 13.5rem) auto; width: min(17rem, 60vw); transform: none; } .dd .foot-swap .foot-sight { inset: auto auto calc(var(--b) + 13.5rem) var(--l); } .hud.foot .minimap { height: 6.5rem; } .foot-zone { width: 56%; height: 40%; }
 }
+.foot-door > span { white-space: nowrap; }

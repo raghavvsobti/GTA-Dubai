@@ -14,6 +14,13 @@
 - Every road beside water has a barrier.
 - Flower beds, kiosks and benches stand on the squares.
 
+**Controls**
+
+- Enter gets you out of the car and in again. At speed the car brakes first. F does the same.
+- Click into the street and the mouse looks around. Click again to free it, Esc pauses.
+- New places for keys: E horn, H headlights, V view, C look back, Q radio, Z and X indicators, J hazard lights. A key that you moved yourself stays.
+- Controller: Y out and in, RB handbrake, press the left stick for the horn and the right stick to look back, indicators on the cross.
+
 **Cars**
 
 - Finer bodies, headlights and number plates, for the traffic as well.
