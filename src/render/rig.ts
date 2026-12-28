@@ -10,6 +10,7 @@ import type { Vehicle } from '../core/vehicle';
 import type { Drive } from '../game/drive';
 import type { CarModel } from './models/assemble';
 import { displayPace, type ScreenDraw } from './models/textures';
+import { now as sandMarks } from './tracks';
 import type { Scene3 } from './scene';
 import { stageFit, type Box, type Free } from './stageFit';
 import { CHASE, liftFor } from './driveFit';
@@ -89,7 +90,7 @@ export class CarRig {
     for (let i = 0; i < 4; i++) { const f = i < 2 ? l : -l, b = i % 2 ? -t : t, z = c.wheels[i], d = c.airborne ? 0 : this.feet.at(c.x + ch * f - sh * b, c.y + sh * f + ch * b, z, FOOT, .45).z - z; q[i] += ((d > -.2 && d < .5 ? d : 0) - q[i]) * k; } return q;
   }
   /** Wheel heights lift the whole car onto slopes. On loose sand the car sits on the sand as it is drawn, every wheel on its own. */
-  ground(c: Vehicle) { const m = this.model; if (!m) return; const sand = c.onSand && (this.s.world.bed?.(c.x, c.y) ?? null) === null, u = sand ? null : this.drawnUnder(c), w = u ? c.wheels.map((z, i) => z + u[i]) : c.wheels; if (u) this.holder.position.y += (u[0] + u[1] + u[2] + u[3]) / 4; let p = Math.atan2((w[0] + w[1] - w[2] - w[3]) / 2, c.spec.wheelbase), r = Math.atan2((w[1] + w[3] - w[0] - w[2]) / 2, c.spec.track), lift: number[] | null = null;
+  ground(c: Vehicle) { const m = this.model; if (!m) return; if (!m.bike) sandMarks?.car(c); const sand = c.onSand && (this.s.world.bed?.(c.x, c.y) ?? null) === null, u = sand ? null : this.drawnUnder(c), w = u ? c.wheels.map((z, i) => z + u[i]) : c.wheels; if (u) this.holder.position.y += (u[0] + u[1] + u[2] + u[3]) / 4; let p = Math.atan2((w[0] + w[1] - w[2] - w[3]) / 2, c.spec.wheelbase), r = Math.atan2((w[1] + w[3] - w[0] - w[2]) / 2, c.spec.track), lift: number[] | null = null;
     if (sand && !c.airborne) { const q = seat(c.x, c.y, c.heading, m.wheels.map(o => o.position), (x, y) => this.s.world.terrain(x, y) - GROUND_DROP); p = q.pitch; r = -q.roll; lift = q.lift; this.holder.position.y = q.z; }
     if (m.bike) r = c.roll; /* it stands on one line, the lean is its own: game/ride.ts */ m.wheels.forEach((o, i) => { o.position.y = this.wheelY[i] + (lift?.[i] ?? 0); }); this.holder.rotation.order = 'YZX'; this.holder.rotation.z = p; this.holder.rotation.x = m.bike ? 0 : -r; m.body.rotation.z = clamp(c.pitch - p, -.1, .1); m.body.rotation.x = -clamp(c.roll - r, -.12, .12); this.aim(); }
   /** beam = share of the light on the road. Less than 1 has a soft edge, for a parked car in a picture. */

@@ -3,6 +3,7 @@ import { FACADE, FACADE_LIB } from './facade';
 import { env } from './env';
 import { dressU, PART_ATTR, PART_PLACE } from './dress';
 import { skyU } from './sky';
+import { BEACH, DESERT, SAND_LIB } from './sandMat';
 import { SHORE, WATER, WATER_LIB, WATER_LIGHT, waterU } from './water';
 import { colourless, SETS, bare, maps, parts, rooms, satellite, signs, touchTextures, type SetName } from './textures';
 
@@ -68,13 +69,6 @@ const HAJAR = 50;
 const RELIEF = /* glsl */`
 float ridge(float n){return 1.-abs(2.*n-1.);}
 vec3 relief(float h,vec3 n,vec3 a,vec3 b){vec3 r=cross(b,n),q=cross(n,a);float d=dot(a,r);vec3 t=(dFdx(h)*r+dFdy(h)*q)*sign(d)/max(abs(d),1e-7);return -t*min(1.,1.1/max(length(t),1e-4));}
-// Shamal dunes. The wind comes from the northwest, so sand moves towards (.77,.64) here and every crest lies across it: a long soft rise, a shorter slip face. One dune is 64 m, a low swell on it 14 m. x is the height, y the change of the colour
-vec2 dune(vec2 p,float fw){float a=wn(p,.008),b=wn(p,.028),s=fract(dot(p,vec2(.012,.010))+a*.45+b*.06),w=s<.66?s/.66:(1.-s)/.34,k=(.35+.65*smoothstep(.2,.7,wn(p+140.,.01)))*(1.-smoothstep(6.,22.,fw));w=w*w*(3.-2.*w);
- float h=w*6.2*k,c=(w-.5)*.13*k;
-#if QUALITY>1
- float v=fract(dot(p,vec2(.054,.044))+a*2.+b*.3),z=v<.62?v/.62:(1.-v)/.38;z=z*z*(3.-2.*z);h+=z*.5*(.2+.8*b)*(1.-smoothstep(1.2,4.5,fw));
-#endif
- return vec2(h,c);}
 // broken stones: tilt of the face, width of the joint, random number of the stone
 vec4 stones(vec2 p,vec2 f){vec2 P=500.*f;float d1=9.,d2=9.;p*=f;vec2 i=floor(p),g=p-i,id=i;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(x,y),c=mod(i+o,P),v=o+.08+.84*vec2(h21(c+3.),h21(c+71.))-g;float e=dot(v,v);if(e<d1){d2=d1;d1=e;id=c;}else d2=min(d2,e);}return vec4(vec2(h21(id+17.),h21(id+5.))-.5,sqrt(d2)-sqrt(d1),h21(id+41.));}
 // rock of the Hajar: gullies, tilted beds on steep faces, split blocks with dark varnish, and pale scree in the gullies and at the foot. rgb is the colour, a the height, T the tilt of the blocks
@@ -134,7 +128,7 @@ float ln(float d,float w){float a=fwidth(d);return (1.-smoothstep(w*.5-a*.5,w*.5
 bool bit(float f,float b){return mod(floor(f/b+.001),2.)>.5;}
 float box2(vec2 d,vec2 h,vec2 a){vec2 q=1.-smoothstep(h-a*.5,h+a*.5,abs(d));return q.x*q.y;}
 float gEye=0.;vec3 gEyeC=vec3(0.);
-` + RELIEF.slice(0, RELIEF.indexOf('// Shamal')) + `/* m: the even light where a motorway goes on */ float lampEnd(float k,float m){return k<.5?.30:k<1.5?m:k<2.5?0.:.68;}`,
+` + RELIEF.slice(0, RELIEF.indexOf('// broken stones')) + `/* m: the even light where a motorway goes on */ float lampEnd(float k,float m){return k<.5?.30:k<1.5?m:k<2.5?0.:.68;}`,
     color: /* glsl */`{
  float f=floor(vL.w+.5),lw=vL.z,tot=(vL.x+vL.y)*lw,x=vR.x+tot*.5,s=vR.y; vec2 p=vW.xz; at(p);
  float big=wn(p,.06),med=wn(p,.7),age=fract(vM.w*.37); float inLane=step(0.,x)*step(x,tot);
@@ -194,7 +188,8 @@ float gEye=0.;vec3 gEyeC=vec3(0.);
   float eg=vR.w-abs(vR.x),gs=mod(s+h21(vec2(vM.w,sign(vR.x)))*23.,23.)-11.5;if(eg<.36&&vH.x+vH.y>1.){float g=box2(vec2(gs,eg-.17),vec2(.34,.135),ab),bars=smoothstep(.0,1.,ln((fract(gs/.068)-.5)*.068,.034));as=mix(as,mix(vec3(.010),vec3(.095,.088,.08),mix(bars,.5,1.-fine_)),g);iron=max(iron,g*mix(bars,.5,1.-fine_));} gRough=mix(gRough,.46,iron);gMetal=mix(gMetal,.35,iron);}
 #endif
  float ed=vR.w-abs(vR.x),sn=wn(p,.9)*.6+wn(p,.12)*.8; float sandy=(1.-smoothstep(.0,.22+1.5*sn*sn,ed))*(bit(f,8.)?.38:.85)*run; sandy=max(sandy,uDust*smoothstep(.25,1.5,sn+.25*uDust)*.62);
- if(bit(f,4.)){sandy=1.;}
+ if(!bit(f,4.)){ if(bit(f,2048.))sandy*=smoothstep(2.,17.,s+2.*sn); if(bit(f,4096.))sandy*=smoothstep(2.,17.,vR.z-s+2.*sn); }
+ if(bit(f,4.)){ /* a track of sand ends in a ragged edge where it meets asphalt, and thin veils of sand lie on the street */ float off=99.; if(bit(f,2048.))off=s-max(vM.x,0.); if(bit(f,4096.))off=min(off,vR.z-s-max(vM.y,0.)); off+=(wn(p,.42)-.5)*5.+(wn(p,1.7)-.5)*2.+(t.n.w-.7)*1.5; sandy=max(smoothstep(-.6,2.4,off),.45*smoothstep(-5.,1.,off)*smoothstep(.35,.7,wn(p,.8)*.6+wn(p,3.1)*.4));}
  if(sandy>.01){TX u=${T('sand', 'p')};vec3 sc=u.c*(bit(f,4.)?vec3(.31,.235,.165)*(1.-.16*tr):vec3(.30,.235,.165));float k=sandy*(bit(f,4.)?1.:clamp(.35+1.3*(1.-t.n.w)+sandy*.6,0.,1.));as=mix(as,sc,k);gB=mix(gB,flatB(u.n.xy)*.6,k);gRough=mix(gRough,.95,k);}
  if(bit(f,128.)&&!bit(f,4.)) as*=1.+.12*run;
  gPaint=0.; vec3 pc=vec3(.66,.655,.62);
@@ -322,26 +317,30 @@ vec4 ribbon(float x,float y){float n=floor(x/64.);x-=n*64.+14.;if(mod(n,2.)>.5)x
   }, 'dress'); m.userData.uniforms = { ...dressU, uClass: { value: reach } }; return m; };
 
   /** key and base add the Sentinel-2 colour of that map tile. Without them the painted ground map is used alone.
-   *  Open land (aOpen) carries ripples and the light of long dunes (2 marks a mesh that has real dunes, it keeps the ripples only), lawns and the ground beside buildings and roads carry plain soil. In the tiles of the Hajar (uHajar) slopes turn to rock and flat ground to gravel. Heights are never changed, only the light. */
+   *  Open land (aOpen) carries the ripples and the dunes of sandMat.ts (2 marks a mesh that brings its own, it keeps plain sand), aDune the crest of a real dune, lawns and the ground beside buildings and roads carry plain soil. In the tiles of the Hajar (uHajar) slopes turn to rock and flat ground to gravel. Heights are never changed, only the light. */
   const ground = (map: THREE.Texture | null, key?: string, base = './world/') => {
     const m = patched({ map, color: 0xffffff, roughness: 1 }, {
       sets: ['sand', 'grass', 'concrete'],
-      vert: 'attribute float aOpen;varying float vOpen;varying vec3 vLoc;\n', vertMain: 'vLoc=position;vOpen=aOpen;', frag: 'varying vec3 vLoc;varying float vOpen;uniform sampler2D uSat,uLand;uniform float uSatOn,uHajar,uLandOn;' + SHORE + RELIEF + LITTER,
-      color: /* glsl */`{ vec2 p=vW.xz; at(p); vec3 M=diffuseColor.rgb; float gr=smoothstep(.015,.07,M.g-M.r*1.02),grey=(1.-smoothstep(.12,.32,(M.r-M.b)/max(M.r,.01)))*(1.-gr);
+      vert: 'attribute float aOpen;attribute vec3 aDune;varying float vOpen;varying vec3 vDune;varying vec3 vLoc;\n', vertMain: 'vLoc=position;vOpen=aOpen;vDune=aDune;', frag: 'varying vec3 vLoc;varying float vOpen;varying vec3 vDune;uniform sampler2D uSat,uLand;uniform float uSatOn,uHajar,uLandOn;' + SHORE + RELIEF + LITTER + SAND_LIB,
+      color: /* glsl */`{ vec2 p=vW.xz,G=p+vec2(uOrg.x,-uOrg.y); at(p); vec3 M=diffuseColor.rgb; float gr=smoothstep(.015,.07,M.g-M.r*1.02),grey=(1.-smoothstep(.12,.32,(M.r-M.b)/max(M.r,.01)))*(1.-gr);
  float city=smoothstep(.022,.045,M.b-M.r)*grey; M=mix(M,vec3(.40,.375,.335),city); /* paved plots between towers, painted cold in paintSplat() */
  vec3 S=M*mix(vec3(.62,.62,.70),vec3(.70,.625,.525),grey); if(uSatOn>.5){ vec2 u=vec2(vLoc.x,1000.+vLoc.z)/1000.; u=(u*127.+.5)/128.; vec3 q=texture2D(uSat,u).rgb; float ls=dot(q,vec3(.3,.59,.11)),lm=dot(S,vec3(.3,.59,.11)); gr=max(gr,smoothstep(-.012,.020,q.g-q.r)); S=mix(q,S*ls/max(lm,.01),mix(.20,.45,max(gr,grey))); }
 #if QUALITY>1
  /* Metres to the edge of a lawn (inside above 0) and to the next paving or wall (outside above 0), from turf.ts */ vec2 E=vec2(-4.,4.); if(uLandOn>.5){ E=texture2D(uLand,vec2(vLoc.x,-vLoc.z)/1000.).rg*7.96875-4.; float ew=max(length(gDx),length(gDy)); gr=smoothstep(-.02-ew*.5,.03+ew*.5,E.x+((wn(p,2.9)-.5)*.10+(rn(p,13.,1.)-.5)*.07)*(1.-smoothstep(.02,.12,ew)));
   /* bare soil between the lawns has no green of the blurred picture */ float hue_=(1.-gr)*smoothstep(-.02,.03,S.g-S.r*.86); S=mix(S,dot(S,vec3(.3,.59,.11))*vec3(1.24,.965,.70),hue_*.85); }
 #endif
- float lot=smoothstep(.72,.80,(M.r-M.b)/max(M.r,.01))*(1.-gr); if(lot>0.) S=mix(S,vec3(.47,.37,.25)*(.80+.34*wn(p,.16)),lot*.75); /* sand lot between houses, worn by cars */
- float open_=(1.-gr)*(1.-grey),fw=sqrt(length(gDx)*length(gDy)),gf=max(length(gDx),length(gDy)),Hs=0.,Hr=0.,wild=0.; /* heights of sand and rock. gf: the long side of the pixel on the ground, relief ends before it covers a crest */ vec2 Tl=vec2(0.);float warm=smoothstep(.36,.47,(S.r-S.b)/max(S.r,.01)); vec3 N=vWN,dX=dFdx(vW),dY=dFdy(vW);
+ /* how much of the ground is beach */ float bz=0.; vec2 sh=vec2(-64.,0.);
+#if QUALITY>1
+ if(uShoreOn>.5){ sh=SHORE_AT(p); float sf=smoothstep(.55,.95,sh.y); bz=(1.-gr)*min(sh.y*2.2,1.)*smoothstep(mix(16.,62.,sf),mix(7.,40.,sf),abs(sh.x)+9.*(wn(p,.05)-.5)); }
+#endif
+ float lot=smoothstep(.70,.80,(M.r-M.b)/max(M.r,.01)+.10*(wn(p,.31)-.5)+.07*(wn(p,1.3)-.5))*(1.-gr); if(lot>0.) S=mix(S,vec3(.47,.37,.25)*(.80+.34*wn(p,.16)),lot*.75); /* sand lot between houses, worn by cars */
+ float open_=(1.-gr)*(1.-grey),fw=sqrt(length(gDx)*length(gDy)),gf=max(length(gDx),length(gDy)),Hr=0.,wild=0.; /* height of the rock. gf: the long side of the pixel on the ground, relief ends before it covers a crest */ vec2 Tl=vec2(0.);float warm=smoothstep(.36,.47,(S.r-S.b)/max(S.r,.01)); vec3 N=vWN,dX=dFdx(vW),dY=dFdy(vW);
  if(uHajar>.5&&N.y>.9999){ N=normalize(cross(dX,dY)); N*=N.y<0.?-1.:1.; } /* pieces beside roads and water carry no slope of their own */
  float slope=length(N.xz)/max(N.y,.05),rock=uHajar*smoothstep(.10,.27,slope+.07*(wn(p,.05)-.5))*(1.-gr*.8),grav=uHajar*(1.-warm)*(1.-gr)*(1.-rock),rip=open_*(1.-rock)*(1.-grav)*smoothstep(.12,.62,vOpen+.24*(wn(p,.06)-.5)); rip=max(rip,lot*.3);
  TX a,slab; bool had=rip<=.99; if(!had)a=${T('sand', 'p')}; else { slab=${T('concrete', 'p')}; a=slab; a.c=mix(vec3(1.),a.c,1.5)*(.90+.20*wn(p,1.3)); if(rip>.01){ TX b=${T('sand', 'p')}; a=mx(a,b,rip); } }
  vec3 c=S*a.c; TX t=a;
- wild=(1.-gr)*(1.-rock)*(1.-grav)*smoothstep(.0,1.,vOpen)*step(vOpen,1.5)*mix(.3,1.,warm)*max(uHajar,smoothstep(15.,60.,vW.y));
- if(wild>.004){ vec2 d=dune(p,fw); Hs=d.x; c*=1.+d.y*wild; }
+ float sandy=0.,far_=smoothstep(27000.,30500.,uOrg.x+p.x); /* round Al Lahbab the sand lies right up to the roads */ wild=(1.-gr)*(1.-rock)*(1.-grav)*max(smoothstep(.0,mix(.8,.12,far_),vOpen)*mix(.3,1.,max(warm,far_))*max(uHajar,smoothstep(12.,34.,vW.y)),smoothstep(.12,.6,vDune.y))*step(vOpen,1.5);
+ if(wild>.004){${DESERT} }
  if(grav>.01){ float k=grav*(1.-grey),u=wn(p,.45),m=k*(1.-smoothstep(.06,.3,fw)); c*=mix(1.,.80+.40*u,k);
 #if QUALITY>1
  if(m>.01){ vec4 v=stones(p,vec2(5.2,4.4)); float o=smoothstep(.0,.2+fw*3.,v.z),z=smoothstep(.45,.75,v.w*.7+u*.4); c*=mix(1.,mix(1.,(.62+.7*v.w)*(.6+.4*o),z),m); Tl+=v.xy*.6*z*m; }
@@ -373,7 +372,7 @@ vec4 ribbon(float x,float y){float n=floor(x/64.);x-=n*64.+14.;if(mod(n,2.)>.5)x
  float big=wn(p,.018),mid=wn(p,.11); c*=(.86+.28*big)*(.90+.20*mid);
 #if QUALITY>1
  /* Bare soil near the eye: grains, small stones, a crust that breaks, sand that wheels have pressed along the kerb. */
- { float bare=(1.-gr)*(1.-rock)*(1.-gk*.85)*step(vOpen,1.5),n1=1.-smoothstep(.012,.05,gf),n2=1.-smoothstep(.05,.30,gf),n3=1.-smoothstep(.2,1.4,gf),flat_=1.-smoothstep(.55,.95,vOpen);
+ { float bare=(1.-gr)*(1.-rock)*(1.-gk*.85)*(1.-sandy)*(1.-bz)*step(vOpen,1.5),n1=1.-smoothstep(.012,.05,gf),n2=1.-smoothstep(.05,.30,gf),n3=1.-smoothstep(.2,1.4,gf),flat_=1.-smoothstep(.55,.95,vOpen);
   if(bare>.02&&n3>.01){ float cl=wn(p,.21)*.62+wn(p,.83)*.38,cr=wn(p,1.9)*.55+rn(p,4.7,1.)*.45,crust=smoothstep(.46,.60,cl+.22*(cr-.5))*flat_; c*=mix(1.,mix(1.07,.80,crust)*(.90+.20*cr),bare*n3*(.35+.65*flat_)); t.n.xy*=mix(1.,.45,crust*bare); /* pressed soil has no ripples */
    { /* cars and people cross an empty plot on the same lines: two ruts of a tyre and a trampled path, along slow curves */ vec2 e1=vec2(.6,0.);float a0=wn(p,.017),b0=wn(p+140.,.023);vec2 ga=vec2(wn(p+e1,.017)-a0,wn(p+e1.yx,.017)-a0)/.6,gb=vec2(wn(p+140.+e1,.023)-b0,wn(p+140.+e1.yx,.023)-b0)/.6;float da=(a0-.5)/max(length(ga),.004),db=(b0-.52)/max(length(gb),.005),rw=.13+.05*wn(p,.7),ru=(exp(-pow((abs(da)-.76)/rw,2.))+.6*exp(-pow((abs(da+2.6)-.76)/rw,2.)))*smoothstep(.35,.5,wn(p+30.,.031)),pa=exp(-pow(db/.34,4.)),tk=bare*flat_*n3;float tread=mix(1.,.72+.56*step(.5,fract((p.x*ga.y-p.y*ga.x)/max(length(ga),.001)*7.)),n2);c*=1.-.26*ru*tk*tread;c=mix(c,c*vec3(1.16,1.14,1.10),pa*tk);t.n.xy*=1.-.7*max(ru,pa)*bare;}
   if(uLandOn>.5&&E.y>-.2){ /* two ruts along the edge of the road, and pale sand blown against the kerb */ float w1=.30*(wn(p,.06)-.5)*3.+.12*(wn(p,.4)-.5),r1=E.y-1.25+w1,r2=E.y-2.75+w1,on=smoothstep(.42,.62,wn(p+70.,.022)*.7+wn(p,.13)*.3)*flat_,k=(exp(-r1*r1*26.)+exp(-r2*r2*26.))*on; c*=1.-.20*k*bare*n3; t.n.xy*=1.-.6*k*bare; float e=smoothstep(.75,.0,E.y+.5*(wn(p,.7)-.5)); c=mix(c,vec3(.40,.315,.215)*a.c,e*.55*bare*(1.-uWet)); c*=1.-.38*exp(-max(E.y,0.)*13.)*n3; }
@@ -381,11 +380,8 @@ vec4 ribbon(float x,float y){float n=floor(x/64.);x-=n*64.+14.;if(mod(n,2.)>.5)x
    if(n1>.01){ vec2 q; vec4 v=pebble(p+.37,14.,.20+.35*cl,gf,q)*bare*n1; c=mix(c*(1.-.35*v.y),c*mix(.62,1.45,fract(v.z*17.)),v.x); Tl+=q*.6*v.x; float gz=rn(p,83.,1.)+rn(p,61.,-1.)-1.; c*=1.+.42*gz*bare*n1; } } }
  if(gr>.01&&uLandOn>.5){ /* watered lawn: damp and darker in places, a trimmed dark edge, and a strip of concrete where it ends in sand */ float damp=smoothstep(.52,.80,wn(p,.35)*.6+wn(p,.09)*.4); c*=mix(1.,.74,damp*gr); c*=mix(1.,.70,(1.-smoothstep(.0,.22,E.x))*gr); }
  if(uLandOn>.5&&E.y>.30){ float w=max(gf,.004),st=smoothstep(-.135-w,-.135+w*.3,E.x)*(1.-smoothstep(-.02-w*.3,-.02+w,E.x))*min(1.,.115/w)*(1.-smoothstep(.12,.5,gf)); if(st>.003){ c=mix(c,vec3(.33,.305,.265)*(.80+.34*wn(p,1.7))*(.92+.16*rn(p,37.,1.)),st); t.n.xy*=1.-st; t.n.z=mix(t.n.z,.85,st); } }
- if(uShoreOn>.5){ vec2 s=SHORE_AT(p); float d=abs(s.x),up=vW.y-.6,sf=smoothstep(.55,.95,s.y); s.y=min(s.y*2.2,1.); /* the picture from space mixes sea into the beach */ c=mix(c,vec3(.53,.435,.305)*a.c*(.9+.2*mid),s.y*smoothstep(mix(16.,62.,sf),mix(7.,34.,sf),d)*.95);
-  if(s.y>.05&&up<.8){ float w=wn(p,.02),run=.02+.15*(.5-.5*sin(uTime*.92+w*21.)),e=up+.05*(wn(p,.9)-.5),m=s.y*smoothstep(.52,.26,up+.16*wn(p,.35)),film=sf*smoothstep(run+.012,run-.03,e); /* wet sand, and the thin sheet of the last wave with its rim of foam */
-   c*=mix(1.,.50,m); t.n.z=mix(mix(t.n.z,.30,m),.07,film); t.n.xy*=1.-.8*film; c=mix(c,vec3(.72,.74,.72),film*smoothstep(run-.055,run-.015,e)*smoothstep(.35,.6,wn(p,3.1)*.6+wn(p,7.)*.4)*.85); } }
-#endif
- use(t); gB=flatB(t.n.xy)*mix(1.,.45,grey)+N-vWN+(relief(Hs,N,dX,dY)*wild+relief(Hr,N,dX,dY)*rock)*(1.-smoothstep(3.,10.,gf))+vec3(Tl.x,0.,Tl.y); c=mix(c,vec3(.36,.275,.19)*a.c,uDust*.35*(1.-gr*.5)); diffuseColor.rgb=c*(1.-.40*uWet); gRough=mix(gRough,.5,uWet*.7); }`,
+${BEACH.replace('SANDTX', T('sand', 'p'))}#endif
+ use(t); gB=flatB(t.n.xy)*mix(1.,.45,grey*(1.-bz))+N-vWN+relief(Hr,N,dX,dY)*rock*(1.-smoothstep(3.,10.,gf))+vec3(Tl.x,0.,Tl.y); c=mix(c,vec3(.36,.275,.19)*a.c,uDust*.35*(1.-gr*.5)); diffuseColor.rgb=c*(1.-.40*uWet); gRough=mix(gRough,.5,uWet*.7); }`,
       emissive: 'totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.74,.44)*.05*uNight;',
     }, 'ground');
     m.name = 'ground'; m.userData.uniforms = { uSat: { value: null }, uSatOn: { value: 0 }, uHajar: { value: 0 }, uLand: { value: null }, uLandOn: { value: 0 }, ...shoreU }; if (key) attachSat(m, key, base); return m;
@@ -424,9 +420,11 @@ vec4 ribbon(float x,float y){float n=floor(x/64.);x-=n*64.+14.;if(mod(n,2.)>.5)x
     light: '{ vec3 v=normalize(vW-cameraPosition); float b=max(dot(v,uSunDir),0.); reflectedLight.directDiffuse+=reflectedLight.directDiffuse/max(diffuseColor.rgb,vec3(.02))*vec3(.150,.200,.022)*(.25+.75*vTip)*(.30+1.6*b*b*b)*min(1.6,.5/max(uSunDir.y,.12)); reflectedLight.directSpecular*=.35; }',
     emissive: 'totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.74,.44)*.05*uNight;',
   }, 'grass'); grass.userData.uniforms = { uEye: { value: new THREE.Vector3() } }; grass.name = 'grass';
+  /** Sand that the wind heaped round a desert shrub: mounds.ts. Its rim is thin air, so no line lies between it and the ground. */
+  const mound = patched({ roughness: 1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }, { sets: ['sand'], vert: 'varying vec3 vHeap;\n', vertMain: 'vHeap=position;vW=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;vWN=normalize(mat3(instanceMatrix)*normal);', frag: 'varying vec3 vHeap;uniform vec2 uOrg;' + SAND_LIB, color: `{ vec2 p=vW.xz,G=p+vec2(uOrg.x,-uOrg.y); at(p); TX t=${T('sand', 'p')}; use(t); float red=smoothstep(16000.,29500.,G.x+3000.*(gn(G/2600.)-.5)),e=1.-length(vHeap.xz),n1=1.-smoothstep(.022,.075,max(length(gDx),length(gDy))); vec2 r=ripple(p,vec2(6.552,4.588),(wn(p,.31)-.5)*7.+(wn(p,1.3)-.5)*2.6); diffuseColor.rgb=mix(vec3(.56,.415,.262),vec3(.570,.302,.146),red)*mix(vec3(1.),t.c,.7)*(1.-.40*uWet)*(1.+r.x*.06*n1)*mix(.62,1.,smoothstep(.0,.42,length(vHeap.xz))); diffuseColor.a=smoothstep(.0,.42,e+.22*(wn(p,1.9)-.5))*(1.-smoothstep(70.,95.,length(vViewPosition))); gB=flatB(t.n.xy)*.4-vec3(WIND.x,0.,WIND.y)*r.y*.16*n1; gRough=.96; }` }, 'mound'); mound.name = 'mound'; mound.userData.uniforms = { uOrg: waterU.uOrg };
   /** Loose stones on bare ground, instances of one shape: rubble.ts. */
   const stone = patched({ roughness: .92 }, { sets: ['concrete'], vertMain: 'vW=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;vWN=normalize(mat3(instanceMatrix)*normal);', color: `{ vec2 p=vW.xz+vW.y*vec2(.6,.8); at(p*2.); TX t=${T('concrete', 'p*2.')}; use(t); diffuseColor.rgb*=t.c*(.8+.4*wn(p,9.))*(1.-.35*uWet); gB=flatB(t.n.xy)*.5; gRough=mix(gRough,.5,uWet); }`, emissive: 'totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.74,.44)*.05*uNight;' }, 'stone'); stone.name = 'stone';
-  return { road, walk, wall, water, building, balcony, dress: [0, 1, 2].map(dress), ground, far, decal, grass, stone };
+  return { road, walk, wall, water, building, balcony, dress: [0, 1, 2].map(dress), ground, far, decal, grass, stone, mound };
 }
 export type Materials = ReturnType<typeof makeMaterials>;
 

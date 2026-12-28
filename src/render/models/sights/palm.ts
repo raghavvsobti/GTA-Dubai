@@ -1,7 +1,7 @@
 /** Palm Jumeirah, Dubai Marina, JBR, Bluewaters, The World: facade kinds 60 to 69 and the moving parts (parachutes and the jump plane, zip line riders, boats). Models: pipeline/blender/sights_palm.py. */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import type { SightGroup } from '../landmarks';
+import { landmarkMaterial, type SightGroup } from '../landmarks';
 
 const glsl = /* glsl */`
 else if ( kind == 60 ) { // villa: two floors of arched windows in a plaster wall
@@ -71,4 +71,4 @@ function riders(root: THREE.Object3D) {
   const Z = (u: number) => 171.5 - 154.5 * u - 33 * u * (1 - u);
   return (t: number) => { for (let i = 0; i < N; i++) { const u = Math.min(1, ((t / 60 + (i >> 1) * 0.5 + (i & 1) * 0.012) % 1) / 0.72), d = (Z(u + 0.01) - Z(u - 0.01)) / 18.8; M.makeRotationZ(Math.atan(d)); M.setPosition(-469 + 938 * u, Z(u) - 1.08, i & 1 ? 1.1 : -1.1); mesh.setMatrixAt(i, M); } mesh.instanceMatrix.needsUpdate = true; };
 }
-export default { glsl, extra(id, root) { if (id === 'skydive_dubai') return jumps(root); if (id === 'xline') return riders(root); } } satisfies SightGroup;
+export default { glsl, extra(id, root) { if (id === 'skydive_dubai') return jumps(root); if (id === 'xline') return riders(root); if (id === 'the_beach') { /* umbrellas and loungers, places estimated */ const near = new THREE.Group(), lod = new THREE.LOD(); lod.addLevel(near, 0); lod.addLevel(new THREE.Object3D(), 700); root.add(lod); void Promise.all([import('./coast'), import('./jbr_seats.json')]).then(([c, j]) => c.seats(near, id, j.default, landmarkMaterial('palm'))).catch(e => console.warn('[sights] palm', id, e)); } } } satisfies SightGroup;

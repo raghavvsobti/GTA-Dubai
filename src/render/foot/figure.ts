@@ -1,3 +1,4 @@
+import { now as sandMarks } from '../tracks';
 import * as THREE from 'three';
 import type { Figure } from '../cast';
 import { readClips } from '../outings/clips';
@@ -41,7 +42,7 @@ export class FootFigure {
   /** metres of a whole double step at the speed of now */ get way() { return this.b.way; }
   /** One picture. fresh = the person was put here. */
   update(m: Mover, dt: number, fresh = false) {
-    this.now = m; if (fresh || !(Math.abs(this.y - m.z) < 1.2) || Math.hypot(m.x - this.place0.x, m.y - this.place0.y) > 1.5) { this.y = m.z; this.hip = this.acc = this.lean = this.pitch = this.sunk = this.first = 0; this.v = m.v; for (const s of SIDES) Object.assign(this.feet[s], foot()); }
+    this.now = m; sandMarks?.foot(m.x, m.y, m.h, m.v); if (fresh || !(Math.abs(this.y - m.z) < 1.2) || Math.hypot(m.x - this.place0.x, m.y - this.place0.y) > 1.5) { this.y = m.z; this.hip = this.acc = this.lean = this.pitch = this.sunk = this.first = 0; this.v = m.v; for (const s of SIDES) Object.assign(this.feet[s], foot()); }
     this.place0.x = m.x; this.place0.y = m.y;
     // The body rides softly over a kerb, the feet find the step themselves.
     this.y += (m.z - this.y) * (1 - Math.exp(-dt * (7 + m.v * 2.2))); const v0 = this.v; this.v += (m.v - this.v) * (1 - Math.exp(-dt * 16)); if (dt > 0) this.acc += ((this.v - v0) / dt - this.acc) * (1 - Math.exp(-dt * 9)); this.spin += (m.turn - this.spin) * (1 - Math.exp(-dt * 12));

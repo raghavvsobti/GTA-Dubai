@@ -7,7 +7,7 @@ import { EF, type Building, type Edge, type Tile } from '../core/types';
 import { opened } from '../core/passages';
 import { walled } from '../core/roadside';
 import { BACK, edging, highAt, kmOf, stretch } from '../core/szr';
-import { rails, walks } from '../core/shore';
+import { rails, shoreLines, Shore, walks } from '../core/shore';
 import { scan } from '../core/scan';
 import { grown, halfAt } from '../core/tapers';
 /** Dry ground with low shrubs and no trees, as a picture shows it: photo, x, y, metres. */ const DRY: readonly [number, number, number, number][] = [[1637366425, -16636, -19763, 150]];
@@ -115,7 +115,7 @@ export function layoutStreet(t: Tile, green: Green | null, detail = 1, /** what 
   parkCars();
   const bare = plots({ t, rnd: random('plots' + t.key), bits: (x, y) => m.get(x, y) || (dry(x, y) || open(x, y) ? M.USED : 0), house: (x, y) => !!(m.get(x, y) & M.HOUSE), road: (x, y) => !!(m.get(x, y) & (M.ROAD | M.WALK)), kind: ground, lush, low: (x, y) => ter(x, y) - .12, place, by,
     park(x, y, h) { if (cars.length >= MAX_CARS || !slot(x, y, h, 5.4, 2.3, 0)) return false; take(x, y, h, 5.4, 2.4, 0); put(x, y, h, 5.3, null); return true; }, shrub: (x, y, h, k) => low(Item.SHRUB, x, y, h, k, 1, 1) });
-  mapped(); furnish(); plant(); if (detail) bare.shrubs(); roofs(); awnings();
+  mapped(); furnish(); plant(); desert(); if (detail) bare.shrubs(); roofs(); awnings();
   // Near a road first, so a very green tile loses plants in the middle of a park and not on the street.
   if (items.length > MAX_ITEMS) items.length = MAX_ITEMS; const open_ = bare.done(); /* The walk along a quay belongs to the people on it. What stood in the way goes, and nothing else moves. */ const quay = walks(t); if (quay.length) {
     const own = new Uint8Array(1e6), on = (x: number, y: number) => x >= 0 && y >= 0 && x < 1000 && y < 1000 && own[Math.floor(y) * 1000 + Math.floor(x)] === 1, off = (l: number[][], r: number) => { let n = 0; for (const q of l) if (!on(q[0], q[1]) && !(r && [[r, 0], [-r, 0], [0, r], [0, -r]].some(([a, b]) => on(q[0] + a, q[1] + b)))) l[n++] = q; l.length = n; };
@@ -127,6 +127,9 @@ export function layoutStreet(t: Tile, green: Green | null, detail = 1, /** what 
   // Lamps and benches on the landward side of the walk, the benches look at the water
   for (const { p } of quay) for (let i = 3; i < p.length - 1; i += 5) { const [x, y, nx, ny, w] = p[i]; if (w < 2.8) continue; const seat = i % 10 === 8, o = seat ? w - .8 : w - .3, X = x + nx * o, Y = y + ny * o, h = Math.atan2(nx, -ny); if (X > 2 && Y > 2 && X < 998 && Y < 998 && m.free(X, Y, .7, M.ROAD | M.HOUSE | M.WATER) && !kept(X, Y, 4)) items.push([X, Y, lay(X, Y) + .05, h, 1, seat ? Item.BENCH : Item.PARK_LAMP, 0]); }
   const rail = rails(t);
+  /* no broken stones and no weeds on the sand of a beach or a dune */ if (ends) { const wipe = (x: number, y: number, r: number) => { for (let j = Math.max(0, Math.floor(y - r)); j <= Math.min(LAWN - 1, y + r); j++) for (let i = Math.max(0, Math.floor(x - r)); i <= Math.min(LAWN - 1, x + r); i++) if (lawn[j * LAWN + i] === 3 && (i - x) ** 2 + (j - y) ** 2 < r * r) lawn[j * LAWN + i] = 0; };
+    for (const l of shoreLines(t, 128).lines) if (l.kind) { const r = l.kind === Shore.BEACH ? 55 : 14, n = Math.max(1, Math.ceil(Math.hypot(l.x1 - l.x0, l.y1 - l.y0) / 12)); for (let k = 0; k <= n; k++) wipe(l.x0 + (l.x1 - l.x0) * k / n, l.y0 + (l.y1 - l.y0) * k / n, r); }
+    if (t.fine) for (let y = 0; y < LAWN; y += 5) for (let x = 0; x < LAWN; x += 5) if (duneAt(ox + x, oy + y) > .1) wipe(x, y, 5); }
   return { ...(rail.length ? { rail } : {}), cars: sortRows([...cars, ...garageCars(t)], CAR), bays: sortRows(bays, BAY), items: sortRows([...items, ...roofed], ITEM), green: green ? 'measured' : 'land use', lawn, ...(ends ? { land: ends } : {}), plots: open_ };
 
   /** Outlines of BED and ISLAND in metres of the tile. */
@@ -288,6 +291,21 @@ export function layoutStreet(t: Tile, green: Green | null, detail = 1, /** what 
       const share = park ? .17 : k === G.FARM ? .55 : desert ? .3 : home ? .42 : .34, small = share + (park ? .1 : .4);
       if (u < g * share) tree(desert ? v < .85 ? Item.GHAF : Item.DATE_PALM : k === G.FARM ? v < .85 ? Item.DATE_PALM : Item.NEEM : v < .4 ? Item.DATE_PALM : v < .5 ? Item.WASHINGTONIA : v < .86 ? Item.NEEM : Item.GHAF, x, y, .72 + rnd() * .5, .9);
       else if (u < g * small) low(home && v < .5 ? Item.BOUGAINVILLEA : duneAt(t.ox + x, t.oy + y) > 0 ? Item.SCRUB /* on a dune grows nothing that flowers */ : Item.SHRUB, x, y, rnd() * 6.28, .7 + rnd() * .6, 1.1, 1.1);
+    }
+  }
+
+  /**
+   * Open desert that the satellite sees as bare: its pictures have 10 m, so a bush is not in them. ESTIMATED: low shrubs in loose groups with straw between them, and now and then a ghaf tree, thicker in the hollows.
+   * A stream of its own, so nothing else moves. Only in tiles with few houses, 12 m above the sea and higher, and away from roads.
+   */
+  function desert() {
+    if (t.buildings.length > 40 || terrainAt(t, 500, 500) < 12) return; const rnd = random('desert' + t.key), cell = 25, side = 1000 / cell, soft = (i: number, j: number) => { const h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263), q = Math.imul(h ^ h >>> 13, 1274126177); return ((q ^ q >>> 16) >>> 0) / 4294967296; };
+    for (let j = 0; j < side; j++) for (let i = 0; i < side; i++) {
+      // Groups of some 100 m: the mean of four numbers on a wide grid of the map.
+      const X = ox / cell + i, Y = oy / cell + j, u = X / 4, v = Y / 4, a = Math.floor(u), b = Math.floor(v), f = u - a, g = v - b, thick = (soft(a, b) * (1 - f) + soft(a + 1, b) * f) * (1 - g) + (soft(a, b + 1) * (1 - f) + soft(a + 1, b + 1) * f) * g, share = Math.max(0, thick - .30) * 2.2, one = rnd(), px = rnd(), py = rnd(), size = rnd(), kind = rnd();
+      if (one > share) continue; const x = (i + px) * cell, y = (j + py) * cell, k = ground(x, y); if (k && k !== G.SAND && k !== G.SCRUB || lush(x, y) >= .07) continue; const h = duneAt(ox + x, oy + y); if (h > 1.2) continue;
+      if (kind < .05 && h <= 0) { tree(Item.GHAF, x, y, .8 + size * .5, 1.4); continue; }
+      low(Item.SCRUB, x, y, size * 6.28, .75 + size * .85, 1.2, 1.2); for (let n = Math.floor(kind * 3.4); n > 0; n--) { const q = rnd() * 6.28, d = 1.6 + rnd() * 5; low(rnd() < .55 ? Item.DRY_GRASS : Item.SCRUB, x + Math.cos(q) * d, y + Math.sin(q) * d, q, .55 + rnd() * .6, .7, .7); }
     }
   }
 

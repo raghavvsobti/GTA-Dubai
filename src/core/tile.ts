@@ -1,4 +1,5 @@
 import { replaced } from './garage';
+import { roundBays } from './bays';
 import type { Steps } from './steps';
 import { fineGround } from './dunes';
 import { BESIDE } from './beside';
@@ -63,7 +64,7 @@ export function decodeTile(j: any, size = 1000): Tile {
   let skip: Uint8Array | null = null;
   if (j.sk) { skip = new Uint8Array((hn - 1) * (hn - 1)); let i = 0; for (const d of j.sk) { i += d; skip[i] = 1; } }
   const gone = new Set<number>(), edges: Edge[] = j.e.map((e: any[]) => decodeEdge(e, ox, oy, key)).filter((e: Edge) => !replaced(e) || !gone.add(e.id));
-  return knownTowers(lowGuesses(knownLooks<Tile>({
+  const t = knownTowers(lowGuesses(knownLooks<Tile>({
     key, tx, ty, ox, oy, hn, hm, h, fine: size === 1000 ? fineGround(tx, ty, hn, hm, h) : null,
     edges,
     buildings: j.b.map((b: any[]) => {
@@ -84,6 +85,7 @@ export function decodeTile(j: any, size = 1000): Tile {
     stops: j.st.filter((s: any[]) => !gone.has(s[0])).map((s: any[]) => ({ edge: s[0], s: s[1], kind: s[2], dir: stopDir(s, edges) })), crossings: j.cx.filter((s: any[]) => !gone.has(s[0])).map((s: any[]) => ({ edge: s[0], s: s[1], kind: s[2] })),
     rails: j.rl.map((r: any[]) => ({ k: r[0], line: undelta(r[1], 10) })),
   }, size)), size);
+  return size === 1000 ? roundBays(t) : t;
 }
 
 export async function gunzip(buf: ArrayBuffer | Uint8Array): Promise<ArrayBuffer> {
