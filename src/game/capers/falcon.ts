@@ -15,7 +15,7 @@ export const FLIGHT = [[31690, -21930], [31740, -22060], [31850, -22160], [32010
 export const CAMP = { x: 32480, y: -22960 };
 
 /** Larger than a real one: you have to see her over fifty metres of sand. */
-const BIG = 2.4;
+const BIG = 4.6;
 
 export const FALCON: Def = {
   id: 'falcon', name: ['The Falcon', 'الصقر', 'बाज़'], hook: ['She has a tracker, a passport and no manners.', 'لها جهاز تتبع وجواز سفر وليس لها أدب.', 'उसके पास ट्रैकर है, पासपोर्ट है, तमीज़ नहीं।'], rule: ['Keep the falcon in sight over the dunes.', 'أبق الصقر أمام عينيك فوق الكثبان.', 'टीलों पर बाज़ को नज़र में रखें।'],
@@ -26,13 +26,13 @@ export const FALCON: Def = {
     r.say('hamad', L.a1); r.say('hamad', L.a2); r.task = L.follow; r.goal = { x: p0.x, y: p0.y, r: 0, name: L.sig, way: false, post: false }; let s = 0, v = 0, low = 1, sum = 0, n = 0, said = 0, calm = 16;
     // She flies ahead, waits in circles when nobody comes, and dips behind the crests.
     while (s < T.len) {
-      const me = T.near(c, Math.max(0, s - 50)), ahead = s - me, want = ahead > 66 ? 0 : ahead > 44 ? 8 : 15.5; v += (want - v) * Math.min(1, r.dt * 1.4); s += v * r.dt; const q = T.at(s), wait = lim(1 - v / 5), a = r.t * 1.5, X = q.x + Math.cos(a) * 7 * wait, Y = q.y + Math.sin(a) * 7 * wait;
+      const me = T.near(c, Math.max(0, s - 38)), ahead = s - me, want = ahead > 54 ? 0 : ahead > 34 ? 8 : 15.5; v += (want - v) * Math.min(1, r.dt * 1.4); s += v * r.dt; const q = T.at(s), wait = lim(1 - v / 5), a = r.t * 1.5, X = q.x + Math.cos(a) * 7 * wait, Y = q.y + Math.sin(a) * 7 * wait;
       bird.h = wait > .5 ? a + Math.PI / 2 : q.h; bird.x += (X - bird.x) * Math.min(1, r.dt * 4); bird.y += (Y - bird.y) * Math.min(1, r.dt * 4); const g = z(bird.x, bird.y) + 4.6 + Math.sin(r.t * .7) * 1.2; bird.z! += (g - bird.z!) * Math.min(1, r.dt * 2.2); bird.roll = wait > .5 ? -.5 : 0; bird.n.fly = 1;
       const see = sees(r, bird, bird.z!, 130, 1.0); bar.v = lim(bar.v + (see ? .16 : -.052) * r.dt); if (r.goal) { r.goal.x = bird.x; r.goal.y = bird.y; } low = Math.min(low, bar.v); sum += bar.v * r.dt; n += r.dt; calm -= r.dt; if (bar.v < .45 && calm < 0) { calm = 14; r.say('hamad', L.low[said++ % 3]); } if (bar.v <= 0) { yield* r.lose('hamad', L.bad); return; } yield;
     }
     // The signal stands still: she has landed on the roof.
     r.goal = null; bird.n.fly = 1; for (let t = 0; t < 1; t += r.dt / 1.6) { bird.s = BIG + (1.25 - BIG) * t; bird.x += (c.x - bird.x) * t; bird.y += (c.y - bird.y) * t; bird.z! += (c.z + c.spec.length * .37 - bird.z!) * t; bird.h = c.heading; yield; } const seat = { a: -.35, l: 0, u: 1.93 }; bird.ride = seat; bird.n.fly = 0; bird.roll = 0; r.sound('screech'); r.say('hamad', L.t1); r.say('hamad', L.t2); r.task = L.calm; const P = new Pull(); let gone = 0, flew = 0;
-    const stop = r.every(dt => { P.step(dt, c); const wild = hyp(P.along, P.across) > 5.5 || c.airborne || c.speed > 15; if (bird.ride && wild && (gone += dt) > .35) { bird.ride = undefined; bird.n.fly = 1; flew++; gone = 0; r.shout('hamad', L.off); r.sound('screech'); } else if (bird.ride && !wild) gone = Math.max(0, gone - dt); if (!bird.ride) { bird.x += (c.x - bird.x) * dt * 1.5; bird.y += (c.y - bird.y) * dt * 1.5; bird.z! += (c.z + 5 - bird.z!) * dt * 2; bird.h = c.heading; bar.v = lim(bar.v - dt * .04, .05); if (c.speed < 6 && (gone += dt) > 1.2) { gone = 0; bird.ride = seat; bird.n.fly = 0; } } });
+    const stop = r.every(dt => { P.step(dt, c); const wild = hyp(P.along, P.across) > 5.5 || c.airborne || c.speed > 15; if (bird.ride && wild && (gone += dt) > .35) { bird.ride = undefined; bird.n.fly = 1; flew++; gone = 0; r.shout('hamad', L.off); r.sound('screech'); } else if (bird.ride && !wild) gone = Math.max(0, gone - dt); if (!bird.ride) { bird.x += (c.x - bird.x) * dt * 1.5; bird.y += (c.y - bird.y) * dt * 1.5; bird.z! += (c.z + 5 - bird.z!) * dt * 2; bird.h = c.heading; bar.v = lim(bar.v - dt * .04, .05); low = Math.min(low, bar.v); if (c.speed < 6 && (gone += dt) > 1.2) { gone = 0; bird.ride = seat; bird.n.fly = 0; } } });
     yield* r.goTo({ x: camp.x - 14, y: camp.y + 6 }, L.camp, { r: 12, way: false }); stop(); hamad.clip = 'talk'; hamad.h = Math.atan2(c.y - hamad.y, c.x - hamad.x); if (!bird.ride) { bird.ride = seat; bird.n.fly = 0; }
     const a = sum / n - flew * .07, s3 = medal(a, .72, .5); yield* r.win(s3, low >= .5, 'hamad', s3 === 3 ? L.e3 : s3 === 2 ? L.e2 : L.e1, { view: { x: c.x, y: c.y, z: c.z + 1.7, h: c.heading, az: Math.PI - .6, el: .03, dist: 6.4, turn: .06 } });
   },
