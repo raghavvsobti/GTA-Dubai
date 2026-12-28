@@ -207,9 +207,10 @@ export class Walkers {
   /** Round what stands on the ground, never through it. */
   private clear(q: Ped, l: readonly Disc[]) { for (const d of l) { const u = q.x - d.x, w = q.y - d.y, k = hyp(u, w) || 1e-6, m = d.r + BODY; if (k < m) { q.x += u / k * (m - k); q.y += w / k * (m - k); } } }
   private onStrip(e: Edge, sd: number, q: Ped) { const k = this.w.project(e, q.x, q.y), a = Math.abs(k.lat) - halfAt(e, k.s, k.lat), b = this.span(e, sd, Math.round(k.s / STEP)); return k.over < .3 && k.lat * sd > 0 && !!b && a > b.a - .1 && a < b.b + .1; }
+  private onRoad(q: Ped, id: number) { const e = this.w.edges.get(id); if (!e) return false; const k = this.w.project(e, q.x, q.y); return k.over < .3 && Math.abs(k.lat) < halfAt(e, k.s, k.lat) - .1; }
   /** Beside the one who leads, or behind where it is narrow. */
   private follow(q: Ped, o: Ped, dt: number) {
-    const e = o.e, sd = this.sideOf(o), r = o.dir * sd; q.e = e; q.dir = o.dir; q.cross = o.cross; q.waitT = o.waitT; q.to = o.to; let s = o.s, lat = o.lat;
+    const e = o.e, sd = this.sideOf(o), r = o.dir * sd; q.e = e; q.dir = o.dir; /* the first one is across, this one still walks on the road: cars wait for both */ const late = !o.cross && q.cross && q.waitT < 0 && this.onRoad(q, q.cross.edge); if (!late) { q.cross = o.cross; q.waitT = o.waitT; } q.to = o.to; let s = o.s, lat = o.lat;
     if (o.cross) s = clamp(o.s + PAIR * (q.slot % 2 ? 1 : -1) * Math.ceil(q.slot / 2), 0, e.len); else {
       const f = this.off(o), i = Math.round(o.s / STEP), sp = this.span(e, sd, i); let t = f - r * PAIR * q.slot; const beside = o.file <= 0 && sp && t > sp.a - .02 && t < sp.b + .02; if (!beside) { s = clamp(o.s - o.dir * .85 * q.slot, 0, e.len); t = f; } let b = this.span(e, sd, Math.round(s / STEP)); if (!b) { b = sp; s = o.s; t = f; } if (b) t = clamp(t, b.a, b.b); lat = sd * (halfAt(e, s, sd) + t);
     }

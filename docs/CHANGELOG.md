@@ -12,6 +12,7 @@
 **Driving**
 
 - Steering with the arrow keys is new. A press of 0.6 s moves the car over by one lane at 50, 100 and 140 km/h alike. It turns in softly, never asks for more than the tyres hold, and settles parallel to the lane when you let go.
+- Cars wait until the last person of a group has left the road, not only the first.
 - Sharp corners in underpasses no longer push the car into the wall.
 - A car with a damaged engine drives off with the wheel fully turned. Before, a small car hummed and stayed.
 - No car appears close behind another one where a ramp runs onto a road.
