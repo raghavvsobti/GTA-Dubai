@@ -23,6 +23,7 @@
 - The arrows at an exit begin where the wedge is wide enough.
 - The low wall beside Sheikh Zayed Road ends where a ramp joins.
 - A car that turns back at a dead end drives a half circle.
+- On fast roads Explore starts in a middle lane, not in one that ends at a barrier.
 - Tyres and legs stay on top of the road, of kerbs, of islands and where two roads cross.
 - People do not walk round a corner across a road any more. They take the crossing or turn back.
 - Phone and tablet screens rebuilt: only touch controls and touch words on a phone, only keys on a computer. The road stays free, the rest sits behind three dots.
