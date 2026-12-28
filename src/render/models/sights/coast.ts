@@ -38,7 +38,7 @@ else if ( kind == 70 || kind == 71 ) { // sandstone blocks; 70 adds arched windo
 } else if ( kind == 77 && fRough > 0.97 ) { // beach sand of the model. Where the ground draws the shore itself (medium and up, sandMat.ts) it is left out, or two beaches lie on each other
   if ( uShoreOn > 0.5 ) discard;
   vec2 p = vWall.xy; float f = max( fwidth( p.x ), fwidth( p.y ) ), k = 1.0 - smoothstep( 0.02, 0.10, f ), k2 = 1.0 - smoothstep( 0.4, 1.6, f ), n = h21( floor( p * 40.0 ) ), d = sin( p.x * 2.1 + 2.0 * sin( p.y * 0.8 ) ) * sin( p.y * 2.6 + 1.7 * sin( p.x * 0.6 ) );
-  diffuseColor.rgb *= 0.97 + 0.10 * ( n - 0.5 ) * k + 0.05 * d * k2; fTilt = vec3( d, 0.0, cos( p.x * 2.1 + p.y ) ) * 0.05 * k2; float wet = smoothstep( -0.75, -1.25, vWall.z ); diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.60, 0.55, 0.50 ), wet ); fRough = mix( 0.95, 0.35, wet );
+  diffuseColor.rgb = vec3( 0.57, 0.48, 0.355 ); /* one colour: the colours of the model change from one triangle to the next */ diffuseColor.rgb *= 0.97 + 0.10 * ( n - 0.5 ) * k + 0.05 * d * k2; fTilt = vec3( d, 0.0, cos( p.x * 2.1 + p.y ) ) * 0.05 * k2; float wet = smoothstep( -0.70, -1.25, vWall.z + 0.06 * d ); diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.60, 0.55, 0.50 ), wet ); fRough = mix( 0.95, 0.35, wet );
 } else if ( kind == 77 ) { // layered rock
   vec2 p = vWall.xz; float f = fwidth( p.y ), n = h21( floor( vec2( p.x * 0.5, p.y * 1.6 ) ) ), k = 1.0 - smoothstep( 0.3, 1.2, f ); float s = sin( p.y * 5.0 + 1.6 * sin( p.x * 0.7 ) + 0.8 * sin( p.x * 2.3 ) ); diffuseColor.rgb *= 0.92 + k * ( 0.12 * s + 0.14 * ( n - 0.5 ) ); fEmit = diffuseColor.rgb * vec3( 1.0, 0.68, 0.40 ) * 0.14;
 } else if ( kind == 78 ) { // glazed tiles: eight-pointed stars in a grid

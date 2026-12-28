@@ -188,6 +188,7 @@ float gEye=0.;vec3 gEyeC=vec3(0.);
   float eg=vR.w-abs(vR.x),gs=mod(s+h21(vec2(vM.w,sign(vR.x)))*23.,23.)-11.5;if(eg<.36&&vH.x+vH.y>1.){float g=box2(vec2(gs,eg-.17),vec2(.34,.135),ab),bars=smoothstep(.0,1.,ln((fract(gs/.068)-.5)*.068,.034));as=mix(as,mix(vec3(.010),vec3(.095,.088,.08),mix(bars,.5,1.-fine_)),g);iron=max(iron,g*mix(bars,.5,1.-fine_));} gRough=mix(gRough,.46,iron);gMetal=mix(gMetal,.35,iron);}
 #endif
  float ed=vR.w-abs(vR.x),sn=wn(p,.9)*.6+wn(p,.12)*.8; float sandy=(1.-smoothstep(.0,.22+1.5*sn*sn,ed))*(bit(f,8.)?.38:.85)*run; sandy=max(sandy,uDust*smoothstep(.25,1.5,sn+.25*uDust)*.62);
+ if(!bit(f,4.)){ if(bit(f,2048.))sandy*=smoothstep(2.,17.,s+2.*sn); if(bit(f,4096.))sandy*=smoothstep(2.,17.,vR.z-s+2.*sn); }
  if(bit(f,4.)){ /* a track of sand ends in a ragged edge where it meets asphalt, and thin veils of sand lie on the street */ float off=99.; if(bit(f,2048.))off=s-max(vM.x,0.); if(bit(f,4096.))off=min(off,vR.z-s-max(vM.y,0.)); off+=(wn(p,.42)-.5)*5.+(wn(p,1.7)-.5)*2.+(t.n.w-.7)*1.5; sandy=max(smoothstep(-.6,2.4,off),.45*smoothstep(-5.,1.,off)*smoothstep(.35,.7,wn(p,.8)*.6+wn(p,3.1)*.4));}
  if(sandy>.01){TX u=${T('sand', 'p')};vec3 sc=u.c*(bit(f,4.)?vec3(.31,.235,.165)*(1.-.16*tr):vec3(.30,.235,.165));float k=sandy*(bit(f,4.)?1.:clamp(.35+1.3*(1.-t.n.w)+sandy*.6,0.,1.));as=mix(as,sc,k);gB=mix(gB,flatB(u.n.xy)*.6,k);gRough=mix(gRough,.95,k);}
  if(bit(f,128.)&&!bit(f,4.)) as*=1.+.12*run;
