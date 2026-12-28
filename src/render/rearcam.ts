@@ -16,14 +16,20 @@ export class RearCam {
   private lines: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; private plate: THREE.Mesh | null = null; private plateOf: unknown = null; private paper = new THREE.MeshBasicMaterial();
   private flat = new THREE.Scene(); private eye = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); private quad: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   constructor(private s: Scene3) {
-    this.cam.layers.enable(LINES); const m = new THREE.MeshBasicMaterial({ vertexColors: true, depthTest: false, depthWrite: false, transparent: true, side: THREE.DoubleSide, fog: false, toneMapped: false });
-    this.lines = new THREE.Mesh(new THREE.BufferGeometry(), m); this.lines.layers.set(LINES); this.lines.frustumCulled = false; this.lines.renderOrder = 999; this.lines.visible = false; s.scene.add(this.lines); this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ depthTest: false, depthWrite: false })); this.flat.add(this.quad);
+    this.cam.layers.enable(LINES); const m = new THREE.MeshBasicMaterial({ vertexColors: true, depthTest: false, depthWrite: false, transparent: true, side: THREE.DoubleSide, forceSinglePass: true /* flat strips: a second pass only asks for a second program */, fog: false, toneMapped: false });
+    this.lines = new THREE.Mesh(new THREE.BufferGeometry(), m); for (const k of ['position', 'color']) this.lines.geometry.setAttribute(k, new THREE.Float32BufferAttribute(9, 3)); /* the program depends on which of them are there, see prepare() */ this.lines.layers.set(LINES); this.lines.frustumCulled = false; this.lines.renderOrder = 999; this.lines.visible = false; s.scene.add(this.lines); this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ depthTest: false, depthWrite: false })); this.flat.add(this.quad);
   }
   /** false = this device is too weak for a second picture */
   get can() { return RATE[this.s.tier.name] > 0; }
+  /** The picture and its two materials, once. */
+  private target() { if (this.rt) return; this.rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: this.s.tier.name === 'medium' ? 0 : 2 }); const t = this.rt.texture; t.wrapS = THREE.RepeatWrapping; t.repeat.x = -1; t.offset.x = 1; this.quad.material.map = this.paper.map = t; this.quad.material.needsUpdate = this.paper.needsUpdate = true; }
+  /** Before the drive: the programs of the guide lines and of the picture, or the first reverse gear waits for them. */
+  prepare() {
+    if (!this.can) return; this.target(); const r = this.s.renderer, old = r.getRenderTarget(); r.setRenderTarget(this.rt); r.compile(this.lines, this.cam, this.s.scene); r.setRenderTarget(null); r.compile(this.flat, this.eye); r.setRenderTarget(old);
+  }
   update(rig: CarRig, c: Vehicle, on: boolean, cockpit: boolean, night: boolean, dt: number) {
     on &&= this.can && !!rig.model; if (!on) { this.off(); return; } const r = this.s.renderer, m = rig.model!;
-    if (!this.rt) { this.rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: this.s.tier.name === 'medium' ? 0 : 2 }); const t = this.rt.texture; t.wrapS = THREE.RepeatWrapping; t.repeat.x = -1; t.offset.x = 1; this.quad.material.map = this.paper.map = t; this.quad.material.needsUpdate = this.paper.needsUpdate = true; }
+    this.target();
     // The camera of a real car sees more than an eye at night. Its picture is lifted, no lamp is added.
     this.quad.material.color.setScalar(night ? 3 : 1); this.paper.color.setScalar(night ? 3 : 1); this.screen(rig, cockpit); this.shown = true; if ((this.wait -= dt) > 0 && this.ready) return; this.wait = 1 / RATE[this.s.tier.name];
     const h = rig.holder, k = h.rotation.y, up = Math.min(1.05, m.dims.height * .58), back = m.dims.length / 2 - .05; h.updateMatrixWorld(true); this.cam.position.set(-back, up, 0).applyMatrix4(h.matrixWorld); this.cam.up.set(0, 1, 0); V.set(-back - 2.2, up - 1.32, 0).applyMatrix4(h.matrixWorld); this.cam.lookAt(V); void k; this.draw(c, h);

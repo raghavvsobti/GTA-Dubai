@@ -24,6 +24,12 @@ test('no picture without the car has a light less than the picture of the street
   for (let i = 0; i < 6; i++) cube.cam.add(new THREE.PerspectiveCamera()); did('the reflection on the car', () => cube.update(rig.holder, null, 1, 1), 6);
   const sea = Object.assign(Object.create(WaterSystem.prototype), { s, near: { d: 100, z: 0 }, lit: -1e9, eye: new THREE.PerspectiveCamera(), rt: null, tick: 0 }) as unknown as { mirror(): void }; camera.position.y = 5; did('the reflection in the water', () => sea.mirror()); expect(BIG_SHADOW).toBeGreaterThan(0);
 });
+test('the first reverse gear draws nothing that was not prepared before the drive', () => {
+  const { s, rig, renderer } = street(), made = new Set<THREE.Material>(), drawn = new Set<THREE.Material>(), mat = (o: THREE.Object3D) => (o as THREE.Mesh).material as THREE.Material | undefined; let into: unknown = null, screen = 0; const car = new Set<THREE.Object3D>(); rig.holder.traverse(o => car.add(o));
+  Object.assign(renderer, { domElement: { clientWidth: 800, clientHeight: 600 }, setViewport() {}, setScissor() {}, setScissorTest() {}, setRenderTarget: (t: unknown) => { into = t; }, compile: (o: THREE.Object3D) => { o.traverse(q => { const m = mat(q); if (!m) return; made.add(m); expect((q as THREE.Mesh).geometry.hasAttribute('position'), 'three.js makes another program without it').toBe(true); }); if (!into) screen++; }, render: (o: THREE.Scene) => o.traverseVisible(q => { const m = mat(q); if (m && !car.has(q)) drawn.add(m); }) });
+  const rear = new RearCam(s); rear.prepare(); expect(screen).toBe(1); /* the picture is for the screen, the lines for their target */ rear.update(rig, { spec: { width: 1.9, length: 4.6, wheelbase: 2.7 }, steer: 0 } as never, true, false, false, .1); rear.overlay({ x: 0, y: 0, w: 300, h: 200 } as never);
+  expect(drawn.size).toBe(2); for (const m of drawn) { expect(made.has(m)).toBe(true); expect(m.transparent && m.side === THREE.DoubleSide && !m.forceSinglePass, 'two programs for one material').toBe(false); }
+});
 test('the head lamps follow the car, go dark without it, and the car moves with the origin of the scene', () => {
   const { scene, camera, moved, rig } = street(), n = lights(scene, camera), spot = rig.beam.children[0] as THREE.SpotLight; (rig as unknown as { power: number }).power = 16;
   rig.holder.position.set(700, 2, -300); for (const f of moved) f(500, 100); expect(rig.holder.position.toArray()).toEqual([200, 2, -200]); expect(rig.beam.position.toArray()).toEqual([200, 2, -200]); expect(spot.intensity).toBe(16);
