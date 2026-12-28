@@ -35,7 +35,7 @@ def half_(sh):
 
 def build(s, q=0):
     """s: the car. Names: see DEFAULT below."""
-    s = NS(**{**DEFAULT, **s}); auto_form(s); C = Car(s.id, q); sy, ad = C.sym, C.add; fine = q == 0; N = lambda a, b: a if fine else b; XF, XR, WR, R, AP = s.xf, s.xr, s.wr, s.arch, s.ap; dA, dB, dC = s.doors; W = s.width; sill = s.sill
+    s = NS(**{**DEFAULT, **s}); auto_form(s); C = Car(s.id, q); C.gap = s.__dict__.get('gap', C.gap); sy, ad = C.sym, C.add; fine = q == 0; N = lambda a, b: a if fine else b; XF, XR, WR, R, AP = s.xf, s.xr, s.wr, s.arch, s.ap; dA, dB, dC = s.doors; W = s.width; sill = s.sill
     # lower body: nose, side and tail in one sheet, each with its own upright profile
     bp = Prof(*s.side); y0 = lambda u: bp(u)[1]; eS = lambda u: bp(u)[0]; nN, nT = cur(*s.nose), cur(*s.tail); eN = lambda u: nN(y0(u)); eT = lambda u: nT(y0(u)); top = s.side[-1][1]
     ff = lambda y: ease((y - top + .49) / .42); rise = s.rise; swell = lambda x, y: s.swell * max(bump(x - XF, .72), bump(x - XR, .72)) * bump(y - top + .23, .25)

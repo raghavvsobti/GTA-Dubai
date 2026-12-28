@@ -12,10 +12,13 @@ def bus_shell(l, w, h, rake=.18, r=.2, lean=.25, back=.05, sill=.30, tuck=.05, t
 
 def windows(b, k, xs, z0, z1, gap=.035, r=.05, style=GLASS, lvl=1):
     for a, c in zip(xs, xs[1:]): b.add(k, rr(a + gap, z0, c - gap, z1, r), style, lvl)
-def door(b, k, x, w, z0, z1, frame=BLACK, leaves=2):
-    """Glazed door, `leaves` wide."""
+def door(b, k, x, w, z0, z1, frame=BLACK, leaves=2, solid=None):
+    """Glazed door, `leaves` wide. solid: a style for the leaves, then the pane starts at half height, so a closed door never looks like a hole."""
     b.add(k, rect(x - w / 2, z0, x + w / 2, z1), frame, 1)
-    for i in range(leaves): a = x - w / 2 + w * i / leaves; c = a + w / leaves; b.add(k, rr(a + .05, z0 + .14, c - .05, z1 - .06, .04), GLASS, 1)
+    for i in range(leaves):
+        a = x - w / 2 + w * i / leaves; c = a + w / leaves
+        if solid: b.add(k, rect(a + .018, z0 + .03, c - .018, z1 - .02), solid, 1); b.add(k, rect(a + .05, z0 + .80, c - .05, z1 - .07), RUB, 1); b.add(k, rect(a + .07, z0 + .82, c - .07, z1 - .09), GLASS, 1); b.add(k, rect(a + .09, z0 + .12, c - .09, z0 + .70).difference(rect(a + .10, z0 + .13, c - .10, z0 + .69)), RUB, 0)
+        else: b.add(k, rr(a + .05, z0 + .14, c - .05, z1 - .06, .04), GLASS, 1)
 def head(b, y, z, w=.34, h=.17):
     b.add('f', both(rr(y - w / 2 - .05, z - h / 2 - .04, y + w / 2 + .06, z + h / 2 + .04, .06)), BLACK, 1); b.add('f', both(rr(y - w / 2, z - h / 2, y + w * .28, z + h / 2, .05)), lampface(b.m), 2); q = rr(y + w * .32, z - h / 2, y + w / 2 + .02, z + h / 2, .02); b.add('f', q, INDL, 1); b.add('f', flipx(q), INDR, 1)
     if b.m.L == 0: # two units behind one glass
@@ -139,7 +142,7 @@ def bus_feeder(m):
 def bus_school(m):
     m.round = 22; l, h = 11.26, 3.1; Y, YD = st(0xf4a900, .4, .05), st(0x15171a, .5); sh = bus_shell(l, 2.5, h - .06, rake=.10, r=.16, lean=.12, tuck=.04, sill=.42); b = Body(m, sh, Y); zb, zt = 1.42, 2.36; r = .5; wheels = (3.05, -2.75)
     for z in (.86, 1.30, 2.48): b.wall(rect(-99, z, 99, z + .055), YD, 1)
-    arches(b, m, wheels, r, 1.24, more=.1); xs = list(np.linspace(-l / 2 + .35, l / 2 - 2.0, 9)); b.wall(rect(xs[0], zb - .04, 99, zt + .04), YD); windows(b, 'lr', xs, zb, zt, .05); b.wall(rr(l / 2 - 1.9, zb, l / 2 - .55, zt, .05), GLASS, 1); door(b, 'r', l / 2 - 1.15, .95, .46, zt, YD, 2)
+    arches(b, m, wheels, r, 1.24, more=.1); xs = list(np.linspace(-l / 2 + .35, l / 2 - 2.0, 9)); b.wall(rect(xs[0], zb - .04, 99, zt + .04), YD); windows(b, 'lr', xs, zb, zt, .05); b.wall(rr(l / 2 - 1.9, zb, l / 2 - .55, zt, .05), GLASS, 1); door(b, 'r', l / 2 - 1.15, .95, .46, zt, YD, 2, Y)
     [b.wall(rect(x, zb + .49, x2, zb + .515), YD, 0) for x, x2 in zip(xs, xs[1:])]
     b.add('f', rr(-1.1, zb - .08, 1.1, zt + .06, .08), YD); b.add('f', rr(-1.04, zb - .02, 1.04, zt, .07), GLASS, 2); b.add('fb', rect(-1.0, zt + .16, 1.0, h - .22), WHITE, 1); head(b, .82, .92, .34, .2); b.add('f', rr(-.5, .78, .5, 1.12, .03), YD, 1)
     b.add('b', rr(-.9, zb + .05, .9, zt, .07), DARKGLASS, 1); tails(b, 1.02, 1.05, .15, .5); [b.add(k, both(Point(1.06, h - .32).buffer(.085, quad_segs=3)), TAIL if k == 'b' else st(0xd9731a, .3), 1) for k in 'fb']
@@ -152,7 +155,7 @@ def bus_school(m):
         if m.L == 0: text(m, 'STOP', .10, side(1.30, 1.13, x), WHITE); text(m, 'قف', .10, side(1.30, .97, x), WHITE)
     plate(m, sh.front(.2, .62) + .015, .70, 1); plate(m, -l / 2 - .012, .74, -1); wipers(m, sh, zb - .02); lampbar(m, -1.2, 0, h - .08, 1.5, AC, 1.6, .08); [mirror(m, l / 2 - .15, e * 1.18, 2.0, .42, .26) for e in (1, -1)]
     for x in wheels: axle(m, x, 2.4, r, .27, dual=x < 0, rim=st(0xd9d9d6, .4, .3), holes=6)
-    if m.L == 0: floor(m, l / 2 - .3, -l / 2 + .1, 2.36, .92); cabin(m, l / 2 - 1.1, .6, 1.2); rows(m, l / 2 - 2.6, -l / 2 + .5, .92, .74, st(0x34507a, .85), h=.74)
+    if m.L == 0: floor(m, l / 2 - .3, -l / 2 + .1, 2.36, .92); cabin(m, l / 2 - 1.1, .6, 1.2); rows(m, l / 2 - 2.6, -l / 2 + .5, .92, .74, st(0x34507a, .85), h=.74); [m.add(box((l / 2 - 1.15, -1.02 + .22 * i, .62 + .15 * i), (.86, .24, .04)), YELLOW if i else FLOOR) for i in (0, 1)]
 
 
 def bus_staff(m):

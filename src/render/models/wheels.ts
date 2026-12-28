@@ -64,7 +64,7 @@ export function buildCaliper(b: Buf, x: number, y: number, z: number, r: number,
 
 /** Light wheel for traffic: real tyre edge, dark barrel, the same spokes with few faces. */
 export function trafficWheel(b: Buf, R: number, W: number, w: WheelStyle, part = 0) {
-  const seg = 16, h = W / 2, r = w.rim, rub: Sty = { c: 0x0e0e0f, r: 0.9, p: part }, { face, side } = wheelColours(w, part), n = w.spokes, gap = TAU / n, arms = w.arms ?? plain(w), zf = (q: number) => h * 0.88 - w.dish * Math.pow(1 - clamp((q - 0.05) / (r - 0.07), 0, 1), 1.7);
+  const seg = 24, h = W / 2, r = w.rim, rub: Sty = { c: 0x0e0e0f, r: 0.9, p: part }, { face, side } = wheelColours(w, part), n = w.spokes, gap = TAU / n, arms = w.arms ?? plain(w), zf = (q: number) => h * 0.88 - w.dish * Math.pow(1 - clamp((q - 0.05) / (r - 0.07), 0, 1), 1.7);
   b.add(latheZ([[R * 0.95, -h * 0.98], [R, -h * 0.76], [R, h * 0.76], [R - 0.025, h * 0.95], [r + 0.004, h * 0.95]], seg, 60), rub); b.add(latheZ([[r + 0.004, h * 0.95], [r - 0.004, h * 0.9], [r - 0.03, h * 0.3]], seg, 50), w.two ? face : side); b.add(latheZ([[r - 0.03, h * 0.3], [0, h * 0.26]], seg), { c: 0x0a0b0c, r: 0.7, m: 0.3, p: part });
   b.add(latheZ([[r * 0.76, h * 0.34], [r * 0.4, h * 0.34]], 12), { c: 0x5d6063, r: 0.45, m: 0.9, p: part });
   const g: Prim = { p: [], n: [], i: [] }, total = n * arms.length, thin = Math.max(1, Math.round(total / 20)); let k = 0;
