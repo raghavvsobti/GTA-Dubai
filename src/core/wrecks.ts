@@ -5,20 +5,21 @@ import { MODELS } from './models';
 import { Burn, MEDIUM } from './burn';
 import { Solid, SOLID_N } from './solids';
 import type { Agent, Traffic, Kind } from './traffic';
+import type { Edge } from './types';
 import { boxHit, type Vehicle } from './vehicle';
 import { angle, laneCentre, type World } from './world';
 
 export const MAX = 24;
 /** kilograms by kind of vehicle. Motorbikes and bicycles slide and turn upright: nobody is thrown off. */
-const MASS: Partial<Record<Kind, number>> = { sedan: 1500, suv: 2200, hatch: 1200, pickup: 2200, van: 2600, taxi: 1600, police: 2000, ambulance: 3500, service: 5000, truck: 9000, bus: 12000, fire: 14000, motorcycle: 260, delivery: 260, cyclist: 100 };
+export const MASS: Partial<Record<Kind, number>> = { sedan: 1500, suv: 2200, hatch: 1200, pickup: 2200, van: 2600, taxi: 1600, police: 2000, ambulance: 3500, service: 5000, truck: 9000, bus: 12000, fire: 14000, motorcycle: 260, delivery: 260, cyclist: 100 };
 /** What gives way: kilograms, half length, half width, height. Trunks, lamp posts, signals, columns and houses are not here and stop the car. */
 export const PROPS: Partial<Record<number, readonly [m: number, hl: number, hw: number, tall: number]>> = {
   [Item.BIN]: [25, .28, .28, 1.1], [Item.BENCH]: [60, .8, .3, .8], [Item.BOLLARD]: [8, .1, .1, .9], [Item.METER]: [40, .16, .16, 1.5], [Item.CONE]: [4, .2, .2, .7], [Item.BARRIER]: [45, .6, .25, .8], [Item.PLANTER]: [220, .5, .5, .7], [Item.NAME_SIGN]: [25, .08, .08, 2.4], [Item.SHOP_BOARD]: [12, .25, .2, .9], [Item.POTS]: [30, .25, .25, .6] };
 
-export interface Car { a: Agent; b: Box; z: number; /** kind of the life it had: it can drive back */ driver: boolean; t: number; calm: number; back: boolean; /** damage 0 to 1 */ hurt: number; burn: Burn }
+export interface Car { a: Agent; b: Box; z: number; /** kind of the life it had: it can drive back */ driver: boolean; t: number; calm: number; back: boolean; /** damage 0 to 1 */ hurt: number; burn: Burn; /** metres above the road and speed up, nose up or down: only after a blast */ up?: number; vz?: number; tip?: number; tipW?: number }
 export interface Tip { t: Thing; d: Float32Array; o: number; type: number; seed: number; scale: number; ground: number; calm: number; /** instance in the drawing, -1 none */ slot: number; leaf?: number; board?: number }
 
-const P = { x: 0, y: 0 }, me: Mover = { x: 0, y: 0, vx: 0, vy: 0, w: 0, m: 1, I: 1 };
+const P = { x: 0, y: 0 }, me: Mover = { x: 0, y: 0, vx: 0, vy: 0, w: 0, m: 1, I: 1 }, mine: Box = { ...me, h: 0, hl: 0, hw: 0 };
 
 export class Wrecks {
   cars: Car[] = []; private seq = -1;
@@ -29,7 +30,7 @@ export class Wrecks {
   /** A vehicle of the traffic becomes a body. null: it is one of those that do not move. */
   loose(a: Agent): Car | null {
     const was = this.of(a); if (was) { was.calm = 0; was.back = false; return was; }
-    const m = MASS[a.kind]; if (!m || a.rear || a.tow || this.cars.length + this.tips.length >= MAX) return null;
+    const m = MASS[a.kind]; if (!m || a.model === -1 /* the player on foot and the police are no cars of the road */ || a.rear || a.tow || this.cars.length + this.tips.length >= MAX) return null;
     const c = Math.cos(a.h), s = Math.sin(a.h), q: Car = { a, b: { x: a.x, y: a.y, h: a.h, vx: c * a.v, vy: s * a.v, w: 0, m, I: inertia(m, a.len, a.wid), hl: a.len / 2, hw: a.wid / 2 }, z: a.z, driver: a.id > 0, t: 0, calm: 0, back: false, hurt: 0, burn: new Burn() };
     a.loose = true; a.v = 0; a.a = 0; a.crashed = 99; a.claims.length = 0; this.cars.push(q); return q;
   }
@@ -37,12 +38,22 @@ export class Wrecks {
   parked(x: number, y: number): Car | null {
     let found: { d: Float32Array; off: Uint8Array; i: number; o: number; x: number; y: number } | null = null, best = .6 * .6;
     const W = this.w; for (const t of W.tiles.values()) { const q = t.street?.cars; if (!q || x < t.ox - 3 || y < t.oy - 3 || x > t.ox + 1003 || y > t.oy + 1003) continue; for (let i = 0; i < q.n; i++) { if (q.off[i]) continue; const o = i * 7, X = t.ox + q.d[o], Y = t.oy + q.d[o + 1], r = (X - x) ** 2 + (Y - y) ** 2; if (r < best) { best = r; found = { d: q.d, off: q.off, i, o, x: X, y: Y }; } } }
-    if (!found || this.cars.length + this.tips.length >= MAX) return null; const { d, off, i, o } = found, model = d[o + 5], M = MODELS[model], h = d[o + 3];
-    let edge = null, s = 0, lat = 0, near = 30; for (const e of W.edgesNear(found.x, found.y)) { const p = W.project(e, found.x, found.y), far = Math.abs(p.lat) + p.over; if (far < near) { near = far; edge = e; s = p.s; lat = p.lat; } }
+    if (!found || this.cars.length + this.tips.length >= MAX) return null; const { d, off, i, o } = found, model = d[o + 5], h = d[o + 3];
+    let edge: Edge | null = null, s = 0, lat = 0, near = 30; for (const e of W.edgesNear(found.x, found.y)) { const p = W.project(e, found.x, found.y), far = Math.abs(p.lat) + p.over; if (far < near) { near = far; edge = e; s = p.s; lat = p.lat; } }
     if (!edge) return null; off[i] |= 4; W.parked.knocked(found.x, found.y);
-    const a = { id: this.seq--, kind: M.kind, model, tint: d[o + 6], u: ((d[o] * 7.13 + d[o + 1] * 3.7) % 1 + 1) % 1, rear: null, tow: null, trail: [], colour: 0xffffff, edge, dir: 1, s, lane: -9, lat, v: 0, a: 0, len: M.len, wid: M.wid, path: [], claims: [], odo: 0, tail: { e: edge, d: 1, l: 0, at: 0 }, ok: null, fixed: null, target: 0, changing: 0, wait: 0, cool: 9, f: 1, T: 1, am: 1, sloppy: false, x: found.x, y: found.y, z: d[o + 2], h, pitch: d[o + 4], rx: found.x, ry: found.y, braking: false, ind: 0, siren: false, hold: 0, crashed: 0, stay: 0, rest: 0, give: 0, gave: 0, honked: false, held: -9, mon: null, on: null, pass: 0, run: null, due: false, sees: null, slip: 0, squeeze: 0, back: 0, by: null, free: 0, cut: -9, warned: false } as unknown as Agent;
+    const a = this.still(model, found.x, found.y, d[o + 2], h, d[o + 4], edge, s, lat); a.tint = d[o + 6]; a.u = ((d[o] * 7.13 + d[o + 1] * 3.7) % 1 + 1) % 1;
     this.traffic.agents.push(a); return this.loose(a);
   }
+  /** A vehicle without a driver, as the drawing and the traffic see it. */
+  private still(model: number, x: number, y: number, z: number, h: number, pitch: number, edge: Edge, s: number, lat: number): Agent { const M = MODELS[model]; return { id: this.seq--, kind: M.kind, model, rear: null, tow: null, trail: [], colour: 0xffffff, edge, dir: 1, s, lane: -9, lat, v: 0, a: 0, len: M.len, wid: M.wid, path: [], claims: [], odo: 0, tail: { e: edge, d: 1, l: 0, at: 0 }, ok: null, fixed: null, target: 0, changing: 0, wait: 0, cool: 9, f: 1, T: 1, am: 1, sloppy: false, x, y, z, h, pitch, rx: x, ry: y, braking: false, ind: 0, siren: false, hold: 0, crashed: 0, stay: 0, rest: 0, give: 0, gave: 0, honked: false, held: -9, mon: null, on: null, pass: 0, run: null, due: false, sees: null, slip: 0, squeeze: 0, back: 0, by: null, free: 0, cut: -9, warned: false } as unknown as Agent; }
+  /** A car is left standing here, with nobody in it. null: no road near by. */
+  leave(model: number, x: number, y: number, z: number, h: number, hurt: number, fire = -1): Agent | null {
+    let edge: Edge | null = null, s = 0, lat = 0, near = 60; for (const e of this.w.edgesNear(x, y)) { const p = this.w.project(e, x, y), far = Math.abs(p.lat) + p.over; if (far < near) { near = far; edge = e; s = p.s; lat = p.lat; } } if (!edge) return null;
+    if (this.cars.length + this.tips.length >= MAX) { let i = -1, far = 0; this.cars.forEach((q, k) => { const d = (q.b.x - x) ** 2 + (q.b.y - y) ** 2; if (d > far) { far = d; i = k; } }); if (i >= 0) { const [q] = this.cars.splice(i, 1), k = this.traffic.agents.indexOf(q.a); if (k >= 0) this.traffic.agents.splice(k, 1); } }
+    const a = this.still(model, x, y, z, h, 0, edge, s, lat); this.traffic.agents.push(a); const q = this.loose(a); if (q) { q.hurt = hurt; q.burn.t = fire; } return a;
+  }
+  /** Somebody gets in: the vehicle is no body of the traffic any more. Returns the body it had, with its damage. */
+  take(a: Agent): Car | null { const i = this.cars.findIndex(q => q.a === a), was = i >= 0 ? this.cars[i] : null; if (i >= 0) this.cars.splice(i, 1); const L = this.traffic.agents; for (const o of [a, a.rear, a.tow]) { const k = o ? L.indexOf(o) : -1; if (k >= 0) L.splice(k, 1); } return was; }
   /** A thing of the street (a row of items) is knocked off its place. */
   thing(x: number, y: number): Tip | null {
     if (this.cars.length + this.tips.length >= MAX) { const i = this.tips.findIndex(q => q.calm > 5); if (i < 0) return null; this.tips.splice(i, 1); }
@@ -55,9 +66,9 @@ export class Wrecks {
   private throw_(q: Tip) { const t = q.t, v = Math.hypot(t.vx, t.vy); t.fall = Math.atan2(t.vy, t.vx); t.vz = Math.min(3.5, v * .2 * Math.min(1, 40 / t.m)); t.tiltW = Math.min(7, v / t.tall * 1.4 * Math.min(1, 90 / t.m)); q.calm = 0; }
 
   /** A hit between the car of the player and a body: both get the impulse. Returns the closing speed. */
-  private meet(c: Vehicle, b: Box, nx: number, ny: number, depth: number, kind: 'vehicle' | 'object'): number {
+  meet(c: Vehicle, b: Box, nx: number, ny: number, depth: number, kind: 'vehicle' | 'object'): number {
     const C = Math.cos(c.heading), S = Math.sin(c.heading), s = c.spec; me.x = c.x; me.y = c.y; me.vx = C * c.vx - S * c.vy; me.vy = S * c.vx + C * c.vy; me.w = c.yaw; me.m = s.mass * s.strength; me.I = s.mass * 1.9;
-    contactPoint({ x: c.x, y: c.y, h: c.heading, hl: s.length / 2, hw: s.width / 2 } as Box, b, nx, ny, P);
+    mine.x = c.x; mine.y = c.y; mine.h = c.heading; mine.hl = s.length / 2; mine.hw = s.width / 2; contactPoint(mine, b, nx, ny, P);
     // Apart first, the lighter one further.
     const share = b.m / (s.mass + b.m); c.x += nx * depth * share; c.y += ny * depth * share; b.x -= nx * depth * (1 - share); b.y -= ny * depth * (1 - share);
     const v = impulse(me, b, nx, ny, P.x, P.y); if (v > 0) c.pushed(me.vx, me.vy, me.w, v, P.x, P.y, kind); return v;
@@ -86,11 +97,18 @@ export class Wrecks {
   private drive(q: Car, dt: number, c: Vehicle, hl: number, hw: number) {
     const b = q.b, a = q.a; q.t += dt;
     if (q.back) return this.home(q, dt, c, hl, hw);
-    if (!resting(b)) {
+    if (q.vz || q.up) this.leap(q, dt); if (!resting(b)) {
       q.calm = 0; stepCar(b, dt);
       const list = this.w.solids.near(b.x, b.y); this.domino(q, list); walls(b, this.w.solids.near(b.x, b.y), q.z + .25, q.z + 1.3); this.place(q);
     } else { b.vx = b.vy = b.w = 0; q.calm += dt; a.crashed = 99; if (q.driver && q.calm > 5 + (a.id % 5)) q.back = !!this.way(q); }
   }
+  /** In the air after a blast: up, a slow turn, and down again with one small jump. */
+  private leap(q: Car, dt: number) {
+    q.vz = (q.vz ?? 0) - 9.81 * dt; q.up = (q.up ?? 0) + q.vz * dt; q.tip = (q.tip ?? 0) + (q.tipW ?? 0) * dt; q.calm = 0;
+    if (q.up <= 0) { q.up = 0; q.vz = q.vz < -2.5 ? -q.vz * .22 : 0; q.tipW = -(q.tip ?? 0) * 6; if (!q.vz) { q.tip = 0; q.tipW = 0; } } this.place(q); q.a.pitch = q.tip;
+  }
+  /** A thing is thrown away from a place. */
+  fling(q: Tip, x: number, y: number, v: number) { const t = q.t, a = Math.atan2(t.y - y, t.x - x), k = v * Math.min(1, Math.sqrt(30 / t.m)); t.vx += Math.cos(a) * k; t.vy += Math.sin(a) * k; t.w += k * .4; this.throw_(q); t.vz = Math.min(6, k * .6); }
   /** A sliding car meets another parked car or one of the traffic: that one moves too. */
   private domino(q: Car, list: { n: number; d: Float64Array }) {
     const b = q.b; for (let i = 0, o = 0; i < list.n; i++, o += SOLID_N) { const d = list.d; if (d[o + 8] !== Solid.CAR || Math.abs(d[o] - b.x) > 6 || Math.abs(d[o + 1] - b.y) > 6 || d[o + 6] > q.z + 1.3 || d[o + 7] < q.z + .25) continue; if (boxHit(b.x, b.y, b.h, b.hl * 2, b.hw * 2, d[o], d[o + 1], Math.atan2(d[o + 3], d[o + 2]), d[o + 4] * 2, d[o + 5] * 2)) this.parked(d[o], d[o + 1]); }
@@ -100,7 +118,7 @@ export class Wrecks {
   /** The drawing, the lights and the other drivers read the agent. */
   private place(q: Car) {
     const b = q.b, a = q.a, w = this.w; a.x = b.x; a.y = b.y; a.h = b.h; a.rx = b.x - Math.cos(b.h) * a.len * .3; a.ry = b.y - Math.sin(b.h) * a.len * .3;
-    q.z = a.z = w.surface(b.x, b.y, q.z).z; const p = w.project(a.edge, b.x, b.y); a.s = a.dir === 1 ? p.s : a.edge.len - p.s; a.lat = a.dir === 1 ? p.lat : -p.lat;
+    q.z = w.surface(b.x, b.y, q.z).z; a.z = q.z + (q.up ?? 0); const p = w.project(a.edge, b.x, b.y); a.s = a.dir === 1 ? p.s : a.edge.len - p.s; a.lat = a.dir === 1 ? p.lat : -p.lat;
     a.lane = -9; const n = a.dir === 1 ? a.edge.lf : a.edge.lb; if (p.over < 2) for (let l = 0; l < n; l++) if (Math.abs(a.lat - laneCentre(a.edge, a.dir, l)) < 2.2) { a.lane = l; break; }
   }
   /** The place in a lane it can drive back to from where it lies, or null: then it stays aside. */

@@ -4,7 +4,7 @@ import { REAL_NAMES } from '../../core/models';
 import type { CarSpec } from '../../game/api';
 import { useStore, useUi } from '../ctx';
 import type { Key } from '../i18n';
-import { CarArt } from '../CarArt';
+import { BikeArt, CarArt } from '../CarArt';
 import { Icon } from '../icons';
 import { Stage } from '../Orbit';
 import { carPhoto, ownLook, PAINTS } from '../paints';
@@ -44,19 +44,19 @@ export function CarTile({ car, colour, on, tag, sub, onPick }: { car: CarSpec; c
   return <button ref={box} class="car-tile" aria-pressed={on} onClick={onPick}><CarPhoto car={car} colour={colour} />{tag && <span class="tile-tag">{tag}</span>}<b>{tx(car.name)}</b>{sub && <small>{sub}</small>}</button>;
 }
 
-/** The clear area with the car: drag, pinch, arrow keys or the round keys turn it. */
+/** The clear area with the car: drag, pinch, arrow keys or the round keys turn it. A finger needs no round keys. */
 export function Turn({ car, colour }: { car: CarSpec; colour: string }) {
-  const { api, tx, toast } = useUi(), { w } = usePlay(), turn = (x: number, zoom = 0) => api.orbit(x, 0, zoom);
+  const { api, tx, toast, hands } = useUi(), { w } = usePlay(), turn = (x: number, zoom = 0) => api.orbit(x, 0, zoom);
   const photo = async () => { const b = await api.snap(true); if (!b) { toast(w('g_photo_no')); return; } const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `drive-dubai-${car.id}.jpg`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast(w('g_photo_ok')); };
   return <div class="turntable" role="group" aria-label={`${w('g_turn')}: ${tx(car.name)}`} onKeyDown={e => { if ((e.target as HTMLElement).closest('.turn-keys') && e.key.startsWith('Arrow')) return; const x = e.key === 'ArrowLeft' ? 60 : e.key === 'ArrowRight' ? -60 : 0; if (!x) return; e.preventDefault(); turn(x); }}>
-    <div class="turn-pad" tabIndex={0} role="img" aria-label={`${tx(car.name)}. ${w('g_hint')}`}><Stage car={car} colour={colour} cls="show-view" /></div>
-    <div class="turn-keys" dir="ltr"><button type="button" class="tool" aria-label={w('g_left')} title={w('g_left')} onClick={() => turn(90)}><Icon n="restart" /></button><button type="button" class="tool" aria-label={w('g_far')} title={w('g_far')} onClick={() => turn(0, -2)}><Icon n="minus" /></button><button type="button" class="tool" aria-label={w('g_near')} title={w('g_near')} onClick={() => turn(0, 2)}><Icon n="plus" /></button><button type="button" class="tool turn-r" aria-label={w('g_right')} title={w('g_right')} onClick={() => turn(-90)}><Icon n="restart" /></button><button type="button" class="tool" aria-label={w('g_photo')} title={w('g_photo')} onClick={() => void photo()}><Icon n="camera" /></button></div>
+    <div class="turn-pad" tabIndex={0} role="img" aria-label={`${tx(car.name)}. ${w(`g_hint_${hands}`)}`}><Stage car={car} colour={colour} cls="show-view" /></div>
+    <div class="turn-keys" dir="ltr">{hands !== 'touch' && <><button type="button" class="tool" aria-label={w('g_left')} title={w('g_left')} onClick={() => turn(90)}><Icon n="restart" /></button><button type="button" class="tool" aria-label={w('g_far')} title={w('g_far')} onClick={() => turn(0, -2)}><Icon n="minus" /></button><button type="button" class="tool" aria-label={w('g_near')} title={w('g_near')} onClick={() => turn(0, 2)}><Icon n="plus" /></button><button type="button" class="tool turn-r" aria-label={w('g_right')} title={w('g_right')} onClick={() => turn(-90)}><Icon n="restart" /></button></>}<button type="button" class="tool" aria-label={w('g_photo')} title={w('g_photo')} onClick={() => void photo()}><Icon n="camera" /></button></div>
   </div>;
 }
 
 /** The studio picture of a car, from tools/carPhotos.mjs. */
 function CarPhoto({ car, colour }: { car: CarSpec; colour?: string }) {
-  const src = carPhoto(car.id, colour), [gone, setGone] = useState(''); return gone === src ? <CarArt category={car.category} colour={colour ?? '#b9c4c2'} /> : <img class="car-photo car-cut" src={src} width={400} height={250} alt="" loading="lazy" decoding="async" onError={() => setGone(src)} />;
+  const src = carPhoto(car.id, colour), [gone, setGone] = useState(car.bike ? src : ''); return car.bike ? <BikeArt id={car.id} colour={colour ?? '#b9c4c2'} /> : gone === src ? <CarArt category={car.category} colour={colour ?? '#b9c4c2'} /> : <img class="car-photo car-cut" src={src} width={400} height={250} alt="" loading="lazy" decoding="async" onError={() => setGone(src)} />;
 }
 
 export function Garage() {

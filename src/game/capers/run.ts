@@ -30,7 +30,7 @@ export class Run {
   /** a number in the corner: orders done, seconds left */ count: { n: number; of: number } | null = null; clock: number | null = null;
   line: { who: string; text: T3; left: number; n: number } | null = null; /** things to hear: the runtime plays them */ sounds: string[] = []; /** the picture goes black for a moment */ cuts = 0;
   /** the horn went down in this frame */ honk = false; /** knocks against something solid, and how hard the last one was */ knocks = 0; last = 0; /** closed ground under this caper */ lot: Lot | null = null; ramps: Ramp[] = [];
-  /** goes up when props come or go */ rev = 0; /** a picture for the card is wanted now */ snap = false;
+  /** goes up when props come or go */ rev = 0; /** a picture for the card is wanted now */ snap = false; /** the picture turns a little towards this while you drive */ gaze: { x: number; y: number } | null = null;
   private script: Play; private ids = 0; private queue: { who: string; text: T3 }[] = []; private lines = 0; private every_ = new Set<(dt: number) => void>(); private horned = false; private damage: number; private rs: number; private busy = false;
   constructor(readonly g: Ground, readonly def: Def, seed = 7) { this.rs = seed; this.damage = g.car.damage; this.script = def.play(this); }
   get car() { return this.g.car; }

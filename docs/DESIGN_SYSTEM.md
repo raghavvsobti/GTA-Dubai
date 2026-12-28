@@ -2,7 +2,7 @@
 
 The interface looks like the roads of Dubai in the evening: asphalt, white lane paint, green and blue sign boards, one yellow lamp. The city fills the screen. Words stand on it in large letters, and boxes are rare. The code is in `src/ui/css/`.
 
-Order of the files: `type` (letters and sizes), `base` (colours and small parts), `screens`, `hud`, `drive` (drive screen on a computer), `front`, `play`, `tiles`, `game` (menu, frames, licence, pause, results, motion, phone sizes). Later files win.
+Order of the files: `type` (letters and sizes), `base` (colours and small parts), `screens`, `hud`, `drive` (drive screen on a computer), `front`, `play`, `tiles`, `game` (menu, frames, licence, pause, results, motion, phone sizes), `hand` (finger sizes in the menus). Later files win.
 
 ## Colour
 
@@ -38,6 +38,12 @@ Five sizes: `--t-hero` for the first word of the menu, `--t-title` for the name 
 ## Drive screen
 
 While you drive, the road stays free. The next turn hangs from the top as a gantry sign. The street plate is under the small map, speed and limit are at the other side. No score and no rules in Explore Dubai. `tests/e2e/hud.mjs` checks that nothing covers the car or the road.
+
+## One device, one set of controls
+
+`src/game/device.ts` is the only place that knows what the device has: `fits()` for settings rows, `hands` in the UI context for words and buttons. A text for one kind of hands has a key that ends in `_touch`, `_keys` or `_pad`; `tests/device.test.ts` fails when a text names a control of another kind. The last input wins on a laptop with a touch screen.
+
+On a phone the drive screen (`Clean.tsx`, `clean.css`) shows speed and limit, a round map, two pedals, what steers (tilt, wheel or two arrows) and pause. The gear key comes at a standstill. Horn, lights, camera, radio, belt and handbrake are behind the button with three dots. One note at a time, on top, about three seconds. On foot: stick, run, jump, one button for the thing at hand; Gangster adds guard and punch. Targets are at least 44 px and words at least 12 px: in rem rules use `max(…, 44px)` and `max(…, 12px)`, because the root size is 14 px on a phone on its side.
 
 ## Motion
 

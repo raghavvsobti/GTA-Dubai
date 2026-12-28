@@ -16,6 +16,7 @@ import { photoOf } from '../art';
 import { Icon, SKY_ICON } from '../icons';
 import { Btn, Sheet, Slide, Tile } from '../parts';
 import { CarPick } from '../fun/CarPick';
+import { BIKE_CARS } from '../../game/fun/bikes';
 
 const SKIES: Weather[] = ['clear', 'clouds', 'overcast', 'drizzle', 'rain', 'storm', 'haze', 'fog', 'dust', 'sandstorm'];
 /** Districts that most people look for first. Every other one is found by its name. */
@@ -50,7 +51,7 @@ export function Explore() {
         <div class="tiles">{shown.map(s => <Tile key={s.n} art={photoOf(s.n)} title={nameIn(s, lang)} sub={s.district} aria-pressed={same(place(s))} onClick={() => pick(same(place(s)) ? null : place(s))} />)}</div>
       </section>
       <div class="x-side">
-        <section class="x-set"><h2>{tr('x_car')}</h2><Btn ic="showroom" onClick={() => setPicking(true)}>{`${fw('change', lang)}: ${tx(CARS.find(c => c.id === car)?.name ?? '')}`}</Btn></section>
+        <section class="x-set"><h2>{tr('x_car')}</h2><Btn ic="showroom" onClick={() => setPicking(true)}>{`${fw('change', lang)}: ${tx([...CARS, ...BIKE_CARS].find(c => c.id === car)?.name ?? '')}`}</Btn></section>
         <section class="x-set"><Slide label={tr('x_time')} value={hour} min={0} max={23.75} step={.25} show={fmt.clock(hour * 3600)} onPick={setHour} />
           <div class="sky" role="radiogroup" aria-label={tr('s_weather')}>{SKIES.map(k => <button key={k} type="button" role="radio" aria-checked={weather === k} onClick={() => setWeather(k)}><Icon n={SKY_ICON[k]} size={24} /><span>{tr(`weather_${k}`)}</span></button>)}</div></section>
       </div>

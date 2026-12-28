@@ -91,7 +91,7 @@ def prep_buildings(region, net, landmarks):
             elif k == 5: h = 9.5
             elif k == 3 or lk[i] == "industrial": h = 8 + min(6, A / 1500); k = 3 if k is None else k
             elif A < 45: h = 3.2
-            elif sim and len(sim) >= 2: h = float(np.clip(np.median(sim), 4, 110))
+            elif sim and len(sim) >= 2: h = float(np.clip(np.median(sim), 4, 110))  # above 45 m the game takes a low house, see src/core/guessed.ts
             elif k in (4, 7, 8): h = 9 if k != 8 else 6
             elif A < 520: h = 8.2
             elif A < 1600: h = 17

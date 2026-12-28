@@ -35,7 +35,7 @@ export function plainTile(g: RoadGraph, w: World, key: string, joints: Tapers | 
   }
   const ids = roadsOf(g, key), up = new Map<number, number>(), at = (n: number) => up.get(n) ?? 0;
   // Heights over the ground at the ends: known where a loaded road ends, then falling along the way.
-  for (const e of ids) for (const n of [g.a[e], g.b[e]]) for (const q of w.nodes.get(n) ?? []) if (!up.has(n)) { const o = q.a === n ? q.o[0] : q.o[q.o.length - 1]; if (Math.abs(o) > .05) up.set(n, o); }
+  for (const e of ids) for (const n of [g.a[e], g.b[e]]) for (const q of w.nodes.get(n) ?? []) if (q.tile !== key && !up.has(n)) { const o = q.a === n ? q.o[0] : q.o[q.o.length - 1]; if (Math.abs(o) > .05) up.set(n, o); }
   if (up.size) for (let k = 0, more = true; more && k < 12; k++) { more = false; for (const e of ids) for (const [n, m] of [[g.a[e], g.b[e]], [g.b[e], g.a[e]]]) { const o = at(n), v = Math.sign(o) * Math.max(0, Math.abs(o) - SLOPE * g.len[e] / 100); if (Math.abs(v) > Math.abs(at(m)) + .01) { up.set(m, v); more = true; } } }
   const wide = new Map<number, [number, number][]>();
   const edges = ids.map((e): Edge => {
@@ -49,6 +49,9 @@ export function plainTile(g: RoadGraph, w: World, key: string, joints: Tapers | 
   for (const e of edges) { const trim = (n: number) => { const l = wide.get(n)!; return l.length < 3 ? 0 : Math.min(e.len / 3, Math.max(...l.filter(q => q[0] !== e.id).map(q => q[1])) + 1); }; e.trimA = trim(e.a); e.trimB = trim(e.b); }
   return taperTile({ key, tx, ty, ox, oy, hn: N, hm: M, h, fine: null, edges, buildings: [], parts: [], fillets: [], sidewalks: [], medians: [], ground: [], water: [], skip: null, patch: [], lamps: [], palms: [], bus: [], signals: [], signs: [], posts: [], stops: [], crossings: [], rails: [], plain: true }, joints);
 }
+
+/** A piece beside this plain one has got its real heights: the ground and the bridges of `now`, made for the new neighbour, go into the piece that is there. Its roads stay the same objects. */
+export function levelPlain(was: Tile, now: Tile) { was.h.set(now.h); const o = new Map(now.edges.map(e => [e.id, e.o])); for (const e of was.edges) { e.o = o.get(e.id) ?? e.o; forgetSolid(e); forgetSide(e); } }
 
 /** Rough heights of the land from public/world/far.json: a grid of 1 km. */
 export interface Rough { x0: number; y0: number; step: number; cols: number; rows: number; z: number[] }

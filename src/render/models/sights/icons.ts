@@ -1,5 +1,7 @@
-/** The best known towers: facade kinds 100 to 109, light shows included. Models: pipeline/blender/sights_icons.py. Script texture: pipeline/blender/sights_icons_script.py. */
+/** The best known towers: facade kinds 100 to 110, light shows included. Models: pipeline/blender/sights_icons.py. Writing on the museum: pipeline/blender/sights_icons_script.py. */
 import * as THREE from 'three';
+import { unpacker } from '../../ktx';
+import { Blocks } from '../../send';
 import type { SightGroup } from '../landmarks';
 
 const glsl = /* glsl */`
@@ -45,22 +47,40 @@ else if ( kind == 100 ) { // Burj Khalifa: glass between steel bands, light bars
   float t = uTimeL * 0.05; vec3 c = mix( vec3( 1.0, 0.60, 0.18 ), 0.5 + 0.5 * cos( 6.283 * ( t + vWall.y / 420.0 + vec3( 0.0, 0.33, 0.67 ) ) ), smoothstep( 0.2, 0.8, 0.5 + 0.5 * sin( t * 2.4 ) ) * 0.12 ); fEmit = c * ( 0.04 + 0.20 * ( 1.0 - ring ) );
 } else if ( kind == 108 ) { // white steel with a cool wash of light from below
   fEmit = diffuseColor.rgb * vec3( 0.80, 0.90, 1.0 ) * ( 0.06 + 0.15 * exp( - vWall.z / 110.0 ) );
-} else if ( kind == 109 ) { // steel skin of the museum: lines of Arabic script cut as windows, robot made panels between them
-  vec2 p = vWall.xy + vec2( 1.7 * sin( vWall.y * 0.11 ), 1.5 * sin( vWall.x * 0.062 + 0.6 ) + 0.5 * sin( vWall.x * 0.19 ) ), px = fwidth( vWall.xy ); float fw = max( px.x, px.y );
-  float s = texture2D( uScript, p / vec2( 54.0, 27.0 ) ).r - 0.5, e = clamp( fw * 0.030, 0.012, 0.45 ), cut = min( 1.0, abs( vWall.x ) / 1.2 ), ink = ( mix( smoothstep( 0.5 - e, 0.5 + e, s + 0.5 ), 0.30, smoothstep( 3.0, 8.0, fw ) ) ) * cut, rim = ( smoothstep( 0.42 - e, 0.42 + e, s + 0.5 ) - ink ) * cut;
-  vec2 g = vWall.xy / vec2( 2.9, 2.2 ), w = max( fwidth( g ), vec2( 1e-4 ) ), id = floor( g ); float joint = max( cover( g.x, 0.016, w.x ), cover( g.y, 0.022, w.y ) ), far = smoothstep( 0.4, 1.2, max( w.x, w.y ) ), r = mix( h21( id ), 0.5, far );
-  fTilt = ( gT * ( h21( id + 5.0 ) - 0.5 ) + gU * ( h21( id + 9.0 ) - 0.5 ) ) * 0.035 * ( 1.0 - far ) * ( 1.0 - ink );
-  diffuseColor.rgb *= ( 0.95 + 0.10 * r ) * ( 1.0 - 0.30 * joint * ( 1.0 - ink ) ) * ( 1.0 - 0.22 * rim ); fRough += 0.05 * ( r - 0.5 );
-  float mul = max( cover( vWall.x / 1.45, 0.05, px.x / 1.45 ), cover( vWall.y / 1.45, 0.05, px.y / 1.45 ) ); diffuseColor.rgb = mix( diffuseColor.rgb, mix( vec3( 0.035, 0.045, 0.055 ), vec3( 0.14 ), mul ), ink ); fRough = mix( fRough, 0.06, ink ); fMetal = mix( fMetal, 0.0, ink ); fGlass = ink; fF0 = vec3( 0.08, 0.10, 0.12 ); fEmit = vec3( 1.0, 0.93, 0.80 ) * ink * ( 1.0 - 0.6 * mul ) * 0.65;
+} else if ( kind == 109 ) { // steel skin of the museum: letters cut half a metre deep, dark glass at the bottom, a line of light around each at night
+  vec2 q = vec2( vWall.x, - vWall.y ) / vec2( 320.0, 128.0 ), qx = dFdx( q ), qy = dFdy( q ); vec3 V = normalize( vViewPosition ), N = normalize( vNormal ), E = - dFdx( vViewPosition ), F = - dFdy( vViewPosition );
+  float ee = dot( E, E ), ff = dot( F, F ), ef = dot( E, F ), det = max( ee * ff - ef * ef, 1e-12 ), fw = sqrt( sqrt( ee * ff ) ), w = clamp( fw * 0.75, 0.035, 0.6 ), close = 1.0 - smoothstep( 0.18, 0.60, fw ), cosV = max( dot( V, N ), 0.28 );
+  float bold = 0.03 - 0.10 * smoothstep( 0.25, 0.9, fw ), d = mix( -0.6, textureGrad( uScript, q, qx, qy ).g * 1.2 - 0.6 + bold, uInk ), deep = d, slope = 1.0; vec3 g = vec3( 0.0 );
+  if ( close > 0.0 ) { // look into the cut along the view ray; g points from the edge into the letter
+    vec3 t = ( N * dot( V, N ) - V ) / cosV * 0.30; float a = dot( t, E ), b = dot( t, F ); vec2 o = ( a * ff - b * ef ) / det * qx + ( b * ee - a * ef ) / det * qy; deep = mix( -0.6, textureGrad( uScript, q + o, qx, qy ).g * 1.2 - 0.6 + bold, uInk );
+    float gx = dFdx( d ), gy = dFdy( d ); g = E * ( ( gx * ff - gy * ef ) / det ) + F * ( ( gy * ee - gx * ef ) / det ); slope = mix( 1.0, clamp( length( g ), 0.3, 1.0 ), close ); g /= max( length( g ), 0.35 ); }
+  float cut = clamp( 0.5 + 0.5 * d / w, 0.0, 1.0 ), pane = mix( cut, min( cut, clamp( 0.5 + 0.5 * deep / w, 0.0, 1.0 ) ), close ), side = cut - pane, led = clamp( 0.5 + 0.5 * d / ( w * slope ), 0.0, 1.0 ) - clamp( 0.5 + 0.5 * ( d / slope - 0.05 ) / w, 0.0, 1.0 ), lip = smoothstep( -0.20, -0.02, d ) * ( 1.0 - cut ) * close;
+  vec2 j = q * vec2( 104.0, 44.0 ), jw = max( fwidth( j ), vec2( 1e-4 ) ); float joint = max( cover( j.x, 0.010, jw.x ), cover( j.y, 0.014, jw.y ) ), far = smoothstep( 0.4, 1.2, max( jw.x, jw.y ) ), r = mix( h21( floor( j ) ), 0.5, far ), steel = 1.0 - cut;
+  vec3 skin = diffuseColor.rgb * mix( vec3( 0.34, 0.39, 0.46 ), vec3( 0.47, 0.48, 0.50 ), smoothstep( -0.7, 0.2, vFace.y ) ) * ( 0.97 + 0.06 * r ) * ( 1.0 - 0.30 * joint ), glow = vec3( 1.0, 0.97, 0.90 );
+  fTilt = ( gT * ( h21( floor( j ) + 5.0 ) - 0.5 ) + gU * ( h21( floor( j ) + 9.0 ) - 0.5 ) ) * 0.016 * ( 1.0 - far ) * steel + g * ( 0.42 * lip + 1.6 * side );
+  float mul = max( cover( j.x * 2.0, 0.045, jw.x * 2.0 ), cover( j.y * 2.0, 0.045, jw.y * 2.0 ) );
+  diffuseColor.rgb = skin * steel + mix( vec3( 0.022, 0.028, 0.036 ), vec3( 0.075, 0.080, 0.085 ), mul * close ) * pane + skin * 0.35 * side; fRough = mix( 0.09, fRough + 0.04 * ( r - 0.5 ) + 0.10 * side, 1.0 - pane ); fMetal = mix( 0.0, fMetal, 1.0 - pane ); fGlass = pane; fF0 = vec3( 0.05, 0.06, 0.075 );
+  fEmit = glow * ( led * mix( 0.7, 1.5, close ) + 0.10 * side ) + diffuseColor.rgb * vec3( 1.0, 0.93, 0.78 ) * steel * ( 0.10 + 0.06 * abs( N.y ) ) + glow * 0.012 * pane;
+} else if ( kind == 110 ) { // entrance glass of the museum: thin black frames, a white hall that shines at night
+  vec2 k = vWall.xz / vec2( 2.9, 4.4 ), kw = max( fwidth( k ), vec2( 1e-4 ) ); float bar = max( cover( k.x, 0.028, kw.x ), cover( k.y + 0.018, 0.018, kw.y ) ), far = smoothstep( 0.45, 1.3, max( kw.x, kw.y ) ), low = smoothstep( 4.6, 3.6, vWall.z ), r = mix( h21( floor( k ) ), 0.5, far );
+  vec3 hall = mix( vec3( 0.34, 0.35, 0.35 ), vec3( 0.20, 0.20, 0.21 ), low ) * ( 0.8 + 0.4 * r ); diffuseColor.rgb = mix( hall * 0.62, vec3( 0.02 ), bar ); fRough = mix( 0.06, 0.4, bar ); fMetal = 0.0; fGlass = 1.0 - bar; fF0 = vec3( 0.10, 0.11, 0.12 );
+  fEmit = mix( vec3( 1.0, 0.97, 0.90 ), vec3( 0.86, 0.80, 0.98 ), low * step( 0.6, r ) ) * ( 0.40 - 0.16 * low ) * ( 0.55 + 0.9 * r ) * ( 1.0 - bar );
 }
 `;
 
-let script: THREE.Texture | undefined;
-/** The letters as a distance field: red above 0.5 is inside a letter. */
-function scriptTexture(): THREE.Texture {
-  if (script) return script; const base = (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? './';
-  script = new THREE.TextureLoader().load(`${base}assets/textures/museum_script.png`); script.wrapS = script.wrapT = THREE.RepeatWrapping; script.anisotropy = 8; script.generateMipmaps = true; script.minFilter = THREE.LinearMipmapLinearFilter; return script;
+const ink = { value: 0 }, blank = new THREE.DataTexture(new Uint8Array(4), 1, 1), script: { value: THREE.Texture } = { value: blank }; blank.needsUpdate = true;
+let asked = false, load: Blocks | null = null, frame = -1;
+/** The writing of the museum, once around the ring and once around the tube. It is fetched when the ring is first drawn and goes to the graphics card in pieces. Until then the steel is plain. */
+function writing(r: THREE.WebGLRenderer) {
+  if (!asked) {
+    asked = true; const base = (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? './';
+    unpacker(r).loadAsync(`${base}assets/textures/museum_script.ktx2`).then(t => {
+      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.minFilter = THREE.LinearMipmapLinearFilter; t.colorSpace = THREE.NoColorSpace; load = Blocks.of(t, r); if (!load) { r.initTexture(t); script.value = t; ink.value = 1; } else pending = t;
+    }).catch(e => console.warn('[landmarks] museum writing:', e));
+  }
+  if (!load || frame === r.info.render.frame) return; frame = r.info.render.frame; load.send(1.2e6); if (load.done) { load = null; script.value = pending!; ink.value = 1; }
 }
+let pending: THREE.Texture | null = null;
 
-const group: SightGroup = { glsl: glsl, head: 'uniform sampler2D uScript;', uniforms: () => ({ uScript: { value: scriptTexture() } }) };
+const group: SightGroup = { glsl: glsl, head: 'uniform sampler2D uScript; uniform float uInk;', uniforms: () => ({ uScript: script, uInk: ink }), draw: writing };
 export default group;

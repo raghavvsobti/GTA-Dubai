@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { exporting } from './geo';
 import { buildCar, CAR_IDS } from './vehicles';
 import { REAL } from './cars';
-import { HEAVY } from './heavy';
+import { HEAVY, POLICE } from './heavy';
+import { barrier, cone, helicopter } from './patrolKit';
 import { CLOSE, closeCar } from './close';
 import { carLods } from './lods';
 import { pedestrianGeometry, type PedVariant } from './traffic';
@@ -47,4 +48,9 @@ export const SETS: Record<string, () => AssetDump> = Object.fromEntries([...CAR_
 SETS.traffic_cars = () => dumpSet('traffic_cars', () => { const o: Record<string, THREE.BufferGeometry> = {}; for (const [id, def] of Object.entries({ ...REAL, ...HEAVY })) for (const [l, g] of Object.entries(carLods(def()))) o[`${id}_${l}`] = g; return o; }, { aoDistance: 1.2, target: k => k.endsWith('_near') ? 11_000 : k.endsWith('_mid') ? 1500 : undefined });
 /** The same cars for the last metres before the eye, high quality only. */
 SETS.traffic_close = () => dumpSet('traffic_close', () => { const o: Record<string, THREE.BufferGeometry> = {}; for (const id of CLOSE()) for (const [l, g] of Object.entries(closeCar(id))) o[`${id}_${l}`] = g; return o; }, { aoDistance: 0.9, });
+/** The fast patrol car in files of its own, the full body for high quality only. */
+SETS.police = () => dumpSet('police', () => { const o: Record<string, THREE.BufferGeometry> = {}; for (const [id, def] of Object.entries(POLICE)) for (const [l, g] of Object.entries(carLods(def()))) o[`${id}_${l}`] = g; return o; }, { aoDistance: 1.2, target: k => k.endsWith('_near') ? 11_000 : k.endsWith('_mid') ? 1500 : undefined });
+SETS.police_close = () => dumpSet('police_close', () => { const o: Record<string, THREE.BufferGeometry> = {}; for (const id of Object.keys(POLICE)) for (const [l, g] of Object.entries(closeCar(id))) o[`${id}_${l}`] = g; return o; }, { aoDistance: .9 });
+/** Helicopter, barrier and cone of the police. */
+SETS.police_kit = () => dumpSet('police_kit', () => ({ heli: helicopter(), barrier: barrier(), cone: cone() }), { aoDistance: 1.4, ground: false });
 SETS.people = () => dumpSet('people', () => Object.fromEntries([0, 1, 2, 3].map(v => ['ped' + v, pedestrianGeometry(v as PedVariant)])), { aoDistance: 0.5 });

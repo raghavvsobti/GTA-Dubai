@@ -8,6 +8,7 @@ import { Orbit } from './Orbit';
 import { photoOf } from './art';
 import { Icon } from './icons';
 import { Account, AccountGate } from './screens/Account';
+import { hands } from '../game/device';
 import { LOOK as FIRST_LOOK } from '../game/story/types';
 import { CreateHero, LicenceMoment, Phone, StoryCard, StoryScene, TaskScene, WonStrip } from './story';
 import { Theory } from './screens/Theory';
@@ -28,16 +29,17 @@ import { Replay } from './screens/Replay';
 import { Sights } from './screens/Sights';
 import { Explore } from './screens/Explore';
 import { Book } from './fun/Book';
+import { Gang } from './gang/Gang';
 import { Capers } from './fun/Capers';
 
 /** Screens Back may return to. Anything else sends the player to the menu. */
-const RETURNABLE = new Set<Screen>(['menu', 'daily', 'track', 'map', 'missions', 'school', 'places', 'garage', 'showroom', 'property', 'out', 'progress', 'settings', 'paused', 'driving']);
+const RETURNABLE = new Set<Screen>(['menu', 'daily', 'track', 'gang', 'map', 'missions', 'school', 'places', 'garage', 'showroom', 'property', 'out', 'progress', 'settings', 'paused', 'driving']);
 
 /** Screens where the whole view turns the camera, except where a control is. */
 const LOOK = new Set<Screen>(['driving', 'paused', 'replay']);
 
 export function App({ api, root }: { api: GameApi; root: HTMLElement }) {
-  const screen = useStore(api.screen), settings = useStore(api.settings), input = useInput(settings.input), [tab, setTab] = useState(''), [toast, setToast] = useState(''), trail = useRef<Screen[]>([]), [asked, setAsked] = useState(false), account = useStore(api.sync.state), v = useStore(api.story.view), name = api.profile.value.name, note = useStore(api.life.state).note, s = api.story, begun = useRef(false), still = useStore(api.backdrop);
+  const screen = useStore(api.screen), settings = useStore(api.settings), [input, device] = useInput(settings.input), hold = hands(input), [tab, setTab] = useState(''), [toast, setToast] = useState(''), trail = useRef<Screen[]>([]), [asked, setAsked] = useState(false), account = useStore(api.sync.state), v = useStore(api.story.view), name = api.profile.value.name, note = useStore(api.life.state).note, s = api.story, begun = useRef(false), still = useStore(api.backdrop);
   // The cards before the first drive. A story has an instructor for that.
   useStore(api.profile); if (screen !== 'loading') begun.current = true; const cards = begun.current && (screen === 'loading' || screen === 'driving') && api.cardsDue();
   const { lang } = settings;
@@ -49,8 +51,8 @@ export function App({ api, root }: { api: GameApi; root: HTMLElement }) {
   useEffect(() => {
     const d = dict(lang), h = document.documentElement; h.lang = lang; root.dir = d.dir; root.lang = lang;
     h.style.setProperty('--text-scale', String(settings.textScale));
-    root.dataset.contrast = String(settings.highContrast); root.dataset.shapes = String(settings.colourblind); root.dataset.still = String(settings.reduceMotion); root.dataset.screen = screen; root.dataset.touch = String(input === 'touch' || input === 'tilt'); root.dataset.large = String(settings.textScale > 1.1);
-  }, [settings, screen, input]);
+    root.dataset.contrast = String(settings.highContrast); root.dataset.shapes = String(settings.colourblind); root.dataset.still = String(settings.reduceMotion); root.dataset.screen = screen; root.dataset.touch = String(hold === 'touch'); root.dataset.device = device.finger ? 'hand' : 'desk'; root.dataset.large = String(settings.textScale > 1.1);
+  }, [settings, screen, input, device]);
   useEffect(() => { if (screen !== 'onboarding') setAsked(false); }, [screen]);
   useEffect(() => { if (!toast) return; const id = setTimeout(() => setToast(''), 3200); return () => clearTimeout(id); }, [toast]);
 
@@ -62,14 +64,14 @@ export function App({ api, root }: { api: GameApi; root: HTMLElement }) {
   useEffect(() => { const book = () => { setTab('book'); api.go('explore'); }; addEventListener('dd-book', book); return () => removeEventListener('dd-book', book); }, [api]);
 
   const ui = useMemo<UiCtx>(() => ({
-    api, settings, input, tab, ...makeText(lang, api), toast: setToast, watch: i => api.replay(i),
+    api, settings, input, hands: hold, device, tab, ...makeText(lang, api), toast: setToast, watch: i => api.replay(i),
     open: (s, to = '') => { setTab(to); api.go(s); },
     back: () => { const prev = trail.current[trail.current.length - 2]; setTab(''); if (prev === 'driving') api.resume(); else api.go(prev && RETURNABLE.has(prev) ? prev : 'menu'); },
-  }), [api, settings, input, tab]);
+  }), [api, settings, input, device, tab]);
 
   const view = () => {
     switch (screen) {
-      case 'loading': return <Loading cards={cards} />; case 'onboarding': return asked || account.mode === 'account' && account.save !== 'expired' ? <Onboarding /> : <Account onDone={played => { setAsked(true); if (played) api.go('menu'); }} onGuest={() => setAsked(true)} />; case 'menu': return <Menu />; case 'daily': return <Daily />; case 'track': return <Track />; case 'map': return <MapScreen />; case 'missions': return <Missions />; case 'school': return <School />;
+      case 'loading': return <Loading cards={cards} />; case 'onboarding': return asked || account.mode === 'account' && account.save !== 'expired' ? <Onboarding /> : <Account onDone={played => { setAsked(true); if (played) api.go('menu'); }} onGuest={() => setAsked(true)} />; case 'menu': return <Menu />; case 'daily': return <Daily />; case 'track': return <Track />; case 'gang': return <Gang />; case 'map': return <MapScreen />; case 'missions': return <Missions />; case 'school': return <School />;
       case 'places': return <Sights sights={api.sights} />; case 'garage': return <Garage />; case 'showroom': return <Showroom />; case 'property': return <Homes />; case 'out': return <Out />; case 'explore': return tab === 'book' ? <Book /> : tab === 'capers' ? <Capers /> : <Explore />; case 'progress': return <Progress />; case 'settings': return <Settings />;
       case 'scene': return v.beat?.t === 'task' ? <TaskScene view={v} name={name} onAct={x => s.act(x)} onNext={() => s.next()} onSkipScene={() => s.skipTalk()} /> : <StoryScene view={v} name={name} onNext={() => s.next()} onSkipScene={() => s.skipTalk()} />; case 'card': return v.beat?.t === 'card' ? <StoryCard beat={v.beat} onNext={() => s.next()} /> : null;
       case 'phone': return <Phone view={v} script={s.script} name={name} onPlay={() => void s.play()} onNext={() => s.next()} onChoose={o => s.choose(o)} onRead={b => s.read(b)} onAnswer={() => s.answer()} onHangUp={() => s.hangUp()} onSkip={() => s.skipTalk()} onClose={() => api.go('menu')} />;
@@ -78,7 +80,7 @@ export function App({ api, root }: { api: GameApi; root: HTMLElement }) {
       case 'driving': return <OnRoad />; case 'paused': return <Pause />; case 'results': return <Results />; case 'replay': return <Replay />; case 'error': return <ErrorScreen />;
     }
   };
-  useMouseLook(screen === 'driving' && !cards && ui.input !== 'touch' && ui.input !== 'tilt', api, ui.lang, ui.toast);
+  useMouseLook(screen === 'driving' && !cards && hold !== 'touch', api, ui.lang, ui.toast);
   return <Ctx.Provider value={ui}>
     {still !== null && (screen === 'scene' || screen === 'create') && <div class="st-still" aria-hidden="true">{still > 0 && <i style={{ backgroundImage: `url(${photoOf(still)})` }} />}</div>}
     {LOOK.has(screen) && <Orbit />}{view()}

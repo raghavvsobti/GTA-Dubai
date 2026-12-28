@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
+import { bikeRow, type BikeId } from '../../core/bike';
 import { carId } from '../../core/models';
 import { assemble, type CarModel } from './assemble';
 import { pedestrianGeometry, type PedVariant } from './traffic';
@@ -30,7 +31,7 @@ function restore(g: THREE.BufferGeometry): void {
 
 /** A car for the player. An id from an old save gives the car that took its place. */
 export async function loadCar(old: string, colour: string): Promise<CarModel> {
-  const id = carId(old); try {
+  const id = carId(old); if (bikeRow(id)) return (await import('../bike/model')).buildBike(id as BikeId, colour); try {
     const scene = (await loadModelFile(id)).scene, src = scene.getObjectByName(id); if (!src) throw new Error(`no node ${id}`);
     return assemble(src.clone(true) as THREE.Group, colour); // geometry is shared between clones, materials are new
   } catch (e) { console.warn(`[models] ${id}.glb not used, building in code:`, e); return (await import('./vehicles')).buildCar(id, colour); }

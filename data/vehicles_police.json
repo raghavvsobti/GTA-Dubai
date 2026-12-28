@@ -1,0 +1,5 @@
+{
+ "models": [
+  {"id": "police_fast", "kind": "police", "make": "Ford", "model": "Mustang GT patrol car", "neutral": "Fast patrol car", "len": 4.789, "wid": 1.916, "h": 1.52, "share": 0, "file": "police", "source": "Body of mustang in vehicles.json with a light bar on the roof", "level": "unverified", "roads": [0, 4]}
+ ]
+}

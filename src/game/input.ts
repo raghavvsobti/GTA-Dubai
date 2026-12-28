@@ -1,5 +1,6 @@
 import { KeySteer, type Lane } from '../core/keySteer';
 import type { Action, InputKind, Settings } from './api';
+import { firstKind, followKind, hands, inUse, readDevice, type Hands } from './device';
 import type { Controls } from '../core/vehicle';
 
 const HELD: Action[] = ['throttle', 'brake', 'left', 'right', 'handbrake', 'horn', 'lookBack', 'mirrorLeft', 'mirrorRight', 'zoomIn', 'zoomOut', 'run'];
@@ -11,14 +12,15 @@ const isWheel = (id: string) => /wheel|g25|g27|g29|g920|g923|t150|t248|t300|tmx|
 
 /** Turns keys, touch, gamepads and steering wheels into pedal and wheel positions. */
 export class Input {
-  held = new Set<Action>(); kind: InputKind = 'keyboard'; private touch = { steer: 0, throttle: 0, brake: 0, tilt: 0 }; private steer = 0; private th = 0; private br = 0; private pad: boolean[] = []; /** the focus came with the Tab key, so Enter and Space belong to the button that has it */ private tabbed = false; private off: (() => void)[] = []; look = { x: 0, y: 0 }; /** the button that is told now is one of a controller */ byPad = false;
+  held = new Set<Action>(); kind: InputKind = firstKind(); private touch = { steer: 0, throttle: 0, brake: 0, tilt: 0 }; private steer = 0; private th = 0; private br = 0; private pad: boolean[] = []; /** the focus came with the Tab key, so Enter and Space belong to the button that has it */ private tabbed = false; private off: (() => void)[] = []; look = { x: 0, y: 0 }; /** the button that is told now is one of a controller */ byPad = false;
   constructor(private s: () => Settings, private press: (a: Action, down: boolean) => void, private active: () => boolean) {
     const key = (e: KeyboardEvent, down: boolean) => { if ((e.target as HTMLElement)?.closest?.('input,textarea,select')) return; if (down) { if (e.code === 'Tab') this.tabbed = true; else if (this.tabbed && /^(Enter|NumpadEnter|Space)$/.test(e.code) && (e.target as HTMLElement)?.closest?.('button,a,[role="button"]')) return; else if (!/^(Shift|Enter|Space)/.test(e.code)) this.tabbed = false; } const k = this.s().keys; for (const a in k) if (k[a as Action].includes(e.code)) { if (!this.active() && a !== 'pause') { if (!down) this.held.delete(a as Action); continue; } if (down && e.repeat) { e.preventDefault(); return; } e.preventDefault(); this.kind = 'keyboard'; this.set(a as Action, down); } };
-    const on = (t: EventTarget, n: string, f: (e: any) => void) => { t.addEventListener(n, f); this.off.push(() => t.removeEventListener(n, f)); }; on(window, 'keydown', e => key(e, true)); on(window, 'keyup', e => key(e, false)); on(window, 'blur', () => this.release()); on(window, 'pointerdown', () => { this.tabbed = false; });
+    const on = (t: EventTarget, n: string, f: (e: any) => void) => { t.addEventListener(n, f); this.off.push(() => t.removeEventListener(n, f)); }; on(window, 'keydown', e => key(e, true)); on(window, 'keyup', e => key(e, false)); on(window, 'blur', () => this.release()); on(window, 'pointerdown', () => { this.tabbed = false; }); this.off.push(followKind(k => { this.kind = k; }, () => this.kind));
   }
   set(a: Action, down: boolean) { if (HELD.includes(a)) { if (this.held.has(a) === down) return; down ? this.held.add(a) : this.held.delete(a); } this.press(a, down); }
   release() { for (const a of [...this.held]) this.set(a, false); this.touch = { steer: 0, throttle: 0, brake: 0, tilt: 0 }; this.steer = this.th = this.br = 0; this.hand.reset(); }
-  setTouch(v: Partial<Input['touch']>) { this.kind = 'touch'; Object.assign(this.touch, v); }
+  /** what the player holds now, see device.ts */ get using(): InputKind { return inUse(this.s().input, this.kind, readDevice()); } get hands(): Hands { return hands(this.using); }
+  setTouch(v: Partial<Input['touch']>) { /* the sensor of the phone speaks all the time, that is no press */ if (v.steer || v.throttle || v.brake) this.kind = 'touch'; Object.assign(this.touch, v); }
 
   private hand = new KeySteer();
   read(dt: number, speed: number, car: { lock: number; wheelbase: number; lane: Lane | null } = { lock: .61 / (1 + (speed / 15) ** 1.7) + .012, wheelbase: 2.8, lane: null }): Controls {

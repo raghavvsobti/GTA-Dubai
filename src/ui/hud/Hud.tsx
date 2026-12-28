@@ -12,26 +12,28 @@ import { SkipAhead, ShiftPaid } from '../shifts';
 import { BendSign, LapBox } from './Lap';
 import { DoorKey } from '../foot/DoorKey';
 import { Minimap } from './Minimap';
+import { GangBar, GangFront, useGang } from '../gang/GangHud';
 import { Gears, RearPanel } from './Reverse';
 import { usePlay } from '../play/use';
 import { RadioKey, RadioTalk } from './Radio';
 import { Clean, useClean } from './Clean';
+import { Heat, PoliceCard } from '../play/Heat';
 import { useComfort } from './comfort';
 import { Touch } from './Touch';
 
 const CAMERAS: CameraMode[] = ['cockpit', 'chase', 'bonnet', 'bumper', 'top'];
 
 export function Hud() {
-  const { api, tr, input, settings } = useUi(), touch = input === 'touch' || input === 'tilt', ride = useHud(h => h.ride), yard = useHud(h => !!h.yard), over = useHud(h => !!h.yard?.result), rear = useHud(h => !!h.rear?.picture || !!h.rear?.zones), lap = useHud(h => !!h.track), free = useHud(h => !!h.explore);
+  const { api, tr, hands, settings } = useUi(), touch = hands === 'touch', ride = useHud(h => h.ride), yard = useHud(h => !!h.yard), over = useHud(h => !!h.yard?.result), rear = useHud(h => !!h.rear?.picture || !!h.rear?.zones), lap = useHud(h => !!h.track), free = useHud(h => !!h.explore), gang = useGang(v => v.on);
   const pads = touch && !ride && !over, clean = useClean(); useComfort(touch);
-  if (clean && pads && !yard) return <Clean Call={Call} Photo={PhotoKey} Sand={SandStop} Parking={Parking} Signal={Signal} Held={Held} />;
+  if (clean && touch && !over) return <Clean Call={Call} Photo={PhotoKey} Sand={SandStop} Parking={Parking} Signal={Signal} Held={Held} Yard={Yard} />;
   return <main class={`hud ${touch ? 'hud-touch' : ''} ${pads ? 'hud-pads' : ''} ${settings.touchSwap ? 'hud-swap' : ''} ${yard ? 'hud-yard' : ''}`}>
     {!over && <Orbit cls="hud-look" />}
-    <div class="hud-ahead">{yard ? <Yard /> : !rear && (lap ? <BendSign /> : <Gantry />)}<RearPanel /><Parking /><Voice /><Held /></div>{!pads && <Call />}
-    <div class="hud-map"><div class="map-frame"><Minimap /><Road /></div><Where />{!pads && !yard && <Zoom />}{pads && <><Call /><RadioTalk /></>}</div>
-    <div class="hud-end"><div class="hud-top">{!ride && !yard && !lap && !free && <Score />}{!ride && <RadioKey />}<button class="tool" aria-label={tr('act_camera')} onClick={() => { const c = CAMERAS[(CAMERAS.indexOf(api.settings.value.camera) + 1) % CAMERAS.length]; api.setCamera(c); }}><Icon n="camera" /></button><button class="tool" aria-label={tr('act_pause')} data-back onClick={() => api.pause()}><Icon n="pause" /></button></div>{!ride && !yard && !lap && <><DoorKey /><PhotoKey /></>}<SandStop />{lap ? <LapBox /> : <Task />}<Signal />{!ride && !pads && <RadioTalk />}</div>
+    <div class="hud-ahead"><PoliceCard />{yard ? <Yard /> : !rear && (lap ? <BendSign /> : <Gantry />)}<RearPanel /><Parking /><Voice /><Held /></div>{!pads && <Call />}
+    <div class="hud-map"><div class="map-frame"><Minimap /><Heat /><Road /></div><GangBar /><Where />{!pads && !yard && <Zoom />}{pads && <><Call /><RadioTalk /></>}</div>
+    <div class="hud-end"><div class="hud-top">{!ride && !yard && !lap && !free && <Score />}{!ride && <RadioKey />}<button class="tool" aria-label={tr('act_camera')} onClick={() => { const c = CAMERAS[(CAMERAS.indexOf(api.settings.value.camera) + 1) % CAMERAS.length]; api.setCamera(c); }}><Icon n="camera" /></button><button class="tool" aria-label={tr('act_pause')} data-back onClick={() => api.pause()}><Icon n="pause" /></button></div>{!ride && !yard && !lap && <><DoorKey />{!gang && <PhotoKey />}</>}<SandStop />{lap ? <LapBox /> : <Task />}<Signal />{!ride && !pads && <RadioTalk />}</div>
     <Low pads={pads} />
-    <FunHud />
+    {gang ? <GangFront /> : <FunHud />}
     {pads && <Touch />}{ride && <RideBar onSkip={() => api.endDrive()} />}<SkipAhead />
   </main>;
 }
@@ -121,7 +123,7 @@ function Score() {
 
 /** Speed, limit and the lamps a driver checks on a real dashboard. */
 function Cluster() {
-  const { tr, api, input } = useUi(), touch = input === 'touch' || input === 'tilt', ride = useHud(h => h.ride), manual = useHud(h => h.manual), speed = useHud(h => Math.round(Math.abs(h.speed))), limit = useHud(h => h.limit), est = useHud(h => h.limitEstimated), gear = useHud(h => h.gear), free = useHud(h => !!h.explore), over = !free && speed - limit > 2 ? speed - limit : 0;
+  const { tr, api, hands } = useUi(), touch = hands === 'touch', ride = useHud(h => h.ride), manual = useHud(h => h.manual), speed = useHud(h => Math.round(Math.abs(h.speed))), limit = useHud(h => h.limit), est = useHud(h => h.limitEstimated), gear = useHud(h => h.gear), free = useHud(h => !!h.explore), over = !free && speed - limit > 2 ? speed - limit : 0;
   const ind = useHud(h => h.indicator), blink = useHud(h => h.blink), lights = useHud(h => h.lights), belt = useHud(h => h.seatbelt), hand = useHud(h => h.handbrake);
   const lamp = (side: 'left' | 'right') => <span class={`turn turn-${side} ${(ind === side || ind === 'hazard') && blink ? 'turn-on' : ''}`} aria-label={ind === side ? tr(side === 'left' ? 'act_indicatorLeft' : 'act_indicatorRight') : undefined}><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d={side === 'left' ? 'M1 10L10 2v5h9v6h-9v5z' : 'M19 10L10 2v5H1v6h9v5z'} fill="currentColor" /></svg></span>;
   return <section class={`cluster ${limit && over > 0 ? 'cluster-over' : ''}`} dir="ltr">

@@ -2,6 +2,7 @@ import { sent } from './send';
 import * as THREE from 'three';
 import type { Brand, Station } from '../core/fuel';
 import { signBoards } from './boardPlan';
+import { FIELDS, lightBox } from './lightBox';
 import { decked, Side, walled, type Row } from '../core/roadside';
 import { gltfLoader } from './models/load';
 import type { Scene3 } from './scene';
@@ -11,6 +12,7 @@ import { barMaterial, thingMaterial, wireMaterial } from './streetMat';
 const MODELS = ['rail', 'railEnd', 'railEndL', 'wall', 'fence', 'mast', 'tee', 'bow', 'flex', 'pierShaft', 'pierHead', 'fuelRoof', 'fuelPost', 'fuelPump', 'fuelName', 'fuelSign'] as const, LODS = ['near', 'mid', 'far'] as const;
 type Model = typeof MODELS[number];
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YZX'), P = new THREE.Vector3(), S = new THREE.Vector3(), WHITE = new THREE.Vector4(1, 1, 1, .5), SAND = new THREE.Vector4(1.16, .87, .60, .5);
+/** Colour of a painted bar: white as it is, the yellow of the edge lines, or the red of a new limit. */ const PLAIN = new THREE.Color(1, 1, 1), YELLOW = new THREE.Color(1, .55, .06), RED = new THREE.Color(.85, .05, .08);
 /** Panels that become one piece far away. */
 const GROUP = 4;
 
@@ -25,9 +27,10 @@ export class Roadside {
       const o = g.scene.getObjectByName(`${n}_${l}`) as THREE.Mesh | undefined; if (!o?.geometry) throw new Error(`no model ${n}_${l}`); const r = new THREE.BufferGeometry(), a = o.geometry.attributes;
       for (const [to, from] of [['position', a.position], ['normal', a.normal], ['color', a.color], ['aORM', a._orm ?? a.aORM], ['aGlow', a._part ?? a.aPart]] as const) r.setAttribute(to, plain(from as THREE.BufferAttribute)); r.setIndex(o.geometry.index); geos.push(r);
     }
+    geos.push(lightBox(true), lightBox(false));
     const k = this.s.tier.props / 700; this.batch = new Batch(geos, thingMaterial(), Math.round(980 + 1500 * k)); const n = Math.round(120 + 260 * k);
     this.wire = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).translate(.5, .5, 0), wireMaterial(), n); this.wire.frustumCulled = false; this.wire.count = 0; this.wire.renderOrder = 2;
-    this.bars = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), barMaterial(), 260); this.bars.frustumCulled = false; this.bars.receiveShadow = true; this.bars.count = 0;
+    this.bars = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), barMaterial(), 420); this.bars.setColorAt(0, PLAIN); /* from the start, so the shader never changes */ this.bars.frustumCulled = false; this.bars.receiveShadow = true; this.bars.count = 0;
     this.group.add(this.batch.mesh, this.wire, this.bars); this.ready = this.dirty = true;
   }
 
@@ -50,11 +53,11 @@ export class Roadside {
     list.sort((a, b) => a.d - b.d);
     for (const { e } of list) {
       if (!w.side.has(e) && performance.now() - t0 > 5) { done = false; continue; } const v = w.side.of(e);
-      for (const m of v.masts) { const d = Math.hypot(m.x - x, m.y - y); if (d > far) continue; if (m.kind === 'bow') { put('bow', d, 70 * k, 240 * k, this.mat(m.x, m.y, m.z, m.h)); continue; } const q = m.up / 20; put('mast', d, 60 * k, 260 * k, this.mat(m.x, m.y, m.z, m.h, 0, .6 + .4 * q, q, .6 + .4 * q)); put('tee', d, 90 * k, 260 * k, this.mat(m.x, m.y, m.z + m.up, m.h, 0, q, q, q)); }
+      for (const m of v.masts) { const d = Math.hypot(m.x - x, m.y - y); if (d > far) continue; if (m.kind === 'bow') { put('bow', d, 70 * k, 240 * k, this.mat(m.x, m.y, m.z, m.h)); continue; } const q = m.up / 20; put('mast', d, 60 * k, 260 * k, this.mat(m.x, m.y, m.z, m.h, 0, .6 + .4 * q, q, .6 + .4 * q)); put('tee', d, 90 * k, 260 * k, this.mat(m.x, m.y, m.z + m.up, m.h, 0, q, q, q)); if (m.panel && d < 420 * k) B.add(MODELS.length * 3 + (d < 110 * k ? 0 : 1), this.mat(m.x, m.y, m.z, m.h), FIELDS[m.panel % FIELDS.length]); }
       for (const c of v.columns) { const d = Math.hypot(c.x - x, c.y - y); if (d > far * .8) continue; const H = c.z - c.g, q = Math.min(1, H * .55 / 2.6); put('pierHead', d, 60 * k, 220 * k, this.mat(c.x, c.y, c.z, c.h, 0, 1, q, c.wide / 5.4), c.sand); put('pierShaft', d, 60 * k, 220 * k, this.mat(c.x, c.y, c.g - .5, c.h, 0, 1, H + .5 - 2.6 * q + .02, c.wide / 5.4), c.sand); }
-      for (const b of v.bars) { const d = Math.hypot(b.x - x, b.y - y); if (d < 260 * k && bars < 260) this.bars.setMatrixAt(bars++, this.mat(b.x, b.y, b.z + .05, b.h, 0, b.len, 1, .42)); }
+      for (const b of v.bars) { const d = Math.hypot(b.x - x, b.y - y); if (d < 260 * k && bars < 420) this.bars.setMatrixAt(bars++, this.mat(b.x, b.y, b.z + (b.red === undefined ? .05 : .04), b.h, b.red ?? 0, b.len, 1, b.wide)), this.bars.setColorAt(bars - 1, b.red !== undefined ? RED : b.yellow ? YELLOW : PLAIN); }
       for (let i = 0; i < v.flex.length; i += 3) { const d = Math.hypot(v.flex[i] - x, v.flex[i + 1] - y); if (d < 260 * k) put('flex', d, 30 * k, 110 * k, this.mat(v.flex[i], v.flex[i + 1], v.flex[i + 2] + .03, 0)); }
-      for (const r of v.rows) if (r.kind !== Side.TUBE) this.row(r, x, y, k, far * .75, put);
+      for (const r of v.rows) if (r.kind < Side.TUBE) this.row(r, x, y, k, far * .75, put);
       for (const f of v.fence) for (let i = 3; i < f.length; i += 3) { const d = Math.hypot(f[i] - x, f[i + 1] - y); if (d > 190 * k) continue; const dx = f[i] - f[i - 3], dy = f[i + 1] - f[i - 2], l = Math.hypot(dx, dy), h = Math.atan2(dy, dx), p = Math.atan2(f[i + 2] - f[i - 1], l); put('fence', d, 26 * k, 1e9, this.mat(f[i - 3], f[i - 2], f[i - 1], h, p, l / 3)); if (wires < this.wire.instanceMatrix.count) this.wire.setMatrixAt(wires++, this.mat(f[i - 3], f[i - 2], f[i - 1] + .1, h, p, l, 1.8)); }
     }
     const seen = new Set<string>(); for (const f of w.side.fuel.near(x, y, far)) {
@@ -64,7 +67,7 @@ export class Roadside {
       for (let i = 0; i < 4 && !f.brand && d < 220 * k; i++) { const a = f.h + i * Math.PI / 2, r = (i & 1 ? f.long : f.wide) / 2; put('fuelName', d, 110 * k, 220 * k, this.mat(f.x + Math.sin(a) * r, f.y - Math.cos(a) * r, f.z, a)); }
     }
     for (const [q, m] of this.names) if (!seen.has(q)) { this.group.remove(m); s.boards.drop(q); this.names.delete(q); }
-    B.end(); this.bars.count = bars; this.bars.visible = bars > 0; sent(this.bars.instanceMatrix, bars); this.wire.count = wires; this.wire.visible = wires > 0; sent(this.wire.instanceMatrix, wires); return done;
+    B.end(); this.bars.count = bars; this.bars.visible = bars > 0; sent(this.bars.instanceMatrix, bars); if (this.bars.instanceColor) sent(this.bars.instanceColor, bars); this.wire.count = wires; this.wire.visible = wires > 0; sent(this.wire.instanceMatrix, wires); return done;
   }
 
   private row(r: Row, x: number, y: number, k: number, far: number, put: (m: Model, d: number, near: number, mid: number, q: THREE.Matrix4, sand?: boolean) => void) {

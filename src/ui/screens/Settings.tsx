@@ -4,6 +4,7 @@ import { useStore, useUi } from '../ctx';
 import { STATIONS } from '../../game/play/stations';
 import { usePlay } from '../play/use';
 import { PhoneRows } from '../hud/PhoneRows';
+import { fits } from '../../game/device';
 import { dict, languages, type Key } from '../i18n';
 import { Icon, SKY_ICON } from '../icons';
 import { Bar, Btn, Empty, Field, Points, Seg, Sheet, Slide, Step, Switch, Tabs } from '../parts';
@@ -47,6 +48,7 @@ function Game({ s, set }: P) {
       {!s.timeFlow && <Slide label={tr('s_time')} value={s.time} min={0} max={23.75} step={.25} show={fmt.clock(s.time * 3600)} onPick={time => set({ time })} />}
       <Field label={tr('s_weather')} hint={tr('s_weather_d')}><Step label={tr('s_weather')} value={s.weather} onPick={weather => set({ weather })} items={opts(['auto', 'clear', 'clouds', 'overcast', 'drizzle', 'rain', 'storm', 'haze', 'fog', 'dust', 'sandstorm'] as const, 'weather').map(o => ({ ...o, ic: o.id === 'auto' ? 'restart' as const : SKY_ICON[o.id] }))} /></Field>
       <Field label={tr('s_density')} stack><Seg label={tr('s_density')} value={s.density} onPick={density => set({ density })} items={opts(['empty', 'light', 'normal', 'peak', 'jam'] as const, 'density')} /></Field>
+      <Field label={tr('s_police')} hint={tr('s_police_d')} stack><Seg label={tr('s_police')} value={s.police} onPick={police => set({ police })} items={opts(['on', 'calm', 'off'] as const, 'police')} /></Field>
     </Group>
     <Group title={tr('s_help')}>
       <Field label={tr('s_coach')} stack><Seg label={tr('s_coach')} value={s.coach} onPick={coach => set({ coach })} items={opts(['full', 'errors', 'off'] as const, 'coach')} /></Field>
@@ -65,11 +67,11 @@ function Drawn() {
   const { api, tr } = useUi(), d = useStore(api.drawn), size = (w: number, h: number) => `\u2066${w} × ${h}\u2069`; return <>{tr(d.w < d.cw ? 's_res_sharp' : 's_res_draws', { d: size(d.w, d.h), c: size(d.cw, d.ch) })}</>;
 }
 function Picture({ s, set }: P) {
-  const { tr, fmt } = useUi(), opts = useOptions(), pct = (n: number) => `${fmt.num(n * 100)}%`;
+  const { tr, fmt, device, hands } = useUi(), { large } = fits(device, hands), opts = useOptions(), pct = (n: number) => `${fmt.num(n * 100)}%`;
   return <>
     <Group>
       <Field label={tr('s_quality')} stack><Seg label={tr('s_quality')} value={s.quality} onPick={quality => set({ quality })} items={opts(['auto', 'low', 'medium', 'high', 'ultra'] as const, 'quality')} /></Field>
-      <Field label={tr('s_res')} hint={<Drawn />} stack><Seg label={tr('s_res')} value={s.resolution} onPick={resolution => set({ resolution })} items={opts(['auto', 1080, 1440, 2160, 'native'] as const, 'res')} /></Field>
+      <Field label={tr('s_res')} hint={<Drawn />} stack><Seg label={tr('s_res')} value={s.resolution} onPick={resolution => set({ resolution })} items={opts((['auto', 1080, 1440, 2160, 'native'] as const).filter(r => large || r !== 1440 && r !== 2160 || r === s.resolution), 'res')} /></Field>
       <Field label={tr('s_fps')}><Seg label={tr('s_fps')} value={s.fpsCap} onPick={fpsCap => set({ fpsCap })} items={opts([30, 60, 0] as const, 'fps')} /></Field>
     </Group>
     <Group title={tr('s_screen')}>
@@ -104,7 +106,7 @@ function Sound({ s, set }: P) {
 }
 
 function Controls({ s, set }: P) {
-  const { tr, fmt, toast } = useUi(), opts = useOptions(), [wait, setWait] = useState<Action | null>(null);
+  const { tr, fmt, toast, device, hands } = useUi(), opts = useOptions(), fit = fits(device, hands), [wait, setWait] = useState<Action | null>(null);
   useEffect(() => {
     if (!wait) return;
     const take = (e: KeyboardEvent) => {
@@ -117,15 +119,16 @@ function Controls({ s, set }: P) {
   }, [wait, s.keys]);
   return <>
     <Group>
-    <Field label={tr('s_input')} stack><Seg label={tr('s_input')} value={s.input} onPick={input => set({ input })} items={opts(['auto', 'touch', 'keyboard', 'gamepad', 'wheel'] as const, 'input')} /></Field>
+    {fit.inputs.length > 2 && <Field label={tr('s_input')} stack><Seg label={tr('s_input')} value={fit.inputs.includes(s.input) ? s.input : 'auto'} onPick={input => set({ input })} items={opts(fit.inputs, 'input')} /></Field>}
+    {fit.touch && <PhoneRows s={s} set={set} />}
     <Slide label={tr('s_sens')} value={s.steerSensitivity} min={.3} max={2} step={.05} show={`${fmt.num(s.steerSensitivity * 100)}%`} onPick={steerSensitivity => set({ steerSensitivity })} />
-    <Slide label={tr('s_dead')} value={s.steerDeadzone} min={0} max={.3} step={.01} show={`${fmt.num(s.steerDeadzone * 100)}%`} onPick={steerDeadzone => set({ steerDeadzone })} />
-    <PhoneRows s={s} set={set} />
-    <Slide label={tr('s_scale')} value={s.touchScale} min={.8} max={1.4} step={.05} show={`${fmt.num(s.touchScale * 100)}%`} onPick={touchScale => set({ touchScale })} />
-    <Switch label={tr('s_swap')} value={s.touchSwap} onPick={touchSwap => set({ touchSwap })} />
+    {fit.pad && <Slide label={tr('s_dead')} value={s.steerDeadzone} min={0} max={.3} step={.01} show={`${fmt.num(s.steerDeadzone * 100)}%`} onPick={steerDeadzone => set({ steerDeadzone })} />}
+    {fit.touch && <><Slide label={tr('s_scale')} value={s.touchScale} min={.8} max={1.4} step={.05} show={`${fmt.num(s.touchScale * 100)}%`} onPick={touchScale => set({ touchScale })} />
+    <Switch label={tr('s_swap')} value={s.touchSwap} onPick={touchSwap => set({ touchSwap })} /></>}
     </Group>
-    <Group title={tr('s_keys')}><p class="hint">{tr('s_keys_d')}</p><p class="hint">{tr('s_pad_gear')}</p>
-    <ul class="keys">{ACTIONS.map(a => <li key={a}><button aria-pressed={wait === a} onClick={() => setWait(wait === a ? null : a)}><span>{tr(a === 'handbrake' ? 'act_space' : `act_${a}`)}</span>{wait === a ? <em>{tr('press_key')}</em> : <span class="caps" dir="ltr">{s.keys[a].map(k => <kbd key={k}>{keyName(k)}</kbd>)}</span>}</button></li>)}</ul></Group>
+    {fit.pad && <Group title={tr('input_gamepad')}><p class="hint">{tr('s_pad_gear')}</p></Group>}
+    {fit.keys && <Group title={tr('s_keys')}><p class="hint">{tr('s_keys_d')}</p>
+    <ul class="keys">{ACTIONS.map(a => <li key={a}><button aria-pressed={wait === a} onClick={() => setWait(wait === a ? null : a)}><span>{tr(a === 'handbrake' ? 'act_space' : `act_${a}`)}</span>{wait === a ? <em>{tr('press_key')}</em> : <span class="caps" dir="ltr">{s.keys[a].map(k => <kbd key={k}>{keyName(k)}</kbd>)}</span>}</button></li>)}</ul></Group>}
   </>;
 }
 
@@ -156,7 +159,7 @@ function Account() {
 const REPORTS = ['road', 'lanes', 'speed', 'turn', 'name'] as const;
 function Data() {
   const { api, tr, tx, toast } = useUi(), m = api.manifest, [kind, setKind] = useState<typeof REPORTS[number]>('road'), [note, setNote] = useState('');
-  return <div class="data"><p>{tr('d_notice')}</p><p dir="ltr">{tr('attribution')}</p><p class="hint">{tr('d_voices')}</p>
+  return <div class="data"><p>{tr('d_notice')}</p><p dir="ltr">{tr('attribution')}</p><p dir="ltr">People: <a href="./assets/models/cast/LICENSE.txt" target="_blank" rel="noreferrer">Microsoft Rocketbox, MIT, © 2020 Microsoft</a></p><p class="hint">{tr('d_voices')}</p>
     {m ? <><p class="hint">{tr('d_version', { v: m.map_version })}</p><h2>{tr('d_known')}</h2><Points ic="info" items={m.known.map(tx)} /><h2>{tr('d_sources')}</h2><dl class="sources">{m.sources.map(s => <div key={s.name}><dt>{s.name}</dt><dd dir="ltr">{s.version}</dd><dd dir="ltr">{s.licence}</dd></div>)}</dl></> : <p class="hint">{tr('d_no_manifest')}</p>}
     <h2>{tr('report')}</h2><p class="hint">{tr('rep_d')}</p>
     <form class="account" onSubmit={e => { e.preventDefault(); api.reportMapError(kind, note.trim()); setNote(''); toast(tr('rep_done')); }}><Seg label={tr('rep_kind')} value={kind} onPick={setKind} items={REPORTS.map(id => ({ id, label: tr(`rep_${id}`) }))} /><label>{tr('rep_note')}<textarea required rows={3} maxLength={400} value={note} onInput={e => setNote(e.currentTarget.value)} /></label><div class="acts"><Btn look="go" type="submit">{tr('rep_send')}</Btn></div></form>

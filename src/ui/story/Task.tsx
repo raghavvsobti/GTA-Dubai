@@ -1,12 +1,13 @@
 import type { RefObject } from 'preact';
 import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
-import type { Look, Step, StoryView } from '../../game/story/types';
+import type { Look, Step, StoryView, Text } from '../../game/story/types';
 import { useUi } from '../ctx';
 import { Icon } from '../icons';
 import { Orbit } from '../Orbit';
 import { Bust, Face } from './Face';
 import { pieces } from './logic';
 import { Aloud, Dashes, Glyph, useAdvance, useFocus, useReveal, useStill, useWord, Words } from './parts';
+import { Find, Grab, LineUp, PourHand, Rock, Serve, Snap } from './Toys';
 import { nameOf, say } from './words';
 
 export interface TaskSceneProps { view: StoryView; name: string; /** the player starts to act, once for each step */ onAct?(step: string): void; /** the step is over */ onNext(): void; onSkipScene(): void }
@@ -21,24 +22,26 @@ export function TaskScene({ view, name, onAct, onNext, onSkipScene }: TaskSceneP
       <Dashes n={all.length} at={i + 1} label={t('step_of', { n: fmt.num(i + 1), of: fmt.num(all.length) })} />
       <button type="button" class="btn st-ghost" data-back aria-label={t('skip_scene')} onClick={onSkipScene}><span>{t('skip')}</span><Icon n="next" size={18} flip /></button>
     </header>
-    <StepView key={`${beat.id}/${i}`} step={step} goal={say(beat.goal, lang, name)} name={name} look={view.state?.look} onAct={() => onAct?.(step.id)} onNext={onNext} />
+    <StepView key={`${beat.id}/${i}`} step={step} goal={say(beat.goal, lang, name)} name={name} look={view.state?.look} onAct={part => onAct?.(part ? `${step.id}-${part}` : step.id)} onNext={onNext} />
   </main>;
 }
 
 /** What every control gets. label = the words on the button, act = the hands move, done = finished. */
-interface Hands { step: Step; label: string; look?: Look; main: RefObject<HTMLButtonElement | null>; act(): void; done(): void }
-const HANDS = { press: Press, hold: Hold, fingers: Fingers, look: Photo, sign: Sign };
+interface Hands { step: Step; label: string; name: string; look?: Look; main: RefObject<HTMLButtonElement | null>; act(part?: string): void; /** other words in the bar for now, null brings the first ones back */ tell(t: Text | null): void; done(): void }
+const HANDS = { press: Press, hold: Hold, fingers: Fingers, look: Photo, sign: Sign, grab: Grab, find: Find, pour: PourHand, rock: Rock, line: LineUp, serve: Serve, snap: Snap };
+/** Toys have their own way to go on: Space and Enter belong to them. */
+const OWN = new Set<Step['do']>(['pour']);
 
-function StepView({ step, goal, name, look, onAct, onNext }: { step: Step; goal: string; name: string; look?: Look; onAct(): void; onNext(): void }) {
-  const { lang } = useUi(), t = useWord(), still = useStill(), [over, setOver] = useState(false), started = useRef(false), line = over ? step.after : step.say, text = line ? say(line.text, lang, name) : goal, who = line && nameOf(line.who, lang, name);
-  const list = useMemo(() => pieces(text), [text]), [shown] = useReveal(list, `${step.id}/${over}/${lang}`, still), main = useFocus<HTMLButtonElement>(over), Control = HANDS[step.do], label = say(step.text, lang, name);
-  useAdvance(() => main.current?.click());
-  const act = () => { if (!started.current) { started.current = true; onAct(); } };
+function StepView({ step, goal, name, look, onAct, onNext }: { step: Step; goal: string; name: string; look?: Look; onAct(part?: string): void; onNext(): void }) {
+  const { lang } = useUi(), t = useWord(), still = useStill(), [over, setOver] = useState(false), [told, setTold] = useState<Text | null>(null), started = useRef(false), line = over ? step.after : told ? undefined : step.say, text = line ? say(line.text, lang, name) : told && !over ? say(told, lang, name) : goal, who = line && (line.name ? say(line.name, lang) : nameOf(line.who, lang, name));
+  const list = useMemo(() => pieces(text), [text]), [shown] = useReveal(list, `${step.id}/${over}/${told?.en}/${lang}`, still), main = useFocus<HTMLButtonElement>(over), Control = HANDS[step.do], label = say(step.text, lang, name);
+  useAdvance(() => { if (over || !OWN.has(step.do)) main.current?.click(); });
+  const act = (part?: string) => { if (part) onAct(part); if (!started.current) { started.current = true; onAct(); } };
   return <section class={`st-bar st-bar-talk st-bar-do st-do-${over ? 'after' : step.do} ${line?.who === 'hero' ? 'st-hero-talks' : ''}`}>
     {line && <div class="st-speaker" key={line.who}><Face who={line.who} look={look} name={name} size={5.5} /></div>}
     <div class="st-says">{who && <h2 class="st-name"><span dir="auto">{who}</span></h2>}<p class="st-line" dir="auto"><Words list={list} shown={shown} /></p></div>
     {over ? <div class="st-hands"><button ref={main} type="button" class="btn btn-go" onClick={onNext}><span>{t('next')}</span><Icon n="chevron" size={20} flip /></button></div>
-      : <Control step={step} label={label} look={look} main={main} act={act} done={() => { act(); if (step.after) setOver(true); else onNext(); }} />}
+      : <Control step={step} label={label} name={name} look={look} main={main} act={act} tell={setTold} done={() => { act(); if (step.after) setOver(true); else onNext(); }} />}
     <Aloud>{who ? `${who}: ${text}` : text}</Aloud>
   </section>;
 }
