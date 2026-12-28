@@ -220,10 +220,14 @@ export class Walkers {
     this.clear(q, far ? this.solids(q.x, q.y, 1) : this.span(e, sd, Math.round(s / STEP))?.near ?? []);
     if (v < .12) moved = 0; q.v = Math.max(.3, o.v); q.phase += moved * PER_M; q.z = o.cross && o.waitT < 0 && Math.abs(lat) < halfAt(e, s, lat) ? p.z : p.z + .15; this.turn(q, l > .5 && v > .3 ? Math.atan2(dy, dx) : o.h, dt, 4);
   }
+  /** No road with cars lies between: over a road people go on a crossing, where they look and the cars know of them. */
+  private dry(x: number, y: number, X: number, Y: number, z: number): boolean {
+    const l = hyp(X - x, Y - y); for (let g = .5; g < l; g += .7) { const px = x + (X - x) * g / l, py = y + (Y - y) * g / l; for (const e of this.w.edgesNear(px, py)) { if (e.cls > 8) continue; const k = this.w.project(e, px, py); if (k.over < .3 && Math.abs(k.lat) < halfAt(e, k.s, k.lat) - .4 && Math.abs(this.w.at(e, 1, k.s, 0).z - z) < 2.5) return false; } } return true;
+  }
   /** On round the corner, onto the pavement of the next road, where no traffic lies between. */
   private corner(q: Ped): boolean {
     const e = q.e, end = q.dir === 1 ? e.b : e.a; if ((q.dir === 1 ? e.len - q.s : q.s) > 25) return false; const best: { e: Edge; sd: number; s: number; lat: number; dir: 1 | -1 }[] = [];
-    for (const f of this.w.nodes.get(end) ?? []) if (f !== e && this.foot(f)) for (const sd of [1, -1]) { const dir = f.a === end ? 1 : -1, n = Math.floor(f.len / STEP); for (let u = 0; u < 20; u++) { const i = dir === 1 ? u : n - u, o = this.span(f, sd, i); if (!o) continue; if (!this.room(f, sd, i)) break; const r = dir * sd, lat = sd * (halfAt(f, i * STEP, sd) + (o.a + o.b) / 2 + r * (o.b - o.a) / 2 * q.own), t = this.w.at(f, 1, i * STEP, lat), l = hyp(t.x - q.x, t.y - q.y); if (l < 14) { if (this.free(q.x, q.y, t.x, t.y, t.z)) /* a street with a zebra crossing close by is where most people go */ for (let n = this.cx.get(f.id)?.some(c => (c.s - i * STEP) * dir > -2 && Math.abs(c.s - i * STEP) < 40) ? 3 : 1; n > 0; n--) best.push({ e: f, sd, s: i * STEP, lat, dir }); } break; } }
+    for (const f of this.w.nodes.get(end) ?? []) if (f !== e && this.foot(f)) for (const sd of [1, -1]) { const dir = f.a === end ? 1 : -1, n = Math.floor(f.len / STEP); for (let u = 0; u < 20; u++) { const i = dir === 1 ? u : n - u, o = this.span(f, sd, i); if (!o) continue; if (!this.room(f, sd, i)) break; const r = dir * sd, lat = sd * (halfAt(f, i * STEP, sd) + (o.a + o.b) / 2 + r * (o.b - o.a) / 2 * q.own), t = this.w.at(f, 1, i * STEP, lat), l = hyp(t.x - q.x, t.y - q.y); if (l < 14) { if (this.free(q.x, q.y, t.x, t.y, t.z) && this.dry(q.x, q.y, t.x, t.y, t.z)) /* a street with a zebra crossing close by is where most people go */ for (let n = this.cx.get(f.id)?.some(c => (c.s - i * STEP) * dir > -2 && Math.abs(c.s - i * STEP) < 40) ? 3 : 1; n > 0; n--) best.push({ e: f, sd, s: i * STEP, lat, dir }); } break; } }
     if (!best.length) return false; const b = best[Math.floor(this.rnd() * best.length)]; q.e = b.e; q.s = b.s; q.lat = b.lat; q.dir = b.dir; q.think = 0; q.want = this.off(q); return true;
   }
 }
