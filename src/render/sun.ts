@@ -38,7 +38,7 @@ if (!chunk.lights_fragment_begin.includes('RING(')) {
 
 /** Sun or moon with three shadow rings. */
 export class Sun {
-  readonly lights = RINGS.map(() => new THREE.DirectionalLight(0xffffff, 0)); private frame = 0; private dirty = true; private on = false; private last = new THREE.Vector3();
+  readonly lights = RINGS.map(() => new THREE.DirectionalLight(0xffffff, 0)); private frame = 0; private dirty = true; /** Frames until a ring is drawn out of its turn, -1 for none. */ private due = [-1, -1, -1]; private on = false; private last = new THREE.Vector3();
   private X = new THREE.Vector3(); private Y = new THREE.Vector3(); private C = new THREE.Vector3();
   constructor(scene: THREE.Scene) {
     this.lights.forEach((l, i) => { const g = RINGS[i], s = l.shadow, c = s.camera; scene.add(l, l.target); c.left = c.bottom = -g.r; c.right = c.top = g.r; c.near = 1; c.far = DEPTH; s.bias = -g.bias / DEPTH; s.normalBias = g.nb; s.radius = g.blur; s.autoUpdate = false; if (i === 2) c.layers.set(BIG_SHADOW); });
@@ -48,14 +48,16 @@ export class Sun {
   get color() { return this.lights[0].color; }
   /** size 0 turns shadows off. The other two lights then rest, so only one lights the world. */
   tier(size: number) { this.on = size > 0; this.lights.forEach((l, i) => { l.castShadow = this.on; l.visible = this.on || !i; const n = i === 2 ? Math.min(size, 2048) : size; if (size && l.shadow.mapSize.x !== n) { l.shadow.mapSize.set(n, n); l.shadow.map?.dispose(); l.shadow.map = null; } }); this.dirty = true; }
-  /** Redraw all rings: after a new tile, a moved origin or a jump of the clock. */
+  /** Redraw all rings in the next frame: after a moved origin or a jump of the clock. */
   touch() { this.dirty = true; }
+  /** Redraw all rings, one in each of the next frames: after a new tile or a small step of the sun. The sharpest is the first. */
+  soon() { for (let i = 0; i < 3; i++) this.due[i] = i; }
   /** at is the car in render space, (fx, fz) its heading times speed look-ahead. */
   update(at: THREE.Vector3, fx: number, fz: number, dir: THREE.Vector3, sky: { cover: number; dark: number; moved: THREE.Vector2; ox: number; oy: number } | null = null) {
-    if (dir.distanceToSquared(this.last) > 1e-7) { this.last.copy(dir); this.dirty = true; } const f = this.frame++, n = Math.hypot(fx, fz) || 1;
+    const step = dir.distanceToSquared(this.last); if (step > 1e-7) { this.last.copy(dir); if (step > 1e-4) this.dirty = true; else this.soon(); } const f = this.frame++, n = Math.hypot(fx, fz) || 1;
     this.X.set(0, 1, 0).cross(dir).normalize(); this.Y.copy(dir).cross(this.X);
     this.lights.forEach((l, i) => {
-      const g = RINGS[i]; if (this.on && !this.dirty && f % g.every !== i % g.every) return; const k = Math.min(1, n / 20);
+      const g = RINGS[i]; const own = this.due[i]-- === 0; if (this.on && !this.dirty && !own && f % g.every !== i % g.every) return; if (this.due[i] < 0 || this.dirty) this.due[i] = -1; const k = Math.min(1, n / 20);
       this.C.set(at.x + fx / n * g.ahead * k, at.y, at.z + fz / n * g.ahead * k);
       // Move in whole texels, so edges do not crawl.
       const t = 2 * g.r / l.shadow.mapSize.x, x = this.C.dot(this.X), y = this.C.dot(this.Y); this.C.addScaledVector(this.X, Math.round(x / t) * t - x).addScaledVector(this.Y, Math.round(y / t) * t - y);

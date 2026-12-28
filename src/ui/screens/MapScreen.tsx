@@ -47,14 +47,14 @@ export function MapScreen() {
   const [trip, setTrip] = useState(() => api.trip()), [plan, setPlan] = useState(false), [step, setStep] = useState<number | null>(null), [ways, setWays] = useState<Route[]>([]), [look, setLook] = useState(0), live = plan ? null : trip;
   useEffect(() => {
     setWays([]); if (!trip?.free || !trip.to || trip.via.length || trip.remaining < 1500) return;
-    const id = setTimeout(() => { const own = new Set(api.activeRoute.value?.arcs), g = api.graph; if (g) setWays(api.plan(null, trip.to!, [], {}).filter(r => { let new_ = 0; for (const a of r.arcs) if (!own.has(a)) new_ += g.arcLen(a); return new_ > r.length * .15; }).slice(0, 2)); }, 60); return () => clearTimeout(id);
+    const own = new Set(api.activeRoute.value?.arcs), g = api.graph; if (!g) return; return api.planSoon(null, trip.to!, [], {}, l => setWays(l.filter(r => { let new_ = 0; for (const a of r.arcs) if (!own.has(a)) new_ += g.arcLen(a); return new_ > r.length * .15; }).slice(0, 2)));
   }, [trip]);
   const whole = () => { setStep(null); setLook(look + 1); }, guide = (p: PlacePoint | null, r?: Route) => { if (!api.guideTo(p, r)) return; setTrip(api.trip()); whole(); };
 
   useEffect(() => {
     setRoutes(null); setSel(0); if (!to) return; setBusy(true);
     // Lets the panel paint before the search runs.
-    const id = setTimeout(() => { setRoutes(api.plan(from, to, via, opt)); setBusy(false); }, 30); return () => clearTimeout(id);
+    return api.planSoon(from, to, via, opt, r => { setRoutes(r); setBusy(false); });
   }, [from, to, via, opt]);
 
   const results = useMemo(() => q.trim().length > 1 ? api.search(q.trim(), 12) : [], [q]);

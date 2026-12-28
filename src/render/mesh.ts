@@ -1,5 +1,6 @@
 import earcut from 'earcut';
 import { GROUND_DROP } from '../core/ground';
+import type { Cuts } from './chop';
 import { EF, type Edge, type Fine, type Tile, type Building } from '../core/types';
 import { laneCentre, terrainAt } from '../core/world';
 import { duneAt, roughAt } from '../core/dunes';
@@ -16,7 +17,7 @@ import { Dresser, fr, hasBalcony, jutBays, look, oldHouses, mixN, shopKind, step
 
 /** Plain buffers. Built in a worker, uploaded on the main thread. x east, y up, z south, relative to the tile corner. */
 export interface Geo { pos: Float32Array; nor?: Float32Array; idx: Uint32Array; attrs: Record<string, { size: number; data: Float32Array }>; box: [number, number, number, number, number, number] }
-export interface TileMeshes { ground: Geo | null; water: Geo | null; road: Geo | null; walk: Geo | null; wall: Geo | null; decal: Geo | null; buildings: Geo[]; balconies: Balconies[]; /** real names, see boardPlan.ts */ boards: Boards | null; /** what stands out of the walls, see grammar.ts */ parts: Parts[]; splat: ImageBitmap | null }
+export interface TileMeshes { ground: Geo | null; water: Geo | null; road: Geo | null; walk: Geo | null; /** the squares of walk, see chop.ts */ cuts?: Cuts; wall: Geo | null; decal: Geo | null; buildings: Geo[]; balconies: Balconies[]; /** real names, see boardPlan.ts */ boards: Boards | null; /** what stands out of the walls, see grammar.ts */ parts: Parts[]; splat: ImageBitmap | null }
 /** Balconies of one 250 m cell as instances: matrix, colour, railing type. */
 export interface Balconies { x: number; y: number; z: number; r: number; m: Float32Array; c: Float32Array; t: Float32Array }
 

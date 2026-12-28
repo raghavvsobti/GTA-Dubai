@@ -12,6 +12,10 @@ export interface Route {
   /** x, y pairs in world metres, already cut to start and end */
   line: Float32Array;
 }
+/** cost and way back of each arc, the number of the search that wrote them, and of the one that has finished with the arc */
+interface Tables { g: Float64Array; from: Int32Array; stamp: Uint32Array; shut: Uint32Array; run: number }
+/** Arcs that a search looks at in one slice. */
+export const SLICE = 1000;
 export interface Snap { edge: number; dir: Dir; s: number; x: number; y: number; d: number }
 
 const SPEED_F = [.92, .85, .75, .68, .62, .55, .4, .55, .35, .4];
@@ -29,7 +33,8 @@ export class RoadGraph {
   private banSet = new Set<number>();
   private adjO!: Uint32Array; private adjE!: Uint32Array;
   private grid = new Map<number, number[]>();
-  private g!: Float64Array; private from!: Int32Array; private stamp!: Uint32Array; private run = 0;
+  /** 1 = some turn at the end of this arc is not allowed */ private anyBan!: Uint8Array;
+  /** Tables of the route search. A search in slices keeps its own, so another one can run between two of its slices. */ private tables: Tables[] = [];
   /** toll edge → gate name */
   tolls = new Map<number, string>();
   gantries: Gantry[] = []; /** arc → metres from its start to the gantry */ gantryAt = new Map<number, number>();
@@ -48,6 +53,7 @@ export class RoadGraph {
     for (const k in h.arrays) { const [t, off, n] = h.arrays[k]; if (k !== 'bans') (this as any)[k] = new T[t](buf, base + off, n); }
     this.n = h.n; this.m = h.m; this.turnLanes = h.turnLanes; this.exits = h.exits;
     const [, bo, bn] = h.arrays.bans, B = new Uint32Array(buf, base + bo, bn);
+    this.anyBan = new Uint8Array(this.m * 2); for (let i = 0; i < bn; i += 3) this.anyBan[this.arcInto(B[i], B[i + 1])] = 1;
     for (let i = 0; i < bn; i += 3) this.banSet.add(this.arcInto(B[i], B[i + 1]) * this.m * 2 + this.arcOut(B[i + 2], B[i + 1]));
     for (const [f, t, nd, labels] of h.signs) this.signMap.set(this.arcInto(f, nd) * this.m * 2 + this.arcOut(t, nd), labels);
     // Outgoing arcs per node
@@ -60,7 +66,6 @@ export class RoadGraph {
       const k = this.gk(Math.floor((this.nx[this.a[e]] + this.nx[this.b[e]]) / 2 / 4000), Math.floor((this.ny[this.a[e]] + this.ny[this.b[e]]) / 2 / 4000));
       (this.grid.get(k) ?? this.grid.set(k, []).get(k)!).push(e);
     }
-    this.g = new Float64Array(this.m * 2); this.from = new Int32Array(this.m * 2); this.stamp = new Uint32Array(this.m * 2);
   }
   private gk = (i: number, j: number) => (i + 2048) * 4096 + j + 2048;
   private arcInto = (e: number, n: number) => this.b[e] === n ? e * 2 : e * 2 + 1;
@@ -81,8 +86,14 @@ export class RoadGraph {
     if (arc & 1) { const r: number[] = []; for (let i = out.length - 2; i >= 0; i -= 2) r.push(out[i], out[i + 1]); return r; }
     return out;
   }
-  headingStart(arc: number) { const p = this.poly(arc), k = Math.min(p.length - 2, 2); return Math.atan2(p[k + 1] - p[1], p[k] - p[0]); }
-  headingEnd(arc: number) { const p = this.poly(arc), n = p.length; return Math.atan2(p[n - 1] - p[n - 3], p[n - 2] - p[n - 4]); }
+  headingStart(arc: number) { return arc & 1 ? this.last(arc >> 1, -1) : this.first(arc >> 1, 1); }
+  headingEnd(arc: number) { return arc & 1 ? this.first(arc >> 1, -1) : this.last(arc >> 1, 1); }
+  /** Direction of the first piece of an edge, and of the last one. w = -1: seen the other way. The same numbers as from poly(), without a list. */
+  private first(e: number, w: 1 | -1) { const i = this.go[e], x = this.nx[this.a[e]], y = this.ny[this.a[e]]; if (i >= this.go[e + 1]) return w > 0 ? 0 : NaN; const x1 = x + this.gd[i * 2], y1 = y + this.gd[i * 2 + 1]; return w > 0 ? Math.atan2(y1 / 10 - y / 10, x1 / 10 - x / 10) : Math.atan2(y / 10 - y1 / 10, x / 10 - x1 / 10); }
+  private last(e: number, w: 1 | -1) {
+    const n = this.go[e + 1]; let x = this.nx[this.a[e]], y = this.ny[this.a[e]], px = x, py = y; if (this.go[e] >= n) return w > 0 ? NaN : 0; for (let i = this.go[e]; i < n; i++) { px = x; py = y; x += this.gd[i * 2]; y += this.gd[i * 2 + 1]; }
+    return w > 0 ? Math.atan2(y / 10 - py / 10, x / 10 - px / 10) : Math.atan2(py / 10 - y / 10, px / 10 - x / 10);
+  }
 
   /** Nearest drivable public road. heading picks the carriageway when given. */
   snap(x: number, y: number, o: { heading?: number; maxCls?: number; named?: boolean; radius?: number } = {}): Snap | null {
@@ -115,8 +126,13 @@ export class RoadGraph {
     return best;
   }
 
-  route(from: Snap, to: Snap, opt: RouteOptions = {}, penal?: Map<number, number>): Route | null {
-    const run = ++this.run, { g, from: prev, stamp } = this;
+  route(from: Snap, to: Snap, opt: RouteOptions = {}, penal?: Map<number, number>): Route | null { return whole(this.search(from, to, opt, penal)); }
+  /** The best way, a slice of the work with every next(). Whoever does not want the answer any more calls return(). */
+  *search(from: Snap, to: Snap, opt: RouteOptions = {}, penal?: Map<number, number>): Generator<void, Route | null, void> {
+    const T = this.tables.pop() ?? { g: new Float64Array(this.m * 2), from: new Int32Array(this.m * 2), stamp: new Uint32Array(this.m * 2), shut: new Uint32Array(this.m * 2), run: 0 }; try { return yield* this.look(T, from, to, opt, penal); } finally { this.tables.push(T); }
+  }
+  private *look(T: Tables, from: Snap, to: Snap, opt: RouteOptions, penal?: Map<number, number>): Generator<void, Route | null, void> {
+    const run = ++T.run, { g, from: prev, stamp, shut } = T, { adjO, adjE, sig } = this;
     const goalF = to.edge * 2 + (to.dir === 1 ? 0 : 1), goalR = this.flags[to.edge] & EF.ONEWAY ? -1 : goalF ^ 1;
     const tx = to.x * 10, ty = to.y * 10, vmax = 118 / 3.6 * 10;
     const H = (arc: number) => { const n = this.arcEnd(arc); return Math.hypot(this.nx[n] - tx, this.ny[n] - ty) / vmax; };
@@ -138,24 +154,25 @@ export class RoadGraph {
       stamp[arc] = run; g[arc] = cost; prev[arc] = p; heap.push(cost + H(arc), arc);
     };
     push(start, base(start) * (1 - from.s / Math.max(this.arcLen(start), .1)), -1);
-    const done = new Set<number>(); let first = true;
+    let first = true, looked = 0;
     while (heap.size) {
       const arc = heap.pop();
-      if (done.has(arc)) continue; done.add(arc);
+      if (shut[arc] === run) continue; shut[arc] = run; if (++looked % SLICE === 0) yield;
       if ((arc === goalF || arc === goalR) && !(first && arc === start)) {
         const arcs = [arc]; let q = arc; while (prev[q] >= 0) { q = prev[q]; arcs.push(q); if (arcs.length > 20000) return null; }
         return this.finish(arcs.reverse(), from.s, arc === goalF ? to.s : this.arcLen(arc) - to.s);
       }
       first = false;
-      const n = this.arcEnd(arc), c0 = g[arc], out = this.outArcs(n), hin = this.headingEnd(arc), many = out.length > (out.includes(arc ^ 1) ? 2 : 1), red = this.redAt(arc);
-      for (let i = 0; i < out.length; i++) {
-        const o = out[i];
+      const n = this.arcEnd(arc), c0 = g[arc], o0 = adjO[n], o1 = adjO[n + 1], ways = o1 - o0, red = this.redAt(arc), ban = this.anyBan[arc]; let back = false; for (let i = o0; i < o1; i++) if (adjE[i] === (arc ^ 1)) back = true;
+      const turns = ways > (back ? 2 : 1) || !!sig[n], hin = turns ? this.headingEnd(arc) : 0;
+      for (let i = o0; i < o1; i++) {
+        const o = adjE[i];
         const uturn = (o ^ 1) === arc;
-        if (uturn && out.length > 1) continue;
-        if (this.banned(arc, o)) continue;
+        if (uturn && ways > 1) continue;
+        if (ban && this.banned(arc, o)) continue;
         let t = base(o);
         if (uturn) t += 60;
-        else if (many || this.sig[n]) {
+        else if (turns) {
           const d = Math.abs(wrap(this.headingStart(o) - hin));
           if (d > 2.1 && this.arcLanes(arc) < 2 && this.arcLanes(o) < 2) t += 150; /* no car makes a hairpin between two single lanes */ else if (d > 2.4) t += 25; else if (d > .7) t += 5;
         }
@@ -184,12 +201,14 @@ export class RoadGraph {
   }
 
   /** Best route plus up to two real alternatives (under 70 % shared length). */
-  routes(from: Snap, to: Snap, opt: RouteOptions = {}): Route[] {
-    const r = this.route(from, to, opt); if (!r) return [];
+  routes(from: Snap, to: Snap, opt: RouteOptions = {}): Route[] { return whole(this.choices(from, to, opt)); }
+  /** The same in slices. */
+  *choices(from: Snap, to: Snap, opt: RouteOptions = {}): Generator<void, Route[], void> {
+    const r = yield* this.search(from, to, opt); if (!r) return [];
     const out = [r], pen = new Map<number, number>();
     for (let k = 0; k < 4 && out.length < 3; k++) {
       for (const a of out[out.length - 1].arcs) pen.set(a >> 1, (pen.get(a >> 1) ?? 1) * 1.35);
-      const q = this.route(from, to, opt, pen); if (!q || q.time > r.time * 1.7) continue;
+      const q = yield* this.search(from, to, opt, pen); if (!q || q.time > r.time * 1.7) continue;
       const ok = out.every(o => { const S = new Set(o.arcs); let sh = 0; for (const a of q.arcs) if (S.has(a)) sh += this.arcLen(a); return sh / q.length < .7; });
       if (ok) out.push(q);
     }
@@ -217,16 +236,20 @@ export class RoadGraph {
     return Math.abs(side) > .5 ? side < 0 : wrap(this.headingStart(a) - this.headingStart(b)) < 0;
   }
   /** The same start point, facing the way that leads out sooner. For a parked car on a two-way street. */
-  leaving(from: Snap, to: Snap, opt: RouteOptions = {}): Snap {
-    if (this.flags[from.edge] & EF.ONEWAY) return from; const back: Snap = { ...from, dir: -from.dir as Dir, s: this.len[from.edge] / 100 - from.s }, a = this.route(from, to, opt), b = this.route(back, to, opt); return b && (!a || a.arcs[1] === (a.arcs[0] ^ 1) || b.time < a.time - 3) ? back : from;
+  leaving(from: Snap, to: Snap, opt: RouteOptions = {}): Snap { return whole(this.leavingBy(from, to, opt)); }
+  /** The same in slices. */
+  *leavingBy(from: Snap, to: Snap, opt: RouteOptions = {}): Generator<void, Snap, void> {
+    if (this.flags[from.edge] & EF.ONEWAY) return from; const back: Snap = { ...from, dir: -from.dir as Dir, s: this.len[from.edge] / 100 - from.s }, a = yield* this.search(from, to, opt), b = yield* this.search(back, to, opt); return b && (!a || a.arcs[1] === (a.arcs[0] ^ 1) || b.time < a.time - 3) ? back : from;
   }
   /** Route through intermediate stops. */
-  routeVia(points: Snap[], opt: RouteOptions = {}): Route | null {
+  routeVia(points: Snap[], opt: RouteOptions = {}): Route | null { return whole(this.searchVia(points, opt)); }
+  /** The same in slices. */
+  *searchVia(points: Snap[], opt: RouteOptions = {}): Generator<void, Route | null, void> {
     let acc: Route | null = null;
     for (let i = 1; i < points.length; i++) {
       let from = points[i - 1];
       if (acc) { const l = acc.arcs[acc.arcs.length - 1]; from = { ...from, dir: l & 1 ? -1 : 1, s: acc.endS }; }
-      const r: Route | null = this.route(from, points[i], opt); if (!r) return null;
+      const r: Route | null = yield* this.search(from, points[i], opt); if (!r) return null;
       if (!acc) acc = r; else {
         const line: Float32Array = new Float32Array(acc.line.length + r.line.length); line.set(acc.line); line.set(r.line, acc.line.length);
         acc = { arcs: [...acc.arcs, ...r.arcs.slice(1)], length: acc.length + r.length, time: acc.time + r.time, tolls: [...new Set([...acc.tolls, ...r.tolls])], startS: acc.startS, endS: r.endS, line };
@@ -238,6 +261,8 @@ export class RoadGraph {
   roadRef(e: number): string { return this.name[e] >= 0 ? this.names[this.name[e]][2] : ''; }
 }
 
+/** All slices in one go. */
+export function whole<T>(g: Generator<void, T, void>): T { for (;;) { const r = g.next(); if (r.done) return r.value; } }
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 class Heap {

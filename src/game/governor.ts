@@ -27,6 +27,7 @@ export class Governor {
   /** Nothing brought frames: the screen or a power saving mode holds this rate. It is the target from then on. */ private limit = 1e9;
   /** A step of the tier or of the far objects that waits for rest(). up = try more, down = give up some, back = a trial that failed. fps = the rate at that time. */
   private later: { kind: 'up' | 'down' | 'back'; to?: Gfx; fps: number } | null = null; get wish() { return this.later?.kind ?? null; }
+  /** Seconds far below the target with nothing left to give up on the road. */ private low = 0; get slow() { return this.low > 10 && this.later?.kind === 'down'; }
   private clock = 0; private usual = 1 / 60; private stops: number[] = []; /** How often a state was tried and did not hold. After two times it is left alone for this session. */ private failed = new Map<string, number>();
   /** fps of the last full second, for the overlay and the tests */ fps = 0;
   constructor(start: Gfx, o: GovernorOptions) { this.o = o; this.top = o.top ?? 'ultra'; this.state = { ...start, scale: SCALES.includes(start.scale as never) ? start.scale : 1 }; }
@@ -45,6 +46,7 @@ export class Governor {
     if (fps > this.limit * 1.15) this.limit = 1e9; const r = fps / Math.min(target, this.limit * 1.03);
     if (this.probe) { const p = this.probe; this.probe = null; if (fps < p.fps * 1.06 && r < .95) { if (p.pixels) this.noScale = true; else this.limit = Math.max(fps, p.fps); return this.big(p.back) && seen ? this.keepBack(fps, p.back) : this.go(p.back); } if (!p.pixels) this.noScale = false; }
     this.bad = r < .82 ? this.bad + sec : 0; this.worse = r < .6 ? this.worse + sec : 0; this.good = r > .95 ? this.good + sec : 0;
+    { const i = SCALES.indexOf(this.state.scale as never); this.low = r < .7 && (i === LAST || this.noScale || !this.o.scales) ? this.low + sec : 0; }
     while (this.stops.length && this.stops[0] < this.clock - STOPS_IN) this.stops.shift();
     if (this.trial) {
       this.trial.held += sec;
@@ -68,7 +70,7 @@ export class Governor {
   private less(): Gfx | null { const s = this.state, t = TIER_ORDER.indexOf(s.tier); return this.o.phone && this.o.scales && !s.lean ? { ...s, lean: true } : this.o.tiers && t > 0 ? { ...s, tier: TIER_ORDER[t - 1], lean: false } : null; }
   /** Nobody sees the street now. Takes the step that waited, if there is one, and returns the new state. */
   rest(): Gfx | null {
-    const l = this.later; this.later = null; if (!l) return null; if (l.kind === 'back') return this.go(l.to!);
+    const l = this.later; this.later = null; this.low = 0; if (!l) return null; if (l.kind === 'back') return this.go(l.to!);
     if (l.kind === 'down') { const d = this.less(); if (!d) return null; this.wait = Math.max(this.wait, WAIT); this.probe = { back: { ...this.state }, fps: l.fps, pixels: false }; return this.go(d); }
     const u = this.up(); if (!u || !this.big(u.to)) return null; this.trial = { back: { ...this.state }, held: 0, tier: u.tier }; return this.go(u.to);
   }

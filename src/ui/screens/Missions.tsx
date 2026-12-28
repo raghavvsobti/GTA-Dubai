@@ -17,7 +17,7 @@ function useLengths(list: Mission[]) {
   const { api } = useUi(), [, tick] = useState(0);
   useEffect(() => {
     let id: ReturnType<typeof setTimeout> | undefined; const todo = list.filter(m => m.kind !== 'parking' && !lengths.has(m.id));
-    const step = () => { const m = todo.shift(); if (!m) return; const r = api.graph && api.plan(m.from, m.to, m.via ?? [], {})[0]; if (api.graph) lengths.set(m.id, r?.length ?? 0); tick(n => n + 1); id = setTimeout(step, 90); };
+    const step = () => { const m = todo.shift(); if (!m) return; const r = api.graph && api.plan(m.from, m.to, m.via ?? [], {}, true)[0]; if (api.graph) lengths.set(m.id, r?.length ?? 0); tick(n => n + 1); id = setTimeout(step, 90); };
     id = setTimeout(step, 400); return () => clearTimeout(id);
   }, [list]); return (m: Mission) => lengths.get(m.id) ?? 0;
 }

@@ -1,4 +1,5 @@
 /** People on the pavements: 24 figures from the avatar library in three levels of detail, one material, one picture array, bones on the graphics chip. Every walker has its own step, clothes colour and height. Files: pipeline/blender/people_crowd.py */
+import { sent } from '../send';
 import * as THREE from 'three';
 import { unpacker } from '../ktx';
 import data from '../walkers.json';
@@ -100,7 +101,7 @@ export class Crowd {
       (q.aRow as THREE.InstancedBufferAttribute).setW(i, p.shop ? 1 : p.lit ?? (p.place || p.clip === 'drive' ? .2 : .45)); (q.aTop as THREE.InstancedBufferAttribute).setXYZW(i, w.top[0], w.top[1], w.top[2], w.w + (p.cap ?? (this.fine && CAPS.has(PEOPLE[w.w][1]) && PEOPLE[w.w][0] !== 'm_a04' && part(w.s * 67.1) < .22) ? 800 : 0) + (l < 2 && (w.go < .75 ? HOLD.has(p.clip ?? w.clip) : this.ways.call_a && (w.way === 'call' || w.way === 'type')) ? 100 : 0) + (p.shop ? 200 : 0) + (p.bag && l < (this.fine ? 3 : 2) ? 400 : 0)); (q.aLow as THREE.InstancedBufferAttribute).setXYZW(i, w.low[0], w.low[1], w.low[2], w.skin);
       if (this.fine) { if (doll) w.yaw = w.pitch = 0; else if (l < 3) gaze(w, p, you, this.t, dt, w.s, !p.clip && (w.way === 'call' || w.way === 'type')); (q.aTurn as THREE.InstancedBufferAttribute).setXYZW(i, w.yaw, w.pitch, JOINT[body], (GOWN.has(PEOPLE[w.w][1]) ? 1 : 0) + (LONG.has(PEOPLE[w.w][1]) ? 4 : 0) + (doll ? 2 : 0) + (w.go > 0 ? Math.min(.999, part((ra - a0) / an)) : 0)); }
     }
-    for (const l of this.lod) for (const o of l) { o.visible = o.count > 0; if (!o.count) continue; o.instanceMatrix.needsUpdate = true; for (const k of this.fine ? ['aRow', 'aTop', 'aLow', 'aTurn'] : ['aRow', 'aTop', 'aLow']) o.geometry.attributes[k].needsUpdate = true; }
+    for (const l of this.lod) for (const o of l) { o.visible = o.count > 0; if (!o.count) continue; sent(o.instanceMatrix, o.count); const q = o.geometry.attributes; sent(q.aRow, o.count); sent(q.aTop, o.count); sent(q.aLow, o.count); if (this.fine) sent(q.aTurn, o.count); }
   }
   get count() { let tris = 0, calls = 0, people = 0; for (const l of this.lod) for (const o of l) if (o.count) { calls++; people += o.count; tris += o.count * o.geometry.index!.count / 3; } return { tris, calls, people }; }
 }

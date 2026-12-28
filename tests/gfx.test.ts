@@ -92,6 +92,8 @@ test('while somebody drives only the resolution moves, the tier steps behind a s
   // A stop now and then is no reason to give up anything, and a break of the tab is no stop.
   g = at('high'); q = trip(g, () => 58, [120], hitch(15, 'high')); expect(q.steps).toEqual([]); expect(g.wish).not.toBe('down');
   g.set({ tiers: false }); expect(g.rest()).toBeNull();
+  // Far too slow with nothing left to give up: after ten seconds of it the player is told once that a pause helps. After the pause it is quiet again.
+  g = at('high'); let told = 0; for (let i = 0, t = 0; t < 90; i++) { const dt = 1 / (12 / (g.state.scale + .5)); t += dt; g.frame(dt, 60, true); if (g.slow && !told) told = t; } expect(told).toBeGreaterThan(12); expect(told).toBeLessThan(60); expect(g.rest()!.tier).toBe('medium'); expect(g.slow).toBe(false);
   // Sharper pictures that did not hold are tried twice, not all day.
   g = at('high'); q = trip(g, load(190), [1800]); expect(q.steps.filter(s => s.scale === 1)).toHaveLength(2); expect(g.state.scale).toBe(.85);
 });

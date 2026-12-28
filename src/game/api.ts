@@ -55,7 +55,7 @@ export interface Hud {
   /** Explore Dubai: points of the things to do, for the small map */ marks?: { x: number; y: number; kind: 'fare' | 'parcel' | 'park' | 'cup' | 'stamp' | 'goal' | 'caper'; active: boolean }[];
   objective: string; /** hour of the day, 0 to 24 */ clock: number; weather: Weather; fps: number; damage: number; money: number;
   traffic: { x: number; y: number; h: number }[];
-  /** why the car does not move and how to get away, see game/stuck.ts */ stuck?: string; mapReady: boolean; notice: string;
+  /** why the car does not move and how to get away, see game/stuck.ts */ stuck?: string; mapReady: boolean; notice: string; /** the picture was made simpler behind this pause */ lowered?: boolean;
   /** your best drive of this mission: its final score, and your score minus its score at the same place. null = none, or switched off */ best: null | { score: number; diff: number | null };
   /** a track day on the circuit, null elsewhere. t = seconds of this lap, null before the first pass of the start line */ track: null | { t: number | null; no: number; last: { time: number; clean: boolean } | null; best: number | null; clean: boolean; /** why this lap does not count */ why?: Spoil | null; /** seconds against your best lap at the same place */ gap: number | null; /** the next bend: metres to its brake point, negative inside the zone, and the speed at its slowest place */ bend: { dist: number; kmh: number; way: 'left' | 'right'; n: number } | null };
   /** what the radio shows. null = off */ radio: null | { station: Station; line: string; /** the line comes from the traffic of the simulation */ news: boolean };
@@ -156,7 +156,8 @@ export interface GameApi {
   /** Name of a map point: road and district. */
   describe(x: number, y: number): PlacePoint;
   /** from = null means the car's position (or home before a drive) */
-  plan(from: PlacePoint | null, to: PlacePoint, via: PlacePoint[], opt: RouteOptions): Route[];
+  /** one = only the best way: a fifth of the work. */ plan(from: PlacePoint | null, to: PlacePoint, via: PlacePoint[], opt: RouteOptions, one?: boolean): Route[];
+  /** The same a few milliseconds at a time, so the screen stays alive. Returns a function that gives it up. */ planSoon(from: PlacePoint | null, to: PlacePoint, via: PlacePoint[], opt: RouteOptions, done: (r: Route[]) => void): () => void;
   previewMission(id: string): Promise<MissionPreview | null>;
   previewTrip(from: PlacePoint | null, to: PlacePoint, route: Route, mode: Mode): MissionPreview;
   start(o: { mode: Mode; mission?: string; from?: PlacePoint | null; to?: PlacePoint; route?: Route; commute?: string; /** the waiting part of the story */ story?: boolean; /** a track day */ track?: boolean; /** Explore mode only: id of any car of the game */ car?: string; /** hour and weather of this drive, instead of the usual ones */ sky?: Fixed }): Promise<void>;

@@ -5,7 +5,7 @@ interface Script { invoker?: string; sourceFunctionName?: string; sourceURL?: st
 const KEEP = 10;
 
 export class Stops {
-  on = false; readonly list: Stop[] = []; /** all since the start */ count = 0; private parts = new Map<string, number>(); private t = 0; private late: { from: number; to: number; what: string }[] = [];
+  on = false; readonly list: Stop[] = []; /** all since the start */ count = 0; private parts = new Map<string, number>(); private t = 0; private bare = 0; private late: { from: number; to: number; what: string }[] = [];
   constructor(private now = () => performance.now()) {}
   /** Starts to look. */
   start() { this.on = true; try { new PerformanceObserver(l => { for (const e of l.getEntries() as (PerformanceEntry & { scripts?: Script[]; renderStart?: number })[]) this.script(e.startTime, e.duration, e.scripts ?? []); }).observe({ type: 'long-animation-frame', buffered: false } as PerformanceObserverInit); } catch { /* another browser: the parts of our own frame have to do */ } }
@@ -23,6 +23,11 @@ export class Stops {
       const s: Stop = { at: t / 1000, ms: gap, cause: l.join(', '), state: state() }, more = this.late.find(q => t >= q.from && t - gap <= q.to); if (more) s.cause += ` {${more.what}}`; this.list.push(s); this.count++; if (this.list.length > KEEP) this.list.shift();
     }
     this.parts.clear(); this.t = t;
+  }
+  /** The road under the car is not there yet: pictures go on, the car stands still. One line for each such time. */
+  ground(there: boolean, state: () => string) {
+    if (!this.on) return; const t = this.now(); if (!there) { this.bare ||= t; return; } if (!this.bare) return; const ms = t - this.bare; this.bare = 0; if (ms <= LONG) return;
+    this.list.push({ at: t / 1000, ms, cause: 'no ground: the car waits for the road', state: state() }); this.count++; if (this.list.length > KEEP) this.list.shift();
   }
   text(head: string) { return [head, `${this.count} stops over ${LONG} ms, the last ${this.list.length}:`, ...this.list.map(s => `${s.at.toFixed(1)} s  ${Math.round(s.ms)} ms  ${s.state}  ${s.cause}`)].join('\n'); }
 }

@@ -3,6 +3,7 @@ import type { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { unpacker } from './ktx';
 import { BYTES, MEANS, ROOMS, ROOMS_SIZE } from './textureMeans';
 import { TextureQueue, type Job } from './textureQueue';
+import { Blocks } from './send';
 
 /** Tileable PBR sets from art/textures. Each has an albedo map and one packed map: normal x, normal y, roughness, occlusion. */
 export const SETS = {
@@ -113,8 +114,12 @@ async function file(u: string, got: (n: number) => void): Promise<ArrayBuffer> {
   } finally { clearTimeout(timer); }
 }
 const unpack = async (u: string, got: (n: number) => void) => { const b = await file(u, got); return new Promise<THREE.CompressedTexture>((ok, no) => loader!.parse(b, ok, no)); };
+/** Bytes of a texture that go to the graphics card in one piece. A 4096 picture has 22 MB: in one go it holds up a frame. Behind a loading screen nobody sees that. */
+export const pace = { most: Infinity };
 /** The graphics card gets one texture at a time with a pause between, so frames stay smooth. */
-let gate: Promise<void> = Promise.resolve(); const turn = (f: () => void) => gate = gate.catch(() => {}).then(async () => { f(); await new Promise(q => setTimeout(q, 30)); });
+let gate: Promise<void> = Promise.resolve(); const rest = (ms: number) => new Promise<void>(q => setTimeout(q, ms)), turn = (f: () => void | Promise<void>) => gate = gate.catch(() => {}).then(async () => { await f(); await rest(30); });
+/** All of it but the last use: a piece, a pause, a piece. */
+async function pieces(r: THREE.WebGLRenderer, tex: THREE.Texture) { const b = Blocks.of(tex, r); if (b) while (!b.done) { b.send(pace.most); if (!b.done) await rest(16); } }
 /** Puts a texture on the card and turns it sharp within 200 ms, from the size that was there before. */
 function show(r: THREE.WebGLRenderer, tex: THREE.Texture, size: number, before: number) {
   const mips = tex.mipmaps as { data: Uint8Array }[] | undefined, bytes = mips?.reduce((a, m) => a + m.data.byteLength, 0) ?? 0; r.initTexture(tex); for (const m of mips ?? []) m.data = EMPTY;
@@ -123,25 +128,35 @@ function show(r: THREE.WebGLRenderer, tex: THREE.Texture, size: number, before: 
 }
 async function ground(r: THREE.WebGLRenderer, t: TextureTier, live: () => boolean, s: SetName, k: Kind, size: number, got: (n: number) => void) {
   const key = `${s}_${k}`, tex = await unpack(url(s, k, size), got);
-  await turn(() => {
-    if (!live()) { tex.dispose(); return; } const have = loaded.get(key); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.anisotropy = Math.min(ANISO[t], r.capabilities.getMaxAnisotropy()); tex.colorSpace = k === 'albedo' ? THREE.SRGBColorSpace : THREE.NoColorSpace; tex.needsUpdate = true;
-    const bytes = show(r, tex, size, have?.size ?? 1); maps[`${k === 'albedo' ? 't' : 'n'}_${s}`].value = tex; have?.tex.dispose(); loaded.set(key, { size, tex, bytes });
+  await turn(async () => {
+    if (!live()) { tex.dispose(); return; } tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.anisotropy = Math.min(ANISO[t], r.capabilities.getMaxAnisotropy()); tex.colorSpace = k === 'albedo' ? THREE.SRGBColorSpace : THREE.NoColorSpace; tex.needsUpdate = true; await pieces(r, tex); if (!live()) { tex.dispose(); return; }
+    const have = loaded.get(key), bytes = show(r, tex, size, have?.size ?? 1); maps[`${k === 'albedo' ? 't' : 'n'}_${s}`].value = tex; have?.tex.dispose(); loaded.set(key, { size, tex, bytes });
   });
 }
 /** Rooms and relief of the facades. */
 async function facade(r: THREE.WebGLRenderer, t: TextureTier, live: () => boolean, k: keyof typeof ARRAYS, size: number, got: (n: number) => void) {
   const tex = await unpack(arrayUrl(k, size), got);
-  await turn(() => {
-    if (!live()) { tex.dispose(); return; } const have = loaded.get(k); tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.anisotropy = Math.min(ANISO[t], 4, r.capabilities.getMaxAnisotropy()); tex.colorSpace = THREE.NoColorSpace; tex.needsUpdate = true;
-    const bytes = show(r, tex, size, have?.size ?? (k === 'rooms' ? ROOMS_SIZE : size)); ARRAYS[k].value = tex; if (k === 'parts') bare.value = 0; have?.tex.dispose(); loaded.set(k, { size, tex, bytes });
+  await turn(async () => {
+    if (!live()) { tex.dispose(); return; } tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.anisotropy = Math.min(ANISO[t], 4, r.capabilities.getMaxAnisotropy()); tex.colorSpace = THREE.NoColorSpace; tex.needsUpdate = true; await pieces(r, tex); if (!live()) { tex.dispose(); return; }
+    const have = loaded.get(k), bytes = show(r, tex, size, have?.size ?? (k === 'rooms' ? ROOMS_SIZE : size)); ARRAYS[k].value = tex; if (k === 'parts') bare.value = 0; have?.tex.dispose(); loaded.set(k, { size, tex, bytes });
   });
+}
+/** A decoded picture in strips of rows, then its small copies. */
+export async function strips(r: THREE.WebGLRenderer, tex: THREE.Texture, im: ImageBitmap) {
+  if (pace.most === Infinity) return; const gl = r.getContext() as WebGL2RenderingContext, n = Math.max(16, Math.floor(pace.most / im.width)); tex.source.dataReady = false; r.initTexture(tex);
+  for (let y = 0; y < im.height; y += n) {
+    const h = Math.min(n, im.height - y), cut = await createImageBitmap(im, 0, y, im.width, h, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), card = (r.properties.get(tex) as { __webglTexture?: WebGLTexture }).__webglTexture; if (!card) { cut.close(); return; }
+    r.state.bindTexture(gl.TEXTURE_2D, card); const S = r.state as unknown as { pixelStorei(k: number, v: number | boolean): void }; S.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); S.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); S.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, gl.RED, gl.UNSIGNED_BYTE, cut); cut.close(); await rest(16);
+  }
+  const card = (r.properties.get(tex) as { __webglTexture?: WebGLTexture }).__webglTexture; if (card) { r.state.bindTexture(gl.TEXTURE_2D, card); gl.generateMipmap(gl.TEXTURE_2D); }
 }
 /** The lettering of the shops. */
 async function boards(r: THREE.WebGLRenderer, live: () => boolean, size: number, got: (n: number) => void) {
   const im = await createImageBitmap(new Blob([await file(signUrl(size > 2048 ? 'ultra' : 'medium'), got)]), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
-  await turn(() => {
-    if (!live()) { im.close(); return; } const have = loaded.get('signs'), tex = new THREE.Texture(im); tex.format = THREE.RedFormat; tex.flipY = false; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.anisotropy = Math.min(ANISO[tier!], r.capabilities.getMaxAnisotropy()); tex.needsUpdate = true;
-    show(r, tex, size, have?.size ?? 1); signs.value = tex; have?.tex.dispose(); loaded.set('signs', { size, tex, bytes: im.width * im.height * 4 / 3 });
+  await turn(async () => {
+    if (!live()) { im.close(); return; } const tex = new THREE.Texture(im); tex.format = THREE.RedFormat; tex.flipY = false; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.anisotropy = Math.min(ANISO[tier!], r.capabilities.getMaxAnisotropy()); tex.needsUpdate = true; await strips(r, tex, im); if (!live()) { tex.dispose(); im.close(); return; }
+    const have = loaded.get('signs'); show(r, tex, size, have?.size ?? 1); signs.value = tex; have?.tex.dispose(); loaded.set('signs', { size, tex, bytes: im.width * im.height * 4 / 3 });
   });
 }
 
