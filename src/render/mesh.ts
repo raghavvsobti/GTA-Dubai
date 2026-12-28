@@ -10,7 +10,7 @@ import { isCanopy } from '../core/fuel';
 import { paints } from '../core/mesh-paint';
 import { deckAt, sandy, TUBE, tubeWall } from '../core/roadside';
 import { BACK, edging, highAt, kmOf, stretch } from '../core/szr';
-import { grown } from '../core/tapers';
+import { grown, roadLift } from '../core/tapers';
 import { walks } from '../core/shore';
 import { towerCell, towerCells } from './squares';
 import { LOWEST, type Stretch } from '../core/fronts';
@@ -133,7 +133,7 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
   for (const e of t.edges) {
     const st = stations(e, t, 14), under = new Set<Station>(), W = e.hw, base = road.count, unp = e.flags & EF.UNPAVED ? 1 : 0;
     // Lower classes sit a hair lower so a main road covers a side road at the junction.
-    const lift = .03 - e.cls * .003 - (e.flags & EF.LINK ? .002 : 0);
+    const lift = roadLift(e);
     const tA = begins(e, 0, e.trimA), tB = begins(e, 1, e.trimB);
     const [la, lb] = ends(e), lit = lampKind(e) < 2 ? (e.id * 7 % 20) + 6 + 32 * la + 128 * lb + (e.cls <= 4 ? 512 : 0) : -1; /* place of the first lamp, the light at both ends, and 38 m from lamp to lamp instead of 42 as in pipeline/05_build_tiles.py */
     const zAt = (q: Station, lat: number) => { const c = terrainAt(t, q.x, q.y), w = Math.min(1, Math.abs(q.o) / .5), x = q.x + q.ty * lat, y = q.y - q.tx * lat; return (w >= 1 ? c : c * w + terrainAt(t, x, y) * (1 - w)) + q.o + lift; };

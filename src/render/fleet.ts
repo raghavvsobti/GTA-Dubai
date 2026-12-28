@@ -2,6 +2,8 @@ import { paintNo as hash } from '../core/paintNo';
 import * as THREE from 'three';
 import { MODELS, pickModel, type Model } from '../core/models';
 import { Under } from './under';
+import { footing, footingOf, type Footing } from '../core/footing';
+const FOOT = footing();
 import type { Agent, Kind } from '../core/traffic';
 import { cardOnly } from './cardOnly';
 import { forgetModelFile, loadModelFile } from './models/load';
@@ -87,6 +89,12 @@ export class Fleet {
     const L = this.order, all = this.rowsOf; L.length = 0; for (let i = 0; i < agents.length; i++) { const a = agents[i], dx = a.x - x, dy = a.y - y, h = up - a.z; let d = Math.sqrt(dx * dx + dy * dy + h * h); if (dx * vx + dy * vy < -3) d *= 1.7; const q = all[i] ??= { a, d }; q.a = a; q.d = d; L.push(q); }
     L.sort(nearest); for (let i = agents.length; i < all.length; i++) all[i].a = agents[0]; /* holds no car that has gone */ if (!agents.length) all.length = 0; return L;
   }
+  private feet: Footing | null = null; private ups = new WeakMap<Mover, [number, number]>();
+  /** Where two roads lie over each other the higher one is drawn: a car close by stands on that one, front and rear on their own. */
+  private onTop(a: Mover, len: number): [number, number] {
+    if (this.feet?.w !== this.s.world) this.feet = footingOf(this.s.world); let u = this.ups.get(a); const fresh = !u; if (!u) this.ups.set(a, u = [0, 0]); const c = Math.cos(a.h), s = Math.sin(a.h), p = Math.tan(a.pitch ?? 0);
+    for (let i = 0; i < 2; i++) { const f = (i ? -.3 : .3) * len, z = a.z + f * p, d = this.feet.at(a.x + c * f, a.y + s * f, z, FOOT, .45).z - z, g = d > 0 && d < .5 ? d : 0; u[i] += (g - u[i]) * (fresh ? 1 : .22); } return u;
+  }
   private rowsOf: { a: Mover; d: number }[] = []; /** cars in this picture so far: in the batch, with glass, as full bodies */ private n = 0; private g = 0; private fulls = 0;
   private put(s: Shape, d: number, m: THREE.Matrix4, bits: number, odo: number, lit: number, id: string, dent: number, open = false) {
     const K = this.near, f = K && !open && d < K.reach && this.fulls < K.moving ? K.at.get(id) : undefined; if (K && f) { row(K.state, this.fulls, bits, lit, odo, dent); this.full(K, this.fulls++, f, m); return; }
@@ -98,7 +106,7 @@ export class Fleet {
     const e = this.s.camera, ex = e.position.x + this.s.ox, ey = this.s.oy - e.position.z; e.getWorldDirection(P); const vx = P.x, vy = -P.z; x = ex; y = ey; const L = this.rank(agents, x, y, e.position.y, vx, vy);
     for (let j = 0; j < L.length; j++) {
       const a = L[j].a, d = L[j].d, i = this.of(a.kind, a.model, a.id), q = MODELS[i], s = q && this.shape.get(q.id); if (!s) continue; const hz = a.crashed > 0, u = a.u ?? hash(a.id), c = this.paint(i, u, a.tint ?? choose(SHARE, u)); if (a.rgb) { const q = RGB.set(a.rgb); C.set(q.r, q.g, q.b, .15 * u); } else C.set(c.r, c.g, c.b, .15 * u);
-      const bits = (a.braking ? 1 : 0) + ((a.ind === -1 || hz) && blink ? 2 : 0) + ((a.ind === 1 || hz) && blink ? 4 : 0) + (a.siren ? 8 : 0), m = this.mat(a.x, a.y, a.z, a.h, a.pitch); if (d < U_NEAR && un < U_MOVE) U.car(un++, m, q.len, q.wid); this.put(s, d, m, a.id < 0 || (a.stage ?? 0) >= 3 ? -1 : bits, a.odo % 1000, lit, q.id, (a.dent ?? 0) + 8 * (a.stage ?? 0), a.open);
+      const bits = (a.braking ? 1 : 0) + ((a.ind === -1 || hz) && blink ? 2 : 0) + ((a.ind === 1 || hz) && blink ? 4 : 0) + (a.siren ? 8 : 0), up = d < 45 && a.id >= 0 && 'edge' in a ? this.onTop(a, q.len) : null, m = up ? this.mat(a.x, a.y, a.z + (up[0] + up[1]) / 2, a.h, (a.pitch ?? 0) + (up[0] - up[1]) / (.6 * q.len)) : this.mat(a.x, a.y, a.z, a.h, a.pitch); if (d < U_NEAR && un < U_MOVE) U.car(un++, m, q.len, q.wid); this.put(s, d, m, a.id < 0 || (a.stage ?? 0) >= 3 ? -1 : bits, a.odo % 1000, lit, q.id, (a.dent ?? 0) + 8 * (a.stage ?? 0), a.open);
       const r = a.rear, t = r && this.shape.get(`${q.id}_rear`); if (r && t) this.put(t, Math.hypot(r.x - x, r.y - y), this.mat(r.x, r.y, a.z, r.h, a.pitch), bits, a.odo % 1000, lit, '', 0);
     }
     this.body.empty(this.n, this.wasM); this.wasM = this.n; if (this.glass) { this.glass.empty(this.g, this.wasG); this.glass.visible = this.g > 0 || this.wasS > GLASS; } this.wasG = this.g; if (K) { K.body.empty(this.fulls, K.wasM); K.glass.empty(this.fulls, K.wasM); K.wasM = this.fulls; }

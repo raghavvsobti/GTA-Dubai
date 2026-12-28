@@ -59,7 +59,7 @@ self.onmessage = async (ev: MessageEvent<{ id: number; url: string; shops?: stri
     const tr = shapes(mesh);
     for (const q of [tile.street.cars, tile.street.bays, tile.street.items]) tr.push(q.d.buffer as ArrayBuffer, q.at.buffer as ArrayBuffer, q.off.buffer as ArrayBuffer); tr.push(tile.street.lawn.buffer as ArrayBuffer); if (tile.street.land) tr.push(tile.street.land.d.buffer as ArrayBuffer); if (tile.street.rail) tr.push(tile.street.rail.buffer as ArrayBuffer); if (tile.street.plots) tr.push(tile.street.plots.fence.buffer as ArrayBuffer, tile.street.plots.tracks.buffer as ArrayBuffer);
     // Polygons are already meshed. Send only what the simulation reads.
-    const pave = packPavement(tile.sidewalks, tile.fillets, kerbTop(tile)), lean = { ...tile, fillets: [], sidewalks: [], medians: [], ground: [], patch: [], parts: [], fronts: undefined, strips: undefined, pave }; tr.push(pave.d.buffer as ArrayBuffer, pave.z.buffer as ArrayBuffer, pave.ring.buffer as ArrayBuffer, pave.shape.buffer as ArrayBuffer);
+    const pave = packPavement(tile.sidewalks, tile.fillets, kerbTop(tile), tile.medians), lean = { ...tile, fillets: [], sidewalks: [], medians: [], ground: [], patch: [], parts: [], fronts: undefined, strips: undefined, pave }; tr.push(pave.d.buffer as ArrayBuffer, pave.z.buffer as ArrayBuffer, pave.ring.buffer as ArrayBuffer, pave.shape.buffer as ArrayBuffer);
     ahead(id, lean, (p, l) => (self as any).postMessage(p, l)); tr.push(gather(lean, tr)); (self as any).postMessage({ id, tile: lean, mesh, ms: performance.now() - t0 }, tr);
   } catch (e) { (self as any).postMessage({ id, error: String(e) }); } finally { clearTimeout(late); open.delete(id); }
 };

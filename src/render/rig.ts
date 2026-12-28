@@ -12,9 +12,11 @@ import { displayPace, type ScreenDraw } from './models/textures';
 import type { Scene3 } from './scene';
 import { stageFit, type Box, type Free } from './stageFit';
 import { CHASE, liftFor } from './driveFit';
+import { footing, footingOf, type Footing } from '../core/footing';
 import { Windscreen } from './rain';
 import { cabin } from './models/materials';
 import { UNDER_SHAPE } from './under';
+const FOOT = footing();
 
 /**
  * The head lamps of the own car are one spot light of three.js with its own shape: two lamps side by side, a low cut-off, most light just under it, so the road
@@ -79,9 +81,14 @@ export class CarRig {
   pose(p: Pose, v: number, dt: number) {
     const m = this.model; if (!m) return; const H = this.holder; H.visible = true; m.root.visible = this.under.visible = !this.bare; this.s.p(p.x, p.y, p.z, H.position); H.rotation.set(0, p.h, 0); m.root.rotation.order = 'YZX'; m.body.rotation.z = p.pitch; m.body.rotation.x = p.roll; this.spin -= v * dt / m.dims.wheelRadius; m.wheels.forEach((w, i) => { w.rotation.z = this.spin; if (i < 2) w.rotation.y = p.steer; }); m.steeringWheel.rotation.x = -p.steer * 13; this.aim();
   }
-  private wheelY: number[] = [];
+  private wheelY: number[] = []; private feet: Footing | null = null; private under4 = [0, 0, 0, 0]; private last = 0;
+  /** How much higher than the computed road the drawn one lies under each wheel: kerbs, islands, a second road that crosses. The picture follows it, the driving does not feel it. */
+  private drawnUnder(c: Vehicle): number[] {
+    if (this.feet?.w !== this.s.world) this.feet = footingOf(this.s.world); const now = performance.now(), k = 1 - Math.exp(-Math.min(.1, (now - this.last) / 1000) * 16), q = this.under4, l = c.spec.wheelbase / 2, t = c.spec.track / 2, ch = Math.cos(c.heading), sh = Math.sin(c.heading); this.last = now;
+    for (let i = 0; i < 4; i++) { const f = i < 2 ? l : -l, b = i % 2 ? -t : t, z = c.wheels[i], d = c.airborne ? 0 : this.feet.at(c.x + ch * f - sh * b, c.y + sh * f + ch * b, z, FOOT, .45).z - z; q[i] += ((d > -.2 && d < .5 ? d : 0) - q[i]) * k; } return q;
+  }
   /** Wheel heights lift the whole car onto slopes. On loose sand the car sits on the sand as it is drawn, every wheel on its own. */
-  ground(c: Vehicle) { const w = c.wheels, m = this.model; if (!m) return; let p = Math.atan2((w[0] + w[1] - w[2] - w[3]) / 2, c.spec.wheelbase), r = Math.atan2((w[1] + w[3] - w[0] - w[2]) / 2, c.spec.track), lift: number[] | null = null;
+  ground(c: Vehicle) { const m = this.model; if (!m) return; const u = c.onSand ? null : this.drawnUnder(c), w = u ? c.wheels.map((z, i) => z + u[i]) : c.wheels; if (u) this.holder.position.y += (u[0] + u[1] + u[2] + u[3]) / 4; let p = Math.atan2((w[0] + w[1] - w[2] - w[3]) / 2, c.spec.wheelbase), r = Math.atan2((w[1] + w[3] - w[0] - w[2]) / 2, c.spec.track), lift: number[] | null = null;
     if (c.onSand && !c.airborne) { const q = seat(c.x, c.y, c.heading, m.wheels.map(o => o.position), (x, y) => this.s.world.terrain(x, y) - GROUND_DROP); p = q.pitch; r = -q.roll; lift = q.lift; this.holder.position.y = q.z; }
     if (m.bike) r = c.roll; /* it stands on one line, the lean is its own: game/ride.ts */ m.wheels.forEach((o, i) => { o.position.y = this.wheelY[i] + (lift?.[i] ?? 0); }); this.holder.rotation.order = 'YZX'; this.holder.rotation.z = p; this.holder.rotation.x = m.bike ? 0 : -r; m.body.rotation.z = clamp(c.pitch - p, -.1, .1); m.body.rotation.x = -clamp(c.roll - r, -.12, .12); this.aim(); }
   /** beam = share of the light on the road. Less than 1 has a soft edge, for a parked car in a picture. */
