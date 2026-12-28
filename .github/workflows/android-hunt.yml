@@ -1,0 +1,34 @@
+# For a short time only: finds the change that ends the Android emulator.
+name: android-hunt
+on:
+  push: { branches: ['claude/great-johnson-m15pib'], paths: ['.github/workflows/android-hunt.yml'] }
+permissions: { contents: read }
+jobs:
+  hunt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy: { fail-fast: false, matrix: { v: [before, now, no-beacons, no-writing, old-css, no-police] } }
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21 }
+      - name: The variant
+        run: |
+          case '${{ matrix.v }}' in
+            before) git checkout e4ecc596b549eeb157ede521a62a15fc4e1f37e1 -- . ;;
+            no-beacons) sed -i 's/^const FIELD = \(.*\){${BEACONS}$/const FIELD = \1{/' src/render/lamps.ts ;;
+            no-writing) sed -i 's/^let asked = false/let asked = true/' src/render/models/sights/icons.ts ;;
+            old-css) git checkout e4ecc596b549eeb157ede521a62a15fc4e1f37e1 -- src/ui/css; for f in $(git ls-tree --name-only HEAD src/ui/css/); do [ -e $f ] || touch $f; done ;;
+            no-police) sed -i "s/void this.law.load().catch(e => console.warn('police not drawn', e));//" src/game/game.ts; sed -i "s/await get('police');//" src/render/fleet.ts ;;
+          esac
+          git diff --stat HEAD | tail -1
+      - run: npm ci
+      - run: npx vite build && node tools/mobile.mjs
+      - run: npx cap sync android
+      - run: cd android && chmod +x gradlew && ./gradlew --no-daemon assembleDebug
+      - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with: { api-level: 34, arch: x86_64, target: google_apis, profile: pixel_7, cores: 4, ram-size: 4096M, heap-size: 512M, disable-animations: true, emulator-options: '-no-window -gpu swangle_indirect -noaudio -no-boot-anim', script: timeout 600 bash tests/e2e/android.sh }
