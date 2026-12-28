@@ -70,10 +70,13 @@ export class Governor {
   private less(): Gfx | null { const s = this.state, t = TIER_ORDER.indexOf(s.tier); return this.o.phone && this.o.scales && !s.lean ? { ...s, lean: true } : this.o.tiers && t > 0 ? { ...s, tier: TIER_ORDER[t - 1], lean: false } : null; }
   /** Nobody sees the street now. Takes the step that waited, if there is one, and returns the new state. */
   rest(): Gfx | null {
-    const l = this.later; this.later = null; this.low = 0; if (!l) return null; if (l.kind === 'back') return this.go(l.to!);
+    this.before = { state: this.state, later: this.later, trial: this.trial, probe: this.probe, wait: this.wait }; const l = this.later; this.later = null; this.low = 0; if (!l) return null; if (l.kind === 'back') return this.go(l.to!);
     if (l.kind === 'down') { const d = this.less(); if (!d) return null; this.wait = Math.max(this.wait, WAIT); this.probe = { back: { ...this.state }, fps: l.fps, pixels: false }; return this.go(d); }
     const u = this.up(); if (!u || !this.big(u.to)) return null; this.trial = { back: { ...this.state }, held: 0, tier: u.tier }; return this.go(u.to);
   }
+  private before: Record<string, unknown> | null = null;
+  /** The step of the last rest() could not be made ready before somebody drove on: all as it was, and it waits for the next rest. */
+  undo(): Gfx { if (this.before) Object.assign(this, this.before); this.before = null; this.clear(); return { ...this.state }; }
   private go(s: Gfx) { this.state = { ...s }; this.clear(); return { ...s }; }
   /** r = frame rate as a share of the target. Far below it the step is as large as the missing frames ask for: pixels cost about what they count. */
   private down(r: number): Gfx | null {

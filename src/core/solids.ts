@@ -27,6 +27,7 @@ export interface Push { nx: number; ny: number; d: number; /** where they touch 
 
 /** x and y range of the middle line, and the widest half width. */
 const boxes = new WeakMap<Edge, [number, number, number, number, number]>();
+/** The line of a road has changed. */ export const forgetSolid = (e: Edge) => { boxes.delete(e); };
 function box(e: Edge) { let b = boxes.get(e); if (!b) { b = [1e9, 1e9, -1e9, -1e9, e.hw + (e.grow ? Math.max(e.grow[0], e.grow[2]) : 0)]; for (let i = 0; i < e.x.length; i++) { b[0] = Math.min(b[0], e.x[i]); b[1] = Math.min(b[1], e.y[i]); b[2] = Math.max(b[2], e.x[i]); b[3] = Math.max(b[3], e.y[i]); } boxes.set(e, b); } return b; }
 /** The parts of a road, in metres from its start, whose middle line comes within pad of a box. */
 function spans(e: Edge, [x0, y0, x1, y1]: Box4, pad: number): [number, number][] {

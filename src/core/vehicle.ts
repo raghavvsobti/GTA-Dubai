@@ -111,12 +111,12 @@ export class Vehicle {
     // Sand gives way sideways: the tyres take up a bend more slowly there, the tail slides a little before it holds.
     const soft = this.onSand && this.slides ? SAND_SIDE : 1, Fyf = tyre(af, Nf, mu * (lockF ? .3 : .94), 9.5 * soft) * ef, Fyr = tyre(ar, Nr, mu * (lockR ? .45 : 1), 11 * soft * soft) * er; this.slip = Math.max(0, Math.max(Math.abs(af), Math.abs(ar)) - .12);
     const drag = .5 * 1.17 * s.cda * vw * Math.abs(vw), roll = Math.sign(vw) * Math.min(1, Math.abs(vw)) * m * G * (this.onSand ? sandDrag(s.drive, mu, s.drive === 'awd' ? 1 : s.drive === 'fwd' ? s.front : 1 - s.front, vw, Math.sin(gp), s.sandy) : off >= 3 ? .075 : .012), grade = m * G * Math.sin(gp);
-    const cs = Math.cos(this.steer), sn = Math.sin(this.steer); let fx = Fxf * cs - Fyf * sn + Fxr - drag - roll - grade - dirv * grab, fy = Fyf * cs + Fxf * sn + Fyr;
+    const cs = Math.cos(this.steer), sn = Math.sin(this.steer), /* below walking pace tyre slip is ill-defined: the car rolls, see the blend below. Without this a weak engine did not get the car off with the wheel turned */ bl = Math.min(1, Math.max(0, (Math.abs(vw) - 1.5) / 3)); let fx = Fxf * cs - Fyf * sn * bl + Fxr - drag - roll - grade - dirv * grab, fy = Fyf * cs + Fxf * sn + Fyr;
     // On a side slope of sand a moving car slides down the slope. A car that stands stays where it is.
     if (this.onSand && this.slides) fy += m * G * Math.sin(gr) * Math.min(1, Math.abs(vw) / 4); if (this.airborne) { fx = -drag; fy = 0; }
     const Iz = m * a * b * 1.12, AX = fx / m, AY = fy / m;
     // Below walking pace tyre slip is ill-defined: blend to a rolling kinematic model.
-    const bl = Math.min(1, Math.max(0, (Math.abs(vw) - 1.5) / 3)), vx0 = this.vx;
+    const vx0 = this.vx;
     this.vx += (AX + this.vy * this.yaw * bl) * dt; const ky = this.vx * Math.tan(this.steer) / L;
     this.vy = (this.vy + (AY - vx0 * this.yaw) * dt) * bl + ky * b * (1 - bl);
     // Stability control brakes single wheels when the car turns faster than its tyres carry.

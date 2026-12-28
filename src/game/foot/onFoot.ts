@@ -115,7 +115,7 @@ export class OnFoot implements FootApi {
   private wait(dt: number) { const d = this.h.drive(), can = this.can(d); if (this.wantT > 0) { this.wantT -= dt; if (!d || !this.h.may() || this.h.input().held.has('throttle')) this.wantT = 0; else if (can) { this.wantT = 0; this.getOut(); return; } } this.hud.can = can; this.stillT = can ? this.stillT + dt : 0; if (this.stillT > .8 && !this.warm) { this.warm = true; this.load(); } }
   /** Moves the person and the streets. true = you are on foot, so nothing drives. */
   step(dt: number): boolean {
-    this.check(); const d = this.d, p = this.person; if (!d || !p) { this.wait(dt); return false; } const S = this.h.scene(), at = this.pend ?? p; if (!S.ready(at.x, at.y, 60)) { this.say('loading', 1); return true; }
+    this.check(); const d = this.d, p = this.person; if (!d || !p) { this.wait(dt); return false; } const S = this.h.scene(), at = this.pend ?? p; if (!S.ready(at.x, at.y, 60, true)) { this.say('loading', 1); return true; }
     if (this.pend) { const q = this.pend; this.pend = null; p.place(q.x, q.y, q.z, q.h); this.fresh = true; }
     this.read(); if (this.walkIn(dt, p)) return false; this.h.world(d, dt); const own = this.own(d), bodies = [...this.cars(d, p.x, p.y, 95), own], peds: Ped[] = []; for (const q of d.traffic.peds) if (!q.seat && Math.abs(q.x - p.x) < 7 && Math.abs(q.y - p.y) < 7) peds.push(q);
     if (!this.down.step(p, dt, bodies)) for (let left = Math.min(dt, .1); left > 1e-5; left -= 1 / 30) p.step(Math.min(left, 1 / 30), this.wish, bodies, peds);

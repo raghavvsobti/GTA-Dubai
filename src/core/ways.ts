@@ -41,11 +41,13 @@ export class Ways {
     if (this.zo.size || this.su.size) for (const t of go) for (const e of t.edges) { drop(e); for (const n of [e.a, e.b]) if (this.zo.has(n) || this.w.nodes.get(n)?.some(q => q.tile !== e.tile)) node(n, 1); }
     this.wy.clear(); this.cl.clear(); this.jn.clear(); this.ow.clear(); this.tp.clear(); return true;
   }
-  /** World.at without the height, which costs most of the time there. */
-  /** The road goes on straight before its start and after its end. */
+  /** World.at without the height, which costs most of the time there. The road goes on straight before its start and after its end.
+   *  A road is a chain of straight pieces. A lane beside the middle line meets the corner on the line that halves it, so it has no gap there: with the piece alone a car jumped by up to half a metre at each corner of a bend. */
   pose(e: Edge, d: Dir, s: number, lat: number, p: Pose = { x: 0, y: 0, h: 0 }): Pose {
     const S = e.s, q = Math.max(0, Math.min(e.len, d === 1 ? s : e.len - s)); let i = 1, hi = S.length - 1; while (i < hi) { const m = i + hi >> 1; if (S[m] < q) i = m + 1; else hi = m; }
-    const l = S[i] - S[i - 1] || 1e-6, t = ((d === 1 ? s : e.len - s) - S[i - 1]) / l, ex = e.x[i] - e.x[i - 1], ey = e.y[i] - e.y[i - 1], L = (d === 1 ? lat : -lat) / l; p.x = e.x[i - 1] + ex * t + ey * L; p.y = e.y[i - 1] + ey * t - ex * L; p.h = Math.atan2(ey, ex) + (d === 1 ? 0 : Math.PI); return p;
+    const l = S[i] - S[i - 1] || 1e-6, t = ((d === 1 ? s : e.len - s) - S[i - 1]) / l, ex = e.x[i] - e.x[i - 1], ey = e.y[i] - e.y[i - 1], L = d === 1 ? lat : -lat, nx = ey / l, ny = -ex / l; let gx = nx, gy = ny;
+    if (L && t >= 0 && t <= 1) { let ax = nx, ay = ny, bx = nx, by = ny; if (i > 1) { const m = S[i - 1] - S[i - 2] || 1e-6, mx = (e.y[i - 1] - e.y[i - 2]) / m, my = (e.x[i - 2] - e.x[i - 1]) / m, c = 1 + mx * nx + my * ny; if (c > .6) { ax = (mx + nx) / c; ay = (my + ny) / c; } } if (i < S.length - 1) { const m = S[i + 1] - S[i] || 1e-6, mx = (e.y[i + 1] - e.y[i]) / m, my = (e.x[i] - e.x[i + 1]) / m, c = 1 + mx * nx + my * ny; if (c > .6) { bx = (mx + nx) / c; by = (my + ny) / c; } } gx = ax + (bx - ax) * t; gy = ay + (by - ay) * t; }
+    p.x = e.x[i - 1] + ex * t + gx * L; p.y = e.y[i - 1] + ey * t + gy * L; p.h = Math.atan2(ey, ex) + (d === 1 ? 0 : Math.PI); return p;
   }
   /** Where the lane you are in meets the lane you turn into: `out` metres after the end of this road (before it in a right turn), `into` metres from the start of the next one. */
   corner(e: Edge, d: Dir, lat: number, s: Step, l: number, r: Corner = { out: 0, into: 0, lat: 0 }): Corner {

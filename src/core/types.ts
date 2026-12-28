@@ -41,7 +41,7 @@ export interface BuildingPart { h: number; mh: number; kind: number; roof: numbe
 export interface Fine { n: number; h: Float32Array; side: number; rough: Uint8Array }
 
 export interface Tile {
-  key: string; tx: number; ty: number; ox: number; oy: number;
+  key: string; tx: number; ty: number; ox: number; oy: number; /** stands in until the file of this piece is here: roads only, see core/plain */ plain?: boolean;
   /** height grid: hn vertices per side plus hm margin cells, so roads that leave the tile still drape */
   hn: number; hm: number; h: Float32Array;
   /** only in the dune field near Al Lahbab: the ground with its estimated dunes. Where it is set, it is the ground of the tile. See core/dunes */ fine?: Fine | null;

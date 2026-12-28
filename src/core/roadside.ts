@@ -231,6 +231,7 @@ function even(q: number[]) {
   for (let i = 0; i <= n; i++) { const t = L * i / n; while (j < s.length - 1 && s[j] < t) j++; const f = Math.min(1, (t - s[j - 1]) / (s[j] - s[j - 1] || 1)); for (let c = 0; c < 3; c++) o[i * 3 + c] = k[j * 3 - 3 + c] + (k[j * 3 + c] - k[j * 3 - 3 + c]) * f; } return o;
 }
 const boxes = new WeakMap<Edge, number[]>();
+/** The line of a road has changed. */ export const forgetSide = (e: Edge) => { boxes.delete(e); };
 const box = (e: Edge) => { let b = boxes.get(e); if (!b) { b = [1e9, 1e9, -1e9, -1e9]; for (let i = 0; i < e.x.length; i++) { b[0] = Math.min(b[0], e.x[i]); b[1] = Math.min(b[1], e.y[i]); b[2] = Math.max(b[2], e.x[i]); b[3] = Math.max(b[3], e.y[i]); } boxes.set(e, b); } return b; };
 const dir = (e: Edge, end: boolean) => { const i = end ? e.x.length - 1 : 1; return Math.atan2(e.y[i] - e.y[i - 1], e.x[i] - e.x[i - 1]); };
 

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.7.3
+
+**Smoother**
+
+- Other cars follow the lane as one unbroken line. Before, a car beside the middle line jumped by up to 0.4 m at every corner of a bend.
+- When the quality changes at rest, the last picture stays until the new one is ready.
+- When a piece of the map comes late, a plain road with paint, barriers and gantries stands there first. The car drives on.
+
+**Driving**
+
+- A car with a damaged engine drives off with the wheel fully turned. Before, a small car hummed and stayed.
+- No car appears close behind another one where a ramp runs onto a road.
+
 ## 0.7.2
 
 **Brakes**
