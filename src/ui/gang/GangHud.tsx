@@ -18,7 +18,7 @@ export function GangBar() {
 }
 /** News and offers over the lower middle of the picture, and the dark. */
 export function GangFront() {
-  const { api, lang, fmt, input } = useUi(), on = useGang(v => v.on), key = useGang(v => v.pops.map(p => p.id).join()), offers = useGang(v => v.offers.map(o => o.id + o.price).join()), dark = useGang(v => Math.round(v.dark * 20) / 20); void key; void offers; if (!on) return null; const v = api.gang.view, keys = input === 'keyboard';
+  const { api, lang, fmt, hands } = useUi(), on = useGang(v => v.on), key = useGang(v => v.pops.map(p => p.id).join()), offers = useGang(v => v.offers.map(o => o.id + o.price).join()), dark = useGang(v => Math.round(v.dark * 20) / 20); void key; void offers; if (!on) return null; const v = api.gang.view, keys = hands === 'keys';
   return <>{dark > 0 && <div class="gang-dark" style={{ opacity: dark }} aria-hidden="true" />}<div class="gang-mid">
     <div class="gang-pops" role="status">{v.pops.map(p => <p key={p.id} class={`gang-pop gang-${p.kind}`} dir="auto">{p.text}</p>)}</div>
     {v.offers.length > 0 && <div class="gang-offers">{v.offers.map((o, i) => <button type="button" key={o.id} class="gang-offer" onClick={() => api.gang.buy(o.id)}>{keys && <kbd dir="ltr">{i + 1}</kbd>}<span>{gw(o.id, lang)}</span><b>{gw('aed', lang, { n: fmt.num(o.price) })}</b></button>)}</div>}</div></>;

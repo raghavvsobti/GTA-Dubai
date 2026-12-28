@@ -1,3 +1,4 @@
+import { isFinger } from '../../game/device';
 import type { RoadGraph } from '../../core/graph';
 import { Cls, EF } from '../../core/types';
 
@@ -28,7 +29,7 @@ export class RoadTiles {
   readonly bounds: { x0: number; y0: number; x1: number; y1: number };
   private grids = GROUPS.map(() => new Map<number, number[]>()); private group = 0; private cursor = 0;
   private cache = new Map<string, HTMLCanvasElement>();
-  private limit = matchMedia('(pointer: coarse)').matches ? 90 : 180;
+  private limit = isFinger() ? 90 : 180;
 
   constructor(readonly g: RoadGraph) {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;

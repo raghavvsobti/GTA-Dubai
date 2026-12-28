@@ -2,11 +2,12 @@ import { createContext } from 'preact';
 import { useContext, useEffect, useRef, useState } from 'preact/hooks';
 import type { GameApi, Hud, InputKind, Lang, Mission, PlacePoint, Screen, Settings } from '../game/api';
 import type { Store } from '../core/store';
+import { firstKind, followKind, inUse, onFinger, readDevice, type Device, type Hands } from '../game/device';
 import { dict, missionText, placeName, t, tx, type Key, type Params } from './i18n';
 import { formatter, type Formatter } from './format';
 
 export interface UiCtx {
-  api: GameApi; lang: Lang; settings: Settings; fmt: Formatter; input: InputKind;
+  api: GameApi; lang: Lang; settings: Settings; fmt: Formatter; input: InputKind; /** what the player holds now, see game/device.ts */ hands: Hands; device: Device;
   tr(key: Key, p?: Params): string;
   /** text from the game files, the rules or the server */ tx(s: string): string; mission(m: Mission): ReturnType<typeof missionText>; place(p: PlacePoint): string; /** a district name */ area(name: string): string;
   /** returns to the previous screen */ back(): void;
@@ -58,15 +59,16 @@ export function useRoadNames(): (road: string) => [name: string, second: string]
   return road => { const other = m?.get(road) ?? '', arabic = /[\u0600-\u06ff]/.test(road); return other && arabic !== (lang === 'ar') ? [other, road] : [road, other]; };
 }
 
-/** Active input device. Auto follows the last device the player touched. */
-export function useInput(setting: Settings['input']): InputKind {
-  const [auto, set] = useState<InputKind>(() => matchMedia('(pointer: coarse)').matches ? 'touch' : 'keyboard');
+/** The device in use. Auto follows the last one the player touched, a controller also by its buttons. */
+export function useInput(setting: Settings['input']): [InputKind, Device] {
+  const [last, set] = useState<InputKind>(firstKind), [device, look] = useState<Device>(readDevice), now = useRef(last); now.current = last;
   useEffect(() => {
-    const key = () => set('keyboard'), pad = () => set('gamepad'), touch = (e: PointerEvent) => { if (e.pointerType === 'touch') set('touch'); };
-    addEventListener('keydown', key); addEventListener('gamepadconnected', pad); addEventListener('pointerdown', touch, true);
-    return () => { removeEventListener('keydown', key); removeEventListener('gamepadconnected', pad); removeEventListener('pointerdown', touch, true); };
+    const stop = followKind(set, () => now.current), again = () => look(readDevice()), names = ['gamepadconnected', 'gamepaddisconnected'], off = onFinger(again);
+    for (const n of names) addEventListener(n, again);
+    return () => { stop(); for (const n of names) removeEventListener(n, again); off(); };
   }, []);
-  return setting === 'auto' ? auto : setting;
+  useEffect(() => { if (!device.pad) return; const id = setInterval(() => { if (now.current === 'keyboard' || now.current === 'touch') for (const p of navigator.getGamepads?.() ?? []) if (p?.buttons.some(b => b.pressed)) set('gamepad'); }, 200); return () => clearInterval(id); }, [device.pad]);
+  return [inUse(setting, last, device), device];
 }
 
 export function useSize<T extends HTMLElement>() {
