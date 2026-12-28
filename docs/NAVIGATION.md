@@ -22,6 +22,8 @@ You leave the route: after 2.2 seconds the game plans again from your position. 
 
 - Minimap: turns with you, or north up.
 - Full map: canvas, all 285,163 edges, three detail groups, draws in slices.
+- Trip view: during a trip the full map opens on the route. `src/game/trip.ts` cuts the line at the car and lists each turn with distance and time. Memory mode shows no route, so the trip view stays closed there.
+- Own pins: `src/game/pins.ts`. One pin per spot (3 m), 200 at most, stored in `profile.saved` with kind `mine` and a sign. The cloud save merges them by position.
 - 3D: the free camera and the top view of the real scene.
 
 ## Voice

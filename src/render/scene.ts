@@ -1,3 +1,4 @@
+import { quarters } from './quarters';
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -5,6 +6,7 @@ import type { Tile } from '../core/types';
 import { packed } from '../core/paths';
 import type { Tapers } from '../core/tapers';
 import { World } from '../core/world';
+import { hyp } from '../core/hyp';
 import { steady, type Now } from '../game/sky/weather';
 import { Clouds } from './clouds';
 import { env, makeMaterials, type Materials } from './materials';
@@ -16,7 +18,7 @@ import { BIG_SHADOW, Sun } from './sun';
 import { dressMesh, dressSeed, dressU, wearU } from './dress';
 import { LampField } from './lamps';
 import { BoardStore } from './boards';
-import { cardOnly } from './cardOnly';
+import { A_PICTURE, Parcel } from './send';
 
 export interface Tier { name: 'low' | 'medium' | 'high' | 'ultra'; radius: number; shadow: number; splat: number; detail: number; aniso: number; props: number; /** cars at the busiest hour, and people, in the 360 and 160 m around you */ traffic: number; people: number; mirrors: boolean; balcony: number; /** how far wall parts are seen, for the three kinds of reach in grammar.ts */ dress: [number, number, number]; msaa: boolean }
 export const TIERS: Record<Tier['name'], Tier> = {
@@ -27,7 +29,8 @@ export const TIERS: Record<Tier['name'], Tier> = {
 };
 
 const V = new THREE.Vector3(), D = new THREE.Vector3();
-interface Loaded { group: THREE.Group; tile: Tile; mats: THREE.Material[]; geos: THREE.BufferGeometry[]; tex: THREE.Texture[]; dynamic: THREE.Object3D[]; cells: THREE.InstancedMesh[]; parts: THREE.Mesh[] }
+interface Waiting { tile: Tile; mesh: TileMeshes; load?: { l: Loaded; parcel: Parcel; boards: TileMeshes['boards'] } }
+interface Loaded { group: THREE.Group; tile: Tile; mats: THREE.Material[]; geos: THREE.BufferGeometry[]; tex: THREE.Texture[]; dynamic: THREE.Object3D[]; cells: THREE.InstancedMesh[]; parts: THREE.Mesh[]; parcel: Parcel }
 /** Distances to the edges of lawns and paving, one texel per metre: turf.ts. */
 const landTexture = (t: Tile, aniso: number) => { const l = t.street?.land; if (!l) return null; const x = new THREE.DataTexture(l.d, l.n, l.n, THREE.RGFormat, THREE.UnsignedByteType); x.minFilter = THREE.LinearMipmapLinearFilter; x.magFilter = THREE.LinearFilter; x.generateMipmaps = true; x.anisotropy = Math.min(4, aniso); x.unpackAlignment = 1; x.needsUpdate = true; return x; };
 /** One balcony, one metre wide: floor slab, front railing and two sides. */
@@ -46,7 +49,7 @@ export class Scene3 {
   readonly stats = { tileMs: [] as number[], tiles: 0, pending: 0, failed: 0, fetched: 0 };
   private sky = new Sky(); private sun: Sun; private hemi = new THREE.HemisphereLight(0xbfd6ea, 0xb09a78, .6);
   private pm: THREE.PMREMGenerator; private envRT: THREE.WebGLRenderTarget | null = null; private envScene = new THREE.Scene(); private stars = starField(); readonly clouds: Clouds;
-  private loaded = new Map<string, Loaded>(); private pending = new Map<string, number>(); private queue: { tile: Tile; mesh: TileMeshes }[] = []; private workers: Worker[] = []; private load: number[] = []; private seq = 0; private byId = new Map<number, string>();
+  private loaded = new Map<string, Loaded>(); private pending = new Map<string, number>(); private queue: Waiting[] = []; private workers: Worker[] = []; private load: number[] = []; private seq = 0; private byId = new Map<number, string>();
   private have: Set<string>; private retry = new Map<string, number>(); /** tiles with real shop names */ shops: Set<string> | null = null; readonly boards: BoardStore; private far: THREE.Object3D | null = null;
   sunDir = new THREE.Vector3(0, 1, 0); hour = 10; now: Now = steady('clear'); /** 0 to 1: street lamps and car lamps are on, at night and under dark clouds */ lamps = 0; /** weak flashes, for reduced motion */ calm = false; private look: SkyState | null = null; private baked: { hour: number; now: Now; light: number } | null = null; private strike = { t: 9, power: 0 };
 
@@ -113,12 +116,12 @@ export class Scene3 {
   }
   setFar(o: THREE.Object3D) { this.far = o; this.scene.add(o); }
 
-  /** Pick tiles, upload at most one per frame, keep the origin near the focus. ahead = look-ahead vector in metres. */
+  /** Behind a cover: a whole tile in every frame, nobody sees a hold-up. */ hurry = false;
   /** Share of the distance for balconies and other small parts. Less than 0: none, for a deck far above the street. */ fine = 1;
-  update(x: number, y: number, ax: number, ay: number, dt: number) {
-    env.uTime.value += dt; this.flash(dt); this.streetLight(x, y, dt);
-    if (Math.hypot(x - this.ox, y - this.oy) > 1500) this.rebase(x, y);
-    const R = this.tier.radius, want: [number, string, number, number][] = [], px = x + ax, py = y + ay;
+  /** The next look at which tiles are needed: five times a second, after 8 m, and when one has come. */ private ask = 0; private ax = 1e9; private ay = 0;
+  /** Asks for the tiles round (x, y) and round (px, py), where you will be, and lets go of those far away. */
+  private wish(x: number, y: number, px: number, py: number) {
+    const R = this.tier.radius, want: [number, string, number, number][] = [];
     for (let i = Math.floor((x - R - 600) / 1000); i <= Math.floor((x + R + 600) / 1000); i++) for (let j = Math.floor((y - R - 600) / 1000); j <= Math.floor((y + R + 600) / 1000); j++) {
       const k = `${i}_${j}`; if (!this.have.has(k)) continue;
       const box = (qx: number, qy: number) => Math.hypot(Math.max(i * 1000 - qx, 0, qx - i * 1000 - 1000), Math.max(j * 1000 - qy, 0, qy - j * 1000 - 1000)), d = Math.min(box(x, y), box(px, py) + 150);
@@ -128,19 +131,32 @@ export class Scene3 {
     const waiting = new Set(this.queue.map(q => q.tile.key)); for (const [, k] of want) if (!this.loaded.has(k) && !this.pending.has(k) && !waiting.has(k) && (this.retry.get(k) ?? 0) < performance.now()) { const w = this.load.indexOf(Math.min(...this.load)); if (this.load[w] >= 2) break; this.request(k, w); }
     const keep = new Set(want.map(w => w[1]));
     for (const [k, l] of this.loaded) if (!keep.has(k)) { const cx = l.tile.ox + 500 - x, cy = l.tile.oy + 500 - y; if (Math.hypot(cx, cy) > R + 1500) this.drop(k); }
-    // Nearest tile first, one per frame. When the car stands on a missing tile, upload all that is here.
-    const far = (t: Tile) => Math.hypot(t.ox + 500 - x, t.oy + 500 - y); do { let n = 0; for (let i = 1; i < this.queue.length; i++) if (far(this.queue[i].tile) < far(this.queue[n].tile)) n = i; const q = this.queue.splice(n, 1)[0]; if (q) this.upload(q.tile, q.mesh); } while (this.queue.length && !this.ready(x, y, 60));
+  }
+  /** Pick tiles, send at most one per frame and not more than its share of A_PICTURE, keep the origin near the focus. ahead = look-ahead vector in metres. */
+  update(x: number, y: number, ax: number, ay: number, dt: number) {
+    env.uTime.value += dt; this.flash(dt); this.streetLight(x, y, dt);
+    if (Math.hypot(x - this.ox, y - this.oy) > 1500) this.rebase(x, y);
+    if ((this.ask -= dt) <= 0 || hyp(x - this.ax, y - this.ay) > 8) { this.ask = .2; this.ax = x; this.ay = y; this.wish(x, y, x + ax, y + ay); }
+    if (this.queue.length) this.send(x, y);
     this.stats.tiles = this.loaded.size; this.stats.pending = this.pending.size + this.queue.length;
-    for (const l of this.loaded.values()) for (const c of l.cells) { const b = c.boundingSphere!.center; c.visible = Math.hypot(b.x + l.tile.ox - x, b.z - l.tile.oy + y) < (this.fine < 0 ? -999 : this.tier.balcony * this.fine) + 125; }
+    const seen = (this.fine < 0 ? -999 : this.tier.balcony * this.fine) + 125; for (const l of this.loaded.values()) for (const c of l.cells) { const b = c.boundingSphere!.center; c.visible = hyp(b.x + l.tile.ox - x, b.z - l.tile.oy + y) < seen; }
     this.dressed(x, y); this.boards.update(x, y);
     this.camera.getWorldDirection(D); this.sun.update(V.set(x - this.ox, this.world.terrain(x, y), -(y - this.oy)), D.x * 40, D.z * 40, this.sunDir, this.look && this.clouds.out.on.value ? { cover: this.look.layer.cover, dark: .82 * (1 - this.look.layer.even) * Math.min(1, this.look.layer.cover * 2.4), moved: this.clouds.moved, ox: this.ox, oy: this.oy } : null);
     if (this.look && this.clouds.update(dt, x, y, this.look.sunI > 0 || this.look.night < .9 ? env.uSunDir.value : this.sunDir, this.look.layer) && !this.baked) this.setSky(this.hour, this.now, env.uWet.value, true);
     this.sky.position.copy(this.camera.position); this.stars.position.copy(this.camera.position);
   }
+  /** One tile at a time, the one on its way first, then the nearest. It goes in pieces and stands in the city when all of it has arrived. When the car stands on a missing tile, all that is here goes at once. */
+  private send(x: number, y: number) {
+    const Q = this.queue, far = (q: Waiting) => hyp(q.tile.ox + 500 - x, q.tile.oy + 500 - y); let now = false;
+    do {
+      now = !this.ready(x, y, 60); let n = 0; for (let i = 1; i < Q.length; i++) if (now ? far(Q[i]) < far(Q[n]) : Q[i].load || !Q[n].load && far(Q[i]) < far(Q[n])) n = i;
+      const q = Q[n], l = q.load ??= this.pack(q.tile, q.mesh); l.parcel.send(now || this.hurry ? Infinity : A_PICTURE * .75); if (l.parcel.done) { Q.splice(n, 1); this.place(q.tile, l.l, l.boards); }
+    } while (now && Q.length);
+  }
   /** Which cells of wall parts are near enough. Those at the edge of their distance have sunk into the wall already. */
   private dressed(x: number, y: number) {
-    const k = this.fine < 0 ? 0 : this.fine, r = (wearU.value = +(this.tier.dress[0] > 0), dressU).uReach.value.set(...this.tier.dress).multiplyScalar(k); r.z = this.tier.dress[2]; dressU.uEye.value.copy(this.camera.position);
-    for (const l of this.loaded.values()) for (const o of l.parts) { const q = o.geometry.boundingSphere!, d = Math.hypot(q.center.x + l.tile.ox - x, q.center.z - l.tile.oy + y) - q.radius, c = o.userData.reach as number; o.visible = d < r.getComponent(c); o.castShadow = c > 0 || d < 40; }
+    const k = this.fine < 0 ? 0 : this.fine, w = this.tier.dress, r = dressU.uReach.value.set(w[0] * k, w[1] * k, w[2]); wearU.value = +(w[0] > 0); dressU.uEye.value.copy(this.camera.position);
+    for (const l of this.loaded.values()) for (let i = 0, X = l.tile.ox - x, Y = y - l.tile.oy, n = l.parts.length; i < n; i++) { const o = l.parts[i], q = o.geometry.boundingSphere!, c = q.center, d = hyp(c.x + X, c.z + Y) - q.radius, u = o.userData.reach as number; o.visible = d < (u ? u > 1 ? r.z : r.y : r.x); o.castShadow = u > 0 || d < 40; }
   }
   /** Before the first tile. The workers cannot see the road network beyond their tile. */ setTapers(tapers: Tapers) { for (const w of this.workers) w.postMessage({ tapers }); }
   /** Tiles around a point: how many are built, and how many there are. */
@@ -150,32 +166,36 @@ export class Scene3 {
 
   private request(key: string, w: number) { const id = ++this.seq, [tx, ty] = key.split('_').map(Number), beside: Record<string, string> = {}, at = (k: string) => new URL(packed(`${this.base}t/${k}.json.gz`), location.href).href; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const k = `${tx + i}_${ty + j}`; if (k !== key && this.have.has(k)) beside[k] = at(k); } this.pending.set(key, id); this.byId.set(id, key); this.load[w]++; this.workers[w].postMessage({ id, url: at(key), shops: this.shops?.has(key) ? new URL(packed(`${this.base}shops/${key}.json.gz`), location.href).href : undefined, beside, city: new URL(`${this.base}city/${key}.webp`, location.href).href, detail: this.tier.detail, splat: this.tier.splat }); }
   private receive(w: number, m: any) {
-    if (m.fetched) { this.stats.fetched++; return; } this.load[w]--; const key = this.byId.get(m.id)!; this.byId.delete(m.id); this.pending.delete(key);
+    if (m.fetched) { this.stats.fetched++; return; } this.load[w]--; const key = this.byId.get(m.id)!; this.byId.delete(m.id); this.pending.delete(key); this.ask = 0;
     if (m.error) { this.stats.failed++; console.warn('tile', key, m.error); this.retry.set(key, performance.now() + 4000); return; }
     this.stats.tileMs.push(m.ms); this.world.add(m.tile); this.queue.push({ tile: m.tile, mesh: m.mesh });
   }
-  private geo(g: Geo) {
-    const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.BufferAttribute(g.pos, 3)); if (g.nor) b.setAttribute('normal', new THREE.BufferAttribute(g.nor, 3));
-    for (const k in g.attrs) b.setAttribute(k, new THREE.BufferAttribute(g.attrs[k].data, g.attrs[k].size));
-    b.setIndex(new THREE.BufferAttribute(g.pos.length / 3 < 65536 ? Uint16Array.from(g.idx) : g.idx, 1)); b.boundingBox = new THREE.Box3(new THREE.Vector3(...g.box.slice(0, 3) as [number, number, number]), new THREE.Vector3(...g.box.slice(3) as [number, number, number])); b.boundingSphere = b.boundingBox.getBoundingSphere(new THREE.Sphere()); return cardOnly(b);
+  private geo(g: Geo, p: Parcel) {
+    const b = new THREE.BufferGeometry(); b.setAttribute('position', p.attribute(g.pos, 3)); if (g.nor) b.setAttribute('normal', p.attribute(g.nor, 3));
+    for (const k in g.attrs) b.setAttribute(k, p.attribute(g.attrs[k].data, g.attrs[k].size));
+    b.setIndex(p.attribute(g.pos.length / 3 < 65536 ? new Uint16Array(g.idx) : g.idx, 1, { index: true })); b.boundingBox = new THREE.Box3(new THREE.Vector3(...g.box.slice(0, 3) as [number, number, number]), new THREE.Vector3(...g.box.slice(3) as [number, number, number])); b.boundingSphere = b.boundingBox.getBoundingSphere(new THREE.Sphere()); return b;
   }
-  private upload(t: Tile, m: TileMeshes) {
-    if (this.loaded.has(t.key)) return;
-    const group = new THREE.Group(), L: Loaded = { group, tile: t, mats: [], geos: [], tex: [], dynamic: [], cells: [], parts: [] };
-    const add = (g: Geo | null, mat: THREE.Material, cast: boolean, recv: boolean, order = 0) => { if (!g) return; const b = this.geo(g), o = new THREE.Mesh(b, mat); o.castShadow = cast; o.receiveShadow = recv; if (cast) o.layers.enable(BIG_SHADOW); o.renderOrder = order; o.matrixAutoUpdate = false; group.add(o); L.geos.push(b); };
-    let tex: THREE.Texture | null = null; if (m.splat) { tex = new THREE.Texture(m.splat as any); tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = this.tier.aniso; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.needsUpdate = true; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.repeat.set(1, -1); tex.offset.set(0, 1); L.tex.push(tex); }
-    const gm = this.mats.ground(tex); if (!tex) gm.color.set(0xc4a679); L.mats.push(gm); const land = landTexture(t, this.tier.aniso); if (land) { L.tex.push(land); gm.userData.uniforms.uLand.value = land; gm.userData.uniforms.uLandOn.value = 1; }
-    add(m.ground, gm, false, true); add(m.water, this.mats.water, false, true); add(m.walk, this.mats.walk, false, true); add(m.road, this.mats.road, false, true, 1); add(m.decal, this.mats.decal, false, true, 2); add(m.wall, this.mats.wall, true, true); for (const b of m.buildings) add(b, this.mats.building, true, true);
+  /** Makes the shapes of a tile. Their numbers wait in the parcel. */
+  private pack(t: Tile, m: TileMeshes) {
+    const parcel = new Parcel(this.renderer), group = new THREE.Group(), L: Loaded = { group, tile: t, mats: [], geos: [], tex: [], dynamic: [], cells: [], parts: [], parcel };
+    const add = (g: Geo | null, mat: THREE.Material, cast: boolean, recv: boolean, order = 0) => { if (!g) return; const b = this.geo(g, parcel), o = new THREE.Mesh(b, mat); o.castShadow = cast; o.receiveShadow = recv; if (cast) o.layers.enable(BIG_SHADOW); o.renderOrder = order; o.matrixAutoUpdate = false; group.add(o); L.geos.push(b); };
+    let tex: THREE.Texture | null = null; if (m.splat) { tex = new THREE.Texture(m.splat as any); tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = this.tier.aniso; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.needsUpdate = true; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.repeat.set(1, -1); tex.offset.set(0, 1); L.tex.push(tex); parcel.texture(tex, m.splat.width * m.splat.height * 4); }
+    const gm = this.mats.ground(tex); if (!tex) gm.color.set(0xc4a679); L.mats.push(gm); const land = landTexture(t, this.tier.aniso); if (land) { L.tex.push(land); parcel.texture(land, t.street!.land!.d.byteLength); gm.userData.uniforms.uLand.value = land; gm.userData.uniforms.uLandOn.value = 1; }
+    /* after the roads: what they hide is not shaded */ add(m.ground, gm, false, true, 1.5); add(m.water, this.mats.water, false, true); if (m.walk && m.cuts) for (const o of quarters(this.geo(m.walk, parcel), m.cuts, this.mats.walk)) { o.receiveShadow = true; o.matrixAutoUpdate = false; group.add(o); L.geos.push(o.geometry); } else add(m.walk, this.mats.walk, false, true); add(m.road, this.mats.road, false, true, 1); add(m.decal, this.mats.decal, false, true, 2); add(m.wall, this.mats.wall, true, true); for (const b of m.buildings) add(b, this.mats.building, true, true);
     for (const c of m.balconies) { const g = balconyGeo().clone(); g.setAttribute('aT', new THREE.InstancedBufferAttribute(c.t, 1)); const o = new THREE.InstancedMesh(g, this.mats.balcony, c.t.length); o.instanceMatrix = new THREE.InstancedBufferAttribute(c.m, 16); o.instanceColor = new THREE.InstancedBufferAttribute(c.c, 3); o.boundingSphere = new THREE.Sphere(new THREE.Vector3(c.x, c.y, c.z), c.r); o.castShadow = o.receiveShadow = true; o.matrixAutoUpdate = false; o.visible = false; group.add(o); L.cells.push(o); L.geos.push(g); }
     for (const c of m.parts) { const o = dressMesh(c, this.mats.dress); o.visible = false; if (c.reach) o.layers.enable(BIG_SHADOW); group.add(o); L.parts.push(o); L.geos.push(o.geometry); }
-    if (m.boards) group.add(this.boards.add(t.key, m.boards, t.ox, t.oy));
-    group.position.set(t.ox - this.ox, 0, -(t.oy - this.oy)); this.root.add(group); this.sun.touch(); this.loaded.set(t.key, L); for (const f of this.onTile) f(t, group);
+    return { l: L, parcel, boards: m.boards };
   }
-  private drop(k: string) { const l = this.loaded.get(k)!; for (const f of this.onDrop) f(k); this.boards.drop(k); this.root.remove(l.group); l.geos.forEach(g => g.dispose()); l.mats.forEach(m => m.dispose()); l.tex.forEach(t => { (t.image as ImageBitmap)?.close?.(); t.dispose(); }); this.loaded.delete(k); this.world.remove(k); }
+  private place(t: Tile, L: Loaded, boards: TileMeshes['boards']) {
+    const group = L.group; if (boards) group.add(this.boards.add(t.key, boards, t.ox, t.oy));
+    group.position.set(t.ox - this.ox, 0, -(t.oy - this.oy)); this.root.add(group); this.sun.soon(); this.loaded.set(t.key, L); for (const f of this.onTile) f(t, group);
+  }
+  private drop(k: string) { const l = this.loaded.get(k)!; for (const f of this.onDrop) f(k); this.boards.drop(k); this.root.remove(l.group); this.free(l); this.loaded.delete(k); this.world.remove(k); }
+  private free(l: Loaded) { l.geos.forEach(g => g.dispose()); l.parcel.dispose(); l.mats.forEach(m => m.dispose()); l.tex.forEach(t => { (t.image as ImageBitmap)?.close?.(); t.dispose(); }); }
   onRebase: ((dx: number, dy: number) => void)[] = [];
-  private rebase(x: number, y: number) { this.sun.touch(); const nx = Math.round(x / 500) * 500, ny = Math.round(y / 500) * 500, dx = nx - this.ox, dy = ny - this.oy; this.ox = nx; this.oy = ny; for (const l of this.loaded.values()) l.group.position.set(l.tile.ox - nx, 0, -(l.tile.oy - ny)); if (this.far) this.far.position.set(-nx, 0, ny); this.camera.position.x -= dx; this.camera.position.z += dy; for (const f of this.onRebase) f(dx, dy); }
+  private rebase(x: number, y: number) { this.ask = 0; this.sun.touch(); const nx = Math.round(x / 500) * 500, ny = Math.round(y / 500) * 500, dx = nx - this.ox, dy = ny - this.oy; this.ox = nx; this.oy = ny; for (const l of this.loaded.values()) l.group.position.set(l.tile.ox - nx, 0, -(l.tile.oy - ny)); if (this.far) this.far.position.set(-nx, 0, ny); this.camera.position.x -= dx; this.camera.position.z += dy; for (const f of this.onRebase) f(dx, dy); }
   /** World metres to render space. */
   p(x: number, y: number, z: number, out = new THREE.Vector3()) { return out.set(x - this.ox, z, -(y - this.oy)); }
   render() { this.renderer.info.reset(); this.renderer.render(this.scene, this.camera); }
-  dispose() { this.workers.forEach(w => w.terminate()); for (const k of [...this.loaded.keys()]) this.drop(k); this.renderer.dispose(); }
+  dispose() { this.workers.forEach(w => w.terminate()); for (const k of [...this.loaded.keys()]) this.drop(k); for (const q of this.queue) if (q.load) this.free(q.load.l); this.renderer.dispose(); }
 }

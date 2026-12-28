@@ -3,6 +3,10 @@ import { EF, type Dir, type Edge, type SignalController, type Tile } from './typ
 import { angle, laneCentre, type World } from './world';
 import { boxHit } from './vehicle';
 
+/** Answers of Ways.pose and Ways.corner. A place that asks many times in a picture gives one of its own to fill. */
+export interface Pose { x: number; y: number; h: number }
+export interface Corner { out: number; into: number; lat: number }
+const C: Corner = { out: .5, into: .5, lat: .5 };
 export interface Step { edge: Edge; dir: Dir; turn: number }
 /** One way on from the end of a road: through every piece of the junction to the first road behind it. */
 export interface Move { hops: Step[]; turn: number; /** lanes that allow it */ ok: boolean[]; anyLane: boolean }
@@ -39,22 +43,22 @@ export class Ways {
   }
   /** World.at without the height, which costs most of the time there. */
   /** The road goes on straight before its start and after its end. */
-  pose(e: Edge, d: Dir, s: number, lat: number): { x: number; y: number; h: number } {
+  pose(e: Edge, d: Dir, s: number, lat: number, p: Pose = { x: 0, y: 0, h: 0 }): Pose {
     const S = e.s, q = Math.max(0, Math.min(e.len, d === 1 ? s : e.len - s)); let i = 1, hi = S.length - 1; while (i < hi) { const m = i + hi >> 1; if (S[m] < q) i = m + 1; else hi = m; }
-    const l = S[i] - S[i - 1] || 1e-6, t = ((d === 1 ? s : e.len - s) - S[i - 1]) / l, ex = e.x[i] - e.x[i - 1], ey = e.y[i] - e.y[i - 1], L = (d === 1 ? lat : -lat) / l; return { x: e.x[i - 1] + ex * t + ey * L, y: e.y[i - 1] + ey * t - ex * L, h: Math.atan2(ey, ex) + (d === 1 ? 0 : Math.PI) };
+    const l = S[i] - S[i - 1] || 1e-6, t = ((d === 1 ? s : e.len - s) - S[i - 1]) / l, ex = e.x[i] - e.x[i - 1], ey = e.y[i] - e.y[i - 1], L = (d === 1 ? lat : -lat) / l; p.x = e.x[i - 1] + ex * t + ey * L; p.y = e.y[i - 1] + ey * t - ex * L; p.h = Math.atan2(ey, ex) + (d === 1 ? 0 : Math.PI); return p;
   }
   /** Where the lane you are in meets the lane you turn into: `out` metres after the end of this road (before it in a right turn), `into` metres from the start of the next one. */
-  corner(e: Edge, d: Dir, lat: number, s: Step, l: number): { out: number; into: number; lat: number } {
+  corner(e: Edge, d: Dir, lat: number, s: Step, l: number, r: Corner = { out: 0, into: 0, lat: 0 }): Corner {
     const E = this.tip(e, d), S = this.tip(s.edge, s.dir), nl = laneCentre(s.edge, s.dir, l), t = angle(S[7] - E[3]), c = S[5], k = S[6], dx = E[0] - E[2] * lat - S[4], dy = E[1] + E[8] * lat - S[9], on = dx * c + dy * k, side = dx * k - dy * c, m = Math.sin(t), far = s.edge.len * .45;
-    if (Math.abs(s.turn) >= .5 && Math.abs(t) > .4 && Math.abs(t) < 2.7) { const out = (nl - side) / m, into = on + out * Math.cos(t); if (Math.abs(out) < 16 && Math.abs(into) < 16) return { out: Math.max(-e.len * .45, out), into: Math.min(far, into), lat: nl }; }
-    if (Math.abs(s.turn) > 2.6) return { out: 0, into: 0, lat: nl };
-    return { out: 0, into: Math.max(-8, Math.min(far, on)), lat: Math.abs(side) < s.edge.hw + 14 ? side : nl };
+    if (Math.abs(s.turn) >= .5 && Math.abs(t) > .4 && Math.abs(t) < 2.7) { const out = (nl - side) / m, into = on + out * Math.cos(t); if (Math.abs(out) < 16 && Math.abs(into) < 16) { r.out = Math.max(-e.len * .45, out); r.into = Math.min(far, into); r.lat = nl; return r; } }
+    if (Math.abs(s.turn) > 2.6) { r.out = r.into = 0; r.lat = nl; return r; }
+    r.out = 0; r.into = Math.max(-8, Math.min(far, on)); r.lat = Math.abs(side) < s.edge.hw + 14 ? side : nl; return r;
   }
   /** Both ends of a road once and for all: x, y, sin, heading at its end, then x, cos, sin, heading at its start, cos at the end, y at the start. */
   private tip(e: Edge, d: Dir): number[] { const k = key(e, d); let t = this.tp.get(k); if (!t) { const p = this.pose(e, d, e.len, 0), q = this.pose(e, d, 0, 0); this.tp.set(k, t = [p.x, p.y, -Math.sin(p.h), p.h, q.x, Math.cos(q.h), Math.sin(q.h), q.h, -Math.cos(p.h), q.y]); } return t; }
   /** The front axle, which may already be on the next road. */
-  axle(e: Edge, d: Dir, l: number, s: number, lat: number, hops: Step[], i = 0): { x: number; y: number; h: number } {
-    for (let n = hops[i]; n && s > e.len - 16; n = hops[++i]) { const nl = this.hop(e, d, l, n), c = this.corner(e, d, lat, n, nl); if (s < e.len + c.out) break; s += c.into - e.len - c.out; e = n.edge; d = n.dir; l = nl; lat = c.lat; } return this.pose(e, d, s, lat);
+  axle(e: Edge, d: Dir, l: number, s: number, lat: number, hops: Step[], i = 0, p?: Pose): Pose {
+    for (let n = hops[i]; n && s > e.len - 16; n = hops[++i]) { const nl = this.hop(e, d, l, n), c = this.corner(e, d, lat, n, nl, C); if (s < e.len + c.out) break; s += c.into - e.len - c.out; e = n.edge; d = n.dir; l = nl; lat = c.lat; } return this.pose(e, d, s, lat, p);
   }
   signal(e: Edge, d: Dir) { return this.sg.get(key(e, d)); }
   /** The light of the junction at the end of this road, or the one of a crossing far before it, where cars only stop at the line. */

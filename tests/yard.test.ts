@@ -62,3 +62,11 @@ describe('faults', () => {
   });
   it('limits are the ones in the doc', () => expect(RULE).toMatchObject({ brakeKmh: 30, roll: .3, rollFail: .5, fail: 4 }));
 });
+
+it('the pilot of the story ends the yard at every pace of the pictures, with a car that rolls off by itself and one that does not', () => {
+  for (const dt of [1 / 30, .1]) for (const creep of [true, false]) {
+    const s = open(['parallel', 'garage', 'angle', 'hill', 'brake'], false, 'school_car'), p = new YardPilot(s.run); s.drive.car.creep = creep;
+    let t = 0; for (; t < 400 && !s.run.result; t += dt) { s.drive.step(dt, p.controls(dt), { wet: 0, night: false }); s.run.step(dt); s.all.push(...s.run.events.splice(0)); }
+    expect(s.run.result?.passed, `${dt} ${creep}`).toBe(true); expect(faults(s)).toEqual([]);
+  }
+}, 60000);

@@ -11,6 +11,10 @@ import { EF, type Edge, type LanePos, type Tile, type Dir, type Building } from 
 const CELL = 50, TILE = 1000;
 const ck = (i: number, j: number) => (i + 4096) * 8192 + (j + 4096);
 
+/** A place on a road, see World.project. */ export interface On { s: number; lat: number; over: number; i: number; t: number; h: number; o: number; d: number }
+/** A pose on a lane, see World.at. */ export interface Spot { x: number; y: number; z: number; h: number; o: number }
+const ON: On = { s: .5, lat: .5, over: .5, i: 1, t: .5, h: .5, o: .5, d: .5 };
+
 /** Index of the tiles near the player. Answers height, lane and collision queries. */
 export class World {
   tiles = new Map<string, Tile>();
@@ -66,13 +70,14 @@ export class World {
   edgesNear(x: number, y: number): Edge[] { return this.cells.get(ck(Math.floor(x / CELL), Math.floor(y / CELL))) ?? []; }
   buildingsNear(x: number, y: number) { return this.bcells.get(ck(Math.floor(x / CELL), Math.floor(y / CELL))) ?? []; }
 
+  /** the tile of the last question: the next one is mostly about the same */ private here: Tile | null = null;
   terrain(x: number, y: number): number {
-    const t = this.tiles.get(`${Math.floor(x / TILE)}_${Math.floor(y / TILE)}`);
+    let t = this.here; if (!t || !(x >= t.ox && y >= t.oy && x < t.ox + TILE && y < t.oy + TILE) || this.tiles.get(t.key) !== t) { t = this.tiles.get(`${Math.floor(x / TILE)}_${Math.floor(y / TILE)}`) ?? null; if (t) this.here = t; }
     return t ? terrainAt(t, x - t.ox, y - t.oy) : 2;
   }
 
-  /** Closest point on an edge: station from node a, signed offset (right of a→b is positive), segment, distance beyond the ends. */
-  project(e: Edge, x: number, y: number) {
+  /** Closest point on an edge: station from node a, signed offset (right of a→b is positive), segment, distance beyond the ends. q takes the answer, for places that ask many times in a picture. */
+  project(e: Edge, x: number, y: number, q: On = { s: 0, lat: 0, over: 0, i: 0, t: 0, h: 0, o: 0, d: 0 }): On {
     let best = Infinity, bi = 1, bt = 0;
     for (let i = 1; i < e.x.length; i++) {
       const ax = e.x[i - 1], ay = e.y[i - 1], dx = e.x[i] - ax, dy = e.y[i] - ay, l2 = dx * dx + dy * dy || 1e-9;
@@ -83,7 +88,7 @@ export class World {
     const dx = e.x[bi] - e.x[bi - 1], dy = e.y[bi] - e.y[bi - 1], l = hyp(dx, dy) || 1e-6;
     const px = e.x[bi - 1] + dx * bt, py = e.y[bi - 1] + dy * bt;
     const along = ((x - px) * dx + (y - py) * dy) / l, lat = ((x - px) * dy - (y - py) * dx) / l;
-    return { s: e.s[bi - 1] + l * bt, lat, over: Math.abs(along), i: bi, t: bt, h: Math.atan2(dy, dx), o: e.o[bi - 1] + (e.o[bi] - e.o[bi - 1]) * bt, d: Math.sqrt(best) };
+    q.s = e.s[bi - 1] + l * bt; q.lat = lat; q.over = Math.abs(along); q.i = bi; q.t = bt; q.h = Math.atan2(dy, dx); q.o = e.o[bi - 1] + (e.o[bi] - e.o[bi - 1]) * bt; q.d = Math.sqrt(best); return q;
   }
 
   /** Minimum speed by edge, from public/world/manifest.json. Only tagged roads have one. */ minSpeed: Map<number, number> | null = null;
@@ -93,7 +98,7 @@ export class World {
     const tz = this.terrain(x, y);
     let bz = 0, bc = Infinity, be: Edge | null = null, deck = false, ed = 0;
     for (const e of this.edgesNear(x, y)) {
-      const p = this.project(e, x, y);
+      const p = this.project(e, x, y, ON);
       // Narrow raised ramps are wider at their corners than their lane width says.
       const pad = e.hw < 3 && Math.abs(p.o) > .6 && (p.s < 9 || p.s > e.len - 9) ? 2.4 : .3;
       const H = halfAt(e, p.s, p.lat); if (Math.abs(p.lat) > H + pad || p.over > (pad > 1 ? 2.4 : .6)) continue;
@@ -116,7 +121,7 @@ export class World {
     let best: LanePos | null = null, bc = Infinity;
     const tz = this.terrain(x, y);
     for (const e of this.edgesNear(x, y)) {
-      const p = this.project(e, x, y);
+      const p = this.project(e, x, y, ON);
       if (Math.abs(p.lat) > halfAt(e, p.s, p.lat) + 1.2 || p.over > 1.5) continue;
       if (Math.abs(tz + p.o - z) > 3) continue;
       let dh = angle(heading - p.h);
@@ -137,14 +142,14 @@ export class World {
   }
 
   /** World pose of a lane point. */
-  at(e: Edge, dir: Dir, s: number, lat: number): { x: number; y: number; z: number; h: number; o: number } {
+  at(e: Edge, dir: Dir, s: number, lat: number, p: Spot = { x: 0, y: 0, z: 0, h: 0, o: 0 }): Spot {
     let q = dir === 1 ? s : e.len - s; q = Math.max(0, Math.min(e.len, q));
     let lo = 1, hi = e.s.length - 1;
     while (lo < hi) { const m = (lo + hi) >> 1; if (e.s[m] < q) lo = m + 1; else hi = m; }
     const i = lo, d = e.s[i] - e.s[i - 1] || 1e-6, t = (q - e.s[i - 1]) / d, dx = (e.x[i] - e.x[i - 1]) / d, dy = (e.y[i] - e.y[i - 1]) / d;
     const L = dir === 1 ? lat : -lat, x = e.x[i - 1] + (e.x[i] - e.x[i - 1]) * t + dy * L, y = e.y[i - 1] + (e.y[i] - e.y[i - 1]) * t - dx * L;
     const o = e.o[i - 1] + (e.o[i] - e.o[i - 1]) * t;
-    return { x, y, z: this.terrain(x, y) + o, h: Math.atan2(dy, dx) + (dir === 1 ? 0 : Math.PI), o };
+    p.x = x; p.y = y; p.z = this.terrain(x, y) + o; p.h = Math.atan2(dy, dx) + (dir === 1 ? 0 : Math.PI); p.o = o; return p;
   }
 
   /** Legal continuations from the end of an edge. */

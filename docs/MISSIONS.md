@@ -1,5 +1,28 @@
 # Missions
 
+## Capers
+
+A caper is a short mission with one idea, one rule of its own, a turn in the middle and a picture at the end. All capers are open from the start, without a licence. You find them on the shelf "Capers" of the Explore page, at a yellow sign in the street, on the big map, or somebody rings you.
+
+| Caper | Where | Idea | Turn | Extra | You keep |
+|---|---|---|---|---|---|
+| The Cake | Al Souk Al Kabeer | A wedding cake of five floors stands on your pickup. The bar shows how it leans. | The same flowers, the wrong bride: the wedding is at another hotel. She asks for the top floor. | All five floors arrive | A tiny cake for your roof |
+| Valet | Business Bay | Four guests, four cars, tight bays. The mood of the guests is the clock. | One guest forgot which car is his. The horn finds it. | Not a scratch on the yellow car | A valet cap |
+| The Melon Job | Dubai Studio City, closed film set | Jump, slide and stop on the star, three takes. | The director wants all of it in one take. | No melon is hurt | A clapperboard |
+| The Falcon | The dunes at Lahbab | Follow the falcon and keep her signal. | She lands on your roof. Now drive softly. | The signal never drops below half | A falcon for your roof |
+
+Rules that hold for all of them:
+
+- Fast driving, slides and jumps earn something only on closed ground: the film set, the dunes, the Autodrome. On a public road no caper pays for speed.
+- To fail costs nothing. "Again" starts a new try at once.
+- Three stars pay in full. A better medal pays the difference to the old one, the same medal again pays a tenth. Medals and things you won are keys in `discovered` of the profile (`caper:<id>:<stars>`, `caper:<id>:b`, `item:<item>`), so two devices can be merged and nothing is paid twice.
+- The arrows on the road lead to the goal wherever a caper has a route on public roads. Where you have to search, there is no route and there are no arrows.
+- People and firms in them are invented.
+
+A caper is one file in `src/game/capers/`: its texts in three languages and a script that reads from top to bottom. `run.ts` is what a script can use, `list.ts` is the shelf, `src/render/capers.ts` draws the things. `tests/capers.test.ts` plays every one of them on the real map without a browser.
+
+## Drives
+
 Content lives in `src/game/content.ts` in English. The Arabic and Hindi lines live in `src/ui/lang/content/`, with the English line as the key. When you change an English line, `tests/lang.test.ts` fails until both translations follow. Until then the game shows the English line. A native speaker still has to read both translations.
 
 Routes come from the map at run time, so a map update changes them. The table shows the 2026.12.24 map.

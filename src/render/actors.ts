@@ -1,3 +1,4 @@
+import { nearShade } from './nearShade';
 import { skylineRows } from '../core/towers';
 import { posterMesh } from './posters';
 import * as THREE from 'three';
@@ -7,13 +8,14 @@ import { light, signalPost } from '../core/signals';
 import type { Agent, Traffic } from '../core/traffic';
 import type { Tile } from '../core/types';
 import type { Library, PropKey } from './library';
-import { Fleet, U_FEET, U_MOVE, U_PARK } from './fleet';
+import { type Mover, Fleet, U_FEET, U_MOVE, U_PARK } from './fleet';
 import type { Scene3 } from './scene';
+import { sent } from './send';
 import { Lawn } from './lawn';
 import { Rubble } from './rubble';
 import { Contact } from './contact';
 import { Strollers } from '../core/strollers';
-import { Crowd } from './models/peds';
+import { Crowd, type Walker } from './models/peds';
 import { LimitSigns } from './limitSigns';
 import { Gantries } from './gantries';
 import { PlotLook } from './plots';
@@ -28,6 +30,7 @@ const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0
 const you = (t: Traffic, x: number, y: number) => t.eye ? { x: t.eye.x, y: t.eye.y, z: t.guests.body.z + 1.6 } : { x, y, z: NaN };
 const inst = (g: THREE.BufferGeometry, m: THREE.Material, n: number, cast: boolean) => { const o = new THREE.InstancedMesh(g, m, n); o.count = 0; o.frustumCulled = false; o.castShadow = cast; o.receiveShadow = cast; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); return o; };
 
+type Folk = Parameters<Crowd['update']>[0][number];
 /** Moving things and street furniture, drawn with instancing. Positions come from the simulation, never from here. */
 export class Actors {
   private crowd = new Crowd(); /** people in the covered lanes of the souks */ private strolls = new Strollers();
@@ -36,14 +39,15 @@ export class Actors {
   /** plants, bays and furniture */ readonly street: Street; /** every vehicle, moving or parked */ readonly fleet: Fleet; readonly lawn: Lawn; readonly rubble: Rubble; readonly contact: Contact; /** direction boards */ readonly guides: Gantries;
   /** speed limit boards */ readonly limits: LimitSigns;
   /** toll gates */ readonly salik: Salik; /** landmarks and other places with their own model */ readonly sights: Sights; /** metro, tram and monorail */ readonly transit: Transit; /** guard rails and masts of the motorways */ readonly roadside: Roadside; /** fences and tyre tracks on bare plots */ readonly plots: PlotLook;
+  /** cars and people of a running caper, drawn like the others */ extra: { cars: Mover[]; folk: Walker[] } | null = null;
   constructor(private s: Scene3, private lib: Library, private seed = 1) { this.street = new Street(s); this.plots = new PlotLook(s); this.fleet = new Fleet(s); this.lawn = new Lawn(s); this.rubble = new Rubble(s); this.contact = new Contact(s); this.guides = new Gantries(s, () => this.street.names, () => this.salik['sites']); this.limits = new LimitSigns(s); this.salik = new Salik(s); this.sights = new Sights(s); this.transit = new Transit(s); this.roadside = new Roadside(s); this.group.add(this.sights.group); s.scene.add(this.group); s.onTile.push(() => { this.dirty = true; }); s.onDrop.push(k => { this.dirty = true; void k; }); s.onRebase.push(() => { this.dirty = true; this.sky(); }); this.build(); }
 
   setLibrary(l: Library) { if (l.source === 'glb') void this.fleet.load().catch(e => console.warn('vehicles not used', e)); if (l.source === 'glb') this.crowd.use(this.s.renderer, this.s.tier.name === 'low', './', this.s.tier.name === 'high' || this.s.tier.name === 'ultra'); if (l.source === 'glb') void this.street.load('./').then(() => { this.dirty = true; }, e => console.warn('street models not used', e)); if (l.source === 'glb') void this.roadside.load('./').catch(e => console.warn('rails not drawn', e)); this.group.clear(); this.props.clear(); this.peds = []; this.lib = l; this.group.add(this.crowd.group); this.build(); this.dirty = true; if (this.skyline) this.group.add(this.skyline); this.group.add(this.sights.group); for (const g of this.signs.values()) this.group.add(g); }
   private build() {
     const L = this.lib;
     this.peds = L.peds.map(g => { const c = g.clone(); c.setAttribute('aPhase', new THREE.InstancedBufferAttribute(new Float32Array(48), 1)); const o = inst(c, L.pedMat, 48, true); this.group.add(o); return o; });
-    const cap = this.s.tier.props; for (const k of ['palm', 'lamp', 'lampShort', 'busStop'] as PropKey[]) { const g = L.props[k], st = (q: THREE.BufferGeometry, n: number) => { const c = q.clone(); c.setAttribute('aState', new THREE.InstancedBufferAttribute(new Float32Array(n), 1)); return c; }, a = inst(st(g.near, cap), L.propMat, cap, true), b = inst(st(g.far, cap * 4), L.propMat, cap * 4, false); this.group.add(a, b); this.props.set(k, { near: a, far: b }); if (k === 'busStop' && this.s.tier.name !== 'low') { this.posters = posterMesh(cap); this.posters.instanceMatrix = a.instanceMatrix; this.group.add(this.posters); } }
-    const g = L.props.signal.near.clone(); this.sigState = new THREE.InstancedBufferAttribute(new Float32Array(160), 1); this.sigState.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aState', this.sigState); this.sig = inst(g, L.propMat, 160, true); this.group.add(this.sig);
+    const cap = this.s.tier.props; for (const k of ['palm', 'lamp', 'lampShort', 'busStop'] as PropKey[]) { const g = L.props[k], st = (q: THREE.BufferGeometry, n: number) => { const c = q.clone(); c.setAttribute('aState', new THREE.InstancedBufferAttribute(new Float32Array(n), 1)); return c; }, a = nearShade(inst(st(g.near, cap), L.propMat, cap, true)), b = inst(st(g.far, cap * 4), L.propMat, cap * 4, false); this.group.add(a, b); this.props.set(k, { near: a, far: b }); if (k === 'busStop' && this.s.tier.name !== 'low') { this.posters = posterMesh(cap); this.posters.instanceMatrix = a.instanceMatrix; this.group.add(this.posters); } }
+    const g = L.props.signal.near.clone(); this.sigState = new THREE.InstancedBufferAttribute(new Float32Array(160), 1); this.sigState.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aState', this.sigState); this.sig = nearShade(inst(g, L.propMat, 160, true)); this.group.add(this.sig);
   }
   setSkyline(all: number[][], mat: THREE.Material) { const rows = skylineRows(all); this.skyData = rows; const g = new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0); this.skyline = inst(g, mat, rows.length, false); this.group.add(this.skyline); this.sky(); }
   /** Towers outside the loaded tiles, as boxes, so the skyline never ends at the streaming edge. */
@@ -51,12 +55,16 @@ export class Actors {
 
   private mat(x: number, y: number, z: number, h: number, pitch = 0, roll = 0) { E.set(roll, h, pitch); return M.compose(this.s.p(x, y, z, V), Q.setFromEuler(E), ONE); }
 
+  private pose = (x: number, y: number, z: number, h: number) => this.mat(x, y, z, h); private folk: Folk[] = [];
+  /** Everybody on foot in one list. */
+  private walkers(tr: Traffic | null, souk: readonly Folk[], more: readonly Folk[] = NOBODY): readonly Folk[] { const l: readonly Folk[] = tr?.peds ?? NOBODY; if (!souk.length && !more.length) return l; const o = this.folk; o.length = 0; for (const q of l) o.push(q); for (const q of souk) o.push(q); for (const q of more) o.push(q); return o; }
   update(tr: Traffic | null, camX: number, camY: number, dt: number) {
     this.sights.update(camX, camY, dt, this.lib.night[0]?.value ?? 0); this.street.update(); this.roadside.update(); this.plots.update(); this.lawn.update(); this.rubble.update(); this.contact.update(); this.guides.update(camX, camY); this.limits.update(); this.salik.update(camX, camY); if (this.dirty || Math.hypot(camX - this.px, camY - this.py) > 40) { this.dirty = false; this.px = camX; this.py = camY; this.place(camX, camY); this.sky(); }
-    this.fleet.update(tr?.agents ?? [], camX, camY, this.lib.night[0]?.value ?? 0); this.transit.update(camX, camY, dt, this.s.hour, this.lib.night[0]?.value ?? 0);
-    const pc = [0, 0, 0, 0]; const souk = this.strolls.step(Math.min(dt, .1), camX, camY, Math.round(this.s.tier.people * .5)); this.crowd.update(souk.length ? [...tr?.peds ?? [], ...souk] : tr?.peds ?? [], this.s.camera.position, (x, y, z, h) => this.mat(x, y, z, h), dt, this.lib.night[0]?.value ?? 0, tr ? you(tr, camX, camY) : null); if (tr) tr.families = this.crowd.fine; if (this.crowd.ready || this.crowd.coming) { for (const o of this.peds) o.count = 0; } else { for (const p of tr?.peds ?? []) { const v = p.variant % 4, o = this.peds[v], i = pc[v]; if (i >= 48) continue; pc[v]++; o.setMatrixAt(i, this.mat(p.x, p.y, p.z, p.h)); (o.geometry.attributes.aPhase as THREE.InstancedBufferAttribute).setX(i, p.v > .1 ? p.phase : 0); } this.peds.forEach((o, i) => { o.count = pc[i]; o.instanceMatrix.needsUpdate = true; o.geometry.attributes.aPhase.needsUpdate = true; }); }
-    { const U = this.fleet.under, at = U_MOVE + U_PARK; let n = 0; for (const l of [tr?.peds ?? [], souk]) for (const q of l) { if (n >= U_FEET) break; if ((q as { seat?: string }).seat || Math.hypot(q.x - camX, q.y - camY) > 60) continue; U.feet(at + n++, this.s.p(q.x, q.y, q.z, V)); } U.clear(at + n, at + this.wasFeet); this.wasFeet = n; U.sent(); /* the dark under the feet, in the draw call of the cars */ }
-    if (tr) { this.sigs.forEach((q, i) => { const l = light(q.c, q.phase, tr.time).state; this.sigState.setX(i, l === 'red' ? 1 : l === 'amber' ? 2 : 3); }); this.sigState.needsUpdate = true; }
+    const more = this.extra; this.fleet.update(more ? [...tr?.agents ?? [], ...more.cars] : tr?.agents ?? [], camX, camY, this.lib.night[0]?.value ?? 0); this.transit.update(camX, camY, dt, this.s.hour, this.lib.night[0]?.value ?? 0);
+    const souk = this.strolls.step(Math.min(dt, .1), camX, camY, Math.round(this.s.tier.people * .5)); this.crowd.update(
+this.walkers(tr, souk, more?.folk), this.s.camera.position, this.pose, dt, this.lib.night[0]?.value ?? 0, tr ? you(tr, camX, camY) : null); if (tr) tr.families = this.crowd.fine; if (this.crowd.ready || this.crowd.coming) { for (const o of this.peds) o.count = 0; } else { const pc = [0, 0, 0, 0]; for (const p of tr?.peds ?? []) { const v = p.variant % 4, o = this.peds[v], i = pc[v]; if (i >= 48) continue; pc[v]++; o.setMatrixAt(i, this.mat(p.x, p.y, p.z, p.h)); (o.geometry.attributes.aPhase as THREE.InstancedBufferAttribute).setX(i, p.v > .1 ? p.phase : 0); } this.peds.forEach((o, i) => { o.count = pc[i]; o.instanceMatrix.needsUpdate = true; o.geometry.attributes.aPhase.needsUpdate = true; }); }
+    { const U = this.fleet.under, at = U_MOVE + U_PARK; let n = 0; for (const q of this.walkers(tr, souk, more?.folk)) { if (n >= U_FEET) break; if ((q as { seat?: string }).seat || Math.hypot(q.x - camX, q.y - camY) > 60) continue; U.feet(at + n++, this.s.p(q.x, q.y, q.z, V)); } U.clear(at + n, at + this.wasFeet); this.wasFeet = n; U.sent(); /* the dark under the feet, in the draw call of the cars */ }
+    if (tr) { let news = false; for (let i = 0; i < this.sigs.length; i++) { const q = this.sigs[i], l = light(q.c, q.phase, tr.time).state, v = l === 'red' ? 1 : l === 'amber' ? 2 : 3; if (this.sigState.getX(i) !== v) { this.sigState.setX(i, v); news = true; } } if (news) this.sigState.needsUpdate = true; }
   }
 
   private posters: THREE.InstancedMesh | null = null;
@@ -67,8 +75,8 @@ export class Actors {
       if (Math.max(Math.abs(t.ox + 500 - cx), Math.abs(t.oy + 500 - cy)) > R + 500) continue; const add = (k: string, l: Tile['lamps']) => { for (const p of l) { if (k === 'lamp' && w.side.replaced(p, t.ox, t.oy)) continue; const x = p.x + t.ox, y = p.y + t.oy, d = Math.hypot(x - cx, y - cy); if (d < R * (k === 'busStop' ? .5 : 1)) lists[k === 'lamp' && p.k === 2 ? 'lampShort' : k].push([d, x, y, w.terrain(x, y) + p.o, p.h, k === 'lamp' && !p.k ? LAMP_UP[0] / LAMP_UP[1] : 1]); } }; if (!this.street.ready) add('palm', t.palms); add('lamp', t.lamps); add('busStop', t.bus);
       for (const c of t.signals) for (const a of c.ap) { const e = w.edges.get(a.edge); if (!e || this.sigs.length >= 160) continue; let c0 = this.stood.get(a); if (c0?.[0] !== w.side.rev) this.stood.set(a, c0 = [w.side.rev, signalPost(w, e, a.dir, a.s)]); const p = c0[1], d = Math.hypot(p.x - cx, p.y - cy); if (d < 500) this.sigs.push({ x: p.x, y: p.y, z: w.surface(p.x, p.y, p.z).z, h: p.h, c, phase: a.phase }); }
     }
-    for (const [k, l] of Object.entries(lists)) { l.sort((a, b) => a[0] - b[0]); const o = this.props.get(k as PropKey)!, cap = o.near.instanceMatrix.count, fc = o.far.instanceMatrix.count; let i = 0, j = 0; for (const [d, x, y, z, h, up] of l) { const m = this.mat(x, y, z, h + (k === 'palm' ? x * 7 : 0)); if (k === 'palm') { const q = .8 + ((x * 13.7 + y * 3.1) % 1 + 1) % 1 * .45; m.scale(new THREE.Vector3(q, q, q)); } else if (up < 1) m.scale(new THREE.Vector3(1, up, 1)); if (d < 170 && i < cap) o.near.setMatrixAt(i++, m); else if (j < fc) o.far.setMatrixAt(j++, m); } o.near.count = i; o.far.count = j; if (k === 'busStop' && this.posters) this.posters.count = i; o.near.instanceMatrix.needsUpdate = o.far.instanceMatrix.needsUpdate = true; }
-    this.sigs.forEach((q, i) => this.sig.setMatrixAt(i, this.mat(q.x, q.y, q.z, q.h))); this.sig.count = this.sigs.length; this.sig.instanceMatrix.needsUpdate = true; void HIDE; void this.seed;
+    for (const [k, l] of Object.entries(lists)) { l.sort((a, b) => a[0] - b[0]); const o = this.props.get(k as PropKey)!, cap = o.near.instanceMatrix.count, fc = o.far.instanceMatrix.count; let i = 0, j = 0; for (const [d, x, y, z, h, up] of l) { const m = this.mat(x, y, z, h + (k === 'palm' ? x * 7 : 0)); if (k === 'palm') { const q = .8 + ((x * 13.7 + y * 3.1) % 1 + 1) % 1 * .45; m.scale(new THREE.Vector3(q, q, q)); } else if (up < 1) m.scale(new THREE.Vector3(1, up, 1)); if (d < 170 && i < cap) o.near.setMatrixAt(i++, m); else if (j < fc) o.far.setMatrixAt(j++, m); } o.near.count = i; o.far.count = j; if (k === 'busStop' && this.posters) this.posters.count = i; sent(o.near.instanceMatrix, i); sent(o.far.instanceMatrix, j); }
+    /* the nearest first, for the shadows */ this.sigs.sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy)); this.sigs.forEach((q, i) => this.sig.setMatrixAt(i, this.mat(q.x, q.y, q.z, q.h))); this.sig.count = this.sigs.length; this.sig.instanceMatrix.needsUpdate = true; void HIDE; void this.seed;
     this.boards(cx, cy);
   }
 
@@ -82,7 +90,7 @@ export class Actors {
     for (const [k, g] of this.signs) if (!want.has(k)) { this.group.remove(g); { const m = g.children[0] as THREE.Mesh; m.geometry.dispose(); (m.material as THREE.MeshStandardMaterial).map?.dispose(); } /* steel is shared; the material of the face stays undisposed, so its shader is not built again for the next sign */ this.signs.delete(k); }
   }
 }
-const C = new THREE.Color(); export type { Agent };
+const C = new THREE.Color(), NOBODY: Folk[] = []; export type { Agent };
 
 const STEEL = new THREE.MeshStandardMaterial({ color: 0x8b9297, roughness: .5, metalness: .6 }), steelParts = new Map<string, THREE.BufferGeometry>();
 /** Everything of a sign but its face, one mesh per outline and shared by all signs: folded rim and back, two clamps, post with cap, collar and a foot plate on four bolts. */

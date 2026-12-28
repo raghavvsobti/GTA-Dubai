@@ -69,3 +69,31 @@ test('where a device starts', () => {
   expect(firstTier('', true)).toBe('medium'); expect(firstTier('Adreno (TM) 740', true)).toBe('medium'); expect(firstTier('Adreno (TM) 506', true)).toBe('low'); expect(firstTier('Mali-G52', true)).toBe('low'); expect(firstTier('Apple GPU', true)).toBe('medium');
   const m = new Governor({ tier: 'high', scale: .85, lean: false }, { phone: false, tiers: true, scales: true }).memo('chip'); expect(fromMemo(JSON.parse(JSON.stringify(m)), 'chip')).toEqual(m); expect(fromMemo(m, 'other')).toBeNull(); expect(fromMemo({ ...m, scale: .9 }, 'chip')).toBeNull(); expect(fromMemo(null, 'chip')).toBeNull(); expect(fromMemo({ ...m, tier: 'best' }, 'chip')).toBeNull();
 });
+
+/** A drive in minutes, then a look at the map. steps: what moved while the street was seen, rests: what moved behind the map. */
+function trip(g: Governor, fps: (s: Gfx) => number, legs: number[], stop?: (t: number, s: Gfx) => number) {
+  const steps: Gfx[] = [], rests: Gfx[] = []; let t = 0, was = { ...g.state }; const big = (n: Gfx) => n.tier !== was.tier || n.lean !== was.lean;
+  for (const leg of legs) { const end = t + leg; while (t < end) { const dt = stop?.(t, g.state) || 1 / Math.min(60, fps(g.state)); t += dt; const n = g.frame(dt, 60, true); if (n) { expect(big(n), 'no tier step while somebody looks').toBe(false); steps.push(n); was = n; } } const n = g.rest(); if (n) { rests.push(n); was = n; } }
+  return { steps, rests };
+}
+test('while somebody drives only the resolution moves, the tier steps behind a screen', () => {
+  const at = (tier: Gfx['tier'], phone = false) => new Governor({ tier, scale: 1, lean: false }, { phone, tiers: true, scales: true }), load = (k: number) => (s: Gfx) => k / cost[s.tier] / (s.scale * s.scale);
+  // Holds high, not ultra: one trial behind the map. It fails in the drive, goes back behind the next screen and is never tried again.
+  let g = at('high'), q = trip(g, load(280), [60, 40, 60, 60, 300, 60, 60]); expect(q.rests.map(s => s.tier)).toEqual(['ultra', 'high']); expect(g.state).toEqual({ tier: 'high', scale: 1, lean: false }); expect(g.memo('x').top).toBe('high');
+  // A strong machine still ends at the best picture.
+  g = at('high'); q = trip(g, () => 200, [60, 60, 60]); expect(q.rests.map(s => s.tier)).toEqual(['ultra']); expect(q.steps).toEqual([]); expect(g.state.tier).toBe('ultra');
+  // A weak one gives up pixels on the road, and the tier when it can. The next start knows it even if the player never opens a screen.
+  g = at('high'); q = trip(g, load(40), [60]); expect(q.steps.length).toBeGreaterThan(0); expect(q.steps.at(-1)!.scale).toBe(.5); expect(q.rests.map(s => s.tier)).toEqual(['medium']);
+  g = at('high'); for (let i = 0; i < 1200; i++) g.frame(1 / 20, 60, true); expect(g.wish).toBe('down'); expect(g.memo('x').tier).toBe('medium');
+  // Stops of a third of a second hide in the median. They end a trial, and many of them ask for a lower tier.
+  const hitch = (every: number, on: Gfx['tier']) => { let last = 0; return (t: number, s: Gfx) => s.tier === on && t - last > every ? (last = t, .33) : 0; };
+  g = at('high'); q = trip(g, () => 200, [60, 60, 200, 200], hitch(4, 'ultra')); expect(q.rests.map(s => s.tier)).toEqual(['ultra', 'high']); expect(g.top).toBe('high');
+  g = at('high'); q = trip(g, () => 200, [60, 60], hitch(2, 'high')); expect(q.rests[0].tier).toBe('medium');
+  // A stop now and then is no reason to give up anything, and a break of the tab is no stop.
+  g = at('high'); q = trip(g, () => 58, [120], hitch(15, 'high')); expect(q.steps).toEqual([]); expect(g.wish).not.toBe('down');
+  g.set({ tiers: false }); expect(g.rest()).toBeNull();
+  // Far too slow with nothing left to give up: after ten seconds of it the player is told once that a pause helps. After the pause it is quiet again.
+  g = at('high'); let told = 0; for (let i = 0, t = 0; t < 90; i++) { const dt = 1 / (12 / (g.state.scale + .5)); t += dt; g.frame(dt, 60, true); if (g.slow && !told) told = t; } expect(told).toBeGreaterThan(12); expect(told).toBeLessThan(60); expect(g.rest()!.tier).toBe('medium'); expect(g.slow).toBe(false);
+  // Sharper pictures that did not hold are tried twice, not all day.
+  g = at('high'); q = trip(g, load(190), [1800]); expect(q.steps.filter(s => s.scale === 1)).toHaveLength(2); expect(g.state.scale).toBe(.85);
+});

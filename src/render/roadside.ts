@@ -1,3 +1,4 @@
+import { sent } from './send';
 import * as THREE from 'three';
 import type { Brand, Station } from '../core/fuel';
 import { signBoards } from './boardPlan';
@@ -63,7 +64,7 @@ export class Roadside {
       for (let i = 0; i < 4 && !f.brand && d < 220 * k; i++) { const a = f.h + i * Math.PI / 2, r = (i & 1 ? f.long : f.wide) / 2; put('fuelName', d, 110 * k, 220 * k, this.mat(f.x + Math.sin(a) * r, f.y - Math.cos(a) * r, f.z, a)); }
     }
     for (const [q, m] of this.names) if (!seen.has(q)) { this.group.remove(m); s.boards.drop(q); this.names.delete(q); }
-    B.end(); this.bars.count = bars; this.bars.visible = bars > 0; this.bars.instanceMatrix.needsUpdate = true; this.wire.count = wires; this.wire.visible = wires > 0; this.wire.instanceMatrix.needsUpdate = true; return done;
+    B.end(); this.bars.count = bars; this.bars.visible = bars > 0; sent(this.bars.instanceMatrix, bars); this.wire.count = wires; this.wire.visible = wires > 0; sent(this.wire.instanceMatrix, wires); return done;
   }
 
   private row(r: Row, x: number, y: number, k: number, far: number, put: (m: Model, d: number, near: number, mid: number, q: THREE.Matrix4, sand?: boolean) => void) {

@@ -8,6 +8,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { gltfLoader } from './load';
 import { wearU } from '../dress';
+import { ROOM_GLSL } from '../facade';
+import { rooms } from '../textures';
 import { dress } from './props';
 import { openRoads } from './openings';
 
@@ -31,6 +33,8 @@ const timeUniform = { value: 0 };
 export const LOD_STEPS = [2.2, 8] as const;
 
 const FACADES = /* glsl */`
+uniform mediump sampler2DArray uRooms;
+${ROOM_GLSL}
 // floor height, bay width, share of the floor that is solid, share of the bay that is solid. Kinds 1 to 7, then 14 to 21 (17 is stone).
 const vec4 FAC[16] = vec4[16]( vec4( 1.0 ), vec4( 3.4, 1.45, 0.20, 0.17 ), vec4( 3.95, 1.5, 0.42, 0.05 ), vec4( 4.05, 3.1, 0.30, 0.36 ), vec4( 3.6, 4.4, 0.42, 0.52 ), vec4( 3.7, 4.2, 0.36, 0.12 ), vec4( 3.75, 4.0, 0.46, 0.30 ), vec4( 3.5, 1.6, 0.06, 0.05 ),
   vec4( 3.9, 1.5, 0.07, 0.05 ), vec4( 4.4, 1.6, 0.04, 0.05 ), vec4( 3.9, 1.28, 0.14, 0.24 ), vec4( 1.0 ), vec4( 3.8, 3.8, 0.58, 0.55 ), vec4( 3.7, 3.2, 0.30, 0.06 ), vec4( 4.1, 1.4, 0.10, 0.06 ), vec4( 3.6, 2.5, 0.46, 0.50 ) );
@@ -47,12 +51,14 @@ float cover( float x, float w, float fw ) { float a = x - fw * 0.5, b = x + fw *
 // noise and its slope
 vec3 wearN( vec2 p ) { vec2 i = floor( p ), f = p - i, u = f * f * ( 3.0 - 2.0 * f ), d = 6.0 * f * ( 1.0 - f ); float a = h21( i ), b = h21( i + vec2( 1.0, 0.0 ) ), c = h21( i + vec2( 0.0, 1.0 ) ), e = h21( i + 1.0 ), k = a - b - c + e; return vec3( a + ( b - a ) * u.x + ( c - a ) * u.y + k * u.x * u.y, d * ( vec2( b - a, c - a ) + k * u.yx ) ); }
 float seg( vec2 p, vec2 a, vec2 b ) { p -= a; b -= a; return length( p - b * clamp( dot( p, b ) / dot( b, b ), 0.0, 1.0 ) ); }
-/** Coated glass with a room behind it. p: metres from the lower left corner of the room's window, s: size of that window, id: the room, tint: what the coating mirrors straight on (0 to 1),
+/** Coated glass with a room behind it. Near the eye the room is one of the pictures that all houses share: homes behind kinds 3 to 6 and 18 up, offices behind the others, a hall at the ground. The low tier and far panes keep a plain box.
+ *  p: metres from the lower left corner of the room's window, s: size of that window, id: the room, tint: what the coating mirrors straight on (0 to 1),
  *  lamp: light at night, 0 is a dark room, a: share of the pixel that is glass, far: 1 where the panes melt into one tone. Returns the colour by day, sets fGlass, fF0, fTilt and fEmit. */
 vec3 glaze( vec2 p, vec2 s, vec2 id, vec2 pane, vec3 tint, float lamp, float a, float far ) {
   float r = h21( id + 3.7 ), r2 = h21( id + 91.0 ), q = h21( pane + 17.0 ), q2 = h21( pane + 53.0 ); fGlass = a; fF0 = tint * mix( 0.86 + 0.28 * q, 1.0, far );
   // every pane hangs a little out of line and bulges, so the mirrored sky breaks at the joints
   vec2 k = ( vec2( q, q2 ) - 0.5 ) * 0.026 + 0.006 * sin( p.yx * vec2( 1.9, 2.6 ) + 6.3 * q ); fTilt = ( gT * k.x + gU * k.y ) * ( 1.0 - far ) * a;
+  vec4 gd = vec4( dFdx( vWall.xz ), dFdy( vWall.xz ) ); float px = max( length( gd.xz ), length( gd.yw ) ), near = uWear * ( 1.0 - smoothstep( 0.10, 0.26, px ) ); vec3 pic = vec3( 0.0 );
   vec3 day = vec3( 0.030, 0.032, 0.034 ), glow = mix( vec3( 1.0, 0.70, 0.40 ), vec3( 0.86, 0.90, 1.0 ), step( 0.72, r2 ) * ( 1.0 - far ) ); float l = 0.42;
   if ( far < 0.98 ) {
     float drop = step( r2, 0.42 ) * ( 0.18 + 0.72 * fract( q * 5.0 + r ) ) * s.y; vec3 d, w; float g;
@@ -62,9 +68,11 @@ vec3 glaze( vec2 p, vec2 s, vec2 id, vec2 pane, vec3 tint, float lamp, float a, 
       d = vec3( p, 0.0 ) + gRay * t; float in_ = 1.0 - 0.72 * d.z / D; vec3 c = mix( vec3( 0.30, 0.27, 0.23 ), vec3( 0.20, 0.23, 0.25 ), r );
       if ( t == ty ) { bool up = gRay.y > 0.0; float lm = up ? step( abs( fract( d.x / 1.8 ) - 0.5 ), 0.17 ) * step( abs( fract( d.z / 1.7 ) - 0.5 ), 0.17 ) : 0.0; w = up ? vec3( 0.34 ) : c * 0.45; g = up ? 0.55 + 2.4 * lm : 0.30; }
       else { w = c; g = 0.62 - 0.30 * d.z / D; }
-      w *= 0.30 * in_; }
+      w *= 0.30 * in_; 
+      if ( near > 0.0 ) { float hall = step( vWall.z, 4.4 ), hv = 2.82 / s.y, wv = min( hv, 5.5 / s.x ); bool home = vKind > 2.5 && vKind < 6.5 || vKind > 17.5; vec2 z = vec2( wv, hv );
+        pic = room( mix( home ? 52.0 + floor( r * 5.99 ) : 58.0 + floor( r * 3.99 ), 63.0, hall ), vec2( ( p.x - s.x * 0.5 ) * wv, p.y * hv ), - gRay.xy / gRay.z * z, gd * z.xyxy, px < 0.05 ? 9.0 : px < 0.12 ? 5.0 : 0.0 ).rgb; w = mix( w, pic * 0.20, near ); } }
     day = mix( w, day, far ); l = mix( g, l, far ); }
-  fEmit = glow * lamp * l * a; return day * ( 0.5 + 0.5 * vORM.x );
+  float seen = near * step( 1e-5, dot( pic, vec3( 1.0 ) ) ); /* the picture carries its own lamps */ fEmit = mix( glow * l, pic * mix( vec3( 1.0 ), glow, 0.35 ) * 0.62, seen ) * lamp * a; return day * ( 0.5 + 0.5 * vORM.x );
 }
 // flowing strokes, hooks and diamonds. An invented pattern, it spells nothing.
 float strokes( vec2 p ) {
@@ -135,7 +143,7 @@ export function landmarkMaterial(group = '', { glsl = '', head = '', uniforms }:
   const old = mats.get(group); if (old) return old;
   const m = new THREE.MeshStandardMaterial({ vertexColors: true }); m.name = 'landmarks' + (group && '_' + group); mats.set(group, m);
   m.onBeforeCompile = s => {
-    s.uniforms.uNightL = nightUniform; s.uniforms.uTimeL = timeUniform; s.uniforms.uWear = wearU; Object.assign(s.uniforms, uniforms?.());
+    s.uniforms.uNightL = nightUniform; s.uniforms.uTimeL = timeUniform; s.uniforms.uWear = wearU; s.uniforms.uRooms = rooms; Object.assign(s.uniforms, uniforms?.());
     s.vertexShader = 'attribute vec3 aORM; attribute float aKind; attribute vec2 aWall; varying vec3 vORM; varying float vKind; varying vec3 vWall; varying vec3 vAt; varying vec3 vFace;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vORM = aORM; vKind = aKind; vWall = vec3( aWall, position.y ); vAt = position; vFace = normal;');
     s.fragmentShader = 'uniform float uNightL; varying vec3 vORM; varying float vKind; varying vec3 vWall; varying vec3 vAt; varying vec3 vFace; uniform float uWear;\n' + FACADES + head + '\n' + s.fragmentShader
       .replace('#include <roughnessmap_fragment>', facadePattern(glsl) + WEAR + '\nfloat roughnessFactor = fRough;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = fMetal;')

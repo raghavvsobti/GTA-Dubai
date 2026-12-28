@@ -59,7 +59,7 @@ function CardActs({ s, sights, onShow }: { s: Sight; sights: SightsApi; onShow: 
 function Card({ s, seen, sum }: { s: Sight; seen: boolean; sum: string }) {
   const { api, tr, tx, area, fmt, lang } = useUi(), w = useWord(), [road, setRoad] = useState<{ d: number; t: number } | null | undefined>(undefined), at = lang === 'ar' ? 1 : lang === 'hi' ? 2 : 0, look = s.look[at] ?? '', other = lang === 'ar' ? s.name : s.ar;
   // The card shows first, the route search follows once the row stands still.
-  useEffect(() => { setRoad(undefined); const id = setTimeout(() => { const r = api.plan(null, endPoint(s), [], {})[0]; setRoad(r ? { d: r.length, t: r.time } : null); }, 350); return () => clearTimeout(id); }, [s.n]);
+  useEffect(() => { setRoad(undefined); const id = setTimeout(() => { const r = api.plan(null, endPoint(s), [], {}, true)[0]; setRoad(r ? { d: r.length, t: r.time } : null); }, 350); return () => clearTimeout(id); }, [s.n]);
   return <><header><h2><span class="sr">{w('number', { n: s.n })}. </span>{nameIn(s, lang)}</h2>{other && <small lang={lang === 'ar' ? 'en' : 'ar'} dir={lang === 'ar' ? 'ltr' : 'rtl'}>{other}</small>}</header>
     <p class="sight-line">{area(s.district)} · {road === undefined ? tr('b_loading') : road ? w('routeV', { d: fmt.dist(road.d), t: fmt.time(road.t) }) : w('noRoute')}</p>
     <p class={`sight-seen ${seen ? '' : 'sight-not'}`}><Icon n={seen ? 'flag' : 'pin'} size={20} /><span>{w(seen ? 'seen' : 'unseen')}</span></p>

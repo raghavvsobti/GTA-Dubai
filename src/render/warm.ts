@@ -10,6 +10,7 @@ const list = (o: Drawn) => Array.isArray(o.material) ? o.material : o.material ?
 const key = (o: Drawn, m: THREE.Material) => `${m.id}.${m.version}.${o.isBatchedMesh ? 2 : o.isInstancedMesh ? 1 : o.isSkinnedMesh ? 3 : 0}${o.instanceColor ? 'c' : ''}`;
 /** Milliseconds of one picture for programs that are linked already. */
 export const BUDGET = 30;
+/** The same while somebody drives. */ export const DRIVING = 4;
 
 export class Warm {
   private ready = new Set<string>(); private linked = new WeakSet<Program>(); private drawn = new WeakSet<THREE.Object3D>(); private waiting: { want: THREE.Object3D[]; ok: () => void }[] = [];
@@ -22,12 +23,12 @@ export class Warm {
     const l: Drawn[] = []; this.scene.traverseVisible(o => { if (!this.drawn.has(o) && list(o as Drawn).length) l.push(o); }); return l;
   }
   private unready(o: Drawn) { return list(o).filter(m => !this.ready.has(key(o, m))); }
-  /** Once a picture. */
-  step() {
+  /** Once a picture. driving: somebody plays, so a picture that came late must not give more time to the next one. */
+  step(driving = false) {
     const open = this.pending(), now = new Set<THREE.Object3D>(open);
     this.waiting = this.waiting.filter(w => { w.want = w.want.filter(o => now.has(o)); if (!w.want.length) w.ok(); return !!w.want.length; });
     const t = this.now(), rest = t - this.left; this.left = t; const todo = open.filter(o => this.unready(o).length); if (!todo.length) return;
-    /* A slow device needs seconds for one picture. One link a picture would then take minutes, so the links get as much time as the picture took, up to a second. */ const end = t + Math.max(BUDGET, Math.min(rest || 0, 1000)), old = this.r.getRenderTarget(); this.r.setRenderTarget(this.into());
+    /* A slow device needs seconds for one picture. One link a picture would then take minutes, so the links get as much time as the picture took, up to a second. */ const most = driving ? DRIVING : Math.max(BUDGET, Math.min(rest || 0, 1000)), end = t + most, old = this.r.getRenderTarget(); this.r.setRenderTarget(this.into());
     try {
       for (const o of todo) {
         const mats = this.unready(o); if (!mats.length) continue; /* a shared material was done just now */
@@ -37,7 +38,7 @@ export class Warm {
           if (p && !this.linked.has(p)) { if (this.parallel && !p.isReady()) continue; p.getUniforms(); /* waits for the link */ this.linked.add(p); linked = true; }
           this.ready.add(key(o, m));
         }
-        if (this.now() > end || linked && !this.parallel && end - t <= BUDGET) break;
+        if (this.now() > end || linked && !this.parallel && most <= BUDGET) break;
       }
     } finally { this.r.setRenderTarget(old); this.left = this.now(); }
   }

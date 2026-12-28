@@ -24,6 +24,8 @@ export class WorldSky {
   hold(f: Fixed | null, s: SkyWish) { const was = !!this.fixed?.weather; this.fixed = f; this.own = 0; this.fade = null; this.wish = ''; this.read(s); if (f?.weather) this.wet = steadyWet(f.weather); else if (s.weather !== 'auto') this.wet = steadyWet(s.weather); else if (was) this.wet = wetAt(this.seed, this.t); this.kind = this.now.kind; }
   /** Another sky in the middle of a drive: free play, a turn of the story. The weather comes over in eight seconds, the road gets wet or dries at its own pace, the hour is there at once. A field left out stays with the world clock. null = back to the world clock. */
   set(f: Fixed | null, s: SkyWish) { this.fixed = f; this.own = 0; this.read(s); }
+  /** The hour in so many seconds of driving. null = the clock stands still. */
+  hourIn(sec: number, s: SkyWish): number | null { const f = this.fixed; if (f?.hour !== undefined) return f.runs ? hourAt(nextHour(0, f.hour) + this.own + sec) : null; return s.timeFlow && !f ? hourAt(this.t + sec) : null; }
   get held() { return !!this.fixed; }
 
   private read(s: SkyWish) {

@@ -45,7 +45,7 @@ export function spotsFor(src: Source, chip: { x: number; y: number }, have: Spot
   const free = (x: number, y: number) => d(chip, x, y) > AREA.from && all().every(s => d(s, x, y) > AREA.apart);
   const count = (k: Kind) => all().filter(s => s.k === k && d(chip, s.x, s.y) < reach).length;
   const road = (s: Snap): [string, string, string] => { const en = g.roadName(s.edge) ?? '', ar = g.roadName(s.edge, 'ar') ?? '', q = src.district(s.x, s.y); return en ? [en, ar || en, en] : q; };
-  const way = (a: Snap, x: number, y: number, range: readonly [number, number]) => { const b = kerb(g, src.main, x, y); if (!b || !kerb(g, src.main, Math.round(b.x), Math.round(b.y), 5) || src.clear && !src.clear(Math.round(b.x), Math.round(b.y), 0)) return null; const line = Math.hypot(b.x - a.x, b.y - a.y); if (line > range[1] || line < range[0] * .4) return null; const r = g.routes(a, b, {})[0]; return r && r.length >= range[0] && r.length <= range[1] ? { b, m: Math.round(r.length) } : null; };
+  const way = (a: Snap, x: number, y: number, range: readonly [number, number]) => { const b = kerb(g, src.main, x, y); if (!b || !kerb(g, src.main, Math.round(b.x), Math.round(b.y), 5) || src.clear && !src.clear(Math.round(b.x), Math.round(b.y), 0)) return null; const line = Math.hypot(b.x - a.x, b.y - a.y); if (line > range[1] || line < range[0] * .4) return null; const r = g.route(a, b, {}); return r && r.length >= range[0] && r.length <= range[1] ? { b, m: Math.round(r.length) } : null; };
   // Road points near the start, in an order that no one chose: one per road, a hash of the road decides.
   const roads: { s: Snap; k: number; far: number }[] = [];
   for (let e = 0; e < g.m; e++) {

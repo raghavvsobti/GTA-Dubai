@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.7.2
+
+**Brakes**
+
+- The handbrake stops the car at once and holds it, also with the foot on the accelerator: from 60 km/h in about 10 m. With the wheel turned at speed the car still slides round.
+- The brake key reaches full force in about 0.1 s. Before, it took 0.4 s. From 100 km/h a family car stands after 38 m, before 46 m.
+- In the free game a car that stands stays where it is. In the driving school it still creeps like an automatic.
+
+**Smoother**
+
+- The city no longer shakes while you drive. The game moves cars in fixed steps and the screen draws at its own pace, so some pictures held one step, some two, some none. At 120 km/h the city jumped by up to 27 cm. Now every picture shows the exact place between two steps.
+- Other cars and people moved only 30 times a second and jumped by up to 70 cm beside you. Now they glide in every picture.
+- The first shift into reverse no longer stops the picture.
+- The quality no longer changes by itself while you drive. It changes in menus and at rest.
+- The search for a route runs in small pieces, so the picture goes on while it runs.
+- Textures of new parts of the city go to the graphics card in pieces.
+- The driver display is no longer redrawn 16 times a second when you look at the car from outside.
+
+**Missions**
+
+- Four new ones with their own ideas: The Cake, Valet, The Melon Job and The Falcon.
+
+**Map**
+
+- A click on the small map, or the map key, opens the whole route during a trip: the driven part in grey, the rest in yellow, every turn, the Salik gates and the goal. Beside it stand drive time, distance left, arrival on the game clock, the turn list and up to two other routes. You change or end the route there.
+- The time left counts road speeds and traffic lights of the way ahead. Before, it was a share of the distance.
+- Save any spot under your own name, up to 40 letters, with a sign: home, work, friend or other. Your pins stand on the map and come first in the search. Rename or remove them at any time.
+- A pin stays on the device. With a login it also goes to your cloud save.
+
 ## 0.7.1
 
 **City and shops**

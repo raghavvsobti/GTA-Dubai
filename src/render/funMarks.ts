@@ -5,8 +5,8 @@
 import * as THREE from 'three';
 import type { Scene3 } from './scene';
 
-export type MarkKind = 'fare' | 'parcel' | 'park' | 'cup' | 'stamp' | 'goal';
-export const MARK_COLOUR: Record<MarkKind, string> = { fare: '#14806f', parcel: '#a8651f', park: '#2c5f8a', cup: '#7a4a36', stamp: '#a8322a', goal: '#c58a12' };
+export type MarkKind = 'fare' | 'parcel' | 'park' | 'cup' | 'stamp' | 'goal' | 'caper';
+export const MARK_COLOUR: Record<MarkKind, string> = { fare: '#14806f', parcel: '#a8651f', park: '#2c5f8a', cup: '#7a4a36', stamp: '#a8322a', goal: '#c58a12', caper: '#7a3f7a' };
 /** x, y = point of the road or middle of the bay; px, py = where the person or the thing stands */
 export interface Mark { id: string; kind: MarkKind; x: number; y: number; px: number; py: number; h: number; active: boolean; w?: number; l?: number }
 
@@ -18,6 +18,7 @@ export function drawIcon(g: CanvasRenderingContext2D, k: MarkKind) {
   else if (k === 'park') { g.font = '700 62px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('P', 50, 54); }
   else if (k === 'cup') { g.moveTo(30, 40); g.lineTo(62, 40); g.lineTo(58, 74); g.lineTo(34, 74); g.closePath(); g.fill(); g.beginPath(); g.arc(64, 53, 10, -1.4, 1.6); g.stroke(); g.beginPath(); g.moveTo(40, 32); g.lineTo(40, 24); g.moveTo(52, 32); g.lineTo(52, 24); g.stroke(); }
   else if (k === 'stamp') { g.rect(27, 40, 46, 32); g.moveTo(39, 40); g.lineTo(43, 31); g.lineTo(57, 31); g.lineTo(61, 40); g.stroke(); g.beginPath(); g.arc(50, 56, 9, 0, 7); g.stroke(); }
+  else if (k === 'caper') { /* a phone that rings */ g.save(); g.translate(50, 52); g.rotate(-.3); g.beginPath(); g.roundRect(-13, -23, 26, 46, 6); g.fill(); g.restore(); for (const r of [22, 32]) { g.beginPath(); g.arc(56, 36, r, -1.05, .1); g.stroke(); } }
   else { g.moveTo(36, 78); g.lineTo(36, 24); g.lineTo(70, 36); g.lineTo(36, 50); g.fill(); g.stroke(); }
 }
 function sign(k: MarkKind): THREE.SpriteMaterial {
@@ -45,7 +46,7 @@ export class FunMarks {
       stand.rotation.y = m.h;
     } else {
       const ring = this.mesh('ring', () => new THREE.RingGeometry(1.5, 1.8, 40).rotateX(-Math.PI / 2), colour, 0, .12, 0); group.add(ring);
-      if (m.kind === 'fare') {
+      if (m.kind === 'fare' || m.kind === 'caper') {
         stand.add(this.mesh('legs', () => new THREE.CylinderGeometry(.17, .13, .85, 10), '#2e3a46', 0, .45, 0), this.mesh('body', () => new THREE.CapsuleGeometry(.24, .42, 4, 12), '#d8a13a', 0, 1.18, 0), this.mesh('head', () => new THREE.SphereGeometry(.17, 16, 12), '#a9764f', 0, 1.68, 0));
         arm = new THREE.Group(); arm.position.set(.24, 1.36, 0); arm.add(this.mesh('arm', () => new THREE.CapsuleGeometry(.065, .45, 3, 8).translate(0, .26, 0), '#d8a13a')); stand.add(arm);
       } else if (m.kind === 'parcel') stand.add(this.mesh('box', () => new THREE.BoxGeometry(.8, .55, .6), '#b98a55', 0, .28, 0), this.mesh('box2', () => new THREE.BoxGeometry(.55, .4, .45), '#c99c66', .05, .76, 0), this.mesh('tape', () => new THREE.BoxGeometry(.82, .1, .62), '#7b5a35', 0, .36, 0));
