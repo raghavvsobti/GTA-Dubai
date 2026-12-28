@@ -162,7 +162,7 @@ export class Traffic {
 
   /** May this car enter the junction? Its whole way through must be free of cars that are in it or have the right of way, with room to stand behind it. `d` is the way to the hold line. */
   private admit(a: Agent, c: Claim, d: number, p: PlayerState): boolean {
-    const z = c.w.zone, W = this.ways, can = d > a.v * a.v / 5; c.soft = c.wide = false; c.by = null; c.why = 'light'; if (a.id >= 0 && this.stopLight(a, c.sig, d)) return false; c.why = 'cars'; if (d < 4 && c.since === Infinity) c.since = this.t; /* -1 is you, who read the light yourself */ if (a.id >= 0 ? this.t < a.pass : this.t < this.pass) { c.why = ''; return true; }
+    const z = c.w.zone, W = this.ways, can = d > a.v * a.v / 5; c.soft = c.wide = false; c.by = null; c.why = 'light'; if (a.id >= 0 && this.stopLight(a, c.sig, d)) { c.since = Infinity; return false; } c.why = 'cars'; if (d < 4 && c.since === Infinity) c.since = this.t; /* -1 is you, who read the light yourself */ if (a.id >= 0 ? this.t < a.pass : this.t < this.pass) { c.why = ''; return true; }
     /* it has stood for long and is not on your way: it waits for something else, or for you */ const idle = (o: Agent) => a.wait > 12 && o.v < .3 && o.wait > 12 && !this.lies(c.w, o);
     // A car whose way ends where this one starts stands behind it.
     const behind = (w: Way) => key(w.out.edge, w.out.dir) * 8 + w.lane === c.w.from;
@@ -179,7 +179,7 @@ export class Traffic {
       if (g.a === a || g.c.go || g.c.wide && g.c.by === a || behind(g.c.w) || g.c.w.from !== c.w.from && mine(g.a)) continue; const o = g.a, far = g.c.start - o.odo; if (g.c.w.from === c.w.from) { if (far < d - .1 && o.claims.find(q => !q.go) === g.c) { c.by = o; return false; } continue; } if (g.c.sig && !o.siren && light(g.c.sig.c, g.c.sig.phase, this.t).state !== 'green') continue;
       // Who has waited much longer goes first: at a junction the one who wants the same lane, even from a small road, and after 40 s anybody; in a roundabout anybody at its edge, as long as there is room for that car in the ring, or the ring would lock itself.
       const stood = this.t - g.c.since, ringed = !!(g.c.e.flags & EF.ROUNDABOUT); /* a car in the ring that had to stop keeps its right */ if (ringed && !(c.e.flags & EF.ROUNDABOUT) && can && !a.siren && far < 4 && stood > 1 && stood < 60 && g.c.why === 'cars' && W.clash(c.w, g.c.w) && !this.lies(g.c.w, a)) { c.by = o; return false; }
-      if (can && !a.siren && far < 4 && stood > 15 && (stood < 90 || stood % 30 < 15) && g.c.since < c.since - 8 && o.hold <= 0 && o.crashed <= 0 && o.back <= 0 && (c.e.flags & EF.ROUNDABOUT ? stood > 20 && stood % 20 < 10 && g.c.why === 'cars' && W.clash(c.w, g.c.w) && this.space(g.c.w, o, p) : joins(g.c.w) || stood > 40 && W.clash(c.w, g.c.w)) && !this.lies(g.c.w, a)) { c.by = o; return false; }
+      if (can && !a.siren && far < 4 && stood > 15 && (stood < 90 || stood % 30 < 15) && g.c.since < c.since - 8 && o.hold <= 0 && o.crashed <= 0 && o.back <= 0 && (c.e.flags & EF.ROUNDABOUT ? stood > 20 && stood % 20 < (o.len > 7 && stood > 60 ? 16 : 10) /* a bus needs a long gap */ && g.c.why === 'cars' && W.clash(c.w, g.c.w) && this.space(g.c.w, o, p) : joins(g.c.w) || stood > 40 && W.clash(c.w, g.c.w)) && !this.lies(g.c.w, a)) { c.by = o; return false; }
       /* a long vehicle would sweep over the place where that car waits: the car goes first */ if (a.len > 7 && can && a.wait < 25 && far < 4 && o.v < 1 && this.brush(c.w, o)) { c.by = o; c.wide = true; return false; }
       const old = !(c.e.flags & EF.ROUNDABOUT) && !(a.id < 0 && w && this.turn(w.since, 10)) && this.turn(g.c.since, g.c.sig ? 5 : 15) && far < 4 && g.c.why === 'cars' && (g.c.since < c.since || g.c.since === c.since && o.id < a.id), own = c.w.rank, his = g.c.w.rank, beside = g.c.e === c.e && g.c.d === c.d; if (beside && a.len > 7 && this.brush(c.w, o)) { c.by = o; return false; } const major = o.siren || beside && g.c.w.from > c.w.from && c.w.turn < g.c.w.turn - .2 || !a.siren && a.wait < 18 && !beside && (his < own - .4 || his <= own && c.w.turn > .6 && Math.abs(g.c.w.turn) < .6); if (!(old && can) && !major) continue;
       const k = W.clash(c.w, g.c.w); if (!k) continue; if (old && can && !idle(o)) { c.by = o; return false; } if (o.v < .5 && o.wait > 2 || g.c.why === 'room') continue;
@@ -347,10 +347,10 @@ export class Traffic {
   /** Two cars hold each other up. The one that is not inside a junction backs up, or the one that has the room for it. */
   private untie(a: Agent, o: Agent, p: PlayerState) {
     if (o.v > .3 || a.back > 0 || o.back > 0 || o.tow === a || o.by !== a && (a.wait < 14 || a.a > .2 || Math.cos(o.h - a.h) > .94)) return; const inside = (q: Agent) => q.claims.some(c => c.go && c.start < q.odo), can = (q: Agent) => this.roomBehind(q, p);
-    const q = [o, a].filter(can).sort((x, y) => +inside(x) - +inside(y) || y.id - x.id)[0]; if (q) { q.back = 9; q.rest = this.t + 25; } else if (a.wait > 30) a.free = 6;
+    const q = [o, a].filter(can).sort((x, y) => +inside(x) - +inside(y) || y.id - x.id)[0]; if (q) { q.back = 9; q.rest = this.t + 25; } else if (a.wait > 30 && !this.backUp(o, p) && !this.backUp(a, p)) a.free = 6;
   }
-  /** How far back on its road a car may go: not into a junction. */
-  private floor(a: Agent) { return this.ways.zoneAt(a.edge, a.dir === 1 ? -1 : 1) ? a.len / 2 + .3 : .3; }
+  /** How far back on its road a car may go: not into a junction, unless all have stood for long. */
+  private floor(a: Agent) { return a.wait < 30 && this.ways.zoneAt(a.edge, a.dir === 1 ? -1 : 1) ? a.len / 2 + .3 : .3; }
   /** Backs up, or first the cars that stand behind it, the last one first. */
   private backUp(q: Agent, p: PlayerState, n = 0): boolean {
     if (q.id < 0 || q.back > 0) return false; if (this.roomBehind(q, p)) { q.back = 9; q.rest = this.t + 25; return true; } if (n > 7 || q.rear || q.tow || this.t < q.rest) return false;
