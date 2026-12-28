@@ -12,7 +12,7 @@ import type { Edge } from './types';
 export interface VehicleSpec {
   id: string; mass: number; wheelbase: number; track: number; length: number; width: number; cgh: number; /** share of weight on the front axle */ front: number;
   wheelR: number; powerKw: number; torque: number; redline: number; gears: number[]; final: number; drive: 'fwd' | 'rwd' | 'awd'; ev?: boolean;
-  brake: number; grip: number; cda: number; maxSteer: number; spring: number; damper: number; /** driveline share that reaches the road */ eff: number; /** electronic limit, km/h */ vmax: number;
+  /** a car made to slide: the engine takes this share of the grip of the rear wheels, so the tail goes out and stays out */ loose?: number; brake: number; grip: number; cda: number; maxSteer: number; spring: number; damper: number; /** driveline share that reaches the road */ eff: number; /** electronic limit, km/h */ vmax: number;
   /** how much of a hit the body takes and how far it pushes others: 1 = a middle sedan of 1.6 t. A game number from mass and body type. */ strength: number; /** rolling resistance on loose sand, times: a low sports car ploughs */ sandy: number;
 }
 /** Nobody drives faster backwards, and an electric car has one gear only. */
@@ -100,7 +100,7 @@ export class Vehicle {
     const dF = this.ax * m * s.cgh / L, Nf = Math.max(200, m * G * s.front - dF), Nr = Math.max(200, m * G * (1 - s.front) + dF);
     const sf = s.drive === 'fwd' ? 1 : s.drive === 'awd' ? .45 : 0; let Fxf = drive * sf + engBrake * sf, Fxr = drive * (1 - sf) + engBrake * (1 - sf);
     const cf = mu * Nf, cr = mu * Nr; this.spin = Math.max(Math.abs(Fxf) - cf, Math.abs(Fxr) - cr, 0) / (m * 2);
-    if (this.assists.tc) { Fxf = clamp(Fxf, cf * .9); Fxr = clamp(Fxr, cr * .9); } else { if (Math.abs(Fxf) > cf) Fxf = Math.sign(Fxf) * cf * .82; if (Math.abs(Fxr) > cr) Fxr = Math.sign(Fxr) * cr * .82; }
+    if (s.loose) { Fxf = clamp(Fxf, cf * .9); Fxr = clamp(Fxr, cr * s.loose); } else if (this.assists.tc) { Fxf = clamp(Fxf, cf * .9); Fxr = clamp(Fxr, cr * .9); } else { if (Math.abs(Fxf) > cf) Fxf = Math.sign(Fxf) * cf * .82; if (Math.abs(Fxr) > cr) Fxr = Math.sign(Fxr) * cr * .82; }
     const dirv = Math.abs(vw) > .08 ? Math.sign(vw) : 0; let Bf = c.brake * s.brake * m * G * .68, Br = c.brake * s.brake * m * G * .32; let lockR = false, lockF = false;
     if (this.assists.abs) { Bf = Math.min(Bf, cf * .96); Br = Math.min(Br, cr * .92); } else { if (Bf > cf) { Bf = cf * .78; lockF = true; } if (Br > cr) { Br = cr * .78; lockR = true; } }
     // The handbrake stops the car at once: straight ahead all four wheels hold, stronger than tyres do on a real road. With the wheel turned at speed the rear lets go and the car slides round.
