@@ -2,7 +2,7 @@
 
 ## The story
 
-A new player picks the story, Explore Dubai or a first driving lesson. The story opens with the wheel in your hands: your own car on Sheikh Zayed Road, one year later, for 85 seconds. Then it goes back to the airport and one suitcase. You find a flat, get your visa and Emirates ID, and earn the licence: eye test, lectures, theory test, yard test, road test. Your friend Arjun calls and writes, also while you drive. The phone keeps messages, documents, the licence steps and the to-do list.
+A new player picks the story, Explore Dubai or a first driving lesson. The story opens with the wheel in your hands: your own car on Sheikh Zayed Road, one year later, for 85 seconds. Then it goes back to the airport and the wrong suitcase. You find a flat, get your visa and Emirates ID, and earn the licence: eye test, lectures, theory test, yard test, road test. Your friend Arjun calls and writes, also while you drive. The phone keeps messages, documents, the licence steps and the to-do list.
 
 - Before the licence you drive only with an instructor, in a car with the learner sign. The map, free roam, missions and the showroom stay closed.
 - Yard: parallel, garage and 60 degree parking, hill start, emergency brake. The yard is part of the game and not on the real map.

@@ -5,6 +5,7 @@ import { w, type Word } from './words';
 /** Story icons on the same grid as src/ui/icons.tsx. */
 const PATHS = {
   chat: 'M4 5h16v11H11l-5 4v-4H4z', call: 'M6 4h3l1.5 4.5L8 10a12 12 0 0 0 6 6l1.5-2.5L20 15v3a2 2 0 0 1-2 2A14 14 0 0 1 4 6a2 2 0 0 1 2-2z', doc: 'M3 6h18v12H3zM7 10a1.6 1.6 0 1 0 3.2 0 1.6 1.6 0 0 0-3.2 0zM5.8 15c.6-2 5-2 5.6 0M14 10.5h4M14 14h4', list: 'M4 7l1.5 1.5L8 6M4 15l1.5 1.5L8 14M12 7.5h8M12 15.5h8',
+  album: 'M4 4h16v13H4zM4 14l5-5 4 4 3-3 4 4M15.500 7.500h.01M8 20.500h8',
   send: 'M4 11.5L20 4l-5 16-4-6.5zM11 13.5L20 4', log: 'M5 6h14M5 11h9M5 16h12', dice: 'M5 5h14v14H5zM9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01', shirt: 'M8 4L3 8l2.5 3.5L7 10.5V20h10v-9.5l1.5 1L21 8l-5-4a4 4 0 0 1-8 0z', hair: 'M6.5 13C4 6 8 4 12 4s8 2 5.5 9M8 11v3a4 4 0 0 0 8 0v-3c-3 0-5-1-6-3-.5 1.5-1 2.5-2 3zM10 20h4', body: 'M12 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM5 20c0-9 14-9 14 0z', sms: 'M4 6h16v12H4zM4 7l8 6 8-6',
 };
 export type GlyphName = keyof typeof PATHS;
