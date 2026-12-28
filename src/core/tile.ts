@@ -1,3 +1,4 @@
+import type { Steps } from './steps';
 import { fineGround } from './dunes';
 import { BESIDE } from './beside';
 import { knownLooks } from './looks';
@@ -98,8 +99,8 @@ function tight(edges: Edge[]) {
 }
 /** Lamps, palms and bus stops come from a different source than the lanes, or stand on the ground below a ramp. One that would stand in a road, or reach through the deck of a bridge, is dropped. A bus shelter is moved away from the road first, and a lamp or palm in a tight bend too, so that no bumper meets it. */
 export function clearRoads(t: Tile, edges = t.edges): Tile {
-  if (!edges.length) return t; const cells = new Map<number, Edge[]>(), k = (i: number, j: number) => i * 1000 + j, P = 2, T = tight(edges);
-  for (const e of edges) { const s = new Set<number>(), w = e.hw + P + (e.grow ? e.grow[0] + e.grow[2] : 0), c = (v: number) => Math.floor(v / 50); for (let i = 1; i < e.x.length; i++) for (let a = c(Math.min(e.x[i], e.x[i - 1]) - t.ox - w); a <= c(Math.max(e.x[i], e.x[i - 1]) - t.ox + w); a++) for (let b = c(Math.min(e.y[i], e.y[i - 1]) - t.oy - w); b <= c(Math.max(e.y[i], e.y[i - 1]) - t.oy + w); b++) s.add(k(a, b)); for (const c of s) (cells.get(c) ?? cells.set(c, []).get(c)!).push(e); }
+  if (!edges.length) return t; let X0 = 1e9, Y0 = 1e9, X1 = -1e9, Y1 = -1e9; for (const l of [t.lamps, t.palms, t.bus]) for (const p of l) { if (p.x < X0) X0 = p.x; if (p.x > X1) X1 = p.x; if (p.y < Y0) Y0 = p.y; if (p.y > Y1) Y1 = p.y; } if (X1 < X0) return t; /* only squares where one of them stands or can be moved to */ const I0 = Math.floor(X0 / 50) - 1, I1 = Math.floor(X1 / 50) + 1, J0 = Math.floor(Y0 / 50) - 1, J1 = Math.floor(Y1 / 50) + 1, cells = new Map<number, Edge[]>(), k = (i: number, j: number) => i * 1000 + j, P = 2, T = tight(edges);
+  for (const e of edges) { const s = new Set<number>(), w = e.hw + P + (e.grow ? e.grow[0] + e.grow[2] : 0), c = (v: number) => Math.floor(v / 50); for (let i = 1; i < e.x.length; i++) for (let a = Math.max(I0, c(Math.min(e.x[i], e.x[i - 1]) - t.ox - w)), A = Math.min(I1, c(Math.max(e.x[i], e.x[i - 1]) - t.ox + w)); a <= A; a++) for (let b = Math.max(J0, c(Math.min(e.y[i], e.y[i - 1]) - t.oy - w)), B = Math.min(J1, c(Math.max(e.y[i], e.y[i - 1]) - t.oy + w)); b <= B; b++) s.add(k(a, b)); for (const c of s) (cells.get(c) ?? cells.set(c, []).get(c)!).push(e); }
   /** The way out of the first road that a thing with this radius and height stands in, null when it is free. */
   const out = (p: PointObj, pad: number, top: number, swing = 0): [number, number] | null => { const x = p.x + t.ox, y = p.y + t.oy; for (const e of cells.get(k(Math.floor(p.x / 50), Math.floor(p.y / 50))) ?? []) { const b = swing ? T.get(e) ?? 0 : 0; if (swing && !b) continue; for (let i = 1; i < e.x.length; i++) { const dx = e.x[i] - e.x[i - 1], dy = e.y[i] - e.y[i - 1], u = Math.max(0, Math.min(1, ((x - e.x[i - 1]) * dx + (y - e.y[i - 1]) * dy) / (dx * dx + dy * dy || 1))), qx = x - e.x[i - 1] - dx * u, qy = y - e.y[i - 1] - dy * u, d = Math.hypot(qx, qy), w = e.hw + (e.grow ? Math.max(grown(e, e.s[i - 1]), grown(e, e.s[i])) : 0) + pad, S = e.s[i - 1] + (e.s[i] - e.s[i - 1]) * u, o = e.o[i - 1] + (e.o[i] - e.o[i - 1]) * u - p.o; if (d < w && o > -4.9 && o < top && !(swing && !(b & 1 && S < swing || b & 2 && S > e.len - swing))) return d > .1 ? [qx / d * (w - d + .05), qy / d * (w - d + .05)] : [0, 0]; } } return null; };
   const free = (pad: number, top: (p: PointObj) => number) => (p: PointObj) => { if (out(p, pad, top(p))) return []; let q = p; for (let n = 0; n < 2; n++) { const m = out(q, P, top(p), 14); if (!m) break; q = { ...q, x: q.x + m[0], y: q.y + m[1] }; } return q === p || !out(q, pad, top(p)) ? [q] : []; };
@@ -113,7 +114,7 @@ const roads = new WeakMap<Tile, Float64Array>();
 /** The boxes of all roads of a tile with 4 m around: x0, y0, x1, y1. */
 function spans(t: Tile) { let r = roads.get(t); if (!r) { r = new Float64Array(t.edges.length * 4); t.edges.forEach((e, n) => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let i = 0; i < e.x.length; i++) { const x = e.x[i], y = e.y[i]; if (x < a) a = x; if (x > c) c = x; if (y < b) b = y; if (y > d) d = y; } const w = e.hw + 4; r!.set([a - w, b - w, c + w, d + w], n * 4); }); roads.set(t, r); } return r; }
 /** The same between tiles: a road that belongs to one tile often runs on through the next one. */
-export function clearNext(tiles: Iterable<Tile>, t: Tile) {
+export function* clearNext(tiles: Iterable<Tile>, t: Tile): Steps {
   const into = (l: Tile, q: Tile) => { const B = reach(q), S = spans(l); return l.edges.filter((_, n) => S[n * 4] < B[2] && S[n * 4 + 2] > B[0] && S[n * 4 + 1] < B[3] && S[n * 4 + 3] > B[1]); };
-  for (const q of tiles) if (q !== t && Math.abs(q.tx - t.tx) < 4 && Math.abs(q.ty - t.ty) < 4) { clearRoads(q, into(t, q)); clearRoads(t, into(q, t)); }
+  for (const q of tiles) if (q !== t && Math.abs(q.tx - t.tx) < 4 && Math.abs(q.ty - t.ty) < 4) { const a = into(t, q); if (a.length) { yield; clearRoads(q, a); } const b = into(q, t); if (b.length) { yield; clearRoads(t, b); } }
 }

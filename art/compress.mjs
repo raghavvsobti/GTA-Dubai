@@ -24,7 +24,7 @@ for (const id of ids) {
   await doc.transform(prune({ keepAttributes: true, keepLeaves: true, keepExtras: true }), dedup());
   const size = {}; for (const m of doc.getRoot().listMeshes()) { let b = 0; for (const p of m.listPrimitives()) { b += p.getIndices().getByteLength(); for (const a of p.listAttributes()) b += a.getByteLength(); } size[m.getName()] = b; } const packed = (await io.writeBinary(doc)).byteLength;
   for (const n of doc.getRoot().listNodes()) if (n.getMesh()) for (const p of n.getMesh().listPrimitives()) { const t = p.getIndices().getCount() / 3; tris += t; calls++; by[n.getName()] = t; }
-  await doc.transform(draco({ method: 'edgebreaker', encodeSpeed: 1, decodeSpeed: 5, quantizePosition: id.startsWith('landmarks') ? 16 : 14, quantizeNormal: 10, quantizeColor: 10, quantizeTexcoord: 12, quantizeGeneric: 12, quantizationVolume: 'mesh' }));
+  await doc.transform(draco({ method: 'edgebreaker', encodeSpeed: 1, decodeSpeed: 5, quantizePosition: id.startsWith('landmarks') ? 16 : 14, quantizeNormal: 10, quantizeColor: 10, quantizeTexcoord: doc.getRoot().listNodes().some(n => n.getExtras().lamps) ? 14 : 12, quantizeGeneric: 12, quantizationVolume: 'mesh' }));
   await io.write(outFile, doc);
   const r = { id, blender: statSync(inFile).size, packed, draco: statSync(outFile).size, tris, calls }; report.push(r);
   console.log(`${id.padEnd(16)} ${String(tris).padStart(7)} tris ${String(calls).padStart(4)} draws  ${(r.blender / 1024).toFixed(0).padStart(6)} KiB from Blender  ${(r.packed / 1024).toFixed(0).padStart(6)} packed  ${(r.draco / 1024).toFixed(0).padStart(5)} Draco`);

@@ -151,7 +151,7 @@ def drapes(x0, x1, y, z1, w=.55, m='drape', sheer='sheer', pull=1., seed=0, rail
     if sheer: curtain(sheer, x0 + w * .6, x0 + w * .6 + (x1 - x0) * .16 * pull, .02, z1, y + .10, 12, .035, seed + 3)
     box(rail, (x0 + x1) / 2, y + .04, z1, x1 - x0 + .1, .16, .035, .004)
 def flat_mats(floor, fset, drape=0xbfae95, sofa_=0x8e9a90, sofa2=0xc27b4a, rug_=0xcfc3ae, weave='boucle', kitchen=0xe6e1d6, kitchen2=0xa97c50, counter=0xe5e2da, mirror=1, rough=.16):
-    paint('floor', floor, rough, set=fset, mirror=mirror); paint('alu', 0x2b2c2e, .42, .8); paint('drape', drape, .93, set='linen', two=True); paint('sheer', 0xf2eee6, .9, set='linen', two=True, bump=.6); paint('sofa', sofa_, .95, set=weave); paint('sofa2', sofa2, .9, set='linen'); paint('rug', rug_, .97, set='rug'); paint('sheet', 0xeeebe4, .88, set='linen', bump=.4)
+    paint('floor', floor, rough, set=fset, mirror=mirror); paint('alu', 0x2b2c2e, .42, .8); paint('drape', drape, .93, set='linen', two=True); paint('sheer', 0xf2eee6, .9, set='linen', two=True, bump=.6); paint('sofa', sofa_, .95, set=weave); paint('sofa2', sofa2, .9, set='linen'); paint('rug', rug_, .97, set='rug', max=2048 if weave == 'boucle' else 1024); paint('sheet', 0xeeebe4, .88, set='linen', bump=.4)
     paint('kitchen', kitchen, .42); paint('kitchen2', kitchen2, .5, set='veneer'); paint('counter', counter, .16, set='slab'); paint('splash', 0xe6e2d8, .16, set='zellige'); paint('blanket', sofa2, .92, set='linen', two=True); paint('cush1', 0x2f6a72, .92, set='linen'); paint('cush2', 0xb5532d, .92, set='linen'); paint('outfloor', 0xa79c8b, .6, set='slab')
 
 
@@ -384,8 +384,8 @@ def sink_top(m='dark'):
 
 # ---- 5. Penthouse with a view of the Burj ----------------------------------------------------------------------------------------
 def penthouse():
-    basics(0xece7de, 0xefebe3, 0x7a5638); flat_mats(0xddd5c8, 'calacatta', drape=0xc9bfae, sofa_=0xddd4c6, sofa2=0x2f5a5a, rug_=0xc4b9a6, kitchen=0x3a2f28, kitchen2=0x6b4a30, counter=0xe9e4da, rough=.11); X, Y, H, Z = 12., 10., 6.1, 3.05
-    paint('leather', 0x7c4a2c, .42, set='leather'); paint('stone', 0xe4ded3, .12, set='calacatta'); paint('cloud', 0xf2eadb, .85, set='linen', two=True); paint('deck', 0x9a7652, .6, set='oak_wide'); paint('water', 0x2f8d99, .04); paint('pooltile', 0x6fb7bd, .2, set='zellige'); paint('throw', 0xa77b4c, .93, set='linen', two=True); paint('duvet', 0xe9e5db, .9, set='linen', bump=.6); paint('bronze', 0x6d5238, .34, .9)
+    basics(0xece7de, 0xefebe3, 0x7a5638); flat_mats(0xddd5c8, 'calacatta', drape=0xc9bfae, sofa_=0xddd4c6, sofa2=0x2f5a5a, rug_=0xc4b9a6, kitchen=0x3a2f28, kitchen2=0x6b4a30, counter=0xe9e4da, rough=.11, weave='linen'); X, Y, H, Z = 12., 10., 6.1, 3.05
+    paint('leather', 0x7c4a2c, .42); paint('stone', 0xe4ded3, .12, set='calacatta'); paint('cloud', 0xf2eadb, .85, set='linen', two=True); paint('deck', 0x9a7652, .6, set='oak_wide'); paint('water', 0x2f8d99, .04); paint('pooltile', 0x6fb7bd, .2, set='zellige'); paint('throw', 0xa77b4c, .93, set='linen', two=True); paint('duvet', 0xe9e5db, .9, set='linen', bump=.6); paint('bronze', 0x6d5238, .34, .9)
     slab('floor', [(0, 0), (X, 0), (X, Y + .1), (0, Y + .1)], -.05, .05, r=0, uv='world'); slab('ceil', [(0, 0), (X, 0), (X, Y), (0, Y)], H, .05, r=0, uv='world')
     wall('wall', (0, 0), (X, 0), H, [(9.9, 11.1, 0, 2.35)]); wall('wall', (X, 0), (X, Y), H); wall('wall', (X, Y), (0, Y), H, [(.1, X - .1, 0, 5.85)], t=.16); wall('wall', (0, Y), (0, 0), H); skirt((X, 0), (X, Y)); skirt((0, Y), (0, 0), gaps=[(1.7, 6.0)])
     with at(10.5, 0, 0, 180): door(1.18, 2.34, leaf='dwood', style=0, handle='brass'); switch(3, -.82)

@@ -6,6 +6,7 @@ import draco3d from 'draco3d';
 import * as THREE from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ROOM_SIZE } from '../src/core/roomSize';
+import { homes, homeView } from '../src/game/life';
 import { SCRIPT } from '../src/game/story/script';
 import type { CastMember, RoomId } from '../src/game/story/types';
 
@@ -69,4 +70,18 @@ describe.each(IDS)('room %s', id => {
     for (const n of r.doc.getRoot().listNodes()) { const q = n.getExtras() as { step?: string; who?: string }, cam = n.getName().startsWith('hand_') && r.node('cam_' + q.step); if (!cam || q.who !== 'hero') continue;
       const e = cam.getExtras() as unknown as { aim: V; fov: number }, v = new THREE.PerspectiveCamera(e.fov, 16 / 9, .05, 100); v.position.copy(y(r.at(cam))); v.lookAt(y(e.aim)); v.updateMatrixWorld(); const p = y(r.at(n)).project(v); expect(p.z, n.getName()).toBeLessThan(1); expect(Math.abs(p.x), n.getName()).toBeLessThan(1); expect(p.y, n.getName()).toBeLessThan(.86); expect(p.y, n.getName()).toBeGreaterThan(-.52); }
   });
+});
+
+/** The way up: five homes, each larger than the one before, with the same things of the hero inside. */
+describe('the five homes', () => {
+  const HOMES = (['partition', 'studio', 'onebed', 'twobed', 'penthouse'] as const).filter(id => IDS.includes(id)), mats = (id: RoomId) => all.get(id)!.doc.getRoot().listMaterials().map(m => ({ name: m.getName(), ...(m.getExtras() as { set?: string; pic?: string }) }));
+  it('grow from the partition to the penthouse', () => { const floor = HOMES.map(id => ROOM_SIZE[id]![0] * ROOM_SIZE[id]![1]); expect(HOMES.length).toBeGreaterThan(0); floor.forEach((a, i) => { if (i) expect(a, HOMES[i]).toBeGreaterThan(floor[i - 1]); }); });
+  it('have light for the day and the evening', () => { for (const id of HOMES) { expect(all.get(id)!.mark.light, id).toEqual(['day', 'night']); const n = mats(id).map(m => m.name).join(' '); expect(n, id).toMatch(/(emit|view)_day/); expect(n, id).toMatch(/emit_night/); } });
+  it('keep the family picture with the hero', () => { for (const id of HOMES) expect(mats(id).some(m => m.pic === 'homes_print'), id).toBe(true); });
+  it('show the district of the home behind the glass, by day and by night', () => {
+    for (const id of HOMES) if (id !== 'partition') for (const t of ['day', 'night']) expect(mats(id).some(m => m.name === `view_${t}_city` && m.pic?.startsWith('homes_') && m.pic.endsWith(`_${t}`)), `${id} ${t}`).toBe(true);
+    for (const h of homes()) { const v = homeView(h.id); if (h.room === 'partition') { expect(v, h.id).toBe(''); continue; } expect(v, h.id).not.toBe(''); for (const n of [1024, 2048, 4096]) for (const t of ['day', 'night']) expect(existsSync(`${PICS}${n}/homes_${v}_${t}.webp`), `${n} ${v} ${t}`).toBe(true); }
+  });
+  it('have a seat and a place at the window for the player', () => { for (const id of HOMES) for (const s of ['sit', 'stand']) { const n = all.get(id)!.node(`go_home-${s}_hero`); expect(n, `${id} ${s}`).toBeDefined(); const p = all.get(id)!.at(n!), b = all.get(id)!.mark.box; expect(p[0] > b[0] && p[0] < b[3] && p[1] > b[1] && p[1] < b[4], `${id} ${s}`).toBe(true); } });
+  it('are light enough to draw', () => { for (const id of HOMES) { let tris = 0, calls = 0; for (const n of all.get(id)!.doc.getRoot().listNodes()) for (const p of n.getMesh()?.listPrimitives() ?? []) { calls++; tris += p.getIndices()!.getCount() / 3; } expect(tris, id).toBeLessThan(350000); expect(calls, id).toBeLessThan(45); } });
 });

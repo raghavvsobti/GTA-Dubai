@@ -92,7 +92,8 @@ export const nearProgress = () => queue?.progress(NEAR) ?? { got: 0, of: 1 };
 /** True when the near set is here or was tried often enough. */
 export const nearReady = () => !!queue?.idle(NEAR);
 /** True when every texture of this tier and every ground picture of the loaded tiles is in its final size. For pictures and tests. */
-export const texturesReady = () => !!queue && queue.idle() && !queue.lost.size && !satWait;
+export const texturesReady = () => !!queue && queue.idle() && !queue.lost.size && !satWait && !coming.n;
+/** Files that other modules load themselves. */ export const coming = { n: 0 };
 
 const EMPTY = new Uint8Array(0); // The GPU holds the only copy. A lost context streams the files again.
 /** After a lost context nothing of the old textures is left on the card. */

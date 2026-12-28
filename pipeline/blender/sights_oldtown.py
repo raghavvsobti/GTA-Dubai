@@ -4,7 +4,7 @@
 
 Building outlines, courtyards and ground heights come from sights_oldtown.json, cut from the map data (OpenStreetMap, Overture).
 The map has no heights for the old quarters: one floor counts 4.3 m, two floors 8 m. Which wall has which window is our own design
-in the style of the quarter, no photo is traced. Facade kinds 40 to 49 are described in src/render/models/sights/oldtown.ts.
+in the style of the quarter, no photo is traced. The kinds are described in src/render/models/sights/oldtown.ts, the relief behind them comes from heritage_parts.py.
 Frames: x runs along `rot` of the row, y is to its left, z is up, 0 is the ground height `base` of the row.
 """
 import json, os, sys, time
@@ -12,8 +12,15 @@ sys.dont_write_bytecode = True; HERE = os.path.dirname(os.path.abspath(__file__)
 from landmarks_city import *; HERE = os.path.dirname(os.path.abspath(__file__))
 from mathutils.geometry import tessellate_polygon
 FT = json.load(open(os.path.join(HERE, 'sights_oldtown.json')))
-PL, STONE, LAT, DOOR, SHOP, CLOTH, TILE, STAR, WOOD, WIN = range(40, 50); JEWEL, FLACON, WARES, ROOM = 119, 120, 125, 126
-LAMP = st(0xffc070, .4, 0, 11); BLACKM = st(0x1c1a18, .5, .5); DARKW = st(0x3a2618, .75, 0, WOOD); POLE = st(0x75593f, .85)
+PL, STONE, LAT, DOOR, _, _, TILE, STAR, WOOD, WIN = range(40, 50); ROOM, HER, FACE, GRAIN = 126, 127, 128, 129
+# name: place in heritage.ktx2, width, height in metres. The order of CELLS in heritage_parts.py
+CELL = {n: (i, w, h) for i, (n, w, h) in enumerate((('coral', 2.56, 2.56), ('star', .84, .84), ('leaf', .72, .72), ('mash', .92, .92), ('boards', 1.52, 2.6), ('win', 1.12, 1.5), ('closed', 1.12, 1.5), ('tall', 1.9, 2.35), ('small', .72, .65), ('door', 1.7, 2.75), ('plank', 1.5, 2.5), ('shutter', 2.74, 3.05), ('lamp', .24, .38), ('spice', 2.6, 2.7), ('dates', 2.6, 2.7), ('lamps', 2.6, 2.7), ('brass', 2.6, 2.7), ('plates', 2.6, 2.7), ('cloth', 2.6, 2.7), ('gold', 1.5, 2.53), ('perfume', 1.5, 2.53)))}
+SIZE_OF = {i: (w, h) for i, w, h in CELL.values()}; PERIOD = {STONE: 2.56, WOOD: 1.52, WIN: 1.12, STAR: 1.05}
+def her(n, c=0xffffff, glow=0., mirror=False):
+    """One picture of heritage.ktx2. glow 0 to 1 is the light behind a window at night."""
+    return st(c, CELL[n][0] / 32, glow * .46 + (.5 if mirror else 0), HER)
+def goods(s): return s[5] == HER and round(s[3] * 32) >= CELL['spice'][0]
+LAMP = her('lamp'); BLACKM = st(0x1c1a18, .5, .5); DARKW = st(0x3a2618, .75, 0, WOOD); POLE = st(0x75593f, .85, 0, WOOD)
 def P2(p): return (float(p[0]), float(p[1]))
 
 
@@ -29,6 +36,8 @@ class Q:
             n.normalize()
             if abs(n.z) > .75: uv = [(p[0], p[1]) for p in P]
             else: t = Vector((-n.y, n.x)).normalized(); uv = [(p[0] * t.x + p[1] * t.y, p[2] - zg) for p in P]
+            k = PERIOD.get(style[5]) or (LAT == style[5] and (.92 if style[4] > .6 else .72 if style[4] > .2 else .84))
+            if k: o = math.floor(min(u for u, _ in uv) / k) * k; uv = [(u - o, v) for u, v in uv]  # small numbers keep their precision in the file
         V, F, U = s.d.setdefault(style, ([], [], [])); o = len(V); V.extend(tuple(map(float, p)) for p in P); F.append(tuple(range(o, o + len(P)))); U.append(uv)
     def flush(s, angle=30):
         for k, (V, F, U) in s.d.items(): s.m.add((V, F), k, solid=False, uv=U, angle=angle)
@@ -42,7 +51,7 @@ class Q:
     def beam(s, a, b, w, h, style, up=(0, 0, 1), ends=True):
         """Square bar from a to b, w wide and h high."""
         a, b = Vector(a), Vector(b); d = (b - a).normalized(); r = d.cross(Vector(up)); r = (r if r.length > 1e-3 else d.cross(Vector((1, 0, 0)))).normalized() * w / 2; u = r.cross(d).normalized() * h / 2; R = [[p - r - u, p + r - u, p + r + u, p - r + u] for p in (a, b)]; l = (b - a).length
-        for i in range(4): j = (i + 1) % 4; s.f([R[0][j], R[0][i], R[1][i], R[1][j]][::-1], style, uv=[(0, 0), (0, l), (.15, l), (.15, 0)] if style[5] == WOOD else None)
+        for i in range(4): j = (i + 1) % 4; s.f([R[0][j], R[0][i], R[1][i], R[1][j]][::-1], style, uv=[(.03, 0), (.03, l), (.17, l), (.17, 0)] if style[5] == WOOD else None)
         if ends: s.f(R[0], style); s.f(R[1][::-1], style)
     def poly(s, P, z, style, holes=(), up=True):
         rings = [[Vector((*p, 0)) for p in r] for r in (P, *holes)]; flat = [p for r in rings for p in r]
@@ -54,40 +63,57 @@ class W:
     """A wall from a to b seen from outside, which is to the right of a to b. pt(along, height, outwards)."""
     def __init__(s, a, b, zg): s.a, s.b = Vector(a), Vector(b); s.l = (s.b - s.a).length; s.t = (s.b - s.a) / max(s.l, 1e-6); s.n = Vector((s.t.y, -s.t.x)); s.zg = zg; s.ang = math.atan2(s.t.y, s.t.x)
     def pt(s, u, z, d=0.0): p = s.a + s.t * u + s.n * d; return (p.x, p.y, s.zg + z)
-    def quad(s, q, u0, u1, z0, z1, d, style): q.f([s.pt(u0, z0, d), s.pt(u1, z0, d), s.pt(u1, z1, d), s.pt(u0, z1, d)], style, s.zg)
+    def quad(s, q, u0, u1, z0, z1, d, style, top=None):
+        """top: height of the edge above, rain runs down from it."""
+        uv = None; k = style[5]; w, h = u1 - u0, z1 - z0; x, y = s.pt((u0 + u1) / 2, 0)[:2]; r = math.sin(x * 12.9898 + y * 78.233 + z0 * 3.1) * 43758.5453 % 1
+        if k == WIN and h > 3.2 or k == DOOR and h > 4.6: uv = [(0, 0), (w, 0), (w, h), (0, h)]  # tall front: rows of small panes
+        elif k == WIN: style = (*style[:3], *her('tall' if h > 1.9 else 'small' if w < .9 else 'win' if r < .72 else 'closed', glow=0 if r > .55 else round(.35 + r, 1))[3:])
+        elif k == DOOR: style = (*style[:3], *her('door' if w > 1.6 else 'plank')[3:])
+        if style[5] == HER: n = max(1, round(w / SIZE_OF[round(style[3] * 32)][0])); uv = [(.001, .001), (n - .001, .001), (n - .001, .999), (.001, .999)]
+        elif top is not None and k == PL: style = (*style[:5], FACE); uv = [(z0, min(9, top - z0))] * 2 + [(z1, min(9, top - z1))] * 2
+        q.f([s.pt(u0, z0, d), s.pt(u1, z0, d), s.pt(u1, z1, d), s.pt(u0, z1, d)], style, s.zg, uv)
 
 
 SHUT = []  # middles of the fronts that cover the shops of a wall
 def shut(w, u, r): return any(math.dist(w.pt(u, 0)[:2], c) < r for c in SHUT)
 def op(z0, z1, style, depth=.16, arch=0): return (z0, z1, style, depth, arch)
-def wall(q, w, z0, z1, cols, style, L, seg=6):
+def wall(q, w, z0, z1, cols, style, L, seg=0, sill=None):
     """cols: (from, to, [openings from bottom to top]). Near: real recesses. Mid: dark faces a little in front."""
-    if L: w.quad(q, 0, w.l, z0, z1, 0, style); [w.quad(q, a, b, o[0], o[1], .10, o[2]) for a, b, O in cols for o in O if o[2][5] != PL]; return
+    if L: w.quad(q, 0, w.l, z0, z1, 0, style, z1); [w.quad(q, a, b, o[0], o[1], .10, o[2]) for a, b, O in cols for o in O if o[2][5] != PL]; return
     u = 0.0
     for a, b, O in cols:
-        if a - u > .01: w.quad(q, u, a, z0, z1, 0, style)
+        if a - u > .01: w.quad(q, u, a, z0, z1, 0, style, z1)
         z = z0
-        for (o0, o1, s, d, arch) in O:
-            if o0 - z > .01: w.quad(q, a, b, z, o0, 0, style)
+        for i, (o0, o1, s, d, arch) in enumerate(O):
+            if o0 - z > .01: w.quad(q, a, b, z, o0, 0, style, o0)
+            T = O[i + 1][0] if i + 1 < len(O) else z1; plain = (*style[:5], FACE) if style[5] == PL else style; fuv = lambda P_: [(z_, min(9, T - z_)) for z_ in P_] if style[5] == PL else None
             w.quad(q, a, b, o0, o1, -d, s); P = w.pt; zg = w.zg
             if arch:
-                r = (b - a) / 2; c = (a + b) / 2; k = r * (1.0 if arch == 1 else 1.35 if arch == 2 else .55); k = min(k, (o1 - o0) * .8); sp = o1 - k
+                r = (b - a) / 2; c = (a + b) / 2; seg = (24 if r > .7 else 14 if r > .5 else 8) if o0 < 3.4 else 12 if r > .7 else 6; k = r * (1.0 if arch == 1 else 1.35 if arch == 2 else .55); k = min(k, (o1 - o0) * .8); sp = o1 - k
                 curve = [(c - r * cos(pi * i / seg), sp + k * (sin(pi * i / seg) if arch != 2 else 1 - abs(cos(pi * i / seg)) ** 1.6)) for i in range(seg + 1)]
-                for (x0, y0), (x1, y1) in zip(curve, curve[1:]):
-                    q.f([P(x0, y0), P(x1, y1), P(x1, o1 + .001), P(x0, o1 + .001)], style, zg)
-                    if d > .14: q.f([P(x0, y0), P(x0, y0, -d), P(x1, y1, -d), P(x1, y1)], style, zg)
+                q.f([P(a, o1 + .001), P(c, curve[seg // 2][1]), P(b, o1 + .001)], plain, zg, fuv([o1, o1, o1])) if o1 - curve[seg // 2][1] > .02 else None
+                for j, ((x0, y0), (x1, y1)) in enumerate(zip(curve, curve[1:])):
+                    q.f([P(x0, y0), P(x1, y1), P(a if j < seg // 2 else b, o1 + .001)], plain, zg, fuv([y0, y1, o1]))
+                for (x0, y0), (x1, y1), (x2, y2) in zip(curve[::2], curve[1::2], curve[2::2]) if d > .06 else (): q.f([P(x1, y1), P(x0, y0), P(x0, y0, -d), P(x2, y2, -d), P(x2, y2)], style, zg)  # the edge at the back needs half the points
             else: sp = o1; q.f([P(a, o1), P(a, o1, -d), P(b, o1, -d), P(b, o1)], style, zg)
             q.f([P(a, o0), P(a, o0, -d), P(a, sp, -d), P(a, sp)], style, zg); q.f([P(b, o0, -d), P(b, o0), P(b, sp), P(b, sp, -d)], style, zg)
-            if o0 > z0 + .4: q.f([P(a, o0, -d), P(a, o0), P(b, o0), P(b, o0, -d)], style, zg)
+            if s[5] == WIN and sill and o0 < 5.5:  # stone sill with a drip edge
+                A, B, e = a - .07, b + .07, .075; q.f([P(A, o0 - .055, e), P(B, o0 - .055, e), P(B, o0 + .01, e), P(A, o0 + .01, e)], sill, zg); q.f([P(A, o0 + .01, e), P(B, o0 + .01, e), P(B, o0 + .03, -d), P(A, o0 + .03, -d)], sill, zg); q.f([P(B, o0 - .055, e), P(A, o0 - .055, e), P(A, o0 - .055), P(B, o0 - .055)], sill, zg)
+                q.f([P(A, o0 - .055), P(A, o0 - .055, e), P(A, o0 + .01, e), P(A, o0 + .03)], sill, zg); q.f([P(B, o0 - .055, e), P(B, o0 - .055), P(B, o0 + .03), P(B, o0 + .01, e)], sill, zg)
+            elif o0 > z0 + .4 and o0 < 5.5: q.f([P(a, o0, -d), P(a, o0), P(b, o0), P(b, o0, -d)], style, zg)
             z = o1
-        if z1 - z > .01: w.quad(q, a, b, z, z1, 0, style)
+        if z1 - z > .01: w.quad(q, a, b, z, z1, 0, style, z1)
         u = b
-    if w.l - u > .01: w.quad(q, u, w.l, z0, z1, 0, style)
+    if w.l - u > .01: w.quad(q, u, w.l, z0, z1, 0, style, z1)
 
 
-def lantern(q, p, a=0.0, s=1.0):
-    x, y, z = p; q.box((x, y, z), (.24 * s, .24 * s, .38 * s), a, LAMP, bottom=True, top=False); V = [(x + rot((u, v), a)[0], y + rot((u, v), a)[1], z + .38 * s) for u, v in ((-.17 * s, -.17 * s), (.17 * s, -.17 * s), (.17 * s, .17 * s), (-.17 * s, .17 * s))]
-    for i in range(4): q.f([V[i], V[(i + 1) % 4], (x, y, z + .62 * s)], BLACKM)
+def lantern(q, p, a=0.0, s=1.0, arm=0.0, drop=2.05):
+    """Hanging lantern with four glass sides. arm: length of the bracket to the wall behind it, drop: height above the ground. Its place goes into the file, the shader lights the walls from there."""
+    x, y, z = p; T = lambda u, v, h: (x + rot((u * s, v * s), a)[0], y + rot((u * s, v * s), a)[1], z + h * s); k = .12; C = [(-k, -k), (k, -k), (k, k), (-k, k)]
+    for i in range(4): c, d = C[i], C[(i + 1) % 4]; q.f([T(*c, 0), T(*d, 0), T(*d, .38), T(*c, .38)], LAMP, uv=[(.001, .001), (.999, .001), (.999, .999), (.001, .999)]); q.f([T(c[0] * 1.42, c[1] * 1.42, .38), T(d[0] * 1.42, d[1] * 1.42, .38), T(d[0] * .3, d[1] * .3, .56), T(c[0] * .3, c[1] * .3, .56)], BLACKM)
+    q.f([T(*c, 0) for c in C[::-1]], BLACKM); q.f([T(c[0] * .3, c[1] * .3, .56) for c in C], BLACKM)
+    if arm: q.beam(T(0, 0, .60), T(0, arm / s, .60), .03, .03, BLACKM, ends=False); q.beam(T(0, arm * .35 / s, .60), T(0, arm / s, .32), .025, .025, BLACKM, ends=False)
+    q.m.lamps.append((x, y, z + .19 * s, z - drop))
 
 
 def spout(q, w, u, z, l=.62): q.beam(w.pt(u, z, -.05), w.pt(u, z - .10, l), .15, .13, POLE)
@@ -106,7 +132,7 @@ def barjeel(q, c, a, z0, s, H, S, L, n=3, zg=0.0, poles=True):
         for j in range(n + 1): u = j * (gap + pw); w.quad(q, u, u + pw, zm - z0, zt - z0, 0, wallc)
         for u0, u1 in cols:  # slots: sides, arched head, low screen
             P = w.pt; d = .32; h0, h1 = zm - z0, zt - z0; r = (u1 - u0) / 2; m = (u0 + u1) / 2; q.f([P(u0, h0), P(u0, h0, -d), P(u0, h1, -d), P(u0, h1)], wallc, zg); q.f([P(u1, h0, -d), P(u1, h0), P(u1, h1), P(u1, h1, -d)], wallc, zg)
-            cv = [(m - r, h1 - r * 1.5), (m - r * .62, h1 - r * .55), (m, h1 - r * .12), (m + r * .62, h1 - r * .55), (m + r, h1 - r * 1.5)]
+            cv = [(m - r * cos(pi * t / 10), h1 - r * 1.5 + r * 1.38 * (1 - abs(cos(pi * t / 10)) ** 1.7)) for t in range(11)]
             for (x0, y0), (x1, y1) in zip(cv, cv[1:]): q.f([P(x0, y0, -.03), P(x1, y1, -.03), P(x1, h1, -.03), P(x0, h1, -.03)], trim, zg)
             w.quad(q, u0, u1, h0, h0 + .42, -.10, (*trim[:5], LAT))
         w.quad(q, 0, s, zt - z0, H, 0, wallc)
@@ -142,7 +168,7 @@ def rect(P):
         t = math.atan2(b[1] - a[1], b[0] - a[0]); K = [rot(p, -t) for p in P]; x0, x1, y0, y1 = min(p[0] for p in K), max(p[0] for p in K), min(p[1] for p in K), max(p[1] for p in K); s = (x1 - x0) * (y1 - y0)
         if best is None or s < best[0]: best = (s, t, x0, x1, y0, y1)
     s, t, x0, x1, y0, y1 = best; k = (1 - math.sqrt(min(1, abs(area(P)) / max(s, 1e-6)))) / 2; dx, dy = (x1 - x0) * k, (y1 - y0) * k; return [rot(p, t) for p in ((x0 + dx, y0 + dy), (x1 - dx, y0 + dy), (x1 - dx, y1 - dy), (x0 + dx, y1 - dy))]
-def palette(wallh, trimh=None, woodh=0x5a3a24, rough=.92): t = trimh or wallh; return dict(wall=st(wallh, rough, 0, PL), trim=st(t, rough, 0, PL), lat=st(t, .8, 0, LAT), roof=st(mulh(wallh, .93), .95), wood=st(woodh, .7, 0, WOOD), win=st(woodh, .6, 0, WIN), door=st(mulh(woodh, .85), .6, 0, DOOR), wlat=st(woodh, .7, 0, LAT))
+def palette(wallh, trimh=None, woodh=0x5a3a24, rough=.92): t = trimh or wallh; return dict(wall=st(wallh, rough, 0, PL), trim=st(t, rough, 0, PL), lat=st(t, .8, 0, LAT), roof=st(mulh(wallh, .93), .95), wood=st(woodh, .7, 0, WOOD), win=st(woodh, .6, 0, WIN), door=st(mulh(woodh, .85), .6, 0, DOOR), wlat=st(woodh, .7, 1, LAT))
 def mulh(h, k): return sum(min(255, int((h >> s & 255) * k)) << s for s in (16, 8, 0))
 
 
@@ -171,22 +197,22 @@ def facade(q, w, h, two, S, L, R, tpl, door, shops=None, dens=1.0, para=0):
                 O = O + ([op(f + .55, f + 2.15, win, .17), op(f + 2.4, f + 3.1, lat, .10, 1)] if e < .7 else [op(f + .55, f + 2.9, win, .18, 1)]); e = min(e, .62 if e < .7 else .95)
         if para == 1 and L == 0: O = O + [op(h + .22, h + .72, lat, .07)]; e = max(e, bw * .36) if not O[:-1] else e
         if O: cols.append((c - e, c + e, O))
-    if tpl == 3: cols = [(a, b, O[1:] if O[0][2][5] in TRADE and shut(w, (a + b) / 2, 4.3) else O) for a, b, O in cols]; cols = [c for c in cols if c[2]]
-    wall(q, w, -1, top, cols, pl, L)
+    if tpl == 3: cols = [(a, b, O[1:] if goods(O[0][2]) and shut(w, (a + b) / 2, 4.3) else O) for a, b, O in cols]; cols = [c for c in cols if c[2]]
+    wall(q, w, -1, top, cols, pl, L, sill=S['trim'])
     if L: return
     if door:  # frame, step, lamps
         c = m + (dj + .5) * bw; T = S['trim']
         for u in (c - 1.02, c + 1.02): p = w.pt(u, -1, .06); q.box((p[0], p[1], p[2]), (.30, .22, 4.05), w.ang, T, w.zg)
-        p = w.pt(c, 3.0, .08); q.box((p[0], p[1], p[2]), (2.5, .30, .34), w.ang, T, w.zg, True); [lantern(q, w.pt(u, 2.05, .27), w.ang) for u in (c - 1.05, c + 1.05)]
+        p = w.pt(c, 3.0, .08); q.box((p[0], p[1], p[2]), (2.5, .30, .34), w.ang, T, w.zg, True); [lantern(q, w.pt(u, 2.05, .30), w.ang, 1, .28) for u in (c - 1.32, c + 1.32)]
     if tpl == 3:
         for a, b, O in cols:
-            if O[0][2][5] in TRADE and R.random() < .75: awning(q, w, a - .15, b + .15, 3.35, 1.15, R.choice(S['awn']))
+            if goods(O[0][2]) and R.random() < .75: awning(q, w, a - .15, b + .15, 3.35, 1.15, R.choice(S['awn']))
     for j in range(max(1, round(w.l / 5.5))):
         u = (j + .5) * w.l / max(1, round(w.l / 5.5)); 
         if w.l > 4: spout(q, w, u, h - .22)
     if two and S.get('bal') and w.l > 9 and R.random() < S['bal'] and not shut(w, c := m + (R.randrange(n) + .5) * bw, 5.6):  # wooden bay window on brackets
         f = h - 3.75; P = w.pt; a, b = c - 1.35, c + 1.35; d = .95; wl = S['wlat']; wd = S['wood']
-        for F in ([P(a, f, d), P(b, f, d), P(b, f + 1.1, d), P(a, f + 1.1, d)], [P(b, f, d), P(b, f, 0), P(b, f + 1.1, 0), P(b, f + 1.1, d)], [P(a, f, 0), P(a, f, d), P(a, f + 1.1, d), P(a, f + 1.1, 0)]): q.f(F, wl, w.zg)
+        for F in ([P(a, f, d), P(b, f, d), P(b, f + 1.1, d), P(a, f + 1.1, d)], [P(b, f, d), P(b, f, 0), P(b, f + 1.1, 0), P(b, f + 1.1, d)], [P(a, f, 0), P(a, f, d), P(a, f + 1.1, d), P(a, f + 1.1, 0)]): q.f(F, wl, w.zg); q.f(F[::-1], wd, w.zg)
         for g in ((a, d), (b, d), (c, d)): q.beam(P(g[0], f, d), P(g[0], f + 2.7, d), .11, .11, wd)
         q.f([P(a - .2, f + 2.65, d + .25), P(b + .2, f + 2.65, d + .25), P(b + .2, f + 3.05, 0), P(a - .2, f + 3.05, 0)], wd, w.zg); q.f([P(b + .2, f + 2.62, d + .25), P(a - .2, f + 2.62, d + .25), P(a - .2, f + 3.0, 0), P(b + .2, f + 3.0, 0)], wd, w.zg); q.f([P(b, f, d), P(a, f, d), P(a, f, 0), P(b, f, 0)], wd, w.zg)
         for g in (a + .1, c, b - .1): q.beam(P(g, f - .75, .02), P(g, f - .05, d - .05), .10, .12, wd)
@@ -194,6 +220,8 @@ def facade(q, w, h, two, S, L, R, tpl, door, shops=None, dens=1.0, para=0):
 
 def house(q, P, holes, zg, h, S, L, R, tpl=0, others=(), door=True, shops=None, dens=1.0, para=0, front=None, two=None):
     """One building on its outline. others: outlines next door, shared walls stay plain. front: points the shops look at."""
+    v, g, e = R.uniform(.90, 1.07), R.uniform(-.035, .035), R.random(); hue = lambda c, k: tuple(min(1, x * v * t) for x, t in zip(c[:3], (1 + k, 1, 1 - k)))  # every house has a tint and an age of its own
+    S = dict(S, wall=(*hue(S['wall'], g), .06 + .40 * R.random() ** 1.5, e * .45, PL), trim=(*hue(S['trim'], g * .5), .05, e * .45, PL), roof=(*hue(S['roof'], g), .2, e * .45, PL), lat=(*hue(S['lat'], g * .5), .8, .3 if e > .5 else 0, LAT))
     P = [P2(p) for p in P]; P = P if area(P) > 0 else P[::-1]; n = len(P); two = h > 6.4 if two is None else two; E = []; top = h + .95
     if L == 2:
         if len(P) > 5: P = rect(P)
@@ -349,7 +377,7 @@ def dhow(q, c, a, l, S, L, R, z=0.0, cargo=True, stand=False):
 
 def pavilion(q, c, a, zd, lx, ly, L, hall=2.7):
     """Abra station: timber deck on piles, hipped wooden roof on posts, rails and lamps. zd: deck above the water."""
-    T = lambda x, y, z=0.0: (c[0] + rot((x, y), a)[0], c[1] + rot((x, y), a)[1], zd + z); timber = st(0x6e4a30, .8, 0, WOOD); post = st(0x54331f, .7); deck = st(0x8d7355, .85, 0, WOOD); roof = st(0x7a5238, .8, 0, WOOD)
+    T = lambda x, y, z=0.0: (c[0] + rot((x, y), a)[0], c[1] + rot((x, y), a)[1], zd + z); timber = st(0x6e4a30, .8, 0, WOOD); post = st(0x54331f, .7, 0, WOOD); deck = st(0x8d7355, .85, 0, WOOD); roof = st(0x7a5238, .8, 0, WOOD)
     q.box(T(0, 0, -.35), (lx, ly, .35), a, deck, bottom=True)
     if L < 2:
         for x in np.arange(-lx / 2 + .4, lx / 2, 4.2):
@@ -358,14 +386,14 @@ def pavilion(q, c, a, zd, lx, ly, L, hall=2.7):
     for i in range(4):
         j = (i + 1) % 4; q.f([T(*A[i], z0), T(*A[j], z0), T(*B[j], z1), T(*B[i], z1)], roof, zd); q.f([T(*A[j], z0 - .02), T(*A[i], z0 - .02), T(*B[i], z1 - .05), T(*B[j], z1 - .05)], timber, zd)
         if L < 2: q.f([T(*A[i], z0 - .28), T(*A[j], z0 - .28), T(*A[j], z0), T(*A[i], z0)], timber, zd)
-        C = [(x * 1.12, y * 1.35) for x, y in B]; q.f([T(*B[i], z1 + (.0)), T(*B[j], z1), T(*B[j], z1 + .45), T(*B[i], z1 + .45)], st(0xe8b060, .5, 0, LAT) if L == 0 else timber, zd); q.f([T(*C[i], z1 + .42), T(*C[j], z1 + .42), T(hx * .62 * (1 if j in (1, 2) else -1), 0, z2), T(hx * .62 * (1 if i in (1, 2) else -1), 0, z2)], roof, zd)
+        C = [(x * 1.12, y * 1.35) for x, y in B]; q.f([T(*B[i], z1 + (.0)), T(*B[j], z1), T(*B[j], z1 + .45), T(*B[i], z1 + .45)], st(0x8a5a30, .5, 1, LAT) if L == 0 else timber, zd); q.f([T(*C[i], z1 + .42), T(*C[j], z1 + .42), T(hx * .62 * (1 if j in (1, 2) else -1), 0, z2), T(hx * .62 * (1 if i in (1, 2) else -1), 0, z2)], roof, zd)
     if L < 2:
         nx = max(2, round(2 * hx / 3.4))
         for g in range(nx + 1):
             for y in (-hy, hy):
                 x = -hx + 2 * hx * g / nx; q.box(T(x, y), (.22, .22, z0 + .1), a, post)
                 if L == 0:
-                    if g < nx and y > 0: lantern(q, T(x + hx / nx, y, z0 - .75), a)
+                    if g < nx and y > 0: lantern(q, T(x + hx / nx, y, z0 - .75), a, 1, 0, z0 - .75)
                     for s in (-1, 1): q.beam(T(x, y, z0 - .75), T(x + s * .7, y, z0 - .05), .09, .11, post, ends=False)
     if L == 0:
         for y, x0, x1 in ((-ly / 2 + .15, -lx / 2, -1.6), (-ly / 2 + .15, 1.6, lx / 2)):  # rail on the land side
@@ -402,7 +430,7 @@ def arcade(q, path, half, eave, S, L, zg=lambda p: 0.0, step=4.4, lamps=True, bl
             q.beam(X(k, -u, e1 + .08), X(k, u, e1 + .08), .12, .18, beam, ends=False)
             for (y0, z0), (y1, z1) in zip(arch, arch[1:]): q.beam(X(k, y0, z0 - .06), X(k, y1, z1 - .06), .13, .15, beam, ends=False)
             for y0, (y1, z1) in ((-.12, arch[1]), (0, arch[2]), (.12, arch[3])): q.beam(X(k, y0, e1 + .1), X(k, y1, z1 - .08), .08, .10, beam, ends=False)
-            if lamps and g % 2 == 0: q.beam(X(k, 0, e1), X(k, 0, e1 - .5), .04, .04, BLACKM, ends=False); lantern(q, X(k, 0, e1 - 1.25), 0, 1.35)
+            if lamps and g % 2 == 0: q.beam(X(k, 0, e1), X(k, 0, e1 - .5), .04, .04, BLACKM, ends=False); lantern(q, X(k, 0, e1 - 1.25), 0, 1.35, 0, e1 - 1.25)
     return K
 
 
@@ -422,7 +450,7 @@ def shades(q, F, keys, base, R, most, lo=2.4, hi=5.2, cols=(0xe9e0cc, 0xdccfb2, 
                 if not (inside(w.pt(u - 1.6, 0, hit[0] + .5)[:2], out[hit[1]]) and inside(w.pt(u + 1.6, 0, hit[0] + .5)[:2], out[hit[1]])): continue
                 done.append(o[:2]); d = hit[0]; z = 3.55 + R.random() * .5; s = st(R.choice(cols), .9); g = 4; dip = lambda t: z - .55 * 4 * t * (1 - t)
                 for k in range(g): t0, t1 = k / g, (k + 1) / g; T = [w.pt(u - 1.7, dip(t0), d * t0), w.pt(u + 1.7, dip(t0), d * t0), w.pt(u + 1.7, dip(t1), d * t1), w.pt(u - 1.7, dip(t1), d * t1)]; q.f(T, s); q.f([(x, y, c - .02) for x, y, c in T[::-1]], s)
-                if lamps: lantern(q, w.pt(u + 2.3, 2.6, .25), w.ang)
+                if lamps: lantern(q, w.pt(u + 2.3, 2.6, .30), w.ang, 1, .28, 2.6)
     return done
 
 
@@ -499,7 +527,7 @@ def fort(m, L, F):
             if L == 0: merlons(q, a, c, g + h, 1.25, .85, .95, .5, sto, g, 1); [spout(q, w, u, h - 1.1, 1.1) for u in np.arange(3, w.l - 2, 4.6)]; [w.quad(q, u - .11, u + .11, 3.7, 4.5, .015, st(0x1d1712, .95)) for u in np.arange(2.2, w.l - 1.5, 3.4) if not cols or abs(u - w.l / 2) > 2.4]
             if i == 0 and L == 0:  # gate: timber frame, lintel, sign
                 wd = S['wood']; [q.box(w.pt(w.l / 2 + s * 1.75, -.4, .12), (.5, .34, 4.6), w.ang, wd, g) for s in (-1, 1)]; q.box(w.pt(w.l / 2, 3.55, .14), (4.4, .42, .55), w.ang, wd, g, True); q.box(w.pt(w.l / 2, 4.35, .10), (6.2, .14, .82), w.ang, st(0x33231a, .7, 0, WOOD), g, True)
-                text(q, 'AL FAHIDI FORT', w.pt(w.l / 2, 4.55, .18), w.ang, .48, st(0xf1dfb8, .5, 0, 11)); [lantern(q, w.pt(w.l / 2 + s * 2.4, 2.4, .30), w.ang, 1.5) for s in (-1, 1)]
+                text(q, 'AL FAHIDI FORT', w.pt(w.l / 2, 4.55, .18), w.ang, .48, st(0xf1dfb8, .5, 0, 11)); [lantern(q, w.pt(w.l / 2 + s * 2.4, 2.4, .30), w.ang, 1.5, .25, 2.4) for s in (-1, 1)]
         C = H if area(H) < 0 else H[::-1]
         for a, c in zip(C, C[1:] + C[:1]): w = W(a, c, g); k = max(1, int(w.l // 3.4)); bw = w.l / k; wall(q, w, -1, h - .9, [((j + .5) * bw - 1.05, (j + .5) * bw + 1.05, [op(0, 3.2, st(0x3b3026, .9, 0, PL), .9, 1)]) for j in range(k)], pla, L)
         if L == 0:  # palm frond hut in the courtyard
@@ -533,7 +561,7 @@ def fort(m, L, F):
             for u0, u1 in (((0, w.l / 2 - 5), (w.l / 2 + 5, w.l)) if gate_ else ((0, w.l),)):
                 if u1 - u0 > .5: e = w.pt((u0 + u1) / 2, 0, -.25); q.box(e, (u1 - u0, .42, .75), w.ang, sto, z); q.box((e[0], e[1], z + .75), (u1 - u0 + .1, .56, .12), w.ang, cap, z)
                 if L == 0:
-                    for u in np.arange(u0 + .3, u1, 4.2): e = w.pt(u, 0, -.25); q.box(e, (.6, .6, 1.25), w.ang, pla, z); (lantern(q, (e[0], e[1], z + 1.25), w.ang, 1.4) if int(u / 4.2) % 2 == 0 else None)
+                    for u in np.arange(u0 + .3, u1, 4.2): e = w.pt(u, 0, -.25); q.box(e, (.6, .6, 1.25), w.ang, pla, z); (lantern(q, (e[0], e[1], z + 1.25), w.ang, 1.4, 0, 1.25) if int(u / 4.2) % 2 == 0 else None)
     c = F((-279.5, 1999.5)); a = DEG(200) - F.a; q.box((*c, z), (17, 4.4, .55), a, pla, z)
     if L == 0: [q.box((c[0] + rot((u, s * 1.5), a)[0], c[1] + rot((u, s * 1.5), a)[1], z + .5), (.3, .5, 1.5), a, POLE) for u in (-6, -2, 2, 6) for s in (-1, 1)]
     dhow(q, c, a, 23, (st(0x7d6044, .8, 0, WOOD), st(0x5a4330, .8), (st(0x86684a, .8), st(0x66503a, .8)), st(0x9a7f5c, .85, 0, WOOD)), L, R, z + 1.75, False, True)
@@ -631,8 +659,7 @@ def dhow_wharf(m, L, F):
 
 
 # ---------------------------------------------------------------- souks
-GOODS = dict(gold=[st(0xffc24a, .2, 1, JEWEL), st(0xffd06a, .2, 1, JEWEL), st(0xf2b440, .2, 1, JEWEL)], perfume=[st(0xe8c890, .15, 0, FLACON), st(0xd8c0dc, .15, 0, FLACON), st(0xc0dcdc, .15, 0, FLACON), st(0xe8c0a8, .15, 0, FLACON)], spice=[st(0xd87a28, .6, 0, SHOP), st(0xb8482a, .6, 0, SHOP), st(0xc8a83c, .6, 0, SHOP), st(0x7f8f3c, .6, 0, SHOP)], cloth=[st(0xffffff, .7, 0, CLOTH), st(0xfff0dc, .7, 0, CLOTH)], tourist=[st(0xffffff, .7, 0, CLOTH), st(0xd8b88c, .1, 0, WARES), st(0xb98a6a, .2, 0, WARES), st(0xc8a878, .3, 0, WARES), st(0xe0cfa8, .4, 0, WARES), st(0xe8c890, .15, 0, FLACON)])
-TRADE = (SHOP, CLOTH, JEWEL, FLACON, WARES)
+GOODS = dict(gold=[her('gold'), her('gold', mirror=True)], perfume=[her('perfume'), her('perfume', mirror=True)], spice=[her('spice'), her('dates'), her('spice', mirror=True)], tourist=[her('cloth'), her('cloth', mirror=True), her('plates'), her('lamps'), her('brass'), her('dates'), her('spice')])
 def fronts(q, key, F, L, goods, frame, signs, names, awn=(), most=999, top=4.2, sel=lambda r: True):
     """Shop fronts, 28 cm deep, on the walls of map buildings along a lane. names: (English, Arabic), all of them invented."""
     ink, trim, pane, bag = st(0xffe2a0, .4, 0, 11), st(0xb08a3c, .35, .8), st(0xffffff, .1, 0, ROOM), list(names)
@@ -673,7 +700,7 @@ def portal(q, c, a, width, L, zg, line1, ar, wood=0x5b3a24, clearh=4.6):
         if L: q.box((*p, zg - .6), (1.1, 1.1, h + 2.6), a, S); continue
         for ox in (-.45, .45):
             for oy in (-.45, .45): e = (p[0] + rot((ox, oy), a)[0], p[1] + rot((ox, oy), a)[1]); q.box((*e, zg - .6), (.2, .2, h + 2.4), a, S)
-        q.box((*p, zg - .6), (1.16, 1.16, 1.5), a, D); q.box((*p, zg + h + 1.75), (1.3, 1.3, .16), a, D, bottom=True); q.box((*p, zg + h + 1.9), (.7, .7, .35), a, S); lantern(q, (*p, zg + h + 2.25), a, 1.5)
+        q.box((*p, zg - .6), (1.16, 1.16, 1.5), a, D); q.box((*p, zg + h + 1.75), (1.3, 1.3, .16), a, D, bottom=True); q.box((*p, zg + h + 1.9), (.7, .7, .35), a, S); lantern(q, (*p, zg + h + 2.25), a, 1.5, 0, h + 2.25)
         for f in range(4): t = a + f * pi / 2; w = W((p[0] + rot((-.45, -.45), t)[0], p[1] + rot((-.45, -.45), t)[1]), (p[0] + rot((.45, -.45), t)[0], p[1] + rot((.45, -.45), t)[1]), zg); spindles(q, w, .1, .8, 1.1, 2.5, 0, S, .18); spindles(q, w, .1, .8, 2.7, 4.2, 0, S, .18)
     T = lambda x, y, z: (c[0] + rot((x, y), a)[0], c[1] + rot((x, y), a)[1], zg + z); q.box(T(0, 0, h), (width + .4, .70, 1.45), a, B, zg, bottom=True); q.box(T(0, 0, h + 1.45), (width + .8, 1.0, .16), a, D, bottom=True); q.box(T(0, 0, h - .12), (width + .2, .85, .12), a, D, bottom=True)
     g = [(-width * .32, h + 1.6), (width * .32, h + 1.6), (width * .16, h + 2.5), (0, h + 3.1), (-width * .16, h + 2.5)]; q.f([T(x, -.18, z) for x, z in g], B, zg); q.f([T(x, .18, z) for x, z in g[::-1]], B, zg); [q.f([T(g[i][0], -.18, g[i][1]), T(g[i][0], .18, g[i][1]), T(g[j][0], .18, g[j][1]), T(g[j][0], -.18, g[j][1])][::-1], D) for i, j in ((1, 2), (2, 3), (3, 4), (4, 0))]
@@ -691,12 +718,12 @@ NAMES = dict(gold=[('RIMAL GOLD', 'رمال للذهب'), ('NAJMAT GOLD', 'نج�
 def bench(q, p, a, z): w = st(0x6e4a30, .7, 0, WOOD); k = st(0x2a2624, .5, .6); T = lambda x, y: (p[0] + rot((x, y), a)[0], p[1] + rot((x, y), a)[1]); [q.box((*T(0, y), z + .42), (2.0, .13, .05), a, w, bottom=True) for y in (-.2, -.05, .1)]; [q.box((*T(0, .26), z + h), (2.0, .04, .12), a, w, bottom=True) for h in (.6, .8)]; [(q.box((*T(x, -.02), z - .1), (.07, .46, .52), a, k), q.box((*T(x, .29), z - .1), (.07, .05, 1.05), a, k)) for x in (-.8, .8)]
 def planter(q, p, a, z, R):
     q.box((*p, z - .1), (1.5, .62, .66), a, st(0x5b3a24, .75, 0, WOOD)); q.box((*p, z + .5), (1.58, .7, .07), a, st(0x3a2417, .7), bottom=True); T = lambda x, y: (p[0] + rot((x, y), a)[0], p[1] + rot((x, y), a)[1])
-    q.box((*p, z + .54), (1.40, .52, .05), a, st(0x3b2a1c, 1), z)  # soil; the plants of the game grow in it, streetLayout.ts TUB
+    q.box((*p, z + .54), (1.40, .52, .05), a, st(0x3b2a1c, 1, 0, GRAIN), z)  # soil; the plants of the game grow in it, streetLayout.ts TUB
 def gold_souk(m, L, F):
     """Roofed lane between lit jewellery windows; the timber gate stands at the west end."""
-    q = Q(m); P, H, zg = lane('gold_souk', F); S = (st(0x5a3320, .7), st(0x6b3e26, .7, 0, WOOD), st(0x8a5a3a, .8, 0, WOOD), st(0xd8cdb2, .5, 0, PL), st(0x4a2c1c, .7, 0, LAT)); P1, H1 = P[3:-1], [min(3.75, h - .22) for h in H[3:-1]]
+    q = Q(m); P, H, zg = lane('gold_souk', F); S = (st(0x5a3320, .7, 0, WOOD), st(0x6b3e26, .7, 0, WOOD), st(0x8a5a3a, .8, 0, WOOD), st(0xd8cdb2, .5, 0, PL), st(0x4a2c1c, .7, 1, LAT)); P1, H1 = P[3:-1], [min(3.75, h - .22) for h in H[3:-1]]
     arcade(q, P1, H1, 5.0, S, L, zg, 5.2); t = P[2][0] - P[1][0], P[2][1] - P[1][1]; a = math.atan2(t[1], t[0]) - pi / 2; portal(q, P[2], a, 5.9, L, zg(P[2]), 'DUBAI CITY OF GOLD', 'gold')
-    fronts(q, 'gold_souk', F, L, GOODS['gold'], st(0x3a2417, .5), (st(0x2a1a12, .5), st(0x5b1f1a, .5), st(0x1d2c26, .5), st(0x4a3218, .4, .3), st(0x1c2440, .5)), NAMES['gold'], sel=lambda r: not (r['i'] == 18376 and r['d'] > 8))
+    fronts(q, 'gold_souk', F, L, GOODS['gold'], st(0x3a2417, .5, 0, WOOD), tuple(st(c, .5, 0, WOOD) for c in (0x2a1a12, 0x5b1f1a, 0x1d2c26, 0x4a3218, 0x1c2440)), NAMES['gold'], sel=lambda r: not (r['i'] == 18376 and r['d'] > 8))
     if L == 0:  # benches and flower boxes in the middle of the lane, clear ways on both sides
         import random; R = random.Random(32)
         for n, i in enumerate(range(4, len(P) - 3, 3)): d = Vector(P[i + 1]) - Vector(P[i]); a = math.atan2(d.y, d.x); z = zg(P[i]); bench(q, P[i], a + (pi if n % 4 == 0 else 0), z) if n % 2 == 0 else planter(q, P[i], a, z, R)
@@ -705,7 +732,7 @@ def gold_souk(m, L, F):
 
 def perfume_souk(m, L, F):
     """Perfume shops on both sides of Sikkat Al Khail Road: fronts and signs on the walls of the map buildings, nothing on the pavement."""
-    q = Q(m); fronts(q, 'perfume_souk', F, L, GOODS['perfume'], st(0x2f2622, .4), (st(0x3b1d33, .4), st(0x1e2a3c, .4), st(0x5a3a1c, .4), st(0x274038, .4), st(0x6e1f2a, .4)), NAMES['perfume'], (0x7a2c34, 0x2f5148, 0xc9b48e, 0x334a6b)); q.flush()
+    q = Q(m); fronts(q, 'perfume_souk', F, L, GOODS['perfume'], st(0x2f2622, .4, 0, WOOD), tuple(st(c, .4, 0, WOOD) for c in (0x3b1d33, 0x1e2a3c, 0x5a3a1c, 0x274038, 0x6e1f2a)), NAMES['perfume'], (0x7a2c34, 0x2f5148, 0xc9b48e, 0x334a6b)); q.flush()
 
 
 def old_house(b, A, r, shops, pals=(0, 0, 1, 3), front=None, two=.6, lod=None):
@@ -717,7 +744,7 @@ def sacks(q, key, F, R, most):
         w = W(F(r['a']), F(r['b']), r['z'] - F.base)
         if r['d'] < 1.7 or w.l < 3 or k > most: continue
         for j in range(min(5, int(w.l / .72))):
-            p = w.pt(.6 + j * .68, 0, .42); c = R.choice(cols); q.m.add(lathe([(.27, p[2]), (.31, p[2] + .35), (.33, p[2] + .62), (.27, p[2] + .62)], 8, p[:2], False, False), st(0xb79a6a, .95), angle=50, solid=False); q.m.add(lathe([(.27, p[2] + .60), (.02, p[2] + .82)], 8, p[:2], False, False), st(c, .95), angle=50, solid=False); k += 1
+            p = w.pt(.6 + j * .68, 0, .42); c = R.choice(cols); q.m.add(lathe([(.27, p[2]), (.31, p[2] + .35), (.33, p[2] + .62), (.27, p[2] + .62)], 9, p[:2], False, False), st(0xb79a6a, .95, 0, GRAIN), angle=50, solid=False); q.m.add(lathe([(.30, p[2] + .60), (.17, p[2] + .74), (.02, p[2] + .82)], 9, p[:2], False, False), st(c, .95, 0, GRAIN), angle=50, solid=False); k += 1
 
 
 def spice_souk(m, L, F):
@@ -725,7 +752,7 @@ def spice_souk(m, L, F):
     import random
     q = Q(m); R = random.Random(33); P, H, zg = lane('spice_souk', F); fr = [p[:2] for p in FT['souk']['spice_souk']['mid']]
     quarter('spice_souk', L, q, F, FAH, lambda b, A, r: old_house(b, A, r, GOODS['spice'], front=fr, two=.45) if b['i'] != 18618 else None, R)
-    S = (st(0x6a4529, .8), st(0x7a5232, .8, 0, WOOD), st(0x9a7a50, .85, 0, WOOD), st(0xe2d6b8, .6, 0, PL), st(0x5a3a22, .7, 0, LAT)); arcade(q, P[2:-1], [max(1.3, h - .12) for h in H[2:-1]], 3.75, S, L, zg, 4.6)
+    S = (st(0x6a4529, .8, 0, WOOD), st(0x7a5232, .8, 0, WOOD), st(0x9a7a50, .85, 0, WOOD), st(0xe2d6b8, .6, 0, PL), st(0x5a3a22, .7, 1, LAT)); arcade(q, P[2:-1], [max(1.3, h - .12) for h in H[2:-1]], 3.75, S, L, zg, 4.6)
     if L == 0: sacks(q, 'spice_souk', F, R, 90); shades(q, F, ('spice_souk',), F.base + .1, R, 8, 2.2, 6)
     t = P[1][0] - P[0][0], P[1][1] - P[0][1]; portal(q, P[1], math.atan2(t[1], t[0]) - pi / 2, 3.0, L, zg(P[1]), 'SPICE SOUK', None, 0x6a4529, 4.2); q.flush()
 
@@ -735,7 +762,7 @@ def textile_souk(m, L, F):
     import random
     q = Q(m); R = random.Random(35); P, H, zg = lane('textile_souk', F); fr = [p[:2] for p in FT['souk']['textile_souk']['mid']]
     quarter('textile_souk', L, q, F, FAH, lambda b, A, r: old_house(b, A, r, GOODS['tourist'], front=fr, two=.85), R)
-    S = (st(0x55331f, .75), st(0x6b4327, .8, 0, WOOD), st(0x8c623c, .85, 0, WOOD), st(0xe6d8b6, .6, 0, PL), st(0x4a2c1c, .7, 0, LAT)); e = sum(p[0] < -457 for p in FT['souk']['textile_souk']['mid']); arcade(q, P[1:e], [max(1.5, h - .12) for h in H[1:e]], 4.6, S, L, zg, 5.6)
+    S = (st(0x55331f, .75, 0, WOOD), st(0x6b4327, .8, 0, WOOD), st(0x8c623c, .85, 0, WOOD), st(0xe6d8b6, .6, 0, PL), st(0x4a2c1c, .7, 1, LAT)); e = sum(p[0] < -457 for p in FT['souk']['textile_souk']['mid']); arcade(q, P[1:e], [max(1.5, h - .12) for h in H[1:e]], 4.6, S, L, zg, 5.6)
     t = P[1][0] - P[0][0], P[1][1] - P[0][1]; portal(q, P[0], math.atan2(t[1], t[0]) - pi / 2, 4.6, L, zg(P[0]), 'OLD SOUK', 'souk', 0x6b4327, 4.4)
     if L == 0: shades(q, F, ('textile_souk',), F.base + .1, R, 6, 2.2, 6)
     q.flush()
@@ -749,21 +776,20 @@ WAY = [(337.0, 2174.2, 5.4), (349.0, 2170.2, 5.5), (361.0, 2170.2, 5.4), (373.0,
 def seef(b, A, r): d = old_house(b, A, r, GOODS['tourist'], (0, 1, 2, 3), None, .75); d.update(tower=1 if A > 150 and r.random() < .8 else 0, dens=1.3); d['tower'] += A > 700; d['lod'] = [0, 1, 2] if A > 95 else [1, 1, 2]; return d
 def closed_museum(q, L, F):
     """Place 73, building w1111928281: the Museum of Illusions left it in August 2026. Shutters down, marks of the letters on the board, a notice. The outline is mapped, the front is an estimate."""
-    w = W(F((690.31, 1971.04)), F((705.87, 1961.96)), 2.0 - F.base); c = w.l / 2; P = w.pt; frame, board, metal, dark = st(0xe9dfc8, .85, 0, PL), st(0x23262b, .5), st(0x8f9496, .45, .4), st(0x15171a, .3, .1)
+    w = W(F((690.31, 1971.04)), F((705.87, 1961.96)), 2.0 - F.base); c = w.l / 2; P = w.pt; frame, board, dark = st(0xe9dfc8, .85, 0, PL), st(0x23262b, .5), st(0x15171a, .3, .1)
     def bx(u, z, d, su, sd, sz, s_, top=True): p = P(u, z, d); q.box(p, (su, sd, sz), w.ang, s_, w.zg, True, top)
     if L == 2: w.quad(q, c - 3.6, c + 3.6, 0, 4.3, .3, dark); return
     bx(c, 3.05, .3, 8.0, .7, 1.45, frame); [bx(c + u, 0, .3, 1.0, .7, 3.05, frame) for u in (-3.5, 3.5)]; bx(c, 0, .3, .5, .7, 3.05, frame)
-    w.quad(q, c - 3.0, c + 3.0, 3.25, 4.25, .68, board); [w.quad(q, c + a, c + b, 0, 3.05, .12, dark) for a, b in ((-3.0, -.25), (.25, 3.0))]
+    w.quad(q, c - 3.0, c + 3.0, 3.25, 4.25, .68, board); [w.quad(q, c + a, c + b, 0, 3.05, .12, her('shutter')) for a, b in (((-3.0, -.25), (.25, 3.0)) if L else ())]
     if L: return
     ghost, hole = st(0x34393d, .75), st(0x0e1012, .9)  # what the letters left behind: paler paint and the holes of their pins
     text(q, 'MUSEUM', P(c, 3.42, .685), w.ang, .34, ghost, .004); arabic(q, 'متحف', P(c, 3.95, .685), w.ang, .30, ghost)
     for i in range(12): bx(c - 1.0 + i * .18, 3.47 + .24 * (i % 2), .69, .025, .01, .025, hole)
     for a in (-1.625, 1.625):
-        for k in range(14): z = .06 + k * .205; q.f([P(c + a - 1.36, z, .20), P(c + a + 1.36, z, .20), P(c + a + 1.36, z + .19, .15), P(c + a - 1.36, z + .19, .15)], metal, w.zg)
-        bx(c + a, 0, .19, 2.74, .07, .08, dark)
-    red = st(0xa3241c, .6); bx(c + 1.625, 1.10, .22, 1.62, .03, 1.02, st(0xf4f2ea, .7)); text(q, 'PERMANENTLY', P(c + 1.625, 1.44, .24), w.ang, .135, red, .012); text(q, 'CLOSED', P(c + 1.625, 1.21, .24), w.ang, .16, red, .012); arabic(q, 'مغلق نهائياً', P(c + 1.625, 1.86, .24), w.ang, .24, red)
-    for u in (-3.5, 3.5): lantern(q, P(c + u, 2.1, .82), w.ang)
-    for u in (-5.2, 5.2): bx(c + u, 0, .75, 1.1, 1.1, .55, frame); q.box(P(c + u, .52, .75), (.96, .96, .06), w.ang, st(0x5a4632, 1), w.zg)  # dry soil, nobody waters the tubs any more
+        w.quad(q, c + a - 1.37, c + a + 1.37, 0, 3.05, .24, her('shutter'))
+    red = st(0xa3241c, .6); bx(c + 1.625, 1.10, .27, 1.62, .03, 1.02, st(0xf4f2ea, .7)); text(q, 'PERMANENTLY', P(c + 1.625, 1.44, .29), w.ang, .135, red, .012); text(q, 'CLOSED', P(c + 1.625, 1.21, .29), w.ang, .16, red, .012); arabic(q, 'مغلق نهائياً', P(c + 1.625, 1.86, .29), w.ang, .24, red)
+    for u in (-3.5, 3.5): lantern(q, P(c + u, 2.1, .88), w.ang, 1, .23, 2.1)
+    for u in (-5.2, 5.2): bx(c + u, 0, .75, 1.1, 1.1, .55, frame); q.box(P(c + u, .52, .75), (.96, .96, .06), w.ang, st(0x5a4632, 1, 0, GRAIN), w.zg)  # dry soil, nobody waters the tubs any more
 def stall(q, p, a, z, L, R):
     """A trader's table with trays of goods under a striped cloth roof. The front looks along -y of its own frame."""
     T = lambda x, y: (p[0] + rot((x, y), a)[0], p[1] + rot((x, y), a)[1]); w = st(0x6e4a30, .75, 0, WOOD); c1, c2 = [(st(c, .92), st(0xefe6d2, .92)) for c in (0x9c3b2a, 0x2f6a72, 0xb9772c, 0x4f6a3a)][R.randrange(4)]
@@ -771,11 +797,11 @@ def stall(q, p, a, z, L, R):
     if L == 0:
         for x in (-.98, .98): [q.beam((*T(x, y), z), (*T(x, y), z + h), .06, .06, w) for y, h in ((-.55, 2.15), (.55, 2.56))]
         for i in range(6):
-            g = (0xb5552a, 0xd9a441, 0x7c2f2a, 0x5d6f35, 0xe0cda4, 0x3f7f86, 0x8c5a34)[R.randrange(7)]; x, y = -.68 + i % 3 * .68, -.24 + i // 3 * .46; c = (*T(x, y), z + .80); q.box(c, (.60, .40, .12), a, w, z); V = [[(*T(x + cos(k * pi / 4) * .28 * e, y + sin(k * pi / 4) * .18 * e), z + h) for k in range(8)] for e, h in ((1, .915), (.72, 1.0), (.3, 1.05))]; s = st(g, .9)
+            g = (0xb5552a, 0xd9a441, 0x7c2f2a, 0x5d6f35, 0xe0cda4, 0x3f7f86, 0x8c5a34)[R.randrange(7)]; x, y = -.68 + i % 3 * .68, -.24 + i // 3 * .46; c = (*T(x, y), z + .80); q.box(c, (.60, .40, .12), a, w, z); V = [[(*T(x + cos(k * pi / 4) * .28 * e, y + sin(k * pi / 4) * .18 * e), z + h) for k in range(8)] for e, h in ((1, .915), (.72, 1.0), (.3, 1.05))]; s = st(g, .9, 0, GRAIN)
             for A, B in zip(V, V[1:]):
                 for k in range(8): q.f([A[k], A[(k + 1) % 8], B[(k + 1) % 8], B[k]], s, z)
             q.f(V[2], s, z)
-        lantern(q, (*T(.6, -.45), z + 1.72), a, .8)
+        lantern(q, (*T(.6, -.45), z + 1.72), a, .8, 0, 1.72)
     for x in (-1.2, 1.2) if L == 0 else ():  # the cloth hangs down at the sides
         G = [(*T(x, -.85), z + 1.90), (*T(x, .55), z + 2.38), (*T(x, .55), z + 2.62), (*T(x, -.85), z + 2.10)]; q.f(G, c1, z); q.f(G[::-1], c1, z)
     for k in range(6 if L == 0 else 1):
@@ -808,12 +834,12 @@ def seef_part(key, seed, n, dhows=()):
 
 
 MODERN = [palette(0xe4e0d6, 0xf0ede6, 0x3a3d40, .7), palette(0xc9b79a, 0xe4e0d6, 0x4a3b30, .8), palette(0x9aa3a5, 0xe4e0d6, 0x2f3336, .6)]
-for p_ in MODERN: p_['awn'] = [0xe6e2d8, 0x2f6a72]; p_['win'] = st(0x2a2d30, .3, 0, WIN); p_['lat'] = st(0xb08a5a, .7, 0, LAT)
+for p_ in MODERN: p_['awn'] = [0xe6e2d8, 0x2f6a72]; p_['win'] = st(0x2a2d30, .3, 0, WIN); p_['lat'] = st(0xb08a5a, .7, 1, LAT)
 def al_seef_marina(m, L, F):
     """The contemporary end of Al Seef: plain white and sand blocks, wide shop windows, deep flat canopies."""
     import random
     q = Q(m); R = random.Random(31)
-    def spec(b, A, r): return dict(pal=r.choice((0, 0, 1, 2)), h=8.2 if A > 120 and r.random() < .7 else 4.6, tpl=3, shops=[st(0xe8dcc0, .3, 0, SHOP), st(0xc8d8dc, .3, 0, SHOP), st(0xe0b080, .3, 0, SHOP)], para=0, tower=0, court=False)
+    def spec(b, A, r): return dict(pal=r.choice((0, 0, 1, 2)), h=8.2 if A > 120 and r.random() < .7 else 4.6, tpl=3, shops=[her('cloth'), her('perfume'), her('plates'), her('cloth', mirror=True)], para=0, tower=0, court=False)
     quarter('al_seef_marina', L, q, F, MODERN, spec, R)
     for b in FT['al_seef_marina']['b']:  # canopy slab around each block
         P = [F(p) for p in b['p']]; P = P if area(P) > 0 else P[::-1]
@@ -863,13 +889,14 @@ def minaret(q, c, z, secs, S, L, top=None):
 
 def arches(q, w, n, z0, z1, wid, sill, head, glass, S, L, sty, frame=None, m0=0.0, depth=.30, screens=True):
     """Wall with n pointed arches; each holds a window with a lattice above."""
-    bw = (w.l - 2 * m0) / max(n, 1); cols = [(m0 + (j + .5) * bw - wid / 2, m0 + (j + .5) * bw + wid / 2, [op(sill, head, glass, depth, 2)]) for j in range(n)]; wall(q, w, z0, z1, cols, sty, L, 8)
+    bw = (w.l - 2 * m0) / max(n, 1); cols = [(m0 + (j + .5) * bw - wid / 2, m0 + (j + .5) * bw + wid / 2, [op(sill, head, glass, depth, 2)]) for j in range(n)]; wall(q, w, z0, z1, cols, sty, L)
     if L or not n: return
     for a, b, O in cols:
         c = (a + b) / 2; k = wid / 2 * 1.35; P = lambda x, y, d: w.pt(x, y, d); sp = head - k
         if screens: w.quad(q, a, b, sp - .1, sp + .06, -depth + .08, S['trim']); w.quad(q, a, b, sp + .06, head, -depth + .05, S['lat']); [w.quad(q, c + s * wid * .5 - .07, c + s * wid * .5 + .07, sill, sp, -depth + .06, S['trim']) for s in (0,)]
         if frame:  # raised moulding round the arch
-            cv = [(a - .16, sill)] + [(c - (wid / 2 + .16) * cos(pi * i / 8), sp + (k + .22) * (1 - abs(cos(pi * i / 8)) ** 1.6)) for i in range(9)] + [(b + .16, sill)]; iv = [(a, sill)] + [(c - wid / 2 * cos(pi * i / 8), sp + k * (1 - abs(cos(pi * i / 8)) ** 1.6)) for i in range(9)] + [(b, sill)]
+            N = 24 if wid > 1.4 else 16
+            cv = [(a - .16, sill)] + [(c - (wid / 2 + .16) * cos(pi * i / N), sp + (k + .22) * (1 - abs(cos(pi * i / N)) ** 1.6)) for i in range(N + 1)] + [(b + .16, sill)]; iv = [(a, sill)] + [(c - wid / 2 * cos(pi * i / N), sp + k * (1 - abs(cos(pi * i / N)) ** 1.6)) for i in range(N + 1)] + [(b, sill)]
             for (x0, y0), (x1, y1), (u0, v0), (u1, v1) in zip(cv, cv[1:], iv, iv[1:]): q.f([P(x0, y0, .09), P(x1, y1, .09), P(u1, v1, .09), P(u0, v0, .09)][::-1], frame, w.zg); q.f([P(x1, y1, 0), P(x0, y0, 0), P(x0, y0, .09), P(x1, y1, .09)][::-1], frame, w.zg)
 
 
@@ -908,7 +935,7 @@ def jumeirah_mosque(m, L, F):
     for y in (22.2, -8.6): c2 = (-14.6, y); q.box((*c2, g - 1), (4.6, 4.6, h + 3.6), 0, cream, g); [frieze(q, W(a, b, g), h + 1.0, h + 2.2, .08, star) for a, b in zip(*(lambda K: (K, K[1:] + K[:1]))([(c2[0] + x * 2.3, c2[1] + v * 2.3) for x, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))]))] if L == 0 else None; minaret(q, c2, g + h + 2.6, [(1.75, 1.6, 7.4, 8, cream), (1.35, 1.22, 5.6, 16, star), (.85, .8, 2.7, 8, cream)], S, L)
     if L == 0:  # steps and lamps at the portal
         for i in range(4): q.box((-21.0 - .32 * (3 - i) / 2 - .4, 5.0, g - .8), (.8 + .32 * (3 - i), 11 - i * .2, .86 + .16 * i), 0, st(0xcfc2a6, .8))
-        [lantern(q, (-20.95, y, g + 4.2), 0, 1.6) for y in (3.1, 6.9)]
+        [lantern(q, (-20.95, y, g + 4.2), 0, 1.6, 0, 4.2) for y in (3.1, 6.9)]
     q.flush()
 
 
@@ -940,7 +967,7 @@ def iranian_mosque(m, L, F):
     for a, b in zip(A, A[1:] + A[:1]):
         w = W(a, b, g); n = max(1, round(w.l / 3.3)); bw = w.l / n
         if L == 2: w.quad(q, 0, w.l, -1, h, 0, tile); continue
-        cols = [((j + .5) * bw - .72, (j + .5) * bw + .72, [op(.9, 2.9, turq, .16), op(3.3, 6.4, brown, .28, 2)]) for j in range(n)] if w.l > 2.9 else []; wall(q, w, -1, h, cols, tile, L, 8)
+        cols = [((j + .5) * bw - .72, (j + .5) * bw + .72, [op(.9, 2.9, turq, .16), op(3.3, 6.4, brown, .28, 2)]) for j in range(n)] if w.l > 2.9 else []; wall(q, w, -1, h, cols, tile, L)
         if L == 0:
             for a0, b0, O in cols:  # buff brick frames
                 for u in (a0 - .11, b0 + .11): w.quad(q, u - .11, u + .11, .7, 6.75, .06, brick)
@@ -978,8 +1005,8 @@ def iranian_mosque(m, L, F):
     if L == 0:  # black street lanterns before the portal
         for y in (-13.0, 8.0):
             p = (19.0, y); m.add(lathe([(.22, g - .5), (.22, g + .3), (.1, g + .45), (.07, g + 3.0), (.10, g + 3.1), (.05, g + 3.7)], 8, p, False, True), BLACKM, angle=40, solid=False)
-            for a in (0, 2 * pi / 3, 4 * pi / 3): e = (p[0] + .62 * cos(a), p[1] + .62 * sin(a)); m.add(tube([(p[0], p[1], g + 2.7), (p[0] + .4 * cos(a), p[1] + .4 * sin(a), g + 2.6), (*e, g + 2.95)], [.04, .035, .03], 5), BLACKM, angle=60, solid=False); lantern(q, (*e, g + 2.95), a, 1.5)
-            lantern(q, (*p, g + 3.6), 0, 1.6)
+            for a in (0, 2 * pi / 3, 4 * pi / 3): e = (p[0] + .62 * cos(a), p[1] + .62 * sin(a)); m.add(tube([(p[0], p[1], g + 2.7), (p[0] + .4 * cos(a), p[1] + .4 * sin(a), g + 2.6), (*e, g + 2.95)], [.04, .035, .03], 5), BLACKM, angle=60, solid=False); lantern(q, (*e, g + 2.95), a, 1.5, 0, 2.95)
+            lantern(q, (*p, g + 3.6), 0, 1.6, 0, 3.6)
     # side building by the road
     D = [(35.9, -1.6), (36.1, 5.1), (20.4, 5.5), (20.2, -1.2)]; D = D if area(D) > 0 else D[::-1]
     for a, b in zip(D, D[1:] + D[:1]): w = W(a, b, g); n = max(1, round(w.l / 3.4)); arches(q, w, n, -1, 4.6, 1.4, .8, 3.4, brown, S, L, brick, None, .3, .25, False); frieze(q, w, 3.75, 4.3, .06, tile) if L < 2 else None; (merlons(q, a, b, g + 4.6, .8, .6, .6, .25, tq, g, 2) if L == 0 else None)
@@ -1016,16 +1043,28 @@ BUILD = dict(infinity_bridge=infinity_bridge, jumeirah_mosque=jumeirah_mosque, g
     shindagha_south=shin_part(['shindagha_south'], 61, 260, lambda b: b['i'] != 18816, visitor), shindagha_visitor=shin_part(['shindagha_visitor'], 60, 330, lambda b: True), shindagha_saeed=shin_part(['shindagha_saeed'], 62, 260, lambda b: True), shindagha_north=shin_part(['shindagha_north'], 63, 260, lambda b: True), shindagha_far=shin_part(['shindagha_far'], 64, 260, lambda b: True))
 
 
+def fit(m):
+    """Plain surfaces need no wall coordinates, plaster takes its place from the model."""
+    for a, items in m.group.items(): m._flush(items, 0, 0, a)
+    m.group = {}
+    for _, _, d in m.out: k = d['part'][:, 0].round(); u = d['uv']; u[np.isin(k, (0, 11, 12, GRAIN))] = 0; p = k == PL; u[p] = np.stack([0 * u[p, 0], np.clip(u[p, 1], -1, 4)], 1)  # plaster keeps the height above the ground
+def hang(f, lamps):
+    """Write the lanterns into the node near: x, height, z, ground below, in the axes of the file."""
+    import struct
+    b = open(f, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20 + n]); node = next(q for q in j['nodes'] if q['name'] == 'near'); node['extras'] = dict(lamps=[round(v, 2) for x, y, z, g in lamps for v in (x, z, -y, g)]); t = json.dumps(j, separators=(',', ':')).encode(); t += b' ' * (-len(t) % 4); r = b[20 + n:]
+    open(f, 'wb').write(struct.pack('<4sII', b'glTF', 2, 20 + len(t) + len(r)) + struct.pack('<I4s', len(t), b'JSON') + t + r)
+
+
 def main():
     out, *ids = sys.argv[1:]; os.makedirs(out, exist_ok=True); bpy.ops.preferences.addon_enable(module='io_scene_gltf2'); rows = {r['id']: r for r in json.load(open(os.path.join(HERE, '../../data/sights/oldtown.json')))['landmarks']}; size = {}
     for i in ids or BUILD:
         t0 = time.time(); reset(); n = []; ext = []; F = Frame(rows[i])
         for L, name in enumerate(('near', 'mid', 'far')):
-            m = Model(); BUILD[i](m, L, F); V = np.concatenate([np.asarray(it[0], float).reshape(-1, 3) for g in m.group.values() for it in g]); j = V[V[:, 2].argmax()]
-            if L == 0: top = j
+            m = Model(); m.lamps = []; BUILD[i](m, L, F); V = np.concatenate([np.asarray(it[0], float).reshape(-1, 3) for g in m.group.values() for it in g]); j = V[V[:, 2].argmax()]
+            if L == 0: top = j; lamps = m.lamps
             elif j[2] < top[2] * .985: x, y, z = top; m.add(([(x - .12, y, z * .8), (x + .12, y, z * .8), (x, y, z), (x, y - .12, z * .8), (x, y + .12, z * .8)], [(0, 1, 2), (1, 0, 2), (3, 4, 2), (4, 3, 2)]), st(0x9a8a6a, .6), solid=False)  # mast or finial, so the top stays where it is
-            ob, t = to_object(name, m, 5, (40, 40, 64)[L], True, .5, True, 30); n.append(t); c = np.array([v.co for v in ob.data.vertices]); ext.append((c.min(0), c.max(0)))
-        export(os.path.join(out, f'landmarks_{i}.glb')); a, b = ext[0]; size[i] = dict(size=[round(float(b[0] - a[0]), 1), round(float(b[1] - a[1]), 1)], mid=[round(float(a[0] + b[0]) / 2, 2), round(float(a[1] + b[1]) / 2, 2)], height=round(float(b[2]), 1))
+            fit(m); ob, t = to_object(name, m, 5, (40, 40, 64)[L], True, .5, True, 30); n.append(t); c = np.array([v.co for v in ob.data.vertices]); ext.append((c.min(0), c.max(0)))
+        f = os.path.join(out, f'landmarks_{i}.glb'); export(f); hang(f, lamps); a, b = ext[0]; size[i] = dict(size=[round(float(b[0] - a[0]), 1), round(float(b[1] - a[1]), 1)], mid=[round(float(a[0] + b[0]) / 2, 2), round(float(a[1] + b[1]) / 2, 2)], height=round(float(b[2]), 1))
         print(f'[landmarks] {i:18s} near {n[0]:6d} mid {n[1]:5d} far {n[2]:5d}  {time.time() - t0:.1f}s  ' + json.dumps(size[i]) + ' z ' + ' '.join(f'{e[1][2] / ext[0][1][2]:.3f}' for e in ext) + ' x ' + ' '.join(f'{(e[1][0] - e[0][0]) / (b[0] - a[0]):.2f}' for e in ext), flush=True)
 
 

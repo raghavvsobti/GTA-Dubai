@@ -377,9 +377,9 @@ export class Game implements GameApi {
 
   licensed = () => this.story.licence === 'full';
   async start(o: StartOptions) {
+    if (!this.city(() => this.start(o))) return;
     // Explore mode has no rules, and the map works in it like in any car: a goal shows the way there. The car moves at once only when a starting point was chosen as well.
     if (!o.story && o.mode !== 'explore' && !o.track && (this.pickExplore || this.loose && this.drive && !this.inStory)) { if (!o.to) return this.explore({ at: o.from ?? undefined }); if (this.drive && !o.from) { this.guideTo(o.to, o.route); this.resume(); return; } return this.explore({ at: o.from ?? this.here(), to: o.to, route: o.route }); }
-    if (!this.city(() => this.start(o))) return;
     if (!mayStart(o, this.licensed())) { this.note(say('need_licence', this.lang), 7); this.go('menu'); return; } const beat = o.story ? this.story.beat : null, ahead = beat?.t === 'drive' && !!beat.ahead, sand = beat?.t === 'drive' && !!beat.sand; this.loose = ahead || sand || o.mode === 'explore'; this.closeStage();
     const g = this.graph!, com = o.commute ? this.profile.value.commutes.find(c => c.id === o.commute) : null, m = this.find(o.mission); if (com) o = { ...o, from: com.from, to: com.to, mode: 'commute' }; if (m) o = { ...o, mode: m.mode, from: m.from, to: m.to }; const inYard = beat?.t === 'yard' ? beat : null, from = inYard ? YARD_AT : o.from ?? this.here(), to = inYard || sand ? null : o.to ?? null; this.leave(); this.mission = m; this.trackDay = !!o.track; this.screen.set('loading'); this.loading.set({ stage: 'route', pct: 10 });
     try {

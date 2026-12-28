@@ -3,7 +3,7 @@ import { signalPost } from './signals';
 import type { Marks } from './marks';
 import { layoutPortal } from './salik';
 import { END, opened } from './passages';
-import { CAR, ITEM, SOLID } from './parked';
+import { CAR, ITEM, LOW, SOLID } from './parked';
 import { MODELS } from './models';
 import { Side, TUBE } from './roadside';
 import { halfAt } from './tapers';
@@ -27,6 +27,7 @@ export interface Push { nx: number; ny: number; d: number; /** where they touch 
 
 /** x and y range of the middle line, and the widest half width. */
 const boxes = new WeakMap<Edge, [number, number, number, number, number]>();
+/** The line of a road has changed. */ export const forgetSolid = (e: Edge) => { boxes.delete(e); };
 function box(e: Edge) { let b = boxes.get(e); if (!b) { b = [1e9, 1e9, -1e9, -1e9, e.hw + (e.grow ? Math.max(e.grow[0], e.grow[2]) : 0)]; for (let i = 0; i < e.x.length; i++) { b[0] = Math.min(b[0], e.x[i]); b[1] = Math.min(b[1], e.y[i]); b[2] = Math.max(b[2], e.x[i]); b[3] = Math.max(b[3], e.y[i]); } boxes.set(e, b); } return b; }
 /** The parts of a road, in metres from its start, whose middle line comes within pad of a box. */
 function spans(e: Edge, [x0, y0, x1, y1]: Box4, pad: number): [number, number][] {
@@ -45,10 +46,16 @@ export class Solids {
   constructor(private w: World) {}
   add(f: (x0: number, y0: number, x1: number, y1: number, put: Put) => void) { this.more.push(f); this.cells.clear(); }
   /** Landmark models, when they are loaded. */ show(m: Marks) { this.marks = m; this.cells.clear(); }
-  /** Something in `add` has changed. */ renew() { this.cells.clear(); }
+  /** Something in `add` has changed. at: x and y of the places, two numbers each. Without them it can be anywhere. */
+  renew(at?: readonly number[]) { if (!at) { this.cells.clear(); return; } for (let k = 0; k < at.length; k += 2) { const x = at[k], y = at[k + 1], r = PAD + 3; for (let i = Math.floor((x - r) / CELL); i <= Math.floor((x + r) / CELL); i++) for (let j = Math.floor((y - r) / CELL); j <= Math.floor((y + r) / CELL); j++) this.cells.delete(key(i, j)); } }
   /** Solids within 4 m of the cell of 25 m around a point. */
   near(x: number, y: number): Solids0 {
-    if (this.rev !== this.w.parked.rev) { this.rev = this.w.parked.rev; this.cells.clear(); this.turns.clear(); } const i = Math.floor(x / CELL), j = Math.floor(y / CELL), k = key(i, j); let c = this.cells.get(k); if (!c) { if (this.cells.size > 600) this.cells.clear(); this.cells.set(k, c = this.build(i, j)); } return c;
+    if (this.rev !== this.w.parked.rev) this.renewed(); const i = Math.floor(x / CELL), j = Math.floor(y / CELL), k = key(i, j); let c = this.cells.get(k); if (!c) { if (this.cells.size > 600) this.cells.clear(); this.cells.set(k, c = this.build(i, j)); } return c;
+  }
+  /** Something still has changed. Cells that a new tile cannot touch stay: to build them again takes a millisecond or two each. */
+  private renewed() {
+    const p = this.w.parked, l = p.tiles(this.rev); this.turns.clear(); if (!l) this.cells.clear(); else for (const k of this.cells.keys()) { const m = (k % K + K) % K, j = m > 50000 ? m - K : m, x = (k - j) / K * CELL, y = j * CELL; if (p.since(this.rev, x + CELL / 2, y + CELL / 2, CELL / 2 + PAD) || this.marks && [x - PAD, x + CELL + PAD].some(X => [y - PAD, y + CELL + PAD].some(Y => this.marks!.at(X, Y).some(q => /* it stands on the ground of a tile that came */ l.some(t => t.tx === Math.floor(q.x / 1000) && t.ty === Math.floor(q.y / 1000)))))) this.cells.delete(k); }
+    this.rev = p.rev;
   }
   private build(i: number, j: number): Solids0 {
     const w = this.w, x0 = i * CELL - PAD, y0 = j * CELL - PAD, x1 = x0 + CELL + 2 * PAD, y1 = y0 + CELL + 2 * PAD, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, R = CELL / 2 + PAD, out: number[] = [];
@@ -64,7 +71,7 @@ export class Solids {
     if (this.marks) for (const X of [x0, x1]) for (const Y of [y0, y1]) for (const q of this.marks.at(X, Y)) { if (seen.has(q)) continue; seen.add(q); const b = q.b; if (b.maxx < x0 || b.minx > x1 || b.maxy < y0 || b.miny > y1) continue; const g = q.base ?? w.terrain(q.x, q.y); this.house(q.t, b, es, bends, at, row, g); for (let k = 0, p = q.posts; k < p.length; k += 3) if (p[k] > x0 - 1 && p[k] < x1 + 1 && p[k + 1] > y0 - 1 && p[k + 1] < y1 + 1 && !(es.length && this.paved(p[k], p[k + 1], g - 2, g + b.h, p[k + 2] + .3, undefined, 1))) post(p[k], p[k + 1], p[k + 2], g + (b.mh || -1), g + b.h, Solid.MODEL); }
     for (const e of es) { this.road(e, bends, at, row); const v = w.side.of(e); for (const m of v.masts) post(m.x, m.y, .22, m.z - 1, m.z + 6, Solid.POST); for (const c of v.columns) post(c.x, c.y, .75, c.g - 1, c.z, Solid.PIER); }
     w.parked.each('cars', cx, cy, R + 3, (t, d, o) => { const m = MODELS[d[o + 5]]; put(t.ox + d[o], t.oy + d[o + 1], d[o + 3], m.len, m.wid, d[o + 2], d[o + 2] + m.h, Solid.CAR); });
-    w.parked.each('items', cx, cy, R + 1, (t, d, o) => { const s = SOLID[d[o + 5]]; if (s) post(t.ox + d[o], t.oy + d[o + 1], s * Math.min(1.3, d[o + 4]), d[o + 2] - .5, d[o + 2] + (d[o + 5] < 4 ? 4 : 1), d[o + 5] < 4 ? Solid.TREE : Solid.THING); });
+    w.parked.each('items', cx, cy, R + 1, (t, d, o) => { const s = SOLID[d[o + 5]]; if (s) post(t.ox + d[o], t.oy + d[o + 1], s * Math.min(1.3, d[o + 4]), d[o + 2] - .5, d[o + 2] + (d[o + 5] < 4 ? 4 : LOW[d[o + 5]] ?? 1), d[o + 5] < 4 ? Solid.TREE : Solid.THING); });
     for (const t of w.tiles.values()) { /* a tile also holds the lamps of its roads that run on outside */ for (const h of onPosts(t)) if (t.ox + h.maxx > x0 && t.ox + h.minx < x1 && t.oy + h.maxy > y0 && t.oy + h.miny < y1) for (let i = 0; i < h.posts!.length; i += 2) { const x = t.ox + h.posts![i], y = t.oy + h.posts![i + 1], z = w.terrain(x, y); post(x, y, .16, z - .5, z + h.mh, Solid.POST); }
       const B = reach(t); if (B[0] > x1 || B[2] < x0 || B[1] > y1 || B[3] < y0) continue;
       for (const l of t.street ? [t.lamps] : [t.lamps, t.palms]) for (const q of l) { const x = t.ox + q.x, y = t.oy + q.y; if (x > x0 && x < x1 && y > y0 && y < y1 && !(l === t.lamps && w.side.replaced(q, t.ox, t.oy))) { const z = w.terrain(x, y) + q.o; post(x, y, .12, z - .5, z + 6, l === t.lamps ? Solid.POST : Solid.TREE); } }

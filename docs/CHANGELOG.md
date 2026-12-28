@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.7.3
+
+**Smoother**
+
+- Other cars follow the lane as one unbroken line. Before, a car beside the middle line jumped by up to 0.4 m at every corner of a bend.
+- When the quality changes at rest, the last picture stays until the new one is ready.
+- When a piece of the map comes late, a plain road with paint, barriers and gantries stands there first. The car drives on.
+
+**Driving**
+
+- A car with a damaged engine drives off with the wheel fully turned. Before, a small car hummed and stayed.
+- No car appears close behind another one where a ramp runs onto a road.
+
+**On foot**
+
+- The feet stay on the ground when you run. Before, a foot slid up to 23 cm and the hips jumped.
+- The camera follows evenly, so the figure no longer shakes against the city.
+- Space jumps, or climbs over something low.
+
 ## 0.7.2
 
 **Brakes**
@@ -57,6 +76,7 @@
 - Enter gets you out of the car and in again. At speed the car brakes first. F does the same.
 - Click into the street and the mouse looks around. Click again to free it, Esc pauses.
 - New places for keys: E horn, H headlights, V view, C look back, Q radio, Z and X indicators, J hazard lights. A key that you moved yourself stays.
+- Space jumps when you are on foot, X does on a controller. In front of a crash barrier, a bench or a flower bed you climb over it. Only Shift runs, on a controller hold A.
 - Controller: Y out and in, RB handbrake, press the left stick for the horn and the right stick to look back, indicators on the cross.
 
 **Cars**
