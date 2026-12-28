@@ -48,6 +48,32 @@ Add `?auto&m=karama-burj` to the address to watch the car drive the mission by i
 
 You need Node 22 or later. Android and iOS builds need Node 24. The map pipeline needs Python 3.13.
 
+## Tech stack
+
+The game runs on its own engine code, written in TypeScript on top of three.js. One code base serves the web, desktop and phones. A PDF version for sharing: [Drive Dubai, the technology](docs/drive-dubai-tech.pdf).
+
+| Part | Technology |
+|---|---|
+| Language | TypeScript 7 for game, interface and server. Python 3.13 for the map tools |
+| 3D graphics | three.js r188 on WebGL2, own GLSL shaders, multisampling, ambient occlusion, bloom |
+| Interface | Preact 11, in English, Arabic and Hindi |
+| Build | Vite 8, Node.js |
+| Physics | Own car model at 120 steps per second |
+| Traffic | Own simulation on the IDM car-following model, with traffic lights and people |
+| Navigation | Own A* route search over the whole road network. It works offline |
+| Models | Built in code, finished in Blender 5.3, compressed with Draco. Cars have three detail levels |
+| Textures | PBR materials up to 4K, compressed with KTX2 |
+| Map data | OpenStreetMap, Overture Maps, AWS Terrain Tiles, Copernicus Sentinel ground colour |
+| Map pipeline | GDAL through rasterio, shapely, pyproj, pyarrow, osmium |
+| Voices | Kokoro-82M for English and Hindi, Supertonic 3 for Arabic. Computer speech |
+| Accounts and cloud save | Node.js API, Postgres on Neon, passwords stored as scrypt hashes |
+| Hosting | Vercel. The game installs as a web app and has an offline mode |
+| Desktop apps | Electron 45 for Windows, macOS and Linux |
+| Phone apps | Capacitor 9 for Android and iOS |
+| Tests | Vitest and Playwright, 14 jobs on GitHub Actions |
+
+Reasons and measurements: [Technology decisions](docs/TECHNOLOGY_DECISIONS.md). Structure: [Architecture](docs/ARCHITECTURE.md).
+
 ## Documents
 
 Start with [Product vision](docs/PRODUCT_VISION.md), [Architecture](docs/ARCHITECTURE.md) and [Known limitations](docs/KNOWN_LIMITATIONS.md).
