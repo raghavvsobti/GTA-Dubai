@@ -49,8 +49,8 @@ export class Runner {
     this.slideT -= 1 / 30; if (this.spun) { if (Math.abs(angle(c.heading - this.from)) < 2.3 && this.slideT > 0) return { steer: this.spun, throttle: 0, brake: 0, handbrake: true }; this.spun = 0; this.slideT = 14 - k * 5; u.way.n = 0; }
     if (this.slideT <= 0 && k > .3 && c.vx > 9 && c.vx < 17 && now && legal(now, o) && now.hw > 4.5 && this.d.police!.units.some(q => q.mode === 'near' && q.far < 14 && (q.x - c.x) * Math.cos(c.heading) + (q.y - c.y) * Math.sin(c.heading) < 0) && this.r() < k * .03) { this.spun = -1; this.from = c.heading; this.slideT = 2; round(); return { steer: -1, throttle: 0, brake: 0, handbrake: true }; }
     // Nobody who runs waits in a queue: back, and then round or the other way.
-    if (this.rev > 0) { this.rev -= 1 / 30; if (this.rev <= 0) this.jam = 0; return { steer: Math.sign(u.push) * (this.rev < .3 ? -.6 : .6), throttle: 0, brake: this.rev > 2.3 ? 0 : 1, handbrake: false }; }
+    if (this.rev > 0) { this.rev -= 1 / 30; if (this.rev <= 0) this.jam = 0; return { steer: Math.sign(u.push) * (this.rev < .3 ? -1 : 1), throttle: 0, brake: this.rev > 2.3 ? 0 : 1, handbrake: false }; }
     this.jam = Math.abs(c.vx) < 1 ? this.jam + 1 / 30 : 0; if (this.jam > 1.4 - k * .6) { this.rev = 2.4; this.turn = !this.turn; u.fails = 1; if (now && this.turn && legal(now, o)) { round(); u.push = -1; } else u.push = this.r() - .5 || 1; }
-    u.back = 0; u.stuck = 0; steer(u, s, 1 / 30); /* a weak engine does not move the car with the wheel at its end */ const m = c.speed < 1.5 ? .6 : 1; return { steer: Math.max(-m, Math.min(m, -u.aim / lock)), throttle: Math.max(0, Math.min(1, u.gas / 2.5)), brake: Math.max(0, Math.min(1, -u.gas / 9)), handbrake: false };
+    u.back = 0; u.stuck = 0; steer(u, s, 1 / 30); return { steer: Math.max(-1, Math.min(1, -u.aim / lock)), throttle: Math.max(0, Math.min(1, u.gas / 2.5)), brake: Math.max(0, Math.min(1, -u.gas / 9)), handbrake: false };
   }
 }

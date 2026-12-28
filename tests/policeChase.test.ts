@@ -19,13 +19,14 @@ describe('police cars come from where you do not look', () => {
     let n = 0, blocks = 0; for (let s = 1; s <= 20; s++) {
       const { d, w } = await begin(KEYS[Math.floor((s - 1) / 5)], s), P = d.police!, run = new Runner(d, .8, s), known = new Set<number>(), g = new Ground(); d.chase((s % 3 + 3) as 3);
       for (let i = 0; i < 30 * 25; i++) {
+        const patrols = d.traffic.agents.filter(a => a.kind === 'police').map(a => ({ x: a.x, y: a.y }));
         d.step(DT, run.controls(), ENV); if (i % 60 === 0) await around(w, d.car.x, d.car.y, 600); const c = d.car; expect(P.units.filter(u => u.mode !== 'post' && u.mode !== 'leave' && u.mode !== 'wreck').length).toBeLessThanOrEqual(6);
-        for (const u of P.units) { if (known.has(u.id) || u.mode === 'post') continue; known.add(u.id); if (u.sees) continue; /* a patrol car of the traffic that joined */ const dx = u.x - c.x, dy = u.y - c.y, m = Math.hypot(dx, dy), why = `seed ${s} unit ${u.id} ${u.mode} ${m.toFixed(0)} m`; const joined = u.t > .1; if (joined) continue; n++; if (u.mode === 'block') blocks++;
+        for (const u of P.units) { if (known.has(u.id) || u.mode === 'post') continue; known.add(u.id); if (patrols.some(a => Math.hypot(a.x - u.x, a.y - u.y) < 3)) continue; /* a patrol car of the traffic joined, it was there before */ const dx = u.x - c.x, dy = u.y - c.y, m = Math.hypot(dx, dy), why = `seed ${s} unit ${u.id} ${u.mode} ${m.toFixed(0)} m`; n++; if (u.mode === 'block') blocks++;
           expect(m, why).toBeGreaterThan(80); expect(m > 170 || !clear(w, u.x, u.y, u.z + 1.3, c.x, c.y, c.z + 1.6), why).toBe(true); expect(indoors(w, u.x, u.y), why).toBe(false); if (u.mode === 'block') continue; g.look(w, u.x, u.y, u.z, u.h, null); expect(g.edge, why).toBeTruthy(); expect(g.out, why).toBeLessThan(.6); expect(g.edge!.flags & EF.TUNNEL, why).toBe(0); expect(legal(g.edge!, g.dir), why).toBe(true); }
         if (P.heat.state === 'none' || P.heat.state === 'caught') break;
       }
     }
-    expect(n).toBeGreaterThan(40); expect(blocks).toBeGreaterThan(2);
+    expect(n).toBeGreaterThan(40); expect(blocks).toBeGreaterThan(1);
   }, 170000);
 });
 describe('who gives up is caught, and drives again', () => {

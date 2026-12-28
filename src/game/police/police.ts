@@ -29,7 +29,7 @@ const HIST = 24, Q = spot(), NEAR: Agent[] = [], POPS = 45;
 export class Police {
   readonly heat: Heat; readonly view: PoliceView; readonly units: Unit[] = []; readonly officers: Officer[] = []; /** the helicopter: one or none */ readonly sky: Heli[] = []; get heli(): Heli | null { return this.sky.length ? this.sky[0] : null; } readonly blocks: Block[] = []; readonly roads: Roads; readonly trail = new Trail(); readonly search = new Search(); private hide = new Hiding();
   private known: Known = { x: 0, y: 0, z: 0, h: 0, v: 0, g: new Ground(), len: 4.6, wid: 1.8, foot: false, age: 99 }; private me: Me | null = null; private mg = new Ground(); private list: PoliceUnit[] = []; private scene: Scene; private rnd: () => number; private seq = 0; private n = 0; private hist = new Float64Array(HIST * 5);
-  private nextT = 0; private blockT = 6; private heliT = 0; private slowT = 0; private stood = 0; private idleT = 1; private crimeT = 0; private quick = 0; private hitT = -9; private hitX = 0; private t = 0; private moved = false; private goalWay = new Way(); private roleT = 0;
+  private nextT = 0; private blockT = 3; private heliT = 0; private slowT = 0; private stood = 0; private idleT = 1; private crimeT = 0; private quick = 0; private hitT = -9; private hitX = 0; private t = 0; private moved = false; private goalWay = new Way(); private roleT = 0;
   /** Setting "Police" is on: false = nothing new begins, what runs ends quietly. */ active = true;
   constructor(readonly host: Host, view?: PoliceView) {
     this.view = view ?? emptyPolice(); this.view.units = this.list; this.view.blocks = this.blocks; this.roads = new Roads(host.world); this.rnd = SEED(host.seed * 31 + 5); this.heat = new Heat((e, l) => this.told(e, l));
@@ -195,7 +195,7 @@ export class Police {
 
   // Road blocks, officers, helicopter ----------------------------------------------------------------------------------
   private barrier(dt: number, me: Me) {
-    if (this.heat.state !== 'chase' || me.foot || this.blocks.length || (this.blockT -= dt) > 0 || this.n % 10) return; const b = Math.abs(me.v) < 9 ? null : plan(this.host.world, this.mg, me.x, me.y, me.z, me.h, me.v, this.scene.near, this.rnd()); if (!b) { this.blockT = .7; return; }
+    if (me.foot || this.blocks.length || (this.blockT -= dt) > 0 || this.n % 10) return; /* on the way you go. In a search on the way they saw you go */ const K = this.known, on = this.heat.state === 'chase', b = on ? me.v < 3 ? null : plan(this.host.world, this.mg, me.x, me.y, me.z, me.h, me.v, this.scene.near, this.rnd()) : plan(this.host.world, K.g, K.x, K.y, K.z, K.h, 0, this.scene.near, this.rnd()); if (!b || !this.unseen(b.x, b.y, b.z, me) || hyp(b.x - me.x, b.y - me.y) < 120) { this.blockT = .3; return; }
     this.blockT = 24 - this.heat.level * 2; for (const q of carsOf(b, this.host.world)) { const u = new Unit(++this.seq, this.heat.level > 4 ? 'suv' : 'saloon', q.x, q.y, q.z, q.h, 0); u.mode = 'block'; u.settle(this.host.world, 1); this.units.push(u); b.cars.push(u.id); } this.blocks.push(b);
   }
   private gates(dt: number, me: Me) {
@@ -209,7 +209,7 @@ export class Police {
   private out(u: Unit, me: Me) {
     if (this.heat.state !== 'chase') return; const d = hyp(u.x - me.x, u.y - me.y);
     // You sit in a jam and so do they: one of them comes to your door.
-    if (!me.foot) { if (this.stood < 2.5 || u.role !== 'tail' || u.officers || Math.abs(u.v) > .5 || u.stuck < .4 && !u.fails || d < 6 || d > 24 || !u.shown || Math.abs(u.z - me.z) > 2) return; u.mode = 'halt'; }
+    if (!me.foot) { if (this.stood < 2.5 || u.officers || this.officers.length > 1 || Math.abs(u.v) > .5 || u.stuck < .4 && !u.fails && this.stood < 4 || d < 6 || d > 30 || !u.shown || Math.abs(u.z - me.z) > 2) return; u.mode = 'halt'; }
     else if ((u.mode === 'road' || u.mode === 'trail' || u.mode === 'near' || u.mode === 'search') && d < 24 && u.shown) u.mode = 'halt'; if (u.mode !== 'halt' || Math.abs(u.v) > .8 || u.officers || this.officers.length > 3 || d > 40) return;
     const a = u.id % 2 ? 1 : -1, x = u.x - Math.sin(u.h) * (u.hw + .55) * a, y = u.y + Math.cos(u.h) * (u.hw + .55) * a; u.officers = 1; this.officers.push(new Officer(++this.seq, u, x, y, u.z, u.h + a * 1.2));
   }

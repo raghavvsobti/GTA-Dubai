@@ -16,7 +16,7 @@ Details: [STORY.md](STORY.md), [LICENCE_JOURNEY.md](LICENCE_JOURNEY.md), [THEORY
 
 | Mode | What you do |
 |---|---|
-| Explore Dubai | No rules, no score, no fines, no rewards. Open from the first start, without a licence. See below |
+| Explore Dubai | No score, no rewards. The police chase you for what a patrol car sees, and a fine follows only when they catch you. Setting "Police": on, calm or off. Open from the first start, without a licence. See below |
 | Free roam | Drive where you like. The game notes new districts and landmarks |
 | Navigation | Pick any place in Dubai and follow lane guidance |
 | Learn my commute | Repeat your own route. Guidance fades as you learn it |

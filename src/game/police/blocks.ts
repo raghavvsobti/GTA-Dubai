@@ -16,7 +16,7 @@ export function plan(w: World, g: Ground, x: number, y: number, z: number, h: nu
   if (!g.edge || g.out > 0 || Math.cos(g.h - h) < .5) return null; WAY.set(g.edge, g.dir, g.s); while (WAY.left < 420 && WAY.straight(w)); const end = WAY.left - 6;
   for (let d = Math.max(130, v * 5); d < Math.min(400, end); d += 14) {
     WAY.mid(w, d, Q); const e = WAY.e[WAY.i]!, dir = WAY.d[WAY.i]; if (e.cls > 7 || e.flags & (EF.TUNNEL | EF.COVERED | EF.ROUNDABOUT | EF.UNPAVED | EF.PRIVATE | EF.LINK) || e.len < 24) continue; const W = (e.lf + e.lb) * e.lw; if (W < 6.8 || W > 19) continue;
-    let s = WAY.s + d; for (let i = 0; i < WAY.i; i++) s -= WAY.e[i]!.len; if (s < 9 || s > e.len - 9) continue; const D = Math.hypot(Q.x - x, Q.y - y); if (D < 120 || D < 285 && clear(w, x, y, z + 1.2, Q.x, Q.y, Q.z + 1.2)) continue;
+    let s = WAY.s + d; for (let i = 0; i < WAY.i; i++) s -= WAY.e[i]!.len; if (s < 9 || s > e.len - 9) continue; const D = Math.hypot(Q.x - x, Q.y - y); if (D < 120 || D < 250 && clear(w, x, y, z + 1.2, Q.x, Q.y, Q.z + 1.2)) continue;
     const l = near(Q.x, Q.y, NEAR); let free = true; for (const a of l) if (Math.hypot(a.x - Q.x, a.y - Q.y) < 13) free = false; if (!free) continue; const n = dir === 1 ? e.lf : e.lb; if (!n) continue;
     // The gap lies in one of your lanes, at a side of the block, so one or two cars close the rest.
     const k = rnd < .5 ? 0 : n - 1, lat = laneCentre(e, dir, k); return { x: Q.x, y: Q.y, z: Q.z, h: Q.h, w: W, gap: -lat, e, dir, s, passed: false, broken: false, t: 0, cars: [], was: -1 };

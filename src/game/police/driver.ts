@@ -44,7 +44,9 @@ export function look(u: Unit, s: Scene, dt: number) {
 function mode(u: Unit, s: Scene, d: number) {
   const K = s.known, m = u.mode; if (m === 'leave' || m === 'halt' || m === 'block' || m === 'post' || m === 'wreck') { if (m === 'leave') plan(u, s, 0); return; }
   const fresh = K.age < 2.5, flat = Math.abs(K.z - u.z) < 3.5;
-  const close = !s.searching && fresh && flat && !K.foot && d < (m === 'near' ? 46 : 36) && (u.sees || m === 'near' || d < 14);
+  // Nothing gets it closer: round by the roads for a while.
+  if (u.bored < 0) u.bored = Math.min(0, u.bored + .1); else if (m === 'near' && d > 9 && Math.abs(u.v) < .6) { u.bored += .1; if (u.bored > 2.5) u.bored = -6; } else u.bored = 0;
+  const close = u.bored >= 0 && !s.searching && fresh && flat && !K.foot && d < (m === 'near' ? 46 : 36) && (u.sees || m === 'near' || d < 14);
   // The one behind you takes your way, with corners that can go wrong. Only on your bumper it drives freely.
   if (close && (Math.abs(K.v) < 6 || d < (m === 'near' ? 19 : 13) + (u.role === 'tail' ? ROOM[s.level] : s.level < 3 ? 6 : 20))) { u.mode = 'near'; u.crumb = -1; return; }
   if (!s.searching && s.trail.n > 3 && flat) {
