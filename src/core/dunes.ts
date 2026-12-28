@@ -13,11 +13,11 @@ import type { Fine } from './types';
 export const DUNES = {
   /** the field, metres of the map */ x0: 31000, y0: -24000, x1: 33000, y1: -22000,
   /** metres between two heights of the fine ground */ step: 5,
-  /** metres from the edge of the field to the full height */ edge: 200,
+  /** metres from the edge of the field to the full height */ edge: 200, 
   /** metres to a road or a house without any dune, and the metres after that up to the full height */ clear: 60, fade: 200,
   /** the way the sand travels, a unit vector: to the south east */ wx: .819152, wy: -.573576,
   /** metres from one ridge to the next, and where the crest lies in that strip */ gap: 286, top: .765,
-  /** metres: how far a crest swings to and fro in long and in short bends, and how far each crest does it on its own */ sway: 104, bend: 30, own: 36,
+  /** metres: how far a crest swings to and fro in long and in short bends, and how far each crest does it on its own */ sway: 280, bend: 30, own: 90,
   /** metres: lowest crest that counts as a dune, highest crest */ low: 6, high: 33,
   /** slope of the side that faces the wind and of the side behind the crest, as rise over run: 9 and 24.2 degrees */ windward: .1584, lee: .45,
 } as const;
@@ -101,7 +101,7 @@ class Field {
     const most = .97 * Math.min(TOP / up, (D.gap - TOP) / down), h = this.crest(k, c), H = h * most / (h ** 6 + most ** 6) ** (1 / 6); return H < .05 ? null : [q - TOP, H, H * up, H * down];
   }
 }
-const LAHBAB = new Field(DUNES, KEEP, 1399), FIELDS = [LAHBAB, new Field(QUDRA, KEEP_QUDRA, 500)], fieldAt = (x: number, y: number) => { for (const f of FIELDS) if (f.has(x, y)) return f; return null; };
+const LAHBAB = new Field(DUNES, KEEP, 541), FIELDS = [LAHBAB, new Field(QUDRA, KEEP_QUDRA, 500)], fieldAt = (x: number, y: number) => { for (const f of FIELDS) if (f.has(x, y)) return f; return null; };
 
 /** Metres from a point to the nearest road edge or house, at most clear + fade. Far from every field it answers for the field of Lahbab. */
 export const freeOf = (x: number, y: number) => (fieldAt(x, y) ?? LAHBAB).freeOf(x, y);
