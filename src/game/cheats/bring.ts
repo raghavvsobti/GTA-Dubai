@@ -35,6 +35,8 @@ export class Bringer {
     const m = this.m; if (!m || !this.bare) return; const c = d.car, w = c.wheels, on = !this.h.cockpit(); this.h.bare(on); this.shown = on; if (this.rear && dt > 0) { haul(this.rear, c, c.spec.length); this.rear.z = c.z; } if (!on) { this.h.extra(null); return; }
     m.x = c.x; m.y = c.y; m.z = c.z; m.h = c.heading; (m as { id: number }).id = foot ? -1 : 1; m.pitch = Math.atan2((w[0] + w[1] - w[2] - w[3]) / 2, c.spec.wheelbase); if (!foot) m.odo += c.vx * dt; m.braking = !foot && d.last.brake > .03; m.ind = d.ind === 'left' ? -1 : d.ind === 'right' ? 1 : 0; m.crashed = d.ind === 'hazard' ? 1 : 0; m.dent = c.damage > .12 ? 1 + Math.min(.85, c.damage) : 0; m.stage = d.burn.stage(c.damage); m.rear = this.rear as never; this.h.extra([m]);
   }
+  /** Something else takes the place: a helicopter or a camel. */
+  stop() { this.run++; if (this.shown) this.h.extra(null); if (this.bare) { this.h.bare(false); this.h.body(null); } this.m = this.rear = null; this.bare = this.shown = false; this.on = true; }
   /** The drive is over: your own car next time. */
   end() { this.run++; if (this.shown) this.h.extra(null); if (this.bare) { this.h.bare(false); this.h.body(null); } if (this.on) void this.h.own(); this.m = this.rear = null; this.bare = this.shown = this.on = false; }
 }

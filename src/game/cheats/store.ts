@@ -28,8 +28,8 @@ const INSTEAD: readonly (readonly CodeId[])[] = [['GLUE', 'DRIFTKING'], ['RAINBO
 export const clean = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, '');
 export const find = (s: string): Code | null => BY.get(clean(s)) ?? null;
 
-export interface CheatState { /** the switches that are on */ on: readonly CodeId[]; /** a cheat was used in this drive: no records, no rank */ used: boolean; /** the last code that was typed */ last: string; /** the line at the top is open */ line: boolean; /** what the line answers */ say: string; /** changes with every answer */ n: number }
-const NONE: CheatState = { on: [], used: false, last: '', line: false, say: '', n: 0 };
+export interface CheatState { /** the switches that are on */ on: readonly CodeId[]; /** a cheat was used in this drive: no records, no rank */ used: boolean; /** the last code that was typed */ last: string; /** the line at the top is open */ line: boolean; /** what the line answers */ say: string; /** changes with every answer */ n: number; /** grows with every FRESHKARAK: whoever keeps a strength makes it full then */ fresh: number }
+const NONE: CheatState = { on: [], used: false, last: '', line: false, say: '', n: 0, fresh: 0 };
 
 export class CheatStore {
   readonly state = new Store<CheatState>(NONE); private set = new Set<CodeId>(); private left = new Map<CodeId, number>();
@@ -48,7 +48,7 @@ export class CheatStore {
   /** All switches off. The drive goes on, and still counts as one with a cheat. */
   off(): CodeId[] { const l = [...this.set]; this.set.clear(); this.left.clear(); if (l.length) this.tell(); return l; }
   /** The drive is over. */
-  end() { this.set.clear(); this.left.clear(); const { last, n } = this.state.value; this.state.set({ ...NONE, last, n }); }
+  end() { this.set.clear(); this.left.clear(); const { last, n, fresh } = this.state.value; this.state.set({ ...NONE, last, n, fresh }); }
   private tell() { this.state.patch({ on: [...this.set] }); }
 }
 export const cheats = new CheatStore();

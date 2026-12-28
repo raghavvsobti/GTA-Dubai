@@ -10,13 +10,18 @@ import { light, wave } from '../src/core/signals';
 import { gain } from '../src/game/gang/purse';
 import type { Drive } from '../src/game/drive';
 import { BRINGS, modelOf } from '../src/game/cheats/bring';
+import { boom, type Mob } from '../src/game/cheats/rough';
+import { Arsenal } from '../src/game/gang/arms';
+import { Health } from '../src/game/gang/health';
+import { CEILING } from '../src/core/flight';
 import { begin } from './policeSim';
 
 const LANGS: Lang[] = ['en', 'ar', 'hi'], notes: string[] = [];
 let drawn: readonly { model: number; rear: unknown }[] | null = null, d: Drive, may = true, gang = false, clock = 1, sky: unknown = null, now = { hour: 9, weather: 'clear' as never };
-const host = (): CheatHost => ({ drive: () => d, may: () => may, playing: () => true, lang: () => 'en', note: t => { notes.push(t); }, release: () => {}, person: () => null, swim: () => swim, gang: () => gang, settings: () => ({ tc: true, density: 'normal', police: true }), most: () => 60, sky: () => now, setSky: f => { sky = f; if (f) now = { hour: f.hour ?? now.hour, weather: (f.weather ?? now.weather) as never }; }, clock: n => { clock = n; }, first: () => null, coat: { car: async () => {}, own: async () => {}, body: () => {}, bare: () => {}, extra: l => { drawn = l; }, cockpit: () => false }, wear: () => {}, fetch: () => {}, blink: () => {}, sound: () => {}, mended: () => {} });
+const host = (): CheatHost => ({ drive: () => d, may: () => may, playing: () => true, lang: () => 'en', note: t => { notes.push(t); }, release: () => {}, person: () => null, swim: () => swim, gang: () => gang, settings: () => ({ tc: true, density: 'normal', police: true }), most: () => 60, sky: () => now, setSky: f => { sky = f; if (f) now = { hour: f.hour ?? now.hour, weather: (f.weather ?? now.weather) as never }; }, clock: n => { clock = n; }, first: () => null, coat: { car: async () => {}, own: async () => {}, body: () => {}, bare: () => {}, extra: l => { drawn = l; }, cockpit: () => false }, wear: () => {}, fetch: () => {}, blink: () => {}, sound: () => {}, mended: () => {}, mob: () => mob, fire: (x, y, z) => { fires.push([x, y, z]); }, load: async () => {}, mounted: () => {}, climb: () => climb, pin: () => pin, famous: () => ({ x: 1, y: 2, name: 'Tower' }), travel: async p => { trips.push(p); }, road: () => { trips.push('road'); }, hint: () => 'keys' });
+let mob: Mob | null = null, climb = 0, pin: { x: number; y: number } | null = null; const fires: number[][] = [], trips: unknown[] = [];
 const swim = new Swim(); let C: Cheats; const run = (n: number, ctl = { throttle: 0, brake: 0, steer: 0, handbrake: false }) => { for (let i = 0; i < n; i++) { C.step(1 / 30, true); d.step(1 / 30, ctl, { wet: 0, night: false }); } };
-beforeEach(async () => { cheats.end(); may = true; gang = false; notes.length = 0; sky = null; ({ d } = await begin('downtown', 3, { police: true })); C = new Cheats(host()); }, 60000);
+beforeEach(async () => { cheats.end(); may = true; gang = false; mob = null; climb = 0; pin = null; trips.length = fires.length = 0; notes.length = 0; sky = null; ({ d } = await begin('downtown', 3, { police: true })); C = new Cheats(host()); }, 60000);
 
 describe('the list', () => {
   test('at least fifty codes, each with its text in three languages', () => { expect(CODES.length).toBeGreaterThanOrEqual(50); expect(new Set(CODES.map(c => c.id)).size).toBe(CODES.length); for (const c of CODES) { expect(c.id).toMatch(/^[A-Z]{4,11}$/); expect(GROUPS).toContain(c.group); for (const l of LANGS) expect(codeText(c.id, l).length).toBeGreaterThan(3); if (c.kind !== 'go') expect(codeText(c.id, 'ar')).not.toBe(codeText(c.id, 'en')); } for (const w of WORDS) for (const l of LANGS) expect(chw(w, l).length).toBeGreaterThan(0); });
@@ -50,3 +55,34 @@ describe('what they do', () => {
   test('the clock: a day in five minutes, or no time at all', () => { C.run('FASTCLOCK'); C.step(.03, true); expect(clock).toBe(36); C.run('STOPCLOCK'); C.step(.03, true); expect(cheats.on('FASTCLOCK')).toBe(false); expect(clock).toBe(1); expect(sky).toMatchObject({ runs: false }); });
   test('no rank from a round with a cheat', () => { const p = { cash: 0, earned: 0 }; gain(p, 50); expect(p).toEqual({ cash: 50, earned: 50 }); C.run('TURBO'); gain(p, 50); expect(p).toEqual({ cash: 100, earned: 50 }); });
 });
+
+const go = (o: Partial<{ throttle: number; brake: number; steer: number }> = {}) => ({ throttle: 0, brake: 0, steer: 0, handbrake: false, ...o }), tickFor = (sec: number, o = go()) => { for (let i = 0; i < sec * 30; i++) { C.step(1 / 30, true); d.step(1 / 30, o, { wet: 0, night: false }); C.frame(1 / 30); } }, soon = () => new Promise(r => setTimeout(r));
+describe('the helicopter', () => {
+  const up = async (sec = 6) => { C.run('CHOPPER'); await soon(); climb = 1; tickFor(sec); climb = 0; };
+  test('climbs, hangs in the air, flies ahead, turns, and lands softly', async () => {
+    const z = d.car.z; await up(12); expect(C.fly).toBe('heli'); expect(d.car.z).toBeGreaterThan(z + 60); expect(d.fly!.high()).toBe(true); tickFor(2); const h = d.car.z; tickFor(3); expect(Math.abs(d.car.z - h)).toBeLessThan(1.5);
+    climb = 1; tickFor(12); climb = 0; const x = d.car.x, y = d.car.y; tickFor(5, go({ throttle: 1 })); expect(Math.hypot(d.car.x - x, d.car.y - y)).toBeGreaterThan(60); const a = d.car.heading; tickFor(1.5, go({ steer: 1 })); expect(d.car.heading).toBeLessThan(a - .3);
+    tickFor(6); climb = -1; tickFor(60); climb = 0; expect(d.car.damage).toBe(0); expect(C.mount!.flight!.down).toBe(true); expect(C.height).toBe(0);
+  });
+  test('nobody flies over 900 m', async () => { await up(1); d.car.z = CEILING - 30; climb = 1; tickFor(12); expect(d.car.z).toBeLessThanOrEqual(CEILING); });
+  test('a house stops it, and a hard hit costs it', async () => {
+    await up(4); const w = d.o.world; let hit = false; for (let k = 0; k < 12 && !hit; k++) { d.car.heading = k * .52; tickFor(7, go({ throttle: 1 })); hit = d.car.damage > .05; const f = C.mount!.flight!; for (const { t, b } of w.buildingsNear(d.car.x, d.car.y)) for (const r of b.rings) { let c = false; const X = d.car.x - t.ox, Y = d.car.y - t.oy; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > Y !== r[j + 1] > Y && X < (r[j] - r[i]) * (Y - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; if (c) expect(f.z).toBeGreaterThan(w.terrain(d.car.x, d.car.y) + b.h - 1); } } expect(hit).toBe(true);
+    C.run('GARAGE'); tickFor(.1); expect(d.car.damage).toBe(0);
+  });
+  test('broken it only sinks', async () => { await up(9); d.car.damage = .87; climb = 1; tickFor(20); expect(C.broken).toBe(true); expect(C.mount!.flight!.down).toBe(true); });
+  test('the drive over, or a code for a car: nothing flies any more', async () => { await up(3); C.run('FASTLANE'); await soon(); expect(d.fly).toBeNull(); expect(d.car.spec.id).toBe('p911'); C.run('CHOPPER'); await soon(); expect(d.fly).not.toBeNull(); C.end(); expect(d.fly).toBeNull(); expect(C.fly).toBe(''); });
+});
+describe('more to ride', () => {
+  test('CARPET: gas climbs, brake sinks, and off means down first', () => { C.run('CARPET'); const z = d.car.z, id = d.car.spec.id; tickFor(6, go({ throttle: 1 })); expect(C.fly).toBe('carpet'); expect(d.car.z).toBeGreaterThan(z + 8); C.run('CARPET'); expect(d.fly).not.toBeNull(); tickFor(40); expect(d.fly).toBeNull(); expect(d.car.damage).toBeLessThan(.02); expect(d.car.spec.id).toBe(id); });
+  test('SHIPOFSAND walks slowly', async () => { C.run('SHIPOFSAND'); await soon(); expect(d.car.spec.id).toBe('cheat_camel'); tickFor(12, go({ throttle: 1 })); expect(d.car.vx).toBeGreaterThan(1.2); expect(d.car.vx).toBeLessThan(5); expect(C.fly).toBe(''); });
+});
+describe('Gangster mode', () => {
+  beforeEach(() => { gang = true; mob = { save: { cash: 5, earned: 5 }, guns: { arms: new Arsenal() }, brawl: { boom: null, health: new Health() }, view: { aim: false }, lands: null } as never; });
+  test('CASHVAN brings cash and no rank', () => { C.run('CASHVAN'); expect(mob!.save).toMatchObject({ cash: 10005, earned: 5 }); });
+  test('TOYBOX, STICKY and ENDLESS', () => { const A = mob!.guns!.arms; C.run('TOYBOX'); for (const a of ['bat', 'karak', 'samoom', 'haboob', 'halwa', 'shamal'] as const) expect(A.has(a), a).toBe(true); C.run('STICKY'); expect(A.left('halwa')).toBe(10); C.run('ENDLESS'); A.take('karak'); A.stock.karak = [0, 0]; C.step(.03, true); expect(A.loaded).toBe(12); });
+  test('NOKHALAS and FRESHKARAK', () => { const H = mob!.brawl!.health; H.hit(60); C.run('FRESHKARAK'); expect(H.v).toBe(100); C.run('NOKHALAS'); expect(H.hit(500)).toBe(false); expect(H.v).toBe(100); C.run('NOKHALAS'); expect(H.hit(500)).toBe(true); });
+  test('SLOWAIM only while you aim', () => { C.run('SLOWAIM'); expect(C.pace).toBe(1); (mob!.view as { aim: boolean }).aim = true; expect(C.pace).toBeCloseTo(.35); });
+  test('FIREWORKS where the shot ends', () => { C.run('FIREWORKS'); C.step(.03, true); mob!.lands!({ x: 1, y: 2, z: 3 }); expect(fires).toEqual([[1, 2, 3]]); C.run('FIREWORKS'); C.step(.03, true); expect(mob!.lands).toBeNull(); });
+  test('BOOMFIST throws a car', () => { run(40); const a = d.traffic.agents.find(q => q.id > 0 && !q.loose && q.len < 5.5)!, me = { x: a.x + Math.sin(a.h) * (a.wid / 2 + .6), y: a.y - Math.cos(a.h) * (a.wid / 2 + .6), z: a.z, h: a.h + Math.PI / 2 }; expect(boom(d, me)).toBeGreaterThan(0); expect(a.loose).toBe(true); const x = a.x, y = a.y; for (let i = 0; i < 120; i++) d.wrecks.step(d.car, 1 / 120); expect(Math.hypot(a.x - x, a.y - y)).toBeGreaterThan(3); });
+});
+describe('trips', () => { test('PINJUMP needs a pin, SURPRISE and UNSTUCK do not', () => { expect(C.run('PINJUMP').ok).toBe(false); pin = { x: 7, y: 8 }; expect(C.run('PINJUMP').ok).toBe(true); expect(C.run('SURPRISE').ok).toBe(true); expect(C.run('UNSTUCK').ok).toBe(true); expect(trips).toEqual([{ x: 7, y: 8 }, { x: 1, y: 2, name: 'Tower' }, 'road']); }); });

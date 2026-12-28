@@ -82,12 +82,13 @@ export class Drive {
   step(dt: number, raw: Controls, env: Env) {
     this.back(); if (this.done) return; dt = Math.min(dt, .1); this.pAcc += dt; this.sAcc += dt;
     while (this.pAcc >= PHYS) {
-      this.pAcc -= PHYS; if (this.still && raw.throttle < .05 && raw.brake < .05) raw = { ...raw, handbrake: true }; const c = this.police?.holds ? HELD : this.noReverse ? this.car.held(raw) : this.car.autoReverse(raw, PHYS); this.last = c; this.own.before(this.me); if (this.wrecks.cars.length) { this.loose.length = 0; for (const a of this.traffic.agents) if (a.loose) this.loose.push(a); this.rest.before(this.loose); } if (this.police?.units.length) this.units.before(this.police.units); this.wade(c, env.wet); this.wrecks.step(this.car, PHYS); this.police?.fast(PHYS, this.car); this.collide();
+      this.pAcc -= PHYS; if (this.still && raw.throttle < .05 && raw.brake < .05) raw = { ...raw, handbrake: true }; const c = this.police?.holds ? HELD : this.noReverse ? this.car.held(raw) : this.car.autoReverse(raw, PHYS); this.last = c; this.own.before(this.me); if (this.wrecks.cars.length) { this.loose.length = 0; for (const a of this.traffic.agents) if (a.loose) this.loose.push(a); this.rest.before(this.loose); } if (this.police?.units.length) this.units.before(this.police.units); if (this.fly) this.fly.step(PHYS, raw); else this.wade(c, env.wet); this.wrecks.step(this.car, PHYS); this.police?.fast(PHYS, this.car); if (!this.fly?.high()) this.collide();
     }
     while (this.sAcc >= SIM) { this.sAcc -= SIM; this.mark(); this.tick(SIM, raw, env); }
   }
 
   /** the car in the water, see core/water.ts */ readonly afloat: Afloat; private drops = 0; /** the game itself says what happens to a sunk car, else it stands on the road again after a moment */ keepsSunk = false;
+  /** something else than its wheels moves the car, see cheats/mount.ts. high: not on the ground */ fly: { step(dt: number, raw: Controls): void; high(): boolean } | null = null;
   private wade(c: Controls, wet: number) { const A = this.afloat; if (!A.on) this.car.step(PHYS, c, wet); A.step(PHYS, this.car, ++this.drops % 4 === 0); if (A.news.length) { for (const n of A.news) this.events.push({ t: 'water', what: n.t, speed: n.v }); A.news.length = 0; } }
   /** The car swims and sinks while nobody sits in it. */
   drift(dt: number) { for (let i = 0, n = Math.max(1, Math.round(Math.min(dt, .1) / PHYS)); i < n && this.afloat.on; i++) this.afloat.step(PHYS, this.car, false); this.afloat.news.splice(0).forEach(n => this.events.push({ t: 'water', what: n.t, speed: n.v })); if (this.afloat.dark) this.lights = 'off'; if (this.afloat.dead) this.car.power = 0; }
@@ -146,6 +147,7 @@ export class Drive {
   }
   /** Places where a solid stood in a lane and gave way after 20 seconds: faults of the map, to be repaired. */ readonly gaveWay: { x: number; y: number; edge: number; s: number }[] = []; private shove = 0;
   private rescue(dt: number, gas: number) {
+    if (this.fly) { this.lost = this.stuck = 0; return; }
     const c = this.car, p = this.pos, why = this.trapped(), l = this.good; this.lost = why ? this.lost + dt : 0;
     if (!why && p && p.lane >= 0 && Math.abs(p.dh) < .5 && !c.offWheels && !c.airborne && this.t - this.last1.t > 1 && this.t - (l[l.length - 1]?.t ?? -1) > .5) { l.push({ x: c.x, y: c.y, z: c.z, h: c.heading, t: this.t }); this.home = { x: c.x, y: c.y }; if (l.length > 12) l.shift(); }
     if (why && this.lost > 1.2) this.putBack(why);

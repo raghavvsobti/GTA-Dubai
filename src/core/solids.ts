@@ -46,6 +46,7 @@ export class Solids {
   constructor(private w: World) {}
   add(f: (x0: number, y0: number, x1: number, y1: number, put: Put) => void) { this.more.push(f); this.cells.clear(); }
   /** Landmark models, when they are loaded. */ show(m: Marks) { this.marks = m; this.cells.clear(); }
+  /** Landmark models at a place, as outlines with a height. */ marksAt(x: number, y: number) { return this.marks?.at(x, y) ?? []; }
   /** Something in `add` has changed. at: x and y of the places, two numbers each. Without them it can be anywhere. */
   renew(at?: readonly number[]) { if (!at) { this.cells.clear(); return; } for (let k = 0; k < at.length; k += 2) { const x = at[k], y = at[k + 1], r = PAD + 3; for (let i = Math.floor((x - r) / CELL); i <= Math.floor((x + r) / CELL); i++) for (let j = Math.floor((y - r) / CELL); j <= Math.floor((y + r) / CELL); j++) this.cells.delete(key(i, j)); } }
   /** Solids within 4 m of the cell of 25 m around a point. */
