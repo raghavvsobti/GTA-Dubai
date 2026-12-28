@@ -1,11 +1,12 @@
 /** How the codes change the car: a copy of its numbers, made anew when the car or the codes change. The numbers of the real cars stay as they are. No renderer. */
 import type { Drive } from '../drive';
 import type { VehicleSpec } from '../../core/vehicle';
+import { garageCeiling } from '../../core/garage';
 import { wetAt, type Wet } from '../../core/water';
 import type { World } from '../../core/world';
 import type { CodeId } from './store';
 
-type On = (id: CodeId) => boolean;
+type On = (id: CodeId) => boolean; /** no car jumps higher than this under a roof */ const TALL = 1.7;
 /** m/s up when the horn is pressed, and how much of the weight is left with LOWGRAVITY */ export const HOP = 6.2, LIGHT_PULL = .24;
 /** A car with these codes. TURBO doubles the engine, so its tyres and its limit go along with it. */
 export function tuned(s: VehicleSpec, on: On): VehicleSpec {
@@ -22,6 +23,7 @@ export class Tune {
     if (c.assists.tc !== (tc && !on('DRIFTKING'))) c.assists = { ...c.assists, tc: tc && !on('DRIFTKING') };
     if (on('TANKCAR')) { this.worst = Math.min(this.worst, c.damage); if (c.damage > this.worst || d.burn.t >= 0) { c.damage = this.worst; d.burn.t = d.burn.blown = -1; } } else this.worst = 1;
     c.pull = d.wrecks.pull = on('LOWGRAVITY') ? LIGHT_PULL : 1; this.water(d, on('SEABREEZE'));
+    if (c.airborne && !d.fly) { const top = garageCeiling(d.o.world, c.x, c.y, c.z); if (top !== null && c.z > top - TALL) { c.z = top - TALL; if (c.vz > 0) c.vz = 0; } }
   }
   /** SEABREEZE: the ground under water is the water itself. */
   private water(d: Drive, on: boolean) {

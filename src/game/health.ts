@@ -1,4 +1,6 @@
 /** Your health, one value for every mode in which you walk or drive freely. It comes back by itself after some quiet seconds. No renderer, no clock. */
+import { cheats } from './cheats/store';
+
 export const FULL = 100, /** seconds without a hit until it heals */ QUIET = 6, /** points a second */ HEAL = 22, /** under this the bar beats slowly */ LOW = 25, /** what a karak or a bottle of water gives back at once */ DRINK = 50;
 /** What a blow takes: of a passer-by, of an officer, and the share that comes through a guard. */
 export const TAKES = { fist: 11, officer: 14, through: .2, /** in the middle of a blast */ blast: 130, /** points a second at a burning car */ fire: 26, /** without strength in the water */ air: 9, /** in the noon heat, after the second warning */ heat: 1.25 } as const;
@@ -11,7 +13,7 @@ export class Health {
   v = FULL; since = 99; /** hits that were felt */ n = 0; /** where the last one came from: a way on the map, null = from everywhere */ from: number | null = null; private sum = 0;
   /** True when this was the last blow. from = the way on the map from you to what has hit you. */
   hit(n: number, guard = false, from: number | null = null): boolean {
-    if (this.v <= 0 || !(n > 0)) return false; const k = n * (guard ? TAKES.through : 1); this.since = 0; this.v = Math.max(0, this.v - k); /* fire takes a little in each picture: one red edge for some points together */ if ((this.sum += k) >= 6 || k >= 1.5) { this.sum = 0; this.n++; this.from = from; } return this.v <= 0;
+    if (this.v <= 0 || !(n > 0) || cheats.on('NOKHALAS')) return false; const k = n * (guard ? TAKES.through : 1); this.since = 0; this.v = Math.max(0, this.v - k); /* fire takes a little in each picture: one red edge for some points together */ if ((this.sum += k) >= 6 || k >= 1.5) { this.sum = 0; this.n++; this.from = from; } return this.v <= 0;
   }
   step(dt: number) { this.since += dt; if (this.heals) this.v = Math.min(FULL, this.v + HEAL * dt); }
   get heals() { return this.v > 0 && this.since > QUIET && this.v < FULL; }

@@ -20,9 +20,9 @@ export class Leap {
   /** false = the last one is not over */
   start(over: Over | null = null): boolean { if (this.on || this.rest > 0) return false; this.t = 0; if (over) this.over = over; else this.wait = JUMP.ready; return true; }
   /** One step of time. dz = how much the ground under the feet came up since the last one: the height in the air does not follow it. */
-  fly(dt: number, dz: number) {
+  fly(dt: number, dz: number, /** room over the head */ room = Infinity) {
     this.down += dt; this.rest = Math.max(0, this.rest - dt); if (this.over) return; if (this.wait >= 0) { this.wait -= dt; if (this.wait > 0) return; dt = -this.wait; this.wait = -1; this.vz = V0 * this.spring; dz = 0; }
-    if (!this.lift && !this.vz) return; this.t += dt; const g = G * this.pull; this.lift += this.vz * dt - g * dt * dt / 2 - dz; this.vz -= g * dt; if (this.lift <= 0) this.land(-this.vz);
+    if (!this.lift && !this.vz) return; this.t += dt; const g = G * this.pull; this.lift += this.vz * dt - g * dt * dt / 2 - dz; this.vz -= g * dt; if (this.lift > room) { this.lift = Math.max(.01, room); this.vz = Math.min(0, this.vz); } if (this.lift <= 0) this.land(-this.vz);
   }
   /** Moves on in a climb. Returns the place of the feet, null when it is over. */
   way(dt: number): { x: number; y: number; z: number } | null {

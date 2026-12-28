@@ -1,6 +1,7 @@
 /** One person on foot, steered by the player: walks, runs and turns softly, steps over kerbs, slides along walls. No renderer, no clock, no chance: the same steps give the same way. */
 import { type Footing, footingOf, footing, type Foot } from './footing';
 import { Leap, overWhat } from './jump';
+import { garageCeiling } from './garage';
 import { SOLID_N } from './solids';
 import { SWIM } from './swim';
 import type { World } from './world';
@@ -93,7 +94,7 @@ export class Person {
   /** One step of time. bodies = cars near by, people = the ones on the pavement, who are pushed softly. */
   step(dt: number, wish: Wish, bodies: readonly Body[] = [], people: readonly Round[] = []) {
     dt = Math.min(dt, .1); if (this.leap.over) { const x = this.x, y = this.y, q = this.leap.way(dt)!; this.x = q.x; this.y = q.y; this.z = q.z; this.way += Math.hypot(q.x - x, q.y - y); this.turn = 0; this.along = null; this.shy += dt; this.v = Math.max(1.2, this.v - 5 * dt); if (!this.leap.over) { this.ground.at(q.x, q.y, q.z, this.foot); this.z = this.foot.z; } this.leap.fly(dt, 0); return; }
-    const z = this.z; this.walk(dt, wish, bodies, people); if (this.swims) this.wade(); this.leap.fly(dt, this.z - z);
+    const z = this.z; this.walk(dt, wish, bodies, people); if (this.swims) this.wade(); const L = this.leap, top = L.on ? garageCeiling(this.w, this.x, this.y, this.z) : null; L.fly(dt, this.z - z, top === null ? Infinity : top - this.z - 1.9);
   }
   private walk(dt: number, wish: Wish, bodies: readonly Body[], people: readonly Round[]) {
     const F = FOOT, air = this.leap.air, push = Math.min(1, Math.hypot(wish.x, wish.y)), go = push > .06; this.shy += dt; this.held = Math.max(0, this.held - dt);

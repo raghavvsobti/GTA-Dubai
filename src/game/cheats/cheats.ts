@@ -4,6 +4,8 @@ import type { Lang, PlacePoint, Weather } from '../api';
 import type { Drive } from '../drive';
 import type { Person } from '../../core/person';
 import type { Swim } from '../../core/swim';
+import { garageCeiling } from '../../core/garage';
+import type { Health } from '../health';
 import type { Fixed } from '../sky/live';
 import { cheats, clean, CODES, find, type CheatState, type Code, type CodeId } from './store';
 import { hop, mend, Tune } from './tune';
@@ -15,7 +17,7 @@ import { chw, codeText, type CheatWord } from './words';
 
 export interface CheatHost {
   drive(): Drive | null; /** is this a drive where codes count? */ may(): boolean; playing(): boolean; lang(): Lang; note(text: string, seconds: number): void; /** all keys up */ release(): void;
-  /** the person on foot, null in the car */ person(): Person | null; swim(): Swim; /** Gangster mode is on */ gang(): boolean; mob(): Mob | null; /** a firework there */ fire(x: number, y: number, z: number): void;
+  /** the person on foot, null in the car */ person(): Person | null; swim(): Swim; /** the one health of the player */ life(): Pick<Health, 'full'>; /** Gangster mode is on */ gang(): boolean; mob(): Mob | null; /** a firework there */ fire(x: number, y: number, z: number): void;
   settings(): { tc: boolean; density: Drive['traffic']['density']; police: boolean }; most(): number;
   sky(): { hour: number; weather: Weather }; setSky(f: Fixed | null): void; /** times the world clock */ clock(rate: number): void; /** the sky this drive began with */ first(): Fixed | null;
   coat: CoatHost; /** Gangster mode wears the car itself */ wear(code: Brings): void; /** on foot: the car comes to the road beside you */ fetch(): void;
@@ -58,11 +60,12 @@ export class Cheats implements CheatApi {
   private gone(id: CodeId) { if (id === 'FASTCLOCK' || id === 'STOPCLOCK') this.sky({}); if (id === 'SNOWDUBAI') this.sky({ weather: this.h.first()?.weather ?? 'clear' }); if (id === 'CARPET' && this.mount?.kind === 'carpet') this.mount.leave(); }
   private sky(q: { hour?: number; weather?: Weather }) { const s = this.h.sky(); this.h.setSky({ hour: q.hour ?? s.hour, weather: q.weather ?? s.weather, runs: !cheats.on('STOPCLOCK') }); this.touched = true; } private touched = false;
   private weather(weather: Weather): Do { return () => { cheats.turn('SNOWDUBAI', false); this.sky({ weather }); }; }
-  private bring(code: Brings): Do { return () => { const d = this.d!, foot = !!this.h.person(); this.unmount(); const come = () => { this.h.blink(); if (foot) this.h.fetch(); }; if (d.afloat.on) d.fished(); if (this.h.gang()) { this.h.wear(code); come(); } else void this.bringer.bring(d, code).then(() => { if (this.d === d) come(); }).catch(e => console.warn('cheat car', e)); }; }
+  /** Is there a roof over you, lower than this? */ private roofed(high: number) { const d = this.d!, p = this.h.person() ?? d.car, r = garageCeiling(d.o.world, p.x, p.y, p.z); return r !== null && r - p.z < high; }
+  private bring(code: Brings): Do { return () => { if ((code === 'BIGBUS' || code === 'LONGHAUL') && this.roofed(4.2)) return 'roof'; const d = this.d!, foot = !!this.h.person(); this.unmount(); const come = () => { this.h.blink(); if (foot) this.h.fetch(); }; if (d.afloat.on) d.fished(); if (this.h.gang()) { this.h.wear(code); come(); } else void this.bringer.bring(d, code).then(() => { if (this.d === d) come(); }).catch(e => console.warn('cheat car', e)); }; }
   /** The helicopter and the camel take the place of the car, CARPET keeps it. */
   private ride(kind: MountKind): Do {
     return () => { const d = this.d!; if (kind === 'carpet') { if (this.mount && !this.mount.over) return this.mount.kind === 'carpet' ? undefined : 'not_now'; this.mount = new Mount(kind, d, () => this.h.climb()); return; }
-      const n = ++this.calls; void this.h.load(kind).then(() => { if (n !== this.calls || this.d !== d || this.h.drive() !== d) return; const foot = !!this.h.person(); if (cheats.on('CARPET')) cheats.turn('CARPET', false); this.unmount(); this.bringer.stop(); if (d.afloat.on) d.fished(); d.car.damage = 0; d.burn.t = d.burn.blown = -1; d.car.power = 1; this.mount = new Mount(kind, d, () => this.h.climb()); this.h.blink(); if (foot) { this.h.fetch(); if (kind === 'heli') this.mount.come(); } this.h.mounted(this.mount, 0); if (kind === 'heli' && !foot) this.h.note(this.h.hint(), 9); }).catch(e => console.warn('cheat mount', e)); };
+      if (this.roofed(4.2)) return 'roof'; const n = ++this.calls; void this.h.load(kind).then(() => { if (n !== this.calls || this.d !== d || this.h.drive() !== d) return; const foot = !!this.h.person(); if (cheats.on('CARPET')) cheats.turn('CARPET', false); this.unmount(); this.bringer.stop(); if (d.afloat.on) d.fished(); d.car.damage = 0; d.burn.t = d.burn.blown = -1; d.car.power = 1; this.mount = new Mount(kind, d, () => this.h.climb()); this.h.blink(); if (foot) { this.h.fetch(); if (kind === 'heli') this.mount.come(); } this.h.mounted(this.mount, 0); if (kind === 'heli' && !foot) this.h.note(this.h.hint(), 9); }).catch(e => console.warn('cheat mount', e)); };
   }
   private unmount() { const m = this.mount; if (m) { m.end(); this.mount = null; this.h.mounted(null, 0); } }
   private hour(hour: number): Do { return () => this.sky({ hour }); }
@@ -70,7 +73,7 @@ export class Cheats implements CheatApi {
   /** the police may go to level 5, whatever the setting says */ private more = false;
   private readonly go: Partial<Record<CodeId, Do>> = {
     CHOPPER: this.ride('heli'), SHIPOFSAND: this.ride('camel'), CARPET: this.ride('carpet'),
-    FRESHKARAK: () => { const w = this.h.swim(); w.power = 1; w.out = 0; this.h.mob()?.brawl?.health.full(); this.state.patch({ fresh: this.state.value.fresh + 1 }); },
+    FRESHKARAK: () => { const w = this.h.swim(); w.power = 1; w.out = 0; this.h.life().full(); this.state.patch({ fresh: this.state.value.fresh + 1 }); },
     CASHVAN: () => { const m = this.h.mob(); if (m) m.save.cash += CASH; }, TOYBOX: () => { const g = this.h.mob()?.guns; if (g) toybox(g.arms); }, STICKY: () => { const g = this.h.mob()?.guns; if (g) sticky(g.arms); },
     PINJUMP: () => { const p = this.h.pin(); if (!p) return 'no_pin'; this.unmountForTrip(); void this.h.travel(p); }, SURPRISE: () => { const p = this.h.famous(); if (!p) return 'no_pin'; this.unmountForTrip(); void this.h.travel(p); }, UNSTUCK: () => { if (this.mount?.high) return 'not_now'; this.h.road(); },
     GARAGE: () => { mend(this.d!); this.h.mended(); }, CHEATSOFF: () => this.off(),

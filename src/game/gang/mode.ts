@@ -23,6 +23,7 @@ import type { World } from '../../core/world';
 import { fineOf, type HeatEvent } from '../police/heat';
 import { Brawl, type BrawlEvent } from './brawl';
 import { bikeOf } from '../../core/bike';
+import { cheats } from '../cheats/store';
 import { change, haul, hold, lengthOf, likeOf, nearest, specOf, type Look, type Target } from './cars';
 import { trailer } from '../cheats/bring';
 import { GOALS, Goals, type Fact } from './goals';
@@ -150,9 +151,9 @@ export class Gang implements GangApi, Rough {
     const d = this.d, F = this.h.foot(), p = F.person, B = this.brawl; if (!d || !B || this.zero >= 0) return; const at = F.on && p ? p : d.car, l = Math.hypot(at.x - b.x, at.y - b.y), k = b.own && !F.on ? 1 : share(l, HURT * b.size); if (k <= 0 || Math.abs(at.z - b.z) > 4) return; if (F.on && k > .2) F.blast(Math.atan2(at.y - b.y, at.x - b.x)); B.shaken = 1; if (B.health.hit(TAKES.blast * k * (F.on || b.own ? 1 : .35), false, l > .5 ? Math.atan2(b.y - at.y, b.x - at.x) : null)) { this.why = { cause: b.own && !F.on ? 'burned' : 'blast' }; if (!F.on) F.blast(d.car.heading + Math.PI / 2); this.zero = 0; }
   }
   /** No strength left in the water, or still in the car when it went down. */
-  drowned() { if (this.d && this.zero < 0) { this.brawl!.health.hit(999); this.why = { cause: 'drowned' }; this.zero = 0; } }
+  drowned() { if (cheats.on('NOKHALAS')) return; if (this.d && this.zero < 0) { this.brawl!.health.hit(999); this.why = { cause: 'drowned' }; this.zero = 0; } }
   /** Ended by something that only the drive knows: a crash, a fall, the sun. */
-  ended(f: Fate) { if (this.d && this.zero < 0) { this.brawl!.health.hit(999); this.why = f; this.zero = 0; } }
+  ended(f: Fate) { if (cheats.on('NOKHALAS')) return; if (this.d && this.zero < 0) { this.brawl!.health.hit(999); this.why = f; this.zero = 0; } }
   /** Off the bike, v = how hard it hit. */
   thrown(v: number) { const B = this.brawl; if (!this.d || !B || this.zero >= 0) return; B.shaken = 1; if (B.health.hit(Math.min(95, v * 3.2))) this.fate({ cause: 'crash', by: 'bike', kmh: v * 3.6 }); }
   private box(x: number, y: number, z: number, h: number, len: number, wid: number, top: number, v: number) { const b = this.pool[this.boxes.length] ??= {} as Box; b.x = x; b.y = y; b.z = z; b.h = h; b.len = len; b.wid = wid; b.top = top; b.vx = Math.cos(h) * v; b.vy = Math.sin(h) * v; this.boxes.push(b); }
