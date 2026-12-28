@@ -23,9 +23,9 @@ const UP = [7, 10, 5.75], ARM = 2.5, WIDE = 1.15, REACH = 3.4;
 const FAST = 1.7, FAST_WIDE = 1.35;
 /** For each lamp of a tile: 1 when it stands 1 m beside a motorway, its ramps too, or a trunk road. A ramp of a trunk road has the lamps of a street, it often ends among houses. */
 const besides = new WeakMap<object, Uint8Array>();
-function fast(t: Tile) {
-  let r = besides.get(t.lamps); if (r) return r; besides.set(t.lamps, r = new Uint8Array(t.lamps.length)); const roads = t.edges.filter(e => !(e.flags & EF.TUNNEL) && (e.cls === 0 || e.cls === 1 && !(e.flags & EF.LINK)));
-  t.lamps.forEach((p, n) => { if (p.k !== 1) return; const x = t.ox + p.x, y = t.oy + p.y; for (const e of roads) for (let i = 1; i < e.x.length; i++) {
+export function fast(t: Tile) {
+  let r = besides.get(t.lamps); if (r) return r; besides.set(t.lamps, r = new Uint8Array(t.lamps.length)); const roads = t.edges.filter(e => !(e.flags & EF.TUNNEL) && (e.cls === 0 || e.cls === 1 && !(e.flags & EF.LINK))).map(e => { /* most lamps are nowhere near it */ let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let i = 0; i < e.x.length; i++) { a = Math.min(a, e.x[i]); b = Math.min(b, e.y[i]); c = Math.max(c, e.x[i]); d = Math.max(d, e.y[i]); } const w = e.hw + 2; return { e, a: a - w, b: b - w, c: c + w, d: d + w }; });
+  t.lamps.forEach((p, n) => { if (p.k !== 1) return; const x = t.ox + p.x, y = t.oy + p.y; for (const { e, a, b, c, d } of roads) if (x >= a && x <= c && y >= b && y <= d) for (let i = 1; i < e.x.length; i++) {
     const dx = e.x[i] - e.x[i - 1], dy = e.y[i] - e.y[i - 1], u = Math.max(0, Math.min(1, ((x - e.x[i - 1]) * dx + (y - e.y[i - 1]) * dy) / (dx * dx + dy * dy || 1))); if (Math.abs(Math.hypot(e.x[i - 1] + dx * u - x, e.y[i - 1] + dy * u - y) - e.hw - 1) < .6) { r[n] = 1; return; } } });
   return r;
 }
