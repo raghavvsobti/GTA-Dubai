@@ -11,7 +11,7 @@ import files from './castFiles.json';
 import { bodyMat, dropMaterials, eyeMat, hairMat, headMat, lamp, lens, Pictures, plain, type RGB, soften } from './castMaterials';
 import { rich } from './castFine';
 import { SHORT, strands } from './castStrands';
-import { trimNeck } from './castTrim';
+import { trimNeck, tuck } from './castTrim';
 import { type Body, fromLook, type Person, rng, SPECS, whoIs } from './castPeople';
 import { textureState } from './textures';
 import { Idle } from './idle';
@@ -103,6 +103,7 @@ export class Figure {
   }
   private wear(head: Part[], body: Part[]) {
     const { b, p } = this, P = b.pics, hi = INFO['h_' + p.head] ?? {}, bi = INFO['b_' + p.wear] ?? {}, tone = hi.tone ?? [.5, .3, .2], own = { tone, hair: hi.hair ?? .02, neck: hi.neck, eyes: SEAT[p.body].y }, cloth = { mean: bi.mean ?? [[.5, .3, .2], ...Array(5).fill([.5, .5, .5])] as RGB[], chest: bi.chest, cm: bi.cm ?? 180, eyes: SEAT[p.body].y }, skin = p.skin === null ? new THREE.Color().setRGB(tone[0], tone[1], tone[2]) : new THREE.Color(p.skin), dress = { skin, ...p.dye, weave: p.weave, satin: p.satin };
+    if (p.wear === 'guest_msheikh') for (const h of head) if (h.kind === 'cloth' && !h.level) for (const q of body) if (!q.level) tuck(q.geo, h.geo);
     for (const q of head) if (q.kind === 'hair') { this.mesh(q, hairMat(P, 'o_' + p.head, own.hair, own.eyes, p.hair)); if (!q.level) { const f = this.mesh(q, hairMat(P, 'o_' + p.head, own.hair, own.eyes, p.hair, true)); f.castShadow = false; f.renderOrder = 2; } } else this.mesh(q, headMat(P, (q.kind === 'skin' ? 'h_' : 'o_') + p.head, own, q.kind === 'skin' ? p.skin : null, q.kind === 'skin' ? p.hair : null, q.kind === 'skin' ? p.beard ?? 0 : 0, q.kind === 'skin' && BARE.has(p.head) ? 1 : 0));
     if (rich.on) for (const q of head) if (q.kind === 'skin' && !q.level) { const g = b.hairs(p.head, p.body, q); if (g) { const m = this.mesh(g, headMat(P, 'h_' + p.head, own, p.skin, p.hair, p.beard ?? 0, 0, true)); m.castShadow = false; } }
     for (const q of body) this.mesh(q, q.kind === 'body' ? bodyMat(P, 'b_' + p.wear, cloth, dress) : q.kind === 'legs' ? bodyMat(P, 'b_' + bi.legs, { mean: INFO['b_' + bi.legs].mean!, cm: cloth.cm, eyes: cloth.eyes }, { skin, shoes: p.dye?.shoes }) : bodyMat(P, 'e_' + p.wear, cloth, { skin: null, top: p.dye?.extra, satin: p.satin && p.dye?.extra !== undefined }));

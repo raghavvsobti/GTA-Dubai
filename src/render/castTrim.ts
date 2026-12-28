@@ -29,3 +29,14 @@ export function trimNeck(g: THREE.BufferGeometry): number {
   const keep: number[] = []; for (let i = 0; i < I.length; i += 3) { const t = [I[i], I[i + 1], I[i + 2]]; if (!t.every(v => gone.has(v)) && !t.some(v => jawbone.has(v))) keep.push(...t); }
   for (const i of gone) pos.setXYZ(i, pos.getX(i) - nor.getX(i) * INTO, pos.getY(i) - nor.getY(i) * INTO, pos.getZ(i) - nor.getZ(i) * INTO); const n = (I.length - keep.length) / 3; if (n) g.setIndex(keep); return n;
 }
+
+/** Points of a coat that stand out of the headcloth lying on it: pairs of the point and the way out of the cloth, in the units of the files. */
+export function outside(coat: THREE.BufferGeometry, cloth: THREE.BufferGeometry, reach = .022, under = .004): [number, number, number, number, number][] {
+  const p = coat.getAttribute('position'), c = cloth.getAttribute('position'), n = cloth.getAttribute('normal'), list: [number, number, number, number, number][] = [], S = reach, grid = new Map<string, number[]>(); let low = 9; const cell = (x: number, y: number, z: number) => `${Math.floor(x / S)},${Math.floor(y / S)},${Math.floor(z / S)}`;
+  for (let i = 0; i < c.count; i++) { /* the side that looks away from the body, not the lining */ if (n.getX(i) * c.getX(i) + n.getZ(i) * c.getZ(i) < 0 && n.getY(i) < .3) continue; low = Math.min(low, c.getY(i)); const k = cell(c.getX(i), c.getY(i), c.getZ(i)); let l = grid.get(k); if (!l) grid.set(k, l = []); l.push(i); }
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); if (y < low) continue; let d = reach * reach, q = -1; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (let e = -1; e < 2; e++) for (const j of grid.get(cell(x + a * S, y + b * S, z + e * S)) ?? []) { const r = (c.getX(j) - x) ** 2 + (c.getY(j) - y) ** 2 + (c.getZ(j) - z) ** 2; if (r < d) { d = r; q = j; } }
+    if (q < 0) continue; const u = n.getX(q), v = n.getY(q), w = n.getZ(q), s = (x - c.getX(q)) * u + (y - c.getY(q)) * v + (z - c.getZ(q)) * w; if (s > -under) list.push([i, u, v, w, s + under]); }
+  return list;
+}
+/** Presses them under the cloth. */
+export function tuck(coat: THREE.BufferGeometry, cloth: THREE.BufferGeometry): number { if (coat.userData.tucked) return 0; coat.userData.tucked = true; const p = coat.getAttribute('position'); let n = 0; /* a point can come out of the next fold */ for (let k = 0; k < 6; k++) { const l = outside(coat, cloth); n ||= l.length; for (const [i, u, v, w, s] of l) p.setXYZ(i, p.getX(i) - u * s, p.getY(i) - v * s, p.getZ(i) - w * s); } p.needsUpdate = true; return n; }

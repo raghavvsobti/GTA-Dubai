@@ -4,7 +4,7 @@ import { EXTMeshoptCompression, KHRMeshQuantization, KHRTextureBasisu } from '@g
 import { MeshoptDecoder } from 'meshoptimizer';
 import * as THREE from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { neckOf, trimNeck } from '../src/render/castTrim';
+import { neckOf, outside, trimNeck, tuck } from '../src/render/castTrim';
 
 const D = 'public/assets/models/cast/'; let io: NodeIO;
 /** The skin of a head as the game gets it. */
@@ -21,4 +21,8 @@ describe('the neck under a head', () => {
   it('is found in every head that has one, and what a collar can show stays', async () => {
     let some = 0, kept = 0; for (const f of readdirSync(D).filter(f => /^h_.*_(high|low)\.glb$/.test(f))) for (const g of await skin(f)) { const was = g.index!.count / 3, neck = neckOf(g.getAttribute('position'), g.getAttribute('uv'), g.index!.array), n = trimNeck(g); if (!n) continue; some++; expect(n, f).toBeLessThan(was * .15); const p = g.getAttribute('position'), used = new Set(Array.from(g.index!.array)), left = [...(neck ?? [])].filter(i => used.has(i)); for (const i of left) { expect(p.getY(i) > .7515 && p.getZ(i) > .02, `${f}: chin`).toBe(false); } if (left.length > 40) kept++; } expect(some).toBeGreaterThan(30); expect(kept / some).toBeGreaterThan(.7);
   }, 60000);
+  it('the cloak of the guest lies under his headcloth', async () => {
+    const mesh = async (f: string, k: RegExp) => { const d = await io.read(D + f), p = d.getRoot().listMeshes().filter(m => k.test(m.getName())).map(m => { const p = m.listPrimitives()[0], g = new THREE.BufferGeometry(); for (const [a, b] of [['POSITION', 'position'], ['NORMAL', 'normal']]) { const q = p.getAttribute(a)!; g.setAttribute(b, new THREE.BufferAttribute(new Float32Array(Array.from({ length: q.getCount() }, (_, i) => q.getElement(i, [])).flat()), 3)); } return g; }); return p; };
+    const [cloth] = await mesh('h_guest_msheikh_high.glb', /^cloth_0/); let had = 0; for (const c of await mesh('b_guest_msheikh_high.glb', /_0$/)) { const was = outside(c, cloth, .022, 0).length; had += was; tuck(c, cloth); expect(outside(c, cloth, .022, 0).length).toBeLessThanOrEqual(was * .1); expect(tuck(c, cloth)).toBe(0); } expect(had).toBeGreaterThan(10);
+  });
 });
