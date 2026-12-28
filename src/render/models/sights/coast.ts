@@ -62,7 +62,7 @@ function dress(g: THREE.BufferGeometry, color: number, rough = .75, kind = 0) {
 const box = (x: number, y: number, z: number, sx: number, sy: number, sz: number, c: number, tilt = 0, kind = 0) => dress(new THREE.BoxGeometry(sx, sy, sz).rotateZ(tilt).translate(x, y, z), c, .75, kind);
 /** Skin over rows of points. */
 function loft(R: number[][][], c: number, both = false, kind = 0) { const v: number[] = []; for (let i = 0; i < R.length - 1; i++) for (let j = 0; j < R[i].length - 1; j++) { const [a, b, d, e] = [R[i][j], R[i + 1][j], R[i + 1][j + 1], R[i][j + 1]]; v.push(...a, ...b, ...d, ...a, ...d, ...e); if (both) v.push(...a, ...d, ...b, ...a, ...e, ...d); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); return dress(g, c, .7, kind); }
-const many = (g: THREE.BufferGeometry, n: number) => { const m = new THREE.InstancedMesh(g, landmarkMaterial('coast', group), n); m.castShadow = m.receiveShadow = true; m.instanceMatrix.setUsage(THREE.StaticDrawUsage); return m; };
+const many = (g: THREE.BufferGeometry, n: number, mat = landmarkMaterial('coast', group)) => { const m = new THREE.InstancedMesh(g, mat, n); m.castShadow = m.receiveShadow = true; m.instanceMatrix.setUsage(THREE.StaticDrawUsage); return m; };
 
 async function plants(root: THREE.Object3D, rows: number[][]) {
   const g = await gltfLoader().loadAsync(new URL(`${import.meta.env.BASE_URL}assets/plants/plants.glb`, document.baseURI).href), kinds = [...new Set(rows.map(r => r[0]))], geos: THREE.BufferGeometry[] = [];
@@ -71,20 +71,21 @@ async function plants(root: THREE.Object3D, rows: number[][]) {
     for (const [to, from] of [['position', 'position'], ['normal', 'normal'], ['uv', 'uv'], ['aLeaf', 'color']]) { const a = o.geometry.attributes[from], n = a.itemSize, f = new Float32Array(a.count * n); for (let i = 0; i < a.count; i++) for (let c = 0; c < n; c++) f[i * n + c] = a.getComponent(i, c); q.setAttribute(to, new THREE.BufferAttribute(f, n)); } q.setIndex(o.geometry.index); geos.push(q.applyMatrix4(o.matrixWorld));
   }
   let v = 0, n = 0; for (const q of geos) { v += q.attributes.position.count; n += q.index!.count; } const mat = plantMaterial(false), b = new THREE.BatchedMesh(rows.length, v, n, mat), T = new THREE.Vector4(), I = new THREE.Matrix4(), lod = rows.map(() => 1); for (const q of geos) b.addGeometry(q);
-  rows.forEach(([k, x, y, z, s, h], i) => { const r = (h * 7.3) % 1, c = .88 + r * .24; b.addInstance(kinds.indexOf(k) * 2 + 1); b.setMatrixAt(i, M.compose(P.set(x, z, -y), Q.setFromAxisAngle(UP, h), S.setScalar(s))); b.setColorAt(i, T.set(c, c, c * .95, r)); });
+  rows.forEach(([k, x, y, z, s, h], i) => { const r = (h * 7.3) % 1, c = .88 + r * .24; b.addInstance(kinds.indexOf(k) * 2 + 1); b.setMatrixAt(i, M.compose(P.set(x, z - (z < .1 ? SAND : 0), -y), Q.setFromAxisAngle(UP, h), S.setScalar(s))); b.setColorAt(i, T.set(c, c, c * .95, r)); });
   b.sortObjects = false; b.castShadow = b.receiveShadow = true; b.customDepthMaterial = plantDepth(); b.computeBoundingSphere();
   b.onBeforeRender = (r, s, cam) => { P.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(I.copy(b.matrixWorld).invert()); rows.forEach(([k, x, y], i) => { const l = Math.hypot(x - P.x, y + P.z) < 70 ? 0 : 1; if (l !== lod[i]) { lod[i] = l; b.setGeometryIdAt(i, kinds.indexOf(k) * 2 + l); } }); THREE.BatchedMesh.prototype.onBeforeRender.call(b, r, s, cam, b.geometry, mat, null as unknown as THREE.Group); };
   root.add(b);
 }
 
 /** Umbrellas with two loungers and a side table. x points to the sea. */
-const SHADES: Record<string, number[]> = { kite_beach: [0x2f8fc4, 0xf3c23a, 0xf4f1e8, 0x2aa39a], public_beach: [0x2f6fb4, 0xf4f1e8], j1_beach: [0xf3ead6, 0xd9a878, 0xf4f1e8, 0x9fae86, 0xc97f5c, 0xe8dcc0] };
-function seats(root: THREE.Object3D, id: string, rows: number[][]) {
+const SHADES: Record<string, number[]> = { kite_beach: [0x2f8fc4, 0xf3c23a, 0xf4f1e8, 0x2aa39a], public_beach: [0x2f6fb4, 0xf4f1e8], the_beach: [0x2aa39a, 0xf4f1e8, 0x2f8fc4], j1_beach: [0xf3ead6, 0xd9a878, 0xf4f1e8, 0x9fae86, 0xc97f5c, 0xe8dcc0] };
+/** The drawn ground lies this far under the level of a model, see GROUND_DROP: what stands on the sand goes down by it. */ const SAND = .1;
+export function seats(root: THREE.Object3D, id: string, rows: number[][], mat = landmarkMaterial('coast', group)) {
   const WOOD = 0xa67c52, CLOTH = 0xf2eee4, parts: THREE.BufferGeometry[] = [dress(new THREE.CylinderGeometry(.03, .035, 2.45, 6, 1, true).translate(0, 1.22, 0), WOOD), dress(new THREE.CylinderGeometry(.24, .28, .08, 8).translate(0, .06, 0), 0xb9b2a4), box(0, .36, 0, .42, .04, .42, WOOD)];
   for (const z of [-.85, .85]) parts.push(box(.42, .3, z, 1.35, .05, .62, WOOD), box(-.5, .52, z, .68, .05, .62, WOOD, -.75), box(.42, .37, z, 1.33, .09, .58, CLOTH), box(-.47, .59, z, .66, .09, .58, CLOTH, -.75), box(1.0, .14, z, .06, .28, .56, WOOD), box(-.2, .14, z, .06, .28, .56, WOOD));
   const top = [mergeGeometries([dress(new THREE.CylinderGeometry(.05, 1.45, .55, 8, 1, true).translate(0, 2.45, 0), 0xffffff, .8, 17), dress(new THREE.CylinderGeometry(1.45, 1.45, .14, 8, 1, true).translate(0, 2.11, 0), 0xffffff, .8, 17), dress(new THREE.CylinderGeometry(.05, 1.44, .53, 8, 1, true).scale(1, 1, -1).translate(0, 2.43, 0), 0xbdb8ad, .9)])!][0];
-  const a = many(mergeGeometries(parts)!, rows.length), b = many(top, rows.length), pal = SHADES[id] ?? SHADES.public_beach;
-  rows.forEach(([x, y, h, k], i) => { M.compose(P.set(x, .02, -y), Q.setFromAxisAngle(UP, h), ONE); a.setMatrixAt(i, M); b.setMatrixAt(i, M); b.setColorAt(i, C.set(pal[k % pal.length])); }); root.add(a, b);
+  const a = many(mergeGeometries(parts)!, rows.length, mat), b = many(top, rows.length, mat), pal = SHADES[id] ?? SHADES.public_beach;
+  rows.forEach(([x, y, h, k], i) => { M.compose(P.set(x, -SAND, -y), Q.setFromAxisAngle(UP, h), ONE); a.setMatrixAt(i, M); b.setMatrixAt(i, M); b.setColorAt(i, C.set(pal[k % pal.length])); }); root.add(a, b);
 }
 
 /** Low waves that run up the sand, with lace behind them. */
