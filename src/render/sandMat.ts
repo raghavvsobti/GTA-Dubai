@@ -35,7 +35,7 @@ vec2 ripple(vec2 p,vec2 k,float bend){float a=6.28319*(dot(p,k)+bend),s=sin(a+.5
 /** Open desert. Reads S, c, T, N, wild, p, G, fw, gf and writes c, N, Tl, sandy. Goes where the relief of the land is worked out. */
 export const DESERT = /* glsl */`
  { float inF=realField(G),red=smoothstep(16000.,29500.,G.x+3000.*(gn(G/2600.)-.5)),lee=0.; vec3 o=vec3(0.); vec2 sl=vec2(0.);
-  /* metres past the foot of a real dune, below 0 on it */ float real=smoothstep(.12,.6,vDune.y),foot_=vDune.y>.05?max(-vDune.x-vDune.y/.1346,vDune.x-vDune.y/.4293):20.,grv=mix(smoothstep(.52,.66,gn(G/610.)*.62+gn(G/143.+9.)*.38)*(1.-.75*red),.62*smoothstep(-1.,15.,foot_+9.*(gn(G/23.)-.5)+5.*(gn(G/5.)-.5)-7.*gn(G/90.)),inF);
+  /* metres past the foot of a real dune, below 0 on it */ float real=smoothstep(.12,.6,vDune.y),foot_=vDune.z,grv=mix(smoothstep(.52,.66,gn(G/610.)*.62+gn(G/143.+9.)*.38)*(1.-.75*red),.62*smoothstep(0.,14.,foot_+7.*(gn(G/23.)-.5)+5.*(gn(G/5.)-.5)-5.*gn(G/90.)),inF);
   if(real>0.){ float l; vec2 s=crestLight(vDune.x,vDune.y,fw,l); float up=vDune.y/.1346,dn=vDune.y/.4293,on=real*smoothstep(-up-1.,-up+1.,vDune.x)*smoothstep(dn+1.,dn-1.,vDune.x); N=normalize(mix(N,normalize(vec3(-s.x,1.,-s.y)),on)); lee=l*on; o=vec3(on*(1.-clamp(abs(vDune.x)/max(vDune.x<0.?up:dn,.1),0.,1.)),vDune.x,lee); real=on; }
   float big_=wild*(1.-inF)*(1.-grv); vec3 o1; if(big_>.02){ sl+=ridges(G,62.,5.2,fw,o1)*big_; o=mix(o,o1,big_); lee=max(lee,o1.z*big_); }
   vec3 tone=mix(vec3(.56,.415,.262),vec3(.570,.302,.146),red),gy=vec3(.425,.375,.305); float ls=dot(S,vec3(.3,.59,.11));
@@ -57,7 +57,7 @@ export const DESERT = /* glsl */`
 /** Dry sand of a beach that many feet have crossed, the line of shells the last high water left, and the wet strip. */
 export const BEACH = /* glsl */`
  if(bz>.01||sh.y>.05&&abs(sh.x)<14.){ if(had)a=SANDTX; float up=vW.y-.6,sf=smoothstep(.55,.95,sh.y),by=min(sh.y*2.2,1.),near_=step(up,1.1),w=wn(p,.02);
-  float hum=wn(p,.17),mm=wn(p,.55); vec3 bs=mix(vec3(.585,.490,.360),vec3(.655,.570,.440),hum*.7+mm*.3)*mix(vec3(1.),a.c,.75); c=mix(c,bs,bz); t=mx(t,a,bz); t.n.z=mix(t.n.z,.96,bz);
+  float hum=wn(p,.17),mm=wn(p,.55); vec3 bs=mix(vec3(.535,.445,.325),vec3(.605,.520,.395),hum*.7+mm*.3)*mix(vec3(1.),a.c,.75); c=mix(c,bs,bz); t=mx(t,a,bz); t.n.z=mix(t.n.z,.96,bz);
   float wetm=near_*by*smoothstep(.62,.20,up+.22*(wn(p,.13)-.5)+.10*(mm-.5)),dryk=bz*(1.-wetm)*(1.-smoothstep(.10,.50,gf));
   if(dryk>.01){ /* feet leave hollows with a soft rim, two sizes */ vec2 q; float tread=smoothstep(.30,.62,wn(p+31.,.045)*.6+hum*.4); vec4 v=pebble(p,1.45,.30+.65*tread,gf,q); Tl-=q*.42*dryk; c*=1.-.13*v.x*dryk; v=pebble(p*mat2(.8,-.6,.6,.8)+3.3,2.35,.35+.6*tread,gf,q); Tl-=vec2(.8*q.x+.6*q.y,.8*q.y-.6*q.x)*.34*dryk; c*=1.-.10*v.x*dryk; vec3 g1=gnd(p*.9),g2=gnd(p*2.3+11.); Tl-=(g1.yz*.10+g2.yz*.10)*dryk; }
   if(near_*by>.01&&gf<.4){ /* shells and dry weed on the line of the last high water */ float l=exp(-pow((up-.80-.10*(wn(p,.06)-.5)-.05*(mm-.5))/.045,2.)),s=smoothstep(.70,.80,wn(p,9.)*.6+wn(p,3.3)*.4); c=mix(c,mix(vec3(.17,.125,.08),vec3(.78,.74,.68),step(.45,h21(floor(mod(p,500.)*7.)))),l*s*.8*by*(1.-smoothstep(.05,.35,gf))); }

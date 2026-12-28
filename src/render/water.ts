@@ -59,8 +59,8 @@ export const WATER = /* glsl */`{ vec2 p=vW.xz,X=dFdx(p),Y=dFdy(p),G=p+vec2(uOrg
  body*=1.+.16*clamp(hh,-2.,2.5)*mix(.4,1.,op); body=mix(body,vec3(.13,.115,.085),uDust*.4);
 #if QUALITY>1
  if(d<64.){ /* clear shallow water over sand: the light goes down and up again, red is lost first. The floor falls 7 cm a metre, with a bar where the waves break */
-  if(be>.01){ float dp=max(.03,d*.062-.35*exp(-pow((d-24.)/7.,2.)))+hh*.02,la=c.b*.55+k.b*.45,ca=1.-smoothstep(.0,.11,abs(la-.5)); vec3 T=exp(-2.3*dp*vec3(.52,.082,.060)),bed=vec3(.50,.425,.305)*(.86+.22*wn(p+n*dp*1.5,.35))*(1.+(.45*ca-.12)*near*exp(-dp*1.1)*smoothstep(.02,.25,dp)*max(uSunDir.y,0.));
-   vec3 clear_=bed*T+vec3(.004,.072,.082)*(1.-T); body=mix(body,clear_,be*smoothstep(64.,26.,d+10.*(wn(p,.02)-.5))); } body*=mix(1.,.72,(1.-be)*exp(-d/2.5));
+  if(be>.01){ float dp=max(.03,d*.062-.35*exp(-pow((d-24.)/7.,2.)))+hh*.02,la=c.b*.55+k.b*.45,ca=1.-smoothstep(.0,.11,abs(la-.5)); vec3 T=exp(-2.3*dp*vec3(.55,.105,.082)),bed=vec3(.46,.385,.275)*(.86+.22*wn(p+n*dp*1.5,.35))*(1.+(.45*ca-.12)*near*exp(-dp*1.1)*smoothstep(.02,.25,dp)*max(uSunDir.y,0.));
+   vec3 clear_=bed*T+vec3(.004,.058,.072)*(1.-T); body=mix(body,clear_,be*smoothstep(64.,26.,d+10.*(wn(p,.02)-.5))); } body*=mix(1.,.72,(1.-be)*exp(-d/2.5));
 
   if(near>0.){ float la=c.b*.55+k.b*.45,lace=smoothstep(.44,.66,la*.62+texture2D(n_water,p/2.5+t*.01).b*.38+.16*(b.b-.5));
    if(sf>.02&&d<42.){ vec2 o=vec2(2.5,0.),gd=vec2(SHORE_AT(p+o.xy).x-SHORE_AT(p-o.xy).x,SHORE_AT(p+o.yx).x-SHORE_AT(p-o.yx).x)/5.; float w=wn(p,.02),ph=d/11.5+t/6.8+w*1.6,id=floor(ph),f=ph-id,am=sf*(1.-smoothstep(10.,38.,d))*smoothstep(1.2,5.,d)*smoothstep(.25,.62,wn(p+id*37.,.03)+.25*exp(-d/12.));

@@ -79,6 +79,12 @@ class Field {
     this.rows.set(key, m); return m;
   }
   has(x: number, y: number) { const D = this.d; return x > D.x0 && x < D.x1 && y > D.y0 && y < D.y1; }
+  light(x: number, y: number): [number, number, number] {
+    const { gap, wx, wy, x0, y0, high } = this.d, r = this.ridge(x, y), X = x - x0, Y = y - y0, s = X * wx + Y * wy + this.swing(Y * wx - X * wy), q = s - Math.floor(s / gap) * gap - this.top, [, H, w, l] = r ?? [0, 0, 0, 0];
+    const past = r ? Math.min(20, Math.max(-w - q, q - l)) : 20, edge = q < 7.5 - this.top || q > gap - this.top - 7.5 && q > l; if (r && past < 8 && !edge) return [q, H, past];
+    // In front of this ridge, but nearer to the toe of the one before it.
+    return [q < -w && q + gap - 2.33 * high < -w - q ? q + gap : q, 0, past];
+  }
   /** The ridge at a point: metres behind its crest line along the wind (less than 0 on the wind side), its height there, and the length of both sides. Null where none stands in this strip. */
   ridge(x: number, y: number): [behind: number, high: number, up: number, down: number] | null {
     const D = this.d, TOP = this.top, X = x - D.x0, Y = y - D.y0, c = Y * D.wx - X * D.wy, s = X * D.wx + Y * D.wy + this.swing(c), k = Math.floor(s / D.gap), q = s - k * D.gap;
@@ -105,12 +111,11 @@ export function duneAt(x: number, y: number): number {
   const r = fieldAt(x, y)?.ridge(x, y); if (!r) return 0; const [q, H, w, l] = r;
   if (q <= -w || q >= l) return 0; return H * (q <= 0 ? ramp((q + w) / w, FOOT) : ramp((l - q) / l, TOE));
 }
-/** For the light: metres behind the nearest crest line and its height. Height 0 far from every dune and on the line between two strips, so between two corners of the drawn ground no crest appears that is not there. */
-export function crestAt(x: number, y: number): [behind: number, high: number] {
-  const F = fieldAt(x, y), r = F?.ridge(x, y); if (!F || !r) return [0, 0]; const [q, H, w, l] = r, { gap, top } = F.d, m = 16;
-  // Two corners lie up to 7.1 m apart.
-  return q < -w - m || q > l + m || q < -gap * top + 7.5 || q > gap * (1 - top) - 7.5 && q > l ? [0, 0] : [q, H];
-}
+/**
+ * For the light, at one corner of the drawn ground: metres behind the nearest crest line (less than 0 on the wind side), the height of that ridge, and metres past its foot (less than 0 on it, 20 at most).
+ * Between two corners the shader takes the numbers in between. So on the line between two strips the height is 0 on both sides, and a corner on flat ground still knows on which side of the nearer ridge it lies.
+ */
+export const crestAt = (x: number, y: number): [behind: number, high: number, past: number] => fieldAt(x, y)?.light(x, y) ?? [0, 0, 20];
 
 /** Tiles with a part of a field. */
 export const duneTiles = (D: { x0: number; y0: number; x1: number; y1: number } = DUNES): string[] => { const o: string[] = []; for (let tx = Math.floor(D.x0 / 1000); tx * 1000 < D.x1; tx++) for (let ty = Math.floor(D.y0 / 1000); ty * 1000 < D.y1; ty++) o.push(`${tx}_${ty}`); return o; };

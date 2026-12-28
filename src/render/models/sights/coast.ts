@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { plantDepth, plantMaterial } from '../../streetMat';
 import { landmarkMaterial, type SightGroup } from '../landmarks';
 import { gltfLoader } from '../load';
-import { wakeOf } from '../../water';
+import { wakeOf, waterU } from '../../water';
 import PLACED from './coast.json';
 
 const glsl = /* glsl */`
@@ -35,7 +35,8 @@ else if ( kind == 70 || kind == 71 ) { // sandstone blocks; 70 adds arched windo
 } else if ( kind == 76 ) { // pool water
   vec2 p = vWall.xy; float f = max( fwidth( p.x ), fwidth( p.y ) ), t = uTimeL * 0.9, a = sin( p.x * 1.7 + t + 1.3 * sin( p.y * 1.1 - t * 0.7 ) ) + sin( p.y * 2.1 - t * 1.2 + 1.5 * sin( p.x * 0.9 + t * 0.4 ) ), k = 1.0 - smoothstep( 0.4, 1.4, f ); float c = pow( max( 0.0, 1.0 - abs( a ) * 0.9 ), 3.0 ) * k;
   diffuseColor.rgb *= 0.86 + 0.10 * a * k + 0.55 * c; fTilt = vec3( cos( p.x * 1.7 + t + 1.3 * sin( p.y * 1.1 - t * 0.7 ) ), 0.0, cos( p.y * 2.1 - t * 1.2 ) ) * 0.035 * k; fEmit = diffuseColor.rgb * 0.75;
-} else if ( kind == 77 && fRough > 0.97 ) { // beach sand: small ripples, footprints further out read as a soft grain
+} else if ( kind == 77 && fRough > 0.97 ) { // beach sand of the model. Where the ground draws the shore itself (medium and up, sandMat.ts) it is left out, or two beaches lie on each other
+  if ( uShoreOn > 0.5 ) discard;
   vec2 p = vWall.xy; float f = max( fwidth( p.x ), fwidth( p.y ) ), k = 1.0 - smoothstep( 0.02, 0.10, f ), k2 = 1.0 - smoothstep( 0.4, 1.6, f ), n = h21( floor( p * 40.0 ) ), d = sin( p.x * 2.1 + 2.0 * sin( p.y * 0.8 ) ) * sin( p.y * 2.6 + 1.7 * sin( p.x * 0.6 ) );
   diffuseColor.rgb *= 0.97 + 0.10 * ( n - 0.5 ) * k + 0.05 * d * k2; fTilt = vec3( d, 0.0, cos( p.x * 2.1 + p.y ) ) * 0.05 * k2; float wet = smoothstep( -0.75, -1.25, vWall.z ); diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.60, 0.55, 0.50 ), wet ); fRough = mix( 0.95, 0.35, wet );
 } else if ( kind == 77 ) { // layered rock
@@ -98,7 +99,7 @@ float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(
 void main(){\n#include <logdepthbuf_fragment>\nfloat a=0.,far=smoothstep(.25,1.5,max(fwidth(v.x),fwidth(v.y))),lace=n(v*vec2(1.1,1.7)+t*.12)*.55+n(v*vec2(3.1,4.3)-t*.2)*.45;
 for(int k=0;k<3;k++){float f=float(k),w=n(vec2(v.x*.021+f*7.,f*3.+floor(t*.09+f/3.)*5.)),p=fract(t*.09+f/3.),y=mix(25.,8.1,p)+(w-.5)*7.*(1.-p*.6)+.5*n(vec2(v.x*.5,f)),d=v.y-y,b=smoothstep(-.25,.05,d)*(1.-smoothstep(.3,mix(.8,5.5,p),d)),e=smoothstep(.0,.25,p)*(1.-smoothstep(.90,1.,p))*smoothstep(.25,.5,w+p*.4);a=max(a,b*e*mix(smoothstep(.38,.62,lace+.35*(1.-smoothstep(0.,1.1,d))),.55,far));}
 a=max(a,.55*(1.-smoothstep(.0,1.3,abs(v.y-10.2-1.1*n(vec2(v.x*.13,t*.15)))))*mix(smoothstep(.42,.62,lace),.4,far));gl_FragColor=vec4(vec3(.93,.96,.95)*mix(1.,.16,night),a*.86*(1.-smoothstep(28.,32.,v.y)));\n#include <colorspace_fragment>\n#include <fog_fragment>\n}` });
-  const o = new THREE.Mesh(g, m); o.renderOrder = 2; root.add(o); const w = m.uniforms; return (t: number, night: number) => { w.t.value = t % 2000; w.night.value = night; };
+  const o = new THREE.Mesh(g, m); o.renderOrder = 2; root.add(o); const w = m.uniforms; return (t: number, night: number) => { o.visible = waterU.uShoreOn.value < .5; w.t.value = t % 2000; w.night.value = night; };
 }
 
 /** Kite surfers: they ride along the shore and back, the kite pulls ahead of them on four lines. */

@@ -1,4 +1,5 @@
 import earcut from 'earcut';
+import { slivers } from './slivers';
 import { GROUND_DROP } from '../core/ground';
 import type { Cuts } from './chop';
 import { EF, type Edge, type Fine, type Tile, type Building } from '../core/types';
@@ -130,6 +131,7 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
     for (const f of meet.get(n) ?? []) { if (f === e) continue; const q = away(f, f.a === n ? 0 : 1), s = Math.abs(d[0] * q[1] - d[1] * q[0]), co = d[0] * q[0] + d[1] * q[1];
       if (e.cls < 2) { if (f.cls >= 2) need = Math.max(need, s < .42 ? 1 : f.hw / s + 2); } else if (f.cls >= 2 && co < -.5 && s > .02 && relaid(e) && !relaid(f)) need = Math.max(need, e.hw * s / -co + .15); }
     return -Math.min(need, e.cls < 2 ? 40 : 3, e.len * .4); };
+  const paved = (e: Edge, n: number) => !!meet.get(n)?.some(f => f !== e && !(f.flags & EF.UNPAVED));
   for (const e of t.edges) {
     const st = stations(e, t, 14), under = new Set<Station>(), W = e.hw, base = road.count, unp = e.flags & EF.UNPAVED ? 1 : 0;
     // Lower classes sit a hair lower so a main road covers a side road at the junction.
@@ -137,7 +139,7 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
     const tA = begins(e, 0, e.trimA), tB = begins(e, 1, e.trimB);
     const [la, lb] = ends(e), lit = lampKind(e) < 2 ? (e.id * 7 % 20) + 6 + 32 * la + 128 * lb + (e.cls <= 4 ? 512 : 0) : -1; /* place of the first lamp, the light at both ends, and 38 m from lamp to lamp instead of 42 as in pipeline/05_build_tiles.py */
     const zAt = (q: Station, lat: number) => { const c = terrainAt(t, q.x, q.y), w = Math.min(1, Math.abs(q.o) / .5), x = q.x + q.ty * lat, y = q.y - q.tx * lat; return (w >= 1 ? c : c * w + terrainAt(t, x, y) * (1 - w)) + q.o + lift; };
-    const paint = paints(e) ? 1 : 0, flags = (e.flags & EF.ONEWAY ? 1 : 0) + (paint ? 2 : 0) + (unp ? 4 : 0) + (e.cls <= 1 ? 8 : 0) + (sigEdge.has(e.id + '_1') ? 16 : 0) + (sigEdge.has(e.id + '_-1') ? 32 : 0) + (e.flags & EF.TUNNEL ? 64 : 0) + (e.cls >= 8 ? 128 : 0) + besides(e, st) + /* a deck in the air: steel joints across it */ (e.flags & EF.BRIDGE && Math.min(...e.o) > 2 ? 1024 : 0), /* closes the seam to the next tube */ seam = Math.floor(flags / 256) % 2 ? .8 : 0;
+    const paint = paints(e) ? 1 : 0, flags = (e.flags & EF.ONEWAY ? 1 : 0) + (paint ? 2 : 0) + (unp ? 4 : 0) + (e.cls <= 1 ? 8 : 0) + (sigEdge.has(e.id + '_1') ? 16 : 0) + (sigEdge.has(e.id + '_-1') ? 32 : 0) + (e.flags & EF.TUNNEL ? 64 : 0) + (e.cls >= 8 ? 128 : 0) + besides(e, st) + /* a deck in the air: steel joints across it */ (e.flags & EF.BRIDGE && Math.min(...e.o) > 2 ? 1024 : 0) + /* a sand track that meets asphalt at its start, at its end: there the sand thins out */ (unp ? (paved(e, e.a) ? 2048 : 0) + (paved(e, e.b) ? 4096 : 0) : 0), /* closes the seam to the next tube */ seam = Math.floor(flags / 256) % 2 ? .8 : 0;
     // Pieces of a motorway reach under each other at a joint, where their ends are not quite parallel.
     if (e.cls < 2 && st.length > 1) for (const [q, d] of [[st[0], -.4], [st[st.length - 1], .4]] as const) if (!(d < 0 ? e.trimA : e.trimB)) { const r = { ...q, x: q.x + q.tx * d, y: q.y + q.ty * d, s: q.s + d }; under.add(r); if (d < 0) st.unshift(r); else st.push(r); }
     // Where the road opens on the right it needs a seam in the middle, because the shader reads the width of each side.
@@ -151,6 +153,9 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
     if (e.o.some(v => Math.abs(v) > .3) || e.flags & EF.TUNNEL) structure(e, st, W, zAt);
     if (e.cls <= 7 && !unp) paintDecals(e);
   }
+  for (const { e, rows } of slivers(t)) { const base = road.count, W = e.hw + 2, up = roadLift(e) + .003; /* plain asphalt: no edge and no paint near, far from both ends */
+    for (const c of rows) for (const [x, y, l] of [[c.x0, c.y0, -.5], [c.x1, c.y1, .5]]) road.v(x, terrainAt(t, x, y) + up, -y, 0, 1, 0, { aRoad: [l, c.s, e.len, W], aLane: [e.lf, e.lb, e.lw, 1], aMisc: [0, 0, -1, e.id % 97], aHem: [3, 3] });
+    for (let i = 0; i < rows.length - 1; i++) { const a = base + i * 2; road.quad(a, a + 1, a + 3, a + 2); } }
 
   /** Two pairs of lanes with one direction in the Trade Centre tunnel: one solid white line between them, as in picture 1834525721, instead of two yellow ones. 256: it lies right of this road, 512: left. */
   function besides(e: Edge, st: Station[]): number {
@@ -334,7 +339,7 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
   for (const m of t.medians) slab(m, 1, KERB, true);
 
   // Terrain
-  const ground = new Builder(t.fine ? { uv: 2, aOpen: 1, aDune: 2 } : { uv: 2, aOpen: 1 }, true), open = openLand(t), n = t.hn - 1, cs = 1000 / n, G = (x: number, y: number) => terrainAt(t, x, y) - GROUND_DROP;
+  const ground = new Builder(t.fine ? { uv: 2, aOpen: 1, aDune: 3 } : { uv: 2, aOpen: 1 }, true), open = openLand(t), n = t.hn - 1, cs = 1000 / n, G = (x: number, y: number) => terrainAt(t, x, y) - GROUND_DROP;
   if (t.fine) sandGround(t, t.fine, ground, open); else for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const x = i * cs, y = j * cs, nx = terrainAt(t, x - cs, y) - terrainAt(t, x + cs, y), ny = terrainAt(t, x, y - cs) - terrainAt(t, x, y + cs), l = Math.hypot(nx, ny, 2 * cs); ground.v(x, G(x, y), -y, nx / l, 2 * cs / l, -ny / l, { uv: [i / n, j / n], aOpen: [open(x, y)] }); }
   if (!t.fine) for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { if (t.skip?.[j * n + i]) continue; const a = j * (n + 1) + i, b = a + 1, c = a + n + 2, d = a + n + 1; ground.i.push(a, b, c, a, c, d); }
   for (const p of t.patch) { const { o, h } = flatten(p), tri = earcut(o, h), b = ground.count; for (let i = 0; i < o.length; i += 2) ground.v(o[i], G(o[i], o[i + 1]), -o[i + 1], 0, 1, 0, { uv: [o[i] / 1000, o[i + 1] / 1000], aOpen: [open(o[i], o[i + 1])], aDune: FLAT }); const s = area2(p[0]) > 0; for (let i = 0; i < tri.length; i += 3) s ? ground.i.push(b + tri[i], b + tri[i + 1], b + tri[i + 2]) : ground.i.push(b + tri[i], b + tri[i + 2], b + tri[i + 1]); }
@@ -486,7 +491,7 @@ class BalconyList {
 
 export const baseOf = (b: Building, t: Tile) => Math.min(terrainAt(t, b.minx, b.miny), terrainAt(t, b.maxx, b.maxy), terrainAt(t, (b.minx + b.maxx) / 2, (b.miny + b.maxy) / 2));
 
-/** A corner of the ground without a dune. */ const FLAT = [0, 0];
+/** A corner of the ground without a dune. */ const FLAT = [0, 0, 20];
 /** 1 on open land, 0 beside buildings and roads, with a wide soft border. The ground shader keeps wind ripples and dunes for open land. */
 function openLand(t: Tile) {
   const N = 40, S = 1000 / N, W = N + 1, f = new Float32Array(W * W).fill(t.buildings.length > 120 ? 0 : 1), ease = (a: number, b: number, d: number) => { d = Math.max(0, Math.min(1, (d - a) / (b - a))); return d * d * (3 - 2 * d); };

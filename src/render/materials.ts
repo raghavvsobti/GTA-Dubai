@@ -188,7 +188,7 @@ float gEye=0.;vec3 gEyeC=vec3(0.);
   float eg=vR.w-abs(vR.x),gs=mod(s+h21(vec2(vM.w,sign(vR.x)))*23.,23.)-11.5;if(eg<.36&&vH.x+vH.y>1.){float g=box2(vec2(gs,eg-.17),vec2(.34,.135),ab),bars=smoothstep(.0,1.,ln((fract(gs/.068)-.5)*.068,.034));as=mix(as,mix(vec3(.010),vec3(.095,.088,.08),mix(bars,.5,1.-fine_)),g);iron=max(iron,g*mix(bars,.5,1.-fine_));} gRough=mix(gRough,.46,iron);gMetal=mix(gMetal,.35,iron);}
 #endif
  float ed=vR.w-abs(vR.x),sn=wn(p,.9)*.6+wn(p,.12)*.8; float sandy=(1.-smoothstep(.0,.22+1.5*sn*sn,ed))*(bit(f,8.)?.38:.85)*run; sandy=max(sandy,uDust*smoothstep(.25,1.5,sn+.25*uDust)*.62);
- if(bit(f,4.)){sandy=1.;}
+ if(bit(f,4.)){ /* a track of sand ends in a ragged edge where it meets asphalt, and thin veils of sand lie on the street */ float off=99.; if(bit(f,2048.))off=s-max(vM.x,0.); if(bit(f,4096.))off=min(off,vR.z-s-max(vM.y,0.)); off+=(wn(p,.42)-.5)*5.+(wn(p,1.7)-.5)*2.+(t.n.w-.7)*1.5; sandy=max(smoothstep(-.6,2.4,off),.45*smoothstep(-5.,1.,off)*smoothstep(.35,.7,wn(p,.8)*.6+wn(p,3.1)*.4));}
  if(sandy>.01){TX u=${T('sand', 'p')};vec3 sc=u.c*(bit(f,4.)?vec3(.31,.235,.165)*(1.-.16*tr):vec3(.30,.235,.165));float k=sandy*(bit(f,4.)?1.:clamp(.35+1.3*(1.-t.n.w)+sandy*.6,0.,1.));as=mix(as,sc,k);gB=mix(gB,flatB(u.n.xy)*.6,k);gRough=mix(gRough,.95,k);}
  if(bit(f,128.)&&!bit(f,4.)) as*=1.+.12*run;
  gPaint=0.; vec3 pc=vec3(.66,.655,.62);
@@ -320,7 +320,7 @@ vec4 ribbon(float x,float y){float n=floor(x/64.);x-=n*64.+14.;if(mod(n,2.)>.5)x
   const ground = (map: THREE.Texture | null, key?: string, base = './world/') => {
     const m = patched({ map, color: 0xffffff, roughness: 1 }, {
       sets: ['sand', 'grass', 'concrete'],
-      vert: 'attribute float aOpen;attribute vec2 aDune;varying float vOpen;varying vec2 vDune;varying vec3 vLoc;\n', vertMain: 'vLoc=position;vOpen=aOpen;vDune=aDune;', frag: 'varying vec3 vLoc;varying float vOpen;varying vec2 vDune;uniform sampler2D uSat,uLand;uniform float uSatOn,uHajar,uLandOn;' + SHORE + RELIEF + LITTER + SAND_LIB,
+      vert: 'attribute float aOpen;attribute vec3 aDune;varying float vOpen;varying vec3 vDune;varying vec3 vLoc;\n', vertMain: 'vLoc=position;vOpen=aOpen;vDune=aDune;', frag: 'varying vec3 vLoc;varying float vOpen;varying vec3 vDune;uniform sampler2D uSat,uLand;uniform float uSatOn,uHajar,uLandOn;' + SHORE + RELIEF + LITTER + SAND_LIB,
       color: /* glsl */`{ vec2 p=vW.xz,G=p+vec2(uOrg.x,-uOrg.y); at(p); vec3 M=diffuseColor.rgb; float gr=smoothstep(.015,.07,M.g-M.r*1.02),grey=(1.-smoothstep(.12,.32,(M.r-M.b)/max(M.r,.01)))*(1.-gr);
  float city=smoothstep(.022,.045,M.b-M.r)*grey; M=mix(M,vec3(.40,.375,.335),city); /* paved plots between towers, painted cold in paintSplat() */
  vec3 S=M*mix(vec3(.62,.62,.70),vec3(.70,.625,.525),grey); if(uSatOn>.5){ vec2 u=vec2(vLoc.x,1000.+vLoc.z)/1000.; u=(u*127.+.5)/128.; vec3 q=texture2D(uSat,u).rgb; float ls=dot(q,vec3(.3,.59,.11)),lm=dot(S,vec3(.3,.59,.11)); gr=max(gr,smoothstep(-.012,.020,q.g-q.r)); S=mix(q,S*ls/max(lm,.01),mix(.20,.45,max(gr,grey))); }
@@ -332,7 +332,7 @@ vec4 ribbon(float x,float y){float n=floor(x/64.);x-=n*64.+14.;if(mod(n,2.)>.5)x
 #if QUALITY>1
  if(uShoreOn>.5){ sh=SHORE_AT(p); float sf=smoothstep(.55,.95,sh.y); bz=(1.-gr)*min(sh.y*2.2,1.)*smoothstep(mix(16.,62.,sf),mix(7.,40.,sf),abs(sh.x)+9.*(wn(p,.05)-.5)); }
 #endif
- float lot=smoothstep(.72,.80,(M.r-M.b)/max(M.r,.01))*(1.-gr); if(lot>0.) S=mix(S,vec3(.47,.37,.25)*(.80+.34*wn(p,.16)),lot*.75); /* sand lot between houses, worn by cars */
+ float lot=smoothstep(.70,.80,(M.r-M.b)/max(M.r,.01)+.10*(wn(p,.31)-.5)+.07*(wn(p,1.3)-.5))*(1.-gr); if(lot>0.) S=mix(S,vec3(.47,.37,.25)*(.80+.34*wn(p,.16)),lot*.75); /* sand lot between houses, worn by cars */
  float open_=(1.-gr)*(1.-grey),fw=sqrt(length(gDx)*length(gDy)),gf=max(length(gDx),length(gDy)),Hr=0.,wild=0.; /* height of the rock. gf: the long side of the pixel on the ground, relief ends before it covers a crest */ vec2 Tl=vec2(0.);float warm=smoothstep(.36,.47,(S.r-S.b)/max(S.r,.01)); vec3 N=vWN,dX=dFdx(vW),dY=dFdy(vW);
  if(uHajar>.5&&N.y>.9999){ N=normalize(cross(dX,dY)); N*=N.y<0.?-1.:1.; } /* pieces beside roads and water carry no slope of their own */
  float slope=length(N.xz)/max(N.y,.05),rock=uHajar*smoothstep(.10,.27,slope+.07*(wn(p,.05)-.5))*(1.-gr*.8),grav=uHajar*(1.-warm)*(1.-gr)*(1.-rock),rip=open_*(1.-rock)*(1.-grav)*smoothstep(.12,.62,vOpen+.24*(wn(p,.06)-.5)); rip=max(rip,lot*.3);

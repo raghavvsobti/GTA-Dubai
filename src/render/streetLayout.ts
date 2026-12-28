@@ -6,7 +6,7 @@ import { EF, type Building, type Edge, type Tile } from '../core/types';
 import { opened } from '../core/passages';
 import { walled } from '../core/roadside';
 import { BACK, edging, highAt, kmOf, stretch } from '../core/szr';
-import { rails, walks } from '../core/shore';
+import { rails, shoreLines, Shore, walks } from '../core/shore';
 import { scan } from '../core/scan';
 import { grown, halfAt } from '../core/tapers';
 /** Dry ground with low shrubs and no trees, as a picture shows it: photo, x, y, metres. */ const DRY: readonly [number, number, number, number][] = [[1637366425, -16636, -19763, 150]];
@@ -126,6 +126,9 @@ export function layoutStreet(t: Tile, green: Green | null, detail = 1, /** what 
   // Lamps and benches on the landward side of the walk, the benches look at the water
   for (const { p } of quay) for (let i = 3; i < p.length - 1; i += 5) { const [x, y, nx, ny, w] = p[i]; if (w < 2.8) continue; const seat = i % 10 === 8, o = seat ? w - .8 : w - .3, X = x + nx * o, Y = y + ny * o, h = Math.atan2(nx, -ny); if (X > 2 && Y > 2 && X < 998 && Y < 998 && m.free(X, Y, .7, M.ROAD | M.HOUSE | M.WATER) && !kept(X, Y, 4)) items.push([X, Y, lay(X, Y) + .05, h, 1, seat ? Item.BENCH : Item.PARK_LAMP, 0]); }
   const rail = rails(t);
+  /* no broken stones and no weeds on the sand of a beach or a dune */ if (ends) { const wipe = (x: number, y: number, r: number) => { for (let j = Math.max(0, Math.floor(y - r)); j <= Math.min(LAWN - 1, y + r); j++) for (let i = Math.max(0, Math.floor(x - r)); i <= Math.min(LAWN - 1, x + r); i++) if (lawn[j * LAWN + i] === 3 && (i - x) ** 2 + (j - y) ** 2 < r * r) lawn[j * LAWN + i] = 0; };
+    for (const l of shoreLines(t, 128).lines) if (l.kind) { const r = l.kind === Shore.BEACH ? 55 : 14, n = Math.max(1, Math.ceil(Math.hypot(l.x1 - l.x0, l.y1 - l.y0) / 12)); for (let k = 0; k <= n; k++) wipe(l.x0 + (l.x1 - l.x0) * k / n, l.y0 + (l.y1 - l.y0) * k / n, r); }
+    if (t.fine) for (let y = 0; y < LAWN; y += 5) for (let x = 0; x < LAWN; x += 5) if (duneAt(ox + x, oy + y) > .1) wipe(x, y, 5); }
   return { ...(rail.length ? { rail } : {}), cars: sortRows(cars, CAR), bays: sortRows(bays, BAY), items: sortRows([...items, ...roofed], ITEM), green: green ? 'measured' : 'land use', lawn, ...(ends ? { land: ends } : {}), plots: open_ };
 
   /** Outlines of BED and ISLAND in metres of the tile. */

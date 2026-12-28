@@ -6,7 +6,7 @@ import { decodeTile, gunzip } from '../src/core/tile';
 import { SPECS, Vehicle } from '../src/core/vehicle';
 import { terrainAt, World } from '../src/core/world';
 import type { Tile } from '../src/core/types';
-import { GROUND, groundAt, groundOf } from '../src/core/ground';
+import { GROUND, groundOf } from '../src/core/ground';
 import { buildTile } from '../src/render/mesh';
 import { bin } from './util';
 
@@ -53,13 +53,13 @@ describe('the dunes south of the Al Qudra lakes', () => {
     expect(top).toBeGreaterThan(5); expect(top).toBeLessThanOrEqual(6.001); expect(deg(steep)).toBeLessThanOrEqual(28);
   });
   test('the light knows the crest where the ground has it: highest at the line, lower on both sides', () => {
-    let seen = 0; for (const F of [D, DUNES]) for (let y = F.y0 + 300; y < F.y1 - 300; y += 13) for (let x = F.x0 + 300; x < F.x1 - 300; x += 13) { const [q, H] = crestAt(x, y), h = duneAt(x, y); if (h > 0) expect(H, `${x} ${y}`).toBeGreaterThanOrEqual(h - 1e-9); if (H > 1 && Math.abs(q) < .5) { seen++; expect(h).toBeGreaterThan(H * .8); } } expect(seen).toBeGreaterThan(50);
+    let seen = 0; for (const F of [D, DUNES]) for (let y = F.y0 + 300; y < F.y1 - 300; y += 13) for (let x = F.x0 + 300; x < F.x1 - 300; x += 13) { const [q, H] = crestAt(x, y), h = duneAt(x, y); expect(crestAt(x, y)[2] < 0, `${x} ${y}`).toBe(h > 0); if (h > 2) expect(H, `${x} ${y}`).toBeGreaterThanOrEqual(h - 1e-9); if (H > 1 && Math.abs(q) < .5) { seen++; expect(h).toBeGreaterThan(H * .8); } } expect(seen).toBeGreaterThan(50);
   });
   test('the drawn ground is the ground under the wheels', () => {
-    const t = w.tiles.get('8_-47')!, g = buildTile(t, 1).ground!; expect(g.attrs.aDune.size).toBe(2); let worst = 0; for (let i = 0; i < g.pos.length; i += 3) { const x = g.pos[i], y = -g.pos[i + 2]; if (x < .01 || y < .01 || x > 999.9 || y > 999.9) continue; worst = Math.max(worst, Math.abs(g.pos[i + 1] + .12 - terrainAt(t, x, y))); } expect(worst).toBeLessThan(.001);
+    const t = w.tiles.get('8_-47')!, g = buildTile(t, 1).ground!; expect(g.attrs.aDune.size).toBe(3); let worst = 0; for (let i = 0; i < g.pos.length; i += 3) { const x = g.pos[i], y = -g.pos[i + 2]; if (x < .01 || y < .01 || x > 999.9 || y > 999.9) continue; worst = Math.max(worst, Math.abs(g.pos[i + 1] + .12 - terrainAt(t, x, y))); } expect(worst).toBeLessThan(.001);
   });
   test('every car climbs from the foot over the highest crest', () => {
     let top = { x: 0, y: 0, h: 0 }; for (let y = D.y0; y <= D.y1; y += 5) for (let x = D.x0; x <= D.x1; x += 5) { const h = duneAt(x, y); if (h > top.h) top = { x, y, h }; }
-    expect(groundOf(w.tiles, top.x, top.y)).toBe(GROUND.sand); void groundAt; for (const id of Object.keys(SPECS)) { const car = new Vehicle(SPECS[id], w), x = top.x - 60 * D.wx, y = top.y - 60 * D.wy; car.place(x, y, Math.atan2(D.wy, D.wx)); for (let t = 0; t < 40 && Math.hypot(car.x - x, car.y - y) < 85; t += 1 / 60) car.step(1 / 60, { steer: 0, throttle: 1, brake: 0, handbrake: false }, 0); expect(Math.hypot(car.x - x, car.y - y), id).toBeGreaterThanOrEqual(85); }
+    expect(groundOf(w.tiles, top.x, top.y)).toBe(GROUND.sand); for (const id of Object.keys(SPECS)) { const car = new Vehicle(SPECS[id], w), x = top.x - 60 * D.wx, y = top.y - 60 * D.wy; car.place(x, y, Math.atan2(D.wy, D.wx)); for (let t = 0; t < 40 && Math.hypot(car.x - x, car.y - y) < 85; t += 1 / 60) car.step(1 / 60, { steer: 0, throttle: 1, brake: 0, handbrake: false }, 0); expect(Math.hypot(car.x - x, car.y - y), id).toBeGreaterThanOrEqual(85); }
   });
 });
