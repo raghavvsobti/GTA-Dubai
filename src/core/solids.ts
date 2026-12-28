@@ -46,10 +46,16 @@ export class Solids {
   constructor(private w: World) {}
   add(f: (x0: number, y0: number, x1: number, y1: number, put: Put) => void) { this.more.push(f); this.cells.clear(); }
   /** Landmark models, when they are loaded. */ show(m: Marks) { this.marks = m; this.cells.clear(); }
-  /** Something in `add` has changed. */ renew() { this.cells.clear(); }
+  /** Something in `add` has changed. at: x and y of the places, two numbers each. Without them it can be anywhere. */
+  renew(at?: readonly number[]) { if (!at) { this.cells.clear(); return; } for (let k = 0; k < at.length; k += 2) { const x = at[k], y = at[k + 1], r = PAD + 3; for (let i = Math.floor((x - r) / CELL); i <= Math.floor((x + r) / CELL); i++) for (let j = Math.floor((y - r) / CELL); j <= Math.floor((y + r) / CELL); j++) this.cells.delete(key(i, j)); } }
   /** Solids within 4 m of the cell of 25 m around a point. */
   near(x: number, y: number): Solids0 {
-    if (this.rev !== this.w.parked.rev) { this.rev = this.w.parked.rev; this.cells.clear(); this.turns.clear(); } const i = Math.floor(x / CELL), j = Math.floor(y / CELL), k = key(i, j); let c = this.cells.get(k); if (!c) { if (this.cells.size > 600) this.cells.clear(); this.cells.set(k, c = this.build(i, j)); } return c;
+    if (this.rev !== this.w.parked.rev) this.renewed(); const i = Math.floor(x / CELL), j = Math.floor(y / CELL), k = key(i, j); let c = this.cells.get(k); if (!c) { if (this.cells.size > 600) this.cells.clear(); this.cells.set(k, c = this.build(i, j)); } return c;
+  }
+  /** Something still has changed. Cells that a new tile cannot touch stay: to build them again takes a millisecond or two each. */
+  private renewed() {
+    const p = this.w.parked, l = p.tiles(this.rev); this.turns.clear(); if (!l) this.cells.clear(); else for (const k of this.cells.keys()) { const m = (k % K + K) % K, j = m > 50000 ? m - K : m, x = (k - j) / K * CELL, y = j * CELL; if (p.since(this.rev, x + CELL / 2, y + CELL / 2, CELL / 2 + PAD) || this.marks && [x - PAD, x + CELL + PAD].some(X => [y - PAD, y + CELL + PAD].some(Y => this.marks!.at(X, Y).some(q => /* it stands on the ground of a tile that came */ l.some(t => t.tx === Math.floor(q.x / 1000) && t.ty === Math.floor(q.y / 1000)))))) this.cells.delete(k); }
+    this.rev = p.rev;
   }
   private build(i: number, j: number): Solids0 {
     const w = this.w, x0 = i * CELL - PAD, y0 = j * CELL - PAD, x1 = x0 + CELL + 2 * PAD, y1 = y0 + CELL + 2 * PAD, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, R = CELL / 2 + PAD, out: number[] = [];

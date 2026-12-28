@@ -2,9 +2,11 @@ import { half } from '../core/passages';
 import { terrainAt } from '../core/world';
 import { EF, type Edge, type Tile } from '../core/types';
 
+/** A shape with its box, and the number of the last question that met it. */ interface Lane { q: number[]; a: number; b: number; c: number; d: number; seen: number }
+const NONE: readonly Lane[] = [];
 /** Lanes as convex shapes, 2 cm wider than the lanes. Pavements and medians end there: the map data lays some of them across service roads and side roads. */
 export class LaneStrips {
-  private cells = new Map<number, number[][]>(); private C = 20;
+  private cells = new Map<number, Lane[]>(); private C = 20; private look = 0;
   /** top: height of the paving that a slab would have at a point. A lane well above or below it is another level. */ constructor(t: Tile, roads: readonly Edge[], top: (x: number, y: number) => number) {
     for (const e of roads) {
       if (e.cls >= 9 && !(e.flags & EF.RACEWAY)) continue; const W = (e.lf + e.lb) * e.lw / 2 + .02; if (W < .5) continue;
@@ -15,8 +17,8 @@ export class LaneStrips {
       }
     }
   }
-  private add(q: number[]) { const C = this.C; let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let i = 0; i < q.length; i += 2) { a = Math.min(a, q[i]); c = Math.max(c, q[i]); b = Math.min(b, q[i + 1]); d = Math.max(d, q[i + 1]); } if (c < 0 || d < 0 || a > 1000 || b > 1000) return; for (let i = Math.floor(a / C); i <= Math.floor(c / C); i++) for (let j = Math.floor(b / C); j <= Math.floor(d / C); j++) { const k = i * 1000 + j; (this.cells.get(k) ?? this.cells.set(k, []).get(k)!).push(q); } }
-  private near(p: number[]): number[][] { const C = this.C; let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let i = 0; i < p.length; i += 2) { a = Math.min(a, p[i]); c = Math.max(c, p[i]); b = Math.min(b, p[i + 1]); d = Math.max(d, p[i + 1]); } const l: number[][] = []; for (let i = Math.floor(a / C); i <= Math.floor(c / C); i++) for (let j = Math.floor(b / C); j <= Math.floor(d / C); j++) for (const q of this.cells.get(i * 1000 + j) ?? []) if (!l.includes(q) && !apart(q, p)) l.push(q); return l; }
+  private add(q: number[]) { const C = this.C; let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let i = 0; i < q.length; i += 2) { a = Math.min(a, q[i]); c = Math.max(c, q[i]); b = Math.min(b, q[i + 1]); d = Math.max(d, q[i + 1]); } if (c < 0 || d < 0 || a > 1000 || b > 1000) return; const o: Lane = { q, a: a - .01, b: b - .01, c: c + .01, d: d + .01, seen: 0 }; for (let i = Math.floor(a / C); i <= Math.floor(c / C); i++) for (let j = Math.floor(b / C); j <= Math.floor(d / C); j++) { const k = i * 1000 + j; (this.cells.get(k) ?? this.cells.set(k, []).get(k)!).push(o); } }
+  private near(p: number[]): number[][] { const C = this.C; let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let i = 0; i < p.length; i += 2) { a = Math.min(a, p[i]); c = Math.max(c, p[i]); b = Math.min(b, p[i + 1]); d = Math.max(d, p[i + 1]); } const l: number[][] = [], n = ++this.look; for (let i = Math.floor(a / C); i <= Math.floor(c / C); i++) for (let j = Math.floor(b / C); j <= Math.floor(d / C); j++) for (const o of this.cells.get(i * 1000 + j) ?? NONE) { if (o.seen === n) continue; o.seen = n; if (o.a < c && o.c > a && o.b < d && o.d > b && !apart(o.q, p)) l.push(o.q); } return l; }
   /** What is left of a triangle beside the lanes, and the new edges that need a kerb, each with the lane on its right. Null when no lane touches it. */
   cut(tri: number[]): { left: number[][]; kerbs: number[][] } | null {
     const hit = this.near(tri).filter(q => { let r = tri; for (let i = 0; i < q.length && r.length; i += 2) { const j = (i + 2) % q.length; r = half(r, q[i], q[i + 1], q[j], q[j + 1], 1); } return r.length > 0; }); if (!hit.length) return null;

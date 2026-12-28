@@ -1,4 +1,5 @@
 import { sent } from './send';
+import { finish, work, type Steps } from '../core/steps';
 import * as THREE from 'three';
 import { QUAY_RAIL, squareShapes } from './squares';
 import { RAIL } from '../core/shore';
@@ -42,7 +43,8 @@ export class Street {
   readonly group = new THREE.Group(); ready = false; /** road names by index, from the road graph */ names: readonly (readonly string[])[] = [];
   private plants!: Batch; private things!: Batch; private bays!: THREE.InstancedMesh; private glow!: THREE.InstancedMesh; private boards!: THREE.InstancedMesh; private far!: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.Material>; private farCap = 0;
   private px = 1e9; private py = 0; private rev = -1; private bent = 0; private dirty = true; private thingShape = new Map<number, [number, number, number]>(); private canvas: HTMLCanvasElement | null = null; private written = '-';
-  constructor(private s: Scene3) { s.scene.add(this.group); const d = () => { this.dirty = true; }; s.onTile.push(d); s.onDrop.push(d); s.onRebase.push(d); }
+  constructor(private s: Scene3) { s.scene.add(this.group); s.onRebase.push(() => { this.dirty = true; }); this.news = s.world.parked.watch(); }
+  /** something changed near the eye */ private news: ReturnType<Scene3['world']['parked']['watch']>; /** the far trees are listed anew, a part in every picture */ private job: Steps | null = null; private again = true; private at = { ox: 0, oy: 0 };
 
   /** Loads the models and pictures. Until then, and if a file is missing, the game draws its simple palms. */
   async load(base: string) {
@@ -68,18 +70,26 @@ export class Street {
   private mat(x: number, y: number, z: number, h: number, pitch = 0, roll = 0, sx = 1, sy = 1, sz = 1) { this.s.p(x, y, z, P); return M.compose(P, Q.setFromEuler(E.set(-roll, h, pitch)), S.set(sx, sy, sz)); }
   /** Looks again when the camera moved 8 m, a tile came or went, or cars had to make room. */
   update() {
-    if (this.ready) this.fallen(); if (!this.ready) return; this.glow.visible = env.uNight.value > .01 && this.glow.count > 0; const s = this.s, c = s.camera.position, x = c.x + s.ox, y = s.oy - c.z, w = s.world.parked, all = this.dirty || this.rev !== w.rev, bent = crushRev(); if (!all && bent === this.bent && Math.hypot(x - this.px, y - this.py) < 8) return; this.bent = bent;
-    if (all) this.trees(); this.dirty = false; this.rev = w.rev; this.px = x; this.py = y; this.place(x, y);
+    if (this.ready) this.fallen(); if (!this.ready) return; this.glow.visible = env.uNight.value > .01 && this.glow.count > 0; const s = this.s, c = s.camera.position, x = c.x + s.ox, y = s.oy - c.z, w = s.world.parked, news = this.news(x, y, 230 * Math.min(1.45, .25 + s.tier.props * .00107)), all = this.dirty || news, bent = crushRev(); this.woods(); if (!all && bent === this.bent && Math.hypot(x - this.px, y - this.py) < 8) return; this.bent = bent;
+    this.dirty = false; this.px = x; this.py = y; this.place(x, y);
   }
   /** A thing that tips about the edge of its foot, on the side it falls to. */
   private fall(q: Tip) { const t = q.t, m = this.mat(t.x, t.y, t.z, t.h, 0, 0, q.scale, q.scale, q.scale); if (!t.tilt) return m; const ex = Math.cos(t.fall), ez = -Math.sin(t.fall), r = t.hw; this.s.p(t.x, t.y, t.z, P); m.premultiply(N.makeTranslation(-P.x - ex * r, -P.y, -P.z - ez * r)).premultiply(N.makeRotationAxis(AX.set(ez, 0, -ex), t.tilt)); return m.premultiply(N.makeTranslation(P.x + ex * r, P.y, P.z + ez * r)); }
   private sprout(q: Tip) { return this.fall(q).multiply(N.makeTranslation(0, .5, 0)).multiply(AT.makeScale(.8, .75, .8)); }
   private fallen() { const l = this.s.world.parked.tipped as Tip[]; for (const q of l) if (q.slot >= 0 && q.calm < .5) { this.things.mesh.setMatrixAt(q.slot, this.fall(q)); if (q.type === Item.PLANTER) this.plants.mesh.setMatrixAt(q.leaf!, this.sprout(q)); if (q.type === Item.NAME_SIGN && this.boards.count) { this.boards.setMatrixAt(q.board!, this.fall(q)); this.boards.instanceMatrix.needsUpdate = true; } } }
-  /** Pictures of every tree in the loaded tiles. */
-  private trees() {
-    const s = this.s, each = (f: (ox: number, oy: number, d: Float32Array, o: number) => void) => { for (const t of s.world.tiles.values()) if (t.street) { const q = t.street.items; for (let i = 0; i < q.n; i++) if (!q.off[i] && q.d[i * 7 + 5] <= Item.NEEM) f(t.ox, t.oy, q.d, i * 7); } };
-    let n = 0; each(() => { n++; }); if (n > this.farCap) this.grow(Math.ceil(n * 1.3)); const g = this.far.geometry, a = g.attributes.iP as THREE.InstancedBufferAttribute, b = g.attributes.iQ as THREE.InstancedBufferAttribute;
-    n = 0; each((ox, oy, d, o) => { a.setXYZW(n, ox + d[o] - s.ox, d[o + 2], s.oy - oy - d[o + 1], d[o + 4] * grownTo(d[o + 5], d[o + 6])); b.setXY(n++, form(d[o + 5], d[o + 6]), d[o + 6]); }); g.instanceCount = n; a.needsUpdate = b.needsUpdate = true;
+  /** Pictures of every tree in the loaded tiles. Written anew when a tile came or went, not for a bin that a car knocked over. */
+  private woods() {
+    const s = this.s, w = s.world.parked, g = () => this.far.geometry.attributes.iP as THREE.InstancedBufferAttribute, n = this.far.geometry instanceof THREE.InstancedBufferGeometry ? this.far.geometry.instanceCount : 0;
+    if (this.at.ox !== s.ox || this.at.oy !== s.oy) { /* the render origin moved, the trees with it */ const dx = this.at.ox - s.ox, dz = s.oy - this.at.oy, a = g(), d = a.array as Float32Array; for (let i = 0; i < n * 4; i += 4) { d[i] += dx; d[i + 2] += dz; } sent(a, n); this.at = { ox: s.ox, oy: s.oy }; }
+    if (this.rev !== w.rev) { const l = w.tiles(this.rev); if (!l || l.length) this.again = true; this.rev = w.rev; }
+    if (!this.job && this.again) { this.again = false; this.job = this.trees(); if (!n) { finish(this.job); this.job = null; } } if (this.job && work(this.job, 1)) this.job = null;
+  }
+  private *trees(): Steps {
+    const s = this.s, ox = s.ox, oy = s.oy, T = [...s.world.tiles.values()].filter(t => t.street); let n = 0; for (const t of T) { const q = t.street!.items; for (let i = 0; i < q.n; i++) if (q.d[i * 7 + 5] <= Item.NEEM) n++; } yield;
+    const A = new Float32Array(n * 4), B = new Float32Array(n * 2); n = 0;
+    for (const t of T) { const { d, off, n: m } = t.street!.items; for (let i = 0, o = 0; i < m; i++, o += 7) { if (!(i & 2047)) yield; const k = d[o + 5], u = d[o + 6]; if (off[i] || k > Item.NEEM) continue; A[n * 4] = t.ox + d[o] - ox; A[n * 4 + 1] = d[o + 2]; A[n * 4 + 2] = oy - t.oy - d[o + 1]; A[n * 4 + 3] = d[o + 4] * grownTo(k, u); B[n * 2] = form(k, u); B[n++ * 2 + 1] = u; } } yield;
+    if (n > this.farCap) this.grow(Math.ceil(n * 1.3)); const g = this.far.geometry, a = g.attributes.iP as THREE.InstancedBufferAttribute, b = g.attributes.iQ as THREE.InstancedBufferAttribute, p = a.array as Float32Array; p.set(A.subarray(0, n * 4)); (b.array as Float32Array).set(B.subarray(0, n * 2)); g.instanceCount = n; this.at = { ox, oy };
+    if (ox !== s.ox || oy !== s.oy) { const dx = ox - s.ox, dz = s.oy - oy; for (let i = 0; i < n * 4; i += 4) { p[i] += dx; p[i + 2] += dz; } this.at = { ox: s.ox, oy: s.oy }; } sent(a, n); sent(b, n);
   }
   private place(x: number, y: number) {
     const s = this.s, w = s.world.parked, k = Math.min(1.45, .25 + s.tier.props * .00107), few = Math.min(1, s.tier.props / 560), [A, B] = [this.plants, this.things], cut = 105 * k; near.uCut.value = cut; near.uCentre.value.set(x - s.ox, s.oy - y); A.begin(); B.begin(); let glows = 0;

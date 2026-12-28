@@ -29,7 +29,7 @@ export function squares(g: Ground) {
   const { t, rnd } = g, tall = towerCells(t), at = towerCell; let n = 0; const kiosks: number[][] = [], own = new Map<number, number[][]>();
   if (!tall.size) return 0;
   const open = (x: number, y: number, r: number) => { const k = g.kind(x, y); return x > 8 && y > 8 && x < 992 && y < 992 && tall.has(at(x, y)) && (k === 0 || k === 3 || k === 4) && !g.kept(x, y) && !g.sand(x, y) && g.lush(x, y) < .3 && g.free(x, y, r) && g.away(x, y, r + 1); };
-  /** Another row, from another road, runs too close. */ const crowded = (x: number, y: number, run: number) => { for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) for (const q of own.get(at(x + a * 40, y + b * 40)) ?? []) if (q[2] !== run && Math.hypot(q[0] - x, q[1] - y) < (Math.abs(q[2] - run) < 2 ? 4.4 : 7)) return true; return false; };
+  /** Another row, from another road, runs too close. */ const crowded = (x: number, y: number, run: number) => { for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) for (const q of own.get(at(x + a * 40, y + b * 40)) ?? []) if (q[2] !== run && Math.abs(q[0] - x) < 7 && Math.abs(q[1] - y) < 7 && Math.hypot(q[0] - x, q[1] - y) < (Math.abs(q[2] - run) < 2 ? 4.4 : 7)) return true; return false; };
   const mine = (x: number, y: number, run: number) => { const k = at(x, y); (own.get(k) ?? own.set(k, []).get(k)!).push([x, y, run]); }; let run = 0; const full = new Map<number, number>(), block = (x: number, y: number) => Math.floor(x / 100) * 10 + Math.floor(y / 100), taken: [number, number, number][] = [];
   const beds = (l: P[], style: number, tree: boolean) => {
     const trees = l.length > 2 && tree && l.every(p => !g.away(p.x, p.y, 34)) ? 1 : -1;
@@ -44,8 +44,10 @@ export function squares(g: Ground) {
   /* the wide streets first, there people look */
   for (const e of [...t.edges].sort((a, b) => a.cls - b.cls)) {
     if (e.cls < 1 || e.cls > 8 || e.len < 26 || e.flags & (EF.TUNNEL | EF.COVERED | EF.BRIDGE | EF.ROUNDABOUT | EF.UNPAVED)) continue;
+    /* a road far from the towers: nothing fits, but the row of chance numbers goes on */ let far = true; { const r = e.hw + LINES[LINES.length - 1] + 1; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let i = 0; i < e.x.length; i++) { x0 = Math.min(x0, e.x[i]); x1 = Math.max(x1, e.x[i]); y0 = Math.min(y0, e.y[i]); y1 = Math.max(y1, e.y[i]); } for (let i = Math.max(0, Math.floor((x0 - t.ox - r) / 40)); far && i <= Math.min(24, Math.floor((x1 - t.ox + r) / 40)); i++) for (let j = Math.max(0, Math.floor((y0 - t.oy - r) / 40)); j <= Math.min(24, Math.floor((y1 - t.oy + r) / 40)); j++) if (tall.has(i * 1000 + j)) { far = false; break; } }
     for (const side of [1, -1] as const) for (const [line, back] of LINES.entries()) {
       const sort = rnd(), style = sort < .38 ? 0 : sort < .7 ? 1 : 2, s0 = 7 + rnd() * 9 + (line & 1) * 8; run += 2;
+      if (far) { if (n < MAX) for (let s = s0; s < e.len - 7; s += PIECE) rnd(); continue; }
       for (let s = s0; s < e.len - 7 && n < MAX;) {
         /* the longest run of pieces from here, up to five, evenly spaced also in a bend */ const l: P[] = [], want = 3 + Math.floor(rnd() * 3); let q = s;
         for (; l.length < want && q < e.len - 6; q += .3) {

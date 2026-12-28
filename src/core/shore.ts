@@ -1,5 +1,6 @@
 import SEA from '../../data/sea.json';
 import { GROUND, inside } from './ground';
+import { scan } from './scan';
 import { halfAt } from './tapers';
 import { Cls, EF, type Tile } from './types';
 import { terrainAt } from './world';
@@ -18,7 +19,7 @@ export function openSea(x: number, y: number): boolean {
 /** Fills the cells of a tile that lie inside the rings, first row in the north. */
 export function inTile(r: Float32Array[], n: number, out: Uint8Array, v = 1) {
   const k = 1000 / n; let lo = 1e9, hi = -1e9; const a = r[0]; for (let i = 1; i < a.length; i += 2) { if (a[i] < lo) lo = a[i]; if (a[i] > hi) hi = a[i]; }
-  for (let j = Math.max(0, Math.floor((1000 - hi) / k)); j < Math.min(n, Math.ceil((1000 - lo) / k)); j++) { const y = 1000 - (j + .5) * k, X: number[] = []; for (const q of r) for (let i = 0, l = q.length - 2; i < q.length; l = i, i += 2) if (q[i + 1] > y !== q[l + 1] > y) X.push(q[i] + (y - q[i + 1]) / (q[l + 1] - q[i + 1]) * (q[l] - q[i])); X.sort((x, z) => x - z); for (let i = 0; i + 1 < X.length; i += 2) out.fill(v, j * n + Math.max(0, Math.ceil(X[i] / k - .5)), j * n + Math.min(n, Math.ceil(X[i + 1] / k - .5))); }
+  scan(r, k, true, Math.floor((1000 - hi) / k), Math.min(n, Math.ceil((1000 - lo) / k)) - 1, (j, X, m) => { for (let i = 0; i + 1 < m; i += 2) out.fill(v, j * n + Math.max(0, Math.ceil(X[i] / k - .5)), j * n + Math.min(n, Math.ceil(X[i + 1] / k - .5))); });
 }
 const edge = (a: number, b: number) => a < .2 && b < .2 || a > 999.8 && b > 999.8;
 /** Paved, homes, industry, airport, building site, rock, parking: a shore in front of these is built. */

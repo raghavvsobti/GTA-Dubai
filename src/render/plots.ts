@@ -10,13 +10,14 @@ const GREEN = new THREE.Color(0x3f6b52);
 /** Fences round building sites and tyre tracks on open sand. One draw call each; plotLayout.ts says where. */
 export class PlotLook {
   readonly group = new THREE.Group(); private fence: THREE.InstancedMesh; private ruts: THREE.InstancedMesh; private px = 1e9; private py = 0; private dirty = true;
+  private news: ReturnType<Scene3['world']['parked']['watch']> = () => false;
   constructor(private s: Scene3) {
     const k = Math.max(.4, s.tier.props / 700); this.fence = new THREE.InstancedMesh(panel(), hoardingMaterial(), Math.round(620 * k)); this.ruts = new THREE.InstancedMesh(new THREE.PlaneGeometry(PIECE + .3, 2.6).rotateX(-Math.PI / 2), rutMaterial(), Math.round(900 * k));
     for (const m of [this.fence, this.ruts]) { m.frustumCulled = false; m.receiveShadow = true; m.count = 0; m.visible = false; } this.fence.castShadow = true; this.fence.setColorAt(0, GREEN); this.ruts.setColorAt(0, GREEN);
-    this.group.add(this.fence, this.ruts); s.scene.add(this.group); const d = () => { this.dirty = true; }; s.onTile.push(d); s.onDrop.push(d); s.onRebase.push(d);
+    this.group.add(this.fence, this.ruts); s.scene.add(this.group); const d = () => { this.dirty = true; }; s.onRebase.push(d); this.news = s.world.parked.watch();
   }
   update() {
-    const s = this.s, c = s.camera.position, x = c.x + s.ox, y = s.oy - c.z; if (!this.dirty && Math.hypot(x - this.px, y - this.py) < 12) return; this.dirty = false; this.px = x; this.py = y;
+    const s = this.s, c = s.camera.position, x = c.x + s.ox, y = s.oy - c.z; if (!this.news(x, y, 420 * Math.min(1.45, .25 + s.tier.props * .00107)) && !this.dirty && Math.hypot(x - this.px, y - this.py) < 12) return; this.dirty = false; this.px = x; this.py = y;
     const k = Math.min(1.45, .25 + s.tier.props * .00107), one = new THREE.Color();
     const fill = (mesh: THREE.InstancedMesh, what: 'fence' | 'tracks', step: number, far: number, put: (d: Float32Array, o: number, x: number, y: number, r: number) => void) => {
       const l: { d: Float32Array; o: number; x: number; y: number; r: number }[] = []; for (const t of s.world.tiles.values()) { const d = t.street?.plots?.[what]; if (!d || x < t.ox - far || y < t.oy - far || x > t.ox + 1000 + far || y > t.oy + 1000 + far) continue; for (let o = 0; o < d.length; o += step) { const px = t.ox + d[o], py = t.oy + d[o + 1], r = Math.hypot(px - x, py - y); if (r < far) l.push({ d, o, x: px, y: py, r }); } }

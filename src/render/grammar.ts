@@ -109,9 +109,11 @@ export class Dresser {
   /** Nothing stands and no road runs around a point in front of a wall. */
   clear(w: Wall, u: number, d: number, r: number) { const x = w.x0 + w.dx * u + w.dy * d, y = w.y0 + w.dy * u - w.dx * d; return this.against(x, y) === 0 && !this.road(x, y, r); }
   /** A road runs within r metres of its edge line here. */
-  private lanes?: [Tile['edges'][number], number, number, number, number][];
-  private road(x: number, y: number, r: number) { x += this.t.ox; y += this.t.oy; this.lanes ??= this.t.edges.map(e => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let i = 0; i < e.x.length; i++) { a = Math.min(a, e.x[i]); c = Math.max(c, e.x[i]); b = Math.min(b, e.y[i]); d = Math.max(d, e.y[i]); } return [e, a - e.hw, b - e.hw, c + e.hw, d + e.hw]; });
-    for (const [e, a, b, c, d] of this.lanes) { if (x < a - r || x > c + r || y < b - r || y > d + r) continue; const R = e.hw + r; for (let i = 1; i < e.x.length; i++) { const ax = e.x[i - 1], ay = e.y[i - 1], bx = e.x[i] - ax, by = e.y[i] - ay, k = Math.max(0, Math.min(1, ((x - ax) * bx + (y - ay) * by) / (bx * bx + by * by || 1))); if (Math.hypot(ax + bx * k - x, ay + by * k - y) < R) return true; } } return false; }
+  private lanes?: Map<number, number[]>;
+  private road(x: number, y: number, r: number) {
+    if (!this.lanes) { /* pieces of road by squares of 50 m, each with 8 m around it: start, direction, length squared, half width */ const m = this.lanes = new Map(), t = this.t; for (const e of t.edges) for (let i = 1; i < e.x.length; i++) { const ax = e.x[i - 1], ay = e.y[i - 1], bx = e.x[i] - ax, by = e.y[i] - ay, w = e.hw + 8; for (let a = Math.floor((Math.min(ax, e.x[i]) - t.ox - w) / 50); a <= Math.floor((Math.max(ax, e.x[i]) - t.ox + w) / 50); a++) for (let b = Math.floor((Math.min(ay, e.y[i]) - t.oy - w) / 50); b <= Math.floor((Math.max(ay, e.y[i]) - t.oy + w) / 50); b++) { const k = a * 1000 + b; let l = m.get(k); if (!l) m.set(k, l = []); l.push(ax, ay, bx, by, bx * bx + by * by || 1, e.hw); } } }
+    if (r > 8) throw new Error('road: r is at most 8 m'); const l = this.lanes.get(Math.floor(x / 50) * 1000 + Math.floor(y / 50)); if (!l) return false; x += this.t.ox; y += this.t.oy;
+    for (let i = 0; i < l.length; i += 6) { const ax = l[i], ay = l[i + 1], bx = l[i + 2], by = l[i + 3], k = Math.max(0, Math.min(1, ((x - ax) * bx + (y - ay) * by) / l[i + 4])); if (Math.hypot(ax + bx * k - x, ay + by * k - y) < l[i + 5] + r) return true; } return false; }
   /** A box: middle u metres along the wall, bottom z, length, height, depth. out: metres from the wall to its back. A part on a piece of the wall that stands forward moves with it. */
   box(w: Wall, u: number, z: number, l: number, h: number, d: number, c: RGB, mat: number, reach: number, out = 0) {
     if (l < .02 || h < .02 || this.n >= CAP) return; out += outAt(w, u, z + h / 2); const x = w.x0 + w.dx * u + w.dy * out, y = w.y0 + w.dy * u - w.dx * out, S = CELL[reach], N = 1000 / S, k = (Math.min(N - 1, Math.max(0, Math.floor(x / S))) * N + Math.min(N - 1, Math.max(0, Math.floor(y / S)))) * 3 + reach;
@@ -134,7 +136,7 @@ export class Dresser {
     return out;
   }
   done(): Parts[] {
-    return [...this.cells.values()].map(q => { const S = CELL[q.reach], N = 1000 / S, x = (Math.floor(q.k / N) + .5) * S, z = -(q.k % N + .5) * S, y = (q.lo + q.hi) / 2; let r = 0; for (let i = 0, j = 0; i < q.n * 3; i += 3, j += 4) r = Math.max(r, Math.hypot(q.p[i] - x, Math.max(Math.abs(q.p[i + 1] - y), Math.abs(q.p[i + 1] + q.s[j + 1] / 100 - y)), q.p[i + 2] - z) + q.s[j] / 200 + q.s[j + 2] / 100);
+    return [...this.cells.values()].map(q => { const S = CELL[q.reach], N = 1000 / S, x = (Math.floor(q.k / N) + .5) * S, z = -(q.k % N + .5) * S, y = (q.lo + q.hi) / 2; let r = 0; for (let i = 0, j = 0; i < q.n * 3; i += 3, j += 4) { const a = q.p[i] - x, b = Math.max(Math.abs(q.p[i + 1] - y), Math.abs(q.p[i + 1] + q.s[j + 1] / 100 - y)), c = q.p[i + 2] - z, far = r - q.s[j] / 200 - q.s[j + 2] / 100; /* clearly inside of the ball so far */ if (far > 0 && a * a + b * b + c * c < far * far * .9999) continue; r = Math.max(r, Math.hypot(a, b, c) + q.s[j] / 200 + q.s[j + 2] / 100); }
       return { x, y, z, r, reach: q.reach, pos: q.p.slice(0, q.n * 3), size: q.s.slice(0, q.n * 4), tone: q.t.slice(0, q.n * 4) }; });
   }
 

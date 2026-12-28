@@ -104,12 +104,12 @@ describe('you stop and reverse', async () => {
     expect(gaps.length).toBeGreaterThanOrEqual(10); expect(Math.min(...gaps)).toBeGreaterThan(4); expect(gaps.filter(q => q < 5).length / gaps.length).toBeGreaterThan(.8); expect(room).toBeGreaterThanOrEqual(6); expect(horn).toBeGreaterThanOrEqual(1);
   }, 300000);
   test('you are at fault when you back into a standing car, not when it rolls into you', () => {
-    const faults = (d: Drive) => d.events.filter(e => e.t === 'finding' && e.f.det === 'collision').length, cars = [1, 2, 3].map(seed => { const d = start(main[0], 'normal', seed); return { d, a: wait(d)!.a }; });
+    const faults = (d: Drive) => d.events.filter(e => e.t === 'finding' && e.f.det === 'collision').length, /* the first three patterns of traffic in which a car comes to wait behind you */ queued = () => { const l: { d: Drive; a: Agent }[] = []; for (let seed = 1; seed <= 12 && l.length < 3; seed++) { const d = start(main[0], 'normal', seed), q = wait(d); if (q) l.push({ d, a: q.a }); } expect(l.length).toBe(3); return l; }, cars = queued();
     for (const { d, a } of cars) { // it stands there and cannot move away
       const c = d.car; d.events.length = 0; c.lever(-1); for (let i = 0; i < 240 && !faults(d); i++) { a.crashed = 1; a.give = 0; a.gave = 10; d.step(1 / 30, { steer: 0, throttle: 1, brake: 0, handbrake: false }, ENV); } expect(faults(d)).toBe(1); expect(d.events.some(e => e.t === 'tip' && e.key === 'other_driver_hit')).toBe(false);
     }
-    for (const seed of [1, 2, 3]) {
-      const d = start(main[0], 'normal', seed), a = wait(d)!.a, c = d.car, g = (a.len + c.spec.length) / 2 - .05; d.events.length = 0; a.x = c.x - Math.cos(c.heading) * g; a.y = c.y - Math.sin(c.heading) * g; a.h = c.heading; a.v = 2; for (let i = 0; i < 30; i++) d.step(1 / 30, HANDS, ENV);
+    for (const { d, a } of queued()) {
+      const c = d.car, g = (a.len + c.spec.length) / 2 - .05; d.events.length = 0; a.x = c.x - Math.cos(c.heading) * g; a.y = c.y - Math.sin(c.heading) * g; a.h = c.heading; a.v = 2; for (let i = 0; i < 30; i++) d.step(1 / 30, HANDS, ENV);
       expect(d.events.some(e => e.t === 'tip' && e.key === 'other_driver_hit')).toBe(true); expect(faults(d)).toBe(0);
     }
   }, 120000);
