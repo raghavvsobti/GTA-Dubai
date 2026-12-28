@@ -1,3 +1,4 @@
+import { skylineRows } from '../core/towers';
 import * as THREE from 'three';
 import { LAMP_UP } from '../core/tile';
 import { light, signalPost } from '../core/signals';
@@ -40,7 +41,7 @@ export class Actors {
     const cap = this.s.tier.props; for (const k of ['palm', 'lamp', 'lampShort', 'busStop'] as PropKey[]) { const g = L.props[k], st = (q: THREE.BufferGeometry, n: number) => { const c = q.clone(); c.setAttribute('aState', new THREE.InstancedBufferAttribute(new Float32Array(n), 1)); return c; }, a = inst(st(g.near, cap), L.propMat, cap, true), b = inst(st(g.far, cap * 4), L.propMat, cap * 4, false); this.group.add(a, b); this.props.set(k, { near: a, far: b }); }
     const g = L.props.signal.near.clone(); this.sigState = new THREE.InstancedBufferAttribute(new Float32Array(160), 1); this.sigState.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aState', this.sigState); this.sig = inst(g, L.propMat, 160, true); this.group.add(this.sig);
   }
-  setSkyline(rows: number[][], mat: THREE.Material) { this.skyData = rows; const g = new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0); this.skyline = inst(g, mat, rows.length, false); this.group.add(this.skyline); this.sky(); }
+  setSkyline(all: number[][], mat: THREE.Material) { const rows = skylineRows(all); this.skyData = rows; const g = new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0); this.skyline = inst(g, mat, rows.length, false); this.group.add(this.skyline); this.sky(); }
   /** Towers outside the loaded tiles, as boxes, so the skyline never ends at the streaming edge. */
   private sky() { const o = this.skyline; if (!o) return; let n = 0; const W = this.s.world.tiles; for (const [x, y, l, w, a, h, sd] of this.skyData) { if (W.has(`${Math.floor(x / 1000)}_${Math.floor(y / 1000)}`)) continue; Q.setFromEuler(E.set(0, a / 100, 0)); M.compose(this.s.p(x, y, -2, V), Q, new THREE.Vector3(l, h + 2, w)); o.setMatrixAt(n, M); o.setColorAt(n, C.setHSL(.08 + (sd % 7) * .07, .12, .34 + (sd % 13) * .02)); n++; } o.count = n; o.instanceMatrix.needsUpdate = true; if (o.instanceColor) o.instanceColor.needsUpdate = true; }
 

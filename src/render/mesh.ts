@@ -407,8 +407,8 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
     if (b.kind === 9 || b.flags & 4) continue;
     if (detail < 1 && b.h < 6 && (b.maxx - b.minx) * (b.maxy - b.miny) < 120) continue;
     if (b.kind === 11 && detail >= 1 && isCanopy(t.ox + (b.minx + b.maxx) / 2, t.oy + (b.miny + b.maxy) / 2)) continue; // src/render/roadside.ts draws it
-    const g = baseOf(b, t), steps = detail > 0 ? stepped(b) : null; if (boards.F && b.h > 20 && b.mh <= 1.5 && b.kind < 9) crown(b.rings[0], steps ? steps[steps.length - 1].ring : b.rings[0], g + b.h);
-    if (steps) { for (const q of steps) extrude(q4(b.minx, b.miny), [q.ring], g, g + q.top, b.kind, b.seed, 0, 0, (b.flags & 1) + 64 * ((b.paint ?? -1) + 1), false, undefined, false, { from: q.from ? g + q.from : g - 1, H: b.h }); continue; }
+    const g = baseOf(b, t), steps = detail > 0 || b.shape ? stepped(b) : null; if (boards.F && b.h > 20 && b.mh <= 1.5 && b.kind < 9) crown(b.rings[0], steps ? steps[steps.length - 1].ring : b.rings[0], g + b.h);
+    if (steps) { kit.known = !!b.shape; for (const q of steps) extrude(q4(b.minx, b.miny), [q.ring], g, g + q.top, b.kind, b.seed, 0, 0, (b.flags & 1) + 64 * ((q.rgb ?? b.paint ?? -1) + 1), false, q === steps[0] ? b.gate : undefined, false, { from: q.from ? g + q.from : g - 1, H: b.h }); kit.known = false; const e = steps[steps.length - 1]; if (b.shape && detail > 0) kit.tip(b.shape, look(b.kind, b.seed / 65536, b.h, true, false, b.paint ?? -1), e.ring, g + e.top, g + b.h, steps[1].ring, g); continue; }
     extrude(q4(b.minx, b.miny), b.rings, g + b.mh, g + b.h, b.kind, b.seed, 0, 0, (b.flags & 1) + (b.mh > 1.5 ? 2 : 0) + (old.has(b) ? 16 : 0) + 64 * ((b.paint ?? -1) + 1), b.kind === 11, b.kind === 11 ? undefined : b.gate, b.kind === 11);
     if (b.posts) for (let i = 0; i < b.posts.length; i += 2) { const x = b.posts[i], y = b.posts[i + 1]; extrude(q4(b.minx, b.miny), [Float32Array.of(x - .14, y - .14, x + .14, y - .14, x + .14, y + .14, x - .14, y + .14)], g, g + b.mh, 11, b.seed, 0, 0, 2, true); }
   }
