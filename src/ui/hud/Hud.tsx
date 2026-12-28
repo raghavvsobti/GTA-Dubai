@@ -26,7 +26,7 @@ const CAMERAS: CameraMode[] = ['cockpit', 'chase', 'bonnet', 'bumper', 'top'];
 export function Hud() {
   const { api, tr, hands, settings } = useUi(), touch = hands === 'touch', ride = useHud(h => h.ride), yard = useHud(h => !!h.yard), over = useHud(h => !!h.yard?.result), rear = useHud(h => !!h.rear?.picture || !!h.rear?.zones), lap = useHud(h => !!h.track), free = useHud(h => !!h.explore), gang = useGang(v => v.on);
   const pads = touch && !ride && !over, clean = useClean(); useComfort(touch);
-  if (clean && pads && !yard) return <Clean Call={Call} Photo={PhotoKey} Sand={SandStop} Parking={Parking} Signal={Signal} Held={Held} />;
+  if (clean && touch && !over) return <Clean Call={Call} Photo={PhotoKey} Sand={SandStop} Parking={Parking} Signal={Signal} Held={Held} Yard={Yard} />;
   return <main class={`hud ${touch ? 'hud-touch' : ''} ${pads ? 'hud-pads' : ''} ${settings.touchSwap ? 'hud-swap' : ''} ${yard ? 'hud-yard' : ''}`}>
     {!over && <Orbit cls="hud-look" />}
     <div class="hud-ahead"><PoliceCard />{yard ? <Yard /> : !rear && (lap ? <BendSign /> : <Gantry />)}<RearPanel /><Parking /><Voice /><Held /></div>{!pads && <Call />}
