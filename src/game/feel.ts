@@ -70,6 +70,8 @@ export class Feel {
     // While the foot is still on a pedal the camera holds the caught corner in view.
     if (why && this.seen) { const ch = Math.cos(c.heading), sh = Math.sin(c.heading), dx = this.seen.x - c.x, dy = this.seen.y - c.y; this.h.cam().swing(lookSide(dx * ch + dy * sh, dy * ch - dx * sh)); }
   }
+  /** Sparks, dust or glass at a place, z is where it hits. */
+  burst(what: 'metal' | 'stone' | 'glass', x: number, y: number, z: number, n: number) { this.bits().burst(what, x, y, z - .45, n); }
   private blasts: BlastShow | null = null; private quake = 0; private beepT = 0; private high = false;
   /** Cars that blow up: the picture, the noise, the shaking, and the alarm before it. */
   private boom(d: Drive | null, dt: number, driving: boolean) {
@@ -87,7 +89,8 @@ export class Feel {
       const c = d.car, m = this.h.rig().model;
       if (stage >= 2 && m) { const f = m.dims.length * .34; list.push({ x: c.x + Math.cos(c.heading) * f, y: c.y + Math.sin(c.heading) * f, z: c.z + m.dims.height * .6, h: c.heading, ground: c.z, steam: stage === 4 ? -1 : own.steam, smoke: own.smoke, flame: own.flame }); steam = own.steam * .8; fire = own.flame; }
       if (stage >= 3 && this.stage < 3 && this.stage > 0 && A.bus) dying(A.bus);
-      const far = (q: { b: { x: number; y: number } }) => Math.hypot(q.b.x - c.x, q.b.y - c.y);
+      const S = this.h.s3(), e = S.camera.position, ex = e.x + S.ox, ey = S.oy - e.z, far = (q: { b: { x: number; y: number } }) => Math.hypot(q.b.x - ex, q.b.y - ey);
+      for (const f of d.fires) if (list.length < EMIT) { const k = Math.min(1, f.t / 1.5); list.push({ x: f.x, y: f.y, z: f.z + .2, h: f.x, ground: f.z, steam: 0, smoke: .45 * k, flame: k }); fire = Math.max(fire, k * Math.max(0, 1 - Math.hypot(f.x - ex, f.y - ey) / 30)); }
       for (const q of d.wrecks.cars.filter(q => (q.a.stage ?? 0) >= 2 && far(q) < 160).sort((a, b) => far(a) - far(b)).slice(0, EMIT - list.length)) {
         const b = q.b, u = fumes(q.a.stage as Stage, q.burn.t, rain, q.burn.blown), f = q.burn.blown >= 0 ? 0 : b.hl * .65, near = Math.max(0, 1 - far(q) / 30); list.push({ x: b.x + Math.cos(b.h) * f, y: b.y + Math.sin(b.h) * f, z: q.a.z + .95, h: b.h, ground: q.z, steam: q.a.stage === 4 ? -1 : u.steam, smoke: u.smoke, flame: u.flame }); steam = Math.max(steam, u.steam * near * .6); fire = Math.max(fire, u.flame * near);
       }
