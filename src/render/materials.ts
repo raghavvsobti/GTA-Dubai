@@ -327,6 +327,7 @@ vec4 ribbon(float x,float y){float n=floor(x/64.);x-=n*64.+14.;if(mod(n,2.)>.5)x
       sets: ['sand', 'grass', 'concrete'],
       vert: 'attribute float aOpen;varying float vOpen;varying vec3 vLoc;\n', vertMain: 'vLoc=position;vOpen=aOpen;', frag: 'varying vec3 vLoc;varying float vOpen;uniform sampler2D uSat,uLand;uniform float uSatOn,uHajar,uLandOn;' + SHORE + RELIEF + LITTER,
       color: /* glsl */`{ vec2 p=vW.xz; at(p); vec3 M=diffuseColor.rgb; float gr=smoothstep(.015,.07,M.g-M.r*1.02),grey=(1.-smoothstep(.12,.32,(M.r-M.b)/max(M.r,.01)))*(1.-gr);
+ float city=smoothstep(.022,.045,M.b-M.r)*grey; M=mix(M,vec3(.40,.375,.335),city); /* paved plots between towers, painted cold in paintSplat() */
  vec3 S=M*mix(vec3(.62,.62,.70),vec3(.70,.625,.525),grey); if(uSatOn>.5){ vec2 u=vec2(vLoc.x,1000.+vLoc.z)/1000.; u=(u*127.+.5)/128.; vec3 q=texture2D(uSat,u).rgb; float ls=dot(q,vec3(.3,.59,.11)),lm=dot(S,vec3(.3,.59,.11)); gr=max(gr,smoothstep(-.012,.020,q.g-q.r)); S=mix(q,S*ls/max(lm,.01),mix(.20,.45,max(gr,grey))); }
 #if QUALITY>1
  /* Metres to the edge of a lawn (inside above 0) and to the next paving or wall (outside above 0), from turf.ts */ vec2 E=vec2(-4.,4.); if(uLandOn>.5){ E=texture2D(uLand,vec2(vLoc.x,-vLoc.z)/1000.).rg*7.96875-4.; float ew=max(length(gDx),length(gDy)); gr=smoothstep(-.02-ew*.5,.03+ew*.5,E.x+((wn(p,2.9)-.5)*.10+(rn(p,13.,1.)-.5)*.07)*(1.-smoothstep(.02,.12,ew)));
@@ -360,9 +361,9 @@ vec4 ribbon(float x,float y){float n=floor(x/64.);x-=n*64.+14.;if(mod(n,2.)>.5)x
  if(yd>.5){ sz=vec2(1.2,.6); pg=p/sz; }
 #endif
  pg.x+=.5*yd*mod(floor(pg.y),2.); vec2 cell=floor(pg),g=abs(fract(pg)-.5),w=max((abs(gDx)+abs(gDy))/sz,vec2(1e-4)); float tn=1.-smoothstep(.25,.9,max(w.x,w.y)),jw=yd*.03; float j=max(smoothstep(.494-jw*.5-w.x,.5,g.x)*min(1.,(.012+jw)/w.x),smoothstep(.494-jw-w.y,.5,g.y)*min(1.,(.012+jw*2.)/w.y));
- float k=grey*smoothstep(.12,.24,wn(p,.13)*.6+wn(p,1.1)*.4+.06);
+ float k=max(grey*smoothstep(.12,.24,wn(p,.13)*.6+wn(p,1.1)*.4+.06),city);
 #if QUALITY>1
- /* paved beside walls and kerbs, bare soil in the middle of a plot, with a ragged edge where sand lies over the stones */ if(uLandOn>.5) k=grey*smoothstep(3.75,2.9,E.y+(wn(p,.31)-.5)*1.7+(wn(p,2.3)-.5)*.8+(b.n.w-.6)*.6);
+ /* paved beside walls and kerbs, bare soil in the middle of a plot, with a ragged edge where sand lies over the stones */ if(uLandOn>.5) k=grey*smoothstep(3.75,2.9,E.y+(wn(p,.31)-.5)*1.7+(wn(p,2.3)-.5)*.8+(b.n.w-.6)*.6); k=max(k,city);
 #endif
  vec3 pv=b.c*S*(1.-.42*j)*mix(1.,.80+.40*h21(mod(cell,500.)+7.),tn*yd)*(1.-.16*smoothstep(.5,.8,wn(p,.8)*.6+wn(p,.16)*.4)); c=mix(c,pv,k); t=mx(t,b,k); gk=k; }
  float big=wn(p,.018),mid=wn(p,.11); c*=(.86+.28*big)*(.90+.20*mid);

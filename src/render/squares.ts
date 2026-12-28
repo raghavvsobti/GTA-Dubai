@@ -16,11 +16,17 @@ export interface Ground {
 
 type P = { x: number; y: number; h: number };
 
+/** Squares of 40 m, x * 1000 + y. */ export const towerCell = (x: number, y: number) => Math.floor(x / 40) * 1000 + Math.floor(y / 40);
+/** Where towers stand, and not only one among many houses: old quarters use every free metre as a car park. */
+export function towerCells(t: Tile): Set<number> {
+  const vote = new Map<number, number>(), tall = new Set<number>();
+  for (const b of t.buildings) if (b.h > 5) { const r = b.h > 40 ? REACH : 90; for (let i = Math.floor((b.minx - r) / 40); i <= Math.floor((b.maxx + r) / 40); i++) for (let j = Math.floor((b.miny - r) / 40); j <= Math.floor((b.maxy + r) / 40); j++) vote.set(i * 1000 + j, (vote.get(i * 1000 + j) ?? 0) + (b.h > 60 ? 2 : b.h > 40 ? 1 : -1)); }
+  for (const [k, v] of vote) if (v > 0) tall.add(k); return tall;
+}
+/** Metres around a tower that count as its paving. */ const REACH = 60;
+
 export function squares(g: Ground) {
-  const { t, rnd } = g, tall = new Set<number>(), at = (x: number, y: number) => Math.floor(x / 40) * 1000 + Math.floor(y / 40); let n = 0; const kiosks: number[][] = [], own = new Map<number, number[][]>();
-  /* where towers stand, and not only one among many houses: old quarters use every free metre as a car park */ const vote = new Map<number, number>();
-  for (const b of t.buildings) if (b.h > 5) for (let i = Math.floor((b.minx - 90) / 40); i <= Math.floor((b.maxx + 90) / 40); i++) for (let j = Math.floor((b.miny - 90) / 40); j <= Math.floor((b.maxy + 90) / 40); j++) vote.set(i * 1000 + j, (vote.get(i * 1000 + j) ?? 0) + (b.h > 60 ? 3 : b.h > 40 ? 1 : -1));
-  for (const [k, v] of vote) if (v > 0) tall.add(k);
+  const { t, rnd } = g, tall = towerCells(t), at = towerCell; let n = 0; const kiosks: number[][] = [], own = new Map<number, number[][]>();
   if (!tall.size) return 0;
   const open = (x: number, y: number, r: number) => { const k = g.kind(x, y); return x > 8 && y > 8 && x < 992 && y < 992 && tall.has(at(x, y)) && (k === 0 || k === 3 || k === 4) && !g.kept(x, y) && !g.sand(x, y) && g.lush(x, y) < .3 && g.free(x, y, r) && g.away(x, y, r + 1); };
   /** Another row, from another road, runs too close. */ const crowded = (x: number, y: number, run: number) => { for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) for (const q of own.get(at(x + a * 40, y + b * 40)) ?? []) if (q[2] !== run && Math.hypot(q[0] - x, q[1] - y) < (Math.abs(q[2] - run) < 2 ? 4.4 : 7)) return true; return false; };

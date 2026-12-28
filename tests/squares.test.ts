@@ -25,6 +25,6 @@ describe('empty paving between the towers', () => {
   it('are cheap shapes that stand on the ground', () => { for (const [k, [a, b]] of squareShapes()) { a.computeBoundingBox(); expect(a.boundingBox!.min.y).toBeCloseTo(0, 5); expect(a.index!.count / 3).toBeLessThanOrEqual(k === Item.KIOSK ? 190 : 90); expect(b.index!.count).toBeLessThan(a.index!.count + 1); } });
   it('stay out of the old streets, where every free metre is a car park', async () => {
     const count = async (key: string, x: number, y: number, r: number) => { let n = 0; each(layoutStreet(await loadTile(key), null).items, ITEM, (d, o) => { if (d[o + 5] === Item.BED && Math.hypot(d[o] - x, d[o + 1] - y) < r) n++; }); return n; };
-    /* Al Karama up to the first towers, a street east of it, Al Satwa */ expect(await count('0_0', 62, 83, 100)).toBeLessThan(6); expect(await count('1_0', 500, 500, 700)).toBe(0); expect(await count('-2_1', 500, 500, 700)).toBe(0);
+    /* Al Karama up to where five towers of 41 to 79 m begin, 97 m north, a street east of it, Al Satwa */ expect(await count('0_0', 62, 83, 95)).toBe(0); expect(await count('1_0', 500, 500, 700)).toBe(0); expect(await count('-2_1', 500, 500, 700)).toBe(0);
   });
 });

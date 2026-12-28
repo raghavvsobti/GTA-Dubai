@@ -11,6 +11,7 @@ import { paints } from '../core/mesh-paint';
 import { deckAt, sandy, TUBE, tubeWall } from '../core/roadside';
 import { grown } from '../core/tapers';
 import { walks } from '../core/shore';
+import { towerCell, towerCells } from './squares';
 import { LOWEST, type Stretch } from '../core/fronts';
 import { BoardPlan, frontOf, type Boards } from './boardPlan';
 import { Dresser, fr, hasBalcony, jutBays, look, oldHouses, mixN, shopKind, stepped, trimOf, wallsOf, type Jut, type Look, type Parts, type Wall } from './grammar';
@@ -513,14 +514,15 @@ const slim = (r: Float32Array) => { let a = 0, l = 0; for (let i = 0, j = r.leng
   if (typeof OffscreenCanvas === 'undefined') return null;
   const c = new OffscreenCanvas(size, size), g = c.getContext('2d')!, k = size / 1000, dense = t.buildings.length > 120;
   g.fillStyle = dense ? '#a9a59b' : '#cfae7c'; g.fillRect(0, 0, size, size);
+  /* Between towers the plots are paved from wall to kerb. The shader knows this ground by its cold grey, see ground() in materials.ts. */ const tall = towerCells(t), quay = t.street?.rail; /* and behind the walk along a quay */ if (quay) for (let o = 0; o < quay.length; o += 5) for (const a of [-35, 0, 35]) for (const b of [-35, 0, 35]) tall.add(towerCell(quay[o] + a, quay[o + 1] + b)); const town = tall.size ? new OffscreenCanvas(25, 25) : null; if (town) { const h = town.getContext('2d')!; h.fillStyle = CITY; for (const q of tall) h.fillRect(Math.floor(q / 1000), 24 - (((q % 1000) + 1000) % 1000), 1, 1); g.imageSmoothingEnabled = true; g.drawImage(town, 0, 0, size, size); }
   /* lawns with an outline of their own (turf.ts) get their green in the shader, here lies the soil under them */ const soil = !!t.street?.land, bed = new Set([1, 7, 13]);
-  const cover = (p: Tile['ground'][number]) => { g.fillStyle = soil && bed.has(p.k) ? '#bb9f74' : GROUND[p.k] ?? '#c2a679'; g.beginPath(); for (const r of p.rings) { for (let i = 0; i < r.length; i += 2) i ? g.lineTo(r[i] * k, size - r[i + 1] * k) : g.moveTo(r[0] * k, size - r[1] * k); g.closePath(); } g.fill('evenodd'); }; t.ground.forEach(cover);
+  const cover = (p: Tile['ground'][number]) => { g.fillStyle = soil && bed.has(p.k) ? '#bb9f74' : GROUND[p.k] ?? '#c2a679'; g.beginPath(); for (const r of p.rings) { for (let i = 0; i < r.length; i += 2) i ? g.lineTo(r[i] * k, size - r[i + 1] * k) : g.moveTo(r[0] * k, size - r[1] * k); g.closePath(); } g.fill('evenodd'); if (town && (p.k === 3 || p.k === 4)) { g.save(); g.clip('evenodd'); g.drawImage(town, 0, 0, size, size); g.restore(); } }; t.ground.forEach(cover);
   // The verge of a motorway and the ground under its ramps is sand and gravel on the pictures, not paving. Mapped car parks, pitches, parks and water stay.
   g.strokeStyle = '#c9ab7d'; g.lineCap = 'butt'; g.lineJoin = 'round'; for (const e of t.edges) if (e.cls < 2 && !(e.flags & (EF.TUNNEL | EF.COVERED))) { g.lineWidth = 2 * (e.hw + 9) * k; g.beginPath(); for (let i = 0; i < e.x.length; i++) i ? g.lineTo((e.x[i] - t.ox) * k, size - (e.y[i] - t.oy) * k) : g.moveTo((e.x[0] - t.ox) * k, size - (e.y[0] - t.oy) * k); g.stroke(); }
   for (const p of t.ground) if (VERGE.has(p.k)) cover(p);
   // What the satellite measured goes over the labels of the map: first parks without green get dry, then lawns get green. The blades of grass read the same mask.
   // Cars wear the plots between the houses down to sand, see plotLayout.ts. No other ground is as yellow as this, the shader knows the sand lots by it.
-  const sand = t.street?.plots?.sand; if (sand) { const q = new OffscreenCanvas(250, 250), h = q.getContext('2d')!, im = h.createImageData(250, 250); for (let j = 0; j < 250; j++) for (let i = 0; i < 250; i++) im.data.set([216, 164, 92, sand[j * 250 + i] * 255], ((249 - j) * 250 + i) * 4); h.putImageData(im, 0, 0); g.drawImage(q, 0, 0, size, size); t.street!.plots!.sand = undefined; }
+  const sand = t.street?.plots?.sand; if (sand) { const q = new OffscreenCanvas(250, 250), h = q.getContext('2d')!, im = h.createImageData(250, 250); for (let j = 0; j < 250; j++) for (let i = 0; i < 250; i++) im.data.set([216, 164, 92, tall.has(towerCell(i * 4 + 2, j * 4 + 2)) ? 0 : sand[j * 250 + i] * 255], ((249 - j) * 250 + i) * 4); h.putImageData(im, 0, 0); g.drawImage(q, 0, 0, size, size); t.street!.plots!.sand = undefined; }
   const picture = (n: number, rgb: number[], alpha: (i: number, j: number) => number) => { const q = new OffscreenCanvas(n, n), h = q.getContext('2d')!, im = h.createImageData(n, n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const o = (j * n + i) * 4; im.data[o] = rgb[0]; im.data[o + 1] = rgb[1]; im.data[o + 2] = rgb[2]; im.data[o + 3] = alpha(i, j) * 255; } h.putImageData(im, 0, 0); return q; };
   const lawn = t.street?.lawn; if (green && lawn && !soil) {
     const dry = picture(128, [196, 172, 126], (i, j) => .75 * Math.max(0, Math.min(1, (.34 - green[j * 128 + i] / 255) / .2)));
@@ -533,6 +535,6 @@ const slim = (r: Float32Array) => { let a = 0, l = 0; for (let i = 0, j = r.leng
   return c.transferToImageBitmap();
 }
 /** Ground that stays beside a motorway: water, green, airport, pitch, farm, car park, golf. */ const VERGE = new Set([0, 1, 6, 7, 8, 11, 13]);
-const GROUND = ['#2d6f78', '#6d8a45', '#d9bd8b', '#aaa195', '#b8a88f', '#a59a88', '#8e8c88', '#5f8f55', '#8b8d4f', '#b39a74', '#8d7a66', '#6f7072', '#a59b67', '#6b9a48'];
+const CITY = '#989fa9', GROUND = ['#2d6f78', '#6d8a45', '#d9bd8b', '#aaa195', '#b8a88f', '#a59a88', '#8e8c88', '#5f8f55', '#8b8d4f', '#b39a74', '#8d7a66', '#6f7072', '#a59b67', '#6b9a48'];
 /** Quarters with lanes of sandstone: a point in the mapped ground of each. The outline is OpenStreetMap, the paving an estimate from the look of the place. */
 const STONE: readonly [string, number, number][] = [['Al Seef', 381, 2142.2], ['Al Seef east', 893.5, 1780.7], ['Al Fahidi', -37.8, 2140.6], ['Al Fahidi east', 54.8, 2130.3]];
