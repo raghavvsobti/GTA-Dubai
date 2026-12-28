@@ -3,20 +3,21 @@ import { guarded, waterAt, WATERSIDE } from './shore';
 import { halfAt } from './tapers';
 import type { RoadGraph } from './graph';
 import { Cls, EF, type Edge } from './types';
+import { BACK, boxed, edging, GAP, highAt, kmOf, LINES, reds, stretch, walledLeft, yellow } from './szr';
 import { angle, type World } from './world';
 
 /** Steel guard rails, precast concrete barriers, the median fence and the tall lamps of the motorways.
  *  Drawing (src/render/roadside.ts) and crashes (src/core/vehicle.ts) read the same rows, so what you see is what you hit.
  *  Sizes come from dashcam pictures, see docs/WORLD_GENERATION.md. Everything is worked out at run time from the edges, so better lane counts move the rails with them. */
 
-export const enum Side { STEEL, CONCRETE, /** the wall between two tubes of a tunnel, drawn with the tunnel */ TUBE }
+export const enum Side { STEEL, CONCRETE, /** the wall between two tubes of a tunnel, drawn with the tunnel */ TUBE, /** a wall that stands behind a kerb, drawn with the kerb */ BEHIND }
 /** One unbroken row. p holds x, y, z of every post, about STEP metres apart. head and tail say that a row really ends there and does not run on along the next edge. */
 export interface Row { /** sand coloured concrete */ sand: boolean; kind: Side; side: 1 | -1; p: Float64Array; head: boolean; tail: boolean }
-export interface Mast { x: number; y: number; z: number; /** direction of the road, the lamp of a bow hangs to the left of it */ h: number; up: number; kind: 'tee' | 'bow' }
+export interface Mast { x: number; y: number; z: number; /** direction of the road, the lamp of a bow hangs to the left of it */ h: number; up: number; kind: 'tee' | 'bow'; /** number of the light box on the mast, from 1 */ panel?: number }
 /** A column of a bridge. z is the underside of the deck, g the ground, wide the width of its head, h the direction of the road. */
 export interface Column { sand: boolean; x: number; y: number; z: number; g: number; h: number; wide: number }
 /** A painted bar of a hatched area: middle, direction, length. */
-export interface Bar { x: number; y: number; z: number; h: number; len: number }
+export interface Bar { x: number; y: number; z: number; h: number; len: number; /** width of the line, metres */ wide: number; yellow: boolean; /** red paint of a lane, and its slope */ red?: number }
 export interface Verge { rows: Row[]; fence: Float64Array[]; masts: Mast[]; columns: Column[]; bars: Bar[]; /** orange flexible posts, x, y, z */ flex: number[] }
 
 /** Distance of the posts, metres. The side view of 1603501113 gives about 4. */
@@ -30,6 +31,7 @@ const NEAR_JUNCTION = 14, SHORT = 14;
 /** Lamps in the median: metres between two masts and height, by road. The first two are measured from two pictures of one drive each, the last from one picture with an assumed lens. */
 export const MASTS = { south: { gap: 130, up: 26 }, city: { gap: 86, up: 19 }, open: { gap: 52, up: 15 }, bridge: { gap: 60, up: 13 } } as const;
 export type MastRow = keyof typeof MASTS;
+/** Km of Sheikh Zayed Road with bow lamps on both sides of each carriageway, on the bridge and before it: pictures 1695813593 at 5.04, 1499909513 at 5.23, 1695813913 at 5.62 and 1501105561 at 5.97. */ const BOWS = [4.98, 6.05];
 
 /** Places where a picture shows concrete instead of steel: photo, x, y, metres each way, side of travel, direction of travel in degrees from north. */
 const CONCRETE: readonly [photo: number, x: number, y: number, r: number, side: 1 | -1, to: number, /** 1 also on ramps, 2 also on a street without rails */ also?: 1 | 2][] = [
@@ -131,11 +133,12 @@ export class Roadside {
     const streets = (id: number) => !(street && w.nodes.get(id)?.length === 2) && (w.nodes.get(id) ?? []).some(q => !railed(q) && !(q.flags & EF.TUNNEL) && q.cls < Cls.TRACK), a0 = streets(e.a) ? NEAR_JUNCTION : 0, b0 = e.len - (streets(e.b) ? NEAR_JUNCTION : 0), mid = w.at(e, 1, e.len / 2, 0);
     // Where the next piece is wider the rail swings out before the joint.
     const swing = (s: number) => Math.max(e.hw, prev && prev.hw > e.hw ? e.hw + (prev.hw - e.hw) * Math.max(0, 1 - s / 24) : 0, next && next.hw > e.hw ? e.hw + (next.hw - e.hw) * Math.max(0, 1 - (e.len - s) / 24) : 0), wide = (s: number, side: number) => side < 0 && e.grow ? e.hw : Math.max(halfAt(e, s, side), e.grow && (e.grow[0] || e.grow[2]) ? 0 : swing(s));
+    const part = steel ? stretch(e) : null; if (part) this.behind(e, part, out);
     for (const side of [1, -1] as const) {
       let run: number[] = [], from = 0, kind = Side.STEEL; const zone = CONCRETE.some(z => z[4] === side && inside(z, mid.x, mid.y, mid.h) && (z[6] ? z[6] === 1 || street : !(e.flags & EF.LINK)));
       let wet = false; const end = (k: number) => { const m = run.length / 3; if ((m - 1) * step >= (wet ? 3 : SHORT) || m > 1 && from === 0 && k > n) out.rows.push({ sand: kind === Side.CONCRETE && deck && sandy(e), kind, side, p: even(run), head: !(from === 0 && prev), tail: !(k > n && next) }); run = []; wet = false; };
       for (let k = 0; k <= n; k++) {
-        const s = k * step, c = w.at(e, 1, s, 0), high = c.o > .3, W = high ? Math.max(e.hw, halfAt(e, s, side)) : wide(s, side); /* on a bridge the wall stays on the edge of the deck */ /* a road beside water keeps its barrier, one post longer than the water */ const by = water && !high && c.o >= -.3 && [-1, -.5, 0, .5, 1].some(d => this.water(e, Math.max(0, Math.min(e.len, s + d * step)), side * W)); const what = zone || high || by && deck ? Side.CONCRETE : Side.STEEL; let ok = high ? deck : by || (steel || street && zone) && s >= a0 && s <= b0 && c.o >= -.3, lat = W + OFF;
+        const s = k * step, c = w.at(e, 1, s, 0), high = c.o > .3, W = high ? Math.max(e.hw, halfAt(e, s, side)) : wide(s, side); /* on a bridge the wall stays on the edge of the deck */ /* a road beside water keeps its barrier, one post longer than the water */ const by = water && !high && c.o >= -.3 && [-1, -.5, 0, .5, 1].some(d => this.water(e, Math.max(0, Math.min(e.len, s + d * step)), side * W)); /* on Sheikh Zayed Road the pictures say what stands on the right */ const seen = part && side > 0 && !high ? edging(part.dir, kmOf(e, part, s)) : null, stone = seen ? seen.kind === 'wall' : zone || part !== null && side < 0 && walledLeft(part.dir, kmOf(e, part, s)); const what = stone || high || by && deck ? Side.CONCRETE : Side.STEEL; let ok = high ? deck : by || seen?.kind !== 'kerb' && seen?.kind !== 'open' && (steel || street && zone) && s >= a0 && s <= b0 && c.o >= -.3, lat = W + OFF;
         // Steel ends where the wall of the bridge begins, on the same post.
         if (ok && run.length && what !== kind) { const l = run.slice(-3); end(k); run = l; from = k - 1; } if (ok) { kind = what; if (by) wet = true; }
         if (ok) {
@@ -149,6 +152,12 @@ export class Roadside {
     }
     if (main(e)) this.median(e, out); if (steel) this.paint(e, out);
     return out;
+  }
+
+  /** The low white wall and the high wall of the cutting behind a kerb of Sheikh Zayed Road. */
+  private behind(e: Edge, part: NonNullable<ReturnType<typeof stretch>>, out: Verge) {
+    const n = Math.max(1, Math.round(e.len / POST)); let run: number[] = []; const end = () => { if (run.length > 3) out.rows.push({ sand: false, kind: Side.BEHIND, side: 1, p: Float64Array.from(run), head: true, tail: true }); run = []; };
+    for (let k = 0; k <= n; k++) { const s = e.len * k / n, km = kmOf(e, part, s), g = edging(part.dir, km), d = !g ? 0 : highAt(g, km) > .5 ? BACK : g.wall; if (!d) { end(); continue; } const p = this.w.at(e, 1, s, halfAt(e, s, 1) + d + .15); if (Math.abs(p.o) > .3 || this.other(e, p.x, p.y, p.o, s).d < .3) end(); else run.push(p.x, p.y, p.z); } end();
   }
 
   private tube(e: Edge, out: Verge) {
@@ -167,13 +176,16 @@ export class Roadside {
     const free: [number, number][] = []; let from = -1; for (let s = 6; s <= e.len - 4; s += 2) { const ok = !!at(s); if (ok && from < 0) from = s; if (from >= 0 && (!ok || s + 2 > e.len - 4)) { free.push([from, ok ? s : s - 2]); from = -1; } }
     let last = -20; for (const [a, b] of free) { const n = Math.max(1, Math.round((b - a) / 30)); for (let i = 0; i < n; i++) { const s = a + (b - a) * (i + .5) / n, l = s - last < 15 ? null : at(s); if (l) { out.columns.push(...l); last = s; } } }
   }
-  /** White bars where a ramp leaves or joins, on the paved wedge between the two yellow lines, and beside the metro station of the picture. */
+  /** White chevrons where a ramp leaves, on the paved wedge between the two yellow lines: the tip points at the traffic, as in picture 1635185081. Straight bars where a ramp joins, as in 1487502217. Yellow lines across all lanes where a picture of Sheikh Zayed Road shows them. */
   private paint(e: Edge, out: Verge) {
-    const w = this.w, half = (q: Edge) => (q.lf + q.lb) * q.lw / 2, bar = (s: number, lat: number, wide: number, turn: number) => { const p = w.at(e, 1, s, lat); out.bars.push({ x: p.x, y: p.y, z: p.z, h: p.h + turn, len: wide / Math.sin(Math.abs(turn)) }); };
+    const w = this.w, half = (q: Edge) => (q.lf + q.lb) * q.lw / 2, put = (s: number, lat: number, turn: number, len: number, wide: number, yellow = false) => { const p = w.at(e, 1, s, lat); out.bars.push({ x: p.x, y: p.y, z: p.z, h: p.h + turn, len, wide, yellow }); }, bar = (s: number, lat: number, wide: number, turn: number) => put(s, lat, turn, wide / Math.sin(Math.abs(turn)), .42);
+    /** Two arms that meet in the middle of the wedge. */ const arrow = (s: number, lat: number, wide: number) => { const a = .87, l = wide / 2 / Math.sin(a); for (const k of [1, -1]) put(s + wide / 4 / Math.tan(a), lat + k * wide / 4, -k * a, l + .3, .8); };
+    if (stretch(e)) for (const [s0, lanes] of yellow(e)) for (let i = 0; i < LINES; i++) { const s = s0 + i * GAP, l = lanes ? lanes * e.lw : half(e) * 2; if (s < e.len - 1) put(s, half(e) - l / 2, Math.PI / 2, l, .3, true); }
+    if (stretch(e)) for (const [a, b] of reds(e)) { const n = Math.ceil((b - a) / 10), l = (b - a) / n; for (let i = 0; i < n; i++) for (let k = 0; k < e.lf; k++) { const s = a + (i + .5) * l, lat = (k + .5) * e.lw - half(e), p = w.at(e, 1, s, lat), up = w.at(e, 1, s + l / 2, lat).z - w.at(e, 1, s - l / 2, lat).z; out.bars.push({ x: p.x, y: p.y, z: p.z, h: p.h, len: l, wide: 2.1, yellow: false, red: Math.atan2(up, l) }); } }
     for (const end of [false, true]) for (const q of w.nodes.get(end ? e.b : e.a) ?? []) {
       if (q === e || !railed(q) || (end ? q.b : q.a) !== (end ? e.b : e.a) || Math.abs(q.hw - e.hw) < .1 && q.id < e.id || q.hw > e.hw + .1) continue; // the wider road paints
       const far = w.at(e, 1, end ? Math.max(0, e.len - 40) : Math.min(e.len, 40), 0), sd = Math.sign(w.project(q, far.x, far.y).lat) * -1 || 1;
-      for (let d = 6; d < Math.min(e.len, q.len, 160); d += 2.6) { const s = end ? e.len - d : d, a = w.at(e, 1, s, sd * half(e)), p = w.project(q, a.x, a.y), g = -p.lat * sd - half(q); if (p.over > .2 || Math.abs(p.o - a.o) > .4) continue; if (g > e.hw - half(e) + q.hw - half(q) + .2) break; if (g > .7) { bar(s, sd * (half(e) + g / 2), g - .35, sd * (end ? 1 : -1) * .7); /* the row of posts goes on along the wedge of the exit behind the picture */ if (!end && FLEX.some(([, x, y, r]) => Math.hypot(a.x - x, a.y - y) < r + 110)) { const f = w.at(e, 1, s, sd * (half(e) + Math.min(g / 2, .55))); out.flex.push(f.x, f.y, f.z); } } }
+      for (let d = 6; d < Math.min(e.len, q.len, 160); d += 2.6) { const s = end ? e.len - d : d, a = w.at(e, 1, s, sd * half(e)), p = w.project(q, a.x, a.y), g = -p.lat * sd - half(q); if (p.over > .2 || Math.abs(p.o - a.o) > .4) continue; if (g > e.hw - half(e) + q.hw - half(q) + .2) break; if (g > .7) { const n = Math.round((d - 6) / 2.6); if (end) bar(s, sd * (half(e) + g / 2), g - .35, sd * 1.35); else if (n % 2 === 0) arrow(s, sd * (half(e) + g / 2), g - .35); /* the row of posts goes on along the wedge of the exit behind the picture */ if (!end && FLEX.some(([, x, y, r]) => Math.hypot(a.x - x, a.y - y) < r + 110)) { const f = w.at(e, 1, s, sd * (half(e) + Math.min(g / 2, .55))); out.flex.push(f.x, f.y, f.z); } } }
     }
     for (const [, x, y, r, to] of FLEX) { if (e.flags & EF.LINK) continue; const p = w.project(e, x, y); if (Math.abs(p.lat) > 40 || p.d > 40 + r || Math.cos(p.h - (90 - to) * Math.PI / 180) < .9) continue; /* the picture shows a post about every 2 m and a bar at every second one */ for (let s = Math.max(2, p.s - r), n = 0; s < Math.min(e.len - 1, p.s + r); s += 2, n++) { const q = w.at(e, 1, s, half(e) + .55); if (this.other(e, q.x, q.y, q.o, s).d < 1.8) continue; out.flex.push(q.x, q.y, q.z); if (n & 1) bar(s, half(e) + 1.1, 1.6, -.7); } }
   }
@@ -181,11 +193,11 @@ export class Roadside {
   /** The strip between two carriageways, seen from the one that runs north or east. */
   private gap(e: Edge, s: number) { const p = this.w.at(e, 1, s, -e.hw - .05); let g = 99; for (const r of [0, 6, 13]) { const q = this.w.at(e, 1, s, -e.hw - .05 - r), t = this.other(e, q.x, q.y, p.o, s); if (t.f) { g = main(t.f) && t.opposite ? Math.max(0, t.d + r + .05) : -1; break; } } return g; }
   private median(e: Edge, out: Verge) {
-    const w = this.w, h = w.at(e, 1, e.len / 2, 0).h, lead = Math.cos(h - Math.PI / 4) > 0, szr = this.sheikhZayed(e), m = w.at(e, 1, e.len / 2, 0), deck = szr && Math.hypot(m.x + 4300, m.y + 6250) < 900 && m.o > 2;
+    const w = this.w, h = w.at(e, 1, e.len / 2, 0).h, lead = Math.cos(h - Math.PI / 4) > 0, szr = this.sheikhZayed(e), m = w.at(e, 1, e.len / 2, 0), part = szr ? stretch(e) : null, bow = (s: number) => { const km = part ? kmOf(e, part, s) : 0; return km > BOWS[0] && km < BOWS[1]; };
     const start = this.start(e), row = (gap: number, f: (s: number) => void) => { for (let s = (Math.ceil(start / gap - 1e-6) * gap - start); s < e.len; s += gap) f(s); };
-    if (deck) { const { gap, up } = MASTS.bridge; for (const sd of [1, -1]) row(gap, s => { const p = w.at(e, 1, s, sd * (e.hw + .2)); if (this.other(e, p.x, p.y, p.o, s).d > -.1 && this.sky(e, p, up)) out.masts.push({ x: p.x, y: p.y, z: p.z, h: p.h + (sd > 0 ? 0 : Math.PI), up, kind: 'bow' }); }); return; }
+    if (bow(e.len / 2) || bow(0) || bow(e.len)) { const { gap, up } = MASTS.bridge; for (const sd of [1, -1]) row(gap, s => { if (!bow(s)) return; const p = w.at(e, 1, s, sd * ((sd > 0 ? halfAt(e, s, 1) : e.hw) + (w.at(e, 1, s, 0).o > .3 ? .25 : .75))); if (this.other(e, p.x, p.y, p.o, s).d > .02 && this.sky(e, p, up)) out.masts.push({ x: p.x, y: p.y, z: p.z, h: p.h + (sd > 0 ? 0 : Math.PI), up, kind: 'bow' }); }); if (bow(0) && bow(e.len)) return; }
     if (!lead) return; const k: MastRow = szr ? m.x < -20000 ? 'south' : 'city' : /Al Khail|Mohammed Bin Zayed/i.test(this.name(e)[0]) ? 'city' : 'open', { gap, up } = MASTS[k];
-    row(gap, s => { const g = this.gap(e, s); if (g < 1 || g > 16) return; const p = w.at(e, 1, s, -e.hw - g / 2); if (Math.abs(p.o) < .3 && this.sky(e, p, up)) out.masts.push({ x: p.x, y: p.y, z: p.z, h: p.h, up, kind: 'tee' }); });
+    row(gap, s => { if (bow(s)) return; const g = this.gap(e, s); if (g < 1 || g > 16) return; const p = w.at(e, 1, s, -e.hw - g / 2); if (Math.abs(p.o) < .3 && this.sky(e, p, up)) out.masts.push({ x: p.x, y: p.y, z: p.z, h: p.h, up, kind: 'tee', panel: boxed(e, s) ? 1 + Math.abs(Math.round(p.x * 7 + p.y * 13)) % 97 : 0 }); });
     if (!szr || m.y < FENCE[0] || m.y > FENCE[1]) return; let run: number[] = []; const n = Math.max(1, Math.round(e.len / 3)), end = () => { if (run.length > 9) out.fence.push(Float64Array.from(run)); run = []; };
     for (let i = 0; i <= n; i++) { const s = e.len * i / n, g = this.gap(e, s), p = w.at(e, 1, s, -e.hw - g / 2 + .3); if (g > 1.7 && g < 9 && Math.abs(p.o) < .3) run.push(p.x, p.y, p.z); else end(); } end();
   }

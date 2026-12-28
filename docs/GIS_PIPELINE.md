@@ -13,6 +13,7 @@
 | `04c_bridge_heights.py` | Bridges listed in `data/bridges.json` rise to their published clearance over the water, and their ramps follow at 4.5 % |
 | `04d_raceways.py` | Adds the race tracks listed in `data/raceways.json` behind all roads. Flag `RACEWAY` (512), no routing, no traffic, no limit boards |
 | `04e_clear_crossings.py` | Gives room to crossings where one road passes too low over another |
+| `04f_medians.py` | Keeps room for the median of Sheikh Zayed Road where the corrected lanes would close it |
 | `05_build_tiles.py` | 4,900 tiles of 1 km |
 | `06_build_index.py` | Routing graph, names, places, districts, Salik gates, manifest |
 | `17_shops.py` | Real shops and names of houses on the walls of the tiles, search list. Run it after every build of the tiles |
@@ -39,6 +40,7 @@ OpenStreetMap gives the order of the layers, not the height. Step 04 estimates t
 - Every other deck stands 6.6 m above the road below. This includes decks over ramps and streets over a sunken motorway.
 - Ramps aim for 8.5 %. No road is steeper than 12 %.
 - `04e_clear_crossings.py` repairs places where a road still passes less than 5 m over another one. It moves all roads within 700 m together, by as little as possible. The check of a finished map stops at 4.5 m.
+- `04f_medians.py` moves the two directions of Sheikh Zayed Road apart until 1.5 m lie between their paved edges. No road moves by more than 2.7 m, over smooth transitions, and ramps move along. The width is an estimate.
 - `13_rail.py` runs after the roads, so that the metro follows a deck that moved.
 
 ## Race tracks

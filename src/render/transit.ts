@@ -12,7 +12,7 @@ import { plain } from './street';
 const K = { plain: 0, gold: 110, glass: 114, conc: 115, lamp: 11 } as const;
 const col = (h: number) => new THREE.Color(h).toArray() as [number, number, number], CONC = col(0xb5b8b6), DARK = col(0x6d675e), STEEL = col(0x8c8f90), WHITE = col(0xdfe0dc), GOLD = col(0xb98f4a), GLASS = col(0x8e9a9c), BED = col(0xa39c8f), SLAB = col(0x8b8a86), LAMP = col(0xfff0d2), RAILC = col(0x9b9da0);
 type V3 = [number, number, number]; type Style = [colour: V3, rough: number, metal: number, kind: number];
-const S = { conc: [CONC, .86, 0, K.conc], floor: [DARK, .95, 0, K.plain], bed: [BED, .92, 0, K.plain], slab: [SLAB, .9, 0, K.plain], steel: [STEEL, .4, .7, K.plain], hand: [col(0x3b3e40), .5, .4, K.plain], rail: [RAILC, .3, .85, K.plain], white: [WHITE, .42, .25, K.plain], gold: [GOLD, .34, .72, K.gold], glass: [GLASS, .4, .4, K.glass], lamp: [LAMP, .3, 0, K.lamp] } satisfies Record<string, Style>;
+const S = { conc: [CONC, .86, 0, K.conc], floor: [DARK, .95, 0, K.plain], bed: [BED, .92, 0, K.plain], slab: [SLAB, .9, 0, K.plain], steel: [STEEL, .4, .7, K.plain], hand: [col(0x3b3e40), .5, .4, K.plain], rail: [RAILC, .3, .85, K.plain], white: [WHITE, .42, .25, K.plain], shell: [col(0x9da0a0), .5, .3, K.plain], gold: [GOLD, .34, .72, K.gold], glass: [GLASS, .4, .4, K.glass], lamp: [LAMP, .3, 0, K.lamp] } satisfies Record<string, Style>;
 
 /** Collects quads with the attributes of the landmark material. Scene axes: x east, y up, z south. */
 export class Mesher {
@@ -60,18 +60,23 @@ export function girder(m: Mesher, N: Node[], ox: number, oy: number, near: boole
 function portal(m: Mesher, n: Node, dir: number, ox: number, oy: number) { const H = half(n.w) + .5, h = Math.atan2(-n.lx, n.ly), M = new THREE.Matrix4().makeRotationY(h), back = dir * 3; M.setPosition(n.x + n.ly * back - ox, n.g + .3, -(n.y - n.lx * back - oy)); m.box(M, 6, 2.8, H * 2, S.conc); }
 export function beam(m: Mesher, N: Node[], ox: number, oy: number) { for (const e of N[0].w ? [1, -1] : [0]) sweep(m, N, ox, oy, n => { const c = e * n.w / 2; return [[c + .42, 0], [c - .42, 0], [c - .42, -.4], [c - .3, -.6], [c - .3, -1.1], [c - .42, -1.3], [c - .42, -1.5], [c + .42, -1.5], [c + .42, -1.3], [c + .3, -1.1], [c + .3, -.6], [c + .42, -.4]].reverse() as [number, number][]; }, S.conc, true); }
 function street(m: Mesher, N: Node[], ox: number, oy: number) { sweep(m, N, ox, oy, strip(-1.45, 1.45, .055), S.slab); for (const r of [-.75, .75]) { sweep(m, N, ox, oy, strip(r - .09, r + .09, .065), S.floor); sweep(m, N, ox, oy, strip(r - .035, r + .035, .08), S.rail); } }
-/** Glazed walkway with a truss, a flat roof and a light line. */
-export function walkway(m: Mesher, N: Node[], ox: number, oy: number) {
-  const W = 2.1, T = 3.3; sweep(m, N, ox, oy, () => [[W + .15, -.6], [W + .15, .5], [-W - .15, .5], [-W - .15, -.6]].reverse() as [number, number][], S.white); sweep(m, N, ox, oy, strip(W + .15, -W - .15, -.6), S.conc); sweep(m, N, ox, oy, () => [[W + .35, T], [W + .35, T + .3], [0, T + .52], [-W - .35, T + .3], [-W - .35, T]].reverse() as [number, number][], S.white); sweep(m, N, ox, oy, strip(W + .35, -W - .35, T), S.white);
-  for (const e of [1, -1]) sweep(m, N, ox, oy, () => e > 0 ? [[W, .5], [W, T]].reverse() as [number, number][] : [[-W, .5], [-W, T]], S.glass); sweep(m, N, ox, oy, strip(.1, -.1, T - .06), S.lamp);
-  for (const n of N) for (const e of [1, -1]) { const M = new THREE.Matrix4().makeRotationY(Math.atan2(-n.lx, n.ly)).setPosition(n.x + n.lx * e * (W + .06) - ox, n.z + (T + .5) / 2, -(n.y + n.ly * e * (W + .06) - oy)); m.box(M, .16, T - .5, .12, S.white); }
+/** Walkway to a station as on Sheikh Zayed Road (pictures 1834523577, 1487545753): a grey shell with a vaulted roof and frames, dark glass on both sides, thin slats in front of it. */
+export function walkway(m: Mesher, N: Node[], ox: number, oy: number, near = true) {
+  const W = 2.25, SIDE: [number, number][] = [[1.5, -.6], [W, -.25], [W, 1]], ROOF: [number, number][] = [[W, 2.45], [W, 2.85], [W - .35, 3.35], [W - 1, 3.68], [0, 3.85]], flip = (l: [number, number][]) => l.map(([o, h]): [number, number] => [-o, h]);
+  sweep(m, N, ox, oy, () => flip(SIDE), S.shell); sweep(m, N, ox, oy, () => [...SIDE].reverse(), S.shell); sweep(m, N, ox, oy, strip(1.5, -1.5, -.6), S.conc);
+  sweep(m, N, ox, oy, () => [...flip(ROOF), ...ROOF.slice(0, -1).reverse()], S.shell); sweep(m, N, ox, oy, strip(W, -W, 2.45), S.shell); sweep(m, N, ox, oy, strip(-W, W, .98), S.floor);
+  for (const e of [1, -1]) sweep(m, N, ox, oy, () => e > 0 ? [[W - .12, 2.45], [W - .12, 1]] : [[-W + .12, 1], [-W + .12, 2.45]], S.glass); sweep(m, N, ox, oy, strip(.1, -.1, 2.44), S.lamp);
+  if (near) for (const e of [1, -1]) for (const h of [.1, .4, .7, 1.3, 1.65, 2, 2.62]) sweep(m, N, ox, oy, () => { const l: [number, number][] = [[W + .07, h + .05], [W + .07, h - .05]]; return e > 0 ? [[W - .05, h + .05], ...l] : [...flip(l).reverse(), [-W + .05, h + .05]]; }, S.shell);
+  for (let i = 0; i < N.length; i++) for (const u of near && i ? [.25, .5, .75, 1] : [1]) { const a = N[Math.max(0, i - 1)], b = N[i], L = (p: number, q: number) => p + (q - p) * u, lx = L(a.lx, b.lx), ly = L(a.ly, b.ly), x = L(a.x, b.x), y = L(a.y, b.y), R = Math.atan2(-lx, ly); for (const e of [1, -1]) m.box(new THREE.Matrix4().makeRotationY(R).setPosition(x + lx * e * (W + .04) - ox, b.z + 1.3, -(y + ly * e * (W + .04) - oy)), .12, 3.1, .2, S.shell); }
 }
+
 /** The covered bridge from Emirates Towers station to the Museum of the Future: tall dark blades on both sides, each turned a little against the next (Commons 140531251, November 2023). Their size is estimated. */
 const BLADE: Style = [col(0x4b5054), .5, .45, K.plain], museumLink = (c: number[][]) => c.some(p => Math.hypot(p[0] + 1831, p[1] + 2868) < 90);
 export function blades(m: Mesher, N: Node[], ox: number, oy: number) {
   let k = Math.ceil(N[0].s / 1.6); for (let i = 1; i < N.length; i++) { const a = N[i - 1], b = N[i]; for (; k * 1.6 < b.s; k++) { const u = (k * 1.6 - a.s) / (b.s - a.s), h = Math.atan2(-b.lx, b.ly), f = Math.sin(k * .55); for (const e of [1, -1]) m.box(new THREE.Matrix4().makeRotationY(h + e * (.5 + .35 * f)).setPosition(a.x + (b.x - a.x) * u + b.lx * e * 2.5 - ox, a.z + 1.75, -(a.y + (b.y - a.y) * u + b.ly * e * 2.5 - oy)), .75, 5.1 + .25 * f, .14, BLADE); } }
 }
-function tower(m: Mesher, n: Node, g: number, ox: number, oy: number) { const h = n.z + 3.3 - g, M = new THREE.Matrix4().makeRotationY(Math.atan2(-n.lx, n.ly)), at = (y: number) => M.setPosition(n.x - ox, y, -(n.y - oy)); m.box(at(g + h / 2), 4.4, h, 4.4, S.glass); m.box(at(g + h + .25), 5.2, .5, 5.2, S.white); m.box(at(g + 1.4), 4.7, .25, 4.7, S.gold); m.box(at(n.z - .2), 4.6, .4, 4.6, S.white); }
+/** Lift tower: closed grey walls with joints, as in picture 1487545753. */
+function tower(m: Mesher, n: Node, g: number, ox: number, oy: number) { const h = n.z + 4.1 - g, M = new THREE.Matrix4().makeRotationY(Math.atan2(-n.lx, n.ly)), at = (y: number) => M.setPosition(n.x - ox, y, -(n.y - oy)); m.box(at(g + h / 2), 4.4, h, 4.4, S.shell); for (let y = 1.4; y < h - .3; y += .9) m.box(at(g + y), 4.44, .07, 4.44, S.hand); m.box(at(g + h + .2), 4.7, .4, 4.7, S.shell); m.box(at(g + 1.2), 1.3, 2.4, 4.46, S.glass); }
 
 interface Piece { x: number; y: number; r: number; make(near: boolean): Mesher; near?: THREE.Mesh; far?: THREE.Mesh; tile: string }
 interface Active { run: Run; n: number; start: number; day: number; t: Train }
@@ -91,7 +96,7 @@ export class Transit {
     for (const d of r.decks) { const N = nodes(d.c, 4, 2, 3, d.w), a = N[0], b = N[N.length - 1]; cut(N, 24, (q, near, ox, oy) => { const m = new Mesher(); if (d.k === 1) { girder(m, q, ox, oy, near); if (q[0] === a && a.z - a.g < -3) portal(m, a, 1, ox, oy); if (q[q.length - 1] === b && b.z - b.g < -3) portal(m, b, -1, ox, oy); } else beam(m, q, ox, oy); return m; }); }
     for (const t of r.runs) if (t.line === 'tram') { const c: number[] = []; for (let i = 0; i < t.x.length; i++) { const n = i ? Math.max(1, Math.round((t.s[i] - t.s[i - 1]) / 12)) : 1; for (let k = 1; k <= n; k++) { const u = k / n, j = Math.max(0, i - 1); c.push(t.x[j] + (t.x[i] - t.x[j]) * u, t.y[j] + (t.y[i] - t.y[j]) * u, t.z[j] + (t.z[i] - t.z[j]) * u); } }
       cut(nodes(c, 3, 2, -1), 32, (q, _near, ox, oy) => { const m = new Mesher(), w = this.s.world; street(m, q.map(n => { const g = w.terrain(n.x, n.y); return Math.abs(n.z - g) < .8 ? { ...n, z: Math.max(g, w.terrain(n.x + n.lx * 1.4, n.y + n.ly * 1.4), w.terrain(n.x - n.lx * 1.4, n.y - n.ly * 1.4)) } : n; }), ox, oy); return m; }); }
-    for (const f of r.foot) { const N = nodes(f.c.flat(), 2, -1, -1); for (const n of N) n.z = f.z; const link = museumLink(f.c); cut(N, 60, (q, near, ox, oy) => { const m = new Mesher(); walkway(m, q, ox, oy); if (link && near) blades(m, q, ox, oy); for (const [i, n] of [[0, N[0]], [1, N[N.length - 1]]] as const) if (q.includes(n)) { if (f.ends[i]) tower(m, n, f.g[i], ox, oy); else { const M4 = new THREE.Matrix4().makeRotationY(Math.atan2(-n.lx, n.ly)).setPosition(n.x - ox, n.z + 1.6, -(n.y - oy)); m.box(M4, .3, 3.2, 4.2, S.glass); } } return m; }); }
+    for (const f of r.foot) { const N = nodes(f.c.flat(), 2, -1, -1); for (const n of N) n.z = f.z; const link = museumLink(f.c); cut(N, 60, (q, near, ox, oy) => { const m = new Mesher(); walkway(m, q, ox, oy, near); if (link && near) blades(m, q, ox, oy); for (const [i, n] of [[0, N[0]], [1, N[N.length - 1]]] as const) if (q.includes(n)) { if (f.ends[i]) tower(m, n, f.g[i], ox, oy); else { const M4 = new THREE.Matrix4().makeRotationY(Math.atan2(-n.lx, n.ly)).setPosition(n.x - ox, n.z + 1.6, -(n.y - oy)); m.box(M4, .3, 3.2, 4.2, S.glass); } } return m; }); }
     const mk = (g: THREE.BufferGeometry, n: number) => { const o = new THREE.InstancedMesh(g, this.mat!, n); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; o.count = 0; this.group.add(o); this.piers.push(o); }; mk(column(), 520); mk(heads[1], 420); mk(block(), 160); mk(heads[0], 36); this.dirty = true;
   }
 
@@ -106,7 +111,7 @@ export class Transit {
       else if (k === 2) { shaft(x + lx * b, y + ly * b, g, z - 2.4, .62, h, .85); put(1, x + lx * b, y + ly * b, z - 1.5, h, .55, 1.15, Math.max(.4, (a / 2 + .7 + Math.abs(b)) / 2.6)); }
       else { const mid = (a - b) / 2; for (const o of [a, -b]) shaft(x + lx * o, y + ly * o, g, z - 2.4, .95, h); put(2, x + lx * mid, y + ly * mid, z - 3.2, h, 2.1, 1.8, a + b + 2.6); }
     }
-    for (const f of r.foot) for (const [x, y, g] of f.legs) if (Math.abs(x - cx) < R && Math.abs(y - cy) < R) shaft(x, y, g, f.z - .55, .42, 0);
+    for (const f of r.foot) for (const [x, y, g] of f.legs) if (Math.abs(x - cx) < R && Math.abs(y - cy) < R) { let d = 1e9, h = 0; for (let i = 1; i < f.c.length; i++) { const [a, b] = f.c[i - 1], [u, v] = f.c[i], q = Math.hypot((a + u) / 2 - x, (b + v) / 2 - y); if (q < d) { d = q; h = Math.atan2(v - b, u - a); } } shaft(x, y, g, f.z - 1.6, .42, 0); put(1, x, y, f.z - .6, h, .5, .6, .6); }
     this.piers.forEach((o, i) => { o.count = n[i]; o.instanceMatrix.needsUpdate = true; });
   }
   private statics(x: number, y: number) {

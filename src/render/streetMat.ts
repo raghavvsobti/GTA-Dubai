@@ -99,7 +99,7 @@ export function thingMaterial(): THREE.MeshStandardMaterial {
 /** Painted bars of a hatched area. They lie on the road, so they win against it at any distance. */
 export function barMaterial(): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .65, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 });
-  return build(m, 'dd-bars', '', '', {}, { color_fragment: '{float w=n1(vW.xz*3.)*.5+n1(vW.xz*11.)*.5;diffuseColor.rgb=vec3(.60,.595,.565)*mix(.62,1.,smoothstep(.2,.55,w))*(1.-.4*uWet);}', emissivemap_fragment: LAMPS });
+  return build(m, 'dd-bars', '', '', {}, { color_fragment: '{float w=n1(vW.xz*3.)*.5+n1(vW.xz*11.)*.5;diffuseColor.rgb=diffuse*vColor.rgb*vec3(.60,.595,.565)*mix(.62,1.,smoothstep(.2,.55,w))*(1.-.4*uWet);}', emissivemap_fragment: LAMPS });
 }
 /** The boards of building sites: three pictures of 4.8 by 2.4 m beside each other, in three colours. The developer is invented. */
 function printed() {

@@ -5,6 +5,7 @@ import { BAY, CAR, ITEM, Item, LAWN, outline, parkModel, sortRows, type Street }
 import { EF, type Building, type Edge, type Tile } from '../core/types';
 import { opened } from '../core/passages';
 import { walled } from '../core/roadside';
+import { BACK, edging, highAt, kmOf, stretch } from '../core/szr';
 import { rails, walks } from '../core/shore';
 import { scan } from '../core/scan';
 import { grown, halfAt } from '../core/tapers';
@@ -130,6 +131,9 @@ export function layoutStreet(t: Tile, green: Green | null, detail = 1, /** what 
   /** Outlines of BED and ISLAND in metres of the tile. */
   function sure(): number[][] {
     const l: number[][] = BED.filter(([, q]) => q[0] > ox && q[1] > oy && q[0] < ox + 1000 && q[1] < oy + 1000).map(([, q]) => q.map((v, i) => v - (i % 2 ? oy : ox)));
+    // Beside Sheikh Zayed Road, where a picture shows lawn behind the kerb or the rail
+    for (const e of t.edges) { const part = stretch(e); if (!part) continue; let run: number[][] = []; const end = () => { if (run.length > 1) l.push([...run.flatMap(q => [q[0], q[1]]), ...run.reverse().flatMap(q => [q[2], q[3]])]); run = []; };
+      let was = 0; for (let s = 0, n = Math.max(1, Math.ceil(e.len / 8)), k = 0; k <= n; s = e.len * ++k / n) { const g = edging(part.dir, kmOf(e, part, s)), w = g?.lawn ?? 0; if (w !== was) end(); was = w; if (!w) continue; const d = halfAt(e, s, 1), p = by(e, 1, s, d + .1), q = by(e, 1, s, d + (g!.brick ? g!.brick + .3 : 0) + w); if (Math.abs(p.o) > .4) { end(); continue; } run.push([p.x, p.y, q.x, q.y]); } end(); }
     for (const [, X, Y, r, way] of ISLAND) { const cx = X - ox, cy = Y - oy, w = way * Math.PI / 180; if (cx < -r || cy < -r || cx > 1000 + r || cy > 1000 + r) continue; const q: number[] = []; for (const R of [r, 11.5]) { const c = Math.asin(1.6 / R), n = 40; for (let i = 0; i <= n; i++) { const u = R === r ? i / n : 1 - i / n, h = w + c + (2 * Math.PI - 2 * c) * u; q.push(cx + Math.cos(h) * R, cy + Math.sin(h) * R); } } l.push(q); }
     return l;
   }
@@ -233,13 +237,16 @@ export function layoutStreet(t: Tile, green: Green | null, detail = 1, /** what 
     const belt = t.ox < -20000, one = !!(e.flags & EF.ONEWAY), lines = belt ? [13, 18.5, 24] : [8.5, 15];
     for (const side of [1, -1] as const) {
       const run = lines.map(() => 0), bed = rows();
+      /* the rows of flowers and hedges that the pictures of Sheikh Zayed Road show */ const part = side > 0 ? stretch(e) : null, seen = part ? (s: number) => edging(part.dir, kmOf(e, part, s)) : null;
+      if (part) for (let n = 0; n < 4; n++) { const row = rows(); for (let s = 3; s < e.len - 3; s += 2) { const b = seen!(s)?.beds[n]; if (!b) continue; const p = by(e, 1, s, halfAt(e, s, 1) + b[0]); if (Math.abs(p.o) < .4) row.add(s, b[1] === 'hedge' ? Item.HEDGE : Item.FLOWERS, p.x, p.y, p.h, b[1] === 'hedge' ? .8 : .9); } row.end(); }
+      /* bushes hang over the edge of the high wall and trees stand behind it: pictures 1242686605 and 1695812585 */ if (part) for (let s = 3; s < e.len - 3; s += 1.6) { const km = kmOf(e, part, s), g = seen!(s), h = g ? highAt(g, km) : 0; if (h < 1.5) continue; const d = halfAt(e, s, 1), p = by(e, 1, s, d + BACK + .3), u = rnd(), v = rnd(); if (Math.abs(p.o) > .3 || p.x < 1 || p.y < 1 || p.x > 999 || p.y > 999 || !offRoad(p.x, p.y, .6)) continue; const thick = part.dir === 'N' ? .85 : .35; if (u < thick) add(v < .3 ? Item.BOUGAINVILLEA : Item.SHRUB, p.x, p.y, v * 6.28, .55 + v * .45, lay(p.x, p.y) + h - .12); if (v < .16) { const q = by(e, 1, s, d + BACK + 3.4 + u * 2); tree(Item.NEEM, q.x, q.y, .85 + u * .4, .9); } }
       for (let s = 4 + rnd() * 4; s < e.len - 4; s += 2) {
-        const at = (d: number) => by(e, side, s, halfAt(e, side > 0 ? s : e.len - s, side) + d), p = at(3), u = rnd(), v = rnd(); if (Math.abs(p.o) > .4) continue;
+        const at = (d: number) => by(e, side, s, halfAt(e, side > 0 ? s : e.len - s, side) + d), p = at(3), u = rnd(), v = rnd(); if (Math.abs(p.o) > .4) continue; const g0 = seen?.(s); if (g0 && (g0.kind === 'kerb' || g0.beds.length)) { if (highAt(g0, kmOf(e, part!, s)) > .5 || g0.wall) continue; }
         if (side < 0 && one && m.get(p.x, p.y) & M.MEDIAN) { if (u < .3) low(belt ? Item.SCRUB : Item.SHRUB, p.x, p.y, v * 6.28, .5 + v * .4, 1, 1); continue; }
         const g = Math.max(lush(p.x, p.y), lush(p.x + Math.sin(p.h) * 5, p.y - Math.cos(p.h) * 5)), sort = Math.abs(Math.sin(e.id * 12.9 + Math.floor(s / 40) * 78.2)) * 43758 % 1;
-        if (!belt && g > .09 && sort < .45 && beside(p.x, p.y)) bed.add(s, Item.FLOWERS, p.x, p.y, p.h, .9); else if (u < (dry(p.x, p.y) ? .4 : .05) + g * .4) { const q = at(2.4 + v * 9); low(g < .07 ? Item.SCRUB : Item.SHRUB, q.x, q.y, v * 6.28, .5 + v * .6, 1, 1); }
+        if (g0?.lawn) { /* a clean lawn, only its own rows */ } else if (!belt && g > .09 && sort < .45 && beside(p.x, p.y)) bed.add(s, Item.FLOWERS, p.x, p.y, p.h, .9); else if (u < (dry(p.x, p.y) ? .4 : .05) + g * .4) { const q = at(2.4 + v * 9); low(g < .07 ? Item.SCRUB : Item.SHRUB, q.x, q.y, v * 6.28, .5 + v * .6, 1, 1); }
         // Dry grass along the rail and low desert shrubs behind it, where the ground is sand, as in pictures 1699185769 and 1738138169. On other stretches it is an estimate.
-        if (g < .07) for (const [a, b] of [[u, v], [v * 17 % 1, u * 13 % 1]]) { if (a < .8) { const q = at(.9 + b * b * 6); low(Item.DRY_GRASS, q.x, q.y, b * 6.28, .7 + (a * 5 % 1) * .6, .5, .5); } if (b < (belt ? .6 : .14)) { const q = at(3 + a * (belt ? 26 : 13)); low(Item.SCRUB, q.x, q.y, a * 6.28, .6 + (a * 7 % 1) * .9, 1, 1); } }
+        if (g < .07 && !g0?.lawn) for (const [a, b] of [[u, v], [v * 17 % 1, u * 13 % 1]]) { if (a < .8) { const q = at(.9 + b * b * 6); low(Item.DRY_GRASS, q.x, q.y, b * 6.28, .7 + (a * 5 % 1) * .6, .5, .5); } if (b < (belt ? .6 : .14)) { const q = at(3 + a * (belt ? 26 : 13)); low(Item.SCRUB, q.x, q.y, a * 6.28, .6 + (a * 7 % 1) * .9, 1, 1); } }
         // Trees stand in groups with free ground between them.
         if (!belt && Math.abs(Math.sin(e.id * 4.7 + Math.floor((s + side * 9) / 31) * 37.3)) * 43758 % 1 < .3) continue;
         lines.forEach((d, i) => { if ((run[i] -= 2) > 0) return; const q = at(d + (rnd() - .5) * (belt ? 3 : 1.6)), f = lush(q.x, q.y); if (f < .02 || rnd() > (f < .06 ? .2 : .5 + f)) return; if (tree(belt ? rnd() < .8 ? Item.GHAF : Item.NEEM : sort < .3 ? Item.GHAF : Item.NEEM, q.x, q.y, .7 + rnd() * .5, .9)) run[i] = (belt ? 5 : 7) + Math.floor(rnd() * 6); });
