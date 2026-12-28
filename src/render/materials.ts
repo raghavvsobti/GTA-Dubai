@@ -339,7 +339,7 @@ vec4 ribbon(float x,float y){float n=floor(x/64.);x-=n*64.+14.;if(mod(n,2.)>.5)x
  float slope=length(N.xz)/max(N.y,.05),rock=uHajar*smoothstep(.10,.27,slope+.07*(wn(p,.05)-.5))*(1.-gr*.8),grav=uHajar*(1.-warm)*(1.-gr)*(1.-rock),rip=open_*(1.-rock)*(1.-grav)*smoothstep(.12,.62,vOpen+.24*(wn(p,.06)-.5)); rip=max(rip,lot*.3);
  TX a,slab; bool had=rip<=.99; if(!had)a=${T('sand', 'p')}; else { slab=${T('concrete', 'p')}; a=slab; a.c=mix(vec3(1.),a.c,1.5)*(.90+.20*wn(p,1.3)); if(rip>.01){ TX b=${T('sand', 'p')}; a=mx(a,b,rip); } }
  vec3 c=S*a.c; TX t=a;
- float sandy=0.; wild=(1.-gr)*(1.-rock)*(1.-grav)*max(smoothstep(.0,.8,vOpen)*mix(.3,1.,warm)*max(uHajar,smoothstep(12.,34.,vW.y)),smoothstep(.12,.6,vDune.y))*step(vOpen,1.5);
+ float sandy=0.,far_=smoothstep(27000.,30500.,uOrg.x+p.x); /* round Al Lahbab the sand lies right up to the roads */ wild=(1.-gr)*(1.-rock)*(1.-grav)*max(smoothstep(.0,mix(.8,.12,far_),vOpen)*mix(.3,1.,max(warm,far_))*max(uHajar,smoothstep(12.,34.,vW.y)),smoothstep(.12,.6,vDune.y))*step(vOpen,1.5);
  if(wild>.004){${DESERT} }
  if(grav>.01){ float k=grav*(1.-grey),u=wn(p,.45),m=k*(1.-smoothstep(.06,.3,fw)); c*=mix(1.,.80+.40*u,k);
 #if QUALITY>1

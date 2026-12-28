@@ -35,10 +35,10 @@ vec2 ripple(vec2 p,vec2 k,float bend){float a=6.28319*(dot(p,k)+bend),s=sin(a+.5
 /** Open desert. Reads S, c, T, N, wild, p, G, fw, gf and writes c, N, Tl, sandy. Goes where the relief of the land is worked out. */
 export const DESERT = /* glsl */`
  { float inF=realField(G),red=smoothstep(16000.,29500.,G.x+3000.*(gn(G/2600.)-.5)),lee=0.; vec3 o=vec3(0.); vec2 sl=vec2(0.);
-  /* metres past the foot of a real dune, below 0 on it */ float real=smoothstep(.12,.6,vDune.y),foot_=vDune.z,grv=mix(smoothstep(.52,.66,gn(G/610.)*.62+gn(G/143.+9.)*.38)*(1.-.75*red),.62*smoothstep(0.,14.,foot_+7.*(gn(G/23.)-.5)+5.*(gn(G/5.)-.5)-5.*gn(G/90.)),inF);
+  /* metres past the foot of a real dune, below 0 on it */ float real=smoothstep(.12,.6,vDune.y),foot_=vDune.z,grv=mix(smoothstep(.52,.66,gn(G/610.)*.62+gn(G/143.+9.)*.38)*(1.-.92*red),mix(.62,.40,red)*smoothstep(0.,14.,foot_+7.*(gn(G/23.)-.5)+5.*(gn(G/5.)-.5)-5.*gn(G/90.)),inF);
   if(real>0.){ float l; vec2 s=crestLight(vDune.x,vDune.y,fw,l); float up=vDune.y/.1346,dn=vDune.y/.4293,on=real*smoothstep(-up-1.,-up+1.,vDune.x)*smoothstep(dn+1.,dn-1.,vDune.x); N=normalize(mix(N,normalize(vec3(-s.x,1.,-s.y)),on)); lee=l*on; o=vec3(on*(1.-clamp(abs(vDune.x)/max(vDune.x<0.?up:dn,.1),0.,1.)),vDune.x,lee); real=on; }
   float big_=wild*(1.-inF)*(1.-grv); vec3 o1; if(big_>.02){ sl+=ridges(G,62.,5.2,fw,o1)*big_; o=mix(o,o1,big_); lee=max(lee,o1.z*big_); }
-  vec3 tone=mix(vec3(.56,.415,.262),vec3(.570,.302,.146),red),gy=vec3(.425,.375,.305); float ls=dot(S,vec3(.3,.59,.11));
+  vec3 tone=mix(vec3(.56,.415,.262),vec3(.600,.258,.102),red),gy=vec3(.425,.375,.305); float ls=dot(S,vec3(.3,.59,.11));
   tone*=mix(1.,mix(.86,1.10,smoothstep(0.,.8,o.x)),.8); tone=mix(tone,gy*(.86+.28*gn(G/9.)),grv*.8); c=mix(c,tone*mix(1.,ls/.36,.45)*mix(vec3(1.),a.c,.7),wild*.86);
   float dry_=wild*(1.-grv*.85);
 #if QUALITY>1
