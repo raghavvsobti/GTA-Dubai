@@ -616,3 +616,14 @@ Lanes and limits show the share of the main roads.
 | Deira | 5 | 5 | 98 % | 30 % | 100 % | unverified |
 | Grayteesah | 5 | 2 | 0 % | 0 % | 100 % | unverified |
 | Velora | 5 | 4 | 0 % | 0 % | 100 % | unverified |
+
+## Towers of Sheikh Zayed Road, map against photos
+
+Compared with drive photos of 2022 and 2023 and older photos of single towers.
+
+- City Tower 1 is 363 m in the map. The photos show about 95 m (estimated).
+- Marina Plaza is 110 m in the map. Two photos show about 165 m (estimated).
+- Business Central Towers: the map has one of the two towers. The second is placed as its mirror image on the same block (estimated).
+- Arcades and showrooms near the Business Bay stretch have heights of 16 to 22 m read from photos (estimated).
+- Many garages and annexes have no height in the map and got one from their neighbours. Such houses above 45 m are now low in the whole city. The new height is a guess too.
+- Ariyana Tower and Bunyan Tower: 135 m and 93 m in the map, 140 m and 104 m measured from a photo. The map is kept.

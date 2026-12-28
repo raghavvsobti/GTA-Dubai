@@ -35,7 +35,7 @@ export interface StopPoint { edge: number; s: number; kind: 'stop' | 'give_way';
 export interface Crossing { edge: number; s: number; kind: string }
 export interface PointObj { x: number; y: number; h: number; o: number; k: number }
 export interface Building { /** a tower that people know, see core/towers */ shape?: import('./towers').Shape; h: number; mh: number; kind: number; flags: number; seed: number; rings: Float32Array[]; minx: number; miny: number; maxx: number; maxy: number; /** facade colour from the map, 4 bit each for red, green, blue */ paint?: number; /** roads that run through, see passages.ts */ gate?: import('./passages').Gate; /** posts of an open roof: x, y, x, y in the tile */ posts?: number[] }
-export interface BuildingPart { h: number; mh: number; kind: number; roof: number; rh: number; rings: Float32Array[]; gate?: import('./passages').Gate }
+export interface BuildingPart { /** colours of a known tower, see core/towers */ paint?: number; seed?: number; ribs?: [number, number]; h: number; mh: number; kind: number; roof: number; rh: number; rings: Float32Array[]; gate?: import('./passages').Gate }
 
 /** Heights on a fine grid: (n + 1) points along one side of the tile. rough: 1 for each cell of the coarse grid (side cells along one side) where the fine ground differs from the coarse one. */
 export interface Fine { n: number; h: Float32Array; side: number; rough: Uint8Array }
