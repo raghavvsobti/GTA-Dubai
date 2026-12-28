@@ -17,6 +17,7 @@ import { terrainAt } from '../core/world';
 import { look, roofHut, wallsOf } from './grammar';
 import { baseOf, wallUnits } from './mesh';
 import { plots } from './plotLayout';
+import { squares } from './squares';
 import { land } from './turf';
 
 /** Measured greenery of one tile: 128 by 128 values from 0 to 255, row 0 is the north edge. */
@@ -108,9 +109,9 @@ export function layoutStreet(t: Tile, green: Green | null, detail = 1): Street {
     park(x, y, h) { if (cars.length >= MAX_CARS || !slot(x, y, h, 5.4, 2.3, 0)) return false; take(x, y, h, 5.4, 2.4, 0); put(x, y, h, 5.3, null); return true; }, shrub: (x, y, h, k) => low(Item.SHRUB, x, y, h, k, 1, 1) });
   mapped(); furnish(); plant(); if (detail) bare.shrubs(); roofs(); awnings();
   // Near a road first, so a very green tile loses plants in the middle of a park and not on the street.
-  if (items.length > MAX_ITEMS) items.length = MAX_ITEMS; const lawn = lawns(), four = (i: number, j: number, b: number) => { const k = j * 2 * W + i * 2; return m.d[k] & b || m.d[k + 1] & b || m.d[k + W] & b || m.d[k + W + 1] & b; };
+  if (items.length > MAX_ITEMS) items.length = MAX_ITEMS; const open_ = bare.done(); if (detail) empty(); const lawn = lawns(), four = (i: number, j: number, b: number) => { const k = j * 2 * W + i * 2; return m.d[k] & b || m.d[k + 1] & b || m.d[k + W] & b || m.d[k + W + 1] & b; };
   /* straight edges for lawns, and where the paving ends: turf.ts */ const ends = green && detail ? land(t, lawn, { lush, kind: ground, need: k => k === G.GREEN || k === G.GOLF ? .3 : k === G.PAVED || k === G.PARKING ? .6 : .42, hard: (i, j) => !!(m.d[(j * 2 + 1) * W + i * 2 + 1] & (M.ROAD | M.HOUSE | M.WATER | M.WALK | M.MEDIAN | M.PARK)), busy: (i, j) => !!four(i, j, M.USED | M.TURF | M.HOUSE | M.ROAD), sure: sure() }) : undefined;
-  return { cars: sortRows(cars, CAR), bays: sortRows(bays, BAY), items: sortRows([...items, ...roofed], ITEM), green: green ? 'measured' : 'land use', lawn, ...(ends ? { land: ends } : {}), plots: bare.done() };
+  return { cars: sortRows(cars, CAR), bays: sortRows(bays, BAY), items: sortRows([...items, ...roofed], ITEM), green: green ? 'measured' : 'land use', lawn, ...(ends ? { land: ends } : {}), plots: open_ };
 
   /** Outlines of BED and ISLAND in metres of the tile. */
   function sure(): number[][] {
@@ -130,6 +131,13 @@ export function layoutStreet(t: Tile, green: Green | null, detail = 1): Street {
     for (const [, q] of BED) if (q[0] > ox && q[1] > oy && q[0] < ox + 1000 && q[1] < oy + 1000) for (let y = 0; y < 60; y++) for (let x = 0; x < 60; x++) { const a = Math.floor(q[0] - ox) - 30 + x, b = Math.floor(q[1] - oy) - 45 + y; if (a >= 0 && b >= 0 && a < 1000 && b < 1000 && inside(q, a + ox + .5, b + oy + .5)) d[b * LAWN + a] = 1; }
     for (const [, X, Y, r, way] of ISLAND) { const cx = X - ox, cy = Y - oy, u = Math.cos(way * Math.PI / 180), v = Math.sin(way * Math.PI / 180); if (cx < -r || cy < -r || cx > 1000 + r || cy > 1000 + r) continue; for (let y = Math.max(0, Math.floor(cy - r)); y < Math.min(1000, cy + r); y++) for (let x = Math.max(0, Math.floor(cx - r)); x < Math.min(1000, cx + r); x++) { const a = x + .5 - cx, b = y + .5 - cy, l = Math.hypot(a, b); if (l < r && l > 11 && !(l > 12 && a * u + b * v > 0 && Math.abs(a * v - b * u) < 1.6) && [0, .5].every(p => [0, .5].every(q => !(m.get(x + p, y + q) & (M.ROAD | M.WATER | M.WALK | M.PARK))))) d[y * LAWN + x] = 1; } }
     return d;
+  }
+
+  /** Beds, lamps and benches on empty paving. They come last, so that they move nothing that stood here before. */
+  function empty() {
+    const rnd = random('square' + t.key), no = M.ROAD | M.HOUSE | M.WATER | M.WALK | M.MEDIAN | M.PARK | M.USED | M.TURF, d = open_.sand;
+    squares({ t, rnd, by, free: (x, y, r) => m.free(x, y, r, no) && offRoad(x, y, r + 1.4), away: (x, y, r) => m.free(x, y, r, M.HOUSE), kept: (x, y) => kept(x, y, 4 | 8) || dry(x, y), kind: ground, lush, sand: (x, y) => !!d?.[Math.floor(y / 4) * 250 + Math.floor(x / 4)],
+      put(type, x, y, h, scale, up = 0) { items.push([x, y, lay(x, y) + up, h, scale, type, rnd()]); }, take: (x, y, r) => m.disc(x, y, r, M.USED) });
   }
 
   // Cars ------------------------------------------------------------------------------------------------------------
