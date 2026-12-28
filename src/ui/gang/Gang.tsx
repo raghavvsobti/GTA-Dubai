@@ -6,6 +6,7 @@ import { JUMPS } from '../../game/gang/sites';
 import { GOALS } from '../../game/gang/goals';
 import { rankOf, RANKS, toNext } from '../../game/gang/ranks';
 import { gw } from '../../game/gang/text';
+import { kw } from '../../game/khalas/causes';
 import { ART } from '../art';
 import { useUi } from '../ctx';
 import { Icon } from '../icons';
@@ -21,6 +22,7 @@ export function Gang() {
         {grown && <><dl class="facts"><div><dt class="fact-small">{RANKS[r].name[lang]}</dt><dd>{gw('rank', lang)}</dd></div><div><dt>{gw('aed', lang, { n: fmt.num(s.cash) })}</dt><dd>{gw('cash', lang)}</dd></div></dl>{next > 0 && <small class="hint">{gw('next', lang, { n: fmt.num(next) })}</small>}
           {g.van() && <p class="gang-van"><Icon n="pin" size={20} /><span>{gw('vans', lang)}</span><b>{g.van()}</b></p>}
           <p class="gang-van"><Icon n="star" size={20} /><span>{gw('places', lang)}</span><b dir="ltr">{fmt.num(s.dares.length)} / {fmt.num(DARES.length)}</b></p><p class="gang-van"><Icon n="star" size={20} /><span>{gw('ramps', lang)}</span><b dir="ltr">{fmt.num(s.jumps.length)} / {fmt.num(JUMPS.length)}</b></p>
+          <button type="button" class="btn btn-plain" onClick={() => dispatchEvent(new CustomEvent('dd-khalas'))}>{kw('book', lang)}</button>
           <h2>{gw('goals', lang)}</h2><ul class="gang-goals">{g.today().map(q => <li key={q.id} data-done={q.done}><Icon n={q.done ? 'check' : 'star'} size={20} /><span>{GOALS[q.id].text[lang]}</span><b>{q.done ? gw('done', lang) : gw('aed', lang, { n: fmt.num(GOALS[q.id].pay) })}</b></li>)}</ul></>}</div>
       <footer class="sheet-foot">{grown ? <Btn look="go" ic="play" onClick={() => void g.play()}>{gw('play', lang)}</Btn> : <Btn look="go" ic="check" onClick={() => { g.grown(); set(true); }}>{gw('adult', lang)}</Btn>}</footer>
       <Hints items={['ok', 'back']} />

@@ -136,7 +136,7 @@ def derived():
         for o in json.loads(p.read_text(encoding="utf8")):
             if o.get("confidence"): out.setdefault((o["reason"], o["confidence"], o.get("note", ""), o["evidence"]), []).append(o)
     if not out: return []
-    return ["", "### Corrections by our own derivation", ""] + [f"- **{', '.join(dict.fromkeys(o['src'].split('@')[0] for o in q))}, set to {json.dumps(q[0]['set'])}, confidence {c}.** {r} {n} Evidence: {e}" for (r, c, n, e), q in out.items()]
+    return ["", "### Corrections with medium confidence", ""] + [f"- **{', '.join(dict.fromkeys(o['src'].split('@')[0] for o in q))}, set to {json.dumps(q[0]['set'])}, confidence {c}.** {r} {n} Evidence: {e}" for (r, c, n, e), q in out.items()]
 
 def survey():
     """Lane counts read from dashcam pictures against the map, per road, and the ones nobody has settled."""

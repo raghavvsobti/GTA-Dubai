@@ -295,6 +295,7 @@ def main():
     dead = drop_dead_arrows(E)
     n, stale = overrides.apply_edges(E, overrides.load("edge.set", "edge.close"), name_list); log("corrections applied to", n, "edges")
     fill_from_neighbours(E, dead)
+    overrides.mark_estimates(E, overrides.load("edge.set"))
     over = solve_elevation(E, node_xy, ter, dubai)
 
     inc = collections.defaultdict(list)

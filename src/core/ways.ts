@@ -49,6 +49,11 @@ export class Ways {
     if (L && t >= 0 && t <= 1) { let ax = nx, ay = ny, bx = nx, by = ny; if (i > 1) { const m = S[i - 1] - S[i - 2] || 1e-6, mx = (e.y[i - 1] - e.y[i - 2]) / m, my = (e.x[i - 2] - e.x[i - 1]) / m, c = 1 + mx * nx + my * ny; if (c > .6) { ax = (mx + nx) / c; ay = (my + ny) / c; } } if (i < S.length - 1) { const m = S[i + 1] - S[i] || 1e-6, mx = (e.y[i + 1] - e.y[i]) / m, my = (e.x[i] - e.x[i + 1]) / m, c = 1 + mx * nx + my * ny; if (c > .6) { bx = (mx + nx) / c; by = (my + ny) / c; } } gx = ax + (bx - ax) * t; gy = ay + (by - ay) * t; }
     p.x = e.x[i - 1] + ex * t + gx * L; p.y = e.y[i - 1] + ey * t + gy * L; p.h = Math.atan2(ey, ex) + (d === 1 ? 0 : Math.PI); return p;
   }
+  /** How much the road turns between two places, in radians: the headings of pose there, without the rest. */
+  turns(e: Edge, d: Dir, s0: number, s1: number): number {
+    const S = e.s, n = S.length - 1; if (n < 2) return 0; let i = 0, j = 0; for (let k = 0; k < 2; k++) { const s = k ? s1 : s0, q = Math.max(0, Math.min(e.len, d === 1 ? s : e.len - s)); let lo = 1, hi = n; while (lo < hi) { const m = lo + hi >> 1; if (S[m] < q) lo = m + 1; else hi = m; } if (k) j = lo; else i = lo; }
+    return i === j ? 0 : Math.abs(angle(Math.atan2(e.y[j] - e.y[j - 1], e.x[j] - e.x[j - 1]) - Math.atan2(e.y[i] - e.y[i - 1], e.x[i] - e.x[i - 1])));
+  }
   /** Where the lane you are in meets the lane you turn into: `out` metres after the end of this road (before it in a right turn), `into` metres from the start of the next one. */
   corner(e: Edge, d: Dir, lat: number, s: Step, l: number, r: Corner = { out: 0, into: 0, lat: 0 }): Corner {
     const E = this.tip(e, d), S = this.tip(s.edge, s.dir), nl = laneCentre(s.edge, s.dir, l), t = angle(S[7] - E[3]), c = S[5], k = S[6], dx = E[0] - E[2] * lat - S[4], dy = E[1] + E[8] * lat - S[9], on = dx * c + dy * k, side = dx * k - dy * c, m = Math.sin(t), far = s.edge.len * .45;

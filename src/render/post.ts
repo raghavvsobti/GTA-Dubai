@@ -21,7 +21,7 @@ const mat = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>, d
 const FINAL = /* glsl */`
 #include <common>
 #include <tonemapping_pars_fragment>
-uniform sampler2D tC,tB,tA,tR,tL;uniform vec3 uLight;uniform vec2 uHalf;uniform float uBloom,uSeed,uNight,uAo;uniform vec4 uLook;uniform float uRich;uniform vec2 uPx,uFull;varying vec2 vU;
+uniform sampler2D tC,tB,tA,tR,tL;uniform vec3 uLight;uniform vec2 uHalf;uniform float uBloom,uSeed,uNight,uAo;uniform vec4 uLook;uniform float uRich,uEnd;uniform vec2 uPx,uFull;varying vec2 vU;
 void main(){
  vec4 c4=texture2D(tC,vU);vec3 c=c4.rgb;
 #ifdef SHARP
@@ -49,6 +49,7 @@ void main(){
  /* A dark colour with a strong hue keeps it. The film curve has a deep toe and the grade cuts weak channels to nothing, so dark blue car paint in the sun came out black.
     By day no channel of such a colour falls below a line of its own, at a bit under half of the straight line through middle grey: more makes blue and red paint chalky. Green bears up to twice as much. Grey shade, white walls and bright colours are not touched. */
  {float v=max(p.r,max(p.g,p.b)),s=(v-min(p.r,min(p.g,p.b)))/max(v,1e-5);c=max(c,p*(uRich*(1.+clamp((p.g-max(p.r,p.b))/max(v,1e-5),0.,1.))*smoothstep(.3,.8,s)*(1.-smoothstep(.1,.5,v*uRich/.27))));}
+ /* the end of a life: every colour goes but the warm one, see game/khalas */ if(uEnd>0.){float l=dot(c,vec3(.2126,.7152,.0722)),m=max(c.r,1e-4),w=smoothstep(.12,.45,(c.r-c.b)/m)*smoothstep(.02,.2,(c.r-c.g)/m);c=mix(c,mix(vec3(l)*vec3(.94,1.,1.03)*.82,c*1.12,w),uEnd);}
  vec2 q=vU-.5; c*=1.-dot(q,q)*.16; c=mix(c*12.92,1.055*pow(max(c,vec3(0.)),vec3(.41666))-.055,step(vec3(.0031308),c));
  float n=fract(52.9829189*fract(dot(gl_FragCoord.xy+uSeed,vec2(.06711056,.00583715))))-.5; gl_FragColor=vec4(c+n/255.,1.); // The dither hides banding in the sky.
 }`;
@@ -85,6 +86,7 @@ function smaaMaps() {
 /** Owns the frame after the scene: MSAA in linear light, occlusion, bloom, then tone mapping and sRGB once, an edge filter on the finished picture,
  *  and a sharp stretch when the scene has fewer pixels than the canvas. The low tier draws straight to the canvas. */
 export class Post {
+  /** 0 to 1: colour leaves the picture, only a warm tone stays */ drain = 0;
   /** Extra edge filter on tiers that have none of their own. On the low tier it costs two full-screen passes. */
   fxaa = false;
   private tier: PostTier; private w = 8; private h = 8; private ow = 8; private oh = 8; private rt: THREE.WebGLRenderTarget | null = null; private ao: THREE.WebGLRenderTarget | null = null; private chain: THREE.WebGLRenderTarget[] = []; private up: THREE.WebGLRenderTarget[] = []; private ldr: THREE.WebGLRenderTarget | null = null; private ldr2: THREE.WebGLRenderTarget | null = null; private edges: THREE.WebGLRenderTarget | null = null; private weights: THREE.WebGLRenderTarget | null = null;
@@ -167,11 +169,11 @@ export class Post {
       this.chain.forEach((c, i) => { d.tC.value = src; d.uPx.value.set(1 / (c.width * 2), 1 / (c.height * 2)); d.uCut.value = i ? 0 : this.cut; this.pass(this.down, c); src = c.texture; });
       const u = this.upm.uniforms; for (let i = n - 2; i >= 0; i--) { u.tC.value = src; u.tB.value = this.chain[i].texture; u.uPx.value.set(.5 / this.chain[i + 1].width, .5 / this.chain[i + 1].height); this.pass(this.upm, this.up[i]); src = this.up[i].texture; }
     }
-    if (!this.final || this.tone !== r.toneMapping) { this.final?.dispose(); this.tone = r.toneMapping; this.final = mat(FINAL, { tC: { value: null }, tB: { value: null }, tA: { value: null }, tR: { value: null }, tL: { value: null }, uLight: { value: new THREE.Color() }, uHalf: { value: new THREE.Vector2() }, uBloom: { value: 0 }, uSeed: { value: 0 }, uPx: { value: new THREE.Vector2() }, uFull: { value: new THREE.Vector2() }, uNight: env.uNight, uAo: { value: 1 }, uLook: { value: new THREE.Vector4() }, uRich: { value: 0 }, toneMappingExposure: { value: 1 } }, { TONE: TONE[r.toneMapping] ?? 'saturate' }); }
+    if (!this.final || this.tone !== r.toneMapping) { this.final?.dispose(); this.tone = r.toneMapping; this.final = mat(FINAL, { tC: { value: null }, tB: { value: null }, tA: { value: null }, tR: { value: null }, tL: { value: null }, uLight: { value: new THREE.Color() }, uHalf: { value: new THREE.Vector2() }, uBloom: { value: 0 }, uSeed: { value: 0 }, uPx: { value: new THREE.Vector2() }, uFull: { value: new THREE.Vector2() }, uNight: env.uNight, uAo: { value: 1 }, uLook: { value: new THREE.Vector4() }, uRich: { value: 0 }, uEnd: { value: 0 }, toneMappingExposure: { value: 1 } }, { TONE: TONE[r.toneMapping] ?? 'saturate' }); }
     const f = this.final, u = f.uniforms, want = { ...(s.ao > 1 ? { SHARP: '' } : {}), ...(this.ao ? { AO: '' } : {}), ...(glow > 0 ? { BLOOM: '' } : {}), ...(wet ? { WET: '' } : {}), ...(light > 0 && this.lit ? { AIR: '' } : {}) } as Record<string, string>;
     u.tR.value = this.mir?.texture ?? null; u.tL.value = this.lit?.texture ?? null; if (this.mir) u.uHalf.value.set(1 / this.mir.width, 1 / this.mir.height); if (light > 0) u.uLight.value.copy(l0!.color).multiplyScalar(light);
     if (['AO', 'BLOOM', 'SHARP', 'WET', 'AIR'].some(k => (k in f.defines) !== (k in want))) { f.defines = { TONE: f.defines.TONE, ...want }; f.needsUpdate = true; }
-    u.tC.value = rt.texture; u.tB.value = this.up[0]?.texture ?? null; u.tA.value = this.ao?.texture ?? null; if (this.ao) u.uPx.value.set(1 / this.ao.width, 1 / this.ao.height); u.uFull.value.set(1 / rt.width, 1 / rt.height); u.uBloom.value = glow * this.glow; u.uAo.value = this.shade; { const k = this.look, d = Math.max(0, 1 - env.uNight.value * 3.3) /* full from 5 degrees of sun up, nothing from 1 degree down: dusk and night keep their picture */; (u.uLook.value as THREE.Vector4).set(1 + (k.punch - 1) * d, k.black * d, k.colour, .19 + (k.curve - .19) * d); u.uRich.value = k.rich * d * r.toneMappingExposure / .6; } u.uSeed.value = this.frame = (this.frame + 5.588238) % 64; u.toneMappingExposure.value = r.toneMappingExposure;
+    u.tC.value = rt.texture; u.tB.value = this.up[0]?.texture ?? null; u.tA.value = this.ao?.texture ?? null; if (this.ao) u.uPx.value.set(1 / this.ao.width, 1 / this.ao.height); u.uFull.value.set(1 / rt.width, 1 / rt.height); u.uBloom.value = glow * this.glow; u.uAo.value = this.shade; { const k = this.look, d = Math.max(0, 1 - env.uNight.value * 3.3) /* full from 5 degrees of sun up, nothing from 1 degree down: dusk and night keep their picture */; (u.uLook.value as THREE.Vector4).set(1 + (k.punch - 1) * d, k.black * d, k.colour, .19 + (k.curve - .19) * d); u.uEnd.value = this.drain; u.uRich.value = k.rich * d * r.toneMappingExposure / .6; } u.uSeed.value = this.frame = (this.frame + 5.588238) % 64; u.toneMappingExposure.value = r.toneMappingExposure;
     // The finished picture: an edge filter at the drawn size, then the stretch to the canvas. A frame that needs neither goes straight out.
     const edge = this.edge(), grow = this.ow !== rt.width || this.oh !== rt.height, px = this.fx.uniforms.resolution.value as THREE.Vector2; px.set(1 / rt.width, 1 / rt.height);
     if (edge === 'none' && !grow) this.pass(f, out);

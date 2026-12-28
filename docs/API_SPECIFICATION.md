@@ -182,7 +182,7 @@ An edit always returns the correction to draft. A published correction cannot be
 
 | op | Fields | Read by the map build |
 | --- | --- | --- |
-| edge.set | src, near or all, set | Yes |
+| edge.set | src, near or all, set, optional estimate: true for a lane count from a source nobody has read | Yes |
 | edge.close | src, near or all | Yes |
 | ban.add | src, near, to_src, to_near | Yes |
 | landmark | near, landmark | Yes |

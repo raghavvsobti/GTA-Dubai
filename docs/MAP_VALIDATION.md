@@ -2,7 +2,7 @@
 
 `pipeline/update.py report` writes this file. Do not edit it by hand.
 
-Map version 2026.12.28. Automated checks: passed. Sources: Overture Maps 2026-12-16.0, OpenStreetMap planet planet-261221, AWS Terrain Tiles z12.
+Map version 2026.12.28b. Automated checks: passed. Sources: Overture Maps 2026-12-16.0, OpenStreetMap planet planet-261221, AWS Terrain Tiles z12.
 
 **No district has had a check on the ground.** Automated checks prove the data is consistent. They do not prove a road looks this way today. The status `unverified` stays until a person reviews a district in the admin tool.
 
@@ -13,7 +13,7 @@ Map version 2026.12.28. Automated checks: passed. Sources: Overture Maps 2026-12
 | Road length | 25,026 km |
 | Connected both ways | 24,416 km (98 %) |
 | Main roads | 12,013 km |
-| Main roads with a lane count in OpenStreetMap | 6,158 km (51 %). The rest is estimated and the game marks it |
+| Main roads with a lane count in OpenStreetMap | 6,171 km (51 %). The rest is estimated and the game marks it |
 | Main roads with a speed limit from OpenStreetMap or an official page | 4,028 km (34 %). The rest is estimated and the game marks it |
 | Tiles | 4,900 of 1 km |
 | Districts with roads | 585 |
@@ -39,8 +39,23 @@ The AI agent that builds this map counted the lanes by eye in 311 pictures from 
 | Sheikh Zayed Road towards Abu Dhabi | 72 | 42 | 22 | 8 |
 | Sheikh Zayed Road towards Trade Centre | 85 | 55 | 20 | 10 |
 
-### Corrections by our own derivation
+### Corrections with medium confidence
 
+- **w1484207490, w1484013689, w1484207487, w1484207488, w1484207489, set to {"lanes": [2, 0]}, confidence medium.** RTA opened a two lane bridge of 1,000 metres from Sheikh Zayed Road to Sheikh Khalifa bin Zayed Street. The five pieces are 1,037 metres long together. The map has the bridge without a lane count.  Evidence: https://mediaoffice.ae/en/news/2026/february/27-02/rta-opens , Dubai Media Office, 27 February 2026: 1,000 metres, two lanes, up to 3,000 vehicles per hour. Read as a search result, the page itself could not be opened.
+- **w1468447409, w1572430813, w1572430812, w1468447406, set to {"lanes": [2, 0]}, confidence medium.** One of the two bridges for traffic from 2nd December Street, towards Sheikh Rashid Road. Two lanes each after the fork. The map has it without a lane count.  Evidence: https://mediaoffice.ae/en/news/2025/december/21-12/rta-opens-two-bridges , Dubai Media Office, 21 December 2025: two bridges, 2,000 metres together, about 6,000 vehicles per hour, two lanes each. Read as a search result, the page itself could not be opened.
+- **w1468447408, set to {"lanes": [2, 0]}, confidence medium.** The other bridge for traffic from 2nd December Street, towards Al Majlis Street. Two lanes after the fork. The map has it without a lane count.  Evidence: https://mediaoffice.ae/en/news/2025/december/21-12/rta-opens-two-bridges , Dubai Media Office, 21 December 2025: two bridges, 2,000 metres together, about 6,000 vehicles per hour, two lanes each. Read as a search result, the page itself could not be opened.
+- **w1549528151, w1549528152, w1549528153, set to {"lanes": [2, 0]}, confidence medium.** RTA opened a two lane bridge of 500 metres from the World Trade Centre and One Central towards Al Mustaqbal Street and Zaa'beel Palace Street. The map has it without a lane count.  Evidence: https://mediaoffice.ae/en/news/2026/august/13-08/rta-to-open-500-metre-bridge-on-friday , Dubai Media Office, 13 August 2026: 500 metres, two lanes, open from 14 August. Read as a search result, the page itself could not be opened.
+- **w1517501941, w1517501942, w1517501945, w1517501943, w1577645021, w1577645018, w1517501944, w1577645019, w1577645020, set to {"lanes": [3, 0]}, confidence medium.** RTA opened the Al Khaleej Street tunnel in Deira with three lanes each way. The map has it without a lane count and part of it was estimated at four.  Evidence: https://www.wam.ae/en/article/c35hxku-rta-opens-1650-metre-khaleej-street-tunnel , WAM, 8 November 2026: 1,650 metres, three lanes in each direction, 12,000 vehicles per hour. Read as a search result, the page itself could not be opened.
+- **w1414397073, w1414397070, w1476898846, w1414397074, w1414397068, w1414397071, w1479150477, set to {"lanes": [4, 0]}, confidence medium.** RTA opened a bridge of 1,200 metres on Al Qudra Road over the link road between Arabian Ranches and Dubai Studio City, four lanes each way. The map has it without a lane count.  Evidence: https://mediaoffice.ae/en/news/2026/february/08-02/rta-opens-bridge-at-al-qudra-road-intersection , Dubai Media Office, 8 February 2026: four lanes in each direction. Read as a search result, the page itself could not be opened.
+- **w1476787221, w1476787222, w1476787223, set to {"lanes": [4, 0]}, confidence medium.** RTA opened two bridges of 700 metres on Al Qudra Road over Sheikh Zayed bin Hamdan Al Nahyan Street, four lanes each. The map has them without a lane count.  Evidence: https://mediaoffice.ae/en/news/2026/august/09-08/rta , Dubai Media Office, 9 August 2026: 700 metres, four lanes, 6,000 vehicles per hour, together with the northern bridge of February. Read as a search result, the page itself could not be opened.
+- **w1348438758, set to {"lanes": [2, 0]}, confidence medium.** Bridge over Oud Maitha Road from Al Asayel Street to Al Wasl Club Street. The map has it without a lane count.  Evidence: https://mediaoffice.ae/en/news/2026/march/06-03/rta-opens-two-bridges-as-part-of-al-asayel-and-oud-maitha-streets-development-project , Dubai Media Office, 6 March 2026: first bridge, two lanes, about 2,400 vehicles per hour. Read as a search result, the page itself could not be opened.
+- **w1348438760, set to {"lanes": [2, 0]}, confidence medium.** Bridge from Al Wasl Club Street over Al Khail Road towards Business Bay Crossing. The map has it without a lane count.  Evidence: https://mediaoffice.ae/en/news/2026/march/06-03/rta-opens-two-bridges-as-part-of-al-asayel-and-oud-maitha-streets-development-project , Dubai Media Office, 6 March 2026: second bridge, two lanes. Read as a search result, the page itself could not be opened.
+- **w1348438759, set to {"lanes": [3, 0]}, confidence medium.** Bridge over Oud Maitha Road for traffic from Al Khail Road to Al Asayel Street through Al Wasl Club Street. The map has it without a lane count.  Evidence: https://mediaoffice.ae/en/news/2026/july/26-07/rta , Dubai Media Office, 26 July 2026: three lanes, 3,600 vehicles per hour. Read as a search result, the page itself could not be opened.
+- **w1548319403, set to {"lanes": [1, 0]}, confidence medium.** Tunnel from Dubai-Al Ain Road to the service road of Oud Metha Road. The map has it without a lane count.  Evidence: https://gulfnews.com/uae/transport/dubais-rta-opens-new-260-metre-tunnel-to-ease-traffic-on-dubai-al-ain-road-1.500635012 , Gulf News, 9 August 2026: 260 metres, one lane, 1,200 vehicles per hour. Read as a search result, the page itself could not be opened.
+- **w1511491125, w1511491126, w1511491124, set to {"lanes": [1, 0]}, confidence medium.** RTA opened a single lane bridge of about 500 metres for traffic out of Al Bada' to 2nd December Street. We take these three pieces for it: they start in Al Bada', join 2nd December Street and are 508 metres long. The name of the bridge is not in the map. Check again when the map carries a lane count. Evidence: https://mediaoffice.ae/en/news/2026/may/09-05/rta-opens-a-new-500-metre-bridge , Dubai Media Office, 9 May 2026: 500 metres, one lane, up to 1,200 vehicles per hour, from Al Bada' towards Sheikh Rashid Road and Al Mustaqbal Street. Read as a search result, the page itself could not be opened.
+- **w1492234805, w1492234804, w1491234488, set to {"lanes": [2, 0]}, confidence medium.** The last bridge of the project, open since 30 October 2026, for traffic from Al Majlis Street to 2nd December Street. Reports give this pair two lanes in each direction. No report states the count for the last bridge alone. Check again when the map carries a lane count. Evidence: https://www.khaleejtimes.com/uae/transport/final-bridge-dubai-world-trade-centre-roundabout-project-to-open-october-30 , Khaleej Times, October 2026: Al Majlis Street and 2nd December Street, two bridges, 2,000 metres, two lanes in each direction. Read as a search result, the page itself could not be opened.
+- **w1468447407, w1468447409, set to {"lanes": [4, 0]}, confidence medium.** Our derivation. Three lanes from 2nd December Street and the single lane from Al Bada' make four before the fork, where two go to Sheikh Rashid Road and two to Al Majlis Street. Check again when the map carries a lane count. Evidence: https://mediaoffice.ae/en/news/2025/december/21-12/rta-opens-two-bridges , Dubai Media Office, 21 December 2025: two bridges of two lanes each ; https://mediaoffice.ae/en/news/2026/may/09-05/rta-opens-a-new-500-metre-bridge , Dubai Media Office, 9 May 2026: one lane from Al Bada'. Read as a search result, the page itself could not be opened.
+- **w1468447407, set to {"lanes": [3, 0]}, confidence medium.** Our derivation. The slip road before the two bridges from 2nd December Street goes on from three mapped lanes. Check again when the map carries a lane count. Evidence: https://mediaoffice.ae/en/news/2025/december/21-12/rta-opens-two-bridges , Dubai Media Office, 21 December 2025: two bridges of two lanes each ; https://mediaoffice.ae/en/news/2026/may/09-05/rta-opens-a-new-500-metre-bridge , Dubai Media Office, 9 May 2026: one lane from Al Bada'. Read as a search result, the page itself could not be opened.
 - **w497743993, w10550038, w10550044, set to {"lanes": [2, 0]}, confidence medium.** Our derivation. The map counts the two lanes to Umm Hurair Street twice: once on the motorway and once as a road of their own beside it. With six lanes the opposite carriageways overlap. Four fit between the walls, two on the motorway and two beside it. The map edit of 2026-10-28 is newer than the pictures, check again at the next update. Evidence: https://kartaview.org/details/3432077/397 , KartaView picture 1242687089 of 2021-02-22, CC BY-SA 4.0: two lanes, a solid white line, two lanes, then the wall. Four lanes in the whole tube ; https://kartaview.org/details/3432077/398 , KartaView picture 1242687093 of 2021-02-22, CC BY-SA 4.0: the same count at the end of the tunnel ; https://kartaview.org/details/8094857/708 , KartaView picture 1834525641 of 2023-10-28, CC BY-SA 4.0: the same count before the tunnel, walls on both sides ; https://kartaview.org/details/8094857/713 , KartaView picture 1834525721 of 2023-10-28, CC BY-SA 4.0: the same line and both walls inside the tunnel ; OpenStreetMap way 497743993, destination:lanes: lanes 3 and 4 lead to Umm Hurair Street and Oud Maitha Road, the same targets as the road of two lanes that the map draws beside it
 - **w496810776, set to {"lanes": [7, 0]}, confidence medium.** Lanes that join and leave between two ramps were missing. Towards Abu Dhabi seven lanes run from the ramp of 2nd December Street to the Museum of the Future. The map was edited after the pictures were taken, check again with newer pictures. Evidence: https://kartaview.org/details/6758601/282 , KartaView picture 1695811785 of 2023-02-14, CC BY-SA 4.0: six rows of lane lines between the two yellow edge lines, seven lanes ; https://kartaview.org/details/6758601/291 , KartaView picture 1695811929 of 2023-02-14, CC BY-SA 4.0: the same count ; https://kartaview.org/details/5179017/259 , KartaView picture 1487546905 of 2022-05-08, CC BY-SA 4.0: the same count in 2022
 - **w1134679175, set to {"lanes": [8, 0]}, confidence medium.** Before the exit to the Financial Centre two more lanes open on the right. The map was edited after the pictures were taken, check again with newer pictures. Evidence: https://kartaview.org/details/6758601/300 , KartaView picture 1695812073 of 2023-02-14, CC BY-SA 4.0: eight lanes ; https://kartaview.org/details/5179017/268 , KartaView picture 1487547049 of 2022-05-08, CC BY-SA 4.0: eight lanes, two of them to the exit, signs above
@@ -219,7 +234,7 @@ Lanes and limits show the share of the main roads.
 | Al Quoz Industrial Area 3 | 79 | 18 | 90 % | 74 % | 100 % | unverified |
 | Al Safa 1 | 79 | 56 | 77 % | 54 % | 100 % | unverified |
 | Global Village | 79 | 26 | 44 % | 34 % | 100 % | unverified |
-| Al Jaddaf | 77 | 39 | 46 % | 17 % | 100 % | unverified |
+| Al Jaddaf | 77 | 39 | 47 % | 17 % | 100 % | unverified |
 | Jebel Ali Industrial Area | 75 | 15 | 83 % | 46 % | 100 % | unverified |
 | Golf Links | 75 | 21 | 17 % | 19 % | 99 % | unverified |
 | Al Bada'a | 75 | 56 | 32 % | 24 % | 100 % | unverified |
@@ -241,7 +256,7 @@ Lanes and limits show the share of the main roads.
 | Nazwa | 71 | 23 | 70 % | 56 % | 74 % | unverified |
 | Al Barsha South 2 | 70 | 51 | 41 % | 28 % | 99 % | unverified |
 | Opera Plaza | 70 | 40 | 87 % | 67 % | 99 % | unverified |
-| Al Kifaf | 70 | 46 | 81 % | 52 % | 99 % | unverified |
+| Al Kifaf | 70 | 46 | 84 % | 52 % | 99 % | unverified |
 | Al Ruwayyah 3 | 69 | 31 | 0 % | 0 % | 100 % | unverified |
 | Al Mizhar 2 | 69 | 43 | 35 % | 23 % | 100 % | unverified |
 | Nad Al Sheba Club Staff Accomodation | 68 | 40 | 54 % | 33 % | 100 % | unverified |
@@ -249,7 +264,7 @@ Lanes and limits show the share of the main roads.
 | Jabal Ali 1 | 68 | 50 | 40 % | 14 % | 100 % | unverified |
 | Al Yalayis 3 | 67 | 28 | 86 % | 34 % | 100 % | unverified |
 | Margham | 67 | 14 | 44 % | 44 % | 100 % | unverified |
-| Za’abeel 1 | 66 | 33 | 63 % | 31 % | 100 % | unverified |
+| Za’abeel 1 | 66 | 33 | 66 % | 31 % | 100 % | unverified |
 | Al Maha | 66 | 5 | 100 % | 100 % | 93 % | unverified |
 | Marqab | 66 | 22 | 61 % | 50 % | 100 % | unverified |
 | Margab | 66 | 10 | 97 % | 89 % | 100 % | unverified |
@@ -274,7 +289,7 @@ Lanes and limits show the share of the main roads.
 | Al Mizhar 4 | 62 | 48 | 31 % | 26 % | 100 % | unverified |
 | Al Mizhar | 62 | 41 | 36 % | 25 % | 100 % | unverified |
 | Al Mizhar 1 | 62 | 37 | 27 % | 20 % | 100 % | unverified |
-| Al Jafiliya | 62 | 44 | 45 % | 21 % | 100 % | unverified |
+| Al Jafiliya | 62 | 44 | 49 % | 21 % | 100 % | unverified |
 | Al Faqa' | 61 | 21 | 73 % | 63 % | 88 % | unverified |
 | Al Warqa 4 | 60 | 47 | 60 % | 12 % | 100 % | unverified |
 | Al Mizhar 3 | 60 | 43 | 27 % | 32 % | 98 % | unverified |
@@ -286,7 +301,7 @@ Lanes and limits show the share of the main roads.
 | Dubai Healthcare City | 58 | 26 | 80 % | 47 % | 96 % | unverified |
 | Al Twar 1 | 58 | 11 | 72 % | 48 % | 100 % | unverified |
 | Hills Grove | 58 | 30 | 0 % | 0 % | 100 % | unverified |
-| Al Hamriya Port | 58 | 33 | 55 % | 34 % | 100 % | unverified |
+| Al Hamriya Port | 58 | 33 | 56 % | 34 % | 100 % | unverified |
 | Oud Metha | 58 | 32 | 72 % | 36 % | 99 % | unverified |
 | Wasl Gate | 58 | 42 | 76 % | 56 % | 99 % | unverified |
 | Hefair | 57 | 20 | 59 % | 59 % | 31 % | unverified |
@@ -300,7 +315,7 @@ Lanes and limits show the share of the main roads.
 | Business Bay | 53 | 42 | 70 % | 54 % | 100 % | unverified |
 | Nazwah | 53 | 23 | 49 % | 46 % | 95 % | unverified |
 | MBR- Al Merkad | 53 | 25 | 29 % | 11 % | 100 % | unverified |
-| Abu Hail | 52 | 36 | 63 % | 27 % | 100 % | unverified |
+| Abu Hail | 52 | 36 | 70 % | 27 % | 100 % | unverified |
 | Dubai Maritime City | 52 | 26 | 54 % | 22 % | 100 % | unverified |
 | Muhaisnah 1 | 52 | 33 | 47 % | 20 % | 100 % | unverified |
 | Al Yalayis 4 | 52 | 28 | 66 % | 26 % | 100 % | unverified |
@@ -358,7 +373,7 @@ Lanes and limits show the share of the main roads.
 | Al Athbah | 43 | 33 | 28 % | 22 % | 98 % | unverified |
 | Al Warqa 3 | 42 | 38 | 36 % | 28 % | 100 % | unverified |
 | Al Nassem | 42 | 37 | 29 % | 20 % | 100 % | unverified |
-| Trade Centre 2 | 42 | 18 | 75 % | 38 % | 98 % | unverified |
+| Trade Centre 2 | 42 | 18 | 79 % | 38 % | 98 % | unverified |
 | Saih Shua'Alah | 42 | 15 | 100 % | 100 % | 58 % | unverified |
 | France Cluster | 42 | 32 | 46 % | 26 % | 100 % | unverified |
 | Oud Al Muteena | 41 | 23 | 43 % | 40 % | 98 % | unverified |
@@ -370,7 +385,7 @@ Lanes and limits show the share of the main roads.
 | Muhaisanah 5 | 40 | 22 | 81 % | 55 % | 90 % | unverified |
 | China Cluster | 40 | 21 | 30 % | 13 % | 95 % | unverified |
 | Al Barsha | 40 | 28 | 89 % | 42 % | 99 % | unverified |
-| Corniche Deira | 39 | 16 | 92 % | 12 % | 100 % | unverified |
+| Corniche Deira | 39 | 16 | 95 % | 12 % | 100 % | unverified |
 | Al Qusais Ind 3 | 39 | 18 | 68 % | 51 % | 85 % | unverified |
 | Wadi Al Safa 3 | 39 | 16 | 0 % | 0 % | 99 % | unverified |
 | The Plantation Equestrian & Polo Club | 39 | 10 | 82 % | 45 % | 100 % | unverified |
@@ -405,7 +420,7 @@ Lanes and limits show the share of the main roads.
 | Al Yalayis 2 | 34 | 29 | 4 % | 0 % | 100 % | unverified |
 | Warsan | 34 | 24 | 79 % | 26 % | 100 % | unverified |
 | Ras Al Khor Industrial 2 | 34 | 6 | 32 % | 36 % | 100 % | unverified |
-| Al Baraha | 33 | 17 | 85 % | 43 % | 100 % | unverified |
+| Al Baraha | 33 | 17 | 89 % | 43 % | 100 % | unverified |
 | Springs 14 | 33 | 30 | 95 % | 69 % | 100 % | unverified |
 | Muhaisnah 1 | 33 | 21 | 18 % | 14 % | 100 % | unverified |
 | Al Quoz Industrial Area 2 | 33 | 8 | 98 % | 86 % | 100 % | unverified |
@@ -501,7 +516,7 @@ Lanes and limits show the share of the main roads.
 | Enkhali | 20 | 0 | none | none | 100 % | unverified |
 | Villa Lantana 1 | 20 | 15 | 8 % | 5 % | 98 % | unverified |
 | Maple 1 | 19 | 7 | 18 % | 0 % | 100 % | unverified |
-| Up Town Motor City | 19 | 15 | 46 % | 32 % | 96 % | unverified |
+| Up Town Motor City | 19 | 15 | 49 % | 32 % | 96 % | unverified |
 | Block 5G | 19 | 15 | 56 % | 39 % | 99 % | unverified |
 | Wadi Al Safa 5 | 19 | 9 | 43 % | 30 % | 100 % | unverified |
 | Muhaisanah 3 | 18 | 14 | 45 % | 31 % | 100 % | unverified |
@@ -555,7 +570,7 @@ Lanes and limits show the share of the main roads.
 | Morocco Cluster | 13 | 11 | 17 % | 5 % | 100 % | unverified |
 | Motor City | 13 | 9 | 0 % | 12 % | 95 % | unverified |
 | City of Arabia | 13 | 12 | 0 % | 0 % | 100 % | unverified |
-| Dubai Studio City | 13 | 9 | 25 % | 26 % | 98 % | unverified |
+| Dubai Studio City | 13 | 9 | 38 % | 26 % | 98 % | unverified |
 | Mira 3 | 13 | 7 | 4 % | 51 % | 100 % | unverified |
 | Deema 4 | 13 | 10 | 61 % | 45 % | 100 % | unverified |
 | Ras Al Khor | 13 | 6 | 74 % | 46 % | 100 % | unverified |
@@ -610,7 +625,7 @@ Lanes and limits show the share of the main roads.
 | Wadi Al Safa 7 | 7 | 5 | 19 % | 0 % | 100 % | unverified |
 | Terra Nova | 7 | 5 | 43 % | 30 % | 100 % | unverified |
 | Naif | 6 | 5 | 100 % | 8 % | 100 % | unverified |
-| Palmera 3 | 6 | 4 | 32 % | 63 % | 100 % | unverified |
+| Palmera 3 | 6 | 4 | 63 % | 63 % | 100 % | unverified |
 | Camelia I | 6 | 6 | 5 % | 0 % | 100 % | unverified |
 | Wildflower | 6 | 5 | 28 % | 85 % | 100 % | unverified |
 | Samara | 6 | 6 | 15 % | 31 % | 100 % | unverified |
