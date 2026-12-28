@@ -8,7 +8,7 @@ import { colourless, SETS, bare, maps, parts, rooms, satellite, signs, touchText
 
 export { env };
 
-type Patch = { vert?: string; vertMain?: string; frag?: string; color?: string; rough?: string; metal?: string; emissive?: string; /** after all lights are summed */ light?: string; sets?: SetName[] };
+type Patch = { vert?: string; vertMain?: string; frag?: string; color?: string; rough?: string; /** after the colour is written */ out?: string; metal?: string; emissive?: string; /** after all lights are summed */ light?: string; sets?: SetName[] };
 const HEAD = 'uniform float uNight,uWet,uRain,uTime,uDust,uFar;uniform vec3 uSunDir,uFogSun,uFogC;varying vec3 vW,vWN;\n';
 /** Lattice noise repeats every 500 m. Tiles start at multiples of 1000 m and the render origin moves in steps of 500 m, so no seam ever shows. */
 const NOISE = /* glsl */`
@@ -106,7 +106,7 @@ export function patched(p: THREE.MeshStandardMaterialParameters, s: Patch, key: 
     sh.vertexShader = HEAD + (s.vert ?? '') + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz;vWN=normal;\n${s.vertMain ?? ''}`);
     sh.fragmentShader = `#define QUALITY ${Q}\n` + HEAD + sets.map(k => `uniform sampler2D ${colourless(k) ? '' : `t_${k},`}n_${k};`).join('') + NOISE + SAMPLE + (s.frag ?? '') + '\n' + sh.fragmentShader
       .replace('#include <map_fragment>', `#include <map_fragment>\ngB=vec3(0.);gRough=roughness;gAO=1.;gMetal=metalness;\n${s.color ?? ''}`)
-      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nroughnessFactor=gRough;${s.rough ?? ''}`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nroughnessFactor=gRough;${s.rough ?? ''}`).replace('#include <opaque_fragment>', `#include <opaque_fragment>\n${s.out ?? ''}`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\nmetalnessFactor=gMetal;${s.metal ?? ''}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n{vec3 w=inverseTransformDirection(normal,viewMatrix);normal=normalize((viewMatrix*vec4(normalize(w+gB),0.)).xyz);}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${s.emissive ?? ''}`)
@@ -235,6 +235,7 @@ float gEye=0.;vec3 gEyeC=vec3(0.);
 #if QUALITY>1
  {float d=length(vW-cameraPosition);totalEmissiveRadiance+=gEyeC*gEye*uNight*5.*smoothstep(130.,30.,d)*smoothstep(2.,9.,d);}
 #endif`,
+    /* how much of a mirror the road is here, for the reflections in wetAir.ts */ out: 'gl_FragColor.a=1.+smoothstep(.1,.6,uWet)*mix(.42*(1.-.4*gPaint),1.,gPud);',
   }, 'road');
 
   const walk = patched({ roughness: .9 }, {

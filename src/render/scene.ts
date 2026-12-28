@@ -53,7 +53,7 @@ export class Scene3 {
   readonly root = new THREE.Group();
   onTile: TileHook[] = []; onDrop: ((key: string) => void)[] = [];
   readonly stats = { tileMs: [] as number[], tiles: 0, pending: 0, failed: 0, fetched: 0, /** messages of the workers that nobody has read yet */ inbox: 0, /** longest share of one picture for tiles, ms */ share: 0, /** plain pieces: made, times the car came on one, ms on them */ plain: { made: 0, times: 0, ms: 0 } };
-  private sky = new Sky(); private sun: Sun; private hemi = new THREE.HemisphereLight(0xbfd6ea, 0xb09a78, .6);
+  private sky = new Sky(); readonly sun: Sun; private hemi = new THREE.HemisphereLight(0xbfd6ea, 0xb09a78, .6);
   private pm: THREE.PMREMGenerator; private envRT: THREE.WebGLRenderTarget | null = null; private envScene = new THREE.Scene(); private stars = starField(); readonly clouds: Clouds;
   private loaded = new Map<string, Loaded>(); private pending = new Map<string, number>(); private queue: Waiting[] = []; private workers: Worker[] = []; private load: number[] = []; private seq = 0; private byId = new Map<number, string>();
   private have: Set<string>; private retry = new Map<string, number>(); /** tiles with real shop names */ shops: Set<string> | null = null; readonly boards: BoardStore; private far: THREE.Object3D | null = null;

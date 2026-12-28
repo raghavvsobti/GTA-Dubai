@@ -4,6 +4,7 @@ import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { SMAABlendShader, SMAAEdgesShader, SMAAWeightsShader } from 'three/addons/shaders/SMAAShader.js';
 import { env } from './materials';
+import { MIRROR, SHAFTS } from './wetAir';
 
 export type PostTier = 'low' | 'medium' | 'high' | 'ultra';
 type TierLike = PostTier | { name: PostTier };
@@ -20,15 +21,21 @@ const mat = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>, d
 const FINAL = /* glsl */`
 #include <common>
 #include <tonemapping_pars_fragment>
-uniform sampler2D tC,tB,tA;uniform float uBloom,uSeed,uNight,uAo;uniform vec4 uLook;uniform float uRich;uniform vec2 uPx,uFull;varying vec2 vU;
+uniform sampler2D tC,tB,tA,tR,tL;uniform vec3 uLight;uniform vec2 uHalf;uniform float uBloom,uSeed,uNight,uAo;uniform vec4 uLook;uniform float uRich;uniform vec2 uPx,uFull;varying vec2 vU;
 void main(){
- vec3 c=texture2D(tC,vU).rgb;
+ vec4 c4=texture2D(tC,vU);vec3 c=c4.rgb;
 #ifdef SHARP
  {vec3 n=texture2D(tC,vU+vec2(0.,uFull.y)).rgb,s=texture2D(tC,vU-vec2(0.,uFull.y)).rgb,e=texture2D(tC,vU+vec2(uFull.x,0.)).rgb,w=texture2D(tC,vU-vec2(uFull.x,0.)).rgb,lo=min(c,min(min(n,s),min(e,w))),hi=max(c,max(max(n,s),max(e,w)));c=clamp(c+(c*4.-n-s-e-w)*.09,lo,hi);}
 #endif
 #ifdef AO
  /* Occlusion darkens the ambient part most: bright sunlit pixels keep their light. */
  {vec2 m=texture2D(tA,vU).rg;float a=m.r,w=1.;for(int i=0;i<8;i++){vec2 o=vec2(float(i%3)-1.,float(i/3)-1.);if(i>3)o=vec2(float((i+1)%3)-1.,float((i+1)/3)-1.);vec2 q=texture2D(tA,vU+o*uPx*1.6).rg;float k=exp(-abs(q.g-m.g)*90.);a+=q.r*k;w+=k;}a=pow(a/w,uAo);float l=dot(c,vec3(.3,.59,.11));c*=mix(1.,a,mix(.95,.55,smoothstep(.25,1.1,l)));}
+#endif
+#ifdef WET
+ if(c4.a>1.02){vec4 r=texture2D(tR,vU)*.4+(texture2D(tR,vU+uHalf*vec2(.9,.6))+texture2D(tR,vU+uHalf*vec2(-.9,-.6))+texture2D(tR,vU+uHalf*vec2(-.6,.9))+texture2D(tR,vU+uHalf*vec2(.6,-.9)))*.15;float m=min(1.,c4.a-1.);c=c*(1.-min(1.,r.a)*m)+r.rgb*m;}
+#endif
+#ifdef AIR
+ {float l=0.;for(int i=0;i<9;i++)l+=texture2D(tL,vU+vec2(float(i%3)-1.,float(i/3)-1.)*uHalf*1.4).r;c+=uLight*l/9.;}
 #endif
 #ifdef BLOOM
  c+=texture2D(tB,vU).rgb*uBloom;
@@ -94,6 +101,9 @@ export class Post {
   shade = 1; cut = .32; glow = .16;
   /** The look of the finished picture. punch: contrast around middle grey in scene light, by day. black: what is taken off the darkest values, by day. colour: saturation. curve: share of an S curve on the display values, by day (the night keeps .19). reach: metres over which corners darken. */
   look = { punch: 1.10, black: .005, colour: 1.13, curve: .26, reach: 2.4, rich: .27 };
+  /** The sun with its shadows, for beams in the air. null: none. */
+  sun: { lights: THREE.DirectionalLight[]; shaded: boolean } | null = null; /** How strong the beams are. */ beams = 1; private mir: THREE.WebGLRenderTarget | null = null; private lit: THREE.WebGLRenderTarget | null = null; private wet: THREE.ShaderMaterial | null = null; private air: THREE.ShaderMaterial | null = null; private clock = 0; private fresh = false;
+  private get beamed() { return this.spec.ao > 1 && !!this.sun; }
   /** Parts of the tier set by hand: for a screen that shows one figure, and to measure what each part costs. {} gives the tier back. */
   private tune: Partial<(typeof SPEC)[PostTier]> = {}; private get spec() { return { ...SPEC[this.tier], ...this.tune }; } setTune(t: Partial<(typeof SPEC)[PostTier]>) { this.tune = t; this.free(); }
   /** A small copy of the frame before, for drops on glass. Only while someone needs it. */
@@ -122,6 +132,9 @@ export class Post {
     const depthTexture = s.ao ? new THREE.DepthTexture(W, H, THREE.FloatType) : undefined; if (depthTexture) depthTexture.minFilter = depthTexture.magFilter = THREE.NearestFilter;
     this.rt = new THREE.WebGLRenderTarget(W, H, { ...o, samples: this.samples(), depthBuffer: true, ...(depthTexture ? { depthTexture } : {}), resolveDepthBuffer: !!s.ao }); this.rt.texture.name = 'scene';
     if (s.ao) { this.ao = new THREE.WebGLRenderTarget(W >> 1, H >> 1, { type: THREE.UnsignedByteType, format: THREE.RGFormat, depthBuffer: false }); const d = this.gtao.defines, n = s.ao > 1 ? [6, 4] : [4, 3]; if (d.DIRS !== n[0]) { d.DIRS = n[0]; d.STEPS = n[1]; this.gtao.needsUpdate = true; } }
+    if (s.ao) { const n = { ...o, depthBuffer: false }, D = { tD: { value: null }, uInv: { value: new THREE.Matrix4() }, uRev: { value: 0 }, uCam: { value: new THREE.Matrix4() } }; this.fresh = true; /* both draw once at the start, so no rain and no sunset waits for a shader */
+      this.mir = new THREE.WebGLRenderTarget(W >> 1, H >> 1, n); const st = s.ao > 1 ? 30 : 18; if (!this.wet || this.wet.defines.STEPS !== st) { this.wet?.dispose(); this.wet = mat(MIRROR, { ...THREE.UniformsUtils.clone(D), tC: { value: null }, uProj: { value: new THREE.Matrix4() }, uUp: { value: new THREE.Vector3() }, uTime: { value: 0 }, uRain: env.uRain }, { STEPS: st }); }
+      if (this.beamed) { this.lit = new THREE.WebGLRenderTarget(W >> 1, H >> 1, { ...n, format: THREE.RedFormat }); this.air ??= mat(SHAFTS, { ...THREE.UniformsUtils.clone(D), tS: { value: null }, uSm: { value: new THREE.Matrix4() }, uSun: env.uSunDir, uEye: { value: new THREE.Vector3() }, uSeed: { value: 0 } }, { STEPS: this.tier === 'ultra' ? 20 : 14 }); } }
     if (s.bloom) for (let i = 0, a = W >> 1, b = H >> 1; i < 6 && Math.min(a, b) >= 8; i++, a >>= 1, b >>= 1) { this.chain.push(new THREE.WebGLRenderTarget(a, b, { ...o, depthBuffer: false })); if (i) this.up.push(new THREE.WebGLRenderTarget(a * 2, b * 2, { ...o, depthBuffer: false })); }
   }
   private pass(m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null) { this.quad.material = m; this.renderer.setRenderTarget(to); this.quad.render(this.renderer); }
@@ -142,6 +155,10 @@ export class Post {
     if (this.back) { this.behind ??= new THREE.WebGLRenderTarget(rt.width, rt.height, { type: THREE.HalfFloatType, generateMipmaps: false, samples: rt.samples }); r.setRenderTarget(this.behind); r.render(this.back.scene, this.back.camera); this.scene.background = this.behind.texture; } else if (this.behind) { this.behind.dispose(); this.behind = null; }
     const dusk = env.uNight.value; if (this.mood !== null) env.uNight.value = this.mood; const clear = r.autoClear; r.autoClear = true; r.setRenderTarget(rt); r.render(this.scene, this.camera); r.autoClear = false;
     if (this.ao) { const u = this.gtao.uniforms; u.tD.value = rt.depthTexture; u.uInv.value.copy(this.camera.projectionMatrixInverse); u.uProj.value.copy(this.camera.projectionMatrix); u.uPx.value.set(1 / this.ao.width, 1 / this.ao.height); u.uRev.value = (this.camera as any).reversedDepth ? 1 : 0; u.uR.value = this.mood === null ? this.look.reach : .4; this.pass(this.gtao, this.ao); }
+    const city = this.mood === null && !this.back, view = (m: THREE.ShaderMaterial) => { const u = m.uniforms; u.tD.value = rt.depthTexture; u.uInv.value.copy(this.camera.projectionMatrixInverse); u.uCam.value.copy(this.camera.matrixWorld); u.uRev.value = (this.camera as any).reversedDepth ? 1 : 0; return u; }; this.clock = (this.clock + _dt) % 600;
+    const wet = city && !!this.mir && env.uWet.value > .1; if (this.mir && this.wet && (wet || this.fresh)) { const u = view(this.wet); u.tC.value = rt.texture; u.uProj.value.copy(this.camera.projectionMatrix); u.uUp.value.set(0, 1, 0).transformDirection(this.camera.matrixWorldInverse); u.uTime.value = this.clock; this.pass(this.wet, this.mir); }
+    const l0 = this.sun?.lights[0], ring = this.sun?.lights[2].shadow, fog = (this.scene.fog as THREE.FogExp2 | null)?.density ?? 0, light = city && l0 && this.sun!.shaded && ring?.map?.depthTexture ? l0.intensity * fog * 1.2 * this.beams * THREE.MathUtils.smoothstep(l0.intensity, .15, .6) : 0;
+    if (this.lit && this.air && ring?.map?.depthTexture && (light > 0 || this.fresh)) { const u = view(this.air); u.tS.value = ring.map.depthTexture; u.uSm.value.copy(ring.matrix); u.uEye.value.setFromMatrixPosition(this.camera.matrixWorld); u.uSeed.value = 0; this.pass(this.air, this.lit); } this.fresh = false;
     if (this.keep) { this.small ??= new THREE.WebGLRenderTarget(rt.width >> 2, rt.height >> 2, { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: false }); const d = this.down.uniforms; d.tC.value = rt.texture; d.uPx.value.set(1.4 / rt.width, 1.4 / rt.height); d.uCut.value = 0; this.pass(this.down, this.small); } else if (this.small) { this.small.dispose(); this.small = null; }
     // Bloom fades in with the lamps, so a day frame pays nothing for it.
     const glow = s.bloom && this.chain.length > 1 ? THREE.MathUtils.smoothstep(env.uNight.value, .05, .6) : 0;
@@ -150,9 +167,10 @@ export class Post {
       this.chain.forEach((c, i) => { d.tC.value = src; d.uPx.value.set(1 / (c.width * 2), 1 / (c.height * 2)); d.uCut.value = i ? 0 : this.cut; this.pass(this.down, c); src = c.texture; });
       const u = this.upm.uniforms; for (let i = n - 2; i >= 0; i--) { u.tC.value = src; u.tB.value = this.chain[i].texture; u.uPx.value.set(.5 / this.chain[i + 1].width, .5 / this.chain[i + 1].height); this.pass(this.upm, this.up[i]); src = this.up[i].texture; }
     }
-    if (!this.final || this.tone !== r.toneMapping) { this.final?.dispose(); this.tone = r.toneMapping; this.final = mat(FINAL, { tC: { value: null }, tB: { value: null }, tA: { value: null }, uBloom: { value: 0 }, uSeed: { value: 0 }, uPx: { value: new THREE.Vector2() }, uFull: { value: new THREE.Vector2() }, uNight: env.uNight, uAo: { value: 1 }, uLook: { value: new THREE.Vector4() }, uRich: { value: 0 }, toneMappingExposure: { value: 1 } }, { TONE: TONE[r.toneMapping] ?? 'saturate' }); }
-    const f = this.final, u = f.uniforms, want = { ...(s.ao > 1 ? { SHARP: '' } : {}), ...(this.ao ? { AO: '' } : {}), ...(glow > 0 ? { BLOOM: '' } : {}) } as Record<string, string>;
-    if (('AO' in f.defines) !== ('AO' in want) || ('BLOOM' in f.defines) !== ('BLOOM' in want) || ('SHARP' in f.defines) !== ('SHARP' in want)) { f.defines = { TONE: f.defines.TONE, ...want }; f.needsUpdate = true; }
+    if (!this.final || this.tone !== r.toneMapping) { this.final?.dispose(); this.tone = r.toneMapping; this.final = mat(FINAL, { tC: { value: null }, tB: { value: null }, tA: { value: null }, tR: { value: null }, tL: { value: null }, uLight: { value: new THREE.Color() }, uHalf: { value: new THREE.Vector2() }, uBloom: { value: 0 }, uSeed: { value: 0 }, uPx: { value: new THREE.Vector2() }, uFull: { value: new THREE.Vector2() }, uNight: env.uNight, uAo: { value: 1 }, uLook: { value: new THREE.Vector4() }, uRich: { value: 0 }, toneMappingExposure: { value: 1 } }, { TONE: TONE[r.toneMapping] ?? 'saturate' }); }
+    const f = this.final, u = f.uniforms, want = { ...(s.ao > 1 ? { SHARP: '' } : {}), ...(this.ao ? { AO: '' } : {}), ...(glow > 0 ? { BLOOM: '' } : {}), ...(wet ? { WET: '' } : {}), ...(light > 0 && this.lit ? { AIR: '' } : {}) } as Record<string, string>;
+    u.tR.value = this.mir?.texture ?? null; u.tL.value = this.lit?.texture ?? null; if (this.mir) u.uHalf.value.set(1 / this.mir.width, 1 / this.mir.height); if (light > 0) u.uLight.value.copy(l0!.color).multiplyScalar(light);
+    if (['AO', 'BLOOM', 'SHARP', 'WET', 'AIR'].some(k => (k in f.defines) !== (k in want))) { f.defines = { TONE: f.defines.TONE, ...want }; f.needsUpdate = true; }
     u.tC.value = rt.texture; u.tB.value = this.up[0]?.texture ?? null; u.tA.value = this.ao?.texture ?? null; if (this.ao) u.uPx.value.set(1 / this.ao.width, 1 / this.ao.height); u.uFull.value.set(1 / rt.width, 1 / rt.height); u.uBloom.value = glow * this.glow; u.uAo.value = this.shade; { const k = this.look, d = Math.max(0, 1 - env.uNight.value * 3.3) /* full from 5 degrees of sun up, nothing from 1 degree down: dusk and night keep their picture */; (u.uLook.value as THREE.Vector4).set(1 + (k.punch - 1) * d, k.black * d, k.colour, .19 + (k.curve - .19) * d); u.uRich.value = k.rich * d * r.toneMappingExposure / .6; } u.uSeed.value = this.frame = (this.frame + 5.588238) % 64; u.toneMappingExposure.value = r.toneMappingExposure;
     // The finished picture: an edge filter at the drawn size, then the stretch to the canvas. A frame that needs neither goes straight out.
     const edge = this.edge(), grow = this.ow !== rt.width || this.oh !== rt.height, px = this.fx.uniforms.resolution.value as THREE.Vector2; px.set(1 / rt.width, 1 / rt.height);
@@ -179,7 +197,7 @@ export class Post {
     return px;
   }
   /** Bytes held by the frame targets, samples included. */
-  get memory() { const px = (t: THREE.WebGLRenderTarget | null, b: number) => t ? t.width * t.height * b : 0, s = this.rt?.samples ?? 0; return px(this.rt, 8 + (s ? s * 12 : 4) + (this.ao ? 4 : 0)) + px(this.ao, 2) + px(this.behind, 8 + s * 8) + px(this.small, 8) + [this.ldr, this.ldr2, this.edges, this.weights].reduce((a, t) => a + px(t, 4), 0) + [...this.chain, ...this.up].reduce((a, t) => a + px(t, 8), 0); }
-  private free() { this.rt?.depthTexture?.dispose(); for (const t of [this.rt, this.small, this.behind, this.ao, this.ldr, this.ldr2, this.edges, this.weights, ...this.chain, ...this.up]) t?.dispose(); this.rt = this.small = this.behind = this.ao = this.ldr = this.ldr2 = this.edges = this.weights = null; this.chain = []; this.up = []; }
-  dispose() { this.free(); for (const m of [this.final, this.down, this.upm, this.gtao, this.fx, this.stretch, this.smaa?.e, this.smaa?.w, this.smaa?.b]) m?.dispose(); this.smaa?.maps.area.dispose(); this.smaa?.maps.search.dispose(); this.quad.dispose(); }
+  get memory() { const px = (t: THREE.WebGLRenderTarget | null, b: number) => t ? t.width * t.height * b : 0, s = this.rt?.samples ?? 0; return px(this.rt, 8 + (s ? s * 12 : 4) + (this.ao ? 4 : 0)) + px(this.ao, 2) + px(this.behind, 8 + s * 8) + px(this.mir, 8) + px(this.lit, 2) + px(this.small, 8) + [this.ldr, this.ldr2, this.edges, this.weights].reduce((a, t) => a + px(t, 4), 0) + [...this.chain, ...this.up].reduce((a, t) => a + px(t, 8), 0); }
+  private free() { this.rt?.depthTexture?.dispose(); for (const t of [this.rt, this.mir, this.lit, this.small, this.behind, this.ao, this.ldr, this.ldr2, this.edges, this.weights, ...this.chain, ...this.up]) t?.dispose(); this.rt = this.mir = this.lit = this.small = this.behind = this.ao = this.ldr = this.ldr2 = this.edges = this.weights = null; this.chain = []; this.up = []; }
+  dispose() { this.free(); for (const m of [this.final, this.wet, this.air, this.down, this.upm, this.gtao, this.fx, this.stretch, this.smaa?.e, this.smaa?.w, this.smaa?.b]) m?.dispose(); this.smaa?.maps.area.dispose(); this.smaa?.maps.search.dispose(); this.quad.dispose(); }
 }
