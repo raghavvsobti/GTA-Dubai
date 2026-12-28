@@ -166,7 +166,8 @@ export class World {
       if (q.a === n && !(q === e && dir === -1)) out.push({ edge: q, dir: 1, turn: angle(endH(q, false) - h) });
       if (q.b === n && !(q.flags & EF.ONEWAY) && !(q === e && dir === 1)) out.push({ edge: q, dir: -1, turn: angle(endH(q, true) + Math.PI - h) });
     }
-    return out;
+    // Signs that forbid a turn count for the traffic as they do for the navigation. Where the map forbids every way on, it is wrong, and all stay open.
+    const g = this.side.graph; if (!g || out.length < 2) return out; const from = e.id * 2 + (dir === 1 ? 0 : 1), free = out.filter(q => !g.banned(from, q.edge.id * 2 + (q.dir === 1 ? 0 : 1))); return free.length ? free : out;
   }
 }
 

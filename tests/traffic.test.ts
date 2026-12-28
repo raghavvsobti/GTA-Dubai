@@ -114,3 +114,8 @@ describe('you stop and reverse', async () => {
     }
   }, 120000);
 });
+
+test('traffic does not take a turn that a sign forbids', async () => {
+  const g = await loadGraph(), w = new World(), e = 184615, to = 184663; w.add(await loadTile(`${Math.floor(g.nx[g.b[e]] / 10000)}_${Math.floor(g.ny[g.b[e]] / 10000)}`)); const at = w.edges.get(e)!; expect(g.banned(e * 2, to * 2)).toBe(true);
+  expect(w.next(at, 1).some(q => q.edge.id === to)).toBe(true); /* without the network nothing is known about signs */ w.side.graph = g; const n = w.next(at, 1); expect(n.length).toBeGreaterThan(0); expect(n.some(q => q.edge.id === to)).toBe(false);
+});
