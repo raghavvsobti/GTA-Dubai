@@ -69,6 +69,14 @@ describe('the player and solid things', () => {
   test('fences round building sites stop a car', async () => {
     let n = 0, all = 0; for (const k of ['-2_-4', '-4_-7']) { const [a, b] = k.split('_').map(Number), w = await around(a * 1000 + 500, b * 1000 + 500), t = w.tiles.get(k)!, f = t.street!.plots!.fence; all += f.length / 5; for (let o = 0; o < f.length && n < 8; o += 5 * 7) n += at(w, t.ox + f[o], t.oy + f[o + 1], 9, 'building fence'); } expect(all).toBeGreaterThan(20); expect(n).toBeGreaterThan(5);
   });
+  test('umbrellas with loungers on a beach stop a car', async () => {
+    const seats = (f: string) => JSON.parse(readFileSync(new URL(`../src/render/models/sights/${f}.json`, import.meta.url), 'utf8')), coast = seats('coast');
+    for (const [id, rows] of [['the_beach', seats('jbr_seats')], ...['kite_beach', 'public_beach', 'j1_beach'].map(q => [q, coast[q].seats])] as [string, number[][]][]) {
+      const r = ROWS.find(q => q.id === id)!, a = r.rot * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), at_ = rows.map(([u, v]): [number, number] => [r.x + u * c - v * s, r.y + u * s + v * c]), W = await around(...at_[0]); let ran = 0;
+      for (const [x, y] of at_) if (W.tiles.has(`${Math.floor(x / 1000)}_${Math.floor(y / 1000)}`)) expect(W.solids.near(x, y).n && W.solids.hit(x, y, W.terrain(x, y) + .7, 1.4), `${id} ${x.toFixed(0)},${y.toFixed(0)}`).toBe(true);
+      for (let i = 0; i < at_.length && ran < 6; i += 9) ran += at(W, ...at_[i], 9, `loungers of ${id}`); expect(ran, id).toBeGreaterThan(0);
+    }
+  }, 60000);
   test.each(['burj_khalifa', 'museum_future', 'dubai_frame', 'atlantis', 'dubai_opera', 'deira_clocktower', 'jumeirah_mosque', 'etihad_museum'])('%s stops a car from all sides', async id => {
     const r = ROWS.find(q => q.id === id)!; const W = await around(r.x, r.y); let hit = 0; const low = marks.at(r.x, r.y).find(q => q.low && q.x === r.x && q.y === r.y); for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8; for (let d = 12; d < 160; d += 3) { const X = r.x - Math.cos(a) * d, Y = r.y - Math.sin(a) * d, z = W.terrain(X, Y); if (W.solids.inside(X, Y, z) || W.solids.hit(X, Y, z + .7, 3)) continue; const { c } = drive(W, X, Y, z, a, 90); if (c.contacts.length) hit++; expect(W.solids.inside(c.x, c.y, c.z), `${id} from ${i * 22.5} degrees`).toBe(false); break; } } expect(low, id).toBeTruthy(); expect(hit, id).toBeGreaterThan(5);
   });

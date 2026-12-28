@@ -1,7 +1,7 @@
 /** Where a road runs through a landmark model: the openings to cut and the walls that close them. Writes public/world/cuts.json.gz. Run when a landmarks_*.glb, a landmark row or the roads change, then tools/solidModels.mjs:
- *  node tools/landmarkCuts.mjs */
-import { writeFileSync } from 'node:fs';
-import { gzipSync } from 'node:zlib';
+ *  node tools/landmarkCuts.mjs [ids...]   with ids only these landmarks, the others keep their openings */
+import { readFileSync, writeFileSync } from 'node:fs';
+import { gunzipSync, gzipSync } from 'node:zlib';
 import { cutModel, cutPoly, LIP, PAVE, planes, type CutFile, type Seg } from '../src/core/cuts';
 import { GAP } from '../src/core/passages';
 import { grid, pieces, placed, reaches } from '../tests/marksLanes';
@@ -19,8 +19,9 @@ function ray(t: Float32Array, g: ReturnType<typeof grid>, o: number[], d: number
 }
 const R = (v: number) => Math.round(v * 50) / 50;
 
-const cuts: CutFile['cuts'] = {};
-for await (const p of placed()) {
+const OUT = `${process.cwd()}/public/world/cuts.json.gz`, only = process.argv.slice(2);
+const cuts: CutFile['cuts'] = only.length ? (JSON.parse(gunzipSync(readFileSync(OUT)).toString()) as CutFile).cuts : {}; for (const id of only) delete cuts[id];
+for await (const p of placed(only.length ? only : undefined)) {
   const t = p.tris, g = grid(t), segs: Seg[] = [], all: Seg[] = [];
   /* A building goes on above where nearly all of 12 by 12 m around a point is roofed: a beam, an arch or a canopy is none. */
   const covered = (x: number, y: number, z: number) => { let n = 0; for (const i of [-6, -3, 0, 3, 6]) for (const k of [-6, -3, 0, 3, 6]) if (ray(t, g, [x + i, y, z + k], [0, 1, 0], 200) < Infinity) n++; return n >= 21; };
@@ -51,4 +52,4 @@ for await (const p of placed()) {
   console.log(p.row.id.padEnd(30), segs.length, 'pieces', q.length, 'walls', boxes, 'boxes');
 }
 const gz = gzipSync(JSON.stringify({ note: 'Openings in the landmark models for the roads through them, made by tools/landmarkCuts.ts.', cuts: Object.fromEntries(Object.entries(cuts).sort(([a], [b]) => a < b ? -1 : 1)) } satisfies CutFile), { level: 9 });
-writeFileSync(`${process.cwd()}/public/world/cuts.json.gz`, gz); console.log(Object.keys(cuts).length, 'models', (gz.length / 1024).toFixed(0), 'KiB');
+writeFileSync(OUT, gz); console.log(Object.keys(cuts).length, 'models', (gz.length / 1024).toFixed(0), 'KiB');

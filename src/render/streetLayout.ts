@@ -19,6 +19,8 @@ import { grown, halfAt } from '../core/tapers';
 /** Half width that covers both sides of a piece between two vertices. */ const wideAt = (e: Edge, i: number) => e.grow ? e.hw + Math.max(grown(e, e.s[i - 1]), grown(e, e.s[i])) : e.hw;
 import { boxHit, inside } from '../core/vehicle';
 import { terrainAt } from '../core/world';
+import { into } from '../game/capers/lot';
+import { JUMPS, PLOTS } from '../game/gang/sites';
 import { look, roofHut, wallsOf } from './grammar';
 import { baseOf, wallUnits } from './mesh';
 import { plots } from './plotLayout';
@@ -296,16 +298,16 @@ export function layoutStreet(t: Tile, green: Green | null, detail = 1, /** what 
 
   /**
    * Open desert that the satellite sees as bare: its pictures have 10 m, so a bush is not in them. ESTIMATED: low shrubs in loose groups with straw between them, and now and then a ghaf tree, thicker in the hollows.
-   * A stream of its own, so nothing else moves. Only in tiles with few houses, 12 m above the sea and higher, and away from roads.
+   * A stream of its own, so nothing else moves. The lots for ramps and challenges stay bare. Only in tiles with few houses, 12 m above the sea and higher, and away from roads.
    */
   function desert() {
-    if (t.buildings.length > 40 || terrainAt(t, 500, 500) < 12) return; const rnd = random('desert' + t.key), cell = 25, side = 1000 / cell, soft = (i: number, j: number) => { const h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263), q = Math.imul(h ^ h >>> 13, 1274126177); return ((q ^ q >>> 16) >>> 0) / 4294967296; };
+    if (t.buildings.length > 40 || terrainAt(t, 500, 500) < 12) return; const rnd = random('desert' + t.key), lots = [...JUMPS, ...PLOTS].filter(L => Math.abs(L.x - ox - 500) < 600 && Math.abs(L.y - oy - 500) < 600), cell = 25, side = 1000 / cell, soft = (i: number, j: number) => { const h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263), q = Math.imul(h ^ h >>> 13, 1274126177); return ((q ^ q >>> 16) >>> 0) / 4294967296; };
     for (let j = 0; j < side; j++) for (let i = 0; i < side; i++) {
       // Groups of some 100 m: the mean of four numbers on a wide grid of the map.
       const X = ox / cell + i, Y = oy / cell + j, u = X / 4, v = Y / 4, a = Math.floor(u), b = Math.floor(v), f = u - a, g = v - b, thick = (soft(a, b) * (1 - f) + soft(a + 1, b) * f) * (1 - g) + (soft(a, b + 1) * (1 - f) + soft(a + 1, b + 1) * f) * g, share = Math.max(0, thick - .30) * 2.2, one = rnd(), px = rnd(), py = rnd(), size = rnd(), kind = rnd();
-      if (one > share) continue; const x = (i + px) * cell, y = (j + py) * cell, k = ground(x, y); if (k && k !== G.SAND && k !== G.SCRUB || lush(x, y) >= .07) continue; const h = duneAt(ox + x, oy + y); if (h > 1.2) continue;
-      if (kind < .05 && h <= 0) { tree(Item.GHAF, x, y, .8 + size * .5, 1.4); continue; }
-      low(Item.SCRUB, x, y, size * 6.28, .75 + size * .85, 1.2, 1.2); for (let n = Math.floor(kind * 3.4); n > 0; n--) { const q = rnd() * 6.28, d = 1.6 + rnd() * 5; low(rnd() < .55 ? Item.DRY_GRASS : Item.SCRUB, x + Math.cos(q) * d, y + Math.sin(q) * d, q, .55 + rnd() * .6, .7, .7); }
+      if (one > share) continue; const x = (i + px) * cell, y = (j + py) * cell, k = ground(x, y); if (k && k !== G.SAND && k !== G.SCRUB || lush(x, y) >= .07) continue; const h = duneAt(ox + x, oy + y); if (h > 1.2) continue; const lot = lots.some(L => { const [p, q] = into(L, ox + x, oy + y); return Math.abs(p) < L.l / 2 + 10 && Math.abs(q) < L.w / 2 + 10; });
+      if (kind < .05 && h <= 0) { if (!lot) tree(Item.GHAF, x, y, .8 + size * .5, 1.4); continue; }
+      if (!lot) low(Item.SCRUB, x, y, size * 6.28, .75 + size * .85, 1.2, 1.2); for (let n = Math.floor(kind * 3.4); n > 0; n--) { const q = rnd() * 6.28, d = 1.6 + rnd() * 5, type = rnd() < .55 ? Item.DRY_GRASS : Item.SCRUB, big = .55 + rnd() * .6; if (!lot) low(type, x + Math.cos(q) * d, y + Math.sin(q) * d, q, big, .7, .7); }
     }
   }
 
