@@ -365,7 +365,10 @@ vec4 ribbon(float x,float y){float n=floor(x/64.);x-=n*64.+14.;if(mod(n,2.)>.5)x
 #if QUALITY>1
  /* paved beside walls and kerbs, bare soil in the middle of a plot, with a ragged edge where sand lies over the stones */ if(uLandOn>.5) k=grey*smoothstep(3.75,2.9,E.y+(wn(p,.31)-.5)*1.7+(wn(p,2.3)-.5)*.8+(b.n.w-.6)*.6); k=max(k,city);
 #endif
- vec3 pv=b.c*S*(1.-.42*j)*mix(1.,.80+.40*h21(mod(cell,500.)+7.),tn*yd)*(1.-.16*smoothstep(.5,.8,wn(p,.8)*.6+wn(p,.16)*.4)); c=mix(c,pv,k); t=mx(t,b,k); gk=k; }
+ vec3 pv=b.c*S*(1.-.42*j)*mix(1.,.80+.40*h21(mod(cell,500.)+7.),tn*yd)*(1.-.16*smoothstep(.5,.8,wn(p,.8)*.6+wn(p,.16)*.4)); 
+ if(city>.01){ /* squares between towers: fields of their own tone with a course of pale stone around them, spots of oil and gum, sand that the wind left */ vec2 f=p/6.4,w_=max((abs(gDx)+abs(gDy))/6.4,vec2(1e-4)),a_=abs(fract(f)-.5); float n_=1.-smoothstep(.15,.7,max(w_.x,w_.y)),co=max(smoothstep(.462-w_.x,.462+w_.x,a_.x),smoothstep(.462-w_.y,.462+w_.y,a_.y)),sp=smoothstep(.60,.78,wn(p,1.15)*.6+wn(p,.37)*.4),dr=smoothstep(.50,.80,wn(p+60.,.085)*.7+wn(p,.6)*.3);
+  pv*=mix(1.,1.18*mix(1.10,mix(.86+.26*h21(floor(f)+3.),1.42,co),n_),city); pv*=1.-.26*sp*city; pv=mix(pv,vec3(.44,.37,.275)*b.c,.34*dr*city); }
+ c=mix(c,pv,k); t=mx(t,b,k); gk=k; }
  float big=wn(p,.018),mid=wn(p,.11); c*=(.86+.28*big)*(.90+.20*mid);
 #if QUALITY>1
  /* Bare soil near the eye: grains, small stones, a crust that breaks, sand that wheels have pressed along the kerb. */

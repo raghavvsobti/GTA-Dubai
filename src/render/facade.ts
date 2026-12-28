@@ -20,6 +20,19 @@ export const SIGN_ROOMS = ('bakery pharmacy laundry cafeteria supermarket grocer
   'music hardware exchange cargo dining grill cafeteria cafeteria sweets coffee dining cafeteria thali thali cafeteria thali grill dining bakery water nuts linen pets bikes laundry clothes').split(' ');
 const roomTable = `const int ROOM[88]=int[88](${SIGN_ROOMS.map(r => ROOMS.indexOf(r)).join(',')});`;
 
+/** A room behind glass from the picture stack uRooms. The sights use it too (glaze() in models/landmarks.ts). */
+export const ROOM_GLSL = /* glsl */`/* Long footprints are cut, so a small copy of a cell never mixes with its neighbours. */
+vec4 cut(vec4 g,float m){return g*min(1.,m/max(max(length(g.xy),length(g.zw)),1e-7));}
+/* A room behind glass. q: metres right of its middle and up from its floor, s: slope of the view ray towards the eye, g: change of q per pixel, n: steps, 0 for a flat picture. a comes back as the way behind the glass. */
+vec4 room(float c,vec2 q,vec2 s,vec4 g,float n){
+ float l=floor(c/32.+.001),k=c-l*32.,z=0.,z0=0.; vec2 o=vec2(mod(k,4.),floor(k*.25)); s/=1.+.24*length(s); /* a flat look along the glass is bent inwards a little: less of what the picture cannot know */ n=floor(n*(1.+.9*min(length(s),1.))); g=cut(vec4(g.x,-g.y,g.z,-g.w)*.0434,.008);
+#define ROOMUV(Z) vec3((o+clamp(.5+vec2((q.x-s.x*(Z))/5.76,(1.44-q.y+s.y*(Z))/2.88)*(5./(5.+(Z))),.006,.994))*vec2(.25,.125),l)
+ /* Where the picture jumps from a near thing to a far one the ray slips behind and goes on. So a counter keeps a clean edge and the wall behind shows, not a smear. */
+ /* Depth is read as wide as one step goes sideways. Things thinner than a step, such as chair legs, then lie on what is behind them and do not break into stripes. */
+ float e=.0434*1.6*length(s)/n; vec4 h=vec4(max(e,length(g.xy)),0.,0.,max(e,length(g.zw))); float d0=5.; bool front=true;
+ for(float i=1.;i<=n;i++){ float t=i/n; z=5.*t*(.35+.65*t); float d=textureGrad(uRooms,ROOMUV(z),h.xy,h.zw).a*5.; if(z>d&&front){ float a=z0,b=z,da=d0,db=d; for(int j=0;j<4;j++){ float m=.5*(a+b),q_=textureGrad(uRooms,ROOMUV(m),h.xy,h.zw).a*5.; if(m>q_){b=m;db=q_;} else {a=m;da=q_;} } if(da-db<.45){ z=b; break; } } front=z<=d; z0=z;d0=d; }
+ vec4 r=textureGrad(uRooms,ROOMUV(z),g.xy*5./(5.+z),g.zw*5./(5.+z)); return vec4(r.rgb*r.rgb,z); }`;
+
 export const FACADE_LIB = /* glsl */`varying vec4 vF;flat varying vec4 vB;flat varying vec3 vRoof;float gWin,gLit,gSh,gMir;vec3 gCity;vec3 gLc,gEm;uniform sampler2D uSigns;uniform float uBare;uniform mediump sampler2DArray uRooms;
 #if QUALITY>1
 uniform mediump sampler2DArray uParts;
@@ -41,17 +54,7 @@ vec3 lampC(float r){return r<.55?vec3(1.,.55,.24):r<.85?vec3(1.,.76,.48):vec3(.7
 ${COAT_GLSL}
 /* the colour the map knows, else one of the paints */ vec3 paintOf(float r,float q){ float c=floor(vB.z/64.)-1.; return c<0.?coat(r,q):pow(vec3(floor(c/256.),mod(floor(c/16.),16.),mod(c,16.))/15.,vec3(2.2))*.88; }
 ${STOREYS_GLSL}
-/* Long footprints are cut, so a small copy of a cell never mixes with its neighbours. */
-vec4 cut(vec4 g,float m){return g*min(1.,m/max(max(length(g.xy),length(g.zw)),1e-7));}
-/* A room behind glass. q: metres right of its middle and up from its floor, s: slope of the view ray towards the eye, g: change of q per pixel, n: steps, 0 for a flat picture. a comes back as the way behind the glass. */
-vec4 room(float c,vec2 q,vec2 s,vec4 g,float n){
- float l=floor(c/32.+.001),k=c-l*32.,z=0.,z0=0.; vec2 o=vec2(mod(k,4.),floor(k*.25)); s/=1.+.24*length(s); /* a flat look along the glass is bent inwards a little: less of what the picture cannot know */ n=floor(n*(1.+.9*min(length(s),1.))); g=cut(vec4(g.x,-g.y,g.z,-g.w)*.0434,.008);
-#define ROOMUV(Z) vec3((o+clamp(.5+vec2((q.x-s.x*(Z))/5.76,(1.44-q.y+s.y*(Z))/2.88)*(5./(5.+(Z))),.006,.994))*vec2(.25,.125),l)
- /* Where the picture jumps from a near thing to a far one the ray slips behind and goes on. So a counter keeps a clean edge and the wall behind shows, not a smear. */
- /* Depth is read as wide as one step goes sideways. Things thinner than a step, such as chair legs, then lie on what is behind them and do not break into stripes. */
- float e=.0434*1.6*length(s)/n; vec4 h=vec4(max(e,length(g.xy)),0.,0.,max(e,length(g.zw))); float d0=5.; bool front=true;
- for(float i=1.;i<=n;i++){ float t=i/n; z=5.*t*(.35+.65*t); float d=textureGrad(uRooms,ROOMUV(z),h.xy,h.zw).a*5.; if(z>d&&front){ float a=z0,b=z,da=d0,db=d; for(int j=0;j<4;j++){ float m=.5*(a+b),q_=textureGrad(uRooms,ROOMUV(m),h.xy,h.zw).a*5.; if(m>q_){b=m;db=q_;} else {a=m;da=q_;} } if(da-db<.45){ z=b; break; } } front=z<=d; z0=z;d0=d; }
- vec4 r=textureGrad(uRooms,ROOMUV(z),g.xy*5./(5.+z),g.zw*5./(5.+z)); return vec4(r.rgb*r.rgb,z); }
+${ROOM_GLSL}
 #if QUALITY>1
 /* Cells of the parts: middle and half size of the glass opening in metres, in a cell of 2.56 m. */
 void part(float w,out vec2 o,out vec4 b){ o=vec2(mod(w,4.),floor(w*.25))*.25; b=w<.5?vec4(0.,1.37,.80,.75):w<1.5?vec4(0.,1.325,.82,.725):w<2.5?vec4(0.,1.375,.75,.825):w<3.5?vec4(0.,1.25,.80,1.09):w<4.5?vec4(0.,1.29,.78,.87):w<5.5?vec4(0.,1.32,.62,.92):w<6.5?vec4(0.,1.36,.80,.66):vec4(0.,1.29,.62,.95); }
