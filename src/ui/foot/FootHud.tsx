@@ -13,7 +13,7 @@ import { Cap, Door } from './DoorKey';
 export function OnRoad() { const on = useHud(h => !!h.foot?.on); return on ? <FootScreen /> : <Hud />; }
 
 function FootScreen() {
-  const { api, lang, tr, input, settings } = useUi(), touch = input === 'touch' || input === 'tilt', near = useHud(h => !!h.foot?.near), dist = useHud(h => { const d = h.foot?.dist ?? 0; return d < 10 ? Math.round(d) : Math.round(d / 5) * 5; }), t = (k: Parameters<typeof footText>[0]) => footText(k, lang), { fmt } = useUi(), gang = useGang(v => v.on);
+  const { api, lang, tr, hands, settings } = useUi(), touch = hands === 'touch', near = useHud(h => !!h.foot?.near), dist = useHud(h => { const d = h.foot?.dist ?? 0; return d < 10 ? Math.round(d) : Math.round(d / 5) * 5; }), t = (k: Parameters<typeof footText>[0]) => footText(k, lang), { fmt } = useUi(), gang = useGang(v => v.on);
   return <main class={`hud foot ${touch ? 'foot-touch' : ''} ${settings.touchSwap ? 'foot-swap' : ''}`}>
     <div class="foot-map"><div class="map-frame"><Minimap /><Heat /><Street /></div><GangBar /><Area /></div>
     {gang ? <GangFront /> : <FunHud />}

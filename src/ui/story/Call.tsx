@@ -33,7 +33,7 @@ export const CallScreen = (p: CallScreenProps) => <main class="st-call-full"><Ca
 
 /** A call or the voice of the person beside you, during a drive. It sits under the small map or in the upper corner, away from the road, the sign and the speed. */
 export function CallBar({ who, ringing, line, name, look, onAnswer, onHangUp }: CallProps & { look?: Look }) {
-  const { lang, input, settings } = useUi(), t = useWord(), box = useRef<HTMLParagraphElement>(null), beside = who === 'instructor' || who === 'examiner' || who === 'driver', touch = input === 'touch' || input === 'tilt', text = line ? say(line.text, lang, name) : '', caller = nameOf(who, lang, name);
+  const { lang, hands, settings } = useUi(), t = useWord(), box = useRef<HTMLParagraphElement>(null), beside = who === 'instructor' || who === 'examiner' || who === 'driver', touch = hands === 'touch', text = line ? say(line.text, lang, name) : '', caller = nameOf(who, lang, name);
   // A long line in a small box turns its pages by itself, so the hands stay on the wheel.
   useEffect(() => {
     const el = box.current; if (!el || !line) return; el.scrollTop = 0; const pages = Math.ceil(el.scrollHeight / Math.max(1, el.clientHeight) - .1); if (pages < 2) return;

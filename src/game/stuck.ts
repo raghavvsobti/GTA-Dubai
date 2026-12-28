@@ -1,6 +1,7 @@
 /** The player gives gas and the car does not move: say what holds it and how to get away. */
 import { Solid } from '../core/solids';
 import type { Action, InputKind, Lang } from './api';
+import { hands } from './device';
 
 export type Why = 'wall' | 'rail' | 'car' | 'tree' | 'post' | 'column' | 'thing' | 'park' | 'neutral' | 'handbrake';
 /** seconds of gas before the game speaks */
@@ -43,7 +44,7 @@ const PART: Record<string, Three> = { space: ['Space', 'المسافة', 'Space'
 export interface Hands { kind: InputKind; keys: Record<Action, string[]>; holdReverse: boolean }
 /** The line on the screen, for the keyboard, the screen pedals or a gamepad. */
 export function stuckText(why: Why, c: Pick<Held, 'gear' | 'manual' | 'byLever'>, h: Hands, lang: Lang): string {
-  const i = lang === 'ar' ? 1 : lang === 'hi' ? 2 : 0, touch = h.kind === 'touch' || h.kind === 'tilt', pad = h.kind === 'gamepad', key = (a: Action) => { const k = (h.keys[a]?.[0] ?? '').replace(/^Key|^Digit|^Arrow/, ''); return k === 'Space' ? PART.space[i] : k; };
+  const i = lang === 'ar' ? 1 : lang === 'hi' ? 2 : 0, touch = hands(h.kind) === 'touch', pad = h.kind === 'gamepad', key = (a: Action) => { const k = (h.keys[a]?.[0] ?? '').replace(/^Key|^Digit|^Arrow/, ''); return k === 'Space' ? PART.space[i] : k; };
   const line = (d: keyof typeof DO, k = '') => DO[d][i].replace('{k}', k);
   if (why === 'park' || why === 'neutral') return touch || pad || h.kind === 'wheel' ? line(`${why}Touch`) : line(why, key('gearD'));
   if (why === 'handbrake') return touch || h.kind === 'wheel' ? line('handbrakeTouch') : line('handbrake', pad ? 'A' : key('handbrake'));

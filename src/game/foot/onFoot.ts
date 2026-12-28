@@ -65,7 +65,7 @@ export class OnFoot implements FootApi {
   getOut(): boolean {
     const d = this.h.drive(); if (!d || this.on || !this.h.may()) return false; if (!this.can(d)) { this.say('moving', 3); return false; }
     const c = this.own(d), w = this.h.scene().world, p = this.person?.w === w ? this.person : this.person = new Person(w), q = exitAt(p, c, this.cars(d, c.x, c.y, 90)); if (typeof q === 'string') { this.say(q, 5); return false; }
-    this.begin(d, q.x, q.y, q.z, q.h, d.car.heading); if (!this.helped && !this.h.rough?.()) { this.helped = true; const k = this.h.input().kind, L = this.h.lang(); this.h.note(k === 'touch' || k === 'tilt' || k === 'keyboard' && globalThis.matchMedia?.('(pointer: coarse)').matches ? footText('help_touch', L) : k === 'gamepad' ? footText('help_pad', L) : footText('help_keys', L, { m: (['throttle', 'left', 'brake', 'right'] as const).map(a => this.h.key(a)).join(' '), r: this.h.key('run').replace(/Left$|Right$/, ''), j: this.h.key('handbrake'), d: this.h.key('door') }), 9); }
+    this.begin(d, q.x, q.y, q.z, q.h, d.car.heading); if (!this.helped && !this.h.rough?.()) { this.helped = true; const k = this.h.input().hands, L = this.h.lang(); this.h.note(k === 'touch' ? footText('help_touch', L) : k === 'pad' ? footText('help_pad', L) : footText('help_keys', L, { m: (['throttle', 'left', 'brake', 'right'] as const).map(a => this.h.key(a)).join(' '), r: this.h.key('run').replace(/Left$|Right$/, ''), j: this.h.key('handbrake'), d: this.h.key('door') }), 9); }
     return true;
   }
   /** The person stands here now, the car waits. */

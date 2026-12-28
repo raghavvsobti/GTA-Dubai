@@ -1,6 +1,7 @@
 /** What a phone does by itself: the standard settings, the belt, and the vibration. */
 import type { Settings } from './api';
 import type { DriveEvent } from './drive';
+import { isFinger } from './device';
 
 export type PhoneSettings = Pick<Settings, 'touchScreen' | 'touchAuto' | 'vibrate' | 'tiltAsked'>;
 export const phoneDefaults = (): PhoneSettings => ({ touchScreen: 'clean', touchAuto: true, vibrate: true, tiltAsked: false });
@@ -8,7 +9,7 @@ export const phoneDefaults = (): PhoneSettings => ({ touchScreen: 'clean', touch
 export const readPhoneWish = (v: Partial<Settings>): Pick<Settings, 'touchAuto'> => ({ touchAuto: v.touchAuto ?? !(v.touchLayout === 'buttons' || v.touchLayout === 'tilt') });
 
 /** On a phone with the clean screen the belt goes on by itself. Not where the belt is a task: lessons, the test and the practice yard. */
-export const buckles = (mode: string, yard: boolean, s: Pick<Settings, 'touchScreen'>, finger = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches): boolean =>
+export const buckles = (mode: string, yard: boolean, s: Pick<Settings, 'touchScreen'>, finger = isFinger()): boolean =>
   finger && s.touchScreen === 'clean' && !yard && mode !== 'school' && mode !== 'assessment';
 
 /** Faults of the lane: the wrong side of the road, or across a solid line. */

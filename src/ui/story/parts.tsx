@@ -54,6 +54,6 @@ export function useAdvance(go: () => void, run?: () => void) {
   return { down: (e: { clientX: number; clientY: number }) => { at.current = { x: e.clientX, y: e.clientY }; start(); }, ran: () => { const r = done.current; done.current = false; return r; } };
 }
 /** Puts the focus on the main button when a screen opens or changes. */
-export function useFocus<T extends HTMLElement>(dep: unknown) { const ref = useRef<T>(null), { input } = useUi(); useEffect(() => { ref.current?.focus({ preventScroll: true, focusVisible: input === 'keyboard' || input === 'gamepad' } as FocusOptions); }, [dep]); return ref; }
+export function useFocus<T extends HTMLElement>(dep: unknown) { const ref = useRef<T>(null), { hands } = useUi(); useEffect(() => { ref.current?.focus({ preventScroll: true, focusVisible: hands !== 'touch' } as FocusOptions); }, [dep]); return ref; }
 /** Read to a screen reader, not shown. */
 export const Aloud = ({ children }: { children: string }) => <p class="st-aloud" aria-live="polite">{children}</p>;

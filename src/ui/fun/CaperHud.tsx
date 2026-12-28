@@ -27,7 +27,7 @@ function Bar({ m }: { m: M }) {
 const Line = ({ m, low }: { m: M; low: boolean }) => <div class="cap-line" role="meter" aria-label={m.label} aria-valuenow={Math.round(m.v * 100)}><span class="cap-name">{m.label}</span><div><i class={low ? 'cap-low' : ''} style={{ width: `${m.v * 100}%` }} /></div></div>;
 
 export function CaperHud() {
-  const { api, lang, fmt, input } = useUi(), s = useStore(api.capers.state), d = s.id ? caper(s.id) : null, i = at3(lang), keys = input === 'keyboard';
+  const { api, lang, fmt, hands } = useUi(), s = useStore(api.capers.state), d = s.id ? caper(s.id) : null, i = at3(lang), keys = hands === 'keys';
   useEffect(() => { if (!s.choice && !s.offer?.phone && !s.over) return; const f = (e: KeyboardEvent) => { const n = /^(?:Digit|Numpad)([1-3])$/.exec(e.code)?.[1]; if (n) { e.preventDefault(); if (s.choice) api.capers.answer(+n - 1); else if (s.over) { if (n === '1') api.capers.retry(); else if (n === '2') api.capers.leave(); } else api.capers.phone(n === '2'); } }; addEventListener('keydown', f, true); return () => removeEventListener('keydown', f, true); }, [s.choice, s.offer, s.over]);
   const cap = (n: number) => keys && <kbd>{n}</kbd>, press = (f: () => void) => (e: Event) => { (e.currentTarget as HTMLElement).blur(); f(); };
   if (!d) { const o = s.offer && caper(s.offer.id); if (!o) return null; const who = Capers.caller(o.id); return <section class={`cap-offer ${s.offer!.phone ? 'cap-rings' : ''}`} role="status"><Face hue={who.hue} seed={who.name[0]} /><div><small dir="auto">{s.offer!.phone ? cw('calls', lang, { n: who.name[i] }) : o.name[i]}</small><b dir="auto">{o.hook[i]}</b>
