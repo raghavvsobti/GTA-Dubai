@@ -8,7 +8,7 @@ import { joints, local, pose } from '../fallen';
 import { areaOf, suits, type Area, type Sort } from '../../core/areas';
 import { MORE, readGaits, wayOf } from './gaits';
 import { loadModelFile } from './load';
-import { clipOf, FINE, FINE_LIGHT, FINE_NORMAL, FINE_PARS, FINE_SKIN, FINE_TONE, fineFiles, gaze, HAIR_EDGE, HAIR_ROUND, HAIR_TONE, JOINT, PATTERN, REACH, soft, ROUND, TURN, TURNED, TURNED_N } from './pedsFine';
+import { clipOf, FINE, FINE_LIGHT, FINE_NORMAL, FINE_PARS, FINE_SKIN, FINE_TONE, fineFiles, gaze, HAIR_EDGE, HAIR_ROUND, HAIR_TONE, JOINT, PAINTED, PATTERN, REACH, soft, ROUND, TURN, TURNED, TURNED_N } from './pedsFine';
 
 export const WALKERS = data.walkers.length, /** those of high and ultra after them */ PEOPLE = [...data.walkers, ...FINE.more], BONES = data.bones, ROWS = data.rows;
 /** first row of the clips of pedsFine.ts */ export const MORE_FIRST = data.rows + MORE;
@@ -60,7 +60,7 @@ function skinned<T extends THREE.Material>(m: T, steps: THREE.Texture, pic: THRE
       .replace('#include <map_fragment>', /* glsl */`vec4 tx=texture(uPic,vec3(vAt.xy,floor(vAt.z+.5)));if(vAt.w>5.5&&vAt.w<6.5&&tx.a<.42)discard;vec3 cw=tx.rgb*vSkin;if(vAt.w>5.5&&vAt.w<6.5&&dot(tx.rgb,vec3(.2126,.7152,.0722))>.12+6.*vLight.x)discard;if(vAt.w>5.5&&vAt.w<6.5)cw*=mix(vec3(1.),mix(vec3(.93),vec3(.66,.50,.38),vDye.g),smoothstep(.06,.2,dot(tx.rgb,vec3(.2126,.7152,.0722))));if(vDye.r>=0.){float k=dot(tx.rgb,vec3(.2126,.7152,.0722))/vLight.x;/* cloth that was nearly black keeps little of its spots and noise, or a light dye would show them as black patches */k=max(1.+(min(k,1.9)-1.)*sqrt(min(vLight.x*12.5,1.)),0.);cw=vDye.rgb*(vAt.w>7.5?1.:.84*pow(k,.7));}diffuseColor=vec4(cw*(.42+.58*vLight.y),1.);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vAt.w<.5||vAt.w>6.5?.66:vAt.w>2.5&&vAt.w<3.5?.5:.86;' + (fine ? 'if(vAt.w>7.5)roughnessFactor=.8;else if(vAt.w>4.5&&vAt.w<5.5&&vAt.x>.9375&&vAt.y>.625&&vAt.y<.75)roughnessFactor=.12;' : ''));
     if (pic && relief) s.fragmentShader = s.fragmentShader.replace('varying float vWarm;uniform float uLamps;', `varying float vWarm;uniform float uLamps;${FINE_PARS}`).replace('if(vAt.w>5.5&&vAt.w<6.5&&tx.a<.42)discard;', 'float strand=0.;hairHere=vAt.w>5.5&&vAt.w<6.5?1.:0.;skinHere=vAt.w<.5||vAt.w>6.5&&vAt.w<7.5?1.:0.;wrapK=skinHere>.5?vec3(.26,.20,.17):vec3(.06);' + HAIR_EDGE)
-      .replace('diffuseColor=vec4(cw*', FINE_SKIN + HAIR_TONE + PATTERN + 'diffuseColor=vec4(cw*').replace('#include <normal_fragment_maps>', FINE_NORMAL).replace('#include <lights_physical_pars_fragment>', soft(THREE.ShaderChunk.lights_physical_pars_fragment)).replace('#include <aomap_fragment>', FINE_LIGHT);
+      .replace('diffuseColor=vec4(cw*', PAINTED + FINE_SKIN + HAIR_TONE + PATTERN + 'diffuseColor=vec4(cw*').replace('#include <normal_fragment_maps>', FINE_NORMAL).replace('#include <lights_physical_pars_fragment>', soft(THREE.ShaderChunk.lights_physical_pars_fragment)).replace('#include <aomap_fragment>', FINE_LIGHT);
   };
   m.customProgramCacheKey = () => 'walker-' + (pic ? 'c' : 'd') + (fine ? 'f' : ''); return m;
 }
