@@ -10,6 +10,14 @@
 - Shops have small signs that stick out from the wall. Light falls from the shop onto the ground before it.
 - Shops inside a mall no longer hang on a house next door.
 - Most coffee runs begin at the door of a real cafe, and the game says its name.
+- The canal, the lakes, the Creek and the Marina have a stone quay with a walk, a hand rail, lamps and benches. Before, a beach with surf lay there. Width and furniture of the walk are estimates.
+- Every road beside water has a barrier.
+- Flower beds, kiosks and benches stand on the squares.
+
+**Cars**
+
+- Finer bodies, headlights and number plates, for the traffic as well.
+- The game needs less memory: tiles and cars keep one copy, on the graphics card.
 
 **Navigation**
 
