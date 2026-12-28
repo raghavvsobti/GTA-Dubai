@@ -1,7 +1,7 @@
 import { RULES } from '../core/rules';
 import { Monitor, type Finding } from '../core/rules';
 import { Navigator, type Phrase } from '../core/guidance';
-import type { RoadGraph, Route, RouteOptions, Snap } from '../core/graph';
+import { some, type RoadGraph, type Route, type RouteOptions, type Snap } from '../core/graph';
 import { Solid, SOLID_N } from '../core/solids';
 import { stepBack } from '../core/aside';
 import { People } from './people';
@@ -42,7 +42,7 @@ export class Drive {
   last: Controls = { steer: 0, throttle: 0, brake: 0, handbrake: false };
 
   constructor(readonly o: DriveOptions) {
-    this.car = new Vehicle(SPECS[o.car] ?? SPECS.sahra, o.world); this.traffic = new Traffic(o.world, o.seed ?? 7); this.wrecks = new Wrecks(o.world, this.traffic); this.car.gives = (x, y, k, v) => this.wrecks.knock(x, y, k, v, Math.atan2(y - this.car.y, x - this.car.x)); this.traffic.density = o.density; if (o.maxTraffic) this.traffic.max = o.maxTraffic;
+    this.car = new Vehicle(SPECS[o.car] ?? SPECS.sahra, o.world); this.car.creep = o.mode === 'school' || o.mode === 'assessment' || o.mode === 'parking'; this.traffic = new Traffic(o.world, o.seed ?? 7); this.wrecks = new Wrecks(o.world, this.traffic); this.car.gives = (x, y, k, v) => this.wrecks.knock(x, y, k, v, Math.atan2(y - this.car.y, x - this.car.x)); this.traffic.density = o.density; if (o.maxTraffic) this.traffic.max = o.maxTraffic;
     this.traffic.mistakes = o.mode === 'hazard' ? 3 : o.mode === 'school' ? .15 : .5; this.monitor = new Monitor(o.world, o.graph, this.traffic); this.monitor.schools = o.schools ?? [];
     this.route = o.route; if (o.route) this.nav = new Navigator(o.graph, o.route); this.bay = o.bay ?? null; this.via = o.via ? [...o.via] : [];
     o.world.parked.release(); if (o.bay) o.world.parked.keepClear(o.bay.x, o.bay.y, 15);
@@ -149,7 +149,7 @@ export class Drive {
     this.selfCancel();
     if (p) { this.roads.set(p.edge.name, (this.roads.get(p.edge.name) ?? 0) + v * dt); this.salik(p.edge.id); }
 
-    const guided = this.nav, on = guided ? !guided.now.offRoute : null, before = c.contacts.length;
+    this.seeking(); const guided = this.nav, on = guided ? !guided.now.offRoute : null, before = c.contacts.length;
     for (const f of this.monitor.update({ dt, car: c, pos: p, ind: this.ind, belt: this.belt, lights: this.lights !== 'off', night: env.night, mirror: this.mirror, throttle: raw.throttle, brake: raw.brake, onRoute: on, practice: !!this.o.practice || !!this.bay, road: p ? this.o.graph.roadName(p.edge.id) : '' })) this.events.push({ t: 'finding', f }); this.heard = c.contacts.length;
     if (before && !c.contacts.length) for (const e of this.events) if (e.t === 'impact') this.stuck = 0;
     this.hazards(raw, v);
@@ -185,14 +185,22 @@ export class Drive {
   }
 
   /** Another goal for the running drive. The car stays where it is. null = no goal. */
-  guide(route: Route | null, dest: { x: number; y: number } | null, via: { x: number; y: number }[] = []) { this.o.dest = dest; this.route = route; this.nav = route ? new Navigator(this.o.graph, route) : null; this.via = [...via] as typeof this.via; this.near.clear(); this.nearAt = -1; this.arrived = false; }
-  replan() { this.reroute(); this.reroutes = 0; this.events.length = 0; }
-  private reroute() {
+  guide(route: Route | null, dest: { x: number; y: number } | null, via: { x: number; y: number }[] = []) { this.drop(); this.o.dest = dest; this.route = route; this.nav = route ? new Navigator(this.o.graph, route) : null; this.via = [...via] as typeof this.via; this.near.clear(); this.nearAt = -1; this.arrived = false; }
+  /** Stops that are still ahead. */ get stops(): readonly { x: number; y: number }[] { return this.via; }
+  replan() { this.reroute(true); this.reroutes = 0; this.events.length = 0; }
+  /** A way that is being looked for, a few slices in every step: to a far goal it takes hundreds of milliseconds. */ private seek: Generator<void, Route | null, void> | null = null;
+  private drop() { this.seek?.return(null); this.seek = null; }
+  private seeking(all = false) { if (this.seek) some(this.seek, r => { this.seek = null; this.found(r); }, all ? Infinity : undefined, all ? Infinity : undefined); }
+  private found(r: Route | null) {
+    if (!r) { this.events.push({ t: 'noroute' }); return; }
+    this.route = r; this.nav = new Navigator(this.o.graph, r); this.near.clear(); this.reroutes++; this.events.push({ t: 'reroute', route: r });
+  }
+  private reroute(all = false) {
+    this.drop();
     const o = this.o, c = this.car; if (!o.dest) return; // The road under the wheels is known. A search by distance picks the exit beside you after you missed it, and the road above a tunnel.
     const p = this.pos, f = p ? o.graph.flags[p.edge.id] : 0, ok = p && f & EF.MAIN && !(f & (EF.PRIVATE | EF.CLOSED)) && Math.cos(c.heading - o.world.at(p.edge, p.dir, p.s, 0).h) > .3;
     const s: Snap | null = ok ? { edge: p.edge.id, dir: p.dir, s: p.s, x: c.x, y: c.y, d: 0 } : o.graph.snap(c.x, c.y, { heading: c.heading, radius: 400 }), to = o.graph.snap(o.dest.x, o.dest.y, { maxCls: 8 }); if (!s || !to) { this.events.push({ t: 'noroute' }); return; }
-    const stops = this.via.map(q => o.graph.snap(q.x, q.y)).filter((q): q is Snap => !!q), r = stops.length ? o.graph.routeVia([s, ...stops, to], o.routeOpt) : o.graph.route(s, to, o.routeOpt); if (!r) { this.events.push({ t: 'noroute' }); return; }
-    this.route = r; this.nav = new Navigator(o.graph, r); this.near.clear(); this.reroutes++; this.events.push({ t: 'reroute', route: r });
+    const stops = this.via.map(q => o.graph.snap(q.x, q.y)).filter((q): q is Snap => !!q), it = stops.length ? o.graph.searchVia([s, ...stops, to], o.routeOpt) : o.graph.search(s, to, o.routeOpt); this.seek = it; this.seeking(all);
   }
 
   /** The door the car has to stop at next, and the call that it did. */ get door() { return this.o.collect ? this.via[0] : undefined; } collected() { this.via.shift(); }

@@ -27,6 +27,8 @@ function union<T>(w: T[] = [], l: T[] = [], key: (t: T) => string, both: (w: T, 
   for (const t of new Map(l.map(t => [key(t), t] as const)).values()) { const q = m.get(key(t)); m.set(key(t), q === undefined ? t : both(q, t)); }
   return [...m.values()];
 }
+/** A kept pin is its spot: the newer side says the name. */
+const spotKey = (p: PlacePoint) => `${Math.round(p.x)}|${Math.round(p.y)}`;
 const placeKey = (p: PlacePoint) => `${p.name}|${Math.round(p.x)}|${Math.round(p.y)}`;
 
 /** Cars have no id. The n-th car of a model on one side is the n-th on the other, up to the number both sides started with. An id of an older version counts as the car that took its place. */
@@ -87,7 +89,7 @@ export function mergeProfiles(base: Profile | null, a: Profile, b: Profile, pay:
     money: base ? Math.max(0, a.money + b.money - base.money - twice - home.paid) : w.money,
     cars: cars(base && (base.cars ?? []), w.cars, l.cars), activeCar: w.activeCar,
     properties: union(w.properties, l.properties, String), home: home.home,
-    commutes: union(w.commutes, l.commutes, c => c.id, commute), saved: union(w.saved, l.saved, placeKey), recent: union(w.recent, l.recent, placeKey).slice(0, RECENT),
+    commutes: union(w.commutes, l.commutes, c => c.id, commute), saved: union(w.saved, l.saved, spotKey), recent: union(w.recent, l.recent, placeKey).slice(0, RECENT),
     history: union(w.history, l.history, h => h.id).sort((x, y) => time(y.date) - time(x.date) || (x.id < y.id ? 1 : x.id > y.id ? -1 : 0)).slice(0, HISTORY),
     achievements: records(a.achievements, b.achievements, earlier), missionsDone: records(a.missionsDone, b.missionsDone, max),
     districts: records(a.districts, b.districts, max), roads: records(a.roads, b.roads, max),

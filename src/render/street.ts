@@ -1,3 +1,4 @@
+import { sent } from './send';
 import * as THREE from 'three';
 import { QUAY_RAIL, squareShapes } from './squares';
 import { RAIL } from '../core/shore';
@@ -6,6 +7,7 @@ import { Item, isAwning, onRoof } from '../core/parked';
 import type { Tip } from '../core/wrecks';
 import { crushRev, laid } from '../core/crush';
 import { gltfLoader, loadModelFile } from './models/load';
+import { Herd } from './herd';
 import type { Scene3 } from './scene';
 import { env } from './materials';
 import { bayMaterial, nameMaterial, near, pictureMaterial, plantDepth, plantMaps, plantMaterial, shopLight, thingMaterial } from './streetMat';
@@ -25,14 +27,11 @@ const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0
 
 /** One draw call for many shapes. Every object picks its shape and level of detail, and those out of view are skipped. */
 export class Batch {
-  readonly mesh: THREE.BatchedMesh; private n = 0; private was = 0;
-  constructor(geos: THREE.BufferGeometry[], mat: THREE.Material, readonly cap: number) {
-    let v = 0, i = 0; for (const g of geos) { v += g.attributes.position.count; i += g.index!.count; }
-    const b = this.mesh = new THREE.BatchedMesh(cap, v, i, mat); for (const g of geos) b.addGeometry(g); for (let k = 0; k < cap; k++) { b.addInstance(0); b.setVisibleAt(k, false); } b.setColorAt(0, C.set(1, 1, 1, 0)); b.sortObjects = false; b.frustumCulled = false; b.castShadow = b.receiveShadow = true; b.visible = false;
-  }
+  readonly mesh: Herd; private n = 0; private was = 0;
+  constructor(geos: THREE.BufferGeometry[], mat: THREE.Material, readonly cap: number) { this.mesh = new Herd(geos, mat, cap); this.mesh.castShadow = true; this.mesh.visible = false; }
   begin() { this.n = 0; }
-  add(shape: number, m: THREE.Matrix4, c: THREE.Vector4) { const k = this.n; if (k >= this.cap) return; this.n++; const b = this.mesh; b.setMatrixAt(k, m); b.setGeometryIdAt(k, shape); b.setColorAt(k, c); if (k >= this.was) b.setVisibleAt(k, true); }
-  end() { for (let k = this.n; k < this.was; k++) this.mesh.setVisibleAt(k, false); this.was = this.n; this.mesh.visible = this.n > 0; }
+  add(shape: number, m: THREE.Matrix4, c: THREE.Vector4) { if (this.n < this.cap) this.mesh.put(this.n++, shape, m, c); }
+  end() { this.mesh.empty(this.n, this.was); this.was = this.n; this.mesh.visible = this.n > 0; }
   get count() { return this.n; }
 }
 
@@ -99,9 +98,9 @@ export class Street {
       // its plant goes with a planter, its name boards with a post
       if (q.type === Item.PLANTER) { q.leaf = A.count; leaf(q.seed < .5 ? Item.SHRUB : Item.BOUGAINVILLEA, 1, this.sprout(q), q.seed); }
       if (q.type === Item.NAME_SIGN) { q.board = signs.length /* distance 0: they stay first when sorted */; signs.push([0, q.t.x, q.t.y, q.t.z, q.t.h, q.seed]); } }
-    A.end(); B.end(); this.glow.count = glows; this.glow.instanceMatrix.needsUpdate = this.glow.geometry.attributes.aSeed.needsUpdate = true;
+    A.end(); B.end(); this.glow.count = glows; sent(this.glow.instanceMatrix, glows); sent(this.glow.geometry.attributes.aSeed as THREE.BufferAttribute, glows);
     let n = 0; const size = this.bays.geometry.attributes.aSize as THREE.InstancedBufferAttribute, cap = this.bays.instanceMatrix.count; w.each('bays', x, y, 190 * k, (t, d, o) => { if (n >= cap) return; this.bays.setMatrixAt(n, this.mat(t.ox + d[o], t.oy + d[o + 1], d[o + 2], d[o + 3], d[o + 4], d[o + 5], d[o + 7], 1, d[o + 6])); size.setXYZ(n++, d[o + 6], d[o + 7], ((d[o] * 3.1 + d[o + 1]) % 1 + 1) % 1); });
-    this.bays.count = n; this.bays.visible = n > 0; this.bays.instanceMatrix.needsUpdate = size.needsUpdate = true; this.write(signs);
+    this.bays.count = n; this.bays.visible = n > 0; sent(this.bays.instanceMatrix, n); sent(size, n); this.write(signs);
   }
   /** Writes the nearest street names into the picture that the boards share. A row is distance, x, y, z, heading, name. */
   private write(l: number[][]) {

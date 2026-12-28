@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { ATLAS_W, type Boards, type Name } from './boardPlan';
 import { patched } from './materials';
 import type { Tier } from './scene';
+import { A_PICTURE, Strips } from './send';
 
 /** Boards with the real names of shops and houses. One call for each tile. The names are written on a canvas of the browser with the fonts of the game, so Arabic is joined as it should be.
  *  A tile gets its atlas when the camera comes near and gives it back when it is far: beyond that a letter is smaller than a pixel. */
@@ -54,7 +55,7 @@ export function write(c: Ctx, n: Name, h: number) {
   else line(c, n.en || n.ar, m, h * .53, h * .92, w, 'center');
 }
 
-interface Held { b: Boards; x: number; y: number; mesh: THREE.Mesh; mat: THREE.Material; names: { value: THREE.Texture }; has: { value: number }; tex: THREE.DataTexture | null; at: number; data: Uint8Array | null }
+interface Held { b: Boards; x: number; y: number; mesh: THREE.Mesh; mat: THREE.Material; names: { value: THREE.Texture }; has: { value: number }; tex: THREE.DataTexture | null; at: number; data: Uint8Array | null; /** on its way to the graphics card */ way: Strips | null }
 export class BoardStore {
   private held = new Map<string, Held>(); private font = false; private cv: Ctx | null = null; private none = blank(); readonly stats = { boards: 0, names: 0, bytes: 0, write: 0, send: 0 };
   constructor(private r: THREE.WebGLRenderer, private tier: Tier) {
@@ -68,19 +69,21 @@ export class BoardStore {
   /** One board of no size that always stands in the scene, so the shader is linked with the first picture and not while driving. */
   seed() { const b: Boards = { n: 1, at: new Float32Array([0, -500, 0, 0]), dim: new Float32Array(3), cell: new Uint16Array(4), half: new Float32Array(2), field: new Uint8Array(4), ink: new Uint8Array(4), names: [], H: 1, px: 1, box: [-1, -1, -1, 1, 1, 1] }, o = this.mesh(b, boardMaterial({ value: this.none }, { value: 0 })); o.frustumCulled = false; return o; }
   /** x, y: corner of the tile */
-  add(key: string, b: Boards, x: number, y: number) { const names = { value: this.none as THREE.Texture }, has = { value: 0 }, mat = boardMaterial(names, has), mesh = this.mesh(b, mat); this.held.set(key, { b, x, y, mesh, mat, names, has, tex: null, at: 0, data: null }); return mesh; }
+  add(key: string, b: Boards, x: number, y: number) { const names = { value: this.none as THREE.Texture }, has = { value: 0 }, mat = boardMaterial(names, has), mesh = this.mesh(b, mat); this.held.set(key, { b, x, y, mesh, mat, names, has, tex: null, at: 0, data: null, way: null }); return mesh; }
   drop(key: string) { const h = this.held.get(key); if (!h) return; this.free(h); h.mesh.geometry.dispose(); h.mat.dispose(); this.held.delete(key); }
   /** Where a picture takes more than 50 ms anyway, the names take a share of it, so they do not come minutes late. */ private last = 0;
   private pen() { return this.cv ??= Object.assign(document.createElement('canvas'), { width: 1204, height: 64 }).getContext('2d', { willReadFrequently: true })!; }
-  private free(h: Held) { h.tex?.dispose(); if (h.tex) this.stats.bytes -= h.b.H * ATLAS_W * 4 / 3; h.tex = null; h.data = null; h.at = 0; h.has.value = 0; h.names.value = this.none; }
+  private free(h: Held) { h.tex?.dispose(); h.way?.t.dispose(); h.way = null; if (h.tex) this.stats.bytes -= h.b.H * ATLAS_W * 4 / 3; h.tex = null; h.data = null; h.at = 0; h.has.value = 0; h.names.value = this.none; }
   /** No tile near this place waits for its names. */
   idle(x: number, y: number, r = NEAR) { for (const h of this.held.values()) if (!h.tex && h.b.names.length && Math.hypot(Math.max(h.x - x, 0, x - h.x - 1000), Math.max(h.y - y, 0, y - h.y - 1000)) < Math.min(r, NEAR)) return false; return true; }
+  private picture(d: Uint8Array, H: number) { const t = new THREE.DataTexture(d as Uint8Array<ArrayBuffer>, ATLAS_W, H, THREE.RedFormat); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = Math.min(8, this.tier.aniso); t.unpackAlignment = 1; t.needsUpdate = true; return t; }
   /** Once a picture, with the place of the camera. Writes a few names of the nearest tile that still has none. */
   update(x: number, y: number) {
     let next: Held | null = null, far = NEAR; for (const h of this.held.values()) { const d = Math.hypot(Math.max(h.x - x, 0, x - h.x - 1000), Math.max(h.y - y, 0, y - h.y - 1000)); if (d > GONE) { if (h.data || h.tex) this.free(h); } else if (!h.tex && h.b.names.length && d < far) { far = d; next = h; } }
     const t0 = performance.now(), slice = Math.max(SLICE, Math.min(60, (t0 - this.last - 50) * .3)); this.last = t0; if (!next || !this.font) return; const h = next, { b } = h, c = this.pen();
     h.data ??= new Uint8Array(ATLAS_W * b.H); let n = 0; while (h.at < b.names.length && (n < 1 || performance.now() - t0 < slice)) { const q = b.names[h.at++]; write(c, q, b.px); const d = c.getImageData(0, 0, q.w, b.px).data; for (let j = 0; j < b.px; j++) for (let i = 0, o = (q.y + j) * ATLAS_W + q.x, k = j * q.w * 4; i < q.w; i++, k += 4) h.data[o + i] = d[k]; n++; } this.stats.names += n; this.stats.write = Math.max(this.stats.write, performance.now() - t0);
     if (h.at < b.names.length) return;
-    const t1 = performance.now(), t = new THREE.DataTexture(h.data as Uint8Array<ArrayBuffer>, ATLAS_W, b.H, THREE.RedFormat); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = Math.min(8, this.tier.aniso); t.unpackAlignment = 1; t.needsUpdate = true; this.r.initTexture(t); t.image.data = null as never; h.data = null; h.tex = t; h.names.value = t; h.has.value = 1; this.stats.bytes += b.H * ATLAS_W * 4 / 3; this.stats.send = Math.max(this.stats.send, performance.now() - t1);
+    const t1 = performance.now(); h.way ??= new Strips(this.picture(h.data, b.H), this.r); h.way.send(A_PICTURE / 4); this.stats.send = Math.max(this.stats.send, performance.now() - t1); if (!h.way.done) return;
+    const t = h.way.t; t.image.data = null as never; h.data = null; h.way = null; h.tex = t; h.names.value = t; h.has.value = 1; this.stats.bytes += b.H * ATLAS_W * 4 / 3;
   }
 }

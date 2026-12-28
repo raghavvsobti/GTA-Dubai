@@ -21,8 +21,9 @@ const QUAD = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), M = new THREE.
  * A patch lies in the plane of its car, so it follows the slope. A kerb beside it is higher and hides it. It fades between 55 and 80 m from the eye.
  */
 export class Under {
-  readonly mesh: THREE.InstancedMesh; private size: THREE.InstancedBufferAttribute;
+  readonly mesh: THREE.InstancedMesh; private size: THREE.InstancedBufferAttribute; /** squads of 16 slots with something new */ private fresh: Uint8Array;
   constructor(readonly cap: number) {
+    this.fresh = new Uint8Array(Math.ceil(cap / 16)).fill(1);
     const g = QUAD.clone(); this.size = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute('aSize', this.size);
     const m = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2,
@@ -33,11 +34,15 @@ void main(){float k=vS.x>0.?underBody(p,vS.xy)*underTyre(abs(p),vS.zw):underFeet
     const o = this.mesh = new THREE.InstancedMesh(g, m, cap); o.frustumCulled = false; o.renderOrder = 1; o.name = 'under'; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < cap; i++) o.setMatrixAt(i, NONE);
   }
   /** A car: the matrix of its body (the origin on the road under its middle), length and width in metres. */
-  car(i: number, m: THREE.Matrix4, len: number, wid: number) { if (i >= this.cap) return; this.mesh.setMatrixAt(i, m); this.size.setXYZW(i, len / 2, wid / 2, len * .31, wid / 2 - .12); }
+  car(i: number, m: THREE.Matrix4, len: number, wid: number) { if (i >= this.cap) return; this.fresh[i >> 4] = 1; this.mesh.setMatrixAt(i, m); this.size.setXYZW(i, len / 2, wid / 2, len * .31, wid / 2 - .12); }
   /** A person: where the feet are, in the space of the scene, and the radius. */
-  feet(i: number, at: THREE.Vector3, r = .32) { if (i >= this.cap) return; this.mesh.setMatrixAt(i, M.compose(P.copy(at), Q.identity(), ONE)); this.size.setXYZW(i, 0, r, 0, 0); }
+  feet(i: number, at: THREE.Vector3, r = .32) { if (i >= this.cap) return; this.fresh[i >> 4] = 1; this.mesh.setMatrixAt(i, M.compose(P.copy(at), Q.identity(), ONE)); this.size.setXYZW(i, 0, r, 0, 0); }
   /** Empties the slots from a up to b. */
-  clear(a: number, b: number) { for (let i = a; i < Math.min(b, this.cap); i++) this.mesh.setMatrixAt(i, NONE); }
-  sent() { this.mesh.instanceMatrix.needsUpdate = true; this.size.needsUpdate = true; }
+  clear(a: number, b: number) { for (let i = a; i < Math.min(b, this.cap); i++) { this.fresh[i >> 4] = 1; this.mesh.setMatrixAt(i, NONE); } }
+  /** Sends the slots that were written since the last picture. Called more than once in a picture it adds up. */
+  sent() {
+    const f = this.fresh, m = this.mesh.instanceMatrix, s = this.size; let any = false; if (m.updateRanges.length > 40) { /* nobody drew it for a while */ m.clearUpdateRanges(); s.clearUpdateRanges(); f.fill(1); } for (let a = 0; a < f.length; a++) if (f[a]) { let b = a; while (b < f.length && f[b]) f[b++] = 0; const n = Math.min(b * 16, this.cap) - a * 16; m.addUpdateRange(a * 256, n * 16); s.addUpdateRange(a * 64, n * 4); any = true; a = b; }
+    if (any) m.needsUpdate = s.needsUpdate = true;
+  }
   dispose() { this.mesh.geometry.dispose(); (this.mesh.material as THREE.Material).dispose(); }
 }

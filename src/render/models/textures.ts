@@ -6,7 +6,9 @@ function canvas(k: number): [HTMLCanvasElement, G] | null {
   if (typeof document === 'undefined') return null; const c = document.createElement('canvas'); c.width = 512 * k; c.height = 256 * k; const g = c.getContext('2d'); if (!g || typeof g.createRadialGradient !== 'function') return null; g.scale(k, k); return [c, g];
 }
 const F = '"Readex Pro", "Segoe UI", Roboto, Arial, sans-serif', TAU = Math.PI * 2;
-export interface ScreenDraw { /** driver display */ texture: THREE.CanvasTexture; /** centre screen */ centre: THREE.CanvasTexture; /** what the material shows in the middle: the painted picture, or the live one after show() */ middle: { value: THREE.Texture }; show(live: THREE.Texture | null): void; set(kmh: number, power: number, gear: string, max?: number, tell?: Tell): void }
+export interface ScreenDraw { /** driver display */ texture: THREE.CanvasTexture; /** centre screen */ centre: THREE.CanvasTexture; /** what the material shows in the middle: the painted picture, or the live one after show() */ middle: { value: THREE.Texture }; show(live: THREE.Texture | null): void; set(kmh: number, power: number, gear: string, max?: number, tell?: Tell, /** at least so many ms between two pictures, see PACE */ wait?: number): void }
+/** The driver display is 2048 by 1024 pixels, and each new picture goes to the graphics card with all its small copies. So: ten a second for the driver, one a second for a camera outside, where the display is a few pixels large. */
+export const PACE = { seat: 100, outside: 1000 };
 /** What the driver display says beside speed and gear. Without it the car is parked and the lamps are off. */
 export interface Tell { clock: string; belt: boolean; handbrake: boolean; left: boolean; right: boolean; lights: 'off' | 'low' | 'high'; braking: boolean; /** full scale of the rev counter and where its red part starts, in rpm */ full: number; red: number }
 const text = (g: G, t: string, x: number, y: number, size: number, col: string, weight = 500, align: CanvasTextAlign = 'center') => { g.font = `${weight} ${size}px ${F}`; g.textAlign = align; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(t, x, y); };
@@ -48,8 +50,8 @@ function centreScreen(g: G) {
 /** Driver display and centre screen. `set` draws the driver display again when something on it has changed. */
 export function screenTexture(max = 240): ScreenDraw | null {
   const small = typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0 && Math.min(screen.width, screen.height) < 900, k = small ? 2 : 4, q = canvas(k), m = canvas(k); if (!q || !m) return null; const [c, g] = q, tex = (e: HTMLCanvasElement) => { const t = new THREE.CanvasTexture(e); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }, texture = tex(c), centre = tex(m[0]); centreScreen(m[1]);
-  let last = '', when = 0; const set = (kmh: number, power: number, gear: string, mx = max, tell?: Tell) => {
-    const key = [Math.round(kmh), Math.round(power * 60), gear, ...Object.values(tell ?? {})].join(), now = performance.now(); if (key === last || (now - when < 60 && last)) return; last = key; when = now;
+  let last = '', when = 0; const set = (kmh: number, power: number, gear: string, mx = max, tell?: Tell, wait = PACE.seat) => {
+    const key = [Math.round(kmh), Math.round(power * 60), gear, ...Object.values(tell ?? {})].join(), now = performance.now(); if (key === last || (now - when < wait && last)) return; last = key; when = now;
     const bg = g.createLinearGradient(0, 0, 0, 256); bg.addColorStop(0, '#0a0f14'); bg.addColorStop(1, '#05080a'); g.fillStyle = bg; g.fillRect(0, 0, 512, 256);
     dial(g, 108, 128, 88, kmh / mx, mx / 40, 4, i => String(i * 40), '#e8b465'); const full = tell?.full ?? 8000; dial(g, 404, 128, 88, power, 8, 5, i => String(i * full / 8000), '#7fc7c0', (tell?.red ?? 6400) / full);
     text(g, String(Math.round(kmh)), 108, 122, 36, '#ffffff', 600); text(g, 'km/h', 108, 148, 10, '#93a1ab'); text(g, gear, 404, 122, 34, '#ffffff', 600); text(g, '× 1000', 404, 148, 8.5, '#93a1ab');

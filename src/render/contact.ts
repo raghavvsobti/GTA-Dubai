@@ -1,3 +1,4 @@
+import { sent } from './send';
 import * as THREE from 'three';
 import { Item } from '../core/parked';
 import type { Scene3 } from './scene';
@@ -16,6 +17,6 @@ export class Contact {
   update() {
     const u = this.u; if (!u) return; const s = this.s, c = s.camera.position, x = c.x + s.ox, y = s.oy - c.z; if (!this.dirty && Math.hypot(x - this.px, y - this.py) < STEP) return; this.dirty = false; this.px = x; this.py = y; let n = 0;
     s.world.parked.each('items', x, y, this.r, (t, d, o) => { const f = FOOT[d[o + 5]]; if (!f || n >= u.cap) return; const X = t.ox + d[o], Y = t.oy + d[o + 1]; if (Math.hypot(X - x, Y - y) > this.r) return; s.p(X, Y, d[o + 2], P); u.feet(n++, P, f * Math.min(1.4, d[o + 4])); });
-    u.mesh.count = n; u.mesh.visible = n > 0; u.mesh.instanceMatrix.needsUpdate = u.mesh.geometry.attributes.aSize.needsUpdate = true;
+    u.mesh.count = n; u.mesh.visible = n > 0; sent(u.mesh.instanceMatrix, n); sent(u.mesh.geometry.attributes.aSize as THREE.BufferAttribute, n);
   }
 }

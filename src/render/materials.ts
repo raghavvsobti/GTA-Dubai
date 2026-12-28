@@ -27,12 +27,14 @@ struct TX{vec3 c;vec4 n;};
 /** One PBR set. Colour comes back divided by its mean. High quality blends two shifted copies picked by slow noise, which hides the tile. snap keeps a bonded pattern in register. */
 const SAMPLE = /* glsl */`
 void at(vec2 p){gDx=dFdx(p);gDy=dFdy(p);}
+// a share w of the second copy. Four pixels in ten show one copy alone: they read one
+vec4 two(sampler2D B,vec2 a,vec2 b,vec2 dx,vec2 dy,float w){if(w<=0.)return textureGrad(B,a,dx,dy);vec4 o=textureGrad(B,b,dx,dy);return w>=1.?o:mix(textureGrad(B,a,dx,dy),o,w);}
 TX tx(sampler2D A,sampler2D B,vec2 p,float size,vec3 mean,float snap){
  vec2 uv=p/size,dx=gDx/size,dy=gDy/size;TX o;
 #if QUALITY>1
  float l=wn(p,.16)*7.,i=floor(l),f=l-i;vec2 a=fract(sin(i*vec2(3.1,7.7)+1.)*43.7),b=fract(sin((i+1.)*vec2(3.1,7.7)+1.)*43.7);if(snap>0.){a=floor(a*snap)/snap;b=floor(b*snap)/snap;}
  vec3 ca=textureGrad(A,uv+a,dx,dy).rgb/mean,cb=textureGrad(A,uv+b,dx,dy).rgb/mean;float w=smoothstep(.2,.8,f-.12*dot(ca-cb,vec3(1.)));
- o.c=mix(ca,cb,w);o.n=mix(textureGrad(B,uv+a,dx,dy),textureGrad(B,uv+b,dx,dy),w);
+ o.c=mix(ca,cb,w);o.n=two(B,uv+a,uv+b,dx,dy,w);
 #else
  o.c=textureGrad(A,uv,dx,dy).rgb/mean;o.n=textureGrad(B,uv,dx,dy);
 #endif
@@ -41,7 +43,7 @@ TX mx(TX a,TX b,float t){a.c=mix(a.c,b.c,t);a.n=mix(a.n,b.n,t);return a;}
 TX tn(sampler2D B,vec2 p,float size){
  vec2 uv=p/size,dx=gDx/size,dy=gDy/size;TX o;o.c=vec3(1.);
 #if QUALITY>1
- float l=wn(p,.16)*7.,i=floor(l);vec2 a=fract(sin(i*vec2(3.1,7.7)+1.)*43.7),b=fract(sin((i+1.)*vec2(3.1,7.7)+1.)*43.7);o.n=mix(textureGrad(B,uv+a,dx,dy),textureGrad(B,uv+b,dx,dy),smoothstep(.2,.8,l-i));
+ float l=wn(p,.16)*7.,i=floor(l);vec2 a=fract(sin(i*vec2(3.1,7.7)+1.)*43.7),b=fract(sin((i+1.)*vec2(3.1,7.7)+1.)*43.7);o.n=two(B,uv+a,uv+b,dx,dy,smoothstep(.2,.8,l-i));
 #else
  o.n=textureGrad(B,uv,dx,dy);
 #endif
@@ -334,7 +336,7 @@ vec4 ribbon(float x,float y){float n=floor(x/64.);x-=n*64.+14.;if(mod(n,2.)>.5)x
  float open_=(1.-gr)*(1.-grey),fw=sqrt(length(gDx)*length(gDy)),gf=max(length(gDx),length(gDy)),Hs=0.,Hr=0.,wild=0.; /* heights of sand and rock. gf: the long side of the pixel on the ground, relief ends before it covers a crest */ vec2 Tl=vec2(0.);float warm=smoothstep(.36,.47,(S.r-S.b)/max(S.r,.01)); vec3 N=vWN,dX=dFdx(vW),dY=dFdy(vW);
  if(uHajar>.5&&N.y>.9999){ N=normalize(cross(dX,dY)); N*=N.y<0.?-1.:1.; } /* pieces beside roads and water carry no slope of their own */
  float slope=length(N.xz)/max(N.y,.05),rock=uHajar*smoothstep(.10,.27,slope+.07*(wn(p,.05)-.5))*(1.-gr*.8),grav=uHajar*(1.-warm)*(1.-gr)*(1.-rock),rip=open_*(1.-rock)*(1.-grav)*smoothstep(.12,.62,vOpen+.24*(wn(p,.06)-.5)); rip=max(rip,lot*.3);
- TX a; if(rip>.99)a=${T('sand', 'p')}; else { a=${T('concrete', 'p')}; a.c=mix(vec3(1.),a.c,1.5)*(.90+.20*wn(p,1.3)); if(rip>.01){ TX b=${T('sand', 'p')}; a=mx(a,b,rip); } }
+ TX a,slab; bool had=rip<=.99; if(!had)a=${T('sand', 'p')}; else { slab=${T('concrete', 'p')}; a=slab; a.c=mix(vec3(1.),a.c,1.5)*(.90+.20*wn(p,1.3)); if(rip>.01){ TX b=${T('sand', 'p')}; a=mx(a,b,rip); } }
  vec3 c=S*a.c; TX t=a;
  wild=(1.-gr)*(1.-rock)*(1.-grav)*smoothstep(.0,1.,vOpen)*step(vOpen,1.5)*mix(.3,1.,warm)*max(uHajar,smoothstep(15.,60.,vW.y));
  if(wild>.004){ vec2 d=dune(p,fw); Hs=d.x; c*=1.+d.y*wild; }
@@ -351,7 +353,7 @@ vec4 ribbon(float x,float y){float n=floor(x/64.);x-=n*64.+14.;if(mod(n,2.)>.5)x
 #endif
  vec2 q; vec4 R=hajar(vW,S,slope,fw,gf,q); Tl+=q*rock; vec3 k=R.rgb*mix(vec3(1.),b.c,.8); c=mix(c,k,rock); t=mx(t,b,rock); t.n.z=mix(t.n.z,.94,rock); Hr=R.a; }
  if(gr>.01){ TX b=${T('grass', 'p')}; float k=clamp(gr+(b.n.w-.62)*2.*gr*(1.-gr)-(1.-sward(p,0.))*.45*gr,0.,1.); c=mix(c,b.c*mix(vec3(.074,.094,.039),S,.20)*(.82+.36*wn(p,.05))*turf(p),k); t=mx(t,b,k); }
- float gk=0.; if(grey>.01){ TX b=${T('concrete', 'p')}; float yd=step(.52,h21(floor(vW.xz/140.)+3.)); vec2 sz=vec2(2.5),pg=p/sz;
+ float gk=0.; if(grey>.01){ TX b; if(had)b=slab; else b=${T('concrete', 'p')}; float yd=step(.52,h21(floor(vW.xz/140.)+3.)); vec2 sz=vec2(2.5),pg=p/sz;
 #if QUALITY>1
  if(yd>.5){ sz=vec2(.2,.1); pg=vec2(p.x*.8-p.y*.6,p.x*.6+p.y*.8)/sz; } /* interlock paving in running bond, else cast slabs */
 #else

@@ -85,7 +85,7 @@ export function Step<T extends string>({ items, value, onPick, label }: { items:
 
 /** Pick one of a few values. */
 export function Seg<T extends string | number>({ items, value, onPick, label }: { items: { id: T; label: string }[]; value: T; onPick: (v: T) => void; label: string }) {
-  return <div class="seg" role="radiogroup" aria-label={label}>{items.map(i => <button key={i.id} role="radio" aria-checked={i.id === value} onClick={() => onPick(i.id)}>{i.label}</button>)}</div>;
+  return <div class="seg" role="radiogroup" aria-label={label}>{items.map(i => <button type="button" key={i.id} role="radio" aria-checked={i.id === value} onClick={() => onPick(i.id)}>{i.label}</button>)}</div>;
 }
 
 export function Field({ label, hint, children, stack }: { label: string; hint?: ComponentChildren; children: ComponentChildren; stack?: boolean }) {
