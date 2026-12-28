@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { plantDepth, plantMaterial } from '../../streetMat';
 import { landmarkMaterial, type SightGroup } from '../landmarks';
 import { gltfLoader } from '../load';
+import { BASE, BED, POLE, SAND } from '../../../core/loungers';
 import { wakeOf, waterU } from '../../water';
 import PLACED from './coast.json';
 
@@ -79,10 +80,9 @@ async function plants(root: THREE.Object3D, rows: number[][]) {
 
 /** Umbrellas with two loungers and a side table. x points to the sea. */
 const SHADES: Record<string, number[]> = { kite_beach: [0x2f8fc4, 0xf3c23a, 0xf4f1e8, 0x2aa39a], public_beach: [0x2f6fb4, 0xf4f1e8], the_beach: [0x2aa39a, 0xf4f1e8, 0x2f8fc4], j1_beach: [0xf3ead6, 0xd9a878, 0xf4f1e8, 0x9fae86, 0xc97f5c, 0xe8dcc0] };
-/** The drawn ground lies this far under the level of a model, see GROUND_DROP: what stands on the sand goes down by it. */ const SAND = .1;
 export function seats(root: THREE.Object3D, id: string, rows: number[][], mat = landmarkMaterial('coast', group)) {
-  const WOOD = 0xa67c52, CLOTH = 0xf2eee4, parts: THREE.BufferGeometry[] = [dress(new THREE.CylinderGeometry(.03, .035, 2.45, 6, 1, true).translate(0, 1.22, 0), WOOD), dress(new THREE.CylinderGeometry(.24, .28, .08, 8).translate(0, .06, 0), 0xb9b2a4), box(0, .36, 0, .42, .04, .42, WOOD)];
-  for (const z of [-.85, .85]) parts.push(box(.42, .3, z, 1.35, .05, .62, WOOD), box(-.5, .52, z, .68, .05, .62, WOOD, -.75), box(.42, .37, z, 1.33, .09, .58, CLOTH), box(-.47, .59, z, .66, .09, .58, CLOTH, -.75), box(1.0, .14, z, .06, .28, .56, WOOD), box(-.2, .14, z, .06, .28, .56, WOOD));
+  const WOOD = 0xa67c52, CLOTH = 0xf2eee4, tube = ([a, b, h, y, n]: readonly number[], open: boolean, c: number) => dress(new THREE.CylinderGeometry(a, b, h, n, 1, open).translate(0, y, 0), c);
+  const parts = [tube(POLE, true, WOOD), tube(BASE, false, 0xb9b2a4), ...BED.map(p => box(...p.at, ...p.size, p.cloth ? CLOTH : WOOD, p.tilt))];
   const top = [mergeGeometries([dress(new THREE.CylinderGeometry(.05, 1.45, .55, 8, 1, true).translate(0, 2.45, 0), 0xffffff, .8, 17), dress(new THREE.CylinderGeometry(1.45, 1.45, .14, 8, 1, true).translate(0, 2.11, 0), 0xffffff, .8, 17), dress(new THREE.CylinderGeometry(.05, 1.44, .53, 8, 1, true).scale(1, 1, -1).translate(0, 2.43, 0), 0xbdb8ad, .9)])!][0];
   const a = many(mergeGeometries(parts)!, rows.length, mat), b = many(top, rows.length, mat), pal = SHADES[id] ?? SHADES.public_beach;
   rows.forEach(([x, y, h, k], i) => { M.compose(P.set(x, -SAND, -y), Q.setFromAxisAngle(UP, h), ONE); a.setMatrixAt(i, M); b.setMatrixAt(i, M); b.setColorAt(i, C.set(pal[k % pal.length])); }); root.add(a, b);
