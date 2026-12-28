@@ -13,6 +13,8 @@
 
 - A car with a damaged engine drives off with the wheel fully turned. Before, a small car hummed and stayed.
 - No car appears close behind another one where a ramp runs onto a road.
+- When two cars stand nose to nose in a jam, the cars behind them back up first and make room.
+- A bus at a busy roundabout gets a longer gap after a minute.
 
 **On foot**
 
