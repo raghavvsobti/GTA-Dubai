@@ -20,6 +20,10 @@ export type { PropId, PropLods } from './props';
 export const glow = { value: 0 };
 let mat: THREE.MeshStandardMaterial | null = null, lib: Promise<Record<PropId, PropLods>> | null = null;
 
+/** Lenses of a signal: rows of small lamps up close, an even disc from far away with the same light in sum. */
+const LENS = /* glsl */`
+if ( vLit.z > 1.5 ) { vec2 q = vWear.zy / .024; q.x += .5 * mod( floor( q.y ), 2. ); float w = fwidth( q.y ), d = 1. - smoothstep( .26, .42, length( fract( q ) - .5 ) ); gLed = mix( .28 + 2.1 * d, 1., smoothstep( .25, .7, w ) ); diffuseColor.rgb *= mix( .55, 1.5, gLed * .5 ); }`;
+
 /** One material for every prop, so a street needs one shader program. Two sided, because leaves and beams are single sheets. */
 export function propMaterial(): THREE.Material {
   if (mat) return mat;
@@ -29,20 +33,21 @@ export function propMaterial(): THREE.Material {
     s.vertexShader = 'attribute vec3 aORM; attribute float aGlow; attribute float aState; varying vec3 vORM; varying vec3 vLit;\n' + WEAR_VERTEX + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       vORM = aORM; vLit = vec3( 0.0 );
       if ( aGlow > 0.5 && aGlow < 1.5 ) vLit.x = 1.0;
-      else if ( aGlow > 1.5 && abs( aGlow - aState - 1.0 ) < 0.25 ) vLit = vec3( 0.0, 1.0, aGlow );` + WEAR_BEGIN);
-    s.fragmentShader = 'uniform float uGlow; varying vec3 vORM; varying vec3 vLit;\n' + WEAR_HEAD + s.fragmentShader
-      .replace('#include <color_fragment>', '#include <color_fragment>' + WEAR_COLOUR)
+      else if ( aGlow > 1.5 && abs( aGlow - aState - 1.0 ) < 0.25 ) vLit = vec3( 0.0, 1.0, aGlow );
+      else if ( aGlow > 1.5 ) vLit.z = aGlow;` + WEAR_BEGIN);
+    s.fragmentShader = 'uniform float uGlow; varying vec3 vORM; varying vec3 vLit; float gLed = 1.0;\n' + WEAR_HEAD + s.fragmentShader
+      .replace('#include <color_fragment>', '#include <color_fragment>' + WEAR_COLOUR + LENS)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix( vORM.y, .85, gWear );').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vORM.z * ( 1. - gWear );')
       .replace('#include <emissivemap_fragment>', `
       totalEmissiveRadiance += vec3( 1.0, 0.80, 0.52 ) * ( vLit.x * uGlow * mix( 0.5, 6.0, smoothstep( 0.2, 0.9, diffuseColor.g ) ) );
-      if ( vLit.y > 0.5 ) totalEmissiveRadiance += 1.6 * ( vLit.z < 2.5 ? vec3( 1.0, 0.012, 0.008 ) : vLit.z < 3.5 ? vec3( 1.0, 0.30, 0.0 ) : vec3( 0.0, 0.85, 0.26 ) );`)
+      if ( vLit.y > 0.5 ) totalEmissiveRadiance += 1.6 * gLed * ( vLit.z < 2.5 ? vec3( 1.0, 0.012, 0.008 ) : vLit.z < 3.5 ? vec3( 1.0, 0.30, 0.0 ) : vec3( 0.0, 0.85, 0.26 ) );`)
       // the colour already carries the diffuse part of the occlusion
       .replace('#include <aomap_fragment>', `
       #if defined( USE_ENVMAP ) && defined( STANDARD )
         reflectedLight.indirectSpecular *= computeSpecularOcclusion( saturate( dot( geometryNormal, geometryViewDir ) ), vORM.x, material.roughness );
       #endif`);
   };
-  m.customProgramCacheKey = () => 'ddProps2'; return m;
+  m.customProgramCacheKey = () => 'ddProps3'; return m;
 }
 
 /** Every prop, near and far. A prop that is missing from the file comes from the small fallback in props.ts. */

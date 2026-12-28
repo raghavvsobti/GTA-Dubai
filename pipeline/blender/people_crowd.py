@@ -3,7 +3,7 @@ people_pack.mjs makes the three levels of detail and the picture file. The list 
 import json, os
 import bpy  # brings mathutils, which people_avatar.sky needs
 import numpy as np
-from people_anim import pose
+from people_anim import pose, quat
 import people_mocap as pm, people_pictures as pic
 from people_avatar import Avatar, sky
 from people_clips import eye, loose, WALK
@@ -82,8 +82,28 @@ def person(tmp, root, H, B, cast, regions, head_zones, bust, joined, short):
     o1 = o0
     for (pv, pt, pn), k in ((phone(a.body), 'handR'), (bag(a.body), 'handL')): n = len(pv); w = np.zeros((n, len(BONES))); w[:, BONES.index(k)] = 1; V.append(pv); T.append(pt + o1); N.append(pn); U.append(np.tile([.97, .9], (n, 1))); W.append(w); X.append(np.tile([5, .5], (n, 1))); S.append(np.ones((n, 3))); o1 += n
     V, T, N, U, W, X, S = map(np.vstack, (V, T, N, U, W, X, S)); ao = sky(V, T, N, (V[:o0], T[(T < o0).all(1)]), 24); ao[o0:] = 1; P = np.zeros(len(V)); P[o0:] = 1; P[o0 + 24:] = .5
-    T = T[~((X[T, 0] == SKIN).all(1) & (ao[T].max(1) < .16))]  # the inside of the mouth
+    c = V[T].mean(1); T = T[~((X[T, 0] == SKIN).all(1) & (ao[T].max(1) < .16) & (np.abs(c[:, 0]) < 4) & (c[:, 2] > 0) & (np.abs(c[:, 1] - SEAT[a.body][1] + 9) < 6))]  # the inside of the mouth
     return a.body, V, T, N, U, W, X, S, ao, P
+
+
+def bake(body, q, h, K):
+    """K + 1 rows of whole matrices, three pixels per bone."""
+    J = bones(body); N = list(J)
+    t = np.linspace(0, len(q) - 1, K + 1); k = np.minimum(t.astype(int), len(q) - 2); f = (t - k)[:, None]; Q = pm.slerp(q[k], q[k + 1], f[..., None]); hp = h[k] * (1 - f) + h[k + 1] * f; r = np.zeros((K + 1, len(N), 3, 4)); x, y, z, w = np.moveaxis(Q, -1, 0); L_ = np.stack([1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w), 2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w), 2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)], -1).reshape(K + 1, len(N), 3, 3); D = np.zeros_like(L_); P = np.zeros((K + 1, len(N), 3))
+    for i, n in enumerate(N):
+        p = J[n][0]
+        if p is None: D[:, i] = L_[:, i]; P[:, i] = J[n][1] + hp
+        else: a = N.index(p); D[:, i] = D[:, a] @ L_[:, i]; P[:, i] = P[:, a] + np.einsum('tij,j->ti', D[:, a], J[n][1] - J[p][1])
+    for i, n in enumerate(N): r[:, i, :, :3] = D[:, i]; r[:, i, :, 3] = (P[:, i] - np.einsum('tij,j->ti', D[:, i], J[n][1])) / 100
+    return r[:, [N.index(n) for n in BONES]]
+
+
+def stride(root, body):
+    """A double step on the spot: turns, shift of the hips and how far it goes."""
+    J = bones(body); ts, D, h = pm.clip(root, 'm_walk_neutral' if body == 'c' else WALK[body], body, 30)
+    lo = pm.local(D, body); q = np.array([[quat(r) for r in f] for f in lo]); m = h - J['hips'][1]; way = m[-1, 2] - m[0, 2]; m[:, 2] -= m[0, 2] + way * ts / ts[-1]; m[:, 2] -= m[:, 2].mean(); q[-1] = np.where((q[0] * q[-2]).sum(-1, keepdims=True) < 0, -q[0], q[0]); m[-1] = m[0]
+    for t in range(1, len(q)): f = (q[t] * q[t - 1]).sum(1) < 0; q[t, f] *= -1
+    return q, m, float(way / 100)
 
 
 def write(tmp, root, cast, fn, say):
@@ -95,21 +115,12 @@ def write(tmp, root, cast, fn, say):
     # rows of whole matrices: three pixels per bone, half floats are fine enough
     rows, clips = [], {}
     for body in 'ab':
-        J = bones(body); N = list(J)
-        def bake(q, h, K, loop):
-            t = np.linspace(0, len(q) - 1, K + 1); t = t if loop else t; k = np.minimum(t.astype(int), len(q) - 2); f = (t - k)[:, None]; Q = pm.slerp(q[k], q[k + 1], f[..., None]); hp = h[k] * (1 - f) + h[k + 1] * f; r = np.zeros((K + 1, len(N), 3, 4)); x, y, z, w = np.moveaxis(Q, -1, 0); L_ = np.stack([1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w), 2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w), 2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)], -1).reshape(K + 1, len(N), 3, 3); D = np.zeros_like(L_); P = np.zeros((K + 1, len(N), 3))
-            for i, n in enumerate(N):
-                p = J[n][0]
-                if p is None: D[:, i] = L_[:, i]; P[:, i] = J[n][1] + hp
-                else: a = N.index(p); D[:, i] = D[:, a] @ L_[:, i]; P[:, i] = P[:, a] + np.einsum('tij,j->ti', D[:, a], J[n][1] - J[p][1])
-            for i, n in enumerate(N): r[:, i, :, :3] = D[:, i]; r[:, i, :, 3] = (P[:, i] - np.einsum('tij,j->ti', D[:, i], J[n][1])) / 100
-            return r[:, [N.index(n) for n in BONES]]
-        ts, D, h = pm.clip(root, WALK[body], body, 30); lo = pm.local(D, body); from people_anim import quat; q = np.array([[quat(r) for r in f] for f in lo]); m = h - J['hips'][1]; way = m[-1, 2] - m[0, 2]; m[:, 2] -= m[0, 2] + way * ts / ts[-1]; m[:, 2] -= m[:, 2].mean(); q[-1] = np.where((q[0] * q[-2]).sum(-1, keepdims=True) < 0, -q[0], q[0]); m[-1] = m[0]
-        for t in range(1, len(q)): f = (q[t] * q[t - 1]).sum(1) < 0; q[t, f] *= -1
-        C = {'walk': (loose(q, body, 3 if body == 'a' else 0, 10), m, STEPS, float(way / 100))}
+        J = bones(body)
+        q, m, way = stride(root, body)
+        C = {'walk': (loose(q, body, 3 if body == 'a' else 0, 10), m, STEPS, way)}
         for c, (fa, fb, K) in STILL.items(): f, t0, t1 = fa if body == 'a' else fb; ts, q, m = pm.way(root, f, body, t0, t1, 10, .8); C[c] = (loose(q, body, *((5, 13) if body == 'a' else (0, 12))) if c in ('stand', 'look') else q), m, K, float(ts[-1])
         for c in ('drive', 'ride'):
             f = pose(c, body, 0, 1); r = np.zeros((2, len(BONES), 3, 4)); [(lambda D, P: (r.__setitem__((slice(None), i, slice(None), slice(0, 3)), D), r.__setitem__((slice(None), i, slice(None), 3), (P - D @ J[n][1]) / 100)))(*f.world(n)) for i, n in enumerate(BONES)]; clips[f'{c}_{body}'] = [sum(len(x) for x in rows), 1, 1]; rows.append(r)
-        for c, (q, m, K, size) in C.items(): clips[f'{c}_{body}'] = [sum(len(r) for r in rows), K, round(size, 3)]; rows.append(bake(q, m, K, True))
+        for c, (q, m, K, size) in C.items(): clips[f'{c}_{body}'] = [sum(len(r) for r in rows), K, round(size, 3)]; rows.append(bake(body, q, m, K))
     X = np.concatenate(rows); X = np.stack([X[:, :, 2], X[:, :, 1], -X[:, :, 0]], 2).astype(np.float16)  # along +x, like everything else in traffic
     X.tofile(f'{tmp}/crowd/steps.bin'); json.dump(dict(bones=BONES, rows=len(X), clips=clips, walkers=[[short(h), short(b), 'a' if 'Female' not in h else 'b'] for h, b in L]), open(f'{tmp}/crowd/crowd.json', 'w')); g.write(f'{tmp}/crowd_raw.glb'); say('steps', X.shape, X.nbytes // 1024, 'KB', clips)

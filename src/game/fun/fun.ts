@@ -182,7 +182,7 @@ export class Fun implements FunApi {
     const d = Math.hypot(t.x - c.x, t.y - c.y), a = c.h - Math.atan2(t.y - c.y, t.x - c.x), base = { dist: d < 100 ? Math.round(d / 5) * 5 : Math.round(d / 10) * 10, turn: Math.round(Math.atan2(Math.sin(a), Math.cos(a)) * 180 / Math.PI / 15) * 15 };
     if (s) return { ...base, kind: 'stamp', title: nameIn(s, L), text: fw('go_stamp', L), cup: null, stars: null, jolts: 0 };
     const k = j!.spot.k, go = j!.phase === 'go', to = go ? null : j!.spot.to[j!.leg];
-    return { ...base, kind: k, title: this.title(j!.spot), text: go ? fw(`go_${k}`, L) : fw(`c_${k as 'fare'}`, L, { n: three([to![2], to![3], to![4]], L) }), cup: k === 'cup' && !go ? Math.round(j!.ride.cup) : null, stars: k === 'fare' && !go ? j!.ride.stars() : null, jolts: go ? 0 : j!.ride.jolts };
+    return { ...base, kind: k, title: this.title(j!.spot), text: go ? j!.spot.shop ? fw('go_cafe', L, { n: three(j!.spot.at, L) }) : fw(`go_${k}`, L) : fw(`c_${k as 'fare'}`, L, { n: three([to![2], to![3], to![4]], L) }), cup: k === 'cup' && !go ? Math.round(j!.ride.cup) : null, stars: k === 'fare' && !go ? j!.ride.stars() : null, jolts: go ? 0 : j!.ride.jolts };
   }
   private publish(dt: number) {
     if ((this.uiT -= dt) > 0) return; this.uiT = .2;

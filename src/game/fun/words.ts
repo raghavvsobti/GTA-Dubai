@@ -28,6 +28,7 @@ const W = {
   go_fare: ['Stop beside the passenger.', 'توقف بجانب الراكب.', 'सवारी के पास रुकें।'],
   go_parcel: ['Stop at the parcels.', 'توقف عند الطرود.', 'पार्सल के पास रुकें।'],
   go_cup: ['Stop at the coffee cup.', 'توقف عند كوب القهوة.', 'कॉफ़ी के कप के पास रुकें।'],
+  go_cafe: ['Get the coffee at {n}.', 'خذ القهوة من {n}.', '{n} से कॉफ़ी लें।'],
   go_park: ['Stop with the whole car inside the marked bay.', 'توقف والسيارة كلها داخل خطوط الموقف.', 'पूरी कार निशान वाली जगह के अंदर रोकें।'],
   go_stamp: ['Stop near it, look at it, take the photo.', 'توقف قربه، انظر إليه، والتقط الصورة.', 'पास रुकें, उसकी ओर देखें, फ़ोटो लें।'],
   c_fare: ['Take your passenger to {n}. Drive smoothly.', 'أوصل الراكب إلى {n}. قد بسلاسة.', 'सवारी को {n} तक ले जाएँ। आराम से चलाएँ।'],

@@ -21,10 +21,15 @@ Open http://localhost:5173. Pick "Explore Dubai".
 
 | Key | Action |
 |---|---|
-| Arrows or WASD | Steer, accelerate, brake |
-| Q, E | Indicators |
+| WASD or arrows | Drive, walk |
+| Enter or F | Get out of the car, get in |
+| Mouse | Click once, then move it to look around |
+| Shift | Run |
+| Space | Handbrake |
+| V, C | Next view, look back |
+| E, H, Q | Horn, headlights, next radio station |
+| Z, X, J | Indicators, hazard lights |
 | N | Seat belt |
-| C | Next camera |
 | M, Esc | Map, pause |
 
 You change every key in the settings. A gamepad, a wheel and touch work too.

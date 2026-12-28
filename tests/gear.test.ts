@@ -5,7 +5,7 @@ import type { RoadGraph } from '../src/core/graph';
 import { SPECS, Vehicle, type Controls } from '../src/core/vehicle';
 import type { World } from '../src/core/world';
 import { Drive } from '../src/game/drive';
-import { defaultSettings, fillKeys, KEYS, save } from '../src/game/save';
+import { defaultSettings, fillKeys, KEYS, KEYS_V, newLayout, save } from '../src/game/save';
 import { YARD_AT, YardRun } from '../src/game/yard';
 import { centreScreen } from '../src/render/rearcam';
 import { loadGraph, loadWorld, square } from './util';
@@ -71,7 +71,8 @@ describe('the lines of the rear camera', () => {
 });
 
 describe('keys and old settings', () => {
-  test('the selector has keys of its own', () => { const l = Object.values(KEYS).flat(); expect(new Set(l).size).toBe(l.length); for (const k of ['gearP', 'gearR', 'gearN', 'gearD'] as const) expect(KEYS[k].length).toBe(1); expect(KEYS.gearUp).toEqual(['KeyR']); expect(KEYS.gearDown).toEqual(['KeyF']); });
+  test('the selector has keys of its own', () => { const l = Object.values(KEYS).flat(); expect(new Set(l).size).toBe(l.length); for (const k of ['gearP', 'gearR', 'gearN', 'gearD'] as const) expect(KEYS[k].length).toBe(1); expect(KEYS.gearUp).toEqual(['KeyR']); expect(KEYS.gearDown).toEqual(['KeyG']); });
+  test('Enter gets you out and in, and a save from before the new layout follows it', () => { expect(KEYS.door[0]).toBe('Enter'); const was = { ...KEYS, door: ['KeyG'], horn: ['KeyH'], lights: ['KeyL'], camera: ['KeyC'], lookBack: ['KeyB'], indicatorLeft: ['KeyQ'], gearDown: ['KeyF'], radioNext: ['KeyO'] }, now = fillKeys(newLayout(was, undefined)); expect(now.door).toEqual(['Enter', 'KeyF', 'NumpadEnter']); expect(now.horn).toEqual(['KeyE']); expect(now.camera).toEqual(['KeyV']); /* moved by the player: stays */ expect(now.radioNext).toEqual(['KeyO']); const l = Object.values(now).flat(); expect(new Set(l).size).toBe(l.length); /* chosen in the new layout: stays, even if it was the old key */ expect(fillKeys(newLayout({ ...KEYS, camera: ['KeyC'], lookBack: ['KeyV'] }, KEYS_V)).camera).toEqual(['KeyC']); });
   test('settings from before the selector load, and a key of the player keeps its job', () => { const { gearP: _p, gearR: _r, gearN: _n, gearD: _d, ...old } = KEYS, mine = fillKeys({ ...old, horn: ['Digit2'] }); expect(mine.horn).toEqual(['Digit2']); expect(mine.gearR).toEqual([]); expect(mine.gearP).toEqual(['Digit1']); });
   test('a key moved by the player stays moved', () => expect(fillKeys({ ...KEYS, gearR: ['KeyT'] }).gearR).toEqual(['KeyT']));
   test('the new settings have values', () => { const s = defaultSettings(); expect(s).toMatchObject({ holdReverse: true, sensors: 'sound', mirrorDip: false, reverseHint: false }); expect(save.settings()).toMatchObject({ holdReverse: true, sensors: 'sound' }); });

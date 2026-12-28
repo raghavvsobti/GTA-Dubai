@@ -1,4 +1,4 @@
-"""Clay for people.py: distance fields on a grid, brushes, surface nets. Units are cm. Axes: x = the person's left, y = up, z = forward."""
+"""Clay for the animals of the outings: distance fields on a grid, brushes, surface nets. Units are cm. Axes: x = the person's left, y = up, z = forward."""
 import numpy as np
 
 F = np.float32

@@ -32,7 +32,7 @@ def loose(q, body, arm, curl):
 
 def eye(body, n):
     """Ball with the bulge of the cornea, looking along z. The picture of the iris covers it."""
-    r = dict(a=1.75, b=1.47)[body]; ir = .575 / r; th = np.concatenate([[0], np.linspace(.18, 1, 5) * ir, np.linspace(ir * 1.22, 1.5, 6)]); V, uv, N = [], [], []
+    r = dict(a=1.75, b=1.47, c=1.5)[body]; ir = .575 / r; th = np.concatenate([[0], np.linspace(.18, 1, 5) * ir, np.linspace(ir * 1.22, 1.5, 6)]); V, uv, N = [], [], []
     for a in th:
         for b in np.arange(n) / n * 2 * np.pi: d = np.array([np.sin(a) * np.cos(b), np.sin(a) * np.sin(b), np.cos(a)]); V.append(d * r * (1 + .035 * smooth(ir * 1.15, ir * .3, a))); q = min(.5, .5 * a * (.5 / ir) / 1.62); uv.append([.5 + q * np.cos(b), .5 + q * np.sin(b)]); N.append(d)
     i = np.arange(len(th) * n).reshape(-1, n); j = np.roll(i, -1, 1); return np.array(V), np.vstack([np.column_stack([i[:-1].ravel(), i[1:].ravel(), j[1:].ravel()]), np.column_stack([i[:-1].ravel(), j[1:].ravel(), j[:-1].ravel()])[n:]]), np.array(N), np.array(uv)

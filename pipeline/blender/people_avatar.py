@@ -44,7 +44,7 @@ class Mesh:
 
 class Avatar:
     def __init__(s, root, name):
-        s.name = name; d = next(iter(glob.glob(f'{glob.escape(root)}/Assets/Avatars/*/{name}'))); s.body = 'b' if 'Female' in name else 'a'; sc = Scene(f'{d}/Export/{name}_facial.fbx'); m = sc.mesh(); J = {n: w[:3, 3] for n, (_, w) in sc.bones().items()}; s.eye = (J[BIP + 'LEye'] + J[BIP + 'REye']) / 2; k, o = fit(s.body, s.eye); s.scale = k
+        s.name = name; d = next(iter(glob.glob(f'{glob.escape(root)}/Assets/Avatars/*/{name}'))); s.body = 'c' if 'Child' in name else 'b' if 'Female' in name else 'a'; sc = Scene(f'{d}/Export/{name}_facial.fbx'); m = sc.mesh(); J = {n: w[:3, 3] for n, (_, w) in sc.bones().items()}; s.eye = (J[BIP + 'LEye'] + J[BIP + 'REye']) / 2; k, o = fit(s.body, s.eye); s.scale = k
         T = m['t']; key = np.column_stack([T.ravel(), np.round(m['uv'].reshape(-1, 2) * 65536).astype(np.int64), np.round(m['n'].reshape(-1, 3) * 50).astype(np.int64)]); _, i, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); old = T.ravel()[i]; N = m['n'].reshape(-1, 3)[i]; V = m['v'][old] * k + o; w = {n: q[old] for n, q in m['w'].items()}; s.eyes = np.maximum(w[BIP + 'LEye'], w[BIP + 'REye'])
         D = {}
         for n, mix in SHAPES.items(): D[n] = sum(m['shapes']['blendShape1.' + a][old] * f for a, f in mix.items()) * k

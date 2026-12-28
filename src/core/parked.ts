@@ -4,11 +4,11 @@ import type { Edge, Tile } from './types';
 import { boxHit, inside } from './vehicle';
 
 /** Everything that stands still beside the road. The tile worker lays it out (src/render/streetLayout.ts), this file answers questions about it. */
-export const enum Item { DATE_PALM, WASHINGTONIA, GHAF, NEEM, BOUGAINVILLEA, HEDGE, SHRUB, FLOWERS, BIN, BENCH, FEEDER, BOLLARD, METER, CONE, BARRIER, PLANTER, AC, TANK, DISH, NAME_SIGN, AWNING, CHILLER, PACK, SPLIT, PANEL_TANK, DRUMS, LIFT, SKYLIGHT, LAUNDRY, VENTS, WALL_AC, WALL_LAMP, SHOP_BOARD, POTS, AWN_ROLL, AWN_DOME, PIPES, SHOP_LIGHT, SCRUB, DRY_GRASS, COUNT }
+export const enum Item { DATE_PALM, WASHINGTONIA, GHAF, NEEM, BOUGAINVILLEA, HEDGE, SHRUB, FLOWERS, BIN, BENCH, FEEDER, BOLLARD, METER, CONE, BARRIER, PLANTER, AC, TANK, DISH, NAME_SIGN, AWNING, CHILLER, PACK, SPLIT, PANEL_TANK, DRUMS, LIFT, SKYLIGHT, LAUNDRY, VENTS, WALL_AC, WALL_LAMP, SHOP_BOARD, POTS, AWN_ROLL, AWN_DOME, PIPES, SHOP_LIGHT, /** these three stand on squares, see squares.ts */ BED, PARK_LAMP, KIOSK, SCRUB, DRY_GRASS, COUNT }
 /** Stands on a roof. */ export const onRoof = (k: number) => k >= Item.AC && k <= Item.DISH || k >= Item.CHILLER && k <= Item.VENTS;
 /** Hangs on a wall. */ export const onWall = (k: number) => k === Item.AWNING || k === Item.WALL_AC || k === Item.WALL_LAMP || k >= Item.AWN_ROLL && k <= Item.SHOP_LIGHT; /** Cloth over a shop. */ export const isAwning = (k: number) => k === Item.AWNING || k === Item.AWN_ROLL || k === Item.AWN_DOME;
 /** Radius in metres that a car can hit, 0 when it only brushes leaves or when the thing is on a roof. */
-export const SOLID: readonly number[] = [.32, .26, .2, .22, 0, 0, 0, 0, .28, .4, .45, .1, .16, 0, .4, .5, 0, 0, 0, .06, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, .25, .25, 0, 0, 0, 0, 0, 0];
+export const SOLID: readonly number[] = [.32, .26, .2, .22, 0, 0, 0, 0, .28, .4, .45, .1, .16, 0, .4, .5, 0, 0, 0, .06, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, .25, .25, 0, 0, 0, 0, .95, .1, 1.35, 0, 0];
 /** What parks beside a road, in the order of the mixes in streetLayout.ts. */
 export const CAR_KINDS: readonly Kind[] = ['sedan', 'suv', 'hatch', 'pickup', 'van', 'taxi'];
 /** A model of that kind that is no longer than max metres. The same seed gives the same model. */
@@ -18,7 +18,8 @@ export const CAR = 7, BAY = 8, ITEM = 7;
 /** Rows are sorted by a 50 m grid of 20 by 20 cells. at[c] to at[c + 1] are the rows of cell c. */
 export interface Rows { n: number; d: Float32Array; at: Uint32Array; /** 1 = taken away: another tile has a road or a house there, or the player needs the space */ off: Uint8Array }
 export interface Street { cars: Rows; bays: Rows; items: Rows; /** what the plants follow: measured from satellite, or guessed from land use */ green: 'measured' | 'land use';
-  /** where grass grows, one value per metre, row 0 at the south edge: 0 none, 1 lawn at ground level, 2 on a raised median, 3 bare soil with a few weeds */ lawn: Uint8Array }
+  /** where grass grows, one value per metre, row 0 at the south edge: 0 none, 1 lawn at ground level, 2 on a raised median, 3 bare soil with a few weeds */ lawn: Uint8Array;
+  /** hand rail on the quays: x, y, z, heading, length per panel, x and y from the tile corner, see core/shore.ts */ rail?: Float32Array }
 export const LAWN = 1000;
 export interface ParkedCar { x: number; y: number; z: number; h: number; pitch: number; kind: Kind; /** index into MODELS */ model: number; colour: number; len: number; wid: number }
 
@@ -78,7 +79,7 @@ export class Parked {
 
   /** Takes everything away inside a circle, for a practice bay or a start position. It stays away until release. */
   keepClear(x: number, y: number, r: number) { if (this.clear.some(q => q.r >= r && Math.hypot(q.x - x, q.y - y) < 1)) return; this.clear.push({ x, y, r }); for (const t of this.w.tiles.values()) this.wipe(t, x, y, r); this.rev++; }
-  private wipe(t: Tile, x: number, y: number, r: number) { const s = t.street; if (!s || x < t.ox - r - 4 || y < t.oy - r - 4 || x > t.ox + 1004 + r || y > t.oy + 1004 + r) return; for (const [q, n, p] of [[s.cars, CAR, 2.4], [s.bays, BAY, 2.4], [s.items, ITEM, .4]] as const) for (let i = 0; i < q.n; i++) if (!(q.off[i] & 1) && Math.hypot(t.ox + q.d[i * n] - x, t.oy + q.d[i * n + 1] - y) < r + p) q.off[i] |= 2; }
+  private wipe(t: Tile, x: number, y: number, r: number) { const s = t.street; if (!s || x < t.ox - r - 4 || y < t.oy - r - 4 || x > t.ox + 1004 + r || y > t.oy + 1004 + r) return; for (const [q, n, p] of [[s.cars, CAR, 2.4], [s.bays, BAY, 2.4], [s.items, ITEM, .4]] as const) for (let i = 0; i < q.n; i++) if (!(q.off[i] & 1) && !(q === s.items && /* stands in nobody's way */ (onRoof(q.d[i * n + 5]) || onWall(q.d[i * n + 5]))) && Math.hypot(t.ox + q.d[i * n] - x, t.oy + q.d[i * n + 1] - y) < r + p) q.off[i] |= 2; }
   /** Gives back what keepClear took. */
   /** A new drive: what the last one knocked over stands again. */ unknock() { if (!this.out4) return; this.out4 = false; this.tipped.length = 0; for (const t of this.w.tiles.values()) if (t.street) for (const q of [t.street.cars, t.street.items]) for (let i = 0; i < q.n; i++) q.off[i] &= 3; this.rev++; }
   release() { if (!this.clear.length && !this.out4) return; this.clear = []; this.out4 = false; this.tipped.length = 0; for (const t of this.w.tiles.values()) if (t.street) for (const q of [t.street.cars, t.street.bays, t.street.items]) for (let i = 0; i < q.n; i++) q.off[i] &= 1; this.rev++; }

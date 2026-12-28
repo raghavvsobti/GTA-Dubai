@@ -12,14 +12,14 @@ export type PanelName = 'bumperFront' | 'bumperRear' | 'bonnet' | 'boot' | 'door
 export interface Panel { name: PanelName; index: Uint32Array; lo: THREE.Vector3; hi: THREE.Vector3 }
 interface Island { n: number; lo: number[]; hi: number[]; id: number }
 
-/** Islands of a mesh. Points of two triangles count as one when they lie within half a millimetre. */
+/** Islands of a mesh. Points within half a millimetre count as one, and triangles belong together when they share an edge: two panels that touch in a single point stay two. */
 function islands(g: THREE.BufferGeometry) {
   const P = g.attributes.position, I = g.index!, N = P.count, at = new Map<string, number>(), v = new Int32Array(N), X: number[] = [];
   for (let i = 0; i < N; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), k = `${Math.round(x * 2000)},${Math.round(y * 2000)},${Math.round(z * 2000)}`; let j = at.get(k); if (j === undefined) { j = X.length / 3; at.set(k, j); X.push(x, y, z); } v[i] = j; }
-  const u = Int32Array.from({ length: X.length / 3 }, (_, i) => i), top = (a: number) => { while (u[a] !== a) a = u[a] = u[u[a]]; return a; };
-  for (let t = 0; t < I.count; t += 3) { const a = top(v[I.getX(t)]); u[top(v[I.getX(t + 1)])] = a; u[top(v[I.getX(t + 2)])] = top(a); }
+  const T = I.count / 3, M = X.length / 3, u = Int32Array.from({ length: T }, (_, i) => i), edge = new Map<number, number>(), top = (a: number) => { while (u[a] !== a) a = u[a] = u[u[a]]; return a; };
+  for (let t = 0; t < T; t++) for (let k = 0; k < 3; k++) { const a = v[I.getX(t * 3 + k)], b = v[I.getX(t * 3 + (k + 1) % 3)]; if (a === b) continue; const e = a < b ? a * M + b : b * M + a, o = edge.get(e); if (o === undefined) edge.set(e, t); else u[top(t)] = top(o); }
   const all = new Map<number, Island>(), of = new Int32Array(I.count / 3);
-  for (let t = 0; t < I.count; t += 3) { const id = top(v[I.getX(t)]); let o = all.get(id); if (!o) all.set(id, o = { n: 0, lo: [9, 9, 9], hi: [-9, -9, -9], id }); o.n++; of[t / 3] = id; for (let k = 0; k < 3; k++) { const q = v[I.getX(t + k)] * 3; for (let c = 0; c < 3; c++) { o.lo[c] = Math.min(o.lo[c], X[q + c]); o.hi[c] = Math.max(o.hi[c], X[q + c]); } } }
+  for (let t = 0; t < I.count; t += 3) { const id = top(t / 3); let o = all.get(id); if (!o) all.set(id, o = { n: 0, lo: [9, 9, 9], hi: [-9, -9, -9], id }); o.n++; of[t / 3] = id; for (let k = 0; k < 3; k++) { const q = v[I.getX(t + k)] * 3; for (let c = 0; c < 3; c++) { o.lo[c] = Math.min(o.lo[c], X[q + c]); o.hi[c] = Math.max(o.hi[c], X[q + c]); } } }
   return { list: [...all.values()], of };
 }
 
@@ -27,7 +27,7 @@ function islands(g: THREE.BufferGeometry) {
 export function findPanels(g: THREE.BufferGeometry, length: number): Panel[] {
   const { list, of } = islands(g), out: Panel[] = [], used = new Set<number>(), big = list.filter(o => o.n > 60), wide = big.filter(o => o.lo[2] < -.3 && o.hi[2] > .3), h = Math.max(...list.map(o => o.hi[1]));
   const give = (name: PanelName, l: (Island | undefined)[]) => { const s = new Set(l.filter(o => o && !used.has(o.id)).map(o => o!.id)); if (!s.size) return; s.forEach(i => used.add(i)); const ix: number[] = [], lo = new THREE.Vector3(9, 9, 9), hi = new THREE.Vector3(-9, -9, -9); of.forEach((id, t) => { if (s.has(id)) ix.push(g.index!.getX(t * 3), g.index!.getX(t * 3 + 1), g.index!.getX(t * 3 + 2)); }); for (const o of list) if (s.has(o.id)) { lo.min(new THREE.Vector3(...o.lo as [number, number, number])); hi.max(new THREE.Vector3(...o.hi as [number, number, number])); } out.push({ name, index: new Uint32Array(ix), lo, hi }); };
-  const low = wide.filter(o => o.hi[1] < h * .55 && o.hi[2] - o.lo[2] > 1.4), front = low.filter(o => o.hi[0] > length / 2 - .16).sort((a, b) => a.hi[1] - b.hi[1])[0], rear = low.filter(o => o.lo[0] < -length / 2 + .16).sort((a, b) => a.hi[1] - b.hi[1])[0]; give('bumperFront', [front]); give('bumperRear', [rear]);
+  const low = wide.filter(o => o.hi[1] < h * .55 && o.hi[2] - o.lo[2] > 1.4), front = low.filter(o => o.hi[0] > length / 2 - .16).sort((a, b) => a.hi[1] - b.hi[1])[0], rear = low.filter(o => o.lo[0] < -length / 2 + .2).sort((a, b) => a.hi[1] - b.hi[1])[0]; give('bumperFront', [front]); give('bumperRear', [rear]);
   give('bonnet', [wide.filter(o => o.lo[0] > .2 && !used.has(o.id) && o.hi[0] - o.lo[0] > .5 && o.lo[1] > h * .4).sort((a, b) => b.hi[1] - a.hi[1])[0]]);
   give('boot', big.filter(o => o.hi[0] < -length * .27 && o.lo[1] > (rear ? rear.hi[1] - (rear.hi[1] - rear.lo[1]) * .3 : h * .4) && o.lo[2] < 0 && o.hi[2] > 0 && Math.abs(o.lo[2] + o.hi[2]) < .1 && o.hi[1] < h * .85));
   for (const s of [-1, 1]) {

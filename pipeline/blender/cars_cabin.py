@@ -73,7 +73,7 @@ def cabin(C, k, q=0):
     # dashboard: one section swept over the width, slightly bowed
     bow = lambda z: -.05 * (z / w) ** 2 * 1.; prof = [(W, dt - .03), (W - .05, dt - .002), (dx + .09, dt + .006), (dx + .03, dt + .004), (dx + .008, dt - .004), (dx, dt - .018), (dx + .006, dt - .036), (dx + .03, dt - .05)]; low = [(dx + .03, dt - .05), (dx + .028, dt - .055), (dx + .034, dt - .135), (dx + .03, dt - .14)]; knee = [(dx + .03, dt - .14), (dx + .012, dt - .15), (dx + .008, dt - .17), (dx + .05, dt - .30), (dx + .10, dt - .42), (dx + .20, dt - .46)]
     zz = np.linspace(-w, w, 25 if q == 0 else 9)
-    for p, s in ((prof, L2), (low, k.get('trim', PIANO)), (knee, BLACK)): m = loft([[(x + (bow(z) if x < W - .02 else 0), y - .012 * (z / w) ** 4, z) for x, y in p] for z in zz], closed=False, deg=50); m = m if (m.N[:, 0].sum() < 0) else m.flip(); ad(m, s)
+    for p, s in ((prof, L2), (low, k.get('band', k.get('trim', PIANO))), (knee, BLACK)): m = loft([[(x + (bow(z) if x < W - .02 else 0), y - .012 * (z / w) ** 4, z) for x, y in p] for z in zz], closed=False, deg=50); m = m if (m.N[:, 0].sum() < 0) else m.flip(); ad(m, s)
     if q == 0:
         for o in (.014, .020): stitch(C, [(dx + o + bow(z), dt + .0025 - .012 * (z / w) ** 4 - (.004 if o < .016 else .0015), z) for z in zz], (-.3, .95, 0))
         ad(sweep([(dx + .024 + bow(z), dt - .052, z) for z in zz], [(-.002, -.003), (.002, -.003), (.002, .003), (-.002, .003)], (0, 1, 0)), MET); ad(sweep([(dx + .029 + bow(z), dt - .138, z) for z in zz], [(-.002, -.003), (.002, -.003), (.002, .003), (-.002, .003)], (0, 1, 0)), MET)
@@ -138,7 +138,7 @@ def lining(C, G, us, header, ap, roof, xs, liner, q=0):
     if q > 1: return
     n = 14 if q == 0 else 5; end = G.v[-1]; bar = lambda w, h: rrect(w, h, min(w, h) * .42, 3); add = lambda m: C.sym('cabin', m, liner)
     add(strip(G, [(header, v) for v in np.linspace(0, ap(header), n)], -.040, bar(.085, .040), deg=60)); add(strip(G, [(header, v) for v in np.linspace(ap(header), end, n * 3 // 2)], -.044, bar(.080, .040), deg=60))
-    add(strip(G, [(u, ap(u)) for u in np.linspace(us[0], us[1], 7)], -.040, bar(.080, .036), deg=60))
+    add(strip(G, [(u, ap(u) - .020) for u in np.linspace(us[0], us[1], 7)], -.036, bar(.118, .036), deg=60)) # reaches the black edge of the windscreen
     R = A([G.at(us[1], v)[0] for v in np.linspace(0, end, 160)]); h = len(R) // 2; f = lambda z, L, g: float(np.interp(abs(z), L[:, 2], L[:, 0])) + g; first = R[:int(np.argmax(R[:h, 0] + R[:h, 2])) + 1]; last = R[h + int(np.argmax(R[h:, 2] - R[h:, 0])):][::-1] # front and rear edge of the opening, seen from above
     def spot(k, t):
         x = xs[0] + (xs[1] - xs[0]) * k; y, w = roof(x); z = t * w; a, b = min(xs[0], f(z, first, -.030)), max(xs[1], f(z, last, .030)); return (a + (b - a) * k, y + .022 * (1 - abs(t) ** 4), z)

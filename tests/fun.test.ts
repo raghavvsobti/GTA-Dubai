@@ -48,7 +48,8 @@ describe('the rule that places the spots', () => {
       }
       return out;
     };
-    const src: Source = { graph, main, places: data.places, district, bays, clear: (x, y, h) => !housed(x, y, h) }, spots: Spot[] = [];
+    const shops = JSON.parse(gunzipSync(readFileSync(new URL('../public/world/shops.json.gz', import.meta.url))).toString()) as { groups: string[]; rows: [string, string, number, number, number, number][] }, coffee = shops.groups.indexOf('coffee'), cafes = shops.rows.filter(r => r[4] === coffee && r[5] === 0).map(r => [r[0], r[1], r[2], r[3]] as const);
+    const src: Source = { graph, main, places: data.places, district, bays, cafes, clear: (x, y, h) => !housed(x, y, h) }, spots: Spot[] = [];
     if (process.env.SPOTS === 'write') {
       for (const c of list) spots.push(...spotsFor(src, c, spots, c === DESERT ? AREA.far : AREA.near));
       writeFileSync(new URL('../src/game/fun/spots.json', import.meta.url), `[\n${spots.map(s => JSON.stringify(s)).join(',\n')}\n]\n`);
@@ -60,6 +61,7 @@ describe('the rule that places the spots', () => {
       expect(s.m, s.id).toBeGreaterThanOrEqual(AREA.cup[0]); expect(s.m, s.id).toBeLessThanOrEqual(/* two doors, four minutes at a calm pace */ s.k === 'parcel' ? 1900 : AREA.way[1]);
       for (const t of s.to) expect(kerb(graph, main, t[0], t[1], 5), `${s.id} to ${t[2]}`).not.toBeNull();
     }
+    const real = spots.filter(s => s.shop); expect(real.length / spots.filter(s => s.k === 'cup').length).toBeGreaterThan(.6); for (const s of real) expect(cafes.some(c => c[0] === s.at[0] && Math.hypot(c[2] - s.x, c[3] - s.y) < 34), s.id).toBe(true);
     const stuck = spots.flatMap(s => [...(housed(s.x, s.y, s.h) ? [s.id] : []), ...s.to.filter(t => housed(t[0], t[1], 0)).map(t => `${s.id} to ${t[2]}`)]);
     expect(stuck).toEqual([]);
     const counts = list.map(c => { const r = c === DESERT ? AREA.far : AREA.near + 300, l = spots.filter(s => Math.hypot(s.x - c.x, s.y - c.y) < r); return `${c.name}: ${l.length} (${Object.keys(WANT).map(k => `${k} ${l.filter(s => s.k === k).length}`).join(', ')})`; });

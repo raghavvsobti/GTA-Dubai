@@ -3,15 +3,17 @@ import type { Controls } from '../core/vehicle';
 
 const HELD: Action[] = ['throttle', 'brake', 'left', 'right', 'handbrake', 'horn', 'lookBack', 'mirrorLeft', 'mirrorRight', 'zoomIn', 'zoomOut', 'run'];
 /** Standard gamepad layout. */
-const PAD: [number, Action][] = [[0, 'handbrake'], [1, 'gearDown'], [2, 'horn'], [3, 'camera'], [4, 'indicatorLeft'], [5, 'indicatorRight'], [8, 'map'], [9, 'pause'], [10, 'mirrorLeft'], [11, 'mirrorRight'], [12, 'lights'], [13, 'hazard'], [14, 'seatbelt'], [15, 'wipers']];
+const PAD: [number, Action][] = [[0, 'handbrake'], [1, 'gearDown'], [2, 'radioNext'], [3, 'door'], [4, 'seatbelt'], [5, 'handbrake'], [8, 'camera'], [9, 'pause'], [10, 'horn'], [11, 'lookBack'], [12, 'lights'], [13, 'map'], [14, 'indicatorLeft'], [15, 'indicatorRight']];
+/** Buttons on a steering wheel. */
+const RIM: [number, Action][] = [[0, 'handbrake'], [1, 'gearDown'], [2, 'horn'], [3, 'camera'], [4, 'indicatorLeft'], [5, 'indicatorRight'], [8, 'map'], [9, 'pause'], [10, 'mirrorLeft'], [11, 'mirrorRight'], [12, 'lights'], [13, 'hazard'], [14, 'seatbelt'], [15, 'wipers']];
 const isWheel = (id: string) => /wheel|g25|g27|g29|g920|g923|t150|t248|t300|tmx|fanatec|moza|simagic/i.test(id);
 
 /** Turns keys, touch, gamepads and steering wheels into pedal and wheel positions. */
 export class Input {
-  held = new Set<Action>(); kind: InputKind = 'keyboard'; private touch = { steer: 0, throttle: 0, brake: 0, tilt: 0 }; private steer = 0; private th = 0; private br = 0; private pad: boolean[] = []; private off: (() => void)[] = []; look = { x: 0, y: 0 };
+  held = new Set<Action>(); kind: InputKind = 'keyboard'; private touch = { steer: 0, throttle: 0, brake: 0, tilt: 0 }; private steer = 0; private th = 0; private br = 0; private pad: boolean[] = []; /** the focus came with the Tab key, so Enter and Space belong to the button that has it */ private tabbed = false; private off: (() => void)[] = []; look = { x: 0, y: 0 };
   constructor(private s: () => Settings, private press: (a: Action, down: boolean) => void, private active: () => boolean) {
-    const key = (e: KeyboardEvent, down: boolean) => { if ((e.target as HTMLElement)?.closest?.('input,textarea,select')) return; const k = this.s().keys; for (const a in k) if (k[a as Action].includes(e.code)) { if (!this.active() && a !== 'pause') { if (!down) this.held.delete(a as Action); continue; } if (down && e.repeat) { e.preventDefault(); return; } e.preventDefault(); this.kind = 'keyboard'; this.set(a as Action, down); } };
-    const on = (t: EventTarget, n: string, f: (e: any) => void) => { t.addEventListener(n, f); this.off.push(() => t.removeEventListener(n, f)); }; on(window, 'keydown', e => key(e, true)); on(window, 'keyup', e => key(e, false)); on(window, 'blur', () => this.release());
+    const key = (e: KeyboardEvent, down: boolean) => { if ((e.target as HTMLElement)?.closest?.('input,textarea,select')) return; if (down) { if (e.code === 'Tab') this.tabbed = true; else if (this.tabbed && /^(Enter|NumpadEnter|Space)$/.test(e.code) && (e.target as HTMLElement)?.closest?.('button,a,[role="button"]')) return; else if (!/^(Shift|Enter|Space)/.test(e.code)) this.tabbed = false; } const k = this.s().keys; for (const a in k) if (k[a as Action].includes(e.code)) { if (!this.active() && a !== 'pause') { if (!down) this.held.delete(a as Action); continue; } if (down && e.repeat) { e.preventDefault(); return; } e.preventDefault(); this.kind = 'keyboard'; this.set(a as Action, down); } };
+    const on = (t: EventTarget, n: string, f: (e: any) => void) => { t.addEventListener(n, f); this.off.push(() => t.removeEventListener(n, f)); }; on(window, 'keydown', e => key(e, true)); on(window, 'keyup', e => key(e, false)); on(window, 'blur', () => this.release()); on(window, 'pointerdown', () => { this.tabbed = false; });
   }
   set(a: Action, down: boolean) { if (HELD.includes(a)) { if (this.held.has(a) === down) return; down ? this.held.add(a) : this.held.delete(a); } this.press(a, down); }
   release() { for (const a of [...this.held]) this.set(a, false); this.touch = { steer: 0, throttle: 0, brake: 0, tilt: 0 }; this.steer = this.th = this.br = 0; }
@@ -27,7 +29,7 @@ export class Input {
   }
   private gamepad(s: Settings) {
     const none = { steer: 0, throttle: 0, brake: 0 }; if (s.input === 'keyboard' || s.input === 'touch' || !navigator.getGamepads) return none; const p = [...navigator.getGamepads()].find(q => q?.connected); if (!p) { return none; } const wheel = isWheel(p.id) || s.input === 'wheel';
-    const b = p.buttons.map(q => q.pressed); PAD.forEach(([i, a]) => { if (!!b[i] !== !!this.pad[i]) { if (this.active() || a === 'pause') this.set(a, !!b[i]); } }); this.pad = b; const x = p.axes[0] ?? 0, d = Math.abs(x) < s.steerDeadzone ? 0 : Math.sign(x) * (Math.abs(x) - s.steerDeadzone) / (1 - s.steerDeadzone);
+    const b = p.buttons.map(q => q.pressed); (wheel ? RIM : PAD).forEach(([i, a]) => { if (!!b[i] !== !!this.pad[i]) { if (this.active() || a === 'pause') this.set(a, !!b[i]); } }); this.pad = b; const x = p.axes[0] ?? 0, d = Math.abs(x) < s.steerDeadzone ? 0 : Math.sign(x) * (Math.abs(x) - s.steerDeadzone) / (1 - s.steerDeadzone);
     // Wheels report released pedals as +1 and pressed pedals as -1.
     const ped = (i: number) => p.axes[i] === undefined || p.axes[i] === 0 ? 0 : (1 - p.axes[i]) / 2, th = wheel ? ped(p.axes.length > 5 ? 5 : 2) : p.buttons[7]?.value ?? 0, br = wheel ? ped(p.axes.length > 5 ? 2 : 1) : p.buttons[6]?.value ?? 0; if (d || th > .05 || br > .05 || b.some(Boolean)) this.kind = wheel ? 'wheel' : 'gamepad'; if (!wheel) this.look = { x: p.axes[2] ?? 0, y: p.axes[3] ?? 0 };
     return { steer: wheel ? d * s.steerSensitivity : Math.sign(d) * Math.abs(d) ** 1.6 * s.steerSensitivity, throttle: th, brake: br };

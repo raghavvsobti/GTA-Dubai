@@ -60,10 +60,10 @@ export class BoardPlan {
     for (const { f, a, b } of s) {
       if (f.type === CROWN || this.done.has(f)) continue; this.done.add(f); const u = (a + b) / 2, c = colours(f);
       if (f.type === SHOP) {
-        const g = shopUnits(w.L), wide = b - a; this.board(w, u, z0 + g.from, wide - .05, g.to - g.from, g.out + .02, c, f); if (l) this.blade(l, w, a, b, z0, zt, f, c); if (l && !(l.shops && w.L > 7)) { const t = trimOf(l); this.kit.box(w, u, z0 + 4.14, Math.min(w.L, wide + .1), .15, .34, t, MAT.WALL, STREET); for (const e of [a + .1, b - .1]) this.kit.box(w, e, z0, .2, 3.1, .17, t, MAT.WALL, NEAR); }
+        const g = shopUnits(w.L), wide = b - a; this.board(w, u, z0 + g.from, wide - .05, g.to - g.from, g.out + .02, c, f); if (l) this.blade(l, w, a, b, z0, zt, f, c, s); if (l && !(l.shops && w.L > 7)) { const t = trimOf(l); this.kit.box(w, u, z0 + 4.14, Math.min(w.L, wide + .1), .15, .34, t, MAT.WALL, STREET); for (const e of [a + .1, b - .1]) this.kit.box(w, e, z0, .2, 3.1, .17, t, MAT.WALL, NEAR); }
         if (f.room === 4 && !f.half) this.market(w, a, b, z0, f, !!l); continue;
       }
-      this.house(l, w, f, a, b, z0, zt, main);
+      this.house(l, w, f, a, b, z0, zt, main, s.some(q => q.f.type === SHOP && q.a < b + .2 && q.b > a - .2));
     }
   }
   /** The board of a shop. Where the name alone would look lost on it, the trade stands beside the name or the name comes twice. */
@@ -72,10 +72,11 @@ export class BoardPlan {
     if (t && both < max) { const g: typeof one = [...one, [t, '', tw + .7 * h, .66]]; l = both * 2 < max ? [...g, ...g] : g; } else for (let k = 2; k <= 3 && n * l.length < wide * .4 && unit * k < max; k++) l = [...l, one[0]];
     const sum = l.reduce((s, q) => s + q[2], 0), pad = (wide - sum) / l.length; let at = u - wide / 2; l.forEach(([en, ar, k, tall], i) => { const W = k + pad; this.put(w, at + W / 2, z, W, h, d, l.length < 2 ? 0 : i === 0 ? 4 : i === l.length - 1 ? 5 : 6, c, en, ar, tall); at += W; });
   }
-  /** A small sign at a right angle to the wall, over the board. It is read from the road, along the street. Balconies and awnings keep the place free where they are. */
-  private blade(l: Look, w: Wall, a: number, b: number, z0: number, zt: number, f: Front, c: readonly [Hex, Hex]) {
-    const name = f.en || f.ar, u = frontOf(f) === 2 ? b - .3 : a + .3, z = 4.42, h = .84, out = 1.12; if (f.half || name.length > 24 || zt - z0 < z + h + .3 || u < .2 || u > w.L - .2 || outAt(w, u, z0 + z + h) || outAt(w, u, z0 + z) || !this.kit.clear(w, u, out + .3, .4)) return;
-    const cnt = Math.max(1, Math.floor(w.L / l.bay + .3)), cw = w.L / cnt, i = Math.max(0, Math.min(cnt - 1, Math.floor(u / cw))); if ([i - 1, i, i + 1].some(k => k >= 0 && k < cnt && Math.abs((k + .5) * cw - u) < cw / 2 + .2 && (hasBalcony(l, k, 1, cw) || hasBalcony(l, k, 2, cw)))) return;
+  /** A small sign at a right angle to the wall, over the board. It is read from the road, along the street. Under a balcony it hangs below the board, high enough to walk under it. */
+  private blade(l: Look, w: Wall, a: number, b: number, z0: number, zt: number, f: Front, c: readonly [Hex, Hex], /** the name of the house keeps its place */ all: Stretch[]) {
+    const name = f.en || f.ar, out = 1.12, cnt = Math.max(1, Math.floor(w.L / l.bay + .3)), cw = w.L / cnt; if (f.half || name.length > 24) return;
+    const room = (u: number) => u > .2 && u < w.L - .2 && this.kit.clear(w, u, out + .3, .4), open = (u: number) => { if (zt - z0 < 5.6 || outAt(w, u, z0 + 5.26) || outAt(w, u, z0 + 4.42) || all.some(q => q.f.type !== SHOP && q.f.type !== CROWN && u > q.a - .3 && u < q.b + .3)) return false; const i = Math.floor(u / cw); return ![i - 1, i, i + 1].some(k => k >= 0 && k < cnt && Math.abs((k + .5) * cw - u) < cw / 2 + .2 && (hasBalcony(l, k, 1, cw) || hasBalcony(l, k, 2, cw))); };
+    const at = frontOf(f) === 2 ? [b - .3, a + .3] : [a + .3, b - .3], high = at.find(u => room(u) && open(u)), u = high ?? at.find(room); if (u === undefined) return; const z = high === undefined ? 2.36 : 4.42, h = high === undefined ? .7 : .84;
     const n = [w.dy, -w.dx], m = .06 + out / 2, x0 = w.x0 + w.dx * u + n[0] * m, y0 = w.y0 + w.dy * u + n[1] * m; for (const s of [1, -1]) this.put({ x0, y0, dx: n[0] * s, dy: n[1] * s } as Wall, 0, z0 + z, out, h, .07, 3, c, f.en, f.en.length + f.ar.length > 24 ? '' : f.ar);
   }
   /** A supermarket: papers with offers on the glass, trolleys in a row beside the door. No two shops have the same papers. */
@@ -88,16 +89,16 @@ export class BoardPlan {
     for (let i = 0; i < row; i++) { const x = x0 + i * .19, o = .34, B = (dx: number, y: number, l: number, hh: number, d: number, oo: number, c: Hex = steel, m: number = MAT.METAL) => this.kit.box(w, x + dx, z0 + y, l, hh, d, c, m, NEAR, o + oo); B(-.36, 1, .04, .04, .54, 0, tint, MAT.WALL); for (const d of [.01, .50]) { B(.02, .56, .70, .34, .012, d, mesh); B(.02, .90, .76, .025, .03, d); B(.02, .55, .66, .02, .02, d); B(.05, .16, .66, .03, .03, d); for (const e of [-.26, .34]) B(e, .02, .1, .11, .035, d, [.04, .04, .04], MAT.DARK); } B(-.34, .18, .03, .84, .03, .01); B(-.34, .18, .03, .84, .03, .50); if (i === 0) B(-.33, .56, .015, .34, .5, .01, tint, MAT.WALL); if (i === row - 1) { B(.36, .56, .015, .34, .5, .01, mesh); B(.37, .72, .012, .05, .5, .01); } }
   }
   /** The name of a house over its entrance. */
-  private house(l: Look | null, w: Wall, f: Front, a: number, b: number, z0: number, zt: number, main: boolean) {
+  private house(l: Look | null, w: Wall, f: Front, a: number, b: number, z0: number, zt: number, main: boolean, /** real shops under it */ over: boolean) {
     let u = (a + b) / 2, wide = Math.min(b - a, Math.max(3, Math.min(9, (Math.max(f.en.length, f.ar.length) * .4 + 1)))), h = .62, z = 4.46, d = .42; const out = (p: number, q: number, y: number) => Math.max(0, ...(w.juts ?? []).filter(j => j.b > p && j.a < q && y + h > j.z - z0 - .3).map(j => j.d));
-    if (l) {
+    if (l && over) d = .42; else if (l) {
       const cnt = Math.max(1, Math.floor(w.L / l.bay + .3)), cw = w.L / cnt; if (l.curtain) { if (l.H > 26) { z = 5.35; d = .5; } else { z = 3.1; d = .68; } }
       else if (l.shops) d = l.tower ? .46 : .42; else if (l.villa) { z = Math.max(2.5, Math.min(2.75, l.st.base - .7)); d = .3; }
       else if (main && !l.tower && w.L > 9 && this.kit.free(w, 2) === 0) { /* on the canopy of the entrance */ u = (Math.floor(cnt / 2) + .5) * cw; wide = Math.min(wide, 4.2); z = 3.32; d = 1.5; h = .55; }
       else { z = Math.max(2.55, l.st.base - .72); d = .3; }
-      if (z + h > l.st.base - .1 && !l.shops && !l.curtain && !l.villa && z < 3.3) { for (let i = 0; i < cnt; i++) if ((i + 1) * cw > u - wide / 2 && i * cw < u + wide / 2 && hasBalcony(l, i, 2, cw)) d = Math.max(d, 1.2); }
+      if (z + h > l.st.base - .1 && !l.shops && !l.curtain && !l.villa && !over && z < 3.3) { for (let i = 0; i < cnt; i++) if ((i + 1) * cw > u - wide / 2 && i * cw < u + wide / 2 && hasBalcony(l, i, 2, cw)) d = Math.max(d, 1.2); }
     }
-    if (z0 + z + h > zt - .1) { z = zt - z0 - h - .15; if (z < 2.3) return; } d = Math.max(d, out(u - wide / 2, u + wide / 2, z) + (l?.shops || l ? .12 : 0)); this.put(w, u, z0 + z, wide, h, d, 0, f.room === 1 ? [hex('#2a2320'), hex('#f1dfb0')] : [hex(hash(f.en) % 2 ? '#e6e2d8' : '#2b2f35'), hex(hash(f.en) % 2 ? '#3a2f22' : '#f2f0ea')], f.en, f.ar);
+    if (z0 + z + h > zt - .1) { z = zt - z0 - h - .15; if (z < (over ? 4.2 : 2.3)) return; } d = Math.max(d, out(u - wide / 2, u + wide / 2, z) + (l?.shops || l ? .12 : 0)); this.put(w, u, z0 + z, wide, h, d, 0, f.room === 1 ? [hex('#2a2320'), hex('#f1dfb0')] : [hex(hash(f.en) % 2 ? '#e6e2d8' : '#2b2f35'), hex(hash(f.en) % 2 ? '#3a2f22' : '#f2f0ea')], f.en, f.ar);
   }
   /** Letters near the top of a tower. walls: the outline up there, which may be smaller than the one on the ground. */
   crown(walls: Wall[], x0: number, y0: number, x1: number, y1: number, zt: number) {

@@ -6,7 +6,7 @@ import { Btn } from '../parts';
 import { keyName } from './Settings';
 import { CentreRow } from '../hud/motion';
 
-const SHOWN: Action[] = ['throttle', 'brake', 'left', 'right', 'indicatorLeft', 'indicatorRight', 'handbrake', 'gearR', 'gearD', 'lights', 'horn', 'seatbelt', 'camera', 'reset'];
+const SHOWN: Action[] = ['throttle', 'brake', 'left', 'right', 'door', 'run', 'handbrake', 'camera', 'lookBack', 'horn', 'lights', 'radioNext', 'indicatorLeft', 'indicatorRight', 'gearR', 'gearD', 'seatbelt', 'reset'];
 
 export function Pause() {
   const { api, tr, open, input } = useUi(), s = useStore(api.settings);

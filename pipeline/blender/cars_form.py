@@ -43,13 +43,19 @@ def plain(side):
     m = min(range(len(side)), key=lambda i: side[i][0]); return [*side[:m + 1], (side[m][0] + .001, side[-1][1])]
 
 
+def level_(B, y):
+    """Outline of the body at one height, seen from above. A row of the sheet will not do: it drops towards the lamps of a low nose."""
+    if B.__dict__.setdefault('lv', {}).get(y) is None: P = B.P; B.lv[y] = A([[np.interp(y, np.maximum.accumulate(P[:, j, 1]) + np.arange(len(P)) * 1e-7, P[:, j, k]) for k in range(3)] for j in range(P.shape[1])])
+    return B.lv[y]
+
+
 def flow(S, B, sg, x0, run):
     """How far a bumper has to come in below its upper edge so that it grows out of the body instead of standing on it like a shelf. S: the bumper as drawn, B: the body, sg: 1 front, -1 rear, x0: |x| where the bumper ends at the wheel.
     Returns (x, y, z) -> metres inward, or None when the two already meet."""
     E = S.P[-1] if S.P[-1][:, 1].mean() > S.P[0][:, 1].mean() else S.P[0]; yt = float(E[:, 1].mean()); ang = lambda x, z: math.atan2(abs(z), max(1e-6, sg * x - x0)); K, G = [], []
     for x, y, z in E:
         if sg * x < x0 + .02: continue
-        i = int(np.argmin(np.abs(B.P[:, -1 if sg < 0 else 0, 1] - (y + .012)))); row = B.P[i]; row = row[sg * row[:, 0] > x0 - .3]; l = LineString([(sg * a, c) for a, _, c in row]); p = Point(sg * x, abs(z)); d = l.distance(p); q = l.interpolate(l.project(p)); out = sg * x + abs(z) > q.x + q.y
+        row = level_(B, round(float(y), 4) + .012); row = row[sg * row[:, 0] > x0 - .3]; l = LineString([(sg * a, c) for a, _, c in row]); p = Point(sg * x, abs(z)); d = l.distance(p); q = l.interpolate(l.project(p)); out = sg * x + abs(z) > q.x + q.y
         K.append(ang(x, z)); G.append(d - .0015 if out else -d - .0015)
     if not K or max(map(abs, G)) < .003: return None
     o = np.argsort(K); K, G = A(K)[o], np.clip(A(G)[o], -.07, .09); w = np.hanning(9)[1:-1]; w /= w.sum(); G = np.convolve(np.pad(G, 3, mode='edge'), w, 'valid')

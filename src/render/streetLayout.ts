@@ -5,6 +5,7 @@ import { BAY, CAR, ITEM, Item, LAWN, outline, parkModel, sortRows, type Street }
 import { EF, type Building, type Edge, type Tile } from '../core/types';
 import { opened } from '../core/passages';
 import { walled } from '../core/roadside';
+import { rails, walks } from '../core/shore';
 import { grown, halfAt } from '../core/tapers';
 /** Dry ground with low shrubs and no trees, as a picture shows it: photo, x, y, metres. */ const DRY: readonly [number, number, number, number][] = [[1637366425, -16636, -19763, 150]];
 /** Flower tubs of the Gold Souk model (sights_oldtown.py, planter): x, y, top of the soil, direction. */ const TUB: readonly (readonly [number, number, number, number])[] = [[-247.53, 2712.01, 5.22, 0.77], [-221.86, 2736.74, 5.4, 0.78], [-195.75, 2760.93, 5.57, 0.72], [-168.19, 2783.42, 5.76, 0.57], [-137.62, 2801.24, 5.96, 0.26]];
@@ -17,6 +18,7 @@ import { terrainAt } from '../core/world';
 import { look, roofHut, wallsOf } from './grammar';
 import { baseOf, wallUnits } from './mesh';
 import { plots } from './plotLayout';
+import { squares } from './squares';
 import { land } from './turf';
 
 /** Measured greenery of one tile: 128 by 128 values from 0 to 255, row 0 is the north edge. */
@@ -60,6 +62,7 @@ type Side = 1 | -1; type Place = 'villas' | 'old' | 'blocks' | 'works' | 'open';
 export function layoutStreet(t: Tile, green: Green | null, detail = 1): Street {
   const rnd = random('street' + t.key), m = new Mask(), cars: number[][] = [], bays: number[][] = [], items: number[][] = [], roofed: number[][] = [], ox = t.ox, oy = t.oy, kinds = new Uint8Array(250 * 250);
   const ter = (x: number, y: number) => terrainAt(t, x, y), lay = (x: number, y: number) => { const q = m.get(x, y); return ter(x, y) + (q & (M.WALK | M.MEDIAN) ? .15 : q & M.ROAD ? .02 : -.12); };
+  /** Sand and plots lie higher than lay() says for a car. */ const lit = (x: number, y: number) => Math.max(lay(x, y), ter(x, y) + .04);
 
   // What covers the ground ------------------------------------------------------------------------------------------
   for (const g of t.ground) { if (g.k === G.PARKING) m.or(g.rings, M.PARK); if (g.k === G.PITCH) m.or(g.rings, M.TURF); coarse(kinds, g.rings, g.k); }
@@ -107,9 +110,17 @@ export function layoutStreet(t: Tile, green: Green | null, detail = 1): Street {
     park(x, y, h) { if (cars.length >= MAX_CARS || !slot(x, y, h, 5.4, 2.3, 0)) return false; take(x, y, h, 5.4, 2.4, 0); put(x, y, h, 5.3, null); return true; }, shrub: (x, y, h, k) => low(Item.SHRUB, x, y, h, k, 1, 1) });
   mapped(); furnish(); plant(); if (detail) bare.shrubs(); roofs(); awnings();
   // Near a road first, so a very green tile loses plants in the middle of a park and not on the street.
-  if (items.length > MAX_ITEMS) items.length = MAX_ITEMS; const lawn = lawns(), four = (i: number, j: number, b: number) => { const k = j * 2 * W + i * 2; return m.d[k] & b || m.d[k + 1] & b || m.d[k + W] & b || m.d[k + W + 1] & b; };
+  if (items.length > MAX_ITEMS) items.length = MAX_ITEMS; const open_ = bare.done(); /* The walk along a quay belongs to the people on it. What stood in the way goes, and nothing else moves. */ const quay = walks(t); if (quay.length) {
+    const own = new Uint8Array(1e6), on = (x: number, y: number) => x >= 0 && y >= 0 && x < 1000 && y < 1000 && own[Math.floor(y) * 1000 + Math.floor(x)] === 1, off = (l: number[][], r: number) => { let n = 0; for (const q of l) if (!on(q[0], q[1]) && !(r && [[r, 0], [-r, 0], [0, r], [0, -r]].some(([a, b]) => on(q[0] + a, q[1] + b)))) l[n++] = q; l.length = n; };
+    for (const { p } of quay) for (const q of p) for (let o = .5; o < q[4]; o++) { const x = q[0] + q[2] * o, y = q[1] + q[3] * o; m.disc(x, y, 1.25, M.USED); for (const a of [-.8, 0, .8]) for (const b of [-.8, 0, .8]) if (x + a >= 0 && y + b >= 0 && x + a < 1000 && y + b < 1000) own[Math.floor(y + b) * 1000 + Math.floor(x + a)] = 1; }
+    off(items, 0); off(cars, 1.2); off(bays, 1.2);
+  }
+  if (detail) empty(); const lawn = lawns(), four = (i: number, j: number, b: number) => { const k = j * 2 * W + i * 2; return m.d[k] & b || m.d[k + 1] & b || m.d[k + W] & b || m.d[k + W + 1] & b; };
   /* straight edges for lawns, and where the paving ends: turf.ts */ const ends = green && detail ? land(t, lawn, { lush, kind: ground, need: k => k === G.GREEN || k === G.GOLF ? .3 : k === G.PAVED || k === G.PARKING ? .6 : .42, hard: (i, j) => !!(m.d[(j * 2 + 1) * W + i * 2 + 1] & (M.ROAD | M.HOUSE | M.WATER | M.WALK | M.MEDIAN | M.PARK)), busy: (i, j) => !!four(i, j, M.USED | M.TURF | M.HOUSE | M.ROAD), sure: sure() }) : undefined;
-  return { cars: sortRows(cars, CAR), bays: sortRows(bays, BAY), items: sortRows([...items, ...roofed], ITEM), green: green ? 'measured' : 'land use', lawn, ...(ends ? { land: ends } : {}), plots: bare.done() };
+  // Lamps and benches on the landward side of the walk, the benches look at the water
+  for (const { p } of quay) for (let i = 3; i < p.length - 1; i += 5) { const [x, y, nx, ny, w] = p[i]; if (w < 2.8) continue; const seat = i % 10 === 8, o = seat ? w - .8 : w - .3, X = x + nx * o, Y = y + ny * o, h = Math.atan2(nx, -ny); if (X > 2 && Y > 2 && X < 998 && Y < 998 && m.free(X, Y, .7, M.ROAD | M.HOUSE | M.WATER) && !kept(X, Y, 4)) items.push([X, Y, lay(X, Y) + .05, h, 1, seat ? Item.BENCH : Item.PARK_LAMP, 0]); }
+  const rail = rails(t);
+  return { ...(rail.length ? { rail } : {}), cars: sortRows(cars, CAR), bays: sortRows(bays, BAY), items: sortRows([...items, ...roofed], ITEM), green: green ? 'measured' : 'land use', lawn, ...(ends ? { land: ends } : {}), plots: open_ };
 
   /** Outlines of BED and ISLAND in metres of the tile. */
   function sure(): number[][] {
@@ -129,6 +140,13 @@ export function layoutStreet(t: Tile, green: Green | null, detail = 1): Street {
     for (const [, q] of BED) if (q[0] > ox && q[1] > oy && q[0] < ox + 1000 && q[1] < oy + 1000) for (let y = 0; y < 60; y++) for (let x = 0; x < 60; x++) { const a = Math.floor(q[0] - ox) - 30 + x, b = Math.floor(q[1] - oy) - 45 + y; if (a >= 0 && b >= 0 && a < 1000 && b < 1000 && inside(q, a + ox + .5, b + oy + .5)) d[b * LAWN + a] = 1; }
     for (const [, X, Y, r, way] of ISLAND) { const cx = X - ox, cy = Y - oy, u = Math.cos(way * Math.PI / 180), v = Math.sin(way * Math.PI / 180); if (cx < -r || cy < -r || cx > 1000 + r || cy > 1000 + r) continue; for (let y = Math.max(0, Math.floor(cy - r)); y < Math.min(1000, cy + r); y++) for (let x = Math.max(0, Math.floor(cx - r)); x < Math.min(1000, cx + r); x++) { const a = x + .5 - cx, b = y + .5 - cy, l = Math.hypot(a, b); if (l < r && l > 11 && !(l > 12 && a * u + b * v > 0 && Math.abs(a * v - b * u) < 1.6) && [0, .5].every(p => [0, .5].every(q => !(m.get(x + p, y + q) & (M.ROAD | M.WATER | M.WALK | M.PARK))))) d[y * LAWN + x] = 1; } }
     return d;
+  }
+
+  /** Beds, lamps and benches on empty paving. They come last, so that they move nothing that stood here before. */
+  function empty() {
+    const rnd = random('square' + t.key), no = M.ROAD | M.HOUSE | M.WATER | M.WALK | M.MEDIAN | M.PARK | M.USED | M.TURF, d = open_.sand;
+    squares({ t, rnd, by, free: (x, y, r) => m.free(x, y, r, no) && offRoad(x, y, r + 1.4), away: (x, y, r) => m.free(x, y, r, M.HOUSE), kept: (x, y) => kept(x, y, 4 | 8) || dry(x, y), kind: ground, lush, sand: (x, y) => !!d?.[Math.floor(y / 4) * 250 + Math.floor(x / 4)],
+      put(type, x, y, h, scale, up = 0) { items.push([x, y, lay(x, y) + up, h, scale, type, rnd()]); }, take: (x, y, r) => m.disc(x, y, r, M.USED) });
   }
 
   // Cars ------------------------------------------------------------------------------------------------------------
@@ -305,7 +323,7 @@ export function layoutStreet(t: Tile, green: Green | null, detail = 1): Street {
   /* a stream of its own: how many units hang on the walls does not move the pots on the pavement */ function awnings() { const unit = random('units' + t.key), rnd = random('front' + t.key);
     if (detail < 1) return; let units = 0;
     // The light of a real shop falls on the ground wherever it stands, also at a car park.
-    for (const f of t.fronts?.list ?? []) if (f.type === SHOP) for (let k = 0; k < f.span; k++) { const u = (k + .5 - f.span / 2) * 5.4, x = f.x + f.dx * u, y = f.y + f.dy * u, gx = x + f.dy * 1.4, gy = y - f.dx * 1.4; if (gx > 0 && gy > 0 && gx < 1000 && gy < 1000 && !(m.get(gx, gy) & M.HOUSE)) roofed.push([x + f.dy * .05, y - f.dx * .05, lay(gx, gy), Math.atan2(-f.dx, f.dy), f.half ? .5 : 1, Item.SHOP_LIGHT, ((x * 13.7 + y * 3.1) % 1 + 1) % 1]); } for (const b of t.buildings) {
+    for (const f of t.fronts?.list ?? []) if (f.type === SHOP) for (let k = 0; k < f.span; k++) { const u = (k + .5 - f.span / 2) * 5.4, x = f.x + f.dx * u, y = f.y + f.dy * u, gx = x + f.dy * 1.4, gy = y - f.dx * 1.4; if (gx > 0 && gy > 0 && gx < 1000 && gy < 1000 && !(m.get(gx, gy) & M.HOUSE)) roofed.push([x + f.dy * .05, y - f.dx * .05, lit(gx, gy), Math.atan2(-f.dx, f.dy), f.half ? .5 : 1, Item.SHOP_LIGHT, ((x * 13.7 + y * 3.1) % 1 + 1) % 1]); } for (const b of t.buildings) {
       if (b.mh > 1 || b.flags & 4 || b.kind === 9) continue; const z0 = baseOf(b, t), q = wallUnits(b.kind, b.seed / 65536, b.h), clear = (x: number, y: number) => !opened(b, x + ox, y + oy) && !houses.get(Math.floor(x / 40) * 1000 + Math.floor(y / 40))?.some(q => x > q.minx && x < q.maxx && y > q.miny && y < q.maxy && inside(q.rings[0], x, y)), free = (x: number, y: number, nx: number, ny: number) => x > 1 && y > 1 && x < 999 && y < 999 && clear(x + nx * .03, y + ny * .03) && !(m.get(x + nx * .8, y + ny * .8) & (M.HOUSE | M.ROAD) || m.get(x + nx * 1.6, y + ny * 1.6) & (M.HOUSE | M.ROAD));
       if (q && units < 7000) walls(b, 3, (x0, y0, ux, uy, l, nx, ny) => { q(l, (u, h, forward) => { if (forward) return; const x = x0 + ux * u, y = y0 + uy * u; if (h < 24 && free(x, y, nx, ny)) { units++; roofed.push([x + nx * .03, y + ny * .03, z0 + h, Math.atan2(ny, nx), 1, Item.WALL_AC, unit()]); } }); });
       // Rain pipes with cables where the shader of facade.ts draws them, one piece for two storeys. They start above the shops.
@@ -314,7 +332,7 @@ export function layoutStreet(t: Tile, green: Green | null, detail = 1): Street {
       walls(b, 7, (x0, y0, ux, uy, l, nx, ny) => {
         let far = 3; while (far <= 21 && !(m.get(x0 + ux * l / 2 + nx * far, y0 + uy * l / 2 + ny * far) & M.ROAD)) far += 2; if (far > 21) return; const A = Math.atan2(ny, nx), n = Math.max(1, Math.floor(l / 5.4 + .5)), w = l / n, known = !t.fronts ? undefined : nx * uy - ny * ux > 0 ? t.fronts.on(x0, y0, x0 + ux * l, y0 + uy * l, n) : t.fronts.on(x0 + ux * l, y0 + uy * l, x0, y0, n).map(s => ({ ...s, a: l - s.b, b: l - s.a }));
         for (let k = 0; k < n; k++) {
-          const u = (k + .5) * w, x = x0 + ux * u, y = y0 + uy * u, real = known?.some(s => s.a < u && s.b > u || s.f.half && Math.abs((s.a + s.b) / 2 - u) < w / 2); if (!free(x, y, nx, ny)) continue; if (!real) { const gx = x + nx * 1.4, gy = y + ny * 1.4; if (gx > 0 && gy > 0 && gx < 1000 && gy < 1000) roofed.push([x + nx * .05, y + ny * .05, lay(gx, gy), A, w / 5.4, Item.SHOP_LIGHT, ((x * 13.7 + y * 3.1) % 1 + 1) % 1]); }
+          const u = (k + .5) * w, x = x0 + ux * u, y = y0 + uy * u, real = known?.some(s => s.a < u && s.b > u || s.f.half && Math.abs((s.a + s.b) / 2 - u) < w / 2); if (!free(x, y, nx, ny)) continue; if (!real) { const gx = x + nx * 1.4, gy = y + ny * 1.4; if (gx > 0 && gy > 0 && gx < 1000 && gy < 1000) roofed.push([x + nx * .05, y + ny * .05, lit(gx, gy), A, w / 5.4, Item.SHOP_LIGHT, ((x * 13.7 + y * 3.1) % 1 + 1) % 1]); }
           if (far > 15 || real) continue; /* no awning hides a real name */ // light for every shop front, goods and awnings only close to a road
           if (rnd() < style * .75) roofed.push([x + nx * .03, y + ny * .03, z0 - .13, A, 1, rnd() < .15 ? kinds[Math.floor(rnd() * 3)] : kinds[Math.floor(style * 9) % 3], rnd() < .5 ? tint : rnd()]);
           else if (rnd() < .5) for (const e of [.02, .98]) { const X = x0 + ux * w * (k + e) + nx * .03, Y = y0 + uy * w * (k + e) + ny * .03; if (clear(X, Y)) roofed.push([X, Y, z0 + .2, A, 1, Item.WALL_LAMP, rnd()]); }

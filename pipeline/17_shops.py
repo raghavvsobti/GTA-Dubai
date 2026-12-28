@@ -102,6 +102,9 @@ UPSTAIRS = re.compile(r"\b(flat|apartment|apt|office|room|suite|villa)\b[ .#:-]*
 DROP = re.compile(r"\b(atm|cdm|p\.?o\.? ?box|locker|kiosk|online|home ?made|home ?based|from home|freelanc|delivery only|massage|escort|vape|smok(e|ing)|shisha|hookah|liquor|tobacco|cigar\w*|\w*vap(e|es|ing)|african *(\+|&|and) *eastern|swimming pool|wine|whisky|beer|pub|bar|night ?club|consultan|general trading|head ?office|warehouse(?! gym)|whatsapp|call|cheap|best|dubai uae|for sale|for rent|jobs?|closed|test|page|group|community|fans?|blog|tips|deals?|offers?|corporate office)\b|https?:|www\.|\.com\b|\.ae\b|@|#|\+?\d{7,}|مساج|شيشة", re.I)
 IN_MALL = re.compile(r"^(.{3,}?)[\s,\-–|]+((at|in)\s+)?(the\s+)?(dubai mall|mall of (the )?emirates|burjuman|ibn bat+uta|nakheel mall|reef mall|wafi mall|cityland mall|(dubai )?marina mall)\b.*$", re.I); MALL = re.compile(r"\b(mall|shopping cent(er|re))$", re.I)
 PERSON = re.compile(r"^(dr|doctor|mr|mrs|ms|chef|coach|prof|eng)\b\.? |^د\. ?|^دكتور ", re.I); PLACEWORD = re.compile(r"clinic|cent(er|re)|medical|hospital|nutrition|dental|polyclinic|pharmac|smile|مركز|عيادة|نيوترشن", re.I)
+# The address says that the shop is in a mall: no board on a house beside it, where the point may lie. Not "opposite the mall", not "Mall Road".
+AT_MALL = re.compile(r"\b(mall|city cent(?:re|er)|outlet village|mall of (?:the )?emirates)\b(?!\s*(?:road|rd|street|st|metro|station|bus)\b)", re.I); BESIDE = re.compile(r"\b(near|opp|opposite|behind|beside|besides|next|close|across|front|facing|before|after|adjacent|side)\b", re.I)
+def in_mall(ad): return any(AT_MALL.search(p) and not BESIDE.search(p) for p in re.split(r"[,\-–|/]", ad))
 GENERIC = {"restaurant", "supermarket", "grocery", "pharmacy", "laundry", "salon", "saloon", "cafe", "coffee", "shop", "store", "hotel", "gym", "bank", "exchange", "cafeteria", "dubai", "food", "beauty salon", "ladies salon", "gents salon", "mall", "school", "clinic",
            "hospital", "bakery", "barber", "barber shop", "nursery", "the", "coffee shop", "food court", "petrol station", "car wash", "home", "masjid", "mosque", "swimming pool", "reception", "lobby", "my home", "uae", "fashion", "furniture", "mobile", "mobile shop", "fish market"}
 TAIL = re.compile(r"[\s,.\-–|&]*\b(l\.? ?l\.? ?c\.?( ?s\.?o\.?c\.?)?|s\.?p\.?c\.?|fz(e|co| ?llc|-llc)?|dmcc|est\.?|co\.?|branch( \d+)?|br\.? ?\d+|dubai|u\.?a\.?e\.?|united arab emirates|middle east|gcc|ذ ?\. ?م ?\. ?م\.?|ش ?\. ?ذ ?\. ?م ?\. ?م\.?|دبي|الامارات|الإمارات)[\s.)]*$", re.I)
@@ -226,7 +229,7 @@ def rows(report):
         if crowd[(round(x, 1), round(y, 1))] >= CROWD: n["no position of its own"] += 1; continue
         at = " " + plain(ad) + " "; hit = [math.hypot(a - x, b - y) for k, a, b in quarters if " " + k + " " in at]
         if hit and min(hit) > 5000: n["address in another district"] += 1; continue
-        out.append(dict(en=en, ar=ar, x=float(x), y=float(y), room=known[0], group=known[1], ch=ch, c=float(q["confidence"]), tel=set(q["phones"] or []), raw=raw))
+        out.append(dict(en=en, ar=ar, x=float(x), y=float(y), room=known[0], group=known[1], ch=ch, c=float(q["confidence"]), tel=set(q["phones"] or []), raw=raw, away=known[0] != "supermarket" and in_mall(ad)))
     for k, v in n.items(): report["out: " + k] = v
     return out, chains, names
 
@@ -265,6 +268,7 @@ def place(shops, city, report):
         if q["group"] in ("mall", "hotel", "school", "fuel"): continue
         p = np.array([q["x"], q["y"]]); P = shapely.Point(*p); home = [int(b) for b in city.tree.query(P, predicate="within") if city.low[b]]
         q["home"] = home[0] if home else -1
+        if q["away"]: q["mall"] = home[0] if home and home[0] in malls else -1; n["inside a mall"] += 1; n["of these by the address"] += 1; continue
         def find(home, loose, far):
             cand = []
             for b in (home or city.tree.query(P.buffer(far), predicate="intersects")):

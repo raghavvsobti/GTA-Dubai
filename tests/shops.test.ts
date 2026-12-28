@@ -47,6 +47,8 @@ describe('boards on the walls', () => {
         // Nothing covers its face: the points in front of it lie in no house.
         const X = x + dy * (d + .25), Y = y - dx * (d + .25); if ((kind === 0 || kind > 3) && t.buildings.some(q => q.kind !== 9 && !(q.flags & 4) && inHouse(q, X, Y, z + tall / 2 - baseOf(q, t), t.ox, t.oy))) bad.push(at + ' inside a house');
       }
+      // No board covers another one.
+      const flat = Array.from({ length: b.n }, (_, i) => i).filter(i => [0, 4, 5, 6].includes(b.field[i * 4 + 3])); for (const i of flat) for (const j of flat) { if (i >= j || Math.abs(b.at[i * 4] - b.at[j * 4]) > 12 || Math.abs(b.at[i * 4 + 2] - b.at[j * 4 + 2]) > 12) continue; const a = b.at[i * 4 + 3], u = (b.at[j * 4] - b.at[i * 4]) * Math.cos(a) - (b.at[j * 4 + 2] - b.at[i * 4 + 2]) * Math.sin(a), v = (b.at[j * 4] - b.at[i * 4]) * Math.sin(a) + (b.at[j * 4 + 2] - b.at[i * 4 + 2]) * Math.cos(a); if (Math.cos(a - b.at[j * 4 + 3]) > .98 && Math.abs(v) < .3 && (b.dim[i * 3] + b.dim[j * 3]) / 2 - Math.abs(u) > .1 && Math.min(b.at[i * 4 + 1] + b.dim[i * 3 + 1], b.at[j * 4 + 1] + b.dim[j * 3 + 1]) - Math.max(b.at[i * 4 + 1], b.at[j * 4 + 1]) > .06) bad.push(`${k} ${i} covers ${j} at ${b.at[i * 4].toFixed(1)} ${(-b.at[i * 4 + 2]).toFixed(1)}`); }
       expect(bad.length, bad.slice(0, 5).join('\n')).toBe(0);
     }
   }, 300000);

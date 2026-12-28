@@ -8,6 +8,7 @@ import { World } from '../core/world';
 import { steady, type Now } from '../game/sky/weather';
 import { Clouds } from './clouds';
 import { env, makeMaterials, type Materials } from './materials';
+import { gloss } from './models/finish';
 import { townLight } from './town';
 import { applySky, SKY_ORDER, skyMaterial, skyState, skyU, starField, type SkyState } from './sky';
 import type { Geo, TileMeshes } from './mesh';
@@ -15,6 +16,7 @@ import { BIG_SHADOW, Sun } from './sun';
 import { dressMesh, dressSeed, dressU, wearU } from './dress';
 import { LampField } from './lamps';
 import { BoardStore } from './boards';
+import { cardOnly } from './cardOnly';
 
 export interface Tier { name: 'low' | 'medium' | 'high' | 'ultra'; radius: number; shadow: number; splat: number; detail: number; aniso: number; props: number; /** cars at the busiest hour, and people, in the 360 and 160 m around you */ traffic: number; people: number; mirrors: boolean; balcony: number; /** how far wall parts are seen, for the three kinds of reach in grammar.ts */ dress: [number, number, number]; msaa: boolean }
 export const TIERS: Record<Tier['name'], Tier> = {
@@ -82,7 +84,7 @@ export class Scene3 {
     if (Math.abs(hour - this.hour) > .3 || !same && now.k > .2 && now.k < 1 || force) this.clouds.jump(); this.hour = hour; this.now = { ...now };
     const H = (hour - 12.35) / 12 * Math.PI, lat = 25.2 * Math.PI / 180, el = Math.asin(Math.cos(lat) * Math.cos(H)), az = Math.atan2(-Math.sin(H), -Math.sin(lat) * Math.cos(H)), deg = el * 180 / Math.PI;
     // az from north, clockwise; east = +x, north = -z
-    this.sunDir.set(Math.cos(el) * Math.sin(az), Math.sin(el), -Math.cos(el) * Math.cos(az)); const k = this.look = skyState(deg, now, this.town.here), night = k.night; env.uSunDir.value.copy(this.sunDir); this.lamps = Math.max(night, k.lamps, Math.min(.3, now.rain)); env.uNight.value = this.lamps; env.uDust.value = k.dust; applySky(k, this.sunDir);
+    this.sunDir.set(Math.cos(el) * Math.sin(az), Math.sin(el), -Math.cos(el) * Math.cos(az)); const k = this.look = skyState(deg, now, this.town.here), night = k.night; env.uSunDir.value.copy(this.sunDir); this.lamps = Math.max(night, k.lamps, Math.min(.3, now.rain)); env.uNight.value = this.lamps; env.uDust.value = k.dust; applySky(k, this.sunDir); gloss.uCity.value = night * this.town.here;
     // A full moon rises in the east at sunset and goes down in the west at sunrise.
     const m = ((hour - 18.35 + 24) % 24) / 12, a = Math.PI * (.5 + Math.min(1, m) * .96), e = (14 + 48 * Math.sin(Math.PI * Math.min(1, m))) * Math.PI / 180; V.set(Math.cos(e) * Math.sin(a), Math.sin(e), Math.cos(e) * Math.cos(a) * -1).normalize(); const up = m < 1 ? THREE.MathUtils.smoothstep(-deg, 1, 7) * k.clear * k.clear : 0; skyU.uMoon.value.set(V.x, V.y, V.z, up);
     const holes = this.sun.shaded && this.clouds.out.on.value ? 1 : 1 - .35 * k.layer.cover * (1 - k.layer.even); if (deg < -4) { this.sun.set(new THREE.Color(.55, .66, 1), .13 * up); this.sunDir.copy(V); } else this.sun.set(k.sun, k.sunI * holes);
@@ -155,7 +157,7 @@ export class Scene3 {
   private geo(g: Geo) {
     const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.BufferAttribute(g.pos, 3)); if (g.nor) b.setAttribute('normal', new THREE.BufferAttribute(g.nor, 3));
     for (const k in g.attrs) b.setAttribute(k, new THREE.BufferAttribute(g.attrs[k].data, g.attrs[k].size));
-    b.setIndex(new THREE.BufferAttribute(g.pos.length / 3 < 65536 ? Uint16Array.from(g.idx) : g.idx, 1)); b.boundingBox = new THREE.Box3(new THREE.Vector3(...g.box.slice(0, 3) as [number, number, number]), new THREE.Vector3(...g.box.slice(3) as [number, number, number])); b.boundingSphere = b.boundingBox.getBoundingSphere(new THREE.Sphere()); return b;
+    b.setIndex(new THREE.BufferAttribute(g.pos.length / 3 < 65536 ? Uint16Array.from(g.idx) : g.idx, 1)); b.boundingBox = new THREE.Box3(new THREE.Vector3(...g.box.slice(0, 3) as [number, number, number]), new THREE.Vector3(...g.box.slice(3) as [number, number, number])); b.boundingSphere = b.boundingBox.getBoundingSphere(new THREE.Sphere()); return cardOnly(b);
   }
   private upload(t: Tile, m: TileMeshes) {
     if (this.loaded.has(t.key)) return;

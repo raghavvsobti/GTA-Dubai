@@ -9,8 +9,12 @@ import { unpacker } from './ktx';
 import type { CastMember, Look, Pose, Who } from '../game/story/types';
 import files from './castFiles.json';
 import { bodyMat, dropMaterials, eyeMat, hairMat, headMat, lamp, lens, Pictures, plain, type RGB, soften } from './castMaterials';
+import { rich } from './castFine';
+import { SHORT, strands } from './castStrands';
+import { trimNeck, tuck } from './castTrim';
 import { type Body, fromLook, type Person, rng, SPECS, whoIs } from './castPeople';
 import { textureState } from './textures';
+import { Idle } from './idle';
 export { CLOTH, fromLook, fromSeed, GUESTS, HAIR, NAMED, type Person, SKIN, SPECS } from './castPeople';
 
 type V = [number, number, number];
@@ -34,7 +38,7 @@ export class Bank {
   /** one person alone on the screen: full meshes and pictures on every device */ fine = false;
   constructor(readonly pics: Pictures, readonly tier: CastTier, private loader: GLTFLoader | null = null) {}
   static async open(): Promise<Bank> {
-    const t = textureState().tier, ktx = unpacker(null, new URL('../../textures/basis/', url('')).href);
+    const t = textureState().tier; rich.on = t !== 'low' && t !== 'medium'; const ktx = unpacker(null, new URL('../../textures/basis/', url('')).href);
     const b = new Bank(new Pictures(ktx, (n, s) => url(`${s}/${n}.ktx2`), t === 'low' ? 2 : 8), t === 'low' ? 'low' : t === 'medium' ? 'medium' : 'high', new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(ktx)), g = await b.loader!.loadAsync(url('rig.glb'));
     g.scene.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh && !(m as THREE.SkinnedMesh).isSkinnedMesh) b.geo.set(o.name, m.geometry); }); await b.small(g);
     for (const k of ['a', 'b'] as const) { const s = (g.scene.getObjectByName('rig_' + k) as THREE.SkinnedMesh).skeleton, n = s.bones.map(x => x.name); b.rig[k] = { names: n.map(x => x.slice(0, -2)), parent: s.bones.map(x => n.indexOf(x.parent?.name ?? '')), at: s.bones.map(x => x.position.clone()), inverse: s.boneInverses, clips: new Map(g.animations.filter(a => a.name.endsWith('_' + k)).map(a => [a.name.slice(0, -2), a])) }; }
@@ -44,10 +48,12 @@ export class Bank {
   private async small(g: { parser: unknown }) { const p = g.parser as { json: { textures?: { name?: string; extensions?: { KHR_texture_basisu?: { source: number } } }[]; images?: { name?: string }[] }; getDependency(k: 'texture', i: number): Promise<THREE.Texture> }, { textures = [], images = [] } = p.json; await Promise.all(textures.map(async (t, i) => { const n = images[t.extensions?.KHR_texture_basisu?.source ?? -1]?.name ?? t.name; if (n) this.pics.add(n, await p.getDependency('texture', i)); })); }
   /** A head h_… or a body b_…, at the level of this device. */
   piece(n: string): Promise<Part[]> {
-    const lod = this.fine ? 'high' : this.tier === 'medium' ? n[0] === 'h' ? 'high' : 'low' : this.tier; if (this.fine && this.tier !== 'high' && !this.full.has(n)) { this.full.add(n); this.asked.delete(n); this.pieces.delete(n); } let q = this.asked.get(n); if (!q) this.asked.set(n, q = this.loader!.loadAsync(url(`${n}_${lod}.glb`)).then(async g => { const out: Part[] = []; await this.small(g); g.scene.traverse(o => { const m = o as THREE.Mesh; if (!m.isMesh) return; const [kind, l] = o.name.split('_'); out.push({ kind: kind as Part['kind'], level: +l as 0 | 1, geo: m.geometry, shapes: m.morphTargetDictionary && Object.keys(m.morphTargetDictionary) }); }); this.pieces.set(n, out); return out; }).catch(e => { this.asked.delete(n); throw e; })); return q;
+    const lod = this.fine ? 'high' : this.tier === 'medium' ? n[0] === 'h' ? 'high' : 'low' : this.tier; if (this.fine && this.tier !== 'high' && !this.full.has(n)) { this.full.add(n); this.asked.delete(n); this.pieces.delete(n); } let q = this.asked.get(n); if (!q) this.asked.set(n, q = this.loader!.loadAsync(url(`${n}_${lod}.glb`)).then(async g => { const out: Part[] = []; await this.small(g); g.scene.traverse(o => { const m = o as THREE.Mesh; if (!m.isMesh) return; const [kind, l] = o.name.split('_'); if (kind === 'skin' && n[0] === 'h') trimNeck(m.geometry); out.push({ kind: kind as Part['kind'], level: +l as 0 | 1, geo: m.geometry, shapes: m.morphTargetDictionary && Object.keys(m.morphTargetDictionary) }); }); this.pieces.set(n, out); return out; }).catch(e => { this.asked.delete(n); throw e; })); return q;
   }
   private full = new Set<string>(); /** The model that is there now, if it is good enough. */ have(n: string) { return this.fine && this.tier !== 'high' && !this.full.has(n) ? undefined : this.pieces.get(n); }
-  dispose() { for (const g of this.geo.values()) g.dispose(); for (const p of this.pieces.values()) for (const q of p) q.geo.dispose(); this.pieces.clear(); this.asked.clear(); this.pics.dispose(); }
+  /** Lashes, and short hair on a head that has it only in its picture. Women have lashes in their hair piece. */
+  hairs(head: string, body: Body, q: Part): Part | null { let g = this.grown.get(head); if (g === undefined) { const own = this.pieces.get('h_' + head)?.some(k => k.kind === 'hair' && k.shapes?.includes('blinkL')); const geo = own ? null : strands(q.geo, BALL[body], SHORT.has(head)); this.grown.set(head, g = geo && { kind: 'hair', level: 0, geo, shapes: q.shapes }); } return g; } private grown = new Map<string, Part | null>();
+  dispose() { for (const g of this.geo.values()) g.dispose(); for (const g of this.grown.values()) g?.geo.dispose(); for (const p of this.pieces.values()) for (const q of p) q.geo.dispose(); this.pieces.clear(); this.asked.clear(); this.pics.dispose(); }
 }
 let bank: Promise<Bank> | null = null;
 
@@ -87,7 +93,7 @@ let spot: [THREE.BufferGeometry, THREE.MeshBasicMaterial] | null = null;
 /** Shadow where a shoe touches the ground. */
 function sole() { if (!spot) { const n = 32, d = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { const r = Math.hypot((i % n + .5) / n * 2 - 1, (Math.floor(i / n) + .5) / n * 2 - 1); d[i * 4 + 3] = 150 * Math.max(0, 1 - r) ** 1.4; } const t = new THREE.DataTexture(d, n, n); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; spot = [new THREE.PlaneGeometry(1.3, 1.25).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, toneMapped: false })]; } return spot; }
 export class Figure {
-  readonly root = new THREE.Group(); pose: Pose = 'stand'; /** where to look, in render space */ readonly look = new THREE.Vector3(); looks = false; speaks = false; readonly height: number; readonly p: Person; /** the head and the body have come */ readonly ready: Promise<void>;
+  readonly root = new THREE.Group(); pose: Pose = 'stand'; /** where to look, in render space */ readonly look = new THREE.Vector3(); looks = false; speaks = false; /** false: this person keeps looking at one place, for example into a lens */ free = true; readonly height: number; readonly p: Person; /** the head and the body have come */ readonly ready: Promise<void>;
   private bones: Record<string, THREE.Bone> = {}; private mixer: THREE.AnimationMixer; private act: THREE.AnimationAction | null = null; private clip = ''; private near: THREE.Object3D[] = []; private far: THREE.Object3D[] = []; private skel: THREE.Skeleton; private base: [THREE.Object3D, THREE.Quaternion][] = []; private morphs: { m: THREE.Mesh; i: Record<string, number> }[] = []; private props: { name: string; o: THREE.Object3D }[] = [];
   private t: number; private blinkAt = 1; private yaw = 0; private pitch = 0; private eyeY = 0; private eyeP = 0; private dart = [0, 0, 0]; private say = 0; private syl = [0, .5, .5]; private open = 0; private mouth = new Map<string, number>(); private smile = 0; private brow = 0; private rnd: () => number; private level: 0 | 1 = 0; private gone = false; private held: (() => void)[] = [];
   constructor(private b: Bank, readonly who: Who | 'extra', p: Person, seed = 1) {
@@ -97,7 +103,9 @@ export class Figure {
   }
   private wear(head: Part[], body: Part[]) {
     const { b, p } = this, P = b.pics, hi = INFO['h_' + p.head] ?? {}, bi = INFO['b_' + p.wear] ?? {}, tone = hi.tone ?? [.5, .3, .2], own = { tone, hair: hi.hair ?? .02, neck: hi.neck, eyes: SEAT[p.body].y }, cloth = { mean: bi.mean ?? [[.5, .3, .2], ...Array(5).fill([.5, .5, .5])] as RGB[], chest: bi.chest, cm: bi.cm ?? 180, eyes: SEAT[p.body].y }, skin = p.skin === null ? new THREE.Color().setRGB(tone[0], tone[1], tone[2]) : new THREE.Color(p.skin), dress = { skin, ...p.dye, weave: p.weave, satin: p.satin };
+    if (p.wear === 'guest_msheikh') for (const h of head) if (h.kind === 'cloth' && !h.level) for (const q of body) if (!q.level) tuck(q.geo, h.geo);
     for (const q of head) if (q.kind === 'hair') { this.mesh(q, hairMat(P, 'o_' + p.head, own.hair, own.eyes, p.hair)); if (!q.level) { const f = this.mesh(q, hairMat(P, 'o_' + p.head, own.hair, own.eyes, p.hair, true)); f.castShadow = false; f.renderOrder = 2; } } else this.mesh(q, headMat(P, (q.kind === 'skin' ? 'h_' : 'o_') + p.head, own, q.kind === 'skin' ? p.skin : null, q.kind === 'skin' ? p.hair : null, q.kind === 'skin' ? p.beard ?? 0 : 0, q.kind === 'skin' && BARE.has(p.head) ? 1 : 0));
+    if (rich.on) for (const q of head) if (q.kind === 'skin' && !q.level) { const g = b.hairs(p.head, p.body, q); if (g) { const m = this.mesh(g, headMat(P, 'h_' + p.head, own, p.skin, p.hair, p.beard ?? 0, 0, true)); m.castShadow = false; } }
     for (const q of body) this.mesh(q, q.kind === 'body' ? bodyMat(P, 'b_' + p.wear, cloth, dress) : q.kind === 'legs' ? bodyMat(P, 'b_' + bi.legs, { mean: INFO['b_' + bi.legs].mean!, cm: cloth.cm, eyes: cloth.eyes }, { skin, shoes: p.dye?.shoes }) : bodyMat(P, 'e_' + p.wear, cloth, { skin: null, top: p.dye?.extra, satin: p.satin && p.dye?.extra !== undefined }));
     for (const l of [0, 1] as const) for (const s of ['eyeL', 'eyeR']) this.fix(`eye_${p.body}_${l}`, eyeMat(P), s, l); if (p.glasses) for (const [n, m] of [['glasses', plain(0x1c1d20, .3)], ['lens', lens()]] as const) { const o = this.fix(n, m, 'head', 0), R = b.rig[p.body]; o?.position.copy(SEAT[p.body]).sub(rest(R, R.names.indexOf('head'))); if (o) o.position.z += (SPECS[p.head] ?? 10) / 1000; if (o && p.body === 'b') o.scale.multiplyScalar(.9); }
     for (const s of ['L', 'R']) { const o = new THREE.Mesh(...sole()); o.renderOrder = 1; o.frustumCulled = false; o.scale.set(.15, 1, .30); this.root.add(o); this.soles.push([o, this.bones['foot' + s]]); }
@@ -137,15 +145,16 @@ export class Figure {
   /** World place of the eyes, in the space of the parent. */
   eyeAt(o: THREE.Vector3) { return this.bones.head.getWorldPosition(o).add(v0.set(0, UP[this.p.body], 0)); }
   update(dt: number, still = false) {
-    this.t += dt; if (!this.fixed && this.met >= 0 && (this.pose === 'wave' || this.pose === 'handshake') && (this.met += dt) > (this.act?.getClip().duration ?? 0) - .45) { this.met = -1; this.clipFor(); } if (this.speaks !== this.spoke) { this.spoke = this.speaks; this.clipFor(); } for (const [o, q] of this.base) o.quaternion.copy(q); if (this.lag >= 0 && this.act) this.act.time = (beat.t + this.lag + 99 * this.act.getClip().duration - dt) % this.act.getClip().duration; if (this.mover) this.mover(dt); else this.mixer.update(dt); this.stamp(); for (const [o, q] of this.base) q.copy(o.quaternion); if (still) return;
+    this.t += dt; if (!this.fixed && this.met >= 0 && (this.pose === 'wave' || this.pose === 'handshake') && (this.met += dt) > (this.act?.getClip().duration ?? 0) - .45) { this.met = -1; this.clipFor(); } if (this.speaks !== this.spoke) { this.spoke = this.speaks; this.clipFor(); } for (const [o, q] of this.base) o.quaternion.copy(q); if (this.lag >= 0 && this.act) this.act.time = (beat.t + this.lag + 99 * this.act.getClip().duration - dt) % this.act.getClip().duration; if (this.mover) this.mover(dt); else { const l = this.idle ??= new Idle(this.bones, this.root, this.rnd); l.before(); this.mixer.update(dt); l.after(dt, !still && !this.fixed && this.pose === 'stand' && !this.speaks && this.free); } this.stamp(); for (const [o, q] of this.base) q.copy(o.quaternion); if (still) return;
     // look at the target with neck, head and eyes
     let y = 0, p = 0; if (this.looks) { this.root.updateWorldMatrix(true, false); this.bones.head.getWorldPosition(v0); const s = v0.y + .07; v0.copy(this.look).sub(v0); const up = this.look.y - s; const a = this.root.getWorldQuaternion(q0).invert(); v0.y = 0; v0.applyQuaternion(a); const d = Math.hypot(v0.x, v0.z); y = Math.atan2(v0.x, v0.z); p = -Math.atan2(up, Math.max(.3, d)); if (Math.abs(y) > 2.2) y = p = 0; else { this.bones.head.updateWorldMatrix(true, false); C.set(0, 0, 1).applyQuaternion(this.bones.head.getWorldQuaternion(q1)).applyQuaternion(a); y -= Math.atan2(C.x, C.z) * .9; p += Math.asin(clamp(C.y, -1, 1)) * .9; } }
+    { const i = this.idle, g = i && !this.mover ? i.glance : 0; if (i && g > .001 && this.free !== false) { y += (i.aside - y) * g; p *= 1 - g * .6; } }
     // a recorded head may lean, but not more than five degrees
     { const a = this.root.getWorldQuaternion(q0).invert(); this.bones.head.updateWorldMatrix(true, false); C.set(1, 0, 0).applyQuaternion(this.bones.head.getWorldQuaternion(q1)).applyQuaternion(a); const roll = Math.asin(clamp(C.y, -1, 1)), over = roll - clamp(roll, -.07, .07); if (over && this.pose !== 'phone') { this.bones.neck.quaternion.premultiply(q2.setFromAxisAngle(FRONT, -over * .5)); this.bones.head.quaternion.premultiply(q2.setFromAxisAngle(FRONT, -over * .5)); } }
     const f = (FREE[this.pose] ?? 0); const wy = clamp(y, -1.25, 1.25) * f, wp = clamp(p * .75, -.24, .24) * f; this.yaw = ease(this.yaw, wy, 4.5, dt); this.pitch = ease(this.pitch, wp, 4.5, dt);
     this.turn('neck', this.yaw * .42, this.pitch * .4); this.turn('head', this.yaw * .52, this.pitch * .55 + (this.speaks ? Math.sin(this.t * 2.3) * .025 + this.open * .03 : 0));
     const D = this.dart; if ((D[0] -= dt) < 0) { D[0] = .5 + this.rnd() * 2.2; D[1] = (this.rnd() - .5) * (this.rnd() < .2 ? .5 : .1); D[2] = (this.rnd() - .5) * .08; }
-    let ey = 0, ep = 0; if (this.looks && f > .2 && y) { this.bones.head.updateWorldMatrix(true, false); this.bones.head.worldToLocal(v0.copy(this.look)); v0.y -= UP[this.p.body]; v0.z -= .08; ey = Math.atan2(v0.x, Math.max(.05, v0.z)); ep = -Math.atan2(v0.y, Math.max(.3, Math.hypot(v0.x, v0.z))); }
+    let ey = 0, ep = 0; if (this.looks && f > .2 && y && (this.idle?.glance ?? 0) < .4) { this.bones.head.updateWorldMatrix(true, false); this.bones.head.worldToLocal(v0.copy(this.look)); v0.y -= UP[this.p.body]; v0.z -= .08; ey = Math.atan2(v0.x, Math.max(.05, v0.z)); ep = -Math.atan2(v0.y, Math.max(.3, Math.hypot(v0.x, v0.z))); }
     this.eyeY = ease(this.eyeY, clamp(ey + D[1], -.38, .38), 28, dt); this.eyeP = ease(this.eyeP, clamp(ep + D[2] + (this.pose === 'text' ? .28 : 0), -.2, .32), 28, dt); for (const n of ['eyeL', 'eyeR']) this.bones[n].quaternion.setFromEuler(e0.set(this.eyeP, this.eyeY, 0));
     this.grab('L', dt); this.grab('R', dt);
     // blink, mouth, brows
@@ -158,7 +167,7 @@ export class Figure {
   }
   /** The spots follow the feet and fade when a foot leaves the ground. */
   private stamp() { if (!this.soles.length) return; this.root.updateWorldMatrix(true, true); m1.copy(this.root.matrixWorld).invert(); for (const [o, b] of this.soles) { b.getWorldPosition(v0).applyMatrix4(m1); const up = clamp((v0.y - .09) * 6, 0, 1); b.getWorldQuaternion(q1).premultiply(q0.setFromRotationMatrix(m1)); C.set(0, 0, 1).applyQuaternion(q1); o.rotation.y = Math.atan2(C.x, C.z); const h = Math.hypot(C.x, C.z) || 1; o.position.set(v0.x + C.x / h * .06, .006, v0.z + C.z / h * .06); o.visible = up < .95 && !this.off; } }
-  private off = false;
+  private off = false; /** weight, breath and looks of somebody who waits */ private idle: Idle | null = null;
   private spoke = false;
   private grips: Partial<Record<'L' | 'R', { g: Grip; k: number; want: number }>> = {};
   /** Moves a hand to a place and keeps it there. null lets it go. */
@@ -177,6 +186,7 @@ export class Figure {
   dispose() { this.gone = true; for (const q of this.held) q(); this.held = []; this.root.removeFromParent(); this.mixer.stopAllAction(); this.mixer.uncacheRoot(this.root); this.skel.dispose(); }
 }
 /** Place between the eyes of a figure at rest. */
+/** middle and radius of the ball of the left eye, cm */ const BALL: Record<Body, readonly [number, number, number, number]> = { a: [3.094, 163.6, 8.6, 1.75], b: [2.832, 152.2, 7.9, 1.47] };
 const SEAT: Record<Body, THREE.Vector3> = { a: new THREE.Vector3(0, 1.636, .086), b: new THREE.Vector3(0, 1.522, .079) }; /** height of the eyes above the joint of the head */ const UP: Record<Body, number> = { a: .064, b: .064 };
 function rest(r: Rig, i: number) { const o = new THREE.Vector3(); for (; i >= 0; i = r.parent[i]) o.add(r.at[i]); return o; }
 
@@ -186,7 +196,7 @@ interface Placed { f: Figure; m: CastMember; r: number; a: number; turn: number 
 function develop(c: number[]) { const v = c.map(q => q / .6), a = [.59719 * v[0] + .35458 * v[1] + .04823 * v[2], .076 * v[0] + .90834 * v[1] + .01566 * v[2], .0284 * v[0] + .13383 * v[1] + .83777 * v[2]].map(q => (q * (q + .0245786) - .000090537) / (q * (.983729 * q + .432951) + .238081)); return [1.60475 * a[0] - .53108 * a[1] - .07367 * a[2], -.10208 * a[0] + 1.10813 * a[1] - .00605 * a[2], -.00327 * a[0] - .07276 * a[1] + 1.07602 * a[2]].map(q => { q = clamp(q, 0, 1); return 255 * (q < .0031308 ? 12.92 * q : 1.055 * q ** (1 / 2.4) - .055); }); }
 /** Two pictures, before black and before white, give the colour and the coverage of every hair. */
 function picture(r: THREE.WebGLRenderer, f: Figure, S: number) {
-  const s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(17, 1, .1, 10), key = new THREE.DirectionalLight(0xfff0e0, 2.7), back = new THREE.DirectionalLight(0xe8f0ff, 1.6), h = f.height; key.position.set(-1.1, 1.3, 2); back.position.set(1.4, 1.2, -1.6); s.add(f.root, key, back, new THREE.HemisphereLight(0xe6edf2, 0x9a8a78, 1.7)); f.root.rotation.y = .32; f.looks = true; f.grounded = false; cam.position.set(0, h + .02, 1.62); f.look.copy(cam.position); for (let i = 0; i < 60; i++) f.update(1 / 30); f.eyeAt(B); cam.lookAt(B.x * .8, B.y - .045, 0);
+  const s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(17, 1, .1, 10), key = new THREE.DirectionalLight(0xfff0e0, 2.7), back = new THREE.DirectionalLight(0xe8f0ff, 1.6), h = f.height; key.position.set(-1.1, 1.3, 2); back.position.set(1.4, 1.2, -1.6); s.add(f.root, key, back, new THREE.HemisphereLight(0xe6edf2, 0x9a8a78, 1.7)); f.root.rotation.y = .32; f.looks = true; f.free = false; f.grounded = false; cam.position.set(0, h + .02, 1.62); f.look.copy(cam.position); for (let i = 0; i < 60; i++) f.update(1 / 30); f.eyeAt(B); cam.lookAt(B.x * .8, B.y - .045, 0);
   const t = new THREE.WebGLRenderTarget(S, S, { type: THREE.HalfFloatType, samples: 4 }), was = r.getRenderTarget(), auto = r.autoClear, tm = r.toneMapping, k = lamp.uKey.value.clone(), rim = lamp.uRim.value.clone(), half = new Uint16Array(S * S * 4), px = [0, 1].map(() => new Float32Array(S * S * 4)); lamp.uKey.value.set(0); lamp.uRim.value.setRGB(.10, .10, .10); r.autoClear = true; r.toneMapping = THREE.NoToneMapping;
   try { for (const i of [0, 1]) { s.background = new THREE.Color(i, i, i); r.setRenderTarget(t); r.render(s, cam); r.readRenderTargetPixels(t, 0, 0, S, S, half); for (let j = 0; j < half.length; j++) px[i][j] = THREE.DataUtils.fromHalfFloat(half[j]); } } finally { r.setRenderTarget(was); r.autoClear = auto; r.toneMapping = tm; lamp.uKey.value.copy(k); lamp.uRim.value.copy(rim); t.dispose(); s.remove(f.root); }
   const c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d')!, out = g.createImageData(S, S), [K, W] = px; for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const i = ((S - 1 - y) * S + x) * 4, o = (y * S + x) * 4, a = clamp(1 - (W[i] - K[i] + W[i + 1] - K[i + 1] + W[i + 2] - K[i + 2]) / 3, 0, 1), d = a > .004 ? develop([K[i] / a, K[i + 1] / a, K[i + 2] / a]) : [0, 0, 0]; out.data[o] = d[0]; out.data[o + 1] = d[1]; out.data[o + 2] = d[2]; out.data[o + 3] = a * 255; } g.putImageData(out, 0, 0); return c;
@@ -232,7 +242,7 @@ export class Cast {
       const p = this.map(r, a, 0), o = q.f.root; this.place(p[0], p[1], p[2], o.position); o.rotation.y = this.at.h + t + Math.PI / 2; const far = Math.hypot(p[0] - this.eye[0], p[1] - this.eye[1]); q.f.setLevel(q.m.who === 'extra' && far > 4.5 ? 1 : 0);
       // the speaker looks at the one who spoke before, all others at the speaker
       const to = q === talker ? main.find(k => k !== q && k.m.who === this.other) ?? main.find(k => k !== q) : q.m.who === 'extra' ? undefined : talker ?? main.find(k => k !== q); q.f.speaks = q === talker; q.f.looks = !!to || (main.length === 1 && q === main[0]); if (to) to.f.eyeAt(q.f.look); else if (q.f.looks) { this.place(this.eye[0], this.eye[1], this.eye[2], q.f.look); }
-      const g = this.stares.get(q.m.who); if (g) { q.f.looks = true; q.f.look.copy(g); } q.f.update(dt);
+      const g = this.stares.get(q.m.who); q.f.free = !g; if (g) { q.f.looks = true; q.f.look.copy(g); } q.f.update(dt);
     }
     for (const f of this.loose) f.update(dt); const c = this.at, dx = this.eye[0] - c.x, dy = this.eye[1] - c.y, n = Math.hypot(dx, dy) || 1; lamp.uKeyDir.value.set(dx / n * .7 - dy / n * .35, .5, -(dy / n) * .7 - dx / n * .35).normalize(); lamp.uKey.value.setRGB(1, .86, .70).multiplyScalar(this.seats ? .55 : .2 + night * (LAMP - .2)); lamp.uRim.value.setRGB(1, .93, .84).multiplyScalar(this.seats ? .16 : .02 + night * .05);
   }

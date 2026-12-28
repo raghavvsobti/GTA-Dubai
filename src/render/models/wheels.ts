@@ -10,9 +10,9 @@ export interface WheelStyle {
 }
 const TAU = Math.PI * 2;
 export const wheelColours = (w: WheelStyle, part = 0): { face: Sty; side: Sty; rim: Sty } => {
-  const face: Sty = w.col !== undefined ? { c: w.col, r: 0.36, m: 0.6, p: part } : w.dark && !w.two ? { c: 0x3a3e43, r: 0.36, m: 0.5, p: part } : { c: 0xc6c9cd, r: 0.32, m: 0.55, p: part }; // lacquered metal: a bare mirror is black at night
+  const face: Sty = w.col !== undefined ? { c: w.col, r: 0.36, m: 0.6, p: part } : w.dark && !w.two ? { c: 0x3a3e43, r: 0.36, m: 0.5, p: part } : { c: 0xa3a7ac, r: 0.30, m: 0.6, p: part }; // lacquered metal: a bare mirror is black at night
   if (w.col !== undefined && w.col < 0x404040) return { face, side: { c: 0x868c92, r: 0.36, m: 0.55, p: part }, rim: { c: 0x6a7076, r: 0.36, m: 0.55, p: part } }; // black wheel: brighter flanks and lip, so that the spokes read at night
-  const side: Sty = w.two || w.dark ? { c: 0x34383c, r: 0.42, m: 0.45, p: part } : { ...face, r: 0.4 }; return { face, side, rim: w.two || w.dark ? side : face };
+  const side: Sty = w.two || w.dark ? { c: 0x2a2d30, r: 0.42, m: 0.45, p: part } : { c: 0x5c6166, r: 0.42, m: 0.5, p: part }; /* flanks darker than the face, else the spokes read as one flat plate */ return { face, side, rim: w.two || w.dark ? side : face };
 };
 /** Arms that follow from the short description. */
 function plain(w: WheelStyle): Arm[] {
@@ -37,7 +37,7 @@ export function fineWheel(b: Buf, R: number, W: number, w: WheelStyle, part = 0)
   b.add(latheZ([[r + 0.004, h * 0.86], [r + 0.0075, h * 0.9], [r + 0.006, h * 0.925], [r - 0.001, h * 0.925], [r - 0.006, h * 0.9]], seg, 45), w.two ? face : rim);
   b.add(latheZ([[r - 0.006, h * 0.9], [r - 0.012, h * 0.8], [r - 0.02, h * 0.68], [r - 0.034, h * 0.3], [r - 0.036, -h * 0.82]], seg, 50), rim);
   // spokes
-  const n = w.spokes, gap = TAU / n, zf = (q: number) => h * 0.88 - w.dish * Math.pow(1 - clamp((q - 0.05) / (r - 0.07), 0, 1), 1.7), M = ex ? 9 : 5, arms = w.arms ?? plain(w), back = 0.034;
+  const n = w.spokes, gap = TAU / n, zf = (q: number) => h * 0.88 - w.dish * Math.pow(1 - clamp((q - 0.05) / (r - 0.07), 0, 1), 1.7), M = ex ? 9 : 5, arms = w.arms ?? plain(w), back = 0.042;
   for (const arm of arms) for (let i = 0; i < n; i++) {
     const a0 = i * gap + Math.PI / 2, at = (t: number) => { let k = 0; while (k < arm.length - 2 && t > arm[k + 1][0]) k++; const [p, q] = [arm[k], arm[k + 1]], u = clamp((t - p[0]) / (q[0] - p[0]), 0, 1), s = u * u * (3 - 2 * u); return [mix(p[1], q[1], s) * gap, mix(p[2], q[2], u), mix(p[3] ?? 0, q[3] ?? 0, s)]; }, t0 = arm[0][0], t1 = arm[arm.length - 1][0];
     const L: V3[][] = [[], [], [], [], []]; for (let m = 0; m <= M; m++) { const t = mix(t0, t1, m / M), [da, wd, up] = at(t), q = mix(0.04, r - 0.004, t), z = zf(q) + up, c = Math.cos(a0 + da), s = Math.sin(a0 + da), P = (o: number, dz: number): V3 => [c * q - s * o, s * q + c * o, z + dz], e = wd / 2, f = Math.min(0.0035, e * 0.3), dr = 0.004;
@@ -50,7 +50,7 @@ export function fineWheel(b: Buf, R: number, W: number, w: WheelStyle, part = 0)
   for (let i = 0; i < N; i++) { const a = (i + 0.5) / N * TAU + Math.PI / 2, [x, y] = ringAt(nr, a); b.add(latheZ([[0.0125, zh - 0.0012], [0, zh - 0.0012]], 12), { c: 0x050506, r: 0.8, p: part }, T(x, y, 0)); b.add(xf(cyl(0.0078, 0.0072, 0.008, 6), T(0, 0, 0, Math.PI / 2, 0, 0)), { c: 0x9da1a5, r: 0.3, m: 1, p: part }, T(x, y, zh - 0.002)); }
   { const [x, y] = ringAt(r - 0.024, 0.32); b.add(xf(cyl(0.0045, 0.0035, 0.024, 6), T(0, 0, 0, Math.PI / 2 - 0.5, 0, 0)), { c: 0x111111, r: 0.7, p: part }, T(x, y, h * 0.72)); }
   // brake disc with a dark bell, slots and the back of the wheel
-  const zd = h * 0.1, D = Math.min(r - 0.045, r * (w.disc ?? 0.78)); b.add(latheZ([[D, zd - 0.03], [D, zd], [D * 0.62, zd]], ex ? 40 : 24, 30), { c: 0x9a9da0, r: 0.34, m: 1, p: part }); b.add(latheZ([[D * 0.62, zd], [D * 0.6, zd - 0.004], [D * 0.55, zd - 0.004], [D * 0.52, zd + 0.024], [0, zd + 0.024]], 24, 30), { c: 0x4c4e50, r: 0.55, m: 0.7, p: part });
+  const zd = h * 0.1, D = Math.min(r - 0.045, r * (w.disc ?? 0.78)); b.add(latheZ([[D, zd - 0.03], [D, zd], [D * 0.62, zd]], ex ? 40 : 24, 30), { c: 0xb9bcbf, r: 0.36, m: 0.7, p: part }); b.add(latheZ([[D * 0.62, zd], [D * 0.6, zd - 0.004], [D * 0.55, zd - 0.004], [D * 0.52, zd + 0.024], [0, zd + 0.024]], 24, 30), { c: 0x4c4e50, r: 0.55, m: 0.7, p: part });
   if (ex) for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, g: Prim = { p: [], n: [], i: [0, 1, 2, 0, 2, 3] }; for (const [q, e] of [[D * 0.66, 0], [D * 0.96, 0.14], [D * 0.96, 0.152], [D * 0.66, 0.018]] as V2[]) { g.p.push(...ringAt(q, a + e), zd + 0.0006); g.n.push(0, 0, 1); } b.add(g, { c: 0x1d1e20, r: 0.7, m: 0.5, p: part }); }
   b.add(latheZ([[D + 0.012, zd - 0.034], [0, zd - 0.034]], 20), { ...dk, c: 0x060607 }); b.add(latheZ([[r - 0.036, -h * 0.8], [0, -h * 0.75]], 16), { ...dk, c: 0x030303 });
 }

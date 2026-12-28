@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { env } from '../env';
-import { GLASS_IOR, OUTSIDE, STREET, baseCoat, gloss } from './finish';
+import { BEND, CITY, GLASS_IOR, OUTSIDE, STREET, baseCoat, gloss } from './finish';
 
 const AO_CHUNK = `float ambientOcclusion = vORM.x; reflectedLight.indirectDiffuse *= ambientOcclusion;
 #if defined( USE_CLEARCOAT )
@@ -60,7 +60,7 @@ export function paintMaterial(colour: string, metal?: number, rough = 0.32): THR
   const before = m.onBeforeCompile, uFlake = { value: solid ? 0.05 : 0.17 }, uMetal = { value: solid ? 0 : 1 }, live = m.userData.live = { value: 0 };
   m.onBeforeCompile = (s, r) => {
     before.call(m, s, r); s.uniforms.uFlake = uFlake; s.uniforms.uMetal = uMetal; s.uniforms.uLive = live; Object.assign(s.uniforms, gloss); s.vertexShader = 'varying vec3 vCar;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vCar = position;');
-    s.fragmentShader = 'uniform float uFlake,uMetal,uEdge;\n' + STREET + PAINT_HEAD + s.fragmentShader
+    s.fragmentShader = 'uniform float uFlake,uMetal,uEdge;\n' + STREET + CITY + BEND + PAINT_HEAD + s.fragmentShader
       .replace('#include <color_fragment>', '#include <color_fragment>\n gDust = smoothstep( .62, .22, vCar.y ) * ( .35 + .65 * cNoise( vCar * vec3( 5., 9., 5. ) ) ) * ( .5 + .5 * cNoise( vCar * 38. ) ) * .5; diffuseColor.rgb = mix( diffuseColor.rgb, vec3( .36, .29, .21 ), gDust * .55 );')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix( roughnessFactor, .8, gDust );').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor *= 1. - gDust;')
       .replace('#include <clearcoat_normal_fragment_maps>', `#include <clearcoat_normal_fragment_maps>
@@ -68,14 +68,15 @@ export function paintMaterial(colour: string, metal?: number, rough = 0.32): THR
 vec3 o = vCar * 170.; float ow = max( length( dFdx( o ) ), length( dFdy( o ) ) ), p = .011 / ( 1. + ow * ow * 4. ); if ( p > .0012 ) { float n = cNoise( o ); vec3 g = vec3( cNoise( o + vec3( .35, 0., 0. ) ) - n, cNoise( o + vec3( 0., .35, 0. ) ) - n, cNoise( o + vec3( 0., 0., .35 ) ) - n ); clearcoatNormal = normalize( clearcoatNormal + ( viewMatrix * vec4( g, 0. ) ).xyz * p ); } }`)
       .replace('#include <lights_physical_fragment>', `{ float slant = 1. - saturate( dot( normal, normalize( vViewPosition ) ) ); diffuseColor.rgb *= 1. - slant * slant * uMetal * uEdge; }
 #include <lights_physical_fragment>
-material.clearcoat *= 1. - gDust * .8; material.clearcoatF0 = vec3( uGloss.x );`)
+material.clearcoat *= 1. - gDust * .8; material.clearcoatF0 = vec3( uGloss.x );
+material.clearcoatRoughness += ddBend( length( fwidth( normalize( vNormal ) ) ) / max( length( fwidth( vViewPosition ) ), 1e-5 ), vCar.y, inverseTransformDirection( reflect( - normalize( vViewPosition ), clearcoatNormal ), viewMatrix ).y );`)
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
 #if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
- clearcoatRadiance *= ddStreet( inverseTransformDirection( reflect( - geometryViewDir, geometryClearcoatNormal ), viewMatrix ) );
- radiance *= mix( 1., ddStreet( inverseTransformDirection( reflect( - geometryViewDir, geometryNormal ), viewMatrix ) ), .6 );
+ vec3 ccR = inverseTransformDirection( reflect( - geometryViewDir, geometryClearcoatNormal ), viewMatrix ); clearcoatRadiance = clearcoatRadiance * ddStreet( ccR ) + ddCity( ccR );
+ vec3 bsR = inverseTransformDirection( reflect( - geometryViewDir, geometryNormal ), viewMatrix ); radiance = radiance * mix( 1., ddStreet( bsR ), .6 ) + ddCity( bsR ) * .5;
 #endif`);
   };
-  m.customProgramCacheKey = () => 'ddPaint4'; return m;
+  m.customProgramCacheKey = () => 'ddPaint7'; return m;
 }
 /** Tinted panes and clear lamp covers: reflections stay at full strength whatever the tint. */
 export function glassMaterial(): THREE.MeshPhysicalMaterial {

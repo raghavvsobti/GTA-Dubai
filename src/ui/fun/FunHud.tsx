@@ -27,10 +27,10 @@ export function FunHud() {
 const far = (m: number, num: (n: number, d?: number) => string, tr: (k: 'u_m' | 'u_km', p: { n: string }) => string) => m < 1000 ? tr('u_m', { n: num(m) }) : tr('u_km', { n: num(m / 1000, 1) });
 
 function Near({ list }: { list: FunItem[] }) {
-  const { api, tr, fmt, lang } = useUi(), moving = useHud(h => Math.abs(h.speed) > 8), [open, set] = useState<boolean | null>(null), shown = open ?? false;
+  const { api, tr, fmt, lang } = useUi(), moving = useHud(h => Math.abs(h.speed) > 8), own = useHud(h => !!h.nav), [open, set] = useState<boolean | null>(null), shown = open ?? false;
   // A press on the button holds until the car starts to roll: then the list is out of the way again.
   useEffect(() => { if (moving) set(null); }, [moving]);
-  return <section class={`fun-near ${shown ? 'fun-open' : ''}`} aria-label={fw('goal', lang)}>
+  return <section class={`fun-near ${shown ? 'fun-open' : ''} ${own && !shown ? 'fun-calm' : ''}`} aria-label={fw('goal', lang)}>
     <button type="button" class="fun-tab" aria-expanded={shown} onClick={e => { set(!shown); e.currentTarget.blur(); }}><Kind k={list[0].kind} size={24} /><span><b>{fw('goal', lang)}</b><small>{list[0].title}</small></span><span class="fun-dist">{far(list[0].dist, fmt.num, tr)}</span></button>
     {shown && <ul>{list.map(i => <li key={i.id}><button type="button" onClick={e => { api.fun.start(i.id); set(null); e.currentTarget.blur(); }}><Kind k={i.kind} /><span><b dir="auto">{i.title}</b><small>{far(i.dist, fmt.num, tr)}{i.pay > 0 && ` · ${fw('up_to', lang, { n: fmt.num(i.done ? Math.round(i.pay / 4) : i.pay) })}`}{i.done && ` · ${fw('done_tag', lang)}`}{i.lucky && ` · ${fw('double', lang)}`}</small></span></button></li>)}
       <li><button type="button" class="fun-book" onClick={() => { api.pause(); window.dispatchEvent(new CustomEvent('dd-book')); }}><Icon n="star" size={20} /><span><b>{fw('book', lang)}</b></span></button></li></ul>}
