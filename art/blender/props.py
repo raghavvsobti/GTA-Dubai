@@ -255,6 +255,7 @@ def signal_head(m, x, y, z, near):
     if near:
         m.add(extrude([(y + a, z + b) for a, b in rrect(.58, 1.22, .07, 2)], x + .02, x + .035, 'x'), BLACK); m.add(extrude([(y + a, z + b) for a, b in rrect(.64, 1.28, .09, 2)], x + .036, x + .05, 'x'), WHITE)
         m.add(box((x + .11, y, z), (.17, .34, 1.0)), BLACK, .025)
+        for q in (-.165, .165): m.add(box((x + .118, y, z + q), (.186, .356, .016)), DARK)  # three chambers, one per lamp
         for i, (g, c) in enumerate(((2, 0x5a1512), (3, 0x5c3c0c), (4, 0x0d4a30))):
             zz = z + .32 - .32 * i; m.add(disc((x - .012, y, zz), (-1, 0, 0), .135, 14), st(c, .25, 0, g), solid=False)
             k = 8; a = [pi * (-.12 + 1.24 * j / k) for j in range(k + 1)]  # visor: a hood open below
@@ -322,7 +323,10 @@ def guardrail(m, near):
     for x in (-1, 1):
         if near: m.add(extrude([(x + a, b + .03) for a, b in ((-.04, -.055), (.04, -.055), (.04, -.045), (-.03, -.045), (-.03, .045), (.04, .045), (.04, .055), (-.04, .055))], -.02, .76, 'z'), STEEL); m.add(box((x, -.07, .59), (.09, .11, .33)), STEEL, .006); m.add(cyl((x, -.13, .59), (x, -.152, .59), .018, n=6, cap0=False), DARK)
         else: m.add(box((x, -.02, .37), (.08, .14, .76)), STEEL)
-    if near: m.add(box((0, -.214, .60), (.09, .006, .06)), st(0xe0a010, .3))
+    if near:
+        m.add(box((0, -.214, .60), (.09, .006, .06)), st(0xe0a010, .3))
+        for x in (-1.93, 1.93):
+            for z in (.515, .665): m.add(cyl((x, -.205, z), (x, -.224, z), .016, .010, n=5, cap0=False), DARK)  # bolts of the joint between two rails
 
 
 def jersey(m, near):
@@ -331,7 +335,10 @@ def jersey(m, near):
     if near:
         for x in (-1.2, 1.2):
             for s in (-1, 1): m.add(box((x, s * .265, .05), (.35, .08, .07)), st(0x55524c, .95))
-        for s in (-1, 1): m.add(box((0, s * .135, .68), (.10, .03, .06)), st(0xe0a010, .3), .005)
+        for s in (-1, 1):
+            m.add(box((0, s * .135, .68), (.10, .03, .06)), st(0xe0a010, .3), .005)
+            for x in (-.62, .62): m.add(disc((x, s * .1502, .55), (0, s, .13), .032, 10), BLACK, solid=False)  # holes for the crane
+            m.add(box((s * 1.99, 0, .47), (.012, .05, .52)), st(0x4a4a48, .6, .5))  # key between two barriers
 
 
 def radar(m, near):

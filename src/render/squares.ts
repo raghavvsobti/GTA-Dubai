@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Item } from '../core/parked';
+import { RAIL } from '../core/shore';
 import { EF, type Edge, type Tile } from '../core/types';
 
 /** The empty paving between the towers. The map only knows that nothing is built there, so everything here is an estimate: planted beds of stone in runs with gaps to walk and drive through, lamps, benches, bins and now and then a kiosk, in lines along the road.
@@ -74,9 +75,11 @@ function solid(boxes: Box[]) {
 }
 const STONE = 0xc2b8a3, CAP = 0xd3cab6, DARK = 0x33363a, WOOD = 0x8a6440;
 /** Near and far shape of what only the squares have. The long side lies along x, as with the bench. */
+/** Shape of a panel of hand rail, not a type of Item: the panels are in Street.rail. */ export const QUAY_RAIL = 900;
 export function squareShapes(): Map<number, [THREE.BufferGeometry, THREE.BufferGeometry]> {
   const L = PIECE, bed: Box[] = [[L, .40, .16, 0, 0, .70, STONE], [L, .40, .16, 0, 0, -.70, STONE], [.16, .40, 1.24, L / 2 - .08, 0, 0, STONE], [.16, .40, 1.24, .08 - L / 2, 0, 0, STONE], [L + .01, .05, .24, 0, .40, .70, CAP, .7], [L + .01, .05, .24, 0, .40, -.70, CAP, .7], [L - .3, .34, 1.26, 0, 0, 0, 0x4a3a2a, 1]];
   const lamp: Box[] = [[.34, .10, .34, 0, 0, 0, 0x8f8b82], [.11, 3.7, .11, 0, .1, 0, DARK, .45, .6], [.5, .05, .5, 0, 4.12, 0, DARK, .45, .6], [.24, .30, .24, 0, 3.81, 0, 0xfff1d6, .4, 0, 1]];
   const kiosk: Box[] = [[2.6, .12, 2.2, 0, 0, 0, 0x8f8b82], [2.4, 1.0, 2.0, 0, .12, 0, WOOD, .7], [2.4, .06, .40, 0, 1.12, -1.12, CAP, .5], [2.4, 1.36, .08, 0, 1.12, .96, WOOD, .7], ...[-1.16, 1.16].flatMap((x): Box[] => [[.08, 1.36, 2.0, x, 1.12, 0, WOOD, .7]]), [2.24, 1.0, .04, 0, 1.2, .88, 0xf2d9a8, .8, 0, 1], [2.9, .12, 2.6, 0, 2.48, 0, DARK, .6, .3], [2.7, .30, .05, 0, 2.62, -1.22, 0xffe2b0, .5, 0, 1], [2.6, .04, .9, 0, 2.30, -1.55, 0xffffff, .9, 0, 5], ...[-.7, -.3, .1, .5].map((x, i): Box => [.18, .26, .18, x, 1.18, -.72, [0xb8452e, 0xd9a23a, 0x4d7a4a, 0x2f5f85][i], .6])];
-  const far = (l: Box[], n: number) => solid(l.slice(0, n)); return new Map([[Item.BED, [solid(bed), far([...bed.slice(0, 4), ...bed.slice(6)], 5)]], [Item.PARK_LAMP, [solid(lamp), solid(lamp.slice(1))]], [Item.KIOSK, [solid(kiosk), solid(kiosk.slice(1, -4))]]]);
+  /* hand rail of a quay, one post to a panel: steel posts, a round grip and four bars */ const S = 0xa7abad, rail: Box[] = [[RAIL, .05, .07, 0, 1.05, 0, S, .3, .8], [.05, 1.05, .07, -RAIL / 2, 0, 0, S, .35, .8], ...[.2, .4, .6, .8].map((y): Box => [RAIL, .02, .02, 0, y, 0, S, .35, .8])];
+  const far = (l: Box[], n: number) => solid(l.slice(0, n)); return new Map([[Item.BED, [solid(bed), far([...bed.slice(0, 4), ...bed.slice(6)], 5)]], [Item.PARK_LAMP, [solid(lamp), solid(lamp.slice(1))]], [Item.KIOSK, [solid(kiosk), solid(kiosk.slice(1, -4))]], [QUAY_RAIL, [solid(rail), solid(rail.slice(0, 4))]]]);
 }

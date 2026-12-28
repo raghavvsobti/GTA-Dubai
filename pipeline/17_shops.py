@@ -249,6 +249,31 @@ def merge(l):
         cell[i, j].append(q); out.append(q)
     return out
 
+MALL_WORDS = {"the", "of", "in", "by", "mall", "malls", "center", "centre", "city", "shopping", "dubai", "uae", "retail", "1", "2"}; MALLISH = re.compile(r"\b(mall|city cent(?:re|er)|cent(?:re|er)|dragon mart|burjuman|emirates|wafi|mercato|plaza)\b", re.I)
+def mall_key(en):
+    """Mirdif City Centre and City Centre Mirdif are one mall. Empty for a name that is no mall."""
+    w = plain(en).split(); k = [x for x in w if x not in MALL_WORDS]; k = [x for x in k if x != "jumeirah"] or k
+    return " ".join(sorted(k)) if k else "dubai" if "mall" in w else ""  # plain() took "Dubai" away already
+# Words that mean one place, also when people misspell it: a name with them further away is a mistake.
+PHRASE = [(re.compile(p, re.I), i) for p, i in ((r"\bdubai mall\b(?! of)", "dubai_mall"), (r"\bmall of (the )?emi?rates\b", "mall_emirates"), (r"\bibne? bat+[ou]t+a\b", "ibn_persia"), (r"\bwafi (mall|city)\b", "wafi_mall"), (r"\bhills mall\b", "hills_mall"), (r"\bfestival city mall\b", "dfc_mall"), (r"\bburj al arab\b", "burj_al_arab"), (r"\bburj khalifa\b", "burj_khalifa"))]
+COUNTRY = re.compile(r"^(the )?(united arab (of )?emirates|emirates|u\.?a\.?e\.?)$", re.I)
+class Once:
+    """A mall and a landmark stand in one place. People mark "Dubai Mall" all over the city: the place on our map counts, else the row that is most certain."""
+    def __init__(self, shops):
+        L = json.load(open(ROOT / "public/world/landmarks.json"))["landmarks"]; self.mall = collections.defaultdict(list); self.mark = collections.defaultdict(list)
+        self.at = {q["id"]: (q["x"], q["y"]) for q in L}; self.phrase = [(r, self.at[i]) for r, i in PHRASE]
+        for q in L:
+            self.mark[plain(q["name"])].append((q["x"], q["y"]))
+            if MALLISH.search(q["name"]) and not re.search(r"station|hotel|souk|trade|arts|bridge|financial", q["name"], re.I): self.mall[mall_key(re.split(",", q["name"])[0])].append((q["x"], q["y"]))
+        for q in sorted((q for q in shops if q["group"] == "mall" and q["en"]), key=lambda q: -q["c"]):
+            k = mall_key(q["en"])
+            if k and k not in self.mall: self.mall[k].append((q["x"], q["y"]))
+    def wrong(self, en, x, y, mall=False):
+        """Is this the name of something that stands elsewhere?"""
+        if not en: return False
+        if COUNTRY.match(en) or any(r.search(en) and math.hypot(a - x, b - y) > 2500 for r, (a, b) in self.phrase): return True
+        far = lambda l, d: bool(l) and min(math.hypot(a - x, b - y) for a, b in l) > d; p = plain(en)
+        return far(self.mark.get(p), 1000) or bool((mall or MALLISH.search(en)) and far(self.mall.get(mall_key(en)), 800))
 def want(q):
     """Shop units a trade would fill where the wall has room."""
     s = q["en"].casefold()
@@ -315,7 +340,7 @@ def place(shops, city, report):
     report["with a front on a street"] = len(done); report["of these a place guessed by more than 25 m"] = sum(q["off"] > NEAR for q in done); report["of these half a unit wide"] = sum(q["half"] > 0 for q in done)
     return done, malls
 
-def signs(shops, city, names, report):
+def signs(shops, city, names, report, once):
     """Names of houses: hotels, malls, towers and named buildings. Over the entrance, and on top of the high ones."""
     t = pq.read_table(RAW / "building.parquet", columns=["names", "class", "geometry"]); keep = [i for i, x in enumerate(t["names"].to_pylist()) if x and x["primary"]]; t = t.take(keep)
     c = shapely.centroid(to_local(shapely.from_wkb(t["geometry"].to_numpy(zero_copy_only=False)))); cand = collections.defaultdict(list); odd = re.compile(r"^(villa|townhouse|house|block|building|bldg|tower|phase|gate|unit|warehouse|plot)?[\s\-#]*[a-z]?-?\d+[a-z]?$|toilet|wc\b|guard|substation|pump|mosque|masjid|مسجد|prayer|stable|parking|tent\b|labou?r|camp\b|bus stop|bus shelter", re.I)
@@ -323,6 +348,7 @@ def signs(shops, city, names, report):
         cm = dict(x.get("common") or []); pr = x["primary"]; en = squeeze(cm.get("en") or ("" if AR.search(pr) else pr)); ar = squeeze(cm.get("ar") or (pr if AR.search(pr) else ""))
         en = squeeze(OTHER.sub(" ", en)); ar = ar if AR.search(ar) else ""
         if AR.search(en) or not (en or ar) or len(en) > 40 or odd.search(en or ar) or DROP.search(en) or k in ("mosque", "roof", "house", "terrace", "detached", "service", "guardhouse", "shelter"): continue
+        if once.wrong(en, *shapely.get_coordinates(p)[0]) or IN_MALL.match(en): continue  # a shop in a mall, or a mall that stands elsewhere
         for b in city.tree.query(p, predicate="within"):
             if city.low[b]: cand[int(b)].append((0 if k != "hotel" else 1, 1, en, ar, k == "hotel" or bool(re.search(r"hotel|فندق", (en + ar).lower()))))
     for q in shops:
@@ -345,8 +371,9 @@ def signs(shops, city, names, report):
 
 GROUPS = "grocery food coffee pharmacy bank exchange laundry salon clinic shop gym motor fuel hotel mall school".split()
 def main():
-    report = collections.OrderedDict(); shops, chains, names = rows(report); report["shops with a name and a position"] = len(shops); shops = merge(shops); report["after joining the same shop"] = len(shops); points = [(q["x"], q["y"], q["raw"]) for q in shops]
-    city = City(); fronts, malls = place(shops, city, report); houses = signs(shops, city, names, report); tiles = collections.defaultdict(list); R = {r: i for i, r in enumerate(ROOMS)}; R.update(shop=R["toys"], showroom=R["tyres"], fuel=R["tyres"], hotel=R["hotel"], mall=R["lobby"], school=R["books"])
+    report = collections.OrderedDict(); shops, chains, names = rows(report); report["shops with a name and a position"] = len(shops); shops = merge(shops); report["after joining the same shop"] = len(shops); once = Once(shops); gone = [q for q in shops if once.wrong(q["en"], q["x"], q["y"], q["group"] == "mall")]; shops = [q for q in shops if not once.wrong(q["en"], q["x"], q["y"], q["group"] == "mall")]; report["out: name of a mall or landmark that stands elsewhere"] = len(gone)
+    print("  Names that stand elsewhere:", dict(collections.Counter(q["en"] for q in gone).most_common(60))); points = [(q["x"], q["y"], q["raw"]) for q in shops]
+    city = City(); fronts, malls = place(shops, city, report); houses = signs(shops, city, names, report, once); tiles = collections.defaultdict(list); R = {r: i for i, r in enumerate(ROOMS)}; R.update(shop=R["toys"], showroom=R["tyres"], fuel=R["tyres"], hotel=R["hotel"], mall=R["lobby"], school=R["books"])
     for q in fronts:
         key = city.of[q["at"]["b"]][0]; ox, oy = (int(v) * TILE for v in key.split("_")); d = q["at"]["d"]
         tiles[key].append([q["en"], q["ar"], round((q["c"][0] - ox) * 10), round((q["c"][1] - oy) * 10), round(math.atan2(d[1], d[0]) * 1000), q["i1"] - q["i0"] + 1, q["half"], R[q["room"]], q["ch"], 1 if q["off"] > NEAR else 0])

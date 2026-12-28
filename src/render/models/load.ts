@@ -21,6 +21,8 @@ export function loadModelFile(id: string): Promise<GLTF> {
   let f = files.get(id); if (!f) { f = gltfLoader().loadAsync(`${base()}assets/models/${id}.glb`).then(g => { g.scene.traverse(o => { const m = (o as THREE.Mesh).geometry; if (m) restore(m); }); return g; }); files.set(id, f); f.catch(() => files.delete(id)); }
   return f;
 }
+/** For a file whose shapes went into a batch: the page need not hold it any longer. */
+export const forgetModelFile = (id: string) => { files.delete(id); };
 /** `_PART` in the file is `aPart` in the game: GLTFLoader lower cases application attributes, this gives them back the names the shaders use. */
 function restore(g: THREE.BufferGeometry): void {
   for (const from of Object.keys(g.attributes)) if (from[0] === '_') { const to = from === '_orm' ? 'aORM' : 'a' + from[1].toUpperCase() + from.slice(2); g.setAttribute(to, g.attributes[from]); g.deleteAttribute(from); }

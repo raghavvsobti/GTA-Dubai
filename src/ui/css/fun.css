@@ -74,3 +74,4 @@
 }
 @media (orientation: portrait) { .show.pick .show-card { max-height: 56dvh; } .show.pick .show-info { gap: .375rem; } .show.pick .show-info h2 { font-size: 1.5rem; } .show.pick .spec-bars { gap: .125rem; } }
 @media (max-height: 420px) { .dd .hud > .fun-moment { top: 36%; } }
+/* You follow a goal of your own: the things nearby keep to their sign. */ .fun-near.fun-calm { width: max-content; } .fun-near.fun-calm .fun-tab > span { display: none; }

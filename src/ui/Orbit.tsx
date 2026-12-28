@@ -18,7 +18,7 @@ export function Orbit({ cls = '', children }: { cls?: string; children?: preact.
     if (h.size === 1) api.orbit(dx, dy); else if (was) api.orbit(0, 0, Math.log(spread() / was) / PINCH);
   };
   const lift = (e: PointerEvent) => { held.current.delete(e.pointerId); };
-  return <div class={`orbit ${cls}`} onPointerDown={e => { if (e.button) return; e.currentTarget.setPointerCapture(e.pointerId); held.current.set(e.pointerId, { x: e.clientX, y: e.clientY }); }} onPointerMove={move} onPointerUp={lift} onPointerCancel={lift}
+  return <div class={`orbit ${cls}`} onPointerDown={e => { if (e.button || document.pointerLockElement) return; e.currentTarget.setPointerCapture(e.pointerId); held.current.set(e.pointerId, { x: e.clientX, y: e.clientY }); }} onPointerMove={move} onPointerUp={lift} onPointerCancel={lift}
     onWheel={e => { e.preventDefault(); const lines = e.deltaMode ? 33 : 1; api.orbit(0, 0, Math.max(-3, Math.min(3, -e.deltaY * lines / 100))); }}>{children}</div>;
 }
 

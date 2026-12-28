@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { GameApi, Screen } from '../game/api';
 import { Ctx, makeText, useInput, useStore, type UiCtx } from './ctx';
+import { useMouseLook } from './hud/mouse';
 import { OnRoad } from './foot/FootHud';
 import { dict } from './i18n';
 import { Orbit } from './Orbit';
@@ -76,6 +77,7 @@ export function App({ api, root }: { api: GameApi; root: HTMLElement }) {
       case 'driving': return <OnRoad />; case 'paused': return <Pause />; case 'results': return <Results />; case 'replay': return <Replay />; case 'error': return <ErrorScreen />;
     }
   };
+  useMouseLook(screen === 'driving' && !cards && ui.input !== 'touch' && ui.input !== 'tilt', api, ui.lang, ui.toast);
   return <Ctx.Provider value={ui}>
     {still !== null && (screen === 'scene' || screen === 'create') && <div class="st-still" aria-hidden="true">{still > 0 && <i style={{ backgroundImage: `url(${photoOf(still)})` }} />}</div>}
     {LOOK.has(screen) && <Orbit />}{view()}

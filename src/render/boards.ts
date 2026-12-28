@@ -24,13 +24,13 @@ const COLOR = /* glsl */`{ vec2 q=vL.xy,e=vS.xy*.5-abs(q); float px=max(length(v
  if((K<1.5||K>2.5)&&front){ vec2 m=vCell.zw/max(vHalf*2.,vec2(.001)),z=1./vec2(textureSize(uNames,0)),dx=vec2(dFdx(q.x),-dFdx(q.y))*m*z*.6,dy=vec2(dFdy(q.x),-dFdy(q.y))*m*z*.6,p=vCell.xy+vec2(q.x+vHalf.x,vHalf.y-q.y)*m; float in_=step(abs(q.x),vHalf.x)*step(abs(q.y),vHalf.y),f=length(fwidth(q))*m.y; if(in_>.5){
    if(uHas>.5){ ink=textureGrad(uNames,p*z,dx,dy).r; float w=clamp(f*.6,.14,.5); ink=mix(smoothstep(.5-w,.5+w,ink),ink,smoothstep(.8,1.3,f)); if(raised>.5&&px<.03){ float s=textureGrad(uNames,(p-vec2(1.2,2.2))*z,dx,dy).r; c*=1.-.45*s*(1.-ink); } }
    } }
- if(K>.5&&K<1.5){ if(!front||ink<.35) discard; c=vInk.rgb; gRough=.45; gBoard=vInk.rgb*(uNight*1.1+.05); }
+ if(K>.5&&K<1.5){ if(!front||ink<.35) discard; /* the colour of the day, and lit from inside at night */ c=mix(vField.rgb,vInk.rgb,uNight); gRough=.45; gBoard=vInk.rgb*(uNight*1.1+.05); }
  else if(K>1.5&&K<2.5){ /* a paper with an offer: a round spot, bars for the words, no brand */ vec2 u=q/vS.xy; float ty=floor(fract(vInk.a*51.)*4.),r=length((u-vec2(0.,.12))*vec2(vS.x/vS.y,1.)); vec3 I=vInk.rgb;
   if(ty<.5){ c=mix(c,I,1.-smoothstep(.24,.24+px,r)); c=mix(c,vField.rgb,step(abs(u.x),.17)*step(abs(u.y-.12),.045)); }
   else if(ty<1.5){ c=mix(c,I,step(.20,u.y)); vec2 g=vec2(u.x*3.+.0,(u.y+.14)*5.),k=abs(fract(g+.5)-.5); vec2 id=floor(g+.5); if(u.y<.16&&u.y>-.42&&max(k.x,k.y)<.36) c=mix(vec3(.75,.25,.12),vec3(.25,.55,.18),fract(sin(dot(id,vec2(12.9,78.2))+vInk.a*40.)*437.)); c=mix(c,vField.rgb,step(abs(u.y-.33),.045)*step(abs(u.x),.34)); }
   else if(ty<2.5){ float b=u.x*.8+u.y; c=mix(c,I,step(abs(b-.12),.15)); c=mix(c,I,step(abs(u.y+.33),.03)*step(abs(u.x),.36)); }
   else { c=mix(c,I,step(abs(u.y-.33),.07)*step(abs(u.x),.38)); }
-  if(ty<.5||ty>2.5) for(int i=0;i<4;i++){ float y=u.y+(ty<1.?.22:-.10)+float(i)*.09; if(y>.36) break; c=mix(c,I,step(abs(y),.02)*step(abs(u.x+.05*float(i)*step(1.,ty)),.38-.06*float(i))*step(-.47,u.y)); } if(!front) c=vec3(.6); gRough=.5; gBoard=c*mix(.05,.16,uNight); }
+  if(ty<.5||ty>2.5) for(int i=0;i<4;i++){ float y=u.y+(ty<1.?.22:-.10)+float(i)*.09; if(y>.36) break; c=mix(c,I,step(abs(y),.02)*step(abs(u.x+.05*float(i)*step(1.,ty)),.38-.06*float(i))*step(-.47,u.y)); } if(!front) c=vec3(.6); gRough=.5; gBoard=c*mix(.05,.42,uNight); }
  else { float ex=K>3.5?(K<4.5&&q.x<0.||K>4.5&&K<5.5&&q.x>0.?e.x:9.):e.x,edge=1.-smoothstep(.022,.022+px,min(ex,e.y)),pale=step(.33,dot(vField.rgb,vec3(.3,.59,.11))); edge*=1.-smoothstep(.04,.14,px); c=mix(c,vInk.rgb,ink); c=mix(c,vec3(.42,.43,.43),front?edge:1.); gRough=mix(.42,.38,ink); gMetal=(front?edge:1.)*.4;
   /* lamps over the board, 1.35 m apart: bright below each, darker at the foot */ float lx=fract((vW.x+vW.z*.7)/1.35)-.5,fall=.42+.95*smoothstep(-vS.y*.5,vS.y*.5,q.y)*(.72+.55*exp(-lx*lx*14.)*smoothstep(.5,.0,px));
   gBoard=front?(1.-edge)*mix(c*.14,mix(vField.rgb*mix(raised>.5?.20:.36,.36,pale)*fall,vInk.rgb*mix(.92,.03,pale),ink),uNight):vec3(0.); }

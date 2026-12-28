@@ -1,4 +1,5 @@
 import { Fuel } from './fuel';
+import { guarded, waterAt, WATERSIDE } from './shore';
 import { halfAt } from './tapers';
 import type { RoadGraph } from './graph';
 import { Cls, EF, type Edge } from './types';
@@ -89,7 +90,7 @@ export class Roadside {
   constructor(private w: World) { this.fuel = new Fuel(w); }
 
   /** A tile came or went: roads beside it may have new neighbours. */
-  touch(ox: number, oy: number) { this.rev++; this.fuel.touch(ox, oy); const m = 60; for (const id of this.known.keys()) { const e = this.w.edges.get(id); if (!e) { this.known.delete(id); continue; } const b = box(e); if (b[2] > ox - m && b[0] < ox + 1000 + m && b[3] > oy - m && b[1] < oy + 1000 + m) this.known.delete(id); } }
+  touch(ox: number, oy: number) { this.rev++; this.fuel.touch(ox, oy); const m = 60; for (const id of this.known.keys()) { const e = this.w.edges.get(id); if (!e) { this.known.delete(id); this.wets.delete(id); continue; } const b = box(e); if (b[2] > ox - m && b[0] < ox + 1000 + m && b[3] > oy - m && b[1] < oy + 1000 + m) { this.known.delete(id); this.wets.delete(id); } } }
   has(e: Edge) { return this.known.has(e.id); }
   of(e: Edge): Verge { let v = this.known.get(e.id); if (!v) this.known.set(e.id, v = this.build(e)), v.rows = v.rows.flatMap(r => r.kind === Side.TUBE ? [r] : this.clear(r)); return v; }
   /** The lane always wins: a rail or a barrier ends where it would enter a lane of any road at its height, metre by metre between the posts. */
@@ -98,6 +99,12 @@ export class Roadside {
     const shut = (i: number) => { for (let k = 0; k < 3; k++) { const u = k / 3; if (bad(p[i * 3] + (p[i * 3 + 3] - p[i * 3]) * u, p[i * 3 + 1] + (p[i * 3 + 4] - p[i * 3 + 1]) * u, p[i * 3 + 2] + (p[i * 3 + 5] - p[i * 3 + 2]) * u)) return true; } return bad(p[i * 3 + 3], p[i * 3 + 4], p[i * 3 + 5]); };
     let from = 0, any = false; const out: Row[] = []; for (let i = 0; i < n; i++) if (i === n - 1 || shut(i)) { if (i < n - 1) any = true; if (i - from >= (from || any ? 2 : 1)) out.push({ ...r, p: p.slice(from * 3, i * 3 + 3), head: from === 0 ? r.head : true, tail: i === n - 1 ? r.tail : true }); from = i + 1; } return any ? out : [r];
   }
+
+  /** Is there water on this side, close to the paved edge at s? */
+  private water(e: Edge, s: number, lat: number) { for (const d of [1, 3.5, WATERSIDE]) { const p = this.w.at(e, 1, s, lat + Math.sign(lat) * d); if (waterAt(this.w.tiles, p.x, p.y)) return true; } return false; }
+  private wets = new Map<number, boolean>();
+  /** A road that runs along water. It gets a barrier there, whatever its class. */
+  waterside(e: Edge): boolean { let v = this.wets.get(e.id); if (v === undefined) { v = false; if (guarded(e)) for (let s = Math.min(3, e.len / 2); s < e.len && !v; s += 2.5) v = this.water(e, s, e.hw) || this.water(e, s, -e.hw); this.wets.set(e.id, v); } return v; }
 
   private name(e: Edge) { return this.graph?.names[e.name] ?? ['', '', '']; }
   private sheikhZayed(e: Edge) { if (!this.graph) return false; this.e11 ??= new Set(this.graph.names.flatMap((n, i) => /^Sheikh Zayed Road/i.test(n[0]) ? [i] : [])); return this.e11.has(e.name); }
@@ -116,18 +123,18 @@ export class Roadside {
   private joined(e: Edge, end: boolean): Edge | null { const n = end ? e.b : e.a; let r: Edge | null = null, best = .35; for (const q of this.w.nodes.get(n) ?? []) if (q !== e && bears(q) && (end ? q.a : q.b) === n) { const d = Math.abs(angle(dir(q, !end) - dir(e, end))) + Math.abs(q.hw - e.hw) * .03; if (d < best) { best = d; r = q; } } return r; }
 
   private build(e: Edge): Verge {
-    const w = this.w, out: Verge = { rows: [], fence: [], masts: [], columns: [], bars: [], flex: [] }, steel = railed(e), street = walled(e), deck = decked(e); if (e.lev > 0) this.piers(e, out); if (e.o.some(o => o < -.6)) this.tube(e, out); if (!steel && !deck && !street) return out;
+    const w = this.w, out: Verge = { rows: [], fence: [], masts: [], columns: [], bars: [], flex: [] }, steel = railed(e), street = walled(e), deck = decked(e); if (e.lev > 0) this.piers(e, out); if (e.o.some(o => o < -.6)) this.tube(e, out); const water = this.waterside(e); if (!steel && !deck && !street && !water) return out;
     const n = Math.max(1, Math.round(e.len / POST)), step = e.len / n, prev = this.joined(e, false), next = this.joined(e, true);
     const streets = (id: number) => !(street && w.nodes.get(id)?.length === 2) && (w.nodes.get(id) ?? []).some(q => !railed(q) && !(q.flags & EF.TUNNEL) && q.cls < Cls.TRACK), a0 = streets(e.a) ? NEAR_JUNCTION : 0, b0 = e.len - (streets(e.b) ? NEAR_JUNCTION : 0), mid = w.at(e, 1, e.len / 2, 0);
     // Where the next piece is wider the rail swings out before the joint.
     const swing = (s: number) => Math.max(e.hw, prev && prev.hw > e.hw ? e.hw + (prev.hw - e.hw) * Math.max(0, 1 - s / 24) : 0, next && next.hw > e.hw ? e.hw + (next.hw - e.hw) * Math.max(0, 1 - (e.len - s) / 24) : 0), wide = (s: number, side: number) => side < 0 && e.grow ? e.hw : Math.max(halfAt(e, s, side), e.grow && (e.grow[0] || e.grow[2]) ? 0 : swing(s));
     for (const side of [1, -1] as const) {
       let run: number[] = [], from = 0, kind = Side.STEEL; const zone = CONCRETE.some(z => z[4] === side && inside(z, mid.x, mid.y, mid.h) && (z[6] ? z[6] === 1 || street : !(e.flags & EF.LINK)));
-      const end = (k: number) => { const m = run.length / 3; if ((m - 1) * step >= SHORT || m > 1 && from === 0 && k > n) out.rows.push({ sand: kind === Side.CONCRETE && deck && sandy(e), kind, side, p: even(run), head: !(from === 0 && prev), tail: !(k > n && next) }); run = []; };
+      let wet = false; const end = (k: number) => { const m = run.length / 3; if ((m - 1) * step >= (wet ? 3 : SHORT) || m > 1 && from === 0 && k > n) out.rows.push({ sand: kind === Side.CONCRETE && deck && sandy(e), kind, side, p: even(run), head: !(from === 0 && prev), tail: !(k > n && next) }); run = []; wet = false; };
       for (let k = 0; k <= n; k++) {
-        const s = k * step, c = w.at(e, 1, s, 0), high = c.o > .3, W = high ? Math.max(e.hw, halfAt(e, s, side)) : wide(s, side); /* on a bridge the wall stays on the edge of the deck */ const what = zone || high ? Side.CONCRETE : Side.STEEL; let ok = high ? deck : (steel || street && zone) && s >= a0 && s <= b0 && c.o >= -.3, lat = W + OFF;
+        const s = k * step, c = w.at(e, 1, s, 0), high = c.o > .3, W = high ? Math.max(e.hw, halfAt(e, s, side)) : wide(s, side); /* on a bridge the wall stays on the edge of the deck */ /* a road beside water keeps its barrier, one post longer than the water */ const by = water && !high && c.o >= -.3 && [-1, -.5, 0, .5, 1].some(d => this.water(e, Math.max(0, Math.min(e.len, s + d * step)), side * W)); const what = zone || high || by && deck ? Side.CONCRETE : Side.STEEL; let ok = high ? deck : by || (steel || street && zone) && s >= a0 && s <= b0 && c.o >= -.3, lat = W + OFF;
         // Steel ends where the wall of the bridge begins, on the same post.
-        if (ok && run.length && what !== kind) { const l = run.slice(-3); end(k); run = l; from = k - 1; } if (ok) kind = what;
+        if (ok && run.length && what !== kind) { const l = run.slice(-3); end(k); run = l; from = k - 1; } if (ok) { kind = what; if (by) wet = true; }
         if (ok) {
           // Look at the paved edge and a little beyond it, because a road that comes in at an angle covers the far side first.
           const p = w.at(e, 1, s, side * W), q = this.other(e, p.x, p.y, c.o, s), g = q.d;

@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { MODELS, pickModel, type Model } from '../core/models';
 import { Under } from './under';
 import type { Agent, Kind } from '../core/traffic';
-import { loadModelFile } from './models/load';
+import { cardOnly } from './cardOnly';
+import { forgetModelFile, loadModelFile } from './models/load';
 import type { Scene3 } from './scene';
 import { fleetGlass, fleetMaterial } from './streetMat';
 
@@ -32,9 +33,11 @@ interface Close { body: THREE.BatchedMesh; glass: THREE.BatchedMesh; at: Map<str
 
 /** Draco may hand out integer data and extra channels. A batch needs one plain layout. */
 function plain(a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, k: number) { const n = a.count, o = new Float32Array(n * k); for (let i = 0; i < n; i++) { o[i * k] = a.getX(i); if (k > 1) o[i * k + 1] = a.getY(i); if (k > 2) o[i * k + 2] = a.getZ(i); } return new THREE.BufferAttribute(o, k); }
+/** Directions and surface values from 0 to 1 need one byte each. The fourth byte keeps the rows at a length graphics cards like. */
+function bytes(a: { count: number; getX(i: number): number; getY(i: number): number; getZ(i: number): number }, signed: boolean) { const n = a.count, o = signed ? new Int8Array(n * 4) : new Uint8Array(n * 4), f = signed ? 127 : 255, lo = signed ? -1 : 0, q = (v: number) => Math.round(Math.min(1, Math.max(lo, v)) * f); for (let i = 0; i < n; i++) { o[i * 4] = q(a.getX(i)); o[i * 4 + 1] = q(a.getY(i)); o[i * 4 + 2] = q(a.getZ(i)); } return new THREE.BufferAttribute(o, 4, true); }
 function batch(geos: THREE.BufferGeometry[], mat: THREE.Material, cap: number) {
   let v = 0, i = 0; for (const g of geos) { v += g.attributes.position.count; i += g.index!.count; } const b = new THREE.BatchedMesh(cap, v, i, mat); for (const g of geos) b.addGeometry(g); for (let k = 0; k < cap; k++) { b.addInstance(0); b.setVisibleAt(k, false); }
-  b.setColorAt(0, C.set(1, 1, 1, 0)); b.sortObjects = false; b.frustumCulled = false; b.receiveShadow = true; return b;
+  b.setColorAt(0, C.set(1, 1, 1, 0)); b.sortObjects = false; b.frustumCulled = false; b.receiveShadow = true; cardOnly(b.geometry); return b;
 }
 
 export class Fleet {
@@ -48,12 +51,12 @@ export class Fleet {
   load() { if (this.ready) return this.whole; const later = new Promise<void>(f => { if (this.after) f(); else this.rest = f; }); return this.whole = this.fill(later); }
   private async fill(later: Promise<void>) {
     const byName = new Map<string, THREE.Mesh>(), get = async (name: string) => { const f = await loadModelFile(name).catch(e => { console.warn(`[models] ${name}.glb is missing`, e); return null; }); f?.scene.traverse(o => { if ((o as THREE.Mesh).geometry) byName.set(o.name, o as THREE.Mesh); }); };
-    await get('traffic_cars'); this.build(byName); await later; await get('traffic_heavy'); const pick = this.build(byName); if (pick) void this.loadClose(pick, byName);
+    await get('traffic_cars'); this.build(byName); await later; await get('traffic_heavy'); const pick = this.build(byName); forgetModelFile('traffic_heavy'); if (pick) void this.loadClose(pick, byName);
   }
   /** The two batches, made again when more shapes are here. The materials stay, so no shader is built twice. */
   private build(byName: Map<string, THREE.Mesh>) {
     const geos: THREE.BufferGeometry[] = [], panes: THREE.BufferGeometry[] = []; this.shape.clear();
-    const pick = (name: string) => { const o = byName.get(name); if (!o) return null; const g = o.geometry, r = new THREE.BufferGeometry(), n = g.attributes.position.count; for (const [to, k] of [['position', 3], ['normal', 3], ['color', 3], ['aORM', 3], ['aPart', 1], ['aHub', 2]] as const) { const a = g.attributes[to]; r.setAttribute(to, a ? plain(a, k) : new THREE.BufferAttribute(new Float32Array(n * k).fill(to === 'aORM' ? .5 : 0), k)); } r.setIndex(g.index); o.updateWorldMatrix(true, false); r.applyMatrix4(o.matrixWorld); r.computeBoundingSphere(); r.computeBoundingBox(); return r; };
+    const pick = (name: string) => { const o = byName.get(name); if (!o) return null; const g = o.geometry, r = new THREE.BufferGeometry(), n = g.attributes.position.count; for (const [to, k] of [['position', 3], ['normal', 3], ['color', 3], ['aORM', 3], ['aPart', 1], ['aHub', 2]] as const) { const a = g.attributes[to]; const v = a ? plain(a, k) : new THREE.BufferAttribute(new Float32Array(n * k).fill(to === 'aORM' ? .5 : 0), k); r.setAttribute(to, to === 'aORM' ? bytes(v, false) : v); } r.setIndex(g.index); o.updateWorldMatrix(true, false); r.applyMatrix4(o.matrixWorld); r.setAttribute('normal', bytes(r.attributes.normal, true)); r.computeBoundingSphere(); r.computeBoundingBox(); return r; };
     const add = (id: string) => { const [n, m, f, g] = NAMES.map(l => pick(`${id}_${l}`)); if (!n) return false; const put = (l: THREE.BufferGeometry[], q: THREE.BufferGeometry | null, or: number) => q ? l.push(q) - 1 : or, a = put(geos, n, 0), b = put(geos, m, a), c = put(geos, f, b); this.shape.set(id, [a, b, c, put(panes, g, -1)]); return true; };
     MODELS.forEach((m, i) => { if (add(m.id)) add(`${m.id}_rear`); const p = (m as Painted).paint; if (p?.length) this.paints.set(i, { c: lin(p.map(q => q[0])), w: p.map(q => q[1]) }); });
     if (!geos.length) return; this.cap = MOVING + Math.round(1500 * Math.max(.4, this.s.tier.props / 700));
@@ -64,7 +67,7 @@ export class Fleet {
   private mats: [THREE.Material, THREE.Material] | null = null;
   /** Fetches the full bodies when the road is already up. Until then, and without the file, the lighter ones stay. */
   private async loadClose(pick: (name: string) => THREE.BufferGeometry | null, byName: Map<string, THREE.Mesh>) {
-    const c = CLOSE[this.s.tier.name]; if (!c) return; const f = await loadModelFile('traffic_close').catch(() => null); if (!f) return; f.scene.traverse(o => { if ((o as THREE.Mesh).geometry) byName.set(o.name, o as THREE.Mesh); });
+    const c = CLOSE[this.s.tier.name]; if (!c) return; const f = await loadModelFile('traffic_close').catch(() => null); forgetModelFile('traffic_close'); if (!f) return; f.scene.traverse(o => { if ((o as THREE.Mesh).geometry) byName.set(o.name, o as THREE.Mesh); });
     const a: THREE.BufferGeometry[] = [], b: THREE.BufferGeometry[] = [], at = new Map<string, [number, number]>(); for (const id of this.shape.keys()) { const g = pick(`${id}_close`), p = pick(`${id}_pane`); if (g && p) at.set(id, [a.push(g) - 1, b.push(p) - 1]); } if (!a.length) return;
     const [reach, moving, parked] = c, n = moving + parked, t = new THREE.DataTexture(new Float32Array(W * 4), W, 1, THREE.RGBAFormat, THREE.FloatType); for (let i = moving; i < n; i++) t.image.data![i * 4] = -1; t.needsUpdate = true;
     const body = batch(a, fleetMaterial(t), n), glass = batch(b, fleetGlass(), n); body.castShadow = true; glass.renderOrder = 4; this.group.add(body, glass); this.near = { body, glass, at, state: t, reach, moving, parked, wasM: 0, wasP: 0 }; this.dirty = true;

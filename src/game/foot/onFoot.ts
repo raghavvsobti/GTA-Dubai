@@ -51,7 +51,10 @@ export class OnFoot implements FootApi {
   /** Cars near a place that may move. */
   private cars(d: Drive, x: number, y: number, r: number): Body[] { const l: Body[] = []; for (const a of d.traffic.agents) if (Math.abs(a.x - x) + Math.abs(a.y - y) < r + a.len) l.push({ x: a.x, y: a.y, z: a.z, h: a.h, len: a.len, wid: a.wid, v: a.back > 0 ? -1.3 : a.v }); return l; }
   private can(d: Drive | null) { return !!d && !this.on && this.h.may() && Math.abs(d.car.kmh) < 3 && Math.abs(d.car.vx) < .9; }
-  door() { if (this.on) this.getIn(); else this.getOut(); }
+  /** Seconds left in which the car brakes, because the player wants out while it rolls. */ private wantT = 0;
+  /** The car stops for you: Enter at speed brakes, then you get out. */
+  get leaving() { return this.wantT > 0; }
+  door() { if (this.on) { this.getIn(); return; } const d = this.h.drive(); if (this.wantT > 0) { this.wantT = 0; return; } if (d && this.h.may() && !this.can(d)) { this.wantT = 9; return; } this.getOut(); }
   getOut(): boolean {
     const d = this.h.drive(); if (!d || this.on || !this.h.may()) return false; if (!this.can(d)) { this.say('moving', 3); return false; }
     const c = this.own(d), w = this.h.scene().world, p = this.person?.w === w ? this.person : this.person = new Person(w), q = exitAt(p, c, this.cars(d, c.x, c.y, 90)); if (typeof q === 'string') { this.say(q, 5); return false; }
@@ -97,8 +100,8 @@ export class OnFoot implements FootApi {
   view() { if (this.cam) this.cam.near = !this.cam.near; }
   /** A key or a button. true = it belongs to the walk. */
   action(a: Action, down: boolean): boolean {
-    const pad = this.h.input().kind === 'gamepad'; if (a === 'door') { if (down) this.door(); return true; } if (!this.on) { if (a === 'camera' && down && pad && this.can(this.h.drive())) return this.getOut(); return false; }
-    if (a === 'map') return false; if (!down) return true; if (a === 'camera') { if (pad && this.hud.near) this.getIn(); else this.view(); } else if (a === 'reset') this.bring(); return true;
+    if (a === 'door') { if (down) this.door(); return true; } if (!this.on) return false;
+    if (a === 'map') return false; if (!down) return true; if (a === 'camera') this.view(); else if (a === 'reset') this.bring(); return true;
   }
   orbit(dx: number, dy: number, zoom: number) { this.cam?.orbit(dx, dy, zoom); }
   private read() {
@@ -109,7 +112,7 @@ export class OnFoot implements FootApi {
 
   // Every picture ----------------------------------------------------------------------------------------------------
   /** Before you get out: the button, and the figure loads while the car stands. */
-  private wait(dt: number) { const d = this.h.drive(), can = this.can(d); this.hud.can = can; this.stillT = can ? this.stillT + dt : 0; if (this.stillT > .8 && !this.warm) { this.warm = true; this.load(); } }
+  private wait(dt: number) { const d = this.h.drive(), can = this.can(d); if (this.wantT > 0) { this.wantT -= dt; if (!d || !this.h.may() || this.h.input().held.has('throttle')) this.wantT = 0; else if (can) { this.wantT = 0; this.getOut(); return; } } this.hud.can = can; this.stillT = can ? this.stillT + dt : 0; if (this.stillT > .8 && !this.warm) { this.warm = true; this.load(); } }
   /** Moves the person and the streets. true = you are on foot, so nothing drives. */
   step(dt: number): boolean {
     this.check(); const d = this.d, p = this.person; if (!d || !p) { this.wait(dt); return false; } const S = this.h.scene(), at = this.pend ?? p; if (!S.ready(at.x, at.y, 60)) { this.say('loading', 1); return true; }

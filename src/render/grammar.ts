@@ -125,6 +125,14 @@ export class Dresser {
     const put = (a: number, b: number, ea: number, eb: number) => { a -= ea * d; b += eb * d; this.box(w, (a + b) / 2, z, b - a, h, d, c, mat, reach); }; let at = 0, e = w.ta;
     for (const j of w.juts ?? []) { if (z < j.z || z + h > j.top + .1) continue; put(at, j.a, e, 0); put(j.a, j.b, 1, 1); for (const q of sides(w, j)) this.box(q, j.d / 2, z, j.d, h, d, c, mat, reach); at = j.b; e = 0; } put(at, w.L, e, w.tb);
   }
+  /** How far parts stand out of a wall in front of a field on it, u: its middle. What hangs below counts too, because it hides the field from the road. */
+  reachOut(w: Wall, u: number, wide: number, z0: number, z1: number): number {
+    const x = w.x0 + w.dx * u, y = w.y0 + w.dy * u, nx = w.dy, ny = -w.dx, R = wide / 2 + 60; let out = 0; for (const [k, q] of this.cells) { if (q.lo > z1 || q.hi < z0 - 3) continue; const S = CELL[k % 3], N = 1000 / S, c = Math.floor(k / 3), cx = Math.floor(c / N) * S, cy = c % N * S; if (cx > x + R || cx + S < x - R || cy > y + R || cy + S < y - R) continue;
+      for (let i = 0; i < q.n; i++) { const z = q.p[i * 3 + 1], h = q.s[i * 4 + 1] / 100, top = z + h; if (z > z1 || top < z0 - 3) continue; const rx = q.p[i * 3] - x, ry = -q.p[i * 3 + 2] - y, v = rx * nx + ry * ny; const l = q.s[i * 4] / 200; if (v < -6 - l || v > 3 + l) continue; const d = q.s[i * 4 + 2] / 100, a = q.s[i * 4 + 3] / 65536 * 6.283185307, dx = Math.cos(a), dy = Math.sin(a), m = rx * w.dx + ry * w.dy, co = dx * w.dx + dy * w.dy, si = dx * nx + dy * ny; if (Math.abs(m) > wide / 2 + l + d) continue;
+        /* both long edges of the part, cut to the width of the field */ const f = dy * nx - dx * ny, g = dy * w.dx - dx * w.dy, H = wide / 2; let lo = 1e9, hi = -1e9; for (const e of [0, d]) { let u0 = m + g * e - co * l, u1 = m + g * e + co * l, v0 = v + f * e - si * l, v1 = v + f * e + si * l; if (u0 > u1) { [u0, u1] = [u1, u0]; [v0, v1] = [v1, v0]; } if (u1 < -H || u0 > H) continue; const at = (u: number) => u1 - u0 < .01 ? Math.max(v0, v1) : v0 + (v1 - v0) * (u - u0) / (u1 - u0), a = at(Math.max(-H, u0)), b = at(Math.min(H, u1)); lo = Math.min(lo, a, b); hi = Math.max(hi, a, b); }
+        if (lo > 1.5 || hi < .02 || hi > 2.4) continue; if (top + hi * 1.7 > z0 && hi > out) out = hi; } }
+    return out;
+  }
   done(): Parts[] {
     return [...this.cells.values()].map(q => { const S = CELL[q.reach], N = 1000 / S, x = (Math.floor(q.k / N) + .5) * S, z = -(q.k % N + .5) * S, y = (q.lo + q.hi) / 2; let r = 0; for (let i = 0, j = 0; i < q.n * 3; i += 3, j += 4) r = Math.max(r, Math.hypot(q.p[i] - x, Math.max(Math.abs(q.p[i + 1] - y), Math.abs(q.p[i + 1] + q.s[j + 1] / 100 - y)), q.p[i + 2] - z) + q.s[j] / 200 + q.s[j + 2] / 100);
       return { x, y, z, r, reach: q.reach, pos: q.p.slice(0, q.n * 3), size: q.s.slice(0, q.n * 4), tone: q.t.slice(0, q.n * 4) }; });

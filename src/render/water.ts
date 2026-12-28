@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Tile } from '../core/types';
+import { shoreLines, type Line } from '../core/shore';
 import type { Scene3 } from './scene';
 import { BIG_SHADOW } from './sun';
 import { NIGHT_AIR, SKY_ORDER } from './sky';
@@ -21,7 +22,7 @@ export const waterU = {
   uBoat: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) }, uBoats: { value: 0 },
 };
 
-/** Distance to the shore for sand and water. x: metres, y: beach. Needs uShore, uShoreOn, uOrg. */
+/** Distance to the shore for sand and water. x: metres, y: 1 beach with surf, .45 natural bank without, 0 quay, see Shore in core/shore.ts. Needs uShore, uShoreOn, uOrg. */
 export const SHORE = 'uniform sampler2D uShore;uniform float uShoreOn;uniform vec2 uOrg;\n#define SHORE_AT(p) texture2D(uShore,((p)+vec2(uOrg.x,-uOrg.y))/4000.).xy\n';
 export const WATER_LIB = /* glsl */`#define WAVE_B .953
 ${SHORE}uniform sampler2D uSea,uLine,uMir;uniform vec4 uSeaBox;uniform mat4 uMirM;uniform float uMirY,uMirOn,uMirP,uClear;uniform vec3 uZen,uHor,uSunC,uSunV,uGnd,uAir,uCSun,uCSky,uCLow;uniform sampler2D uPa,uPb;uniform float uPk,uPOn,uCHaze;uniform vec4 uBoat[6];uniform float uBoats;
@@ -42,10 +43,10 @@ vec3 wsky(vec3 r,float s){ float y=max(r.y,0.),c=max(dot(r,uSunV),0.); vec3 k=mi
 /** Slope of the water in wN, slope lost to distance in wS (as a deviation), foam in wF, and the colour of the water body. */
 export const WATER = /* glsl */`{ vec2 p=vW.xz,X=dFdx(p),Y=dFdy(p),G=p+vec2(uOrg.x,-uOrg.y); float dist=length(vViewPosition),t=uTime,lx=length(X),ly=length(Y),foot=max(min(lx,ly),max(lx,ly)/8.);
  vec4 sea=texture2D(uSea,(vec2(G.x,-G.y)-uSeaBox.xy)/uSeaBox.zw); float op=clamp(sea.a*2.-1.,0.,1.); vec3 body=sea.rgb/3.;
- float wind=1.+uWet*.5+uDust*.7,gu=wn(p+t*vec2(1.6,1.2),.006),gust=smoothstep(.18,.80,gu*.7+wn(p+t*vec2(2.1,1.6),.022)*.3),d=64.,be=0.;
+ float wind=1.+uWet*.5+uDust*.7,gu=wn(p+t*vec2(1.6,1.2),.006),gust=smoothstep(.18,.80,gu*.7+wn(p+t*vec2(2.1,1.6),.022)*.3),d=64.,be=0.,sf=0.;
  float aS=mix(.085,.40,op)*wind*(.75+.5*gust),aB=mix(.040,.075,op)*wind*(.45+1.1*gust);
 #if QUALITY>1
- if(uShoreOn>.5&&dist<1900.){ vec2 s=SHORE_AT(p); be=s.y; d=max(s.x-10.2*be,0.); }
+ if(uShoreOn>.5&&dist<1900.){ vec2 s=SHORE_AT(p); be=min(s.y*2.2,1.); d=max(s.x-10.2*be,0.); sf=smoothstep(.55,.95,s.y); }
 #endif
  vec2 q=vec2(.8*p.x+.6*p.y,.8*p.y-.6*p.x),q2=vec2(.6*p.x-.8*p.y,.6*p.y+.8*p.x);
  vec4 a=texture2D(n_sea,vec2(p.x,-p.y)/100.-t*vec2(.026,-.013)),c=texture2D(n_water,vec2(p.x,-p.y)/12.5+t*vec2(.022,-.061)); float e=log2(max(foot*40.96,4096./float(textureSize(n_sea,0).x))),ew=log2(max(foot*327.7,4096./float(textureSize(n_water,0).x)));
@@ -59,9 +60,9 @@ export const WATER = /* glsl */`{ vec2 p=vW.xz,X=dFdx(p),Y=dFdy(p),G=p+vec2(uOrg
 #if QUALITY>1
  if(d<60.){ float sand=be*exp(-d/15.); body=mix(body,vec3(.190,.225,.165),sand*.78); body*=mix(1.,.72,(1.-be)*exp(-d/2.5)); 
   if(near>0.){ float la=c.b*.55+k.b*.45,lace=smoothstep(.44,.66,la*.62+texture2D(n_water,p/2.5+t*.01).b*.38+.16*(b.b-.5));
-   if(be>.02&&d<42.){ vec2 o=vec2(2.5,0.),gd=vec2(SHORE_AT(p+o.xy).x-SHORE_AT(p-o.xy).x,SHORE_AT(p+o.yx).x-SHORE_AT(p-o.yx).x)/5.; float w=wn(p,.02),ph=d/11.5+t/6.8+w*1.6,id=floor(ph),f=ph-id,am=be*(1.-smoothstep(10.,38.,d))*smoothstep(1.2,5.,d)*smoothstep(.25,.62,wn(p+id*37.,.03)+.25*exp(-d/12.));
+   if(sf>.02&&d<42.){ vec2 o=vec2(2.5,0.),gd=vec2(SHORE_AT(p+o.xy).x-SHORE_AT(p-o.xy).x,SHORE_AT(p+o.yx).x-SHORE_AT(p-o.yx).x)/5.; float w=wn(p,.02),ph=d/11.5+t/6.8+w*1.6,id=floor(ph),f=ph-id,am=sf*(1.-smoothstep(10.,38.,d))*smoothstep(1.2,5.,d)*smoothstep(.25,.62,wn(p+id*37.,.03)+.25*exp(-d/12.));
     n+=gd*am*near*(smoothstep(0.,.10,f)*(1.-smoothstep(.10,.34,f)))*-.42; body*=1.+am*.5*smoothstep(.02,.12,f)*(1.-smoothstep(.12,.3,f));
-    float up=1.1+1.6*(.5+.5*sin(t*.92+w*21.)); fo=max(fo,near*max(am*smoothstep(.0,.05,f)*mix(1.-smoothstep(.05,.16,f),lace*(1.-smoothstep(.12,.62,f)),.62),be*smoothstep(up+.9,up-.5,d)*mix(.35,1.,lace)*.85)); }
+    float up=1.1+1.6*(.5+.5*sin(t*.92+w*21.)); fo=max(fo,near*max(am*smoothstep(.0,.05,f)*mix(1.-smoothstep(.05,.16,f),lace*(1.-smoothstep(.12,.62,f)),.62),sf*smoothstep(up+.9,up-.5,d)*mix(.35,1.,lace)*.85)); }
    fo=max(fo,(1.-be)*near*.62*smoothstep(1.15,.12,d+.75*(1.-la)+.12*sin(t*1.7+p.x*1.3+p.y*.9))*smoothstep(.40,.60,la+.16)); } }
  for(int i=0;i<6;i++){ if(float(i)>=uBoats) break; vec4 o=uBoat[i]; vec2 r=p-o.xy,f=vec2(sin(o.z),-cos(o.z)); float al=-dot(r,f),ac=r.x*f.y-r.y*f.x,sp=min(1.,o.w/3.); if(al>-6.&&al<95.&&abs(ac)<40.&&sp>.05){ float arm=max(al+3.,0.)*.34,x=abs(ac)-arm,fd=sp*exp(-al/30.)*smoothstep(-4.,2.,al)*near;
   float cu=sin(x*2.6-al*.9)*exp(-x*x/(1.2+al*.10)); n+=vec2(f.y,-f.x)*sign(ac)*cu*fd*.30; n+=f*sin(al*2.1)*exp(-ac*ac/(2.+al*.25))*fd*.12;
@@ -84,22 +85,11 @@ export function wakeOf(key: string, parent: THREE.Object3D, x: number, z: number
 
 type Seg = Float32Array; // x0, y0, x1, y1, beach
 interface Coast { seg: Seg; wet: Uint8Array; sand: THREE.BufferGeometry | null }
-const inTile = (r: Float32Array[], n: number, out: Uint8Array) => { // even-odd fill of one polygon, local metres, row 0 is the north edge
-  const k = 1000 / n; let lo = 1e9, hi = -1e9; const a = r[0]; for (let i = 1; i < a.length; i += 2) { if (a[i] < lo) lo = a[i]; if (a[i] > hi) hi = a[i]; }
-  for (let j = Math.max(0, Math.floor((1000 - hi) / k)); j < Math.min(n, Math.ceil((1000 - lo) / k)); j++) { const y = 1000 - (j + .5) * k, X: number[] = []; for (const q of r) for (let i = 0, l = q.length - 2; i < q.length; l = i, i += 2) if (q[i + 1] > y !== q[l + 1] > y) X.push(q[i] + (y - q[i + 1]) / (q[l + 1] - q[i + 1]) * (q[l] - q[i])); X.sort((x, z) => x - z); for (let i = 0; i + 1 < X.length; i += 2) out.fill(1, j * n + Math.max(0, Math.ceil(X[i] / k - .5)), j * n + Math.min(n, Math.ceil(X[i + 1] / k - .5))); }
-};
-const edge = (a: number, b: number) => a < .2 && b < .2 || a > 999.8 && b > 999.8;
-/** Paved, homes, industry, airport, building site, rock, parking: a shore in front of these is built. */
-const HARD = new Set([3, 4, 5, 6, 9, 10, 11]);
-/** Shore lines of one tile. Lines with water on both sides are seams of the map data. A beach is a shore of the open sea, 320 m of water in front, with nothing built behind it: the sand itself is seldom drawn in the map. */
+/** Shore lines of one tile and the sand of its beaches and natural banks, see core/shore.ts. */
 function coast(t: Tile, n: number, ground: (x: number, y: number) => number): Coast {
-  const wet = new Uint8Array(n * n), hard = new Uint8Array(n * n), s: number[] = [], pos: number[] = [], nor: number[] = [], uv: number[] = [], ix: number[] = [], at = (m: Uint8Array, x: number, y: number) => { const i = Math.floor(x * n / 1000), j = Math.floor((1000 - y) * n / 1000); return i < 0 || j < 0 || i >= n || j >= n ? -1 : m[j * n + i]; };
-  if (!t.water.length) return { seg: new Float32Array(0), wet, sand: null }; for (const w of t.water) inTile(w.rings, n, wet); for (const g of t.ground) if (HARD.has(g.k)) inTile(g.rings, n, hard);
-  for (const w of t.water) for (const r of w.rings) { const N = r.length / 2, sea = new Float32Array(N * 2), beach = new Uint8Array(N); for (let i = 0; i < r.length; i += 2) {
-    const c = (i + 2) % r.length, x0 = r[i], y0 = r[i + 1], x1 = r[c], y1 = r[c + 1]; if (edge(x0, x1) || edge(y0, y1)) continue; const l = Math.hypot(x1 - x0, y1 - y0); if (l < .05) continue;
-    const nx = (y1 - y0) / l, ny = -(x1 - x0) / l, mx = (x0 + x1) / 2, my = (y0 + y1) / 2, p = at(wet, mx + nx * 3, my + ny * 3), q = at(wet, mx - nx * 3, my - ny * 3); if (p === 1 && q === 1) continue; const k = p === 1 ? -1 : 1; let b = 1; for (const e of [4, 11, 20]) if (at(hard, mx + nx * e * k, my + ny * e * k) === 1) b = 0; for (const e of [40, 120, 220, 320]) if (at(wet, mx - nx * e * k, my - ny * e * k) === 0) b = 0;
-    s.push(x0, y0, x1, y1, b); beach[i / 2] = b; sea[i] = -nx * k; sea[i + 1] = -ny * k;
-  }
+  const { wet, lines } = shoreLines(t, n), s: number[] = [], pos: number[] = [], nor: number[] = [], uv: number[] = [], ix: number[] = []; if (!t.water.length) return { seg: new Float32Array(0), wet, sand: null };
+  const of = new Map<string, Line[]>(); for (const q of lines) { s.push(q.x0, q.y0, q.x1, q.y1, q.kind); const k = `${q.w} ${q.r}`; (of.get(k) ?? of.set(k, []).get(k)!).push(q); }
+  for (const [wi, w] of t.water.entries()) for (const [ri, r] of w.rings.entries()) { const own = of.get(`${wi} ${ri}`); if (!own) continue; const N = r.length / 2, sea = new Float32Array(N * 2), beach = new Uint8Array(N); for (const q of own) { beach[q.i / 2] = q.kind ? 1 : 0; sea[q.i] = -q.nx; sea[q.i + 1] = -q.ny; }
   // The sand of a beach goes on past the edge of the map and under the water: 10.2 m out it meets the level.
   const at2 = (i: number) => { const h = (i + N - 1) % N; let x = sea[i * 2], y = sea[i * 2 + 1]; if (sea[h * 2] || sea[h * 2 + 1]) { x += sea[h * 2]; y += sea[h * 2 + 1]; } const l = Math.hypot(x, y) || 1; return [x / l, y / l]; };
   for (let i = 0; i < N; i++) { if (!beach[i]) continue; const c = (i + 1) % N, a = at2(i), e = beach[c] || sea[c * 2] || sea[c * 2 + 1] ? at2(c) : [sea[i * 2], sea[i * 2 + 1]], X = r[i * 2], Y = r[i * 2 + 1], U = r[c * 2] - X, V = r[c * 2 + 1] - Y, m = Math.max(1, Math.ceil(Math.hypot(U, V) / 14)); for (let j = 0; j <= m; j++) {

@@ -9,5 +9,5 @@ publish: null
 linux: { target: [AppImage], category: Game, executableName: drive-dubai }
 win: { target: [nsis, zip] }
 nsis: { oneClick: false, allowToChangeInstallationDirectory: true }
-mac: { target: [dmg, zip], category: public.app-category.education, identity: null }
+mac: { target: [dmg, zip], category: public.app-category.games, identity: null }
 artifactName: drive-dubai-${version}-${os}-${arch}.${ext}

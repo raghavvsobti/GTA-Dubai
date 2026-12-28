@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.1
+
+**City and shops**
+
+- Shops that stood on bare sand have a strip of paving with a kerb in front of them, and cars stand at its edge.
+- Trolleys have baskets and a rail. Papers on the glass are lit by the room at night. The names of large hotels and of towers are larger, dark by day on light walls and lit at night, and no balcony or ledge cuts them.
+- No parked car stands within 1.5 m of a shop door.
+- Dubai Mall, Mall of the Emirates, Burj Al Arab and other known places are named only where they stand, on the houses and in the search.
+
 ## 0.7.0
 
 **City and shops**
@@ -10,6 +19,28 @@
 - Shops have small signs that stick out from the wall. Light falls from the shop onto the ground before it.
 - Shops inside a mall no longer hang on a house next door.
 - Most coffee runs begin at the door of a real cafe, and the game says its name.
+- The canal, the lakes, the Creek and the Marina have a stone quay with a walk, a hand rail, lamps and benches. Before, a beach with surf lay there. Width and furniture of the walk are estimates.
+- Every road beside water has a barrier.
+- Flower beds, kiosks and benches stand on the squares.
+
+**Controls**
+
+- Enter gets you out of the car and in again. At speed the car brakes first. F does the same.
+- Click into the street and the mouse looks around. Click again to free it, Esc pauses.
+- New places for keys: E horn, H headlights, V view, C look back, Q radio, Z and X indicators, J hazard lights. A key that you moved yourself stays.
+- Controller: Y out and in, RB handbrake, press the left stick for the horn and the right stick to look back, indicators on the cross.
+
+**Cars**
+
+- Finer bodies, headlights and number plates, for the traffic as well.
+- The game needs less memory: tiles and cars keep one copy, on the graphics card.
+
+**Navigation**
+
+- Yellow arrows lie on the road and lead to your goal: the lane you need, the turn, the exit. Switch them off under Settings, Screen.
+- With a goal of your own the offers nearby shrink to a small icon, and no tip covers the view.
+- Explore starts without the three lesson cards.
+- The search shows a district once.
 
 **People**
 

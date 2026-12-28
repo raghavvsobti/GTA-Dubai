@@ -3,7 +3,7 @@ import type { Lang } from '../api';
 /** What the game says while you walk: English, Arabic, Hindi. */
 const T = {
   out: ['Get out', 'انزل', 'उतरें'], in: ['Get in', 'اركب', 'बैठें'], run: ['Run', 'اركض', 'दौड़ें'], bring: ['Bring my car', 'أحضر سيارتي', 'मेरी गाड़ी लाएँ'], photo: ['Take a photo', 'التقط صورة', 'फ़ोटो लें'], stick: ['Walk', 'امشِ', 'चलें'], car: ['Your car', 'سيارتك', 'आपकी गाड़ी'], view: ['Camera distance', 'مسافة الكاميرا', 'कैमरे की दूरी'],
-  help_keys: ['{m} walk, {r} run, drag the mouse to look around, {d} at the car gets you in.', '{m} للمشي، {r} للركض، اسحب بالفأرة لتنظر حولك، و{d} عند السيارة للركوب.', '{m} से चलें, {r} से दौड़ें, माउस खींचकर चारों ओर देखें, गाड़ी के पास {d} से बैठें।'],
+  help_keys: ['{m} walk, {r} run, click and move the mouse to look around, {d} at the car gets you in.', '{m} للمشي، {r} للركض، انقر وحرّك الفأرة لتنظر حولك، و{d} عند السيارة للركوب.', '{m} से चलें, {r} से दौड़ें, क्लिक करके माउस से चारों ओर देखें, गाड़ी के पास {d} से बैठें।'],
   help_touch: ['Left thumb walks, right thumb looks around. Go to your car to get in.', 'الإبهام الأيسر للمشي والأيمن للنظر. اذهب إلى سيارتك لتركب.', 'बायाँ अँगूठा चलाता है, दायाँ चारों ओर देखता है। बैठने के लिए गाड़ी के पास जाएँ।'],
   help_pad: ['Left stick walks, A runs, right stick looks around, Y at the car gets you in.', 'العصا اليسرى للمشي، A للركض، اليمنى للنظر، وY عند السيارة للركوب.', 'बाईं स्टिक से चलें, A से दौड़ें, दाईं से देखें, गाड़ी के पास Y से बैठें।'],
   moving: ['Stop the car first, then get out.', 'أوقف السيارة أولًا ثم انزل.', 'पहले गाड़ी रोकें, फिर उतरें।'], space: ['No room to get out here. Move the car a little.', 'لا يوجد مكان للنزول هنا. حرّك السيارة قليلًا.', 'यहाँ उतरने की जगह नहीं है। गाड़ी थोड़ी आगे करें।'],

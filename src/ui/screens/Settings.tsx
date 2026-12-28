@@ -75,6 +75,7 @@ function Picture({ s, set }: P) {
     <Group title={tr('s_screen')}>
       <Field label={tr('s_camera')} stack><Seg label={tr('s_camera')} value={s.camera} onPick={camera => { set({ camera }); }} items={opts(['cockpit', 'chase', 'bonnet', 'bumper', 'top'] as const, 'cam')} /></Field>
       <Field label={tr('s_minimap')}><Seg label={tr('s_minimap')} value={s.minimap} onPick={minimap => set({ minimap })} items={opts(['heading', 'north'] as const, 'minimap')} /></Field>
+      <Switch label={tr('s_way_line')} value={s.wayLine} onPick={wayLine => set({ wayLine })} />
       <Switch label={tr('s_mirror_dip')} value={s.mirrorDip} onPick={mirrorDip => set({ mirrorDip })} />
     </Group>
     <Group title={tr('s_see')}>

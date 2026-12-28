@@ -5,6 +5,7 @@ import brands from '../data/roadside/fuel_brands.json';
 import chains from '../data/shop_chains.json';
 import { decodeFronts, Fronts, SHOP, type Front, type FrontRow } from '../src/core/fronts';
 import { CANOPIES } from '../src/core/fuel';
+import { MODELS } from '../src/core/models';
 import { inHouse } from '../src/core/passages';
 import type { Tile } from '../src/core/types';
 import type { PlacePoint } from '../src/game/api';
@@ -13,7 +14,9 @@ import { ATLAS_W, type Boards } from '../src/render/boardPlan';
 import { halves } from '../src/render/boards';
 import { ROOMS } from '../src/render/facade';
 import { shopUnits, wallsOf } from '../src/render/grammar';
+import { forecourts } from '../src/render/forecourt';
 import { baseOf, buildTile } from '../src/render/mesh';
+import { cover, layoutStreet, M, Mask } from '../src/render/streetLayout';
 import { loadTile } from './util';
 
 const DIR = 'public/world/shops/', read = <T>(p: string): T => JSON.parse(gunzipSync(readFileSync(p)).toString()), rows = (k: string) => read<FrontRow[]>(`${DIR}${k}.json.gz`), list = read<ShopList>('public/world/shops.json.gz'), tiles: string[] = JSON.parse(readFileSync(DIR + 'tiles.json', 'utf8'));
@@ -67,4 +70,27 @@ describe('search', () => {
   test('the point is in front of the door, so the way ends there', async () => { const p = s.mix('west zone', [], karama, 1)[0], k = `${Math.floor(p.x / 1000)}_${Math.floor(p.y / 1000)}`, t = await loadTile(k); expect(t.buildings.some(b => inHouse(b, p.x - t.ox, p.y - t.oy, 1, t.ox, t.oy))).toBe(false); });
   test('kinds of shops in three languages, a district of that name stays first', () => { for (const q of ['coffee', 'قهوة', 'कैफे']) { const l = s.find(q, karama, 5); expect(l.length, q).toBe(5); expect(away([l[0].p], karama)[0], q).toBeLessThan(300); } const d: PlacePoint = { name: 'Al Karama', x: 400, y: 300, kind: 'district' }; expect(s.mix('Al Karama', [d], karama)[0]).toBe(d); });
   test('an errand finds a real cafe near the player', () => { const [p] = s.nearest(karama.x, karama.y, ['coffee']); expect(p.name).toBeTruthy(); expect(away([p], karama)[0]).toBeLessThan(300); expect(s.nearest(83000, -49300, ['coffee'], 1, 200).length).toBeLessThanOrEqual(1); });
+});
+
+describe('the paving in front of shops', () => {
+  test('lies between the wall and the road, not in houses, and most shops have it', async () => {
+    for (const k of ['0_0', '-10_-15', '-15_-24']) {
+      const t = await loadTile(k), before = t.sidewalks.length, bare = cover(t); t.fronts = new Fronts(decodeFronts(rows(k))); const m = forecourts(t), strips = t.sidewalks.slice(before); expect(strips.length, k).toBeGreaterThan(10);
+      let on = 0, all = 0; for (const f of t.fronts.list) if (f.type === SHOP) { const x = f.x + f.dy * 1.6, y = f.y - f.dx * 1.6; if (x < 1 || y < 1 || x > 999 || y > 999 || bare.get(x, y) & (M.ROAD | M.HOUSE | M.MEDIAN)) continue; all++; if (m.get(x, y) & M.WALK) on++; } expect(on / all, `${k}: ${on} of ${all}`).toBeGreaterThan(.85);
+      let ditch = 0, seen = 0; for (const f of t.fronts.list) if (f.type === SHOP) { const at = (d: number) => { const x = f.x + f.dy * d, y = f.y - f.dx * d; return x > 0 && y > 0 && x < 1000 && y < 1000 ? m.get(x, y) : 0; }; if (!(at(1.2) & M.WALK)) continue; seen++; let d = 1.2; while (d < 8 && at(d) & M.WALK) d += .25; const from = d; while (d < from + 2.2 && !at(d)) d += .25; if (at(d) & M.WALK && d - from >= .5) ditch++; }
+      expect(ditch / seen, `${k}: ${ditch} of ${seen} shops have a ditch between two pavings`).toBeLessThan(.04);
+      const only = new Mask(); for (const s of strips) only.or(s, 1); let bad = 0, cells = 0; for (let i = 0; i < only.d.length; i++) if (only.d[i]) { cells++; if (bare.d[i] & (M.ROAD | M.WATER | M.MEDIAN)) bad++; } expect(bad / cells, `${k}: ${bad} of ${cells} on a road`).toBeLessThan(.012);
+      const s = layoutStreet(t, null, 1, m), shut: string[] = []; for (let i = 0; i < s.cars.n; i++) { const [cx, cy, , h] = s.cars.d.subarray(i * 7), k = MODELS[s.cars.d[i * 7 + 5]], c = Math.cos(h), q = Math.sin(h); for (const f of t.fronts.list) if (f.type === SHOP && Math.hypot(f.x - cx, f.y - cy) < 9) { let near = 9; for (const a of [-.5, -.25, 0, .25, .5]) for (const b of [-.5, .5]) { const x = cx + c * k.len * a - q * k.wid * b - f.x, y = cy + q * k.len * a + c * k.wid * b - f.y, u = x * f.dx + y * f.dy, v = x * f.dy - y * f.dx; if (Math.abs(u) < 2 && v > -.5) near = Math.min(near, v); } if (near < 1.5) shut.push(`${f.en} ${near.toFixed(2)}`); } }
+      expect(shut, `${k}: a car before the door`).toEqual([]); let hit = 0; for (let i = 0; i < s.cars.n; i++) { const o = i * 7, x = s.cars.d[o], y = s.cars.d[o + 1]; if (only.get(x, y)) hit++; } expect(hit, `${k}: cars on the paving`).toBeLessThan(s.cars.n * .02 + 1);
+    }
+  });
+});
+
+test('malls and landmarks are named only where they stand', () => {
+  const marks = JSON.parse(readFileSync('public/world/landmarks.json', 'utf8')).landmarks as { id: string; x: number; y: number }[], at = (id: string) => marks.find(m => m.id === id)!;
+  const KNOWN: [RegExp, { x: number; y: number }][] = [[/\bdubai mall\b(?! of)/i, at('dubai_mall')], [/mall of (the )?emirates/i, at('mall_emirates')], [/\bibn bat+ut+a\b/i, at('ibn_persia')], [/\bwafi mall\b/i, at('wafi_mall')], [/dubai hills mall/i, at('hills_mall')], [/festival city mall/i, at('dfc_mall')], [/burj al arab/i, at('burj_al_arab')]];
+  const wrong: string[] = [], check = (en: string, x: number, y: number, where: string) => { for (const [re, m] of KNOWN) if (re.test(en) && Math.hypot(x - m.x, y - m.y) > 2500) wrong.push(`${where}: ${en} ${Math.round(x)}, ${Math.round(y)}`); };
+  for (const [en, , x, y] of (JSON.parse(gunzipSync(readFileSync('public/world/shops.json.gz')).toString()) as ShopList).rows) check(en, x, y, 'search');
+  for (const n of readdirSync('public/world/shops')) { const m = /^(-?\d+)_(-?\d+)\.json\.gz$/.exec(n); if (m) for (const f of decodeFronts(rows(`${m[1]}_${m[2]}`))) check(f.en, +m[1] * 1000 + f.x, +m[2] * 1000 + f.y, 'house'); }
+  expect(wrong).toEqual([]);
 });
