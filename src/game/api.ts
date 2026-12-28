@@ -26,7 +26,8 @@ export type Density = 'empty' | 'light' | 'normal' | 'peak' | 'jam';
 export type Quality = 'auto' | 'low' | 'medium' | 'high' | 'ultra';
 export type InputKind = 'keyboard' | 'touch' | 'gamepad' | 'wheel' | 'tilt';
 
-export interface PlacePoint { name: string; ar?: string; hi?: string; x: number; y: number; kind: string; district?: string }
+export interface PlacePoint { name: string; ar?: string; hi?: string; x: number; y: number; kind: string; district?: string; /** a pin with a name of your own (kind 'mine'): its sign */ tag?: PinTag }
+export type PinTag = 'home' | 'work' | 'friend' | 'star';
 export interface Coach { id: number; tone: 'info' | 'warn' | 'bad' | 'good'; text: string; rule?: string; until: number }
 
 /** Updated in place every frame. Read it from requestAnimationFrame, do not subscribe. */
@@ -185,6 +186,7 @@ export interface GameApi {
   room(id: RoomId | null, cx?: number, cy?: number, home?: string): void;
   /** Arc-rotate camera: drag in CSS pixels, zoom in wheel or pinch steps (positive = closer). Works on the stage, in replay, when paused and in the outside views. */
   orbit(dx: number, dy: number, zoom?: number): void;
+  /** The trip that is running, for the map. null = no goal, on foot, or a drive from memory. */ trip(): import('./trip').Trip | null;
   /** Explore mode: the running drive gets a route to this place, the car stays where it is. null = no route. false = no way was found. */
   guideTo(to: PlacePoint | null, route?: Route, via?: PlacePoint[]): boolean;
   /** The part of the screen where the picture of the rear camera goes, in CSS pixels. null = no panel. */
@@ -208,7 +210,7 @@ export interface GameApi {
     /** The player read the note about the last month. */ closeNote(): void;
   };
   saveCommute(name: string, from: PlacePoint, to: PlacePoint): void; deleteCommute(id: string): void;
-  savePlace(p: PlacePoint): void; reportMapError(kind: string, note: string): void;
+  /** Keeps a pin under the name it carries. A pin at the same spot gets the new name. */ savePlace(p: PlacePoint): void; removePlace(p: PlacePoint): void; reportMapError(kind: string, note: string): void;
   coverage(): Promise<CoverageRow[]>;
   offline: { regions: Store<{ id: string; name: string; tiles: number; mb: number; have: number }[]>; download(id: string): Promise<void>; remove(id: string): Promise<void> };
   /** account and cloud save */ sync: SyncApi;

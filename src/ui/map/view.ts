@@ -3,10 +3,12 @@ import { drawIcon, MARK_COLOUR, type MarkKind } from '../../render/funMarks';
 import type { RoadGraph } from '../../core/graph';
 import { MAP, RoadTiles, type Cam } from './tiles';
 
-export type PinKind = 'from' | 'to' | 'stop' | 'place' | 'home' | 'forsale' | 'fault' | 'car' | 'job';
-export interface Pin { x: number; y: number; kind: PinKind; text?: string; heading?: number; active?: boolean }
+export type PinKind = 'from' | 'to' | 'stop' | 'place' | 'home' | 'forsale' | 'fault' | 'car' | 'job' | 'tag' | 'gate' | 'turn' | 'mine';
+export interface Pin { x: number; y: number; kind: PinKind; text?: string; heading?: number; active?: boolean; /** name under an own pin */ label?: string }
+/** main = the way you take, done = the part behind you */
+export interface MapLine { line: ArrayLike<number>; main: boolean; done?: boolean }
 export interface Layer {
-  lang: Lang; districts: CoverageRow[]; coverage: boolean; routes: { line: ArrayLike<number>; main: boolean }[]; pins: Pin[]; gulf: string;
+  lang: Lang; districts: CoverageRow[]; coverage: boolean; routes: MapLine[]; pins: Pin[]; gulf: string;
   statusMark: (row: CoverageRow) => string;
 }
 export interface Insets { l: number; t: number; r: number; b: number }
@@ -28,7 +30,7 @@ function trace(ctx: CanvasRenderingContext2D, line: ArrayLike<number>, sx: (x: n
 
 /** Interactive map on one canvas. Owns the camera and gestures, draws only when something changed. */
 export class MapEngine {
-  cam: Cam = { x: 0, y: 0, k: .02, rot: 0 }; onTap: ((x: number, y: number) => void) | null = null; still = false;
+  cam: Cam = { x: 0, y: 0, k: .02, rot: 0 }; /** place in the world and pixels per metre */ onTap: ((x: number, y: number, k: number) => void) | null = null; still = false;
   private ctx: CanvasRenderingContext2D; private tiles: RoadTiles; private w = 0; private h = 0; private dpr = 1;
   private layer: Layer | null = null; private labels: Label[] = []; private labelCam: Cam | null = null; private movedAt = 0;
   private raf = 0; private pointers = new Map<number, { x: number; y: number }>(); private vel = { x: 0, y: 0, t: 0 }; private press: { x: number; y: number; t: number } | null = null;
@@ -123,8 +125,8 @@ export class MapEngine {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     if (cam.k < .09) { ctx.font = `300 ${Math.min(24, 13 + cam.k * 260)}px ${FONT}`; ctx.fillStyle = '#8f9197'; ctx.fillText(layer.gulf, this.sx(-15500), this.sy(1500)); }
     for (const r of [...layer.routes].sort((a, b) => +a.main - +b.main)) {
-      trace(ctx, r.line, this.sx, this.sy); const w = r.main ? 6 : 4;
-      ctx.lineWidth = w + 4; ctx.strokeStyle = MAP.casing; ctx.stroke(); ctx.lineWidth = w; ctx.strokeStyle = r.main ? MAP.route : MAP.alt; ctx.setLineDash(r.main ? [] : [1, 8]); ctx.stroke(); ctx.setLineDash([]);
+      trace(ctx, r.line, this.sx, this.sy); const w = (r.main ? 6 : r.done ? 5 : 4) * Math.max(1, Math.min(2.4, cam.k * 2.2)) /* near by it fills a lane */;
+      ctx.lineWidth = w + 4; ctx.strokeStyle = MAP.casing; ctx.stroke(); ctx.lineWidth = w; ctx.strokeStyle = r.main ? MAP.route : r.done ? '#7d8088' : MAP.alt; ctx.setLineDash(r.main || r.done ? [] : [1, 8]); ctx.stroke(); ctx.setLineDash([]);
     }
     if (layer.coverage) this.rings();
     for (const l of this.labels) {
@@ -153,6 +155,11 @@ export class MapEngine {
     if (p.kind === 'job') {
       // A thing to do in Explore Dubai: the round sign of the street, text = its kind.
       const k = p.text as MarkKind; ctx.beginPath(); ctx.arc(0, 0, 11, 0, 7); ctx.fillStyle = MARK_COLOUR[k]; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fbfaf4'; ctx.stroke(); ctx.scale(.2, .2); ctx.translate(-50, -50); drawIcon(ctx, k);
+    } else if (p.kind === 'tag' || p.kind === 'gate') {
+      // A small plate: the time of another route, or a toll gate.
+      ctx.font = `700 ${p.kind === 'tag' ? 13 : 11}px ${FONT}`; const w = ctx.measureText(p.text ?? '').width + 14, h = p.kind === 'tag' ? 24 : 18; ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, 5); ctx.lineWidth = 3; ctx.strokeStyle = MAP.casing; ctx.stroke(); ctx.fillStyle = p.kind === 'tag' ? '#f4f6f1' : '#1f6f8b'; ctx.fill(); ctx.fillStyle = p.kind === 'tag' ? MAP.ground : '#fff'; ctx.fillText(p.text ?? '', 0, .5);
+    } else if (p.kind === 'turn') {
+      ctx.beginPath(); ctx.arc(0, 0, p.active ? 9 : 4, 0, 7); ctx.lineWidth = p.active ? 7 : 3; ctx.strokeStyle = MAP.casing; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.fill(); if (p.active) { ctx.lineWidth = 3; ctx.strokeStyle = MAP.route; ctx.stroke(); }
     } else if (p.kind === 'car') {
       ctx.rotate(-(p.heading ?? 0) + Math.PI / 2); ctx.beginPath(); ctx.moveTo(0, -13); ctx.lineTo(9, 10); ctx.lineTo(0, 5); ctx.lineTo(-9, 10); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.lineWidth = 5; ctx.strokeStyle = MAP.casing; ctx.stroke(); ctx.fill();
     } else if (p.kind === 'from') {
@@ -162,7 +169,14 @@ export class MapEngine {
       ctx.scale(s, s); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-6, -9); ctx.lineTo(-13, -9); ctx.lineTo(-13, -33); ctx.lineTo(13, -33); ctx.lineTo(13, -9); ctx.lineTo(6, -9); ctx.closePath();
       ctx.lineWidth = 4; ctx.strokeStyle = MAP.casing; ctx.stroke(); ctx.lineWidth = 2; ctx.strokeStyle = fill; ctx.stroke(); ctx.fillStyle = fill; ctx.fill();
       ctx.fillStyle = p.kind === 'fault' ? '#fff' : MAP.ground; ctx.strokeStyle = ctx.fillStyle;
-      if (p.kind === 'home' || p.kind === 'forsale') { ctx.beginPath(); ctx.moveTo(-8, -20); ctx.lineTo(0, -28); ctx.lineTo(8, -20); ctx.moveTo(-5.5, -21); ctx.lineTo(-5.5, -14); ctx.lineTo(5.5, -14); ctx.lineTo(5.5, -21); ctx.lineWidth = 2.2; ctx.stroke(); if (p.kind === 'home') { ctx.fillRect(-2.5, -20, 5, 6); } }
+      if (p.kind === 'mine') {
+        ctx.lineWidth = 2.2; ctx.beginPath();
+        if (p.text === 'home') { ctx.moveTo(-8, -20); ctx.lineTo(0, -28); ctx.lineTo(8, -20); ctx.moveTo(-5.5, -21); ctx.lineTo(-5.5, -14); ctx.lineTo(5.5, -14); ctx.lineTo(5.5, -21); ctx.stroke(); }
+        else if (p.text === 'work') { ctx.rect(-7.5, -24, 15, 10); ctx.moveTo(-3, -24); ctx.lineTo(-3, -27.5); ctx.lineTo(3, -27.5); ctx.lineTo(3, -24); ctx.stroke(); }
+        else if (p.text === 'friend') { ctx.arc(0, -24.5, 3.6, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(0, -13, 7, Math.PI, 0); ctx.fill(); }
+        else { for (let i = 0; i < 10; i++) { const r = i % 2 ? 3.6 : 8, a = i * Math.PI / 5 - Math.PI / 2; ctx.lineTo(Math.cos(a) * r, -20.5 + Math.sin(a) * r); } ctx.closePath(); ctx.fill(); }
+        if (p.label && (this.cam.k > .02 || p.active)) { ctx.font = `600 13px ${FONT}`; const t = p.label.length > 24 ? p.label.slice(0, 23) + '…' : p.label; const w = ctx.measureText(t).width + 14; ctx.beginPath(); ctx.roundRect(-w / 2, 3, w, 20, 4); ctx.fillStyle = MAP.casing; ctx.fill(); ctx.fillStyle = MAP.label; ctx.fillText(t, 0, 13.5); }
+      } else if (p.kind === 'home' || p.kind === 'forsale') { ctx.beginPath(); ctx.moveTo(-8, -20); ctx.lineTo(0, -28); ctx.lineTo(8, -20); ctx.moveTo(-5.5, -21); ctx.lineTo(-5.5, -14); ctx.lineTo(5.5, -14); ctx.lineTo(5.5, -21); ctx.lineWidth = 2.2; ctx.stroke(); if (p.kind === 'home') { ctx.fillRect(-2.5, -20, 5, 6); } }
       else if (p.text) { ctx.font = `700 14px ${FONT}`; ctx.fillText(p.text, 0, -20.5); } else { ctx.beginPath(); ctx.arc(0, -21, 5, 0, 7); ctx.fill(); }
     }
     ctx.restore();
@@ -190,14 +204,14 @@ export class MapEngine {
     const up = (e: PointerEvent) => {
       if (!this.pointers.delete(e.pointerId)) return; const s = this.press; this.press = null;
       if (performance.now() - this.vel.t > 60) this.vel.x = this.vel.y = 0;
-      if (s && e.type === 'pointerup' && performance.now() - s.t < 500) this.onTap?.((s.x - this.w / 2) / this.cam.k + this.cam.x, this.cam.y - (s.y - this.h / 2) / this.cam.k);
+      if (s && e.type === 'pointerup' && performance.now() - s.t < 500) this.onTap?.((s.x - this.w / 2) / this.cam.k + this.cam.x, this.cam.y - (s.y - this.h / 2) / this.cam.k, this.cam.k);
       this.ask();
     };
     on('pointerup', up); on('pointercancel', up);
     on('wheel', e => { e.preventDefault(); const p = at(e); this.zoomBy(Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0022)), p.x, p.y); });
     on('keydown', e => {
       const step: Record<string, [number, number]> = { ArrowLeft: [80, 0], ArrowRight: [-80, 0], ArrowUp: [0, 80], ArrowDown: [0, -80] };
-      if (step[e.key]) this.pan(...step[e.key]); else if (e.key === '+' || e.key === '=') this.zoomBy(1.6); else if (e.key === '-') this.zoomBy(1 / 1.6); else if (e.key === 'Enter') this.onTap?.(this.cam.x, this.cam.y); else return;
+      if (step[e.key]) this.pan(...step[e.key]); else if (e.key === '+' || e.key === '=') this.zoomBy(1.6); else if (e.key === '-') this.zoomBy(1 / 1.6); else if (e.key === 'Enter') this.onTap?.(this.cam.x, this.cam.y, this.cam.k); else return;
       e.preventDefault(); e.stopPropagation();
     });
   }

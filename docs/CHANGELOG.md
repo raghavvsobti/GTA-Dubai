@@ -1,5 +1,14 @@
 # Changelog
 
+## Next
+
+**Map**
+
+- A click on the small map, or the map key, opens the whole route during a trip: the driven part in grey, the rest in yellow, every turn, the Salik gates and the goal. Beside it stand drive time, distance left, arrival on the game clock, the turn list and up to two other routes. You change or end the route there.
+- The time left counts road speeds and traffic lights of the way ahead. Before, it was a share of the distance.
+- Save any spot under your own name, up to 40 letters, with a sign: home, work, friend or other. Your pins stand on the map and come first in the search. Rename or remove them at any time.
+- A pin stays on the device. With a login it also goes to your cloud save.
+
 ## 0.7.1
 
 **City and shops**

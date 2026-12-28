@@ -92,6 +92,8 @@ import { LOOK, type Beat, type CastMember, type Line, type Look, type RoomId } f
 import { Places } from './places';
 import { newProfile, save, type Trip } from './save';
 import { SOUND, WorldSky, type Fixed } from './sky/live';
+import { tripOf, type Trip as TripView } from './trip';
+import { findSaved, sameSpot, savedWith } from './pins';
 import { badSight, LampSensor, lightsOn, ownSky, steady, trafficAir } from './sky/weather';
 import { SightBook, type SightsFile } from './sights';
 import { makeSync } from './sync';
@@ -334,7 +336,7 @@ export class Game implements GameApi {
   frameHero(free: { x: number; y: number; w: number; h: number }) { this.heroFree = free; if (this.scene && this.screen.value === 'create') this.scene.free = free; } private heroFree: Show['free'] = null; private dressed = '';
   /** Real shops for the search and for errands. They come after the first picture. */ shops: Shops | null = null;
   private async loadShops() { try { this.shops = new Shops(await this.json('shops.json.gz'), (x, y) => this.places.district(x, y)); } catch { /* the search goes on without them */ } }
-  search(q: string, limit = 10) { const l = this.places?.search(q, limit, this.hud) ?? []; return this.shops && !/^[\d\s.,-]+$/.test(q) ? this.shops.mix(q, l, this.hud, limit) : l; }
+  search(q: string, limit = 10) { const own = findSaved(this.profile.value.saved, q), l = this.places?.search(q, limit, this.hud) ?? []; return [...own, ...this.shops && !/^[\d\s.,-]+$/.test(q) ? this.shops.mix(q, l, this.hud, limit) : l].slice(0, limit); }
   describe(x: number, y: number) { return this.places.describe(x, y); }
   districtName(n: string) { return this.lang === 'ar' && this.places ? this.places.districtAr(n) : n; }
   private home(): PlacePoint { const r = homeOf(lifeOf(this.profile.value).home); if (r) return { name: r.name.en, ar: r.name.ar, hi: r.name.hi, x: r.x, y: r.y, kind: 'home', district: r.district }; const h = PROPERTIES.find(p => p.id === this.profile.value.home) ?? PROPERTIES[0]; return { name: h.name, x: h.x, y: h.y, kind: 'home', district: h.district }; }
@@ -343,9 +345,9 @@ export class Game implements GameApi {
   plan(from: PlacePoint | null, to: PlacePoint, via: PlacePoint[], opt: RouteOptions): Route[] { const g = this.graph; if (!g) return []; const s = this.snaps([from ?? this.here(), ...via, to]); if (s.some(q => !q)) return []; if (!this.drive) s[0] = g.leaving(s[0]!, s[1]!, opt); if (via.length) { const r = g.routeVia(s as Snap[], opt); return r ? [r] : []; } return g.routes(s[0]!, s[1]!, opt); }
   private find(id?: string) { return id ? [...this.missions, ...this.lessons, ...STORY_MISSIONS, ...OUTING_MISSIONS].find(m => m.id === id) ?? null : null; }
   private brief(m: Mission, r: Route): MissionPreview { const mv = buildManeuvers(this.graph!, r), k = mv.filter(q => q.lanes); return { mission: m, route: r, maneuvers: mv, signs: [...new Set(mv.flatMap(q => q.toward))].slice(0, 12), lanesMappedShare: k.length ? k.filter(q => q.lanes!.trust === 'mapped').length / k.length : 0 }; }
-  async previewMission(id: string) { const m = this.find(id); if (!m) return null; const r = this.plan(m.from, m.to, m.via ?? [], {})[0] ?? (m.kind === 'parking' ? this.stub(m.from) : null); if (!r) return null; const p = this.brief(m, r); this.preview.set(p); this.activeRoute.set(r); return p; }
+  async previewMission(id: string) { const m = this.find(id); if (!m) return null; const r = this.plan(m.from, m.to, m.via ?? [], {})[0] ?? (m.kind === 'parking' ? this.stub(m.from) : null); if (!r) return null; const p = this.brief(m, r); this.preview.set(p); if (!this.drive) this.activeRoute.set(r); return p; }
   private stub(p: PlacePoint): Route { return { arcs: [], length: 0, time: 0, tolls: [], startS: 0, endS: 0, line: new Float32Array([p.x, p.y, p.x, p.y]) } as Route; }
-  previewTrip(from: PlacePoint | null, to: PlacePoint, route: Route, mode: Mode): MissionPreview { const f = from ?? this.here(), p = this.brief({ id: 'trip', kind: 'journey', title: to.name, mode, from: f, to, brief: '', objectives: [], hazards: [], reward: 0, level: 1 }, route); this.preview.set(p); this.activeRoute.set(route); return p; }
+  previewTrip(from: PlacePoint | null, to: PlacePoint, route: Route, mode: Mode): MissionPreview { const f = from ?? this.here(), p = this.brief({ id: 'trip', kind: 'journey', title: to.name, mode, from: f, to, brief: '', objectives: [], hazards: [], reward: 0, level: 1 }, route); this.preview.set(p); if (!this.drive) this.activeRoute.set(route); return p; }
 
   licensed = () => this.story.licence === 'full';
   async start(o: StartOptions) {
@@ -430,6 +432,11 @@ export class Game implements GameApi {
   private looseNote(ahead: boolean) { const L = this.lang, touch = this.input.kind === 'touch' || this.input.kind === 'tilt' || matchMedia('(pointer: coarse)').matches; if (ahead) this.note(touch ? say('ahead_touch', L) : say('ahead_keys', L, { k: (['throttle', 'left', 'brake', 'right'] as const).map(a => this.key(a).replace('Arrow', '')).join(' ') }), 12); else if (!this.looseSaid && !this.opts?.to /* with a goal of your own the view stays free */) { this.looseSaid = true; this.note(fw('explore', L), 12); } }
   private lastExplore: { at?: PlacePoint; car?: string; hour?: number; weather?: Weather } = {}; private pickExplore = false;
   /** The map, to choose where an Explore drive starts: the next start from it is one. */
+  /** The trip that is running, for the map. null = no goal, on foot, or a drive from memory. */
+  trip(): TripView | null {
+    const d = this.drive, g = this.graph; if (!d?.nav || !g || d.arrived || this.foot.on || this.hidden() || this.yard || this.track) return null;
+    return tripOf(g, d.nav, d.car, { to: this.opts?.to ?? null, via: d.stops.map(q => 'name' in q ? q as PlacePoint : this.describe(q.x, q.y)), free: this.loose && !this.inStory && !this.fun.state.value.job && !this.hud.ride, hour: s => this.sky.hourIn(s, this.settings.value) });
+  }
   guideTo(to: PlacePoint | null, route?: Route, via: PlacePoint[] = [], /* a leg of a job is no place to remember */ keep = true): boolean {
     const d = this.drive, g = this.graph; if (!d || !g || !this.loose || this.inStory) return false; const L = this.lang, free = () => { this.hud.objective = say('free', L); };
     if (!to) { d.guide(null, null); this.activeRoute.set(null); if (this.opts) this.opts = { ...this.opts, to: undefined }; free(); return true; }
@@ -590,7 +597,8 @@ export class Game implements GameApi {
   private daily() { const p = this.profile.value, t = dayKey(); if (!this.hasProfile || p.lastRentDay === t) return; const days = p.lastRentDay ? Math.min(7, Math.round((Date.parse(t) - Date.parse(p.lastRentDay)) / 864e5)) : 0, sum = days * PROPERTIES.filter(h => p.properties.includes(h.id) && h.id !== p.home).reduce((n, h) => n + h.rent, 0); this.profile.patch({ lastRentDay: t, money: p.money + Math.max(0, sum) }); if (sum > 0) this.note(say('rent', this.lang, { n: sum }), 8); }
   saveCommute(name: string, from: PlacePoint, to: PlacePoint) { this.profile.patch({ commutes: [...this.profile.value.commutes, { id: crypto.randomUUID?.() ?? String(Date.now()), name, from, to, runs: 0, familiarity: 0, best: 0 }] }); }
   deleteCommute(id: string) { this.profile.patch({ commutes: this.profile.value.commutes.filter(c => c.id !== id) }); }
-  savePlace(p: PlacePoint) { const s = this.profile.value.saved, i = s.findIndex(q => q.name === p.name && Math.hypot(q.x - p.x, q.y - p.y) < 100); this.profile.patch({ saved: i >= 0 ? s.filter((_, k) => k !== i) : [p, ...s] }); }
+  savePlace(p: PlacePoint) { this.profile.patch({ saved: savedWith(this.profile.value.saved, p) }); }
+  removePlace(p: PlacePoint) { const v = this.profile.value; this.profile.patch({ saved: v.saved.filter(q => !sameSpot(q, p)), recent: v.recent.filter(q => q.kind !== 'mine' || !sameSpot(q, p)) }); }
   reportMapError(kind: string, note: string) { void import('./report').then(r => r.report({ kind, note, x: this.hud.x, y: this.hud.y, src: this.drive?.pos?.edge.src, map: this.manifest?.map_version })).then(ok => this.note(say(ok ? 'report_sent' : 'report_kept', this.lang), 5)); }
   coverage() { return this.json<CoverageRow[]>('coverage.json.gz'); }
   exportSave() { return JSON.stringify({ app: 'drive-dubai', v: 1, profile: this.profile.value }); }

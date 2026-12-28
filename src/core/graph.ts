@@ -170,7 +170,7 @@ export class RoadGraph {
     let length = 0, time = 0; const line: number[] = [], tolls: string[] = [];
     arcs.forEach((arc, i) => {
       const e = arc >> 1, L = this.arcLen(arc), s0 = i ? 0 : startS, s1 = i === arcs.length - 1 ? endS : L, l = Math.max(0, s1 - s0);
-      length += l; time += l / (this.speed[e] * SPEED_F[this.cls[e]] / 3.6) + (i < arcs.length - 1 ? this.redAt(arc) : 0);
+      length += l; time += l / this.pace(arc) + (i < arcs.length - 1 ? this.redAt(arc) : 0);
       const tl = this.tolls.get(e), at = this.gantryAt.get(arc) ?? s0; if (tl && at >= s0 && at <= s1 && !tolls.includes(tl)) tolls.push(tl);
       const p = this.poly(arc); let s = 0;
       for (let k = 0; k < p.length; k += 2) {
@@ -197,7 +197,10 @@ export class RoadGraph {
   }
 
   /** Average wait at the end of an arc. The nodes inside one wide junction share one signal, so the wait counts once. */
-  private redAt(arc: number) { return !this.sig[this.arcEnd(arc)] || this.sig[this.arcEnd(arc ^ 1)] && this.len[arc >> 1] < 4500 ? 0 : 14; }
+  /** Metres per second a car makes on this road, lights not counted. */
+  pace(arc: number) { return this.speed[arc >> 1] * SPEED_F[this.cls[arc >> 1]] / 3.6; }
+  /** Seconds the light at the end of this road costs on average. */
+  redAt(arc: number) { return !this.sig[this.arcEnd(arc)] || this.sig[this.arcEnd(arc ^ 1)] && this.len[arc >> 1] < 4500 ? 0 : 14; }
   /** Points every 15 m along an arc and its straightest continuation, up to 120 m. */
   private lead(arc: number): number[] {
     const out: number[] = []; let need = 15, run = 0;

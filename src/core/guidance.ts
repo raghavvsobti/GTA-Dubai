@@ -145,12 +145,15 @@ export function carryLanes(L: LaneAdvice, n: number, kind: ManeuverKind): boolea
 
 /** Follows a car along a route and decides what to say and when. */
 export class Navigator {
-  readonly maneuvers: Maneuver[]; private starts: number[]; private idx = 0; private said = new Set<string>(); private offT = 0;
+  readonly maneuvers: Maneuver[]; private starts: number[]; /** seconds from the start of the route to the start of each road */ private secs: number[]; private idx = 0; private said = new Set<string>(); private offT = 0;
   now: GuidanceNow = { next: null, after: null, dist: 0, remaining: 0, eta: 0, offRoute: false, shift: 0, shiftUrgent: false, progress: 0, arcIndex: 0, goodNow: null };
   constructor(readonly g: RoadGraph, readonly route: Route) {
     this.maneuvers = buildManeuvers(g, route);
-    let s = -route.startS; this.starts = route.arcs.map(a => { const v = s; s += g.arcLen(a); return v; });
+    let s = -route.startS, t = -route.startS / g.pace(route.arcs[0]); this.starts = route.arcs.map(a => { const v = s; s += g.arcLen(a); return v; }); this.secs = route.arcs.map(a => { const v = t; t += g.arcLen(a) / g.pace(a) + g.redAt(a); return v; });
   }
+
+  /** Seconds a drive needs from the start of the route to this metre. A slow street counts more than a motorway of the same length. */
+  secondsAt(at: number): number { let k = 0; while (k < this.starts.length - 1 && this.starts[k + 1] <= at) k++; return this.secs[k] + (at - this.starts[k]) / this.g.pace(this.route.arcs[k]); }
 
   /** arc and station of the car, its lane (0 = left, -1 unknown), speed m/s, traffic density 0..1. */
   update(dt: number, arc: number | null, s: number, lane: number, v: number, density = .4): { say: Phrase[]; missed: boolean } {
@@ -163,7 +166,7 @@ export class Navigator {
     else { this.offT += dt * (arc === null ? .3 : 1) * (v > 1 ? 1 : .3); if (this.offT > 2.2 && !this.now.offRoute) { this.now.offRoute = true; missed = true; } }
     const pos = hit >= 0 ? this.starts[hit] + s : this.now.progress, N = this.now;
     N.progress = Math.max(0, pos); N.arcIndex = this.idx; N.remaining = Math.max(0, this.route.length - pos);
-    N.eta = this.route.time * (N.remaining / Math.max(this.route.length, 1));
+    N.eta = Math.max(0, this.route.time - this.secondsAt(Math.min(N.progress, this.route.length)));
     const mi = this.maneuvers.findIndex(m => m.at > pos + .5); const m = mi >= 0 ? this.maneuvers[mi] : null;
     N.next = m; N.after = mi >= 0 ? this.maneuvers[mi + 1] ?? null : null; N.dist = m ? m.at - pos : 0; N.shift = 0; N.shiftUrgent = false;
     if (!m || hit < 0) return { say, missed };

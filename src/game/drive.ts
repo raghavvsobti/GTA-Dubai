@@ -186,6 +186,7 @@ export class Drive {
 
   /** Another goal for the running drive. The car stays where it is. null = no goal. */
   guide(route: Route | null, dest: { x: number; y: number } | null, via: { x: number; y: number }[] = []) { this.o.dest = dest; this.route = route; this.nav = route ? new Navigator(this.o.graph, route) : null; this.via = [...via] as typeof this.via; this.near.clear(); this.nearAt = -1; this.arrived = false; }
+  /** Stops that are still ahead. */ get stops(): readonly { x: number; y: number }[] { return this.via; }
   replan() { this.reroute(); this.reroutes = 0; this.events.length = 0; }
   private reroute() {
     const o = this.o, c = this.car; if (!o.dest) return; // The road under the wheels is known. A search by distance picks the exit beside you after you missed it, and the road above a tunnel.
