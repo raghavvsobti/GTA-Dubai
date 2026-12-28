@@ -172,7 +172,7 @@ def scrub(lod):
             a = i * GOLD + cx * 9; el = math.radians(r.uniform(18, 74)); d = np.array([math.cos(a) * math.cos(el), math.sin(a) * math.cos(el), math.sin(el)]); L = R * r.uniform(0.75, 1.2); f = np.array([cx, cy, 0.0]) + [d[0] * 0.05, d[1] * 0.05, 0]
             s.leaf('grass', f, d, [math.sin(a * 2.3), math.cos(a * 2.3), 0.4], L, L * 0.62 * k, r.uniform(-0.25, 0.3), 2 if lod == 'near' else 1, 0, np.array([cx, cy, -0.3]), 0.8, (0.5, 1), (0.02, 0.5), cols=1)
             if lod == 'near' and i % 2 == 0: s.trunk([f, f + d * L * 0.45 + [0, 0, 0.02], f + d * L * 0.86], [0.008, 0.005, 0.002], 'bark', 3, 1, 1.4, 0.9)
-            if lod != 'far' and i % 3 == 0: s.card('ghaf', f + d * L * 0.85, d, 0.24 * r.uniform(0.7, 1.2) * k, np.array([cx, cy, -0.2]), 0.9, 0.45, 1, 0, 0.7, 0.75, lie=0.4)
+            if lod == 'near' and i % 5 == 0: s.card('ghaf', f + d * L * 0.85, d, 0.15 * r.uniform(0.7, 1.2) * k, np.array([cx, cy, -0.2]), 0.9, 0.45, 1, 0, 0.7, 0.75, lie=0.4)
     return s
 
 
