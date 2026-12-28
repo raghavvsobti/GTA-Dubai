@@ -1,4 +1,5 @@
 /** Small scenes on the pavement: people who wait at a bus stop, people who come out of a shop with a bag, parents with a child. walkers.ts asks for one now and then and moves the people afterwards like all others. */
+import { areaOf } from './areas';
 import { SHOP } from './fronts';
 import { hyp } from './hyp';
 import { halfAt } from './tapers';
@@ -24,7 +25,7 @@ export function busStop(P: Pavement, p: Eye, start: boolean, r: () => number): b
   for (const o of [2.7, -2.7, 3.5, -3.5, 4.4, -4.4]) {
     if (n + done >= WAIT || done && r() < .45) break; const x = b.x + c * o, y = b.y + k * o; let e: Edge | null = null, s = 0, lat = 0, d = 9; for (const f of P.w.edgesNear(x, y)) { if (f.cls > 7) continue; const q = P.w.project(f, x, y), g = Math.abs(q.lat) - halfAt(f, q.s, q.lat); if (q.over < .1 && g > .3 && g < d) { d = g; e = f; s = q.s; lat = q.lat; } }
     if (!e) continue; const g = P.w.at(e, 1, s, lat); if (hyp(g.x - x, g.y - y) > .5 || P.taken(g.x, g.y, g.z) || P.peds.some(q => hyp(q.x - g.x, q.y - g.y) < .75)) continue;
-    const u = r(); P.put(e, Math.sign(lat), s, d, 1, { still: 1e9, clip: u < .38 ? 'text' : u < .7 ? 'look' : 'stand', bag: r() < .25, h: g.h + Math.sign(lat) * Math.PI / 2 + (o > 0 ? 1 : -1) * r() * .5 }); done++;
+    const u = r(), road = g.h + Math.sign(lat) * Math.PI / 2, near = P.peds.find(q => q.still > 1e8 && !q.seat && hyp(q.x - g.x, q.y - g.y) < 1.5 && q.clip !== 'talk' && q.clip !== 'listen'), chat = near && r() < .6; /* not in a row: each a little further back, and some turn to each other */ const q = P.put(e, Math.sign(lat), s, d + (r() - .35) * .5, 1, { still: 1e9, clip: chat ? 'listen' : u < .38 ? 'text' : u < .7 ? 'look' : 'stand', bag: r() < .25, h: road + (o > 0 ? 1 : -1) * (r() * 1.1 - .2) }); if (chat && near) { const h = Math.atan2(q.y - near.y, q.x - near.x), k = r() * 1e3; near.clip = 'talk'; near.h = h + .35; q.h = h + Math.PI - .3; near.next = q.next = k; } done++;
   } return done > 0;
 }
 /** Somebody comes out of a shop with a bag. */
@@ -44,5 +45,5 @@ export function family(P: Pavement, p: Eye, start: boolean, r: () => number): bo
 /** One of the scenes, or none. kids = there are figures of children. */
 export function scene(P: Pavement, p: Eye, start: boolean, kids: boolean, r: () => number): boolean {
   /* never more than a part of the street */ let bags = 0, kin = 0, still = 0; for (const q of P.peds) { if (q.bag) bags++; if (q.kin) kin++; if (q.still > 1e8) still++; } const n = P.peds.length + 8, u = r();
-  return u < .4 ? still < n * .25 && busStop(P, p, start, r) : u < .7 ? bags < n * .28 && shopDoor(P, p, start, r) : kids && kin < n * .16 && family(P, p, start, r);
+  const homes = areaOf(p.x, p.y) === 'old'; return u < (homes ? .3 : .4) ? still < n * .25 && busStop(P, p, start, r) : u < (homes ? .55 : .7) ? bags < n * .28 && shopDoor(P, p, start, r) : kids && kin < n * (homes ? .26 : .14) && family(P, p, start, r);
 }

@@ -86,6 +86,11 @@ Low and medium do without all of this.
 - Each figure has three levels: 3,400 triangles up to 24 m, 1,200 up to 62 m, 510 beyond. Head and body are made simpler apart, so the head keeps its shape. Weak devices leave out the first level.
 - High and ultra use the finer people with four levels. Neighbours never look the same, some people wear caps, people come out of shops with bags, a child walks with its parents, and somebody waits at the bus stop (`src/core/life.ts`).
 - People near the player turn their eyes and heads to them (`src/render/models/pedsFine.ts`). Gowns swing with the step.
+- Ways to stand on high and ultra: `pipeline/blender/people_stance.py` puts arms and legs over the breath of a recording: weight on one leg, folded arms, a hand on the hip, hands held in front or behind the back. `clipOf` in `pedsFine.ts` picks one for each person. Women in an abaya or a long scarf and people with a bag get no pose that would push the arms through the cloth.
+- Groups of two to four stand in part of a circle (`ring` in `src/core/walkers.ts`), people at a bus stop stand at different depths and some talk.
+- `src/core/areas.ts` says which clothes suit a place: suits, dresses, kanduras and abayas in Downtown, DIFC and the Marina, working clothes at mapped building sites, more families in Karama, Bur Dubai, Deira and Satwa. This is a design choice. Nobody within 14 m wears the same clothes.
+- `pipeline/blender/people_calm.py` takes half of the painted shade out of the faces, puts a blouse under a low neckline and trousers under a short skirt. Skin keeps the colour of skin in the evening sun, and black cloth gives back 3 percent of the light (`FINE_SKIN`).
+- Elbows are joined by a turn and not by the middle of two matrices (`ROUND`), so an arm keeps its volume when it bends.
 - Cloth of somebody who has fallen lies on the ground and does not go through it.
 - The table `WEAR` holds the colours of the clothes, `MIX` says how often a figure comes and how brown its skin may be.
 - `wayOf` in `src/render/models/gaits.ts` says how somebody walks: with what the hands hold, in a gown, at that age and in that hurry. Everybody starts at an own place in the step.

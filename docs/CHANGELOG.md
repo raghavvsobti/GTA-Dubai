@@ -70,6 +70,7 @@
 - Enter gets you out of the car and in again. At speed the car brakes first. F does the same.
 - Click into the street and the mouse looks around. Click again to free it, Esc pauses.
 - New places for keys: E horn, H headlights, V view, C look back, Q radio, Z and X indicators, J hazard lights. A key that you moved yourself stays.
+- Space jumps when you are on foot, X does on a controller. In front of a crash barrier, a bench or a flower bed you climb over it. Only Shift runs, on a controller hold A.
 - Controller: Y out and in, RB handbrake, press the left stick for the horn and the right stick to look back, indicators on the cross.
 
 **Cars**

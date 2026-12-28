@@ -86,14 +86,17 @@ def person(tmp, root, H, B, cast, regions, head_zones, bust, joined, short):
     return a.body, V, T, N, U, W, X, S, ao, P
 
 
-def bake(body, q, h, K):
-    """K + 1 rows of whole matrices, three pixels per bone."""
+def bake(body, q, h, K, own=None):
+    """K + 1 rows of whole matrices, three pixels per bone. own = arms and legs of people_stance.py over the recording."""
     J = bones(body); N = list(J)
     t = np.linspace(0, len(q) - 1, K + 1); k = np.minimum(t.astype(int), len(q) - 2); f = (t - k)[:, None]; Q = pm.slerp(q[k], q[k + 1], f[..., None]); hp = h[k] * (1 - f) + h[k + 1] * f; r = np.zeros((K + 1, len(N), 3, 4)); x, y, z, w = np.moveaxis(Q, -1, 0); L_ = np.stack([1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w), 2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w), 2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)], -1).reshape(K + 1, len(N), 3, 3); D = np.zeros_like(L_); P = np.zeros((K + 1, len(N), 3))
     for i, n in enumerate(N):
         p = J[n][0]
         if p is None: D[:, i] = L_[:, i]; P[:, i] = J[n][1] + hp
         else: a = N.index(p); D[:, i] = D[:, a] @ L_[:, i]; P[:, i] = P[:, a] + np.einsum('tij,j->ti', D[:, a], J[n][1] - J[p][1])
+    if own:
+        import people_stance; own = dict(own); talks = own.pop('near', False); D, P = people_stance.stance(J, N, D, P, L_, **own)
+        if talks: D, P = people_stance.near(J, N, D, P, L_)
     for i, n in enumerate(N): r[:, i, :, :3] = D[:, i]; r[:, i, :, 3] = (P[:, i] - np.einsum('tij,j->ti', D[:, i], J[n][1])) / 100
     return r[:, [N.index(n) for n in BONES]]
 

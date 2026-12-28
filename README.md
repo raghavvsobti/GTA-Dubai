@@ -25,7 +25,7 @@ Open http://localhost:5173. Pick "Explore Dubai".
 | Enter or F | Get out of the car, get in |
 | Mouse | Click once, then move it to look around |
 | Shift | Run |
-| Space | Handbrake |
+| Space | Handbrake, on foot: jump, or climb over something low |
 | V, C | Next view, look back |
 | E, H, Q | Horn, headlights, next radio station |
 | Z, X, J | Indicators, hazard lights |

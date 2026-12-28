@@ -162,7 +162,7 @@ export class Traffic {
 
   /** May this car enter the junction? Its whole way through must be free of cars that are in it or have the right of way, with room to stand behind it. `d` is the way to the hold line. */
   private admit(a: Agent, c: Claim, d: number, p: PlayerState): boolean {
-    const z = c.w.zone, W = this.ways, can = d > a.v * a.v / 5; c.soft = c.wide = false; c.by = null; c.why = 'light'; if (a.id >= 0 && this.stopLight(a, c.sig, d)) { c.since = Infinity; return false; } c.why = 'cars'; if (d < 4 && c.since === Infinity) c.since = this.t; /* -1 is you, who read the light yourself */ if (a.id >= 0 ? this.t < a.pass : this.t < this.pass) { c.why = ''; return true; }
+    const z = c.w.zone, W = this.ways, can = d > a.v * a.v / 5; c.soft = c.wide = false; c.by = null; c.why = 'light'; if (a.id >= 0 && this.stopLight(a, c.sig, d)) return false; c.why = 'cars'; if (d < 4 && c.since === Infinity) c.since = this.t; /* -1 is you, who read the light yourself */ if (a.id >= 0 ? this.t < a.pass : this.t < this.pass) { c.why = ''; return true; }
     /* it has stood for long and is not on your way: it waits for something else, or for you */ const idle = (o: Agent) => a.wait > 12 && o.v < .3 && o.wait > 12 && !this.lies(c.w, o);
     // A car whose way ends where this one starts stands behind it.
     const behind = (w: Way) => key(w.out.edge, w.out.dir) * 8 + w.lane === c.w.from;

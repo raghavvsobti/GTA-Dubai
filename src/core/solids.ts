@@ -3,7 +3,7 @@ import { signalPost } from './signals';
 import type { Marks } from './marks';
 import { layoutPortal } from './salik';
 import { END, opened } from './passages';
-import { CAR, ITEM, SOLID } from './parked';
+import { CAR, ITEM, LOW, SOLID } from './parked';
 import { MODELS } from './models';
 import { Side, TUBE } from './roadside';
 import { halfAt } from './tapers';
@@ -71,7 +71,7 @@ export class Solids {
     if (this.marks) for (const X of [x0, x1]) for (const Y of [y0, y1]) for (const q of this.marks.at(X, Y)) { if (seen.has(q)) continue; seen.add(q); const b = q.b; if (b.maxx < x0 || b.minx > x1 || b.maxy < y0 || b.miny > y1) continue; const g = q.base ?? w.terrain(q.x, q.y); this.house(q.t, b, es, bends, at, row, g); for (let k = 0, p = q.posts; k < p.length; k += 3) if (p[k] > x0 - 1 && p[k] < x1 + 1 && p[k + 1] > y0 - 1 && p[k + 1] < y1 + 1 && !(es.length && this.paved(p[k], p[k + 1], g - 2, g + b.h, p[k + 2] + .3, undefined, 1))) post(p[k], p[k + 1], p[k + 2], g + (b.mh || -1), g + b.h, Solid.MODEL); }
     for (const e of es) { this.road(e, bends, at, row); const v = w.side.of(e); for (const m of v.masts) post(m.x, m.y, .22, m.z - 1, m.z + 6, Solid.POST); for (const c of v.columns) post(c.x, c.y, .75, c.g - 1, c.z, Solid.PIER); }
     w.parked.each('cars', cx, cy, R + 3, (t, d, o) => { const m = MODELS[d[o + 5]]; put(t.ox + d[o], t.oy + d[o + 1], d[o + 3], m.len, m.wid, d[o + 2], d[o + 2] + m.h, Solid.CAR); });
-    w.parked.each('items', cx, cy, R + 1, (t, d, o) => { const s = SOLID[d[o + 5]]; if (s) post(t.ox + d[o], t.oy + d[o + 1], s * Math.min(1.3, d[o + 4]), d[o + 2] - .5, d[o + 2] + (d[o + 5] < 4 ? 4 : 1), d[o + 5] < 4 ? Solid.TREE : Solid.THING); });
+    w.parked.each('items', cx, cy, R + 1, (t, d, o) => { const s = SOLID[d[o + 5]]; if (s) post(t.ox + d[o], t.oy + d[o + 1], s * Math.min(1.3, d[o + 4]), d[o + 2] - .5, d[o + 2] + (d[o + 5] < 4 ? 4 : LOW[d[o + 5]] ?? 1), d[o + 5] < 4 ? Solid.TREE : Solid.THING); });
     for (const t of w.tiles.values()) { /* a tile also holds the lamps of its roads that run on outside */ for (const h of onPosts(t)) if (t.ox + h.maxx > x0 && t.ox + h.minx < x1 && t.oy + h.maxy > y0 && t.oy + h.miny < y1) for (let i = 0; i < h.posts!.length; i += 2) { const x = t.ox + h.posts![i], y = t.oy + h.posts![i + 1], z = w.terrain(x, y); post(x, y, .16, z - .5, z + h.mh, Solid.POST); }
       const B = reach(t); if (B[0] > x1 || B[2] < x0 || B[1] > y1 || B[3] < y0) continue;
       for (const l of t.street ? [t.lamps] : [t.lamps, t.palms]) for (const q of l) { const x = t.ox + q.x, y = t.oy + q.y; if (x > x0 && x < x1 && y > y0 && y < y1 && !(l === t.lamps && w.side.replaced(q, t.ox, t.oy))) { const z = w.terrain(x, y) + q.o; post(x, y, .12, z - .5, z + 6, l === t.lamps ? Solid.POST : Solid.TREE); } }

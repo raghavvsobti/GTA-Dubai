@@ -5,7 +5,7 @@ import type { Scene3 } from '../scene';
 const clamp = (v: number, a: number, b: number) => v < a ? a : v > b ? b : v, turn = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** The camera behind a person on foot. A drag turns it; it comes nearer in front of a wall and never goes through one. */
 export class FootCamera {
-  /** where it looks, radians counter-clockwise from east, and how far down */ yaw = 0; pitch = .16; private yawT = 0; private pitchT = .16; private zoom = 1; private cut = 1; private x = 0; private y = 0; private z = NaN; private rest = 9; near = false; private distNow = 3.2; private hand = 1; private sideNow = .34;
+  /** where it looks, radians counter-clockwise from east, and how far down */ yaw = 0; pitch = .16; private yawT = 0; private pitchT = .16; private zoom = 1; private cut = 1; private x = 0; private y = 0; private z = NaN; private px = 0; private py = 0; private pz = 0; private rest = 9; near = false; private distNow = 3.2; private hand = 1; private sideNow = .34;
   constructor(private s: Scene3) {}
   /** Behind the person at once. */
   reset(h: number) { this.yaw = this.yawT = h; this.pitch = this.pitchT = .16; this.cut = 1; this.z = NaN; this.rest = 9; }
@@ -16,7 +16,8 @@ export class FootCamera {
     // While you walk and leave it alone, it slowly comes round behind you.
     if (!still && this.rest > 1.6 && p.v > .5) { const d = turn(p.h - this.yawT); if (Math.abs(d) < 2.2) this.yawT += d * k(.75 * Math.min(1, p.v / 2)); this.pitchT += (.16 - this.pitchT) * k(.5); }
     this.yaw += (this.yawT - this.yaw) * k(16); this.pitch += (this.pitchT - this.pitch) * k(16);
-    if (!(Math.abs(this.z - p.z) < 3) || Math.hypot(this.x - p.x, this.y - p.y) > 4) { this.x = p.x; this.y = p.y; this.z = p.z; } this.x += (p.x - this.x) * k(18); this.y += (p.y - this.y) * k(18); this.z += (p.z - this.z) * k(7);
+    if (!(Math.abs(this.z - p.z) < 3) || Math.hypot(this.x - p.x, this.y - p.y) > 4) { this.x = this.px = p.x; this.y = this.py = p.y; this.z = this.pz = p.z; }
+    /* Follows a person who went from the last place to this one in dt, solved exactly: a plain step would hang back further on a long picture than on a short one, and the figure would shake against the city. */ const go = (o: number, a: number, b: number, r: number) => { const u = dt > 1e-5 ? (b - a) / dt / r : 0; return b - u + (o - a + u) * Math.exp(-dt * r); }; this.x = go(this.x, this.px, p.x, 18); this.y = go(this.y, this.py, p.y, 18); this.z = go(this.z, this.pz, p.z, 7); this.px = p.x; this.py = p.y; this.pz = p.z;
     const tall = c.aspect < 1, want = (this.near ? 1.9 : 3.1) * (tall ? 1.25 : 1) * this.zoom + p.v * .12; this.distNow += (want - this.distNow) * k(4); const D = this.distNow, a = this.yaw + back, wide = this.near || !tall ? .34 : .12, cp = Math.cos(this.pitch), sp = Math.sin(this.pitch), hx = this.x, hy = this.y, hz = this.z + 1.5;
     const solid = (x: number, y: number, z: number, m: number) => inBlocks(blocks, x, y, z, m) || w.solids.hit(x, y, z, m) || w.solids.inside(x, y, z) || z < w.surface(x, y, this.z).z + m * .6;
     /* The beam starts in the neck, which is always free, and gets wider on its way: so a wall beside the person takes nothing away. */ const end = (sd: number): P3 => ({ x: hx + Math.sin(a) * sd - Math.cos(a) * cp * D, y: hy - Math.cos(a) * sd - Math.sin(a) * cp * D, z: hz + sp * D });

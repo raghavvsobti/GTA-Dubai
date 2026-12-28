@@ -16,6 +16,6 @@ export function Pause() {
     <Btn look="go" ic="play" onClick={() => api.resume()} data-back>{tr('resume')}</Btn>
     {api.hud.travel && row('x_travel', 'free', () => open('explore', 'travel'))}{api.hud.travel && <Btn ic="showroom" onClick={() => open('explore', 'car')}>{fw('change', s.lang)}</Btn>}{api.hud.travel && <Btn ic="star" onClick={() => open('explore', 'book')}>{fw('book', s.lang)}</Btn>}{!api.hud.ride && !api.hud.yard && row('x_photo', 'camera', () => { api.resume(); void api.photo(); })}{row('m_map', 'pin', () => open('map'))}{api.hud.travel && api.activeRoute.value && row('route_end', 'close', () => { api.guideTo(null); api.resume(); })}<CentreRow />{row('put_back', 'reset', () => { api.resetCar(); api.resume(); })}{row('restart', 'restart', () => api.restart())}{row('m_settings', 'settings', () => open('settings'))}{row('end_drive', 'exit', () => api.endDrive())}
   </nav>
-    {input === 'keyboard' && <section class="glass pause-keys" aria-label={tr('controls')}><ul>{SHOWN.map(a => <li key={a}><span>{tr(`act_${a}`)}</span><span class="caps" dir="ltr">{s.keys[a].slice(0, 2).map(k => <kbd key={k}>{keyName(k)}</kbd>)}</span></li>)}</ul></section>}
+    {input === 'keyboard' && <section class="glass pause-keys" aria-label={tr('controls')}><ul>{SHOWN.map(a => <li key={a}><span>{tr(a === 'handbrake' ? 'act_space' : `act_${a}`)}</span><span class="caps" dir="ltr">{s.keys[a].slice(0, 2).map(k => <kbd key={k}>{keyName(k)}</kbd>)}</span></li>)}</ul></section>}
   </main>;
 }

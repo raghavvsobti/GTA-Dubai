@@ -15,6 +15,8 @@ import { Lawn } from './lawn';
 import { Rubble } from './rubble';
 import { Contact } from './contact';
 import { Strollers } from '../core/strollers';
+import { areaOf } from '../core/areas';
+import { GROUND, groundOf } from '../core/ground';
 import { Crowd, type Walker } from './models/peds';
 import { LimitSigns } from './limitSigns';
 import { Gantries } from './gantries';
@@ -42,7 +44,7 @@ export class Actors {
   /** cars and people of a running caper, drawn like the others */ extra: { cars: Mover[]; folk: Walker[] } | null = null;
   constructor(private s: Scene3, private lib: Library, private seed = 1) { this.street = new Street(s); this.plots = new PlotLook(s); this.fleet = new Fleet(s); this.lawn = new Lawn(s); this.rubble = new Rubble(s); this.contact = new Contact(s); this.guides = new Gantries(s, () => this.street.names, () => this.salik['sites']); this.limits = new LimitSigns(s); this.salik = new Salik(s); this.sights = new Sights(s); this.transit = new Transit(s); this.roadside = new Roadside(s); this.group.add(this.sights.group); s.scene.add(this.group); s.onTile.push(() => { this.dirty = true; }); s.onDrop.push(k => { this.dirty = true; void k; }); s.onRebase.push(() => { this.dirty = true; this.sky(); }); this.build(); }
 
-  setLibrary(l: Library) { if (l.source === 'glb') void this.fleet.load().catch(e => console.warn('vehicles not used', e)); if (l.source === 'glb') this.crowd.use(this.s.renderer, this.s.tier.name === 'low', './', this.s.tier.name === 'high' || this.s.tier.name === 'ultra'); if (l.source === 'glb') void this.street.load('./').then(() => { this.dirty = true; }, e => console.warn('street models not used', e)); if (l.source === 'glb') void this.roadside.load('./').catch(e => console.warn('rails not drawn', e)); this.group.clear(); this.props.clear(); this.peds = []; this.lib = l; this.group.add(this.crowd.group); this.build(); this.dirty = true; if (this.skyline) this.group.add(this.skyline); this.group.add(this.sights.group); for (const g of this.signs.values()) this.group.add(g); }
+  setLibrary(l: Library) { if (l.source === 'glb') void this.fleet.load().catch(e => console.warn('vehicles not used', e)); if (l.source === 'glb') this.crowd.use(this.s.renderer, this.s.tier.name === 'low', './', this.s.tier.name === 'high' || this.s.tier.name === 'ultra'); if (l.source === 'glb') void this.street.load('./').then(() => { this.dirty = true; }, e => console.warn('street models not used', e)); if (l.source === 'glb') void this.roadside.load('./').catch(e => console.warn('rails not drawn', e)); this.group.clear(); this.props.clear(); this.peds = []; this.lib = l; this.group.add(this.crowd.group); /* working clothes beside building sites */ this.crowd.area = (x, y) => [[0, 0], [14, 0], [-14, 0], [0, 14], [0, -14]].some(([a, b]) => groundOf(this.s.world.tiles, x + a, y + b) === GROUND.construction) ? 'works' : areaOf(x, y); this.build(); this.dirty = true; if (this.skyline) this.group.add(this.skyline); this.group.add(this.sights.group); for (const g of this.signs.values()) this.group.add(g); }
   private build() {
     const L = this.lib;
     this.peds = L.peds.map(g => { const c = g.clone(); c.setAttribute('aPhase', new THREE.InstancedBufferAttribute(new Float32Array(48), 1)); const o = inst(c, L.pedMat, 48, true); this.group.add(o); return o; });

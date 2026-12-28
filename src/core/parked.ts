@@ -10,6 +10,7 @@ export const enum Item { DATE_PALM, WASHINGTONIA, GHAF, NEEM, BOUGAINVILLEA, HED
 /** Hangs on a wall. */ export const onWall = (k: number) => k === Item.AWNING || k === Item.WALL_AC || k === Item.WALL_LAMP || k >= Item.AWN_ROLL && k <= Item.SHOP_LIGHT; /** Cloth over a shop. */ export const isAwning = (k: number) => k === Item.AWNING || k === Item.AWN_ROLL || k === Item.AWN_DOME;
 /** Radius in metres that a car can hit, 0 when it only brushes leaves or when the thing is on a roof. */
 export const SOLID: readonly number[] = [.32, .26, .2, .22, 0, 0, 0, 0, .28, .4, .45, .1, .16, 0, .4, .5, 0, 0, 0, .06, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, .25, .25, 0, 0, 0, 0, .95, .1, 1.35, 0, 0];
+/** Metres over the ground of things that somebody can climb over. Everything else in SOLID counts as 1 m. */ export const LOW: Partial<Record<number, number>> = { [Item.BENCH]: .89, [Item.BED]: .8 };
 /** What parks beside a road, in the order of the mixes in streetLayout.ts. */
 export const CAR_KINDS: readonly Kind[] = ['sedan', 'suv', 'hatch', 'pickup', 'van', 'taxi'];
 /** A model of that kind that is no longer than max metres. The same seed gives the same model. */
