@@ -37,7 +37,7 @@ export default () => car('sunny', {
       { on: 'side', pts: [[-1.04, 1.06], [-1.36, 1.16]], w: [0.03, 0.05], h: 0.004, sty: GLOSS },
     ],
     handles: [[0.0, 0.875, 0], [-0.9, 0.915, 0]], plateF: 0.355, plateR: 0.8, mirror: [0.78, 1.0, 0.85], fin: -0.95,
-    wheel: wheel('y7', 0.202),
+    wheel: wheel('y7', 0.202, { two: true }),
   },
   cabin: { eye: [-0.06, 1.18, -0.35], dashX: 0.64, trim: 0x232325, seat: 0x2a2b2e, accent: 0x33353a, rearX: -0.82 }, plate: '00118',
 });

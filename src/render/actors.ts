@@ -1,6 +1,7 @@
 import { skylineRows } from '../core/towers';
 import { posterMesh } from './posters';
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LAMP_UP } from '../core/tile';
 import { light, signalPost } from '../core/signals';
 import type { Agent, Traffic } from '../core/traffic';
@@ -78,10 +79,21 @@ export class Actors {
       if (Math.hypot(q.x - cx, q.y - cy) > 260) continue; const key = `p${q.x}_${q.y}_${q.kind}`; want.add(key); let g = this.signs.get(key);
       if (!g) { if (this.signs.size > 40) continue; g = signPost(q.kind, q.text); g.userData.at = [q.x, q.y, w.surface(q.x, q.y, w.terrain(q.x, q.y)).z]; g.rotation.y = q.heading; this.signs.set(key, g); this.group.add(g); } const a = g.userData.at; this.s.p(a[0], a[1], a[2], g.position);
     }
-    for (const [k, g] of this.signs) if (!want.has(k)) { this.group.remove(g); g.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); const q = m.material as THREE.MeshStandardMaterial; q.map?.dispose(); q.dispose(); } }); this.signs.delete(k); }
+    for (const [k, g] of this.signs) if (!want.has(k)) { this.group.remove(g); { const m = g.children[0] as THREE.Mesh; m.geometry.dispose(); (m.material as THREE.MeshStandardMaterial).map?.dispose(); } /* steel is shared; the material of the face stays undisposed, so its shader is not built again for the next sign */ this.signs.delete(k); }
   }
 }
 const C = new THREE.Color(); export type { Agent };
+
+const STEEL = new THREE.MeshStandardMaterial({ color: 0x8b9297, roughness: .5, metalness: .6 }), steelParts = new Map<string, THREE.BufferGeometry>();
+/** Everything of a sign but its face, one mesh per outline and shared by all signs: folded rim and back, two clamps, post with cap, collar and a foot plate on four bolts. */
+function signSteel(shape: 'round' | 'triangle' | 'square', size: number): THREE.BufferGeometry {
+  const old = steelParts.get(shape); if (old) return old; const h = size / 2, o = new THREE.Shape(), l: THREE.BufferGeometry[] = [], put = (q: THREE.BufferGeometry, x: number, y: number, z: number) => { l.push((q.index ? q.toNonIndexed() : q).translate(x, y, z)); };
+  if (shape === 'round') o.absarc(0, 0, h * .985, 0, Math.PI * 2, false); else if (shape === 'triangle') { o.moveTo(0, h * .92); o.lineTo(-h * .97, -h * .81); o.lineTo(h * .97, -h * .81); o.closePath(); } else { const r = .04, q = h; o.moveTo(-q + r, -q); o.lineTo(q - r, -q); o.quadraticCurveTo(q, -q, q, -q + r); o.lineTo(q, q - r); o.quadraticCurveTo(q, q, q - r, q); o.lineTo(-q + r, q); o.quadraticCurveTo(-q, q, -q, q - r); o.lineTo(-q, -q + r); o.quadraticCurveTo(-q, -q, -q + r, -q); }
+  put(new THREE.ExtrudeGeometry(o, { depth: .014, bevelEnabled: false, curveSegments: 20 }).rotateY(Math.PI / 2), -.060, 2.5, 0); // the sheet with its folded edge
+  for (const y of [-.2, .2]) { put(new THREE.BoxGeometry(.012, .045, shape === 'triangle' && y > 0 ? .2 : size * .62), -.040, 2.5 + y * (size / .8), 0); put(new THREE.BoxGeometry(.088, .04, .10), .004, 2.5 + y * (size / .8), 0); }
+  put(new THREE.CylinderGeometry(.038, .038, 2.86, 14, 1, true), 0, 1.43, 0); put(new THREE.SphereGeometry(.039, 14, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, .45, 1), 0, 2.86, 0); put(new THREE.CylinderGeometry(.046, .060, .07, 14, 1, true), 0, .055, 0); put(new THREE.BoxGeometry(.20, .02, .20), 0, .01, 0); for (const x of [-.07, .07]) for (const z of [-.07, .07]) put(new THREE.CylinderGeometry(.012, .012, .02, 6), x, .03, z);
+  const g = mergeGeometries(l)!; steelParts.set(shape, g); return g;
+}
 
 /** One sign on a post at the roadside. The face looks at the drivers who come towards it, along -x. Shapes follow the UAE signs: red ring, blue square, warning triangle. */
 export function signPost(kind: string, text: string): THREE.Group {
@@ -93,7 +105,6 @@ export function signPost(kind: string, text: string): THREE.Group {
   else if (kind === 'no_parking') { disc(126, '#c4161c'); disc(98, '#0f4c8a'); bar(Math.PI / 4); }
   else if (kind === 'warning') { x.fillStyle = '#c4161c'; x.beginPath(); x.moveTo(128, 10); x.lineTo(252, 232); x.lineTo(4, 232); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.moveTo(128, 58); x.lineTo(212, 208); x.lineTo(44, 208); x.fill(); write(text || '!', 168, text ? 34 : 110, 110, '#111'); }
   else { x.fillStyle = '#0f4c8a'; x.fillRect(0, 0, N, N); x.strokeStyle = '#fff'; x.lineWidth = 8; x.strokeRect(10, 10, N - 20, N - 20); if (kind === 'parking') write('P', text ? 104 : 134, text ? 130 : 180, 200, '#fff'); const l = text.split(/[;\n]/).map(s => s.trim()).filter(Boolean).slice(0, 3); l.forEach((s, i) => write(s, kind === 'parking' ? 208 : 128 + (i - (l.length - 1) / 2) * 62, 52, 216, '#fff')); }
-  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; const g = new THREE.Group(), steel = new THREE.MeshStandardMaterial({ color: 0x8b9297, roughness: .5, metalness: .6 }), post = new THREE.Mesh(new THREE.CylinderGeometry(.038, .038, 2.8, 10), steel), size = round ? .75 : .85;
-  const face = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshStandardMaterial({ map: tx, roughness: .45, alphaTest: .5, emissive: 0xffffff, emissiveMap: tx, emissiveIntensity: .1 })), back = new THREE.Mesh(round || kind === 'warning' ? new THREE.CircleGeometry(size / 2, kind === 'warning' ? 3 : 28, kind === 'warning' ? Math.PI / 2 : 0) : new THREE.PlaneGeometry(size, size), steel);
-  post.position.y = 1.4; face.position.set(-.055, 2.5, 0); face.rotation.y = -Math.PI / 2; back.position.set(-.045, 2.5, 0); back.rotation.y = Math.PI / 2; post.castShadow = face.castShadow = true; g.add(post, face, back); return g;
+  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; const g = new THREE.Group(), size = round ? .75 : .85, face = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshStandardMaterial({ map: tx, roughness: .45, alphaTest: .5, emissive: 0xffffff, emissiveMap: tx, emissiveIntensity: .1 })), back = new THREE.Mesh(signSteel(round ? 'round' : kind === 'warning' ? 'triangle' : 'square', size), STEEL);
+  face.position.set(-.062, 2.5, 0); face.rotation.y = -Math.PI / 2; back.castShadow = face.castShadow = true; g.add(face, back); return g;
 }

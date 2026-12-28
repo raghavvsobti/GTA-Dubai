@@ -73,7 +73,15 @@ class Sheet:
                 p, ta = p2[-1], t2[-1]; t = lo[i + 1]; q, tb = f(i + 1, t), unit(g(i + 1, t)); al = math.acos(max(-1, min(1, float(ta @ tb)))); ch = np.linalg.norm(q - p); h = ch / max(2 * math.sin(al / 2), 1e-9) * 4 / 3 * math.tan(al / 4) if al > 1e-4 else ch / 3
                 B = [p, p + ta * h, q - tb * h, q]; k = s.k[i + 1]
                 for j in range(1, k): w = j / k; z = 1 - w; p2.append(B[0] * z ** 3 + B[1] * 3 * z * z * w + B[2] * 3 * z * w * w + B[3] * w ** 3); dv = (B[1] - B[0]) * z * z + (B[2] - B[1]) * 2 * z * w + (B[3] - B[2]) * w * w; t2.append(unit(dv) if np.linalg.norm(dv) > 1e-12 else ta)
-        P = A([s.place(u, *q) for q in p2], float); e = 1e-4; T = A([(A(s.place(u, *(q + t * e)), float) - A(s.place(u, *(q - t * e)), float)) for q, t in zip(p2, t2)]); return P, unit(T)
+        P = A([s.place(u, *q) for q in p2], float); e = 1e-4; T = A([(A(s.place(u, *(q + t * e)), float) - A(s.place(u, *(q - t * e)), float)) for q, t in zip(p2, t2)]); s.level(P, T); return P, unit(T)
+    @staticmethod
+    def level(P, T, w=.20):
+        """Both halves of the car meet in one surface: what comes to the middle at a slant is rounded over the last w metres. Else the mirror image jumps in the middle of nose and tail."""
+        for e, d in ((0, 1), (-1, -1)):
+            if abs(P[e, 2]) > 1e-6 or not abs(T[e, 2]) > .5 * np.linalg.norm(T[e]): continue
+            k = T[e, :2] / T[e, 2]; z = np.abs(P[::d, 2]); n = int(np.argmax(z >= w)) if (z >= w).any() else len(z); z = z[:n]
+            if d > 0: P[:n, :2] += np.outer((w - z) ** 2 / (2 * w), k); T[:n, :2] -= np.outer((w - z) / w * T[:n, 2], k)
+            else: j = np.arange(len(P) - 1, len(P) - 1 - n, -1); P[j, :2] += np.outer((w - z) ** 2 / (2 * w), k); T[j, :2] -= np.outer((w - z) / w * T[j, 2], k)
     def row(s, i, end=0.):
         """Path length of line i (0 its start, 1 its end when the line has a round)."""
         j = sum(s.n[:i]) + i + sum(max(0, k - 1) for k in s.k[1:i]); a = s.v[min(j - 1, len(s.v) - 1)] if i else 0.; b = s.v[min(j - 1 + s.k[i], len(s.v) - 1)] if 0 < i < len(s.lines) - 1 else (s.v[-1] if i else 0.); return a + (b - a) * end
@@ -315,7 +323,7 @@ class Car:
             I += [tuple(i * 4 + j for j in f) for f in ((0, 1, 2), (0, 2, 3))]
         s.quads['plates'] = (P, N, T, I)
     def tris(s): return {k: sum(len(m.F) for m, *_ in l) for k, l in s.nodes.items()}
-    def panel(s, sh, poly, sty, node='paint', gap=.002, edge=.0025, depth=.016, only=None):
+    def panel(s, sh, poly, sty, node='paint', gap=.0028, edge=.004, depth=.016, only=None):
         """Pressed panel: outline in the domain of the sheet, half of the gap taken off all round."""
         q = s.q; e = edge if q == 0 else 0.; gap = gap if q < 3 else 0; g = poly.buffer(-(gap + e), join_style='mitre', mitre_limit=3) if gap + e else poly
         for p in getattr(g, 'geoms', [g]):

@@ -8,6 +8,7 @@ import { World } from '../core/world';
 import { steady, type Now } from '../game/sky/weather';
 import { Clouds } from './clouds';
 import { env, makeMaterials, type Materials } from './materials';
+import { gloss } from './models/finish';
 import { townLight } from './town';
 import { applySky, SKY_ORDER, skyMaterial, skyState, skyU, starField, type SkyState } from './sky';
 import type { Geo, TileMeshes } from './mesh';
@@ -83,7 +84,7 @@ export class Scene3 {
     if (Math.abs(hour - this.hour) > .3 || !same && now.k > .2 && now.k < 1 || force) this.clouds.jump(); this.hour = hour; this.now = { ...now };
     const H = (hour - 12.35) / 12 * Math.PI, lat = 25.2 * Math.PI / 180, el = Math.asin(Math.cos(lat) * Math.cos(H)), az = Math.atan2(-Math.sin(H), -Math.sin(lat) * Math.cos(H)), deg = el * 180 / Math.PI;
     // az from north, clockwise; east = +x, north = -z
-    this.sunDir.set(Math.cos(el) * Math.sin(az), Math.sin(el), -Math.cos(el) * Math.cos(az)); const k = this.look = skyState(deg, now, this.town.here), night = k.night; env.uSunDir.value.copy(this.sunDir); this.lamps = Math.max(night, k.lamps, Math.min(.3, now.rain)); env.uNight.value = this.lamps; env.uDust.value = k.dust; applySky(k, this.sunDir);
+    this.sunDir.set(Math.cos(el) * Math.sin(az), Math.sin(el), -Math.cos(el) * Math.cos(az)); const k = this.look = skyState(deg, now, this.town.here), night = k.night; env.uSunDir.value.copy(this.sunDir); this.lamps = Math.max(night, k.lamps, Math.min(.3, now.rain)); env.uNight.value = this.lamps; env.uDust.value = k.dust; applySky(k, this.sunDir); gloss.uCity.value = night * this.town.here;
     // A full moon rises in the east at sunset and goes down in the west at sunrise.
     const m = ((hour - 18.35 + 24) % 24) / 12, a = Math.PI * (.5 + Math.min(1, m) * .96), e = (14 + 48 * Math.sin(Math.PI * Math.min(1, m))) * Math.PI / 180; V.set(Math.cos(e) * Math.sin(a), Math.sin(e), Math.cos(e) * Math.cos(a) * -1).normalize(); const up = m < 1 ? THREE.MathUtils.smoothstep(-deg, 1, 7) * k.clear * k.clear : 0; skyU.uMoon.value.set(V.x, V.y, V.z, up);
     const holes = this.sun.shaded && this.clouds.out.on.value ? 1 : 1 - .35 * k.layer.cover * (1 - k.layer.even); if (deg < -4) { this.sun.set(new THREE.Color(.55, .66, 1), .13 * up); this.sunDir.copy(V); } else this.sun.set(k.sun, k.sunI * holes);

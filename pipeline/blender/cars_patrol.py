@@ -23,7 +23,7 @@ def tails(c):
     S('tail', [(lu(.90), v) for v in vs(.96, .10, 9)] + [(lu(f), v) for f, v in zip(np.linspace(.86, .14, 5), vs(.06, .05, 5))] + [(lu(.10), v) for v in vs(.10, .96, 9)], .013, REDL, deg=50); S('brake', [(lu(.70), v) for v in vs(.18, .92)], .022, REDL); S('right', [(lu(.48), v) for v in vs(.18, .92)], .016, AMB); S('reverse', [(lu(.29), v) for v in vs(.40, .92)], .016, CLR)
 
 
-CAR = dict(id='patrol', xf=1.688, xr=-1.388, wr=.400, arch=.466, doors=(1.030, -.075, -1.210), width=.947, swell=.036, lip=.9925, lipw=.032,
+CAR = dict(id='patrol', xf=1.688, xr=-1.388, wr=.418, arch=.462, flapside=1, doors=(1.030, -.075, -1.210), width=.947, swell=.036, lip=.9925, lipw=.032,
     side=[(.060, .405), (.016, .455, .02), (.002, .71, 1.5), (.006, .965, .20), (.036, 1.090, .16), (.126, 1.162)], nose=((.40, .07), (.70, .016), (.86, 0), (1.0, .020), (1.09, .055), (1.14, .11), (1.162, .18)), tail=((.40, .06), (.80, .010), (.98, 0), (1.10, .016), (1.162, .04)),
     plan=dict(nose=(2.535, .50, 2.505), front=(2.385, .34), rear=(-2.400, .36), tail=-2.545, crown=.013, bow=.030, taper=.024), rise=lambda x: .008 + (1.0 - x) * .0075 + .062 * ease((-.95 - x) / 1.0),
     house=dict(top=lambda x: 1.803 - .017 * ((x + .8) / 1.25) ** 2, screen=lambda t: 1.215 - .915 * t - .06 * t * (1 - t), side=lambda t: .840 - .158 * t + .070 * t * (1 - t), rear=lambda t: -2.465 + .330 * t - .10 * t * (1 - t), quarter=(-2.120, .330), corner=.22, taper=.040, round=.075),
