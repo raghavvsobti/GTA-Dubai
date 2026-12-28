@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { squareShapes } from './squares';
+import { QUAY_RAIL, squareShapes } from './squares';
+import { RAIL } from '../core/shore';
 import { unpacker } from './ktx';
 import { Item, isAwning, onRoof } from '../core/parked';
 import type { Tip } from '../core/wrecks';
@@ -93,6 +94,7 @@ export class Street {
       if (type === Item.PLANTER && r < 70 * k) leaf(seed < .5 ? Item.SHRUB : Item.BOUGAINVILLEA, r < 24 * k ? 0 : 1, this.mat(px, py, d[o + 2] + .5, h + seed * 6, 0, 0, .8, .75, .8), seed); if (type === Item.NAME_SIGN && r < 60) signs.push([r, px, py, d[o + 2], h, seed]);
     });
     // things that a crash knocked over: they are moved by wrecks.ts, their places here are written every frame
+    const bar = this.thingShape.get(QUAY_RAIL), R = 230 * k; if (bar) for (const t of s.world.tiles.values()) { const d = t.street?.rail; if (!d || x < t.ox - R || y < t.oy - R || x > t.ox + 1000 + R || y > t.oy + 1000 + R) continue; C.set(1, 1, 1, .5); for (let o = 0; o < d.length; o += 5) { const X = t.ox + d[o], Y = t.oy + d[o + 1], r = Math.hypot(X - x, Y - y); if (r < R) B.add(bar[r < 60 * k ? 0 : 1], this.mat(X, Y, d[o + 2], d[o + 3], 0, 0, d[o + 4] / RAIL, 1, 1), C); } }
     for (const q of w.tipped as Tip[]) { const g = this.thingShape.get(q.type); q.slot = -1; if (!g || Math.hypot(q.t.x - x, q.t.y - y) > 150) continue; const c = PLASTIC[(q.o / 7) % 2]; C.set(c.r, c.g, c.b, q.seed % 1); q.slot = B.count; B.add(g[0], this.fall(q), C);
       // its plant goes with a planter, its name boards with a post
       if (q.type === Item.PLANTER) { q.leaf = A.count; leaf(q.seed < .5 ? Item.SHRUB : Item.BOUGAINVILLEA, 1, this.sprout(q), q.seed); }

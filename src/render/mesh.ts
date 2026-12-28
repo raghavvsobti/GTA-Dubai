@@ -9,6 +9,7 @@ import { isCanopy } from '../core/fuel';
 import { paints } from '../core/mesh-paint';
 import { deckAt, sandy, TUBE, tubeWall } from '../core/roadside';
 import { grown } from '../core/tapers';
+import { walks } from '../core/shore';
 import { LOWEST, type Stretch } from '../core/fronts';
 import { BoardPlan, frontOf, type Boards } from './boardPlan';
 import { Dresser, fr, hasBalcony, jutBays, look, oldHouses, mixN, shopKind, stepped, trimOf, wallsOf, type Jut, type Look, type Parts, type Wall } from './grammar';
@@ -300,6 +301,9 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
   if (detail > 0) for (const c of t.crossings) { const e = t.edges.find(q => q.id === c.edge); if (!e || c.kind === 'unmarked' || e.cls > 7 || c.s < 2.5 || c.s > e.len - 2.5) continue; let i = 1; while (i < e.s.length - 1 && e.s[i] < c.s) i++; const l = e.s[i] - e.s[i - 1] || 1, dx = (e.x[i] - e.x[i - 1]) / l, dy = (e.y[i] - e.y[i - 1]) / l, X = e.x[i - 1] + dx * (c.s - e.s[i - 1]) - t.ox, Y = e.y[i - 1] + dy * (c.s - e.s[i - 1]) - t.oy; if (Math.abs(e.o[i]) > .3) continue; const R = e.hw + 6, close = t.sidewalks.filter(r => { const q = r[0]; let l = 1e9, h = -1e9, b = 1e9, u = -1e9; for (let k = 0; k < q.length; k += 2) { l = Math.min(l, q[k]); h = Math.max(h, q[k]); b = Math.min(b, q[k + 1]); u = Math.max(u, q[k + 1]); } return l < X + R && h > X - R && b < Y + R && u > Y - R; }); if (!close.length) continue;
     for (const side of [1, -1]) for (let off = e.hw + .1; off < e.hw + 3; off += .15) { const P = [[off, -1.6], [off + .64, -1.6], [off + .64, 1.6], [off, 1.6]].map(([a, b]) => [X + dy * a * side + dx * b, Y - dx * a * side + dy * b]), on = close.some(r => P.every(([x, y]) => inPoly(r[0], x, y) && !r.slice(1).some(h => inPoly(h, x, y)))); if (!on) continue; const v = walk.count; for (const [x, y] of P) walk.v(x, H.at(x, y) + KERB + .016, -y, dx, 1, -dy, { aKind: [7] }); side > 0 ? walk.quad(v, v + 1, v + 2, v + 3) : walk.quad(v + 1, v, v + 3, v + 2); break; } }
   if (detail > 0) for (const g of t.ground) if (g.k === 3 && STONE.some(([, x, y]) => x > t.ox && y > t.oy && x < t.ox + 1000 && y < t.oy + 1000 && inPoly(g.rings[0], x - t.ox, y - t.oy))) stone(g.rings[0]);
+  /* the walk along a quay: a coping of stone at the water, then slabs */
+  for (const { p } of walks(t)) for (let i = 1; i < p.length; i++) for (const [o0, o1, k] of [[-.06, .55, 8.8], [.55, 9, 8]]) { const v = walk.count; for (const [q, o] of [[p[i - 1], o0], [p[i], o0], [p[i], o1], [p[i - 1], o1]] as const) { const d = Math.min(o, q[4]), x = q[0] + q[2] * d, y = q[1] + q[3] * d; walk.v(x, terrainAt(t, x, y) - GROUND_DROP + .045, -y, 0, 1, 0, { aKind: [k] }); }
+    const a = p[i - 1], b = p[i]; (b[0] - a[0]) * a[3] - (b[1] - a[1]) * a[2] > 0 ? walk.quad(v, v + 1, v + 2, v + 3) : walk.quad(v + 1, v, v + 3, v + 2); }
   for (const m of t.medians) slab(m, 1, KERB, true);
 
   // Terrain

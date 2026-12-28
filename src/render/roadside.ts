@@ -45,7 +45,7 @@ export class Roadside {
   private place(x: number, y: number) {
     const s = this.s, w = s.world, k = Math.min(1.3, .45 + s.tier.props / 1000), far = Math.min(s.tier.radius, 1000 * k), B = this.batch, t0 = performance.now(); let done = true, wires = 0, bars = 0; B.begin();
     const put = (m: Model, d: number, near: number, mid: number, q: THREE.Matrix4, sand = false) => B.add(MODELS.indexOf(m) * 3 + (d < near ? 0 : d < mid ? 1 : 2), q, sand ? SAND : WHITE);
-    const list: { e: import('../core/types').Edge; d: number }[] = []; for (const t of w.tiles.values()) if (Math.max(Math.abs(t.ox + 500 - x), Math.abs(t.oy + 500 - y)) < far + 700) for (const e of t.edges) if (e.cls < 8 && (e.cls < 2 || e.lev > 0 || decked(e) || walled(e))) { const n = e.x.length >> 1, d = Math.max(0, Math.hypot(e.x[n] - x, e.y[n] - y) - e.len * .6); if (d < far) list.push({ e, d }); }
+    const list: { e: import('../core/types').Edge; d: number }[] = []; for (const t of w.tiles.values()) if (Math.max(Math.abs(t.ox + 500 - x), Math.abs(t.oy + 500 - y)) < far + 700) for (const e of t.edges) if (e.cls < 8 && (e.cls < 2 || e.lev > 0 || decked(e) || walled(e) || w.side.waterside(e))) { const n = e.x.length >> 1, d = Math.max(0, Math.hypot(e.x[n] - x, e.y[n] - y) - e.len * .6); if (d < far) list.push({ e, d }); }
     list.sort((a, b) => a.d - b.d);
     for (const { e } of list) {
       if (!w.side.has(e) && performance.now() - t0 > 5) { done = false; continue; } const v = w.side.of(e);

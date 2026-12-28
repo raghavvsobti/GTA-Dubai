@@ -5,6 +5,7 @@ import { BAY, CAR, ITEM, Item, LAWN, outline, parkModel, sortRows, type Street }
 import { EF, type Building, type Edge, type Tile } from '../core/types';
 import { opened } from '../core/passages';
 import { walled } from '../core/roadside';
+import { rails, walks } from '../core/shore';
 import { grown, halfAt } from '../core/tapers';
 /** Dry ground with low shrubs and no trees, as a picture shows it: photo, x, y, metres. */ const DRY: readonly [number, number, number, number][] = [[1637366425, -16636, -19763, 150]];
 /** Flower tubs of the Gold Souk model (sights_oldtown.py, planter): x, y, top of the soil, direction. */ const TUB: readonly (readonly [number, number, number, number])[] = [[-247.53, 2712.01, 5.22, 0.77], [-221.86, 2736.74, 5.4, 0.78], [-195.75, 2760.93, 5.57, 0.72], [-168.19, 2783.42, 5.76, 0.57], [-137.62, 2801.24, 5.96, 0.26]];
@@ -109,9 +110,17 @@ export function layoutStreet(t: Tile, green: Green | null, detail = 1): Street {
     park(x, y, h) { if (cars.length >= MAX_CARS || !slot(x, y, h, 5.4, 2.3, 0)) return false; take(x, y, h, 5.4, 2.4, 0); put(x, y, h, 5.3, null); return true; }, shrub: (x, y, h, k) => low(Item.SHRUB, x, y, h, k, 1, 1) });
   mapped(); furnish(); plant(); if (detail) bare.shrubs(); roofs(); awnings();
   // Near a road first, so a very green tile loses plants in the middle of a park and not on the street.
-  if (items.length > MAX_ITEMS) items.length = MAX_ITEMS; const open_ = bare.done(); if (detail) empty(); const lawn = lawns(), four = (i: number, j: number, b: number) => { const k = j * 2 * W + i * 2; return m.d[k] & b || m.d[k + 1] & b || m.d[k + W] & b || m.d[k + W + 1] & b; };
+  if (items.length > MAX_ITEMS) items.length = MAX_ITEMS; const open_ = bare.done(); /* The walk along a quay belongs to the people on it. What stood in the way goes, and nothing else moves. */ const quay = walks(t); if (quay.length) {
+    const own = new Uint8Array(1e6), on = (x: number, y: number) => x >= 0 && y >= 0 && x < 1000 && y < 1000 && own[Math.floor(y) * 1000 + Math.floor(x)] === 1, off = (l: number[][], r: number) => { let n = 0; for (const q of l) if (!on(q[0], q[1]) && !(r && [[r, 0], [-r, 0], [0, r], [0, -r]].some(([a, b]) => on(q[0] + a, q[1] + b)))) l[n++] = q; l.length = n; };
+    for (const { p } of quay) for (const q of p) for (let o = .5; o < q[4]; o++) { const x = q[0] + q[2] * o, y = q[1] + q[3] * o; m.disc(x, y, 1.25, M.USED); for (const a of [-.8, 0, .8]) for (const b of [-.8, 0, .8]) if (x + a >= 0 && y + b >= 0 && x + a < 1000 && y + b < 1000) own[Math.floor(y + b) * 1000 + Math.floor(x + a)] = 1; }
+    off(items, 0); off(cars, 1.2); off(bays, 1.2);
+  }
+  if (detail) empty(); const lawn = lawns(), four = (i: number, j: number, b: number) => { const k = j * 2 * W + i * 2; return m.d[k] & b || m.d[k + 1] & b || m.d[k + W] & b || m.d[k + W + 1] & b; };
   /* straight edges for lawns, and where the paving ends: turf.ts */ const ends = green && detail ? land(t, lawn, { lush, kind: ground, need: k => k === G.GREEN || k === G.GOLF ? .3 : k === G.PAVED || k === G.PARKING ? .6 : .42, hard: (i, j) => !!(m.d[(j * 2 + 1) * W + i * 2 + 1] & (M.ROAD | M.HOUSE | M.WATER | M.WALK | M.MEDIAN | M.PARK)), busy: (i, j) => !!four(i, j, M.USED | M.TURF | M.HOUSE | M.ROAD), sure: sure() }) : undefined;
-  return { cars: sortRows(cars, CAR), bays: sortRows(bays, BAY), items: sortRows([...items, ...roofed], ITEM), green: green ? 'measured' : 'land use', lawn, ...(ends ? { land: ends } : {}), plots: open_ };
+  // Lamps and benches on the landward side of the walk, the benches look at the water
+  for (const { p } of quay) for (let i = 3; i < p.length - 1; i += 5) { const [x, y, nx, ny, w] = p[i]; if (w < 2.8) continue; const seat = i % 10 === 8, o = seat ? w - .8 : w - .3, X = x + nx * o, Y = y + ny * o, h = Math.atan2(nx, -ny); if (X > 2 && Y > 2 && X < 998 && Y < 998 && m.free(X, Y, .7, M.ROAD | M.HOUSE | M.WATER) && !kept(X, Y, 4)) items.push([X, Y, lay(X, Y) + .05, h, 1, seat ? Item.BENCH : Item.PARK_LAMP, 0]); }
+  const rail = rails(t);
+  return { ...(rail.length ? { rail } : {}), cars: sortRows(cars, CAR), bays: sortRows(bays, BAY), items: sortRows([...items, ...roofed], ITEM), green: green ? 'measured' : 'land use', lawn, ...(ends ? { land: ends } : {}), plots: open_ };
 
   /** Outlines of BED and ISLAND in metres of the tile. */
   function sure(): number[][] {
