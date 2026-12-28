@@ -8,7 +8,11 @@
 - The far skyline has storeys, windows and lit rooms. Before, it was plain boxes.
 - Wide blocks have a base with a slim tower, long blocks are rows of houses.
 - Shops have small signs that stick out from the wall. Light falls from the shop onto the ground before it.
+- Shops that stood on bare sand have a strip of paving with a kerb in front of them, and cars stand at its edge.
+- Trolleys have baskets and a rail. Papers on the glass are lit by the room at night. The names of large hotels and of towers are larger, dark by day on light walls and lit at night, and no balcony or ledge cuts them.
+- No parked car stands within 1.5 m of a shop door.
 - Shops inside a mall no longer hang on a house next door.
+- Dubai Mall, Mall of the Emirates, Burj Al Arab and other known places are named only where they stand, on the houses and in the search.
 - Most coffee runs begin at the door of a real cafe, and the game says its name.
 - The canal, the lakes, the Creek and the Marina have a stone quay with a walk, a hand rail, lamps and benches. Before, a beach with surf lay there. Width and furniture of the walk are estimates.
 - Every road beside water has a barrier.

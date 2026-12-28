@@ -74,7 +74,7 @@ The version values come from `pipeline/config.py`.
 
 ## Shops: what the data holds and what it does not
 
-`pipeline/17_shops.py` reads 121,814 places of the emirate and its surroundings. These steps leave rows out: outside the map, no trade with a front on the street, confidence under 0.5 (0.45 for a known chain), closed, a person, a home business, an advert, an office or an address on an upper floor, an address in another district, and a point that four or more places share. The same shop twice within 60 m becomes one, also when one row is English and the other Arabic. The step prints the count of each reason.
+`pipeline/17_shops.py` reads 121,814 places of the emirate and its surroundings. These steps leave rows out: outside the map, no trade with a front on the street, confidence under 0.5 (0.45 for a known chain), closed, a person, a home business, an advert, an office or an address on an upper floor, an address in another district, and a point that four or more places share. The same shop twice within 60 m becomes one, also when one row is English and the other Arabic. People mark a mall or a landmark in many wrong places: Overture has about 70 rows with the name Dubai Mall. The place on our own map counts, 207 rows with such a name elsewhere are left out. The step prints the count of each reason.
 
 - A shop goes to the nearest wall that looks at a street and has room, in the order of the points along the wall. It never crosses a street. A place farther than 25 m from its point carries a mark in the data.
 - Bars, shops for alcohol, tobacco and vapes, and massage places are left out on purpose.
