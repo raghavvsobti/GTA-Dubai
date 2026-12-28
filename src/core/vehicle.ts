@@ -33,6 +33,8 @@ for (const [old, id] of Object.entries({ ...OLD_CARS, taxi_camry: 'camry', schoo
 
 /** Positions of the selector of an automatic car. */
 export type Lever = 'P' | 'R' | 'N' | 'D';
+/** What the handbrake adds to the tyres, m/s2: 60 km/h to a stand in about 10 m. */
+const HAND = 5; /** and what a full press of the brake adds */ const FOOT = 1.5;
 export interface Controls { steer: number; throttle: number; brake: number; handbrake: boolean }
 export interface Contact { kind: 'building' | 'barrier' | 'vehicle' | 'object'; speed: number; x: number; y: number; /** the other driver caused it */ other?: boolean }
 export interface Assists { abs: boolean; tc: boolean; steer: boolean }
@@ -43,7 +45,7 @@ const G = 9.81;
 export class Vehicle {
   x = 0; y = 0; z = 0; heading = 0; vx = 0; vy = 0; yaw = 0; vz = 0;
   pitch = 0; roll = 0; private pv = 0; private rv = 0;
-  steer = 0; rpm = 800; /** -1 reverse, 0 neutral, 1.. */ gear = 1; manual = false; /** R was chosen with the lever, so the pedals do not swap */ byLever = false; private want: -1 | 0 | 1 = 0; private wantT = 0; /** the selector stands in P */ park = false; /** the brake held at a standstill selects R */ holdReverse = true; /** the brake was free since the car stopped, so the next press is a new one */ private fresh = true; private shiftT = 0; spin = 0; slip = 0; esc = false;
+  steer = 0; rpm = 800; /** -1 reverse, 0 neutral, 1.. */ gear = 1; manual = false; /** R was chosen with the lever, so the pedals do not swap */ byLever = false; private want: -1 | 0 | 1 = 0; private wantT = 0; /** the selector stands in P */ park = false; /** the brake held at a standstill selects R */ holdReverse = true; /** rolls off by itself in D and R, as an automatic does. Off in the free game: a car that stands stays where it is. */ creep = true; /** the brake was free since the car stopped, so the next press is a new one */ private fresh = true; private shiftT = 0; spin = 0; slip = 0; esc = false;
   ax = 0; ay = 0; wheels = [0, 0, 0, 0]; edge: Edge | null = null; paved = true; offWheels = 0; onDeck = false; airborne = false; /** three or four wheels on loose sand, see SAND in ground.ts */ onSand = false; /** on the drive over the sand the sand gives way sideways: the car slides a little in a bend and down a side slope */ slides = false; private sandAt = { x: 1e9, y: 1e9, is: false };
   /** the last place where something solid was touched */ rub: { x: number; y: number; nx: number; ny: number; kind: Solid } | null = null;
   /** share of the engine that is left after a crash, see burn.ts */ power = 1; contacts: Contact[] = []; damage = 0; private hold = 0; assists: Assists = { abs: true, tc: true, steer: true };
@@ -79,15 +81,16 @@ export class Vehicle {
     const kp = s.spring * 4 / m, cd = s.damper * 4 / m;
     this.pv += ((gp + this.ax * s.cgh / (L * kp) * 1.5 - this.pitch) * kp - this.pv * cd) * dt; this.pitch += this.pv * dt; this.rv += ((gr - this.ay * s.cgh / (s.track * kp) * 1.6 - this.roll) * kp - this.rv * cd) * dt; this.roll += this.rv * dt;
 
-    // Engine and gearbox
+    // Engine and gearbox. The handbrake opens the clutch, so the accelerator does not pull against it. Only a slide keeps the engine.
+    const slide = c.handbrake && Math.abs(c.steer) > .3 && (Math.abs(this.vx) > 4 || c.throttle > .3); if (c.handbrake && c.throttle && !slide) c = { ...c, throttle: 0 };
     const vw = this.vx, ratio = this.gear === 0 ? 0 : (this.gear < 0 ? s.gears[0] * .95 : s.gears[Math.min(this.gear, s.gears.length) - 1]) * s.final, wheelRpm = Math.abs(vw) / s.wheelR * 9.549;
     const idle = s.ev ? 0 : 780; const want = Math.max(idle + c.throttle * (s.ev ? 0 : 1300) * Math.exp(-Math.abs(vw) / 4), wheelRpm * ratio); this.rpm += (Math.min(want, s.redline * 1.03) - this.rpm) * Math.min(1, dt * 12); if (this.gear === 0) this.rpm += (idle + c.throttle * (s.redline - idle) - this.rpm) * Math.min(1, dt * 5);
     this.shiftT = Math.max(0, this.shiftT - dt); if (!this.manual) this.autoShift(c, wheelRpm);
     const x = this.rpm / s.redline, curve = s.ev ? 1 : .62 + .9 * x - .55 * x * x - .25 * Math.max(0, x - .85), peak = s.powerKw * 1000 / Math.max(this.rpm / 9.549, 1);
     let drive = this.gear === 0 || this.shiftT > 0 ? 0 : Math.min(s.torque * curve, peak) * c.throttle * ratio * s.eff / s.wheelR * (this.gear < 0 ? -1 : 1); if (this.rpm > s.redline) drive = 0; drive *= Math.min(1, Math.max(0, ((this.gear < 0 ? REVERSE_KMH : s.vmax) + 1 - Math.abs(vw) * 3.6) / 3));
     drive *= this.power;
-    if (this.power > 0 && !s.ev && this.gear === 1 && !c.brake && !this.manual && c.throttle < .05 && this.vx < 1.8) drive += m * .28; // idle creep
-    if (this.power > 0 && this.gear < 0 && !c.brake && c.throttle < .05 && this.vx > -1.4 && !this.manual) drive -= m * .25;
+    if (this.power > 0 && !s.ev && this.creep && this.gear === 1 && !c.brake && !this.manual && c.throttle < .05 && this.vx < 1.8) drive += m * .28; // idle creep
+    if (this.power > 0 && this.creep && this.gear < 0 && !c.brake && c.throttle < .05 && this.vx > -1.4 && !this.manual) drive -= m * .25;
     const engBrake = c.throttle < .03 && Math.abs(vw) > 1 ? -Math.sign(vw) * m * (s.ev ? .9 : .22 + .10 * Math.min(ratio / 8, 1.4)) : 0;
 
     // Axle loads with longitudinal transfer
@@ -97,7 +100,8 @@ export class Vehicle {
     if (this.assists.tc) { Fxf = clamp(Fxf, cf * .9); Fxr = clamp(Fxr, cr * .9); } else { if (Math.abs(Fxf) > cf) Fxf = Math.sign(Fxf) * cf * .82; if (Math.abs(Fxr) > cr) Fxr = Math.sign(Fxr) * cr * .82; }
     const dirv = Math.abs(vw) > .08 ? Math.sign(vw) : 0; let Bf = c.brake * s.brake * m * G * .68, Br = c.brake * s.brake * m * G * .32; let lockR = false, lockF = false;
     if (this.assists.abs) { Bf = Math.min(Bf, cf * .96); Br = Math.min(Br, cr * .92); } else { if (Bf > cf) { Bf = cf * .78; lockF = true; } if (Br > cr) { Br = cr * .78; lockR = true; } }
-    if (c.handbrake) { Br = Math.max(Br, cr * .8); lockR = Math.abs(vw) > 2; }
+    // The handbrake stops the car at once: straight ahead all four wheels hold, stronger than tyres do on a real road. With the wheel turned at speed the rear lets go and the car slides round.
+    let grab = c.brake > .95 && !this.airborne ? FOOT * mu * m : 0; if (c.handbrake) { if (slide) { Br = Math.max(Br, cr * .8); if (c.throttle < .1) Bf = Math.max(Bf, cf * .3); lockR = true; } else { Br = Math.max(Br, cr * .9); Bf = Math.max(Bf, cf * .96); grab = this.airborne ? 0 : HAND * mu * m; } }
     Fxf -= dirv * Bf; Fxr -= dirv * Br;
 
     // Lateral tyre forces with a friction ellipse
@@ -107,7 +111,7 @@ export class Vehicle {
     // Sand gives way sideways: the tyres take up a bend more slowly there, the tail slides a little before it holds.
     const soft = this.onSand && this.slides ? SAND_SIDE : 1, Fyf = tyre(af, Nf, mu * (lockF ? .3 : .94), 9.5 * soft) * ef, Fyr = tyre(ar, Nr, mu * (lockR ? .45 : 1), 11 * soft * soft) * er; this.slip = Math.max(0, Math.max(Math.abs(af), Math.abs(ar)) - .12);
     const drag = .5 * 1.17 * s.cda * vw * Math.abs(vw), roll = Math.sign(vw) * Math.min(1, Math.abs(vw)) * m * G * (this.onSand ? sandDrag(s.drive, mu, s.drive === 'awd' ? 1 : s.drive === 'fwd' ? s.front : 1 - s.front, vw, Math.sin(gp), s.sandy) : off >= 3 ? .075 : .012), grade = m * G * Math.sin(gp);
-    const cs = Math.cos(this.steer), sn = Math.sin(this.steer); let fx = Fxf * cs - Fyf * sn + Fxr - drag - roll - grade, fy = Fyf * cs + Fxf * sn + Fyr;
+    const cs = Math.cos(this.steer), sn = Math.sin(this.steer); let fx = Fxf * cs - Fyf * sn + Fxr - drag - roll - grade - dirv * grab, fy = Fyf * cs + Fxf * sn + Fyr;
     // On a side slope of sand a moving car slides down the slope. A car that stands stays where it is.
     if (this.onSand && this.slides) fy += m * G * Math.sin(gr) * Math.min(1, Math.abs(vw) / 4); if (this.airborne) { fx = -drag; fy = 0; }
     const Iz = m * a * b * 1.12, AX = fx / m, AY = fy / m;
@@ -119,7 +123,7 @@ export class Vehicle {
     let mz = a * (Fyf * cs + Fxf * sn) - b * Fyr; const lim = .92 * mu * G / Math.max(vw, 3); this.esc = this.assists.tc && vw > 5 && !c.handbrake && (Math.abs(this.yaw) > lim || Math.abs(ar) > .14); if (this.esc) { const ex = this.yaw - clamp(this.yaw, lim); mz -= clamp(ex * Iz * 9 - Math.sign(ar) * Math.max(0, Math.abs(ar) - .14) * Iz * 20, m * mu * G * s.track * .32); this.vx -= Math.min(1.8 * dt, this.vx * .1); }
     this.yaw = (this.yaw + mz / Iz * dt) * bl + ky * (1 - bl);
     // Brakes and tyres hold a stopped car on a slope.
-    const holding = (c.brake > .05 || c.handbrake) && Math.abs(this.vx) < .35 && Math.abs(vx0) < .5; if (this.knock > 0) { /* a skid: what the hit gave fades on sliding tyres */ this.knock -= dt; const a = yaw0 * dt, vy = vy0 - Math.sign(vy0) * Math.min(Math.abs(vy0), 7 * dt), x = this.vx; this.vx = x + vy * a; this.vy = vy - x * a; this.yaw = yaw0 - Math.sign(yaw0) * Math.min(Math.abs(yaw0), 3.5 * dt); this.esc = false; }
+    const holding = (c.brake > .05 || c.handbrake && !slide || !this.creep && c.throttle < .03 && !this.onSand) && Math.abs(this.vx) < .35 && Math.abs(vx0) < .5; if (this.knock > 0) { /* a skid: what the hit gave fades on sliding tyres */ this.knock -= dt; const a = yaw0 * dt, vy = vy0 - Math.sign(vy0) * Math.min(Math.abs(vy0), 7 * dt), x = this.vx; this.vx = x + vy * a; this.vy = vy - x * a; this.yaw = yaw0 - Math.sign(yaw0) * Math.min(Math.abs(yaw0), 3.5 * dt); this.esc = false; }
     else if (holding || (c.brake > .05 && Math.sign(this.vx) !== Math.sign(vx0) && vx0 !== 0)) { this.vx = 0; this.vy = 0; this.yaw = 0; }
     this.ax += ((this.vx - vx0) / dt - this.ax) * Math.min(1, dt * 14); this.ay += (this.vx * this.yaw - this.ay) * Math.min(1, dt * 14);
     this.heading += this.yaw * dt; if (this.heading > Math.PI) this.heading -= 2 * Math.PI; else if (this.heading < -Math.PI) this.heading += 2 * Math.PI;
