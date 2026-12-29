@@ -86,7 +86,7 @@ export function Menu() {
       : <section class="menu-main home-go"><h2>{w('x_go')}</h2>{was.known ? <p dir="auto">{fmt.list([show.title, ...show.facts!])}</p> : <p>{w('x_sub')}</p>}
         <div class="acts">{was.known ? <><Btn look="go" ic="play" onClick={() => { api.ignite(was.car); begin(api, was, true, show); }}>{yw('again', lang)}</Btn><Btn onClick={() => open('explore')}>{yw('choose', lang)}</Btn></> : <Btn look="go" ic="play" onClick={() => open('explore')}>{yw('car', lang)}</Btn>}</div></section>}
     {!group && !me && <nav class="home-ways" aria-label={w('menu')}>{race && <Way id="race" art={ART.race} title={yw('race', lang)} sub={yw('race_d', lang)} go={() => open(RACE)} />}<Way id="gang" art={ART.gang} title={gw('title', lang)} sub={gw('sub', lang)} go={() => open('gang')} />
-      <Way id="go" art={ART.firstStory} title={told ? w('o_story') : tr('r_continue')} sub={next} go={() => told ? void api.story.play() : up.go()} /></nav>}
+      <Way id="go" art={told ? ART.firstStory : ART.school} title={told ? w('o_story') : name('drive')} sub={next} go={() => told ? void api.story.play() : up.go()} /></nav>}
     {!group && !me && <nav class="menu-more" aria-label={w('m_more')} ref={line}>{more.map(i => <button key={i.id} type="button" data-id={i.id} aria-disabled={i.lock ? true : undefined} title={i.lock} class={i.id === 'garage' ? 'home-keep' : undefined} onClick={() => i.lock ? toast(i.lock) : i.go()}><Icon n={i.lock ? 'lock' : i.ic} size={22} /><b>{i.title}</b>{i.sub && !i.lock && <small>{i.sub}</small>}</button>)}<button type="button" class="home-more" data-id="more" onClick={() => setGroup('more')}><Icon n="plus" size={22} /><b>{yw('more', lang)}</b></button></nav>}
   </main>;
 }
