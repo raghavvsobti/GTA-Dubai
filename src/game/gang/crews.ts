@@ -1,5 +1,5 @@
 /** Crews of this mode, all invented: a name, a colour of jacket and a corner. They carry something and leave you alone as long as you leave them alone. And guards who stand at shops. They hide behind a car, need a moment to aim, miss often and run when they have had enough. No nation, no faith, no real group stands behind any of them. */
-import { SHOP } from '../../core/fronts';
+import { shopsIn } from '../../core/fronts';
 import { areaOf } from '../../core/areas';
 import { hyp } from '../../core/hyp';
 import { toLocal } from '../../core/geo';
@@ -46,7 +46,7 @@ export class Crews {
     const unseen = (x: number, y: number) => { const dx = x - me.x, dy = y - me.y, d = hyp(dx, dy); return d < 135 && d > 34 && (d > 80 || dx * Math.cos(h) + dy * Math.sin(h) < 0); };
     AT.forEach((a, i) => { if (this.list.some(m => m.spot === i) || !unseen(a.x, a.y) || (this.been.get(i) ?? -1e9) > this.t - 120) return; this.been.set(i, this.t); if (part(this.day * 13 + i * 7 + Math.floor(this.hour() / 6), 31) < taken(this.hour())) this.put(a.x, a.y, a.crew, i); });
     if (--this.shop > 0 || this.list.filter(m => m.crew < 0).length > 1 || areaOf(me.x, me.y) === '') return; this.shop = 6;
-    for (const t of this.d.o.world.tiles.values()) { if (!t.fronts || Math.abs(t.ox + 500 - me.x) > 640 || Math.abs(t.oy + 500 - me.y) > 640) continue; const l = t.fronts.list, f = l[Math.floor(this.rnd() * l.length)]; if (!f || f.type !== SHOP || f.guess) continue; const x = t.ox + f.x, y = t.oy + f.y, no = 1000 + Math.round(x) * 7 + Math.round(y); if (!unseen(x, y) || part(no, 32) > .35) continue; this.put(x, y, -1, no, 1, 9); return; }
+    for (const t of this.d.o.world.tiles.values()) { if (Math.abs(t.ox + 500 - me.x) > 640 || Math.abs(t.oy + 500 - me.y) > 640) continue; const l = shopsIn(t), f = l[Math.floor(this.rnd() * l.length)]; if (!f) continue; const { x, y } = f, no = 1000 + Math.round(x) * 7 + Math.round(y); if (!unseen(x, y) || part(no, 32) > .35) continue; this.put(x, y, -1, no, 1, 9); return; }
   }
   /** Something of yours was loud here. */ heard(x: number, y: number) { for (const m of this.list) if (hyp(m.q.x - x, m.q.y - y) < (m.crew < 0 ? 16 : 30)) this.wake(m.spot); }
   /** Everybody of this corner. */
