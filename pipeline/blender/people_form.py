@@ -4,7 +4,7 @@ import numpy as np
 from people_avatar import Avatar, smooth, soft_normals, weld
 from people_rig import bones
 
-J = bones('a'); N = list(J); LEG, SHOULDER, SWING = 4.6, 2.0, 6.  # RISE, WIDE2 and SWING in src/render/castPeople.ts
+J = bones('a'); N = list(J); LEG, SHOULDER, SWING = 4.6, .9, 6.  # RISE, WIDE2 and SWING in src/render/castPeople.ts
 I = {n: i for i, n in enumerate(N)}; SIDES = (('L', 1), ('R', -1))
 def turn(axis, deg): a = np.radians(deg); k = np.asarray(axis, float); k = k / np.linalg.norm(k); K = np.array([[0, -k[2], k[1]], [k[2], 0, -k[0]], [-k[1], k[0], 0]]); return np.eye(3) + np.sin(a) * K + (1 - np.cos(a)) * K @ K
 # bones for the loose parts of the shirt, still at rest: parent and place

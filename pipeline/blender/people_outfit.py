@@ -69,11 +69,27 @@ def jeans(TMP):
     R = rim(T); low = P[R][:, 1] < 40; hem = cKDTree(P[R][low]).query(P)[0]; c = P[T].mean(1); return garment(P, O, T, W, (c[:, 0] > 0) * 2 + (side[T].mean(1) > 0), P[:, 1], BOTTOM, side=side, hem=hem)
 
 
+def plain(P, O, T, TMP):
+    """A soft tee lies flat on chest and belly. It has a few long folds from the armpit and the shoulder, and a hem that hangs free."""
+    A, d = C.rings(len(O), T); edge = np.zeros(len(O)); edge[rim(T)] = 1; hold = smooth(3.5, 1., np.linalg.norm((P - [0, 148.6, -4.5]) * [1, 2, 1], axis=1) - 7); n = np.load(f'{TMP}/nude.npz'); body = F.bend(n['V'], n['W'], M); w = .6 * (1 - hold) * (1 - edge)
+    for m in (70, 25): 
+        for _ in range(m): O = O + ((A @ O) / np.maximum(d, 1)[:, None] - O) * w[:, None]
+        O = C.clear(O, body, n['T'], .45)
+    for _ in range(12): O = O + ((A @ O) / np.maximum(d, 1)[:, None] - O) * w[:, None]
+    x, y, z = P.T; h = np.zeros(len(P)); ridge = lambda a, c, k: np.exp(-((a - c) / k) ** 2); front = smooth(-1, 3, z)
+    for s, g in F.SIDES:
+        q, r = np.array([g * 17.5, 131.]), np.array([g * 10., 146.]); a = np.arctan2(q[1] - y, (q[0] - x) * g); l = np.hypot(x - q[0], y - q[1]); a2 = np.arctan2(r[1] - y, (r[0] - x) * g); l2 = np.hypot(x - r[0], y - r[1])
+        for c, k, long, v in ((.28, .10, 11, .30), (.72, .11, 15, .42), (1.13, .09, 19, .34)): h += v * ridge(a + .06 * np.sin(l * .35 + c * 9), c, k) * smooth(1.5, 5, l) * smooth(long, long * .4, l) * front
+        for c, k, long, v in ((.95, .10, 12, .22), (1.32, .08, 16, .20)): h += v * ridge(a2, c, k) * smooth(2, 5, l2) * smooth(long, long * .4, l2) * front
+    u = np.arctan2(x, z + 2) * 14; low = smooth(108, 88, y); h += low * (.32 + .55 * (np.sin(u * .82 + 1.1 * noise(P * [1, .15, 1], 7, 61)) * .5 + .5 * np.sin(u * .47 + 2.)))
+    h += .22 * np.exp(-((y - 107 - .16 * x) / 1.9) ** 2) * front * smooth(3, 8, np.abs(x)) * smooth(16, 11, np.abs(x)); return push(O, T, h * 1.5)
+
+
 def tee(TMP, over):
     """Only what shows between the open fronts and at the neck. It never comes through the shirt."""
     from mathutils import Vector
     from mathutils.bvhtree import BVHTree
-    P, O, T, W = load('tee', TMP); N = soft_normals(O, T, np.arange(len(O))); b = BVHTree.FromPolygons(over.X['O'].tolist(), over.T.tolist()); hid = np.zeros(len(P), bool); deep = np.zeros(len(P))
+    P, O, T, W = load('tee', TMP); O = plain(P, O, T, TMP); N = soft_normals(O, T, np.arange(len(O))); b = BVHTree.FromPolygons(over.X['O'].tolist(), over.T.tolist()); hid = np.zeros(len(P), bool); deep = np.zeros(len(P))
     for i in range(len(P)):
         q = b.ray_cast(Vector(O[i] - N[i] * 2.5), Vector(N[i]), 9.)
         if q[0] is not None: hid[i] = True; deep[i] = min(0, q[3] - 2.5 - .9)
@@ -81,7 +97,7 @@ def tee(TMP, over):
     for _ in range(6): less = np.minimum(deep, (A @ less) / np.maximum(ring, 1))
     O = O + N * less[:, None]; show = ~hid | (np.linalg.norm((P - [0, 147.5, -3]) * [1, .8, 1], axis=1) < 8.5)
     for _ in range(4): show = show | (A @ show.astype(float) > 0)
-    show &= (np.abs(P[:, 0]) < 15.5) & ((P[:, 2] > -3) | (P[:, 1] > 143)); O = push(O, T, .35 * smooth(5, 1.5, np.abs((P - [0, 148.6, -4.5]) @ unit(np.array([0, 1, .42]))))); T = T[show[T].any(1)]; u, i = np.unique(T, return_inverse=True); P, O, W, T = P[u], O[u], W[u], i.reshape(-1, 3); Q = P[rim(T)]; ring = np.abs((Q - [0, 148.6, -4.5]) @ unit(np.array([0, 1, .42]))) < .4; return garment(P, O, T, W, (P[T].mean(1)[:, 2] > -2).astype(int), P[:, 1], INNER, neck=cKDTree(Q[ring]).query(P)[0], hem=P[:, 1] - 85.5)
+    show &= (np.abs(P[:, 0]) < 18) & ((P[:, 2] > -3) | (P[:, 1] > 143)); O = push(O, T, .35 * smooth(5, 1.5, np.abs((P - [0, 148.6, -4.5]) @ unit(np.array([0, 1, .42]))))); T = T[show[T].any(1)]; u, i = np.unique(T, return_inverse=True); P, O, W, T = P[u], O[u], W[u], i.reshape(-1, 3); Q = P[rim(T)]; ring = np.abs((Q - [0, 148.6, -4.5]) @ unit(np.array([0, 1, .42]))) < .4; return garment(P, O, T, W, (P[T].mean(1)[:, 2] > -2).astype(int), P[:, 1], INNER, neck=cKDTree(Q[ring]).query(P)[0], hem=P[:, 1] - 85.5)
 
 
 def ribbon(rows, W, reg, look=None, **X):

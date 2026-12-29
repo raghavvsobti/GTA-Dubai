@@ -73,7 +73,7 @@ python people_tailor.py <tmp> <clone> 1. jeans
 python people_hero2.py <tmp> <clone> head body
 ```
 
-`heroRig` in `cast.ts` derives the skeleton from the shared one: legs 4.6 cm longer, each shoulder 2 cm wider, upper arms 6 degrees further out. The numbers in `people_form.py` and `castPeople.ts` must be the same. Four more bones hang on the hips: `cloth_frontL`, `cloth_frontR`, `cloth_backL`, `cloth_backR`. They carry the tail of the shirt, and `follow.ts` lets them swing.
+`heroRig` in `cast.ts` derives the skeleton from the shared one: legs 4.6 cm longer, each shoulder 9 mm wider, upper arms 6 degrees further out. The numbers in `people_form.py` and `castPeople.ts` must be the same. Four more bones hang on the hips: `cloth_frontL`, `cloth_frontR`, `cloth_backL`, `cloth_backR`. They carry the tail of the shirt, and `follow.ts` lets them swing.
 
 The first figure is still there: files `h_hero_*`, `b_hero_*` and the hair pictures `o_hero`, built by `pipeline/blender/people_hero.py` on a head and a body of the same library. The hair and the beard are cards over a dark shell, the denim jacket, seams and creases are painted by the script. No photo is part of it.
 

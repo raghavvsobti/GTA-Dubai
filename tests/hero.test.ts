@@ -1,6 +1,7 @@
 /** The figure of the hero and how he carries himself: longer legs and wider shoulders on the same bones, a narrow track, a weight that changes sides, small things to do while he waits. */
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
+import { EYE_CLEAR, EYE_LIGHT } from '../src/render/castFine';
 import { heroRig, raise, type Rig } from '../src/render/cast';
 import { RISE, SWING, TAIL, WIDE, WIDE2 } from '../src/render/castPeople';
 import { type Moment, Style } from '../src/render/foot/style';
@@ -67,3 +68,5 @@ describe('lamplight on him', () => {
     for (let h = 0; h < 24; h += .05) expect(Math.abs(darkness(h + .05) - darkness(h))).toBeLessThan(.1);
   });
 });
+
+describe('the material of the heroes', () => { it('finds the lines of the shader that it changes', () => { expect(EYE_CLEAR).not.toBe(EYE_LIGHT); expect(EYE_CLEAR).toContain('w1*2.2'); expect(EYE_CLEAR).toContain('-.40,.40'); }); });

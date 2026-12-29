@@ -20,7 +20,7 @@ export const BODIES: Record<Body, readonly string[]> = { a: ['business_m06', 'm_
 /** The body with the figure of a model. Its legs are longer and its shoulders wider than the skeleton of body a, so it brings its own. LEG = how much longer thigh and shin are, RISE = metres that the hips stand higher, WIDE = metres on each side. */
 export const HERO = 'hero', RISE = .046, WIDE = .013;
 /** The second figure, a man who trains, in an open overshirt. Its shoulders are wider still, and four more bones move the tail of the shirt: TAIL = name, place at rest in metres. They hang on the hips and rest still until somebody turns them. */
-export const HERO2 = 'hero2', WIDE2 = .020, /** its upper arms hang this much further out, radians */ SWING = 6 * Math.PI / 180, TAIL: readonly (readonly [string, number, number, number])[] = [['cloth_frontL', .09, .96, .09], ['cloth_frontR', -.09, .96, .09], ['cloth_backL', .08, .96, -.11], ['cloth_backR', -.08, .96, -.11]];
+export const HERO2 = 'hero2', WIDE2 = .009, /** its upper arms hang this much further out, radians */ SWING = 6 * Math.PI / 180, TAIL: readonly (readonly [string, number, number, number])[] = [['cloth_frontL', .09, .96, .09], ['cloth_frontR', -.09, .96, .09], ['cloth_backL', .08, .96, -.11], ['cloth_backR', -.08, .96, -.11]];
 /** One of the figures that were made for the player. */ export const own = (n: string) => n === HERO || n === HERO2;
 /** A person from the numbers of the character screen. */
 export function fromLook(l: Look): Person {
