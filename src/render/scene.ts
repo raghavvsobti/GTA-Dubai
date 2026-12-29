@@ -36,6 +36,7 @@ export const TIERS: Record<Tier['name'], Tier> = {
 };
 
 const V = new THREE.Vector3(), D = new THREE.Vector3();
+/** Sun against open sky. A camera of a clear day measures five to eight times more light in the sun than in the shade. With less, both look alike and noon has no bite. */ const SUN = 2.1;
 /** steps: gives true when the rest has to wait for the next picture */ interface Waiting { tile: Tile; mesh: TileMeshes; steps?: Generator<boolean, void, void>; /** its roads and houses go into the map */ adding?: Steps; l?: Loaded }
 /** Milliseconds of one picture for tiles that come and go. */ const SHARE = 4;
 interface Loaded { group: THREE.Group; tile: Tile; mats: THREE.Material[]; geos: THREE.BufferGeometry[]; tex: THREE.Texture[]; dynamic: THREE.Object3D[]; cells: THREE.InstancedMesh[]; parts: THREE.Mesh[]; parcel: Parcel }
@@ -100,7 +101,7 @@ export class Scene3 {
     this.sunDir.set(Math.cos(el) * Math.sin(az), Math.sin(el), -Math.cos(el) * Math.cos(az)); const k = this.look = skyState(deg, now, this.town.here), night = k.night; env.uSunDir.value.copy(this.sunDir); this.lamps = Math.max(night, k.lamps, Math.min(.3, now.rain), this.evening?.lit ?? 0); env.uNight.value = this.lamps; env.uDust.value = k.dust; applySky(k, this.sunDir); gloss.uCity.value = night * this.town.here;
     // A full moon rises in the east at sunset and goes down in the west at sunrise.
     const m = ((hour - 18.35 + 24) % 24) / 12, a = Math.PI * (.5 + Math.min(1, m) * .96), e = (14 + 48 * Math.sin(Math.PI * Math.min(1, m))) * Math.PI / 180; V.set(Math.cos(e) * Math.sin(a), Math.sin(e), Math.cos(e) * Math.cos(a) * -1).normalize(); const up = m < 1 ? THREE.MathUtils.smoothstep(-deg, 1, 7) * k.clear * k.clear : 0; skyU.uMoon.value.set(V.x, V.y, V.z, up);
-    const holes = this.sun.shaded && this.clouds.out.on.value ? 1 : 1 - .35 * k.layer.cover * (1 - k.layer.even); if (deg < -4) { this.sun.set(new THREE.Color(.55, .66, 1), .13 * up); this.sunDir.copy(V); } else this.sun.set(k.sun, k.sunI * holes);
+    const holes = this.sun.shaded && this.clouds.out.on.value ? 1 : 1 - .35 * k.layer.cover * (1 - k.layer.even); if (deg < -4) { this.sun.set(new THREE.Color(.55, .66, 1), .13 * up); this.sunDir.copy(V); } else this.sun.set(k.sun, k.sunI * holes * SUN);
     /* the last warm light from the side stays on the terrace while the sky behind it is dark already: the same one light */ if (this.evening) { const e = .16; this.sunDir.set(Math.cos(e) * Math.sin(az), Math.sin(e), -Math.cos(e) * Math.cos(az)); this.sun.set(new THREE.Color(1, .56, .27), this.evening.sun); }
     // The reflection sky holds all ambient light by day, warm ground bounce included. streetLight adds the lamps at night.
     const fog = this.scene.fog as THREE.FogExp2; fog.density = k.fog; fog.color.copy(k.horizon).multiplyScalar(k.air[1]); { const t = this.town, g = t.here + t.far * .2; skyU.uTown.value.set(t.x, -t.y, t.here, t.far); fog.color.r += k.glow.r * g; fog.color.g += k.glow.g * g; fog.color.b += k.glow.b * g; skyU.uFogC.value.copy(fog.color); } this.scene.background = null; this.sky.visible = true; this.stars.material.uniforms.uA.value = THREE.MathUtils.smoothstep(-deg, 5, 14) * (1.25 - .75 * this.town.here) * Math.max(0, k.clear * 1.3 - .3) * (1 - k.layer.even);
@@ -108,7 +109,7 @@ export class Scene3 {
   }
   /** Light and reflections of the world from the sky. Between two pictures of it the light follows by a factor, so a change of weather needs only a few of them. */
   private bake(force = false) {
-    const k = this.look!, b = this.baked, n = this.now, turn = !b || b.now.from !== n.from || b.now.to !== n.to ? 1 : Math.abs(b.now.k - n.k), /* more sky light in the shade under a high sun, less in the evening, when long shadows give the picture its depth */ day = 1.46 + .32 * THREE.MathUtils.smoothstep(this.sunDir.y, .20, .55) * (1 - k.night) - .46 * k.night;
+    const k = this.look!, b = this.baked, n = this.now, turn = !b || b.now.from !== n.from || b.now.to !== n.to ? 1 : Math.abs(b.now.k - n.k), /* more sky light in the shade under a high sun, less in the evening, when long shadows give the picture its depth */ day = 1.46 + .32 * THREE.MathUtils.smoothstep(this.sunDir.y, .20, .55) * (1 - k.night) + .16 * (1 - k.night) - .46 * k.night;
     if (force || !b || Math.abs(b.hour - this.hour) > 1 / 9 || turn > .13 || Math.abs(Math.log(k.light / b.light)) > .16) { const rt = this.pm.fromScene(this.envScene, 0, .1, 13000); this.envRT?.dispose(); this.envRT = rt; this.scene.environment = rt.texture; this.baked = { hour: this.hour, now: { ...n }, light: k.light }; this.scene.environmentIntensity = day; }
     else this.scene.environmentIntensity = day * k.light / b.light;
   }
