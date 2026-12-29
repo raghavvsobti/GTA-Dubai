@@ -33,6 +33,7 @@ export interface Coach { id: number; tone: 'info' | 'warn' | 'bad' | 'good'; tex
 /** Updated in place every frame. Read it from requestAnimationFrame, do not subscribe. */
 export interface YardOutcome { passed: boolean; score: number; reasons: string[]; tasks: { title: string; passed: boolean; score: number; faults: string[] }[] }
 export interface Hud {
+  /** your health, null where nothing can hurt you: lessons, tests, the story */ body?: import('./health').Vital | null;
   /** on foot */ foot?: import('./foot/onFoot').FootHud;
   speed: number; limit: number; limitEstimated: boolean; gear: string; rpm: number; manual: boolean;
   steer: number; throttle: number; brake: number; handbrake: boolean;
@@ -40,7 +41,7 @@ export interface Hud {
   road: string; /** the map has a name for this road */ roadNamed: boolean; roadRef: string; nextRoad: string; district: string;
   x: number; y: number; heading: number;
   /** lanes of the current road, left to right; own = index or -1; estimated = not mapped */
-  lanes: number; own: number; lanesEstimated: boolean;
+  lanes: number; own: number; lanesEstimated: boolean; /** floor of the car park the car is in, 0 the lowest */ park?: number;
   nav: null | {
     kind: ManeuverKind; dist: number; exitNo: number; ref: string; toward: string[]; road: string; lanes: LaneAdvice | null; shift: number; shiftUrgent: boolean;
     after: ManeuverKind | null; remaining: number; eta: number; offRoute: boolean; /** hidden in memory mode and at high commute familiarity */ hidden: boolean;
@@ -107,6 +108,7 @@ export interface Profile {
   /** best scores of missions and daily drives. Older saves get it in readProfile */ play?: PlayState;
   /** the world clock. Older saves get it in readProfile */ sky?: SkyState;
   /** number plate and Explore paint chosen from the sticker book, unset = as usual */ plate?: string; xpaint?: string; /** what a caper gave you, on the roof of the car in Explore */ roof?: string;
+  /** stamps and visits of the Khalas book, src/game/khalas */ khalas?: import('./khalas/ending').KhalasSave;
   /** the longest police chase that you got away from: seconds and metres. Pays nothing */ police?: { best: number; m: number };
 }
 export interface Settings {
@@ -145,7 +147,10 @@ export interface GameApi {
   /** the 99 places of the Places screen */ readonly sights: SightsApi;
   /** Explore: the same place, hour and goal in another car. */ swapCar(car: string): void;
   /** Gangster mode: its save, its screen and its buttons */ readonly gang: import('./gang/mode').GangApi;
+  /** a karak or water at the counter in front of you */ drink(): void;
+  /** the end of a life and the hospital after it */ readonly khalas: Pick<import('./khalas/khalas').Khalas, 'view' | 'press' | 'skip'>;
   /** short funny missions in Explore Dubai */ readonly capers: import('./capers/capers').CaperApi;
+  /** cheat codes in Explore, free drives and Gangster mode */ readonly cheats: import('./cheats/cheats').CheatApi;
   /** things to do in Explore Dubai */ readonly fun: import('./fun/fun').FunApi;
   go(s: Screen): void;
   /** story = begin with the character creator and the arrival in Dubai. Without it the player has a licence at once. */

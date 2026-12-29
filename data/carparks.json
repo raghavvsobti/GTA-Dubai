@@ -1,0 +1,53 @@
+{
+ "note": "Car parks to drive into, see src/core/garage.ts. x and y lie on the last road that a route can reach, where the entrance lane begins: a lane that ends in a house is no part of the route network. rename: the entry of the same car park from OpenStreetMap, which moves to the entrance and stays for people who search its spelling.",
+ "carparks": [
+  {
+   "name": "Dubai Mall, Zabeel Parking",
+   "ar": "دبي مول، مواقف زعبيل",
+   "hi": "दुबई मॉल, ज़ाबील पार्किंग",
+   "x": -1571,
+   "y": -5045,
+   "rename": "Dubai Mall Zaabeel Parking Garage",
+   "src": "OpenStreetMap way 727330756, node 10060736552, road 812626887"
+  },
+  {
+   "name": "Dubai Mall, Grand Parking",
+   "ar": "دبي مول، مواقف جراند",
+   "hi": "दुबई मॉल, ग्रैंड पार्किंग",
+   "x": -1758,
+   "y": -5382.5,
+   "rename": "Grand Parking",
+   "src": "OpenStreetMap node 2482178421, entrance nodes 11506623268 and 1151485009, ways 644482819 and 1238685688",
+   "inside": [
+    [
+     -1780.1,
+     -5373.0
+    ],
+    [
+     -1889.6,
+     -5297.5
+    ],
+    [
+     -1929.9,
+     -5356.0
+    ],
+    [
+     -1827.3,
+     -5426.6
+    ],
+    [
+     -1797.3,
+     -5383.0
+    ],
+    [
+     -1787.8,
+     -5389.5
+    ],
+    [
+     -1777.6,
+     -5374.7
+    ]
+   ]
+  }
+ ]
+}

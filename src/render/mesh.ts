@@ -1,9 +1,10 @@
 import earcut from 'earcut';
+import { slivers } from './slivers';
 import { GROUND_DROP } from '../core/ground';
 import type { Cuts } from './chop';
 import { EF, type Edge, type Fine, type Tile, type Building } from '../core/types';
 import { laneCentre, terrainAt } from '../core/world';
-import { duneAt, roughAt } from '../core/dunes';
+import { coarseAt, duneAt, duneTile, roughAt, splitAt } from '../core/dunes';
 import { END, inRings, inTurn, opened, roadAt, roofLeft, strips, type Gate } from '../core/passages';
 import { LaneStrips } from './kerbCut';
 import { isCanopy } from '../core/fuel';
@@ -130,6 +131,8 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
     for (const f of meet.get(n) ?? []) { if (f === e) continue; const q = away(f, f.a === n ? 0 : 1), s = Math.abs(d[0] * q[1] - d[1] * q[0]), co = d[0] * q[0] + d[1] * q[1];
       if (e.cls < 2) { if (f.cls >= 2) need = Math.max(need, s < .42 ? 1 : f.hw / s + 2); } else if (f.cls >= 2 && co < -.5 && s > .02 && relaid(e) && !relaid(f)) need = Math.max(need, e.hw * s / -co + .15); }
     return -Math.min(need, e.cls < 2 ? 40 : 3, e.len * .4); };
+  const steps = (e: Edge, n: number) => e.cls >= 2 && !!meet.get(n)?.some(f => f !== e && !(f.flags & EF.UNPAVED) && Math.abs(f.hw - e.hw) > .3);
+  const paved = (e: Edge, n: number) => !!meet.get(n)?.some(f => f !== e && !(f.flags & EF.UNPAVED));
   for (const e of t.edges) {
     const st = stations(e, t, 14), under = new Set<Station>(), W = e.hw, base = road.count, unp = e.flags & EF.UNPAVED ? 1 : 0;
     // Lower classes sit a hair lower so a main road covers a side road at the junction.
@@ -137,7 +140,7 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
     const tA = begins(e, 0, e.trimA), tB = begins(e, 1, e.trimB);
     const [la, lb] = ends(e), lit = lampKind(e) < 2 ? (e.id * 7 % 20) + 6 + 32 * la + 128 * lb + (e.cls <= 4 ? 512 : 0) : -1; /* place of the first lamp, the light at both ends, and 38 m from lamp to lamp instead of 42 as in pipeline/05_build_tiles.py */
     const zAt = (q: Station, lat: number) => { const c = terrainAt(t, q.x, q.y), w = Math.min(1, Math.abs(q.o) / .5), x = q.x + q.ty * lat, y = q.y - q.tx * lat; return (w >= 1 ? c : c * w + terrainAt(t, x, y) * (1 - w)) + q.o + lift; };
-    const paint = paints(e) ? 1 : 0, flags = (e.flags & EF.ONEWAY ? 1 : 0) + (paint ? 2 : 0) + (unp ? 4 : 0) + (e.cls <= 1 ? 8 : 0) + (sigEdge.has(e.id + '_1') ? 16 : 0) + (sigEdge.has(e.id + '_-1') ? 32 : 0) + (e.flags & EF.TUNNEL ? 64 : 0) + (e.cls >= 8 ? 128 : 0) + besides(e, st) + /* a deck in the air: steel joints across it */ (e.flags & EF.BRIDGE && Math.min(...e.o) > 2 ? 1024 : 0), /* closes the seam to the next tube */ seam = Math.floor(flags / 256) % 2 ? .8 : 0;
+    const paint = paints(e) ? 1 : 0, flags = (e.flags & EF.ONEWAY ? 1 : 0) + (paint ? 2 : 0) + (unp ? 4 : 0) + (e.cls <= 1 ? 8 : 0) + (sigEdge.has(e.id + '_1') ? 16 : 0) + (sigEdge.has(e.id + '_-1') ? 32 : 0) + (e.flags & EF.TUNNEL ? 64 : 0) + (e.cls >= 8 ? 128 : 0) + besides(e, st) + /* a deck in the air: steel joints across it */ (e.flags & EF.BRIDGE && Math.min(...e.o) > 2 ? 1024 : 0) + /* a sand track that meets asphalt at its start, at its end: there the sand thins out */ (unp ? (paved(e, e.a) ? 2048 : 0) + (paved(e, e.b) ? 4096 : 0) : /* asphalt that begins where a street of another width ends: no sand along the kerb there, or it starts with a straight cut */ (steps(e, e.a) ? 2048 : 0) + (steps(e, e.b) ? 4096 : 0)), /* closes the seam to the next tube */ seam = Math.floor(flags / 256) % 2 ? .8 : 0;
     // Pieces of a motorway reach under each other at a joint, where their ends are not quite parallel.
     if (e.cls < 2 && st.length > 1) for (const [q, d] of [[st[0], -.4], [st[st.length - 1], .4]] as const) if (!(d < 0 ? e.trimA : e.trimB)) { const r = { ...q, x: q.x + q.tx * d, y: q.y + q.ty * d, s: q.s + d }; under.add(r); if (d < 0) st.unshift(r); else st.push(r); }
     // Where the road opens on the right it needs a seam in the middle, because the shader reads the width of each side.
@@ -151,6 +154,9 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
     if (e.o.some(v => Math.abs(v) > .3) || e.flags & EF.TUNNEL) structure(e, st, W, zAt);
     if (e.cls <= 7 && !unp) paintDecals(e);
   }
+  for (const { e, rows } of slivers(t)) { const base = road.count, W = e.hw + 2, up = roadLift(e) + .003; /* plain asphalt: no edge and no paint near, far from both ends */
+    for (const c of rows) for (const [x, y, l] of [[c.x0, c.y0, -.5], [c.x1, c.y1, .5]]) road.v(x, terrainAt(t, x, y) + up, -y, 0, 1, 0, { aRoad: [l, c.s, e.len, W], aLane: [e.lf, e.lb, e.lw, 1], aMisc: [0, 0, -1, e.id % 97], aHem: [3, 3] });
+    for (let i = 0; i < rows.length - 1; i++) { const a = base + i * 2; road.quad(a, a + 1, a + 3, a + 2); } }
 
   /** Two pairs of lanes with one direction in the Trade Centre tunnel: one solid white line between them, as in picture 1834525721, instead of two yellow ones. 256: it lies right of this road, 512: left. */
   function besides(e: Edge, st: Station[]): number {
@@ -334,10 +340,10 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
   for (const m of t.medians) slab(m, 1, KERB, true);
 
   // Terrain
-  const ground = new Builder({ uv: 2, aOpen: 1 }, true), open = openLand(t), n = t.hn - 1, cs = 1000 / n, G = (x: number, y: number) => terrainAt(t, x, y) - GROUND_DROP;
+  const ground = new Builder(t.fine ? { uv: 2, aOpen: 1, aDune: 3 } : { uv: 2, aOpen: 1 }, true), open = openLand(t), n = t.hn - 1, cs = 1000 / n, G = (x: number, y: number) => terrainAt(t, x, y) - GROUND_DROP;
   if (t.fine) sandGround(t, t.fine, ground, open); else for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const x = i * cs, y = j * cs, nx = terrainAt(t, x - cs, y) - terrainAt(t, x + cs, y), ny = terrainAt(t, x, y - cs) - terrainAt(t, x, y + cs), l = Math.hypot(nx, ny, 2 * cs); ground.v(x, G(x, y), -y, nx / l, 2 * cs / l, -ny / l, { uv: [i / n, j / n], aOpen: [open(x, y)] }); }
   if (!t.fine) for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { if (t.skip?.[j * n + i]) continue; const a = j * (n + 1) + i, b = a + 1, c = a + n + 2, d = a + n + 1; ground.i.push(a, b, c, a, c, d); }
-  for (const p of t.patch) { const { o, h } = flatten(p), tri = earcut(o, h), b = ground.count; for (let i = 0; i < o.length; i += 2) ground.v(o[i], G(o[i], o[i + 1]), -o[i + 1], 0, 1, 0, { uv: [o[i] / 1000, o[i + 1] / 1000], aOpen: [open(o[i], o[i + 1])] }); const s = area2(p[0]) > 0; for (let i = 0; i < tri.length; i += 3) s ? ground.i.push(b + tri[i], b + tri[i + 1], b + tri[i + 2]) : ground.i.push(b + tri[i], b + tri[i + 2], b + tri[i + 1]); }
+  for (const p of t.patch) { const { o, h } = flatten(p), tri = earcut(o, h), b = ground.count; for (let i = 0; i < o.length; i += 2) ground.v(o[i], G(o[i], o[i + 1]), -o[i + 1], 0, 1, 0, { uv: [o[i] / 1000, o[i + 1] / 1000], aOpen: [open(o[i], o[i + 1])], aDune: FLAT }); const s = area2(p[0]) > 0; for (let i = 0; i < tri.length; i += 3) s ? ground.i.push(b + tri[i], b + tri[i + 1], b + tri[i + 2]) : ground.i.push(b + tri[i], b + tri[i + 2], b + tri[i + 1]); }
   fixWinding(ground);
 
   const water = new Builder({ aW: 1 }, true);
@@ -486,6 +492,7 @@ class BalconyList {
 
 export const baseOf = (b: Building, t: Tile) => Math.min(terrainAt(t, b.minx, b.miny), terrainAt(t, b.maxx, b.maxy), terrainAt(t, (b.minx + b.maxx) / 2, (b.miny + b.maxy) / 2));
 
+/** A corner of the ground without a dune. */ const FLAT = [0, 0, 20];
 /** 1 on open land, 0 beside buildings and roads, with a wide soft border. The ground shader keeps wind ripples and dunes for open land. */
 function openLand(t: Tile) {
   const N = 40, S = 1000 / N, W = N + 1, f = new Float32Array(W * W).fill(t.buildings.length > 120 ? 0 : 1), ease = (a: number, b: number, d: number) => { d = Math.max(0, Math.min(1, (d - a) / (b - a))); return d * d * (3 - 2 * d); };
@@ -500,25 +507,27 @@ function openLand(t: Tile) {
 }
 
 /**
- * Ground of a tile with dunes. A coarse cell with sand in it is drawn in cells of 5 m, the others as before.
- * A coarse cell beside a fine one, in this tile or in the next, takes the fine points of the shared side into a fan around its middle. So no point of one cell lies loose on the side of another, and no gap opens.
+ * Ground of a tile with dunes. A coarse cell with a crest, a foot or a bend in it is drawn in cells of 5 m, the others as before: long wind sides and hollows too.
+ * A coarse cell beside a fine one, in this tile or in the next, takes the fine points of the shared side into its two flat triangles. So no point of one cell lies loose on the side of another, and no gap opens.
  * Every height comes from terrainAt, the one the wheels and the camera read.
  */
 function sandGround(t: Tile, f: Fine, g: Builder, open: (x: number, y: number) => number) {
   const n = f.n, w = n + 1, s = 1000 / n, side = f.side, per = n / side, cs = 1000 / side, id = new Int32Array(w * w).fill(-1);
-  /** Beyond the tile the measured ground of the margin carries the sand of the formula, for the light on the last row. */
-  const H = (x: number, y: number) => terrainAt(t, x, y) + (x < 0 || y < 0 || x > 1000 || y > 1000 ? duneAt(t.ox + x, t.oy + y) : 0), rough = (i: number, j: number) => roughAt(t.tx, t.ty, i, j, side);
-  const put = (x: number, y: number, d: number) => { const nx = H(x - d, y) - H(x + d, y), ny = H(x, y - d) - H(x, y + d), l = Math.hypot(nx, ny, 2 * d); return g.v(x, terrainAt(t, x, y) - GROUND_DROP, -y, nx / l, 2 * d / l, -ny / l, { uv: [x / 1000, y / 1000], aOpen: [open(x, y)] }); };
+  /** For the light: the measured ground with the sand of the formula, so that a large triangle is lit like the dune it stands for, and the last row like the first of the next tile. */
+  const { off, light } = duneTile(t.tx, t.ty, side)!, H = (x: number, y: number) => coarseAt(t.hn, t.hm, t.h, x, y) + (x < 0 || y < 0 || x > 1000 || y > 1000 ? duneAt(t.ox + x, t.oy + y) : off[Math.round(y / s) * w + Math.round(x / s)]);
+  const rough = (i: number, j: number) => roughAt(t.tx, t.ty, i, j, side), split = (i: number, j: number) => splitAt(t.tx, t.ty, i, j, side);
+  const put = (x: number, y: number, d: number) => { const i = Math.round(x / s), j = Math.round(y / s), nx = H(x - d, y) - H(x + d, y), ny = H(x, y - d) - H(x, y + d), l = Math.hypot(nx, ny, 2 * d); return g.v(x, terrainAt(t, x, y) - GROUND_DROP, -y, nx / l, 2 * d / l, -ny / l, { uv: [x / 1000, y / 1000], aOpen: [open(x, y)], aDune: [light(i, j, 0), light(i, j, 1), light(i, j, 2)] }); };
   /** A corner between four coarse cells without sand gets its light from the coarse ground, like the corner of the next tile. */
   const V = (i: number, j: number) => { const k = j * w + i; if (id[k] >= 0) return id[k]; const a = i / per, b = j / per, plain = i % per === 0 && j % per === 0 && !rough(a, b) && !rough(a - 1, b) && !rough(a, b - 1) && !rough(a - 1, b - 1); return id[k] = put(i * s, j * s, plain ? cs : s); };
   for (let b = 0; b < side; b++) for (let a = 0; a < side; a++) {
     if (t.skip?.[b * side + a]) continue; const i0 = a * per, j0 = b * per, i1 = i0 + per, j1 = j0 + per;
-    if (f.rough[b * side + a]) { for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) g.quad(V(i, j), V(i + 1, j), V(i + 1, j + 1), V(i, j + 1)); continue; }
-    const S = rough(a, b - 1), E = rough(a + 1, b), N = rough(a, b + 1), W = rough(a - 1, b); if (!S && !E && !N && !W) { g.quad(V(i0, j0), V(i1, j0), V(i1, j1), V(i0, j1)); continue; }
-    // The middle lies on the cut of the cell, so the fan is the same two flat triangles.
-    const ring: number[] = [], c = put((a + .5) * cs, (b + .5) * cs, cs);
-    for (let i = i0; i < i1; i += S ? 1 : per) ring.push(V(i, j0)); for (let j = j0; j < j1; j += E ? 1 : per) ring.push(V(i1, j)); for (let i = i1; i > i0; i -= N ? 1 : per) ring.push(V(i, j1)); for (let j = j1; j > j0; j -= W ? 1 : per) ring.push(V(i0, j));
-    for (let k = 0; k < ring.length; k++) g.i.push(c, ring[k], ring[(k + 1) % ring.length]);
+    if (f.split[b * side + a]) { for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) g.quad(V(i, j), V(i + 1, j), V(i + 1, j + 1), V(i, j + 1)); continue; }
+    const S = split(a, b - 1), E = split(a + 1, b), N = split(a, b + 1), W = split(a - 1, b); if (!S && !E && !N && !W) { g.quad(V(i0, j0), V(i1, j0), V(i1, j1), V(i0, j1)); continue; }
+    // Each of the two flat triangles in turn: from Q over the points of P to M, then from the last of them over the points of M to Q.
+    const half = (P: number[], cut1: boolean, M: number[], cut2: boolean, Q: number[]) => {
+      const line = (a: number[], b: number[], cut: boolean) => { const o: number[] = [], m = cut ? per : 1; for (let k = 0; k <= m; k++) o.push(V(a[0] + (b[0] - a[0]) * k / m, a[1] + (b[1] - a[1]) * k / m)); return o; }, p = line(P, M, cut1), q = line(M, Q, cut2), z = V(Q[0], Q[1]), l = p.length - 1;
+      for (let k = 0; k < l - 1; k++) g.i.push(z, p[k], p[k + 1]); for (let k = 0; k < q.length - 1; k++) g.i.push(p[l - 1], q[k], q[k + 1]); };
+    half([i0, j0], S, [i1, j0], E, [i1, j1]); half([i1, j1], N, [i0, j1], W, [i0, j0]);
   }
 }
 

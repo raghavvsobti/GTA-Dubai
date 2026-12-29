@@ -6,14 +6,19 @@ interface Voice { o: OscillatorNode; o2: OscillatorNode; g: GainNode; p: StereoP
 /** The pitch of a siren at the time t. Every car has its own: a slow rise and fall, a quick one, or two notes. Hz. */
 export function pitch(kind: number, t: number): number { const u = (s: number) => t / s - Math.floor(t / s), tri = (v: number) => v < .5 ? v * 2 : 2 - v * 2; return kind === 0 ? 620 + 640 * Math.sin(tri(u(4.6)) * Math.PI / 2) : kind === 1 ? 680 + 560 * tri(u(.62)) : u(1.1) < .5 ? 660 : 880; }
 /** How loud something is at a distance in metres. */ export const loud = (d: number, near: number) => 1 / (1 + (d / near) ** 2);
+/** A second of dull noise. */
+export function dull(c: AudioContext): AudioBuffer { const n = c.createBuffer(1, c.sampleRate, c.sampleRate), d = n.getChannelData(0); let b = 0; for (let i = 0; i < d.length; i++) { b = b * .94 + (Math.random() * 2 - 1) * .06; d[i] = b * 5; } return n; }
+/** The blades of a helicopter: dull noise that is cut 17 times a second, and one low tone. Silent until g goes up. */
+export function rotorOf(c: AudioContext, noise: AudioBuffer, out: AudioNode): { g: GainNode; p: StereoPannerNode; f: BiquadFilterNode } {
+  const s = c.createBufferSource(), f = c.createBiquadFilter(), chop = c.createGain(), lfo = c.createOscillator(), deep = c.createGain(), g = c.createGain(), p = c.createStereoPanner(), low = c.createOscillator(); s.buffer = noise; s.loop = true; f.type = 'lowpass'; f.frequency.value = 420; chop.gain.value = .5; lfo.type = 'sawtooth'; lfo.frequency.value = 17; deep.gain.value = .5; lfo.connect(deep); deep.connect(chop.gain); low.type = 'sine'; low.frequency.value = 34; s.connect(f); low.connect(f); f.connect(chop); chop.connect(g); g.gain.value = 0; g.connect(p); p.connect(out); for (const q of [s, lfo, low]) q.start(); return { g, p, f };
+}
 export class PoliceSound {
   private bus: { c: AudioContext; out: GainNode } | null = null; private all!: GainNode; private voices: Voice[] = []; private rotor!: { g: GainNode; p: StereoPannerNode; f: BiquadFilterNode }; private noise!: AudioBuffer; private next = 5; private was = ''; private near: { u: PoliceUnit; d: number }[] = [];
   private build(bus: { c: AudioContext; out: GainNode }) {
     this.bus = bus; const c = bus.c, all = this.all = c.createGain(); all.gain.value = 1; all.connect(bus.out);
     for (let i = 0; i < 3; i++) { const o = c.createOscillator(), o2 = c.createOscillator(), h = c.createGain(), f = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner(); o.type = 'triangle'; o2.type = 'square'; h.gain.value = .16; f.type = 'lowpass'; f.frequency.value = 3200; g.gain.value = 0; o.connect(f); o2.connect(h); h.connect(f); f.connect(g); g.connect(p); p.connect(all); o.start(); o2.start(); this.voices.push({ o, o2, g, p, f }); }
-    const n = c.createBuffer(1, c.sampleRate, c.sampleRate), d = n.getChannelData(0); let b = 0; for (let i = 0; i < d.length; i++) { b = b * .94 + (Math.random() * 2 - 1) * .06; d[i] = b * 5; } this.noise = n;
-    { // the blades: dull noise that is cut 17 times a second, and one low tone
-      const s = c.createBufferSource(), f = c.createBiquadFilter(), chop = c.createGain(), lfo = c.createOscillator(), deep = c.createGain(), g = c.createGain(), p = c.createStereoPanner(), low = c.createOscillator(); s.buffer = n; s.loop = true; f.type = 'lowpass'; f.frequency.value = 420; chop.gain.value = .5; lfo.type = 'sawtooth'; lfo.frequency.value = 17; deep.gain.value = .5; lfo.connect(deep); deep.connect(chop.gain); low.type = 'sine'; low.frequency.value = 34; s.connect(f); low.connect(f); f.connect(chop); chop.connect(g); g.gain.value = 0; g.connect(p); p.connect(all); for (const q of [s, lfo, low]) q.start(); this.rotor = { g, p, f }; }
+    this.noise = dull(c);
+    this.rotor = rotorOf(c, this.noise, all);
   }
   /** Each picture while the city moves. inside: the camera sits in the car. */
   step(bus: { c: AudioContext; out: GainNode } | null, v: PoliceView, ear: Ear, inside: boolean, dt: number) {

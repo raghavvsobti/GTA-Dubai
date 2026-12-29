@@ -10,6 +10,7 @@ from kit import *
 
 TREES = ['datePalm', 'washingtonia', 'ghaf', 'neem', 'umbrella', 'oldGhaf', 'tallTree', 'youngTree']
 # Side length in metres of the square picture of each tree. streetMat.ts holds the same numbers.
+GREY = ('ghaf', 'oldGhaf', 'umbrella')  # desert leaves are grey green, street.ts gives the near shapes the same tint
 PICTURE = {'datePalm': 9.6, 'washingtonia': 9.0, 'ghaf': 8.4, 'neem': 8.0, 'umbrella': 8.4, 'oldGhaf': 9.2, 'tallTree': 8.6, 'youngTree': 5.4}
 
 
@@ -115,16 +116,35 @@ def broad(s, lod, cell, H, R, crown, stems, cards, size, droop=0.0, ao0=0.5, lay
 
 
 def neem(lod): return broad(Plant(7), lod, 'neem', 6.6, 2.7, (4.55, 1.95), [(0.03, 0.0, 0.17, 2.3)], 250, 1.35)
-def ghaf(lod): return broad(Plant(9), lod, 'ghaf', 6, 3.0, (3.9, 1.6), [(0.12, 0.05, 0.13, 1.7), (-0.13, 0.08, 0.11, 1.9), (0.02, -0.16, 0.09, 1.5)], 300, 1.2, 0.5, 0.55)
 
+def open_tree(seed, lod, stems, crown, cards, size, flat=0.55, droop=0.6):
+    """A desert tree: several stems that lean apart from one foot, bare thin branches, and small loose tufts at their ends. The sky shows between the tufts.
+    stems: azimuth, lean at the foot, lean at the top, length, radius, tufts. crown: middle of the crown for light and shade."""
+    s = Plant(seed); r = s.r; near = lod == 'near'; C = np.array(crown, float); tufts = []
+    for az, l0, l1, L, r0, k in stems:
+        n = 6 if near else 4; p = np.array([math.cos(az), math.sin(az), 0]) * 0.12; pts = [p.copy()]; w = r.uniform(-0.5, 0.5)
+        for i in range(n): t = (i + 0.5) / n; le = l0 + (l1 - l0) * t + 0.12 * math.sin(5 * t + seed + az); a = az + w * t; p = p + np.array([math.cos(a) * math.sin(le), math.sin(a) * math.sin(le), math.cos(le)]) * L / n; pts.append(p.copy())
+        s.trunk(pts, np.linspace(r0 * 1.35, r0 * 0.42, n + 1), 'bark', 7 if near else 4, 1, 1.4)
+        for j in range(k):
+            t = 0.52 + 0.48 * (j + 0.6) / k; q = pts[-1] if j == k - 1 else np.array([np.interp(t * n, range(n + 1), [v[c] for v in pts]) for c in range(3)]); a = az + (j * GOLD if j < k - 1 else 0) + r.uniform(-0.4, 0.4); le = r.uniform(0.7, 1.25) if j < k - 1 else l1; b = L * r.uniform(0.26, 0.42) * (0.7 if j == k - 1 else 1)
+            e = q + np.array([math.cos(a) * math.sin(le), math.sin(a) * math.sin(le), math.cos(le)]) * b; m = (q + e) / 2 + [0, 0, 0.09 * b]; s.trunk([q, m, e], [r0 * 0.34, r0 * 0.22, r0 * 0.09], 'bark', 5 if near else 3, 1, 1.4, 0.85); tufts.append((e, b))
+            for g in range(3 if near else 1): f = e + r.normal(0, 1, 3) * [0.42, 0.42, 0.20]; s.trunk([m, f], [r0 * 0.12, r0 * 0.03], 'bark', 3, 1, 1.4, 0.8); tufts.append((f, b * 0.8)) if near or g == 0 else None
+    n = cards if near else cards // 3; k = 1 if near else 1.55; top = max(t[0][2] for t in tufts)
+    for i in range(n):
+        c, b = tufts[i % len(tufts)]; o = unit(r.normal(0, 1, 3)); p = c + o * [0.62, 0.62, 0.62 * flat] * r.uniform(0.35, 1.0) * (0.6 + 0.35 * b); out = unit(p - C + [0, 0, 0.6]) - [0, 0, droop]
+        s.card('ghaf', p, out, size * r.uniform(0.7, 1.25) * k, C, np.clip(0.55 + 0.45 * (p[2] / top) ** 1.5 + 0.12 * o[2], 0.35, 1), 0.9, 2 if near else 1, 0.12 if near else 0.0, 0.7, 0.72, lie=0.9)
+    return s
+
+
+def ghaf(lod):
+    """Four stems, a thin uneven crown with hanging twigs."""
+    return open_tree(9, lod, [(0.3, 0.25, 0.42, 4.6, 0.10, 4), (2.2, 0.42, 0.75, 4.0, 0.085, 4), (3.9, 0.20, 0.30, 5.0, 0.11, 4), (5.3, 0.55, 0.85, 3.4, 0.07, 3)], (0, 0, 2.6), 185, 0.72)
 def umbrella(lod):
-    """A flat crown on forked stems, wider than high."""
-    L = [(0.1, 0, 4.75, 1.25, 0.5), (1.6, 0.5, 4.45, 1.15, 0.42), (0.7, 1.75, 4.6, 1.05, 0.40), (-1.2, 1.35, 4.35, 1.2, 0.45), (-2.0, -0.4, 4.6, 0.95, 0.36), (-0.6, -1.7, 4.4, 1.1, 0.42), (1.3, -1.5, 4.7, 0.95, 0.38), (2.65, -0.5, 4.15, 0.7, 0.30)]
-    return broad(Plant(41), lod, 'ghaf', 5.3, 3.3, (4.45, 0.75), [(0.10, 0.03, 0.15, 2.2), (-0.11, -0.05, 0.12, 2.5)], 280, 1.05, 0.3, 0.55, own=L)
+    """An acacia of the plain: thin stems spread wide, one flat broken layer on top."""
+    return open_tree(41, lod, [(0.0, 0.35, 0.95, 4.2, 0.09, 4), (1.5, 0.30, 0.85, 4.3, 0.085, 4), (2.9, 0.42, 1.05, 4.0, 0.08, 4), (4.4, 0.25, 0.80, 4.6, 0.095, 4)], (0, 0, 2.2), 170, 0.70, 0.30, 0.25)
 def old_ghaf(lod):
-    """Several stems, a ragged crown with low arms and holes."""
-    L = [(0.3, 0.2, 4.7, 1.5, 1.0), (-1.7, 0.9, 4.1, 1.15, 0.85), (1.9, 1.1, 3.6, 1.1, 0.8), (-0.9, -1.8, 3.7, 1.15, 0.8), (1.6, -1.6, 4.5, 0.95, 0.65), (3.0, -0.3, 2.6, 0.8, 0.6), (-3.0, -0.3, 2.9, 0.85, 0.6), (-0.2, 2.6, 2.9, 0.8, 0.55)]
-    return broad(Plant(43), lod, 'ghaf', 6, 3.6, (3.7, 1.9), [(0.14, 0.05, 0.16, 1.4), (-0.16, 0.10, 0.13, 1.6), (0.02, -0.18, 0.12, 1.2)], 330, 1.15, 0.5, 0.5, own=L)
+    """Old and wide: heavy low arms to one side, holes in the crown."""
+    return open_tree(43, lod, [(0.2, 0.30, 0.55, 5.2, 0.15, 5), (1.7, 0.62, 1.00, 3.8, 0.11, 4), (3.3, 0.15, 0.35, 5.6, 0.14, 5), (4.2, 0.70, 1.05, 3.1, 0.10, 3), (5.4, 0.45, 0.70, 4.4, 0.09, 4)], (0, 0, 2.6), 235, 0.76, 0.6, 0.7)
 def tall_tree(lod):
     """Upright and uneven, lobes one above the other on a visible stem."""
     L = [(0.7, 0.2, 2.9, 1.05, 0.75), (-0.9, 0.5, 3.5, 1.1, 0.8), (0.3, -0.9, 4.0, 1.15, 0.8), (0.8, 0.7, 4.8, 1.0, 0.75), (-0.6, -0.3, 5.4, 1.05, 0.8), (0.25, 0.1, 6.5, 0.85, 0.85), (-1.5, -0.6, 2.7, 0.6, 0.45)]
@@ -145,12 +165,14 @@ def dry_grass(lod):
 
 
 def scrub(lod):
-    """A low desert shrub: three uneven clumps of small grey twigs close to the ground."""
-    s = Plant(63); r = s.r; n, k = {'near': (34, 1), 'mid': (13, 1.45), 'far': (5, 2.0)}[lod]
-    for cx, cy, R, H in ((0, 0, 0.62, 0.56), (0.55, 0.32, 0.44, 0.36), (-0.36, 0.52, 0.40, 0.30)):
-        for i in range(max(3, round(n * R / 0.62))):
-            u = (i + 0.5) / max(3, round(n * R / 0.62)); a = i * GOLD; q = math.sqrt(1 - (u * 0.94) ** 2); o = np.array([math.cos(a) * q, math.sin(a) * q, u]); w = r.uniform(0.62, 1.0)
-            s.card('ghaf', np.array([cx, cy, 0.02]) + o * [R * w, R * w, H * w], o, 0.27 * r.uniform(0.8, 1.25) * k, np.array([cx, cy, 0.0]), 0.45 + 0.55 * u, 0.35, 1, 0, 0.6, 0.8, lie=0.5)
+    """A low desert shrub: fine dry twigs that spread from one foot, the ground shows through. A few small leaves near the tips."""
+    s = Plant(63); r = s.r; n, k = {'near': (30, 1), 'mid': (13, 1.3), 'far': (5, 1.9)}[lod]
+    for cx, cy, R, w in ((0, 0, 0.72, 1.0), (0.42, 0.26, 0.50, 0.55), (-0.30, 0.40, 0.44, 0.45)):
+        for i in range(max(2, round(n * w))):
+            a = i * GOLD + cx * 9; el = math.radians(r.uniform(18, 74)); d = np.array([math.cos(a) * math.cos(el), math.sin(a) * math.cos(el), math.sin(el)]); L = R * r.uniform(0.75, 1.2); f = np.array([cx, cy, 0.0]) + [d[0] * 0.05, d[1] * 0.05, 0]
+            s.leaf('grass', f, d, [math.sin(a * 2.3), math.cos(a * 2.3), 0.4], L, L * 0.62 * k, r.uniform(-0.25, 0.3), 2 if lod == 'near' else 1, 0, np.array([cx, cy, -0.3]), 0.8, (0.5, 1), (0.02, 0.5), cols=1)
+            if lod == 'near' and i % 2 == 0: s.trunk([f, f + d * L * 0.45 + [0, 0, 0.02], f + d * L * 0.86], [0.008, 0.005, 0.002], 'bark', 3, 1, 1.4, 0.9)
+            if lod == 'near' and i % 5 == 0: s.card('ghaf', f + d * L * 0.85, d, 0.15 * r.uniform(0.7, 1.2) * k, np.array([cx, cy, -0.2]), 0.9, 0.45, 1, 0, 0.7, 0.75, lie=0.4)
     return s
 
 
@@ -213,7 +235,7 @@ def pictures(out, objs):
             a = v * 1.9 + 0.4; tilt = 0.06; cam.location = (math.cos(a) * 40 * math.cos(tilt), math.sin(a) * 40 * math.cos(tilt), q / 2 - 0.12 + 40 * math.sin(tilt)); cam.rotation_euler = (pi / 2 - tilt, 0, a + pi / 2); R = {}
             for k, m in mats.items(): ob.data.materials.clear(); ob.data.materials.append(m); R[k] = shoot(os.path.join(out, 'pass.exr'), Z, Z, 24)
             A = R['color'][..., 3]; un = lambda x: bleed(x[..., :3] / np.maximum(x[..., 3:], 1e-3), A, 0.3); r = (slice(v * Z, (v + 1) * Z), slice(i * Z, (i + 1) * Z)); N = un(R['normal']) * 2 - 1; N /= np.linalg.norm(N, axis=2, keepdims=True) + 1e-6; D = un(R['data'])
-            col[r] = np.concatenate([to_srgb(un(R['color'])), A[..., None]], 2); dat[r] = np.stack([N[..., 0] * 0.5 + 0.5, N[..., 1] * 0.5 + 0.5, D[..., 0], D[..., 1]], 2); print(f'[plants] picture {n} {v}', flush=True)
+            grey = np.where((D[..., 0:1] > 0.02) & (n in GREY), np.array([1.12, 0.94, 1.45]), 1.0); col[r] = np.concatenate([to_srgb(np.clip(un(R['color']) * grey, 0, 1)), A[..., None]], 2); dat[r] = np.stack([N[..., 0] * 0.5 + 0.5, N[..., 1] * 0.5 + 0.5, D[..., 0], D[..., 1]], 2); print(f'[plants] picture {n} {v}', flush=True)
         ob.data.materials.clear()
     b8 = lambda a: (a * 255 + 0.5).clip(0, 255).astype(np.uint8); Image.fromarray(b8(col)).save(os.path.join(out, 'tree_color.png')); Image.fromarray(b8(dat)).save(os.path.join(out, 'tree_data.png'))
 
@@ -223,7 +245,7 @@ def preview(out, objs):
     s = bpy.context.scene; m = leaf_material(out, 'color'); t = m.node_tree; e = next(n for n in t.nodes if n.type == 'EMISSION'); src = e.inputs[0].links[0].from_socket; mx = next(n for n in t.nodes if n.type == 'MIX_SHADER'); d = t.nodes.new('ShaderNodeBsdfDiffuse'); tr = t.nodes.new('ShaderNodeBsdfTranslucent'); a = t.nodes.new('ShaderNodeMixShader'); a.inputs[0].default_value = 0.3; [t.links.new(src, n.inputs[0]) for n in (d, tr)]; t.links.new(d.outputs[0], a.inputs[1]); t.links.new(tr.outputs[0], a.inputs[2]); t.links.new(a.outputs[0], mx.inputs[2])
     sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sun.data.energy = 4; sun.rotation_euler = (0.7, 0.3, 0.4); s.collection.objects.link(sun); s.world.use_nodes = True; s.world.node_tree.nodes['Background'].inputs[0].default_value = (0.45, 0.62, 0.9, 1); s.world.node_tree.nodes['Background'].inputs[1].default_value = 0.7; g = bpy.data.objects.new('g', new_mesh('g', np.array([[-90, -90, 0], [90, -90, 0], [90, 90, 0], [-90, 90, 0.]]), np.array([[0, 1, 2], [0, 2, 3]]))); s.collection.objects.link(g)
     for j, lod in enumerate(('near', 'mid')):
-        for i, (n, y) in enumerate((('umbrella', -10), ('oldGhaf', -3), ('tallTree', 4), ('youngTree', 9.5), ('bougainvillea', -9), ('shrub', -2.5), ('hedge', -1), ('hedge', 1.02), ('scrub', 4), ('dryGrass', 6.02))): o = objs[f'{n}_{lod}'].copy(); o.location = (-j * 14 - (0 if i < 4 else -5), y, 0); o.rotation_euler[2] = 0.3 if i < 4 else pi / 2; o.data.materials.clear(); o.data.materials.append(m); s.collection.objects.link(o)
+        for i, (n, y) in enumerate((('umbrella', -9), ('oldGhaf', 0), ('ghaf', 8.5), ('youngTree', 99), ('bougainvillea', -9), ('shrub', -2.5), ('hedge', -1), ('hedge', 1.02), ('scrub', 4), ('dryGrass', 6.02))): o = objs[f'{n}_{lod}'].copy(); o.location = (-j * 14 - (0 if i < 4 else -5), y, 0); o.rotation_euler[2] = 0.3 if i < 4 else pi / 2; o.data.materials.clear(); o.data.materials.append(m); s.collection.objects.link(o)
     for o in objs.values(): o.hide_render = True
     cam = bpy.data.objects.new('pc', bpy.data.cameras.new('pc')); cam.data.lens = 34; cam.location = (17, 0, 3.0); cam.rotation_euler = (pi / 2 - 0.02, 0, pi / 2); s.collection.objects.link(cam); s.camera = cam; s.cycles.transparent_max_bounces = 48; s.cycles.max_bounces = 4
     from PIL import Image

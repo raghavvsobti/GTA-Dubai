@@ -1,3 +1,4 @@
+import type { Counter } from './drink';
 import type { PlacePoint } from './api';
 import { norm } from './places';
 
@@ -22,6 +23,8 @@ export class Shops {
   nearest(x: number, y: number, groups: readonly string[], limit = 1, far = 1e9, inside = false): PlacePoint[] {
     const g = new Set(groups.map(k => this.list.groups.indexOf(k))), l: [number, ShopRow][] = []; for (const r of this.list.rows) if (g.has(r[4]) && (inside || r[5] < 2)) { const d = Math.hypot(r[2] - x, r[3] - y); if (d < far) l.push([d, r]); } return l.sort((a, b) => a[0] - b[0]).slice(0, limit).map(q => this.point(q[1]));
   }
+  /** Where somebody sells a karak or cold water around a place. */
+  counters(x: number, y: number, r: number): Counter[] { const G = this.list.groups, w = G.indexOf('grocery'), a = G.indexOf('coffee'), b = G.indexOf('food'), l: Counter[] = []; for (const s of this.list.rows) if (s[5] < 2 && (s[4] === w || s[4] === a || s[4] === b) && Math.abs(s[2] - x) < r && Math.abs(s[3] - y) < r) l.push({ x: s[2], y: s[3], what: s[4] === w ? 'water' : 'karak' }); return l; }
   /** Branches whose name fits, the nearest first: names that begin with the words come before those that only hold them. */
   find(q: string, near: Near, limit = 10): { p: PlacePoint; strong: boolean }[] {
     const k = norm(q); if (k.length < 2) return []; const g = this.words.get(k); if (g !== undefined && g >= 0) return this.nearest(near?.x ?? 0, near?.y ?? 0, [this.list.groups[g]], limit, 1e9, true).map(p => ({ p, strong: true }));

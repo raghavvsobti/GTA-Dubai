@@ -1,3 +1,4 @@
+import { hollow } from './garage';
 import { halfAt } from './tapers';
 import { inside } from './vehicle';
 import { terrainAt } from './world';
@@ -30,6 +31,7 @@ export function roadAt(roads: readonly Edge[], x: number, y: number, pad = GAP, 
 }
 /** Every road that meets a house gets a real opening there. Houses and roofs that are lower than a truck are made higher, a kiosk that lies on the road for the most part goes, open roofs stand on posts beside the lanes. */
 export function openHouses(t: Tile, roads: readonly Edge[]): Tile {
+  hollow(t);
   const cells = new Map<number, Edge[]>(), C = 40; for (const e of roads) { if (e.cls >= 10) continue; const seen = new Set<number>(), r = e.hw + (e.grow ? Math.max(e.grow[0], e.grow[2]) : 0) + 1; for (let i = 1; i < e.x.length; i++) { if (e.flags & EF.TUNNEL && Math.max(e.o[i], e.o[i - 1]) < -3) continue; for (let a = Math.floor((Math.min(e.x[i], e.x[i - 1]) - t.ox - r) / C); a <= Math.floor((Math.max(e.x[i], e.x[i - 1]) - t.ox + r) / C); a++) for (let b = Math.floor((Math.min(e.y[i], e.y[i - 1]) - t.oy - r) / C); b <= Math.floor((Math.max(e.y[i], e.y[i - 1]) - t.oy + r) / C); b++) { const k = a * 1000 + b; if (!seen.has(k)) { seen.add(k); (cells.get(k) ?? cells.set(k, []).get(k)!).push(e); } } } }
   const ends = new Map<number, number>(); for (const e of roads) for (const n of [e.a, e.b]) ends.set(n, (ends.get(n) ?? 0) + 1);
   const shut = (b: { rings: Float32Array[] }, l: Iterable<Edge>) => { const s = new Set<number>(); for (const e of l) for (const [n, i] of [[e.a, 0], [e.b, e.x.length - 1]]) if (ends.get(n) === 1 && inRings(b.rings, e.x[i] - t.ox, e.y[i] - t.oy)) { /* no wall where another road passes behind this end */ const j = i ? i - 1 : 1, L = Math.hypot(e.x[i] - e.x[j], e.y[i] - e.y[j]) || 1, X = (e.x[i] - e.x[j]) / L, Y = (e.y[i] - e.y[j]) / L; let free = true; for (const m of [-1, -.5, 0, .5, 1]) if (roadAt([...l], e.x[i] + X * (GAP + END) + Y * m * e.hw, e.y[i] + Y * (GAP + END) - X * m * e.hw, 0, e)) free = false; if (free) s.add(n); } return s; };

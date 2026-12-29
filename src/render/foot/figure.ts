@@ -1,11 +1,13 @@
+import { now as sandMarks } from '../tracks';
 import * as THREE from 'three';
 import type { Figure } from '../cast';
 import { readClips } from '../outings/clips';
 import { blend, GAITS, PULL, soft, type Blend, type Gait } from './gait';
 import { REST, shape, type Leaper } from './leap';
+import { SwimPose } from './swim';
 
 /** What the figure needs from the person: place in map metres, heading, speed and turn. */
-export interface Mover { x: number; y: number; z: number; h: number; v: number; turn: number; /** a jump or a climb */ leap?: Leaper }
+export interface Mover { x: number; y: number; z: number; h: number; v: number; turn: number; /** a jump or a climb */ leap?: Leaper; /** no ground under the feet, and the height of the water */ swimming?: boolean; level?: number }
 /** One foot. on = it carries and does not move, x and y = the place on the map that is held, p = the point of the sole: 0 heel, 1 ball. */
 interface Foot { on: boolean; p: 0 | 1; x: number; y: number; h: number; /** metres and turn between the recording and the place that is held */ ox: number; oy: number; turn: number; /** seconds of a small step on the spot, below 0 = none, and where it began */ st: number; sx: number; sy: number; sh: number; /** 0 in the air, 1 on the ground */ down: number; lift: number; tilt: number; under: number; /** has left the ground before its time, because the body is too far ahead */ off: boolean }
 const V = new THREE.Vector3(), C = new THREE.Vector3(), N = new THREE.Vector3(), Q = new THREE.Quaternion(), R = new THREE.Quaternion(), P = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0);
@@ -35,11 +37,12 @@ export class FootFigure {
     f.mover = dt => this.step(dt); f.grounded = true;
   }
   /** by their name without the body, for a pose on top of the walk: render/gang/punch.ts */ get bones() { return this.bone; }
+  private sea = new SwimPose(); /** what lies under the feet is not drawn while there is water */ private wet = false;
   private now: Mover = { x: 0, y: 0, z: 0, h: 0, v: 0, turn: 0 };
   /** metres of a whole double step at the speed of now */ get way() { return this.b.way; }
   /** One picture. fresh = the person was put here. */
   update(m: Mover, dt: number, fresh = false) {
-    this.now = m; if (fresh || !(Math.abs(this.y - m.z) < 1.2) || Math.hypot(m.x - this.place0.x, m.y - this.place0.y) > 1.5) { this.y = m.z; this.hip = this.acc = this.lean = this.pitch = this.sunk = this.first = 0; this.v = m.v; for (const s of SIDES) Object.assign(this.feet[s], foot()); }
+    this.now = m; sandMarks?.foot(m.x, m.y, m.h, m.v); if (fresh || !(Math.abs(this.y - m.z) < 1.2) || Math.hypot(m.x - this.place0.x, m.y - this.place0.y) > 1.5) { this.y = m.z; this.hip = this.acc = this.lean = this.pitch = this.sunk = this.first = 0; this.v = m.v; for (const s of SIDES) Object.assign(this.feet[s], foot()); }
     this.place0.x = m.x; this.place0.y = m.y;
     // The body rides softly over a kerb, the feet find the step themselves.
     this.y += (m.z - this.y) * (1 - Math.exp(-dt * (7 + m.v * 2.2))); const v0 = this.v; this.v += (m.v - this.v) * (1 - Math.exp(-dt * 16)); if (dt > 0) this.acc += ((this.v - v0) / dt - this.acc) * (1 - Math.exp(-dt * 9)); this.spin += (m.turn - this.spin) * (1 - Math.exp(-dt * 12));
@@ -54,6 +57,7 @@ export class FootFigure {
     this.t += dt; this.idle = v > .05 || air || Math.abs(this.spin) > .3 ? 0 : this.idle + dt; const long = this.around.getClip().duration; if (this.idle > this.lookIn + long) { this.idle = 0; this.lookIn = 8 + (this.t * 7.3) % 9; } const at = this.idle - this.lookIn, k = this.f.looks ? 0 : soft(at / .6) * soft((long - at) / .6); if (at >= 0) this.around.time = Math.min(at, long - .001); this.stand.time = this.t % this.stand.getClip().duration; this.around.setEffectiveWeight(k * (1 - b.go)); this.stand.setEffectiveWeight((1 - k) * (1 - b.go));
     const B = this.bone; for (const [o, q] of this.kept) o.quaternion.copy(q); B.hips.position.copy(this.hipAt); this.mix.update(0); this.hipAt.copy(B.hips.position); for (const [o, q] of this.kept) q.copy(o.quaternion);
     const breath = Math.sin(this.t * 1.55) * .011 * (1 - b.go), into = clamp(this.spin, -5, 5); B.chest.quaternion.multiply(Q.setFromAxisAngle(X, -breath)); for (const [n, a] of [['mid', .018], ['chest', .022], ['neck', .035], ['head', .04]] as const) B[n].quaternion.premultiply(Q.setFromAxisAngle(UP, into * a));
+    if (this.wet !== !!m.swimming) { this.wet = !!m.swimming; this.sea.reset(); for (const [o] of this.f.soles) o.visible = !this.wet; this.body.visible = !this.wet; } if (m.swimming) { this.sea.pose(this.f, B, m, dt, this.place, this.onStep); return; }
     if (J.arms || J.bend) for (const s of SIDES) { const o = s === 'L' ? 1 : -1, a = s === 'L' ? 1 - J.hand : 1; B['arm' + s].quaternion.premultiply(Q.setFromAxisAngle(X, -J.arms * a)).premultiply(Q.setFromAxisAngle(V.set(0, 0, 1), o * J.arms * .22 * a)); B['fore' + s].quaternion.premultiply(Q.setFromAxisAngle(X, -J.bend * a)); }
     if (this.flew && !air) { this.onStep?.(true, Math.max(v, 3)); this.onStep?.(false, Math.max(v, 3)); } this.flew = air; if (b.go > .4 && this.onStep && !air) { const over = (a: number) => was < a ? this.phase >= a || this.phase < was && was > .5 && a > was : this.phase < was && this.phase >= a; if (this.phase < was) this.onStep(true, v); if (over(.5)) this.onStep(false, v); }
     // First the body stands straight, for the feet as they were recorded. Then it leans: into a curve, into a start, back in a stop, and up a slope.

@@ -4,7 +4,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { plantDepth, plantMaterial } from '../../streetMat';
 import { landmarkMaterial, type SightGroup } from '../landmarks';
 import { gltfLoader } from '../load';
-import { wakeOf } from '../../water';
+import { BASE, BED, POLE, SAND } from '../../../core/loungers';
+import { wakeOf, waterU } from '../../water';
 import PLACED from './coast.json';
 
 const glsl = /* glsl */`
@@ -35,9 +36,10 @@ else if ( kind == 70 || kind == 71 ) { // sandstone blocks; 70 adds arched windo
 } else if ( kind == 76 ) { // pool water
   vec2 p = vWall.xy; float f = max( fwidth( p.x ), fwidth( p.y ) ), t = uTimeL * 0.9, a = sin( p.x * 1.7 + t + 1.3 * sin( p.y * 1.1 - t * 0.7 ) ) + sin( p.y * 2.1 - t * 1.2 + 1.5 * sin( p.x * 0.9 + t * 0.4 ) ), k = 1.0 - smoothstep( 0.4, 1.4, f ); float c = pow( max( 0.0, 1.0 - abs( a ) * 0.9 ), 3.0 ) * k;
   diffuseColor.rgb *= 0.86 + 0.10 * a * k + 0.55 * c; fTilt = vec3( cos( p.x * 1.7 + t + 1.3 * sin( p.y * 1.1 - t * 0.7 ) ), 0.0, cos( p.y * 2.1 - t * 1.2 ) ) * 0.035 * k; fEmit = diffuseColor.rgb * 0.75;
-} else if ( kind == 77 && fRough > 0.97 ) { // beach sand: small ripples, footprints further out read as a soft grain
+} else if ( kind == 77 && fRough > 0.97 ) { // beach sand of the model. Where the ground draws the shore itself (medium and up, sandMat.ts) it is left out, or two beaches lie on each other
+  if ( uShoreOn > 0.5 ) discard;
   vec2 p = vWall.xy; float f = max( fwidth( p.x ), fwidth( p.y ) ), k = 1.0 - smoothstep( 0.02, 0.10, f ), k2 = 1.0 - smoothstep( 0.4, 1.6, f ), n = h21( floor( p * 40.0 ) ), d = sin( p.x * 2.1 + 2.0 * sin( p.y * 0.8 ) ) * sin( p.y * 2.6 + 1.7 * sin( p.x * 0.6 ) );
-  diffuseColor.rgb *= 0.97 + 0.10 * ( n - 0.5 ) * k + 0.05 * d * k2; fTilt = vec3( d, 0.0, cos( p.x * 2.1 + p.y ) ) * 0.05 * k2; float wet = smoothstep( -0.75, -1.25, vWall.z ); diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.60, 0.55, 0.50 ), wet ); fRough = mix( 0.95, 0.35, wet );
+  diffuseColor.rgb = vec3( 0.57, 0.48, 0.355 ); /* one colour: the colours of the model change from one triangle to the next */ diffuseColor.rgb *= 0.97 + 0.10 * ( n - 0.5 ) * k + 0.05 * d * k2; fTilt = vec3( d, 0.0, cos( p.x * 2.1 + p.y ) ) * 0.05 * k2; float wet = smoothstep( -0.70, -1.25, vWall.z + 0.06 * d ); diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.60, 0.55, 0.50 ), wet ); fRough = mix( 0.95, 0.35, wet );
 } else if ( kind == 77 ) { // layered rock
   vec2 p = vWall.xz; float f = fwidth( p.y ), n = h21( floor( vec2( p.x * 0.5, p.y * 1.6 ) ) ), k = 1.0 - smoothstep( 0.3, 1.2, f ); float s = sin( p.y * 5.0 + 1.6 * sin( p.x * 0.7 ) + 0.8 * sin( p.x * 2.3 ) ); diffuseColor.rgb *= 0.92 + k * ( 0.12 * s + 0.14 * ( n - 0.5 ) ); fEmit = diffuseColor.rgb * vec3( 1.0, 0.68, 0.40 ) * 0.14;
 } else if ( kind == 78 ) { // glazed tiles: eight-pointed stars in a grid
@@ -61,7 +63,7 @@ function dress(g: THREE.BufferGeometry, color: number, rough = .75, kind = 0) {
 const box = (x: number, y: number, z: number, sx: number, sy: number, sz: number, c: number, tilt = 0, kind = 0) => dress(new THREE.BoxGeometry(sx, sy, sz).rotateZ(tilt).translate(x, y, z), c, .75, kind);
 /** Skin over rows of points. */
 function loft(R: number[][][], c: number, both = false, kind = 0) { const v: number[] = []; for (let i = 0; i < R.length - 1; i++) for (let j = 0; j < R[i].length - 1; j++) { const [a, b, d, e] = [R[i][j], R[i + 1][j], R[i + 1][j + 1], R[i][j + 1]]; v.push(...a, ...b, ...d, ...a, ...d, ...e); if (both) v.push(...a, ...d, ...b, ...a, ...e, ...d); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); return dress(g, c, .7, kind); }
-const many = (g: THREE.BufferGeometry, n: number) => { const m = new THREE.InstancedMesh(g, landmarkMaterial('coast', group), n); m.castShadow = m.receiveShadow = true; m.instanceMatrix.setUsage(THREE.StaticDrawUsage); return m; };
+const many = (g: THREE.BufferGeometry, n: number, mat = landmarkMaterial('coast', group)) => { const m = new THREE.InstancedMesh(g, mat, n); m.castShadow = m.receiveShadow = true; m.instanceMatrix.setUsage(THREE.StaticDrawUsage); return m; };
 
 async function plants(root: THREE.Object3D, rows: number[][]) {
   const g = await gltfLoader().loadAsync(new URL(`${import.meta.env.BASE_URL}assets/plants/plants.glb`, document.baseURI).href), kinds = [...new Set(rows.map(r => r[0]))], geos: THREE.BufferGeometry[] = [];
@@ -70,20 +72,20 @@ async function plants(root: THREE.Object3D, rows: number[][]) {
     for (const [to, from] of [['position', 'position'], ['normal', 'normal'], ['uv', 'uv'], ['aLeaf', 'color']]) { const a = o.geometry.attributes[from], n = a.itemSize, f = new Float32Array(a.count * n); for (let i = 0; i < a.count; i++) for (let c = 0; c < n; c++) f[i * n + c] = a.getComponent(i, c); q.setAttribute(to, new THREE.BufferAttribute(f, n)); } q.setIndex(o.geometry.index); geos.push(q.applyMatrix4(o.matrixWorld));
   }
   let v = 0, n = 0; for (const q of geos) { v += q.attributes.position.count; n += q.index!.count; } const mat = plantMaterial(false), b = new THREE.BatchedMesh(rows.length, v, n, mat), T = new THREE.Vector4(), I = new THREE.Matrix4(), lod = rows.map(() => 1); for (const q of geos) b.addGeometry(q);
-  rows.forEach(([k, x, y, z, s, h], i) => { const r = (h * 7.3) % 1, c = .88 + r * .24; b.addInstance(kinds.indexOf(k) * 2 + 1); b.setMatrixAt(i, M.compose(P.set(x, z, -y), Q.setFromAxisAngle(UP, h), S.setScalar(s))); b.setColorAt(i, T.set(c, c, c * .95, r)); });
+  rows.forEach(([k, x, y, z, s, h], i) => { const r = (h * 7.3) % 1, c = .88 + r * .24; b.addInstance(kinds.indexOf(k) * 2 + 1); b.setMatrixAt(i, M.compose(P.set(x, z - (z < .1 ? SAND : 0), -y), Q.setFromAxisAngle(UP, h), S.setScalar(s))); b.setColorAt(i, T.set(c, c, c * .95, r)); });
   b.sortObjects = false; b.castShadow = b.receiveShadow = true; b.customDepthMaterial = plantDepth(); b.computeBoundingSphere();
   b.onBeforeRender = (r, s, cam) => { P.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(I.copy(b.matrixWorld).invert()); rows.forEach(([k, x, y], i) => { const l = Math.hypot(x - P.x, y + P.z) < 70 ? 0 : 1; if (l !== lod[i]) { lod[i] = l; b.setGeometryIdAt(i, kinds.indexOf(k) * 2 + l); } }); THREE.BatchedMesh.prototype.onBeforeRender.call(b, r, s, cam, b.geometry, mat, null as unknown as THREE.Group); };
   root.add(b);
 }
 
 /** Umbrellas with two loungers and a side table. x points to the sea. */
-const SHADES: Record<string, number[]> = { kite_beach: [0x2f8fc4, 0xf3c23a, 0xf4f1e8, 0x2aa39a], public_beach: [0x2f6fb4, 0xf4f1e8], j1_beach: [0xf3ead6, 0xd9a878, 0xf4f1e8, 0x9fae86, 0xc97f5c, 0xe8dcc0] };
-function seats(root: THREE.Object3D, id: string, rows: number[][]) {
-  const WOOD = 0xa67c52, CLOTH = 0xf2eee4, parts: THREE.BufferGeometry[] = [dress(new THREE.CylinderGeometry(.03, .035, 2.45, 6, 1, true).translate(0, 1.22, 0), WOOD), dress(new THREE.CylinderGeometry(.24, .28, .08, 8).translate(0, .06, 0), 0xb9b2a4), box(0, .36, 0, .42, .04, .42, WOOD)];
-  for (const z of [-.85, .85]) parts.push(box(.42, .3, z, 1.35, .05, .62, WOOD), box(-.5, .52, z, .68, .05, .62, WOOD, -.75), box(.42, .37, z, 1.33, .09, .58, CLOTH), box(-.47, .59, z, .66, .09, .58, CLOTH, -.75), box(1.0, .14, z, .06, .28, .56, WOOD), box(-.2, .14, z, .06, .28, .56, WOOD));
+const SHADES: Record<string, number[]> = { kite_beach: [0x2f8fc4, 0xf3c23a, 0xf4f1e8, 0x2aa39a], public_beach: [0x2f6fb4, 0xf4f1e8], the_beach: [0x2aa39a, 0xf4f1e8, 0x2f8fc4], j1_beach: [0xf3ead6, 0xd9a878, 0xf4f1e8, 0x9fae86, 0xc97f5c, 0xe8dcc0] };
+export function seats(root: THREE.Object3D, id: string, rows: number[][], mat = landmarkMaterial('coast', group)) {
+  const WOOD = 0xa67c52, CLOTH = 0xf2eee4, tube = ([a, b, h, y, n]: readonly number[], open: boolean, c: number) => dress(new THREE.CylinderGeometry(a, b, h, n, 1, open).translate(0, y, 0), c);
+  const parts = [tube(POLE, true, WOOD), tube(BASE, false, 0xb9b2a4), ...BED.map(p => box(...p.at, ...p.size, p.cloth ? CLOTH : WOOD, p.tilt))];
   const top = [mergeGeometries([dress(new THREE.CylinderGeometry(.05, 1.45, .55, 8, 1, true).translate(0, 2.45, 0), 0xffffff, .8, 17), dress(new THREE.CylinderGeometry(1.45, 1.45, .14, 8, 1, true).translate(0, 2.11, 0), 0xffffff, .8, 17), dress(new THREE.CylinderGeometry(.05, 1.44, .53, 8, 1, true).scale(1, 1, -1).translate(0, 2.43, 0), 0xbdb8ad, .9)])!][0];
-  const a = many(mergeGeometries(parts)!, rows.length), b = many(top, rows.length), pal = SHADES[id] ?? SHADES.public_beach;
-  rows.forEach(([x, y, h, k], i) => { M.compose(P.set(x, .02, -y), Q.setFromAxisAngle(UP, h), ONE); a.setMatrixAt(i, M); b.setMatrixAt(i, M); b.setColorAt(i, C.set(pal[k % pal.length])); }); root.add(a, b);
+  const a = many(mergeGeometries(parts)!, rows.length, mat), b = many(top, rows.length, mat), pal = SHADES[id] ?? SHADES.public_beach;
+  rows.forEach(([x, y, h, k], i) => { M.compose(P.set(x, -SAND, -y), Q.setFromAxisAngle(UP, h), ONE); a.setMatrixAt(i, M); b.setMatrixAt(i, M); b.setColorAt(i, C.set(pal[k % pal.length])); }); root.add(a, b);
 }
 
 /** Low waves that run up the sand, with lace behind them. */
@@ -98,7 +100,7 @@ float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(
 void main(){\n#include <logdepthbuf_fragment>\nfloat a=0.,far=smoothstep(.25,1.5,max(fwidth(v.x),fwidth(v.y))),lace=n(v*vec2(1.1,1.7)+t*.12)*.55+n(v*vec2(3.1,4.3)-t*.2)*.45;
 for(int k=0;k<3;k++){float f=float(k),w=n(vec2(v.x*.021+f*7.,f*3.+floor(t*.09+f/3.)*5.)),p=fract(t*.09+f/3.),y=mix(25.,8.1,p)+(w-.5)*7.*(1.-p*.6)+.5*n(vec2(v.x*.5,f)),d=v.y-y,b=smoothstep(-.25,.05,d)*(1.-smoothstep(.3,mix(.8,5.5,p),d)),e=smoothstep(.0,.25,p)*(1.-smoothstep(.90,1.,p))*smoothstep(.25,.5,w+p*.4);a=max(a,b*e*mix(smoothstep(.38,.62,lace+.35*(1.-smoothstep(0.,1.1,d))),.55,far));}
 a=max(a,.55*(1.-smoothstep(.0,1.3,abs(v.y-10.2-1.1*n(vec2(v.x*.13,t*.15)))))*mix(smoothstep(.42,.62,lace),.4,far));gl_FragColor=vec4(vec3(.93,.96,.95)*mix(1.,.16,night),a*.86*(1.-smoothstep(28.,32.,v.y)));\n#include <colorspace_fragment>\n#include <fog_fragment>\n}` });
-  const o = new THREE.Mesh(g, m); o.renderOrder = 2; root.add(o); const w = m.uniforms; return (t: number, night: number) => { w.t.value = t % 2000; w.night.value = night; };
+  const o = new THREE.Mesh(g, m); o.renderOrder = 2; root.add(o); const w = m.uniforms; return (t: number, night: number) => { o.visible = waterU.uShoreOn.value < .5; w.t.value = t % 2000; w.night.value = night; };
 }
 
 /** Kite surfers: they ride along the shore and back, the kite pulls ahead of them on four lines. */

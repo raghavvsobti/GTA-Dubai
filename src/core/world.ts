@@ -1,4 +1,6 @@
+import type { Shoal } from './shoal';
 import { hyp } from './hyp';
+import { garageFloor, garageSolids } from './garage';
 import { coarseAt, fineAt } from './dunes';
 import { Parked } from './parked';
 import { halfAt } from './tapers';
@@ -26,6 +28,7 @@ export class World {
   /** all of it as boxes and posts, for collisions */ solids = new Solids(this);
   /** metro columns and sign posts, given by the parts that lay them out */ standing = new Standing(this.solids);
   /** height of a paved place that is not in the map data, null outside of it: the practice yard */ overlay: ((x: number, y: number) => number | null) | null = null;
+  constructor() { this.solids.add(garageSolids(this)); }
   private cells = new Map<number, Edge[]>();
   private bcells = new Map<number, { t: Tile; b: Building }[]>();
 
@@ -75,6 +78,8 @@ export class World {
   buildingsNear(x: number, y: number) { return this.bcells.get(ck(Math.floor(x / CELL), Math.floor(y / CELL))) ?? []; }
 
   /** the tile of the last question: the next one is mostly about the same */ private here: Tile | null = null;
+  /** the water carries a car like a road, see the code SEABREEZE */ firm = false;
+  /** height of the ground under water, null = land. See core/water.ts. Unset: the land goes on as if there were none */ bed: ((x: number, y: number) => number | null) | null = null; /** no sand is drawn on the lowest setting, so a beach is short there */ steepBeach = false; /** sand and jetties of the models, see core/shoal.ts */ shoals: Shoal[] = [];
   terrain(x: number, y: number): number {
     let t = this.here; if (!t || !(x >= t.ox && y >= t.oy && x < t.ox + TILE && y < t.oy + TILE) || this.tiles.get(t.key) !== t) { t = this.tiles.get(`${Math.floor(x / TILE)}_${Math.floor(y / TILE)}`) ?? null; if (t) this.here = t; }
     return t ? terrainAt(t, x - t.ox, y - t.oy) : 2;
@@ -99,6 +104,7 @@ export class World {
   /** Road surface under a point. zRef picks the right deck where roads stack. */
   surface(x: number, y: number, zRef: number, on?: Edge | null): { z: number; edge: Edge | null; paved: boolean; deck: boolean; edgeDist: number } {
     const top = this.overlay?.(x, y); if (typeof top === 'number') return { z: top, edge: null, paved: true, deck: false, edgeDist: 9 };
+    const park = garageFloor(this, x, y, zRef); if (park !== null) return { z: park, edge: null, paved: true, deck: false, edgeDist: 9 };
     const tz = this.terrain(x, y);
     let bz = 0, bc = Infinity, be: Edge | null = null, deck = false, ed = 0;
     for (const e of this.edgesNear(x, y)) {
@@ -112,7 +118,7 @@ export class World {
       const c = Math.abs(z - zRef) + .45 * Math.min(1.2, Math.abs(p.lat) / e.hw) - (e === on ? .1 : 0); if (c < bc) { bc = c; bz = z; be = e; deck = Math.abs(p.o) > .6; ed = H - Math.abs(p.lat); }
     }
     if (be) return { z: bz, edge: be, paved: !(be.flags & EF.UNPAVED), deck, edgeDist: ed };
-    return { z: tz, edge: null, paved: false, deck: false, edgeDist: 0 };
+    const wet = this.bed?.(x, y) ?? null; return { z: wet ?? tz, edge: null, paved: this.firm && wet !== null, deck: false, edgeDist: 0 };
   }
 
   centreZ(e: Edge, i: number, t: number) {
@@ -163,7 +169,8 @@ export class World {
       if (q.a === n && !(q === e && dir === -1)) out.push({ edge: q, dir: 1, turn: angle(endH(q, false) - h) });
       if (q.b === n && !(q.flags & EF.ONEWAY) && !(q === e && dir === 1)) out.push({ edge: q, dir: -1, turn: angle(endH(q, true) + Math.PI - h) });
     }
-    return out;
+    // Signs that forbid a turn count for the traffic as they do for the navigation. Where the map forbids every way on, it is wrong, and all stay open.
+    const g = this.side.graph; if (!g || out.length < 2) return out; const from = e.id * 2 + (dir === 1 ? 0 : 1), free = out.filter(q => !g.banned(from, q.edge.id * 2 + (q.dir === 1 ? 0 : 1))); return free.length ? free : out;
   }
 }
 

@@ -8,6 +8,7 @@ import draco3d from 'draco3d';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { cutModel } from '../src/core/cuts.ts';
+import { loungers, SAND } from '../src/core/loungers.ts';
 
 const LAYERS = [[.35, 2], [2, 6.5]], WAY = .7, FIT = .16, OUT = 'public/world/marks.json.gz', DIR = 'public/assets/models/';
 /** Islands out at sea and boats: no car comes near. */ const SEA = /^(world_|yacht)/;
@@ -58,9 +59,12 @@ const only = process.argv.slice(2), old = only.length && existsSync(OUT) ? JSON.
 const ids = readdirSync(DIR).filter(f => /^landmarks_.*\.glb$/.test(f)).map(f => f.slice(10, -4)).filter(id => !SEA.test(id) && (!only.length || only.includes(id)));
 const world = f => { const b = readFileSync(`public/world/${f}`); return JSON.parse((f.endsWith('gz') ? gunzipSync(b) : b).toString()); }, rows = world('landmarks.json').landmarks, cuts = world('cuts.json.gz').cuts;
 const outline = (name, tris) => { const t0 = Date.now(); old[name] = LAYERS.map(([a, b]) => layer(tris, a, b)); console.log(name.padEnd(30), old[name].map(l => `${l.length} rings ${l.reduce((a, r) => a + r.length / 2, 0)} corners`).join(', '), `${Date.now() - t0} ms`); };
+/** Umbrellas and loungers that the game adds to a beach by itself: src/render/models/sights/coast.ts and palm.ts. Their heights count from the sand they stand on. */
+const json = f => JSON.parse(readFileSync(`src/render/models/sights/${f}.json`, 'utf8')), coast = json('coast'), beds = id => loungers(id === 'the_beach' ? json('jbr_seats') : coast[id]?.seats ?? [], 0);
+/** Models whose loungers were set down on the drawn sand: their heights count from there too, or a low lounger stops nobody. */ const DOWN = { palm_west_beach: SAND };
 for (const id of ids) {
-  const flat = new Float32Array(triangles(await io.read(`${DIR}landmarks_${id}.glb`)).flatMap(t => [...t])), own = rows.filter(r => (r.model ?? r.id) === id && cuts[r.id]);
-  if (!own.some(r => r.id === id)) outline(id, [flat]);
-  for (const r of own) outline(r.id, [/* for the outline also what lies flat just under the road: it is no wall */ cutModel(flat, cuts[r.id], -.5)]);
+  const more = beds(id), flat = new Float32Array(triangles(await io.read(`${DIR}landmarks_${id}.glb`)).flatMap(t => [...t]).map((v, i) => i % 3 === 1 ? v + (DOWN[id] ?? 0) : v)), own = rows.filter(r => (r.model ?? r.id) === id && cuts[r.id]);
+  if (!own.some(r => r.id === id)) outline(id, [flat, more]);
+  for (const r of own) outline(r.id, [/* for the outline also what lies flat just under the road: it is no wall */ cutModel(flat, cuts[r.id], -.5), /* no opening is cut out of these */ more]);
 }
 const models = Object.fromEntries(Object.entries(old).sort(([a], [b]) => a < b ? -1 : 1)), gz = gzipSync(JSON.stringify({ note: 'Outlines of the landmark models, made by tools/solidModels.mjs. Units: 5 cm, x forward and z right, each corner as the way from the one before, per layer.', layers: LAYERS, models }), { level: 9 }); writeFileSync(OUT, gz); console.log(`${ids.length} models, ${(gz.length / 1024).toFixed(0)} KiB`);

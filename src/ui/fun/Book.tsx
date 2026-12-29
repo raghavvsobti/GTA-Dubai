@@ -2,6 +2,7 @@ import '../css/fun.css';
 import { useMemo } from 'preact/hooks';
 import { AREAS, nextReward, REWARDS } from '../../game/fun/rewards';
 import { fw, three } from '../../game/fun/words';
+import { kw } from '../../game/khalas/causes';
 import { photosIn } from '../../game/photos';
 import { endPoint, nameIn, type Sight } from '../../game/sights';
 import { useStore, useUi } from '../ctx';
@@ -19,6 +20,7 @@ export function Book() {
     <div class="fun-pages">
       <h2>{fw('book', lang)}</h2>
       <p class="hint">{fw('how', lang)}{next && <> {fw('next', lang, { n: fmt.num(next.at), r: three(next.name, lang) })}</>}</p>
+      <button type="button" class="btn btn-plain" onClick={() => dispatchEvent(new CustomEvent('dd-khalas'))}>{kw('book', lang)}</button>
       <section class="fun-rewards" aria-label={fw('rewards', lang)}>
         <h3>{fw('paint', lang)}</h3>
         <div class="fun-choices"><button type="button" aria-pressed={!p.xpaint} onClick={() => choose({ xpaint: undefined })}>{fw('usual', lang)}</button>

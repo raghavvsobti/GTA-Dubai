@@ -71,7 +71,7 @@ export function shift(c: THREE.PerspectiveCamera, f: { x: number; y: number; w: 
 const deg = Math.PI / 180;
 /** Shows one scene in a room: the people of the beat and of the room, and three cameras that the model brings along. Without people it is a view to look around in. */
 export class RoomStage implements Show {
-  readonly traffic = null; free: Show['free'] = null; protected want: RoomShot; private who: Who | null = null; private cut = 0; private t = 0; private hands = ''; private yaw = 0; private pitch = 0; private yawT = 0; private pitchT = 0; private zoom = 1; private zoomT = 1; private light: number; protected all: CastMember[];
+  readonly traffic = null; free: Show['free'] = null; protected want: RoomShot; protected who: Who | null = null; private cut = 0; private t = 0; private hands = ''; private yaw = 0; private pitch = 0; private yawT = 0; private pitchT = 0; private zoom = 1; private zoomT = 1; private light: number; protected all: CastMember[];
   constructor(protected s: Scene3, readonly room: Room, protected cast: CastLike | null, members: CastMember[], look: Look) {
     this.light = s.renderer.toneMappingExposure; const m = room.mark; this.want = this.shot('a'); room.cue = step => this.grip(step, false);
     // A full floor is for strong devices. The others see the people next to the talk.

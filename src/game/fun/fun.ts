@@ -12,6 +12,7 @@ import { levelFor } from '../content';
 import { jobKey, Job, topPay, type Car, type Done, type Kind, type Spot } from './job';
 import { REWARDS, type Reward } from './rewards';
 import { fw, three } from './words';
+import { cheats } from '../cheats/store';
 
 export interface Moment { kind: 'district' | 'gift' | 'double'; title: string; line: string; /** number of the place whose picture stands for the district */ picture?: number }
 export interface FunItem { id: string; kind: Kind | 'stamp' | 'goal'; /** this job pays double now */ lucky?: boolean; title: string; /** metres, in steps */ dist: number; /** the most it pays, 0 for a stamp */ pay: number; done: boolean }
@@ -45,7 +46,7 @@ export class Fun implements FunApi {
 
   /** Money and experience go to the one profile of the player: cars, homes and going out are bought with them. */
   private earn(money: number, xp: number, key?: string) {
-    const p = this.h.profile(), v = p.value, all = v.xp + xp;
+    const p = this.h.profile(), v = p.value, all = v.xp + (cheats.used ? 0 : xp);
     p.patch({ money: v.money + money, xp: all, level: Math.max(v.level, levelFor(all)), discovered: !key || v.discovered.includes(key) ? v.discovered : [...v.discovered, key], updated: new Date().toISOString() });
   }
   private show(m: Moment) { this.moment = m; this.momentT = 7; this.h.chime(true); this.uiT = 0; }
@@ -157,10 +158,10 @@ export class Fun implements FunApi {
   }
 
   /** The small map and the parking panel. */
-  fill() {
-    const h = this.h.hud, j = this.job; if (!this.on) { if (h.marks) h.marks = undefined; return; } if (j?.spot.k === 'park') h.parking = j.bay;
+  private drew = false; fill() {
+    const h = this.h.hud, j = this.job; if (!this.on) { /* points of another mode stay */ if (this.drew) { h.marks = undefined; this.drew = false; } return; } if (j?.spot.k === 'park') h.parking = j.bay;
     const t = this.target(), l: NonNullable<Hud['marks']> = []; for (const s of this.spots) if (Math.abs(s.x - h.x) < 900 && Math.abs(s.y - h.y) < 900 && s.id !== j?.spot.id) l.push({ x: s.x, y: s.y, kind: s.k, active: false });
-    if (t) l.push({ x: t.x, y: t.y, kind: j && j.phase === 'go' ? j.spot.k : this.sight ? 'stamp' : j?.spot.k === 'park' ? 'park' : 'goal', active: true }); h.marks = l;
+    if (t) l.push({ x: t.x, y: t.y, kind: j && j.phase === 'go' ? j.spot.k : this.sight ? 'stamp' : j?.spot.k === 'park' ? 'park' : 'goal', active: true }); h.marks = l; this.drew = true;
   }
 
   private list(): FunItem[] {

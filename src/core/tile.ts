@@ -1,3 +1,5 @@
+import { replaced } from './garage';
+import { roundBays } from './bays';
 import type { Steps } from './steps';
 import { fineGround } from './dunes';
 import { BESIDE } from './beside';
@@ -61,8 +63,8 @@ export function decodeTile(j: any, size = 1000): Tile {
   const pts = (a?: number[][]): PointObj[] => (a ?? []).map(p => ({ x: p[0] / 10, y: p[1] / 10, h: p[2] / 100, o: p[3] / 10, k: p[4] }));
   let skip: Uint8Array | null = null;
   if (j.sk) { skip = new Uint8Array((hn - 1) * (hn - 1)); let i = 0; for (const d of j.sk) { i += d; skip[i] = 1; } }
-  const edges: Edge[] = j.e.map((e: any[]) => decodeEdge(e, ox, oy, key));
-  return knownTowers(lowGuesses(knownLooks<Tile>({
+  const gone = new Set<number>(), edges: Edge[] = j.e.map((e: any[]) => decodeEdge(e, ox, oy, key)).filter((e: Edge) => !replaced(e) || !gone.add(e.id));
+  const t = knownTowers(lowGuesses(knownLooks<Tile>({
     key, tx, ty, ox, oy, hn, hm, h, fine: size === 1000 ? fineGround(tx, ty, hn, hm, h) : null,
     edges,
     buildings: j.b.map((b: any[]) => {
@@ -80,9 +82,10 @@ export function decodeTile(j: any, size = 1000): Tile {
     signals: j.sg.map((s: any[]) => ({ id: s[0], x: ox + s[1], y: oy + s[2], r: s[3], phases: s[4], ap: s[5].map((a: number[]) => ({ edge: a[0], dir: a[1] as Dir, s: a[2], phase: a[3] })) })),
     signs: j.ds.map((s: any[]) => ({ from: s[0], to: s[1], node: s[2], labels: s[3], kinds: s[4], exit: s[5] })),
     posts: (j.sx ?? []).map((s: any[]) => ({ x: ox + s[0] / 10, y: oy + s[1] / 10, heading: s[2] / 100, kind: s[3], text: s[4], edge: s[5] })),
-    stops: j.st.map((s: any[]) => ({ edge: s[0], s: s[1], kind: s[2], dir: stopDir(s, edges) })), crossings: j.cx.map((s: any[]) => ({ edge: s[0], s: s[1], kind: s[2] })),
+    stops: j.st.filter((s: any[]) => !gone.has(s[0])).map((s: any[]) => ({ edge: s[0], s: s[1], kind: s[2], dir: stopDir(s, edges) })), crossings: j.cx.filter((s: any[]) => !gone.has(s[0])).map((s: any[]) => ({ edge: s[0], s: s[1], kind: s[2] })),
     rails: j.rl.map((r: any[]) => ({ k: r[0], line: undelta(r[1], 10) })),
   }, size)), size);
+  return size === 1000 ? roundBays(t) : t;
 }
 
 export async function gunzip(buf: ArrayBuffer | Uint8Array): Promise<ArrayBuffer> {
