@@ -19,7 +19,8 @@ looks for places on the map and writes `data/boards_places.json`. Before each of
 - the column stands beside every road, not in a house, tree, water, landmark or under a metro track;
 - nothing hangs lower than 6.5 m over a lane;
 - no toll gate, notice, direction board, speed limit or signal is hidden from its drivers, and the Burj Khalifa stays in view on Sheikh Zayed Road;
-- the board itself can be read on the way to it;
+- the board itself can be read on the way to it, no house, trunk or palm on the map covers it, and no lamp post stands in front of a panel;
+- a panel leaves room to walk past it and keeps 12 m and more from a crossing;
 - the same picture does not come twice in a row. Three lines are cut in two and stand on two boards 140 to 260 m apart.
 
 `tests/boardsAds.test.ts` checks all of them on the finished map. Run it after a change of the map, and the tool for the zone that fails.
@@ -27,3 +28,5 @@ looks for places on the map and writes `data/boards_places.json`. Before each of
 ## In the game
 
 Five kinds: a large board of 14 by 5 m on one column, a frame over the road, a lit panel of 1.2 by 1.8 m on the pavement, a banner of 8 by 12 m on a house, and a large screen that changes every 8 s with a change of 0.6 s. With reduced motion it changes at once. At night the pictures shine by themselves, no lamp is added to the scene. Columns are solid. On foot, the card beside a board tells its line and what the app does. There is no link out of the game and nothing is counted.
+
+Trees that the game plants from satellite pictures are not known to the tool. One of them can still cover part of a board.
