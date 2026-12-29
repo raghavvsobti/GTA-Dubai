@@ -45,7 +45,7 @@ void main(){
  c=max(pow(p/.18,vec3(uLook.x))*.18,c*.8); /* the deepest shade loses a fifth at most, leaves keep their inside */
  c=TONE(c);
  /* Grade: deeper shadows, richer colour, warm lights against cool shade. */
- {c=max(c-uLook.y,0.)/(1.-uLook.y);float l=dot(c,vec3(.2126,.7152,.0722));c=max(mix(vec3(l),c,uLook.z),0.);c=mix(c,c*c*(3.-2.*c),uLook.w*(1.-uNight*.6));c*=mix(vec3(.998,1.,1.004),vec3(1.018,1.003,.975),smoothstep(.05,.6,l));}
+ {c=max(c-uLook.y,0.)/(1.-uLook.y);float l=dot(c,vec3(.2126,.7152,.0722));c=max(mix(vec3(l),c,uLook.z),0.);c=mix(c,c*c*(3.-2.*c),uLook.w*(1.+uNight*.3));c*=mix(vec3(.998,1.,1.004),vec3(1.018,1.003,.975),smoothstep(.05,.6,l));}
  /* A dark colour with a strong hue keeps it. The film curve has a deep toe and the grade cuts weak channels to nothing, so dark blue car paint in the sun came out black.
     By day no channel of such a colour falls below a line of its own, at a bit under half of the straight line through middle grey: more makes blue and red paint chalky. Green bears up to twice as much. Grey shade, white walls and bright colours are not touched. */
  {float v=max(p.r,max(p.g,p.b)),s=(v-min(p.r,min(p.g,p.b)))/max(v,1e-5);c=max(c,p*(uRich*(1.+clamp((p.g-max(p.r,p.b))/max(v,1e-5),0.,1.))*smoothstep(.3,.8,s)*(1.-smoothstep(.1,.5,v*uRich/.27))));}
@@ -115,7 +115,7 @@ export class Post {
   /** How dark corners and contact get: the occlusion is raised to this power. cut: what is brighter than this glows at night, in scene light. glow: how much of it comes back. */
   shade = 1; cut = .32; glow = .16;
   /** The look of the finished picture. punch: contrast around middle grey in scene light, by day. black: what is taken off the darkest values, by day. colour: saturation. curve: share of an S curve on the display values, by day (the night keeps .19). reach: metres over which corners darken. */
-  look = { punch: 1.10, black: .005, colour: 1.13, curve: .26, reach: 2.4, rich: .27 };
+  look = { punch: 1.07, black: .003, colour: 1.17, curve: .22, reach: 2.4, rich: .27 };
   /** The sun with its shadows, for beams in the air. null: none. */
   sun: { lights: THREE.DirectionalLight[]; shaded: boolean } | null = null; /** How strong the beams are. */ beams = .6; private mir: THREE.WebGLRenderTarget | null = null; private lit: THREE.WebGLRenderTarget | null = null; private wet: THREE.ShaderMaterial | null = null; private air: THREE.ShaderMaterial | null = null; private clock = 0; private fresh = false;
   private get beamed() { return this.spec.ao > 1 && !!this.sun; }

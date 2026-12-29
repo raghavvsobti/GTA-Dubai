@@ -96,7 +96,7 @@ for(int i=0;i<4;i++)if(uDown[i].w>0.&&distance(iA.xz,uDown[i].xy)<.2){vec3 r=tra
 const TURN = 'objectNormal=vec3(normal.x*cos(iA.w)+normal.z*sin(iA.w),normal.y,normal.z*cos(iA.w)-normal.x*sin(iA.w));';
 const FOG = /* glsl */`
 #ifdef USE_FOG
-{float f=1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth);vec3 vd=normalize(vW-cameraPosition);float s=max(dot(vd,uSunDir),0.);outgoingLight=mix(min(outgoingLight,vec3(14.)),uFogC+uFogSun*(s*s*s*.35+pow(s,24.)*.65),f);}
+{float q=fogDensity*vFogDepth;vec3 f=1.-exp(-q*q-q*exp(-q)*(1.-uNight)*vec3(.20,.36,.58));vec3 vd=normalize(vW-cameraPosition);float s=max(dot(vd,uSunDir),0.);outgoingLight=mix(min(outgoingLight,vec3(14.)),uFogC+uFogSun*(s*s*s*.35+pow(s,24.)*.65),f);}
 #endif
 `;
 /** Beads in the sheeting send the light of the own headlights straight back, far more than paint does. */
