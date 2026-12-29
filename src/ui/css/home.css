@@ -29,3 +29,4 @@
 /* wide and low cards: the words stand at the start, so the picture stays clear at the other end */
 @media (orientation: landscape) { .home-way:not([data-id='gang']) > span:last-child { align-self: stretch; align-content: end; background: linear-gradient(var(--side), rgb(var(--shade) / .88), rgb(var(--shade) / .74) 34%, transparent 62%); } }
 .dd .home-go .btn-plain { background: rgb(var(--shade) / .78); }
+.dd[dir='rtl'] .home-way:not([data-id='gang']) .pic img { object-position: 28% 62%; }
