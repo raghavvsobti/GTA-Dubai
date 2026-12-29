@@ -1,5 +1,6 @@
 /** The player gets out of the car, walks and runs, and gets in again. Knows no rules and no mode: the host says when it is allowed, so Explore and the story can both use it. */
 import { Vector3 } from 'three';
+import { again } from '../../core/again';
 import { Approach } from '../../core/approach';
 import type { Block } from '../../core/arm';
 import { BESIDE, exitAt, REACH, reach } from '../../core/door';
@@ -18,6 +19,7 @@ import type { Action, Hud, Lang, Settings } from '../api';
 import { SIM, type Drive } from '../drive';
 import type { Input } from '../input';
 import { gap, nameIn, type Sight } from '../sights';
+import { adOf, lookedAt, PLACES } from '../../core/boardsAds';
 import { photosIn } from '../photos';
 import type { Look } from '../story/types';
 import type { Target } from '../gang/cars';
@@ -48,8 +50,9 @@ export interface Rough {
   /** somebody who lies there is no wall */ lies(q: Ped): boolean; /** a step into the blow, slow behind the guard, none without strength */ feet(w: Wish, p: Person): void; /** a car has hit you */ knocked(hit?: Hit): void; /** after the figure has its pose and the camera its place */ picture(f: FootFigure | null, dt: number): void;
 }
 
+/** 0 by day, 1 when only lamps are left; half an hour of dusk and dawn between. */ export const darkness = (h: number) => { const q = ((h % 24) + 24) % 24, u = q > 12 ? (q - 17.8) / .9 : (6.3 - q) / .9, k = Math.max(0, Math.min(1, u)); return k * k * (3 - 2 * k); };
 export class OnFoot implements FootApi {
-  private down = new Down(); person: Person | null = null; cam: FootCamera | null = null; figure: FootFigure | null = null; private d: Drive | null = null; private fresh = true; private run0 = 0; private touch = { x: 0, y: 0, run: false }; private acc = 0; private pend: FootTrip | null = null; private hudT = 0; private sightT = 0; private saveT = 0; private stillT = 0;
+  private down = new Down(); person: Person | null = null; cam: FootCamera | null = null; figure: FootFigure | null = null; private crew: Cast | null = null; private d: Drive | null = null; private fresh = true; private run0 = 0; private touch = { x: 0, y: 0, run: false }; private acc = 0; private pend: FootTrip | null = null; private hudT = 0; private sightT = 0; private saveT = 0; private stillT = 0;
   private greetT = 12; private lastHello = -1; private talk: { q: Ped; t: number } | null = null; private warned = false; private warm = false; private helped = false; private wish = { x: 0, y: 0, run: false }; /** the lower button of a controller is held */ private padRun = false; private loading: Promise<void> | null = null; private ind: Drive['ind'] = 'off';
   /** on the way to the door */ private to: Approach | null = null; /** the car of the street it belongs to, and seconds until its seat is free, -1 = the door is shut */ private prey: Target | null = null; private seatT = -1; private find: (() => FootTrip) | null = null;
   constructor(private h: FootHost) { h.hud.foot = this.hud; }
@@ -161,7 +164,7 @@ export class OnFoot implements FootApi {
   private fill(dt: number, d: Drive, p: Person, own: Body) {
     const h = this.h.hud, f = this.hud, L = this.h.lang(); h.speed = 0; h.x = p.x; h.y = p.y; h.heading = this.cam!.yaw; h.indicator = d.ind; f.run = this.wish.run && p.v > 2; f.held = p.held > 0 && (this.wish.x !== 0 || this.wish.y !== 0); if ((this.hudT -= dt) > 0) return; this.hudT = .12; const l = reach(p, own), R = this.h.rough?.(), other = !!R && !this.to && !!R.pick(p); f.dist = l; f.near = other || !d.afloat.on && l < REACH && Math.abs(own.z - p.z) < 2; f.carX = own.x; f.carY = own.y; f.carH = own.h;
     h.traffic = d.traffic.agents.map(a => ({ x: a.x, y: a.y, h: a.h })); h.district = this.h.district(p.x, p.y); h.clock = this.h.hour(); const w = this.h.scene().world; let near = 60, e = p.foot.edge, dir: 1 | -1 = 1; if (!e) for (const q of w.edgesNear(p.x, p.y)) { const k = w.project(q, p.x, p.y), g = Math.abs(k.lat) - halfAt(q, k.s, k.lat) + k.over + (q.name < 0 ? 12 : 0); if (g < near && Math.abs(w.at(q, 1, k.s, 0).z - p.z) < 4) { near = g; e = q; dir = q.flags & EF.ONEWAY || k.lat > 0 ? 1 : -1; } } if (e) { h.road = this.h.roadText(e.id, dir); h.roadNamed = e.name >= 0; h.roadRef = ''; }
-    if ((this.sightT -= .12) > 0) return; this.sightT = .5; let s: Sight | null = null, bd = 55; for (const q of this.h.sights()) { const g = gap(q, p.x, p.y), a = Math.atan2(q.y - p.y, q.x - p.x) - this.cam!.yaw, inside = Math.hypot(q.x - p.x, q.y - p.y) < q.r; if (g < bd && (inside || Math.cos(a) > .4 && this.open(p, q))) { bd = g; s = q; } } const i = { en: 0, ar: 1, hi: 2 }[L]; f.sight = s && { n: s.n, name: nameIn(s, L), text: s.look[i] || s.look[0] || '', photo: !photosIn(this.h.seen()).has(s.n) };
+    if ((this.sightT -= .12) > 0) return; this.sightT = .5; let s: Sight | null = null, bd = 55; for (const q of this.h.sights()) { const g = gap(q, p.x, p.y), a = Math.atan2(q.y - p.y, q.x - p.x) - this.cam!.yaw, inside = Math.hypot(q.x - p.x, q.y - p.y) < q.r; if (g < bd && (inside || Math.cos(a) > .4 && this.open(p, q))) { bd = g; s = q; } } const i = { en: 0, ar: 1, hi: 2 }[L]; f.sight = s && { n: s.n, name: nameIn(s, L), text: s.look[i] || s.look[0] || '', photo: !photosIn(this.h.seen()).has(s.n) }; /* a billboard is nearer than a place: its card tells what it is about */ const ad = lookedAt(PLACES, p.x, p.y, this.cam!.yaw); if (ad && (ad.k === 'city' || !s)) { const { app, line } = adOf(ad.k === 'city' && Math.cos(ad.h - this.cam!.yaw) < 0 ? ad.l[1] ?? ad.l[0] : ad.l[0]); f.sight = { n: -1 - PLACES.indexOf(ad), name: app.name, text: `${(L === 'ar' ? line.ar : line.en).join(' ')}\n${app.about[L]}`, photo: false }; }
   }
   /** No house stands between the eyes and a place, up to 45 m. */
   private open(p: Person, s: Sight) { const w = this.h.scene().world, l = Math.hypot(s.x - p.x, s.y - p.y), end = Math.min(45, l - s.r - 5); for (let d = 1.5; d < end; d += 1.5) if (w.solids.inside(p.x + (s.x - p.x) / l * d, p.y + (s.y - p.y) / l * d, p.z + 1.7)) return false; return true; }
@@ -169,12 +172,12 @@ export class OnFoot implements FootApi {
   show(dt: number, playing: boolean): boolean {
     this.check(); const d = this.d, p = this.person, c = this.cam; if (!d || !p || !c) return false; this.h.out(true); const S = this.h.scene(), at = this.pend ?? p; if (this.pend) { p.x = at.x; p.y = at.y; p.z = at.z; } const F = this.figure, t = playing ? dt : 0;
     const L = this.h.input().look, dz = (v: number) => Math.abs(v) < .14 ? 0 : Math.sign(v) * (Math.abs(v) - .14) / .86, own = this.own(d), blocks: Block[] = [{ ...own, high: 1.6 }]; for (const q of S.world.parked.cars(p.x, p.y, 9)) blocks.push({ x: q.x, y: q.y, z: q.z, h: q.h, len: q.len, wid: q.wid, high: MODELS[q.model]?.h ?? 2 }); for (const a of d.traffic.agents) if (Math.abs(a.x - p.x) + Math.abs(a.y - p.y) < 9 + a.len) blocks.push({ x: a.x, y: a.y, z: a.z, h: a.h, len: a.len, wid: a.wid, high: MODELS[a.model]?.h ?? 2 });
-    if (F) { const k = this.talk?.q; F.f.looks = !!k; if (k) S.p(k.x, k.y, k.z + 1.55, F.f.look); F.update(p, t, this.fresh); if (this.down.lies) F.f.root.rotateX(-1.5 * this.down.lies); } const seen = c.update(p.swimming ? { x: p.x, y: p.y, z: p.level - .72, h: p.h, v: p.v } : p.lift ? { x: p.x, y: p.y, z: p.z + p.lift * .5, h: p.h, v: p.v } : p, blocks, dt, playing ? { x: dz(L.x), y: dz(L.y) } : { x: 0, y: 0 }, !playing, this.h.input().held.has('lookBack') ? Math.PI : 0); if (F) F.f.root.visible = seen; this.fresh = false; this.h.rough?.()?.picture(F, t); this.h.focus(p.x, p.y); S.update(p.x, p.y, Math.cos(p.h) * p.v * 3, Math.sin(p.h) * p.v * 3, dt); return true;
+    if (F) { const k = this.talk?.q; F.f.looks = !!k; if (k) S.p(k.x, k.y, k.z + 1.55, F.f.look); F.update(p, t, this.fresh); if (this.down.lies) F.f.root.rotateX(-1.5 * this.down.lies); } const seen = c.update(p.swimming ? { x: p.x, y: p.y, z: p.level - .72, h: p.h, v: p.v } : p.lift ? { x: p.x, y: p.y, z: p.z + p.lift * .5, h: p.h, v: p.v } : p, blocks, dt, playing ? { x: dz(L.x), y: dz(L.y) } : { x: 0, y: 0 }, !playing, this.h.input().held.has('lookBack') ? Math.PI : 0); if (F) { F.f.root.visible = seen; this.crew?.street?.(S.camera.position, F.f.root.position, darkness(this.h.hour())); } this.fresh = false; this.h.rough?.()?.picture(F, t); this.h.focus(p.x, p.y); S.update(p.x, p.y, Math.cos(p.h) * p.v * 3, Math.sin(p.h) * p.v * 3, dt); return true;
   }
   /** Loads the figure and its clips, once. */
   private load() {
     if (this.figure || this.loading) return; const run = this.run0; this.loading = (async () => {
-      const [cast, m] = await Promise.all([this.h.cast(), import('../../render/foot/figure')]), clips = await m.footClips(this.h.clips); if (run !== this.run0 || !this.d) return; cast.addClips(clips.clips); const S = this.h.scene(), p = this.person!, f = cast.person(fromLook(this.h.look()), 5, 'hero'); f.setPose('stand'); f.root.visible = false; await f.ready; if (run !== this.run0 || !this.d) { f.dispose(); return; }
+      const [cast, m] = await Promise.all([this.h.cast(), again(() => import('../../render/foot/figure'))]), clips = await m.footClips(this.h.clips); if (run !== this.run0 || !this.d) return; cast.addClips(clips.clips); this.crew = cast; const S = this.h.scene(), p = this.person!, f = cast.person(fromLook(this.h.look()), 5, 'hero'); f.setPose('stand'); f.root.visible = false; await f.ready; if (run !== this.run0 || !this.d) { f.dispose(); return; }
       this.figure = new m.FootFigure(f, clips, (x, y, z, o) => { S.p(x, y, z, o); }, (x, y, z) => p.ground.at(x, y, z, undefined, FOOT.step + .1).z); this.figure.onStep = (left, v) => this.h.step(p.deep > .08 ? 'water' : p.foot.on, v, left); this.fresh = true;
     })().catch(e => { if (!this.warned) { this.warned = true; console.warn('figure on foot', e); } }).finally(() => { this.loading = null; });
   }

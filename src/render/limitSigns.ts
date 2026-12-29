@@ -1,3 +1,4 @@
+import { usual } from './usual';
 import * as THREE from 'three';
 import { apart, LIMITS, limitSteps, MIN_SIZE, MINS, Mount, type LimitSign } from '../core/limitSigns';
 import { limitPosts } from '../core/standing';
@@ -15,7 +16,7 @@ interface Kept { t: Tile; /** neighbours that were there when it was laid out */
 
 /** Speed limit boards beside every road. One draw call. The layout comes from src/core/limitSigns.ts, one tile at a time in the pauses between frames. */
 export class LimitSigns {
-  readonly mesh: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.Material>; private kept = new Map<string, Kept>(); private job: { t: Tile; sig: number; g: Generator<void, LimitSign[], void> } | null = null; private a: THREE.InstancedBufferAttribute[]; private px = 1e9; private py = 0; private ox = 0; private oy = 0; private dirty = true; private look = true; private last = 0; private reach: number;
+  readonly mesh: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.Material>; private kept = new Map<string, Kept>(); private job: { t: Tile; sig: number; g: Generator<void, LimitSign[], void> } | null = null; private a: THREE.InstancedBufferAttribute[]; private px = 1e9; private py = 0; private ox = 0; private oy = 0; private dirty = true; private look = true; private reach: number;
   /** for the performance report: milliseconds of the last refill and of the slowest frame of layout */ readonly stats = { boards: 0, fill: 0, slice: 0 };
   constructor(private s: Scene3) {
     this.reach = REACH[s.tier.name]; const g = shape(), attr = (k: string, n: number) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(CAP * n), n).setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a; }; this.a = [attr('iA', 4), attr('iB', 4), attr('iC', 2)]; g.instanceCount = 0;
@@ -33,7 +34,7 @@ export class LimitSigns {
   /** Lays out the nearest tile that is new or got a new neighbour. The old boards stay until the new ones are ready. */
   private work(x: number, y: number) {
     // At 60 frames per second a slice is 0.7 ms. A slow device has fewer frames, so it may use a larger part of each.
-    const t0 = performance.now(), limit = Math.min(40, Math.max(BUDGET, (t0 - this.last) / 20)); this.last = t0; if (!this.job) {
+    const t0 = performance.now(), limit = Math.min(40, Math.max(BUDGET, usual.ms / 20)); if (!this.job) {
       if (!this.look) return; let best: Tile | null = null, bd = this.reach * 2 + 200, sig = 0; for (const t of this.s.world.tiles.values()) { const d = Math.hypot(Math.max(t.ox - x, 0, x - t.ox - 1000), Math.max(t.oy - y, 0, y - t.oy - 1000)); if (d >= bd) continue; const n = this.near(t); if (this.kept.get(t.key)?.t === t && !(n & ~this.kept.get(t.key)!.sig)) continue; bd = d; best = t; sig = n; }
       if (!best) { this.look = false; return; } this.job = { t: best, sig, g: limitSteps(this.s.world, best) };
     }

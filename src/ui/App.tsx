@@ -1,7 +1,9 @@
+import { step } from './trail';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { GameApi, Screen } from '../game/api';
 import { Ctx, makeText, useInput, useStore, type UiCtx } from './ctx';
 import { useMouseLook } from './hud/mouse';
+import { Shouts } from './hud/Shouts';
 import { OnRoad } from './foot/FootHud';
 import { KhalasBook, KhalasScreen } from './khalas/Khalas';
 import { dict } from './i18n';
@@ -16,6 +18,8 @@ import { Theory } from './screens/Theory';
 import { ErrorScreen, Loading, Onboarding } from './screens/Start';
 import { Daily } from './screens/Daily';
 import { Track } from './screens/Track';
+import { RaceSetupScreen } from './race/Setup';
+import { RaceHud } from './race/RaceHud';
 import { FirstCards } from './play/FirstCards';
 import { Menu } from './screens/Menu';
 import { MapScreen } from './screens/MapScreen';
@@ -36,7 +40,7 @@ import { Cheats } from './cheats/Cheats';
 import { CheatLine } from './cheats/CheatLine';
 
 /** Screens Back may return to. Anything else sends the player to the menu. */
-const RETURNABLE = new Set<Screen>(['menu', 'daily', 'track', 'gang', 'map', 'missions', 'school', 'places', 'garage', 'showroom', 'property', 'out', 'progress', 'settings', 'paused', 'driving']);
+const RETURNABLE = new Set<Screen>(['menu', 'daily', 'track', 'race', 'gang', 'map', 'missions', 'school', 'places', 'garage', 'showroom', 'property', 'out', 'progress', 'settings', 'paused', 'driving']);
 
 /** Screens where the whole view turns the camera, except where a control is. */
 const LOOK = new Set<Screen>(['driving', 'paused', 'replay']);
@@ -47,9 +51,7 @@ export function App({ api, root }: { api: GameApi; root: HTMLElement }) {
   const ending = useStore(api.khalas.view).phase; useStore(api.profile); if (screen !== 'loading') begun.current = true; const cards = begun.current && (screen === 'loading' || screen === 'driving') && api.cardsDue();
   const { lang } = settings;
 
-  const t = trail.current;
-  if (screen === 'menu') t.length = 0;
-  if (t[t.length - 1] !== screen) { if (t[t.length - 2] === screen) t.pop(); else t.push(screen); }
+  step(trail.current, screen);
 
   useEffect(() => {
     const d = dict(lang), h = document.documentElement; h.lang = lang; root.dir = d.dir; root.lang = lang;
@@ -74,13 +76,13 @@ export function App({ api, root }: { api: GameApi; root: HTMLElement }) {
 
   const view = () => {
     switch (screen) {
-      case 'loading': return <Loading cards={cards} />; case 'onboarding': return asked || account.mode === 'account' && account.save !== 'expired' ? <Onboarding /> : <Account onDone={played => { setAsked(true); if (played) api.go('menu'); }} onGuest={() => setAsked(true)} />; case 'menu': return <Menu />; case 'daily': return <Daily />; case 'track': return <Track />; case 'gang': return <Gang />; case 'map': return <MapScreen />; case 'missions': return <Missions />; case 'school': return <School />;
+      case 'loading': return <Loading cards={cards} />; case 'onboarding': return asked || account.mode === 'account' && account.save !== 'expired' ? <Onboarding /> : <Account onDone={played => { setAsked(true); if (played) api.go('menu'); }} onGuest={() => setAsked(true)} />; case 'menu': return <Menu />; case 'daily': return <Daily />; case 'track': return <Track />; case 'race': return <RaceSetupScreen />; case 'gang': return <Gang />; case 'map': return <MapScreen />; case 'missions': return <Missions />; case 'school': return <School />;
       case 'places': return <Sights sights={api.sights} />; case 'garage': return <Garage />; case 'showroom': return <Showroom />; case 'property': return <Homes />; case 'out': return <Out />; case 'explore': return tab === 'khalas' ? <KhalasBook /> : tab === 'book' ? <Book /> : tab === 'capers' ? <Capers /> : tab === 'cheats' ? <Cheats /> : <Explore />; case 'progress': return <Progress />; case 'settings': return <Settings />;
       case 'scene': return v.beat?.t === 'task' ? <TaskScene view={v} name={name} onAct={x => s.act(x)} onNext={() => s.next()} onSkipScene={() => s.skipTalk()} /> : <StoryScene view={v} name={name} onNext={() => s.next()} onSkipScene={() => s.skipTalk()} />; case 'card': return v.beat?.t === 'card' ? <StoryCard beat={v.beat} onNext={() => s.next()} /> : null;
       case 'phone': return <Phone view={v} script={s.script} name={name} onPlay={() => void s.play()} onNext={() => s.next()} onChoose={o => s.choose(o)} onRead={b => s.read(b)} onAnswer={() => s.answer()} onHangUp={() => s.hangUp()} onSkip={() => s.skipTalk()} onClose={() => api.go('menu')} />;
       case 'create': return <CreateHero look={v.state?.look ?? FIRST_LOOK} name={name} onChange={l => s.setLook(l)} onDone={() => { if (Object.keys(v.state?.done ?? {}).length > 1) api.go('menu'); else void s.play(); }} onFree={f => api.frameHero(f)} />;
       case 'theory': return v.beat?.t === 'theory' ? <Theory key={v.beat.id} kind={v.beat.kind} onDone={(score, passed) => { s.theory(score, passed); }} onBack={() => api.go('menu')} /> : null;
-      case 'driving': return ending === 'off' || ending === 'back' ? <><OnRoad />{ending === 'back' && <KhalasScreen />}</> : <KhalasScreen />; case 'paused': return <Pause />; case 'results': return <Results />; case 'replay': return <Replay />; case 'error': return <ErrorScreen />;
+      case 'driving': return ending === 'off' || ending === 'back' ? <><Shouts /><OnRoad /><RaceHud />{ending === 'back' && <KhalasScreen />}</> : <KhalasScreen />; case 'paused': return <Pause />; case 'results': return <Results />; case 'replay': return <Replay />; case 'error': return <ErrorScreen />;
     }
   };
   useMouseLook(screen === 'driving' && !cards && hold !== 'touch', api, ui.lang, ui.toast);

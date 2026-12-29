@@ -1,3 +1,4 @@
+import { usual } from './usual';
 import * as THREE from 'three';
 import { LAWN } from '../core/parked';
 import type { Scene3 } from './scene';
@@ -14,7 +15,7 @@ const hash = (i: number, j: number) => { let h = Math.imul(i, 374761393) + Math.
 /** Grass as geometry on the lawns and medians near the camera. One draw call. */
 export class Lawn {
   readonly mesh: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.Material> | null = null; private px = 1e9; private py = 0; private dirty = true; private reach = 0; private cap = 0;
-  private root!: THREE.InstancedBufferAttribute; private tuft!: THREE.InstancedBufferAttribute; private nextRoot!: Float32Array; private nextTuft!: Float32Array; private job: Generator<void, number, void> | null = null; private ox = 0; private oy = 0; private jump = true; private last = 0;
+  private root!: THREE.InstancedBufferAttribute; private tuft!: THREE.InstancedBufferAttribute; private nextRoot!: Float32Array; private nextTuft!: Float32Array; private job: Generator<void, number, void> | null = null; private ox = 0; private oy = 0; private jump = true;
   private news: ReturnType<Scene3['world']['parked']['watch']> = () => false;
   constructor(private s: Scene3) {
     const q = REACH[s.tier.name]; if (!q) return; [this.reach, this.cap] = q; const m = this.mesh = new THREE.Mesh(tuft(), s.mats.grass); this.nextRoot = new Float32Array(this.cap * 4); this.nextTuft = new Float32Array(this.cap * 2);
@@ -29,9 +30,9 @@ export class Lawn {
     // The render origin moved: the roots move with it.
     if (this.ox !== s.ox || this.oy !== s.oy) { const dx = this.ox - s.ox, dz = s.oy - this.oy; for (const l of [this.root.array as Float32Array, this.nextRoot]) for (let i = 0; i < l.length; i += 4) { l[i] += dx; l[i + 2] += dz; } this.root.needsUpdate = true; this.ox = s.ox; this.oy = s.oy; }
     const gone = Math.hypot(x - this.px, y - this.py); if (gone > this.reach) { this.jump = true; this.job = null; }
-    if (!this.job) { if (!this.news(x, y, this.reach + LEAD) && !this.dirty && gone < STEP) { this.last = performance.now(); return; } this.dirty = false; this.px = x; this.py = y; this.job = this.fill(x, y); }
+    if (!this.job) { if (!this.news(x, y, this.reach + LEAD) && !this.dirty && gone < STEP) return; this.dirty = false; this.px = x; this.py = y; this.job = this.fill(x, y); }
     // A twelfth of the last frame, so a slow device needs fewer frames. After a jump there is nothing to show, so it fills at once.
-    const t = performance.now(), limit = this.jump ? 50 : Math.min(8, Math.max(BUDGET, (t - this.last) / 12)); this.last = t; let r; do r = this.job.next(); while (!r.done && performance.now() - t < limit); if (!r.done) return; this.jump = false;
+    const t = performance.now(), limit = this.jump ? 50 : Math.min(8, Math.max(BUDGET, usual.ms / 12)); let r; do r = this.job.next(); while (!r.done && performance.now() - t < limit); if (!r.done) return; this.jump = false;
     this.job = null; const n = r.value, g = this.mesh.geometry; (this.root.array as Float32Array).set(this.nextRoot.subarray(0, n * 4)); (this.tuft.array as Float32Array).set(this.nextTuft.subarray(0, n * 2)); g.instanceCount = n; this.mesh.visible = n > 0; this.root.needsUpdate = this.tuft.needsUpdate = true;
   }
 

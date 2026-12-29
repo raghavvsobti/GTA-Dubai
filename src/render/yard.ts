@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { again } from '../core/again';
 import { bayState, type Bay } from '../game/drive';
 import { HILL, hillAt, LANE, TASK_TEXT, toWorld, YARD, YARD_TEXT, type YardRun } from '../game/yard';
 import { env } from './materials';
@@ -129,7 +130,7 @@ export class YardView {
   }
   private cone() { const g = new Shape(1, 0), red = 0xe2461b; g.as(0x1d1f20).box(0, 0, 0, .38, .38, .035); const r = (z: number) => .135 - (z - .035) / .68 * .108, b: [number, number, number][] = [[.035, .24, red], [.24, .38, 0xf1f1ea], [.38, .5, red], [.5, .6, 0xf1f1ea], [.6, .715, red]]; for (const [a, c, k] of b) g.as(k).post(0, 0, a, c, r(a), r(c), 12); return g.geometry(); }
   /** Date palms of the city, when their model has arrived. */
-  private async palms() { try { const { loadProps, propMaterial } = await import('./models/loadProps'), lib = await loadProps(); if (this.dead) return; const low = this.s.tier.name === 'low', o = new THREE.InstancedMesh(low ? lib.palm.far : lib.palm.near, propMaterial(), PALMS.length), m = new THREE.Matrix4(); PALMS.forEach(([x, y, k], i) => { m.makeRotationY(i * 2.4).scale(new THREE.Vector3(k, k, k)).setPosition(x * this.cos - y * this.sin, KERB, -(x * this.sin + y * this.cos)); o.setMatrixAt(i, m); }); o.castShadow = o.receiveShadow = true; o.computeBoundingSphere(); this.group.add(o); this.own.push(o); } catch (e) { console.warn('palms', e); } }
+  private async palms() { try { const { loadProps, propMaterial } = await again(() => import('./city')), lib = await loadProps(); if (this.dead) return; const low = this.s.tier.name === 'low', o = new THREE.InstancedMesh(low ? lib.palm.far : lib.palm.near, propMaterial(), PALMS.length), m = new THREE.Matrix4(); PALMS.forEach(([x, y, k], i) => { m.makeRotationY(i * 2.4).scale(new THREE.Vector3(k, k, k)).setPosition(x * this.cos - y * this.sin, KERB, -(x * this.sin + y * this.cos)); o.setMatrixAt(i, m); }); o.castShadow = o.receiveShadow = true; o.computeBoundingSphere(); this.group.add(o); this.own.push(o); } catch (e) { console.warn('palms', e); } }
 
   // Frame --------------------------------------------------------------------------------------------------------------------
   /** Cones that fell, and the marks for the next step: blue box to wait in, green bay, dashed way in practice. */

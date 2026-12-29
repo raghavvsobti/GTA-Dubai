@@ -5,9 +5,9 @@ import { coarseAt, fineAt } from './dunes';
 import { Parked } from './parked';
 import { halfAt } from './tapers';
 import { Roadside } from './roadside';
-import { clearNext } from './tile';
+import { clearingNext } from './tile';
+import { whole, type Steps } from './slices';
 import { Solids } from './solids';
-import { finish, type Steps } from './steps';
 import { Standing } from './standing';
 import { EF, type Edge, type LanePos, type Tile, type Dir, type Building } from './types';
 
@@ -32,24 +32,25 @@ export class World {
   private cells = new Map<number, Edge[]>();
   private bcells = new Map<number, { t: Tile; b: Building }[]>();
 
-  add(t: Tile) { finish(this.adding(t)); }
-  /** The same in steps of about a millisecond. Until the last one the rest of the game may not count on the tile, so it has to be far enough from the car. Nothing else may add a tile in between. */
-  *adding(t: Tile): Steps {
+  add(t: Tile) { whole(this.adding(t)); }
+  /** The same in steps of about a millisecond. Until the last one the rest of the game may not count on the tile, so it has to be far enough from the car. Nothing else may add a tile in between. A tile that is removed meanwhile ends the work. roads: all its roads are there after the first step. */
+  *adding(t: Tile, roads = false): Steps {
     if (this.tiles.has(t.key)) return;
-    this.tiles.set(t.key, t); let n = 0;
+    this.tiles.set(t.key, t); let n = 0; const gone = () => this.tiles.get(t.key) !== t;
     for (const e of t.edges) {
-      if (!(++n & 31)) yield;
+      if (!roads && !(++n & 31)) { yield; if (gone()) return; }
       this.edges.set(e.id, e);
       for (const n of e.a === e.b ? [e.a] : [e.a, e.b]) (this.nodes.get(n) ?? this.nodes.set(n, []).get(n)!).push(e);
       this.eachCell(e, k => { (this.cells.get(k) ?? this.cells.set(k, []).get(k)!).push(e); });
     }
     for (const b of t.buildings) if (b.mh < 3 && b.kind !== 11) {
-      if (!(++n & 127)) yield; for (let i = Math.floor((t.ox + b.minx) / CELL); i <= Math.floor((t.ox + b.maxx) / CELL); i++)
+      if (!(++n & 127)) { yield; if (gone()) return; } for (let i = Math.floor((t.ox + b.minx) / CELL); i <= Math.floor((t.ox + b.maxx) / CELL); i++)
         for (let j = Math.floor((t.oy + b.miny) / CELL); j <= Math.floor((t.oy + b.maxy) / CELL); j++) {
           const k = ck(i, j); (this.bcells.get(k) ?? this.bcells.set(k, []).get(k)!).push({ t, b });
         }
     }
-    yield* clearNext([...this.tiles.values()], t); yield* this.parked.adding(t); this.parked.moved(t, this.side.touch(t.ox, t.oy, t));
+    yield; if (gone()) return; for (const s of [clearingNext(this.tiles.values(), t), this.parked.adding(t)]) while (!s.next().done) { yield; if (gone()) return; }
+    this.parked.moved(t, this.side.touch(t.ox, t.oy, t));
   }
 
   remove(key: string) {

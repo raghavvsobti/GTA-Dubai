@@ -1,4 +1,5 @@
 import { GRAND, replaced } from './garage';
+import { whole } from './slices';
 import { EF, type Dir } from './types';
 import { gunzip } from './tile';
 import type { Gantry, Gate } from './salik';
@@ -266,7 +267,7 @@ export class RoadGraph {
 }
 
 /** All slices in one go. */
-export function whole<T>(g: Generator<void, T, void>): T { for (;;) { const r = g.next(); if (r.done) return r.value; } }
+export { whole };
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 class Heap {

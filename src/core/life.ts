@@ -1,6 +1,6 @@
 /** Small scenes on the pavement: people who wait at a bus stop, people who come out of a shop with a bag, parents with a child. walkers.ts asks for one now and then and moves the people afterwards like all others. */
 import { areaOf } from './areas';
-import { SHOP } from './fronts';
+import { shopsIn } from './fronts';
 import { hyp } from './hyp';
 import { halfAt } from './tapers';
 import type { Edge } from './types';
@@ -31,7 +31,7 @@ export function busStop(P: Pavement, p: Eye, start: boolean, r: () => number): b
 /** Somebody comes out of a shop with a bag. */
 export function shopDoor(P: Pavement, p: Eye, start: boolean, r: () => number): boolean {
   for (let k = 0; k < 4; k++) {
-    const T = [...P.w.tiles.values()].filter(t => t.fronts?.list.length && Math.max(Math.abs(t.ox + 500 - p.x), Math.abs(t.oy + 500 - p.y)) < 650); if (!T.length) return false; const t = T[Math.floor(r() * T.length)], L = t.fronts!.list, f = L[Math.floor(r() * L.length)], x = t.ox + f.x, y = t.oy + f.y, d = hyp(x - p.x, y - p.y); if (f.type !== SHOP || f.guess || d > 165 || d < CLEAR && !start) continue;
+    const T = [...P.w.tiles.values()].filter(t => shopsIn(t).length && Math.max(Math.abs(t.ox + 500 - p.x), Math.abs(t.oy + 500 - p.y)) < 650); if (!T.length) return false; const t = T[Math.floor(r() * T.length)], L = shopsIn(t), { x, y } = L[Math.floor(r() * L.length)], d = hyp(x - p.x, y - p.y); if (d > 165 || d < CLEAR && !start) continue;
     const at = beside(P, x, y, 9); if (!at) continue; const i = Math.round(at.s), c = P.span(at.e, at.sd, i); if (!c || at.off - c.b > DEEP || !P.room(at.e, at.sd, i) || P.peds.some(q => hyp(q.x - x, q.y - y) < 3)) continue;
     const g = P.w.at(at.e, 1, i, at.sd * at.off); P.put(at.e, at.sd, i, c.b, r() < .5 ? 1 : -1, { bag: true, h: g.h + at.sd * Math.PI / 2, want: (c.a + c.b) / 2, think: .6 }); return true;
   } return false;

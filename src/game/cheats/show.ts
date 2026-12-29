@@ -1,4 +1,5 @@
 /** The pictures and sounds of the cheat codes, as the game asks for them. The heavy parts are fetched with the first code that needs them. */
+import { again } from '../../core/again';
 import type { Scene3 } from '../../render/scene';
 import type { CarRig } from '../../render/rig';
 import type { Actors } from '../../render/actors';
@@ -15,7 +16,7 @@ export interface ShowHost { scene(): Scene3; rig(): CarRig; actors(): Actors; ca
 export class CheatShow {
   private mounts: Mounts | null = null; private looks: Looks; private on: 'heli' | 'camel' | null = null; private rotor: { g: GainNode; f: BiquadFilterNode } | null = null; private dustT = 0;
   constructor(private h: ShowHost) { this.looks = new Looks({ scene: h.scene, car: () => h.rig().model, mover: () => h.rig().bare && !this.on ? h.actors().extra?.cars[0] ?? null : null, crowd: () => h.actors()?.crowd ?? null, figure: h.figure, calm: h.calm }); }
-  async load(kind: 'heli' | 'camel') { this.mounts ??= new (await import('../../render/cheats/mounts')).Mounts(this.h.scene(), this.h.cast, this.h.look); await this.mounts.load(kind); }
+  async load(kind: 'heli' | 'camel') { this.mounts ??= new (await again(() => import('../../render/cheats/mounts'))).Mounts(this.h.scene(), this.h.cast, this.h.look); await this.mounts.load(kind); }
   fire(x: number, y: number, z: number) { this.looks.burst(x, y, z); }
   /** Every picture, with the thing you sit on. */
   mounted(m: Mount | null, dt: number) {

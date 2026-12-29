@@ -1,3 +1,4 @@
+import { usual } from './usual';
 import * as THREE from 'three';
 import { ATLAS_W, type Boards, type Name } from './boardPlan';
 import { patched } from './materials';
@@ -71,7 +72,7 @@ export class BoardStore {
   /** x, y: corner of the tile */
   add(key: string, b: Boards, x: number, y: number) { const names = { value: this.none as THREE.Texture }, has = { value: 0 }, mat = boardMaterial(names, has), mesh = this.mesh(b, mat); this.held.set(key, { b, x, y, mesh, mat, names, has, tex: null, at: 0, data: null, way: null }); return mesh; }
   drop(key: string) { const h = this.held.get(key); if (!h) return; this.free(h); h.mesh.geometry.dispose(); h.mat.dispose(); this.held.delete(key); }
-  /** Where a picture takes more than 50 ms anyway, the names take a share of it, so they do not come minutes late. */ private last = 0;
+  /** Where a picture takes more than 50 ms anyway, the names take a share of it, so they do not come minutes late. */
   private pen() { return this.cv ??= Object.assign(document.createElement('canvas'), { width: 1204, height: 64 }).getContext('2d', { willReadFrequently: true })!; }
   private free(h: Held) { h.tex?.dispose(); h.way?.t.dispose(); h.way = null; if (h.tex) this.stats.bytes -= h.b.H * ATLAS_W * 4 / 3; h.tex = null; h.data = null; h.at = 0; h.has.value = 0; h.names.value = this.none; }
   /** No tile near this place waits for its names. */
@@ -80,7 +81,7 @@ export class BoardStore {
   /** Once a picture, with the place of the camera. Writes a few names of the nearest tile that still has none. */
   update(x: number, y: number) {
     let next: Held | null = null, far = NEAR; for (const h of this.held.values()) { const d = Math.hypot(Math.max(h.x - x, 0, x - h.x - 1000), Math.max(h.y - y, 0, y - h.y - 1000)); if (d > GONE) { if (h.data || h.tex) this.free(h); } else if (!h.tex && h.b.names.length && d < far) { far = d; next = h; } }
-    const t0 = performance.now(), slice = Math.max(SLICE, Math.min(60, (t0 - this.last - 50) * .3)); this.last = t0; if (!next || !this.font) return; const h = next, { b } = h, c = this.pen();
+    const t0 = performance.now(), slice = Math.max(SLICE, Math.min(60, (usual.ms - 50) * .3)); if (!next || !this.font) return; const h = next, { b } = h, c = this.pen();
     h.data ??= new Uint8Array(ATLAS_W * b.H); let n = 0; while (h.at < b.names.length && (n < 1 || performance.now() - t0 < slice)) { const q = b.names[h.at++]; write(c, q, b.px); const d = c.getImageData(0, 0, q.w, b.px).data; for (let j = 0; j < b.px; j++) for (let i = 0, o = (q.y + j) * ATLAS_W + q.x, k = j * q.w * 4; i < q.w; i++, k += 4) h.data[o + i] = d[k]; n++; } this.stats.names += n; this.stats.write = Math.max(this.stats.write, performance.now() - t0);
     if (h.at < b.names.length) return;
     const t1 = performance.now(); h.way ??= new Strips(this.picture(h.data, b.H), this.r); h.way.send(A_PICTURE / 4); this.stats.send = Math.max(this.stats.send, performance.now() - t1); if (!h.way.done) return;

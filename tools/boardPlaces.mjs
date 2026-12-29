@@ -1,0 +1,2 @@
+import { rolldown } from 'rolldown'; import { rmSync, existsSync, writeFileSync } from 'node:fs';
+/* it reads the map with the helpers of the tests, which look for files beside themselves */ const file = new URL('.boardPlaces.out.mjs', import.meta.url).pathname; if (!existsSync('data/boards_places.json')) writeFileSync('data/boards_places.json', '{"places":[]}'); const b = await rolldown({ input: 'tools/boardPlaces.ts', platform: 'node' }); await b.write({ file, format: 'esm', codeSplitting: false }); try { await import(file); } finally { rmSync(file); }

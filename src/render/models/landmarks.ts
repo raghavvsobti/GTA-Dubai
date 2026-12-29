@@ -5,8 +5,9 @@
  * `aKind` picks a facade from the table below, uv.x is metres along the wall and the height gives the floor.
  */
 import * as THREE from 'three';
+import { again } from '../../core/again';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { gltfLoader } from './load';
+import { loadGlb } from './load';
 import { wearU } from '../dress';
 import { ROOM_GLSL } from '../facade';
 import { rooms } from '../textures';
@@ -24,8 +25,7 @@ export interface LandmarkRow { id: string; x: number; y: number; rot: number; si
  *  `head` holds declarations and functions for these branches, `uniforms` their values.
  *  `extra` puts moving or special parts under the model and returns a function that runs each frame while the place is near: t in seconds, night 0 to 1, hour of the game day. */
 export interface SightGroup { glsl?: string; head?: string; uniforms?(): Record<string, THREE.IUniform>; /** runs before each draw with the group's material: pictures that come later */ draw?(r: THREE.WebGLRenderer): void; extra?(id: string, root: THREE.Object3D): void | ((t: number, night: number, hour: number) => void) }
-const GROUPS = import.meta.glob<{ default: SightGroup }>('./sights/*.ts');
-export async function sightGroup(name?: string): Promise<SightGroup> { const f = name && GROUPS[`./sights/${name}.ts`]; return f ? (await f()).default : {}; }
+export async function sightGroup(name?: string): Promise<SightGroup> { return name && (await again(() => import('../city'))).groups[`./models/sights/${name}.ts`] || {}; }
 /** 0 by day, 1 at night: lit windows, the museum script, the sail and the wheel lights. */
 export const nightUniform = { value: 0 };
 /** Seconds, for light shows. A material sets it when it draws. */
@@ -203,8 +203,7 @@ export async function loadLandmark(id: string, row?: LandmarkRow): Promise<THREE
   if (!row && !(LANDMARK_IDS as readonly string[]).includes(id)) throw new Error(`unknown landmark "${id}"`);
   const model = row?.model ?? id; let f = files.get(model);
   if (!f) {
-    const base = (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? './';
-    f = gltfLoader().loadAsync(`${base}assets/models/landmarks_${model}.glb`).then(gltf => {
+    f = loadGlb(`assets/models/landmarks_${model}.glb`).then(gltf => {
       gltf.scene.updateMatrixWorld(true); const got: Record<string, THREE.BufferGeometry> = {};
       gltf.scene.traverse(o => { const g = (o as THREE.Mesh).geometry; if (!g) return; for (const [a, b] of [['_orm', 'aORM'], ['_part', 'aKind'], ['uv', 'aWall']]) { const t = g.attributes[a]; if (t) { g.setAttribute(b, t); g.deleteAttribute(a); } } g.applyMatrix4(o.matrixWorld); got[o.name] = g; });
       return ['near', 'mid', 'far'].map(n => { const g = got[n]; if (!g) throw new Error(`landmarks_${model}.glb has no "${n}"`); return g; });

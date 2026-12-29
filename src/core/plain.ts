@@ -3,6 +3,7 @@ import { halfWidth, parseTurn } from './tile';
 import { taperTile, type Tapers } from './tapers';
 import { forgetSolid } from './solids';
 import { forgetSide } from './roadside';
+import { whole, type Steps } from './slices';
 import type { Edge, Tile } from './types';
 import type { World } from './world';
 
@@ -57,8 +58,9 @@ export function levelPlain(was: Tile, now: Tile) { was.h.set(now.h); const o = n
 export interface Rough { x0: number; y0: number; step: number; cols: number; rows: number; z: number[] }
 export const roughHeight = (f: Rough) => (x: number, y: number) => { const u = Math.max(0, Math.min(f.cols - 1.001, (x - f.x0) / f.step)), v = Math.max(0, Math.min(f.rows - 1.001, (y - f.y0) / f.step)), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * f.cols + i; return (f.z[k] * (1 - a) + f.z[k + 1] * a) * (1 - b) + (f.z[k + f.cols] * (1 - a) + f.z[k + f.cols + 1] * a) * b; };
 
-/** The real piece takes the place of the plain one. Cars that are on their way hold the roads of the plain piece, so these objects live on with the data of the real ones. */
-export function replacePlain(w: World, was: Tile, t: Tile) {
+/** The real piece takes the place of the plain one, in steps as World.adding: after the first one the roads are the real ones. Cars that are on their way hold the roads of the plain piece, so these objects live on with the data of the real ones. */
+export function replacePlain(w: World, was: Tile, t: Tile) { whole(replacingPlain(w, was, t)); }
+export function* replacingPlain(w: World, was: Tile, t: Tile): Steps {
   const old = new Map(was.edges.map(e => [e.id, e])); w.remove(was.key);
-  t.edges = t.edges.map(e => { const o = old.get(e.id); if (!o) return e; delete o.grow; Object.assign(o, e); forgetSolid(o); forgetSide(o); return o; }); w.add(t);
+  t.edges = t.edges.map(e => { const o = old.get(e.id); if (!o) return e; delete o.grow; Object.assign(o, e); forgetSolid(o); forgetSide(o); return o; }); yield* w.adding(t, true);
 }

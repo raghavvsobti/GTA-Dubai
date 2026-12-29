@@ -1,6 +1,6 @@
 import { replaced } from './garage';
 import { roundBays } from './bays';
-import type { Steps } from './steps';
+import { type Steps } from './slices';
 import { fineGround } from './dunes';
 import { BESIDE } from './beside';
 import { knownLooks } from './looks';
@@ -119,7 +119,8 @@ const roads = new WeakMap<Tile, Float64Array>();
 /** The boxes of all roads of a tile with 4 m around: x0, y0, x1, y1. */
 function spans(t: Tile) { let r = roads.get(t); if (!r) { r = new Float64Array(t.edges.length * 4); t.edges.forEach((e, n) => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let i = 0; i < e.x.length; i++) { const x = e.x[i], y = e.y[i]; if (x < a) a = x; if (x > c) c = x; if (y < b) b = y; if (y > d) d = y; } const w = e.hw + 4; r!.set([a - w, b - w, c + w, d + w], n * 4); }); roads.set(t, r); } return r; }
 /** The same between tiles: a road that belongs to one tile often runs on through the next one. */
-export function* clearNext(tiles: Iterable<Tile>, t: Tile): Steps {
+/** At most one of the two looks of a pair of tiles per step. */
+export function* clearingNext(tiles: Iterable<Tile>, t: Tile): Steps {
   const into = (l: Tile, q: Tile) => { const B = reach(q), S = spans(l); return l.edges.filter((_, n) => S[n * 4] < B[2] && S[n * 4 + 2] > B[0] && S[n * 4 + 1] < B[3] && S[n * 4 + 3] > B[1]); };
-  for (const q of tiles) if (q !== t && Math.abs(q.tx - t.tx) < 4 && Math.abs(q.ty - t.ty) < 4) { const a = into(t, q); if (a.length) { yield; clearRoads(q, a); } const b = into(q, t); if (b.length) { yield; clearRoads(t, b); } }
+  for (const q of [...tiles]) if (q !== t && Math.abs(q.tx - t.tx) < 4 && Math.abs(q.ty - t.ty) < 4) { const a = into(t, q); if (a.length) { yield; clearRoads(q, a); } const b = into(q, t); if (b.length) { yield; clearRoads(t, b); } }
 }

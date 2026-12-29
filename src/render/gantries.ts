@@ -1,3 +1,4 @@
+import { usual } from './usual';
 import * as THREE from 'three';
 import { AR, EN, HEAD_H, LARGE, PAD, ROW, SHIELD, TAB_H, planApproach, refWidth, thin, wayAr, type Arrow, type Guide, type Names, type Panel, type Ref, type Spot, type Theme } from '../core/guideSigns';
 import type { SignBoard } from '../core/types';
@@ -88,7 +89,7 @@ interface Live { g: Guide; sig: string; o: THREE.Mesh<THREE.BufferGeometry, THRE
 /** Direction boards over and beside the road. One mesh, one picture and one draw call for each gantry. The layout is in src/core/guideSigns.ts. */
 export class Gantries {
   readonly group = new THREE.Group(); private live = new Map<string, Live>(); private plans: Guide[] = []; private want: Guide[] = []; private held = new Set<string>();
-  private dirty = true; private work: SignBoard[][] | null = null; private next: Guide[] = []; private x = 1e9; private y = 0; private sx = 1e9; private sy = 0; private font = false; private last = 0; private gates = 0;
+  private dirty = true; private work: SignBoard[][] | null = null; private next: Guide[] = []; private x = 1e9; private y = 0; private sx = 1e9; private sy = 0; private font = false; private gates = 0;
   readonly stats = { plan: 0, build: 0, boards: 0 };
   /** avoid: toll gates and other things across the road */
   constructor(private s: Scene3, private names: () => Names, private avoid: () => readonly Spot[] = () => []) {
@@ -104,7 +105,7 @@ export class Gantries {
       for (const t of w.tiles.values()) if (Math.max(Math.abs(t.ox + 500 - x), Math.abs(t.oy + 500 - y)) < 3400) for (const q of t.signs) { const k = `${q.from}_${q.node}`; (m.get(k) ?? m.set(k, []).get(k)!).push(q); }
       this.work = [...m.values()]; this.next = [];
     }
-    const t0 = performance.now(), slice = Math.max(1.2, Math.min(60, (t0 - this.last) * .05)); this.last = t0; // 5 % of a frame
+    const t0 = performance.now(), slice = Math.max(1.2, Math.min(60, usual.ms * .05)); // 5 % of a frame
     if (this.work) {
       const all = !this.plans.length; while (this.work.length && (all || performance.now() - t0 < slice)) this.next.push(...planApproach(w, this.work.pop()!, this.names(), this.avoid())); this.stats.plan = Math.max(this.stats.plan * .98, performance.now() - t0);
       if (!this.work.length) {

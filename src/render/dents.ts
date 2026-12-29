@@ -97,7 +97,7 @@ export class Dents {
     if (glass) take(glass, glass.material as THREE.Material, 'glass');
     for (const list of [m.lights.head, m.lights.tail, m.lights.left, m.lights.right, m.lights.brake, m.lights.reverse]) for (const q of list) { const mesh = q as THREE.Mesh, old = mesh.material as THREE.MeshStandardMaterial, mat = old.clone() as THREE.MeshStandardMaterial; mat.onBeforeCompile = old.onBeforeCompile; mat.customProgramCacheKey = old.customProgramCacheKey.bind(old); old.dispose(); take(mesh, mat, 'lamp'); }
     this.wheels = m.wheels.flatMap(w => { const l: THREE.MeshStandardMaterial[] = []; w.traverse(o => { const q = o as THREE.Mesh; if (q.isMesh) { const old = q.material as THREE.Material, c = old.clone(); c.onBeforeCompile = old.onBeforeCompile; c.customProgramCacheKey = old.customProgramCacheKey.bind(old); q.material = c; l.push(q.material as THREE.MeshStandardMaterial); } }); return l; });
-    this.cabin = []; m.interior.traverse(o => { const q = o as THREE.Mesh, old = q.material as THREE.MeshStandardMaterial | undefined; if (q.isMesh && old && !Array.isArray(old) && old.color && !(old as THREE.Material as THREE.ShaderMaterial).isShaderMaterial) { const c = old.clone(); c.onBeforeCompile = old.onBeforeCompile; c.customProgramCacheKey = old.customProgramCacheKey.bind(old); q.material = c; this.cabin.push(c); } });
+    this.cabin = []; m.interior.traverse(o => { const q = o as THREE.Mesh, old = q.material as THREE.MeshStandardMaterial | undefined; if (q.isMesh && old && !Array.isArray(old) && old.color && !(old as THREE.Material as THREE.ShaderMaterial).isShaderMaterial) { const c = old.clone(); c.userData.clean = old.color.clone(); c.onBeforeCompile = old.onBeforeCompile; c.customProgramCacheKey = old.customProgramCacheKey.bind(old); q.material = c; this.cabin.push(c); } });
     // The bumpers as they are on this car, cut out of its shell and its trim: they are there from the start so that their shader is ready.
     this.skins = [new THREE.MeshStandardMaterial({ roughness: .4, metalness: .25, side: THREE.DoubleSide }), new THREE.MeshStandardMaterial({ roughness: .8, color: 0x0c0d0e, side: THREE.DoubleSide })];
     this.loose = [1, -1].map(end => { const g = new THREE.Group(); g.name = 'loose-bumper'; [paint, trim].forEach((mesh, k) => { if (!mesh) return; const geo = bumper(mesh.geometry, back.clone().multiply(mesh.matrixWorld), end, m.dims.length, m.dims.width); if (!geo) return; const q = new THREE.Mesh(geo, this.skins[k]); q.castShadow = q.receiveShadow = true; g.add(q); }); g.visible = false; m.body.add(g); return g; });
@@ -121,7 +121,7 @@ export class Dents {
       const fx = Math.abs(d.x) / (L / 2), fz = Math.abs(d.z) / (W / 2), ax = -Math.sign(d.x) * fx ** 4, az = -Math.sign(d.z) * fz ** 4, n = Math.hypot(ax, az) || 1;
       p.set(d.x, H * .42, d.z, r); this.dirs[i].set(ax / n, -.12, az / n, deep);
     });
-    for (const q of this.cabin) q.color.setScalar(w.burnt > .5 ? .07 : 1);
+    for (const q of this.cabin) q.color.copy(q.userData.clean as THREE.Color).multiplyScalar(w.burnt > .5 ? .07 : 1); // soot on the colour the part has, the glass of the screens is black
     const hard = [...l].reverse().find(d => d.v >= HANGS && Math.abs(d.x) > L * .35) ?? (w.stage >= 3 ? { x: front ? L / 2 : -L / 2, z: side * W * .3, v: HANGS } : null), end = hard ? Math.sign(hard.x) || 1 : 0;
     this.gone.value = end; this.loose.forEach((g, i) => g.visible = end === (i ? -1 : 1));
     if (hard) {

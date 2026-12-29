@@ -18,7 +18,7 @@ import type { LaneAdvice, Maneuver, ManeuverKind } from '../core/guidance';
 export type Lang = 'en' | 'ar' | 'hi';
 export type Screen =
   | 'loading' | 'onboarding' | 'menu' | 'map' | 'missions' | 'places' | 'garage' | 'showroom' | 'property' | 'school' | 'progress'
-  | 'daily' | 'track' | 'gang' | 'out' | 'explore' | 'create' | 'scene' | 'card' | 'phone' | 'theory' | 'settings' | 'driving' | 'paused' | 'results' | 'replay' | 'error';
+  | 'daily' | 'track' | 'race' | 'gang' | 'out' | 'explore' | 'create' | 'scene' | 'card' | 'phone' | 'theory' | 'settings' | 'driving' | 'paused' | 'results' | 'replay' | 'error';
 export type Mode = 'free' | 'navigate' | 'commute' | 'school' | 'assessment' | 'mission' | 'memory' | 'hazard' | 'parking' | 'explore';
 export type CameraMode = 'cockpit' | 'chase' | 'bonnet' | 'bumper' | 'top' | 'free';
 export type Weather = 'clear' | 'clouds' | 'overcast' | 'drizzle' | 'rain' | 'storm' | 'haze' | 'fog' | 'dust' | 'sandstorm';
@@ -110,12 +110,14 @@ export interface Profile {
   /** number plate and Explore paint chosen from the sticker book, unset = as usual */ plate?: string; xpaint?: string; /** what a caper gave you, on the roof of the car in Explore */ roof?: string;
   /** stamps and visits of the Khalas book, src/game/khalas */ khalas?: import('./khalas/ending').KhalasSave;
   /** the longest police chase that you got away from: seconds and metres. Pays nothing */ police?: { best: number; m: number };
+  /** best times, medals and the last choice of the race mode */ race?: import('./race/setup').RaceSave;
 }
 export interface Settings {
   lang: Lang; voice: boolean; /** the voice of the device reads what has no recorded clip. Off: such a text stays on the screen only */ deviceVoice: boolean; volume: number; /** volume of the radio */ music: number; radio: Station; /** show the car of your best drive */ ghost: boolean; /** the coloured line on the circuit */ trackLine: boolean; /** arrows on the road that lead to the goal */ wayLine: boolean; units: 'kmh'; quality: Quality; /** lines of the picture: as many as the frame rate allows, a fixed number, or every pixel of the screen */ resolution: Resolution; fpsCap: 0 | 30 | 60; textScale: number; colourblind: boolean; reduceMotion: boolean; highContrast: boolean;
   camera: CameraMode; transmission: 'auto' | 'manual'; /** the brake held at a standstill selects R */ holdReverse: boolean; /** parking sensors: beeps and picture, picture only, off */ sensors: 'sound' | 'picture' | 'off'; /** the right mirror shows the rear wheel while you reverse */ mirrorDip: boolean; /** the hint about reversing was shown */ reverseHint: boolean; input: InputKind | 'auto'; steerSensitivity: number; steerDeadzone: number; tiltRange: number; touchLayout: 'wheel' | 'buttons' | 'tilt'; touchSwap: boolean; touchScale: number;
   keys: Record<Action, string[]>; /** which layout the keys come from */ keysV: number; density: Density; /** auto = it changes by itself */ weather: Weather | 'auto'; /** the hour that stays when time does not move on */ time: number; /** day and night follow the world clock */ timeFlow: boolean; /** settings since the world clock */ skyV: 1; coach: 'full' | 'errors' | 'off'; minimap: 'north' | 'heading'; assists: { abs: boolean; tc: boolean; steer: boolean };
   /** phone: little on the screen, or every key */ touchScreen: 'clean' | 'all'; /** touchLayout was never chosen by hand, so a phone may take tilt */ touchAuto: boolean; vibrate: boolean; /** an iPhone was offered tilt once */ tiltAsked: boolean;
+  /** nobody screams in the street: a start is a soft gasp, and no feet run past */ calmStreets: boolean;
   /** police chases in Explore and free drives: calm = never above level 2 */ police: import('./police/types').PoliceSetting;
 }
 export type Action = 'throttle' | 'brake' | 'left' | 'right' | 'handbrake' | 'indicatorLeft' | 'indicatorRight' | 'hazard' | 'lights' | 'highBeam' | 'wipers' | 'horn' | 'camera' | 'lookBack' | 'mirrorLeft' | 'mirrorRight' | 'gearUp' | 'gearDown' | 'gearP' | 'gearR' | 'gearN' | 'gearD' | 'seatbelt' | 'pause' | 'map' | 'reset' | 'radioPrev' | 'radioNext' | 'zoomIn' | 'zoomOut' | 'door' | 'run';
@@ -146,10 +148,12 @@ export interface GameApi {
 
   /** the 99 places of the Places screen */ readonly sights: SightsApi;
   /** Explore: the same place, hour and goal in another car. */ swapCar(car: string): void;
+  /** what people call out to you now, at most two, see street.ts */ readonly shouts: readonly import('./street').Shout[];
   /** Gangster mode: its save, its screen and its buttons */ readonly gang: import('./gang/mode').GangApi;
   /** a karak or water at the counter in front of you */ drink(): void;
   /** the end of a life and the hospital after it */ readonly khalas: Pick<import('./khalas/khalas').Khalas, 'view' | 'press' | 'skip'>;
   /** short funny missions in Explore Dubai */ readonly capers: import('./capers/capers').CaperApi;
+  /** races on closed real roads and dunes */ readonly race: import('./race/race').RaceApi;
   /** cheat codes in Explore, free drives and Gangster mode */ readonly cheats: import('./cheats/cheats').CheatApi;
   /** things to do in Explore Dubai */ readonly fun: import('./fun/fun').FunApi;
   go(s: Screen): void;
@@ -193,6 +197,7 @@ export interface GameApi {
   setCamera(c: CameraMode): void;
   /** Show a real 3D car behind a see-through part of the screen (garage, showroom, menu). null hides it. cx, cy = centre of the clear area, 0..1 of the window; w, h = its size, the whole car stands inside it. */
   stage(spec: string | null, colour?: string, cx?: number, cy?: number, w?: number, h?: number): void;
+  /** Cars that may be chosen next: their files are fetched before. */ ahead(ids: string[]): void; /** The car that was taken starts: a short sound and its lamps. */ ignite(spec: string): void;
   /** Live look into the 3D model of a home, for screens without a car. null closes it. orbit() turns the view. cx, cy as in stage(). */
   room(id: RoomId | null, cx?: number, cy?: number, home?: string): void;
   /** Arc-rotate camera: drag in CSS pixels, zoom in wheel or pinch steps (positive = closer). Works on the stage, in replay, when paused and in the outside views. */

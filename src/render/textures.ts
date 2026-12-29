@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { unpacker } from './ktx';
+import { bytes as file, FILE_PACKS, look, packFile, PACKS } from '../core/packs';
 import { BYTES, MEANS, ROOMS, ROOMS_SIZE } from './textureMeans';
 import { TextureQueue, type Job } from './textureQueue';
 import { Blocks } from './send';
@@ -61,7 +62,8 @@ const kinds = (s: SetName): Kind[] => colourless(s) ? ['nra'] : ['albedo', 'nra'
 /** Plants, street furniture, awnings and roof units, see street.ts. */ const STREET = ['plants.glb', 'street.glb', 'roofs.glb', 'leaf_color.ktx2', 'leaf_data.ktx2', 'tree_color.ktx2', 'tree_data.ktx2'];
 /** Every file a tier needs, with the models beside the road. Hand the list to the offline cache. */
 export function textureUrls(t: TextureTier): string[] {
-  return [...['js', 'wasm'].map(e => new URL(`${base}basis/basis_transcoder.${e}`, document.baseURI).href), signUrl('medium'), signUrl(t), heritageUrl(heritageSize(t)), ...arrayNames(t).flatMap(k => [1024, arraySize(t)].map(n => arrayUrl(k, n))), ...ORDER.flatMap(s => kinds(s).flatMap(k => [512, sizeOf(s, TIER_SIZE[t])].map(n => url(s, k, n)))), ...STREET.map(f => new URL(`${base}../plants/${f}`, document.baseURI).href)].filter((u, i, l) => l.indexOf(u) === i);
+  const loose = [...['js', 'wasm'].map(e => new URL(`${base}basis/basis_transcoder.${e}`, document.baseURI).href), signUrl('medium'), signUrl(t), heritageUrl(heritageSize(t)), ...arrayNames(t).flatMap(k => [1024, arraySize(t)].map(n => arrayUrl(k, n))), ...ORDER.flatMap(s => kinds(s).flatMap(k => [512, sizeOf(s, TIER_SIZE[t])].map(n => url(s, k, n)))), ...STREET.map(f => new URL(`${base}../plants/${f}`, document.baseURI).href)].filter((u, i, l) => l.indexOf(u) === i);
+  if (!PACKS) return loose; const at = (f: string) => new URL(f, document.baseURI).href, own = new Set(Object.values(FILE_PACKS).flat().map(at)); return [...Object.keys(FILE_PACKS).map(k => at(packFile(k))), ...loose.filter(u => !own.has(u))];
 }
 /** Texture memory in bytes, counted from the uploaded mip levels. */
 export const textureMemory = () => [...loaded.values()].reduce((a, l) => a + l.bytes, 0);
@@ -103,15 +105,6 @@ async function stream() {
   const q: TextureQueue = queue = new TextureQueue({ lanes: rank => rank <= NEAR ? 6 : rank < 5 ? 4 : 2 }), live = () => queue === q, fresh = !loaded.size;
   const jobs: Job[] = texturePlan(t).filter(p => (fresh || p.rank > NEAR && !(p.rank === 3 && loaded.has(p.key))) && loaded.get(p.key)?.size !== p.size).map(p => ({ key: p.key, rank: p.rank, bytes: p.bytes, run: got => p.what === 'signs' ? boards(r, live, p.size, got) : p.what in SETS ? ground(r, t, live, p.what as SetName, p.kind, p.size, got) : facade(r, t, live, p.what as keyof typeof ARRAYS, p.size, got) }));
   q.add(...jobs); await q.settled(); while (live() && q.lost.size) { await new Promise(f => setTimeout(f, 30000)); q.again(); await q.settled(); }
-}
-/** The whole file, with news on the way. A line that is silent for 25 seconds counts as cut. */
-async function file(u: string, got: (n: number) => void): Promise<ArrayBuffer> {
-  const stop = new AbortController(); let timer = setTimeout(() => stop.abort(), 25000); const alive = () => { clearTimeout(timer); timer = setTimeout(() => stop.abort(), 25000); };
-  try {
-    const res = await fetch(u, { signal: stop.signal }); if (!res.ok || res.headers.get('content-type')?.includes('html')) throw new Error(`${res.status} ${u}`); if (!res.body) return await res.arrayBuffer();
-    const part: Uint8Array[] = [], rd = res.body.getReader(); let n = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; part.push(value); got(n += value.length); alive(); }
-    const all = new Uint8Array(n); n = 0; for (const p of part) { all.set(p, n); n += p.length; } return all.buffer;
-  } finally { clearTimeout(timer); }
 }
 const unpack = async (u: string, got: (n: number) => void) => { const b = await file(u, got); return new Promise<THREE.CompressedTexture>((ok, no) => loader!.parse(b, ok, no)); };
 /** Bytes of a texture that go to the graphics card in one piece. A 4096 picture has 22 MB: in one go it holds up a frame. Behind a loading screen nobody sees that. */
@@ -167,6 +160,7 @@ export function satellite(key: string, path: string, done: (t: THREE.Texture | n
   if (e) { e.users++; done(e.tex); return release; }
   const tex = new THREE.Texture(); tex.colorSpace = THREE.SRGBColorSpace; tex.flipY = false; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; sat.set(key, e = { tex, users: 1 });
   // A picture that did not come leaves the table, so the tile asks again the next time you come by.
-  satWait++; images.load(new URL(`${path}sat/${key}.webp`, document.baseURI).href, im => { satWait--; if (dead) return; tex.image = im; tex.needsUpdate = true; done(tex); }, undefined, () => { satWait--; if (sat.get(key)?.tex === tex) sat.delete(key); if (!dead) done(null); });
+  satWait++; void look(new URL(path, document.baseURI).href, 'sat', key).then(async f => { if (!f) throw new Error('no picture'); const u = URL.createObjectURL(new Blob([f], { type: 'image/webp' })); try { return await images.loadAsync(u); } finally { URL.revokeObjectURL(u); } })
+    .then(im => { satWait--; if (dead) return; tex.image = im; tex.needsUpdate = true; done(tex); }, () => { satWait--; if (sat.get(key)?.tex === tex) sat.delete(key); if (!dead) done(null); });
   return release;
 }

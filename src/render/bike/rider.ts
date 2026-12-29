@@ -23,7 +23,7 @@ export class Rider {
   private bone: Record<string, THREE.Object3D> = {}; private kept: [THREE.Object3D, THREE.Quaternion][] = []; private hip = new THREE.Vector3(); private hipY: number; private tall: number;
   constructor(readonly f: Figure) {
     const b = f.p.body; f.root.traverse(o => { if (o.name.endsWith('_' + b)) this.bone[o.name.slice(0, -2)] = o; }); this.tall = f.p.tall ?? 1; this.hip.copy(this.bone.hips.position); this.hipY = this.hip.y; f.setPose('stand', false); f.grounded = false; f.free = false; f.mover = () => {};
-    for (const n in this.bone) this.kept.push([this.bone[n], this.bone[n].quaternion.clone()]); const m = helmet(); m.position.set(0, .085, .022); this.bone.head.add(m);
+    for (const n in this.bone) this.kept.push([this.bone[n], this.bone[n].quaternion.clone()]); const m = helmet(); m.position.set(0, .085, .022); this.bone.head.add(m); f.helmet = true;
   }
   private turn(n: string, axis: THREE.Vector3, a: number) { this.bone[n]?.quaternion.premultiply(Q.setFromAxisAngle(axis, a)); }
   /** root = the bike itself: the rider leans and rises with it. */
