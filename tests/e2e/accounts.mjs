@@ -32,7 +32,7 @@ async function form(p, user, pass, code) { if (code) await p.getByRole('textbox'
 async function takeCode(p) { const code = await p.locator('.acc-code').innerText(); check(/^([0-9A-Z]{5}-){3}[0-9A-Z]{5}$/.test(code), 'a recovery code shows'); check(await button(p, 'Continue').isDisabled(), 'the player confirms before it goes away'); const [f] = await Promise.all([p.waitForEvent('download'), button(p, 'Download').click()]); check(readFileSync(await f.path(), 'utf8').includes(code), 'the file holds the code'); await p.getByRole('checkbox', { name: 'I saved it' }).check(); await button(p, 'Continue').click(); return code; }
 async function register(p, user, name) { await button(p, 'Create account').click(); await form(p, user, PASS); const code = await takeCode(p); await p.locator('.front-card input[autocomplete=nickname]').fill(name); await p.locator('.front-card button.front-way').last().click(); await p.waitForFunction(() => game.story.state && game.screen.value !== 'loading', null, { timeout: 240000 }); return code; }
 async function signIn(p, user, pass = PASS) { await button(p, 'Sign in').click(); await form(p, user, pass); }
-const account = async p => { await p.evaluate(() => game.go('settings')); await p.locator('.tabs button').nth(4).click(); await p.locator('.acc-panel').waitFor(); };
+const account = async p => { await p.evaluate(() => game.go('settings')); await p.locator('.tabs [data-id=account]').click(); await p.locator('.acc-panel').waitFor(); };
 const logOut = async p => { await account(p); await p.locator('.acc-panel > .acts').getByRole('button', { name: 'Log out' }).click(); await at(p, 'onboarding'); };
 
 const tests = {

@@ -77,7 +77,7 @@ const WORDS = {
   tries: T('Tries: {n}. Best: {b}%', 'المحاولات: {n}. الأفضل: {b}%', 'कोशिशें: {n}। सबसे अच्छा: {b}%'), lessons: T('Driven in lessons: {d}, {t}', 'القيادة في الدروس: {d}، {t}', 'पाठों में चलाया: {d}, {t}'),
   not_rta: T('This game is no official RTA product. Real steps, fees and times differ.', 'هذه اللعبة ليست منتجًا رسميًا لهيئة الطرق والمواصلات. الخطوات والرسوم والمواعيد الحقيقية تختلف.', 'यह खेल RTA का आधिकारिक उत्पाद नहीं है। असली कदम, शुल्क और समय अलग हैं।'),
 
-  hero_title: T('Your look', 'مظهرك', 'आपका रूप'), hero_go: T('This is me', 'هذا أنا', 'यह मैं हूँ'), hero_random: T('Mix a look', 'مظهر عشوائي', 'नया रूप बनाएँ'),
+  hero_title: T('Your look', 'مظهرك', 'आपका रूप'), hero_go: T('This is me', 'هذا أنا', 'यह मैं हूँ'), hero_usual: T('Standard look', 'المظهر الأصلي', 'मूल रूप'), hero_view: T('View', 'المنظر', 'नज़ारा'), view_whole: T('Whole figure', 'الجسم كاملًا', 'पूरा शरीर'), view_face: T('Face', 'الوجه', 'चेहरा'), hero_random: T('Mix a look', 'مظهر عشوائي', 'नया रूप बनाएँ'),
   g_body: T('Body', 'الجسم', 'शरीर'), g_hair: T('Hair', 'الشعر', 'बाल'), g_clothes: T('Clothes', 'الملابس', 'कपड़े'),
   l_body: T('Build', 'البنية', 'कद-काठी'), l_skin: T('Skin', 'البشرة', 'त्वचा'), l_hair: T('Hairstyle', 'تسريحة الشعر', 'हेयरस्टाइल'), l_hairColour: T('Hair colour', 'لون الشعر', 'बालों का रंग'), l_beard: T('Beard', 'اللحية', 'दाढ़ी'), l_outfit: T('Outfit', 'الزي', 'पोशाक'), l_colour: T('Colour', 'اللون', 'रंग'), l_glasses: T('Glasses', 'النظارات', 'चश्मा'),
   body_a: T('Broad', 'عريضة', 'चौड़ी'), body_b: T('Slim', 'نحيفة', 'पतली'),

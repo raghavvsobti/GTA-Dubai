@@ -72,12 +72,12 @@ export function useInRow(on: boolean) {
   return box;
 }
 
-export function Tabs<T extends string>({ items, value, onPick, label }: { items: { id: T; label: string }[]; value: T; onPick: (v: T) => void; label: string }) {
-  return <nav class="tabs" aria-label={label}>{items.map(i => <button key={i.id} aria-current={i.id === value ? 'page' : undefined} onClick={() => onPick(i.id)}>{i.label}</button>)}</nav>;
+export function Tabs<T extends string>({ items, value, onPick, label, first }: { items: { id: T; label: string }[]; value: T; onPick: (v: T) => void; label: string; /** keys and gamepad begin here */ first?: boolean }) {
+  return <nav class="tabs" aria-label={label}>{items.map(i => <button key={i.id} data-id={i.id} data-first={first && i.id === value ? '' : undefined} aria-current={i.id === value ? 'page' : undefined} onClick={() => onPick(i.id)}>{i.label}</button>)}</nav>;
 }
 
 /** One value of many, with a key to each side. The sideways keys and the gamepad turn it too. */
-export function Step<T extends string>({ items, value, onPick, label }: { items: { id: T; label: string; ic?: IconName }[]; value: T; onPick: (v: T) => void; label: string }) {
+export function Step<T extends string | number>({ items, value, onPick, label }: { items: { id: T; label: string; ic?: IconName }[]; value: T; onPick: (v: T) => void; label: string }) {
   const { tr } = useUi(), i = Math.max(0, items.findIndex(x => x.id === value)), box = useRef<HTMLDivElement>(null), go = (d: number) => onPick(items[(i + d + items.length) % items.length].id), last = useRef(go); last.current = go;
   useEffect(() => { const e = box.current, f = (x: Event) => { x.preventDefault(); last.current((x as CustomEvent<number>).detail); }; e?.addEventListener('dd-step', f); return () => e?.removeEventListener('dd-step', f); }, []);
   return <div class="step" role="group" aria-label={label} ref={box}><button type="button" class="tool" aria-label={`${label}, ${tr('back')}`} onClick={() => go(-1)}><Icon n="back" flip /></button><b role="status">{items[i].ic && <Icon n={items[i].ic} />}{items[i].label}</b><button type="button" class="tool" aria-label={`${label}, ${tr('next')}`} onClick={() => go(1)}><Icon n="chevron" flip /></button></div>;
@@ -95,8 +95,8 @@ export function Switch({ label, hint, value, onPick }: { label: string; hint?: s
   const { tr } = useUi();
   return <button class="field switch" role="switch" aria-checked={value} onClick={() => onPick(!value)}><span class="field-label">{label}{hint && <small>{hint}</small>}</span><span class="switch-state">{tr(value ? 'on' : 'off')}</span><span class="switch-track"><i /></span></button>;
 }
-export function Slide({ label, value, min, max, step, show, onPick }: { label: string; value: number; min: number; max: number; step: number; show: string; onPick: (v: number) => void }) {
-  return <label class="field"><span class="field-label">{label}</span><span class="field-control slide"><input type="range" min={min} max={max} step={step} value={value} style={{ '--at': `${(value - min) / (max - min) * 100}%` }} onInput={e => onPick(+e.currentTarget.value)} /><output>{show}</output></span></label>;
+export function Slide({ label, hint, value, min, max, step, show, onPick }: { label: string; hint?: string; value: number; min: number; max: number; step: number; show: string; onPick: (v: number) => void }) {
+  return <label class="field"><span class="field-label">{label}{hint && <small>{hint}</small>}</span><span class="field-control slide"><input type="range" min={min} max={max} step={step} value={value} style={{ '--at': `${(value - min) / (max - min) * 100}%` }} onInput={e => onPick(+e.currentTarget.value)} /><output>{show}</output></span></label>;
 }
 
 /** Level bar. value is 0 to 100, null means there is no measurement. */
