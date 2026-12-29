@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.11.0
+
+**Settings and your look**
+
+- Settings start with what you change most: graphics with real pictures of each quality, volume, camera, language, steering. Rare things stand behind "More". Keys are real keycaps in groups.
+- Your look has a place of its own, for everybody, from the home screen and from Settings: whole figure or face, choices as pictures and colours, back to the standard look.
+- Explore Dubai follows the weather and time settings.
+
+**Race**
+
+- A race car does not burn and keeps its whole engine. It shows dents only. A car that hangs for four seconds, or comes back to the road, is whole again.
+- A crash in a race no longer ends your life.
+- Rivals are slower on every level. On easy and normal the ones ahead wait for you, more the farther they are.
+
 ## 0.10.1
 
 - The car you choose is the car you drive. A look at another car during a drive no longer changes what you see, a car taken in the garage is the one of the next drive, and the desert no longer swaps your car for another one. The page tells you when a car is too low for the sand.
