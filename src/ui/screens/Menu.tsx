@@ -3,6 +3,8 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { circuitRow, lapText } from '../../game/play/track';
 import { dailyId, dailyMission, dailyStreak, dubaiDay, newPlay } from '../../game/play/daily';
 import type { Mission, Screen } from '../../game/api';
+import { BIKE_CARS } from '../../game/fun/bikes';
+import { ownLook } from '../paints';
 import { gw } from '../../game/gang/text';
 import { SaveMark } from './Account';
 import { ART, usePhotos } from '../art';
@@ -48,6 +50,7 @@ export function Menu() {
   // The small map of the drive needs an index of all roads. The menu has time for it.
   useEffect(() => { if (api.graph) RoadTiles.of(api.graph).warm(); }, [api.graph]);
   const was = useMemo(lastPlan, []), tell = usePlan(), show = tell(was), [me, setMe] = useState(false);
+  /** The car of the last drive waits on the terrace. */ const stood = was.known ? [...api.cars, ...BIKE_CARS].find(c => c.id === was.car) ?? car : car, look = stood && stood !== car ? p.xpaint ?? p.cars.find(c => c.spec === stood.id)?.colour ?? ownLook(stood.id) : shown.colour;
   const [group, setGroup] = useState<Group | null>(null), [at, setAt] = useState(''), from = useRef<Group | null>(null), line = useRef<HTMLElement>(null);
   // Back from a group the keys stand on the word that opened it.
   useEffect(() => { if (!group && from.current) line.current?.querySelector<HTMLElement>(`[data-id='${from.current}']`)?.focus({ preventScroll: true }); from.current = group; }, [group]);
@@ -75,7 +78,7 @@ export function Menu() {
   const SMALL: Record<string, string> = { garage: ART.garage, places: ART.places, map: ART.map, shifts: ART.drive, life: ART.homes, drive: ART.school };
   const inside = group && (group === 'more' ? more.map((i): Entry => ({ ...i, art: SMALL[i.id] })) : GROUPS[group]()), art = inside?.find(i => i.id === at)?.art ?? inside?.[0]?.art;
   return <main class={`menu ${group || me ? 'menu-in' : 'home'}`}><h1 class="sr">{tr('app')}. {w('menu')}</h1>
-    {car ? <Stage car={car} colour={shown.colour} cls="menu-view" /> : <div class="menu-view" />}
+    {stood ? <Stage car={stood} colour={look} cls="menu-view" /> : <div class="menu-view" />}
     {art && <Behind src={art} />}
     <header class="menu-top"><b class="menu-app" aria-hidden="true">{tr('app')}</b>
       <Status />
