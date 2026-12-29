@@ -1,3 +1,4 @@
+import { passed } from './usual';
 import { flash } from './police/flash';
 import { quarters } from './quarters';
 import * as THREE from 'three';
@@ -137,7 +138,7 @@ export class Scene3 {
   }
   /** Pick tiles, send at most one per frame and not more than its share of A_PICTURE, keep the origin near the focus. ahead = look-ahead vector in metres. */
   update(x: number, y: number, ax: number, ay: number, dt: number) {
-    env.uTime.value += dt; flash(env.uTime.value, this.calm, env.uBeacon.value); this.flash(dt); this.streetLight(x, y, dt);
+    { const now = performance.now(); passed(now - this.seen, this.hurry); this.seen = now; } env.uTime.value += dt; flash(env.uTime.value, this.calm, env.uBeacon.value); this.flash(dt); this.streetLight(x, y, dt);
     if (Math.hypot(x - this.ox, y - this.oy) > 1500) this.rebase(x, y);
     if ((this.ask -= dt) <= 0 || hyp(x - this.ax, y - this.ay) > 8) { this.ask = .2; this.ax = x; this.ay = y; this.wish(x, y, ax, ay); }
     this.work(x, y);
@@ -187,6 +188,7 @@ export class Scene3 {
 
   /** Makes a plain piece of the map from the road graph, given by the game. */ standIn: ((key: string) => Tile) | null = null; /** plain pieces in the world */ private plains = new Set<string>(); private onPlain = false; /** the real piece is about to replace a plain one: the answer is called when it has */ onReal: ((key: string) => (() => void) | undefined) | null = null;
   /** The shapes of a plain piece come from the worker with the least to do. Only the last order for a piece counts. */ private drawn = new Map<string, number>();
+  /** the last picture */ private seen = performance.now();
   private draw(t: Tile, w = this.load.indexOf(Math.min(...this.load))) { const rev = ++this.seq; this.drawn.set(t.key, rev); this.workers[w].postMessage({ id: 0, plain: t, rev, detail: this.tier.detail, splat: this.tier.splat }); }
   /** The plain pieces beside a real one that has come take over its heights, else there is a step at the border. */
   private level(t: Tile) {
