@@ -1,5 +1,5 @@
 import { inRings, opened, type Gate } from '../core/passages';
-import { duct, garden, services, spouts, wayIn, windows, type Kit } from './lived';
+import { duct, garden, loggias, services, spouts, wayIn, windows, type Kit } from './lived';
 import { balconyLife, roll, roofDishes, wallPipes, type Put } from './life';
 import { narrower } from './shrink';
 import { solidSides, type Shape } from '../core/towers';
@@ -76,7 +76,7 @@ export const dull = (c: readonly number[], f: number): readonly [number, number,
 /** Colour of bands, cornices and other trim of a house. */
 export const trimOf = (l: Look): readonly [number, number, number] => { const q = fr(l.s * 277.9); return q < .5 ? WHITE : q < .78 ? dull(l.paint, 1.14) : q < .9 ? STONE : dull(l.paint, .62); };
 /** One wall as the grammar sees it. ta, tb: how far a part of one metre depth has to reach over the corner at both ends, 0 at an inner corner. */
-export interface Wall { x0: number; y0: number; dx: number; dy: number; L: number; ta: number; tb: number; /** a sharp outer corner */ ca: boolean; cb: boolean; juts?: Jut[]; /** a neighbour leaves no room for balconies */ tight?: boolean; /** metres above the ground that real shop fronts take, on a house without shops of its own */ hold?: number; /** direction in 65536 steps, set when a part is put there */ turn?: number; /** no road touches it */ clear?: boolean; /** a wall that follows a road: its straight pieces, each with the metres at its start */ path?: { u: number; w: Wall }[] }
+export interface Wall { x0: number; y0: number; dx: number; dy: number; L: number; ta: number; tb: number; /** a sharp outer corner */ ca: boolean; cb: boolean; juts?: Jut[]; /** a neighbour leaves no room for balconies */ tight?: boolean; /** metres above the ground that real shop fronts take, on a house without shops of its own */ hold?: number; /** direction in 65536 steps, set when a part is put there */ turn?: number; /** no road cuts it */ clear?: boolean; cuts?: Uint8Array; /** a wall that follows a road: its straight pieces, each with the metres at its start */ path?: { u: number; w: Wall }[] }
 /** Adds a piece to a wall that follows a road. Pieces in one line become one. */
 export function bent(m: Map<number, Wall>, key: number, L: number, x0: number, y0: number, x1: number, y1: number, u0: number, u1: number) {
   const l = Math.hypot(x1 - x0, y1 - y0); if (l < .02) return; const dx = (x1 - x0) / l, dy = (y1 - y0) / l, p = (m.get(key) ?? m.set(key, { x0, y0, dx, dy, L, ta: 0, tb: 0, ca: false, cb: false, tight: true, path: [] }).get(key)!).path!, u = Math.min(u0, u1);
@@ -125,12 +125,14 @@ export class Dresser {
   /** A box: middle u metres along the wall, bottom z, length, height, depth. out: metres from the wall to its back. A part on a piece of the wall that stands forward moves with it. */
   box(w: Wall, u: number, z: number, l: number, h: number, d: number, c: RGB, mat: number, reach: number, out = 0) {
     if (this.dim && reach === NEAR) return; if (w.path) { /* beside a road: nothing that reaches far out, long parts go round the bend in pieces */ if (out + d > .75) return; for (const q of w.path) { const a = Math.max(u - l / 2, q.u), b = Math.min(u + l / 2, q.u + q.w.L); if (l < 1 ? u >= q.u && u < q.u + q.w.L : b - a > .02) this.place(q.w, l < 1 ? u - q.u : (a + b) / 2 - q.u, z, l < 1 ? l : b - a, h, d, c, mat, reach, out); } return; }
-    const g = this.gate; if (!g || !g.cut && z >= this.lid) return this.place(w, u, z, l, h, d, c, mat, reach, out); /* a road runs beside or through this house: only what stands clear of it stays */ if (out >= 0 && out + d < 1.25 && (w.clear ??= this.whole(w, g))) return this.place(w, u, z, l, h, d, c, mat, reach, out);
-    const n = Math.max(1, Math.ceil(l / .5)), s = l / n, shut = (x: number) => { const X = this.t.ox + w.x0 + w.dx * x, Y = this.t.oy + w.y0 + w.dy * x, f = out + d; return opened({ gate: g }, X, Y) || opened({ gate: g }, X + w.dy * f, Y - w.dx * f); };
+    const g = this.gate; if (!g || !g.cut && z >= this.lid) return this.place(w, u, z, l, h, d, c, mat, reach, out); /* a road runs beside or through this house: only what stands clear of it stays */ const f = z > 5 ? 0 : Math.max(0, out + d - .45); /* a little may reach over the edge of the paving, more only above a lorry */ if (out >= 0 && !f && (w.clear ??= this.whole(w, g))) return this.place(w, u, z, l, h, d, c, mat, reach, out);
+    const n = Math.max(1, Math.ceil(l / .5)), s = l / n, shut = (x: number) => { if (!f && out >= 0) { const m = w.cuts ??= this.cutsOf(w, g); return m[Math.max(0, Math.min(m.length - 1, Math.round(x * 4)))] > 0; } const X = this.t.ox + w.x0 + w.dx * x, Y = this.t.oy + w.y0 + w.dy * x; return opened({ gate: g }, X, Y) || f > 0 && opened({ gate: g }, X + w.dy * f, Y - w.dx * f); };
     if (n < 3) { if (!shut(u - l / 2) && !shut(u + l / 2)) this.place(w, u, z, l, h, d, c, mat, reach, out); return; } for (let i = 0, a = -1; i <= n; i++) { if (i < n && !shut(u - l / 2 + (i + .5) * s)) { if (a < 0) a = i; } else if (a >= 0) { this.place(w, u - l / 2 + (a + i) / 2 * s, z, (i - a) * s, h, d, c, mat, reach, out); a = -1; } }
   }
-  /** No road touches this wall or the first 1.25 m before it. */
-  private whole(w: Wall, g: Gate) { const n = Math.ceil((w.L + 1) / .6); for (let i = 0; i <= n; i++) for (const f of [0, .6, 1.25]) { const u = -.5 + (w.L + 1) * i / n; if (opened({ gate: g }, this.t.ox + w.x0 + w.dx * u + w.dy * f, this.t.oy + w.y0 + w.dy * u - w.dx * f)) return false; } return true; }
+  /** Where a road cuts this wall, every 25 cm. */
+  private cutsOf(w: Wall, g: Gate) { const m = new Uint8Array(Math.ceil(w.L * 4) + 1); for (let i = 0; i < m.length; i++) if (opened({ gate: g }, this.t.ox + w.x0 + w.dx * i / 4, this.t.oy + w.y0 + w.dy * i / 4)) m[i] = 1; return m; }
+  /** No road cuts this wall. */
+  private whole(w: Wall, g: Gate) { return !(w.cuts ??= this.cutsOf(w, g)).includes(1); }
   /** Set while a house is dressed that a road touches, see core/passages.ts. lid: free height of a passage. */ gate?: Gate; lid = 0; /** a wall at a yard, more than 30 m from every road: no small parts */ private dim = false;
   /** Nothing stands, no paving lies and no road runs around a point before a wall. */
   private paths?: Map<number, Float32Array[][]>;
@@ -186,6 +188,7 @@ export class Dresser {
     const long = walls.reduce((a, w) => w.L > a.L ? w : a, walls[0]), z = (f: number) => z0 + l.st.base + (f - 1) * l.st.fh;
     /* a road runs within 16 m of this wall: only there is it worth to show how people live */ const seen = (w: Wall) => !!w.path || [.2, .5, .8].some(u => this.kit.near(w, w.L * u, 8));
     for (const w of walls) {
+      if (this.gate && !w.path && !(w.clear ??= this.whole(w, this.gate))) w.tight = true; /* a road cuts it: mesh.ts hangs no balconies there */
       this.dim = !seen(w) && ![.1, .5, .9].some(u => this.kit.near(w, w.L * u, 22)); const L = w.L; if (L < .4) continue; const hold = up ? 0 : w.hold ?? 0, from = up ? foot - z0 : Math.max(hold, this.free(w, .5)), deep = up ? 1 : from > hold ? from : this.free(w, 2), open = Math.max(z0 + from, foot); if (open > zt - 1) continue; if (this.ribs && L > this.ribs[1] * 1.5) { const [e, r] = this.ribs, n = Math.max(1, Math.round((L - r) / e)); for (let i = 0; i <= n; i++) this.box(w, r / 2 + (L - r) * i / n, open, r, zt - open, .6, P, B, SKY); } if (this.cross && L > 8 && L <= this.cross[1] && from <= 0) { const [n] = this.cross, y = z0 + 9, H = (zt - y) / n, k = 7, a = (L - 1.8) / k; for (let i = 0; i < n; i++) { this.box(w, L / 2, y + H * i, L, .8, .5, P, B, SKY); for (let j = 0; j < k; j++) for (const e of [0, 1]) this.box(w, .9 + a * ((e ? k - 1 - j : j) + .5), y + H * (i + j / k), a * 1.05, H / k * .62, .4, P, B, SKY); } } if (w.juts) for (const j of w.juts) { const c = q2 < .7 ? trim : P; this.box(w, (j.a + j.b) / 2, j.z - .3, j.b - j.a + .04, .3, j.d + .02, c, B, STREET, 0); this.box(w, (j.a + j.b) / 2, zt - .02, j.b - j.a, .1, j.d + .2, c, B, SKY, -.2 - j.d); if (para) this.box(w, (j.a + j.b) / 2, zt, j.b - j.a + .1, .25 + .5 * q4, .3, c, B, SKY, -.24); } const cnt = Math.max(1, Math.floor(L / l.bay + .3)), cw = L / cnt;
       if (l.curtain) { this.glass(l, w, z0, zt, open, L, q1, q2, q3, q4); continue; }
       if (k === 3) { // warehouse: concrete foot, steel columns, gutter
@@ -217,6 +220,7 @@ export class Dresser {
       }
       // What the people of the house put there.
       const put: Put = (...a) => this.box(...a); if (!deep) for (let i = 0; i < cnt; i++) if (bal(i)) for (let f = l.shops || hold ? 2 : 1; f < l.st.n; f++) balconyLife(put, l, w, (i + .5) * cw, z(f), cw, l.st.fh, i, f);
+      if (w.tight && !from) loggias(put, l, w, z0, zt - para, cnt, cw, trim);
       if (l.style < .8) wallPipes(put, l, w, cnt, cw, Math.max(open, z0 + (l.shops ? 4.4 : .1)), zt - para, i => bal(i) || bal(i - 1) || step(i) || ribs); if (para && !deep) roofDishes(put, l, w, zt - para, para);
       if (!T && seen(w)) { const taken = (i: number) => bal(i) || bal(i - 1) || step(i) || ribs, shops = l.shops && L > 7; if (from <= 0) services(put, l, w, z0, shops, cnt, cw); if (shops && !w.path && !hold && !from && !up && (w === long || L > 24) && L > 10) wayIn(put, l, w, z0, stone); if (shops && !deep) duct(put, l, w, cnt, cw, Math.max(z0 + 4.7, open), zt, taken); windows(put, l, w, z0, open, zt - para, cnt, cw); }
       // Windows: a sill under each, on some houses a hood or a whole surround.
