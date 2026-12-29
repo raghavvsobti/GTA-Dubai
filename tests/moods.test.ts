@@ -57,3 +57,39 @@ describe('people', () => {
     const was = N.list.map(k => k.q); N.fire(c.x, c.y, c.z); for (const q of was) if (Math.hypot(q.x - c.x, q.y - c.y) < 17) expect(N.of(q)?.act).toBe('run');
   }, 60000);
 });
+
+describe('crews and guards of Gangster mode', () => {
+  const place = async () => {
+    const { Brawl } = await import('../src/game/gang/brawl'), { Crews } = await import('../src/game/gang/crews'); const e = twoWay(), T = new Traffic(w, 4); T.max = 20; T.people = 30; const p = at(e, 1, 60, 1.6, 0); T.step(S, p, true); const N = new Nerves(w, T.walkers), m = w.at(e, 1, 60, 0);
+    const b = new Brawl({ peds: T.peds, cops: [], ground: { floor: (x: number, y: number) => w.surface(x, y, m.z + 1).z, solid: () => false }, boxes: [], peace: () => false, rnd: () => .5, fear: (x: number, y: number, z: number, r: number, why: 'shot' | 'blow') => { N.panic(x, y, z, r, why); } } as never); Object.defineProperty(b.s, 'peds', { get: () => T.peds });
+    const X = new Crews({ o: { world: w }, traffic: T } as never, b, () => [], () => false, 1, () => 22, () => .5); return { T, N, b, X, p, m };
+  };
+  test('they stand and talk, all grown up, and leave you alone; then they draw late and miss often', async () => {
+    const { T, N, b, X, p, m } = await place(); const n = X.put(m.x, m.y, 0, 5); expect(n).toBe(3); const q = X.list[0].q, me = { x: q.x + 12, y: q.y, z: q.z, v: 0, foot: true }, ev: never[] = []; let hits = 0; const run = (s: number, f = false) => { for (let i = 0; i < s * 30; i++) { T.step(S, p); N.step(S, null); b.step(S, me as never, me, 0); hits += X.step(S, me, Math.PI, f, ev).hits; } };
+    for (const c of X.list) { expect(c.q.kid).toBeFalsy(); expect(c.q.dye!.top[0]).toBeGreaterThan(.5); } run(6); expect(ev.length).toBe(0); expect(X.list.every(c => c.mood === 'idle')).toBe(true); expect(b.cases.filter(c => c.state === 'armed').length).toBe(1);
+    run(.3, true); expect(X.news?.t).toBe('drew'); run(.9); expect(ev.length).toBe(0); run(12); const shots = ev.filter((e: { t: string }) => e.t === 'shot').length; expect(shots).toBeGreaterThan(4); expect(hits).toBeLessThan(shots * .6);
+    const last = X.list.length; b.shot(X.list[0].q as never, 3, 0, 20); run(3); expect(X.list.length).toBeLessThan(last); b.clear(); X.clear(); expect(T.peds.every(q => q.row === undefined || N.of(q) || b.of(q))).toBe(true);
+  }, 60000);
+  test('names in three languages', async () => { const { CREWS } = await import('../src/game/gang/crews'); for (const c of CREWS) { expect(c.name[1]).toMatch(/[\u0600-\u06ff]/); expect(c.name[2]).toMatch(/[\u0900-\u097f]/); } });
+});
+
+describe('sounds and words', () => {
+  test('two voices with at least eight calls each, all short; horns differ by vehicle', async () => {
+    const { CALLS, callLength, callOf, HORNS, hornLength, hornOf, heardAt, doppler, PITCH } = await import('../src/game/streetSound'); expect(PITCH.length).toBe(2); expect(CALLS.filter(c => !c.for.includes('pant')).length).toBeGreaterThanOrEqual(8); for (const c of CALLS) expect(callLength(c)).toBeLessThanOrEqual(1.2);
+    expect(callOf('scream', 3, true)!.for).not.toContain('scream'); expect(callOf('scream', 3)!.for).toContain('scream'); expect(HORNS[hornOf('truck')].f[0]).toBeLessThan(HORNS[hornOf('bus')].f[0]); expect(HORNS[hornOf('bus')].f[0]).toBeLessThan(HORNS[hornOf('sedan')].f[0]); expect(hornLength('tap')).toBeLessThan(.3); expect(hornLength('long')).toBeGreaterThan(1);
+    const r = heardAt({ x: 0, y: 0, h: 0 }, 0, -20, 20); expect(r.pan).toBeGreaterThan(.5); expect(r.g).toBeCloseTo(.5); expect(doppler(20)).toBeGreaterThan(1); expect(doppler(-20)).toBeLessThan(1);
+  });
+  test('no line is empty, none has a long dash, and each reason has one', async () => { const { SAYS, callOut } = await import('../src/game/streetWords'); for (const s of SAYS) for (const t of [...s.mean, ...s.own.map(o => o[1])]) { expect(t.length).toBeGreaterThan(3); expect(t).not.toMatch(/[\u2013\u2014]/); } for (const y of ['wrong', 'cut', 'red', 'green', 'close', 'block', 'kerb', 'foot', 'fist'] as const) for (let n = 0; n < 40; n++) expect(callOut(y, n, 'en')!.text).toBeTruthy(); });
+});
+
+describe('the day of the city', () => {
+  test('more in the evening, fewer in the heat of noon; joggers, tables, prayers', async () => { let r = 7;
+    const { out, prays, sporty } = await import('../src/core/daily'); expect(out(20)).toBeGreaterThan(out(13, 0)); expect(out(13, 1)).toBeLessThan(out(13, 0)); expect(out(3)).toBeLessThan(.35); for (let h = 0; h <= 24; h += .5) expect(out(h, 1)).toBeLessThanOrEqual(1); expect(prays(12.3)).toBe(true); expect(prays(10)).toBe(false); expect(sporty(13)).toBe(false);
+    const e = twoWay(), T = new Traffic(w, 4); T.max = 10; T.people = 60; const p = at(e, 1, 60, 1.6, 0); T.walkers.daily = { hour: 18, heat: 0, mosques: [{ x: p.x + 60, y: p.y + 30 }], eat: new Set(), tables: [], rnd: () => (r = r * 16807 % 2147483647) / 2147483647 }; T.step(S, p, true); const l = T.peds.filter(q => q.role === 'pray'); expect(l.length).toBeGreaterThan(0); for (const q of l) { expect(q.v).toBeLessThan(1.25); expect(q.kid).toBeFalsy(); }
+  });
+  test('people right in front of a car on the pavement get aside in time', () => {
+    const e = twoWay(), T = new Traffic(w, 4); T.max = 10; T.people = 60; const p = at(e, 1, 60, 1.6, 0); T.step(S, p, true); const N = new Nerves(w, T.walkers); let tried = 0, hit = 0, step = 0;
+    for (const q of T.peds.filter(q => !q.seat && !q.cross && !q.mate).slice(0, 8)) { const o = w.at(q.e, 1, q.s, q.lat), c = { x: o.x - Math.cos(o.h) * 14, y: o.y - Math.sin(o.h) * 14, z: q.z, v: 8, h: o.h, len: 4.6, wid: 1.8 }; tried++; let last: number[] | null = null; for (let i = 0; i < 90; i++) { c.x += Math.cos(c.h) * 8 * S; c.y += Math.sin(c.h) * 8 * S; T.step(S, p); N.step(S, c as never); if (last) step = Math.max(step, Math.hypot(q.x - last[0], q.y - last[1])); last = [q.x, q.y]; const dx = q.x - c.x, dy = q.y - c.y; if (Math.abs(dx * Math.cos(c.h) + dy * Math.sin(c.h)) < 2.3 && Math.abs(dy * Math.cos(c.h) - dx * Math.sin(c.h)) < 1.1) { hit++; break; } } N.clear(); } /* a runner far from you moves every third step, .45 m each; no more than that and the way aside */ expect(step).toBeLessThan(.7);
+    expect(tried).toBeGreaterThan(4); expect(hit / tried).toBeLessThan(.35);
+  });
+});

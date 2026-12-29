@@ -116,6 +116,7 @@ export interface Settings {
   camera: CameraMode; transmission: 'auto' | 'manual'; /** the brake held at a standstill selects R */ holdReverse: boolean; /** parking sensors: beeps and picture, picture only, off */ sensors: 'sound' | 'picture' | 'off'; /** the right mirror shows the rear wheel while you reverse */ mirrorDip: boolean; /** the hint about reversing was shown */ reverseHint: boolean; input: InputKind | 'auto'; steerSensitivity: number; steerDeadzone: number; tiltRange: number; touchLayout: 'wheel' | 'buttons' | 'tilt'; touchSwap: boolean; touchScale: number;
   keys: Record<Action, string[]>; /** which layout the keys come from */ keysV: number; density: Density; /** auto = it changes by itself */ weather: Weather | 'auto'; /** the hour that stays when time does not move on */ time: number; /** day and night follow the world clock */ timeFlow: boolean; /** settings since the world clock */ skyV: 1; coach: 'full' | 'errors' | 'off'; minimap: 'north' | 'heading'; assists: { abs: boolean; tc: boolean; steer: boolean };
   /** phone: little on the screen, or every key */ touchScreen: 'clean' | 'all'; /** touchLayout was never chosen by hand, so a phone may take tilt */ touchAuto: boolean; vibrate: boolean; /** an iPhone was offered tilt once */ tiltAsked: boolean;
+  /** nobody screams in the street: a start is a soft gasp, and no feet run past */ calmStreets: boolean;
   /** police chases in Explore and free drives: calm = never above level 2 */ police: import('./police/types').PoliceSetting;
 }
 export type Action = 'throttle' | 'brake' | 'left' | 'right' | 'handbrake' | 'indicatorLeft' | 'indicatorRight' | 'hazard' | 'lights' | 'highBeam' | 'wipers' | 'horn' | 'camera' | 'lookBack' | 'mirrorLeft' | 'mirrorRight' | 'gearUp' | 'gearDown' | 'gearP' | 'gearR' | 'gearN' | 'gearD' | 'seatbelt' | 'pause' | 'map' | 'reset' | 'radioPrev' | 'radioNext' | 'zoomIn' | 'zoomOut' | 'door' | 'run';
@@ -146,6 +147,7 @@ export interface GameApi {
 
   /** the 99 places of the Places screen */ readonly sights: SightsApi;
   /** Explore: the same place, hour and goal in another car. */ swapCar(car: string): void;
+  /** what people call out to you now, at most two, see street.ts */ readonly shouts: readonly import('./street').Shout[];
   /** Gangster mode: its save, its screen and its buttons */ readonly gang: import('./gang/mode').GangApi;
   /** a karak or water at the counter in front of you */ drink(): void;
   /** the end of a life and the hospital after it */ readonly khalas: Pick<import('./khalas/khalas').Khalas, 'view' | 'press' | 'skip'>;
