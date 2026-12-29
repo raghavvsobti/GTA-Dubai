@@ -29,9 +29,9 @@ const others: { x: number; y: number; l: string }[] = [];
 const near = (x: number, y: number, r: number) => others.some(o => Math.hypot(o.x - x, o.y - y) < r);
 
 /** A board on one column beside a point of a road. Right of the road first, near the paving first, large first. */
-function pole(c: City, q: Way, k: AdKind, l: string[], zone: string): AdPlace | null {
-  const w = c.w; if (q.edge.flags & (EF.TUNNEL | EF.COVERED)) return null; for (const f of [1, .8, .65]) for (const side of [1, -1]) { if (side === -1 && !(q.edge.flags & EF.ONEWAY)) continue; const W = FACE[k][0] * f, hw = halfAt(q.edge, q.dir === 1 ? q.s : q.edge.len - q.s, side * q.dir);
-    for (let o = 1.6; o < 34; o += .8) { const p = w.at(q.edge, q.dir, q.s, side * (hw + o)), g = w.terrain(p.x, p.y); if (Math.abs(g - q.z) > 9) continue; for (const up of [OVER + .6, 9, 11]) {
+function pole(c: City, q: Way, k: AdKind, l: string[], zone: string, /** the last try: small steps, one more height and size, the same rules */ fine = false): AdPlace | null {
+  const w = c.w; if (q.edge.flags & (EF.TUNNEL | EF.COVERED)) return null; for (const f of fine ? [1, .8, .65, .55] : [1, .8, .65]) for (const side of [1, -1]) { if (side === -1 && !(q.edge.flags & EF.ONEWAY)) continue; const W = FACE[k][0] * f, hw = halfAt(q.edge, q.dir === 1 ? q.s : q.edge.len - q.s, side * q.dir);
+    for (let o = 1.6; o < (fine ? 48 : 34); o += fine ? .4 : .8) { const p = w.at(q.edge, q.dir, q.s, side * (hw + o)), g = w.terrain(p.x, p.y); if (Math.abs(g - q.z) > 9) continue; for (const up of fine ? [OVER + .6, 9, 11, 13, 15] : [OVER + .6, 9, 11]) {
       const a: AdPlace = { k, zone, x: r2(p.x), y: r2(p.y), z: r2(g), h: r4(q.h - side * .13), u: r2(Math.max(q.z, g) + up), w: r2(W), l }; if (trouble(w, c.rail, a)) continue; if (sees(c, a, q)) return a; } } }
   return null;
 }
@@ -57,7 +57,7 @@ for (const g of man.salik) {
   g.gantries.forEach(t => {
     /* the second gate of a pair in the way of travel shows another line */ const north = Math.sin(t.h) > 0, first = !/ (North|South)$/.test(g.name) || north === g.name.endsWith('South'), l = [first ? 'tijori-tolls' : north ? 'tijori-where' : 'tijori-texts'];
     const main = t.edges.map(e => ({ e: c.w.edges.get(e[0])!, s: e[2] })).sort((a, b) => b.e.lf - a.e.lf)[0], way = follow(c.w, main.e, 1, main.s, 350, true).filter(q => q.d >= 150).sort((a, b) => Math.abs(a.d - 230) - Math.abs(b.d - 230));
-    let a: AdPlace | null = null; for (const q of way) if ((a = pole(c, q, 'pole', l, zone))) break; if (!a) for (const q of way) if ((a = gantry(c, q, l, zone))) break; if (a) add(a); else { console.log('NO PLACE', zone, t.h, way.length); }
+    let a: AdPlace | null = null; for (const q of way) if ((a = pole(c, q, 'pole', l, zone))) break; if (!a) for (const q of way) if ((a = gantry(c, q, l, zone))) break; if (!a) for (const q of way) if ((a = pole(c, q, 'pole', l, zone, true))) break; if (a) add(a); else { console.log('NO PLACE', zone, t.h, way.length); }
   });
 }
 for (const v of WANT) {
