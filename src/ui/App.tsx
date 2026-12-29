@@ -1,4 +1,4 @@
-import { step } from './trail';
+import { before, step } from './trail';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { GameApi, Screen } from '../game/api';
 import { Ctx, makeText, useInput, useStore, type UiCtx } from './ctx';
@@ -12,8 +12,8 @@ import { photoOf } from './art';
 import { Icon } from './icons';
 import { Account, AccountGate } from './screens/Account';
 import { hands } from '../game/device';
-import { LOOK as FIRST_LOOK } from '../game/story/types';
-import { CreateHero, LicenceMoment, Phone, StoryCard, StoryScene, TaskScene, WonStrip } from './story';
+import { lookOf } from '../game/look';
+import { LicenceMoment, Phone, StoryCard, StoryScene, TaskScene, WonStrip } from './story';
 import { later } from './screens/Later';
 import { ErrorScreen, Loading, Onboarding } from './screens/Start';
 import { Daily } from './screens/Daily';
@@ -27,7 +27,6 @@ import { Missions, School } from './screens/Missions';
 import { Homes, MonthNote, Out } from './life';
 import { Garage, Showroom } from './screens/Life';
 import { Progress } from './screens/Progress';
-import { Settings } from './screens/Settings';
 import { Results } from './screens/Results';
 import { Pause } from './screens/Pause';
 import { Replay } from './screens/Replay';
@@ -41,6 +40,8 @@ import { CheatLine } from './cheats/CheatLine';
 
 /** The test and its bank of questions, about 90 kB that the first choice does not need. */
 const Theory = later(() => import('./screens/Theory').then(m => m.Theory));
+/** Opened now and then: the settings and the figure of the player. */
+const Settings = later(() => import('./screens/Settings').then(m => m.Settings)), CreateHero = later(() => import('./story/Hero').then(m => m.CreateHero));
 
 /** Screens Back may return to. Anything else sends the player to the menu. */
 const RETURNABLE = new Set<Screen>(['menu', 'daily', 'track', 'race', 'gang', 'map', 'missions', 'school', 'places', 'garage', 'showroom', 'property', 'out', 'progress', 'settings', 'paused', 'driving']);
@@ -61,7 +62,7 @@ export function App({ api, root }: { api: GameApi; root: HTMLElement }) {
     h.style.setProperty('--text-scale', String(settings.textScale));
     root.dataset.contrast = String(settings.highContrast); root.dataset.shapes = String(settings.colourblind); root.dataset.still = String(settings.reduceMotion); root.dataset.screen = screen; root.dataset.touch = String(hold === 'touch'); root.dataset.device = device.finger ? 'hand' : 'desk'; root.dataset.large = String(settings.textScale > 1.1);
   }, [settings, screen, input, device]);
-  useEffect(() => { if (screen !== 'onboarding') setAsked(false); if (screen !== 'onboarding' && screen !== 'loading') Theory.early(); }, [screen]);
+  useEffect(() => { if (screen !== 'onboarding') setAsked(false); if (screen !== 'onboarding' && screen !== 'loading') for (const l of [Settings, CreateHero, Theory]) l.early(); }, [screen]);
   useEffect(() => { if (!toast) return; const id = setTimeout(() => setToast(''), 3200); return () => clearTimeout(id); }, [toast]);
 
   // The day the licence comes. Only a step of the story shows it, not a login or another save.
@@ -74,16 +75,16 @@ export function App({ api, root }: { api: GameApi; root: HTMLElement }) {
   const ui = useMemo<UiCtx>(() => ({
     api, settings, input, hands: hold, device, tab, ...makeText(lang, api), toast: setToast, watch: i => api.replay(i),
     open: (s, to = '') => { setTab(to); api.go(s); },
-    back: () => { const prev = trail.current[trail.current.length - 2]; setTab(''); if (prev === 'driving') api.resume(); else api.go(prev && RETURNABLE.has(prev) ? prev : 'menu'); },
+    back: () => { const prev = before(trail.current); setTab(''); if (prev === 'driving') api.resume(); else api.go(prev && RETURNABLE.has(prev) ? prev : 'menu'); },
   }), [api, settings, input, device, tab]);
 
-  const view = () => {
+  const came = before(trail.current), view = () => {
     switch (screen) {
       case 'loading': return <Loading cards={cards} />; case 'onboarding': return asked || account.mode === 'account' && account.save !== 'expired' ? <Onboarding /> : <Account onDone={played => { setAsked(true); if (played) api.go('menu'); }} onGuest={() => setAsked(true)} />; case 'menu': return <Menu />; case 'daily': return <Daily />; case 'track': return <Track />; case 'race': return <RaceSetupScreen />; case 'gang': return <Gang />; case 'map': return <MapScreen />; case 'missions': return <Missions />; case 'school': return <School />;
       case 'places': return <Sights sights={api.sights} />; case 'garage': return <Garage />; case 'showroom': return <Showroom />; case 'property': return <Homes />; case 'out': return <Out />; case 'explore': return tab === 'khalas' ? <KhalasBook /> : tab === 'book' ? <Book /> : tab === 'capers' ? <Capers /> : tab === 'cheats' ? <Cheats /> : <Explore />; case 'progress': return <Progress />; case 'settings': return <Settings />;
       case 'scene': return v.beat?.t === 'task' ? <TaskScene view={v} name={name} onAct={x => s.act(x)} onNext={() => s.next()} onSkipScene={() => s.skipTalk()} /> : <StoryScene view={v} name={name} onNext={() => s.next()} onSkipScene={() => s.skipTalk()} />; case 'card': return v.beat?.t === 'card' ? <StoryCard beat={v.beat} onNext={() => s.next()} /> : null;
       case 'phone': return <Phone view={v} script={s.script} name={name} onPlay={() => void s.play()} onNext={() => s.next()} onChoose={o => s.choose(o)} onRead={b => s.read(b)} onAnswer={() => s.answer()} onHangUp={() => s.hangUp()} onSkip={() => s.skipTalk()} onClose={() => api.go('menu')} />;
-      case 'create': return <CreateHero look={v.state?.look ?? FIRST_LOOK} name={name} onChange={l => s.setLook(l)} onDone={() => { if (Object.keys(v.state?.done ?? {}).length > 1) api.go('menu'); else void s.play(); }} onFree={f => api.frameHero(f)} />;
+      case 'create': { /* from the menu or the settings it goes back there, after the look ahead of the story it leads on */ const own = came === 'menu' || came === 'settings'; return <CreateHero look={lookOf(api.profile.value)} name={name} onChange={l => api.setLook(l)} onBack={own ? ui.back : undefined} onDone={() => { if (own) ui.back(); else if (Object.keys(v.state?.done ?? {}).length > 1) api.go('menu'); else void s.play(); }} onFree={f => api.frameHero(f)} />; }
       case 'theory': return v.beat?.t === 'theory' ? <Theory key={v.beat.id} kind={v.beat.kind} onDone={(score, passed) => { s.theory(score, passed); }} onBack={() => api.go('menu')} /> : null;
       case 'driving': return ending === 'off' || ending === 'back' ? <><Shouts /><OnRoad /><RaceHud />{ending === 'back' && <KhalasScreen />}</> : <KhalasScreen />; case 'paused': return <Pause />; case 'results': return <Results />; case 'replay': return <Replay />; case 'error': return <ErrorScreen />;
     }

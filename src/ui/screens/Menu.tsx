@@ -20,7 +20,9 @@ import { yw } from '../explore/words';
 import { usePlan } from './Explore';
 import { usePlay } from '../play/use';
 import { Status } from '../Status';
-import { say } from '../story/words';
+import { say, w as storyWord } from '../story/words';
+import { Face } from '../story/Face';
+import { lookOf } from '../../game/look';
 import { shiftWord } from '../shifts';
 import { Words, type WordItem } from '../Words';
 
@@ -41,7 +43,7 @@ function Me({ onBack }: { onBack(): void }) {
   const { api, tr, open, lang } = useUi(), { w } = usePlay(), p = useStore(api.profile);
   return <section class="menu-main home-me"><button type="button" class="menu-back" data-back onClick={onBack}><Icon n="back" size={28} flip /><b>{yw('me', lang)}</b></button>
     <label><b>{w('o_name')}</b><input maxLength={24} autocomplete="nickname" placeholder={tr('ob_name_ph')} value={p.name} onChange={e => api.profile.patch({ name: e.currentTarget.value.trim(), updated: new Date().toISOString() })} /></label>
-    <p><SaveMark /></p><div class="acts"><Btn ic="user" onClick={() => open('settings', 'account')}>{yw('account', lang)}</Btn><Btn ic="star" onClick={() => open('progress')}>{tr('m_progress')}</Btn><Btn ic="settings" onClick={() => open('settings')}>{tr('m_settings')}</Btn></div></section>;
+    <p><SaveMark /></p><div class="acts"><button type="button" class="btn btn-plain home-look" onClick={() => api.openLook()}><Face who="hero" look={lookOf(p)} size={2} /><span>{storyWord('hero_title', lang)}</span></button><Btn ic="user" onClick={() => open('settings', 'account')}>{yw('account', lang)}</Btn><Btn ic="star" onClick={() => open('progress')}>{tr('m_progress')}</Btn><Btn ic="settings" onClick={() => open('settings')}>{tr('m_settings')}</Btn></div></section>;
 }
 
 /** The terrace with your car. Explore Dubai is large and has the first button, Gangster mode stands beside it, Race and the story below, and one line holds everything else. */
