@@ -1,5 +1,5 @@
 /** Where a billboard may stand. Used by tools/boardPlaces.ts, which looks for places, and by tests/boardsAds.test.ts, which checks each one on the finished map. */
-import { COLUMN, OVER, heightOf, type AdPlace } from '../src/core/boardsAds';
+import { adPosts, COLUMN, OVER, heightOf, type AdPlace } from '../src/core/boardsAds';
 import { halfAt } from '../src/core/tapers';
 import { EF, type Dir, type Edge } from '../src/core/types';
 import type { Rail } from '../src/core/rail';
@@ -37,12 +37,13 @@ export function trouble(w: World, rail: Rail, p: AdPlace): string | null {
   if (p.k !== 'wall') for (const [x, y, z] of feet(p)) {
     const r = p.k === 'city' ? .75 : p.legs ? .35 : COLUMN + .35, deck = !!p.legs && z - w.terrain(x, y) > 1; if (inWater(w, x, y) && !deck) return 'water';
     for (const q of paving(w, x, y, deck ? .02 : p.k === 'city' ? .45 : r)) if (deck ? Math.abs(q.z - z) < 4 : true) return 'road'; if (inHouse(w, x, y)) return 'house'; if (!deck && toRail(rail, x, y) < 6) return 'rail';
-    for (let v = Math.max(z, w.terrain(x, y)) + .5; v < p.u; v += 1.5) if (w.solids.hit(x, y, v, r)) return 'solid';
+    /* a leg on a bridge stands on its side wall */ for (let v = Math.max(z, w.terrain(x, y)) + (deck ? 1.6 : .5); v < p.u; v += 1.5) if (w.solids.hit(x, y, v, r)) return 'solid';
   }
   const sides = p.k === 'wall' ? [-.9] : p.k === 'city' ? [0] : [-1.4, 0, 1.2];
   for (const [x0, y0] of across(p, p.k === 'city' ? .4 : 1)) for (const f of sides) { const x = x0 + Math.cos(p.h) * f, y = y0 + Math.sin(p.h) * f;
     for (const q of paving(w, x, y, p.k === 'city' ? .3 : .6)) if (q.z < top + .5 && q.z + (p.legs || p.k === 'wall' ? OVER : OVER + .4) > p.u) return 'lanes'; if (toRail(rail, x, y) < (p.k === 'city' ? 1 : 7)) return 'rail';
     if (inHouse(w, x, y, p.u - 1)) return 'house'; for (let v = p.u; v <= top + .3; v += p.k === 'city' ? .45 : 1.25) if (w.solids.hit(x, y, v, p.k === 'wall' ? .1 : .3)) return 'solid'; if (p.k !== 'city') for (const m of w.solids.marksAt(x, y)) if (within(m.b.rings, x, y) && w.terrain(m.x, m.y) + m.b.h > p.u) return 'landmark'; }
+  /* near a junction the game leaves out things that stand in the bend */ if (p.k !== 'wall') { w.standing.set('ads', adPosts([p])); const ok = [...adPosts([p])].every(q => p.legs || w.solids.hit(q[0], q[1], q[3] + 1.5, 0)); w.standing.set('ads', []); if (!ok) return 'bend'; }
   return null;
 }
 /** Does the board stand between an eye and a point? */
