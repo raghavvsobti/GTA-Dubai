@@ -11,7 +11,7 @@ export const SKIN = ['#f0c9a4', '#dfae82', '#c98f62', '#ad7348', '#8a5634', '#65
 
 /** What a portrait needs beyond a Look. */
 interface Person { look: Look; back: string; cloth?: string; cap?: string; scarf?: string; tash?: boolean; badge?: boolean; lanyard?: string; tie?: string; drape?: string; rings?: boolean; brow?: string }
-const L = (o: Partial<Look>): Look => ({ ...LOOK, beard: 0, ...o });
+const L = (o: Partial<Look>): Look => ({ body: 'a', skin: 3, hair: 1, hairColour: 0, beard: 0, outfit: 0, colour: 1, glasses: false, ...o });
 export const CAST: Record<Exclude<Who, 'hero' | 'system'>, Person> = {
   friend: { look: L({ skin: 3, hair: 1, beard: 2, outfit: 4, colour: 4 }), back: '#8cc0ba' },
   hr: { look: L({ body: 'b', skin: 2, hair: 3, hairColour: 1, outfit: 4, colour: 2 }), back: '#e3c998', lanyard: '#f5a623', rings: true },
@@ -41,9 +41,10 @@ const FRONT: ComponentChildren[] = [
   <path d="M26.5 52C22 26 34 11 50 11S78 26 73.5 52C72 40 65 31 52 19C41 31 29 38 26.5 52Z" />,
   <path d="M27.5 43C25 23 36 12 50 12S75 23 72.5 43C69 32 61 24.5 50 24.5S31 32 27.5 43Z" />,
   null,
+  <path d="M28 45C26.5 38 27 33 29 29C24.5 19 33 6 49 5C66 3 78 12 73.5 28C74 33 73.5 38 72 45C71.4 38 70 33.5 67.5 29.5C61 24 53 22.5 46 24.5C40 26 35 27.5 32.5 30C30 34 28.6 38 28 45Z" />,
 ];
 /** Hair behind the head. */
-const BACK: ComponentChildren[] = [null, null, null, <path d="M25 44C19 19 33 8 50 8S81 19 75 44C75 62 80 74 77 88H23C20 74 25 62 25 44Z" />, <circle cx="50" cy="9.5" r="9" />, null];
+const BACK: ComponentChildren[] = [null, null, null, <path d="M25 44C19 19 33 8 50 8S81 19 75 44C75 62 80 74 77 88H23C20 74 25 62 25 44Z" />, <circle cx="50" cy="9.5" r="9" />, null, null];
 
 const darker = (o = .16) => ({ fill: '#0b1f27', opacity: o });
 
@@ -56,6 +57,7 @@ function Clothes({ look, main, tee = '#f4f5f0' }: { look: Look; main: string; te
     case 2: return <><path d={body} fill={main} /><path d="M37 76.5L50 85L45 91L33.5 80.5ZM63 76.5L50 85L55 91L66.5 80.5Z" fill={light ? CLOTH[1] : '#f4f5f0'} opacity=".9" /><path d="M50 86V97" stroke={line} stroke-opacity=".4" stroke-width="1.5" /></>;
     case 3: return <><path d={body} fill={main} /><path d="M39 75C41 82 59 82 61 75L63 79C60 87 40 87 37 79Z" fill={main} stroke={line} stroke-opacity=".35" /><path d="M47 86H53V102H47Z" fill="#f0d79f" /><g fill={line} opacity=".6"><circle cx="50" cy="91" r="1" /><circle cx="50" cy="97" r="1" /></g></>;
     case 4: return <><path d={body} fill={tee} /><path d="M40 77L50 86L46 91L36.5 80ZM60 77L50 86L54 91L63.5 80Z" fill={tee} stroke="#0b1f27" stroke-opacity=".25" /><path d="M6 102C7 86 20 80.5 36 77.5L46 102ZM94 102C93 86 80 80.5 64 77.5L54 102Z" fill={main} /><path d="M36 77.5L46 102L39 95L34 90L37 88L30 80ZM64 77.5L54 102L61 95L66 90L63 88L70 80Z" fill={line} opacity=".22" /></>;
+    case 6: { const blue = look.colour === 2 ? '#3f6690' : main; return <><path d={body} fill="#c3c6c9" /><path d="M38 78C41 86 59 86 62 78" fill="none" stroke="#0b1f27" stroke-opacity=".3" stroke-width="2" /><path d="M6 102C7 86 20 80.5 36 77.5L42 102ZM94 102C93 86 80 80.5 64 77.5L58 102Z" fill={blue} /><path d="M36 77L43 86L36 95L27 80ZM64 77L57 86L64 95L73 80Z" fill={blue} stroke={line} stroke-opacity=".4" /><path d="M18 93H31V102M82 93H69V102M39.5 92L42 102M60.5 92L58 102" fill="none" stroke="#e7c48a" stroke-opacity=".8" stroke-width="1" stroke-dasharray="2 1.4" /></>; }
     default: return <><path d={body} fill={main} /><path d="M29 82C32 70 68 70 71 82C66 92 34 92 29 82Z" fill={main} stroke={line} stroke-opacity=".35" /><path d="M36 79C40 88 60 88 64 79" fill={line} opacity=".25" /><path d="M43 87V98M57 87V98" stroke={light ? CLOTH[1] : '#f4f5f0'} stroke-width="1.6" stroke-linecap="round" /></>;
   }
 }
