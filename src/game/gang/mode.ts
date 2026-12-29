@@ -36,7 +36,7 @@ import { Guns, type GunEvent, type Sight, type Stuff } from './guns';
 import { gain, hospital, lose, pay } from './purse';
 import { rankOf, RANKS } from './ranks';
 import { Safe, type Spot } from './safe';
-import { keepGang, loadGang, type GangSave } from './save';
+import { keepGang, loadGang, type GangSave, keepMode } from './save';
 import { gangSound } from './sound';
 import { BITE, HOT, Reply, SCRATCH } from './reply';
 import { Extras } from './extras';
@@ -76,7 +76,7 @@ export class Gang implements GangApi, Rough {
 
   // Begin and end ------------------------------------------------------------------------------------------------------
   grown() { this.save.adult = true; keepGang(this.save); }
-  async play() { if (this.save.adult) await this.h.go(this.save.at); }
+  async play() { if (!this.save.adult) return; keepMode('gang'); await this.h.go(this.save.at); }
   private day() { const n = this.h.day(), s = this.save; if (s.day !== n) { s.day = n; s.done = []; s.found = []; } if (this.goals.day !== n) this.goals = new Goals(n, new Set(s.done)); }
   today() { this.day(); return this.goals.ids.map(id => ({ id, at: this.goals.done.has(id) ? GOALS[id].of : this.goals.at[id] ?? 0, done: this.goals.done.has(id) })); }
   /** The drive is there. id and colour = the car it began with. */

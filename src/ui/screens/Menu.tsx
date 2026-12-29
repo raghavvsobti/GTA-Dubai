@@ -5,6 +5,7 @@ import { dailyId, dailyMission, dailyStreak, dubaiDay, newPlay } from '../../gam
 import type { Mission, Screen } from '../../game/api';
 import { BIKE_CARS } from '../../game/fun/bikes';
 import { ownLook } from '../paints';
+import { lastMode } from '../../game/gang/save';
 import { gw } from '../../game/gang/text';
 import { SaveMark } from './Account';
 import { ART, usePhotos } from '../art';
@@ -33,8 +34,8 @@ type Entry = WordItem & { art: string };
 interface More { id: string; ic: IconName; title: string; sub?: string; lock?: string; go(): void }
 
 /** One way to play: a picture, its name, one line. */
-function Way({ id, art, title, sub, go }: { id: string; art: string; title: string; sub?: string; go(): void }) {
-  return <button type="button" class="home-way" data-id={id} onClick={go}><Pic src={art} eager /><span><b>{title}</b>{sub && <small dir="auto">{sub}</small>}</span></button>;
+function Way({ id, art, title, sub, go, again }: { /** the last drive was here: this is the first button */ again?: string; id: string; art: string; title: string; sub?: string; go(): void }) {
+  return <button type="button" class="home-way" data-id={id} data-first={again ? '' : undefined} onClick={go}><Pic src={art} eager /><span><b>{title}</b>{sub && <small dir="auto">{sub}</small>}{again && <span class="btn btn-go home-again"><Icon n="play" />{again}</span>}</span></button>;
 }
 /** Your name, the account and the settings, behind one small button. */
 function Me({ onBack }: { onBack(): void }) {
@@ -44,7 +45,7 @@ function Me({ onBack }: { onBack(): void }) {
     <p><SaveMark /></p><div class="acts"><Btn ic="user" onClick={() => open('settings', 'account')}>{yw('account', lang)}</Btn><Btn ic="star" onClick={() => open('progress')}>{tr('m_progress')}</Btn><Btn ic="settings" onClick={() => open('settings')}>{tr('m_settings')}</Btn></div></section>;
 }
 
-/** The terrace with your car. Explore Dubai is large and has the first button, the other ways to play are three pictures below it, and one line holds everything else. */
+/** The terrace with your car. Explore Dubai is large and has the first button, Gangster mode stands beside it, Race and the story below, and one line holds everything else. */
 export function Menu() {
   const { api, tr, tx, open, fmt, lang, toast, mission: words } = useUi(), { w } = usePlay(), near = usePhotos(), p = useStore(api.profile), v = useStore(api.story.view), sync = useStore(api.sync.state), told = !!v.state && !!v.beat, shut = api.licensed() ? undefined : tr('needs_licence'), own = p.cars[p.activeCar] ?? p.cars[0], shown = own ?? LENT, car = api.cars.find(c => c.id === shown.spec), play = p.play ?? newPlay(), today = dailyMission(), streak = dailyStreak(play), best = play.best[dailyId(dubaiDay())], up = useUpNext();
   // The small map of the drive needs an index of all roads. The menu has time for it.
@@ -70,7 +71,7 @@ export function Menu() {
   };
   const name = (g: Group) => g === 'more' ? yw('more', lang) : g === 'shifts' ? shiftWord('menu', lang) : g === 'drive' ? w('m_school_all') : tr('m_life');
   // The open city is the heart of the game, the story of the newcomer stands with the others.
-  const next = v.beat && told ? say(v.beat.goal, lang, p.name) : up.title, race = !!circuitRow(api.manifest?.raceways);
+  const next = v.beat && told ? say(v.beat.goal, lang, p.name) : up.title, crime = lastMode() === 'gang' && api.gang.save.adult, race = !!circuitRow(api.manifest?.raceways);
   const more: More[] = [
     { id: 'garage', ic: 'garage', title: tr('m_garage'), sub: own && car ? tx(car.name) : undefined, go: () => open('garage') },
     { id: 'places', ic: 'camera', title: tr('p_places'), sub: w('m_seen', { n: fmt.num(seen), of: fmt.num(api.sights.total) }), go: () => open('places') }, { id: 'map', ic: 'pin', title: tr('map'), go: () => open('map') },
@@ -87,8 +88,8 @@ export function Menu() {
     {inside ? <div class="menu-main" key={group}><button type="button" class="menu-back" data-back onClick={() => setGroup(null)}><Icon n="back" size={28} flip /><b>{name(group)}</b></button><Words items={inside} label={name(group)} onAt={setAt} cls="words-in" /></div>
       : me ? <Me onBack={() => setMe(false)} />
       : <section class="menu-main home-go"><h2>{w('x_go')}</h2>{was.known ? <p dir="auto">{fmt.list([show.title, ...show.facts!])}</p> : <p>{w('x_sub')}</p>}
-        <div class="acts">{was.known ? <><Btn look="go" ic="play" onClick={() => { api.ignite(was.car); begin(api, was, true, show); }}>{yw('again', lang)}</Btn><Btn onClick={() => open('explore')}>{yw('choose', lang)}</Btn></> : <Btn look="go" ic="play" onClick={() => open('explore')}>{yw('car', lang)}</Btn>}</div></section>}
-    {!group && !me && <nav class="home-ways" aria-label={w('menu')}>{race && <Way id="race" art={ART.race} title={yw('race', lang)} sub={yw('race_d', lang)} go={() => open(RACE)} />}<Way id="gang" art={ART.gang} title={gw('title', lang)} sub={gw('sub', lang)} go={() => open('gang')} />
+        <div class="acts">{was.known ? <>{!crime && <Btn look="go" ic="play" onClick={() => { api.ignite(was.car); begin(api, was, true, show); }}>{yw('again', lang)}</Btn>}<Btn onClick={() => open('explore')}>{yw('choose', lang)}</Btn></> : <Btn look={crime ? undefined : 'go'} ic="play" onClick={() => open('explore')}>{yw('car', lang)}</Btn>}</div></section>}
+    {!group && !me && <nav class="home-ways" aria-label={w('menu')}><Way id="gang" art={ART.gang} title={gw('title', lang)} sub={gw('sub', lang)} again={crime ? yw('again', lang) : undefined} go={() => crime ? void api.gang.play() : open('gang')} />{race && <Way id="race" art={ART.race} title={yw('race', lang)} sub={yw('race_d', lang)} go={() => open(RACE)} />}
       <Way id="go" art={told ? ART.firstStory : ART.school} title={told ? w('o_story') : name('drive')} sub={next} go={() => told ? void api.story.play() : up.go()} /></nav>}
     {!group && !me && <nav class="menu-more" aria-label={w('m_more')} ref={line}>{more.map(i => <button key={i.id} type="button" data-id={i.id} aria-disabled={i.lock ? true : undefined} title={i.lock} class={i.id === 'garage' ? 'home-keep' : undefined} onClick={() => i.lock ? toast(i.lock) : i.go()}><Icon n={i.lock ? 'lock' : i.ic} size={22} /><b>{i.title}</b>{i.sub && !i.lock && <small>{i.sub}</small>}</button>)}<button type="button" class="home-more" data-id="more" onClick={() => setGroup('more')}><Icon n="plus" size={22} /><b>{yw('more', lang)}</b></button></nav>}
   </main>;
