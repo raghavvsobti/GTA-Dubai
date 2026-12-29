@@ -81,12 +81,43 @@ def sink(c, sh, hole, depth, sty, edge=.007, mid=None):
     c.sy(node, Cut(sh, hole.buffer(.0005), -depth + .001).mesh, sty)
 
 
-def tip(c, x, y, z, w, h, r=None, deep=.10, sty=None, lean=0.):
+def tip(c, x, y, z, w, h, r=None, deep=.10, sty=None, lean=0., both=True):
     """Exhaust tip: rolled lip, bright skin, sooty inside. w x h outside, r = radius of its corners."""
     from cars_gclass import CHROME, DARK
     if c.q > 2: return
-    n = 7 if c.fine else 3; r = r if r is not None else min(w, h) / 2 - .0005; R = lambda k: [(a, b) for a, b in rrect(w - 2 * k, h - 2 * k, max(.002, r - k), n)]; rows = [[(x + dx + lean * b, y + b, z + a) for a, b in R(k)] for dx, k in ((.16, .003), (.012, 0), (.003, .0008), (0, .003), (.002, .0052), (.010, .0062))]
-    m = loft(rows, closed=True, caps=(False, False), deg=50); c.sy('trim', outward_x(m, x), sty or CHROME); q = [[(x + dx, y + b, z + a) for a, b in R(k)] for dx, k in ((.010, .0062), (deep, .007))]; i = loft(q, closed=True, caps=(False, True), deg=50); a_ = A([p.mean(axis=0) for p in (i.P,)])[0]; f = i.P[i.F]; nn = np.cross(f[:, 1] - f[:, 0], f[:, 2] - f[:, 0]); inw = ((a_ - f.mean(1)) * nn).sum(); c.sy('trim', i if inw > 0 else i.flip(), st(0x070707, .9))
+    sy = c.sy if both else c.ad; n = 7 if c.fine else 3; r = r if r is not None else min(w, h) / 2 - .0005; R = lambda k: [(a, b) for a, b in rrect(w - 2 * k, h - 2 * k, max(.002, r - k), n)]; rows = [[(x + dx + lean * b, y + b, z + a) for a, b in R(k)] for dx, k in ((.16, .003), (.012, 0), (.003, .0008), (0, .003), (.002, .0052), (.010, .0062))]
+    m = loft(rows, closed=True, caps=(False, False), deg=50); sy('trim', outward_x(m, x), sty or CHROME); q = [[(x + dx, y + b, z + a) for a, b in R(k)] for dx, k in ((.010, .0062), (deep, .007))]; i = loft(q, closed=True, caps=(False, True), deg=50); a_ = A([p.mean(axis=0) for p in (i.P,)])[0]; f = i.P[i.F]; nn = np.cross(f[:, 1] - f[:, 0], f[:, 2] - f[:, 0]); inw = ((a_ - f.mean(1)) * nn).sum(); sy('trim', i if inw > 0 else i.flip(), st(0x070707, .9))
+
+
+def rear_kit(c, high, nic, bw, rz, gm):
+    """What every car has at its back, sized from its own bumper and plate. s.rearkit: apron = (height in the middle, height at the corners, half width) of the black lower part,
+    tips = exhausts as (z, w, h, corner radius, both sides), badge = height of the plain round disc, None for no part. high: the plate sits in the tailgate."""
+    from cars_gclass import BLK, CHROME, DARK, GLOSS, SATIN
+    from cars_suv import diffuser, half, mapped
+    s, q = c.s, c.q; k = dict(apron=None, tips=[], badge=0, tow=True, camera=True, lines=11); k.update(s.rearkit); b = s.bumperR; yq = s.plates[1][1]
+    if q > 2 or not b: return
+    yl, yh = b['side'][0][1], b['side'][-1][1]
+    if k['apron']: ym, yc, w = k['apron']; diffuser(c, [(-w, yl + .012), (w, yl + .012), (w + .015, yc), (w - .20, yc), (w - .27, ym), (.27 - w, ym), (.20 - w, yc), (-w - .015, yc)], tone=st(0x26282b, .58))
+    for z, w, h, r, both in k['tips']:
+        w, h, r = w * 1.2, h * 1.2, r * 1.2
+        y = yl + .030 + h / 2; x = min(c.Rb(z, y_)[0] for y_ in (y - h * .3, y, y + h * .3)) - .010
+        if q < 2: g = mapped(rect_(z - w / 2 - .012, y - h / 2 - .012, z + w / 2 + .012, y + h / 2 + .012, r + .010), c.rf); (c.sy if both else c.ad)('trim', Cut(c.RS, g, .0085).mesh, DARK)
+        tip(c, x, y, z, w, h, r, both=both)
+    if q > 1: return
+    at = c.Rr if high else c.Rb
+    if k['camera'] and nic: y = yq + nic[1] + .034; x = at(.001, y)[0]; c.ad('trim', rbox(.034, .026, .062, .008, (x - .004, y, 0)), BLK); c.ad('trim', lathe([(0, -.0225), (.0065, -.0222), (.0085, -.020), (.0085, -.008)], 14, axis=0, at=(x, y - .002, 0), see=(-9, y, 0)), st(0x10151c, .05))
+    if k['badge']:
+        y = k['badge']; x, n = c.B.at(*c.rear(.001, y)); m = lambda P: P.rot(2, -math.degrees(math.atan2(n[1], -n[0])), x)
+        c.ad('trim', m(lathe([(.0385, .004), (.0385, -.004), (.036, -.0075), (.0325, -.0075), (.0315, -.0045)], 30 if q == 0 else 14, axis=0, at=x, see=(-9, y, 0))), CHROME); c.ad('trim', m(lathe([(.0315, -.0045), (.020, -.0058), (0, -.0062)], 30 if q == 0 else 14, axis=0, at=x, see=(-9, y, 0))), st(0x8d9296, .30, .9))
+    if q: return
+    if k['tow'] and not s.bed: # cover of the towing eye, on the right
+        y = yl + .62 * (yh - yl) if not k['apron'] else (k['apron'][0] + yh) / 2 + .01; g = rect_(.37, y - .030, .43, y + .030, .010); c.ad('trim', Cut(c.RS, mapped(g.difference(g.buffer(-.0028)), c.rf, .03), .0004).mesh, DARK)
+    if not s.bed: # heating wires of the rear window
+        t0, t1 = bw[0] + .10, bw[1] - .13
+        for t in np.linspace(t0, t1, k['lines']): c.sy('trim', Cut(c.G, Polygon([(t - .0016, rz(bw[2] - .07)(t)), (t + .0016, rz(bw[2] - .07)(t)), (t + .0016, gm), (t - .0016, gm)]), -.0095).mesh, st(0x6d4a36, .55))
+
+
+def rect_(a, b, c_, d, r): return Polygon([(a + r, b + r), (c_ - r, b + r), (c_ - r, d - r), (a + r, d - r)]).buffer(r, 3)
 
 
 def outward_x(m, x):

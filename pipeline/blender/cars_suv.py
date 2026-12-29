@@ -2,7 +2,7 @@
 from types import SimpleNamespace as NS
 from cars_kit import *
 from cars_form import *
-from cars_gclass import PAINT, BLK, GLOSS, RUB, PLAS, DARK, CHROME, SATIN, TINT, DARKT, SCREEN, COVER, REDC, LED, REDL, AMB, CLR, BOWL
+from cars_gclass import PAINT, BLK, GLOSS, RUB, PLAS, DARK, CHROME, SATIN, TINT, DARKT, REART, SCREEN, COVER, REDC, LED, REDL, AMB, CLR, BOWL
 import cars_cabin as cc
 LINER = st(0x34373a, .92) # felt in the wheel arches: grey, so that the opening is a room and not a hole
 
@@ -95,7 +95,7 @@ def build(s, q=0):
     if not one: C.panel(G, P4(tz, lambda t: gm + 1).difference(wg(wB)), PAINT, only=lambda t, v: k2(t, v) and v < gm - .005)
     C.panel(G, Polygon([(.012, -1), (.012, al(0)), (t1, al(1)), (t1, gm + 1), (1, gm + 1), (1, -1)]).difference(wg(wW)), PAINT, only=lambda t, v: k2(t, v) and .005 < v < gm - .005 and t < .99)
     if q < 2: sy('trim', Cut(half_(G), rect(0, 0, 1, gm).difference(shapely.union_all([w.buffer(.012) for w in wins])), -.0175).mesh, DARK)
-    for w, tint, bw in ((wF, TINT, .010), *(() if s.coupe else ((wR, DARKT, .010),)), *(() if s.bed else ((wQ, DARKT, .02),)), (wW, SCREEN, .026), (wB, DARKT, .03)):
+    for w, tint, bw in ((wF, TINT, .010), *(() if s.coupe else ((wR, DARKT, .010),)), *(() if s.bed else ((wQ, DARKT, .02),)), (wW, SCREEN, .026), (wB, REART, .03)):
         sy('glass', Cut(G, w.buffer(.004), -.006 if w in (wW, wB) else -.0085).mesh, tint)
         if q < 2: sy('trim', Cut(G, w.buffer(.004).difference(wg(w).buffer(-bw)), -.005 if w in (wW, wB) else -.0075).mesh, GLOSS)
         if fine: sy('trim', seal(G, w, .0045, -.0045, k=5, half=w in (wW, wB)), RUB)
@@ -195,7 +195,7 @@ def build(s, q=0):
         f_ = c.Rr if n_b is not None else c.Rb; xq = min(f_(z_, yq + y_)[0] for z_ in (.02, .27) for y_ in (-.055, 0, .055)) + nic[2] - .014; ad('trim', rbox(.030, .122, .536, .004, (xq + .0195, yq, 0)), BLK)
         ad('trim', rbox(.030, .014, .30, .005, (xq + .004, yq + nic[1] + .004, 0)), BLK); [ad('trim', rbox(.018, .006, .05, .002, (xq + .001, yq + nic[1] - .005, z_)), CLR) for z_ in (-.09, .09)]
     else: ad('trim', rbox(.03, .135, .56, .006, (xq + .0175, yq, 0)), BLK)
-    C.plates((xp, yp, 1), (xq, yq, -1)); s.face(c); s.back(c)
+    C.plates((xp, yp, 1), (xq, yq, -1)); s.face(c); s.back(c); from cars_form import rear_kit; rear_kit(c, n_b is not None, nic, bw_, rz, gm)
 
     # arches, liners, step
     def over(p, S, sg): # side of a bumper that lies flush with the body: the lip runs over it too
@@ -263,6 +263,13 @@ def ladder(c, path, bars, col=SATIN, h=.024, deep=.036, frame=CHROME, fw=1., mes
             if a: ad('trim', sweep([F(z, y, -deep - .002) for z in np.linspace(-a[2], a[2], 7)], [(-.0025, -.01), (-.0025, .006), (.0025, .006), (.0025, -.01)], (1, 0, 0)), BLK)
 
 
+def reflector(c, y, z0, z1, w):
+    """Red reflector in the rear bumper: gloss black frame, prism with its own thickness."""
+    g = lambda k: mapped(soft([(z0 - k, y - w / 2 - k), (z1 + k, y - w / 2 - k), (z1 + k, y + w / 2 + k), (z0 - k, y + w / 2 + k)], .008), c.rf, .02)
+    if c.q < 2: inlay(c, c.RS, g(.007), .0022, .002, GLOSS)
+    inlay(c, c.RS, g(0), .005 if c.q < 2 else .002, .002, st(0xa50d10, .10))
+
+
 def slats(c, g, n, sty=BLK, rear=False):
     """Thin bars in an opening of the bumper."""
     b = g.bounds; at = c.Rb if rear else c.Fb
@@ -282,8 +289,10 @@ def diffuser(c, pts, sty=GLOSS, fins=0, tone=st(0x303235, .55)):
 
 
 def blade(c, y, w, h=.075, sty=SATIN, rear=False):
-    """Satin plate under the bumper, it lies on the skin and follows it."""
-    f, S = (c.rf, c.RS) if rear else (c.fr, c.BS); c.sy('trim', Cut(S, mapped(half(soft([(-w, y - h / 2), (w, y - h / 2), (w * .90, y + h / 2), (-w * .90, y + h / 2)], .012)), f), .004).mesh, sty)
+    """Satin plate under the bumper, it follows the skin. At the back it stands on the black apron with an edge of its own."""
+    f, S = (c.rf, c.RS) if rear else (c.fr, c.BS); g = mapped(half(soft([(-w, y - h / 2), (w, y - h / 2), (w * .90, y + h / 2), (-w * .90, y + h / 2)], .012)), f)
+    if rear: inlay(c, S, g, .012, .004, sty)
+    else: c.sy('trim', Cut(S, g, .004).mesh, sty)
 
 
 def skid(c, rows, sty=SATIN): c.ad('trim', loft([[(x, y, z) for z in np.linspace(-w, w, 9)] for x, y, w in rows], closed=False, deg=30).fix(), sty)
@@ -314,4 +323,4 @@ def light_bars(c):
     S('tail', [(lu(.86), v) for v in vs(.05, .95)] + [(lu(.14), v) for v in vs(.95, .05)], .010, REDL, closed=True, deg=50); S('brake', [(lu(.66), v) for v in vs(.12, .88)], .018, REDL); S('right', [(lu(.47), v) for v in vs(.12, .88)], .012, AMB); S('reverse', [(lu(.32), v) for v in vs(.5, .88)], .012, CLR)
 
 
-DEFAULT = dict(flap=None, flapside=None, valley=None, lean=False, high=.13, sensors=None, relief=[], rows=[], tailsegs=(5, 3), niche=None, rooftint=None, boot=None, bed=None, follow=False, coupe=False, tailglass=None, wells=False, housing=.84, under=(.37, 1.5), cards=.55, ap=2.3, foot=.41, sill=.492, swell=.0, sillsty=BLK, gate=.70, apron=.735, apronR=.80, blackpillars=True, belt=CHROME, beltend=-2.06, frame=None, rails=None, railsty=SATIN, spoiler=None, drl=[], eyes=[], blink=[], openings=[], openingsR=[], lip=.9845, lipw=.030, fall=.13, cladding=None, step=.408, mould=None, handle=1.047, brighthandles=False, fin=None, taillight=light_bars, face=lambda c: None, back=lambda c: None)
+DEFAULT = dict(rearkit={}, flap=None, flapside=None, valley=None, lean=False, high=.13, sensors=None, relief=[], rows=[], tailsegs=(5, 3), niche=None, rooftint=None, boot=None, bed=None, follow=False, coupe=False, tailglass=None, wells=False, housing=.84, under=(.37, 1.5), cards=.55, ap=2.3, foot=.41, sill=.492, swell=.0, sillsty=BLK, gate=.70, apron=.735, apronR=.80, blackpillars=True, belt=CHROME, beltend=-2.06, frame=None, rails=None, railsty=SATIN, spoiler=None, drl=[], eyes=[], blink=[], openings=[], openingsR=[], lip=.9845, lipw=.030, fall=.13, cladding=None, step=.408, mould=None, handle=1.047, brighthandles=False, fin=None, taillight=light_bars, face=lambda c: None, back=lambda c: None)

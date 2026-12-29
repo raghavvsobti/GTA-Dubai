@@ -28,7 +28,7 @@ def tail_lamp(c):
     r, s_ = c.rear, c.side; return Polygon([r(.42, .892), r(.42, .925), r(.78, .930), s_(-2.24, .950), s_(-2.20, .925), s_(-2.36, .805), r(.88, .775), r(.76, .800)]).buffer(-.008).buffer(.008)
 
 
-CAR = dict(id='sclass', xf=1.775, xr=-1.441, wr=.359, arch=.396, ap=2.1, foot=.27, doors=(1.150, -.055, -1.300), width=.962, swell=.020, lip=.9705, lipw=.014, fall=.09, housing=.86, under=(.24, 1.5), cards=.45, step=None, sill=.285, sillsty=PAINT, gate=.62, apron=.560, apronR=.650, handle=.872,
+CAR = dict(id='sclass', rearkit=dict(badge=1.010), xf=1.775, xr=-1.441, wr=.359, arch=.396, ap=2.1, foot=.27, doors=(1.150, -.055, -1.300), width=.962, swell=.020, lip=.9705, lipw=.014, fall=.09, housing=.86, under=(.24, 1.5), cards=.45, step=None, sill=.285, sillsty=PAINT, gate=.62, apron=.560, apronR=.650, handle=.872,
     side=[(.075, .195), (.018, .235, .03), (.002, .45, 1.4), (.006, .800, .30), (.022, .890, .12), (.088, .962)], nose=((.20, .10), (.33, .015), (.48, 0), (.66, .012), (.80, .050), (.88, .10), (.962, .19)), tail=((.20, .14), (.33, .03), (.48, 0), (.66, .008), (.78, .028), (.90, .064), (.962, .080)),
     plan=dict(nose=(2.622, .46, 2.560), front=(2.230, .56), rear=(-2.468, .42), tail=-2.622, crown=.014, bow=.006), rise=lambda x: (.020 if x > 1 else .027) * (1.0 - x) - .125 * ease((x - 1.1) / 1.50),
     house=dict(top=lambda x: 1.424 - .044 * ((x + .20) / 1.05) ** 2, screen=lambda t: 1.235 - .840 * t - .05 * t * (1 - t), side=lambda t: .865 - .255 * t + .075 * t * (1 - t), rear=lambda t: -1.965 + .895 * t - .20 * t * (1 - t), quarter=(-1.600, .420), bow=(-1.780, -1.07, 1.7), corner=.13, round=.030, panes=(.080, .890), back=(.085, .94, .705, .565)),

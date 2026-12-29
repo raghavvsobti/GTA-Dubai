@@ -69,7 +69,9 @@ Known differences:
 
 - **Body.** The outside skin and the liveries keep all their triangles from the source file to the game. Only hidden trim, wheels and cabin are thinned out.
 - **Wheels.** Rim size follows the tyre size. Spokes have depth, behind them sit a brake disc and a calliper. Tyres have grooves and a stepped side wall. `src/render/models/wheels.ts` holds the designs.
-- **Paint.** `paintMaterial` in `materials.ts` adds metal flakes, slight orange peel in the clear coat and dust at the sills. The flakes fade with distance, so they do not flicker.
+- **Paint.** `paintMaterial` in `materials.ts` adds metal flakes, slight orange peel in the clear coat and dust at the sills. Far away several flakes share one pixel: the cells grow with the distance and the effect gets weaker, so the paint keeps a fine grain and does not flicker. On high and ultra the paint, the trim and the glass reflect the live street of `probe.ts`. That picture is darker than the open sky, so `LIFT` there brightens it for opaque parts.
+- **Rear.** `rear_kit` in `cars_form.py` gives most cars the black lower bumper, exhaust tips, reversing camera, tow cover, heating wires and a plain round badge without a maker's sign. `rearkit` in the car's file sets what it gets. Reflectors have a gloss frame. The 911, the Hilux, the F-150 and the G 63 have rears drawn by themselves.
+- **Light on the road.** The dark patch under the player's car (`rig.ts`) reaches 3 m behind it and carries the red of the tail and brake lamps. It is one mesh and no extra light. Traffic does not have it.
 - **Plates.** `src/render/plates.ts` draws them. The car of the player has a plate of 2048 by 433 pixels with raised letters. Traffic shares one sheet of 4096 by 2048 pixels with 128 numbers.
 - **Cabin.** The driver display and the centre screen are 2048 by 1024 pixels each, half of that on phones. Leather and plastic get their grain in the shader. Seams on the dashboard and the steering wheel are modelled.
 

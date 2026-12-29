@@ -3,7 +3,7 @@ from cars_kit import *
 import cars_cabin as cc
 
 PAINT = st(0xffffff, .3); BLK = st(0x0c0d0e, .32); GLOSS = st(0x08090a, .12); RUB = st(0x131415, .8); PLAS = st(0x1a1b1d, .62); DARK = st(0x050506, .95); CHROME = st(0xd4d7da, .12, 1.); SATIN = st(0xa4a8ab, .34, .9)
-SCREEN = st(0x1c2523, .04, 0, .20); TINT = st(0x12181a, .04, 0, .46); DARKT = st(0x07090a, .04, 0, .86); COVER = st(0xeef3f5, .03, 0, .045); REDC = st(0xb01218, .04, 0, .34); LED = st(0xf4f7fa, .2); REDL = st(0xc01014, .2); AMB = st(0xe08a28, .25); CLR = st(0xe9ecee, .2); BOWL = st(0x202326, .28, .7)
+SCREEN = st(0x1c2523, .04, 0, .20); TINT = st(0x12181a, .04, 0, .46); DARKT = st(0x07090a, .04, 0, .86); REART = st(0x0a0d0e, .04, 0, .66); COVER = st(0xeef3f5, .03, 0, .045); REDC = st(0xb01218, .04, 0, .34); LED = st(0xf4f7fa, .2); REDL = st(0xc01014, .2); AMB = st(0xe08a28, .25); CLR = st(0xe9ecee, .2); BOWL = st(0x202326, .28, .7)
 XF, XR, WR, R = 1.702, -1.188, .402, .468
 dA, dB, dC = .93, -.02, -1.10 # door cuts: front edge, middle pillar, rear edge
 Y0, Y1 = 1.236, 1.828 # waist and gutter

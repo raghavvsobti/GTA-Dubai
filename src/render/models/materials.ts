@@ -65,19 +65,19 @@ export function paintMaterial(colour: string, metal?: number, rough = 0.32): THR
       .replace('#include <color_fragment>', '#include <color_fragment>\n gDust = smoothstep( .62, .22, vCar.y ) * ( .35 + .65 * cNoise( vCar * vec3( 5., 9., 5. ) ) ) * ( .5 + .5 * cNoise( vCar * 38. ) ) * .5 * uDirt; diffuseColor.rgb = mix( diffuseColor.rgb, vec3( .36, .29, .21 ), gDust * .55 );')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix( roughnessFactor, .8, gDust );').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor *= 1. - gDust;')
       .replace('#include <clearcoat_normal_fragment_maps>', `#include <clearcoat_normal_fragment_maps>
-{ vec3 q = vCar * 1500.; float w = max( length( dFdx( q ) ), length( dFdy( q ) ) ), k = uFlake / ( 1. + w * w * .6 ); normal = normalize( normal + ( cHash( floor( q ) ) - .5 ) * 2. * k );
+{ vec3 q = vCar * 1500.; float w = max( length( dFdx( q ) ), length( dFdy( q ) ) ), k = uFlake * ( .028 + .972 / ( 1. + w * w * .6 ) ); q *= exp2( - floor( log2( max( w, 1. ) ) + .5 ) ); /* far away several flakes share a pixel: cells grow with the distance, so the grain never ends in smooth plastic */ vec3 h = cHash( floor( q ) ); normal = normalize( normal + ( h - .5 ) * 2. * k * ( 1. + 2. * step( .95, h.z ) ) );
 vec3 o = vCar * 170.; float ow = max( length( dFdx( o ) ), length( dFdy( o ) ) ), p = .011 / ( 1. + ow * ow * 4. ); if ( p > .0012 ) { float n = cNoise( o ); vec3 g = vec3( cNoise( o + vec3( .35, 0., 0. ) ) - n, cNoise( o + vec3( 0., .35, 0. ) ) - n, cNoise( o + vec3( 0., 0., .35 ) ) - n ); clearcoatNormal = normalize( clearcoatNormal + ( viewMatrix * vec4( g, 0. ) ).xyz * p ); } }`)
       .replace('#include <lights_physical_fragment>', `{ float slant = 1. - saturate( dot( normal, normalize( vViewPosition ) ) ); diffuseColor.rgb *= 1. - slant * slant * uMetal * uEdge; }
 #include <lights_physical_fragment>
 material.clearcoat *= 1. - gDust * .8; material.clearcoatF0 = vec3( uGloss.x );
-material.clearcoatRoughness += ddBend( length( fwidth( normalize( vNormal ) ) ) / max( length( fwidth( vViewPosition ) ), 1e-5 ), vCar.y, inverseTransformDirection( reflect( - normalize( vViewPosition ), clearcoatNormal ), viewMatrix ).y );`)
+material.clearcoatRoughness += ddBend( length( fwidth( normalize( vNormal ) ) ) / max( length( fwidth( vViewPosition ) ), 1e-5 ), vCar.y, inverseTransformDirection( reflect( - normalize( vViewPosition ), clearcoatNormal ), viewMatrix ).y ) * mix( 1., .38, uLive ); /* the real street has no drips, it may be sharp */`)
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
 #if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
  vec3 ccR = inverseTransformDirection( reflect( - geometryViewDir, geometryClearcoatNormal ), viewMatrix ); clearcoatRadiance = clearcoatRadiance * ddStreet( ccR ) + ddCity( ccR );
  vec3 bsR = inverseTransformDirection( reflect( - geometryViewDir, geometryNormal ), viewMatrix ); radiance = radiance * mix( 1., ddStreet( bsR ), .6 ) + ddCity( bsR ) * .5;
 #endif`);
   };
-  m.customProgramCacheKey = () => 'ddPaint8'; return m;
+  m.customProgramCacheKey = () => 'ddPaint11'; return m;
 }
 /** Tinted panes and clear lamp covers: reflections stay at full strength whatever the tint. */
 export function glassMaterial(): THREE.MeshPhysicalMaterial {

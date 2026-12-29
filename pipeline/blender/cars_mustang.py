@@ -32,7 +32,7 @@ def tails(c): # three upright bars on either side
 def tail_lamp(c): r = c.rear; return Polygon([r(.470, .775), r(.470, .950), r(.860, .945), r(.820, .775)]).buffer(-.010).buffer(.010)
 
 
-CAR = dict(id='mustang', coupe=True, xf=1.4645, xr=-1.2555, wr=.343, arch=.378, ap=2.1, foot=.25, doors=(.800, -.640, -.640), width=.932, swell=.034, lip=.9515, lipw=.014, fall=.10, housing=.83, under=(.21, 1.45), cards=.42, step=None, sill=.262, sillsty=PAINT, gate=.62, apron=.575, apronR=.560, handle=.838,
+CAR = dict(id='mustang', rearkit=dict(badge=.862), coupe=True, xf=1.4645, xr=-1.2555, wr=.343, arch=.378, ap=2.1, foot=.25, doors=(.800, -.640, -.640), width=.932, swell=.034, lip=.9515, lipw=.014, fall=.10, housing=.83, under=(.21, 1.45), cards=.42, step=None, sill=.262, sillsty=PAINT, gate=.62, apron=.575, apronR=.560, handle=.838,
     side=[(.075, .170), (.020, .212, .03), (.006, .42, 1.0), (.014, .760, .20), (.026, .820, .08), (.092, .910)], nose=((.17, .10), (.30, .015), (.45, 0), (.62, .008), (.72, .030), (.80, .07), (.910, .15)), tail=((.17, .14), (.30, .03), (.45, 0), (.62, .010), (.78, .012), (.90, .020), (.910, .024)),
     plan=dict(nose=(2.372, .46, 2.310), front=(1.960, .52), rear=(-2.180, .34), tail=-2.350, crown=.010, bow=.006), rise=lambda x: .018 * (.9 - x) * (x < .9) + .050 * ease((-.45 - x) / .80) - .115 * ease((x - 1.0) / 1.35),
     house=dict(top=lambda x: 1.306 - .050 * ((x + .25) / .80) ** 2, screen=lambda t: .800 - .720 * t - .05 * t * (1 - t), side=lambda t: .800 - .240 * t + .070 * t * (1 - t), rear=lambda t: -1.985 + 1.130 * t - .06 * t * (1 - t), quarter=(-1.060, .320), corner=.18, round=.030, panes=(.090, .885), back=(.08, .94, .60, .47)),

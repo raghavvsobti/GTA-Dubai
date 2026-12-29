@@ -28,7 +28,7 @@ const ringAt = (q: number, a: number): V2 => [Math.cos(a) * q, Math.sin(a) * q];
 
 /** Full wheel for cars near the eye. */
 export function fineWheel(b: Buf, R: number, W: number, w: WheelStyle, part = 0) {
-  const ex = exporting.on, seg = ex ? 48 : 28, h = W / 2, r = w.rim, rub: Sty = { c: 0x101011, r: 0.88, p: part }, dk: Sty = { c: 0x0d0e10, r: 0.55, m: 0.5, p: part }, { face, side, rim } = wheelColours(w, part);
+  const ex = exporting.on, seg = ex ? 48 : 28, h = W / 2, r = w.rim, rub: Sty = { c: 0x1a1a1b, r: 0.80, p: part }, dk: Sty = { c: 0x0d0e10, r: 0.55, m: 0.5, p: part }, { face, side, rim } = wheelColours(w, part);
   b.add(latheZ(tyreProfile(R, h, r, true), seg, 32), rub);
   // blocks of the shoulder: short cuts that run over the edge of the tread
   if (ex) { const n = 44, g: Prim = { p: [], n: [], i: [] }; for (let i = 0; i < n; i++) for (const s of [1, -1]) { const a = (i + (s > 0 ? 0 : 0.5)) / n * TAU, da = 0.0055 / R * 1.1, z0 = 0.63 * h * s, z1 = 0.86 * h * s, sl = 0.028 * s, P = (q: number, e: number, z: number): V3 => [...ringAt(q, a + e), z] as V3, k = g.p.length / 3, l = [P(R + 0.0004, -da, z0), P(R + 0.0004, da, z0), P(R - 0.0068, sl + da, z1), P(R - 0.0068, sl - da, z1)]; for (const q of l) { g.p.push(...q); g.n.push(...ringAt(1, a), 0); } if (s > 0) g.i.push(k, k + 1, k + 2, k, k + 2, k + 3); else g.i.push(k, k + 2, k + 1, k, k + 3, k + 2); } b.add(g, { c: 0x020202, r: 1, p: part });
