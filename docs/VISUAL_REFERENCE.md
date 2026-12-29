@@ -84,3 +84,15 @@ Run `far` after `07_build_far.py`, because that step writes the same file. MASTE
 ## Frame
 
 `src/render/post.ts` finishes the frame. The low tier draws straight to the screen. The medium tier uses 2x MSAA in linear light. High uses 4x and adds a soft glow at night. Ultra adds ambient occlusion. Tone mapping and sRGB happen once, at the end.
+
+## Light
+
+| What | Value | Where |
+| --- | --- | --- |
+| Sun against open sky by day | the sun has 2.1 times the strength of the table `SKY` | `SUN` in `scene.ts` |
+| Shade | cool sky light. Six tenths of the reflection sky go to one colour, .93 / 1 / 1.07 by day | `REF` in `sky.ts` |
+| Light from the ground | 1.45 times the ground colour by day, 1.1 at night | `REF` in `sky.ts` |
+| Haze | a thin part that starts near the camera and takes blue first. It is off at night and nearly gone in fog | `FOG` in `materials.ts`, also in `streetMat.ts`, `limitSigns.ts`, `outings/sand.ts` |
+| Night | street lamps 1 / .84 / .65, motorway masts 1 / .94 / .84, walls away from lamps get cool light | `materials.ts`, `lamps.ts` |
+
+These are numbers in formulas that ran before. There is no new pass, texture, light or shader variant.

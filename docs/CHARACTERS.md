@@ -73,9 +73,9 @@ python people_tailor.py <tmp> <clone> 1. jeans
 python people_hero2.py <tmp> <clone> head body
 ```
 
-`heroRig` in `cast.ts` derives the skeleton from the shared one: legs 4.6 cm longer, each shoulder 2 cm wider, upper arms 6 degrees further out. The numbers in `people_form.py` and `castPeople.ts` must be the same. Four more bones hang on the hips: `cloth_frontL`, `cloth_frontR`, `cloth_backL`, `cloth_backR`. They carry the tail of the shirt and rest still until something turns them.
+`heroRig` in `cast.ts` derives the skeleton from the shared one: legs 4.6 cm longer, each shoulder 2 cm wider, upper arms 6 degrees further out. The numbers in `people_form.py` and `castPeople.ts` must be the same. Four more bones hang on the hips: `cloth_frontL`, `cloth_frontR`, `cloth_backL`, `cloth_backR`. They carry the tail of the shirt, and `follow.ts` lets them swing.
 
-The first figure is still there: files `h_hero_*`, `b_hero_*`, `b_hero_*` and the hair pictures `o_hero`, built by `pipeline/blender/people_hero.py` on a head and a body of the same library. The hair and the beard are cards over a dark shell, the denim jacket, seams and creases are painted by the script. No photo is part of it.
+The first figure is still there: files `h_hero_*`, `b_hero_*` and the hair pictures `o_hero`, built by `pipeline/blender/people_hero.py` on a head and a body of the same library. The hair and the beard are cards over a dark shell, the denim jacket, seams and creases are painted by the script. No photo is part of it.
 
 Both are 1.84 m tall. `raise` in `cast.ts` lifts the hips in every clip, less on a seat. A save with the first standard look gets the new one once. Any other look stays as it was. Both figures are at the end of the lists of haircuts and outfits.
 
@@ -91,8 +91,22 @@ There is one clip for each `Pose`. Most of them are recordings of real motion. C
 
 - Neck, head and eyes turn to the person who speaks. The speaker looks at the person who spoke before.
 - Eyelids close every two to five seconds. The eyes make small jumps.
-- The jaw, lips and brows move in syllables while a line is on show. The movement does not follow the sound of the voice.
+- Lips and jaw follow the recorded voice. `src/core/heard.ts` reads each clip once: how loud it is, where it hisses and which syllables are pushed. `src/render/speech.ts` turns that into shapes of the mouth, nods, brows and a hand that comes down with the syllable. The shapes are not real phonemes. A line without a clip gets made up syllables.
+- Whoever talks or listens looks away for a moment now and then. Listeners nod.
 - A person who starts to speak changes to the `talk` clip and goes back afterwards.
+
+### The player on foot
+
+`src/render/foot/` puts code on top of the recorded gaits. No motion comes from another game.
+
+- `core/person.ts`: how quickly he starts, stops and turns. Back again out of a run he brakes on one foot, turns on it and pushes off.
+- `figure.ts`: feet that stay on the ground, a trunk that leans into a start and swings on after a stop, and a short first step. In a turn the head goes first, then the shoulders, then the hips.
+- `style.ts`: hips, shoulders and small differences from step to step, breath and weight while he stands.
+- `follow.ts`: elbow and wrist come later than the shoulder. Bones named `cloth_*` swing as small pendulums. A model without them is left alone, and the setting for less movement stops them.
+- `notice.ts`: he looks at a loud car or at a person who comes near.
+- `leap.ts`: a jump from a stand has a deeper crouch than one from a run, and a high fall bends the knees more.
+
+`tests/motion.test.ts` keeps the numbers: foot slide, times to start and stop, shaking of the hips, lag of the arm, order of a turn. `tests/motionKit.ts` moves the real figure without a browser.
 
 Phone, clipboard, pen, suitcase and chair are simple shapes in `cast.ts`.
 
@@ -151,7 +165,7 @@ Low and medium do without all of this.
 
 ## Limits
 
-- The lips do not follow the words. The voices are recorded clips of computer speech, see [Voices](VOICES.md).
+- The lips follow the loudness and the hiss of a voice, not the words. The voices are recorded clips of computer speech, see [Voices](VOICES.md).
 - Clothes bend with the bones. Only gowns of the people in the streets swing, by a formula and not by a simulation.
 - A collar shows uneven edges when the camera is closer than about one metre, and the jacket of the instructor cuts a little into her headscarf.
 - People in the streets carry a phone, a bag or nothing. Children do not walk alone, and no car can hit them.

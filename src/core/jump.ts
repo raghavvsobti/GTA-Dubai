@@ -10,15 +10,15 @@ const G = 8 * JUMP.up / JUMP.time ** 2, V0 = G * JUMP.time / 2, soft = (u: numbe
 export interface Over { x0: number; y0: number; z0: number; x1: number; y1: number; z1: number; top: number; time: number }
 
 export class Leap {
-  /** the feet are this much over the ground, m */ lift = 0; private vz = 0; private wait = -1; private rest = 0; /** a climb, and the seconds of it */ over: Over | null = null; t = 0; /** seconds since the feet came down, and how hard */ down = 9; hard = 0;
+  /** the feet are this much over the ground, m */ lift = 0; private vz = 0; private wait = -1; private rest = 0; private bend: number = JUMP.ready; /** a climb, and the seconds of it */ over: Over | null = null; t = 0; /** seconds since the feet came down, and how hard */ down = 9; hard = 0;
   /** gets ready, flies or climbs */ get on() { return this.wait >= 0 || this.over !== null || this.lift > 0 || this.vz > 0; }
   /** the feet have left the ground */ get air() { return this.over !== null || this.lift > 0 || this.vz > 0; }
-  /** 0 to 1 in the moment before the feet leave the ground */ get ready() { return this.wait < 0 ? 0 : 1 - this.wait / JUMP.ready; }
+  /** 0 to 1 in the moment before the feet leave the ground */ get ready() { return this.wait < 0 ? 0 : 1 - this.wait / this.bend; }
   /** up or down, m/s */ get speed() { return this.vz; }
   /** how hard the legs push and how hard the ground pulls, 1 = a real person */ spring = 1; pull = 1;
   stop() { this.lift = this.vz = this.t = 0; this.wait = -1; this.over = null; }
   /** false = the last one is not over */
-  start(over: Over | null = null): boolean { if (this.on || this.rest > 0) return false; this.t = 0; if (over) this.over = over; else this.wait = JUMP.ready; return true; }
+  start(over: Over | null = null, /** seconds the knees take */ ready: number = JUMP.ready): boolean { if (this.on || this.rest > 0) return false; this.t = 0; if (over) this.over = over; else this.wait = this.bend = ready; return true; }
   /** One step of time. dz = how much the ground under the feet came up since the last one: the height in the air does not follow it. */
   fly(dt: number, dz: number, /** room over the head */ room = Infinity) {
     this.down += dt; this.rest = Math.max(0, this.rest - dt); if (this.over) return; if (this.wait >= 0) { this.wait -= dt; if (this.wait > 0) return; dt = -this.wait; this.wait = -1; this.vz = V0 * this.spring; dz = 0; }

@@ -87,6 +87,11 @@ describe('settings and saves', () => {
     for (const f of ['materials', 'streetMat', 'limitSigns', 'outings/sand']) { const s = readFileSync(`src/render/${f}.ts`, 'utf8'); expect(s).toContain('uFogC+uFogSun'); expect(s).not.toContain('fogColor'); }
     const e = (deg: number) => skyState(deg, steady('clear')).exposure; for (let d = -12; d < 80; d++) expect(e(d + 1)).toBeLessThanOrEqual(e(d) + 1e-9); expect(e(60)).toBeLessThan(.65); expect(e(1)).toBeCloseTo(1.42);
   });
+  test('the sun is warm and the shade cool, and thin haze is blue by day only', () => {
+    const scene = readFileSync('src/render/scene.ts', 'utf8'), sky = readFileSync('src/render/sky.ts', 'utf8'); expect(Number(/const SUN = ([\d.]+);/.exec(scene)![1])).toBeGreaterThan(1.6); expect(scene).toContain('k.sunI * holes * SUN');
+    const [r, , b] = /mix\(vec3\(([\d.,]+)\),vec3\([\d.,]+\),uNight\),\.60\)/.exec(sky)![1].split(',').map(Number); expect(b).toBeGreaterThan(r); for (const d of [6, 15, 35, 60]) { const c = skyState(d, steady('clear')).sun; expect(c.r).toBeGreaterThan(c.b); }
+    for (const f of ['materials', 'streetMat', 'limitSigns', 'outings/sand']) expect(readFileSync(`src/render/${f}.ts`, 'utf8')).toContain('q*exp(-q)*(1.-uNight)*vec3(.20,.36,.58)');
+  });
   test('the light sensor of the car', () => {
     const s = new LampSensor(); expect(s.start(true, 'free', false)).toBe('low'); expect(s.start(false, 'explore', false)).toBe('off'); expect(s.step(false, 'off')).toBe('off'); expect(s.step(true, 'off')).toBe('low'); expect(s.step(true, 'low')).toBe('low'); expect(s.step(false, 'low')).toBe('off');
     /* the driver switches off at night: it stays off, and what he switched on stays on in the morning */

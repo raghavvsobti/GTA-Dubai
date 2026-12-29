@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.0
+
+- Capers start with a press on Start only. Before, a car that stood near the sign was taken into the caper, with another car and another hour.
+- The player moves with more weight: he leans into a start, brakes in steps, plants a foot to turn back, and his head leads a turn. Lips follow the voice clip while somebody speaks.
+
 ## 0.11.0
 
 **Settings and your look**

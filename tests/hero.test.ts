@@ -43,7 +43,7 @@ describe('the second figure', () => {
 });
 
 describe('his style', () => {
-  const moment = (o: Partial<Moment>): Moment => ({ v: 0, go: 0, phase: 0, off: .6, h: 0, dt: 1 / 30, idle: 0, busy: false, ...o }) as Moment;
+  const moment = (o: Partial<Moment>): Moment => ({ v: 0, go: 0, phase: 0, steps: 0, off: .6, h: 0, dt: 1 / 30, idle: 0, busy: false, ...o }) as Moment;
   const feet = (wide: number) => ({ L: { p: V(0, .1, -wide), q: new THREE.Quaternion() }, R: { p: V(0, .1, wide), q: new THREE.Quaternion() } });
   it('walks near one line, and the shoes never cross', () => {
     const s = new Style(), wide = feet(.16), narrow = feet(.08); s.feet(wide, moment({ v: 1.5, go: 1 }), V()); s.feet(narrow, moment({ v: 1.5, go: 1 }), V());
