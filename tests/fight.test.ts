@@ -43,3 +43,7 @@ describe('fist fights', () => {
 test('the view goes from the eye on foot to the car without a jump', async () => {
   const { Glide, GLIDE } = await import('../src/render/glide'); const c = new THREE.PerspectiveCamera(52), g = new Glide(); c.position.set(0, 1.5, 0); g.begin(c); const was = c.position.clone(); let most = 0, n = 0; while (g.on && n++ < 200) { c.position.set(6, 3, 4); c.fov = 60; g.step(c, DT); most = Math.max(most, c.position.distanceTo(was)); was.copy(c.position); } expect(n * DT).toBeLessThan(GLIDE + .1); expect(most).toBeLessThan(.3); expect(c.position.x).toBeCloseTo(6, 1); expect(c.fov).toBe(60);
 });
+test('six fighters cost less than 0.3 ms a step', () => {
+  const l = Array.from({ length: 6 }, (_, i) => ped(Math.cos(i) * 1.3, Math.sin(i) * 1.3)), b = new Brawl(street(l, { rnd: fighter })), p = me(); for (const q of l) b.pulled(q, Math.atan2(q.y, q.x)); for (let i = 0; i < 300; i++) { b.health.v = 100; b.step(DT, p, p, 0); b.events.length = 0; }
+  const t: number[] = []; for (let i = 0; i < 400; i++) { b.health.v = 100; const a = performance.now(); b.step(DT, p, p, 0); t.push(performance.now() - a); b.events.length = 0; } t.sort((x, y) => x - y); expect(t[200]).toBeLessThan(.3);
+});
