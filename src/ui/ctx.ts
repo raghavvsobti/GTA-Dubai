@@ -5,6 +5,7 @@ import type { Store } from '../core/store';
 import { firstKind, followKind, inUse, onFinger, readDevice, type Device, type Hands } from '../game/device';
 import { dict, missionText, placeName, t, tx, type Key, type Params } from './i18n';
 import { formatter, type Formatter } from './format';
+import { onResize } from './resize';
 
 export interface UiCtx {
   api: GameApi; lang: Lang; settings: Settings; fmt: Formatter; input: InputKind; /** what the player holds now, see game/device.ts */ hands: Hands; device: Device;
@@ -75,7 +76,7 @@ export function useSize<T extends HTMLElement>() {
   const ref = useRef<T>(null), [size, set] = useState({ w: 0, h: 0 });
   useEffect(() => {
     const el = ref.current; if (!el) return;
-    const o = new ResizeObserver(() => set({ w: el.clientWidth, h: el.clientHeight })); o.observe(el); return () => o.disconnect();
+    const read = () => set({ w: el.clientWidth, h: el.clientHeight }); read(); return onResize([el], read);
   }, []);
   return [ref, size] as const;
 }
