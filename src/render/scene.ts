@@ -1,14 +1,17 @@
+import { passed } from './usual';
 import { flash } from './police/flash';
 import { quarters } from './quarters';
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Tile } from '../core/types';
+import { lookPack, PACKS, shared } from '../core/packs';
 import { packed } from '../core/paths';
 import type { Tapers } from '../core/tapers';
 import { World } from '../core/world';
 import { hyp } from '../core/hyp';
-import { levelPlain, replacePlain } from '../core/plain';
+import { levelPlain, replacingPlain } from '../core/plain';
+import { whole, type Steps } from '../core/slices';
 import { along, onWay, soon, wanted } from './tileOrder';
 import { steady, type Now } from '../game/sky/weather';
 import { Clouds } from './clouds';
@@ -23,7 +26,6 @@ import { LampField } from './lamps';
 import { BoardStore } from './boards';
 import { A_PICTURE, Parcel } from './send';
 import { Pieces } from './tilePieces';
-import { finish, type Steps } from '../core/steps';
 
 export interface Tier { name: 'low' | 'medium' | 'high' | 'ultra'; radius: number; shadow: number; splat: number; detail: number; aniso: number; props: number; /** cars at the busiest hour, and people, in the 360 and 160 m around you */ traffic: number; people: number; mirrors: boolean; balcony: number; /** how far wall parts are seen, for the three kinds of reach in grammar.ts */ dress: [number, number, number]; msaa: boolean }
 export const TIERS: Record<Tier['name'], Tier> = {
@@ -71,7 +73,7 @@ export class Scene3 {
     this.clouds = new Clouds(this.renderer, { a: skyU.uPa, b: skyU.uPb, k: skyU.uPk, on: skyU.uPOn }); void this.clouds.load(new URL(`${import.meta.env.BASE_URL}assets/far/clouds.webp`, document.baseURI).href).then(() => { this.baked = null; }).catch(e => console.warn('clouds', e));
     this.scene.fog = new THREE.FogExp2(0xc8d2d8, .00018);
     const n = Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 4) - 2));
-    for (let i = 0; i < n; i++) { const w = new Worker(new URL('./tile.worker.ts', import.meta.url), { type: 'module' }); w.onmessage = e => { this.inbox.push({ w: i, e }); }; this.workers.push(w); this.load.push(0); }
+    for (let i = 0; i < n; i++) { this.load.push(0); this.hire(i); }
     addEventListener('online', () => { this.retry.clear(); }); this.applyTier(tier); this.setSky(10, steady('clear'), 0, true);
   }
 
@@ -89,15 +91,17 @@ export class Scene3 {
   /** Light of the city around the camera, for the night sky. True when it changed enough to be seen. */
   private town = townLight(0, 0); private moved() { const t = townLight(this.camera.position.x + this.ox, this.oy - this.camera.position.z), o = this.town; if (Math.abs(t.here - o.here) < .02 && Math.abs(t.far - o.far) < .03 && t.x * o.x + t.y * o.y > .99) return false; this.town = t; return true; }
   /** Solar position for Dubai at the March equinox. Good enough for light and shade. Colours and exposure come from skyState. Small steps follow the clock, so shadows wander and nothing jumps. */
+  /** The evening of the terrace: from where the sun comes, radians from north clockwise, how much light the city has on already, and how strong the sun still is on the car. */ evening: { az: number; lit: number; sun: number } | null = null;
   setSky(hour: number, now: Now, wet: number, force = false) {
     env.uWet.value = wet; env.uRain.value = now.rain; const o = this.now, elsewhere = this.moved(), same = o.from === now.from && o.to === now.to; if (!force && this.look && Math.abs(hour - this.hour) < 1 / 150 && same && Math.abs(o.k - now.k) < .008 && Math.abs(o.wind - now.wind) < .05 && !elsewhere) return;
     if (Math.abs(hour - this.hour) > .3 || !same && now.k > .2 && now.k < 1 || force) this.clouds.jump(); this.hour = hour; this.now = { ...now };
-    const H = (hour - 12.35) / 12 * Math.PI, lat = 25.2 * Math.PI / 180, el = Math.asin(Math.cos(lat) * Math.cos(H)), az = Math.atan2(-Math.sin(H), -Math.sin(lat) * Math.cos(H)), deg = el * 180 / Math.PI;
+    const H = (hour - 12.35) / 12 * Math.PI, lat = 25.2 * Math.PI / 180, el = Math.asin(Math.cos(lat) * Math.cos(H)), az = this.evening?.az ?? Math.atan2(-Math.sin(H), -Math.sin(lat) * Math.cos(H)), deg = el * 180 / Math.PI;
     // az from north, clockwise; east = +x, north = -z
-    this.sunDir.set(Math.cos(el) * Math.sin(az), Math.sin(el), -Math.cos(el) * Math.cos(az)); const k = this.look = skyState(deg, now, this.town.here), night = k.night; env.uSunDir.value.copy(this.sunDir); this.lamps = Math.max(night, k.lamps, Math.min(.3, now.rain)); env.uNight.value = this.lamps; env.uDust.value = k.dust; applySky(k, this.sunDir); gloss.uCity.value = night * this.town.here;
+    this.sunDir.set(Math.cos(el) * Math.sin(az), Math.sin(el), -Math.cos(el) * Math.cos(az)); const k = this.look = skyState(deg, now, this.town.here), night = k.night; env.uSunDir.value.copy(this.sunDir); this.lamps = Math.max(night, k.lamps, Math.min(.3, now.rain), this.evening?.lit ?? 0); env.uNight.value = this.lamps; env.uDust.value = k.dust; applySky(k, this.sunDir); gloss.uCity.value = night * this.town.here;
     // A full moon rises in the east at sunset and goes down in the west at sunrise.
     const m = ((hour - 18.35 + 24) % 24) / 12, a = Math.PI * (.5 + Math.min(1, m) * .96), e = (14 + 48 * Math.sin(Math.PI * Math.min(1, m))) * Math.PI / 180; V.set(Math.cos(e) * Math.sin(a), Math.sin(e), Math.cos(e) * Math.cos(a) * -1).normalize(); const up = m < 1 ? THREE.MathUtils.smoothstep(-deg, 1, 7) * k.clear * k.clear : 0; skyU.uMoon.value.set(V.x, V.y, V.z, up);
     const holes = this.sun.shaded && this.clouds.out.on.value ? 1 : 1 - .35 * k.layer.cover * (1 - k.layer.even); if (deg < -4) { this.sun.set(new THREE.Color(.55, .66, 1), .13 * up); this.sunDir.copy(V); } else this.sun.set(k.sun, k.sunI * holes);
+    /* the last warm light from the side stays on the terrace while the sky behind it is dark already: the same one light */ if (this.evening) { const e = .16; this.sunDir.set(Math.cos(e) * Math.sin(az), Math.sin(e), -Math.cos(e) * Math.cos(az)); this.sun.set(new THREE.Color(1, .56, .27), this.evening.sun); }
     // The reflection sky holds all ambient light by day, warm ground bounce included. streetLight adds the lamps at night.
     const fog = this.scene.fog as THREE.FogExp2; fog.density = k.fog; fog.color.copy(k.horizon).multiplyScalar(k.air[1]); { const t = this.town, g = t.here + t.far * .2; skyU.uTown.value.set(t.x, -t.y, t.here, t.far); fog.color.r += k.glow.r * g; fog.color.g += k.glow.g * g; fog.color.b += k.glow.b * g; skyU.uFogC.value.copy(fog.color); } this.scene.background = null; this.sky.visible = true; this.stars.material.uniforms.uA.value = THREE.MathUtils.smoothstep(-deg, 5, 14) * (1.25 - .75 * this.town.here) * Math.max(0, k.clear * 1.3 - .3) * (1 - k.layer.even);
     this.renderer.toneMappingExposure = k.exposure; this.bake(force);
@@ -136,7 +140,7 @@ export class Scene3 {
   }
   /** Pick tiles, send at most one per frame and not more than its share of A_PICTURE, keep the origin near the focus. ahead = look-ahead vector in metres. */
   update(x: number, y: number, ax: number, ay: number, dt: number) {
-    env.uTime.value += dt; flash(env.uTime.value, this.calm, env.uBeacon.value); this.flash(dt); this.streetLight(x, y, dt);
+    { const now = performance.now(); passed(now - this.seen, this.hurry); this.seen = now; } env.uTime.value += dt; flash(env.uTime.value, this.calm, env.uBeacon.value); this.flash(dt); this.streetLight(x, y, dt);
     if (Math.hypot(x - this.ox, y - this.oy) > 1500) this.rebase(x, y);
     if ((this.ask -= dt) <= 0 || hyp(x - this.ax, y - this.ay) > 8) { this.ask = .2; this.ax = x; this.ay = y; this.wish(x, y, ax, ay); }
     this.work(x, y);
@@ -166,9 +170,10 @@ export class Scene3 {
   private whole = false;
   private *bring(q: Waiting): Generator<boolean, void, void> {
     const t = q.tile, was = this.world.tiles.get(t.key); if (t.plain ? was !== t : this.real(t.key)) { (q.mesh.splat as ImageBitmap | null)?.close?.(); return; }
-    if (!was) { q.adding = this.world.adding(t); while (!q.adding.next().done) yield false; q.adding = undefined; this.level(t); yield false; }
+    const enter = function* () { while (!q.adding!.next().done) yield false; q.adding = undefined; yield false; }; if (!was) { q.adding = this.adopt(t); yield* enter(); }
     const l = q.l = this.empty(t); for (const _ of this.pack(l, q.mesh)) yield false;
     while (!l.parcel.done) { l.parcel.send(this.whole ? Infinity : A_PICTURE * .75); yield true; }
+    /* the plain piece stays in the picture until now, so that the car and the road under it change together */ if (!t.plain && this.world.tiles.get(t.key) !== t) { q.adding = this.adopt(t); yield* enter(); }
     this.place(t, l, q.mesh.boards);
   }
   /** Which cells of wall parts are near enough. Those at the edge of their distance have sunk into the wall already. */
@@ -176,7 +181,7 @@ export class Scene3 {
     const k = this.fine < 0 ? 0 : this.fine, w = this.tier.dress, r = dressU.uReach.value.set(w[0] * k, w[1] * k, w[2]); wearU.value = +(w[0] > 0); dressU.uEye.value.copy(this.camera.position);
     for (const l of this.loaded.values()) for (let i = 0, X = l.tile.ox - x, Y = y - l.tile.oy, n = l.parts.length; i < n; i++) { const o = l.parts[i], q = o.geometry.boundingSphere!, c = q.center, d = hyp(c.x + X, c.z + Y) - q.radius, u = o.userData.reach as number; o.visible = d < (u ? u > 1 ? r.z : r.y : r.x); o.castShadow = u > 0 || d < 40; }
   }
-  /** Before the first tile. The workers cannot see the road network beyond their tile. */ setTapers(tapers: Tapers) { for (const w of this.workers) w.postMessage({ tapers }); }
+  /** Before the first tile. The workers cannot see the road network beyond their tile. */ setTapers(tapers: Tapers) { this.tapers = tapers; for (const w of this.workers) w.postMessage({ tapers }); }
   /** Tiles around a point: how many are built, and how many there are. */
   around(x: number, y: number, r: number): { got: number; of: number } { let got = 0, of = 0; for (let i = Math.floor((x - r) / 1000); i <= Math.floor((x + r) / 1000); i++) for (let j = Math.floor((y - r) / 1000); j <= Math.floor((y + r) / 1000); j++) { const k = `${i}_${j}`; if (this.have.has(k)) { of++; if (this.real(k)) got++; } } return { got, of }; }
   /** The real piece stands, not a plain one. */ private real(k: string) { const l = this.loaded.get(k); return !!l && !l.tile.plain; }
@@ -185,7 +190,8 @@ export class Scene3 {
 
   /** Makes a plain piece of the map from the road graph, given by the game. */ standIn: ((key: string) => Tile) | null = null; /** plain pieces in the world */ private plains = new Set<string>(); private onPlain = false; /** the real piece is about to replace a plain one: the answer is called when it has */ onReal: ((key: string) => (() => void) | undefined) | null = null;
   /** The shapes of a plain piece come from the worker with the least to do. Only the last order for a piece counts. */ private drawn = new Map<string, number>();
-  private draw(t: Tile) { const rev = ++this.seq; this.drawn.set(t.key, rev); this.workers[this.load.indexOf(Math.min(...this.load))].postMessage({ id: 0, plain: t, rev, detail: this.tier.detail, splat: this.tier.splat }); }
+  /** the last picture */ private seen = performance.now();
+  private draw(t: Tile, w = this.load.indexOf(Math.min(...this.load))) { const rev = ++this.seq; this.drawn.set(t.key, rev); this.workers[w].postMessage({ id: 0, plain: t, rev, detail: this.tier.detail, splat: this.tier.splat }); }
   /** The plain pieces beside a real one that has come take over its heights, else there is a step at the border. */
   private level(t: Tile) {
     if (this.standIn && !t.plain) for (const [i, j] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const k = `${t.tx + i}_${t.ty + j}`, b = this.world.tiles.get(k); if (!b?.plain) continue; const now = this.standIn(k), settle = this.onReal?.(k); levelPlain(b, now); settle?.(); this.draw(b); }
@@ -193,7 +199,7 @@ export class Scene3 {
   /** Before each step of a drive: there is ground under the car and in front of it, h = its direction, whatever the network does. A piece that is not here in time is replaced by a plain one, the real one takes its place later. True while the car is on a plain piece. */
   ground(x: number, y: number, h: number, dt: number): boolean {
     if (this.standIn) for (const k of along(this.have, x, y, h)) {
-      const there = this.world.tiles.has(k), real = () => this.queue.find(q => q.tile.key === k && !q.tile.plain); let q = real(); if (there && !q?.adding) continue;
+      const there = this.world.tiles.has(k), real = () => this.queue.find(q => q.tile.key === k && !q.tile.plain); let q = real(); if (there && (!q?.adding || q.l /* in the place of a plain one: its roads are there */)) continue;
       /* it may lie among the messages that nobody has read yet */ while (!q && this.inbox.length) { const m = this.inbox.shift()!; this.receive(m.w, m.e.data); q = real(); }
       if (q) { /* it is on its way into the map, a few pictures more. That has to be done when the car is near */ if (along(this.have, x, y, h, 160).includes(k)) { for (const o of this.queue) this.enter(o); if (!there) (q.steps ??= this.bring(q)).next(); this.enter(q); } continue; }
       const t = this.standIn(k); for (const o of this.queue) this.enter(o); this.world.add(t); this.plains.add(k); this.stats.plain.made++; this.draw(t);
@@ -210,12 +216,19 @@ export class Scene3 {
   private forget(id: number) { const k = this.byId.get(id)!; this.byId.delete(id); this.sent.delete(id); this.here.delete(id); if (this.pending.get(k) === id) this.pending.delete(k); return k; }
   private sent = new Map<number, number>();
   private at(k: string) { return new URL(packed(`${this.base}t/${k}.json.gz`), location.href).href; }
-  private request(key: string, w: number, first = false) { const id = ++this.seq, [tx, ty] = key.split('_').map(Number), beside: Record<string, string> = {};  for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const k = `${tx + i}_${ty + j}`; if (k !== key && this.have.has(k)) beside[k] = this.at(k); } this.pending.set(key, id); this.byId.set(id, key); this.sent.set(id, w); this.load[w]++; this.workers[w].postMessage({ id, url: this.at(key), first, shops: this.shops?.has(key) ? new URL(packed(`${this.base}shops/${key}.json.gz`), location.href).href : undefined, beside, city: new URL(`${this.base}city/${key}.webp`, location.href).href, detail: this.tier.detail, splat: this.tier.splat }); }
+  private request(key: string, w: number, first = false) { const id = ++this.seq, [tx, ty] = key.split('_').map(Number), beside: Record<string, string> = {};  for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const k = `${tx + i}_${ty + j}`; if (k !== key && this.have.has(k)) beside[k] = this.at(k); } this.pending.set(key, id); this.byId.set(id, key); this.sent.set(id, w); this.load[w]++; this.workers[w].postMessage({ id, url: this.at(key), first, beside, looks: { base: new URL(this.base, location.href).href, key, shops: !!this.shops?.has(key) }, detail: this.tier.detail, splat: this.tier.splat }); }
+  private tapers: Tapers | null = null;
+  /** A worker whose program did not come is asked for again, up to six times. Its tiles go back into the line, else the city would never stand. */
+  private hire(i: number, n = 0) {
+    const w = this.workers[i] = new Worker(new URL('./tile.worker.ts', import.meta.url), { type: 'module' }); let up = false; this.load[i] = 0; if (this.tapers) w.postMessage({ tapers: this.tapers });
+    if (n) for (const k of this.plains) { const t = this.world.tiles.get(k); if (t?.plain && !this.loaded.has(k)) this.draw(t, i); }
+    w.onmessage = e => { up = true; this.inbox.push({ w: i, e }); }; w.onerror = e => { if (up) return; console.warn('tile worker', i, e.message ?? ''); w.terminate(); this.stats.failed++; this.load[i] = 99; for (const [id, o] of [...this.sent]) if (o === i) this.forget(id); if (n < 6) setTimeout(() => { this.hire(i, n + 1); }, Math.min(8000, 800 * 2 ** n)); };
+  }
   /** Files of the pieces you will reach, into the cache of the browser, two at a time. */
   private known = new Set<string>(); private coming = 0;
   private early(x: number, y: number, ax: number, ay: number) {
     if (this.pending.size > 2) return; /* what is needed now goes first */ if (this.known.size > 400) this.known.clear();
-    for (const k of soon(this.have, x, y, ax, ay, this.tier.radius)) { if (this.coming >= 2) return; if (this.known.has(k) || this.loaded.has(k)) continue; this.known.add(k); this.coming++; void fetch(this.at(k), { priority: 'low', signal: AbortSignal.timeout?.(40000) }).then(r => r.arrayBuffer()).catch(() => { this.known.delete(k); }).finally(() => { this.coming--; }); }
+    for (const k of soon(this.have, x, y, ax, ay, this.tier.radius)) { if (this.coming >= 2) return; if (this.known.has(k) || this.loaded.has(k)) continue; this.known.add(k); this.coming++; const get = (u: string) => shared(u, { priority: 'low', signal: AbortSignal.timeout?.(40000) }).then(r => r.arrayBuffer()); void Promise.all([get(this.at(k)), PACKS && get(lookPack(new URL(this.base, location.href).href, k))]).catch(() => { this.known.delete(k); }).finally(() => { this.coming--; }); }
   }
   /** What the workers sent. A browser unpacks a message when its data is read, so that waits for its turn. */ private inbox: { w: number; e: MessageEvent }[] = []; private pieces = new Pieces();
   private receive(w: number, m: any) {
@@ -224,6 +237,11 @@ export class Scene3 {
     if (!this.byId.has(m.id)) return; /* it was taken back */ if (m.fetched) { this.stats.fetched++; this.here.add(m.id); return; } this.load[w]--; const key = this.forget(m.id); this.ask = 0;
     if (m.error) { this.pieces.drop(m.id); this.stats.failed++; console.warn('tile', key, m.error); this.retry.set(key, performance.now() + 4000); return; }
     this.stats.tileMs.push(m.ms); this.queue.push({ tile: this.pieces.into(m.id, m.tile), mesh: m.mesh });
+  }
+  /** The tile goes into the map. In the place of a plain one all its roads are there after the first step, for the car that is on them. */
+  private *adopt(t: Tile): Steps {
+    const was = this.world.tiles.get(t.key); if (!was?.plain) { yield* this.world.adding(t); yield; this.level(t); return; }
+    const settle = this.onReal?.(t.key), s = replacingPlain(this.world, was, t), r = s.next(); this.plains.delete(t.key); settle?.(); if (!r.done) { yield; yield* s; } yield; this.level(t);
   }
   private geo(g: Geo, p: Parcel) {
     const b = new THREE.BufferGeometry(); b.setAttribute('position', p.attribute(g.pos, 3)); if (g.nor) b.setAttribute('normal', p.attribute(g.nor, 3));
@@ -244,7 +262,7 @@ export class Scene3 {
   }
   private place(t: Tile, L: Loaded, boards: TileMeshes['boards']) {
     const there = this.loaded.get(t.key), was = this.world.tiles.get(t.key); if (there && (t.plain ? there.tile !== t : !there.tile.plain) || t.plain && was !== t) { this.discard(L); return; }
-    if (was !== t) { const settle = this.onReal?.(t.key); if (there) this.drop(t.key); if (was) replacePlain(this.world, was, t); else this.world.add(t); this.plains.delete(t.key); settle?.(); this.level(t); } else if (there) this.drop(t.key, false); /* its shapes at the new height */
+    if (there) this.drop(t.key, false); if (was !== t) whole(this.adopt(t)); /* it was out of reach for a moment */
     const group = L.group; if (boards) group.add(this.boards.add(t.key, boards, t.ox, t.oy));
     group.position.set(t.ox - this.ox, 0, -(t.oy - this.oy)); this.root.add(group); this.sun.soon(); this.loaded.set(t.key, L); for (const f of this.onTile) f(t, group);
   }
@@ -257,5 +275,5 @@ export class Scene3 {
   /** World metres to render space. */
   p(x: number, y: number, z: number, out = new THREE.Vector3()) { return out.set(x - this.ox, z, -(y - this.oy)); }
   render() { this.renderer.info.reset(); this.renderer.render(this.scene, this.camera); }
-  dispose() { this.workers.forEach(w => w.terminate()); for (const k of [...this.loaded.keys()]) this.drop(k); if (this.trash) finish(this.trash); for (const q of this.queue) if (q.l) finish(this.free(q.l)); this.renderer.dispose(); }
+  dispose() { this.workers.forEach(w => w.terminate()); for (const k of [...this.loaded.keys()]) this.drop(k); if (this.trash) whole(this.trash); for (const q of this.queue) if (q.l) whole(this.free(q.l)); this.renderer.dispose(); }
 }

@@ -5,6 +5,7 @@
     { "name": "tall", "form": "tall", "car": "p911", "colour": "#b3151b", "aim": [-2604.7, -5294], "near": "-4876,-4177", "turn": 3.1, "hour": 6.1, "wet": 0.5, "fill": 30, "fills": [12, 80], "yaw": -14, "dist": 9.2, "up": 1.1, "off": 10, "fov": 46, "x": 0.44, "y": 0.5 }
   ],
   "tries": [
-    { "name": "lx", "form": "wide", "car": "lx600", "colour": "#e8e9ea", "aim": [-2604.7, -5294], "near": "-4876,-4177", "turn": 3.1, "hour": 6.1, "wet": 0.5, "fill": 30, "fills": [12, 80], "yaw": -10, "dist": 6.8, "up": 0.95, "off": 20, "fov": 36, "x": 0.32, "y": 0.64 }
+    { "name": "lx", "form": "wide", "car": "lx600", "colour": "#e8e9ea", "aim": [-2604.7, -5294], "near": "-4876,-4177", "turn": 3.1, "hour": 6.1, "wet": 0.5, "fill": 30, "fills": [12, 80], "yaw": -10, "dist": 6.8, "up": 0.95, "off": 20, "fov": 36, "x": 0.32, "y": 0.64 },
+    { "name": "race", "form": "wide", "car": "p911", "colour": "#e8a317", "aim": [-2604.7, -5294], "near": "-2631,-3916", "turn": 3.1, "hour": 17.9, "wet": 0.2, "fill": 24, "yaw": -6, "dist": 6.6, "up": 0.7, "off": 24, "fov": 40, "x": 0.42, "y": 0.62, "steer": 0.1 }
   ]
 }

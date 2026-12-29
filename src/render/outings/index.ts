@@ -1,6 +1,7 @@
 /** Stages of the outings in the open world: the desert, the boat, the deck, the beach. The club is a room, src/render/rooms.ts. */
 import { PICTURES } from '../../game/story/pictures';
 import type { LiveId } from '../../game/story/types';
+import { again } from '../../core/again';
 import { DUNES } from './dunes';
 import type { Post } from '../post';
 import type { Tier } from '../scene';
@@ -19,12 +20,12 @@ export const ALONE = new Set<LiveId>(['belt', 'case']);
 export function wire(st: LiveStage, post: Post) { if (st.own) { post.scene = st.own; post.mood = .35; return; } const t = st as Partial<import('./terrace').Terrace>; if (!t.back || !t.room) return; post.scene = t.room.scene; post.back = t.back; post.mood = t.room.info.bloom; }
 let desert: Desert | null = null, last: LiveId | '' = '', bin = 0;
 export async function openLive(id: LiveId, o: LiveOptions, tier: Tier['name'] = 'high'): Promise<LiveStage> {
-  if (id === 'then') { const { ThenStage, pictureOf } = await import('./then'), p = pictureOf(o.beat!.id); if (!p) throw new Error('no picture for ' + o.beat!.id); return new ThenStage(o, p, o.s.tier.traffic * .6, o.s.tier.people); }
-  if (id === 'belt') { await learn(o.cast); return new (await import('./belt')).BeltStage(o); }
-  if (id === 'case') return new (await import('./suitcase')).CaseStage(o);
-  if (id === 'stand' || id === 'van') { await learn(o.cast); return (await import('./counter')).CounterStage.open(id, o); }
-  if (id === 'dhow' || id === 'skydeck' || id === 'beachclub') { await learn(o.cast); const { Terrace } = await import('./terrace'); return Terrace.open(id, o, tier); }
-  await learn(o.cast); clearTimeout(bin); const { Desert, DesertStage } = await import('./desert'); desert ??= await Desert.open(o.s); const S: LiveStage = id === 'camel' ? await (await import('./camel')).CamelStage.open(desert, o, new URL(`${import.meta.env.BASE_URL}assets/models/outing_camel.glb`, document.baseURI).href) : new DesertStage(id, desert, o, last === 'dune-crest' ? 2 : 1), close = S.close.bind(S); last = id;
+  if (id === 'then') { const { ThenStage, pictureOf } = await again(() => import('./then')), p = pictureOf(o.beat!.id); if (!p) throw new Error('no picture for ' + o.beat!.id); return new ThenStage(o, p, o.s.tier.traffic * .6, o.s.tier.people); }
+  if (id === 'belt') { await learn(o.cast); return new (await again(() => import('./belt'))).BeltStage(o); }
+  if (id === 'case') return new (await again(() => import('./suitcase'))).CaseStage(o);
+  if (id === 'stand' || id === 'van') { await learn(o.cast); return (await again(() => import('./counter'))).CounterStage.open(id, o); }
+  if (id === 'dhow' || id === 'skydeck' || id === 'beachclub') { await learn(o.cast); const { Terrace } = await again(() => import('./terrace')); return Terrace.open(id, o, tier); }
+  await learn(o.cast); clearTimeout(bin); const { Desert, DesertStage } = await again(() => import('./desert')); desert ??= await Desert.open(o.s); const S: LiveStage = id === 'camel' ? await (await again(() => import('./camel'))).CamelStage.open(desert, o, new URL(`${import.meta.env.BASE_URL}assets/models/outing_camel.glb`, document.baseURI).href) : new DesertStage(id, desert, o, last === 'dune-crest' ? 2 : 1), close = S.close.bind(S); last = id;
   // The desert stays for a moment, so the next part of the trip opens at once.
   S.close = () => { close(); clearTimeout(bin); bin = window.setTimeout(() => { desert?.dispose(); desert = null; }, 8000); }; return S;
 }

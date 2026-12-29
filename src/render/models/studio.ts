@@ -16,8 +16,9 @@ const ground = new THREE.Mesh(new THREE.PlaneGeometry(30, 30).rotateX(-Math.PI /
 const cv = document.createElement('canvas'); cv.width = cv.height = 256; const g = cv.getContext('2d')!, f = g.createRadialGradient(128, 128, 30, 128, 128, 128); f.addColorStop(0, 'rgba(2,10,13,.85)'); f.addColorStop(.62, 'rgba(2,10,13,.6)'); f.addColorStop(1, 'rgba(2,10,13,0)'); g.fillStyle = f; g.fillRect(0, 0, 256, 256);
 const under = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false })); under.position.y = .004; scene.add(under);
 const cam = new THREE.PerspectiveCamera(17, W / H, .1, 80); let car: CarModel | null = null;
+const bring = async (id: string, paint: number) => { if (car) scene.remove(car.root); car = await loadCar(id, PAINTS[paint]); return car; };
 const shoot = async (id: string, paint: number) => {
-  if (car) scene.remove(car.root); car = await loadCar(id, PAINTS[paint]); const m = car; m.root.rotation.y = 0; scene.add(m.root); for (const w of [0, 1]) m.wheels[w].rotation.y = .34;
+  r.setSize(W * 2, H * 2); cam.fov = 17; cam.aspect = W / H; cam.updateProjectionMatrix(); const m = await bring(id, paint); m.root.rotation.y = 0; scene.add(m.root); for (const w of [0, 1]) m.wheels[w].rotation.y = .34;
   for (const l of m.lights.head) { const q = l.material as THREE.MeshStandardMaterial; q.emissiveIntensity = Math.max(1.4, q.emissiveIntensity ?? 0); } m.root.updateMatrixWorld(true);
   const b = new THREE.Box3().setFromObject(m.root), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3()); under.position.x = c.x; under.position.z = c.z; under.scale.set(s.x * 1.16, 1, s.z * 1.3);
   // Seen from the front left corner, a little above the bonnet. The nearest distance with the whole car in the picture.
@@ -27,4 +28,10 @@ const shoot = async (id: string, paint: number) => {
     if (x1 - x0 < 1.84 && y1 - y0 < 1.6) { shift = [(x0 + x1) / 2, (y0 + y1) / 2 + .03]; break; } }
   cam.setViewOffset(W, H, shift[0] * W / 2, -shift[1] * H / 2, W, H); r.render(scene, cam); r.render(scene, cam); return r.domElement.toDataURL('image/png');
 };
-Object.assign(window, { shoot, paints: PAINTS.length, ready: true });
+/** From the side, the front to the right, from far away. Every car in one scale: SPAN metres fill the width, the wheels stand on one line. */
+const SPAN = 6.2, SW = 360, SH = 130;
+const side = async (id: string, paint: number) => {
+  r.setSize(SW * 2, SH * 2); const m = await bring(id, paint); m.root.rotation.y = 0; m.wheels.forEach(w => { w.rotation.y = 0; }); scene.add(m.root); m.root.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(m.root), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3()); under.position.x = c.x; under.position.z = c.z; under.scale.set(s.x * 1.1, 1, s.z * 1.2);
+  const h = SPAN * SH / SW, far = 60; cam.clearViewOffset(); cam.aspect = SW / SH; cam.fov = 2 * Math.atan(h / 2 / far) * 180 / Math.PI; cam.updateProjectionMatrix(); cam.position.set(c.x, h / 2 - .12 + 2.2, c.z + far); cam.lookAt(c.x, h / 2 - .12, c.z); r.render(scene, cam); r.render(scene, cam); return r.domElement.toDataURL('image/png');
+};
+Object.assign(window, { shoot, side, paints: PAINTS.length, ready: true });

@@ -1,4 +1,5 @@
 import type { Lang } from '../api';
+import { again } from '../../core/again';
 import type { Beat, Line } from '../story/types';
 import { deviceSpeech, type Speech } from './browser';
 import { lineKey, SAID } from './key';
@@ -27,7 +28,7 @@ export interface Say {
 const base = () => new URL(`${(import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? './'}assets/voice/`, typeof document === 'undefined' ? 'http://localhost/' : document.baseURI).href;
 /** The parts of a real browser. The clip is fetched whole and played from memory, so a service worker never has to answer a request for a part of a file. */
 export const browserParts = (tag: (lang: Lang) => string): Parts => ({
-  manifest: () => import('./manifest.json').then(m => (m.default ?? m) as unknown as Manifest, () => null), base: base(), tag, speech: deviceSpeech(), patience: 3000,
+  manifest: () => again(() => import('./manifest.json')).then(m => (m.default ?? m) as unknown as Manifest, () => null), base: base(), tag, speech: deviceSpeech(), patience: 3000,
   sound: () => typeof Audio === 'undefined' ? { src: '', volume: 1, play: () => Promise.reject(new Error('no audio')), pause() {}, onended: null, onerror: null } : new Audio(),
   load: async url => { const r = await fetch(url); if (!r.ok) throw new Error(`${r.status}`); return URL.createObjectURL(await r.blob()); }, free: a => URL.revokeObjectURL(a),
   gesture: run => { if (typeof addEventListener === 'undefined') return; const on = () => { for (const k of ['pointerdown', 'touchend', 'keydown']) removeEventListener(k, on, true); run(); }; for (const k of ['pointerdown', 'touchend', 'keydown']) addEventListener(k, on, true); },

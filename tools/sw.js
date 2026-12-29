@@ -13,11 +13,11 @@ async function manifest(req) {
     await (await caches.open('dd-seen-' + v)).put(req.url, r.clone()); return r;
   } catch { for (const n of [`dd-seen-${await mapVersion()}`, `dd-world-${await mapVersion()}`]) { const r = await (await caches.open(n)).match(req.url, { ignoreVary: true }); if (r) return r; } return Response.error(); }
 }
-/** Downloaded area first, then tiles you passed before, then the network. */
+/** Downloaded area first, then tiles you passed before, then the network. The page adds the name of the build to an address (?v=, src/core/packs.ts). It is for the cache of the browser, the copies here go without it. */
 async function world(req) {
-  const v = await mapVersion(), full = await (await caches.open('dd-world-' + v)).match(req.url, { ignoreVary: true }); if (full) return full;
-  const seen = await caches.open('dd-seen-' + v), hit = await seen.match(req.url, { ignoreVary: true }); if (hit) return hit;
-  const r = await fetch(req); if (r.ok && r.status === 200) { const c = r.clone(); void seen.put(req.url, c).then(async () => { const k = await seen.keys(); if (k.length > SEEN_MAX) for (const q of k.filter(q => q.url.includes('/t/')).slice(0, k.length - SEEN_MAX)) await seen.delete(q); }).catch(() => {}); } return r;
+  const key = req.url.split('?')[0], v = await mapVersion(), full = await (await caches.open('dd-world-' + v)).match(key, { ignoreVary: true }); if (full) return full;
+  const seen = await caches.open('dd-seen-' + v), hit = await seen.match(key, { ignoreVary: true }); if (hit) return hit;
+  const r = await fetch(req); if (r.ok && r.status === 200) { const c = r.clone(); void seen.put(key, c).then(async () => { const k = await seen.keys(); if (k.length > SEEN_MAX) for (const q of k.filter(q => q.url.includes('/t/')).slice(0, k.length - SEEN_MAX)) await seen.delete(q); }).catch(() => {}); } return r;
 }
 async function app(req) { const c = await caches.open(APP), hit = await c.match(req, { ignoreSearch: req.mode === 'navigate', ignoreVary: true }) ?? (req.mode === 'navigate' ? await c.match('./index.html', { ignoreVary: true }) : null); if (hit) return hit; const kept = await (await caches.open('dd-world-' + await mapVersion())).match(req.url, { ignoreVary: true }); if (kept) return kept; const r = await fetch(req); if (r.ok && r.status === 200) void c.put(req.url, r.clone()).catch(() => {}); return r; }
 /** A recorded voice clip is named after its content, so a clip that was heard once stays, also after an update. Only clips that were played or downloaded with the offline pack are kept, which means the chosen language only. */

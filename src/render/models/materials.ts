@@ -45,11 +45,11 @@ if ( k > .02 ) { float n = cNoise( q ); vec3 g = vec3( cNoise( q + vec3( .3, 0.,
   };
   m.customProgramCacheKey = () => 'ddTrim6'; if (inside) m.userData.cabin = cabin; return m;
 }
-/** Both dashboard screens in one mesh: the left half of the UV shows the driver display, the right half the centre screen. A thin glass lies on top. */
+/** Both dashboard screens in one mesh: the left half of the UV shows the driver display, the right half the centre screen. A thin glass lies on top. They lie in the shade of the roof: the glass gives back the cabin and not the whole sky, and by day the picture is brighter, as in a real car. */
 export function screenMaterial(driver: THREE.Texture | null, centre: { value: THREE.Texture } | null): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.12, emissive: 0xffffff, emissiveMap: driver, emissiveIntensity: driver ? 0.85 : 0 }); if (!driver || !centre) return m;
-  m.onBeforeCompile = s => { s.uniforms.tCentre = centre; s.fragmentShader = 'uniform sampler2D tCentre;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= ( vEmissiveMapUv.x < .5 ? texture2D( emissiveMap, vec2( vEmissiveMapUv.x * 2., vEmissiveMapUv.y ) ) : texture2D( tCentre, vec2( vEmissiveMapUv.x * 2. - 1., vEmissiveMapUv.y ) ) ).rgb;'); };
-  m.customProgramCacheKey = () => 'ddScreen'; return m;
+  m.onBeforeCompile = s => { s.uniforms.tCentre = centre; s.uniforms.uNight = env.uNight; s.fragmentShader = 'uniform sampler2D tCentre;uniform float uNight;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= ( vEmissiveMapUv.x < .5 ? texture2D( emissiveMap, vec2( vEmissiveMapUv.x * 2., vEmissiveMapUv.y ) ) : texture2D( tCentre, vec2( vEmissiveMapUv.x * 2. - 1., vEmissiveMapUv.y ) ) ).rgb * mix( 2.2, 1., uNight );').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directSpecular *= .06; reflectedLight.indirectSpecular *= .035;'); };
+  m.customProgramCacheKey = () => 'ddScreen2'; return m;
 }
 const PAINT_HEAD = /* glsl */`varying vec3 vCar;
 ${NOISE3}float gDust;

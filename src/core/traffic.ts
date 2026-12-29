@@ -25,7 +25,7 @@ const dice = (a: number) => () => { a |= 0; a = a + 0x6d2b79f5 | 0; let t = Math
 export interface Claim { e: Edge; d: Dir; w: Way; sig: Signal | null; /** odometer reading when the front is at the hold line */ start: number; go: boolean; /** let in because another car will be out in time; checked again until it is too late to stop */ soft: boolean; /** a long vehicle waits for a car it would touch */ wide?: boolean; /** what it waits for */ why: '' | 'light' | 'cars' | 'room' | 'you'; /** the car that is in the way */ by: Agent | null; /** when it was let in, and until when it stands back for others after it did not move */ at: number; not: number; /** since when it stands at the line and only other cars keep it there */ since: number; /** the car and this claim, for the lists of a step */ own: { a: Agent; c: Claim } | null }
 export interface Agent {
   /** a part in a caper: the arcs it goes along, and its paint */ want?: Set<number>; rgb?: string;
-  /** pushed by a crash: wrecks.ts moves it */ loose?: boolean; /** colour of a car that was parked, and its own number for the paint */ tint?: number; u?: number; /** where it is dented and how deep, see wrecks.ts */ dent?: number; /** stage of the damage, see burn.ts */ stage?: number; /** a blast has taken the panes */ open?: boolean;
+  /** the driver flashes the lamps until then, performance.now() */ flash?: number; /** pushed by a crash: wrecks.ts moves it */ loose?: boolean; /** colour of a car that was parked, and its own number for the paint */ tint?: number; u?: number; /** where it is dented and how deep, see wrecks.ts */ dent?: number; /** stage of the damage, see burn.ts */ stage?: number; /** a blast has taken the panes */ open?: boolean;
   id: number; kind: Kind; /** index into MODELS, -1 without one */ model: number; /** the part behind the hinge; it is in `agents` too, as a car of its own that this one pulls. x, y, h and len of this one are the part in front */ rear: Agent | null; tow: Agent | null; /** roads just left, for the part behind */ trail: { e: Edge; d: Dir; l: number }[]; colour: number; edge: Edge; dir: Dir; s: number; lane: number; lat: number; v: number; a: number; len: number; wid: number;
   /** the roads that follow, planned far enough ahead to stop before each junction */ path: Step[]; claims: Claim[]; /** metres driven */ odo: number; tail: { e: Edge; d: Dir; l: number; at: number }; /** lanes of this road that lead where it goes */ ok: boolean[] | null; fixed: Edge | null;
   target: number; changing: number; wait: number; cool: number;
@@ -41,10 +41,14 @@ interface Lead { gap: number; v: number; o: Agent | null }
 const RATE = { empty: 0, light: .3, normal: .62, peak: 1, jam: 1.5 } as const;
 /** how much traffic each road class draws */ const DRAW = [10, 9, 8, 6, 4, 1.2, .5, 1, .02], PULL = [9, 8, 7, 5, 3.2, .7, .4, .7];
 
+/** A car whose way ends where the other one starts stands behind it. */ const behind = (w: Way, of: Way) => key(w.out.edge, w.out.dir) * 8 + w.lane === of.from;
+/** Both leave by the same lane: one follows the other. */ const joins = (w: Way, of: Way) => w.lane === of.lane && w.out.edge === of.out.edge && w.out.dir === of.out.dir;
+/** It stands and waits for a, or for the queue behind a. */ const mine = (o: Agent, a: Agent) => !!o.by && o.wait > 3 && (o.by === a || o.by.edge === a.edge && o.by.dir === a.dir && o.by.lane === a.lane && o.by.s < a.s);
+/** what junctions() found */ const AHEAD = [0, 0]; const waits = (a: Agent) => { for (const c of a.claims) if (!c.go) return c; return undefined; };
 /** Local microsimulation: IDM following, gap-checked lane changes, junctions entered only when the way through is free, signals, merges and pedestrians. Everything here is simulated, never live data. */
 export class Traffic {
   /** What rain, fog and sand do to the drivers: share of speed they take off, seconds of distance they add. */ air = { slow: 0, gap: 0 };
-  agents: Agent[] = []; events: HazardEvent[] = []; density: keyof typeof RATE = 'normal'; /** road names in the order of Edge.name: with them, and the hour and weekday (0 Sunday) of the game, trucks keep out of roads where they are banned */ names: readonly (readonly string[])[] | null = null; clock = { hour: 12, day: 2 }; /** cars at the busiest hour, see RATE */ max = 80; /** people on foot near you */ people = 60; /** every new car is one of these, null = the mix of the city */ only: Kind | null = null; radius = 360; mistakes = .4; readonly ways: Ways; readonly walkers: Walkers; private began = false;
+  agents: Agent[] = []; events: HazardEvent[] = []; density: keyof typeof RATE = 'normal'; /** road names in the order of Edge.name: with them, and the hour and weekday (0 Sunday) of the game, trucks keep out of roads where they are banned */ names: readonly (readonly string[])[] | null = null; clock = { hour: 12, day: 2 }; /** cars at the busiest hour, see RATE */ max = 80; /** share of them who are out at this hour, see core/daily.ts */ out = 1; /** people on foot near you */ people = 60; /** every new car is one of these, null = the mix of the city */ only: Kind | null = null; radius = 360; mistakes = .4; readonly ways: Ways; readonly walkers: Walkers; private began = false;
   private lanes = new Map<number, Agent[]>(); private grid = new Map<number, Agent[]>(); private seq = 0; private t = 0; private emergencyT = 70; private live = new Map<number, { a: Agent; c: Claim }[]>(); private queue = new Map<number, { a: Agent; c: Claim }[]>(); private xing = new Map<number, Ped[]>();
   private rnd: () => number;
   constructor(private w: World, seed = 7) { this.ways = new Ways(w); this.rnd = dice(seed); this.walkers = new Walkers(w, dice(seed ^ 0x5bd1e995)); }
@@ -58,9 +62,10 @@ export class Traffic {
   get time() { return this.t; }
   reset() { this.agents = []; this.peds = []; this.events = []; this.horns = []; this.began = false; this.mine = null; }
 
+  private stays(o: Agent, me: { x: number; y: number }) { const a = o.tow ?? o; return this.w.edges.get(a.edge.id) === a.edge && hyp(a.x - me.x, a.y - me.y) < this.radius * 1.08 && (!o.tow || this.w.edges.get(o.edge.id) === o.edge); }
   private index(p: PlayerState) {
     this.ways.sync(); this.lanes.clear(); this.grid.clear(); this.live.clear(); this.queue.clear(); this.xing.clear();
-    const stays = (o: Agent) => { const a = o.tow ?? o; return this.w.edges.get(a.edge.id) === a.edge && hyp(a.x - (this.eye ?? p).x, a.y - (this.eye ?? p).y) < this.radius * 1.08 && (!o.tow || this.w.edges.get(o.edge.id) === o.edge); }; for (const o of this.agents) if (!stays(o)) { this.agents = this.agents.filter(stays); break; }
+    const me = this.eye ?? p; for (const o of this.agents) if (!this.stays(o, me)) { this.agents = this.agents.filter(o => this.stays(o, me)); break; }
     for (const a of this.agents) { if (!a.loose || a.lane >= 0) put(this.lanes, key(a.edge, a.dir), a); put(this.grid, gk(a.x, a.y), a); for (const c of a.claims) if (c.go) put(this.live, c.w.zone.id, c.own ??= { a, c }); else if (c.start - a.odo < 90) put(this.queue, c.w.zone.id, c.own ??= { a, c }); else break; }
     for (const l of this.lanes.values()) for (let i = 1; i < l.length; i++) { const a = l[i]; let j = i; while (j > 0 && l[j - 1].s > a.s) { l[j] = l[j - 1]; j--; } l[j] = a; } for (const q of this.peds) if (q.cross && q.waitT < 0) put(this.xing, q.e.id, q);
     const G = this.guests; if (G.at) { put(this.grid, gk(G.body.x, G.body.y), G.body); for (const [id, q] of G.cross) put(this.xing, id, q); }
@@ -86,7 +91,7 @@ export class Traffic {
     if (!fill && Math.floor(this.t) !== Math.floor(this.t - dt)) { const o = this.eye ?? p, cx = Math.cos(o.h), cy = Math.sin(o.h); let n = 0; for (const a of this.agents) { const dx = a.x - o.x, dy = a.y - o.y, d = hyp(dx, dy); if (d < 250 && (dx * cx + dy * cy) > d * .83) n++; } this.thin = n < want * .12; if (this.thin && this.agents.length >= want - 2) { const i = this.agents.findIndex(a => !a.want && !a.rear && !a.tow && (a.x - o.x) * cx + (a.y - o.y) * cy < 0 && hyp(a.x - o.x, a.y - o.y) > 220); if (i >= 0) this.agents.splice(i, 1); } }
     this.emergencyT -= dt; if (this.emergencyT < 0 && this.density !== 'empty') { this.emergencyT = 150 + this.rnd() * 160; this.emergency(p); }
     this.turnNo++; for (const a of this.agents) if (!a.tow && !a.loose) { if (this.rests(a, p)) a.wait += dt; else this.drive(a, dt, p); } if (Math.floor(this.t) !== Math.floor(this.t - dt)) this.rings(p);
-    const on = p.pos ? p.pos.edge.cls : 9; this.walkers.guests = this.guests.walk; this.walkers.step(dt, this.eye ?? p, Math.round(this.density === 'empty' ? Math.min(6, this.people) : this.people * crowd((this.eye ?? p).x, (this.eye ?? p).y) * (on < 2 ? .5 : 1)), fill || !this.began, this.feet(p)); this.began = true;
+    const on = p.pos ? p.pos.edge.cls : 9; this.walkers.guests = this.guests.walk; this.walkers.step(dt, this.eye ?? p, Math.round(this.density === 'empty' ? Math.min(6, this.people) : this.people * this.out * crowd((this.eye ?? p).x, (this.eye ?? p).y) * (on < 2 ? .5 : 1)), fill || !this.began, this.feet(p)); this.began = true;
     while (this.events.length && this.t - this.events[0].t > 12) this.events.shift(); while (this.horns.length && this.t - this.horns[0].t > 12) this.horns.shift();
   }
 
@@ -167,29 +172,25 @@ export class Traffic {
   }
 
   /** May this car enter the junction? Its whole way through must be free of cars that are in it or have the right of way, with room to stand behind it. `d` is the way to the hold line. */
+  /** It has stood for long and is not on your way: it waits for something else, or for you. */ private idle(a: Agent, w: Way, o: Agent) { return a.wait > 12 && o.v < .3 && o.wait > 12 && !this.lies(w, o); }
   private admit(a: Agent, c: Claim, d: number, p: PlayerState): boolean {
     const z = c.w.zone, W = this.ways, can = d > a.v * a.v / 5; c.soft = c.wide = false; c.by = null; c.why = 'light'; if (a.id >= 0 && this.stopLight(a, c.sig, d)) { c.since = Infinity; return false; } c.why = 'cars'; if (d < 4 && c.since === Infinity) c.since = this.t; /* -1 is you, who read the light yourself */ if (a.id >= 0 ? this.t < a.pass : this.t < this.pass) { c.why = ''; return true; }
-    /* it has stood for long and is not on your way: it waits for something else, or for you */ const idle = (o: Agent) => a.wait > 12 && o.v < .3 && o.wait > 12 && !this.lies(c.w, o);
-    // A car whose way ends where this one starts stands behind it.
-    const behind = (w: Way) => key(w.out.edge, w.out.dir) * 8 + w.lane === c.w.from;
-    /* both leave by the same lane: one follows the other */ const joins = (w: Way) => w.lane === c.w.lane && w.out.edge === c.w.out.edge && w.out.dir === c.w.out.dir;
-    /* it stands and waits for you, or for the queue behind you */ const mine = (o: Agent) => !!o.by && o.wait > 3 && (o.by === a || o.by.edge === a.edge && o.by.dir === a.dir && o.by.lane === a.lane && o.by.s < a.s);
     for (const g of this.live.get(z.id) ?? []) { if (g.a.id === a.id) continue; /* the car before you goes round a tight corner: its tail still swings back over the place behind it */ if (g.c.w.from === c.w.from && a.id >= 0 && d > 0 && Math.abs(g.c.w.turn) > 1 && !(c.e.flags & EF.ROUNDABOUT) && g.a.odo - g.c.start < g.c.w.outAt + g.a.len / 2 + 3) { if (g.a.v < 2.5) { c.by = g.a; return false; } c.soft = true; }
-      if (g.c.w.from === c.w.from || behind(g.c.w) || mine(g.a)) continue; const k = W.clash(c.w, g.c.w); if (!k) continue; const at = g.a.odo - g.c.start; if (at > k.b1 || g.a.v < .3 && g.a.wait > 3 && at < k.b0 - 1 && at > 0 && g.a.id >= 0 /* it stands before the place where you cross */ || idle(g.a)) continue; /* it goes where you go and has passed the place where you join: drive in behind it */ if (joins(g.c.w) && g.a.v > 2.5 && at > k.b0 + g.a.len + (g.a.rear?.len ?? 0) + 3) { c.soft = true; continue; } if (g.a.v > 2.5 && (k.b1 - at) / Math.min(g.a.v, Math.abs(g.c.w.turn) > .6 ? 3.5 : 9) + 1.5 < (Math.max(0, d) + k.a0) / Math.max(a.v, 3.5)) { c.soft = true; continue; } c.by = g.a.id < 0 ? this.me : g.a; return false; }
+      if (g.c.w.from === c.w.from || behind(g.c.w, c.w) || mine(g.a, a)) continue; const k = W.clash(c.w, g.c.w); if (!k) continue; const at = g.a.odo - g.c.start; if (at > k.b1 || g.a.v < .3 && g.a.wait > 3 && at < k.b0 - 1 && at > 0 && g.a.id >= 0 /* it stands before the place where you cross */ || this.idle(a, c.w, g.a)) continue; /* it goes where you go and has passed the place where you join: drive in behind it */ if (joins(g.c.w, c.w) && g.a.v > 2.5 && at > k.b0 + g.a.len + (g.a.rear?.len ?? 0) + 3) { c.soft = true; continue; } if (g.a.v > 2.5 && (k.b1 - at) / Math.min(g.a.v, Math.abs(g.c.w.turn) > .6 ? 3.5 : 9) + 1.5 < (Math.max(0, d) + k.a0) / Math.max(a.v, 3.5)) { c.soft = true; continue; } c.by = g.a.id < 0 ? this.me : g.a; return false; }
     // Somebody who waits at this junction stands right in front of you: that car goes first.
-    const b = a.by; if (b && b.v < .3 && b.by !== a && d > 0 && b.claims.some(q => !q.go && q.w.zone === z) && !idle(b)) { c.by = b; return false; }
+    const b = a.by; if (b && b.v < .3 && b.by !== a && d > 0 && b.claims.some(q => !q.go && q.w.zone === z) && !this.idle(a, c.w, b)) { c.by = b; return false; }
     // You have waited at the line for some time: who can still stop lets you in.
-    const w = this.asks; if (w && a.id >= 0 && !a.siren && can && this.t - w.t < .5 && this.turn(w.since, 10) && w.w.zone === z && w.w.from !== c.w.from && !behind(w.w) && W.clash(c.w, w.w)) { c.by = this.me; return false; }
+    const w = this.asks; if (w && a.id >= 0 && !a.siren && can && this.t - w.t < .5 && this.turn(w.since, 10) && w.w.zone === z && w.w.from !== c.w.from && !behind(w.w, c.w) && W.clash(c.w, w.w)) { c.by = this.me; return false; }
     // Who is nearer in your lane goes first, unless it still waits at the junction before this one.
     for (const g of this.queue.get(z.id) ?? []) {
-      if (g.a === a || g.c.go || g.c.wide && g.c.by === a || behind(g.c.w) || g.c.w.from !== c.w.from && mine(g.a)) continue; const o = g.a, far = g.c.start - o.odo; if (g.c.w.from === c.w.from) { if (far < d - .1 && o.claims.find(q => !q.go) === g.c) { c.by = o; return false; } continue; } if (g.c.sig && !o.siren && light(g.c.sig.c, g.c.sig.phase, this.t).state !== 'green') continue;
+      if (g.a === a || g.c.go || g.c.wide && g.c.by === a || behind(g.c.w, c.w) || g.c.w.from !== c.w.from && mine(g.a, a)) continue; const o = g.a, far = g.c.start - o.odo; if (g.c.w.from === c.w.from) { if (far < d - .1 && o.claims.find(q => !q.go) === g.c) { c.by = o; return false; } continue; } if (g.c.sig && !o.siren && light(g.c.sig.c, g.c.sig.phase, this.t).state !== 'green') continue;
       // Who has waited much longer goes first: at a junction the one who wants the same lane, even from a small road, and after 40 s anybody; in a roundabout anybody at its edge, as long as there is room for that car in the ring, or the ring would lock itself.
       const stood = this.t - g.c.since, ringed = !!(g.c.e.flags & EF.ROUNDABOUT); /* a car in the ring that had to stop keeps its right */ if (ringed && !(c.e.flags & EF.ROUNDABOUT) && can && !a.siren && far < 4 && stood > 1 && stood < 60 && g.c.why === 'cars' && W.clash(c.w, g.c.w) && !this.lies(g.c.w, a)) { c.by = o; return false; }
-      if (can && !a.siren && far < 4 && stood > 15 && (stood < 90 || stood % 30 < 15) && g.c.since < c.since - 8 && o.hold <= 0 && o.crashed <= 0 && o.back <= 0 && (c.e.flags & EF.ROUNDABOUT ? stood > 20 && stood % 20 < (o.len > 7 && stood > 60 ? 16 : 10) /* a bus needs a long gap */ && g.c.why === 'cars' && W.clash(c.w, g.c.w) && this.space(g.c.w, o, p) : joins(g.c.w) || stood > 40 && W.clash(c.w, g.c.w)) && !this.lies(g.c.w, a)) { c.by = o; return false; }
+      if (can && !a.siren && far < 4 && stood > 15 && (stood < 90 || stood % 30 < 15) && g.c.since < c.since - 8 && o.hold <= 0 && o.crashed <= 0 && o.back <= 0 && (c.e.flags & EF.ROUNDABOUT ? stood > 20 && stood % 20 < (o.len > 7 && stood > 60 ? 16 : 10) /* a bus needs a long gap */ && g.c.why === 'cars' && W.clash(c.w, g.c.w) && this.space(g.c.w, o, p) : joins(g.c.w, c.w) || stood > 40 && W.clash(c.w, g.c.w)) && !this.lies(g.c.w, a)) { c.by = o; return false; }
       /* a long vehicle would sweep over the place where that car waits: the car goes first */ if (a.len > 7 && can && a.wait < 25 && far < 4 && o.v < 1 && this.brush(c.w, o)) { c.by = o; c.wide = true; return false; }
       const old = !(c.e.flags & EF.ROUNDABOUT) && !(a.id < 0 && w && this.turn(w.since, 10)) && this.turn(g.c.since, g.c.sig ? 5 : 15) && far < 4 && g.c.why === 'cars' && (g.c.since < c.since || g.c.since === c.since && o.id < a.id), own = c.w.rank, his = g.c.w.rank, beside = g.c.e === c.e && g.c.d === c.d; if (beside && a.len > 7 && this.brush(c.w, o)) { c.by = o; return false; } const major = o.siren || beside && g.c.w.from > c.w.from && c.w.turn < g.c.w.turn - .2 || !a.siren && a.wait < 18 && !beside && (his < own - .4 || his <= own && c.w.turn > .6 && Math.abs(g.c.w.turn) < .6); if (!(old && can) && !major) continue;
-      const k = W.clash(c.w, g.c.w); if (!k) continue; if (old && can && !idle(o)) { c.by = o; return false; } if (o.v < .5 && o.wait > 2 || g.c.why === 'room') continue;
-      const me = (Math.max(0, d) + (joins(g.c.w) ? Math.min(k.a1, k.a0 + a.len + (a.rear?.len ?? 0) + 4) : k.a1)) / Math.max(a.v + 1.5, 4) + (a.v < 1 ? 1 : 0), him = (Math.max(0, far) + k.b0) / Math.max(o.v, 2); if (him < me + .7 && him < 7) { c.by = o; return false; }
+      const k = W.clash(c.w, g.c.w); if (!k) continue; if (old && can && !this.idle(a, c.w, o)) { c.by = o; return false; } if (o.v < .5 && o.wait > 2 || g.c.why === 'room') continue;
+      const me = (Math.max(0, d) + (joins(g.c.w, c.w) ? Math.min(k.a1, k.a0 + a.len + (a.rear?.len ?? 0) + 4) : k.a1)) / Math.max(a.v + 1.5, 4) + (a.v < 1 ? 1 : 0), him = (Math.max(0, far) + k.b0) / Math.max(o.v, 2); if (him < me + .7 && him < 7) { c.by = o; return false; }
     }
     c.why = 'you'; if (a.id >= 0 && this.yours(a, c, d, p)) { c.by = this.me; return false; } for (const s of c.w.hops) if (this.xing.get(s.edge.id)?.some(q => Math.abs(q.to - q.lat) > .8)) return false;
     // A roundabout that fills up locks itself: into it only with room to stand, and with some more while it stands still.
@@ -304,31 +305,70 @@ export class Traffic {
     const other = (L: Lead | null) => !!L?.o && f.edge === e && !L.o.path.some(k => k.edge === s.edge); /* it does not go there at all */ const ok = (!A || other(A) || A.gap - half > 1.2 + Math.max(0, a.v - A.v)) && (!B || other(B) || B.o && (this.held(B.o) || B.v < .3 && B.o.by === a) || B.gap - half > 1.5 + B.v * .6 + Math.max(0, B.v * B.v - a.v * a.v) / 4.5 || B.o !== null && a.wait > 5 && B.v < 5 && B.gap - half > .5); if (ok && a.wait > 5 && hold < 3) a.into = this.t + 6; if (!ok && hold > -1.5 && hold < a.v * a.v / 3 + 12) { MERGE[1] = Math.min(MERGE[1], Math.max(.1, hold)); if (hold < 4) { a.mon = B?.o ?? A?.o ?? null; if (!a.mon && p.v < .3) a.held = this.t; } }
   }
   /** Stands at a hold line and has no way through yet. */
-  private held(o: Agent) { if (o.v > .3) return false; const c = o.claims.find(q => !q.go); return !!c && c.start - o.odo < 3; }
+  private held(o: Agent) { if (o.v > .3) return false; const c = waits(o); return !!c && c.start - o.odo < 3; }
 
   /** Who stands in a queue away from you looks up every fourth step only. That is a reaction time of a tenth of a second, and saves work. */
   private turnNo = 0;
   private rests(a: Agent, p: PlayerState) { return a.v === 0 && a.wait > 1.5 && (this.turnNo + a.id & 3) !== 0 && a.a < .2 && a.back <= 0 && a.give <= 0 && a.free <= 0 && a.slip <= 0 && a.squeeze <= 0 && a.hold <= 0 && a.crashed <= 0 && a.x < 1e8 && Math.abs(a.x - p.x) + Math.abs(a.y - p.y) > 25; }
   /** How hard it brakes for something gap metres ahead that drives vl. */
   private idm(a: Agent, gap: number, vl: number) { const s0 = 2.2 + a.len * .02, dv = a.v - vl, st = s0 + Math.max(0, a.v * (a.T + this.air.gap) + a.v * dv / (2 * Math.sqrt(a.am * 2.2))); return -a.am * (st / Math.max(gap, .4)) ** 2; }
+  /* The next ones belong to drive(). They stand alone for the same reason as those of merge(): a rare part does not make the engine build the whole again. */
+  private slowFor(a: Agent, left: number, H: number, v0: number): number {
+    for (let i = 0, far = left; i < a.path.length && far < H; i++) { const s = a.path[i], t = Math.abs(s.turn); if (t > .3) { const vt = t > 1 ? 5.2 : 11 - 6 * t; v0 = Math.min(v0, Math.sqrt(vt * vt + 3.4 * Math.max(0, far - 2))); } const nl = Math.max(3, this.limit(s.edge) * (a.kind === 'cyclist' ? 1 : a.f * (1 - this.air.slow))); if (nl < v0) v0 = Math.min(v0, Math.sqrt(nl * nl + 2.8 * Math.max(0, far))); far += s.edge.len; }
+    return v0;
+  }
+  /** Into AHEAD: metres to the place to stop at, and the speed. */
+  private junctions(a: Agent, p: PlayerState, mg: readonly number[], calm: number, stop: number, v0: number) {
+    for (let i = 0; i < a.claims.length; i++) { const c = a.claims[i], d = c.start - a.odo; if (d > calm && !c.go) break; if (c.go) { const idle = d > 0 && a.v < .3 && this.t - c.at > 4; if (idle) c.not = this.t + 3; if (d > 0 && (idle || mg[1] < d && a.v < 1 || this.stopLight(a, c.sig, d) || d > a.v * a.v / 5 + .5 && (c.soft ? !this.admit(a, c, d, p) : a.wait < 18 && this.yours(a, c, d, p)))) this.release(c); else continue; }
+      // Where the next junction is too close to wait between the two, both must be free.
+      const c2 = a.claims[i + 1], both = c2 && !c2.go && !c2.sig && c2.start < c.start + c.w.n - 1;
+      if (d < -1.2 || mg[1] >= d && (this.t >= c.not || a.v > 1) && this.admit(a, c, d, p) && (!both || this.t < a.pass || this.admit(a, c2, c2.start - a.odo, p))) { c.go = true; c.at = this.t; put(this.live, c.w.zone.id, { a, c }); if (both && !c2.go && d >= -1.2) { c2.go = true; c2.at = this.t; put(this.live, c2.w.zone.id, { a, c: c2 }); } } else { if (!c.why && both) c.why = c2.why; if (d < 6 && (c.why === 'light' || this.stopLight(a, c.sig, d))) a.due = true; stop = Math.min(stop, Math.max(d, .05)); if (!c.sig && c.w.rank > c.w.zone.best + .4) v0 = Math.min(v0, Math.sqrt(16 + 3.4 * Math.max(0, d))); /* who waits here holds no junction after this one */ for (let j = i + 1; j < a.claims.length; j++) if (a.claims[j].go) this.release(a.claims[j]); break; } }
+    AHEAD[0] = stop; AHEAD[1] = v0;
+  }
+  private midLights(a: Agent, half: number, calm: number, stop: number): number {
+    for (let i = -1, u = -a.s; i < a.path.length && u < calm; i++) { const q = i < 0 ? a : a.path[i], m = this.ways.mid(q.edge, q.dir); if (m) { const d = u + m.s - 1 - half; if (d > -1 && d < calm && this.stopLight(a, m, d)) { stop = Math.min(stop, Math.max(d, .05)); a.due = true; } } u += q.edge.len; }
+    return stop;
+  }
+  private walkersAhead(a: Agent, half: number, stop: number): number {
+    const e = a.edge;
+    for (let i = -1, far = -a.s; i < Math.min(3, a.path.length) && far < 45; i++) { const r = i < 0 ? e : a.path[i].edge, rd = i < 0 ? a.dir : a.path[i].dir; for (const q of this.xing.get(r.id) ?? NOBODY) { if (!q.cross) continue; const d = far + (rd === 1 ? q.cross.s : r.len - q.cross.s) - half - 3; if (d > -1 && d < 40 && d > a.v * a.v / 9) { stop = Math.min(stop, d); a.due = true; } } far += r.len; }
+    return stop;
+  }
+  /** The front is over the end of its road: on with the next one. Returns the metres the way became longer. */
+  private onto(a: Agent, nx: Step, pl: number, co: { out: number; into: number; lat: number }): number {
+      a.path.shift(); const e = a.edge, L = e.len, more = co.out - co.into; this.longer(a, more); if (a.rear) { a.trail.unshift({ e, d: a.dir, l: a.lane }); if (a.trail.length > 9) a.trail.pop(); } a.edge = nx.edge; a.dir = nx.dir; a.s += co.into - L - co.out; a.lane = pl; a.lat = co.lat; a.changing = 0; a.ind = 0; a.fixed = null; if (Math.abs(nx.turn) > .4) a.cut = this.t; this.settle(a); return more;
+  }
+  private signals(a: Agent) {
+    a.ind = 0; if (!a.sloppy) for (let i = 0, far = a.edge.len - a.s; i < a.path.length && far < 55; i++) { const s = a.path[i], from = i ? a.path[i - 1].edge : a.edge; if (Math.abs(s.turn) > .5 || s.edge.flags & EF.LINK && !(from.flags & EF.LINK)) { a.ind = s.turn < 0 ? 1 : -1; break; } far += s.edge.len; }
+  }
+  /** Where the body is, once the front has moved. */
+  private stand(a: Agent, rev: boolean, odo0: number, dt: number) {
+    const w = this.w; const wb = a.len * .6, q = this.ways.axle(a.edge, a.dir, a.lane, a.s + wb / 2, a.lat, a.path, 0, AX), fx = q.x, fy = q.y; if (rev) { /* straight back */ const m = odo0 - a.odo; a.rx -= Math.cos(a.h) * m; a.ry -= Math.sin(a.h) * m; a.x -= Math.cos(a.h) * m; a.y -= Math.sin(a.h) * m; const o = w.project(a.edge, a.x, a.y); a.lat = a.dir === 1 ? o.lat : -o.lat; } else { a.h = follow(fx, fy, a.rx, a.ry, wb, a.h, q.h, Math.abs(a.odo - odo0)); a.rx = fx - Math.cos(a.h) * wb; a.ry = fy - Math.sin(a.h) * wb; a.x = (fx + a.rx) / 2; a.y = (fy + a.ry) / 2; } const zf = w.at(a.edge, a.dir, a.s + 1.5, a.lat, AT).z, zb = w.at(a.edge, a.dir, a.s - 1.5, a.lat, AT).z; a.z += ((zf + zb) / 2 - a.z) * Math.min(1, dt * 14); a.pitch += (Math.atan2(zf - zb, 3) - a.pitch) * Math.min(1, dt * 8);
+  }
+  /** Is it further inside the other one than a moment ago, see WAS? */
+  private into(a: Agent, o: Agent): boolean {
+    const n = boxHit(a.x, a.y, a.h, a.len, a.wid, o.x, o.y, o.h, o.len, o.wid); if (!n || n.d < .12 || a.free > 0 && n.d < (this.t < (a.thin ?? 0) ? 1.1 : .5) || n.d < .6 && Math.cos(o.h - a.h) < -.85) return false; const b = boxHit(WAS[0], WAS[1], WAS[2], a.len, a.wid, o.x, o.y, o.h, o.len, o.wid); if (b && b.d >= n.d) return false; return true;
+  }
+  /** Whom it waits for. */ private stuckBy(a: Agent, half: number, lead: Lead | null) { const wc = waits(a); a.on = a.by ?? (lead && lead.gap - half < 5 ? lead.o ?? this.me : a.mon ?? (wc && wc.start - a.odo < 4 && wc.why !== 'light' ? wc.by : null) ?? (a.held === this.t ? this.me : null)); }
+  private makesRoom(a: Agent, dt: number, rev: boolean) { if (a.back > 0) { a.back -= dt; a.v = 0; if (rev) { a.s -= 1.3 * dt; a.odo -= 1.3 * dt; } } else if (a.give > 0) { a.v = 0; if (rev) { a.s -= a.give * dt; a.odo -= a.give * dt; a.gave += a.give * dt; } } }
+  private undo(a: Agent, over: Step, more: number, odo0: number, lane0: number, chg0: number) {
+    this.longer(a, -more, odo0); a.path.unshift({ edge: a.edge, dir: a.dir, turn: over.turn }); a.edge = over.edge; a.dir = over.dir; a.lane = lane0; if (a.rear) a.trail.shift(); a.changing = chg0; this.settle(a);
+  }
   private drive(a: Agent, dt: number, p: PlayerState) {
     const e = a.edge, L = e.len, w = this.w, half = a.len / 2, left = L - a.s; let v0 = this.limit(e) * a.f * (1 - this.air.slow); if (a.kind === 'cyclist') v0 = Math.min(v0, 5.2); if (a.siren) v0 *= 1.25; const H = 50 + a.v * 2 + a.v * a.v / 3; if (a.tail.at - a.odo < H) this.grow(a, H + 20); else if (!a.path.length && left < 280) this.grow(a, left + 5);
     // In the wrong lane close to the junction: go where this lane leads.
     if (a.ok && !a.ok[a.lane] && a.fixed !== e && left < 24 + a.v * 2 && !a.changing) { a.fixed = e; this.route(a, false); }
     // Slow for bends and turns ahead.
-    for (let i = 0, far = left; i < a.path.length && far < H; i++) { const s = a.path[i], t = Math.abs(s.turn); if (t > .3) { const vt = t > 1 ? 5.2 : 11 - 6 * t; v0 = Math.min(v0, Math.sqrt(vt * vt + 3.4 * Math.max(0, far - 2))); } const nl = Math.max(3, this.limit(s.edge) * (a.kind === 'cyclist' ? 1 : a.f * (1 - this.air.slow))); if (nl < v0) v0 = Math.min(v0, Math.sqrt(nl * nl + 2.8 * Math.max(0, far))); far += s.edge.len; }
+    v0 = this.slowFor(a, left, H, v0);
     const bend = this.ways.turns(e, a.dir, a.s, Math.min(L, a.s + 12)); if (bend > .12) v0 = Math.min(v0, Math.sqrt(2.6 * 12 / bend));
     const lead = this.ahead(e, a.dir, a.lane, a.s, a, a.path, p, 25 + a.v * 4.5); let acc = Infinity; if (lead) acc = a.am + this.idm(a, lead.gap - half - (lead.o ? 0 : this.keep(a)), lead.v);
     // Junctions ahead, one after the other. A light that changes takes the permission back while there is room to stop.
     const mg = this.merge(a, half, p); acc = Math.min(acc, mg[0]); let stop = mg[1]; a.due = false; while (a.claims.length && a.claims[0].go && a.odo - a.claims[0].start > a.claims[0].w.n) a.claims.shift(); const calm = a.v * a.v / 3.2 + a.v * 1.2 + 6;
-    for (let i = 0; i < a.claims.length; i++) { const c = a.claims[i], d = c.start - a.odo; if (d > calm && !c.go) break; if (c.go) { const idle = d > 0 && a.v < .3 && this.t - c.at > 4; if (idle) c.not = this.t + 3; if (d > 0 && (idle || mg[1] < d && a.v < 1 || this.stopLight(a, c.sig, d) || d > a.v * a.v / 5 + .5 && (c.soft ? !this.admit(a, c, d, p) : a.wait < 18 && this.yours(a, c, d, p)))) this.release(c); else continue; }
-      // Where the next junction is too close to wait between the two, both must be free.
-      const c2 = a.claims[i + 1], both = c2 && !c2.go && !c2.sig && c2.start < c.start + c.w.n - 1;
-      if (d < -1.2 || mg[1] >= d && (this.t >= c.not || a.v > 1) && this.admit(a, c, d, p) && (!both || this.t < a.pass || this.admit(a, c2, c2.start - a.odo, p))) { c.go = true; c.at = this.t; put(this.live, c.w.zone.id, { a, c }); if (both && !c2.go && d >= -1.2) { c2.go = true; c2.at = this.t; put(this.live, c2.w.zone.id, { a, c: c2 }); } } else { if (!c.why && both) c.why = c2.why; if (d < 6 && (c.why === 'light' || this.stopLight(a, c.sig, d))) a.due = true; stop = Math.min(stop, Math.max(d, .05)); if (!c.sig && c.w.rank > c.w.zone.best + .4) v0 = Math.min(v0, Math.sqrt(16 + 3.4 * Math.max(0, d))); /* who waits here holds no junction after this one */ for (let j = i + 1; j < a.claims.length; j++) if (a.claims[j].go) this.release(a.claims[j]); break; } }
+    if (a.claims.length) { this.junctions(a, p, mg, calm, stop, v0); stop = AHEAD[0]; v0 = AHEAD[1]; }
     // A light in the middle of a road, far before the junction.
-    for (let i = -1, u = -a.s; i < a.path.length && u < calm; i++) { const q = i < 0 ? a : a.path[i], m = this.ways.mid(q.edge, q.dir); if (m) { const d = u + m.s - 1 - half; if (d > -1 && d < calm && this.stopLight(a, m, d)) { stop = Math.min(stop, Math.max(d, .05)); a.due = true; } } u += q.edge.len; }
+    stop = this.midLights(a, half, calm, stop);
     // Pedestrians on a crossing of this road or the next one
-    for (let i = -1, far = -a.s; i < Math.min(3, a.path.length) && far < 45; i++) { const r = i < 0 ? e : a.path[i].edge, rd = i < 0 ? a.dir : a.path[i].dir; for (const q of this.xing.get(r.id) ?? NOBODY) { if (!q.cross) continue; const d = far + (rd === 1 ? q.cross.s : r.len - q.cross.s) - half - 3; if (d > -1 && d < 40 && d > a.v * a.v / 9) { stop = Math.min(stop, d); a.due = true; } } far += r.len; }
+    if (this.xing.size) stop = this.walkersAhead(a, half, stop);
     acc = Math.min(acc, a.am * (1 - (a.v / Math.max(v0, .5)) ** 4)); if (stop < Infinity) acc = Math.min(acc, a.am + this.idm(a, Math.max(stop + 1.6, .3), 0));
     // Anything physically in the way, whatever lane it belongs to
     const near = this.near(a.x, a.y, this.beside), far = Math.abs(a.x - p.x) + Math.abs(a.y - p.y) > 60, f = far && a.v > 2 && (this.turnNo + a.id & 1) !== 0 ? a.sees : this.front(a, half, near, bend); if (f && f === a.sees) f.gap -= Math.max(0, a.v - f.v) * dt; a.sees = f; /* far from you every second step will do */ a.by = null; if (f) { if (f.gap < 3) a.by = f.o; acc = Math.min(acc, a.am + this.idm(a, f.gap + .6, f.v)); if (a.free <= 0 && a.wait > 12 && f.v < .4) a.free = 6; } if (a.free > 0) a.free -= dt;
@@ -338,21 +378,21 @@ export class Traffic {
     this.changeLane(a, dt, p, lead, v0);
     const s0 = a.s, lat0 = a.lat, odo0 = a.odo, lane0 = a.lane, chg0 = a.changing; const rev = (a.back > 5 && a.s > this.floor(a) + .2 || a.give > 0) && this.clearBack(a, p, BACK);
     // Nose to side with somebody who stands still: the driver backs up to give room, then waits for the other one to go.
-    if (a.back > 0) { a.back -= dt; a.v = 0; if (rev) { a.s -= 1.3 * dt; a.odo -= 1.3 * dt; } } else if (a.give > 0) { a.v = 0; if (rev) { a.s -= a.give * dt; a.odo -= a.give * dt; a.gave += a.give * dt; } }
+    if (a.back > 0 || a.give > 0) this.makesRoom(a, dt, rev);
     let over: Step | null = null, more = 0; a.s += a.v * dt; a.odo += a.v * dt;
     const nx = a.path[0], pl = nx && a.s > L - 16 ? this.ways.hop(e, a.dir, a.lane, nx) : 0, co = nx && a.s > L - 16 ? this.ways.corner(e, a.dir, a.lat, nx, pl, CO) : null; if (co ? a.s >= L + co.out : a.s >= L) {
       if (!nx) { a.s = L; a.v = 0; if (this.unseen(a.x, a.y, p)) a.x = 1e9; return; }
-      a.path.shift(); over = { edge: e, dir: a.dir, turn: nx.turn }; more = co!.out - co!.into; this.longer(a, more); if (a.rear) { a.trail.unshift({ e, d: a.dir, l: a.lane }); if (a.trail.length > 9) a.trail.pop(); } a.edge = nx.edge; a.dir = nx.dir; a.s += co!.into - L - co!.out; a.lane = pl; a.lat = co!.lat; a.changing = 0; a.ind = 0; a.fixed = null; if (Math.abs(nx.turn) > .4) a.cut = this.t; this.settle(a);
+      over = { edge: e, dir: a.dir, turn: nx.turn }; more = this.onto(a, nx, pl, co!);
     }
-    if (a.squeeze > 0) a.squeeze -= dt; if (a.slip > 0) a.slip -= dt; const goal = laneCentre(a.edge, a.dir, a.lane) + (a.squeeze > 0 ? 1.3 : 0) + (a.changing ? 0 : this.shift(a) + this.ways.aside(a.edge, a.dir, a.lane, a.s)), g = goal - a.lat, wide = a.len > 7 || Math.abs(g) > 1, mv = this.t < a.stay ? 0 : Math.max(a.squeeze > 0 ? .25 : 0, Math.abs(g) > 4 ? a.v * .35 : Math.min(1.2, a.v * .16, .25 + Math.abs(g))) * dt; // a car that stands does not slide sideways
+    if (a.squeeze > 0) a.squeeze -= dt; if (a.slip > 0) a.slip -= dt; const goal = laneCentre(a.edge, a.dir, a.lane) + (a.squeeze > 0 && !a.changing ? 1.3 : 0) + (a.changing ? 0 : this.shift(a) + this.ways.aside(a.edge, a.dir, a.lane, a.s)), g = goal - a.lat, wide = a.len > 7 || Math.abs(g) > 1, mv = this.t < a.stay ? 0 : Math.max(a.squeeze > 0 ? a.changing ? Math.min(2.5, .25 + a.v * .13) : .25 : 0, Math.abs(g) > 4 ? a.v * .35 : Math.min(1.2, a.v * .16, .25 + Math.abs(g))) * dt; // a car that stands does not slide sideways
      a.lat += Math.abs(g) < mv ? g : Math.sign(g) * mv; if (Math.abs(goal - a.lat) < .1) a.changing = 0;
-    if (!a.changing) { a.ind = 0; if (!a.sloppy) for (let i = 0, far = a.edge.len - a.s; i < a.path.length && far < 55; i++) { const s = a.path[i], from = i ? a.path[i - 1].edge : a.edge; if (Math.abs(s.turn) > .5 || s.edge.flags & EF.LINK && !(from.flags & EF.LINK)) { a.ind = s.turn < 0 ? 1 : -1; break; } far += s.edge.len; } }
+    if (!a.changing) this.signals(a);
     const was = WAS; was[0] = a.x; was[1] = a.y; was[2] = a.h; was[3] = a.rx; was[4] = a.ry;
     // The rear axle trails the front point, which gives smooth headings through corners.
-    const wb = a.len * .6, q = this.ways.axle(a.edge, a.dir, a.lane, a.s + wb / 2, a.lat, a.path, 0, AX), fx = q.x, fy = q.y; if (rev) { /* straight back */ const m = odo0 - a.odo; a.rx -= Math.cos(a.h) * m; a.ry -= Math.sin(a.h) * m; a.x -= Math.cos(a.h) * m; a.y -= Math.sin(a.h) * m; const o = w.project(a.edge, a.x, a.y); a.lat = a.dir === 1 ? o.lat : -o.lat; } else { a.h = follow(fx, fy, a.rx, a.ry, wb, a.h, q.h, Math.abs(a.odo - odo0)); a.rx = fx - Math.cos(a.h) * wb; a.ry = fy - Math.sin(a.h) * wb; a.x = (fx + a.rx) / 2; a.y = (fy + a.ry) / 2; } const zf = w.at(a.edge, a.dir, a.s + 1.5, a.lat, AT).z, zb = w.at(a.edge, a.dir, a.s - 1.5, a.lat, AT).z; a.z += ((zf + zb) / 2 - a.z) * Math.min(1, dt * 14); a.pitch += (Math.atan2(zf - zb, 3) - a.pitch) * Math.min(1, dt * 8);
+    this.stand(a, rev, odo0, dt);
     // Last guard: nobody drives further into another car. The one behind gives way.
-    const ch = Math.cos(a.h), sh = Math.sin(a.h); for (const o of near) { const dx = o.x - a.x, dy = o.y - a.y; if (o === a || o === a.rear || /* the driver has braked as hard as he can, and it was not enough */ this.strikes && o === this.guests.body && !rev && a.v > BUMP || dx * ch + dy * sh < (wide && !rev ? -a.len * .4 : 0) !== rev || Math.abs(dx) + Math.abs(dy) > a.len + o.len || Math.abs(o.z - a.z) > 3) continue; const n = boxHit(a.x, a.y, a.h, a.len, a.wid, o.x, o.y, o.h, o.len, o.wid); if (!n || n.d < .12 || a.free > 0 && n.d < (this.t < (a.thin ?? 0) ? 1.1 : .5) || n.d < .6 && Math.cos(o.h - a.h) < -.85) continue; const b = boxHit(was[0], was[1], was[2], a.len, a.wid, o.x, o.y, o.h, o.len, o.wid); if (b && b.d >= n.d) continue; if (a.len <= 7 && !rev && dx * ch + dy * sh < 0) { a.stay = this.t + 1; continue; } /* beside you: go on straight, and move over later */ a.v = Math.min(a.v, Math.max(0, o.v * Math.cos(o.h - a.h) - .3)); a.a = 0; a.by = o; if (a.wait > 3 && Math.cos(o.h - a.h) < -.5) a.squeeze = 4; if (over) { this.longer(a, -more, odo0); a.path.unshift({ edge: a.edge, dir: a.dir, turn: over.turn }); a.edge = e; a.dir = over.dir; a.lane = lane0; if (a.rear) a.trail.shift(); a.changing = chg0; this.settle(a); } a.s = s0; a.lat = lat0; a.odo = odo0; a.x = was[0]; a.y = was[1]; a.h = was[2]; a.rx = was[3]; a.ry = was[4]; break; }
-    const wc = a.claims.find(c => !c.go); a.on = a.v > .3 ? null : a.by ?? (lead && lead.gap - half < 5 ? lead.o ?? this.me : a.mon ?? (wc && wc.start - a.odo < 4 && wc.why !== 'light' ? wc.by : null) ?? (a.held === this.t ? this.me : null));
+    const ch = Math.cos(a.h), sh = Math.sin(a.h); for (const o of near) { const dx = o.x - a.x, dy = o.y - a.y; if (o === a || o === a.rear || /* the driver has braked as hard as he can, and it was not enough */ this.strikes && o === this.guests.body && !rev && a.v > BUMP || dx * ch + dy * sh < (wide && !rev ? -a.len * .4 : 0) !== rev || Math.abs(dx) + Math.abs(dy) > a.len + o.len || Math.abs(o.z - a.z) > 3) continue; if (!this.into(a, o)) continue; if (a.len <= 7 && !rev && dx * ch + dy * sh < 0) { a.stay = this.t + 1; continue; } /* beside you: go on straight, and move over later */ a.v = Math.min(a.v, Math.max(0, o.v * Math.cos(o.h - a.h) - .3)); a.a = 0; a.by = o; if (a.wait > 3 && Math.cos(o.h - a.h) < -.5) a.squeeze = 4; if (over) this.undo(a, over, more, odo0, lane0, chg0); a.s = s0; a.lat = lat0; a.odo = odo0; a.x = was[0]; a.y = was[1]; a.h = was[2]; a.rx = was[3]; a.ry = was[4]; break; }
+    if (a.v > .3) a.on = null; else this.stuckBy(a, half, lead);
     if (a.by && a.by !== this.guests.body && !this.extra.includes(a.by) && a.wait > 8) this.untie(a, a.by, p);
     if (a.rear) this.haul(a);
     if (a.wait > 100 && this.unseen(a.x, a.y, p)) a.x = 1e9;
@@ -417,6 +457,11 @@ export class Traffic {
     return Infinity;
   }
 
+  /** Out of the way of somebody who comes the wrong way in this lane: into the next one where it is free, first on the side away from them. side > 0 = they are to the left. */
+  swerve(a: Agent, p: PlayerState, side: number): boolean {
+    const n = lanesOf(a.edge, a.dir); if (n < 2 || a.changing || a.tow || a.v < 2 || a.claims.some(c => c.go && c.start - a.odo < 6) || a.edge.len - a.s < 6 + a.v * .8) return false;
+    for (const d of side >= 0 ? [1, -1] : [-1, 1]) { const to = a.lane + d; if (to < 0 || to >= n) continue; const own = this.ways.own(a.edge, a.dir, to); if (a.s - a.len / 2 < own[0] || a.s + a.len / 2 + a.v > own[1]) continue; const A = this.ahead(a.edge, a.dir, to, a.s - a.len, a, a.path, p, 40 + a.len), B = this.behind(a.edge, a.dir, to, a.s, a, p, 40); if (A && A.gap - a.len < a.len / 2 + 2 + Math.max(0, a.v - A.v) * 1.2 || B && B.gap < a.len / 2 + 2 + Math.max(0, B.v - a.v) * 1.5) continue; a.ind = d as 1 | -1; a.lane = to; a.changing = 1; a.cut = this.t; a.cool = 6; a.squeeze = Math.max(a.squeeze, 2.5); this.route(a, true); return true; } return false;
+  }
   private changeLane(a: Agent, dt: number, p: PlayerState, lead: Lead | null, v0: number) {
     a.cool -= dt; const n = lanesOf(a.edge, a.dir), left = a.edge.len - a.s; if (a.changing || a.cool > 0 || n < 2) return; const c0 = a.claims[0]; if (c0 && (c0.go ? c0.start - a.odo < 8 + a.v : c0.start - a.odo < 3) || a.s < a.len / 2 || left < 12) return; let to = a.lane;
     // Someone stands in the lane and will not move: go round.

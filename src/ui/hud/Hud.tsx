@@ -21,6 +21,7 @@ import { Clean, useClean } from './Clean';
 import { Heat, PoliceCard } from '../play/Heat';
 import { useComfort } from './comfort';
 import { Touch } from './Touch';
+import { onResize } from '../resize';
 
 const CAMERAS: CameraMode[] = ['cockpit', 'chase', 'bonnet', 'bumper', 'top'];
 
@@ -50,8 +51,8 @@ function Low({ pads }: { pads: boolean }) {
   const { api } = useUi(), el = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const map = el.current?.parentElement?.querySelector('.hud-map'), read = () => { const H = innerHeight; let y = 1; for (const e of [el.current, map]) { const r = e?.getBoundingClientRect(); if (r?.width && r.top > H / 2 && r.left < innerWidth / 2 + H * .24 && r.right > innerWidth / 2 - H * .24) y = Math.min(y, r.top / H); } api.hudFloor(y); };
-    read(); addEventListener('resize', read); const o = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(read); for (const e of [el.current, map]) if (e) o?.observe(e);
-    return () => { removeEventListener('resize', read); o?.disconnect(); api.hudFloor(1); };
+    read(); addEventListener('resize', read); const end = onResize([el.current, map], read);
+    return () => { removeEventListener('resize', read); end(); api.hudFloor(1); };
   }, [pads]);
   return <div class="hud-low" ref={el}><Cluster /></div>;
 }

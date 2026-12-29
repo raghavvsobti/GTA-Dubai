@@ -9,8 +9,9 @@ export type Pose = 'stand' | 'talk' | 'listen' | 'phone' | 'text' | 'wave' | 'wa
   /** only in the club, the camp and on an outing: clips of public/assets/models/outings_clips.bin */ | 'floor' | 'floortalk' | 'cup' | 'pour' | 'photo' | 'bar' | 'dj' | 'dance1' | 'dance2' | 'dance3' | 'dance4' | 'crouch' | 'saddle' | 'lounge';
 
 /** How the player looks. Every combination is free. */
-export interface Look { body: 'a' | 'b'; skin: 0 | 1 | 2 | 3 | 4 | 5; hair: 0 | 1 | 2 | 3 | 4 | 5; hairColour: 0 | 1 | 2 | 3; beard: 0 | 1 | 2; outfit: 0 | 1 | 2 | 3 | 4 | 5; colour: 0 | 1 | 2 | 3 | 4 | 5; glasses: boolean }
-export const LOOK: Look = { body: 'a', skin: 3, hair: 1, hairColour: 0, beard: 1, outfit: 0, colour: 1, glasses: false };
+export interface Look { body: 'a' | 'b'; skin: 0 | 1 | 2 | 3 | 4 | 5; /** 6 = swept back, only for body a */ hair: 0 | 1 | 2 | 3 | 4 | 5 | 6; hairColour: 0 | 1 | 2 | 3; beard: 0 | 1 | 2; /** 6 = open denim jacket, only for body a */ outfit: 0 | 1 | 2 | 3 | 4 | 5 | 6; colour: 0 | 1 | 2 | 3 | 4 | 5; glasses: boolean }
+/** Who starts without a choice looks like this. */
+export const LOOK: Look = { body: 'a', skin: 2, hair: 6, hairColour: 0, beard: 2, outfit: 6, colour: 2, glasses: false };
 
 /** One spoken or written line. photo names a document or picture that the sender attaches. {name} becomes the player's name. */
 export interface Line { /** only after this answer */ when?: When; who: Who; text: Text; /** the name of somebody who shares a role with others: the watch seller, the captain */ name?: Text; photo?: 'visa' | 'eid' | 'contract' | 'keys' | 'eye' | 'theory' | 'learner' | 'licence' | 'car' | 'map' }

@@ -82,10 +82,10 @@ const WORDS = {
   l_body: T('Build', 'البنية', 'कद-काठी'), l_skin: T('Skin', 'البشرة', 'त्वचा'), l_hair: T('Hairstyle', 'تسريحة الشعر', 'हेयरस्टाइल'), l_hairColour: T('Hair colour', 'لون الشعر', 'बालों का रंग'), l_beard: T('Beard', 'اللحية', 'दाढ़ी'), l_outfit: T('Outfit', 'الزي', 'पोशाक'), l_colour: T('Colour', 'اللون', 'रंग'), l_glasses: T('Glasses', 'النظارات', 'चश्मा'),
   body_a: T('Broad', 'عريضة', 'चौड़ी'), body_b: T('Slim', 'نحيفة', 'पतली'),
   skin_n: T('Skin tone {n}', 'درجة البشرة {n}', 'त्वचा का रंग {n}'),
-  hair_0: T('Cropped', 'قصير جدًا', 'बहुत छोटे'), hair_1: T('Side part', 'مفروق', 'साइड पार्ट'), hair_2: T('Curly', 'مجعّد', 'घुंघराले'), hair_3: T('Long', 'طويل', 'लंबे'), hair_4: T('Bun', 'كعكة', 'जूड़ा'), hair_5a: T('Embroidered cap', 'طاقية مطرّزة', 'कढ़ाई वाली टोपी'), hair_5b: T('Headscarf', 'حجاب', 'हेडस्कार्फ़'),
+  hair_0: T('Cropped', 'قصير جدًا', 'बहुत छोटे'), hair_1: T('Side part', 'مفروق', 'साइड पार्ट'), hair_2: T('Curly', 'مجعّد', 'घुंघराले'), hair_3: T('Long', 'طويل', 'लंबे'), hair_4: T('Bun', 'كعكة', 'जूड़ा'), hair_6: T('Swept back', 'مرفوع إلى الخلف', 'पीछे की ओर उठे'), hair_5a: T('Embroidered cap', 'طاقية مطرّزة', 'कढ़ाई वाली टोपी'), hair_5b: T('Headscarf', 'حجاب', 'हेडस्कार्फ़'),
   hairColour_0: T('Black', 'أسود', 'काला'), hairColour_1: T('Dark brown', 'بني داكن', 'गहरा भूरा'), hairColour_2: T('Auburn', 'كستنائي', 'लाल-भूरा'), hairColour_3: T('Grey', 'رمادي', 'धूसर'),
   beard_0: T('None', 'بدون', 'नहीं'), beard_1: T('Short', 'قصيرة', 'छोटी'), beard_2: T('Full', 'كاملة', 'पूरी'),
-  outfit_0: T('Shirt', 'قميص', 'शर्ट'), outfit_1: T('T-shirt', 'تيشيرت', 'टी-शर्ट'), outfit_2: T('Polo', 'بولو', 'पोलो'), outfit_3: T('Kurta', 'كورتا', 'कुर्ता'), outfit_4: T('Blazer', 'بليزر', 'ब्लेज़र'), outfit_5: T('Hoodie', 'هودي', 'हुडी'),
+  outfit_0: T('Shirt', 'قميص', 'शर्ट'), outfit_1: T('T-shirt', 'تيشيرت', 'टी-शर्ट'), outfit_2: T('Polo', 'بولو', 'पोलो'), outfit_3: T('Kurta', 'كورتا', 'कुर्ता'), outfit_4: T('Blazer', 'بليزر', 'ब्लेज़र'), outfit_5: T('Hoodie', 'هودي', 'हुडी'), outfit_6: T('Denim jacket', 'سترة جينز', 'डेनिम जैकेट'),
   colour_0: T('White', 'أبيض', 'सफ़ेद'), colour_1: T('Teal', 'أخضر مزرق', 'हरा-नीला'), colour_2: T('Navy', 'كحلي', 'गहरा नीला'), colour_3: T('Brick', 'قرميدي', 'ईंट जैसा लाल'), colour_4: T('Mustard', 'خردلي', 'सरसों'), colour_5: T('Olive', 'زيتوني', 'जैतूनी'),
   glasses_0: T('Without', 'بدون', 'बिना'), glasses_1: T('With', 'مع نظارات', 'चश्मे के साथ'),
 

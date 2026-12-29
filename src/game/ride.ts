@@ -1,4 +1,5 @@
 /** Ties the rules of two wheels to the drive and the picture: the bike leans, the rider sits on it, and a hard hit throws him off. */
+import { again } from '../core/again';
 import { bikeRow, BikeState, restLean } from '../core/bike';
 import type { CarModel } from '../render/models/assemble';
 import type { Rider } from '../render/bike/rider';
@@ -25,7 +26,7 @@ export class Ride {
   /** Turns about the line on the ground, and about the rear wheel. On its side it lies on bar and peg, not in the road. */
   private place(m: CarModel, lean: number, nose: number) { const r = m.root, x = m.bike!.rear, a = Math.abs(lean); r.rotation.order = 'YZX'; r.rotation.set(-lean, 0, nose); r.position.set(x * Math.cos(nose) - x, x * Math.sin(nose) + (a > 1 ? Math.sin(a) * m.dims.width * .22 : 0), 0); }
   private fetch() {
-    if (this.rider || this.load) return; const run = this.run; this.load = (async () => { const [cast, R, P] = await Promise.all([this.h.cast(), import('../render/bike/rider'), import('../render/castPeople')]), f = cast.person(P.fromLook(this.h.look()), 5, 'hero'); f.root.visible = false; await f.ready; if (run !== this.run) { f.dispose(); return; } this.rider = new R.Rider(f); })().catch(e => console.warn('figure on the bike', e)).finally(() => { this.load = null; });
+    if (this.rider || this.load) return; const run = this.run; this.load = (async () => { const [cast, R, P] = await Promise.all([this.h.cast(), again(() => import('../render/bike/rider')), again(() => import('../render/castPeople'))]), f = cast.person(P.fromLook(this.h.look()), 5, 'hero'); f.root.visible = false; await f.ready; if (run !== this.run) { f.dispose(); return; } this.rider = new R.Rider(f); })().catch(e => console.warn('figure on the bike', e)).finally(() => { this.load = null; });
   }
   end() { this.state = null; this.last = null; this.run++; this.rider?.dispose(); this.rider = null; }
 }

@@ -1,5 +1,46 @@
 # Changelog
 
+## 0.10.0
+
+**A new character**
+
+- He has a denim jacket with grey sleeves, black jeans, swept back hair and a trimmed beard. The figure is our own work.
+- He walks with a long stride and calm shoulders, runs and jumps in the same style, and holds every weapon in the right hands.
+
+**Race mode**
+
+- 28 courses: the major roads of Dubai, laps in the city, a track and the desert. Choose course, length, car, weather, time, up to 7 rivals and the difficulty.
+- The roads are closed for the race: no traffic, no speed limit, no toll. Medals, best times, a ghost of your best drive, and "Watch it" after the finish.
+- Courses, rivals and barriers are our own design. They are no real events.
+
+**Home screen and garage**
+
+- Gangster mode stands beside Explore Dubai. Race and the story have their own pictures.
+- Every car stands on a terrace in front of the skyline, in your colour, with its numbers beside those of your last car.
+- "Continue" after a round of Gangster mode opens the city again.
+
+**The city reacts**
+
+- Drivers keep away, sound the horn, flash the headlights and call out when you drive on the wrong side.
+- People jump aside, duck, run, film a crash and call the police. The police come after the call.
+- Gangster mode has armed crews and shop guards. They shoot back.
+- Settings has a switch "Calm streets".
+
+**Billboards**
+
+- 54 boards for eight apps, 20 of them before the Salik gates. The places are our own choice, no real boards stand there. On foot, a card tells what the app does.
+
+**Faster and calmer**
+
+- The first drive needs about half as many files. Rain and dusk no longer stop the picture.
+- The screens in the dashboard are readable by day.
+- The sound of rain and wind ends with the weather, also when you are out of the car. Before, it stayed on.
+- After a stop, the brake key selects R and drives backwards at once.
+- An open page of an older version loads itself again once after an update.
+- The soft shadow below a car no longer jumps in front of its door for a moment when you stand beside it.
+- The theory test loads after the city, so the first screen needs less data.
+- The first screen shows the new character.
+
 ## 0.9.0
 
 **Dubai Mall, Zabeel Parking, and the roads of 2025 and 2026**
@@ -24,7 +65,7 @@
 
 **65 cheat codes**
 
-- Type a code while you play, or open Cheats in the pause menu. They work in Explore, free drives and Gangster mode, not in the story. A drive with a cheat brings no records and no rank.
+- Press L while you play, type the code and press Enter. On a phone or with a controller, open Pause and then Cheats. They work in Explore, free drives and Gangster mode, not in the story. A drive with a cheat brings no records and no rank.
 - GARAGE or Shift and Backspace repairs the car, NOPOLICE ends a chase, CHOPPER brings a helicopter that you fly. The whole list stands in `docs/GAMEPLAY.md`.
 
 ## 0.8.0

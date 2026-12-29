@@ -3,6 +3,7 @@
  *  The result does not depend on the order of a and b, and earned progress never goes down. */
 import type { Commute, OwnedCar, PlacePoint, Profile } from '../src/game/api';
 import { carId } from '../src/core/carIds';
+import { mergeRace } from '../src/game/race/merge';
 import type { LifeState } from '../src/game/life';
 import type { StoryState } from '../src/game/story/types';
 
@@ -82,7 +83,7 @@ export function mergeProfiles(base: Profile | null, a: Profile, b: Profile, pay:
   const twice = Object.keys(w.story?.done ?? {}).filter(k => l.story?.done[k] && !base?.story?.done[k]).reduce((n, k) => n + pay(k, l.story!.choices[k]), 0);
   const home = life(base, w, l);
   return {
-    ...l, ...w, ...others(w, l), ...(home.life ? { life: home.life } : {}), ...(w.play || l.play ? { play: { v: 1 as const, best: records(w.play?.best, l.play?.best, max), cards: !!w.play?.cards || !!l.play?.cards, ...(w.play?.lap || l.play?.lap ? { lap: !w.play?.lap || l.play?.lap && l.play.lap.time < w.play.lap.time ? l.play!.lap : w.play.lap } : {}) } } : {}), ...(w.sky || l.sky ? { sky: (l.sky?.t ?? -1) > (w.sky?.t ?? -1) ? l.sky : w.sky } : {}),
+    ...l, ...w, ...others(w, l), ...(home.life ? { life: home.life } : {}), ...(w.play || l.play ? { play: { v: 1 as const, best: records(w.play?.best, l.play?.best, max), cards: !!w.play?.cards || !!l.play?.cards, ...(w.play?.lap || l.play?.lap ? { lap: !w.play?.lap || l.play?.lap && l.play.lap.time < w.play.lap.time ? l.play!.lap : w.play.lap } : {}) } } : {}), ...(w.race || l.race ? { race: mergeRace(w.race, l.race) } : {}), ...(w.sky || l.sky ? { sky: (l.sky?.t ?? -1) > (w.sky?.t ?? -1) ? l.sky : w.sky } : {}),
     created: earlier(a.created, b.created), updated: later(a.updated, b.updated), rev: max(a.rev, b.rev),
     xp: max(a.xp, b.xp), level: max(a.level, b.level), distance: max(a.distance, b.distance),
     // Both sides spent and earned from the same starting balance.

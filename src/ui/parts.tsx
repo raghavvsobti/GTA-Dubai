@@ -52,7 +52,7 @@ export function Frame({ title, note, view, card, act, steps, strip, cls = '' }: 
   </main>;
 }
 /** The row slides with the wheel of the mouse, a finger, the arrow keys and the gamepad. With keys the picture under the mark is the one that fills the screen. */
-function Strip({ children }: { children: ComponentChildren }) {
+export function Strip({ children }: { children: ComponentChildren }) {
   return <div class="show-strip" onFocusCapture={e => { const b = (e.target as HTMLElement).closest<HTMLElement>('[aria-pressed="false"], [aria-checked="false"]'); if (b && b.closest<HTMLElement>('.dd')?.dataset.keys !== undefined) b.click(); }} onWheel={e => { const b = e.currentTarget; if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && b.scrollWidth > b.clientWidth) b.scrollLeft += e.deltaY * (getComputedStyle(b).direction === 'rtl' ? -1 : 1); }}>{children}</div>;
 }
 /** The picture behind a frame. A new one comes in over the old one. */

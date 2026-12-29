@@ -36,9 +36,10 @@ import { Guns, type GunEvent, type Sight, type Stuff } from './guns';
 import { gain, hospital, lose, pay } from './purse';
 import { rankOf, RANKS } from './ranks';
 import { Safe, type Spot } from './safe';
-import { keepGang, loadGang, type GangSave } from './save';
+import { keepGang, loadGang, type GangSave, keepMode } from './save';
 import { gangSound } from './sound';
 import { BITE, HOT, Reply, SCRATCH } from './reply';
+import { Crews, crewName, STING } from './crews';
 import { Extras } from './extras';
 import type { Board } from './dares';
 import { gw } from './text';
@@ -70,23 +71,23 @@ export class Gang implements GangApi, Rough {
   private d: Drive | null = null; private goals = new Goals(0); private sheet = new Sheet(); private safe: Safe | null = null; private shops: Spot[] = []; private homes: Spot[] = []; private t = 0; private z = 0; private boxes: Box[] = []; private pool: Box[] = []; private ids = 0; private hold0 = { key: false, mouse: false, touch: false, pad: false };
   private rear: { x: number; y: number; h: number; len: number } | null = null; private mover: Mover | null = null; private real = true; private run = 0; private went = 0; private offT = 0; private saveT = 0; private zero = -1; private lit = 0; private queue: BrawlEvent[] = []; private kept = { x: 0, y: 0, h: 0 }; private offerKey = '';
   private extras: Extras | null = null; /** share of the normal speed of the picture: slow while you fly off a ramp */ get pace() { return this.d && !this.h.foot().on ? this.extras?.pace ?? 1 : 1; }
-  private reply: Reply | null = null; private aimed = { x: 0, y: 0, z: 0, v: 0, foot: true }; private fire0 = { key: false, mouse: false, touch: false, pad: false, car: false }; private padWas = false; private softs = false; private news: GunEvent[] = []; private gear: Gear[] = []; private left: { f: Find; at: At | null; t: number }[] = []; private vans: { q: Spot; at: At | null }[] = []; private van0: (Mover & At) | null = null; private solid: World | null = null; private met = false; private more: Mover[] = []; private readonly from = { x: 460, y: 330 };
+  /** people who carry something too */ crews: Crews | null = null; private aimT = 0; private reply: Reply | null = null; private aimed = { x: 0, y: 0, z: 0, v: 0, foot: true }; private fire0 = { key: false, mouse: false, touch: false, pad: false, car: false }; private padWas = false; private softs = false; private news: GunEvent[] = []; private gear: Gear[] = []; private left: { f: Find; at: At | null; t: number }[] = []; private vans: { q: Spot; at: At | null }[] = []; private van0: (Mover & At) | null = null; private solid: World | null = null; private met = false; private more: Mover[] = []; private readonly from = { x: 460, y: 330 };
   constructor(private h: GangHost) {}
   get on() { return !!this.d; } get holds() { return this.on && this.h.foot().on; }
 
   // Begin and end ------------------------------------------------------------------------------------------------------
   grown() { this.save.adult = true; keepGang(this.save); }
-  async play() { if (this.save.adult) await this.h.go(this.save.at); }
+  async play() { if (!this.save.adult) return; keepMode('gang'); await this.h.go(this.save.at); }
   private day() { const n = this.h.day(), s = this.save; if (s.day !== n) { s.day = n; s.done = []; s.found = []; } if (this.goals.day !== n) this.goals = new Goals(n, new Set(s.done)); }
   today() { this.day(); return this.goals.ids.map(id => ({ id, at: this.goals.done.has(id) ? GOALS[id].of : this.goals.at[id] ?? 0, done: this.goals.done.has(id) })); }
   /** The drive is there. id and colour = the car it began with. */
   begin(d: Drive, id: string, colour: string) {
     this.d = d; this.day(); const w = d.o.world, f = new Footing(w), out = footing(), me = new Person(w); this.safe ??= new Safe(this.h.places(['mosque', 'temple', 'church', 'school', 'hospital', 'college_university', 'university'])); if (!this.shops.length) { this.shops = this.h.places(SHOPS); this.homes = this.h.places(HOMES).filter((_, i) => i % SOME === 0); }
-    const safe = this.safe, boxes = this.boxes; this.guns = null; this.brawl = new Brawl({ get peds() { return d.traffic.peds; }, get cops() { return d.police?.officers ?? []; }, ground: { floor: (x, y) => f.at(x, y, this.z, out, .3).z, solid: (x, y, z) => me.solid(x, y, z - .1, .06) || w.bed?.(x, y) != null && !w.surface(x, y, z).edge /* nobody is thrown or runs into the water */ }, boxes, peace: (x, y) => safe.at(x, y), rnd: Math.random }, this.h.health);
-    this.worn = { model: Math.max(0, MODELS.findIndex(m => m.id === id)), rgb: colour, id: 1, u: .5 }; this.rear = this.mover = null; this.real = true; this.run++; this.zero = -1; this.t = this.went = 0; this.queue.length = 0; this.sheet.clear(); this.hold0 = { key: false, mouse: false, touch: false, pad: false }; d.gang = this; this.guns = new Guns(d, this.brawl, new Arsenal(this.save.arms), (x, y) => safe.at(x, y)); d.fires = this.guns.fires; this.reply = new Reply(d.o.world, (o, r) => this.guns!.cars(o, r, false), (x, y) => safe.at(x, y)); this.fire0 = { key: false, mouse: false, touch: false, pad: false, car: false }; this.goods(d); if (d.police) d.police.grip = 3; this.extras = new Extras({ d, guns: this.guns, brawl: this.brawl, save: this.save, lang: () => this.h.lang(), note: (t, s) => this.h.note(t, s), pop: (t, k) => this.pop(t, k), earn: n => this.earn(n), feed: q => this.feed(q), want: l => d.police?.want(l), district: (x, y) => this.h.district(x, y), sound: k => gangSound(this.h.bus(), k) }); this.extras.fixer.tell('hello'); const v = this.view; v.on = true; v.offers = []; v.pops = []; v.dark = 0; this.h.body(null); this.h.bare(false); this.fill(); this.listen(true);
+    const safe = this.safe, boxes = this.boxes; this.guns = null; this.brawl = new Brawl({ get peds() { return d.traffic.peds; }, get cops() { return d.police?.officers ?? []; }, ground: { floor: (x, y) => f.at(x, y, this.z, out, .3).z, solid: (x, y, z) => me.solid(x, y, z - .1, .06) || w.bed?.(x, y) != null && !w.surface(x, y, z).edge /* nobody is thrown or runs into the water */ }, boxes, peace: (x, y) => safe.at(x, y), rnd: Math.random, fear: (x, y, z, r, why) => { d.nerves?.panic(x, y, z, r, why); if (why === 'shot') { d.moods?.scare(x, y, z, r); this.crews?.heard(x, y); } } }, this.h.health);
+    this.worn = { model: Math.max(0, MODELS.findIndex(m => m.id === id)), rgb: colour, id: 1, u: .5 }; this.rear = this.mover = null; this.real = true; this.run++; this.zero = -1; this.t = this.went = 0; this.queue.length = 0; this.sheet.clear(); this.hold0 = { key: false, mouse: false, touch: false, pad: false }; d.gang = this; this.guns = new Guns(d, this.brawl, new Arsenal(this.save.arms), (x, y) => safe.at(x, y)); d.fires = this.guns.fires; this.reply = new Reply(d.o.world, (o, r) => this.guns!.cars(o, r, false), (x, y) => safe.at(x, y)); this.fire0 = { key: false, mouse: false, touch: false, pad: false, car: false }; this.goods(d); this.crews = new Crews(d, this.brawl, (o, r) => this.guns!.cars(o, r, false), (x, y) => safe.at(x, y), this.h.day(), () => d.traffic.clock.hour); d.traffic.walkers.grown = true; for (const q of [...d.traffic.peds]) if (q.kid || q.kin) d.traffic.peds.splice(d.traffic.peds.indexOf(q), 1); if (d.police) d.police.grip = 3; this.extras = new Extras({ d, guns: this.guns, brawl: this.brawl, save: this.save, lang: () => this.h.lang(), note: (t, s) => this.h.note(t, s), pop: (t, k) => this.pop(t, k), earn: n => this.earn(n), feed: q => this.feed(q), want: l => d.police?.want(l), district: (x, y) => this.h.district(x, y), sound: k => gangSound(this.h.bus(), k) }); this.extras.fixer.tell('hello'); const v = this.view; v.on = true; v.offers = []; v.pops = []; v.dark = 0; this.h.body(null); this.h.bare(false); this.fill(); this.listen(true);
     if (!this.save.told) { this.save.told = true; keepGang(this.save); } const k = this.h.input().hands, L = this.h.lang(); this.h.note(k === 'pad' ? gw('pad', L) : k === 'touch' ? gw('touch', L) : gw('keys', L, { f: 'F', g: 'G', j: this.h.key('handbrake'), d: this.h.key('door') }), 8);
   }
-  end() { if (!this.d) return; this.extras?.end(); this.keep(); this.extras = null; this.h.marks?.(undefined); this.listen(false); this.d.fires = []; this.guns = null; this.view.wheel = this.view.aim = false; const p = this.h.foot().person, c = this.h.foot().cam; if (p) p.face = null; if (c) c.aim = 0; this.d.gang = null; this.d = null; this.brawl = null; this.run++; this.h.body(null); this.h.bare(false); this.h.extra(null); this.h.picture()?.hide(); this.mover = null; this.view.on = false; this.view.dark = 0; }
+  end() { if (!this.d) return; this.extras?.end(); this.keep(); this.extras = null; this.crews?.clear(); this.crews = null; this.d.traffic.walkers.grown = false; this.h.marks?.(undefined); this.listen(false); this.d.fires = []; this.guns = null; this.view.wheel = this.view.aim = false; const p = this.h.foot().person, c = this.h.foot().cam; if (p) p.face = null; if (c) c.aim = 0; this.d.gang = null; this.d = null; this.brawl = null; this.run++; this.h.body(null); this.h.bare(false); this.h.extra(null); this.h.picture()?.hide(); this.mover = null; this.view.on = false; this.view.dark = 0; }
   private keep() { const s = this.save, d = this.d; if (!d) return; const p = this.h.foot().spot; this.kept.x = p?.x ?? d.car.x; this.kept.y = p?.y ?? d.car.y; this.kept.h = p?.heading ?? d.car.heading; if (this.zero < 0) s.at = { ...this.kept }; s.done = [...this.goals.done]; if (this.guns) s.arms = this.extras?.real ?? this.guns.arms.stock; keepGang(s); }
 
   // Buttons ------------------------------------------------------------------------------------------------------------
@@ -140,6 +141,15 @@ export class Gang implements GangApi, Rough {
   private fate(f: Fate) { if (this.zero >= 0) return; this.why = f; this.brawl!.events.push({ t: 'zero' }); }
   picture(f: FootFigure | null, dt: number) { const p = this.h.foot().person; if (f && p) this.h.picture()?.pose(f, this.brawl!, p, dt); }
 
+  // The street ----------------------------------------------------------------------------------------------------------
+  /** Somebody has called the police and said where. */ called() { if (this.d && this.zero < 0) this.deed('blow', true); }
+  /** Somebody will not put up with it. */ brave(q: Ped) { if (this.d && !this.safe?.at(q.x, q.y)) this.brawl!.dare(q); }
+  /** A driver leaves the car where it stands and runs. */
+  bail(a: Agent) {
+    const d = this.d; if (!d || !d.traffic.agents.includes(a) || a.rear || a.tow) return; const e = d.o.world.edgesNear(a.x, a.y)[0]; if (!e) return; const c = Math.cos(a.h), s = Math.sin(a.h), w = a.wid / 2 + .55, x = a.x - s * w, y = a.y + c * w, z = d.o.world.surface(x, y, a.z + .3).z; if (Math.abs(z - a.z) > .8) return;
+    const { model, tint, rgb, dent, len } = a, u = a.u ?? paintNo(a.id); d.wrecks.take(a); const left = d.wrecks.leave(model, a.x, a.y, a.z, a.h, 0); if (left) { left.tint = tint; left.rgb = rgb; left.dent = dent; left.u = u; left.len = len; }
+    const q: Ped = { x, y, z, h: a.h + Math.PI / 2, variant: Math.floor(Math.random() * 10), v: 1.3, phase: 0, cross: null, e, lat: 0, to: 0, s: 0, dir: 1, waitT: -1, last: null, own: .5, now: 0, still: 0, mate: null, slot: 0, bag: false, next: 1e9, want: 0, think: 0, file: 0, held: 0, n: 0 }; d.traffic.peds.push(q); this.brawl!.flee(q);
+  }
   // The drive -----------------------------------------------------------------------------------------------------------
   struck(q: Ped, c: { x: number; y: number; heading: number; vx: number }) { const ok = this.brawl!.struck(q, c.x, c.y, c.heading, c.vx); return ok; }
   blast(b: Boom) {
@@ -165,8 +175,14 @@ export class Gang implements GangApi, Rough {
     B.step(dt, who, at, d.traffic.eye?.h ?? c.heading); for (const e of B.events) { this.told(e); this.queue.push(e); } B.events.length = 0; if (this.queue.length > 40) this.queue.splice(0, this.queue.length - 40);
     const trig = this.zero < 0 && B.health.v > 0 && !this.view.wheel && (F.key || F.mouse || F.touch || F.pad || F.car), I = this.h.input().kind; this.softs = I !== 'keyboard'; const eye = who ? this.h.eye() : null, was = G.arms.loading; if (!who || eye) G.step(dt, who ?? { x: c.x, y: c.y, z: c.z, h: c.heading }, eye, trig && (!who || this.armed && !this.h.foot().person?.leap.on), this.calm, this.softs); if (was < 0 && G.arms.loading >= 0) this.news.push({ t: 'click' }); for (const e of G.events) { if (e.t === 'deed') this.deed(e.what, e.seen); else if (e.t === 'peace') this.h.note(gw('peace', this.h.lang()), 3); else if (e.t === 'mark') this.extras?.dares.hit(e.b); this.news.push(e); } G.events.length = 0; if (this.news.length > 40) this.news.splice(0, this.news.length - 40);
     this.answer(dt, who, at); if (who) { const n = G.heatAt(who, dt); if (n && B.health.hit(n)) this.fate({ cause: 'burned' }); }
-    if (this.zero < 0) this.extras?.step(dt, at, !!who, !d.police?.heat.on);
+    this.corner(dt, who, at); if (this.zero < 0) this.extras?.step(dt, at, !!who, !d.police?.heat.on);
     if (!who) { if (this.rear) haul(this.rear, c, c.spec.length); this.went += Math.abs(c.vx) * dt; if (this.went > 25) { this.feed({ t: 'drove', m: this.went, kind: MODELS[this.worn.model].kind, heat: d.police?.heat.level ?? 0 }); this.went = 0; } }
+  }
+  /** The crews and guards near you, and what a drawn weapon does to those who see it. */
+  private corner(dt: number, who: { v: number } | null, at: { x: number; y: number; z: number }) {
+    const X = this.crews, B = this.brawl!, d = this.d!, c = d.car, a = this.aimed; if (!X) return; a.x = at.x; a.y = at.y; a.z = at.z; a.v = Math.abs(who ? who.v : c.vx); a.foot = !!who; const h = who ? this.h.foot().cam?.yaw ?? this.h.foot().person?.h ?? 0 : c.heading, up = !!who && this.aiming;
+    if (up && (this.aimT -= dt) <= 0) { this.aimT = .9; d.nerves?.panic(at.x + Math.cos(h) * 5, at.y + Math.sin(h) * 5, at.z, 9, 'shot', 1); } const { hits, from } = X.step(dt, a, h, up, this.news); if (X.news) { this.h.note(gw('corner', this.h.lang(), { n: crewName(X.news.crew, this.h.lang()) }), 4); X.news = null; } if (!hits || this.zero >= 0) return;
+    if (!who) { c.damage = Math.min(.95, c.damage + hits * SCRATCH); return; } B.shaken = .7; this.h.shake(.2); if (B.health.hit(hits * STING, false, from)) this.fate({ cause: 'shot' });
   }
   /** Officers shoot back. In a car the car takes it, on foot you do. */
   private answer(dt: number, who: { v: number } | null, at: { x: number; y: number; z: number }) {

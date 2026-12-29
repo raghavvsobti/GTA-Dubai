@@ -18,3 +18,9 @@ export function readGang(raw: unknown): GangSave {
 }
 export const loadGang = (): GangSave => { try { return readGang(JSON.parse(localStorage.getItem(KEY) ?? 'null')); } catch { return fresh(); } };
 export const keepGang = (s: GangSave) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* no room or no store: this round still works */ } };
+
+/** Which of the two open cities was driven last, for the first button of the home screen. */
+export type OpenMode = 'explore' | 'gang';
+const MODE = 'dd-mode'; let now: OpenMode | null = null;
+export const keepMode = (m: OpenMode) => { now = m; try { localStorage.setItem(MODE, m); } catch { /* no store: known for this visit */ } };
+export const lastMode = (): OpenMode => { if (!now) try { now = localStorage.getItem(MODE) === 'gang' ? 'gang' : 'explore'; } catch { now = 'explore'; } return now ?? 'explore'; };
