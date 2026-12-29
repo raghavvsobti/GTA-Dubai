@@ -83,5 +83,5 @@ export class Murmur {
   }
   private out: GainNode | null = null;
   /** level 0 to 1, each picture. */
-  step(b: Bus, level: number) { this.out = b.out; if (!this.g) { if (level > .02) this.write(b.c); return; } this.g.gain.setTargetAtTime(level * .16, b.c.currentTime, .8); }
+  step(b: Bus, level: number) { this.out = b.out; if (!this.g) { if (level > .02) this.write(b.c); return; } this.g.gain.setTargetAtTime(level * .028, b.c.currentTime, .8); }
 }
