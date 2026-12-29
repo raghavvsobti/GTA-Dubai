@@ -6,7 +6,7 @@ import type { Scene3 } from './scene';
 type C3 = readonly [number, number, number];
 /** Metres over the street. */ export const UP = 46;
 /** The deck: x looks at the towers, z to the right. The roof ends before the car, so the sky stays open. */
-const DECK = { x0: -19, x1: 13, z: 17 }, ROOF = { x1: 3.6, y: 5.4 }, DISC = 3.7;
+const DECK = { x0: -19, x1: 13, z: 17 }, ROOF = { x1: -4.5, y: 5.4 }, DISC = 3.7;
 const STONE: C3 = [.30, .285, .26], PALE: C3 = [.42, .40, .365], DARK: C3 = [.045, .047, .052], WOOD: C3 = [.20, .125, .075], LEAF: C3 = [.075, .12, .05];
 
 class Boxes {
@@ -24,7 +24,7 @@ export function terraceShapes() {
   // The house below, for a look over the edge.
   s.box(x0, -UP, -z, x1, -3.2, z, [.34, .32, .29]);
   // The roof and its columns. Lines of light run under it to the towers.
-  s.box(x0, H, -z + 1, ROOF.x1, H + .34, z - 1, PALE); s.box(x0, H - .04, -z + 1.3, ROOF.x1 - .3, H, z - 1.3, WOOD); for (const a of [-9.6, 9.6]) for (const x of [-14, 2.6]) s.box(x - .16, 0, a - .16, x + .16, H, a + .16, PALE);
+  s.box(x0, H, -z + 1, ROOF.x1, H + .34, z - 1, PALE); s.box(x0, H - .04, -z + 1.3, ROOF.x1 - .3, H, z - 1.3, WOOD); for (const a of [-9.6, 9.6]) for (const x of [-16, -10]) s.box(x - .16, 0, a - .16, x + .16, H, a + .16, PALE);
   for (const a of [-6.4, -3.2, 0, 3.2, 6.4]) l.box(x0 + 1, H - .1, a - .07, ROOF.x1 - .8, H - .04, a + .07, [1, .93, .8]);
   l.ring(DISC, DISC + .035, .012, [1, .93, .8]);
   // Rail: glass between slim posts, a dark hand rail.

@@ -97,7 +97,7 @@ export function Stand({ title, car, colour, line, onPaint, had, go, also, childr
       <Facts car={car} had={had} />{side === 'more' && <><Rest car={car} />{rest}</>}
       {onPaint && <div class="hall-colours"><Paints value={colour} onPick={onPaint} /></div>}{children}
       <div class="hall-keys"><button type="button" class="hall-key" aria-expanded={side === 'more'} onClick={() => turn('more')}><Icon n={side === 'more' ? 'minus' : 'plus'} size={20} />{aw(side === 'more' ? 'less' : 'more', lang)}</button>{onPaint && <button type="button" class="hall-key hall-key-paint" aria-expanded={side === 'paint'} onClick={() => turn('paint')}><i style={{ '--swatch': colour }} />{aw(side === 'paint' ? 'done' : 'colour', lang)}</button>}<button type="button" class="hall-key" aria-label={w('g_photo')} title={w('g_photo')} onClick={() => void photo()}><Icon n="camera" size={20} /></button></div></section>
-    {hands !== 'touch' && <p class="hall-hint">{hands === 'pad' ? <span>{aw('stick', lang)} <b>{aw('turn', lang)}</b></span> : <><span dir="ltr"><kbd>Q</kbd><kbd>E</kbd></span><b>{aw('turn', lang)}</b><span dir="ltr"><kbd>+</kbd><kbd>−</kbd></span><b>{aw('zoom', lang)}</b></>}</p>}
+    {hands !== 'touch' && <p class="hall-hint">{hands === 'pad' ? <span>{aw('turn_pad', lang)} <b>{aw('turn', lang)}</b></span> : <><span dir="ltr"><kbd>Q</kbd><kbd>E</kbd></span><b>{aw('turn', lang)}</b><span dir="ltr"><kbd>+</kbd><kbd>−</kbd></span><b>{aw('zoom', lang)}</b></>}</p>}
     {tabs}
     <div class="hall-line" role="group" aria-label={aw('cars', lang)}><Strip>{cars}</Strip></div>
     <footer class="hall-go">{also}{go}</footer>

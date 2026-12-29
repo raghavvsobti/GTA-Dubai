@@ -8,9 +8,9 @@ const W = {
   ground: ['Best ground', 'أفضل أرض', 'सबसे अच्छी ज़मीन'],
   town: ['Town', 'المدينة', 'शहर'], road: ['Smooth road', 'طريق أملس', 'चिकनी सड़क'], any: ['Any road', 'أي طريق', 'हर सड़क'], sand: ['Sand', 'الرمل', 'रेत'],
   more: ['More', 'المزيد', 'और'], less: ['Less', 'أقل', 'कम'], colour: ['Colour', 'اللون', 'रंग'], done: ['Done', 'تم', 'हो गया'],
-  same: ['same', 'نفسه', 'बराबर'], than: ['Compared with {n}', 'مقارنة مع {n}', '{n} की तुलना में'],
+  same: ['same', 'نفسه', 'बराबर'], than: ['Next to {n}', 'مقارنة مع {n}', '{n} की तुलना में'],
   classes: ['Kinds of car', 'أنواع السيارات', 'गाड़ियों के प्रकार'], cars: ['Cars', 'السيارات', 'गाड़ियाँ'],
-  never: ['Below 100', 'أقل من 100', '100 से कम'], turn: ['Turn', 'تدوير', 'घुमाएँ'], zoom: ['Zoom', 'تقريب', 'ज़ूम'], stick: ['Right stick', 'العصا اليمنى', 'दाईं स्टिक'],
+  never: ['Below 100', 'أقل من 100', '100 से कम'], turn: ['Turn', 'تدوير', 'घुमाएँ'], zoom: ['Zoom', 'تقريب', 'ज़ूम'], turn_pad: ['Right stick', 'العصا اليمنى', 'दाईं स्टिक'],
 } as const satisfies Record<string, T3>;
 export type GarageWord = keyof typeof W;
 const pick = (t: T3, l: Lang) => t[l === 'ar' ? 1 : l === 'hi' ? 2 : 0];
