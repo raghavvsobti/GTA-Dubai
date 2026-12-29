@@ -7,9 +7,10 @@ import type { World } from './world';
 
 export type Why = 'wrong' | 'cut' | 'red' | 'green' | 'close' | 'block' | 'kerb' | 'foot' | 'room' | 'fear';
 /** tap = "hello, green", double = "come on", long = "what are you doing", answer = two short ones back */
-export type Blast = 'tap' | 'double' | 'long' | 'answer';
+export type Blast = 'alarm' | 'tap' | 'double' | 'long' | 'answer';
 export type MoodEvent =
   | { t: 'horn'; a: Agent; kind: Blast; why: Why }
+  /** a parked car that was hit, a few beeps */ | { t: 'alarm'; x: number; y: number }
   | { t: 'flash'; a: Agent; s: number }
   | { t: 'shout'; a: Agent; n: number }
   /** a driver leaves the car and runs, only in Gangster mode */ | { t: 'bail'; a: Agent };
@@ -30,7 +31,7 @@ interface Seen { a: Agent; f: number; s: number; d: number; cr: number }
 export class Moods {
   readonly events: MoodEvent[] = []; /** the last horns, newest last */ readonly heard: { t: number; id: number; why: Why }[] = [];
   private t = 0; private n = 0; private minds = new WeakMap<Agent, Mind>(); private later: { at: number; a: Agent; kind: Blast; why: Why }[] = []; private r: number; private list: Seen[] = [];
-  private lane = -1; private edge = -1; private cut = 0; private light = ''; private at = 0; private ranRed = 0; private wrong = 0; private still = 0; private green = 0; private shy = 0; private kerbT = 0; private horns = 0; private said = -99; private bailed = -99; private count = 0;
+  private lane = -1; private edge = -1; private cut = 0; private light = ''; private at = 0; private ranRed = 0; private wrong = 0; private still = 0; private green = 0; private shy = 0; private fastT = 0; private alarmT = 0; private kerbT = 0; private horns = 0; private said = -99; private bailed = -99; private count = 0;
   constructor(private w: World, private tr: Traffic, seed = 1) { this.r = seed * 7919 | 0; }
   private rnd() { this.r = this.r + 0x6d2b79f5 | 0; let t = Math.imul(this.r ^ this.r >>> 15, 1 | this.r); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
   private mind(a: Agent) { let m = this.minds.get(a); if (!m) this.minds.set(a, m = { until: 0, n: 0, bad: 0 }); return m; }
@@ -61,6 +62,8 @@ export class Moods {
     if (this.still > 1.5 && !queue && this.light !== 'red' && this.light !== 'amber') for (const o of L) { const { a } = o; if (o.f < 0 || o.f - half - a.len / 2 > 7 || Math.abs(o.s) > 2.4 || a.v > .5 || a.slip > 0 || a.back > 0) continue; const why: Why = this.green ? 'green' : 'block', m = this.mind(a), first = this.green ? 2.2 + (1 - temper(a.id)) * 2 : 4 + (1 - temper(a.id)) * 5; if ((this.green ? this.green : Math.min(this.still, a.wait)) < first) continue; this.horn(a, m.n < 1 ? 'tap' : m.n < 3 ? 'double' : 'long', why, .3); }
     // You drive close behind somebody.
     let near = false; if (v > 8 && !this.wrong) { const o = this.pick(L, o => o.cr > .9 && o.f < 0 && Math.abs(o.s) < 1.3 && -o.f - half - o.a.len / 2 < v * .3 && o.a.v > 6); if (o) { near = true; if ((this.shy += dt) > 2.4) { this.shy = -9; this.horn(o.a, 'double', 'close', 0); } } } if (!near && this.shy > 0) this.shy = 0;
+    // Far too fast for this street: those you fly past tell you.
+    if (q && v > 11 && v > q.edge.speed / 3.6 * 1.35 && (this.fastT -= dt) <= 0) { const o = this.pick(L, o => o.d < 22 && o.a.v < v - 3); if (o) { this.fastT = 4 + this.rnd() * 4; this.horn(o.a, temper(o.a.id) > .6 ? 'long' : 'double', 'close', .2); } }
     // On the pavement: those who pass say what they think of it.
     if (v > 2.2 && (!q || Math.abs(q.lat) > q.edge.hw + .4) && this.walkway(p.x, p.y, p.z)) { if ((this.kerbT -= dt) <= 0) { const o = this.pick(L, o => o.d < 32); if (o) { this.kerbT = 3.5; this.horn(o.a, 'double', 'kerb', .4); } } }
   }
@@ -84,6 +87,8 @@ export class Moods {
     this.events.push({ t: 'horn', a, kind, why }); this.heard.push({ t: this.t, id: a.id, why }); if (this.heard.length > 24) this.heard.shift();
     /* one window comes down now and then */ if (why !== 'fear' && why !== 'room' && a.len < 6.5 && !['motorcycle', 'delivery', 'police', 'ambulance'].includes(a.kind) && (kind === 'long' || this.count > 2) && this.t - this.said > 9 && this.list.some(o => o.a === a && o.d < 26)) { this.said = this.t; this.count = 0; this.events.push({ t: 'shout', a, n: Math.floor(this.rnd() * 1e4) }); } else this.count++;
   }
+  /** You have run into something: the driver next to it holds the horn, somebody else may answer. */
+  bump(x: number, y: number, v = 0, parked = false) { if (parked && v > 3.5 && this.t > this.alarmT) { this.alarmT = this.t + 14 + this.rnd() * 10; this.events.push({ t: 'alarm', x, y }); } let b: Agent | null = null, bd = 45; for (const a of this.tr.agents) { if (a.id < 0 || a.siren || a.tow || a.loose || a.kind === 'cyclist') continue; const d = hyp(a.x - x, a.y - y); if (d < bd && this.t > this.mind(a).until && temper(a.id) >= CALM) { bd = d; b = a; } } if (b && this.horn(b, bd < 7 ? 'long' : 'double', 'close', .6) && bd < 7 && this.t - this.said > 6) { this.said = this.t; this.events.push({ t: 'shout', a: b, n: Math.floor(this.rnd() * 1e4) }); } }
   /** Shots or a blast: cars near by back off, some drivers leave theirs. */
   scare(x: number, y: number, z: number, r: number) {
     for (const a of this.tr.agents) { const dx = x - a.x, dy = y - a.y, d = hyp(dx, dy); if (d > r || a.id < 0 || a.tow || a.loose || a.siren || a.kind === 'police' || Math.abs(a.z - z) > 5) continue; const m = this.mind(a); if (this.t < m.bad) continue; m.bad = this.t + 9; const f = dx * Math.cos(a.h) + dy * Math.sin(a.h), u = this.rnd();

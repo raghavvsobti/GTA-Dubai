@@ -30,7 +30,7 @@ export class Street {
     const b = this.h.bus(), M = d?.moods ?? null, N = d?.nerves ?? null; this.t += dt; if (M !== this.d) { this.d = M; this.shouts.length = 0; } if (!d || !on || !ear || !M || !N) { if (b) this.murmur.step(b, 0); if (!on) { M?.events.splice(0); N?.events.splice(0); } this.fade(on ? dt : 0); return; }
     this.day(dt, d); const hush = this.h.hush(), calm = this.h.calm(), inside = this.h.inside();
     for (const e of M.events.splice(0)) {
-      const a = e.a; if (e.t === 'flash') { a.flash = performance.now() + e.s * 1000; continue; } if (e.t === 'bail') { this.h.bail(a); continue; }
+      if (e.t === 'alarm') { if (b) playHorn(b, 'sedan', 'alarm', heardAt(ear, e.x, e.y, 11), .5, inside); continue; } const a = e.a; if (e.t === 'flash') { a.flash = performance.now() + e.s * 1000; continue; } if (e.t === 'bail') { this.h.bail(a); continue; }
       if (e.t === 'horn') { if (b) playHorn(b, a.kind, e.kind, heardAt(ear, a.x, a.y, 20, Math.cos(a.h) * a.v, Math.sin(a.h) * a.v), part(Math.sin(a.id * 7.7) * 437.5), inside); this.last = e.why; continue; }
       if (hush) continue; this.say(this.last, e.n, a, 1.75); if (b) { const c = callOf('shout', e.n); if (c) playCall(b, c, e.n % 5 < 2 ? 1 : 0, part(a.id * .37), GAIN.shout, heardAt(ear, a.x, a.y, 9)); }
     }

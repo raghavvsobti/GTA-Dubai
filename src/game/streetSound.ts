@@ -18,7 +18,7 @@ const SMALL: Horn = { f: [426, 512], w: 'sawtooth', low: 2100, g: .12, swell: .0
 export const HORNS: Record<'small' | 'big' | 'bike' | 'bus' | 'truck', Horn> = { small: SMALL, big: BIG, bike: { f: [588], w: 'square', low: 2600, g: .06, swell: .008, air: 0 }, bus: { f: [212, 268], w: 'sawtooth', low: 1200, g: .15, swell: .03, air: .015 }, truck: { f: [147, 185, 221], w: 'sawtooth', low: 950, g: .16, swell: .07, air: .05 } };
 export const hornOf = (k: Kind): keyof typeof HORNS => k === 'motorcycle' || k === 'delivery' || k === 'cyclist' ? 'bike' : k === 'bus' ? 'bus' : k === 'truck' || k === 'trailer' || k === 'fire' || k === 'service' ? 'truck' : k === 'suv' || k === 'pickup' || k === 'van' || k === 'ambulance' ? 'big' : 'small';
 /** Start and length of each part, seconds. */
-export const BLASTS: Record<Blast, readonly (readonly [number, number])[]> = { tap: [[0, .13]], double: [[0, .12], [.21, .2]], long: [[0, 1.35]], answer: [[0, .09], [.17, .09]] };
+export const BLASTS: Record<Blast, readonly (readonly [number, number])[]> = { alarm: [0, 1, 2, 3, 4, 5].map(i => [i * .52, .2] as const), tap: [[0, .13]], double: [[0, .12], [.21, .2]], long: [[0, 1.35]], answer: [[0, .09], [.17, .09]] };
 export const hornLength = (b: Blast) => { const l = BLASTS[b][BLASTS[b].length - 1]; return l[0] + l[1]; };
 
 // Voices --------------------------------------------------------------------------------------------------------------

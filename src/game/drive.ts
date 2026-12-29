@@ -205,7 +205,7 @@ export class Drive {
   /** One step of these two. who = you on foot. */
   private feel(dt: number, who: { x: number; y: number; z: number; h: number; v: number } | null) {
     const T = this.traffic, c = this.car, M = this.moods ??= new Moods(this.o.world, T, this.o.seed ?? 1), N = this.nerves ??= new Nerves(this.o.world, T.walkers, this.o.seed ?? 1), b = this.car0; b.x = c.x; b.y = c.y; b.z = c.z; b.h = c.heading; b.v = c.vx; b.len = c.spec.length; b.wid = c.spec.width; M.step(dt, this.player(), who); N.step(dt, who ? null : b);
-    if (!who) for (const e of this.events) if (e.t === 'impact' && e.kind !== 'person' && !this.felt.has(e)) { this.felt.add(e); N.crash(e.x ?? c.x, e.y ?? c.y, c.z, e.speed); }
+    if (!who) for (const e of this.events) if (e.t === 'impact' && e.kind !== 'person' && !this.felt.has(e)) { this.felt.add(e); N.crash(e.x ?? c.x, e.y ?? c.y, c.z, e.speed); if (e.speed > 1.5) { const x = e.x ?? c.x, y = e.y ?? c.y; M.bump(x, y, e.speed, e.kind === 'vehicle' && !T.near(x, y).some(a => a.id >= 0 && !a.loose && Math.hypot(a.x - x, a.y - y) < 4)); } }
     if ((this.fireT -= dt) <= 0) { this.fireT = 1; if (this.burn.t >= 0 && this.burn.t < 40) N.fire(c.x, c.y, c.z); for (const q of this.wrecks.cars) if (q.burn.t >= 0 && q.burn.t < 40) N.fire(q.b.x, q.b.y, q.a.z); }
   }
   private felt = new WeakSet<object>();
