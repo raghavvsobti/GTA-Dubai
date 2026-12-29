@@ -1,5 +1,6 @@
 /** The player gets out of the car, walks and runs, and gets in again. Knows no rules and no mode: the host says when it is allowed, so Explore and the story can both use it. */
 import { Vector3 } from 'three';
+import { again } from '../../core/again';
 import { Approach } from '../../core/approach';
 import type { Block } from '../../core/arm';
 import { BESIDE, exitAt, REACH, reach } from '../../core/door';
@@ -174,7 +175,7 @@ export class OnFoot implements FootApi {
   /** Loads the figure and its clips, once. */
   private load() {
     if (this.figure || this.loading) return; const run = this.run0; this.loading = (async () => {
-      const [cast, m] = await Promise.all([this.h.cast(), import('../../render/foot/figure')]), clips = await m.footClips(this.h.clips); if (run !== this.run0 || !this.d) return; cast.addClips(clips.clips); const S = this.h.scene(), p = this.person!, f = cast.person(fromLook(this.h.look()), 5, 'hero'); f.setPose('stand'); f.root.visible = false; await f.ready; if (run !== this.run0 || !this.d) { f.dispose(); return; }
+      const [cast, m] = await Promise.all([this.h.cast(), again(() => import('../../render/foot/figure'))]), clips = await m.footClips(this.h.clips); if (run !== this.run0 || !this.d) return; cast.addClips(clips.clips); const S = this.h.scene(), p = this.person!, f = cast.person(fromLook(this.h.look()), 5, 'hero'); f.setPose('stand'); f.root.visible = false; await f.ready; if (run !== this.run0 || !this.d) { f.dispose(); return; }
       this.figure = new m.FootFigure(f, clips, (x, y, z, o) => { S.p(x, y, z, o); }, (x, y, z) => p.ground.at(x, y, z, undefined, FOOT.step + .1).z); this.figure.onStep = (left, v) => this.h.step(p.deep > .08 ? 'water' : p.foot.on, v, left); this.fresh = true;
     })().catch(e => { if (!this.warned) { this.warned = true; console.warn('figure on foot', e); } }).finally(() => { this.loading = null; });
   }

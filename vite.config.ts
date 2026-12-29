@@ -2,11 +2,21 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
 import preact from '@preact/preset-vite';
+import { chunkGroups } from './tools/chunks.ts';
+import { makePacks } from './tools/packs.ts';
+
+/** Decoders that the loaders of three.js bring along. The game has its own copies in public (setDecoderPath, setTranscoderPath), so no page and no offline copy asks for these. */
+const UNUSED = /(?:draco_(?:decoder|wasm_wrapper)|basis_transcoder)-[\w-]+\.\w+$/;
+/** Small files travel in packs, see src/core/packs.ts. They are written with every build, so they never lag behind the files they hold. */
+let packs: ReturnType<typeof makePacks> | null = null;
+function filePacks(): Plugin {
+  return { name: 'dd-packs', apply: 'build', config: () => { packs ??= makePacks('public'); return { define: { __PACKS__: JSON.stringify({ id: packs.id, towers: packs.towers }) } }; }, generateBundle() { for (const f of packs!.files) this.emitFile({ type: 'asset', fileName: f.name, source: f.data }); } };
+}
 
 /** Writes sw.js with the exact list of files this build needs to start without a connection. */
 function serviceWorker(): Plugin {
   return { name: 'dd-sw', apply: 'build', generateBundle(_, bundle) {
-    const files = Object.keys(bundle).filter(f => !f.startsWith('admin/') && !f.includes('admin') && !f.endsWith('.map')).sort(), version = createHash('sha256').update(files.join()).digest('hex').slice(0, 10);
+    const files = Object.keys(bundle).filter(f => !f.startsWith('admin/') && !f.includes('admin') && !f.endsWith('.map') && !UNUSED.test(f) && !packs?.files.some(p => p.name === f)).sort(), version = createHash('sha256').update(files.join()).digest('hex').slice(0, 10);
     const shell = ['./index.html', './app.webmanifest', './icons/icon-192.png', ...files.filter(f => f !== 'index.html').map(f => './' + f)];
     this.emitFile({ type: 'asset', fileName: 'sw.js', source: readFileSync('tools/sw.js', 'utf8').replace('__VERSION__', version).replace('__SHELL__', JSON.stringify(shell)) });
   } };
@@ -25,11 +35,11 @@ function siteHeaders(): Plugin {
 
 export default defineConfig({
   base: './',
-  plugins: [preact(), serviceWorker(), siteHeaders()],
+  plugins: [preact(), filePacks(), serviceWorker(), siteHeaders()],
   resolve: { dedupe: ['three'] },
   // .gz tiles are data. The client inflates them, so no server may add an encoding header.
   server: { port: 5173, proxy: { '/api': 'http://127.0.0.1:8787' }, ...(process.env.DD_STILL ? { hmr: false, watch: null } : {}) },
-  build: { target: 'es2022', chunkSizeWarningLimit: 900, rollupOptions: { input: { main: 'index.html', admin: 'admin/index.html' } } },
+  build: { target: 'es2022', chunkSizeWarningLimit: 900, rolldownOptions: { input: { main: 'index.html', admin: 'admin/index.html' }, output: { codeSplitting: { groups: chunkGroups() } } } },
   worker: { format: 'es' },
   test: { testTimeout: 30000, hookTimeout: 60000, include: process.env.MISSIONS ? ['tests/missions/*.test.ts'] : ['tests/*.test.ts', 'tests/server/*.test.ts'], environment: 'node' },
 } as any);

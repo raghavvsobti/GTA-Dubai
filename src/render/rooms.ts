@@ -1,5 +1,6 @@
 /** Rooms of the story: a clinic, a flat, a club. A room is a scene of its own, so the city sleeps while it is open. Rules for the models: docs/ROOMS.md. */
 import * as THREE from 'three';
+import { again } from '../core/again';
 import { unpacker } from './ktx';
 import type { Pose, RoomId, Who } from '../game/story/types';
 import { gltfLoader } from './models/load';
@@ -134,7 +135,7 @@ export class Room {
     await this.dress(root, sign); if (g.animations.length) { this.mixer = new THREE.AnimationMixer(root); for (const a of g.animations) { const act = this.mixer.clipAction(a); if (a.name.startsWith('loop')) act.play(); else { act.setLoop(THREE.LoopOnce, 1); act.clampWhenFinished = true; this.clips.set(a.name.replace(/^act_/, ''), act); } } }
     const k = this.info.key, L = this.key = new THREE.DirectionalLight(new THREE.Color(...k.color), k.power), m = this.mark, t = this.tier; L.position.set(m.x + k.dir[0] * 6, m.z + k.dir[2] * 6, -(m.y + k.dir[1] * 6)); L.target.position.set(m.x, m.z, -m.y); this.scene.add(L, L.target);
     if (R.shadowMap.enabled) { L.castShadow = true; const s = L.shadow, q = s.camera; q.left = q.bottom = -4.5; q.right = q.top = 4.5; q.near = .5; q.far = 14; s.mapSize.setScalar(t === 'high' || t === 'ultra' ? 2048 : 1024); s.bias = -.0012; s.normalBias = .012; s.radius = 3.5; }
-    this.capture(); const { ROOM_ACTS } = await import('./roomActs'); this.script = ROOM_ACTS[this.id]?.(this) ?? null; await R.compileAsync(this.scene, this.s3.camera);
+    this.capture(); const { ROOM_ACTS } = await again(() => import('./roomActs')); this.script = ROOM_ACTS[this.id]?.(this) ?? null; await R.compileAsync(this.scene, this.s3.camera);
   }
 
   /** Pictures and materials for every mesh. */

@@ -1,13 +1,15 @@
 import * as THREE from 'three';
+import * as landmarks from './models/landmarks';
 import type { LandmarkRow } from './models/landmarks';
 import type { Scene3 } from './scene';
+import { reachOf } from '../core/packs';
 import { BIG_SHADOW } from './sun';
 import { shoalOf } from '../core/shoal';
 import { waterAt } from '../core/shore';
 
 interface Spot { row: LandmarkRow; reach: number; busy: boolean; o: THREE.Object3D | null; z: number; sand: boolean; tick: ((t: number, night: number, hour: number) => void) | null }
 
-type Lib = Pick<typeof import('./models/landmarks'), 'loadLandmark' | 'sightGroup'>;
+type Lib = Pick<typeof landmarks, 'loadLandmark' | 'sightGroup'>;
 /** Models in the making at one time. */
 export const AT_ONCE = 3;
 /** Fog density times distance, where a thing keeps half a percent of its own light: 1 - exp(-SEEN^2). Lit windows are many times brighter than the night air, so the usual two percent are not enough. */
@@ -19,8 +21,8 @@ export class Sights {
   constructor(private s: Scene3) { this.group.name = 'sights'; s.onRebase.push(() => { for (const p of this.spots) if (p.o) this.put(p); }); s.onTile.push(() => { this.at = 0; }); }
   /** Nothing is built here. update() does it, the nearest first. */
   async set(rows: LandmarkRow[], lib?: Lib) {
-    this.lib = lib ?? await import('./models/landmarks'); this.at = 0;
-    this.spots = rows.map(row => { const h = row.height ?? 10, w = Math.max(...(row.size ?? [20])); return { row, reach: h >= 100 ? 1e9 : Math.max(1200, Math.min(6000, Math.max(h * 40, w * 6))), busy: false, o: null, z: 0, tick: null, sand: false }; });
+    this.lib = lib ?? landmarks; this.at = 0;
+    this.spots = rows.map(row => ({ row, reach: reachOf(row), busy: false, o: null, z: 0, tick: null, sand: false }));
   }
   private put(p: Spot) { const { x, y } = p.row; p.z = p.row.base ?? this.s.world.terrain(x, y); this.s.p(x, y, p.z, p.o!.position); }
   private build(p: Spot) {

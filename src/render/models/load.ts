@@ -3,9 +3,11 @@
  * Every call falls back to the TypeScript builders if a file is missing or broken, so the game never lacks a model.
  */
 import * as THREE from 'three';
+import { again } from '../../core/again';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { bikeRow, type BikeId } from '../../core/bike';
+import { bytes, once } from '../../core/packs';
 import { carId } from '../../core/models';
 import { assemble, type CarModel } from './assemble';
 import { pedestrianGeometry, type PedVariant } from './traffic';
@@ -17,9 +19,11 @@ export function gltfLoader(): GLTFLoader {
   if (!shared) { const d = new DRACOLoader(); d.setDecoderPath(base() + 'draco/'); d.setWorkerLimit(2); shared = new GLTFLoader(); shared.setDRACOLoader(d); }
   return shared;
 }
+/** A model file, out of its pack when it has one (src/core/packs.ts). both = another part of the game reads the same file, about now or, with 'keep', at any time later. */
+export async function loadGlb(path: string, both: boolean | 'keep' = false): Promise<GLTF> { const u = new URL(base() + path, document.baseURI).href; return gltfLoader().parseAsync(await (both ? once(u, both === 'keep') : bytes(u)), THREE.LoaderUtils.extractUrlBase(u)); }
 const files = new Map<string, Promise<GLTF>>();
 export function loadModelFile(id: string): Promise<GLTF> {
-  let f = files.get(id); if (!f) { f = gltfLoader().loadAsync(`${base()}assets/models/${id}.glb`).then(g => { g.scene.traverse(o => { const m = (o as THREE.Mesh).geometry; if (m) restore(m); }); return g; }); files.set(id, f); f.catch(() => files.delete(id)); }
+  let f = files.get(id); if (!f) { f = loadGlb(`assets/models/${id}.glb`, id === 'props').then(g => { g.scene.traverse(o => { const m = (o as THREE.Mesh).geometry; if (m) restore(m); }); return g; }); files.set(id, f); f.catch(() => files.delete(id)); }
   return f;
 }
 /** For a file whose shapes went into a batch: the page need not hold it any longer. */
@@ -34,7 +38,7 @@ export async function loadCar(old: string, colour: string): Promise<CarModel> {
   const id = carId(old); if (bikeRow(id)) return (await import('../bike/model')).buildBike(id as BikeId, colour); try {
     const scene = (await loadModelFile(id)).scene, src = scene.getObjectByName(id); if (!src) throw new Error(`no node ${id}`);
     return assemble(src.clone(true) as THREE.Group, colour); // geometry is shared between clones, materials are new
-  } catch (e) { console.warn(`[models] ${id}.glb not used, building in code:`, e); return (await import('./vehicles')).buildCar(id, colour); }
+  } catch (e) { console.warn(`[models] ${id}.glb not used, building in code:`, e); return (await again(() => import('./vehicles'))).buildCar(id, colour); }
 }
 
 /** Geometry of a named mesh in a library file. */

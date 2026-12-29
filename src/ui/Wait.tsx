@@ -1,3 +1,4 @@
+import { shared } from '../core/packs';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { nameIn, type Sight } from '../game/sights';
@@ -15,7 +16,7 @@ import { say } from './story/words';
 const SIGNS = signs.flatMap(q => q.pic?.t === 'sign' ? [{ id: q.pic.id as SignId, n: q.pic.n, name: q.options[0], why: q.why }] : []);
 /** Places for the first start, before the list of the game is there. The file is small and the game asks for it anyway. */
 let early: Promise<Sight[]> | null = null;
-const readEarly = () => early ??= fetch('./world/sights.json').then(r => r.json()).then((f: { places: Sight[] }) => f.places).catch(() => []);
+const readEarly = () => early ??= shared('./world/sights.json').then(r => r.json()).then((f: { places: Sight[] }) => f.places).catch(() => []);
 /** Where the round stands. It goes on from there, so two waits show different cards. */
 let turn = Math.floor(Math.random() * 1e4);
 export type Kind = 'story' | 'sign' | 'place';

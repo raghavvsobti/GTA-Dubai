@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Tile } from '../core/types';
+import { lookPack, PACKS, shared } from '../core/packs';
 import { packed } from '../core/paths';
 import type { Tapers } from '../core/tapers';
 import { World } from '../core/world';
@@ -71,7 +72,7 @@ export class Scene3 {
     this.clouds = new Clouds(this.renderer, { a: skyU.uPa, b: skyU.uPb, k: skyU.uPk, on: skyU.uPOn }); void this.clouds.load(new URL(`${import.meta.env.BASE_URL}assets/far/clouds.webp`, document.baseURI).href).then(() => { this.baked = null; }).catch(e => console.warn('clouds', e));
     this.scene.fog = new THREE.FogExp2(0xc8d2d8, .00018);
     const n = Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 4) - 2));
-    for (let i = 0; i < n; i++) { const w = new Worker(new URL('./tile.worker.ts', import.meta.url), { type: 'module' }); w.onmessage = e => { this.inbox.push({ w: i, e }); }; this.workers.push(w); this.load.push(0); }
+    for (let i = 0; i < n; i++) { this.load.push(0); this.hire(i); }
     addEventListener('online', () => { this.retry.clear(); }); this.applyTier(tier); this.setSky(10, steady('clear'), 0, true);
   }
 
@@ -177,7 +178,7 @@ export class Scene3 {
     const k = this.fine < 0 ? 0 : this.fine, w = this.tier.dress, r = dressU.uReach.value.set(w[0] * k, w[1] * k, w[2]); wearU.value = +(w[0] > 0); dressU.uEye.value.copy(this.camera.position);
     for (const l of this.loaded.values()) for (let i = 0, X = l.tile.ox - x, Y = y - l.tile.oy, n = l.parts.length; i < n; i++) { const o = l.parts[i], q = o.geometry.boundingSphere!, c = q.center, d = hyp(c.x + X, c.z + Y) - q.radius, u = o.userData.reach as number; o.visible = d < (u ? u > 1 ? r.z : r.y : r.x); o.castShadow = u > 0 || d < 40; }
   }
-  /** Before the first tile. The workers cannot see the road network beyond their tile. */ setTapers(tapers: Tapers) { for (const w of this.workers) w.postMessage({ tapers }); }
+  /** Before the first tile. The workers cannot see the road network beyond their tile. */ setTapers(tapers: Tapers) { this.tapers = tapers; for (const w of this.workers) w.postMessage({ tapers }); }
   /** Tiles around a point: how many are built, and how many there are. */
   around(x: number, y: number, r: number): { got: number; of: number } { let got = 0, of = 0; for (let i = Math.floor((x - r) / 1000); i <= Math.floor((x + r) / 1000); i++) for (let j = Math.floor((y - r) / 1000); j <= Math.floor((y + r) / 1000); j++) { const k = `${i}_${j}`; if (this.have.has(k)) { of++; if (this.real(k)) got++; } } return { got, of }; }
   /** The real piece stands, not a plain one. */ private real(k: string) { const l = this.loaded.get(k); return !!l && !l.tile.plain; }
@@ -186,7 +187,7 @@ export class Scene3 {
 
   /** Makes a plain piece of the map from the road graph, given by the game. */ standIn: ((key: string) => Tile) | null = null; /** plain pieces in the world */ private plains = new Set<string>(); private onPlain = false; /** the real piece is about to replace a plain one: the answer is called when it has */ onReal: ((key: string) => (() => void) | undefined) | null = null;
   /** The shapes of a plain piece come from the worker with the least to do. Only the last order for a piece counts. */ private drawn = new Map<string, number>();
-  private draw(t: Tile) { const rev = ++this.seq; this.drawn.set(t.key, rev); this.workers[this.load.indexOf(Math.min(...this.load))].postMessage({ id: 0, plain: t, rev, detail: this.tier.detail, splat: this.tier.splat }); }
+  private draw(t: Tile, w = this.load.indexOf(Math.min(...this.load))) { const rev = ++this.seq; this.drawn.set(t.key, rev); this.workers[w].postMessage({ id: 0, plain: t, rev, detail: this.tier.detail, splat: this.tier.splat }); }
   /** The plain pieces beside a real one that has come take over its heights, else there is a step at the border. */
   private level(t: Tile) {
     if (this.standIn && !t.plain) for (const [i, j] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const k = `${t.tx + i}_${t.ty + j}`, b = this.world.tiles.get(k); if (!b?.plain) continue; const now = this.standIn(k), settle = this.onReal?.(k); levelPlain(b, now); settle?.(); this.draw(b); }
@@ -211,12 +212,19 @@ export class Scene3 {
   private forget(id: number) { const k = this.byId.get(id)!; this.byId.delete(id); this.sent.delete(id); this.here.delete(id); if (this.pending.get(k) === id) this.pending.delete(k); return k; }
   private sent = new Map<number, number>();
   private at(k: string) { return new URL(packed(`${this.base}t/${k}.json.gz`), location.href).href; }
-  private request(key: string, w: number, first = false) { const id = ++this.seq, [tx, ty] = key.split('_').map(Number), beside: Record<string, string> = {};  for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const k = `${tx + i}_${ty + j}`; if (k !== key && this.have.has(k)) beside[k] = this.at(k); } this.pending.set(key, id); this.byId.set(id, key); this.sent.set(id, w); this.load[w]++; this.workers[w].postMessage({ id, url: this.at(key), first, shops: this.shops?.has(key) ? new URL(packed(`${this.base}shops/${key}.json.gz`), location.href).href : undefined, beside, city: new URL(`${this.base}city/${key}.webp`, location.href).href, detail: this.tier.detail, splat: this.tier.splat }); }
+  private request(key: string, w: number, first = false) { const id = ++this.seq, [tx, ty] = key.split('_').map(Number), beside: Record<string, string> = {};  for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const k = `${tx + i}_${ty + j}`; if (k !== key && this.have.has(k)) beside[k] = this.at(k); } this.pending.set(key, id); this.byId.set(id, key); this.sent.set(id, w); this.load[w]++; this.workers[w].postMessage({ id, url: this.at(key), first, beside, looks: { base: new URL(this.base, location.href).href, key, shops: !!this.shops?.has(key) }, detail: this.tier.detail, splat: this.tier.splat }); }
+  private tapers: Tapers | null = null;
+  /** A worker whose program did not come is asked for again, up to six times. Its tiles go back into the line, else the city would never stand. */
+  private hire(i: number, n = 0) {
+    const w = this.workers[i] = new Worker(new URL('./tile.worker.ts', import.meta.url), { type: 'module' }); let up = false; this.load[i] = 0; if (this.tapers) w.postMessage({ tapers: this.tapers });
+    if (n) for (const k of this.plains) { const t = this.world.tiles.get(k); if (t?.plain && !this.loaded.has(k)) this.draw(t, i); }
+    w.onmessage = e => { up = true; this.inbox.push({ w: i, e }); }; w.onerror = e => { if (up) return; console.warn('tile worker', i, e.message ?? ''); w.terminate(); this.stats.failed++; this.load[i] = 99; for (const [id, o] of [...this.sent]) if (o === i) this.forget(id); if (n < 6) setTimeout(() => { this.hire(i, n + 1); }, Math.min(8000, 800 * 2 ** n)); };
+  }
   /** Files of the pieces you will reach, into the cache of the browser, two at a time. */
   private known = new Set<string>(); private coming = 0;
   private early(x: number, y: number, ax: number, ay: number) {
     if (this.pending.size > 2) return; /* what is needed now goes first */ if (this.known.size > 400) this.known.clear();
-    for (const k of soon(this.have, x, y, ax, ay, this.tier.radius)) { if (this.coming >= 2) return; if (this.known.has(k) || this.loaded.has(k)) continue; this.known.add(k); this.coming++; void fetch(this.at(k), { priority: 'low', signal: AbortSignal.timeout?.(40000) }).then(r => r.arrayBuffer()).catch(() => { this.known.delete(k); }).finally(() => { this.coming--; }); }
+    for (const k of soon(this.have, x, y, ax, ay, this.tier.radius)) { if (this.coming >= 2) return; if (this.known.has(k) || this.loaded.has(k)) continue; this.known.add(k); this.coming++; const get = (u: string) => shared(u, { priority: 'low', signal: AbortSignal.timeout?.(40000) }).then(r => r.arrayBuffer()); void Promise.all([get(this.at(k)), PACKS && get(lookPack(new URL(this.base, location.href).href, k))]).catch(() => { this.known.delete(k); }).finally(() => { this.coming--; }); }
   }
   /** What the workers sent. A browser unpacks a message when its data is read, so that waits for its turn. */ private inbox: { w: number; e: MessageEvent }[] = []; private pieces = new Pieces();
   private receive(w: number, m: any) {

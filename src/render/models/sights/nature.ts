@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { parkedMaterial, plantDepth, plantMaterial } from '../../streetMat';
 import type { SightGroup } from '../landmarks';
-import { gltfLoader, loadTraffic } from '../load';
+import { loadGlb, loadTraffic } from '../load';
 import PLACED from './nature_plants.json';
 
 /** Nature sights: gardens, lakes, desert and Hatta. Facade kinds 90 to 99, the list is in pipeline/blender/sights_nature_kit.py.
@@ -70,7 +70,7 @@ function batch(geos: THREE.BufferGeometry[], mat: THREE.Material, items: Item[],
   return b;
 }
 async function plants(root: THREE.Object3D, rows: number[][]) {
-  const g = await gltfLoader().loadAsync(new URL(`${import.meta.env.BASE_URL}assets/plants/plants.glb`, document.baseURI).href), LEAF = { position: 'position', normal: 'normal', uv: 'uv', aLeaf: 'color' }, kinds = [...new Set(rows.map(r => r[0]))], geos: THREE.BufferGeometry[] = [];
+  const g = await loadGlb('assets/plants/plants.glb', 'keep'), LEAF = { position: 'position', normal: 'normal', uv: 'uv', aLeaf: 'color' }, kinds = [...new Set(rows.map(r => r[0]))], geos: THREE.BufferGeometry[] = [];
   for (const k of kinds) for (const l of ['near', 'mid']) { const o = g.scene.getObjectByName(`${PLANTS[k]}_${l}`) as THREE.Mesh | undefined; if (!o?.geometry) throw new Error(`no plant ${PLANTS[k]}`); o.updateWorldMatrix(true, false); geos.push(shape(o.geometry, LEAF).applyMatrix4(o.matrixWorld)); }
   const b = batch(geos, plantMaterial(false), rows.map(([k, x, y, z, s, h]) => { const j = kinds.indexOf(k) * 2, r = (h * 7.3) % 1, v = .88 + r * .24; return { near: j, mid: j + 1, x, y, z, h, k: s, c: [v, v, v * .95, r] }; }), 70); b.customDepthMaterial = plantDepth(); root.add(b);
 }

@@ -4,7 +4,7 @@ import type { Brand, Station } from '../core/fuel';
 import { signBoards } from './boardPlan';
 import { FIELDS, lightBox } from './lightBox';
 import { decked, Side, walled, type Row } from '../core/roadside';
-import { gltfLoader } from './models/load';
+import { loadGlb } from './models/load';
 import type { Scene3 } from './scene';
 import { Batch, plain } from './street';
 import { barMaterial, thingMaterial, wireMaterial } from './streetMat';
@@ -22,7 +22,7 @@ export class Roadside {
   constructor(private s: Scene3) { s.scene.add(this.group); s.onRebase.push(() => { this.dirty = true; }); }
 
   async load(base: string) {
-    if (this.ready) return; const g = await gltfLoader().loadAsync(new URL(`${base}assets/roadside/roadside.glb`, document.baseURI).href), geos: THREE.BufferGeometry[] = [];
+    if (this.ready) return; const g = await loadGlb('assets/roadside/roadside.glb', true), geos: THREE.BufferGeometry[] = [];
     for (const n of MODELS) for (const l of LODS) {
       const o = g.scene.getObjectByName(`${n}_${l}`) as THREE.Mesh | undefined; if (!o?.geometry) throw new Error(`no model ${n}_${l}`); const r = new THREE.BufferGeometry(), a = o.geometry.attributes;
       for (const [to, from] of [['position', a.position], ['normal', a.normal], ['color', a.color], ['aORM', a._orm ?? a.aORM], ['aGlow', a._part ?? a.aPart]] as const) r.setAttribute(to, plain(from as THREE.BufferAttribute)); r.setIndex(o.geometry.index); geos.push(r);
