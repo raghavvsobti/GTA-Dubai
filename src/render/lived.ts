@@ -1,0 +1,59 @@
+import { MAT, NEAR, STREET, dull, fr, opening, shopUnits, type Look, type Wall } from './grammar';
+import { roll, type Put } from './life';
+
+/** What a driver sees on the lowest storeys at 5 to 60 m: the way in between the shops, cupboards for power and water, kitchen ducts, shutters, spouts, and the walls round the gardens of villas.
+ *  All seeded by house, bay and storey. Nothing here changes what a car can hit. */
+type RGB = readonly [number, number, number];
+/** What these parts need of the dresser. */
+export interface Kit { put: Put; /** nothing stands and no paving lies around a point, u metres along the wall and d before it */ open(w: Wall, u: number, d: number): boolean; /** a road runs within 8 m of a point before the wall */ near(w: Wall, u: number, d: number): boolean }
+const WHITE: RGB = [.66, .645, .60], IRON: RGB = [.13, .13, .13], GREY: RGB = [.40, .41, .41], ZINC: RGB = [.46, .47, .48], RED: RGB = [.42, .025, .02], PANE: RGB = [.05, .06, .065], LAMP: RGB = [1, .8, .5], STEEL: RGB = [.5, .5, .5];
+const SHUTTER: RGB[] = [[.50, .48, .43], [.42, .36, .27], [.30, .31, .31], [.24, .15, .08]], GATE: RGB[] = [[.05, .05, .05], [.17, .09, .045], [.45, .44, .41], [.10, .14, .11]], BLOOM: RGB[] = [[.46, .035, .17], [.075, .16, .035], [.40, .05, .24], [.11, .20, .05], [.52, .16, .05]];
+
+/** The door to the flats, in a shop unit that no real shop has: stone frame, glass door, lamp, bell plate and the number of the house. */
+export function wayIn(put: Put, l: Look, w: Wall, z0: number, stone: RGB) {
+  const { n, w: wide } = shopUnits(w.L); if (n < 2 || wide < 3.4) return -1; const i = Math.min(n - 1, Math.floor(n * (.25 + .5 * roll(l.s, 2, 0, 11)))), u = (i + .5) * wide, q = roll(l.s, 3, 0, 11), c = q < .5 ? stone : dull(l.paint, .62), m = q < .5 ? MAT.STONE : MAT.WALL;
+  /* the whole unit is closed with plates, over the shop front and its board */ const side = wide / 2 - 1.69; for (const e of [-1, 1]) put(w, u + e * (1.54 + side / 2), z0, side, 3.1, .22, dull(l.paint, .95), MAT.WALL, STREET); put(w, u, z0 + 3.08, wide - .3, 1.04, .34, dull(l.paint, 1.04), MAT.WALL, STREET); put(w, u, z0 + 3.5, 2.7, .3, .03, stone, MAT.STONE, NEAR, .34); for (const e of [-1, 1]) put(w, u + e * (1.54 + side / 2), z0 + 2.2, .16, .3, .14, LAMP, MAT.LIGHT, NEAR, .22);
+  for (const e of [-1, 1]) put(w, u + e * 1.32, z0, .44, 3.06, .30, c, m, NEAR); put(w, u, z0 + 2.6, 2.2, .46, .30, c, m, NEAR); put(w, u, z0 + .1, 2.2, 2.5, .08, PANE, MAT.GLASS, NEAR); for (const e of [-1, 0, 1]) put(w, u + e * 1.06, z0 + .1, .07, 2.5, .13, IRON, MAT.METAL, NEAR); put(w, u, z0 + 2.12, 2.2, .06, .13, IRON, MAT.METAL, NEAR);
+  for (const e of [-1, 1]) put(w, u + e * .14, z0 + .85, .04, .7, .05, STEEL, MAT.METAL, NEAR, .13); put(w, u, z0, 2.6, .1, .36, stone, MAT.STONE, NEAR); put(w, u, z0 + 2.96, 3.1, .13, .78, dull(l.paint, 1.1), MAT.WALL, STREET); put(w, u, z0 + 2.92, 1.1, .05, .22, LAMP, MAT.LIGHT, NEAR, .34);
+  put(w, u + 1.32, z0 + 1.3, .2, .32, .04, STEEL, MAT.METAL, NEAR, .30); put(w, u - 1.32, z0 + 1.75, .34, .22, .03, [.03, .10, .26], MAT.CLOTH, NEAR, .30); return i;
+}
+/** Meter cupboards, the red box for the fire brigade, conduits and a letter box at the ends of a wall. */
+export function services(put: Put, l: Look, w: Wall, z0: number, shops: boolean, cnt: number, cw: number) {
+  const a = roll(l.s, Math.round(w.L), 1, 12), b = roll(l.s, Math.round(w.L), 2, 12), { n, w: wide } = shopUnits(w.L), at = (k: number) => shops ? Math.min(n - 1, Math.max(1, Math.round(n * k))) * wide : Math.min(w.L - .3, Math.max(.3, Math.round(cnt * k) * cw)); /* on a wall without shops they stand between two windows */ if (w.L < 3.2 || shops && n < 2) return;
+  if (a < .62) { const u = at(a < .3 ? 0 : 1), o = shops ? .19 : 0, W = .5; put(w, u, z0 + .38, W, 1.05, .2, GREY, MAT.METAL, NEAR, o); put(w, u, z0 + .42, .02, .97, .01, IRON, MAT.DARK, NEAR, o + .2); put(w, u, z0 + .8, W * .5, .16, .01, [.55, .42, .04], MAT.CLOTH, NEAR, o + .2); put(w, u - W * .3, z0 + 1.43, .06, 1.65, .06, GREY, MAT.METAL, NEAR, o); }
+  if (b < .45 && l.H > 11) { const u = at(.5), o = shops ? .19 : 0; put(w, u, z0 + .55, .44, .5, .16, RED, MAT.METAL, NEAR, o); for (const e of [-1, 1]) put(w, u + e * .1, z0 + .72, .11, .11, .09, STEEL, MAT.METAL, NEAR, o + .16); }
+}
+/** The duct of a kitchen, from over the shops to the roof, with a cowl. Only between two windows. */
+export function duct(put: Put, l: Look, w: Wall, cnt: number, cw: number, z: number, zt: number, taken: (i: number) => boolean) {
+  if (l.tower || cnt < 3 || zt - z < 4 || roll(l.s, Math.round(w.L), 4, 13) > .5) return; let i = 1 + Math.floor(roll(l.s, 5, 5, 13) * (cnt - 1)); for (let k = 0; k < 3 && taken(i); k++) i = i % (cnt - 1) + 1; if (taken(i)) return;
+  const u = i * cw - .02; put(w, u, z, .46, zt - z + .9, .36, ZINC, MAT.METAL, STREET, .06); put(w, u, zt + .9, .66, .2, .56, dull(ZINC, .8), MAT.METAL, STREET, -.04); put(w, u, z - .35, .62, .4, .5, dull(ZINC, .85), MAT.METAL, NEAR); for (let y = z + 1.2; y < zt; y += 2.5) put(w, u, y, .5, .045, .39, dull(ZINC, .7), MAT.METAL, NEAR, .05);
+}
+/** What people have done to their windows: a rolling shutter that hangs half down, its box, an old cooling unit through the wall, a hood of sheet metal, bars, a dish. */
+export function windows(put: Put, l: Look, w: Wall, z0: number, open: number, top: number, cnt: number, cw: number) {
+  const h = roll(l.s, 7, 7, 14), c = SHUTTER[Math.floor(roll(l.s, 8, 7, 14) * 4)], box = h < .26, hood = !box && h < .5 && !l.villa, few = l.villa ? .10 : box ? .30 : .05, aged = l.old || l.low && l.r[3] < .6;
+  for (let i = 0; i < cnt; i++) for (let f = 0; f < l.st.n; f++) {
+    const o = opening(l, i, f, cw, w.L, cnt); if (!o || o.type === 4 || o.type === 5) continue; const y = z0 + o.y, u = (i + .5) * cw, W = o.hw * 2; if (y - .1 < open || y + o.h + .3 > top) continue; const q = roll(l.s, i, f, 15), r = roll(l.s, i, f, 16);
+    if (box) put(w, u, y + o.h - .05, W + .12, .24, .17, c, MAT.METAL, NEAR); else if (hood) put(w, u, y + o.h + .06, W + .24, .05, .5, l.r[2] < .5 ? ZINC : dull(l.paint, .7), MAT.METAL + 16, NEAR);
+    if (q < few) { const d = o.h * (.25 + .7 * r); put(w, u, y + o.h - d, W - .02, d, .05, c, MAT.CLOTH, NEAR); const n = Math.min(3, Math.floor(d / .28)); for (let k = 1; k <= n; k++) put(w, u, y + o.h - d * k / (n + 1), W - .04, .02, .012, dull(c, .6), MAT.CLOTH, NEAR, .05); put(w, u, y + o.h - d - .03, W, .05, .07, dull(c, .7), MAT.METAL, NEAR); }
+    else if (aged && f > 0 && q < few + .12) { const e = r < .5 ? -1 : 1, x = u + e * (o.hw - .36); put(w, x, y - .02, .68, .46, .34, [.50, .47, .40], MAT.METAL, NEAR); put(w, x, y + .03, .56, .36, .01, IRON, MAT.DARK, NEAR, .34); put(w, x, y - .1, .6, .06, .3, IRON, MAT.METAL, NEAR); }
+    else if (aged && q > .93) { const x = u + o.hw + .42; if (x < w.L - .5) { put(w, x, y + .3, .05, .3, .3, IRON, MAT.METAL, NEAR); put(w, x, y + .34, .64, .64, .05, [.50, .49, .47], MAT.DISH + 32, NEAR, .3); } }
+  }
+}
+/** Rain spouts through the parapet. Their marks on the wall are in the shader. */
+export function spouts(put: Put, l: Look, w: Wall, z: number) { if (w.L < 5 || roll(l.s, 9, 9, 17) > .7) return; const n = Math.max(1, Math.round(w.L / 7)), c = l.r[1] < .5 ? ZINC : dull(l.paint, .9); for (let i = 0; i < n; i++) put(w, (i + .5) * w.L / n + 1.1, z - .12, .11, .1, .42, c, MAT.METAL + 16, NEAR); }
+
+/** Height of a garden wall over the ground, by house. */ export const fenceHeight = (l: Look) => 1.75 + .5 * fr(l.s * 823.1);
+/** Garden wall of a villa on the side where a road runs, as far before the house as the ground allows: wall or low wall with bars, coping, posts, a gate with lamps, flowers that hang over. door: where the front door is, or -1. */
+export function garden(k: Kit, l: Look, w: Wall, z0: number, door: number, stone: RGB, trim: RGB) {
+  const { L } = w; if (L < 6 || !k.near(w, L / 2, 6)) return 0; const { put } = k, s = l.s, q = fr(s * 911.7), P = q < .55 ? dull(l.paint, 1) : q < .8 ? WHITE as RGB : trim, H = fenceHeight(l), bars = fr(s * 677.3) < .4, low = bars ? .95 : H, c = GATE[Math.floor(fr(s * 533.9) * 4)];
+  let D = 0; for (const d of [3, 2.5, 2.1]) if ([.15, .5, .85].every(v => k.open(w, L * v, d))) { D = d; break; } if (!D) return 0;
+  const from = w.ca ? -D + .5 : .2, to = w.cb ? L + D - .5 : L - .2, n = Math.round((to - from) / 1.2), step = (to - from) / n, free: boolean[] = []; for (let i = 0; i < n; i++) free.push(k.open(w, from + (i + .5) * step, D)); const way = door < 0 ? L * (.25 + .5 * fr(s * 389.1)) : door, wide = L > 11 && door < 0 ? 3.4 : 1.5, g0 = way - wide / 2, g1 = way + wide / 2; let parts = 0;
+  const piece = (a: number, b: number) => { const m = (a + b) / 2, len = b - a; if (len < .7) return; parts++; put(w, m, z0 - .5, len, low + .5, .2, P, MAT.WALL, STREET, D - .1); put(w, m, z0 + low, len + .02, .08, .3, trim, MAT.WALL, STREET, D - .15); put(w, m, z0 - .05, len, .4, .03, stone, MAT.STONE, NEAR, D + .1);
+    if (bars) { for (const y of [.16, H - low - .1]) put(w, m, z0 + low + y, len, .05, .04, c, MAT.METAL, NEAR, D - .02); for (let y = .28; y < H - low - .12; y += .17) put(w, m, z0 + low + y, len, .085, .025, c, MAT.METAL, NEAR, D - .015); }
+    const e = Math.max(1, Math.round(len / 3.4)); for (let i = 0; i <= e; i++) { const x = Math.min(b - .17, Math.max(a + .17, a + len * i / e)); put(w, x, z0 - .5, .34, H + .62, .34, P, MAT.WALL, STREET, D - .17); put(w, x, z0 + H + .12, .44, .09, .44, trim, MAT.WALL, NEAR, D - .22); }
+    /* flowers over the wall */ if (roll(s, Math.round(a), 0, 18) < .6) { const x0 = a + len * (.15 + .4 * roll(s, Math.round(a), 1, 18)), t = BLOOM[Math.floor(roll(s, 0, 2, 18) * 5)], leaf = BLOOM[1]; for (let i = 0; i < 5; i++) { const r = roll(s, i, Math.round(a), 19), x = x0 + i * .62; if (x > b - .3) break; put(w, x, z0 + H - .55 - .6 * r, .85 + .5 * r, .95 + .5 * r, .55, i % 2 ? leaf : t, MAT.LEAF, STREET, D - .05); if (r > .4) put(w, x + .3, z0 + H - .1, .8, .7, .6, i % 2 ? t : leaf, MAT.LEAF, NEAR, D - .4); } } };
+  for (let i = 0, a = -1; i <= n; i++) { if (i < n && free[i]) { if (a < 0) a = i; continue; } if (a < 0) continue; const x = from + a * step, y = from + i * step; a = -1; if (g0 > x + .7 && g1 < y - .7) {
+      piece(x, g0); piece(g1, y); /* the gate: two leaves of sheet metal in a frame, a lamp on each post, bell and number */ put(w, way, z0 + .06, wide - .04, H - .12, .05, c, MAT.METAL, STREET, D - .05); for (const y of [.12, H * .5, H - .2]) put(w, way, z0 + y, wide - .04, .07, .03, dull(c, .7), MAT.METAL, NEAR, D); for (let x = g0 + .2; x < g1 - .1; x += .62) put(w, x, z0 + .1, .03, H - .2, .025, dull(c, .8), MAT.METAL, NEAR, D); put(w, way, z0 + .1, .03, H - .2, .035, IRON, MAT.DARK, NEAR, D);
+      for (const x of [g0 - .17, g1 + .17]) { put(w, x, z0 + H + .21, .2, .28, .2, LAMP, MAT.LIGHT, NEAR, D - .1); put(w, x, z0 + H + .49, .26, .05, .26, IRON, MAT.METAL, NEAR, D - .13); } put(w, g1 + .17, z0 + 1.35, .16, .22, .04, STEEL, MAT.METAL, NEAR, D + .17); put(w, g0 - .17, z0 + 1.5, .32, .2, .03, [.03, .10, .26], MAT.CLOTH, NEAR, D + .17);
+    } else piece(x, y); } return parts;
+}

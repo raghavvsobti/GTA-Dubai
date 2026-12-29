@@ -13,6 +13,9 @@ A worker reads a tile, unzips it and builds these meshes: ground, water, road, p
 - Facades come from one shader with 11 types: villa, block, glass tower, warehouse, mosque and so on. The code is in `src/render/facade.ts`.
 - Parts that stand out of the walls are real boxes: piers, bands, sills, hoods, cornices, porches, fins, crowns, stair heads, roof pipes, solar heaters. `src/render/grammar.ts` picks them from the type, the height and the seed of the house. `src/render/dress.ts` draws them as instances of 24 bytes each.
 - `src/render/life.ts` adds what people leave there: washing, plants, blinds, dishes, cupboards, pipes and tanks.
+- `src/render/lived.ts` adds the lowest storeys as a driver sees them: the door to the flats between the shops, meter cupboards, kitchen ducts, shutters, hoods, rain spouts, and garden walls of villas with a gate. It works only on walls with a road within 16 m. Garden walls stand 2 to 3 m before the house and only where no paving, road or house is. They stop nothing: a car meets the house behind them.
+- Houses that a road touches or runs through (`gate`, see `src/core/passages.ts`) get the same parts. `Dresser.box()` leaves out each piece that would stand in the road. Walls that follow a road are one long wall with a `path` of straight pieces, so windows, bands and sills go round the bend.
+- Small parts are left out on walls more than 30 m from every road.
 - `grammar.ts` holds the paints and the storey grid for the shader too, so the parts fit the painted windows. Change both only there. `tests/grammar.test.ts` checks it.
 - Parts have three reaches: close up, across the street, skyline. The metres for each quality level are `dress` in the tiers of `src/render/scene.ts`. The low level builds none. Parts sink into the wall before they vanish, so nothing pops.
 - Some bays of blocks stand forward over the pavement where the street has room. Physics still uses the plain footprint.
