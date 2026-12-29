@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.1
+
+- The car you choose is the car you drive. A look at another car during a drive no longer changes what you see, a car taken in the garage is the one of the next drive, and the desert no longer swaps your car for another one. The page tells you when a car is too low for the sand.
+- Gangster mode starts in the car you choose, on its page. It also stands on the first screen of a new player and in the pause menu of Explore Dubai.
+- People you hit at 50 km/h or more stay down, 40 km/h for a bus or a truck. Slower hits as before: they fall and get up. Children and their parents are never hit.
+- A new version loads by itself on the menu. Before, the browser showed the old one once more.
+
 ## 0.10.0
 
 **A new character**

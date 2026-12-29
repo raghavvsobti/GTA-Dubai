@@ -52,8 +52,14 @@ describe('people and cars', () => {
       const p = f.list[0].doll.p; for (let k = 0; k < N; k++) expect(Math.max(Math.abs(p[k * 3]) - car.len / 2, Math.abs(p[k * 3 + 1]) - car.wid / 2)).toBeGreaterThan(.3);
     }
   });
+  test('at 50 km/h somebody stays down for good, a bus needs less; who lies longest makes room for the next', () => {
+    const f = new Falls(), g = { floor: () => 0, solid: () => false }, l = Array.from({ length: MAX_FALLS + 1 }, (_, i) => ped(0, i * 6)); let up = 0; const run = (s: number) => { for (let i = 0; i < 30 * s; i++) f.step(1 / 30, g, [], () => up++); };
+    f.hit(l[0], { x: -3, y: 0, heading: 0, vx: 15 }); run(12); expect([f.list[0].out, l[0].down, up]).toEqual([true, true, 0]); expect(f.list[0].doll.p[HEAD * 3 + 2]).toBeLessThan(.45);
+    const bus = new Falls(); bus.hit(ped(0), { x: -3, y: 0, heading: 0, vx: 11.8, kg: 12000 }); expect(bus.list[0].out).toBe(true); const car = new Falls(); car.hit(ped(0), { x: -3, y: 0, heading: 0, vx: 11.8, kg: 1500 }); expect(car.list[0].out).toBe(false);
+    for (let i = 1; i <= MAX_FALLS; i++) { expect(f.hit(l[i], { x: -3, y: i * 6, heading: 0, vx: 15 })).toBe(true); run(6); } expect(f.gone).toEqual([l[0]]); expect(l[0].doll).toBeUndefined(); expect(up).toBe(0);
+  });
   test('after a light hit they get up and scold once, after a hard one they stay seated; never more than four', () => {
-    const f = new Falls(), a = ped(0), b = ped(0, 5); let n = 0; f.hit(a, { x: -3, y: 0, heading: 0, vx: 4 }); f.hit(b, { x: -3, y: 5, heading: 0, vx: 14 });
+    const f = new Falls(), a = ped(0), b = ped(0, 5); let n = 0; f.hit(a, { x: -3, y: 0, heading: 0, vx: 4 }); f.hit(b, { x: -3, y: 5, heading: 0, vx: 12.5 });
     for (let i = 0; i < 30 * 20; i++) f.step(1 / 30, { floor: () => 0, solid: () => false }, [], () => n++);
     expect(n).toBe(1); expect(a.down).toBe(false); expect(a.doll).toBeUndefined(); expect(b.down).toBe(true); expect(f.list[1].doll.p[HEAD * 3 + 2]).toBeGreaterThan(.5);
     for (let i = 0; i < MAX_FALLS - 1; i++) expect(f.hit(ped(i), { x: -3, y: 0, heading: 0, vx: 5 })).toBe(true); expect(f.hit(ped(9), { x: 0, y: 0, heading: 0, vx: 5 })).toBe(false);
