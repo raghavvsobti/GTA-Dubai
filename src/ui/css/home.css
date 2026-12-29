@@ -22,3 +22,4 @@
 }
 @media (orientation: portrait) and (max-width: 640px) { .home-way b { font-size: 1.125rem; } .home-way small { display: none; } .home .menu-more { padding-top: 0; justify-content: space-between; margin-inline: -.5rem; } .home .menu-more button:not(.home-more, .home-keep) { display: none; } .dd .home-more { display: flex !important; } }
 .dd[data-contrast='true'] .home-way > span:last-child { background: #000; }
+@media (max-height: 520px), (max-width: 640px) { .home .menu-top :is(.status-hour, .status-level) { display: none; } }
