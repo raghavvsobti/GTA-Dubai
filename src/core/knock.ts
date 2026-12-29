@@ -1,5 +1,6 @@
-/** People a car has hit: they fall, lie, sit up holding an arm, and get up again. Nobody is wounded. At most four at once. */
+/** People a car has hit: they fall, lie, sit up holding an arm, and get up again. After a hit at the speed that ends the player as well (core/struck.ts) they stay down. No blood. At most four at once. */
 import { HEAD, HIP_L, HIP_R, Ragdoll, SIT, STAND, START, type Box, type Ground } from './ragdoll';
+import { struck } from './struck';
 import type { Ped } from './walkers';
 
 /** Below this a car stops softly before people, m/s (8 km/h). */ export const SOFT = 8 / 3.6;
@@ -8,22 +9,24 @@ import type { Ped } from './walkers';
 export const MAX_FALLS = 4;
 /** Room between a car and somebody who lies or sits beside it, m. */ export const CLEAR = .4;
 export type Stage = 'none' | 'fall' | 'sit' | 'up' | 'start';
-export interface Fall { q: Ped; doll: Ragdoll; stage: Stage; t: number; hard: boolean; h: number; /** ground under the person */ z: number }
+export interface Fall { q: Ped; doll: Ragdoll; stage: Stage; t: number; hard: boolean; /** does not get up again */ out: boolean; h: number; /** ground under the person */ z: number }
 /** What the car was when it hit. */
-export interface Hitter { x: number; y: number; heading: number; vx: number }
+export interface Hitter { x: number; y: number; heading: number; vx: number; /** kg, without it a usual car */ kg?: number }
 
 export class Falls {
-  readonly list: Fall[] = Array.from({ length: MAX_FALLS }, () => ({ q: null as never as Ped, doll: new Ragdoll(), stage: 'none' as Stage, t: 0, hard: false, h: 0, z: 0 }));
-  private free() { return this.list.find(f => f.stage === 'none') ?? this.list.find(f => f.stage === 'start'); }
+  readonly list: Fall[] = Array.from({ length: MAX_FALLS }, () => ({ q: null as never as Ped, doll: new Ragdoll(), stage: 'none' as Stage, t: 0, hard: false, out: false, h: 0, z: 0 }));
+  /** Who stays down leaves only when the place is needed, the one who lies longest first. They wait here until the street has let them go. */ readonly gone: Ped[] = [];
+  private free() { return this.list.find(f => f.stage === 'none') ?? this.list.find(f => f.stage === 'start') ?? this.clean(); }
+  private clean() { const l = this.list.filter(f => f.out && f.stage === 'sit').sort((a, b) => b.t - a.t)[0]; if (l) { this.gone.push(l.q); this.end(l); } return l; }
   private take(f: Fall, q: Ped, stage: Stage) { if (f.stage !== 'none' && f.q !== q) this.end(f); f.q = q; f.stage = stage; f.t = 0; f.z = q.z; q.down = true; q.row = this.list.indexOf(f); q.doll = f.doll.p; q.base = f.z; }
-  private end(f: Fall) { f.stage = 'none'; f.q.down = false; f.q.row = undefined; f.q.doll = undefined; f.q.warn = 0; }
+  private end(f: Fall) { f.stage = 'none'; f.out = false; f.q.down = false; f.q.row = undefined; f.q.doll = undefined; f.q.warn = 0; }
   get busy() { return this.list.some(f => f.stage !== 'none'); }
   /** Jumps with the arms up, only when there is room among the four. */
   startle(q: Ped, towards: number) { if (q.kin) return; const f = this.list.find(f => f.stage === 'none'); if (!f || q.down || q.seat) return; this.take(f, q, 'start'); f.h = towards; f.doll.stand(q.x, q.y, q.z, towards); }
   /** A car has reached somebody. False: no room, the car has to stop. */
   hit(q: Ped, c: Hitter): boolean {
     /* a child, or a parent with one: the car stops */ if (q.kin) return false; let f = this.list.find(f => f.stage !== 'none' && f.q === q); if (f && f.stage !== 'start') return false; f ??= this.free(); if (!f) return false;
-    this.take(f, q, 'fall'); q.seat = undefined; f.h = q.h; f.hard = Math.abs(c.vx) >= HARD; f.doll.stand(q.x, q.y, q.z, q.h);
+    this.take(f, q, 'fall'); q.seat = undefined; f.h = q.h; f.hard = Math.abs(c.vx) >= HARD; f.out = struck(c.vx, c.kg ?? 1500).blow === 'end'; f.doll.stand(q.x, q.y, q.z, q.h);
     const ch = Math.cos(c.heading), sh = Math.sin(c.heading), v = c.vx, side = (q.y - c.y) * ch - (q.x - c.x) * sh >= 0 ? 1 : -1, out = Math.min(3, Math.abs(v) * .25) * side, up = Math.min(2.5, Math.abs(v) * .16);
     // The bumper takes the legs first, so the body turns over towards the car and is carried or thrown.
     f.doll.push([v * ch * 1.05 - sh * out, v * sh * 1.05 + ch * out, up], [v * ch * .45 - sh * out, v * sh * .45 + ch * out, up * .6]);
@@ -38,7 +41,8 @@ export class Falls {
       else {
         const x = (d.p[HIP_L * 3] + d.p[HIP_R * 3]) / 2, y = (d.p[HIP_L * 3 + 1] + d.p[HIP_R * 3 + 1]) / 2, z = g.floor(x, y);
         // Lies still for a moment, then sits up.
-        if (f.stage === 'sit') { if (f.t > 1.6) d.towards(x, y, z, f.h, SIT, Math.min(1, dt * 2.6)); if (!f.hard && f.t > 5.5) { f.stage = 'up'; f.t = 0; } }
+        if (f.stage === 'sit' && f.out) { /* lies where the fall ended */ }
+        else if (f.stage === 'sit') { if (f.t > 1.6) d.towards(x, y, z, f.h, SIT, Math.min(1, dt * 2.6)); if (!f.hard && f.t > 5.5) { f.stage = 'up'; f.t = 0; } }
         else { d.towards(x, y, z, f.h, STAND, Math.min(1, dt * 3.5)); if (f.t > 1.3) { q.x = x; q.y = y; q.z = z; q.h = f.h; this.end(f); scold(q); continue; } }
         d.step(dt, g, boxes);
       }

@@ -72,6 +72,6 @@ describe('goals of the day', () => {
 });
 describe('saved game', () => {
   test('starts without the word of the player, and bad data does no harm', () => { expect(fresh().adult).toBe(false); for (const x of [null, 3, 'a', [], { cash: -5, earned: 'x', adult: 1, at: { x: NaN }, done: ['nope', 'taxi', 'taxi', '__proto__'] }]) { const s = readGang(x); expect(s.cash).toBe(0); expect(s.adult).toBe(false); expect(s.at).toBeNull(); } expect(readGang({ done: ['nope', 'taxi', 'taxi'] }).done).toEqual(['taxi']); });
-  test('comes back as it was', () => { const s = { ...fresh(), adult: true, cash: 320, earned: 900, at: { x: -10.5, y: 3, h: 1 }, day: 20000, done: ['bed' as const] }; expect(readGang(JSON.parse(JSON.stringify(s)))).toEqual(s); });
+  test('comes back as it was', () => { const s = { ...fresh(), adult: true, car: 'patrol', cash: 320, earned: 900, at: { x: -10.5, y: 3, h: 1 }, day: 20000, done: ['bed' as const] }; expect(readGang(JSON.parse(JSON.stringify(s)))).toEqual(s); });
 });
 test('schools, hospitals and mosques are places of peace', () => { const s = new Safe([{ x: 0, y: 0, kind: 'mosque' }, { x: 500, y: 0, kind: 'school' }, { x: 900, y: 0, kind: 'hospital' }, { x: 2000, y: 0, kind: 'hotel' }]); expect([0, 500, 900, 2000, 250].map(x => s.at(x, 10))).toEqual([true, true, true, false, false]); });

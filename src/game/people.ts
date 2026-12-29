@@ -19,12 +19,12 @@ export class People {
     this.scold = () => d.events.push({ t: 'person', what: 'scold' });
   }
   private hit(q: Ped): boolean {
-    const d = this.d, c = d.car, v = Math.abs(c.vx); this.z = c.z; if (!(d.gang ? d.gang.struck(q, c) : this.falls.hit(q, { x: c.x, y: c.y, heading: c.heading, vx: c.vx }))) return false;
+    const d = this.d, c = d.car, v = Math.abs(c.vx); this.z = c.z; if (!(d.gang ? d.gang.struck(q, c) : this.falls.hit(q, { x: c.x, y: c.y, heading: c.heading, vx: c.vx, kg: c.spec.mass }))) return false; const out = !d.gang && this.falls.list.some(f => f.q === q && f.out && f.stage !== 'none');
     const k = c.spec.mass / (c.spec.mass + BODY_KG); c.vx *= k; c.vy *= k; c.damage = Math.min(1, c.damage + Math.min(.08, v * v / 2500));
     // Where the bumper met the body. The rules take the contact, the dent and the sound come from the event.
     const ch = Math.cos(c.heading), sh = Math.sin(c.heading), end = (c.vx >= 0 ? 1 : -1) * c.spec.length / 2, lat = (q.y - c.y) * ch - (q.x - c.x) * sh, x = c.x + ch * end - sh * lat, y = c.y + sh * end + ch * lat;
     c.contacts.push({ kind: 'object', speed: v, x, y }); d.events.push({ t: 'impact', speed: v, kind: 'person', x, y }); if (this.since < 0) this.since = 0; this.where.x = q.x; this.where.y = q.y; this.where.t = 0;
-    if (d.gang) return true; d.events.push({ t: 'person', what: v >= HARD ? 'hard' : 'hit' }); d.police?.crime('person'); return true;
+    if (d.gang) return true; d.events.push({ t: 'person', what: out ? 'out' : v >= HARD ? 'hard' : 'hit' }); d.police?.crime('person'); return true;
   }
   private box(x: number, y: number, z: number, h: number, len: number, wid: number, top: number, v: number) { const b = this.pool[this.boxes.length] ??= {} as Box; b.x = x; b.y = y; b.z = z; b.h = h; b.len = len; b.wid = wid; b.top = top; b.vx = Math.cos(h) * v; b.vy = Math.sin(h) * v; this.boxes.push(b); }
   /** A car has blown up: those near by are thrown over and get up again. Children and their parents only step back. */
@@ -43,6 +43,7 @@ export class People {
   }
   private lying(dt: number) {
     if (!this.falls.busy) return; const d = this.d, c = d.car, peds = d.traffic.peds;
+    for (const g of this.falls.gone.splice(0)) { const i = peds.indexOf(g); if (i >= 0) peds.splice(i, 1); }
     this.falls.drop(q => peds.includes(q)); this.z = c.z; this.boxes.length = 0; this.box(c.x, c.y, c.z, c.heading, c.spec.length, c.spec.width, .95, c.vx);
     for (const a of d.traffic.agents) { if (this.boxes.length >= 8) break; for (const f of this.falls.list) if (f.stage !== 'none' && Math.abs(a.x - f.q.x) + Math.abs(a.y - f.q.y) < a.len + 3) { this.box(a.x, a.y, a.z, a.h, a.len, a.wid, a.len > 6 ? 2.6 : .95, a.v); break; } }
     this.falls.step(dt, this.ground, this.boxes, this.scold);

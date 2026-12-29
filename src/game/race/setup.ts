@@ -27,7 +27,7 @@ export const DUNE = ['patrol', 'lc300', 'gclass', 'jetour', 'fortuner', 'pajero'
 /** Heavy cars with four driven wheels get through, slower. */
 const SOSO = new Set(['yukon', 'lx600', 'rangerover', 'x5']);
 export type Fit = 'good' | 'so' | 'stuck';
-export const fits = (car: string, d: CourseDef): Fit => !d.sand || (DUNE as readonly string[]).includes(car) ? 'good' : SOSO.has(car) ? 'so' : 'stuck';
+export const fits = (car: string, d: { sand?: unknown }): Fit => !d.sand || (DUNE as readonly string[]).includes(car) ? 'good' : SOSO.has(car) ? 'so' : 'stuck';
 export const raceCars = Object.keys(SPECS).filter(id => !id.startsWith('bike_'));
 
 /** The car as it stands on the grid: soft tyres swim on the sand and give a little away on the road. */
