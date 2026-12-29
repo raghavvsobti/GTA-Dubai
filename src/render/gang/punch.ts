@@ -27,6 +27,7 @@ export class Punches {
   private turn(o: THREE.Object3D | undefined, axis: THREE.Vector3, a: number) { if (o && a) o.quaternion.premultiply(Q.setFromAxisAngle(axis, a)); }
   /** One picture, after the walk has set all bones. */
   pose(F: FootFigure, b: Brawl, p: { x: number; y: number; z: number; h: number; v?: number }, dt: number, place: (x: number, y: number, z: number, o: THREE.Vector3) => void, arm: ArmId = 'fists', aim: { yaw: number; pitch: number } | null = null, guns: Guns | null = null) {
+    if (arm === 'bat') aim = null; /* a bat has no sight */
     const f = b.fists, bone = F.bones, m = f.move, root = F.f.root, body = F.f.p.body; if (this.of !== F) { this.of = F; this.was = []; for (const s of ['L', 'R'] as const) { for (const k of ['hand', 'twist', ...FINGERS]) { const o = bone[k + s]; if (o) this.was.push([o, o.quaternion.clone()]); } restHand(body, s, this.rest[s]).invert(); } }
     if (f.n !== this.n) { this.n = f.n; this.t = 0; } else if (m && f.held <= 0) this.t = Math.max(f.t, Math.min(f.t + 1 / 30, this.t + dt));
     const ready = !!m || f.guard || !!b.aim, want = m || f.guard ? 1 : 0; this.up += (want - this.up) * (1 - Math.exp(-dt * (want ? 22 : 5))); this.fist += ((ready ? 1 : 0) - this.fist) * (1 - Math.exp(-dt * (ready ? 18 : 3))); this.lean += (b.shaken - this.lean) * (1 - Math.exp(-dt * 24)); const held = arm !== 'fists', club = arm === 'bat', thrown = isThrown(arm), hold = HOLDS[arm]; if (arm !== this.has) { this.has = arm; this.draw = 0; this.since = 9; } this.draw = Math.min(1, this.draw + dt / .28);
