@@ -91,7 +91,7 @@ const hip = curve([q[0], in0, z], [q[0] + .05, mix(in0, w, .7), z + .1], [q[0] -
   }
   /** Where he stands: behind the swing of the door, then before the open seat, a step back in the pull. */
   private stand() {
-    const p = this.parts, S = this.stage, w = this.w, bike = this.cab === 'bike', side = this.car.h - this.s * Math.PI / 2, back = -this.s; let f = p.handle[0] - .28, o = w + .41, h = side + back * -.12; const u = this.stage === 'over' ? 1 : this.t / this.takes(this.stage);
+    const p = this.parts, S = this.stage, w = this.w, bike = this.cab === 'bike', side = this.car.h - this.s * Math.PI / 2, back = -this.s; let f = p.handle[0] - .28, o = w + .38, h = side + back * -.12; const u = this.stage === 'over' ? 1 : this.t / this.takes(this.stage);
     if (bike) { f = this.seat[0] - .02; o = Math.max(.62, w + .34); } if (S === 'open') { f -= .06 * u; o += .06 * u; } else if (S === 'grab' || S === 'blow') { f = bike ? f : this.seat[0] - .16; o = w + .33; } else if (S === 'pull') { f = this.seat[0] - .18; o = w + .33 + .67 * soft((u - .12) / .88); h = side + back * -.1; } else if (S === 'fling') { f = this.seat[0] - .18 - .16 * soft(u / .6); o = w + 1.0 - .06 * u; h = side - this.s * .3 * soft(u / .5); } else if (S === 'climb') { f = this.seat[0] - .5 + .5 * part01(u, .45, .9); o = w + 1.2 - .6 * part01(u, .6, 1); } else if (S === 'step' || S === 'sit' || S === 'shut' || S === 'over') { f = this.seat[0] - .1; o = w + .55; }
     const a = this.at(f, o, 0); this.spot.x = a[0]; this.spot.y = a[1]; this.spot.h = h;
   }
