@@ -1,8 +1,8 @@
+import { whole, type Steps } from './slices';
 import { MODELS, pickModel } from './models';
 import type { Kind } from './traffic';
 import type { Edge, Tile } from './types';
 import { boxHit, inside } from './vehicle';
-import { finish, type Steps } from './steps';
 
 /** Everything that stands still beside the road. The tile worker lays it out (src/render/streetLayout.ts), this file answers questions about it. */
 export const enum Item { DATE_PALM, WASHINGTONIA, GHAF, NEEM, BOUGAINVILLEA, HEDGE, SHRUB, FLOWERS, BIN, BENCH, FEEDER, BOLLARD, METER, CONE, BARRIER, PLANTER, AC, TANK, DISH, NAME_SIGN, AWNING, CHILLER, PACK, SPLIT, PANEL_TANK, DRUMS, LIFT, SKYLIGHT, LAUNDRY, VENTS, WALL_AC, WALL_LAMP, SHOP_BOARD, POTS, AWN_ROLL, AWN_DOME, PIPES, SHOP_LIGHT, /** these three stand on squares, see squares.ts */ BED, PARK_LAMP, KIOSK, SCRUB, DRY_GRASS, COUNT }
@@ -75,7 +75,7 @@ export class Parked {
     for (const b of t.buildings) mark(t.ox + b.minx - 3, t.oy + b.miny - 3, t.ox + b.maxx + 3, t.oy + b.maxy + 3); return out;
   }
 
-  add(t: Tile) { finish(this.adding(t)); this.moved(t, []); }
+  add(t: Tile) { whole(this.adding(t)); this.moved(t, []); }
   /** The checks between a new tile and those that are here, in steps. The new tile must be in the index of roads and houses. moved() has to follow. */
   *adding(t: Tile): Steps {
     let n = 0; if (t.street) { const s = t.street; for (let c = 0; c < N * N; c++) { if (this.check(t, s, c, true) || !(++n & 31)) yield; } for (const q of this.clear) this.wipe(t, q.x, q.y, q.r); yield; }

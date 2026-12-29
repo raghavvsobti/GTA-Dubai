@@ -25,6 +25,7 @@ import { blastLine } from './burnText';
 import { keep, restore } from './tripKeep';
 import { roadLabel } from '../core/roadLabel';
 import { RoadGraph, some, whole, type Route, type RouteOptions, type Snap } from '../core/graph';
+import { between, parse } from '../core/slices';
 import { plainReady, plainTile, roughHeight } from '../core/plain';
 import { tapers } from '../core/tapers';
 import { buildManeuvers, type Phrase } from '../core/guidance';
@@ -198,6 +199,7 @@ export class Game implements GameApi {
     }, undefined, { leave: () => this.wipe() });
   }
   private async bin(p: string) { const r = await fetch(packed(this.base + p)); if (!r.ok || r.headers.get('content-type')?.includes('html')) { console.error('map file missing', p); throw new Error(say('map_missing', this.settings.value.lang)); } return r.arrayBuffer(); }
+  /** The same for the big files that come while somebody may be driving already: read in small steps. */ private big<T>(p: string): Promise<T> { return this.bigs[p] ??= (async () => between(parse<T>(p.endsWith('.gz') ? new TextDecoder().decode(await gunzip(await this.bin(p))) : await (await fetch(this.base + p)).text())))().catch(e => { delete this.bigs[p]; throw e; }); } private bigs: Record<string, Promise<any>> = {};
   private async json<T>(p: string): Promise<T> { return JSON.parse(new TextDecoder().decode(await gunzip(await this.bin(p)))); }
 
   /** The first choice stands on the screen before the city is loaded. A step that needs the city waits here behind the loading panel; the last one counts. */
@@ -227,8 +229,8 @@ export class Game implements GameApi {
   /** Models, skyline and the far map arrive after the first picture. Each one is optional. */
   private async extras() {
     try { const { blendLibrary } = await import('../render/blend'), l = await blendLibrary(); this.actors.setLibrary(l); this.nights = [...l.night, ...this.nights]; } catch (e) { console.warn('models', e); }
-    try { const { nightUniform } = await import('../render/models/landmarks'); this.nights = [...this.nights, nightUniform]; const d = await (await fetch(this.base + 'landmarks.json')).json() as { landmarks: LandmarkRow[] }; /* without the outlines the city is still drawn */ try { const { Marks } = await import('../core/marks'); this.s3.world.solids.show(new Marks(d.landmarks, await this.json<MarkFile>('marks.json.gz'))); } catch (e) { console.warn('marks', e); } await this.actors.sights.set(d.landmarks); } catch (e) { console.warn('landmarks', e); }
-    try { const [f, d] = await Promise.all(['sights.json', 'landmarks.json'].map(async q => (await fetch(this.base + q)).json())); this.missions.push(...this.sights.load(f as SightsFile, (d as { landmarks: LandmarkRow[] }).landmarks)); } catch (e) { console.warn('places', e); }
+    try { const { nightUniform } = await import('../render/models/landmarks'); this.nights = [...this.nights, nightUniform]; const d = await this.big<{ landmarks: LandmarkRow[] }>('landmarks.json'); /* without the outlines the city is still drawn */ try { const { Marks } = await import('../core/marks'); this.s3.world.solids.show(await between(Marks.build(d.landmarks, await this.big<MarkFile>('marks.json.gz')))); delete this.bigs['marks.json.gz']; } catch (e) { console.warn('marks', e); } await this.actors.sights.set(d.landmarks); } catch (e) { console.warn('landmarks', e); }
+    try { const [f, d] = [await this.big('sights.json'), await this.big('landmarks.json')]; this.bigs = {}; this.missions.push(...this.sights.load(f as SightsFile, (d as { landmarks: LandmarkRow[] }).landmarks)); } catch (e) { console.warn('places', e); }
     try { const f = await this.json<{ x0: number; y0: number; w: number; h: number; step: number; cols: number; rows: number; z: number[] }>('far.json.gz'); this.rough = roughHeight(f); const { farTerrain } = await import('../render/far'); this.s3.setFar(farTerrain(f, this.base + 'far.webp', this.s3)); } catch (e) { console.warn('far terrain', e); }
     try { const { skylineMaterial } = await import('../render/skylineMat'); this.actors.setSkyline(await this.json<number[][]>('skyline.json.gz'), skylineMaterial(this.nights)); } catch (e) { console.warn('skyline', e); }
   }

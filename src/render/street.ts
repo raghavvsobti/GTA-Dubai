@@ -1,5 +1,5 @@
 import { sent } from './send';
-import { finish, work, type Steps } from '../core/steps';
+import { some, whole, type Steps } from '../core/slices';
 import * as THREE from 'three';
 import { QUAY_RAIL, squareShapes } from './squares';
 import { RAIL } from '../core/shore';
@@ -83,7 +83,7 @@ export class Street {
     const s = this.s, w = s.world.parked, g = () => this.far.geometry.attributes.iP as THREE.InstancedBufferAttribute, n = this.far.geometry instanceof THREE.InstancedBufferGeometry ? this.far.geometry.instanceCount : 0;
     if (this.at.ox !== s.ox || this.at.oy !== s.oy) { /* the render origin moved, the trees with it */ const dx = this.at.ox - s.ox, dz = s.oy - this.at.oy, a = g(), d = a.array as Float32Array; for (let i = 0; i < n * 4; i += 4) { d[i] += dx; d[i + 2] += dz; } sent(a, n); this.at = { ox: s.ox, oy: s.oy }; }
     if (this.rev !== w.rev) { const l = w.tiles(this.rev); if (!l || l.length) this.again = true; this.rev = w.rev; }
-    if (!this.job && this.again) { this.again = false; this.job = this.trees(); if (!n) { finish(this.job); this.job = null; } } if (this.job && work(this.job, 1)) this.job = null;
+    if (!this.job && this.again) { this.again = false; this.job = this.trees(); if (!n) { whole(this.job); this.job = null; } } if (this.job && some(this.job, 1)) this.job = null;
   }
   private *trees(): Steps {
     const s = this.s, ox = s.ox, oy = s.oy, T = [...s.world.tiles.values()].filter(t => t.street); let n = 0; for (const t of T) { const q = t.street!.items; for (let i = 0; i < q.n; i++) if (q.d[i * 7 + 5] <= Item.NEEM) n++; } yield;
