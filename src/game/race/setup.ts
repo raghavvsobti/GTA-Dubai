@@ -22,6 +22,7 @@ export function sizes(d: CourseDef, c: Course | null): number[] { if (d.laps) re
 export function lengthOf(d: CourseDef, c: Course, size: number) { return d.laps ? size * c.len : Math.min(size ? size * 1000 : Infinity, c.len - c.from - tail(d)); }
 
 /** These go over a dune as they are. */
+/** What loose sand leaves of grip and takes in rolling, for the rivals and the forecast. Measured: with this a real car of the physics needs the same time for a lap of the dunes as their model of it, see tests/raceRoads.test.ts. */ export const RACE_SAND = { grip: .45, roll: .09 };
 export const DUNE = ['patrol', 'lc300', 'gclass', 'jetour', 'fortuner', 'pajero', 'hilux', 'f150'] as const;
 /** Heavy cars with four driven wheels get through, slower. */
 const SOSO = new Set(['yukon', 'lx600', 'rangerover', 'x5']);

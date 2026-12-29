@@ -55,6 +55,9 @@ export const WATER = /* glsl */`{ vec2 p=vW.xz,X=dFdx(p),Y=dFdy(p),G=p+vec2(uOrg
  vec4 b=texture2D(n_sea,vec2(q.x,-q.y)/33.33333-t*vec2(.052,.021)),k=texture2D(n_water,vec2(q2.x,-q2.y)/5.+t*vec2(.09,.11)); vec2 s1=wsl(b,.2847)*aS*.62,s2=wsl(k,WAVE_B)*aB*.75;
  n+=vec2(.8*s1.x-.6*s1.y,.6*s1.x+.8*s1.y)+vec2(.6*s2.x+.8*s2.y,.6*s2.y-.8*s2.x); v+=aS*aS*.031*wlost(e+1.58,.6,.45)+aB*aB*WAVE_B*WAVE_B*.56*wlost(ew+1.32,1.7,.48); hh=hh*.8+(b.b-.5)*3.; cr=max(cr,b.a*.8);
 #endif
+#if QUALITY<=1
+ /* the low tier has two waves instead of four and no shore: they are steeper, and the body is a clear blue green, so that it is water and no plain */ n*=1.5; body=mix(body,vec3(.012,.062,.082),.6);
+#endif
  float fo=op*smoothstep(.62,.95,gust*wind*.8+cr*.45)*cr*.75, near=1.-smoothstep(.6,3.5,foot);
  body*=1.+.16*clamp(hh,-2.,2.5)*mix(.4,1.,op); body=mix(body,vec3(.13,.115,.085),uDust*.4);
 #if QUALITY>1
@@ -79,6 +82,9 @@ export const WATER_LIGHT = /* glsl */`if(wW>.004){ vec3 V=normalize(cameraPositi
  if(uMirOn>.01&&abs(vW.y-uMirY)<.35){ vec3 A=vec3(0.); float W=0.,j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5,lod=clamp(log2(1.+s*uMirP*.34),0.,4.);
   for(int i=0;i<5;i++){ float o=(float(i)-1.6+j)*.62*s*2.; vec3 r=R; r.y=abs(r.y+o)+.0005; vec4 q=uMirM*vec4(vW+normalize(r)*45.,1.); vec2 u=q.xy/q.w,g=min(u,1.-u); float m=smoothstep(0.,.07,min(g.x,g.y))*step(0.,q.w),k=(i==1||i==2)?1.:.6; A+=k*mix(L,min(textureLod(uMir,u,lod).rgb,vec3(12.)),m); W+=k; }
   L=mix(L,A/W,uMirOn*(1.-smoothstep(500.,1100.,length(vViewPosition)))); }
+#endif
+#if QUALITY<=1
+ L*=mix(vec3(1.),vec3(.50,.70,.84),.75*(1.-uNight)); F*=.86;
 #endif
  L+=wlamps(R,s)*.9; vec3 own=L*F*(1.-wF); reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular,own,wW); reflectedLight.directSpecular*=mix(1.,.55*(1.-wF),wW); reflectedLight.directDiffuse*=mix(1.,1.-F*(1.-wF),wW); }`;
 

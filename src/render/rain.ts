@@ -11,7 +11,7 @@ const OUT = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n
 export interface Near { holder: THREE.Object3D; model: CarModel | null; lights: number; vx: number }
 export interface Splash { x: number; y: number; z: number; h: number; v: number; len: number; wid: number }
 
-const FALL = 9, DROPS = { low: 1200, medium: 5000, high: 8500, ultra: 11000 } as const, CARS = 10, PUFFS = 22;
+const FALL = 9, DROPS = { low: 2000, medium: 5000, high: 8500, ultra: 11000 } as const, CARS = 10, PUFFS = 22;
 /** Falling rain, blowing sand and the spray behind wheels. Two draw calls, no work per drop on the processor. */
 export class Falling {
   private g: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>; private s: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>; private last = new THREE.Vector3(); private vel = new THREE.Vector3(); private wind = new THREE.Vector3();
@@ -19,12 +19,12 @@ export class Falling {
     const n = DROPS.ultra, q = new THREE.InstancedBufferGeometry(), seed = new Float32Array(n * 4); let a = 7; const rnd = () => (a = (a * 16807) % 2147483647) / 2147483647; for (let i = 0; i < n * 4; i++) seed[i] = rnd();
     q.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); q.setIndex([0, 1, 2, 0, 2, 3]); q.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seed, 4)); q.instanceCount = 0;
     const beam = { uBeam: { value: new THREE.Vector4() }, uBeamD: { value: new THREE.Vector3() } }, common = { uTime: env.uTime, uHor: skyU.uHor, uNight: env.uNight, uFlash: skyU.uFlash, ...beam };
-    this.g = new THREE.Mesh(q, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...common, uAmt: { value: 0 }, uSand: { value: 0 }, uMove: { value: new THREE.Vector3() }, uRel: { value: new THREE.Vector3() }, uCar: { value: new THREE.Matrix4() }, uDim: { value: new THREE.Vector3() }, uPix: { value: .001 } },
-      vertexShader: `attribute vec4 aSeed;uniform vec3 uMove,uRel,uDim,uBeamD;uniform vec4 uBeam;uniform mat4 uCar;uniform float uSand,uPix;varying vec2 vQ;varying float vA,vL;
+    this.g = new THREE.Mesh(q, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...common, uAmt: { value: 0 }, uSand: { value: 0 }, uMove: { value: new THREE.Vector3() }, uRel: { value: new THREE.Vector3() }, uCar: { value: new THREE.Matrix4() }, uDim: { value: new THREE.Vector3() }, uPix: { value: .001 }, /** the low tier has fewer and wider drops, so that rain is seen there */ uBold: { value: S.tier.name === 'low' ? 1 : 0 } },
+      vertexShader: `attribute vec4 aSeed;uniform vec3 uMove,uRel,uDim,uBeamD;uniform vec4 uBeam;uniform mat4 uCar;uniform float uSand,uPix,uBold;varying vec2 vQ;varying float vA,vL;
 void main(){ vec3 box=vec3(22.,11.,22.),c=cameraPosition,sp=vec3(1.,.82+.36*aSeed.w,1.); vec3 p=mod(aSeed.xyz*box+uMove*sp-c,box)-box*.5+c; vec3 v=uRel*sp,to=p-c; float d=length(to);
- float len=mix(.024,.012,uSand); vec3 tail=p-v*len; vec3 side=normalize(cross(v,to)+1e-5); float w=max(mix(.0011,.0016,uSand)*(.7+aSeed.w*.8),d*uPix*.55); vec3 q=mix(p,tail,position.y)+side*position.x*w;
+ float len=mix(.024,.012,uSand); vec3 tail=p-v*len; vec3 side=normalize(cross(v,to)+1e-5); float w=max(mix(.0011,.0016,uSand)*(.7+aSeed.w*.8),d*uPix*(.55+.35*uBold)); vec3 q=mix(p,tail,position.y)+side*position.x*w;
  vec3 l=(uCar*vec4(p,1.)).xyz; float inC=step(abs(l.x),uDim.x)*step(abs(l.z),uDim.z)*step(l.y,uDim.y)*step(-.4,l.y); vec3 b=p-uBeam.xyz; float f=dot(b,uBeamD),r=length(b-uBeamD*f);
- vL=uBeam.w*step(0.,f)*exp(-r*r/(.25+f*f*.09))*18./(9.+f*f*.35); vA=(1.-inC)*smoothstep(11.,6.5,d)*smoothstep(.35,1.2,d)*min(1.,mix(.0011,.0016,uSand)*4.5/w); vQ=vec2(position.x,position.y); gl_Position=projectionMatrix*viewMatrix*vec4(q,1.); }`,
+ vL=uBeam.w*step(0.,f)*exp(-r*r/(.25+f*f*.09))*18./(9.+f*f*.35); vA=(1.-inC)*smoothstep(11.,6.5,d)*smoothstep(.35,1.2,d)*min(1.,mix(.0011,.0016,uSand)*(4.5+7.*uBold)/w); vQ=vec2(position.x,position.y); gl_Position=projectionMatrix*viewMatrix*vec4(q,1.); }`,
       fragmentShader: `uniform vec3 uHor;uniform float uNight,uSand,uAmt;uniform vec4 uFlash;varying vec2 vQ;varying float vA,vL;void main(){ vec3 c=mix(uHor*1.5+vec3(.030,.022,.014)*uNight,uHor*vec3(1.25,1.05,.8),uSand)+vec3(1.,.93,.80)*vL*.5+vec3(.6,.7,1.)*uFlash.w*.5; float a=vA*(1.-vQ.x*vQ.x)*smoothstep(0.,.12,vQ.y)*(1.-vQ.y*.75)*mix(.72,.42,uSand); gl_FragColor=vec4(c,a*min(1.,.6+uAmt*.5)); ${OUT}}` }));
     const m = CARS * PUFFS, k = new THREE.InstancedBufferGeometry(), id = new Float32Array(m * 4); for (let i = 0; i < m; i++) id.set([Math.floor(i / PUFFS), (i % PUFFS) / PUFFS, rnd(), rnd()], i * 4);
     k.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); k.setIndex([0, 1, 2, 0, 2, 3]); k.setAttribute('aId', new THREE.InstancedBufferAttribute(id, 4)); k.instanceCount = 0;
@@ -40,7 +40,7 @@ void main(){ float d=length(vQ),n=n2(vQ*2.2+vS)*.65+n2(vQ*5.+vS*3.)*.35; float a
     for (const o of [this.g, this.s]) { o.frustumCulled = false; o.visible = false; o.renderOrder = 9; S.scene.add(o); }
   }
   /** around = cars on a wet road, nearest first. */
-  update(now: Now, wet: number, dt: number, near: Near, around: Splash[]) {
+  update(now: Now, wet: number, dt: number, near: Near, around: Splash[], /** cars with spray on the low tier */ few = 3) {
     const S = this.S, sand = Math.max(0, env.uDust.value - .3) * 1.4, amt = Math.max(now.rain, sand), u = this.g.material.uniforms, c = S.camera.position, H = near.holder, on = near.model && H.visible;
     { const b = u.uBeam.value as THREE.Vector4, d = u.uBeamD.value as THREE.Vector3; if (on && near.lights) { d.set(Math.cos(H.rotation.y), -.03, -Math.sin(H.rotation.y)).normalize(); b.set(H.position.x + d.x * near.model!.dims.length * .5, H.position.y + .7, H.position.z + d.z * near.model!.dims.length * .5, near.lights * env.uNight.value); } else b.w = 0; }
     this.g.visible = amt > .02; if (this.g.visible) {
@@ -48,7 +48,7 @@ void main(){ float d=length(vQ),n=n2(vQ*2.2+vS)*.65+n2(vQ*5.+vS*3.)*.35; float a
       (u.uMove.value as THREE.Vector3).addScaledVector(w, dt); const m = u.uMove.value as THREE.Vector3; m.set(m.x % 5000, m.y % 5000, m.z % 5000); (u.uRel.value as THREE.Vector3).copy(w).sub(this.vel); u.uSand.value = isSand ? 1 : 0; u.uAmt.value = amt; this.g.geometry.instanceCount = Math.round(DROPS[S.tier.name] * Math.min(1, isSand ? amt * .8 : .25 + amt * .75) * Math.min(1, amt * 6)); u.uPix.value = 2 * Math.tan(S.camera.fov * Math.PI / 360) / Math.max(300, S.view.y);
       if (on) { H.updateMatrixWorld(); (u.uCar.value as THREE.Matrix4).copy(H.matrixWorld).invert(); u.uDim.value.set(near.model!.dims.length / 2 + .05, near.model!.dims.height, near.model!.dims.width / 2 + .02); } else u.uDim.value.set(-1, -9, -1);
     } else this.last.copy(c);
-    const k = this.s.material.uniforms, l = S.tier.name === 'low' ? around.slice(0, 3) : around.slice(0, CARS); let n = 0; if (wet > .2) for (const a of l) { if (a.v < 5) continue; S.p(a.x, a.y, a.z, D); (k.uA.value[n] as THREE.Vector4).set(D.x, D.y, D.z, a.h); (k.uB.value[n++] as THREE.Vector4).set(a.v, a.len, a.wid, Math.min(1, (a.v - 5) / 14) * Math.min(1, (wet - .2) * 1.6) * .30); } this.s.geometry.instanceCount = n * PUFFS; this.s.visible = n > 0;
+    const k = this.s.material.uniforms, l = S.tier.name === 'low' ? around.slice(0, few) : around.slice(0, CARS); let n = 0; if (wet > .2) for (const a of l) { if (a.v < 5) continue; S.p(a.x, a.y, a.z, D); (k.uA.value[n] as THREE.Vector4).set(D.x, D.y, D.z, a.h); (k.uB.value[n++] as THREE.Vector4).set(a.v, a.len, a.wid, Math.min(1, (a.v - 5) / 14) * Math.min(1, (wet - .2) * 1.6) * .30); } this.s.geometry.instanceCount = n * PUFFS; this.s.visible = n > 0;
   }
 }
 const D = new THREE.Vector3();
