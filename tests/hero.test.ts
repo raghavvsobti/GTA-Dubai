@@ -47,3 +47,10 @@ describe('his style', () => {
     for (let t = 0; !s.habit && t < 40; t += 1 / 30) s.hands(moment({ idle: 9 }), chest, 1, reach); expect(s.habit).not.toBeNull(); held = 0; s.hands(moment({ idle: 9, busy: true }), chest, 1, reach); expect(s.habit).toBeNull(); expect(held).toBe(-2);
   });
 });
+
+describe('lamplight on him', () => {
+  it('comes with the night and goes with the day, without a jump', async () => {
+    const { darkness } = await import('../src/game/foot/onFoot'); for (const h of [7, 12, 17.5]) expect(darkness(h)).toBe(0); for (const h of [19, 23, 0, 24, 3]) expect(darkness(h)).toBe(1);
+    for (let h = 0; h < 24; h += .05) expect(Math.abs(darkness(h + .05) - darkness(h))).toBeLessThan(.1);
+  });
+});

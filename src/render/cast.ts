@@ -237,6 +237,8 @@ export class Cast {
   /** A single person outside a scene. The caller moves it, calls update() and dispose() of the figure. */
   person(p: Person, seed = 1, who: Who | 'extra' = 'extra'): Figure { if (!this.bank) throw new Error('load() first'); const f = new Figure(this.bank, who, p, seed); this.parent.add(f.root); return f; }
   /** The light on faces at night, in render space. */
+  /** Lamplight of the street on somebody who walks there: from over the shoulder of the camera, so that a face stays readable. dark = 0 by day, 1 at night. */
+  street(eye: THREE.Vector3, at: THREE.Vector3, dark: number) { const x = eye.x - at.x, z = eye.z - at.z, n = Math.hypot(x, z) || 1; lamp.uKeyDir.value.set(x / n * .8 - z / n * .4, .62, z / n * .8 + x / n * .4).normalize(); lamp.uKey.value.setRGB(1, .86, .70).multiplyScalar(dark * LAMP * .85); lamp.uRim.value.setRGB(1, .93, .84).multiplyScalar(dark * .05); }
   faces(dir: THREE.Vector3, colour: THREE.Color) { lamp.uKeyDir.value.copy(dir).normalize(); lamp.uKey.value.copy(colour); }
   pose(who: Who, pose: Pose) { for (const q of this.list) if (q.m.who === who) q.f.setPose(pose, !this.seats); }
   /** A person takes another place and pose, for example sits down. */ go(who: Who, right: number, ahead: number, turn: number, pose: Pose) { for (const q of this.list) if (q.m.who === who) { q.m = { ...q.m, right, ahead, turn, pose }; q.r = right; q.a = ahead; q.turn = turn * Math.PI / 180; q.f.setPose(pose, !this.seats); } }
