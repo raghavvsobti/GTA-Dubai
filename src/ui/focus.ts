@@ -8,7 +8,7 @@ type Way = 'up' | 'down' | 'left' | 'right';
 function move(page: HTMLElement, way: Way) {
   const root = top(page);
   const all = [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(e => e.offsetParent && e.tagName !== 'CANVAS'), cur = document.activeElement as HTMLElement | null;
-  if (!cur || !all.includes(cur)) { (root.querySelector<HTMLElement>('.btn-go') ?? all[0])?.focus(); return; }
+  if (!cur || !all.includes(cur)) { (root.querySelector<HTMLElement>('[data-first], .btn-go') ?? all[0])?.focus(); return; }
   if (way === 'left' || way === 'right') {
     // A row with one value takes the sideways keys itself, and so does a slider under the gamepad.
     if (!cur.dispatchEvent(new CustomEvent('dd-step', { bubbles: true, cancelable: true, detail: (way === 'right') === (getComputedStyle(cur).direction !== 'rtl') ? 1 : -1 }))) return;
@@ -40,14 +40,18 @@ export function focusNavigation(root: HTMLElement, screen: Store<Screen>) {
     if (way && !(isText(document.activeElement) && (way === 'left' || way === 'right'))) { move(root, way); e.preventDefault(); }
   });
   // With keys or a gamepad the mark is on the new screen at once: on what is chosen, else on the main button.
-  screen.subscribe(() => { if (root.dataset.keys !== undefined) setTimeout(() => { if (screen.value === 'driving' || document.activeElement && document.activeElement !== document.body) return; const box = top(root); box.querySelector<HTMLElement>('.word[data-on="true"], .show-strip :is([aria-pressed="true"], [aria-checked="true"]), .side-tabs [aria-selected="true"], .btn-go')?.focus({ preventScroll: true }); }, 60); });
+  const land = () => {
+    if (screen.value === 'driving' || root.dataset.keys === undefined || document.activeElement && document.activeElement !== document.body) return; const box = top(root);
+    (box.querySelector<HTMLElement>('[data-first], .word[data-on="true"], .show-strip :is([aria-pressed="true"], [aria-checked="true"]), .side-tabs [aria-selected="true"], .btn-go:not(:disabled)') ?? box.querySelector<HTMLElement>('[aria-pressed="true"]'))?.focus({ preventScroll: true });
+  };
+  screen.subscribe(() => { setTimeout(land, 60); }); /* a part of a screen can change too: the choice of a car in the race, the place after the car */ root.addEventListener('click', () => { setTimeout(land, 90); });
   let held = '', timer = 0, again = 0;
   const poll = () => {
     const p = navigator.getGamepads?.().find(Boolean); if (!p) { timer = 0; return; }
     timer = requestAnimationFrame(poll);
     const b = (i: number) => p.buttons[i]?.pressed, now = b(12) || p.axes[1] < -.6 ? 'up' : b(13) || p.axes[1] > .6 ? 'down' : b(14) || p.axes[0] < -.6 ? 'left' : b(15) || p.axes[0] > .6 ? 'right' : b(0) ? 'ok' : b(1) ? 'back' : '';
     /* a way that is held goes on, like on a console */ const t = performance.now(), more = now === held && now !== 'ok' && now !== 'back' && !!now && t > again; if (now === held && !more) return; again = t + (more ? 130 : 420); held = now; before = screen.value; if (!active() || !now) return; root.dataset.keys = '';
-    if (now === 'ok') (document.activeElement as HTMLElement | null)?.click(); else if (now === 'back') goBack(root); else move(root, now as Way);
+    if (now === 'ok') (document.activeElement as HTMLElement | null)?.click(); else if (now === 'back') { goBack(root); setTimeout(land, 90); } else move(root, now as Way);
   };
   addEventListener('gamepadconnected', () => { if (!timer) timer = requestAnimationFrame(poll); });
 }

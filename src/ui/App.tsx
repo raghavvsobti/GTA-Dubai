@@ -1,3 +1,4 @@
+import { step } from './trail';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { GameApi, Screen } from '../game/api';
 import { Ctx, makeText, useInput, useStore, type UiCtx } from './ctx';
@@ -49,9 +50,7 @@ export function App({ api, root }: { api: GameApi; root: HTMLElement }) {
   const ending = useStore(api.khalas.view).phase; useStore(api.profile); if (screen !== 'loading') begun.current = true; const cards = begun.current && (screen === 'loading' || screen === 'driving') && api.cardsDue();
   const { lang } = settings;
 
-  const t = trail.current;
-  if (screen === 'menu') t.length = 0;
-  if (t[t.length - 1] !== screen) { if (t[t.length - 2] === screen) t.pop(); else t.push(screen); }
+  step(trail.current, screen);
 
   useEffect(() => {
     const d = dict(lang), h = document.documentElement; h.lang = lang; root.dir = d.dir; root.lang = lang;

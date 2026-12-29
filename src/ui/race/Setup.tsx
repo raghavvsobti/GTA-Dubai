@@ -11,7 +11,7 @@ import { MapView } from '../map/MapView';
 import type { Pin } from '../map/view';
 import { Btn, Seg } from '../parts';
 import { Hints } from '../play/Hints';
-import { CarList as Garage } from './CarList';
+import { Garage } from '../garage/Garage';
 
 const KINDS: CourseKind[] = ['road', 'loop', 'track', 'sand'];
 /** Buttons side by side, one of them chosen. */

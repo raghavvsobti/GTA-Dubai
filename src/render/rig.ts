@@ -127,13 +127,14 @@ export class CameraRig {
   /** vehicles near the car, for the arm of the camera */ blocks: readonly Block[] = []; private arm = new Arm(); private short = 1;
   /** the hand of the driver: round, up at the towers, and the zoom */ readonly hand = new LookAround(); private driving = false;
   orbit(dx: number, dy: number, zoom = 0) { if (this.driving) { this.hand.drag(dx, dy, zoom); return; } this.azT -= dx * .0062; this.elT = clamp(this.elT + dy * .0045, -.04, 1.45); this.distT = clamp(this.distT * Math.pow(.9, zoom), 2.6, 60); this.touched = 6; }
+  /** Not higher and not further away than this: there is a roof. */ keep(el: number, dist: number) { this.elT = Math.min(this.elT, el); this.distT = Math.min(this.distT, dist); }
   arc(az: number, el: number, dist: number) { this.az = this.azT = az; this.el = this.elT = el; this.dist = this.distT = this.home = dist; } private home = 6.4;
   /** While the car is caught the camera behind it turns to the side where it is caught. */ swing(az: number) { this.azT = az; this.elT = .5; this.touched = .5; }
   bump(v: number) { if (!this.reduce) this.shake = Math.min(.5, this.shake + v * .03); }
 
   /** Arc-rotate view around a point. shiftX, shiftY move the target inside the frame for menus. room: this car stays whole inside the free part of the screen. */
-  arcRotate(t: THREE.Vector3, h: number, dt: number, shiftX = 0, shiftY = 0, floor = -1e9, angle = 34, room?: { car: Box; free: Free }) {
-    this.driving = false; const c = this.s.camera, k = 1 - Math.exp(-dt * 9); if (this.auto && this.touched <= 0) this.azT += this.auto * dt; this.touched -= dt; this.az += (this.azT - this.az) * k; this.el += (this.elT - this.el) * k; this.dist += (this.distT - this.dist) * k; const a = h + this.az, ce = Math.cos(this.el); let far = this.dist; if (room) { const f = stageFit(room.car, .7, this.az, this.el, c.aspect < 1 ? angle * 1.22 : angle, c.aspect, room.free, this.home); far *= f.dist / this.home; shiftX -= f.x; shiftY -= f.y; }
+  arcRotate(t: THREE.Vector3, h: number, dt: number, shiftX = 0, shiftY = 0, floor = -1e9, angle = 34, room?: { car: Box; free: Free }, /** the car stands on a disc that has turned this far, the eye has not */ turned = 0) {
+    this.driving = false; const c = this.s.camera, k = 1 - Math.exp(-dt * 9); if (this.auto && this.touched <= 0) this.azT += this.auto * dt; this.touched -= dt; this.az += (this.azT - this.az) * k; this.el += (this.elT - this.el) * k; this.dist += (this.distT - this.dist) * k; const az = this.az + turned, a = h + az, ce = Math.cos(this.el); let far = this.dist; if (room) { const f = stageFit(room.car, .7, az, this.el, c.aspect < 1 ? angle * 1.22 : angle, c.aspect, room.free, this.home); far *= f.dist / this.home; shiftX -= f.x; shiftY -= f.y; }
     V.set(t.x - Math.cos(a) * ce * far, t.y + Math.sin(this.el) * far, t.z + Math.sin(a) * ce * far); V.y = Math.max(V.y, floor + .25); if (floor > -1e8) this.unblock(t, V, dt); c.position.copy(V); c.up.set(0, 1, 0); c.lookAt(t); this.fov(shiftX || shiftY ? angle : 50); const w = c.aspect * 1000; if (shiftX || shiftY) c.setViewOffset(w, 1000, -shiftX * w, -shiftY * 1000, w, 1000); else if (c.view) c.clearViewOffset(); this.init = false;
   }
   /** the car stands in a car park */ private roofed = false;
