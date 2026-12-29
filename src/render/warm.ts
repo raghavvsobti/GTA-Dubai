@@ -18,6 +18,8 @@ const shade = (o: Drawn, m: Cut) => {
 const as = (o: Drawn, m: THREE.Material): Drawn => Object.defineProperties(Object.create(o), { material: { value: m }, children: { value: [] } }) as Drawn;
 /** What was linked and drawn under one look: lights, shadows and target decide the programs, so another look needs them all again. */
 interface Look { ready: Set<string>; drawn: WeakSet<THREE.Object3D>; /** linked, but not shown yet */ spare: WeakSet<THREE.Object3D> }
+/** The person or thing that an object is a part of, when it may only be seen whole: userData.whole on its root. */
+export const wholeOf = (o: THREE.Object3D): THREE.Object3D | null => { for (let p: THREE.Object3D | null = o; p; p = p.parent) if (p.userData.whole) return p; return null; };
 /** Milliseconds of one picture for programs that are linked already. */
 export const BUDGET = 30;
 /** The same while somebody drives. */ export const DRIVING = 4;
@@ -45,7 +47,7 @@ export class Warm {
   step(driving = false) {
     if (this.look() !== this.at) this.turn(); const open = this.pending(), now = new Set<THREE.Object3D>(open), more = driving ? [] : this.hidden(now); for (const o of more) now.add(o);
     this.waiting = this.waiting.filter(w => { w.want = w.want.filter(o => now.has(o)); if (!w.want.length) w.ok(); return !!w.want.length; });
-    const t = this.now(), rest = t - this.left; this.left = t; const todo = [...open.filter(o => this.unready(o).length), ...more]; if (!todo.length) return;
+    const t = this.now(), rest = t - this.left; this.left = t; const wait = open.filter(o => this.unready(o).length), todo = [/* people first: the player looks at them */ ...wait.filter(o => wholeOf(o)), ...wait.filter(o => !wholeOf(o)), ...more]; if (!todo.length) return;
     /* A slow device needs seconds for one picture. One link a picture would then take minutes, so the links get as much time as the picture took, up to a second. */ const most = driving ? DRIVING : Math.max(BUDGET, Math.min(rest || 0, 1000)), end = t + most, old = this.r.getRenderTarget();
     try {
       for (const o of todo) {
@@ -62,11 +64,14 @@ export class Warm {
    *  the card an upload and more, so a picture that nobody sees takes a few at a time. */
   hold(draw: () => void, most = Infinity) {
     if (this.look() !== this.at) this.turn(); const off: THREE.Object3D[] = [], fresh = new Set<THREE.Material>(); let count = 0; this.more = false;
+    /* Nobody appears in parts: while one piece of a person is missing, the rest of it waits too. Who was seen already stays. */ const parts = new Map<THREE.Object3D, THREE.Object3D[]>(), seen = new Set<THREE.Object3D>(), short = new Set<THREE.Object3D>();
     this.scene.traverseVisible(o => {
-      const mats = list(o as Drawn); if (this.drawn.has(o) || !mats.length) return; if (this.unready(o as Drawn).length) { off.push(o); return; }
-      if (count >= most * 8 || mats.some(m => !fresh.has(m)) && fresh.size >= most) { this.more = true; off.push(o); return; }
+      const mats = list(o as Drawn); if (!mats.length) return; const w = wholeOf(o); if (this.drawn.has(o)) { if (w) seen.add(w); return; } if (w) { const l = parts.get(w); if (l) l.push(o); else parts.set(w, [o]); }
+      if (this.unready(o as Drawn).length) { off.push(o); if (w) short.add(w); return; }
+      if (/* a person that began goes on to the end */ !(w && parts.get(w)!.length > 1 && !short.has(w)) && (count >= most * 8 || mats.some(m => !fresh.has(m)) && fresh.size >= most)) { this.more = true; off.push(o); if (w) short.add(w); return; }
       mats.forEach(m => fresh.add(m)); count++; this.drawn.add(o);
     });
+    for (const w of short) if (!seen.has(w)) for (const o of parts.get(w)!) { this.drawn.delete(o); if (!off.includes(o)) off.push(o); }
     for (const o of off) o.visible = false;
     try { draw(); } finally { for (const o of off) o.visible = true; }
   }
