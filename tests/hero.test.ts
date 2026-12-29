@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { heroRig, raise, type Rig } from '../src/render/cast';
-import { RISE, WIDE } from '../src/render/castPeople';
+import { RISE, SWING, TAIL, WIDE, WIDE2 } from '../src/render/castPeople';
 import { type Moment, Style } from '../src/render/foot/style';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -26,6 +26,19 @@ describe('the skeleton of the hero', () => {
   it('stands higher in every clip, and less on a seat', () => {
     const c = new THREE.AnimationClip('x', 1, [new THREE.VectorKeyframeTrack('hips_a.position', [0, 1], [.1, .92, .2, .3, .46, .4]), new THREE.VectorKeyframeTrack('spine_a.position', [0], [0, .5, 0])]), r = raise(c), v = r.tracks[0].values;
     expect(v[1]).toBeCloseTo(.92 + RISE, 5); expect(v[4]).toBeCloseTo(.46 + RISE / 2, 5); expect(v[0]).toBeCloseTo(.1, 5); expect(r.tracks[1]).toBe(c.tracks[1]); expect(c.tracks[0].values[1]).toBeCloseTo(.92, 5); expect(raise(c)).toBe(r);
+  });
+});
+
+describe('the second figure', () => {
+  const a = rig(); for (const [s, i] of [['L', 1], ['R', -1]] as const) { a.names.push('fore' + s); a.parent.push(a.names.indexOf('arm' + s)); a.at.push(V(.2 * i, -.2)); const p = place(a, 'fore' + s).negate(); a.inverse.push(new THREE.Matrix4().makeTranslation(p.x, p.y, p.z)); }
+  const h = heroRig(a, WIDE2, TAIL, SWING), n = a.names.length;
+  it('has four more bones for the tail of the shirt, on the hips, behind the old ones, and they rest still', () => {
+    expect(h.names.slice(0, n)).toEqual(a.names); expect(h.names.slice(n)).toEqual(['cloth_frontL', 'cloth_frontR', 'cloth_backL', 'cloth_backR']); expect(a.names.length).toBe(n);
+    TAIL.forEach(([k, x, y, z], i) => { const p = place(h, k), hip = h.names.indexOf('hips'), rest = place(h, 'hips'); expect(p.distanceTo(V(x, y, z)), k).toBeLessThan(1e-9); expect(h.parent[n + i]).toBe(hip);
+      /* at rest a point of the shirt lies where the hips alone would have it */ const q = V(.1, .9, .1), own = new THREE.Matrix4().makeTranslation(p.x, p.y, p.z).multiply(h.inverse[n + i]), hips = new THREE.Matrix4().makeTranslation(rest.x, rest.y, rest.z).multiply(h.inverse[hip]); expect(q.clone().applyMatrix4(own).distanceTo(q.clone().applyMatrix4(hips)), k).toBeLessThan(1e-6); });
+  });
+  it('lets the elbows hang further out, evenly, with arms as long as before', () => {
+    const arm = (r: Rig, s: string) => place(r, 'fore' + s).sub(place(r, 'arm' + s)), l = arm(h, 'L'), r = arm(h, 'R'); expect(l.length()).toBeCloseTo(arm(a, 'L').length(), 6); expect(l.x).toBeCloseTo(-r.x, 6); expect(l.angleTo(arm(a, 'L'))).toBeCloseTo(SWING, 6); expect(l.x).toBeGreaterThan(arm(a, 'L').x);
   });
 });
 
