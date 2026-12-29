@@ -239,7 +239,7 @@ def draw_skin(f, a, hue):
         e, w, m = AT['fore' + s], AT['hand' + s], AT['rest1' + s] if 'rest1' + s in AT else AT['hand' + s] + unit(AT['hand' + s] - AT['fore' + s]) * 9; u = unit(w - e); L = np.linalg.norm(w - e); fr = np.array([0, 0, 1.]); fr = unit(fr - fr @ u * u); out = np.cross(fr, u); q = P - e; t = q @ u / L; o = q - (q @ u)[:, None] * u; k = P[:, 0] * g > 22; an = np.degrees(np.arctan2(o @ out, o @ fr)) * g; r = np.linalg.norm(o, axis=1)
         for t0, t1, pts in ((.05, .95, (30, 40, 25, 44, 70, 78)), (.15, .75, (-20, -8, 6, 0, 26)), (.45, .98, (48, 66, 92, 104)), (.98, 1.30, (78, 86, 70, 92)), (.98, 1.28, (104, 112, 100)), (1.08, 1.3, (92, 98, 116))):
             line = np.interp(t, np.linspace(t0, t1, len(pts)), pts) + 5 * noise(P, 3.2, 21); v = bell((an - line) * np.pi / 180 * r / .17) * box(t, t0, t1, .05) * k; h += .045 * v; blue = np.maximum(blue, v)
-    c = c * (1 - blue[:, None] * [.05, .015, .0]); c *= (1 + .02 * noise(P, 1.6, 22) + .015 * noise(P, .5, 23))[:, None]; return h, c, np.full(len(P), .60), s_at(n, uv)
+    c = c * (1 - blue[:, None] * [.05, .015, .0]); c *= (1 + .02 * noise(P, 1.6, 22) + .015 * noise(P, .5, 23))[:, None]; return h, c, .70 + .05 * noise(P, 2.2, 24), s_at(n, uv)
 def s_at(img, uv): h, w = img.shape[:2]; return np.stack([nd.map_coordinates(img[..., i], [(1 - uv[:, 1]) * h - .5, uv[:, 0] * w - .5], order=1, mode='nearest') for i in range(3)], -1)
 
 

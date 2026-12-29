@@ -80,8 +80,8 @@ class Scalp:
 
 def front(P): return smooth(-6, 1.5, P[..., 2])
 def crest(P):
-    """Height of the hair over the skin in cm: two at the forehead, one at the crown, little at the sides and the back."""
-    x, y, z = P[..., 0], P[..., 1], P[..., 2]; top = smooth(7.0, 11.0, y + .10 * x); return (.30 + top * (.72 + 1.0 * smooth(-7, 1, z))) * (1 - .55 * smooth(-12, -17, z))
+    """Height of the hair over the skin in cm: one and a half at the forehead, one at the crown, little at the sides and the back."""
+    x, y, z = P[..., 0], P[..., 1], P[..., 2]; top = smooth(7.0, 11.0, y + .10 * x); return (.30 + top * (.74 + .66 * smooth(-7, 1, z))) * (1 - .55 * smooth(-12, -17, z))
 
 
 def hair(s, tier):
@@ -142,8 +142,20 @@ def beard(skin, count, big=1., seed=3):
     m = c.mesh(); q = T[m.own, np.argmin(np.linalg.norm(skin.V[T[m.own]] - m.V[:, None], axis=2), axis=1)]; m.W = skin.W[q]; m.D = {s: d[q] for s, d in skin.D.items() if s not in ('blinkL', 'blinkR')}; return m
 
 
+def mouth(skin):
+    """Teeth and gums stay behind the skin of the new chin."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    own = (skin.uv[:, 0] < .17) & (skin.uv[:, 1] < .38) & (np.abs(skin.V[:, 0]) < 4) & (skin.V[:, 1] > E[1] - 11); k = own[skin.T].any(1); b = BVHTree.FromPolygons(skin.V.tolist(), skin.T[~k].tolist()); skin.V = skin.V.copy(); n = 0
+    for i in np.flatnonzero(own):
+        if skin.V[i, 1] > E[1] - 7.2: continue
+        q, m, _, d = b.find_nearest(Vector(skin.V[i]), 3.)
+        if q is not None: s = (Vector(skin.V[i]) - q).dot(m); n += s > -.5; skin.V[i] -= np.array(m) * max(0., s + .5)
+    print('mouth', own.sum(), n); return skin
+
+
 def source():
-    a = Avatar(RB, FACE); skin = a.split()[0]; skin.V = shape_head(skin.V); skin = relaxed(skin); img = pic.read(a.pic['head_color'], 2048)[..., :3]; t = np.asarray(mk.tone(a, skin, img)); return a, skin, img, t
+    a = Avatar(RB, FACE); skin = a.split()[0]; skin.V = shape_head(skin.V); skin = mouth(relaxed(skin)); img = pic.read(a.pic['head_color'], 2048)[..., :3]; t = np.asarray(mk.tone(a, skin, img)); return a, skin, img, t
 
 
 def head():
@@ -152,7 +164,7 @@ def head():
     for tier, nb in dict(high=1500, medium=420, low=0).items():
         q = skin.part(np.ones(len(skin.T), bool)); q = q.finer((q.V[q.T].mean(1)[:, 1] > E[1] - 13) & (q.V[q.T].mean(1)[:, 2] > 0)) if tier == 'high' else q.finer((q.V[q.T].mean(1)[:, 1] > E[1] - 12) & (q.V[q.T].mean(1)[:, 2] > 1)) if tier == 'medium' else q
         parts = [hair(s, tier)] + ([beard(q, nb, 1. if tier == 'high' else 1.5)] if nb else []); h = both(*parts); cap = far_hair(s); g = Glb(TMP); z = mk.head_zones(a, q); P = q.V - E; ao = sky(q.V, q.T, q.N, solid, 40 if tier == 'high' else 24); d = s.dark_at(q.V) * smooth(5, 8, P[:, 1]); ao = ao + (.95 - ao) * smooth(10, 14, -P[:, 1]) * (np.abs(q.V[:, 0]) < 9); near = smooth(3.4, 1.8, np.abs(P[:, 1] - .4)) * smooth(-3, -1, P[:, 2]); ao = ao + (.92 - ao) * .45 * near; ao = ao * (1 - .45 * d); x = np.column_stack([ao, z])
-        b = mk.bust(a, q); b.V = under(b.V - b.N * (.9 * smooth(-14.3, -15.8, b.V[:, 1] - E[1]))[:, None], skin); b = b.part(b.V[b.T][..., 1].mean(1) < E[1] - 9.5); b = longer(b); x = np.vstack([x, np.column_stack([.95 - .2 * smooth(13, 9, E[1] - b.V[:, 1]), np.zeros((len(b.V), 3))])]); k = mk.joined(q, b); n = mk.put(g, 'skin_0', 'h_hero2', k, x, shapes); n += mk.put(g, 'hair_0', 'o_hero2', h, np.column_stack([h.ao, np.ones(len(h.ao))]), [d for d in shapes if d in h.D]); mk.put(g, 'hair_1', 'o_hero2', cap, np.column_stack([cap.ao, np.ones(len(cap.ao))])); g.write(f'{TMP}/h_hero2_{tier}_raw.glb'); out[tier] = n; print('head', tier, n, [len(p.T) for p in parts], len(q.T), len(cap.T))
+        b = mk.bust(a, q); b.V = under(b.V - b.N * (.9 * smooth(-14.3, -15.8, b.V[:, 1] - E[1]))[:, None], skin); c = b.V[b.T].mean(1); b = b.part(c[:, 1] < E[1] - 9.5 - 3 * smooth(-5, -2, c[:, 2])); b = longer(b); x = np.vstack([x, np.column_stack([.95 - .2 * smooth(13, 9, E[1] - b.V[:, 1]), np.zeros((len(b.V), 3))])]); k = mk.joined(q, b); n = mk.put(g, 'skin_0', 'h_hero2', k, x, shapes); n += mk.put(g, 'hair_0', 'o_hero2', h, np.column_stack([h.ao, np.ones(len(h.ao))]), [d for d in shapes if d in h.D]); mk.put(g, 'hair_1', 'o_hero2', cap, np.column_stack([cap.ao, np.ones(len(cap.ao))])); g.write(f'{TMP}/h_hero2_{tier}_raw.glb'); out[tier] = n; print('head', tier, n, [len(p.T) for p in parts], len(q.T), len(cap.T))
         if tier == 'high': np.savez(f'{TMP}/hero2_head.npz', V=k.V, T=k.T, uv=k.uv, hV=h.V, hT=h.T, huv=h.uv, hN=h.N, hao=h.ao)
     tab['tris'] = out; tab['mats'] = ['head', 'opacity']; json.dump(tab, open(f'{TMP}/h_hero2.json', 'w')); print(tab)
 
@@ -179,7 +191,7 @@ def painted(c, n, skin):
     # scalp: no grey shine, one dark tone with strands
     scalp = smooth(.55, .30, g(L, 6)) * np.maximum(smooth(3.6, 5.0, y), smooth(-6, -7.5, z)) * smooth(-9, -6.5, y) * ~bad; scalp = g(scalp, 3)[..., None]; hl = np.clip(L, 0, .42); C = C * (1 - scalp) + (np.array([.92, .80, .72]) * (.035 + .52 * hl[..., None] ** 1.05)) * scalp; rough = rough * (1 - scalp[..., 0]) + .62 * scalp[..., 0]
     # beard: hairs of the photo stay, own ones fill the gaps
-    k = g(grows(P) * ~bad, 7); hair = no(.75, 3.0) + .55 * no(.6, 1.6); hairs = smooth(1.15, 2.1, hair + 2.5 * k - .1); shade = .30 * smooth(.05, .9, k); e = np.clip(np.maximum(hairs * smooth(.03, .25, k) * (.45 + .33 * k), shade), 0, .85)[..., None]; dark = np.array([.150, .108, .085]) * (1 + .18 * np.clip(hair, -2, 2))[..., None]; C = C * (1 - e) + dark * e; rough = rough * (1 - .6 * e[..., 0]) + .62 * .6 * e[..., 0]
+    k = g(grows(P) * ~bad, 7); hair = no(.75, 3.0) + .55 * no(.6, 1.6); hairs = smooth(1.15, 2.1, hair + 2.5 * k - .1); shade = .42 * smooth(.05, .8, k); e = np.clip(np.maximum(hairs * smooth(.03, .25, k) * (.45 + .33 * k), shade), 0, .85)[..., None]; dark = np.array([.112, .086, .072]) * (1 + .18 * np.clip(hair, -2, 2))[..., None]; C = C * (1 - e) + dark * e; rough = rough * (1 - .6 * e[..., 0]) + .62 * .6 * e[..., 0]
     # brows: the hairs of the photo, darker and fuller, with a straight lower edge
     line = np.interp(x, [1.0, 2.0, 4.0, 5.9], [1.45, 1.62, 1.98, 1.30]); half = np.interp(x, [1.0, 1.7, 3.8, 5.9], [.30, .40, .32, .08]); h2 = np.clip(no(3.0, .7), -1.8, 1.8); b = smooth(1.5, .55, np.abs(y - line) / half + .22 * h2) * smooth(.75, 1.4, x) * smooth(6.0, 5.1, x) * (z > -4) * ~bad; b = np.clip(g(b, .8) * (.46 + .16 * h2), 0, .75)[..., None]; C = C * (1 - b) + np.array([.115, .085, .070]) * (1 + .2 * h2[..., None]) * b
     skinny = np.clip(1 - scalp[..., 0] - e[..., 0] - b[..., 0], 0, 1) * ~bad
