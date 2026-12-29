@@ -61,7 +61,7 @@ export class Terrace {
     const house = add(q.solid, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .78 })); house.castShadow = house.receiveShadow = true; add(q.light, this.light = new THREE.MeshBasicMaterial({ vertexColors: true }));
     const pane = add(q.glass, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .06, transparent: true, opacity: .16, depthWrite: false })); pane.renderOrder = 6;
     const map = slabs(), w = DECK.x1 - DECK.x0, l = DECK.z * 2, deck = new THREE.PlaneGeometry(w, l).rotateX(-Math.PI / 2); deck.translate((DECK.x0 + DECK.x1) / 2, 0, 0); map.repeat.set(w / 2.4, l / 2.4);
-    this.floor = new THREE.MeshStandardMaterial({ map, color: 0x232429, roughness: .26, transparent: true, opacity: 1 }); const top = add(deck, this.floor); top.renderOrder = -1; top.receiveShadow = true;
+    this.floor = new THREE.MeshStandardMaterial({ map, color: 0x232429, roughness: .38, transparent: true, opacity: 1 }); const top = add(deck, this.floor); top.renderOrder = -1; top.receiveShadow = true;
     const far = new THREE.PlaneGeometry(l, DECK.x1 + 3).rotateX(-Math.PI / 2).rotateY(-Math.PI / 2); far.translate((DECK.x1 - 3) / 2, .008, 0); this.lines = new THREE.MeshBasicMaterial({ map: streaks(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }); add(far, this.lines).renderOrder = 0;
     this.shade = add(new THREE.PlaneGeometry(9, 3.4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: dusk(), transparent: true, depthWrite: false })); this.shade.position.y = .01; this.shade.renderOrder = 1;
   }
