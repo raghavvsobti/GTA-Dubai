@@ -66,9 +66,11 @@ function fill(o, index, part, under, dark = 0.45) {
 /** Cars of the player stay below their limit: what is too much goes from the parts that show it least. */
 const LIMIT = 119_000, WHEELS = ['wheelFL', 'wheelFR', 'wheelRL', 'wheelRR'];
 /** The skin of the car and everything written on it is never reduced, or lights show dents and words lose letters. */
-function fit(nodes) {
+function fit(nodes, W) {
+  // The dashboard is right before the eyes in the view from the seat. Only what lies behind the steering wheel gives triangles, but not the mirror and the visors.
+  const at = k => W[nodes.findIndex(n => n.name === k)]?.[12], wheel = at('steeringWheel') === undefined ? undefined : at('steeringWheel') - at('cabin'), at1 = W[nodes.findIndex(n => n.name === 'mirrorCentre')], top = at1 && at1[13] - W[nodes.findIndex(n => n.name === 'cabin')][13] - .14, front = m => wheel === undefined ? null : Uint8Array.from({ length: m.attrs.position.data.length / 3 }, (_, i) => { const x = m.attrs.position.data[i * 3], y = m.attrs.position.data[i * 3 + 1]; return +(x > wheel + .06 || top !== undefined && y > top && x > wheel - .30); });
   const size = n => n.m.index.length / 3, body = nodes.find(n => n.name === 'paint'), livery = !body?.m || size(body) < 15_000, give = [...WHEELS.map(k => [k, .45, .0035]), ['cabin', .45, .003], ...livery ? [] : [['trim', .15, .0008]]];
-  for (const strong of [1, 1.5, 2.2]) { const L = give.map(([k, s, e]) => [nodes.find(n => n.name === k), s, e]).filter(q => q[0]?.m), over = nodes.reduce((s, n) => s + (n.m ? size(n) : 0), 0) - LIMIT; if (over <= 0) return; const all = L.reduce((s, [n, k]) => s + size(n) * k, 0); for (const [n, k, e] of L) { reduce(n.m, Math.floor(size(n) * (1 - k * Math.min(1, over * 1.04 / all))), e * strong, .25); n.m = tidy(n.m); } }
+  for (const strong of [1, 1.5, 2.2, 3, 4]) { const L = give.map(([k, s, e]) => [nodes.find(n => n.name === k), s, e]).filter(q => q[0]?.m), over = nodes.reduce((s, n) => s + (n.m ? size(n) : 0), 0) - LIMIT; if (over <= 0) return; const all = L.reduce((s, [n, k]) => s + size(n) * k, 0); for (const [n, k, e] of L) { reduce(n.m, Math.floor(size(n) * (1 - k * Math.min(1, over * 1.04 / all))), e * strong, .25, n.name === 'cabin' && strong < 4 ? front(n.m) : null); n.m = tidy(n.m); } }
 }
 
 mkdirSync(out, { recursive: true }); await MS.ready;
@@ -77,7 +79,7 @@ for (const id of ids) {
   const mul = (p, q) => { const o = new Array(16).fill(0); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) o[c * 4 + r] += p[k * 4 + r] * q[c * 4 + k]; return o; }, UP = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
   for (const n of A.nodes) { W.push(mul(n.parent >= 0 ? W[n.parent] : UP, n.matrix)); if (!n.mesh) continue; const m = { attrs: {}, index: new Uint32Array(buf, n.mesh.index.offset, n.mesh.index.count) }; for (const [k, q] of Object.entries(n.mesh.attrs)) m.attrs[k] = { size: q.size, data: new Float32Array(buf, q.offset, q.count) }; n.m = tidy(subdivide(m)); }
   if (car && !A.exact) for (const n of A.nodes) if (n.m && n.name === 'paint') calm(n.m, 4, 0.72); else if (n.m && n.name === 'trim') calm(n.m, 6, 0.86); // bodies sampled on a grid
-  if (car) fit(A.nodes); for (const n of A.nodes) if (n.m) tris += n.m.index.length / 3;
+  if (car) fit(A.nodes, W); for (const n of A.nodes) if (n.m) tris += n.m.index.length / 3;
   const place = (n, M) => { const P = n.m.attrs.position.data, N = n.m.attrs.normal.data, p = new Float32Array(P.length), q = new Float32Array(P.length); for (let i = 0; i < P.length; i += 3) for (let r = 0; r < 3; r++) { p[i + r] = M[r] * P[i] + M[4 + r] * P[i + 1] + M[8 + r] * P[i + 2] + M[12 + r]; q[i + r] = M[r] * N[i] + M[4 + r] * N[i + 1] + M[8 + r] * N[i + 2]; } return [p, q]; }, soup = l => { const t = new Float32Array(l.reduce((s, [, m]) => s + m.index.length * 3, 0)); let o = 0; for (const [p, m] of l) for (const i of m.index) { t[o++] = p[i * 3]; t[o++] = p[i * 3 + 1]; t[o++] = p[i * 3 + 2]; } return t; };
   const dist = A.aoDistance ?? 0.7, world = A.nodes.map((n, i) => n.m ? place(n, W[i]) : null), whole = car ? new Tree(soup(A.nodes.map((n, i) => n.m && !SKIP.has(n.name) ? [world[i][0], n.m] : null).filter(Boolean))) : null;
   A.nodes.forEach((n, i) => {

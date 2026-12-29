@@ -79,13 +79,17 @@ export function blades(m: Mesher, N: Node[], ox: number, oy: number) {
 function tower(m: Mesher, n: Node, g: number, ox: number, oy: number) { const h = n.z + 4.1 - g, M = new THREE.Matrix4().makeRotationY(Math.atan2(-n.lx, n.ly)), at = (y: number) => M.setPosition(n.x - ox, y, -(n.y - oy)); m.box(at(g + h / 2), 4.4, h, 4.4, S.shell); for (let y = 1.4; y < h - .3; y += .9) m.box(at(g + y), 4.44, .07, 4.44, S.hand); m.box(at(g + h + .2), 4.7, .4, 4.7, S.shell); m.box(at(g + 1.2), 1.3, 2.4, 4.46, S.glass); }
 
 interface Piece { x: number; y: number; r: number; make(near: boolean): Mesher; near?: THREE.Mesh; far?: THREE.Mesh; tile: string }
+/** One level of a train car: the mesh, its marks for the end of the train, how many are drawn, how many fit. */
+interface Level { o: THREE.InstancedMesh; tail: THREE.InstancedBufferAttribute; n: number; cap: number }
+/** Levels of one car, the finest first, each with its reach in metres. */
+type TrainCar = [reach: number, level: Level][];
 interface Active { run: Run; n: number; start: number; day: number; t: Train }
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YZX'), P = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1), SC = new THREE.Vector3(), POSE: Pose = { x: 0, y: 0, z: 0, h: 0, pitch: 0 };
-/** Metres: full detail of the viaduct, full detail of a train, trains at all. */
-const DETAIL = 260, TRAIN = 240, SEEN = 2200;
+/** Metres: full detail of the viaduct, the close model of a train, its middle one, trains at all. */
+const DETAIL = 260, CLOSE = 70, TRAIN = 240, SEEN = 2200;
 
 export class Transit {
-  readonly group = new THREE.Group(); rail: Rail | null = null; /** 0 Sunday .. 6 Saturday */ day = 1; private pieces: Piece[] = []; private mat: THREE.Material | null = null; private piers: THREE.InstancedMesh[] = []; private cars = new Map<string, { near: THREE.InstancedMesh; far: THREE.InstancedMesh; tn: THREE.InstancedBufferAttribute; tf: THREE.InstancedBufferAttribute; n: number; f: number }>(); private night = { value: 0 };
+  readonly group = new THREE.Group(); rail: Rail | null = null; /** 0 Sunday .. 6 Saturday */ day = 1; private pieces: Piece[] = []; private mat: THREE.Material | null = null; private piers: THREE.InstancedMesh[] = []; private cars = new Map<string, TrainCar>(); private night = { value: 0 }; /** 1 draws a saloon in perspective behind the windows, 0 a flat glow */ private room = { value: 1 };
   private active: Active[] = []; private clock = -1; private hour = -1; private look = 0; private px = 1e9; private py = 0; private dirty = true; /** pieces still to be built, two in a picture */ private more = false; /** seconds of the day of the simulated timetable */ get time() { return this.clock; } /** the trains go on from another second, as after a jump of the clock */ set(s: number) { this.clock = s; this.look = 0; }
   constructor(private s: Scene3, base = './') {
     this.group.name = 'transit'; s.scene.add(this.group); s.onTile.push(() => { this.dirty = true; }); s.onDrop.push(() => { this.dirty = true; }); s.onRebase.push(() => { for (const p of this.pieces) for (const m of [p.near, p.far]) if (m) s.p(p.x, p.y, 0, m.position); this.dirty = true; });
@@ -126,9 +130,11 @@ export class Transit {
 
   // Trains --------------------------------------------------------------------------------------------------------------
   private trains(root: THREE.Object3D) {
-    const mat = trainMaterial(this.night), geo = new Map<string, THREE.BufferGeometry>(); root.updateMatrixWorld(true); root.traverse(o => { const g = (o as THREE.Mesh).geometry; if (g) { for (const [a, b] of [['_orm', 'aORM'], ['_part', 'aPart']]) { const t = g.attributes[a]; if (t) { g.setAttribute(b, t); g.deleteAttribute(a); } } geo.set(o.name, g.applyMatrix4(o.matrixWorld)); } });
+    const mat = trainMaterial(this.night, this.room), geo = new Map<string, THREE.BufferGeometry>(); root.updateMatrixWorld(true); root.traverse(o => { const g = (o as THREE.Mesh).geometry; if (g) { for (const [a, b] of [['_orm', 'aORM'], ['_part', 'aPart']]) { const t = g.attributes[a]; if (t) { g.setAttribute(b, t); g.deleteAttribute(a); } } geo.set(o.name, g.applyMatrix4(o.matrixWorld)); } });
     for (const id of new Set(Object.values(CONSIST).flatMap(c => c.cars.map(k => k.model)))) {
-      const mk = (lod: string, n: number, sh: boolean) => { const g = geo.get(`${id}_${lod}`)!.clone(), a = new THREE.InstancedBufferAttribute(new Float32Array(n), 1).setUsage(THREE.DynamicDrawUsage), o = new THREE.InstancedMesh(g.setAttribute('aTail', a), mat, n); o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); o.castShadow = sh; o.receiveShadow = true; o.frustumCulled = false; o.count = 0; this.group.add(o); return [o, a] as const; }, [near, tn] = mk('near', 24, true), [far, tf] = mk('far', 72, false); this.cars.set(id, { near, far, tn, tf, n: 0, f: 0 });
+      const mk = (lod: string, cap: number, shade: boolean): Level => { const g = geo.get(`${id}_${lod}`)!.clone(), tail = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1).setUsage(THREE.DynamicDrawUsage), o = new THREE.InstancedMesh(g.setAttribute('aTail', tail), mat, cap); o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); o.castShadow = shade; o.receiveShadow = true; o.frustumCulled = false; o.count = 0; this.group.add(o); return { o, tail, n: 0, cap }; };
+      // Only the metro has a close model. The other trains keep one model up to TRAIN.
+      this.cars.set(id, geo.has(`${id}_mid`) ? [[CLOSE, mk('near', 12, true)], [TRAIN, mk('mid', 24, true)], [SEEN, mk('far', 72, false)]] : [[TRAIN, mk('near', 24, true)], [SEEN, mk('far', 72, false)]]);
     }
   }
   /** Which trains run within sight. Twice a second is enough, they move in `update`. */
@@ -143,14 +149,14 @@ export class Transit {
     // The clock of the trains runs at real speed. The day of the game runs faster or stands still: it only sets the time after a jump.
     if (this.clock < 0 || Math.abs(hour - this.hour) > .2 && Math.abs(hour - this.hour) < 23.8) { this.clock = hour * 3600; this.look = 0; } this.hour = hour; this.clock += dt; if (this.clock >= 86400) { this.clock -= 86400; this.day = (this.day + 1) % 7; this.look = 0; }
     const moved = this.dirty || Math.hypot(x - this.px, y - this.py) > 60; if (moved) { this.dirty = false; this.px = x; this.py = y; this.columns(x, y); } if (moved || this.more) this.more = this.statics(x, y);
-    if ((this.look -= dt) <= 0) { this.look = .5; this.find(x, y); } for (const c of this.cars.values()) c.n = c.f = 0;
+    if ((this.look -= dt) <= 0) { this.look = .5; this.find(x, y); } for (const c of this.cars.values()) for (const [, l] of c) l.n = 0; const fine = this.s.tier.name === 'high' || this.s.tier.name === 'ultra'; this.room.value = this.s.tier.name === 'low' ? 0 : 1;
     for (const a of this.active) {
       const t = r.at(a.run, this.clock - a.start, a.n, a.t), C = CONSIST[a.run.line].cars; for (let i = 0; i < C.length; i++) {
-        const p = r.car(t, i, POSE); if (r.dark(a.run, t.s - 9) && r.dark(a.run, t.s - 80)) break; const d = Math.hypot(p.x - x, p.y - y); if (d > SEEN) continue; const c = this.cars.get(C[i].model)!, near = d < TRAIN && c.n < 24; if (!near && c.f >= 72) continue;
-        Q.setFromEuler(E.set(0, p.h + (C[i].flip ? Math.PI : 0), C[i].flip ? -p.pitch : p.pitch)); M.compose(this.s.p(p.x, p.y, p.z, P), Q, ONE); const k = near ? c.n++ : c.f++; (near ? c.near : c.far).setMatrixAt(k, M); (near ? c.tn : c.tf).setX(k, C[i].flip ? 1 : 0);
+        const p = r.car(t, i, POSE); if (r.dark(a.run, t.s - 9) && r.dark(a.run, t.s - 80)) break; const d = Math.hypot(p.x - x, p.y - y); if (d > SEEN) continue; const l = this.cars.get(C[i].model)!.find(([reach, q]) => d < reach && q.n < q.cap && (fine || reach !== CLOSE))?.[1]; if (!l) continue;
+        Q.setFromEuler(E.set(0, p.h + (C[i].flip ? Math.PI : 0), C[i].flip ? -p.pitch : p.pitch)); M.compose(this.s.p(p.x, p.y, p.z, P), Q, ONE); l.o.setMatrixAt(l.n, M); l.tail.setX(l.n++, C[i].flip ? 1 : 0);
       }
     }
-    for (const c of this.cars.values()) for (const [o, a, n] of [[c.near, c.tn, c.n], [c.far, c.tf, c.f]] as const) { o.visible = n > 0; o.count = n; if (n) { o.instanceMatrix.needsUpdate = true; a.needsUpdate = true; } }
+    for (const c of this.cars.values()) for (const [, { o, tail, n }] of c) { o.visible = n > 0; o.count = n; if (n) { o.instanceMatrix.needsUpdate = true; tail.needsUpdate = true; } }
   }
 }
 
@@ -167,13 +173,39 @@ function capital() {
 const block = () => dressed(new THREE.BoxGeometry(1, 1, 1), [CONC, .86, 0, K.plain]);
 
 /** Vertex parts: 0 fixed, 2 window, 3 lamp (white in front, red at the end of the train), 9 lit board. */
-function trainMaterial(night: { value: number }) {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true }); m.name = 'trains'; m.customProgramCacheKey = () => 'dd-trains'; m.onBeforeCompile = s => {
-    s.uniforms.uN = night; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aORM;attribute float aPart,aTail;varying vec3 vO,vL;varying float vP,vT;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=aORM;vP=aPart;vT=aTail;vL=position;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vO,vL;varying float vP,vT;uniform float uN;int TP;')
-      .replace('#include <roughnessmap_fragment>', 'TP=int(vP+.5);float roughnessFactor=vO.y;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vO.z;')
+/**
+ * The saloon behind the windows, without geometry: the ray from the eye goes on into a box of 2.6 by 2 m and meets ceiling, floor, far wall, seats, poles and standing people. x runs along the car, y up from the rail.
+ * o = point on the pane, d = direction, both in the space of the car. Returns light, so that glass and its mirror image stay on top.
+ */
+const SALOON = /* glsl */`
+float tH(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+vec3 saloon(vec3 o,vec3 d,float id){
+  const float W=1.27,LO=1.02,HI=3.04; float s=d.z<0.?-1.:1.,tz=(s*W-o.z)/(abs(d.z)<1e-3?s*1e-3:d.z),ty=((d.y<0.?LO:HI)-o.y)/(abs(d.y)<1e-3?1e-3*(d.y<0.?-1.:1.):d.y),t=min(tz,ty); vec3 q=o+d*t,c;
+  if(ty<tz){ if(d.y>0.)c=vec3(.52,.53,.52)+vec3(1.5,1.42,1.25)*smoothstep(.13,.09,abs(abs(q.z)-.62)); else c=vec3(.12,.14,.17); }
+  else { float w=step(1.62,q.y)*step(q.y,2.86)*step(.10,fract(q.x*.7)); c=mix(vec3(.46,.48,.48),mix(vec3(.30,.38,.44),vec3(.012,.016,.022),uN),w); }
+  float lit=.62+.38*smoothstep(LO,HI,q.y); c*=lit;
+  /* seats: a row along the far wall, blue shells with a lighter head */
+  { float ts=(s*.80-o.z)/(abs(d.z)<1e-3?s*1e-3:d.z); vec3 p=o+d*ts; float u=fract(p.x*1.9)-.5,on=step(.32,tH(vec2(floor(p.x*.38),id+3.))); if(ts>0.&&p.y>LO&&p.y<1.86&&abs(u)<.43&&on>0.){ c=mix(vec3(.05,.12,.30),vec3(.16,.26,.44),smoothstep(1.5,1.86,p.y))*(.7+.3*smoothstep(.45,.2,abs(u))); t=ts; } }
+  /* people stand in two rows, the nearer row last */
+  for(int k=0;k<2;k++){ float z=s*(k==0?.42:-.30),tp=(z-o.z)/(abs(d.z)<1e-3?s*1e-3:d.z); if(tp<=0.)continue; vec3 p=o+d*tp; float cell=floor(p.x*1.25),h=tH(vec2(cell,id+float(k)*17.)),u=(fract(p.x*1.25)-.5)*.8+(tH(vec2(cell,id+9.))-.5)*.28,top=2.62+.22*tH(vec2(cell,id+5.));
+    if(h<.36){ float dy=top-p.y,x=abs(u),robe=h<.16?1.:0.; vec3 cl=h<.09?vec3(.62,.61,.57):h<.16?vec3(.03,.03,.035):h<.24?vec3(.10,.18,.33):vec3(.33,.13,.10),skin=vec3(.26,.15,.09);
+      /* outline by the depth under the crown: neck, round shoulders, arms, hips, two legs or a robe */
+      float w=dy<.30?mix(.05,.10,smoothstep(.24,.30,dy)):dy<.40?.10+.115*sqrt(clamp((dy-.30)/.10,0.,1.)):dy<.95?mix(.215,.185,(dy-.40)/.55):mix(.17,mix(.12,.20,robe),clamp((dy-.95)/.6,0.,1.));
+      vec2 e=vec2(u/.078,(dy-.12)/.118); float face=dot(e,e);
+      if(face<1.){ c=mix(skin,h<.09?vec3(.60,.59,.55):vec3(.02,.017,.015),max(smoothstep(.10,.06,dy),smoothstep(.45,.75,abs(e.x))*step(dy,h<.16?.3:.13)))*(1.1-.5*face); t=tp; }
+      else if(dy>.22&&x<w&&!(robe<.5&&dy>1.&&x<.016)){ vec3 b=dy<.27&&robe<.5?skin:dy>.93&&robe<.5?vec3(.045,.05,.065):cl; c=b*(1.12-.6*(x*x)/(w*w)); if(robe<.5&&dy>.46&&dy<.92)c*=1.-.45*smoothstep(.016,.004,abs(x-.145)); t=tp; } }
+    /* grab poles */ float px=abs(fract(p.x/1.6+.5)-.5)*1.6; if(k==1&&px<.017&&p.y<HI)c=vec3(.75,.55,.08);
+  }
+  return c;
+}
+`;
+function trainMaterial(night: { value: number }, room: { value: number }) {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true }); m.name = 'trains'; m.customProgramCacheKey = () => 'dd-trains4'; m.onBeforeCompile = s => {
+    s.uniforms.uN = night; s.uniforms.uRoom = room; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aORM;attribute float aPart,aTail;varying vec3 vO,vL,vE;varying float vP,vT;flat varying float vId;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=aORM;vP=aPart;vT=aTail;vL=position;vE=transpose(mat3(instanceMatrix))*((inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz-instanceMatrix[3].xyz);vId=float(gl_InstanceID)*7.;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vO,vL,vE;varying float vP,vT;flat varying float vId;uniform float uN,uRoom;int TP;' + SALOON)
+      .replace('#include <roughnessmap_fragment>', 'TP=int(vP+.5);if(TP==2&&uRoom>.5)diffuseColor.rgb*=.12;/* tinted glass: what it shows is the room and the sky */float roughnessFactor=vO.y;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vO.z;')
       // Behind the windows the saloon is lit all day: ceiling lamps above, dark seats and people below.
-      .replace('#include <emissivemap_fragment>', 'if(TP==2){float up=smoothstep(1.7,2.7,vL.y),who=step(.45,fract(sin(floor(vL.x*1.7)*12.9+floor(vL.z)*7.)*43758.5));vec3 room=mix(vec3(.10,.16,.24),vec3(1.,.93,.80),up)*(1.-.45*who*(1.-up));totalEmissiveRadiance+=room*mix(.05,.95,uN);}if(TP==3)totalEmissiveRadiance+=mix(vec3(1.,.96,.88)*mix(.5,4.,uN),vec3(1.,.03,.02)*mix(.4,2.2,uN),vT);if(TP==9)totalEmissiveRadiance+=vColor.rgb*mix(.5,1.5,uN);')
+      .replace('#include <emissivemap_fragment>', 'if(TP==2&&uRoom>.5&&dot(vL-vE,vL-vE)<16900.){totalEmissiveRadiance+=saloon(vL,normalize(vL-vE),vId)*mix(.34,.52,uN);}else if(TP==2){float up=smoothstep(1.7,2.7,vL.y),who=step(.45,fract(sin(floor(vL.x*1.7)*12.9+floor(vL.z)*7.)*43758.5));vec3 room=mix(vec3(.10,.16,.24),vec3(1.,.93,.80),up)*(1.-.45*who*(1.-up));totalEmissiveRadiance+=room*mix(.05,.95,uN);}if(TP==3)totalEmissiveRadiance+=mix(vec3(1.,.96,.88)*mix(.5,4.,uN),vec3(1.,.03,.02)*mix(.4,2.2,uN),vT);if(TP==9)totalEmissiveRadiance+=vColor.rgb*mix(.5,1.5,uN);')
       .replace('#include <aomap_fragment>', '#if defined( USE_ENVMAP ) && defined( STANDARD )\nreflectedLight.indirectSpecular *= computeSpecularOcclusion( saturate( dot( geometryNormal, geometryViewDir ) ), vO.x, material.roughness );\n#endif');
   }; return m;
 }
