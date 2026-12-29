@@ -5,7 +5,7 @@ import { ahead, drag, holdOf, pace, placeAt, pull, type Course, type Pace, type 
 const G = 9.81, mulberry32 = (a: number) => () => { a = a + 0x6d2b79f5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 export type Level = 'easy' | 'normal' | 'hard' | 'expert';
 /** skill: share of what the tyres can do. slips: mistakes in a minute. */
-export const LEVELS: Record<Level, { skill: number; slips: number; mercy: boolean }> = { easy: { skill: .7, slips: 1.6, mercy: true }, normal: { skill: .8, slips: 1, mercy: false }, hard: { skill: .92, slips: .6, mercy: false }, expert: { skill: .985, slips: .3, mercy: false } };
+export const LEVELS: Record<Level, { skill: number; slips: number; mercy: boolean }> = { easy: { skill: .64, slips: 1.6, mercy: true }, normal: { skill: .8, slips: 1, mercy: false }, hard: { skill: .92, slips: .6, mercy: false }, expert: { skill: .985, slips: .3, mercy: false } };
 export interface Entry { car: RaceCar; len: number; wid: number; /** share of the skill of the level, around 1 */ form: number }
 export interface Ground { wet: number; /** share of the grip that sand leaves */ sand: number; roll: number }
 /** A car on the course, a rival or the player. p = metres from the start line, over all laps. side = metres to the left of the middle. */
