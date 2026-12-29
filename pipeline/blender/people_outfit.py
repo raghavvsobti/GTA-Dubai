@@ -283,12 +283,13 @@ def build(TMP, RB, tone, repo, S=4096, sizes=(2048, 1024, 512)):
     for tier in TIERS:
         L = []; g = Glb(TMP)
         for k, p in parts.items():
-            t = low[k][tier]; u, i = np.unique(t, return_inverse=True); L.append((p.V[u], p.soft[u], p.st[u], p.W[u], i.reshape(-1, 3), p.reg, 1.))
+            t = low[k][tier]; u, i = np.unique(t, return_inverse=True); lift = 1.0 * smooth(104, 97, p.X['P'][u][:, 1])[:, None] if k == 'tee' and tier == 'low' else 0; L.append((p.V[u] + p.soft[u] * lift, p.soft[u], p.st[u], p.W[u], i.reshape(-1, 3), p.reg, 1.))
             if k in ('shirt', 'jeans', 'tee') and tier != 'low': P = p.X['P'][u]; r = lip(p.V[u], p.st[u], p.W[u], i.reshape(-1, 3), .16 if k == 'shirt' else .10, .9 if k != 'jeans' else .35); ok = np.ones(len(r[0]), bool); 
             else: continue
             Q = np.tile(P, (4, 1))[:len(r[0])] if False else None; near = cKDTree(p.V[u]).query(r[0])[1]; y = P[near][:, 1]; ok = y < 60 if k == 'jeans' else np.linalg.norm(P[near] - [0, 149, -4], axis=1) < 14 if k == 'tee' else ok; t2 = r[4][ok[r[4]].all(1)]
             if len(t2): u2, i2 = np.unique(t2, return_inverse=True); L.append((r[0][u2], r[1][u2], r[2][u2], r[3][u2], i2.reshape(-1, 3), p.reg, .62))
         b = np.cumsum([0] + [len(q[0]) for q in L]); m = Mesh(*(np.vstack([q[j] for q in L]) for j in (0, 1, 2, 3)), np.vstack([q[4] + x for q, x in zip(L, b)]), np.zeros(b[-1]), {}); m.m = np.zeros(len(m.T), int); r = np.concatenate([np.full(len(q[0]), q[5]) for q in L]); inner = np.concatenate([np.full(len(q[0]), q[6]) for q in L]); ao = sky(m.V, m.T, m.N, (V0, T0), 32 if tier == 'high' else 20) if tier != 'low' else sky(m.V, m.T, m.N, (m.V, m.T), 20); ao = np.clip(ao * inner, .12, 1); out[tier] = mk.put(g, 'body_0', 'b_hero2', m, np.column_stack([ao, r / 8])); g.write(f'{TMP}/b_hero2_{tier}_raw.glb')
+        np.savez(f'{TMP}/hero2_{tier}.npz', V=m.V, T=m.T, r=r)
         if tier == 'high': np.savez(f'{TMP}/hero2_body.npz', V=m.V, T=m.T, uv=m.uv, N=m.N, W=m.W, r=r)
     l = np.where(col <= .04045, col / 12.92, ((col + .055) / 1.055) ** 2.4); mean = [[round(float(v), 4) for v in l[reg == k].mean(0)] for k in range(6)]; return c, rel.astype(np.float32), dict(mean=mean, chest=None, legs=None, cm=round(float(cm), 1), tris=out, mats=['body'])
 bell = lambda d: np.exp(-d ** 2)
