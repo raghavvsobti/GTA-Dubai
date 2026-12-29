@@ -23,7 +23,7 @@ interface Pic { t: THREE.Texture | null; lost: boolean }
 
 /** Billboards around the player: one mesh for all steel, one for each picture on High, one for all pictures on Low, and one for a large screen that is near. */
 export class AdBoards {
-  private group = new THREE.Group(); private pics = new Map<string, Pic>(); private meshes: THREE.Mesh[] = []; private screens: Screen[] = []; private near: AdPlace[] = []; private steel: THREE.MeshStandardMaterial; private papers = new Map<string, THREE.MeshStandardMaterial>(); private px = 1e9; private py = 0; private dirty = true; private x0 = 0; private y0 = 0; private high: boolean;
+  private group = new THREE.Group(); private pics = new Map<string, Pic>(); private body: THREE.Mesh | null = null; private meshes: THREE.Mesh[] = []; private screens: Screen[] = []; private near: AdPlace[] = []; private steel: THREE.MeshStandardMaterial; private papers = new Map<string, THREE.MeshStandardMaterial>(); private px = 1e9; private py = 0; private dirty = true; private x0 = 0; private y0 = 0; private high: boolean;
   readonly stats = { near: 0, built: 0, ms: 0 };
   constructor(private s: Scene3, private places: readonly AdPlace[] = PLACES) {
     this.high = s.tier.name !== 'low'; this.group.name = 'ads'; s.scene.add(this.group); s.world.standing.set('ads', adPosts(places)); s.onRebase.push(() => this.seat());
@@ -32,14 +32,13 @@ export class AdBoards {
   private seat() { for (const o of this.group.children) this.s.p(this.x0, this.y0, 0, o.position); }
   /** x, y: where the camera is. */
   update(x: number, y: number) {
-    const s = this.s, high = s.tier.name !== 'low'; if (high !== this.high) { this.high = high; this.clear(); for (const p of this.pics.values()) p.t?.dispose(); this.pics.clear(); for (const m of this.papers.values()) m.dispose(); this.papers.clear(); this.dirty = true; }
+    const s = this.s, high = s.tier.name !== 'low'; if (high !== this.high) { this.high = high; this.near = []; this.clear(); for (const p of this.pics.values()) p.t?.dispose(); this.pics.clear(); for (const m of this.papers.values()) m.dispose(); this.papers.clear(); this.dirty = true; }
     if (this.dirty || Math.hypot(x - this.px, y - this.py) > MOVE) this.look(x, y); if (this.screens.length) this.turn(performance.now() / 1000);
   }
   private look(x: number, y: number) {
     this.px = x; this.py = y; const R = REACH[this.s.tier.name], d = (q: AdPlace) => Math.hypot(q.x - x, q.y - y) * (q.k === 'city' ? 3 : 1), want = new Set<string>(), near = this.places.filter(q => { const a = d(q); if (a < R + EARLY) for (const n of this.names(q)) want.add(n); return a < R; });
     for (const n of want) this.fetch(n); if (this.high) for (const [n, p] of this.pics) if (!want.has(n) && p.t) { this.papers.get(n)?.dispose(); this.papers.delete(n); p.t.dispose(); this.pics.delete(n); }
-    if (this.dirty || near.length !== this.near.length || near.some((q, i) => q !== this.near[i])) { this.near = near; this.make(); }
-    this.dirty = false;
+    const other = near.length !== this.near.length || near.some((q, i) => q !== this.near[i]); if (other) { this.near = near; this.stand(); } if (other || this.dirty) this.hang(); this.dirty = false;
   }
   private names(q: AdPlace) { return this.high ? q.l.map(l => tall(q.k) ? `${l}-p` : l) : ['all']; }
   private fetch(n: string) {
@@ -48,12 +47,16 @@ export class AdBoards {
   private clear() { for (const m of this.meshes) { m.geometry.dispose(); m.removeFromParent(); } for (const q of this.screens) { q.mesh.geometry.dispose(); q.mesh.material.dispose(); q.mesh.removeFromParent(); } this.meshes = []; this.screens = []; }
   private put<T extends THREE.Mesh>(m: T, cast: boolean) { m.castShadow = cast; m.receiveShadow = true; this.s.p(this.x0, this.y0, 0, m.position); this.group.add(m); return m; }
   private cell(q: AdPlace, l: string) { return this.high ? FULL : SHEET[l][tall(q.k) ? 1 : 0]; }
-  private make() {
-    const t0 = performance.now(); this.clear(); this.stats.near = this.near.length; if (!this.near.length) return; this.x0 = Math.round(this.near[0].x); this.y0 = Math.round(this.near[0].y); const st = new Steel(this.x0, this.y0); for (const q of this.near) build(st, q, this.high); this.meshes.push(this.put(new THREE.Mesh(st.geometry(), this.steel), true));
-    const by = new Map<string, { q: AdPlace; back?: boolean; cell: readonly number[] }[]>(), add = (q: AdPlace, l: string, back = false) => { const n = this.high ? tall(q.k) ? `${l}-p` : l : 'all'; (by.get(n) ?? by.set(n, []).get(n)!).push({ q, back, cell: this.cell(q, l) }); };
+  /** The steel. Only when other boards are near. */
+  private stand() {
+    const t0 = performance.now(); if (this.body) { this.body.geometry.dispose(); this.body.removeFromParent(); this.body = null; } this.stats.near = this.near.length; if (!this.near.length) return;
+    this.x0 = Math.round(this.near[0].x); this.y0 = Math.round(this.near[0].y); const st = new Steel(this.x0, this.y0); for (const q of this.near) build(st, q, this.high); this.body = this.put(new THREE.Mesh(st.geometry(), this.steel), true); this.stats.built++; this.stats.ms = performance.now() - t0;
+  }
+  /** The pictures that are here. */
+  private hang() {
+    this.clear(); const st = new Steel(this.x0, this.y0), by = new Map<string, { q: AdPlace; back?: boolean; cell: readonly number[] }[]>(), add = (q: AdPlace, l: string, back = false) => { const n = this.high ? tall(q.k) ? `${l}-p` : l : 'all'; (by.get(n) ?? by.set(n, []).get(n)!).push({ q, back, cell: this.cell(q, l) }); };
     for (const q of this.near) { if (q.k === 'screen') { this.screen(q); continue; } add(q, q.l[0]); if (q.k === 'city') add(q, q.l[1] ?? q.l[0], true); }
     for (const [n, l] of by) { const t = this.pics.get(n)?.t; if (!t) continue; let m = this.papers.get(n); if (!m) this.papers.set(n, m = paper(t)); this.meshes.push(this.put(new THREE.Mesh(faces(st, l), m), false)); }
-    this.stats.built++; this.stats.ms = performance.now() - t0;
   }
   private screen(q: AdPlace) {
     const first = this.names(q).map(n => this.pics.get(n)?.t).find(Boolean); if (!first) return; const u = { uNext: { value: first as THREE.Texture | null }, uFrom: { value: new THREE.Vector4() }, uTo: { value: new THREE.Vector4() }, uMix: { value: 0 } };

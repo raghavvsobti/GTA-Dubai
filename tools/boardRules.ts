@@ -39,6 +39,9 @@ export function trouble(w: World, rail: Rail, p: AdPlace): string | null {
     for (const q of paving(w, x, y, deck ? .02 : p.k === 'city' ? .45 : r)) if (deck ? Math.abs(q.z - z) < 4 : true) return 'road'; if (inHouse(w, x, y)) return 'house'; if (!deck && toRail(rail, x, y) < 6) return 'rail';
     /* a leg on a bridge stands on its side wall */ for (let v = Math.max(z, w.terrain(x, y)) + (deck ? 1.6 : .5); v < p.u; v += 1.5) if (w.solids.hit(x, y, v, r)) return 'solid';
   }
+  if (p.k === 'city') { // people walk past it, and nobody has to look around it before a crossing
+    for (const a of [.8, 1.3, 1.8]) if (!onWalk(w, p.x + Math.sin(p.h) * a, p.y - Math.cos(p.h) * a)) return 'narrow'; for (const e of w.edgesNear(p.x, p.y)) { const t = w.tiles.get(e.tile); for (const c of t?.crossings ?? []) if (c.edge === e.id) { const q = w.at(e, 1, c.s, 0); if (Math.hypot(q.x - p.x, q.y - p.y) < e.hw + 12) return 'crossing'; } }
+  }
   const sides = p.k === 'wall' ? [-.9] : p.k === 'city' ? [0] : [-1.4, 0, 1.2];
   for (const [x0, y0] of across(p, p.k === 'city' ? .4 : 1)) for (const f of sides) { const x = x0 + Math.cos(p.h) * f, y = y0 + Math.sin(p.h) * f;
     for (const q of paving(w, x, y, p.k === 'city' ? .3 : .6)) if (q.z < top + .5 && q.z + (p.legs || p.k === 'wall' ? OVER : OVER + .4) > p.u) return 'lanes'; if (toRail(rail, x, y) < (p.k === 'city' ? 1 : 7)) return 'rail';
