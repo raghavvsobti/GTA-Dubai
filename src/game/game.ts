@@ -323,8 +323,8 @@ export class Game implements GameApi {
   }
   /** Another car for the terrace. All of it is loaded and its shaders are linked before it is seen, the old one makes room meanwhile. */
   private showCar(id: string, colour: string) {
-    if (!this.rig.model || this.drive || !this.stagePose) { void this.putCar(id, colour); return; } const plate = this.profile.value.plate, k = id + colour + (plate ?? ''); if (this.carWant === k) return; this.carWant = k; if (this.rig.id !== id) this.hall.leave();
-    this.carLoad = loadCar(id, colour).then(async m => { if (this.carWant !== k) return; dressPlate(m, plate); this.wings.visible = false; this.wings.clear(); this.wings.add(m.root); this.s3.scene.add(this.wings); await this.shaders?.done(1500); if (this.carWant !== k || this.rig.model === m) return; const n = { m, id, colour }; if (!this.stg || this.drive || this.rig.id === id && this.hall.seen) this.stand(n); else this.hall.bring(n); });
+    if (!this.rig.model || this.drive || !this.stagePose) { void this.putCar(id, colour); return; } const plate = this.profile.value.plate, k = id + colour + (plate ?? ''); if (this.carWant === k) return; this.carWant = k;
+    this.carLoad = loadCar(id, colour).then(async m => { if (this.carWant !== k) return; dressPlate(m, plate); this.wings.visible = false; this.wings.clear(); this.wings.add(m.root); this.s3.scene.add(this.wings); await this.shaders?.done(1500); if (this.carWant !== k || this.rig.model === m) return; const n = { m, id, colour }; this.hall.bring(n); /* another paint, or the car that still stands there: at once */ if (!this.stg || this.drive || this.rig.id === id && this.hall.seen) this.hall.flush(this.stand); });
   }
   /** The next cars of the line, so a choice does not wait for the network. */ ahead(ids: string[]) { for (const id of ids) if (!bikeRow(id)) void loadModelFile(id).catch(() => {}); }
   /** The sound of the car that was taken. */ ignite(spec: string) { this.audio.ignite(!!SPECS[spec]?.ev, SPECS[spec]?.redline ?? 6000); this.greetT = 0; }

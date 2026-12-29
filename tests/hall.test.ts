@@ -16,12 +16,12 @@ const run = (q: Hall<string>, s: number, o = LIVE, set = vi.fn()) => { let far =
 
 describe('a car comes to the terrace', () => {
   test('the old one leaves, the new one is set out of sight and stands still at the end', () => {
-    const q = new Hall<string>(), set = vi.fn(); q.leave(); run(q, .1, LIVE, set); expect(q.shift).toBeGreaterThan(0); expect(set).not.toHaveBeenCalled(); q.bring('b'); run(q, 1.2, LIVE, set); expect(set).toHaveBeenCalledExactlyOnceWith('b'); expect(q.shift).toBe(0); expect(q.speed).toBe(0); expect(q.seen).toBe(true);
+    const q = new Hall<string>(), set = vi.fn(); q.bring('b'); run(q, .1, LIVE, set); expect(q.shift).toBeGreaterThan(0); expect(set).not.toHaveBeenCalled(); run(q, 1.2, LIVE, set); expect(set).toHaveBeenCalledExactlyOnceWith('b'); expect(q.shift).toBe(0); expect(q.speed).toBe(0); expect(q.seen).toBe(true);
   });
-  test('while the new one loads the place is empty, however long that takes', () => { const q = new Hall<string>(); q.leave(); run(q, 5); expect(q.seen).toBe(false); q.bring('b'); run(q, 1); expect(q.seen).toBe(true); });
-  test('only the last of many quick choices comes', () => { const q = new Hall<string>(), set = vi.fn(); q.leave(); q.bring('b'); q.leave(); q.bring('c'); run(q, 2, LIVE, set); expect(set).toHaveBeenCalledExactlyOnceWith('c'); });
-  test('less motion: the car changes at once and nothing turns', () => { const q = new Hall<string>(), set = vi.fn(); q.leave(); q.bring('b'); q.step(1 / 60, { calm: true, idle: true }, set); expect(set).toHaveBeenCalledWith('b'); expect(q.shift).toBe(0); run(q, 6, { calm: true, idle: true }); expect(q.turn).toBe(0); });
-  test('a drive that begins in the middle of it gets the car', () => { const q = new Hall<string>(), set = vi.fn(); q.leave(); q.bring('b'); q.flush(set); expect(set).toHaveBeenCalledExactlyOnceWith('b'); q.flush(set); expect(set).toHaveBeenCalledOnce(); expect(q.shift).toBe(0); });
+  test('while the new one loads the old one stands there, however long that takes', () => { const q = new Hall<string>(); run(q, 5); expect(q.seen).toBe(true); expect(q.shift).toBe(0); });
+  test('only the last of many quick choices comes', () => { const q = new Hall<string>(), set = vi.fn(); q.bring('b'); q.bring('c'); run(q, 2, LIVE, set); expect(set).toHaveBeenCalledExactlyOnceWith('c'); });
+  test('less motion: the car changes at once and nothing turns', () => { const q = new Hall<string>(), set = vi.fn(); q.bring('b'); q.step(1 / 60, { calm: true, idle: true }, set); expect(set).toHaveBeenCalledWith('b'); expect(q.shift).toBe(0); run(q, 6, { calm: true, idle: true }); expect(q.turn).toBe(0); });
+  test('a drive that begins in the middle of it gets the car', () => { const q = new Hall<string>(), set = vi.fn(); q.bring('b'); q.flush(set); expect(set).toHaveBeenCalledExactlyOnceWith('b'); q.flush(set); expect(set).toHaveBeenCalledOnce(); expect(q.shift).toBe(0); });
   test('it turns slowly by itself after a rest, and at once with the hand', () => { const q = new Hall<string>(), idle = { calm: false, idle: true }; run(q, HALL.rest - .2, idle); expect(q.turn).toBe(0); run(q, 4, idle); expect(q.turn).toBeGreaterThan(.2); expect(q.turn).toBeLessThan(1); q.home(); q.drag(100); run(q, .5, idle); expect(q.turn).toBeCloseTo(.62, 1); });
 });
 test('nothing of the terrace stands where cars drive in, and it reaches the street', () => {
