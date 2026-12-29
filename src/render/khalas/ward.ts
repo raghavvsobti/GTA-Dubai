@@ -34,7 +34,7 @@ export class Ward extends RoomStage {
     const folk = new THREE.Group(), cast = new Cast(folk, (x, y, z, o) => { o.set(x, z, -y); }); const [room] = await Promise.all([Room.open('blood-room', s, tier as never, hour), cast.load()]); room.goes.length = room.grips.length = room.gazes.length = room.extras.length = 0;
     const m = room.mark, c = Math.cos(m.h), n = Math.sin(m.h), place = (who: Who, pose: CastMember['pose'], p: { x: number; y: number; h: number }): CastMember => { const dx = p.x - m.x, dy = p.y - m.y; return { who, pose, right: dx * n - dy * c, ahead: dx * c + dy * n, turn: (p.h - m.h) * 180 / Math.PI }; }, eye = at(-.06, 0, EYE), shot = (aim: P3, fov: number) => ({ eye, aim, fov }) as unknown as RoomShot;
     room.shots.clear(); room.shots.set('a', shot(at(2, .1, .8), 60)); room.shots.set('nurse', shot([NURSE.x + .16, NURSE.y + .1, 1.16], 52)); room.shots.set('friend', shot([FRIEND.x - .14, FRIEND.y, .98], 50));
-    const w = new Ward(s, room, cast, folk, [place('clerk', 'clipboard', NURSE), ...(friend ? [place('friend', 'sit', FRIEND)] : [])], hero, friend); await Promise.race([cast.ready(), new Promise(f => setTimeout(f, 3500))]); w.step(.01, 0, true); s.renderer.compile(room.scene, s.camera); return w;
+    const w = new Ward(s, room, cast, folk, [place('clerk', 'clipboard', NURSE), ...(friend ? [place('friend', 'sit', FRIEND)] : [])], hero, friend); await Promise.race([cast.ready(), new Promise(f => setTimeout(f, 3500))]); await room.link(); w.step(.01, 0, true); return w;
   }
   turn(who: Who | null) { this.who = who; this.goal = this.room.shots.get(who === 'clerk' ? 'nurse' : who === 'friend' && this.there ? 'friend' : 'a')!; }
   override speak() {}
