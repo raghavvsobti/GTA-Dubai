@@ -1,3 +1,4 @@
+import { usual } from './usual';
 import * as THREE from 'three';
 import type { Tile } from '../core/types';
 import { shoreLines, type Line } from '../core/shore';
@@ -124,7 +125,7 @@ function* field(t: Tile, n: number, wet: Uint8Array, of: (dx: number, dy: number
 
 /** Fills waterU from the loaded map. Call step once a frame before the picture is drawn. */
 export class WaterSystem {
-  private lines = new Map<string, Coast>(); private sands = new Map<string, THREE.Mesh>(); private slot: (string | null)[] = Array(16).fill(null); private dirty = new Set<string>(); private job: { key: string; run: Generator<void, Uint16Array> } | null = null; private n = 0; private tick = 0; private last = 0;
+  private lines = new Map<string, Coast>(); private sands = new Map<string, THREE.Mesh>(); private slot: (string | null)[] = Array(16).fill(null); private dirty = new Set<string>(); private job: { key: string; run: Generator<void, Uint16Array> } | null = null; private n = 0; private tick = 0;
   private lineAt = new THREE.Vector2(1e9, 0); private lineNew = true; private skyline = new Float32Array(LINE * 4); private rt: THREE.WebGLRenderTarget | null = null; private eye = new THREE.PerspectiveCamera(); private lit = -1; private near: { d: number; z: number } | null = null;
   constructor(private s: Scene3) {
     const h = new THREE.DataTexture(new Uint16Array(LINE * 4), LINE, 1, THREE.RGBAFormat, THREE.HalfFloatType); h.wrapS = THREE.RepeatWrapping; h.minFilter = h.magFilter = THREE.LinearFilter; h.needsUpdate = true; waterU.uLine.value = h;
@@ -137,7 +138,7 @@ export class WaterSystem {
   private atlas(n: number) { const w = n * 4, d = new Uint16Array(w * w * 2); for (let i = 0; i < d.length; i += 2) d[i] = FARSEA; const t = new THREE.DataTexture(d, w, w, THREE.RGFormat, THREE.HalfFloatType); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; this.s.renderer.initTexture(t); waterU.uShore.value.dispose(); waterU.uShore.value = t; }
   private shores(x: number, y: number) {
     const want = this.s.tier.name === 'low' ? 0 : this.s.tier.name === 'medium' ? 256 : 512; if (want !== this.n) { this.n = want; this.job = null; this.lines.clear(); for (const k of [...this.sands.keys()]) this.clear(k); this.slot.fill(null); if (want) this.atlas(want); waterU.uShoreOn.value = want ? 1 : 0; } if (!want) return;
-    const now = performance.now(), end = now + Math.min(60, Math.max(2.5, (now - this.last) / 8)); this.last = now; do {
+    const now = performance.now(), end = now + Math.min(60, Math.max(2.5, usual.ms / 8)); do {
       if (!this.job) { let best = 1e9, key = ''; for (const [k, t] of this.s.world.tiles) { const d = Math.max(Math.abs(t.ox + 500 - x), Math.abs(t.oy + 500 - y)); if (d > 1950 || d >= best) continue; if (this.slot[this.place(t)] === k && !this.dirty.has(k)) continue; best = d; key = k; } if (!key) return; const l = this.coastOf(key)!, t = this.s.world.tiles.get(key)!; this.dirty.delete(key); this.job = { key, run: field(t, this.n, l.wet, (a, b) => this.coastOf(`${t.tx + a}_${t.ty + b}`)?.seg ?? null) }; }
       const r = this.job.run.next(); if (!r.done) continue; const t = this.s.world.tiles.get(this.job.key); if (t) { const p = this.place(t), d = new THREE.DataTexture(r.value, this.n, this.n, THREE.RGFormat, THREE.HalfFloatType); d.needsUpdate = true; this.s.renderer.copyTextureToTexture(d, waterU.uShore.value, null, new THREE.Vector2(p % 4 * this.n, (p >> 2) * this.n)); d.dispose(); this.slot[p] = this.job.key; } this.job = null;
     } while (performance.now() < end);

@@ -9,7 +9,7 @@
  *   geometry.setAttribute('aState', new THREE.InstancedBufferAttribute(new Float32Array(count), 1)); // 0 off, 1 red, 2 amber, 3 green
  */
 import * as THREE from 'three';
-import { gltfLoader } from './load';
+import { loadGlb } from './load';
 import { WEAR_BEGIN, WEAR_COLOUR, WEAR_HEAD, WEAR_VERTEX } from './wear';
 import { fallbackProp, PROP_IDS, type PropId, type PropLods } from './props';
 
@@ -55,7 +55,7 @@ export function loadProps(): Promise<Record<PropId, PropLods>> {
   return lib ??= (async () => {
     const got = new Map<string, THREE.BufferGeometry>();
     try {
-      const base = (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? './', gltf = await gltfLoader().loadAsync(`${base}assets/models/props.glb`);
+      const gltf = await loadGlb('assets/models/props.glb', true);
       gltf.scene.updateMatrixWorld(true);
       gltf.scene.traverse(o => {
         const g = (o as THREE.Mesh).geometry; if (!g) return;

@@ -1,5 +1,6 @@
 /** The things to do in Explore Dubai in a running game: which are near, the one that is on, its route, its markers and its pay. All optional, nothing has a rule. */
 import type { RoadGraph } from '../../core/graph';
+import { again } from '../../core/again';
 import { Store } from '../../core/store';
 import type { World } from '../../core/world';
 import { FunMarks, type Mark, type MarkKind } from '../../render/funMarks';
@@ -68,7 +69,7 @@ export class Fun implements FunApi {
     if (s) { this.lucky = s.id; this.show({ kind: 'double', title: fw('double', L), line: this.title(s) }); }
   }
 
-  private async load() { if (this.loading || this.spots.length) return; this.loading = true; this.spots = (await import('./spots.json')).default as unknown as Spot[]; this.loading = false; this.uiT = 0; }
+  private async load() { if (this.loading || this.spots.length) return; this.loading = true; this.spots = (await again(() => import('./spots.json'))).default as unknown as Spot[]; this.loading = false; this.uiT = 0; }
   private done(id: string) { return this.h.profile().value.discovered.includes(jobKey(id)); }
   private title(s: Spot) { const L = this.h.lang(), t = s.to.at(-1); return t ? `${fw(`k_${s.k}`, L)} ${fw('to', L, { n: three([t[2], t[3], t[4]], L) })}` : `${fw(`k_${s.k}`, L)} ${fw('at', L, { n: three(s.at, L) })}`; }
 

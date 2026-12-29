@@ -1,5 +1,6 @@
 /** Rooms of the story: a clinic, a flat, a club. A room is a scene of its own, so the city sleeps while it is open. Rules for the models: docs/ROOMS.md. */
 import * as THREE from 'three';
+import { again } from '../core/again';
 import { unpacker } from './ktx';
 import type { Pose, RoomId, Who } from '../game/story/types';
 import { gltfLoader } from './models/load';
@@ -134,7 +135,7 @@ export class Room {
     await this.dress(root, sign); if (g.animations.length) { this.mixer = new THREE.AnimationMixer(root); for (const a of g.animations) { const act = this.mixer.clipAction(a); if (a.name.startsWith('loop')) act.play(); else { act.setLoop(THREE.LoopOnce, 1); act.clampWhenFinished = true; this.clips.set(a.name.replace(/^act_/, ''), act); } } }
     const k = this.info.key, L = this.key = new THREE.DirectionalLight(new THREE.Color(...k.color), k.power), m = this.mark, t = this.tier; L.position.set(m.x + k.dir[0] * 6, m.z + k.dir[2] * 6, -(m.y + k.dir[1] * 6)); L.target.position.set(m.x, m.z, -m.y); this.scene.add(L, L.target);
     if (R.shadowMap.enabled) { L.castShadow = true; const s = L.shadow, q = s.camera; q.left = q.bottom = -4.5; q.right = q.top = 4.5; q.near = .5; q.far = 14; s.mapSize.setScalar(t === 'high' || t === 'ultra' ? 2048 : 1024); s.bias = -.0012; s.normalBias = .012; s.radius = 3.5; }
-    this.capture(); const { ROOM_ACTS } = await import('./roomActs'); this.script = ROOM_ACTS[this.id]?.(this) ?? null; await R.compileAsync(this.scene, this.s3.camera);
+    await this.send(); await this.capture(); const { ROOM_ACTS } = await again(() => import('./roomActs')); this.script = ROOM_ACTS[this.id]?.(this) ?? null; await this.link();
   }
 
   /** Pictures and materials for every mesh. */
@@ -159,11 +160,28 @@ export class Room {
     for (const src of made.keys()) src.dispose(); await Promise.all(wait);
   }
 
-  /** One look around from the middle of the room feeds all reflections. Two rounds, so that metal shows metal. */
-  private capture() {
-    const r = this.s3.renderer, n = CUBE[this.tier], pm = new THREE.PMREMGenerator(r), tone = r.toneMapping, old = r.getRenderTarget(), clear = r.autoClear; let last = pm.fromScene(new THREE.Scene(), 0, .1, 10); r.toneMapping = THREE.NoToneMapping; r.autoClear = true; this.wear(last.texture);
-    for (const side of [Math.min(128, n), n]) { const rt = new THREE.WebGLCubeRenderTarget(side, { type: THREE.HalfFloatType, generateMipmaps: false }), cam = new THREE.CubeCamera(.05, 200, rt); cam.position.copy(this.u.uProbe.value); cam.update(r, this.scene); const out = pm.fromCubemap(rt.texture); this.wear(out.texture); last.dispose(); last = out; rt.dispose(); }
-    this.rts.push(last); pm.dispose(); r.toneMapping = tone; r.autoClear = clear; r.setRenderTarget(old); this.scene.environment = last.texture; this.scene.environmentIntensity = .8 * this.info.env;
+  /** The pictures go to the card one at a time. All in the first draw is a hundred megabytes and more at once. */
+  private async send() {
+    const all = new Set<THREE.Texture>(); for (const m of this.mats.values()) { const q = m as THREE.MeshStandardMaterial; for (const t of [q.map, q.normalMap, q.lightMap]) if (t?.image) all.add(t); }
+    for (const t of all) { this.s3.renderer.initTexture(t); await new Promise(f => setTimeout(f, 8)); }
+  }
+  /** Links all that stands in the room now, for the picture and for its mirror image, beside the pictures of the city. */
+  async link() {
+    const r = this.s3.renderer, cam = this.s3.camera, jobs = [r.compileAsync(this.scene, cam)]; if (this.floors.length) { const old = r.getRenderTarget(); r.setRenderTarget(this.glossy()); jobs.push(r.compileAsync(this.scene, cam)); r.setRenderTarget(old); } await Promise.all(jobs);
+  }
+  /** One look around from the middle of the room feeds all reflections. Two rounds, so that metal shows metal.
+   *  The programs of each round are linked beside the pictures before it draws, for the city can still be in view. */
+  private async capture() {
+    const r = this.s3.renderer, n = CUBE[this.tier], pm = new THREE.PMREMGenerator(r), plain = <T>(f: () => T): T => { const tone = r.toneMapping, clear = r.autoClear, old = r.getRenderTarget(); r.toneMapping = THREE.NoToneMapping; r.autoClear = true; try { return f(); } finally { r.toneMapping = tone; r.autoClear = clear; r.setRenderTarget(old); } };
+    let last = plain(() => pm.fromScene(new THREE.Scene(), 0, .1, 10)); this.wear(last.texture);
+    try {
+      for (const side of [Math.min(128, n), n]) {
+        const rt = new THREE.WebGLCubeRenderTarget(side, { type: THREE.HalfFloatType, generateMipmaps: false }), cam = new THREE.CubeCamera(.05, 200, rt); cam.position.copy(this.u.uProbe.value); cam.updateMatrixWorld(true);
+        await plain(() => { r.setRenderTarget(rt); return r.compileAsync(this.scene, cam.children[0] as THREE.PerspectiveCamera); });
+        const out = plain(() => { cam.update(r, this.scene); return pm.fromCubemap(rt.texture); }); this.wear(out.texture); last.dispose(); last = out; rt.dispose();
+      }
+    } finally { this.rts.push(last); pm.dispose(); }
+    this.scene.environment = last.texture; this.scene.environmentIntensity = .8 * this.info.env;
   }
   private wear(t: THREE.Texture) { for (const m of this.mats.values()) if ((m as THREE.MeshStandardMaterial).isMeshStandardMaterial) { const q = m as THREE.MeshStandardMaterial, n = !q.envMap; q.envMap = t; if (n) q.needsUpdate = true; } }
 
@@ -177,13 +195,17 @@ export class Room {
   feet(p: { x: number; y: number; z: number }[]) { this.u.uFeet.value.forEach((v, i) => { const q = p[i]; if (q) v.set(q.x, q.y, q.z, 1); else v.w = 0; }); }
   /** Moves clips and screens. */
   step(dt: number) { if (!this.open) return; this.mixer?.update(dt); this.script?.step?.(dt); }
+  /** the target of the mirror image, as large as half the picture */
+  private glossy(): THREE.WebGLRenderTarget {
+    const W = Math.max(64, this.s3.view.x >> 1), H = Math.max(64, this.s3.view.y >> 1); if (!this.mirror || this.mirror.width !== W || this.mirror.height !== H) { this.mirror?.dispose(); this.mirror = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); this.u.uMirror.value = this.mirror.texture; } return this.mirror;
+  }
   /** Call when the camera stands, right before the picture: draws the mirror image for glossy floors. */
   before(cam: THREE.PerspectiveCamera) {
     const r = this.s3.renderer, w = this.s3.view.x, h = this.s3.view.y; r.toneMappingExposure = this.info.exposure; this.u.uRes.value.set(w, h); if (!this.floors.length) return;
-    const W = Math.max(64, w >> 1), H = Math.max(64, h >> 1); if (!this.mirror || this.mirror.width !== W || this.mirror.height !== H) { this.mirror?.dispose(); this.mirror = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); this.u.uMirror.value = this.mirror.texture; }
+    const into = this.glossy();
     // The view from below the floor. Camera and projection are both turned upside down, so the triangles keep their winding and the picture stands on its head.
     const e = this.eye2 as THREE.PerspectiveCamera & { _reversedDepth: boolean }, z = this.mark.z; cam.updateMatrixWorld(); e.matrixAutoUpdate = e.matrixWorldAutoUpdate = false; F.makeScale(1, -1, 1).setPosition(0, 2 * z, 0); G.makeScale(1, -1, 1); e.matrixWorld.copy(cam.matrixWorld).premultiply(F).multiply(G); e.matrix.copy(e.matrixWorld); e.matrixWorldInverse.copy(e.matrixWorld).invert(); e.projectionMatrix.copy(cam.projectionMatrix).premultiply(G).multiply(G); e.projectionMatrixInverse.copy(e.projectionMatrix).invert(); e._reversedDepth = (cam as unknown as { reversedDepth: boolean }).reversedDepth; e.coordinateSystem = cam.coordinateSystem; e.near = cam.near; e.far = cam.far;
-    const old = r.getRenderTarget(), on = this.u.uMirrorOn, clear = r.autoClear; on.value = 0; for (const f of this.floors) f.visible = false; r.autoClear = true; r.setRenderTarget(this.mirror); r.render(this.scene, e); r.setRenderTarget(old); r.autoClear = clear; for (const f of this.floors) f.visible = true; on.value = 1;
+    const old = r.getRenderTarget(), on = this.u.uMirrorOn, clear = r.autoClear; on.value = 0; for (const f of this.floors) f.visible = false; r.autoClear = true; r.setRenderTarget(into); r.render(this.scene, e); r.setRenderTarget(old); r.autoClear = clear; for (const f of this.floors) f.visible = true; on.value = 1;
   }
   close() {
     this.open = false; this.script?.close?.(); this.mixer?.stopAllAction(); this.root?.traverse(o => { (o as THREE.Mesh).geometry?.dispose(); }); for (const m of this.mats.values()) m.dispose(); for (const t of this.tex) { t.dispose(); (t.image as ImageBitmap | undefined)?.close?.(); } for (const t of this.rts) t.dispose(); this.mirror?.dispose(); this.key?.dispose(); this.scene.clear(); this.scene.environment = null; this.tex = []; this.rts = []; this.mats.clear();

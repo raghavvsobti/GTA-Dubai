@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { plantDepth, plantMaterial } from '../../streetMat';
 import { landmarkMaterial, type SightGroup } from '../landmarks';
-import { gltfLoader } from '../load';
+import { loadGlb } from '../load';
 import { BASE, BED, POLE, SAND } from '../../../core/loungers';
 import { wakeOf, waterU } from '../../water';
 import PLACED from './coast.json';
@@ -66,7 +66,7 @@ function loft(R: number[][][], c: number, both = false, kind = 0) { const v: num
 const many = (g: THREE.BufferGeometry, n: number, mat = landmarkMaterial('coast', group)) => { const m = new THREE.InstancedMesh(g, mat, n); m.castShadow = m.receiveShadow = true; m.instanceMatrix.setUsage(THREE.StaticDrawUsage); return m; };
 
 async function plants(root: THREE.Object3D, rows: number[][]) {
-  const g = await gltfLoader().loadAsync(new URL(`${import.meta.env.BASE_URL}assets/plants/plants.glb`, document.baseURI).href), kinds = [...new Set(rows.map(r => r[0]))], geos: THREE.BufferGeometry[] = [];
+  const g = await loadGlb('assets/plants/plants.glb', 'keep'), kinds = [...new Set(rows.map(r => r[0]))], geos: THREE.BufferGeometry[] = [];
   for (const k of kinds) for (const l of ['near', 'mid']) {
     const o = g.scene.getObjectByName(`${PLANTS[k]}_${l}`) as THREE.Mesh | undefined; if (!o?.geometry) throw new Error(`no plant ${PLANTS[k]}`); o.updateWorldMatrix(true, false); const q = new THREE.BufferGeometry();
     for (const [to, from] of [['position', 'position'], ['normal', 'normal'], ['uv', 'uv'], ['aLeaf', 'color']]) { const a = o.geometry.attributes[from], n = a.itemSize, f = new Float32Array(a.count * n); for (let i = 0; i < a.count; i++) for (let c = 0; c < n; c++) f[i * n + c] = a.getComponent(i, c); q.setAttribute(to, new THREE.BufferAttribute(f, n)); } q.setIndex(o.geometry.index); geos.push(q.applyMatrix4(o.matrixWorld));

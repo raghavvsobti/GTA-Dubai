@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { railPosts } from '../core/standing';
 import { CONSIST, Rail, type Pier, type Pose, type Run, type Train } from '../core/rail';
 import { landmarkMaterial, sightGroup } from './models/landmarks';
-import { gltfLoader } from './models/load';
+import { loadGlb } from './models/load';
 import type { Scene3 } from './scene';
 import { plain } from './street';
 
@@ -89,7 +89,7 @@ export class Transit {
   private active: Active[] = []; private clock = -1; private hour = -1; private look = 0; private px = 1e9; private py = 0; private dirty = true; /** pieces still to be built, two in a picture */ private more = false; /** seconds of the day of the simulated timetable */ get time() { return this.clock; } /** the trains go on from another second, as after a jump of the clock */ set(s: number) { this.clock = s; this.look = 0; }
   constructor(private s: Scene3, base = './') {
     this.group.name = 'transit'; s.scene.add(this.group); s.onTile.push(() => { this.dirty = true; }); s.onDrop.push(() => { this.dirty = true; }); s.onRebase.push(() => { for (const p of this.pieces) for (const m of [p.near, p.far]) if (m) s.p(p.x, p.y, 0, m.position); this.dirty = true; });
-    void Promise.all([Rail.load(base + 'world/'), sightGroup('metro'), gltfLoader().loadAsync(base + 'assets/models/trains.glb'), gltfLoader().loadAsync(base + 'assets/roadside/roadside.glb').catch(() => null)]).then(([r, g, t, h]) => { this.mat = landmarkMaterial('metro', g); this.trains(t.scene); this.setRail(r, (['near', 'mid'] as const).map(l => { const o = h?.scene.getObjectByName(`metroHead_${l}`) as THREE.Mesh | undefined; return o ? painted(o.geometry) : capital(); })); }, e => console.warn('metro not drawn', e));
+    void Promise.all([Rail.load(base + 'world/'), sightGroup('metro'), loadGlb('assets/models/trains.glb'), loadGlb('assets/roadside/roadside.glb', true).catch(() => null)]).then(([r, g, t, h]) => { this.mat = landmarkMaterial('metro', g); this.trains(t.scene); this.setRail(r, (['near', 'mid'] as const).map(l => { const o = h?.scene.getObjectByName(`metroHead_${l}`) as THREE.Mesh | undefined; return o ? painted(o.geometry) : capital(); })); }, e => console.warn('metro not drawn', e));
   }
   private setRail(r: Rail, heads: THREE.BufferGeometry[]) {
     this.rail = r; this.s.world.standing.set('rail', railPosts(r)); const cut = (N: Node[], len: number, make: (n: Node[], near: boolean, ox: number, oy: number) => Mesher) => { for (let i = 0; i < N.length - 1; i += len) { const q = N.slice(i, i + len + 1), a = q[q.length >> 1], x = a.x, y = a.y; this.pieces.push({ x, y, r: Math.max(...q.map(n => Math.hypot(n.x - x, n.y - y))), make: near => make(q, near, x, y), tile: `${Math.floor(x / 1000)}_${Math.floor(y / 1000)}` }); } };
