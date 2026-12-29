@@ -1,5 +1,5 @@
 /** The day of a city on foot: who runs by the water before it gets hot, who walks calmly to a mosque, who sits at a small table outside, who brings a parcel to a door, and how many people are out at this hour. All of it a design choice, nothing is live or counted. The game asks for it (Walkers.daily); without that the pavements are as before. */
-import { shopsIn } from './fronts';
+import { shopsIn, type Shop } from './fronts';
 import { hyp } from './hyp';
 import { waterAt } from './shore';
 import { halfAt } from './tapers';
@@ -17,6 +17,8 @@ export function out(h: number, heat = 0): number { const P: readonly (readonly [
 const MOST = { run: 5, pray: 9, table: 5, rider: 2 };
 const unseen = (x: number, y: number, p: Eye, start: boolean) => { const dx = x - p.x, dy = y - p.y, d = hyp(dx, dy); return d < 160 && d > 14 && (start || d > 95 || dx * Math.cos(p.h) + dy * Math.sin(p.h) < 0 && d > 22); };
 function beside(P: Pavement, x: number, y: number, far: number): { e: Edge; sd: number; s: number; off: number } | null { let best: ReturnType<typeof beside> = null, d = far; for (const e of P.w.edgesNear(x, y)) { if (!P.foot(e)) continue; const p = P.w.project(e, x, y), sd = Math.sign(p.lat) || 1, off = Math.abs(p.lat) - halfAt(e, p.s, p.lat); if (p.over > .1 || off < -.5 || off > d) continue; d = off; best = { e, sd, s: p.s, off }; } return best; }
+/** The shops within 150 m, looked up again after 30 m or when a tile comes. */ let near: { x: number; y: number; n: number; w: unknown; l: Shop[] } | null = null;
+function shops(P: Pavement, p: Eye): Shop[] { const T = P.w.tiles; if (near && near.w === P.w && near.n === T.size && hyp(near.x - p.x, near.y - p.y) < 30) return near.l; const l: Shop[] = []; for (const t of T.values()) if (Math.max(Math.abs(t.ox + 500 - p.x), Math.abs(t.oy + 500 - p.y)) < 650) for (const q of shopsIn(t)) if (hyp(q.x - p.x, q.y - p.y) < 150) l.push(q); near = { x: p.x, y: p.y, n: T.size, w: P.w, l }; return l; }
 const somewhere = (p: Eye, r: () => number) => { const a = r() * Math.PI * 2, d = 25 + r() * 130; return [p.x + Math.cos(a) * d, p.y + Math.sin(a) * d] as const; };
 
 /** One of these, or none. */
@@ -30,14 +32,14 @@ function jogger(P: Pavement, p: Eye, start: boolean, r: () => number): boolean {
 }
 /** Two or three on the way, without hurry. */
 function prayer(P: Pavement, D: Daily, p: Eye, start: boolean, r: () => number): boolean {
-  const l = D.mosques.filter(m => hyp(m.x - p.x, m.y - p.y) < 260); if (!l.length) return false; const m = l[Math.floor(r() * l.length)], a = r() * Math.PI * 2, d = 25 + r() * 90, at = beside(P, m.x + Math.cos(a) * d, m.y + Math.sin(a) * d, 14); if (!at) return false; const i = Math.round(at.s), c = P.span(at.e, at.sd, i); if (!c || !P.room(at.e, at.sd, i)) return false;
+  const l = D.mosques.filter(m => hyp(m.x - p.x, m.y - p.y) < 260); if (!l.length) return false; const m = l[Math.floor(r() * l.length)]; let at: ReturnType<typeof beside> = null; for (let k = 0; k < 8 && !at; k++) { const a = r() * Math.PI * 2, d = 25 + r() * 90; at = beside(P, m.x + Math.cos(a) * d, m.y + Math.sin(a) * d, 14); } if (!at) return false; const i = Math.round(at.s), c = P.span(at.e, at.sd, i); if (!c || !P.room(at.e, at.sd, i)) return false;
   const g = P.w.at(at.e, 1, i, at.sd * (halfAt(at.e, i, at.sd) + (c.a + c.b) / 2)); if (!unseen(g.x, g.y, p, start)) return false; const dir = (m.x - g.x) * Math.cos(g.h) + (m.y - g.y) * Math.sin(g.h) >= 0 ? 1 : -1, v = 1.02 + r() * .15, two = r() < .5 && c.b - c.a > 1.4, one = P.put(at.e, at.sd, i, (c.a + c.b) / 2, dir, { role: 'pray', figure: Math.floor(r() * 3), v, n: two ? 1 : 0, next: 1e9 }); one.now = v; if (two) P.put(at.e, at.sd, i, Math.max(c.a, Math.min(c.b, (c.a + c.b) / 2 - dir * at.sd * .62)), dir, { role: 'pray', figure: Math.floor(r() * 3), mate: one, slot: 1 }); return true;
 }
 /** A small table with two chairs at the wall of a place to eat, where the pavement leaves room for those who pass. */
 function cafe(P: Pavement, D: Daily, p: Eye, start: boolean, r: () => number): boolean {
   D.tables = D.tables.filter(t => hyp(t.x - p.x, t.y - p.y) < 220); if (D.tables.length >= MOST.table) return false;
   for (let k = 0; k < 14; k++) {
-    const T = [...P.w.tiles.values()].filter(t => shopsIn(t).length && Math.max(Math.abs(t.ox + 500 - p.x), Math.abs(t.oy + 500 - p.y)) < 650); if (!T.length) return false; const t = T[Math.floor(r() * T.length)], L = shopsIn(t), { x, y, room } = L[Math.floor(r() * L.length)]; if (!D.eat.has(room) || !unseen(x, y, p, start)) continue;
+    const L = shops(P, p); if (!L.length) return false; const { x, y, room } = L[Math.floor(r() * L.length)]; if (!D.eat.has(room) || !unseen(x, y, p, start)) continue;
     const at = beside(P, x, y, 9); if (!at) continue; const i = Math.round(at.s), c = P.span(at.e, at.sd, i), l = P.span(at.e, at.sd, i - 1), o = P.span(at.e, at.sd, i + 1); if (!c || !l || !o) continue; const b = Math.min(c.b, l.b, o.b), a = Math.max(c.a, l.a, o.a); if (b - a < 1.75 || at.off - b > 4.5 || D.tables.some(q => hyp(q.x - x, q.y - y) < 5)) continue;
     const off = b + .04, h0 = halfAt(at.e, i, at.sd), m = P.w.at(at.e, 1, i, at.sd * (h0 + off)); if (P.peds.some(q => hyp(q.x - m.x, q.y - m.y) < 1.7) || P.taken(m.x, m.y, m.z)) continue; const z = P.w.surface(m.x, m.y, m.z + .4).z, id = `t${Math.round(m.x * 10)}_${Math.round(m.y * 10)}`; D.tables.push({ x: m.x, y: m.y, z, h: m.h }); const two = r() < .75;
     for (const s of two ? [1, -1] : [1]) { const q = P.put(at.e, at.sd, i + s * .68, off, 1, { still: 1e9, clip: 'sit', seat: id, role: 'cafe' }); q.x = m.x + Math.cos(m.h) * .68 * s; q.y = m.y + Math.sin(m.h) * .68 * s; q.z = z; q.h = m.h + (s > 0 ? Math.PI : 0) - s * at.sd * .22; } return true;
@@ -45,7 +47,7 @@ function cafe(P: Pavement, D: Daily, p: Eye, start: boolean, r: () => number): b
 }
 /** With a parcel bag to a shop door, a look at the phone there, and on. */
 function rider(P: Pavement, p: Eye, start: boolean, r: () => number): boolean {
-  const T = [...P.w.tiles.values()].filter(t => shopsIn(t).length && Math.max(Math.abs(t.ox + 500 - p.x), Math.abs(t.oy + 500 - p.y)) < 650); if (!T.length) return false;
-  for (let k = 0; k < 6; k++) { const t = T[Math.floor(r() * T.length)], L = shopsIn(t), { x, y } = L[Math.floor(r() * L.length)]; if (!unseen(x, y, p, start)) continue; const at = beside(P, x, y, 9); if (!at) continue; const i = Math.round(at.s), c = P.span(at.e, at.sd, i); if (!c || c.b - c.a < 1.1 || !P.room(at.e, at.sd, i) || P.peds.some(q => hyp(q.x - x, q.y - y) < 2)) continue;
+  const L = shops(P, p); if (!L.length) return false;
+  for (let k = 0; k < 6; k++) { const { x, y } = L[Math.floor(r() * L.length)]; if (!unseen(x, y, p, start)) continue; const at = beside(P, x, y, 9); if (!at) continue; const i = Math.round(at.s), c = P.span(at.e, at.sd, i); if (!c || c.b - c.a < 1.1 || !P.room(at.e, at.sd, i) || P.peds.some(q => hyp(q.x - x, q.y - y) < 2)) continue;
     const m = P.w.at(at.e, 1, i, at.sd * (halfAt(at.e, i, at.sd) + c.b)); P.put(at.e, at.sd, i, c.b, r() < .5 ? 1 : -1, { role: 'rider', bag: true, cap: true, v: 1.55, still: 6 + r() * 5, clip: 'phone', dye: { top: [.02, .24, .2], low: [.02, .02, .025] } }).h = m.h + at.sd * Math.PI / 2; return true; } return false;
 }
