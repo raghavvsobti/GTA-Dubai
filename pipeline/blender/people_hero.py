@@ -53,20 +53,20 @@ class Scalp:
     """The volume of the hair as a function of the direction from the middle of the skull."""
     C = np.array([0, 166.2, -.6]); NA, NB = 128, 72  # around the axis from the forehead to the back, and along it
     def __init__(s, skin, dark):
-        o = Avatar(RB, 'Business_Male_06').split()[0]; oV = shape_head(o.V); a = np.linspace(-np.pi, np.pi, s.NA + 1); b = np.linspace(.004, np.pi - .004, s.NB); A, B = np.meshgrid(a, b); D = np.stack([np.sin(B) * np.sin(A), np.sin(B) * np.cos(A), np.cos(B)], -1); c, q = np.cos(.38), np.sin(.38); D = np.stack([D[..., 0], D[..., 1] * c + D[..., 2] * q, D[..., 2] * c - D[..., 1] * q], -1); s.a, s.b, s.D = A, B, D  # a = roll, 0 is the top; b = 0 at the face, pi at the back
+        o = Avatar(RB, 'Business_Male_06').split()[0]; oV = shape_head(o.V); a = np.linspace(-np.pi, np.pi, s.NA + 1); b = np.linspace(.004, np.pi - .004, s.NB); A, B = np.meshgrid(a, b); D = np.stack([np.sin(B) * np.sin(A), np.sin(B) * np.cos(A), np.cos(B)], -1); c, q = np.cos(.10), np.sin(.10); D = np.stack([D[..., 0], D[..., 1] * c + D[..., 2] * q, D[..., 2] * c - D[..., 1] * q], -1); s.a, s.b, s.D = A, B, D  # a = roll, 0 is the top; b = 0 at the face, pi at the back
         r, f = rays(skin.V, skin.T, s.C, D.reshape(-1, 3)); q, _ = rays(oV, o.T, s.C, D.reshape(-1, 3)); r = r.reshape(A.shape); q = q.reshape(A.shape); f = f.reshape(A.shape); P = s.C + D * np.nan_to_num(r, nan=9)[..., None]; own = ~np.isnan(r) & (P[..., 1] < E[1] + 7.2)
-        d = np.zeros(A.shape); i = own; uv = skin.uv[skin.T[f[i]]].mean(1); d[i] = sample(dark, uv); d[~own] = 1; y, z = P[..., 1] - E[1], P[..., 2] - E[2]
-        d *= np.where(z > -9, smooth(-1.6, .4, y), smooth(-6.2, -4.0, y)); d = np.where(z > -7.5, d * smooth(.4, 1.6, y + 2.2 * smooth(-3, -7, z)), d); s.mask = smooth(.35, .75, nd.gaussian_filter(d, (1.0, 1.2), mode=('nearest', 'wrap')))
+        d = np.zeros(A.shape); i = own; uv = skin.uv[skin.T[f[i]]].mean(1); d[i] = sample(dark, uv); d[~own] = 1; d[~own & (D[..., 1] < -.3)] = 0; y, z = P[..., 1] - E[1], P[..., 2] - E[2]
+        d *= np.where(z > -9, smooth(-1.6, .4, y), smooth(-4.9, -3.2, y)); d = np.where(z > -7.5, d * smooth(.4, 1.6, y + 2.2 * smooth(-3, -7, z)), d); s.mask = smooth(.35, .75, nd.gaussian_filter(d, (1.0, 1.2), mode=('nearest', 'wrap')))
         s.r = nd.gaussian_filter(np.where(own, np.nan_to_num(r), np.minimum(np.nan_to_num(q, nan=11), 12.4) - .75), (1.2, 1.2), mode=('nearest', 'wrap'))
-        up = D[..., 1]; front = D[..., 2]; top = smooth(.45, .92, up); s.up = up
-        vol = .14 + 1.45 * top + 1.45 * smooth(.30, .72, up) * smooth(-.15, .62, front) - .55 * top * smooth(-.2, -.8, front) + .25 * smooth(.2, .5, up)
+        up = D[..., 1]; front = D[..., 2]; s.r -= np.where(own, 0, .50) * smooth(.85, .15, up) * smooth(.75, .45, front); top = smooth(.45, .92, up); s.up = up
+        vol = .14 + 1.45 * top + 1.95 * smooth(.30, .80, up) * smooth(-.15, .62, front) - .55 * top * smooth(-.2, -.8, front) + .18 * smooth(.3, .6, up)
         lift = nd.gaussian_filter(np.random.default_rng(4).normal(size=(s.NB, s.NA)), (5, 1.6), mode=('nearest', 'wrap')); lift = np.column_stack([lift, lift[:, :1]]); vol = vol * (1 + 1.6 * lift * top); s.vol = nd.gaussian_filter(vol, .8, mode=('nearest', 'wrap')) * s.mask ** 1.5
         lean = np.stack([np.zeros_like(up), np.ones_like(up), .28 * smooth(.2, .7, front) - .25 * smooth(0, -.6, front)], -1); s.way = unit(D * (1 - .62 * top[..., None]) + lean * .62 * top[..., None]); s.P = s.C + D * (s.r - .10 - .75 * (1 - s.mask))[..., None] + s.way * s.vol[..., None]; s.S = s.C + D * (s.r - .1)[..., None]
     def at(s, X, a, b): u = (a + np.pi) / (2 * np.pi) * s.NA; v = (b - .004) / (np.pi - .008) * (s.NB - 1); return np.stack([nd.map_coordinates(X[..., k], [v, u], order=1, mode='nearest') for k in range(X.shape[-1])], -1) if X.ndim == 3 else nd.map_coordinates(X, [v, u], order=1, mode='nearest')
     def shell(s, step=1):
         """The closed body of the hair under the strands."""
-        P, K = s.P[::step, ::step], s.mask[::step, ::step]; h, w = K.shape; I = np.arange(h * w).reshape(h, w); q = np.stack([I[:-1, :-1], I[1:, :-1], I[1:, 1:], I[:-1, 1:]], -1).reshape(-1, 4); keep = (K.ravel()[q] > .12).any(1); q = q[keep]; T = np.vstack([q[:, [0, 1, 2]], q[:, [0, 2, 3]]]); V = P.reshape(-1, 3); A, B = s.a[::step, ::step], s.b[::step, ::step]
-        uv = np.stack([.02 + .70 * ((A / np.pi * 1.0 + 1) / 2), .02 + .44 * (B / np.pi)], -1).reshape(-1, 2); n = soft_normals(V, T, weld(V)); n = np.where(((V - s.C) * n).sum(1, keepdims=True) < 0, -n, n); a, b, c = V[T[:, 0]], V[T[:, 1]], V[T[:, 2]]; flip = (np.cross(b - a, c - a) * n[T[:, 0]]).sum(1) < 0; T[flip] = T[flip][:, ::-1]; ao = (.42 + .30 * smooth(.3, 2.2, s.vol[::step, ::step])).ravel(); return strip(V, n, uv, T, ao)
+        P, K = s.P[::step, ::step].copy(), s.mask[::step, ::step]; P[-1] = P[-1].mean(0); h, w = K.shape; I = np.arange(h * w).reshape(h, w); q = np.stack([I[:-1, :-1], I[1:, :-1], I[1:, 1:], I[:-1, 1:]], -1).reshape(-1, 4); keep = (K.ravel()[q] > .12).any(1); V4 = P.reshape(-1, 3)[q]; keep &= np.linalg.norm(V4 - np.roll(V4, 1, 1), axis=2).max(1) < (2.2 if step < 4 else 3.4); q = q[keep]; T = np.vstack([q[:, [0, 1, 2]], q[:, [0, 2, 3]]]); V = P.reshape(-1, 3); A, B = s.a[::step, ::step], s.b[::step, ::step]
+        uv = np.stack([.02 + .70 * ((A / np.pi * 1.0 + 1) / 2), .02 + .44 * (B / np.pi)], -1).reshape(-1, 2); n = soft_normals(V, T, weld(V)); n = np.where(((V - s.C) * n).sum(1, keepdims=True) < 0, -n, n); a, b, c = V[T[:, 0]], V[T[:, 1]], V[T[:, 2]]; flip = (np.cross(b - a, c - a) * n[T[:, 0]]).sum(1) < 0; T[flip] = T[flip][:, ::-1]; ao = (.42 + .30 * smooth(.3, 2.2, s.vol[::step, ::step])) * (1 - .4 * smooth(1.5, 2.3, B)); ao = ao.ravel(); return strip(V, n, uv, T, ao)
 
 
 class Cards:
@@ -89,9 +89,9 @@ def locks(s, count, seg=7, seed=1):
     """Long hair on the top: rooted at the skull, up out of the forehead and back over the head."""
     r = np.random.default_rng(seed); c = Cards(); tries = 0; done = 0
     while done < count and tries < count * 40:
-        tries += 1; b0 = r.uniform(.30, 2.2) if done % 5 < 3 else r.uniform(.06, .5); a0 = r.normal(0, .62 if b0 > .5 else 1.); a0 = float(np.clip(a0, -1.35, 1.35)); m = float(s.at(s.mask, np.array([a0]), np.array([b0]))[0]); up = float(s.at(s.up, np.array([a0]), np.array([b0]))[0])
+        tries += 1; b0 = r.uniform(.30, 2.0) if done % 6 < 3 else r.uniform(1.8, 2.75) if done % 6 == 3 else r.uniform(.22, .62); a0 = r.normal(0, .62 if b0 > .5 else 1.); a0 = float(np.clip(a0, -1.35, 1.35)); m = float(s.at(s.mask, np.array([a0]), np.array([b0]))[0]); up = float(s.at(s.up, np.array([a0]), np.array([b0]))[0])
         if m < .35 or up < .30: continue
-        long = r.uniform(.55, .95) * (1 - .25 * smooth(1.2, 2.3, b0)); t = np.linspace(0, 1, seg); b = np.minimum(b0 + long * t, 2.95); a = a0 * (1 - .10 * t) + r.normal(0, .10) * t; lay = r.uniform(.72, 1.06); root = np.clip(smooth(0, .34, t), 0, 1); P = s.at(s.P, a, b); Q = s.at(s.S, a, b); W = unit(s.at(s.way, a, b)); L = Q + (P - Q) * (root * lay)[:, None] + W * (r.uniform(-.05, .32) * np.sin(np.pi * np.clip(t * 1.05, 0, 1)) + .30 * (r.random() < .12) * t)[:, None]
+        long = r.uniform(.55, .95) * (1 - .25 * smooth(1.2, 2.3, b0)); t = np.linspace(0, 1, seg); b = np.minimum(b0 + long * t, 3.05); a = a0 * (1 - .10 * t) + r.normal(0, .10) * t; lay = r.uniform(.72, 1.06); root = np.clip(smooth(0, .34, t), 0, 1); P = s.at(s.P, a, b); Q = s.at(s.S, a, b); W = unit(s.at(s.way, a, b)); L = Q + (P - Q) * (root * lay)[:, None] + W * (r.uniform(-.05, .32) * np.sin(np.pi * np.clip(t * 1.05, 0, 1)) + .30 * (r.random() < .12) * t)[:, None]
         L[-1] -= W[-1] * .12; d = np.gradient(L, axis=0); side = unit(np.cross(d, W)); c.add(L, side, unit(np.cross(side, d)), r.uniform(1.0, 1.9) * (1 if count > 200 else 1.35), LONG[r.integers(8)], .505, .995, .40, r.uniform(.85, 1.)); done += 1
     return c.mesh()
 
@@ -102,24 +102,24 @@ def crop(s, count, seed=2):
     while done < count and tries < count * 60:
         tries += 1; b0 = r.uniform(.35, 2.9); a0 = r.uniform(-np.pi, np.pi); m, up = (float(s.at(q, np.array([a0]), np.array([b0]))[0]) for q in (s.mask, s.up)); n0 = float(s.at(s.D[..., 2], np.array([a0]), np.array([b0]))[0])
         if m < .3 or up > .60 or m > .97 and up < .12 and n0 > -.6: continue
-        n = unit(s.at(s.D, np.array([a0]), np.array([b0])))[0]; o = s.at(s.P, np.array([a0]), np.array([b0]))[0] - n * .10; w = np.array([0, -.35 - .9 * smooth(-.2, -.8, n[2]), -1.]) + r.normal(0, .16, 3); w = unit(w - n * (w @ n)); long = r.uniform(.8, 1.5) * (.7 + 1.0 * smooth(-.1, .5, up)); t = np.linspace(0, 1, 3)[:, None]; L = o + w * long * t + n * (.16 * t - .10 * t * t); side = unit(np.cross(w, n)); c.add(L, np.tile(side, (3, 1)), np.tile(n, (3, 1)), r.uniform(.5, .95), SHORT_[r.integers(4)], .02, .48, .5, .8, .2); done += 1
+        n = unit(s.at(s.D, np.array([a0]), np.array([b0])))[0]; o = s.at(s.P, np.array([a0]), np.array([b0]))[0] - n * .10; w = np.array([0, -.35 - .9 * smooth(-.2, -.8, n[2]), -1.]) + r.normal(0, .16, 3); w = unit(w - n * (w @ n)); long = r.uniform(.55, .95) * (.62 + 1.1 * smooth(.0, .5, up)) * (1 - .45 * smooth(-.35, -.6, up)); t = np.linspace(0, 1, 3)[:, None]; L = o + w * long * t + n * (.09 * t - .07 * t * t); side = unit(np.cross(w, n)); c.add(L, np.tile(side, (3, 1)), np.tile(n, (3, 1)), r.uniform(.5, .95), SHORT_[r.integers(4)], .02, .48, .5, .8, .2); done += 1
     return c.mesh()
 
 
-def beard(skin, mask, count, seed=3, long=(.40, .80), brow=False):
+def beard(skin, mask, count, seed=3, long=(.24, .46), brow=False):
     """Short hair on the skin itself. It keeps the bones and the shapes of the face at its root."""
     r = np.random.default_rng(seed); T = skin.T; c0 = skin.V[T].mean(1); k = mask[T].mean(1); area = np.linalg.norm(np.cross(skin.V[T[:, 1]] - skin.V[T[:, 0]], skin.V[T[:, 2]] - skin.V[T[:, 0]]), axis=1); p = area * smooth(.25, .75, k); f = r.choice(len(T), count, p=p / p.sum()); w = r.dirichlet((1, 1, 1), count); o = np.einsum('ic,icd->id', w, skin.V[T[f]]); n = unit(np.einsum('ic,icd->id', w, skin.N[T[f]])); c = Cards(); own = []
     for i in range(count):
         x, y, z = o[i] - E
         if brow: d = np.array([np.sign(x) * 1., .55 * smooth(3.4, 1.4, abs(x)) - .10, -.35 * smooth(2.5, 5, abs(x))])
         else: d = np.array([.10 * np.sign(x), -1., .32 * smooth(-9.0, -11., y) - .10]) if y > -5.4 or abs(x) > 2.6 else np.array([.55 * np.sign(x) * smooth(.1, 1.2, abs(x)), -1., .05])
-        d = d + r.normal(0, .13, 3); d = unit(d - n[i] * (d @ n[i])); l = r.uniform(*long) * (.75 + .55 * smooth(-8, -10.5, y) * (not brow)); t = np.linspace(0, 1, 3)[:, None]; L = o[i] - n[i] * .04 + d * l * t + n[i] * ((.30 if not brow else .10) * t - .20 * t * t * (not brow)); side = unit(np.cross(d, n[i])); c.add(L, np.tile(side, (3, 1)), np.tile(n[i], (3, 1)), r.uniform(.45, .8) * (1 if count > 500 else 1.5) if not brow else r.uniform(.22, .36), SHORT_[r.integers(4)], .02, .48, .62, 1., .3); own += [f[i]] * 9
+        d = d + r.normal(0, .13, 3); d = unit(d - n[i] * (d @ n[i])); l = r.uniform(*long) * (.75 + .55 * smooth(-8, -10.5, y) * (not brow)); t = np.linspace(0, 1, 3)[:, None]; L = o[i] - n[i] * .04 + d * l * t + n[i] * ((.17 if not brow else .10) * t - .12 * t * t * (not brow)); side = unit(np.cross(d, n[i])); c.add(L, np.tile(side, (3, 1)), np.tile(n[i], (3, 1)), r.uniform(.40, .72) * (1 if count > 500 else 1.6) if not brow else r.uniform(.22, .36), SHORT_[r.integers(4)], .02, .48, .62, 1., .3); own += [f[i]] * 9
     m = c.mesh(); own = np.array(own); q = T[own, np.argmin(np.linalg.norm(skin.V[T[own]] - m.V[:, None], axis=2), axis=1)]; m.W = skin.W[q]; m.D = {s: d[q] for s, d in skin.D.items()}; return m
 
 
 def grows(P):
     """Where the beard grows, 0..1, by the place on the face (cm from the middle between the eyes): full on chin and jaw, a clean line over the cheek, joined to the moustache, free lips and throat."""
-    x, y, z = np.abs(P[..., 0]), P[..., 1], P[..., 2]; line = np.interp(x, [0, 1.2, 2.6, 3.4, 4.6, 5.6, 6.3, 7.5], [-4.35, -4.45, -5.0, -5.7, -6.2, -6.2, -6.2, -6.2]); edge = np.interp(z, [-5.6, -4.6, -3.6, -2.4, -.8, 1.2, 3.5], [1.5, .8, -2.6, -5.4, -6.6, -6.7, -6.0]); j = smooth(2.9, 4.2, x); line = line * (1 - j) + edge * j; k = smooth(.18, -.30, y - line); throat = np.interp(x, [0, 3, 6, 8], [-12.4, -11.9, -9.6, -7.5]); k = k * smooth(throat - .5, throat + .7, y) * smooth(-7.6, -6.2, z)
+    x, y, z = np.abs(P[..., 0]), P[..., 1], P[..., 2]; line = np.interp(x, [0, 1.2, 2.6, 3.4, 4.6, 5.6, 6.3, 7.5], [-4.35, -4.45, -5.0, -5.7, -6.2, -6.2, -6.2, -6.2]); edge = np.interp(z, [-5.6, -4.6, -3.6, -2.4, -.8, 1.2, 3.5], [1.5, .8, -2.6, -5.4, -6.6, -6.7, -6.0]); j = smooth(2.9, 4.2, x); line = line * (1 - j) + edge * j; k = smooth(.18, -.30, y - line); throat = np.interp(x, [0, 3, 6, 8], [-11.8, -11.3, -9.2, -7.3]); k = k * smooth(throat - .5, throat + .7, y) * smooth(-6.4, -5.2, z)
     lip = np.exp(-(np.abs(x / 2.45) ** 3.2 + np.abs((y + 6.25) / .98) ** 3.2)); soul = 1 - .75 * np.exp(-(((x - 1.25) / .55) ** 2 + ((y + 7.35) / .42) ** 2)); return k * (1 - smooth(.25, .6, lip)) * soul
 def bearded(skin, dark): return grows(skin.V - E)
 
@@ -128,10 +128,10 @@ def head():
     a = Avatar(RB, FACE); m = a.split()[0]; isl = mk.by_uv(m); u = m.uv[m.T]; cap = ((u[..., 0] > .125) & (u[..., 1] < .34) & (u[..., 1] > .25)).all(1) | ((u[..., 0] > .70) & (u[..., 1] < .30)).all(1); bad = np.unique(isl[cap]); skin = m.part(~np.isin(isl, bad)); skin.V = shape_head(skin.V)
     img = pic.read(a.pic['head_color'], 2048)[..., :3]; t = mk.tone(a, skin, img); dark = smooth(.52, .26, nd.gaussian_filter(img, (2, 2, 0)) @ LUM / float(t @ LUM)); soft = nd.gaussian_filter(dark, 9); tl = lin(np.asarray(t)); tab = dict(tone=[round(float(v), 4) for v in tl], hair=.012, neck=mk.neck_of(a, skin, pic.read(a.pic['head_color'], 1024, True)[..., :3], t)); s = Scalp(skin, soft)
     solid = (skin.V, skin.T); out = {}; shapes = list(skin.D)
-    for tier, (nl, nc, nb, nw, st) in dict(high=(300, 420, 900, 0, 2), medium=(170, 200, 330, 0, 3), low=(120, 110, 170, 0, 4)).items():
+    for tier, (nl, nc, nb, nw, st) in dict(high=(205, 325, 700, 0, 2), medium=(120, 160, 270, 0, 3), low=(80, 70, 110, 0, 4)).items():
         q = skin; q = q.part(~((np.abs(q.V[q.T][..., 0]).max(1) > 7) & (q.V[q.T][..., 1].mean(1) < E[1] - 11) & mk.pale(a, q)))
-        if tier != 'low': q = q.finer(); q = q if tier == 'medium' else q.finer((q.V[q.T].mean(1)[:, 1] < E[1] - 3) & (q.V[q.T].mean(1)[:, 1] > E[1] - 13) & (q.V[q.T].mean(1)[:, 2] > -2))
-        k = bearded(q, soft); P = q.V - E; deep = .10 + .22 * smooth(-6.8, -10, P[:, 1]) + .06 * smooth(3, 6, np.abs(P[:, 0])); q.V = q.V + soft_normals(q.V, q.T, weld(q.V)) * (k * deep)[:, None]; k3 = bearded(q, soft)
+        if tier != 'low': q = q.finer() if tier == 'high' else q.finer((q.V[q.T].mean(1)[:, 1] > E[1] - 12) & (q.V[q.T].mean(1)[:, 2] > 1))
+        k = bearded(q, soft); P = q.V - E; deep = .07 + .16 * smooth(-6.8, -10, P[:, 1]); q.V = q.V + soft_normals(q.V, q.T, weld(q.V)) * (k * deep)[:, None]; k3 = bearded(q, soft)
         # brows: straight and strong
         L = nd.gaussian_filter(dark, 3); br = sample(L, q.uv) * smooth(.8, 1.5, P[:, 1]) * smooth(3.6, 2.6, P[:, 1]) * smooth(5.8, 5.0, np.abs(P[:, 0])) * smooth(-2.5, -.5, P[:, 2])
         parts = [s.shell(st), locks(s, nl, 7 if tier != 'low' else 5), crop(s, nc), beard(q, k3, nb)] + ([beard(q, br, nw, 6, (.45, .75), True)] if nw else []); [p.D.pop(b, None) for p in parts for b in ('blinkL', 'blinkR')]; hair = both(*parts); g = Glb(TMP); z = mk.head_zones(a, q); ao = sky(q.V, q.T, q.N, (np.vstack([solid[0], parts[0].V]), np.vstack([solid[1], parts[0].T + len(solid[0])])), 40 if tier == 'high' else 24)
