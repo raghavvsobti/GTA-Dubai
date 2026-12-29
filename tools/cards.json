@@ -1,5 +1,5 @@
 [
-  { "name": "story", "size": [1280, 440], "near": "-4876,-4177", "aim": [-2604.7, -5294], "turn": 0, "side": 0, "off": 6, "face": 160, "dist": 6, "up": 1.3, "look": 0.95, "fov": 28, "x": 0.7, "y": 0.52, "hour": 18.0, "pose": "luggage", "alone": true },
-  { "name": "gang", "size": [1280, 960], "near": "-2631,-3916", "aim": [-2604.7, -5294], "side": 0, "off": -10, "face": 80, "dist": 5.2, "up": 1.0, "look": 1.25, "fov": 40, "x": 0.4, "y": 0.45, "hour": 18.5, "wet": 0.5, "alone": true, "police": [[42, 3], [50, -4], [70, 1]] },
-  { "name": "race", "size": [1280, 440], "near": "-2631,-3916", "aim": [-2604.7, -5294], "turn": 3.1, "car": "p911", "colour": "#e8a317", "off": 24, "face": 150, "dist": 6.6, "up": 0.7, "look": 0.75, "fov": 24, "x": 0.7, "y": 0.6, "hour": 17.9, "wet": 0.2, "steer": 0.1 }
+  { "name": "story", "size": [1280, 440], "near": "-4876,-4177", "aim": [-2604.7, -5294], "turn": 0, "side": 0, "off": -7, "face": 160, "dist": 6, "up": 1.3, "look": 0.95, "fov": 28, "x": 0.7, "y": 0.6, "hour": 18.15, "pose": "luggage", "alone": true },
+  { "name": "gang", "size": [1280, 960], "near": "-4876,-4177", "aim": [-2604.7, -5294], "turn": 0, "side": 0, "off": -9, "face": 105, "dist": 5.2, "up": 1.0, "look": 1.25, "fov": 40, "x": 0.4, "y": 0.45, "hour": 18.6, "wet": 0.5, "alone": true, "police": [[36, 7], [48, 5.5], [30, -4]] },
+  { "name": "race", "size": [1280, 440], "near": "-4876,-4177", "aim": [-2604.7, -5294], "turn": 3.1, "car": "p911", "colour": "#e8a317", "off": 12, "face": 155, "dist": 6.6, "up": 0.7, "look": 0.75, "fov": 24, "x": 0.7, "y": 0.6, "hour": 18.1, "wet": 0.2, "steer": 0.1 }
 ]

@@ -36,7 +36,7 @@ for (const s of SHOTS) {
       window.show = () => { R.render = (o, e) => { if (e === c) set(); return window.draw.call(R, o, e); }; if (s.car) D.cam.update = set; }; window.quiet = () => { R.render = () => {}; }; return { x: best.x | 0, y: best.y | 0, cls: best.cls };
     }, s); say(JSON.stringify(at));
     let old = -1; for (let i = 0; i < 25; i++) { await p.waitForTimeout(1000); const n = await p.evaluate(() => game.debug.actors.sights.stats.loaded * 1e6 + game.debug.scene.stats.tiles); if (n === old && i > 8) break; old = n; }
-    await p.setViewportSize({ width: W, height: H }); await p.evaluate(({ hour, wet }) => { const S = game.debug.scene; window.show(); game.hour = hour; const set = S.setSky.bind(S); S.setSky = (h, n, w, f) => set(h, n, wet, f); S.setSky(hour, S.now, wet, true); }, { hour: s.hour, wet: s.wet ?? 0 });
+    await p.setViewportSize({ width: W, height: H }); await p.evaluate(({ hour, wet }) => { const S = game.debug.scene; window.show(); setInterval(() => { game.hour = hour; }, 50); game.hour = hour; const set = S.setSky.bind(S); S.setSky = (h, n, w, f) => set(hour, n, wet, f); /* a mission may keep an hour of its own */ S.setSky(hour, S.now, wet, true); }, { hour: s.hour, wet: s.wet ?? 0 });
     await p.evaluate(n => new Promise(q => { const f = () => n-- ? requestAnimationFrame(f) : q(); f(); }), 6); await p.evaluate(() => window.quiet()); const png = await p.screenshot(), file = join(OUT, s.file ?? s.name + '.webp');
     await sharp(png).modulate({ brightness: s.bright ?? 1 }).webp({ quality: 80, effort: 6 }).toFile(file); say(file);
   } catch (e) { say('FAILED', e.message.split('\n')[0]); process.exitCode = 1; } await b.close();
