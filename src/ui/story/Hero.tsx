@@ -14,7 +14,7 @@ const GROUPS: [Group, GlyphName][] = [['body', 'body'], ['hair', 'hair'], ['clot
 const any = <T,>(l: readonly T[]) => l[Math.floor(Math.random() * l.length)];
 export const mixed = (): Look => { const body = any(['a', 'b'] as const), l = body === 'a' ? SEVEN : SIX; return { body, skin: any(SIX), hair: any(l), hairColour: any([0, 1, 2, 3] as const), beard: any([0, 1, 2] as const), outfit: any(l), colour: any(SIX), glasses: Math.random() < .35 }; };
 /** What only body a has goes to the nearest of the others, and swept back hair comes with its beard. */
-export const forBody = (l: Look): Look => l.body === 'a' ? l.hair === 6 && l.beard !== 2 ? { ...l, beard: 2 } : l : { ...l, hair: l.hair === 6 ? 1 : l.hair, outfit: l.outfit === 6 ? 4 : l.outfit };
+export const forBody = (l: Look): Look => l.body === 'a' ? l.hair === 6 && l.beard !== 2 ? { ...l, beard: 2 } : l : { ...l, beard: l.hair === 6 ? 0 : l.beard, hair: l.hair === 6 ? 1 : l.hair, outfit: l.outfit === 6 ? 4 : l.outfit };
 
 /** Builds the player's figure. The controls hold one side (the lower half on a tall screen), the figure stands on the other. */
 export function CreateHero({ look, name, onChange, onDone, onFree }: CreateHeroProps) {

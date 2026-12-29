@@ -4,6 +4,7 @@ import type { Weave } from './castMaterials';
 
 export type Body = 'a' | 'b';
 /** Colours behind the numbers of a Look, the same as in src/ui/story/Face.tsx. */
+/** black with brown in it: the forms of the hero's hair stay readable in the shade */ const SOFT_BLACK = 0x271d18;
 export const SKIN = [0xf0c9a4, 0xdfae82, 0xc98f62, 0xad7348, 0x8a5634, 0x653c26], HAIR = [0x17181b, 0x3a2619, 0x6e3a22, 0x8d8f90], CLOTH = [0xeef0ea, 0x147078, 0x24406e, 0xa8452f, 0xd39a2d, 0x5d6b3c];
 /** Colours of parts of the clothes. A part that is missing keeps the colour of the picture. */
 export interface Dyes { top?: number; bottom?: number; shoes?: number; inner?: number; /** a long skirt over the shoes */ extra?: number }
@@ -21,7 +22,7 @@ export const HERO = 'hero', RISE = .046, WIDE = .013;
 /** A person from the numbers of the character screen. */
 export function fromLook(l: Look): Person {
   const c = CLOTH[l.colour] ?? CLOTH[1], wear = BODIES[l.body][l.outfit] ?? BODIES[l.body][4], wrap = l.hair === 5;
-  return P(l.body, HEADS[l.body][l.hair] ?? HEADS[l.body][1], wear, { skin: SKIN[l.skin] ?? SKIN[3], hair: wrap ? null : HAIR[l.hairColour] ?? HAIR[0], glasses: l.glasses, beard: l.body === 'a' && l.hair !== 6 /* its beard is in the model */ ? [0, .5, .95][l.beard] : 0, dye: wear === HERO ? /* navy is the blue of the jacket itself */ l.colour === 2 ? {} : { top: c } : { top: c, ...(l.outfit === 0 && l.body === 'a' ? { bottom: l.colour === 2 ? 0x8d8577 : 0x2b3140 } : {}) } });
+  return P(l.body, HEADS[l.body][l.hair] ?? HEADS[l.body][1], wear, { skin: SKIN[l.skin] ?? SKIN[3], hair: wrap ? null : l.body === 'a' && l.hair === 6 && !l.hairColour ? SOFT_BLACK : HAIR[l.hairColour] ?? HAIR[0], glasses: l.glasses, beard: l.body === 'a' && l.hair !== 6 /* its beard is in the model */ ? [0, .5, .95][l.beard] : 0, dye: wear === HERO ? /* navy is the blue of the jacket itself */ l.colour === 2 ? {} : { top: c } : { top: c, ...(l.outfit === 0 && l.body === 'a' ? { bottom: l.colour === 2 ? 0x8d8577 : 0x2b3140 } : {}) } });
 }
 /** Millimetres that glasses move forward on a face, so that the rims stand clear of cheeks and brows. */
 export const SPECS: Record<string, number> = { business_f01: 12, business_f04: 8, business_m05: 12, business_m06: 16, construction_m03: 10, construction_m08: 12, f_a03: 7, f_a05: 8, f_a06: 11, f_a07: 9, f_a08: 9, f_a10: 10, f_a15: 12, f_party_02: 8, guest_msheikh: 22, m_a02: 12, m_a03: 14, m_a04: 15, m_a06: 9, m_a07: 13, m_a08: 20, m_a09: 6, m_a10: 8, m_a12: 10, m_a15: 16, m_a17: 11, m_a19: 22, m_a21: 13, hero: 16, medical_f01: 4, medical_f02: 8, medical_m01: 11, wood_m01: 11 };
