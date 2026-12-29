@@ -164,11 +164,11 @@ export class Vehicle {
   /** P holds the wheels, whatever the pedals do. */
   held(c: Controls): Controls { return this.park && !this.manual ? { ...c, handbrake: true } : c; }
   shift(d: 1 | -1) { const g = this.gear + d; if (g < -1 || g > this.spec.gears.length || (g < 0 && this.vx > 1.6) || (g > 0 && this.vx < -1.6)) return; this.gear = g; this.byLever = this.park = false; this.shiftT = .1; }
-  /** Pedal logic for one-axis input: brake held at rest engages reverse. */
+  /** Pedal logic for one-axis input: a new press on the brake at rest selects R at once. */
   autoReverse(c: Controls, dt: number): Controls {
     if (this.manual) return c; if (this.want) { if ((this.wantT -= dt) <= 0) this.want = 0; else { const t = this.wantT; this.lever(this.want); this.wantT = t; } } if (this.gear === 0) { this.hold = 0; return this.held(c); } if (this.byLever && this.gear < 0) return c;
     if (this.speed > .5) this.fresh = false; else if (c.brake < .1 && this.speed < .3) this.fresh = true; // a press that stopped the car does not count
-    if (this.gear >= 0) { this.hold = this.holdReverse && this.fresh && c.brake > .3 && this.speed < .3 && c.throttle < .1 ? this.hold + dt : 0; if (this.hold > .55) { this.select(-1); this.hold = 0; } return c; }
+    if (this.gear >= 0) { this.hold = this.holdReverse && this.fresh && c.brake > .3 && this.speed < .3 && c.throttle < .1 ? this.hold + dt : 0; if (this.hold > 0) { this.select(-1); this.hold = 0; return { ...c, throttle: c.brake, brake: 0 }; } return c; }
     if (c.throttle > .2 && this.vx > -.4) { this.select(1); return c; }
     return { ...c, throttle: c.brake, brake: c.throttle };
   }

@@ -17,6 +17,7 @@ Details: [STORY.md](STORY.md), [LICENCE_JOURNEY.md](LICENCE_JOURNEY.md), [THEORY
 | Mode | What you do |
 |---|---|
 | Explore Dubai | No score, no rewards. The police chase you for what a patrol car sees, and a fine follows only when they catch you. Setting "Police": on, calm or off. Open from the first start, without a licence. See below |
+| Race | 28 closed courses on roads, in the city, on a track and in the desert. See below |
 | Free roam | Drive where you like. The game notes new districts and landmarks |
 | Navigation | Pick any place in Dubai and follow lane guidance |
 | Learn my commute | Repeat your own route. Guidance fades as you learn it |
@@ -41,6 +42,16 @@ Exploring Dubai is the heart of the game. Nobody teaches or warns here: lessons 
 - The mode "Free roam" with rules and score stays for players with a licence.
 - The desert: the chip "Lahbab desert" starts on the sand beside the road along the south side of the field. The car looks north west, against the wind and beside the setting sun, at the steep side of a high dune in shade, a little over 200 m away. The chip sets the Patrol. The sheet says "Dune shapes are estimated." The dunes are a field of 2 by 2 km: long winding crests, most of them 15 to 24 m high, a soft side of 9 degrees to the wind, a steep side of 24 degrees behind. Nothing is won there, not for speed and not for a jump. Every car may drive on the sand and climbs the soft side of the highest dune. The steep side needs four driven wheels. Sand has its own table (`SAND` in `src/core/ground.ts`, estimated values): four driven wheels have grip 0.62 and drag 0.07, two have grip 0.50 and drag 0.11, and 0.04 more at a standstill that is gone at 15 km/h. The sand never takes more than 70 % of what the driven wheels can push, so no car gets stuck for good. Land without a shape in the map counts as sand, in the town too.
 - The map ends 7 km east of that start. The car is turned back 150 m before the last piece of the map, with a note.
+
+### Race
+
+Race opens from the home screen, without a licence. The road is closed for it: no traffic, no speed limit, no toll and no advice. On open roads nothing changes, and speed brings no reward there.
+
+- 28 courses in four groups: roads, laps in the city, track and desert. The desert courses need a car that suits sand, with road tyres or soft tyres.
+- You choose the length, the car, clear sky, clouds, rain, fog, storm or sandstorm, the time from dawn to night, 1 to 7 rivals and one of four levels.
+- Places 1 to 3 bring gold, silver or bronze and a small sum. A course that already gave this medal pays a quarter. The race of the day pays AED 200 more for a podium, once a day.
+- The game keeps your best time for each course, length and weather, and shows that drive as a ghost. "Watch it" shows the race again.
+- Courses, teams and barriers are our own design and no real events.
 
 ### Parcel shift
 
