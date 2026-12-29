@@ -30,7 +30,7 @@ const isText = (e: Element | null) => e instanceof HTMLTextAreaElement || (e ins
 
 /** While driving the game owns the keys. */
 export function focusNavigation(root: HTMLElement, screen: Store<Screen>) {
-  let before = screen.value; const active = () => before !== 'driving' && screen.value !== 'driving' || !!root.querySelector('.first'); // the cards before the first drive
+  let before = screen.value; const active = () => before !== 'driving' && screen.value !== 'driving' || !!root.querySelector('.first, .race-end'); // the cards before the first drive, the list after a race
   window.addEventListener('keydown', () => { before = screen.value; root.dataset.keys = ''; }, true); window.addEventListener('pointerdown', () => { delete root.dataset.keys; }, true);
   window.addEventListener('keydown', e => {
     if (!active() || e.defaultPrevented) return;

@@ -55,7 +55,7 @@ export function Replay() {
         <div class="rp-move" dir="ltr"><button class="tool" aria-label={tr('rp_prev')} title={tr('rp_prev')} disabled={!order.length} onClick={() => step(-1)}><Icon n="prev" /></button><button class="tool rp-play" aria-label={tr(now.playing ? 'rp_pause' : 'rp_play')} title={tr(now.playing ? 'rp_pause' : 'rp_play')} onClick={toggle}><Icon n={now.playing ? 'pause' : 'play'} /></button><button class="tool" aria-label={tr('rp_next')} title={tr('rp_next')} disabled={!order.length} onClick={() => step(1)}><Icon n="next" /></button><span class="rp-time">{at} / {len}</span></div>
         <Seg label={tr('rp_speed')} value={now.speed} onPick={speed => api.replayTo({ speed })} items={SPEEDS.map(id => ({ id, label: `\u200e${id}×\u200e` }))} />
         <button class="tool" aria-label={tr('rp_view')} title={tr('rp_view')} onClick={() => api.replayView()}><Icon n="camera" /></button>
-        <Btn look="go" data-back onClick={() => api.go('results')}>{tr('r_exit')}</Btn>
+        <Btn look="go" data-back onClick={() => api.go(api.race.state.value.on ? 'driving' : 'results')}>{tr('r_exit')}</Btn>
       </div>
     </footer>
   </main>;

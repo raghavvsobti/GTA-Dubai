@@ -13,7 +13,7 @@ import type { Scene3 } from './scene';
 const M = new THREE.Matrix4(), N = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YZX'), V = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color(), WHITE = new THREE.Color(1, 1, 1);
 const at = (x: number, y: number, z: number, h = 0, pitch = 0, roll = 0, s = 1) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(roll, h, pitch, 'YZX')), new THREE.Vector3(s, s, s));
 /** Things that shine by themselves. */
-const GLOW = new Set(['flame', 'beam', 'bulb', 'tracker']);
+export const GLOW = new Set(['flame', 'beam', 'bulb', 'tracker']);
 const CAP = 96, NIL = new THREE.Matrix4().makeScale(0, 0, 0);
 /** Cars and people of a caper as the city draws them. */
 export interface Extra { cars: Mover[]; folk: Walker[] }
