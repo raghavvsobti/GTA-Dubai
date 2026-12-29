@@ -63,7 +63,15 @@ export function hiddenSign(p: AdPlace, s: Seen, way: readonly Way[]): boolean { 
 /** The tower that every driver looks for: x, y and heights of points on it. */
 export const TOWER = { x: -2605, y: -5294, up: [80, 200, 350, 500, 650, 800] };
 export function hidesTower(p: AdPlace, way: readonly Way[]): boolean { if (Math.hypot(p.x - TOWER.x, p.y - TOWER.y) > 9000) return false; for (const q of way) if (q.d >= 30 && Math.cos(Math.atan2(TOWER.y - q.y, TOWER.x - q.x) - q.h) > .5) for (const u of TOWER.up) if (hides(p, q.x, q.y, q.z + 1.2, TOWER.x, TOWER.y, u)) return true; return false; }
-/** Share of the way from 130 m to 50 m before the board on which nothing stands between the eye and the middle of the face. */
+/** Do crowns of the palms on the map cover the sight from an eye to the middle or either side of the board? */
+export function crowned(w: World, p: AdPlace, q: Way): boolean {
+  const z1 = p.u + heightOf(p) / 2, e = q.z + 1.2; let hid = 0; for (const a of [-.32, 0, .32]) {
+    const tx = p.x + Math.sin(p.h) * a * p.w, ty = p.y - Math.cos(p.h) * a * p.w, dx = tx - q.x, dy = ty - q.y, L = dx * dx + dy * dy; let on = false;
+    for (const t of w.tiles.values()) { if (on || Math.abs(t.ox + 500 - q.x) > 720 || Math.abs(t.oy + 500 - q.y) > 720) continue; for (const c of t.palms) { const x = c.x + t.ox - q.x, y = c.y + t.oy - q.y, u = (x * dx + y * dy) / L; if (u < 0 || u > 1 || Math.abs(x * dy - y * dx) > 2 * Math.sqrt(L)) continue; const z = e + (z1 - e) * u - w.terrain(c.x + t.ox, c.y + t.oy); if (z > 5 && z < 9) { on = true; break; } } }
+    if (on) hid++;
+  } return hid > 0;
+}
+/** Share of the last 130 to 50 m on which a driver sees the picture. */
 export function readable(w: World, p: AdPlace, way: readonly Way[]): number {
-  let n = 0, m = 0; const z1 = p.u + heightOf(p) / 2; for (const q of way) { if (q.d < 50 || q.d > 130) continue; m++; let ok = true; const D = Math.hypot(p.x - q.x, p.y - q.y); for (let a = 6; a < D - 3 && ok; a += 3) { const t = a / D, x = q.x + (p.x - q.x) * t, y = q.y + (p.y - q.y) * t, z = q.z + 1.2 + (z1 - q.z - 1.2) * t; if (inHouse(w, x, y, z) || w.solids.hit(x, y, z, .05)) ok = false; } if (ok) n++; } return m ? n / m : 0;
+  let n = 0, m = 0; const z1 = p.u + heightOf(p) / 2; for (const q of way) { if (q.d < 50 || q.d > 130) continue; m++; let ok = !crowned(w, p, q); const D = Math.hypot(p.x - q.x, p.y - q.y); for (let a = 6; a < D - 3 && ok; a += 3) { const t = a / D, x = q.x + (p.x - q.x) * t, y = q.y + (p.y - q.y) * t, z = q.z + 1.2 + (z1 - q.z - 1.2) * t; if (inHouse(w, x, y, z) || w.solids.hit(x, y, z, .05)) ok = false; } if (ok) n++; } return m ? n / m : 0;
 }
