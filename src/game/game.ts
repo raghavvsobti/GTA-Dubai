@@ -37,7 +37,11 @@ import { gunzip } from '../core/tile';
 import { coachText, dict, placeName, speak, tx } from '../ui/i18n';
 import { Actors } from '../render/actors';
 import { codeLibrary } from '../render/library';
-import { loadCar } from '../render/models/load';
+import { loadCar, loadModelFile } from '../render/models/load';
+import type { CarModel } from '../render/models/assemble';
+import { bikeRow } from '../core/bike';
+import { Terrace, UP } from '../render/terrace';
+import { Hall } from './hall';
 import { addSatellite } from '../render/materials';
 import { Post } from '../render/post';
 import { CardTurn } from '../render/cardTurn';
@@ -164,8 +168,10 @@ const losses = (): number[] => { try { return (JSON.parse(sessionStorage.getItem
 /** Place of the menu picture: the street to look for, and the camera there. off = angle beside the line to the Burj Khalifa. */
 /** Id of the rule about a crash. */
 const HIT = RULES.find(r => r.detector === 'collision')?.id;
-const STAGE = { x: -4876, y: -4177, side: .5, yaw: -.78, off: -.22, el: .05, dist: 6.2, hour: 17.8, wet: .35 };
+const STAGE = { x: -4876, y: -4177, side: .5, yaw: -.78, off: -.22, el: .05, dist: 6.2, hour: 17.75, wet: 0 };
 /** Lamps of a parked car after dark. */
+/** A car that is ready for the terrace. */
+type Shown = { m: CarModel; id: string; colour: string };
 const PARKED = { lights: 'low', ind: 'off', wipers: false, last: { brake: 0 }, car: { gear: 0, park: true, kmh: 0, rpm: 0, manual: false, spec: { redline: 1 } } } as unknown as Drive;
 /** The same hours as in src/render/rooms.ts, which loads only with the first room. */
 const isNight = (h: number) => h > 18.3 || h < 6.1;
@@ -308,9 +314,21 @@ export class Game implements GameApi {
 
   // Car and stage --------------------------------------------------------------------------------------------------
   private car() { const p = this.profile.value; return p.cars[p.activeCar] ?? p.cars[0] ?? FRIEND_CAR; }
-  private putCar(id: string, colour: string): Promise<void> { const plate = id === TAXI.spec ? undefined : this.profile.value.plate, k = id + colour + (plate ?? ''); if (this.carWant === k && this.carLoad) return this.carLoad; this.carWant = k; this.carLoad = loadCar(id, colour).then(m => { if (this.carWant === k) { dressPlate(m, plate); this.rig.set(m, id, colour); } }); return this.carLoad; }
-  stage(spec: string | null, colour = '#d9dadb', cx = .5, cy = .5, w?: number, h?: number) { if (!spec) { this.stg = null; const c = this.car(); if (this.s3) void this.putCar(c.spec, c.colour); return; } if (!this.stg && this.screen.value !== 'menu') this.cam?.arc(this.stagePose ? this.toBurj + STAGE.off : -.75, .12, 7.4); this.stg = { spec, colour, cx, cy, w, h }; if (this.s3) void this.putCar(spec, colour); }
-  orbit(dx: number, dy: number, zoom = 0) { const s = this.scene as Partial<LiveStage> | null; if (s?.orbit) s.orbit(dx, dy, zoom); else if (this.sights.view.value) this.sights.orbit(dx, dy, zoom); else if (this.foot.on) this.foot.orbit(dx, dy, zoom); else this.cam?.orbit(dx, dy, zoom); }
+  private putCar(id: string, colour: string): Promise<void> { this.hall.flush(this.stand); const plate = id === TAXI.spec ? undefined : this.profile.value.plate, k = id + colour + (plate ?? ''); if (this.carWant === k && this.carLoad) return this.carLoad; this.carWant = k; this.carLoad = loadCar(id, colour).then(m => { if (this.carWant === k) { dressPlate(m, plate); this.rig.set(m, id, colour); } }); return this.carLoad; }
+  /** The terrace where cars are shown, and how one leaves it and another one comes. */
+  private terrace: Terrace | null = null; private readonly hall = new Hall<Shown>(); private greetT = 9; private wings = new THREE.Group(); private stand = (n: Shown) => { this.wings.clear(); this.probe?.release(); this.rig.set(n.m, n.id, n.colour); };
+  stage(spec: string | null, colour = '#d9dadb', cx = .5, cy = .5, w?: number, h?: number) {
+    if (!spec) { this.stg = null; const c = this.car(); this.hall.home(); if (this.s3) void this.putCar(c.spec, c.colour); return; }
+    if (!this.stg) { this.hall.home(); if (this.s3 && this.stagePose) this.stageView(); } this.stg = { spec, colour, cx, cy, w, h }; if (this.s3) this.showCar(spec, colour);
+  }
+  /** Another car for the terrace. All of it is loaded and its shaders are linked before it is seen, the old one makes room meanwhile. */
+  private showCar(id: string, colour: string) {
+    if (!this.rig.model || this.drive || !this.stagePose) { void this.putCar(id, colour); return; } const plate = this.profile.value.plate, k = id + colour + (plate ?? ''); if (this.carWant === k) return; this.carWant = k; if (this.rig.id !== id) this.hall.leave();
+    this.carLoad = loadCar(id, colour).then(async m => { if (this.carWant !== k) return; dressPlate(m, plate); this.wings.visible = false; this.wings.clear(); this.wings.add(m.root); this.s3.scene.add(this.wings); await this.shaders?.done(1500); if (this.carWant !== k || this.rig.model === m) return; const n = { m, id, colour }; if (!this.stg || this.drive || this.rig.id === id && this.hall.seen) this.stand(n); else this.hall.bring(n); });
+  }
+  /** The next cars of the line, so a choice does not wait for the network. */ ahead(ids: string[]) { for (const id of ids) if (!bikeRow(id)) void loadModelFile(id).catch(() => {}); }
+  /** The sound of the car that was taken. */ ignite(spec: string) { this.audio.ignite(!!SPECS[spec]?.ev, SPECS[spec]?.redline ?? 6000); this.greetT = 0; }
+  orbit(dx: number, dy: number, zoom = 0) { const s = this.scene as Partial<LiveStage> | null; if (s?.orbit) s.orbit(dx, dy, zoom); else if (this.sights.view.value) this.sights.orbit(dx, dy, zoom); else if (this.foot.on) this.foot.orbit(dx, dy, zoom); else if (this.stg && !this.drive) { this.hall.drag(dx); this.cam?.orbit(0, dy, zoom); this.cam?.keep(.4, 13); } else this.cam?.orbit(dx, dy, zoom); }
   setCamera(c: Settings['camera']) { this.settings.patch({ camera: c }); if (c === 'free') this.cam.arc(this.drive ? this.drive.car.heading : 0, .25, 9); this.cam.reset(); }
 
   // Story -----------------------------------------------------------------------------------------------------------
@@ -327,7 +345,7 @@ export class Game implements GameApi {
   private stageRun = 0;
   private closeStage() { if (this.backdrop.value !== null) this.backdrop.set(null); this.portrait(false); this.audio.stage(null); this.stageRun++; this.roomRun++; this.scene?.close(); this.scene = null; if (this.post) { this.post.scene = this.s3.scene; this.post.back = null; this.post.mood = null; } }
   /** The player stands beside the car on the menu, src/game/menuPerson.ts. */
-  private beside = new MenuPerson({ people: async () => { const c = await this.people(); if (this.folk.parent !== this.s3.scene) this.s3.scene.add(this.folk); return c; }, ground: (x, y, z) => this.s3.world.surface(x, y, z).z, look: () => this.story.state?.look ?? LOOK, night: () => Math.max(.7, this.nightLevel()), toEye: (x, y, z) => { const o = this.s3.p(x, y, z, new THREE.Vector3()), e = this.s3.camera.position; return [e.x - o.x, o.z - e.z, z + e.y - o.y]; } });
+  private beside = new MenuPerson({ people: async () => { const c = await this.people(); if (this.folk.parent !== this.s3.scene) this.s3.scene.add(this.folk); return c; }, ground: (_x, _y, z) => z, look: () => this.story.state?.look ?? LOOK, night: () => Math.max(.7, this.nightLevel()), toEye: (x, y, z) => { const o = this.s3.p(x, y, z, new THREE.Vector3()), e = this.s3.camera.position; return [e.x - o.x, o.z - e.z, z + e.y - o.y]; } });
   private people() { return this.cast ??= import('../render/cast').then(async m => { const c: CastLike = new m.Cast(this.folk, (x, y, z, o) => { if (this.scene?.room || this.folk.parent !== this.s3.scene) o.set(x, z, -y); else this.s3.p(x, y, z, o); }); await c.load(); return c; }).catch(e => { this.cast = null; throw e; }); }
   /** Opens the screen for a part of the story. Scenes load their street first. When the 3D people do not load, the words still show. */
   private roomRun = 0;
@@ -818,7 +836,7 @@ capers.end(); this.cheats.end(); this.khalas.drop(); this.shot.end(); this.vital
     this.roadside?.step(); if (this.karak && this.drive && !this.rp) this.karak.step(dt, this.drive.car);
     stops.part('driving and traffic'); if (this.drive && !this.rp) { const c = this.drive.car; this.rig.pose({ x: c.x, y: c.y, z: c.z, h: c.heading, pitch: 0, roll: 0, steer: c.steer }, scr === 'driving' ? c.vx : 0, dt); this.rig.ground(c); this.ride.show(dt, scr === 'driving'); this.feel.body(dt); this.rig.seat = this.cam.mode === 'cockpit' || this.cam.mode === 'free' || scr !== 'driving' /* a photo, or the camera goes round the car */; this.rig.lamps(this.drive, blink, dt); if (this.sand) this.sand.car.pose(this.sand.run.pose, scr === 'driving' ? this.sand.run.v : 0, dt, this.drive.lights !== 'off'); this.focus = { x: c.x, y: c.y }; const h = c.heading, v = c.vx * 7; if (scr === 'paused' || scr === 'results') { const t = this.rig.holder.position.clone(); t.y += .9; this.cam.auto = .05; this.cam.arcRotate(t, h, dt, 0, 0, c.z); } else if (this.capers.look(dt) || this.law.look(dt) || !this.foot.on && scr === 'driving' && this.cheatShow.look(dt, { x: c.x, y: c.y, z: c.z, h, v: c.vx })) this.rig.model!.interior.visible = true; else if (this.sand?.stop && c.speed < 2) this.sandView(this.sand.run, c, dt); else { this.cam.auto = 0; this.cam.blocks = this.vehicles(this.drive, dt); { const H = this.input.held, k = this.input.look, z = (H.has('zoomIn') ? 1 : 0) - (H.has('zoomOut') ? 1 : 0), x = Math.abs(k.x) > .15 ? k.x : 0, y = Math.abs(k.y) > .15 ? k.y : 0; if (x || y || z) this.cam.orbit(x * dt * 420, y * dt * 320, z * dt * 9); /* on a controller the look to the side is the look into the mirror */ if (Math.abs(x) > .6) { this.stickMirror = true; this.drive.mirror = x < 0 ? -1 : 1; } else if (this.stickMirror) { this.stickMirror = false; this.drive.mirror = 0; } } this.cam.update(this.rig, Math.abs(c.vx), dt); this.feel.eye(); } if (this.foot.show(dt, scr === 'driving' && !this.khalas.on)) { const p = this.foot.person; if (p && scr === 'driving') this.cheatShow.look(dt, { x: p.x, y: p.y, z: p.z, h: p.h, v: p.v }); } else S.update(c.x, c.y, Math.cos(h) * v, Math.sin(h) * v, dt); this.lastLook(dt, scr); this.yardView?.update(dt); }
     this.beside.frame(dt, !this.rp && !this.drive && !this.scene && !this.sights.view.value && this.screen.value === 'menu' && this.rig.model && this.tierName !== 'low' ? this.stagePose : null, this.settings.value.reduceMotion);
-    this.foot.check(); if (this.rp) this.play(dt); else if (!this.drive) { if (this.scene) this.showScene(dt); else if (!this.sights.frame(dt, this.settings.value.reduceMotion)) this.showStage(dt); }
+    this.foot.check(); if (this.drive || this.rp || this.scene || this.sights.view.value) { this.terrace?.hide(); this.hall.flush(this.stand); } if (this.rp) this.play(dt); else if (!this.drive) { if (this.scene) this.showScene(dt); else if (!this.sights.frame(dt, this.settings.value.reduceMotion)) this.showStage(dt); }
     this.feel.frame(this.rp ? null : this.drive, dt, scr === 'driving'); const f = this.focus; stops.part('camera and city'); this.capers.frame(dt, scr === 'driving'); this.law.frame(dt, scr === 'driving'); this.gang.frame(dt, scr === 'driving' && !this.khalas.still); this.cheats.frame(scr === 'driving' ? dt : 0); this.cheatShow.frame(scr === 'driving' ? dt : 0); this.toy.update(this.rig, this.drive && this.loose && !this.gang.on && !this.inStory && !this.capers.busy ? this.profile.value.roof : undefined); this.actors.update(this.rp ? null : this.drive?.traffic ?? this.scene?.traffic ?? null, f.x, f.y, dt); stops.part('cars, people, street'); this.showWay(dt, scr); this.falling(dt, scr === 'driving'); for (const n of this.nights) n.value = this.nightLevel(); if (this.drive && scr === 'driving' && !this.foot.on) { this.reversing(this.drive, dt, true); this.showBest(this.drive, dt); this.radio(this.drive, dt); this.audio.update(this.drive, this.cam.mode === 'cockpit', this.horn, blink, this.sky.now); this.fillHud(this.drive, blink, dt); }
     if (COVERED.has(scr) && !this.turn?.free()) return;
     stops.part('map, sound, dials'); this.shaders?.step(scr === 'driving'); /* shaders, a few a picture */ stops.part('shaders'); if (held || this.turning /* a step in this very picture */) return;
@@ -868,11 +886,17 @@ capers.end(); this.cheats.end(); this.khalas.drop(); this.shot.end(); this.vital
   private showStage(dt: number) {
     const S = this.s3; if (this.screen.value !== 'loading' && !this.stagePose) {
       this.focus = { ...STAGE }; if (S.ready(STAGE.x, STAGE.y, 40)) { let b: { x: number; y: number; z: number; h: number } | null = null, bd = 1e9; for (const e of S.world.edges.values()) { if (e.cls < 3 || e.cls > 7 || e.len < 40 || e.o.some(v => Math.abs(v) > .2)) continue; for (const dir of e.lb ? [1, -1] as const : [1] as const) { const p = S.world.at(e, dir, e.len / 2, e.hw * .45 - STAGE.side), t = Math.atan2(P.burj.y - p.y, P.burj.x - p.x) - p.h, q = Math.hypot(p.x - STAGE.x, p.y - STAGE.y) + 120 * Math.abs(Math.abs(Math.atan2(Math.sin(t), Math.cos(t))) - 3.1); if (q < bd) { bd = q; b = p; } } }
-        if (b) { this.stagePose = { x: b.x, y: b.y, z: S.world.surface(b.x, b.y, b.z).z, h: b.h + STAGE.yaw, pitch: 0, roll: 0, steer: .18 }; this.focus = { x: b.x, y: b.y }; this.toBurj = Math.atan2(P.burj.y - b.y, P.burj.x - b.x) - this.stagePose.h; this.stageView(); } }
+        if (b) { this.stagePose = { x: b.x, y: b.y, z: S.world.surface(b.x, b.y, b.z).z + UP, h: b.h + STAGE.yaw, pitch: 0, roll: 0, steer: .18 }; this.focus = { x: b.x, y: b.y }; this.toBurj = Math.atan2(P.burj.y - b.y, P.burj.x - b.x) - this.stagePose.h; this.stageView(); } }
     }
-    S.update(this.focus.x, this.focus.y, 0, 0, dt); const p = this.stagePose; /* a picture behind a cover shows the car already: its head lamp is a light, and every shader is built for the number of lights */ this.rig.holder.visible = !!p || COVERED.has(this.screen.value) && !!this.rig.model; if (!p) { S.camera.position.set(0, 60, 0); return; } this.rig.pose(p, 0, dt); this.rig.lamps(this.nightLevel() > .3 ? PARKED : null, false, dt, .3); S.world.parked.keepClear(p.x, p.y, 14); const t = this.rig.holder.position.clone(), menu = this.screen.value === 'menu', g = this.stg, calm = this.settings.value.reduceMotion; t.y += .7; if (this.shown !== menu) { this.shown = menu; if (menu) this.stageView(); }
-    this.stageT += dt; this.cam.auto = calm ? 0 : g && !menu ? .12 : .012 * Math.cos(this.stageT * .12); this.cam.arcRotate(t, p.h, dt, g ? g.cx - .5 : 0, g ? g.cy - .5 : 0, p.z, this.s3.camera.aspect < .8 ? 56 : 44, g?.w && g.h && this.rig.model ? { car: { len: this.rig.model.dims.length, wid: this.rig.model.dims.width, h: this.rig.model.dims.height }, free: { w: g.w, h: g.h } } : undefined);
+    S.indoors = .35; S.update(this.focus.x, this.focus.y, 0, 0, dt); const p = this.stagePose, H = this.hall, calm = this.settings.value.reduceMotion, menu = this.screen.value === 'menu', g = this.stg;
+    /* a picture behind a cover shows the car already: its head lamp is a light, and every shader is built for the number of lights */ this.rig.holder.visible = !!p || COVERED.has(this.screen.value) && !!this.rig.model; if (!p) { S.camera.position.set(0, 60, 0); return; }
+    H.step(dt, { calm, idle: !!g && !menu }, this.stand); if (H.arrived) this.greetT = 0; this.greetT += dt; const h = p.h + H.turn, on = calm ? this.greetT < .9 : this.greetT < .16 || this.greetT > .3 && this.greetT < .9;
+    this.rig.pose({ ...p, h, x: p.x + Math.cos(h) * H.shift, y: p.y + Math.sin(h) * H.shift }, H.speed, dt); this.rig.holder.visible = H.seen; this.rig.lamps(on || this.nightLevel() > .3 ? PARKED : null, false, dt, .3);
+    (this.terrace ??= new Terrace(S)).place(p.x, p.y, p.z, p.h + this.toBurj); const high = this.tierName === 'high' || this.tierName === 'ultra'; this.terrace.show(this.rig.model?.root ?? null, this.rig.holder, high);
+    if (this.shown !== menu) { this.shown = menu; this.stageView(); H.home(); } S.p(p.x, p.y, p.z + .7, this.eyeAt); this.cam.auto = 0; const m = this.rig.model;
+    this.cam.arcRotate(this.eyeAt, h, dt, g ? g.cx - .5 : 0, g ? g.cy - .5 : 0, p.z, this.s3.camera.aspect < .8 ? 56 : 44, g?.w && g.h && m ? { car: { len: m.dims.length, wid: m.dims.width, h: m.dims.height }, free: { w: g.w, h: g.h } } : undefined, -H.turn);
   }
+  private eyeAt = new THREE.Vector3();
   /** An upright screen sees a narrow part of the street: a wider angle and more distance keep the whole car and the tower in it. */
   private stageView() { const a = this.s3.camera.aspect, tall = a < .8; this.cam.arc(this.toBurj + (tall ? .16 : STAGE.off), STAGE.el, tall ? Math.min(14, Math.max(7, 4.5 / a)) : STAGE.dist); }
   private play(dt: number) {

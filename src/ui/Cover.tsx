@@ -1,7 +1,8 @@
 import type { ComponentChildren } from 'preact';
 import data from './cover.json';
 import { useUi } from './ctx';
-import { Credit } from './parts';
+import type { Going } from './explore/plan';
+import { Credit, Pic } from './parts';
 
 type Form = 'wide' | 'tall';
 const url = (q: string) => q ? `url(${q})` : 'none';
@@ -18,10 +19,11 @@ export function Cover() {
 }
 
 /** Cover, name of the game and one panel. bar = something at the lower edge. plain = the panel has the heading of the page. */
-export function Front({ children, bar, plain, start }: { children?: ComponentChildren; bar?: ComponentChildren; plain?: boolean; /** the choices lie along the lower edge, not in a panel */ start?: boolean }) {
+export function Front({ children, bar, plain, start, to }: { /** where a drive goes: its name stands large, its picture beside the bar */ to?: Going | null; children?: ComponentChildren; bar?: ComponentChildren; plain?: boolean; /** the choices lie along the lower edge, not in a panel */ start?: boolean }) {
   const { tr } = useUi(), Name = plain ? 'p' : 'h1';
-  return <main class={`front ${start ? 'front-start' : children ? 'front-panel' : ''}`}><Cover />
-    <header class="front-name"><Name class="front-app">{tr('app')}</Name><p>{tr('tagline')}</p></header>
+  return <main class={`front ${start ? 'front-start' : to !== undefined ? 'front-wait' : children ? 'front-panel' : ''}`}>{!to && <Cover />}
+    {to ? <header class="front-name front-to">{to.art && <Pic src={to.art} eager />}<div><h1 class="front-app" dir="auto">{to.title}</h1>{to.facts && <p>{to.facts.map(f => <span key={f} dir="auto">{f}</span>)}</p>}{to.line && <p class="front-line" dir="auto">{to.line}</p>}</div></header>
+      : <header class="front-name"><Name class="front-app">{tr('app')}</Name><p>{tr('tagline')}</p></header>}
     {bar}{children}<Credit />
   </main>;
 }

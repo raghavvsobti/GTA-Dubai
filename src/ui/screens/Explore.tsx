@@ -1,8 +1,9 @@
 import '../css/explore.css';
-import { useMemo, useState } from 'preact/hooks';
+import { useMemo, useRef, useState } from 'preact/hooks';
 import type { PlacePoint, Weather } from '../../game/api';
 import { CARS } from '../../game/content';
-import { DESERT, EXPLORE } from '../../game/explore';
+import { BIKE_CARS } from '../../game/fun/bikes';
+import { DESERT } from '../../game/explore';
 import { SZR } from '../../game/fun/chips';
 import { fw } from '../../game/fun/words';
 import { CAPERS } from '../../game/capers/list';
@@ -12,49 +13,64 @@ import { photosIn } from '../../game/photos';
 import { endPoint, findSights, nameIn, type Sight } from '../../game/sights';
 import { gapOf } from '../../game/shops';
 import { useStore, useUi } from '../ctx';
-import { photoOf } from '../art';
+import { ART, photoOf, usePhotos } from '../art';
+import { begin, last, lastPlan, type Going, type Plan } from '../explore/plan';
+import { yw } from '../explore/words';
+import { Garage } from '../garage/Garage';
 import { Icon, SKY_ICON } from '../icons';
-import { Btn, Sheet, Slide, Tile } from '../parts';
-import { CarPick } from '../fun/CarPick';
-import { BIKE_CARS } from '../../game/fun/bikes';
+import { Btn, Pic, Tile } from '../parts';
+import { Status } from '../Status';
 
-const SKIES: Weather[] = ['clear', 'clouds', 'overcast', 'drizzle', 'rain', 'storm', 'haze', 'fog', 'dust', 'sandstorm'];
+const SKIES: Weather[] = ['clear', 'clouds', 'overcast', 'drizzle', 'rain', 'storm', 'haze', 'fog', 'dust', 'sandstorm'], HOURS = [['morning', 8], ['noon', 12.5], ['evening', 17.75], ['night', 21]] as const;
 /** Districts that most people look for first. Every other one is found by its name. */
 const AREAS = ['Downtown Dubai', 'Dubai Marina', 'Palm Jumeirah', 'Deira', 'Al Fahidi', 'Jumeirah', 'Business Bay', 'Al Barsha 1', 'Al Karama', 'Hatta'];
-/** The chip of a district says it the short way. */
-const SHORT: Record<string, string> = { 'Downtown Dubai': 'Downtown' };
-/** What the player chose last, for as long as the page is open. */
-const last: { at: PlacePoint | null; car: string; hour: number; weather: Weather } = { at: null, car: '', hour: EXPLORE.hour, weather: EXPLORE.weather };
+const same = (a: PlacePoint | null, b: PlacePoint) => !!a && a.x === b.x && a.y === b.y;
 
-/** What the player chose last, also for the next visit. */
-const KEEP = 'dd-explore';
-const kept = (): { car?: string; hour?: number; weather?: Weather; at?: PlacePoint | null } | null => { try { return JSON.parse(localStorage.getItem(KEEP) ?? 'null'); } catch { return null; } };
+/** The words and the picture of a plan: for its card, for the first button of the home screen and for the loading screen. */
+export function usePlan() {
+  const { api, tx, tr, fmt, lang } = useUi(), list = useStore(api.sights.list), near = usePhotos(), i = lang === 'ar' ? 1 : lang === 'hi' ? 2 : 0;
+  const name = (r: PlacePoint) => { const s = list.find(s => same(endPoint(s), r)); return s ? nameIn(s, lang) : lang === 'ar' && r.ar || lang === 'hi' && r.hi || tx(r.name); };
+  return (p: Plan): Going => {
+    const at = p.at, s = at && list.find(s => same(endPoint(s), at)), car = [...CARS, ...BIKE_CARS].find(c => c.id === p.car);
+    return { title: at ? name(at) : yw('town', lang), art: s ? photoOf(s.n) : at && at.x === DESERT.x && at.y === DESERT.y ? ART.life : near(at, ART.firstCity), line: s ? s.look[i] ?? s.look[0] : at && at.x === DESERT.x && at.y === DESERT.y ? DESERT.note[i] : undefined, facts: [car ? tx(car.name) : '', fmt.clock(p.hour * 3600), tr(`weather_${p.weather}`)].filter(Boolean) };
+  };
+}
 
-/** Explore Dubai: first the car, then where, at which hour and in which weather. Also the fast travel of a running drive. */
+/** Explore Dubai: first the car, then the place with the hour and the weather. Also the fast travel of a running drive, and another car in the middle of it. */
 export function Explore() {
-  const { api, tr, tx, fmt, lang, tab, open, area } = useUi(), list = useStore(api.sights.list), p = useStore(api.profile), own = p.cars[p.activeCar]?.spec ?? '', moving = tab === 'travel', swap = tab === 'car';
-  const before = useMemo(() => { const k = kept(); if (k && !last.car) Object.assign(last, k); return !!k; }, []), [picking, setPicking] = useState(swap || !moving);
-  const [at, setAt] = useState<PlacePoint | null>(last.at), [car, setCar] = useState(last.car || own || CARS[0].id), [hour, setHour] = useState(last.hour), [weather, setWeather] = useState<Weather>(last.weather), [q, setQ] = useState('');
+  const { api, tab, lang } = useUi(), p = useStore(api.profile), own = p.cars[p.activeCar]?.spec ?? '', moving = tab === 'travel', swap = tab === 'car', was = useMemo(lastPlan, []), [picking, setPicking] = useState(swap || !moving && tab !== 'where'), [car, setCar] = useState(was.car || own || CARS[0].id);
+  const take = (id: string) => { last.car = id; setCar(id); };
+  if (picking) return <Garage title={swap ? fw('change', lang) : yw('car', lang)} car={car} onPick={take} onBack={moving ? () => setPicking(false) : undefined} go={swap ? { text: fw('take', lang), ic: 'check', act: () => api.swapCar(car) } : { text: moving ? fw('take', lang) : fw('where', lang), ic: moving ? 'check' : 'pin', act: () => setPicking(false) }} />;
+  return <Where car={car} onCar={take} moving={moving} onBack={moving ? undefined : () => setPicking(true)} toCar={() => setPicking(true)} />;
+}
+
+/** The place, the hour and the weather. It stands on the same lines as the choice of the car: words at the side, the choice beside them, the main button in the last corner. */
+function Where({ car, onCar, moving, onBack, toCar }: { car: string; onCar(id: string): void; moving: boolean; onBack?: () => void; toCar(): void }) {
+  const { api, tr, tx, fmt, lang, open, area, back } = useUi(), list = useStore(api.sights.list), p = useStore(api.profile), near = usePhotos(), tell = usePlan();
+  const [at, setAt] = useState<PlacePoint | null>(last.at), [hour, setHour] = useState(last.hour), [weather, setWeather] = useState<Weather>(last.weather), [q, setQ] = useState(''), [tab, setTab] = useState<'places' | 'areas'>(at && !list.some(s => same(endPoint(s), at)) ? 'areas' : 'places'), [when, setWhen] = useState(false), row = useRef<HTMLDivElement>(null);
   const areas = useMemo(() => [SZR as PlacePoint, ...AREAS.map(n => { const l = api.search(n, 40); return l.find(r => r.kind === 'district' && r.name === n) ?? l.find(r => r.name === n); /* Palm Jumeirah: a place of the same name stands for the district */ }).filter((r): r is PlacePoint => !!r), DESERT as PlacePoint], []);
-  const found = useMemo(() => q.trim().length > 1 ? api.search(q, 8) : [], [q]), shown = useMemo(() => q.trim() ? findSights(list, q) : list, [list, q, lang]);
-  const name = (r: PlacePoint) => lang === 'ar' && r.ar || lang === 'hi' && r.hi || r.kind === 'district' && SHORT[r.name] || r.name, same = (r: PlacePoint) => !!at && at.x === r.x && at.y === r.y, pick = (r: PlacePoint | null) => { last.at = r; setAt(r); /* the sand asks for four driven wheels: the Patrol is set, any other car may be chosen after it */ if (r === DESERT) { last.car = DESERT.car; setCar(DESERT.car); } };
-  const go = (jump: boolean) => { Object.assign(last, { car, hour, weather, at }); try { localStorage.setItem(KEEP, JSON.stringify(last)); } catch { /* no store in this browser: asked again next time */ } void api.explore({ ...(at ? jump ? { at } : { to: at } : {}), car, hour, weather }); };
-  const place = (s: Sight) => endPoint(s), take = (id: string) => { last.car = id; setCar(id); };
-  if (picking) return <CarPick car={car} onPick={take} act={swap ? <Btn look="go" ic="check" onClick={() => { last.car = car; api.swapCar(car); }}>{fw('take', lang)}</Btn> : <>{before && <Btn look="go" ic="play" onClick={() => go(!at ? true : false)}>{fw('now', lang)}</Btn>}<Btn look={before ? undefined : 'go'} ic="pin" onClick={() => setPicking(false)}>{fw('where', lang)}</Btn>{!moving && <Btn ic="phone" onClick={() => open('explore', 'capers')}>{cw('shelf', lang)}</Btn>}</>} />;
-  return <Sheet wide title={moving ? 'x_travel' : 'x_title'} foot={at ? <><Btn ic="free" onClick={() => go(true)}>{tr('x_jump')}</Btn><Btn look="go" ic="flag" onClick={() => { if (!moving) go(false); else if (api.guideTo(at)) api.resume(); }}>{`${tr('x_way')}: ${name(at)}`}</Btn></> : <Btn look="go" ic="play" onClick={() => go(true)}>{tr('x_start')}</Btn>}>
-    <div class="x-top"><p class="x-line"><Icon n="info" size={20} /><span>{fw('explore', lang)}</span></p><Btn look="go" ic="phone" onClick={() => open('explore', 'capers')}>{cw('shelf', lang)} · {fmt.num(CAPERS.filter(d => best(p.discovered, d.id)).length)}/{fmt.num(CAPERS.length)}</Btn><Btn ic="star" onClick={() => open('explore', 'book')}>{fw('book', lang)} · {fmt.num(photosIn(p.discovered).size)}/{fmt.num(api.sights.total)}</Btn></div>
-    <div class="x">
-      <section class="x-where" aria-label={tr('x_place')}>
-        <div class="x-find"><label class="search"><Icon n="search" size={20} /><input type="search" placeholder={tr('x_find')} aria-label={tr('x_find')} value={q} onInput={e => setQ(e.currentTarget.value)} /></label><Btn ic="pin" onClick={() => api.explorePick()}>{tr('x_map')}</Btn></div>
-        <div class="toggles x-areas">{(found.length ? found : areas).map(r => <button key={`${r.name}${r.x}`} type="button" class="toggle" aria-pressed={same(r)} onClick={() => pick(same(r) ? null : r)}><Icon n={r.kind === 'district' ? 'layers' : r.kind === 'road' ? 'road' : 'pin'} size={16} /><span dir="auto">{name(r)}</span>{r.kind === 'shop' && <small>{[r.district && area(r.district), gapOf(r) !== undefined && fmt.dist(gapOf(r)!)].filter(Boolean).join(' · ')}</small>}</button>)}</div>
-        {same(DESERT as PlacePoint) && <p class="x-line"><Icon n="info" size={20} /><span dir="auto">{DESERT.note[lang === 'ar' ? 1 : lang === 'hi' ? 2 : 0]}</span></p>}
-        <div class="tiles">{shown.map(s => <Tile key={s.n} art={photoOf(s.n)} title={nameIn(s, lang)} sub={s.district} aria-pressed={same(place(s))} onClick={() => pick(same(place(s)) ? null : place(s))} />)}</div>
-      </section>
-      <div class="x-side">
-        <section class="x-set"><h2>{tr('x_car')}</h2><Btn ic="showroom" onClick={() => setPicking(true)}>{`${fw('change', lang)}: ${tx([...CARS, ...BIKE_CARS].find(c => c.id === car)?.name ?? '')}`}</Btn></section>
-        <section class="x-set"><Slide label={tr('x_time')} value={hour} min={0} max={23.75} step={.25} show={fmt.clock(hour * 3600)} onPick={setHour} />
-          <div class="sky" role="radiogroup" aria-label={tr('s_weather')}>{SKIES.map(k => <button key={k} type="button" role="radio" aria-checked={weather === k} onClick={() => setWeather(k)}><Icon n={SKY_ICON[k]} size={24} /><span>{tr(`weather_${k}`)}</span></button>)}</div></section>
-      </div>
-    </div>
-  </Sheet>;
+  const found = useMemo(() => q.trim().length > 1 ? api.search(q, 12) : [], [q]), sights = useMemo(() => q.trim() ? findSights(list, q) : list, [list, q, lang]), hits = found.filter(r => !sights.some(s => same(endPoint(s), r)));
+  const name = (r: PlacePoint) => lang === 'ar' && r.ar || lang === 'hi' && r.hi || r.name;
+  /** nothing chosen yet: the first place stands ready, so one press starts */ const to = at ?? (list[0] ? endPoint(list[0]) : null), plan = { at: to, car, hour, weather }, show = tell(plan), sky = SKIES.includes(weather) ? weather : 'clear';
+  const pick = (r: PlacePoint) => { last.at = r; setAt(r); if (same(r, DESERT as PlacePoint) && !moving) onCar(DESERT.car); /* the sand asks for four driven wheels. Any other car may be chosen after it */ };
+  const go = (jump: boolean) => begin(api, plan, jump, show), spot = (r: PlacePoint, key: string, art: string, title: string, sub?: string) => <Tile key={key} art={art} title={title} sub={sub} aria-pressed={same(to, r)} onClick={() => pick(r)} />;
+  const place = (s: Sight) => spot(endPoint(s), `s${s.n}`, photoOf(s.n), nameIn(s, lang), area(s.district));
+  const land = (r: PlacePoint) => spot(r, `${r.name}${r.x}`, same(r, DESERT as PlacePoint) ? ART.life : near(r), name(r), r.kind === 'shop' ? [r.district && area(r.district), gapOf(r) !== undefined && fmt.dist(gapOf(r)!)].filter(Boolean).join(', ') : r.kind !== 'district' && r.district ? area(r.district) : undefined);
+  const book = `${fmt.num(photosIn(p.discovered).size)}/${fmt.num(api.sights.total)}`, capers = `${fmt.num(CAPERS.filter(d => best(p.discovered, d.id)).length)}/${fmt.num(CAPERS.length)}`;
+  return <main class="hall way" data-side={when ? 'when' : undefined}>
+    <header class="hall-top"><button type="button" class="sign-back" aria-label={tr('back')} data-back onClick={onBack ?? back}><Icon n="back" flip /></button><h1>{yw('where', lang)}</h1><Status /></header>
+    <section class="hall-card way-card"><div class="way-photo"><Pic src={show.art ?? ART.firstCity} eager /></div><header><h2 dir="auto">{show.title}</h2>{show.line && <p dir="auto">{show.line}</p>}</header>
+      <div class="way-when"><div class="way-hours" role="group" aria-label={tr('x_time')}>{HOURS.map(([k, h]) => <button key={k} type="button" aria-pressed={Math.abs(hour - h) < .01} onClick={() => setHour(h)}>{yw(k, lang)}</button>)}</div>
+        <label class="way-clock"><output dir="ltr">{fmt.clock(hour * 3600)}</output><input type="range" aria-label={tr('x_time')} min={0} max={23.75} step={.25} value={hour} style={{ '--at': `${hour / 23.75 * 100}%` }} onInput={e => setHour(+e.currentTarget.value)} /></label>
+        <div class="way-sky" role="radiogroup" aria-label={tr('s_weather')}>{SKIES.map(k => <button key={k} type="button" role="radio" aria-checked={sky === k} aria-label={tr(`weather_${k}`)} title={tr(`weather_${k}`)} onClick={() => setWeather(k)}><Icon n={SKY_ICON[k]} /></button>)}<b>{tr(`weather_${sky}`)}</b></div></div>
+      <div class="hall-keys"><button type="button" class="hall-key way-key" aria-expanded={when} onClick={() => setWhen(!when)}><Icon n={when ? 'check' : SKY_ICON[sky]} size={20} />{when ? yw('done', lang) : <><span class="sr">{yw('when', lang)} </span><bdi dir="ltr">{fmt.clock(hour * 3600)}</bdi></>}</button>
+        <button type="button" class="hall-key" onClick={toCar}><Icon n="showroom" size={20} />{tx([...CARS, ...BIKE_CARS].find(c => c.id === car)?.name ?? '')}</button></div></section>
+    <section class="way-pick" aria-label={tr('x_place')}>
+      <div class="way-find"><nav class="tabs hall-tabs">{(['places', 'areas'] as const).map(k => <button key={k} type="button" aria-current={!q.trim() && tab === k ? 'true' : undefined} onClick={() => { setQ(''); setTab(k); row.current?.scrollTo?.(0, 0); }}>{yw(k, lang)}</button>)}</nav>
+        <label class="search"><Icon n="search" size={20} /><input type="search" placeholder={tr('x_find')} aria-label={tr('x_find')} value={q} onInput={e => setQ(e.currentTarget.value)} /></label><button type="button" class="hall-key" aria-label={tr('x_map')} title={tr('x_map')} onClick={() => api.explorePick()}><Icon n="pin" size={20} /><span>{tr('map')}</span></button></div>
+      <div class="way-tiles" ref={row}>{q.trim() ? <>{sights.map(place)}{hits.map(land)}{!sights.length && !hits.length && <p class="hint">{yw('none', lang)}</p>}</> : tab === 'places' ? sights.map(place) : areas.map(land)}</div>
+    </section>
+    <footer class="hall-go">{!moving && <div class="way-side"><button type="button" class="hall-key" onClick={() => open('explore', 'capers')}><Icon n="phone" size={20} />{cw('shelf', lang)} <small>{capers}</small></button><button type="button" class="hall-key" onClick={() => open('explore', 'book')}><Icon n="star" size={20} />{fw('book', lang)} <small>{book}</small></button></div>}
+      <Btn onClick={() => go(moving)}>{yw(moving ? 'jump' : 'way', lang)}</Btn><Btn look="go" ic={moving ? 'flag' : 'play'} disabled={!to} onClick={() => { if (!moving) go(true); else if (to && api.guideTo(to)) api.resume(); }}>{yw(moving ? 'show' : 'here', lang)}</Btn></footer>
+  </main>;
 }

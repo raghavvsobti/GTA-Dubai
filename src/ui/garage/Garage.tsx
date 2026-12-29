@@ -2,7 +2,7 @@
  * Choose a car. Knows nothing about what happens next: Explore Dubai, a running drive and Race use it with their own main button.
  *   <Garage title="Race" car={id} onPick={setId} go={{ text: 'Choose the road', act }} why={id => fits(id) ? null : 'Low cars get stuck in the sand.'} />
  */
-import { useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { BIKE_CARS } from '../../game/fun/bikes';
 import { useStore, useUi } from '../ctx';
@@ -22,9 +22,11 @@ export interface GarageProps {
 export function Garage({ title, car, onPick, go, cars, why, anyway, also, onBack }: GarageProps) {
   const { api, lang } = useUi(), p = useStore(api.profile), [kind, setKind] = useState<Kind>('all'), first = useRef(car);
   const all = useMemo(() => { const l = [...api.cars, ...BIKE_CARS], own = cars ? cars.map(id => l.find(c => c.id === id)).filter(c => !!c) : l; return why ? [...own.filter(c => !why(c.id)), ...own.filter(c => why(c.id))] : own; }, [api, cars?.join(), why]);
+  const shown = all.filter(c => ofKind(c, kind)), near = shown.findIndex(c => c.id === car);
+  useEffect(() => { const id = setTimeout(() => api.ahead([1, -1, 2].map(d => shown[near + d]?.id).filter(q => !!q)), 350); return () => clearTimeout(id); }, [car, kind]);
   const paint = (id: string) => p.xpaint ?? p.cars.find(o => o.spec === id)?.colour ?? ownLook(id), spec = all.find(c => c.id === car) ?? all[0]; if (!spec) return null; const no = why?.(spec.id) ?? null;
   return <Stand title={title} car={spec} colour={paint(spec.id)} had={all.find(c => c.id === first.current)} onBack={onBack} also={also}
     line={no ? <span class="hall-no"><Icon n="info" size={20} />{no}</span> : lineOf(spec, lang)} onPaint={hex => api.profile.patch({ xpaint: hex, updated: new Date().toISOString() })}
-    go={<Go text={go.text} ic={go.ic} off={!!no && !anyway} onPick={go.act} />} tabs={<Kinds cars={all} value={kind} onPick={setKind} />}
-    cars={all.filter(c => ofKind(c, kind)).map(c => <LineCar key={c.id} car={c} colour={p.cars.find(o => o.spec === c.id)?.colour} on={c.id === spec.id} off={!!why?.(c.id)} onPick={() => onPick(c.id)} />)} />;
+    go={<Go text={go.text} ic={go.ic} off={!!no && !anyway} onPick={() => { api.ignite(spec.id); go.act(); }} />} tabs={<Kinds cars={all} value={kind} onPick={setKind} />}
+    cars={shown.map(c => <LineCar key={c.id} car={c} colour={p.cars.find(o => o.spec === c.id)?.colour} on={c.id === spec.id} off={!!why?.(c.id)} onPick={() => onPick(c.id)} />)} />;
 }

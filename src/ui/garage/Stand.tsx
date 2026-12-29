@@ -35,7 +35,7 @@ export function Paints({ value, onPick }: { value: string; onPick: (hex: string)
 export function LineCar({ car, colour, on, tag, sub, off, onPick }: { car: CarSpec; colour?: string; on: boolean; tag?: ComponentChildren; sub?: string; /** does not fit */ off?: boolean; onPick: () => void }) {
   const { tx } = useUi(), box = useInRow(on), src = carSide(car.id, colour), [gone, setGone] = useState('');
   return <button ref={box} type="button" class="line-car" data-off={off ? '' : undefined} aria-pressed={on} onClick={onPick}>
-    <span class="line-pic">{car.bike ? <BikeArt id={car.id} colour={colour ?? ownLook(car.id)} /> : gone === src ? <CarArt category={car.category} colour={colour ?? ownLook(car.id)} /> : <img src={src} width={360} height={130} alt="" loading="lazy" decoding="async" onError={() => setGone(src)} />}</span>
+    <span class="line-pic">{gone === src ? car.bike ? <BikeArt id={car.id} colour={colour ?? ownLook(car.id)} /> : <CarArt category={car.category} colour={colour ?? ownLook(car.id)} /> : <img src={src} width={360} height={130} alt="" loading="lazy" decoding="async" onError={() => setGone(src)} />}</span>
     <b dir="auto">{tx(car.name)}</b>{tag ? <small class="line-tag">{tag}</small> : sub && <small>{sub}</small>}</button>;
 }
 
