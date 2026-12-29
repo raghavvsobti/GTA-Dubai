@@ -14,7 +14,7 @@ import { Account, AccountGate } from './screens/Account';
 import { hands } from '../game/device';
 import { LOOK as FIRST_LOOK } from '../game/story/types';
 import { CreateHero, LicenceMoment, Phone, StoryCard, StoryScene, TaskScene, WonStrip } from './story';
-import { Theory } from './screens/Theory';
+import { later } from './screens/Later';
 import { ErrorScreen, Loading, Onboarding } from './screens/Start';
 import { Daily } from './screens/Daily';
 import { Track } from './screens/Track';
@@ -39,6 +39,9 @@ import { Capers } from './fun/Capers';
 import { Cheats } from './cheats/Cheats';
 import { CheatLine } from './cheats/CheatLine';
 
+/** The test and its bank of questions, about 90 kB that the first choice does not need. */
+const Theory = later(() => import('./screens/Theory').then(m => m.Theory));
+
 /** Screens Back may return to. Anything else sends the player to the menu. */
 const RETURNABLE = new Set<Screen>(['menu', 'daily', 'track', 'race', 'gang', 'map', 'missions', 'school', 'places', 'garage', 'showroom', 'property', 'out', 'progress', 'settings', 'paused', 'driving']);
 
@@ -58,7 +61,7 @@ export function App({ api, root }: { api: GameApi; root: HTMLElement }) {
     h.style.setProperty('--text-scale', String(settings.textScale));
     root.dataset.contrast = String(settings.highContrast); root.dataset.shapes = String(settings.colourblind); root.dataset.still = String(settings.reduceMotion); root.dataset.screen = screen; root.dataset.touch = String(hold === 'touch'); root.dataset.device = device.finger ? 'hand' : 'desk'; root.dataset.large = String(settings.textScale > 1.1);
   }, [settings, screen, input, device]);
-  useEffect(() => { if (screen !== 'onboarding') setAsked(false); }, [screen]);
+  useEffect(() => { if (screen !== 'onboarding') setAsked(false); if (screen !== 'onboarding' && screen !== 'loading') Theory.early(); }, [screen]);
   useEffect(() => { if (!toast) return; const id = setTimeout(() => setToast(''), 3200); return () => clearTimeout(id); }, [toast]);
 
   // The day the licence comes. Only a step of the story shows it, not a login or another save.
