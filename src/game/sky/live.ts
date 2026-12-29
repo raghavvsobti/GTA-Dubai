@@ -32,6 +32,8 @@ export class WorldSky {
     this.hour = this.fixed?.hour !== undefined ? this.fixed.runs ? hourAt(nextHour(0, this.fixed.hour) + this.own) : this.fixed.hour : (s.timeFlow ? hourAt(this.t) : s.time); const pick = this.fixed?.weather ?? s.weather, was = this.wish, n = pick === 'auto' ? weatherAt(this.seed, this.t, this.hour) : steady(pick, this.t);
     if (was && was !== pick) this.fade = { from: this.now.kind, k: 0 }; this.wish = pick; this.now = this.fade ? mixed(this.fade.from, n.kind, this.fade.k) : n;
   }
+  /** The new sky is there at once: the player looks at it from the settings. */
+  settle(s: SkyWish) { this.fade = null; this.read(s); }
   /** dt = 0 only looks: menus and pause. */
   step(dt: number, s: SkyWish) {
     this.turned = null; this.flash = null; if (!this.held) this.t += dt; else this.own += Math.max(0, dt) * this.rate; if (this.fade && dt > 0 && (this.fade.k += dt / TURN) >= 1) this.fade = null; this.read(s); if (dt <= 0) return;

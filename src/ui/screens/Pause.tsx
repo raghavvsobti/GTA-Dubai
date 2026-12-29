@@ -5,7 +5,7 @@ import { say } from '../../game/text';
 import { useStore, useUi } from '../ctx';
 import { Icon } from '../icons';
 import { Btn } from '../parts';
-import { keyName } from './Settings';
+import { keyName } from '../keys';
 import { CentreRow } from '../hud/motion';
 
 const SHOWN: Action[] = ['throttle', 'brake', 'left', 'right', 'door', 'run', 'handbrake', 'camera', 'lookBack', 'horn', 'lights', 'radioNext', 'indicatorLeft', 'indicatorRight', 'gearR', 'gearD', 'seatbelt', 'reset'];

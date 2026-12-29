@@ -1,10 +1,11 @@
+import { CreateHero } from '../src/ui/story/Hero';
 import { existsSync } from 'node:fs';
 import { h } from 'preact';
 import { describe, expect, test, vi } from 'vitest';
 import type { Lang } from '../src/game/api';
 import { LOOK, type StoryView } from '../src/game/story/types';
 import { SAMPLE, sampleStory, stateAt } from '../src/ui/dev/storyMock';
-import { CallBar, CallScreen, CreateHero, Face, LicenceMoment, Phone, RideBar, StoryCard, StoryPlate, StoryScene, WonStrip, YardPanel } from '../src/ui/story';
+import { CallBar, CallScreen, Face, LicenceMoment, Phone, RideBar, StoryCard, StoryPlate, StoryScene, WonStrip, YardPanel } from '../src/ui/story';
 import { calls, chapters, live, pause, pieces, steps, threads, verb, wallet } from '../src/ui/story/logic';
 import { nameOf, people, say, w, words } from '../src/ui/story/words';
 import { btn, doc, El, has, press, put, settle, show } from './miniDom';

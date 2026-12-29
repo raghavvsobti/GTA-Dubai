@@ -1,4 +1,5 @@
 /** A short story to work on the story interface without the game: the real engine, a sample script and no 3D. Open ?story=phone&at=chat-visa&lang=ar on the workbench, with &real for the script of the game. */
+import { CreateHero } from '../story/Hero';
 import { h, render, type ComponentChildren } from 'preact';
 import { useMemo, useState } from 'preact/hooks';
 import { Store } from '../../core/store';
@@ -15,7 +16,7 @@ import { Homes, MonthNote, Out } from '../life';
 import { newLife } from '../../game/life';
 import { Icon } from '../icons';
 import { Cover } from '../Cover';
-import { CallBar, CallScreen, CreateHero, Face, LicenceMoment, Phone, RideBar, StoryCard, StoryPlate, StoryScene, TaskScene, YardPanel } from '../story';
+import { CallBar, CallScreen, Face, LicenceMoment, Phone, RideBar, StoryCard, StoryPlate, StoryScene, TaskScene, YardPanel } from '../story';
 import { CAST } from '../story/Face';
 import { nameOf } from '../story/words';
 

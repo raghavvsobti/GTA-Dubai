@@ -104,6 +104,7 @@ export interface Profile {
   distance: number; discovered: string[]; lastRentDay: string;
   /** pay of the shifts and what the used car took from it, src/game/shifts.ts */ shifts?: string[];
   /** null = no story, full licence. Saves from before the story have none. */ story?: StoryState | null;
+  /** how the player looks, in every mode. Read it with lookOf in game/look.ts */ look?: import('./story/types').Look;
   /** rented home, months and evenings out. home is null while the player rents. Older saves get it in readProfile */ life?: LifeState;
   /** best scores of missions and daily drives. Older saves get it in readProfile */ play?: PlayState;
   /** the world clock. Older saves get it in readProfile */ sky?: SkyState;
@@ -159,7 +160,7 @@ export interface GameApi {
   go(s: Screen): void;
   /** story = begin with the character creator and the arrival in Dubai. Without it the player has a licence at once. */
   /** story = the story of the expat begins, with the wheel in the hands at once. play false = the story waits on the menu, for a player who wants to explore first. */ createProfile(name: string, story?: boolean, play?: boolean): void;
-  /** Opens the screen that changes the look of the player's figure. */ openLook(): void;
+  /** Opens the screen that changes the look of the player's figure. It ends a drive. */ openLook(): void; setLook(look: import('./story/types').Look): void; /** a drive waits behind the screen of now */ readonly parked: boolean;
   /** The part of the screen beside the controls, in shares of 1. The figure stands in its middle. */ frameHero(free: { x: number; y: number; w: number; h: number }): void;
   readonly story: StoryApi & { readonly view: Store<StoryView> };
   /** Everything that needs a licence: free drives, missions, commutes, the garage. */ readonly licensed: () => boolean;

@@ -1,4 +1,5 @@
 import type { Hud } from '../../game/api';
+import { lookOf } from '../../game/look';
 import type { Look } from '../../game/story/types';
 import { useStore, useUi } from '../ctx';
 import { Icon } from '../icons';
@@ -10,7 +11,7 @@ import { NightRoad } from './Talk';
 export function LicenceMoment({ name, look, day, onDone }: { name: string; look?: Look; day?: number; onDone(): void }) {
   const t = useWord(), { api } = useUi(), profile = useStore(api.profile), main = useFocus<HTMLButtonElement>(0); useAdvance(onDone);
   return <main class="st-licence" aria-label={t('lic_title')}><NightRoad />
-    <div class="st-licence-in"><h1>{t('lic_title')}</h1><p dir="auto">{t('lic_text', { name })}</p><div class="st-turn"><DocCard doc="licence" name={name} look={look ?? profile.story?.look} day={day} /></div>
+    <div class="st-licence-in"><h1>{t('lic_title')}</h1><p dir="auto">{t('lic_text', { name })}</p><div class="st-turn"><DocCard doc="licence" name={name} look={look ?? lookOf(profile)} day={day} /></div>
       <button ref={main} type="button" class="btn btn-go" onClick={onDone}><span>{t('lic_go')}</span></button></div>
     <Aloud>{`${t('lic_title')}. ${t('lic_text', { name })}`}</Aloud>
   </main>;
