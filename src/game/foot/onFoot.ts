@@ -1,4 +1,5 @@
 /** The player gets out of the car, walks and runs, and gets in again. Knows no rules and no mode: the host says when it is allowed, so Explore and the story can both use it. */
+import { Notice } from '../../render/foot/notice';
 import { Vector3 } from 'three';
 import { again } from '../../core/again';
 import { Approach } from '../../core/approach';
@@ -77,6 +78,7 @@ export class OnFoot implements FootApi {
   }
   /** Out through the window of a car that floats. */
   private window(d: Drive): boolean { const c = d.car, w = this.h.scene().world, side = c.spec.width / 2 + .7; for (const s of [1, -1]) { const x = c.x - Math.sin(c.heading) * side * s, y = c.y + Math.cos(c.heading) * side * s; if (w.solids.inside(x, y, c.z + .5)) continue; const was = [c.vx, c.vy, c.yaw]; this.begin(d, x, y, c.z, c.heading, c.heading); [c.vx, c.vy, c.yaw] = was; this.h.sea?.('splash', this.person!); return true; } return false; }
+  private notice = new Notice();
   /** strength in the water */ readonly swim = new Swim(); private pushT = 0;
   private water(dt: number, d: Drive, p: Person) {
     const s = this.swim, on = p.swimming, H = this.h; s.step(dt, on, this.wish.run && p.v > 1, on ? shoreNear(p.w, p.x, p.y).d : 0); for (const n of s.news) H.sea?.(n, p); s.news.length = 0; this.hud.power = s.shows ? Math.round(s.power * 100) : -1; if (this.cam) this.cam.floor = p.deep > .2 ? p.level + .3 : -1e9;
@@ -172,7 +174,7 @@ export class OnFoot implements FootApi {
   show(dt: number, playing: boolean): boolean {
     this.check(); const d = this.d, p = this.person, c = this.cam; if (!d || !p || !c) return false; this.h.out(true); const S = this.h.scene(), at = this.pend ?? p; if (this.pend) { p.x = at.x; p.y = at.y; p.z = at.z; } const F = this.figure, t = playing ? dt : 0;
     const L = this.h.input().look, dz = (v: number) => Math.abs(v) < .14 ? 0 : Math.sign(v) * (Math.abs(v) - .14) / .86, own = this.own(d), blocks: Block[] = [{ ...own, high: 1.6 }]; for (const q of S.world.parked.cars(p.x, p.y, 9)) blocks.push({ x: q.x, y: q.y, z: q.z, h: q.h, len: q.len, wid: q.wid, high: MODELS[q.model]?.h ?? 2 }); for (const a of d.traffic.agents) if (Math.abs(a.x - p.x) + Math.abs(a.y - p.y) < 9 + a.len) blocks.push({ x: a.x, y: a.y, z: a.z, h: a.h, len: a.len, wid: a.wid, high: MODELS[a.model]?.h ?? 2 });
-    if (F) { const k = this.talk?.q; F.f.looks = !!k; if (k) S.p(k.x, k.y, k.z + 1.55, F.f.look); F.update(p, t, this.fresh); if (this.down.lies) F.f.root.rotateX(-1.5 * this.down.lies); } const seen = c.update(p.swimming ? { x: p.x, y: p.y, z: p.level - .72, h: p.h, v: p.v } : p.lift ? { x: p.x, y: p.y, z: p.z + p.lift * .5, h: p.h, v: p.v } : p, blocks, dt, playing ? { x: dz(L.x), y: dz(L.y) } : { x: 0, y: 0 }, !playing, this.h.input().held.has('lookBack') ? Math.PI : 0); if (F) { F.f.root.visible = seen; this.crew?.street?.(S.camera.position, F.f.root.position, darkness(this.h.hour())); } this.fresh = false; this.h.rough?.()?.picture(F, t); this.h.focus(p.x, p.y); S.update(p.x, p.y, Math.cos(p.h) * p.v * 3, Math.sin(p.h) * p.v * 3, dt); return true;
+    if (F) { const k = this.talk?.q; const o = k || t <= 0 || p.swimming || p.leap.on || F.busy || F.firm || this.to || this.down.t >= 0 ? null : this.notice.step(t, p.x, p.y, p.h, p.v, [...d.traffic.agents.filter(a => Math.abs(a.x - p.x) + Math.abs(a.y - p.y) < 34).map(a => ({ x: a.x, y: a.y, z: a.z, v: Math.abs(a.v), car: true })), ...d.traffic.peds.filter(q => !q.seat && Math.abs(q.x - p.x) + Math.abs(q.y - p.y) < 7).map(q => ({ x: q.x, y: q.y, z: q.z, v: 0, car: false }))]); F.f.looks = !!k || !!o; F.f.hears = !!k; if (k) S.p(k.x, k.y, k.z + 1.55, F.f.look); else if (o) S.p(o.x, o.y, o.z + (o.car ? 1.1 : 1.55), F.f.look); F.update(p, t, this.fresh); if (this.down.lies) F.f.root.rotateX(-1.5 * this.down.lies); } const seen = c.update(p.swimming ? { x: p.x, y: p.y, z: p.level - .72, h: p.h, v: p.v } : p.lift ? { x: p.x, y: p.y, z: p.z + p.lift * .5, h: p.h, v: p.v } : p, blocks, dt, playing ? { x: dz(L.x), y: dz(L.y) } : { x: 0, y: 0 }, !playing, this.h.input().held.has('lookBack') ? Math.PI : 0); if (F) { F.f.root.visible = seen; this.crew?.street?.(S.camera.position, F.f.root.position, darkness(this.h.hour())); } this.fresh = false; this.h.rough?.()?.picture(F, t); this.h.focus(p.x, p.y); S.update(p.x, p.y, Math.cos(p.h) * p.v * 3, Math.sin(p.h) * p.v * 3, dt); return true;
   }
   /** Loads the figure and its clips, once. */
   private load() {

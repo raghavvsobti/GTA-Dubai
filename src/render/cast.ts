@@ -16,6 +16,9 @@ import { trimNeck, tuck } from './castTrim';
 import { type Body, fromLook, HERO, type Person, RISE, rng, SPECS, whoIs, WIDE } from './castPeople';
 import { textureState } from './textures';
 import { Idle } from './idle';
+import { Speech } from './speech';
+import { Cloth } from './foot/follow';
+import { still as still_ } from '../core/heard';
 export { CLOTH, fromLook, fromSeed, GUESTS, HAIR, NAMED, type Person, SKIN, SPECS } from './castPeople';
 
 type V = [number, number, number];
@@ -93,8 +96,8 @@ const HALF = .5, clamp = THREE.MathUtils.clamp, ease = (a: number, b: number, k:
 const FREE: Partial<Record<Pose, number>> = { floor: .8, floortalk: .9, cup: .4, pour: .15, bar: .7, lounge: .5, stand: 1, talk: 1, listen: 1, phone: .5, text: .12, wave: 1, walk: .3, sit: .9, clipboard: .55, handshake: 1, luggage: 1, cheer: .5 };
 /** Clips that several people may use at once have more than one recording. */
 const MORE: Record<string, readonly string[]> = { stand: ['stand', 'stand2'], talk: ['talk', 'talk2'] };
-/** Shapes of the mouth while speaking, with their strength. */
-const VOWELS = [['aa', .75], ['ee', .7], ['ih', .7], ['oh', .75], ['ou', .7]] as const, CLOSED = [['pp', .8], ['ff', .7], ['ss', .6], ['nn', .6]] as const;
+/** Poses in which the hands are free to speak. */
+const HANDS = new Set<Pose>(['talk', 'stand', 'listen', 'floortalk', 'sit']), SIDE = new THREE.Vector3(1, 0, 0);
 /** A hand that goes to a place, for example onto a scanner. Vectors in the space of the parent, y up. fingers = where they point, palm = where the palm looks. */
 export interface Grip { to: THREE.Vector3; fingers: THREE.Vector3; palm: THREE.Vector3 }
 const FRONT = new THREE.Vector3(0, 0, 1), m0 = new THREE.Matrix4(), m1 = new THREE.Matrix4(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), q3 = new THREE.Quaternion(), A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), D3 = new THREE.Vector3(), E3 = new THREE.Vector3(), H3 = new THREE.Vector3();
@@ -106,12 +109,12 @@ let spot: [THREE.BufferGeometry, THREE.MeshBasicMaterial] | null = null;
 /** Shadow where a shoe touches the ground. */
 function sole() { if (!spot) { const n = 32, d = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { const r = Math.hypot((i % n + .5) / n * 2 - 1, (Math.floor(i / n) + .5) / n * 2 - 1); d[i * 4 + 3] = 150 * Math.max(0, 1 - r) ** 1.4; } const t = new THREE.DataTexture(d, n, n); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; spot = [new THREE.PlaneGeometry(1.3, 1.25).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, toneMapped: false })]; } return spot; }
 export class Figure {
-  readonly root = new THREE.Group(); pose: Pose = 'stand'; /** where to look, in render space */ readonly look = new THREE.Vector3(); looks = false; speaks = false; /** false: this person keeps looking at one place, for example into a lens */ free = true; readonly height: number; readonly p: Person; /** the head and the body have come */ readonly ready: Promise<void>;
+  readonly root = new THREE.Group(); pose: Pose = 'stand'; /** where to look, in render space */ readonly look = new THREE.Vector3(); looks = false; /** radians the eyes look ahead of the head in a turn */ gaze = 0; speaks = false; /** somebody else speaks to this person */ hears = false; /** false: this person keeps looking at one place, for example into a lens */ free = true; readonly height: number; readonly p: Person; /** the head and the body have come */ readonly ready: Promise<void>;
   private bones: Record<string, THREE.Bone> = {}; private mixer: THREE.AnimationMixer; private act: THREE.AnimationAction | null = null; private clip = ''; private near: THREE.Object3D[] = []; private far: THREE.Object3D[] = []; private skel: THREE.Skeleton; private base: [THREE.Object3D, THREE.Quaternion][] = []; private morphs: { m: THREE.Mesh; i: Record<string, number> }[] = []; private props: { name: string; o: THREE.Object3D }[] = [];
-  private t: number; private blinkAt = 1; private yaw = 0; private pitch = 0; private eyeY = 0; private eyeP = 0; private dart = [0, 0, 0]; private say = 0; private syl = [0, .5, .5]; private open = 0; private mouth = new Map<string, number>(); private smile = 0; private brow = 0; private rnd: () => number; private level: 0 | 1 = 0; private gone = false; private held: (() => void)[] = [];
+  private t: number; private blinkAt = 1; private yaw = 0; private pitch = 0; private eyeY = 0; private eyeP = 0; private dart = [0, 0, 0]; private smile = 0; private brow = 0; private rnd: () => number; private level: 0 | 1 = 0; private gone = false; private held: (() => void)[] = [];
   constructor(private b: Bank, readonly who: Who | 'extra', p: Person, seed = 1) {
     this.p = p; this.rnd = rng(seed * 31 + 7); this.t = this.rnd() * 20; const R = b.rigOf(p), B = R.names.map((n, i) => { const o = new THREE.Bone(); o.name = `${n}_${p.body}`; o.position.copy(R.at[i]); this.bones[n] = o; return o; }); B.forEach((o, i) => { if (R.parent[i] >= 0) B[R.parent[i]].add(o); else this.root.add(o); });
-    this.skel = new THREE.Skeleton(B, R.inverse); this.mixer = new THREE.AnimationMixer(this.root); this.root.scale.setScalar(p.tall ?? 1); this.height = (SEAT[p.body].y + (R.long ? RISE : 0)) * (p.tall ?? 1); this.long = R.long ?? 1; for (const n of ['neck', 'head', 'eyeL', 'eyeR']) this.base.push([this.bones[n], new THREE.Quaternion()]);
+    this.skel = new THREE.Skeleton(B, R.inverse); this.mixer = new THREE.AnimationMixer(this.root); this.root.scale.setScalar(p.tall ?? 1); this.height = (SEAT[p.body].y + (R.long ? RISE : 0)) * (p.tall ?? 1); this.long = R.long ?? 1; for (const n of ['neck', 'head', 'eyeL', 'eyeR', 'armL', 'armR', 'foreL', 'foreR', 'handL', 'handR']) this.base.push([this.bones[n], new THREE.Quaternion()]);
     this.play('stand', 0); this.mixer.update(this.t); const h = 'h_' + p.head, w = 'b_' + p.wear, H = b.have(h), W = b.have(w); if (H && W) { this.wear(H, W); this.ready = Promise.resolve(); } else this.ready = Promise.all([b.piece(h), b.piece(w)]).then(([x, y]) => { if (!this.gone) this.wear(x, y); }, e => console.warn('[cast]', p.head, p.wear, e));
   }
   private wear(head: Part[], body: Part[]) {
@@ -168,18 +171,16 @@ export class Figure {
     // a recorded head may lean, but not more than five degrees
     { const a = this.root.getWorldQuaternion(q0).invert(); this.bones.head.updateWorldMatrix(true, false); C.set(1, 0, 0).applyQuaternion(this.bones.head.getWorldQuaternion(q1)).applyQuaternion(a); const roll = Math.asin(clamp(C.y, -1, 1)), over = roll - clamp(roll, -.07, .07); if (over && this.pose !== 'phone') { this.bones.neck.quaternion.premultiply(q2.setFromAxisAngle(FRONT, -over * .5)); this.bones.head.quaternion.premultiply(q2.setFromAxisAngle(FRONT, -over * .5)); } }
     const f = (FREE[this.pose] ?? 0); const wy = clamp(y, -1.25, 1.25) * f, wp = clamp(p * .75, -.24, .24) * f; this.yaw = ease(this.yaw, wy, 4.5, dt); this.pitch = ease(this.pitch, wp, 4.5, dt);
-    this.turn('neck', this.yaw * .42, this.pitch * .4); this.turn('head', this.yaw * .52, this.pitch * .55 + (this.speaks ? Math.sin(this.t * 2.3) * .025 + this.open * .03 : 0));
+    const S0 = this.speech ??= new Speech(this.rnd); S0.step(dt, this.speaks, this.hears, HANDS.has(this.pose)); if (Math.abs(S0.hand) > .01) this.beatHand(S0);
+    this.turn('neck', this.yaw * .42, this.pitch * .4 + S0.nod * .5); this.turn('head', this.yaw * .52 + S0.aside * .55, this.pitch * .55 + (this.speaks ? Math.sin(this.t * 2.3) * .02 : 0) + S0.nod);
     const D = this.dart; if ((D[0] -= dt) < 0) { D[0] = .5 + this.rnd() * 2.2; D[1] = (this.rnd() - .5) * (this.rnd() < .2 ? .5 : .1); D[2] = (this.rnd() - .5) * .08; }
     let ey = 0, ep = 0; if (this.looks && f > .2 && y && (this.idle?.glance ?? 0) < .4) { this.bones.head.updateWorldMatrix(true, false); this.bones.head.worldToLocal(v0.copy(this.look)); v0.y -= UP[this.p.body]; v0.z -= .08; ey = Math.atan2(v0.x, Math.max(.05, v0.z)); ep = -Math.atan2(v0.y, Math.max(.3, Math.hypot(v0.x, v0.z))); }
-    this.eyeY = ease(this.eyeY, clamp(ey + D[1], -.38, .38), 28, dt); this.eyeP = ease(this.eyeP, clamp(ep + D[2] + (this.pose === 'text' ? .28 : 0), -.2, .32), 28, dt); for (const n of ['eyeL', 'eyeR']) this.bones[n].quaternion.setFromEuler(e0.set(this.eyeP, this.eyeY, 0));
-    this.grab('L', dt); this.grab('R', dt);
+    this.eyeY = ease(this.eyeY, clamp(ey + D[1] + this.gaze + S0.aside * .5, -.38, .38), 28, dt); this.eyeP = ease(this.eyeP, clamp(ep + D[2] + (this.pose === 'text' ? .28 : 0), -.2, .32), 28, dt); for (const n of ['eyeL', 'eyeR']) this.bones[n].quaternion.setFromEuler(e0.set(this.eyeP, this.eyeY, 0));
+    this.grab('L', dt); this.grab('R', dt); (this.cloth ??= new Cloth(this.root)).step(dt, still_.on);
     // blink, mouth, brows
     this.blinkAt -= dt; if (this.blinkAt < -.17) this.blinkAt = this.rnd() < .12 ? .12 : 1.6 + this.rnd() * 3.8; const u = this.blinkAt < 0 ? 1 - Math.abs(-this.blinkAt / .085 - 1) : 0, lid = clamp(u * 1.3, 0, 1); for (const k of ['blinkL', 'blinkR']) this.shape(k, Math.max(lid, clamp(.09 + this.eyeP * 1.1, .04, .4)));
-    const S = this.syl; if (this.speaks) { this.say += dt * (4.6 + S[1] * 2.8); if (this.say > 1) { this.say %= 1; const gap = this.rnd() < .13; S[0] = gap ? 0 : .45 + this.rnd() * .55; S[1] = this.rnd(); S[2] = this.rnd(); } } else S[0] = 0;
-    // a syllable starts with closed lips or teeth and opens into a vowel
-    const w = this.speaks ? Math.sin(Math.PI * this.say) ** .7 * S[0] : 0, lead = this.say < .28 && S[1] < .6, [now, most] = lead ? CLOSED[Math.floor(S[2] * CLOSED.length)] : VOWELS[Math.floor(S[2] * VOWELS.length)]; this.open = ease(this.open, w * .5, 26, dt);
-    for (const [k] of [...VOWELS, ...CLOSED]) { const v = ease(this.mouth.get(k) ?? 0, k === now && S[0] ? (lead ? S[0] : w) * most : 0, 24, dt); this.mouth.set(k, v); this.shape(k, v); }
-    this.smile = ease(this.smile, this.pose === 'cheer' ? .8 : this.pose === 'wave' || this.pose === 'handshake' ? .6 : this.speaks ? (this.p.smile ?? .16) * .8 + (S[2] < .35 ? .12 * w : 0) : this.p.smile ?? (this.b.fine ? .6 : .16), 6, dt); this.brow = ease(this.brow, this.pose === 'cheer' ? .7 : this.speaks && S[1] > .8 ? .6 : .04, 7, dt); this.shape('jaw', this.pose === 'cheer' ? .3 : 0); this.shape('smile', this.smile); this.shape('brow', this.brow);
+    const S = this.speech!; for (const [k, v] of S.mouth) this.shape(k, v); this.shape('jaw', this.pose === 'cheer' ? .3 : S.jaw);
+    this.smile = ease(this.smile, this.pose === 'cheer' ? .8 : this.pose === 'wave' || this.pose === 'handshake' ? .6 : this.speaks ? (this.p.smile ?? .16) * .8 + .06 * S.warm : this.p.smile ?? (this.b.fine ? .6 : .16), 6, dt); this.brow = ease(this.brow, this.pose === 'cheer' ? .7 : S.brow, 14, dt); this.shape('smile', this.smile); this.shape('brow', this.brow);
   }
   /** The spots follow the feet and fade when a foot leaves the ground. */
   private stamp() { if (!this.soles.length) return; this.root.updateWorldMatrix(true, true); m1.copy(this.root.matrixWorld).invert(); for (const [o, b] of this.soles) { b.getWorldPosition(v0).applyMatrix4(m1); const up = clamp((v0.y - .09) * 6, 0, 1); b.getWorldQuaternion(q1).premultiply(q0.setFromRotationMatrix(m1)); C.set(0, 0, 1).applyQuaternion(q1); o.rotation.y = Math.atan2(C.x, C.z); const h = Math.hypot(C.x, C.z) || 1; o.position.set(v0.x + C.x / h * .06, .006, v0.z + C.z / h * .06); o.visible = up < .95 && !this.off; } }
@@ -198,6 +199,9 @@ export class Figure {
     // wrist: the forearm bone takes a part of the roll, so the skin does not wring
     const F = handFrame(this.p.body, side), rest = frameOf(new THREE.Vector3().setFromMatrixColumn(F, 1).negate(), new THREE.Vector3().setFromMatrixColumn(F, 0).multiplyScalar(side === 'L' ? -1 : 1), m0).invert(), want = q3.setFromRotationMatrix(frameOf(o.g.fingers, o.g.palm, m1).multiply(rest)).clone(); t.quaternion.identity(); t.updateWorldMatrix(false, true); const loc = t.getWorldQuaternion(q1).invert().multiply(want), ax = h.position.clone().normalize(), p = ax.dot(v0.set(loc.x, loc.y, loc.z)), roll = 2 * Math.atan2(p, loc.w), rr = Math.atan2(Math.sin(roll), Math.cos(roll)); t.quaternion.setFromAxisAngle(ax, rr * .6 * u); h.quaternion.slerp(q2.copy(t.quaternion).invert().multiply(loc), u);
   }
+  private speech: Speech | null = null; /** loose cloth, when the model has bones for it */ private cloth: Cloth | null = null;
+  /** The hand comes down with the syllable, on top of the recorded gesture. A hand that holds something stays. */
+  private beatHand(S: Speech) { for (const s of ['L', 'R'] as const) { if (this.grips[s]) continue; const a = S.hand * (S.left === (s === 'L') ? .30 : .11); for (const [n, k] of [['arm', .25], ['fore', 1], ['hand', .6]] as const) this.bones[n + s].quaternion.premultiply(q0.setFromAxisAngle(SIDE, -a * k)); } }
   private turn(b: string, y: number, p: number) { this.bones[b].quaternion.premultiply(q0.setFromEuler(e0.set(p, y, 0))); }
   dispose() { this.gone = true; for (const q of this.held) q(); this.held = []; this.root.removeFromParent(); this.mixer.stopAllAction(); this.mixer.uncacheRoot(this.root); this.skel.dispose(); }
 }
@@ -259,7 +263,7 @@ export class Cast {
       let a = q.a, r = q.r, t = q.turn; if (q.m.pose === 'walk') { const u = (this.t * 1.3 + 6) % 36, d = (u < 18 ? u : 36 - u) - 6; a += Math.cos(t) * d; r -= Math.sin(t) * d; t += Math.PI * (u < 1.4 ? 1 - u / 1.4 : u < 18 ? 0 : u < 19.4 ? (u - 18) / 1.4 : 1); }
       const p = this.map(r, a, 0), o = q.f.root; this.place(p[0], p[1], p[2], o.position); o.rotation.y = this.at.h + t + Math.PI / 2; const far = Math.hypot(p[0] - this.eye[0], p[1] - this.eye[1]); q.f.setLevel(q.m.who === 'extra' && far > 4.5 ? 1 : 0);
       // the speaker looks at the one who spoke before, all others at the speaker
-      const to = q === talker ? main.find(k => k !== q && k.m.who === this.other) ?? main.find(k => k !== q) : q.m.who === 'extra' ? undefined : talker ?? main.find(k => k !== q); q.f.speaks = q === talker; q.f.looks = !!to || (main.length === 1 && q === main[0]); if (to) to.f.eyeAt(q.f.look); else if (q.f.looks) { this.place(this.eye[0], this.eye[1], this.eye[2], q.f.look); }
+      const to = q === talker ? main.find(k => k !== q && k.m.who === this.other) ?? main.find(k => k !== q) : q.m.who === 'extra' ? undefined : talker ?? main.find(k => k !== q); q.f.speaks = q === talker; q.f.hears = !!talker && q !== talker && q.m.who !== 'extra'; q.f.looks = !!to || (main.length === 1 && q === main[0]); if (to) to.f.eyeAt(q.f.look); else if (q.f.looks) { this.place(this.eye[0], this.eye[1], this.eye[2], q.f.look); }
       const g = this.stares.get(q.m.who); q.f.free = !g; if (g) { q.f.looks = true; q.f.look.copy(g); } q.f.update(dt);
     }
     for (const f of this.loose) f.update(dt); const c = this.at, dx = this.eye[0] - c.x, dy = this.eye[1] - c.y, n = Math.hypot(dx, dy) || 1; lamp.uKeyDir.value.set(dx / n * .7 - dy / n * .35, .5, -(dy / n) * .7 - dx / n * .35).normalize(); lamp.uKey.value.setRGB(1, .86, .70).multiplyScalar(this.seats ? .55 : .2 + night * (LAMP - .2)); lamp.uRim.value.setRGB(1, .93, .84).multiplyScalar(this.seats ? .16 : .02 + night * .05);
