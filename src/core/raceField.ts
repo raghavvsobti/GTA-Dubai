@@ -1,11 +1,14 @@
 /** The other cars of a race. A cheap but honest model: each car has the power, air, brakes and tyres of its type, follows the fast line, brakes for bends where it has to, looks for a way past, closes the door once, and makes small mistakes.
- *  Nobody gets more than the car has. Only on the easy level the ones far ahead lift a little. */
+ *  Nobody gets more than the car has. On easy and normal the ones ahead of you lift, more the farther they are; on hard and expert nobody waits. */
 import { ahead, drag, holdOf, pace, placeAt, pull, type Course, type Pace, type Place, type RaceCar } from './raceLine';
 
 const G = 9.81, mulberry32 = (a: number) => () => { a = a + 0x6d2b79f5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 export type Level = 'easy' | 'normal' | 'hard' | 'expert';
-/** skill: share of what the tyres can do. slips: mistakes in a minute. */
-export const LEVELS: Record<Level, { skill: number; slips: number; mercy: boolean }> = { easy: { skill: .64, slips: 1.6, mercy: true }, normal: { skill: .8, slips: 1, mercy: false }, hard: { skill: .92, slips: .6, mercy: false }, expert: { skill: .985, slips: .3, mercy: false } };
+/** skill: share of what the tyres can do. slips: mistakes in a minute. mercy: share of the speed that somebody far ahead of the player gives away. */
+export const LEVELS: Record<Level, { skill: number; slips: number; mercy: number }> = { easy: { skill: .52, slips: 2, mercy: .42 }, normal: { skill: .68, slips: 1.4, mercy: .26 }, hard: { skill: .84, slips: .8, mercy: 0 }, expert: { skill: .96, slips: .4, mercy: 0 } };
+/** Metres ahead of the player from which a rival lifts, and where he gives away all of his mercy. */
+export const WAIT = [15, 220] as const;
+export const waits = (level: Level, ahead: number) => 1 - LEVELS[level].mercy * Math.max(0, Math.min(1, (ahead - WAIT[0]) / (WAIT[1] - WAIT[0])));
 export interface Entry { car: RaceCar; len: number; wid: number; /** share of the skill of the level, around 1 */ form: number }
 export interface Ground { wet: number; /** share of the grip that sand leaves */ sand: number; roll: number }
 /** A car on the course, a rival or the player. p = metres from the start line, over all laps. side = metres to the left of the middle. */
@@ -57,7 +60,7 @@ export class Field {
     if ((r.slip -= dt) < 0) { r.slip = (30 + r.rand() * 60) / Math.max(.1, LEVELS[this.level].slips); if (r.rand() < .55) r.late = 1.2; else r.loose = .9; }
     // The pace is that of the fast line: beside it the bend is tighter or longer, so it is a little less.
     let goal = Math.min(r.pace.v[i], r.pace.v[n] + 1), full = false; const off = Math.abs(r.side - q.off); if (Math.abs(q.k) > 1 / 500) goal *= 1 - Math.min(.09, off * .012); if (r.late > 0) goal *= 1.05; if (r.hurt > .3) goal *= 1 - (r.hurt - .3) * .3;
-    if (LEVELS[this.level].mercy && you && r.p - you.p > 120) goal *= .95; if (over) goal = Math.max(0, goal * Math.max(0, 1 - (r.p - this.total) / 170)); let draft = 0;
+    if (you) goal *= waits(this.level, r.p - you.p); if (over) goal = Math.max(0, goal * Math.max(0, 1 - (r.p - this.total) / 170)); let draft = 0;
     for (const o of all) { if (o === r) continue; const d = this.gap(r, o) - (r.len + o.len) / 2, s = Math.abs(o.side - r.side); if (d < -1 || d > 45) continue; if (s < 1.4 && o.v > 18) draft = Math.max(draft, .36 * (1 - Math.max(0, d) / 45)); if (s < (r.wid + o.wid) / 2 + .15) { const room = d - .8 - r.v * .05, brake = Math.min(car.brake * G, hold * G * .9) * .8; const most = room <= 0 ? Math.max(0, o.v - 1.5) : Math.sqrt(o.v * o.v + 2 * brake * .7 * room); if (most < goal) { goal = most; full = true; } } }
     const side = Math.min(1, (r.v * r.v * Math.abs(q.k)) / (hold * G)), long = Math.sqrt(1 - side * side * .85); let a = 0;
     if (r.air <= 0) { const g = pull(car, r.v, hold) * long, w = drag(car, r.v, draft, this.ground.roll * car.sandy), stop = Math.min(car.brake * G, hold * G * .9); const need = (goal - r.v) / dt; a = need > 0 ? Math.min(need, g - w - G * q.up) : Math.max(need, -stop * (full ? 1 : .88) * long - w); r.braking = need < -.5 && r.v - goal > .4; } else a = -drag(car, r.v, draft, 0);

@@ -2,7 +2,7 @@ import { useMemo } from 'preact/hooks';
 import type { SkillKey } from '../../game/api';
 import { useRoadNames, useStore, useUi } from '../ctx';
 import { xpFor } from '../../game/content';
-import { LOOK } from '../../game/story/types';
+import { lookOf } from '../../game/look';
 import { Bar, Sheet } from '../parts';
 import { usePlay } from '../play/use';
 import { Face } from '../story';
@@ -16,7 +16,7 @@ export function Progress() {
   const districts = useMemo(() => top(p.districts, 12), [p.districts]), roads = useMemo(() => top(p.roads, 10), [p.roads]), awards = Object.entries(p.achievements).sort((a, b) => b[1].localeCompare(a[1]));
   const skills = SKILLS.filter(k => p.skills[k]).sort((a, b) => p.skills[b] - p.skills[a]), low = xpFor(p.level), up = xpFor(p.level + 1) - low, facts: [string, string][] = [[tr('odometer'), fmt.dist(p.distance)], [tr('p_places'), w('m_seen', { n: fmt.num(seen), of: fmt.num(api.sights.total) })], [tr('p_streak'), fmt.num(p.streak.days)]];
   return <Sheet wide title="progress"><div class="prog">
-    <section class="lic" aria-label={tr('level', { n: fmt.num(p.level) })}><header><b>{tr('app')}</b><span>{paper ? tr('level', { n: fmt.num(p.level) }) : tr('needs_licence')}</span></header><div class="lic-face"><Face who="hero" look={v.state?.look ?? LOOK} name={p.name} alone /></div><div class="lic-main"><h2 dir="auto">{p.name}</h2><dl>{facts.map(([k, x]) => <div key={k}><dt>{k}</dt><dd>{x}</dd></div>)}</dl></div><b class="lic-level">{fmt.num(p.level)}</b><footer><Bar value={Math.max(0, Math.min(100, (p.xp - low) / up * 100))} /><span>{tr('u_xp', { n: fmt.num(p.xp) })}</span></footer></section>
+    <section class="lic" aria-label={tr('level', { n: fmt.num(p.level) })}><header><b>{tr('app')}</b><span>{paper ? tr('level', { n: fmt.num(p.level) }) : tr('needs_licence')}</span></header><div class="lic-face"><Face who="hero" look={lookOf(p)} name={p.name} alone /></div><div class="lic-main"><h2 dir="auto">{p.name}</h2><dl>{facts.map(([k, x]) => <div key={k}><dt>{k}</dt><dd>{x}</dd></div>)}</dl></div><b class="lic-level">{fmt.num(p.level)}</b><footer><Bar value={Math.max(0, Math.min(100, (p.xp - low) / up * 100))} /><span>{tr('u_xp', { n: fmt.num(p.xp) })}</span></footer></section>
     <div class="prog-wall">
       <section><h2>{tr('p_roads')}</h2>{roads.length ? <ul class="plates">{roads.map(([k, d]) => { const [name, other] = road(k); return <li key={k} class="plate-road"><b dir="auto">{name}</b>{other && <span lang={lang === 'ar' ? 'en' : 'ar'} dir="auto">{other}</span>}<em>{fmt.dist(d)}</em></li>; })}</ul> : <p class="hint">{tr('p_no_places')}</p>}</section>
       {districts.length > 0 && <section><h2>{tr('p_districts')}</h2><ul class="plates">{districts.map(([k, d]) => <li key={k} class="plate-area"><b dir="auto">{area(k)}</b><em>{fmt.dist(d)}</em></li>)}</ul></section>}
