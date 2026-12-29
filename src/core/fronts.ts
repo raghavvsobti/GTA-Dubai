@@ -33,3 +33,10 @@ export class Fronts {
 export function raise(t: Tile) {
   const F = t.fronts; if (F?.list.length) for (const b of t.buildings) if (b.flags & 1 && b.h < LOWEST + .3 && b.mh < 1) { const r = b.rings[0]; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (F.on(r[j], r[j + 1], r[i], r[i + 1], 1).length || F.on(r[i], r[i + 1], r[j], r[j + 1], 1).length) { b.h = LOWEST + .3; break; } }
 }
+
+export interface Shop { x: number; y: number; /** see ROOMS in src/render/facade.ts */ room: number }
+/** Three numbers for each shop whose place is known. */
+export const packShops = (t: Tile) => Float32Array.from((t.fronts?.list ?? []).filter(f => f.type === SHOP && !f.guess).flatMap(f => [f.x, f.y, f.room]));
+const known = new WeakMap<Tile, readonly Shop[]>();
+/** The shops of a tile for those who walk there: x and y in the world. */
+export function shopsIn(t: Tile): readonly Shop[] { let l = known.get(t); if (!l) { const d = t.doors ?? packShops(t), o: Shop[] = []; for (let i = 0; i < d.length; i += 3) o.push({ x: t.ox + d[i], y: t.oy + d[i + 1], room: d[i + 2] }); known.set(t, l = o); } return l; }

@@ -1,3 +1,5 @@
+import { Moods } from '../core/moods';
+import { Nerves } from '../core/moodsPeople';
 import { Between } from '../core/between';
 import { RULES } from '../core/rules';
 import { Monitor, type Finding } from '../core/rules';
@@ -177,7 +179,7 @@ export class Drive {
   }
 
   private tick(dt: number, raw: Controls, env: Env) {
-    const c = this.car; this.t += dt; this.locate(); this.rescue(dt, raw.throttle); const p = this.pos, v = Math.abs(c.vx); this.traffic.step(dt, this.player()); this.burn.step(dt, this.car.damage); this.car.power = this.afloat.dead ? 0 : this.burn.power(this.car.damage); if (this.afloat.stage === 'gone' && this.afloat.under > 1.4 && !this.keepsSunk) this.fished(); this.soft(dt); this.wrecks.cones(this.car);
+    const c = this.car; this.t += dt; this.locate(); this.rescue(dt, raw.throttle); const p = this.pos, v = Math.abs(c.vx); this.traffic.step(dt, this.player()); this.feel(dt, null); this.burn.step(dt, this.car.damage); this.car.power = this.afloat.dead ? 0 : this.burn.power(this.car.damage); if (this.afloat.stage === 'gone' && this.afloat.under > 1.4 && !this.keepsSunk) this.fished(); this.soft(dt); this.wrecks.cones(this.car);
     this.selfCancel();
     if (p) { this.roads.set(p.edge.name, (this.roads.get(p.edge.name) ?? 0) + v * dt); this.salik(p.edge.id); }
 
@@ -199,9 +201,17 @@ export class Drive {
   }
 
   /** The police of this drive, or null. */ police: Police | null = null; /** you were caught on foot: your place is beside the car now */ freed = false; /** Gangster mode, see gang/mode.ts. Null in every other drive. */ gang: { step(dt: number, who: { x: number; y: number; z: number; h: number; v: number } | null): void; struck(q: Ped, c: { x: number; y: number; heading: number; vx: number }): boolean; blast(b: Boom): void } | null = null; /** cars blow up in this drive, null = never */ blasts: Blasts | null = null; /** fires on the ground, drawn like those of cars */ fires: readonly { x: number; y: number; z: number; t: number }[] = []; private hunted: Me = { x: .5, y: .5, z: .5, h: .5, v: .5, len: .5, wid: .5, foot: false, lights: false, tries: false };
+  /** what the drivers and the people near you think of you, see core/moods.ts. Both are made with the first step. */ moods: Moods | null = null; nerves: Nerves | null = null; private fireT = 0; private car0 = { x: .5, y: .5, z: .5, h: .5, v: .5, len: .5, wid: .5 };
+  /** One step of these two. who = you on foot. */
+  private feel(dt: number, who: { x: number; y: number; z: number; h: number; v: number } | null) {
+    const T = this.traffic, c = this.car, M = this.moods ??= new Moods(this.o.world, T, this.o.seed ?? 1), N = this.nerves ??= new Nerves(this.o.world, T.walkers, this.o.seed ?? 1), b = this.car0; b.x = c.x; b.y = c.y; b.z = c.z; b.h = c.heading; b.v = c.vx; b.len = c.spec.length; b.wid = c.spec.width; M.step(dt, this.player(), who); N.step(dt, who ? null : b);
+    if (!who) for (const e of this.events) if (e.t === 'impact' && e.kind !== 'person' && !this.felt.has(e)) { this.felt.add(e); N.crash(e.x ?? c.x, e.y ?? c.y, c.z, e.speed); if (e.speed > 1.5) { const x = e.x ?? c.x, y = e.y ?? c.y; M.bump(x, y, e.speed, e.kind === 'vehicle' && !T.near(x, y).some(a => a.id >= 0 && !a.loose && Math.hypot(a.x - x, a.y - y) < 4)); } }
+    if ((this.fireT -= dt) <= 0) { this.fireT = 1; if (this.burn.t >= 0 && this.burn.t < 40) N.fire(c.x, c.y, c.z); for (const q of this.wrecks.cars) if (q.burn.t >= 0 && q.burn.t < 40) N.fire(q.b.x, q.b.y, q.a.z); }
+  }
+  private felt = new WeakSet<object>();
   /** One step of the police. who = you on foot; in the car the bodies have moved with the physics already. */
   watch(dt: number, who: { x: number; y: number; z: number; h: number; v: number } | null) {
-    const P = this.police, c = this.car, m = this.hunted; this.gang?.step(dt, who); if (this.blasts) this.boom(dt, !!who); if (!P) return; if (who) { for (let i = 0; i < 4; i++) P.fast(dt / 4, c); c.vx = c.vy = c.yaw = 0; c.contacts.length = 0; }
+    const P = this.police, c = this.car, m = this.hunted; if (who && dt > 0) this.feel(dt, who); this.gang?.step(dt, who); if (this.blasts) this.boom(dt, !!who); if (!P) return; if (who) { for (let i = 0; i < 4; i++) P.fast(dt / 4, c); c.vx = c.vy = c.yaw = 0; c.contacts.length = 0; }
     m.foot = !!who; m.x = (who ?? c).x; m.y = (who ?? c).y; m.z = (who ?? c).z; m.h = who ? who.h : c.heading; m.v = who ? who.v : c.vx; m.len = who ? .6 : c.spec.length; m.wid = who ? .6 : c.spec.width; m.lights = this.lights !== 'off'; m.tries = !who && c.power > 0 && (this.last.throttle > .3 || c.gear < 0 && this.last.brake > .3); P.tick(dt, m, this.player());
   }
   /** From here on burning cars blow up. */

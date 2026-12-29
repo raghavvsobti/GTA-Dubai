@@ -25,10 +25,12 @@ export class Reply {
     }
     return hits;
   }
-  private shoot(o: Officer, me: Who, d: number, level: number, events: GunEvent[]): boolean {
-    const from = { x: o.x + (me.x - o.x) / d * .55, y: o.y + (me.y - o.y) / d * .55, z: o.z + 1.42 }, X = me.x - from.x, Y = me.y - from.y, Z = me.z + (me.foot ? 1.15 : .8) - from.z, L = Math.hypot(X, Y, Z) || 1, good = this.rnd() < chance(d, me.v, level), v0 = { x: X / L, y: Y / L, z: Z / L }, v = good ? v0 : wide(v0, .07, this.rnd);
-    if (!good && Math.hypot(v.x - v0.x, v.y - v0.y, v.z - v0.z) * L < .6) { /* a miss goes past, not through */ const s = this.rnd() < .5 ? -1 : 1, k = .8 / L; v.x -= v0.y * k * s; v.y += v0.x * k * s; }
-    const h = trace(from, v, 60, this.w, [], this.cars(from, 60).filter(q => q.u !== o.car && (me.foot || !q.own))); const hit = good && h.d > L - .6; events.push({ t: 'shot', arm: 'karak', ...from, to: [hit ? { x: me.x, y: me.y, z: from.z + Z } : { x: h.x, y: h.y, z: h.z }], mine: false }); if (hit) { if (!me.foot) events.push({ t: 'spark', what: 'metal', x: me.x - v0.x * 1.2, y: me.y - v0.y * 1.2, z: me.z + .8, n: 5 }); return true; }
-    if (h.on === 'wall' || h.on === 'ground' || h.on === 'car') events.push({ t: 'spark', what: h.on === 'car' ? 'metal' : 'stone', x: h.x, y: h.y, z: h.z, n: 4 }); return false;
-  }
+  private shoot(o: Officer, me: Who, d: number, level: number, events: GunEvent[]): boolean { return shotAt(this.w, this.cars, this.rnd, o, me, d, this.rnd() < chance(d, me.v, level), o.car, events); }
+}
+/** One shot of somebody at you, d metres away. good = it is aimed well; it still may meet a wall or a car. own = the car he stands behind. */
+export function shotAt(w: Pick<World, 'surface' | 'solids'>, cars: (o: V3, r: number) => Target[], rnd: () => number, o: { x: number; y: number; z: number }, me: Who, d: number, good: boolean, own: unknown, events: GunEvent[]): boolean {
+  const from = { x: o.x + (me.x - o.x) / d * .55, y: o.y + (me.y - o.y) / d * .55, z: o.z + 1.42 }, X = me.x - from.x, Y = me.y - from.y, Z = me.z + (me.foot ? 1.15 : .8) - from.z, L = Math.hypot(X, Y, Z) || 1, v0 = { x: X / L, y: Y / L, z: Z / L }, v = good ? v0 : wide(v0, .07, rnd);
+  if (!good && Math.hypot(v.x - v0.x, v.y - v0.y, v.z - v0.z) * L < .6) { /* a miss goes past, not through */ const s = rnd() < .5 ? -1 : 1, k = .8 / L; v.x -= v0.y * k * s; v.y += v0.x * k * s; }
+  const h = trace(from, v, 60, w, [], cars(from, 60).filter(q => (!own || q.u !== own) && (me.foot || !q.own))); const hit = good && h.d > L - .6; events.push({ t: 'shot', arm: 'karak', ...from, to: [hit ? { x: me.x, y: me.y, z: from.z + Z } : { x: h.x, y: h.y, z: h.z }], mine: false }); if (hit) { if (!me.foot) events.push({ t: 'spark', what: 'metal', x: me.x - v0.x * 1.2, y: me.y - v0.y * 1.2, z: me.z + .8, n: 5 }); return true; }
+  if (h.on === 'wall' || h.on === 'ground' || h.on === 'car') events.push({ t: 'spark', what: h.on === 'car' ? 'metal' : 'stone', x: h.x, y: h.y, z: h.z, n: 4 }); return false;
 }

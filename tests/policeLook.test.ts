@@ -44,7 +44,7 @@ describe('models', () => {
   it('has one fast patrol car at the end of the list, so no other number moves', () => { const m = MODELS.at(-1)!; expect(m.id).toBe('police_fast'); expect(m.kind).toBe('police'); expect(m.share).toBe(0); expect(MODELS.filter(q => q.id === 'police_fast')).toHaveLength(1); });
   it('stays small: under 1.5 MB for all of it', () => { const kb = ['police', 'police_close', 'police_kit'].map(n => readFileSync(`public/assets/models/${n}.glb`).length).reduce((a, q) => a + q, 0) / 1024; expect(kb).toBeLessThan(1536); });
   it('reads the run and the hand on the roof from the clips of the player', () => {
-    const f = readFileSync('public/assets/models/foot_clips.bin'), r = readPolice(f.buffer.slice(f.byteOffset, f.byteOffset + f.length) as ArrayBuffer, 700, walkers.bones); expect(r.rows.length).toBe(RUN_ROWS * walkers.bones.length * 12); expect(r.clips.run_a[2]).toBeGreaterThan(3); expect(r.clips.roof_a[0]).toBe(700 + RUN_ROWS / 2);
+    const f = readFileSync('public/assets/models/foot_clips.bin'), r = readPolice(f.buffer.slice(f.byteOffset, f.byteOffset + f.length) as ArrayBuffer, 700, walkers.bones); expect(r.rows.length).toBe(RUN_ROWS * walkers.bones.length * 12); expect(r.clips.run_a[2]).toBeGreaterThan(3); expect(r.clips.roof_a[0]).toBe(700 + RUN_ROWS / 3);
     // every row holds turns, not stretched bones; feet of the run stay above the ground
     const g = THREE.DataUtils.fromHalfFloat; for (let i = 0; i < r.rows.length; i += 12) for (const k of [0, 4, 8]) expect(Math.hypot(g(r.rows[i + k]), g(r.rows[i + k + 1]), g(r.rows[i + k + 2]))).toBeCloseTo(1, 1);
   });

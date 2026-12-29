@@ -20,8 +20,8 @@ export function readGaits(buf: ArrayBuffer, first: number): { rows: Uint16Array;
     } at = move + (keys + 1) * 3;
   } return { rows, clips };
 }
-/** What only the police does, body a, made from foot_clips.bin: the fast run, and a stand with the right hand on the roof of a car. */
-export const RUN_ROWS = ROWS * 2;
+/** Made from foot_clips.bin: the fast run of both bodies, and for officers a stand with the right hand on the roof of a car. */
+export const RUN_ROWS = ROWS * 3;
 /** Which way the bones of the right arm point in the rest pose and with the hand on the roof: z ahead, x left, y up. */
 const ROOF: Record<string, [number[], number[]]> = { armR: [[-.1997, -.1924, .006], [-.12, -.02, .27]], foreR: [[-.0832, -.0894, .0486], [.02, .012, .13]], twistR: [[-.0832, -.0894, .0486], [.02, .012, .13]], handR: [[-.0832, -.0894, .0486], [.02, -.01, .13]] };
 const headOf = (b: ArrayBuffer) => JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, new DataView(b).getUint32(0, true)))) as { rest: Record<string, [string, string | null, number, number, number][]> };
@@ -41,9 +41,9 @@ export function readRun(buf: ArrayBuffer, first: number, names: readonly string[
   }
   return { rows, clip: [first, N, c.way] };
 }
-/** Both clips of the police in one block of RUN_ROWS rows. */
+/** The run and the clip of the police in one block of RUN_ROWS rows. */
 export function readPolice(buf: ArrayBuffer, first: number, names: readonly string[]): { rows: Uint16Array; clips: Record<string, [number, number, number]> } {
-  const a = readRun(buf, first, names), b = readRun(buf, first + ROWS, names, 'around', ROOF), rows = new Uint16Array(a.rows.length * 2); rows.set(a.rows); rows.set(b.rows, a.rows.length); return { rows, clips: { run_a: a.clip, roof_a: [first + ROWS, KEYS, 14] } };
+  const a = readRun(buf, first, names), b = readRun(buf, first + ROWS, names, 'around', ROOF), c = readRun(buf, first + ROWS * 2, names, 'run', null, { body: 'b', keys: KEYS }), rows = new Uint16Array(a.rows.length * 3); rows.set(a.rows); rows.set(b.rows, a.rows.length); rows.set(c.rows, a.rows.length * 2); return { rows, clips: { run_a: a.clip, run_b: c.clip, roof_a: [first + ROWS, KEYS, 14] } };
 }
 /** How somebody walks: with what the hands hold, in a gown, at that age and in that hurry. u = own number of the person, 0 to 1. */
 export function wayOf(p: { v: number; bag?: boolean }, gown: boolean, grey: boolean, holds: string, u: number): Way | 'walk' {
