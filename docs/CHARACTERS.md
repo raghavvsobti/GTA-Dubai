@@ -55,6 +55,18 @@ There are two bodies: `a` for men and `b` for women. Each has its own skeleton w
 
 `Person` in `src/render/castPeople.ts` names a head, a body, and colours for skin, hair, beard and clothes. `fromLook` turns the choices of the character screen into a `Person`. The numbers and colours match the portraits in `src/ui/story/Face.tsx`, and a test compares them. `fromSeed` makes a passer-by. The same seed gives the same person. Staff in the medical rooms depend on the room.
 
+## The player's own figure
+
+New players start with a figure of their own: files `h_hero_*`, `b_hero_*` and the hair pictures `o_hero`, built by `pipeline/blender/people_hero.py` on a head and a body of the same library. The hair and the beard are cards over a dark shell, the denim jacket, seams and creases are painted by the script. No photo is part of it.
+
+The figure is 1.84 m tall. Its legs are 4.6 cm longer and each shoulder is 1.3 cm wider than body `a`, so `heroRig` in `cast.ts` derives a skeleton from the shared one and `raise` lifts the hips in every clip, less on a seat. Players who chose a look before keep it and find the new one as the last haircut and the last outfit.
+
+How the player moves:
+
+- `src/render/foot/style.ts` lies over the recorded steps after the feet are known, so no foot slides: feet near one line, shoulders against the hips, chin level, elbows bent in a run. In a stand the weight changes sides, and a hand goes to the cuff or the collar.
+- `src/render/foot/leap.ts` gives a jump its crouch, the long step in the air when he runs, and the soft landing.
+- `src/render/gang/hold.ts` has the numbers of each weapon: grip, fore hand, stock, sight. `punch.ts` brings both hands there. The weapon is drawn from the place of the right hand. `tests/hold.test.ts` measures palms, stock, barrel and finger.
+
 ## Motion
 
 There is one clip for each `Pose`. Most of them are recordings of real motion. Code adds the rest in every frame:

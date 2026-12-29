@@ -21,16 +21,16 @@ export { CLOTH, fromLook, fromSeed, GUESTS, HAIR, NAMED, type Person, SKIN, SPEC
 type V = [number, number, number];
 
 // ---- files ------------------------------------------------------------------------------------------------------
-interface Rig { names: string[]; parent: number[]; at: THREE.Vector3[]; inverse: THREE.Matrix4[]; clips: Map<string, THREE.AnimationClip>; /** longer legs than body a: how much further a step goes */ long?: number }
+export interface Rig { names: string[]; parent: number[]; at: THREE.Vector3[]; inverse: THREE.Matrix4[]; clips: Map<string, THREE.AnimationClip>; /** longer legs than body a: how much further a step goes */ long?: number }
 /** The skeleton of the hero: longer legs, wider shoulders. The eyes stay where they are, so the ground lies lower in the rest pose. */
-function heroRig(r: Rig): Rig {
+export function heroRig(r: Rig): Rig {
   const at = r.at.map(v => v.clone()), n = (k: string) => r.names.indexOf(k), leg = -(at[n('shinL')].y + at[n('footL')].y), long = 1 + RISE / leg, back: THREE.Matrix4[] = [];
   for (const s of ['L', 'R']) { at[n('shin' + s)].y *= long; at[n('foot' + s)].y *= long; at[n('arm' + s)].x += s === 'L' ? WIDE : -WIDE; }
   const o: Rig = { names: r.names, parent: r.parent, at, inverse: back, clips: r.clips, long }; at.forEach((_, i) => { const p = rest(r, i).sub(rest(o, i)); back.push(new THREE.Matrix4().makeTranslation(p.x, p.y, p.z).multiply(r.inverse[i])); }); return o;
 }
 /** The same motion for the longer legs: the hips go higher, less when they are low, as on a seat. */
 const raised = new WeakMap<THREE.AnimationClip, THREE.AnimationClip>();
-function raise(c: THREE.AnimationClip): THREE.AnimationClip { let o = raised.get(c); if (!o) { o = new THREE.AnimationClip(c.name + '_hero', c.duration, c.tracks.map(t => { if (!t.name.startsWith('hips') || !t.name.endsWith('.position')) return t; const q = t.clone(); q.values = Float32Array.from(t.values, (v, i) => i % 3 === 1 ? v + RISE * clamp(v / .92, 0, 1.05) : v); return q; })); raised.set(c, o); } return o; }
+export function raise(c: THREE.AnimationClip): THREE.AnimationClip { let o = raised.get(c); if (!o) { o = new THREE.AnimationClip(c.name + '_hero', c.duration, c.tracks.map(t => { if (!t.name.startsWith('hips') || !t.name.endsWith('.position')) return t; const q = t.clone(); q.values = Float32Array.from(t.values, (v, i) => i % 3 === 1 ? v + RISE * clamp(v / .92, 0, 1.05) : v); return q; })); raised.set(c, o); } return o; }
 /** skin and hair of a head, cloth of a hat, body with hands, extra = something small on the body. level 1 = for the distance. */
 interface Part { kind: 'skin' | 'hair' | 'cloth' | 'body' | 'extra' | 'legs'; level: 0 | 1; geo: THREE.BufferGeometry; shapes?: string[] }
 interface Info { tone?: RGB; neck?: RGB; hair?: number; mean?: RGB[]; chest?: RGB; /** whose legs and shoes this body has */ legs?: string; cm?: number }
