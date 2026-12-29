@@ -92,6 +92,17 @@ In the game with such a body: G 63, Land Cruiser with its police version, Patrol
 3. The levels for traffic are built from the same sheets with fewer stations. Nothing is thinned out afterwards, so highlights stay even. The level for the far distance is one closed skin that is laid over the body.
 4. `cars_make.py` writes the body into the export of the car. Wheels, steering wheel and wipers stay. `art/bodies.mjs` puts the levels into the two traffic files. `python pipeline/blender/transit_people.py --cars <raw>` then puts people into the driver seats.
 
+### Doors
+
+The two front doors open on every car of the player and on every vehicle of the street that has a cabin. Motorbikes, scooters and bicycles have none. Buses have only the door at the front right: two leaves on a city bus, one on a coach.
+
+1. `pipeline/blender/cars_doors.py` writes `data/doors.json`: for each vehicle the outline of the door as rows from sill to roof, the handle, the seat and the mirror. Run it again when the outline of a car changes: `python -B pipeline/blender/cars_doors.py [ids]`.
+2. `src/render/models/doors.ts` cuts the door out of the finished body while the game runs. The skin of the door is the skin of the car, so dents, colour and dirt go on over the gap. New are the edge, the inner side, the frame and the sill.
+3. `src/render/doorways.ts` draws it. The own car changes the shapes of its meshes and takes the mirror along. One car of the street leaves the batch while its door is open and is drawn in two batches of its own, with the same shaders. A shut door costs nothing. An open one costs two draw calls on a car of the street and up to about ten on the own car.
+4. Who opens a door asks `doorOf` in `src/core/doorParts.ts` and calls `set` in every picture. After four pictures without a call the door is shut. The first call for another model cuts that model and waits for the graphics card, so ask when the player reaches for the handle and not when the door moves.
+
+Only one car of the street can have an open door at a time.
+
 The taxi and the school car that the story uses are the Camry and the Corolla with a livery, `src/render/models/heavy.ts`.
 
 `src/render/fleet.ts` draws all moving and parked vehicles in one batch, and the glass of the near ones in a second. The distance to the camera sets the level. Medium: full model up to 25 m (8 moving and 6 parked cars at most), middle level up to 80 m, box after that. High: 40 m and 120 m. Low: middle level up to 45 m. On high, up to 3 moving and 3 parked cars within 12 m use the full body. On ultra it is 5 and 5 within 18 m. Cars behind the camera count as farther away. `share` in the data file sets how often a model appears. `paint` sets its colours.
@@ -122,4 +133,4 @@ Earlier versions had seven invented cars. A save or an account that holds one ge
 
 ## Tests
 
-`tests/vehicles.test.ts` checks the data file, the names, the old saves and the parking sizes. `tests/models.test.ts` checks sizes, budgets, lamps and the shipped files. `tests/sim.test.ts` checks sprint and top speed. `tests/yard.test.ts` drives each car through the yard test.
+`tests/vehicles.test.ts` checks the data file, the names, the old saves and the parking sizes. `tests/models.test.ts` checks sizes, budgets, lamps and the shipped files. `tests/sim.test.ts` checks sprint and top speed. `tests/doors.test.ts` opens every door on both sides: it stays off the body and the ground, and the handle lies on the skin. `tests/doorways.test.ts` checks which car is drawn open and that it goes back. `tests/yard.test.ts` drives each car through the yard test.

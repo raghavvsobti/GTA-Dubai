@@ -33,6 +33,9 @@ def half_(sh):
     i, j = (sorted({*range(0, n, 2), n - 1}) for n in sh.P.shape[:2]); return NS(us=sh.us[i], v=sh.v[j], P=sh.P[np.ix_(i, j)], N=sh.N[np.ix_(i, j)], q=0)
 
 
+def side_at(sh, uv): return sh.at(*uv)[0]
+
+
 def build(s, q=0):
     """s: the car. Names: see DEFAULT below."""
     s = NS(**{**DEFAULT, **s}); auto_form(s); C = Car(s.id, q); C.gap = s.__dict__.get('gap', C.gap); sy, ad = C.sym, C.add; fine = q == 0; N = lambda a, b: a if fine else b; XF, XR, WR, R, AP = s.xf, s.xr, s.wr, s.arch, s.ap; dA, dB, dC = s.doors; W = s.width; sill = s.sill
@@ -75,7 +78,7 @@ def build(s, q=0):
     else: (C.panel(B, q4.difference(aR).difference(tl).intersection(rect(0, -9, 9, V(s.bed['x0']))), PAINT, only=keep), C.panel(B, q4.difference(aR).difference(tl).difference(rect(0, -9, 9, V(s.bed['x0']))), PAINT, only=keep)) if s.bed else C.panel(B, q4.difference(aR).difference(tl), PAINT, only=keep); C.panel(B, lid(Polygon([(yu(xt, yr), vt), (yu(xt, yr), mid + 1), (ub + .002, mid + 1), (ub + .002, vt)]).difference(tl)), PAINT, only=lambda u, v: keep(u, v) and v < mid - .005 and not (n_b is not None and n_b.buffer(.02).contains(Point(u, v))))
     if n_b is not None and q < 3: sink(c, B, n_b, nic[2], PAINT, mid=lambda u, v: v < mid - .004); holes.append(n_b.buffer(.01))
     C.panel(B, Polygon([(0, V(XF - .243)), (0, V(XR + .327)), (yu(0, sill - .004), V(XR + .327)), (yu(0, sill - .004), V(XF - .243))]).difference(aF).difference(aR), s.sillsty, 'paint' if s.sillsty is PAINT else 'trim')
-    if q < 3: sy('trim', Cut(half_(B), rect(yu(0, sill + .06), 0, ub + .005, mid).difference(shapely.union_all(holes)), -.0185 if q < 2 else -.012).mesh, DARK)
+    if q < 3: sy('trim', Cut(half_(B), rect(yu(0, sill + .06), 0, ub + .005, mid).difference(shapely.union_all(holes)), -.0185 if q < 2 else -.034).mesh, DARK)
 
     # upper body
     g = s.house; yb = lambda x: top - .002 + rise(x); yt = g['top']; sx, sz, rx = g['screen'], g['side'], g["rear"]; n = N(7, 3); dm, dw = g.get('dome', (0., 1.)); dome = lambda z: dm * (z / dw) ** 2 # how far the roof falls from its middle to its edge
@@ -92,6 +95,7 @@ def build(s, q=0):
     wg = lambda w: w.union(rect(w.bounds[0], -1, w.bounds[2], .01)) if w is wW else w.union(rect(w.bounds[0], gm - .01, w.bounds[2], gm + 1)) if w is wB else w
     t1 = .965; P4 = lambda a, b: Polygon([(t, a(t)) for t in Ts(t1, 0)] + [(t, b(t)) for t in Ts(0, t1)]); k2 = lambda t, v: t > .008; tz = (lambda t: gm + 1) if one else rz(s.gate); pil = (GLOSS, 'trim') if s.blackpillars else (PAINT, 'paint')
     C.panel(G, P4(al, X(dB)).difference(wF), *pil, only=k2); s.coupe or C.panel(G, P4(X(dB), X(dC)).difference(wR), *pil, only=k2); s.boot and C.panel(G, P4(X(dC), X(dC - .055)).difference(wQ), GLOSS, 'trim', gap=0, only=k2); C.panel(G, P4(X(dC - .055) if s.boot else X(dC), tz).difference(Polygon() if s.bed else wQ).difference(wg(wB) if one else Polygon()), PAINT, only=(lambda t, v: k2(t, v) and v < gm - .005) if one else k2)
+    if fine: C.front_door = dict(B=B, G=G, low=door(dB, dA).difference(aF.buffer(.012)), high=wF.buffer(.035).intersection(P4(lambda t: al(t) + .012, X(dB))).union(P4(lambda t: al(t) + .012, X(dB)).intersection(rect(0, -9, w0 + .05, 9))), belt=float(G.at(.004, X(dB)(.004))[0][1]), handle=side_at(B, side(dB + .14, s.handle + rise(dB + .14) * .8)), seat=(s.cabin['seats'][0], s.cabin['hip'], s.cabin.get('zs', .40)))
     if not one: C.panel(G, P4(tz, lambda t: gm + 1).difference(wg(wB)), PAINT, only=lambda t, v: k2(t, v) and v < gm - .005)
     C.panel(G, Polygon([(.012, -1), (.012, al(0)), (t1, al(1)), (t1, gm + 1), (1, gm + 1), (1, -1)]).difference(wg(wW)), PAINT, only=lambda t, v: k2(t, v) and .005 < v < gm - .005 and t < .99)
     if q < 2: sy('trim', Cut(half_(G), rect(0, 0, 1, gm).difference(shapely.union_all([w.buffer(.012) for w in wins])), -.0175).mesh, DARK)

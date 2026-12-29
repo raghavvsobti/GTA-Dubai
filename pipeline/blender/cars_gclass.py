@@ -44,6 +44,7 @@ def build(q=0):
     y1 = Y1 - .02; P4 = lambda a, b, top=y1: Polygon([(Y0, a(Y0)), (Y0, b(Y0)), (top, b(top)), (top, a(top))]); s_ = lambda x: (lambda y: gs(x, y)[1]); ap = lambda y: gs(al(y), y)[1]; tz = lambda y: gr(.645, y)[1]; k2 = lambda y, v: y > Y0 + .006
     C.panel(G, P4(ap, s_(dB)).difference(wF), PAINT, only=k2); C.panel(G, P4(s_(dB), s_(dC)).difference(wR), PAINT, only=k2); C.panel(G, P4(s_(dC), tz).difference(wQ), PAINT, only=k2); C.panel(G, P4(tz, lambda y: gm + 1).difference(wg(wB)), PAINT, only=lambda y, v: k2(y, v) and v < gm - .005)
     C.panel(G, Polygon([(1.27, -1), (1.27, 0), (Y0, .3), (Y0, ap(Y0)), (y1, ap(y1)), (y1, tz(y1)), (y1, gm + 1), (Y1, gm + 1), (Y1, -1)]).difference(wg(wW)), PAINT, only=lambda y, v: k2(y, v) and .005 < v < gm - .005 and y < Y1 - .006)
+    if fine: C.front_door = dict(B=B, G=G, low=door(dB, dA), high=P4(lambda y: gs(al(y, -.018), y)[1], s_(dB)).intersection(rect(Y0, -9, 1.800, 99)), belt=Y0 + .004, handle=(dB + .11, 1.095, .921), seat=(.10, .93, .40))
     if q < 2: sy('trim', Cut(G, rect(Y0, 0, Y1, gm).difference(shapely.union_all([w.buffer(.012) for w in wins])), -.0175).mesh, DARK)
     if q < 4: # rubber between the doors and the frames of the windows
         rows = [[p + A([0, -.075, 0]) - n * .010, p + A([0, -.006, 0]) + n * .003, p + A([0, .008, 0]) - n * .007] for p, n in (G.at(Y0 + .001, v) for v in np.linspace(gs(.93, Y0)[1], gm, (40, 24, 12, 6)[q]))]; f = loft(rows, closed=False, deg=30); sy('trim', f if f.N[:, 2].sum() > 0 else f.flip(), RUB)

@@ -18,6 +18,9 @@ import { footing, footingOf, type Footing } from '../core/footing';
 import { Windscreen } from './rain';
 import { cabin } from './models/materials';
 import { UNDER_SHAPE } from './under';
+import { provideDoors } from '../core/doorParts';
+import { MODELS } from '../core/models';
+import { OwnDoors } from './doorways';
 const FOOT = footing();
 
 /**
@@ -74,7 +77,8 @@ export class CarRig {
     const o = this.own; if (o) { o.m.dims = o.dims; o.m.bonnetCam.copy(o.bonnet); o.m.bumperCam.copy(o.bumper); this.own = null; } const m = this.model; if (!m || !size) return; this.own = { m, dims: m.dims, bonnet: m.bonnetCam.clone(), bumper: m.bumperCam.clone() }; m.dims = { ...m.dims, length: size.len, width: size.wid, height: size.h }; m.bonnetCam.set(size.len / 2 + .15, Math.max(1.1, size.h * .62), 0); m.bumperCam.set(size.len / 2 + .15, .7, 0);
   }
   private due = displayPace(); model: CarModel | null = null; id = ''; colour = ''; private spin = 0; private wipe = 0; private spot = new THREE.SpotLight(0xfff0d8, 0, 130, .62, .55, 1.1); private mir: THREE.WebGLRenderTarget[] = []; private mcam = new THREE.PerspectiveCamera(24, 2.6, .3, 900); private turn = 0; private mats: THREE.Material[] = []; readonly holder = new THREE.Group(); private under = new THREE.Mesh(UNDER, underMat());
-  constructor(private s: Scene3) { this.holder.rotation.order = 'YZX'; s.scene.add(this.holder); this.spot.castShadow = false; this.under.position.y = .06; /* the road is drawn up to 3 cm above the height of the wheels */ this.under.frustumCulled = false; this.under.name = 'under'; this.holder.add(this.under); this.holder.visible = false; this.beam.rotation.order = 'YZX'; this.beam.name = 'headlights'; this.beam.add(this.spot, this.spot.target); s.scene.add(this.beam); s.onRebase.push((dx, dy) => { /* the car moves along with the origin of the scene, or it is gone for one picture */ this.holder.position.x -= dx; this.holder.position.z += dy; this.aim(); }); }
+  /** The front doors of the own car, for who asks without a car of the street or with one that stands here. */ private doors = new OwnDoors();
+  constructor(private s: Scene3) { provideDoors(c => { const m = this.model, at = c.of as { x: number; y: number } | null | undefined; if (!m || this.bare || !this.holder.visible || MODELS[c.model]?.id !== this.id) return null; if (at) { s.p(at.x, at.y, 0, V); if (Math.hypot(V.x - this.holder.position.x, V.z - this.holder.position.z) > .8) return null; } return this.doors.of(m, this.id, c.side ?? 1); }); this.holder.rotation.order = 'YZX'; s.scene.add(this.holder); this.spot.castShadow = false; this.under.position.y = .06; /* the road is drawn up to 3 cm above the height of the wheels */ this.under.frustumCulled = false; this.under.name = 'under'; this.holder.add(this.under); this.holder.visible = false; this.beam.rotation.order = 'YZX'; this.beam.name = 'headlights'; this.beam.add(this.spot, this.spot.target); s.scene.add(this.beam); s.onRebase.push((dx, dy) => { /* the car moves along with the origin of the scene, or it is gone for one picture */ this.holder.position.x -= dx; this.holder.position.z += dy; this.aim(); }); }
   /** The head lamps go where the car goes, but they are not part of it: mirrors, the rear camera and the reflection leave out the car, and with a light less in the scene
    *  three.js needs another program for every material: 38 of them in one picture when somebody took the first reverse gear. Without the car the lamps are dark. */
   readonly beam = new THREE.Group(); private power = 0;
@@ -86,7 +90,7 @@ export class CarRig {
   }
   private mirrors() { const m = this.model!; this.mir.forEach(r => r.dispose()); this.mir = []; this.mats = []; const full = this.s.tier.mirrors, small = full ? 1 : .5; if (this.s.tier.name === 'low') return; this.mcam.far = full ? 900 : 220; for (const [k, w, h] of [['centre', 512, 160], ['left', 256, 192], ['right', 256, 192]] as const) { const rt = new THREE.WebGLRenderTarget(w * small, h * small, { type: THREE.HalfFloatType }); rt.texture.wrapS = THREE.RepeatWrapping; rt.texture.repeat.x = -1; rt.texture.offset.x = 1; this.mir.push(rt); const q = new THREE.MeshBasicMaterial({ map: rt.texture }); this.mats.push(q); m.mirrors[k].material = q; } }
   pose(p: Pose, v: number, dt: number) {
-    const m = this.model; if (!m) return; const H = this.holder; H.visible = true; m.root.visible = this.under.visible = !this.bare; this.s.p(p.x, p.y, p.z, H.position); H.rotation.set(0, p.h, 0); m.root.rotation.order = 'YZX'; m.body.rotation.z = p.pitch; m.body.rotation.x = p.roll; this.spin -= v * dt / m.dims.wheelRadius; m.wheels.forEach((w, i) => { w.rotation.z = this.spin; if (i < 2) w.rotation.y = p.steer; }); m.steeringWheel.rotation.x = -p.steer * 13; this.aim();
+    const m = this.model; if (!m) return; this.doors.tick(); const H = this.holder; H.visible = true; m.root.visible = this.under.visible = !this.bare; this.s.p(p.x, p.y, p.z, H.position); H.rotation.set(0, p.h, 0); m.root.rotation.order = 'YZX'; m.body.rotation.z = p.pitch; m.body.rotation.x = p.roll; this.spin -= v * dt / m.dims.wheelRadius; m.wheels.forEach((w, i) => { w.rotation.z = this.spin; if (i < 2) w.rotation.y = p.steer; }); m.steeringWheel.rotation.x = -p.steer * 13; this.aim();
   }
   private wheelY: number[] = []; private feet: Footing | null = null; private under4 = [0, 0, 0, 0]; private last = 0;
   /** How much higher than the computed road the drawn one lies under each wheel: kerbs, islands, a second road that crosses. The picture follows it, the driving does not feel it. */
