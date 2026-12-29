@@ -3,6 +3,7 @@ import { useMemo, useRef, useState } from 'preact/hooks';
 import type { PlacePoint, Weather } from '../../game/api';
 import { CARS } from '../../game/content';
 import { BIKE_CARS } from '../../game/fun/bikes';
+import { fits } from '../../game/race/setup';
 import { DESERT } from '../../game/explore';
 import { SZR } from '../../game/fun/chips';
 import { fw } from '../../game/fun/words';
@@ -53,15 +54,15 @@ function Where({ car, onCar, moving, onBack, toCar }: { car: string; onCar(id: s
   const areas = useMemo(() => [SZR as PlacePoint, ...AREAS.map(n => { const l = api.search(n, 40); return l.find(r => r.kind === 'district' && r.name === n) ?? l.find(r => r.name === n); /* Palm Jumeirah: a place of the same name stands for the district */ }).filter((r): r is PlacePoint => !!r), DESERT as PlacePoint], []);
   const found = useMemo(() => q.trim().length > 1 ? api.search(q, 12) : [], [q]), sights = useMemo(() => q.trim() ? findSights(list, q) : list, [list, q, lang]), hits = found.filter(r => !sights.some(s => same(endPoint(s), r)));
   const name = (r: PlacePoint) => lang === 'ar' && r.ar || lang === 'hi' && r.hi || r.name;
-  /** nothing chosen yet: the first place stands ready, so one press starts */ const to = at ?? (list[0] ? endPoint(list[0]) : null), plan = { at: to, car, hour, weather }, show = tell(plan), sky = SKIES.find(k => k === weather) ?? 'clear';
-  const pick = (r: PlacePoint) => { last.at = r; setAt(r); if (same(r, DESERT as PlacePoint) && !moving) onCar(DESERT.car); /* the sand asks for four driven wheels. Any other car may be chosen after it */ };
+  /** nothing chosen yet: the first place stands ready, so one press starts */ const to = at ?? (list[0] ? endPoint(list[0]) : null), plan = { at: to, car, hour, weather }, show = tell(plan), sinks = !!to && same(to, DESERT as PlacePoint) && fits(car, { sand: true }) === 'stuck', sky = SKIES.find(k => k === weather) ?? 'clear';
+  const pick = (r: PlacePoint) => { last.at = r; setAt(r); /* the car stays the one the player chose, the page says so when the sand is too much for it */ };
   const go = (jump: boolean) => begin(api, plan, jump, show), spot = (r: PlacePoint, key: string, art: string, title: string, sub?: string) => <Tile key={key} art={art} title={title} sub={sub} aria-pressed={same(to, r)} onClick={() => pick(r)} />;
   const place = (s: Sight) => spot(endPoint(s), `s${s.n}`, photoOf(s.n), nameIn(s, lang), area(s.district));
   const land = (r: PlacePoint) => spot(r, `${r.name}${r.x}`, same(r, DESERT as PlacePoint) ? ART.life : near(r), name(r), r.kind === 'shop' ? [r.district && area(r.district), gapOf(r) !== undefined && fmt.dist(gapOf(r)!)].filter(Boolean).join(', ') : r.kind !== 'district' && r.district ? area(r.district) : undefined);
   const book = `${fmt.num(photosIn(p.discovered).size)}/${fmt.num(api.sights.total)}`, capers = `${fmt.num(CAPERS.filter(d => best(p.discovered, d.id)).length)}/${fmt.num(CAPERS.length)}`;
   return <main class="hall way" data-side={when ? 'when' : undefined}>
     <header class="hall-top"><button type="button" class="sign-back" aria-label={tr('back')} data-back onClick={onBack ?? back}><Icon n="back" flip /></button><h1>{yw('where', lang)}</h1><Status /></header>
-    <section class="hall-card way-card"><div class="way-photo"><Pic src={show.art ?? ART.firstCity} eager /></div><header><h2 dir="auto">{show.title}</h2>{show.line && <p dir="auto">{show.line}</p>}</header>
+    <section class="hall-card way-card"><div class="way-photo"><Pic src={show.art ?? ART.firstCity} eager /></div><header><h2 dir="auto">{show.title}</h2>{sinks ? <p dir="auto"><Icon n="info" size={18} /> {rw('stuck', lang)}</p> : show.line && <p dir="auto">{show.line}</p>}</header>
       <div class="way-when"><div class="way-hours" role="group" aria-label={tr('x_time')}>{HOURS.map(([k, h]) => <button key={k} type="button" aria-pressed={Math.abs(hour - h) < .01} onClick={() => setHour(h)}>{yw(k, lang)}</button>)}</div>
         <label class="way-clock"><output dir="ltr">{fmt.clock(hour * 3600)}</output><input type="range" aria-label={tr('x_time')} min={0} max={23.75} step={.25} value={hour} style={{ '--at': `${hour / 23.75 * 100}%` }} onInput={e => setHour(+e.currentTarget.value)} /></label>
         <div class="way-sky" role="radiogroup" aria-label={tr('s_weather')}>{SKIES.map(k => <button key={k} type="button" role="radio" aria-checked={sky === k} onClick={() => setWeather(k)}><Icon n={SKY_ICON[k]} size={20} />{rw(k, lang)}</button>)}</div></div>

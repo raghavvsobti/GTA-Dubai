@@ -13,8 +13,12 @@ export function lastPlan(): Plan & { known: boolean } { if (!read) { read = true
 export interface Going { title: string; art?: string; line?: string; /** car, hour, weather: short words */ facts?: string[] }
 export const going: { now: Going | null } = { now: null };
 
+const store = () => { try { localStorage.setItem(KEEP, JSON.stringify(last)); } catch { /* asked again next time */ } };
+/** A car taken in the garage or bought is the one of the next drive as well. */
+export function drives(car: string) { if (lastPlan().known) { last.car = car; store(); } }
+
 /** Starts the drive and remembers it. jump: begin at the place. Else the way there is shown. */
 export function begin(api: GameApi, p: Plan, jump: boolean, show: Going) {
-  read = true; Object.assign(last, p); try { localStorage.setItem(KEEP, JSON.stringify(last)); } catch { /* asked again next time */ }
+  read = true; Object.assign(last, p); store();
   going.now = show; void api.explore({ ...(p.at ? jump ? { at: p.at } : { to: p.at } : {}), car: p.car, hour: p.hour, weather: p.weather });
 }

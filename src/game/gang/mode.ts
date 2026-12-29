@@ -51,7 +51,7 @@ export interface Pop { id: number; text: string; kind: 'cash' | 'lost' | 'news';
 /** What the screen reads, one object that changes in place. */
 export interface GangView { on: boolean; health: number; cash: number; rank: number; guard: boolean; offers: Offer[]; pops: Pop[]; /** 0 = clear, 1 = black */ dark: number; /** in the hand, loaded and beside it */ arm: ArmId; loaded: number; beside: number; loading: boolean; aim: boolean; /** half width of the dot, part of the height of the picture */ cone: number; dot: 'person' | 'car' | null; /** something waits for the second press */ bomb: boolean; wheel: boolean; /** out of the car there is something to shoot with */ car: boolean; /** a challenge runs: hits and seconds, '' = none */ run: string }
 export interface GangApi {
-  readonly view: GangView; readonly save: GangSave; /** goals of today, how far they are, and which are done */ today(): { id: keyof typeof GOALS; at: number; done: boolean }[]; /** "I am 18 or older" */ grown(): void; play(): Promise<void>;
+  readonly view: GangView; readonly save: GangSave; /** goals of today, how far they are, and which are done */ today(): { id: keyof typeof GOALS; at: number; done: boolean }[]; /** "I am 18 or older" */ grown(): void; play(): Promise<void>; /** the car you begin with */ start(car: string): void;
   /** the button for a blow or a shot */ trigger(on: boolean): void; punch(): void; guard(on: boolean): void; arms(): { id: ArmId; has: boolean; n: number }[]; hand(id: ArmId): void; wheel(on?: boolean): void; /** where the van is today */ van(): string; buy(id: OfferId): void; /** clicks into the street are blows now, the mouse stays with the game */ readonly holds: boolean;
 }
 /** What the pictures need, see render/gang/view.ts. */
@@ -59,7 +59,7 @@ export interface GangPicture { event(e: BrawlEvent | GunEvent, me: { x: number; 
 export interface Gear { arm: ArmId; x: number; y: number; z: number; /** lies there to be found */ find: boolean }
 /** the arm is up: which way, and how far 0 to 1 */ export interface Aim { yaw: number; pitch: number }
 export interface GangHost {
-  drive(): Drive | null; foot(): OnFoot; lang(): Lang; input(): Input; playing(): boolean; day(): number; places(kinds: readonly string[]): Spot[]; note(t: string, s: number): void; key(a: Action): string; go(o: { x: number; y: number } | null): Promise<void>;
+  drive(): Drive | null; foot(): OnFoot; lang(): Lang; input(): Input; playing(): boolean; day(): number; places(kinds: readonly string[]): Spot[]; note(t: string, s: number): void; key(a: Action): string; go(o: { x: number; y: number } | null, car?: string): Promise<void>;
   car(id: string, colour: string): Promise<void>; /** paint of a car of the street, #rrggbb */ colour(l: Look): string; /** bare: the car of the player is drawn as one of the street, with this length, width and height */ body(size: { len: number; wid: number; h: number } | null): void; bare(on: boolean): void; extra(l: Mover[] | null): void; /** the eye on foot */ eye(): Sight | null; burst(what: Stuff, x: number, y: number, z: number, n: number): void; district(x: number, y: number): string; cockpit(): boolean;
   bus(): { c: AudioContext; out: GainNode } | null; bump(v: number): void; shake(s: number): void; blink(): void; picture(): GangPicture | null; /** the one health of the player */ health?: Health; /** points for the small map */ marks?(l: Hud['marks']): void; /** a note is on the screen */ noted?(): boolean; /** the last strength is gone: the stamp and the hospital take over and call risen() at the end */ khalas?(f: Fate): void;
 }
@@ -77,7 +77,8 @@ export class Gang implements GangApi, Rough {
 
   // Begin and end ------------------------------------------------------------------------------------------------------
   grown() { this.save.adult = true; keepGang(this.save); }
-  async play() { if (!this.save.adult) return; keepMode('gang'); await this.h.go(this.save.at); }
+  async play() { if (!this.save.adult) return; keepMode('gang'); await this.h.go(this.save.at, this.save.car || undefined); }
+  /** The car you begin with. */ start(car: string) { this.save.car = car; keepGang(this.save); }
   private day() { const n = this.h.day(), s = this.save; if (s.day !== n) { s.day = n; s.done = []; s.found = []; } if (this.goals.day !== n) this.goals = new Goals(n, new Set(s.done)); }
   today() { this.day(); return this.goals.ids.map(id => ({ id, at: this.goals.done.has(id) ? GOALS[id].of : this.goals.at[id] ?? 0, done: this.goals.done.has(id) })); }
   /** The drive is there. id and colour = the car it began with. */
