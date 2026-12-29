@@ -30,7 +30,7 @@ export function CreateHero({ look, name, onChange, onDone, onBack, onFree }: Cre
   const t = useWord(), { api, fmt } = useUi(), [group, setGroup] = useState<Group>('body'), [view, setView] = useState<View>('whole'), panel = useRef<HTMLDivElement>(null), set = (o: Partial<Look>) => onChange(forBody({ ...look, ...o })), all = look.body === 'a' ? SEVEN : SIX;
   useEffect(() => {
     const el = panel.current; if (!el || !onFree) return;
-    const tell = () => { const r = el.getBoundingClientRect(), W = innerWidth, H = innerHeight; onFree(r.width > W * .8 ? { x: 0, y: 0, w: 1, h: r.top / H } : r.left > W - r.right ? { x: 0, y: 0, w: r.left / W, h: 1 } : { x: r.right / W, y: 0, w: 1 - r.right / W, h: 1 }); };
+    const tell = () => { const r = el.getBoundingClientRect(), W = innerWidth, H = innerHeight; /* upright the head stays below the title and the view keys */ const top = 72 / H; onFree(r.width > W * .8 ? { x: 0, y: top, w: 1, h: r.top / H - top } : r.left > W - r.right ? { x: 0, y: 0, w: r.left / W, h: 1 } : { x: r.right / W, y: 0, w: 1 - r.right / W, h: 1 }); };
     tell(); const end = onResize([el], tell); addEventListener('resize', tell); return () => { end(); removeEventListener('resize', tell); };
   }, []);
   const [late, setLate] = useState(false); useEffect(() => { const id = setTimeout(() => setLate(true), 7000); return () => clearTimeout(id); }, []);

@@ -1,5 +1,5 @@
 import '../css/settings.css';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Action, Settings as S } from '../../game/api';
 import { fits } from '../../game/device';
 import { lookOf } from '../../game/look';
@@ -24,7 +24,8 @@ const TABS: Tab[] = ['most', 'picture', 'sound', 'controls', 'game', 'account'];
 /** Settings: the parts as words at the side, one line for each setting, and the city or the drive stays in sight beside them. */
 export function Settings() {
   const { api, tr, tab, lang, back } = useUi(), [view, setView] = useState<Tab>(TABS.includes(tab as Tab) ? tab as Tab : tab ? 'account' : 'most'), Panel = { most: Most, picture: Picture, sound: Sound, controls: Controls, game: Game, account: Account }[view];
-  return <main class="set-page" data-drive={api.parked}><header><button type="button" class="tool" aria-label={tr('back')} data-back onClick={back}><Icon n="back" flip /></button><h1>{tr('settings')}</h1></header>
+  const page = useRef<HTMLElement>(null); /* upright the parts are a line that slides */ useEffect(() => { page.current?.querySelector?.('.tabs [aria-current]')?.scrollIntoView?.({ block: 'nearest', inline: 'center' }); }, [view]);
+  return <main ref={page} class="set-page" data-drive={api.parked}><header><button type="button" class="tool" aria-label={tr('back')} data-back onClick={back}><Icon n="back" flip /></button><h1>{tr('settings')}</h1></header>
     <Tabs label={tr('settings')} value={view} first onPick={setView} items={TABS.map(id => ({ id, label: id === 'most' ? sw('most', lang) : id === 'account' ? yw('account', lang) : tr(`s_${id}`) }))} />
     <div class={`sets sets-${view}`} key={view}><Panel s={useStore(api.settings)} set={p => api.settings.patch(p)} /></div>
     {api.parked && <Btn look="go" ic="play" class="set-go" onClick={() => api.resume()}>{tr('resume')}</Btn>}</main>;
