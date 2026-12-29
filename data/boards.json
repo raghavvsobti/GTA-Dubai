@@ -1,0 +1,50 @@
+{
+ "note": "Billboards for a family of eight phone apps. They are additions of the game and stand at no real advertising place. One entry per app: icon and pictures are files in tools/boards, ground, ink and accent are colours. A line has its rows in English and Arabic, at most six words. half: 1 and 2 are two boards that stand one after the other. art is a figure of tools/boards.mjs. A new app is one entry here, then: node tools/boards.mjs",
+ "apps": [
+  { "id": "tijori", "name": "Tijori", "ground": "#0d0c0a", "ink": "#ffffff", "accent": "#f0c04a", "about": { "en": "Tijori reads bank texts and turns them into transactions on the phone.", "ar": "يقرأ تيجوري رسائل البنك ويحوّلها إلى معاملات على الهاتف.", "hi": "Tijori बैंक के मैसेज पढ़कर उन्हें फ़ोन पर लेन-देन में बदलता है।" },
+   "lines": [
+    { "id": "tijori-tolls", "en": ["Small tolls.", "Big picture."], "ar": ["رسوم صغيرة.", "صورة كاملة."], "shots": ["tijori-home"], "art": "dial" },
+    { "id": "tijori-where", "half": 1, "en": ["Where did", "the money go?"], "ar": ["أين ذهبت", "النقود؟"], "shots": ["tijori-budgets"], "art": "dial" },
+    { "id": "tijori-texts", "half": 2, "en": ["Your bank texts,", "finally useful."], "ar": ["رسائل بنكك", "صارت مفيدة."], "shots": ["tijori-home"], "art": "dial" }
+   ] },
+  { "id": "closeout", "name": "Closeout", "ground": "#2438ca", "ink": "#ffffff", "accent": "#cfe3d2", "about": { "en": "Customers book a chair, the barber works the day from one screen, and the owner counts the drawer and closes it.", "ar": "يحجز الزبون كرسيه، ويدير الحلاق يومه من شاشة واحدة، ويعدّ صاحب المحل الصندوق ويغلقه.", "hi": "ग्राहक कुर्सी बुक करते हैं, नाई एक ही स्क्रीन से दिन चलाता है और मालिक गल्ला गिनकर बंद करता है।" },
+   "lines": [
+    { "id": "closeout-cuts", "en": ["Sharp cuts.", "Clean books."], "ar": ["قصّة مرتبة.", "حسابات مرتبة."], "shots": ["closeout-today"], "art": "tally" },
+    { "id": "closeout-home", "en": ["Close the shop.", "Go home."], "ar": ["أغلق المحل.", "عد إلى البيت."], "shots": ["closeout-usual"], "art": "tally" }
+   ] },
+  { "id": "betterish", "name": "Betterish", "ground": "#ffd347", "ink": "#1a1208", "accent": "#c4301a", "about": { "en": "Betterish puts the first alarm, a habit tracker and a journal on the same daily timeline.", "ar": "يجمع Betterish أول منبّه ومتابعة العادات واليوميات في جدول يومي واحد.", "hi": "Betterish पहला अलार्म, आदतें और डायरी, सब एक ही दिन की लाइन पर रखता है।" },
+   "lines": [
+    { "id": "betterish-not", "en": ["Not perfect.", "Betterish."], "ar": ["ليس الكمال.", "أفضل بقليل."], "shots": ["betterish-today"], "art": "hill" },
+    { "id": "betterish-win", "en": ["Win the morning.", "Repeat."], "ar": ["اكسب الصباح.", "ثم كرّر."], "shots": ["betterish-grind"], "art": "hill" }
+   ] },
+  { "id": "vibecheck", "name": "VibeCheck", "ground": "#ff3e7f", "ink": "#ffffff", "accent": "#17102b", "about": { "en": "A friend recommends a film, a book or a place. Save it and tell them what you thought.", "ar": "يرشّح لك صديق فيلمًا أو كتابًا أو مكانًا. احفظه وأخبره برأيك.", "hi": "कोई दोस्त फ़िल्म, किताब या जगह सुझाता है। उसे सहेजें और अपनी राय बताएँ।" },
+   "lines": [
+    { "id": "vibecheck-taste", "en": ["Your friends have", "better taste."], "ar": ["ذوق أصدقائك", "أصدق."], "shots": ["vibecheck-home"], "art": "badge" },
+    { "id": "vibecheck-film", "en": ["Good film?", "Ask a friend."], "ar": ["فيلم جيد؟", "اسأل صديقًا."], "shots": ["vibecheck-feed"], "art": "badge" }
+   ] },
+  { "id": "reelbrain", "name": "Reelbrain", "ground": "#ea5a17", "ink": "#ffffff", "accent": "#ffe3c4", "about": { "en": "Share a short video with Reelbrain and it pulls out the steps.", "ar": "شارك مقطعًا قصيرًا مع Reelbrain ليستخرج لك الخطوات.", "hi": "Reelbrain को छोटा वीडियो भेजें, वह उसमें से सारे स्टेप निकाल देता है।" },
+   "lines": [
+    { "id": "reelbrain-use", "en": ["You saved it.", "Now use it."], "ar": ["حفظته؟", "الآن استخدمه."], "shots": ["reelbrain-steps"], "art": "play" },
+    { "id": "reelbrain-noodles", "en": ["Less scroll.", "More noodles."], "ar": ["تصفّح أقل.", "طبخ أكثر."], "shots": ["reelbrain-review"], "art": "play" }
+   ] },
+  { "id": "swipewipe", "name": "SwipeWipe", "ground": "#8a35f0", "ink": "#ffffff", "accent": "#ffd9f3", "about": { "en": "Swipe left to set a photo aside or right to keep it.", "ar": "اسحب يسارًا لاستبعاد الصورة أو يمينًا للاحتفاظ بها.", "hi": "फ़ोटो हटाने के लिए बाएँ स्वाइप करें, रखने के लिए दाएँ।" },
+   "lines": [
+    { "id": "swipewipe-sunsets", "en": ["Forty sunsets.", "Keep one."], "ar": ["أربعون غروبًا.", "احتفظ بواحد."], "shots": ["swipewipe-right"], "art": "suns", "sea": true },
+    { "id": "swipewipe-sides", "en": ["Left goes.", "Right stays."], "ar": ["يسارًا يذهب.", "يمينًا يبقى."], "shots": ["swipewipe-left", "swipewipe-right"], "art": "ways" },
+    { "id": "swipewipe-forty", "half": 1, "en": ["Forty", "sunsets."], "ar": ["أربعون", "غروبًا."], "shots": [], "art": "forty", "sea": true },
+    { "id": "swipewipe-one", "half": 2, "en": ["Keep one."], "ar": ["احتفظ بواحد."], "shots": ["swipewipe-right"], "art": "one", "sea": true }
+   ] },
+  { "id": "lastsip", "name": "LastSip", "ground": "#0d4b47", "ink": "#ffffff", "accent": "#f4b860", "about": { "en": "A week of short lessons for people who want to stop drinking. The exercises work offline.", "ar": "أسبوع من الدروس القصيرة لمن يريد التوقف عن الشرب. التمارين تعمل دون إنترنت.", "hi": "जो शराब छोड़ना चाहते हैं, उनके लिए एक हफ़्ते के छोटे पाठ। अभ्यास बिना इंटरनेट भी चलते हैं।" },
+   "lines": [
+    { "id": "lastsip-seven", "en": ["Seven days", "start with one."], "ar": ["سبعة أيام", "تبدأ بيوم."], "shots": ["lastsip-home"], "art": "sun" },
+    { "id": "lastsip-evening", "en": ["A hard evening?", "Open this."], "ar": ["مساء صعب؟", "افتح هذا."], "shots": ["lastsip-sos"], "art": "sun" }
+   ] },
+  { "id": "lastpuff", "name": "LastPuff", "ground": "#2d476a", "ink": "#ffffff", "accent": "#a9d8ea", "about": { "en": "LastPuff is a seven day plan for people who want to stop smoking, with a diary for cravings.", "ar": "خطة من سبعة أيام لمن يريد ترك التدخين، مع دفتر لتدوين لحظات الرغبة.", "hi": "LastPuff सिगरेट छोड़ने वालों के लिए सात दिन की योजना है, साथ में तलब लिखने की डायरी।" },
+   "lines": [
+    { "id": "lastpuff-air", "en": ["Take a breath.", "Only air."], "ar": ["خذ نفسًا.", "هواء فقط."], "shots": ["lastpuff-home"], "art": "air" },
+    { "id": "lastpuff-today", "en": ["Day one", "is today."], "ar": ["اليوم الأول", "هو اليوم."], "shots": ["lastpuff-home"], "art": "air" },
+    { "id": "lastpuff-breath", "half": 1, "en": ["Take a breath."], "ar": ["خذ نفسًا."], "shots": [], "art": "air" },
+    { "id": "lastpuff-only", "half": 2, "en": ["Only air."], "ar": ["هواء فقط."], "shots": [], "art": "air" }
+   ] }
+ ]
+}
