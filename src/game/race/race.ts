@@ -5,7 +5,7 @@ import { Field, type Entry, type Rival } from '../../core/raceField';
 import { ahead, facts, find, pace, placeAt, readCourse, wrap, type Course, type Pace, type RaceFile, type Shut } from '../../core/raceLine';
 import { Store } from '../../core/store';
 import { boxHit, type Controls, type Vehicle } from '../../core/vehicle';
-import { GROUND_DROP, SAND } from '../../core/ground';
+import { GROUND_DROP } from '../../core/ground';
 import { inertia, type Box } from '../../core/bodies';
 import type { Actors } from '../../render/actors';
 import { CaperView } from '../../render/capers';
@@ -21,7 +21,7 @@ import { Bests, makeGhost, Recorder, Rival as GhostRun } from '../play/best';
 import { dubaiDay } from '../play/daily';
 import { course, type CourseDef } from './courses';
 import { GATE } from './sand';
-import { asRace, DAILY_PAY, daily, dice, fits, isDaily, key, lengthOf, medal, newRace, prize, rivalCars, settle, TEAMS, tuned, type RaceSave, type RaceSetup } from './setup';
+import { asRace, DAILY_PAY, daily, dice, fits, isDaily, key, lengthOf, medal, newRace, prize, RACE_SAND, rivalCars, settle, TEAMS, tuned, type RaceSave, type RaceSetup } from './setup';
 import { at3, clock, rw } from './words';
 
 export interface Row { name: string; car: string; hue: string; t: number; you: boolean }
@@ -68,7 +68,7 @@ export class Race implements RaceApi {
   course(id: string) { let c = this.known.get(id); const row = this.file?.courses[id]; if (!c && row) this.known.set(id, c = readCourse(id, row, course(id)?.kind === 'sand')); return c ?? null; }
   private looks = new Map<string, Look>();
   look(s: RaceSetup): Look | null {
-    const c = this.course(s.course), d = course(s.course); if (!c || !d) return null; const wet = wetOf(s.weather), k = [s.course, s.car, wet, s.size, s.tyres].join(), was = this.looks.get(k); if (was) return was; const sand = !!d.sand, car = asRace(s.car, s.tyres, sand), p = pace(c, car, { wet, skill: .84, sand: sand ? SAND[car.drive].grip : 1, roll: sand ? SAND[car.drive].drag * car.sandy : .012 }), metres = lengthOf(d, c, s.size), q = facts(c, p, d.laps ? c.len : c.from + metres);
+    const c = this.course(s.course), d = course(s.course); if (!c || !d) return null; const wet = wetOf(s.weather), k = [s.course, s.car, wet, s.size, s.tyres].join(), was = this.looks.get(k); if (was) return was; const sand = !!d.sand, car = asRace(s.car, s.tyres, sand), p = pace(c, car, { wet, skill: .84, sand: sand ? RACE_SAND.grip : 1, roll: sand ? RACE_SAND.roll * car.sandy : .012 }), metres = lengthOf(d, c, s.size), q = facts(c, p, d.laps ? c.len : c.from + metres);
     let time = 0; if (d.laps) time = p.time * s.size + 4; else for (let i = Math.floor(c.from / c.step); i < (c.from + metres) / c.step - 1; i++) time += c.step / Math.max(1, (p.v[i] + p.v[i + 1]) / 2); const l = { c, metres, pace: p, ...q, time }; if (this.looks.size > 40) this.looks.clear(); this.looks.set(k, l); return l;
   }
   save() { return this.h.profile().value.race ?? newRace(); }
@@ -86,7 +86,7 @@ export class Race implements RaceApi {
   again() { const l = this.live, v = this.h.drive(); if (!l || !v) return; const run = ++this.run, far = Math.hypot(v.car.x - placeAt(l.c, l.c.from).x, v.car.y - placeAt(l.c, l.c.from).y) > 300; this.set(l.s, l.d, l.c, v); this.publish(1); void (async () => { this.line(v); const c = v.car; if (far) await this.h.near(c.x, c.y); if (run === this.run && this.live) { this.line(v); await this.settle(this.live); } })().catch(e => this.h.error(e)); }
   private set(s: RaceSetup, d: CourseDef, c: Course, v: Drive) {
     const sand = !!d.sand, seed = (Date.now() / 1000) | 0, rand = dice(seed), wet = wetOf(s.weather), names = rivalCars(s.car, d, s.rivals, rand), entries: Entry[] = names.map((id, i) => ({ car: asRace(id, sand ? 'soft' : 'road', sand), len: MODELS[model(id)].len, wid: MODELS[model(id)].wid, form: 1.012 - i * .012 + (rand() - .5) * .02 })), total = lengthOf(d, c, s.size);
-    const f = new Field(c, total, entries, { wet, sand: sand ? SAND.awd.grip : 1, roll: sand ? SAND.awd.drag : .012 }, s.level, seed), spec = tuned(s.car, s.tyres, sand), slot = f.slot(s.rivals), order = [...TEAMS].sort(() => rand() - .5); v.car.spec = spec; v.car.slides = sand; v.car.damage = 0; v.traffic.density = 'empty'; v.traffic.people = 0; v.traffic.agents.length = 0; v.traffic.peds = [];
+    const f = new Field(c, total, entries, { wet, sand: sand ? RACE_SAND.grip : 1, roll: sand ? RACE_SAND.roll : .012 }, s.level, seed), spec = tuned(s.car, s.tyres, sand), slot = f.slot(s.rivals), order = [...TEAMS].sort(() => rand() - .5); v.car.spec = spec; v.car.slides = sand; v.car.damage = 0; v.traffic.density = 'empty'; v.traffic.people = 0; v.traffic.agents.length = 0; v.traffic.peds = [];
     const cars = f.cars.map((r, i) => prop('car', r.x, r.y, r.z, r.h, { model: names[i], hue: order[i % order.length].hue, text: order[i % order.length].name[at3(this.h.lang())], n: { odo: 0 } }));
     this.live = { s, d, c, total, f, phase: 'load', t: 0, you: { p: slot.p, side: slot.side, v: 0, len: spec.length, wid: spec.width }, h0: 0, at: 0, off: 0, wrongT: 0, wrong: false, lost: false, boxes: f.cars.map(r => ({ x: r.x, y: r.y, h: r.h, vx: 0, vy: 0, w: 0, m: r.e.car.mass, I: inertia(r.e.car.mass, r.len, r.wid), hl: r.len / 2, hw: r.wid / 2 })), cars, fixed: [], shuts: [], lamps: [], wake: 0, cda: spec.cda, done: 0, card: null, rec: new Recorder(), ghost: null, diff: null, tape: [], frames: 0, since: 0, swept: 0, lead: 0 }; this.dress(this.live);
     const g = this.bests.get(key(s)), ghost = g && new GhostRun(g, true); if (g && ghost?.ok) { this.live.ghost = ghost; void (this.ghost ??= new GhostCar(this.h.scene())).load(g.car, g.colour).catch(e => console.warn('best run', e)); }
@@ -175,6 +175,8 @@ export class Race implements RaceApi {
   frame(dt: number, on: boolean, replay: number | null) {
     const A = this.h.actors(), l = this.live; if (!l) return; if (replay !== null && this.old === l) this.past(l, replay); this.show(l); if (this.view) { this.view.update(this.stage, on || replay !== null ? dt : 0, this.h.night()); A.extra = this.view.extra; } if (on) { if (l.phase === 'done') l.done += dt; this.publish(dt); }
   }
+  /** Rivals that throw up water on a wet road, for the rain. */
+  wakes(x: number, y: number) { const l = this.live; return l ? l.f.cars.filter(r => r.v > 5 && Math.abs(r.x - x) + Math.abs(r.y - y) < 130).map(r => ({ x: r.x, y: r.y, z: r.z, h: r.h, v: r.v, len: r.len, wid: r.wid })) : []; }
   /** The rivals in the recording. */
   private past(l: Live, t: number) { const n = l.cars.length * 4, k = Math.min(Math.floor(l.tape.length / n) - 2, Math.floor(t * 10)), u = Math.min(1, t * 10 - k); if (k < 0) return; const T = this.old === l ? this.h.drive()?.frames : null; if (T && T.length > k * 7 + 1) { const f = find(l.c, T[k * 7], T[k * 7 + 1]); l.you.p = f.s - l.c.from; } for (const [i, o] of l.cars.entries()) { const a = k * n + i * 4, b = a + n, q = l.tape; o.x = q[a] + (q[b] - q[a]) * u; o.y = q[a + 1] + (q[b + 1] - q[a + 1]) * u; o.z = q[a + 2] + (q[b + 2] - q[a + 2]) * u; o.h = q[a + 3] + wrap(q[b + 3] - q[a + 3]) * u; o.pitch = 0; } }
   /** The camera goes round the grid before the lamps, and round the car after the finish. True = it has set the picture. */

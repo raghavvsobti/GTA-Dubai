@@ -65,7 +65,7 @@ export class Field {
     // Sideways as fast as the tyres and a calm hand allow.
     if (r.air <= 0) { const most = Math.min(3.4, r.v * .11) * (r.loose > 0 ? .5 : 1), w = Math.max(-most, Math.min(most, (r.want - r.side) * 1.5)), da = 5.5 * Math.min(1, hold) * dt; r.vs += Math.max(-da, Math.min(da, w - r.vs)); } r.side += r.vs * dt;
     const lo = -q.r + r.wid / 2 + .12, hi = q.l - r.wid / 2 - .12; if (r.side < lo) { r.side = lo; r.vs = Math.max(0, r.vs); } if (r.side > hi) { r.side = hi; r.vs = Math.min(0, r.vs); }
-    const was = r.p, z0 = q.z, up0 = q.up; r.p += r.v * dt * (1 / Math.max(.8, 1 - q.k * r.side)); const u = this.at(r.p, 0, this.q);
+    const was = r.p, z0 = q.z, up0 = q.up; r.p += r.v * dt * (1 / Math.max(.8, 1 - q.k * r.side)); const u = this.at(r.p, 0, this.q); /* the road may be narrower here */ r.side = Math.max(-u.r + r.wid / 2 + .12, Math.min(u.l - r.wid / 2 - .12, r.side));
     // Over a crest the ground can fall away faster than the car.
     if (r.air > 0 || r.up > 0) { r.up -= G * dt; r.air = r.air + (z0 - u.z) + r.up * dt; if (r.air <= 0) { if (r.up < -3) r.v *= .965; r.air = 0; r.up = 0; } } else if (c.sand && r.v > 8) { const rise = r.v * up0, next = r.v * this.at(r.p + 3, 0, this.q).up; if (rise - next > G * (3 / r.v) * 1.25 && rise > .8) { r.up = rise; r.air = .02; } }
     if (!r.done && r.p >= this.total) { r.done = true; r.time = this.t - (r.p - this.total) / Math.max(1, r.v); } void was;
