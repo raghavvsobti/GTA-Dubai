@@ -7,6 +7,7 @@ import { BIKE_CARS } from '../../game/fun/bikes';
 import { ownLook } from '../paints';
 import { lastMode } from '../../game/gang/save';
 import { gw } from '../../game/gang/text';
+import { rw } from '../../game/race/words';
 import { SaveMark } from './Account';
 import { ART, usePhotos } from '../art';
 import { useStore, useUi } from '../ctx';

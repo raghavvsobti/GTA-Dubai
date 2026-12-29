@@ -18,7 +18,7 @@ import type { LaneAdvice, Maneuver, ManeuverKind } from '../core/guidance';
 export type Lang = 'en' | 'ar' | 'hi';
 export type Screen =
   | 'loading' | 'onboarding' | 'menu' | 'map' | 'missions' | 'places' | 'garage' | 'showroom' | 'property' | 'school' | 'progress'
-  | 'daily' | 'track' | 'gang' | 'out' | 'explore' | 'create' | 'scene' | 'card' | 'phone' | 'theory' | 'settings' | 'driving' | 'paused' | 'results' | 'replay' | 'error';
+  | 'daily' | 'track' | 'race' | 'gang' | 'out' | 'explore' | 'create' | 'scene' | 'card' | 'phone' | 'theory' | 'settings' | 'driving' | 'paused' | 'results' | 'replay' | 'error';
 export type Mode = 'free' | 'navigate' | 'commute' | 'school' | 'assessment' | 'mission' | 'memory' | 'hazard' | 'parking' | 'explore';
 export type CameraMode = 'cockpit' | 'chase' | 'bonnet' | 'bumper' | 'top' | 'free';
 export type Weather = 'clear' | 'clouds' | 'overcast' | 'drizzle' | 'rain' | 'storm' | 'haze' | 'fog' | 'dust' | 'sandstorm';
@@ -110,6 +110,7 @@ export interface Profile {
   /** number plate and Explore paint chosen from the sticker book, unset = as usual */ plate?: string; xpaint?: string; /** what a caper gave you, on the roof of the car in Explore */ roof?: string;
   /** stamps and visits of the Khalas book, src/game/khalas */ khalas?: import('./khalas/ending').KhalasSave;
   /** the longest police chase that you got away from: seconds and metres. Pays nothing */ police?: { best: number; m: number };
+  /** best times, medals and the last choice of the race mode */ race?: import('./race/setup').RaceSave;
 }
 export interface Settings {
   lang: Lang; voice: boolean; /** the voice of the device reads what has no recorded clip. Off: such a text stays on the screen only */ deviceVoice: boolean; volume: number; /** volume of the radio */ music: number; radio: Station; /** show the car of your best drive */ ghost: boolean; /** the coloured line on the circuit */ trackLine: boolean; /** arrows on the road that lead to the goal */ wayLine: boolean; units: 'kmh'; quality: Quality; /** lines of the picture: as many as the frame rate allows, a fixed number, or every pixel of the screen */ resolution: Resolution; fpsCap: 0 | 30 | 60; textScale: number; colourblind: boolean; reduceMotion: boolean; highContrast: boolean;
@@ -150,6 +151,7 @@ export interface GameApi {
   /** a karak or water at the counter in front of you */ drink(): void;
   /** the end of a life and the hospital after it */ readonly khalas: Pick<import('./khalas/khalas').Khalas, 'view' | 'press' | 'skip'>;
   /** short funny missions in Explore Dubai */ readonly capers: import('./capers/capers').CaperApi;
+  /** races on closed real roads and dunes */ readonly race: import('./race/race').RaceApi;
   /** cheat codes in Explore, free drives and Gangster mode */ readonly cheats: import('./cheats/cheats').CheatApi;
   /** things to do in Explore Dubai */ readonly fun: import('./fun/fun').FunApi;
   go(s: Screen): void;
