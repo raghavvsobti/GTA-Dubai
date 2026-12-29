@@ -11,6 +11,7 @@ import { best } from '../../game/capers/pay';
 import { cw } from '../../game/capers/words';
 import { photosIn } from '../../game/photos';
 import { endPoint, findSights, nameIn, type Sight } from '../../game/sights';
+import { rw } from '../../game/race/words';
 import { gapOf } from '../../game/shops';
 import { useStore, useUi } from '../ctx';
 import { ART, photoOf, usePhotos } from '../art';
@@ -21,7 +22,8 @@ import { Icon, SKY_ICON } from '../icons';
 import { Btn, Pic, Tile } from '../parts';
 import { Status } from '../Status';
 
-const SKIES: Weather[] = ['clear', 'clouds', 'overcast', 'drizzle', 'rain', 'storm', 'haze', 'fog', 'dust', 'sandstorm'], HOURS = [['morning', 8], ['noon', 12.5], ['evening', 17.75], ['night', 21]] as const;
+/** Six that look different. A drive that was kept with one of the others gets the one next to it. */
+const SKIES = ['clear', 'clouds', 'rain', 'storm', 'fog', 'sandstorm'] as const, NEXT_TO: Partial<Record<Weather, Weather>> = { overcast: 'clouds', drizzle: 'rain', haze: 'fog', dust: 'sandstorm' }, HOURS = [['morning', 8], ['noon', 12.5], ['evening', 17.75], ['night', 21]] as const;
 /** Districts that most people look for first. Every other one is found by its name. */
 const AREAS = ['Downtown Dubai', 'Dubai Marina', 'Palm Jumeirah', 'Deira', 'Al Fahidi', 'Jumeirah', 'Business Bay', 'Al Barsha 1', 'Al Karama', 'Hatta'];
 const same = (a: PlacePoint | null, b: PlacePoint) => !!a && a.x === b.x && a.y === b.y;
@@ -47,11 +49,11 @@ export function Explore() {
 /** The place, the hour and the weather. It stands on the same lines as the choice of the car: words at the side, the choice beside them, the main button in the last corner. */
 function Where({ car, onCar, moving, onBack, toCar }: { car: string; onCar(id: string): void; moving: boolean; onBack?: () => void; toCar(): void }) {
   const { api, tr, tx, fmt, lang, open, area, back } = useUi(), list = useStore(api.sights.list), p = useStore(api.profile), near = usePhotos(), tell = usePlan();
-  const [at, setAt] = useState<PlacePoint | null>(last.at), [hour, setHour] = useState(last.hour), [weather, setWeather] = useState<Weather>(last.weather), [q, setQ] = useState(''), [tab, setTab] = useState<'places' | 'areas'>(at && !list.some(s => same(endPoint(s), at)) ? 'areas' : 'places'), [when, setWhen] = useState(false), row = useRef<HTMLDivElement>(null);
+  const [at, setAt] = useState<PlacePoint | null>(last.at), [hour, setHour] = useState(last.hour), [weather, setWeather] = useState<Weather>(NEXT_TO[last.weather] ?? last.weather), [q, setQ] = useState(''), [tab, setTab] = useState<'places' | 'areas'>(at && !list.some(s => same(endPoint(s), at)) ? 'areas' : 'places'), [when, setWhen] = useState(false), row = useRef<HTMLDivElement>(null);
   const areas = useMemo(() => [SZR as PlacePoint, ...AREAS.map(n => { const l = api.search(n, 40); return l.find(r => r.kind === 'district' && r.name === n) ?? l.find(r => r.name === n); /* Palm Jumeirah: a place of the same name stands for the district */ }).filter((r): r is PlacePoint => !!r), DESERT as PlacePoint], []);
   const found = useMemo(() => q.trim().length > 1 ? api.search(q, 12) : [], [q]), sights = useMemo(() => q.trim() ? findSights(list, q) : list, [list, q, lang]), hits = found.filter(r => !sights.some(s => same(endPoint(s), r)));
   const name = (r: PlacePoint) => lang === 'ar' && r.ar || lang === 'hi' && r.hi || r.name;
-  /** nothing chosen yet: the first place stands ready, so one press starts */ const to = at ?? (list[0] ? endPoint(list[0]) : null), plan = { at: to, car, hour, weather }, show = tell(plan), sky = SKIES.includes(weather) ? weather : 'clear';
+  /** nothing chosen yet: the first place stands ready, so one press starts */ const to = at ?? (list[0] ? endPoint(list[0]) : null), plan = { at: to, car, hour, weather }, show = tell(plan), sky = SKIES.find(k => k === weather) ?? 'clear';
   const pick = (r: PlacePoint) => { last.at = r; setAt(r); if (same(r, DESERT as PlacePoint) && !moving) onCar(DESERT.car); /* the sand asks for four driven wheels. Any other car may be chosen after it */ };
   const go = (jump: boolean) => begin(api, plan, jump, show), spot = (r: PlacePoint, key: string, art: string, title: string, sub?: string) => <Tile key={key} art={art} title={title} sub={sub} aria-pressed={same(to, r)} onClick={() => pick(r)} />;
   const place = (s: Sight) => spot(endPoint(s), `s${s.n}`, photoOf(s.n), nameIn(s, lang), area(s.district));
@@ -62,7 +64,7 @@ function Where({ car, onCar, moving, onBack, toCar }: { car: string; onCar(id: s
     <section class="hall-card way-card"><div class="way-photo"><Pic src={show.art ?? ART.firstCity} eager /></div><header><h2 dir="auto">{show.title}</h2>{show.line && <p dir="auto">{show.line}</p>}</header>
       <div class="way-when"><div class="way-hours" role="group" aria-label={tr('x_time')}>{HOURS.map(([k, h]) => <button key={k} type="button" aria-pressed={Math.abs(hour - h) < .01} onClick={() => setHour(h)}>{yw(k, lang)}</button>)}</div>
         <label class="way-clock"><output dir="ltr">{fmt.clock(hour * 3600)}</output><input type="range" aria-label={tr('x_time')} min={0} max={23.75} step={.25} value={hour} style={{ '--at': `${hour / 23.75 * 100}%` }} onInput={e => setHour(+e.currentTarget.value)} /></label>
-        <div class="way-sky" role="radiogroup" aria-label={tr('s_weather')}>{SKIES.map(k => <button key={k} type="button" role="radio" aria-checked={sky === k} aria-label={tr(`weather_${k}`)} title={tr(`weather_${k}`)} onClick={() => setWeather(k)}><Icon n={SKY_ICON[k]} /></button>)}<b>{tr(`weather_${sky}`)}</b></div></div>
+        <div class="way-sky" role="radiogroup" aria-label={tr('s_weather')}>{SKIES.map(k => <button key={k} type="button" role="radio" aria-checked={sky === k} onClick={() => setWeather(k)}><Icon n={SKY_ICON[k]} size={20} />{rw(k, lang)}</button>)}</div></div>
       <div class="hall-keys"><button type="button" class="hall-key way-key" aria-expanded={when} onClick={() => setWhen(!when)}><Icon n={when ? 'check' : SKY_ICON[sky]} size={20} />{when ? yw('done', lang) : <><span class="sr">{yw('when', lang)} </span><bdi dir="ltr">{fmt.clock(hour * 3600)}</bdi></>}</button>
         <button type="button" class="hall-key" onClick={toCar}><Icon n="showroom" size={20} />{tx([...CARS, ...BIKE_CARS].find(c => c.id === car)?.name ?? '')}</button></div></section>
     <section class="way-pick" aria-label={tr('x_place')}>
