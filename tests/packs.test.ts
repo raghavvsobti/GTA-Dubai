@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Arriving, blockOf, cutter, look, lookFile, lookPack, pack, packFile, PACKS, FILE_PACKS } from '../src/core/packs';
 import { NEAR, texturePlan, type TextureTier } from '../src/render/textures';
 import { makePacks } from '../tools/packs';
-import { address, again } from '../src/core/again';
+import { address, again, renew } from '../src/core/again';
 import { soon, wanted } from '../src/render/tileOrder';
 
 const bytes = (...n: number[]) => new Uint8Array(n), cut = (b: Uint8Array, step: number) => { const out: Record<string, number[]> = {}, c = cutter((n, d) => { out[n] = [...new Uint8Array(d)]; }); for (let i = 0; i < b.length; i += step) c.add(b.subarray(i, i + step)); return { out, full: c.full }; };
@@ -63,4 +63,13 @@ describe('order of the tiles', () => {
   it('files travel ahead at speed only, in driving direction, none that is wanted already', () => {
     expect(soon(have, 500, 500, 5 * 7, 0, 1300)).toEqual([]); const l = soon(have, 500, 500, 33 * 7, 0, 1300), w = wanted(have, 500, 500, 33 * 7, 0, 1300); expect(+l[0].split('_')[0]).toBe(Math.min(...l.map(k => +k.split('_')[0]))); expect(l.every(k => +k.split('_')[0] > 1 && !w.includes(k))).toBe(true); expect(l.length).toBeLessThan(6);
   });
+});
+
+describe('an open page after a release', () => {
+  const html = (n: string) => `<html><head><script type="module" crossorigin src="./assets/main-${n}.js"></script></head></html>`, site = (entry: string, now: string, kept = new Map<string, string>()) => { const s = { n: 0, kept, page: { entry: `./assets/main-${entry}.js`, index: async () => html(now), kept: { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => { kept.set(k, v); } }, reload: () => { s.n++; } } }; return s; };
+  it('starts again once, never in a circle, and not when it is the newest or there is no line', async () => {
+    const a = site('old', 'new'); expect(await renew(a.page)).toBe(true); expect(await renew(a.page)).toBe(false); expect(a.n).toBe(1); /* the browser still gave the old page: stays */ const b = site('old', 'new', a.kept); expect(await renew(b.page)).toBe(false); expect(b.n).toBe(0); /* the next release */ const d = site('new', 'newer', a.kept); expect(await renew(d.page)).toBe(true);
+    const c = site('new', 'new'); expect(await renew(c.page)).toBe(false); expect(await renew({ ...c.page, index: async () => { throw new TypeError('Failed to fetch'); } })).toBe(false); expect(await renew(null)).toBe(false); expect(c.n).toBe(0);
+  });
+  it('asks again first', async () => { let n = 0, asked = 0; const get = () => { n++; return Promise.reject(new TypeError('Failed to fetch dynamically imported module: x')); }; void again(get as () => Promise<never>, { sleep: async () => {}, online: async () => {}, renew: async () => { asked = n; return true; } }); await new Promise(f => setTimeout(f, 20)); expect(asked).toBe(2); expect(n).toBe(2); });
 });
