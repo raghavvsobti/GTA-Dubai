@@ -28,4 +28,4 @@
 .dd[data-contrast='true'] .menu.home::before { background: rgb(0 0 0 / .6); }
 /* wide and low cards: the words stand at the start, so the picture stays clear at the other end */
 @media (orientation: landscape) { .home-way:not([data-id='gang']) > span:last-child { align-self: stretch; align-content: end; background: linear-gradient(var(--side), rgb(var(--shade) / .88), rgb(var(--shade) / .74) 34%, transparent 62%); } }
-.dd .home-again { padding: .25rem .75rem; border-radius: var(--r); background: var(--haze); }
+.dd .home-go .btn-plain { background: rgb(var(--shade) / .78); }
