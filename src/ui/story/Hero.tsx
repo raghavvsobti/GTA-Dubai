@@ -7,6 +7,7 @@ import { Btn } from '../parts';
 import { Bust, CLOTH, Face, Garment, HAIR, SKIN } from './Face';
 import { Glyph, useWord, type GlyphName } from './parts';
 import type { Word } from './words';
+import { onResize } from '../resize';
 
 export interface CreateHeroProps { look: Look; name: string; onChange(l: Look): void; onDone(): void; /** the free part of the screen for the 3D figure, in shares of its width and height */ onFree?(r: { x: number; y: number; w: number; h: number }): void }
 type Group = 'body' | 'hair' | 'clothes';
@@ -22,7 +23,7 @@ export function CreateHero({ look, name, onChange, onDone, onFree }: CreateHeroP
   useEffect(() => {
     const el = panel.current; if (!el || !onFree) return;
     const tell = () => { const r = el.getBoundingClientRect(), W = innerWidth, H = innerHeight; onFree(r.width > W * .8 ? { x: 0, y: 0, w: 1, h: r.top / H } : r.left > W - r.right ? { x: 0, y: 0, w: r.left / W, h: 1 } : { x: r.right / W, y: 0, w: 1 - r.right / W, h: 1 }); };
-    const o = new ResizeObserver(tell); o.observe(el); addEventListener('resize', tell); return () => { o.disconnect(); removeEventListener('resize', tell); };
+    tell(); const end = onResize([el], tell); addEventListener('resize', tell); return () => { end(); removeEventListener('resize', tell); };
   }, []);
   /** One row of pictures. */
   const row = <K extends keyof Look>(k: K, values: readonly Look[K][], label: (v: Look[K]) => string, art: (l: Look) => preact.ComponentChildren, cls = '') => <section class={`st-pick ${cls}`}><h3>{t(`l_${k}` as Word)}</h3><div role="radiogroup" aria-label={t(`l_${k}` as Word)}>{values.map(v => <button key={String(v)} type="button" role="radio" aria-checked={look[k] === v} aria-label={label(v)} onClick={() => set({ [k]: v } as Partial<Look>)}>{art({ ...look, [k]: v })}{!cls && <span aria-hidden="true">{label(v)}</span>}</button>)}</div></section>;

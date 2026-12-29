@@ -12,6 +12,7 @@ import { Dashes, Glyph, useAdvance, useFocus, useMedia, useWord, type GlyphName 
 import { Transcript } from './Talk';
 import { Old } from './Old';
 import { nameOf, roleOf, say, type Word } from './words';
+import { onResize } from '../resize';
 
 export interface PhoneProps { view: StoryView; script: Script; name: string; onPlay(): void; onNext(): void; onChoose(option: string): void; onRead(beat: string): void; onClose(): void; onAnswer(): void; onHangUp(): void; /** ends the running call or chat at once */ onSkip?(): void }
 type App = 'messages' | 'calls' | 'documents' | 'todo' | 'album';
@@ -79,7 +80,7 @@ function Chat({ view, name, thread, now, onNext, onChoose }: PhoneProps & { thre
   const cur = useRef(onNext); cur.current = onNext;
   useEffect(() => { if (!next) return; const id = setTimeout(() => cur.current(), pause(last ? say(last.text, lang) : '', say(next.text, lang)) + (mine ? 1200 : 0)); return () => clearTimeout(id); }, [key, !!next]);
   // Stays at the newest message, also when a picture or the answer field changes the room.
-  useEffect(() => { const el = body.current; if (!el || typeof ResizeObserver === 'undefined') return; const o = new ResizeObserver(() => { el.scrollTop = el.scrollHeight; }); o.observe(el); o.observe(inner.current!); return () => o.disconnect(); }, []);
+  useEffect(() => { const el = body.current; if (!el) return; return onResize([el, inner.current], () => { el.scrollTop = el.scrollHeight; }); }, []);
   const go = () => { if (now && !now.asks) onNext(); }, press = useAdvance(go, now && !now.asks ? onNext : undefined), tap = () => { if (!press.ran()) go(); };
   return <>
     <div class="st-chat" ref={body} role="log" aria-label={t('chat_with', { who })} tabIndex={0} onPointerDown={press.down} onClick={() => { if (!press.ran() && next) onNext(); }}><div ref={inner}>
