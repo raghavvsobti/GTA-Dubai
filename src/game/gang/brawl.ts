@@ -1,6 +1,6 @@
 /** The fight on the street: who is hit, what people do then, who falls, what falls out of a pocket. Moves people, knows no picture and no screen. */
 import { MAX_FALLS } from '../../core/knock';
-import { HIP_L, HIP_R, Ragdoll, STAND, type Box, type Ground } from '../../core/ragdoll';
+import { HIP_L, HIP_R, Ragdoll, SH_L, SH_R, STAND, type Box, type Ground } from '../../core/ragdoll';
 import type { Ped } from '../../core/walkers';
 import { BLOWS, Fists, HOLD, type Move } from './fists';
 import { adult, nature, type Nature } from './folk';
@@ -16,8 +16,8 @@ import { AIM, LOW, FLINCH, GUARD, STRIKE, UP, WIND } from './poses';
 export interface Body { x: number; y: number; z: number; h: number; v: number; row?: number; doll?: Float32Array; base?: number }
 export interface Cop extends Body { /** seconds without strength */ dazed: number; out: boolean; /** strength that is left */ hp?: number }
 export interface Me { x: number; y: number; z: number; h: number; v: number }
-export type State = 'hit' | 'run' | 'yield' | 'fight' | 'fall' | 'rise' | 'out' | 'aim' | 'armed';
-export interface Case { q: Body; ped: Ped | null; cop: Cop | null; n: Nature; hp: number; state: State; t: number; row: number; hold: number; /** speed from the blow */ vx: number; vy: number; paid: boolean; /** seconds to the next blow, and into this one, -1 = none */ next: number; swing: number; landed: boolean; still: boolean; turn: number; /** somebody of a crew or a guard: crews.ts says what he does */ pose?: 'low' | 'aim' | 'walk'; post?: { x: number; y: number } | null; face?: number }
+export type State = 'hit' | 'run' | 'yield' | 'fight' | 'fall' | 'rise' | 'out' | 'aim' | 'armed' | 'seat' | 'shout';
+export interface Case { q: Body; ped: Ped | null; cop: Cop | null; n: Nature; hp: number; state: State; t: number; row: number; hold: number; /** speed from the blow */ vx: number; vy: number; paid: boolean; /** seconds to the next blow, and into this one, -1 = none */ next: number; swing: number; landed: boolean; still: boolean; turn: number; /** somebody of a crew or a guard: crews.ts says what he does */ pose?: 'low' | 'aim' | 'walk'; post?: { x: number; y: number } | null; face?: number; /** he sat in a car that is gone now */ from?: boolean }
 export interface Notes { x: number; y: number; z: number; n: number; t: number; id: number }
 export type BrawlEvent = { t: 'swing'; move: Move } | { t: 'blow'; x: number; y: number; z: number; hard: boolean; mine: boolean; /** by a shot, not by a hand */ shot?: boolean } | { t: 'down'; cop: boolean } | { t: 'cash'; n: number } | { t: 'drop'; n: number } | { t: 'zero' } | { t: 'deed'; what: Deed; seen: boolean } | { t: 'peace' } | { t: 'scream' };
 export interface Street { /** fear spreads: the people of core/moodsPeople.ts run by the ways of the street. Without it they run from here */ fear?(x: number, y: number, z: number, r: number, why: 'blow' | 'shot'): void; /** the list itself: people who are gone leave it */ peds: Ped[]; cops: readonly Cop[]; ground: Ground; boxes: readonly Box[]; /** a place of peace */ peace(x: number, y: number): boolean; rnd(): number }
@@ -69,7 +69,7 @@ export class Brawl {
     const a = Math.atan2(t.q.y - me.y, t.q.x - me.x), c = this.open(t.q, t.ped, t.cop); this.fists.meet(); const k = this.club && m !== 'kick' ? 1.7 : 1; this.blow(c, this.club && m !== 'kick' ? this.club : b.n, Math.cos(a) * b.push * k, Math.sin(a) * b.push * k, k > 1 || m === 'hook' || m === 'kick'); this.where.x = c.q.x; this.where.y = c.q.y; this.where.t = 0;
     if (c.cop) this.events.push({ t: 'deed', what: 'officer', seen: true }); else if (c.state !== 'out') this.events.push({ t: 'deed', what: 'blow', seen: this.seen(c) }); this.crowd(c);
   }
-  /** false while something happens that is not your work */ private yours = true; lies(q: Body) { const s = this.of(q)?.state; return s === 'out' || s === 'fall'; }
+  /** false while something happens that is not your work */ private yours = true; lies(q: Body) { const s = this.of(q)?.state; return s === 'out' || s === 'fall' || s === 'seat'; }
   /** A shot has met somebody: a puff of dust, and the fall. False in a place of peace: nothing happens there. */
   shot(q: Body, vx: number, vy: number, n: number): boolean {
     const cop = this.s.cops.includes(q as Cop) ? q as Cop : null, ped = cop ? null : q as Ped; if (ped && !adult(ped) || this.s.peace(q.x, q.y)) return false; if (this.lies(q)) return true; const c = this.open(q, ped, cop), d = this.bones(c); c.hp -= n; if (cop) cop.hp = c.hp; this.events.push({ t: 'blow', x: q.x, y: q.y, z: q.z + 1.25, hard: n > 2, mine: true, shot: true }); if (cop) cop.dazed = Math.max(cop.dazed, 1.6);
@@ -109,6 +109,12 @@ export class Brawl {
       const c = this.open(q, ped, cop), D = this.bones(c); if (!D) { if (ped) this.to(c, 'run'); continue; } const u = 1 - d / R, a = Math.atan2(q.y - y, q.x - x), v = 3 + 6 * u; c.hp -= 9 * u + 1; if (c.hp <= 0) this.out(c, 0, 0, 0); else { this.to(c, 'fall'); c.still = false; if (cop) cop.dazed = Math.max(cop.dazed, 3); } D.push([Math.cos(a) * v, Math.sin(a) * v, 2 + 3 * u], [Math.cos(a) * v * .8, Math.sin(a) * v * .8, 2 + 2.5 * u]);
     } this.yours = true; this.s.fear?.(x, y, z, 45 * size, 'shot'); if (any && !this.s.fear) this.events.push({ t: 'scream' });
   }
+  /** Sits in a car whose door somebody opens: what happens to him is told by theft.ts. null = no place for one more. */
+  seat(q: Ped): Ragdoll | null { const c = this.open(q, q, null, true), d = this.bones(c); if (!d) { this.gone(c); return null; } c.state = 'seat'; c.t = 0; return d; }
+  /** Out of the hands: he falls with the speed he has, or stands with his hands up. */
+  leaves(q: Ped, falls: boolean) { const c = this.of(q); if (!c) return; if (!falls && c.row >= 0) { const p = this.dolls[c.row].doll.p; q.h = Math.atan2(-(p[SH_L * 3] - p[SH_R * 3]), p[SH_L * 3 + 1] - p[SH_R * 3 + 1]); } this.to(c, falls ? 'fall' : 'yield'); c.still = false; c.from = true; }
+  /** Those near by look, film and run. */ alarm(q: Ped) { const c = this.of(q); if (c) this.crowd(c); }
+  /** He keeps his car. */ stays(q: Ped) { const c = this.of(q); if (c) this.gone(c); }
   /** Out of a car, through its door: falls, gets up, runs or fights. away = the way out of the door. */
   pulled(q: Ped, away: number) { const c = this.open(q, q, null, true), d = this.bones(c); this.to(c, 'fall'); d?.push([Math.cos(away) * 1.2, Math.sin(away) * 1.2, .3], [Math.cos(away) * 1.5, Math.sin(away) * 1.5, .3]); }
 
@@ -146,6 +152,7 @@ export class Brawl {
       if (c.state === 'fall' && (c.still || c.t > 2.2)) { const X = (d ? d.p[HIP_L * 3] + d.p[HIP_R * 3] : q.x * 2) / 2, Y = (d ? d.p[HIP_L * 3 + 1] + d.p[HIP_R * 3 + 1] : q.y * 2) / 2; q.x = X; q.y = Y; q.z = G.floor(X, Y); this.to(c, 'rise'); }
       if (c.state === 'out' && c.ped && (far > AWAY || c.t > STAY && (far > 25 || !ahead) || c.t > LATEST)) this.gone(c); return;
     }
+    if (c.state === 'seat') { if (d) { q.x = d.x; q.y = d.y; q.v = 0; q.base = G.floor(q.x, q.y); q.z = q.base; } if (c.t > 9) this.gone(c); return; }
     if (c.state === 'rise') { q.v = 0; d?.towards(q.x, q.y, q.z, q.h, STAND, Math.min(1, dt * 4)); if (c.t > 1.2) this.to(c, c.n.answer === 'fight' ? 'fight' : 'run'); return; }
     if (c.state === 'hit') {
       const k = Math.exp(-7 * dt), x = q.x + c.vx * dt, y = q.y + c.vy * dt; if (!G.solid(x, y, q.z + .9) && Math.abs(G.floor(x, y) - q.z) < .4) { q.x = x; q.y = y; q.z = G.floor(x, y); } c.vx *= k; c.vy *= k; q.v = 0; if (d) { q.base = q.z; d.towards(q.x, q.y, q.z, q.h, c.t < .22 ? FLINCH : c.n.answer === 'fight' ? GUARD : STAND, Math.min(1, dt * (c.t < .22 ? 20 : 8))); }

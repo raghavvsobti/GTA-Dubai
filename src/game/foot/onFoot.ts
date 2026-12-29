@@ -49,6 +49,7 @@ const FAR = 26;
 export interface Rough {
   /** the nearest car of the street whose door can be opened */ pick(p: Person): Target | null; /** it waits while you come; false = it is gone */ hold(t: Target): boolean; /** the door is open: seconds until the seat is free */ open(t: Target, p: Person): number; /** you sit in it now */ take(t: Target): boolean;
   /** somebody who lies there is no wall */ lies(q: Ped): boolean; /** a step into the blow, slow behind the guard, none without strength */ feet(w: Wish, p: Person): void; /** a car has hit you */ knocked(hit?: Hit): void; /** after the figure has its pose and the camera its place */ picture(f: FootFigure | null, dt: number): void;
+  /** the movement of a theft goes on: it changes the wish. 'in' = he sits, 'off' = he has let go of it. quick = the button is held */ steal?(dt: number, wish: Wish, p: Person, quick: boolean): 'on' | 'in' | 'off'; /** nothing comes of it */ drop?(): void;
 }
 
 /** 0 by day, 1 when only lamps are left; half an hour of dusk and dawn between. */ export const darkness = (h: number) => { const q = ((h % 24) + 24) % 24, u = q > 12 ? (q - 17.8) / .9 : (6.3 - q) / .9, k = Math.max(0, Math.min(1, u)); return k * k * (3 - 2 * k); };
@@ -118,10 +119,10 @@ export class OnFoot implements FootApi {
   }
 
   /** The stick is stronger than the way to the door. */
-  private leave() { if (!this.to) return; this.figure?.f.reach('L', null); this.figure?.f.reach('R', null); this.to = null; this.prey = null; this.seatT = -1; }
+  /** the button of the door is held down */ private quick = false; private leave() { if (!this.to) return; this.h.rough?.()?.drop?.(); this.figure?.f.reach('L', null); this.figure?.f.reach('R', null); this.to = null; this.prey = null; this.seatT = -1; }
   /** Walks to the door, puts a hand on it and gets in. true = you sit in the car. */
   private walkIn(dt: number, p: Person): boolean {
-    const a = this.to, R = this.h.rough?.(), t = this.prey; if (!a) return false; if (R && t) { if (!R.hold(t)) { this.leave(); return false; } if (this.seatT >= 0) { this.wish.x = this.wish.y = 0; if ((this.seatT -= dt) > 0) return false; this.seatT = 0; const ok = R.take(t); this.leave(); return ok && this.getIn(true); } } if (Math.hypot(this.wish.x, this.wish.y) > .2) { this.leave(); return false; } let r = a.step(p, dt); if (R && t) { if (r === 'lost' && reach(p, t) <= BESIDE) r = 'in'; if (r === 'in') { this.wish.x = this.wish.y = 0; this.seatT = R.open(t, p); return false; } } if (r === 'lost') { this.leave(); if (reach(p, a.c) <= BESIDE) return this.getIn(true); this.say('away', 5, { n: Math.round(reach(p, a.c)) }); return false; } if (r === 'in') return this.getIn(true); Object.assign(this.wish, a.wish);
+    const a = this.to, R = this.h.rough?.(), t = this.prey; if (!a) return false; if (R && t) { if (!R.hold(t)) { this.leave(); return false; } if (this.seatT >= 0 && R.steal) { const r = R.steal(dt, this.wish, p, this.quick); if (r === 'on') return false; if (r === 'off') { this.leave(); return false; } const ok = R.take(t); this.leave(); return ok && this.getIn(true); } if (this.seatT >= 0) { this.wish.x = this.wish.y = 0; if ((this.seatT -= dt) > 0) return false; this.seatT = 0; const ok = R.take(t); this.leave(); return ok && this.getIn(true); } } if (Math.hypot(this.wish.x, this.wish.y) > .2) { this.leave(); return false; } let r = a.step(p, dt); if (R && t) { if (R.steal && a.state === 'open') r = 'in'; if (r === 'lost' && reach(p, t) <= BESIDE) r = 'in'; if (r === 'in') { this.wish.x = this.wish.y = 0; this.seatT = R.open(t, p); return false; } } if (r === 'lost') { this.leave(); if (reach(p, a.c) <= BESIDE) return this.getIn(true); this.say('away', 5, { n: Math.round(reach(p, a.c)) }); return false; } if (r === 'in') return this.getIn(true); Object.assign(this.wish, a.wish);
     if (a.state === 'open' && this.figure && a.to.side) { const q = a.handle(), S = this.h.scene(), v = () => new Vector3(), at = (x: number, y: number, z: number) => { const o = v(); S.p(x, y, z, o); return o; }, o = at(p.x, p.y, p.z), dir = (x: number, y: number, z: number) => at(p.x + x, p.y + y, p.z + z).sub(o), c = Math.cos(p.h), s = Math.sin(p.h); this.figure.f.reach(q.hand, { to: at(q.x, q.y, a.c.z + .98), fingers: dir(c * .8, s * .8, .25), palm: dir(c * .25, s * .25, -1) }); }
     return false;
   }
@@ -132,7 +133,7 @@ export class OnFoot implements FootApi {
   view() { if (this.cam) this.cam.near = !this.cam.near; }
   /** A key or a button. true = it belongs to the walk. */
   action(a: Action, down: boolean): boolean {
-    if (a === 'door') { if (down) this.door(); return true; } if (!this.on) return false; const pad = this.h.input().byPad;
+    if (a === 'door') { this.quick = down; if (down) this.door(); return true; } if (!this.on) return false; const pad = this.h.input().byPad;
     /* Space jumps, only Shift runs. On a controller the lower button is held to run and the left one jumps. */ if (a === 'handbrake' && pad) { this.padRun = down; return true; }
     if (a === 'map') return false; if (!down) return true; if (a === 'handbrake' || a === 'radioNext' && pad) { this.jump(); return true; } if (a === 'camera') this.view(); else if (a === 'reset' && !this.h.rough?.()) this.bring(); return true;
   }

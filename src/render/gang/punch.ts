@@ -16,7 +16,7 @@ export function out(m: Move, t: number): number { const b = BLOWS[m]; if (t <= 0
 const FINGERS = ['index1', 'index2', 'index3', 'rest1', 'rest2', 'rest3', 'thumb2', 'thumb3'] as const, CURL = [1.35, 1.55, 1, 1.45, 1.6, 1, .55, .7] as const;
 
 const G0 = new THREE.Quaternion(), G1 = new THREE.Quaternion(), G2 = new THREE.Quaternion(), HQ = new THREE.Quaternion(), IQ = new THREE.Quaternion(), T1 = new THREE.Quaternion(), O1 = new THREE.Vector3(), O2 = new THREE.Vector3(), N1 = new THREE.Vector3(), N2 = new THREE.Vector3(), FI = new THREE.Vector3(), PA = new THREE.Vector3(), LO = new THREE.Vector3();
-/** Middle of the palm from the wrist: along the fingers, out of the palm. */ const PALM = [.082, .026] as const, PALM_L = [.078, .034] as const;
+/** Middle of the palm from the wrist: along the fingers, out of the palm. */ export const PALM = [.082, .026] as const, PALM_L = [.078, .034] as const;
 const clamp = (v: number, a: number, b: number) => v < a ? a : v > b ? b : v, angle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), bump = (u: number, a: number, b: number, c: number, d: number) => soft((u - a) / (b - a)) * (1 - soft((u - c) / (d - c)));
 /** Fingers along the frame, not at the trigger; and on it. */ const ALONG = [.10, .16, .10] as const, FIRE = [.42, .92, .45] as const;
 
@@ -25,10 +25,14 @@ export class Punches {
   /** how far the arm is up, 0 to 1 */ gun = 0; private yaw = 0; private pitch = 0; private shots = 0; private jolt = 0; /** seconds since the last shot or throw */ private since = 9; private has: ArmId = 'fists'; /** 0 to 1 while a thing comes into the hand */ private draw = 1; private run = 0; private held = false; /** the right arm as it hangs in a stand */ private hang = new THREE.Quaternion();
   /** where the thing in the hand is now, how it is turned, and where its loose part is */ readonly at = new THREE.Vector3(); readonly turned = new THREE.Quaternion(); readonly loose = new THREE.Vector3(); shown = false; hasLoose = false;
   private turn(o: THREE.Object3D | undefined, axis: THREE.Vector3, a: number) { if (o && a) o.quaternion.premultiply(Q.setFromAxisAngle(axis, a)); }
+  /** Learns the hands of this figure. */
+  ready(F: FootFigure) { if (this.of === F) return; this.of = F; this.was = []; const bone = F.bones, body = F.f.p.body; for (const s of ['L', 'R'] as const) { for (const k of ['hand', 'twist', ...FINGERS]) { const o = bone[k + s]; if (o) this.was.push([o, o.quaternion.clone()]); } restHand(body, s, this.rest[s]).invert(); } }
+  /** Where the middle of a palm is in the picture. */
+  palm(F: FootFigure, side: 'L' | 'R', o: THREE.Vector3) { const h = F.bones['hand' + side], tall = F.f.p.tall ?? 1, q = side === 'L' ? PALM_L : PALM; h.updateWorldMatrix(true, false); h.getWorldQuaternion(HQ).multiply(T1.copy(this.rest[side]).invert()); h.getWorldPosition(o); return o.addScaledVector(FI.set(1, 0, 0).applyQuaternion(HQ), q[0] * tall).addScaledVector(PA.set(0, 1, 0).applyQuaternion(HQ), q[1] * tall); }
   /** One picture, after the walk has set all bones. */
   pose(F: FootFigure, b: Brawl, p: { x: number; y: number; z: number; h: number; v?: number }, dt: number, place: (x: number, y: number, z: number, o: THREE.Vector3) => void, arm: ArmId = 'fists', aim: { yaw: number; pitch: number } | null = null, guns: Guns | null = null) {
     if (arm === 'bat') aim = null; /* a bat has no sight */
-    const f = b.fists, bone = F.bones, m = f.move, root = F.f.root, body = F.f.p.body; if (this.of !== F) { this.of = F; this.was = []; for (const s of ['L', 'R'] as const) { for (const k of ['hand', 'twist', ...FINGERS]) { const o = bone[k + s]; if (o) this.was.push([o, o.quaternion.clone()]); } restHand(body, s, this.rest[s]).invert(); } }
+    const f = b.fists, bone = F.bones, m = f.move, root = F.f.root; this.ready(F);
     if (f.n !== this.n) { this.n = f.n; this.t = 0; } else if (m && f.held <= 0) this.t = Math.max(f.t, Math.min(f.t + 1 / 30, this.t + dt));
     const ready = !!m || f.guard || !!b.aim, want = m || f.guard ? 1 : 0; this.up += (want - this.up) * (1 - Math.exp(-dt * (want ? 22 : 5))); this.fist += ((ready ? 1 : 0) - this.fist) * (1 - Math.exp(-dt * (ready ? 18 : 3))); this.lean += (b.shaken - this.lean) * (1 - Math.exp(-dt * 24)); const held = arm !== 'fists', club = arm === 'bat', thrown = isThrown(arm), hold = HOLDS[arm]; if (arm !== this.has) { this.has = arm; this.draw = 0; this.since = 9; } this.draw = Math.min(1, this.draw + dt / .28);
     this.gun += ((aim ? 1 : 0) - this.gun) * (1 - Math.exp(-dt * (aim ? 16 : 7))); if (this.gun < .004) this.gun = 0; if (aim) { this.yaw = aim.yaw; this.pitch = aim.pitch; } this.since += dt; if (guns && guns.arms.n !== this.shots) { this.shots = guns.arms.n; this.jolt = 1; this.since = 0; } this.jolt *= Math.exp(-dt * 13); const v = p.v ?? 0; this.run += (soft((v - 2.4) / 1.2) - this.run) * (1 - Math.exp(-dt * 7)); F.busy = held || ready || this.up > .02; F.firm = !!aim || ready; this.shown = this.hasLoose = false;
@@ -56,7 +60,7 @@ export class Punches {
     }
   }
   /** Knee up, foot out, back again; the trunk leans away and the arms keep the balance. */
-  private kick(bone: Record<string, THREE.Object3D>, t: number, e: number) { const u = Math.min(1, t / BLOWS.kick.at), rise = Math.sin(u * Math.PI), knee = rise * 1.7, lift = Math.max(0, e) * 1.42 + rise * .7, o = Math.max(0, e); this.turn(bone.legR, X, -Math.min(1.62, lift)); if (bone.shinR) bone.shinR.quaternion.slerp(P.identity(), o).premultiply(Q.setFromAxisAngle(X, knee * (1 - o))); this.turn(bone.footR, X, -.35 * o); this.turn(bone.mid, X, -.3 * o); this.turn(bone.chest, Y, .25 * o); this.turn(bone.neck, X, .2 * o); }
+  kick(bone: Record<string, THREE.Object3D>, t: number, e: number) { const u = Math.min(1, t / BLOWS.kick.at), rise = Math.sin(u * Math.PI), knee = rise * 1.7, lift = Math.max(0, e) * 1.42 + rise * .7, o = Math.max(0, e); this.turn(bone.legR, X, -Math.min(1.62, lift)); if (bone.shinR) bone.shinR.quaternion.slerp(P.identity(), o).premultiply(Q.setFromAxisAngle(X, knee * (1 - o))); this.turn(bone.footR, X, -.35 * o); this.turn(bone.mid, X, -.3 * o); this.turn(bone.chest, Y, .25 * o); this.turn(bone.neck, X, .2 * o); }
   /** Which way a bat or a bottle stands. e = how far a blow is out. */
   private stick(club: boolean, e: number | null, c: number, s: number, G: number, o: THREE.Vector3) {
     if (!club) { o.set(-c * .5 * G + c * .12, 1, s * .5 * G - s * .12).normalize(); return; } /* on the shoulder; a blow brings it round from behind on his right */
@@ -99,14 +103,14 @@ export class Punches {
   }
   private y = new THREE.Vector3();
   /** Turns a hand so that its fingers and its palm look where they should; the fore-arm takes a part of the roll. */
-  private wrist(bone: Record<string, THREE.Object3D>, side: 'L' | 'R', fingers: THREE.Vector3, palm: THREE.Vector3, k: number) {
+  wrist(bone: Record<string, THREE.Object3D>, side: 'L' | 'R', fingers: THREE.Vector3, palm: THREE.Vector3, k: number) {
     const h = bone['hand' + side], t = bone['twist' + side]; if (!h) return; basis(fingers, palm, HQ).multiply(this.rest[side]); if (!t) { h.parent!.getWorldQuaternion(IQ).invert(); h.quaternion.slerp(IQ.multiply(HQ), k); return; }
     t.parent!.getWorldQuaternion(IQ).invert(); T1.copy(IQ).multiply(HQ); const ax = A.copy(h.position).normalize(), p = ax.x * T1.x + ax.y * T1.y + ax.z * T1.z, roll = angle(2 * Math.atan2(p, T1.w)); t.quaternion.slerp(P.setFromAxisAngle(ax, roll * .6), k); P.copy(t.quaternion).invert().multiply(T1); h.quaternion.slerp(P, k); t.updateWorldMatrix(false, true);
   }
   /** Closes a hand. first = the first finger, if it does something else; much = how far, 1 = a fist. */
-  private close(bone: Record<string, THREE.Object3D>, side: 'L' | 'R', k: number, first: readonly [number, number, number] | null, much: number) { const i = side === 'L' ? 1 : -1; for (let j = 0; j < FINGERS.length; j++) { const o = bone[FINGERS[j] + side]; if (o) o.quaternion.slerp(P.setFromAxisAngle(Z, -i * (first && j < 3 ? first[j] : CURL[j] * much)), k); } }
+  close(bone: Record<string, THREE.Object3D>, side: 'L' | 'R', k: number, first: readonly [number, number, number] | null, much: number) { const i = side === 'L' ? 1 : -1; for (let j = 0; j < FINGERS.length; j++) { const o = bone[FINGERS[j] + side]; if (o) o.quaternion.slerp(P.setFromAxisAngle(Z, -i * (first && j < 3 ? first[j] : CURL[j] * much)), k); } }
   /** Shoulder and elbow reach for a point, the elbow hangs down and out. */
-  private arm(bone: Record<string, THREE.Object3D>, side: 'L' | 'R', to: THREE.Vector3, k: number, wide: number, c: number, s: number) {
+  arm(bone: Record<string, THREE.Object3D>, side: 'L' | 'R', to: THREE.Vector3, k: number, wide: number, c: number, s: number) {
     const a = bone['arm' + side], f = bone['fore' + side], h = bone['hand' + side]; if (!a || !f || !h) return; const i = side === 'L' ? 1 : -1; a.getWorldPosition(A); f.getWorldPosition(B); h.getWorldPosition(C); D.copy(C).lerp(to, k); const l1 = A.distanceTo(B), l2 = B.distanceTo(C); E.copy(D).sub(A); let d = E.length() || 1; E.divideScalar(d); d = Math.max(Math.abs(l1 - l2) + .02, Math.min(d, (l1 + l2) * .985)); D.copy(A).addScaledVector(E, d);
     L.set(-s * i * wide - c * .15, -1, -c * i * wide + s * .15); L.addScaledVector(E, -L.dot(E)).normalize(); const x = (l1 * l1 - l2 * l2 + d * d) / (2 * d), r = Math.sqrt(Math.max(0, l1 * l1 - x * x)); L.multiplyScalar(r).addScaledVector(E, x).add(A); /* the elbow; how much of it is the walk */ if (k < 1) L.lerp(B, (1 - k) * .6);
     this.aim(a, B.sub(A).normalize(), L.sub(A).normalize()); a.updateWorldMatrix(false, true); f.getWorldPosition(B); h.getWorldPosition(C); this.aim(f, C.sub(B).normalize(), E.copy(D).sub(B).normalize()); f.updateWorldMatrix(false, true);
