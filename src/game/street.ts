@@ -1,4 +1,5 @@
 /** The street around you, as you hear it and read it: takes what the drivers and the people do (core/moods.ts, core/moodsPeople.ts) and gives it a horn, a voice, two lamps that flash, and a few words over a car. */
+import { Bustle, type BustleEvent } from '../core/bustle';
 import { out } from '../core/daily';
 import { ROOMS } from '../render/facade';
 import type { Moods } from '../core/moods';
@@ -39,8 +40,18 @@ export class Street {
       if (e.t === 'fist') { this.say('fist', e.n, q, 2.15); if (b) { const c = callOf('shout', e.n); if (c) playCall(b, c, this.h.voice(q), u, GAIN.shout, at); } continue; }
       const c = callOf(e.what, e.n, calm); if (b && c) playCall(b, c, this.h.voice(q), u, GAIN[e.what] * (calm ? .5 : 1) * (inside ? .7 : 1), at);
     }
+    if (!hush && this.h.daily()) this.life(dt, d, b, ear, calm, inside);
     if (b) { let n = 0; if (!hush) for (const q of d.traffic.peds) { const l = Math.abs(q.x - ear.x) + Math.abs(q.y - ear.y); if (l < 45) n += 1 - l / 45; } this.level += (Math.min(1, Math.max(0, n - 2) / 14) * (inside ? .35 : 1) - this.level) * Math.min(1, dt); this.murmur.step(b, this.level); }
     this.fade(dt);
+  }
+  private bustle = new Bustle(); private lively: BustleEvent[] = []; private lookT = 0;
+  /** What a street sounds like when nobody does anything wrong. */
+  private life(dt: number, d: Drive, b: Bus | null, ear: { x: number; y: number; h: number; v: number }, calm: boolean, inside: boolean) {
+    if ((this.lookT += dt) < .5) return; const { hour } = this.h.sky(), L = this.lively, N = d.nerves!; L.length = 0; this.bustle.step(this.lookT, d.traffic.peds, d.traffic.agents, ear.x, ear.y, hour >= 8 && hour < 23 ? 1 : hour >= 6.5 && hour < 24.1 ? .6 : .2, N.list.length > 0, L); this.lookT = 0;
+    for (const e of L) {
+      if (e.t === 'tap') { if (b) playHorn(b, e.a.kind, e.two ? 'answer' : 'tap', heardAt(ear, e.a.x, e.a.y, 14, Math.cos(e.a.h) * e.a.v, Math.sin(e.a.h) * e.a.v), part(Math.sin(e.a.id * 7.7) * 437.5), inside); continue; }
+      const c = callOf(e.t, e.n), q = e.q; if (b && c) playCall(b, c, this.h.voice(q), part(q.phase * .013 + q.own * 3), GAIN[e.t] * (inside ? .5 : 1) * (calm ? .7 : 1), heardAt(ear, q.x, q.y, 8)); if (e.words && ear.v < 6) this.say('hail', e.n, q, 2.15);
+    }
   }
   private last: Parameters<typeof callOut>[0] = 'block';
   private say(why: Parameters<typeof callOut>[0], n: number, at: { x: number; y: number; z: number }, up: number) { const l = callOut(why, n, this.h.lang()); if (!l || this.shouts.length > 1) return; const s: Shout = { id: ++this.id, of: l.of, text: l.text, mean: l.mean, x: .5, y: .5, on: false, t: STAY }; this.who.set(s, { get x() { return at.x; }, get y() { return at.y; }, get z() { return at.z + up; } }); this.shouts.push(s); }

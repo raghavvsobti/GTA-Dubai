@@ -25,7 +25,8 @@ export const hornLength = (b: Blast) => { const l = BLASTS[b][BLASTS[b].length -
 /** Three places where the throat rings, Hz: a, e, i, o, u. */
 const VOWEL = { a: [820, 1250, 2700], e: [560, 1850, 2600], i: [320, 2350, 3000], o: [500, 900, 2500], u: [340, 760, 2300] } as const;
 type V = keyof typeof VOWEL;
-export interface Call { id: string; for: readonly Cry[]; /** seconds, pitch as a share of the voice, vowel, loudness */ p: readonly (readonly [number, number, V, number])[]; /** share of breath in it */ air: number }
+/** hail and laugh: nobody is afraid */ export type Voice = Cry | 'hail' | 'laugh';
+export interface Call { id: string; for: readonly Voice[]; /** seconds, pitch as a share of the voice, vowel, loudness */ p: readonly (readonly [number, number, V, number])[]; /** share of breath in it */ air: number }
 export const CALLS: readonly Call[] = [
   { id: 'aah', for: ['scream'], p: [[0, 1.5, 'a', 0], [.07, 2.15, 'a', 1], [.5, 2.3, 'a', .9], [.85, 1.7, 'a', 0]], air: .16 },
   { id: 'eek', for: ['scream', 'yelp'], p: [[0, 1.9, 'i', 0], [.05, 2.7, 'i', .9], [.3, 2.8, 'i', .7], [.42, 2.3, 'i', 0]], air: .1 },
@@ -39,13 +40,19 @@ export const CALLS: readonly Call[] = [
   { id: 'uh-oh', for: ['gasp', 'shout'], p: [[0, 1.25, 'a', 0], [.04, 1.35, 'a', .8], [.14, 1.3, 'a', 0], [.24, 1.05, 'o', .8], [.5, .95, 'u', 0]], air: .12 },
   { id: 'ooh', for: ['gasp'], p: [[0, 1.05, 'u', 0], [.12, 1.35, 'u', .6], [.45, 1.25, 'u', .5], [.78, .95, 'u', 0]], air: .2 },
   { id: 'huh huh', for: ['pant'], p: [[0, 1, 'a', 0], [.1, 1, 'a', .5], [.28, 1, 'a', 0], [.48, 1, 'a', .5], [.68, 1, 'a', 0], [.9, 1, 'a', .4], [1.1, 1, 'a', 0]], air: 1 },
+  { id: 'heyy', for: ['hail'], p: [[0, 1.05, 'e', 0], [.06, 1.3, 'e', .8], [.2, 1.45, 'e', .8], [.46, 1.15, 'i', .4], [.6, 1, 'i', 0]], air: .1 },
+  { id: 'ya-a', for: ['hail'], p: [[0, 1.1, 'i', 0], [.05, 1.2, 'a', .8], [.24, 1.4, 'a', .8], [.42, 1.2, 'a', .5], [.56, 1.05, 'a', 0]], air: .1 },
+  { id: 'a-lo', for: ['hail'], p: [[0, 1.15, 'a', 0], [.04, 1.25, 'a', .7], [.16, 1.2, 'a', .15], [.22, 1.45, 'o', .8], [.48, 1.1, 'o', 0]], air: .1 },
+  { id: 'o-kay', for: ['hail'], p: [[0, 1.05, 'o', 0], [.04, 1.15, 'o', .7], [.15, 1.1, 'o', .1], [.21, 1.3, 'e', .8], [.4, 1, 'i', 0]], air: .1 },
+  { id: 'ha ha', for: ['laugh'], p: [[0, 1.25, 'a', 0], [.04, 1.4, 'a', .7], [.12, 1.3, 'a', 0], [.18, 1.35, 'a', .7], [.27, 1.25, 'a', 0], [.33, 1.25, 'a', .6], [.42, 1.15, 'a', 0], [.49, 1.15, 'a', .4], [.6, 1.05, 'a', 0]], air: .3 },
+  { id: 'heh', for: ['laugh'], p: [[0, 1.1, 'e', 0], [.05, 1.25, 'e', .6], [.13, 1.15, 'e', 0], [.2, 1.2, 'e', .6], [.3, 1.05, 'e', 0]], air: .35 },
 ];
 export const callLength = (c: Call) => c.p[c.p.length - 1][0];
 /** Pitch of the two kinds of voice, Hz. */ export const PITCH = [168, 262] as const;
 /** The call for this moment: n is any number of the person. */
-export const callOf = (what: Cry, n: number, calm = false): Call | null => { if (calm && (what === 'scream' || what === 'yelp')) what = 'gasp'; const l = CALLS.filter(c => c.for.includes(what) && !(calm && c.for.includes('scream'))); return l.length ? l[n % l.length] : null; };
+export const callOf = (what: Voice, n: number, calm = false): Call | null => { if (calm && (what === 'scream' || what === 'yelp')) what = 'gasp'; const l = CALLS.filter(c => c.for.includes(what) && !(calm && c.for.includes('scream'))); return l.length ? l[n % l.length] : null; };
 /** Seconds of the murmur before it begins again. */ export const MURMUR = 7;
-export const GAIN = { scream: .34, yelp: .28, gasp: .2, shout: .26, pant: .12 } as const;
+export const GAIN = { scream: .34, yelp: .28, gasp: .2, shout: .26, pant: .12, hail: .13, laugh: .1 } as const;
 
 let hiss: AudioBuffer | null = null;
 const noise = (c: AudioContext) => { if (!hiss || hiss.sampleRate !== c.sampleRate) { hiss = c.createBuffer(1, c.sampleRate, c.sampleRate); const d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } return hiss; };

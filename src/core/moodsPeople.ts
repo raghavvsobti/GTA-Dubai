@@ -84,7 +84,7 @@ export class Nerves {
   /** Runs. The one who leads takes the others along. */
   private fright(q: Ped, x: number, y: number, why: Fear, t: number) {
     if (q.mate) q = q.mate; const seat = !!q.seat, sd = Math.sign(q.lat) || 1; if (seat && !this.W.span(q.e, sd, Math.round(q.s))) return; const c = this.begin(q, 'run', t * (why === 'car' ? .7 : 1), why, x, y); if (!c) return; if (seat) { q.seat = undefined; c.still = 0; }
-    /* who stood or sat has no speed of his own */ if (c.v < .5) c.v = 1.1 + this.rnd() * .3; q.still = 0; q.clip = undefined; q.way = 'run'; let slow = !!q.n && (q.kin || false); for (const o of this.W.peds) if (o.mate === q && o.kid) slow = true; q.v = slow ? 2.7 : RUN[0] + this.rnd() * (RUN[1] - RUN[0]); q.now = Math.max(q.now, 1.5); q.next = 1e9; q.think = 0; q.held = 0; if (seat || q.lat === 0) q.think = 0; this.away(c);
+    /* who stood or sat has no speed of his own */ if (c.v < .5) c.v = 1.1 + this.rnd() * .3; q.still = 0; q.clip = undefined; q.way = 'run'; /* nobody runs for his life with the shopping */ q.bag = false; let slow = !!q.n && (q.kin || false); for (const o of this.W.peds) if (o.mate === q && o.kid) slow = true; q.v = slow ? 2.7 : RUN[0] + this.rnd() * (RUN[1] - RUN[0]); q.now = Math.max(q.now, 1.5); q.next = 1e9; q.think = 0; q.held = 0; if (seat || q.lat === 0) q.think = 0; this.away(c);
     if (c.cry < 0 && !c.said) c.cry = this.rnd() * .7; if (why !== 'car' && !q.n && this.rnd() < .4) c.door = this.shop(c);
   }
   private away(c: Nerve) { const q = c.q, o = this.w.at(q.e, 1, q.s, q.lat), k = (q.x - c.x) * Math.cos(o.h) + (q.y - c.y) * Math.sin(o.h); if (Math.abs(k) > .6 || !c.said) q.dir = k >= 0 ? 1 : -1; }

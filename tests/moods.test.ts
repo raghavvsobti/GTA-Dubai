@@ -74,7 +74,7 @@ describe('crews and guards of Gangster mode', () => {
   };
   test('they stand and talk, all grown up, and leave you alone; then they draw late and miss often', async () => {
     const { T, N, b, X, p, m } = await place(); const n = X.put(m.x, m.y, 0, 5); expect(n).toBe(3); const q = X.list[0].q, me = { x: q.x + 12, y: q.y, z: q.z, v: 0, foot: true }, ev: never[] = []; let hits = 0; const run = (s: number, f = false) => { for (let i = 0; i < s * 30; i++) { T.step(S, p); N.step(S, null); b.step(S, me as never, me, 0); hits += X.step(S, me, Math.PI, f, ev).hits; } };
-    for (const c of X.list) { expect(c.q.kid).toBeFalsy(); expect(c.q.dye!.top[0]).toBeGreaterThan(.5); } run(6); expect(ev.length).toBe(0); expect(X.list.every(c => c.mood === 'idle')).toBe(true); expect(b.cases.filter(c => c.state === 'armed').length).toBe(1);
+    for (const c of X.list) { expect(c.q.kid).toBeFalsy(); expect(c.q.dye!.top[0]).toBeGreaterThan(.5); } run(6); expect(ev.length).toBe(0); expect(X.list.every(c => c.mood === 'idle')).toBe(true); expect(b.cases.filter(c => c.state === 'armed').length).toBe(2);
     run(.3, true); expect(X.news?.t).toBe('drew'); run(.9); expect(ev.length).toBe(0); run(12); const shots = ev.filter((e: { t: string }) => e.t === 'shot').length; expect(shots).toBeGreaterThan(4); expect(hits).toBeLessThan(shots * .6);
     const last = X.list.length; b.shot(X.list[0].q as never, 3, 0, 20); run(3); expect(X.list.length).toBeLessThan(last); b.clear(); X.clear(); expect(T.peds.every(q => q.row === undefined || N.of(q) || b.of(q))).toBe(true);
   }, 60000);

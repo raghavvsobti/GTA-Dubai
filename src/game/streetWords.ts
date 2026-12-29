@@ -4,7 +4,7 @@ import type { Why } from '../core/moods';
 
 export type Tongue = 'en' | 'ar' | 'hi' | 'ur' | 'ml' | 'ta' | 'bn' | 'tl';
 export interface Line { of: Tongue; text: string }
-interface Say { on: readonly (Why | 'fist')[]; mean: readonly [en: string, ar: string, hi: string]; own: readonly (readonly [Tongue, string])[] }
+interface Say { on: readonly (Why | 'fist' | 'hail')[]; mean: readonly [en: string, ar: string, hi: string]; own: readonly (readonly [Tongue, string])[] }
 export const SAYS: readonly Say[] = [
   { on: ['wrong'], mean: ['Everybody goes the other way!', 'الجميع في الاتجاه الآخر!', 'सब उधर जा रहे हैं!'], own: [['ur', 'سب اُدھر جا رہے ہیں!'], ['ta', 'எல்லாரும் அந்தப் பக்கம்!'], ['tl', 'Doon po ang punta ng lahat!'], ['ml', 'എല്ലാവരും അങ്ങോട്ടാ!']] },
   { on: ['wrong'], mean: ['Nice car, wrong side!', 'سيارة جميلة، والجهة خطأ!', 'गाड़ी बढ़िया, तरफ़ ग़लत!'], own: [['ur', 'گاڑی اچھی، طرف غلط!'], ['bn', 'গাড়ি সুন্দর, দিক ভুল!']] },
@@ -18,10 +18,14 @@ export const SAYS: readonly Say[] = [
   { on: ['kerb', 'fist'], mean: ['The road is over there!', 'الطريق من هناك!', 'सड़क उधर है!'], own: [['ur', 'سڑک اُدھر ہے!'], ['ml', 'റോഡ് അവിടെയാ!'], ['ta', 'ரோடு அந்தப் பக்கம்!'], ['bn', 'রাস্তা ওই দিকে!'], ['tl', 'Doon po ang kalsada!']] },
   { on: ['fist'], mean: ['People walk here!', 'هنا يمشي الناس!', 'यहाँ लोग चलते हैं!'], own: [['ur', 'یہاں لوگ چلتے ہیں!'], ['ml', 'ആളുകൾ നടക്കുന്ന സ്ഥലമാ!'], ['tl', 'Dito po naglalakad ang mga tao!']] },
   { on: ['fist', 'kerb'], mean: ['I spilled my tea!', 'انسكب الشاي!', 'चाय गिर गई!'], own: [['ur', 'چائے گر گئی!'], ['ta', 'டீ கொட்டிப் போச்சு!'], ['bn', 'চা পড়ে গেল!']] },
+  { on: ['hail'], mean: ['Hello, my friend!', 'أهلا يا صديقي!', 'और दोस्त, कैसे हो!'], own: [['ur', 'اور دوست، کیسے ہو!'], ['tl', 'Kumusta, kaibigan!'], ['bn', 'কী খবর, বন্ধু!']] },
+  { on: ['hail'], mean: ['Karak? I pay!', 'كرك؟ على حسابي!', 'करक? मैं पिलाता हूँ!'], own: [['ur', 'کڑک؟ میری طرف سے!'], ['ml', 'കരക്? ഞാൻ വാങ്ങാം!'], ['tl', 'Karak? Libre ko!']] },
+  { on: ['hail'], mean: ['See you tomorrow!', 'نلتقي غدا!', 'कल मिलते हैं!'], own: [['ur', 'کل ملتے ہیں!'], ['ta', 'நாளைக்குப் பார்ப்போம்!'], ['ml', 'നാളെ കാണാം!'], ['tl', 'Kita tayo bukas!']] },
+  { on: ['hail'], mean: ['Yalla, the food is ready!', 'يلا، الأكل جاهز!', 'यल्ला, खाना तैयार है!'], own: [['ur', 'یلا، کھانا تیار ہے!'], ['bn', 'চলো, খাবার তৈরি!'], ['ta', 'வா, சாப்பாடு ரெடி!']] },
 ];
 const I = { en: 0, ar: 1, hi: 2 } as const, UI: readonly Tongue[] = ['en', 'ar', 'hi'];
 /** Any number gives a line for this reason; mean = what it says in the language of the game, '' when it is in that language already. */
-export function callOut(why: Why | 'fist', n: number, lang: Lang): Line & { mean: string } | null {
+export function callOut(why: Why | 'fist' | 'hail', n: number, lang: Lang): Line & { mean: string } | null {
   const l = SAYS.filter(s => s.on.includes(why)); if (!l.length) return null; const s = l[n % l.length], all = [...UI.map((t, i) => [t, s.mean[i]] as const), ...s.own], [of, text] = all[Math.floor(n / l.length) % all.length]; return { of, text, mean: of === lang ? '' : s.mean[I[lang]] };
 }
 export const RTL: ReadonlySet<Tongue> = new Set(['ar', 'ur']);

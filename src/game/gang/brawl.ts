@@ -33,7 +33,7 @@ export class Brawl {
   of(q: Body): Case | undefined { for (const c of this.cases) if (c.q === q) return c; return undefined; }
   private open(q: Body, ped: Ped | null, cop: Cop | null, driver = false): Case {
     let c = this.of(q); if (c) return c; const n = nature(this.seed(q), driver); if (cop) { n.hp = cop.hp ?? 5; n.answer = 'fight'; n.cash = 0; }
-    c = { q, ped, cop, n, hp: n.hp, state: cop ? 'fight' : 'hit', t: 0, row: -1, hold: 0, vx: 0, vy: 0, paid: false, next: .7, swing: -1, landed: false, still: false, turn: 0 }; this.cases.push(c); if (ped) { ped.down = true; ped.seat = undefined; ped.clip = undefined; ped.still = 0; ped.cross = null; } return c;
+    c = { q, ped, cop, n, hp: n.hp, state: cop ? 'fight' : 'hit', t: 0, row: -1, hold: 0, vx: 0, vy: 0, paid: false, next: .7, swing: -1, landed: false, still: false, turn: 0 }; this.cases.push(c); if (ped) { ped.down = true; ped.seat = undefined; ped.bag = false; ped.clip = undefined; ped.still = 0; ped.cross = null; } return c;
   }
   private to(c: Case, s: State) { if (s === 'fight' && c.pose) s = 'armed'; if (s === 'run') c.pose = undefined; /* who gets away calls the police */ if (s === 'run' && c.state !== 'run' && c.hp < c.n.hp && this.yours) this.events.push({ t: 'deed', what: 'blow', seen: true }); c.state = s; c.t = 0; c.swing = -1; if (s === 'run' || s === 'fight' && !this.close(c, 2)) this.free(c); }
   private near = { x: 0, y: 0 }; private close(c: Case, r: number) { return (c.q.x - this.near.x) ** 2 + (c.q.y - this.near.y) ** 2 < r * r; }
