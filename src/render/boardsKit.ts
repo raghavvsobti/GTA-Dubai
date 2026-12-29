@@ -32,7 +32,7 @@ export class Steel {
 }
 
 /** Where a picture lies in front of its box, metres towards the reader. */
-export const FRONT: Record<AdPlace['k'], number> = { pole: -.42, gantry: -.42, screen: -.46, city: -.1, wall: -.07 };
+export const FRONT: Record<AdPlace['k'], number> = { pole: -.42, gantry: -.42, screen: -.62, city: -.1, wall: -.07 };
 /** Everything of a place but its picture. fine: bolts, ladder, grating and lamps with arms. */
 export function build(s: Steel, q: AdPlace, fine: boolean) {
   s.at(q); const w = q.w, h = heightOf(q), u = q.u, W = w / 2;

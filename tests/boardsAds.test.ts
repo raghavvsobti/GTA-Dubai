@@ -4,7 +4,8 @@ import sheet from '../data/boards_sheet.json';
 import { adOf, adPosts, APPS, COLUMN, FACE, heightOf, lookedAt, OVER, PLACES, shown, STAY, tall, TURN, type AdPlace } from '../src/core/boardsAds';
 import type { Gate } from '../src/core/salik';
 import { SOLID_N } from '../src/core/solids';
-import { build, faces, FULL, Steel } from '../src/render/boardsKit';
+import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three';
+import { build, faces, FRONT, FULL, Steel } from '../src/render/boardsKit';
 import { follow, hiddenSign, hidesTower, inHouse, paving, readable, toRail, trouble } from '../tools/boardRules';
 import { cityAt, signsNear, type City } from './adCity';
 
@@ -58,6 +59,7 @@ test('the steel is closed and light on corners, the face looks at the reader, an
   for (const p of PLACES) for (const fine of [true, false]) {
     const s = new Steel(p.x, p.y); build(s, p, fine); const g = s.geometry(), a = g.attributes.position.array; expect(a.length / 9, name(p)).toBeLessThan(fine ? 5200 : 700); for (const v of a) if (!Number.isFinite(v)) throw new Error(name(p));
     if (p.k !== 'city' && !p.legs) for (let i = 0; i < a.length; i += 3) if (Math.hypot(a[i], a[i + 2]) > COLUMN + 2.2) expect(a[i + 1]).toBeGreaterThan(p.u - .4);
+    /* nothing of the box lies over the picture */ const R = new Raycaster(new Vector3(...s.map([-20, p.u + heightOf(p) * .6, p.w * .1])), new Vector3(Math.cos(p.h), 0, -Math.sin(p.h))).intersectObject(new Mesh(g, new MeshBasicMaterial({ side: DoubleSide })))[0]; expect(R.distance, `${name(p)} covered`).toBeGreaterThan(20 + FRONT[p.k]);
     const f = faces(s, [{ q: p, cell: FULL }]), n = f.attributes.normal; expect(n.getX(0) * Math.cos(p.h) - n.getZ(0) * Math.sin(p.h)).toBeCloseTo(-1, 5); const P = f.attributes.position, u = [0, 1, 2].map(i => [P.getX(i), P.getY(i), P.getZ(i)]), e1 = u[1].map((v, i) => v - u[0][i]), e2 = u[2].map((v, i) => v - u[0][i]); expect((e1[1] * e2[2] - e1[2] * e2[1]) * n.getX(0) + (e1[0] * e2[1] - e1[1] * e2[0]) * n.getZ(0), 'front side').toBeGreaterThan(0);
   } expect(tall('city')).toBe(true); expect(FACE.pole[0] / FACE.pole[1]).toBeCloseTo(2.8);
 });
