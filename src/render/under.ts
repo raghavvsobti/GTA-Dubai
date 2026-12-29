@@ -17,7 +17,7 @@ export const UNDER_EDGE = .8, UNDER_UP = .06;
 /** Shoes: a dark core under the soles and a soft edge. The high settings paint into light, not into the colours of the screen. There the same share of dark looks much weaker, so it is brought to what the eye sees on low. */
 const SHOES = /* glsl */`float underShoes(vec2 p,float r){float k=underFeet(p,r)*(1.-.35*(1.-smoothstep(r*.1,r*.75,length(p*vec2(1.,1.15)))));return linearToOutputTexel(vec4(.5,.5,.5,1.)).g>.6?k:pow(k,2.);}`;
 
-const QUAD = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), M = new THREE.Matrix4(), NONE = new THREE.Matrix4().makeScale(0, 0, 0), Q = new THREE.Quaternion(), ONE = new THREE.Vector3(1, 1, 1), P = new THREE.Vector3();
+/* in pieces: see UNDER in rig.ts */ const QUAD = new THREE.PlaneGeometry(1, 1, 4, 3).rotateX(-Math.PI / 2), M = new THREE.Matrix4(), NONE = new THREE.Matrix4().makeScale(0, 0, 0), Q = new THREE.Quaternion(), ONE = new THREE.Vector3(1, 1, 1), P = new THREE.Vector3();
 
 /**
  * Patches for many cars and people in one draw call. A slot holds a car (its matrix, length and width) or a person (a place and a radius).

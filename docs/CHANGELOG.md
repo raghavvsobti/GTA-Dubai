@@ -4,6 +4,7 @@
 
 **A new character**
 
+- The soft shadow below a car no longer jumps in front of its door for a moment when you stand beside it.
 - He has a denim jacket with grey sleeves, black jeans, swept back hair and a trimmed beard. The figure is our own work.
 - He walks with a long stride and calm shoulders, runs and jumps in the same style, and holds every weapon in the right hands.
 

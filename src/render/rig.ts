@@ -53,7 +53,8 @@ export interface Pose { x: number; y: number; z: number; h: number; pitch: numbe
 const V = new THREE.Vector3(), W = new THREE.Vector3(), clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v)), hhmm = (h: number) => { const m = Math.floor(h * 60) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
 
 /** The dark under a car: sky light does not reach the ground there, in the shade of a house and at night too, where the sun draws no shadow. Works on every tier. p = metres from the middle of the car. */
-const UNDER = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+/* small pieces: when you stand beside the car the plane reaches behind the eye, and a triangle with a corner exactly at the eye loses its depth. In two large ones half of the plane lay in front of the door. */
+const UNDER = new THREE.PlaneGeometry(1, 1, 8, 5).rotateX(-Math.PI / 2);
 const underMat = () => new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, toneMapped: false, uniforms: { uSize: { value: new THREE.Vector4() }, uWheel: { value: [0, 1, 2, 3].map(() => new THREE.Vector2()) } },
   vertexShader: 'uniform vec4 uSize;varying vec2 p;void main(){p=position.xz*uSize.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(p.x,0.,p.y,1.);}',
