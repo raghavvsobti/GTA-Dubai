@@ -103,6 +103,26 @@ def hair(s, tier):
     s.dark = k0; return c.mesh()
 
 
+def under(V, skin):
+    """The skin of the chest lies close below the neck of the head, without a step where the neck ends."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    b = BVHTree.FromPolygons(skin.V.tolist(), skin.T.tolist()); V = V.copy()
+    for i in range(len(V)):
+        q, n, _, d = b.find_nearest(Vector(V[i]), 5.)
+        if q is not None: s = (Vector(V[i]) - q).dot(n); V[i] -= np.array(n) * (s + .07) * smooth(3.5, 1.2, d if s < 0 else d * .5) * smooth(-16.5, -14.5, V[i, 1] - E[1])
+    return V
+
+
+def longer(b):
+    """The skin of the chest goes on below its ragged lower edge, so that the neckline of the tee always lies on skin."""
+    k = weld(b.V); e = np.vstack([b.T[:, [0, 1]], b.T[:, [1, 2]], b.T[:, [2, 0]]]); _, inv, n = np.unique(np.sort(k[e], 1), axis=0, return_inverse=True, return_counts=True); e = e[(n[inv.ravel()] == 1)]; f = np.arange(k.max() + 1)
+    for _ in range(60): lo = np.minimum(f[k[e[:, 0]]], f[k[e[:, 1]]]); np.minimum.at(f, k[e[:, 0]], lo); np.minimum.at(f, k[e[:, 1]], lo)
+    e = e[f[k[e[:, 0]]] == f[k[e.ravel()[b.V[e.ravel(), 1].argmin()]]]]; u, i = np.unique(e, return_inverse=True); i = i.reshape(-1, 2); m = len(b.V)
+    P = b.V[u]; c = P - [0, 0, -4.]; out = unit(np.column_stack([c[:, 0], np.zeros(len(u)), c[:, 2]])); low = np.minimum(P[:, 1] - 2., E[1] - 21.); D = P + out * ((P[:, 1] - low) * .30)[:, None] - b.N[u] * .25; D[:, 1] = low; q = b.part(np.ones(len(b.T), bool)); add = lambda a: np.concatenate([a, a[u]]); q.V = np.vstack([b.V, D]); q.N = add(b.N); q.uv = add(b.uv); q.W = add(b.W); q.D = {s: add(d) for s, d in b.D.items()}
+    q.T = np.vstack([b.T, np.column_stack([e[:, 1], e[:, 0], m + i[:, 0]]), np.column_stack([e[:, 1], m + i[:, 0], m + i[:, 1]])]); q.m = np.concatenate([b.m, np.full(2 * len(e), b.m[0])]); return q
+
+
 def far_hair(s):
     """The hair as one closed cap for the distance."""
     q = s.near.part((s.near_dark[s.near.T].mean(1) > .35)); n = soft_normals(q.V, q.T, weld(q.V)); d = s.dark_at(q.V); q = strip(q.V + n * (crest(q.V - E) * .72 * d)[:, None], n, np.column_stack([(q.V[:, 0] + 12) / 24 * .24 + .003, .51 + .47 * np.clip((q.V[:, 2] - E[2] + 20) / 22, 0, 1)]), q.T, .55 + .4 * smooth(4, 11, q.V[:, 1] - E[1])); q.N = soft_normals(q.V, q.T, weld(q.V)); return q
@@ -116,9 +136,9 @@ def grows(P):
 
 def beard(skin, count, big=1., seed=3):
     """Short hair on the skin itself: 3 to 7 mm, single hairs where it ends. It keeps the bones and the shapes of the face at its root."""
-    r = np.random.default_rng(seed); T = skin.T; k = grows(skin.V - E)[T].mean(1); A = np.linalg.norm(np.cross(skin.V[T[:, 1]] - skin.V[T[:, 0]], skin.V[T[:, 2]] - skin.V[T[:, 0]]), axis=1); p = A * k ** .8 * (k > .38); f = r.choice(len(T), count, p=p / p.sum()); w = r.dirichlet((1, 1, 1), count); o = np.einsum('ic,icd->id', w, skin.V[T[f]]); n = unit(np.einsum('ic,icd->id', w, skin.N[T[f]])); c = Cards()
+    r = np.random.default_rng(seed); T = skin.T; k = grows(skin.V - E)[T].mean(1); A = np.linalg.norm(np.cross(skin.V[T[:, 1]] - skin.V[T[:, 0]], skin.V[T[:, 2]] - skin.V[T[:, 0]]), axis=1); p = A * k ** .8 * smooth(.60, .85, k); f = r.choice(len(T), count, p=p / p.sum()); w = r.dirichlet((1, 1, 1), count); o = np.einsum('ic,icd->id', w, skin.V[T[f]]); n = unit(np.einsum('ic,icd->id', w, skin.N[T[f]])); c = Cards()
     for i in range(count):
-        x, y, z = o[i] - E; d = np.array([.12 * np.sign(x), -1., .34 * smooth(-8.8, -11., y) - .05]) if y > -5.6 or abs(x) > 2.6 else np.array([.75 * np.sign(x) * smooth(.1, 1.2, abs(x)), -1., .05]); d = d + r.normal(0, .20, 3); d = unit(d - n[i] * (d @ n[i])); q = k[f[i]]; l = r.uniform(.24, .42) * (.65 + .55 * q); t = np.linspace(0, 1, 2)[:, None]; L = o[i] - n[i] * .02 + d * l * t + n[i] * (.05 + .16 * q) * t; side = unit(np.cross(d, n[i]) + n[i] * r.normal(0, .25)); c.add(L, np.tile(side, (2, 1)), np.tile(n[i], (2, 1)), r.uniform(.16, .28) * big, int(r.choice((3, 4, 5)) if q > .6 else r.choice((4, 5, 6))), .9, taper=.0, bow=0, long=False, own=f[i], flip=r.random() < .5)
+        x, y, z = o[i] - E; d = np.array([.12 * np.sign(x), -1., .34 * smooth(-8.8, -11., y) - .05]) if y > -5.6 or abs(x) > 2.6 else np.array([.75 * np.sign(x) * smooth(.1, 1.2, abs(x)), -1., .05]); d = d + r.normal(0, .20, 3); d = unit(d - n[i] * (d @ n[i])); q = k[f[i]]; l = r.uniform(.24, .42) * (.65 + .55 * q); t = np.linspace(0, 1, 2)[:, None]; L = o[i] - n[i] * .02 + d * l * t + n[i] * (.05 + .16 * q) * t; side = unit(np.cross(d, n[i]) + n[i] * r.normal(0, .25)); c.add(L, np.tile(side, (2, 1)), np.tile(n[i], (2, 1)), r.uniform(.13, .22) * big, int(r.choice((4, 5, 6))), .9, taper=.0, bow=0, long=False, own=f[i], flip=r.random() < .5)
     m = c.mesh(); q = T[m.own, np.argmin(np.linalg.norm(skin.V[T[m.own]] - m.V[:, None], axis=2), axis=1)]; m.W = skin.W[q]; m.D = {s: d[q] for s, d in skin.D.items() if s not in ('blinkL', 'blinkR')}; return m
 
 
@@ -132,7 +152,7 @@ def head():
     for tier, nb in dict(high=1500, medium=420, low=0).items():
         q = skin.part(np.ones(len(skin.T), bool)); q = q.finer((q.V[q.T].mean(1)[:, 1] > E[1] - 13) & (q.V[q.T].mean(1)[:, 2] > 0)) if tier == 'high' else q.finer((q.V[q.T].mean(1)[:, 1] > E[1] - 12) & (q.V[q.T].mean(1)[:, 2] > 1)) if tier == 'medium' else q
         parts = [hair(s, tier)] + ([beard(q, nb, 1. if tier == 'high' else 1.5)] if nb else []); h = both(*parts); cap = far_hair(s); g = Glb(TMP); z = mk.head_zones(a, q); P = q.V - E; ao = sky(q.V, q.T, q.N, solid, 40 if tier == 'high' else 24); d = s.dark_at(q.V) * smooth(5, 8, P[:, 1]); ao = ao + (.95 - ao) * smooth(10, 14, -P[:, 1]) * (np.abs(q.V[:, 0]) < 9); near = smooth(3.4, 1.8, np.abs(P[:, 1] - .4)) * smooth(-3, -1, P[:, 2]); ao = ao + (.92 - ao) * .45 * near; ao = ao * (1 - .45 * d); x = np.column_stack([ao, z])
-        b = mk.bust(a, q); b.V = b.V - b.N * (1.2 * smooth(-14.5, -11, b.V[:, 1] - E[1]))[:, None]; b = b.part(b.V[b.T][..., 1].mean(1) < E[1] - 9.5); x = np.vstack([x, np.column_stack([.95 - .2 * smooth(13, 9, E[1] - b.V[:, 1]), np.zeros((len(b.V), 3))])]); k = mk.joined(q, b); n = mk.put(g, 'skin_0', 'h_hero2', k, x, shapes); n += mk.put(g, 'hair_0', 'o_hero2', h, np.column_stack([h.ao, np.ones(len(h.ao))]), [d for d in shapes if d in h.D]); mk.put(g, 'hair_1', 'o_hero2', cap, np.column_stack([cap.ao, np.ones(len(cap.ao))])); g.write(f'{TMP}/h_hero2_{tier}_raw.glb'); out[tier] = n; print('head', tier, n, [len(p.T) for p in parts], len(q.T), len(cap.T))
+        b = mk.bust(a, q); b.V = under(b.V - b.N * (.9 * smooth(-14.3, -15.8, b.V[:, 1] - E[1]))[:, None], skin); b = b.part(b.V[b.T][..., 1].mean(1) < E[1] - 9.5); b = longer(b); x = np.vstack([x, np.column_stack([.95 - .2 * smooth(13, 9, E[1] - b.V[:, 1]), np.zeros((len(b.V), 3))])]); k = mk.joined(q, b); n = mk.put(g, 'skin_0', 'h_hero2', k, x, shapes); n += mk.put(g, 'hair_0', 'o_hero2', h, np.column_stack([h.ao, np.ones(len(h.ao))]), [d for d in shapes if d in h.D]); mk.put(g, 'hair_1', 'o_hero2', cap, np.column_stack([cap.ao, np.ones(len(cap.ao))])); g.write(f'{TMP}/h_hero2_{tier}_raw.glb'); out[tier] = n; print('head', tier, n, [len(p.T) for p in parts], len(q.T), len(cap.T))
         if tier == 'high': np.savez(f'{TMP}/hero2_head.npz', V=k.V, T=k.T, uv=k.uv, hV=h.V, hT=h.T, huv=h.uv, hN=h.N, hao=h.ao)
     tab['tris'] = out; tab['mats'] = ['head', 'opacity']; json.dump(tab, open(f'{TMP}/h_hero2.json', 'w')); print(tab)
 
@@ -141,15 +161,15 @@ def hair_picture(size=2048):
     """Eight long locks above, from full to a few hairs, and eight short tufts below. Each hair has its own brightness, clumps leave gaps."""
     from PIL import Image, ImageDraw
     k = 2; S = size * k; r = np.random.default_rng(8); im = Image.new('L', (S, S), 70); al = Image.new('L', (S, S), 0); d, da = ImageDraw.Draw(im), ImageDraw.Draw(al); H = S // 2
-    def one(x0, x1, y0, y1, cx, tip, wide, tone, end, bend):
-        t = np.linspace(0, 1, 22); u = np.clip(cx + (tip - cx) * t ** 1.4 + bend * np.sin(np.pi * t), -.49, .49); x = (x0 + x1) / 2 + (x1 - x0) * u; y = y0 + (y1 - y0) * t * end; w = wide * (1 - .75 * t ** 3)
+    def one(x0, x1, y0, y1, cx, tip, wide, tone, end, bend, start=0.):
+        t = np.linspace(0, 1, 22); u = np.clip(cx + (tip - cx) * t ** 1.4 + bend * np.sin(np.pi * t), -.49, .49); x = (x0 + x1) / 2 + (x1 - x0) * u; y0 = y0 + (y1 - y0) * start; y = y0 + (y1 - y0) * t * end; w = wide * (1 - .75 * t ** 3) * (.35 + .65 * np.minimum(1, t * 5))
         for i in range(21): p = [(x[i], y[i]), (x[i + 1], y[i + 1])]; v = int(np.clip(tone * (.72 + .38 * t[i]), 8, 255)); d.line(p, fill=v, width=max(1, round(w[i]))); da.line(p, fill=255, width=max(1, round(w[i])))
     for i, (n, cl) in enumerate([(420, 9), (330, 7), (230, 6), (150, 5), (90, 4), (48, 3), (20, 3), (9, 2)]):
         x0, x1 = i * S / 8 + 12, (i + 1) * S / 8 - 12; C = r.uniform(-.36, .36, cl); K = np.clip(C * .8 + r.normal(0, .10, cl), -.42, .42); B = r.normal(0, .05, cl); lum = r.uniform(.75, 1.2, cl)
-        for j in range(n): q = r.integers(cl); one(x0, x1, H - 4, 14, np.clip(C[q] + r.normal(0, .11 if i > 1 else .2), -.48, .48), np.clip(K[q] + r.normal(0, .045 if i > 1 else .13), -.48, .48), r.uniform(2.4, 5.4), 118 * lum[q] * r.uniform(.6, 1.3) * (.6 + .4 * j / n), r.uniform(.66, 1.), B[q] + r.normal(0, .02))
+        for j in range(n): q = r.integers(cl); one(x0, x1, H - 4, 14, np.clip(C[q] + r.normal(0, .11 if i > 1 else .2), -.48, .48), np.clip(K[q] + r.normal(0, .045 if i > 1 else .13), -.48, .48), r.uniform(2.4, 5.4), 118 * lum[q] * r.uniform(.6, 1.3) * (.6 + .4 * j / n), r.uniform(.66, 1.), B[q] + r.normal(0, .02), r.uniform(0, .10))
     for i, (n, wide) in enumerate([(230, 5), (160, 5), (110, 5), (75, 4.5), (46, 4.5), (24, 5), (12, 6), (6, 7)]):
         x0, x1 = i * S / 8 + 12, (i + 1) * S / 8 - 12
-        for j in range(n): c = r.uniform(-.44, .44); one(x0, x1, S - 6, H + 24, c, np.clip(c + r.normal(0, .08), -.48, .48), wide * r.uniform(.7, 1.3), 108 * r.uniform(.6, 1.35), r.uniform(.45, 1.), r.normal(0, .03))
+        for j in range(n): c = r.uniform(-.44, .44); one(x0, x1, S - 6, H + 24, c, np.clip(c + r.normal(0, .08), -.48, .48), wide * r.uniform(.7, 1.3), 108 * r.uniform(.6, 1.35), r.uniform(.45, 1.), r.normal(0, .03), r.uniform(0, 1) ** 1.6 * .45)
     L = np.asarray(im.resize((size, size), Image.BOX), np.float32) / 255; A = np.asarray(al.resize((size, size), Image.BOX), np.float32) / 255; i = nd.distance_transform_edt(A < .5, return_distances=False, return_indices=True); L = L[i[0], i[1]]; g = L[..., None] ** 1.1; c = np.array([.40, .345, .31]) * g * .95; rel = pic.slope(np.tile(np.float32([.5, .5, 1]), (size, size, 1)), nd.gaussian_filter(L, .7), 2.2); return np.dstack([np.clip(c, 0, 1), A]).astype(np.float32), rel
 
 

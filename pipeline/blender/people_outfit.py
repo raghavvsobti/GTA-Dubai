@@ -38,8 +38,18 @@ def load(name, TMP): z = np.load(f'{TMP}/{name}.npz'); W = z['W']; return z['P']
 def push(O, T, d): return O + soft_normals(O, T, np.arange(len(O))) * d[:, None]
 
 
+def calm(O, T, TMP):
+    """Under the arm the simulation crushes the cloth to a knot. It becomes a few soft folds that stay outside the body."""
+    A, d = C.rings(len(O), T); n = np.load(f'{TMP}/nude.npz'); w = n['W']; at = lambda k: M[NAMES.index(k)][:, :3] @ AT[k] + M[NAMES.index(k)][:, 3]; k = np.zeros(len(O)); body = F.bend(n['V'], w, M)
+    for s, g in F.SIDES: a, e = at('arm' + s), at('fore' + s); p = a + (e - a) * .40 + [-g * 4.2, 0, 0]; k = np.maximum(k, smooth(10.5, 5.5, np.linalg.norm((O - p) * [1, .85, .8], axis=1)))
+    for m in (40, 14):
+        for _ in range(m): O = O + ((A @ O) / np.maximum(d, 1)[:, None] - O) * (.6 * k)[:, None]
+        i = k > .02; O[i] = C.clear(O[i], body, n['T'], .30)
+    return O
+
+
 def shirt(TMP):
-    P, O, T, W = load('shirt', TMP); c = P[T].mean(1); piece = np.where(c[:, 2] > -1.8, 1 + (c[:, 0] > 0), 0); cuts = np.zeros(len(T)); up = P[:, 1].copy(); end = np.full(len(P), 99.); seam = np.full(len(P), 99.); x = P[:, 0]
+    P, O, T, W = load('shirt', TMP); O = calm(O, T, TMP); c = P[T].mean(1); piece = np.where(c[:, 2] > -1.8, 1 + (c[:, 0] > 0), 0); cuts = np.zeros(len(T)); up = P[:, 1].copy(); end = np.full(len(P), 99.); seam = np.full(len(P), 99.); x = P[:, 0]
     for s, g in F.SIDES:
         a, e = AT['arm' + s], AT['fore' + s]; ax = unit(e - a); hole = lambda q: (q - a) @ unit(np.array([g, -.42, 0])) - .4; on = hole(c) > 0; piece[on] = 3 + (g < 0); end = np.where(x * g > 24, np.linalg.norm(e - a) * C.SLEEVE - (P - a) @ ax, end); seam = np.where(x * g > 0, -hole(P), seam); q = c - a; low = np.array([-g * .6, -.8, 0]); low = unit(low - low @ ax * ax); cuts = np.where(on, np.arctan2(-(q @ np.cross(ax, low)), -(q @ low)), cuts); up = np.where((x * g > 0) & (hole(P) > -.4), 60 - (P - a) @ ax, up)
     k = smooth(102, 84, P[:, 1]) * (np.abs(x) < 26); leg = [NAMES.index(n + s) for n in ('leg', 'shin') for s in 'LR']; W[:, 0] += W[:, leg].sum(1) * .6; W[:, leg] *= .4; W *= (1 - .6 * k)[:, None]; f, r = smooth(-3, 3, P[:, 2]), smooth(-3, 3, x)
@@ -57,13 +67,15 @@ def tee(TMP, over):
     """Only what shows between the open fronts and at the neck. It never comes through the shirt."""
     from mathutils import Vector
     from mathutils.bvhtree import BVHTree
-    P, O, T, W = load('tee', TMP); N = soft_normals(O, T, np.arange(len(O))); b = BVHTree.FromPolygons(over.X['O'].tolist(), over.T.tolist()); hid = np.zeros(len(P), bool)
+    P, O, T, W = load('tee', TMP); N = soft_normals(O, T, np.arange(len(O))); b = BVHTree.FromPolygons(over.X['O'].tolist(), over.T.tolist()); hid = np.zeros(len(P), bool); deep = np.zeros(len(P))
     for i in range(len(P)):
         q = b.ray_cast(Vector(O[i] - N[i] * 2.5), Vector(N[i]), 9.)
-        if q[0] is not None: hid[i] = True; O[i] += N[i] * min(0, q[3] - 2.5 - .4)
-    A, _ = C.rings(len(P), T); show = ~hid | (np.linalg.norm((P - [0, 147.5, -3]) * [1, .8, 1], axis=1) < 11)
+        if q[0] is not None: hid[i] = True; deep[i] = min(0, q[3] - 2.5 - .9)
+    A, ring = C.rings(len(P), T); less = deep
+    for _ in range(6): less = np.minimum(deep, (A @ less) / np.maximum(ring, 1))
+    O = O + N * less[:, None]; show = ~hid | (np.linalg.norm((P - [0, 147.5, -3]) * [1, .8, 1], axis=1) < 8.5)
     for _ in range(4): show = show | (A @ show.astype(float) > 0)
-    show &= np.abs(P[:, 0]) < 17.5; O = push(O, T, .35 * smooth(5, 1.5, np.abs((P - [0, 148.6, -4.5]) @ unit(np.array([0, 1, .42]))))); T = T[show[T].any(1)]; u, i = np.unique(T, return_inverse=True); P, O, W, T = P[u], O[u], W[u], i.reshape(-1, 3); Q = P[rim(T)]; ring = np.abs((Q - [0, 148.6, -4.5]) @ unit(np.array([0, 1, .42]))) < .4; return garment(P, O, T, W, (P[T].mean(1)[:, 2] > -2).astype(int), P[:, 1], INNER, neck=cKDTree(Q[ring]).query(P)[0], hem=P[:, 1] - 85.5)
+    show &= (np.abs(P[:, 0]) < 15.5) & ((P[:, 2] > -3) | (P[:, 1] > 143)); O = push(O, T, .35 * smooth(5, 1.5, np.abs((P - [0, 148.6, -4.5]) @ unit(np.array([0, 1, .42]))))); T = T[show[T].any(1)]; u, i = np.unique(T, return_inverse=True); P, O, W, T = P[u], O[u], W[u], i.reshape(-1, 3); Q = P[rim(T)]; ring = np.abs((Q - [0, 148.6, -4.5]) @ unit(np.array([0, 1, .42]))) < .4; return garment(P, O, T, W, (P[T].mean(1)[:, 2] > -2).astype(int), P[:, 1], INNER, neck=cKDTree(Q[ring]).query(P)[0], hem=P[:, 1] - 85.5)
 
 
 def ribbon(rows, W, reg, look=None, **X):
