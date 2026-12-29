@@ -6,7 +6,7 @@ const W = {
   none: ['Nothing found. Try another name.', 'لا نتائج. جرّب اسماً آخر.', 'कुछ नहीं मिला। दूसरा नाम आज़माएँ।'],
   morning: ['Morning', 'الصباح', 'सुबह'], noon: ['Noon', 'الظهر', 'दोपहर'], evening: ['Evening', 'المساء', 'शाम'], night: ['Night', 'الليل', 'रात'],
   again: ['Continue', 'متابعة', 'जारी रखें'], choose: ['Choose car and place', 'اختر السيارة والمكان', 'गाड़ी और जगह चुनें'], car: ['Choose a car', 'اختر سيارة', 'गाड़ी चुनें'],
-  race: ['Race', 'سباق', 'रेस'], race_d: ['A closed track, only your lap time counts', 'حلبة مغلقة ولا يُحسب إلا زمن لفتك', 'बंद ट्रैक, सिर्फ़ आपके लैप का समय'], more: ['More', 'المزيد', 'और'],
+  more: ['More', 'المزيد', 'और'],
   me: ['Your profile', 'ملفك', 'आपकी प्रोफ़ाइल'], account: ['Account and saving', 'الحساب والحفظ', 'खाता और सेव'], town: ['Dubai', 'دبي', 'दुबई'],
 } as const satisfies Record<string, readonly [string, string, string]>;
 export type WayWord = keyof typeof W;
