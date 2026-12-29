@@ -40,3 +40,6 @@ describe('fist fights', () => {
     expect(run([]).m).toBe('shove'); const t = run([{ x: 2.6, y: 0, z: 0, h: Math.PI / 2, len: 4.6, wid: 1.8, v: 0 }]); expect(t.m).toBe('throw'); expect(t.l.some(e => e.t === 'crash' && e.car)).toBe(true);
   });
 });
+test('the view goes from the eye on foot to the car without a jump', async () => {
+  const { Glide, GLIDE } = await import('../src/render/glide'); const c = new THREE.PerspectiveCamera(52), g = new Glide(); c.position.set(0, 1.5, 0); g.begin(c); const was = c.position.clone(); let most = 0, n = 0; while (g.on && n++ < 200) { c.position.set(6, 3, 4); c.fov = 60; g.step(c, DT); most = Math.max(most, c.position.distanceTo(was)); was.copy(c.position); } expect(n * DT).toBeLessThan(GLIDE + .1); expect(most).toBeLessThan(.3); expect(c.position.x).toBeCloseTo(6, 1); expect(c.fov).toBe(60);
+});

@@ -3,7 +3,7 @@ export type Move = 'jab' | 'cross' | 'hook' | 'kick' | 'upper' | 'body' | 'knee'
 /** t = whole blow, at = the moment it lands, s. reach = metres from chest to chest. n = how many hits it counts. push = m/s for the one who is hit. */
 export interface Blow { t: number; at: number; reach: number; /** metres from the chest to the skin that is hit, so that the arm is nearly straight */ near: number; n: number; push: number; side: 'L' | 'R' }
 export const BLOWS: Record<Move, Blow> = {
-  jab: { t: .34, at: .12, reach: 1.15, near: .54, n: 1, push: 1.1, side: 'L' }, cross: { t: .4, at: .15, reach: 1.2, near: .58, n: 1, push: 1.7, side: 'R' },
+  jab: { t: .34, at: .12, reach: 1.15, near: .5, n: 1, push: 1.1, side: 'L' }, cross: { t: .4, at: .15, reach: 1.2, near: .58, n: 1, push: 1.7, side: 'R' },
   hook: { t: .52, at: .21, reach: 1.1, near: .5, n: 1, push: 2.8, side: 'L' }, kick: { t: .62, at: .25, reach: 1.45, near: .73, n: 2, push: 3.6, side: 'R' },
   upper: { t: .5, at: .2, reach: 1.1, near: .44, n: 1, push: 2.2, side: 'L' }, body: { t: .44, at: .17, reach: 1.15, near: .56, n: 1, push: 1.6, side: 'R' }, knee: { t: .54, at: .2, reach: 1.05, near: .33, n: 1, push: 2.4, side: 'R' },
   shove: { t: .5, at: .18, reach: 1.15, near: .5, n: 0, push: 3.4, side: 'R' }, throw: { t: .72, at: .3, reach: 1.15, near: .46, n: 1, push: 4.4, side: 'R' }, finish: { t: .66, at: .28, reach: 1.25, near: .6, n: 1, push: 3.8, side: 'R' },
