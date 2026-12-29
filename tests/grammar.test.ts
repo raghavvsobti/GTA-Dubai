@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import { FACADE_LIB } from '../src/render/facade';
 import { coat, COATS, Dresser, hasBalcony, jutBays, look, MAT, opening, roofHut, shopUnits, stepped, storeys, trimmed, wallsOf } from '../src/render/grammar';
 import { baseOf, buildTile } from '../src/render/mesh';
+import { opened } from '../src/core/passages';
 import { loadTile } from './util';
 
 const inside = (r: ArrayLike<number>, x: number, y: number) => { let c = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > y !== r[j + 1] > y && x < (r[j] - r[i]) * (y - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; return c; };
@@ -22,7 +23,7 @@ test('pieces that stand forward leave the corners alone and do not touch each ot
 test('parts stay out of the houses beside them and within reach of their cell', async () => {
   const t = await loadTile('0_0'), m = buildTile(t, 1); let n = 0, bad = 0;
   for (const c of m.parts) { expect(c.tone.length).toBe(c.size.length); for (let i = 0; i < c.pos.length / 3; i++) { const [l, h, d, a] = c.size.subarray(i * 4, i * 4 + 4), g = a / 65536 * 2 * Math.PI, x = c.pos[i * 3] + Math.sin(g) * d / 100, y = -c.pos[i * 3 + 2] - Math.cos(g) * d / 100, z = c.pos[i * 3 + 1]; n++; void l;
-    expect(Math.hypot(x - c.x, -y - c.z, z - c.y)).toBeLessThan(c.r + .1); if (d > 130) continue; for (const b of t.buildings) if (b.kind !== 9 && b.h + baseOf(b, t) - 1.5 > z + h / 100 && x > b.minx && x < b.maxx && y > b.miny && y < b.maxy && (stepped(b)?.filter(e => e.from + baseOf(b, t) < z && e.top + baseOf(b, t) > z + h / 100).map(e => e.ring) ?? [b.rings[0]]).some(r => inside(r, x, y))) { bad++; break; } } }
+    expect(Math.hypot(x - c.x, -y - c.z, z - c.y)).toBeLessThan(c.r + .1); if (d > 130) continue; for (const b of t.buildings) if (b.kind !== 9 && b.h + baseOf(b, t) - 1.5 > z + h / 100 && x > b.minx && x < b.maxx && y > b.miny && y < b.maxy && (stepped(b)?.filter(e => e.from + baseOf(b, t) < z && e.top + baseOf(b, t) > z + h / 100).map(e => e.ring) ?? [b.rings[0]]).some(r => inside(r, x, y)) && /* where a road runs, the house is open */ !opened(b, x + t.ox, y + t.oy)) { bad++; break; } } }
   expect(n).toBeGreaterThan(20000); expect(n).toBeLessThan(160001); expect(bad / n).toBeLessThan(.03);
 }, 60000);
 test('nothing but signs of shops and piers hangs lower than a car is high in front of a wall', async () => {

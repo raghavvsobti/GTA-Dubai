@@ -4,8 +4,8 @@ import { readFileSync } from 'node:fs'; import { gunzipSync } from 'node:zlib';
 import { decodeFronts, Fronts, CROWN } from '../src/core/fronts'; import { baseOf, buildTile } from '../src/render/mesh'; import { withRows } from '../src/render/rows'; import { Dresser } from '../src/render/grammar'; import * as BP from '../src/render/boardPlan'; import { loadTile } from './util';
 type Box = { x: number; y: number; dx: number; dy: number; z: number; l: number; h: number; back: number; d: number };
 test('nothing cuts the names on the roofs: no balcony, bay, ledge or other house', async () => {
-  const D = Dresser.prototype as any, box = D.box, K = Object.values(BP).find((c: any) => c?.prototype?.crown) as any, put = K.prototype.put; let boxes: Box[] = [], names: any[] = [];
-  D.box = function (w: any, u: number, z: number, l: number, h: number, d: number, c: any, m: any, r: any, out = 0) { boxes.push({ x: w.x0 + w.dx * u, y: w.y0 + w.dy * u, dx: w.dx, dy: w.dy, z, l, h, back: out, d }); return box.call(this, w, u, z, l, h, d, c, m, r, out); };
+  const D = Dresser.prototype as any, box = D.place, K = Object.values(BP).find((c: any) => c?.prototype?.crown) as any, put = K.prototype.put; let boxes: Box[] = [], names: any[] = [];
+  D.place = function (w: any, u: number, z: number, l: number, h: number, d: number, c: any, m: any, r: any, out = 0) { boxes.push({ x: w.x0 + w.dx * u, y: w.y0 + w.dy * u, dx: w.dx, dy: w.dy, z, l, h, back: out, d }); return box.call(this, w, u, z, l, h, d, c, m, r, out); };
   K.prototype.put = function (w: any, u: number, z: number, wide: number, h: number, d: number, kind: number, c: any, en: string, ar: string, tall?: number) { if (kind === 1) names.push({ x: w.x0 + w.dx * u, y: w.y0 + w.dy * u, dx: w.dx, dy: w.dy, z, wide, h, d, en: en || ar, L: w.L }); return put.call(this, w, u, z, wide, h, d, kind, c, en, ar, tall); };
   const L: string[] = []; let all = 0, bad = 0, house = 0; const keys = ['0_0', '1_1', '-13_-17', '-9_-23', '-3_-7', '7_-14'];
   for (const k of keys) {
@@ -18,5 +18,5 @@ test('nothing cuts the names on the roofs: no balcony, bay, ledge or other house
       const has = (r: ArrayLike<number>, x: number, y: number) => { let c = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > y !== r[j + 1] > y && x < (r[j] - r[i]) * (y - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; return c; }; const px = n.x + nx * n.d, py = n.y + ny * n.d; let inn = 0; for (const b of s.buildings) { /* the wider foot of the same tower */ if (has(b.rings[0], n.x - nx, n.y - ny)) continue; if (Math.abs(baseOf(b, s) + b.h - n.z - n.h - 1.3) < .6 || baseOf(b, s) + b.h < n.z + .1) continue; if (px < b.minx || px > b.maxx || py < b.miny || py > b.maxy) continue; const r = b.rings[0]; let c = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > py !== r[j + 1] > py && px < (r[j] - r[i]) * (py - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; if (c) inn = Math.max(inn, b.h); }
       if (inn) house++; if (hits.length || inn) { bad++; L.push(`${k} ${n.en} | h ${n.h.toFixed(1)} wide ${n.wide.toFixed(1)} of ${n.L.toFixed(1)} | ${inn ? 'in house ' + inn : ''} ${hits.slice(0, 2).join('; ')} (${hits.length})`); } }
   }
-  D.box = box; K.prototype.put = put; expect(all).toBeGreaterThan(60); expect(L, `${bad} of ${all} names, ${house} in a house`).toEqual([]);
+  D.place = box; K.prototype.put = put; expect(all).toBeGreaterThan(60); expect(L, `${bad} of ${all} names, ${house} in a house`).toEqual([]);
 }, 240000);
