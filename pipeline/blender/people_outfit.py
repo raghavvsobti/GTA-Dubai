@@ -57,8 +57,14 @@ def shirt(TMP):
     R = rim(T); Q = P[R]; hem = Q[:, 1] < 85; neck = np.abs((Q - [0, C.NECK, -5]) @ unit(np.array([0, 1, .5]))) < .3; front = ~hem & ~neck & (np.abs(Q[:, 0]) < 14) & (Q[:, 2] > 0); d = lambda i: cKDTree(Q[i]).query(P)[0]; dn, df, dh = d(neck), d(front), d(hem); O = push(O, T, .30 * smooth(3.7, 3.3, end) + .10 * smooth(3.4, 2.9, df)); p = garment(P, O, T, W, piece, up, TOP, cuts, end=end, seam=seam, hem=dh, front=df, neck=dn); p.raw = P, O, T, W, R[neck]; return p
 
 
+def even(O, T, w, n):
+    """Takes small dents out of an edge without making it shorter: a step in, a step out."""
+    for _ in range(n): a = C.hemmed(O, T, 1, lambda _: w); O = a - (C.hemmed(a, T, 1, lambda _: w) - a) * .93
+    return O
+
+
 def jeans(TMP):
-    P, O, T, W = load('jeans', TMP); y = P[:, 1]; fold = lambda k, z, n: (lambda q: smooth(-.2, 1.6, q) - .35)(noise(P * k, z, n)); O = push(O, T, -.8 * smooth(84, 88, y) + 1.2 * fold([.55, 1.5, .55], 3.4, 51) * smooth(27, 15, y) * smooth(5.5, 9, y) + 1.0 * fold([.5, 1.7, .5], 3.4, 52) * smooth(60, 53, y) * smooth(37, 44, y) * smooth(2, -3, P[:, 2]) + .7 * fold([.5, 1.8, .5], 3.6, 53) * smooth(70, 76, y) * smooth(86, 80, y)); side = P[:, 2].copy()
+    P, O, T, W = load('jeans', TMP); y = P[:, 1]; O = even(O, T, smooth(17, 11, y), 24); O = push(O, T, .22 * smooth(12, 7, y)); low = -2.4; O[:, 1] = low + 1.5 * np.logaddexp(0, (O[:, 1] - low) / 1.5); fold = lambda k, z, n: (lambda q: smooth(-.2, 1.6, q) - .35)(noise(P * k, z, n)); O = push(O, T, -.8 * smooth(84, 88, y) + 1.2 * fold([.55, 1.5, .55], 3.4, 51) * smooth(27, 15, y) * smooth(5.5, 9, y) + 1.0 * fold([.5, 1.7, .5], 3.4, 52) * smooth(60, 53, y) * smooth(37, 44, y) * smooth(2, -3, P[:, 2]) + .7 * fold([.5, 1.8, .5], 3.6, 53) * smooth(70, 76, y) * smooth(86, 80, y)); side = P[:, 2].copy()
     for s, g in F.SIDES: h, f = AT['shin' + s], AT['foot' + s]; side = np.where(P[:, 0] * g > 0, P[:, 2] - np.interp(P[:, 1], [f[1], h[1], AT['leg' + s][1], 100], [f[2] - .2, h[2] - .8, -1.4, -1.2]), side)
     R = rim(T); low = P[R][:, 1] < 40; hem = cKDTree(P[R][low]).query(P)[0]; c = P[T].mean(1); return garment(P, O, T, W, (c[:, 0] > 0) * 2 + (side[T].mean(1) > 0), P[:, 1], BOTTOM, side=side, hem=hem)
 
@@ -278,7 +284,7 @@ def build(TMP, RB, tone, repo, S=4096, sizes=(2048, 1024, 512)):
         L = []; g = Glb(TMP)
         for k, p in parts.items():
             t = low[k][tier]; u, i = np.unique(t, return_inverse=True); L.append((p.V[u], p.soft[u], p.st[u], p.W[u], i.reshape(-1, 3), p.reg, 1.))
-            if k in ('shirt', 'jeans', 'tee') and tier != 'low': P = p.X['P'][u]; r = lip(p.V[u], p.st[u], p.W[u], i.reshape(-1, 3), .16 if k != 'tee' else .10, .9); ok = np.ones(len(r[0]), bool); 
+            if k in ('shirt', 'jeans', 'tee') and tier != 'low': P = p.X['P'][u]; r = lip(p.V[u], p.st[u], p.W[u], i.reshape(-1, 3), .16 if k == 'shirt' else .10, .9 if k != 'jeans' else .35); ok = np.ones(len(r[0]), bool); 
             else: continue
             Q = np.tile(P, (4, 1))[:len(r[0])] if False else None; near = cKDTree(p.V[u]).query(r[0])[1]; y = P[near][:, 1]; ok = y < 60 if k == 'jeans' else np.linalg.norm(P[near] - [0, 149, -4], axis=1) < 14 if k == 'tee' else ok; t2 = r[4][ok[r[4]].all(1)]
             if len(t2): u2, i2 = np.unique(t2, return_inverse=True); L.append((r[0][u2], r[1][u2], r[2][u2], r[3][u2], i2.reshape(-1, 3), p.reg, .62))
