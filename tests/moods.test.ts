@@ -39,6 +39,14 @@ describe('drivers', () => {
   });
 });
 
+describe('on a road with many lanes', () => {
+  test('who meets you head on moves into the next lane, and nobody touches another car for it', () => {
+    const e = [...w.edges.values()].filter(e => e.lf >= 3 && e.len > 170 && e.cls <= 3).sort((a, b) => b.len - a.len)[0]; let away = 0, met = 0;
+    for (let k = 1; k <= 6; k++) { const T = new Traffic(w, k); T.max = 40; const p = at(e, 1, e.len - 12, 0, 8, Math.PI), o = w.at(e, 1, e.len - 12, 0); void o; T.step(S, p, true); const M = new Moods(w, T, 3); const a = T.agents.find(a => a.edge === e && a.dir === 1 && a.v > 6 && a.s < e.len - 60 && a.len < 6 && !a.changing); if (!a) continue; met++; const q = w.at(e, 1, Math.min(e.len - 5, a.s + 60), a.lat); p.x = q.x; p.y = q.y; p.h = q.h + Math.PI; p.z = q.z; const l0 = a.lane; for (let i = 0; i < 90; i++) { p.x += Math.cos(p.h) * 6 * S; p.y += Math.sin(p.h) * 6 * S; p.pos = w.locate(p.x, p.y, p.z, p.h); T.step(S, p); M.step(S, p, null); } if (a.lane !== l0) away++; }
+    expect(met).toBeGreaterThan(2); expect(away / met).toBeGreaterThan(.45);
+  });
+});
+
 describe('people', () => {
   const crowded = () => { const e = twoWay(), T = new Traffic(w, 21); T.max = 10; T.people = 150; const p = at(e, 1, 60, 1.6, 0); T.step(S, p, true); for (let i = 0; i < 60; i++) T.step(S, p); return { T, p }; };
   const inside = (T: Traffic) => T.peds.filter(q => !q.down && !q.cross && !q.seat).every(q => { const sd = Math.sign(q.lat) || 1, b = T.walkers.span(q.e, sd, Math.round(q.s)), a = Math.abs(q.lat) - halfAt(q.e, q.s, q.lat); return !b || a > b.a - 1.2 && a < b.b + 1.2; });

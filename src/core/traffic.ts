@@ -344,7 +344,7 @@ export class Traffic {
       if (!nx) { a.s = L; a.v = 0; if (this.unseen(a.x, a.y, p)) a.x = 1e9; return; }
       a.path.shift(); over = { edge: e, dir: a.dir, turn: nx.turn }; more = co!.out - co!.into; this.longer(a, more); if (a.rear) { a.trail.unshift({ e, d: a.dir, l: a.lane }); if (a.trail.length > 9) a.trail.pop(); } a.edge = nx.edge; a.dir = nx.dir; a.s += co!.into - L - co!.out; a.lane = pl; a.lat = co!.lat; a.changing = 0; a.ind = 0; a.fixed = null; if (Math.abs(nx.turn) > .4) a.cut = this.t; this.settle(a);
     }
-    if (a.squeeze > 0) a.squeeze -= dt; if (a.slip > 0) a.slip -= dt; const goal = laneCentre(a.edge, a.dir, a.lane) + (a.squeeze > 0 ? 1.3 : 0) + (a.changing ? 0 : this.shift(a) + this.ways.aside(a.edge, a.dir, a.lane, a.s)), g = goal - a.lat, wide = a.len > 7 || Math.abs(g) > 1, mv = this.t < a.stay ? 0 : Math.max(a.squeeze > 0 ? .25 : 0, Math.abs(g) > 4 ? a.v * .35 : Math.min(1.2, a.v * .16, .25 + Math.abs(g))) * dt; // a car that stands does not slide sideways
+    if (a.squeeze > 0) a.squeeze -= dt; if (a.slip > 0) a.slip -= dt; const goal = laneCentre(a.edge, a.dir, a.lane) + (a.squeeze > 0 && !a.changing ? 1.3 : 0) + (a.changing ? 0 : this.shift(a) + this.ways.aside(a.edge, a.dir, a.lane, a.s)), g = goal - a.lat, wide = a.len > 7 || Math.abs(g) > 1, mv = this.t < a.stay ? 0 : Math.max(a.squeeze > 0 ? a.changing ? Math.min(2.5, .25 + a.v * .13) : .25 : 0, Math.abs(g) > 4 ? a.v * .35 : Math.min(1.2, a.v * .16, .25 + Math.abs(g))) * dt; // a car that stands does not slide sideways
      a.lat += Math.abs(g) < mv ? g : Math.sign(g) * mv; if (Math.abs(goal - a.lat) < .1) a.changing = 0;
     if (!a.changing) { a.ind = 0; if (!a.sloppy) for (let i = 0, far = a.edge.len - a.s; i < a.path.length && far < 55; i++) { const s = a.path[i], from = i ? a.path[i - 1].edge : a.edge; if (Math.abs(s.turn) > .5 || s.edge.flags & EF.LINK && !(from.flags & EF.LINK)) { a.ind = s.turn < 0 ? 1 : -1; break; } far += s.edge.len; } }
     const was = WAS; was[0] = a.x; was[1] = a.y; was[2] = a.h; was[3] = a.rx; was[4] = a.ry;
@@ -417,6 +417,11 @@ export class Traffic {
     return Infinity;
   }
 
+  /** Out of the way of somebody who comes the wrong way in this lane: into the next one where it is free, first on the side away from them. side > 0 = they are to the left. */
+  swerve(a: Agent, p: PlayerState, side: number): boolean {
+    const n = lanesOf(a.edge, a.dir); if (n < 2 || a.changing || a.tow || a.v < 2 || a.claims.some(c => c.go && c.start - a.odo < 6) || a.edge.len - a.s < 6 + a.v * .8) return false;
+    for (const d of side >= 0 ? [1, -1] : [-1, 1]) { const to = a.lane + d; if (to < 0 || to >= n) continue; const own = this.ways.own(a.edge, a.dir, to); if (a.s - a.len / 2 < own[0] || a.s + a.len / 2 + a.v > own[1]) continue; const A = this.ahead(a.edge, a.dir, to, a.s - a.len, a, a.path, p, 40 + a.len), B = this.behind(a.edge, a.dir, to, a.s, a, p, 40); if (A && A.gap - a.len < a.len / 2 + 2 + Math.max(0, a.v - A.v) * 1.2 || B && B.gap < a.len / 2 + 2 + Math.max(0, B.v - a.v) * 1.5) continue; a.ind = d as 1 | -1; a.lane = to; a.changing = 1; a.cut = this.t; a.cool = 6; a.squeeze = Math.max(a.squeeze, 2.5); this.route(a, true); return true; } return false;
+  }
   private changeLane(a: Agent, dt: number, p: PlayerState, lead: Lead | null, v0: number) {
     a.cool -= dt; const n = lanesOf(a.edge, a.dir), left = a.edge.len - a.s; if (a.changing || a.cool > 0 || n < 2) return; const c0 = a.claims[0]; if (c0 && (c0.go ? c0.start - a.odo < 8 + a.v : c0.start - a.odo < 3) || a.s < a.len / 2 || left < 12) return; let to = a.lane;
     // Someone stands in the lane and will not move: go round.
