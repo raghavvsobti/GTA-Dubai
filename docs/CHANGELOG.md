@@ -4,7 +4,6 @@
 
 **A new character**
 
-- The soft shadow below a car no longer jumps in front of its door for a moment when you stand beside it.
 - He has a denim jacket with grey sleeves, black jeans, swept back hair and a trimmed beard. The figure is our own work.
 - He walks with a long stride and calm shoulders, runs and jumps in the same style, and holds every weapon in the right hands.
 
@@ -38,6 +37,9 @@
 - The sound of rain and wind ends with the weather, also when you are out of the car. Before, it stayed on.
 - After a stop, the brake key selects R and drives backwards at once.
 - An open page of an older version loads itself again once after an update.
+- The soft shadow below a car no longer jumps in front of its door for a moment when you stand beside it.
+- The theory test loads after the city, so the first screen needs less data.
+- The first screen shows the new character.
 
 ## 0.9.0
 
