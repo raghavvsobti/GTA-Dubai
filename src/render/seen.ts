@@ -2,7 +2,7 @@
  *  Not for what throws a shadow into the picture or stands in a mirror: that does more for it than its own points. */
 import * as THREE from 'three';
 
-/** a camera at rest for so many pictures */ const REST = 12, /** questions in one picture */ A_PICTURE = 6, /** pictures until a hidden thing is asked again */ AGAIN = 90;
+/** a camera at rest for so many pictures */ const REST = 12, /** questions in one picture */ A_PICTURE = 6, /** pictures until a thing is asked again, a seen one too: what stands in front may load later */ AGAIN = 90;
 /** Safari, and every browser on an iPhone or iPad. The home screen asks the card nothing there. */
 export const isWebKit = (ua = typeof navigator === 'undefined' ? '' : navigator.userAgent) => /AppleWebKit\//.test(ua) && !/Chrom(e|ium)\//.test(ua);
 /** Sights that change no point of the wide home screen, measured once. For browsers that are not asked. */
@@ -24,7 +24,7 @@ export class Seen {
     if (moved) { this.was.copy(this.view); this.still = 0; if (this.items.size) this.clear(); return; } if (++this.still < REST) return;
     for (const i of this.items.values()) if (i.q) { const s = this.ask!.answer(i.q); if (s === null) continue; this.ask!.free(i.q); i.q = null; this.hide(i, !s); }
     if (this.still % 30 === REST % 30) this.look(of, camera.position, from); let left = A_PICTURE;
-    for (const i of this.items.values()) { if (!left) break; if (i.q || i.at && !(i.off && this.n - i.at > AGAIN) || !shown(i.o)) continue; left--; i.at = this.n; if (i.off) this.hide(i, false); this.question(i, camera); }
+    for (const i of this.items.values()) { if (!left) break; if (i.q || i.at && this.n - i.at <= AGAIN || !shown(i.o)) continue; left--; i.at = this.n; if (i.off) this.hide(i, false); this.question(i, camera); }
   }
   private names = ''; private fixed(of: readonly THREE.Object3D[], list: readonly string[]) {
     const k = list.join(); if (k !== this.names) { this.clear(); this.names = k; } if (!k || this.n++ % 30) return;
