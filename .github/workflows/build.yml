@@ -172,6 +172,16 @@ jobs:
         with: { name: mobile-web, path: dist-mobile }
       - run: npx cap sync android
       - run: cd android && chmod +x gradlew && ./gradlew --no-daemon assembleDebug bundleRelease
+      - name: Inspect unsigned release bundle (not for upload)
+        run: |
+          python3 tools/test-check-play-aab.py
+          BUNDLE=android/app/build/outputs/bundle/release/app-release.aab
+          curl --fail --location --retry 3 -o "${RUNNER_TEMP}/bundletool.jar" https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
+          echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  ${RUNNER_TEMP}/bundletool.jar" | sha256sum --check
+          java -jar "${RUNNER_TEMP}/bundletool.jar" validate --bundle="$BUNDLE"
+          java -jar "${RUNNER_TEMP}/bundletool.jar" dump manifest --bundle="$BUNDLE" > "${RUNNER_TEMP}/drive-dubai-play-manifest.xml"
+          python3 tools/check-play-aab.py "$BUNDLE" "${RUNNER_TEMP}/drive-dubai-play-manifest.xml" --unsigned-verification
+          java -jar "${RUNNER_TEMP}/bundletool.jar" dump config --bundle="$BUNDLE"
       - uses: actions/upload-artifact@v4
         with: { name: android, path: "android/app/build/outputs/apk/debug/*.apk\nandroid/app/build/outputs/bundle/release/*.aab", retention-days: 14 }
       - name: Allow the emulator to use KVM

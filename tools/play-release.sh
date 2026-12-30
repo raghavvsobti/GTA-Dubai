@@ -20,7 +20,9 @@ bundle=android/app/build/outputs/bundle/release/app-release.aab
 test -s "$bundle"
 jarsigner -verify "$bundle"
 java -jar "$BUNDLETOOL_JAR" validate --bundle="$bundle"
-java -jar "$BUNDLETOOL_JAR" dump manifest --bundle="$bundle" > /tmp/drive-dubai-play-manifest.xml
-python3 tools/check-play-aab.py "$bundle" /tmp/drive-dubai-play-manifest.xml
+manifest="$(mktemp)"
+trap 'rm -f "$manifest"' EXIT
+java -jar "$BUNDLETOOL_JAR" dump manifest --bundle="$bundle" > "$manifest"
+python3 tools/check-play-aab.py "$bundle" "$manifest" --expected-version-code "$DD_PLAY_VERSION_CODE" --expected-version-name "$DD_PLAY_VERSION_NAME"
 java -jar "$BUNDLETOOL_JAR" dump config --bundle="$bundle"
 echo "Upload candidate: $bundle (not submitted). Confirm signer, actual Play download size and test device compatibility."
