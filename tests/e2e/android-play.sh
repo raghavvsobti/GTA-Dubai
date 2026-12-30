@@ -6,4 +6,4 @@ BUNDLE=android/app/build/outputs/bundle/debug/app-debug.aab
 JAR="${RUNNER_TEMP}/bundletool.jar"
 java -jar "$JAR" build-apks --bundle="$BUNDLE" --output="$APKS" --connected-device --overwrite --local-testing
 java -jar "$JAR" install-apks --apks="$APKS"
-DD_ANDROID_ALREADY_INSTALLED=1 bash tests/e2e/android.sh
+DD_ANDROID_ALREADY_INSTALLED=1 DD_CHECK_PLAY_PACK=1 DD_SMOKE_DIR=android-smoke/play bash tests/e2e/android.sh
