@@ -17,7 +17,7 @@ Build Drive Dubai: a free, realistic open-world game of the whole Emirate of Dub
 | Item | State |
 |---|---|
 | Live game, drive-dubai.vercel.app | Version 0.11.0 |
-| Version 0.12.0 | Done and joined. Checks run now, run 52826310280. Safari engine failed once, see section 5 |
+| Version 0.12.0 | Not released. Run 52826310280 is not green after a second try: engines (webkit, macos-latest); browser (c, --skip start,short,mission,explore,story) |
 | Version 0.13.0 (graphics) | Three parts in work, none finished, see section 3 |
 
 **How a release works**
@@ -34,9 +34,9 @@ The unfinished branches are stored inside the history of `claude/great-johnson-m
 
 | Part | Commit | Main files | State |
 |---|---|---|---|
-| Sky and light | `6733531` | `src/render/skyPhoto.ts`, `sky.ts`, `scene.ts`, `post.ts`, `grade.ts`, `sun.ts`, `wetAir.ts`, `tools/skies.py` | Photo skies show, light the city and blend. Grade begun. Not reviewed |
-| Surfaces and glass | `5e017e9` | `src/render/facade.ts`, `materials.ts`, `streetMat.ts`, `textures.ts` | Just started, see its last commit |
-| Trees and particles | `3874fb0` | `pipeline/blender/plants.py`, `leaves.py`, `src/render/models/sights/drops.ts`, `downtown.ts`, `rain.ts` | First version of fuller trees, leaves, sand and fountain drops. Not reviewed |
+| Sky and light | `f7bbc3d` | `src/render/skyPhoto.ts`, `sky.ts`, `scene.ts`, `post.ts`, `grade.ts`, `sun.ts`, `wetAir.ts`, `tools/skies.py` | Photo skies show, light the city and blend. Grade begun. Not reviewed |
+| Surfaces and glass | `dd5ced1` | `src/render/facade.ts`, `materials.ts`, `streetMat.ts`, `textures.ts` | Asphalt, kerbs, walls and glass changed. Not reviewed |
+| Trees and particles | `683d0f2` | `pipeline/blender/plants.py`, `leaves.py`, `src/render/models/sights/drops.ts`, `downtown.ts`, `rain.ts` | First version of fuller trees, leaves, sand and fountain drops. Not reviewed |
 
 Green and surface work both touch `materials.ts` and `streetMat.ts`. Expect a merge conflict there.
 
@@ -92,7 +92,7 @@ Green and surface work both touch `materials.ts` and `streetMat.ts`. Expect a me
 
 # 6. What comes next
 
-1. **Finish 0.12.0.** When run 52826310280 is complete, start its failed parts again. All 14 green: put it on main. If the part "browser (c)" fails in the new test `home`, that test ran there for the first time
+1. **Finish 0.12.0.** Find the cause of: engines (webkit, macos-latest); browser (c, --skip start,short,mission,explore,story). Then a new run and the release
 2. **Look at what nobody checked in the lighter home screen:** the street after you start a drive from home, the garage, portrait phones, High and Ultra. Street and way back checked on Low and High, both fine. Garage and portrait phones open
 3. **0.13.0:** read the three.js skill below, finish the three parts, compare before and after pictures, join them, run the 14 checks, go live. The owner wants to see the pictures first.
 4. **Seen in the last film:** people in the shade are too dark, asphalt looks plain, trees look like dark tangles, dry nights look brown.
