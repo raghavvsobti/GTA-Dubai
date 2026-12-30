@@ -17,7 +17,7 @@ Build Drive Dubai: a free, realistic open-world game of the whole Emirate of Dub
 | Item | State |
 |---|---|
 | Live game, drive-dubai.vercel.app | Version 0.11.0 |
-| Version 0.12.0 | Done and joined. The 14 checks run now, run 52826310280. Live when all are green |
+| Version 0.12.0 | Done and joined. Checks run now, run 52826310280. Safari engine failed once, see section 5 |
 | Version 0.13.0 (graphics) | Three parts in work, none finished, see section 3 |
 
 **How a release works**
@@ -34,9 +34,9 @@ The unfinished branches are stored inside the history of `claude/great-johnson-m
 
 | Part | Commit | Main files | State |
 |---|---|---|---|
-| Sky and light | `c0db344` | `src/render/skyPhoto.ts`, `sky.ts`, `scene.ts`, `post.ts`, `grade.ts`, `sun.ts`, `wetAir.ts`, `tools/skies.py` | Photo skies show, light the city and blend. Grade begun. Not reviewed |
-| Surfaces and glass | `0aca563` | `src/render/facade.ts`, `materials.ts`, `streetMat.ts`, `textures.ts` | Just started, see its last commit |
-| Trees and particles | `3a3fc0f` | `pipeline/blender/plants.py`, `leaves.py`, `src/render/models/sights/drops.ts`, `downtown.ts`, `rain.ts` | First version of fuller trees, leaves, sand and fountain drops. Not reviewed |
+| Sky and light | `6733531` | `src/render/skyPhoto.ts`, `sky.ts`, `scene.ts`, `post.ts`, `grade.ts`, `sun.ts`, `wetAir.ts`, `tools/skies.py` | Photo skies show, light the city and blend. Grade begun. Not reviewed |
+| Surfaces and glass | `5e017e9` | `src/render/facade.ts`, `materials.ts`, `streetMat.ts`, `textures.ts` | Just started, see its last commit |
+| Trees and particles | `3874fb0` | `pipeline/blender/plants.py`, `leaves.py`, `src/render/models/sights/drops.ts`, `downtown.ts`, `rain.ts` | First version of fuller trees, leaves, sand and fountain drops. Not reviewed |
 
 Green and surface work both touch `materials.ts` and `streetMat.ts`. Expect a merge conflict there.
 
@@ -84,6 +84,7 @@ Green and surface work both touch `materials.ts` and `streetMat.ts`. Expect a me
 | Lamp light at night | Drew a hard white bar under each lamp. Fixed: the half width of the cone goes to the pixel apart |
 | Player's car on Sheikh Zayed Road | Turned black in a test build. One pixel without a valid number in the mirror picture. Fixed, never live |
 | First garden walls | Cars drove through. They are solid now |
+| Second 0.12.0 round, Safari engine | The 3D picture was lost once while a drive loaded, the page came back to the menu, the check timed out. The round before passed. Run it again. If it repeats, look at `src/render/seen.ts` and memory first |
 | Film of theft and fights on High | About 6.5 s a frame without a graphics card. Recorded on Medium instead |
 | Instagram reel as reference | Host is closed for the machine. The owner has to send 3 to 5 screenshots |
 | Two MakeHuman repositories, CARLA files | Refused by permission rules. Do not get them another way |
@@ -91,11 +92,28 @@ Green and surface work both touch `materials.ts` and `streetMat.ts`. Expect a me
 
 # 6. What comes next
 
-1. **Finish 0.12.0.** Wait for run 52826310280. All 14 green: put it on main. If the part "browser (c)" fails in the new test `home`, that test ran there for the first time
-2. **Look at what nobody checked in the lighter home screen:** the street after you start a drive from home, the garage, portrait phones, High and Ultra. Check runs now
-3. **0.13.0:** finish the three parts, compare before and after pictures, join them, run the 14 checks, go live. The owner wants to see the pictures first.
+1. **Finish 0.12.0.** When run 52826310280 is complete, start its failed parts again. All 14 green: put it on main. If the part "browser (c)" fails in the new test `home`, that test ran there for the first time
+2. **Look at what nobody checked in the lighter home screen:** the street after you start a drive from home, the garage, portrait phones, High and Ultra. Street and way back checked on Low and High, both fine. Garage and portrait phones open
+3. **0.13.0:** read the three.js skill below, finish the three parts, compare before and after pictures, join them, run the 14 checks, go live. The owner wants to see the pictures first.
 4. **Seen in the last film:** people in the shade are too dark, asphalt looks plain, trees look like dark tangles, dry nights look brown.
 5. **Later:** more people in Karama, road from Al Safa to Jebel Ali, a new test player aged 14, documents, then the video of story and gameplay.
+
+**Skills the owner suggested, checked on 30 December 2026**
+
+Checked by reading their pages. Nothing is installed yet.
+
+| Skill | Verdict | Use |
+|---|---|---|
+| cloudai-x/threejs-skills | Yes, first | Teaches three.js r188, the version of the game. Shaders, post-processing, speed. MIT. For 0.13.0. Skip its WebGPU and React parts |
+| lottiefiles/motion-design-skill | Yes | Rules for timing and easing. MIT, adds nothing to the download. For menus, cards and camera moves |
+| jakubantalik/transitions.dev | Yes, in part | Small CSS transitions for menus and Settings. Only the 51 free ones, no Pro sign-in. Look at every change it makes |
+| heygen-com/hyperframes | Yes, last step | Titles and captions for the trailer, rendered on our machine. Apache 2.0. No paid Studio, no login. The owner's command had a typo: the name is `hyperframes` |
+| remotion-dev/skills | No | Does the same as HyperFrames. Its licence page was not readable, paid terms are likely for companies |
+| greensock/gsap-skills | Not now | Free, but the game has its own movement code. Adds download size for little gain |
+| zanwei/design-dna | Not now | Copies a style from pictures into menus. Useful if the owner sends a style to follow |
+| genjutsu.athevon.dev | Open | Page not reachable from the machine. Not judged, do not install unseen |
+
+Before an install: read the skill files, install for this project only, keep it out of the public repository.
 
 **Waiting for the owner**
 
