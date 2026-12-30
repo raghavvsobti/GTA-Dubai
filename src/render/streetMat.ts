@@ -11,7 +11,7 @@ const flat = (r: number, g: number, b: number, a: number, srgb: boolean) => { co
 export const plantMaps = { leafC: flat(90, 110, 60, 0, true), leafD: flat(128, 128, 0, 255, false), treeC: flat(90, 110, 60, 0, true), treeD: flat(128, 128, 0, 255, false) };
 /** Side length in metres of the square picture of each tree, in the order of TREES in pipeline/blender/plants.py. */
 const PICTURE = [9.6, 9.0, 8.4, 8.0, 8.4, 9.2, 8.6, 5.4];
-/** Desert leaves are grey green: what tone() leaves is multiplied by this, near and far. */ export const GREY = [1.34, 1.20, 1.72] as const;
+/** Desert leaves are grey green: what tone() leaves is multiplied by this, near and far. */ export const GREY = [1.20, 1.10, 1.46] as const;
 /** The place the near lists were made for, in render space. Tree pictures closer than uCut hide, because the real tree stands there. */
 export const near = { uCentre: { value: new THREE.Vector2() }, uCut: { value: 110 } };
 
@@ -42,7 +42,7 @@ transformed+=aLeaf.r*vec3(sin(t*2.3+position.x*1.3+s),sin(t*2.9+position.z*1.9+s
 /** Smaller copies of a leaf picture lose thin leaflets, so alpha grows with distance. */
 const CUT = (tex: string, size: string) => /* glsl */`vec4 L=texture2D(${tex},vL);{vec2 a=dFdx(vL)*${size},b=dFdy(vL)*${size};float mip=max(0.,.5*log2(max(max(dot(a,a),dot(b,b)),1e-6)));L.a*=1.+mip*.28;}`;
 /** Leaves in Dubai carry dust: their green is pale and a little warm. Flowers and dry leaves keep their colour. */
-const TONE = 'vec3 tone(vec3 c){float l=dot(c,vec3(.3,.6,.1)),g=smoothstep(-.02,.12,(c.g-c.r*.82)/(c.g+c.r+.001));return mix(c*.8,mix(c,l*vec3(1.16,1.08,.62),.30)*clamp(1.02-l*1.5,.62,.90),g);}\n';
+const TONE = '\n#ifdef SOFT_EDGE\n#define PALE 1.\n#else\n#define PALE .78 /* the low tier has no shadows, its leaves would look bleached */\n#endif\nvec3 tone(vec3 c){float l=dot(c,vec3(.3,.6,.1)),g=smoothstep(-.02,.12,(c.g-c.r*.82)/(c.g+c.r+.001));return mix(c*.8,mix(c,l*vec3(1.16,1.08,.62),.30)*clamp(1.0-l*1.6,.58,.86)*PALE,g);}\n';
 /** Real tree and picture change places over some metres, grain by grain, so none of them jumps. b is 0 near the eye and 1 where only the picture stands. */
 const BLEND = 'float grain(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}\n', BAND = 'smoothstep(uCut-23.,uCut-9.,';
 const EDGE = /* glsl */`

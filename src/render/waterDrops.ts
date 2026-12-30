@@ -59,7 +59,7 @@ export function jetFoam(jets: number[][], path: string, u: U, noise: string) {
 #include <logdepthbuf_pars_vertex>
 attribute vec4 aJet,aKind2;varying vec4 vQ;varying float vH;${path}
 void main(){float H;vec2 lean;jetPath(int(aKind2.x+.5),aJet,H,lean);float r=(2.1+H*.055)*step(.5,H);vec2 fall=lean*H*1.6*smoothstep(.18,.55,length(lean));vQ=vec4(aKind2.yz*r,aKind2.w,r);vH=H;
- vec4 mvPosition=modelViewMatrix*vec4(position.x+vQ.x+fall.x*.5,.16,position.z+vQ.y+fall.y*.5,1.);gl_Position=projectionMatrix*mvPosition;
+ vec4 mvPosition=modelViewMatrix*vec4(position.x+vQ.x+fall.x*.5,.46,position.z+vQ.y+fall.y*.5,1.);gl_Position=projectionMatrix*mvPosition;
  #include <logdepthbuf_vertex>
  #include <fog_vertex>
 }`, fragmentShader: /* glsl */`
@@ -75,7 +75,7 @@ void main(){
  #include <fog_fragment>
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
-}` }), o = new THREE.Mesh(g, m); o.name = 'fountain-foam'; o.renderOrder = 2; return o;
+}` }), o = new THREE.Mesh(g, m); o.name = 'fountain-foam'; o.renderOrder = 3; return o;
 }
 
 /** Drops and clouds of mist at a waterfall. */
