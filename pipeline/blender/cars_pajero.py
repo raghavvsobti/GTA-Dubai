@@ -12,7 +12,7 @@ def face(c):
 def back(c): # spare wheel in a painted cover, a little to the driver's side
     k = 40 if c.fine else 28; at = (-2.255, 1.030, .04); R = .372
     c.ad('trim', lathe([(R - .02, .05), (R + .002, .03), (R + .006, -.02), (R + .006, -.135), (R - .006, -.158)], k, axis=0, at=at), RUB); c.ad('paint', outward(lathe([(R - .006, -.156), (R - .030, -.176), (R * .62, -.188), (R * .59, -.180), (.09, -.186), (0, -.188)], k, axis=0, at=at), (-1.8, 1.03, .04)), PAINT)
-    c.sy('trim', strip(c.RS, [c.rf(z, .610) for z in np.linspace(.70, .84, 5)], .0015, rbar(.044, .006, .002), deg=60), st(0x7a0709, .15)); blade(c, .450, .50, rear=True)
+    reflector(c, .610, .70, .84, .044); blade(c, .450, .50, rear=True)
 
 
 def tails(c):
@@ -20,7 +20,7 @@ def tails(c):
     S('tail', [(u, v(.78)) for u in U(.05, .95, 13)], .020, REDL); S('tail', [(u, v(.52)) for u in U(.70, .95, 7)], .020, REDL); S('brake', [(u, v(.26)) for u in U(.62, .94)], .034, REDL); S('right', [(u, v(.40)) for u in U(.36, .56)], .050, AMB); S('reverse', [(u, v(.40)) for u in U(.08, .28)], .050, CLR)
 
 
-CAR = dict(id='pajero', xf=1.610, xr=-1.170, wr=.388, arch=.444, ap=2.4, doors=(.920, -.095, -1.090), width=.878, swell=.018, lip=.9325, lipw=.046, fall=.06, housing=.82, sill=.485, gate=.68, apron=.735, apronR=.775, step=.400, handle=1.030, cards=.55, mould=(.590, CHROME), under=(.37, 1.40, 1.30),
+CAR = dict(id='pajero', rearkit=dict(apron=(.510, .550, .82), tips=[(.60, .082, .072, .035, 0)]), xf=1.610, xr=-1.170, wr=.388, arch=.444, ap=2.4, doors=(.920, -.095, -1.090), width=.878, swell=.018, lip=.9325, lipw=.046, fall=.06, housing=.82, sill=.485, gate=.68, apron=.735, apronR=.775, step=.400, handle=1.030, cards=.55, mould=(.590, CHROME), under=(.37, 1.40, 1.30),
     side=[(.055, .400), (.012, .450, .02), (.002, .70, 1.6), (.006, .985, .20), (.024, 1.070, .10), (.090, 1.135)], nose=((.40, .06), (.70, .010), (.85, 0), (.99, .016), (1.06, .044), (1.10, .080), (1.135, .14)), tail=((.40, .05), (.80, .006), (1.0, 0), (1.09, .008), (1.135, .024)),
     plan=dict(nose=(2.392, .46, 2.360), front=(2.220, .32), rear=(-2.130, .22), tail=-2.240, crown=.010, bow=.006), rise=lambda x: .006 + (1.0 - x) * .012 - .020 * ease((x - 1.2) / 1.0),
     house=dict(top=lambda x: 1.758 - .012 * ((x + .6) / 1.2) ** 2, screen=lambda t: .985 - .700 * t - .05 * t * (1 - t), side=lambda t: .788 - .124 * t + .050 * t * (1 - t), rear=lambda t: -2.215 + .230 * t - .06 * t * (1 - t), quarter=(-1.880, .080), corner=.14, round=.050, panes=(.075, .900)), blackpillars=False, belt=None, beltend=-1.90,

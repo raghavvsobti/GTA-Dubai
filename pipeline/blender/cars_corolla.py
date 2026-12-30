@@ -12,7 +12,7 @@ def face(c):
 
 def back(c):
     c.sy('trim', strip(c.B, [(c.yu(-2.25, .880), v) for v in np.linspace(c.rear(.47, .88)[1], c.mid, 9)], .003, rbar(.022, .010, .004, 3), deg=60), CHROME)
-    c.sy('trim', strip(c.RS, [c.rf(z, .425) for z in np.linspace(.66, .80, 5)], .0015, rbar(.030, .006, .002), deg=60), st(0x7a0709, .15)); diffuser(c, [(-.72, .18), (.72, .18), (.60, .330), (-.60, .330)])
+    reflector(c, .425, .66, .80, .030); diffuser(c, [(-.72, .18), (.72, .18), (.60, .330), (-.60, .330)])
 
 
 def tails(c):
@@ -25,7 +25,7 @@ def tail_lamp(c):
     r, s_ = c.rear, c.side; return Polygon([r(.46, .852), r(.46, .888), r(.74, .914), s_(-1.86, .935), s_(-1.92, .895), s_(-2.06, .845), r(.78, .808), r(.62, .826)]).buffer(-.008).buffer(.008)
 
 
-CAR = dict(id='corolla', xf=1.380, xr=-1.320, wr=.317, arch=.355, ap=2.15, foot=.245, doors=(.900, -.130, -1.110), width=.875, swell=.022, lip=.8835, lipw=.016, fall=.09, housing=.80, under=(.20, 1.36), cards=.40, step=None, sill=.250, sillsty=PAINT, gate=.60, apron=.545, apronR=.640, handle=.772,
+CAR = dict(id='corolla', rearkit=dict(tips=[(.52, .080, .062, .030, 0)], badge=.880), xf=1.380, xr=-1.320, wr=.317, arch=.355, ap=2.15, foot=.245, doors=(.900, -.130, -1.110), width=.875, swell=.022, lip=.8835, lipw=.016, fall=.09, housing=.80, under=(.20, 1.36), cards=.40, step=None, sill=.250, sillsty=PAINT, gate=.60, apron=.545, apronR=.640, handle=.772,
     side=[(.066, .165), (.016, .205, .03), (.006, .36, .9), (.000, .56, .6), (.016, .690, .10), (.034, .780, .12), (.086, .868)], nose=((.17, .10), (.30, .015), (.45, 0), (.60, .012), (.70, .045), (.78, .10), (.868, .18)), tail=((.17, .14), (.30, .03), (.45, 0), (.60, .006), (.70, .028), (.80, .060), (.868, .074)),
     plan=dict(nose=(2.290, .40, 2.225), front=(1.920, .56), rear=(-2.168, .38), tail=-2.295, crown=.012, bow=.005), rise=lambda x: (.035 if x > 1 else .043) * (1.0 - x) - .118 * ease((x - .92) / 1.40),
     house=dict(top=lambda x: 1.364 - .050 * ((x + .30) / .82) ** 2, screen=lambda t: .995 - .860 * t - .05 * t * (1 - t), side=lambda t: .792 - .228 * t + .070 * t * (1 - t), rear=lambda t: -1.745 + .745 * t - .18 * t * (1 - t), quarter=(-1.330, .270), bow=(-1.500, -.93, 1.5), kick=(-1.225, -1.500, .46), corner=.13, round=.030, panes=(.085, .885), back=(.085, .94, .655, .520)),

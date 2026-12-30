@@ -18,7 +18,7 @@ def face(c): # two frames with upright bars
 
 
 def back(c):
-    diffuser(c, [(-.80, .30), (.80, .30), (.70, .455), (-.70, .455)]); c.sy('trim', strip(c.RS, [c.rf(z, .545) for z in np.linspace(.70, .86, 5)], .0015, rbar(.030, .006, .002), deg=60), st(0x7a0709, .15)); c.sy('trim', strip(c.B, [(c.yu(-2.3, .930), v) for v in np.linspace(c.rear(.30, .93)[1], c.mid, 7)], .002, rbar(.008, .008, .003), deg=60), CHROME)
+    diffuser(c, [(-.80, .30), (.80, .30), (.70, .455), (-.70, .455)]); reflector(c, .545, .70, .86, .030); c.sy('trim', strip(c.B, [(c.yu(-2.3, .930), v) for v in np.linspace(c.rear(.30, .93)[1], c.mid, 7)], .002, rbar(.008, .008, .003), deg=60), CHROME)
     tip(c, c.Rb(.56, .36)[0] - .006, .352, .56, .205, .078, .022)
 
 
@@ -31,7 +31,7 @@ def tail_lamp(c):
     r, s_ = c.rear, c.side; return Polygon([r(.54, .975), r(.54, 1.045), r(.80, 1.060), s_(-1.95, 1.085), s_(-1.93, 1.040), s_(-2.09, .955), r(.80, .925), r(.62, .935)]).buffer(-.012).buffer(.012)
 
 
-CAR = dict(id='x5', xf=1.586, xr=-1.389, wr=.374, arch=.424, ap=2.2, foot=.33, doors=(1.000, -.120, -1.205), width=.950, swell=.038, lip=.9960, lipw=.022, fall=.13, housing=.86, under=(.27, 1.45), cards=.50, step=None, sill=.375, sillsty=BLK, gate=.74, apron=.660, apronR=.700, handle=.945,
+CAR = dict(id='x5', rearkit=dict(badge=1.030), xf=1.586, xr=-1.389, wr=.374, arch=.424, ap=2.2, foot=.33, doors=(1.000, -.120, -1.205), width=.950, swell=.038, lip=.9960, lipw=.022, fall=.13, housing=.86, under=(.27, 1.45), cards=.50, step=None, sill=.375, sillsty=BLK, gate=.74, apron=.660, apronR=.700, handle=.945,
     side=[(.070, .270), (.018, .320, .03), (.004, .55, 1.0), (.012, .830, .18), (.026, .940, .10), (.105, 1.055)], nose=((.27, .08), (.48, .012), (.64, 0), (.80, .012), (.90, .045), (.98, .10), (1.055, .19)), tail=((.27, .10), (.50, .02), (.70, 0), (.90, .008), (.99, .026), (1.055, .045)),
     plan=dict(nose=(2.418, .44, 2.350), front=(2.130, .50), rear=(-2.260, .38), tail=-2.412, crown=.012, bow=.008), rise=lambda x: .006 + (1.0 - x) * .018 + .030 * ease((-1.1 - x) / .9) - .072 * ease((x - 1.05) / 1.25),
     house=dict(top=lambda x: 1.622 - .030 * ((x + .50) / 1.10) ** 2, screen=lambda t: 1.080 - .880 * t - .05 * t * (1 - t), side=lambda t: .838 - .178 * t + .070 * t * (1 - t), rear=lambda t: -2.340 + .490 * t - .10 * t * (1 - t), quarter=(-1.880, .300), corner=.20, round=.040, panes=(.080, .895)), belt=CHROME, frame=CHROME, beltend=-1.93,

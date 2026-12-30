@@ -9,7 +9,7 @@ def face(c):
 
 
 def back(c):
-    c.sy('trim', strip(c.RS, [c.rf(z, .430) for z in np.linspace(.66, .80, 5)], .0015, rbar(.026, .006, .002), deg=60), st(0x7a0709, .15)); diffuser(c, [(-.70, .19), (.70, .19), (.60, .325), (-.60, .325)], sty=BLK)
+    reflector(c, .430, .66, .80, .026); diffuser(c, [(-.70, .19), (.70, .19), (.60, .325), (-.60, .325)], sty=BLK)
 
 
 def tails(c): # one bent line of light over the whole lamp
@@ -21,7 +21,7 @@ def tail_lamp(c):
     r, s_ = c.rear, c.side; return Polygon([r(.48, .862), r(.50, .912), r(.74, .920), s_(-1.86, .930), s_(-1.86, .900), s_(-1.99, .820), r(.74, .810), r(.58, .820)]).buffer(-.010).buffer(.010)
 
 
-CAR = dict(id='civic', xf=1.419, xr=-1.316, wr=.327, arch=.364, ap=2.1, foot=.245, doors=(.905, -.165, -1.135), width=.884, swell=.022, lip=.8945, lipw=.014, fall=.10, housing=.80, under=(.20, 1.36), cards=.40, step=None, sill=.255, sillsty=PAINT, gate=.60, apron=.520, apronR=.600, handle=.785,
+CAR = dict(id='civic', rearkit=dict(tips=[(.50, .076, .060, .029, 0)], badge=.955), xf=1.419, xr=-1.316, wr=.327, arch=.364, ap=2.1, foot=.245, doors=(.905, -.165, -1.135), width=.884, swell=.022, lip=.8945, lipw=.014, fall=.10, housing=.80, under=(.20, 1.36), cards=.40, step=None, sill=.255, sillsty=PAINT, gate=.60, apron=.520, apronR=.600, handle=.785,
     side=[(.066, .160), (.016, .200, .03), (.004, .36, .9), (.000, .58, .7), (.012, .715, .08), (.030, .790, .10), (.086, .875)], nose=((.17, .10), (.30, .015), (.44, 0), (.58, .008), (.68, .035), (.77, .085), (.875, .18)), tail=((.17, .14), (.30, .03), (.45, 0), (.62, .006), (.78, .034), (.875, .052)),
     plan=dict(nose=(2.312, .42, 2.245), front=(1.950, .56), rear=(-2.183, .36), tail=-2.315, crown=.012, bow=.008), rise=lambda x: (.037 if x > 1 else .043) * (1.0 - x) - .100 * ease((x - .92) / 1.40),
     house=dict(top=lambda x: 1.340 - .052 * ((x + .30) / .86) ** 2, screen=lambda t: 1.005 - .910 * t - .05 * t * (1 - t), side=lambda t: .798 - .228 * t + .070 * t * (1 - t), rear=lambda t: -1.875 + .865 * t - .20 * t * (1 - t), quarter=(-1.480, .420), bow=(-1.700, -1.02, 1.12), corner=.13, round=.024, panes=(.085, .885), back=(.085, .94, .650, .500)),

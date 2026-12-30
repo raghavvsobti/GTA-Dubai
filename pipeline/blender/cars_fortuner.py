@@ -11,7 +11,7 @@ def face(c):
 
 
 def back(c):
-    c.sy('trim', strip(c.B, [(c.yu(-2.30, 1.070), v) for v in np.linspace(c.rear(.52, 1.06)[1], c.mid, 9)], .004, rbar(.044, .014, .005, 3), deg=60), CHROME); blade(c, .440, .46, rear=True); c.sy('trim', strip(c.RS, [c.rf(z, .62) for z in np.linspace(.62, .78, 5)], .0015, rbar(.032, .006, .002), deg=60), st(0x7a0709, .15))
+    c.sy('trim', strip(c.B, [(c.yu(-2.30, 1.070), v) for v in np.linspace(c.rear(.52, 1.06)[1], c.mid, 9)], .004, rbar(.044, .014, .005, 3), deg=60), CHROME); blade(c, .440, .46, rear=True); reflector(c, .62, .62, .78, .032)
 
 
 def tail_lamp(c):
@@ -19,7 +19,7 @@ def tail_lamp(c):
     r, s_ = c.rear, c.side; return Polygon([r(.50, 1.030), r(.50, 1.098), r(.70, 1.128), s_(-1.96, 1.180), s_(-1.90, 1.155), s_(-2.04, 1.070), r(.76, 1.018)]).buffer(-.008).buffer(.008)
 
 
-CAR = dict(id='fortuner', xf=1.4125, xr=-1.3325, wr=.385, arch=.438, ap=2.2, doors=(.930, -.085, -1.130), width=.874, swell=.034, lip=.9225, lipw=.026, fall=.12, housing=.80, sill=.470, gate=.66, apron=.735, apronR=.790, step=.395, handle=1.005, cards=.55,
+CAR = dict(id='fortuner', rearkit=dict(apron=(.500, .545, .80), tips=[(.56, .086, .072, .035, 0)], badge=1.070), xf=1.4125, xr=-1.3325, wr=.385, arch=.438, ap=2.2, doors=(.930, -.085, -1.130), width=.874, swell=.034, lip=.9225, lipw=.026, fall=.12, housing=.80, sill=.470, gate=.66, apron=.735, apronR=.790, step=.395, handle=1.005, cards=.55,
     side=[(.060, .385), (.014, .435, .02), (.004, .62, 1.0), (.016, .930, .10), (.034, 1.010, .10), (.112, 1.095)], nose=((.38, .06), (.68, .010), (.80, 0), (.92, .022), (1.00, .060), (1.06, .115), (1.095, .175)), tail=((.38, .05), (.78, .006), (.95, 0), (1.06, .008), (1.095, .024)),
     plan=dict(nose=(2.345, .42, 2.290), front=(2.130, .40), rear=(-2.230, .28), tail=-2.338, crown=.010, bow=.006), rise=lambda x: .004 + (1.0 - x) * .020 + .050 * ease((-.95 - x) / .85) - .055 * ease((x - 1.2) / 1.0),
     house=dict(top=lambda x: 1.706 - .016 * ((x + .55) / 1.2) ** 2, screen=lambda t: 1.050 - .850 * t - .05 * t * (1 - t), side=lambda t: .778 - .148 * t + .060 * t * (1 - t), rear=lambda t: -2.290 + .420 * t - .09 * t * (1 - t), quarter=(-1.905, .150), corner=.16, round=.030, panes=(.080, .900)), belt=CHROME, beltend=-1.92,
