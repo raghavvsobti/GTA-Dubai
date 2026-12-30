@@ -90,7 +90,7 @@ Run `far` after `07_build_far.py`, because that step writes the same file. MASTE
 | What | Value | Where |
 | --- | --- | --- |
 | Sun against open sky by day | the sun has 2.1 times the strength of the table `SKY`, 1.55 times when it stands high, so pale paving keeps its stones | `SUN` in `scene.ts` |
-| Shade | cool sky light. Six tenths of the reflection sky go to one colour, .93 / 1 / 1.07 by day | `REF` in `sky.ts` |
+| Shade | cool sky light. Six tenths of the reflection sky go to one colour, eight tenths under a photo, .93 / 1 / 1.07 by day | `REF` in `sky.ts` |
 | Light from the ground | 1.45 times the ground colour by day, 1.1 at night | `REF` in `sky.ts` |
 | Haze | a thin part that starts near the camera and takes blue first. It is off at night and nearly gone in fog | `FOG` in `materials.ts`, also in `streetMat.ts`, `limitSigns.ts`, `outings/sand.ts` |
 | Night | street lamps 1 / .84 / .65, motorway masts 1 / .94 / .84, walls away from lamps get cool light | `materials.ts`, `lamps.ts` |

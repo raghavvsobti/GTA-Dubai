@@ -108,7 +108,7 @@ void main(){ vec3 d=normalize(vD); float y=max(d.y,0.),c=max(dot(d,uSunV),0.);
 #ifdef REF
  { float a=atan(d.x,d.z)*9.55,h=.025+.17*pow(vn(vec2(a*1.7,3.)),3.)+.05*vn(vec2(a*4.,9.)); float b=smoothstep(h+.03,h-.03,d.y);
   vec3 wall=mix(uGnd*1.25,uHor*.42,.35+.4*vn(vec2(a*4.,2.))); wall+=vec3(1.,.72,.42)*.10*uNight*step(.6,h21(floor(vec2(a*14.,d.y*260.))));
-  col=mix(col,wall,b*.85); col=mix(col,dot(col,vec3(.3,.5,.2))*mix(vec3(.93,1.,1.07),vec3(.90,.98,1.12),uNight),.60)*1.25; /* open sky, cooler than the sun: this is the colour of all shade */ col=mix(col,uGnd*mix(1.45,1.1,uNight),smoothstep(.0,-.03,d.y)); }
+  col=mix(col,wall,b*.85); col=mix(col,dot(col,vec3(.3,.5,.2))*mix(vec3(.93,1.,1.07),vec3(.90,.98,1.12),uNight),mix(.60,.80,uPic.x))*1.25; /* open sky, cooler than the sun: this is the colour of all shade */ col=mix(col,uGnd*mix(1.45,1.1,uNight),smoothstep(.0,-.03,d.y)); }
 #else
  if(d.y<0.) col=H+nightAir(d,0.,c);
 #endif
