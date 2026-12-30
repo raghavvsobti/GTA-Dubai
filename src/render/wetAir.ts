@@ -52,5 +52,8 @@ void main(){float d0=raw(vU);gl_FragColor=vec4(0.,0.,0.,1.);if(sky(d0))return;ve
  vec3 dx=abs(l.z-p.z)<abs(r.z-p.z)?p-l:r-p,dy=abs(b.z-p.z)<abs(t.z-p.z)?p-b:t-p,n=normalize(cross(dx,dy));p+=n*.03;
  float k=uProj[1][1]*.5/-p.z,R=clamp(uR*k,.03,.42),W=R/k,j=ign(gl_FragCoord.xy),a=j*6.2831853;vec3 s=vec3(0.);
  for(int i=0;i<TAPS;i++){float f=(float(i)+fract(j*7.31+.5))/float(TAPS);a+=2.3999632;vec2 u=vU+vec2(cos(a)*uPx.x/uPx.y,sin(a))*R*f;if(u.x<0.||u.x>1.||u.y<0.||u.y>1.)continue;float g=raw(u);if(sky(g))continue;
-  vec3 v=P(u,g)-p;float e=dot(v,v),q=dot(v,n)/sqrt(max(e,1e-4));if(q<=.02||e>W*W*4.)continue;s+=min(texture2D(tC,u).rgb,vec3(5.))*q*(f*W*W*1.2/float(TAPS)/(e+.06*W*W/float(TAPS)+.02));}
+  vec3 v=P(u,g)-p;float e=dot(v,v),q=dot(v,n)/sqrt(max(e,1e-4));if(q<=.02||e>W*W*4.)continue;s+=min(texture2D(tC,u).rgb,vec3(2.6))*q*(f*W*W*1.2/float(TAPS)/(e+.06*W*W/float(TAPS)+.02));}
  gl_FragColor=vec4(s,min(1.,-p.z/160.));}`;
+/** Takes the grain out of BOUNCE. What lies at another depth does not mix in. */
+export const CALM = /* glsl */`uniform sampler2D tC;uniform vec2 uPx;varying vec2 vU;
+void main(){vec4 m=texture2D(tC,vU);vec4 s=vec4(m.rgb,1.);for(int i=0;i<12;i++){float a=float(i)*2.3999632,r=1.+float(i)*.42;vec4 q=texture2D(tC,vU+vec2(cos(a),sin(a))*r*uPx);s+=vec4(q.rgb,1.)*exp(-abs(q.a-m.a)/(.004+m.a*.06));}gl_FragColor=vec4(s.rgb/s.a,m.a);}`;

@@ -35,7 +35,7 @@ vec3 onePhoto(sampler2D P,sampler2D F,vec2 T,vec3 hi,vec3 lo,vec3 d){vec3 f;
 #ifdef REF
  f=textureLod(F,skyAt(d,T),0.).rgb;
 #else
- float t=uPic.z,u=fract(t+.5);t=fract(t);vec3 a=glide(d,(t-.5)*.55),b=glide(d,(u-.5)*.55);f=mix(textureLod(F,skyAt(a.xzy,T),0.).rgb,textureLod(F,skyAt(b.xzy,T),0.).rgb,abs(2.*t-1.));
+ float t=uPic.z,u=fract(t+.5);t=fract(t);vec3 a=glide(d,(t-.5)*.36),b=glide(d,(u-.5)*.36);f=mix(textureLod(F,skyAt(a.xzy,T),0.).rgb,textureLod(F,skyAt(b.xzy,T),0.).rgb,smoothstep(.32,.68,abs(2.*t-1.)));
 #endif
  return textureLod(P,skyAt(d,T),0.).rgb*exp2((f-.5)*4.)*mix(lo,hi,smoothstep(.10,.62,d.y));}
 vec3 photoSky(vec3 d){vec3 c=onePhoto(uPicA,uFineA,uTurnA,uHiA,uLoA,d);if(uPic.y>.001)c=mix(c,onePhoto(uPicB,uFineB,uTurnB,uHiB,uLoB,d),uPic.y);return c;}
@@ -71,7 +71,7 @@ export class SkyPhotos {
   }
   private trim() { for (const [n, p] of this.have) if (n !== this.a && n !== this.b && n !== this.want) { this.free(p); this.have.delete(n); } }
   update(dt: number, wind: number) {
-    const v = photoU.uPic.value; this.t = (this.t + dt * (.0035 + .006 * wind)) % 1; v.z = this.t; if (!this.on || !this.a) return;
+    const v = photoU.uPic.value; this.t = (this.t + dt * (.004 + .007 * wind)) % 1; v.z = this.t; if (!this.on || !this.a) return;
     if (!this.b && this.want !== this.a && this.have.has(this.want) && this.share > 0) { this.b = this.want; this.k = 0; this.put(); }
     if (this.b) { this.k = Math.min(1, this.k + dt / FADE); if (this.k >= 1) { this.a = this.b; this.b = null; this.k = 0; this.put(); this.trim(); } v.y = this.k * this.k * (3 - 2 * this.k); }
   }
