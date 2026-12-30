@@ -3,6 +3,7 @@ import type { Weather } from '../game/api';
 import type { Now } from '../game/sky/weather';
 import type { CloudAir } from './clouds';
 import { env } from './env';
+import { PHOTO, photoU } from './skyPhoto';
 
 const M = THREE.MathUtils;
 /** Sky keys by sun height in degrees: zenith, horizon, sun colour, sun strength, exposure. The blue of dusk goes out slowly down to 18 degrees under the horizon. The light of the city is not in here, see town.ts. Day values follow the dashcam pictures of docs/ROADS.md: dust and damp air make the sky pale, nearly white above the horizon. */
@@ -68,26 +69,33 @@ float vn(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return mix(mix(h21(i),h21
 /** One draw for air, sun, moon, clouds and lightning. reflection true is the copy that lights the world: no sun disc, ground below the horizon, and a low soft skyline, so glass towers mirror a city. */
 export function skyMaterial(reflection = false): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, uniforms: { ...skyU }, defines: reflection ? { REF: '' } : {},
+    side: THREE.BackSide, depthWrite: false, uniforms: { ...skyU, ...photoU }, defines: reflection ? { REF: '' } : {},
     vertexShader: 'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*vec4(mat3(modelViewMatrix)*position,1.);\n#ifdef USE_REVERSED_DEPTH_BUFFER\ngl_Position.z=0.;\n#else\ngl_Position.z=gl_Position.w*.99999;\n#endif\n}',
-    fragmentShader: /* glsl */`uniform vec3 uZen,uHor,uSunC,uGnd,uSunV,uAir,uCSun,uCSky,uCLow,uFogC,uFogSun;uniform float uFogD;uniform vec4 uMoon,uFlash;uniform float uClear,uNight,uCHaze,uBolt,uPk,uPOn;uniform sampler2D uPa,uPb;varying vec3 vD;${NOISE}${NIGHT_AIR}
+    fragmentShader: /* glsl */`uniform vec3 uZen,uHor,uSunC,uGnd,uSunV,uAir,uCSun,uCSky,uCLow,uFogC,uFogSun;uniform float uFogD;uniform vec4 uMoon,uFlash;uniform float uClear,uNight,uCHaze,uBolt,uPk,uPOn;uniform sampler2D uPa,uPb;varying vec3 vD;${NOISE}${NIGHT_AIR}${PHOTO}
 void main(){ vec3 d=normalize(vD); float y=max(d.y,0.),c=max(dot(d,uSunV),0.);
 #ifdef REF
  vec3 A=vec3(1.,1.,4.2);
 #else
  vec3 A=uAir;
 #endif
- vec3 H=uHor*A.y,col=mix(uZen*A.x,H,pow(1.-y,A.z))+nightAir(d,y,c);
+ vec3 H=uHor*A.y,night=nightAir(d,y,c),col=mix(uZen*A.x,H,pow(1.-y,A.z)); float pic=0.;
+ /* the photo stands on the haze of the horizon, which has the colour that also fades the towers */
+ if(uPic.x>.001&&d.y>0.){ pic=uPic.x*smoothstep(0.,.11,y); vec3 q=photoSky(d);
 #ifdef REF
- col+=uSunC*(.030*pow(c,5.)+.075*pow(c,40.)+.088*pow(c,420.))*(.35+.65*uClear);
+  q/=mix(vec3(uAir.y),vec3(uAir.x),smoothstep(.1,.62,y));
+#endif
+  col=mix(col,q,pic); }
+ col+=night;
+#ifdef REF
+ col+=uSunC*(.030*pow(c,5.)*(1.-pic)+.075*pow(c,40.)*(1.-.6*pic)+.088*pow(c,420.))*(.35+.65*uClear);
 #else
- col+=uSunC*(.030*pow(c,5.)+.075*pow(c,40.)+.22*pow(c,420.))*(.35+.65*uClear);
+ col+=uSunC*(.030*pow(c,5.)*(1.-pic)+.075*pow(c,40.)*(1.-.6*pic)+.22*pow(c,420.))*(.35+.65*uClear);
  if(uMoon.w>.001){ float m=dot(d,uMoon.xyz); if(m>.99){ vec3 X=normalize(cross(vec3(0.,1.,0.),uMoon.xyz)),Y=cross(uMoon.xyz,X); vec2 q=vec2(dot(d,X),dot(d,Y))/.0062; float r=length(q),e=1.-smoothstep(.95,1.03,r); float sea=smoothstep(.35,.75,vn(q*1.5+vec2(3.,8.))*.7+vn(q*4.+1.)*.3); col=mix(col,vec3(1.,.96,.88)*(.62-.26*sea)*(.75+.25*sqrt(max(0.,1.-r*r))),e*uMoon.w); col+=vec3(.55,.62,.80)*(.020*pow(m,3000.)+.0045*pow(m,260.))*uMoon.w; } }
 #endif
  float cl=0.,gl=.5;
- if(uPOn>.5&&d.y>.002){ vec2 q=vec2(atan(d.x,d.z)*.15915494,pow(y,.58823529)); q.x=fract(q.x);
-  vec4 p=mix(textureLod(uPa,q,0.),textureLod(uPb,q,0.),uPk); float s=p.r*p.r*2.; cl=p.a; gl=p.g; col=mix(col,mix(uCSky*.75+H*.35,uCSun*2.1+H*.25,.62),p.b*(.55+.45*uClear)*smoothstep(.03,.25,y));
-  vec3 l=uCSun*s*(1.+2.6*pow(c,9.)*(1.-.75*cl)+1.1*pow(1.-cl,2.)*smoothstep(.0,.25,cl)) /* the thin edge lets the sun through */+mix(uCLow,uCSky,p.g); l=mix(col,l,exp(-uCHaze*1150./(y+.006))); col=mix(col,l,cl); }
+ if(uPOn>.5&&d.y>.002&&uPic.x<.999){ vec2 q=vec2(atan(d.x,d.z)*.15915494,pow(y,.58823529)); q.x=fract(q.x);
+  vec4 p=mix(textureLod(uPa,q,0.),textureLod(uPb,q,0.),uPk); float s=p.r*p.r*2.; cl=p.a; gl=p.g; col=mix(col,mix(uCSky*.75+H*.35,uCSun*2.1+H*.25,.62),(1.-uPic.x)*p.b*(.55+.45*uClear)*smoothstep(.03,.25,y));
+  vec3 l=uCSun*s*(1.+2.6*pow(c,9.)*(1.-.75*cl)+1.1*pow(1.-cl,2.)*smoothstep(.0,.25,cl)) /* the thin edge lets the sun through */+mix(uCLow,uCSky,p.g); l=mix(col,l,exp(-uCHaze*1150./(y+.006))); cl*=1.-uPic.x; col=mix(col,l,cl); }
 #ifndef REF
  col+=uSunC*uClear*uClear*9.*pow(1.-cl,3.)*smoothstep(.99994,.99998,c)*step(-.01,d.y); /* a cloud hides the disc */
  if(uFogD>0.){ float q=uFogD*min(9000.,340./(y+.03)); col=mix(col,uFogC+uFogSun*(c*c*c*.35+pow(c,24.)*.65),1.-exp(-q*q)); } /* same colour as on the towers, or they stand in fog as cut paper */
