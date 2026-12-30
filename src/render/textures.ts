@@ -9,8 +9,8 @@ import { Blocks } from './send';
 /** Tileable PBR sets from art/textures. Each has an albedo map and one packed map: normal x, normal y, roughness, occlusion. */
 export const SETS = {
   /** metres per tile, then the mean linear albedo. Shaders divide by the mean and multiply by a measured colour. */
-  asphalt: { size: 4, mean: [.1368, .1272, .1157] },
-  asphalt_new: { size: 4, mean: [.0535, .0531, .0534] },
+  asphalt: { size: 4, mean: [.1396, .1305, .1181] },
+  asphalt_new: { size: 4, mean: [.0531, .0523, .0514] },
   concrete: { size: 4, mean: [.4433, .4168, .3734] },
   plaster: { size: 4, mean: [.6083, .5485, .4537] },
   pavers: { size: 3.2, mean: [.3692, .2944, .2244] },
