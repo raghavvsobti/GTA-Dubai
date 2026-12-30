@@ -53,11 +53,11 @@ const EDGE = /* glsl */`
 #endif
 `;
 /** Fine leaves of the ghaf and dry blades: from some metres away the small copies of their picture melt into one solid card. There gaps of two to three pixels keep dry blades thin, and give the crown of a ghaf a fine grain. The two cells of the leaf picture are those of kit.py. */
-const AIRY = /* glsl */`{vec2 k=vL*2048.;if(k.y>512.&&k.y<1024.&&k.x>768.&&k.x<1280.||k.x>1792.&&k.y>1536.){float m=.5*log2(max(max(dot(dFdx(k),dFdx(k)),dot(dFdy(k),dFdy(k))),1e-6)),f=smoothstep(.6,2.2,m);if(f>0.){float e=floor(m),q=mix(gapAt(k/exp2(e+1.2)),gapAt(k/exp2(e+2.2)),m-e);L.a=min(L.a,1.)*mix(1.,mix(min(1.,.42+1.1*q),.10+.78*q,step(1792.,k.x)),f);}}}`;
+const AIRY = /* glsl */`{vec2 k=vL*2048.;if(k.y>512.&&k.y<1024.&&k.x>768.&&k.x<1280.||k.x>1792.&&k.y>1536.){float m=.5*log2(max(max(dot(dFdx(k),dFdx(k)),dot(dFdy(k),dFdy(k))),1e-6)),f=smoothstep(.6,2.2,m);if(f>0.){float e=floor(m),q=mix(gapAt(k/exp2(e+1.2)),gapAt(k/exp2(e+2.2)),m-e);L.a=min(L.a,1.)*mix(1.,mix(min(1.,.12+1.30*q),.10+.78*q,step(1792.,k.x)),f);}}}`;
 const GAPS = 'float gapH(vec2 c){return fract(sin(dot(c,vec2(12.9898,78.233)))*43758.5453);}float gapAt(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gapH(i),gapH(i+vec2(1.,0.)),f.x),mix(gapH(i+vec2(0.,1.)),gapH(i+1.),f.x),f.y);}\n';
 /** Sunlight that shines through thin leaves towards the eye, shadows included. */
 const THROUGH = /* glsl */`{float b=max(0.,dot(normal,-directLight.direction)),e=pow(max(0.,dot(geometryViewDir,-directLight.direction)),3.);reflectedLight.directDiffuse+=directLight.color*diffuseColor.rgb*vec3(1.12,1.1,.55)*gThin*(b*.42+.07+e*.6)*RECIPROCAL_PI*THIN;}`;
-const SHADE = 'reflectedLight.indirectDiffuse*=mix(.36,1.30,gOcc);reflectedLight.indirectSpecular*=gOcc*gOcc;reflectedLight.directDiffuse*=mix(.42,1.08,gOcc);reflectedLight.directSpecular=min(reflectedLight.directSpecular*.35*gOcc,vec3(.35));' /* a card seen from the edge must not flash white */;
+const SHADE = 'reflectedLight.indirectDiffuse*=mix(.44,1.34,gOcc);reflectedLight.indirectSpecular*=gOcc*gOcc;reflectedLight.directDiffuse*=mix(.42,1.08,gOcc);reflectedLight.directSpecular=min(reflectedLight.directSpecular*.35*gOcc,vec3(.35));' /* a card seen from the edge must not flash white */;
 /** Street lamps do not light single objects, so plants and cars get a little warm light at night, as the pavement does. */
 const LAMPS = 'totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.82,.62)*.12*uNight;';
 const TINT = 'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.36,.28,.19)*(.4+dot(diffuseColor.rgb,vec3(.6))),uDust*.35);diffuseColor.rgb*=1.-.28*uWet;';

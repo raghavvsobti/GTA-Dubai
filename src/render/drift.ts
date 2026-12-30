@@ -32,7 +32,7 @@ export class Drift {
       vertexShader: HEAD + `attribute vec4 aSeed;varying vec2 vQ;varying vec4 vS;varying vec3 vN;varying float vA;
 void main(){ float box=34.,own=.55+.9*aSeed.w; vec2 way=vec2(${WAY}),c=cameraPosition.xz; vec2 p=mod(aSeed.xy*box+way*uGo*own+vec2(-way.y,way.x)*sin(uTime*(.5+aSeed.z)+aSeed.w*40.)*.5-c,box)-box*.5+c;
  float t=uTime*(.55+.5*aSeed.z)+aSeed.x*30.,n=floor(t),f=fract(t),jump=h1(n+aSeed.y*91.)*uAmt; float up=4.*f*(1.-f)*jump*jump*(.35+1.7*aSeed.w); /* paper flies higher */ float paper=step(.90,aSeed.z); up*=1.+paper*.8;
- float turn=(n+smoothstep(0.,1.,f))*3.1416*step(.12,jump),a=aSeed.w*6.283+n*1.7*h1(n*3.1+aSeed.x)+f*jump*3.; float size=mix(.022+.020*aSeed.x,.070+.05*aSeed.x,paper); vec3 q=position*vec3(size*mix(1.6,1.35,paper),size,size);
+ float turn=(n+smoothstep(0.,1.,f))*3.1416*step(.12,jump),a=aSeed.w*6.283+n*1.7*h1(n*3.1+aSeed.x)+f*jump*3.; float size=mix(.022+.020*aSeed.x,.045+.035*aSeed.x,paper); vec3 q=position*vec3(size*mix(1.6,1.35,paper),size,size);
  float cs=cos(turn),sn=sin(turn); vec3 nn=vec3(0.,1.,position.z*-.35); q=vec3(q.x,q.y*cs-q.z*sn,q.y*sn+q.z*cs); nn=vec3(0.,nn.y*cs-nn.z*sn,nn.y*sn+nn.z*cs); float cy=cos(a),sy=sin(a); q.xz=vec2(q.x*cy+q.z*sy,q.z*cy-q.x*sy); nn.xz=vec2(nn.x*cy+nn.z*sy,nn.z*cy-nn.x*sy);
  vec3 w=vec3(p.x,floorAt(p)+size*.6+.012+up,p.y)+q; vQ=position.xz; vS=aSeed; vN=normalize(nn); float d=distance(p,c); vA=smoothstep(16.8,13.,d); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
       fragmentShader: SKY + `varying vec2 vQ;varying vec4 vS;varying vec3 vN;varying float vA;
