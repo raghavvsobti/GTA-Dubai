@@ -111,14 +111,14 @@ export const FACADE = /* glsl */`{
    float blind=step(.84,h21(vec2(id,fl)+s*9.))*far*bx(fv,.35+.5*h,1.); vec3 frame=r3<.22?vec3(.50,.49,.46):r3<.55?vec3(.16,.17,.18):r3<.8?vec3(.30,.31,.315):paint*.8; float solid=clamp(max(mul,big)+sp*(.6+.4*far),0.,1.); float pn=floor(mix(11.,21.,fract(s*457.))),plant=H>50.?step(pn-1.,mod(fl+floor(r4*9.),pn))*step(2.,fl)*step(fl*fhh,H-9.)*step(.12,fract(s*211.)):0.; gc*=.88+.24*h21(vec2(floor(fl/(pn*.5)),floor(U/22.)+s*19.)); if(r4<.5&&H>60.) solid=max(solid,step(1.,fl)*(1.-bx(fract(U/(bay*floor(mix(7.,13.,r3)))),.085,1.)));
    /* No two tall towers share a grid: plant floors break the shaft, wide piers split the front, storeys differ in tone. */
    if(k>11.5){frame=vec3(.50,.37,.19);solid=max(solid,step(.4,fract(Y/H*3.)));}
-   base=mix(gc*t.c,frame,solid); gWin=1.-solid; base=mix(base,vec3(.30,.29,.27),blind*gWin*.26); use(t); gRough=mix(.42,gRough,gWin); gc=mix(gc,sqrt(gc)*.62,.45); base=mix(base,gc*t.c,gWin*(1.-blind*.6)); gMetal=gWin*(.88-.5*blind); vec2 tilt=vec2(h,h21(vec2(fl,id)+s*3.))-.5,j=tilt*.026*far+(vec2(cu,fv)-.5)*vec2(.018,.014)*far+(vec2(wn(vec2(U,Y*.4)+s*31.,.8),wn(vec2(U*.5,Y)+s*17.,.6))-.5)*.022*far; gB=(Ta*(t.n.x*.6+j.x)+vec3(0.,t.n.y*.6+j.y,0.))*gWin; /* no two panes hang alike, and each is a little hollow */
+   base=mix(gc*t.c,frame,solid); gWin=1.-solid; base=mix(base,vec3(.30,.29,.27),blind*gWin*.26); use(t); gRough=mix(.42,gRough,gWin); gc=mix(gc,sqrt(gc)*.85,.70); base=mix(base,gc*t.c,gWin*(1.-blind*.6)); gMetal=gWin*(.88-.5*blind); vec2 tilt=vec2(h,h21(vec2(fl,id)+s*3.))-.5,j=tilt*.026*far+(vec2(cu,fv)-.5)*vec2(.018,.014)*far+(vec2(wn(vec2(U,Y*.4)+s*31.,.8),wn(vec2(U*.5,Y)+s*17.,.6))-.5)*.022*far; gB=(Ta*(t.n.x*.6+j.x)+vec3(0.,t.n.y*.6+j.y,0.))*gWin; /* no two panes hang alike, and each is a little hollow */
    float rm=h21(vec2(floor(U/bay/(2.+floor(h21(vec2(fl,s*60.))*5.))),fl)+s*77.),on=step(mix(.34,.90,h21(vec2(fl,s*83.))),rm)*(1.-plant); gLit=on*gWin*mix(.35,.75,h)*mix(1.,bx(fv,.30,.98),far); gLc=lampC(h21(vec2(fl,floor(U/bay/9.))+s*13.));
    if(plant>.5){ float lv=mix(.5,bx(fract(Y/.32),.18,.62),1.-smoothstep(.06,.2,px)); base=mix(base,mix(vec3(.020),mix(vec3(.10,.105,.11),frame*.55,.4),lv),1.); gWin=0.; gMetal=.15; gRough=.55; gLit=0.; }
    if(px<3.&&(Y>pd||H<=26.)){ /* The towers across the road stand in the glass. Each pane hangs a little crooked and shows another piece of them, so their outline breaks from pane to pane. */ float D=38.+30.*r2; vec2 at_=vec2(U,Y)-sl*D+(vt.z<.2?0.:1.)*(tilt*vec2(2.4,3.)+(j-tilt*.026)*70.); vec4 m_=city(at_,s,px); float fr0=pow(1.-min(1.,dot(V,N)),4.),f_=(.46+.54*fr0)*gWin;
 #if QUALITY>1
-    { vec3 R=reflect(-V,normalize(N+gB)); vec4 b_=beyond(at_,R,s,px); float k_=b_.a*(1.-m_.a)*mix(.55,1.,fr0); m_=vec4(mix(b_.rgb,m_.rgb,m_.a/max(m_.a+k_,.001)),m_.a+k_); }
+    { vec3 R=reflect(-V,normalize(N+gB)); vec4 b_=beyond(at_,R,s,px); float k_=b_.a*(1.-m_.a)*mix(.85,1.,fr0); m_=vec4(mix(b_.rgb,m_.rgb,m_.a/max(m_.a+k_,.001)),m_.a+k_); }
 #endif
-    gCity=m_.rgb*f_*m_.a*mix(.86,.03,uNight); gMir=m_.a;
+    gCity=m_.rgb*f_*m_.a*mix(.95,.03,uNight); gMir=m_.a;
 #if QUALITY>1
     /* pale haze over the horizon low in the glass, deep sky at the top */ float yr=Y-sl.y*D,hz=exp(-max(0.,yr)/75.)*(1.-m_.a); gCity+=vec3(.27,.31,.34)*hz*(.25+.55*pow(1.-min(1.,dot(V,N)),2.))*gWin*mix(1.,.02,uNight); base*=mix(1.,mix(1.12,.80,smoothstep(0.,1.,Y/H)),gWin);
 #endif
