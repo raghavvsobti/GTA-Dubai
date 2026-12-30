@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-/** Two passes at half size after the scene.
+/** Passes at half size and smaller after the scene.
  *  MIRROR: wet road shows the houses, cars and lights around it. It walks along the mirrored ray through the finished picture, so nothing is drawn twice.
  *  What lies outside of the picture is missing there: the road then keeps the mirror of the sky and the lamps from its own shader. The road writes how much of a mirror it is into the alpha channel, 1 = none, 2 = water.
+ *  BOUNCE: light that one surface throws on another. Each place looks at the picture around it and takes in what stands in front of it: a sunny pavement lights the wall and the chin above it, a shop window the stones before it.
  *  SHAFTS: light in the dusty air, walked along each line of sight through the widest shadow ring: beams between towers. */
 const DEPTH = /* glsl */`uniform highp sampler2D tD;uniform mat4 uInv;uniform float uRev;varying vec2 vU;
 float raw(vec2 u){return texture2D(tD,u).r;}bool sky(float d){return uRev>.5?d<=0.:d>=1.;}
@@ -44,3 +45,12 @@ void main(){float d=raw(vU);vec3 v=P(vU,sky(d)?(uRev>.5?1e-6:.999999):d),w=mat3(
  float ph=(1.-g*g)/(12.566*pow(max(1.+g*g-2.*g*c,1e-4),1.5));
  for(int i=0;i<STEPS;i++){float f=(float(i)+j)/float(STEPS),s=f*f*L,ds=2.*f*L/float(STEPS);vec3 p=uEye+w*s;vec4 q=uSm*vec4(p,1.);q.xyz/=q.w;vec2 e=abs(q.xy*2.-1.);float in_=1.-smoothstep(.85,.98,max(e.x,e.y)),lit=q.z<=1.&&q.z>=0.?texture(tS,q.xyz):1.;sum+=mix(1.,lit,in_)*exp(-max(p.y-6.,0.)/70.)*ds;}
  gl_FragColor=vec4(sum*ph,0.,0.,1.);}`.replaceAll('FAR', '520.');
+/** Light from the neighbours, at a quarter of the size. rgb: light that arrives, as a white wall would show it. a: depth, for the soft filter in the last pass. tC is a small copy of the picture. */
+export const BOUNCE = DEPTH + /* glsl */`uniform sampler2D tC;uniform mat4 uProj;uniform vec2 uPx;uniform float uR;
+void main(){float d0=raw(vU);gl_FragColor=vec4(0.,0.,0.,1.);if(sky(d0))return;vec3 p=P(vU,d0);if(-p.z>120.){gl_FragColor.a=min(1.,-p.z/160.);return;}
+ vec3 l=P(vU-vec2(uPx.x,0.),raw(vU-vec2(uPx.x,0.))),r=P(vU+vec2(uPx.x,0.),raw(vU+vec2(uPx.x,0.))),b=P(vU-vec2(0.,uPx.y),raw(vU-vec2(0.,uPx.y))),t=P(vU+vec2(0.,uPx.y),raw(vU+vec2(0.,uPx.y)));
+ vec3 dx=abs(l.z-p.z)<abs(r.z-p.z)?p-l:r-p,dy=abs(b.z-p.z)<abs(t.z-p.z)?p-b:t-p,n=normalize(cross(dx,dy));p+=n*.03;
+ float k=uProj[1][1]*.5/-p.z,R=clamp(uR*k,.03,.42),W=R/k,j=ign(gl_FragCoord.xy),a=j*6.2831853;vec3 s=vec3(0.);
+ for(int i=0;i<TAPS;i++){float f=(float(i)+fract(j*7.31+.5))/float(TAPS);a+=2.3999632;vec2 u=vU+vec2(cos(a)*uPx.x/uPx.y,sin(a))*R*f;if(u.x<0.||u.x>1.||u.y<0.||u.y>1.)continue;float g=raw(u);if(sky(g))continue;
+  vec3 v=P(u,g)-p;float e=dot(v,v),q=dot(v,n)/sqrt(max(e,1e-4));if(q<=.02||e>W*W*4.)continue;s+=min(texture2D(tC,u).rgb,vec3(5.))*q*(f*W*W*1.2/float(TAPS)/(e+.06*W*W/float(TAPS)+.02));}
+ gl_FragColor=vec4(s,min(1.,-p.z/160.));}`;

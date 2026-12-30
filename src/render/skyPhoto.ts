@@ -45,7 +45,7 @@ interface Pics { base: THREE.Texture; fine: THREE.Texture; bytes: ImageBitmap; r
 /** Seconds in which one photo turns into the next. */ const FADE = 14;
 /** Fetches the photo that the hour and the weather ask for, and fades to it. At most two are on the card. The low tier has none. */
 export class SkyPhotos {
-  private have = new Map<Photo, Pics>(); private asked = new Set<Photo>(); private failed = new Map<Photo, number>(); private a: Photo | null = null; private b: Photo | null = null; private k = 0; private want: Photo = 'clear'; private share = 0; private wide = false; private on = false; private look: { az: number; deg: number; zenith: THREE.Color; horizon: THREE.Color; air: readonly number[] } | null = null; private t = 0; private gen = 0;
+  private have = new Map<Photo, Pics>(); private asked = new Set<Photo>(); private failed = new Map<Photo, number>(); private a: Photo | null = null; private b: Photo | null = null; private k = 0; private want: Photo = 'clear'; private share = 0; private wide = false; private on = false; private look: { az: number; deg: number; zenith: THREE.Color; horizon: THREE.Color; air: readonly number[] } | null = null; private t = 0; private gen = 0; /** the clock has jumped and the right photo is on its way: it takes the place at once */ private late = false;
   constructor(private r: THREE.WebGLRenderer, private base: string) { r.domElement.addEventListener('webglcontextrestored', () => { for (const p of this.have.values()) { p.base.needsUpdate = true; p.fine.source.dataReady = true; p.fine.needsUpdate = true; } }); }
   /** What shows now, for the light of the world: it is drawn again when this changes. */ get state() { return `${this.a ?? '-'}${this.b ?? ''}${Math.floor(this.k * 3)}`; }
   /** True when a photo is the sky. */ get shown() { return photoU.uPic.value.x; }
@@ -54,14 +54,14 @@ export class SkyPhotos {
   /** The hour, the weather and the colours of our own sky have changed. now: no fade, the clock has jumped. */
   set(deg: number, az: number, now: Pick<Now, 'from' | 'to' | 'k'>, zenith: THREE.Color, horizon: THREE.Color, air: readonly number[], jump: boolean) {
     const p = photoFor(deg, now); this.want = p.name; this.share = p.share; this.look = { az, deg, zenith, horizon, air }; if (!this.on) return; if (p.share > 0) this.fetch(p.name);
-    if (jump && this.have.has(p.name) && this.a !== p.name) { this.a = p.name; this.b = null; this.k = 0; this.trim(); } this.put();
+    if (jump) this.late = true; if (this.late && this.have.has(p.name)) { this.late = false; } else if (!this.late) { this.put(); return; } if (this.have.has(p.name) && this.a !== p.name) { this.a = p.name; this.b = null; this.k = 0; this.trim(); } this.put();
   }
   private fetch(n: Photo) {
     if (this.have.has(n) || this.asked.has(n) || (this.failed.get(n) ?? 0) > performance.now()) return; this.asked.add(n); const g = this.gen, get = async (f: string) => { const q = await fetch(new URL(`${this.base}assets/sky/${f}`, document.baseURI).href); if (!q.ok) throw new Error(`${f} ${q.status}`); return q; };
     void (async () => {
       const [b, w] = await Promise.all([get(`${n}.bin`).then(q => q.arrayBuffer()), get(`${n}${this.wide ? '' : '_m'}.webp`).then(q => q.blob())]), im = await createImageBitmap(w, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), raw = new Uint16Array(b);
       const base = new THREE.DataTexture(raw, 128, 32, THREE.RGBAFormat, THREE.HalfFloatType), fine = new THREE.Texture(im); for (const t of [base, fine]) { t.wrapS = THREE.RepeatWrapping; t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; } const p = { base, fine, bytes: im, raw };
-      if (g !== this.gen) { this.free(p); return; } await this.send(fine, im); if (g !== this.gen) { this.free(p); return; } this.have.set(n, p); this.asked.delete(n); if (!this.a) { this.a = n; this.k = 0; } this.put(); this.trim();
+      if (g !== this.gen) { this.free(p); return; } await this.send(fine, im); if (g !== this.gen) { this.free(p); return; } this.have.set(n, p); this.asked.delete(n); if (!this.a || this.late && n === this.want) { this.a = n; this.b = null; this.k = 0; this.late = false; } this.put(); this.trim();
     })().catch(e => { if (g !== this.gen) return; this.asked.delete(n); this.failed.set(n, performance.now() + 30000); console.warn('sky', e); });
   }
   /** Onto the card in strips, with a pause after each, so no frame waits for 16 MB. */
@@ -78,6 +78,6 @@ export class SkyPhotos {
   private put() {
     const L = this.look, v = photoU.uPic.value; if (!L || !this.a) { v.x = 0; return; } v.x = this.share; v.y = this.b ? v.y : 0;
     const at = (y: number) => { const k = Math.pow(1 - y, L.air[2]); return [0, 1, 2].map(i => { const z = L.zenith.toArray()[i] * L.air[0]; return z + (L.horizon.toArray()[i] * L.air[1] - z) * k; }); }, hi = at(.82), lo = at(.15);
-    for (const [n, u] of [[this.a, A], [this.b, B]] as const) { const p = n && this.have.get(n); if (!n || !p) continue; const q = PHOTOS[n]; u.base.value = p.base; u.fine.value = p.fine; const low = n === 'sunset' || n === 'dusk' || n === 'overcast'; u.turn.value.set(q.sun[0] - L.az / (2 * Math.PI), low ? 1 : bendOf(q.sun[1], L.deg)); u.high.value.set(...gainOf(q.high, hi)); u.low.value.set(...gainOf(q.low, lo)); }
+    /* clouds and the side of the sun are far brighter than the open air that was measured */ const dim = .84; for (const [n, u] of [[this.a, A], [this.b, B]] as const) { const p = n && this.have.get(n); if (!n || !p) continue; const q = PHOTOS[n]; u.base.value = p.base; u.fine.value = p.fine; const low = n === 'sunset' || n === 'dusk' || n === 'overcast'; u.turn.value.set(q.sun[0] - L.az / (2 * Math.PI), low ? 1 : bendOf(q.sun[1], L.deg)); u.high.value.set(...gainOf(q.high, hi)).multiplyScalar(dim); u.low.value.set(...gainOf(q.low, lo)).multiplyScalar(dim); }
   }
 }

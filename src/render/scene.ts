@@ -106,14 +106,16 @@ export class Scene3 {
     /* the last warm light from the side stays on the terrace while the sky behind it is dark already: the same one light */ if (this.evening) { const e = .16; this.sunDir.set(Math.cos(e) * Math.sin(az), Math.sin(e), -Math.cos(e) * Math.cos(az)); this.sun.set(new THREE.Color(1, .56, .27), this.evening.sun); }
     // The reflection sky holds all ambient light by day, warm ground bounce included. streetLight adds the lamps at night.
     const fog = this.scene.fog as THREE.FogExp2; fog.density = k.fog; fog.color.copy(k.horizon).multiplyScalar(k.air[1]); { const t = this.town, g = t.here + t.far * .2; skyU.uTown.value.set(t.x, -t.y, t.here, t.far); fog.color.r += k.glow.r * g; fog.color.g += k.glow.g * g; fog.color.b += k.glow.b * g; skyU.uFogC.value.copy(fog.color); } this.scene.background = null; this.sky.visible = true; this.stars.material.uniforms.uA.value = THREE.MathUtils.smoothstep(-deg, 5, 14) * (1.25 - .75 * this.town.here) * Math.max(0, k.clear * 1.3 - .3) * (1 - k.layer.even);
-    this.renderer.toneMappingExposure = k.exposure; this.bake(force);
+    this.renderer.toneMappingExposure = k.exposure * (1 + .16 * night * (1 - now.rain)); this.bake(force); { const i = this.scene.environmentIntensity, at = (c: 'r' | 'g' | 'b') => Math.max(.02, (k.zenith[c] * .6 + k.horizon[c] * .4) * i); this.soak.set(at('r'), at('g'), at('b'), .62 - .22 * night); }
   }
   /** Light and reflections of the world from the sky. Between two pictures of it the light follows by a factor, so a change of weather needs only a few of them. */
   private bake(force = false) {
-    const k = this.look!, b = this.baked, n = this.now, turn = !b || b.now.from !== n.from || b.now.to !== n.to ? 1 : Math.abs(b.now.k - n.k), /* more sky light in the shade under a high sun, less in the evening, when long shadows give the picture its depth */ day = 1.46 + .32 * THREE.MathUtils.smoothstep(this.sunDir.y, .20, .55) * (1 - k.night) + .16 * (1 - k.night) - .46 * k.night;
+    const k = this.look!, b = this.baked, n = this.now, turn = !b || b.now.from !== n.from || b.now.to !== n.to ? 1 : Math.abs(b.now.k - n.k), /* more sky light in the shade under a high sun, less in the evening, when long shadows give the picture its depth */ day = 1.46 + .32 * THREE.MathUtils.smoothstep(this.sunDir.y, .20, .55) * (1 - k.night) + .16 * (1 - k.night) - .10 * k.night;
     if (force || !b || Math.abs(b.hour - this.hour) > 1 / 9 || turn > .13 || Math.abs(Math.log(k.light / b.light)) > .16 || b.pic !== this.photos.state) { const rt = this.pm.fromScene(this.envScene, 0, .1, 13000); this.envRT?.dispose(); this.envRT = rt; this.scene.environment = rt.texture; this.baked = { hour: this.hour, now: { ...n }, light: k.light, pic: this.photos.state }; this.scene.environmentIntensity = day; }
     else this.scene.environmentIntensity = day * k.light / b.light;
   }
+  /** For the last pass: the light of the open sky in the shade, and the most that a surface takes in of light from its neighbours. */ readonly soak = new THREE.Vector4(.3, .3, .3, .7);
+  /** Height of the sun in degrees, and the sky of the moment. */ get mood() { return { deg: Math.asin(Math.min(1, Math.max(-1, env.uSunDir.value.y))) * 180 / Math.PI, look: this.look! }; }
   /** Lightning: az and dist as in src/game/sky/live.ts. */
   lightning(f: { az: number; dist: number; power: number }) { const e = Math.atan2(900, f.dist); skyU.uFlash.value.set(Math.sin(f.az) * Math.cos(e), Math.sin(e), -Math.cos(f.az) * Math.cos(e), 0); this.strike = { t: 0, power: f.power * (this.calm ? .22 : 1) }; skyU.uBolt.value = !this.calm && f.dist < 5200 ? .2 + Math.abs(Math.sin(f.az * 91)) : 0; }
   private glow = 0; /** light of the lamps on the cars in a car park at night, see garage.ts */ indoors = 0;
@@ -125,6 +127,7 @@ export class Scene3 {
   readonly lampField = new LampField(); private tiles: Tile[] = [];
   private streetLight(x: number, y: number, dt: number) {
     const night = env.uNight.value, g = this.glow, l = this.tiles; l.length = 0; for (const q of this.loaded.values()) l.push(q.tile); this.lampField.update(x, y, l, this.ox, this.oy, night, dt); this.lampField.move();
+    /* Sunny ground lights chins, soffits and the shaded side of cars from below. High and ultra find most of it in the picture itself, see BOUNCE in wetAir.ts. */ const day = this.look && night < .02 && !g && !this.indoors ? this.look.sunI * Math.max(0, env.uSunDir.value.y) * (this.tier.name === 'low' || this.tier.name === 'medium' ? .20 : .09) : 0; if (day > .01) { const c = this.look!.sun; this.hemi.color.setRGB(0, 0, 0); this.hemi.groundColor.setRGB(c.r, c.g * .90, c.b * .76); this.hemi.intensity = day; return; }
     this.hemi.color.setRGB(.72, .82, 1); if (night < .02) { this.hemi.groundColor.setRGB(.4, .45, .55); this.hemi.intensity = g * .9; } else { this.hemi.groundColor.setRGB(.34, .41, .52); this.hemi.intensity = g * .8; } if (this.indoors) { this.hemi.color.setRGB(.95, .98, 1); this.hemi.groundColor.setRGB(.5, .5, .5); this.hemi.intensity += this.indoors; }
   }
   setFar(o: THREE.Object3D) { this.far = o; this.scene.add(o); }

@@ -1,10 +1,10 @@
 """Turns 360 degree HDR sky photos into the small files of public/assets/sky. Run: python -I tools/skies.py folder_with_hdr_or_npy out_folder
 A sky is two pictures. base: 128 x 32, half floats, the smooth light of the sky. detail: 8 bit WebP, how many stops each place is brighter or darker than the base. Together they hold the range of the photo without bands.
 Only the upper half is kept, from the horizon to the zenith. The disc of the sun and the glow round it are pressed down to KNEE times the middle of the sky: the sun itself is a light of its own in the game."""
-import sys, os, json, numpy as np
+import sys, os, numpy as np
 from PIL import Image
 SKIES = {'clear': 'kloofendal_43d_clear_puresky', 'late': 'qwantani_late_afternoon_puresky', 'clouds': 'kloofendal_48d_partly_cloudy_puresky', 'sunset': 'belfast_sunset_puresky', 'dusk': 'qwantani_dusk_2_puresky', 'overcast': 'kloofendal_overcast_puresky'}
-RANGE, KNEE = 2.0, {'clear': 2.2, 'late': 2.4, 'clouds': 3.2, 'sunset': 5., 'dusk': 5., 'overcast': 4.}
+RANGE, KNEE = 2.0, {'clear': 2.2, 'late': 2.4, 'clouds': 3.2, 'sunset': 2.6, 'dusk': 2.6, 'overcast': 3.}
 def read(f):
     b = open(f, 'rb').read(); i = b.index(b'\n\n') + 2; j = b.index(b'\n', i); s = b[i:j].split(); h, w = int(s[1]), int(s[3]); a = np.frombuffer(b, np.uint8); p = j + 1; out = np.empty((h // 2, 4, w), np.uint8)
     for y in range(h // 2):
@@ -31,4 +31,3 @@ if __name__ == '__main__':
         el = 90 - (np.arange(1024) + .5) / 1024 * 90; far = np.abs((np.arange(4096) - x + 2048) % 4096 - 2048) > 700
         def air(lo, hi): p = a[(el > lo) & (el < hi)][:, far].reshape(-1, 3); l = p @ lum; return [round(float(v), 4) for v in p[l < np.quantile(l, .5)].mean(0)]
         info[name] = {'sun': [round(float(x) / 4096, 4), round(90 - y / 1024 * 90, 1)], 'high': air(35, 80), 'low': air(4, 14)}; print(name, info[name], os.path.getsize(f'{dst}/{name}.webp') // 1024, os.path.getsize(f'{dst}/{name}_m.webp') // 1024, 'clip', float(((d <= 0) | (d >= 1)).mean()))
-    json.dump(info, open(f'{dst}/info.json', 'w'))
