@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { SightGroup } from '../landmarks';
 import { env } from '../../materials';
 import type { Tier } from '../../scene';
-import { fallDrops, fallMist, jetDrops, jetFoam } from './drops';
+import { fallDrops, fallMist, jetDrops, jetFoam } from '../../waterDrops';
 
 const glsl = /* glsl */`
 else if ( kind == 30 ) { // The Opus: mirror glass with a fine printed grid that thins out towards the middle of each floor

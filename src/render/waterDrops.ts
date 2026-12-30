@@ -1,7 +1,7 @@
 /** Single drops of water that fly: over the jets of a fountain and out of a waterfall. Points on curves, one draw call for each place, the graphics chip moves them all. */
 import * as THREE from 'three';
-import { still } from '../../../core/heard';
-import type { Tier } from '../../scene';
+import { still } from '../core/heard';
+import type { Tier } from './scene';
 
 type U = Record<string, THREE.IUniform>;
 const CHUNK = (body: string) => `
