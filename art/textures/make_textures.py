@@ -55,20 +55,29 @@ def save(name, size, h, alb, rough, metal=0., ao_k=1., nk=1.):
     f = OUT / "sets.json"; j = json.loads(f.read_text()) if f.exists() else {}; j[name] = dict(size_m=size, mean_linear=[round(float(v), 4) for v in alb.reshape(-1, 3).mean(0, dtype=np.float64)], rough=round(float(rough.mean()), 3), slope_rms=round(float(np.sqrt((nx ** 2 + ny ** 2).mean())), 3)); f.write_text(json.dumps(j, indent=1)); print(name, j[name], flush=True)
 rgb = lambda *c: np.array(c, F)
 
+def gravel(seed, n, share, lo, hi):
+    """Broken stones of one sieve size, n per side. Each has its own size and keeps mastic round it, so they never form a mosaic. Returns cover, height of the worn dome (0 to 1) and the stone of each pixel."""
+    d, b, i = cells(seed, n, 1., .16); gap = mix(lo, hi, rnd(i, seed + 5)); gap = np.where(rnd(i, seed + 6) < share, gap, 9.); e = b - gap - np.maximum(0, d - mix(.36, .62, rnd(i, seed + 7))) * 1.6
+    return S(0, .09, e), S(-.01, .30, e) * (.55 + .45 * rnd(i, seed + 8)), i
 def asphalt():
-    """Worn wearing course. 4 m tile, 10 mm and 5 mm stones polished flush, dark binder, sand in the voids."""
-    d, b, i = cells(11, 330, .95, .10); d2, b2, i2 = cells(12, 760, .95); r = rnd(i, 1); out = S(.38, .62, r + .05 * noise(13, 12, 60, 1.))
-    st = S(.04, .22, b) * out; st2 = S(.05, .30, b2) * (1 - st) * S(.3, .6, rnd(i2, 2)); fine = noise(14, 700, 2000); mid = noise(15, 60, 400, 1.5)
-    h = st * (.0014 + .0010 * rnd(i, 3)) + st2 * .0008 + fine * .00010 + mid * .00016
-    c = rgb(.062, .060, .058) * (1 + .12 * fine)[..., None]; hue = rnd(i, 4)[..., None]; stone = mix(rgb(.20, .19, .175), mix(rgb(.30, .27, .23), rgb(.15, .15, .155), S(.4, .8, hue)), rnd(i, 5)[..., None]) * (1 + .10 * fine)[..., None]
-    c = mix(c, stone, (st * .92)[..., None]); c = mix(c, rgb(.16, .15, .14) * (.6 + .8 * rnd(i2, 6))[..., None], (st2 * .8)[..., None])
-    dust = S(-.2, 1.6, mid + noise(16, 6, 30, 1.) * .35) * (1 - st * .8); c = mix(c, rgb(.27, .215, .15), (dust * .26)[..., None])
-    save("asphalt", 4, h, c, .93 - .17 * st + .03 * fine)
+    """Worn wearing course. 4 m tile: 18, 10 and 5 mm stones polished by wheels, grey mastic that has lost its black, pits where stones broke out, sand in the pits."""
+    A, a, i = gravel(11, 225, .50, .04, .34); B, b, i2 = gravel(12, 420, .66, .04, .30); C, c3, i3 = gravel(13, 860, .70, .03, .24); B = B * (1 - A); b = b * (1 - A); C = C * (1 - A) * (1 - B); c3 = c3 * (1 - A) * (1 - B)
+    fine = noise(14, 700, 2000); mid = noise(15, 60, 400, 1.5); big = noise(16, 3, 26, 1.2); pit = S(1.25, 2.1, noise(17, 70, 260, .4) + .25 * big) * (1 - A)
+    h = a * .0021 + b * .0015 + c3 * .0009 + fine * .00012 + mid * .00022 - pit * .0024
+    c = rgb(.098, .093, .087) * (1 + .13 * fine + .06 * mid)[..., None]
+    def paint(c, cover, i, k, w):
+        t = rnd(i, k)[..., None]; st = mix(rgb(.150, .143, .132), rgb(.225, .208, .182), rnd(i, k + 1)[..., None]); st = np.where(t < .16, rgb(.105, .106, .110), np.where(t > .97, rgb(.29, .272, .24), st)) * (1 + .10 * fine)[..., None]; return mix(c, st, (cover * w)[..., None])
+    c = paint(c, C, i3, 31, .60); c = paint(c, B, i2, 33, .78); c = paint(c, A, i, 35, .86); c = c * (1 - .55 * pit)[..., None]
+    low = 1 - np.clip(a + b + c3, 0, 1); dust = S(-.3, 1.7, mid * .6 + big * .7) * low; c = mix(c, rgb(.25, .205, .150), (dust * .30)[..., None])
+    save("asphalt", 4, h, c, .93 - .17 * np.maximum(A * a, B * b) + .03 * fine + .02 * pit, ao_k=1.15)
 def asphalt_new():
-    """Dense smooth asphalt. Black binder still covers most stones."""
-    d, b, i = cells(21, 420, .95, .12); d2, b2, i2 = cells(22, 900, .95); fine = noise(23, 800, 2000); mid = noise(24, 30, 260, 1.4); show = S(.72, .92, rnd(i, 1) + .06 * noise(25, 5, 30, 1.)); st = S(.05, .3, b)
-    h = st * .00055 * (.5 + .5 * rnd(i, 2)) + S(.05, .4, b2) * .00025 + fine * .00006 + mid * .00010
-    c = rgb(.046, .046, .047) * (1 + .10 * fine + .06 * mid)[..., None]; c = mix(c, rgb(.13, .125, .118) * (.7 + .6 * rnd(i, 3))[..., None], (st * show * .8)[..., None]); save("asphalt_new", 4, h, c, .84 - .10 * st * show + .03 * fine + .04 * mid)
+    """Dense smooth asphalt. Black binder still covers most stones: they show as bumps, only a few tops are rubbed bare."""
+    A, a, i = gravel(21, 260, .62, .04, .32); B, b, i2 = gravel(22, 520, .75, .03, .26); C, c3, i3 = gravel(26, 1000, .75, .02, .2); B = B * (1 - A); b = b * (1 - A); C = C * (1 - A) * (1 - B); c3 = c3 * (1 - A) * (1 - B); fine = noise(23, 800, 2000); mid = noise(24, 30, 260, 1.4); wear = noise(25, 4, 26, 1.)
+    h = a * .0013 + b * .0010 + c3 * .0006 + fine * .00008 + mid * .00014
+    c = rgb(.047, .0465, .046) * (1 + .11 * fine + .07 * mid)[..., None]
+    for cov, dome, j, k in ((B, b, i2, 41), (A, a, i, 44)):
+        bare = S(.35, .85, dome + .10 * wear + .10 * fine) * S(.50, .95, rnd(j, k) + .08 * wear); c = mix(c, mix(rgb(.085, .083, .080), rgb(.135, .128, .117), rnd(j, k + 1)[..., None]), (cov * bare * .75)[..., None]); c = mix(c, rgb(.060, .059, .058), (cov * (1 - bare) * .5)[..., None])
+    save("asphalt_new", 4, h, c, .86 - .12 * np.maximum(a, b) + .03 * fine + .03 * mid)
 def concrete():
     fine = noise(31, 300, 1900, .3); mid = noise(32, 12, 120, 1.6); big = noise(33, 2, 10, 1.5); d, b, i = cells(34, 150, 1.); pit = (1 - S(.05, .16, d * (1.2 - .4 * rnd(i, 1)))) * (rnd(i, 2) > .72); d2, _, i2 = cells(35, 420, 1.); pit2 = (1 - S(.05, .22, d2)) * (rnd(i2, 3) > .8)
     grain = noise(36, 40, 900, 1, .06, 1); h = fine * .00012 + mid * .0005 - pit * .0028 - pit2 * .0010 + grain * .00012

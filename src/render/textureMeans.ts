@@ -1,10 +1,10 @@
 // Written by art/textures/means.py. Do not edit.
 /** Average of each texture: red, green, blue, alpha as they are stored. */
 export const MEANS: Record<string, readonly [number, number, number, number]> = {
-  asphalt_albedo: [101, 101, 92, 255],
-  asphalt_new_albedo: [65, 65, 65, 255],
-  asphalt_new_nra: [128, 128, 211, 252],
-  asphalt_nra: [128, 128, 222, 245],
+  asphalt_albedo: [104, 101, 96, 255],
+  asphalt_new_albedo: [65, 65, 64, 255],
+  asphalt_new_nra: [128, 128, 210, 250],
+  asphalt_nra: [128, 128, 226, 245],
   concrete_albedo: [181, 173, 164, 255],
   concrete_nra: [128, 128, 219, 251],
   glass_albedo: [240, 240, 240, 255],
@@ -28,10 +28,10 @@ export const MEANS: Record<string, readonly [number, number, number, number]> = 
 export const BYTES: Record<string, number> = {
   '1024/facade_parts.ktx2': 707511,
   '1024/facade_rooms.ktx2': 656652,
-  '512/asphalt_albedo.ktx2': 68815,
-  '512/asphalt_new_albedo.ktx2': 60014,
-  '512/asphalt_new_nra.ktx2': 250314,
-  '512/asphalt_nra.ktx2': 278794,
+  '512/asphalt_albedo.ktx2': 67109,
+  '512/asphalt_new_albedo.ktx2': 52357,
+  '512/asphalt_new_nra.ktx2': 250379,
+  '512/asphalt_nra.ktx2': 293554,
   '512/concrete_albedo.ktx2': 59768,
   '512/concrete_nra.ktx2': 277884,
   '512/glass_albedo.ktx2': 15535,
