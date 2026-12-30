@@ -23,6 +23,7 @@ import { into } from '../game/capers/lot';
 import { JUMPS, PLOTS } from '../game/gang/sites';
 import { look, roofHut, wallsOf } from './grammar';
 import { baseOf, wallUnits } from './mesh';
+import { FENCE } from '../core/gardens';
 import { plots } from './plotLayout';
 import { squares } from './squares';
 import { land } from './turf';
@@ -72,7 +73,7 @@ export function cover(t: Tile): Mask {
  * Plants follow the measured greenery. Mapped trees always stand where the map has them. The rest is representative: plausible for the place, not surveyed.
  */
 export function layoutStreet(t: Tile, green: Green | null, detail = 1, /** what forecourts() found */ given?: Mask): Street {
-  const m = given ?? cover(t);
+  const m = given ?? cover(t); /* garden walls: nothing parks or grows in them or in the strip behind them */ for (let f = t.fences, o = 0; f && o < f.length; o += FENCE) { const c = f[o + 3]; m.box(f[o], f[o + 1], c, f[o + 4] + .6, f[o + 5] + .7, M.HOUSE); m.box(f[o] - Math.sin(c) * 1.2, f[o + 1] + Math.cos(c) * 1.2, c, f[o + 4], 2, M.USED); }
   const rnd = random('street' + t.key), cars: number[][] = [], bays: number[][] = [], items: number[][] = [], roofed: number[][] = [], ox = t.ox, oy = t.oy, kinds = new Uint8Array(250 * 250);
   const ter = (x: number, y: number) => terrainAt(t, x, y), lay = (x: number, y: number) => { const q = m.get(x, y); return ter(x, y) + (q & (M.WALK | M.MEDIAN) ? .15 : q & M.ROAD ? .02 : -.12); };
   /** Sand and plots lie higher than lay() says for a car. */ const lit = (x: number, y: number) => Math.max(lay(x, y), ter(x, y) + .04);

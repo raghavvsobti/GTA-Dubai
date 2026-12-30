@@ -20,7 +20,7 @@ import { bent, Dresser, fr, hasBalcony, jutBays, look, oldHouses, mixN, shopKind
 
 /** Plain buffers. Built in a worker, uploaded on the main thread. x east, y up, z south, relative to the tile corner. */
 export interface Geo { pos: Float32Array; nor?: Float32Array; idx: Uint32Array; attrs: Record<string, { size: number; data: Float32Array }>; box: [number, number, number, number, number, number] }
-export interface TileMeshes { ground: Geo | null; water: Geo | null; road: Geo | null; walk: Geo | null; /** the squares of walk, see chop.ts */ cuts?: Cuts; wall: Geo | null; decal: Geo | null; buildings: Geo[]; balconies: Balconies[]; /** real names, see boardPlan.ts */ boards: Boards | null; /** what stands out of the walls, see grammar.ts */ parts: Parts[]; splat: ImageBitmap | null }
+export interface TileMeshes { ground: Geo | null; water: Geo | null; road: Geo | null; walk: Geo | null; /** the squares of walk, see chop.ts */ cuts?: Cuts; wall: Geo | null; decal: Geo | null; buildings: Geo[]; balconies: Balconies[]; /** real names, see boardPlan.ts */ boards: Boards | null; /** what stands out of the walls, see grammar.ts */ parts: Parts[]; /** the garden walls among them, see core/gardens.ts */ fences: Float32Array; splat: ImageBitmap | null }
 /** Balconies of one 250 m cell as instances: matrix, colour, railing type. */
 export interface Balconies { x: number; y: number; z: number; r: number; m: Float32Array; c: Float32Array; t: Float32Array }
 
@@ -356,7 +356,7 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
   fixWinding(water);
 
   // Buildings, split in four for culling
-  const B = [0, 1, 2, 3].map(() => new Builder({ aFace: 4, aB: 4, aRoof: 3 })), out = new BalconyList(t), kit = new Dresser(t), boards = new BoardPlan(t, kit, detail > 0 ? 48 : 28);
+  const B = [0, 1, 2, 3].map(() => new Builder({ aFace: 4, aB: 4, aRoof: 3 })), out = new BalconyList(t), kit = new Dresser(t, beside), boards = new BoardPlan(t, kit, detail > 0 ? 48 : 28);
   /** Mean measured colour over the footprint. Zero means not measured, the shader then picks a common roof colour. */
   const roofOf = (r: Float32Array): number[] => {
     if (!seen) return [0, 0, 0]; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let i = 0; i < r.length; i += 2) { x0 = Math.min(x0, r[i]); x1 = Math.max(x1, r[i]); y0 = Math.min(y0, r[i + 1]); y1 = Math.max(y1, r[i + 1]); }
@@ -452,7 +452,7 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
   }
   for (const p of t.parts) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let i = 0; i < p.rings[0].length; i += 2) { x0 = Math.min(x0, p.rings[0][i]); x1 = Math.max(x1, p.rings[0][i]); y0 = Math.min(y0, p.rings[0][i + 1]); y1 = Math.max(y1, p.rings[0][i + 1]); } const g = terrainAt(t, p.rings[0][0], p.rings[0][1]); if (boards.F && p.h > 20 && p.mh <= 1.5 && p.kind < 9 && !p.roof) crown(p.rings[0], p.rings[0], g + p.h, tint(look(p.kind, (p.seed ?? 4000 + Math.round(p.h * 7) % 9000) / 65536, p.h, true, false, p.paint ?? -1))); kit.ribs = p.ribs; extrude(q4(p.rings[0][0], p.rings[0][1]), p.rings, g + p.mh, g + p.h - (p.roof ? p.rh : 0), p.kind, p.seed ?? 4000 + Math.round(p.h * 7) % 9000, p.roof, p.rh, (p.mh > 1.5 ? 2 : 0) + 64 * ((p.paint ?? -1) + 1), t.parts.some(q => q !== p && q.h > p.h + 1 && q.mh < p.h + 1 && q.rings[0][0] > x0 - 2 && q.rings[0][0] < x1 + 2 && q.rings[0][1] > y0 - 2 && q.rings[0][1] < y1 + 2), p.gate); kit.ribs = undefined; }
 
-  return { ground: ground.done(), water: water.done(), road: road.done(), walk: walk.done(), wall: wall.done(), decal: decal.done(), buildings: B.map(b => b.done()).filter((b): b is Geo => !!b), balconies: out.done(), boards: boards.finish(), parts: kit.done(), splat: null };
+  return { ground: ground.done(), water: water.done(), road: road.done(), walk: walk.done(), wall: wall.done(), decal: decal.done(), buildings: B.map(b => b.done()).filter((b): b is Geo => !!b), balconies: out.done(), boards: boards.finish(), parts: kit.done(), fences: Float32Array.from(kit.fences), splat: null };
 }
 
 const inPoly = (r: ArrayLike<number>, x: number, y: number) => { let c = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > y !== r[j + 1] > y && x < (r[j] - r[i]) * (y - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; return c; };

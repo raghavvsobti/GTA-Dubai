@@ -7,7 +7,7 @@ import { loadTile } from './util';
 
 const wall = (L: number): Wall => ({ x0: 0, y0: 0, dx: 1, dy: 0, L, ta: 0, tb: 0, ca: true, cb: true });
 type P = { u: number; z: number; l: number; h: number; d: number; out: number; mat: number };
-const kit = (open: Kit['open'], near = true) => { const l: P[] = []; return { l, k: { put: (_w, u, z, q, h, d, _c, mat, _r, out = 0) => { l.push({ u, z, l: q, h, d, out, mat }); }, open, near: () => near } as Kit }; };
+const kit = (open: Kit['open'], near = true) => { const l: P[] = []; const put: Kit['put'] = (_w, u, z, q, h, d, _c, mat, _r, out = 0) => { l.push({ u, z, l: q, h, d, out, mat }); }; return { l, k: { put, set: put, fence: () => {}, crossed: () => false, open, near: () => near } as Kit }; };
 
 test('the way in stays in its shop unit and close to the wall where people walk', () => {
   for (const L of [11, 16, 24, 50]) for (let s = .01; s < 1; s += .07) { const { l, k } = kit(() => true), i = wayIn(k.put, look(0, s, 17), wall(L), 0, [.4, .4, .4]); expect(i).toBeGreaterThanOrEqual(0); const { w } = shopUnits(L); for (const p of l) { expect(p.u - p.l / 2).toBeGreaterThan(i * w - .01); expect(p.u + p.l / 2).toBeLessThan((i + 1) * w + .01); if (p.z < 2.6) expect(p.out + p.d).toBeLessThan(.45); } }

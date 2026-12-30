@@ -23,8 +23,8 @@ const ROOF = 11, LANDMARK = 9;
 export const inRings = (rs: readonly ArrayLike<number>[], x: number, y: number) => { let c = false; for (const r of rs) for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > y !== r[j + 1] > y && x < (r[j] - r[i]) * (y - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; return c; };
 /** The road whose paving, with the gap beside it, covers this point of the tile. */
 export function roadAt(roads: readonly Edge[], x: number, y: number, pad = GAP, skip?: Edge, shut?: Set<number>): Edge | null {
-  for (const e of roads) { if (e === skip) continue; for (let i = 1; i < e.x.length; i++) {
-    const ax = e.x[i - 1], ay = e.y[i - 1], dx = e.x[i] - ax, dy = e.y[i] - ay, L = dx * dx + dy * dy || 1, v = ((x - ax) * dx + (y - ay) * dy) / L, u = Math.max(0, Math.min(1, v)), px = x - ax - dx * u, py = y - ay - dy * u, d = px * px + py * py; if (d > 900) continue;
+  for (const e of roads) { if (e === skip) continue; const X = e.x, Y = e.y, R = e.hw + (e.grow ? Math.max(0, e.grow[0], e.grow[2]) : 0) + Math.max(0, pad); for (let i = 1; i < X.length; i++) {
+    const ax = X[i - 1], ay = Y[i - 1], bx = X[i], by = Y[i]; if (ax < bx ? x < ax - R || x > bx + R : x < bx - R || x > ax + R) continue; if (ay < by ? y < ay - R || y > by + R : y < by - R || y > ay + R) continue; const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy || 1, v = ((x - ax) * dx + (y - ay) * dy) / L, u = Math.max(0, Math.min(1, v)), px = x - ax - dx * u, py = y - ay - dy * u, d = px * px + py * py; if (d > 900) continue;
     if (shut && (v < 0 && i === 1 && shut.has(e.a) || v > 1 && i === e.x.length - 1 && shut.has(e.b)) && Math.abs(v - u) * Math.sqrt(L) > pad + END) continue;
     if (d < (halfAt(e, e.s[i - 1] + (e.s[i] - e.s[i - 1]) * u, px * dy - py * dx) + pad) ** 2) return e;
   } } return null;
