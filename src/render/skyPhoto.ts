@@ -26,9 +26,10 @@ const px = (v: number) => { const t = new THREE.DataTexture(new Uint8Array([v, v
 const one = () => ({ base: { value: px(255) as THREE.Texture }, fine: { value: px(128) as THREE.Texture }, turn: { value: new THREE.Vector2(0, 1) }, high: { value: new THREE.Vector3(1, 1, 1) }, low: { value: new THREE.Vector3(1, 1, 1) } });
 const A = one(), B = one();
 /** uPic: how much of the photos shows, how far the second one is in, and the way the clouds have moved. */
-export const photoU = { uPicA: A.base, uFineA: A.fine, uTurnA: A.turn, uHiA: A.high, uLoA: A.low, uPicB: B.base, uFineB: B.fine, uTurnB: B.turn, uHiB: B.high, uLoB: B.low, uPic: { value: new THREE.Vector3(0, 0, 0) } };
+export const photoU = { uPicA: A.base, uFineA: A.fine, uTurnA: A.turn, uHiA: A.high, uLoA: A.low, uPicB: B.base, uFineB: B.fine, uTurnB: B.turn, uHiB: B.high, uLoB: B.low, uPic: { value: new THREE.Vector3(0, 0, 0) }, uBlue: { value: 0 } };
+/** How far a photo takes the colour of our own sky low over the city. */ const BLUE: Partial<Record<Photo, number>> = { clear: .85, late: .5, clouds: .3 };
 /** For GLSL: photoSky(d) is the light from direction d. Clouds glide over the flat layer they lie in: two copies half a way apart, and each is unseen when it jumps back. */
-export const PHOTO = /* glsl */`uniform sampler2D uPicA,uFineA,uPicB,uFineB;uniform vec2 uTurnA,uTurnB;uniform vec3 uHiA,uLoA,uHiB,uLoB,uPic;
+export const PHOTO = /* glsl */`uniform sampler2D uPicA,uFineA,uPicB,uFineB;uniform vec2 uTurnA,uTurnB;uniform vec3 uHiA,uLoA,uHiB,uLoB,uPic;uniform float uBlue;
 vec2 skyAt(vec3 d,vec2 T){return vec2(atan(d.x,-d.z)*.15915494+T.x,1.-pow(asin(clamp(d.y,0.,1.))*.63661977,T.y));}
 vec3 glide(vec3 d,float s){vec2 q=d.xz/(d.y+.15)+vec2(.92,-.39)*s;float r=dot(q,q),a=1.+r,b=.15*r,y=(sqrt(max(0.,b*b-a*(.0225*r-1.)))-b)/a;return vec3(q*(y+.15),y);}
 vec3 onePhoto(sampler2D P,sampler2D F,vec2 T,vec3 hi,vec3 lo,vec3 d){vec3 f;
@@ -74,6 +75,7 @@ export class SkyPhotos {
     const v = photoU.uPic.value; this.t = (this.t + dt * (.004 + .007 * wind)) % 1; v.z = this.t; if (!this.on || !this.a) return;
     if (!this.b && this.want !== this.a && this.have.has(this.want) && this.share > 0) { this.b = this.want; this.k = 0; this.put(); }
     if (this.b) { this.k = Math.min(1, this.k + dt / FADE); if (this.k >= 1) { this.a = this.b; this.b = null; this.k = 0; this.put(); this.trim(); } v.y = this.k * this.k * (3 - 2 * this.k); }
+    const of = (n: Photo | null) => n && BLUE[n] || 0; photoU.uBlue.value = of(this.a) + (this.b ? (of(this.b) - of(this.a)) * v.y : 0);
   }
   private put() {
     const L = this.look, v = photoU.uPic.value; if (!L || !this.a) { v.x = 0; return; } v.x = this.share; v.y = this.b ? v.y : 0;

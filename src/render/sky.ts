@@ -15,8 +15,8 @@ const SKY: [number, number[], number[], number[], number, number][] = [
   [1, [.075, .115, .22], [.66, .36, .17], [1, .42, .14], .8, 1.42],
   [6, [.130, .215, .36], [.80, .50, .215], [1, .56, .24], 3.5, 1.06],
   [15, [.132, .262, .455], [.60, .505, .345], [1, .74, .43], 5.7, .77],
-  [35, [.118, .262, .55], [.505, .505, .485], [1, .90, .735], 6.5, .62],
-  [90, [.108, .254, .56], [.490, .515, .52], [1, .935, .80], 7.0, .58],
+  [35, [.118, .262, .55], [.505, .505, .485], [1, .922, .79], 6.5, .61],
+  [90, [.108, .254, .56], [.490, .515, .52], [1, .968, .89], 7.0, .545],
 ];
 /** What a kind of weather does to the air. mix, colour: how far the sky turns into that colour. share: sun that reaches the ground. fog, fogDay: haze density, and what the day adds. pale: the damp, bright air of a clear day. */
 interface Air extends CloudAir { mix: number; colour: number[]; share: number; fog: number; fogDay: number; pale: number; expo: number; dust: number }
@@ -84,6 +84,7 @@ void main(){ vec3 d=normalize(vD); float y=max(d.y,0.),c=max(dot(d,uSunV),0.);
 #ifdef REF
   q/=mix(vec3(uAir.y),vec3(uAir.x),smoothstep(.1,.62,y));
 #endif
+  /* low over the city a clear photo is pale and grey: there it takes the blue of our own sky and keeps its own light and shade */ const vec3 LU=vec3(.3,.59,.11); float ql=dot(q,LU),cl0=max(dot(col,LU),1e-4); q=mix(q,col*mix(1.,ql/cl0,.45),uBlue*(1.-smoothstep(.22,.75,y)));
   col=mix(col,q,pic); }
  col+=night;
 #ifdef REF
