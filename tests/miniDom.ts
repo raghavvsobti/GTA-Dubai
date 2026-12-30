@@ -26,7 +26,7 @@ export const doc = { baseURI: 'http://localhost/', activeElement: null as El | n
 /** A part of the game that a test wants to see. */
 export const extra: { api: object } = { api: {} };
 export const ctx = (lang: Lang, still = true): UiCtx => {
-  const settings = { lang, reduceMotion: still, touchSwap: false } as UiCtx['settings'], api = { profile: new Store({ name: 'Meera', story: null }), districtName: (s: string) => s, ...extra.api } as unknown as UiCtx['api'];
+  const settings = { lang, reduceMotion: still, touchSwap: false, touchLayout: 'wheel' } as UiCtx['settings'], api = { profile: new Store({ name: 'Meera', story: null }), districtName: (s: string) => s, ...extra.api } as unknown as UiCtx['api'];
   return { api, settings, input: 'touch', hands: 'touch', device: { finger: true, glass: true, pad: false, shakes: true }, tab: '', ...makeText(lang, api), toast() {}, watch() {}, open() {}, back() {} };
 };
 export const settle = async () => { for (let i = 0; i < 4; i++) await vi.advanceTimersByTimeAsync(20); };

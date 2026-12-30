@@ -2,6 +2,7 @@
 
 ## 0.12.0
 
+- On a phone, Settings start with one list for the steering: arrow buttons, steering wheel or motion sensor. Motion shows its strength right below.
 - The player has a new body: a man who trains, with a new face, hair and beard, an open shirt over a tee, jeans and sneakers. The earlier look stays in Your look.
 - Front doors open, on your car and on the cars, vans, lorries and buses of the street.
 - Gangster mode: taking a car is one movement with contact, from the handle to the seat. Drivers give up, fight back or drive off. Blows land on head or body and the other one reacts to the place.
