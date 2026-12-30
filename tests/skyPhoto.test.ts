@@ -14,7 +14,7 @@ describe('photos of the sky', () => {
     for (const n of Object.keys(PHOTOS) as Photo[]) { const f = (s: string) => statSync(`public/assets/sky/${n}${s}`).size; expect(f('.bin')).toBe(128 * 32 * 8); expect(f('.bin') + f('.webp')).toBeLessThan(400_000); expect(f('_m.webp')).toBeLessThan(60_000); }
   });
   test('the open air of a photo gets the brightness of our own sky, and leans to its colour', () => { const own = [.11, .25, .55]; for (const p of Object.values(PHOTOS)) { const g = gainOf(p.high, own), c = p.high.map((v, i) => v * g[i]); expect(lum(c) / lum(own)).toBeGreaterThan(.8); expect(lum(c) / lum(own)).toBeLessThan(1.3); } });
-  test('heights bend so that the sun of the photo stands where ours does', () => { for (const [photo, sun] of [[43, 60], [47.9, 35], [19.2, 15]]) expect(90 * Math.pow(sun / 90, bendOf(photo, sun))).toBeCloseTo(photo, 0); });
+  test('heights bend so that the sun of the photo stands where ours does', () => { for (const [photo, sun] of [[43, 43], [47.9, 35], [19.2, 15]]) expect(90 * Math.pow(sun / 90, bendOf(photo, sun))).toBeCloseTo(photo, 0); expect(bendOf(43, 64)).toBeLessThan(1.2); });
   test('the picture that lights the world does not glide, so it needs no new light every second', () => expect(PHOTO.split('#ifdef REF')[1].split('#else')[0]).not.toContain('uPic.z'));
 });
 describe('the film table', () => {

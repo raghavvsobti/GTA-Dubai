@@ -19,8 +19,8 @@ export function photoFor(deg: number, now: Pick<Now, 'from' | 'to' | 'k'>): { na
 const LUM = (c: readonly number[]) => c[0] * .3 + c[1] * .59 + c[2] * .11;
 /** What a photo is multiplied with so that it has the brightness of our own sky at this height, and leans to its colour. */
 export function gainOf(photo: readonly number[], ours: readonly number[], lean = .45): [number, number, number] { const p = LUM(photo), o = Math.max(1e-6, LUM(ours)); return [0, 1, 2].map(i => o / p * Math.pow(Math.max(.2, ours[i] / o) / (photo[i] / p), lean)) as [number, number, number]; }
-/** Bends the heights of a photo so that its sun stands where ours does: 0 and 90 degrees stay. */
-export const bendOf = (photo: number, sun: number) => THREE.MathUtils.clamp(Math.log(photo / 90) / Math.log(THREE.MathUtils.clamp(sun, 1, 85) / 90), .6, 1.7);
+/** Bends the heights of a photo so that its sun stands where ours does: 0 and 90 degrees stay. Under a high sun it stops early, or the haze at the rim of the photo climbs up and hides its clouds. */
+export const bendOf = (photo: number, sun: number) => THREE.MathUtils.clamp(Math.log(photo / 90) / Math.log(THREE.MathUtils.clamp(sun, 1, 85) / 90), .6, 1.12);
 
 const px = (v: number) => { const t = new THREE.DataTexture(new Uint8Array([v, v, v, 255]), 1, 1); t.needsUpdate = true; return t; };
 const one = () => ({ base: { value: px(255) as THREE.Texture }, fine: { value: px(128) as THREE.Texture }, turn: { value: new THREE.Vector2(0, 1) }, high: { value: new THREE.Vector3(1, 1, 1) }, low: { value: new THREE.Vector3(1, 1, 1) } });
@@ -78,6 +78,6 @@ export class SkyPhotos {
   private put() {
     const L = this.look, v = photoU.uPic.value; if (!L || !this.a) { v.x = 0; return; } v.x = this.share; v.y = this.b ? v.y : 0;
     const at = (y: number) => { const k = Math.pow(1 - y, L.air[2]); return [0, 1, 2].map(i => { const z = L.zenith.toArray()[i] * L.air[0]; return z + (L.horizon.toArray()[i] * L.air[1] - z) * k; }); }, hi = at(.82), lo = at(.15);
-    /* clouds and the side of the sun are far brighter than the open air that was measured */ const dim = .84; for (const [n, u] of [[this.a, A], [this.b, B]] as const) { const p = n && this.have.get(n); if (!n || !p) continue; const q = PHOTOS[n]; u.base.value = p.base; u.fine.value = p.fine; const low = n === 'sunset' || n === 'dusk' || n === 'overcast'; u.turn.value.set(q.sun[0] - L.az / (2 * Math.PI), low ? 1 : bendOf(q.sun[1], L.deg)); u.high.value.set(...gainOf(q.high, hi)).multiplyScalar(dim); u.low.value.set(...gainOf(q.low, lo)).multiplyScalar(dim); }
+    /* clouds and the side of the sun are far brighter than the open air that was measured */ for (const [n, u] of [[this.a, A], [this.b, B]] as const) { const p = n && this.have.get(n); if (!n || !p) continue; const q = PHOTOS[n], dim = n === 'sunset' ? .30 + .34 * S(L.deg, -1, 6) : n === 'dusk' ? .30 : n === 'clouds' ? .62 : .84; u.base.value = p.base; u.fine.value = p.fine; const low = n === 'sunset' || n === 'dusk' || n === 'overcast'; u.turn.value.set(q.sun[0] - L.az / (2 * Math.PI), low ? 1 : bendOf(q.sun[1], L.deg)); u.high.value.set(...gainOf(q.high, hi)).multiplyScalar(dim); u.low.value.set(...gainOf(q.low, lo)).multiplyScalar(dim); }
   }
 }
