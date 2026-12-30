@@ -37,6 +37,10 @@ describe('Safari is not asked', () => {
     const root = new THREE.Group(), of = (name: string) => { const g = new THREE.Group(), m = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial()); g.name = name; g.add(m); root.add(g); return m; }, mall = of(BEHIND[1]), burj = of('sight_burj_khalifa'), seen = new Seen(null), cam = new THREE.PerspectiveCamera(), on = () => [mall, burj].map(o => o.layers.isEnabled(0));
     seen.step(cam, [root], 0, BEHIND); expect(on()).toEqual([false, true]); seen.step(cam, [root], 0, []); expect(on()).toEqual([true, true]); seen.step(cam, [root], 0, BEHIND); expect(on()).toEqual([false, true]); seen.clear(); expect(on()).toEqual([true, true]);
   });
+  it('asks again about what was seen: the tower in front may have loaded later', () => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial()), cam = new THREE.PerspectiveCamera(); let front = false, asked = 0; const seen = new Seen({ begin: () => { asked++; return {} as WebGLQuery; }, end: () => {}, answer: () => !front, free: () => {} });
+    const run = (n: number) => { for (let i = 0; i < n; i++) { seen.step(cam, [m]); if (m.layers.isEnabled(0)) { const a = [null, null, cam, null, null, null] as unknown as Parameters<THREE.Mesh['onBeforeRender']>; m.onBeforeRender(...a); m.onAfterRender(...a); } } }; run(40); expect(seen.hidden).toBe(0); expect(asked).toBe(1); front = true; run(130); expect(seen.hidden).toBe(1);
+  });
   it('an open question is freed when the home screen is left', () => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial()), cam = new THREE.PerspectiveCamera(); let open = 0; const seen = new Seen({ begin: () => { open++; return {} as WebGLQuery; }, end: () => {}, answer: () => null, free: () => { open--; } }), was = m.onBeforeRender;
     for (let i = 0; i < 40; i++) { seen.step(cam, [m]); const a = [null, null, cam, null, null, null] as unknown as Parameters<THREE.Mesh['onBeforeRender']>; m.onBeforeRender(...a); m.onAfterRender(...a); } expect(open).toBe(1); seen.clear(); expect(open).toBe(0); expect(m.onBeforeRender).toBe(was);
