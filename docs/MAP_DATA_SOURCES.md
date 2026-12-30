@@ -13,6 +13,7 @@ Checked 24 December 2026. See [MAP_LICENSING.md](MAP_LICENSING.md) for the licen
 | Road works | [RTA news](https://www.rta.ae/) | Checked 25 December 2026 | Facts with a link to the page | New lanes and exits |
 | Petrol stations | Overture places of the kind `gas_station` and buildings of the class `roof` | 2026-12-16.0 | Places: CDLA Permissive 2.0, Apache 2.0 or CC0, by source. Buildings: ODbL | Canopies beside main roads. `pipeline/16_fuel.py` writes `data/roadside/fuel.json`, without names or brands |
 | Shops and names of houses | Overture places and `names` of Overture buildings | 2026-12-16.0 | Places: CDLA Permissive 2.0, Apache 2.0 or CC0, by source. Buildings: ODbL | Names on boards, in English and Arabic as they stand in the data. `pipeline/17_shops.py` writes `public/world/shops/` and `public/world/shops.json.gz` |
+| Photos of the sky | [Poly Haven](https://polyhaven.com), six skies of the "puresky" set, listed in `public/assets/sky/LICENSE.txt` | 30 December 2026 | CC0 1.0 | Sky, and the light it gives. Authors not confirmed, so only Poly Haven is named |
 | Ground height | [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) | Not versioned | Credit per source | Terrain |
 
 The version values come from `pipeline/config.py`.

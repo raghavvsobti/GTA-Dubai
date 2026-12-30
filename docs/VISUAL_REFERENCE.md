@@ -103,4 +103,13 @@ High and ultra do more:
 - **Light in the air.** `halo.ts` draws flat cones under the 44 nearest street lamps and in front of 14 cars. It is one draw call and no light.
 - **Contact.** The occlusion has more power and reaches 3.5 m.
 
+- **Light from surface to surface.** `BOUNCE` in `wetAir.ts` runs at a quarter of the size. Each place takes in light from 20 places around it (ultra 32), up to 7 m away by day and 16 m at night. Only what is in the picture gives light. Below high, a weak light from the sunny ground replaces it (`hemi` in `scene.ts`).
+- **Soft shadows.** `sunShadow` in `sun.ts` asks the shadow map three times how far away the thing is that throws the shadow, and widens the edge with it.
+
+Medium, high and ultra:
+
+- **Real skies.** `skyPhoto.ts` shows six photos, chosen by the height of the sun and the weather, each turned so that its sun stands at ours. A photo fades into the next in 14 s. Its brightness follows the table `SKY`, so fog, exposure and lamps fit as before. The same photo lights the world and shows in glass. The horizon belongs to our haze, the night to the glow of the city, and thick air hides the photo. `tools/skies.py` makes the files: 30 to 220 KB for each sky, loaded after the start.
+- **Film look.** `grade.ts` makes a table of 17 x 17 x 17 colours from a few numbers for each mood (noon, golden, dusk, night, rain) and blends them. Gangster mode takes 1.35 times as much.
+- **Beams.** The sun in the air has 8 steps on medium, 14 on high, 20 on ultra, and is stronger while the sun is low.
+
 `src/game/eye.ts` opens the eye by half in tunnels and under bridges by day, on medium and above.
