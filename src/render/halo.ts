@@ -14,10 +14,10 @@ export class Halo {
   constructor(private s: Scene3) {
     if (s.tier.name !== 'high' && s.tier.name !== 'ultra') return; const g = new THREE.PlaneGeometry(1, 1), at = (n: string, v: Float32Array) => { const b = new THREE.InstancedBufferAttribute(v, 4); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, b); }; at('aAt', this.a); at('aAxis', this.d); at('aLight', this.c);
     const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false, uniforms: { uPower: this.power },
-      vertexShader: `attribute vec4 aAt,aAxis,aLight;uniform float uPower;varying vec3 vC;varying vec2 vQ;
+      vertexShader: `attribute vec4 aAt,aAxis,aLight;uniform float uPower;varying vec3 vC;varying vec3 vQ;
 void main(){vec3 A=normalize(aAxis.xyz),E=cameraPosition-aAt.xyz;float v=uv.y,d=length(E);vec3 X=cross(A,E/d);float s=length(X);X/=max(s,.001);vec3 p=aAt.xyz+A*aAxis.w*v+X*(uv.x-.5)*2.*(.12+aAt.w*v);
-vC=aLight.rgb*uPower*smoothstep(.06,.45,s)*smoothstep(${FAR}.,60.,d)*smoothstep(1.5,7.,d);vQ=vec2(uv.x*2.-1.,v);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-      fragmentShader: 'varying vec3 vC;varying vec2 vQ;void main(){float u=vQ.x*vQ.x,v=vQ.y,e=1.-v;gl_FragColor=vec4(vC*(exp(-u*2.6)*(1.-u)*(1.-u)*e*e/(.14+v)),1.);}' });
+vC=aLight.rgb*uPower*smoothstep(.06,.45,s)*smoothstep(${FAR}.,60.,d)*smoothstep(1.5,7.,d);/* a cone is no rectangle: the way from the middle and the half width go to the pixel apart, or the light slides to one edge along the seam of the two triangles */ float w=.12+aAt.w*v;vQ=vec3((uv.x*2.-1.)*w,v,w);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+      fragmentShader: 'varying vec3 vC;varying vec3 vQ;void main(){float q=vQ.x/vQ.z,u=min(1.,q*q),v=vQ.y,e=1.-v;gl_FragColor=vec4(vC*(exp(-u*2.6)*(1.-u)*(1.-u)*e*e*.62/(.3+v)),1.);}' });
     const o = this.o = new THREE.InstancedMesh(g, m, MOST); o.name = 'halo'; o.userData.gain = 1; o.frustumCulled = false; o.renderOrder = 7; o.count = 1; this.put(0, 0, -400, 0, 1, 0, -1, 0, 1, 0, 0, 0); s.scene.add(o);
   }
   private put(i: number, x: number, y: number, z: number, wide: number, dx: number, dy: number, dz: number, long: number, r: number, g: number, b: number) { this.a.set([x, y, z, wide], i * 4); this.d.set([dx, dy, dz, long], i * 4); this.c.set([r, g, b, 0], i * 4); }

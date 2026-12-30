@@ -16,3 +16,4 @@ test('the light in the air is a picture and no light: the shaders of the city st
   const s = readFileSync('src/render/halo.ts', 'utf8'); expect(s).not.toMatch(/new THREE\.\w+Light\(/); expect(s).toContain("'high'"); const p = readFileSync('src/render/post.ts', 'utf8'); expect(p).toContain('s.bloom ? { STREAK');
 });
 test('no surface writes light that is no number or below zero, or the mirror picture of the car turns it black', () => expect(readFileSync('src/render/materials.ts', 'utf8')).toMatch(/isnan\(gl_FragColor\.rgb\)[^;]*\)gl_FragColor\.rgb=vec3\(0\.\);gl_FragColor\.rgb=clamp/));
+test('the light under a lamp stays in the middle of its cone', () => { const s = readFileSync('src/render/halo.ts', 'utf8'); expect(s).toContain('vQ=vec3((uv.x*2.-1.)*w,v,w)'); expect(s).toContain('q=vQ.x/vQ.z'); });
