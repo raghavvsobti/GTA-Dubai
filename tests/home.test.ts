@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { cached, sweepMaterials, wearing } from '../src/render/castMaterials';
 import { pieces } from '../src/render/far';
-import { Seen } from '../src/render/seen';
+import { BEHIND, isWebKit, Seen } from '../src/render/seen';
 import { overEdge } from '../src/render/terrace';
 
 describe('the home screen draws what its picture shows', () => {
@@ -23,6 +23,22 @@ describe('the home screen draws what its picture shows', () => {
     const picture = () => { seen.step(cam, [root]); draw(other); draw(cam); }; for (let i = 0; i < 60; i++) picture();
     expect([on(front), on(back), on(glass)]).toEqual([true, false, true]); expect(seen.hidden).toBe(1); expect(asked).toBe(2);
     cam.position.x = 1; picture(); expect(on(back)).toBe(true); expect(seen.hidden).toBe(0); expect(freed).toBe(asked);
+  });
+});
+
+describe('Safari is not asked', () => {
+  const W = 'AppleWebKit/605.1.15 (KHTML, like Gecko)', C = 'AppleWebKit/537.36 (KHTML, like Gecko)';
+  it('Safari and all browsers of an iPhone are WebKit, Chrome, Edge, Android and Firefox are not', () => {
+    for (const u of [`Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) ${W} Version/27.2 Safari/605.1.15`, `Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) ${W} CriOS/140.0 Mobile/15E148 Safari/604.1`, `Mozilla/5.0 (iPad; CPU OS 19_0 like Mac OS X) ${W} FxiOS/140.0 Mobile/15E148 Safari/605.1.15`, `Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) ${W} Mobile/15E148`]) expect(isWebKit(u), u).toBe(true);
+    for (const u of [`Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) ${C} Chrome/140.0.0.0 Safari/537.36`, `Mozilla/5.0 (X11; Linux x86_64) ${C} HeadlessChrome/140.0.0.0 Safari/537.36`, `Mozilla/5.0 (Windows NT 10.0) ${C} Chrome/140.0.0.0 Safari/537.36 Edg/140.0`, 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:140.0) Gecko/20100101 Firefox/140.0', '']) expect(isWebKit(u), u).toBe(false);
+  });
+  it('leaves out the list only, and brings it back', () => {
+    const root = new THREE.Group(), of = (name: string) => { const g = new THREE.Group(), m = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial()); g.name = name; g.add(m); root.add(g); return m; }, mall = of(BEHIND[1]), burj = of('sight_burj_khalifa'), seen = new Seen(null), cam = new THREE.PerspectiveCamera(), on = () => [mall, burj].map(o => o.layers.isEnabled(0));
+    seen.step(cam, [root], 0, BEHIND); expect(on()).toEqual([false, true]); seen.step(cam, [root], 0, []); expect(on()).toEqual([true, true]); seen.step(cam, [root], 0, BEHIND); expect(on()).toEqual([false, true]); seen.clear(); expect(on()).toEqual([true, true]);
+  });
+  it('an open question is freed when the home screen is left', () => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial()), cam = new THREE.PerspectiveCamera(); let open = 0; const seen = new Seen({ begin: () => { open++; return {} as WebGLQuery; }, end: () => {}, answer: () => null, free: () => { open--; } }), was = m.onBeforeRender;
+    for (let i = 0; i < 40; i++) { seen.step(cam, [m]); const a = [null, null, cam, null, null, null] as unknown as Parameters<THREE.Mesh['onBeforeRender']>; m.onBeforeRender(...a); m.onAfterRender(...a); } expect(open).toBe(1); seen.clear(); expect(open).toBe(0); expect(m.onBeforeRender).toBe(was);
   });
 });
 

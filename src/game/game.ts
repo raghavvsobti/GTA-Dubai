@@ -49,7 +49,7 @@ import { loadCar, loadModelFile } from '../render/models/load';
 import type { CarModel } from '../render/models/assemble';
 import { bikeRow } from '../core/bike';
 import { Terrace, UP } from '../render/terrace';
-import { asker, Seen } from '../render/seen';
+import { asker, BEHIND, isWebKit, Seen } from '../render/seen';
 import { WIDEST } from '../render/sun';
 import { Hall } from './hall';
 import { keepMode } from './gang/save';
@@ -918,7 +918,7 @@ capers.end(); this.race.end(); this.cheats.end(); this.khalas.drop(); this.shot.
       this.focus = { ...STAGE }; if (this.roof) { this.stagePose = { ...this.roof.p }; this.toBurj = this.roof.burj; this.focus = { x: this.roof.p.x, y: this.roof.p.y }; this.stageView(); } else if (S.ready(STAGE.x, STAGE.y, 40)) { let b: { x: number; y: number; z: number; h: number } | null = null, bd = 1e9; for (const e of S.world.edges.values()) { if (e.cls < 3 || e.cls > 7 || e.len < 40 || e.o.some(v => Math.abs(v) > .2)) continue; for (const dir of e.lb ? [1, -1] as const : [1] as const) { const p = S.world.at(e, dir, e.len / 2, e.hw * .45 - STAGE.side), t = Math.atan2(P.burj.y - p.y, P.burj.x - p.x) - p.h, q = Math.hypot(p.x - STAGE.x, p.y - STAGE.y) + 120 * Math.abs(Math.abs(Math.atan2(Math.sin(t), Math.cos(t))) - 3.1); if (q < bd) { bd = q; b = p; } } }
         if (b) { this.stagePose = { x: b.x, y: b.y, z: S.world.surface(b.x, b.y, b.z).z + UP, h: b.h + STAGE.yaw, pitch: 0, roll: 0, steer: .18 }; this.focus = { x: b.x, y: b.y }; this.toBurj = Math.atan2(P.burj.y - b.y, P.burj.x - b.x) - this.stagePose.h; this.roof = { p: { ...this.stagePose }, burj: this.toBurj }; this.stageView(); } }
     }
-    S.indoors = .12; S.update(this.focus.x, this.focus.y, 0, 0, dt); const p = this.stagePose, H = this.hall, calm = this.settings.value.reduceMotion, menu = this.screen.value === 'menu', g = this.stg;
+    S.indoors = .12; /* back from a part of the story: its street is let go */ if (this.stagePose && !COVERED.has(this.screen.value) && this.screen.value !== 'map' && (this.focus.x !== this.stagePose.x || this.focus.y !== this.stagePose.y)) this.focus = { x: this.stagePose.x, y: this.stagePose.y }; S.update(this.focus.x, this.focus.y, 0, 0, dt); const p = this.stagePose, H = this.hall, calm = this.settings.value.reduceMotion, menu = this.screen.value === 'menu', g = this.stg;
     /* a picture behind a cover shows the car already: its head lamp is a light, and every shader is built for the number of lights */ this.rig.holder.visible = !!p || COVERED.has(this.screen.value) && !!this.rig.model; if (!p) { S.camera.position.set(0, 60, 0); this.aloft(false); return; }
     H.step(dt, { calm, idle: !!g && !menu }, this.stand); if (H.arrived) this.greetT = 0; this.greetT += dt; const h = p.h + H.turn, on = calm ? this.greetT < .9 : this.greetT < .16 || this.greetT > .3 && this.greetT < .9;
     this.rig.pose({ ...p, h, x: p.x + Math.cos(h) * H.shift, y: p.y + Math.sin(h) * H.shift }, H.speed, dt); this.rig.holder.visible = H.seen; this.rig.lamps(on || this.nightLevel() > .3 ? PARKED : null, false, dt, 0 /* the dark floor of the terrace shows a lamp like a mirror */);
@@ -929,7 +929,8 @@ capers.end(); this.race.end(); this.cheats.end(); this.khalas.drop(); this.shot.
   }
   /** From the terrace the streets are hidden behind its edge. Behind a cover all is there, so that it is sent and linked for the drive. */ private aloft(on: boolean) {
     const S = this.s3; S.aloft = on; this.actors.aloft = on; S.sun.rest = on && !this.hall.speed; this.casting(!on || S.sun.wide || !!this.hall.speed); if (!on || S.tier.mirrors || !this.shaders?.idle) { this.seen?.clear(); return; }
-    (this.seen ??= new Seen(asker(S.renderer))).step(S.camera, [S.root, ...this.actors.tall], S.sun.shaded ? WIDEST + 60 : 0);
+    if (!this.seen) { this.seen = new Seen(isWebKit() ? null : asker(S.renderer)); /* no question stays open when another part of the game loads */ this.screen.subscribe(s => { if (COVERED.has(s)) this.seen!.clear(); }); }
+    this.seen.step(S.camera, [S.root, ...this.actors.tall], S.sun.shaded ? WIDEST + 60 : 0, !S.sun.shaded && this.screen.value === 'menu' && S.camera.aspect > 1.2 ? BEHIND : []);
   }
   /** No tower throws its shadow on the terrace: the evening sun stands low over the sea of roofs. So the city is left out of the sharp ring, which is drawn in every picture. */ private dull: THREE.Object3D[] = [];
   private casting(on: boolean) { const l = this.dull; if (on) { for (const o of l) o.castShadow = true; l.length = 0; } else if (!l.length && this.s3.sun.shaded) for (const r of [this.s3.root, ...this.actors.tall, this.actors.street.group]) r.traverse(o => { if (o.castShadow) { o.castShadow = false; l.push(o); } }); }
