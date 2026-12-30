@@ -59,6 +59,11 @@ android {
         }
     }
     buildTypes {
+        debug {
+            // The Play inspection bundle is unsigned; bundletool signs device APKs with its local debug key.
+            // Normal sideload assembleDebug retains standard Android Gradle debug signing.
+            if (playAssets && !playRelease) signingConfig = null
+        }
         release {
             if (playRelease) signingConfig signingConfigs.upload
             minifyEnabled true

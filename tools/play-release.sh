@@ -16,7 +16,7 @@ npx vite build
 node tools/mobile.mjs
 npx cap sync android
 node tools/play-assets.mjs
-(cd android; DD_PLAY_RELEASE=1 ./gradlew --no-daemon clean bundleRelease)
+(cd android; DD_PLAY_RELEASE=1 ./gradlew --no-daemon --stacktrace --max-workers=2 -Dorg.gradle.jvmargs=-Xmx4g clean bundleRelease)
 bundle=android/app/build/outputs/bundle/release/app-release.aab
 test -s "$bundle"
 jarsigner -verify "$bundle"
