@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { env } from './env';
+import { isWebKit } from './seen';
 import type { Scene3 } from './scene';
 
 /** What lights the air at night: the nearest street lamps, and the head lamps of cars. */
@@ -12,7 +13,7 @@ interface Car { x: number; y: number; z: number; h: number; len?: number; kind: 
 export class Halo {
   private o: THREE.InstancedMesh | null = null; private a = new Float32Array(MOST * 4); private d = new Float32Array(MOST * 4); private c = new Float32Array(MOST * 4); private near: [number, number, number, number, number, number][] = []; private own: THREE.Object3D | null = null; private power = { value: 0 };
   constructor(private s: Scene3) {
-    if (s.tier.name !== 'high' && s.tier.name !== 'ultra') return; const g = new THREE.PlaneGeometry(1, 1), at = (n: string, v: Float32Array) => { const b = new THREE.InstancedBufferAttribute(v, 4); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, b); }; at('aAt', this.a); at('aAxis', this.d); at('aLight', this.c);
+    if (s.tier.name !== 'high' && s.tier.name !== 'ultra' || isWebKit()) return; const g = new THREE.PlaneGeometry(1, 1), at = (n: string, v: Float32Array) => { const b = new THREE.InstancedBufferAttribute(v, 4); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, b); }; at('aAt', this.a); at('aAxis', this.d); at('aLight', this.c);
     const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false, uniforms: { uPower: this.power },
       vertexShader: `attribute vec4 aAt,aAxis,aLight;uniform float uPower;varying vec3 vC;varying vec3 vQ;
 void main(){vec3 A=normalize(aAxis.xyz),E=cameraPosition-aAt.xyz;float v=uv.y,d=length(E);vec3 X=cross(A,E/d);float s=length(X);X/=max(s,.001);vec3 p=aAt.xyz+A*aAxis.w*v+X*(uv.x-.5)*2.*(.12+aAt.w*v);
