@@ -1,7 +1,11 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { LookStage, shift } from '../src/game/story/director';
-import { LOOK } from '../src/game/story/types';
+import { lookOf } from '../src/game/look';
+import { newProfile, save } from '../src/game/save';
+import { newStory } from '../src/game/story/engine';
+import { SCRIPT } from '../src/game/story/script';
+import { FIRST, LOOK } from '../src/game/story/types';
 import { fileFor } from '../src/render/cast';
 import { Eye } from '../src/render/outings/live';
 
@@ -35,4 +39,13 @@ describe('the character screen', () => {
       expect(w / h).toBeCloseTo(1, 5); if (f) { expect((o.x + 1) / 2).toBeCloseTo(f.x + f.w / 2, 5); expect((1 - o.y) / 2).toBeCloseTo(f.y + f.h / 2, 5); }
     }
   });
+});
+
+describe('the first standard look', () => {
+  const file = (o: object) => save.read(JSON.stringify({ ...newProfile('A'), ...o }))!;
+  it('gives way to the new one once, and can be chosen again', () => {
+    expect(lookOf(file({ figure: undefined, look: FIRST }))).toEqual(LOOK); expect(file({ figure: undefined, look: FIRST }).figure).toBe(2); expect(lookOf(file({ figure: 2, look: FIRST }))).toEqual(FIRST);
+  });
+  it('leaves a look of one\'s own alone', () => { const own = { ...FIRST, outfit: 2, colour: 1 }; expect(lookOf(file({ figure: undefined, look: own }))).toEqual(own); expect(lookOf(file({ figure: undefined, look: LOOK }))).toEqual(LOOK); });
+  it('gives way in a story of an old save too', () => { const story = { ...newStory(SCRIPT, FIRST) }; expect(lookOf(file({ figure: undefined, look: undefined, story }))).toEqual(LOOK); });
 });

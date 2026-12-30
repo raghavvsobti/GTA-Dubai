@@ -11,7 +11,7 @@ def face(c):
 
 
 def back(c): # dark panel across the tailgate, the lamps hide in it when they are off
-    c.sy('trim', Cut(c.B, mapped(rect(.001, .955, .80, 1.075), c.rear), .002).mesh, GLOSS); blade(c, 0.445, 0.68, rear=True); c.sy('trim', strip(c.RS, [c.rf(z, .64) for z in np.linspace(.66, .84, 5)], .0015, rbar(.030, .006, .002), deg=60), st(0x7a0709, .15))
+    c.sy('trim', Cut(c.B, mapped(rect(.001, .955, .80, 1.075), c.rear), .002).mesh, GLOSS); blade(c, 0.445, 0.68, rear=True); reflector(c, .64, .66, .84, .030)
 
 
 def tails(c):
@@ -19,7 +19,7 @@ def tails(c):
     S('tail', [(u, q) for u in U(.06, .94, 13)], .016, REDL); S('brake', [(u, b + (d - b) * .26) for u in U(.60, .92)], .022, REDL); S('right', [(u, b + (d - b) * .26) for u in U(.32, .56)], .020, AMB); S('reverse', [(u, b + (d - b) * .26) for u in U(.10, .27)], .020, CLR)
 
 
-CAR = dict(id='rangerover', xf=1.651, xr=-1.346, wr=.400, arch=.452, ap=2.15, foot=.36, doors=(1.000, -.110, -1.180), width=.985, swell=.016, lip=1.0175, lipw=.022, fall=.10, housing=.88, sill=.460, sillsty=BLK, gate=.80, apron=.700, apronR=.720, step=None, handle=.985, cards=.55,
+CAR = dict(id='rangerover', rearkit=dict(apron=(.520, .570, .86), tips=[(.62, .220, .062, .016, 1)]), xf=1.651, xr=-1.346, wr=.400, arch=.452, ap=2.15, foot=.36, doors=(1.000, -.110, -1.180), width=.985, swell=.016, lip=1.0175, lipw=.022, fall=.10, housing=.88, sill=.460, sillsty=BLK, gate=.80, apron=.700, apronR=.720, step=None, handle=.985, cards=.55,
     side=[(.070, .355), (.014, .405, .02), (.002, .68, 1.8), (.004, .965, .35), (.024, 1.075, .10), (.095, 1.140)], nose=((.36, .06), (.60, .010), (.80, 0), (.98, .012), (1.06, .040), (1.10, .075), (1.14, .14)), tail=((.36, .06), (.60, .012), (.80, 0), (1.00, .008), (1.14, .035)),
     plan=dict(nose=(2.482, .56, 2.450), front=(2.250, .34), rear=(-2.300, .36), tail=-2.490, crown=.010, bow=.006), rise=lambda x: .006 + (1.0 - x) * .006,
     house=dict(top=lambda x: 1.782 - .020 * ((x + .55) / 1.25) ** 2, screen=lambda t: 1.080 - .790 * t - .05 * t * (1 - t), side=lambda t: .858 - .160 * t + .060 * t * (1 - t), rear=lambda t: -2.440 + .330 * t - .08 * t * (1 - t), quarter=(-2.120, .165), corner=.17, round=.030, panes=(.060, .900)), blackpillars=True, beltend=-2.18, belt=GLOSS,

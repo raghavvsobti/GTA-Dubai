@@ -1,5 +1,6 @@
 import type { Lang } from '../api';
 import { again } from '../../core/again';
+import { hear, track, type Track } from '../../core/heard';
 import type { Beat, Line } from '../story/types';
 import { deviceSpeech, type Speech } from './browser';
 import { lineKey, SAID } from './key';
@@ -7,13 +8,14 @@ import { lineKey, SAID } from './key';
 /** Written by pipeline/voice/make.py. For each language: key of a line -> [name of the clip, seconds]. */
 export type Manifest = { v: number; ext: string } & Record<Lang, Record<string, [file: string, seconds: number]>>;
 /** The part of an audio element that the player uses. Tests give a fake one. */
-export interface Sound { src: string; volume: number; play(): Promise<void>; pause(): void; onended: ((...a: any[]) => any) | null; onerror: ((...a: any[]) => any) | null }
+export interface Sound { currentTime?: number; src: string; volume: number; play(): Promise<void>; pause(): void; onended: ((...a: any[]) => any) | null; onerror: ((...a: any[]) => any) | null }
 export interface Parts {
   /** The list of clips. null = there is none, every line goes to the browser voice. */ manifest(): Promise<Manifest | null>;
   /** Folder of the clips, with a slash at the end. */ base: string;
   sound(): Sound;
   /** A clip as a local address that the sound can play, or a rejection. */ load(url: string): Promise<string>; free(address: string): void;
   speech: Speech;
+  /** a clip begins to sound, null = it is over. clock = its seconds. The lips follow it. */ hears?(address: string | null, clock?: () => number): void;
   /** Language tag of the browser voice, such as "ar-SA". */ tag(lang: Lang): string;
   /** Only for a text that the voice of the device may read: a clip that has not started after so many milliseconds counts as failed. */ patience: number;
   /** Calls `run` inside the first touch or key of the player. Phones let a sound start by itself only after that. */ gesture?(run: () => void): void;
@@ -25,12 +27,18 @@ export interface Say {
   /** what the voice of the device reads. Without it, the texts themselves */ plain?: string;
 }
 
+/** Reads each clip once beside its playing. The sound itself is not touched: it does not go through a graph that a phone may stop. */
+function listener() {
+  const kept = new Map<string, Promise<Track | null>>(); let on: string | null = null;
+  const read = async (a: string): Promise<Track | null> => { if (typeof OfflineAudioContext === 'undefined') return null; const b = await (await fetch(a)).arrayBuffer(), s = await new OfflineAudioContext(1, 1, 16000).decodeAudioData(b); return track(s.getChannelData(0), s.sampleRate); };
+  return (a: string | null, clock?: () => number) => { on = a; hear(null); if (!a) return; let t = kept.get(a); if (!t) { kept.set(a, t = read(a).catch(() => null)); if (kept.size > 12) kept.delete(kept.keys().next().value!); } void t.then(q => { if (on === a) hear(q, clock); }); };
+}
 const base = () => new URL(`${(import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? './'}assets/voice/`, typeof document === 'undefined' ? 'http://localhost/' : document.baseURI).href;
 /** The parts of a real browser. The clip is fetched whole and played from memory, so a service worker never has to answer a request for a part of a file. */
 export const browserParts = (tag: (lang: Lang) => string): Parts => ({
   manifest: () => again(() => import('./manifest.json')).then(m => (m.default ?? m) as unknown as Manifest, () => null), base: base(), tag, speech: deviceSpeech(), patience: 3000,
   sound: () => typeof Audio === 'undefined' ? { src: '', volume: 1, play: () => Promise.reject(new Error('no audio')), pause() {}, onended: null, onerror: null } : new Audio(),
-  load: async url => { const r = await fetch(url); if (!r.ok) throw new Error(`${r.status}`); return URL.createObjectURL(await r.blob()); }, free: a => URL.revokeObjectURL(a),
+  load: async url => { const r = await fetch(url); if (!r.ok) throw new Error(`${r.status}`); return URL.createObjectURL(await r.blob()); }, free: a => URL.revokeObjectURL(a), hears: listener(),
   gesture: run => { if (typeof addEventListener === 'undefined') return; const on = () => { for (const k of ['pointerdown', 'touchend', 'keydown']) removeEventListener(k, on, true); run(); }; for (const k of ['pointerdown', 'touchend', 'keydown']) addEventListener(k, on, true); },
   silence: () => { const n = 400, b = new DataView(new ArrayBuffer(44 + n)), w = (at: number, t: string) => [...t].forEach((c, i) => b.setUint8(at + i, c.charCodeAt(0))); w(0, 'RIFF'); b.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true); b.setUint32(24, 8000, true); b.setUint32(28, 8000, true); b.setUint16(32, 1, true); b.setUint16(34, 8, true); w(36, 'data'); b.setUint32(40, n, true); for (let i = 0; i < n; i++) b.setUint8(44 + i, 128); return URL.createObjectURL(new Blob([b], { type: 'audio/wav' })); },
 });
@@ -79,7 +87,7 @@ export class Talk {
   part(beat: Beat | null, lang: Lang) { for (const l of spokenLines(beat).slice(0, KEEP / 2)) this.preload(l.who, l.text[lang], lang); }
 
   /** Stops the clip and the browser voice. */
-  stop() { this.turn++; this.playing = false; if (this.el) { this.el.onended = this.el.onerror = null; this.el.pause(); } this.p.speech.stop(); }
+  stop() { this.turn++; this.playing = false; this.p.hears?.(null); if (this.el) { this.el.onended = this.el.onerror = null; this.el.pause(); } this.p.speech.stop(); }
 
   /** Fetches clips of the coach or the navigation that come soon, such as the street names of the next turns. */
   warm(texts: string[], lang: Lang) { for (const t of texts.slice(0, KEEP / 2)) this.preload(SAID, t, lang); }
@@ -106,9 +114,9 @@ export class Talk {
     if (!now() || failed) { clearTimeout(late); return; } if (!all[0]) return fail();
     const rest = all.filter((a): a is string => !!a), el = this.el ??= this.p.sound(); el.volume = Math.max(0, Math.min(1, o.volume));
     const next = async () => {
-      const address = rest.shift(); if (!address) { this.playing = false; return; }
+      const address = rest.shift(); if (!address) { this.playing = false; this.p.hears?.(null); return; }
       el.onended = () => { done++; if (now() && !failed) void next(); }; el.onerror = fail; el.src = address;
-      try { await el.play(); clearTimeout(late); } catch { fail(); }
+      this.p.hears?.(address, () => el.currentTime ?? 0); try { await el.play(); clearTimeout(late); } catch { fail(); }
     };
     await next();
   }

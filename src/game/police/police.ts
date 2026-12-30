@@ -7,6 +7,7 @@ import type { Vehicle } from '../../core/vehicle';
 import type { World } from '../../core/world';
 import type { Wrecks } from '../../core/wrecks';
 import { EF } from '../../core/types';
+import { fenced } from '../../core/gardens';
 import { Solid } from '../../core/solids';
 import { carsOf, passes, plan, type Block } from './blocks';
 import { look, steer, Trail, type Known, type Scene } from './driver';
@@ -179,7 +180,7 @@ export class Police {
     for (const a of this.host.traffic.near(Q.x, Q.y, NEAR)) if (hyp(a.x - Q.x, a.y - Q.y) < 9 + a.len / 2 && Math.abs(a.z - Q.z) < 3) return false; if (this.walled(Q.x, Q.y)) return false;
     const u = new Unit(++this.seq, kind, Q.x, Q.y, Q.z, Q.h, Math.min(16, e.speed / 3.6 * .8)); u.way.set(e, d, s); u.lane = n - 1; u.think = this.seq; u.settle(w, 1); u.far = 200; this.units.push(u); return true;
   }
-  private walled(x: number, y: number) { for (const { t, b } of this.host.world.buildingsNear(x, y)) { if (b.gate || b.posts?.length) continue; const X = x - t.ox, Y = y - t.oy; if (X < b.minx - 1 || X > b.maxx + 1 || Y < b.miny - 1 || Y > b.maxy + 1) continue; const r = b.rings[0]; let c = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > Y !== r[j + 1] > Y && X < (r[j] - r[i]) * (Y - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; if (c) return true; } return false; }
+  private walled(x: number, y: number) { if (fenced(this.host.world.tiles, x, y, .9)) return true; for (const { t, b } of this.host.world.buildingsNear(x, y)) { if (b.gate || b.posts?.length) continue; const X = x - t.ox, Y = y - t.oy; if (X < b.minx - 1 || X > b.maxx + 1 || Y < b.miny - 1 || Y > b.maxy + 1) continue; const r = b.rings[0]; let c = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > Y !== r[j + 1] > Y && X < (r[j] - r[i]) * (Y - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; if (c) return true; } return false; }
   /** May this one go? Only where you do not see it. */
   private done(u: Unit, d: number): boolean {
     if (u.mode === 'post') return false; const hidden = !u.shown && d > 60 || d > 280; if (!Number.isFinite(u.x + u.y + u.vx)) return true; if (u.mode === 'block') return false; if (!hidden) return u.mode === 'leave' && u.t > 40 && d > 90;

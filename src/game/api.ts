@@ -104,7 +104,7 @@ export interface Profile {
   distance: number; discovered: string[]; lastRentDay: string;
   /** pay of the shifts and what the used car took from it, src/game/shifts.ts */ shifts?: string[];
   /** null = no story, full licence. Saves from before the story have none. */ story?: StoryState | null;
-  /** how the player looks, in every mode. Read it with lookOf in game/look.ts */ look?: import('./story/types').Look;
+  /** how the player looks, in every mode. Read it with lookOf in game/look.ts */ look?: import('./story/types').Look; /** 2 = this profile knows the second standard figure, see renewed in game/look.ts */ figure?: number;
   /** rented home, months and evenings out. home is null while the player rents. Older saves get it in readProfile */ life?: LifeState;
   /** best scores of missions and daily drives. Older saves get it in readProfile */ play?: PlayState;
   /** the world clock. Older saves get it in readProfile */ sky?: SkyState;

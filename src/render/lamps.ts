@@ -78,14 +78,14 @@ export class LampField {
   /** Share of motorway masts near the car, and the colour that follows it: warm in the streets, nearly white on a motorway. */ private white = 0; private now = 0;
   private cx = 1e9; private cy = 1e9; private seen = -1; private wait = 0;
   /** Lamps in the picture, for the tests and the debug view. */ count = 0;
-  constructor() { const t = this.tex; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.generateMipmaps = false; t.needsUpdate = true; t.onUpdate = () => { this.full = false; }; this.light.map = t; this.light.color.setRGB(1, .78, -.5); this.light.shadow.camera.far = HIGH * 3; }
+  constructor() { const t = this.tex; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.generateMipmaps = false; t.needsUpdate = true; t.onUpdate = () => { this.full = false; }; this.light.map = t; this.light.color.setRGB(1, .86, -.68); this.light.shadow.camera.far = HIGH * 3; }
 
   /**
    * x, y: the car in the world (east, north). tiles: what is loaded. ox, oy: the origin of the scene. level: 0 by day up to 1 at night.
    * The picture is drawn again when the car has left the middle by 10 m, when tiles came or went, and every two seconds.
    */
   update(x: number, y: number, tiles: Tile[], ox: number, oy: number, level: number, dt: number) {
-    this.light.intensity = 1.25 * level; if (level < .02) return; this.now += (this.white - this.now) * Math.min(1, dt * .8); this.light.color.setRGB(1, .78 + .16 * this.now, -(.5 + .35 * this.now));
+    this.light.intensity = 1.25 * level; if (level < .02) return; this.now += (this.white - this.now) * Math.min(1, dt * .8); this.light.color.setRGB(1, .86 + .08 * this.now, -(.68 + .17 * this.now));
     const gx = Math.round(x / STEP) * STEP, gy = Math.round(y / STEP) * STEP; this.wait -= dt;
     if (gx === this.cx && gy === this.cy && this.seen === tiles.length && this.wait > 0) return; this.cx = gx; this.cy = gy; this.seen = tiles.length; this.wait = 2;
     // the lamps near the middle and the height of their feet

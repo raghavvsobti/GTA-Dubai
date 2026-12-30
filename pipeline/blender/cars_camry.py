@@ -12,7 +12,7 @@ def face(c):
 
 def back(c):
     c.sy('trim', strip(c.B, [(c.yu(-2.38, .905), v) for v in np.linspace(c.rear(.60, .90)[1], c.mid, 9)], .003, rbar(.034, .012, .005, 3), deg=60), CHROME)
-    c.sy('trim', strip(c.RS, [c.rf(z, .435) for z in np.linspace(.66, .80, 5)], .0015, rbar(.030, .006, .002), deg=60), st(0x7a0709, .15)); ad = c.ad; diffuser(c, [(-.70, .19), (.70, .19), (.66, .300), (.56, .345), (-.56, .345), (-.66, .300)])
+    reflector(c, .435, .66, .80, .030); ad = c.ad; diffuser(c, [(-.70, .19), (.70, .19), (.66, .300), (.56, .345), (-.56, .345), (-.66, .300)])
     tip(c, c.Rb(.60, .30)[0] - .004, .262, .60, .092, .074, .030)
 
 
@@ -26,7 +26,7 @@ def tail_lamp(c):
     r, s_ = c.rear, c.side; return Polygon([r(.60, .862), r(.60, .925), r(.78, .950), s_(-2.02, .960), s_(-2.06, .925), s_(-2.24, .800), r(.80, .770)]).buffer(-.010).buffer(.010)
 
 
-CAR = dict(id='camry', xf=1.4775, xr=-1.3475, wr=.334, arch=.374, ap=2.15, foot=.255, doors=(.950, -.150, -1.160), width=.905, swell=.020, lip=.9135, lipw=.016, fall=.09, housing=.80, under=(.21, 1.4), cards=.40, step=None, sill=.262, sillsty=PAINT, gate=.62, apron=.560, apronR=.665, handle=.795,
+CAR = dict(id='camry', rearkit=dict(badge=.905), xf=1.4775, xr=-1.3475, wr=.334, arch=.374, ap=2.15, foot=.255, doors=(.950, -.150, -1.160), width=.905, swell=.020, lip=.9135, lipw=.016, fall=.09, housing=.80, under=(.21, 1.4), cards=.40, step=None, sill=.262, sillsty=PAINT, gate=.62, apron=.560, apronR=.665, handle=.795,
     side=[(.070, .172), (.016, .215, .03), (.002, .40, 1.2), (.012, .690, .30), (.030, .800, .10), (.086, .885)], nose=((.17, .10), (.30, .015), (.45, 0), (.62, .015), (.74, .055), (.82, .11), (.885, .19)), tail=((.17, .14), (.30, .03), (.45, 0), (.62, .008), (.70, .030), (.82, .064), (.885, .078)),
     plan=dict(nose=(2.418, .42, 2.36), front=(2.06, .52), rear=(-2.300, .36), tail=-2.425, crown=.012, bow=.005), rise=lambda x: (.034 if x > 1 else .043) * (1.0 - x) + .010 * ease((-1.2 - x) / .9) - .118 * ease((x - 1.0) / 1.45),
     house=dict(top=lambda x: 1.376 - .052 * ((x + .30) / .80) ** 2, screen=lambda t: 1.060 - .875 * t - .05 * t * (1 - t), side=lambda t: .822 - .246 * t + .070 * t * (1 - t), rear=lambda t: -1.845 + .815 * t - .20 * t * (1 - t), quarter=(-1.480, .330), bow=(-1.590, -.98, 1.7), corner=.13, round=.030, panes=(.085, .885), back=(.085, .94, .665, .535)),

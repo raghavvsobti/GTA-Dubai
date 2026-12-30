@@ -27,7 +27,7 @@ export interface CaperState {
   choice: { q: string; list: string[]; left: number } | null; over: CaperCard | null; /** it waits for the player: somebody at the road or on the phone */ offer: { id: string; phone: boolean } | null;
   /** the start card: its first line, while the last things load */ ready: boolean;
 }
-export interface CaperApi { readonly state: Store<CaperState>; start(id: string): void; retry(): void; leave(): void; answer(i: number): void; /** the phone: take the call or not */ phone(yes: boolean): void; picture(id: string): string | null; /** where they start, for the big map */ pins(): { id: string; kind: 'caper'; x: number; y: number; title: string }[] }
+export interface CaperApi { readonly state: Store<CaperState>; start(id: string): void; retry(): void; leave(): void; answer(i: number): void; /** the phone or somebody at the road: yes or later */ phone(yes: boolean): void; picture(id: string): string | null; /** where they start, for the big map */ pins(): { id: string; kind: 'caper'; x: number; y: number; title: string }[] }
 export interface CaperHost {
   profile(): Store<Profile>; hud: Hud; lang(): Lang; drive(): Drive | null; scene(): Scene3; actors(): Actors; circuit(): Circuit | null; cam(): CameraRig; horn(): boolean; reduced(): boolean; night(): number; canvas(): HTMLCanvasElement;
   /** Explore Dubai itself is on */ open(): boolean; explore(o: { at: PlacePoint; car: string; hour: number; weather: Weather }): Promise<void>; car(id: string, colour?: string): Promise<void>; own(): Promise<void>; sky(f: { hour: number; weather: Weather } | null): void;
@@ -42,7 +42,7 @@ const model = (id: string) => Math.max(0, MODELS.findIndex(m => m.id === id));
 export class Capers implements CaperApi {
   state = new Store<CaperState>(NONE); private run: Run | null = null; private def: Def | null = null; private view: CaperView | null = null; private marks: FunMarks | null = null;
   private uiT = 0; private shown = ''; private cuts = 0; private lines = 0; private card: CaperCard | null = null; private shot: Promise<string | null> | null = null; private looking = false; private aside = 0; private goal = ''; private routeT = 0; private back: { density: Drive['traffic']['density']; hour: number } | null = null; private pending = false; private known = new Set<string>();
-  /** open city: the marker the car stands at, the phone */ private offer: CaperState['offer'] = null; private stood = 0; private shut = ''; private ringT = RING; private ringing = 0; private rung = 0; private places = new Map<string, { x: number; y: number }>();
+  /** open city: the marker the car stands at, the phone */ private offer: CaperState['offer'] = null; private shut = ''; private ringT = RING; private ringing = 0; private rung = 0; private places = new Map<string, { x: number; y: number }>();
   constructor(private h: CaperHost) {}
   get busy() { return !!this.def; }
   /** The camera of the caper has the picture and the car stands. */ get holds() { return !!this.run?.view; }
@@ -73,12 +73,12 @@ export class Capers implements CaperApi {
   leave() { const v = this.h.drive(), d = this.def, b = this.back; this.clear(); this.def = null; this.pending = false; this.shut = d?.id ?? ''; this.ringT = RING; if (v && b) { v.traffic.density = b.density; v.car.slides = false; v.car.damage = 0; if (d?.empty && !v.pos) { const s = v.o.graph.snap(v.car.x, v.car.y); if (s && s.d < 600) v.placeAt(s); } this.h.sky(null); void this.h.own(); this.h.cam().reset(); } this.back = null; this.publish(1); }
   /** The drive is over. */ end() { this.clear(); this.def = null; this.back = null; this.pending = false; this.offer = null; this.ringing = 0; this.view?.dispose(); this.view = null; this.known.clear(); this.marks?.dispose(); this.marks = null; this.shown = ''; this.state.set(NONE); }
   answer(i: number) { this.run?.answer(i); this.publish(1); }
-  phone(yes: boolean) { const o = this.offer; this.offer = null; this.ringing = 0; this.ringT = RING * 2.5; if (yes && o) this.start(o.id); this.publish(1); }
+  phone(yes: boolean) { const o = this.offer; if (o && !o.phone && !yes) this.shut = o.id; this.offer = null; this.ringing = 0; this.ringT = RING * 2.5; if (yes && o) this.start(o.id); this.publish(1); }
   picture(id: string) { try { return localStorage.getItem(KEEP + id); } catch { return null; } }
   /** A choice with the hands on the wheel: indicator left and right, the horn for the one in the middle. True = used. */
   action(a: Action, down: boolean) {
     const i = a === 'indicatorLeft' ? 0 : a === 'indicatorRight' ? 1 : -1; if (!down || i < 0) return false; const q = this.run?.choice; if (q) { this.answer(i === 1 ? q.list.length - 1 : 0); return true; }
-    if (this.card) { if (i) this.leave(); else this.retry(); return true; } if (this.offer?.phone) { this.phone(!!i); return true; } return false;
+    if (this.card) { if (i) this.leave(); else this.retry(); return true; } if (this.offer) { this.phone(!!i); return true; } return false;
   }
   /** The car wants to be put right: on closed ground there is no road, so it starts again. True = done. */
   reset() { if (!this.def) return false; if (this.run?.lot || this.def.empty) { this.retry(); return true; } return false; }
@@ -115,7 +115,7 @@ export class Capers implements CaperApi {
   /** The open city: somebody waves at the road, and now and then the phone rings. */
   private street(dt: number, v: Drive) {
     if (!this.h.open()) { this.offer = null; return; } const c = v.car; let at: Def | null = null, bd = 45; for (const d of CAPERS) { const p = this.place(d, v), q = hyp(p.x - c.x, p.y - c.y); if (q < bd) { bd = q; at = d; } }
-    if (!at) this.shut = ''; if (at && at.id === this.shut) at = null; if (at) { this.ringing = 0; this.offer = { id: at.id, phone: false }; this.stood = c.speed < .6 && bd < 16 ? this.stood + dt : 0; if (this.stood > 1) { this.stood = 0; this.start(at.id); } return; } this.stood = 0; if (this.offer && !this.offer.phone) this.offer = null;
+    if (!at) this.shut = ''; if (at && at.id === this.shut) at = null; if (at) { this.ringing = 0; this.offer = { id: at.id, phone: false }; /* only a press starts it: whoever parks here keeps the own car and the own hour */ return; } if (this.offer && !this.offer.phone) this.offer = null;
     if (this.offer?.phone) { if ((this.ringing -= dt) <= 0) { this.offer = null; this.ringT = RING * 2.5; } else if (Math.floor(this.ringing / 3) !== Math.floor((this.ringing + dt) / 3)) this.h.sound('ring'); return; }
     if ((this.ringT -= dt) > 0) return; if (this.h.guiding()) { this.ringT = 15; return; } /* nobody rings while you drive to something */ const seen = this.h.profile().value.discovered, l = CAPERS.filter(d => !best(seen, d.id)), from = l.length ? l : CAPERS.filter(d => best(seen, d.id) < 3); if (!from.length) { this.ringT = 1e9; return; } this.offer = { id: from[this.rung++ % from.length].id, phone: true }; this.ringing = 14; this.h.sound('ring');
   }
