@@ -79,7 +79,7 @@ void main(){
 }
 
 /** Drops and clouds of mist at a waterfall. */
-export const AT_FALL: Record<Tier['name'], [drops: number, mist: number]> = { low: [600, 14], medium: [1600, 22], high: [4200, 36], ultra: [7000, 48] };
+export const AT_FALL: Record<Tier['name'], [drops: number, mist: number]> = { low: [800, 14], medium: [2600, 22], high: [8000, 40], ultra: [13000, 56] };
 /** w wide, from top to the water at 0, out metres in front of the wall. u needs uT, uNight, uSun and those of the fog. light: GLSL that sets hue from x. */
 export function fallDrops(w: number, top: number, out: number, u: U, light: string, tier: Tier['name']) {
   const n = AT_FALL[tier][0], r = rnd(), pos = new Float32Array(n * 3), seed = new Float32Array(n * 4); for (let i = 0; i < n; i++) { pos.set([(r() - .5) * w, r(), r()], i * 3); seed.set([r(), r(), r(), r()], i * 4); }
@@ -93,7 +93,7 @@ void main(){const float G=9.81;float T=sqrt(2.*${top.toFixed(2)}/G),splash=step(
  // from the lip down, faster and faster, and a little away from the sheet. At the foot others jump up and to the front.
  if(splash<.5){p.y=${top.toFixed(2)}-.5*G*t*t;p.z=${out.toFixed(2)}+t*(1.25+1.1*aS.y)+.10*aS.z;p.x+=(aS.x-.5)*t*.7;vA=smoothstep(.05,.45,f)*.85;}
  else{float v=.5*G*life;p.y=.1+v*t-.5*G*t*t;p.z=${(out + 1.7).toFixed(2)}+aS.y*.9+t*(.3+2.2*aS.z);p.x+=(aS.w-.5)*t*2.6;vA=(1.-f*f)*.8;}
- vec4 mvPosition=modelViewMatrix*vec4(p.x,p.y,-p.z,1.);gl_Position=projectionMatrix*mvPosition;float size=mix(.05+.11*aS.y*aS.y,.03+.05*aS.y,splash);vC=vec4(p.y,position.x,aS.x,splash);${SIZE}
+ vec4 mvPosition=modelViewMatrix*vec4(p.x,p.y,-p.z,1.);gl_Position=projectionMatrix*mvPosition;float size=mix(.05+.14*aS.y*aS.y,.04+.07*aS.y,splash);vC=vec4(p.y,position.x,aS.x,splash);${SIZE}
  #include <logdepthbuf_vertex>
  #include <fog_vertex>
 }`, fragmentShader: CHUNK(`vec2 vP=vec2(vC.y,0.);${light}gl_FragColor=vec4(mix(vec3(.90,.95,.98)*(.35+1.*uSun)*(.8+.4*vC.z),hue*(.45+1.5*exp(-vC.x*.33))*(.7+.6*vC.z),uNight),a);`).replace('uniform float uNight', 'uniform float uT,uNight') });
@@ -119,7 +119,7 @@ void main(){float life=4.+3.*aS.y,k=uT/life+aS.z,f=fract(k),n=floor(k);float s=1
 uniform float uT,uNight,uSun;varying vec3 vQ;varying vec2 vP;varying float vA;${noise}
 void main(){
  #include <logdepthbuf_fragment>
- float n=vn(vQ.xy*1.9+vQ.z+vec2(0.,-uT*.3))*.62+vn(vQ.xy*4.7-vQ.z)*.38,a=smoothstep(1.,.1,length(vQ.xy)+(n-.5)*.8)*n*vA*.62*smoothstep(-.1,.7,vP.y);if(a<.005)discard;${light}gl_FragColor=vec4(mix(vec3(.90,.95,.98)*(.32+.85*uSun),hue*(.25+.9*exp(-max(vP.y,0.)*.5)),uNight),a);
+ float n=vn(vQ.xy*1.9+vQ.z+vec2(0.,-uT*.3))*.62+vn(vQ.xy*4.7-vQ.z)*.38,a=smoothstep(1.,.1,length(vQ.xy)+(n-.5)*.8)*n*vA*1.25*smoothstep(-.1,.7,vP.y);if(a<.005)discard;${light}gl_FragColor=vec4(mix(vec3(.90,.95,.98)*(.32+.85*uSun),hue*(.25+.9*exp(-max(vP.y,0.)*.5)),uNight),a);
  #include <fog_fragment>
  #include <tonemapping_fragment>
  #include <colorspace_fragment>

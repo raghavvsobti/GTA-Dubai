@@ -116,7 +116,7 @@ def crown(s, lod, cell, lobes, stems, cards, size, rise=(0.2, 0.9), sway=0.8):
             if best is None or q > best[1]: best = (p, q, o)
             if core or q > 0.78: break
         p, q, o = best; c = P[i] * 0.55 + C * 0.45 - [0, 0, W[i][2] * 0.35]; h = (p[2] - z0) / (z1 - z0); ao = 0.24 + 0.05 * h if core else 0.30 + 0.34 * np.clip((q - 0.45) / 0.55, 0, 1) + 0.22 * h + 0.16 * o[2]
-        s.card(cell, p, unit((p - c) / [1, 1, 0.9]), size * r.uniform(0.78, 1.22) * k * (1.35 if core else 1), c, np.clip(ao, 0.2, 1), sway * (0.5 if core else 1), 2 if near and not core else 1, 0.17 if near and not core else 0.0, 0.5, 0.86, lie=0.6, rise=rise)
+        s.card(cell, p, unit((p - c) / [1, 1, 0.9]), size * r.uniform(0.78, 1.22) * k * (1.35 if core else 1), c, np.clip(ao, 0.2, 1), sway * (0.5 if core else 1), 2 if near and not core and j % 2 else 1, 0.17 if near and not core and j % 2 else 0.0, 0.5, 0.86, lie=0.6, rise=rise)
     return s
 
 
