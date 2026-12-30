@@ -20,8 +20,8 @@ describe('fist fights', () => {
   test('two ways to get up', () => { expect(rising(true, .1)).not.toBe(rising(false, .1)); expect(rising(true, 1)).toBe(STAND); });
   test('knuckles, palms, knee and foot meet the body closer than 3 cm at the moment of the blow', () => {
     const v = new THREE.Vector3(), w = new THREE.Vector3(), place = (x: number, y: number, z: number, o: THREE.Vector3) => { o.set(x, z, -y); }; const bad: string[] = [];
-    for (const body of ['a', 'b'] as const) for (const m of Object.keys(BLOWS) as Move[]) for (const from of [.75, .95, 1.1]) {
-      const F = man(body), P = new Punches(), q = ped(from), b = new Brawl(street([q])), p = me(); b.fists.choose = () => m; b.punch(p); let near = 9;
+    for (const body of ['a', 'b', 'hero'] as const) for (const m of Object.keys(BLOWS) as Move[]) for (const from of [.75, .95, 1.1]) {
+      const F = man(body === 'hero' ? 'a' : body, body === 'hero'), P = new Punches(), q = ped(from), b = new Brawl(street([q])), p = me(); b.fists.choose = () => m; b.punch(p); let near = 9;
       for (let i = 0; i < 50 && b.fists.move; i++) { b.step(DT, p, p, 0); F.p.place(p.x, p.y, 0, p.h); F.F.update(F.p, DT); P.pose(F.F, b, p, DT, place); F.f.root.updateWorldMatrix(true, true); const f = b.fists, B = F.F.bones; if (f.t < BLOWS[m].at - .02 || f.t > BLOWS[m].at + .06 || !b.mark.on) continue; place(b.mark.x, b.mark.y, b.mark.z, w); if (m === 'kick' || m === 'knee') B[m === 'kick' ? 'footR' : 'shinR'].getWorldPosition(v).add(m === 'kick' ? new THREE.Vector3(.05, .06, 0) : new THREE.Vector3(.06, 0, 0)); else if (m === 'shove' || m === 'throw') { P.palm(F.F, 'L', v); v.z -= -.13; } else knuckles(B, BLOWS[m].side, F.F.f.p.tall ?? 1, v); near = Math.min(near, v.distanceTo(w)); }
       if (near > .03) bad.push(`${body} ${m} ${from}: ${near.toFixed(3)}`);
     } expect(bad).toEqual([]);

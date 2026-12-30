@@ -14,8 +14,8 @@ float underFeet(vec2 p,float r){return 1.-.62*(1.-smoothstep(r*.25,r*1.6,length(
 /** How far the plane reaches past the body, and how high it lies over the height of the wheels: the drawn road is up to 3 cm above that. */
 export const UNDER_EDGE = .8, UNDER_UP = .06;
 
-/** Shoes: a dark core under the soles and a soft edge. The high settings paint into light, not into the colours of the screen. There the same share of dark looks much weaker, so it is brought to what the eye sees on low. */
-const SHOES = /* glsl */`float underShoes(vec2 p,float r){float k=underFeet(p,r)*(1.-.35*(1.-smoothstep(r*.1,r*.75,length(p*vec2(1.,1.15)))));return linearToOutputTexel(vec4(.5,.5,.5,1.)).g>.6?k:pow(k,2.);}`;
+/** Shoes: soft from the middle to the edge, no disc. By day the shadow of the sun does the work and this is only a breath of dark; at night it is all there is. The high settings paint into light, not into the colours of the screen. There the same share of dark looks much weaker, so it is brought to what the eye sees on low. */
+const SHOES = /* glsl */`uniform float uNight;float underShoes(vec2 p,float r){float k=1.-mix(.30,.46,uNight)*exp(-dot(p,p)/(r*r*.42));return linearToOutputTexel(vec4(.5,.5,.5,1.)).g>.6?k:pow(k,2.);}`;
 
 /* in pieces: see UNDER in rig.ts */ const QUAD = new THREE.PlaneGeometry(1, 1, 4, 3).rotateX(-Math.PI / 2), M = new THREE.Matrix4(), NONE = new THREE.Matrix4().makeScale(0, 0, 0), Q = new THREE.Quaternion(), ONE = new THREE.Vector3(1, 1, 1), P = new THREE.Vector3();
 
@@ -24,12 +24,13 @@ const SHOES = /* glsl */`float underShoes(vec2 p,float r){float k=underFeet(p,r)
  * A patch lies in the plane of its car, so it follows the slope. A kerb beside it is higher and hides it. It fades between 55 and 80 m from the eye.
  */
 export class Under {
+  /** 0 = day, 1 = night: how much of the dark under people is needed */ readonly night = { value: 0 };
   readonly mesh: THREE.InstancedMesh; private size: THREE.InstancedBufferAttribute; /** squads of 16 slots with something new */ private fresh: Uint8Array;
   constructor(readonly cap: number) {
     this.fresh = new Uint8Array(Math.ceil(cap / 16)).fill(1);
     const g = QUAD.clone(); this.size = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute('aSize', this.size);
     const m = new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2,
+      uniforms: { uNight: this.night }, transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2,
       vertexShader: `attribute vec4 aSize;varying vec2 p;varying vec4 vS;varying float vF;void main(){vS=aSize;vec2 full=aSize.x>0.?aSize.xy+${UNDER_EDGE.toFixed(1)}:vec2(aSize.y*1.7);p=position.xz*2.*full;vec4 v=modelViewMatrix*instanceMatrix*vec4(p.x,${UNDER_UP.toFixed(2)},p.y,1.);vF=1.-smoothstep(55.,80.,-v.z);gl_Position=projectionMatrix*v;}`,
       fragmentShader: `varying vec2 p;varying vec4 vS;varying float vF;${UNDER_SHAPE}${SHOES}
 void main(){float k=vS.x>0.?underBody(p,vS.xy)*underTyre(abs(p),vS.zw):vS.z>.5?underShoes(p,vS.y):underFeet(p,vS.y);gl_FragColor=vec4(0.,0.,0.,(1.-k)*vF);}`,

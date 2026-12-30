@@ -88,6 +88,11 @@ export function Seg<T extends string | number>({ items, value, onPick, label }: 
   return <div class="seg" role="radiogroup" aria-label={label}>{items.map(i => <button type="button" key={i.id} role="radio" aria-checked={i.id === value} onClick={() => onPick(i.id)}>{i.label}</button>)}</div>;
 }
 
+/** A list that opens. The phone shows its own picker for it. */
+export function Drop<T extends string>({ items, value, onPick, label }: { items: { id: T; label: string }[]; value: T; onPick: (v: T) => void; label: string }) {
+  return <span class="drop"><select aria-label={label} value={value} onChange={e => onPick(e.currentTarget.value as T)}>{items.map(i => <option key={i.id} value={i.id} selected={i.id === value}>{i.label}</option>)}</select><Icon n="chevron" size={20} /></span>;
+}
+
 export function Field({ label, hint, children, stack }: { label: string; hint?: ComponentChildren; children: ComponentChildren; stack?: boolean }) {
   return <div class={`field ${stack ? 'field-stack' : ''}`}><div class="field-label">{label}{hint && <small>{hint}</small>}</div><div class="field-control">{children}</div></div>;
 }

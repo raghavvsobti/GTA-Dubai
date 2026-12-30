@@ -62,7 +62,7 @@ function LookRow() {
 
 function Most(p: P) {
   const { device, hands } = useUi(), touch = fits(device, hands).touch;
-  return <Group><Graphics {...p} /><Volume {...p} /><Camera {...p} /><Language {...p} />{touch ? <SteerRow {...p} /> : <Sharp {...p} />}<LookRow /></Group>;
+  return <Group>{touch && <SteerRow {...p} />}<Graphics {...p} /><Volume {...p} /><Camera {...p} /><Language {...p} />{!touch && <Sharp {...p} />}<LookRow /></Group>;
 }
 
 /** Leaving the story. Shown while a story runs. */

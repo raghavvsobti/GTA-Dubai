@@ -49,6 +49,8 @@ import { loadCar, loadModelFile } from '../render/models/load';
 import type { CarModel } from '../render/models/assemble';
 import { bikeRow } from '../core/bike';
 import { Terrace, UP } from '../render/terrace';
+import { asker, Seen } from '../render/seen';
+import { WIDEST } from '../render/sun';
 import { Hall } from './hall';
 import { keepMode } from './gang/save';
 import { addSatellite } from '../render/materials';
@@ -124,6 +126,7 @@ import { SHIFTS } from './content';
 import { nameIn } from './sights';
 import { makeOffline } from './offline';
 import { browserParts, Talk } from './voice/player';
+import { Eye } from './eye';
 import { aheadLines, navLines, type NavLines, type Turn } from './voice/nav';
 import { Tape } from './replay';
 import type { Cast } from '../render/cast';
@@ -180,6 +183,7 @@ const losses = (): number[] => { try { return (JSON.parse(sessionStorage.getItem
 /** Id of the rule about a crash. */
 const HIT = RULES.find(r => r.detector === 'collision')?.id;
 const STAGE = { ...STAGE_AT, side: .5, yaw: -.78, off: -.22, el: .05, dist: 5, hour: 18.55, wet: 0, /** the sun of this picture stands low on the right, radians from north clockwise; the towers have their lights on */ sun: 3.15, lit: .95, warm: 2.6 };
+/** Metres. Where nothing on the street is seen before this distance, the things of the street are left out. */ const HIDDEN = 240;
 /** Lamps of a parked car after dark. */
 /** A car that is ready for the terrace. */
 type Shown = { m: CarModel; id: string; colour: string };
@@ -265,10 +269,10 @@ export class Game implements GameApi {
   /** Waits for the streets around a point. A device that builds them slowly gets time: only time in which the page itself ran counts.
    *  45 seconds without progress end the wait when a map file failed or none came in. After 4 minutes it ends in any case. */
   /** quick: for a scene of the story. It gives up when the pieces of the city failed and two more tries (one every 4 s) brought nothing, or when nothing new came for 12 s. */
-  private async waitTiles(x: number, y: number, a: number, b: number, r = 350, quick = false) {
+  private async waitTiles(x: number, y: number, a: number, b: number, r = 350, quick = false, /** false = another screen came first */ live: () => boolean = () => true) {
     const st = this.s3.stats, f0 = st.failed; let p = a, idle = 0, all = 0, seen = st.fetched + st.tiles, bytes = 0, still = 0, t0 = performance.now(); retryTextures();
     for (;;) {
-      const tiles = this.s3.ready(x, y, r); if (tiles && (nearReady() && this.s3.boards.idle(x, y, 300) || still > 30000)) return;
+      if (!live()) throw new Error('late'); const tiles = this.s3.ready(x, y, r); if (tiles && (nearReady() && this.s3.boards.idle(x, y, 300) || still > 30000)) return;
       const t = performance.now(), dt = Math.min(400, t - t0); t0 = t; idle += dt; all += dt; if (st.fetched + st.tiles > seen) { seen = st.fetched + st.tiles; idle = 0; }
       if (!tiles && (all > 240000 || idle > 45000 && (st.failed > f0 || !st.fetched) || quick && (idle > 12000 || idle > 9000 && st.failed > f0))) throw new Error(say('no_tiles', this.settings.value.lang));
       // The bar counts bytes: the small textures of road, walls and shops, and about 100 KB for each piece of the city. 30 seconds without a new byte end the wait for textures, they follow later.
@@ -355,13 +359,13 @@ export class Game implements GameApi {
   seat() { const s = this.scene as Partial<LiveStage> | null; if (s?.view) s.view(s.inside ? 'out' : 'in'); }
   /** An outing in the open world, src/render/outings. */
   private async openLive(p: Extract<Beat, { t: 'scene' | 'task' }>, look: Look) {
-    const run = ++this.roomRun, M = await again(() => import('../render/outings')), at = M.LIVE_AT[p.live!] ?? p.at, cast = await this.people(); this.hour = p.hour; this.weather(); this.focus = { ...at }; if (p.live === 'then') Object.assign(this.focus, M.thenAt(p.id) ?? at); if (!M.ALONE.has(p.live!)) await this.waitTiles(this.focus.x, this.focus.y, 20, 85, 500); this.s3.scene.add(this.folk); resetToy(); const st = await M.openLive(p.live!, { s: this.s3, cast: cast as Cast, members: p.cast, look, hour: p.hour, beat: p, choices: this.story.state?.choices }, this.tierName); if (run !== this.roomRun || !this.post) { st.close(); return false; }
+    const run = ++this.roomRun, M = await again(() => import('../render/outings')), at = M.LIVE_AT[p.live!] ?? p.at, cast = await this.people(), live = () => run === this.roomRun; if (!live()) return false; this.left = this.focus; this.hour = p.hour; this.weather(); this.focus = { ...at }; if (p.live === 'then') Object.assign(this.focus, M.thenAt(p.id) ?? at); if (!M.ALONE.has(p.live!)) await this.waitTiles(this.focus.x, this.focus.y, 20, 85, 500, false, live); this.s3.scene.add(this.folk); resetToy(); const st = await M.openLive(p.live!, { s: this.s3, cast: cast as Cast, members: p.cast, look, hour: p.hour, beat: p, choices: this.story.state?.choices }, this.tierName); if (run !== this.roomRun || !this.post) { st.close(); return false; }
     this.scene?.close(); this.scene = st; if (st.room) { this.folk.removeFromParent(); st.room.scene.add(this.folk); } M.wire(st, this.post); this.dressed = JSON.stringify(look); this.lineAt = performance.now(); this.audio.stage(AIR[p.live!] ?? null); return true;
   }
   private lineAt = 0;
   /** Goes up with every new part of the story and every drive. A part that finishes loading later than that is out of date and must not take the screen. */
   private stageRun = 0;
-  private closeStage() { if (this.backdrop.value !== null) this.backdrop.set(null); this.portrait(false); this.audio.stage(null); this.stageRun++; this.roomRun++; this.scene?.close(); this.scene = null; if (this.post) { this.post.scene = this.s3.scene; this.post.back = null; this.post.mood = null; } }
+  private closeStage() { if (this.backdrop.value !== null) this.backdrop.set(null); this.portrait(false); this.audio.stage(null); this.stageRun++; this.roomRun++; this.left = null; this.scene?.close(); this.scene = null; if (this.post) { this.post.scene = this.s3.scene; this.post.back = null; this.post.mood = null; } }
   /** The player stands beside the car on the menu, src/game/menuPerson.ts. */
   private beside = new MenuPerson({ people: async () => { const c = await this.people(); if (this.folk.parent !== this.s3.scene) this.s3.scene.add(this.folk); return c; }, ground: (_x, _y, z) => z, look: () => lookOf(this.profile.value), night: () => Math.max(.7, this.nightLevel()), toEye: (x, y, z) => { const o = this.s3.p(x, y, z, new THREE.Vector3()), e = this.s3.camera.position; return [e.x - o.x, o.z - e.z, z + e.y - o.y]; } });
   private people() { return this.cast ??= again(() => import('../render/cast')).then(async m => { const c: CastLike = new m.Cast(this.folk, (x, y, z, o) => { if (this.scene?.room || this.folk.parent !== this.s3.scene) o.set(x, z, -y); else this.s3.p(x, y, z, o); }); await c.load(); return c; }).catch(e => { this.cast = null; throw e; }); }
@@ -369,7 +373,7 @@ export class Game implements GameApi {
   private roomRun = 0;
   /** Opens a room in front of the city. false = the model is missing or another screen came first. */
   private async enter(id: RoomId, hour: number, cast: CastLike | null, members: CastMember[], look: Look, view = '', sign: () => void = () => {}) {
-    const run = ++this.roomRun, { Room } = await again(() => import('../render/rooms')); if (cast && (id === 'club' || id === 'camp')) await again(() => import('../render/outings/clips')).then(m => m.learn(cast as Cast)); const room = await Room.open(id, this.s3, view === 'look' && this.tierName === 'low' ? 'medium' : this.tierName, hour, null, view === 'look' ? 'downtown' : view, sign); if (run !== this.roomRun || !this.post) { room.close(); return false; }
+    const run = ++this.roomRun, live = () => run === this.roomRun, { Room } = await again(() => import('../render/rooms')); if (cast && (id === 'club' || id === 'camp')) await again(() => import('../render/outings/clips')).then(m => m.learn(cast as Cast)); const room = await Room.open(id, this.s3, view === 'look' && this.tierName === 'low' ? 'medium' : this.tierName, hour, null, view === 'look' ? 'downtown' : view, sign, live).catch(e => { if (!live()) return null; throw e; }); if (!room) return false; if (run !== this.roomRun || !this.post) { room.close(); return false; }
     this.scene?.close(); room.scene.add(this.folk); this.scene = view === 'look' && cast ? new LookStage(this.s3, room, cast, look) : new RoomStage(this.s3, room, cast, members, look); this.post.scene = room.scene; this.post.mood = room.info.bloom; this.rig.hide(); if (cast) this.audio.stage(AIR[id] ?? null); return true;
   }
   /** A live look into a home behind a see-through part of the screen. In the own home the player sits on the sofa, or stands at the window in the evening. */
@@ -392,11 +396,14 @@ export class Game implements GameApi {
       for (let i = Math.floor((at.x - 450) / 1000); i <= Math.floor((at.x + 450) / 1000); i++) for (let j = Math.floor((at.y - 450) / 1000); j <= Math.floor((at.y + 450) / 1000); j++) if (have.has(`${i}_${j}`)) get(packed(`${this.base}t/${i}_${j}.json.gz`));
     }, 300);
   }
+  /** What loads for the story stops here, the open stage stays. The city goes back to the place that it left. */
+  private halt() { this.stageRun++; if (this.screen.value !== 'loading') return; this.roomRun++; if (this.left) this.focus = this.left; this.left = null; }
+  /** where the city was before a part of the story asked for its street */ private left: { x: number; y: number } | null = null;
   private async showStory(k: 'scene' | 'card' | 'phone' | 'theory' | 'menu' | 'create', b: Beat | null): Promise<void> {
     if (!this.city(() => this.showStory(k, b))) return;
-    if (this.drive) this.leave(); if (this.backdrop.value !== null) this.backdrop.set(null); if (k !== 'scene' && k !== 'create') { if (k === 'menu' || k === 'theory') this.closeStage(); else this.stageRun++; this.go(k); return; }
+    if (this.drive) this.leave(); if (this.backdrop.value !== null) this.backdrop.set(null); if (k !== 'scene' && k !== 'create') { if (k === 'menu' || k === 'theory') this.closeStage(); else this.halt(); this.go(k); return; }
     const place = b?.t === 'scene' || b?.t === 'task' ? b : null, inside = place?.room ?? (place?.live === 'camp' ? 'camp' : undefined);
-    if (place?.live && !inside) { const look = lookOf(this.profile.value); this.closeStage(); this.screen.set('loading'); this.loading.set({ stage: 'streets', pct: 20 }); const run = this.stageRun; try { if (await this.openLive(place, look) && run === this.stageRun) { this.go(k); this.lines(); } return; } catch (e) { console.warn('outing', place.live, e); if (run !== this.stageRun) return; } }
+    if (place?.live && !inside) { const look = lookOf(this.profile.value); this.closeStage(); this.screen.set('loading'); this.loading.set({ stage: 'streets', pct: 20 }); const run = this.stageRun; try { if (await this.openLive(place, look) && run === this.stageRun) { this.go(k); this.lines(); } return; } catch (e) { if (run !== this.stageRun) return; console.warn('outing', place.live, e); } }
     if (place && inside) {
       const look = lookOf(this.profile.value); this.closeStage(); this.screen.set('loading'); this.loading.set({ stage: 'streets', pct: 40 }); const run = this.stageRun;
       try { const live = () => run === this.stageRun, cast = await tried(() => this.people(), live); if (run !== this.stageRun) return; this.loading.set({ stage: 'streets', pct: 70 }); this.folk.removeFromParent(); const open = await tried(() => alive(sign => this.enter(inside, place.hour, cast, place.cast, look, '', sign)), live); if (run !== this.stageRun) return; if (open) { this.dressed = JSON.stringify(look); this.go(k); this.lines(); return; } } catch (e) { console.warn('room', inside, e); if (run !== this.stageRun) return; this.plain(k, place.at); return; }
@@ -407,9 +414,9 @@ export class Game implements GameApi {
     }
     this.s3.scene.add(this.folk); const sc = place, own = sc?.t === 'scene' ? sc.spot : undefined, at = own ?? sc?.at ?? P.karama, look = lookOf(this.profile.value); this.closeStage(); this.screen.set('loading'); this.loading.set({ stage: 'streets', pct: 20 }); const run = this.stageRun;
     try {
-      const [cast] = await Promise.all([tried(() => this.people(), () => run === this.stageRun), (async () => { this.focus = { x: at.x, y: at.y }; await this.waitTiles(at.x, at.y, 20, 95, 300, true); })()]); if (run !== this.stageRun) return; const w = this.s3.world, spot = own ? { ...own, z: w.terrain(own.x, own.y) + .15 } : findSpot(w, at.x, at.y); if (!spot) throw new Error('no place for the scene ' + (b?.id ?? k));
+      const [cast] = await Promise.all([tried(() => this.people(), () => run === this.stageRun), (async () => { this.left = this.focus; this.focus = { x: at.x, y: at.y }; await this.waitTiles(at.x, at.y, 20, 95, 300, true, () => run === this.stageRun); })()]); if (run !== this.stageRun) return; const w = this.s3.world, spot = own ? { ...own, z: w.terrain(own.x, own.y) + .15 } : findSpot(w, at.x, at.y); if (!spot) throw new Error('no place for the scene ' + (b?.id ?? k));
       this.hour = sc?.hour ?? 16.6; this.weather(); this.focus = { x: spot.x, y: spot.y }; const T = TIERS[this.tierName]; this.scene = new Stage(this.s3, cast, spot, sc?.t === 'scene' ? sc : null, sc?.cast ?? [{ who: 'hero', pose: 'stand', right: 0, ahead: 0, turn: 0 }], look, T.traffic * .7, T.people); this.dressed = JSON.stringify(look); if (k === 'create') this.scene.free = this.heroFree;
-    } catch (e) { console.warn('scene', e); if (run !== this.stageRun) return; this.plain(k, at); return; }
+    } catch (e) { if (run !== this.stageRun) return; console.warn('scene', e); this.plain(k, at); return; }
     this.go(k); this.lines();
   }
   /** The room or the street of a part did not come, after two more tries. The part plays in front of a still picture of the area, without the car of the menu. The steps and the lines work as always. */
@@ -858,7 +865,7 @@ capers.end(); this.race.end(); this.cheats.end(); this.khalas.drop(); this.shot.
     this.roadside?.step(); if (this.karak && this.drive && !this.rp) this.karak.step(dt, this.drive.car);
     stops.part('driving and traffic'); if (this.drive && !this.rp) { const c = this.drive.car; this.rig.pose({ x: c.x, y: c.y, z: c.z, h: c.heading, pitch: 0, roll: 0, steer: c.steer }, scr === 'driving' ? c.vx : 0, dt); this.rig.ground(c); this.ride.show(dt, scr === 'driving'); this.feel.body(dt); this.rig.seat = this.cam.mode === 'cockpit' || this.cam.mode === 'free' || scr !== 'driving' /* a photo, or the camera goes round the car */; this.rig.lamps(this.drive, blink, dt); if (this.sand) this.sand.car.pose(this.sand.run.pose, scr === 'driving' ? this.sand.run.v : 0, dt, this.drive.lights !== 'off'); this.focus = { x: c.x, y: c.y }; const h = c.heading, v = c.vx * 7; if (scr === 'paused' || scr === 'results') { const t = this.rig.holder.position.clone(); t.y += .9; this.cam.auto = .05; this.cam.arcRotate(t, h, dt, 0, 0, c.z); } else if (this.capers.look(dt) || this.race.look3(dt) || this.law.look(dt) || !this.foot.on && scr === 'driving' && this.cheatShow.look(dt, { x: c.x, y: c.y, z: c.z, h, v: c.vx })) this.rig.model!.interior.visible = true; else if (this.sand?.stop && c.speed < 2) this.sandView(this.sand.run, c, dt); else { this.cam.auto = 0; this.cam.blocks = this.vehicles(this.drive, dt); { const H = this.input.held, k = this.input.look, z = (H.has('zoomIn') ? 1 : 0) - (H.has('zoomOut') ? 1 : 0), x = Math.abs(k.x) > .15 ? k.x : 0, y = Math.abs(k.y) > .15 ? k.y : 0; if (x || y || z) this.cam.orbit(x * dt * 420, y * dt * 320, z * dt * 9); /* on a controller the look to the side is the look into the mirror */ if (Math.abs(x) > .6) { this.stickMirror = true; this.drive.mirror = x < 0 ? -1 : 1; } else if (this.stickMirror) { this.stickMirror = false; this.drive.mirror = 0; } } this.cam.update(this.rig, Math.abs(c.vx), dt); if (this.glide.on) this.glide.step(this.s3.camera, dt); this.feel.eye(); } if (this.foot.show(dt, scr === 'driving' && !this.khalas.on)) { const p = this.foot.person; if (p && scr === 'driving') this.cheatShow.look(dt, { x: p.x, y: p.y, z: p.z, h: p.h, v: p.v }); } else S.update(c.x, c.y, Math.cos(h) * v, Math.sin(h) * v, dt); this.lastLook(dt, scr); this.yardView?.update(dt); }
     this.beside.frame(dt, !this.rp && !this.drive && !this.scene && !this.sights.view.value && this.screen.value === 'menu' && this.rig.model && this.tierName !== 'low' ? this.stagePose : null, this.settings.value.reduceMotion);
-    this.foot.check(); if (this.drive || this.rp || this.scene || this.sights.view.value) { this.terrace?.hide(); this.hall.flush(this.stand); if (this.s3.evening) { this.s3.evening = null; this.weather(true); } } if (this.rp) this.play(dt); else if (!this.drive) { if (this.scene) this.showScene(dt); else if (!this.sights.frame(dt, this.settings.value.reduceMotion)) this.showStage(dt); }
+    this.foot.check(); if (this.drive || this.rp || this.scene || this.sights.view.value) { this.terrace?.hide(); this.aloft(false); this.hall.flush(this.stand); if (this.s3.evening) { this.s3.evening = null; this.weather(true); } } if (this.rp) this.play(dt); else if (!this.drive) { if (this.scene) this.showScene(dt); else if (!this.sights.frame(dt, this.settings.value.reduceMotion)) this.showStage(dt); }
     this.feel.frame(this.rp ? null : this.drive, dt, scr === 'driving'); const f = this.focus; stops.part('camera and city'); this.capers.frame(dt, scr === 'driving'); this.race.frame(dt, scr === 'driving', this.rp ? this.tape.clip.at : null); this.law.frame(dt, scr === 'driving'); this.gang.frame(dt, scr === 'driving' && !this.khalas.still); { const p = this.foot.on ? this.foot.person : null, c = this.drive?.car; this.street.step(dt, this.rp ? null : this.drive, scr === 'driving' && !this.khalas.still, p ? { x: p.x, y: p.y, h: this.foot.cam?.yaw ?? p.h, v: p.v } : c ? { x: c.x, y: c.y, h: c.heading, v: c.vx } : null); } this.cheats.frame(scr === 'driving' ? dt : 0); this.cheatShow.frame(scr === 'driving' ? dt : 0); this.toy.update(this.rig, this.drive && this.loose && !this.gang.on && !this.inStory && !this.busy ? this.profile.value.roof : undefined); this.actors.update(this.rp ? null : this.drive?.traffic ?? this.scene?.traffic ?? null, f.x, f.y, dt); stops.part('cars, people, street'); this.showWay(dt, scr); this.falling(dt, scr === 'driving'); for (const n of this.nights) n.value = this.nightLevel(); if (this.drive && scr === 'driving' && !this.foot.on) { this.reversing(this.drive, dt, true); this.showBest(this.drive, dt); this.radio(this.drive, dt); this.audio.update(this.drive, this.cam.mode === 'cockpit', this.horn, blink, this.sky.now); this.fillHud(this.drive, blink, dt); } else if (scr === 'driving') this.audio.sky(this.air());
     if (COVERED.has(scr) && !this.turn?.free()) return;
     stops.part('map, sound, dials'); this.shaders?.step(scr === 'driving'); /* shaders, a few a picture */ stops.part('shaders'); if (held || this.turning /* a step in this very picture */) return;
@@ -891,9 +898,10 @@ capers.end(); this.race.end(); this.cheats.end(); this.khalas.drop(); this.shot.
     const K = this.khalas, still = this.settings.value.reduceMotion, d = this.drive!; if (this.ward) { this.ward.step(scr === 'driving' ? dt : 0, this.nightLevel(), still); this.drain(0); return; } if (K.end.phase !== 'stamp' && K.end.phase !== 'dark') { this.drain(0); return; } const p = this.foot.on ? this.foot.person : null; if (K.end.phase === 'stamp' && scr === 'driving') this.shot.step(this.s3, this.s3.world, K.end.fate.cause, K.end.t, still, p?.x ?? d.car.x, p?.y ?? d.car.y, Math.max(p?.z ?? d.car.z, d.afloat.on || p?.swimming ? d.afloat.level || p?.level || -1e9 : -1e9)); this.drain(Math.min(1, K.end.phase === 'dark' ? 1 : K.end.t / .7));
   }
   private drained = 0; private drain(v: number) { if (v === this.drained) return; this.drained = v; if (this.post) this.post.drain = v; const css = v > 0 && !this.post?.active ? `saturate(${(1 - .82 * v).toFixed(2)}) sepia(${(.3 * v).toFixed(2)}) contrast(${(1 + .08 * v).toFixed(2)})` : ''; if (this.canvas.style.filter !== css) this.canvas.style.filter = css; }
+  /** Eyes that get used to a tunnel, see eye.ts. */ private sight = new Eye();
   private paint(scr: Screen, dt: number, most?: number) { if (this.shaders) this.shaders.hold(() => this.draw(scr, dt), most); else this.draw(scr, dt); }
   private draw(scr: Screen, dt: number) {
-    const S = this.s3; this.rig.renderMirrors(scr === 'driving' && this.cam.mode === 'cockpit'); this.dashboard(scr); this.reflect(); if (this.bayMesh) this.s3.p(this.bayMesh.userData.x, this.bayMesh.userData.y, this.bayMesh.userData.z, this.bayMesh.position); if (this.post) this.post.render(dt); else S.render(); if (scr === 'driving' && this.hud.rear?.picture) this.back?.overlay(this.box);
+    const S = this.s3; this.rig.renderMirrors(scr === 'driving' && this.cam.mode === 'cockpit'); this.dashboard(scr); this.reflect(); if (this.bayMesh) this.s3.p(this.bayMesh.userData.x, this.bayMesh.userData.y, this.bayMesh.userData.z, this.bayMesh.position); if (this.post) { this.post.eye = this.sight.step(scr === 'driving' ? this.s3.world : null, this.foot.on ? this.foot.person : this.drive?.car, this.nightLevel(), dt); this.post.render(dt); } else S.render(); if (scr === 'driving' && this.hud.rear?.picture) this.back?.overlay(this.box);
   }
   /** The live screen in the dashboard. It costs time only while the driver looks at it. */
   private dash: Dash | null = null; private dashboard(scr: Screen) {
@@ -911,13 +919,21 @@ capers.end(); this.race.end(); this.cheats.end(); this.khalas.drop(); this.shot.
         if (b) { this.stagePose = { x: b.x, y: b.y, z: S.world.surface(b.x, b.y, b.z).z + UP, h: b.h + STAGE.yaw, pitch: 0, roll: 0, steer: .18 }; this.focus = { x: b.x, y: b.y }; this.toBurj = Math.atan2(P.burj.y - b.y, P.burj.x - b.x) - this.stagePose.h; this.roof = { p: { ...this.stagePose }, burj: this.toBurj }; this.stageView(); } }
     }
     S.indoors = .12; S.update(this.focus.x, this.focus.y, 0, 0, dt); const p = this.stagePose, H = this.hall, calm = this.settings.value.reduceMotion, menu = this.screen.value === 'menu', g = this.stg;
-    /* a picture behind a cover shows the car already: its head lamp is a light, and every shader is built for the number of lights */ this.rig.holder.visible = !!p || COVERED.has(this.screen.value) && !!this.rig.model; if (!p) { S.camera.position.set(0, 60, 0); return; }
+    /* a picture behind a cover shows the car already: its head lamp is a light, and every shader is built for the number of lights */ this.rig.holder.visible = !!p || COVERED.has(this.screen.value) && !!this.rig.model; if (!p) { S.camera.position.set(0, 60, 0); this.aloft(false); return; }
     H.step(dt, { calm, idle: !!g && !menu }, this.stand); if (H.arrived) this.greetT = 0; this.greetT += dt; const h = p.h + H.turn, on = calm ? this.greetT < .9 : this.greetT < .16 || this.greetT > .3 && this.greetT < .9;
     this.rig.pose({ ...p, h, x: p.x + Math.cos(h) * H.shift, y: p.y + Math.sin(h) * H.shift }, H.speed, dt); this.rig.holder.visible = H.seen; this.rig.lamps(on || this.nightLevel() > .3 ? PARKED : null, false, dt, 0 /* the dark floor of the terrace shows a lamp like a mirror */);
     (this.terrace ??= new Terrace(S)).place(p.x, p.y, p.z, p.h + this.toBurj); this.terrace.show(this.rig.model?.root ?? null, this.rig.holder, this.tierName !== 'low', STAGE.sun);
     if (this.shown !== menu) { this.shown = menu; this.stageView(); H.home(); } S.p(p.x, p.y, p.z + .7, this.eyeAt); this.cam.auto = 0; const m = this.rig.model;
     this.cam.arcRotate(this.eyeAt, h, dt, g ? g.cx - .5 : 0, g ? g.cy - .5 : 0, p.z, this.s3.camera.aspect < .8 ? 56 : 44, g?.w && g.h && m ? { car: { len: m.dims.length, wid: m.dims.width, h: m.dims.height }, free: { w: g.w, h: g.h } } : undefined, -H.turn);
+    this.aloft(!COVERED.has(this.screen.value) && this.terrace.sight(S.camera) > HIDDEN);
   }
+  /** From the terrace the streets are hidden behind its edge. Behind a cover all is there, so that it is sent and linked for the drive. */ private aloft(on: boolean) {
+    const S = this.s3; S.aloft = on; this.actors.aloft = on; S.sun.rest = on && !this.hall.speed; this.casting(!on || S.sun.wide || !!this.hall.speed); if (!on || S.tier.mirrors || !this.shaders?.idle) { this.seen?.clear(); return; }
+    (this.seen ??= new Seen(asker(S.renderer))).step(S.camera, [S.root, ...this.actors.tall], S.sun.shaded ? WIDEST + 60 : 0);
+  }
+  /** No tower throws its shadow on the terrace: the evening sun stands low over the sea of roofs. So the city is left out of the sharp ring, which is drawn in every picture. */ private dull: THREE.Object3D[] = [];
+  private casting(on: boolean) { const l = this.dull; if (on) { for (const o of l) o.castShadow = true; l.length = 0; } else if (!l.length && this.s3.sun.shaded) for (const r of [this.s3.root, ...this.actors.tall, this.actors.street.group]) r.traverse(o => { if (o.castShadow) { o.castShadow = false; l.push(o); } }); }
+  private seen: Seen | null = null;
   private eyeAt = new THREE.Vector3();
   /** An upright screen sees a narrow part of the street: a wider angle and more distance keep the whole car and the tower in it. */
   private stageView() { const a = this.s3.camera.aspect, tall = a < .8; this.cam.arc(this.toBurj + (tall ? .16 : STAGE.off), STAGE.el, tall ? Math.min(14, Math.max(7, 4.5 / a)) : STAGE.dist); }

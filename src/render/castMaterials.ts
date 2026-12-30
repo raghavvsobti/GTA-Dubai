@@ -20,7 +20,9 @@ export class Pictures {
   private now(n: string) { const p = this.of(n); return p.big ?? p.small ?? (n.endsWith('_c') ? PLAIN : FLAT); }
   private dress(t: THREE.Texture, n: string) { t.anisotropy = this.aniso; t.name = n; if (n.startsWith('weave')) t.wrapS = t.wrapT = THREE.RepeatWrapping; else if (n.endsWith('_c')) t.colorSpace = THREE.SRGBColorSpace; return t; }
   add(n: string, t: THREE.Texture) { const p = this.of(n); if (p.small) { if (p.small !== t) t.dispose(); return; } p.small = this.dress(t, n); if (!p.big) for (const f of p.users) f(t); }
-  use(n: string, f: Use) { this.of(n).users.add(f); f(this.now(n)); return () => { this.all.get(n)?.users.delete(f); }; }
+  use(n: string, f: Use) { this.of(n).users.add(f); f(this.now(n)); const end = () => { this.all.get(n)?.users.delete(f); }; making?.push(end); return end; }
+  /** The file that brought the picture is gone, and nobody shows it. */
+  drop(n: string) { const p = this.all.get(n); if (!p || p.holds || p.users.size) return; p.asked = 0; p.small?.dispose(); p.big?.dispose(); this.all.delete(n); } /** pictures in the memory */ get count() { let c = 0; for (const p of this.all.values()) c += +!!p.small + +!!p.big; return c; }
   /** Somebody near wears this. Call the result when the person leaves. */
   hold(n: string, size: number) {
     const p = this.of(n); p.holds++; if (this.loader && size > p.asked) { p.asked = size; this.busy++; this.loader.loadAsync(this.url(n, size)).then(t => { if (this.gone || p.asked !== size) return t.dispose(); const old = p.big; p.big = this.dress(t, n); p.size = size; for (const f of p.users) f(t); old?.dispose(); }).catch(() => console.warn('[cast] no large picture', n, size)).finally(() => this.busy--); }
@@ -35,6 +37,7 @@ export class Pictures {
 /** Light of a street lamp near the scene, so that faces stay readable at night. */
 export const lamp = { uKey: { value: new THREE.Color(0, 0, 0) }, uKeyDir: { value: new THREE.Vector3(0, 1, 0) }, /** light on the outline, so that dark clothes stand out from dark walls */ uRim: { value: new THREE.Color(0, 0, 0) } };
 const mats = new Map<string, THREE.Material>();
+/** What a new material uses, to let go of it. */ let making: (() => void)[] | null = null; const ends = new WeakMap<THREE.Material, (() => void)[]>();
 interface Patch { vert?: string; frag?: string; map?: string; light?: string; rough?: string; detail?: string; /** how far light reaches round the edge of the shadow */ wrap?: string; ao?: string; /** light of the sun that reaches a covered place */ shade?: number; /** strands take the light of the round head, not that of each flat strip */ round?: number; u?: Record<string, { value: unknown }> }
 function patch<M extends THREE.MeshStandardMaterial>(m: M, key: string, p: Patch): M {
   m.onBeforeCompile = s => {
@@ -52,7 +55,13 @@ function patch<M extends THREE.MeshStandardMaterial>(m: M, key: string, p: Patch
   m.customProgramCacheKey = () => 'cast-' + key; return m;
 }
 const col = (h: number) => new THREE.Color(h);
-function cached<M extends THREE.Material>(key: string, make: () => M): M { let m = mats.get(key) as M | undefined; if (!m) { m = make(); m.name = 'cast ' + key; mats.set(key, m); } return m; }
+export function cached<M extends THREE.Material>(key: string, make: () => M): M { let m = mats.get(key) as M | undefined; if (!m) { const was = making, l: (() => void)[] = making = []; try { m = make(); } finally { making = was; } ends.set(m, l); m.name = 'cast ' + key; mats.set(key, m); } else if (own(key)) { mats.delete(key); mats.set(key, m); } return m; }
+/** the material of one head, one hair or one kind of clothes, not of all people */ const own = (key: string) => /^(head|hair|body) /.test(key);
+/** People who wear a material. */ const worn = new Map<THREE.Material, number>();
+export function wearing(m: THREE.Material): () => void { worn.set(m, (worn.get(m) ?? 0) + 1); let done = false; return () => { if (done) return; done = true; const n = worn.get(m)! - 1; if (n) worn.set(m, n); else worn.delete(m); }; }
+/** Materials that nobody wears leave the memory, but for the last ones. mats is in the order of the last use. */
+export function sweepMaterials(keep: number) { const l = [...mats].filter(([k, m]) => own(k) && !worn.has(m)); for (const [k, m] of l.slice(0, Math.max(0, l.length - keep))) { mats.delete(k); m.dispose(); for (const f of ends.get(m) ?? []) f(); } }
+export const materialCount = () => mats.size;
 export const dropMaterials = () => { for (const m of mats.values()) m.dispose(); mats.clear(); };
 export type RGB = readonly number[];
 const share = (to: THREE.Color, own: RGB) => new THREE.Vector3(to.r / Math.max(own[0], .01), to.g / Math.max(own[1], .01), to.b / Math.max(own[2], .01));
