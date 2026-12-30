@@ -89,10 +89,18 @@ Run `far` after `07_build_far.py`, because that step writes the same file. MASTE
 
 | What | Value | Where |
 | --- | --- | --- |
-| Sun against open sky by day | the sun has 2.1 times the strength of the table `SKY` | `SUN` in `scene.ts` |
+| Sun against open sky by day | the sun has 2.1 times the strength of the table `SKY`, 1.55 times when it stands high, so pale paving keeps its stones | `SUN` in `scene.ts` |
 | Shade | cool sky light. Six tenths of the reflection sky go to one colour, .93 / 1 / 1.07 by day | `REF` in `sky.ts` |
 | Light from the ground | 1.45 times the ground colour by day, 1.1 at night | `REF` in `sky.ts` |
 | Haze | a thin part that starts near the camera and takes blue first. It is off at night and nearly gone in fog | `FOG` in `materials.ts`, also in `streetMat.ts`, `limitSigns.ts`, `outings/sand.ts` |
 | Night | street lamps 1 / .84 / .65, motorway masts 1 / .94 / .84, walls away from lamps get cool light | `materials.ts`, `lamps.ts` |
 
-These are numbers in formulas that ran before. There is no new pass, texture, light or shader variant.
+These are numbers in formulas that ran before.
+
+High and ultra do more:
+
+- **Lights on the road.** The half size mirror pass of `wetAir.ts` also runs on dry nights. For each place on the road it reads 16 places above it (ultra 22) in the small picture of bright things, so lamps, signs and car lights lie on the road as long strokes: strong on a wet road, weak on a dry one.
+- **Light in the air.** `halo.ts` draws flat cones under the 44 nearest street lamps and in front of 14 cars. It is one draw call and no light.
+- **Contact.** The occlusion has more power and reaches 3.5 m.
+
+`src/game/eye.ts` opens the eye by half in tunnels and under bridges by day, on medium and above.

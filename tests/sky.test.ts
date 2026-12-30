@@ -88,7 +88,7 @@ describe('settings and saves', () => {
     const e = (deg: number) => skyState(deg, steady('clear')).exposure; for (let d = -12; d < 80; d++) expect(e(d + 1)).toBeLessThanOrEqual(e(d) + 1e-9); expect(e(60)).toBeLessThan(.65); expect(e(1)).toBeCloseTo(1.42);
   });
   test('the sun is warm and the shade cool, and thin haze is blue by day only', () => {
-    const scene = readFileSync('src/render/scene.ts', 'utf8'), sky = readFileSync('src/render/sky.ts', 'utf8'); expect(Number(/const SUN = ([\d.]+);/.exec(scene)![1])).toBeGreaterThan(1.6); expect(scene).toContain('k.sunI * holes * SUN');
+    const scene = readFileSync('src/render/scene.ts', 'utf8'), sky = readFileSync('src/render/sky.ts', 'utf8'); expect(Number(/const SUN = ([\d.]+);/.exec(scene)![1])).toBeGreaterThan(1.6); expect(scene).toContain('k.sunI * holes * (SUN - ');
     const [r, , b] = /mix\(vec3\(([\d.,]+)\),vec3\([\d.,]+\),uNight\),\.60\)/.exec(sky)![1].split(',').map(Number); expect(b).toBeGreaterThan(r); for (const d of [6, 15, 35, 60]) { const c = skyState(d, steady('clear')).sun; expect(c.r).toBeGreaterThan(c.b); }
     for (const f of ['materials', 'streetMat', 'limitSigns', 'outings/sand']) expect(readFileSync(`src/render/${f}.ts`, 'utf8')).toContain('q*exp(-q)*(1.-uNight)*vec3(.20,.36,.58)');
   });
