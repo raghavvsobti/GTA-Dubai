@@ -22,7 +22,7 @@ export class Loose {
 /** Bones named cloth_*: each one is a small pendulum that wants back to where the model has it. Nothing happens in a figure that has none. */
 export class Cloth {
   private l: { o: THREE.Object3D; rest: THREE.Quaternion; tip: THREE.Vector3; at: THREE.Vector3; v: THREE.Vector3; long: number }[] = []; private fresh = true;
-  constructor(root: THREE.Object3D) { root.traverse(o => { if (!o.name.startsWith('cloth_')) return; const c = o.children.find(k => k.name.startsWith('cloth_')), tip = (c ? c.position.clone() : o.position.clone()); if (tip.lengthSq() < 1e-6) tip.set(0, -.1, 0); if (!c) tip.setLength(clamp(tip.length(), .05, .25)); this.l.push({ o, rest: o.quaternion.clone(), tip, at: new THREE.Vector3(), v: new THREE.Vector3(), long: tip.length() }); }); }
+  constructor(root: THREE.Object3D) { root.traverse(o => { if (!o.name.startsWith('cloth_')) return; const c = o.children.find(k => k.name.startsWith('cloth_')), tip = c ? c.position.clone() : o.parent?.name.startsWith('cloth_') ? o.position.clone() : /* one bone alone on the body: its cloth hangs down from it */ new THREE.Vector3(0, -.2, 0); if (tip.lengthSq() < 1e-6) tip.set(0, -.1, 0); if (!c) tip.setLength(clamp(tip.length(), .05, .25)); this.l.push({ o, rest: o.quaternion.clone(), tip, at: new THREE.Vector3(), v: new THREE.Vector3(), long: tip.length() }); }); }
   get any() { return this.l.length > 0; }
   reset() { this.fresh = true; }
   /** After the body has its pose. calm = no swing. */

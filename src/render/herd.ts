@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { numbers } from './cardOnly';
 
 const F = new THREE.Frustum(), VP = new THREE.Matrix4(), S = new THREE.Sphere();
 /** The parts of three's BatchedMesh that its types leave out. */
@@ -34,6 +35,11 @@ export class Herd extends THREE.BatchedMesh {
     let v = 0, i = 0; for (const g of geos) { v += g.attributes.position.count; i += g.index!.count; } super(cap, v, i, mat); for (const g of geos) this.addGeometry(g); for (let k = 0; k < cap; k++) this.addInstance(0);
     this.on = new Uint8Array(cap); this.shape = new Int32Array(cap); this.ball = new Float64Array(cap * 4); this.size = new Float64Array(geos.length * 4); geos.forEach((_, k) => { this.getBoundingSphereAt(k, S); S.center.toArray(this.size, k * 4); this.size[k * 4 + 3] = S.radius; });
     for (const q of this.in._instanceInfo) q.visible = false; this.in._initColorsTexture(); this.at = new Rows(this.in._matricesTexture); this.list = new Rows(this.in._indirectTexture, 1); this.list.mark(0); this.tone = new Rows(this.in._colorsTexture!); new THREE.Vector4(1, 1, 1, 0).toArray(this.in._colorsTexture!.image.data as Float32Array, 0); this.at.mark(0); this.tone.mark(0); this.sortObjects = false; this.frustumCulled = false; this.receiveShadow = true;
+  }
+  /** One shape on its own again. */
+  one(k: number, gl?: WebGL2RenderingContext) {
+    const G = this.in._geometryInfo[k] as unknown as { start: number; count: number; vertexStart: number; vertexCount: number }, g = new THREE.BufferGeometry(), v = G.vertexStart, l = numbers(this.geometry.index!, G.start, G.count, gl);
+    for (const [n, a] of Object.entries(this.geometry.attributes)) { const q = a as THREE.BufferAttribute; g.setAttribute(n, new THREE.BufferAttribute(numbers(q, v * q.itemSize, G.vertexCount * q.itemSize, gl), q.itemSize, q.normalized)); } for (let i = 0; i < l.length; i++) l[i] -= v; g.setIndex(new THREE.BufferAttribute(l, 1)); return g;
   }
   /** Sphere of slot i, in the space of the batch. */
   private bound(i: number) {

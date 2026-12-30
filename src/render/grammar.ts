@@ -1,3 +1,5 @@
+import { inRings, opened, type Gate } from '../core/passages';
+import { duct, garden, loggias, services, spouts, wayIn, windows, type Kit } from './lived';
 import { balconyLife, roll, roofDishes, wallPipes, type Put } from './life';
 import { narrower } from './shrink';
 import { solidSides, type Shape } from '../core/towers';
@@ -70,14 +72,20 @@ export function opening(l: Look, i: number, f: number, w: number, L: number, cnt
 export const door = (l: Look, i: number, cnt: number, L: number) => l.villa && i === Math.floor(cnt * .5) && L > 6 && fr(l.s * 171) >= .35;
 
 const inPoly = (r: ArrayLike<number>, x: number, y: number) => { let c = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > y !== r[j + 1] > y && x < (r[j] - r[i]) * (y - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; return c; };
-const dull = (c: RGB, f: number) => c.map(v => Math.min(.72, v * f)), STONE: RGB = [.47, .42, .34], WHITE: RGB = [.66, .645, .60];
+export const dull = (c: readonly number[], f: number): readonly [number, number, number] => [Math.min(.72, c[0] * f), Math.min(.72, c[1] * f), Math.min(.72, c[2] * f)], STONE = [.47, .42, .34] as const, WHITE = [.66, .645, .60] as const;
 /** Colour of bands, cornices and other trim of a house. */
-export const trimOf = (l: Look): RGB => { const q = fr(l.s * 277.9); return q < .5 ? WHITE : q < .78 ? dull(l.paint, 1.14) : q < .9 ? STONE : dull(l.paint, .62); };
+export const trimOf = (l: Look): readonly [number, number, number] => { const q = fr(l.s * 277.9); return q < .5 ? WHITE : q < .78 ? dull(l.paint, 1.14) : q < .9 ? STONE : dull(l.paint, .62); };
 /** One wall as the grammar sees it. ta, tb: how far a part of one metre depth has to reach over the corner at both ends, 0 at an inner corner. */
-export interface Wall { x0: number; y0: number; dx: number; dy: number; L: number; ta: number; tb: number; /** a sharp outer corner */ ca: boolean; cb: boolean; juts?: Jut[]; /** a neighbour leaves no room for balconies */ tight?: boolean; /** metres above the ground that real shop fronts take, on a house without shops of its own */ hold?: number; /** direction in 65536 steps, set when a part is put there */ turn?: number }
+export interface Wall { x0: number; y0: number; dx: number; dy: number; L: number; ta: number; tb: number; /** a sharp outer corner */ ca: boolean; cb: boolean; juts?: Jut[]; /** a neighbour leaves no room for balconies */ tight?: boolean; /** metres above the ground that real shop fronts take, on a house without shops of its own */ hold?: number; /** direction in 65536 steps, set when a part is put there */ turn?: number; /** no road cuts it */ clear?: boolean; cuts?: Uint8Array; /** a wall that follows a road: its straight pieces, each with the metres at its start */ path?: { u: number; w: Wall }[] }
+/** Adds a piece to a wall that follows a road. Pieces in one line become one. */
+export function bent(m: Map<number, Wall>, key: number, L: number, x0: number, y0: number, x1: number, y1: number, u0: number, u1: number) {
+  const l = Math.hypot(x1 - x0, y1 - y0); if (l < .02) return; const dx = (x1 - x0) / l, dy = (y1 - y0) / l, p = (m.get(key) ?? m.set(key, { x0, y0, dx, dy, L, ta: 0, tb: 0, ca: false, cb: false, tight: true, path: [] }).get(key)!).path!, u = Math.min(u0, u1);
+  for (const q of p) if (q.w.dx * dx + q.w.dy * dy > .9995) { const e = q.u + q.w.L; if (Math.abs(e - u) < .05) { q.w.L += l; return; } if (Math.abs(u + l - q.u) < .05) { q.u = u; q.w.x0 = x0; q.w.y0 = y0; q.w.L += l; return; } }
+  p.push({ u, w: { x0, y0, dx, dy, L: l, ta: 0, tb: 0, ca: false, cb: false } });
+}
 /** Upper storeys of some bays stand forward over the pavement, as in Al Karama and Deira. a, b: metres along the wall, d: how far, z: their underside, top. */
 export interface Jut { a: number; b: number; d: number; z: number; top: number }
-/** Side of a cell for each reach, metres. */ const CELL = [62.5, 250, 500], CAP = 160000, SKY = 2; /** Reach of a part, see Parts. */ export const NEAR = 0, STREET = 1;
+/** Side of a cell for each reach, metres. */ const CELL = [62.5, 250, 500], CAP = 190000, SKY = 2; /** Reach of a part, see Parts. */ export const NEAR = 0, STREET = 1;
 type Cell = { n: number; p: Float32Array; s: Uint16Array; t: Uint8Array; lo: number; hi: number; reach: Reach; k: number };
 
 /** How far the wall stands forward at a place. */
@@ -105,7 +113,7 @@ export class Dresser {
   /** Height of what stands against a point, 0 in the open. */
   private against(x: number, y: number) { let h = 0; for (const b of this.grid.get(Math.floor(x / 50) * 100 + Math.floor(y / 50)) ?? []) if (b.h > h && x > b.minx && x < b.maxx && y > b.miny && y < b.maxy && inPoly(b.rings[0], x, y)) h = b.h; return h; }
   /** From which height on a wall is free, for parts of this depth. */
-  free(w: Wall, d: number) { let h = 0; for (const u of [.12, .5, .88]) { const X = w.x0 + w.dx * w.L * u + w.dy * d, Y = w.y0 + w.dy * w.L * u - w.dx * d; h = Math.max(h, this.against(X, Y)); } return h; }
+  free(w: Wall, d: number) { if (w.path) return 0; let h = 0; for (const u of [.12, .5, .88]) { const X = w.x0 + w.dx * w.L * u + w.dy * d, Y = w.y0 + w.dy * w.L * u - w.dx * d; h = Math.max(h, this.against(X, Y)); } return h; }
   /** Nothing stands and no road runs around a point in front of a wall. */
   clear(w: Wall, u: number, d: number, r: number) { const x = w.x0 + w.dx * u + w.dy * d, y = w.y0 + w.dy * u - w.dx * d; return this.against(x, y) === 0 && !this.road(x, y, r); }
   /** A road runs within r metres of its edge line here. */
@@ -116,6 +124,27 @@ export class Dresser {
     for (let i = 0; i < l.length; i += 6) { const ax = l[i], ay = l[i + 1], bx = l[i + 2], by = l[i + 3], k = Math.max(0, Math.min(1, ((x - ax) * bx + (y - ay) * by) / l[i + 4])); if (Math.hypot(ax + bx * k - x, ay + by * k - y) < l[i + 5] + r) return true; } return false; }
   /** A box: middle u metres along the wall, bottom z, length, height, depth. out: metres from the wall to its back. A part on a piece of the wall that stands forward moves with it. */
   box(w: Wall, u: number, z: number, l: number, h: number, d: number, c: RGB, mat: number, reach: number, out = 0) {
+    if (this.dim && reach === NEAR) return; if (w.path) { /* beside a road: nothing that reaches far out, long parts go round the bend in pieces */ if (out + d > .75) return; for (const q of w.path) { const a = Math.max(u - l / 2, q.u), b = Math.min(u + l / 2, q.u + q.w.L); if (l < 1 ? u >= q.u && u < q.u + q.w.L : b - a > .02) this.place(q.w, l < 1 ? u - q.u : (a + b) / 2 - q.u, z, l < 1 ? l : b - a, h, d, c, mat, reach, out); } return; }
+    const g = this.gate; if (!g || !g.cut && z >= this.lid) return this.place(w, u, z, l, h, d, c, mat, reach, out); /* a road runs beside or through this house: only what stands clear of it stays */ const f = z > 5 ? 0 : Math.max(0, out + d - .45); /* a little may reach over the edge of the paving, more only above a lorry */ if (out >= 0 && !f && (w.clear ??= this.whole(w, g))) return this.place(w, u, z, l, h, d, c, mat, reach, out);
+    const n = Math.max(1, Math.ceil(l / .5)), s = l / n, shut = (x: number) => { if (!f && out >= 0) { const m = w.cuts ??= this.cutsOf(w, g); return m[Math.max(0, Math.min(m.length - 1, Math.round(x * 4)))] > 0; } const X = this.t.ox + w.x0 + w.dx * x, Y = this.t.oy + w.y0 + w.dy * x; return opened({ gate: g }, X, Y) || f > 0 && opened({ gate: g }, X + w.dy * f, Y - w.dx * f); };
+    if (n < 3) { if (!shut(u - l / 2) && !shut(u + l / 2)) this.place(w, u, z, l, h, d, c, mat, reach, out); return; } for (let i = 0, a = -1; i <= n; i++) { if (i < n && !shut(u - l / 2 + (i + .5) * s)) { if (a < 0) a = i; } else if (a >= 0) { this.place(w, u - l / 2 + (a + i) / 2 * s, z, (i - a) * s, h, d, c, mat, reach, out); a = -1; } }
+  }
+  /** Where a road cuts this wall, every 25 cm. */
+  private cutsOf(w: Wall, g: Gate) { const m = new Uint8Array(Math.ceil(w.L * 4) + 1); for (let i = 0; i < m.length; i++) if (opened({ gate: g }, this.t.ox + w.x0 + w.dx * i / 4, this.t.oy + w.y0 + w.dy * i / 4)) m[i] = 1; return m; }
+  /** No road cuts this wall. */
+  private whole(w: Wall, g: Gate) { return !(w.cuts ??= this.cutsOf(w, g)).includes(1); }
+  /** Set while a house is dressed that a road touches, see core/passages.ts. lid: free height of a passage. */ gate?: Gate; lid = 0; /** a wall at a yard, more than 30 m from every road: no small parts */ private dim = false;
+  /** Nothing stands, no paving lies and no road runs around a point before a wall. */
+  private paths?: Map<number, Float32Array[][]>;
+  private paved(x: number, y: number) {
+    if (!this.paths) { const m = this.paths = new Map(); for (const p of this.t.sidewalks ?? []) { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; const r = p[0]; for (let i = 0; i < r.length; i += 2) { a = Math.min(a, r[i]); c = Math.max(c, r[i]); b = Math.min(b, r[i + 1]); d = Math.max(d, r[i + 1]); } for (let i = Math.floor(a / 50); i <= Math.floor(c / 50); i++) for (let j = Math.floor(b / 50); j <= Math.floor(d / 50); j++) { const k = i * 1000 + j; (m.get(k) ?? m.set(k, []).get(k)!).push(p); } } }
+    for (const p of this.paths.get(Math.floor(x / 50) * 1000 + Math.floor(y / 50)) ?? []) if (inRings(p, x, y)) return true; return false;
+  }
+  private kit: Kit = {
+    put: (...a) => this.box(...a), near: (w, u, d) => this.road(w.x0 + w.dx * u + w.dy * d, w.y0 + w.dy * u - w.dx * d, 7.9),
+    open: (w, u, d) => { const at = (e: number) => [w.x0 + w.dx * u + w.dy * e, w.y0 + w.dy * u - w.dx * e] as const, [x, y] = at(d), [a, b] = at(d + .5), [p, q] = at(d * .5); return !this.against(x, y) && !this.against(a, b) && !this.against(p, q) && !this.road(x, y, 1.6) && !this.paved(a, b) && !this.paved(x, y); },
+  };
+  private place(w: Wall, u: number, z: number, l: number, h: number, d: number, c: RGB, mat: number, reach: number, out: number) {
     if (l < .02 || h < .02 || this.n >= CAP) return; out += outAt(w, u, z + h / 2); const x = w.x0 + w.dx * u + w.dy * out, y = w.y0 + w.dy * u - w.dx * out, S = CELL[reach], N = 1000 / S, k = (Math.min(N - 1, Math.max(0, Math.floor(x / S))) * N + Math.min(N - 1, Math.max(0, Math.floor(y / S)))) * 3 + reach;
     let q = this.cells.get(k); if (!q) this.cells.set(k, q = { n: 0, p: new Float32Array(192), s: new Uint16Array(256), t: new Uint8Array(256), lo: 1e9, hi: -1e9, reach: reach as Reach, k: Math.floor(k / 3) }); this.n++;
     const n = q.n++, a = n * 3, b = n * 4; if (a >= q.p.length) { const p = new Float32Array(a * 2), g = new Uint16Array(b * 2), e = new Uint8Array(b * 2); p.set(q.p); g.set(q.s); e.set(q.t); q.p = p; q.s = g; q.t = e; }
@@ -157,8 +186,10 @@ export class Dresser {
     const { k, H, s, r: [, r2], paint: P } = l, up = foot > z0, q1 = fr(s * 181.3), q2 = fr(s * 277.9), q3 = fr(s * 401.7), q4 = fr(s * 569.1), B = MAT.WALL; if (k === 10 || k === 11 || k > 12) return;
     const white = WHITE, stone = STONE, trim = trimOf(l);
     const long = walls.reduce((a, w) => w.L > a.L ? w : a, walls[0]), z = (f: number) => z0 + l.st.base + (f - 1) * l.st.fh;
+    /* a road runs within 16 m of this wall: only there is it worth to show how people live */ const seen = (w: Wall) => !!w.path || [.2, .5, .8].some(u => this.kit.near(w, w.L * u, 8));
     for (const w of walls) {
-      const L = w.L; if (L < .4) continue; const hold = up ? 0 : w.hold ?? 0, from = up ? foot - z0 : Math.max(hold, this.free(w, .5)), deep = up ? 1 : from > hold ? from : this.free(w, 2), open = Math.max(z0 + from, foot); if (open > zt - 1) continue; if (this.ribs && L > this.ribs[1] * 1.5) { const [e, r] = this.ribs, n = Math.max(1, Math.round((L - r) / e)); for (let i = 0; i <= n; i++) this.box(w, r / 2 + (L - r) * i / n, open, r, zt - open, .6, P, B, SKY); } if (this.cross && L > 8 && L <= this.cross[1] && from <= 0) { const [n] = this.cross, y = z0 + 9, H = (zt - y) / n, k = 7, a = (L - 1.8) / k; for (let i = 0; i < n; i++) { this.box(w, L / 2, y + H * i, L, .8, .5, P, B, SKY); for (let j = 0; j < k; j++) for (const e of [0, 1]) this.box(w, .9 + a * ((e ? k - 1 - j : j) + .5), y + H * (i + j / k), a * 1.05, H / k * .62, .4, P, B, SKY); } } if (w.juts) for (const j of w.juts) { const c = q2 < .7 ? trim : P; this.box(w, (j.a + j.b) / 2, j.z - .3, j.b - j.a + .04, .3, j.d + .02, c, B, STREET, 0); this.box(w, (j.a + j.b) / 2, zt - .02, j.b - j.a, .1, j.d + .2, c, B, SKY, -.2 - j.d); if (para) this.box(w, (j.a + j.b) / 2, zt, j.b - j.a + .1, .25 + .5 * q4, .3, c, B, SKY, -.24); } const cnt = Math.max(1, Math.floor(L / l.bay + .3)), cw = L / cnt;
+      if (this.gate && !w.path && !(w.clear ??= this.whole(w, this.gate))) w.tight = true; /* a road cuts it: mesh.ts hangs no balconies there */
+      this.dim = !seen(w) && ![.1, .5, .9].some(u => this.kit.near(w, w.L * u, 22)); const L = w.L; if (L < .4) continue; const hold = up ? 0 : w.hold ?? 0, from = up ? foot - z0 : Math.max(hold, this.free(w, .5)), deep = up ? 1 : from > hold ? from : this.free(w, 2), open = Math.max(z0 + from, foot); if (open > zt - 1) continue; if (this.ribs && L > this.ribs[1] * 1.5) { const [e, r] = this.ribs, n = Math.max(1, Math.round((L - r) / e)); for (let i = 0; i <= n; i++) this.box(w, r / 2 + (L - r) * i / n, open, r, zt - open, .6, P, B, SKY); } if (this.cross && L > 8 && L <= this.cross[1] && from <= 0) { const [n] = this.cross, y = z0 + 9, H = (zt - y) / n, k = 7, a = (L - 1.8) / k; for (let i = 0; i < n; i++) { this.box(w, L / 2, y + H * i, L, .8, .5, P, B, SKY); for (let j = 0; j < k; j++) for (const e of [0, 1]) this.box(w, .9 + a * ((e ? k - 1 - j : j) + .5), y + H * (i + j / k), a * 1.05, H / k * .62, .4, P, B, SKY); } } if (w.juts) for (const j of w.juts) { const c = q2 < .7 ? trim : P; this.box(w, (j.a + j.b) / 2, j.z - .3, j.b - j.a + .04, .3, j.d + .02, c, B, STREET, 0); this.box(w, (j.a + j.b) / 2, zt - .02, j.b - j.a, .1, j.d + .2, c, B, SKY, -.2 - j.d); if (para) this.box(w, (j.a + j.b) / 2, zt, j.b - j.a + .1, .25 + .5 * q4, .3, c, B, SKY, -.24); } const cnt = Math.max(1, Math.floor(L / l.bay + .3)), cw = L / cnt;
       if (l.curtain) { this.glass(l, w, z0, zt, open, L, q1, q2, q3, q4); continue; }
       if (k === 3) { // warehouse: concrete foot, steel columns, gutter
         const c = dull(P, .8); if (!from) this.band(w, z0, 1.15, .09, [.40, .38, .34], MAT.STONE); this.band(w, zt - .42, .42, .24, dull(c, 1.1), MAT.METAL); if (L > 5) for (let u = .2, n = Math.max(1, Math.round((L - .4) / 6)), i = 0; i <= n; i++) this.box(w, u + (L - .4) * i / n, open, .24, zt - .4 - open, .16, c, MAT.METAL, STREET); continue;
@@ -169,7 +200,7 @@ export class Dresser {
       if (k === 8) { // car park: a parapet on every deck, columns between
         for (let y = 2.73; y < H - 1; y += 3.1) if (z0 + y > open) this.band(w, z0 + y, Math.min(1.3, H - y), .16, y % 6.2 < 3.1 ? P : dull(P, 1.05)); const n = Math.max(1, Math.round(L / 8)); if (L > 5) for (let i = 0; i <= n; i++) this.box(w, Math.min(L - .25, Math.max(.25, L * i / n)), open, .5, zt - open, .26, dull(P, 1.05), B, STREET); continue;
       }
-      if (l.villa) { this.villa(l, w, z0, zt, open, cnt, cw, trim, stone, q1, q3, w === long || L > 8); continue; }
+      if (l.villa) { const m = Math.floor(cnt * .5); if (seen(w) && !l.old && !up && from <= 0 && !w.path) garden(this.kit, l, w, z0, w === long && door(l, m, cnt, L) ? (m + .5) * cw : -1, stone, trim); if (seen(w)) { windows(this.kit.put, l, w, z0, open, zt - para, cnt, cw); if (para) spouts(this.kit.put, l, w, zt - para); } if (seen(w) && !w.path && !up && from <= 0 && !l.old) services(this.kit.put, l, w, z0, false, cnt, cw); this.villa(l, w, z0, zt, open, cnt, cw, trim, stone, q1, q3, !w.path && (w === long || L > 8)); continue; }
 
       // Blocks and concrete towers ---------------------------------------------------------------------------------
       const scheme = Math.floor(q1 * 5), T = l.tower, top = q3 < .35 ? 0 : q3 < .6 ? 1 : q3 < .8 ? 2 : 3;
@@ -189,7 +220,9 @@ export class Dresser {
       }
       // What the people of the house put there.
       const put: Put = (...a) => this.box(...a); if (!deep) for (let i = 0; i < cnt; i++) if (bal(i)) for (let f = l.shops || hold ? 2 : 1; f < l.st.n; f++) balconyLife(put, l, w, (i + .5) * cw, z(f), cw, l.st.fh, i, f);
+      if (w.tight && !from) loggias(put, l, w, z0, zt - para, cnt, cw, trim);
       if (l.style < .8) wallPipes(put, l, w, cnt, cw, Math.max(open, z0 + (l.shops ? 4.4 : .1)), zt - para, i => bal(i) || bal(i - 1) || step(i) || ribs); if (para && !deep) roofDishes(put, l, w, zt - para, para);
+      if (!T && seen(w)) { const taken = (i: number) => bal(i) || bal(i - 1) || step(i) || ribs, shops = l.shops && L > 7; if (from <= 0) services(put, l, w, z0, shops, cnt, cw); if (shops && !w.path && !hold && !from && !up && (w === long || L > 24) && L > 10) wayIn(put, l, w, z0, stone); if (shops && !deep) duct(put, l, w, cnt, cw, Math.max(z0 + 4.7, open), zt, taken); windows(put, l, w, z0, open, zt - para, cnt, cw); }
       // Windows: a sill under each, on some houses a hood or a whole surround.
       if (H < 75) { const frame = scheme === 3 ? 2 : scheme === 2 || q4 > .7 ? 1 : 0, mx = frame > 1 ? .10 : 0; for (let i = 0; i < cnt; i++) for (let f = 0; f < l.st.n; f++) { const o = opening(l, i, f, cw, L, cnt); if (!o) continue; const y = z0 + o.y, u = (i + .5) * cw, W = o.hw * 2 + .2; if (y - .1 < open || y + o.h + .3 > zt - para) continue;
         this.box(w, u, y - .13, W + .1, .09, frame > 1 ? .24 : .13, frame ? trim : dull(P, 1.08), frame ? B : MAT.STONE, NEAR); if (frame) this.box(w, u, y + o.h + .05, W + .1 + mx * 2, .10, frame > 1 ? .30 : .26, trim, B, NEAR); if (frame > 1) for (const e of [-1, 1]) this.box(w, u + e * (W / 2 + .05), y - .04, .10, o.h + .1, .22, trim, B, NEAR); } }
@@ -198,9 +231,9 @@ export class Dresser {
       // The roof line: a raised piece over the stairs or at the corners.
       if (para && L > 9 && open < zt && !T) { const hi = .55 + 1.1 * q4, inner = -.24; if (q3 > .3 && q1 < .75) { const n = L > 26 ? 2 : 1; for (let i = 0; i < n; i++) { const e = Math.min(cw * (1 + Math.floor(q2 * 3)), L * .5 / n), u = n === 1 ? L * (.3 + .4 * r2) : L * (.2 + .6 * i); this.box(w, u, zt - .5, e, hi + .5, .34, q2 < .5 ? trim : P, B, STREET, inner); this.box(w, u, zt + hi, e + .16, .12, .5, trim, B, STREET, inner - .08); } }
         else if (q1 < .9) for (const u of [.9, L - .9]) this.box(w, u, zt - .5, 1.8, hi + .3, .34, P, B, STREET, inner); }
-      if (!T && !l.shops && !hold && L > 9 && !deep && w === long && !this.road(w.x0 + w.dx * L / 2 + w.dy * 1.5, w.y0 + w.dy * L / 2 - w.dx * 1.5, 2.6)) this.portal(w, (Math.floor(cnt / 2) + .5) * cw, z0, trim, stone);
+      if (!T && !w.path && !l.shops && !hold && L > 9 && !deep && w === long && !this.road(w.x0 + w.dx * L / 2 + w.dy * 1.5, w.y0 + w.dy * L / 2 - w.dx * 1.5, 2.6)) this.portal(w, (Math.floor(cnt / 2) + .5) * cw, z0, trim, stone);
     }
-    if (!l.curtain || H < 45) this.roof(l, walls, zt - para, area); if ((l.tower || l.curtain) && zt > z0 + H - 1) this.crown(l, walls, zt, trim, area, q1, q4);
+    this.dim = false; if (long.path) return; if (!l.curtain || H < 45) this.roof(l, walls, zt - para, area); if ((l.tower || l.curtain) && zt > z0 + H - 1) this.crown(l, walls, zt, trim, area, q1, q4);
   }
   /** Entrance of a house: stone frame, glass door, canopy. */
   private portal(w: Wall, u: number, z0: number, trim: RGB, stone: RGB) { for (const e of [-1, 1]) this.box(w, u + e * 1.45, z0, .5, 3.1, .42, stone, MAT.STONE, NEAR); this.box(w, u, z0 + 2.75, 2.5, .35, .42, stone, MAT.STONE, NEAR); this.box(w, u, z0 + .05, 2.4, 2.7, .1, [.05, .06, .065], MAT.GLASS, NEAR); this.box(w, u, z0 + 3.1, 4.2, .22, 1.5, trim, MAT.WALL, STREET); this.box(w, u, z0, 3.4, .14, 1.1, stone, MAT.STONE, NEAR); this.box(w, u, z0 + 3.05, 2, .05, .9, [1, .8, .5], MAT.LIGHT, NEAR); }

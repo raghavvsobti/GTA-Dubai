@@ -16,6 +16,8 @@ export const SKIN_LIGHT = `reflectedLight.directDiffuse*=1.-.10*poreK;reflectedL
 export const EYE_WHITE = '{float ca=smoothstep(.0014,.0058,abs(vRest.x))*wh,vn=sin(vRest.y*5200.+sin(vRest.x*2100.)*2.4+sin(vRest.y*1900.)*1.7);diffuseColor.rgb*=mix(vec3(1.26),vec3(1.06,.84,.78),ca*.75);diffuseColor.rgb*=1.-vec3(.02,.16,.16)*ca*smoothstep(.93,1.,vn);}';
 /** The light of the sky on the wet ball of the eye: a soft window high on one side and a small one opposite, and the line of water on the lower lid. */
 export const EYE_LIGHT = `{vec3 en=normalize(nonPerturbedNormal),ev=normalize(vViewPosition),er=reflect(-ev,en);float sky=dot(reflectedLight.indirectDiffuse,vec3(.33))/max(dot(diffuseColor.rgb,vec3(.33)),.02),w1=smoothstep(.962,.982,dot(er,normalize(vec3(-.42,.62,.95)))),w2=smoothstep(.985,.996,dot(er,normalize(vec3(.5,-.12,.95))));reflectedLight.directSpecular+=vec3(1.,.98,.95)*min(sky,2.)*(w1*1.05+w2*.25);}`;
+/** The same for the hero: the window stands lower, beside the pupil, where the lid does not cover it, and it is brighter. */
+export const EYE_CLEAR = EYE_LIGHT.replace('vec3(-.42,.62,.95)', 'vec3(-.40,.40,.95)').replace('min(sky,2.)*(w1*1.05+w2*.25)', 'min(sky,2.)*(w1*2.2+w2*.45)');
 /** Cloth close to the camera: single threads stand out of the outline and catch the light from behind. */
 export const FUZZ = 'float nv=saturate(dot(normal,normalize(vViewPosition))),th=h22(floor(gl_FragCoord.xy*.7)).x,fz=pow(1.-nv,3.)*isCloth*(.16+.10*th);reflectedLight.indirectDiffuse*=1.+fz*2.;reflectedLight.directDiffuse*=1.+fz*1.5;';
 export { HASH };

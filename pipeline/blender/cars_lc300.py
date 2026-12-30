@@ -10,10 +10,10 @@ def face(c):
 
 
 def back(c):
-    c.sy('trim', strip(c.B, [(c.yu(-2.4, 1.015), v) for v in np.linspace(c.rear(.62, 1.0)[1], c.mid, 9)], .004, rbar(.045, .014, .005, 3), deg=60), CHROME); c.sy('trim', strip(c.RS, [c.rf(z, .60) for z in np.linspace(.67, .83, 5)], .0015, rbar(.036, .006, .002), deg=60), st(0x7a0709, .15)); blade(c, 0.465, 0.58, rear=True)
+    c.sy('trim', strip(c.B, [(c.yu(-2.4, 1.015), v) for v in np.linspace(c.rear(.62, 1.0)[1], c.mid, 9)], .004, rbar(.045, .014, .005, 3), deg=60), CHROME); reflector(c, .60, .67, .83, .036); blade(c, 0.465, 0.58, rear=True)
 
 
-CAR = dict(id='lc300', xf=1.543, xr=-1.307, wr=.398, arch=.462, doors=(1.00, -.11, -1.19), width=.940, swell=.032,
+CAR = dict(id='lc300', rearkit=dict(apron=(.520, .560, .84), tips=[(.60, .096, .080, .038, 0)], badge=1.015), xf=1.543, xr=-1.307, wr=.398, arch=.462, doors=(1.00, -.11, -1.19), width=.940, swell=.032,
     side=[(.055, .405), (.012, .455, .02), (.002, .70, 1.5), (.004, .955, .16), (.036, 1.082, .13), (.118, 1.150)], nose=((.40, .06), (.70, .012), (.84, 0), (1.0, .016), (1.08, .046), (1.13, .10), (1.15, .17)), tail=((.40, .05), (.80, .006), (1.0, 0), (1.10, .010), (1.15, .03)),
     plan=dict(nose=(2.440, .50, 2.420), front=(2.330, .28), rear=(-2.40, .17), tail=-2.440, crown=.010), rise=lambda x: .008 + (1.0 - x) * .0085 + .055 * ease((-.70 - x) / .95),
     house=dict(top=lambda x: 1.812 - .014 * ((x + .8) / 1.2) ** 2, screen=lambda t: 1.150 - .845 * t - .05 * t * (1 - t), side=lambda t: .835 - .150 * t + .060 * t * (1 - t), rear=lambda t: -2.400 + .265 * t - .07 * t * (1 - t), quarter=(-1.985, .185), corner=.15, round=.045),
