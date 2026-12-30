@@ -2,6 +2,13 @@
 
 ## 0.12.0
 
+- The player has a new body: a man who trains, with a new face, hair and beard, an open shirt over a tee, jeans and sneakers. The earlier look stays in Your look.
+- Front doors open, on your car and on the cars, vans, lorries and buses of the street.
+- Gangster mode: taking a car is one movement with contact, from the handle to the seat. Drivers give up, fight back or drive off. Blows land on head or body and the other one reacts to the place.
+- Houses beside a road have windows, bands and balconies like all others. Villas have garden walls with gates, which stop cars and people. Entrances, shutters, meter boxes and ducts on the ground floor.
+- Cars from behind: exhaust, reflectors, camera, heating wires, and paint that shows the street.
+- Light: stronger sun, cool shade, warmer evenings, less orange nights.
+
 - Capers start with a press on Start only. Before, a car that stood near the sign was taken into the caper, with another car and another hour.
 - The player moves with more weight: he leans into a start, brakes in steps, plants a foot to turn back, and his head leads a turn. Lips follow the voice clip while somebody speaks.
 
