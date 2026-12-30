@@ -21,8 +21,8 @@ export class Style {
     const run = soft((m.v - 2.3) / 1.1), walk = m.go * (1 - run), jog = m.go * run, c = Math.cos(m.h), s = Math.sin(m.h), still = 1 - m.go;
     this.swap = m.idle > 1.6 ? this.swap + m.dt : 0; if (this.swap > 9) { this.swap = 0; this.want = -this.want; } const aim = m.idle > 1.6 ? this.want : 0; this.side += (aim - this.side) * (1 - Math.exp(-m.dt * 2.4)); if (Math.abs(this.side) < .002 && !aim) this.side = 0;
     for (const k of SIDES) {
-      const { p, q } = raw[k], i = k === 'L' ? 1 : -1, lat = i * ((p.x - root.x) * -s - (p.z - root.z) * c), part = (m.phase + (k === 'L' ? 0 : .5)) % 1, near = Math.min(lat, Math.max(APART, lat * .84));
-      let out = (near - lat) * Math.min(1, walk + jog * .6) + .008 * walk * drift(m.steps * 2, k === 'L' ? 3 : 4), up = 0, ahead = 0; if (jog && part > m.off) { const u = Math.sin(Math.PI * (part - m.off) / (1 - m.off)); up = .085 * u * jog; ahead = .05 * u * jog; }
+      const { p, q } = raw[k], i = k === 'L' ? 1 : -1, lat = i * ((p.x - root.x) * -s - (p.z - root.z) * c), part = (m.phase + (k === 'L' ? 0 : .5)) % 1, near = Math.min(lat, Math.max(APART, lat * .74));
+      let out = (near - lat) * Math.min(1, walk + jog * .6) + .008 * walk * Math.min(1, m.steps) /* a first step is even */ * drift(m.steps * 2, k === 'L' ? 3 : 4), up = 0, ahead = 0; if (jog && part > m.off) { const u = Math.sin(Math.PI * (part - m.off) / (1 - m.off)); up = .085 * u * jog; ahead = .05 * u * jog; }
       /* the leg without weight: a little ahead and out, its toes too */ const free = still * Math.max(0, -this.side * i), held = still * Math.max(0, this.side * i); if (free || held) { ahead += .085 * free; out += .035 * free + (Math.max(APART + .012, lat * .7) - lat) * held; q.premultiply(Q.setFromAxisAngle(Y, i * (.30 * free + .06 * held))); }
       out *= i; p.x += ahead * c - out * s; p.z -= ahead * s + out * c; p.y += up;
     }

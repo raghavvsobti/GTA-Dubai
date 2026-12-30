@@ -57,9 +57,27 @@ There are two bodies: `a` for men and `b` for women. Each has its own skeleton w
 
 ## The player's own figure
 
-New players start with a figure of their own: files `h_hero_*`, `b_hero_*` and the hair pictures `o_hero`, built by `pipeline/blender/people_hero.py` on a head and a body of the same library. The hair and the beard are cards over a dark shell, the denim jacket, seams and creases are painted by the script. No photo is part of it.
+New players start with the second figure, a man who trains, in an open overshirt, a tee, jeans and trainers. Its files are `h_hero2_*`, `b_hero2_*` and the hair pictures `o_hero2`. Everything comes from the same library under the MIT licence: the face of `Police_Male_07`, the bare body of `Sports_Male_01`, the shoes of `Male_Adult_01`. The shape of the head is changed by the script, so nobody in the library looks the same. No photo is part of it.
 
-The figure is 1.84 m tall. Its legs are 4.6 cm longer and each shoulder is 1.3 cm wider than body `a`, so `heroRig` in `cast.ts` derives a skeleton from the shared one and `raise` lifts the hips in every clip, less on a seat. Players who chose a look before keep it and find the new one as the last haircut and the last outfit.
+| File in `pipeline/blender` | Task |
+|---|---|
+| `people_form.py` | the body: muscles laid round the bones, wider shoulders, longer legs, the skeleton that goes with it |
+| `people_tailor.py` | cuts tee, shirt and jeans round that body and lets them fall in a cloth simulation |
+| `people_outfit.py` | collar, cuffs, pockets, edges with thickness, watch, and one picture for all of it, with relief and shade from the fine cloth |
+| `people_thin.mjs` | fewer triangles for medium and low |
+| `people_hero2.py` | head, hair and beard as thin cards in layers |
+
+```
+python people_tailor.py <tmp> <clone> .9 tee shirt
+python people_tailor.py <tmp> <clone> 1. jeans
+python people_hero2.py <tmp> <clone> head body
+```
+
+`heroRig` in `cast.ts` derives the skeleton from the shared one: legs 4.6 cm longer, each shoulder 9 mm wider, upper arms 6 degrees further out. The numbers in `people_form.py` and `castPeople.ts` must be the same. Four more bones hang on the hips: `cloth_frontL`, `cloth_frontR`, `cloth_backL`, `cloth_backR`. They carry the tail of the shirt, and `follow.ts` lets them swing.
+
+The first figure is still there: files `h_hero_*`, `b_hero_*` and the hair pictures `o_hero`, built by `pipeline/blender/people_hero.py` on a head and a body of the same library. The hair and the beard are cards over a dark shell, the denim jacket, seams and creases are painted by the script. No photo is part of it.
+
+Both are 1.84 m tall. `raise` in `cast.ts` lifts the hips in every clip, less on a seat. A save with the first standard look gets the new one once. Any other look stays as it was. Both figures are at the end of the lists of haircuts and outfits.
 
 How the player moves:
 
