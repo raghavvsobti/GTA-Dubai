@@ -1,0 +1,21 @@
+# For one search only: which change made Safari lose the 3D picture. Removed again after it.
+name: safari-search
+on: push
+permissions: { contents: read }
+jobs:
+  look:
+    strategy:
+      fail-fast: false
+      matrix: { state: [a8400de03aa50cd798af30f11dc2c281d5f0bba6, 9a95566687c50ab2e64d2f66c897f894d259bbeb, e315676dce047e7bab1eef1b79836344e3567833, aaa608a5c217169eb060985d9fc321fb3fdfcd6b], again: [1, 2] }
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: '${{ matrix.state }}' }
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npx vite build
+      - run: npm i --no-save playwright@1.66.1 && npx playwright install --with-deps webkit
+      - run: node tests/e2e/drive.mjs --browser webkit --only start --out e2e
+        timeout-minutes: 12
