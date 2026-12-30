@@ -7,6 +7,7 @@ const RINGS = [
   { r: 105, ahead: 55, bias: .12, nb: .07, blur: 1.5, every: 2 },
   { r: 620, ahead: 260, bias: .7, nb: .45, blur: 1.3, every: 14 },
 ] as const;
+/** Metres from the middle where the last shadow ends. */ export const WIDEST = RINGS[2].r;
 const DEPTH = 3200;
 /** Buildings and bridges also draw into the widest ring. Lamps, cars and trees do not. */
 export const BIG_SHADOW = 3;
@@ -48,6 +49,7 @@ export class Sun {
   get color() { return this.lights[0].color; }
   /** size 0 turns shadows off. The other two lights then rest, so only one lights the world. */
   tier(size: number) { this.on = size > 0; this.lights.forEach((l, i) => { l.castShadow = this.on; l.visible = this.on || !i; const n = i === 2 ? Math.min(size, 2048) : size; if (size && l.shadow.mapSize.x !== n) { l.shadow.mapSize.set(n, n); l.shadow.map?.dispose(); l.shadow.map = null; } }); this.dirty = true; }
+  /** A car that stands on the terrace over the city: only the sharpest ring has something that moves, the wide ones are drawn anew now and then. */ rest = false; /** one of the two wide rings is drawn in this picture */ wide = true;
   /** Redraw all rings in the next frame: after a moved origin or a jump of the clock. */
   touch() { this.dirty = true; }
   /** Redraw all rings, one in each of the next frames: after a new tile or a small step of the sun. The sharpest is the first. */
@@ -57,13 +59,13 @@ export class Sun {
     const step = dir.distanceToSquared(this.last); if (step > 1e-7) { this.last.copy(dir); if (step > 1e-4) this.dirty = true; else this.soon(); } const f = this.frame++, n = Math.hypot(fx, fz) || 1;
     this.X.set(0, 1, 0).cross(dir).normalize(); this.Y.copy(dir).cross(this.X);
     this.lights.forEach((l, i) => {
-      const g = RINGS[i]; const own = this.due[i]-- === 0; if (this.on && !this.dirty && !own && f % g.every !== i % g.every) return; if (this.due[i] < 0 || this.dirty) this.due[i] = -1; const k = Math.min(1, n / 20);
+      const g = RINGS[i]; const own = this.due[i]-- === 0; if (this.on && !this.dirty && !own && f % (this.rest && i ? 30 * i : g.every) !== i % g.every) return; if (this.due[i] < 0 || this.dirty) this.due[i] = -1; const k = Math.min(1, n / 20);
       this.C.set(at.x + fx / n * g.ahead * k, at.y, at.z + fz / n * g.ahead * k);
       // Move in whole texels, so edges do not crawl.
       const t = 2 * g.r / l.shadow.mapSize.x, x = this.C.dot(this.X), y = this.C.dot(this.Y); this.C.addScaledVector(this.X, Math.round(x / t) * t - x).addScaledVector(this.Y, Math.round(y / t) * t - y);
       l.target.position.copy(this.C); l.position.copy(this.C).addScaledVector(dir, DEPTH * .55); l.updateMatrixWorld(); l.target.updateMatrixWorld(); l.shadow.needsUpdate = true;
     });
-    this.dirty = false; const [l0, l1, l2] = this.lights; l1.intensity = l2.intensity = 1; l0.shadow.intensity = sky?.cover ?? 0; l1.shadow.intensity = sky ? sky.dark * Math.min(1, Math.max(0, dir.y * 9 - .5)) : 0; if (!sky) return;
+    this.dirty = false; const [l0, l1, l2] = this.lights; this.wide = l1.shadow.needsUpdate || l2.shadow.needsUpdate; l1.intensity = l2.intensity = 1; l0.shadow.intensity = sky?.cover ?? 0; l1.shadow.intensity = sky ? sky.dark * Math.min(1, Math.max(0, dir.y * 9 - .5)) : 0; if (!sky) return;
     // From the frame of the widest ring to the height of the clouds: q = X u + Y v along the light, then up the ray.
     const c = l2.target.position, X = this.X, Y = this.Y, R = 2 * RINGS[2].r, up = 1 / Math.max(.14, dir.y), w = (BASE + 200 - c.y) * up, k = Y.y * up, row = (o: number, x: number, y: number, d: number) => { const a = x * R, b = (y - d * k) * R; return [a, b, o + d * w - (a + b) / 2] as const; };
     const e = row(c.x + sky.ox - sky.moved.x, X.x, Y.x, dir.x), s = row(c.z - sky.oy - sky.moved.y, X.z, Y.z, dir.z); l1.color.setRGB(...e); l2.color.setRGB(...s);

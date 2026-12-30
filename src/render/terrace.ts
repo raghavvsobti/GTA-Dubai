@@ -53,14 +53,24 @@ function streaks() {
 /** The long soft shadow of an evening, for the tier without shadows. */
 function dusk() { const c = document.createElement('canvas'); c.width = 128; c.height = 64; const g = c.getContext('2d')!; g.scale(1, .5); const t = g.createRadialGradient(64, 64, 6, 64, 64, 63); t.addColorStop(0, 'rgba(0,0,0,.8)'); t.addColorStop(.55, 'rgba(0,0,0,.5)'); t.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = t; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); }
 
+/** before the far land and the city */ const FIRST = -20;
+const EYE = new THREE.Vector3();
+/** The deck hides what lies below it. e = the eye, x to the towers, y up from the floor, z to the right; dir = where it looks, counter clockwise from x, half = half of the width of the picture. */
+export function overEdge(e: { x: number; y: number; z: number }, dir: number, half: number): number {
+  const { x0, x1, z } = DECK; if (e.x <= x0 || e.x >= x1 || Math.abs(e.z) >= z || e.y <= 0) return 0; let near = 1e9;
+  for (let i = -8; i <= 8; i++) { const a = dir + half * i / 8, c = Math.cos(a), s = -Math.sin(a), to = Math.min(c > 1e-6 ? (x1 - e.x) / c : c < -1e-6 ? (x0 - e.x) / c : 1e9, s > 1e-6 ? (z - e.z) / s : s < -1e-6 ? (-z - e.z) / s : 1e9); near = Math.min(near, to); }
+  return near * (e.y + UP) / e.y;
+}
 export class Terrace {
   readonly group = new THREE.Group(); /** the car upside down under the polished floor, from Medium up */ private twin = new THREE.Group(); private of: THREE.Object3D | null = null; private light!: THREE.MeshBasicMaterial; private floor!: THREE.MeshStandardMaterial; private lines!: THREE.MeshBasicMaterial; private shade!: THREE.Mesh; private at = { x: 0, y: 0, z: 0, h: 0 }; private built = false;
   constructor(private s: Scene3) { this.group.name = 'terrace'; this.group.visible = false; s.scene.add(this.group, this.twin); this.twin.visible = false; s.onRebase.push(() => this.put()); }
   private build() {
     this.built = true; const q = terraceShapes(), add = (g: THREE.BufferGeometry, m: THREE.Material) => { const o = new THREE.Mesh(g, m); this.group.add(o); return o; };
-    const house = add(q.solid, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .78 })); house.castShadow = house.receiveShadow = true; add(q.light, this.light = new THREE.MeshBasicMaterial({ vertexColors: true }));
+    const house = add(q.solid, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .78 })); house.castShadow = house.receiveShadow = true; house.renderOrder = FIRST; add(q.light, this.light = new THREE.MeshBasicMaterial({ vertexColors: true }));
     const pane = add(q.glass, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .06, transparent: true, opacity: .16, depthWrite: false })); pane.renderOrder = 6;
-    const map = slabs(), w = DECK.x1 - DECK.x0, l = DECK.z * 2, deck = new THREE.PlaneGeometry(w, l).rotateX(-Math.PI / 2); deck.translate((DECK.x0 + DECK.x1) / 2, 0, 0); map.repeat.set(w / 2.4, l / 2.4);
+    const map = slabs(), w = DECK.x1 - DECK.x0, l = DECK.z * 2, deck = new THREE.PlaneGeometry(w, l).rotateX(-Math.PI / 2); deck.translate((DECK.x0 + DECK.x1) / 2, 0, 0);
+    /* The floor is drawn late, for one sees through it into its mirror. This lid takes its place in the depth right after the mirror and the house, so nothing of the city below is shaded. */
+    const lid = add(deck, new THREE.MeshBasicMaterial({ colorWrite: false })); lid.position.y = -.006; lid.renderOrder = FIRST + 1; lid.name = 'lid'; map.repeat.set(w / 2.4, l / 2.4);
     this.floor = new THREE.MeshStandardMaterial({ map, color: 0x232429, roughness: .38, transparent: true, opacity: 1 }); const top = add(deck, this.floor); top.renderOrder = -1; top.receiveShadow = true;
     const far = new THREE.PlaneGeometry(l, DECK.x1 + 3).rotateX(-Math.PI / 2).rotateY(-Math.PI / 2); far.translate((DECK.x1 - 3) / 2, .008, 0); this.lines = new THREE.MeshBasicMaterial({ map: streaks(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }); add(far, this.lines).renderOrder = 0;
     this.shade = add(new THREE.PlaneGeometry(9, 3.4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: dusk(), transparent: true, depthWrite: false })); this.shade.position.y = .01; this.shade.renderOrder = 1;
@@ -68,12 +78,17 @@ export class Terrace {
   /** Where the middle of the disc lies, and the way to the towers. */
   place(x: number, y: number, z: number, h: number) { this.at = { x, y, z, h }; if (!this.built) this.build(); this.put(); }
   private put() { if (!this.built) return; const g = this.group; this.s.p(this.at.x, this.at.y, this.at.z, g.position); g.rotation.y = this.at.h; g.updateMatrixWorld(true); }
+  /** How far away the lowest line of sight over the edge meets the street, in metres. Nothing on the street is seen before that. */
+  sight(c: THREE.PerspectiveCamera): number {
+    if (!this.built) return 0; c.updateMatrixWorld(); const mid = c.getWorldDirection(EYE), d = Math.atan2(-mid.z, mid.x); let half = 0; for (const x of [-1, 1]) for (const y of [-1, 1]) { const q = EYE.set(x, y, .5).unproject(c).sub(c.position), a = Math.atan2(-q.z, q.x) - d; half = Math.max(half, Math.abs(Math.atan2(Math.sin(a), Math.cos(a)))); }
+    return overEdge(this.group.worldToLocal(EYE.copy(c.position)), d - this.at.h, half);
+  }
   /** Once a picture while cars are shown. sun = from where it comes, radians from north clockwise. */
   show(car: THREE.Object3D | null, holder: THREE.Object3D, mirror: boolean, sun: number) {
     this.group.visible = this.built; if (!this.built) return; this.light.color.setScalar(1.15 / Math.max(.3, this.s.renderer.toneMappingExposure));
     this.lines.color.setScalar(.62 / Math.max(.3, this.s.renderer.toneMappingExposure)); const a = Math.PI * 1.5 - sun - this.at.h, o = this.shade; o.visible = !mirror && holder.visible; if (o.visible) { o.rotation.y = a; this.group.worldToLocal(o.position.copy(holder.position)); o.position.x += Math.cos(a) * 1.9; o.position.z -= Math.sin(a) * 1.9; o.position.y = .01; }
     const t = this.twin, on = mirror && !!car; t.visible = on && holder.visible; this.floor.opacity = on ? .62 : 1; if (!on) { this.clear(); return; }
-    if (this.of !== car) { this.clear(); this.of = car; const c = car!.clone(true); c.traverse(o => { o.castShadow = false; }); t.add(c); }
+    if (this.of !== car) { this.clear(); this.of = car; const c = car!.clone(true); c.traverse(o => { o.castShadow = false; o.renderOrder = FIRST; }); t.add(c); }
     t.position.copy(holder.position); t.position.y = 2 * this.group.position.y - holder.position.y; t.rotation.copy(holder.rotation); t.scale.set(1, -1, 1);
   }
   private clear() { this.of = null; this.twin.clear(); }
