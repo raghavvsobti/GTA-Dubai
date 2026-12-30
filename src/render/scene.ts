@@ -139,7 +139,7 @@ export class Scene3 {
     for (const k of want) if (!this.real(k) && !this.pending.has(k) && !waiting.has(k) && (this.retry.get(k) ?? 0) < performance.now()) { const w = this.load.indexOf(Math.min(...this.load)); if (this.load[w] >= 2 && !(next.has(k) && this.makeRoom(want, next))) break; this.request(k, this.load.indexOf(Math.min(...this.load)), next.has(k)); }
     this.early(x, y, ax, ay); const keep = new Set(want);
     for (const k of this.plains) if (!keep.has(k) && !this.loaded.has(k)) { this.plains.delete(k); this.world.remove(k); }
-    for (const [k, l] of this.loaded) if (!keep.has(k)) { const cx = l.tile.ox + 500 - x, cy = l.tile.oy + 500 - y; if (Math.hypot(cx, cy) > R + 1500) { this.drop(k); if (!this.hurry) { /* one at a time */ this.ask = 0; break; } } }
+    for (const [k, l] of this.loaded) if (!keep.has(k)) { const cx = l.tile.ox + 500 - x, cy = l.tile.oy + 500 - y; if (/* nobody drives back there from the terrace */ this.aloft || Math.hypot(cx, cy) > R + 1500) { this.drop(k); if (!this.hurry) { /* one at a time */ this.ask = 0; break; } } }
   }
   /** Pick tiles, send at most one per frame and not more than its share of A_PICTURE, keep the origin near the focus. ahead = look-ahead vector in metres. */
   update(x: number, y: number, ax: number, ay: number, dt: number) {
