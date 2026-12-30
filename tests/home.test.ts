@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { cached, sweepMaterials, wearing } from '../src/render/castMaterials';
@@ -47,4 +48,8 @@ describe('people who left are freed', () => {
     const make = (k: string) => cached(k, () => new THREE.MeshStandardMaterial()), gone: string[] = [], a = make('head x1'), b = make('head x2'), all = make('eye x'); for (const m of [a, b, all]) m.addEventListener('dispose', () => gone.push(m.name));
     const leave = wearing(a); sweepMaterials(0); expect(gone).toEqual(['cast head x2']); leave(); leave(); sweepMaterials(0); expect(gone).toEqual(['cast head x2', 'cast head x1']); expect(make('head x1')).not.toBe(a);
   });
+});
+
+it('Safari gets no check for numbers that are none: with it the browser lost the 3D picture on GitHub\'s Macs', () => {
+  const m = readFileSync('src/render/materials.ts', 'utf8'); expect(m.match(/isnan\(/g)).toHaveLength(1); expect(m).toMatch(/isWebKit\(\) \? 'gl_FragColor\.rgb=clamp[^']*' : 'if\(any\(isnan\(/);
 });
