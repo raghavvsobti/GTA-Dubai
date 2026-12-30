@@ -9,7 +9,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { unpacker } from './ktx';
 import type { CastMember, Look, Pose, Who } from '../game/story/types';
 import files from './castFiles.json';
-import { bodyMat, dropMaterials, eyeMat, hairMat, headMat, lamp, lens, Pictures, plain, type RGB, soften } from './castMaterials';
+import { bodyMat, dropMaterials, sweepMaterials, wearing, eyeMat, hairMat, headMat, lamp, lens, Pictures, plain, type RGB, soften } from './castMaterials';
 import { rich } from './castFine';
 import { SHORT, strands } from './castStrands';
 import { trimNeck, tuck } from './castTrim';
@@ -46,6 +46,7 @@ const url = (f: string) => new URL(`${(import.meta as unknown as { env?: { BASE_
 /** Heads whose picture has heavy eye shadow that goes away. The others keep their make-up. */
 const BARE = new Set(['f_a08', 'f_a07', 'f_a06', 'f_a15', 'medical_f01']);
 const desk = () => typeof matchMedia === 'function' && !matchMedia('(pointer: coarse)').matches;
+/** Heads and clothes that stay for the next person. */ export const KEEP = 8;
 /** Skeletons, clips and small things for everybody, and the heads and bodies that somebody has asked for. */
 export class Bank {
   readonly rig = {} as Record<Body, Rig>; readonly geo = new Map<string, THREE.BufferGeometry>(); readonly pieces = new Map<string, Part[]>(); private asked = new Map<string, Promise<Part[]>>();
@@ -60,14 +61,23 @@ export class Bank {
     return b;
   }
   /** The small pictures inside a file. */
-  private async small(g: { parser: unknown }) { const p = g.parser as { json: { textures?: { name?: string; extensions?: { KHR_texture_basisu?: { source: number } } }[]; images?: { name?: string }[] }; getDependency(k: 'texture', i: number): Promise<THREE.Texture> }, { textures = [], images = [] } = p.json; await Promise.all(textures.map(async (t, i) => { const n = images[t.extensions?.KHR_texture_basisu?.source ?? -1]?.name ?? t.name; if (n) this.pics.add(n, await p.getDependency('texture', i)); })); }
+  private async small(g: { parser: unknown }, of = 'rig') { const p = g.parser as { json: { textures?: { name?: string; extensions?: { KHR_texture_basisu?: { source: number } } }[]; images?: { name?: string }[] }; getDependency(k: 'texture', i: number): Promise<THREE.Texture> }, { textures = [], images = [] } = p.json; await Promise.all(textures.map(async (t, i) => { const n = images[t.extensions?.KHR_texture_basisu?.source ?? -1]?.name ?? t.name; if (n) { const l = this.brought.get(of); if (l) l.push(n); else this.brought.set(of, [n]); } if (n) this.pics.add(n, await p.getDependency('texture', i)); })); }
   /** A head h_… or a body b_…, at the level of this device. */
   piece(n: string): Promise<Part[]> {
-    const lod = this.fine ? 'high' : this.tier === 'medium' ? made(n.slice(2)) && n !== 'b_' + HERO ? 'medium' : n[0] === 'h' ? 'high' : 'low' : this.tier; if (this.fine && this.tier !== 'high' && !this.full.has(n)) { this.full.add(n); this.asked.delete(n); this.pieces.delete(n); } let q = this.asked.get(n); if (!q) this.asked.set(n, q = this.loader!.loadAsync(url(`${n}_${lod}.glb`)).then(async g => { const out: Part[] = []; await this.small(g); g.scene.traverse(o => { const m = o as THREE.Mesh; if (!m.isMesh) return; const [kind, l] = o.name.split('_'); if (kind === 'skin' && n[0] === 'h') trimNeck(m.geometry); out.push({ kind: kind as Part['kind'], level: +l as 0 | 1, geo: m.geometry, shapes: m.morphTargetDictionary && Object.keys(m.morphTargetDictionary) }); }); this.pieces.set(n, out); return out; }).catch(e => { this.asked.delete(n); throw e; })); return q;
+    const lod = this.fine ? 'high' : this.tier === 'medium' ? made(n.slice(2)) && n !== 'b_' + HERO ? 'medium' : n[0] === 'h' ? 'high' : 'low' : this.tier; if (this.fine && this.tier !== 'high' && !this.full.has(n)) { this.full.add(n); this.asked.delete(n); this.pieces.delete(n); } let q = this.asked.get(n); if (!q) this.asked.set(n, q = this.loader!.loadAsync(url(`${n}_${lod}.glb`)).then(async g => { const out: Part[] = []; await this.small(g, n); g.scene.traverse(o => { const m = o as THREE.Mesh; if (!m.isMesh) return; const [kind, l] = o.name.split('_'); if (kind === 'skin' && n[0] === 'h') trimNeck(m.geometry); out.push({ kind: kind as Part['kind'], level: +l as 0 | 1, geo: m.geometry, shapes: m.morphTargetDictionary && Object.keys(m.morphTargetDictionary) }); }); this.pieces.set(n, out); return out; }).catch(e => { this.asked.delete(n); throw e; })); return q;
   }
   private full = new Set<string>(); /** The model that is there now, if it is good enough. */ have(n: string) { return this.fine && this.tier !== 'high' && !this.full.has(n) ? undefined : this.pieces.get(n); }
   /** Lashes, and short hair on a head that has it only in its picture. Women have lashes in their hair piece. */
   hairs(head: string, body: Body, q: Part): Part | null { let g = this.grown.get(head); if (g === undefined) { const own = this.pieces.get('h_' + head)?.some(k => k.kind === 'hair' && k.shapes?.includes('blinkL')); const geo = own ? null : strands(q.geo, BALL[body], SHORT.has(head)); this.grown.set(head, g = geo && { kind: 'hair', level: 0, geo, shapes: q.shapes }); } return g; } private grown = new Map<string, Part | null>();
+  /** Files that people wear now, by name, and what small pictures came with each. */ private worn = new Map<string, number>(); private brought = new Map<string, string[]>();
+  /** Somebody wears these files. Call the result when the person leaves. */
+  wear(...l: string[]) { for (const n of l) { this.worn.set(n, (this.worn.get(n) ?? 0) + 1); const p = this.pieces.get(n); if (p) { this.pieces.delete(n); this.pieces.set(n, p); } } let done = false; return () => { if (done) return; done = true; for (const n of l) { const k = this.worn.get(n)! - 1; if (k) this.worn.set(n, k); else this.worn.delete(n); } }; }
+  /** Heads, clothes and pictures of people who left are freed, but for the last few: they often come again. pieces is in the order of the last use. */
+  sweep(keep = KEEP) {
+    sweepMaterials(keep * 2); const l = [...this.pieces.keys()].filter(n => !this.worn.has(n)), out = l.slice(0, Math.max(0, l.length - keep)); if (out.length) sweepMaterials(0);
+    for (const n of out) { for (const q of this.pieces.get(n)!) q.geo.dispose(); this.pieces.delete(n); this.asked.delete(n); this.full.delete(n); if (n[0] === 'h') { this.grown.get(n.slice(2))?.geo.dispose(); this.grown.delete(n.slice(2)); } const own = this.brought.get(n) ?? []; this.brought.delete(n); const still = new Set([...this.brought.values()].flat()); for (const p of own) if (!still.has(p)) this.pics.drop(p); }
+    this.pics.sweep();
+  }
   dispose() { for (const g of this.geo.values()) g.dispose(); for (const g of this.grown.values()) g?.geo.dispose(); for (const p of this.pieces.values()) for (const q of p) q.geo.dispose(); this.pieces.clear(); this.asked.clear(); this.pics.dispose(); }
 }
 let bank: Promise<Bank> | null = null;
@@ -112,11 +122,11 @@ function sole() { if (!spot) { const n = 32, d = new Uint8Array(n * n * 4); for 
 export class Figure {
   readonly root = new THREE.Group(); pose: Pose = 'stand'; /** where to look, in render space */ readonly look = new THREE.Vector3(); looks = false; /** radians the eyes look ahead of the head in a turn */ gaze = 0; speaks = false; /** somebody else speaks to this person */ hears = false; /** false: this person keeps looking at one place, for example into a lens */ free = true; readonly height: number; readonly p: Person; /** the head and the body have come */ readonly ready: Promise<void>;
   private bones: Record<string, THREE.Bone> = {}; private mixer: THREE.AnimationMixer; private act: THREE.AnimationAction | null = null; private clip = ''; private near: THREE.Object3D[] = []; private far: THREE.Object3D[] = []; private skel: THREE.Skeleton; private base: [THREE.Object3D, THREE.Quaternion][] = []; private morphs: { m: THREE.Mesh; i: Record<string, number> }[] = []; private props: { name: string; o: THREE.Object3D }[] = [];
-  private t: number; private blinkAt = 1; private yaw = 0; private pitch = 0; private eyeY = 0; private eyeP = 0; private dart = [0, 0, 0]; private smile = 0; private brow = 0; private rnd: () => number; private level: 0 | 1 = 0; private gone = false; private held: (() => void)[] = [];
+  private t: number; private blinkAt = 1; private yaw = 0; private pitch = 0; private eyeY = 0; private eyeP = 0; private dart = [0, 0, 0]; private smile = 0; private brow = 0; private rnd: () => number; private level: 0 | 1 = 0; private gone = false; private held: (() => void)[] = []; /** files and materials, until it leaves */ private files: (() => void)[] = [];
   constructor(private b: Bank, readonly who: Who | 'extra', p: Person, seed = 1) {
     this.p = p; this.rnd = rng(seed * 31 + 7); this.t = this.rnd() * 20; const R = b.rigOf(p), B = R.names.map((n, i) => { const o = new THREE.Bone(); o.name = `${n}_${p.body}`; o.position.copy(R.at[i]); this.bones[n] = o; return o; }); B.forEach((o, i) => { if (R.parent[i] >= 0) B[R.parent[i]].add(o); else this.root.add(o); });
     this.skel = new THREE.Skeleton(B, R.inverse); this.mixer = new THREE.AnimationMixer(this.root); this.root.scale.setScalar(p.tall ?? 1); this.height = (SEAT[p.body].y + (R.long ? RISE : 0)) * (p.tall ?? 1); this.long = R.long ?? 1; for (const n of ['neck', 'head', 'eyeL', 'eyeR', 'armL', 'armR', 'foreL', 'foreR', 'handL', 'handR']) this.base.push([this.bones[n], new THREE.Quaternion()]);
-    this.root.userData.whole = true; this.play('stand', 0); this.mixer.update(this.t); const h = 'h_' + p.head, w = 'b_' + p.wear, H = b.have(h), W = b.have(w); if (H && W) { this.wear(H, W); this.ready = Promise.resolve(); } else this.ready = Promise.all([b.piece(h), b.piece(w)]).then(([x, y]) => { if (!this.gone) this.wear(x, y); }, e => console.warn('[cast]', p.head, p.wear, e));
+    this.root.userData.whole = true; this.play('stand', 0); this.mixer.update(this.t); const h = 'h_' + p.head, w = 'b_' + p.wear; this.files.push(b.wear(h, w)); const H = b.have(h), W = b.have(w); if (H && W) { this.wear(H, W); this.ready = Promise.resolve(); } else this.ready = Promise.all([b.piece(h), b.piece(w)]).then(([x, y]) => { if (!this.gone) this.wear(x, y); }, e => console.warn('[cast]', p.head, p.wear, e));
   }
   private wear(head: Part[], body: Part[]) {
     const { b, p } = this, P = b.pics, hi = INFO['h_' + p.head] ?? {}, bi = INFO['b_' + p.wear] ?? {}, tone = hi.tone ?? [.5, .3, .2], own = { tone, real: p.head === HERO2, hair: hi.hair ?? .02, neck: hi.neck, eyes: SEAT[p.body].y }, cloth = { mean: bi.mean ?? [[.5, .3, .2], ...Array(5).fill([.5, .5, .5])] as RGB[], chest: bi.chest, cm: bi.cm ?? 180, eyes: SEAT[p.body].y }, skin = p.skin === null ? new THREE.Color().setRGB(tone[0], tone[1], tone[2]) : new THREE.Color(p.skin), dress = { skin, ...p.dye, weave: p.weave, satin: p.satin };
@@ -134,7 +144,7 @@ export class Figure {
   /** Soft dark spots under the shoes. */ readonly soles: [THREE.Mesh, THREE.Bone][] = [];
   /** false = the place draws its own */ set grounded(v: boolean) { this.off = !v; for (const [o] of this.soles) o.visible = v; }
   /** A mesh that bends with the skeleton. */
-  private mesh(q: Part, mat: THREE.Material) { const s = new THREE.SkinnedMesh(q.geo, mat); s.bind(this.skel, m0.identity()); if (q.shapes && !q.level) { s.morphTargetInfluences = q.shapes.map(() => 0); this.morphs.push({ m: s, i: Object.fromEntries(q.shapes.map((k, i) => [k, i])) }); } s.frustumCulled = false; s.castShadow = s.receiveShadow = true; if (mat.alphaToCoverage) s.onBeforeRender = soften; this.root.add(s); (q.level ? this.far : this.near).push(s); if (q.kind === 'hair') this.hair.add(s); return s; }
+  private mesh(q: Part, mat: THREE.Material) { this.files.push(wearing(mat)); const s = new THREE.SkinnedMesh(q.geo, mat); s.bind(this.skel, m0.identity()); if (q.shapes && !q.level) { s.morphTargetInfluences = q.shapes.map(() => 0); this.morphs.push({ m: s, i: Object.fromEntries(q.shapes.map((k, i) => [k, i])) }); } s.frustumCulled = false; s.castShadow = s.receiveShadow = true; if (mat.alphaToCoverage) s.onBeforeRender = soften; this.root.add(s); (q.level ? this.far : this.near).push(s); if (q.kind === 'hair') this.hair.add(s); return s; }
   /** A stiff mesh on a bone. */
   private fix(n: string, mat: THREE.Material, bone: string, l: 0 | 1) { const g = this.b.geo.get(n); if (!g) return null; const o = new THREE.Mesh(g, mat); o.scale.setScalar(HALF); o.frustumCulled = false; o.receiveShadow = n !== 'lens'; this.bones[bone].add(o); (l ? this.far : this.near).push(o); return o; }
   private shape(k: string, v: number) { for (const { m, i } of this.morphs) if (k in i) m.morphTargetInfluences![i[k]] = v; }
@@ -204,7 +214,7 @@ export class Figure {
   /** The hand comes down with the syllable, on top of the recorded gesture. A hand that holds something stays. */
   private beatHand(S: Speech) { for (const s of ['L', 'R'] as const) { if (this.grips[s]) continue; const a = S.hand * (S.left === (s === 'L') ? .30 : .11); for (const [n, k] of [['arm', .25], ['fore', 1], ['hand', .6]] as const) this.bones[n + s].quaternion.premultiply(q0.setFromAxisAngle(SIDE, -a * k)); } }
   private turn(b: string, y: number, p: number) { this.bones[b].quaternion.premultiply(q0.setFromEuler(e0.set(p, y, 0))); }
-  dispose() { this.gone = true; for (const q of this.held) q(); this.held = []; this.root.removeFromParent(); this.mixer.stopAllAction(); this.mixer.uncacheRoot(this.root); this.skel.dispose(); }
+  dispose() { this.gone = true; for (const q of [...this.held, ...this.files]) q(); this.held = []; this.files = []; this.root.removeFromParent(); this.mixer.stopAllAction(); this.mixer.uncacheRoot(this.root); this.skel.dispose(); }
 }
 /** Place between the eyes of a figure at rest. */
 /** middle and radius of the ball of the left eye, cm */ const BALL: Record<Body, readonly [number, number, number, number]> = { a: [3.094, 163.6, 8.6, 1.75], b: [2.832, 152.2, 7.9, 1.47] };
@@ -228,7 +238,7 @@ export class Cast {
   async load() { this.bank = await (bank ??= Bank.open().catch(e => { bank = null; throw e; })); }
   set(members: CastMember[], spot: { x: number; y: number; z: number; h: number }, look: Look) {
     if (!this.bank) return; const key = JSON.stringify([members, spot]), same = key === this.key; if (!same) this.clear(); this.key = key; this.at = { ...spot };
-    if (same) { this.list = this.list.map(q => { if (q.m.who !== 'hero') return q; const n = this.add(q.m, look); void n.f.ready.then(() => q.f.dispose()); return n; }); return; } this.list = members.map(m => this.add(m, look)); this.update(0, null, 0); this.bank.pics.sweep();
+    if (same) { this.list = this.list.map(q => { if (q.m.who !== 'hero') return q; const n = this.add(q.m, look); void n.f.ready.then(() => q.f.dispose()); return n; }); return; } this.list = members.map(m => this.add(m, look)); this.update(0, null, 0); this.bank.sweep();
   }
   private add(m: CastMember, look: Look): Placed { const p = whoIs(m, look, this.room), f = new Figure(this.bank!, m.who, p, (m.seed ?? 0) * 3 + m.who.length * 11 + (m.who.charCodeAt(0) || 1)); f.setPose(m.pose, !this.seats); f.grounded = !this.seats; this.parent.add(f.root); return { f, m, r: m.right, a: m.ahead, turn: m.turn * Math.PI / 180 }; }
   /** Adds clips from another file to the skeletons, see src/render/outings/clips.ts. */
