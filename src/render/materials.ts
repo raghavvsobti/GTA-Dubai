@@ -23,7 +23,7 @@ float rn(vec2 p,float f,float k){p=k>0.?vec2(p.x*.8-p.y*.6,p.x*.6+p.y*.8):vec2(p
 vec3 turf(vec2 p){float f=max(length(gDx),length(gDy)),a=(rn(p,31.,1.)+rn(p,23.,-1.)-1.)*(1.-smoothstep(.01,.045,f)),b=(rn(p,7.,1.)+rn(p,5.,-1.)-1.)*(1.-smoothstep(.05,.2,f)),c=rn(p,1.1,1.)+rn(p,.7,-1.)-1.;return(1.+a*.62+b*.36+c*.2)*mix(vec3(1.),vec3(1.5,1.2,.95),smoothstep(.52,.86,wn(p,.22)*.7+wn(p,1.7)*.3)*.7);}
 // where grass is thick: the same number for the ground colour and for the blades
 /* the stripes of the mower, a metre wide, whole numbers of them in 500 m: grass that leans away from the eye is pale, grass that leans towards it is dark. v: direction of the look */
-float mow(vec2 p,vec2 v){vec2 d=vec2(.94,.34);return 1.+.17*clamp(sin(dot(p,vec2(78.,-217.))*.01256637)*2.2,-1.,1.)*dot(normalize(v+1e-4),d);}
+float mow(vec2 p,vec2 v){vec2 d=vec2(.94,.34);return 1.+.24*clamp(sin(dot(p,vec2(78.,-217.))*.01256637)*2.2,-1.,1.)*dot(normalize(v+1e-4),d);}
 float sward(vec2 p,float raised){return raised>.5?smoothstep(.10,.30,wn(p,.03)*.7+wn(p,.5)*.3):smoothstep(.02,.27,wn(p,.11)*.7+wn(p,.9)*.3);}
 struct TX{vec3 c;vec4 n;};
 `;
