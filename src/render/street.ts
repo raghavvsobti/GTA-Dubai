@@ -12,11 +12,11 @@ import { loadGlb, loadModelFile } from './models/load';
 import { Herd } from './herd';
 import type { Scene3 } from './scene';
 import { env } from './materials';
-import { bayMaterial, nameMaterial, near, pictureMaterial, plantDepth, plantMaps, plantMaterial, shopLight, thingMaterial } from './streetMat';
+import { bayMaterial, GREY as GREY_TINT, nameMaterial, near, pictureMaterial, plantDepth, plantMaps, plantMaterial, shopLight, thingMaterial } from './streetMat';
 
 /** File name of each plant and thing, in the order of Item. */
 const PLANTS = ['datePalm', 'washingtonia', 'ghaf', 'neem', 'bougainvillea', 'hedge', 'shrub', 'flowers', 'scrub', 'dryGrass', 'umbrella', 'oldGhaf', 'tallTree', 'youngTree'] as const, SCRUB = 8, UMBRELLA = 10;
-/** Trees of the desert, their leaves are grey green. plants.py tints their far pictures in the same way. */ const GREY = new Set([2, UMBRELLA, UMBRELLA + 1]);
+/** Trees of the desert, their leaves are grey green. The far pictures get the same tint in streetMat.ts. */ const GREY = new Set([2, UMBRELLA, UMBRELLA + 1]);
 /** Broad trees come in six shapes, so that no two neighbours look alike. The layout knows two kinds, the seed of the tree picks the shape. The answer counts as the pictures do: 0 to 7. */
 const form = (type: number, seed: number) => { if (type < Item.GHAF) return type; const u = seed * 5.31 % 1; return type === Item.GHAF ? u < .34 ? 2 : u < .64 ? 4 : 5 : u < .3 ? 3 : u < .58 ? 6 : u < .78 ? 7 : u < .9 ? 5 : 4; }, grownTo = (type: number, seed: number) => type < Item.GHAF ? 1 : .82 + (seed * 9.77 % 1) * .4;
 const THINGS: Partial<Record<Item, string>> = { [Item.BIN]: 'bin', [Item.BENCH]: 'bench', [Item.FEEDER]: 'feeder', [Item.BOLLARD]: 'bollard', [Item.METER]: 'meter', [Item.BARRIER]: 'barrier', [Item.PLANTER]: 'planter', [Item.DISH]: 'dish', [Item.NAME_SIGN]: 'nameSign' };
@@ -95,7 +95,7 @@ export class Street {
   }
   private place(x: number, y: number) {
     const s = this.s, w = s.world.parked, k = Math.min(1.45, .25 + s.tier.props * .00107), few = Math.min(1, s.tier.props / 560), [A, B] = [this.plants, this.things], cut = 105 * k; near.uCut.value = cut; near.uCentre.value.set(x - s.ox, s.oy - y); A.begin(); B.begin(); let glows = 0;
-    const signs: number[][] = [], leaf = (type: number, lod: number, m: THREE.Matrix4, seed: number) => { const v = .88 + seed * .24, u = (seed * 7.3) % 1; /* straw, grey green, and what the picture has */ const [r, g, b] = type === SCRUB + 1 ? [3.6, 2.4, 2.7] : type === SCRUB ? seed * 3.7 % 1 < .4 ? [4.7, 2.9, 3.5] : [3.3, 2.1, 3.3] : GREY.has(type) ? [1.45, 1.22, 1.85] : [1, 1, 1]; A.add(type * 3 + lod, m, C.set(v * (.94 + u * .14) * r, v * g, v * (.9 + u * .1) * b, seed)); };
+    const signs: number[][] = [], leaf = (type: number, lod: number, m: THREE.Matrix4, seed: number) => { const v = .88 + seed * .24, u = (seed * 7.3) % 1; /* straw, grey green, and what the picture has */ const [r, g, b] = type === SCRUB + 1 ? [3.6, 2.4, 2.7] : type === SCRUB ? seed * 3.7 % 1 < .4 ? [4.7, 2.9, 3.5] : [3.3, 2.1, 3.3] : GREY.has(type) ? GREY_TINT : [1, 1, 1]; A.add(type * 3 + lod, m, C.set(v * (.94 + u * .14) * r, v * g, v * (.9 + u * .1) * b, type <= Item.NEEM || type >= UMBRELLA ? 1 + seed : seed * .999)); };
     w.each('items', x, y, 215 * k, (t, d, o) => {
       const px = t.ox + d[o], py = t.oy + d[o + 1], r = Math.hypot(px - x, py - y), type = d[o + 5], seed = d[o + 6], h = d[o + 3], q = d[o + 4];
       if (type <= Item.NEEM) { if (r < cut) { const f = form(type, seed), z = q * grownTo(type, seed); leaf(f < 4 ? f : f - 4 + UMBRELLA, r < 30 * k ? 0 : 1, this.mat(px, py, d[o + 2], h, 0, 0, z, z, z), seed); } return; }
@@ -121,6 +121,7 @@ export class Street {
     const key = seen.join(); if (key === this.written) return; this.written = key; const g = this.canvas!.getContext('2d')!; g.textAlign = 'center'; g.textBaseline = 'middle';
     seen.forEach((id, c) => { const x = c % 2 * 512, y = Math.floor(c / 2) * 160, n = this.names[id] ?? ['']; g.fillStyle = '#17427e'; g.fillRect(x, y, 512, 160); g.fillStyle = '#f4f4f0'; const put = (s: string, dy: number, px: number) => { if (!s) return; let f = px; do g.font = `600 ${f}px "Noto Sans", "Noto Sans Arabic", Arial, sans-serif`; while (g.measureText(s).width > 480 && --f > 18); g.fillText(s, x + 256, y + dy); }; put(n[1] ?? '', 50, 58); put(n[0] ?? '', 114, 50); }); (this.boards.material as THREE.MeshStandardMaterial).map!.needsUpdate = true;
   }
+  /** Plants near the camera. */ get count() { return this.ready ? this.plants.count : 0; }
   /** Numbers for the performance report. */
   get stats() { return this.ready ? { plants: this.plants.count, things: this.things.count, bays: this.bays.count, trees: this.far.geometry.instanceCount } : null; }
 }

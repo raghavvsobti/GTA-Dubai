@@ -22,6 +22,8 @@ float rn(vec2 p,float f,float k){p=k>0.?vec2(p.x*.8-p.y*.6,p.x*.6+p.y*.8):vec2(p
 // clumps of turf in three sizes with dry spots. Each size fades before it gets smaller than a pixel.
 vec3 turf(vec2 p){float f=max(length(gDx),length(gDy)),a=(rn(p,31.,1.)+rn(p,23.,-1.)-1.)*(1.-smoothstep(.01,.045,f)),b=(rn(p,7.,1.)+rn(p,5.,-1.)-1.)*(1.-smoothstep(.05,.2,f)),c=rn(p,1.1,1.)+rn(p,.7,-1.)-1.;return(1.+a*.62+b*.36+c*.2)*mix(vec3(1.),vec3(1.5,1.2,.95),smoothstep(.52,.86,wn(p,.22)*.7+wn(p,1.7)*.3)*.7);}
 // where grass is thick: the same number for the ground colour and for the blades
+/* the stripes of the mower, a metre wide, whole numbers of them in 500 m: grass that leans away from the eye is pale, grass that leans towards it is dark. v: direction of the look */
+float mow(vec2 p,vec2 v){vec2 d=vec2(.94,.34);return 1.+.17*clamp(sin(dot(p,vec2(78.,-217.))*.01256637)*2.2,-1.,1.)*dot(normalize(v+1e-4),d);}
 float sward(vec2 p,float raised){return raised>.5?smoothstep(.10,.30,wn(p,.03)*.7+wn(p,.5)*.3):smoothstep(.02,.27,wn(p,.11)*.7+wn(p,.9)*.3);}
 struct TX{vec3 c;vec4 n;};
 `;
@@ -361,7 +363,7 @@ vec4 ribbon(float x,float y){float n=floor(x/64.);x-=n*64.+14.;if(mod(n,2.)>.5)x
  bool ex=abs(N.x)>abs(N.z); gDx=ex?dX.zy:dX.xy; gDy=ex?dY.zy:dY.xy; vec2 pv=ex?vW.zy:vW.xy; b=mx(b,${T('concrete', 'pv')},smoothstep(.35,.8,slope)); at(p);
 #endif
  vec2 q; vec4 R=hajar(vW,S,slope,fw,gf,q); Tl+=q*rock; vec3 k=R.rgb*mix(vec3(1.),b.c,.8); c=mix(c,k,rock); t=mx(t,b,rock); t.n.z=mix(t.n.z,.94,rock); Hr=R.a; }
- if(gr>.01){ TX b=${T('grass', 'p')}; float k=clamp(gr+(b.n.w-.62)*2.*gr*(1.-gr)-(1.-sward(p,0.))*.45*gr,0.,1.); c=mix(c,b.c*mix(vec3(.074,.094,.039),S,.20)*(.82+.36*wn(p,.05))*turf(p),k); t=mx(t,b,k); }
+ if(gr>.01){ TX b=${T('grass', 'p')}; float k=clamp(gr+(b.n.w-.62)*2.*gr*(1.-gr)-(1.-sward(p,0.))*.45*gr,0.,1.); c=mix(c,b.c*mix(vec3(.074,.094,.039),S,.20)*(.82+.36*wn(p,.05))*turf(p)*mix(mow(p,p-cameraPosition.xz),1.,smoothstep(.2,.9,length(gDx)+length(gDy))),k); t=mx(t,b,k); }
  float gk=0.; if(grey>.01){ TX b; if(had)b=slab; else b=${T('concrete', 'p')}; float yd=step(.52,h21(floor(vW.xz/140.)+3.)); vec2 sz=vec2(2.5),pg=p/sz;
 #if QUALITY>1
  if(yd>.5){ sz=vec2(.2,.1); pg=vec2(p.x*.8-p.y*.6,p.x*.6+p.y*.8)/sz; } /* interlock paving in running bond, else cast slabs */
@@ -422,7 +424,7 @@ ${BEACH.replace('SANDTX', T('sand', 'p'))}#endif
  vec3 o=position*(.75+.5*s); o.xz*=1.+weed*.55*(1.-aUp)+weed*aUp*1.7; o.xz+=aSide*(1.-weed*.25)*(1.+d*d/(d+3.)*.42); vBl=vec3(aFace.x*c+aFace.y*n,0.,aFace.y*c-aFace.x*n); vTip=aUp; o=vec3(o.x*c+o.z*n,o.y*size,o.z*c-o.x*n); o.xz*=.3+.7*min(size,1.);
  o.xz+=(vec2(.07,.03)*(wn(r.xz+vec2(uTime*1.6,uTime*.5),.15)-.3)+vec2(sin(uTime*2.3+r.x*3.),cos(uTime*1.9+r.z*2.7))*.007)*aUp*aUp*size;
  transformed=r+o; vW=transformed; vWN=vec3(0.,1.,0.);
- float dry=smoothstep(.52,.86,wn(r.xz,.22)*.7+wn(r.xz,1.7)*.3)*.7; vTint=mix(vec3(.030,.044,.015),mix(vec3(.125,.190,.062),vec3(.225,.215,.100),dry+s*.25),.16+.84*aUp)*(.8+.4*s); if(weed>.5)vTint=mix(vec3(.075,.062,.034),mix(vec3(.30,.25,.165),vec3(.165,.150,.090),step(.7,fract(s*7.))),.25+.75*aUp)*(.75+.5*fract(s*13.)); }`,
+ float dry=smoothstep(.52,.86,wn(r.xz,.22)*.7+wn(r.xz,1.7)*.3)*.7; vTint=mix(vec3(.030,.044,.015),mix(vec3(.125,.190,.062),vec3(.225,.215,.100),dry+s*.25),.16+.84*aUp)*(.8+.4*s)*mow(r.xz,r.xz-uEye.xz); if(weed>.5)vTint=mix(vec3(.075,.062,.034),mix(vec3(.30,.25,.165),vec3(.165,.150,.090),step(.7,fract(s*7.))),.25+.75*aUp)*(.75+.5*fract(s*13.)); }`,
     frag: 'varying vec3 vTint;varying vec3 vBl;varying float vTip;', color: 'diffuseColor.rgb=clamp(vTint,vec3(.022,.034,.012),vec3(.34,.29,.15))*(1.-.25*uWet); /* tiny blades read the tint outside their edge */gRough=mix(.82,.5,uWet);gB=(gl_FrontFacing?vec3(0.):vec3(0.,2.,0.))+vBl*(dot(vBl,vW-cameraPosition)>0.?-.55:.55); /* light like the lawn below, turned a little to the side of the blade */',
     // Sun behind a blade shines through it, yellow green and strongest at the tip.
     light: '{ vec3 v=normalize(vW-cameraPosition); float b=max(dot(v,uSunDir),0.); reflectedLight.directDiffuse+=reflectedLight.directDiffuse/max(diffuseColor.rgb,vec3(.02))*vec3(.150,.200,.022)*(.25+.75*vTip)*(.30+1.6*b*b*b)*min(1.6,.5/max(uSunDir.y,.12)); reflectedLight.directSpecular*=.35; }',

@@ -4,18 +4,22 @@ import type { CarModel } from './models/assemble';
 import type { Scene3 } from './scene';
 import { env } from './env';
 import { skyU } from './sky';
+import { Drift } from './drift';
 
 const NOISE = 'float r1(float p){p=fract(p*.1031);p*=p+33.33;p*=p+p;return fract(p);}vec2 r2(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}';
 const OUT = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
 /** The car you look at: rain stays outside of it, and its lamps light the drops in front. */
 export interface Near { holder: THREE.Object3D; model: CarModel | null; lights: number; vx: number }
 export interface Splash { x: number; y: number; z: number; h: number; v: number; len: number; wid: number }
+/** Puffs and drops behind one car. */ const PUFF = { low: 22, medium: 30, high: 46, ultra: 58 } as const;
 
-const FALL = 9, DROPS = { low: 2000, medium: 5000, high: 8500, ultra: 11000 } as const, CARS = 10, PUFFS = 22;
-/** Falling rain, blowing sand and the spray behind wheels. Two draw calls, no work per drop on the processor. */
+const FALL = 9, DROPS = { low: 2000, medium: 5000, high: 8500, ultra: 11000 } as const, CARS = 10;
+/** Falling rain, blowing sand, and what wheels throw up: spray on a wet road, dust where sand lies on the road. Two draw calls, no work per drop on the processor. What the wind moves over the ground is in drift.ts. */
 export class Falling {
   private g: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>; private s: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>; private last = new THREE.Vector3(); private vel = new THREE.Vector3(); private wind = new THREE.Vector3();
+  readonly drift: Drift; private puffs: number;
   constructor(private S: Scene3) {
+    const PUFFS = this.puffs = PUFF[S.tier.name]; this.drift = new Drift(S);
     const n = DROPS.ultra, q = new THREE.InstancedBufferGeometry(), seed = new Float32Array(n * 4); let a = 7; const rnd = () => (a = (a * 16807) % 2147483647) / 2147483647; for (let i = 0; i < n * 4; i++) seed[i] = rnd();
     q.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); q.setIndex([0, 1, 2, 0, 2, 3]); q.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seed, 4)); q.instanceCount = 0;
     const beam = { uBeam: { value: new THREE.Vector4() }, uBeamD: { value: new THREE.Vector3() } }, common = { uTime: env.uTime, uHor: skyU.uHor, uNight: env.uNight, uFlash: skyU.uFlash, ...beam };
@@ -28,19 +32,22 @@ void main(){ vec3 box=vec3(22.,11.,22.),c=cameraPosition,sp=vec3(1.,.82+.36*aSee
       fragmentShader: `uniform vec3 uHor;uniform float uNight,uSand,uAmt;uniform vec4 uFlash;varying vec2 vQ;varying float vA,vL;void main(){ vec3 c=mix(uHor*1.5+vec3(.030,.022,.014)*uNight,uHor*vec3(1.25,1.05,.8),uSand)+vec3(1.,.93,.80)*vL*.5+vec3(.6,.7,1.)*uFlash.w*.5; float a=vA*(1.-vQ.x*vQ.x)*smoothstep(0.,.12,vQ.y)*(1.-vQ.y*.75)*mix(.72,.42,uSand); gl_FragColor=vec4(c,a*min(1.,.6+uAmt*.5)); ${OUT}}` }));
     const m = CARS * PUFFS, k = new THREE.InstancedBufferGeometry(), id = new Float32Array(m * 4); for (let i = 0; i < m; i++) id.set([Math.floor(i / PUFFS), (i % PUFFS) / PUFFS, rnd(), rnd()], i * 4);
     k.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); k.setIndex([0, 1, 2, 0, 2, 3]); k.setAttribute('aId', new THREE.InstancedBufferAttribute(id, 4)); k.instanceCount = 0;
-    this.s = new THREE.Mesh(k, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...common, uA: { value: Array.from({ length: CARS }, () => new THREE.Vector4()) }, uB: { value: Array.from({ length: CARS }, () => new THREE.Vector4()) }, uZen: skyU.uZen },
-      vertexShader: `attribute vec4 aId;uniform vec4 uA[${CARS}],uB[${CARS}];uniform float uTime;uniform vec4 uBeam;uniform vec3 uBeamD;varying vec2 vQ;varying float vA,vS,vL,vH;${NOISE}
+    this.s = new THREE.Mesh(k, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...common, uA: { value: Array.from({ length: CARS }, () => new THREE.Vector4()) }, uB: { value: Array.from({ length: CARS }, () => new THREE.Vector4()) }, uZen: skyU.uZen, uSunDir: env.uSunDir, /** 1: dust, 0: water */ uDry: { value: 0 } },
+      vertexShader: `attribute vec4 aId;uniform float uDry;varying float vFine;uniform vec4 uA[${CARS}],uB[${CARS}];uniform float uTime;uniform vec4 uBeam;uniform vec3 uBeamD;varying vec2 vQ;varying float vA,vS,vL,vH;${NOISE}
 void main(){ int i=int(aId.x+.5); vec4 a=uA[i],b=uB[i]; float life=.75,t=fract(uTime/life+aId.y+aId.z*.13),n=floor(uTime/life+aId.y+aId.z*.13); vec2 r=r2(vec2(n+aId.z*91.,aId.w*77.+aId.x*7.)); float sg=aId.w<.5?-1.:1.;
  vec3 fw=vec3(cos(a.w),0.,-sin(a.w)),sd=vec3(sin(a.w),0.,cos(a.w)); float back=b.y*.5-.55+t*life*b.x*(.55+.4*r.x)-(aId.z<.35?b.y*.62:0.); vec3 p=a.xyz-fw*back+sd*(sg*b.z*.40+(r.y-.5)*(.4+1.6*t))+vec3(0.,.12+t*(.35+.55*r.x)*min(1.4,b.x/16.),0.);
- float s=(.16+.95*t)*(.6+min(1.,b.x/22.))*(.7+.6*r.y); vec4 v=viewMatrix*vec4(p,1.); vH=p.y-a.y+dot(vec3(position.xy*s,0.),(viewMatrix*vec4(0.,1.,0.,0.)).xyz); v.xy+=position.xy*s; vQ=position.xy; vS=aId.w*30.+n; vec3 q=p-uBeam.xyz; float f=dot(q,uBeamD),e=length(q-uBeamD*f); vL=uBeam.w*step(0.,f)*exp(-e*e/(.4+f*f*.10))*12./(9.+f*f*.35);
- vA=b.w*smoothstep(0.,.10,t)*pow(1.-t,1.6)*smoothstep(.6,2.5,-v.z); gl_Position=projectionMatrix*v; }`,
-      fragmentShader: `uniform vec3 uHor,uZen;uniform float uNight;uniform vec4 uFlash;varying vec2 vQ;varying float vA,vS,vL,vH;${NOISE}
+ float s=(.16+(.95+.75*uDry)*t)*(.6+min(1.,b.x/22.))*(.7+.6*r.y); vec2 o=position.xy*s;
+ vFine=step(.60,aId.z)*(1.-uDry); if(vFine>.5){ /* single drops that the tyre throws high and to the side, on a curve */ p=a.xyz-fw*(b.y*.36+t*(.9+1.6*r.x)+(aId.w>.75?-b.y*.62:0.))+sd*(sg*b.z*.44+sg*t*(.25+1.5*r.y))+vec3(0.,.10+t*(1.0+1.7*r.x)*min(1.3,b.x/14.)-2.1*t*t,0.); s=.010+.016*r.y*r.x; vec3 go=(viewMatrix*vec4(-fw*2.+vec3(0.,2.-5.*t,0.),0.)).xyz; vec2 g=normalize(go.xy+1e-4); o=g*position.y*s*3.4+vec2(-g.y,g.x)*position.x*s; }
+  vec4 v=viewMatrix*vec4(p,1.); vH=p.y-a.y+dot(vec3(o,0.),(viewMatrix*vec4(0.,1.,0.,0.)).xyz); v.xy+=o; vQ=position.xy; vS=aId.w*30.+n; vec3 q=p-uBeam.xyz; float f=dot(q,uBeamD),e=length(q-uBeamD*f); vL=uBeam.w*step(0.,f)*exp(-e*e/(.4+f*f*.10))*12./(9.+f*f*.35);
+ vA=b.w*smoothstep(0.,.10,t)*mix(pow(1.-t,1.6),2.6*(1.-t*t),vFine)*smoothstep(.6,2.5,-v.z); gl_Position=projectionMatrix*v; }`,
+      fragmentShader: `uniform vec3 uHor,uZen,uSunDir;uniform float uNight,uDry;varying float vFine;uniform vec4 uFlash;varying vec2 vQ;varying float vA,vS,vL,vH;${NOISE}
 float n2(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return mix(mix(r2(i).x,r2(i+vec2(1.,0.)).x,f.x),mix(r2(i+vec2(0.,1.)).x,r2(i+1.).x,f.x),f.y);}
-void main(){ float d=length(vQ),n=n2(vQ*2.2+vS)*.65+n2(vQ*5.+vS*3.)*.35; float a=smoothstep(1.,.15,d+(n-.5)*.9)*vA*smoothstep(0.,.35,vH); /* no hard edge where a puff meets the road */ if(a<.003)discard; gl_FragColor=vec4((uHor*.85+uZen*.45)*(.8+.4*n)+vec3(.045,.032,.020)*uNight+vec3(1.,.93,.8)*vL*.35+vec3(.6,.7,1.)*uFlash.w*.4,a); ${OUT}}` }));
+void main(){ float d=length(vQ),n=n2(vQ*2.2+vS)*.65+n2(vQ*5.+vS*3.)*.35; float a=mix(smoothstep(1.,.15,d+(n-.5)*.9),smoothstep(1.,.4,d),vFine)*vA*smoothstep(0.,mix(.35,.05,vFine),vH); /* no hard edge where a puff meets the road */ if(a<.003)discard; if(uDry>.5){ gl_FragColor=vec4(vec3(.52,.385,.25)*(uHor*.8+uZen*.45+vec3(1.,.88,.70)*1.2*smoothstep(-.02,.35,uSunDir.y)*(1.-uNight)*(.7+.6*n)+vec3(.075,.055,.032)*uNight+vec3(1.,.93,.8)*vL*.6),a); } else gl_FragColor=vec4((uHor*.85+uZen*.45)*(.8+.4*n)+vec3(.045,.032,.020)*uNight+vec3(1.,.93,.8)*vL*.35+vec3(.6,.7,1.)*uFlash.w*.4,a); ${OUT}}` }));
     for (const o of [this.g, this.s]) { o.frustumCulled = false; o.visible = false; o.renderOrder = 9; S.scene.add(o); }
   }
   /** around = cars on a wet road, nearest first. */
-  update(now: Now, wet: number, dt: number, near: Near, around: Splash[], /** cars with spray on the low tier */ few = 3) {
+  update(now: Now, wet: number, dt: number, near: Near, around: Splash[], /** cars with spray on the low tier */ few = 3, /** plants near the camera */ trees = 0) {
+    this.drift.update(now, wet, dt, trees);
     const S = this.S, sand = Math.max(0, env.uDust.value - .3) * 1.4, amt = Math.max(now.rain, sand), u = this.g.material.uniforms, c = S.camera.position, H = near.holder, on = near.model && H.visible;
     { const b = u.uBeam.value as THREE.Vector4, d = u.uBeamD.value as THREE.Vector3; if (on && near.lights) { d.set(Math.cos(H.rotation.y), -.03, -Math.sin(H.rotation.y)).normalize(); b.set(H.position.x + d.x * near.model!.dims.length * .5, H.position.y + .7, H.position.z + d.z * near.model!.dims.length * .5, near.lights * env.uNight.value); } else b.w = 0; }
     this.g.visible = amt > .02; if (this.g.visible) {
@@ -48,7 +55,8 @@ void main(){ float d=length(vQ),n=n2(vQ*2.2+vS)*.65+n2(vQ*5.+vS*3.)*.35; float a
       (u.uMove.value as THREE.Vector3).addScaledVector(w, dt); const m = u.uMove.value as THREE.Vector3; m.set(m.x % 5000, m.y % 5000, m.z % 5000); (u.uRel.value as THREE.Vector3).copy(w).sub(this.vel); u.uSand.value = isSand ? 1 : 0; u.uAmt.value = amt; this.g.geometry.instanceCount = Math.round(DROPS[S.tier.name] * Math.min(1, isSand ? amt * .8 : .25 + amt * .75) * Math.min(1, amt * 6)); u.uPix.value = 2 * Math.tan(S.camera.fov * Math.PI / 360) / Math.max(300, S.view.y);
       if (on) { H.updateMatrixWorld(); (u.uCar.value as THREE.Matrix4).copy(H.matrixWorld).invert(); u.uDim.value.set(near.model!.dims.length / 2 + .05, near.model!.dims.height, near.model!.dims.width / 2 + .02); } else u.uDim.value.set(-1, -9, -1);
     } else this.last.copy(c);
-    const k = this.s.material.uniforms, l = S.tier.name === 'low' ? around.slice(0, few) : around.slice(0, CARS); let n = 0; if (wet > .2) for (const a of l) { if (a.v < 5) continue; S.p(a.x, a.y, a.z, D); (k.uA.value[n] as THREE.Vector4).set(D.x, D.y, D.z, a.h); (k.uB.value[n++] as THREE.Vector4).set(a.v, a.len, a.wid, Math.min(1, (a.v - 5) / 14) * Math.min(1, (wet - .2) * 1.6) * .30); } this.s.geometry.instanceCount = n * PUFFS; this.s.visible = n > 0;
+    const k = this.s.material.uniforms, l = S.tier.name === 'low' ? around.slice(0, few) : around.slice(0, CARS); const dry = wet <= .2, much = dry ? .17 * this.drift.desert : Math.min(1, (wet - .2) * 1.6) * .30; k.uDry.value = dry ? 1 : 0; let n = 0;
+    if (much > .02) for (const a of l) { if (a.v < 5) continue; S.p(a.x, a.y, a.z, D); (k.uA.value[n] as THREE.Vector4).set(D.x, D.y, D.z, a.h); (k.uB.value[n++] as THREE.Vector4).set(a.v, a.len, a.wid, Math.min(1, (a.v - 5) / 14) * much); } this.s.geometry.instanceCount = n * this.puffs; this.s.visible = n > 0;
   }
 }
 const D = new THREE.Vector3();
