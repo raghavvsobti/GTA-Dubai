@@ -50,7 +50,7 @@ The photos carry no time or sun height. The sky groups were sorted by colour, no
 
 ## Textures
 
-All 12 sets are made by our own scripts, so they have no outside licence. The sets are worn asphalt, new asphalt, concrete, plaster, pavers, kerb paint, sand, grass, metal, glass and two layers of water waves. Each has a colour map and one packed map. The packed map holds the normal in red and green, roughness in blue and shade in alpha. The waves have a packed map only: slope in red and green, height in blue, breaking crests in alpha. `art/textures/make_water.py` makes them with the ocean modifier of Blender, 100 m and 12.5 m a tile. Metalness is one number per material.
+All 12 sets are made by our own scripts, so they have no outside licence. The sets are worn asphalt, new asphalt, concrete, plaster, pavers, kerb paint, sand, grass, metal, glass and two layers of water waves. Each has a colour map and one packed map. The packed map holds the normal in red and green, roughness in blue and shade in alpha. The waves have a packed map only: slope in red and green, height in blue, breaking crests in alpha. `art/textures/make_water.py` makes them with the ocean modifier of Blender, 100 m and 12.5 m a tile. Metalness is one number per material. Both kinds of asphalt are built from three sizes of stone (18, 10 and 5 mm) in mastic, with pits where stones broke out. Cracks, oil, tyre rubber, ruts, wood grain, the round edges of parts and the waves in plaster are computed in the shader and need no picture.
 
 The masters are 4096 pixels wide. The game files are KTX2. The transcoder is local, so textures work offline.
 
