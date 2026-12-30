@@ -23,8 +23,8 @@ const ROOF = 11, LANDMARK = 9;
 export const inRings = (rs: readonly ArrayLike<number>[], x: number, y: number) => { let c = false; for (const r of rs) for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > y !== r[j + 1] > y && x < (r[j] - r[i]) * (y - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; return c; };
 /** The road whose paving, with the gap beside it, covers this point of the tile. */
 export function roadAt(roads: readonly Edge[], x: number, y: number, pad = GAP, skip?: Edge, shut?: Set<number>): Edge | null {
-  for (const e of roads) { if (e === skip) continue; for (let i = 1; i < e.x.length; i++) {
-    const ax = e.x[i - 1], ay = e.y[i - 1], dx = e.x[i] - ax, dy = e.y[i] - ay, L = dx * dx + dy * dy || 1, v = ((x - ax) * dx + (y - ay) * dy) / L, u = Math.max(0, Math.min(1, v)), px = x - ax - dx * u, py = y - ay - dy * u, d = px * px + py * py; if (d > 900) continue;
+  for (const e of roads) { if (e === skip) continue; const X = e.x, Y = e.y, R = e.hw + (e.grow ? Math.max(0, e.grow[0], e.grow[2]) : 0) + Math.max(0, pad); for (let i = 1; i < X.length; i++) {
+    const ax = X[i - 1], ay = Y[i - 1], bx = X[i], by = Y[i]; if (ax < bx ? x < ax - R || x > bx + R : x < bx - R || x > ax + R) continue; if (ay < by ? y < ay - R || y > by + R : y < by - R || y > ay + R) continue; const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy || 1, v = ((x - ax) * dx + (y - ay) * dy) / L, u = Math.max(0, Math.min(1, v)), px = x - ax - dx * u, py = y - ay - dy * u, d = px * px + py * py; if (d > 900) continue;
     if (shut && (v < 0 && i === 1 && shut.has(e.a) || v > 1 && i === e.x.length - 1 && shut.has(e.b)) && Math.abs(v - u) * Math.sqrt(L) > pad + END) continue;
     if (d < (halfAt(e, e.s[i - 1] + (e.s[i] - e.s[i - 1]) * u, px * dy - py * dx) + pad) ** 2) return e;
   } } return null;
@@ -77,7 +77,8 @@ function posts(b: Building, t: Tile): number[] {
 
 /** Pieces of a roof that are left beside the roads: a triangle, x and y in the tile, less the paved strips. All pieces are convex. */
 export function roofLeft(tri: number[], strips: readonly number[][]): number[][] {
-  let l = [tri]; for (const q of strips) { const next: number[][] = []; for (const p of l) { let rest = p, any = p; for (let i = 0; i < q.length && any.length; i += 2) { const j = (i + 2) % q.length; any = half(any, q[i], q[i + 1], q[j], q[j + 1], 1); } if (!any.length) { next.push(p); continue; } for (let i = 0; i < q.length && rest.length >= 6; i += 2) { const j = (i + 2) % q.length, out = half(rest, q[i], q[i + 1], q[j], q[j + 1], -1); if (out.length >= 6) next.push(out); rest = half(rest, q[i], q[i + 1], q[j], q[j + 1], 1); } } l = next; } return l;
+  let l = [tri]; for (const q of strips) { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let i = 0; i < q.length; i += 2) { if (q[i] < a) a = q[i]; if (q[i] > c) c = q[i]; if (q[i + 1] < b) b = q[i + 1]; if (q[i + 1] > d) d = q[i + 1]; }
+    const next: number[][] = []; for (const p of l) { /* far from this strip on one side */ let w = true, e = true, s = true, n = true; for (let i = 0; i < p.length; i += 2) { if (p[i] >= a) w = false; if (p[i] <= c) e = false; if (p[i + 1] >= b) s = false; if (p[i + 1] <= d) n = false; } if (w || e || s || n) { next.push(p); continue; } let rest = p, any = p; for (let i = 0; i < q.length && any.length; i += 2) { const j = (i + 2) % q.length; any = half(any, q[i], q[i + 1], q[j], q[j + 1], 1); } if (!any.length) { next.push(p); continue; } for (let i = 0; i < q.length && rest.length >= 6; i += 2) { const j = (i + 2) % q.length, out = half(rest, q[i], q[i + 1], q[j], q[j + 1], -1); if (out.length >= 6) next.push(out); rest = half(rest, q[i], q[i + 1], q[j], q[j + 1], 1); } } l = next; } return l;
 }
 /** The part of a convex shape on the left (1) or on the right (-1) of a line. */
 export function half(p: number[], ax: number, ay: number, bx: number, by: number, s: number): number[] {

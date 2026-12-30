@@ -1,3 +1,4 @@
+import { fenced } from './gardens';
 import { whole, type Steps } from './slices';
 import { MODELS, pickModel } from './models';
 import type { Kind } from './traffic';
@@ -88,7 +89,7 @@ export class Parked {
   /** Hides what stands on the road or in a house of another tile. */
   private check(t: Tile, s: Street, c: number, edge: boolean): boolean {
     const W = this.w, x0 = t.ox + (c % N) * C, y0 = t.oy + Math.floor(c / N) * C; if (edge && !this.foreign(t, x0, y0)) return false;
-    const road = (x: number, y: number, r: number) => W.edgesNear(x, y).some(e => e.tile !== t.key && toEdge(e, x, y) < e.hw + r), house = (x: number, y: number) => W.buildingsNear(x, y).some(q => q.t !== t && inside(q.b.rings[0], x - q.t.ox, y - q.t.oy)), ok = (r: number) => (x: number, y: number) => !road(x, y, r) && !house(x, y);
+    const road = (x: number, y: number, r: number) => W.edgesNear(x, y).some(e => e.tile !== t.key && toEdge(e, x, y) < e.hw + r), house = (x: number, y: number) => W.buildingsNear(x, y).some(q => q.t !== t && inside(q.b.rings[0], x - q.t.ox, y - q.t.oy)) || !within(x, y) && fenced(W.tiles, x, y, .15), within = (x: number, y: number) => x >= t.ox && y >= t.oy && x < t.ox + 1000 && y < t.oy + 1000, ok = (r: number) => (x: number, y: number) => !road(x, y, r) && !house(x, y);
     const roof = (k: number) => onRoof(k) || onWall(k), each = (q: Rows, n: number, good: (d: Float32Array, o: number, x: number, y: number) => boolean) => { for (let i = q.at[c]; i < q.at[c + 1]; i++) if (!(q.off[i] & 1) && !good(q.d, i * n, t.ox + q.d[i * n], t.oy + q.d[i * n + 1])) q.off[i] |= 1; };
     each(s.cars, CAR, (d, o, x, y) => outline(x, y, d[o + 3], MODELS[d[o + 5]].len, MODELS[d[o + 5]].wid, ok(.12)));
     each(s.bays, BAY, (d, o, x, y) => outline(x, y, d[o + 3], d[o + 7] - .4, d[o + 6], ok(-.1)));

@@ -1,3 +1,4 @@
+import { FENCE } from './gardens';
 import { garageFloor, garageGap } from './garage';
 import { reach } from './tile';
 import { signalPost } from './signals';
@@ -85,6 +86,7 @@ export class Solids {
       for (const q of t.bus) { const x = t.ox + q.x, y = t.oy + q.y; if (Math.abs(x - cx) > R + 4 || Math.abs(y - cy) > R + 4) continue; const z = w.terrain(x, y) + q.o, s = Math.sin(q.h), c = Math.cos(q.h); clear(x + s * .9, y - c * .9, q.h, 5.1, .08, z - .3, z + 2.6, Solid.THING); clear(x - c * 2.6, y - s * 2.6, q.h, .18, 1.75, z - .3, z + 2.6, Solid.THING); }
       const u = t.street?.rail; if (u) for (let o = 0; o < u.length; o += 5) { const x = t.ox + u[o], y = t.oy + u[o + 1]; if (Math.abs(x - cx) < R + 2 && Math.abs(y - cy) < R + 2) clear(x, y, u[o + 3], u[o + 4], .1, u[o + 2] - .3, u[o + 2] + 1.1, Solid.THING, 3); }
       const f = t.street?.plots?.fence; if (f) for (let o = 0; o < f.length; o += 5) { const x = t.ox + f[o], y = t.oy + f[o + 1]; if (Math.abs(x - cx) < R + 3 && Math.abs(y - cy) < R + 3) clear(x, y, f[o + 3], 4.84, .1, f[o + 2] - .3, f[o + 2] + 2.4, Solid.THING, 3); }
+      const y_ = t.fences; if (y_) for (let o = 0; o < y_.length; o += FENCE) { const x = t.ox + y_[o], y = t.oy + y_[o + 1], r = R + y_[o + 4] / 2; if (Math.abs(x - cx) < r && Math.abs(y - cy) < r) put(x, y, y_[o + 3], y_[o + 4], y_[o + 5], y_[o + 2] - .5, y_[o + 2] + y_[o + 6], Solid.HOUSE); }
       for (const g of t.signals) for (const q of g.ap) { const e = w.edges.get(q.edge); if (!e) continue; const m = w.at(e, q.dir, q.s, 0); if (Math.abs(m.x - cx) > R + 45 || Math.abs(m.y - cy) > R + 45) continue; let c = this.stood.get(q); if (c?.[0] !== w.side.rev) this.stood.set(q, c = [w.side.rev, signalPost(w, e, q.dir, q.s)]); const p = c[1]; if (p.x > x0 - 1 && p.x < x1 + 1 && p.y > y0 - 1 && p.y < y1 + 1) post(p.x, p.y, .12, p.z - .5, p.z + 6, Solid.POST); }
     }
     for (const q of w.side.graph?.gantries ?? []) if (Math.abs(q.x - cx) < R + 40 && Math.abs(q.y - cy) < R + 40) for (const l of layoutPortal(w, q)?.legs ?? []) if (!l.deck) post(q.x + Math.sin(q.h) * l.lat, q.y - Math.cos(q.h) * l.lat, .4, l.z - 1, l.z + 6, Solid.POST);

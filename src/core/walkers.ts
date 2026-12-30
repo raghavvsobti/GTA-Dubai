@@ -1,3 +1,4 @@
+import { fenced } from './gardens';
 import { hyp, steady } from './hyp';
 import { EF, type Crossing, type Dir, type Edge, type Tile } from './types';
 import { Item, SOLID } from './parked';
@@ -71,7 +72,7 @@ export class Walkers {
   /** Nobody stands here: a road, a wall, a parked car or a post. */
   private taken(x: number, y: number, z: number, pad = .15): boolean {
     for (const e of this.w.edgesNear(x, y)) { if (e.cls > 7) continue; const p = this.w.project(e, x, y); if (Math.abs(p.lat) < halfAt(e, p.s, p.lat) + pad && p.over < .3 && Math.abs(this.w.at(e, 1, p.s, p.lat).z - z) < 2.5) return true; }
-    for (const { t, b } of this.w.buildingsNear(x, y)) for (const [i, j] of [[0, 0], [.4, 0], [-.4, 0], [0, .4], [0, -.4]]) if (inside(b.rings[0], x + i - t.ox, y + j - t.oy)) return true; if (this.w.parked.blocked(x, y, .5)) return true; for (const d of this.solids(x, y, .4)) if (hyp(d.x - x, d.y - y) < d.r + BODY) return true; return false;
+    for (const { t, b } of this.w.buildingsNear(x, y)) for (const [i, j] of [[0, 0], [.4, 0], [-.4, 0], [0, .4], [0, -.4]]) if (inside(b.rings[0], x + i - t.ox, y + j - t.oy)) return true; if (fenced(this.w.tiles, x, y, .35) || this.w.parked.blocked(x, y, .5)) return true; for (const d of this.solids(x, y, .4)) if (hyp(d.x - x, d.y - y) < d.r + BODY) return true; return false;
   }
   /** The free strip at sample i, null where there is none. Looked up once. */
   span(e: Edge, sd: number, i: number): Span | null {

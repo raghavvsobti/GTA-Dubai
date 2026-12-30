@@ -27,7 +27,7 @@ export function dressGeo(c: Parts) {
 }
 /** The shadow of the parts. */
 function depth(reach: number) {
-  const m = new THREE.MeshDepthMaterial(); m.onBeforeCompile = s => { Object.assign(s.uniforms, dressU, { uClass: { value: reach } }); s.vertexShader = PART_ATTR + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n${PART_PLACE}`); }; m.customProgramCacheKey = () => 'dress-depth'; return m;
+  const m = new THREE.MeshDepthMaterial(); m.onBeforeCompile = s => { Object.assign(s.uniforms, dressU, { uClass: { value: reach } }); s.vertexShader = PART_ATTR + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n${PART_PLACE}\nfloat leafK=mod(aTone.a+.01,16.);vLeaf=vec3(position.x*partS.x,(position.y+position.z*step(.9,normal.y))*(normal.y>.9?partS.z:partS.y),leafK>7.5&&leafK<8.5||leafK>9.5?1.:0.);`); /* the shade of leaves has holes */ s.vertexShader = 'varying vec3 vLeaf;\n' + s.vertexShader; s.fragmentShader = 'varying vec3 vLeaf;\n' + s.fragmentShader.replace('void main() {', 'void main() {\nif(vLeaf.z>.5&&fract(sin(dot(floor(vLeaf.xy*13.),vec2(12.99,78.23)))*43758.5)>.55) discard;'); }; m.customProgramCacheKey = () => 'dress-depth'; return m;
 }
 const shade = [depth(0), depth(1), depth(2)];
 /** one for each reach */ export type DressMaterials = THREE.Material[];
