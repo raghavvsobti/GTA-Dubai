@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { LOOK, type CastMember, type Look, type Pose, type Who } from '../src/game/story/types';
 import { SCRIPT } from '../src/game/story/script';
-import { Bank, Cast, CLOTH, type Figure, fileFor, fromLook, fromSeed, GUESTS, HAIR, NAMED, type Person, SKIN } from '../src/render/cast';
+import { Bank, Cast, CLOTH, type Figure, fileFor, fromLook, fromSeed, GUESTS, HAIR, KEEP, NAMED, type Person, SKIN } from '../src/render/cast';
 import files from '../src/render/castFiles.json';
 import { Pictures } from '../src/render/castMaterials';
 import { BODIES, HEADS, whoIs } from '../src/render/castPeople';
@@ -62,4 +62,13 @@ describe('scenes', () => {
     for (const b of scenes) { c.set(b.cast, at, LOOK); for (const kind of ['wide', 'two', 'close'] as const) for (const m of b.cast) { if (m.who === 'extra') continue; const s = c.shot(kind, m.who), e = local(s.eye), t = local(s.aim); expect(e.r, `${b.id} ${kind}`).toBeLessThan(1.45); expect(e.r).toBeGreaterThan(-3.4); expect(Math.abs(e.a)).toBeLessThan(8); expect(e.z).toBeGreaterThan(1); expect(Math.hypot(e.a - t.a, e.r - t.r)).toBeGreaterThan(1); for (const o of b.cast) expect(Math.hypot(o.right - e.r, o.ahead - e.a), `${b.id} ${kind}: inside somebody`).toBeGreaterThan(.45); } }
   });
   it('every named person has a figure', () => { const c = stage(); for (const who of WHO) { c.set([{ who, pose: 'talk', right: 0, ahead: 0, turn: 0 } as CastMember], { x: 0, y: 0, z: 0, h: 0 }, LOOK); expect(c.count().tris).toBeGreaterThan(10000); } });
+});
+
+describe('people who left', () => {
+  it('a crowd that changes in every scene does not fill the memory, and the second way does not grow', () => {
+    const c = stage('low'), b = (c as unknown as { bank: Bank }).bank, live = new Set<THREE.BufferGeometry>(), set = b.pieces.set.bind(b.pieces); b.pieces.set = (n, l) => { for (const q of l) if (!live.has(q.geo)) { live.add(q.geo); q.geo.addEventListener('dispose', () => live.delete(q.geo)); } return set(n, l); };
+    const extra = (seed: number): CastMember => ({ who: 'extra', pose: 'stand', right: 0, ahead: 0, turn: 0, seed }), spot = { x: 0, y: 0, z: 0, h: 0 }, met = new Set<string>();
+    const way = () => { let most = 0; for (let i = 2; i < 40; i++) { c.set([extra(i * 3), extra(i * 3 + 1)], spot, LOOK); for (const n of b.pieces.keys()) met.add(n); expect(b.pieces.size).toBeLessThanOrEqual(KEEP + 4); most = Math.max(most, live.size); } return most; };
+    const one = way(), all = met.size, two = way(); expect(all).toBeGreaterThan(KEEP + 4); expect(two).toBeLessThanOrEqual(one); expect(live.size).toBe([...b.pieces.values()].flat().length);
+  });
 });

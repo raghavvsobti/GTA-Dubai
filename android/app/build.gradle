@@ -7,14 +7,50 @@ def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
+// Explicit upload build only; never silently sign a release with a debug key.
+def playRelease = System.getenv('DD_PLAY_RELEASE') == '1'
+def playAssets = playRelease || System.getenv('DD_PLAY_ASSETS') == '1'
+def uploadStore = System.getenv('DD_PLAY_KEYSTORE')
+def uploadPassword = System.getenv('DD_PLAY_STORE_PASSWORD')
+def uploadAlias = System.getenv('DD_PLAY_KEY_ALIAS')
+def uploadKeyPassword = System.getenv('DD_PLAY_KEY_PASSWORD')
+def uploadVersionCode = System.getenv('DD_PLAY_VERSION_CODE')
+def uploadVersionName = System.getenv('DD_PLAY_VERSION_NAME')
+if (playRelease && (!uploadStore || !uploadPassword || !uploadAlias || !uploadKeyPassword ||
+        !uploadVersionCode || !(uploadVersionCode ==~ /[1-9][0-9]*/) || !uploadVersionName)) {
+    throw new GradleException('Explicit Play release requires upload key settings and version code/name')
+}
+if (playRelease && (!file(uploadStore).isFile() || uploadVersionCode.toLong() > 2100000000L)) {
+    throw new GradleException('Invalid upload keystore or Play version code')
+}
+
 android {
+    if (playAssets) {
+        if (!file('../play-generated/base-assets/public/index.html').isFile() ||
+            !file('../ddmedia/src/main/assets/public/assets/models').isDirectory() ||
+            !file('../ddmedia/src/main/assets/public/assets/textures').isDirectory()) {
+            throw new GradleException('Run node tools/play-assets.mjs after cap sync before a Play build')
+        }
+        assetPacks = [':ddmedia']
+        sourceSets.main.assets.setSrcDirs(['../play-generated/base-assets'])
+    }
+    signingConfigs {
+        if (playRelease) {
+            upload {
+                storeFile file(uploadStore)
+                storePassword uploadPassword
+                keyAlias uploadAlias
+                keyPassword uploadKeyPassword
+            }
+        }
+    }
     namespace = "ae.drivedubai.app"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
         applicationId "ae.drivedubai.app"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode (playRelease ? uploadVersionCode.toInteger() : 1)
+        versionName (playRelease ? uploadVersionName : "1.0")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -23,7 +59,13 @@ android {
         }
     }
     buildTypes {
+        debug {
+            // The Play inspection bundle is unsigned; bundletool signs device APKs with its local debug key.
+            // Normal sideload assembleDebug retains standard Android Gradle debug signing.
+            if (playAssets && !playRelease) signingConfig = null
+        }
         release {
+            if (playRelease) signingConfig signingConfigs.upload
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

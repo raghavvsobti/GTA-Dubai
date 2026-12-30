@@ -43,7 +43,7 @@ const N = new THREE.Matrix4(), AT = new THREE.Matrix4(), AX = new THREE.Vector3(
 /** Draws plants, parking bays and street furniture round the camera. The layout comes with each tile, see streetLayout.ts. */
 export class Street {
   readonly group = new THREE.Group(); ready = false; /** road names by index, from the road graph */ names: readonly (readonly string[])[] = [];
-  private plants!: Batch; private things!: Batch; private bays!: THREE.InstancedMesh; private glow!: THREE.InstancedMesh; private boards!: THREE.InstancedMesh; private far!: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.Material>; private farCap = 0;
+  private plants!: Batch; private things!: Batch; private bays!: THREE.InstancedMesh; private glow!: THREE.InstancedMesh; private boards!: THREE.InstancedMesh; far!: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.Material>; private farCap = 0;
   private px = 1e9; private py = 0; private rev = -1; private bent = 0; private dirty = true; private thingShape = new Map<number, [number, number, number]>(); private canvas: HTMLCanvasElement | null = null; private written = '-';
   constructor(private s: Scene3) { s.scene.add(this.group); s.onRebase.push(() => { this.dirty = true; }); this.news = s.world.parked.watch(); }
   /** something changed near the eye */ private news: ReturnType<Scene3['world']['parked']['watch']>; /** the far trees are listed anew, a part in every picture */ private job: Steps | null = null; private again = true; private at = { ox: 0, oy: 0 };
