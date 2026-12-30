@@ -50,7 +50,7 @@ vec4 city(vec2 p,float s,float px){ float i=floor(p.x/31.),h=h21(vec2(i,s*23.)),
 /* What a pane mirrors by day: the houses across the street, their windows, cars at the kerb, the road. p: where the mirrored ray meets them, c: the same for the cars. a is 0 for the sky. */
 vec4 across(vec2 p,vec2 c,float s){ float i=floor(p.x/13.),h=h21(vec2(i,s*19.)),top=7.+13.*h; vec2 w=vec2(p.x/2.6,p.y/3.3); float win=bx(fract(w.x),.24,.74)*bx(fract(w.y),.30,.80)*step(3.6,p.y),shop=bx(p.y,.3,3.1)*bx(fract(p.x/4.3),.08,.92); vec3 o=mix(vec3(.50,.45,.37)*(.7+.6*fract(h*7.)),vec3(.10,.12,.14),max(win,shop)); float in_=1.-smoothstep(top-.1,top+.1,p.y); o=mix(o,vec3(.17,.165,.16),1.-smoothstep(-.1,.1,p.y));
  float j=floor(c.x/6.),q=fract(c.x/6.)-.5,k=h21(vec2(j,s*7.)),car=step(.35,k)*(1.-smoothstep(1.35,1.45,c.y+4.*q*q*step(.24,abs(q))))*step(abs(q),.37)*step(.25,c.y); o=mix(o,mix(vec3(.07),vec3(.55)*fract(k*9.),bx(c.y,.3,.95)),car); return vec4(o,max(in_,car)); }
-vec3 lampC(float r){return r<.55?vec3(1.,.55,.24):r<.85?vec3(1.,.76,.48):vec3(.72,.86,1.);}
+vec3 lampC(float r){return r<.40?vec3(1.,.55,.24):r<.68?vec3(1.,.78,.52):r<.93?vec3(.74,.88,1.):r<.965?vec3(.55,.62,1.2):vec3(1.15,.50,.62);}
 ${COAT_GLSL}
 /* the colour the map knows, else one of the paints */ vec3 paintOf(float r,float q){ float c=floor(vB.z/64.)-1.; return c<0.?coat(r,q):pow(vec3(floor(c/256.),mod(floor(c/16.),16.),mod(c,16.))/15.,vec3(2.2))*.88; }
 ${STOREYS_GLSL}
@@ -110,7 +110,7 @@ export const FACADE = /* glsl */`{
    /* No two tall towers share a grid: plant floors break the shaft, wide piers split the front, storeys differ in tone. */
    if(k>11.5){frame=vec3(.50,.37,.19);solid=max(solid,step(.4,fract(Y/H*3.)));}
    base=mix(gc*t.c,frame,solid); gWin=1.-solid; base=mix(base,vec3(.30,.29,.27),blind*gWin*.26); use(t); gRough=mix(.42,gRough,gWin); gMetal=gWin*(.82-.5*blind); vec2 tilt=vec2(h,h21(vec2(fl,id)+s*3.))-.5,j=tilt*.026*far+(vec2(cu,fv)-.5)*vec2(.018,.014)*far; gB=(Ta*(t.n.x*.6+j.x)+vec3(0.,t.n.y*.6+j.y,0.))*gWin; /* no two panes hang alike, and each is a little hollow */
-   float rm=h21(vec2(floor(U/bay/(2.+floor(h21(vec2(fl,s*60.))*5.))),fl)+s*77.),on=step(mix(.42,.96,h21(vec2(fl,s*83.))),rm)*(1.-plant); gLit=on*gWin*mix(.35,.75,h)*mix(1.,bx(fv,.30,.98),far); gLc=lampC(h21(vec2(fl,floor(U/bay/9.))+s*13.));
+   float rm=h21(vec2(floor(U/bay/(2.+floor(h21(vec2(fl,s*60.))*5.))),fl)+s*77.),on=step(mix(.34,.90,h21(vec2(fl,s*83.))),rm)*(1.-plant); gLit=on*gWin*mix(.35,.75,h)*mix(1.,bx(fv,.30,.98),far); gLc=lampC(h21(vec2(fl,floor(U/bay/9.))+s*13.));
    if(plant>.5){ float lv=mix(.5,bx(fract(Y/.32),.18,.62),1.-smoothstep(.06,.2,px)); base=mix(base,mix(vec3(.020),mix(vec3(.10,.105,.11),frame*.55,.4),lv),1.); gWin=0.; gMetal=.15; gRough=.55; gLit=0.; }
    if(px<3.&&(Y>pd||H<=26.)){ /* The towers across the road stand in the glass. Each pane hangs a little crooked and shows another piece of them, so their outline breaks from pane to pane. */ float D=38.+30.*r2; vec4 m_=city(vec2(U,Y)-sl*D+(vt.z<.2?0.:1.)*tilt*vec2(2.4,3.),s,px); float f_=(.42+.58*pow(1.-min(1.,dot(V,N)),4.))*gWin*m_.a; gCity=m_.rgb*f_*mix(.72,.03,uNight); gMir=m_.a;
 #if QUALITY>1
@@ -183,7 +183,7 @@ export const FACADE = /* glsl */`{
    vec3 gl=mix(vec3(.055,.068,.075),vec3(.10,.125,.135),rh); float curt=step(.55,h21(vec2(id,fl)+s*63.))*far; gl=mix(gl,mix(vec3(.42,.39,.34),vec3(.30,.25,.19),r1),curt*.55*step(.5+.3*sin(rh*40.),cu2));
    float mu=(1.-bx(abs(cu2-.5),.012,1.))*far; if(bal>.5||strip>.5) mu=max(mu,(1.-bx(abs(fract(cu2*3.)-.5),.03,1.))*.8*far); vec3 fr=wc<.5||wc>1.5?vec3(.55,.54,.51):vec3(.16,.13,.11); gl=mix(gl,fr,mu*glass);
    base=mix(base,reveal,open*(1.-glass)); base=mix(base,gl,glass); gWin=glass*(1.-mu);
-   float lit=step(villa?.55:mix(.42,.86,h21(vec2(fl,s*83.))),h21(vec2(id,fl)+s*77.)); gLit=glass*lit*(1.-mu)*mix(.25,1.,rh*rh)*(.75+.5*smoothstep(.2,.9,fv2)); gLc=lampC(h21(vec2(fl,id)+s*21.)); if(curt>.5) gLit*=.65;
+   float lit=step(villa?.50:mix(.34,.80,h21(vec2(fl,s*83.))),h21(vec2(id,fl)+s*77.)); gLit=glass*lit*(1.-mu)*mix(.25,1.,rh*rh)*(.75+.5*smoothstep(.2,.9,fv2)); gLc=lampC(h21(vec2(fl,id)+s*21.)); if(curt>.5) gLit*=.65;
    gB*=1.-gWin; gRough=mix(gRough,.06,gWin); base=mix(base,base*.6+vec3(.17,.20,.215)*(1.-curt*.6),gWin); gMetal=gWin*.62; gAO*=1.-.35*open*(1.-glass);
 #if QUALITY>1
    float rec_=bal<.5&&strip<.5&&!mosque&&(abs(wc-3.)<.5||abs(wc-6.)<.5)?ok:0.;

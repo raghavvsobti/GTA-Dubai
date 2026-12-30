@@ -122,6 +122,7 @@ import { SHIFTS } from './content';
 import { nameIn } from './sights';
 import { makeOffline } from './offline';
 import { browserParts, Talk } from './voice/player';
+import { Eye } from './eye';
 import { aheadLines, navLines, type NavLines, type Turn } from './voice/nav';
 import { Tape } from './replay';
 import type { Cast } from '../render/cast';
@@ -888,9 +889,10 @@ capers.end(); this.race.end(); this.cheats.end(); this.khalas.drop(); this.shot.
     const K = this.khalas, still = this.settings.value.reduceMotion, d = this.drive!; if (this.ward) { this.ward.step(scr === 'driving' ? dt : 0, this.nightLevel(), still); this.drain(0); return; } if (K.end.phase !== 'stamp' && K.end.phase !== 'dark') { this.drain(0); return; } const p = this.foot.on ? this.foot.person : null; if (K.end.phase === 'stamp' && scr === 'driving') this.shot.step(this.s3, this.s3.world, K.end.fate.cause, K.end.t, still, p?.x ?? d.car.x, p?.y ?? d.car.y, Math.max(p?.z ?? d.car.z, d.afloat.on || p?.swimming ? d.afloat.level || p?.level || -1e9 : -1e9)); this.drain(Math.min(1, K.end.phase === 'dark' ? 1 : K.end.t / .7));
   }
   private drained = 0; private drain(v: number) { if (v === this.drained) return; this.drained = v; if (this.post) this.post.drain = v; const css = v > 0 && !this.post?.active ? `saturate(${(1 - .82 * v).toFixed(2)}) sepia(${(.3 * v).toFixed(2)}) contrast(${(1 + .08 * v).toFixed(2)})` : ''; if (this.canvas.style.filter !== css) this.canvas.style.filter = css; }
+  /** Eyes that get used to a tunnel, see eye.ts. */ private sight = new Eye();
   private paint(scr: Screen, dt: number, most?: number) { if (this.shaders) this.shaders.hold(() => this.draw(scr, dt), most); else this.draw(scr, dt); }
   private draw(scr: Screen, dt: number) {
-    const S = this.s3; this.rig.renderMirrors(scr === 'driving' && this.cam.mode === 'cockpit'); this.dashboard(scr); this.reflect(); if (this.bayMesh) this.s3.p(this.bayMesh.userData.x, this.bayMesh.userData.y, this.bayMesh.userData.z, this.bayMesh.position); if (this.post) this.post.render(dt); else S.render(); if (scr === 'driving' && this.hud.rear?.picture) this.back?.overlay(this.box);
+    const S = this.s3; this.rig.renderMirrors(scr === 'driving' && this.cam.mode === 'cockpit'); this.dashboard(scr); this.reflect(); if (this.bayMesh) this.s3.p(this.bayMesh.userData.x, this.bayMesh.userData.y, this.bayMesh.userData.z, this.bayMesh.position); if (this.post) { this.post.eye = this.sight.step(scr === 'driving' ? this.s3.world : null, this.foot.on ? this.foot.person : this.drive?.car, this.nightLevel(), dt); this.post.render(dt); } else S.render(); if (scr === 'driving' && this.hud.rear?.picture) this.back?.overlay(this.box);
   }
   /** The live screen in the dashboard. It costs time only while the driver looks at it. */
   private dash: Dash | null = null; private dashboard(scr: Screen) {
