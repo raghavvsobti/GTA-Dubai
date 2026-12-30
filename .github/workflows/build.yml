@@ -171,16 +171,21 @@ jobs:
       - uses: actions/download-artifact@v5
         with: { name: mobile-web, path: dist-mobile }
       - run: npx cap sync android
-      - run: cd android && chmod +x gradlew && ./gradlew --no-daemon assembleDebug bundleRelease
+      - run: cd android && chmod +x gradlew && ./gradlew --no-daemon assembleDebug
+      - name: Stage offline assets for the Play bundle
+        run: node tools/play-assets.mjs
+      - name: Build Play inspection bundles (debug smoke and unsigned release)
+        run: cd android && DD_PLAY_ASSETS=1 ./gradlew --no-daemon bundleDebug bundleRelease
       - name: Inspect unsigned release bundle (not for upload)
         run: |
           python3 tools/test-check-play-aab.py
           BUNDLE=android/app/build/outputs/bundle/release/app-release.aab
           curl --fail --location --retry 3 -o "${RUNNER_TEMP}/bundletool.jar" https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
           echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  ${RUNNER_TEMP}/bundletool.jar" | sha256sum --check
-          java -jar "${RUNNER_TEMP}/bundletool.jar" validate --bundle="$BUNDLE"
+          java -jar "${RUNNER_TEMP}/bundletool.jar" validate --bundle="$BUNDLE" > "${RUNNER_TEMP}/drive-dubai-bundle-validate.txt"
           java -jar "${RUNNER_TEMP}/bundletool.jar" dump manifest --bundle="$BUNDLE" > "${RUNNER_TEMP}/drive-dubai-play-manifest.xml"
-          python3 tools/check-play-aab.py "$BUNDLE" "${RUNNER_TEMP}/drive-dubai-play-manifest.xml" --unsigned-verification
+          java -jar "${RUNNER_TEMP}/bundletool.jar" dump manifest --bundle="$BUNDLE" --module=ddmedia > "${RUNNER_TEMP}/drive-dubai-pack-manifest.xml"
+          python3 tools/check-play-aab.py "$BUNDLE" "${RUNNER_TEMP}/drive-dubai-play-manifest.xml" --unsigned-verification --pack-manifest "${RUNNER_TEMP}/drive-dubai-pack-manifest.xml"
           java -jar "${RUNNER_TEMP}/bundletool.jar" dump config --bundle="$BUNDLE"
       - uses: actions/upload-artifact@v4
         with: { name: android, path: "android/app/build/outputs/apk/debug/*.apk\nandroid/app/build/outputs/bundle/release/*.aab", retention-days: 14 }
@@ -189,7 +194,7 @@ jobs:
       - name: Start the app on an emulator
         # The emulator has two graphics drivers without a graphics chip. The older one, swiftshader_indirect, ends the whole emulator at the start of a drive: with 0.6.0 in every try, with 0.5.0 in one of three. With the newer one the drive starts.
         uses: reactivecircus/android-emulator-runner@v2
-        with: { api-level: 34, arch: x86_64, target: google_apis, profile: pixel_7, cores: 4, ram-size: 4096M, heap-size: 512M, disable-animations: true, emulator-options: '-no-window -gpu swangle_indirect -noaudio -no-boot-anim', script: bash tests/e2e/android.sh }
+        with: { api-level: 34, arch: x86_64, target: google_apis, profile: pixel_7, cores: 4, ram-size: 4096M, heap-size: 512M, disable-animations: true, emulator-options: '-no-window -gpu swangle_indirect -noaudio -no-boot-anim', script: bash tests/e2e/android-play.sh }
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: android-smoke, path: android-smoke, if-no-files-found: ignore }

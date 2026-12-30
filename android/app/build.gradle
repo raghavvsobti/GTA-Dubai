@@ -9,6 +9,7 @@ def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
 // Explicit upload build only; never silently sign a release with a debug key.
 def playRelease = System.getenv('DD_PLAY_RELEASE') == '1'
+def playAssets = playRelease || System.getenv('DD_PLAY_ASSETS') == '1'
 def uploadStore = System.getenv('DD_PLAY_KEYSTORE')
 def uploadPassword = System.getenv('DD_PLAY_STORE_PASSWORD')
 def uploadAlias = System.getenv('DD_PLAY_KEY_ALIAS')
@@ -24,6 +25,15 @@ if (playRelease && (!file(uploadStore).isFile() || uploadVersionCode.toLong() > 
 }
 
 android {
+    if (playAssets) {
+        if (!file('../play-generated/base-assets/public/index.html').isFile() ||
+            !file('../ddmedia/src/main/assets/public/assets/models').isDirectory() ||
+            !file('../ddmedia/src/main/assets/public/assets/textures').isDirectory()) {
+            throw new GradleException('Run node tools/play-assets.mjs after cap sync before a Play build')
+        }
+        assetPacks = [':ddmedia']
+        sourceSets.main.assets.setSrcDirs(['../play-generated/base-assets'])
+    }
     signingConfigs {
         if (playRelease) {
             upload {

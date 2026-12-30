@@ -15,14 +15,17 @@ npm run typecheck
 npx vite build
 node tools/mobile.mjs
 npx cap sync android
+node tools/play-assets.mjs
 (cd android; DD_PLAY_RELEASE=1 ./gradlew --no-daemon clean bundleRelease)
 bundle=android/app/build/outputs/bundle/release/app-release.aab
 test -s "$bundle"
 jarsigner -verify "$bundle"
 java -jar "$BUNDLETOOL_JAR" validate --bundle="$bundle"
 manifest="$(mktemp)"
-trap 'rm -f "$manifest"' EXIT
+packManifest="$(mktemp)"
+trap 'rm -f "$manifest" "$packManifest"' EXIT
 java -jar "$BUNDLETOOL_JAR" dump manifest --bundle="$bundle" > "$manifest"
-python3 tools/check-play-aab.py "$bundle" "$manifest" --expected-version-code "$DD_PLAY_VERSION_CODE" --expected-version-name "$DD_PLAY_VERSION_NAME"
+java -jar "$BUNDLETOOL_JAR" dump manifest --bundle="$bundle" --module=ddmedia > "$packManifest"
+python3 tools/check-play-aab.py "$bundle" "$manifest" --pack-manifest "$packManifest" --expected-version-code "$DD_PLAY_VERSION_CODE" --expected-version-name "$DD_PLAY_VERSION_NAME"
 java -jar "$BUNDLETOOL_JAR" dump config --bundle="$bundle"
 echo "Upload candidate: $bundle (not submitted). Confirm signer, actual Play download size and test device compatibility."
