@@ -28,6 +28,15 @@ export class Ragdoll {
   push(low: readonly [number, number, number], high: readonly [number, number, number]) { for (let i = 0; i < N; i++) { const k = Math.min(1, STAND[i][2] / 1.5); for (let a = 0; a < 3; a++) this.q[i * 3 + a] -= (low[a] + (high[a] - low[a]) * k) * H; } }
   /** Draws the body towards a pose, for sitting up and getting up. */
   towards(x: number, y: number, z: number, h: number, pose: typeof STAND, k: number) { const t = TMP; for (let i = 0; i < N; i++) { this.at(i, x, y, z, h, pose, t); for (let a = 0; a < 3; a++) { const j = i * 3 + a; this.p[j] += (t[j] - this.p[j]) * k; this.q[j] = this.p[j]; } } }
+  /** Hands or a seat take a point along: it moves a part k of the way there and keeps the speed this gives it. */
+  lead(i: number, x: number, y: number, z: number, k: number) { const p = this.p, j = i * 3; p[j] += (x - p[j]) * k; p[j + 1] += (y - p[j + 1]) * k; p[j + 2] += (z - p[j + 2]) * k; }
+  /** Bones have their length again after hands have moved points, without giving it speed. */
+  settle(n = 4) { TMP.set(this.p); for (let k = 0; k < n; k++) { for (const [a, b, l] of RODS) this.rod(a * 3, b * 3, l, false); for (const [a, b, l] of MIN) this.rod(a * 3, b * 3, l, true); this.joints(); } for (let i = 0; i < N * 3; i++) this.q[i] += this.p[i] - TMP[i]; }
+  /** Who falls is awake: the arms come up before the face and out to the ground, the knees bend. k = how strong, 0 to 1 a step. It takes no speed away. */
+  brace(k: number) {
+    const p = this.p, lx = p[6] - p[9], ly = p[7] - p[10], l = Math.hypot(lx, ly) || 1, ux = p[6] + p[9] - p[0] - p[3], uy = p[7] + p[10] - p[1] - p[4], uz = p[8] + p[11] - p[2] - p[5], u = Math.hypot(ux, uy, uz) || 1; /* ahead = left x up */ const fx = ly / l * uz / u, fy = -lx / l * uz / u, fz = (lx * uy - ly * ux) / l / u;
+    for (const [sh, el, ha, s] of [[SH_L, ELB_L, HAND_L, 1], [SH_R, ELB_R, HAND_R, -1]] as const) { const a = sh * 3; for (const [i, f, o, w] of [[el, .2, .12, .5], [ha, .42, .04, 1]] as const) { const j = i * 3, tx = p[a] + fx * f + lx / l * s * o, ty = p[a + 1] + fy * f + ly / l * s * o, tz = p[a + 2] + fz * f - .06; p[j] += (tx - p[j]) * k * w; p[j + 1] += (ty - p[j + 1]) * k * w; p[j + 2] += (tz - p[j + 2]) * k * w; } }
+  }
   /** Moves the whole body, without giving it speed. */
   shift(x: number, y: number) { for (let i = 0; i < N * 3; i += 3) { this.p[i] += x; this.q[i] += x; this.p[i + 1] += y; this.q[i + 1] += y; } }
   /** Fastest point, metres a second. */

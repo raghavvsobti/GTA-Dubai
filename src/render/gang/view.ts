@@ -11,6 +11,9 @@ import type { FootFigure } from '../foot/figure';
 import type { Scene3 } from '../scene';
 import { Punches } from './punch';
 import { Theirs } from './theirs';
+import { DoorShow } from './door';
+import { StealPose } from './steal';
+import type { Theft } from '../../game/gang/theft';
 
 const BUNDLES = 12, DUST = 72, M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler(), ONE = new THREE.Vector3(), NONE = new THREE.Matrix4().makeScale(0, 0, 0);
 const box = (l: number, h: number, w: number, y: number, colour: number, turn = 0) => { const g = new THREE.BoxGeometry(l, h, w).rotateY(turn).translate(0, y, 0), c = new THREE.Color(colour), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
@@ -20,15 +23,18 @@ const round = (pow: number) => { const n = 48, d = new Uint8Array(n * n * 4); fo
 export class GangShow implements GangPicture {
   private group = new THREE.Group(); private notes: THREE.InstancedMesh; private shine: THREE.InstancedMesh; private dust: THREE.Points; private t = 0; private next = 0; private live = 0; private punches = new Punches(); private arms: Weapons; private lights: Lights; private ground: YardShow; private lying: THREE.InstancedMesh; private list: readonly Gear[] = []; private g: Guns | null = null; private arm: ArmId = 'fists'; private aim: Aim | null = null; private dir = new THREE.Vector3(); private seen = false;
   /** place on the map, speed, life left */ private d = Array.from({ length: DUST }, () => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, t: 0, long: 1, v: 0 })); private pos = new Float32Array(DUST * 3).fill(-1e4); private col = new Float32Array(DUST * 4);
-  /** what officers and others hold */ private theirs: Theirs;
+  /** what officers and others hold */ private theirs: Theirs; private doors: DoorShow; private stealing: StealPose;
   constructor(private s: Scene3) {
     const geo = mergeGeometries([box(.17, .035, .085, .018, 0x6f9a72), box(.166, .006, .081, .038, 0xd9dcc4), box(.034, .037, .088, .0195, 0xf2ead2), box(.165, .03, .083, .056, 0x86a986, .35), box(.033, .032, .086, .0565, 0xf2ead2, .35)])!;
     this.notes = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .75, emissive: 0x4a6a3a, emissiveIntensity: .35 }), BUNDLES); this.shine = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.15, 1.15).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: round(1.8), color: 0xffd98a, transparent: true, opacity: .62, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }), BUNDLES);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(this.col, 4)); this.dust = new THREE.Points(g, new THREE.PointsMaterial({ size: .42, map: round(1.5), vertexColors: true, transparent: true, depthWrite: false, sizeAttenuation: true })); this.shine.renderOrder = 3; this.dust.renderOrder = 6; this.notes.name = 'notes'; this.shine.name = 'shine'; this.dust.name = 'dust';
-    for (const o of [this.notes, this.shine, this.dust]) { o.frustumCulled = false; this.group.add(o); } for (let i = 0; i < BUNDLES; i++) { this.notes.setMatrixAt(i, NONE); this.shine.setMatrixAt(i, NONE); } this.arms = new Weapons(this.group); this.lights = new Lights(this.group); this.ground = new YardShow(s, this.group); /* a small case for what somebody has left, and a flat one for what sticks */ this.lying = new THREE.InstancedMesh(mergeGeometries([box(.46, .16, .3, .08, 0xe0a02e), box(.47, .03, .31, .13, 0x23262b), box(.12, .03, .32, .172, 0x23262b)])!, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, emissive: 0x6a4a10, emissiveIntensity: .5 }), 8); this.lying.frustumCulled = false; this.lying.name = 'gear'; this.lying.visible = false; this.group.add(this.lying); this.theirs = new Theirs(this.group);
+    for (const o of [this.notes, this.shine, this.dust]) { o.frustumCulled = false; this.group.add(o); } for (let i = 0; i < BUNDLES; i++) { this.notes.setMatrixAt(i, NONE); this.shine.setMatrixAt(i, NONE); } this.arms = new Weapons(this.group); this.lights = new Lights(this.group); this.ground = new YardShow(s, this.group); /* a small case for what somebody has left, and a flat one for what sticks */ this.lying = new THREE.InstancedMesh(mergeGeometries([box(.46, .16, .3, .08, 0xe0a02e), box(.47, .03, .31, .13, 0x23262b), box(.12, .03, .32, .172, 0x23262b)])!, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, emissive: 0x6a4a10, emissiveIntensity: .5 }), 8); this.lying.frustumCulled = false; this.lying.name = 'gear'; this.lying.visible = false; this.group.add(this.lying); this.theirs = new Theirs(this.group); this.doors = new DoorShow(s, this.group); this.stealing = new StealPose(this.punches);
     s.onRebase.push((dx, dy) => this.lights.moved(dx, dy)); this.group.visible = false; s.scene.add(this.group);
   }
-  /** Behind the loading picture. */ warm() { this.group.visible = true; this.ground.warm(); this.lying.visible = true; this.theirs.warm(); this.lights.warm(); this.arms.show('karak', P.set(0, -500, 0), Q.identity(), P); }
+  /** Behind the loading picture. */ warm() { this.group.visible = true; this.ground.warm(); this.lying.visible = true; this.theirs.warm(); this.doors.warm(); this.lights.warm(); this.arms.show('karak', P.set(0, -500, 0), Q.identity(), P); }
+  door(...a: Parameters<DoorShow['show']>) { this.doors.show(...a); }
+  cloud(x: number, y: number, z: number, n: number) { this.puff(x, y, z, n, .7, .5); }
+  steal(f: FootFigure, t: Theft | null, p: { x: number; y: number; z: number; h: number }, dt: number) { this.stealing.apply(f, t, p, dt, (x, y, z, o) => { this.s.p(x, y, z, o); }); }
   yard(...a: Parameters<YardShow['show']>) { this.ground.show(...a); }
   gear(l: readonly Gear[], g: Guns, arm: ArmId, aim: Aim | null) { this.list = l; this.g = g; this.arm = arm; this.aim = aim; }
   event(e: BrawlEvent | GunEvent) {
