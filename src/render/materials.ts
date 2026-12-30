@@ -248,7 +248,7 @@ float gEye=0.;vec3 gEyeC=vec3(0.);
     sets: ['pavers', 'kerb', 'grass', 'sand', 'asphalt'],
     vert: 'attribute float aKind;varying float vK;\n', vertMain: 'vK=aKind;', frag: 'varying float vK;' + RELIEF.slice(0, RELIEF.indexOf('// broken stones')),
     color: /* glsl */`{ vec2 p=vW.xz; vec3 c; TX t;
- if(vK<.5){ at(p); t=${T('pavers', 'p', 8)}; float a=wn(p,.008),b=wn(p+91.,.012); c=t.c*vec3(1.10,1.07,1.02)*mix(mix(vec3(.37,.295,.225),vec3(.335,.31,.275),smoothstep(.45,.6,a)),vec3(.33,.20,.145),smoothstep(.68,.76,b)*.8)*(.86+.28*wn(p,.09)); use(t); gB=flatB(t.n.xy); if(vK>.2)c=t.c*vec3(.40,.205,.165)*(.86+.28*wn(p,.09)); /* red paving beside Sheikh Zayed Road */ float d=uDust*.5+.18*smoothstep(.55,.9,wn(p,.3)); c=mix(c,vec3(.34,.265,.185),d);
+ if(vK<.5){ at(p); t=${T('pavers', 'p', 8)}; float a=wn(p,.008),b=wn(p+91.,.012); c=t.c*vec3(1.05,1.04,1.02)*mix(mix(vec3(.318,.272,.226),vec3(.296,.281,.260),smoothstep(.45,.6,a)),vec3(.33,.20,.145),smoothstep(.68,.76,b)*.8)*(.86+.28*wn(p,.09)); use(t); gB=flatB(t.n.xy); if(vK>.2)c=t.c*vec3(.40,.205,.165)*(.86+.28*wn(p,.09)); /* red paving beside Sheikh Zayed Road */ float d=uDust*.5+.18*smoothstep(.55,.9,wn(p,.3)); c=mix(c,vec3(.34,.265,.185),d);
 #if QUALITY>1
   { /* years of feet: blocks that sank a little, sand that stays in the joints, spilled tea, chewing gum */ float px=max(length(gDx),length(gDy)),w=1.-smoothstep(.02,.09,px); if(w>.01){ c=mix(c,vec3(.36,.285,.20),(1.-t.n.w)*.55*w); vec2 k_=p/1.7,i=mod(floor(k_),294.),g=(fract(k_)-.5)*1.7; float r0=h21(i+7.); vec2 o=g-(vec2(h21(i+3.),h21(i+13.))-.5); float l=length(o); if(r0<.42) c*=1.-(r0<.26?.55*(1.-smoothstep(.014,.020+px,l)):.26*smoothstep(1.,.86,l/(.10+.9*(r0-.26))+(wn(p,5.)-.5)*.55))*w; gB+=relief(wn(p,1.1)*.009+wn(p,4.3)*.0016,vec3(0.,1.,0.),dFdx(vW),dFdy(vW))*w; gRough=clamp(gRough+.16*(wn(p,.8)-.5),.3,1.); } }
 #endif
@@ -415,7 +415,7 @@ vec4 ribbon(float x,float y){float n=floor(x/64.);x-=n*64.+14.;if(mod(n,2.)>.5)x
  if(uLandOn>.5&&E.y>.30){ float w=max(gf,.004),st=smoothstep(-.135-w,-.135+w*.3,E.x)*(1.-smoothstep(-.02-w*.3,-.02+w,E.x))*min(1.,.115/w)*(1.-smoothstep(.12,.5,gf)); if(st>.003){ c=mix(c,vec3(.33,.305,.265)*(.80+.34*wn(p,1.7))*(.92+.16*rn(p,37.,1.)),st); t.n.xy*=1.-st; t.n.z=mix(t.n.z,.85,st); } }
 ${BEACH.replace('SANDTX', T('sand', 'p'))}#endif
  use(t); gB=flatB(t.n.xy)*mix(1.,.45,grey*(1.-bz))+N-vWN+relief(Hr,N,dX,dY)*rock*(1.-smoothstep(3.,10.,gf))+vec3(Tl.x,0.,Tl.y); c=mix(c,vec3(.36,.275,.19)*a.c,uDust*.35*(1.-gr*.5)); diffuseColor.rgb=c*(1.-.40*uWet); gRough=mix(gRough,.5,uWet*.7); }`,
-      emissive: 'totalEmissiveRadiance+=diffuseColor.rgb*vec3(.80,.84,1.)*.05*uNight;',
+      emissive: 'totalEmissiveRadiance+=diffuseColor.rgb*vec3(.80,.84,1.)*.12*uNight;',
     }, 'ground');
     m.name = 'ground'; m.userData.uniforms = { uSat: { value: null }, uSatOn: { value: 0 }, uHajar: { value: 0 }, uLand: { value: null }, uLandOn: { value: 0 }, ...shoreU }; if (key) attachSat(m, key, base); return m;
   };
@@ -431,7 +431,7 @@ ${BEACH.replace('SANDTX', T('sand', 'p'))}#endif
  if(rock>.01){ vec2 q; vec4 R=hajar(vW,S,slope,fw,gf,q); c=mix(c,R.rgb,rock); Hr=R.a; }
  vec3 land=mix(c*(.86+.28*wn(p,.018))*(.90+.20*wn(p,.11)),vec3(.36,.275,.19),uDust*.35)*(1.-.40*uWet),B=relief(Hr,N,dX,dY)*rock*(1.-smoothstep(3.,10.,gf));
  ${WATER} diffuseColor.rgb=mix(land,diffuseColor.rgb,wet); gB=mix(B,gB+vec3(0.,1.,0.)-N,wet); gRough=mix(1.,gRough,wet); wW=wet; }`,
-      emissive: 'totalEmissiveRadiance+=diffuseColor.rgb*vec3(.80,.84,1.)*.05*uNight;',
+      emissive: 'totalEmissiveRadiance+=diffuseColor.rgb*vec3(.80,.84,1.)*.12*uNight;',
     }, 'far');
     m.userData.uniforms = { ...skyU, ...waterU, uHave: { value: have }, uCells: { value: cells } }; return m;
   };
