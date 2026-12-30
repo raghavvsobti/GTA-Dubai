@@ -4,12 +4,15 @@ import * as THREE from 'three';
 import { Person, type Wish } from '../src/core/person';
 import type { World } from '../src/core/world';
 import { FootFigure, footFile } from '../src/render/foot/figure';
+import { RISE, SWING, WIDE2 } from '../src/render/castPeople';
 
 const raw = readFileSync('public/assets/models/foot_clips.bin'), buf = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) as ArrayBuffer, FILE = footFile(buf), HEAD = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, new DataView(buf).getUint32(0, true)))) as { rest: Record<'a' | 'b', [string, string | null, number, number, number][]> };
 export const NONE: Wish = { x: 0, y: 0, run: false }, DEG = 180 / Math.PI, turnOf = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 export interface Shot { t: number; x: number; y: number; h: number; v: number; lift: number; phase: number; b: Record<string, [number, number, number]>; on: boolean[]; /** yaw of head, chest and hips against the map */ yaw: { head: number; chest: number; hips: number }; /** swing of upper arm, forearm and hand, radians ahead */ arm: Record<'L' | 'R', [number, number, number]>; /** lean of the trunk ahead */ lean: number }
-export function man(body: 'a' | 'b' = 'a') {
+/** hero = the figure of the player on body a: longer legs, wider shoulders, arms that hang out, see heroRig in render/cast.ts. */
+export function man(body: 'a' | 'b' = 'a', hero = false) {
   const root = new THREE.Group(), B: Record<string, THREE.Bone> = {}; for (const [n, p, x, y, z] of HEAD.rest[body]) { const o = B[n] = new THREE.Bone(); o.name = `${n}_${body}`; o.position.set(x, y, z); (p ? B[p] : root).add(o); }
+  if (hero) { const long = 1 + RISE / -(B.shinL.position.y + B.footL.position.y); for (const s of ['L', 'R']) { B['shin' + s].position.y *= long; B['foot' + s].position.y *= long; B['arm' + s].position.x += s === 'L' ? WIDE2 : -WIDE2; B['fore' + s].position.applyAxisAngle(new THREE.Vector3(0, 0, 1), s === 'L' ? SWING : -SWING); } B.hips.position.y += RISE; }
   const w = { overlay: () => 0, terrain: () => 0, tiles: { has: () => true, get: () => undefined }, solids: { near: () => ({ n: 0, d: [] }), inside: () => false, hit: () => false }, surface: () => ({ z: 0 }), edgesNear: () => [] } as unknown as World, p = new Person(w), spot = () => new THREE.Mesh(new THREE.PlaneGeometry(), new THREE.MeshBasicMaterial());
   const f = { p: { body, tall: 1 }, root, soles: [[spot(), B.footL], [spot(), B.footR]], clipOf: () => undefined, mover: null as ((dt: number) => void) | null, update(dt: number) { this.mover?.(dt); }, looks: false, gaze: 0, grounded: true, reach() {}, dispose() {} }, F = new FootFigure(f as never, FILE, (x, y, z, o) => { o.set(x, z, -y); }, () => 0);
   p.place(0, 0, 0, 0); F.update(p, 1 / 60, true); let t = 0; const v = new THREE.Vector3(), at = (n: string) => { B[n].getWorldPosition(v); return [v.x, v.y, v.z] as [number, number, number]; }, q = new THREE.Quaternion(), way = (n: string) => { v.set(0, 0, 1).applyQuaternion(B[n].getWorldQuaternion(q)); return Math.atan2(-v.z, v.x); };
