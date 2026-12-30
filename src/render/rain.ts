@@ -55,7 +55,7 @@ void main(){ float d=length(vQ),n=n2(vQ*2.2+vS)*.65+n2(vQ*5.+vS*3.)*.35; float a
       (u.uMove.value as THREE.Vector3).addScaledVector(w, dt); const m = u.uMove.value as THREE.Vector3; m.set(m.x % 5000, m.y % 5000, m.z % 5000); (u.uRel.value as THREE.Vector3).copy(w).sub(this.vel); u.uSand.value = isSand ? 1 : 0; u.uAmt.value = amt; this.g.geometry.instanceCount = Math.round(DROPS[S.tier.name] * Math.min(1, isSand ? amt * .8 : .25 + amt * .75) * Math.min(1, amt * 6)); u.uPix.value = 2 * Math.tan(S.camera.fov * Math.PI / 360) / Math.max(300, S.view.y);
       if (on) { H.updateMatrixWorld(); (u.uCar.value as THREE.Matrix4).copy(H.matrixWorld).invert(); u.uDim.value.set(near.model!.dims.length / 2 + .05, near.model!.dims.height, near.model!.dims.width / 2 + .02); } else u.uDim.value.set(-1, -9, -1);
     } else this.last.copy(c);
-    const k = this.s.material.uniforms, l = S.tier.name === 'low' ? around.slice(0, few) : around.slice(0, CARS); const dry = wet <= .2, much = dry ? .17 * this.drift.desert : Math.min(1, (wet - .2) * 1.6) * .30; k.uDry.value = dry ? 1 : 0; let n = 0;
+    const k = this.s.material.uniforms, l = S.tier.name === 'low' ? around.slice(0, few) : around.slice(0, CARS); const dry = wet <= .2, much = dry ? .36 * this.drift.desert : Math.min(1, (wet - .2) * 1.6) * .42; k.uDry.value = dry ? 1 : 0; let n = 0;
     if (much > .02) for (const a of l) { if (a.v < 5) continue; S.p(a.x, a.y, a.z, D); (k.uA.value[n] as THREE.Vector4).set(D.x, D.y, D.z, a.h); (k.uB.value[n++] as THREE.Vector4).set(a.v, a.len, a.wid, Math.min(1, (a.v - 5) / 14) * much); } this.s.geometry.instanceCount = n * this.puffs; this.s.visible = n > 0;
   }
 }
