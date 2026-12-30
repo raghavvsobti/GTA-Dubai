@@ -269,10 +269,10 @@ export class Game implements GameApi {
   /** Waits for the streets around a point. A device that builds them slowly gets time: only time in which the page itself ran counts.
    *  45 seconds without progress end the wait when a map file failed or none came in. After 4 minutes it ends in any case. */
   /** quick: for a scene of the story. It gives up when the pieces of the city failed and two more tries (one every 4 s) brought nothing, or when nothing new came for 12 s. */
-  private async waitTiles(x: number, y: number, a: number, b: number, r = 350, quick = false) {
+  private async waitTiles(x: number, y: number, a: number, b: number, r = 350, quick = false, /** false = another screen came first */ live: () => boolean = () => true) {
     const st = this.s3.stats, f0 = st.failed; let p = a, idle = 0, all = 0, seen = st.fetched + st.tiles, bytes = 0, still = 0, t0 = performance.now(); retryTextures();
     for (;;) {
-      const tiles = this.s3.ready(x, y, r); if (tiles && (nearReady() && this.s3.boards.idle(x, y, 300) || still > 30000)) return;
+      if (!live()) throw new Error('late'); const tiles = this.s3.ready(x, y, r); if (tiles && (nearReady() && this.s3.boards.idle(x, y, 300) || still > 30000)) return;
       const t = performance.now(), dt = Math.min(400, t - t0); t0 = t; idle += dt; all += dt; if (st.fetched + st.tiles > seen) { seen = st.fetched + st.tiles; idle = 0; }
       if (!tiles && (all > 240000 || idle > 45000 && (st.failed > f0 || !st.fetched) || quick && (idle > 12000 || idle > 9000 && st.failed > f0))) throw new Error(say('no_tiles', this.settings.value.lang));
       // The bar counts bytes: the small textures of road, walls and shops, and about 100 KB for each piece of the city. 30 seconds without a new byte end the wait for textures, they follow later.
@@ -359,13 +359,13 @@ export class Game implements GameApi {
   seat() { const s = this.scene as Partial<LiveStage> | null; if (s?.view) s.view(s.inside ? 'out' : 'in'); }
   /** An outing in the open world, src/render/outings. */
   private async openLive(p: Extract<Beat, { t: 'scene' | 'task' }>, look: Look) {
-    const run = ++this.roomRun, M = await again(() => import('../render/outings')), at = M.LIVE_AT[p.live!] ?? p.at, cast = await this.people(); this.hour = p.hour; this.weather(); this.focus = { ...at }; if (p.live === 'then') Object.assign(this.focus, M.thenAt(p.id) ?? at); if (!M.ALONE.has(p.live!)) await this.waitTiles(this.focus.x, this.focus.y, 20, 85, 500); this.s3.scene.add(this.folk); resetToy(); const st = await M.openLive(p.live!, { s: this.s3, cast: cast as Cast, members: p.cast, look, hour: p.hour, beat: p, choices: this.story.state?.choices }, this.tierName); if (run !== this.roomRun || !this.post) { st.close(); return false; }
+    const run = ++this.roomRun, M = await again(() => import('../render/outings')), at = M.LIVE_AT[p.live!] ?? p.at, cast = await this.people(), live = () => run === this.roomRun; if (!live()) return false; this.left = this.focus; this.hour = p.hour; this.weather(); this.focus = { ...at }; if (p.live === 'then') Object.assign(this.focus, M.thenAt(p.id) ?? at); if (!M.ALONE.has(p.live!)) await this.waitTiles(this.focus.x, this.focus.y, 20, 85, 500, false, live); this.s3.scene.add(this.folk); resetToy(); const st = await M.openLive(p.live!, { s: this.s3, cast: cast as Cast, members: p.cast, look, hour: p.hour, beat: p, choices: this.story.state?.choices }, this.tierName); if (run !== this.roomRun || !this.post) { st.close(); return false; }
     this.scene?.close(); this.scene = st; if (st.room) { this.folk.removeFromParent(); st.room.scene.add(this.folk); } M.wire(st, this.post); this.dressed = JSON.stringify(look); this.lineAt = performance.now(); this.audio.stage(AIR[p.live!] ?? null); return true;
   }
   private lineAt = 0;
   /** Goes up with every new part of the story and every drive. A part that finishes loading later than that is out of date and must not take the screen. */
   private stageRun = 0;
-  private closeStage() { if (this.backdrop.value !== null) this.backdrop.set(null); this.portrait(false); this.audio.stage(null); this.stageRun++; this.roomRun++; this.scene?.close(); this.scene = null; if (this.post) { this.post.scene = this.s3.scene; this.post.back = null; this.post.mood = null; } }
+  private closeStage() { if (this.backdrop.value !== null) this.backdrop.set(null); this.portrait(false); this.audio.stage(null); this.stageRun++; this.roomRun++; this.left = null; this.scene?.close(); this.scene = null; if (this.post) { this.post.scene = this.s3.scene; this.post.back = null; this.post.mood = null; } }
   /** The player stands beside the car on the menu, src/game/menuPerson.ts. */
   private beside = new MenuPerson({ people: async () => { const c = await this.people(); if (this.folk.parent !== this.s3.scene) this.s3.scene.add(this.folk); return c; }, ground: (_x, _y, z) => z, look: () => lookOf(this.profile.value), night: () => Math.max(.7, this.nightLevel()), toEye: (x, y, z) => { const o = this.s3.p(x, y, z, new THREE.Vector3()), e = this.s3.camera.position; return [e.x - o.x, o.z - e.z, z + e.y - o.y]; } });
   private people() { return this.cast ??= again(() => import('../render/cast')).then(async m => { const c: CastLike = new m.Cast(this.folk, (x, y, z, o) => { if (this.scene?.room || this.folk.parent !== this.s3.scene) o.set(x, z, -y); else this.s3.p(x, y, z, o); }); await c.load(); return c; }).catch(e => { this.cast = null; throw e; }); }
@@ -373,7 +373,7 @@ export class Game implements GameApi {
   private roomRun = 0;
   /** Opens a room in front of the city. false = the model is missing or another screen came first. */
   private async enter(id: RoomId, hour: number, cast: CastLike | null, members: CastMember[], look: Look, view = '', sign: () => void = () => {}) {
-    const run = ++this.roomRun, { Room } = await again(() => import('../render/rooms')); if (cast && (id === 'club' || id === 'camp')) await again(() => import('../render/outings/clips')).then(m => m.learn(cast as Cast)); const room = await Room.open(id, this.s3, view === 'look' && this.tierName === 'low' ? 'medium' : this.tierName, hour, null, view === 'look' ? 'downtown' : view, sign); if (run !== this.roomRun || !this.post) { room.close(); return false; }
+    const run = ++this.roomRun, live = () => run === this.roomRun, { Room } = await again(() => import('../render/rooms')); if (cast && (id === 'club' || id === 'camp')) await again(() => import('../render/outings/clips')).then(m => m.learn(cast as Cast)); const room = await Room.open(id, this.s3, view === 'look' && this.tierName === 'low' ? 'medium' : this.tierName, hour, null, view === 'look' ? 'downtown' : view, sign, live).catch(e => { if (!live()) return null; throw e; }); if (!room) return false; if (run !== this.roomRun || !this.post) { room.close(); return false; }
     this.scene?.close(); room.scene.add(this.folk); this.scene = view === 'look' && cast ? new LookStage(this.s3, room, cast, look) : new RoomStage(this.s3, room, cast, members, look); this.post.scene = room.scene; this.post.mood = room.info.bloom; this.rig.hide(); if (cast) this.audio.stage(AIR[id] ?? null); return true;
   }
   /** A live look into a home behind a see-through part of the screen. In the own home the player sits on the sofa, or stands at the window in the evening. */
@@ -396,11 +396,14 @@ export class Game implements GameApi {
       for (let i = Math.floor((at.x - 450) / 1000); i <= Math.floor((at.x + 450) / 1000); i++) for (let j = Math.floor((at.y - 450) / 1000); j <= Math.floor((at.y + 450) / 1000); j++) if (have.has(`${i}_${j}`)) get(packed(`${this.base}t/${i}_${j}.json.gz`));
     }, 300);
   }
+  /** What loads for the story stops here, the open stage stays. The city goes back to the place that it left. */
+  private halt() { this.stageRun++; if (this.screen.value !== 'loading') return; this.roomRun++; if (this.left) this.focus = this.left; this.left = null; }
+  /** where the city was before a part of the story asked for its street */ private left: { x: number; y: number } | null = null;
   private async showStory(k: 'scene' | 'card' | 'phone' | 'theory' | 'menu' | 'create', b: Beat | null): Promise<void> {
     if (!this.city(() => this.showStory(k, b))) return;
-    if (this.drive) this.leave(); if (this.backdrop.value !== null) this.backdrop.set(null); if (k !== 'scene' && k !== 'create') { if (k === 'menu' || k === 'theory') this.closeStage(); else this.stageRun++; this.go(k); return; }
+    if (this.drive) this.leave(); if (this.backdrop.value !== null) this.backdrop.set(null); if (k !== 'scene' && k !== 'create') { if (k === 'menu' || k === 'theory') this.closeStage(); else this.halt(); this.go(k); return; }
     const place = b?.t === 'scene' || b?.t === 'task' ? b : null, inside = place?.room ?? (place?.live === 'camp' ? 'camp' : undefined);
-    if (place?.live && !inside) { const look = lookOf(this.profile.value); this.closeStage(); this.screen.set('loading'); this.loading.set({ stage: 'streets', pct: 20 }); const run = this.stageRun; try { if (await this.openLive(place, look) && run === this.stageRun) { this.go(k); this.lines(); } return; } catch (e) { console.warn('outing', place.live, e); if (run !== this.stageRun) return; } }
+    if (place?.live && !inside) { const look = lookOf(this.profile.value); this.closeStage(); this.screen.set('loading'); this.loading.set({ stage: 'streets', pct: 20 }); const run = this.stageRun; try { if (await this.openLive(place, look) && run === this.stageRun) { this.go(k); this.lines(); } return; } catch (e) { if (run !== this.stageRun) return; console.warn('outing', place.live, e); } }
     if (place && inside) {
       const look = lookOf(this.profile.value); this.closeStage(); this.screen.set('loading'); this.loading.set({ stage: 'streets', pct: 40 }); const run = this.stageRun;
       try { const live = () => run === this.stageRun, cast = await tried(() => this.people(), live); if (run !== this.stageRun) return; this.loading.set({ stage: 'streets', pct: 70 }); this.folk.removeFromParent(); const open = await tried(() => alive(sign => this.enter(inside, place.hour, cast, place.cast, look, '', sign)), live); if (run !== this.stageRun) return; if (open) { this.dressed = JSON.stringify(look); this.go(k); this.lines(); return; } } catch (e) { console.warn('room', inside, e); if (run !== this.stageRun) return; this.plain(k, place.at); return; }
@@ -411,9 +414,9 @@ export class Game implements GameApi {
     }
     this.s3.scene.add(this.folk); const sc = place, own = sc?.t === 'scene' ? sc.spot : undefined, at = own ?? sc?.at ?? P.karama, look = lookOf(this.profile.value); this.closeStage(); this.screen.set('loading'); this.loading.set({ stage: 'streets', pct: 20 }); const run = this.stageRun;
     try {
-      const [cast] = await Promise.all([tried(() => this.people(), () => run === this.stageRun), (async () => { this.focus = { x: at.x, y: at.y }; await this.waitTiles(at.x, at.y, 20, 95, 300, true); })()]); if (run !== this.stageRun) return; const w = this.s3.world, spot = own ? { ...own, z: w.terrain(own.x, own.y) + .15 } : findSpot(w, at.x, at.y); if (!spot) throw new Error('no place for the scene ' + (b?.id ?? k));
+      const [cast] = await Promise.all([tried(() => this.people(), () => run === this.stageRun), (async () => { this.left = this.focus; this.focus = { x: at.x, y: at.y }; await this.waitTiles(at.x, at.y, 20, 95, 300, true, () => run === this.stageRun); })()]); if (run !== this.stageRun) return; const w = this.s3.world, spot = own ? { ...own, z: w.terrain(own.x, own.y) + .15 } : findSpot(w, at.x, at.y); if (!spot) throw new Error('no place for the scene ' + (b?.id ?? k));
       this.hour = sc?.hour ?? 16.6; this.weather(); this.focus = { x: spot.x, y: spot.y }; const T = TIERS[this.tierName]; this.scene = new Stage(this.s3, cast, spot, sc?.t === 'scene' ? sc : null, sc?.cast ?? [{ who: 'hero', pose: 'stand', right: 0, ahead: 0, turn: 0 }], look, T.traffic * .7, T.people); this.dressed = JSON.stringify(look); if (k === 'create') this.scene.free = this.heroFree;
-    } catch (e) { console.warn('scene', e); if (run !== this.stageRun) return; this.plain(k, at); return; }
+    } catch (e) { if (run !== this.stageRun) return; console.warn('scene', e); this.plain(k, at); return; }
     this.go(k); this.lines();
   }
   /** The room or the street of a part did not come, after two more tries. The part plays in front of a still picture of the area, without the car of the menu. The steps and the lines work as always. */
