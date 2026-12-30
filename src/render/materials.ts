@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { isWebKit } from './seen';
 import { FACADE, FACADE_LIB } from './facade';
 import { env } from './env';
 import { dressU, PART_ATTR, PART_PLACE } from './dress';
@@ -102,7 +103,7 @@ export function patched(p: THREE.MeshStandardMaterialParameters, s: Patch, key: 
     sh.vertexShader = HEAD + (s.vert ?? '') + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz;vWN=normal;\n${s.vertMain ?? ''}`);
     sh.fragmentShader = `#define QUALITY ${Q}\n` + HEAD + (Q > 1 ? 'uniform float uSnow;' : '') + sets.map(k => `uniform sampler2D ${colourless(k) ? '' : `t_${k},`}n_${k};`).join('') + NOISE + SAMPLE + (s.frag ?? '') + '\n' + sh.fragmentShader
       .replace('#include <map_fragment>', `#include <map_fragment>\ngB=vec3(0.);gRough=roughness;gAO=1.;gMetal=metalness;\n${s.color ?? ''}\n${key === 'water' || Q <= 1 ? '' : SNOW}`)
-      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nroughnessFactor=gRough;${s.rough ?? ''}`).replace('#include <opaque_fragment>', `#include <opaque_fragment>\n${s.out ?? ''}if(any(isnan(gl_FragColor.rgb))||any(isinf(gl_FragColor.rgb)))gl_FragColor.rgb=vec3(0.);gl_FragColor.rgb=clamp(gl_FragColor.rgb,0.,500.); /* a slope at the horizon can end in no number at all: one such pixel in the picture the car mirrors (probe.ts) spread over the whole car */`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nroughnessFactor=gRough;${s.rough ?? ''}`).replace('#include <opaque_fragment>', `#include <opaque_fragment>\n${s.out ?? ''}${/* Safari lost the 3D picture with the question for numbers that are none */ isWebKit() ? 'gl_FragColor.rgb=clamp(gl_FragColor.rgb,0.,500.);' : 'if(any(isnan(gl_FragColor.rgb))||any(isinf(gl_FragColor.rgb)))gl_FragColor.rgb=vec3(0.);gl_FragColor.rgb=clamp(gl_FragColor.rgb,0.,500.);'} /* a slope at the horizon can end in no number at all: one such pixel in the picture the car mirrors (probe.ts) spread over the whole car */`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\nmetalnessFactor=gMetal;${s.metal ?? ''}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n{vec3 w=inverseTransformDirection(normal,viewMatrix);normal=normalize((viewMatrix*vec4(normalize(w+gB),0.)).xyz);}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${s.emissive ?? ''}`)
