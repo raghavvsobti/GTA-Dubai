@@ -880,10 +880,10 @@ capers.end(); this.race.end(); this.cheats.end(); this.khalas.drop(); this.shot.
   private raining = false; private sensor = new LampSensor(); private thunder: { in: number; power: number }[] = [];
   /** Drops in the air, spray behind wheels and water on the windscreen. */
   private falling(dt: number, on: boolean) {
-    const n = this.air(), d = this.rp ? null : this.drive, c = d?.car, l: Splash[] = []; if (d && c && on && this.wet > .2) {
+    const n = this.air(), d = this.rp ? null : this.drive, c = d?.car, l: Splash[] = []; if (d && c && on && (this.wet > .2 || this.rain.drift.desert > .1)) {
       for (const a of d.traffic.agents) { const q = Math.hypot(a.x - c.x, a.y - c.y); if (a.v > 5 && q < 60 && a.kind !== 'cyclist') l.push({ x: a.x, y: a.y, z: a.z, h: a.h, v: a.v, len: a.len, wid: a.wid }); } l.push(...this.race.wakes(c.x, c.y)); l.sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y)); const m = this.rig.model?.dims; if (m && Math.abs(c.vx) > 5) l.unshift({ x: c.x, y: c.y, z: c.z, h: c.heading, v: Math.abs(c.vx), len: m.length, wid: m.width });
     }
-    this.rain.update(n, this.wet, on || !d ? dt : 0, { holder: this.rig.holder, model: this.rig.model, lights: !d || d.lights === 'off' ? 0 : d.lights === 'high' ? 1.6 : 1, vx: c?.vx ?? 0 }, l, this.race.on ? 6 : 3);
+    this.rain.update(n, this.wet, on || !d ? dt : 0, { holder: this.rig.holder, model: this.rig.model, lights: !d || d.lights === 'off' ? 0 : d.lights === 'high' ? 1.6 : 1, vx: c?.vx ?? 0 }, l, this.race.on ? 6 : 3, this.actors.street.count);
     const glass = !!d && this.cam.mode === 'cockpit' && this.tierName !== 'low' && (n.rain > .02 || this.wet > .3); if (this.post) this.post.keep = glass; this.rig.drops(on ? dt : 0, glass, n.rain, !!d?.wipers, this.post?.before ?? null);
   }
   private turn: CardTurn | null = null; private shaders: Warm | null = null;

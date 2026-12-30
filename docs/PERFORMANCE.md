@@ -40,6 +40,8 @@ The function `buildTile` took about 1.0 to 1.5 times the CPU time of the older c
 - The sun has three shadow rings: 24 m, 105 m and 620 m wide around you. The near ring redraws each frame, the middle one every second frame, the wide one every 14 frames. Only buildings, walls and landmarks draw into the wide ring.
 - Balconies are instances in cells of 250 m. The game draws them up to 130 m (medium), 300 m (high) or 480 m (ultra). The low tier has none.
 - Car paint mirrors the street on high and ultra. The game redraws one side of the reflection cube at a time.
+- Water drops, mist, leaves in the wind, blown sand and what wheels throw up move on the graphics chip, one draw call for each kind. The amounts for low, medium, high and ultra stand in `src/render/waterDrops.ts`, `drift.ts` and `rain.ts`. Reduced motion takes about two thirds of the drops, leaves and sand away.
+- A tree and its far picture change places over 14 m, grain by grain.
 - Grass blades are one draw call: up to 16,000 tufts within 26 m on high, 34,000 within 36 m on ultra. Placing them takes about 1 ms per frame for 16 frames, once per 5 m of travel. Medium and low show the ground picture alone.
 - Mirrors draw one per frame, in turn, and only in the cockpit.
 - The frame rate decides the resolution, then the tier. See the next part.
