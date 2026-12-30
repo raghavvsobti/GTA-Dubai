@@ -50,7 +50,7 @@ vec4 city(vec2 p,float s,float px){ float i=floor(p.x/31.),h=h21(vec2(i,s*23.)),
 /* What a pane mirrors by day: the houses across the street, their windows, cars at the kerb, the road. p: where the mirrored ray meets them, c: the same for the cars. a is 0 for the sky. */
 vec4 across(vec2 p,vec2 c,float s){ float i=floor(p.x/13.),h=h21(vec2(i,s*19.)),top=7.+13.*h; vec2 w=vec2(p.x/2.6,p.y/3.3); float win=bx(fract(w.x),.24,.74)*bx(fract(w.y),.30,.80)*step(3.6,p.y),shop=bx(p.y,.3,3.1)*bx(fract(p.x/4.3),.08,.92); vec3 o=mix(vec3(.50,.45,.37)*(.7+.6*fract(h*7.)),vec3(.10,.12,.14),max(win,shop)); float in_=1.-smoothstep(top-.1,top+.1,p.y); o=mix(o,vec3(.17,.165,.16),1.-smoothstep(-.1,.1,p.y));
  float j=floor(c.x/6.),q=fract(c.x/6.)-.5,k=h21(vec2(j,s*7.)),car=step(.35,k)*(1.-smoothstep(1.35,1.45,c.y+4.*q*q*step(.24,abs(q))))*step(abs(q),.37)*step(.25,c.y); o=mix(o,mix(vec3(.07),vec3(.55)*fract(k*9.),bx(c.y,.3,.95)),car); return vec4(o,max(in_,car)); }
-vec3 lampC(float r){return r<.40?vec3(1.,.55,.24):r<.68?vec3(1.,.78,.52):r<.93?vec3(.74,.88,1.):r<.965?vec3(.55,.62,1.2):vec3(1.15,.50,.62);}
+vec3 lampC(float r){return r<.40?vec3(1.,.55,.24):r<.68?vec3(1.,.78,.52):r<.93?vec3(.74,.88,1.):r<.985?vec3(.55,.62,1.2):vec3(1.15,.50,.62);}
 ${COAT_GLSL}
 /* the colour the map knows, else one of the paints */ vec3 paintOf(float r,float q){ float c=floor(vB.z/64.)-1.; return c<0.?coat(r,q):pow(vec3(floor(c/256.),mod(floor(c/16.),16.),mod(c,16.))/15.,vec3(2.2))*.88; }
 ${STOREYS_GLSL}

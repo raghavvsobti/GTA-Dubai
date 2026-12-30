@@ -102,7 +102,7 @@ export function patched(p: THREE.MeshStandardMaterialParameters, s: Patch, key: 
     sh.vertexShader = HEAD + (s.vert ?? '') + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz;vWN=normal;\n${s.vertMain ?? ''}`);
     sh.fragmentShader = `#define QUALITY ${Q}\n` + HEAD + (Q > 1 ? 'uniform float uSnow;' : '') + sets.map(k => `uniform sampler2D ${colourless(k) ? '' : `t_${k},`}n_${k};`).join('') + NOISE + SAMPLE + (s.frag ?? '') + '\n' + sh.fragmentShader
       .replace('#include <map_fragment>', `#include <map_fragment>\ngB=vec3(0.);gRough=roughness;gAO=1.;gMetal=metalness;\n${s.color ?? ''}\n${key === 'water' || Q <= 1 ? '' : SNOW}`)
-      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nroughnessFactor=gRough;${s.rough ?? ''}`).replace('#include <opaque_fragment>', `#include <opaque_fragment>\n${s.out ?? ''}`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nroughnessFactor=gRough;${s.rough ?? ''}`).replace('#include <opaque_fragment>', `#include <opaque_fragment>\n${s.out ?? ''}if(any(isnan(gl_FragColor.rgb))||any(isinf(gl_FragColor.rgb)))gl_FragColor.rgb=vec3(0.);gl_FragColor.rgb=clamp(gl_FragColor.rgb,0.,500.); /* a slope at the horizon can end in no number at all: one such pixel in the picture the car mirrors (probe.ts) spread over the whole car */`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\nmetalnessFactor=gMetal;${s.metal ?? ''}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n{vec3 w=inverseTransformDirection(normal,viewMatrix);normal=normalize((viewMatrix*vec4(normalize(w+gB),0.)).xyz);}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${s.emissive ?? ''}`)
@@ -216,7 +216,7 @@ float gEye=0.;vec3 gEyeC=vec3(0.);
  /* The paint is 3 mm thick: its edge catches the light. */ if(fine_>.01&&gPaint>.001&&gPaint<.999){vec3 n0=vec3(0.,1.,0.);gB+=relief(gPaint*.004,n0,dFdx(vW),dFdy(vW))*.8*fine_;}
 #endif
  /* The road turns dark first. Water stands in the low places only once it is soaked, and is the last to go. */
- float soak=smoothstep(0.,.45,uWet),pool=smoothstep(.40,1.,uWet); gPud=smoothstep(0.,.15,pool)*smoothstep(.72-.22*pool,.80-.13*pool,wn(p,.2)*.7+med*.18+.12*(1.-t.n.w)+.10*tr); diffuseColor.rgb*=1.-soak*mix(.42,.55,gPud)*(1.-.5*gPaint); gB*=1.-.9*gPud; gRough=mix(gRough,mix(gRough*.42,.05,gPud),soak); gAO=mix(1.,gAO,1.-.7*gPud)*(1.-soak*mix(.12,.24,gPud)); /* houses, cars and the road itself take part of the sky away from the mirror: no white sheet over the road by day */
+ float soak=smoothstep(0.,.45,uWet),pool=smoothstep(.40,1.,uWet); gPud=smoothstep(0.,.15,pool)*smoothstep(.72-.22*pool,.80-.13*pool,wn(p,.2)*.7+med*.18+.12*(1.-t.n.w)+.10*tr); diffuseColor.rgb*=1.-soak*mix(.42,.55,gPud)*(1.-.5*gPaint); gB*=1.-.9*gPud; gRough=mix(gRough,mix(gRough*.34,.05,gPud),soak); gAO=mix(1.,gAO,1.-.7*gPud)*(1.-soak*mix(.12,.24,gPud)); /* houses, cars and the road itself take part of the sky away from the mirror: no white sheet over the road by day */
 #if QUALITY>1
  if(uRain>.02){ /* a ring is 4 cm wide: it goes before it is thinner than two pixels */ float px=length(fwidth(vViewPosition)),fd=1.-smoothstep(.007,.019,px); if(fd>.01){ vec2 rp=vec2(0.); for(int k=0;k<2;k++){ float K=float(k); vec2 g=p*(2.9+K*1.9)+K*.37,i=floor(g); float h=h21(i+K*17.),tt=uTime*1.25+h*9.,n=mod(floor(tt),61.),a=fract(tt); vec2 d=g-i-.5-(vec2(h21(i+n*3.1),h21(i.yx+n*5.7))-.5)*.4; float r=length(d),o=r-a*.40; rp+=d/max(r,.01)*sin(o*55.)*exp(-o*o*420.)*(1.-a)*step(h21(i+n+2.),.25+uRain*.7); } gB+=vec3(rp.x,0.,rp.y)*(.10+.75*gPud)*soak*fd; } }
 #endif
@@ -234,7 +234,7 @@ float gEye=0.;vec3 gEyeC=vec3(0.);
 #if QUALITY>1
  {float d=length(vW-cameraPosition);totalEmissiveRadiance+=gEyeC*gEye*uNight*5.*smoothstep(130.,30.,d)*smoothstep(2.,9.,d);}
 #endif`,
-    /* how much of a mirror the road is here, for the reflections in wetAir.ts */ out: 'gl_FragColor.a=1.+max(smoothstep(.1,.6,uWet)*mix(.42*(1.-.4*gPaint),1.,gPud),.16*uNight*(1.-.5*gPaint));',
+    /* how much of a mirror the road is here, for the reflections in wetAir.ts */ out: 'gl_FragColor.a=1.+max(smoothstep(.1,.6,uWet)*mix(.58*(1.-.4*gPaint),1.,gPud),.16*uNight*(1.-.5*gPaint));',
   }, 'road');
 
   const walk = patched({ roughness: .9 }, {
