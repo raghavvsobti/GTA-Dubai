@@ -1,3 +1,4 @@
 include ':app'
+if (System.getenv('DD_PLAY_RELEASE') == '1' || System.getenv('DD_PLAY_ASSETS') == '1') include ':ddmedia'
 
 apply from: 'capacitor.settings.gradle'
