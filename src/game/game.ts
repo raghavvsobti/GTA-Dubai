@@ -265,7 +265,7 @@ export class Game implements GameApi {
     let done = false, held = false; const again = () => { if (done) return; if (this.screen.value === 'onboarding') { /* no 3D is on the screen and somebody types a name or a password: the new start waits for the next step, the profile is saved by then */ if (!held) { held = true; const off = this.screen.subscribe(() => { off(); setTimeout(again); }); } return; } done = true; location.reload(); }; this.canvas.addEventListener('webglcontextrestored', again, { once: true });
     const wait = () => setTimeout(() => { if (done) return; if (document.hidden) wait(); else again(); }, 4000); wait();
   }
-  private fail(m: string) { if (this.dead) return; this.dead = true; this.persistTrip(); this.error.set(m); this.screen.set('error'); }
+  private fail(m: string) { if (this.dead) return; if (this.s3 && (this.s3.renderer.getContext().isContextLost() || /WebGL(Shader|Program)\b/.test(m))) { /* the phone took the 3D picture away in the middle of the work, the event of it comes later */ this.contextLost(); return; } this.dead = true; this.persistTrip(); this.error.set(m); this.screen.set('error'); }
   /** Waits for the streets around a point. A device that builds them slowly gets time: only time in which the page itself ran counts.
    *  45 seconds without progress end the wait when a map file failed or none came in. After 4 minutes it ends in any case. */
   /** quick: for a scene of the story. It gives up when the pieces of the city failed and two more tries (one every 4 s) brought nothing, or when nothing new came for 12 s. */

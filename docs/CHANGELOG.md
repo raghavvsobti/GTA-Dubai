@@ -8,6 +8,7 @@
 - Trees have full crowns. Fountains and waterfalls throw drops and mist. Wheels raise dust on sand, and leaves lie and blow in the streets.
 - Asphalt has ruts, cracks, oil spots and tar. Kerb paint is clean. Shop windows have waves in the glass and mirror the street.
 - Grass and ground at night are no longer black.
+- When a phone takes the 3D picture away while the game loads, the game starts again by itself. Before, it stopped with an error.
 
 ## 0.12.0
 
