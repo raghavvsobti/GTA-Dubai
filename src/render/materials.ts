@@ -228,16 +228,16 @@ float gEye=0.;vec3 gEyeC=vec3(0.);
  /* The paint is 3 mm thick: its edge catches the light. */ float rl_=1.-smoothstep(.03,.16,pxm);if(rl_>.01){ /* what a low sun shows: long shallow waves and wheel ruts, the step of a repair, tar that stands up, cracks that go down. One height for all of it */ float hh=gPaint*.0032*fine_+wn(p,.55)*(hw?.006:.013)+wn(p,2.3)*(hw?.0010:.0024)-tr*(hw?.0015:.004)+patch_*.004*(1.-sandy)+(tarH*.0020+band*.0016-(crack*.55+plate)*.0055*near_)*(1.-iron)*(1.-smoothstep(.01,.05,pxm))+iron*.004;gB+=relief(hh,vec3(0.,1.,0.),dFdx(vW),dFdy(vW))*rl_;}
 #endif
  /* The road turns dark first. Water stands in the low places only once it is soaked, and is the last to go. */
- float soak=smoothstep(0.,.45,uWet),pool=smoothstep(.40,1.,uWet); gPud=smoothstep(0.,.15,pool)*smoothstep(.72-.22*pool,.80-.13*pool,wn(p,.2)*.7+med*.18+.12*(1.-t.n.w)+.10*tr); diffuseColor.rgb*=1.-soak*mix(.42,.55,gPud)*(1.-.5*gPaint); gB*=1.-.9*gPud; gRough=mix(gRough,mix(gRough*.34,.05,gPud),soak); gAO=mix(1.,gAO,1.-.7*gPud)*(1.-soak*mix(.12,.24,gPud)); /* houses, cars and the road itself take part of the sky away from the mirror: no white sheet over the road by day */
+ float soak=smoothstep(0.,.45,uWet),pool=smoothstep(.40,1.,uWet); gPud=smoothstep(0.,.15,pool)*smoothstep(.76-.17*pool,.84-.10*pool,wn(p,.2)*.7+med*.18+.12*(1.-t.n.w)+.10*tr); diffuseColor.rgb*=1.-soak*mix(.42,.55,gPud)*(1.-.5*gPaint); gB*=1.-.9*gPud; gRough=mix(gRough,mix(gRough*.52,mix(.10,.34,max(uRain,uNight)),gPud)/* drops keep a puddle moving, and by night a smooth one shows every street lamp as a big white patch with its own outline */,soak); gAO=mix(1.,gAO,1.-.7*gPud)*(1.-soak*mix(.12,.24,gPud)); /* houses, cars and the road itself take part of the sky away from the mirror: no white sheet over the road by day */
 #if QUALITY>1
  if(uRain>.02){ /* a ring is 4 cm wide: it goes before it is thinner than two pixels */ float px=length(fwidth(vViewPosition)),fd=1.-smoothstep(.007,.019,px); if(fd>.01){ vec2 rp=vec2(0.); for(int k=0;k<2;k++){ float K=float(k); vec2 g=p*(2.9+K*1.9)+K*.37,i=floor(g); float h=h21(i+K*17.),tt=uTime*1.25+h*9.,n=mod(floor(tt),61.),a=fract(tt); vec2 d=g-i-.5-(vec2(h21(i+n*3.1),h21(i.yx+n*5.7))-.5)*.4; float r=length(d),o=r-a*.40; rp+=d/max(r,.01)*sin(o*55.)*exp(-o*o*420.)*(1.-a)*step(h21(i+n+2.),.25+uRain*.7); } gB+=vec3(rp.x,0.,rp.y)*(.10+.75*gPud)*soak*fd; } }
 #endif
  gLamp=vec3(0.);
  if(vM.z>=0.&&uNight>.01){ float LZ=floor(vM.z+.5),L0=mod(LZ,32.),ea=lampEnd(mod(floor(LZ/32.),4.),mot&&vM.x>-.05?.50:.44),eb=lampEnd(mod(floor(LZ/128.),4.),mot&&vM.y>-.05?.50:.44); /* at a joint both pieces reach the same light */ float fa=vM.x>.05?smoothstep(3.,14.,dA):smoothstep(0.,12.,s),fb=vM.y>.05?smoothstep(3.,14.,dB):smoothstep(0.,12.,vR.z-s); float gap=LZ>511.5?38.:42.,q=mod(s-L0+gap*.5,gap)-gap*.5; vec2 d=vec2(q,vR.w-2.-vR.x)*vec2(.055,.075); float big_=mot?smoothstep(0.,14.,js):0.,lat=vR.w-2.-vR.x; vec3 lc=mix(vec3(1.,.84,.65),vec3(1.,.94,.84),big_); /* white lamps on motorways, warm ones in streets */ gLamp=lc*mix(eb,mix(ea,mix(1.25*exp(-dot(d,d)*1.6)+.06,.05+1.15*exp(-q*q*.0085)*(.30+.70*exp(-lat*lat*.0045)),big_),fa),fb)*(hw?.50:.58); /* a mast of a motorway throws its light over all lanes, in a pool that is dark at its ends. A piece of motorway that runs among streets has their light. src/render/lamps.ts adds the light that also falls on cars and walls */
 #if QUALITY>1
-  { /* The mirror of the lamps: clear in water, and on a dry road a long soft shine where wheels have polished it. */ vec2 ax=dFdx(vR.xy),ay=dFdy(vR.xy);float det=gDx.x*gDy.y-gDx.y*gDy.x;vec3 r=reflect(normalize(vW-cameraPosition),vec3(0.,1.,0.)); if(abs(det)>1e-9){vec2 k=vec2(r.x*gDy.y-r.z*gDy.x,gDx.x*r.z-gDx.y*r.x)/det,h=vR.yx+(ax*k.x+ay*k.y).yx*(9./max(r.y,.02)); h.x=mod(h.x-L0+gap*.5,gap)-gap*.5; h.y-=vR.w-2.; float sp=.10+.9*(1.-gPud); gLamp*=1.-.68*uWet; gLamp+=lc*exp(-h.x*h.x/(18.+500.*sp*sp)-h.y*h.y/(.35+7.*sp*sp))*(.55+1.6*gPud)*(.06+.94*pow(1.-r.y,4.))/max(.05,dot(diffuseColor.rgb,vec3(.333)))*max(uWet*.42,(hw?.030:.018)*(1.+3.*tr)*(1.-sandy))*fa*fb; }}
+  { /* The mirror of the lamps: clear in water, and on a dry road a long soft shine where wheels have polished it. */ vec2 ax=dFdx(vR.xy),ay=dFdy(vR.xy);float det=gDx.x*gDy.y-gDx.y*gDy.x;vec3 r=reflect(normalize(vW-cameraPosition),vec3(0.,1.,0.)); if(abs(det)>1e-9){vec2 k=vec2(r.x*gDy.y-r.z*gDy.x,gDx.x*r.z-gDx.y*r.x)/det,h=vR.yx+(ax*k.x+ay*k.y).yx*(9./max(r.y,.02)); h.x=mod(h.x-L0+gap*.5,gap)-gap*.5; h.y-=vR.w-2.; float sp=.45+.55*(1.-gPud); gLamp*=1.-.78*uWet; gLamp+=lc*exp(-h.x*h.x/(18.+500.*sp*sp)-h.y*h.y/(.35+7.*sp*sp))*(.55+.55*gPud)*(.03+.97*pow(1.-r.y,4.))/max(.05,dot(diffuseColor.rgb,vec3(.333)))*max(uWet*.08,(hw?.014:.008)*(1.+2.*tr)*(1.-sandy))*fa*fb; }}
 #else
-  /* a wet road takes the colour of the lamps far ahead, where the eye looks along it */ gLamp*=1.+uWet*5.*pow(1.-clamp(normalize(cameraPosition-vW).y,0.,1.),7.);
+  /* a wet road takes the colour of the lamps far ahead, where the eye looks along it */ gLamp*=1.+uWet*1.*pow(1.-clamp(normalize(cameraPosition-vW).y,0.,1.),7.);
 #endif
  }
  if(bit(f,64.)) gLamp=max(gLamp,vec3(1.,.55,.16)*(.62+(.55+.5*cos(vR.y*.8976))*exp(-pow(max(0.,vR.w-abs(vR.x)-1.3),2.)*.07))/max(uNight,.35)); /* a pool under each lamp, 7 m apart */
@@ -246,7 +246,7 @@ float gEye=0.;vec3 gEyeC=vec3(0.);
 #if QUALITY>1
  {float d=length(vW-cameraPosition);totalEmissiveRadiance+=gEyeC*gEye*uNight*5.*smoothstep(130.,30.,d)*smoothstep(2.,9.,d);}
 #endif`,
-    /* how much of a mirror the road is here, for the reflections in wetAir.ts */ out: 'gl_FragColor.a=1.+max(smoothstep(.1,.6,uWet)*mix(.58*(1.-.4*gPaint),1.,gPud),.16*uNight*(1.-.5*gPaint));',
+    /* how much of a mirror the road is here, for the reflections in wetAir.ts */ out: 'gl_FragColor.a=1.+max(smoothstep(.1,.6,uWet)*mix(.40*(1.-.5*gPaint),.92,gPud),.16*uNight*(1.-.5*gPaint));',
   }, 'road');
 
   const walk = patched({ roughness: .9 }, {
@@ -269,8 +269,8 @@ float gEye=0.;vec3 gEyeC=vec3(0.);
   { float px=length(fwidth(vW)),w=1.-smoothstep(.02,.08,px); if(w>.01){ if(!tp){ /* rubber where a tyre touched, dirt that rain splashed up */ float ru=smoothstep(.60,.74,wn(vec2(u*.55,vW.y*7.),1.)*.75+wn(vec2(u*3.,vW.y*30.),1.)*.25); c*=1.-.42*ru*w; } float md=(fract(u+.5)-.5); gB+=(Ta*sign(md)*-1.)*(1.-smoothstep(.004,.022,abs(md)))*-.55*w; gRough=clamp(gRough+.2*(wn(k,3.)-.5),.3,1.); } }
 #endif
  }
- diffuseColor.rgb=c*(1.-.38*uWet); gRough=mix(gRough,gRough*.45,uWet); }`,
-    emissive: 'totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.82,.62)*.12*uNight;', /* wet paving shines too, less than the road */ out: 'gl_FragColor.a=1.+.30*smoothstep(.2,.7,uWet)*step(.8,vWN.y)*(vK>.5&&vK<1.5?0.:1.);',
+ diffuseColor.rgb=c*(1.-.38*uWet); gRough=mix(gRough,gRough*.68,uWet); }`,
+    emissive: 'totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.82,.62)*.12*uNight;', /* wet paving shines too, less than the road */ out: 'gl_FragColor.a=1.+.10*smoothstep(.2,.7,uWet)*step(.8,vWN.y)*(vK>.5&&vK<1.5?0.:1.);',
   }, 'walk');
 
   const wall = patched({ roughness: .85, side: THREE.DoubleSide }, {

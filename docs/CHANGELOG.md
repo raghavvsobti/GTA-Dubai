@@ -1,5 +1,14 @@
 # Changelog
 
+## Rain fix on 0.16.0
+
+- Rain: the road is wet stone again and no mirror. Fewer puddles, softer reflections, and paving that is damp and does not shine like glass.
+- Tail lights and lamps no longer stand on the wet road a second time as hard red shapes.
+- Below street lamps the wet road shimmers softly. Before, each lamp made a white patch with the outline of a puddle.
+- Rain breaks up the mirror of the sea, the canals and the pools, and the sea is greyer under a grey sky.
+- Head lamps throw a short, faint light into the air. Before, a white cone of 17 m lay on the road like a mirror, in dry weather too.
+- Your own head lamps no longer burn out white cars ahead. Street lamps shine less on dry, polished asphalt.
+
 ## 0.13.0
 
 - The sky is a real photo by day: clear, evening, clouds, sunset, dusk and overcast. It moves with the hour and the weather and lights the city. Low graphics keep the drawn sky.

@@ -28,7 +28,7 @@ const FOOT = footing();
  * The head lamps of the own car are one spot light of three.js with its own shape: two lamps side by side, a low cut-off, most light just under it, so the road
  * is lit evenly from the bumper out and nothing glares. It lights kerbs, walls and the car in front like any light. The light carries its numbers in fields
  * the shape does not need: a cone wider than a half space marks it, decay = half the distance between the lamps (0 = one lamp, low tier), penumbra 1 = high beam.
- * Lamp height .68 m, axis .0125 down (it meets the road at 54 m). On flat road the light is intensity * t^3 / ((t^2 + .001) * (t + .113)), t = height / distance: 13 at 1 m, 7.4 at 6 m, 4 at 12 m, 1.3 at 25 m for intensity 16.
+ * Lamp height .68 m, axis .0125 down (it meets the road at 54 m). On flat road the light is intensity * t^3 / ((t^2 + .001) * (t + .113)), t = height / distance: 13 at 1 m, 7.4 at 6 m, 4 at 12 m, 1.3 at 25 m for intensity 16. The car uses 12: with 16 a white car ahead burned out.
  */
 const BEAM = /* glsl */`
 	float headBeam( float f, float y, float s, float hi ) {
@@ -45,7 +45,7 @@ const BEAM = /* glsl */`
 				vec3 A = - spotLight.direction, U = normalize( viewMatrix[ 1 ].xyz - A * dot( viewMatrix[ 1 ].xyz, A ) ), R = cross( A, U );
 				float f = - dot( lV, A ), y = - dot( lV, U ), s = - dot( lV, R ), sp = spotLight.decay, hi = step( 0.999, spotLight.penumbraCos ), k = headBeam( f, y, s - sp, hi );
 				if ( sp > 0.0 ) k = 0.5 * ( k + headBeam( f, y, s + sp, hi ) );
-				k = min( k, 5.0 - 4.0 * smoothstep( -0.62, -0.45, y ) ); /* a wall or a car close in front does not burn out: full light only on the road and the kerb */
+				k = min( k, 5.0 - 4.55 * smoothstep( -0.62, -0.45, y ) ); /* a wall or a car close in front does not burn out: full light only on the road and the kerb */
 				float w = 1.0 - d2 * d2 / ( far * far ); light.color = spotLight.color * ( k * w * w ); light.visible = k > 0.0;
 			}
 			return;
@@ -108,7 +108,7 @@ export class CarRig {
   lamps(d: Drive | null, blink: boolean, dt: number, beam = 1) {
     const m = this.model; if (!m) return; const on = (k: keyof CarModel['lights'], v: number) => { for (const q of m.lights[k]) (q.material as THREE.MeshStandardMaterial).emissiveIntensity = v; }, L = d?.lights ?? 'off', i = d?.ind ?? 'off';
     plateLight(m.root.getObjectByName('plates'), L !== 'off'); on('head', L === 'high' ? 9 : L === 'low' ? 5 : .4); on('tail', L === 'off' ? 0 : 3.6); on('brake', d && d.last.brake > .03 ? 13 : 0); on('left', blink && (i === 'left' || i === 'hazard') ? 6 : 0); on('right', blink && (i === 'right' || i === 'hazard') ? 6 : 0); on('reverse', d && d.car.gear < 0 ? 4 : 0); this.under.material.uniforms.uGlow.value = L === 'off' ? 0 : d && d.last.brake > .03 ? .07 : .012;
-    { const q = this.spot, x = m.dims.length / 2 - .1; q.color.setHex(0xffdcae); this.power = L === 'off' ? 0 : 16 * beam; q.angle = 2; q.penumbra = L === 'high' ? 1 : 0; q.decay = this.s.tier.name === 'low' ? 0 : m.dims.width / 2 - .28; q.position.set(x, .68, 0); q.target.position.set(x + 40, .68 - .0125 * 40, 0); /* the shape is BEAM, above */ this.aim(); }
+    { const q = this.spot, x = m.dims.length / 2 - .1; q.color.setHex(0xffdcae); this.power = L === 'off' ? 0 : 12 * beam; q.angle = 2; q.penumbra = L === 'high' ? 1 : 0; q.decay = this.s.tier.name === 'low' ? 0 : m.dims.width / 2 - .28; q.position.set(x, .68, 0); q.target.position.set(x + 40, .68 - .0125 * 40, 0); /* the shape is BEAM, above */ this.aim(); }
     this.wipe += dt * (d?.wipers ? 4.4 : 0); const a = d?.wipers ? (1 - Math.cos(this.wipe)) / 2 * 1.45 : Math.max(0, -m.wipers[0].rotation.y - dt * 3); for (const w of m.wipers) w.rotation.y = -a; /* the mount's x points down to the bonnet, so up the glass is minus */
     const red = d?.car.spec.redline ?? 6400, full = red > 8000 ? 16000 : 8000; if (d) this.screens?.set(Math.round(Math.abs(d.car.kmh)), d.car.rpm / full, d.car.gear < 0 ? 'R' : d.car.park ? 'P' : d.car.gear === 0 ? 'N' : d.car.manual ? String(d.car.gear) : 'D', undefined, d.traffic ? { clock: hhmm(d.traffic.clock.hour), belt: !d.belt, handbrake: !!d.last.handbrake, left: blink && (i === 'left' || i === 'hazard'), right: blink && (i === 'right' || i === 'hazard'), lights: L, braking: d.last.brake > .03, abs: d.car.absActive, esc: d.car.esc, full, red } : undefined, this.due(this.seat, d.car.kmh));
   }
