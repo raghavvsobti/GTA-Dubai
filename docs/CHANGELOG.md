@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.13.0
+
+- The sky is a real photo by day: clear, evening, clouds, sunset, dusk and overcast. It moves with the hour and the weather and lights the city. Low graphics keep the drawn sky.
+- Light goes from the street onto walls and people on High and Ultra. Shadows of houses have a soft edge. Beams of light stand in damp air.
+- Each hour has its own colours, like in a film. The sun at noon is white, evenings are golden.
+- Trees have full crowns. Fountains and waterfalls throw drops and mist. Wheels raise dust on sand, and leaves lie and blow in the streets.
+- Asphalt has ruts, cracks, oil spots and tar. Kerb paint is clean. Shop windows have waves in the glass and mirror the street.
+- Grass and ground at night are no longer black.
+
 ## 0.12.0
 
 - On a phone, Settings start with one list for the steering: arrow buttons, steering wheel or motion sensor. Motion shows its strength right below.

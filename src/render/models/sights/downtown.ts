@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import type { SightGroup } from '../landmarks';
 import { env } from '../../materials';
+import type { Tier } from '../../scene';
+import { fallDrops, fallMist, jetDrops, jetFoam } from '../../waterDrops';
 
 const glsl = /* glsl */`
 else if ( kind == 30 ) { // The Opus: mirror glass with a fine printed grid that thins out towards the middle of each floor
@@ -70,11 +72,16 @@ const SHOW: [number, Move, Move, Move, Move][] = [
   [110, mv(46, .05, 0, 8, 2.8, .5), mv(60), mv(58, 0, .1, .035, 1.8, .35), mv(110)], [124, mv(56), mv(74), mv(70, 0, 0, .02, 1.2, .2), mv(138)], [138, mv(62), mv(80), mv(74), mv(140)], [144, mv(8), mv(10), mv(6), mv(0)], [150, mv(0), mv(0), mv(0), mv(0)]];
 const CYCLE = 230;
 
-function fountain(root: THREE.Object3D) {
-  const pos: number[] = [], jet: number[] = [], kind: number[] = [], idx: number[] = []; const SEG = 9; let n = 0;
+/** The height H of a jet now and how far it leans. The ribbons, the drops and the foam all follow it. */
+const PATH = /* glsl */`uniform vec4 uA[4];uniform vec2 uB[4];uniform float uT;
+void jetPath(int k,vec4 jet,out float H,out vec2 lean){vec4 A=uA[k];vec2 B=uB[k];float ph=jet.z,wob=B.x>0.?sin(ph*B.x-uT*B.y):1.;
+ H=A.x*(1.-A.w+A.w*(.5+.5*sin(ph*max(B.x,.05)*(k==2?1.:3.)-uT*B.y*1.3)))*(.93+.07*sin(ph*5.1+uT*3.));vec2 o=jet.xy;lean=o*A.y+vec2(-o.y,o.x)*A.z*wob;}`;
+
+function fountain(root: THREE.Object3D, tier: Tier['name'] = 'medium') {
+  const jets: number[][] = [], pos: number[] = [], jet: number[] = [], kind: number[] = [], idx: number[] = []; const SEG = 9; let n = 0;
   const add = (x: number, y: number, ox: number, oy: number, phase: number, group: number, w: number) => {
     // a ribbon that turns to the camera in the shader. pos: foot and place along the jet, jet: outward direction, phase, side of the ribbon
-    const b = n; for (let i = 0; i <= SEG; i++) for (const s of [-1, 1]) { pos.push(x, i / SEG, -y); jet.push(ox, -oy, phase, s); kind.push(group, w); n++; } for (let i = 0; i < SEG; i++) { const a = b + i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    jets.push([x, y, ox, oy, phase, group]); const b = n; for (let i = 0; i <= SEG; i++) for (const s of [-1, 1]) { pos.push(x, i / SEG, -y); jet.push(ox, -oy, phase, s); kind.push(group, w); n++; } for (let i = 0; i < SEG; i++) { const a = b + i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
   };
   CIRCLES.forEach(([x, y, r], c) => { const k = Math.round(2 * Math.PI * r / 2.6), inner = c === 1 || c === 3 || c === 5; for (let i = 0; i < k; i++) { const a = i / k * 2 * Math.PI; add(x + r * Math.cos(a), y + r * Math.sin(a), Math.cos(a), Math.sin(a), a, inner ? 1 : 0, inner ? .55 : .5); } if (!(c & 1)) for (let i = 0; i < 6; i++) { const a = i / 6 * 2 * Math.PI; add(x + r * .28 * Math.cos(a), y + r * .28 * Math.sin(a), Math.cos(a), Math.sin(a), a, 3, 1.1); } });
   for (const A of ARCS) { let run = 0, next = 0; for (let i = 0; i + 1 < A.length; i++) { const [x0, y0] = A[i], [x1, y1] = A[i + 1], l = Math.hypot(x1 - x0, y1 - y0), tx = (x1 - x0) / l, ty = (y1 - y0) / l; while (next < run + l) { const s = next - run; add(x0 + tx * s, y0 + ty * s, ty, -tx, next, 2, .55); next += 2.5; } run += l; } }
@@ -85,10 +92,8 @@ function fountain(root: THREE.Object3D) {
 #include <common>
 #include <fog_pars_vertex>
 #include <logdepthbuf_pars_vertex>
-attribute vec4 aJet;attribute vec2 aKind2;uniform vec4 uA[4];uniform vec2 uB[4];uniform float uT;varying vec4 vJ;varying float vH;
-void main(){int k=int(aKind2.x+.5);vec4 A=uA[k];vec2 B=uB[k];float t=position.y,ph=aJet.z,wob=B.x>0.?sin(ph*B.x-uT*B.y):1.;
- float H=A.x*(1.-A.w+A.w*(.5+.5*sin(ph*max(B.x,.05)*(k==2?1.:3.)-uT*B.y*1.3)))*(.93+.07*sin(ph*5.1+uT*3.));
- vec2 o=aJet.xy,s=vec2(-o.y,o.x),lean=o*A.y+s*A.z*wob;
+attribute vec4 aJet;attribute vec2 aKind2;varying vec4 vJ;varying float vH;${PATH}
+void main(){float t=position.y,ph=aJet.z,H;vec2 lean;jetPath(int(aKind2.x+.5),aJet,H,lean);
  // up to the top and, for leaning jets, down the other side
  float L=length(lean),end=mix(.96,1.86,smoothstep(.18,.55,L)),q=t*end,y=H*q*(2.-q);vec2 d=lean*H*q*1.05;vec3 P=vec3(position.x+d.x,.35+max(y,0.),position.z+d.y);
  vec3 T=normalize(vec3(lean.x*1.05,2.-2.*q+.02,lean.y*1.05));vec4 mvP=modelViewMatrix*vec4(P,1.);vec3 vt=normalize((modelViewMatrix*vec4(T,0.)).xyz),sd=normalize(cross(vt,normalize(mvP.xyz))+vec3(1e-4,0.,0.));
@@ -109,7 +114,7 @@ void main(){
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }` });
-  const jets = new THREE.Mesh(g, m); jets.renderOrder = 4; jets.visible = false; root.add(jets);
+  const water = new THREE.Mesh(g, m); water.renderOrder = 4;
   // mist and foam: soft round sprites over the circles and along the arcs, one draw call
   const spots: number[][] = CIRCLES.filter((_, i) => !(i & 1) || i > 5).map(([x, y, r]) => [x, y, r * 1.5]); for (const A of ARCS) for (let i = 1; i < A.length; i += 2) spots.push([A[i][0], A[i][1], 9]);
   const mp: number[] = [], mq: number[] = [], mi: number[] = []; spots.forEach(([x, y, r], i) => { for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { mp.push(x, 0, -y); mq.push(a, b, r, i); } mi.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); });
@@ -134,9 +139,9 @@ void main(){
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }` });
-  const mist = new THREE.Mesh(mg, mm); mist.renderOrder = 3; mist.visible = false; root.add(mist);
+  const mist = new THREE.Mesh(mg, mm); mist.renderOrder = 3; const all = [water, mist, jetDrops(jets, PATH, u, tier), jetFoam(jets, PATH, u, NOISE)]; for (const o of all) { o.visible = false; root.add(o); }
   return (t: number, night: number) => {
-    const sun = env.uSunDir.value.y, on = night > .02 || sun < .42, c = (t + 45) % CYCLE; const run = on && c < 150; jets.visible = mist.visible = run; if (!run) return;
+    const sun = env.uSunDir.value.y, on = night > .02 || sun < .42, c = (t + 45) % CYCLE; const run = on && c < 150; for (const o of all) o.visible = run; if (!run) return;
     let i = 0; while (i < SHOW.length - 2 && SHOW[i + 1][0] <= c) i++; const A = SHOW[i], B = SHOW[i + 1]; let k = Math.min(1, (c - A[0]) / Math.min(5, B[0] - A[0])); k = k * k * (3 - 2 * k);
     // A holds until the next figure starts, so ease from the one before
     const P = SHOW[Math.max(0, i - 1)]; for (let q = 0; q < 4; q++) { const a = P[q + 1] as Move, b = A[q + 1] as Move, L = (x: number, y: number) => x + (y - x) * k; cur[q].a.set(L(a.h, b.h), L(a.out, b.out), L(a.side, b.side), L(a.dip, b.dip)); cur[q].b.set(b.wave, b.speed); }
@@ -145,7 +150,7 @@ void main(){
 }
 
 /** A sheet of falling water: `w` metres wide, from `top` to the water at 0, `out` metres in front of the row's line (left of it). */
-function fall(root: THREE.Object3D, w: number, top: number, out: number) {
+function fall(root: THREE.Object3D, w: number, top: number, out: number, tier: Tier['name'] = 'medium') {
   const g = new THREE.PlaneGeometry(1, 1, 24, 10), u = { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uT: { value: 0 }, uNight: { value: 0 }, uSun: { value: 0 }, uS: { value: new THREE.Vector3(w, top, out) } };
   const V = (body: string) => `
 #include <common>
@@ -170,9 +175,9 @@ void main(){
   const LIGHT = 'vec3 hue=mix(vec3(.20,.42,1.),vec3(.80,.90,1.),.5+.5*sin(vP.x*.05+uT*.3));';
   const a = mk('P=vec3(x,uS.y*(1.-d*d)-d*.05,-(uS.z+1.9*d));', /* glsl */`float s=vP.y-uT*5.5*(1.+.5*vD),n=vn(vec2(vP.x*2.6,s*.5)),n2=vn(vec2(vP.x*9.,s*1.1)),n3=vn(vec2(vP.x*.55,uT*.3)),edge=smoothstep(.5,.49,abs(vP.x/uS.x));float al=edge*(mix(.80,.42,vD)+.35*n3-.2)*mix(.8,.35+.95*n*.6+.75*n2*.5,smoothstep(0.,.35,vD));${LIGHT}
  vec3 c=mix(vec3(.80,.88,.91)*(.30+.80*uSun)*(.72+.4*n2),hue*(.35+.9*exp(-(1.-vD)*uS.y*.35)+.3*n2),uNight);gl_FragColor=vec4(c,clamp(al,0.,.94));`, 4);
-  const b = mk('P=vec3(x*1.02,.12,-(uS.z+.4+6.5*d));', /* glsl */`float n=vn(vec2(vP.x*.9,vD*9.-uT*1.4)),n2=vn(vec2(vP.x*3.1,vD*22.-uT*2.2)),al=smoothstep(1.,.15,vD)*smoothstep(0.,.08,vD)*smoothstep(.35,.95,n*.65+n2*.55+(1.-vD)*.32);${LIGHT}gl_FragColor=vec4(mix(vec3(.86,.93,.95)*(.3+.8*uSun),hue*.8,uNight),al*.85);`, 3);
+  const b = mk('P=vec3(x*1.02,.12,-(uS.z+.4+6.5*d));', /* glsl */`float n=vn(vec2(vP.x*.9,vD*9.-uT*1.4)),n2=vn(vec2(vP.x*3.1,vD*22.-uT*2.2)),al=smoothstep(1.,.15,vD)*smoothstep(0.,.08,vD)*smoothstep(.35,.95,n*.65+n2*.55+(1.-vD)*.32);/* rings that run out from the places where the water strikes */vec2 g=vec2(vP.x*.62,vD*4.-uT*.12),id=floor(g),f=fract(g)-.5;float h=hh(id+3.),q=fract(uT*(.35+.3*h)+h*7.);f-=(vec2(h,hh(id+9.))-.5)*.35;al=max(al,smoothstep(.055,.0,abs(length(f*vec2(1.,.95))-q*.42))*(1.-q)*.55*smoothstep(1.,.5,vD));${LIGHT}gl_FragColor=vec4(mix(vec3(.86,.93,.95)*(.3+.8*uSun),hue*(.5+1.1*exp(-vD*5.)),uNight),al*.85);`, 3);
   const c = mk('P=vec3(x*1.04,.1+3.4*(1.-d)*1.,-(uS.z+2.6));', /* glsl */`float n=vn(vec2(vP.x*.35+uT*.12,vD*2.+uT*.35))*.6+vn(vec2(vP.x*1.1-uT*.2,vD*4.+uT*.7))*.4,al=vD*vD*n*.55*smoothstep(.52,.44,abs(vP.x/uS.x/1.04));${LIGHT}gl_FragColor=vec4(mix(vec3(.88,.93,.95)*(.3+.8*uSun),hue*.7,uNight),al);`, 5);
-  void a; void b; void c;
+  void a; void b; void c; root.add(fallDrops(w, top, out, u, LIGHT, tier), fallMist(w, out, u, LIGHT, NOISE, tier));
   return (t: number, night: number) => { u.uT.value = t; u.uNight.value = night; u.uSun.value = Math.min(1, Math.max(0, env.uSunDir.value.y * 1.5 + .15)) * (1 - night); };
 }
 
@@ -192,9 +197,9 @@ function flag(root: THREE.Object3D, x: number, y: number, z: number, w: number, 
 
 const group: SightGroup = {
   glsl,
-  extra(id, root) {
-    if (id === 'dubai_fountain') return fountain(root);
-    if (id === 'canal_waterfall') return fall(root, 80, 8.95, 1.15);
+  extra(id, root, tier) {
+    if (id === 'dubai_fountain') return fountain(root, tier);
+    if (id === 'canal_waterfall') return fall(root, 80, 8.95, 1.15, tier);
     if (id === 'union_house') return flag(root, -22.2 + .4, 121.4, -26.8 + .4, 40, 20);
   },
 };

@@ -87,7 +87,7 @@ Rules for placement:
 | Step | File | Result |
 |---|---|---|
 | Leaves | `leaves.py` | One 2048 picture with fronds, leaves, bark and petals: colour, normal, light through the leaf, occlusion |
-| Plants | `plants.py` | Eight plants in three levels of detail, and pictures of four trees for the distance |
+| Plants | `plants.py` | Fourteen plants in up to three levels of detail, and two pictures of each of the eight trees for the distance. All shapes and leaves are made by the scripts, no photo and no foreign model is used |
 | Furniture | `street.py` | Ten objects in two levels of detail |
 | Pack | `build.sh` | Draco models and KTX2 pictures in `public/assets/plants` |
 

@@ -297,7 +297,7 @@ export function buildTile(t: Tile, detail: number, seen: Uint8ClampedArray | nul
   const face = (x0: number, y0: number, x1: number, y1: number, lift: number, /** .2 always black and white, .4 always plain stone, 0 by district */ look = 0) => { const d = norm(x1 - x0, y1 - y0), z0 = H.at(x0, y0), z1 = H.at(x1, y1), up = lift + .012, nx = d[1], nz = d[0], at = { aKind: [3 + look] }, top = { aKind: [6 + look] };
     const row = (inn: number, z: number, o: number, u: number, a: { aKind: number[] }) => { const X = -d[1] * inn, Y = d[0] * inn; walk.v(x0 + X, z0 + z, -y0 - Y, nx * o, u, nz * o, a); walk.v(x1 + X, z1 + z, -y1 - Y, nx * o, u, nz * o, a); };
     const v = walk.count, quad = (k: number) => walk.quad(v + k, v + k + 1, v + k + 3, v + k + 2); if (detail < 1) { row(0, -.1, 1, 0, at); row(0, up, 1, 0, at); row(0, up, .2, .98, top); row(.17, up, .2, .98, top); quad(0); quad(4); return; }
-    /* one sloping side whose normals turn from the face to the top looks round */ row(0, -.1, 1, 0, at); row(0, up - .025, 1, 0, at); row(0, up - .025, 1, 0, top); row(.025, up, .2, .98, top); row(.17, up, .2, .98, top); quad(0); quad(4); quad(6); };
+    /* one sloping side whose normals turn from the face to the top looks round */ row(0, -.1, 1, 0, at); row(0, up - .011, 1, 0, at); row(0, up - .011, 1, 0, top); row(.018, up, .2, .98, top); /* the paving reaches to the face, 12 mm lower: a deeper edge let slivers of it look out */ row(.17, up, .2, .98, top); quad(0); quad(4); quad(6); };
   if (detail > 0) for (const e of t.edges) edges(e);
   /** The right edge of Sheikh Zayed Road where pictures show a kerb: the stones, red paving behind them, a low white wall or the high ribbed wall of the cutting. */
   function edges(e: Edge) {

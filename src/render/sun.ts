@@ -12,6 +12,25 @@ const DEPTH = 3200;
 /** Buildings and bridges also draw into the widest ring. Lamps, cars and trees do not. */
 export const BIG_SHADOW = 3;
 
+/** Added to the blur of a ring on high and ultra: a shadow gets softer the further away the thing is that throws it. */ const SOFT = 100;
+/** The map only answers "is something in front of this depth". Asked three times, for things at least 6, 24 and 90 m nearer to the sun, it tells how far away the edge is that throws the shadow. The disc of the sun then gives the width of the soft edge. A foot on the ground has none, a tower across the road half a metre. W = width of the ring in metres. */
+const SUN_SHADOW = /* glsl */`
+float sunShadow( sampler2DShadow sm, vec2 size, float bias, float radius, vec4 q, float W ) {
+  vec3 c = q.xyz / q.w;
+  #ifdef USE_REVERSED_DEPTH_BUFFER
+  float to = -1.;
+  #else
+  float to = 1.;
+  #endif
+  c.z += bias * to; if ( c.x < 0. || c.x > 1. || c.y < 0. || c.y > 1. || c.z > 1. ) return 1.;
+  float phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2, r = mod( radius, ${SOFT}. ) / size.x, s = 0.;
+  if ( radius >= ${SOFT}. ) {
+    float wide = 0.;
+    for ( int j = 0; j < 3; j ++ ) { float far = j == 0 ? 6. : j == 1 ? 24. : 90., w = far * .011 / W, hit = 0.; for ( int i = 0; i < 3; i ++ ) hit += 1. - texture( sm, vec3( c.xy + vogelDiskSample( i, 3, phi + float( j ) ) * w, c.z - to * far / ${DEPTH}. ) ); if ( hit > .01 ) wide = mix( wide, w, min( 1., hit * .75 ) ); }
+    if ( wide > r ) { for ( int i = 0; i < 12; i ++ ) s += texture( sm, vec3( c.xy + vogelDiskSample( i, 12, phi ) * wide, c.z ) ); return s / 12.; }
+  }
+  for ( int i = 0; i < 7; i ++ ) s += texture( sm, vec3( c.xy + vogelDiskSample( i, 7, phi ) * r, c.z ) ); return s / 7.;
+}`;
 /** The three rings act as one sun: a pixel takes the sharpest ring that covers it and fades into the next one at its edge. */
 const RING_GLSL = /* glsl */`
 #if ( NUM_DIR_LIGHTS == 3 ) && defined( RE_Direct ) && defined( USE_SHADOWMAP ) && ( NUM_DIR_LIGHT_SHADOWS == 3 )
@@ -22,9 +41,9 @@ const RING_GLSL = /* glsl */`
   if ( receiveShadow ) {
     vec3 ra = abs( vDirectionalShadowCoord[ 0 ].xyz * 2. - 1. ), rb = abs( vDirectionalShadowCoord[ 1 ].xyz * 2. - 1. ), rc = abs( vDirectionalShadowCoord[ 2 ].xyz * 2. - 1. );
     float ea = 1. - smoothstep( .86, .98, max( ra.x, ra.y ) ), eb = 1. - smoothstep( .88, .98, max( rb.x, rb.y ) ), ec = 1. - smoothstep( .85, .98, max( rc.x, rc.y ) ), sh = 1.;
-    #define RING( k ) getShadow( directionalShadowMap[ k ], directionalLightShadows[ k ].shadowMapSize, 1., directionalLightShadows[ k ].shadowBias, directionalLightShadows[ k ].shadowRadius, vDirectionalShadowCoord[ k ] )
-    if ( ea < 1. ) { if ( eb < 1. ) sh = ec > 0. ? mix( 1., RING( 2 ), ec ) : 1.; if ( eb > 0. ) sh = mix( sh, RING( 1 ), eb ); }
-    if ( ea > 0. ) sh = mix( sh, RING( 0 ), ea );
+    #define RING( k, W ) sunShadow( directionalShadowMap[ k ], directionalLightShadows[ k ].shadowMapSize, directionalLightShadows[ k ].shadowBias, directionalLightShadows[ k ].shadowRadius, vDirectionalShadowCoord[ k ], W )
+    if ( ea < 1. ) { if ( eb < 1. ) sh = ec > 0. ? mix( 1., RING( 2, 1240. ), ec ) : 1.; if ( eb > 0. ) sh = mix( sh, RING( 1, 210. ), eb ); }
+    if ( ea > 0. ) sh = mix( sh, RING( 0, 48. ), ea );
     directLight.color *= sh;
   }
   RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
@@ -34,6 +53,7 @@ const chunk = THREE.ShaderChunk as Record<string, string>;
 if (!chunk.lights_fragment_begin.includes('RING(')) {
   const a = '#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )'; if (!chunk.lights_fragment_begin.includes(a)) throw new Error('three.js changed its light shader');
   chunk.lights_fragment_begin = chunk.lights_fragment_begin.replace(a, RING_GLSL);
+  chunk.shadowmap_pars_fragment += `\n#if ( NUM_DIR_LIGHTS == 3 ) && defined( USE_SHADOWMAP ) && ( NUM_DIR_LIGHT_SHADOWS == 3 ) && defined( SHADOWMAP_TYPE_PCF )\n${SUN_SHADOW}\n#endif\n`;
   chunk.lights_pars_begin += `\n#if ( NUM_DIR_LIGHTS == 3 ) && defined( USE_SHADOWMAP ) && ( NUM_DIR_LIGHT_SHADOWS == 3 )\n${COVER}\n#endif\n`;
 }
 
@@ -48,7 +68,7 @@ export class Sun {
   get shaded() { return this.on; }
   get color() { return this.lights[0].color; }
   /** size 0 turns shadows off. The other two lights then rest, so only one lights the world. */
-  tier(size: number) { this.on = size > 0; this.lights.forEach((l, i) => { l.castShadow = this.on; l.visible = this.on || !i; const n = i === 2 ? Math.min(size, 2048) : size; if (size && l.shadow.mapSize.x !== n) { l.shadow.mapSize.set(n, n); l.shadow.map?.dispose(); l.shadow.map = null; } }); this.dirty = true; }
+  tier(size: number) { this.on = size > 0; this.lights.forEach((l, i) => { l.castShadow = this.on; l.visible = this.on || !i; const n = i === 2 ? Math.min(size, 2048) : size; if (size && l.shadow.mapSize.x !== n) { l.shadow.mapSize.set(n, n); l.shadow.map?.dispose(); l.shadow.map = null; } }); this.lights.forEach((l, i) => { l.shadow.radius = RINGS[i].blur + (size >= 2048 && i < 2 ? SOFT : 0); }); this.dirty = true; }
   /** A car that stands on the terrace over the city: only the sharpest ring has something that moves, the wide ones are drawn anew now and then. */ rest = false; /** one of the two wide rings is drawn in this picture */ wide = true;
   /** Redraw all rings in the next frame: after a moved origin or a jump of the clock. */
   touch() { this.dirty = true; }
