@@ -53,7 +53,7 @@ export class Drive {
   constructor(readonly o: DriveOptions) {
     flood(o.world); this.afloat = new Afloat(o.world); this.car = new Vehicle(SPECS[o.car] ?? SPECS.sahra, o.world); this.me.push(this.car); this.car.creep = o.mode === 'school' || o.mode === 'assessment' || o.mode === 'parking'; this.traffic = new Traffic(o.world, o.seed ?? 7); this.wrecks = new Wrecks(o.world, this.traffic); this.car.gives = (x, y, k, v) => this.wrecks.knock(x, y, k, v, Math.atan2(y - this.car.y, x - this.car.x)); this.traffic.density = o.density; if (o.maxTraffic) this.traffic.max = o.maxTraffic;
     this.traffic.mistakes = o.mode === 'hazard' ? 3 : o.mode === 'school' ? .15 : .5; this.monitor = new Monitor(o.world, o.graph, this.traffic); this.monitor.schools = o.schools ?? [];
-    this.route = o.route; if (o.route) this.nav = new Navigator(o.graph, o.route); this.bay = o.bay ?? null; this.via = o.via ? [...o.via] : [];
+    this.route = o.route; if (o.route) this.nav = new Navigator(o.graph, o.route); this.bay = o.bay ?? null; this.via = this.roadStops(o.via ?? []);
     if (o.police) { this.police = new Police({ world: o.world, traffic: this.traffic, wrecks: this.wrecks, seed: o.seed ?? 7, tell: (what, level) => this.events.push({ t: 'police', what, level }), release: () => this.release() }, o.police.view); this.police.most = o.police.calm ? 2 : 5; }
     o.world.parked.release(); if (o.bay) o.world.parked.keepClear(o.bay.x, o.bay.y, 15);
   }
@@ -247,8 +247,19 @@ export class Drive {
     if (this.ind !== 'left' && this.ind !== 'right') return; const s = this.ind === 'left' ? 1 : -1, turned = angle(this.car.heading - this.indHead) * s; if (turned > .55) this.indSteer = 1; if (this.indSteer && Math.abs(this.car.steer) < .05) { this.ind = 'off'; this.indSteer = 0; }
   }
 
+  /** A landmark pin can be deep inside its grounds. Match the same public
+   * road point used by routeVia, retaining the label for saved trips.
+   * Collection jobs manage their own doors and explicit confirmations. */
+  private roadStops(stops: { x: number; y: number }[]) {
+    if (this.o.collect) return [...stops];
+    return stops.map(stop => {
+      const road = this.o.graph.snap(stop.x, stop.y);
+      return road ? { ...stop, x: road.x, y: road.y } : stop;
+    });
+  }
+
   /** Another goal for the running drive. The car stays where it is. null = no goal. */
-  guide(route: Route | null, dest: { x: number; y: number } | null, via: { x: number; y: number }[] = []) { this.drop(); this.o.dest = dest; this.route = route; this.nav = route ? new Navigator(this.o.graph, route) : null; this.via = [...via] as typeof this.via; this.near.clear(); this.nearAt = -1; this.arrived = false; }
+  guide(route: Route | null, dest: { x: number; y: number } | null, via: { x: number; y: number }[] = []) { this.drop(); this.o.dest = dest; this.route = route; this.nav = route ? new Navigator(this.o.graph, route) : null; this.via = this.roadStops(via); this.near.clear(); this.nearAt = -1; this.arrived = false; }
   /** Stops that are still ahead. */ get stops(): readonly { x: number; y: number }[] { return this.via; }
   replan() { this.reroute(true); this.reroutes = 0; this.events.length = 0; }
   /** A way that is being looked for, a few slices in every step: to a far goal it takes hundreds of milliseconds. */ private seek: Generator<void, Route | null, void> | null = null;
