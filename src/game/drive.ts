@@ -184,7 +184,7 @@ export class Drive {
     if (p) { this.roads.set(p.edge.name, (this.roads.get(p.edge.name) ?? 0) + v * dt); this.salik(p.edge.id); }
 
     this.seeking(); const guided = this.nav, on = guided ? !guided.now.offRoute : null, before = c.contacts.length; this.police?.contacts(c);
-    for (const f of this.monitor.update({ dt, car: c, pos: p, ind: this.ind, belt: this.belt, lights: this.lights !== 'off', night: env.night, mirror: this.mirror, throttle: raw.throttle, brake: raw.brake, onRoute: on, practice: !!this.o.practice || !!this.bay, road: p ? this.o.graph.roadName(p.edge.id) : '' })) { this.events.push({ t: 'finding', f }); this.police?.finding(f.det); } this.heard = c.contacts.length; if (this.police || this.gang || this.blasts) this.watch(dt, null);
+    for (const f of this.monitor.update({ dt, car: c, pos: p, ind: this.ind, belt: this.belt, lights: this.lights !== 'off', night: env.night, mirror: this.mirror, throttle: raw.throttle, brake: raw.brake, onRoute: on, practice: !!this.o.practice || !!this.bay, road: p ? this.o.graph.roadName(p.edge.id) : '' })) { this.events.push({ t: 'finding', f }); if (!f.estimated) this.police?.finding(f.det); } this.heard = c.contacts.length; if (this.police || this.gang || this.blasts) this.watch(dt, null);
     if (before && !c.contacts.length) for (const e of this.events) if (e.t === 'impact') this.stuck = 0;
     this.hazards(raw, v);
 
