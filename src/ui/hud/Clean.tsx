@@ -1,3 +1,4 @@
+import { DriveAids } from './DriveAids';
 /** The drive screen of a phone: speed and limit, one arrow, a round map, pause, two pedals, and what steers. The rest comes when it is needed. */
 import '../css/clean.css';
 import { pressOf } from '../../core/tilt';
@@ -90,7 +91,7 @@ function Speed({ rules, by }: { rules: boolean; by: string }) {
     const read = () => { const r = el.current!.getBoundingClientRect(); api.hudFloor(r.width ? r.top / innerHeight : 1); };
     read(); addEventListener('resize', read); return () => { removeEventListener('resize', read); api.hudFloor(1); };
   }, [limit > 0, by]);
-  return <div class="cl-low" dir="ltr" ref={el}><b class={`cl-speed ${over ? 'cl-over' : ''}`} aria-label={`${speed} ${tr('kmh')}`}>{speed}</b>{limit > 0 && <span class={`limit ${est ? 'limit-est' : ''}`} aria-label={`${tr('limit')} ${limit}${est ? `, ${tr('est')}` : ''}`}><b>{limit}</b></span>}</div>;
+  return <div class="cl-low" dir="ltr" ref={el}><b class={`cl-speed ${over ? 'cl-over' : ''}`} aria-label={`${speed} ${tr('kmh')}`}>{speed}<DriveAids /></b>{limit > 0 && <span class={`limit ${est ? 'limit-est' : ''}`} aria-label={`${tr('limit')} ${limit}${est ? `, ${tr('est')}` : ''}`}><b>{limit}</b></span>}</div>;
 }
 
 /** One arrow and the distance, while there is a route. A second line only when the lane has to change now. */

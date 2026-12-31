@@ -129,6 +129,7 @@ export class CarRig {
 /** Six driving views and an arc-rotate camera that orbits a target. */
 export class CameraRig {
   /** upper edge of the bar that stands in front of the car, part of the screen. 1 = nothing there */ floor = 1; private lift = 0;
+  passenger = false;
   mode: CameraMode = 'chase'; back = false; look = 0; /** turns the picture behind the car to the left (+) or right, radians: something beside the car matters */ glance = 0; private pos = new THREE.Vector3(); private aim = new THREE.Vector3(); private yaw = 0; private init = false; private shake = 0; private az = -.7; private el = .22; private dist = 6.4; private azT = -.7; private elT = .22; private distT = 6.4; private touched = 0; reduce = false; auto = 0;
   constructor(private s: Scene3) { s.onRebase.push((dx, dy) => { this.pos.x -= dx; this.pos.z += dy; }); }
   reset() { this.init = false; this.arm.reset(); this.short = 1; this.hand.front(); }
@@ -164,7 +165,7 @@ export class CameraRig {
     const cockpit = this.mode === 'cockpit' && !this.back; m.interior.visible = cockpit || this.mode !== 'bumper'; const local = (p: THREE.Vector3, yaw: number, pitch: number) => { c.position.copy(p).applyMatrix4(m.body.matrixWorld); c.quaternion.setFromRotationMatrix(m.body.matrixWorld); c.rotateY(-Math.PI / 2 + yaw); c.rotateX(pitch); };
     const inPark = garageCeiling(this.s.world, H.position.x + this.s.ox, -H.position.z + this.s.oy, H.position.y); this.roofed = inPark !== null; /* under a roof a camera high over the car sees nothing, so it stays behind it */
     if (this.mode === 'free') { const t = this.aim.copy(H.position); t.y += 1; this.arcRotate(t, 0, dt, 0, 0, this.s.world.terrain(t.x + this.s.ox, -t.z + this.s.oy)); return; }
-    if (this.mode === 'cockpit') { local(this.back ? V.set(m.eye.x - .5, m.eye.y + .1, 0) : m.eye, b - this.look + E.side, -.05 + E.head); this.fov(66 * E.lens); }
+    if (this.mode === 'cockpit') { local(this.back ? V.set(m.eye.x - .5, m.eye.y + .1, 0) : this.passenger && !m.bike ? V.set(m.eye.x, m.eye.y, -m.eye.z) : m.eye, b - this.look + E.side, -.05 + E.head); this.fov(66 * E.lens); }
     else if (this.mode === 'bonnet') { local(m.bonnetCam, b - this.look + E.side, -.04 + E.head); this.fov((64 + v * .12) * E.lens); }
     else if (this.mode === 'bumper') { local(m.bumperCam, b - this.look + E.side, E.head); this.fov((66 + v * .15) * E.lens); }
     else if (this.mode === 'top' && !this.roofed) { c.position.set(H.position.x, H.position.y + (46 + v * .7) * E.zoom, H.position.z); c.up.copy(fwd); c.lookAt(H.position.x + fwd.x * (6 + v * .4), H.position.y, H.position.z + fwd.z * (6 + v * .4)); c.up.set(0, 1, 0); this.fov(50); }

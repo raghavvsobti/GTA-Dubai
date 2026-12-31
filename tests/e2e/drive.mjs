@@ -113,6 +113,19 @@ const tests = {
     await p.evaluate(() => void game.explore({ at: { name: 'Sheikh Zayed Road, towards Downtown', x: -5455, y: -7637, kind: 'road' }, car: 'p911' })); await p.waitForFunction(() => game.screen.value === 'driving' && game.debug.drive?.o.car === 'p911' && game.hud.limit > 0, null, { timeout: 120000 }).catch(() => {}); await p.evaluate(() => game.input.set('throttle', true));
     await p.waitForFunction(() => game.hud.limit > 0 && game.hud.speed > game.hud.limit + 25, null, { timeout: 60000 }).catch(() => {}); await p.waitForTimeout(800); await p.evaluate(() => { game.input.release(); cancelAnimationFrame(globalThis.watch); });
     const v = await p.evaluate(() => ({ over: globalThis.fastest, limit: game.hud.limit, coach: globalThis.said, score: game.hud.score })); check(v.over > 25, `the car went ${Math.round(v.over)} km/h over the limit of ${v.limit}`); check(!v.coach.length && v.score === 100, `no coach line and no score (${v.coach.slice(0, 2)}, ${v.score})`);
+    check(await p.evaluate(() => game.settings.value.steeringMode === 'balanced'), 'Balanced is the default');
+    await p.evaluate(() => game.explore({ at: { name:'Al Karama', x:460, y:330, kind:'district' }, car:'p911',
+      to: { name:'Burj Khalifa', x:-2605, y:-5294, kind:'landmark' } }));
+    await p.waitForFunction(() => game.hud.canChauffeur && game.screen.value === 'driving', null, { timeout: 120000 });
+    await p.evaluate(() => game.toggleChauffeur());
+    check(await p.evaluate(() => game.hud.chauffeur && !!game.debug.drive.nav && game.cam.passenger), 'passenger has a route');
+    await p.waitForFunction(() => game.hud.speed > 28 && game.debug.drive.last.brake <= .02, null, { timeout: 120000 });
+    await p.evaluate(() => { game.toggleChauffeur(); game.toggleCruise(); });
+    check(await p.evaluate(() => !game.hud.chauffeur && game.hud.cruiseKmh >= 20), 'driver resumes and sets cruise');
+    await p.evaluate(() => game.input.set('brake', true));
+    await p.waitForFunction(() => !game.hud.cruiseKmh, null, { timeout: 15000 });
+    await p.evaluate(() => game.input.release());
+    check(await p.evaluate(() => !game.hud.chauffeur && !!game.debug.drive.nav), 'braking cancels cruise and retains navigation');
     // Fast travel to another place, in another car, at night. Then back to the menu: no result screen.
     await p.evaluate(() => void game.explore({ at: { name: 'Dubai Marina Mall', x: -16115, y: -18647, kind: 'shopping_mall' }, car: 'p911', hour: 22 })); await p.waitForFunction(() => game.screen.value === 'driving' && game.debug.drive && Math.hypot(game.hud.x + 16115, game.hud.y + 18647) < 1500, null, { timeout: 120000 }).catch(() => {});
     // Another car is only looked at in the middle of the drive, then the player goes back: the car of the drive stands there again.

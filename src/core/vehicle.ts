@@ -38,7 +38,7 @@ for (const b of BIKES) Object.defineProperty(SPECS, b.id, { value: b.spec }); //
 export type Lever = 'P' | 'R' | 'N' | 'D';
 /** What the handbrake adds to the tyres, m/s2: 60 km/h to a stand in about 10 m. */
 const HAND = 5; /** and what a full press of the brake adds, less on tyres that hold well already */ const FOOT = 1.5;
-export interface Controls { steer: number; throttle: number; brake: number; handbrake: boolean }
+export interface Controls { manualSteering?: boolean; steer: number; throttle: number; brake: number; handbrake: boolean }
 export interface Contact { kind: 'building' | 'barrier' | 'vehicle' | 'object'; speed: number; x: number; y: number; /** the other driver caused it */ other?: boolean }
 export interface Assists { simulation?: boolean; abs: boolean; tc: boolean; steer: boolean }
 
@@ -67,7 +67,7 @@ export class Vehicle {
   step(dt: number, c: Controls, wet: number) {
     const s = this.spec, W = this.world, m = s.mass, L = s.wheelbase, a = L * (1 - s.front), b = L * s.front;
     // Steering: rate limited, and the lock narrows with speed like a real driver's hands.
-    const lock = this.lock, target = -c.steer * lock, rate = (this.assists.steer ? 1.5 : 2.6) * dt; this.steer += Math.max(-rate, Math.min(rate, target - this.steer));
+    const lock = this.lock, target = -c.steer * lock, rate = (c.manualSteering && target * this.steer < 0 ? 2.6 : this.assists.steer ? 1.5 : 2.6) * dt; this.steer += Math.max(-rate, Math.min(rate, target - this.steer));
     const ch = Math.cos(this.heading), sh = Math.sin(this.heading), vy0 = this.vy, yaw0 = this.yaw;
     // Wheel contact heights
     let off = 0, hz = 0; this.onDeck = false;

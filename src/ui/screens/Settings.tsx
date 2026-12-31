@@ -84,10 +84,11 @@ function Game({ s, set }: P) {
     <Group title={tr('s_help')}>
       <Field label={tr('s_coach')}><Seg label={tr('s_coach')} value={s.coach} onPick={coach => set({ coach })} items={opts(['full', 'errors', 'off'] as const, 'coach')} /></Field>
       <Field label={sw('handling', lang)} hint={sw('handling_d', lang)}>
-        <Seg label={sw('handling', lang)} value={s.assists.simulation ? 'simulation' : 'casual'}
-          onPick={mode => set({ assists: { ...s.assists, simulation: mode === 'simulation' } })}
-          items={(['casual', 'simulation'] as const).map(id => ({ id, label: sw(id, lang) }))} />
+        <Seg label={sw('handling', lang)} value={s.steeringMode}
+          onPick={steeringMode => set({ steeringMode, assists: { ...s.assists, simulation: steeringMode === 'simulation' } })}
+          items={(['arcade', 'balanced', 'simulation'] as const).map(id => ({ id, label: sw(id, lang) }))} />
       </Field>
+      <Switch label={sw('laneAssist', lang)} value={s.laneAssist} onPick={laneAssist => set({ laneAssist })} />
       <Switch label={tr('s_steer_assist')} value={s.assists.steer} onPick={steer => set({ assists: { ...s.assists, steer } })} />
       <Switch label={tr('s_way_line')} value={s.wayLine} onPick={wayLine => set({ wayLine })} />
       <Switch label={w('best_show')} hint={sw('best_d', lang)} value={s.ghost} onPick={ghost => set({ ghost })} />
@@ -159,12 +160,13 @@ function KeyTable({ s, set }: P) {
 const PAD: [Key, string[]][] = [['act_reverse', ['B']], ['act_gearP', ['A', 'B']], ['act_door', ['Y']], ['act_handbrake', ['RB']], ['act_horn', ['LS']]];
 
 function Controls({ s, set }: P) {
-  const { tr, fmt, device, hands } = useUi(), opts = useOptions(), fit = fits(device, hands), pct = (n: number) => `${fmt.num(n * 100)}%`;
+  const { tr, fmt, device, hands, lang } = useUi(), opts = useOptions(), fit = fits(device, hands), pct = (n: number) => `${fmt.num(n * 100)}%`;
   return <>
     <Group>
       {fit.inputs.length > 2 && <Field label={tr('s_input')}><Step label={tr('s_input')} value={fit.inputs.includes(s.input) ? s.input : 'auto'} onPick={input => set({ input })} items={opts(fit.inputs, 'input')} /></Field>}
       {fit.touch && <PhoneRows s={s} set={set} />}
       <Sharp s={s} set={set} />
+      <p>{sw('driveMenu', lang)}</p>
       <Field label={tr('s_gearbox')}><Seg label={tr('s_gearbox')} value={s.transmission} onPick={transmission => set({ transmission })} items={opts(['auto', 'manual'] as const, 'gear')} /></Field>
       {fit.touch && <><Slide label={tr('s_scale')} value={s.touchScale} min={.8} max={1.4} step={.05} show={pct(s.touchScale)} onPick={touchScale => set({ touchScale })} /><Switch label={tr('s_swap')} value={s.touchSwap} onPick={touchSwap => set({ touchSwap })} /></>}
     </Group>
