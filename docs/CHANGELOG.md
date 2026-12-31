@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.24.0
+
+- Steering has three modes in Settings: arcade, balanced and simulation. The wheel answers faster at speed, and each car has its own feel.
+- Lane assist is a choice in Settings and starts switched off. Before, the car always straightened itself after a lane change.
+- Press the speed for cruise control, or for a driver who takes you along your route. A brake, a wheel or a pedal gives you the car back. Not in races, lessons and jobs.
+- When the phone takes the 3D picture away while a drive loads, the game comes back to that drive.
+- The game opens one 3D picture less at its start.
+
 ## 0.23.0
 
 - Karama, the streets round the Museum of the Future and Downtown have their own awnings, plants and shop light.

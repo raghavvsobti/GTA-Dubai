@@ -33,6 +33,7 @@ export interface Coach { id: number; tone: 'info' | 'warn' | 'bad' | 'good'; tex
 /** Updated in place every frame. Read it from requestAnimationFrame, do not subscribe. */
 export interface YardOutcome { passed: boolean; score: number; reasons: string[]; tasks: { title: string; passed: boolean; score: number; faults: string[] }[] }
 export interface Hud {
+  cruiseKmh: number; canCruise: boolean; chauffeur: boolean; canChauffeur: boolean;
   /** your health, null where nothing can hurt you: lessons, tests, the story */ body?: import('./health').Vital | null;
   /** on foot */ foot?: import('./foot/onFoot').FootHud;
   speed: number; limit: number; limitEstimated: boolean; gear: string; rpm: number; manual: boolean;
@@ -115,7 +116,7 @@ export interface Profile {
 }
 export interface Settings {
   lang: Lang; voice: boolean; /** the voice of the device reads what has no recorded clip. Off: such a text stays on the screen only */ deviceVoice: boolean; volume: number; /** volume of the radio */ music: number; radio: Station; /** show the car of your best drive */ ghost: boolean; /** the coloured line on the circuit */ trackLine: boolean; /** arrows on the road that lead to the goal */ wayLine: boolean; units: 'kmh'; quality: Quality; /** lines of the picture: as many as the frame rate allows, a fixed number, or every pixel of the screen */ resolution: Resolution; fpsCap: 0 | 30 | 60; textScale: number; colourblind: boolean; reduceMotion: boolean; highContrast: boolean;
-  camera: CameraMode; transmission: 'auto' | 'manual'; /** the brake held at a standstill selects R */ holdReverse: boolean; /** parking sensors: beeps and picture, picture only, off */ sensors: 'sound' | 'picture' | 'off'; /** the right mirror shows the rear wheel while you reverse */ mirrorDip: boolean; /** the hint about reversing was shown */ reverseHint: boolean; input: InputKind | 'auto'; steerSensitivity: number; steerDeadzone: number; tiltRange: number; touchLayout: 'wheel' | 'buttons' | 'tilt'; touchSwap: boolean; touchScale: number;
+  camera: CameraMode; transmission: 'auto' | 'manual'; /** the brake held at a standstill selects R */ holdReverse: boolean; /** parking sensors: beeps and picture, picture only, off */ sensors: 'sound' | 'picture' | 'off'; /** the right mirror shows the rear wheel while you reverse */ mirrorDip: boolean; /** the hint about reversing was shown */ reverseHint: boolean; input: InputKind | 'auto'; steeringMode: 'arcade' | 'balanced' | 'simulation'; laneAssist: boolean; steerSensitivity: number; steerDeadzone: number; tiltRange: number; touchLayout: 'wheel' | 'buttons' | 'tilt'; touchSwap: boolean; touchScale: number;
   keys: Record<Action, string[]>; /** which layout the keys come from */ keysV: number; density: Density; /** auto = it changes by itself */ weather: Weather | 'auto'; /** the hour that stays when time does not move on */ time: number; /** day and night follow the world clock */ timeFlow: boolean; /** settings since the world clock */ skyV: 1; coach: 'full' | 'errors' | 'off'; minimap: 'north' | 'heading'; assists: { simulation?: boolean; abs: boolean; tc: boolean; steer: boolean };
   /** phone: little on the screen, or every key */ touchScreen: 'clean' | 'all'; /** touchLayout was never chosen by hand, so a phone may take tilt */ touchAuto: boolean; vibrate: boolean; /** an iPhone was offered tilt once */ tiltAsked: boolean;
   /** nobody screams in the street: a start is a soft gasp, and no feet run past */ calmStreets: boolean;
@@ -195,6 +196,7 @@ export interface GameApi {
   replayView(): void;
   action(a: Action, down: boolean): void;
   touch(v: { steer?: number; throttle?: number; brake?: number; /** from the motion sensor, its dead zone already taken out */ tilt?: number }): void;
+  toggleCruise(): void; toggleChauffeur(): void;
   setCamera(c: CameraMode): void;
   /** Show a real 3D car behind a see-through part of the screen (garage, showroom, menu). null hides it. cx, cy = centre of the clear area, 0..1 of the window; w, h = its size, the whole car stands inside it. */
   stage(spec: string | null, colour?: string, cx?: number, cy?: number, w?: number, h?: number): void;

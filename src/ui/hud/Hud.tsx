@@ -1,3 +1,4 @@
+import { DriveAids } from './DriveAids';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { FunHud } from '../fun/FunHud';
 import type { CameraMode } from '../../game/api';
@@ -130,7 +131,7 @@ function Cluster() {
   const lamp = (side: 'left' | 'right') => <span class={`turn turn-${side} ${(ind === side || ind === 'hazard') && blink ? 'turn-on' : ''}`} aria-label={ind === side ? tr(side === 'left' ? 'act_indicatorLeft' : 'act_indicatorRight') : undefined}><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d={side === 'left' ? 'M1 10L10 2v5h9v6h-9v5z' : 'M19 10L10 2v5H1v6h9v5z'} fill="currentColor" /></svg></span>;
   return <section class={`cluster ${limit && over > 0 ? 'cluster-over' : ''}`} dir="ltr">
     {lamp('left')}
-    <div class="speed"><b>{speed}</b><small>{limit && over > 0 ? tr('over_by', { n: over }) : tr('kmh')}</small></div>
+    <div class="speed"><DriveAids /><b>{speed}</b><small>{limit && over > 0 ? tr('over_by', { n: over }) : tr('kmh')}</small></div>
     {limit > 0 && <div class={`limit ${est ? 'limit-est' : ''}`} aria-label={`${tr('limit')} ${limit}${est ? `, ${tr('est')}` : ''}`}><b>{limit}</b>{est && <small>{tr('est')}</small>}</div>}
     {manual ? <button type="button" class="gear" aria-label={`${tr('act_reverse')}, ${gear}`} title={tr('act_reverse')} onPointerDown={e => e.preventDefault()} onClick={() => { api.action('gearDown', true); api.action('gearDown', false); }}><b>{gear}</b></button> : touch && !ride ? null : ride ? <div class="gear"><b>{gear}</b></div> : <Gears />}
     <div class="lamps">{lights !== 'off' && <span class={`lamp lamp-${lights}`} aria-label={tr(`lights_${lights}`)}><Icon n={lights} size={20} /></span>}{hand && <span class="lamp lamp-bad" aria-label={tr('handbrake')}><Icon n="handbrake" size={20} /></span>}{!belt && <span class="lamp lamp-bad" aria-label={tr('belt')}><Icon n="belt" size={20} /></span>}</div>
