@@ -18,7 +18,7 @@ Build Drive Dubai: a free, realistic open-world game of the whole Emirate of Dub
 |---|---|
 | Live game, drive-dubai.vercel.app | 0.12.0, live since 31 December 2026, 00:40 UTC. `main` is e27a16e. Vercel reports success. Nobody has looked at the live page from this machine, the robot check stops it |
 | Version 0.12.0 | Live. The last failed part passed in run 52869087078, the other 13 were green in run 52861708939 with the same game |
-| Version 0.13.0 (graphics) | The three parts are joined, corrected and tested on the machine: 2956 tests passed. Commit `7ffdb89`. Next: the 14 checks, then live |
+| Version 0.13.0 (graphics) | The three parts are joined, corrected and tested on the machine: 2956 tests passed. Commit `7ffdb89`. The 14 checks run at GitHub now, then it goes live |
 
 **How a release works**
 
