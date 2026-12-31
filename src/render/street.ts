@@ -1,3 +1,4 @@
+import { TreeDetail } from './treeDetail';
 import { sent } from './send';
 import { some, whole, type Steps } from '../core/slices';
 import * as THREE from 'three';
@@ -93,12 +94,13 @@ export class Street {
     if (n > this.farCap) this.grow(Math.ceil(n * 1.3)); const g = this.far.geometry, a = g.attributes.iP as THREE.InstancedBufferAttribute, b = g.attributes.iQ as THREE.InstancedBufferAttribute, p = a.array as Float32Array; p.set(A.subarray(0, n * 4)); (b.array as Float32Array).set(B.subarray(0, n * 2)); g.instanceCount = n; this.at = { ox, oy };
     if (ox !== s.ox || oy !== s.oy) { const dx = ox - s.ox, dz = s.oy - oy; for (let i = 0; i < n * 4; i += 4) { p[i] += dx; p[i + 2] += dz; } this.at = { ox: s.ox, oy: s.oy }; } sent(a, n); sent(b, n);
   }
+  private readonly treeDetail = new TreeDetail();
   private place(x: number, y: number) {
     const s = this.s, w = s.world.parked, k = Math.min(1.45, .25 + s.tier.props * .00107), few = Math.min(1, s.tier.props / 560), [A, B] = [this.plants, this.things], cut = 105 * k; near.uCut.value = cut; near.uCentre.value.set(x - s.ox, s.oy - y); A.begin(); B.begin(); let glows = 0;
     const signs: number[][] = [], leaf = (type: number, lod: number, m: THREE.Matrix4, seed: number) => { const v = .88 + seed * .24, u = (seed * 7.3) % 1; /* straw, grey green, and what the picture has */ const [r, g, b] = type === SCRUB + 1 ? [3.6, 2.4, 2.7] : type === SCRUB ? seed * 3.7 % 1 < .4 ? [4.7, 2.9, 3.5] : [3.3, 2.1, 3.3] : GREY.has(type) ? GREY_TINT : [1, 1, 1]; A.add(type * 3 + lod, m, C.set(v * (.94 + u * .14) * r, v * g, v * (.9 + u * .1) * b, type <= Item.NEEM || type >= UMBRELLA ? 1 + seed : seed * .999)); };
     w.each('items', x, y, 215 * k, (t, d, o) => {
       const px = t.ox + d[o], py = t.oy + d[o + 1], r = Math.hypot(px - x, py - y), type = d[o + 5], seed = d[o + 6], h = d[o + 3], q = d[o + 4];
-      if (type <= Item.NEEM) { if (r < cut) { const f = form(type, seed), z = q * grownTo(type, seed); leaf(f < 4 ? f : f - 4 + UMBRELLA, r < 30 * k ? 0 : 1, this.mat(px, py, d[o + 2], h, 0, 0, z, z, z), seed); } return; }
+      if (type <= Item.NEEM) { if (r < cut) { const f = form(type, seed), z = q * grownTo(type, seed); leaf(f < 4 ? f : f - 4 + UMBRELLA, this.treeDetail.level(t, o, r / k, seed), this.mat(px, py, d[o + 2], h, 0, 0, z, z, z), seed); } return; }
       if (type < Item.BIN || type >= Item.SCRUB) { const dry = type >= Item.SCRUB; if (r > (dry ? 120 : 150) * k || seed > few || r > (dry ? 45 : 75) * k && (dry || type === Item.SHRUB || type === Item.BOUGAINVILLEA) && seed > .6) return; const lay = laid(d, o), lean = lay ? .75 * lay.k : 0, wide = q * (1 + .3 * (lay?.k ?? 0)); leaf(dry ? type - Item.SCRUB + SCRUB : type, r < 24 * k ? 0 : r < 70 * k ? 1 : 2, this.mat(px, py, d[o + 2], h, lay ? -Math.cos(lay.h - h) * lean : 0, lay ? Math.sin(lay.h - h) * lean : 0, wide, q * (1 - .65 * (lay?.k ?? 0)), wide), seed); return; }
       if (type === Item.SHOP_LIGHT) { if (r < 130 * k && glows < this.glow.instanceMatrix.count) { this.glow.setMatrixAt(glows, this.mat(px, py, d[o + 2], h, 0, 0, 1, 1, q)); (this.glow.geometry.attributes.aSeed as THREE.InstancedBufferAttribute).setX(glows++, seed); } return; }
       const roof = onRoof(type), wall = type === Item.WALL_AC; if (r > (roof ? 210 : isAwning(type) ? 170 : type === Item.PIPES ? 90 : type >= Item.BED ? 190 : type > Item.AWNING ? 60 : 110) * k && !(wall && r < 58) || (roof || wall) && seed > few) return; const g = this.thingShape.get(type); if (!g) return; const c = isAwning(type) ? CLOTH[Math.floor(seed * CLOTH.length)] : type === Item.LIFT ? PAINT[Math.floor(seed * PAINT.length)] : PLASTIC[(o / 7) % 2]; C.set(c.r, c.g, c.b, seed % 1); B.add(g[r < (roof ? 45 : 26) * k ? 0 : r < 100 * k ? 1 : 2], this.mat(px, py, d[o + 2], h, 0, 0, q, q, q), C);

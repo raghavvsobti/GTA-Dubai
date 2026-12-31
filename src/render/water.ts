@@ -4,6 +4,7 @@ import type { Tile } from '../core/types';
 import { shoreLines, type Line } from '../core/shore';
 import type { Scene3 } from './scene';
 import { BIG_SHADOW } from './sun';
+import { PHOTO, photoU } from './skyPhoto';
 import { NIGHT_AIR, SKY_ORDER } from './sky';
 
 /**
@@ -12,6 +13,7 @@ import { NIGHT_AIR, SKY_ORDER } from './sky';
  */
 const AT = 4000, LINE = 512, one = (r: number, g: number, b: number, a: number) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, a]), 1, 1); t.needsUpdate = true; return t; };
 export const waterU = {
+  ...photoU, // Shared with the sky, including its weather crossfade and cloud drift.
   /** water colour of the emirate, its place on the map (x, y, w, h), and the map place of the render origin */
   uSea: { value: one(26, 32, 34, 190) as THREE.Texture }, uSeaBox: { value: new THREE.Vector4(-66000, -70000, 159000, 85000) }, uOrg: { value: new THREE.Vector2() },
   /** distance to the shore in metres (water is positive) and 1 where the shore is a beach, for 4 x 4 map squares around the camera */
@@ -35,8 +37,24 @@ vec3 wlamps(vec3 r,float s){ if(uNight<.02) return vec3(0.); float y=max(r.y,0.)
  vec3 a=(h<.66?vec3(1.,.62,.28):h<.92?vec3(1.,.86,.66):vec3(.45,.72,1.))*exp(-f*f*30.)*smoothstep(.55,1.,h21(vec2(i,2.)))*1.3+(m<.75?vec3(1.,.68,.34):vec3(.55,.75,1.))*exp(-q*q*14.)*smoothstep(.62,1.,h21(vec2(j,4.)))*.8;
  return a*uNight*(.10+l.g)*smoothstep(0.,.03,l.r)*exp(-y/(.03+l.r*.35+s*.8)); }
 ${NIGHT_AIR}
-vec3 wsky(vec3 r,float s){ float y=max(r.y,0.),c=max(dot(r,uSunV),0.); vec3 k=mix(uZen*uAir.x,uHor*uAir.y,pow(1.-y,uAir.z))+nightAir(r,y,c)+uSunC*(.030*pow(c,5.)+.075*pow(c,mix(40.,14.,min(1.,s*6.)))+.10*pow(c,mix(420.,40.,min(1.,s*6.))))*(.35+.65*uClear);
- if(uPOn>.5){ vec2 q=vec2(fract(atan(r.x,r.z)*.15915494),pow(y,.58823529)); vec4 e=mix(textureLod(uPa,q,0.),textureLod(uPb,q,0.),uPk); vec3 cc=uCSun*e.r*e.r*2.*(1.+2.6*pow(c,9.)*(1.-.75*e.a))+mix(uCLow,uCSky,e.g); k=mix(k,mix(k,cc,exp(-uCHaze*1150./(y+.006))),e.a); }
+#if QUALITY>1
+${PHOTO}
+#endif
+vec3 wsky(vec3 r,float s){ float y=max(r.y,0.),c=max(dot(r,uSunV),0.); vec3 k=mix(uZen*uAir.x,uHor*uAir.y,pow(1.-y,uAir.z));
+ float pic=0.,share=0.;
+#if QUALITY>1
+ // Low keeps its original sampler budget. Mirror the visible sky, including its blue horizon correction.
+ share=uPic.x;
+ if(share>.001&&y>0.){
+  pic=share*smoothstep(0.,.11,y);
+  vec3 sky=photoSky(r);
+  const vec3 lum=vec3(.3,.59,.11);
+  sky=mix(sky,k*mix(1.,dot(sky,lum)/max(dot(k,lum),1e-4),.45),uBlue*(1.-smoothstep(.22,.75,y)));
+  k=mix(k,sky,pic);
+ }
+#endif
+ k+=nightAir(r,y,c)+uSunC*(.030*pow(c,5.)*(1.-pic)+.075*pow(c,mix(40.,14.,min(1.,s*6.)))*(1.-.6*pic)+.10*pow(c,mix(420.,40.,min(1.,s*6.))))*(.35+.65*uClear);
+ if(uPOn>.5&&share<.999){ vec2 q=vec2(fract(atan(r.x,r.z)*.15915494),pow(y,.58823529)); vec4 e=mix(textureLod(uPa,q,0.),textureLod(uPb,q,0.),uPk); vec3 cc=uCSun*e.r*e.r*2.*(1.+2.6*pow(c,9.)*(1.-.75*e.a))+mix(uCLow,uCSky,e.g); k=mix(k,mix(k,cc,exp(-uCHaze*1150./(y+.006))),e.a*(1.-share)); }
  float az=atan(r.x,-r.z)/6.2831853+.5; vec4 l=texture2D(uLine,vec2(az,.5)); float w=.012+s*1.1,b=smoothstep(l.r+w,l.r-w,y)*smoothstep(0.,.02,l.r);
  vec3 wall=mix(uGnd*1.05,uHor*.62,.25+.6*l.b); k=mix(k,wall,b*.8);
  return k; }
