@@ -26,7 +26,7 @@ vC=aLight.rgb*uPower*smoothstep(.06,.45,s)*smoothstep(${FAR}.,60.,d)*smoothstep(
     if (night > .3) {
       const l = this.near; l.length = 0; for (const q of s.lampField.posts) { const x = q[0] - s.ox, z = s.oy - q[1], d = Math.hypot(x - e.x, z - e.z); if (d < FAR) l.push([d, x, q[2], z, q[3], q[4]]); } l.sort((a, b) => a[0] - b[0]);
       for (const [, x, y, z, h, white] of l) { if (n >= LAMPS) break; this.put(n++, x, y + h, z, h * .85, 0, -1, 0, h * .97, 1, white ? .92 : .80, white ? .80 : .54); }
-      const lamp = (x: number, y: number, z: number, h: number, w: number) => { this.put(n++, x, y, z, 1.9, Math.cos(h), -.035, -Math.sin(h), 17, .38 * w, .39 * w, .40 * w); };
+      const lamp = (x: number, y: number, z: number, h: number, w: number) => { /* short and faint: a long one lies on the road like a white mirror */ this.put(n++, x, y, z, .8, Math.cos(h), -.02, -Math.sin(h), 5, .20 * w, .19 * w, .165 * w); };
       const own = this.own ??= s.scene.getObjectByName('headlights') ?? null; if (own && (own.children[0] as THREE.SpotLight | undefined)?.intensity) { const r = own.rotation.y; lamp(own.position.x + Math.cos(r) * 2.2, own.position.y + .7, own.position.z - Math.sin(r) * 2.2, r, .8); }
       if (cars) for (const c of cars) { if (n >= MOST) break; if (c.kind === 'cyclist') continue; const L = (c.len ?? 4.6) / 2, x = c.x + Math.cos(c.h) * L - s.ox, z = s.oy - c.y - Math.sin(c.h) * L; if (Math.hypot(x - e.x, z - e.z) > 95) continue; lamp(x, c.z + .7, z, c.h, .7); }
     }

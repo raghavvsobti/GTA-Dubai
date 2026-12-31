@@ -19,26 +19,27 @@ float n1(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i)
 vec2 uvOf(vec3 p){vec4 q=uProj*vec4(p,1.);return q.xy/q.w*.5+.5;}
 #ifdef STREAK
 /* Stone is rough, so a lamp in it is no point but a long upright stroke. For each place on the road: all bright things above it in the picture, weighed by how far the road would have to tilt to show them. */
-vec3 strokes(vec3 p,vec3 v,float m){float need=-dot(v,uUp)/max(length(v+uUp*dot(v,-uUp)),.001),tilt=mix(.16,.045,smoothstep(.2,1.,m)),j=.3+.4*ign(gl_FragCoord.xy),top=1.-vU.y;vec3 sum=vec3(0.);
- for(int i=0;i<STREAK;i++){float f=(float(i)+j)/float(STREAK),s=pow(f,1.6)*top,ds=1.6*pow(max(f,.02),.6)*top/float(STREAK);vec2 u=vec2(vU.x,vU.y+s);vec3 c=texture2D(tB,u).rgb;if(c.r+c.g+c.b<.02)continue;float g=raw(u);if(sky(g))continue;vec3 e=P(u,g)-p;float h=dot(e,uUp);if(h<.2)continue;float a=(h/max(length(e-uUp*h),.3)-need)/(2.*tilt);sum+=min(c,vec3(6.))*exp(-a*a)*ds;}
+vec3 strokes(vec3 p,vec3 v,float m){float need=-dot(v,uUp)/max(length(v+uUp*dot(v,-uUp)),.001),tilt=mix(.16,.045,smoothstep(.2,1.,m)),j=ign(gl_FragCoord.xy)/* the whole step: with gaps between the steps every lamp stood on the road a second time */,top=1.-vU.y,j2=h1(gl_FragCoord.xy);vec3 sum=vec3(0.);
+ for(int i=0;i<STREAK;i++){float f=(float(i)+j)/float(STREAK),s=pow(f,1.6)*top,ds=1.6*pow(max(f,.02),.6)*top/float(STREAK);vec2 u=vec2(vU.x+(fract(j2+float(i)*.618034)-.5)*(.012+.10*s),vU.y+s);/* the sides of a stroke are soft */vec3 c=texture2D(tB,u).rgb;if(c.r+c.g+c.b<.02)continue;float g=raw(u);if(sky(g))continue;vec3 e=P(u,g)-p;float h=dot(e,uUp);if(h<.2)continue;float a=(h/max(length(e-uUp*h),.3)-need)/(2.*tilt);sum+=min(c,vec3(6.))*exp(-a*a)*ds;}
  return sum/(tilt*3.54)*(2./uProj[1][1]);}
 #endif
 void main(){gl_FragColor=vec4(0.);float m=texture2D(tC,vU).a-1.;if(m<.02)return;float d=raw(vU);if(sky(d))return;
  vec3 p=P(vU,d),v=normalize(p);
 #ifdef STREAK
- if(uStreak>0.){float c=max(0.,-dot(v,uUp));gl_FragColor.rgb=strokes(p,v,m)*uStreak*(.10+.90*pow(1.-c,3.));}
+ if(uStreak>0.){float c=max(0.,-dot(v,uUp));gl_FragColor.rgb=strokes(p,v,m)*uStreak*(.025+.975*pow(1.-c,4.));/* from steeply above stone gives back next to nothing. A row of lit shop windows is wide: a soft limit keeps it a shimmer */gl_FragColor.rgb/=1.+1.1*max(gl_FragColor.r,max(gl_FragColor.g,gl_FragColor.b));}
 #endif
- if(m<.25)return;
+ if(m<.2)return;
  vec3 w=(uCam*vec4(p,1.)).xyz;float far=-p.z;
  /* small waves: from the drops while it rains, and a trembling that breaks a mirror on rough stone */
- vec2 q=mod(w.xz,512.);float a=(.006+.020*uRain+.03*(1.-m))*exp(-far*.012);vec3 e=vec3(n1(q*5.+uTime*2.1)-.5,0.,n1(q*5.-uTime*1.7+31.)-.5)*a;
- vec3 n=normalize(uUp+(transpose(mat3(uCam))*e)*2.),r=reflect(v,n);float c=max(0.,dot(-v,n)),F=min(1.,.03+1.15*pow(1.-c,4.));
+ vec2 q=mod(w.xz,512.);float a=(.008+.030*uRain+.05*(1.-m))*exp(-far*.012);vec3 e=vec3(n1(q*5.+uTime*2.1)-.5,0.,n1(q*5.-uTime*1.7+31.)-.5)*a;
+ vec3 n=normalize(uUp+(transpose(mat3(uCam))*e)*2.),r=reflect(v,n);float c=max(0.,dot(-v,n)),F=(.02+.98*pow(1.-c,5.))*mix(.55,1.,smoothstep(.4,.9,m)); /* water gives back 2 % from above and all of it only at the horizon. A thin film on rough stone gives back about half of this */
  float t=max(.12,far*.012),k=1.+.30*(24./float(STEPS)),j=ign(gl_FragCoord.xy);t*=1.+(k-1.)*j;float t0=0.;vec2 u=vU;bool hit=false;
  for(int i=0;i<STEPS;i++){vec3 s=p+r*t;if(s.z>-.2)break;u=uvOf(s);if(u.x<0.||u.x>1.||u.y<0.||u.y>1.)break;float g=raw(u);if(!sky(g)){float z=P(u,g).z,b=z-s.z;if(b>0.&&b<max(.35,(t-t0)*1.7)){hit=true;break;}}t0=t;t*=k;}
  if(!hit)return;for(int i=0;i<5;i++){float x=(t0+t)*.5;vec3 s=p+r*x;vec2 o=uvOf(s);float g=raw(o);if(!sky(g)&&P(o,g).z>s.z){t=x;u=o;}else t0=x;}
  /* longer ways through rough water blur, most of all upright */
- float o=min(.012,(.0006+.010*(1.-m))*t/max(6.,far));vec4 x0=texture2D(tC,u);vec3 s=x0.rgb*.4+texture2D(tC,u+vec2(0.,o)).rgb*.2+texture2D(tC,u-vec2(0.,o)).rgb*.2+texture2D(tC,u+vec2(o*.4,o*1.8)).rgb*.1+texture2D(tC,u-vec2(o*.4,o*1.8)).rgb*.1;
- vec2 b=smoothstep(vec2(0.),vec2(.07),u)*smoothstep(vec2(0.),vec2(.05),1.-u);float g=F*b.x*b.y*(1.-smoothstep(1.25,1.6,x0.a)*.8)*(1.-smoothstep(160.,320.,t));gl_FragColor=vec4(gl_FragColor.rgb*(1.-.6*g)+min(s,vec3(12.))*g,g);}`;
+ float o=min(.045,(.0010+.10*(1.-m)+.008*uRain)*t/max(4.,far));vec4 x0=texture2D(tC,u);vec3 s=vec3(0.);float W=0.;for(int i=-4;i<=4;i++){float f=(float(i)+j-.5)*.25,q_=exp(-f*f*2.);vec2 z=vec2(f*.25*sin(float(i)*2.4),f)*o*2.;s+=min(texture2D(tC,clamp(u+z,.001,.999)).rgb,vec3(6.))*q_;W+=q_;}s/=W;
+ /* a lamp or a tail light is many times brighter than the street: its mirror keeps the colour, not the full strength */ float hi=max(s.r,max(s.g,s.b));s*=1./(1.+max(0.,hi-mix(.25,.6,m))*mix(2.4,.55,smoothstep(.45,.85,m)));
+ vec2 b=smoothstep(vec2(0.),vec2(.12),u)*smoothstep(vec2(0.),vec2(.10),1.-u);float g=F*b.x*b.y*(1.-smoothstep(1.25,1.6,x0.a)*.8)*(1.-smoothstep(160.,320.,t));gl_FragColor=vec4(gl_FragColor.rgb*(1.-.6*g)+s*g,g);}`;
 export const SHAFTS = DEPTH + /* glsl */`uniform highp sampler2DShadow tS;uniform mat4 uCam,uSm;uniform vec3 uSun,uEye;uniform float uSeed;
 
 void main(){float d=raw(vU);vec3 v=P(vU,sky(d)?(uRev>.5?1e-6:.999999):d),w=mat3(uCam)*normalize(v);float L=sky(d)?FAR:min(length(v),FAR),c=dot(w,uSun),g=.72,j=ign(gl_FragCoord.xy+uSeed),sum=0.,t=0.;

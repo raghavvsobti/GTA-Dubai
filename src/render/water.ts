@@ -82,7 +82,7 @@ export const WATER = /* glsl */`{ vec2 p=vW.xz,X=dFdx(p),Y=dFdy(p),G=p+vec2(uOrg
   float cu=sin(x*2.6-al*.9)*exp(-x*x/(1.2+al*.10)); n+=vec2(f.y,-f.x)*sign(ac)*cu*fd*.30; n+=f*sin(al*2.1)*exp(-ac*ac/(2.+al*.25))*fd*.12;
   float la=c.b*.5+k.b*.5; fo=max(fo,fd*(exp(-x*x/.09)*exp(-al/9.)*.8+exp(-ac*ac/(.35+al*.03))*exp(-al/12.))*smoothstep(.42,.62,la+.10*fd)); } }
 #endif
- wN=n; wS=sqrt(v); wF=clamp(fo,0.,1.); gB=vec3(-n.x,0.,-n.y); gRough=mix(sqrt(clamp(1.35*wS+.012,.012,1.)),.85,wF); diffuseColor.rgb=mix(body,vec3(.74,.77,.76),wF); }`;
+ v+=uRain*near*.0030+uRain*.0022; body=mix(body,vec3(dot(body,vec3(.3,.5,.2)))*vec3(.82,1.,1.04),.42*uRain); /* a grey sky takes the turquoise out of the sea */ wN=n; wS=sqrt(v); wF=clamp(fo,0.,1.); gB=vec3(-n.x,0.,-n.y); gRough=mix(sqrt(clamp(1.35*wS+.012,.012,1.)),.85,wF); diffuseColor.rgb=mix(body,vec3(.74,.77,.76),wF); }`;
 /** Replaces the mirror light of the surroundings: Fresnel over rough water (Bruneton 2010), the picture of the nearest water level when there is one, else sky and skyline. */
 export const WATER_LIGHT = /* glsl */`if(wW>.004){ vec3 V=normalize(cameraPosition-vW),N=normalize(vec3(-wN.x,1.,-wN.y)); float c=dot(V,N); if(c<.03){ N=normalize(N+V*(.03-c)); c=.03; }
  float s=wS,F=.02+.98*pow(1.-c,5.*exp(-2.69*s))/(1.+22.7*pow(s,1.5)); vec3 R=reflect(-V,N); R.y=sqrt(R.y*R.y+1.6*s*s+.00001); R=normalize(R); vec3 sky=vec3(0.); float share=0.;
