@@ -10,18 +10,20 @@ Build Drive Dubai: a free, realistic open-world game of the whole Emirate of Dub
 - **Then:** Race mode, Gangster mode, garage, missions, 99 real places.
 - **Focus now:** graphics and movement at the best level a browser gives. The owner compares with GTA 6. Quality is the reference, names, characters and symbols stay our own.
 
-**Goal now:** 0.16.0 with the rain, street lamp and head lamp fix is live. Collect what the owner reports, then review pull requests 7 to 14, then the next round, see section 6.
+**Goal now:** 0.23.0 is live. 0.24.0 (pull request 14 plus two fixes) is on `claude/great-johnson-m15pib` and goes live when its 14 checks are green. Then the next round, see section 6.
 
 # 2. Where we are right now
 
 | Item | State |
 |---|---|
-| Live game, drive-dubai.vercel.app | 0.16.0 plus the light fix, live since 31 December 2026, 12:46 UTC. `main` is 4a449a5. Vercel reports success. Nobody has looked at the live page from this machine, the robot check stops it |
+| Live game, drive-dubai.vercel.app | 0.23.0, live since 31 December 2026, pull requests 7 to 13. `main` is 6806830. Vercel reports success. Nobody has looked at the live page from this machine, the robot check stops it |
 | Version 0.12.0 | Live before 0.13.0. The last failed part passed in run 52869087078, the other 13 were green in run 52861708939 |
 | Version 0.13.0 (graphics) | Live. The iPhone part, browser part (c), quick tests and build passed in run 52878697181. The others were green in run 52872669761 |
-| Newest work | `main`, commit 4a449a5. Start from here. Checks: run 52958418599, 14 of 14 green, browser part (c) at the second try: it once counted 235 shapes in memory with a limit of 234, cause not found, six rounds on this machine stayed at 190 to 194 |
+| Newest work | `claude/great-johnson-m15pib`: 0.24.0 with new steering, cruise control, chauffeur, return to the drive after a graphics loss. Lane assist starts switched off |
 | Light fix | Rain: `wetAir.ts`, `materials.ts`, `post.ts`, `water.ts`. Head lamps: `halo.ts` (cone 17 m to 5 m), `rig.ts` (power 16 to 12) |
-| Open pull requests | 7 to 14. Number 14 failed in Safari: the start took more than 3 minutes. Do not merge it before this is fixed |
+| Open pull requests | 14 only. It closes with the release of 0.24.0 |
+| iPhone check | Fails now and then: the simulator takes the 3D picture away three times in three minutes, the game stops with a message. Seen on 0.13.0, 0.16.0 and 0.23.0, green at the next try. 0.24.0 opens one 3D picture less at the start. Unknown on a real iPhone |
+| Memory check of the home screen | It counted before the city was back, with 1 of 8 tiles. The test now waits for the tiles of the first look. The limit is unchanged |
 
 **How a release works**
 
