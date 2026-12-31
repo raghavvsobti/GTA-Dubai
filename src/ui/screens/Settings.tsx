@@ -83,6 +83,11 @@ function Game({ s, set }: P) {
     </Group>
     <Group title={tr('s_help')}>
       <Field label={tr('s_coach')}><Seg label={tr('s_coach')} value={s.coach} onPick={coach => set({ coach })} items={opts(['full', 'errors', 'off'] as const, 'coach')} /></Field>
+      <Field label={sw('handling', lang)} hint={sw('handling_d', lang)}>
+        <Seg label={sw('handling', lang)} value={s.assists.simulation ? 'simulation' : 'casual'}
+          onPick={mode => set({ assists: { ...s.assists, simulation: mode === 'simulation' } })}
+          items={(['casual', 'simulation'] as const).map(id => ({ id, label: sw(id, lang) }))} />
+      </Field>
       <Switch label={tr('s_steer_assist')} value={s.assists.steer} onPick={steer => set({ assists: { ...s.assists, steer } })} />
       <Switch label={tr('s_way_line')} value={s.wayLine} onPick={wayLine => set({ wayLine })} />
       <Switch label={w('best_show')} hint={sw('best_d', lang)} value={s.ghost} onPick={ghost => set({ ghost })} />

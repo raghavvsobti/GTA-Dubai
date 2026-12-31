@@ -12,7 +12,7 @@ export const PACE = { seat: 100 };
 /** When the next picture of the display is due, see PACE. near = somebody can read it: the view from the seat, or the game stands and the camera goes round the car. */
 export function displayPace() { let stood = false; return (near: boolean, kmh: number) => { const stands = Math.abs(kmh) < .5, now = stands && !stood; stood = stands; return near ? PACE.seat : now ? 0 : Infinity; }; }
 /** What the driver display says beside speed and gear. Without it the car is parked and the lamps are off. */
-export interface Tell { clock: string; belt: boolean; handbrake: boolean; left: boolean; right: boolean; lights: 'off' | 'low' | 'high'; braking: boolean; /** full scale of the rev counter and where its red part starts, in rpm */ full: number; red: number }
+export interface Tell { abs?: boolean; esc?: boolean; clock: string; belt: boolean; handbrake: boolean; left: boolean; right: boolean; lights: 'off' | 'low' | 'high'; braking: boolean; /** full scale of the rev counter and where its red part starts, in rpm */ full: number; red: number }
 const text = (g: G, t: string, x: number, y: number, size: number, col: string, weight = 500, align: CanvasTextAlign = 'center') => { g.font = `${weight} ${size}px ${F}`; g.textAlign = align; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(t, x, y); };
 
 /** One round instrument: ring, small and large marks, numbers, lit arc and needle. */
@@ -27,6 +27,8 @@ function dial(g: G, x: number, y: number, r: number, v: number, n: number, minor
 }
 /** The lamps of the driver display. A lamp that is off is not drawn. Belt and brake are red, they need the driver. */
 function lamps(g: G, t: Tell) {
+  if (t.abs) text(g, 'ABS', 235, 134, 14, '#ffc251', 700);
+  if (t.esc) text(g, 'ESC', 277, 134, 14, '#ffc251', 700);
   g.lineWidth = 2.2; g.lineCap = g.lineJoin = 'round'; for (const s of [-1, 1]) if (s < 0 ? t.left : t.right) { g.fillStyle = '#4fe07c'; g.beginPath(); g.moveTo(256 + s * 54, 52); g.lineTo(256 + s * 40, 42); g.lineTo(256 + s * 40, 48); g.lineTo(256 + s * 28, 48); g.lineTo(256 + s * 28, 56); g.lineTo(256 + s * 40, 56); g.lineTo(256 + s * 40, 62); g.fill(); }
   if (t.lights !== 'off') { const high = t.lights === 'high'; g.strokeStyle = high ? '#58a6ff' : '#4fe07c'; g.beginPath(); g.moveTo(256, 44); g.arc(256, 52, 8, -Math.PI / 2, Math.PI / 2); g.closePath(); for (const y of [46, 52, 58]) { g.moveTo(251, y); g.lineTo(243, y + (high ? 0 : 3)); } g.stroke(); }
   if (t.belt) { g.strokeStyle = g.fillStyle = '#ff4d3d'; g.beginPath(); g.arc(240, 90, 4.5, 0, TAU); g.fill(); g.beginPath(); g.moveTo(232, 110); g.quadraticCurveTo(232, 98, 240, 98); g.quadraticCurveTo(248, 98, 248, 110); g.moveTo(233, 99); g.lineTo(247, 111); g.stroke(); }

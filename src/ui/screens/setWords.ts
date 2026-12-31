@@ -2,6 +2,10 @@
 import type { Lang } from '../../game/api';
 
 const W = {
+  handling: ['Handling', 'التحكم بالسيارة', 'गाड़ी का नियंत्रण'],
+  casual: ['Casual', 'مبسّط', 'आसान'],
+  simulation: ['Simulation', 'محاكاة', 'सिमुलेशन'],
+  handling_d: ['Simulation removes extra braking force. The handbrake locks only the rear wheels.', 'تلغي المحاكاة قوة الكبح الإضافية. تقفل فرامل اليد العجلات الخلفية فقط.', 'सिमुलेशन में ब्रेक की अतिरिक्त ताकत हट जाती है। हैंडब्रेक सिर्फ़ पिछले पहियों को रोकता है।'],
   most: ['Most used', 'الأكثر استخدامًا', 'सबसे ज़रूरी'], more: ['More', 'المزيد', 'और'], less: ['Less', 'أقل', 'कम'],
   q_auto: ['Picks what this device can hold.', 'يختار ما يتحمله هذا الجهاز.', 'वही चुनता है जो यह डिवाइस संभाल सके।'],
   q_low: ['For older devices: a near view, no shadows.', 'للأجهزة القديمة: رؤية قريبة وبدون ظلال.', 'पुराने डिवाइस के लिए: पास तक का नज़ारा, परछाई नहीं।'],
