@@ -10,15 +10,15 @@ Build Drive Dubai: a free, realistic open-world game of the whole Emirate of Dub
 - **Then:** Race mode, Gangster mode, garage, missions, 99 real places.
 - **Focus now:** graphics and movement at the best level a browser gives. The owner compares with GTA 6. Quality is the reference, names, characters and symbols stay our own.
 
-**Goal of the last hours:** ship 0.12.0, then build 0.13.0 from the owner's list of 12 graphics techniques.
+**Goal now:** bring 0.13.0 live. It holds the owner's list of 12 graphics techniques.
 
 # 2. Where we are right now
 
 | Item | State |
 |---|---|
-| Live game, drive-dubai.vercel.app | Version 0.11.0 |
-| Version 0.12.0 | Not released. In run 52840367911 twelve of 14 checks are green. Open: Safari engine and the home screen part of browser (c) |
-| Version 0.13.0 (graphics) | Three parts in work, none finished, see section 3 |
+| Live game, drive-dubai.vercel.app | 0.12.0, live since 31 December 2026, 00:40 UTC. `main` is e27a16e. Vercel reports success. Nobody has looked at the live page from this machine, the robot check stops it |
+| Version 0.12.0 | Live. The last failed part passed in run 52869087078, the other 13 were green in run 52861708939 with the same game |
+| Version 0.13.0 (graphics) | The three parts are joined, corrected and tested on the machine: 2956 tests passed. Commit `7ffdb89`. Next: the 14 checks, then live |
 
 **How a release works**
 
@@ -30,19 +30,21 @@ The owner's standing order: each version goes live when all 14 are green, withou
 
 # 3. Files it is working on
 
-The unfinished branches are stored inside the history of `claude/great-johnson-m15pib`. Their changes are not in its files. Get one back with `git switch -c sky1 <commit>`, then bring it on top of the newest version.
+**Start here:** `7ffdb89` holds all of 0.12.0 and the three parts of 0.13.0. Take it with `git switch -c next18 7ffdb89`.
+
+The single branches are stored inside the history of `claude/great-johnson-m15pib`. Their changes are not in its files. Get one back with `git switch -c sky1 <commit>`, then bring it on top of the newest version.
 
 | Part | Commit | Main files | State |
 |---|---|---|---|
-| Sky and light | `ebd8289` | `src/render/skyPhoto.ts`, `sky.ts`, `scene.ts`, `post.ts`, `grade.ts`, `sun.ts`, `wetAir.ts`, `tools/skies.py` | Photo skies show, light the city and blend. Grade begun. Not reviewed |
-| Surfaces and glass | `dd5ced1` | `src/render/facade.ts`, `materials.ts`, `streetMat.ts`, `textures.ts` | Asphalt, kerbs, walls and glass changed. Not reviewed |
-| Trees and particles | `683d0f2` | `pipeline/blender/plants.py`, `leaves.py`, `src/render/models/sights/drops.ts`, `downtown.ts`, `rain.ts` | First version of fuller trees, leaves, sand and fountain drops. Not reviewed |
+| Sky and light | `f3e27d1` | `src/render/skyPhoto.ts`, `sky.ts`, `scene.ts`, `post.ts`, `grade.ts`, `sun.ts`, `wetAir.ts`, `tools/skies.py` | Built, commit f3e27d1 or later. Six Poly Haven skies, bounce light, softer shadows, beams, grade. Weak: dry nights, rain, water mirrors the old clouds. One merge conflict with 0.12.0 |
+| Surfaces and glass | `dd5ced1` | `src/render/facade.ts`, `materials.ts`, `streetMat.ts`, `textures.ts` | Built, commit dd5ced1. Better asphalt, kerbs, shop glass. Weak: tower glass and plaster changed little |
+| Trees and particles | `683d0f2` | `pipeline/blender/plants.py`, `leaves.py`, `src/render/models/sights/drops.ts`, `downtown.ts`, `rain.ts` | Built. Full crowns, drops, mist, dust. Weak: leaves look blocky up close, trees change shape at 30 m, soil unchanged |
 
-Green and surface work both touch `materials.ts` and `streetMat.ts`. Expect a merge conflict there.
+After joining, noon got corrected: blue sky over the roofs, whiter sun, paving less yellow, grass at night less dark.
 
 # 4. What changed
 
-**Live since 0.11.0**
+**Live before, 0.11.0**
 
 - New Settings and Your look screens.
 - Race: cars get reset, no fire, fairer rivals.
@@ -84,8 +86,9 @@ Green and surface work both touch `materials.ts` and `streetMat.ts`. Expect a me
 | Lamp light at night | Drew a hard white bar under each lamp. Fixed: the half width of the cone goes to the pixel apart |
 | Player's car on Sheikh Zayed Road | Turned black in a test build. One pixel without a valid number in the mirror picture. Fixed, never live |
 | First garden walls | Cars drove through. They are solid now |
-| Safari engine loses the 3D picture | Repeats in most runs, in the test `start`. First guess, the questions to the card in `src/render/seen.ts`, was wrong. A search on GitHub's Macs: before commit `24d8d54` (night light) 4 of 4 runs passed, with it 5 of 7 failed. Suspects: light strokes on roads (`post.ts`, `wetAir.ts`, STREAK), the check for invalid numbers in `materials.ts`, `halo.ts` |
-| Home screen after the story | First 268,895 triangles in 84 calls, after the fix 228,662 in 63. Limit 250,000 and 60. Three calls are left |
+| Safari engine loses the 3D picture | Solved. A search on GitHub's Macs found the line: the question for invalid numbers (`isnan`) in `src/render/materials.ts`. Without it 3 of 3 runs passed, with it 7 of 9 failed. Safari no longer gets it. Do not add `isnan` to shaders for Safari again |
+| Home screen after the story | Solved. Two tiles of the last story street stayed loaded, and a tower that was seen once was never asked again. Now 216,200 triangles in 56 calls, limits 250,000 and 60. The check itself stopped after 90 s, while GitHub's machine draws two pictures a second and needs up to 100 s to load. It waits longer now, the limits are the same |
+| Release over new work on main | Nearly wiped out the Google Play preparation (pull request 2). Caught before the release and joined. Before each release: `main` has to be inside the branch |
 | Test drive to the Burj Khalifa | Stood still on Sheikh Zayed Road once, 3.7 km before the goal. Arrived in the seven drives after that. Cause unknown |
 | Film of theft and fights on High | About 6.5 s a frame without a graphics card. Recorded on Medium instead |
 | Instagram reel as reference | Host is closed for the machine. The owner has to send 3 to 5 screenshots |
@@ -94,9 +97,9 @@ Green and surface work both touch `materials.ts` and `streetMat.ts`. Expect a me
 
 # 6. What comes next
 
-1. **Finish 0.12.0.** Two checks are open. Safari: the run "safari-search" 52847327528 tests four variants (s = no light strokes in Safari, n = no check for invalid numbers, h = no light cones, snh = none of the three). Their commits are parents of the commit "Search for the line". Take the smallest variant that passes twice. Home screen: three draw calls too many after the story. The owner wants only the failed checks repeated. Then release
-2. **Look at what nobody checked in the lighter home screen:** the street after you start a drive from home, the garage, portrait phones, High and Ultra. Street and way back checked on Low and High, both fine. Garage and portrait phones open
-3. **0.13.0:** read the three.js skill below, finish the three parts, compare before and after pictures, join them, run the 14 checks, go live. The owner wants to see the pictures first.
+1. **0.12.0 is done.** Watch what the owner reports from the live game.
+2. **Look at what nobody checked in the lighter home screen:** the street after you start a drive from home, the garage, portrait phones, High and Ultra. Garage and portrait phones are still unchecked.
+3. **0.13.0:** run the 14 checks, go live. The owner has seen the pictures. Open weak points: trees up close, dry nights, tower glass, water mirrors the old clouds, no numbers from a real graphics card.
 4. **Seen in the last film:** people in the shade are too dark, asphalt looks plain, trees look like dark tangles, dry nights look brown.
 5. **Later:** more people in Karama, road from Al Safa to Jebel Ali, a new test player aged 14, documents, then the video of story and gameplay.
 
