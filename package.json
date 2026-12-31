@@ -1,6 +1,6 @@
 {
   "name": "drive-dubai",
-  "version": "0.13.0",
+  "version": "0.13.1",
   "private": true,
   "type": "module",
   "description": "Open-world game to explore Dubai on its real road network",

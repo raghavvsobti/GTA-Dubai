@@ -200,7 +200,7 @@ vec3 c=vec3(.118,.112,.104)*a*(.82+.36*big);c=mix(c,vec3(.30,.245,.17),smoothste
 float side=1.-smoothstep(.055-e,.055+e,vZ.x*.5-abs(vP.z)),back=1.-smoothstep(.10-ex,.10+ex,vZ.y*.5-vP.x),wear=smoothstep(.12,.46,n1(p*9.)*.55+n1(p*2.3)*.45+.12*fract(vZ.z*31.)),w=max(side,back)*step(-vZ.y*.5+.25,vP.x)*wear;
 c=mix(c,vec3(.60,.59,.55)*(.8+.3*mid),w*.9);if(vK>1.5){float q=clamp(-vP.y/.3,0.,1.);c=mix(c,vec3(.36,.30,.22)*(.75+.3*mid)*mix(vec3(1.),a,.5),smoothstep(0.,.35,q+(mid-.5)*.3));}else if(vK>.5)c=vec3(.46,.43,.38)*(.75+.4*mid);
 diffuseColor.rgb=mix(c,vec3(.42,.33,.22),uDust*.4*mid)*(1.-.45*uWet);}`,
-    roughnessmap_fragment: 'roughnessFactor=mix(gR,.22,uWet*smoothstep(.35,.7,n1(vW.xz*.6)));', emissivemap_fragment: LAMPS,
+    roughnessmap_fragment: 'roughnessFactor=mix(gR,.34,uWet*smoothstep(.42,.74,n1(vW.xz*.6)));', emissivemap_fragment: LAMPS,
   }, { t_asphalt: maps.t_asphalt, n_asphalt: maps.n_asphalt });
 }
 
