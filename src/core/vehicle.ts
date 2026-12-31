@@ -40,7 +40,7 @@ export type Lever = 'P' | 'R' | 'N' | 'D';
 const HAND = 5; /** and what a full press of the brake adds, less on tyres that hold well already */ const FOOT = 1.5;
 export interface Controls { steer: number; throttle: number; brake: number; handbrake: boolean }
 export interface Contact { kind: 'building' | 'barrier' | 'vehicle' | 'object'; speed: number; x: number; y: number; /** the other driver caused it */ other?: boolean }
-export interface Assists { abs: boolean; tc: boolean; steer: boolean }
+export interface Assists { simulation?: boolean; abs: boolean; tc: boolean; steer: boolean }
 
 const G = 9.81;
 /** Share of the sideways stiffness of the tyres that is left on loose sand. An estimate by feel, not measured. */ const SAND_SIDE = .6;
@@ -49,6 +49,9 @@ export class Vehicle {
   x = 0; y = 0; z = 0; heading = 0; vx = 0; vy = 0; yaw = 0; vz = 0;
   pitch = 0; roll = 0; private pv = 0; private rv = 0;
   steer = 0; rpm = 800; /** -1 reverse, 0 neutral, 1.. */ gear = 1; manual = false; /** R was chosen with the lever, so the pedals do not swap */ byLever = false; private want: -1 | 0 | 1 = 0; private wantT = 0; /** the selector stands in P */ park = false; /** the brake held at a standstill selects R */ holdReverse = true; /** rolls off by itself in D and R, as an automatic does. Off in the free game: a car that stands stays where it is. */ creep = true; /** the brake was free since the car stopped, so the next press is a new one */ private fresh = true; private shiftT = 0; spin = 0; slip = 0; esc = false;
+  /** ABS pressure relief, held briefly so a short event reaches the cockpit display. */
+  private absTime = 0;
+  get absActive() { return this.absTime > 0; }
   ax = 0; ay = 0; wheels = [0, 0, 0, 0]; edge: Edge | null = null; paved = true; offWheels = 0; onDeck = false; airborne = false; /** three or four wheels on loose sand, see SAND in ground.ts */ onSand = false; /** on the drive over the sand the sand gives way sideways: the car slides a little in a bend and down a side slope */ slides = false; private sandAt = { x: 1e9, y: 1e9, is: false };
   /** the last place where something solid was touched */ rub: { x: number; y: number; nx: number; ny: number; kind: Solid } | null = null;
   /** share of the engine that is left after a crash, see burn.ts */ power = 1; /** share of the weight that pulls it down in the air, 1 = the real one */ pull = 1; contacts: Contact[] = []; damage = 0; private hold = 0; assists: Assists = { abs: true, tc: true, steer: true };
@@ -57,7 +60,7 @@ export class Vehicle {
   get kmh() { return Math.abs(this.vx) * 3.6; }
 
   place(x: number, y: number, heading: number, z?: number) {
-    this.x = x; this.y = y; this.heading = heading; this.z = this.world.surface(x, y, z ?? this.world.terrain(x, y)).z;
+    this.absTime = 0; this.x = x; this.y = y; this.heading = heading; this.z = this.world.surface(x, y, z ?? this.world.terrain(x, y)).z;
     this.vx = this.vy = this.yaw = this.vz = this.pitch = this.roll = this.pv = this.rv = 0; this.gear = 1; this.byLever = this.park = false; this.want = this.hold = 0; this.fresh = true; this.contacts.length = 0; this.rub = null; this.touch = 0; this.knock = 0;
   }
 
@@ -102,15 +105,26 @@ export class Vehicle {
     const cf = mu * Nf, cr = mu * Nr; this.spin = Math.max(Math.abs(Fxf) - cf, Math.abs(Fxr) - cr, 0) / (m * 2);
     if (s.loose) { Fxf = clamp(Fxf, cf * .9); Fxr = clamp(Fxr, cr * s.loose); } else if (this.assists.tc) { Fxf = clamp(Fxf, cf * .9); Fxr = clamp(Fxr, cr * .9); } else { if (Math.abs(Fxf) > cf) Fxf = Math.sign(Fxf) * cf * .82; if (Math.abs(Fxr) > cr) Fxr = Math.sign(Fxr) * cr * .82; }
     const dirv = Math.abs(vw) > .08 ? Math.sign(vw) : 0; let Bf = c.brake * s.brake * m * G * .68, Br = c.brake * s.brake * m * G * .32; let lockR = false, lockF = false;
+    const simulation = this.assists.simulation === true;
+    const relieving = this.assists.abs && !this.airborne && Math.abs(vw) > 1 && (Bf > cf * .96 || Br > cr * .92);
+    this.absTime = relieving ? .25 : Math.max(0, this.absTime - dt);
     if (this.assists.abs) { Bf = Math.min(Bf, cf * .96); Br = Math.min(Br, cr * .92); } else { if (Bf > cf) { Bf = cf * .78; lockF = true; } if (Br > cr) { Br = cr * .78; lockR = true; } }
-    // The handbrake stops the car at once: straight ahead all four wheels hold, stronger than tyres do on a real road. With the wheel turned at speed the rear lets go and the car slides round.
-    let grab = c.brake > .95 && !this.airborne ? FOOT * mu * m / s.grip ** 2 : 0; if (c.handbrake) { if (slide) { Br = Math.max(Br, cr * .8); if (c.throttle < .1) Bf = Math.max(Bf, cf * .3); lockR = true; } else { Br = Math.max(Br, cr * .9); Bf = Math.max(Bf, cf * .96); grab = this.airborne ? 0 : HAND * mu * m; } }
+    // In casual mode the handbrake stops the car at once: straight ahead all four wheels hold, stronger than tyres do on a real road. With the wheel turned at speed the rear lets go and the car slides round.
+    let grab = !simulation && c.brake > .95 && !this.airborne ? FOOT * mu * m / s.grip ** 2 : 0;
+    if (simulation && c.handbrake) {
+      // The lever locks the rear axle only. The pedal still operates the front brakes.
+      Br = Math.max(Br, cr * .8);
+      lockR = true;
+    } else if (c.handbrake) { if (slide) { Br = Math.max(Br, cr * .8); if (c.throttle < .1) Bf = Math.max(Bf, cf * .3); lockR = true; } else { Br = Math.max(Br, cr * .9); Bf = Math.max(Bf, cf * .96); grab = this.airborne ? 0 : HAND * mu * m; } }
     Fxf -= dirv * Bf; Fxr -= dirv * Br;
+    // Limit the combined engine and brake effort, including engine braking.
+    if (simulation) { Fxf = clamp(Fxf, cf); Fxr = clamp(Fxr, cr); }
 
     // Lateral tyre forces with a friction ellipse
     const spd = Math.max(Math.abs(vw), .6), sg = vw >= 0 ? 1 : -1, af = Math.atan2(this.vy + a * this.yaw, spd) - this.steer * sg, ar = Math.atan2(this.vy - b * this.yaw, spd);
     const tyre = (al: number, N: number, mu_: number, B: number) => -mu_ * N * Math.sin((this.assists.tc ? 1.2 : 1.42) * Math.atan(B * al));
-    const ef = Math.sqrt(Math.max(.05, 1 - (Fxf / cf) ** 2)), er = Math.sqrt(Math.max(.05, 1 - (Fxr / cr) ** 2));
+    const reserve = simulation ? 0 : .05;
+    const ef = Math.sqrt(Math.max(reserve, 1 - (Fxf / cf) ** 2)), er = Math.sqrt(Math.max(reserve, 1 - (Fxr / cr) ** 2));
     // Sand gives way sideways: the tyres take up a bend more slowly there, the tail slides a little before it holds.
     const soft = this.onSand && this.slides ? SAND_SIDE : 1, Fyf = tyre(af, Nf, mu * (lockF ? .3 : .94), 9.5 * soft) * ef, Fyr = tyre(ar, Nr, mu * (lockR ? .45 : 1), 11 * soft * soft) * er; this.slip = Math.max(0, Math.max(Math.abs(af), Math.abs(ar)) - .12);
     const drag = .5 * 1.17 * s.cda * vw * Math.abs(vw), roll = Math.sign(vw) * Math.min(1, Math.abs(vw)) * m * G * (this.onSand ? sandDrag(s.drive, mu, s.drive === 'awd' ? 1 : s.drive === 'fwd' ? s.front : 1 - s.front, vw, Math.sin(gp), s.sandy) : off >= 3 ? .075 : .012), grade = m * G * Math.sin(gp);
