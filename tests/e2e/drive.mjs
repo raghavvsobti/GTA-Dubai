@@ -6,6 +6,7 @@ import { gzipSync } from 'node:zlib';
 import { createRequire } from 'node:module';
 const engines = createRequire(import.meta.url)('playwright');
 const arg = (n, d) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : d; }, out = arg('--out', 'test-results'), only = arg('--only', '').split(',').filter(Boolean), skip = arg('--skip', '').split(',').filter(Boolean), PORT = +arg('--port', 4391), name = arg('--browser', 'chromium'), URL_ = `http://localhost:${PORT}/index.html`; mkdirSync(out, { recursive: true });
+if (name === 'chromium' && (!only.length || only.includes('start')) && !skip.includes('start')) await import('./museum.mjs');
 const srv = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--port', String(PORT), '--strictPort', '--bypass-lock', '--outDir', arg('--dist', 'dist')], { stdio: ['ignore', 'pipe', 'inherit'] }); process.on('exit', () => srv.kill());
 await new Promise((ok, no) => { setTimeout(() => no(new Error('the preview server gave no address in 60 s')), 60000).unref(); srv.stdout.on('data', d => String(d).includes('Local') && ok()); /* CI output has colour codes inside "Local:" */ srv.on('exit', c => no(new Error('the preview server stopped, code ' + c))); });
 /** Runners have no graphics card. Chromium brings a software one. Firefox needs a window (run it under xvfb) and uses the one of the system. */

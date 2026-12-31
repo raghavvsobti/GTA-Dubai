@@ -118,7 +118,9 @@ export const FACADE = /* glsl */`{
 #if QUALITY>1
     { vec3 R=reflect(-V,normalize(N+gB)); vec4 b_=beyond(at_,R,s,px); float k_=b_.a*(1.-m_.a)*mix(.7,1.,fr0); m_=vec4(mix(b_.rgb,m_.rgb,m_.a/max(m_.a+k_,.001)),m_.a+k_); }
 #endif
-    gCity=m_.rgb*f_*m_.a*mix(.95,.03,uNight); gMir=m_.a;
+    /* Blinds attenuate reflected detail. Preserve the grazing reflection at night. */
+    float paneReflect=(1.-.28*blind*(1.-fr0))*mix(.94,1.06,h);
+    gCity=m_.rgb*f_*m_.a*mix(.99,.065+.055*fr0,uNight)*paneReflect; gMir=m_.a;
 #if QUALITY>1
     /* pale haze over the horizon low in the glass, deep sky at the top */ float yr=Y-sl.y*D,hz=exp(-max(0.,yr)/75.)*(1.-m_.a); gCity+=vec3(.27,.31,.34)*hz*(.25+.55*pow(1.-min(1.,dot(V,N)),2.))*gWin*mix(1.,.02,uNight); base*=mix(1.,mix(1.12,.80,smoothstep(0.,1.,Y/H)),gWin);
 #endif

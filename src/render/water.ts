@@ -4,6 +4,7 @@ import type { Tile } from '../core/types';
 import { shoreLines, type Line } from '../core/shore';
 import type { Scene3 } from './scene';
 import { BIG_SHADOW } from './sun';
+import { photoU } from './skyPhoto';
 import { NIGHT_AIR, SKY_ORDER } from './sky';
 
 /**
@@ -12,6 +13,7 @@ import { NIGHT_AIR, SKY_ORDER } from './sky';
  */
 const AT = 4000, LINE = 512, one = (r: number, g: number, b: number, a: number) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, a]), 1, 1); t.needsUpdate = true; return t; };
 export const waterU = {
+  uPic: photoU.uPic, // Sky blend only. The scene environment already contains the photo.
   /** water colour of the emirate, its place on the map (x, y, w, h), and the map place of the render origin */
   uSea: { value: one(26, 32, 34, 190) as THREE.Texture }, uSeaBox: { value: new THREE.Vector4(-66000, -70000, 159000, 85000) }, uOrg: { value: new THREE.Vector2() },
   /** distance to the shore in metres (water is positive) and 1 where the shore is a beach, for 4 x 4 map squares around the camera */
@@ -35,8 +37,13 @@ vec3 wlamps(vec3 r,float s){ if(uNight<.02) return vec3(0.); float y=max(r.y,0.)
  vec3 a=(h<.66?vec3(1.,.62,.28):h<.92?vec3(1.,.86,.66):vec3(.45,.72,1.))*exp(-f*f*30.)*smoothstep(.55,1.,h21(vec2(i,2.)))*1.3+(m<.75?vec3(1.,.68,.34):vec3(.55,.75,1.))*exp(-q*q*14.)*smoothstep(.62,1.,h21(vec2(j,4.)))*.8;
  return a*uNight*(.10+l.g)*smoothstep(0.,.03,l.r)*exp(-y/(.03+l.r*.35+s*.8)); }
 ${NIGHT_AIR}
-vec3 wsky(vec3 r,float s){ float y=max(r.y,0.),c=max(dot(r,uSunV),0.); vec3 k=mix(uZen*uAir.x,uHor*uAir.y,pow(1.-y,uAir.z))+nightAir(r,y,c)+uSunC*(.030*pow(c,5.)+.075*pow(c,mix(40.,14.,min(1.,s*6.)))+.10*pow(c,mix(420.,40.,min(1.,s*6.))))*(.35+.65*uClear);
- if(uPOn>.5){ vec2 q=vec2(fract(atan(r.x,r.z)*.15915494),pow(y,.58823529)); vec4 e=mix(textureLod(uPa,q,0.),textureLod(uPb,q,0.),uPk); vec3 cc=uCSun*e.r*e.r*2.*(1.+2.6*pow(c,9.)*(1.-.75*e.a))+mix(uCLow,uCSky,e.g); k=mix(k,mix(k,cc,exp(-uCHaze*1150./(y+.006))),e.a); }
+uniform vec3 uPic;
+vec3 wsky(vec3 r,float s,vec3 sky,float share){
+ float y=max(r.y,0.),c=max(dot(r,uSunV),0.);
+ float pic=share*smoothstep(0.,.11,y);
+ vec3 k=mix(mix(uZen*uAir.x,uHor*uAir.y,pow(1.-y,uAir.z)),sky,pic);
+ k+=nightAir(r,y,c)+uSunC*(.030*pow(c,5.)*(1.-pic)+.075*pow(c,mix(40.,14.,min(1.,s*6.)))*(1.-.6*pic)+.10*pow(c,mix(420.,40.,min(1.,s*6.))))*(.35+.65*uClear);
+ if(uPOn>.5&&share<.999){ vec2 q=vec2(fract(atan(r.x,r.z)*.15915494),pow(y,.58823529)); vec4 e=mix(textureLod(uPa,q,0.),textureLod(uPb,q,0.),uPk); vec3 cc=uCSun*e.r*e.r*2.*(1.+2.6*pow(c,9.)*(1.-.75*e.a))+mix(uCLow,uCSky,e.g); k=mix(k,mix(k,cc,exp(-uCHaze*1150./(y+.006))),e.a*(1.-share)); }
  float az=atan(r.x,-r.z)/6.2831853+.5; vec4 l=texture2D(uLine,vec2(az,.5)); float w=.012+s*1.1,b=smoothstep(l.r+w,l.r-w,y)*smoothstep(0.,.02,l.r);
  vec3 wall=mix(uGnd*1.05,uHor*.62,.25+.6*l.b); k=mix(k,wall,b*.8);
  return k; }
@@ -78,7 +85,16 @@ export const WATER = /* glsl */`{ vec2 p=vW.xz,X=dFdx(p),Y=dFdy(p),G=p+vec2(uOrg
  wN=n; wS=sqrt(v); wF=clamp(fo,0.,1.); gB=vec3(-n.x,0.,-n.y); gRough=mix(sqrt(clamp(1.35*wS+.012,.012,1.)),.85,wF); diffuseColor.rgb=mix(body,vec3(.74,.77,.76),wF); }`;
 /** Replaces the mirror light of the surroundings: Fresnel over rough water (Bruneton 2010), the picture of the nearest water level when there is one, else sky and skyline. */
 export const WATER_LIGHT = /* glsl */`if(wW>.004){ vec3 V=normalize(cameraPosition-vW),N=normalize(vec3(-wN.x,1.,-wN.y)); float c=dot(V,N); if(c<.03){ N=normalize(N+V*(.03-c)); c=.03; }
- float s=wS,F=.02+.98*pow(1.-c,5.*exp(-2.69*s))/(1.+22.7*pow(s,1.5)); vec3 R=reflect(-V,N); R.y=sqrt(R.y*R.y+1.6*s*s+.00001); R=normalize(R); vec3 L=wsky(R,s);
+ float s=wS,F=.02+.98*pow(1.-c,5.*exp(-2.69*s))/(1.+22.7*pow(s,1.5)); vec3 R=reflect(-V,N); R.y=sqrt(R.y*R.y+1.6*s*s+.00001); R=normalize(R); vec3 sky=vec3(0.); float share=0.;
+#if QUALITY>1 && defined(USE_ENVMAP)
+ // Reuse the same filtered sky as reflective glass. Keep this read in main,
+ // after Three has declared the environment and its roughness helper.
+ if(uPic.x>.001){
+  share=uPic.x;
+  sky=textureLod(envMap,R,roughnessToMip(clamp(s*2.,.04,.45))).rgb;
+ }
+#endif
+ vec3 L=wsky(R,s,sky,share);
 #if QUALITY>1
  if(uMirOn>.01&&abs(vW.y-uMirY)<.35){ vec3 A=vec3(0.); float W=0.,j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5,lod=clamp(log2(1.+s*uMirP*.34),0.,4.);
   for(int i=0;i<5;i++){ float o=(float(i)-1.6+j)*.62*s*2.; vec3 r=R; r.y=abs(r.y+o)+.0005; vec4 q=uMirM*vec4(vW+normalize(r)*45.,1.); vec2 u=q.xy/q.w,g=min(u,1.-u); float m=smoothstep(0.,.07,min(g.x,g.y))*step(0.,q.w),k=(i==1||i==2)?1.:.6; A+=k*mix(L,min(textureLod(uMir,u,lod).rgb,vec3(12.)),m); W+=k; }
