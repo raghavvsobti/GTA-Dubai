@@ -10,16 +10,18 @@ Build Drive Dubai: a free, realistic open-world game of the whole Emirate of Dub
 - **Then:** Race mode, Gangster mode, garage, missions, 99 real places.
 - **Focus now:** graphics and movement at the best level a browser gives. The owner compares with GTA 6. Quality is the reference, names, characters and symbols stay our own.
 
-**Goal now:** 0.13.0 with the owner's list of 12 graphics techniques is live. Collect what the owner reports, then the next round, see section 6.
+**Goal now:** 0.16.0 with the rain, street lamp and head lamp fix is live. Collect what the owner reports, then review pull requests 7 to 14, then the next round, see section 6.
 
 # 2. Where we are right now
 
 | Item | State |
 |---|---|
-| Live game, drive-dubai.vercel.app | 0.13.0, live since 31 December 2026, 01:50 UTC. `main` is 53ebe77. Vercel reports success. Nobody has looked at the live page from this machine, the robot check stops it |
+| Live game, drive-dubai.vercel.app | 0.16.0 plus the light fix, live since 31 December 2026, 12:46 UTC. `main` is 4a449a5. Vercel reports success. Nobody has looked at the live page from this machine, the robot check stops it |
 | Version 0.12.0 | Live before 0.13.0. The last failed part passed in run 52869087078, the other 13 were green in run 52861708939 |
 | Version 0.13.0 (graphics) | Live. The iPhone part, browser part (c), quick tests and build passed in run 52878697181. The others were green in run 52872669761 |
-| Newest work | Commit `c63ad76`, same as the live game. Start from here |
+| Newest work | `main`, commit 4a449a5. Start from here. Checks: run 52958418599, 14 of 14 green, browser part (c) at the second try: it once counted 235 shapes in memory with a limit of 234, cause not found, six rounds on this machine stayed at 190 to 194 |
+| Light fix | Rain: `wetAir.ts`, `materials.ts`, `post.ts`, `water.ts`. Head lamps: `halo.ts` (cone 17 m to 5 m), `rig.ts` (power 16 to 12) |
+| Open pull requests | 7 to 14. Number 14 failed in Safari: the start took more than 3 minutes. Do not merge it before this is fixed |
 
 **How a release works**
 
@@ -31,7 +33,7 @@ The owner's standing order: each version goes live when all 14 are green, withou
 
 # 3. Files it is working on
 
-No part is unfinished. `c63ad76` holds everything that is live. Take it with `git switch -c next c63ad76`. The table shows where the work of 0.13.0 sits.
+No part is unfinished. `main` holds everything that is live. Take it with `git switch -c next origin/main`. The table shows where the work of 0.13.0 sits.
 
 The single branches are stored inside the history of `claude/great-johnson-m15pib`. Their changes are not in its files. Get one back with `git switch -c sky1 <commit>`, then bring it on top of the newest version.
 

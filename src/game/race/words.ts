@@ -3,6 +3,7 @@ import type { Lang } from '../api';
 import type { T3 } from '../capers/types';
 
 const W = {
+  sector_times: ['Sector times', 'أزمنة القطاعات', 'सेक्टर समय'],
   title: ['Race', 'السباق', 'रेस'], sub: ['Closed roads, dunes, seven rivals', 'طرق مغلقة وكثبان وسبعة منافسين', 'बंद सड़कें, टीले, सात प्रतिद्वंद्वी'], closed: ['The road is closed for the race. No traffic.', 'الطريق مغلق للسباق. لا حركة مرور.', 'रेस के लिए सड़क बंद है। कोई ट्रैफ़िक नहीं।'],
   road: ['Road', 'الطريق', 'सड़क'], car: ['Car', 'السيارة', 'कार'], weather: ['Weather', 'الطقس', 'मौसम'], time: ['Time', 'الوقت', 'समय'], rivals: ['Rivals', 'المنافسون', 'प्रतिद्वंद्वी'], length: ['Length', 'الطول', 'लंबाई'], laps: ['Laps', 'اللفات', 'चक्कर'], level: ['Difficulty', 'الصعوبة', 'कठिनाई'], tyres: ['Tyres', 'الإطارات', 'टायर'],
   k_road: ['Roads', 'الطرق', 'सड़कें'], k_loop: ['Laps in the city', 'لفات في المدينة', 'शहर के चक्कर'], k_track: ['Track', 'الحلبة', 'ट्रैक'], k_sand: ['Desert', 'الصحراء', 'रेगिस्तान'],

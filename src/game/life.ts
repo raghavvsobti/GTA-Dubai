@@ -1,3 +1,4 @@
+import { careerPay, CAREER } from './story/career';
 /** Homes to rent, months and evenings out. Plain functions on the profile, no DOM, no three.js. The plan and the facts are in docs/EXPAT_LIFE.md. */
 import type { PlacePoint, Profile } from './api';
 import { ASSESSMENTS, HAZARDS, JOURNEYS, PROPERTIES } from './content';
@@ -70,7 +71,12 @@ export const dayOf = (p: Profile, storyDay = 160) => { const l = lifeOf(p); retu
 /** Drives until the next month ends, null while the story counts. */
 export const nextMonth = (p: Profile) => { const l = lifeOf(p); return l.from < 0 ? null : MONTH - (l.drives - l.from) % MONTH; };
 
-export const wageOf = (p: Profile) => p.story?.done.raise ? RAISED : WAGE;
+export function wageOf(p: Profile): number {
+  const s = p.story;
+  if (!s?.done.raise) return WAGE;
+  if (s.beat || !s.done[CAREER.id]) return RAISED;
+  return careerPay(s.choices[CAREER.id], lifeOf(p).months, RAISED);
+}
 /** What one month brings and costs right now. */
 export function month(p: Profile) { const wage = wageOf(p), rent = homeOf(lifeOf(p).home)?.rent ?? 0, food = FOOD + (p.cars.length ? CAR : 0); return { wage, rent, food, rest: wage - rent - food }; }
 /** A month ends. The key keeps it from counting twice, on this device or on another one. */

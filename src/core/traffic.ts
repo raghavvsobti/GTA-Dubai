@@ -1,3 +1,4 @@
+import { temperament } from './rhythm';
 import { STRUCK } from './struck';
 import { Guests } from './guest';
 import { hyp, steady } from './hyp';
@@ -438,7 +439,16 @@ export class Traffic {
   private makeRoom(a: Agent, p: PlayerState, half: number, f: number, s: number, dt: number): number {
     const g = f - half - p.len / 2; if (!this.inR || f <= 0 || g > KEEP_R - .2 || a.v > .3 || Math.cos(p.h - a.h) < .7 || Math.abs(s) > (a.wid + p.wid) / 2 + .4) return 0;
     const c = Math.cos(a.h), n = Math.sin(a.h), floor = this.floor(a); if (a.gave < 10 && a.s > floor && this.roomBehind(a, p, [.6, 1.3], floor) && !this.peds.some(q => { const u = (q.x - a.x) * c + (q.y - a.y) * n; return u < 0 && u > -half - 3 && Math.abs((q.y - a.y) * c - (q.x - a.x) * n) < a.wid / 2 + .8; })) return Math.min(1.6, a.give + dt * 1.6);
-    if (!a.honked && g < 6) { a.honked = true; this.horns.push({ agent: a, t: this.t }); } return 0;
+    if (!a.honked) {
+      // The reverse warning may come earlier for a cautious driver. Don't
+      // change calibrated acceleration or headway after the spawn speed
+      // and approach gap have been computed for the junction solver.
+      const voice = { kind: a.kind, f: a.f, T: a.T, am: a.am, sloppy: a.sloppy };
+      temperament(voice);
+      const warn = 6 + Math.max(0, voice.T - a.T) * 2 + Math.max(0, voice.am - a.am);
+      if (g < warn) { a.honked = true; this.horns.push({ agent: a, t: this.t }); }
+    }
+    return 0;
   }
   /** Room to pass a player who stands still, along the planned path. */
   private fits(a: Agent, p: PlayerState): boolean { for (let d = .5; d < 9; d += .7) { const q = this.along(a, d); if (boxHit(q.x, q.y, q.h, a.len, a.wid + .1, p.x, p.y, p.h, p.len, p.wid + .1)) return false; } return true; }

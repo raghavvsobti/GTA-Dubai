@@ -1,3 +1,4 @@
+import { homeTour, type HomePose } from './homeTour';
 import { EF, type Edge } from '../../core/types';
 import { Traffic } from '../../core/traffic';
 import { inside } from '../../core/vehicle';
@@ -103,6 +104,14 @@ export class RoomStage implements Show {
   }
   /** The step is over, the next line picks the camera. */
   rest() { this.hands = ''; }
+  /** Changing viewpoints is a cut between camera marks. Interpolating their positions could pass through walls. */
+  tour(initial: HomePose | null, live: () => boolean) {
+    return homeTour(this.room.shots, this.room.goes, initial, live, view => {
+      this.want = this.shot(view);
+      this.yaw = this.yawT = this.pitch = this.pitchT = 0;
+      this.zoom = this.zoomT = 1;
+    }, pose => this.act(pose));
+  }
   /** Looking around with a finger, in the preview of a home. */
   orbit(dx: number, dy: number, zoom = 0) { this.yawT += dx * .004; this.pitchT = Math.max(-.7, Math.min(.6, this.pitchT + dy * .003)); this.zoomT = Math.max(.55, Math.min(1.35, this.zoomT * .92 ** zoom)); }
   step(dt: number, _night: number, still: boolean) {

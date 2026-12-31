@@ -1,3 +1,5 @@
+import { passing } from './roadSound';
+import { EF } from '../core/types';
 import type { Drive } from './drive';
 import type { Now } from './sky/weather';
 import { type Air, Ambience } from './ambience';
@@ -9,6 +11,8 @@ const HEAVY = new Set(['bus', 'truck', 'fire', 'service', 'delivery']);
 export const rainLevel = (rain: number, v: number, inside: boolean) => rain < .02 ? 0 : Math.pow(rain, .7) * (inside ? .10 : .13) + Math.min(.04, rain * v * .002);
 /** All sound is synthesised on the device. There are no sample files. */
 export class Audio {
+  private sides: GainNode[] = [];
+  private echo!: GainNode;
   private c: AudioContext | null = null; private out!: GainNode; private fx!: GainNode; private e: { osc: OscillatorNode[]; g: GainNode; f: BiquadFilterNode } | null = null; private n!: Record<'tyre' | 'wind' | 'skid' | 'rain' | 'intake', { g: GainNode; f: BiquadFilterNode }>; private horn!: GainNode; private siren!: { g: GainNode; o: OscillatorNode; p: StereoPannerNode }; private blink = false; private vol = .7; private music = .2; private ev = false;
   /** The same, but it stays when the street is silent. */ get over() { return this.c ? { c: this.c, out: this.out } : null; }
   /** For sounds that live in their own file, null before the first press. */ get bus() { return this.c ? { c: this.c, out: this.fx } : null; }
@@ -26,6 +30,18 @@ export class Audio {
     const buf = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = buf.getChannelData(0); let b = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; b = b * .97 + w * .03; d[i] = w * .5 + b * 3; }
     const noise = (type: BiquadFilterType, fr: number, q: number) => { const s = c.createBufferSource(), ff = c.createBiquadFilter(), gg = c.createGain(); s.buffer = buf; s.loop = true; s.playbackRate.value = .8 + Math.random() * .4; ff.type = type; ff.frequency.value = fr; ff.Q.value = q; gg.gain.value = 0; s.connect(ff); ff.connect(gg); gg.connect(this.fx); s.start(); return { g: gg, f: ff }; };
     this.n = { tyre: noise('lowpass', 300, .5), wind: noise('bandpass', 700, .4), skid: noise('bandpass', 1500, 6), rain: noise('highpass', 2500, .3), intake: noise('bandpass', 300, 2) };
+    this.sides = [-1, 1].map(side => {
+      const hiss = noise('bandpass', 650, .7), pan = c.createStereoPanner();
+      hiss.g.disconnect(); pan.pan.value = side;
+      hiss.g.connect(pan); pan.connect(this.fx);
+      return hiss.g;
+    });
+    // A single early reflection from the tunnel wall, no feedback loop.
+    const delay = c.createDelay(.15), wall = c.createBiquadFilter();
+    delay.delayTime.value = .078; wall.frequency.value = 1900;
+    this.echo = c.createGain(); this.echo.gain.value = 0;
+    g.connect(delay); this.n.tyre.g.connect(delay);
+    delay.connect(wall); wall.connect(this.echo); this.echo.connect(this.fx);
     this.horn = c.createGain(); this.horn.gain.value = 0; for (const h of [420, 525]) { const o = c.createOscillator(); o.type = 'square'; o.frequency.value = h; const l = c.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = 1800; o.connect(l); l.connect(this.horn); o.start(); } this.horn.connect(this.fx);
     { const o = c.createOscillator(), gg = c.createGain(), p = c.createStereoPanner(); o.type = 'triangle'; gg.gain.value = 0; o.connect(gg); gg.connect(p); p.connect(this.fx); o.start(); this.siren = { g: gg, o, p }; }
   }
@@ -39,6 +55,9 @@ export class Audio {
     const f = this.ev ? 90 + v * 14 : Math.max(20, d.car.rpm / 60 * 2); [1, .5, 1.005, 2].forEach((m, i) => to(this.e!.osc[i].frequency, f * m)); /* a broken engine runs rough, a dead one is silent */ const hurt = s.id === 'bike_pedal' ? 1 : 1 - d.car.power, cough = hurt ? 1 - hurt * Math.random() * .8 : 1; if (hurt) [1, .5, 1.005, 2].forEach((m, i) => to(this.e!.osc[i].frequency, f * m * (1 + hurt * .3 * (Math.random() - .5)), .02)); to(this.e.f.frequency, (this.ev ? 500 : 180) + d.car.rpm * .16 + th * 900); to(this.e.g.gain, (this.ev ? .015 + v * .0012 : .10 + th * .13 + d.car.rpm / s.redline * .06) * (inside ? .65 : 1) * (d.car.power && s.id !== 'bike_pedal' ? cough : 0), hurt ? .02 : k); to(this.n.intake.g.gain, this.ev ? 0 : th * .05); to(this.n.intake.f.frequency, 150 + d.car.rpm * .09);
     const rough = d.car.offWheels >= 2 ? 2.2 : 1; to(this.n.tyre.g.gain, Math.min(.22, v * .006) * rough); to(this.n.tyre.f.frequency, 180 + v * 22 * (rough > 1 ? .6 : 1));  to(this.n.skid.g.gain, d.car.paved ? Math.min(.22, d.car.slip * 1.4 + d.car.spin * .05) * Math.min(1, v / 4) : 0); this.sky(air, v, inside); to(this.horn.gain, horn ? .14 : 0, .01);
     const a = d.traffic.agents.find(q => q.siren); if (a) { const dx = a.x - d.car.x, dy = a.y - d.car.y, l = Math.hypot(dx, dy), r = (dx * Math.sin(d.car.heading) - dy * Math.cos(d.car.heading)) / Math.max(l, 1); to(this.siren.g.gain, .16 / (1 + (l / 45) ** 2)); to(this.siren.o.frequency, 850 + Math.sin(t * 4.2) * 350, .03); to(this.siren.p.pan, r, .1); } else to(this.siren.g.gain, 0, .2);
+    const levels = passing(d.car.x,d.car.y,d.car.z,d.car.heading,d.traffic.agents,inside);
+    this.sides.forEach((bus,i) => to(bus.gain,levels[i],.09));
+    to(this.echo.gain, ((d.pos?.edge.flags ?? 0) & EF.TUNNEL) ? (inside ? .11 : .23) : 0, .22);
     this.backing(d);
     if (blink !== this.blink) { this.blink = blink; if (d.ind !== 'off') this.tick(blink ? 1500 : 1150, .03, .02); }
   }

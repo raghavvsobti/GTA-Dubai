@@ -1,6 +1,10 @@
 import { contentLines } from '../../../game/sightsText';
 /** Missions, rules, cars and homes in Hindi. The English wording is the key, so a changed English line falls back to English until someone translates it again. {0} and {1} stand for the numbers in the line, in order. Place names stay in Latin letters, as on the road signs. */
 export default {
+  'The Museum at sunset': 'सूर्यास्त में म्यूज़ियम',
+  'Leave Karama at dusk, pass the Museum of the Future and finish at Burj Khalifa.': 'शाम को करामा से निकलें, म्यूज़ियम ऑफ़ द फ्यूचर से होते हुए बुर्ज खलीफ़ा पहुँचें।',
+  'Rainy airport pickup': 'बारिश में एयरपोर्ट से वापसी',
+  'Bring a passenger home to Al Mankhool through evening rain.': 'शाम की बारिश में एक यात्री को अल मनखूल में उसके घर तक छोड़ें।',
   // Missions: journeys
   'Al Karama to Burj Khalifa': 'Al Karama से Burj Khalifa',
   'Offices at Dubai Waterfront': 'Dubai Waterfront के दफ़्तर', 'Marasi Drive, north end': 'Marasi Drive का उत्तरी छोर', 'Marasi Drive, Business Bay': 'Marasi Drive, Business Bay', 'Apartments in north Business Bay': 'उत्तरी Business Bay के फ़्लैट', 'Offices in north Business Bay': 'उत्तरी Business Bay के दफ़्तर', 'Short shift: parcels': 'छोटी शिफ़्ट: पार्सल', 'Short shift: a passenger': 'छोटी शिफ़्ट: सवारी', 'One parcel to a door, then the signed papers to a second door. Care pays: brake softly, signal, stop at the door.': 'एक पार्सल दरवाज़े तक, फिर साइन किए काग़ज़ दूसरे दरवाज़े तक। ध्यान के पैसे: धीरे ब्रेक, इंडिकेटर, दरवाज़े पर रुकें।', 'Stop at the door': 'दरवाज़े पर रुकें', 'Pick up a passenger and drive them to the office. Smooth braking, indicators and a calm stop pay best.': 'सवारी को लें और दफ़्तर पहुँचाएँ। धीरे ब्रेक, इंडिकेटर और आराम से रुकना सबसे ज़्यादा कमाता है।', 'Stop for the passenger': 'सवारी के लिए रुकें',
