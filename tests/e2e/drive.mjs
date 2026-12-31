@@ -166,6 +166,21 @@ const tests = {
     const mid = await q.evaluate(() => { globalThis.before = 1; const g = document.querySelector('canvas').getContext('webgl2'), x = g.getExtension('WEBGL_lose_context'); x.loseContext(); setTimeout(() => x.restoreContext(), 300); let m = ''; try { g.shaderSource(g.createShader(g.VERTEX_SHADER), ''); } catch (e) { m = e.message; } game.fail(m || 'shader'); return [m, game.screen.value]; });
     await q.waitForFunction(() => !globalThis.before && window.game && ['error', 'menu', 'onboarding'].includes(game.screen.value), null, { timeout: 120000 }).catch(() => {}); const end = await q.evaluate(() => [!globalThis.before, game.screen.value]); check(mid[1] !== 'error' && end[0] && end[1] !== 'error', `the game starts again when the context goes in the middle of a shader (${mid}, ${end})`); await q.context().close();
   },
+  async launchRecovery() {
+    // A graphics loss while loading a selected lesson must return to that lesson, with its first-drive cards.
+    const p = await page(); await p.goto(URL_ + '?test&q=low'); await screen(p, ['onboarding']);
+    await p.evaluate(() => {
+      game.createProfile('Amal');
+      globalThis.before = 1;
+      void game.start({ mode: 'school', mission: 'l-start' });
+      const x = document.querySelector('canvas').getContext('webgl2').getExtension('WEBGL_lose_context');
+      x.loseContext(); setTimeout(() => x.restoreContext(), 300);
+    });
+    await p.waitForFunction(() => !globalThis.before && window.game && game.screen.value === 'driving', null, { timeout: 180000 });
+    check(await p.evaluate(() => game.profile.value.name === 'Amal' && game.debug.drive.o.mode === 'school' && game.debug.drive.o.mission?.id === 'l-start'), 'the selected lesson starts after a graphics restart');
+    check(await p.locator('.first-card').isVisible(), 'the recovered lesson retains its first-drive cards');
+    await p.context().close();
+  },
   async offline() {
     const p = await page({ serviceWorkers: 'allow' }); await p.goto(URL_ + '?test&q=low'); await screen(p, ['onboarding']); await p.evaluate(() => { game.createProfile('Offline'); return navigator.serviceWorker.ready; }); await p.reload(); await screen(p, ['menu']); await p.waitForTimeout(3000); await p.context().setOffline(true); await p.reload();
     await screen(p, ['menu', 'error']).catch(() => {}); check(await p.evaluate(() => window.game?.screen.value) === 'menu', 'the game starts without a connection'); await p.screenshot({ path: `${out}/offline.png` }); if (p.errs.length) console.log('   ', p.errs.slice(0, 5)); await p.context().close();
