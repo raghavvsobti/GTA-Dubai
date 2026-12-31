@@ -61,3 +61,16 @@ test.each(speeds)('steady bends retain steering authority without spin at %i km/
     expect(Math.abs(Math.atan2(car.vy, car.vx)), spec.id).toBeLessThan(.14);
   }
 });
+
+test('sustained steering retains the selected sensitivity after the initial press', () => {
+  for (const speed of [60, 100, 140, 180, 220]) {
+    const turn = (feel: number) => {
+      const k = new KeySteer(), v = speed / 3.6, lock = .61 / (1 + (v / 15) ** 1.7) + .012;
+      let q = 0;
+      for (let i = 0; i < 120; i++) q = k.step(1, v, 1 / 60, lock, 2.8, feel);
+      return q;
+    };
+    expect(turn(.5)).toBeLessThan(turn(1));
+    expect(turn(1.5)).toBeGreaterThan(turn(1));
+  }
+});

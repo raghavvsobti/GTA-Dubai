@@ -47,9 +47,10 @@ export class KeySteer {
       if (dir) {
         this.held += h; this.free = 0;
         const k = Math.min(1, this.held / .9), blend = k * k * (3 - 2 * k);
-        const initial = Math.min(5.4, 3.6 * feel) * (chassis < 1 ? 1 - .20 * Math.max(0, Math.min(1, (v * 3.6 - 180) / 40)) : 1);
+        const initial = 3.6 * (chassis < 1 ? 1 - .20 * Math.max(0, Math.min(1, (v * 3.6 - 180) / 40)) : 1);
         const sustained = Math.max(chassis > 1 ? 4.75 : 2.5, 7.4 - Math.max(0, v * 3.6 - 120) * (chassis > 1 ? .035 : .057));
-        const demand = analogue ? sustained : initial + (sustained - initial) * blend;
+        // Sensitivity and tuned-car steering strength scale the requested force throughout the turn.
+        const demand = (analogue ? sustained : initial + (sustained - initial) * blend) * feel;
         want = clampAxis(dir) * (slide ? full : of(demand));
       } else {
         this.held = 0; this.free += h;

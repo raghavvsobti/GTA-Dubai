@@ -5,7 +5,7 @@ const W = {
   arcade: ['Arcade', 'أركيد', 'आर्केड'],
   balanced: ['Balanced', 'متوازن', 'संतुलित'],
   laneAssist: ['Lane assist', 'مساعد المسار', 'लेन सहायता'],
-  driveMenu: ['Tap the speed to open cruise control and chauffeur.', 'اضغط على السرعة لفتح مثبّت السرعة والسائق.', 'क्रूज़ और ड्राइवर के लिए गति पर टैप करें।'],
+  driveMenu: ['Cruise control and chauffeur options at the speed readout.', 'خيارات مثبّت السرعة والسائق عند مؤشر السرعة.', 'गति सूचक में क्रूज़ कंट्रोल और ड्राइवर के विकल्प।'],
   cruise: ['Cruise', 'مثبّت السرعة', 'क्रूज़'],
   chauffeur: ['Chauffeur', 'السائق', 'ड्राइवर'],
   drive: ['Driving aids', 'مساعدات القيادة', 'ड्राइविंग सहायता'],
