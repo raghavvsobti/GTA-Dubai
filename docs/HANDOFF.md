@@ -62,7 +62,7 @@ After joining, noon got corrected: blue sky over the roofs, whiter sun, paving l
 
 **Audit of the 12 techniques**
 
-| Technique | Today | Part that works on it |
+| Technique | In 0.12.0 (live) | Improved in 0.13.0 by |
 |---|---|---|
 | HDRI sky | Missing in 0.12.0 | Sky and light |
 | Water shader | In | |
@@ -81,7 +81,7 @@ After joining, noon got corrected: blue sky over the roofs, whiter sun, paving l
 
 | Tried | Result |
 |---|---|
-| First 0.12.0 round | Story check failed twice at the last picture of the main menu, over 30 s. Cause in part: the home screen drew up to one million triangles and old figures stayed in memory. Fixed, the new run has to prove it |
+| First 0.12.0 round | Story check failed twice at the last picture of the main menu, over 30 s. Cause in part: the home screen drew up to one million triangles and old figures stayed in memory. Fixed, and proven in the last run |
 | Mean speed in a fresh menu | Same in 0.11.0 and 0.12.0. The slowdown shows only after a long story |
 | Lamp light at night | Drew a hard white bar under each lamp. Fixed: the half width of the cone goes to the pixel apart |
 | Player's car on Sheikh Zayed Road | Turned black in a test build. One pixel without a valid number in the mirror picture. Fixed, never live |
