@@ -113,7 +113,7 @@ export class Traffic {
     const A = this.ahead(e, dir, lane, s, null, [], p, 60), B = this.behind(e, dir, lane, s, null, p, 60); if (A && A.gap < len / 2 + 5 + v * .7 + Math.max(0, v - A.v) * 2 || B && B.gap < len / 2 + tail + 5 + B.v * .7 + Math.max(0, B.v - v) * 2) return null; const back = tail ? this.w.at(e, dir, s - all / 2, laneCentre(e, dir, lane)) : null; for (const q of back ? [pose, back] : [pose]) for (const o of this.near(q.x, q.y)) if (Math.abs(o.z - q.z) < 3 && boxHit(o.x, o.y, o.h, o.len + 2, o.wid + .3, q.x, q.y, q.h, (q === back ? tail : len) + 2, wid + .3)) return null;
     /* a ramp lies on the road beside it long before both meet: nobody starts close behind or in front of a car that drives there on the other road */ { const hx = Math.cos(pose.h), hy = Math.sin(pose.h); for (const o of this.near(pose.x, pose.y)) { if (o.edge === e || Math.abs(o.z - pose.z) > 3 || Math.cos(o.h - pose.h) < .9) continue; const dx = o.x - pose.x, dy = o.y - pose.y, f = dx * hx + dy * hy, l = Math.abs(dy * hx - dx * hy), gap = Math.abs(f) - (o.len + len) / 2 - (f < 0 ? tail : 0); if (l < (o.wid + wid) / 2 + .4 && gap < 5 + v * .7 + Math.max(0, f > 0 ? v - o.v : o.v - v) * 2) return null; } }
     const a: Agent = { id: ++this.seq, kind, model, rear: null, tow: null, trail: [], colour: paint(this.rnd()), edge: e, dir, s, lane, lat: laneCentre(e, dir, lane), v, a: 0, len, wid, path: [], claims: [], odo: 0, tail: { e, d: dir, l: lane, at: e.len - s }, ok: null, fixed: null, target: lane, changing: 0, wait: 0, cool: 2 + this.rnd() * 5, f, T: .95 + this.rnd() * .7, am: heavy ? .9 : kind === 'cyclist' ? .6 : 1.6 + this.rnd() * .9, sloppy: this.rnd() < .12, x: pose.x, y: pose.y, z: pose.z, h: pose.h, pitch: 0, rx: pose.x - Math.cos(pose.h) * len * .3, ry: pose.y - Math.sin(pose.h) * len * .3, braking: false, ind: 0, siren: false, hold: 0, crashed: 0, run: null, due: false, sees: null, stay: 0, rest: 0, give: 0, gave: 0, honked: false, held: -9, mon: null, on: null, pass: 0, cut: -99, slip: 0, squeeze: 0, back: 0, by: null, free: 0, thin: 0, into: 0 };
-    temperament(a); this.grow(a, 60 + v * 4); const C = this.ahead(e, dir, lane, s, a, a.path, p, 90); if (C && C.gap < len / 2 + 6 + v * .7 + Math.max(0, v * v - C.v * C.v) / 4) return null; if (a.claims[0]) a.v = Math.min(v, Math.sqrt(3 * Math.max(0, a.claims[0].start - 2)));
+    this.grow(a, 60 + v * 4); const C = this.ahead(e, dir, lane, s, a, a.path, p, 90); if (C && C.gap < len / 2 + 6 + v * .7 + Math.max(0, v * v - C.v * C.v) / 4) return null; if (a.claims[0]) a.v = Math.min(v, Math.sqrt(3 * Math.max(0, a.claims[0].start - 2)));
     steady('car', a); this.settle(a); this.agents.push(a); const l = put(this.lanes, key(e, dir), a); l.sort((q, w) => q.s - w.s); put(this.grid, gk(a.x, a.y), a);
     if (back) { const r: Agent = { ...a, id: ++this.seq, kind: 'trailer', model: -1, tow: a, path: [], claims: [], trail: [], tail: { ...a.tail }, s: s - all / 2, len: tail, x: back.x, y: back.y, z: back.z, h: back.h, rx: back.x - Math.cos(back.h) * tail * .25, ry: back.y - Math.sin(back.h) * tail * .25 }; a.rear = r; this.agents.push(r); l.push(r); l.sort((q, w) => q.s - w.s); put(this.grid, gk(r.x, r.y), r); } return a;
   }
@@ -439,7 +439,16 @@ export class Traffic {
   private makeRoom(a: Agent, p: PlayerState, half: number, f: number, s: number, dt: number): number {
     const g = f - half - p.len / 2; if (!this.inR || f <= 0 || g > KEEP_R - .2 || a.v > .3 || Math.cos(p.h - a.h) < .7 || Math.abs(s) > (a.wid + p.wid) / 2 + .4) return 0;
     const c = Math.cos(a.h), n = Math.sin(a.h), floor = this.floor(a); if (a.gave < 10 && a.s > floor && this.roomBehind(a, p, [.6, 1.3], floor) && !this.peds.some(q => { const u = (q.x - a.x) * c + (q.y - a.y) * n; return u < 0 && u > -half - 3 && Math.abs((q.y - a.y) * c - (q.x - a.x) * n) < a.wid / 2 + .8; })) return Math.min(1.6, a.give + dt * 1.6);
-    if (!a.honked && g < 6) { a.honked = true; this.horns.push({ agent: a, t: this.t }); } return 0;
+    if (!a.honked) {
+      // The reverse warning may come earlier for a cautious driver. Don't
+      // change calibrated acceleration or headway after the spawn speed
+      // and approach gap have been computed for the junction solver.
+      const voice = { kind: a.kind, f: a.f, T: a.T, am: a.am, sloppy: a.sloppy };
+      temperament(voice);
+      const warn = 6 + Math.max(0, voice.T - a.T) * 2 + Math.max(0, voice.am - a.am);
+      if (g < warn) { a.honked = true; this.horns.push({ agent: a, t: this.t }); }
+    }
+    return 0;
   }
   /** Room to pass a player who stands still, along the planned path. */
   private fits(a: Agent, p: PlayerState): boolean { for (let d = .5; d < 9; d += .7) { const q = this.along(a, d); if (boxHit(q.x, q.y, q.h, a.len, a.wid + .1, p.x, p.y, p.h, p.len, p.wid + .1)) return false; } return true; }
