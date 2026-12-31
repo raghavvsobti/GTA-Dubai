@@ -10,3 +10,4 @@
 .dd .aid-menu button:disabled { opacity: .7; }
 .dd .aid-menu button small { display: block; font-size: 12px; white-space: normal; }
 .aid-open > span::before { content: '⌃'; }
+/* a message must not cover the open menu */ .dd:has(.aid-menu) .toast-slot { bottom: auto; top: 30%; }
