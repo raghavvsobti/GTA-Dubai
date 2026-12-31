@@ -1,6 +1,10 @@
 import { contentLines } from '../../../game/sightsText';
 /** Missions, rules, cars and homes in Arabic. The English wording is the key, so a changed English line falls back to English until someone translates it again. {0} and {1} stand for the numbers in the line, in order. Place names follow the road signs. */
 export default {
+  'The Museum at sunset': 'المتحف عند الغروب',
+  'Leave Karama at dusk, pass the Museum of the Future and finish at Burj Khalifa.': 'انطلق من الكرامة عند الغروب ومرّ بمتحف المستقبل ثم أنهِ الرحلة عند برج خليفة.',
+  'Rainy airport pickup': 'من المطار تحت المطر',
+  'Bring a passenger home to Al Mankhool through evening rain.': 'أوصل راكباً إلى منزله في المنخول وسط أمطار المساء.',
   // Missions: journeys
   'Al Karama to Burj Khalifa': 'من الكرامة إلى برج خليفة',
   'Offices at Dubai Waterfront': 'مكاتب في واجهة دبي المائية', 'Marasi Drive, north end': 'مراسي درايف، الطرف الشمالي', 'Marasi Drive, Business Bay': 'مراسي درايف، الخليج التجاري', 'Apartments in north Business Bay': 'شقق شمال الخليج التجاري', 'Offices in north Business Bay': 'مكاتب شمال الخليج التجاري', 'Short shift: parcels': 'وردية قصيرة: طرود', 'Short shift: a passenger': 'وردية قصيرة: راكب', 'One parcel to a door, then the signed papers to a second door. Care pays: brake softly, signal, stop at the door.': 'طرد إلى باب ثم الأوراق الموقعة إلى باب ثانٍ. العناية لها أجر: اكبح بلطف، أشر، وتوقف عند الباب.', 'Stop at the door': 'توقّف عند الباب', 'Pick up a passenger and drive them to the office. Smooth braking, indicators and a calm stop pay best.': 'خذ راكباً وأوصله إلى المكتب. الكبح السلس والإشارات والتوقف الهادئ أجرها أفضل.', 'Stop for the passenger': 'توقّف لأجل الراكب',
