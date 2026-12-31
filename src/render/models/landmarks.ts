@@ -24,7 +24,7 @@ export interface LandmarkRow { id: string; x: number; y: number; rot: number; si
  *  Glass with rooms behind it: `diffuseColor.rgb = mix(diffuseColor.rgb, glaze(...), share)`. uTimeL holds the seconds.
  *  `head` holds declarations and functions for these branches, `uniforms` their values.
  *  `extra` puts moving or special parts under the model and returns a function that runs each frame while the place is near: t in seconds, night 0 to 1, hour of the game day. */
-export interface SightGroup { glsl?: string; head?: string; uniforms?(): Record<string, THREE.IUniform>; /** runs before each draw with the group's material: pictures that come later */ draw?(r: THREE.WebGLRenderer): void; extra?(id: string, root: THREE.Object3D): void | ((t: number, night: number, hour: number) => void) }
+export interface SightGroup { glsl?: string; head?: string; uniforms?(): Record<string, THREE.IUniform>; /** runs before each draw with the group's material: pictures that come later */ draw?(r: THREE.WebGLRenderer): void; extra?(id: string, root: THREE.Object3D, /** how much of it, for drops and other small things */ tier?: 'low' | 'medium' | 'high' | 'ultra'): void | ((t: number, night: number, hour: number) => void) }
 export async function sightGroup(name?: string): Promise<SightGroup> { return name && (await again(() => import('../city'))).groups[`./models/sights/${name}.ts`] || {}; }
 /** 0 by day, 1 at night: lit windows, the museum script, the sail and the wheel lights. */
 export const nightUniform = { value: 0 };

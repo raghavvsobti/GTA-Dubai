@@ -1,0 +1,11 @@
+Photos of the sky: Poly Haven, https://polyhaven.com, licence CC0 1.0 (public domain), https://creativecommons.org/publicdomain/zero/1.0/
+The authors of the single photos could not be confirmed from the build machine, so only Poly Haven is named here.
+
+clear     kloofendal_43d_clear_puresky           https://polyhaven.com/a/kloofendal_43d_clear_puresky
+late      qwantani_late_afternoon_puresky        https://polyhaven.com/a/qwantani_late_afternoon_puresky
+clouds    kloofendal_48d_partly_cloudy_puresky   https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky
+sunset    belfast_sunset_puresky                 https://polyhaven.com/a/belfast_sunset_puresky
+dusk      qwantani_dusk_2_puresky                https://polyhaven.com/a/qwantani_dusk_2_puresky
+overcast  kloofendal_overcast_puresky            https://polyhaven.com/a/kloofendal_overcast_puresky
+
+Changed by tools/skies.py: upper half only, sun taken out, smaller, split into a smooth base (.bin) and a detail picture (.webp, _m.webp for the medium tier).

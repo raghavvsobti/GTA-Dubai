@@ -29,7 +29,7 @@ export class Sights {
     p.busy = true; this.open++;
     void (async () => {
       const L = this.lib!, o = await L.loadLandmark(p.row.id, p.row), root = new THREE.Group(); root.name = 'sight_' + p.row.id; root.add(o); root.rotation.y = p.row.rot * Math.PI / 180; o.traverse(q => { if (q.castShadow) q.layers.enable(BIG_SHADOW); });
-      try { p.tick = (await L.sightGroup(p.row.group)).extra?.(p.row.model ?? p.row.id, root) ?? null; } catch (e) { console.warn('[sights]', p.row.id, e); }
+      try { p.tick = (await L.sightGroup(p.row.group)).extra?.(p.row.model ?? p.row.id, root, this.s.tier?.name) ?? null; } catch (e) { console.warn('[sights]', p.row.id, e); }
       p.o = root; this.put(p); this.group.add(root);
     })().catch(e => console.warn('[sights]', p.row.id, e)).finally(() => { this.open--; });
   }

@@ -50,7 +50,7 @@ The photos carry no time or sun height. The sky groups were sorted by colour, no
 
 ## Textures
 
-All 12 sets are made by our own scripts, so they have no outside licence. The sets are worn asphalt, new asphalt, concrete, plaster, pavers, kerb paint, sand, grass, metal, glass and two layers of water waves. Each has a colour map and one packed map. The packed map holds the normal in red and green, roughness in blue and shade in alpha. The waves have a packed map only: slope in red and green, height in blue, breaking crests in alpha. `art/textures/make_water.py` makes them with the ocean modifier of Blender, 100 m and 12.5 m a tile. Metalness is one number per material.
+All 12 sets are made by our own scripts, so they have no outside licence. The sets are worn asphalt, new asphalt, concrete, plaster, pavers, kerb paint, sand, grass, metal, glass and two layers of water waves. Each has a colour map and one packed map. The packed map holds the normal in red and green, roughness in blue and shade in alpha. The waves have a packed map only: slope in red and green, height in blue, breaking crests in alpha. `art/textures/make_water.py` makes them with the ocean modifier of Blender, 100 m and 12.5 m a tile. Metalness is one number per material. Both kinds of asphalt are built from three sizes of stone (18, 10 and 5 mm) in mastic, with pits where stones broke out. Cracks, oil, tyre rubber, ruts, wood grain, the round edges of parts and the waves in plaster are computed in the shader and need no picture.
 
 The masters are 4096 pixels wide. The game files are KTX2. The transcoder is local, so textures work offline.
 
@@ -90,7 +90,7 @@ Run `far` after `07_build_far.py`, because that step writes the same file. MASTE
 | What | Value | Where |
 | --- | --- | --- |
 | Sun against open sky by day | the sun has 2.1 times the strength of the table `SKY`, 1.55 times when it stands high, so pale paving keeps its stones | `SUN` in `scene.ts` |
-| Shade | cool sky light. Six tenths of the reflection sky go to one colour, .93 / 1 / 1.07 by day | `REF` in `sky.ts` |
+| Shade | cool sky light. Six tenths of the reflection sky go to one colour, eight tenths under a photo, .93 / 1 / 1.07 by day | `REF` in `sky.ts` |
 | Light from the ground | 1.45 times the ground colour by day, 1.1 at night | `REF` in `sky.ts` |
 | Haze | a thin part that starts near the camera and takes blue first. It is off at night and nearly gone in fog | `FOG` in `materials.ts`, also in `streetMat.ts`, `limitSigns.ts`, `outings/sand.ts` |
 | Night | street lamps 1 / .84 / .65, motorway masts 1 / .94 / .84, walls away from lamps get cool light | `materials.ts`, `lamps.ts` |
@@ -102,5 +102,14 @@ High and ultra do more:
 - **Lights on the road.** The half size mirror pass of `wetAir.ts` also runs on dry nights. For each place on the road it reads 16 places above it (ultra 22) in the small picture of bright things, so lamps, signs and car lights lie on the road as long strokes: strong on a wet road, weak on a dry one.
 - **Light in the air.** `halo.ts` draws flat cones under the 44 nearest street lamps and in front of 14 cars. It is one draw call and no light.
 - **Contact.** The occlusion has more power and reaches 3.5 m.
+
+- **Light from surface to surface.** `BOUNCE` in `wetAir.ts` runs at a quarter of the size. Each place takes in light from 20 places around it (ultra 32), up to 7 m away by day and 16 m at night. Only what is in the picture gives light. Below high, a weak light from the sunny ground replaces it (`hemi` in `scene.ts`).
+- **Soft shadows.** `sunShadow` in `sun.ts` asks the shadow map three times how far away the thing is that throws the shadow, and widens the edge with it.
+
+Medium, high and ultra:
+
+- **Real skies.** `skyPhoto.ts` shows six photos, chosen by the height of the sun and the weather, each turned so that its sun stands at ours. A photo fades into the next in 14 s. Its brightness follows the table `SKY`, so fog, exposure and lamps fit as before. The same photo lights the world and shows in glass. The horizon belongs to our haze, the night to the glow of the city, and thick air hides the photo. `tools/skies.py` makes the files: 30 to 220 KB for each sky, loaded after the start.
+- **Film look.** `grade.ts` makes a table of 17 x 17 x 17 colours from a few numbers for each mood (noon, golden, dusk, night, rain) and blends them. Gangster mode takes 1.35 times as much.
+- **Beams.** The sun in the air has 8 steps on medium, 14 on high, 20 on ultra, and is stronger while the sun is low.
 
 `src/game/eye.ts` opens the eye by half in tunnels and under bridges by day, on medium and above.
