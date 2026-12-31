@@ -114,6 +114,19 @@ const tests = {
     await p.evaluate(() => void game.explore({ at: { name: 'Sheikh Zayed Road, towards Downtown', x: -5455, y: -7637, kind: 'road' }, car: 'p911' })); await p.waitForFunction(() => game.screen.value === 'driving' && game.debug.drive?.o.car === 'p911' && game.hud.limit > 0, null, { timeout: 120000 }).catch(() => {}); await p.evaluate(() => game.input.set('throttle', true));
     await p.waitForFunction(() => game.hud.limit > 0 && game.hud.speed > game.hud.limit + 25, null, { timeout: 60000 }).catch(() => {}); await p.waitForTimeout(800); await p.evaluate(() => { game.input.release(); cancelAnimationFrame(globalThis.watch); });
     const v = await p.evaluate(() => ({ over: globalThis.fastest, limit: game.hud.limit, coach: globalThis.said, score: game.hud.score })); check(v.over > 25, `the car went ${Math.round(v.over)} km/h over the limit of ${v.limit}`); check(!v.coach.length && v.score === 100, `no coach line and no score (${v.coach.slice(0, 2)}, ${v.score})`);
+    check(await p.evaluate(() => game.settings.value.steeringMode === 'balanced'), 'Balanced is the default');
+    await p.evaluate(() => game.explore({ at: { name:'Al Karama', x:460, y:330, kind:'district' }, car:'p911',
+      to: { name:'Burj Khalifa', x:-2605, y:-5294, kind:'landmark' } }));
+    await p.waitForFunction(() => game.hud.canChauffeur && game.screen.value === 'driving', null, { timeout: 120000 });
+    await p.evaluate(() => game.toggleChauffeur());
+    check(await p.evaluate(() => game.hud.chauffeur && !!game.debug.drive.nav && game.cam.passenger), 'passenger has a route');
+    await p.waitForFunction(() => game.hud.speed > 28 && game.debug.drive.last.brake <= .02, null, { timeout: 120000 });
+    await p.evaluate(() => { game.toggleChauffeur(); game.toggleCruise(); });
+    check(await p.evaluate(() => !game.hud.chauffeur && game.hud.cruiseKmh >= 20), 'driver resumes and sets cruise');
+    await p.evaluate(() => game.input.set('brake', true));
+    await p.waitForFunction(() => !game.hud.cruiseKmh, null, { timeout: 15000 });
+    await p.evaluate(() => game.input.release());
+    check(await p.evaluate(() => !game.hud.chauffeur && !!game.debug.drive.nav), 'braking cancels cruise and retains navigation');
     // Fast travel to another place, in another car, at night. Then back to the menu: no result screen.
     await p.evaluate(() => void game.explore({ at: { name: 'Dubai Marina Mall', x: -16115, y: -18647, kind: 'shopping_mall' }, car: 'p911', hour: 22 })); await p.waitForFunction(() => game.screen.value === 'driving' && game.debug.drive && Math.hypot(game.hud.x + 16115, game.hud.y + 18647) < 1500, null, { timeout: 120000 }).catch(() => {});
     // Another car is only looked at in the middle of the drive, then the player goes back: the car of the drive stands there again.
@@ -153,6 +166,21 @@ const tests = {
     const q = await page(); await q.goto(URL_ + '?test&fresh&q=low'); await q.waitForFunction(() => window.game?.up); await q.evaluate(() => game.createProfile('A', true, false)); await screen(q, ['menu']);
     const mid = await q.evaluate(() => { globalThis.before = 1; const g = document.querySelector('canvas').getContext('webgl2'), x = g.getExtension('WEBGL_lose_context'); x.loseContext(); setTimeout(() => x.restoreContext(), 300); let m = ''; try { g.shaderSource(g.createShader(g.VERTEX_SHADER), ''); } catch (e) { m = e.message; } game.fail(m || 'shader'); return [m, game.screen.value]; });
     await q.waitForFunction(() => !globalThis.before && window.game && ['error', 'menu', 'onboarding'].includes(game.screen.value), null, { timeout: 120000 }).catch(() => {}); const end = await q.evaluate(() => [!globalThis.before, game.screen.value]); check(mid[1] !== 'error' && end[0] && end[1] !== 'error', `the game starts again when the context goes in the middle of a shader (${mid}, ${end})`); await q.context().close();
+  },
+  async launchRecovery() {
+    // A graphics loss while loading a selected lesson must return to that lesson, with its first-drive cards.
+    const p = await page(); await p.goto(URL_ + '?test&q=low'); await screen(p, ['onboarding']);
+    await p.evaluate(() => {
+      game.createProfile('Amal');
+      globalThis.before = 1;
+      void game.start({ mode: 'school', mission: 'l-start' });
+      const x = document.querySelector('canvas').getContext('webgl2').getExtension('WEBGL_lose_context');
+      x.loseContext(); setTimeout(() => x.restoreContext(), 300);
+    });
+    await p.waitForFunction(() => !globalThis.before && window.game && game.screen.value === 'driving', null, { timeout: 180000 });
+    check(await p.evaluate(() => game.profile.value.name === 'Amal' && game.debug.drive.o.mode === 'school' && game.debug.drive.o.mission?.id === 'l-start'), 'the selected lesson starts after a graphics restart');
+    check(await p.locator('.first-card').isVisible(), 'the recovered lesson retains its first-drive cards');
+    await p.context().close();
   },
   async offline() {
     const p = await page({ serviceWorkers: 'allow' }); await p.goto(URL_ + '?test&q=low'); await screen(p, ['onboarding']); await p.evaluate(() => { game.createProfile('Offline'); return navigator.serviceWorker.ready; }); await p.reload(); await screen(p, ['menu']); await p.waitForTimeout(3000); await p.context().setOffline(true); await p.reload();

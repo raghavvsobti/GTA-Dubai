@@ -63,9 +63,9 @@ export class Scene3 {
   private have: Set<string>; private retry = new Map<string, number>(); /** tiles with real shop names */ shops: Set<string> | null = null; readonly boards: BoardStore; private far: THREE.Object3D | null = null;
   sunDir = new THREE.Vector3(0, 1, 0); hour = 10; now: Now = steady('clear'); /** 0 to 1: street lamps and car lamps are on, at night and under dark clouds */ lamps = 0; /** weak flashes, for reduced motion */ calm = false; private look: SkyState | null = null; private baked: { hour: number; now: Now; light: number; pic: string } | null = null; private strike = { t: 9, power: 0 };
 
-  constructor(canvas: HTMLCanvasElement, tiles: string[], private base: string, tier: Tier) {
+  constructor(canvas: HTMLCanvasElement, tiles: string[], private base: string, tier: Tier, context?: WebGL2RenderingContext) {
     this.tier = tier; this.have = new Set(tiles);
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, /* Post owns multisampling */ powerPreference: 'high-performance', reversedDepthBuffer: true } as THREE.WebGLRendererParameters); /* three.js asks the card for its log after every new program and waits for the answer. Only somebody who works on the game reads that log. */ this.renderer.debug.checkShaderErrors = import.meta.env.DEV || typeof location === 'undefined' || /[?&](test|debug)\b/.test(location.search);
+    this.renderer = new THREE.WebGLRenderer({ canvas, ...(context ? { context } : {}), antialias: false, /* Post owns multisampling */ powerPreference: 'high-performance', reversedDepthBuffer: true } as THREE.WebGLRendererParameters); /* three.js asks the card for its log after every new program and waits for the answer. Only somebody who works on the game reads that log. */ this.renderer.debug.checkShaderErrors = import.meta.env.DEV || typeof location === 'undefined' || /[?&](test|debug)\b/.test(location.search);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = .92; this.renderer.shadowMap.enabled = tier.shadow > 0; this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.info.autoReset = false;
     this.mats = makeMaterials(tier.name === 'low' ? 1 : 2); this.lampField.low = tier.name === 'low'; if (this.mats.decal.map) this.mats.decal.map.anisotropy = tier.aniso;

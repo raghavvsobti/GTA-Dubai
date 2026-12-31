@@ -2,6 +2,15 @@
 import type { Lang } from '../../game/api';
 
 const W = {
+  arcade: ['Arcade', 'أركيد', 'आर्केड'],
+  balanced: ['Balanced', 'متوازن', 'संतुलित'],
+  laneAssist: ['Lane assist', 'مساعد المسار', 'लेन सहायता'],
+  driveMenu: ['Cruise control and chauffeur options at the speed readout.', 'خيارات مثبّت السرعة والسائق عند مؤشر السرعة.', 'गति सूचक में क्रूज़ कंट्रोल और ड्राइवर के विकल्प।'],
+  cruise: ['Cruise', 'مثبّت السرعة', 'क्रूज़'],
+  chauffeur: ['Chauffeur', 'السائق', 'ड्राइवर'],
+  drive: ['Driving aids', 'مساعدات القيادة', 'ड्राइविंग सहायता'],
+  routeFirst: ['Choose a route in free driving', 'اختر مسارًا في القيادة الحرة', 'फ़्री ड्राइव में रास्ता चुनें'],
+  cruiseMin: ['From 20 km/h', 'من ٢٠ كم/س', '२० किमी/घं से'],
   handling: ['Handling', 'التحكم بالسيارة', 'गाड़ी का नियंत्रण'],
   casual: ['Casual', 'مبسّط', 'आसान'],
   simulation: ['Simulation', 'محاكاة', 'सिमुलेशन'],

@@ -1,0 +1,12 @@
+.cluster .speed, .hud-clean .cl-speed { position: relative; }
+.aid-anchor { position: absolute; inset: 0; z-index: 3; font: 600 14px/1.25 var(--face); }
+.dd .aid-open { position: absolute; inset: 50% 0 auto; transform: translateY(-50%); height: max(44px,100%); width: 100%; color: inherit; background: transparent; }
+.aid-open > span { position: absolute; top: 0; right: 0; font-size: 14px; }
+.aid-menu,.aid-active { position: absolute; bottom: calc(100% + .75rem); left: 50%; transform: translateX(-50%); background: var(--night); color: var(--paint); border-radius: .625rem; }
+.aid-active { white-space: nowrap; padding: .25rem .5rem; color: #7be495; }
+.aid-menu { width: min(208px,94vw); display: grid; padding: .25rem; gap: .25rem; pointer-events: auto; box-shadow: 0 2px 12px #0006; }
+.dd .aid-menu button { min-height: 44px; padding: .25rem; background: #ffffff18; border-radius: .5rem; font: inherit; color: inherit; }
+.dd .aid-menu button[aria-pressed=true] { color: var(--night); background: #7be495; }
+.dd .aid-menu button:disabled { opacity: .7; }
+.dd .aid-menu button small { display: block; font-size: 12px; white-space: normal; }
+.aid-open > span::before { content: '⌃'; }
