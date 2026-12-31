@@ -14,7 +14,26 @@ export class Autopilot {
   /** what holds it up most at the moment, for the report of a drive that does not get on */ note = ''; private slips = new Map<number, number>();
   constructor(private d: Drive) {}
 
+  private slowFor = 0;
+  /** Most recent extended wait, retained in memory for replay diagnostics. */
+  lastWait: object | null = null;
   controls(dt: number): Controls {
+    const result = this.choose(dt), d = this.d;
+    if (d.car.speed > .5 || d.done) this.slowFor = 0;
+    else {
+      this.slowFor += dt;
+      if (this.slowFor >= 15 && this.slowFor - dt < 15) {
+        const c = d.car;
+        this.lastWait = { t:d.t, seed:d.o.seed ?? 7, x:c.x, y:c.y, speed:c.speed,
+          edge:d.pos?.edge.id, lane:d.pos?.lane, target:this.lane, reason:this.note,
+          arc:d.nav?.now.arcIndex, reroutes:d.reroutes, contacts:c.contacts.length,
+          controls:{...result}, nearby:d.traffic.agents.filter(a => Math.hypot(a.x-c.x,a.y-c.y)<35)
+            .map(a=>({id:a.id,x:a.x,y:a.y,v:a.v,lane:a.lane})) };
+      }
+    }
+    return result;
+  }
+  private choose(dt: number): Controls {
     const d = this.d, c = d.car, w = d.o.world, p = d.pos, nav = d.nav, v = Math.max(0, c.vx); d.belt = true; if (!nav) return { steer: 0, throttle: 0, brake: .5, handbrake: false }; if (!p) return this.back(v);
     const N = nav.now, E = (a: number) => { const e = w.edges.get(a >> 1); return e ? { e, dir: (a & 1 ? -1 : 1) as Dir } : null; };
     const k = Math.max(0, N.arcIndex), here = E(nav.route.arcs[k]); if (!here || here.e !== p.edge) { if (nav.now.offRoute) return this.back(v); return this.steerTo(w.at(p.edge, p.dir, p.s + 6 + v * .6, laneCentre(p.edge, p.dir, Math.max(0, p.lane))), v, Math.min(6, this.room())); }

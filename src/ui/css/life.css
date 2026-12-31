@@ -17,3 +17,19 @@
 @media (max-height: 480px) { .lf-month { width: min(44rem, 100%); grid-template-columns: 1fr 1fr; gap: .5rem 1.5rem; } .lf-month header { grid-column: 1 / -1; } .lf-month .lf-bill { grid-row: span 4; align-content: start; } .lf-month .btn { align-self: end; } .lf-month .lf-bill > div { padding: .125rem 0; } }
 
 .car-fund { display: grid; gap: .375rem; padding: .625rem .75rem; border: 1px solid var(--line); border-radius: var(--r); text-align: start; } .car-fund p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1rem; }
+
+/* Keep the authored camera controls outside the drag target. A narrow preview
+   scrolls horizontally, leaving the room available for orbit and pinch. */
+.lf-tour {
+  position: absolute; inset-block-start: .375rem; inset-inline: .375rem;
+  display: flex; width: max-content; max-width: calc(100% - .75rem); margin-inline: auto;
+  overflow-x: auto; background: rgb(var(--shade) / .85); color: var(--paint);
+  padding: .1875rem; border-radius: var(--r); gap: .1875rem; pointer-events: auto;
+}
+.dd .lf-tour button {
+  flex: none; min-height: 44px; min-width: 44px; padding: .375rem .75rem;
+  border-radius: var(--r); font-size: .875rem; font-weight: 600; white-space: nowrap;
+}
+.dd .lf-tour button[aria-pressed='true'] { background: var(--paint); color: rgb(var(--shade)); }
+.dd .lf-tour button:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+@media (max-height: 470px) { .lf-homes .lf-turn { display: none; } }

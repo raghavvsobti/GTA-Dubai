@@ -1,3 +1,4 @@
+import { CAREER } from './career';
 import { P } from '../content';
 import { JOB } from '../shifts';
 import { SP } from './missions';
@@ -408,6 +409,7 @@ const CITY: Beat[] = [
   { id: 'thirteen', chapter: 'city', day: 365, t: 'task', at: SP.clock, live: 'van', set: { van: 5, sign: 'van-name' }, hour: 18.9, cast: [...talk('rival', 'friend', 'family', 'instructor', 'hr', 'flatmate'), { ...talk('driver')[1], when: { choice: 'the-words', is: ['carried'], or: { choice: 'free-ride', is: ['truth'] } } }], title: T('Picture 13', 'الصورة 13', 'तस्वीर 13'), goal: T('Take the thirteenth picture.', 'التقط الصورة الثالثة عشرة.', 'तेरहवीं तस्वीर लें।'), steps: [
     step('pour', 'pour', T('Pour for everybody', 'صُبّ للجميع', 'सबके लिए डालें'), ma('First the tea. Then the photo. We are not animals.', 'الشاي أولاً. ثم الصورة. لسنا وحوشاً.', 'पहले चाय। फिर फ़ोटो। हम जंगली थोड़े हैं।')),
     step('photo', 'snap', T('Press the shutter', 'اضغط زر الكاميرا', 'शटर दबाएँ'), arjun('On three! Who counts? Everybody? Everybody.', 'على ثلاثة! من يعد؟ الجميع؟ الجميع.', 'तीन पर! कौन गिनेगा? सब? सब।'), rival('One, two...', 'واحد، اثنان...', 'एक, दो...'))] },
+  CAREER,
   { id: 'your-dubai', chapter: 'city', day: 365, t: 'chat', from: 'friend', title: T('Your Dubai', 'دبي كما تعرفها', 'आपका दुबई'), goal: T('Read the last message from Arjun.', 'اقرأ آخر رسالة من أرجون.', 'अर्जुन का आख़िरी संदेश पढ़ें।'),
     opens: T('The whole city: 99 places, missions, track days, new homes', 'المدينة كلها: 99 مكاناً، مهام، أيام الحلبة، وبيوت جديدة', 'पूरा शहर: 99 जगहें, मिशन, ट्रैक डे, नए घर'), lines: [
     arjun('Picture 13 is on my fridge. Your eyes are closed. It is perfect.', 'الصورة 13 على ثلاجتي. عيناك مغمضتان فيها. إنها مثالية.', 'तस्वीर 13 मेरे फ़्रिज पर है। उसमें तुम्हारी आँखें बंद हैं। एकदम सही है।'),

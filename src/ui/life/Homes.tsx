@@ -1,3 +1,4 @@
+import type { HomePose, HomeTour, HomeView } from '../../game/story/homeTour';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { useSize, useStore, useUi } from '../ctx';
 import { Icon } from '../icons';
@@ -30,7 +31,7 @@ export function Homes() {
   const act = !pick || pick.id === home ? undefined : !free ? <p class="show-short"><Icon n="lock" size={20} />{w('later')}</p> : short > 0 ? <p class="show-short"><Icon n="lock" size={20} />{w('short', { m: fmt.money(short) })}</p>
     : sale && !own ? <Btn look="go" onClick={move}>{tr('buy_for', { p: fmt.money(pick.price!) })}</Btn> : <Btn look="go" ic="home" onClick={move}>{w('move')}</Btn>, live = <><Icon n="home" size={16} />{w('here')}</>;
   return <Frame title="homes" cls="lf-homes" note={<Seg label={w('show')} value={side} onPick={setSide} items={[{ id: 'room', label: w('room') }, { id: 'map', label: w('map') }]} />} act={act}
-    view={side === 'map' ? <div class="show-view lf-map"><MapView label={tr('homes')} pins={pins} focus={pick ? [pick.x, pick.y] : list.flatMap(h => [h.x, h.y])} focusKey={pick?.id ?? ''} maxK={.09} inset={{ l: 20, r: 20, t: 20, b: 20 }} onTap={near} /></div> : pick ? <RoomView home={pick} art={photo(pick)} /> : null}
+    view={side === 'map' ? <div class="show-view lf-map"><MapView label={tr('homes')} pins={pins} focus={pick ? [pick.x, pick.y] : list.flatMap(h => [h.x, h.y])} focusKey={pick?.id ?? ''} maxK={.09} inset={{ l: 20, r: 20, t: 20, b: 20 }} onTap={near} /></div> : pick ? <RoomView key={pick.id + String(pick.id === home)} home={pick} art={photo(pick)} /> : null}
     card={pick && <><header><h2 dir="auto">{txt(pick.name)}</h2><small>{area(pick.district)}</small></header>{pick.id === home && <p class="lf-here">{live}</p>}
       <div class="lf-what"><p>{w(`h${pick.step}_note`)}</p><Plan step={pick.step} /></div>{!(sale && !pick.price) && <p class="lf-price"><b>{sale ? fmt.money(pick.price!) : w('month', { m: fmt.money(pick.rent) })}</b></p>}
       {pick.id !== home && cost && (own ? cost.back > 0 : true) && <Bill>{!own && <Amount label={w(sale ? 'price' : 'first')} n={cost.first} />}{!sale && <Amount label={w('deposit')} n={cost.deposit} />}{cost.back > 0 && <Amount label={w('back')} n={cost.back} sign="-" />}<Amount label={w(cost.pay < 0 ? 'get' : 'pay')} n={Math.abs(cost.pay)} kind="sum" />{cost.keep > 0 && <Amount label={w('keep')} n={cost.keep} kind="side" />}<Amount label={w('have')} n={p.money} kind="side" /></Bill>}
@@ -46,7 +47,35 @@ function HomeTile({ on, art, name, sub, price, tag, onPick }: { on: boolean; art
 /** The real room behind a see-through area. A device that cannot show it gets the district. */
 function RoomView({ home, art }: { home: HomeCard; art: string }) {
   const { api } = useUi(), [box, size] = useSize<HTMLDivElement>(), { w } = useLife(), real = hasWebGL() && Object.hasOwn(ROOM_SIZE, home.room);
-  useEffect(() => { const r = box.current?.getBoundingClientRect(); if (r?.width && real) api.room(home.room, (r.left + r.width / 2) / innerWidth, (r.top + r.height / 2) / innerHeight, home.mine || home.id); }, [real, home.room, home.mine || home.id, size.w, size.h]);
+  const [tour, setTour] = useState<HomeTour | null | undefined>(undefined);
+  useEffect(() => {
+    const r = box.current?.getBoundingClientRect();
+    if (r?.width && real) api.room(home.room, (r.left + r.width / 2) / innerWidth, (r.top + r.height / 2) / innerHeight, home.mine || home.id, setTour);
+  }, [real, home.room, home.mine || home.id, size.w, size.h]);
   useEffect(() => () => api.room(null), []);
-  return <>{!real && <div class="show-back"><Pic src={art} eager /></div>}<div class="show-view" ref={box}><Orbit>{real && <p class="lf-turn">{w('turn')}</p>}</Orbit></div></>;
+  const photo = !real || tour === null;
+  return <>{photo && <div class="show-back"><Pic src={art} eager /></div>}<div class="show-view" ref={box}>
+    {!photo && <Orbit><p class="lf-turn">{w('turn')}</p></Orbit>}
+    {tour && <TourButtons tour={tour} />}
+  </div></>;
+}
+
+const tourWords = {
+  en: { a: 'Overview', d: 'Reverse view', bed: 'Bed', pool: 'Pool', 'home-sit': 'Sit', 'home-stand': 'Stand', label: 'Room tour' },
+  ar: { a: 'نظرة عامة', d: 'زاوية أخرى', bed: 'السرير', pool: 'المسبح', 'home-sit': 'اجلس', 'home-stand': 'قف', label: 'جولة في المنزل' },
+  hi: { a: 'पूरा कमरा', d: 'दूसरा कोण', bed: 'बिस्तर', pool: 'पूल', 'home-sit': 'बैठें', 'home-stand': 'खड़े हों', label: 'घर की सैर' },
+};
+
+function TourButtons({ tour }: { tour: HomeTour }) {
+  const { lang } = useUi(), t = tourWords[lang], [current, setView] = useState<HomeView>('a'), [pose, setPose] = useState<HomePose | null>(tour.pose);
+  const next = pose === 'home-sit' ? 'home-stand' : 'home-sit';
+  useEffect(() => { setPose(tour.pose); setView('a'); }, [tour]);
+  return <div class="lf-tour" role="group" aria-label={t.label}>
+    {tour.views.map(view => <button type="button" key={view} aria-pressed={view === current} onClick={() => {
+      if (tour.choose(view)) setView(view);
+    }}>{t[view]}</button>)}
+    {pose && <button type="button" onClick={() => {
+      if (tour.move(next)) { setPose(next); if (tour.choose('a')) setView('a'); }
+    }}>{t[next]}</button>}
+  </div>;
 }

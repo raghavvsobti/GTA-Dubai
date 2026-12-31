@@ -1,3 +1,4 @@
+import { mealRush } from './rhythm';
 /** The day of a city on foot: who runs by the water before it gets hot, who walks calmly to a mosque, who sits at a small table outside, who brings a parcel to a door, and how many people are out at this hour. All of it a design choice, nothing is live or counted. The game asks for it (Walkers.daily); without that the pavements are as before. */
 import { shopsIn, type Shop } from './fronts';
 import { hyp } from './hyp';
@@ -24,7 +25,7 @@ const somewhere = (p: Eye, r: () => number) => { const a = r() * Math.PI * 2, d 
 /** One of these, or none. */
 export function daily(P: Pavement, D: Daily, p: Eye, start: boolean): boolean {
   const r = D.rnd, u = r(), n = (role: string) => { let k = 0; for (const q of P.peds) if (q.role === role) k++; return k; }; if (P.w.tiles.size === 0) return false;
-  if (u < .3) return sporty(D.hour) && n('run') < MOST.run && jogger(P, p, start, r); if (u < .55) return prays(D.hour) && n('pray') < MOST.pray && prayer(P, D, p, start, r); if (u < .85) return D.hour > 6.5 && D.hour < 24 && D.heat * (D.hour > 11 && D.hour < 16.5 ? 1 : 0) < .7 && cafe(P, D, p, start, r); return D.hour > 9 && n('rider') < MOST.rider && rider(P, p, start, r);
+  if (u < .3) return sporty(D.hour) && n('run') < MOST.run && jogger(P, p, start, r); if (u < .55) return prays(D.hour) && n('pray') < MOST.pray && prayer(P, D, p, start, r); if (u < (mealRush(D.hour) ? .73 : .85)) return D.hour > 6.5 && D.hour < 24 && D.heat * (D.hour > 11 && D.hour < 16.5 ? 1 : 0) < .7 && cafe(P, D, p, start, r); return D.hour > 9 && n('rider') < MOST.rider && rider(P, p, start, r);
 }
 /** On the pavement along the sea, the creek or the canal. */
 function jogger(P: Pavement, p: Eye, start: boolean, r: () => number): boolean {

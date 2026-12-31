@@ -98,8 +98,14 @@ vL=vec2((iQ.x+.004+(position.x+.5)*.992)*.125,(floor(fract(iQ.y*7.)*2.)+.996-pos
 /** Street furniture. Part 1 glows at night, part 5 takes the colour of the instance. */
 export function thingMaterial(): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide });
-  return build(m, 'dd-thing2', 'attribute vec3 aORM;attribute float aGlow;varying vec3 vO;varying float vG;varying vec4 vI,vWear;\n', WEAR_HEAD.replace('varying vec4 vWear;', '') + 'varying vec3 vO;varying float vG;varying vec4 vI,vWear;\n', { begin_vertex: 'vWear=vec4(position,1.-step(.5,aGlow)*step(aGlow,4.5));', '=color_vertex': `${INST}vO=aORM;vG=aGlow;vColor=vec4(color.rgb*(aGlow>4.5?vI.rgb:vec3(1.)),1.);` }, {
-    color_fragment: `{float up=smoothstep(.3,.9,inverseTransformDirection(normalize(vNormal),viewMatrix).y),d=n1(vW.xz*2.+vW.y)*.5+.5;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.36,.29,.2),(.10+.14*up+uDust*.3)*d);}diffuseColor.rgb*=1.-.22*uWet;` + WEAR_COLOUR,
+  return build(m, 'dd-thing3', 'attribute vec3 aORM;attribute float aGlow;varying vec3 vO;varying float vG;varying vec4 vI,vWear;\n', WEAR_HEAD.replace('varying vec4 vWear;', '') + 'varying vec3 vO;varying float vG;varying vec4 vI,vWear;\n', { begin_vertex: 'vWear=vec4(position,1.-step(.5,aGlow)*step(aGlow,4.5));', '=color_vertex': `${INST}vO=aORM;vG=aGlow;vColor=vec4(color.rgb*(aGlow>4.5?vI.rgb:vec3(1.)),1.);` }, {
+    color_fragment: `if(vI.a>1.5&&vG>4.5){
+      // Stripes run across the local width and disappear before they alias.
+      float bands=vWear.z*2.6;
+      float stripe=smoothstep(-.15,.15,cos(bands*6.2831853))*(1.-smoothstep(.12,.45,fwidth(bands)));
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.68,.59,.45),stripe*.62);
+    }
+    {float up=smoothstep(.3,.9,inverseTransformDirection(normalize(vNormal),viewMatrix).y),d=n1(vW.xz*2.+vW.y)*.5+.5;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.36,.29,.2),(.10+.14*up+uDust*.3)*d);}diffuseColor.rgb*=1.-.22*uWet;` + WEAR_COLOUR,
     roughnessmap_fragment: 'roughnessFactor=mix(mix(vO.y,.85,gWear),min(vO.y,.3),uWet*.6);', metalnessmap_fragment: 'metalnessFactor=vO.z*(1.-gWear);', aomap_fragment: 'reflectedLight.indirectSpecular*=vO.x*vO.x;', emissivemap_fragment: `${LAMPS}if(vG>.5&&vG<1.5)totalEmissiveRadiance+=vec3(1.,.8,.52)*uNight*mix(.5,4.,smoothstep(.2,.9,diffuseColor.g));`,
   });
 }
@@ -212,10 +218,10 @@ export function nameMaterial(map: THREE.Texture): THREE.MeshStandardMaterial {
 
 /** Light that falls out of the shops onto the ground at night: one flat piece in front of each shop. It makes the floor brighter and keeps its picture, so it needs to know nothing about the floor. It is drawn before the dark patches under cars and people. */
 export function shopLight(n: number): THREE.InstancedMesh {
-  const g = new THREE.PlaneGeometry(1, 1, 6, 1).rotateX(-Math.PI / 2).translate(.5, 0, 0).scale(13, 1, 7.6); g.setAttribute('aSeed', new THREE.InstancedBufferAttribute(new Float32Array(n), 1));
+  const g = new THREE.PlaneGeometry(1, 1, 6, 1).rotateX(-Math.PI / 2).translate(.5, 0, 0).scale(13, 1, 7.6); g.setAttribute('aSeed', new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2));
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, side: THREE.DoubleSide, uniforms: { uNight: env.uNight },
     // The piece comes 4.5 % closer to the eye along the line of sight. So kerbs and small slopes do not cut it, and on the screen it stays where it is.
-    vertexShader: 'attribute float aSeed;varying vec3 vL;void main(){vL=vec3(position.x,position.z,aSeed);vec4 p=modelViewMatrix*instanceMatrix*vec4(position,1.);p.xyz*=.955;gl_Position=projectionMatrix*p;}',
-    fragmentShader: 'uniform float uNight;varying vec3 vL;void main(){float d=vL.x,a=1./(1.+d*d*.05)*(1.-smoothstep(3.,13.,d))*smoothstep(3.8,1.6-min(d*.12,1.),abs(vL.y))*smoothstep(-.05,.25,d);vec3 c=mix(vec3(1.,.80,.56),vec3(.88,.96,1.),step(.62,fract(vL.z*7.3)));gl_FragColor=vec4(c*a*uNight*(3.2+1.8*fract(vL.z*31.7)),1.);}' });
+    vertexShader: 'attribute vec2 aSeed;varying vec4 vL;void main(){vL=vec4(position.x,position.z,aSeed);vec4 p=modelViewMatrix*instanceMatrix*vec4(position,1.);p.xyz*=.955;gl_Position=projectionMatrix*p;}',
+    fragmentShader: 'uniform float uNight;varying vec4 vL;void main(){float d=vL.x,a=1./(1.+d*d*.05)*(1.-smoothstep(3.,13.,d))*smoothstep(3.8,1.6-min(d*.12,1.),abs(vL.y))*smoothstep(-.05,.25,d);vec3 c=mix(vec3(1.,.80,.56),vec3(.88,.96,1.),step(1.-vL.w,fract(vL.z*7.3)));gl_FragColor=vec4(c*a*uNight*(3.2+1.8*fract(vL.z*31.7)),1.);}' });
   const o = new THREE.InstancedMesh(g, m, n); o.count = 0; o.frustumCulled = false; o.renderOrder = .5; return o;
 }
