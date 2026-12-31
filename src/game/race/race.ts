@@ -1,3 +1,4 @@
+import { RaceSectors } from './sectors';
 /** A race in the running game: the closed road, the grid, the lights, the rivals around the car of the player, the finish. The core of it knows nothing of the game: core/raceField.ts and core/raceLine.ts. */
 import * as THREE from 'three';
 import { MODELS } from '../../core/models';
@@ -26,7 +27,7 @@ import { MEDIUM } from '../../core/burn';
 import { at3, clock, rw } from './words';
 
 export interface Row { name: string; car: string; hue: string; t: number; you: boolean }
-export interface RaceCard { place: number; of: number; t: number; rows: Row[]; medal: number; record: boolean; was: number | null; pay: number; daily: boolean; cheated: boolean }
+export interface RaceCard { sectors?: readonly number[]; place: number; of: number; t: number; rows: Row[]; medal: number; record: boolean; was: number | null; pay: number; daily: boolean; cheated: boolean }
 export interface RaceState {
   on: boolean; phase: 'off' | 'load' | 'grid' | 'count' | 'run' | 'done'; /** lamps that are lit: 1 to 3 red, 4 green, 0 dark */ lamps: number; place: number; of: number; lap: number; laps: number; /** kilometres to go */ left: number; t: number;
   /** seconds to the one ahead and behind */ gap: { ahead: { n: string; s: number } | null; behind: { n: string; s: number } | null }; wrong: boolean; /** seconds until the car is put back, 0 = on the course */ back: number; draft: boolean; ghost: number | null; /** 0 to 1 along the race for the dots: the player last */ dots: number[]; hues: string[]; card: RaceCard | null; name: T3 | null;
@@ -54,6 +55,7 @@ let ids = 1; const prop = (kind: string, x: number, y: number, z: number | null,
 interface Fixed { s: number; list: Prop[]; light: boolean }
 
 interface Live {
+  sectors: RaceSectors;
   s: RaceSetup; d: CourseDef; c: Course; total: number; f: Field; phase: Exclude<RaceState['phase'], 'off'>; t: number; you: { p: number; side: number; v: number; len: number; wid: number }; h0: number; at: number; off: number; still: number; wrongT: number; wrong: boolean; lost: boolean; boxes: Box[]; cars: Prop[]; fixed: Fixed[]; shuts: Shut[]; lamps: Prop[]; wake: number; cda: number; done: number; card: RaceCard | null;
   rec: Recorder; ghost: GhostRun | null; diff: number | null; tape: number[]; frames: number; since: number; swept: number; lead: number;
 }
@@ -89,7 +91,7 @@ export class Race implements RaceApi {
     const sand = !!d.sand, seed = (Date.now() / 1000) | 0, rand = dice(seed), wet = wetOf(s.weather), names = rivalCars(s.car, d, s.rivals, rand), entries: Entry[] = names.map((id, i) => ({ car: asRace(id, sand ? 'soft' : 'road', sand), len: MODELS[model(id)].len, wid: MODELS[model(id)].wid, form: 1.012 - i * .012 + (rand() - .5) * .02 })), total = lengthOf(d, c, s.size);
     const f = new Field(c, total, entries, { wet, sand: sand ? RACE_SAND.grip : 1, roll: sand ? RACE_SAND.roll : .012 }, s.level, seed), spec = tuned(s.car, s.tyres, sand), slot = f.slot(s.rivals), order = [...TEAMS].sort(() => rand() - .5); v.car.spec = spec; v.car.slides = sand; v.car.damage = 0; v.burn.off = true; v.car.power = 1; v.traffic.density = 'empty'; v.traffic.people = 0; v.traffic.agents.length = 0; v.traffic.peds = [];
     const cars = f.cars.map((r, i) => prop('car', r.x, r.y, r.z, r.h, { model: names[i], hue: order[i % order.length].hue, text: order[i % order.length].name[at3(this.h.lang())], n: { odo: 0 } }));
-    this.live = { s, d, c, total, f, phase: 'load', t: 0, you: { p: slot.p, side: slot.side, v: 0, len: spec.length, wid: spec.width }, h0: 0, at: 0, off: 0, still: 0, wrongT: 0, wrong: false, lost: false, boxes: f.cars.map(r => ({ x: r.x, y: r.y, h: r.h, vx: 0, vy: 0, w: 0, m: r.e.car.mass, I: inertia(r.e.car.mass, r.len, r.wid), hl: r.len / 2, hw: r.wid / 2 })), cars, fixed: [], shuts: [], lamps: [], wake: 0, cda: spec.cda, done: 0, card: null, rec: new Recorder(), ghost: null, diff: null, tape: [], frames: 0, since: 0, swept: 0, lead: 0 }; this.dress(this.live);
+    this.live = { sectors: new RaceSectors(total), s, d, c, total, f, phase: 'load', t: 0, you: { p: slot.p, side: slot.side, v: 0, len: spec.length, wid: spec.width }, h0: 0, at: 0, off: 0, still: 0, wrongT: 0, wrong: false, lost: false, boxes: f.cars.map(r => ({ x: r.x, y: r.y, h: r.h, vx: 0, vy: 0, w: 0, m: r.e.car.mass, I: inertia(r.e.car.mass, r.len, r.wid), hl: r.len / 2, hw: r.wid / 2 })), cars, fixed: [], shuts: [], lamps: [], wake: 0, cda: spec.cda, done: 0, card: null, rec: new Recorder(), ghost: null, diff: null, tape: [], frames: 0, since: 0, swept: 0, lead: 0 }; this.dress(this.live);
     const g = this.bests.get(key(s)), ghost = g && new GhostRun(g, true); if (g && ghost?.ok) { this.live.ghost = ghost; void (this.ghost ??= new GhostCar(this.h.scene())).load(g.car, g.colour).catch(e => console.warn('best run', e)); }
     v.touch = q => this.touch(q); v.solids = null; this.publish(1);
   }
@@ -148,13 +150,14 @@ export class Race implements RaceApi {
     if (l.phase === 'count') { const n = Math.min(3, 1 + Math.floor(l.t)), was = Math.min(3, 1 + Math.floor(l.t - dt)); if (n !== was || l.t <= dt * 1.5) this.h.sound('tick'); for (const [i, o] of l.lamps.entries()) o.hue = i < n ? '#ff3b24' : '#3a1512'; if (l.t >= 3) { l.phase = 'run'; l.t = 0; for (const o of l.lamps) o.hue = '#3dff72'; this.h.sound('good'); this.h.release(); if (l.ghost) l.ghost.again(0); } }
     const f = find(l.c, c.x, c.y, ((l.c.from + l.you.p) % l.c.len + l.c.len) % l.c.len), here = ((l.c.from + l.you.p) % l.c.len + l.c.len) % l.c.len, q = placeAt(l.c, f.s), run = l.phase === 'run';
     // On the course the place moves with the car. Beside it, or on another level, it waits.
+    const previous = l.you.p;
     const out = Math.max(f.side - q.l, -f.side - q.r), away = out > (l.c.sand ? 8 : 2.6) || Math.abs(c.z - q.z) > 5 || f.d > 45; if (!away) { l.you.p += ahead(l.c, here, f.s); l.you.side = f.side; } l.you.v = Math.max(0, c.vx * Math.cos(wrap(c.heading - q.h)));
     l.f.step(dt, away ? null : l.you, run || l.phase === 'done');
     if (run) {
       l.off = away || v.afloat.on ? l.off + dt : 0; l.still = Math.abs(c.vx) < 1 && l.t > 5 ? l.still + dt : 0; if (l.off > OUT || l.still > STUCK) this.reset(); const turned = Math.cos(wrap(c.heading - q.h)) < -.35 && c.vx > 2.5; l.wrongT = turned ? l.wrongT + dt : 0; l.wrong = l.wrongT > .8;
       // In the wake of a car the air pulls less.
       let wake = 0; for (const r of l.f.cars) { const d = r.p - l.you.p; if (d > 3 && d < 45 && Math.abs(r.side - l.you.side) < 1.5 && r.v > 18) wake = Math.max(wake, 1 - d / 45); } l.wake += (wake - l.wake) * Math.min(1, dt * 3); c.spec.cda = l.cda * (1 - .36 * l.wake);
-      const T = l.f.t; l.rec.step(dt, T, c, 0, l.you.p, () => 0); if (l.ghost) { const g = l.ghost.step(dt, c.x, c.y, Math.abs(c.vx), 0); l.diff = g.diff; const near = g.car ? Math.hypot(g.car.x - c.x, g.car.y - c.y) : 0; this.ghost?.pose(this.h.ghosts() ? g.car : null, near < 5 ? .3 : .9, Math.abs(c.vx), dt); }
+      const T = l.f.t; l.sectors.step(previous, l.you.p, T, dt); l.rec.step(dt, T, c, 0, l.you.p, () => 0); if (l.ghost) { const g = l.ghost.step(dt, c.x, c.y, Math.abs(c.vx), 0); l.diff = g.diff; const near = g.car ? Math.hypot(g.car.x - c.x, g.car.y - c.y) : 0; this.ghost?.pose(this.h.ghosts() ? g.car : null, near < 5 ? .3 : .9, Math.abs(c.vx), dt); }
       const lap = l.c.loop ? Math.floor(l.you.p / l.c.len) : 0; if (lap > l.lead) { l.lead = lap; if (lap < l.s.size) this.h.chime(true); } if (l.you.p >= l.total) this.finish(l, v, T);
     } else if (l.phase === 'done') this.ghost?.hide();
     const W = this.h.scene().world, G = (x: number, y: number) => W.terrain(x, y); // a dune also falls to the side, so on sand each car stands on the ground under it
@@ -167,7 +170,7 @@ export class Race implements RaceApi {
   private finish(l: Live, v: Drive, T: number) {
     l.phase = 'done'; l.done = 0; const c = v.car, late = (l.you.p - l.total) / Math.max(1, c.vx), t = T - late, i = at3(this.h.lang()), names = l.cars, rest = (r: Rival) => { if (r.done) return r.time; let s = r.p, q = T; const V = r.pace.v, C = l.c; while (s < l.total) { const k = Math.floor((C.from + s) / C.step); q += C.step / Math.max(6, V[C.loop ? ((k % C.n) + C.n) % C.n : Math.min(C.n - 1, k)] * .985); s += C.step; } return q; };
     const rows: Row[] = [...l.f.cars.map((r, k) => ({ name: names[k].text!, car: names[k].model!, hue: names[k].hue!, t: r.done ? r.time : Math.max(t + .1, rest(r)), you: false })), { name: rw('you', this.h.lang()), car: l.s.car, hue: '', t, you: true }].sort((a, b) => a.t - b.t), place = rows.findIndex(r => r.you) + 1, P = this.h.profile(), S = this.save(), k = key(l.s), was = S.best[k]?.t ?? null, cheated = this.h.cheated(), record = !cheated && (was === null || t < was), had = S.medals[l.s.course] ?? 0, m = cheated ? 0 : medal(place, l.s.rivals), day = dubaiDay(), today = !cheated && isDaily(l.s, day), fresh = today && m > 0 && !(S.daily?.day === day && S.daily.place <= 3), pay = cheated ? 0 : prize(l.s, place, l.total, had) + (fresh ? DAILY_PAY : 0);
-    l.card = { place, of: rows.length, t, rows, medal: m, record, was, pay, daily: fresh, cheated }; if (!cheated) { const p = P.value; P.set({ ...p, money: p.money + pay, race: { ...S, best: record ? { ...S.best, [k]: { t: Math.round(t * 100) / 100, car: l.s.car } } : S.best, medals: m > had ? { ...S.medals, [l.s.course]: m } : S.medals, ...(today ? { daily: { day, place: S.daily?.day === day ? Math.min(S.daily.place, place) : place } } : {}) }, updated: new Date().toISOString() }); }
+    l.card = { sectors: l.sectors.finish(t), place, of: rows.length, t, rows, medal: m, record, was, pay, daily: fresh, cheated }; if (!cheated) { const p = P.value; P.set({ ...p, money: p.money + pay, race: { ...S, best: record ? { ...S.best, [k]: { t: Math.round(t * 100) / 100, car: l.s.car } } : S.best, medals: m > had ? { ...S.medals, [l.s.course]: m } : S.medals, ...(today ? { daily: { day, place: S.daily?.day === day ? Math.min(S.daily.place, place) : place } } : {}) }, updated: new Date().toISOString() }); }
     if (record) { const g = makeGhost(k, l.s.car, this.h.paint(l.s.car), -t, l.rec.list); if (g) this.bests.put(g, ''); } this.h.sound(place <= 3 ? 'win' : 'good'); void i; this.publish(1);
   }
 

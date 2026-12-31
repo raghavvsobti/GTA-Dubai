@@ -43,19 +43,19 @@ export class Monitor {
 
   update(i: MonitorInput): Finding[] {
     this.me = i.car; const out: Finding[] = [], { dt, car, pos } = i, v = Math.abs(car.vx), kmh = v * 3.6; this.t += dt; this.dist += v * dt;
-    const add = (det: string, detail: string, cool = 8, estimated = false, severity?: Finding['severity']) => { if (this.t < this.shoved && PUSHED.has(det)) return; if ((this.cd.get(det) ?? -99) > this.t - cool) return; this.cd.set(det, this.t); out.push({ det, detail, estimated, severity }); this.record(det, detail, i, estimated, severity); };
+    const add = (det: string, detail: string, cool = 8, estimated = false, severity?: Finding['severity']) => { if (this.t < this.shoved && PUSHED.has(det)) return; const key = estimated ? 'advice:' + det : det; if ((this.cd.get(key) ?? -99) > this.t - cool) return; this.cd.set(key, this.t); out.push({ det, detail, estimated, severity }); if (!estimated) this.record(det, detail, i, severity); };
     if (i.ind === 'left' || i.ind === 'right') this.indAt[i.ind] = this.t; if (i.mirror) this.mirAt[i.mirror] = this.t;
     if (pos?.lane !== this.laneWas) { if (this.laneWas !== null && pos && pos.edge === this.prev?.edge) this.movedT = this.t; this.laneWas = pos?.lane ?? null; }
     for (const c of car.contacts) if (c.other) this.shoved = this.t + 4; else if (c.speed > ((ruleFor('collision')?.simulator_params.impact_speed_kmh ?? 3) / 3.6)) add('collision', `${c.kind} at ${Math.round(c.speed * 3.6)} km/h`, 3, false, c.speed > 2 ? 'critical' : 'major'); car.contacts.length = 0;
 
     if (pos && !(pos.edge.flags & EF.RACEWAY)) { // Road rules do not hold on a race track.
       const e = pos.edge, est = !!(e.cf & CF.SPEED), school = kmh > 32 && e.cls >= 4 && this.schools.some(s => Math.hypot(s.x - car.x, s.y - car.y) < 110), lim = e.speed, over = kmh - lim;
-      if (v > 2) { this.ex.speed += dt; if (over < 3) this.ex.speedOk += dt; this.ex.lane += dt; }
-      const sp = ruleFor('speeding')!.simulator_params; if (this.sustained('sp', over > (est ? 6 : Math.max(sp.warn_over_kmh, 2)), dt, sp.sustain_seconds)) add('speeding', `${Math.round(kmh)} km/h on a ${lim} km/h road${est ? ' (estimated limit)' : ''}`, 12, est, over > 40 ? 'critical' : over > 20 ? 'major' : 'minor');
+      if (v > 2) { if (!est) { this.ex.speed += dt; if (over < 3) this.ex.speedOk += dt; } this.ex.lane += dt; }
+      const sp = ruleFor('speeding')!.simulator_params; this.hold.delete(est ? 'sp' : 'spEst'); if (this.sustained(est ? 'spEst' : 'sp', over > (est ? 6 : Math.max(sp.warn_over_kmh, 2)), dt, sp.sustain_seconds)) add('speeding', `${Math.round(kmh)} km/h on a ${lim} km/h road${est ? ' (estimated limit)' : ''}`, 12, est, over > 40 ? 'critical' : over > 20 ? 'major' : 'minor');
       if (this.sustained('sch', school, dt, 1.5)) add('school_zone', `${Math.round(kmh)} km/h beside a school`, 40, true, 'minor');
       const wrong = Math.abs(pos.dh) > 2.09 || (!(e.flags & EF.ONEWAY) && e.cls <= 6 && paints(e) && pos.lat < -(e.lf + e.lb) * e.lw / 2 + (pos.dir === 1 ? e.lb : e.lf) * e.lw - 1.1); if (this.sustained('ww', wrong && v > 1.5, dt, ruleFor('wrong_way')!.simulator_params.sustain_seconds)) add('wrong_way', Math.abs(pos.dh) > 2.09 ? 'Against the direction of travel' : 'In the lanes for oncoming traffic', 10);
       const tot = (e.lf + e.lb) * e.lw / 2, sh = e.cls < 2 && !(e.flags & EF.LINK) && Math.abs(pos.lat) > tot - .4 && Math.abs(pos.lat) < e.hw + 1; if (this.sustained('sh', sh && v > 5, dt, 1.2)) add('shoulder_driving', 'On the hard shoulder', 12); if (this.sustained('hs', sh && v < .3, dt, 5)) add('hard_shoulder', 'Stopped on the shoulder', 60);
-      if (e.cls <= 4 && pos.lanes >= 3 && pos.lane === 0 && this.sustained('ls', kmh > 15 && kmh < lim - 20 && !this.lead(pos, 70), dt, 10)) add('minimum_speed', `${Math.round(kmh)} km/h in the left lane`, 40, est);
+      if (e.cls <= 4 && pos.lanes >= 3 && pos.lane === 0 && this.sustained('ls', kmh > 15 && kmh < lim - 20 && !this.lead(pos, 70), dt, 10)) add('minimum_speed', `${Math.round(kmh)} km/h in the left lane`, 40, est || !!(e.cf & CF.LANES));
 
       const lead = this.lead(pos, 90); if (lead && v > 8) { const h = lead.gap / v; this.ex.follow += dt; if (h > 1.7) this.ex.followOk += dt; if (this.sustained('tg', h < 1.15 && lead.v < v + 3, dt, 3)) add('tailgating', `${h.toFixed(1)} s behind the car ahead`, 12, false, h < .6 ? 'critical' : 'major'); } else this.hold.set('tg', 0);
 
@@ -98,9 +98,9 @@ export class Monitor {
     const A = p.edge.id * 2 + (p.dir === 1 ? 0 : 1), B = n.edge.id * 2 + (n.dir === 1 ? 0 : 1), t = angle(this.g.headingStart(B) - this.g.headingEnd(A)), many = (this.w.nodes.get(node)?.length ?? 0) > 2;
     if (this.g.banned(A, B)) add('illegal_u_turn', Math.abs(t) > 2.2 ? 'This U-turn is not allowed' : 'This turn is not allowed', 6);
     if (!many) return; const alt = Array.from(this.g.outArcs(node)).filter(o => o !== B && (o ^ 1) !== A).sort((a, b) => Math.abs(angle(this.g.headingStart(a) - this.g.headingEnd(A))) - Math.abs(angle(this.g.headingStart(b) - this.g.headingEnd(A))))[0], side = t < -.5 ? 'right' : t > .5 ? 'left' : null, ring = p.edge.flags & EF.ROUNDABOUT, into = n.edge.flags & EF.ROUNDABOUT, exit = n.edge.flags & EF.LINK && !(p.edge.flags & EF.LINK) && p.edge.cls <= 3;
-    if (ring && !into) { this.ex.changes++; if (this.t - this.indAt.right < 5) this.ex.indicated++; else add('no_indicator', 'Left the roundabout without signalling', 5); if (p.lanes >= 2 && p.lane === 0) add('roundabout_lane', 'Left the roundabout from the inner lane', 10); }
+    if (ring && !into) { this.ex.changes++; if (this.t - this.indAt.right < 5) this.ex.indicated++; else add('no_indicator', 'Left the roundabout without signalling', 5); if (p.lanes >= 2 && p.lane === 0) add('roundabout_lane', 'Left the roundabout from the inner lane', 10, !!(p.edge.cf & CF.LANES)); }
     else if (!ring && !into && v > 1 && (side || exit)) { const k = side ?? ((alt === undefined ? t < 0 : this.g.rightOf(B, alt)) ? 'right' : 'left'); this.ex.changes++; if (this.t - this.indAt[k] < 5) this.ex.indicated++; else add('no_indicator', exit ? 'Took the exit without signalling' : `Turned ${k} without signalling`, 5); }
-    const ar = p.dir === 1 ? p.edge.turnF : p.edge.turnB; if (ar && side && p.lane >= 0 && ar.length === p.lanes && ar[p.lane].length && !ar[p.lane].some(m => m.includes(side) || m === 'reverse')) add('wrong_turn_lane', `Turned ${side} from a lane marked for another direction`, 6);
+    const ar = p.dir === 1 ? p.edge.turnF : p.edge.turnB; if (ar && side && p.lane >= 0 && ar.length === p.lanes && ar[p.lane].length && !ar[p.lane].some(m => m.includes(side) || m === 'reverse')) add('wrong_turn_lane', `Turned ${side} from a lane marked for another direction`, 6, !!(p.edge.cf & (CF.LANES | CF.TURN)));
   }
 
   /** Outcome of one simulated hazard. */
@@ -113,10 +113,10 @@ export class Monitor {
       if (a.edge === car.edge && a.dir === car.dir && a.lane === car.lane) g = a.s - car.s; else { const e = car.edge, nn = car.dir === 1 ? e.b : e.a, st = a.dir === 1 ? a.edge.a : a.edge.b; if (nn === st && Math.abs(a.lane - car.lane) < .5 && e.len - car.s < reach) g = e.len - car.s + a.s; } if (g <= 0) continue; g -= a.len / 2 + 2.45; if (g < reach && (!best || g < best.gap)) best = { gap: Math.max(.1, g), v: a.v }; } return best;
   }
 
-  private record(det: string, detail: string, i: MonitorInput, estimated: boolean, sev?: Finding['severity']) {
-    const r = ruleFor(det), c = COST[det]; const severity = sev ?? (det === 'harsh_braking' ? 'minor' : r?.severity ?? 'minor'), k = severity === 'critical' ? 1.4 : severity === 'major' ? 1 : .55; if (c) this.lost[c[0]] = (this.lost[c[0]] ?? 0) + c[1] * k * (estimated ? .5 : 1);
+  private record(det: string, detail: string, i: MonitorInput, sev?: Finding['severity']) {
+    const r = ruleFor(det), c = COST[det]; const severity = sev ?? (det === 'harsh_braking' ? 'minor' : r?.severity ?? 'minor'), k = severity === 'critical' ? 1.4 : severity === 'major' ? 1 : .55; if (c) this.lost[c[0]] = (this.lost[c[0]] ?? 0) + c[1] * k;
     const old = this.incidents.find(q => q.rule === (r?.id ?? det) && q.detail === detail && this.t - q.t < 60); if (old) { old.count++; return; }
-    const p = r?.penalty; this.incidents.push({ rule: r?.id ?? det, title: r?.title ?? 'Braked harder than needed', severity, t: this.t, x: i.car.x, y: i.car.y, road: i.road, detail: detail + (estimated && !detail.includes('estimated') ? ' (estimated road data)' : ''), why: r?.explanation ?? 'Hard braking unsettles the car and surprises drivers behind you.', fix: FIX[det] ?? '', count: 1, penalty: p ? { fine: p.fine_aed, points: p.black_points, note: p.note ?? '', verification: p.verification } : null, source: r?.source.url ?? '' });
+    const p = r?.penalty; this.incidents.push({ rule: r?.id ?? det, title: r?.title ?? 'Braked harder than needed', severity, t: this.t, x: i.car.x, y: i.car.y, road: i.road, detail, why: r?.explanation ?? 'Hard braking unsettles the car and surprises drivers behind you.', fix: FIX[det] ?? '', count: 1, penalty: p ? { fine: p.fine_aed, points: p.black_points, note: p.note ?? '', verification: p.verification } : null, source: r?.source.url ?? '' });
   }
 
   /** null means the drive gave no chance to measure the skill. */

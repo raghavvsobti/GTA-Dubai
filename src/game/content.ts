@@ -62,6 +62,8 @@ export const JOURNEYS: Mission[] = [
   M('dubai-hatta', 'journey', 'Dubai to Hatta', P.festival, P.hatta, 6, 5200, 'More than 100 km across the desert to the mountains. The road leaves the emirate for a while, as it does in real life.', ['Hold your focus on long straights', 'Slow for each roundabout and town', 'Follow the changing limits'], ['Trucks', 'Camels and sand near the road in real life', 'Long bends in the hills'], { density: 'light' }),
   M('mosque-sail', 'journey', 'Jumeirah coast road', P.jmosque, P.sail, 1, 800, 'A slower drive along the coast to Burj Al Arab.', ['Stop smoothly at signals', 'Watch for people crossing'], ['Crossings', 'Cars that turn across you'], { via: [P.coast] }),
   M('mirdif-expo', 'journey', 'Mirdif to Expo City', P.mirdif, P.expo, 5, 2400, 'Cross the whole city on the outer highways.', ['Hold the limit for 40 minutes', 'Pick exits by number'], ['Trucks', 'Wind and sand'], { weather: 'dust' }),
+  M('museum-sunset', 'journey', 'The Museum at sunset', P.karama, P.burj, 2, 1400, 'Leave Karama at dusk, pass the Museum of the Future and finish at Burj Khalifa.', ['Visit every stop', 'Read signs early', 'Move right early for the exit'], ['Pedestrians in Karama', 'Glare'], { via: [P.museum], time: 17.75, density: 'normal', weather: 'clear' }),
+  M('dxb-rain', 'journey', 'Rainy airport pickup', P.dxb1, P.mankhool, 3, 1500, 'Bring a passenger home to Al Mankhool through evening rain.', ['Lights on', 'Smooth braking in queues', 'Read the overhead signs'], ['Taxis that stop suddenly', 'Queues at exits'], { time: 20, density: 'peak', weather: 'rain' }),
 ];
 
 export const LESSONS: Mission[] = [

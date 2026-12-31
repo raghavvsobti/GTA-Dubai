@@ -1,3 +1,4 @@
+import { bloomsAt, clothIndex, districtAt, dress } from './districtDress';
 import { TreeDetail } from './treeDetail';
 import { sent } from './send';
 import { some, whole, type Steps } from '../core/slices';
@@ -26,7 +27,7 @@ const SHARED: Partial<Record<Item, string>> = { [Item.CONE]: 'cone', [Item.AC]: 
 /** From roofs.glb, in three levels. */
 const UP: Partial<Record<Item, string>> = { [Item.CHILLER]: 'chiller', [Item.PACK]: 'pack', [Item.SPLIT]: 'split', [Item.PANEL_TANK]: 'panelTank', [Item.DRUMS]: 'drums', [Item.LIFT]: 'liftHouse', [Item.SKYLIGHT]: 'skylight', [Item.LAUNDRY]: 'laundry', [Item.VENTS]: 'vents', [Item.WALL_AC]: 'wallAc', [Item.WALL_LAMP]: 'wallLamp', [Item.SHOP_BOARD]: 'shopBoard', [Item.POTS]: 'pots', [Item.AWNING]: 'awnFixed', [Item.AWN_ROLL]: 'awnRoll', [Item.AWN_DOME]: 'awnDome', [Item.PIPES]: 'pipes' };
 const lin = (l: number[]) => l.map(c => new THREE.Color(c));
-const CLOTH = lin([0x24513a, 0x6b2226, 0x23395a, 0xbfae8a, 0x9a5a33, 0x3a3a3d, 0x2f6a6a, 0x8a6f2f]), PLASTIC = lin([0xe0571a, 0xe9e7e0]), PAINT = lin([0xc9c2b0, 0xc4b69c, 0xb9b2a6, 0xd2cdc2]);
+const CLOTH = { city: lin(dress.city.cloth), karama: lin(dress.karama.cloth), museum: lin(dress.museum.cloth), downtown: lin(dress.downtown.cloth) }, PLASTIC = lin([0xe0571a, 0xe9e7e0]), PAINT = lin([0xc9c2b0, 0xc4b69c, 0xb9b2a6, 0xd2cdc2]);
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YZX'), P = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Vector4();
 
 /** One draw call for many shapes. Every object picks its shape and level of detail, and those out of view are skipped. */
@@ -102,15 +103,19 @@ export class Street {
       const px = t.ox + d[o], py = t.oy + d[o + 1], r = Math.hypot(px - x, py - y), type = d[o + 5], seed = d[o + 6], h = d[o + 3], q = d[o + 4];
       if (type <= Item.NEEM) { if (r < cut) { const f = form(type, seed), z = q * grownTo(type, seed); leaf(f < 4 ? f : f - 4 + UMBRELLA, this.treeDetail.level(t, o, r / k, seed), this.mat(px, py, d[o + 2], h, 0, 0, z, z, z), seed); } return; }
       if (type < Item.BIN || type >= Item.SCRUB) { const dry = type >= Item.SCRUB; if (r > (dry ? 120 : 150) * k || seed > few || r > (dry ? 45 : 75) * k && (dry || type === Item.SHRUB || type === Item.BOUGAINVILLEA) && seed > .6) return; const lay = laid(d, o), lean = lay ? .75 * lay.k : 0, wide = q * (1 + .3 * (lay?.k ?? 0)); leaf(dry ? type - Item.SCRUB + SCRUB : type, r < 24 * k ? 0 : r < 70 * k ? 1 : 2, this.mat(px, py, d[o + 2], h, lay ? -Math.cos(lay.h - h) * lean : 0, lay ? Math.sin(lay.h - h) * lean : 0, wide, q * (1 - .65 * (lay?.k ?? 0)), wide), seed); return; }
-      if (type === Item.SHOP_LIGHT) { if (r < 130 * k && glows < this.glow.instanceMatrix.count) { this.glow.setMatrixAt(glows, this.mat(px, py, d[o + 2], h, 0, 0, 1, 1, q)); (this.glow.geometry.attributes.aSeed as THREE.InstancedBufferAttribute).setX(glows++, seed); } return; }
-      const roof = onRoof(type), wall = type === Item.WALL_AC; if (r > (roof ? 210 : isAwning(type) ? 170 : type === Item.PIPES ? 90 : type >= Item.BED ? 190 : type > Item.AWNING ? 60 : 110) * k && !(wall && r < 58) || (roof || wall) && seed > few) return; const g = this.thingShape.get(type); if (!g) return; const c = isAwning(type) ? CLOTH[Math.floor(seed * CLOTH.length)] : type === Item.LIFT ? PAINT[Math.floor(seed * PAINT.length)] : PLASTIC[(o / 7) % 2]; C.set(c.r, c.g, c.b, seed % 1); B.add(g[r < (roof ? 45 : 26) * k ? 0 : r < 100 * k ? 1 : 2], this.mat(px, py, d[o + 2], h, 0, 0, q, q, q), C);
-      if (type === Item.PLANTER && r < 70 * k) leaf(seed < .5 ? Item.SHRUB : Item.BOUGAINVILLEA, r < 24 * k ? 0 : 1, this.mat(px, py, d[o + 2] + .5, h + seed * 6, 0, 0, .8, .75, .8), seed); if (type === Item.NAME_SIGN && r < 60) signs.push([r, px, py, d[o + 2], h, seed]);
+      if (type === Item.SHOP_LIGHT) { if (r < 130 * k && glows < this.glow.instanceMatrix.count) { this.glow.setMatrixAt(glows, this.mat(px, py, d[o + 2], h, 0, 0, 1, 1, q)); (this.glow.geometry.attributes.aSeed as THREE.InstancedBufferAttribute).setXY(glows++, seed, dress[districtAt(px, py)].cool); } return; }
+      const roof = onRoof(type), wall = type === Item.WALL_AC; if (r > (roof ? 210 : isAwning(type) ? 170 : type === Item.PIPES ? 90 : type >= Item.BED ? 190 : type > Item.AWNING ? 60 : 110) * k && !(wall && r < 58) || (roof || wall) && seed > few) return; const g = this.thingShape.get(type); if (!g) return;
+      const district = isAwning(type) ? districtAt(px, py) : null;
+      const c = district ? CLOTH[district][clothIndex(district, seed)] : type === Item.LIFT ? PAINT[Math.min(PAINT.length - 1, Math.floor(seed * PAINT.length))] : PLASTIC[(o / 7) % 2];
+      // Only striped cloth gets an alpha above one in the furniture batch.
+      C.set(c.r, c.g, c.b, seed % 1 + (district && seed < dress[district].stripe ? 2 : 0)); B.add(g[r < (roof ? 45 : 26) * k ? 0 : r < 100 * k ? 1 : 2], this.mat(px, py, d[o + 2], h, 0, 0, q, q, q), C);
+      if (type === Item.PLANTER && r < 70 * k) leaf(bloomsAt(px, py, seed) ? Item.BOUGAINVILLEA : Item.SHRUB, r < 24 * k ? 0 : 1, this.mat(px, py, d[o + 2] + .5, h + seed * 6, 0, 0, .8, .75, .8), seed); if (type === Item.NAME_SIGN && r < 60) signs.push([r, px, py, d[o + 2], h, seed]);
     });
     // things that a crash knocked over: they are moved by wrecks.ts, their places here are written every frame
     const bar = this.thingShape.get(QUAY_RAIL), R = 230 * k; if (bar) for (const t of s.world.tiles.values()) { const d = t.street?.rail; if (!d || x < t.ox - R || y < t.oy - R || x > t.ox + 1000 + R || y > t.oy + 1000 + R) continue; C.set(1, 1, 1, .5); for (let o = 0; o < d.length; o += 5) { const X = t.ox + d[o], Y = t.oy + d[o + 1], r = Math.hypot(X - x, Y - y); if (r < R) B.add(bar[r < 60 * k ? 0 : 1], this.mat(X, Y, d[o + 2], d[o + 3], 0, 0, d[o + 4] / RAIL, 1, 1), C); } }
     for (const q of w.tipped as Tip[]) { const g = this.thingShape.get(q.type); q.slot = -1; if (!g || Math.hypot(q.t.x - x, q.t.y - y) > 150) continue; const c = PLASTIC[(q.o / 7) % 2]; C.set(c.r, c.g, c.b, q.seed % 1); q.slot = B.count; B.add(g[0], this.fall(q), C);
       // its plant goes with a planter, its name boards with a post
-      if (q.type === Item.PLANTER) { q.leaf = A.count; leaf(q.seed < .5 ? Item.SHRUB : Item.BOUGAINVILLEA, 1, this.sprout(q), q.seed); }
+      if (q.type === Item.PLANTER) { q.leaf = A.count; leaf(bloomsAt(q.t.x, q.t.y, q.seed) ? Item.BOUGAINVILLEA : Item.SHRUB, 1, this.sprout(q), q.seed); }
       if (q.type === Item.NAME_SIGN) { q.board = signs.length /* distance 0: they stay first when sorted */; signs.push([0, q.t.x, q.t.y, q.t.z, q.t.h, q.seed]); } }
     A.end(); B.end(); this.glow.count = glows; sent(this.glow.instanceMatrix, glows); sent(this.glow.geometry.attributes.aSeed as THREE.BufferAttribute, glows);
     let n = 0; const size = this.bays.geometry.attributes.aSize as THREE.InstancedBufferAttribute, cap = this.bays.instanceMatrix.count; w.each('bays', x, y, 190 * k, (t, d, o) => { if (n >= cap) return; this.bays.setMatrixAt(n, this.mat(t.ox + d[o], t.oy + d[o + 1], d[o + 2], d[o + 3], d[o + 4], d[o + 5], d[o + 7], 1, d[o + 6])); size.setXYZ(n++, d[o + 6], d[o + 7], ((d[o] * 3.1 + d[o + 1]) % 1 + 1) % 1); });

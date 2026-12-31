@@ -393,12 +393,33 @@ export class Game implements GameApi {
   }
   /** A live look into a home behind a see-through part of the screen. In the own home the player sits on the sofa, or stands at the window in the evening. */
   private shownHome = ''; private homeRun = 0; private homeAt = { x: .5, y: .5 };
-  room(id: RoomId | null, cx = .5, cy = .5, home = '') {
-    const s = this.scene; if (!id) { if (s instanceof RoomStage) this.closeStage(); else this.roomRun++; return; } this.homeAt = { x: cx, y: cy }; const free = () => { const { x: cx, y: cy } = this.homeAt; if (this.scene) this.scene.free = Math.abs(cx - .5) + Math.abs(cy - .5) < .02 ? null : { x: cx - Math.min(cx, 1 - cx), y: cy - Math.min(cy, 1 - cy), w: 2 * Math.min(cx, 1 - cx), h: 2 * Math.min(cy, 1 - cy) }; };
-    const v = this.profile.value, mine = !!home && home === (lifeOf(v).home || v.home), key = `${id} ${homeView(home)} ${mine}`; if (s?.room?.id === id && s.room.night === isNight(this.sky.hour) && this.shownHome === key) { free(); return; } if (this.shownHome === key && this.homeRun === this.roomRun) return; /* still on its way */ this.shownHome = key;
+  room(id: RoomId | null, cx = .5, cy = .5, home = '', ready?: (tour: import('./story/homeTour').HomeTour | null) => void) {
+    const s = this.scene; if (!id) { this.shownHome = ''; this.homeRun = 0; if (s instanceof RoomStage) this.closeStage(); else this.roomRun++; return; } this.homeAt = { x: cx, y: cy }; const free = () => { const { x: cx, y: cy } = this.homeAt; if (this.scene) this.scene.free = Math.abs(cx - .5) + Math.abs(cy - .5) < .02 ? null : { x: cx - Math.min(cx, 1 - cx), y: cy - Math.min(cy, 1 - cy), w: 2 * Math.min(cx, 1 - cx), h: 2 * Math.min(cy, 1 - cy) }; };
+    const v = this.profile.value, mine = !!home && home === (lifeOf(v).home || v.home), key = `${id} ${home} ${mine} ${isNight(this.sky.hour)}`;
+    if (this.shownHome === key && this.homeRun === this.roomRun) return;
+    if (!this.homeRun && s?.room?.id === id && s.room.night === isNight(this.sky.hour) && this.shownHome === key) { free(); return; }
+    this.shownHome = key;
     const look = lookOf(v), me: CastMember[] = mine ? [{ who: 'hero', pose: 'sit', right: 0, ahead: 0, turn: 0 }] : [];
-    const run = this.homeRun = ++this.roomRun;
-    void (mine ? this.people() : Promise.resolve(null)).then(cast => { if (run !== this.roomRun) return false; this.homeRun = run + 1; return this.enter(id, this.sky.hour, cast, me, look, homeView(home)); }).then(ok => { if (!ok) return; this.homeRun = 0; free(); if (mine && this.scene instanceof RoomStage) this.scene.act(isNight(this.sky.hour) ? 'home-stand' : 'home-sit'); }).catch(e => { this.homeRun = 0; console.warn('room', id, e); });
+    let token = this.homeRun = ++this.roomRun;
+    const failed = () => {
+      if (token !== this.roomRun) return;
+      this.shownHome = ''; this.homeRun = 0;
+      if (this.scene instanceof RoomStage) this.closeStage();
+      ready?.(null);
+    };
+    void (mine ? this.people() : Promise.resolve(null)).then(cast => {
+      if (token !== this.roomRun) return false;
+      token = this.homeRun = this.roomRun + 1;
+      return this.enter(id, this.sky.hour, cast, me, look, homeView(home));
+    }).then(ok => {
+      if (token !== this.roomRun) return;
+      const stage = this.scene;
+      if (!ok || !(stage instanceof RoomStage)) { failed(); return; }
+      this.homeRun = 0; free();
+      const pose = mine ? (isNight(this.sky.hour) ? 'home-stand' : 'home-sit') : null;
+      if (pose) stage.act(pose);
+      ready?.(stage.tour(pose, () => this.scene === stage && token === this.roomRun));
+    }).catch(e => { failed(); console.warn('room', id, e); });
   }
   /** The part after the one on show is known. Its code, its people and its files are fetched now, into the cache of the browser, so that the part opens faster. Nothing is drawn and nothing changes on the screen. */
   private warmed = '';
@@ -949,9 +970,12 @@ capers.end(); this.race.end(); this.cheats.end(); this.khalas.drop(); this.shot.
     const s = this.settings.value, L = s.lang, d = this.drive!; for (const e of list) {
       if (e.t === 'impact' || e.t === 'back' || e.t === 'water' || e.t === 'noroute') this.stopAids();
       if (this.yard && ['finding', 'tip', 'hazard', 'say', 'toll'].includes(e.t) || !heard(e, this.loose)) continue; // road rules do not count in the yard, and nothing counts in Explore mode or a look ahead
-      if (e.t === 'finding') this.shift?.spoil(); // a leg with a finding loses its bonus
+      if (e.t === 'finding' && !e.f.estimated) this.shift?.spoil(); // a leg with a finding loses its bonus, a guess about the road costs nothing
       if (e.t === 'say') { const k = (e.phrase as Phrase).key; if (this.hidden() && !['reroute', 'arrived', 'arrive_soon', 'too_late'].includes(k)) continue; if (this.familiar() >= 55 && k.startsWith('in_')) continue; this.voice(navLines(e.phrase, L, this.graph!), k.startsWith('now_')); }
-      else if (e.t === 'finding') { const cr = e.f.severity === 'critical'; if (s.coach === 'off' && !cr) continue; const t = e.f.det === 'lights_at_night' && !this.dark() ? say('lights_fog', L) : coachText(e.f.det, L) ?? tx(e.f.detail, L); this.coach(e.f.severity === 'minor' ? 'warn' : 'bad', t, e.f.det); if (s.coach === 'full') this.voice(t); }
+      else if (e.t === 'finding') { const cr = !e.f.estimated && e.f.severity === 'critical'; if (s.coach === 'off' && !cr) continue; const t = e.f.det === 'lights_at_night' && !this.dark() ? say('lights_fog', L) : coachText(e.f.det, L) ?? tx(e.f.detail, L); if (e.f.estimated) {
+        const label = L === 'ar' ? 'تقديري، بلا خصم' : L === 'hi' ? 'अनुमान, अंक नहीं कटेंगे' : 'Estimate, no deduction';
+        this.coach('info', label + ': ' + t);
+      } else this.coach(e.f.severity === 'minor' ? 'warn' : 'bad', t, e.f.det); if (s.coach === 'full') this.voice(t); }
       else if (e.t === 'tip') { if (s.coach !== 'full' || this.opts?.mode === 'assessment') continue; const t = hasText(e.key) ? say(e.key, L, e.p) : coachText(e.key, L, e.p) ?? ''; this.coach('info', t); this.voice(t); }
       else if (e.t === 'hazard') { if (s.coach !== 'off') this.coach(e.ok ? 'good' : 'warn', e.ok ? say('hazard_ok', L, { n: e.time.toFixed(1) }) : say('hazard_late', L)); }
       else if (e.t === 'reroute') { this.activeRoute.set(e.route); this.voice(speak({ key: 'reroute' }, L, this.graph!), true); } else if (e.t === 'noroute') this.note(say('trip_lost', L), 5);

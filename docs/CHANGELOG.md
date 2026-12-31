@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.23.1 (candidate)
+
+- Balanced steering by default; Arcade and Simulation modes, with speed-sensitive steering and lane assistance for the vehicle fleet.
+- Cruise control for personal drives at 20 km/h and above, and chauffeur mode on personal routes with a passenger cockpit view and manual takeover. Passenger drives cannot award mission or assessment results.
+- Recover the requested drive or active trip when the graphics context is lost during startup.
+- These are the previously tested 0.16.1 changes, brought forward onto 0.23.0 without rolling back the later districts, traffic, story, home, race, mission or rain fixes.
+
+## 0.23.0
+
+- Karama, the streets round the Museum of the Future and Downtown have their own awnings, plants and shop light.
+- More delivery riders at lunch and dinner. Careful drivers sound the horn earlier when you reverse at them.
+- Cars that pass are heard on the left or the right. Tunnels throw the sound back.
+- Limits and lanes that are only estimated give advice and cost nothing: no points, no bonus, no police.
+- Story: in the second year you choose between three jobs with their own pay.
+- Homes: choose the view in a room, sit down or stand up.
+- Race: three sector times after the finish. Two new journeys: the Museum at sunset, and a rainy airport pickup.
+- Stops of a trip count at the road beside the place, as the route does.
+
 ## Rain fix on 0.16.0
 
 - Rain: the road is wet stone again and no mirror. Fewer puddles, softer reflections, and paving that is damp and does not shine like glass.

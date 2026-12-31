@@ -202,7 +202,7 @@ export interface GameApi {
   stage(spec: string | null, colour?: string, cx?: number, cy?: number, w?: number, h?: number): void;
   /** Cars that may be chosen next: their files are fetched before. */ ahead(ids: string[]): void; /** The car that was taken starts: a short sound and its lamps. */ ignite(spec: string): void;
   /** Live look into the 3D model of a home, for screens without a car. null closes it. orbit() turns the view. cx, cy as in stage(). */
-  room(id: RoomId | null, cx?: number, cy?: number, home?: string): void;
+  room(id: RoomId | null, cx?: number, cy?: number, home?: string, ready?: (tour: import('./story/homeTour').HomeTour | null) => void): void;
   /** Arc-rotate camera: drag in CSS pixels, zoom in wheel or pinch steps (positive = closer). Works on the stage, in replay, when paused and in the outside views. */
   orbit(dx: number, dy: number, zoom?: number): void;
   /** The trip that is running, for the map. null = no goal, on foot, or a drive from memory. */ trip(): import('./trip').Trip | null;
