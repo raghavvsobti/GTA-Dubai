@@ -861,11 +861,11 @@ capers.end(); this.race.end(); this.cheats.end(); this.khalas.drop(); this.shot.
   private events(list: DriveEvent[]) {
     const s = this.settings.value, L = s.lang, d = this.drive!; for (const e of list) {
       if (this.yard && ['finding', 'tip', 'hazard', 'say', 'toll'].includes(e.t) || !heard(e, this.loose)) continue; // road rules do not count in the yard, and nothing counts in Explore mode or a look ahead
-      if (e.t === 'finding') this.shift?.spoil(); // a leg with a finding loses its bonus
+      if (e.t === 'finding' && !e.f.estimated) this.shift?.spoil(); // a leg with a finding loses its bonus, a guess about the road costs nothing
       if (e.t === 'say') { const k = (e.phrase as Phrase).key; if (this.hidden() && !['reroute', 'arrived', 'arrive_soon', 'too_late'].includes(k)) continue; if (this.familiar() >= 55 && k.startsWith('in_')) continue; this.voice(navLines(e.phrase, L, this.graph!), k.startsWith('now_')); }
       else if (e.t === 'finding') { const cr = !e.f.estimated && e.f.severity === 'critical'; if (s.coach === 'off' && !cr) continue; const t = e.f.det === 'lights_at_night' && !this.dark() ? say('lights_fog', L) : coachText(e.f.det, L) ?? tx(e.f.detail, L); if (e.f.estimated) {
-        const label = L === 'ar' ? 'تقديري، بلا خصم' : L === 'hi' ? 'अनुमान, अंक नहीं कटेंगे' : 'Estimate · no deduction';
-        this.coach('info', label + ' — ' + t);
+        const label = L === 'ar' ? 'تقديري، بلا خصم' : L === 'hi' ? 'अनुमान, अंक नहीं कटेंगे' : 'Estimate, no deduction';
+        this.coach('info', label + ': ' + t);
       } else this.coach(e.f.severity === 'minor' ? 'warn' : 'bad', t, e.f.det); if (s.coach === 'full') this.voice(t); }
       else if (e.t === 'tip') { if (s.coach !== 'full' || this.opts?.mode === 'assessment') continue; const t = hasText(e.key) ? say(e.key, L, e.p) : coachText(e.key, L, e.p) ?? ''; this.coach('info', t); this.voice(t); }
       else if (e.t === 'hazard') { if (s.coach !== 'off') this.coach(e.ok ? 'good' : 'warn', e.ok ? say('hazard_ok', L, { n: e.time.toFixed(1) }) : say('hazard_late', L)); }

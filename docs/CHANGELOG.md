@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.23.0
+
+- Karama, the streets round the Museum of the Future and Downtown have their own awnings, plants and shop light.
+- More delivery riders at lunch and dinner. Careful drivers sound the horn earlier when you reverse at them.
+- Cars that pass are heard on the left or the right. Tunnels throw the sound back.
+- Limits and lanes that are only estimated give advice and cost nothing: no points, no bonus, no police.
+- Story: in the second year you choose between three jobs with their own pay.
+- Homes: choose the view in a room, sit down or stand up.
+- Race: three sector times after the finish. Two new journeys: the Museum at sunset, and a rainy airport pickup.
+- Stops of a trip count at the road beside the place, as the route does.
+
 ## Rain fix on 0.16.0
 
 - Rain: the road is wet stone again and no mirror. Fewer puddles, softer reflections, and paving that is damp and does not shine like glass.
