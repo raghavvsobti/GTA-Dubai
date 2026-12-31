@@ -1,8 +1,9 @@
 /** The figure of the hero and how he carries himself: longer legs and wider shoulders on the same bones, a narrow track, a weight that changes sides, small things to do while he waits. */
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
+import { EYE_CLEAR, EYE_LIGHT } from '../src/render/castFine';
 import { heroRig, raise, type Rig } from '../src/render/cast';
-import { RISE, WIDE } from '../src/render/castPeople';
+import { RISE, SWING, TAIL, WIDE, WIDE2 } from '../src/render/castPeople';
 import { type Moment, Style } from '../src/render/foot/style';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -29,8 +30,21 @@ describe('the skeleton of the hero', () => {
   });
 });
 
+describe('the second figure', () => {
+  const a = rig(); for (const [s, i] of [['L', 1], ['R', -1]] as const) { a.names.push('fore' + s); a.parent.push(a.names.indexOf('arm' + s)); a.at.push(V(.2 * i, -.2)); const p = place(a, 'fore' + s).negate(); a.inverse.push(new THREE.Matrix4().makeTranslation(p.x, p.y, p.z)); }
+  const h = heroRig(a, WIDE2, TAIL, SWING), n = a.names.length;
+  it('has four more bones for the tail of the shirt, on the hips, behind the old ones, and they rest still', () => {
+    expect(h.names.slice(0, n)).toEqual(a.names); expect(h.names.slice(n)).toEqual(['cloth_frontL', 'cloth_frontR', 'cloth_backL', 'cloth_backR']); expect(a.names.length).toBe(n);
+    TAIL.forEach(([k, x, y, z], i) => { const p = place(h, k), hip = h.names.indexOf('hips'), rest = place(h, 'hips'); expect(p.distanceTo(V(x, y, z)), k).toBeLessThan(1e-9); expect(h.parent[n + i]).toBe(hip);
+      /* at rest a point of the shirt lies where the hips alone would have it */ const q = V(.1, .9, .1), own = new THREE.Matrix4().makeTranslation(p.x, p.y, p.z).multiply(h.inverse[n + i]), hips = new THREE.Matrix4().makeTranslation(rest.x, rest.y, rest.z).multiply(h.inverse[hip]); expect(q.clone().applyMatrix4(own).distanceTo(q.clone().applyMatrix4(hips)), k).toBeLessThan(1e-6); });
+  });
+  it('lets the elbows hang further out, evenly, with arms as long as before', () => {
+    const arm = (r: Rig, s: string) => place(r, 'fore' + s).sub(place(r, 'arm' + s)), l = arm(h, 'L'), r = arm(h, 'R'); expect(l.length()).toBeCloseTo(arm(a, 'L').length(), 6); expect(l.x).toBeCloseTo(-r.x, 6); expect(l.angleTo(arm(a, 'L'))).toBeCloseTo(SWING, 6); expect(l.x).toBeGreaterThan(arm(a, 'L').x);
+  });
+});
+
 describe('his style', () => {
-  const moment = (o: Partial<Moment>): Moment => ({ v: 0, go: 0, phase: 0, off: .6, h: 0, dt: 1 / 30, idle: 0, busy: false, ...o }) as Moment;
+  const moment = (o: Partial<Moment>): Moment => ({ v: 0, go: 0, phase: 0, steps: 0, off: .6, h: 0, dt: 1 / 30, idle: 0, busy: false, ...o }) as Moment;
   const feet = (wide: number) => ({ L: { p: V(0, .1, -wide), q: new THREE.Quaternion() }, R: { p: V(0, .1, wide), q: new THREE.Quaternion() } });
   it('walks near one line, and the shoes never cross', () => {
     const s = new Style(), wide = feet(.16), narrow = feet(.08); s.feet(wide, moment({ v: 1.5, go: 1 }), V()); s.feet(narrow, moment({ v: 1.5, go: 1 }), V());
@@ -54,3 +68,5 @@ describe('lamplight on him', () => {
     for (let h = 0; h < 24; h += .05) expect(Math.abs(darkness(h + .05) - darkness(h))).toBeLessThan(.1);
   });
 });
+
+describe('the material of the heroes', () => { it('finds the lines of the shader that it changes', () => { expect(EYE_CLEAR).not.toBe(EYE_LIGHT); expect(EYE_CLEAR).toContain('w1*2.2'); expect(EYE_CLEAR).toContain('-.40,.40'); }); });

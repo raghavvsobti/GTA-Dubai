@@ -11,14 +11,14 @@ def face(c): # spindle grille of seven floating bars, it runs down into the bump
 
 
 def back(c):
-    c.sy('tail', strip(c.B, [(c.yu(-2.4, 1.122), v) for v in np.linspace(c.rear(.62, 1.1)[1], c.mid, 11)], .001, rbar(.020, .010, .003), deg=60), REDL); c.sy('trim', strip(c.B, [(c.yu(-2.4, 1.020), v) for v in np.linspace(c.rear(.60, 1.0)[1], c.mid, 9)], .004, rbar(.034, .014, .005, 3), deg=60), CHROME); c.sy('trim', strip(c.RS, [c.rf(z, .60) for z in np.linspace(.67, .83, 5)], .0015, rbar(.036, .006, .002), deg=60), st(0x7a0709, .15)); blade(c, .465, .58, rear=True)
+    c.sy('tail', strip(c.B, [(c.yu(-2.4, 1.122), v) for v in np.linspace(c.rear(.62, 1.1)[1], c.mid, 11)], .001, rbar(.020, .010, .003), deg=60), REDL); c.sy('trim', strip(c.B, [(c.yu(-2.4, 1.020), v) for v in np.linspace(c.rear(.60, 1.0)[1], c.mid, 9)], .004, rbar(.034, .014, .005, 3), deg=60), CHROME); reflector(c, .60, .67, .83, .036); blade(c, .465, .58, rear=True)
 
 
 def tail_lamp(c):
     r, s_ = c.rear, c.side; return Polygon([r(.58, 1.080), r(.58, 1.150), r(.80, 1.158), s_(-2.05, 1.175), s_(-2.03, 1.135), s_(-2.17, 1.040), r(.80, 1.035)]).buffer(-.010).buffer(.010)
 
 
-CAR = dict(id='lx600', xf=1.550, xr=-1.300, wr=.405, arch=.466, doors=(.990, -.115, -1.190), width=.945, swell=.034, lip=.9895, brighthandles=False, belt=CHROME, frame=CHROME, beltend=-2.05,
+CAR = dict(id='lx600', rearkit=dict(apron=(.520, .560, .84), tips=[(.62, .160, .074, .024, 1)], badge=1.020), xf=1.550, xr=-1.300, wr=.405, arch=.466, doors=(.990, -.115, -1.190), width=.945, swell=.034, lip=.9895, brighthandles=False, belt=CHROME, frame=CHROME, beltend=-2.05,
     side=[(.055, .395), (.012, .445, .02), (.002, .70, 1.4), (.006, .950, .16), (.034, 1.070, .13), (.112, 1.145)], nose=((.40, .06), (.70, .010), (.86, 0), (1.0, .020), (1.08, .055), (1.12, .11), (1.145, .18)), tail=((.40, .05), (.80, .006), (1.0, 0), (1.10, .010), (1.145, .03)),
     plan=dict(nose=(2.490, .48, 2.440), front=(2.290, .36), rear=(-2.420, .22), tail=-2.478, crown=.010, bow=.004), rise=lambda x: .006 + (1.0 - x) * .010 + .050 * ease((-.70 - x) / .95) - .020 * ease((x - 1.5) / .9),
     house=dict(top=lambda x: 1.784 - .014 * ((x + .7) / 1.2) ** 2, screen=lambda t: 1.130 - .860 * t - .05 * t * (1 - t), side=lambda t: .840 - .155 * t + .060 * t * (1 - t), rear=lambda t: -2.430 + .335 * t - .08 * t * (1 - t), quarter=(-2.060, .270), corner=.16, round=.040),

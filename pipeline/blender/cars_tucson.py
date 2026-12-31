@@ -14,7 +14,7 @@ def face(c): # grille of dark facets, the outer ones are the running lights
 
 
 def back(c):
-    c.sy('tail', strip(c.B, [(c.yu(-2.2, 1.010), v) for v in np.linspace(c.rear(.60, 1.0)[1], c.mid, 11)], .001, rbar(.018, .010, .003), deg=60), REDL); diffuser(c, [(-.74, .26), (.74, .26), (.64, .430), (-.64, .430)], sty=PLAS, fins=0); blade(c, .335, .48, h=.07, rear=True); c.sy('trim', strip(c.RS, [c.rf(z, .52) for z in np.linspace(.66, .80, 5)], .0015, rbar(.030, .006, .002), deg=60), st(0x7a0709, .15))
+    c.sy('tail', strip(c.B, [(c.yu(-2.2, 1.010), v) for v in np.linspace(c.rear(.60, 1.0)[1], c.mid, 11)], .001, rbar(.018, .010, .003), deg=60), REDL); diffuser(c, [(-.74, .26), (.74, .26), (.64, .430), (-.64, .430)], sty=PLAS, fins=0); blade(c, .335, .48, h=.07, rear=True); reflector(c, .52, .66, .80, .030)
 
 
 def tails(c): # two claws under the light bar
@@ -26,7 +26,7 @@ def tail_lamp(c):
     r, s_ = c.rear, c.side; return Polygon([r(.60, .985), r(.60, 1.030), r(.78, 1.034), s_(-1.96, 1.065), s_(-1.97, 1.045), s_(-2.075, .990), s_(-2.12, .815), s_(-2.19, .810), s_(-2.17, .965), r(.770, .965), r(.760, .795), r(.690, .795), r(.655, .960)]).buffer(-.006).buffer(.006)
 
 
-CAR = dict(id='tucson', xf=1.435, xr=-1.320, wr=.355, arch=.402, ap=2.7, foot=.32, doors=(.940, -.115, -1.130), width=.894, swell=.026, lip=.9265, lipw=.026, fall=.07, housing=.82, under=(.25, 1.36), cards=.46, step=None, cladding=PLAS, sill=.375, sillsty=PLAS, gate=.70, apron=.570, apronR=.640, handle=.900,
+CAR = dict(id='tucson', rearkit=dict(tips=[(.56, .150, .060, .020, 0)], badge=1.085), xf=1.435, xr=-1.320, wr=.355, arch=.402, ap=2.7, foot=.32, doors=(.940, -.115, -1.130), width=.894, swell=.026, lip=.9265, lipw=.026, fall=.07, housing=.82, under=(.25, 1.36), cards=.46, step=None, cladding=PLAS, sill=.375, sillsty=PLAS, gate=.70, apron=.570, apronR=.640, handle=.900,
     side=[(.066, .245), (.016, .295, .03), (.004, .47, .9), (.006, .66, .25), (.020, .790, .06), (.024, .890, .08), (.095, .990)], nose=((.25, .08), (.42, .012), (.55, 0), (.72, .012), (.84, .040), (.91, .085), (.990, .17)), tail=((.25, .10), (.45, .02), (.62, 0), (.82, .008), (.93, .030), (.990, .048)),
     plan=dict(nose=(2.275, .42, 2.205), front=(1.990, .48), rear=(-2.130, .36), tail=-2.268, crown=.010, bow=.008), rise=lambda x: .006 + (1.0 - x) * .026 + .036 * ease((-1.0 - x) / .8) - .080 * ease((x - 1.0) / 1.2),
     house=dict(top=lambda x: 1.546 - .034 * ((x + .45) / 1.05) ** 2, screen=lambda t: 1.030 - .850 * t - .05 * t * (1 - t), side=lambda t: .796 - .172 * t + .066 * t * (1 - t), rear=lambda t: -2.210 + .500 * t - .10 * t * (1 - t), quarter=(-1.800, .330), corner=.19, round=.075, panes=(.080, .895)), belt=SATIN, frame=SATIN, beltend=-1.86,

@@ -69,7 +69,9 @@ Known differences:
 
 - **Body.** The outside skin and the liveries keep all their triangles from the source file to the game. Only hidden trim, wheels and cabin are thinned out.
 - **Wheels.** Rim size follows the tyre size. Spokes have depth, behind them sit a brake disc and a calliper. Tyres have grooves and a stepped side wall. `src/render/models/wheels.ts` holds the designs.
-- **Paint.** `paintMaterial` in `materials.ts` adds metal flakes, slight orange peel in the clear coat and dust at the sills. The flakes fade with distance, so they do not flicker.
+- **Paint.** `paintMaterial` in `materials.ts` adds metal flakes, slight orange peel in the clear coat and dust at the sills. Far away several flakes share one pixel: the cells grow with the distance and the effect gets weaker, so the paint keeps a fine grain and does not flicker. On high and ultra the paint, the trim and the glass reflect the live street of `probe.ts`. That picture is darker than the open sky, so `LIFT` there brightens it for opaque parts.
+- **Rear.** `rear_kit` in `cars_form.py` gives most cars the black lower bumper, exhaust tips, reversing camera, tow cover, heating wires and a plain round badge without a maker's sign. `rearkit` in the car's file sets what it gets. Reflectors have a gloss frame. The 911, the Hilux, the F-150 and the G 63 have rears drawn by themselves.
+- **Light on the road.** The dark patch under the player's car (`rig.ts`) reaches 3 m behind it and carries the red of the tail and brake lamps. It is one mesh and no extra light. Traffic does not have it.
 - **Plates.** `src/render/plates.ts` draws them. The car of the player has a plate of 2048 by 433 pixels with raised letters. Traffic shares one sheet of 4096 by 2048 pixels with 128 numbers.
 - **Cabin.** The driver display and the centre screen are 2048 by 1024 pixels each, half of that on phones. Leather and plastic get their grain in the shader. Seams on the dashboard and the steering wheel are modelled.
 
@@ -89,6 +91,17 @@ In the game with such a body: G 63, Land Cruiser with its police version, Patrol
 2. Doors, lamps and grille are cut out of the sheets. Each lamp has a dark housing, bars of light and a clear or red cover. Grilles are open and have real bars. Each panel gets a rolled edge and a gap of 4 mm. Behind the gaps lies a dark inner wall.
 3. The levels for traffic are built from the same sheets with fewer stations. Nothing is thinned out afterwards, so highlights stay even. The level for the far distance is one closed skin that is laid over the body.
 4. `cars_make.py` writes the body into the export of the car. Wheels, steering wheel and wipers stay. `art/bodies.mjs` puts the levels into the two traffic files. `python pipeline/blender/transit_people.py --cars <raw>` then puts people into the driver seats.
+
+### Doors
+
+The two front doors open on every car of the player and on every vehicle of the street that has a cabin. Motorbikes, scooters and bicycles have none. Buses have only the door at the front right: two leaves on a city bus, one on a coach.
+
+1. `pipeline/blender/cars_doors.py` writes `data/doors.json`: for each vehicle the outline of the door as rows from sill to roof, the handle, the seat and the mirror. Run it again when the outline of a car changes: `python -B pipeline/blender/cars_doors.py [ids]`.
+2. `src/render/models/doors.ts` cuts the door out of the finished body while the game runs. The skin of the door is the skin of the car, so dents, colour and dirt go on over the gap. New are the edge, the inner side, the frame and the sill.
+3. `src/render/doorways.ts` draws it. The own car changes the shapes of its meshes and takes the mirror along. One car of the street leaves the batch while its door is open and is drawn in two batches of its own, with the same shaders. A shut door costs nothing. An open one costs two draw calls on a car of the street and up to about ten on the own car.
+4. Who opens a door asks `doorOf` in `src/core/doorParts.ts` and calls `set` in every picture. After four pictures without a call the door is shut. The first call for another model cuts that model and waits for the graphics card, so ask when the player reaches for the handle and not when the door moves.
+
+Only one car of the street can have an open door at a time.
 
 The taxi and the school car that the story uses are the Camry and the Corolla with a livery, `src/render/models/heavy.ts`.
 
@@ -120,4 +133,4 @@ Earlier versions had seven invented cars. A save or an account that holds one ge
 
 ## Tests
 
-`tests/vehicles.test.ts` checks the data file, the names, the old saves and the parking sizes. `tests/models.test.ts` checks sizes, budgets, lamps and the shipped files. `tests/sim.test.ts` checks sprint and top speed. `tests/yard.test.ts` drives each car through the yard test.
+`tests/vehicles.test.ts` checks the data file, the names, the old saves and the parking sizes. `tests/models.test.ts` checks sizes, budgets, lamps and the shipped files. `tests/sim.test.ts` checks sprint and top speed. `tests/doors.test.ts` opens every door on both sides: it stays off the body and the ground, and the handle lies on the skin. `tests/doorways.test.ts` checks which car is drawn open and that it goes back. `tests/yard.test.ts` drives each car through the yard test.

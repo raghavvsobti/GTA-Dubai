@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { LOOK, type CastMember, type Look, type Pose, type Who } from '../src/game/story/types';
 import { SCRIPT } from '../src/game/story/script';
-import { Bank, Cast, CLOTH, type Figure, fileFor, fromLook, fromSeed, GUESTS, HAIR, NAMED, type Person, SKIN } from '../src/render/cast';
+import { Bank, Cast, CLOTH, type Figure, fileFor, fromLook, fromSeed, GUESTS, HAIR, KEEP, NAMED, type Person, SKIN } from '../src/render/cast';
 import files from '../src/render/castFiles.json';
 import { Pictures } from '../src/render/castMaterials';
 import { BODIES, HEADS, whoIs } from '../src/render/castPeople';
@@ -17,7 +17,7 @@ const tris = (g: Gltf, n: string) => { const m = g.nodes.find(q => q.name === n)
 const POSES: Pose[] = ['stand', 'talk', 'listen', 'phone', 'text', 'wave', 'walk', 'sit', 'clipboard', 'handshake', 'luggage', 'cheer'], WHO: Who[] = ['friend', 'hr', 'agent', 'instructor', 'examiner', 'clerk', 'driver', 'family'];
 
 /** Bones as in the file, empty shapes for every mesh: enough to put people in place and count. */
-const heads = new Map<string, Gltf>(), file = (n: string, tier = 'high') => { const k = `cast/${n}_${tier === 'medium' ? n === 'h_hero' ? 'medium' : n[0] === 'h' ? 'high' : 'low' : tier}.glb`; if (!heads.has(k)) heads.set(k, read(k)); return heads.get(k)!; };
+const heads = new Map<string, Gltf>(), file = (n: string, tier = 'high') => { const k = `cast/${n}_${tier === 'medium' ? ['h_hero', 'h_hero2', 'b_hero2'].includes(n) ? 'medium' : n[0] === 'h' ? 'high' : 'low' : tier}.glb`; if (!heads.has(k)) heads.set(k, read(k)); return heads.get(k)!; };
 function fake(tier: 'high' | 'medium' | 'low' = 'high') {
   const b = new Bank(new Pictures(), tier), empty = (n: number) => { const g = new THREE.BufferGeometry(); g.setIndex(new THREE.BufferAttribute(new Uint16Array(n), 1)); return g; };
   for (const n of rig.nodes) if (n.mesh !== undefined && !n.name.startsWith('rig_')) b.geo.set(n.name, empty(rig.accessors[rig.meshes[n.mesh].primitives[0].indices].count));
@@ -47,7 +47,7 @@ describe('files of the cast', () => {
 describe('figures', () => {
   const count = (c: Cast, look: Look, l: 0 | 1) => { c.set([{ who: 'hero', pose: 'stand', right: 0, ahead: 0, turn: 0 }], { x: 0, y: 0, z: 0, h: 0 }, look); (c as unknown as { list: { f: Figure }[] }).list[0].f.setLevel(l); return c.count(); };
   it.each([['high', 60000], ['medium', 25000], ['low', 12000]] as const)('every look on %s stays under %i triangles near and 7,000 far', (tier, most) => {
-    const c = stage(tier); for (const body of ['a', 'b'] as const) for (const hair of [0, 1, 2, 3, 4, 5, 6] as const) for (const outfit of [0, 1, 2, 3, 4, 5, 6] as const) { const look: Look = { ...LOOK, body, hair, outfit, glasses: hair === 1 }, k = JSON.stringify(look), near = count(c, look, 0), far = count(c, look, 1); expect(near.tris, k).toBeGreaterThan(5000); expect(near.tris, k).toBeLessThan(most); expect(near.calls, k).toBeLessThan(18); expect(far.tris, k).toBeGreaterThan(800); expect(far.tris, k).toBeLessThan(7000); }
+    const c = stage(tier); for (const body of ['a', 'b'] as const) for (const hair of [0, 1, 2, 3, 4, 5, 6, 7] as const) for (const outfit of [0, 1, 2, 3, 4, 5, 6, 7] as const) { const look: Look = { ...LOOK, body, hair, outfit, glasses: hair === 1 }, k = JSON.stringify(look), near = count(c, look, 0), far = count(c, look, 1); expect(near.tris, k).toBeGreaterThan(5000); expect(near.tris, k).toBeLessThan(most); expect(near.calls, k).toBeLessThan(18); expect(far.tris, k).toBeGreaterThan(800); expect(far.tris, k).toBeLessThan(7000); }
   });
   it('the numbers of a look mean the same colours as in the portraits', () => { const hex = (n: number[]) => n.map(v => '#' + v.toString(16).padStart(6, '0')); expect(hex(SKIN)).toEqual(face.SKIN); expect(hex(HAIR)).toEqual(face.HAIR); expect(hex(CLOTH)).toEqual(face.CLOTH); });
   it('a seed always gives the same passer-by, and seeds differ', () => { expect(fromSeed(12)).toEqual(fromSeed(12)); const p = Array.from({ length: 80 }, (_, i) => fromSeed(i)); expect(new Set(p.slice(0, 40).map(q => JSON.stringify(q))).size).toBe(40); expect(new Set(p.map(q => q.head)).size).toBeGreaterThan(15); for (const n of ['m_a21', 'f_a10', 'construction']) expect(p.some(q => q.wear.startsWith(n)), n).toBe(true); });
@@ -62,4 +62,13 @@ describe('scenes', () => {
     for (const b of scenes) { c.set(b.cast, at, LOOK); for (const kind of ['wide', 'two', 'close'] as const) for (const m of b.cast) { if (m.who === 'extra') continue; const s = c.shot(kind, m.who), e = local(s.eye), t = local(s.aim); expect(e.r, `${b.id} ${kind}`).toBeLessThan(1.45); expect(e.r).toBeGreaterThan(-3.4); expect(Math.abs(e.a)).toBeLessThan(8); expect(e.z).toBeGreaterThan(1); expect(Math.hypot(e.a - t.a, e.r - t.r)).toBeGreaterThan(1); for (const o of b.cast) expect(Math.hypot(o.right - e.r, o.ahead - e.a), `${b.id} ${kind}: inside somebody`).toBeGreaterThan(.45); } }
   });
   it('every named person has a figure', () => { const c = stage(); for (const who of WHO) { c.set([{ who, pose: 'talk', right: 0, ahead: 0, turn: 0 } as CastMember], { x: 0, y: 0, z: 0, h: 0 }, LOOK); expect(c.count().tris).toBeGreaterThan(10000); } });
+});
+
+describe('people who left', () => {
+  it('a crowd that changes in every scene does not fill the memory, and the second way does not grow', () => {
+    const c = stage('low'), b = (c as unknown as { bank: Bank }).bank, live = new Set<THREE.BufferGeometry>(), set = b.pieces.set.bind(b.pieces); b.pieces.set = (n, l) => { for (const q of l) if (!live.has(q.geo)) { live.add(q.geo); q.geo.addEventListener('dispose', () => live.delete(q.geo)); } return set(n, l); };
+    const extra = (seed: number): CastMember => ({ who: 'extra', pose: 'stand', right: 0, ahead: 0, turn: 0, seed }), spot = { x: 0, y: 0, z: 0, h: 0 }, met = new Set<string>();
+    const way = () => { let most = 0; for (let i = 2; i < 40; i++) { c.set([extra(i * 3), extra(i * 3 + 1)], spot, LOOK); for (const n of b.pieces.keys()) met.add(n); expect(b.pieces.size).toBeLessThanOrEqual(KEEP + 4); most = Math.max(most, live.size); } return most; };
+    const one = way(), all = met.size, two = way(); expect(all).toBeGreaterThan(KEEP + 4); expect(two).toBeLessThanOrEqual(one); expect(live.size).toBe([...b.pieces.values()].flat().length);
+  });
 });

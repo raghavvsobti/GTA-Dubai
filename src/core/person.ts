@@ -28,6 +28,7 @@ export class Person {
   constructor(readonly w: World) { this.ground = footingOf(w); }
 
   /** how much faster than a real person the feet go */ quick = 1;
+  /** radians from the body to where he wants to go: head and shoulders turn there first */ toward = 0; /** back again out of a run: 1 = the foot stops the body, 2 = he turns on it and pushes off, 0 = no such turn */ pivot: 0 | 1 | 2 = 0;
   /** aiming: the way the body looks, null = where it goes; and the way of the feet beside it */ face: number | null = null; private sway = 0;
   /** may go into the water and swim there */ swims = false; /** metres of water over the ground here, 0 = dry */ deep = 0; /** height of the water */ level = 0;
   /** no ground under the feet */ get swimming() { return this.deep > SWIM.feet && !this.leap.air; }
@@ -35,7 +36,7 @@ export class Person {
   private stand(f: Foot): number { if (!f.water || !this.swims) return f.z; const t = this.w.tiles.get(`${Math.floor(this.x / 1000)}_${Math.floor(this.y / 1000)}`); this.level = t?.water?.[0]?.z ?? this.level; return Math.max(f.z, this.level - SWIM.feet); }
   /** Depth of now, after a step. */
   private wade() { const f = this.foot; this.deep = f.water && this.swims ? Math.max(0, this.level - this.ground.at(this.x, this.y, this.z, this.f).z) : 0; }
-  place(x: number, y: number, z: number, h: number) { this.x = x; this.y = y; this.h = h; this.v = this.turn = 0; this.ground.at(x, y, z, this.foot); this.z = this.foot.z = this.stand(this.foot); this.along = null; this.leap.stop(); this.wade(); }
+  place(x: number, y: number, z: number, h: number) { this.x = x; this.y = y; this.h = h; this.v = this.turn = this.toward = this.pivot = 0; this.ground.at(x, y, z, this.foot); this.z = this.foot.z = this.stand(this.foot); this.along = null; this.leap.stop(); this.wade(); }
   /** May a person stand here? z = height of the feet. */
   free(x: number, y: number, z: number, bodies: readonly Body[] = [], room = 0): boolean {
     const f = this.ground.at(x, y, z, this.f); if (f.water || Math.abs(f.z - z) > .6) return false; return !this.solid(x, y, f.z, FOOT.body + room) && !bodies.some(b => this.touch(b, x, y, f.z, FOOT.body + room));
@@ -89,7 +90,7 @@ export class Person {
   /** Off the ground, or over a low thing that is in the way. The speed stays. False = not now. */
   jump(bodies: readonly Body[] = []): boolean {
     if (this.leap.on || this.shy < .4) return false; const o = overWhat(this.w, this.ground, this.x, this.y, this.z, this.h, FOOT.body, (x, y, z) => { const f = this.ground.at(x, y, z, this.f); return !f.water && Math.abs(f.z - z) < .05 && this.w.tiles.has(`${Math.floor(x / 1000)}_${Math.floor(y / 1000)}`) && !this.solid(x, y, f.z); });
-    /* nobody comes down in front of a car */ const clear = !o || !bodies.some(b => { const go = b.v * o.time, q = { ...b, x: b.x + Math.cos(b.h) * go, y: b.y + Math.sin(b.h) * go }; return [b, q].some(c => Person.risk(c, o.x1, o.y1, o.z1, .4) || this.touch(c, o.x1, o.y1, o.z1, FOOT.body + .05) || this.touch(c, (o.x0 + o.x1) / 2, (o.y0 + o.y1) / 2, o.z0, FOOT.body)); }); return this.leap.start(clear ? o : null);
+    /* nobody comes down in front of a car */ const clear = !o || !bodies.some(b => { const go = b.v * o.time, q = { ...b, x: b.x + Math.cos(b.h) * go, y: b.y + Math.sin(b.h) * go }; return [b, q].some(c => Person.risk(c, o.x1, o.y1, o.z1, .4) || this.touch(c, o.x1, o.y1, o.z1, FOOT.body + .05) || this.touch(c, (o.x0 + o.x1) / 2, (o.y0 + o.y1) / 2, o.z0, FOOT.body)); }); return this.leap.start(clear ? o : null, this.v < 1.2 ? .1 : undefined);
   }
   /** One step of time. bodies = cars near by, people = the ones on the pavement, who are pushed softly. */
   step(dt: number, wish: Wish, bodies: readonly Body[] = [], people: readonly Round[] = []) {
@@ -104,11 +105,14 @@ export class Person {
     // A car that cannot stop any more: out of its way first, at a run.
     let flee = 0, fx = 0, fy = 0; for (const b of bodies) { const k = Person.risk(b, this.x, this.y, this.z); if (!k) continue; const side = (this.y - b.y) * Math.cos(b.h) - (this.x - b.x) * Math.sin(b.h), d = b.wid / 2 + F.body + .4 - Math.abs(side); if (d > flee) { flee = d; fx = -Math.sin(b.h) * k; fy = Math.cos(b.h) * k; } }
     if (flee > 0) { this.shy = 0; this.held = 1.2; const l = Math.min(flee, 3.4 * dt), x = this.x, y = this.y; this.move(fx * l, fy * l, bodies); if (Math.hypot(this.x - x, this.y - y) < l * .3) this.move(-fx * l, -fy * l, bodies); this.v = Math.max(0, this.v - 12 * dt); this.way += l; this.along = null; return; }
-    const d = angle(want - this.h), rate = this.v < .4 ? F.spin : this.v < 2 ? F.bend : F.bend + (F.lean - F.bend) * Math.min(1, (this.v - 2) / 2), t = go && !air && this.face === null ? Math.max(-rate, Math.min(rate, d * 9)) : 0; this.turn += (t - this.turn) * Math.min(1, dt * 14); let da = this.turn * dt; if (go && Math.abs(da) > Math.abs(d) && da * d > 0) da = d; this.h = angle(this.h + da);
+    const d = angle(want - this.h), rate = this.v < .4 ? F.spin : this.v < 2 ? F.bend : F.bend + (F.lean - F.bend) * Math.min(1, (this.v - 2) / 2), eyes = this.face !== null; this.toward = go && !eyes ? d : 0;
+    // Back again out of a run: he does not run round in a bow. He brakes on one foot, turns on it and pushes off.
+    if (!go || air || eyes || this.swimming) this.pivot = 0; else if (!this.pivot && this.v > 2.6 && Math.abs(d) > 2.1) this.pivot = 1; else if (this.pivot === 1 && (this.v < 1.3 || Math.abs(d) < 1)) this.pivot = 2; else if (this.pivot === 2 && Math.abs(d) < .3) this.pivot = 0;
+    const pv = this.pivot, spin = pv === 1 ? 1.4 : pv === 2 ? 9 : rate, t = go && !air && !eyes ? Math.max(-spin, Math.min(spin, d * 9)) : 0; this.turn += (t - this.turn) * Math.min(1, dt * 14); let da = this.turn * dt; if (go && Math.abs(da) > Math.abs(d) && da * d > 0) da = d; this.h = angle(this.h + da);
     // Aiming: the body looks where the eye looks, the feet go where they are sent.
     const eye = air ? null : this.face; if (eye !== null) { const e = angle(eye - this.h); this.turn = Math.max(-11, Math.min(11, e * 14)); this.h = angle(this.h + (Math.abs(this.turn * dt) > Math.abs(e) ? e : this.turn * dt)); this.sway += ((go ? angle(Math.atan2(wish.y, wish.x) - this.h) : this.sway) - this.sway) * (this.v < .1 ? 1 : Math.min(1, dt * 12)); }
     // Who faces the other way turns first and then goes.
-    const face = Math.max(0, Math.cos(d)); top *= eye !== null ? 1 : Math.abs(d) > 1.9 && this.v < 1 ? 0 : .25 + .75 * face; /* in the air nothing speeds up or brakes */ const dv = air ? 0 : top - this.v; this.v += Math.max(-(F.stop + this.v * .95) * dt, Math.min(F.start * this.quick * dt, dv)); if (this.v < .02 && !top && !air) this.v = 0;
+    const face = Math.max(0, Math.cos(d)); top *= eye !== null ? 1 : Math.abs(d) > 1.9 && this.v < 1 ? 0 : pv === 1 ? 0 : pv === 2 ? face > .1 ? 1 : 0 : .25 + .75 * face; /* in the air nothing speeds up or brakes */ const dv = air ? 0 : top - this.v; this.v += Math.max(-(F.stop + this.v * (pv === 1 ? 3 : 1.15)) * dt, Math.min(F.start * (pv ? 1.6 : 1) * this.quick * dt, dv)); if (this.v < .02 && !top && !air) this.v = 0;
     const to = this.h + (eye !== null ? this.sway : 0); let l = this.v * dt, dx = Math.cos(to) * l, dy = Math.sin(to) * l;
     // Nobody steps in front of a car that is too near.
     if (l > 0) for (const b of bodies) if (Person.risk(b, this.x + dx + Math.cos(this.h) * .25, this.y + dy + Math.sin(this.h) * .25, this.z, .25)) { this.held = 1.2; this.v = Math.max(0, this.v - 14 * dt); l = 0; break; }

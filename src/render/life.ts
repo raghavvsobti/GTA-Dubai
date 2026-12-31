@@ -1,7 +1,7 @@
 import { MAT, NEAR, RISE, STREET, fr, type Look, type Wall } from './grammar';
 
 /** Traces of the people who live in a house: washing on the rail, plants, blinds hung between the slabs, dishes, cupboards, pipes. All seeded by house, bay and storey. */
-type RGB = [number, number, number];
+type RGB = readonly [number, number, number];
 export type Put = (w: Wall, u: number, z: number, l: number, h: number, d: number, c: RGB, mat: number, reach: number, out?: number) => void;
 const CLOTH: RGB[] = [[.62, .60, .56], [.42, .09, .08], [.10, .19, .36], [.55, .40, .12], [.10, .28, .22], [.45, .43, .42], [.52, .24, .30], [.07, .08, .11]], SCREEN: RGB[] = [[.42, .32, .18], [.12, .22, .15], [.46, .42, .34], [.15, .20, .30]], LEAF: RGB[] = [[.075, .16, .035], [.11, .20, .05], [.05, .12, .04]], POT: RGB = [.34, .13, .06], IRON: RGB = [.14, .14, .14], WHITE: RGB = [.56, .55, .52];
 /** Two numbers of 0..1 for a place. */

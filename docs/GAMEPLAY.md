@@ -141,6 +141,23 @@ Levels, 14 achievements, a daily streak, mastery per district and per road.
 
 Mirrors, indicators, belt, lights, wipers, horn and gear selector work, and the monitor reads them.
 
+## Gangster mode: taking a car and fighting
+
+All of this exists only in Gangster mode. The buttons are the ones you know.
+
+**Taking a car.** Press the door button beside a car. The hand goes to the handle, the door swings open, and what follows depends on the driver: he is pulled out by collar and arm and falls, he gives up and climbs out with his hands up, or he lands one blow first. If you are too slow, he may lock the door and drive off. A parked car is tried first, then the elbow goes through the glass and the alarm starts. Riders of motorbikes are pulled off to the side. You can walk away until you have hold of the driver. Hold the door button to be quicker. Afterwards the driver gets up, shouts, and then runs, phones the police or comes after you.
+
+**Fighting.** Blows follow each other by themselves: jab, cross, hook, then to the body and an uppercut. Very near it is a knee, out of a run a kick.
+
+| You do | What happens |
+|---|---|
+| Raise the guard at the last moment | You step aside. He is open for a second and your next blow counts more. |
+| Guard and punch | A shove. With a car or a wall behind him, a throw against it. |
+| Punch somebody who can hardly stand | One last heavy blow. |
+| Many blows without a pause | You are out of breath, slower and weaker, until you rest. |
+
+Several opponents take turns: one strikes, the others go round you. There is no blood, and children are never part of it.
+
 ## Cheat codes
 
 Press L while you play, type the code and press Enter. On a phone or with a controller, open Pause and then Cheats. The codes work in Explore, free drives and Gangster mode, not in the story. A drive with a cheat brings no records and no rank.

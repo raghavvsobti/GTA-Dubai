@@ -102,6 +102,7 @@ const blank = (r: number, g: number, b: number, a: number) => { const t = new TH
 /** A picture that code draws, on the meshes with the material `screen_<name>`. */
 export interface Panel { canvas: HTMLCanvasElement; g: CanvasRenderingContext2D; /** upload after drawing */ show(): void }
 
+/** The part that wanted this is no longer on show. */ export class Late extends Error { constructor(what: string) { super('late: ' + what); } }
 export class Room {
   readonly scene = new THREE.Scene(); mark: Mark = { x: 0, y: 0, z: 0, h: 0 }; readonly shots = new Map<string, RoomShot>(); readonly extras: RoomExtra[] = []; readonly nodes = new Map<string, THREE.Object3D>(); info!: MarkInfo; /** width, depth, height */ size: V = [0, 0, 0];
   readonly night: boolean; /** material name -> material, for scripts that change light */ readonly mats = new Map<string, THREE.Material>(); key!: THREE.DirectionalLight;
@@ -118,10 +119,10 @@ export class Room {
   /** Loads the model, its pictures and its light, and warms up the shaders. Nothing of the city changes. */
   /** place = what lies behind the windows of a home, see homeView() in src/game/life.ts. */
   /** sign: called with every piece of a file that arrives and with every finished file, so the caller sees a load that hangs */
-  static async open(id: RoomId, s3: Scene3, tier: Tier['name'], hour = 12, sky: Sky | null = null, place = '', sign: () => void = () => {}): Promise<Room> { const r = new Room(id, s3, tier, hour, sky, place); try { await r.load(sign); return r; } catch (e) { r.close(); throw e; } }
+  static async open(id: RoomId, s3: Scene3, tier: Tier['name'], hour = 12, sky: Sky | null = null, place = '', sign: () => void = () => {}, /** false = another screen came first, the work ends at the next step */ live: () => boolean = () => true): Promise<Room> { const r = new Room(id, s3, tier, hour, sky, place); try { await r.load(sign, live); return r; } catch (e) { r.close(); throw e; } }
 
-  private async load(sign: () => void = () => {}) {
-    const g = await gltfLoader().loadAsync(file(`models/room_${this.id}.glb`), sign), root = this.root = g.scene, R = this.s3.renderer; root.updateMatrixWorld(true); this.scene.add(root); this.scene.background = this.sky?.map ?? new THREE.Color(0); if (this.sky) this.scene.backgroundRotation.y = -this.sky.turn;
+  private async load(sign: () => void = () => {}, live: () => boolean = () => true) {
+    const on = () => { if (!live()) throw new Late(this.id); }, g = await gltfLoader().loadAsync(file(`models/room_${this.id}.glb`), sign), root = this.root = g.scene, R = this.s3.renderer; on(); root.updateMatrixWorld(true); this.scene.add(root); this.scene.background = this.sky?.map ?? new THREE.Color(0); if (this.sky) this.scene.backgroundRotation.y = -this.sky.turn;
     const P = new THREE.Vector3(), X = new THREE.Vector3(), at = (o: THREE.Object3D): V => { o.getWorldPosition(P); return [P.x, -P.z, P.y]; }, turn = (o: THREE.Object3D) => { X.set(1, 0, 0).transformDirection(o.matrixWorld); return Math.atan2(-X.z, X.x); };
     root.traverse(o => {
       const n = o.name, d = o.userData; if (!this.nodes.has(n)) this.nodes.set(n, o); if (n === 'mark') { const p = at(o); this.mark = { x: p[0], y: p[1], z: p[2], h: turn(o) }; this.info = { range: 4, exposure: 1, bloom: 0, env: 1, light: ['day'], key: { dir: [.3, .2, 1], color: [1, 1, 1], power: 1 }, ...d } as MarkInfo; }
@@ -132,10 +133,10 @@ export class Room {
     });
     if (!this.info?.box) throw new Error(`room ${this.id}: the node mark or its box is missing`); const b = this.info.box; this.size = [b[3] - b[0], b[4] - b[1], b[5] - b[2]]; this.u.uBoxA.value.set(b[0], b[2], -b[4]); this.u.uBoxB.value.set(b[3], b[5], -b[1]);
     const c = this.info.probe ?? [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, Math.min(b[2] + 1.6, b[5])]; this.u.uProbe.value.set(c[0], c[2], -c[1]); this.u.uLamp.value.set((b[0] + b[3]) / 2, b[5] + 1.5, -(b[1] + b[4]) / 2);
-    await this.dress(root, sign); if (g.animations.length) { this.mixer = new THREE.AnimationMixer(root); for (const a of g.animations) { const act = this.mixer.clipAction(a); if (a.name.startsWith('loop')) act.play(); else { act.setLoop(THREE.LoopOnce, 1); act.clampWhenFinished = true; this.clips.set(a.name.replace(/^act_/, ''), act); } } }
+    await this.dress(root, sign); on(); if (g.animations.length) { this.mixer = new THREE.AnimationMixer(root); for (const a of g.animations) { const act = this.mixer.clipAction(a); if (a.name.startsWith('loop')) act.play(); else { act.setLoop(THREE.LoopOnce, 1); act.clampWhenFinished = true; this.clips.set(a.name.replace(/^act_/, ''), act); } } }
     const k = this.info.key, L = this.key = new THREE.DirectionalLight(new THREE.Color(...k.color), k.power), m = this.mark, t = this.tier; L.position.set(m.x + k.dir[0] * 6, m.z + k.dir[2] * 6, -(m.y + k.dir[1] * 6)); L.target.position.set(m.x, m.z, -m.y); this.scene.add(L, L.target);
     if (R.shadowMap.enabled) { L.castShadow = true; const s = L.shadow, q = s.camera; q.left = q.bottom = -4.5; q.right = q.top = 4.5; q.near = .5; q.far = 14; s.mapSize.setScalar(t === 'high' || t === 'ultra' ? 2048 : 1024); s.bias = -.0012; s.normalBias = .012; s.radius = 3.5; }
-    await this.send(); await this.capture(); const { ROOM_ACTS } = await again(() => import('./roomActs')); this.script = ROOM_ACTS[this.id]?.(this) ?? null; await this.link();
+    await this.send(on); await this.capture(on); const { ROOM_ACTS } = await again(() => import('./roomActs')); on(); this.script = ROOM_ACTS[this.id]?.(this) ?? null; await this.link();
   }
 
   /** Pictures and materials for every mesh. */
@@ -161,9 +162,9 @@ export class Room {
   }
 
   /** The pictures go to the card one at a time. All in the first draw is a hundred megabytes and more at once. */
-  private async send() {
+  private async send(on: () => void = () => {}) {
     const all = new Set<THREE.Texture>(); for (const m of this.mats.values()) { const q = m as THREE.MeshStandardMaterial; for (const t of [q.map, q.normalMap, q.lightMap]) if (t?.image) all.add(t); }
-    for (const t of all) { this.s3.renderer.initTexture(t); await new Promise(f => setTimeout(f, 8)); }
+    for (const t of all) { this.s3.renderer.initTexture(t); await new Promise(f => setTimeout(f, 8)); on(); }
   }
   /** Links all that stands in the room now, for the picture and for its mirror image, beside the pictures of the city. */
   async link() {
@@ -171,13 +172,13 @@ export class Room {
   }
   /** One look around from the middle of the room feeds all reflections. Two rounds, so that metal shows metal.
    *  The programs of each round are linked beside the pictures before it draws, for the city can still be in view. */
-  private async capture() {
+  private async capture(on: () => void = () => {}) {
     const r = this.s3.renderer, n = CUBE[this.tier], pm = new THREE.PMREMGenerator(r), plain = <T>(f: () => T): T => { const tone = r.toneMapping, clear = r.autoClear, old = r.getRenderTarget(); r.toneMapping = THREE.NoToneMapping; r.autoClear = true; try { return f(); } finally { r.toneMapping = tone; r.autoClear = clear; r.setRenderTarget(old); } };
     let last = plain(() => pm.fromScene(new THREE.Scene(), 0, .1, 10)); this.wear(last.texture);
     try {
       for (const side of [Math.min(128, n), n]) {
         const rt = new THREE.WebGLCubeRenderTarget(side, { type: THREE.HalfFloatType, generateMipmaps: false }), cam = new THREE.CubeCamera(.05, 200, rt); cam.position.copy(this.u.uProbe.value); cam.updateMatrixWorld(true);
-        await plain(() => { r.setRenderTarget(rt); return r.compileAsync(this.scene, cam.children[0] as THREE.PerspectiveCamera); });
+        await plain(() => { r.setRenderTarget(rt); return r.compileAsync(this.scene, cam.children[0] as THREE.PerspectiveCamera); }); try { on(); } catch (e) { rt.dispose(); throw e; }
         const out = plain(() => { cam.update(r, this.scene); return pm.fromCubemap(rt.texture); }); this.wear(out.texture); last.dispose(); last = out; rt.dispose();
       }
     } finally { this.rts.push(last); pm.dispose(); }

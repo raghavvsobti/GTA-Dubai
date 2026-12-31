@@ -81,7 +81,7 @@ export class Sand {
 const VERT = 'attribute vec3 aNode;uniform highp sampler2D tH,tN;uniform float uCell,uN,uDrop;\n';
 const BEGIN = `vec2 g=aNode.xy+position.xz*aNode.z;float hh=texelFetch(tH,ivec2(clamp(floor(g/uCell+.5),0.,uN-1.)),0).r;g-=${DUNES.half.toFixed(1)};vec3 transformed=vec3(g.x,hh-uDrop-position.y*(aNode.z*.05+.2),-g.y);`;
 /** The same haze as on the ground of the map. */
-const FOG = '{float f=1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth);vec3 vd=normalize(vWp-cameraPosition);float s=max(dot(vd,uSunDir),0.);outgoingLight=mix(min(outgoingLight,vec3(14.)),uFogC+uFogSun*(s*s*s*.35+pow(s,24.)*.65),f);}';
+const FOG = '{float q=fogDensity*vFogDepth;vec3 f=1.-exp(-q*q-q*exp(-q)*(1.-uNight)*vec3(.20,.36,.58));vec3 vd=normalize(vWp-cameraPosition);float s=max(dot(vd,uSunDir),0.);outgoingLight=mix(min(outgoingLight,vec3(14.)),uFogC+uFogSun*(s*s*s*.35+pow(s,24.)*.65),f);}';
 const LIGHT = /* glsl */`{reflectedLight.directDiffuse*=gSun;reflectedLight.directSpecular*=gSun;reflectedLight.indirectDiffuse*=gA;reflectedLight.indirectSpecular*=gA*gA*.5;
  /* light that the bright slopes throw into the shade */
  reflectedLight.indirectDiffuse*=mix(vec3(1.),vec3(1.16,1.,.84),1.-gSun);

@@ -27,17 +27,25 @@ function shaped(b: ArrayBuffer, f: Coarse) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(q, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('aSink', new THREE.BufferAttribute(s, 1)); g.setIndex(idx); return g;
 }
 
+/** Metres of one piece of the far land. The card only gets the pieces the camera looks at. */ const PIECE = 20000, /** a square sinks and is lifted by the shader a little */ SLACK = 120;
+/** The far land in pieces that share their points, each with its own part of the list of triangles. Same triangles, only in another order. */
+export function pieces(g: THREE.BufferGeometry, size = PIECE): THREE.BufferGeometry[] {
+  const p = g.getAttribute('position'), idx = g.index!, by = new Map<string, number[]>();
+  for (let i = 0; i < idx.count; i += 3) { const a = idx.getX(i), b = idx.getX(i + 1), c = idx.getX(i + 2), k = `${Math.floor((p.getX(a) + p.getX(b) + p.getX(c)) / 3 / size)}_${Math.floor((p.getZ(a) + p.getZ(b) + p.getZ(c)) / 3 / size)}`; let l = by.get(k); if (!l) by.set(k, l = []); l.push(a, b, c); }
+  const box = new THREE.Box3(), v = new THREE.Vector3(); return [...by.values()].map(l => { const q = new THREE.BufferGeometry(); for (const n in g.attributes) q.setAttribute(n, g.attributes[n]); q.setIndex(l); box.makeEmpty(); for (const i of l) box.expandByPoint(v.fromBufferAttribute(p, i)); q.boundingBox = box.clone().expandByScalar(SLACK); q.boundingSphere = q.boundingBox.getBoundingSphere(new THREE.Sphere()); return q; });
+}
+
 /** Land of the whole emirate beyond the loaded tiles, in the colours of the tiles. It sinks under loaded tiles and leaves out the squares inside them, so its rough shape never shows through. */
 export function farTerrain(f: Coarse, url: string, s: Scene3) {
   const nx = Math.round(f.w / KM), ny = Math.round(f.h / KM), data = new Uint8Array(nx * ny), have = new THREE.DataTexture(data, nx, ny, THREE.RedFormat); have.minFilter = have.magFilter = THREE.LinearFilter; have.unpackAlignment = 1; have.needsUpdate = true;
   const picture = (u: string, ok: (t: THREE.Texture) => void, no?: () => void) => new THREE.TextureLoader().load(u, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; ok(t); }, undefined, no);
-  const m = s.mats.far(new THREE.Texture(), have, new THREE.Vector2(nx, ny)), o = new THREE.Mesh(coarse(f), m); o.frustumCulled = false; o.renderOrder = -1; o.visible = false; o.position.set(-s.ox, 0, s.oy);
+  const m = s.mats.far(new THREE.Texture(), have, new THREE.Vector2(nx, ny)), o = new THREE.Group(), fill = (g: THREE.BufferGeometry) => { const old = o.children as THREE.Mesh[]; for (const q of old) q.geometry.dispose(); o.clear(); for (const q of pieces(g)) { const c = new THREE.Mesh(q, m); c.renderOrder = -1; o.add(c); } }; fill(coarse(f)); o.name = 'far'; o.visible = false; o.position.set(-s.ox, 0, s.oy);
   const own = (n: string) => new URL(`${import.meta.env.BASE_URL}assets/far/${n}`, document.baseURI).href, show = (t: THREE.Texture) => { m.map = t; m.needsUpdate = true; o.visible = true; };
   picture(own('colour.webp'), show, () => picture(url, show));
-  void fetch(own(packed('shape.bin.gz'))).then(async r => { if (!r.ok) throw new Error(String(r.status)); const g = shaped(await gunzip(await r.arrayBuffer()), f); o.geometry.dispose(); o.geometry = g; }).catch(e => console.debug('far shape', e));
+  void fetch(own(packed('shape.bin.gz'))).then(async r => { if (!r.ok) throw new Error(String(r.status)); fill(shaped(await gunzip(await r.arrayBuffer()), f)); }).catch(e => console.debug('far shape', e));
   const L = new Set(s.world.tiles.keys()); let dirty = true; const water = new WaterSystem(s); s.onTile.push(t => { L.add(t.key); dirty = true; }); s.onDrop.push(k => { L.delete(k); dirty = true; });
-  o.onBeforeRender = (_r, _s, camera) => {
-    if (camera === s.camera) water.step(); if (!dirty) return; dirty = false; data.fill(0);
+  /* of the scene, not of a piece: the camera may look at none */ s.scene.onBeforeRender = (_r, _s, camera) => {
+    if (!o.visible) return; if (camera === s.camera) water.step(); if (!dirty) return; dirty = false; data.fill(0);
     for (const k of L) { const [x, y] = k.split('_').map(Number), i = x - f.x0 / KM, j = y - f.y0 / KM; if (i < 0 || j < 0 || i >= nx || j >= ny) continue; let all = true; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) all &&= L.has(`${x + a}_${y + b}`); data[j * nx + i] = 255 * (all ? INSIDE : NEAR); }
     have.needsUpdate = true;
   };

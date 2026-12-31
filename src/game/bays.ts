@@ -1,3 +1,4 @@
+import { fenced } from '../core/gardens';
 import { EF, type Edge } from '../core/types';
 import { inside } from '../core/vehicle';
 import type { World } from '../core/world';
@@ -27,7 +28,7 @@ function free(w: World, x: number, y: number, h: number, hl: number, hw: number,
   const c = Math.cos(h), s = Math.sin(h), z = w.terrain(x, y); for (const f of [-1, 0, 1]) for (const g of [-1, 1]) {
     const px = x + c * f * hl - s * g * hw, py = y + s * f * hl + c * g * hw; if (Math.abs(w.terrain(px, py) - z) > .35) return false;
     for (const e of w.edgesNear(px, py)) { if (e === own) continue; const p = w.project(e, px, py); if (Math.abs(p.lat) < e.hw + .3 && p.over < 1) return false; }
-    for (const { t, b } of w.buildingsNear(px, py)) if (inside(b.rings[0], px - t.ox, py - t.oy)) return false;
+    if (fenced(w.tiles, px, py, .3)) return false; for (const { t, b } of w.buildingsNear(px, py)) if (inside(b.rings[0], px - t.ox, py - t.oy)) return false;
     for (const t of w.tiles.values()) for (const l of [t.lamps, t.palms]) for (const q of l) if (Math.abs(q.x + t.ox - px) < 1.2 && Math.abs(q.y + t.oy - py) < 1.2) return false;
   } return true;
 }

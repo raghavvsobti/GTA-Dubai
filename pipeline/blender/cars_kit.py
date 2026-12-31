@@ -175,7 +175,9 @@ def outward(m, c):
 
 def lathe(prof, seg=32, axis=0, at=(0, 0, 0), deg=35, a0=0, a1=360, see=None):
     """Turned part: prof holds (radius, way along the axis). `see` is the point its faces look at."""
-    seg = max(6, round(seg * (1, .6, .4, .3, .3)[LEVEL[0]])) if LEVEL[0] else seg; full = abs(a1 - a0) >= 360; k = seg if full else seg + 1; o = [i for i in range(3) if i != axis]; R = []
+    big = max(r for r, _ in prof); full = abs(a1 - a0) >= 360; q = LEVEL[0]; least = ((0, 40, 26, 18, 14) if big > .2 else (0, 20, 14, 10, 8) if big > .045 else (0, 12, 8, 6, 6))[q] # a wheel cover with eight sides is no wheel cover
+    if q: seg = max(6, round(seg * (1, .6, .4, .3, .3)[q]), round(least * min(1, abs(a1 - a0) / 360)))
+    k = seg if full else seg + 1; o = [i for i in range(3) if i != axis]; R = []
     for r, x in prof:
         g = np.zeros((k, 3)); an = np.radians(a0 + (a1 - a0) * np.arange(k) / seg); g[:, axis] = x; g[:, o[0]] = max(r, 1e-5) * np.cos(an); g[:, o[1]] = max(r, 1e-5) * np.sin(an); R.append(g + A(at, float))
     m = loft(R, closed=full, caps=(False, False), deg=deg); return m if see is None else outward(m, see).flip()
@@ -308,6 +310,7 @@ class Cut:
 # the car -----------------------------------------------------------------------------------------------------------------------------------------------
 class Car:
     """Meshes by node name with a style per part, written in the raw format of art/export.mjs."""
+    gap = .0028 # half of the joint between two panels, a livery in a light colour may ask for more
     def __init__(s, id, q=0): LEVEL[0] = q; s.id, s.q = id, q; s.far, s.end, s.wheels = [], -9., []; s.nodes = {}; s.isl = 0; s.moves = {}; s.extras = {}; s.quads = {}
     def add(s, node, m, sty):
         if s.q > 2 and node == 'cabin': return s
@@ -323,9 +326,9 @@ class Car:
             I += [tuple(i * 4 + j for j in f) for f in ((0, 1, 2), (0, 2, 3))]
         s.quads['plates'] = (P, N, T, I)
     def tris(s): return {k: sum(len(m.F) for m, *_ in l) for k, l in s.nodes.items()}
-    def panel(s, sh, poly, sty, node='paint', gap=.0028, edge=.004, depth=.016, only=None):
+    def panel(s, sh, poly, sty, node='paint', gap=None, edge=.004, depth=.016, only=None):
         """Pressed panel: outline in the domain of the sheet, half of the gap taken off all round."""
-        q = s.q; e = edge if q == 0 else 0.; gap = gap if q < 3 else 0; g = poly.buffer(-(gap + e), join_style='mitre', mitre_limit=3) if gap + e else poly
+        q = s.q; e = edge if q == 0 else 0.; gap = (s.gap if gap is None else gap) if q < 3 else 0; g = poly.buffer(-(gap + e), join_style='mitre', mitre_limit=3) if gap + e else poly
         for p in getattr(g, 'geoms', [g]):
             if p.geom_type != 'Polygon' or p.area < 1e-5: continue
             c = Cut(sh, p); node == 'paint' and hasattr(s, 'skins') and sh is s.c.B and s.skins.append(p); s.sym(node, c.mesh + c.rim(e or .001, depth, 3 if q == 0 else 1, only) if q < 2 else c.mesh, sty)

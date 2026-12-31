@@ -12,10 +12,10 @@ const SKY: [number, number[], number[], number[], number, number][] = [
   [-8, [.0082, .0135, .0350], [.0560, .0490, .0540], [1, .38, .15], 0, 2.1],
   [-4, [.016, .024, .058], [.24, .125, .085], [1, .35, .12], 0, 1.9],
   [1, [.075, .115, .22], [.66, .36, .17], [1, .42, .14], .8, 1.42],
-  [6, [.14, .200, .34], [.66, .44, .25], [1, .60, .29], 3.5, 1.06],
-  [15, [.150, .255, .44], [.52, .475, .41], [1, .77, .49], 5.7, .77],
-  [35, [.140, .275, .52], [.505, .505, .485], [1, .90, .735], 6.5, .62],
-  [90, [.130, .268, .53], [.490, .515, .52], [1, .935, .80], 7.0, .58],
+  [6, [.130, .215, .36], [.80, .50, .215], [1, .56, .24], 3.5, 1.06],
+  [15, [.132, .262, .455], [.60, .505, .345], [1, .74, .43], 5.7, .77],
+  [35, [.118, .262, .55], [.505, .505, .485], [1, .90, .735], 6.5, .62],
+  [90, [.108, .254, .56], [.490, .515, .52], [1, .935, .80], 7.0, .58],
 ];
 /** What a kind of weather does to the air. mix, colour: how far the sky turns into that colour. share: sun that reaches the ground. fog, fogDay: haze density, and what the day adds. pale: the damp, bright air of a clear day. */
 interface Air extends CloudAir { mix: number; colour: number[]; share: number; fog: number; fogDay: number; pale: number; expo: number; dust: number }
@@ -51,7 +51,7 @@ export function skyState(deg: number, now: Pick<Now, 'from' | 'to' | 'k' | 'wind
   const late = M.smoothstep(deg, -6.5, -1) * (1 - M.smoothstep(deg, 2, 9)), open = 1 - w.even * .80, cloudSun = sun.clone().multiplyScalar(sunI * .165).add(new THREE.Color(1, .34, .15).multiplyScalar(late * .62)).multiplyScalar(open);
   const cloudSky = zenith.clone().multiplyScalar(.95).add(horizon.clone().multiplyScalar(.50)).multiplyScalar(1 + .60 * w.even), cloudLow = horizon.clone().multiplyScalar(.27 + .05 * w.even).add(zenith.clone().multiplyScalar(.20)).add(ground.clone().multiplyScalar(.22)).lerp(new THREE.Color(.115, .085, .115), .55 * late); cloudLow.add(new THREE.Color(.0238, .0205, .0186).multiplyScalar(night * (.15 + .95 * town) * (1 - .40 * w.even))); cloudSky.add(new THREE.Color(.011, .0095, .0095).multiplyScalar(night * (.15 + .95 * town)));
   const lux = (lum(zenith) + lum(horizon)) * Math.PI / 2 + s * el, lamps = Math.max(1 - M.smoothstep(lux, .38, .86), w.dust * .55, now.from === 'fog' || now.to === 'fog' ? .5 * (now.from === now.to ? 1 : now.to === 'fog' ? now.k : 1 - now.k) : 0);
-  const lit = (1 - M.smoothstep(deg, -10, -2)) * (1 - .8 * w.mix), glow = new THREE.Color(.046, .0325, .0222).multiplyScalar(lit), dusk = new THREE.Color(.150, .070, .040).multiplyScalar(M.smoothstep(deg, -16, -5) * (1 - M.smoothstep(deg, -5, -1)) * (1 - .9 * w.mix));
+  const lit = (1 - M.smoothstep(deg, -10, -2)) * (1 - .8 * w.mix), glow = new THREE.Color(.062, .046, .036).multiplyScalar(lit), dusk = new THREE.Color(.150, .070, .040).multiplyScalar(M.smoothstep(deg, -16, -5) * (1 - M.smoothstep(deg, -5, -1)) * (1 - .9 * w.mix));
   const fogSun = sun.clone().multiplyScalar(s * .10 * (1 + 1.3 * warm)), p = w.pale * day; return { zenith, horizon, sun, sunI: s, exposure: (a[5] + (b[5] - a[5]) * u) * (1 + (w.expo - 1) * day), fog: w.fog + w.fogDay * day, /* towers fade by day, nights stay as they are */ ground, night, fogSun, clear: 1 - w.mix, air: [1 + .12 * p, 1 + .5 * p, 4.2 + 1.6 * p], lamps, light: lux + .02, cloudSun, cloudSky, cloudLow, cloudHaze: .000016 + w.fog * .10 + w.fogDay * .04, dust: w.dust, layer: w, glow, dusk };
 }
 const C = () => ({ value: new THREE.Color() });
@@ -87,7 +87,7 @@ void main(){ vec3 d=normalize(vD); float y=max(d.y,0.),c=max(dot(d,uSunV),0.);
  float cl=0.,gl=.5;
  if(uPOn>.5&&d.y>.002){ vec2 q=vec2(atan(d.x,d.z)*.15915494,pow(y,.58823529)); q.x=fract(q.x);
   vec4 p=mix(textureLod(uPa,q,0.),textureLod(uPb,q,0.),uPk); float s=p.r*p.r*2.; cl=p.a; gl=p.g; col=mix(col,mix(uCSky*.75+H*.35,uCSun*2.1+H*.25,.62),p.b*(.55+.45*uClear)*smoothstep(.03,.25,y));
-  vec3 l=uCSun*s*(1.+2.6*pow(c,9.)*(1.-.75*cl))+mix(uCLow,uCSky,p.g); l=mix(col,l,exp(-uCHaze*1150./(y+.006))); col=mix(col,l,cl); }
+  vec3 l=uCSun*s*(1.+2.6*pow(c,9.)*(1.-.75*cl)+1.1*pow(1.-cl,2.)*smoothstep(.0,.25,cl)) /* the thin edge lets the sun through */+mix(uCLow,uCSky,p.g); l=mix(col,l,exp(-uCHaze*1150./(y+.006))); col=mix(col,l,cl); }
 #ifndef REF
  col+=uSunC*uClear*uClear*9.*pow(1.-cl,3.)*smoothstep(.99994,.99998,c)*step(-.01,d.y); /* a cloud hides the disc */
  if(uFogD>0.){ float q=uFogD*min(9000.,340./(y+.03)); col=mix(col,uFogC+uFogSun*(c*c*c*.35+pow(c,24.)*.65),1.-exp(-q*q)); } /* same colour as on the towers, or they stand in fog as cut paper */
@@ -100,7 +100,7 @@ void main(){ vec3 d=normalize(vD); float y=max(d.y,0.),c=max(dot(d,uSunV),0.);
 #ifdef REF
  { float a=atan(d.x,d.z)*9.55,h=.025+.17*pow(vn(vec2(a*1.7,3.)),3.)+.05*vn(vec2(a*4.,9.)); float b=smoothstep(h+.03,h-.03,d.y);
   vec3 wall=mix(uGnd*1.25,uHor*.42,.35+.4*vn(vec2(a*4.,2.))); wall+=vec3(1.,.72,.42)*.10*uNight*step(.6,h21(floor(vec2(a*14.,d.y*260.))));
-  col=mix(col,wall,b*.85); col=mix(col,dot(col,vec3(.3,.5,.2))*vec3(1.06,1.,.92),.60)*1.25; col=mix(col,uGnd*1.1,smoothstep(.0,-.03,d.y)); }
+  col=mix(col,wall,b*.85); col=mix(col,dot(col,vec3(.3,.5,.2))*mix(vec3(.93,1.,1.07),vec3(.90,.98,1.12),uNight),.60)*1.25; /* open sky, cooler than the sun: this is the colour of all shade */ col=mix(col,uGnd*mix(1.45,1.1,uNight),smoothstep(.0,-.03,d.y)); }
 #else
  if(d.y<0.) col=H+nightAir(d,0.,c);
 #endif

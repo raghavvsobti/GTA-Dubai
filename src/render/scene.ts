@@ -36,9 +36,10 @@ export const TIERS: Record<Tier['name'], Tier> = {
 };
 
 const V = new THREE.Vector3(), D = new THREE.Vector3();
+/** Sun against open sky. A camera of a clear day measures five to eight times more light in the sun than in the shade. With less, both look alike and noon has no bite. */ const SUN = 2.1;
 /** steps: gives true when the rest has to wait for the next picture */ interface Waiting { tile: Tile; mesh: TileMeshes; steps?: Generator<boolean, void, void>; /** its roads and houses go into the map */ adding?: Steps; l?: Loaded }
 /** Milliseconds of one picture for tiles that come and go. */ const SHARE = 4;
-interface Loaded { group: THREE.Group; tile: Tile; mats: THREE.Material[]; geos: THREE.BufferGeometry[]; tex: THREE.Texture[]; dynamic: THREE.Object3D[]; cells: THREE.InstancedMesh[]; parts: THREE.Mesh[]; parcel: Parcel }
+interface Loaded { group: THREE.Group; tile: Tile; mats: THREE.Material[]; geos: THREE.BufferGeometry[]; tex: THREE.Texture[]; dynamic: THREE.Object3D[]; cells: THREE.InstancedMesh[]; parts: THREE.Mesh[]; /** what only somebody in the street sees */ street: THREE.Object3D[]; parcel: Parcel }
 /** Distances to the edges of lawns and paving, one texel per metre: turf.ts. */
 const landTexture = (t: Tile, aniso: number) => { const l = t.street?.land; if (!l) return null; const x = new THREE.DataTexture(l.d, l.n, l.n, THREE.RGFormat, THREE.UnsignedByteType); x.minFilter = THREE.LinearMipmapLinearFilter; x.magFilter = THREE.LinearFilter; x.generateMipmaps = true; x.anisotropy = Math.min(4, aniso); x.unpackAlignment = 1; x.needsUpdate = true; return x; };
 /** One balcony, one metre wide: floor slab, front railing and two sides. */
@@ -100,7 +101,7 @@ export class Scene3 {
     this.sunDir.set(Math.cos(el) * Math.sin(az), Math.sin(el), -Math.cos(el) * Math.cos(az)); const k = this.look = skyState(deg, now, this.town.here), night = k.night; env.uSunDir.value.copy(this.sunDir); this.lamps = Math.max(night, k.lamps, Math.min(.3, now.rain), this.evening?.lit ?? 0); env.uNight.value = this.lamps; env.uDust.value = k.dust; applySky(k, this.sunDir); gloss.uCity.value = night * this.town.here;
     // A full moon rises in the east at sunset and goes down in the west at sunrise.
     const m = ((hour - 18.35 + 24) % 24) / 12, a = Math.PI * (.5 + Math.min(1, m) * .96), e = (14 + 48 * Math.sin(Math.PI * Math.min(1, m))) * Math.PI / 180; V.set(Math.cos(e) * Math.sin(a), Math.sin(e), Math.cos(e) * Math.cos(a) * -1).normalize(); const up = m < 1 ? THREE.MathUtils.smoothstep(-deg, 1, 7) * k.clear * k.clear : 0; skyU.uMoon.value.set(V.x, V.y, V.z, up);
-    const holes = this.sun.shaded && this.clouds.out.on.value ? 1 : 1 - .35 * k.layer.cover * (1 - k.layer.even); if (deg < -4) { this.sun.set(new THREE.Color(.55, .66, 1), .13 * up); this.sunDir.copy(V); } else this.sun.set(k.sun, k.sunI * holes);
+    const holes = this.sun.shaded && this.clouds.out.on.value ? 1 : 1 - .35 * k.layer.cover * (1 - k.layer.even); if (deg < -4) { this.sun.set(new THREE.Color(.55, .66, 1), .13 * up); this.sunDir.copy(V); } else this.sun.set(k.sun, k.sunI * holes * (SUN - .55 * THREE.MathUtils.smoothstep(this.sunDir.y, .45, .9)));
     /* the last warm light from the side stays on the terrace while the sky behind it is dark already: the same one light */ if (this.evening) { const e = .16; this.sunDir.set(Math.cos(e) * Math.sin(az), Math.sin(e), -Math.cos(e) * Math.cos(az)); this.sun.set(new THREE.Color(1, .56, .27), this.evening.sun); }
     // The reflection sky holds all ambient light by day, warm ground bounce included. streetLight adds the lamps at night.
     const fog = this.scene.fog as THREE.FogExp2; fog.density = k.fog; fog.color.copy(k.horizon).multiplyScalar(k.air[1]); { const t = this.town, g = t.here + t.far * .2; skyU.uTown.value.set(t.x, -t.y, t.here, t.far); fog.color.r += k.glow.r * g; fog.color.g += k.glow.g * g; fog.color.b += k.glow.b * g; skyU.uFogC.value.copy(fog.color); } this.scene.background = null; this.sky.visible = true; this.stars.material.uniforms.uA.value = THREE.MathUtils.smoothstep(-deg, 5, 14) * (1.25 - .75 * this.town.here) * Math.max(0, k.clear * 1.3 - .3) * (1 - k.layer.even);
@@ -108,7 +109,7 @@ export class Scene3 {
   }
   /** Light and reflections of the world from the sky. Between two pictures of it the light follows by a factor, so a change of weather needs only a few of them. */
   private bake(force = false) {
-    const k = this.look!, b = this.baked, n = this.now, turn = !b || b.now.from !== n.from || b.now.to !== n.to ? 1 : Math.abs(b.now.k - n.k), /* more sky light in the shade under a high sun, less in the evening, when long shadows give the picture its depth */ day = 1.46 + .32 * THREE.MathUtils.smoothstep(this.sunDir.y, .20, .55) * (1 - k.night) - .46 * k.night;
+    const k = this.look!, b = this.baked, n = this.now, turn = !b || b.now.from !== n.from || b.now.to !== n.to ? 1 : Math.abs(b.now.k - n.k), /* more sky light in the shade under a high sun, less in the evening, when long shadows give the picture its depth */ day = 1.46 + .32 * THREE.MathUtils.smoothstep(this.sunDir.y, .20, .55) * (1 - k.night) + .16 * (1 - k.night) - .46 * k.night;
     if (force || !b || Math.abs(b.hour - this.hour) > 1 / 9 || turn > .13 || Math.abs(Math.log(k.light / b.light)) > .16) { const rt = this.pm.fromScene(this.envScene, 0, .1, 13000); this.envRT?.dispose(); this.envRT = rt; this.scene.environment = rt.texture; this.baked = { hour: this.hour, now: { ...n }, light: k.light }; this.scene.environmentIntensity = day; }
     else this.scene.environmentIntensity = day * k.light / b.light;
   }
@@ -128,6 +129,8 @@ export class Scene3 {
   setFar(o: THREE.Object3D) { this.far = o; this.scene.add(o); }
 
   /** Behind a cover: a whole tile in every frame, nobody sees a hold-up. */ hurry = false;
+  /** Seen from a deck far above: the city is towers and trees, and the streets between them are hidden. They are not drawn then. */
+  private high = false; get aloft() { return this.high; } set aloft(on: boolean) { if (on === this.high) return; this.high = on; this.fine = on ? -1 : 1; for (const l of this.loaded.values()) for (const o of l.street) o.visible = !on; this.sun.soon(); }
   /** Share of the distance for balconies and other small parts. Less than 0: none, for a deck far above the street. */ fine = 1;
   /** The next look at which tiles are needed: five times a second, after 8 m, and when one has come. */ private ask = 0; private ax = 1e9; private ay = 0;
   /** Asks for the tiles round (x, y) and round (px, py), where you will be, and lets go of those far away. */
@@ -136,7 +139,7 @@ export class Scene3 {
     for (const k of want) if (!this.real(k) && !this.pending.has(k) && !waiting.has(k) && (this.retry.get(k) ?? 0) < performance.now()) { const w = this.load.indexOf(Math.min(...this.load)); if (this.load[w] >= 2 && !(next.has(k) && this.makeRoom(want, next))) break; this.request(k, this.load.indexOf(Math.min(...this.load)), next.has(k)); }
     this.early(x, y, ax, ay); const keep = new Set(want);
     for (const k of this.plains) if (!keep.has(k) && !this.loaded.has(k)) { this.plains.delete(k); this.world.remove(k); }
-    for (const [k, l] of this.loaded) if (!keep.has(k)) { const cx = l.tile.ox + 500 - x, cy = l.tile.oy + 500 - y; if (Math.hypot(cx, cy) > R + 1500) { this.drop(k); if (!this.hurry) { /* one at a time */ this.ask = 0; break; } } }
+    for (const [k, l] of this.loaded) if (!keep.has(k)) { const cx = l.tile.ox + 500 - x, cy = l.tile.oy + 500 - y; if (/* nobody drives back there from the terrace */ this.aloft || Math.hypot(cx, cy) > R + 1500) { this.drop(k); if (!this.hurry) { /* one at a time */ this.ask = 0; break; } } }
   }
   /** Pick tiles, send at most one per frame and not more than its share of A_PICTURE, keep the origin near the focus. ahead = look-ahead vector in metres. */
   update(x: number, y: number, ax: number, ay: number, dt: number) {
@@ -249,21 +252,21 @@ export class Scene3 {
     b.setIndex(p.attribute(g.pos.length / 3 < 65536 ? new Uint16Array(g.idx) : g.idx, 1, { index: true })); b.boundingBox = new THREE.Box3(new THREE.Vector3(...g.box.slice(0, 3) as [number, number, number]), new THREE.Vector3(...g.box.slice(3) as [number, number, number])); b.boundingSphere = b.boundingBox.getBoundingSphere(new THREE.Sphere()); return b;
   }
   /** Makes the shapes of a tile. Their numbers wait in the parcel. */
-  private empty(t: Tile): Loaded { return { group: new THREE.Group(), tile: t, mats: [], geos: [], tex: [], dynamic: [], cells: [], parts: [], parcel: new Parcel(this.renderer) }; }
+  private empty(t: Tile): Loaded { return { group: new THREE.Group(), tile: t, mats: [], geos: [], tex: [], dynamic: [], cells: [], parts: [], street: [], parcel: new Parcel(this.renderer) }; }
   private *pack(L: Loaded, m: TileMeshes): Steps {
     const { parcel, group, tile: t } = L;
-    const add = (g: Geo | null, mat: THREE.Material, cast: boolean, recv: boolean, order = 0) => { if (!g) return; const b = this.geo(g, parcel), o = new THREE.Mesh(b, mat); o.castShadow = cast; o.receiveShadow = recv; if (cast) o.layers.enable(BIG_SHADOW); o.renderOrder = order; o.matrixAutoUpdate = false; group.add(o); L.geos.push(b); };
+    const add = (g: Geo | null, mat: THREE.Material, cast: boolean, recv: boolean, order = 0) => { if (!g) return; const b = this.geo(g, parcel), o = new THREE.Mesh(b, mat); o.castShadow = cast; o.receiveShadow = recv; if (cast) o.layers.enable(BIG_SHADOW); o.renderOrder = order; o.matrixAutoUpdate = false; group.add(o); L.geos.push(b); if (LOW.has(mat)) L.street.push(o); }, LOW = new Set<THREE.Material>([this.mats.walk, this.mats.road, this.mats.decal, this.mats.wall]);
     let tex: THREE.Texture | null = null; if (m.splat) { tex = new THREE.Texture(m.splat as any); tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = this.tier.aniso; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.needsUpdate = true; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.repeat.set(1, -1); tex.offset.set(0, 1); L.tex.push(tex); parcel.texture(tex, m.splat.width * m.splat.height * 4); }
     yield;
     const gm = this.mats.ground(tex); if (!tex) gm.color.set(0xc4a679); L.mats.push(gm); const land = landTexture(t, this.tier.aniso); if (land) { L.tex.push(land); parcel.texture(land, t.street!.land!.d.byteLength); gm.userData.uniforms.uLand.value = land; gm.userData.uniforms.uLandOn.value = 1; }
-    /* after the roads: what they hide is not shaded */ add(m.ground, gm, false, true, 1.5); add(m.water, this.mats.water, false, true); yield; if (m.walk && m.cuts) for (const o of quarters(this.geo(m.walk, parcel), m.cuts, this.mats.walk)) { o.receiveShadow = true; o.matrixAutoUpdate = false; group.add(o); L.geos.push(o.geometry); } else add(m.walk, this.mats.walk, false, true); yield; add(m.road, this.mats.road, false, true, 1); add(m.decal, this.mats.decal, false, true, 2); add(m.wall, this.mats.wall, true, true); for (const b of m.buildings) { yield; add(b, this.mats.building, true, true); }
+    /* after the roads: what they hide is not shaded */ add(m.ground, gm, false, true, 1.5); add(m.water, this.mats.water, false, true); yield; if (m.walk && m.cuts) for (const o of quarters(this.geo(m.walk, parcel), m.cuts, this.mats.walk)) { o.receiveShadow = true; o.matrixAutoUpdate = false; group.add(o); L.geos.push(o.geometry); L.street.push(o); } else add(m.walk, this.mats.walk, false, true); yield; add(m.road, this.mats.road, false, true, 1); add(m.decal, this.mats.decal, false, true, 2); add(m.wall, this.mats.wall, true, true); for (const b of m.buildings) { yield; add(b, this.mats.building, true, true); }
     for (const c of m.balconies) { const g = balconyGeo().clone(); g.setAttribute('aT', new THREE.InstancedBufferAttribute(c.t, 1)); const o = new THREE.InstancedMesh(g, this.mats.balcony, c.t.length); o.instanceMatrix = new THREE.InstancedBufferAttribute(c.m, 16); o.instanceColor = new THREE.InstancedBufferAttribute(c.c, 3); o.boundingSphere = new THREE.Sphere(new THREE.Vector3(c.x, c.y, c.z), c.r); o.castShadow = o.receiveShadow = true; o.matrixAutoUpdate = false; o.visible = false; group.add(o); L.cells.push(o); L.geos.push(g); if (!(L.cells.length & 7)) yield; }
     for (const c of m.parts) { const o = dressMesh(c, this.mats.dress); o.visible = false; if (c.reach) o.layers.enable(BIG_SHADOW); group.add(o); L.parts.push(o); L.geos.push(o.geometry); if (!(L.parts.length & 15)) yield; }
   }
   private place(t: Tile, L: Loaded, boards: TileMeshes['boards']) {
     const there = this.loaded.get(t.key), was = this.world.tiles.get(t.key); if (there && (t.plain ? there.tile !== t : !there.tile.plain) || t.plain && was !== t) { this.discard(L); return; }
     if (there) this.drop(t.key, false); if (was !== t) whole(this.adopt(t)); /* it was out of reach for a moment */
-    const group = L.group; if (boards) group.add(this.boards.add(t.key, boards, t.ox, t.oy));
+    const group = L.group; if (boards) { const o = this.boards.add(t.key, boards, t.ox, t.oy); group.add(o); L.street.push(o); } if (this.high) for (const o of L.street) o.visible = false;
     group.position.set(t.ox - this.ox, 0, -(t.oy - this.oy)); this.root.add(group); this.sun.soon(); this.loaded.set(t.key, L); for (const f of this.onTile) f(t, group);
   }
   private drop(k: string, world = true) { const l = this.loaded.get(k)!; for (const f of this.onDrop) f(k); this.boards.drop(k); this.root.remove(l.group); this.loaded.delete(k); if (world) { this.plains.delete(k); this.world.remove(k); } this.discard(l); }

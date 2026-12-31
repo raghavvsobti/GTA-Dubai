@@ -10,7 +10,7 @@ def face(c):
 
 
 def back(c):
-    c.sy('trim', strip(c.B, [(c.yu(-2.55, 1.105), v) for v in np.linspace(c.rear(.66, 1.08)[1], c.mid, 9)], .004, rbar(.050, .016, .006, 3), deg=60), CHROME); blade(c, .415, .66, rear=True); c.sy('trim', strip(c.RS, [c.rf(z, .60) for z in np.linspace(.70, .86, 5)], .0015, rbar(.036, .006, .002), deg=60), st(0x7a0709, .15))
+    c.sy('trim', strip(c.B, [(c.yu(-2.55, 1.105), v) for v in np.linspace(c.rear(.66, 1.08)[1], c.mid, 9)], .004, rbar(.050, .016, .006, 3), deg=60), CHROME); blade(c, .415, .66, rear=True); reflector(c, .60, .70, .86, .036)
     [tip(c, c.Rb(z, .42)[0] + .010, .385, z, .092, .086, .034) for z in (.640, .740)]
 
 
@@ -19,7 +19,7 @@ def tails(c): # tall upright lamp: bright edge like a C, brake bar inside
     S('tail', [(u, v(.80)) for u in U(.05, .95, 13)], .018, REDL); S('tail', [(u, v(.50)) for u in U(.05, .95, 13)], .012, REDL); S('brake', [(u, v(.24)) for u in U(.56, .94)], .026, REDL); S('right', [(u, v(.24)) for u in U(.32, .50)], .024, AMB); S('reverse', [(u, v(.24)) for u in U(.08, .26)], .024, CLR)
 
 
-CAR = dict(id='yukon', xf=1.682, xr=-1.389, wr=.405, arch=.466, ap=2.6, doors=(1.080, -.025, -1.180), width=.982, swell=.022, lip=1.0235, lipw=.026, fall=.09, housing=.90, sill=.490, gate=.78, apron=.745, apronR=.755, step=.400, handle=1.055, cards=.57, brighthandles=False,
+CAR = dict(id='yukon', rearkit=dict(apron=(.500, .550, .88), badge=1.105), xf=1.682, xr=-1.389, wr=.405, arch=.466, ap=2.6, doors=(1.080, -.025, -1.180), width=.982, swell=.022, lip=1.0235, lipw=.026, fall=.09, housing=.90, sill=.490, gate=.78, apron=.745, apronR=.755, step=.400, handle=1.055, cards=.57, brighthandles=False,
     side=[(.055, .375), (.010, .425, .02), (.002, .70, 1.8), (.006, 1.040, .20), (.024, 1.120, .10), (.100, 1.195)], nose=((.38, .05), (.70, .008), (.85, 0), (1.04, .014), (1.12, .034), (1.165, .070), (1.195, .12)), tail=((.38, .05), (.75, .008), (.95, 0), (1.12, .008), (1.195, .030)),
     plan=dict(nose=(2.612, .56, 2.590), front=(2.450, .24), rear=(-2.500, .20), tail=-2.608, crown=.010, bow=.004), rise=lambda x: .006 + (1.0 - x) * .006,
     house=dict(top=lambda x: 1.862 - .012 * ((x + .8) / 1.4) ** 2, screen=lambda t: 1.215 - .800 * t - .05 * t * (1 - t), side=lambda t: .872 - .148 * t + .060 * t * (1 - t), rear=lambda t: -2.575 + .300 * t - .07 * t * (1 - t), quarter=(-2.215, .080), corner=.15, round=.045), belt=CHROME, beltend=-2.24, frame=CHROME,
