@@ -10,7 +10,7 @@ const LOOK: Record<Mood, Look> = {
   noon: { shade: [.93, 1.0, 1.08], middle: [1.0, 1.005, 1.0], light: [1.03, 1.01, .965], sat: 1.05, bite: .10, lift: [.004, .007, .012], warm: 1 },
   golden: { shade: [.95, .98, 1.06], middle: [1.05, 1.0, .94], light: [1.06, 1.0, .90], sat: 1.07, bite: .12, lift: [.008, .008, .016], warm: 1.06 },
   dusk: { shade: [.94, .94, 1.18], middle: [1.03, .97, 1.03], light: [1.06, 1.0, .92], sat: 1.10, bite: .08, lift: [.012, .010, .024], warm: .96 },
-  night: { shade: [.92, 1.02, 1.20], middle: [.98, 1.02, 1.06], light: [1.04, 1.02, .97], sat: 1.10, bite: .06, lift: [.012, .017, .028], warm: .74 },
+  night: { shade: [.96, 1.08, 1.24], middle: [1.0, 1.05, 1.10], light: [1.04, 1.02, .97], sat: 1.10, bite: .035, lift: [.016, .023, .036], warm: .66 },
   rain: { shade: [.86, .99, 1.14], middle: [.96, 1.01, 1.03], light: [1.02, 1.01, .97], sat: .96, bite: .14, lift: [.006, .010, .016], warm: .84 },
 };
 const S = (v: number, a: number, b: number) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); }, N = 17;

@@ -109,9 +109,24 @@ if ( kind >= 1 && kind <= 7 || kind >= 14 && kind <= 21 && kind != 17 ) {
   vec2 p = vWall.xy / 2.6; float fw = max( fwidth( p.x ), fwidth( p.y ) ), d = 9.0; for ( int i = 0; i < 4; i++ ) { vec2 q = fract( p + vec2( i & 1, i >> 1 ) * 0.5 ) - 0.5; d = min( d, abs( length( q ) - 0.36 ) ); }
   float ring = mix( 1.0 - smoothstep( 0.105 - fw, 0.105 + fw, d ), 0.68, smoothstep( 0.25, 0.7, fw ) ); diffuseColor.rgb = mix( vec3( 0.10, 0.075, 0.035 ), diffuseColor.rgb, ring ); fRough = mix( 0.12, fRough, ring ); fMetal = mix( 0.2, fMetal, ring ); fEmit = vec3( 1.0, 0.62, 0.22 ) * ( 0.10 + 0.22 * ( 1.0 - ring ) );
 } else if ( kind == 10 ) { // brushed steel with glowing script windows
-  float fw = max( fwidth( vWall.x ), fwidth( vWall.y ) ), ink = mix( 1.0 - smoothstep( -fw * 0.8, fw * 0.8, strokes( vWall.xy ) ), 0.33, smoothstep( 2.0, 6.0, fw ) );
+  // Approximate the footprint along the window edge. The largest UV derivative
+  // alone blurs the entire band when the curved shell turns away from the camera.
+  float sd = strokes( vWall.xy );
+  float footprint = max( 0.0001, max( fwidth( vWall.x ), fwidth( vWall.y ) ) );
+  float aa = clamp( 0.55 * fwidth( sd ), 0.2 * footprint, 0.72 * footprint );
+  float reveal = 0.055 + min( 0.12, footprint * 0.12 );
+  float ink = mix( 1.0 - smoothstep( reveal - aa, reveal + aa, sd ), 0.33, smoothstep( 2.0, 6.0, footprint ) );
+  float rim = ( 1.0 - smoothstep( 0.025, 0.065 + aa, abs( sd - reveal ) ) ) * ( 1.0 - smoothstep( 0.04, 0.32, footprint ) );
   vec2 g = vWall.xy / vec2( 3.4, 2.2 ), w = max( fwidth( g ), vec2( 1e-4 ) ); float joint = max( cover( g.x, 0.02, w.x ), cover( g.y, 0.03, w.y ) ); vec2 id = floor( g ); float r = mix( h21( id ), 0.5, smoothstep( 0.4, 1.2, max( w.x, w.y ) ) );
-  diffuseColor.rgb *= ( 0.93 + 0.14 * r ) * ( 1.0 - 0.35 * joint ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.022, 0.028, 0.034 ), ink ); fRough = mix( fRough + 0.08 * ( r - 0.5 ), 0.07, ink ); fMetal = mix( fMetal, 0.1, ink ); fEmit = vec3( 1.0, 0.86, 0.62 ) * ink * 1.5;
+  diffuseColor.rgb *= ( 0.93 + 0.14 * r ) * ( 1.0 - 0.35 * joint );
+  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.006, 0.014, 0.022 ), ink ) * ( 1.0 - 0.45 * rim );
+  // Recessed glass has no steel flakes or metal response. Keep room for
+  // the night lighting without letting daytime sky highlights fill the cutout.
+  fGlass = ink;
+  fF0 = vec3( 0.016, 0.020, 0.024 );
+  fRough = mix( max( 0.26, fRough + 0.08 * ( r - 0.5 ) ), 0.19, ink );
+  fMetal = mix( fMetal, 0.0, ink );
+  fEmit = vec3( 1.0, 0.86, 0.62 ) * ink * 1.5;
 } else if ( kind == 11 ) fEmit = diffuseColor.rgb * 2.4; // lamps and light strips, own colour
 else if ( kind == 13 ) { // concrete lattice with round openings in front of dark windows, washed with light at night
   vec2 g = vWall.xz / vec2( 3.1, 3.65 ), k = abs( ( fract( g ) - vec2( 0.5, 0.56 ) ) * vec2( 3.1, 3.65 ) ), w = fwidth( g ); float e = max( length( w ) * 1.6, 0.03 ), far = smoothstep( 0.45, 1.3, max( w.x, w.y ) );

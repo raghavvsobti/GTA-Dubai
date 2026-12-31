@@ -40,7 +40,7 @@ const WIND = /* glsl */`{float t=uTime,s=vI.a*40.,g=.55+.45*sin(t*.31+s*.1)*sin(
 transformed.xz+=vec2(sin(t*.83+s),cos(t*.71+s*1.3))*h*h*.0011*g;
 transformed+=aLeaf.r*vec3(sin(t*2.3+position.x*1.3+s),sin(t*2.9+position.z*1.9+s*1.7)*.8,sin(t*2.1+position.y*1.7+s*.7))*.042*g;}`;
 /** Smaller copies of a leaf picture lose thin leaflets, so alpha grows with distance. */
-const CUT = (tex: string, size: string) => /* glsl */`vec4 L=texture2D(${tex},vL);{vec2 a=dFdx(vL)*${size},b=dFdy(vL)*${size};float mip=max(0.,.5*log2(max(max(dot(a,a),dot(b,b)),1e-6)));L.a*=1.+mip*.28;}`;
+const CUT = (tex: string, size: string) => /* glsl */`vec4 L=texture2D(${tex},vL);{vec2 a=dFdx(vL)*${size},b=dFdy(vL)*${size};float mip=max(0.,.5*log2(max(max(dot(a,a),dot(b,b)),1e-6)));L.a*=1.+mip*mix(.18,.28,smoothstep(1.,3.,mip));}`;
 /** Leaves in Dubai carry dust: their green is pale and a little warm. Flowers and dry leaves keep their colour. */
 const TONE = '\n#ifdef SOFT_EDGE\n#define PALE 1.\n#else\n#define PALE .70 /* the low tier has no shadows, its leaves would look bleached */\n#endif\nvec3 tone(vec3 c){float l=dot(c,vec3(.3,.6,.1)),g=smoothstep(-.02,.12,(c.g-c.r*.82)/(c.g+c.r+.001));return mix(c*.8,mix(c,l*vec3(1.16,1.08,.62),.30)*clamp(1.04-l*1.6,.64,.92)*PALE,g);}\n';
 /** Real tree and picture change places over some metres, grain by grain, so none of them jumps. b is 0 near the eye and 1 where only the picture stands. */
@@ -57,7 +57,8 @@ const AIRY = /* glsl */`{vec2 k=vL*2048.;if(k.y>512.&&k.y<1024.&&k.x>768.&&k.x<1
 const GAPS = 'float gapH(vec2 c){return fract(sin(dot(c,vec2(12.9898,78.233)))*43758.5453);}float gapAt(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gapH(i),gapH(i+vec2(1.,0.)),f.x),mix(gapH(i+vec2(0.,1.)),gapH(i+1.),f.x),f.y);}\n';
 /** Sunlight that shines through thin leaves towards the eye, shadows included. */
 const THROUGH = /* glsl */`{float b=max(0.,dot(normal,-directLight.direction)),e=pow(max(0.,dot(geometryViewDir,-directLight.direction)),3.);reflectedLight.directDiffuse+=directLight.color*diffuseColor.rgb*vec3(1.12,1.1,.55)*gThin*(b*.42+.07+e*.6)*RECIPROCAL_PI*THIN;}`;
-const SHADE = 'reflectedLight.indirectDiffuse*=mix(.44,1.34,gOcc);reflectedLight.indirectSpecular*=gOcc*gOcc;reflectedLight.directDiffuse*=mix(.42,1.08,gOcc);reflectedLight.directSpecular=min(reflectedLight.directSpecular*.35*gOcc,vec3(.35));' /* a card seen from the edge must not flash white */;
+// Thin foliage receives more bounced sky light in deep shade. Keep bark and sunlit tips unchanged.
+const SHADE = 'reflectedLight.indirectDiffuse*=mix(.44+.20*smoothstep(.02,.25,gThin),1.34,gOcc);reflectedLight.indirectSpecular*=gOcc*gOcc;reflectedLight.directDiffuse*=mix(.42,1.08,gOcc);reflectedLight.directSpecular=min(reflectedLight.directSpecular*.35*gOcc,vec3(.35));' /* a card seen from the edge must not flash white */;
 /** Street lamps do not light single objects, so plants and cars get a little warm light at night, as the pavement does. */
 const LAMPS = 'totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.82,.62)*.12*uNight;';
 const TINT = 'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.36,.28,.19)*(.4+dot(diffuseColor.rgb,vec3(.6))),uDust*.35);diffuseColor.rgb*=1.-.28*uWet;';

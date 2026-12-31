@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.13.1
+## Rain fix on 0.16.0
 
 - Rain: the road is wet stone again and no mirror. Fewer puddles, softer reflections, and paving that is damp and does not shine like glass.
 - Tail lights and lamps no longer stand on the wet road a second time as hard red shapes.

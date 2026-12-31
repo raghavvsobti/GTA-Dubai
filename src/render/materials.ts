@@ -145,7 +145,7 @@ float gEye=0.;vec3 gEyeC=vec3(0.);
  float own=min(tA>.05?dA:s+min(tA,0.),tB>.05?dB:vR.z-s+min(tB,0.)),js=min(vM.x<-.05?dA:99.,vM.y<-.05?dB:99.);
  bool hw=mot&&js>0.; /* paving added on the right where a lane begins or ends, src/core/tapers.ts */ float ex=hw&&vR.x>0.?max(0.,vR.w-tot*.5-2.22):0.;
  /* Motorways: dark, smooth and a little blue. In five dashcam pictures the asphalt has 0.15 to 0.21 of the light of the white paint. */
- float fresh=hw?1.:mot?0.:smoothstep(.34,.26,age)*smoothstep(-.12,.12,own); /* a relaid piece is only a little darker, half way to a new repair */ vec3 newC=hw?vec3(.0985,.0950,.0885):mix(vec3(.090,.085,.077),vec3(.117,.110,.099),fresh);
+ float fresh=hw?1.:mot?0.:(1.-smoothstep(.26,.34,age))*smoothstep(-.12,.12,own); /* a relaid piece is only a little darker, half way to a new repair */ vec3 newC=hw?vec3(.0985,.0950,.0885):mix(vec3(.090,.085,.077),vec3(.117,.110,.099),fresh);
 #if QUALITY>1
  vec2 pc2=vec2(s/17.,floor(x/lw));float ph2=h21(vec2(floor(pc2.x),pc2.y+floor(vM.w+.5)*3.)),px=fract(pc2.x)*17.,pw=4.+9.*h21(vec2(ph2*91.,3.)),py=fract(x/lw)*lw;
  /* No two repairs have the same width, their edges are cut by hand, and the tar in the joint is worn away in places. A straight dark frame looks like a fault of the picture. */
@@ -165,7 +165,7 @@ float gEye=0.;vec3 gEyeC=vec3(0.);
  float pxm=max(length(gDx),length(gDy)),grain=(.20+1.2*smoothstep(.004,.045,pxm)*(1.-.6*smoothstep(.15,.5,pxm)))*(hw?.65:mix(.30,1.,nw)); /* the old surface has much grain of its own */ as*=clamp(1.+(dot(t.c,vec3(.333))-1.)*grain,.5,1.6);
 #endif
  use(t); gB=flatB(t.n.xy)*(hw?.85:1.25); if(hw)as=mix(mix(as,newC*dot(as/newC,vec3(.333)),.5),newC,.4)*(1.-.16*patch_); else as*=1.-.24*patch_*fresh; float even=hw?.45:.75*step(2.5,vL.x+vL.y)*run; /* wide streets are even: pictures 1531479001 and 1541055737 show no patches of light and dark */ as*=mix(.86+.28*big+.10*(med-.5),1.,even);
- float lp=fract(x/lw),tr=exp(-pow((abs(lp-.5)-.23)/.09,2.))*inLane,oil=exp(-pow((lp-.5)/.10,2.))*inLane*run;tr*=run;
+ float lp=fract(x/lw),tr=exp(-pow(abs(abs(lp-.5)-.23)/.09,2.))*inLane,oil=exp(-pow(abs(lp-.5)/.10,2.))*inLane*run;tr*=run;
 #if QUALITY>1
  /* Every lane has its own past: one is darker from oil and rubber, one paler. The change runs along the road over some 60 m. */
  float lane=floor(x/lw)+vM.w*7.,own_=h21(vec2(lane,floor(s/64.))),nxt=h21(vec2(lane,floor(s/64.)+1.)),past=mix(own_,nxt,smoothstep(.2,.8,fract(s/64.)))-.5; as*=1.+.10*past*inLane*run*step(1.5,vL.x+vL.y);
@@ -175,6 +175,11 @@ float gEye=0.;vec3 gEyeC=vec3(0.);
  if(hw){ /* darker where the wheels run, a faint line of oil in the middle, paler towards the lane lines */ as*=1.-.20*tr-.36*oil*(.5+.5*wn(vec2(s,x*3.),.05))+.13*smoothstep(.34,.5,abs(lp-.5))*inLane+.07*(wn(p,.35)-.5)+.05*(wn(p,2.3)-.5); as*=1.+.10*smoothstep(.1,.5,abs(vR.x)-tot*.5-ex); }
  else as*=1.-.21*tr+.10*smoothstep(.34,.5,abs(lp-.5))*inLane*run-.30*oil*(.4+.6*wn(vec2(s,x*3.),.05))+(1.-even)*fresh*(.22*(wn(p,.35)-.5)+.12*(wn(p,2.3)-.5));
  /* wheels polish the asphalt a little: against a low sun the two tracks have a soft sheen. Much smoother than the rest they turn into white stripes there */ gRough*=1.-.07*tr;
+#if QUALITY>1
+ /* Tar seams catch grazing light. Fade before the seam becomes subpixel. */
+ float seamGloss=clamp(seal,0.,1.)*(1.-smoothstep(.035,.14,pxm));
+ gRough=mix(gRough,min(gRough,.48),.62*seamGloss);
+#endif
 #if QUALITY>1
  /* Paving joints: a thin one along each lane line, right beside the dashes, that comes and goes, and one across the whole road where a day of work ended. */
  if((hw||tot>6.)&&run>.01){float jl=(fract(x/lw+.5)-.5)*lw-.13,jw=.45*ln(jl,.018)*smoothstep(.35,.6,wn(vec2(s,floor(x/lw+.5)*37.+vM.w),.03))*inLane,jt=h21(vec2(floor(s/70.),vM.w)),ja=ln(mod(s,70.)-8.-54.*jt,.05);as*=1.-(.42*jw+.38*ja)*run;as*=1.+.05*run*(step(8.+54.*jt,mod(s,70.))-.5)*step(.4,jt);}
