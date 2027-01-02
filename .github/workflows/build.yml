@@ -18,7 +18,7 @@ jobs:
       - run: npm ci
       - run: cp tests/e2e/slow.mjs /tmp/slow.mjs; if [ ${{ matrix.build }} = before ]; then git checkout -q 4aae20f8; cp /tmp/slow.mjs tests/e2e/slow.mjs; fi; npx vite build | tail -1
       - run: npm i --no-save $PLAYWRIGHT && npx playwright install --with-deps chromium
-      - run: node tests/e2e/slow.mjs --build ${{ matrix.build }} --device ${{ matrix.device }} --mbit ${{ matrix.mbit }}
+      - run: node tests/e2e/slow.mjs --build ${{ matrix.build }} --device ${{ matrix.device }} --mbit ${{ matrix.mbit }} --q low
   update:
     strategy: { fail-fast: false, matrix: { build: [before, after] } }
     runs-on: ubuntu-latest
@@ -33,4 +33,4 @@ jobs:
       - name: The next version changes one picture, one piece of the map and one line of code
         run: cp public/assets/sights/002.webp public/assets/sights/001.webp; cp public/assets/models/camry.glb public/assets/models/corolla.glb; echo "console.debug('next version');" >> src/main.ts; npx vite build | tail -1; mv dist dist2
       - run: npm i --no-save $PLAYWRIGHT && npx playwright install --with-deps chromium
-      - run: node tests/e2e/slow.mjs --build ${{ matrix.build }} --device phone --mbit 0 --drive 20 --dist dist1 --next dist2
+      - run: node tests/e2e/slow.mjs --build ${{ matrix.build }} --device phone --mbit 0 --drive 20 --q low --dist dist1 --next dist2
