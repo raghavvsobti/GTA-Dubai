@@ -105,7 +105,7 @@ One small Linux machine serves game, API and SQLite, and has no limit on files. 
 The packages carry no certificate, so Windows and macOS warn on the first start.
 
 - **Windows** shows "Windows protected your PC". The player picks *More info*, then *Run anyway*. To sign, buy a code signing certificate, then set `CSC_LINK` and `CSC_KEY_PASSWORD`. New certificates warn too until enough people have installed the app. The Microsoft Store signs an MSIX package itself.
-- **macOS** refuses the first start. The player opens *System Settings, Privacy & Security* and picks *Open Anyway*. The app is signed with `identity: '-'`, which needs no account. Without that a downloaded app counts as damaged and has no way in. To remove the warning, join the Apple Developer Program, set the identity, then sign and notarise.
+- **macOS** says "Drive Dubai Not Opened. Apple could not verify it is free of malware", seen on macOS 15 and 26. The player picks *Done*, opens *System Settings, Privacy & Security* and picks *Open Anyway*. The app is signed with `identity: '-'`, which needs no account. Without that a downloaded app counts as damaged and has no way in. To remove the warning, join the Apple Developer Program, set the identity, then sign and notarise.
 
 ## Android
 
