@@ -1,0 +1,23 @@
+size computer low: 251 MB in 139 requests
+size computer medium: 322 MB in 214 requests
+size computer high: 472 MB in 261 requests
+size computer ultra: 478 MB in 261 requests
+size phone low: 251 MB in 139 requests
+size phone medium: 295 MB in 182 requests
+size phone high: 385 MB in 218 requests
+size phone ultra: 412 MB in 218 requests
+ok    Play opens the download screen, title Yalla Drift
+ok    it runs and says how long it takes: get, 45 of 250 MB, "45 of 250 MBWorking out the time left"
+ok    the line is cut, it waits: wait, 53 of 250 MB, "53 of 250 MBNo internet. It goes on by itself when you are back online."
+ok    it goes on by itself: get, 58 of 250 MB, "58 of 250 MBWorking out the time left"
+ok    the page was closed and opened again, no second question: get, 60 of 250 MB, "60 of 250 MBWorking out the time left"
+ok    what had come is kept: 58 > 60 MB
+ok    the whole game is here: done, 250 of 250 MB, ""
+ok    250 of 250 MB on the device
+requests for the download 139, asked again 4
+ok    the worker looks after /play/ only
+address of the worker: http://localhost:8125/play/sw.js
+ok    the second visit has no internet: done, 0 of 0 MB, ""
+ok    a drive without internet: done, 0 of 0 MB, ""
+ok    it drives
+errors without internet: 0 
