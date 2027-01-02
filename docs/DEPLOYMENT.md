@@ -10,7 +10,7 @@ A platform counts as **tested** only when its packaged build started and drove t
 | PWA, offline start | same files | yes | Tested: after the download it starts and drives without a connection | no |
 | Linux x64 | AppImage | yes | Tested: starts and drives | no |
 | Windows x64 | installer (EXE) | yes | Tested without a network: installs, starts, drives, uninstalls | no |
-| macOS, Apple chip and Intel | one universal DMG, signed without a certificate | yes | Tested without a network: starts and drives. Both kinds of chip drove on build machines | no |
+| macOS, Apple chip and Intel | one universal DMG, signed without a certificate | yes | Tested without a network on an Apple chip: starts and drives. On an Intel chip it only starts: the build machines with such a chip draw no 3D picture | no |
 | Android | APK, unsigned AAB | yes | Tested on an Android 14 emulator in flight mode: starts and drives. Not tested on a real phone | no |
 | iOS and iPadOS | simulator app | yes | **Start screen only.** The app installs, opens and shows its start screen on an iPhone 17 Pro simulator. No test has driven a car on iOS yet | no |
 | Web, Safari and Firefox | same files | yes | not tested | no |
