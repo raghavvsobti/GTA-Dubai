@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cutter, FILE_PACKS, pack } from '../src/core/packs';
-import { bitOf, DEVICES, hashOf, type Item, plan, type Shelf, STOCK, wanted, weigh } from '../src/core/shelf';
+import { bitOf, DEVICES, hashOf, type Item, minutesLeft, plan, type Shelf, STOCK, wanted, weigh } from '../src/core/shelf';
 import { Stock, type StockDeps, type StockView } from '../src/game/stock';
 import { fileFor } from '../src/render/cast';
 import files from '../src/render/castFiles.json';
@@ -44,6 +44,13 @@ describe('what is fetched', () => {
   it('the same content once', () => expect(plan([{ box: '', mask: 1, lang: '', files: [f('a', '1'), f('b', '1')] }], new Set())).toHaveLength(1));
 });
 
+describe('the time left', () => {
+  const mbit = 5 * 125000;
+  it('comes from what is missing and the speed of the line', () => { expect(minutesLeft(295e6, mbit)).toBe(8); expect(minutesLeft(295e6, 2 * 125000)).toBe(20); expect(minutesLeft(30e6, mbit)).toBe(0); expect(minutesLeft(0, mbit)).toBe(0); });
+  it('is not shown before the speed is known', () => { expect(minutesLeft(295e6, 0)).toBeNull(); expect(minutesLeft(295e6, NaN, 5)).toBeNull(); });
+  it('does not jump between two minutes', () => { expect(minutesLeft(5.2 * 60 * mbit, mbit, 5)).toBe(5); expect(minutesLeft(5.7 * 60 * mbit, mbit, 5)).toBe(6); expect(minutesLeft(3.9 * 60 * mbit, mbit, 5)).toBe(4); expect(minutesLeft(12 * 60 * mbit, mbit, 5)).toBe(12); });
+});
+
 /** A store of the browser, in memory. */
 function shelves() {
   const all = new Map<string, Map<string, Response>>(), key = (q: RequestInfo | URL) => typeof q === 'string' ? q : q instanceof URL ? q.href : q.url, full = { on: false };
@@ -61,7 +68,7 @@ describe('the download', () => {
     const d: StockDeps = { root, list: 'list.json', id, store: box.api, sleep: async ms => { t += ms; await new Promise(f => setTimeout(f)); }, online: o.online ?? (() => true), now: () => t, room: async () => o.room ?? null, persist: async () => {}, control: async () => {}, renew: () => { renewed++; return false; },
       keep: { getItem: k => keep.get(k) ?? null, setItem: (k, v) => { keep.set(k, v); }, removeItem: k => { keep.delete(k); } },
       fetch: (async (u: string) => { const p = u.slice(root.length).split('?')[0]; asked.push(p); const own = o.line?.(p, asked.length); if (own instanceof Error) throw own; if (own) return own; const b = s.data.get(p); return b ? new Response(b.slice()) : new Response('', { status: 404 }); }) as typeof fetch };
-    const stock = new Stock(d); stock.view.subscribe(v => { if (seen.at(-1) !== v.phase) seen.push(v.phase); }); return { stock, box, keep, asked, seen, get renewed() { return renewed; }, held: () => [...box.all.get(STOCK)?.keys() ?? []].map(u => u.slice(u.lastIndexOf('/') + 1)).sort() };
+    const stock = new Stock(d); stock.view.subscribe(v => { if (seen.at(-1) !== v.phase) seen.push(v.phase); }); return { stock, box, keep, asked, seen, pass: (ms: number) => { t += ms; }, get renewed() { return renewed; }, held: () => [...box.all.get(STOCK)?.keys() ?? []].map(u => u.slice(u.lastIndexOf('/') + 1)).sort() };
   }
   const until = async (r: { stock: Stock }, p: StockView['phase']) => { for (let i = 0; i < 400 && r.stock.view.value.phase !== p; i++) await new Promise(f => setTimeout(f)); expect(r.stock.view.value.phase).toBe(p); }, hashes = (s: Awaited<ReturnType<typeof site>>) => s.list.flatMap(x => x.files.map(f => f[2])).sort();
 
@@ -82,6 +89,10 @@ describe('the download', () => {
   it('waits for the network and keeps what a cut box had brought', async () => {
     const s = await site(FILES, 24), whole = s.data.get(s.list[0].box)!; let n = 0, up = true; const half = () => new Response(new ReadableStream({ start(c) { c.enqueue(whole.slice(0, whole.length * .8 | 0)); setTimeout(() => { up = false; c.error(new TypeError('network')); setTimeout(() => { up = true; }, 20); }, 5); } }));
     const r = await rig(s, 'v1', { online: () => up, line: p => p.startsWith('assets/box') && !n++ ? half() : null }), end = r.stock.open(() => dev); await until(r, 'ask'); r.stock.start(); await until(r, 'wait'); expect(r.held().length).toBeGreaterThan(10); await end; expect(r.held()).toEqual(hashes(s)); expect(r.seen).toContain('wait');
+  });
+  it('measures the speed afresh after a break, and does not count the break', async () => {
+    const s = await site(Object.fromEntries(Array.from({ length: 80 }, (_, i) => [`world/t/${i}.gz`, `tile ${i} `.repeat(30)])), 2), size = weigh(s.list.flatMap(x => x.files)); let up = true, asks = 0; const r = await rig(s, 'v1', { online: () => up, line: (p, n) => { if (!p.startsWith('assets/box')) return null; if (!up) return new TypeError('network'); r.pass(500); if (++asks === 15) { up = false; setTimeout(() => { r.pass(600000); up = true; }, 30); return new TypeError('network'); } return null; } }), rates: [string, number][] = []; r.stock.view.subscribe(v => rates.push([v.phase, v.rate])); const end = r.stock.open(() => dev); await until(r, 'ask'); r.stock.start(); await end;
+    expect(rates.some(([p, n]) => p === 'get' && n > 0)).toBe(true); expect(rates.filter(([p]) => p === 'wait').every(([, n]) => n === 0)).toBe(true); const after = rates.slice(rates.findIndex(([p]) => p === 'wait')).filter(([p, n]) => p === 'get' && n > 0).map(([, n]) => n); expect(after.length).toBeGreaterThan(0); /* ten minutes of silence would give a few bytes a second */ expect(Math.min(...after)).toBeGreaterThan(size / 200);
   });
   it('never keeps a file with another content: a release came in between', async () => {
     const s = await site(FILES), bad = s.list[2].box, r = await rig(s, 'v1', { line: p => p === bad ? new Response(pack(s.list[2].files.map(f => [f[0], text('x'.repeat(f[1]))])).slice()) : null }), end = r.stock.open(() => dev); await until(r, 'ask'); r.stock.start(); await until(r, 'stop'); expect(r.renewed).toBe(1); const ok = new Set(hashes(s)); expect(r.held().every(h => ok.has(h))).toBe(true); expect(r.held().some(h => s.list[2].files.some(f => f[2] === h))).toBe(false); r.stock.without(); await end; expect(r.stock.view.value.phase).toBe('off');

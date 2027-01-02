@@ -17,8 +17,8 @@ export interface StockDeps {
   /** bytes that the browser still gives this page, null = it does not say */ room(): Promise<number | null>; /** asks the browser not to clear the files when it needs space */ persist(): Promise<void>; /** the worker that hands out the files has the page */ control(): Promise<void>; /** starts the page again, once for each version */ renew(): boolean;
 }
 
-/** Requests side by side, pauses between tries, silence on the line that counts as cut, all in ms. */
-const LINES = 4, PAUSE = [600, 1500, 4000, 10000], SILENT = 25000, NOTE = 'dd.stock', YES = 'dd.stock.yes';
+/** Requests side by side, pauses between tries, silence on the line that counts as cut, all in ms. The speed is that of the last WINDOW, known after FIRST. */
+const WINDOW = 20000, FIRST = 3000, LINES = 4, PAUSE = [600, 1500, 4000, 10000], SILENT = 25000, NOTE = 'dd.stock', YES = 'dd.stock.yes';
 /** Stores from before this one. Their files move over, then they go. */
 const OLD = /^dd-(seen|world)-|^dd-voice$/;
 class Gone extends Error {} class Full extends Error {}
@@ -81,7 +81,8 @@ export class Stock {
   /** Four requests side by side until nothing is missing. A cut line never ends it: it waits and asks again for the file it was at. */
   private async all(jobs: Job[], here: number): Promise<void> {
     const d = this.d!, stop = this.halt = new AbortController(), on = new Map<Job, number>(), marks: [number, number][] = []; let i = 0, done = 0, stuck = 0, told = 0, came = 0;
-    const show = (force = false) => { const t = d.now(); if (!force && t - told < 200) return; told = t; while (marks.length > 1 && t - marks[0][0] > 8000) marks.shift(); marks.push([t, came]); const s = (t - marks[0][0]) / 1000, run = [...on.values()].reduce((a, n) => a + n, 0); this.put({ phase: stuck >= Math.min(LINES, on.size) && stuck > 0 || !d.online() ? 'wait' : 'get', got: here + done + run, rate: s > 1 ? (came - marks[0][1]) / s : this.view.value.rate }); };
+    const show = (force = false) => { const t = d.now(); if (!force && t - told < 200) return; told = t; const run = [...on.values()].reduce((a, n) => a + n, 0), off = stuck >= Math.min(LINES, on.size) && stuck > 0 || !d.online(); /* a break says nothing about the speed of the line: it is measured afresh after it */ if (off || t - (marks.at(-1)?.[0] ?? t) > 5000) marks.length = 0; while (marks.length > 1 && t - marks[0][0] > WINDOW) marks.shift(); if (!off) marks.push([t, came]);
+      const ms = marks.length ? t - marks[0][0] : 0; this.put({ phase: off ? 'wait' : 'get', got: here + done + run, rate: ms >= FIRST ? (came - marks[0][1]) / ms * 1000 : 0 }); };
     const line = async () => {
       while (i < jobs.length) {
         const j = jobs[i++], share = weigh(j.files) / j.bytes; on.set(j, 0); let held = false;

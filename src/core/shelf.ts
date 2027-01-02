@@ -44,3 +44,8 @@ export async function hashOf(b: ArrayBuffer): Promise<string> { const d = new Ui
 export const placeOf = (root: string, hash: string) => `${root}stock/${hash}`;
 const TYPES: Record<string, string> = { json: 'application/json', js: 'text/javascript', wasm: 'application/wasm', webp: 'image/webp', avif: 'image/avif', png: 'image/png', jpg: 'image/jpeg', svg: 'image/svg+xml', mp3: 'audio/mpeg', glb: 'model/gltf-binary' };
 export const typeOf = (path: string) => TYPES[path.slice(path.lastIndexOf('.') + 1)] ?? 'application/octet-stream';
+
+/** Minutes until the download ends, as shown: whole minutes, 0 = less than one. null = the speed is not known yet. before = what stood there, so the number does not jump to and fro between two minutes. */
+export function minutesLeft(bytes: number, rate: number, before: number | null = null): number | null {
+  if (!(rate > 0)) return null; const m = bytes / rate / 60, n = m < 1 ? 0 : Math.ceil(m); return before !== null && n === before + 1 && m - before < .5 ? before : n;
+}
