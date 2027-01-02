@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{name}}, a free driving game on Dubai’s real roads</title>
+<meta name="description" content="Drive any road in Dubai in your browser. 25,026 km of real streets, 99 places, 23 cars, races and a story. Free, with no account.">
+<meta name="theme-color" content="#0b2a2e">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{name}}, a free driving game on Dubai’s real roads">
+<meta property="og:description" content="25,026 km of real streets, 99 places, 23 cars, races and a story. It runs in your browser.">
+<meta property="og:image" content="{{url}}/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preload" href="overpass.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header>
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="icon.svg" width="36" height="36" alt=""><span>{{name}}</span></a>
+    <nav aria-label="Main">
+      <a href="#map">Map</a><a href="#modes">Ways to play</a><a href="#cars">Cars</a><a href="#devices">Devices</a><a href="#privacy">Privacy</a>
+    </nav>
+    <a class="btn small" href="{{play}}">Play</a>
+  </div>
+</header>
+
+<main id="main">
+<section class="hero" id="top">
+  <picture>
+    <source media="(max-aspect-ratio: 4/5)" type="image/avif" srcset="img/tall-720.avif 720w, img/tall-1080.avif 1080w, img/tall-1440.avif 1440w" sizes="max(100vw, 56.3vh)">
+    <source media="(max-aspect-ratio: 4/5)" srcset="img/tall-720.webp 720w, img/tall-1080.webp 1080w, img/tall-1440.webp 1440w" sizes="max(100vw, 56.3vh)">
+    <source type="image/avif" srcset="img/wide-1280.avif 1280w, img/wide-1920.avif 1920w, img/wide-2560.avif 2560w" sizes="max(100vw, 177.8vh)">
+    <img src="img/wide-1920.webp" srcset="img/wide-1280.webp 1280w, img/wide-1920.webp 1920w, img/wide-2560.webp 2560w" sizes="max(100vw, 177.8vh)" width="1920" height="1080" fetchpriority="high" alt="A red sports car on a villa street at dusk, with the Burj Khalifa lit up behind it">
+  </picture>
+  <div class="wrap">
+    <h1>Drive any road in&nbsp;Dubai.</h1>
+    <div class="start">
+      <p class="lead">{{name}} is a free game set across the whole emirate, on its real road map. Open it in your browser and drive.</p>
+      <div class="acts"><a class="btn" href="{{play}}">Play in your browser</a><a class="btn glass" href="#map">See the map</a></div>
+    </div>
+  </div>
+</section>
+
+<section class="map" id="map">
+  <canvas id="roads" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div class="say">
+      <h2>25,026 km of road, and 99 places to find.</h2>
+      <p class="lead">Every line is a street you drive in the game. Tap a light to see the way there from the Burj Khalifa.</p>
+    </div>
+    <div class="trip">
+      <div class="sign" aria-live="polite">
+        <svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true"><path d="M12 21V4M5 11l7-7 7 7" fill="none" stroke="currentColor" stroke-width="3.2"/></svg>
+        <p><b id="to">Burj Al Arab</b><span id="km">16.2 km by road</span></p>
+      </div>
+      <img id="shot" src="img/places/003.webp" width="480" height="300" alt="Burj Al Arab in the game">
+      <p id="look">{{look}}</p>
+      <div class="pick">
+        <label for="place">Drive to</label>
+        <select id="place">{{places}}</select>
+        <button class="btn dark" id="any" type="button">Surprise me</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="modes" id="modes">
+  <div class="wrap">
+    <h2>Four ways to spend a day in the city</h2>
+    <ul>
+      <li class="w7"><img src="img/explore.webp" width="1280" height="720" loading="lazy" alt="Downtown Dubai from the air at sunset, with the fountain running">
+        <h3>Explore Dubai</h3><p>Choose a place, a car, the hour and the weather, then go. You need no licence and nobody keeps score. Get out and walk whenever you like.</p></li>
+      <li class="w5"><img src="img/gangster.webp" width="1280" height="840" loading="lazy" alt="A man on a wet street at night with police lights behind him">
+        <h3>Gangster mode</h3><p>Take any car on the street, deal with the crews and shake off the police. There is no blood.</p></li>
+      <li class="w6"><img src="img/race.webp" width="1280" height="440" loading="lazy" alt="A yellow sports car parked on a city street in the morning">
+        <h3>Race</h3><p>28 closed courses through the city, on a track and across the desert. Your best time drives beside you as a ghost.</p></li>
+      <li class="w6"><img src="img/story.webp" width="1280" height="440" loading="lazy" alt="A man with a blue suitcase on a street with the Burj Khalifa far behind">
+        <h3>The story</h3><p>You land with one suitcase. Find a flat, get your visa, pass the road test and work your way to a better home.</p></li>
+    </ul>
+  </div>
+</section>
+
+<section class="cars" id="cars">
+  <div class="wrap">
+    <div class="head">
+      <h2>23 cars, eight paints</h2>
+      <fieldset><legend>Paint them all</legend>
+        <label style="--c:#eceeec"><input type="radio" name="paint" value="0"><span>White</span></label>
+        <label style="--c:#b3bbbd"><input type="radio" name="paint" value="1"><span>Silver</span></label>
+        <label style="--c:#1d2022"><input type="radio" name="paint" value="2"><span>Black</span></label>
+        <label style="--c:#c3ab7c"><input type="radio" name="paint" value="3"><span>Sand</span></label>
+        <label style="--c:#17695f"><input type="radio" name="paint" value="4"><span>Creek green</span></label>
+        <label style="--c:#2b5890"><input type="radio" name="paint" value="5"><span>Gulf blue</span></label>
+        <label style="--c:#b32226"><input type="radio" name="paint" value="6" checked><span>Red</span></label>
+        <label style="--c:#d98a14"><input type="radio" name="paint" value="7"><span>Amber</span></label>
+      </fieldset>
+    </div>
+    <ul id="fleet">
+      {{cars}}
+      <li class="more"><p>Taxis, buses, lorries and motorbikes share the road with you.</p></li>
+    </ul>
+  </div>
+</section>
+
+<section class="sky" id="sky">
+  <div class="pair">
+    <img src="img/morning.webp" width="1600" height="900" loading="lazy" alt="A villa street in the morning, with date palms and parked cars">
+    <img src="img/dusk.webp" width="1600" height="900" loading="lazy" alt="Driving at dusk with the Museum of the Future lit up ahead">
+  </div>
+  <div class="wrap">
+    <h2>The sun sets while you drive</h2>
+    <p>A day takes two hours at the wheel and the night takes one. Streetlights come on, and so do your headlights.</p>
+    <p>Rain wets the road and takes up to 30 percent of your grip. Fog comes at dawn, and now and then a sandstorm rolls in.</p>
+  </div>
+</section>
+
+<section class="devices" id="devices">
+  <div class="wrap">
+    <h2>Play on what you have</h2>
+    <dl>
+      <div><dt>Computer</dt><dd>Keyboard, gamepad or steering wheel. You can change every key.</dd></div>
+      <div><dt>Phone and tablet</dt><dd>Tilt to steer, or use the wheel or the arrows on the screen.</dd></div>
+      <div><dt>Apps</dt><dd>Android, Windows and Mac apps are coming soon. Until then, play in the browser.</dd></div>
+      <div><dt>Languages</dt><dd>English, Arabic and Hindi, with spoken directions in all three.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="privacy" id="privacy">
+  <div class="wrap">
+    <h2>Your drives stay on your device</h2>
+    <div class="cols">
+      <div><h3>Without an account</h3>
+        <ul><li>Your progress and settings are saved in your browser. Clearing its data clears them too.</li>
+        <li>The game never asks for your location, camera or microphone.</li></ul></div>
+      <div><h3>If you make an account</h3>
+        <ul><li>It takes a nickname and a password, no email and no real name. Your save then follows you to other devices.</li>
+        <li>The save holds your progress, drives and saved places in the game. Delete the account in Settings and the game’s server removes it.</li></ul></div>
+      <div><h3>Real and estimated</h3>
+        <ul><li>Roads, building outlines and landmark positions come from open map data.</li>
+        <li>Windows, trees and traffic are generated. Where the map has no lane count or speed limit, the game estimates it and tells you.</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<section class="go" id="go">
+  <div class="wrap">
+    <h2>Your first drive starts at the Burj Khalifa, at dusk.</h2>
+    <a class="btn dark" href="{{play}}">Play {{name}}</a>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>This is a game. It has no link to the RTA, Dubai Police, any car maker or the owners of the places in it, and its driving test is not an RTA test.</p>
+    <p>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL) and Overture Maps Foundation. Ground colour contains modified Copernicus Sentinel data 2026. Every picture on this page comes from the game.</p>
+    <p>Made by <a href="{{portfolio}}">Raghav Sobti</a>.</p>
+  </div>
+</footer>
+</body>
+</html>
