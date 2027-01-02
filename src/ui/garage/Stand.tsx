@@ -89,7 +89,7 @@ export interface StandProps {
 }
 export function Stand({ title, car, colour, line, onPaint, had, go, also, children, rest, tabs, cars, onBack }: StandProps) {
   const { back, tr, tx, lang, api, toast, hands } = useUi(), { w } = usePlay(), [side, setSide] = useState<'' | 'more' | 'paint'>(''), main = useRef<HTMLElement>(null), turn = (s: typeof side) => setSide(side === s ? '' : s);
-  const photo = async () => { const b = await api.snap(true); if (!b) { toast(w('g_photo_no')); return; } const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `drive-dubai-${car.id}.jpg`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast(w('g_photo_ok')); };
+  const photo = async () => { const b = await api.snap(true); if (!b) { toast(w('g_photo_no')); return; } const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `yalla-drift-${car.id}.jpg`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast(w('g_photo_ok')); };
   return <main class="hall" data-side={side || undefined} ref={main}>
     <Turn car={car} colour={colour} />
     <header class="hall-top"><button type="button" class="sign-back" aria-label={tr('back')} data-back onClick={onBack ?? back}><Icon n="back" flip /></button><h1>{title}</h1><Status /></header>

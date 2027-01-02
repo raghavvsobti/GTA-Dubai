@@ -1,6 +1,6 @@
 # Visual reference
 
-This page says where the look of Drive Dubai comes from, what the licences are, and how to rebuild it.
+This page says where the look of Yalla Drift comes from, what the licences are, and how to rebuild it.
 
 ## Satellite colour of the ground
 

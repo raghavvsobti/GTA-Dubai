@@ -551,7 +551,7 @@ export class Game implements GameApi {
   /** Your picture from the photo stop, kept as a file. The story goes on a moment later. */
   private async sandPhoto() {
     const s = this.sand; if (!s?.stop || s.left > 0) return false; s.left = 1e9; const b = await this.snap(true); if (this.sand !== s) return false; if (!b) { s.left = 0; return false; }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'drive-dubai-sunset.jpg'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 30000); s.left = 3; this.hud.sandStop = null; this.note(say('sand_saved', this.lang), 6); this.audio.chime(true); return true;
+    const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'yalla-drift-sunset.jpg'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 30000); s.left = 3; this.hud.sandStop = null; this.note(say('sand_saved', this.lang), 6); this.audio.chime(true); return true;
   }
   private async toCircuit(d: Drive) {
     const c = this.circuit; if (!c) throw new Error(say('trip_lost', this.lang)); const i = (c.n - Math.round(160 / c.step)) % c.n, { x, y, h } = c.pit ?? { x: c.x[i], y: c.y[i], h: c.h[i] }; this.focus = { x, y }; await this.waitTiles(x, y, 20, 95); for (const q of c.pitLane) this.s3.world.parked.keepClear(q.x, q.y, 13); d.car.place(x, y, h, this.s3.world.surface(x, y, this.s3.world.terrain(x, y)).z); d.locate(); this.cam.reset();
@@ -949,7 +949,7 @@ capers.end(); this.race.end(); this.cheats.end(); this.khalas.drop(); this.shot.
   removePlace(p: PlacePoint) { const v = this.profile.value; this.profile.patch({ saved: v.saved.filter(q => !sameSpot(q, p)), recent: v.recent.filter(q => q.kind !== 'mine' || !sameSpot(q, p)) }); }
   reportMapError(kind: string, note: string) { void again(() => import('./report')).then(r => r.report({ kind, note, x: this.hud.x, y: this.hud.y, src: this.drive?.pos?.edge.src, map: this.manifest?.map_version })).then(ok => this.note(say(ok ? 'report_sent' : 'report_kept', this.lang), 5)); }
   coverage() { return this.json<CoverageRow[]>('coverage.json.gz'); }
-  exportSave() { return JSON.stringify({ app: 'drive-dubai', v: 1, profile: this.profile.value }); }
+  exportSave() { return JSON.stringify({ app: 'yalla-drift', v: 1, profile: this.profile.value }); }
   importSave(s: string) { const p = save.read(s); if (!p) return false; this.hasProfile = true; this.profile.set({ ...p, updated: new Date().toISOString() }); this.story.refresh(); return true; }
   wipe() { this.pendingStart = null; this.later = null; this.leave(); save.wipe(); this.bests.clear(); this.hasProfile = false; this.profile.set(newProfile('Driver')); this.story.refresh(); this.screen.set('onboarding'); }
 

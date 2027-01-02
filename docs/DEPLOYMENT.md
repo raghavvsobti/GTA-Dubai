@@ -121,6 +121,10 @@ For the Play Store, create an upload key and sign the AAB. Keep the key out of t
 
 A real iPhone needs an Apple account for signing. The App Store needs the paid programme.
 
+## Another name
+
+`tools/name.json` holds the name in three languages, the slug for file names and the app id. `node tools/rename.mjs` changes it everywhere at once: game, apps, server, map desk and docs. Progress in the browser, save files and recovery codes stay readable. Choose the app id before the first release and keep it after that.
+
 ## Map release
 
 1. Build the new map as `GIS_PIPELINE.md` describes.
