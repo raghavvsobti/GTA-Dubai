@@ -1,0 +1,23 @@
+name: shots
+on: { push: { branches: ['claude/new-name'] } }
+permissions: { contents: read }
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: claude/yalla-drift }
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci >/dev/null 2>&1 && npm i --no-save playwright@1.66.1 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
+      - run: |
+          cat > s.mjs <<'X'
+          import { chromium } from 'playwright'; import { spawn } from 'node:child_process';
+          const v = spawn(process.execPath, ['node_modules/vite/bin/vite.js','--port','5230','--strictPort'],{stdio:'ignore'}), at='http://localhost:5230/'; for (let i=0;i<150&&!await fetch(at).then(r=>r.ok,()=>false);i++) await new Promise(q=>setTimeout(q,200));
+          const b = await chromium.launch();
+          for (const [n,w,h] of [['desk',1100,620],['land',740,360],['tall',390,844]]) for (const lang of ['en','ar','hi']) for (const s of ['onboarding','menu']) { const p = await (await b.newContext({viewport:{width:w,height:h},serviceWorkers:'block'})).newPage(); await p.goto(`${at}ui-dev.html?screen=${s}&lang=${lang}`); await p.waitForTimeout(3500); const j = await p.screenshot({type:'jpeg',quality:45}); console.log(`SHOT ${n}_${s}_${lang} BEGIN`); for (const l of j.toString('base64').match(/.{1,1000}/g)) console.log(l); console.log(`SHOT ${n}_${s}_${lang} END`);
+            console.log('OVER', n, s, lang, await p.evaluate(() => [document.title, document.documentElement.scrollWidth - innerWidth, [...document.querySelectorAll('h1,h2,.front-app')].map(e => `${e.textContent}|${e.scrollWidth - e.clientWidth}|${Math.round(e.getBoundingClientRect().height)}`).slice(0,4)].join(' # '))); await p.close(); }
+          await b.close(); v.kill(); process.exit(0);
+          X
+          node s.mjs
