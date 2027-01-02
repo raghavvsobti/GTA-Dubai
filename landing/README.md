@@ -21,10 +21,10 @@ The page lands in `dist/`. Open it with any static server, for example `npx serv
 
 `node build.mjs --game` builds the page and then the game of the same commit into `dist/play/`. It needs the packages of the main folder (`npm ci`). So `/play/` always runs the version on `main`.
 
-- Progress lies in the browser, under the address. `/play/` and drive-dubai.vercel.app each keep their own. An account joins them.
-- Accounts live on the server of drive-dubai.vercel.app. `vercel.json` passes `/api/` on to it, so that address has to stay up.
-- The server then sees one network address for all players of this site, and its limits on sign-in tries count them together. To end that, give this project its own `api/` and `DATABASE_URL`.
+- Progress lies in the browser under the address, not under the path. So a player of the game at the root finds it again at `/play/`.
+- Until 0.24.0 the game lay at the root. `old-sw.js` becomes `/sw.js` and replaces its worker in the browsers of those players. Keep both for good: nobody knows who comes back after a year.
+- `vercel.json` in the main folder sends old links with `?m=` or `?free=`, the start page of a game on a home screen and the map desk at `/admin` to their new places. It also serves `/world/` and `/assets/` from `/play/`, for an old game that is still open.
 
 ## Vercel
 
-The project uses this folder as its Root Directory. It builds on a push to `main` that changes this folder or has `[deploy]` in its message, which is also how the game goes live. drive-dubai.vercel.app is another project.
+Page, game and accounts are one project, drive-dubai, built from the main folder by `vercel.json`. It builds only on a commit with `[deploy]` in its message. The apps still pack the plain build of the game (`npx vite build`, folder `dist`).
