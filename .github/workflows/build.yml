@@ -2,13 +2,13 @@ name: website check
 on: { push: { branches: ['claude/website-check'] } }
 permissions: { contents: write }
 jobs:
-  look:
+  live:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
-      - run: node landing/build.mjs && npm i --no-save --prefix /tmp/pw playwright@1.66.1 && npx --prefix /tmp/pw playwright install --with-deps chromium && ln -s /tmp/pw/node_modules node_modules
-      - run: node shots.mjs
+      - run: rm -f package.json package-lock.json; npm i --no-save playwright@1.66.1 && npx playwright install --with-deps chromium
+      - run: node diag.mjs
       - run: |
-          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add --sparse -f shots && git commit -qm "Result of the look [skip ci]" && git push -q origin HEAD:claude/website-check
+          git checkout -q -- . ; git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add --sparse -f shots && git commit -qm "Result of the live links [skip ci]" && git push -q origin HEAD:claude/website-check
