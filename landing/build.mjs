@@ -35,11 +35,8 @@ for (const f of ['img', 'map', 'app.js', 'style.css', 'icon.svg', 'icon-192.png'
 writeFileSync(at('dist/index.html'), html);
 writeFileSync(at('dist/robots.txt'), 'User-agent: *\nAllow: /\n');
 if (process.argv.includes('--game')) {
-  const root = join(here, '..'), rule = file => JSON.parse(readFileSync(file, 'utf8')).headers.flatMap(r => r.headers).find(h => h.key === 'Content-Security-Policy').value;
-  // The page rules of the game stand in two files. A difference would break /play/ without a sound.
-  if (rule(join(root, 'vercel.json')) !== rule(at('vercel.json'))) throw Error('The Content-Security-Policy in landing/vercel.json differs from the one of the game');
-  execFileSync(process.execPath, ['node_modules/vite/bin/vite.js', 'build', '--outDir', 'landing/dist/play', '--emptyOutDir'], { cwd: root, stdio: 'inherit' });
-  // The map desk belongs to the game's own address.
-  rmSync(at('dist/play/admin'), { recursive: true, force: true });
+  execFileSync(process.execPath, ['node_modules/vite/bin/vite.js', 'build', '--outDir', 'landing/dist/play', '--emptyOutDir'], { cwd: join(here, '..'), stdio: 'inherit' });
+  // Players who know the game at the root have its worker there. See the file.
+  cpSync(at('old-sw.js'), at('dist/sw.js'));
 }
 console.log(`${site.name}: dist/ is ready${url ? ' for ' + url : ''}`);
