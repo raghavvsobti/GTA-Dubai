@@ -39,7 +39,7 @@ The game runs without a server. You need one for accounts, shared corrections an
 
 ### Game and accounts on Vercel
 
-Nobody has deployed this yet. `vercel build` ran on a part of the map and packed the function. The same entry passed the account tests against PostgreSQL 16.
+Live at drive-dubai.vercel.app. `vercel.json` builds the website of `landing/` for `/`, the game for `/play/` and the function for `/api/`. The same entry passed the account tests against PostgreSQL 16.
 
 1. **Database.** Create a free project at [Neon](https://neon.com) in the region Frankfurt. Copy the *pooled* connection string. It starts with `postgresql://` and ends with `sslmode=require`.
 2. **Project.** In Vercel choose *Add New, Project* and import the Git repository. `vercel.json` sets the commands, the folder, the region and the headers. Change nothing there.

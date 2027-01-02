@@ -16,7 +16,8 @@ Build Yalla Drift: a free, realistic open-world game of the whole Emirate of Dub
 
 | Item | State |
 |---|---|
-| Live game, drive-dubai.vercel.app | 0.24.0, live since 31 December 2026, 14:45 UTC. Pull requests 7 to 14 are in it. Vercel reports success. Nobody has looked at the live page from this machine, the robot check stops it |
+| Live site, drive-dubai.vercel.app | Since 2 January 2027 the website is at `/` and the game at `/play/`, as Yalla Drift, with the full download before the first drive. Before that the game lay at the root: 0.24.0, commit `6954996a`, Vercel deployment `EvuFxN4Wd6xtATJeCbbAkX6XXMab`. To go back, choose *Instant Rollback* to that one in Vercel. Players keep their progress both ways |
+| Website | Folder `landing/`, see its README. The apps still pack the plain `npx vite build` |
 | Version 0.12.0 | Live before 0.13.0. The last failed part passed in run 52869087078, the other 13 were green in run 52861708939 |
 | Version 0.13.0 (graphics) | Live. The iPhone part, browser part (c), quick tests and build passed in run 52878697181. The others were green in run 52872669761 |
 | Newest work | `main`. 0.24.0: new steering, cruise control, chauffeur, return to the drive after a graphics loss. Lane assist starts switched off. Checks: run 52978628786, 14 of 14 green, Safari at the second try after the test Mac lost its graphics |
