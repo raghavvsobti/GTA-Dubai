@@ -2,7 +2,7 @@ appId: ae.drivedubai.app
 productName: Drive Dubai
 copyright: Map data © OpenStreetMap contributors, Overture Maps Foundation
 directories: { output: release, buildResources: public/icons }
-files: ["dist/**", "!dist/admin/**", "electron/**", "package.json", "!node_modules/**"]
+files: ["dist/**", "!dist/admin/**", "!dist/assets/box-*", "!dist/assets/shelf-*", "electron/**", "package.json", "!node_modules/**"]
 asar: false
 icon: public/icons/icon-1024.png
 publish: null

@@ -474,14 +474,6 @@ export default {
   'Expo City': 'مدينة إكسبو',
   'Map point': 'نقطة على الخريطة',
   // Offline areas
-  'Al Karama, Bur Dubai and Deira': 'الكرامة وبر دبي وديرة',
-  'Downtown, DIFC and Business Bay': 'وسط المدينة ومركز دبي المالي والخليج التجاري',
-  'Jumeirah and Al Quoz': 'جميرا والقوز',
-  'Marina, JBR, Palm and Internet City': 'المرسى وجي بي آر والنخلة ومدينة الإنترنت',
-  'Airport, Garhoud and Mirdif': 'المطار والقرهود ومردف',
-  'JVC, Sports City and Arabian Ranches': 'قرية جميرا الدائرية والمدينة الرياضية والمرابع العربية',
-  'Silicon Oasis, International City and Global Village': 'واحة السيليكون والمدينة العالمية والقرية العالمية',
-  'Expo City and Dubai South': 'مدينة إكسبو ودبي الجنوب',
   'Hatta': 'حتا',
   'All of Dubai': 'كل دبي',
   // Map notes

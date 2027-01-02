@@ -7,7 +7,7 @@ A platform counts as **tested** only when its packaged build started and drove t
 | Platform | Package | Built | Automated run | Real device |
 |---|---|---|---|---|
 | Web, Chromium | static files | yes | Tested: full 8.2 km drive, recovery after a crash and after a lost graphics context | no |
-| PWA, offline start | same files | yes | Tested: starts without a connection | no |
+| PWA, offline start | same files | yes | Tested: after the download it starts and drives without a connection | no |
 | Linux x64 | AppImage | yes | Tested: starts and drives | no |
 | Windows x64 | installer and zip | yes | Tested: starts and drives | no |
 | macOS, Apple chip | dmg and zip, unsigned | yes | Tested: starts and drives. Intel Macs are not tested | no |
@@ -61,6 +61,8 @@ Not available on Vercel: publish and rollback of map corrections, and uploads of
 | [Neon Free](https://neon.com/docs/introduction/plans) | 100 compute hours and 5 GB transfer a month. The plan page says 1 GB storage, an older page 0.5 GB. Sleeps after 5 minutes, the first call then takes longer | The database stops until next month. The Launch plan bills by use |
 
 Each map tile is a request, so requests run out before transfer does. `INFRASTRUCTURE_COSTS.md` has the numbers per player. If the traffic grows, move the map files to Cloudflare R2, which [bills no transfer](https://developers.cloudflare.com/r2/pricing/).
+
+**The full download.** Before the first drive the web game brings all its files to the device: about 250 MB on a weak device, 295 MB on a phone, 320 MB on a computer and 470 MB on a computer with a strong graphics card. That is 140 to 260 requests, because `vite build` packs small files into boxes (`tools/shelf.ts`, `assets/box-*.bin`). 100 GB are about 340 first visits on a phone or 210 on a strong computer. Later visits cost almost nothing, and a release costs each player the changed files. `assets/shelf-*.json` lists every file with the hash of its content, `src/game/stock.ts` downloads, `tools/sw.js` hands the files out. On Android `src/game/back.ts` hands the download to the browser (Background Fetch), which goes on when nobody looks at the page; `tests/e2e/back.mjs` tries that on an emulator. Chromium announced its end in November 2025 and took that back in December 2025. Should it go one day, the download stays with the page as on an iPhone. The packed apps do not hold the boxes. Tests skip the download with `?test`, `?test&stock` shows it.
 
 We read these limits on 25 December 2026 in search results that quote the linked pages, because the pages did not open from the build machine. Open them once before you decide.
 
