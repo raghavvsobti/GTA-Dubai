@@ -9,9 +9,9 @@ A platform counts as **tested** only when its packaged build started and drove t
 | Web, Chromium | static files | yes | Tested: full 8.2 km drive, recovery after a crash and after a lost graphics context | no |
 | PWA, offline start | same files | yes | Tested: after the download it starts and drives without a connection | no |
 | Linux x64 | AppImage | yes | Tested: starts and drives | no |
-| Windows x64 | installer and zip | yes | Tested: starts and drives | no |
-| macOS, Apple chip | dmg and zip, unsigned | yes | Tested: starts and drives. Intel Macs are not tested | no |
-| Android | debug APK, unsigned AAB | yes | Tested on an Android 14 emulator: starts and drives. Not tested on a real phone | no |
+| Windows x64 | installer (EXE) | yes | Tested without a network: installs, starts, drives, uninstalls | no |
+| macOS, Apple chip and Intel | one universal DMG, signed without a certificate | yes | Tested without a network: starts and drives. The Intel half ran on an Apple chip, never on an Intel Mac | no |
+| Android | APK, unsigned AAB | yes | Tested on an Android 14 emulator in flight mode: starts and drives. Not tested on a real phone | no |
 | iOS and iPadOS | simulator app | yes | **Start screen only.** The app installs, opens and shows its start screen on an iPhone 17 Pro simulator. No test has driven a car on iOS yet | no |
 | Web, Safari and Firefox | same files | yes | not tested | no |
 
@@ -19,7 +19,9 @@ Runs: GitHub Actions `51717054241` for all platforms, 25 December 2026. All runs
 
 ## Get the builds
 
-Open the Actions tab on GitHub, pick the newest `build` run and download the artifacts. GitHub keeps them for 14 days.
+Open the Actions tab on GitHub, pick the newest `build` run and download `drive-dubai-<version>-...exe`, `.dmg` or `.apk`. They need a GitHub sign-in and stay for 30 days.
+
+Each app holds the whole game: every picture level and all three voices, about 600 MB before the system parts. The download screen of the web game does not show in an app, and the checks fail when an app asks the internet for anything.
 
 ## Web and PWA
 
@@ -100,16 +102,18 @@ One small Linux machine serves game, API and SQLite, and has no limit on files. 
 2. `npx electron-builder` on the target system. Files land in `release/`.
 3. Test the package: start it with `--smoke`. It drives for three seconds, prints `SMOKE PASS` and quits.
 
-The packages carry no signature. Windows and macOS show a warning on first start.
+The packages carry no certificate, so Windows and macOS warn on the first start.
 
-- **Windows:** buy a code signing certificate, then set `CSC_LINK` and `CSC_KEY_PASSWORD`.
-- **macOS:** join the Apple Developer Program, remove `identity: null` from `electron-builder.yml`, then sign and notarise.
+- **Windows** shows "Windows protected your PC". The player picks *More info*, then *Run anyway*. To sign, buy a code signing certificate, then set `CSC_LINK` and `CSC_KEY_PASSWORD`. New certificates warn too until enough people have installed the app. The Microsoft Store signs an MSIX package itself.
+- **macOS** refuses the first start. The player opens *System Settings, Privacy & Security* and picks *Open Anyway*. The app is signed with `identity: '-'`, which needs no account. Without that a downloaded app counts as damaged and has no way in. To remove the warning, join the Apple Developer Program, set the identity, then sign and notarise.
 
 ## Android
 
 1. Install Android Studio and Java 21. The Capacitor tool needs Node 24.
 2. `npm run build`, `node tools/mobile.mjs`, `npx cap sync android`
-3. `cd android && ./gradlew assembleDebug bundleRelease`
+3. `cd android && ./gradlew assembleSideload bundleRelease`
+
+`assembleSideload` makes the APK that players install by hand. Android installs an update only when the same key signed it, so keep one key for all versions. The workflow takes it from the secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. Without them each build gets a throwaway key, and a player has to remove the old app first, which deletes the progress on the device.
 
 For the Play Store, create an upload key and sign the AAB. Keep the key out of the repository.
 
