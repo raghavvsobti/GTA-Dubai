@@ -27,4 +27,4 @@ The page lands in `dist/`. Open it with any static server, for example `npx serv
 
 ## Vercel
 
-Page, game and accounts are one project, drive-dubai, built from the main folder by `vercel.json`. It builds only on a commit with `[deploy]` in its message. The apps still pack the plain build of the game (`npx vite build`, folder `dist`).
+Page, game and accounts are one project, drive-dubai, built from the main folder by `vercel.json`. It builds only on a commit with `[deploy]` in its message, on any branch. The apps still pack the plain build of the game (`npx vite build`, folder `dist`).
