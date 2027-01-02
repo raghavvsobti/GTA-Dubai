@@ -24,7 +24,7 @@
   <div class="wrap">
     <a class="brand" href="#top"><img src="icon.svg" width="36" height="36" alt=""><span>{{name}}</span></a>
     <nav aria-label="Main">
-      <a href="#map">Map</a><a href="#modes">Ways to play</a><a href="#cars">Cars</a><a href="#devices">Devices</a><a href="#privacy">Privacy</a>
+      <a href="#map">Map</a><a href="#modes">Ways to play</a><a href="#cars">Cars</a><a href="#get">Download</a><a href="#privacy">Privacy</a>
     </nav>
     <a class="btn small" href="{{play}}">Play</a>
   </div>
@@ -42,7 +42,7 @@
     <h1>Drive any road in&nbsp;Dubai</h1>
     <div class="start">
       <p class="lead">{{name}} is a free game set across the whole emirate, on its real road map. Open it in your browser and drive.</p>
-      <div class="acts"><a class="btn" href="{{play}}">Play in your browser</a><a class="btn glass" href="#map">See the map</a></div>
+      <div class="acts"><a class="btn" href="{{play}}">Play in your browser</a>{{second}}</div>
     </div>
   </div>
 </section>
@@ -120,15 +120,18 @@
   </div>
 </section>
 
-<section class="devices" id="devices">
+<section class="devices" id="get">
   <div class="wrap">
-    <h2>Play on what you have</h2>
+    <h2>Play in the browser or get the app</h2>
     <dl>
-      <div><dt>Computer</dt><dd>Keyboard, gamepad or steering wheel. You can change every key.</dd></div>
-      <div><dt>Phone and tablet</dt><dd>Tilt to steer, or use the wheel or the arrows on the screen.</dd></div>
-      <div><dt>Apps</dt><dd>Android, Windows and Mac apps are coming soon. Until then, play in the browser.</dd></div>
-      <div><dt>Languages</dt><dd>English, Arabic and Hindi, with spoken directions in all three.</dd></div>
+      <div><dt>Browser</dt><dd>Nothing to install. It runs on a phone, a tablet or a computer.</dd><a class="btn" href="{{play}}">Play now</a></div>
+      {{apps}}
     </dl>
+    <ul class="how">
+      <li><h3>On a computer</h3><p>Use the keyboard, a gamepad or a steering wheel. You can change every key.</p></li>
+      <li><h3>On a phone</h3><p>Tilt to steer, or use the wheel or the arrows on the screen.</p></li>
+      <li><h3>In three languages</h3><p>English, Arabic and Hindi, with spoken directions in all three.</p></li>
+    </ul>
   </div>
 </section>
 

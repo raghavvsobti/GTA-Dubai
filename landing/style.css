@@ -84,9 +84,11 @@ fieldset label:hover span{transform:translateY(-3px)}fieldset input:checked+span
 
 .devices{background:var(--white)}
 dl{margin-top:clamp(30px,4vw,60px);border-top:3px solid var(--ink)}
-dl div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:8px 40px;padding:24px 0 20px;border-bottom:1px solid #b9cac6}
+dl div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.9fr) 260px;align-items:center;gap:10px 40px;padding:20px 0;border-bottom:1px solid #b9cac6}
 dt{font-size:clamp(24px,2.5vw,36px);font-weight:700;letter-spacing:-.02em;line-height:1.1}dd{max-width:36em;color:var(--soft);font-size:19px}
-@media(max-width:700px){dl div{grid-template-columns:1fr}}
+.soon{display:flex;align-items:center;justify-content:center;min-height:56px;padding-top:3px;border-radius:12px;border:2px dashed #9db3ae;font-weight:700;color:var(--soft)}
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px clamp(28px,4vw,64px);margin-top:clamp(36px,4.4vw,64px)}.how p{margin-top:8px;color:var(--soft)}
+@media(max-width:860px){dl div{grid-template-columns:1fr;padding:24px 0}.how{grid-template-columns:1fr}}
 
 .privacy h2{max-width:12em}
 .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px clamp(28px,4vw,64px);margin-top:clamp(34px,4.6vw,68px)}
