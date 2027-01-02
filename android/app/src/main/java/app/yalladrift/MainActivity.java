@@ -1,4 +1,4 @@
-package ae.drivedubai.app;
+package app.yalladrift;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;

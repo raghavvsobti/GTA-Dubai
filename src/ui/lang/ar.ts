@@ -5,7 +5,7 @@ import { OUTING_WORDS } from '../../game/story/outings';
 const content = { ...OUTING_WORDS.ar, ...STORY_WORDS.ar, ...base };
 
 const ui: Dict['ui'] = {
-  app: 'قُد في دبي', tagline: 'استكشف دبي وعِش فيها',
+  app: 'يلا دريفت', tagline: 'استكشف دبي وعِش فيها',
   back: 'رجوع', close: 'إغلاق', cancel: 'إلغاء', save: 'حفظ', delete: 'حذف', next: 'التالي', retry: 'حاول مجدداً', on: 'مفعّل', off: 'متوقف', start: 'ابدأ', level: 'المستوى {n}',
   u_km: '{n} كم', u_m: '{n} م', u_min: '{n} دقيقة', u_h: '{h} س {m} د', u_sec: '{n} ث', u_aed: '{n} درهم', u_kmh: '{n} كم/س', kmh: 'كم/س', u_mb: '{n} م.ب', u_xp: '{n} نقطة خبرة',
   attribution: '© OpenStreetMap contributors, Overture Maps Foundation',

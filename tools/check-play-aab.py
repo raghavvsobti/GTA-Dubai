@@ -15,7 +15,7 @@ parser.add_argument("--expected-version-name")
 args = parser.parse_args()
 root = ET.parse(args.manifest).getroot()
 android = "{http://schemas.android.com/apk/res/android}"
-assert root.attrib["package"] == "ae.drivedubai.app"
+assert root.attrib["package"] == "app.yalladrift"
 version = int(root.attrib[android + "versionCode"])
 assert 0 < version <= 2100000000
 if args.expected_version_code is not None:
@@ -27,7 +27,7 @@ assert sdk is not None and int(sdk.attrib[android + "targetSdkVersion"]) >= 36
 assert root.find("application").attrib.get(android + "debuggable", "false") == "false"
 allowed = {"android.permission.INTERNET", "android.permission.VIBRATE",
            "android.permission.ACCESS_NETWORK_STATE",
-           "ae.drivedubai.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"}
+           "app.yalladrift.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"}
 permissions = {x.attrib[android + "name"] for x in root if x.tag.startswith("uses-permission")}
 assert permissions <= allowed, f"Unreviewed Android permissions: {permissions - allowed}"
 pack = ET.parse(args.pack_manifest).getroot()

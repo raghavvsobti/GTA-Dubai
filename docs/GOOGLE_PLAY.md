@@ -1,6 +1,6 @@
-# Drive Dubai: Google Play first-release checklist (December 2026)
+# Yalla Drift: Google Play first-release checklist (December 2026)
 
-This branch preserves the existing debug APK and unsigned CI AAB paths. The app name is **Drive Dubai**, package `ae.drivedubai.app`. Do not market as GTA or imply affiliation with Rockstar Games, RTA, Dubai Police or other institutions. Clear the actual display name, icons, logos, shop/business names, models, soundtrack and store screenshots for rights before distribution. Retain the original package ID unless the owner makes a pre-upload identity choice.
+This branch preserves the existing debug APK and unsigned CI AAB paths. The app name is **Yalla Drift**, package `app.yalladrift`. Do not market as GTA or imply affiliation with Rockstar Games, RTA, Dubai Police or other institutions. Clear the actual display name, icons, logos, shop/business names, models, soundtrack and store screenshots for rights before distribution. Retain the original package ID unless the owner makes a pre-upload identity choice.
 
 ## Generate and verify
 

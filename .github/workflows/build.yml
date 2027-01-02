@@ -151,7 +151,7 @@ jobs:
         env: { SMOKE_LOG: '${{ github.workspace }}/smoke.json', SMOKE_SHOT: '${{ github.workspace }}/smoke.png' }
       - name: Drive the packaged app (macOS)
         if: runner.os == 'macOS'
-        run: '"$(ls -d release/mac*/*.app | head -1)/Contents/MacOS/Drive Dubai" --smoke'
+        run: '"$(ls -d release/mac*/*.app | head -1)/Contents/MacOS/Yalla Drift" --smoke'
         env: { SMOKE_TRACE: '1', SMOKE_SHOT: '${{ github.workspace }}/smoke.png' }
       - uses: actions/upload-artifact@v4
         if: always()
@@ -184,10 +184,10 @@ jobs:
           BUNDLE=android/app/build/outputs/bundle/release/app-release.aab
           curl --fail --location --retry 3 -o "${RUNNER_TEMP}/bundletool.jar" https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
           echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  ${RUNNER_TEMP}/bundletool.jar" | sha256sum --check
-          java -jar "${RUNNER_TEMP}/bundletool.jar" validate --bundle="$BUNDLE" > "${RUNNER_TEMP}/drive-dubai-bundle-validate.txt"
-          java -jar "${RUNNER_TEMP}/bundletool.jar" dump manifest --bundle="$BUNDLE" > "${RUNNER_TEMP}/drive-dubai-play-manifest.xml"
-          java -jar "${RUNNER_TEMP}/bundletool.jar" dump manifest --bundle="$BUNDLE" --module=ddmedia > "${RUNNER_TEMP}/drive-dubai-pack-manifest.xml"
-          python3 tools/check-play-aab.py "$BUNDLE" "${RUNNER_TEMP}/drive-dubai-play-manifest.xml" --unsigned-verification --pack-manifest "${RUNNER_TEMP}/drive-dubai-pack-manifest.xml"
+          java -jar "${RUNNER_TEMP}/bundletool.jar" validate --bundle="$BUNDLE" > "${RUNNER_TEMP}/yalla-drift-bundle-validate.txt"
+          java -jar "${RUNNER_TEMP}/bundletool.jar" dump manifest --bundle="$BUNDLE" > "${RUNNER_TEMP}/yalla-drift-play-manifest.xml"
+          java -jar "${RUNNER_TEMP}/bundletool.jar" dump manifest --bundle="$BUNDLE" --module=ddmedia > "${RUNNER_TEMP}/yalla-drift-pack-manifest.xml"
+          python3 tools/check-play-aab.py "$BUNDLE" "${RUNNER_TEMP}/yalla-drift-play-manifest.xml" --unsigned-verification --pack-manifest "${RUNNER_TEMP}/yalla-drift-pack-manifest.xml"
           java -jar "${RUNNER_TEMP}/bundletool.jar" dump config --bundle="$BUNDLE"
       - uses: actions/upload-artifact@v4
         with: { name: android, path: "android/app/build/outputs/apk/debug/*.apk\nandroid/app/build/outputs/bundle/release/*.aab", retention-days: 14 }

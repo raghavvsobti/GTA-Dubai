@@ -1,4 +1,4 @@
-# Drive Dubai
+# Yalla Drift
 
 ![Dusk on the way to Sheikh Zayed Road, with the Museum of the Future ahead. Screenshot from the game, ultra tier.](docs/images/museum-dusk.jpg)
 

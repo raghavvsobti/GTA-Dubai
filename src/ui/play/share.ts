@@ -12,7 +12,7 @@ export function fitLine(path: ArrayLike<number>, x: number, y: number, w: number
   const n = path.length >> 1; if (n < 2) return []; let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; for (let i = 0; i < n; i++) { a = Math.min(a, path[i * 2]); c = Math.max(c, path[i * 2]); b = Math.min(b, path[i * 2 + 1]); d = Math.max(d, path[i * 2 + 1]); }
   const k = Math.min(w / Math.max(1, c - a), h / Math.max(1, d - b)), ox = x + (w - (c - a) * k) / 2, oy = y + (h - (d - b) * k) / 2, step = Math.max(1, Math.ceil(n / 400)), out: number[] = []; for (let i = 0; i < n; i += step) out.push(ox + (path[i * 2] - a) * k, oy + (d - path[i * 2 + 1]) * k); out.push(ox + (path[n * 2 - 2] - a) * k, oy + (d - path[n * 2 - 1]) * k); return out;
 }
-export const cardFile = (r: Pick<JourneyResult, 'date'>) => `drive-dubai-${r.date.slice(0, 10)}.jpg`;
+export const cardFile = (r: Pick<JourneyResult, 'date'>) => `yalla-drift-${r.date.slice(0, 10)}.jpg`;
 
 /** A photo without light: nothing was drawn, or the device threw the frame away. rgba = pixels of a small copy. */
 export function isDark(rgba: ArrayLike<number>): boolean { let n = 0; for (let i = 0; i < rgba.length; i += 4) if (rgba[i] + rgba[i + 1] + rgba[i + 2] > 36) n++; return n < rgba.length / 4 * .05; }

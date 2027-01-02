@@ -1,4 +1,4 @@
-/* Drive Dubai service worker. vite.config.ts fills in VERSION and SHELL at build time. */
+/* Yalla Drift service worker. vite.config.ts fills in VERSION and SHELL at build time. */
 const VERSION = '__VERSION__', SHELL = __SHELL__, APP = 'dd-app-' + VERSION, SEEN_MAX = 500, VOICE_MAX = 1500;
 self.addEventListener('install', e => e.waitUntil(caches.open(APP).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('dd-app-') && n !== APP).map(n => caches.delete(n)))).then(() => self.clients.claim())));

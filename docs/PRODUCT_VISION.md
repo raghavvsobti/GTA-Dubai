@@ -1,6 +1,6 @@
 # Product vision
 
-Drive Dubai lets you explore Dubai by a game, and live a life in it.
+Yalla Drift lets you explore Dubai by a game, and live a life in it.
 
 ## Two pillars
 
