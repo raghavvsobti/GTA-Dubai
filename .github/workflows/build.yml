@@ -1,7 +1,8 @@
 # Tests and builds on every push. A platform counts as supported only when its smoke step drove the car.
 name: build
 on:
-  push: { branches: ['**'] } # a tag v* publishes what was checked here, see release.yml
+  # A release takes the files that were checked here, see release.yml.
+  push: { branches: ['**'], paths-ignore: [.github/workflows/release.yml, .github/release-notes.md] }
   workflow_dispatch:
 concurrency: { group: 'build-${{ github.ref }}', cancel-in-progress: true }
 permissions: { contents: read }

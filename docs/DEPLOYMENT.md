@@ -21,7 +21,7 @@ Runs: GitHub Actions `51717054241` for all platforms, 25 December 2026. All runs
 
 Open the Actions tab on GitHub, pick the newest `build` run and download `yalla-drift-<version>-...exe`, `.dmg` or `.apk`. They need a GitHub sign-in and stay for 30 days.
 
-To publish them, wait until the `build` run of a commit is green, then push a tag such as `v0.24.0` on that commit. `release.yml` puts the checked files on a GitHub release with the notes from `.github/release-notes.md`, and downloads each one again without a sign-in. The links `releases/latest/download/Yalla-Drift-Windows.exe`, `-Mac.dmg` and `-Android.apk` always lead to the newest version.
+To publish them, wait until the `build` run of a commit is green, then publish a release on GitHub with a new tag such as `v0.24.0` on that branch. `release.yml` fills it within minutes with the checked files and the notes from `.github/release-notes.md`, and downloads each one again without a sign-in. The links `releases/latest/download/Yalla-Drift-Windows.exe`, `-Mac.dmg` and `-Android.apk` always lead to the newest version.
 
 Each app holds the whole game: every picture level and all three voices, about 600 MB before the system parts. The download screen of the web game does not show in an app, and the checks fail when an app asks the internet for anything.
 
