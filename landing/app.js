@@ -18,7 +18,7 @@ const ease = t => t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
 let W = 0, H = 0, dpr = 1, big, mid, small, places, now, view, from, to, t0 = 0, drive = 0, hover = null, raf = 0;
 
 /** Where the map may sit: left of the card on a wide screen, the whole canvas on a phone. */
-const room = () => innerWidth > 1000 ? { x: 30, y: H * .34, w: W - Math.max(500, (W - 1480) / 2 + 500), h: H * .6 } : { x: 20, y: 34, w: W - 40, h: H - 64 };
+const room = () => innerWidth > 1000 ? { x: Math.max(50, (W - 1480) / 2 + 40), y: H * .38, w: W - 50 - 480 - Math.max(0, W - 1480), h: H * .56 } : { x: 34, y: 34, w: W - 68, h: H - 64 };
 function fit(p) {
   const r = room(); let [a, b, c, d] = [-521, -521, -1059, -1059];
   for (let i = 0; i < p.pts.length; i += 2) { a = Math.min(a, p.pts[i]); b = Math.max(b, p.pts[i]); c = Math.min(c, p.pts[i + 1]); d = Math.max(d, p.pts[i + 1]); }
@@ -44,7 +44,7 @@ function frame(t) {
   if (moving) { const s = from.s * (to.s / from.s) ** e, f = Math.abs(to.s - from.s) < 1e-6 ? e : (s - from.s) / (to.s - from.s); view = { s, x: from.x + (to.x - from.x) * f, y: from.y + (to.y - from.y) * f }; roads(ctx, view, false); }
   else { if (view !== to || !still.ok) { view = to; roads(pen, view, true); still.ok = true; } ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(still, 0, 0); }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.font = 'italic 300 19px Overpass, sans-serif'; ctx.fillStyle = 'rgba(200,232,227,.62)'; const sea = at(view, -2500, -700); ctx.fillText('Arabian Gulf', sea[0], sea[1]);
+  ctx.font = 'italic 300 19px Overpass, sans-serif'; ctx.fillStyle = 'rgba(200,232,227,.62)'; if (view.s > .13) { const sea = at(view, -2900, -1500); ctx.fillText('Arabian Gulf', sea[0], sea[1]); }
   // The drive
   drive = calm ? 1 : Math.max(0, Math.min(1, (t - t0 - 650) / 1700)); const p = now.pts, all = now.sum[now.sum.length - 1] || 0, go = all * ease(drive); let head = at(view, p[0] ?? now.x, p[1] ?? now.y);
   if (p.length > 2) {
