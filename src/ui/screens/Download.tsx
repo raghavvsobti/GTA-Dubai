@@ -22,8 +22,7 @@ export function Download() {
   if (runs) return <Front bar={<div class="front-load" role="progressbar" aria-valuenow={p} aria-valuemin={0} aria-valuemax={100} aria-label={tr('get_title')}><span class="front-track"><i style={{ width: `${p}%` }} /></span>
     <span class="get-line"><b>{tr('get_of', { n: fmt.num(Math.round(v.got / 1e6)), of: mb(v.of) })}</b><span>{v.phase === 'wait' ? tr('get_wait') : min ? tr('get_left', { n: fmt.num(min) }) : tr(v.update ? 'get_new' : 'get_open')}</span></span><b>{fmt.num(p)}%</b></div>}><Wait /></Front>;
   const bad = v.phase === 'space' || v.phase === 'stop';
-  return <Front><div class="front-lang"><Seg label={dict(lang).name} value={lang} onPick={l => api.settings.patch({ lang: l })} items={languages.map(id => ({ id, label: dict(id).name }))} /></div>
-    <div class="front-card get-card" role={bad ? 'alert' : undefined}><h2>{tr('get_title')}</h2>
+  return <Front><div class="front-card get-card" role={bad ? 'alert' : undefined}>{!bad && <Seg label={dict(lang).name} value={lang} onPick={l => api.settings.patch({ lang: l })} items={languages.map(id => ({ id, label: dict(id).name }))} />}<h2>{tr('get_title')}</h2>
       {bad ? <p class="problem"><Icon n="hazard" size={20} /><span>{v.phase === 'space' ? tr('get_space', { n: mb(v.short) }) : tr('get_stop')}</span></p> : <><p>{tr('get_d')}</p><p class="hint">{tr('get_open')}</p></>}
       <div class="acts"><Btn look="go" ic={bad ? 'restart' : 'download'} onClick={() => api.stock.start()}>{bad ? tr('retry') : tr('get_do', { n: mb(v.left) })}</Btn>{bad && <Btn look="quiet" onClick={() => api.stock.without()}>{tr('get_without')}</Btn>}</div>
     </div></Front>;
