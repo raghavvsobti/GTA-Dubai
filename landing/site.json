@@ -1,6 +1,11 @@
 {
-  "name": "Drive Dubai",
-  "play": "https://drive-dubai.vercel.app",
+  "name": "Yalla Drift",
+  "play": "/play/",
   "site": "",
-  "portfolio": "https://portfolio.raghavsobti.dev"
+  "portfolio": "https://portfolio.raghavsobti.dev",
+  "downloads": {
+    "android": { "url": "", "size": "" },
+    "windows": { "url": "", "size": "" },
+    "mac": { "url": "", "size": "" }
+  }
 }
