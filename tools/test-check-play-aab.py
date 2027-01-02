@@ -12,7 +12,7 @@ SCRIPT = Path(__file__).with_name("check-play-aab.py")
 NS = "http://schemas.android.com/apk/res/android"
 
 class VerifyPlay(unittest.TestCase):
-    def check(self, *, sdk=37, package="ae.drivedubai.app", permission="", signed=True,
+    def check(self, *, sdk=37, package="app.yalladrift", permission="", signed=True,
               native=False, debug=False, options=(), pack=True, install=True, duplicate=False):
         extra = f'<uses-permission android:name="{permission}"/>' if permission else ""
         manifest = (f'<manifest xmlns:android="{NS}" package="{package}" android:versionCode="3" '

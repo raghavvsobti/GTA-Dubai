@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Install the Play-style debug split with install-time assets, using disposable CI emulator only.
 set -euo pipefail
-APKS="${RUNNER_TEMP:-/tmp}/drive-dubai-debug.apks"
+APKS="${RUNNER_TEMP:-/tmp}/yalla-drift-debug.apks"
 BUNDLE=android/app/build/outputs/bundle/debug/app-debug.aab
 JAR="${RUNNER_TEMP}/bundletool.jar"
 java -jar "$JAR" build-apks --bundle="$BUNDLE" --output="$APKS" --connected-device --overwrite --local-testing

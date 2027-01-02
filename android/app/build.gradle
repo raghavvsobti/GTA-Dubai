@@ -58,10 +58,10 @@ android {
             }
         }
     }
-    namespace = "ae.drivedubai.app"
+    namespace = "app.yalladrift"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "ae.drivedubai.app"
+        applicationId "app.yalladrift"
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode (playRelease ? uploadVersionCode.toInteger() : gameCode)
         versionName (playRelease ? uploadVersionName : gameVersion)

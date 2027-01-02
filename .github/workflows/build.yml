@@ -149,20 +149,20 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $exe = (Get-ChildItem 'release/*.exe' | Select-Object -First 1).FullName; $dir = "$env:RUNNER_TEMP\Drive Dubai"
+          $exe = (Get-ChildItem 'release/*.exe' | Select-Object -First 1).FullName; $dir = "$env:RUNNER_TEMP\Yalla Drift"
           "signature: $((Get-AuthenticodeSignature $exe).Status), $([math]::Round((Get-Item $exe).Length / 1MB)) MB"
           $i = Start-Process -FilePath $exe -ArgumentList "/S /D=$dir" -PassThru -Wait; if ($i.ExitCode) { exit $i.ExitCode }
-          $app = "$dir\Drive Dubai.exe"; if (!(Test-Path $app)) { 'not installed'; exit 1 }
-          New-NetFirewallRule -DisplayName 'Drive Dubai offline' -Direction Outbound -Program $app -Action Block | Out-Null
+          $app = "$dir\Yalla Drift.exe"; if (!(Test-Path $app)) { 'not installed'; exit 1 }
+          New-NetFirewallRule -DisplayName 'Yalla Drift offline' -Direction Outbound -Program $app -Action Block | Out-Null
           $p = Start-Process -FilePath $app -ArgumentList '--smoke' -PassThru -Wait; Get-Content smoke.json
-          Start-Process -FilePath "$dir\Uninstall Drive Dubai.exe" -ArgumentList '/S' -Wait; exit $p.ExitCode
+          Start-Process -FilePath "$dir\Uninstall Yalla Drift.exe" -ArgumentList '/S' -Wait; exit $p.ExitCode
         env: { SMOKE_LOG: '${{ github.workspace }}/smoke.json', SMOKE_SHOT: '${{ github.workspace }}/smoke.png' }
       - name: Open the DMG, check the signature, drive (macOS)
         if: runner.os == 'macOS'
         run: |
-          ls -l release/*.dmg; hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/dmg" release/*.dmg; cp -R "$RUNNER_TEMP/dmg/Drive Dubai.app" "$RUNNER_TEMP/"; hdiutil detach "$RUNNER_TEMP/dmg"
-          APP="$RUNNER_TEMP/Drive Dubai.app"; codesign --verify --deep --strict --verbose=1 "$APP"; codesign -dv "$APP" 2>&1 | grep -E 'Signature|Identifier'; lipo -archs "$APP/Contents/MacOS/Drive Dubai"; plutil -extract LSMinimumSystemVersion raw "$APP/Contents/Info.plist"
-          "$APP/Contents/MacOS/Drive Dubai" --smoke
+          ls -l release/*.dmg; hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/dmg" release/*.dmg; cp -R "$RUNNER_TEMP/dmg/Yalla Drift.app" "$RUNNER_TEMP/"; hdiutil detach "$RUNNER_TEMP/dmg"
+          APP="$RUNNER_TEMP/Yalla Drift.app"; codesign --verify --deep --strict --verbose=1 "$APP"; codesign -dv "$APP" 2>&1 | grep -E 'Signature|Identifier'; lipo -archs "$APP/Contents/MacOS/Yalla Drift"; plutil -extract LSMinimumSystemVersion raw "$APP/Contents/Info.plist"
+          "$APP/Contents/MacOS/Yalla Drift" --smoke
         env: { SMOKE_TRACE: '1', SMOKE_SHOT: '${{ github.workspace }}/smoke.png' }
       # The file itself, not in an archive, so a player gets one download that opens.
       - uses: actions/upload-artifact@v7
@@ -197,11 +197,11 @@ jobs:
         run: |
           if [ -n "$KEYSTORE" ]; then echo "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/apk.jks"; export DD_APK_KEYSTORE="$RUNNER_TEMP/apk.jks"; else echo '::warning title=Debug key::No Android key in the secrets. A player has to remove this APK before the next one installs.'; fi
           (cd android && ./gradlew --no-daemon assembleSideload); rm -f "$RUNNER_TEMP/apk.jks"
-          APK="drive-dubai-$(node -p "require('./package.json').version")-android.apk"; cp android/app/build/outputs/apk/sideload/app-sideload.apk "$APK"; ls -l "$APK"
+          APK="yalla-drift-$(node -p "require('./package.json').version")-android.apk"; cp android/app/build/outputs/apk/sideload/app-sideload.apk "$APK"; ls -l "$APK"
           TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"; "$TOOLS/aapt2" dump badging "$APK" | grep -E '^(package|minSdk|targetSdk|application-debuggable)'; ! "$TOOLS/aapt2" dump badging "$APK" | grep -q application-debuggable
           "$TOOLS/apksigner" verify --print-certs "$APK" | head -3
       - uses: actions/upload-artifact@v7
-        with: { path: 'drive-dubai-*-android.apk', archive: false, if-no-files-found: error, retention-days: 30 }
+        with: { path: 'yalla-drift-*-android.apk', archive: false, if-no-files-found: error, retention-days: 30 }
       - name: Stage offline assets for the Play bundle
         run: node tools/play-assets.mjs
       - name: Build unsigned Play debug smoke bundle
@@ -214,10 +214,10 @@ jobs:
           BUNDLE=android/app/build/outputs/bundle/release/app-release.aab
           curl --fail --location --retry 3 -o "${RUNNER_TEMP}/bundletool.jar" https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
           echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  ${RUNNER_TEMP}/bundletool.jar" | sha256sum --check
-          java -jar "${RUNNER_TEMP}/bundletool.jar" validate --bundle="$BUNDLE" > "${RUNNER_TEMP}/drive-dubai-bundle-validate.txt"
-          java -jar "${RUNNER_TEMP}/bundletool.jar" dump manifest --bundle="$BUNDLE" > "${RUNNER_TEMP}/drive-dubai-play-manifest.xml"
-          java -jar "${RUNNER_TEMP}/bundletool.jar" dump manifest --bundle="$BUNDLE" --module=ddmedia > "${RUNNER_TEMP}/drive-dubai-pack-manifest.xml"
-          python3 tools/check-play-aab.py "$BUNDLE" "${RUNNER_TEMP}/drive-dubai-play-manifest.xml" --unsigned-verification --pack-manifest "${RUNNER_TEMP}/drive-dubai-pack-manifest.xml"
+          java -jar "${RUNNER_TEMP}/bundletool.jar" validate --bundle="$BUNDLE" > "${RUNNER_TEMP}/yalla-drift-bundle-validate.txt"
+          java -jar "${RUNNER_TEMP}/bundletool.jar" dump manifest --bundle="$BUNDLE" > "${RUNNER_TEMP}/yalla-drift-play-manifest.xml"
+          java -jar "${RUNNER_TEMP}/bundletool.jar" dump manifest --bundle="$BUNDLE" --module=ddmedia > "${RUNNER_TEMP}/yalla-drift-pack-manifest.xml"
+          python3 tools/check-play-aab.py "$BUNDLE" "${RUNNER_TEMP}/yalla-drift-play-manifest.xml" --unsigned-verification --pack-manifest "${RUNNER_TEMP}/yalla-drift-pack-manifest.xml"
           java -jar "${RUNNER_TEMP}/bundletool.jar" dump config --bundle="$BUNDLE"
       - uses: actions/upload-artifact@v4
         with: { name: android, path: 'android/app/build/outputs/bundle/release/*.aab', retention-days: 14 }

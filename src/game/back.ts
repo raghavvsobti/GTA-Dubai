@@ -19,7 +19,7 @@ interface Manager { fetch(id: string, urls: string[], o: object): Promise<Regist
 /** The worker writes its mark there, and holds the lock while it works. The same names stand in tools/sw.js. */
 const META = 'dd-meta', MARK = 'back', LOCK = 'dd-back', /** a worker that has not begun after this does not come */ LATE = 15000, /** the browser may ask the player first, and nobody may be there to answer */ ASKS = 20000;
 
-export function makeBack(root: string, title = 'Drive Dubai'): Back | null {
+export function makeBack(root: string, title = 'Yalla Drift'): Back | null {
   if (!/Android/i.test(navigator.userAgent) || !('BackgroundFetchManager' in globalThis)) return null;
   const sw = navigator.serviceWorker, sleep = (ms: number) => new Promise<void>(f => setTimeout(f, ms)), manager = async () => (await sw.ready as unknown as { backgroundFetch: Manager }).backgroundFetch, mark = new URL(MARK, root).href;
   /** A worker of an earlier version would let the files go, so it is asked whether it knows what to do. */

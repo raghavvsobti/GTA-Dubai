@@ -19,7 +19,7 @@ Runs: GitHub Actions `51717054241` for all platforms, 25 December 2026. All runs
 
 ## Get the builds
 
-Open the Actions tab on GitHub, pick the newest `build` run and download `drive-dubai-<version>-...exe`, `.dmg` or `.apk`. They need a GitHub sign-in and stay for 30 days.
+Open the Actions tab on GitHub, pick the newest `build` run and download `yalla-drift-<version>-...exe`, `.dmg` or `.apk`. They need a GitHub sign-in and stay for 30 days.
 
 Each app holds the whole game: every picture level and all three voices, about 600 MB before the system parts. The download screen of the web game does not show in an app, and the checks fail when an app asks the internet for anything.
 
@@ -105,7 +105,7 @@ One small Linux machine serves game, API and SQLite, and has no limit on files. 
 The packages carry no certificate, so Windows and macOS warn on the first start.
 
 - **Windows** shows "Windows protected your PC". The player picks *More info*, then *Run anyway*. To sign, buy a code signing certificate, then set `CSC_LINK` and `CSC_KEY_PASSWORD`. New certificates warn too until enough people have installed the app. The Microsoft Store signs an MSIX package itself.
-- **macOS** says "Drive Dubai Not Opened. Apple could not verify it is free of malware", seen on macOS 15 and 26. The player picks *Done*, opens *System Settings, Privacy & Security* and picks *Open Anyway*. The app is signed with `identity: '-'`, which needs no account. Without that a downloaded app counts as damaged and has no way in. To remove the warning, join the Apple Developer Program, set the identity, then sign and notarise.
+- **macOS** says "Yalla Drift Not Opened. Apple could not verify it is free of malware", seen on macOS 15 and 26. The player picks *Done*, opens *System Settings, Privacy & Security* and picks *Open Anyway*. The app is signed with `identity: '-'`, which needs no account. Without that a downloaded app counts as damaged and has no way in. To remove the warning, join the Apple Developer Program, set the identity, then sign and notarise.
 
 ## Android
 

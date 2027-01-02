@@ -94,7 +94,7 @@ function Code({ id }: { id: string }) {
   const copy = () => navigator.clipboard.writeText(s.code).then(() => setDid('copied'), () => setDid('copy_no'));
   return <Card id={id} title={w('rc')} foot={<Btn look="go" disabled={!ok} onClick={() => sync.codeSaved()}>{w('next')}</Btn>}>
     <p>{w('rc_d')}</p><p class="acc-code" dir="ltr" translate={false}>{s.code}</p>
-    <div class="acts"><Btn ic="check" onClick={() => void (navigator.clipboard ? copy() : setDid('copy_no'))}>{w('copy')}</Btn><Btn ic="download" onClick={() => download('drive-dubai-recovery-code.txt', w('rc_file', { user, code: s.code, site: location.host }), 'text/plain;charset=utf-8')}>{w('file')}</Btn><span role="status">{did && w(did)}</span></div>
+    <div class="acts"><Btn ic="check" onClick={() => void (navigator.clipboard ? copy() : setDid('copy_no'))}>{w('copy')}</Btn><Btn ic="download" onClick={() => download('yalla-drift-recovery-code.txt', w('rc_file', { user, code: s.code, site: location.host }), 'text/plain;charset=utf-8')}>{w('file')}</Btn><span role="status">{did && w(did)}</span></div>
     <p class="hint">{w('rc_old')}</p>
     <label class="acc-check"><input type="checkbox" checked={ok} onChange={e => setOk(e.currentTarget.checked)} /><span>{w('rc_ok')}</span></label>
   </Card>;
@@ -135,7 +135,7 @@ function Tools() {
       <Secret label={w('pass_now')} value={pass} set={setPass} kind="current-password" />{t === 'pw' && <Secret label={w('pass_new')} hint={w('pass_d')} value={next} set={setNext} kind="new-password" />}<Fault code={bad} />
       <Btn type="submit" look={t === 'del' ? 'danger' : 'plain'} disabled={s.busy}>{w(s.busy ? 'busy' : t === 'del' ? 'del_do' : t)}</Btn></form>}</div>}</div>;
   return <div class="acc-tools">{tool('pw', 'lock')}{tool('rc_new', 'shield')}{tool('dev', 'phone')}
-    <div class="acc-tool"><button type="button" class="acc-open" onClick={() => void sync.download().then(t => { if (t) download('drive-dubai-account.json', t, 'application/json'); else toast(w('e_failed')); })}><Icon n="download" size={20} /><span>{w('data')}<small>{w('data_d')}</small></span></button></div>{tool('del', 'trash')}</div>;
+    <div class="acc-tool"><button type="button" class="acc-open" onClick={() => void sync.download().then(t => { if (t) download('yalla-drift-account.json', t, 'application/json'); else toast(w('e_failed')); })}><Icon n="download" size={20} /><span>{w('data')}<small>{w('data_d')}</small></span></button></div>{tool('del', 'trash')}</div>;
 }
 /** Account part of the settings. */
 export function AccountPanel() {

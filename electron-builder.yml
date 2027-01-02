@@ -1,14 +1,14 @@
-appId: ae.drivedubai.app
-productName: Drive Dubai
+appId: app.yalladrift
+productName: Yalla Drift
 copyright: Map data © OpenStreetMap contributors, Overture Maps Foundation
 directories: { output: release, buildResources: public/icons }
 files: ["dist/**", "!dist/admin/**", "!dist/assets/box-*", "!dist/assets/shelf-*", "electron/**", "package.json", "!node_modules/**"]
 asar: false
 icon: public/icons/icon-1024.png
 publish: null
-linux: { target: [AppImage], category: Game, executableName: drive-dubai }
+linux: { target: [AppImage], category: Game, executableName: yalla-drift }
 win: { target: [{ target: nsis, arch: x64 }] }
 nsis: { oneClick: false, allowToChangeInstallationDirectory: true }
 # One app for Apple chips and Intel. "-" signs without a certificate: a Mac then asks before the first start. With no signature at all it calls a downloaded app damaged and offers no way in.
 mac: { target: [{ target: dmg, arch: universal }], category: public.app-category.games, identity: '-', hardenedRuntime: false, signIgnore: ['/Resources/app/dist/'] }
-artifactName: drive-dubai-${version}-${os}-${arch}.${ext}
+artifactName: yalla-drift-${version}-${os}-${arch}.${ext}

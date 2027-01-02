@@ -1,9 +1,9 @@
-# Drive Dubai: handoff
+# Yalla Drift: handoff
 
 
 # 1. Goal of the session
 
-Build Drive Dubai: a free, realistic open-world game of the whole Emirate of Dubai that runs in the browser, on phones and on desktop.
+Build Yalla Drift: a free, realistic open-world game of the whole Emirate of Dubai that runs in the browser, on phones and on desktop.
 
 - **Heart of the game:** explore Dubai by car, by bike and on foot, on the real street map.
 - **Second:** the story of an Indian expat who lands in Dubai, gets papers, a licence, work and better homes.

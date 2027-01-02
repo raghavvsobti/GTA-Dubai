@@ -189,7 +189,7 @@ function Offline() {
 
 function Account() {
   const { api, tr, toast, lang } = useUi(), mine = useStore(api.sync.state).mode === 'account', [ask, setAsk] = useState(false);
-  const save = () => { const a = document.createElement('a'), url = URL.createObjectURL(new Blob([api.exportSave()], { type: 'application/json' })); a.href = url; a.download = 'drive-dubai-save.json'; a.click(); URL.revokeObjectURL(url); toast(tr('save_done')); };
+  const save = () => { const a = document.createElement('a'), url = URL.createObjectURL(new Blob([api.exportSave()], { type: 'application/json' })); a.href = url; a.download = 'yalla-drift-save.json'; a.click(); URL.revokeObjectURL(url); toast(tr('save_done')); };
   const load = async (e: Event & { currentTarget: HTMLInputElement }) => { const input = e.currentTarget, f = input.files?.[0]; if (f) toast(tr(api.importSave(await f.text()) ? 'import_ok' : 'import_bad')); input.value = ''; };
   return <>
     <Group><AccountPanel /></Group>

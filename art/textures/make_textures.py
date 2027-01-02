@@ -1,4 +1,4 @@
-"""Tileable PBR sets for Drive Dubai, built from height fields. No photo pixels go in.
+"""Tileable PBR sets for Yalla Drift, built from height fields. No photo pixels go in.
 
   python make_textures.py OUT [N] [set ...]     N is the pixel size, 4096 by default
 
