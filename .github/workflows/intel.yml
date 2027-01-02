@@ -1,0 +1,17 @@
+name: intel
+on: { push: { branches: ['claude/installable-apps'] } }
+permissions: { contents: read, actions: read }
+jobs:
+  drive:
+    strategy: { fail-fast: false, matrix: { gl: [metal, gl] } }
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { run-id: 53271251769, github-token: '${{ github.token }}', pattern: '*.dmg', path: dl, merge-multiple: true }
+      - run: |
+          hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/dmg" "$(find dl -name '*.dmg' -type f | head -1)" >/dev/null; cp -R "$RUNNER_TEMP/dmg/Drive Dubai.app" "$RUNNER_TEMP/"; A="$RUNNER_TEMP/Drive Dubai.app"
+          system_profiler SPDisplaysDataType | head -20; sysctl -n hw.ncpu machdep.cpu.brand_string
+          sed -i '' "s/if (SMOKE \&\& !(process.platform === 'darwin' \&\& process.arch === 'arm64'))/if (SMOKE \&\& process.platform !== 'darwin')/" "$A/Contents/Resources/app/electron/main.cjs"; grep -n "SMOKE && process.platform" "$A/Contents/Resources/app/electron/main.cjs" | cut -c1-80
+          "$A/Contents/MacOS/Drive Dubai" --smoke ${{ matrix.gl == 'gl' && '--use-angle=gl --ignore-gpu-blocklist' || '--ignore-gpu-blocklist' }}
+        env: { SMOKE_TRACE: '1', SMOKE_LIMIT: '900' }
