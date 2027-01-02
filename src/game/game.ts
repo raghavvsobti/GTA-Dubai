@@ -234,7 +234,7 @@ export class Game implements GameApi {
   /** The one context of the page. Who asks again gets the same. */ private card() { return this.canvas.getContext('webgl2', { alpha: true, antialias: false, powerPreference: 'high-performance' }); }
   /** The whole game comes to the device before anything of it is shown, see stock.ts. The graphics chip says which pictures this device gets. False = the page starts again. */
   private async whole(): Promise<boolean> {
-    const gl = this.stock.on ? this.card() : null; if (!gl) return true; const off = this.stock.view.subscribe(v => { if (v.phase !== 'off' && v.phase !== 'done' && this.screen.value !== 'download') this.screen.set('download'); });
+    const gl = this.card(); if (!gl) return true; const off = this.stock.view.subscribe(v => { if (v.phase !== 'off' && v.phase !== 'done' && this.screen.value !== 'download') this.screen.set('download'); });
     await this.stock.open({ level: this.pickTier(gl), phone: isFinger(), lang: this.settings.value.lang }); off(); if (gl.isContextLost()) { this.contextLost(); return false; } if (this.screen.value === 'download') this.screen.set('loading');
     /* other pictures or another voice since the download: they come while the menu is open */ this.screen.subscribe(s => { if (s === 'menu') setTimeout(() => { if (this.screen.value === 'menu' && !this.gov.trying && !losses().length) void this.stock.more({ level: this.tierName, phone: isFinger(), lang: this.settings.value.lang }); }, 5000); });
     return true;
@@ -244,7 +244,7 @@ export class Game implements GameApi {
     const known = this.hasProfile; try {
       if (known && !query.has('m') && !query.has('free')) { try { this.pendingStart = takePendingStart(sessionStorage, this.profile.value.id); } catch { /* private mode */ } }
       if (typeof DecompressionStream === 'undefined') throw new Error(say('old_browser', this.lang));
-      if (!await this.whole()) return;
+      /* no pause where nothing is downloaded: the page and the tests read the screen right after boot() */ if (this.stock.on && !await this.whole()) return;
       // A new player chooses while the city loads. The files of the city start after the choice is painted, so they do not hold it up.
       if (!known && !query.has('m') && !query.has('free')) { this.screen.set('onboarding'); await painted(); }
       const step = (stage: string, pct: number) => this.loading.set({ stage, pct }); step('map', 5); startPacks('near'); this.manifest = await (await fetch(this.base + 'manifest.json', { cache: 'no-cache' })).json(); step('roads', 15); const listed = fetch(`${this.base}shops/tiles.json`).then(r => r.ok ? r.json() as Promise<string[]> : null).catch(() => null), [graph, idx] = await Promise.all([RoadGraph.load(p => this.bin(p)), this.json<{ places: any[]; districts: any[] }>('places.json.gz')]); this.graph = graph; graph.setSalik(this.manifest.salik); step('places', 45); this.places = new Places(idx.places, idx.districts, graph); const named = new Set(await listed ?? []);

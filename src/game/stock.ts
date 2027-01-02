@@ -63,7 +63,7 @@ export class Stock {
   async size(): Promise<number> { const d = this.d; if (!d || !await d.store.has(STOCK)) return 0; try { const have = await this.have(); return weigh((await this.read()).flatMap(s => s.files).filter(f => have.delete(f[2]))); } catch { return 0; } }
 
   private async fill(need: Shelf[], update: boolean): Promise<void> {
-    const d = this.d!, files = need.flatMap(s => s.files), of = weigh(files); await this.adopt(files);
+    const d = this.d!, once = new Set<string>(), files = need.flatMap(s => s.files).filter(f => !once.has(f[2]) && once.add(f[2])) /* some have the same content */, of = weigh(files); await this.adopt(files);
     for (;;) {
       const have = await this.have(), jobs = plan(need, have), left = jobs.reduce((a, j) => a + j.bytes, 0), here = of - weigh(files.filter(f => !have.has(f[2]))); this.put({ got: here, of, left, update, rate: 0, short: 0 }); if (!jobs.length) return;
       const room = await d.room(), short = room === null ? 0 : Math.max(0, left * 1.05 - room);

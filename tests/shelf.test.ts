@@ -70,6 +70,7 @@ describe('the download', () => {
     expect(r.held()).toEqual(hashes(s)); expect(r.asked).toHaveLength(1 + s.list.length); expect(r.stock.view.value).toMatchObject({ phase: 'done', got: r.stock.view.value.of });
     const two = await rig(s, 'v1', { box: r.box, keep: r.keep }); await two.stock.open(dev); expect(two.asked).toEqual([]); expect(two.seen).toEqual(['done']);
   });
+  it('counts two files with the same content once, so the bar ends at the end', async () => { const s = await site({ ...FILES, 'world/t/twin.gz': FILES['world/t/5.gz'] }), r = await rig(s, 'v1'), end = r.stock.open(dev); await until(r, 'ask'); r.stock.start(); await end; const v = r.stock.view.value; expect(v.got).toBe(v.of); expect(v.of).toBe(await r.stock.size()); });
   it('fetches only what a new version has changed, without a question, and lets the old content go', async () => {
     const a = await site(FILES), r = await rig(a, 'v1'), end = r.stock.open(dev); await until(r, 'ask'); r.stock.start(); await end;
     const b = await site({ ...FILES, 'world/t/3.gz': 'another street', 'world/t/90.gz': 'a new one' }), two = await rig(b, 'v2', { box: r.box, keep: r.keep }); await two.stock.open(dev); expect(two.asked.sort()).toEqual(['list.json', 'world/t/3.gz', b.list.at(-1)!.box].sort()); expect(two.seen).not.toContain('ask'); expect(two.held()).toEqual(hashes(b));
