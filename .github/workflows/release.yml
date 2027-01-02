@@ -3,7 +3,7 @@
 # A few minutes later the release holds the files and the notes. A push that changes this file or the notes tries everything except the publishing.
 name: release
 on:
-  push: { tags: ['v*'], branches: ['**'], paths: [.github/workflows/release.yml, .github/release-notes.md] }
+  push: { branches: ['**'], paths: [.github/workflows/release.yml, .github/release-notes.md] }
   release: { types: [published] }
 concurrency: { group: 'release-${{ github.ref_name }}' }
 permissions: { contents: write, actions: read }
@@ -37,13 +37,13 @@ jobs:
           sed -e "s/@EXE@/$(mb Yalla-Drift-Windows.exe)/" -e "s/@DMG@/$(mb Yalla-Drift-Mac.dmg)/" -e "s/@APK@/$(mb Yalla-Drift-Android.apk)/" .github/release-notes.md > notes.md
           (cd out && sha256sum *) | tee sums.txt; printf '\n## Checksums (SHA-256)\n\n```\n%s\n```\n' "$(cat sums.txt)" >> notes.md; cat notes.md
       - name: Publish
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: github.event_name == 'release'
         run: |
           T="$GITHUB_REF_NAME"; N="Yalla Drift ${T#v}"
-          if gh release view "$T" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then gh release edit "$T" --repo "$GITHUB_REPOSITORY" --title "$N" --notes-file notes.md --latest; else gh release create "$T" --repo "$GITHUB_REPOSITORY" --verify-tag --latest --title "$N" --notes-file notes.md; fi
+          gh release edit "$T" --repo "$GITHUB_REPOSITORY" --title "$N" --notes-file notes.md --latest
           gh release upload "$T" out/* --repo "$GITHUB_REPOSITORY" --clobber
       - name: Download each file as a stranger, without a sign-in
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: github.event_name == 'release'
         env: { GH_TOKEN: '' }
         run: |
           mkdir back; cd back; for f in Yalla-Drift-Windows.exe Yalla-Drift-Mac.dmg Yalla-Drift-Android.apk; do
