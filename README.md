@@ -50,7 +50,7 @@ You need Node 22 or later. Android and iOS builds need Node 24. The map pipeline
 
 ## Tech stack
 
-The game runs on its own engine code, written in TypeScript on top of three.js. One code base serves the web, desktop and phones. A PDF version for sharing: [Drive Dubai, the technology](docs/drive-dubai-tech.pdf).
+The game runs on its own engine code, written in TypeScript on top of three.js. One code base serves the web, desktop and phones. A PDF version for sharing: [the technology](docs/drive-dubai-tech.pdf). The PDF carries the first name of the game.
 
 | Part | Technology |
 |---|---|
