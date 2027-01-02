@@ -4,19 +4,22 @@ import { defineConfig, type Plugin } from 'vite';
 import preact from '@preact/preset-vite';
 import { chunkGroups } from './tools/chunks.ts';
 import { makePacks } from './tools/packs.ts';
+import { makeShelf } from './tools/shelf.ts';
 
 /** Decoders that the loaders of three.js bring along. The game has its own copies in public (setDecoderPath, setTranscoderPath), so no page and no offline copy asks for these. */
 const UNUSED = /(?:draco_(?:decoder|wasm_wrapper)|basis_transcoder)-[\w-]+\.\w+$/;
 /** Small files travel in packs, see src/core/packs.ts. They are written with every build, so they never lag behind the files they hold. */
 let packs: ReturnType<typeof makePacks> | null = null;
+/** The list of all files and the boxes for the download before the first drive, see src/core/shelf.ts. */
+let shelf: ReturnType<typeof makeShelf> | null = null;
 function filePacks(): Plugin {
-  return { name: 'dd-packs', apply: 'build', config: () => { packs ??= makePacks('public'); return { define: { __PACKS__: JSON.stringify({ id: packs.id, towers: packs.towers }) } }; }, generateBundle() { for (const f of packs!.files) this.emitFile({ type: 'asset', fileName: f.name, source: f.data }); } };
+  return { name: 'dd-packs', apply: 'build', config: () => { packs ??= makePacks('public'); shelf ??= makeShelf('public', packs.files, packs.towers); return { define: { __PACKS__: JSON.stringify({ id: packs.id, towers: packs.towers }), __SHELF__: JSON.stringify({ list: shelf.name, id: shelf.id }) } }; }, generateBundle() { for (const f of [...packs!.files, ...shelf!.files]) this.emitFile({ type: 'asset', fileName: f.name, source: f.data }); } };
 }
 
 /** Writes sw.js with the exact list of files this build needs to start without a connection. */
 function serviceWorker(): Plugin {
   return { name: 'dd-sw', apply: 'build', generateBundle(_, bundle) {
-    const files = Object.keys(bundle).filter(f => !f.startsWith('admin/') && !f.includes('admin') && !f.endsWith('.map') && !UNUSED.test(f) && !packs?.files.some(p => p.name === f)).sort(), version = createHash('sha256').update(files.join()).digest('hex').slice(0, 10);
+    const files = Object.keys(bundle).filter(f => !f.startsWith('admin/') && !f.includes('admin') && !f.endsWith('.map') && !UNUSED.test(f) && !f.startsWith('assets/box-') && !packs?.files.some(p => p.name === f)).sort(), version = createHash('sha256').update(files.join()).digest('hex').slice(0, 10);
     const shell = ['./index.html', './app.webmanifest', './icons/icon-192.png', ...files.filter(f => f !== 'index.html').map(f => './' + f)];
     this.emitFile({ type: 'asset', fileName: 'sw.js', source: readFileSync('tools/sw.js', 'utf8').replace('__VERSION__', version).replace('__SHELL__', JSON.stringify(shell)) });
   } };

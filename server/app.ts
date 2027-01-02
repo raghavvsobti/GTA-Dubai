@@ -115,7 +115,7 @@ export async function createApp(cfg: Config, db: Storage): Promise<App> {
   on('DELETE', 'account/sessions/:id', 'player', async c => { if (!await db.endSession(c.user!.id, c.p.id)) throw new HttpError(404, 'not_found', 'This does not exist.'); });
   on('DELETE', 'account/sessions', 'player', async c => ({ ended: await db.endSessions(c.user!.id, hashToken(c.token)) }));
   on('GET', 'account/export', 'player', async c => {
-    c.res.setHeader('Content-Disposition', 'attachment; filename="drive-dubai-account.json"');
+    c.res.setHeader('Content-Disposition', 'attachment; filename="yalla-drift-account.json"');
     return { account: { name: c.user!.name, role: c.user!.role, created: c.user!.created }, ...await db.exportUser(c.user!.id) };
   });
   on('DELETE', 'account', 'player', async c => {

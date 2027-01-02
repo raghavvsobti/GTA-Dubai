@@ -3,7 +3,7 @@
 set -euo pipefail
 [[ "${GITHUB_ACTIONS:-}" == true && "$(adb get-serialno)" == emulator-* ]] || { echo "Disposable CI emulator required"; exit 1; }
 DD_SMOKE_DIR=android-smoke/sideload bash tests/e2e/android.sh
-adb shell am force-stop ae.drivedubai.app
+adb shell am force-stop app.yalladrift
 adb forward --remove tcp:9333 || true
-adb uninstall ae.drivedubai.app
+adb uninstall app.yalladrift
 bash tests/e2e/android-play.sh

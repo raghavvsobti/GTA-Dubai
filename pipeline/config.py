@@ -1,4 +1,4 @@
-"""Shared configuration for the Drive Dubai geographic pipeline."""
+"""Shared configuration for the Yalla Drift geographic pipeline."""
 import os
 from pathlib import Path
 

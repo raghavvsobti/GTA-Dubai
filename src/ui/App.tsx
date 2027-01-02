@@ -16,6 +16,7 @@ import { lookOf } from '../game/look';
 import { LicenceMoment, Phone, StoryCard, StoryScene, TaskScene, WonStrip } from './story';
 import { later } from './screens/Later';
 import { ErrorScreen, Loading, Onboarding } from './screens/Start';
+import { Download } from './screens/Download';
 import { Daily } from './screens/Daily';
 import { Track } from './screens/Track';
 import { RaceSetupScreen } from './race/Setup';
@@ -52,7 +53,7 @@ const LOOK = new Set<Screen>(['driving', 'paused', 'replay']);
 export function App({ api, root }: { api: GameApi; root: HTMLElement }) {
   const screen = useStore(api.screen), settings = useStore(api.settings), [input, device] = useInput(settings.input), hold = hands(input), [tab, setTab] = useState(''), [toast, setToast] = useState(''), trail = useRef<Screen[]>([]), [asked, setAsked] = useState(false), account = useStore(api.sync.state), v = useStore(api.story.view), name = api.profile.value.name, note = useStore(api.life.state).note, s = api.story, begun = useRef(false), still = useStore(api.backdrop);
   // The cards before the first drive. A story has an instructor for that.
-  const ending = useStore(api.khalas.view).phase; useStore(api.profile); if (screen !== 'loading') begun.current = true; const cards = begun.current && (screen === 'loading' || screen === 'driving') && api.cardsDue();
+  const ending = useStore(api.khalas.view).phase; useStore(api.profile); if (screen !== 'loading' && screen !== 'download') begun.current = true; const cards = begun.current && (screen === 'loading' || screen === 'driving') && api.cardsDue();
   const { lang } = settings;
 
   step(trail.current, screen);
@@ -62,7 +63,7 @@ export function App({ api, root }: { api: GameApi; root: HTMLElement }) {
     h.style.setProperty('--text-scale', String(settings.textScale));
     root.dataset.contrast = String(settings.highContrast); root.dataset.shapes = String(settings.colourblind); root.dataset.still = String(settings.reduceMotion); root.dataset.screen = screen; root.dataset.touch = String(hold === 'touch'); root.dataset.device = device.finger ? 'hand' : 'desk'; root.dataset.large = String(settings.textScale > 1.1);
   }, [settings, screen, input, device]);
-  useEffect(() => { if (screen !== 'onboarding') setAsked(false); if (screen !== 'onboarding' && screen !== 'loading') for (const l of [Settings, CreateHero, Theory]) l.early(); }, [screen]);
+  useEffect(() => { if (screen !== 'onboarding') setAsked(false); if (screen !== 'onboarding' && screen !== 'loading' && screen !== 'download') for (const l of [Settings, CreateHero, Theory]) l.early(); }, [screen]);
   useEffect(() => { if (!toast) return; const id = setTimeout(() => setToast(''), 3200); return () => clearTimeout(id); }, [toast]);
 
   // The day the licence comes. Only a step of the story shows it, not a login or another save.
@@ -80,7 +81,7 @@ export function App({ api, root }: { api: GameApi; root: HTMLElement }) {
 
   const came = before(trail.current), view = () => {
     switch (screen) {
-      case 'loading': return <Loading cards={cards} />; case 'onboarding': return asked || account.mode === 'account' && account.save !== 'expired' ? <Onboarding /> : <Account onDone={played => { setAsked(true); if (played) api.go('menu'); }} onGuest={() => setAsked(true)} />; case 'menu': return <Menu />; case 'daily': return <Daily />; case 'track': return <Track />; case 'race': return <RaceSetupScreen />; case 'gang': return <Gang />; case 'map': return <MapScreen />; case 'missions': return <Missions />; case 'school': return <School />;
+      case 'download': return <Download />; case 'loading': return <Loading cards={cards} />; case 'onboarding': return asked || account.mode === 'account' && account.save !== 'expired' ? <Onboarding /> : <Account onDone={played => { setAsked(true); if (played) api.go('menu'); }} onGuest={() => setAsked(true)} />; case 'menu': return <Menu />; case 'daily': return <Daily />; case 'track': return <Track />; case 'race': return <RaceSetupScreen />; case 'gang': return <Gang />; case 'map': return <MapScreen />; case 'missions': return <Missions />; case 'school': return <School />;
       case 'places': return <Sights sights={api.sights} />; case 'garage': return <Garage />; case 'showroom': return <Showroom />; case 'property': return <Homes />; case 'out': return <Out />; case 'explore': return tab === 'khalas' ? <KhalasBook /> : tab === 'book' ? <Book /> : tab === 'capers' ? <Capers /> : tab === 'cheats' ? <Cheats /> : <Explore />; case 'progress': return <Progress />; case 'settings': return <Settings />;
       case 'scene': return v.beat?.t === 'task' ? <TaskScene view={v} name={name} onAct={x => s.act(x)} onNext={() => s.next()} onSkipScene={() => s.skipTalk()} /> : <StoryScene view={v} name={name} onNext={() => s.next()} onSkipScene={() => s.skipTalk()} />; case 'card': return v.beat?.t === 'card' ? <StoryCard beat={v.beat} onNext={() => s.next()} /> : null;
       case 'phone': return <Phone view={v} script={s.script} name={name} onPlay={() => void s.play()} onNext={() => s.next()} onChoose={o => s.choose(o)} onRead={b => s.read(b)} onAnswer={() => s.answer()} onHangUp={() => s.hangUp()} onSkip={() => s.skipTalk()} onClose={() => api.go('menu')} />;

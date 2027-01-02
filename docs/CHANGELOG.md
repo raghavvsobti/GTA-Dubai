@@ -1,5 +1,13 @@
 # Changelog
 
+## Next
+
+- The whole game is downloaded before the first drive, on phones and on computers. One screen shows its size, how far it is and how long it still takes. A break is no problem, it goes on where it stopped.
+- Chrome, Edge and Samsung Internet on Android go on with the download when you leave the browser or lock the phone. On an iPhone and in Firefox it waits until you are back.
+- It stays on the device. The next visits start from there, and a drive needs no internet.
+- A new version brings only the files that have changed.
+- Settings show how much space the game takes and give it back. This replaces the download of single districts.
+
 ## 0.24.0
 
 - Steering has three modes in Settings: arcade, balanced and simulation. The wheel answers faster at speed, and each car has its own feel.

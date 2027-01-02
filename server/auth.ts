@@ -37,7 +37,7 @@ export const sameHash = (a: string, b: string) => { const x = Buffer.from(a), y 
 /** A coarse name for the list of signed-in devices, such as "Chrome, Windows". No version and no model. */
 export function deviceName(agent: string | undefined): string {
   const a = agent ?? '', pick = (l: [RegExp, string][]) => l.find(([r]) => r.test(a))?.[1];
-  const app = pick([[/Electron/, 'Drive Dubai'], [/Edg/, 'Edge'], [/OPR|Opera/, 'Opera'], [/SamsungBrowser/, 'Samsung Internet'], [/Firefox|FxiOS/, 'Firefox'], [/Chrome|CriOS/, 'Chrome'], [/Safari/, 'Safari']]);
+  const app = pick([[/Electron/, 'Yalla Drift'], [/Edg/, 'Edge'], [/OPR|Opera/, 'Opera'], [/SamsungBrowser/, 'Samsung Internet'], [/Firefox|FxiOS/, 'Firefox'], [/Chrome|CriOS/, 'Chrome'], [/Safari/, 'Safari']]);
   const os = pick([[/iPhone/, 'iPhone'], [/iPad/, 'iPad'], [/Android/, 'Android'], [/Windows/, 'Windows'], [/CrOS/, 'ChromeOS'], [/Mac OS X/, 'Mac'], [/Linux/, 'Linux']]);
   return [app, os].filter(Boolean).join(', ');
 }

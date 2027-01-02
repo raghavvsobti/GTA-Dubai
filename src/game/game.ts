@@ -57,7 +57,7 @@ import { addSatellite } from '../render/materials';
 import { Post } from '../render/post';
 import { CardTurn } from '../render/cardTurn';
 import { Warm } from '../render/warm';
-import { nearProgress, nearReady, pace, retryTextures, setTextures, textureState, textureUrls, texturesReady } from '../render/textures';
+import { nearProgress, nearReady, pace, retryTextures, setTextures, textureState, texturesReady } from '../render/textures';
 import { Probe } from '../render/probe';
 import { MenuPerson } from './menuPerson';
 import type { MarkFile } from '../core/marks';
@@ -125,7 +125,7 @@ import { bought, carGoal, paid, yardPay } from './shifts';
 import { alive, near as stillNear, tried } from './story/still';
 import { SHIFTS } from './content';
 import { nameIn } from './sights';
-import { makeOffline } from './offline';
+import { makeStock } from './stock';
 import { browserParts, Talk } from './voice/player';
 import { Eye } from './eye';
 import { aheadLines, navLines, type NavLines, type Turn } from './voice/nav';
@@ -170,7 +170,7 @@ export const query = new URLSearchParams(typeof location === 'undefined' ? '' : 
 /** The browser has drawn what the page shows now. A tab in the background draws nothing, there it ends after 0.9 s. */
 const painted = () => new Promise<void>(q => { setTimeout(q, 900); /* the interface draws one step after the change of the screen */ setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(q))), 30); });
 /** Screens with an opaque drawn background. */
-const COVERED = new Set<Screen>(['loading', 'onboarding', 'error']);
+const COVERED = new Set<Screen>(['download', 'loading', 'onboarding', 'error']);
 /** Nobody drives here, and a stop of the picture behind is not seen: the tier may step. */ const REST = new Set<Screen>(['loading', 'menu', 'paused', 'map', 'results', 'settings', 'missions', 'explore', 'daily', 'progress']);
 /** localStorage: what the graphics chip of this device held, see governor.ts */
 const GFX = 'dd.gfx';
@@ -194,7 +194,7 @@ const isNight = (h: number) => h > 18.3 || h < 6.1;
 export class Game implements GameApi {
   hud: Hud = { cruiseKmh: 0, canCruise: false, chauffeur: false, canChauffeur: false, speed: 0, limit: 0, limitEstimated: false, gear: 'D', rpm: 0, manual: false, steer: 0, throttle: 0, brake: 0, handbrake: false, indicator: 'off', blink: false, lights: 'off', wipers: false, seatbelt: false, road: '', roadNamed: false, roadRef: '', nextRoad: '', district: '', x: P.karama.x, y: P.karama.y, heading: 0, lanes: 0, own: -1, lanesEstimated: false, nav: null, score: 100, coach: [], signal: null, parking: null, yard: null, rear: null, best: null, track: null, radio: null, ride: false, objective: '', clock: 12, weather: 'clear', fps: 60, damage: 0, money: 0, traffic: [], mapReady: false, notice: '' };
   screen = new Store<Screen>('loading'); settings = new Store<Settings>(save.settings()); profile: Store<Profile>; loading = new Store({ stage: 'map', pct: 0 }); backdrop = new Store<number | null>(null); result = new Store<JourneyResult | null>(null); preview = new Store<MissionPreview | null>(null); activeRoute = new Store<Route | null>(null); error = new Store(''); /** pixels of the picture now, for the settings screen */ drawn = new Store<Drawn>(drawSize({ w: 1, h: 1 }, 1, 'auto', 'medium'));
-  graph: RoadGraph | null = null; manifest: any = null; cars = CARS; properties = PROPERTIES; lessons = LESSONS; missions: Mission[] = [...JOURNEYS, ...SHIFTS, ...ASSESSMENTS, ...HAZARDS, ...PARKING, ...timed()]; offline!: GameApi['offline']; sync: GameApi['sync']; story: Story;
+  graph: RoadGraph | null = null; manifest: any = null; cars = CARS; properties = PROPERTIES; lessons = LESSONS; missions: Mission[] = [...JOURNEYS, ...SHIFTS, ...ASSESSMENTS, ...HAZARDS, ...PARKING, ...timed()]; readonly stock = makeStock(query.has('test') && !query.has('stock')); sync: GameApi['sync']; story: Story;
   private s3!: Scene3; private actors!: Actors; private rig!: CarRig; private cam!: CameraRig; private rain!: Falling; private places!: Places; private audio = new Audio(); private input!: Input; private hasProfile: boolean;
   private drive: Drive | null = null; private auto: Autopilot | YardPilot | null = null; private opts: StartOptions | null = null; private mission: Mission | null = null; private lastRun: StartOptions | null = null; private tape = new Tape(); readonly clip = this.tape.clip; private rp = false; private view = 0; private hour = 12; private wet = 0; private readonly sky = new WorldSky(); private horn = false; private stg: { spec: string; colour: string; cx: number; cy: number; w?: number; h?: number } | null = null; private focus = { x: P.burj.x + 60, y: P.burj.y - 190 }; private stagePose: Pose | null = null;
   private tierName: Tier['name'] = 'medium'; private fpsT = 0; private fpsN = 0; private gov = new Governor({ tier: 'medium', scale: 1, lean: false }, { phone: false, tiers: false, scales: false }); private gpu = ''; private lean = false; private last = 0; private hudT = 0; private tripT = 0; private coachId = 0; private speaking = 0; private noticeT = 0; private seenPlaces = new Set<string>(); private bayMesh: THREE.Group | null = null; private carWant = ''; private carLoad: Promise<void> | null = null; private dead = false; private pendingStart: StartOptions | null = null; private restoring: Trip | null = null; private post: Post | null = null;
@@ -231,15 +231,25 @@ export class Game implements GameApi {
   up = false; private later: (() => unknown) | null = null;
   private city(f: () => unknown) { if (this.up || this.dead) return true; this.later = f; this.screen.set('loading'); return false; }
 
+  /** The one context of the page. Who asks again gets the same. */ private card() { return this.canvas.getContext('webgl2', { alpha: true, antialias: false, powerPreference: 'high-performance' }); }
+  /** The whole game comes to the device before anything of it is shown, see stock.ts. The graphics chip says which pictures this device gets. False = the page starts again. */
+  private async whole(): Promise<boolean> {
+    const gl = this.card(); if (!gl) return true; const off = this.stock.view.subscribe(v => { if (v.phase !== 'off' && v.phase !== 'done' && this.screen.value !== 'download') this.screen.set('download'); });
+    const level = this.pickTier(gl); await this.stock.open(() => ({ level, phone: isFinger(), lang: this.settings.value.lang })); off(); if (gl.isContextLost()) { this.contextLost(); return false; } if (this.screen.value === 'download') this.screen.set('loading');
+    /* other pictures or another voice since the download: they come while the menu is open */ this.screen.subscribe(s => { if (s === 'menu') setTimeout(() => { if (this.screen.value === 'menu' && !this.gov.trying && !losses().length) void this.stock.more({ level: this.tierName, phone: isFinger(), lang: this.settings.value.lang }); }, 5000); });
+    return true;
+  }
+
   async boot() {
     const known = this.hasProfile; try {
       if (known && !query.has('m') && !query.has('free')) { try { this.pendingStart = takePendingStart(sessionStorage, this.profile.value.id); } catch { /* private mode */ } }
       if (typeof DecompressionStream === 'undefined') throw new Error(say('old_browser', this.lang));
+      /* no pause where nothing is downloaded: the page and the tests read the screen right after boot() */ if (this.stock.on && !await this.whole()) return;
       // A new player chooses while the city loads. The files of the city start after the choice is painted, so they do not hold it up.
       if (!known && !query.has('m') && !query.has('free')) { this.screen.set('onboarding'); await painted(); }
       const step = (stage: string, pct: number) => this.loading.set({ stage, pct }); step('map', 5); startPacks('near'); this.manifest = await (await fetch(this.base + 'manifest.json', { cache: 'no-cache' })).json(); step('roads', 15); const listed = fetch(`${this.base}shops/tiles.json`).then(r => r.ok ? r.json() as Promise<string[]> : null).catch(() => null), [graph, idx] = await Promise.all([RoadGraph.load(p => this.bin(p)), this.json<{ places: any[]; districts: any[] }>('places.json.gz')]); this.graph = graph; graph.setSalik(this.manifest.salik); step('places', 45); this.places = new Places(idx.places, idx.districts, graph); const named = new Set(await listed ?? []);
-      this.offline = makeOffline(this.manifest.tiles, this.manifest.bytes, this.base, this.manifest.map_version, () => [...textureUrls(this.tierName), ...this.talk.urls(this.settings.value.lang)], () => named); // Read the real canvas once. A separate probe context costs another GPU allocation on WebKit.
-      const gl = this.canvas.getContext('webgl2', { alpha: true, antialias: false, powerPreference: 'high-performance' });
+      // Read the real canvas once. A separate probe context costs another GPU allocation on WebKit.
+      const gl = this.card();
       if (!gl) throw new Error(say(isFinger() ? 'no_webgl_touch' : 'no_webgl_keys', this.lang));
       this.canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.contextLost(); });
       this.tierName = this.pickTier(gl); try { this.s3 = new Scene3(this.canvas, this.manifest.tiles, this.base, this.tier(), gl); } catch (e) { if (gl.isContextLost()) { this.contextLost(); return; } throw /webgl/i.test(String(e)) ? new Error(say(isFinger() ? 'no_webgl_touch' : 'no_webgl_keys', this.settings.value.lang)) : e; } this.s3.shops = named; this.s3.onTile.push((t, g) => addSatellite(g, t.key, this.base)); void setTextures(this.s3.renderer, this.tierName, './assets/textures/'); this.post = new Post(this.s3.renderer, this.s3.scene, this.s3.camera, TIERS[this.tierName]); this.post.sun = this.s3.sun; const half = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }); this.turn = new CardTurn(this.s3.renderer.getContext() as WebGL2RenderingContext); this.shaders = new Warm(this.s3.renderer, this.s3.scene, this.s3.camera, () => this.post?.active ? half : null, undefined, () => `${this.s3.lit} ${this.post?.active ? 'target' : 'screen'}`, () => this.s3.lit === 'shadows' ? half : null); 
@@ -541,7 +551,7 @@ export class Game implements GameApi {
   /** Your picture from the photo stop, kept as a file. The story goes on a moment later. */
   private async sandPhoto() {
     const s = this.sand; if (!s?.stop || s.left > 0) return false; s.left = 1e9; const b = await this.snap(true); if (this.sand !== s) return false; if (!b) { s.left = 0; return false; }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'drive-dubai-sunset.jpg'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 30000); s.left = 3; this.hud.sandStop = null; this.note(say('sand_saved', this.lang), 6); this.audio.chime(true); return true;
+    const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'yalla-drift-sunset.jpg'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 30000); s.left = 3; this.hud.sandStop = null; this.note(say('sand_saved', this.lang), 6); this.audio.chime(true); return true;
   }
   private async toCircuit(d: Drive) {
     const c = this.circuit; if (!c) throw new Error(say('trip_lost', this.lang)); const i = (c.n - Math.round(160 / c.step)) % c.n, { x, y, h } = c.pit ?? { x: c.x[i], y: c.y[i], h: c.h[i] }; this.focus = { x, y }; await this.waitTiles(x, y, 20, 95); for (const q of c.pitLane) this.s3.world.parked.keepClear(q.x, q.y, 13); d.car.place(x, y, h, this.s3.world.surface(x, y, this.s3.world.terrain(x, y)).z); d.locate(); this.cam.reset();
@@ -939,7 +949,7 @@ capers.end(); this.race.end(); this.cheats.end(); this.khalas.drop(); this.shot.
   removePlace(p: PlacePoint) { const v = this.profile.value; this.profile.patch({ saved: v.saved.filter(q => !sameSpot(q, p)), recent: v.recent.filter(q => q.kind !== 'mine' || !sameSpot(q, p)) }); }
   reportMapError(kind: string, note: string) { void again(() => import('./report')).then(r => r.report({ kind, note, x: this.hud.x, y: this.hud.y, src: this.drive?.pos?.edge.src, map: this.manifest?.map_version })).then(ok => this.note(say(ok ? 'report_sent' : 'report_kept', this.lang), 5)); }
   coverage() { return this.json<CoverageRow[]>('coverage.json.gz'); }
-  exportSave() { return JSON.stringify({ app: 'drive-dubai', v: 1, profile: this.profile.value }); }
+  exportSave() { return JSON.stringify({ app: 'yalla-drift', v: 1, profile: this.profile.value }); }
   importSave(s: string) { const p = save.read(s); if (!p) return false; this.hasProfile = true; this.profile.set({ ...p, updated: new Date().toISOString() }); this.story.refresh(); return true; }
   wipe() { this.pendingStart = null; this.later = null; this.leave(); save.wipe(); this.bests.clear(); this.hasProfile = false; this.profile.set(newProfile('Driver')); this.story.refresh(); this.screen.set('onboarding'); }
 

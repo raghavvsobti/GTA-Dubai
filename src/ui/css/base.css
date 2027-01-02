@@ -1,4 +1,4 @@
-/* Drive Dubai interface.
+/* Yalla Drift interface.
    The city fills the screen. The colours are those of the road at dusk: tar, lane paint, the yellow of the kerb, the green and blue of the signs. Paint marks what is chosen, yellow is the one thing to press next. */
 html { font-size: calc(16px * var(--text-scale, 1)); }
 @media (max-height: 480px) { html { font-size: calc(14px * var(--text-scale, 1)); } }
