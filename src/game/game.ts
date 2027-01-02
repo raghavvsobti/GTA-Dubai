@@ -235,7 +235,7 @@ export class Game implements GameApi {
   /** The whole game comes to the device before anything of it is shown, see stock.ts. The graphics chip says which pictures this device gets. False = the page starts again. */
   private async whole(): Promise<boolean> {
     const gl = this.card(); if (!gl) return true; const off = this.stock.view.subscribe(v => { if (v.phase !== 'off' && v.phase !== 'done' && this.screen.value !== 'download') this.screen.set('download'); });
-    await this.stock.open({ level: this.pickTier(gl), phone: isFinger(), lang: this.settings.value.lang }); off(); if (gl.isContextLost()) { this.contextLost(); return false; } if (this.screen.value === 'download') this.screen.set('loading');
+    const level = this.pickTier(gl); await this.stock.open(() => ({ level, phone: isFinger(), lang: this.settings.value.lang })); off(); if (gl.isContextLost()) { this.contextLost(); return false; } if (this.screen.value === 'download') this.screen.set('loading');
     /* other pictures or another voice since the download: they come while the menu is open */ this.screen.subscribe(s => { if (s === 'menu') setTimeout(() => { if (this.screen.value === 'menu' && !this.gov.trying && !losses().length) void this.stock.more({ level: this.tierName, phone: isFinger(), lang: this.settings.value.lang }); }, 5000); });
     return true;
   }

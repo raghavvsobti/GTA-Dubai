@@ -25,7 +25,7 @@ class Gone extends Error {} class Full extends Error {}
 
 export class Stock {
   readonly view = new Store<StockView>({ phase: 'off', got: 0, of: 0, left: 0, rate: 0, update: false, short: 0 });
-  private go: (() => void) | null = null; private halt: AbortController | null = null; private lists: Shelf[] | null = null; private dev: Device | null = null;
+  private go: (() => void) | null = null; private halt: AbortController | null = null; private lists: Shelf[] | null = null;
   constructor(private d: StockDeps | null) {}
 
   get on() { return !!this.d; }
@@ -35,15 +35,15 @@ export class Stock {
   private async have(): Promise<Set<string>> { const c = await this.d!.store.open(STOCK); return new Set((await c.keys()).map(r => r.url.slice(r.url.lastIndexOf('/') + 1))); }
 
   /** Before the game loads anything. Comes back when the whole game is on the device, or at once when it is, or when this browser cannot keep it. */
-  async open(dev: Device): Promise<void> {
-    const d = this.d; if (!d) return; this.dev = dev;
+  async open(now: () => Device): Promise<void> {
+    const d = this.d; if (!d) return;
     try {
-      const was = this.note(), bit = bitOf(dev.level, dev.phone);
+      const was = this.note();
       if (was?.id === d.id && await d.store.has(STOCK)) { this.put({ phase: 'done' }); await d.control(); return; }
       let list: Shelf[]; try { list = await this.read(); } catch (e) { console.warn('list of the files', e); return; }
       void d.control().catch(() => {}); /* the worker has the program itself to fetch, so it starts now */
-      /* a new version brings what the device had, better pictures follow later */ const need = was ? wanted(list, was.bit, was.lang) : wanted(list, bit, dev.lang);
-      await this.fill(need, !!was); d.keep.setItem(NOTE, JSON.stringify({ id: d.id, bit: was?.bit ?? bit, lang: was?.lang ?? dev.lang } satisfies Note));
+      /* a new version brings what the device had, better pictures follow later */ const want = (): Note => { if (was) return { ...was, id: d.id }; const q = now(); return { id: d.id, bit: bitOf(q.level, q.phone), lang: q.lang }; };
+      const got = await this.fill(list, want, !!was); d.keep.setItem(NOTE, JSON.stringify(got));
       await this.tidy(list); await d.control(); this.put({ phase: 'done', rate: 0 });
     } catch (e) { if (e instanceof Away) { this.put({ phase: 'off' }); return; } console.warn('download', e); this.put({ phase: 'off' }); }
   }
@@ -62,15 +62,16 @@ export class Stock {
   /** What lies on the device, in bytes. */
   async size(): Promise<number> { const d = this.d; if (!d || !await d.store.has(STOCK)) return 0; try { const have = await this.have(); return weigh((await this.read()).flatMap(s => s.files).filter(f => have.delete(f[2]))); } catch { return 0; } }
 
-  private async fill(need: Shelf[], update: boolean): Promise<void> {
-    const d = this.d!, once = new Set<string>(), files = need.flatMap(s => s.files).filter(f => !once.has(f[2]) && once.add(f[2])) /* some have the same content */, of = weigh(files); await this.adopt(files);
+  private async fill(list: Shelf[], want: () => Note, update: boolean): Promise<Note> {
+    const d = this.d!; await this.adopt(list.flatMap(s => s.files));
     for (;;) {
-      const have = await this.have(), jobs = plan(need, have), left = jobs.reduce((a, j) => a + j.bytes, 0), here = of - weigh(files.filter(f => !have.has(f[2]))); this.put({ got: here, of, left, update, rate: 0, short: 0 }); if (!jobs.length) return;
+      /* the language may have been chosen on the screen with the size */ const note = want(), need = wanted(list, note.bit, note.lang), once = new Set<string>(), files = need.flatMap(s => s.files).filter(f => !once.has(f[2]) && once.add(f[2])) /* some have the same content */, of = weigh(files);
+      const have = await this.have(), jobs = plan(need, have), left = jobs.reduce((a, j) => a + j.bytes, 0), here = of - weigh(files.filter(f => !have.has(f[2]))); this.put({ got: here, of, left, update, rate: 0, short: 0 }); if (!jobs.length) return note;
       const room = await d.room(), short = room === null ? 0 : Math.max(0, left * 1.05 - room);
       if (short) { this.put({ phase: 'space', short }); await this.word(); continue; }
       // The first time the player sees the size and says yes: it may be a phone on a paid line. After a break, and for an update, it goes on by itself.
-      if (!update && d.keep.getItem(YES) === null) { this.put({ phase: 'ask' }); await this.word(); d.keep.setItem(YES, '1'); void d.persist().catch(() => {}); }
-      try { await this.all(jobs, here); return; } catch (e) {
+      if (!update && d.keep.getItem(YES) === null) { this.put({ phase: 'ask' }); await this.word(); d.keep.setItem(YES, '1'); void d.persist().catch(() => {}); continue; }
+      try { await this.all(jobs, here); return note; } catch (e) {
         if (e instanceof Full) { this.put({ phase: 'space', short: left }); await this.word(); } else if (e instanceof Gone) { if (d.renew()) await new Promise(() => { /* the page goes away */ }); this.put({ phase: 'stop' }); await this.word(); } else throw e;
       }
     }
