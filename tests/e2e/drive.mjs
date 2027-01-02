@@ -182,6 +182,15 @@ const tests = {
     check(await p.locator('.first-card').isVisible(), 'the recovered lesson retains its first-drive cards');
     await p.context().close();
   },
+  // The whole game first: one yes, then everything comes, then the line is cut and the game starts and drives from what it has.
+  async download() {
+    const p = await page({ serviceWorkers: 'allow' }), net = []; p.on('response', r => { if (/^http/.test(r.url()) && !r.fromServiceWorker()) net.push(new URL(r.url()).pathname); });
+    const at = URL_ + '?test&stock&q=low'; await p.goto(at); await p.locator('.get-card').waitFor(); check(await p.evaluate(() => !performance.getEntriesByType('resource').some(e => /world\/(t|graph)|assets\/(packs|models)/.test(e.name))), 'nothing of the city loads before the player says yes'); await p.screenshot({ path: `${out}/download.png` });
+    await p.locator('.get-card .btn-go').click(); await screen(p, ['onboarding'], 400000); const v = await p.evaluate(async () => ({ ...game.stock.view.value, size: await game.stock.size() })); check(v.phase === 'done' && v.size === v.of && v.of > 1e8, `the whole game is on the device, ${Math.round(v.size / 1e6)} MB in ${net.length} requests`);
+    await p.evaluate(() => { game.createProfile('Offline', true, false); return navigator.serviceWorker.ready; }); await p.context().setOffline(true); p.errs.length = 0; await p.reload(); await screen(p, ['menu', 'error']); check(await p.evaluate(() => game.screen.value) === 'menu', 'the second start needs no connection');
+    await p.evaluate(() => void game.explore({ at: { name: 'Al Karama', x: 460, y: 330, kind: 'district' }, car: 'p911', to: { name: 'Burj Khalifa', x: -2605, y: -5294, kind: 'landmark' } })); await screen(p, ['driving', 'error']); await p.waitForTimeout(15000); const d = await p.evaluate(() => ({ s: game.screen.value, plain: game.debug.drive ? 1 : 0 })); check(d.s === 'driving' && d.plain === 1, 'a drive needs no connection');
+    const lost = p.errs.filter(e => /failed|fetch|ERR_/i.test(e)); check(!lost.length, `no file is missing ${lost.slice(0, 3).join(' | ')}`); await p.screenshot({ path: `${out}/download-drive.png` }); await p.context().close();
+  },
   async offline() {
     const p = await page({ serviceWorkers: 'allow' }); await p.goto(URL_ + '?test&q=low'); await screen(p, ['onboarding']); await p.evaluate(() => { game.createProfile('Offline'); return navigator.serviceWorker.ready; }); await p.reload(); await screen(p, ['menu']); await p.waitForTimeout(3000); await p.context().setOffline(true); await p.reload();
     await screen(p, ['menu', 'error']).catch(() => {}); check(await p.evaluate(() => window.game?.screen.value) === 'menu', 'the game starts without a connection'); await p.screenshot({ path: `${out}/offline.png` }); if (p.errs.length) console.log('   ', p.errs.slice(0, 5)); await p.context().close();

@@ -179,14 +179,12 @@ function Controls({ s, set }: P) {
   </>;
 }
 
+/** The whole game on this device: how much it takes, and the space back. */
 function Offline() {
-  const { api, tr, tx, fmt, toast } = useUi(), regions = useStore(api.offline.regions), [busy, setBusy] = useState<string[]>([]);
-  const run = (id: string, job: Promise<void>) => { setBusy(b => [...b, id]); job.catch(e => { console.error(e); toast(tr('off_fail')); }).finally(() => setBusy(b => b.filter(x => x !== id))); };
-  if (!regions.length) return <Empty ic="download">{tr('off_none')}</Empty>;
-  return <><p class="hint">{tr('off_d')}</p><div class="rows">{regions.map(r => { const pct = Math.round(r.have / Math.max(1, r.tiles) * 100), full = r.have >= r.tiles; return <div key={r.id} class="row region">
-    <span class="row-main"><b>{tx(r.name)}</b><small>{fmt.list([tr('u_mb', { n: fmt.num(r.mb, r.mb < 10 ? 1 : 0) }), full ? tr('off_have') : r.have ? tr('off_part', { n: pct }) : ''].filter(Boolean))}</small>{r.have > 0 && !full && <Bar value={pct} />}</span>
-    {full ? <Btn look="quiet" ic="trash" disabled={busy.includes(r.id)} onClick={() => run(r.id, api.offline.remove(r.id))}>{tr('remove')}</Btn> : <Btn ic="download" disabled={busy.includes(r.id)} onClick={() => run(r.id, api.offline.download(r.id))}>{tr('off_get')}</Btn>}
-  </div>; })}</div></>;
+  const { api, tr, fmt } = useUi(), [size, setSize] = useState<number | null>(null), [sure, setSure] = useState(false), look = () => void api.stock.size().then(setSize); useEffect(look, []);
+  if (size === null) return null; if (!size) return <Empty ic="download">{tr('off_none')}</Empty>;
+  return <div class="rows"><div class="row region"><span class="row-main"><b>{tr('app')}</b><small>{sure ? tr('off_ask') : tr('off_d', { n: tr('u_mb', { n: fmt.num(Math.round(size / 1e6)) }) })}</small></span>
+    {sure && <Btn look="quiet" onClick={() => setSure(false)}>{tr('cancel')}</Btn>}<Btn look="quiet" ic="trash" onClick={() => { if (!sure) setSure(true); else void api.stock.clear().then(() => { setSure(false); look(); }); }}>{tr('remove')}</Btn></div></div>;
 }
 
 function Account() {

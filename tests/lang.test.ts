@@ -46,7 +46,7 @@ describe('every text exists in three languages', () => {
   test('rules the game checks: title, reason and note', () => expect(missing(RULES.filter(r => r.detector).flatMap(r => [r.title, r.explanation, r.penalty?.note ?? '']).filter(Boolean))).toEqual([]));
   test('advice after a mistake', () => { const src = read('src/core/rules.ts'), fix = src.slice(src.indexOf('const FIX'), src.indexOf('};', src.indexOf('const FIX'))), lines = [...fix.matchAll(/: '([^']+)'/g)].map(m => m[1]); expect(lines.length).toBeGreaterThan(20); expect(missing([...lines, ...[...src.matchAll(/\?\? '([A-Z][^']+)'/g)].map(m => m[1])])).toEqual([]); });
   test('what happened', () => { const d = details(); expect(d.length).toBeGreaterThan(35); expect(missing(d)).toEqual([]); });
-  test('toll gates, map notes and offline areas', () => { const areas = [...read('src/game/offline.ts').matchAll(/\['[a-z]+', '([A-Z][^']+)'/g)].map(m => m[1]); expect(areas.length).toBeGreaterThan(8); expect(missing([...manifest.salik.map((s: { name: string }) => s.name), ...manifest.known, ...areas])).toEqual([]); });
+  test('toll gates and map notes', () => expect(missing([...manifest.salik.map((s: { name: string }) => s.name), ...manifest.known])).toEqual([]));
   test('server answers', () => {
     const lines = [...read('server/auth.ts').matchAll(/return '([A-Z][^']+)'/g), ...read('server/app.ts').matchAll(/'(?:login_failed|name_unavailable)', '([^']+)'/g)].map(m => m[1]); lines.push('Too many attempts. Try again later.', 'The request is not valid.'); expect(lines.length).toBeGreaterThan(7); expect(missing(lines)).toEqual([]);
   });

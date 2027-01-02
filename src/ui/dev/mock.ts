@@ -12,6 +12,7 @@ import { Story } from '../../game/story/engine';
 import { RoadGraph, type Route, type Snap } from '../../core/graph';
 import { buildManeuvers, Navigator } from '../../core/guidance';
 import { Store } from '../../core/store';
+import type { StockView } from '../../game/stock';
 import { gunzip } from '../../core/tile';
 import type { CarSpec, Clip, CoverageRow, GameApi, Hud, JourneyResult, Lang, Mission, MissionPreview, Mode, PlacePoint, Profile, PropertySpec, Screen, Settings } from '../../game/api';
 import { SightBook } from '../../game/sights';
@@ -119,7 +120,7 @@ export async function createMock(lang: Lang): Promise<GameApi & { drive(on: bool
     buyCar: (id, colour) => { const c = CARS.find(x => x.id === id)!; if (c.price > prof.value.money) return false; prof.patch({ money: prof.value.money - c.price, cars: [...prof.value.cars, { spec: id, colour, odometer: 0, damage: 0 }] }); return true; }, selectCar: activeCar => prof.patch({ activeCar }), paintCar: (i, colour) => prof.patch({ cars: prof.value.cars.map((c, n) => n === i ? { ...c, colour } : c) }), repairCar: i => { prof.patch({ cars: prof.value.cars.map((c, n) => n === i ? { ...c, damage: 0 } : c) }); return 720; },
     buyProperty: id => { prof.patch({ properties: [...prof.value.properties, id] }); return true; }, setHome: id => prof.patch({ home: id }), saveCommute: (name, from, to) => prof.patch({ commutes: [...prof.value.commutes, { id: name, name, from, to, runs: 0, familiarity: 0, best: 0 }] }), deleteCommute: id => prof.patch({ commutes: prof.value.commutes.filter(c => c.id !== id) }), savePlace: p => prof.patch({ saved: savedWith(prof.value.saved, p) }), removePlace: p => prof.patch({ saved: prof.value.saved.filter(q => !sameSpot(q, p)) }), reportMapError: (k, n) => log('report', k, n),
     coverage: async () => rows,
-    offline: { regions: new Store([{ id: 'a', name: 'Al Karama and Bur Dubai', tiles: 40, mb: 6.4, have: 40 }, { id: 'b', name: 'Downtown and Business Bay', tiles: 60, mb: 11, have: 22 }, { id: 'c', name: 'All of Dubai', tiles: 2400, mb: 310, have: 0 }]), download: async id => log('download', id), remove: async id => log('remove', id) },
+    stock: { view: new Store<StockView>({ phase: 'ask', got: 0, of: 295e6, left: 295e6, rate: 0, update: false, short: 0 }), start: () => log('download'), without: () => log('without'), clear: async () => log('clear'), size: async () => 295e6 },
     sync: mockSync(),
     room: (id, x, y) => log('room', id, x, y), life: { state: lifeState, move: id => { const n = moveTo(prof.value, id); if (n) prof.set(n); return !!n; }, go: (id, way) => { log('out', id, way); return mayGo(prof.value, id, way); }, closeNote: () => prof.patch({ life: { ...lifeOf(prof.value), note: null } }) },
     openLook: () => go('create'), setLook: look => prof.patch({ look }), get parked() { return driving; }, rearView: () => {}, hudFloor: y => { (window as unknown as { floor: number }).floor = y; }, snap: async () => null, carSpaces: () => 2, cardsDue: () => !prof.value.play?.cards && !prof.value.history.length, cardsDone: () => prof.patch({ play: { ...(prof.value.play ?? { v: 1, best: {}, cards: false }), cards: true } }), hasBest: () => true, frameHero: () => {}, exportSave: () => JSON.stringify(prof.value), importSave: s => s.startsWith('{'), wipe: () => go('onboarding'),

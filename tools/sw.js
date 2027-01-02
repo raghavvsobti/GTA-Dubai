@@ -2,6 +2,18 @@
 const VERSION = '__VERSION__', SHELL = __SHELL__, APP = 'dd-app-' + VERSION, SEEN_MAX = 500, VOICE_MAX = 1500;
 self.addEventListener('install', e => e.waitUntil(caches.open(APP).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('dd-app-') && n !== APP).map(n => caches.delete(n)))).then(() => self.clients.claim())));
+/* The whole game lies in one store, each file under the hash of its content (src/core/shelf.ts). The list of this version says which content a name has, so an update needs no new copy of what stayed the same. */
+const LIST = SHELL.find(f => f.includes('assets/shelf-')), STOCK = 'dd-stock';
+let shelf = null;
+const listed = () => shelf ??= LIST ? caches.open(APP).then(async c => new Map((await (await c.match(LIST, { ignoreVary: true }) ?? await fetch(LIST)).json()).flatMap(s => s.files.map(f => [f[0], f])))).catch(() => { shelf = null; return new Map(); }) : Promise.resolve(new Map());
+const place = h => new URL('stock/' + h, self.registration.scope).href;
+/** A file that came over the line while somebody plays is kept too, when its content is the one of the list. */
+async function keep(f, r) { const b = await r.arrayBuffer(); if (b.byteLength !== f[1]) return; const d = new Uint8Array(await crypto.subtle.digest('SHA-256', b)); if ([...d.subarray(0, f[2].length / 2)].map(x => x.toString(16).padStart(2, '0')).join('') !== f[2]) return; await (await caches.open(STOCK)).put(place(f[2]), new Response(b, { headers: { 'content-type': r.headers.get('content-type') ?? 'application/octet-stream' } })); }
+/** The store first. Without a line, what an earlier version kept under the same name is better than nothing. */
+async function stock(req, p, old) {
+  const f = (await listed()).get(p); if (!f) return old(req); const hit = await (await caches.open(STOCK)).match(place(f[2]), { ignoreVary: true }); if (hit) return hit;
+  let r; try { r = await fetch(req); } catch { return old(req); } if (r.ok && r.status === 200) void keep(f, r.clone()).catch(() => {}); return r;
+}
 let map = null;
 const mapVersion = async () => map ?? (map = await (await caches.open('dd-meta')).match('map').then(r => r ? r.text() : ''));
 /** Newest manifest when online, last known one when offline. The map version picks the tile caches. */
@@ -27,5 +39,6 @@ async function voice(req) {
 }
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== self.location.origin || u.pathname.includes('/api/') || u.pathname.includes('/admin')) return;
-  const scope = new URL(self.registration.scope).pathname, p = u.pathname.slice(scope.length); e.respondWith(p === 'world/manifest.json' ? manifest(e.request) : p.startsWith('world/') ? world(e.request) : p.startsWith('assets/voice/') ? voice(e.request) : app(e.request));
+  if (/[?&]dl=/.test(u.search)) return; /* the download itself, see src/game/stock.ts */
+  const scope = new URL(self.registration.scope).pathname, p = u.pathname.slice(scope.length); e.respondWith(stock(e.request, p, p === 'world/manifest.json' ? manifest : p.startsWith('world/') ? world : p.startsWith('assets/voice/') ? voice : app));
 });

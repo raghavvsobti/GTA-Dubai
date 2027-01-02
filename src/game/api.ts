@@ -1,6 +1,7 @@
 /** Contract between the simulation (src/game) and the interface (src/ui).
  *  The UI never touches three.js or the world. The game never touches the DOM outside its canvas. */
 import type { Circuit, Spoil } from './play/track';
+import type { Stock } from './stock';
 import type { SyncApi } from './sync';
 import type { Store } from '../core/store';
 import type { Drawn, Resolution } from '../render/resolution';
@@ -17,7 +18,7 @@ import type { LaneAdvice, Maneuver, ManeuverKind } from '../core/guidance';
 
 export type Lang = 'en' | 'ar' | 'hi';
 export type Screen =
-  | 'loading' | 'onboarding' | 'menu' | 'map' | 'missions' | 'places' | 'garage' | 'showroom' | 'property' | 'school' | 'progress'
+  | 'download' | 'loading' | 'onboarding' | 'menu' | 'map' | 'missions' | 'places' | 'garage' | 'showroom' | 'property' | 'school' | 'progress'
   | 'daily' | 'track' | 'race' | 'gang' | 'out' | 'explore' | 'create' | 'scene' | 'card' | 'phone' | 'theory' | 'settings' | 'driving' | 'paused' | 'results' | 'replay' | 'error';
 export type Mode = 'free' | 'navigate' | 'commute' | 'school' | 'assessment' | 'mission' | 'memory' | 'hazard' | 'parking' | 'explore';
 export type CameraMode = 'cockpit' | 'chase' | 'bonnet' | 'bumper' | 'top' | 'free';
@@ -231,7 +232,7 @@ export interface GameApi {
   saveCommute(name: string, from: PlacePoint, to: PlacePoint): void; deleteCommute(id: string): void;
   /** Keeps a pin under the name it carries. A pin at the same spot gets the new name. */ savePlace(p: PlacePoint): void; removePlace(p: PlacePoint): void; reportMapError(kind: string, note: string): void;
   coverage(): Promise<CoverageRow[]>;
-  offline: { regions: Store<{ id: string; name: string; tiles: number; mb: number; have: number }[]>; download(id: string): Promise<void>; remove(id: string): Promise<void> };
+  /** The whole game on the device, see stock.ts. */ stock: Pick<Stock, 'view' | 'start' | 'without' | 'clear' | 'size'>;
   /** account and cloud save */ sync: SyncApi;
   exportSave(): string; importSave(json: string): boolean; wipe(): void;
 }

@@ -474,14 +474,6 @@ export default {
   'Expo City': 'Expo City',
   'Map point': 'नक्शे की जगह',
   // Offline areas
-  'Al Karama, Bur Dubai and Deira': 'Al Karama, Bur Dubai और Deira',
-  'Downtown, DIFC and Business Bay': 'Downtown, DIFC और Business Bay',
-  'Jumeirah and Al Quoz': 'Jumeirah और Al Quoz',
-  'Marina, JBR, Palm and Internet City': 'Marina, JBR, Palm और Internet City',
-  'Airport, Garhoud and Mirdif': 'Airport, Garhoud और Mirdif',
-  'JVC, Sports City and Arabian Ranches': 'JVC, Sports City और Arabian Ranches',
-  'Silicon Oasis, International City and Global Village': 'Silicon Oasis, International City और Global Village',
-  'Expo City and Dubai South': 'Expo City और Dubai South',
   'Hatta': 'Hatta',
   'All of Dubai': 'पूरा दुबई',
   // Map notes
