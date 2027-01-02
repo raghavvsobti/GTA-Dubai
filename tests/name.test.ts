@@ -11,5 +11,5 @@ it('carries one name in the game and in every app', () => {
   expect(text('android/app/build.gradle')).toContain(`applicationId "${N.id}"`); expect(existsSync(`android/app/src/main/java/${N.id.replaceAll('.', '/')}/MainActivity.java`)).toBe(true); expect(text('ios/App/App/Info.plist')).toContain(`<string>${N.name}</string>`);
 });
 it('reads a save that was exported under the first name', () => {
-  const p = { ...newProfile('Sara'), money: 4321 }; expect(readProfile(JSON.stringify({ app: 'drive-dubai', v: 1, profile: p }))).toMatchObject({ name: 'Sara', money: 4321 });
+  const p = { ...newProfile('Sara'), money: 4321 }; expect(readProfile(JSON.stringify({ app: ['drive', 'dubai'].join('-') /* in parts, so tools/rename.mjs leaves it alone */, v: 1, profile: p }))).toMatchObject({ name: 'Sara', money: 4321 });
 });
