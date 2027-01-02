@@ -1,0 +1,13 @@
+ok    the old game opens an account
+ok    before: {"name":"Amal","money":54321,"xp":777,"account":"amalmyebhni1","save":"saved"}, worker /sw.js
+first opening after the release shows: Drive Dubai
+ok    the landing page is there after 48.3 s
+ok    and at the next opening at once
+ok    Play leads to the download of the new game
+ok    saved progress is there: {"name":"Amal","money":54321,"xp":777,"account":"amalmyebhni1","save":"saved"}
+ok    still signed in: amalmyebhni1, saved
+FAIL  worker of the page: /sw.js, all: / /play/
+ok    sign in on a second device
+ok    and the progress of the first one comes: {"name":"Amal","money":60000,"xp":777,"account":"amalmyebhni1","save":"offline"}
+ok    the icon on a home screen opens the game without internet: http://localhost:8126/play/?test&stock&q=low
+FAIL  STOPPED page.goto: Timeout 30000ms exceeded. Call log:   - navigating to "http://localhost:8126/?test&q=low", waiting until "load"

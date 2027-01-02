@@ -1,0 +1,7 @@
+ok    before: {"name":"Noor","money":54321,"xp":777,"account":"","save":"none"}, worker /sw.js
+straight to /play/, first look: Drive Dubai
+ok    a player of the old game gets the new one at /play/
+ok    workers: / /play/, this page: /play/sw.js
+ok    before: {"name":"Kiran","money":54321,"xp":777,"account":"","save":"none"}, worker /sw.js
+ok    the icon on a home screen leads to the new game, with the progress: http://localhost:8126/play/?test&q=low
+FAIL  STOPPED page.waitForFunction: Timeout 120000ms exceeded.

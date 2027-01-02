@@ -1,0 +1,6 @@
+ok    before: {"name":"Ravi","money":54321,"xp":777,"account":"","save":"none"}, worker /sw.js
+ok    a drive goes on when the release comes under it
+ok    and it still loads another part of the city
+not found on the way: 
+after the drive: Yalla Drift http://localhost:8126/play/?test&q=low&warp=8
+ok    the progress is there: {"name":"Ravi","money":54321,"xp":777,"account":"","save":"none"}
