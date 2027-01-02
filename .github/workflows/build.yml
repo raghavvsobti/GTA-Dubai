@@ -37,7 +37,9 @@ jobs:
         with: { node-version: 24 }
       - uses: actions/download-artifact@v5
         with: { name: site }
-      - run: tar xf site.tar && mv landing/dist dist && npm i --no-save playwright@1.66.1 && sed -i "s#/?test&stock&q=low#/play/?test\&stock\&q=low#; s#=== '/' ? '/index.html' : decodeURIComponent(u.pathname)#.endsWith('/') ? u.pathname + 'index.html' : decodeURIComponent(u.pathname)#" tests/e2e/back.mjs && grep -c "/play/?test" tests/e2e/back.mjs && grep -c "endsWith('/')" tests/e2e/back.mjs
-      - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - run: |
+          tar xf site.tar && mv landing/dist dist && npm i --no-save playwright@1.66.1 && sed -i "s#/?test&stock&q=low#/play/?test\&stock\&q=low#; s#=== '/' ? '/index.html' : decodeURIComponent(u.pathname)#.endsWith('/') ? u.pathname + 'index.html' : decodeURIComponent(u.pathname)#" tests/e2e/back.mjs && grep -c "/play/?test" tests/e2e/back.mjs && grep -c "endsWith('/')" tests/e2e/back.mjs
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with: { api-level: 34, arch: x86_64, target: google_apis, profile: pixel_7, cores: 4, ram-size: 4096M, disable-animations: true, emulator-options: '-no-window -gpu swangle_indirect -noaudio -no-boot-anim', script: node tests/e2e/back.mjs leave }
