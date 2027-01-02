@@ -1,50 +1,14 @@
 name: website check
 on: { push: { branches: ['claude/website-check'] } }
-permissions: { contents: write }
+permissions: { contents: write, actions: read }
 jobs:
-  build:
+  diag:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
-        with: { fetch-depth: 0 }
-      - uses: actions/setup-node@v5
-        with: { node-version: 24 }
-      - run: ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci --no-audit --no-fund
-      - run: node landing/build.mjs --game && npx vite build -c server/vite.config.ts && ls -la api landing/dist landing/dist/play | head -60
-      - run: git worktree add -q old 6954996a && ln -s "$PWD/node_modules" old/node_modules && (cd old && npx vite build > /dev/null) && mkdir o && mv old/dist old/vercel.json o/ && git worktree remove --force old && mv o old
-      - run: tar cf site.tar landing/dist old
-      - uses: actions/upload-artifact@v4
-        with: { name: site, path: site.tar, retention-days: 2, compression-level: 0 }
-  move:
-    needs: build
-    strategy: { fail-fast: false, matrix: { part: ['move.mjs return', 'move.mjs links', 'move.mjs open', 'dl.mjs'] } }
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with: { node-version: 24 }
+        with: { sparse-checkout: "vercel.json\ndiag.mjs\nmove.mjs\nlanding/old-sw.js", sparse-checkout-cone-mode: false }
       - uses: actions/download-artifact@v5
-        with: { name: site }
-      - run: ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci --no-audit --no-fund && tar xf site.tar && rm -rf shots && mkdir shots && npm i --no-save playwright@1.66.1 && npx playwright install --with-deps chromium
-      - run: (node server/main.ts > server.log 2>&1 &) ; sleep 4; curl -s localhost:8787/api/v1/health; node ${{ matrix.part }}
-      - uses: actions/upload-artifact@v4
-        with: { name: "shots-${{ strategy.job-index }}", path: shots, retention-days: 2 }
-  save:
-    needs: move
-    if: always()
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v5
-        with: { pattern: shots-*, path: shots, merge-multiple: true }
-      - run: |
-          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f shots && git commit -qm "Result of the website check [skip ci]" && git push -q origin HEAD:claude/website-check
-  tests:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with: { node-version: 24 }
-      - run: ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci --no-audit --no-fund && npm run typecheck && npx vitest run tests/server tests/basis.test.ts tests/name.test.ts tests/shelf.test.ts
+        with: { name: site, run-id: 53286361834, github-token: "${{ github.token }}" }
+      - run: tar xf site.tar && cp landing/old-sw.js landing/dist/sw.js && npm i --no-save playwright@1.66.1 && npx playwright install --with-deps chromium
+      - run: node diag.mjs

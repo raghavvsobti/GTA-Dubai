@@ -1,0 +1,32 @@
+// What happens to a player of 0.24.0 when the game moves from the root to /play/. First the old build answers on the address, then the new one, as on the day of the release. Accounts run on a real server beside it.
+import { chromium } from 'playwright'; import { createServer } from 'node:http'; import { createReadStream, statSync, existsSync, readFileSync, mkdirSync, writeFileSync } from 'node:fs'; import { extname, join } from 'node:path';
+const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.avif': 'image/avif', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg', '.webmanifest': 'application/manifest+json', '.wasm': 'application/wasm', '.mp3': 'audio/mpeg' };
+const out = [], t0 = Date.now(), say = m => { out.push(m); console.log(((Date.now() - t0) / 1000).toFixed(0) + 's', m); }, check = (ok, m) => { say((ok ? 'ok    ' : 'FAIL  ') + m); return ok; };
+mkdirSync('shots', { recursive: true });
+/** One build behind its vercel.json: redirects, then files, then rewrites, and the headers of all rules that fit. */
+const site = (dir, conf) => { const v = JSON.parse(readFileSync(conf, 'utf8')), re = r => new RegExp(`^${r.source}$`); return { dir, red: (v.redirects ?? []).map(r => ({ ...r, re: re(r) })), rew: (v.rewrites ?? []).map(r => ({ ...r, re: re(r) })), head: v.headers.map(r => ({ ...r, re: re(r) })) }; };
+const OLD = site('old/dist', 'old/vercel.json'), NEW = site('landing/dist', 'vercel.json'); let now = OLD;
+createServer(async (q, r) => {
+  const u = new URL(q.url, 'http://x'); if (/sw\.js$/.test(u.pathname)) say(`asked for ${u.pathname} of the ${now === OLD ? 'old' : 'new'} build`); let p = decodeURIComponent(u.pathname); const h = {}; for (const x of now.head) if (x.re.test(p)) for (const y of x.headers) h[y.key.toLowerCase()] = y.value;
+  if (p.startsWith('/api/')) { const body = []; for await (const c of q) body.push(c); const a = await fetch('http://127.0.0.1:8787' + q.url, { method: q.method, headers: Object.fromEntries(Object.entries(q.headers).filter(([k]) => /^(content-type|authorization)$/.test(k))), body: body.length ? Buffer.concat(body) : undefined }).catch(e => null); if (!a) return r.writeHead(502).end(); return r.writeHead(a.status, { ...h, 'content-type': a.headers.get('content-type') ?? 'application/json' }).end(Buffer.from(await a.arrayBuffer())); }
+  for (const x of now.red) if (x.re.test(p) && (x.has ?? []).every(y => u.searchParams.has(y.key))) return r.writeHead(307, { ...h, location: x.destination + u.search }).end();
+  const file = p => { const f = join(now.dir, p.endsWith('/') ? p + 'index.html' : p); return existsSync(f) && statSync(f).isFile() ? f : null; }; let f = file(p); if (!f) for (const x of now.rew) { const m = x.re.exec(p); if (m) { f = file(x.destination.replace('$1', m[1])); break; } }
+  if (!f) return r.writeHead(404, h).end('not found'); r.writeHead(200, { 'content-type': T[extname(f)] ?? 'application/octet-stream', ...h }); createReadStream(f).pipe(r);
+}).listen(8126);
+const B = 'http://localhost:8126', part = process.argv[2], PASS = 'correct horse 42';
+const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const open = async () => { const c = await b.newContext({ viewport: { width: 1280, height: 720 } }), p = await c.newPage(); p.bad = []; p.on('pageerror', e => say('PAGE ERROR ' + e.message)); p.on('response', r => r.status() >= 400 && p.bad.push(`${r.status()} ${r.url().replace(B, '')}`)); return p; };
+const screen = (p, s, ms = 120000) => p.waitForFunction(s => window.game && s.includes(game.screen.value), s, { timeout: ms }), workers = p => p.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).map(r => new URL(r.scope).pathname).sort().join(' ')), ctrl = p => p.evaluate(() => navigator.serviceWorker.controller?.scriptURL.replace(location.origin, '') ?? 'none');
+const look = p => p.evaluate(() => { const q = game.profile.value; return { name: q.name, money: q.money, xp: q.xp, account: game.sync.state.value.user ?? '', save: game.sync.state.value.save }; });
+/** A player who has the old game, its worker and some progress. */
+async function player(p, name, account) {
+  now = OLD; await p.goto(B + '/?test&q=low&warp=8'); await screen(p, ['onboarding']); await p.evaluate(n => { game.createProfile(n, true, false); game.cardsDone(); }, name); await p.evaluate(() => navigator.serviceWorker.ready);
+  if (account) { const ok = await p.evaluate(([u, w]) => game.sync.signIn(u, w, true), [account, PASS]); check(ok, 'the old game opens an account'); await p.waitForTimeout(1000); await p.evaluate(n => { if (game.profile.value.name !== n) game.createProfile(n, true, false); }, name); }
+  await p.evaluate(() => game.profile.patch({ money: 54321, xp: 777 })); await p.waitForTimeout(1500); if (account) await p.waitForFunction(() => game.sync.state.value.save === 'saved', null, { timeout: 60000 });
+  await p.goto(B + '/?test&q=low&warp=8'); await screen(p, ['menu']); const v = await look(p); check(v.money === 54321 && v.xp === 777 && await ctrl(p) === '/sw.js', `before: ${JSON.stringify(v)}, worker ${await ctrl(p)}`); return v;
+}
+try {
+  const p = await open(); await player(p, 'Amal'); await p.goto('about:blank'); now = NEW; p.on('framenavigated', f => say('now at ' + f.url())); p.context().on('serviceworker', w => say('worker started ' + w.url())); p.on('console', m => /error|warn/.test(m.type()) && say(m.text().slice(0, 200)));
+  const state = async () => say(await p.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration('/'); return JSON.stringify({ title: document.title, screen: window.game?.screen.value ?? '-', ctrl: navigator.serviceWorker.controller?.state, ins: r?.installing?.state, wait: r?.waiting?.state, act: r?.active?.state }); }).catch(e => e.message.slice(0, 80)));
+  await p.goto(B + '/'); for (let i = 0; i < 8; i++) { await p.waitForTimeout(4000); await state(); } say('update by hand'); await p.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration('/'); await r.update(); }).catch(e => say(e.message)); for (let i = 0; i < 6; i++) { await p.waitForTimeout(4000); await state(); }
+} catch (e) { check(false, 'STOPPED ' + e.message.split('\n').slice(0, 3).join(' ')); } finally { writeFileSync(`shots/move-${part}.txt`, out.join('\n') + '\n'); await b.close(); process.exit(0); }
