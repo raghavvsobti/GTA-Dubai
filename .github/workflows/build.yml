@@ -3,7 +3,7 @@ on: { push: { branches: ['claude/website-check'] } }
 permissions: { contents: write, actions: read }
 jobs:
   move:
-    strategy: { fail-fast: false, matrix: { part: [return, links, open] } }
+    strategy: { fail-fast: false, matrix: { part: [return, links] } }
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
