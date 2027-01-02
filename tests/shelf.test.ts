@@ -2,6 +2,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cutter, FILE_PACKS, pack } from '../src/core/packs';
 import { bitOf, DEVICES, hashOf, type Item, minutesLeft, plan, type Shelf, STOCK, wanted, weigh } from '../src/core/shelf';
+import type { Back, Ending } from '../src/game/back';
 import { Stock, type StockDeps, type StockView } from '../src/game/stock';
 import { fileFor } from '../src/render/cast';
 import files from '../src/render/castFiles.json';
@@ -61,16 +62,23 @@ type Site = Record<string, string>;
 /** A server with files and boxes of four. */
 async function site(f: Site, size = 4) { const list: Shelf[] = [], names = Object.keys(f), data = new Map<string, Uint8Array>(names.map(n => [n, text(f[n])])); for (let i = 0; i < names.length; i += size) { const own = names.slice(i, i + size), box = `assets/box-${await hashOf(text(own.map(n => n + f[n]).join()).buffer)}.bin`; data.set(box, pack(own.map(n => [n, data.get(n)!]))); list.push({ box, mask: 255, lang: '', files: await Promise.all(own.map(async n => [n, data.get(n)!.length, await hashOf(data.get(n)!.slice().buffer)] as Item)) }); } data.set('list.json', text(JSON.stringify(list))); return { list, data }; }
 
+async function rig(s: Awaited<ReturnType<typeof site>>, id: string, o: { box?: ReturnType<typeof shelves>; keep?: Map<string, string>; line?: (url: string, n: number) => Response | Error | null; room?: number | null; online?: () => boolean; back?: Back; seen?: () => boolean } = {}) {
+  const box = o.box ?? shelves(), keep = o.keep ?? new Map<string, string>(), asked: string[] = [], seen: StockView['phase'][] = []; let t = 0, renewed = 0;
+  const d: StockDeps = { root, list: 'list.json', id, store: box.api, sleep: async ms => { t += ms; await new Promise(f => setTimeout(f)); }, online: o.online ?? (() => true), now: () => t, seen: o.seen ?? (() => true), back: o.back ?? null, room: async () => o.room ?? null, persist: async () => {}, control: async () => {}, renew: () => { renewed++; return false; },
+    keep: { getItem: k => keep.get(k) ?? null, setItem: (k, v) => { keep.set(k, v); }, removeItem: k => { keep.delete(k); } },
+    fetch: (async (u: string, q?: RequestInit) => { const p = u.slice(root.length).split('?')[0]; asked.push(p); const own = o.line?.(p, asked.length); if (own instanceof Error) throw own; if (own) return Promise.race([own, new Promise<Response>((_, no) => q?.signal?.addEventListener('abort', () => no(new DOMException('', 'AbortError'))))]); const b = s.data.get(p); return b ? new Response(b.slice()) : new Response('', { status: 404 }); }) as typeof fetch };
+  const stock = new Stock(d); stock.view.subscribe(v => { if (seen.at(-1) !== v.phase) seen.push(v.phase); }); return { stock, box, keep, asked, seen, pass: (ms: number) => { t += ms; }, get renewed() { return renewed; }, held: () => [...box.all.get(STOCK)?.keys() ?? []].map(u => u.slice(u.lastIndexOf('/') + 1)).sort() };
+}
+const hashes = (s: Awaited<ReturnType<typeof site>>) => s.list.flatMap(x => x.files.map(f => f[2])).sort();
+async function loadWorker(list: Shelf[], box: ReturnType<typeof shelves>, net: (u: string) => Response) {
+  const ears: Record<string, (e: unknown) => void> = {}, asked: string[] = []; await (await box.api.open('dd-app-v')).put('./assets/shelf-1.json', new Response(JSON.stringify(list)));
+  new Function('self', 'caches', 'fetch', readFileSync('tools/sw.js', 'utf8').replace('__VERSION__', 'v').replace('__SHELL__', '["./assets/shelf-1.json"]'))({ registration: { scope: root }, location: { origin: 'https://h' }, addEventListener: (k: string, f: (e: unknown) => void) => { ears[k] = f; } }, box.api, async (q: { url: string }) => { asked.push(q.url); return net(q.url); });
+  return { asked, /** the end of a download in the background */ ended: async (end: Ending, id: string, records: unknown[]) => { let p: Promise<unknown> | null = null; ears[{ success: 'backgroundfetchsuccess', failure: 'backgroundfetchfail', aborted: 'backgroundfetchabort' }[end]]({ registration: { id, matchAll: async () => records }, waitUntil: (q: Promise<unknown>) => { p = q; } }); await p; }, get: async (p: string) => { let r: Promise<Response> | null = null; ears.fetch({ request: { url: root + p, method: 'GET', mode: 'cors' }, respondWith: (q: Promise<Response>) => { r = q; } }); if (!r) return null; const t = await (await (r as Promise<Response>)).text(); await new Promise(f => setTimeout(f, 20)); return t; } };
+}
+
 describe('the download', () => {
   const dev = { level: 'low' as const, phone: true, lang: 'en' }, FILES: Site = Object.fromEntries(Array.from({ length: 24 }, (_, i) => [`world/t/${i}.gz`, `tile ${i} `.repeat(20 + i)]));
-  async function rig(s: Awaited<ReturnType<typeof site>>, id: string, o: { box?: ReturnType<typeof shelves>; keep?: Map<string, string>; line?: (url: string, n: number) => Response | Error | null; room?: number | null; online?: () => boolean } = {}) {
-    const box = o.box ?? shelves(), keep = o.keep ?? new Map<string, string>(), asked: string[] = [], seen: StockView['phase'][] = []; let t = 0, renewed = 0;
-    const d: StockDeps = { root, list: 'list.json', id, store: box.api, sleep: async ms => { t += ms; await new Promise(f => setTimeout(f)); }, online: o.online ?? (() => true), now: () => t, room: async () => o.room ?? null, persist: async () => {}, control: async () => {}, renew: () => { renewed++; return false; },
-      keep: { getItem: k => keep.get(k) ?? null, setItem: (k, v) => { keep.set(k, v); }, removeItem: k => { keep.delete(k); } },
-      fetch: (async (u: string) => { const p = u.slice(root.length).split('?')[0]; asked.push(p); const own = o.line?.(p, asked.length); if (own instanceof Error) throw own; if (own) return own; const b = s.data.get(p); return b ? new Response(b.slice()) : new Response('', { status: 404 }); }) as typeof fetch };
-    const stock = new Stock(d); stock.view.subscribe(v => { if (seen.at(-1) !== v.phase) seen.push(v.phase); }); return { stock, box, keep, asked, seen, pass: (ms: number) => { t += ms; }, get renewed() { return renewed; }, held: () => [...box.all.get(STOCK)?.keys() ?? []].map(u => u.slice(u.lastIndexOf('/') + 1)).sort() };
-  }
-  const until = async (r: { stock: Stock }, p: StockView['phase']) => { for (let i = 0; i < 400 && r.stock.view.value.phase !== p; i++) await new Promise(f => setTimeout(f)); expect(r.stock.view.value.phase).toBe(p); }, hashes = (s: Awaited<ReturnType<typeof site>>) => s.list.flatMap(x => x.files.map(f => f[2])).sort();
+  const until = async (r: { stock: Stock }, p: StockView['phase']) => { for (let i = 0; i < 400 && r.stock.view.value.phase !== p; i++) await new Promise(f => setTimeout(f)); expect(r.stock.view.value.phase).toBe(p); };
 
   it('shows the size first, fetches everything after the yes, and asks for nothing the next time', async () => {
     const s = await site(FILES), r = await rig(s, 'v1'), end = r.stock.open(() => dev); await until(r, 'ask'); expect(r.asked).toEqual(['list.json']); expect(r.stock.view.value.left).toBe(weigh(s.list.flatMap(x => x.files))); r.stock.start(); await end;
@@ -109,12 +117,54 @@ describe('the download', () => {
   it('does nothing where the browser cannot keep files', async () => { const s = new Stock(null); await s.open(() => dev); expect(s.on).toBe(false); expect(s.view.value.phase).toBe('off'); });
 });
 
-describe('the worker', () => {
-  async function worker(list: Shelf[], box: ReturnType<typeof shelves>, net: (u: string) => Response) {
-    const ears: Record<string, (e: unknown) => void> = {}, asked: string[] = []; await (await box.api.open('dd-app-v')).put('./assets/shelf-1.json', new Response(JSON.stringify(list)));
-    new Function('self', 'caches', 'fetch', readFileSync('tools/sw.js', 'utf8').replace('__VERSION__', 'v').replace('__SHELL__', '["./assets/shelf-1.json"]'))({ registration: { scope: root }, location: { origin: 'https://h' }, addEventListener: (k: string, f: (e: unknown) => void) => { ears[k] = f; } }, box.api, async (q: { url: string }) => { asked.push(q.url); return net(q.url); });
-    return { asked, get: async (p: string) => { let r: Promise<Response> | null = null; ears.fetch({ request: { url: root + p, method: 'GET', mode: 'cors' }, respondWith: (q: Promise<Response>) => { r = q; } }); if (!r) return null; const t = await (await (r as Promise<Response>)).text(); await new Promise(f => setTimeout(f, 20)); return t; } };
+describe('a download that goes on without the page', () => {
+  const dev = { level: 'low' as const, phone: true, lang: 'en' }, tick = (n = 1) => new Promise<void>(f => { const go = () => n-- > 0 ? setTimeout(go) : f(); go(); });
+  /** Large enough that it is worth it. */
+  const big = () => site(Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`world/t/${i}.gz`, String.fromCharCode(97 + i).repeat(1e6)])), 2);
+  /** The browser. It works through the list one by one, and the real worker puts everything away at the end. */
+  function phone(s: Awaited<ReturnType<typeof site>>, box: ReturnType<typeof shelves>, o: { ready?: () => boolean; refuse?: boolean; bad?: string } = {}) {
+    const runs = new Map<string, { urls: string[]; n: number; bytes: number; end: '' | Ending }>(), asked: string[] = []; let id = 0;
+    const finish = async (k: string, end: Ending) => { const x = runs.get(k)!; if (x.end) return; x.end = end; await end2(k, end); }, end2 = async (k: string, end: Ending) => { const x = runs.get(k)!, w = await loadWorker(s.list, box, () => new Response('net')); await w.ended(end, k, x.urls.map((u, i) => ({ request: { url: u }, get responseReady() { return i < x.n && !u.includes(o.bad ?? '#') ? Promise.resolve(new Response(s.data.get(u.slice(root.length).split('?')[0])!.slice())) : Promise.reject(new Error('not there')); } }))); };
+    const back: Back = { ready: async () => o.ready?.() ?? true, start: async jobs => { if (o.refuse) throw new Error('no'); const k = `dd-stock-${++id}`; runs.set(k, { urls: jobs.map(j => `${root}${j.url}?dl=1`), n: 0, bytes: 0, end: '' }); asked.push(...jobs.map(j => j.url)); return k; },
+      find: async k => { const x = runs.get(k); return !x || x.end ? null : { bytes: () => x.bytes, end: () => x.end, abort: () => finish(k, 'aborted') }; },
+      stored: async k => { for (let i = 0; i < 200; i++) { const m = await (await box.api.open('dd-meta')).match(root + 'back'); const v = m && await m.json() as { id: string; end: Ending }; if (v && v.id === k) return v.end; await tick(); } return 'failure'; } };
+    const step = (k: string, n = 1) => { const x = runs.get(k)!; for (; n-- > 0 && x.n < x.urls.length; x.n++) x.bytes += s.data.get(x.urls[x.n].slice(root.length).split('?')[0])!.length; };
+    return { back, runs, asked, step, finish, get last() { return `dd-stock-${id}`; } };
   }
+  const until = async (f: () => boolean) => { for (let i = 0; i < 600 && !f(); i++) await tick(); expect(f()).toBe(true); };
+
+  it('hands everything to the browser after the yes, shows how far it is, and asks for nothing twice', async () => {
+    const s = await big(), box = shelves(), ph = phone(s, box), r = await rig(s, 'v1', { box, back: ph.back }), end = r.stock.open(() => dev); await until(() => r.stock.view.value.phase === 'ask'); expect(r.stock.view.value.back).toBe(true); r.stock.start(); await until(() => ph.runs.size === 1); ph.step(ph.last, 3); await until(() => r.stock.view.value.got >= 6e6 && r.stock.view.value.rate > 0); expect(r.stock.view.value).toMatchObject({ phase: 'get', back: true });
+    ph.step(ph.last, 9); await ph.finish(ph.last, 'success'); await end; expect(r.stock.view.value.phase).toBe('done'); expect(r.held()).toEqual(hashes(s)); expect(r.asked).toEqual(['list.json']); expect(r.keep.has('dd.stock.back')).toBe(false); expect(ph.asked).toHaveLength(6);
+  });
+  it('finds it again when the page was closed, while it runs and after it', async () => {
+    for (const over of [false, true]) { const s = await big(), box = shelves(), ph = phone(s, box), r = await rig(s, 'v1', { box, back: ph.back }); void r.stock.open(() => dev); await until(() => r.stock.view.value.phase === 'ask'); r.stock.start(); await until(() => r.keep.has('dd.stock.back')); ph.step(ph.last, 4); if (over) { ph.step(ph.last, 9); await ph.finish(ph.last, 'success'); }
+      const two = await rig(s, 'v1', { box, keep: new Map(r.keep.size ? r.keep : [['dd.stock.back', ph.last], ['dd.stock.yes', '1']]), back: ph.back }), end = two.stock.open(() => dev); if (!over) { await until(() => two.stock.view.value.got >= 8e6); ph.step(ph.last, 9); await ph.finish(ph.last, 'success'); } await end; expect(two.seen).not.toContain('ask'); expect(two.held()).toEqual(hashes(s)); expect(two.asked).toEqual(['list.json']); expect(ph.runs.size).toBe(1); }
+  });
+  it('keeps what had come when the player calls it off, and asks with what is left', async () => {
+    const s = await big(), box = shelves(), ph = phone(s, box), r = await rig(s, 'v1', { box, back: ph.back }), end = r.stock.open(() => dev); await until(() => r.stock.view.value.phase === 'ask'); const all = r.stock.view.value.left; r.stock.start(); await until(() => r.keep.has('dd.stock.back')); ph.step(ph.last, 4); await ph.finish(ph.last, 'aborted'); await until(() => r.stock.view.value.phase === 'ask'); expect(r.held()).toHaveLength(8); expect(r.stock.view.value.left).toBeLessThan(all * .4); expect(r.asked).toEqual(['list.json']);
+    r.stock.start(); await end; expect(r.held()).toEqual(hashes(s)); /* so little comes with the page */ expect(r.asked).toEqual(['list.json', s.list[4].box, s.list[5].box]);
+  });
+  it('goes on with the page when the browser does not want to, or when a file failed', async () => {
+    for (const o of [{ refuse: true }, {}]) { const s = await big(), box = shelves(), ph = phone(s, box, { ...o, bad: s.list[3].box }), r = await rig(s, 'v1', { box, back: ph.back }), end = r.stock.open(() => dev); await until(() => r.stock.view.value.phase === 'ask'); r.stock.start(); if (!o.refuse) { await until(() => r.keep.has('dd.stock.back')); ph.step(ph.last, 12); await ph.finish(ph.last, 'failure'); } await end; expect(r.held()).toEqual(hashes(s)); expect(r.asked).toHaveLength(o.refuse ? 7 : 2); expect(r.seen).toEqual(['off', 'ask', 'get', 'done']); }
+  });
+  it('begins with the page and hands over when the worker is there', async () => {
+    const s = await big(), box = shelves(); let here = false; const ph = phone(s, box, { ready: () => here }), ready = ph.back.ready; let tries = 0; ph.back.ready = async ms => { if (!tries++) return ready(ms); await until(() => box.all.get(STOCK)?.size! >= 2); return here = true; };
+    const hang = new Promise<Response>(() => {}); let n = 0; const r = await rig(s, 'v1', { box, back: ph.back, line: p => p.startsWith('assets/box') && ++n > 1 ? hang as unknown as Response : null }), end = r.stock.open(() => dev); await until(() => r.stock.view.value.phase === 'ask'); r.stock.start(); await until(() => ph.runs.size === 1); expect(ph.asked).toHaveLength(5); ph.step(ph.last, 9); await ph.finish(ph.last, 'success'); await end; expect(r.held()).toEqual(hashes(s));
+  });
+  it('says so when it stands still, and goes on here when the player wants that', async () => {
+    const s = await big(), box = shelves(), ph = phone(s, box), r = await rig(s, 'v1', { box, back: ph.back }), end = r.stock.open(() => dev); await until(() => r.stock.view.value.phase === 'ask'); r.stock.start(); await until(() => r.keep.has('dd.stock.back')); ph.step(ph.last, 2); await until(() => r.stock.view.value.phase === 'hold'); expect(r.stock.view.value.got).toBeGreaterThan(4e6); r.stock.start(); await end; expect(r.held()).toEqual(hashes(s)); expect(r.asked).toHaveLength(5);
+  });
+  it('does not take silence for a stop while nobody looks or there is no line', async () => {
+    const s = await big(), box = shelves(), ph = phone(s, box); let up = true, seen = false; const r = await rig(s, 'v1', { box, back: ph.back, online: () => up, seen: () => seen }); void r.stock.open(() => dev); await until(() => r.stock.view.value.phase === 'ask'); r.stock.start(); await until(() => r.keep.has('dd.stock.back')); await tick(200); expect(r.stock.view.value.phase).toBe('get'); seen = true; up = false; await tick(200); expect(r.stock.view.value.phase).toBe('wait'); up = true; await tick(3); expect(r.stock.view.value.phase).toBe('get'); await ph.finish(ph.last, 'aborted');
+  });
+  it('stays with the page when there is little to fetch, or no room for it twice', async () => {
+    for (const o of [{ small: true }, { room: 15e6 }]) { const s = o.small ? await site({ a: 'x', b: 'y' }) : await big(), box = shelves(), ph = phone(s, box), r = await rig(s, 'v1', { box, back: ph.back, room: o.room }), end = r.stock.open(() => dev); await until(() => r.stock.view.value.phase === 'ask'); r.stock.start(); await end; expect(ph.runs.size).toBe(0); expect(r.held()).toEqual(hashes(s)); }
+  });
+});
+
+describe('the worker', () => {
+  const worker = loadWorker;
   it('hands out the saved file under its name, also the list of the map, and asks the network for nothing', async () => {
     const s = await site({ 'world/manifest.json': '{"map_version":"1"}', 'assets/models/a.glb': 'model' }), box = shelves(); for (const f of s.list[0].files) await (await box.api.open(STOCK)).put(`${root}stock/${f[2]}`, new Response(s.data.get(f[0])!.slice())); const w = await worker(s.list, box, () => new Response('net')); expect(await w.get('assets/models/a.glb')).toBe('model'); expect(await w.get('world/manifest.json?v=x')).toBe('{"map_version":"1"}'); expect(w.asked).toEqual([]);
   });

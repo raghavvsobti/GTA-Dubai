@@ -14,6 +14,27 @@ async function stock(req, p, old) {
   const f = (await listed()).get(p); if (!f) return old(req); const hit = await (await caches.open(STOCK)).match(place(f[2]), { ignoreVary: true }); if (hit) return hit;
   let r; try { r = await fetch(req); } catch { return old(req); } if (r.ok && r.status === 200) void keep(f, r.clone()).catch(() => {}); return r;
 }
+/* A download that the browser carried on without the page (src/game/back.ts). It gives all files at once, and only during this event. Each one goes to the store when its content is one of the list, so a box that is missing or wrong costs only itself. The page waits for the lock and reads the mark. */
+const TYPES = { json: 'application/json', js: 'text/javascript', wasm: 'application/wasm', webp: 'image/webp', avif: 'image/avif', png: 'image/png', jpg: 'image/jpeg', svg: 'image/svg+xml', mp3: 'audio/mpeg', glb: 'model/gltf-binary' };
+/** The files of a box, see pack() in src/core/packs.ts. */
+function cut(b) { const n = new DataView(b).getUint32(0, true); if (!n || n > 1 << 20 || n + 4 > b.byteLength) return []; let at = 4 + n; return JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))).map(([name, size]) => [name, b.slice(at, at += size)]); }
+async function store(run) {
+  const good = new Set([...(await listed()).values()].map(f => f[2])), to = await caches.open(STOCK), root = new URL(self.registration.scope).pathname; let wait = 3000;
+  for (const r of await run.matchAll()) {
+    try {
+      /* one that never came may leave its promise open */ const a = await Promise.race([r.responseReady, new Promise((_, no) => setTimeout(() => { wait = 50; no(new Error('not there')); }, wait))]); if (!a.ok || /html/.test(a.headers.get('content-type') ?? '')) continue;
+      const p = new URL(r.request.url).pathname.slice(root.length), b = await a.arrayBuffer();
+      for (const [name, data] of /assets\/box-/.test(p) ? cut(b) : [[p, b]]) { const d = new Uint8Array(await crypto.subtle.digest('SHA-256', data)), h = [...d.subarray(0, 8)].map(x => x.toString(16).padStart(2, '0')).join(''); if (good.has(h)) await to.put(place(h), new Response(data, { headers: { 'content-type': TYPES[name.slice(name.lastIndexOf('.') + 1)] ?? 'application/octet-stream', 'content-length': String(data.byteLength) } })); }
+    } catch (e) { if (e?.name === 'QuotaExceededError') break; }
+  }
+}
+const ended = end => e => e.waitUntil((async () => {
+  const run = e.registration, work = async () => { try { await store(run); } catch (x) { console.warn('files from the background', x); } await (await caches.open('dd-meta')).put(new URL('back', self.registration.scope).href, new Response(JSON.stringify({ id: run.id, end }))); };
+  await (self.navigator?.locks ? self.navigator.locks.request('dd-back', work) : work());
+})());
+self.addEventListener('backgroundfetchsuccess', ended('success')); self.addEventListener('backgroundfetchfail', ended('failure')); self.addEventListener('backgroundfetchabort', ended('aborted'));
+self.addEventListener('backgroundfetchclick', e => e.waitUntil(self.clients.matchAll({ type: 'window' }).then(l => l[0] ? l[0].focus() : self.clients.openWindow(self.registration.scope))));
+self.addEventListener('message', e => { if (e.data?.ask === 'back') e.ports[0]?.postMessage(true); });
 let map = null;
 const mapVersion = async () => map ?? (map = await (await caches.open('dd-meta')).match('map').then(r => r ? r.text() : ''));
 /** Newest manifest when online, last known one when offline. The map version picks the tile caches. */

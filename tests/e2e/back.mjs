@@ -1,0 +1,34 @@
+/** The download in Chrome on Android goes on when the player leaves the browser: node tests/e2e/back.mjs leave|close|cancel|broken. Needs an emulator and the built game in dist. */
+import { _android } from 'playwright'; import { execSync } from 'node:child_process'; import { createReadStream, existsSync, statSync } from 'node:fs'; import { createServer } from 'node:http'; import { extname, join, normalize } from 'node:path'; import { Transform } from 'node:stream';
+const part = process.argv[2] ?? 'leave', PORT = 4972, t0 = Date.now(), say = (...a) => console.log(`${((Date.now() - t0) / 1000).toFixed(1)}s`, ...a), nap = ms => new Promise(f => setTimeout(f, ms)), adb = s => { try { return execSync('adb ' + s, { encoding: 'utf8', timeout: 30000, stdio: ['ignore', 'pipe', 'pipe'] }).trim(); } catch (e) { return `(${String(e.message).split('\n')[0]})`; } };
+let bad = 0; const check = (ok, what) => { say(ok ? 'ok  ' : 'FAIL', what); if (!ok) bad++; };
+/* The server. All answers together get so many bytes a second, like one slow line. */
+const line = { rate: 4e6, sent: 0, files: new Map(), once: null }, TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.webp': 'image/webp', '.avif': 'image/avif', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' }; let free = 0;
+createServer((q, r) => {
+  const u = new URL(q.url, 'http://x'), p = normalize(u.pathname === '/' ? '/index.html' : decodeURIComponent(u.pathname)), f = join('dist', p); if (p.includes('..') || !existsSync(f) || !statSync(f).isFile()) { r.writeHead(404); return r.end(); }
+  const dl = u.searchParams.has('dl'); if (dl) { if (line.once && p.includes('box-') && line.files.size > 5) { line.once = null; say('the server breaks one answer', p); r.writeHead(500); return r.end(); } line.files.set(p, (line.files.get(p) ?? 0) + 1); }
+  const size = statSync(f).size; r.writeHead(200, { 'content-type': TYPES[extname(f)] ?? 'application/octet-stream', 'content-length': size, 'cache-control': 'no-cache' });
+  createReadStream(f).pipe(new Transform({ transform(b, _, done) { if (!dl) return done(null, b); const now = Date.now(); free = Math.max(free, now) + b.length / line.rate * 1000; setTimeout(() => { line.sent += b.length; done(null, b); }, free - now); } })).pipe(r);
+}).listen(PORT);
+adb(`reverse tcp:${PORT} tcp:${PORT}`); say('Chrome', adb('shell dumpsys package com.android.chrome | grep versionName'));
+const [phone] = await _android.devices(), at = `http://localhost:${PORT}/?test&stock&q=low`;
+const open = async () => { const c = await phone.launchBrowser(), p = await c.newPage(); p.on('pageerror', e => say('page', e.message)); await p.goto(at); return p; }, view = p => p.evaluate(async () => ({ ...game.stock.view.value, screen: game.screen.value, seen: document.visibilityState, size: await game.stock.size(), text: document.querySelector('.get-line')?.textContent ?? '' })), mb = n => Math.round(n / 1e6);
+const until = async (p, f, ms, what) => { const end = Date.now() + ms; let v; for (;;) { v = await view(p).catch(e => ({ text: e.message })); if (f(v) || Date.now() > end) break; await nap(1000); } check(f(v), `${what}: ${v.phase} ${mb(v.got)} of ${mb(v.of)} MB, ${v.text}`); return v; };
+const twice = () => [...line.files].filter(([, n]) => n > 1).map(([p]) => p), home = () => { adb('shell input keyevent KEYCODE_HOME'); say('Chrome is left'); }, back = () => { adb('shell monkey -p com.android.chrome -c android.intent.category.LAUNCHER 1'); say('back in Chrome'); };
+let p = await open(); await p.locator('.get-card .btn-go').waitFor({ timeout: 90000 }); say((await p.locator('.get-card').textContent())); await nap(3000); await p.locator('.get-card .btn-go').click();
+await until(p, v => v.back && v.got > 2e7 && / (min|minute) left/.test(v.text), 40000, 'the browser carries the download');
+const done = p => until(p, v => v.screen === 'onboarding' || v.phase === 'done', 150000, 'the whole game is here'), whole = async p => { const v = await view(p); check(v.size === v.of && v.of > 1e8, `${mb(v.size)} of ${mb(v.of)} MB on the phone`); };
+if (part === 'leave') {
+  const a = line.sent; home(); await nap(25000); const b = line.sent; check(b - a > 5e7, `it goes on while the phone shows its home screen: ${mb(b - a)} MB in 25 s`);
+  adb('shell input keyevent KEYCODE_SLEEP'); say('screen off'); await nap(8000); check(line.sent - b > 1.5e7, `and with the screen off: ${mb(line.sent - b)} MB in 8 s`); adb('shell input keyevent KEYCODE_WAKEUP'); adb('shell wm dismiss-keyguard'); back(); await nap(1500);
+  const v = await until(p, v => Math.abs(v.got - line.sent) < 2e7 && / left/.test(v.text) && v.rate > 0, 15000, `the screen knows how far it is, the server sent ${mb(line.sent)} MB`); check(Math.abs(v.rate / line.rate - 1) < .5 || v.phase === 'done', `the speed is right: ${mb(v.rate * 10) / 10} of ${line.rate / 1e6} MB/s`);
+  adb('shell svc wifi disable'); adb('shell svc data disable'); say('no network'); await nap(4000); say('on the screen:', JSON.stringify(await view(p))); adb('shell svc wifi enable'); adb('shell svc data enable'); await done(p); await whole(p);
+}
+if (part === 'close') {
+  home(); await nap(1000); adb('shell am kill com.android.chrome'); const a = line.sent; await nap(8000); say(`Chrome was put away by the system: ${mb(line.sent - a)} MB in 8 s`); adb('shell am force-stop com.android.chrome'); const b = line.sent; await nap(4000); say(`and ended by force: ${mb(line.sent - b)} MB in 4 s`); p = await open(); await nap(3000); const v = await view(p); say('opened again', JSON.stringify(v)); check(v.phase !== 'ask', 'no second question'); await done(p); await whole(p);
+}
+if (part === 'cancel') {
+  await until(p, v => v.got > 8e7, 60000, 'some of it is here'); const n = line.sent; await p.evaluate(async () => { const g = (await navigator.serviceWorker.ready).backgroundFetch; for (const i of await g.getIds()) await (await g.get(i)).abort(); }); say('called off'); const v = await until(p, v => v.phase === 'ask', 20000, 'it asks again'); check(v.got > n * .7, `what had come stays: ${mb(v.got)} of ${mb(n)} MB`); line.files.clear(); await p.locator('.get-card .btn-go').click(); await done(p); await whole(p); check(!twice().length, 'nothing twice after that'); check([...line.files.keys()].length > 5, `${line.files.size} requests for the rest`);
+}
+if (part === 'broken') { line.once = true; await nap(1000); await until(p, v => !v.back && v.got > 2e7, 90000, 'one file fails, the page takes over'); await done(p); await whole(p); }
+say('asked more than once:', twice().length, 'of', line.files.size); await p.screenshot({ path: 'back.png' }).catch(() => {}); say(bad ? `${bad} failed` : 'all fine'); process.exit(bad ? 1 : 0);
