@@ -5,9 +5,9 @@ import { makeBack, type Back } from './back';
 
 /**
  * ask: the size is on the screen, the player starts the download. get: it runs. wait: there is no network, it goes on by itself. space: the device has no room for it.
- * hold: the browser carries the download and nothing has come for a while, it may be paused among the notifications. stop: the files of this version are gone from the server or cannot be stored. done: everything is here. off: this browser keeps nothing, files come while you drive, as before.
+ * save: the browser has it all and the worker puts it into the store. hold: the browser carries the download and nothing has come for a while, it may be paused among the notifications. stop: the files of this version are gone from the server or cannot be stored. done: everything is here. off: this browser keeps nothing, files come while you drive, as before.
  */
-export type StockPhase = 'off' | 'ask' | 'get' | 'wait' | 'hold' | 'space' | 'stop' | 'done';
+export type StockPhase = 'off' | 'ask' | 'get' | 'wait' | 'hold' | 'save' | 'space' | 'stop' | 'done';
 export interface StockView { phase: StockPhase; /** bytes that are here, and of all that this device needs */ got: number; of: number; /** bytes that still come over the line, known before the start */ left: number; /** bytes in a second, 0 = not known yet */ rate: number; /** only what a new version has changed */ update: boolean; /** bytes that the device lacks */ short: number; /** it goes on when the page is left, see back.ts */ back: boolean }
 export interface Device { level: Level; phone: boolean; lang: string }
 /** What was whole the last time: the version, and for which device. */
@@ -101,7 +101,8 @@ export class Stock {
         const t = d.now(), n = run.bytes(), off = !d.online(); top = Math.max(top, n); if (n !== last || off) still = 0; /* only the time that the player has seen */ else if (d.seen()) still += Math.min(1000, t - was); last = n; was = t;
         const rate = speed.add(t, top, off); this.put({ phase: off ? 'wait' : still >= STILL ? 'hold' : 'get', got: Math.min(of, here + top), rate: still >= STILL ? 0 : rate }); await d.sleep(500);
       }
-      this.go = null; this.put({ phase: 'get' }); }
+      this.go = null; }
+    this.put({ phase: 'save', rate: 0 });
     const end = await b.stored(id).catch(() => 'failure' as const); return mine ? 'failure' : end;
   }
   /** Four requests side by side until nothing is missing. A cut line never ends it: it waits and asks again for the file it was at. */
