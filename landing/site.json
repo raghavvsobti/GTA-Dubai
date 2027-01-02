@@ -4,8 +4,8 @@
   "site": "",
   "portfolio": "https://portfolio.raghavsobti.dev",
   "downloads": {
-    "android": { "url": "", "size": "" },
-    "windows": { "url": "", "size": "" },
-    "mac": { "url": "", "size": "" }
+    "android": { "url": "https://github.com/raghavvsobti/yalla-drift/releases/latest/download/Yalla-Drift-Android.apk", "size": "617 MB" },
+    "windows": { "url": "https://github.com/raghavvsobti/yalla-drift/releases/latest/download/Yalla-Drift-Windows.exe", "size": "726 MB" },
+    "mac": { "url": "https://github.com/raghavvsobti/yalla-drift/releases/latest/download/Yalla-Drift-Mac.dmg", "size": "836 MB" }
   }
 }
