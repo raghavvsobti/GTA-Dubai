@@ -4,7 +4,7 @@ const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', 
 const LIVE = process.env.BASE, BASE = LIVE || 'http://localhost:8125', out = [], t0 = Date.now(), say = m => { out.push(m); console.log(((Date.now() - t0) / 1000).toFixed(0) + 's', m); }, check = (ok, m) => say((ok ? 'ok    ' : 'FAIL  ') + m), mb = n => Math.round(n / 1e6);
 mkdirSync('shots', { recursive: true }); const RATE = 12e6; let free = 0;
 if (!LIVE) {
-  const rules = JSON.parse(readFileSync('landing/vercel.json', 'utf8')).headers.map(r => [new RegExp(`^${r.source}$`), r.headers]);
+  const rules = JSON.parse(readFileSync('vercel.json', 'utf8')).headers.map(r => [new RegExp(`^${r.source}$`), r.headers]);
   createServer((q, r) => { const p = decodeURIComponent(q.url.split('?')[0]); if (p === '/play') return r.writeHead(307, { location: '/play/' }).end(); if (p.startsWith('/api/')) return r.writeHead(503).end('{}');
     const f = join('landing/dist', p.endsWith('/') ? p + 'index.html' : p), h = { 'content-type': T[extname(f)] ?? 'application/octet-stream' }; for (const [on, hs] of rules) if (on.test(p)) for (const x of hs) h[x.key.toLowerCase()] = x.value;
     if (!existsSync(f) || !statSync(f).isFile()) return r.writeHead(404).end(); r.writeHead(200, h); const slow = q.url.includes('dl='); createReadStream(f).pipe(new Transform({ transform(b, _, d) { if (!slow) return d(null, b); const n = Date.now(); free = Math.max(free, n) + b.length / RATE * 1000; setTimeout(() => d(null, b), free - n); } })).pipe(r); }).listen(8125);

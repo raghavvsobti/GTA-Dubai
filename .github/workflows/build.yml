@@ -6,40 +6,45 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
       - uses: actions/setup-node@v5
         with: { node-version: 24 }
       - run: ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci --no-audit --no-fund
-      - run: cd landing && node build.mjs --game && du -sh dist dist/play && find dist -type f | wc -l && find dist -type f -size +90M
-      - run: tar cf site.tar landing/dist
+      - run: node landing/build.mjs --game && npx vite build -c server/vite.config.ts && ls -la api landing/dist landing/dist/play | head -60
+      - run: git worktree add -q old 6954996a && ln -s "$PWD/node_modules" old/node_modules && (cd old && npx vite build > /dev/null) && mkdir o && mv old/dist old/vercel.json o/ && git worktree remove --force old && mv o old
+      - run: tar cf site.tar landing/dist old
       - uses: actions/upload-artifact@v4
         with: { name: site, path: site.tar, retention-days: 2, compression-level: 0 }
-  browser:
+  move:
     needs: build
-    strategy: { fail-fast: false, matrix: { part: [dl, play] } }
+    strategy: { fail-fast: false, matrix: { part: ['move.mjs return', 'move.mjs links', 'move.mjs open', 'dl.mjs'] } }
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v5
-        with: { name: site }
-      - run: tar xf site.tar && mkdir -p shots && rm -rf shots/* && mkdir -p /tmp/p && npm i --no-save --prefix . playwright@1.66.1 && npx playwright install --with-deps chromium
-      - run: node ${{ matrix.part }}.mjs
-      - run: |
-          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git switch -qc x && git add -f shots && git commit -qm "Result of the website check [skip ci]" && for i in 1 2 3 4; do git pull -q --rebase -X theirs origin claude/website-check && git push -q origin HEAD:claude/website-check && break; sleep 5; done
-  android:
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with: { node-version: 24 }
       - uses: actions/download-artifact@v5
         with: { name: site }
+      - run: ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci --no-audit --no-fund && tar xf site.tar && rm -rf shots && mkdir shots && npm i --no-save playwright@1.66.1 && npx playwright install --with-deps chromium
+      - run: (node server/main.ts > server.log 2>&1 &) ; sleep 4; curl -s localhost:8787/api/v1/health; node ${{ matrix.part }}
+      - uses: actions/upload-artifact@v4
+        with: { name: "shots-${{ strategy.job-index }}", path: shots, retention-days: 2 }
+  save:
+    needs: move
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with: { pattern: shots-*, path: shots, merge-multiple: true }
       - run: |
-          tar xf site.tar && mv landing/dist dist && npm i --no-save playwright@1.66.1 && sed -i "s#/?test&stock&q=low#/play/?test\&stock\&q=low#; s#=== '/' ? '/index.html' : decodeURIComponent(u.pathname)#.endsWith('/') ? u.pathname + 'index.html' : decodeURIComponent(u.pathname)#" tests/e2e/back.mjs && grep -c "/play/?test" tests/e2e/back.mjs && grep -c "endsWith('/')" tests/e2e/back.mjs
-      - run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      - uses: reactivecircus/android-emulator-runner@v2
-        with: { api-level: 34, arch: x86_64, target: google_apis, profile: pixel_7, cores: 4, ram-size: 4096M, disable-animations: true, emulator-options: '-no-window -gpu swangle_indirect -noaudio -no-boot-anim', script: node tests/e2e/back.mjs leave }
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f shots && git commit -qm "Result of the website check [skip ci]" && git push -q origin HEAD:claude/website-check
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - run: ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci --no-audit --no-fund && npm run typecheck && npx vitest run tests/server tests/basis.test.ts tests/name.test.ts tests/shelf.test.ts
