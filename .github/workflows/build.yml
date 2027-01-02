@@ -1,29 +1,19 @@
 name: website check
 on: { push: { branches: ['claude/website-check'] } }
-permissions: { contents: write, actions: read }
+permissions: { contents: write }
 jobs:
-  move:
-    strategy: { fail-fast: false, matrix: { part: [return] } }
+  live:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with: { node-version: 24 }
-      - uses: actions/download-artifact@v5
-        with: { name: site, run-id: 53286361834, github-token: "${{ github.token }}" }
-      - run: ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci --no-audit --no-fund && tar xf site.tar && cp landing/old-sw.js landing/dist/sw.js && rm -rf shots && mkdir shots && npm i --no-save playwright@1.66.1 && npx playwright install --with-deps chromium
-      - run: (node server/main.ts > server.log 2>&1 &) ; sleep 4; node move.mjs ${{ matrix.part }}
+        with: { sparse-checkout: "dl.mjs", sparse-checkout-cone-mode: false }
+      - run: |
+          B=https://drive-dubai.vercel.app; for p in / /play /play/ /index.html "/?m=karama-burj" /admin /admin/ /sw.js /play/sw.js /world/manifest.json /api/v1/health /share.jpg /map/roads.json; do curl -sS -o /tmp/o -w "0s %{http_code} $p -> %{redirect_url} %{content_type} %{size_download}\n" "$B$p"; done; echo "0s $(curl -s $B/api/v1/health)"; echo "0s $(curl -sI $B/play/ | grep -ic content-security-policy) policy"; echo "0s $(curl -s $B/ | grep -o 'property="og:[a-z]*" content="[^"]*"' | tr '\n' ' ')"
+      - run: npm i --no-save playwright@1.66.1 && npx playwright install --with-deps chromium
+      - run: BASE=https://drive-dubai.vercel.app node dl.mjs
       - uses: actions/upload-artifact@v4
-        with: { name: "shots-${{ matrix.part }}", path: shots, retention-days: 2 }
-  save:
-    needs: move
-    if: always()
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v5
-        with: { pattern: shots-*, path: shots, merge-multiple: true }
+        with: { name: live, path: shots, retention-days: 2 }
       - run: |
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f shots && git commit -qm "Result of the website check [skip ci]" && git push -q origin HEAD:claude/website-check
+          git add --sparse -f shots && git commit -qm "Result of the live check [skip ci]" && git push -q origin HEAD:claude/website-check
