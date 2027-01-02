@@ -2,35 +2,35 @@
 1024: overflow 0
 1024: paint: 23
 1024: small targets: 
-1024: surprise: Gold Souk > DIFC Gate Building
+1024: surprise: Gold Souk > Sky Views Dubai
 1024: tap on Clocktower: Deira Clocktower
 1440: hatta: 136.9 km by road | img/places/094.webp
 1440: overflow 0
 1440: paint: 23
 1440: small targets: 
-1440: surprise: Gold Souk > Kite Beach
+1440: surprise: Gold Souk > Al Fahidi Fort
 1440: tap on Clocktower: Deira Clocktower
 1920: hatta: 136.9 km by road | img/places/094.webp
 1920: overflow 0
 1920: paint: 23
 1920: small targets: 
-1920: surprise: Gold Souk > Desert safari camp
+1920: surprise: Gold Souk > Dubai Water Canal
 1920: tap on Clocktower: Deira Clocktower
 320: hatta: 136.9 km by road | img/places/094.webp
 320: overflow 0
 320: paint: 23
 320: small targets: 
 320: spot off screen -345.26330769230765
-320: surprise: Gold Souk > Hatta Heritage Village
+320: surprise: Gold Souk > Ras Al Khor Wildlife Sanctuary
 390: hatta: 136.9 km by road | img/places/094.webp
 390: overflow 0
 390: paint: 23
 390: small targets: 
 390: spot off screen -294.0031153846154
-390: surprise: Gold Souk > Jumeirah Mosque
+390: surprise: Gold Souk > Alserkal Avenue
 820: hatta: 136.9 km by road | img/places/094.webp
 820: overflow 0
 820: paint: 23
 820: small targets: 
 820: spot off screen -256.57752682100505
-820: surprise: Gold Souk > Quranic Park
+820: surprise: Gold Souk > The Green Planet
