@@ -7,6 +7,12 @@ def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
+// The version of the game. 0.24.1 becomes 2401, so a newer APK always counts as an update.
+def gameVersion = new groovy.json.JsonSlurper().parse(file('../../package.json')).version
+def gameCode = gameVersion.tokenize('.')*.toInteger().with { it[0] * 10000 + it[1] * 100 + it[2] }
+// The key of the APK that players install by hand. Without it the debug key of this machine signs, and an update then needs the same machine.
+def apkStore = System.getenv('DD_APK_KEYSTORE')
+
 // Explicit upload build only; never silently sign a release with a debug key.
 def playRelease = System.getenv('DD_PLAY_RELEASE') == '1'
 def playAssets = playRelease || System.getenv('DD_PLAY_ASSETS') == '1'
@@ -35,6 +41,14 @@ android {
         sourceSets.main.assets.setSrcDirs(['../play-generated/base-assets'])
     }
     signingConfigs {
+        if (apkStore) {
+            apk {
+                storeFile file(apkStore)
+                storePassword System.getenv('DD_APK_STORE_PASSWORD')
+                keyAlias System.getenv('DD_APK_KEY_ALIAS')
+                keyPassword System.getenv('DD_APK_KEY_PASSWORD') ?: System.getenv('DD_APK_STORE_PASSWORD')
+            }
+        }
         if (playRelease) {
             upload {
                 storeFile file(uploadStore)
@@ -49,8 +63,8 @@ android {
     defaultConfig {
         applicationId "ae.drivedubai.app"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode (playRelease ? uploadVersionCode.toInteger() : 1)
-        versionName (playRelease ? uploadVersionName : "1.0")
+        versionCode (playRelease ? uploadVersionCode.toInteger() : gameCode)
+        versionName (playRelease ? uploadVersionName : gameVersion)
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -68,6 +82,12 @@ android {
             if (playRelease) signingConfig signingConfigs.upload
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+        // What a player installs by hand: closed to a debugger, unlike the debug build.
+        sideload {
+            debuggable false
+            signingConfig apkStore ? signingConfigs.apk : signingConfigs.debug
+            matchingFallbacks = ['release']
         }
     }
 }

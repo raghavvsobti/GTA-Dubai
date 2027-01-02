@@ -4,7 +4,12 @@
 set -euo pipefail
 SMOKE_DIR="${DD_SMOKE_DIR:-android-smoke}"
 mkdir -p "$SMOKE_DIR"; adb shell wm size 480x960; adb shell wm density 200; adb logcat -c || true
-if [[ "${DD_ANDROID_ALREADY_INSTALLED:-0}" != 1 ]]; then adb install -r android/app/build/outputs/apk/debug/app-debug.apk; fi
+if [[ "${DD_ANDROID_ALREADY_INSTALLED:-0}" != 1 ]]; then adb install -r "${DD_APK:-android/app/build/outputs/apk/debug/app-debug.apk}"; fi
+# The packed game holds all of its files, so it has to run in flight mode.
+if [[ "${DD_OFFLINE:-0}" == 1 ]]; then
+  adb shell cmd connectivity airplane-mode enable; sleep 5
+  if adb shell 'ping -c 1 -W 3 8.8.8.8' >/dev/null 2>&1; then echo 'SMOKE FAIL android (the device still has a network)'; exit 1; fi; echo 'flight mode: no network'
+fi
 adb shell am start -n ae.drivedubai.app/.MainActivity
 for i in $(seq 60); do S=$(adb shell "cat /proc/net/unix" | grep -o 'webview_devtools_remote_[0-9]*' | head -1 || true); [ -n "$S" ] && break; sleep 2; done; adb forward tcp:9333 "localabstract:$S"
 # Memory of the machine, of the emulator and of the device, every 15 seconds. A device that runs out of it stops without a word.
