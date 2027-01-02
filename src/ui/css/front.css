@@ -22,6 +22,8 @@
 .dd[data-contrast='true'] .front::before { background: linear-gradient(to top, rgb(0 0 0 / .95), rgb(0 0 0 / .85) 60%, transparent); } .dd[data-contrast='true'] .front-panel::before { background: linear-gradient(to bottom, rgb(0 0 0 / .9), rgb(0 0 0 / .8) 60%, transparent); } @media (orientation: landscape) { .dd[data-contrast='true'] .front::before { background: linear-gradient(to right, rgb(0 0 0 / .88) 62%, transparent); -webkit-mask-image: linear-gradient(#000 50%, transparent); mask-image: linear-gradient(#000 50%, transparent); } }
 
 .get-time { color: var(--amber); } .get-line { display: flex; flex-wrap: wrap; gap: 0 .875rem; font-variant-numeric: tabular-nums; } .get-card .acts { flex-wrap: wrap; }
+/* While it downloads, the card to read stands in the same column as the bar. So it never lies on the time left, whatever the length of the lines. */
+.get-run { position: absolute; z-index: 2; inset-inline: max(3.5vw, var(--l)) max(3.5vw, var(--rt)); bottom: calc(max(2.5rem, 5vh) + var(--b)); display: grid; gap: .875rem; } .get-run > .front-load { position: static; } .get-run > .wait { position: static; width: min(30rem, 100%); }
 
 /* Something to read while the city loads. It lies above the bar, on the side away from the name, and moves nothing. */
 .wait { position: absolute; z-index: 2; inset-inline-start: max(3.5vw, var(--l)); bottom: calc(max(2.5rem, 5vh) + 4rem + var(--b)); width: min(30rem, calc(100% - 7vw)); display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); align-items: stretch; border-radius: var(--r); overflow: hidden; background: var(--tar-2); color: var(--ink); animation: wait-in .28s ease-out; }
