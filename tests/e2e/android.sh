@@ -13,5 +13,5 @@ watch & W=$!
 R=0; node tests/e2e/webview.mjs 9333 || R=$?
 kill "$W" || true; sudo -n dmesg 2>/dev/null | grep -iE 'out of memory|oom-kill|segfault' | tail -5 || true
 timeout 60 adb exec-out screencap -p > "$SMOKE_DIR/screen.png" || true; timeout 60 adb logcat -d > "$SMOKE_DIR/logcat.txt" || true
-echo '--- app log'; grep -iE 'chromium|capacitor|fatal|lowmemorykiller|am_crash|am_proc_died|render process|ae\.drivedubai' "$SMOKE_DIR/logcat.txt" | cut -c1-260 | tail -60 || true
+echo '--- app log'; grep -iE 'chromium|capacitor|fatal|lowmemorykiller|am_crash|am_proc_died|render process|ae\.drivedubai\.app' "$SMOKE_DIR/logcat.txt" | cut -c1-260 | tail -60 || true
 exit "$R"
