@@ -1,0 +1,35 @@
+# Puts the three apps on a public release. It builds nothing: it takes the very files that the checks of this commit installed and drove.
+#   1. wait until the `build` run of the commit is through   2. git tag v0.24.0 && git push origin v0.24.0
+name: release
+on: { push: { tags: ['v*'] } }
+permissions: { contents: write, actions: read }
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env: { GH_TOKEN: '${{ github.token }}', API: 'repos/${{ github.repository }}' }
+    steps:
+      - uses: actions/checkout@v5
+        with: { sparse-checkout: .github }
+      - id: run
+        name: Find the checked files of this commit
+        run: |
+          RUN="$(gh api "$API/actions/runs?head_sha=$GITHUB_SHA&per_page=50" --jq '[.workflow_runs[]|select(.name=="build" and (.head_branch|startswith("v")|not))][0].id')"; echo "id=$RUN" >> "$GITHUB_OUTPUT"
+          gh api "$API/actions/runs/$RUN/jobs?per_page=100" --jq '.jobs[]|[.name,.conclusion]|@tsv' | tee jobs.txt
+          for j in 'desktop (windows-latest)' 'desktop (macos-latest)' android; do grep -qxF "$j"$'\tsuccess' jobs.txt || { echo "::error::$j did not pass"; exit 1; }; done
+      - uses: actions/download-artifact@v8
+        with: { run-id: '${{ steps.run.outputs.id }}', github-token: '${{ github.token }}', pattern: 'yalla-drift-*', path: in, merge-multiple: true }
+      - name: Publish
+        run: |
+          mkdir out; take() { f="$(find in -type f -name "$1")"; [ "$(echo "$f" | wc -l)" = 1 ] && [ -n "$f" ] && mv "$f" "out/$2"; }
+          take '*.exe' Yalla-Drift-Windows.exe; take '*.dmg' Yalla-Drift-Mac.dmg; take '*.apk' Yalla-Drift-Android.apk
+          mb() { echo "$(( ($(stat -c %s "out/$1") + 500000) / 1000000 )) MB"; }
+          sed -e "s/@EXE@/$(mb Yalla-Drift-Windows.exe)/" -e "s/@DMG@/$(mb Yalla-Drift-Mac.dmg)/" -e "s/@APK@/$(mb Yalla-Drift-Android.apk)/" .github/release-notes.md > notes.md
+          (cd out && sha256sum *) | tee sums.txt; printf '\n## Checksums (SHA-256)\n\n```\n%s\n```\n' "$(cat sums.txt)" >> notes.md
+          gh release create "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" --verify-tag --latest --title "Yalla Drift ${GITHUB_REF_NAME#v}" --notes-file notes.md
+      - name: Download each file as a stranger, without a sign-in
+        env: { GH_TOKEN: '' }
+        run: |
+          mkdir back; cd back; for f in Yalla-Drift-Windows.exe Yalla-Drift-Mac.dmg Yalla-Drift-Android.apk; do
+            U="https://github.com/$GITHUB_REPOSITORY/releases/latest/download/$f"; curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 5 -o "$f" "$U"; echo "PUBLIC $(stat -c %s "$f") $U"
+          done; sha256sum --check ../sums.txt
