@@ -4,15 +4,15 @@ permissions: { contents: write }
 jobs:
   shots:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
-        with: { sparse-checkout: "landing\nshots.mjs", sparse-checkout-cone-mode: false }
       - uses: actions/setup-node@v5
         with: { node-version: 24 }
-      - run: cd landing && node build.mjs
+      - run: ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci --no-audit --no-fund
+      - run: cd landing && node build.mjs --game && du -sh dist dist/play && ls dist/play
       - run: npm i --no-save playwright@1.66.1 && npx playwright install --with-deps chromium
-      - run: node shots.mjs
+      - run: if [ -f LIVE ]; then BASE="$(cat LIVE)" node play.mjs; else node shots.mjs; node play.mjs; fi
       - run: |
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add --sparse -f shots && git commit -qm "Pictures of the website check [skip ci]" && git push -q origin HEAD:claude/website-check
+          git add -f shots && git commit -qm "Pictures of the website check [skip ci]" && git push -q origin HEAD:claude/website-check

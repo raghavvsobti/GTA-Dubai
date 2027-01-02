@@ -9,7 +9,7 @@ await Promise.all([[1440, 900], [1024, 768], [820, 1180], [390, 844], [320, 640]
   await p.goto('http://localhost:8123/'); await p.waitForTimeout(700); await p.screenshot({ path: `shots/${w}-hero.png` });
   say('overflow ' + await p.evaluate(() => document.documentElement.scrollWidth - innerWidth));
   await p.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; document.querySelectorAll('img').forEach(i => i.loading = 'eager'); });
-  for (const id of ['map', 'modes', 'cars', 'sky', 'devices', 'privacy', 'go']) { await p.evaluate(i => document.getElementById(i).scrollIntoView(), id); await p.waitForTimeout(id === 'map' ? 3200 : 500); if (w === 1440 || w === 390) await p.screenshot({ path: `shots/${w}-${id}.png` }); else if (id === 'map') await p.screenshot({ path: `shots/${w}-map.png` }); }
+  for (const id of ['map', 'modes', 'cars', 'sky', 'get', 'privacy', 'go']) { await p.evaluate(i => document.getElementById(i).scrollIntoView(), id); await p.waitForTimeout(id === 'map' ? 3200 : 500); if (w === 1440 || w === 390) await p.screenshot({ path: `shots/${w}-${id}.png` }); else if (id === 'map') await p.screenshot({ path: `shots/${w}-map.png` }); }
   // the map answers
   await p.evaluate(() => document.getElementById('map').scrollIntoView()); await p.selectOption('#place', '94'); await p.waitForTimeout(3200); await p.screenshot({ path: `shots/${w}-hatta.png` }); say('hatta: ' + await p.textContent('#km') + ' | ' + await p.getAttribute('#shot', 'src'));
   await p.selectOption('#place', '32'); await p.waitForTimeout(3200); if (w === 1440 || w === 390) await p.screenshot({ path: `shots/${w}-gold.png` });
