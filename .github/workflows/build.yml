@@ -2,13 +2,28 @@ name: website check
 on: { push: { branches: ['claude/website-check'] } }
 permissions: { contents: write, actions: read }
 jobs:
-  diag:
+  move:
+    strategy: { fail-fast: false, matrix: { part: [return, links, open] } }
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
-        with: { sparse-checkout: "vercel.json\ndiag.mjs\nmove.mjs\nlanding/old-sw.js", sparse-checkout-cone-mode: false }
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
       - uses: actions/download-artifact@v5
         with: { name: site, run-id: 53286361834, github-token: "${{ github.token }}" }
-      - run: tar xf site.tar && cp landing/old-sw.js landing/dist/sw.js && npm i --no-save playwright@1.66.1 && npx playwright install --with-deps chromium
-      - run: node diag.mjs
+      - run: ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci --no-audit --no-fund && tar xf site.tar && cp landing/old-sw.js landing/dist/sw.js && rm -rf shots && mkdir shots && npm i --no-save playwright@1.66.1 && npx playwright install --with-deps chromium
+      - run: (node server/main.ts > server.log 2>&1 &) ; sleep 4; node move.mjs ${{ matrix.part }}
+      - uses: actions/upload-artifact@v4
+        with: { name: "shots-${{ matrix.part }}", path: shots, retention-days: 2 }
+  save:
+    needs: move
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with: { pattern: shots-*, path: shots, merge-multiple: true }
+      - run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f shots && git commit -qm "Result of the website check [skip ci]" && git push -q origin HEAD:claude/website-check

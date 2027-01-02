@@ -3,7 +3,7 @@
 const GAME = new URL('play/', self.registration.scope).href;
 self.addEventListener('install', () => self.skipWaiting());
 /* A page under /play/ that the first worker answered shows an old start page with no files behind it, so it loads once more. A page of the old game goes on by itself: it loads again on its menu, see src/main.ts. The stores stay for it, the worker under /play/ clears them. */
-self.addEventListener('activate', e => e.waitUntil(self.clients.matchAll({ type: 'window' }).then(all => Promise.all(all.filter(c => c.url.startsWith(GAME)).map(c => c.navigate(c.url).catch(() => {}))))));
+self.addEventListener('activate', e => e.waitUntil(self.clients.matchAll({ type: 'window' }).then(all => { /* not awaited: the page would wait for this worker and this worker for the page */ for (const c of all) if (c.url.startsWith(GAME)) c.navigate(c.url).catch(() => {}); })));
 self.addEventListener('fetch', e => {
   const r = e.request; if (r.method !== 'GET' || new URL(r.url).origin !== self.location.origin || r.url.includes('/api/')) return;
   if (r.mode === 'navigate') { if (!r.url.startsWith(GAME)) e.respondWith(fetch(r).catch(() => Response.redirect(GAME + new URL(r.url).search))); return; }
