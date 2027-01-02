@@ -157,13 +157,12 @@ jobs:
           $p = Start-Process -FilePath $app -ArgumentList '--smoke' -PassThru -Wait; Get-Content smoke.json
           Start-Process -FilePath "$dir\Uninstall Drive Dubai.exe" -ArgumentList '/S' -Wait; exit $p.ExitCode
         env: { SMOKE_LOG: '${{ github.workspace }}/smoke.json', SMOKE_SHOT: '${{ github.workspace }}/smoke.png' }
-      - name: Open the DMG, check the signature, drive on both kinds of chip (macOS)
+      - name: Open the DMG, check the signature, drive (macOS)
         if: runner.os == 'macOS'
         run: |
           ls -l release/*.dmg; hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/dmg" release/*.dmg; cp -R "$RUNNER_TEMP/dmg/Drive Dubai.app" "$RUNNER_TEMP/"; hdiutil detach "$RUNNER_TEMP/dmg"
           APP="$RUNNER_TEMP/Drive Dubai.app"; codesign --verify --deep --strict --verbose=1 "$APP"; codesign -dv "$APP" 2>&1 | grep -E 'Signature|Identifier'; lipo -archs "$APP/Contents/MacOS/Drive Dubai"; plutil -extract LSMinimumSystemVersion raw "$APP/Contents/Info.plist"
           "$APP/Contents/MacOS/Drive Dubai" --smoke
-          arch -x86_64 "$APP/Contents/MacOS/Drive Dubai" --smoke
         env: { SMOKE_TRACE: '1', SMOKE_SHOT: '${{ github.workspace }}/smoke.png' }
       # The file itself, not in an archive, so a player gets one download that opens.
       - uses: actions/upload-artifact@v7
@@ -172,6 +171,22 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'desktop-${{ runner.os }}', path: "release/*.AppImage\nsmoke.png\nsmoke.json", if-no-files-found: ignore, retention-days: 14 }
+
+  # The same DMG on a Mac with an Intel chip. The translator of Apple chips is too slow to stand in for one.
+  mac-intel:
+    needs: desktop
+    runs-on: macos-15-intel
+    timeout-minutes: 40
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { pattern: '*.dmg', path: dmg, merge-multiple: true }
+      - run: |
+          DMG="$(find dmg -name '*.dmg' -type f | head -1)"; hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/dmg" "$DMG"; cp -R "$RUNNER_TEMP/dmg/Drive Dubai.app" "$RUNNER_TEMP/"
+          codesign --verify --deep --strict "$RUNNER_TEMP/Drive Dubai.app"; uname -m; "$RUNNER_TEMP/Drive Dubai.app/Contents/MacOS/Drive Dubai" --smoke
+        env: { SMOKE_TRACE: '1', SMOKE_LIMIT: '1200', SMOKE_SHOT: '${{ github.workspace }}/smoke.png' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: mac-intel, path: smoke.png, if-no-files-found: ignore, retention-days: 14 }
 
   android:
     needs: web
