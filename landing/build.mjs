@@ -13,9 +13,9 @@ const site = json('site.json'), cars = json('cars.json'), places = json('map/pla
 const url = (site.site || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? 'https://' + process.env.VERCEL_PROJECT_PRODUCTION_URL : '')).replace(/\/$/, '');
 /** Each app: its button once site.json holds an address, 'Coming soon' until then. */
 const APPS = [
-  ['android', 'Android', 'Android 8 or later.', 'Your phone asks you to allow installs from your browser.'],
-  ['windows', 'Windows', 'Windows 10 or later.', 'Windows does not know the app yet. Choose More info, then Run anyway.'],
-  ['mac', 'Mac', 'macOS 13 or later.', 'The Mac stops it once. Open Privacy &amp; Security in System Settings and choose Open Anyway.'],
+  ['android', 'Android', 'Android 8 or later.', 'Your phone asks you to allow installs from your browser. Play Protect can warn you too.'],
+  ['windows', 'Windows', 'Windows 10 or later, 64 bit.', 'Windows can warn you once. Choose More info, then Run anyway.'],
+  ['mac', 'Mac', 'macOS 13 or later.', 'Your Mac stops it once. Choose Done, open Privacy &amp; Security in System Settings, then choose Open Anyway.'],
 ];
 const apps = APPS.map(([id, label, needs, first]) => { const { url, size } = site.downloads[id];
   return `<div><dt>${label}</dt><dd>${url ? `${needs} ${esc(size)}, with the whole game inside. ${first}` : `${needs} The whole game on your device, playable with no connection.`}</dd>${url ? `<a class="btn" href="${esc(url)}">Download for ${label}</a>` : '<span class="soon">Coming soon</span>'}</div>`; }).join('\n      ');

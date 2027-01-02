@@ -2,18 +2,13 @@ name: website check
 on: { push: { branches: ['claude/website-check'] } }
 permissions: { contents: write }
 jobs:
-  live:
+  look:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
-        with: { sparse-checkout: "dl.mjs", sparse-checkout-cone-mode: false }
-      - run: |
-          B=https://drive-dubai.vercel.app; for p in / /play /play/ /index.html "/?m=karama-burj" /admin /admin/ /sw.js /play/sw.js /world/manifest.json /api/v1/health /share.jpg /map/roads.json; do curl -sS -o /tmp/o -w "0s %{http_code} $p -> %{redirect_url} %{content_type} %{size_download}\n" "$B$p"; done; echo "0s $(curl -s $B/api/v1/health)"; echo "0s $(curl -sI $B/play/ | grep -ic content-security-policy) policy"; echo "0s $(curl -s $B/ | grep -o 'property="og:[a-z]*" content="[^"]*"' | tr '\n' ' ')"
-      - run: npm i --no-save playwright@1.66.1 && npx playwright install --with-deps chromium
-      - run: BASE=https://drive-dubai.vercel.app node dl.mjs
-      - uses: actions/upload-artifact@v4
-        with: { name: live, path: shots, retention-days: 2 }
+      - run: node landing/build.mjs && npm i --no-save --prefix /tmp/pw playwright@1.66.1 && npx --prefix /tmp/pw playwright install --with-deps chromium && ln -s /tmp/pw/node_modules node_modules
+      - run: node shots.mjs
       - run: |
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add --sparse -f shots && git commit -qm "Result of the live check [skip ci]" && git push -q origin HEAD:claude/website-check
+          git add --sparse -f shots && git commit -qm "Result of the look [skip ci]" && git push -q origin HEAD:claude/website-check
